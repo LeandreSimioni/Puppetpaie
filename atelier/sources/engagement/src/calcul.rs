@@ -527,7 +527,7 @@ impl Paie {
     /// Le titre du spectacle, ou pour un permanent le libelle de sa nature de contrat.
     pub fn titre(&self) -> R<String> {
         match &self.spectacle {
-            Some(s) => s.titre.portee().map(str::to_string).ok_or_else(|| socle::fichiers::absent("titre")),
+            Some(s) => s.titre.ecrite(s, droit::fiche::CaseSpectacle::Titre).map(str::to_string),
             None => Ok(self.engagement.nat()?.libelle.clone()),
         }
     }
@@ -1174,8 +1174,8 @@ pub(crate) fn saisie_declaree_a_la_caisse_des_conges(ctx: &Contexte, e: &crate::
         Some(_) => e.contrat()?,
         None => None,
     }
-    .ok_or_else(|| socle::fichiers::absent("debut"))?;
-    let cle = e.salarie.as_ref().ok_or_else(|| socle::fichiers::absent("salarie"))?;
+    .ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Debut))?;
+    let cle = e.salarie.as_ref().ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Salarie))?;
     // Le metier de la paie, par le meme chemin (`SalarieDuContrat::metier_de_la_paie`) : celui que la carte choisit.
     let metier = e.metier_lu(&ctx.lu)?;
     let fiche = convention_de_l_employeur(ctx, SalarieDuContrat::de_la_carte(emploi_de(&ctx.salarie_au(cle, fin)?, emploi)?, metier));
@@ -1185,7 +1185,7 @@ pub(crate) fn saisie_declaree_a_la_caisse_des_conges(ctx: &Contexte, e: &crate::
 /// LA PERIODE D'ESSAI QUE L'ENGAGEMENT STIPULE ne depasse pas la duree maximale de son contrat (`droit::essai` : C. trav.
 /// L. 1242-10 pour un CDD, L. 1221-19 pour un CDI, la convention 3090 art. 7.4 pour un artiste en CDI). Sa categorie se lit
 /// sur la fiche du salarie telle que l'engagement la voit (`fiche_de_l_engagement`).
-fn essai_dans_son_plafond(ctx: &Contexte, eng: &Engagement, nat: &Nature, sal: &ChampsSalarie) -> R<()> {
+fn essai_dans_son_plafond(ctx: &Contexte, eng: &Engagement, nat: &Nature, sal: &droit::fiche::FicheSalarie) -> R<()> {
     let Some(jours) = eng.ecrit.periode_essai_jours else { return Ok(()) };
     let artiste = statut_de(sal)? == Statut::Artiste;
     let plafond = droit::essai::plafond(nat, &eng.contrat(), sal.statut_conventionnel.dite().copied(), artiste, ctx.entreprise.idcc.dite())?;
@@ -1205,7 +1205,7 @@ pub(crate) fn calculer_periode(ctx: &Contexte, eng: &Engagement, v: &VariablesDU
     let spec = match (nat.mensuelle(), &eng.spectacle, eng.sans_spectacle) {
         (true, _, _) | (false, None, Some(_)) => None,
         (false, Some(s), _) => Some(crate::fiche_du_spectacle(ctx, s)?),
-        (false, None, None) => return Err(socle::fichiers::absent("spectacle")),
+        (false, None, None) => return Err(crate::carte::manque(crate::saisie::Champ::Spectacle)),
     };
     // Le contrat est-il declare a la caisse des Conges Spectacles ? (`caisse_conges::affilie` : un CDDU de moins de
     // douze mois, un CDD de droit commun de moins de douze mois d'un artiste.)
@@ -1462,7 +1462,7 @@ pub(crate) fn plafond_de_l_engagement(ctx: &Contexte, e: &Engagement, sal: &Cham
         artiste,
         periode: e.periode_payee()?,
         // Un contrat paye a l'engagement a son terme (`Engagement::contrat` : sans fin seulement pour un permanent ouvert).
-        contrat: e.contrat().fermee().ok_or_else(|| socle::fichiers::absent("fin"))?,
+        contrat: e.contrat().fermee().ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Fin))?,
         dates_travail: e.dates_travail.clone(),
         jours: e.jours,
     };

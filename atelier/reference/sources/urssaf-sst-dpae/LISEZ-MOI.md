@@ -82,7 +82,7 @@ compagnie de spectacle vivant (3090, 1285) doit adhérer à Thalie Santé pour s
 production cinématographique seulement.
 
 **Ce que le moteur en fait** : il ne propose pas Thalie Santé ; il la range en tête de la liste
-(`declarations::spst::THALIE_SANTE`). L'accord du 29 juin 2009 et l'arrêté du 17 mai 2010 sont à relever (Léandre).
+(`droit::spst::THALIE_SANTE`). L'accord du 29 juin 2009 et l'arrêté du 17 mai 2010 sont à relever (Léandre).
 
 ## Où le moteur s'en sert
 
@@ -91,7 +91,7 @@ production cinématographique seulement.
   logiciel/donnees/spst-base.json --remplacer` (`atelier/sources/atelier/src/extraire/spst.rs`) : un service par
   identifiant, son nom et sa commune. `atelier/tests/atelier/referentiels.rs` vérifie que le fichier livré est ce que le
   CSV déposé donne ; `logiciel/donnees/sources.json`, clé `urssaf-sst-dpae`, dit sa version et son condensat.
-- **La case de la fiche Entreprise** se choisit dans cette liste, par le nom du service : `declarations::spst`
+- **La case de la fiche Entreprise** se choisit dans cette liste, par le nom du service : `droit::spst`
   (`BaseSpst::choix`), posé dans la description de la case par `declarations::champs` (lecture de la table).
 - **La DSN 2027** écrit l'identifiant en S21.G00.11.025 (`declarations::dsn::spst_ecrit`), et une DSN 2027 reprise le
   rend à la case (`declarations::dsn_lue`).

@@ -354,7 +354,7 @@ fn gabarit_lu(gabarits: Option<&Path>, chemins: &Chemins) -> R<Vec<char>> {
 
 /// Le SIRET de la fiche (`droit::fiche::Siret`, 14 chiffres), que la DPAE exige.
 fn siret_de(ent: &ChampsEntreprise) -> R<String> {
-    Ok(ent.siret.exigee("siret")?.to_string())
+    Ok(ent.siret.exigee(&ent, droit::fiche::CaseEntreprise::Siret)?.to_string())
 }
 
 /// Le code du centre de medecine du travail (C_MT_DCL, obligatoire hors travail temporaire) : `medecine_travail` de la
@@ -402,7 +402,7 @@ pub fn employeur(ent: &ChampsEntreprise) -> R<Vec<(&'static str, String)>> {
     use droit::fiche::{CodeMedecine, CodeNaf, CodePostal, CommuneEmployeur, LigneAdresse};
     let siret = siret_de(ent)?;
     let mt = medecine_de(ent)?;
-    let (raison, raison_2) = raison_sociale(ent.raison_sociale.ecrite("raison_sociale")?)?;
+    let (raison, raison_2) = raison_sociale(ent.raison_sociale.ecrite(&ent, droit::fiche::CaseEntreprise::RaisonSociale)?)?;
     // L_ADR_EMP_2 est la seule zone employeur facultative de la norme (l. 270-276) : sans complement, elle est a blanc.
     let adresse_2 = match ent.complement_adresse.portee() {
         Some(c) => zone_texte(c, &ADRESSE, largeur("adresse_2"), LigneAdresse::faute)?,
@@ -411,13 +411,13 @@ pub fn employeur(ent: &ChampsEntreprise) -> R<Vec<(&'static str, String)>> {
     Ok(vec![
         ("siret", siret),
         ("raison_sociale", raison),
-        ("adresse", zone_texte(ent.adresse.ecrite("adresse")?, &ADRESSE, largeur("adresse"), LigneAdresse::faute)?),
+        ("adresse", zone_texte(ent.adresse.ecrite(&ent, droit::fiche::CaseEntreprise::Adresse)?, &ADRESSE, largeur("adresse"), LigneAdresse::faute)?),
         ("adresse_2", adresse_2),
-        ("code_postal", ljust(&entiere(ent.code_postal.ecrite("code_postal")?, largeur("code_postal"), CodePostal::faute)?, largeur("code_postal"))),
-        ("commune", zone_texte(ent.commune.ecrite("commune")?, &ADRESSE, largeur("commune"), CommuneEmployeur::faute)?),
+        ("code_postal", ljust(&entiere(ent.code_postal.ecrite(&ent, droit::fiche::CaseEntreprise::CodePostal)?, largeur("code_postal"), CodePostal::faute)?, largeur("code_postal"))),
+        ("commune", zone_texte(ent.commune.ecrite(&ent, droit::fiche::CaseEntreprise::Commune)?, &ADRESSE, largeur("commune"), CommuneEmployeur::faute)?),
         ("raison_sociale_2", raison_2),
         ("tel", telephone(ent)?),
-        ("naf", ljust(&entiere(ent.naf.ecrite("naf")?, largeur("naf"), CodeNaf::faute)?, largeur("naf"))),
+        ("naf", ljust(&entiere(ent.naf.ecrite(&ent, droit::fiche::CaseEntreprise::Naf)?, largeur("naf"), CodeNaf::faute)?, largeur("naf"))),
         // C_MT_DCL, cadre a droite comme le gabarit.
         ("medecine_travail", rjust(&entiere(&mt, largeur("medecine_travail"), CodeMedecine::faute)?, largeur("medecine_travail"))),
     ])
@@ -444,7 +444,7 @@ pub fn code_urssaf_saisi(brut: &str) -> R<CodeUrssafDpae> {
 /// `atelier/reference/sources/code-du-travail/xml/R1221-3.xml`), lue au departement de son code postal
 /// (`urssaf-dpae-base.json`, `par_departement`). Le code de la fiche Employeur est celui du siege.
 fn urssaf_d_un_etablissement(vue: &ChampsEntreprise) -> R<CodeUrssafDpae> {
-    let (siret, cp) = (vue.siret.ecrite("siret")?, vue.code_postal.ecrite("code_postal")?);
+    let (siret, cp) = (vue.siret.ecrite(&vue, droit::fiche::CaseEntreprise::Siret)?, vue.code_postal.ecrite(&vue, droit::fiche::CaseEntreprise::CodePostal)?);
     match crate::urssaf::base()?.du_code_postal(cp) {
         Some(code) => Ok(code),
         None => Err(socle::refus!(
@@ -564,8 +564,8 @@ pub fn enregistrement(e: &Embauche, p: &Parametres, gabarit: &[char]) -> R<Strin
         let (a, b) = champ(nom);
         b - a
     };
-    poser(&mut buf, "nom", &zone_texte(s.nom.ecrite("nom")?, &IDENTITE, zone("nom"), droit::fiche::NomDeclare::faute)?)?;
-    poser(&mut buf, "prenom", &zone_texte(s.prenom.ecrite("prenom")?, &IDENTITE, zone("prenom"), droit::fiche::PrenomDeclare::faute)?)?;
+    poser(&mut buf, "nom", &zone_texte(s.nom.ecrite(&s, droit::fiche::CaseSalarie::Nom)?, &IDENTITE, zone("nom"), droit::fiche::NomDeclare::faute)?)?;
+    poser(&mut buf, "prenom", &zone_texte(s.prenom.ecrite(&s, droit::fiche::CaseSalarie::Prenom)?, &IDENTITE, zone("prenom"), droit::fiche::PrenomDeclare::faute)?)?;
     // LE NIR EST FACULTATIF ICI, et c'est tout l'interet : une DPAE sans
     // numero de securite sociale DEMANDE l'immatriculation du salarie
     // (formalite IMMA du Format 120, << demande d'immatriculation d'un
@@ -578,7 +578,7 @@ pub fn enregistrement(e: &Embauche, p: &Parametres, gabarit: &[char]) -> R<Strin
         None => " ".repeat(zone("nir")),
     };
     poser(&mut buf, "nir", &nir)?;
-    poser(&mut buf, "date_naissance", &s.date_naissance.exigee("date_naissance")?.jjmmaaaa())?;
+    poser(&mut buf, "date_naissance", &s.date_naissance.exigee(&s, droit::fiche::CaseSalarie::DateNaissance)?.jjmmaaaa())?;
     poser(&mut buf, "lieu_naissance", &ljust(&lieu_declare(s)?, zone("lieu_naissance")))?;
     let (a, b) = reserve_apres_lieu();
     ecrire_zone(&mut buf, "reserve", a, b, &" ".repeat(b - a))?;
@@ -586,10 +586,10 @@ pub fn enregistrement(e: &Embauche, p: &Parametres, gabarit: &[char]) -> R<Strin
     poser(&mut buf, "date_embauche", &embauche.jour_de_paris().jjmmaaaa())?;
     poser(&mut buf, "heure_embauche", &heure_minute(embauche, ""))?;
     poser(&mut buf, "sexe", sexe)?;
-    poser(&mut buf, "dept_naissance", s.departement_naissance.ecrite("departement_naissance")?)?;
+    poser(&mut buf, "dept_naissance", s.departement_naissance.ecrite(&s, droit::fiche::CaseSalarie::DepartementNaissance)?)?;
     let nat = nature_de(e)?;
     let Some(type_contrat) = nat.type_contrat_dpae() else {
-        return Err(socle::refus!("{} : un contrat {} n'a pas de DPAE.", s.nom.ecrite("nom")?, nat.libelle));
+        return Err(socle::refus!("{} : un contrat {} n'a pas de DPAE.", s.nom.ecrite(&s, droit::fiche::CaseSalarie::Nom)?, nat.libelle));
     };
     poser(&mut buf, "type_contrat", type_contrat.code())?;
     // UN CDI N'A PAS DE TERME, et la zone D_FIN_CDD reste a blanc : le
@@ -600,7 +600,7 @@ pub fn enregistrement(e: &Embauche, p: &Parametres, gabarit: &[char]) -> R<Strin
             return Err(socle::echec::cle(
                 format!(
                     "{} : un contrat {} dit sa date de fin ; la DPAE d'un CDD la porte, et l'Urssaf la refuse sans (code retour 46).",
-                    s.nom.ecrite("nom")?,
+                    s.nom.ecrite(&s, droit::fiche::CaseSalarie::Nom)?,
                     nat.libelle
                 ),
                 "fin",
@@ -649,14 +649,14 @@ pub fn enregistrement(e: &Embauche, p: &Parametres, gabarit: &[char]) -> R<Strin
     Ok(buf.into_iter().collect())
 }
 
-/// LA FICHE D'UN SALARIE EMBAUCHE, telle que la DPAE la juge (`champs::refus_des_manques`), et ou elle se remplit : ce
+/// LA FICHE D'UN SALARIE EMBAUCHE, telle que la DPAE la juge (`cases_des_fiches::refus_des_manques`), et ou elle se remplit : ce
 /// que lisent l'ecriture des embauches (`enregistrements`) et le choix de celles du mois qui peuvent partir.
-pub fn fiche_a_juger(s: &droit::fiche::SalarieDuContrat) -> (crate::champs::FicheAJuger<'_>, droit::fiche::OuRemplir) {
+pub fn fiche_a_juger(s: &droit::fiche::SalarieDuContrat) -> (droit::cases_des_fiches::FicheAJuger<'_>, droit::fiche::OuRemplir) {
     let nom = match s.nomme() {
         Some(n) => n,
         None => s.fiche.id.to_string(),
     };
-    (crate::champs::FicheAJuger::Salarie(&s.champs), droit::fiche::OuRemplir::Salarie { cle: s.fiche.id.clone(), nom })
+    (droit::cases_des_fiches::FicheAJuger::Salarie(&s.champs), droit::fiche::OuRemplir::Salarie { cle: s.fiche.id.clone(), nom })
 }
 
 /// Les enregistrements de ces embauches, dans l'ordre. Le gabarit n'est lu
@@ -665,12 +665,12 @@ pub fn enregistrements(embauches: &[Embauche], p: &Parametres) -> R<Vec<String>>
     // CE QUE LA DPAE EXIGE DES FICHES (`exige_par` de `champs-base.json`, la liste que « Pour demarrer » lit : la naissance,
     // zones D_NAISSANCE_SAL, L_LIEU_NAISS_SAL et le departement de naissance, « O », et le sexe sans NIR, zone SEXE,
     // `atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt`) : tout ce qui manque, d'un coup, avant d'ecrire.
-    let mut fiches: Vec<(crate::champs::FicheAJuger<'_>, droit::fiche::OuRemplir)> = Vec::new();
+    let mut fiches: Vec<(droit::cases_des_fiches::FicheAJuger<'_>, droit::fiche::OuRemplir)> = Vec::new();
     if let Some(e) = p.ent {
-        fiches.push((crate::champs::FicheAJuger::Entreprise(&e.fiche), droit::fiche::OuRemplir::Entreprise));
+        fiches.push((droit::cases_des_fiches::FicheAJuger::Entreprise(&e.fiche), droit::fiche::OuRemplir::Entreprise));
     }
     fiches.extend(embauches.iter().map(|e| fiche_a_juger(&e.salarie)));
-    if let Some(m) = crate::champs::refus_des_manques(crate::champs::ActeExigeant::Dpae, &fiches, &[])? {
+    if let Some(m) = droit::cases_des_fiches::refus_des_manques(droit::cases_des_fiches::ActeExigeant::Dpae, &fiches, &[])? {
         return Err(m);
     }
     if embauches.is_empty() {
@@ -819,7 +819,7 @@ fn nature_de(e: &Embauche) -> R<std::sync::Arc<natures::Nature>> {
 /// abrege (`LieuNaissance::tenu_dans`).
 fn lieu_declare(s: &droit::fiche::SalarieDuContrat) -> R<String> {
     let (a, b) = champ("lieu_naissance");
-    Ok(droit::fiche::LieuNaissance::tenu_dans(&normaliser(s.lieu_naissance.ecrite("lieu_naissance")?, &LIEU), b - a))
+    Ok(droit::fiche::LieuNaissance::tenu_dans(&normaliser(s.lieu_naissance.ecrite(&s, droit::fiche::CaseSalarie::LieuNaissance)?, &LIEU), b - a))
 }
 
 /// Texte a recopier si l'on prefere la saisie en ligne sur net-entreprises. L'heure d'embauche s'y dit `HHhMM`.
@@ -837,25 +837,25 @@ pub fn recapitulatif(embauches: &[Embauche]) -> R<String> {
             None => ", sans terme".to_string(),
         };
         let ou = if let Some(sp) = &e.spectacle {
-            format!(" - {}", sp.titre.ecrite("titre")?)
+            format!(" - {}", sp.titre.ecrite(&sp, droit::fiche::CaseSpectacle::Titre)?)
         } else {
             String::new()
         };
         lignes.push(format!(
             "{} {} - ne(e) le {} a {} ({})",
-            s.nom.ecrite("nom")?,
-            s.prenom.ecrite("prenom")?,
-            s.date_naissance.exigee("date_naissance")?.jj_mm_aaaa(),
+            s.nom.ecrite(&s, droit::fiche::CaseSalarie::Nom)?,
+            s.prenom.ecrite(&s, droit::fiche::CaseSalarie::Prenom)?,
+            s.date_naissance.exigee(&s, droit::fiche::CaseSalarie::DateNaissance)?.jj_mm_aaaa(),
             lieu_declare(s)?,
-            s.departement_naissance.ecrite("departement_naissance")?
+            s.departement_naissance.ecrite(&s, droit::fiche::CaseSalarie::DepartementNaissance)?
         ));
         lignes.push(match s.nir.portee() {
-            Some(nir) => format!("  NIR {}{}", nir, s.nir_cle.ecrite("nir_cle")?),
+            Some(nir) => format!("  NIR {}{}", nir, s.nir_cle.ecrite(&s, droit::fiche::CaseSalarie::NirCle)?),
             None => "  NIR : aucun -- cette DPAE vaut demande d'immatriculation (formalite IMMA)".to_string(),
         });
         let embauche = e.instant()?;
         lignes.push(format!("  Embauche le {} a {}{}", embauche.jour_de_paris().jj_mm_aaaa(), heure_minute(embauche, "h"), terme));
-        lignes.push(format!("  Emploi : {} - {}{}", s.emploi.ecrite("emploi")?, nat.libelle, ou));
+        lignes.push(format!("  Emploi : {} - {}{}", s.emploi.ecrite(&s, droit::fiche::CaseSalarie::Emploi)?, nat.libelle, ou));
         lignes.push(String::new());
     }
     Ok(lignes.join("\n"))

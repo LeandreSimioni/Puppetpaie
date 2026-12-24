@@ -81,12 +81,12 @@ const LIBELLE: Legende = dit("Nom", "son nom, tel que la liste et le contrat le 
 /// chacun sous le libelle que la fiche du salarie lui donne (`champs-base.json`, `statut_conventionnel`).
 fn classements_offerts() -> R<Vec<crate::ouverture::Choix>> {
     let cle: droit::fiche::CaseDeFiche = droit::fiche::CaseSalarie::StatutConventionnel.into();
-    let description = declarations::champs::description(droit::fiche::NomDeFiche::Salarie)?;
+    let description = droit::cases_des_fiches::description(droit::fiche::NomDeFiche::Salarie)?;
     let libelles = description.iter().find(|c| c.cle == cle).and_then(|c| c.libelles);
     droit::fiche::StatutConventionnel::NON_CADRES
         .iter()
         .map(|s| {
-            let libelle = libelles.and_then(|l| l.de(s.as_str())).ok_or_else(|| socle::echec::livree(&declarations::champs::BASE, &format!("statut_conventionnel.libelles.{}", s)))?;
+            let libelle = libelles.and_then(|l| l.de(s.as_str())).ok_or_else(|| socle::echec::livree(&droit::cases_des_fiches::BASE, &format!("statut_conventionnel.libelles.{}", s)))?;
             Ok(crate::ouverture::Choix::de(s, libelle))
         })
         .collect()

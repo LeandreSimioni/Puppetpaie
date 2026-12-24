@@ -1280,7 +1280,7 @@ impl Importe {
         let nature = self.nature_rangee()?;
         let nat = nature.proprietes()?;
         let ctx = ctx.du_mois(mois)?;
-        let cle = self.carte().salarie.as_ref().ok_or_else(|| socle::fichiers::absent("salarie"))?;
+        let cle = self.carte().salarie.as_ref().ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Salarie))?;
         // Une paie importee : ce que l'ancien logiciel a declare, son metier par son code declare, son etablissement celui
         // que sa DSN declare (`PaieVersee::etablissement` ; vide, le siege, comme un engagement d'ici qui n'en dit pas).
         let mut sal = crate::calcul::convention_de_l_employeur(&ctx, droit::fiche::SalarieDuContrat::sans_carte(crate::fiche_du_salarie(&ctx, cle)?));

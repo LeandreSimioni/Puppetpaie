@@ -31,7 +31,7 @@ use crate::imprevus::{FinASignaler, FinLue, ResumeDArret};
 use crate::SansCharge;
 use socle::ecran::Pastille;
 use declarations::demarrage::{Manque, Pose};
-use declarations::champs::FicheAJuger;
+use droit::cases_des_fiches::FicheAJuger;
 use droit::fiche::{CaseARemplir, OuRemplir};
 use socle::echec::{de_cote, erreur, Classe};
 use crate::catalogue::{Affiche, Ecran, Place};
@@ -947,7 +947,12 @@ fn rappels(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, demarrage: &Demar
     let messages = crate::messages::non_lus(ctx);
     let ouvrir_a_l_ouverture = !rappels.is_empty() || tout.iter().any(|e| e.a_faire_dans(courant)) || demarrage_a_quelque_chose || !messages.is_empty();
     let pour_demarrer = demarrage_se_montre.then(|| LectureDessous { route: Route::PourDemarrer, charge: ChargeDuGeste::Sans(SansCharge {}), en_tete: demarrage_a_quelque_chose });
-    let ecran = ecran_de_l_ouverture(courant, tout, &rappels, &messages, pour_demarrer)?;
+    // Un mois passe qui ne se lit pas se dit a sa place, sans fermer la boite.
+    let reste = match crate::etapes::reste_d_un_mois_passe(ctx, compagnie) {
+        Ok(r) => r,
+        Err(e) => Some(e.phrase),
+    };
+    let ecran = ecran_de_l_ouverture(courant, tout, &rappels, &messages, reste, pour_demarrer)?;
     let mut phrases: Vec<String> = messages.iter().map(crate::messages::MessageDit::en_phrase).collect();
     phrases.extend(rappels.iter().map(|r| {
         let quand = if r.quand_dit.is_empty() { String::new() } else { format!(" Échéance : {}.", r.quand_dit) };
@@ -997,7 +1002,7 @@ fn rangees(courant: Mois, tout: Vec<Echeance>) -> R<(Vec<Echeance>, Vec<Echeance
 
 /// L'ECRAN DE LA BOITE DE L'OUVERTURE, dans cet ordre : les messages de l'editeur qui ne sont pas lus, chacun son « Lu » ;
 /// ce qui est du (`rappels`), chacun ce qu'il demande, son geste et ceux de sa boite ; « Ce mois-ci » : ce qui y tombe
-/// sans qu'un rappel le dise, ou « Rien à faire » (aucun titre quand tout ce qui est du ce mois, un rappel le dit) ;
+/// sans qu'un rappel le dise, ce qui reste a un mois passe (`reste`), ou « Rien à faire » (aucun titre quand tout ce qui est du ce mois, un rappel le dit) ;
 /// « L'année qui vient », repliee : la DSN de chaque mois, dite une fois, puis ce qui est propre a un mois ; « Pour démarrer » (`pour_demarrer` : il a quelque chose a
 /// montrer), en tete quand il demande quelque chose, a la fin quand il ne fait que dire ce que le moteur a pose. CE QUI EST FAIT NE SE RAPPELLE PAS : une echeance faite se tait, sauf celle qui se coche, qui reste pour se
 /// decocher ; faite, elle ne dit plus ni quand ni quoi. UNE CHOSE SE DIT UNE FOIS : celle qu'un rappel dit n'est pas un rang
@@ -1007,6 +1012,7 @@ fn ecran_de_l_ouverture(
     tout: Vec<Echeance>,
     rappels: &[EcheanceDite],
     messages: &[crate::messages::MessageDit],
+    reste: Option<String>,
     pour_demarrer: Option<LectureDessous<ChargeDuGeste>>,
 ) -> R<EcranDeLOuverture> {
     let mut rangs: Vec<RangDEcheance> = messages.iter().map(crate::messages::MessageDit::en_rang).collect();
@@ -1023,7 +1029,9 @@ fn ecran_de_l_ouverture(
             Ok(e.en_rang(dit)?.dans(CE_MOIS))
         })
         .collect::<R<_>>()?;
-    if du_mois.is_empty() && !ce_mois.iter().any(|e| e.due) {
+    let rien_ne_reste = reste.is_none();
+    rangs.extend(reste.map(|r| RangDeLEcran::dit(r, Vec::new()).dans(CE_MOIS)));
+    if rien_ne_reste && du_mois.is_empty() && !ce_mois.iter().any(|e| e.due) {
         rangs.push(RangDeLEcran::dit(RIEN_A_FAIRE.to_string(), Vec::new()).dans(CE_MOIS));
     }
     rangs.extend(du_mois);
@@ -1390,7 +1398,7 @@ fn formater(modele: &str, valeurs: &[(&str, String)]) -> R<String> {
                         None => return Err(erreur(Classe::Illisible, "une accolade ouverte n'est pas fermée avant la fin du texte")),
                     }
                 }
-                let v = valeurs.iter().find(|(k, _)| *k == nom).ok_or_else(|| socle::fichiers::manque(&nom))?;
+                let v = valeurs.iter().find(|(k, _)| *k == nom).ok_or_else(|| socle::fichiers::absent(&nom))?;
                 out.push_str(&v.1);
             }
             '}' => return Err(erreur(Classe::Illisible, "une accolade fermée n'a pas été ouverte")),
@@ -1892,7 +1900,11 @@ impl ManqueVu {
             ) => None,
         };
         let ici = match (case_rendue, fiche) {
-            (Some(c), Some(f)) => Some(crate::redire::CaseDUneFiche::de(&f, c)),
+            // « Remplir » montre ensemble les cases de plusieurs fiches : chacune dit a qui elle est.
+            (Some(c), Some(f)) => Some(crate::redire::CaseDUneFiche::de(&f, match &manque.qui {
+                Some(q) => c.a_qui(q),
+                None => c,
+            })),
             _ => None,
         };
         Ok(ManqueVu {

@@ -279,7 +279,7 @@ pub struct Pris {
 /// d'aujourd'hui ont pu former, sous un autre salarie, un numero deja pris (un matricule change puis redonne, un numero
 /// repris de l'ancien logiciel de la meme forme) ; la norme ne demande l'unicite que pour un individu (CCH-12), mais un
 /// numero que personne d'autre ne porte se lit sans confusion, et le rang passe alors au suivant que personne ne porte. Le numero donne entre dans `pris`.
-pub fn former(fiche: &droit::fiche::ChampsSalarie, cle: &IdSalarie, pris: &mut Pris) -> R<NumeroContrat> {
+pub fn former(fiche: &droit::fiche::FicheSalarie, cle: &IdSalarie, pris: &mut Pris) -> R<NumeroContrat> {
     use droit::fiche::Lue;
     let annee = pris.annee;
     let mut rang = match pris.derniers.get(cle) {
@@ -287,7 +287,7 @@ pub fn former(fiche: &droit::fiche::ChampsSalarie, cle: &IdSalarie, pris: &mut P
         None => RangDansLAnnee::PREMIER,
     };
     let an = annee.to_string();
-    let tete = format!("{}{}.{}", fiche.initiales_contrat.ecrite("initiales_contrat")?, fiche.code_salarie.ecrite("code_salarie")?, &an[2.min(an.len())..]);
+    let tete = format!("{}{}.{}", fiche.initiales_contrat.ecrite(fiche, droit::fiche::CaseSalarie::InitialesContrat)?, fiche.code_salarie.ecrite(fiche, droit::fiche::CaseSalarie::CodeSalarie)?, &an[2.min(an.len())..]);
     let mut numero = NumeroContrat::lire(&format!("{}.{:02}", tete, rang))?;
     while pris.tous.contains(&numero) {
         rang = rang.suivant();
@@ -420,9 +420,9 @@ pub(crate) fn deja_pris(ctx: &Contexte, qui: &str, n: &NumeroContrat, autre: &Ob
 /// du meme salarie porte deja refuse, en le nommant (`deja_pris`) : rien n'est ecrit. La copie d'un engagement n'emporte
 /// pas son numero (`carte::Brouillon::proposee_a_un_autre_salarie`) : elle en recoit un ici.
 pub(crate) fn a_la_validation(ctx: &Contexte, o: &mut Objet, le: socle::paris::Moment, departs: &Departs) -> R<()> {
-    let cle = o.carte().salarie.clone().ok_or_else(|| socle::fichiers::absent("salarie"))?;
+    let cle = o.carte().salarie.clone().ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Salarie))?;
     let fiche = crate::fiche_du_salarie(ctx, &cle)?;
-    let debut = crate::debut_brut(&o.brut).ok_or_else(|| socle::fichiers::absent("debut"))?;
+    let debut = crate::debut_brut(&o.brut).ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Debut))?;
     let porte = o.carte().numero.clone();
     // UN NUMERO PARTI NE CHANGE PLUS : celui de la validation que la modification remplace, des qu'un envoi l'a porte ;
     // celui qu'une DSN de l'ancien logiciel a declare pour un contrat repris (`importe::numero_declare`).
@@ -556,8 +556,9 @@ mod tests {
         let n = NumeroContrat::lire("FA1.26.13").unwrap();
         assert_eq!(socle::ecriture::json_en_ligne(&n), r#""FA1.26.13""#.to_string());
         assert!(socle::forme::lire_texte::<NumeroContrat>(r#""C1""#, "numero").is_err());
-        let fiche = |initiales: &str| -> droit::fiche::ChampsSalarie {
-            socle::forme::lire_texte(&format!(r#"{{"initiales_contrat": "{}", "code_salarie": "1"}}"#, initiales), "fiche").unwrap()
+        let fiche = |initiales: &str| droit::fiche::FicheSalarie {
+            id: socle::forme::lire_texte(r#""FAVART""#, "la cle du test").unwrap(),
+            champs: socle::forme::lire_texte(&format!(r#"{{"initiales_contrat": "{}", "code_salarie": "1"}}"#, initiales), "fiche").unwrap(),
         };
         let an: Annee = socle::forme::lire_texte("2026", "l'annee du test").unwrap();
         let cle: IdSalarie = socle::forme::lire_texte(r#""FAVART""#, "la cle du test").unwrap();

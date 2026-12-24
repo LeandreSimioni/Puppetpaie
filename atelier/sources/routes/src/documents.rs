@@ -840,11 +840,10 @@ struct Message {
 fn preparer(ctx: &Contexte, paies: &[engagement::calcul::Paie], mois: Mois, sorties: &Path) -> R<Vec<Message>> {
     let etiq = mois.etiquette();
     let ent = &ctx.entreprise;
-    let requis = |c: &Option<String>, k: &str| if c.is_none() { Err(socle::fichiers::manque(k)) } else { Ok(()) };
-    requis(&ent.nom_affichage, "nom_affichage")?;
-    let sg = ent.signataire.dite().ok_or_else(|| socle::fichiers::manque("signataire"))?;
+    ent.nom_affichage.exigee(ent, droit::fiche::CaseEntreprise::NomAffichage)?;
+    let sg = ent.signataire.exigee(ent, droit::fiche::CaseEntreprise::Signataire)?;
     if sg.prenom_affichage.remplie().is_none() {
-        requis(&sg.prenom, "prenom")?;
+        sg.prenom.exigee(&droit::fiche::LeSignataire, droit::fiche::CaseSignataire::Prenom)?;
     }
     let (certificats, _) = crate::dossier_salarie::certificats_dus(ctx, paies)?;
     let mut messages: Vec<Message> = Vec::new();
@@ -1022,7 +1021,7 @@ fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeEnv
         // La boite qui enverrait, quand des documents sont dus.
         if !messages.is_empty() {
             expediteur = compte_de_la_boite(ctx)?.to_lowercase();
-            let sg = ctx.entreprise.signataire.dite().ok_or_else(|| socle::fichiers::manque("signataire"))?;
+            let sg = ctx.entreprise.signataire.exigee(&ctx.entreprise, droit::fiche::CaseEntreprise::Signataire)?;
             if let Some(signataire) = sg.email.portee().map(str::to_lowercase).filter(|s| *s != expediteur) {
                 avertissements.push(format!(
                     "Les messages partiront de {} (la boite posee), pas de {} (le courriel du signataire, fiche Employeur).",
@@ -1250,6 +1249,8 @@ pub(crate) fn documents_imprimer(ctx: &Contexte, compagnie: &VariablesDeLaCompag
     if cles.is_empty() {
         return Err(refus(format!("{} Rien n'est imprimé.", empeches.join(" "))));
     }
+    let (cles, incomplets) = crate::gestes::depart::sans_les_incomplets(ctx, mois, cles, &paies, |c| nom_de_la_paie(&paies, c))?;
+    empeches.extend(incomplets);
     // Les paies que la fabrication ecrit, et leurs numeros, se tiennent dans le brouillon du geste, pose une fois ses
     // refus passes : un refus n'ecrit aucune paie.
     let brouillon = engagement::stock::Brouillon::au_besoin(&ctx.racine);
@@ -1647,6 +1648,8 @@ pub(crate) fn preparer_envoi(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
             ),
         ));
     }
+    let (cles, incomplets) = crate::gestes::depart::sans_les_incomplets(ctx, mois, cles, &paies, |c| nom_de_la_paie(&paies, c))?;
+    empeches.extend(incomplets);
     // LA PREUVE, puis la boite, AVANT TOUTE FABRIQUE : un mot de passe refuse n'ecrit rien, et le mot de passe tape
     // ouvre le coffre ou la boite se lit (en ligne de commande, rien d'autre ne l'a ouvert).
     let preuve = match preuve {
@@ -1657,7 +1660,7 @@ pub(crate) fn preparer_envoi(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
     };
     let client = ouvrir()?;
     let expediteur = expediteur_de(client.as_ref())?;
-    let signataire = ctx.entreprise.signataire.dite().ok_or_else(|| socle::fichiers::manque("signataire"))?.email.portee().map(str::to_lowercase);
+    let signataire = ctx.entreprise.signataire.exigee(&ctx.entreprise, droit::fiche::CaseEntreprise::Signataire)?.email.portee().map(str::to_lowercase);
     let documents = crate::gestes::depart::fabriquer_documents(ctx, compagnie, mois, &cles, "interface")?;
     let paies_servies: Vec<engagement::calcul::Paie> = paies.iter().filter(|p| cles.contains(&p.salarie.id)).cloned().collect();
     let messages = envoi::preparer_avec(&paies_servies, &ctx.entreprise, mois, &sorties, &choix.renvois, &dues_a_part(&paies_servies)?, &choix.aer_seule)?;

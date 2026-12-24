@@ -218,7 +218,7 @@ fn assiettes_taxe_sur_les_salaires(annee: &[MoisDeLAnnee], bar: &droit::forme_ba
             let Some(assiette) = documents::taxe_sur_les_salaires::assiette_d_une_reprise(r.chiffres.brut, r.chiffres.base_csg, bar) else {
                 return Err(sans_brut(an, "taxe sur les salaires", m.mois, &r.qui));
             };
-            let salarie = r.salarie.as_ref().ok_or_else(|| socle::fichiers::absent("salarie"))?;
+            let salarie = r.salarie.as_ref().ok_or_else(|| engagement::carte::manque(engagement::saisie::Champ::Salarie))?;
             *par_salarie.entry(salarie.to_string()).or_insert(Montant::ZERO) += assiette;
         }
     }
@@ -410,7 +410,7 @@ mod tests {
         let motifs = droit::apprentissage::motifs_mnata().unwrap();
         assert_eq!(motifs.len(), 19);
         assert_eq!(motifs.iter().find(|(c, _)| c.as_str() == "007").map(|(_, l)| l.as_str()), Some("Associations sans but lucratif"));
-        let champ = crate::champs::champ(droit::fiche::NomDeFiche::Entreprise, droit::apprentissage::CHAMP_MOTIF_TAXE_APPRENTISSAGE).unwrap().unwrap();
+        let champ = droit::cases_des_fiches::champ(droit::fiche::NomDeFiche::Entreprise, droit::apprentissage::CHAMP_MOTIF_TAXE_APPRENTISSAGE).unwrap().unwrap();
         let choix: Vec<String> = champ.choix.iter().map(|c| c.to_string()).filter(|c| !c.is_empty()).collect();
         assert_eq!(choix, motifs.iter().map(|(c, _)| c.to_string()).collect::<Vec<_>>());
     }

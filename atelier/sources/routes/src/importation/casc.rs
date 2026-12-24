@@ -268,7 +268,7 @@ impl ARegulariser {
 pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
     let base = droit::adhesions::casc_svp_base().map_err(|m| m.reclasser(Classe::Disque))?;
     let ent = &ctx.entreprise;
-    let idcc = ent.idcc.exigee("idcc").map_err(|e| e.reclasser(Classe::Refuse))?;
+    let idcc = ent.idcc.exigee(&ent, droit::fiche::CaseEntreprise::Idcc).map_err(|e| e.reclasser(Classe::Refuse))?;
     if *idcc != base.idcc {
         return Err(refus(format!(
             "La CASC-SVP est une cotisation de la convention 3090 ; la fiche Employeur dit {}. Il n'y a rien a regulariser.",
@@ -438,7 +438,7 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
         par_mois.push(MoisReg { mois: *m, libelle: m.libelle(socle::mois::Graphie::Accentuee), masse, taux, cotisation: cot, source });
     }
 
-    let siret = ent.siret.ecrite("siret").map_err(|e| e.reclasser(Classe::Refuse))?.to_string();
+    let siret = ent.siret.ecrite(&ent, droit::fiche::CaseEntreprise::Siret).map_err(|e| e.reclasser(Classe::Refuse))?.to_string();
     let mut annees: Vec<AnneeReg> = vec![];
     for r in &par_mois {
         let an = annee_de(&r.mois);
@@ -463,7 +463,7 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
     }
     let total = annees.iter().fold(nulle::<Montant>(), |t, a| t + a.cotisation);
 
-    let nom = ent.raison_sociale.ecrite("raison_sociale").map_err(|e| e.reclasser(Classe::Refuse))?.to_string();
+    let nom = ent.raison_sociale.ecrite(&ent, droit::fiche::CaseEntreprise::RaisonSociale).map_err(|e| e.reclasser(Classe::Refuse))?.to_string();
     let ou = |a: &Option<String>, b: &Option<String>| a.remplie().or_else(|| b.remplie()).map(String::from);
     // Le signataire de la fiche, s'il est dit ; sans lui, les courriels ne sont pas signes.
     let signe: String = ent
@@ -705,7 +705,7 @@ fn liste_nominative_xlsx(ctx: &Contexte, r: &mut Regularisation, dossier: &Path,
     ws.figer(3);
     ws.largeur(0, 36, 14);
     let simple = Style::CLASSEUR;
-    let siret = ctx.entreprise.siret.ecrite("siret").map_err(|e| e.reclasser(Classe::Refuse))?.to_string();
+    let siret = ctx.entreprise.siret.ecrite(&ctx.entreprise, droit::fiche::CaseEntreprise::Siret).map_err(|e| e.reclasser(Classe::Refuse))?.to_string();
     let aujourdhui = droit::contexte::jour_reel().jj_mm_aaaa();
     let mut cumul: Vec<((Annee, Nir), Montant)> = Vec::new();
     // Le texte s'ecrit entier, jamais coupe : celui qui depasse le maximum du modele se dit, ligne et colonne.

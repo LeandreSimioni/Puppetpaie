@@ -2272,6 +2272,13 @@ pub fn libelle_de_la_case(cle: &str) -> Option<&'static str> {
     Champ::TOUS.iter().find(|c| c.nom() == cle).map(|c| libelle(*c))
 }
 
+/// LA CASE `c` DE LA CARTE EST VIDE, ET CE QUI LA LIT L'EXIGE : le refus la nomme comme l'ecran l'ecrit. La seule fabrique
+/// d'un manque de carte qui n'a pas de phrase a lui.
+#[track_caller]
+pub fn manque(c: Champ) -> socle::echec::Echec {
+    socle::echec::erreur(socle::echec::Classe::Manque, format!("Il manque « {} » à la carte de l'engagement.", libelle(c)))
+}
+
 /// LE LIBELLE D'UNE CASE DE LA CARTE, tel que l'ecran l'ecrit.
 pub fn libelle(c: Champ) -> &'static str {
     match c {

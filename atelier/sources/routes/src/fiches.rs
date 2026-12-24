@@ -4,6 +4,8 @@
 //!
 //! Les refus portent leur classe (`Manque`, `MalFormee`, `Refuse`...), que la page releve.
 
+use droit::fiche::QuiSeRemplit;
+use droit::cases_des_fiches;
 use droit::fiche::Lue as _;
 use std::path::Path;
 
@@ -14,7 +16,8 @@ use crate::catalogue::Route;
 use crate::documents::client_courriel;
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use compagnie::INTERFACE;
-use declarations::champs::{self, FicheAJuger};
+use declarations::champs;
+use droit::cases_des_fiches::FicheAJuger;
 use droit::fiche::ChampsEntreprise;
 use documents::fiche_questionnaire as fq;
 use documents::fiche_questionnaire::CodeDeDemande;
@@ -425,7 +428,7 @@ fn permanents_de(entreprise: &ChampsEntreprise) -> bool {
 }
 
 /// CE QUE LA FICHE `nom` (de cle `cle` pour un salarie enregistre) MONTRE pour `donnees` : chaque case que
-/// `champs::Champ::montre` dit a l'ecran, d'apres la fiche, l'entreprise `entreprise` (ses conditions), les
+/// `cases_des_fiches::Champ::montre` dit a l'ecran, d'apres la fiche, l'entreprise `entreprise` (ses conditions), les
 /// etablissements de la compagnie, et la piece de la case (`droit::fiche::Piece`) : elle ne se montre que si la fiche
 /// peut avoir un calcul qui l'ouvre. La piece d'un permanent s'ouvre par la nature d'un engagement paye au mois : sur la
 /// fiche d'un salarie, un des siens (`engagement::permanents::cle_du_salarie`) ; sur celle de l'entreprise, quand elle
@@ -466,7 +469,7 @@ pub(crate) fn montres(ctx: &Contexte, donnees: FicheAJuger<'_>, cle: Option<&IdS
     };
     let etablissements = super::ouverture::choix_d_etablissement(ctx)?.is_some();
     let autre = (nom != NomDeFiche::Entreprise).then_some(entreprise);
-    let cases = champs::fiche(nom)?.iter().filter(|c| donnees.montre(c, autre, &ouverte, etablissements)).map(|c| c.cle).collect();
+    let cases = cases_des_fiches::fiche(nom)?.iter().filter(|c| donnees.montre(c, autre, &ouverte, etablissements)).map(|c| c.cle).collect();
     Ok(Montres { cases })
 }
 
@@ -990,7 +993,7 @@ pub(crate) fn date_proposee(ctx: &Contexte, nom: NomDeFiche, cle: Option<&IdSala
             // (`deja_declare`), et la phrase ne dit pas que rien n'est parti.
             let parti = match nom {
                 NomDeFiche::Spectacle => String::new(),
-                NomDeFiche::Salarie | NomDeFiche::Entreprise => format!(", rien n'étant encore parti{}", qui),
+                NomDeFiche::Salarie | NomDeFiche::Entreprise => format!(", aucun bulletin ni aucune DSN n'étant encore parti{}", qui),
             };
             let phrase = format!("Proposé : le premier jour de {}{}.", mois.libelle(socle::mois::Graphie::Accentuee), parti);
             (mois.premier_jour(), phrase)
@@ -1019,7 +1022,7 @@ pub(crate) fn poser_entreprise(ctx: &Contexte, case: ChangementEntreprise, depui
 /// calculer.
 pub(crate) fn anciennete_a_l_embauche(ctx: &Contexte, salarie: &IdSalarie, debut: Option<Jour>) -> R<Option<AncienneteAPoser>> {
     let Some(fiche) = ctx.salaries.get(salarie) else { return Ok(None) };
-    let debut = debut.ok_or_else(|| socle::fichiers::absent("debut"))?;
+    let debut = debut.ok_or_else(|| ::engagement::carte::manque(::engagement::saisie::Champ::Debut))?;
     Ok(match engagement::calcul::DebutDeLAnciennete::de(fiche, debut, engagement::variables::variables_de_la_compagnie(&ctx.lu).premier_engagement(salarie))? {
         engagement::calcul::DebutDeLAnciennete::Embauche(j) => Some(AncienneteAPoser { salarie: salarie.clone(), le: j }),
         engagement::calcul::DebutDeLAnciennete::Dite(_) | engagement::calcul::DebutDeLAnciennete::NonDite => None,
@@ -1113,7 +1116,7 @@ pub struct FicheDemandee {
 /// et que seul le salarie connait, selon son cas (`fq::a_poser`). La demande les pose ; la releve ne lit qu'elles.
 fn questions_pour(ctx: &Contexte, fiche: &droit::fiche::ChampsSalarie) -> R<Vec<fq::Question>> {
     let cases: Vec<CaseDeFiche> = fq::Question::TOUTES.iter().map(|q| q.declaree().case.into()).collect();
-    let manquent = champs::a_demander_au_salarie(fiche, &ctx.entreprise, &cases)?;
+    let manquent = cases_des_fiches::a_demander_au_salarie(fiche, &ctx.entreprise, &cases)?;
     Ok(fq::a_poser(&|c| manquent.contains(&c.into()), &|c| droit::fiche::FicheSaisie::dite(fiche, c.into())))
 }
 
@@ -1245,11 +1248,11 @@ pub(crate) fn demander_fiche(ctx: &Contexte, adresse: &droit::fiche::Courriel, p
     };
     verifier_preuve(ctx, Some(preuve), &crate::coffre::demande(&ctx.racine, GESTE_DEMANDER_FICHE)?)?;
 
-    let compagnie = ctx.entreprise.nommee().ok_or_else(|| socle::fichiers::manque("raison_sociale"))?.to_string();
-    let sg = ctx.entreprise.signataire.exigee("signataire")?;
+    let compagnie = ctx.entreprise.nommee().ok_or_else(|| ctx.entreprise.a_remplir(droit::fiche::CaseEntreprise::RaisonSociale).manque())?.to_string();
+    let sg = ctx.entreprise.signataire.exigee(&ctx.entreprise, droit::fiche::CaseEntreprise::Signataire)?;
     let signataire = match sg.prenom_affichage.remplie() {
         Some(p) => p.to_string(),
-        None => capitaliser(sg.prenom.ecrite("prenom")?),
+        None => capitaliser(sg.prenom.ecrite(&droit::fiche::LeSignataire, droit::fiche::CaseSignataire::Prenom)?),
     };
     let expediteur = droit::fiche::Courriel::lire(&client.compte().to_lowercase())?;
     // LES QUESTIONS A POSER : ce qui manque a la fiche de cette personne, si elle en a une (par son adresse, comme la

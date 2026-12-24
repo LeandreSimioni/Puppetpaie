@@ -1,6 +1,7 @@
 //! Configuration › Salariés, Configuration › Spectacles : la liste des fiches d'une sorte, telle que la route la rend,
 //! ce qu'on y cherche compris ; une fiche s'ouvre a cote, par la route `fiche`.
 
+use droit::cases_des_fiches;
 use serde::Serialize;
 
 use super::{ligne_de_la_fiche, pastille_de_la_fiche, temps_de, LigneDeLaFiche};
@@ -12,7 +13,8 @@ use crate::fiches::{ChargeActiver, SorteDeFiche};
 use crate::imprevus::GesteDeRoute;
 use crate::temps::TempsDeLaCase;
 use crate::{Encart, SansCharge};
-use declarations::champs::{self, Champ};
+use declarations::champs;
+use droit::cases_des_fiches::Champ;
 use droit::contexte::{Contexte, IdSalarie, IdSpectacle};
 use droit::fiche::{CaseDeFiche, CaseSalarie, CaseSpectacle, MotEcrit, NomDeFiche, ValeurDeCase};
 use socle::echec::R;
@@ -398,7 +400,7 @@ fn liste<F: SorteListee>(ctx: &Contexte, c: ListeDemandee) -> R<ListeDesFiches<F
     if let Some(q) = &chercher {
         // LA RECHERCHE : toutes les fiches, les actives d'abord ; chaque fiche avec ses valeurs d'une autre date.
         let mots: Vec<String> = a_plat(q).split_whitespace().map(str::to_string).collect();
-        let table = champs::fiche(F::NOM)?;
+        let table = cases_des_fiches::fiche(F::NOM)?;
         let jour = ctx.aujourdhui;
         let mut trouvees = Vec::new();
         for l in actives.iter().chain(archivees.iter()) {

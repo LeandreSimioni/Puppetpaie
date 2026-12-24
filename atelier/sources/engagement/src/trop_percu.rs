@@ -45,6 +45,12 @@ pub fn plafond(p: &Paie, pas: Option<&droit::pas::Versement>, a_charge: usize) -
     droit::trop_percu::plafond(net, p.engagement.date_du_versement()?, a_charge)
 }
 
+/// POURQUOI LA PAIE `p` NE PEUT RIEN RETENIR (`plafond` nul) : son net ne depasse pas ce que la loi laisse toujours.
+pub fn pourquoi_rien(p: &Paie) -> R<String> {
+    let laisse = droit::trop_percu::toujours_laisse(p.engagement.date_du_versement()?)?;
+    Ok(format!("Rien ne peut être retenu sur cette paie : elle ne dépasse pas les {} que la loi laisse toujours à la personne, qui peut rembourser par virement.", socle::texte::euros(laisse)))
+}
+
 /// UNE PAIE NE RETIENT D'UN TROP-PERCU QUE CE QUE LA LOI PERMET : au-dela, elle se refuse en disant la limite. La carte et
 /// la validation la jugent toutes deux ici, leur prelevement connu.
 pub(crate) fn juger(ctx: &Contexte, p: &Paie, pas: Option<&droit::pas::Versement>) -> R<()> {
@@ -58,7 +64,7 @@ pub(crate) fn juger(ctx: &Contexte, p: &Paie, pas: Option<&droit::pas::Versement
     }
     // Le refus d'une case a corriger (`Classe::Manque`) : il reste sur cette paie, un calcul qui en refait d'autres continue.
     Err(erreur(Classe::Manque, match au_plus.est_nul() {
-        true => format!("{} : rien ne peut être retenu d'un trop-perçu sur cette paie. Retirez la ligne : la personne rembourse par virement.", p.engagement.qui()),
+        true => format!("{} : retirez la ligne « Trop-perçu retenu ». {}", p.engagement.qui(), pourquoi_rien(p)?),
         false => format!("{} : au plus {} peuvent être retenus d'un trop-perçu sur cette paie. Baissez le montant de la ligne.", p.engagement.qui(), socle::texte::euros(au_plus)),
     }))
 }
@@ -92,7 +98,8 @@ pub struct DejaVerse {
     pub qui: String,
 }
 
-/// CE QUE VERSAIT UNE PAIE AVANT QU'UNE MODIFICATION LA BAISSE, sa DSN pas encore partie : la carte validee demande encore si
+/// CE QUE VERSAIT UNE PAIE AVANT QU'UNE MODIFICATION LA CHANGE, a la baisse, ou a la hausse passe son jour de paiement
+/// (sans la question, le virement paierait deux fois ce qui est deja parti), sa DSN pas encore partie : la carte validee demande encore si
 /// ce montant est deja parti (`trop-percu-deja-verse`), jusqu'a cette DSN ou a sa reponse (`DejaVerse`, ou `pas_verse`). La validation qui la baisse l'ecrit
 /// (`garder_les_baisses`) : la paie d'avant, elle, ne se garde pas.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -166,6 +173,12 @@ fn pas_commence(ctx: &Contexte, o: &crate::stock::Objet) -> bool {
     o.carte().debut_lu().is_some_and(|j| j > ctx.aujourdhui)
 }
 
+/// La carte de l'engagement `engagement` dit un jour de paiement encore a venir : sa paie de `mois` n'est pas versee.
+fn paiement_a_venir(ctx: &Contexte, engagement: &NumeroDEngagement, mois: Mois) -> R<bool> {
+    let stock = Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
+    Ok(stock.du_numero(mois, engagement)?.is_some_and(|(_, o)| o.carte().date_paiement.is_some_and(|j| j > ctx.aujourdhui)))
+}
+
 /// CE QUE VERSE LA PAIE VALIDEE de `mois` de l'engagement `engagement` : pendant qu'on le modifie, ce que versait la paie
 /// d'avant. `None` : aucune paie validee, ou un contrat qui n'a pas commence (`pas_commence`), ou un
 /// brouillon qui la donne a un autre salarie.
@@ -214,7 +227,7 @@ pub struct DejaParti {
 }
 
 /// Ce qui est deja parti des paies de `mois`, que l'etat des virements retire de ce qu'il verse, et les questions sans
-/// reponse, qu'il rappelle ; celle d'une paie revenue a ce qu'elle versait, ou au-dessus, ne se pose plus, comme sur sa carte. Des notes qui ne se lisent pas remontent : sans elles, on verserait peut-etre deux fois.
+/// reponse, qu'il rappelle ; celle d'une paie revenue a ce qu'elle versait ne se pose plus, comme sur sa carte. Des notes qui ne se lisent pas remontent : sans elles, on verserait peut-etre deux fois.
 pub fn deja_partis(ctx: &Contexte, mois: Mois) -> R<Vec<DejaParti>> {
     let notes = NotesDesTropPercus::lire(&ctx.racine)?;
     let dites = notes.deja_verses.iter().filter(|d| d.mois == mois).map(|d| (&d.engagement, d.montant, true));
@@ -226,7 +239,7 @@ pub fn deja_partis(ctx: &Contexte, mois: Mois) -> R<Vec<DejaParti>> {
         let Some((_, o)) = stock.du_numero(mois, engagement)? else { continue };
         let Some(salarie) = o.carte().salarie.clone() else { continue };
         let change_de_mois = notes.baissee(engagement, mois).is_some_and(|b| b.etait_en.is_some());
-        if !note && !change_de_mois && net_valide(ctx, engagement, mois)?.is_some_and(|n| n >= montant) {
+        if !note && !change_de_mois && net_valide(ctx, engagement, mois)?.is_some_and(|n| n == montant) {
             continue;
         }
         out.push(DejaParti { salarie, contrat: o.carte().numero.clone(), montant, note });
@@ -309,13 +322,19 @@ pub fn pas_verse(ctx: &Contexte, o: &crate::stock::Objet, adresse: &crate::stock
 }
 
 /// LA PAIE DE `mois` DE L'ENGAGEMENT `engagement` VIENT D'ETRE REVALIDEE, elle versait `avant` (`net_valide`) : plus basse, ce
-/// qu'elle versait se garde (`PaieBaissee`), le plus haut quand elle baisse deux fois ; sauf si le montant deja verse est
+/// qu'elle versait se garde (`PaieBaissee`), le plus haut quand elle baisse deux fois ; plus haute, il se garde si son
+/// jour de paiement n'est pas a venir et que rien ne l'est deja ; sauf si le montant deja verse est
 /// note. Une paie qui reste a refaire, ou qui n'est plus de ce mois, le garde aussi : ce qu'elle versait n'est ecrit nulle part ailleurs. Des notes qui ne se lisent pas n'empechent pas de valider : l'Historique le dit.
 fn garder_la_baisse(ctx: &Contexte, engagement: &NumeroDEngagement, mois: Mois, avant: Montant) -> R<()> {
-    if socle::echec::de_cote(net_valide(ctx, engagement, mois))?.flatten().is_some_and(|apres| apres >= avant) {
+    let apres = socle::echec::de_cote(net_valide(ctx, engagement, mois))?.flatten();
+    let monte = apres.is_some_and(|apres| apres > avant);
+    if apres == Some(avant) || (monte && paiement_a_venir(ctx, engagement, mois)?) {
         return Ok(());
     }
     let Some(mut notes) = socle::echec::de_cote(NotesDesTropPercus::lire(&ctx.racine))? else { return Ok(()) };
+    if monte && notes.baissee(engagement, mois).is_some() {
+        return Ok(());
+    }
     if notes.deja_verse(engagement, mois).is_some() || notes.baissee(engagement, mois).is_some_and(|b| b.versait >= avant) {
         return Ok(());
     }

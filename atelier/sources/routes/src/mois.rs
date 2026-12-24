@@ -2567,7 +2567,7 @@ fn avec_le_brouillon_de(ctx: &Contexte, stock: &engagement::stock::Stock, mois: 
         if matches!(lesquels, Brouillons::DeLaCarte(seule) if seule != id) {
             continue;
         }
-        let (montree, brouillon) = match CarteMontree::sous_le_brouillon(o, mois, ecrit, &qui_de_la_carte(ctx, ecrit)) {
+        let (montree, brouillon) = match CarteMontree::sous_le_brouillon(o, mois, ecrit, &ctx.lu.catalogues, &qui_de_la_carte(ctx, ecrit)) {
             Ok(Some(x)) => x,
             Ok(None) => continue,
             Err(e) if e.vient_du_disque() => return Err(e),
@@ -3170,7 +3170,7 @@ fn cases_des_fiches(ctx: &Contexte, e: &SaisieCarte) -> R<Vec<CaseDUneFicheSurLa
     let (Some(s), Some(debut)) = (e.spectacle.as_ref(), e.debut_lu()) else { return Ok(Vec::new()) };
     let Some(f) = ctx.spectacles.get(s) else { return Ok(Vec::new()) };
     let k: droit::fiche::CaseDeFiche = droit::fiche::CaseSpectacle::PremiereRepresentation.into();
-    let libelle = declarations::champs::champ(droit::fiche::NomDeFiche::Spectacle, k)?
+    let libelle = droit::cases_des_fiches::champ(droit::fiche::NomDeFiche::Spectacle, k)?
         .ok_or_else(|| socle::refus!(socle::du_logiciel!("La case {} du spectacle n'est pas décrite dans champs-base.json."), k))?
         .libelle;
     // Ce qui ne se lit pas de la case elle-meme (sa valeur, telle que sa fiche la dessine) la nomme ; une erreur de la
@@ -3183,8 +3183,8 @@ fn cases_des_fiches(ctx: &Contexte, e: &SaisieCarte) -> R<Vec<CaseDUneFicheSurLa
         return Ok(Vec::new());
     }
     let listes = std::cell::OnceCell::new();
-    let chemin = declarations::champs::CheminDeFiche::de(k);
-    let case = crate::fiches::case_a_remplir(ctx, &listes, declarations::champs::FicheAJuger::Spectacle(f), &chemin, FicheSaisie::valeur_ecrite(f, k), &|k, ch| {
+    let chemin = droit::cases_des_fiches::CheminDeFiche::de(k);
+    let case = crate::fiches::case_a_remplir(ctx, &listes, droit::cases_des_fiches::FicheAJuger::Spectacle(f), &chemin, FicheSaisie::valeur_ecrite(f, k), &|k, ch| {
         FicheSaisie::ecrite_au_chemin(f, k, ch)
     })
     .map_err(ne_se_lit_pas)?;
@@ -4475,7 +4475,8 @@ pub(crate) fn lignes_preremplies(ctx: &Contexte, data: &VueDuMois) -> R<LignesPr
 
 /// CE QU'UNE LIGNE NEUVE DE LA RUBRIQUE `code` PREND SUR LA CARTE `c` DE `mois` (`engagement::carte::LignesNeuves` :
 /// « + une ligne », une ligne qui change de rubrique) : la ligne neuve de sa rubrique (`LigneDonnee::neuve`), et dans ses
-/// cases ce que la carte en montre (`Prerempli::lignes` : le taux du cachet du mois valide, le pourcentage que la
+/// cases ce que la carte en montre (`Prerempli::lignes` : le taux du cachet du mois valide, sans descendre sous le
+/// minimum de la convention (`minimum_d_une_ligne_neuve`), le pourcentage que la
 /// convention fixe a son metier, celui de la carte, sinon celui de la fiche de son salarie), lu comme l'ecran le lit. Un
 /// pre-remplissage ne refuse jamais l'ecriture : ce qui ne se lit pas laisse sa case vide, et la carte rendue dit
 /// pourquoi ; le disque qui refuse remonte (`socle::echec::de_cote`).
@@ -4491,7 +4492,15 @@ pub(crate) fn ligne_neuve(ctx: &Contexte, mois: Mois, c: &SaisieCarte, code: &dr
             Some(m) => Some(m.clone()),
             None => metier_propose(c, fiche_de_la_carte(ctx, c))?,
         };
-        avec_les_pourcentages(ctx, &lignes_preremplies(ctx, &vue)?, c, metier.as_ref(), mois)
+        let mut lignes = avec_les_pourcentages(ctx, &lignes_preremplies(ctx, &vue)?, c, metier.as_ref(), mois)?;
+        if let (Some(p), Some(m)) = (lignes.get_mut(code), &metier) {
+            if let Some(taux) = p.taux {
+                let regle = ctx.lu.regles()?.de(code).clone();
+                let minimum = socle::echec::de_cote(crate::convention_du_metier::minimum_d_une_ligne_neuve(ctx, &vue, c, m, &regle))?.flatten();
+                p.taux = Some(minimum.map_or(taux, |x| x.max(taux)));
+            }
+        }
+        Ok(lignes)
     })())?;
     if let Some(p) = preremplies.as_ref().and_then(|x| x.get(code)) {
         if let (Some(t), Some(_)) = (p.taux, &l.taux) {
@@ -5203,13 +5212,12 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, rang: RangDansLeMois, id: &Adre
 
 /// Le salarie d'une paie a l'ecran (`SalarieVu`) : son nom et son prenom (celui d'usage s'il en a un) sont exiges.
 fn salarie_vu(s: &droit::fiche::FicheSalarie) -> R<SalarieVu> {
-    let exige = |c: &Option<String>, k: &str| if c.is_none() { Err(socle::fichiers::manque(k)) } else { Ok(c.clone()) };
     Ok(SalarieVu {
         cle: s.id.clone(),
-        nom: exige(&s.nom.en_texte(), "nom")?,
+        nom: Some(s.nom.ecrite(s, droit::fiche::CaseSalarie::Nom)?.to_string()),
         prenom: match s.prenom_affichage {
             Some(_) => s.prenom_affichage.clone(),
-            None => exige(&s.prenom.en_texte(), "prenom")?,
+            None => Some(s.prenom.ecrite(s, droit::fiche::CaseSalarie::Prenom)?.to_string()),
         },
     })
 }
@@ -5313,6 +5321,7 @@ fn vue_du_versement(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mo
         bulletin_dit: p.numero_bulletin.as_ref().map(|n| format!("bulletin {}", n)),
         net_paye: chiffres.net_paye,
         chevrons: Chevrons::AUCUN,
+        a_verifier: None,
     };
     let vue = PaieVue::Calculee(Box::new(VuePaie {
         carte: carte_du_versement(ctx, v, carte, mois, Some(&p))?,
@@ -5397,7 +5406,7 @@ pub(crate) fn archives_employees(paies: &[Paie]) -> R<Vec<String>> {
         // Un permanent n'a pas de spectacle -- le numero d'objet lui est interdit
         // (CCH-11) -- donc rien a verifier de ce cote.
         if let Some(sp) = p.spectacle.as_ref().filter(|s| s.archivee()) {
-            let titre = sp.titre.ecrite("titre")?;
+            let titre = sp.titre.ecrite(&sp, droit::fiche::CaseSpectacle::Titre)?;
             let lequel = match sp.numero_objet.portee() {
                 Some(objet) => format!("« {} » (objet {})", titre, objet),
                 None => format!("« {} »", titre),
@@ -5565,7 +5574,8 @@ enum PaieVue {
 }
 
 /// CE QUE LA LIGNE D'UNE CARTE VALIDEE ET FERMEE DIT DE SA PAIE : ses jours du mois (`quand`), ce qu'elle paye, son
-/// bulletin, son net paye et les chevrons d'un contrat a cheval sur plusieurs mois. L'apercu la lit avec les autres paies du
+/// bulletin, son net paye, les chevrons d'un contrat a cheval sur plusieurs mois, et qu'elle a un avertissement que la
+/// carte ouverte ecrit (`a_verifier` : un avis qui n'est pas qu'une information, `engagement::Avis`). L'apercu la lit avec les autres paies du
 /// mois et la donne a la ligne de l'engagement (`etapes::LigneFermee`), qui la dit une fois ; le reste de sa paie se lit
 /// quand on l'ouvre (`apercu` avec son `engagement`).
 #[derive(Debug, Clone, Serialize)]
@@ -5578,6 +5588,8 @@ pub(crate) struct PaieFermee {
     net_paye: Option<Montant>,
     #[serde(skip_serializing_if = "Chevrons::aucun")]
     chevrons: Chevrons,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    a_verifier: Option<socle::ecran::Pastille>,
 }
 
 /// LA PAIE DE CHAQUE LIGNE FERMEE du mois, sous l'adresse de sa carte (`PaieFermee`).
@@ -5592,6 +5604,7 @@ impl PaieFermee {
             bulletin_dit: p.numero_bulletin.as_ref().map(|n| format!("bulletin {}", n)),
             net_paye: Chiffres::de(p)?.net_paye,
             chevrons: chevrons_dits(e)?,
+            a_verifier: p.avertissements.iter().any(|a| !a.info).then(|| socle::ecran::Pastille::de(socle::ecran::EtatDEcran::AFaire, "à vérifier")),
         })
     }
 }
@@ -6123,7 +6136,7 @@ fn apercu_de(
                 v.trop_percu = crate::trop_percu::de_la_carte_en_saisie(ctx, compagnie, &journal, mois, id(i)?, p)?;
                 v.avertissements.splice(0..0, archives_employees(std::slice::from_ref(p))?.into_iter().map(AvisVu::phrase));
             } else {
-                v.trop_percu = crate::trop_percu::de_la_carte_validee(ctx, &journal, mois, id(i)?, p)?;
+                v.trop_percu = crate::trop_percu::de_la_carte_validee(ctx, compagnie, &journal, mois, id(i)?, p)?;
             }
             dire_l_entree(ctx, mois, carte(n)?, p, v)?;
             if let Some(a) = a_refaire_dit(ctx, mois, id(i)?)? {

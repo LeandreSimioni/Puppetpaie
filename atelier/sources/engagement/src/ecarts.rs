@@ -818,6 +818,9 @@ fn refaire<'a>(
         atmp_imprime = atmp_du_bulletin(cotisations);
         if atmp_imprime.is_some() {
             ctx = ctx.avec_le_taux_atmp_lu(an, TAUX_ATMP_D_ESSAI);
+        } else if let Some(attendu) = ctx.taux_atmp_attendu(an) {
+            // Le bulletin d'un autre logiciel a applique le taux de son annee : celui d'avant ne le juge pas.
+            return Err(attendu);
         }
     }
     let atmp_lu = atmp_imprime.is_some();

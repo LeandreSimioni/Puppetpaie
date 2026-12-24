@@ -24,7 +24,7 @@ fn un_technicien_ne_se_paie_pas_au_service() {
     let carte = mars["engagements"].as_array().unwrap().iter().find(|e| e["salarie"] == "CRAIG").unwrap();
     assert!(carte["valide"].is_null(), "un refus ne valide rien : {}", carte);
     reussi(&valider(&c, "2026-03", Some(&id), &carte_de(heures), "2026-02-25"));
-    // UN ARTISTE CADRE AU CACHET SE PAIE (le bug : « Il manque une donnée attendue », cle apec_t2_journaliere) : le metteur
+    // UN ARTISTE CADRE AU CACHET SE PAIE (la cle apec_t2_journaliere manquait au calcul) : le metteur
     // en scene, cadre (3090, art. 6.3), paie l'Apec au-dela de la T1 journaliere, une base de tout le contrat.
     let mes = json!({"salarie": "CRAIG", "nature": "cddu_spectacle", "spectacle": "nuits-d-ete", "metier": "MET040",
         "lignes": [{"rubrique": "cachet", "quantite": {"cachets": 2}, "taux": nombre("400.0"), "lieu": null, "dates": ["2026-04-10", "2026-04-11"], "planning": []}]});

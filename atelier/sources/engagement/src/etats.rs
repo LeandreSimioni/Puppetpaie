@@ -348,7 +348,7 @@ impl Etat {
 pub fn signe_ailleurs(ctx: &Contexte, o: &Objet) -> R<bool> {
     let c = o.carte();
     let nat = c.nature_lue()?;
-    let salarie = c.salarie.as_ref().ok_or_else(|| socle::fichiers::absent("salarie"))?;
+    let salarie = c.salarie.as_ref().ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Salarie))?;
     // Un engagement sans debut n'a pas de contrat.
     let signe = crate::debut_brut(&o.brut).map(|debut| crate::signe_ailleurs_de(&ctx.lu, &nat, salarie, debut, c.numero.as_ref(), o.fichier, c.commence_par_une_alternance()));
     Ok(signe.transpose()?.is_some_and(|oui| oui))
@@ -679,7 +679,7 @@ impl RepriseDeLAnnee {
     /// le debut d'un contrat que ni l'engagement ni la paie ne disent, quand la regle le lit.
     pub fn caisse_conges(&self, ctx: &Contexte, nat: &droit::natures::Nature) -> R<bool> {
         let ctx = ctx.du_mois(self.mois)?;
-        let cle = self.salarie.as_ref().ok_or_else(|| socle::fichiers::absent("salarie"))?;
+        let cle = self.salarie.as_ref().ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Salarie))?;
         // Une paie importee : ce que l'ancien logiciel a declare, son metier par son code declare (comme `Importe::paie`).
         let sal = crate::calcul::convention_de_l_employeur(&ctx, droit::fiche::SalarieDuContrat::sans_carte(crate::fiche_du_salarie(&ctx, cle)?));
         if !droit::caisse_conges::personnel_du_spectacle(nat, &sal)? {
@@ -2006,7 +2006,7 @@ fn lire_les_apports(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaC
                 Err(e) => return Err(e.clone()),
             }
         }
-        out.extend(versements(&|_| Ok(true), &|o| se_regularise_sans_page(ctx, o.dernier_mois()?.ok_or_else(|| socle::fichiers::absent("fin"))?, o), &crate::calcul::ajouter_a_l_annee)?);
+        out.extend(versements(&|_| Ok(true), &|o| se_regularise_sans_page(ctx, o.dernier_mois()?.ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Fin))?, o), &crate::calcul::ajouter_a_l_annee)?);
         Ok(out)
     })();
     let intermittentes = (|| -> R<Vec<droit::plafond::AnneeAnterieure>> {
@@ -2067,7 +2067,7 @@ fn se_regularise_sans_page(ctx: &Contexte, mois: Mois, o: &Objet) -> R<bool> {
         return Ok(regularise(s));
     }
     let cle = crate::conges::salarie_de(carte)?;
-    let contrat = carte.contrat()?.ok_or_else(|| socle::fichiers::absent("debut"))?;
+    let contrat = carte.contrat()?.ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Debut))?;
     let jours = if carte.mensuelle()? {
         let payee = crate::contrat_dans_le_mois(&contrat, mois, &qui)?;
         droit::periodes::decouper(payee, crate::periodes::jours_de_la_fiche(ctx, cle, &payee)?)?.iter().map(|p| p.debut()).collect()
@@ -2615,7 +2615,7 @@ pub(crate) fn prelevement(ctx: &Contexte, p: &Paie, avant: &[Paie]) -> R<Option<
 fn base_de_la_retenue(p: &Paie) -> R<droit::pas::BaseDeLaRetenue> {
     let rien = droit::pas::BaseDeLaRetenue::RIEN;
     use droit::fiche::Lue;
-    Ok(if *p.salarie.statut.exigee("statut")? == droit::fiche::Statut::Artiste {
+    Ok(if *p.salarie.statut.exigee(&p.salarie, droit::fiche::CaseSalarie::Statut)? == droit::fiche::Statut::Artiste {
         droit::pas::BaseDeLaRetenue { artistes: p.brut - p.total_sal, ..rien }
     } else {
         droit::pas::BaseDeLaRetenue { salaires: assiette_du_pas(p)?, ..rien }
@@ -2847,7 +2847,7 @@ fn calculer_les_rangs(ctx: &Contexte, compagnie: &crate::variables::VariablesDeL
 /// calculent ici, au meme moment : un bareme, une fiche ou un taux AT/MP changes depuis la paie de `r` n'entrent pas
 /// dans le rappel. Un rappel qui ne se calcule pas refuse en se nommant.
 pub(crate) fn rappels_verses(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, o: &Objet, mois: Mois, carte: &crate::saisie::Carte) -> R<Vec<crate::rappel::RappelCotise>> {
-    let salarie = o.carte().salarie.clone().ok_or_else(|| socle::fichiers::absent("salarie"))?;
+    let salarie = o.carte().salarie.clone().ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Salarie))?;
     rappels_des_lignes(ctx, compagnie, Some(o), &salarie, mois, carte.lignes())
 }
 
@@ -3006,7 +3006,7 @@ fn jour_du_versement_de_rappels(ctx: &Contexte, contrat: &Paie, mois: Mois, dit:
 /// porte dans la declaration souscrite au titre du mois au cours duquel est intervenu le versement du rappel »), au taux
 /// DGFiP qui vaut le jour du versement, sinon a la grille de l'article 204 H, comme une paie (`prelevement`).
 fn calculer_le_versement(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Objet, mois: Mois, v: &crate::rappel::Versement) -> R<crate::rappel::VersementDeRappels> {
-    let salarie = o.carte().salarie.clone().ok_or_else(|| socle::fichiers::absent("salarie"))?;
+    let salarie = o.carte().salarie.clone().ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Salarie))?;
     let contrat = derniere_paie(ctx, compagnie, o, mois)?;
     // Une ligne de rappel dont le mois n'est pas dit ne se calcule pas : la carte se complete.
     if v.lignes.iter().any(|l| l.rappel().is_some_and(|r| r.mois_rappele.is_none())) {
@@ -3426,7 +3426,7 @@ pub(crate) fn saisie_des_rangs(
     let mut data = stock.vue_du_mois(mois)?.ok_or_else(|| socle::refus!("{} : aucune saisie", mois))?;
     let mut tous = std::mem::take(&mut data.engagements);
     let salaries: Vec<IdSalarie> =
-        rangs.iter().map(|i| i.dans(&tous).and_then(|e| e.salarie.clone()).ok_or_else(|| socle::fichiers::absent("salarie"))).collect::<R<_>>()?;
+        rangs.iter().map(|i| i.dans(&tous).and_then(|e| e.salarie.clone()).ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Salarie))).collect::<R<_>>()?;
     // Le calcul de ces salaries prend leurs autres cartes validees du mois : celle qui ne se lit pas le fait refuser ; celle
     // d'un autre salarie ne le regarde pas.
     for s in &salaries {
@@ -4118,7 +4118,7 @@ fn numerotee(f: &PaieEcrite, mut p: PaieEcrite, partis: bool) -> PaieEcrite {
 /// L3141-28, `solde::solde_de_tout_compte`), qui se recalcule alors. Ses numeros se posent ensuite (`numerotee`).
 fn compteur_reporte(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Objet, f: &PaieEcrite, mois: Mois) -> R<Option<PaieEcrite>> {
     let au_mois = &ctx.du_mois(mois)?;
-    let eng = crate::Engagement::de_sa_forme(&f.paie.engagement, crate::qui_de(&f.fiches.paie.fiche.champs)?);
+    let eng = crate::Engagement::de_sa_forme(&f.paie.engagement, crate::qui_de(&f.fiches.paie.fiche)?);
     let paie = relire::paie_sur_ses_fiches(au_mois, compagnie, eng, &f.paie, &f.fiches)?;
     let (conges, conges_avant) = crate::conges::compteur_ecrit(au_mois, compagnie, &paie, mois)?.unzip();
     if conges == f.conges && conges_avant == f.conges_avant {
@@ -4311,7 +4311,7 @@ fn donner_leur_apport_aux_pages(ctx: &Contexte, compagnie: &VariablesDeLaCompagn
             let Some(f) = c.ecrite().filter(|f| f.annee.is_none()) else { continue };
             let apport = (|| {
                 let au_mois = &ctx.du_mois(mois)?;
-                let eng = crate::Engagement::de_sa_forme(&f.paie.engagement, crate::qui_de(&f.fiches.paie.fiche.champs)?);
+                let eng = crate::Engagement::de_sa_forme(&f.paie.engagement, crate::qui_de(&f.fiches.paie.fiche)?);
                 let paie = relire::paie_sur_ses_fiches(au_mois, compagnie, eng, &f.paie, &f.fiches)?;
                 crate::annee::ApportALAnnee::de_la_paie(&paie, contrat_intermittent(&o)?, &au_mois.lu.regles()?, None)
             })();
@@ -4459,7 +4459,7 @@ pub fn mois_du_changement(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v:
 /// metier, le salaire), la date que la saisie lui donne, sinon le premier jour du premier mois ou il change. `None` : un
 /// contrat signe hors du logiciel, le premier terme date a faire signer (`premier_terme_a_signer`).
 pub fn effet_de_l_avenant(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &Valide, depuis: Option<VersionDeLEngagement>) -> R<Jour> {
-    let debut = v.objet.carte().debut_lu().ok_or_else(|| socle::fichiers::absent("debut"))?;
+    let debut = v.objet.carte().debut_lu().ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Debut))?;
     let mensuel = v.objet.mensuel()?;
     let Some(presente) = v.objet.brut.valide.as_ref().map(stock::Version::Presente) else { return Ok(debut) };
     let Some(depuis) = depuis else {
@@ -4645,6 +4645,11 @@ impl NonActif {
         }
         out.extend(mois.into_iter().filter(|(_, depuis)| *depuis != self.version).map(|(mois, depuis)| ARefaire::Dsn { mois, depuis }));
         out
+    }
+
+    /// Sa DPAE est partie.
+    pub fn dpae_partie(&self, departs: &Departs) -> bool {
+        ses_departs(&self.objet, departs).iter().any(|d| d.envoi == Envoi::Dpae)
     }
 
     /// LA CORRECTION de `mois` que la DSN de `porteur` doit porter pour lui : ce qui a ete declare pour ce mois par les
@@ -5627,14 +5632,19 @@ pub fn paie_ecrite_de_la_version(racine: &Path, o: &Objet, version: stock::Versi
 }
 
 /// La paie de `mois` que la version `version` de `o` a ecrite, relue (`relire`) sur la saisie de cette version, la fiche
-/// du salarie et la saisie du mois telles que son calcul les a lues (`fiches`, `MOIS_LU`) ; `None` si cette version n'a
+/// du salarie et la saisie du mois telles que son calcul les a lues (`fiches`, `MOIS_LU`), l'etat civil dit depuis en
+/// plus (`SalarieDuContrat::completer_l_etat_civil`) ; `None` si cette version n'a
 /// pas de paie pour ce mois. Elle porte le numero de son bulletin quand ses documents sont partis.
 fn paie_de_la_version(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Objet, version: stock::Version, mois: Mois) -> R<Option<Paie>> {
     let Some(ecrite) = paie_ecrite_de_la_version(&ctx.racine, o, version, mois)? else { return Ok(None) };
     let Some(vue) = vue_de_la_version(o, version, mois, &ctx.lu.catalogues)? else { return Ok(None) };
     let data = crate::saisie::VueDuMois { mois, taux_cachet: ecrite.saisie_du_mois.taux_cachet.clone(), engagements: vec![vue] };
     let eng = relire::engagements_ecrits(ctx, compagnie, &data, &[&ecrite.paie])?.pop().ok_or_else(|| socle::echec::paie_illisible("paie"))?;
-    let lue = relire::paie_sur_ses_fiches(ctx, compagnie, eng, &ecrite.paie, &ecrite.fiches)?;
+    let mut fiches = ecrite.fiches.clone();
+    if let Some(du_jour) = ctx.salaries.get(&fiches.paie.id) {
+        std::iter::once(&mut fiches.paie).chain(&mut fiches.periodes).for_each(|f| f.completer_l_etat_civil(du_jour));
+    }
+    let lue = relire::paie_sur_ses_fiches(ctx, compagnie, eng, &ecrite.paie, &fiches)?;
     Ok(Some(paie_sur_son_ecrite(lue, &ecrite)))
 }
 
@@ -5644,7 +5654,7 @@ fn paie_de_la_version(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Ob
 /// recalcule, rien ne s'y relit d'aujourd'hui (ni la saisie, ni le jour du versement, ni l'emploi).
 pub fn paie_ecrite_relue(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Objet, version: stock::Version, mois: Mois) -> R<Option<Paie>> {
     let Some(ecrite) = paie_ecrite_de_la_version(&ctx.racine, o, version, mois)? else { return Ok(None) };
-    let eng = crate::Engagement::de_sa_forme(&ecrite.paie.engagement, crate::qui_de(&ecrite.fiches.paie.fiche.champs)?);
+    let eng = crate::Engagement::de_sa_forme(&ecrite.paie.engagement, crate::qui_de(&ecrite.fiches.paie.fiche)?);
     relire::paie_sur_ses_fiches(ctx, compagnie, eng, &ecrite.paie, &ecrite.fiches).map(Some)
 }
 

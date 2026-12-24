@@ -1015,7 +1015,7 @@ impl PieceQuiLaPorte {
     /// n'est lue que par inference (celle du contact de l'emetteur quand il est l'entreprise et porte le meme nom) :
     /// aucune. Un spectacle : aucune, l'import cree la fiche d'un numero d'objet declare, il ne complete jamais un
     /// spectacle qui existe sans numero.
-    pub fn de_la_case(fiche: NomDeFiche, chemin: &crate::champs::CheminDeFiche) -> PieceQuiLaPorte {
+    pub fn de_la_case(fiche: NomDeFiche, chemin: &droit::cases_des_fiches::CheminDeFiche) -> PieceQuiLaPorte {
         let remplies: Vec<CaseDeFiche> = match fiche {
             NomDeFiche::Entreprise => EntrepriseDeclaree::cases_remplies().into_iter().map(CaseDeFiche::from).collect(),
             NomDeFiche::Salarie => IndividuDeclare::cases_remplies().into_iter().chain(EmploiDeclare::cases_remplies()).map(CaseDeFiche::from).collect(),

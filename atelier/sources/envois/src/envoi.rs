@@ -302,8 +302,8 @@ pub fn preparer_avec(
                 socle::echec::Classe::Manque,
                 format!(
                     "Pas d'adresse e-mail pour {} {} : saisir son courriel, ou imprimer ses documents.",
-                    s.nom.ecrite("nom")?,
-                    s.prenom.ecrite("prenom")?
+                    s.nom.ecrite(&s, droit::fiche::CaseSalarie::Nom)?,
+                    s.prenom.ecrite(&s, droit::fiche::CaseSalarie::Prenom)?
                 ),
             ));
         };
@@ -334,19 +334,19 @@ pub fn preparer_avec(
         if a_part_du("attestation_fctu") {
             notes.push(NOTE_SANS_ATTESTATION_FCTU);
         }
-        let nom_affichage = ent.nom_affichage.ecrite("nom_affichage")?.to_string();
+        let nom_affichage = ent.nom_affichage.ecrite(&ent, droit::fiche::CaseEntreprise::NomAffichage)?.to_string();
         let mut ft = recap_france_travail(&siennes, m, &nom_affichage)?;
         if !ft.is_empty() && !notes.is_empty() {
             ft = format!("\n{}", ft);
         }
-        let signataire = ent.signataire.exigee("signataire")?;
+        let signataire = ent.signataire.exigee(&ent, droit::fiche::CaseEntreprise::Signataire)?;
         let nom_signataire = match signataire.prenom_affichage.remplie() {
             Some(v) => v.to_string(),
-            None => signataire.prenom.ecrite("prenom")?.to_string(),
+            None => signataire.prenom.ecrite(&droit::fiche::LeSignataire, droit::fiche::CaseSignataire::Prenom)?.to_string(),
         };
         let courts: Vec<&str> = presents.iter().map(|p| p.court).collect();
         let mut champs = vec![
-            ("prenom", s.prenom_affichage.ecrite("prenom_affichage")?.to_string()),
+            ("prenom", s.prenom_affichage.ecrite(&s, droit::fiche::CaseSalarie::PrenomAffichage)?.to_string()),
             ("mois", nom_mois.to_string()),
             ("de_mois", socle::texte::de(nom_mois)),
             ("annee", an.to_string()),
@@ -367,7 +367,7 @@ pub fn preparer_avec(
         };
         messages.push(Message {
             pour: cle,
-            nom: format!("{} {}", s.prenom_affichage.ecrite("prenom_affichage")?, s.nom.ecrite("nom")?),
+            nom: format!("{} {}", s.prenom_affichage.ecrite(&s, droit::fiche::CaseSalarie::PrenomAffichage)?, s.nom.ecrite(&s, droit::fiche::CaseSalarie::Nom)?),
             destinataire: email.to_lowercase(),
             sujet,
             corps,

@@ -58,12 +58,12 @@ pub struct OrdreConnu {
 }
 
 /// Le SIREN de l'entreprise : `siren`, sinon les neuf premiers chiffres du `siret` ; sans l'un ni l'autre, le refus
-/// nomme `siren`.
+/// nomme le SIRET, la case que la page montre.
 fn siren(ent: &droit::fiche::ChampsEntreprise) -> Result<Siren, Echec> {
     match (ent.siren.dite(), ent.siret.dite()) {
         (Some(s), _) => Ok(s.clone()),
         (None, Some(siret)) => Ok(siret.siren()),
-        (None, None) => Err(socle::fichiers::manque("siren")),
+        (None, None) => Err(droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::Siret).manque()),
     }
 }
 

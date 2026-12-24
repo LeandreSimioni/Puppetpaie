@@ -18,7 +18,8 @@
 //!   date qu'elle tape fait foi. Si elle change un taux recu par la DSN, l'avertissement le dit.
 //!
 //! La paie ne lit que la case (`droit::bareme::taux_atmp_de_l_annee`) : sans ligne, ou avec une ligne perimee (un risque
-//! sans TC ne vaut pas au-dela du 31 decembre de son annee), le taux se demande, comme toute case vide.
+//! sans TC ne vaut pas au-dela du 31 decembre de son annee), le taux se demande ; la paie applique en attendant celui de
+//! l'annee d'avant (`droit::bareme::taux_atmp_applique`).
 //! Ce que les textes disent (`atelier/reference/sources/tarification-atmp/LISEZ-MOI.md`) : la CARSAT notifie le code
 //! risque et le taux ; l'employeur declare 999ZZ tant qu'il n'a pas de notification, sans taux (norme DSN, S21.G00.40.040
 //! et .043, `norme-dsn/texte/bloc-S21.G00.40.txt` l. 1224-1315).
@@ -405,7 +406,8 @@ pub(crate) fn dit_de_la_case(ctx: &Contexte) -> R<DitDeLaCase> {
             None => Vec::new(),
         },
         info: info(lignes, risque),
-        propose_depuis: an.suivante()?.premier_jour(),
+        // L'annee dont le taux est attendu ; sinon la suivante, dont la notification viendra.
+        propose_depuis: if ctx.taux_atmp_attendu(an).is_some() { an } else { an.suivante()? }.premier_jour(),
     })
 }
 
@@ -448,6 +450,23 @@ pub(crate) fn recalculer_ce_qui_n_est_pas_parti(avant: &Contexte) -> R<()> {
         Some(e) => Err(e),
         None => Ok(()),
     }
+}
+
+/// CE QUI EST DECLARE A L'ANCIEN TAUX SE DIT quand la ligne AT/MP change : les DSN parties depuis sa date gardent l'ancien
+/// taux (`recalculer_ce_qui_n_est_pas_parti`), et doivent se regulariser (fiche 863 de net-entreprises, l. 65 :
+/// `net-entreprises-fiche863-code-risque-taux-atmp-20250409.txt`). Une premiere ligne ne change aucun taux declare.
+pub(crate) fn deja_declare_a_l_ancien_taux(avant: &Contexte) -> R<Option<String>> {
+    let relu = mur::relu(avant)?;
+    if avant.entreprise_brute().taux_atmp.iter().flatten().next().is_none() {
+        return Ok(None);
+    }
+    let Some(depuis) = premier_changement(avant.entreprise_brute(), relu.entreprise_brute()) else { return Ok(None) };
+    let depuis = depuis.map(|j| socle::mois::Mois::du_jour(&j));
+    let declares = envois::journal::lu(&relu.racine)?.departs.mois_declares();
+    let touches: Vec<String> = declares.into_iter().filter(|m| depuis.is_none_or(|d| *m >= d)).map(|m| m.libelle(socle::mois::Graphie::Accentuee)).collect();
+    Ok((!touches.is_empty()).then(|| {
+        format!("Déjà déclaré à l'ancien taux : {}. La DSN ne le corrige pas ; voyez la régularisation avec l'Urssaf.", touches.join(", "))
+    }))
 }
 
 /// LE PREMIER JOUR OU UNE LIGNE AT/MP DIFFERE entre deux etats de la fiche Employeur : `None`, aucune ; `Some(None)`, une

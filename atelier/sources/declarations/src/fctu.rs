@@ -474,12 +474,12 @@ ou un annule.",
     f.ecrire_la_version()?;
     f.add(droit::rubrique!("S10.G00.00.007"), "01");
     f.add(droit::rubrique!("S10.G00.00.008"), "01");
-    f.add_case(droit::rubrique!("S10.G00.01.001"), &ent0.siren, "siren")?;
-    f.add_case(droit::rubrique!("S10.G00.01.002"), &ent0.nic, "nic")?;
-    f.add_case(droit::rubrique!("S10.G00.01.003"), &ent0.raison_sociale, "raison_sociale")?;
-    f.add_case(droit::rubrique!("S10.G00.01.004"), &ent0.adresse, "adresse")?;
-    f.add_case(droit::rubrique!("S10.G00.01.005"), &ent0.code_postal, "code_postal")?;
-    f.add_case(droit::rubrique!("S10.G00.01.006"), &ent0.commune, "commune")?;
+    f.add_case(droit::rubrique!("S10.G00.01.001"), &ent0.siren, &ent0, droit::fiche::CaseEntreprise::Siret)?;
+    f.add_case(droit::rubrique!("S10.G00.01.002"), &ent0.nic, &ent0, droit::fiche::CaseEntreprise::Siret)?;
+    f.add_case(droit::rubrique!("S10.G00.01.003"), &ent0.raison_sociale, &ent0, droit::fiche::CaseEntreprise::RaisonSociale)?;
+    f.add_case(droit::rubrique!("S10.G00.01.004"), &ent0.adresse, &ent0, droit::fiche::CaseEntreprise::Adresse)?;
+    f.add_case(droit::rubrique!("S10.G00.01.005"), &ent0.code_postal, &ent0, droit::fiche::CaseEntreprise::CodePostal)?;
+    f.add_case(droit::rubrique!("S10.G00.01.006"), &ent0.commune, &ent0, droit::fiche::CaseEntreprise::Commune)?;
     f.add_complement(droit::rubrique!("S10.G00.01.009"), &ent0.complement_adresse);
     crate::dsn::contact_emetteur(&mut f, ent0)?;
 
@@ -498,31 +498,31 @@ ou un annule.",
     crate::dsn::contact_chez_le_declare(&mut f, ent0)?;
 
     // ------------------------------------------------------------ S21 entreprise
-    f.add_case(droit::rubrique!("S21.G00.06.001"), &ent0.siren, "siren")?;
-    f.add_case(droit::rubrique!("S21.G00.06.002"), &ent0.nic, "nic")?;
+    f.add_case(droit::rubrique!("S21.G00.06.001"), &ent0.siren, &ent0, droit::fiche::CaseEntreprise::Siret)?;
+    f.add_case(droit::rubrique!("S21.G00.06.002"), &ent0.nic, &ent0, droit::fiche::CaseEntreprise::Siret)?;
     // Code APEN et code APET : retires de la norme P27V01 (cahier 2027.1.1, p. 142 et 145) ; la version en decide.
     if usage_admet(&f, droit::rubrique!("S21.G00.06.003"), NATURE)? {
-        f.add_case(droit::rubrique!("S21.G00.06.003"), &ent0.naf, "naf")?;
+        f.add_case(droit::rubrique!("S21.G00.06.003"), &ent0.naf, &ent0, droit::fiche::CaseEntreprise::Naf)?;
     }
-    f.add_case(droit::rubrique!("S21.G00.06.004"), &ent0.adresse, "adresse")?;
-    f.add_case(droit::rubrique!("S21.G00.06.005"), &ent0.code_postal, "code_postal")?;
-    f.add_case(droit::rubrique!("S21.G00.06.006"), &ent0.commune, "commune")?;
+    f.add_case(droit::rubrique!("S21.G00.06.004"), &ent0.adresse, &ent0, droit::fiche::CaseEntreprise::Adresse)?;
+    f.add_case(droit::rubrique!("S21.G00.06.005"), &ent0.code_postal, &ent0, droit::fiche::CaseEntreprise::CodePostal)?;
+    f.add_case(droit::rubrique!("S21.G00.06.006"), &ent0.commune, &ent0, droit::fiche::CaseEntreprise::Commune)?;
     f.add_complement(droit::rubrique!("S21.G00.06.007"), &ent0.complement_adresse);
     // L'etablissement est celui du salarie, comme dans ses mensuelles (`droit::bareme::entreprise_du_salarie`) : le NIC est
     // une donnee identifiante (cahier technique DSN 2026.1, § 2.5.1, p. 67).
     let etab = droit::bareme::entreprise_du_salarie(ent0, &paie.salarie)?;
     for (rub, case, cle) in [
-        (droit::rubrique!("S21.G00.11.001"), &etab.nic.en_texte(), "nic"),
-        (droit::rubrique!("S21.G00.11.002"), &etab.naf.en_texte(), "naf"),
-        (droit::rubrique!("S21.G00.11.003"), &etab.adresse.en_texte(), "adresse"),
-        (droit::rubrique!("S21.G00.11.004"), &etab.code_postal.en_texte(), "code_postal"),
-        (droit::rubrique!("S21.G00.11.005"), &etab.commune.en_texte(), "commune"),
-        (droit::rubrique!("S21.G00.11.022"), &etab.idcc.en_texte(), "idcc"),
+        (droit::rubrique!("S21.G00.11.001"), &etab.nic.en_texte(), droit::fiche::CaseEntreprise::Siret),
+        (droit::rubrique!("S21.G00.11.002"), &etab.naf.en_texte(), droit::fiche::CaseEntreprise::Naf),
+        (droit::rubrique!("S21.G00.11.003"), &etab.adresse.en_texte(), droit::fiche::CaseEntreprise::Adresse),
+        (droit::rubrique!("S21.G00.11.004"), &etab.code_postal.en_texte(), droit::fiche::CaseEntreprise::CodePostal),
+        (droit::rubrique!("S21.G00.11.005"), &etab.commune.en_texte(), droit::fiche::CaseEntreprise::Commune),
+        (droit::rubrique!("S21.G00.11.022"), &etab.idcc.en_texte(), droit::fiche::CaseEntreprise::Idcc),
     ] {
         if rub == droit::rubrique!("S21.G00.11.002") && !usage_admet(&f, droit::rubrique!("S21.G00.11.002"), NATURE)? {
             continue;
         }
-        f.add_case(rub, case, cle)?;
+        f.add_case(rub, case, &etab, cle)?;
         if rub == droit::rubrique!("S21.G00.11.005") {
             f.add_complement(droit::rubrique!("S21.G00.11.006"), &etab.complement_adresse);
         }
@@ -569,7 +569,7 @@ ou un annule.",
     }
 
     // ------------------------------------------------------------ S21 anciennete
-    let depuis = *s.date_anciennete.exigee("date_anciennete")?;
+    let depuis = *s.date_anciennete.exigee(&s, droit::fiche::CaseSalarie::DateAnciennete)?;
     bloc_anciennete(&mut f, paie, socle::date::Anciennete::en_jours(&depuis, &fin_jour))?;
 
     let n = f.lignes.len() + 2;
@@ -585,7 +585,7 @@ ou un annule.",
         ordre: o.ordre,
         declare: socle::mois::MoisOuJour::Jour(fin_jour),
         constitution,
-        etablissement: etab.nic.exigee("nic")?.clone(),
+        etablissement: etab.nic.exigee(&etab, droit::fiche::CaseEntreprise::Siret)?.clone(),
     };
     Ok((texte, trace))
 }

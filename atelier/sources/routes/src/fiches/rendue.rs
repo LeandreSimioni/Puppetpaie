@@ -6,13 +6,15 @@
 //! son historique, en mots. La page les dessine par le dessinateur commun (`js/avance.js`) et ne decide rien. L'ecriture
 //! reste `enregistrer-fiche`.
 
+use droit::cases_des_fiches;
 use serde::{Deserialize, Serialize};
 
 use crate::catalogue::Forme;
 use crate::enveloppe::{Dite, Phrase};
 use crate::ouverture::{Choix, DocumentMontre};
 use crate::temps::{CaseDatee, TempsDeLaCase};
-use declarations::champs::{self, Anomalie, Case, CategorieDeLEmployeur, Champ, CheminDeFiche, FicheAJuger, Gravite, Largeur, Libelles};
+use declarations::champs::{self, Anomalie, Gravite};
+use droit::cases_des_fiches::{Case, CategorieDeLEmployeur, Champ, CheminDeFiche, FicheAJuger, Largeur, Libelles};
 use droit::contexte::{Contexte, IdSalarie, IdSpectacle};
 use droit::fiche::{CaseDeFiche, CaseEntreprise, Changements, ChampsEntreprise, FauteDeCase, FicheEntrepriseDatee, FicheSaisie, FicheSalarieDatee, FicheSpectacleDatee, Lue as _, MotEcrit, NomDeFiche, SorteDeCase, ValeurDeCase};
 use crate::ecran::{EcranRendu, LectureDessous};
@@ -99,7 +101,7 @@ type GesteDeLEntete = GesteDeRoute<ChargeDeLEntete, ValeursDeLaDemande, crate::i
 
 /// UNE CATEGORIE D'UNE FICHE RENDUE : son nom (aucun : la fiche est d'une seule piece), ses cases (leur cle, dans l'ordre ;
 /// celle d'une valeur datee qui ne se montre plus y est aussi, pour son historique), et son « Avancé », un seul par
-/// categorie (#986) : s'il s'ouvre de lui-meme (une de ses cases s'ecarte du cas ordinaire : `champs::Champ::ecart`), et
+/// categorie (#986) : s'il s'ouvre de lui-meme (une de ses cases s'ecarte du cas ordinaire : `cases_des_fiches::Champ::ecart`), et
 /// ses gestes, ranges avec ses cases avancees dans le meme tiroir. La fiche reste une : elle se saisit et s'enregistre
 /// entiere, quelle que soit la categorie montree.
 #[derive(Serialize)]
@@ -339,7 +341,7 @@ pub(crate) struct CaseDeLaFiche<K = CaseDeFiche> {
     temps: Option<TempsDeLaCase<String>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     anomalie: Option<Anomalie>,
-    /// LA CASE EST FERMEE POUR L'INSTANT (`declarations::champs::CaseFermee`) : elle se montre grisee, ne se coche pas, et
+    /// LA CASE EST FERMEE POUR L'INSTANT (`droit::cases_des_fiches::CaseFermee`) : elle se montre grisee, ne se coche pas, et
     /// dit pourquoi sous elle, cette phrase.
     #[serde(skip_serializing_if = "Option::is_none")]
     fermee: Option<String>,
@@ -692,7 +694,7 @@ fn rendre<F: SorteDeFiche>(ctx: &Contexte, cle: Option<F::Cle>, changements: Opt
     // Les permanents du jour ne se lisent que pour la fiche qui en a l'usage (`fiches::montres`).
     let dus = || Ok(!engagement::permanents::Permanents::de(ctx, &socle::date::Periode::du_jour(jour))?.dus.is_empty());
     let super::Montres { cases: montres, .. } = super::montres(ctx, F::a_juger(&plate), cle.as_ref().and_then(F::salarie), entreprise, &dus)?;
-    let table = champs::fiche(F::NOM)?;
+    let table = cases_des_fiches::fiche(F::NOM)?;
     let historique = historique::<F>(ctx, cle.as_ref(), &table, &jour)?;
     // LES TEMPS DES AUTRES ETABLISSEMENTS, rangee par rangee, sous leur case (la page les dit sous chaque rangee) : la
     // valeur d'avant et celle a venir de chacune de leurs parties, telle qu'elle s'ecrit.
@@ -747,12 +749,12 @@ fn rendre<F: SorteDeFiche>(ctx: &Contexte, cle: Option<F::Cle>, changements: Opt
 }
 
 /// LES CATEGORIES DE LA FICHE `nom` (`CategorieDeLaFiche`) : celles de l'employeur, dans l'ordre du menu
-/// (`champs::categories_de_l_employeur`), chacune les cases de ses blocs ; un salarie ou un spectacle, une seule, sans nom.
+/// (`cases_des_fiches::categories_de_l_employeur`), chacune les cases de ses blocs ; un salarie ou un spectacle, une seule, sans nom.
 /// Une valeur datee d'une case que la table ne connait plus va dans la premiere.
 fn ranger_par_categorie(nom: NomDeFiche, table: &[Champ], cases: &[CaseDeFiche], ecartees: &[CaseDeFiche], gestes: Vec<(Option<CategorieDeLEmployeur>, GesteDeLEntete)>) -> R<Vec<CategorieDeLaFiche>> {
     let neuve = |nom| CategorieDeLaFiche { nom, cases: Vec::new(), avance_ouvert: false, avance: EcranRendu::vide() };
     let rangees = match nom {
-        NomDeFiche::Entreprise => champs::categories_de_l_employeur()?,
+        NomDeFiche::Entreprise => cases_des_fiches::categories_de_l_employeur()?,
         NomDeFiche::Salarie | NomDeFiche::Spectacle => &[],
     };
     let mut categories: Vec<CategorieDeLaFiche> = if rangees.is_empty() { vec![neuve(None)] } else { rangees.iter().map(|c| neuve(Some(c.categorie))).collect() };
@@ -815,6 +817,13 @@ impl<'a> Completer<'a> {
     }
 }
 
+impl CaseDeLaFiche {
+    /// La case d'une fiche montree parmi celles d'autres fiches : son libelle dit aussi a qui elle est (`qui`).
+    pub(crate) fn a_qui(self, qui: &str) -> CaseDeLaFiche {
+        CaseDeLaFiche { libelle: format!("{} — {}", self.libelle, qui), ..self }
+    }
+}
+
 /// LA CASE QUE LE MOTEUR PROPOSE DE REMPLIR (« Pour démarrer » : `routes::rappels`), sur la fiche `fiche`, de valeur
 /// `valeur` (`ecrite` : ce qu'ecrit la fiche, case et chemin) : dessinee comme dans sa fiche. La case d'une structure
 /// n'a que la partie qui manque (les autres se gardent, la route ne les rendant pas). Aucune pour une case qui ne se
@@ -828,7 +837,7 @@ pub(crate) fn case_a_remplir(
     valeur: Option<ValeurDeCase>,
     ecrite: &dyn Fn(CaseDeFiche, &[&str]) -> MotEcrit,
 ) -> R<Option<CaseDeLaFiche>> {
-    let Some(c) = champs::champ(fiche.nom(), chemin.champ)?.filter(|c| c.ecran && !c.calcule()) else { return Ok(None) };
+    let Some(c) = cases_des_fiches::champ(fiche.nom(), chemin.champ)?.filter(|c| c.ecran && !c.calcule()) else { return Ok(None) };
     let Some(mut case) = case_du_champ(ctx, fiche.nom(), &c, valeur, &|ch: &[&str]| ecrite(c.cle, ch))? else { return Ok(None) };
     if !Completer::de(ctx, fiche, &|k| k == c.cle, listes, &[])?.case(ctx, &mut case)? {
         return Ok(None);
@@ -844,14 +853,14 @@ pub(crate) fn case_a_remplir(
 /// LA CASE D'UNE FICHE A CREER, de valeur `valeur` (`import::geste_nommer`) : dessinee comme dans sa fiche, sans rien
 /// juger de ce qui manque. Aucune pour une case qui ne se saisit pas, ou une cle que la table ne connait pas.
 pub(crate) fn case_de_la_neuve(ctx: &Contexte, nom: NomDeFiche, k: CaseDeFiche, valeur: Option<ValeurDeCase>) -> R<Option<CaseDeLaFiche>> {
-    let Some(c) = champs::champ(nom, k)?.filter(|c| c.ecran && !c.calcule()) else { return Ok(None) };
+    let Some(c) = cases_des_fiches::champ(nom, k)?.filter(|c| c.ecran && !c.calcule()) else { return Ok(None) };
     case_du_champ(ctx, nom, &c, valeur, &|_: &[&str]| MotEcrit::Vide)
 }
 
 /// LA CASE A SAISIR DE NOUVEAU (`crate::redire`) : la case `k` de la fiche `nom`, dessinee comme dans sa fiche, vide.
 /// Aucune pour une cle que la table ne connait pas, ou pour la ligne de l'histoire.
 pub(crate) fn case_a_redire(ctx: &Contexte, nom: NomDeFiche, k: CaseDeFiche) -> R<Option<CaseDeLaFiche>> {
-    let Some(c) = champs::champ(nom, k)? else { return Ok(None) };
+    let Some(c) = cases_des_fiches::champ(nom, k)? else { return Ok(None) };
     case_du_champ(ctx, nom, &c, None, &|_: &[&str]| MotEcrit::Vide)
 }
 
@@ -886,8 +895,8 @@ impl CaseARemplirVue {
             let defaut = |k: &dyn std::fmt::Display| {
                 socle::echec::erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("La case « {} » n'est pas dans la fiche {}."), k, nom))
             };
-            let champ = champs::champ(nom, k)?.ok_or_else(|| defaut(&k))?;
-            let montre = champs::champ(nom, champ.a_l_ecran())?.ok_or_else(|| defaut(&k))?;
+            let champ = cases_des_fiches::champ(nom, k)?.ok_or_else(|| defaut(&k))?;
+            let montre = cases_des_fiches::champ(nom, champ.a_l_ecran())?.ok_or_else(|| defaut(&k))?;
             if montre.avance.is_some() {
                 endroit.push("Avancé".to_string());
             }
@@ -1014,7 +1023,7 @@ const CHOIX_D_UNE_LISTE_COURTE: usize = 50;
 /// LES CHOIX DE LA CASE `case` DE LA FICHE `nom`, tels que la table les offre (`choix_de`), sans la ligne vide
 /// (`liste::ListeLongue::DeLaFiche`) ; aucun pour une case que la table ne connait pas.
 pub(crate) fn choix_de_la_case(nom: NomDeFiche, case: CaseDeFiche) -> R<Vec<Choix>> {
-    Ok(match champs::champ(nom, case)? {
+    Ok(match cases_des_fiches::champ(nom, case)? {
         Some(c) => choix_de(&c.choix, c.libelles.as_ref()).into_iter().filter(|x| !x.code().is_empty()).collect(),
         None => Vec::new(),
     })
@@ -1027,12 +1036,12 @@ fn partie_de(ctx: &Contexte, s: &Case, ecrite: &dyn Fn(&[&str]) -> MotEcrit) -> 
     let configuration = match s.si_configuration.as_deref() {
         None => true,
         Some("versement_mobilite_des_etablissements") => crate::ouverture::versement_mobilite_des_etablissements(ctx)?,
-        Some(autre) => return Err(socle::echec::livree(&champs::BASE, &format!("{} : la configuration ne dit pas « {} »", s.cle, autre))),
+        Some(autre) => return Err(socle::echec::livree(&cases_des_fiches::BASE, &format!("{} : la configuration ne dit pas « {} »", s.cle, autre))),
     };
     let ouverte = configuration && s.si.as_ref().is_none_or(|si| si.remplie_par(&|n| ecrite(&[n.nom()])));
     let forme = match s.sorte() {
         Some(x) => forme_de(x),
-        None => return Err(socle::echec::livree(&champs::BASE, &format!("{} : la case de la structure n'a pas de sorte", s.cle))),
+        None => return Err(socle::echec::livree(&cases_des_fiches::BASE, &format!("{} : la case de la structure n'a pas de sorte", s.cle))),
     };
     Ok(PartieDeLaFiche {
         cle: s.cle.to_string(),
@@ -1073,7 +1082,7 @@ fn forme_de(s: SorteDeCase) -> Forme {
 /// LA SORTE DE LA CASE `c` (`Champ::sorte`) : toute case de la table en a une, que `ranger` pose ; sinon la table livree
 /// est fausse.
 fn sorte_de_la_case(c: &Champ) -> R<SorteDeCase> {
-    c.sorte().ok_or_else(|| socle::echec::livree(&champs::BASE, &format!("{} : la case n'a pas de sorte", c.cle)))
+    c.sorte().ok_or_else(|| socle::echec::livree(&cases_des_fiches::BASE, &format!("{} : la case n'a pas de sorte", c.cle)))
 }
 
 /// UNE VALEUR DE LA CASE `c`, DE SORTE `sorte`, ECRITE A LA FRANCAISE (`nombre_dit`) : la case elle-meme, ou chaque partie
@@ -1093,7 +1102,7 @@ impl ALaFrancaise {
     fn de(c: &Champ, sorte: SorteDeCase) -> R<ALaFrancaise> {
         let mut parties = Vec::new();
         for s in c.champs.iter().flatten().filter(|s| s.ecran && !s.calcule()) {
-            let x = s.sorte().ok_or_else(|| socle::echec::livree(&champs::BASE, &format!("{} : la case de la structure n'a pas de sorte", s.cle)))?;
+            let x = s.sorte().ok_or_else(|| socle::echec::livree(&cases_des_fiches::BASE, &format!("{} : la case de la structure n'a pas de sorte", s.cle)))?;
             parties.push((s.cle.to_string(), x));
         }
         Ok(ALaFrancaise { sorte, parties })
@@ -1193,7 +1202,8 @@ pub(super) fn proposer_la_commune(code_postal: Option<&str>, commune: &mut Optio
     }
     let communes = droit::communes::du_code_postal(cp)?;
     let [seule] = communes.as_slice() else { return Ok(false) };
-    if commune.as_deref() == Some(seule.acheminement.as_str()) {
+    // Le meme nom, ecrit autrement, n'est pas une commune qui change.
+    if commune.as_deref().is_some_and(|c| droit::communes::meme_nom(c, &seule.acheminement) || droit::communes::meme_nom(c, &seule.nom)) {
         return Ok(false);
     }
     *commune = Some(seule.acheminement.clone());

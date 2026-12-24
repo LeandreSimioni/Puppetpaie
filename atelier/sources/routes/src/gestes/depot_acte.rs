@@ -669,11 +669,17 @@ fn poster_dsn(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve
             // L'ANNULE-ET-REMPLACE EN REGLE PART SANS QU'ON FORCE RIEN (ses gardes passent toujours).
             let remplace = verifier_depot_remplacement(ctx, compagnie, le_mois, &trace, nic)?;
             if etat_mois.partie() && !remplace && !forcer {
+                // Ce qui corrige le mois : sa propre DSN refaite, tant que l'annule-et-remplace est admis ; ensuite, la suivante.
+                let corriger = match crate::etapes::Moteur::nouveau(ctx, compagnie).etat_remplacement(le_mois, nic)?.admis() {
+                    true => "Pour corriger, refaites la DSN du mois : elle partira en annule-et-remplace.",
+                    false => "Une paie corrigée part d'elle-même dans la DSN d'un mois suivant : il n'y a rien à renvoyer.",
+                };
                 return Err(dsn_deja_partie(
                     format!(
-                        "{}{}. Rien n'est parti : la plate-forme n'accepte pas une seconde DSN normale pour le même mois (cahier technique DSN §1.4.3.2). Pour corriger, refaites la DSN du mois : elle sortira en annule-et-remplace.",
+                        "{}{}. Rien n'est parti : la plate-forme n'accepte pas une seconde DSN normale pour le même mois (cahier technique DSN §1.4.3.2). {}",
                         socle::texte::capitaliser(&le_mois.libelle(socle::mois::Graphie::Accentuee)),
-                        etat_mois.phrase.iter().map(|p| format!(" : {}", p)).collect::<String>()
+                        etat_mois.phrase.iter().map(|p| format!(" : {}", p)).collect::<String>(),
+                        corriger
                     ),
                     &etat_mois,
                 ));
@@ -690,7 +696,7 @@ fn poster_dsn(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve
             return Err(erreur(
                 Classe::Refuse,
                 format!(
-                    "{} : {}. Rien n'est parti. Réécrire le mois, déposer la nouvelle DSN en test, puis l'envoyer.",
+                    "{} : {}. Rien n'est parti. Refaites la DSN de ce mois, envoyez-la en test, puis pour de vrai.",
                     NomDeFichier::du(&chemin)?,
                     c
                 ),

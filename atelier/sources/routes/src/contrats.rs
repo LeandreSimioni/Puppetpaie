@@ -2262,9 +2262,9 @@ impl AvenantLu {
 /// La decision sur les papiers (`engagement::etats::etat_des_papiers`) l'appelle : rien ici ne la redemande.
 pub(crate) fn avenant_modifie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &engagement::etats::Valide, depuis: engagement::stock::VersionDeLEngagement) -> R<bool> {
     let o = v.objet();
-    let salarie = o.carte().salarie.clone().ok_or_else(|| socle::fichiers::absent("salarie"))?;
+    let salarie = o.carte().salarie.clone().ok_or_else(|| ::engagement::carte::manque(::engagement::saisie::Champ::Salarie))?;
     let numero = o.carte().numero.clone().ok_or_else(|| socle::fichiers::absent("numero"))?;
-    let debut = engagement::debut_brut(&o.brut).ok_or_else(|| socle::fichiers::absent("debut"))?;
+    let debut = engagement::debut_brut(&o.brut).ok_or_else(|| ::engagement::carte::manque(::engagement::saisie::Champ::Debut))?;
     let Some(parti) = ContratPartiLu::de(ctx, &salarie, debut, &numero)? else { return Ok(false) };
     Ok(!parti.comparer(ctx, compagnie, depuis)?.modifications.is_empty())
 }

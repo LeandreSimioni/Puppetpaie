@@ -140,7 +140,7 @@ pub fn faute_hors_liste(fiche: &Nationalite) -> R<Option<String>> {
 /// (la fiche ne dit pas si c'est l'EEE ou le reste du monde) ; un pays et un code qui se contredisent. Un pays de
 /// nationalite hors de la liste livree (`socle::pays`) refuse aussi, sauf ecrit comme tel (`pays_nationalite_hors_liste`) :
 /// la codification est alors celle que l'administrateur a choisie.
-pub fn codification_ue(fiche: &Nationalite) -> R<CodeNationalite> {
+pub fn codification_ue(fiche: &Nationalite) -> R<Option<CodeNationalite>> {
     use CodeNationalite::{Francaise, HorsUnionEuropeenne, Inconnue, UnionEuropeenne};
     let code = fiche.code;
     if let Some(m) = faute_hors_liste(fiche)? {
@@ -161,19 +161,19 @@ pub fn codification_ue(fiche: &Nationalite) -> R<CodeNationalite> {
                 fiche.qui,
                 hors
             ))),
-            Some(c) => Ok(c),
+            Some(c) => Ok(Some(c)),
         };
     }
     let Some(pays) = fiche.pays.clone() else {
         return match code {
-            None => Err(socle::fichiers::manque("pays_nationalite")),
+            None => Ok(None),
             Some(HorsUnionEuropeenne) => Err(refus(format!(
                 "La nationalité de {} est codée 03 sans pays de nationalité : la norme DSN fait du 03 l'Espace \
                  économique européen hors Union (Islande, Liechtenstein, Norvège), et le reste du monde est 04 \
                  (S21.G00.30.013, cahier technique p. 173). Dans sa fiche, choisir sa nationalité.",
                 fiche.qui
             ))),
-            Some(c) => Ok(c),
+            Some(c) => Ok(Some(c)),
         };
     };
     // LE PAYS SE LIT DANS LA LISTE LIVREE (`socle::pays`) : un code qu'elle ne connait pas refuse ; un territoire
@@ -194,6 +194,6 @@ pub fn codification_ue(fiche: &Nationalite) -> R<CodeNationalite> {
             iso,
             attendu
         ))),
-        _ => Ok(attendu),
+        _ => Ok(Some(attendu)),
     }
 }

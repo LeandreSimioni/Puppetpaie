@@ -1371,7 +1371,7 @@ impl<'de> Deserialize<'de> for QuantiteDeLigne {
         impl<'de> serde::de::Visitor<'de> for Visiteur {
             type Value = QuantiteDeLigne;
             fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-                f.write_str("une quantité dans son unité : {\"cachets\": 2}")
+                f.write_str("une quantité dans l'unité de sa rubrique, celle que dit `rubriques[].cles` de la route formes-des-rubriques : {\"cachets\": 2} pour un cachet, {\"heures\": \"7\"} pour une heure")
             }
             fn visit_map<A: serde::de::MapAccess<'de>>(self, mut m: A) -> Result<QuantiteDeLigne, A::Error> {
                 use QuantiteDeLigne as Q;

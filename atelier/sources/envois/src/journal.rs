@@ -667,6 +667,9 @@ fn noter_ligne(d: &mut engagement::departs::Departs, rang: usize, l: &Ligne) {
         }
         return;
     }
+    if let (Envoi::Dsn, Some(m), Some(_)) = (envoi, mois, l.versions()) {
+        d.noter_dsn(m);
+    }
     for v in l.versions().into_iter().flatten() {
         // La correction d'un mois passe que la DSN porte : sa version est celle de l'engagement du mois corrige.
         let corrige = (envoi == Envoi::Dsn).then_some(v.mois).flatten().filter(|m| Some(*m) != mois);

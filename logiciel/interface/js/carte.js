@@ -1017,7 +1017,7 @@ function dessinerLaLigne(div) {
       <div class="carte-quand"${q && q.titre ? ` title="${echapper(q.titre)}"` : ""}>
         ${q ? `<b class="${q.epars ? "epars" : ""}">${echapper(q.jours || "")}</b><span>${echapper(q.mois)}</span>` : ""}</div>
       <div class="carte-qui" title="${echapper(detail)}"><span class="carte-nom"><b>${echapper(ligne.nom)}</b></span>
-        <span class="discret">${echapper(pourquoi)}</span></div>
+        <span class="discret">${echapper(pourquoi)}</span>${pastilleDeLEtat(ligne.a_verifier)}</div>
       <div class="carte-actes">${bandeauEtats(ligne, false)}</div>
       <div class="carte-net" title="${echapper(DES_FERMEES.net_paye_dit)}">${echapper(netPaye(ligne.net_paye))}</div>
       <span class="carte-modifier"><button class="lien carte-imprevu" title="${echapper(copier.libelle)}" aria-label="${echapper(copier.libelle)}">&hellip;</button></span>

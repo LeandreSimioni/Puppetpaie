@@ -149,17 +149,12 @@ pub fn registre_du_personnel(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         let mut l = Ligne::nouvelle();
         l.ot(C::Nom, nom.clone()).ot(C::Prenom, f.prenom_affichage.remplie().or(f.prenom.remplie()));
         // La codification relue comme la DSN la declare (`droit::nationalite`) : un ancien 03 sans pays ne se lit pas « EEE ».
-        let dite = f.code_nationalite_dsn.est_dite() || f.pays_nationalite.remplie().is_some() || f.pays_nationalite_hors_liste.remplie().is_some();
-        let categorie = if dite {
-            match droit::nationalite::codification_ue(&f.nationalite()) {
-                Ok(code) => Some(nationalite(code)),
-                Err(pourquoi) => {
-                    a_preciser.insert(format!("{} : {}", c.salarie, pourquoi.phrase));
-                    Some("à préciser dans la fiche")
-                }
+        let categorie = match droit::nationalite::codification_ue(&f.nationalite()) {
+            Ok(code) => code.map(nationalite),
+            Err(pourquoi) => {
+                a_preciser.insert(format!("{} : {}", c.salarie, pourquoi.phrase));
+                Some("à préciser dans la fiche")
             }
-        } else {
-            None
         };
         // LE PAYS, quand la fiche le porte : le registre dit la nationalite (C. trav.,
         // art. D1221-23, 1°), la categorie DSN la suit entre parentheses ; sans pays, la categorie seule. Un pays hors de

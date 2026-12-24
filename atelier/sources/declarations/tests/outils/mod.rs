@@ -14,7 +14,8 @@ pub fn le_mois(ecrit: &str) -> socle::mois::Mois {
 /// LES ANOMALIES DE LA FICHE `nom` TAPEE de ces cases-la (des textes), lue par sa porte (`lire_cases`) : les fautes de
 /// ses cases (`champs::des_fautes`), puis ce que la table en dit (`champs::verifier_fiche`).
 pub fn anomalies(nom: droit::fiche::NomDeFiche, cases: &[(&str, &str)]) -> Vec<declarations::champs::Anomalie> {
-    use declarations::champs::{des_fautes, verifier_fiche, FicheAJuger};
+    use declarations::champs::{des_fautes, verifier_fiche};
+    use droit::cases_des_fiches::FicheAJuger;
     use droit::fiche::FicheSaisie;
     let fiche: std::collections::BTreeMap<&str, &str> = cases.iter().copied().collect();
     let o = socle::forme::Objet::du_texte(&socle::ecriture::json_en_ligne(&fiche), "illisible", "pas un objet").unwrap_or_else(|e| panic!("{}", e.phrase));

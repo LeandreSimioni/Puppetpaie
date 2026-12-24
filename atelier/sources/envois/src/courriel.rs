@@ -1004,7 +1004,7 @@ impl BoiteSimulee {
     /// `entreprise` : la fiche de la compagnie (le courriel du signataire est l'adresse de la boite ; sans lui, elle
     /// refuse en le nommant).
     pub fn nouvelle(racine: &Path, entreprise: &droit::fiche::ChampsEntreprise) -> R<BoiteSimulee> {
-        let adresse = entreprise.signataire.exigee("signataire")?.email.ecrite("signataire.email")?;
+        let adresse = entreprise.signataire.exigee(&entreprise, droit::fiche::CaseEntreprise::Signataire)?.email.ecrite(&droit::fiche::LeSignataire, droit::fiche::CaseSignataire::Email)?;
         Ok(BoiteSimulee { racine: racine.to_path_buf(), compte: adresse.to_lowercase() })
     }
 

@@ -538,11 +538,11 @@ charge! {
     /// mois portent aussi.
     #[derive(Debug, Serialize)]
     pub(crate) struct ChargeCloture {
-        annee: Annee = ANNEE,
+        pub(crate) annee: Annee = ANNEE,
         #[serde(skip_serializing_if = "Option::is_none")]
         forcer: Option<bool> = dit("Clore malgré tout", "vrai : clore malgré un mois sans DSN réelle acceptée"),
         #[serde(skip_serializing_if = "Option::is_none")]
-        rouvrir: Option<bool> = dit("Rouvrir l'année", "vrai : rouvrir l'année close (son archive reste)"),
+        pub(crate) rouvrir: Option<bool> = dit("Rouvrir l'année", "vrai : rouvrir l'année close (son archive reste)"),
         #[serde(skip_serializing_if = "Option::is_none")]
         qui: Option<socle::forme::TexteDit> = dit("Qui", "qui clôt : la ligne de commande écrit cli ; la page ne le dit pas (interface)"),
     }

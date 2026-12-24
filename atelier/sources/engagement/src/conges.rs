@@ -47,12 +47,12 @@ pub(crate) fn qui(ctx: &Contexte, e: &Carte) -> String {
 
 /// Le salarie que la carte `e` ecrit ; refus s'il n'est pas dit.
 pub(crate) fn salarie_de(e: &Carte) -> R<&droit::contexte::IdSalarie> {
-    e.salarie.as_ref().ok_or_else(|| socle::fichiers::absent("salarie"))
+    e.salarie.as_ref().ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Salarie))
 }
 
 /// Le debut que la carte `e` ecrit, lu ; refus s'il n'est pas dit.
 pub(crate) fn debut_de(e: &Carte) -> R<Jour> {
-    e.debut.ok_or_else(|| socle::fichiers::absent("debut"))
+    e.debut.ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Debut))
 }
 
 /// La regle qui paie le mois incomplet `presence` (le contrat borne au `mois`) du contrat de `salarie`

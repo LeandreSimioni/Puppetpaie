@@ -94,7 +94,7 @@ fn paie_lue(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, eng: Engagement,
     let spectacle = if eng.nat()?.mensuelle() {
         None
     } else {
-        Some(crate::fiche_du_spectacle(ctx, eng.spectacle.as_ref().ok_or_else(|| socle::fichiers::absent("spectacle"))?)?)
+        Some(crate::fiche_du_spectacle(ctx, eng.spectacle.as_ref().ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Spectacle))?)?)
     };
     let tp = v.plafond_temps_partiel.ok_or_else(|| socle::echec::paie_illisible("plafond_temps_partiel"))?;
     let mut paie = Paie::nouveau(eng.clone(), sal, spectacle, v.brut, v.base_csg, v.plafond, v.plafond_urssaf, v.part_abattue_csg(), socle::grandeurs::courte(v.smic), v.heures, tp);

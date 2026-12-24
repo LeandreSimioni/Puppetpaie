@@ -17,7 +17,7 @@
 //! Le moteur fait les pieces (`documents::contrat`) et compose les messages ; `envois` les transporte
 //! (`envoi::envoyer_suivi`) et note le depart (`ligne_d_envoi`).
 
-use droit::fiche::{ChampsSalarie, Lue as _};
+use droit::fiche::{FicheSalarie, Lue as _};
 use socle::echec::Classe;
 use crate::dossier_salarie::cle_de;
 use std::collections::{HashMap, HashSet};
@@ -137,36 +137,31 @@ fn et_fr(morceaux: &[String]) -> String {
 /// `signataire` et `raison` des courriels : le prenom d'affichage du signataire (sinon son prenom, capitalise), et
 /// le nom d'affichage de la compagnie (sinon sa raison sociale).
 pub(crate) fn signataire_et_raison(ctx: &Contexte) -> R<(String, String)> {
-    let sg = ctx.entreprise.signataire.exigee("signataire")?;
+    let sg = ctx.entreprise.signataire.exigee(&ctx.entreprise, droit::fiche::CaseEntreprise::Signataire)?;
     let signataire = match sg.prenom_affichage.portee() {
         Some(p) => p.to_string(),
-        None => capitaliser(sg.prenom.ecrite("prenom")?),
+        None => capitaliser(sg.prenom.ecrite(&droit::fiche::LeSignataire, droit::fiche::CaseSignataire::Prenom)?),
     };
     let raison = match ctx.entreprise.nom_affichage.portee() {
         Some(r) => r.to_string(),
-        None => ctx.entreprise.raison_sociale.ecrite("raison_sociale")?.to_string(),
+        None => ctx.entreprise.raison_sociale.ecrite(&ctx.entreprise, droit::fiche::CaseEntreprise::RaisonSociale)?.to_string(),
     };
     Ok((signataire, raison))
 }
 
 /// Le prenom d'affichage, sinon le prenom.
-fn prenom_de(sal: &ChampsSalarie) -> R<String> {
+fn prenom_de(sal: &FicheSalarie) -> R<String> {
     match sal.prenom_affichage.portee() {
         Some(p) => Ok(p.to_string()),
-        None => exige(&sal.prenom, "prenom"),
+        None => sal.prenom.ecrite(&sal, droit::fiche::CaseSalarie::Prenom).map(str::to_string),
     }
 }
 
-/// Le texte d'une case de la fiche, exigee.
-fn exige<T: AsRef<str>>(c: &Option<T>, cle: &str) -> R<String> {
-    c.ecrite(cle).map(str::to_string)
-}
-
 /// « Prenom Nom » tel que la reponse « Je signe » le dit : `prenom_affichage or prenom`, `nom_affichage or nom`.
-fn nom_complet_de(sal: &ChampsSalarie) -> R<String> {
+fn nom_complet_de(sal: &FicheSalarie) -> R<String> {
     let nom = match sal.nom_affichage.portee() {
         Some(n) => n.to_string(),
-        None => exige(&sal.nom, "nom")?,
+        None => sal.nom.ecrite(&sal, droit::fiche::CaseSalarie::Nom).map(str::to_string)?,
     };
     Ok(format!("{} {}", prenom_de(sal)?, nom))
 }
@@ -197,7 +192,7 @@ pub(crate) fn clauses_du_contrat(ctx: &Contexte, p: &Paie, ent: &droit::contexte
 /// lu et accepte.
 struct Demande<'a> {
     cle: &'a IdSalarie,
-    sal: &'a ChampsSalarie,
+    sal: &'a FicheSalarie,
     adresse: &'a str,
     sujet: &'a str,
     liste: &'a str,
@@ -235,7 +230,7 @@ fn message_de_signature(d: &Demande, pieces: Vec<PathBuf>) -> R<Message<IdSalari
     html.push(("mailto", html_echapper(&lien)));
     Ok(Message {
         pour: d.cle.clone(),
-        nom: exige(&d.sal.nom, "nom")?,
+        nom: d.sal.nom.ecrite(&d.sal, droit::fiche::CaseSalarie::Nom).map(str::to_string)?,
         destinataire: d.adresse.to_string(),
         sujet: d.sujet.to_string(),
         corps: envoi::formater(CORPS_SIGNATURE, &texte),
@@ -316,14 +311,14 @@ fn contrats_choisis(ctx: &Contexte, choisis: &Choisis, mois: Mois, paies: &[Paie
 /// compagnie et ces `salaries` (`(cle, fiche, premier jour ou elle se lit)`) : tout ce qui manque, d'un coup, avant d'ecrire le moindre PDF. Un
 /// avenant est un contrat : il passe par le meme controle. Une valeur a saisir de nouveau qu'il porte le refuse aussi
 /// (`Contexte::exiger_lisible`).
-fn controler_contrat<'a>(ctx: &'a Contexte, salaries: impl Iterator<Item = (&'a IdSalarie, &'a ChampsSalarie, Option<Jour>)>) -> R<()> {
-    use declarations::champs::FicheAJuger;
+fn controler_contrat<'a>(ctx: &'a Contexte, salaries: impl Iterator<Item = (&'a IdSalarie, &'a droit::fiche::ChampsSalarie, Option<Jour>)>) -> R<()> {
+    use droit::cases_des_fiches::FicheAJuger;
     let mut fiches: Vec<(FicheAJuger<'_>, droit::fiche::OuRemplir)> = vec![(FicheAJuger::Entreprise(&ctx.entreprise), droit::fiche::OuRemplir::Entreprise)];
     for (cle, s, depuis) in salaries {
         ctx.exiger_lisible(droit::fiche::CeQueRegleUneCase::UnEcrit, depuis, [cle], None)?;
         fiches.push((FicheAJuger::Salarie(s), droit::fiche::OuRemplir::Salarie { cle: cle.clone(), nom: crate::nom_a_l_ecran(s, cle) }));
     }
-    match declarations::champs::refus_des_manques(declarations::champs::ActeExigeant::Contrat, &fiches, &[])? {
+    match droit::cases_des_fiches::refus_des_manques(droit::cases_des_fiches::ActeExigeant::Contrat, &fiches, &[])? {
         Some(m) => Err(m),
         None => Ok(()),
     }
@@ -619,7 +614,7 @@ pub(crate) fn demander_signature(ctx: &Contexte, compagnie: &VariablesDeLaCompag
     let mut contrats: Vec<ContratParti> = Vec::new();
     for (cle, ps, _) in &par_salarie {
         let sal = &ps[0].salarie;
-        let adresse = droit::fiche::Courriel::lire(&exige(&sal.email, "email")?.trim().to_lowercase())?;
+        let adresse = droit::fiche::Courriel::lire(&sal.email.ecrite(&sal, droit::fiche::CaseSalarie::Email).map(str::to_string)?.trim().to_lowercase())?;
         let code = code_au_hasard(SorteDeDemande::Signature).map_err(|m| m.reclasser(Classe::Disque))?;
         // Le contrat qui en remplace un autre porte son propre nom : le PDF parti avant lui reste sur le disque.
         let (modeles, figes) = modeles_figes(ctx, ps)?;

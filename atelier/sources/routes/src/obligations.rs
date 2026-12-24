@@ -1787,7 +1787,7 @@ fn dire_faite(ctx: &Contexte, charge: &ChargeFaite, f: &Faite) -> R<ObligationsD
     let faite = match le {
         None => None,
         Some(le) => {
-            let depot = charge.depot.ok_or_else(|| socle::fichiers::manque("depot"))?;
+            let depot = charge.depot.ok_or_else(|| socle::forme::refus_a_la_case(Classe::Refuse, "depot", "depot".to_string(), "choisissez où vous l'avez faite".to_string()))?;
             let codes: Vec<LieuHorsDsn> = base()?.obligations.de(f.obligation).lieux().iter().map(|x| x.code).collect();
             if !codes.contains(&depot) {
                 let dits: Vec<&str> = codes.iter().map(|c| c.texte()).collect();

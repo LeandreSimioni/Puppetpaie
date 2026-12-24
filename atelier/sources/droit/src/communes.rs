@@ -98,6 +98,11 @@ fn table() -> R<Arc<Table>> {
     socle::forme::livree_en_texte(&CACHE, include_str!("../../../../logiciel/donnees/communes.csv"), lire)
 }
 
+/// Deux ecritures du meme nom de commune (« Lyon » et « LYON », `compare`).
+pub fn meme_nom(a: &str, b: &str) -> bool {
+    compare(a) == compare(b)
+}
+
 /// LES COMMUNES DU CODE POSTAL `code_postal` (ses blancs retires), dans l'ordre de leurs acheminements ; aucune pour un
 /// code que La Poste n'a pas (un CEDEX, une adresse a l'etranger).
 pub fn du_code_postal(code_postal: &str) -> R<Vec<CommuneDeLaPoste>> {

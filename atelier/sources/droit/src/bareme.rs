@@ -950,7 +950,7 @@ pub fn bareme_atmp(mut bar: Pile, _ent: &ChampsEntreprise) -> R<Pile> {
         return Err(if t.and_then(|t| t.code_risque.as_ref()) == Some(&SANS_NOTIFICATION) {
             CaseARemplir::de_l_entreprise(CaseEntreprise::TauxAtmp).refus(
                 socle::echec::Classe::TauxAtmpAbsent,
-                format!("Le taux AT/MP {} manque : le code risque est 999ZZ (pas encore de notification de la CARSAT), que la DSN déclare sans taux, et aucun texte ne dit quel taux le bulletin cotise en attendant. Le code et le taux notifiés se saisissent dès que la notification arrive (compte AT/MP sur net-entreprises).",
+                format!("Le taux AT/MP {} manque : le code 999ZZ dit que la CARSAT ne l'a pas encore notifié, et aucune paie ne se calcule sans lui. Il se lit, avec son code risque, dans le compte AT/MP sur net-entreprises.",
                 a
             ))
         } else {
@@ -1365,7 +1365,7 @@ pub fn bareme_applique(
     } else {
         surcharger(partage.clone(), fiche, &etablissement_de(fiche, sal)?)?
     };
-    let statut = *sal.statut.exigee("statut")?;
+    let statut = *sal.statut.exigee(&sal, crate::fiche::CaseSalarie::Statut)?;
     bar = bareme_du_statut(bar, statut)?;
     // Une paie importee a cotise le taux AT/MP que l'ancien logiciel a applique (`EntrepriseLue::taux_lus`) : sa pile ne
     // le pose pas, et la compagnie n'a pas a le dire pour qu'on lise ce qu'elle a paye.
@@ -1516,8 +1516,8 @@ pub fn fiche_de_l_etablissement(fiche: &ChampsEntreprise, nic: &Nic) -> R<Champs
     }
     let e = fiche.etablissement(nic).ok_or_else(|| socle::echec::erreur(socle::echec::Classe::Manque, format!("Etablissement inconnu : {}.", nic)))?;
     let mut vue = fiche.clone();
-    let nic_e = e.nic.exigee("nic")?;
-    vue.siret = Some(Siret::de(fiche.siren.exigee("siren")?, nic_e));
+    let nic_e = e.nic.exigee(e, crate::fiche::CaseEtablissement::Nic)?;
+    vue.siret = Some(Siret::de(fiche.siren.exigee(&fiche, crate::fiche::CaseEntreprise::Siret)?, nic_e));
     vue.nic = Some(nic_e.clone());
     // L'adresse de l'etablissement vient avec son complement, vide ou non : celui du siege n'est pas le sien.
     if e.adresse.remplie().is_some() {
@@ -1572,16 +1572,19 @@ pub fn surcharger(mut bar: Pile, fiche: &ChampsEntreprise, nic: &Nic) -> R<Pile>
             ),
         ));
     };
-    // Le taux de l'etablissement, lu par la meme regle que celui de la compagnie (`taux_atmp_de_l_annee`), en
+    // Le taux de l'etablissement, lu par la meme regle que celui de la compagnie (`taux_atmp_applique`), en
     // Alsace-Moselle d'apres SON code postal ; ce qui manque, `bareme_atmp` le refuse en le disant (la pile d'une paie
     // importee, qui ne le pose pas, ne le demande pas : `EntrepriseLue::taux_lus`).
     let nom = match e.libelle.remplie().filter(|l| !l.trim().is_empty()) {
         Some(libelle) => libelle,
-        None => e.nic.ecrite("nic")?,
+        None => e.nic.ecrite(e, crate::fiche::CaseEtablissement::Nic)?,
     };
     (bar.taux_atmp, bar.taux_atmp_manque) = match e.taux_atmp.as_ref().filter(|t| !t.est_vide()) {
-        None => (None, Some(socle::fichiers::manque("taux_atmp"))),
-        Some(dit) => match taux_atmp_de_l_annee(dit, bar.annee, Some(&bar), en_alsace_moselle(e.code_postal.portee())) {
+        None => (None, Some(
+            CaseARemplir::de_l_entreprise(CaseEntreprise::Etablissements)
+                .refus(socle::echec::Classe::TauxAtmpAbsent, format!("Il manque le taux AT/MP de l'établissement {}, dans ses autres établissements.", nom)),
+        )),
+        Some(dit) => match taux_atmp_applique(dit, bar.annee, Some(&bar), en_alsace_moselle(e.code_postal.portee())) {
             Some(Ok(t)) => (Some(t), None),
             Some(Err(m)) => (
                 Some(crate::fiche::TauxAtmp { code_risque: dit.code_risque.clone(), ..crate::fiche::TauxAtmp::default() }),
@@ -1623,7 +1626,7 @@ pub fn surcharger(mut bar: Pile, fiche: &ChampsEntreprise, nic: &Nic) -> R<Pile>
             false => VersementMobiliteDit::DeLaCommune(commune),
         });
     }
-    bar.etablissement = Some(e.nic.exigee("nic")?.clone());
+    bar.etablissement = Some(e.nic.exigee(e, crate::fiche::CaseEtablissement::Nic)?.clone());
     Ok(bar)
 }
 
@@ -1809,7 +1812,7 @@ pub fn bareme_vm(mut bar: Pile, sal: &SalarieDuContrat, fin_periode: &Jour) -> R
         return Ok(bar);
     }
     let versements = versements_mobilite(&bar, fin_periode)?;
-    let artiste = *sal.statut.exigee("statut")? == Statut::Artiste;
+    let artiste = *sal.statut.exigee(&sal, crate::fiche::CaseSalarie::Statut)? == Statut::Artiste;
     let facteur = if artiste { PART_DES_TAUX_D_UN_ARTISTE.en_coefficient() } else { Coefficient::UN };
     let org = org_urssaf(&bar)?;
     for v in versements {
@@ -1900,7 +1903,7 @@ pub fn bareme_non_resident(mut bar: Pile, sal: &SalarieDuContrat) -> R<Pile> {
     if sal.champs.domicile_fiscal().assujetti_a_la_csg() {
         return Ok(bar);
     }
-    let statut = *sal.statut.exigee("statut")?;
+    let statut = *sal.statut.exigee(&sal, crate::fiche::CaseSalarie::Statut)?;
     let Some(taux) = bar.non_residents.as_ref().and_then(|nr| nr.maladie.get(&statut).copied()) else {
         return Err(refus(
             socle::du_logiciel!("Le barème de l'année ne porte pas la cotisation maladie d'un salarié domicilié hors de France."),
@@ -2109,7 +2112,7 @@ pub fn bareme_retraite_t1(bar: Pile, ent: &ChampsEntreprise, sal: &SalarieDuCont
         Some((_, c)) if c.applicable => c.clone(),
         _ => return Ok(bar),
     };
-    let statut = *sal.statut.exigee("statut")?;
+    let statut = *sal.statut.exigee(&sal, crate::fiche::CaseSalarie::Statut)?;
     let taux = couche.retraite_t1.as_ref().and_then(|t| match statut {
         Statut::Artiste => t.artiste,
         Statut::Technicien => t.technicien,
@@ -2216,7 +2219,7 @@ intermittent : ses tranches sont mensuelles"
         ));
     };
     // Un cadre d'un statut donne, quand la convention le distingue.
-    let st = *sal.statut.exigee("statut")?;
+    let st = *sal.statut.exigee(&sal, crate::fiche::CaseSalarie::Statut)?;
     if let Some(sous) = sec.par_statut.as_ref().and_then(|p| p.get(&st)).cloned() {
         for (rid, champs) in sous.rubriques.iter().flatten() {
             par_dessus(sec.rubriques.get_or_insert_with(BTreeMap::new).entry(rid.clone()).or_default(), champs);
@@ -2446,7 +2449,7 @@ impl CodeRisqueAt {
     pub fn lire(texte: &str) -> R<CodeRisqueAt> {
         if !code_risque_valide(texte) {
             return Err(socle::refus!(
-                "Code risque « {} » : trois chiffres et deux lettres ou chiffres, suivis du « B » du taux bureau s'il est sur la notification (923AD, 602MDB) ; 999ZZ sans notification.",
+                "Code risque « {} » : trois chiffres et deux lettres ou chiffres, suivis du « B » du taux bureau s'il est sur la notification (923AD, 602MDB). Il se lit à côté du taux, dans le compte AT/MP sur net-entreprises.",
                 texte
             ));
         }
@@ -2636,6 +2639,9 @@ mod tests_risques_atmp {
         let t = taux_atmp_de_l_annee(&ligne("921CC", t210), a25, Some(&s26), false).unwrap().unwrap();
         assert_eq!(t.valeur.map(socle::texte::pourcent).as_deref(), Some("2,10 %"));
         assert!(taux_atmp_de_l_annee(&ligne("921CC", t210), a26, Some(&s26), false).unwrap().is_err());
+        // Pas encore notifie, il continue l'annee suivante (fiche 863), pas celle d'apres.
+        assert_eq!(taux_atmp_applique(&ligne("921CC", t210), a26, Some(&s26), false).unwrap().unwrap().valeur, Some(t210));
+        assert!(taux_atmp_applique(&ligne("921CC", t210), an("2027"), Some(&s26), false).unwrap().is_err());
         assert_eq!(taux_atmp_de_l_annee(&ligne("923AD", t165), a26, Some(&s26), false).unwrap().unwrap().valeur.map(socle::texte::pourcent).as_deref(), Some("1,65 %"));
         assert!(taux_atmp_de_l_annee(&ligne("923AD", t165), a26, Some(&s26), true).unwrap().is_err());
         assert!(taux_atmp_de_l_annee(&crate::fiche::TauxAtmp { valeur: Some(t165), ..Default::default() }, a26, Some(&s26), false).is_none());
@@ -2674,11 +2680,26 @@ pub fn taux_atmp_de_l_annee(dit: &crate::fiche::TauxAtmp, an: Annee, socle_an: O
             let collectif = risque.as_ref().is_some_and(|r| r.tc) && !alsace_moselle;
             if d.annee() < an && !collectif {
                 let ou = if alsace_moselle { " (l'établissement est en Alsace-Moselle)" } else { "" };
-                return manque(format!("Celui de {} ({}) ne vaut que pour son année{} : le taux notifié de {} se demande.", d.annee(), socle::texte::pourcent(v), ou, an));
+                return manque(format!("Celui de {} ({}) ne vaut que pour son année{}.", d.annee(), socle::texte::pourcent(v), ou));
             }
             // La ligne telle que la case la dit : elle vaut pour l'annee.
             Some(Ok(dit.clone()))
         }
+    }
+}
+
+/// LE TAUX AT/MP QU'UNE PAIE DE L'ANNEE `an` APPLIQUE : celui de l'annee (`taux_atmp_de_l_annee`) ; tant que la CARSAT ne
+/// l'a pas notifie, celui de l'annee d'avant continue. C'est l'exemple de net-entreprises (fiche 863, l. 46-66,
+/// `atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche863-code-risque-taux-atmp-20250409.txt`) :
+/// un taux declare depuis janvier, un nouveau « notifie en novembre [...] avec effet au 1er janvier », et les mois deja
+/// deposes « regularises ». Au-dela d'une annee, le taux manque et se demande.
+pub fn taux_atmp_applique(dit: &crate::fiche::TauxAtmp, an: Annee, socle_an: Option<&Pile>, alsace_moselle: bool) -> Option<R<crate::fiche::TauxAtmp>> {
+    match taux_atmp_de_l_annee(dit, an, socle_an, alsace_moselle)? {
+        Err(e) if e.classe == Some(socle::echec::Classe::TauxAtmpAbsent) => {
+            let d_avant = dit.valeur.is_some() && dit.depuis.is_some_and(|d| d.annee().suivante().ok() == Some(an));
+            Some(if d_avant { Ok(dit.clone()) } else { Err(e) })
+        }
+        lu => Some(lu),
     }
 }
 
@@ -2698,7 +2719,7 @@ pub fn taux_atmp_refuse(t: &crate::fiche::TauxAtmp) -> R<Option<String>> {
     let code = t.code_risque.as_ref();
     Ok(match (code, t.valeur) {
         (None, Some(_)) => Some("Le taux AT/MP se dit avec son code risque, tel que la notification de la CARSAT les écrit.".to_string()),
-        (Some(c), Some(_)) if *c == SANS_NOTIFICATION => Some("Avec 999ZZ (pas encore de notification), la DSN ne déclare aucun taux (norme DSN, S21.G00.40.043) : laissez le taux vide.".to_string()),
+        (Some(c), Some(_)) if *c == SANS_NOTIFICATION => Some("999ZZ dit que la CARSAT n'a pas encore notifié le taux. Avec un taux, saisissez le code risque écrit à côté de lui, 923AD par exemple (compte AT/MP sur net-entreprises).".to_string()),
         (_, Some(v)) if v <= Taux::ZERO || v >= Taux::points(20) => Some(format!("Taux AT/MP de {} % : il se donne en pourcentage, par exemple 1,50 pour 1,50 %.", socle::grandeurs::ecrit::sans_zero::dit(v))),
         (_, Some(_)) if t.depuis.is_none() => Some("Le taux AT/MP se dit avec la date à partir de laquelle il vaut, celle de la notification de la CARSAT.".to_string()),
         _ => None,

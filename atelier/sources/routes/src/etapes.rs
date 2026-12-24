@@ -996,7 +996,6 @@ impl Point {
         // UN ENGAGEMENT A COMPLETER (`ligne_a_completer`) : ce qui n'est pas parti de lui attend qu'il soit complet. Il
         // reste a faire, pour qu'on ne l'oublie pas.
         if p.a_completer.is_some() {
-            let spectacle = p.spectacle.is_some();
             return Ok(Point {
                 dpae: match (debut, dpae_deja_partie) {
                     _ if sans_dpae => PointDpae::RienADeclarer,
@@ -1006,7 +1005,7 @@ impl Point {
                 contrat: match debut {
                     _ if anterieur => PointContrat::RienASigner,
                     _ if contrat_parti => PointContrat::Fait,
-                    DebutDansLeMois::CeMois | DebutDansLeMois::Avant if spectacle => PointContrat::ACompleter,
+                    DebutDansLeMois::CeMois | DebutDansLeMois::Avant if p.contrat.ecrit() => PointContrat::ACompleter,
                     DebutDansLeMois::CeMois | DebutDansLeMois::Avant => PointContrat::Fait,
                 },
                 documents: PointDocuments::ACompleter,
@@ -1333,7 +1332,7 @@ fn emportes_a_refaire(
 ) -> R<bool> {
     let nic = match derniere.etablissement() {
         Some(n) => n.clone(),
-        None => ctx.entreprise.nic.exigee("nic")?.clone(),
+        None => ctx.entreprise.nic.exigee(&ctx.entreprise, droit::fiche::CaseEntreprise::Siret)?.clone(),
     };
     let mut siens: Vec<&engagement::etats::Etat> = Vec::new();
     for e in etats {
@@ -1592,6 +1591,8 @@ struct ContratACompleter {
     anterieur: bool,
     /// Sa nature, quand elle est dite, n'a pas de DPAE (`Nature::sans_dpae`).
     sans_dpae: bool,
+    /// Le logiciel ecrit le contrat de sa nature (`Nature::modele_contrat`).
+    ecrit: bool,
 }
 
 /// OU COMMENCE LE CONTRAT, AU MOIS DE L'ETAPE : ce mois-ci (son embauche : la DPAE, le contrat a signer), ou avant. Ce
@@ -1636,7 +1637,11 @@ impl ContratDit {
     }
 
     fn ecrit(&self) -> bool {
-        matches!(self, ContratDit::Complet(c) if c.ecrit)
+        match self {
+            ContratDit::Complet(c) => c.ecrit,
+            ContratDit::ACompleter(c) => c.ecrit,
+            ContratDit::Fini(_) => false,
+        }
     }
 
     fn ailleurs(&self) -> bool {
@@ -2303,6 +2308,12 @@ fn nature_sans_dpae(e: &engagement::saisie::Carte) -> R<bool> {
     Ok(e.nature.map(droit::natures::NatureDeContrat::proprietes).transpose()?.is_some_and(|n| n.sans_dpae()))
 }
 
+/// Le logiciel ecrit le contrat de la nature que dit la carte `e` (`Nature::modele_contrat`) ; une carte qui n'en dit pas
+/// en aura un.
+fn nature_au_contrat_ecrit(e: &engagement::saisie::Carte) -> R<bool> {
+    Ok(e.nature.map(droit::natures::NatureDeContrat::proprietes).transpose()?.is_none_or(|n| n.modele_contrat().is_some()))
+}
+
 /// Ce que la ligne DPAE dit d'un stage : la declaration est celle d'un salarie (C. trav. L. 1221-10).
 const SANS_DPAE: &str = "Un stage n'a pas de DPAE.";
 
@@ -2365,6 +2376,13 @@ pub(crate) struct Remplacement {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) phrase: Option<String>,
     corrigee_par_la_suivante: bool,
+}
+
+impl Remplacement {
+    /// L'annule-et-remplace de la DSN de ce mois est-il encore admis ?
+    pub(crate) fn admis(&self) -> bool {
+        self.admis
+    }
 }
 
 /// Tout ce qu'une route lit, lu une fois.
@@ -2783,10 +2801,7 @@ impl<'a> Moteur<'a> {
             let sal = &p.salarie;
             let nat = p.engagement.nat()?;
             let spectacle = match &p.spectacle {
-                Some(s) => match s.titre.dite() {
-                    Some(t) => Some(t.clone()),
-                    None => return Err(socle::fichiers::manque("titre")),
-                },
+                Some(s) => Some(s.titre.exigee(s, droit::fiche::CaseSpectacle::Titre)?.clone()),
                 None => None,
             };
             let mois_du_contrat = p.engagement.mois_du_contrat()?;
@@ -2981,7 +2996,7 @@ impl<'a> Moteur<'a> {
             etablissement: None,
             echeances: None,
             valide: None,
-            contrat: ContratDit::ACompleter(ContratACompleter { debut: debut_du_contrat, debut_lu: debut, fin_ecrite: e.fin, repris: false, anterieur, sans_dpae: nature_sans_dpae(&e)? }),
+            contrat: ContratDit::ACompleter(ContratACompleter { debut: debut_du_contrat, debut_lu: debut, fin_ecrite: e.fin, repris: false, anterieur, sans_dpae: nature_sans_dpae(&e)?, ecrit: nature_au_contrat_ecrit(&e)? }),
             pieces: Vec::new(),
             etats,
             a_completer: Some(manque.to_string()),
@@ -3778,8 +3793,7 @@ impl<'a> Moteur<'a> {
             }
             let reste = self.etapes_restantes(m)?;
             if !reste.is_empty() {
-                let noms: Vec<&str> = ORDRE.iter().filter(|c| reste.contains(c)).map(|c| c.nom()).collect();
-                let phrase = socle::phrase!("À ouvrir : {}, où il reste {}.", m.libelle(socle::mois::Graphie::Accentuee), noms.join(", "));
+                let phrase = socle::phrase!("À ouvrir : {}, où il reste {}.", m.libelle(socle::mois::Graphie::Accentuee), noms_des_etapes(&reste));
                 return Ok(MoisAOuvrir { phrase, mois: m, courant, reste });
             }
         }
@@ -4462,7 +4476,7 @@ fn non_actif_lu(ctx: &Contexte, n: &engagement::etats::NonActif, departs: &engag
         Some(f) => super::nom_a_l_ecran(f, c).trim().to_string(),
         None => c.to_string(),
     });
-    let contrat = b.saisie.carte.contrat()?.ok_or_else(|| socle::fichiers::absent("debut"))?;
+    let contrat = b.saisie.carte.contrat()?.ok_or_else(|| ::engagement::carte::manque(::engagement::saisie::Champ::Debut))?;
     let dit = match &b.saisie.carte.numero {
         Some(numero) => format!("contrat {}, {}", numero, crate::contrats::periode_dite(&contrat)),
         None => format!("contrat sans numéro, {}", crate::contrats::periode_dite(&contrat)),
@@ -4763,6 +4777,33 @@ pub(crate) fn une_carte(ctx: &Contexte, mois: Mois, id: &engagement::stock::Adre
 pub(crate) fn le_mois_a_ouvrir(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie) -> R<(Mois, Rendu)> {
     let m = Moteur::nouveau(ctx, compagnie).mois_a_ouvrir()?;
     Ok((m.mois, Rendu::de(&m)?))
+}
+
+/// Les etapes `cles`, telles qu'une phrase les nomme, dans l'ordre du mois.
+fn noms_des_etapes(cles: &[QuelleEtape]) -> String {
+    ORDRE.iter().filter(|c| cles.contains(c)).map(|c| c.nom()).collect::<Vec<_>>().join(", ")
+}
+
+/// CE QUI RESTE AU PLUS ANCIEN MOIS PASSE qui n'est pas fini, et qu'aucun rappel ne dit (la DPAE et la DSN ont les
+/// leurs) : une phrase ; `None`, rien.
+pub(crate) fn reste_d_un_mois_passe(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie) -> R<Option<String>> {
+    let a_ouvrir = Moteur::nouveau(ctx, compagnie).mois_a_ouvrir()?;
+    let reste: Vec<QuelleEtape> = a_ouvrir.reste.into_iter().filter(|c| matches!(c, QuelleEtape::Signature | QuelleEtape::Documents)).collect();
+    Ok((!reste.is_empty()).then(|| format!("{} : il reste {}", a_ouvrir.mois.libelle(Graphie::Accentuee), noms_des_etapes(&reste))))
+}
+
+/// CE QUI RESTE AUX MOIS DE L'ANNEE `annee` : une phrase par mois qui n'est pas fini.
+pub(crate) fn reste_de_l_annee(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, annee: socle::mois::Annee) -> R<Vec<String>> {
+    let mut m = Moteur::nouveau(ctx, compagnie);
+    m.ecrit = true;
+    let mut out = Vec::new();
+    for mois in annee.les_mois() {
+        let reste = m.etapes_restantes(mois)?;
+        if !reste.is_empty() {
+            out.push(format!("{} ({})", mois.libelle(Graphie::Accentuee), noms_des_etapes(&reste)));
+        }
+    }
+    Ok(out)
 }
 
 /// Ce que la DPAE d'une embauche declare, en 16 caracteres : l'identite du salarie telle que l'engagement la lit, les

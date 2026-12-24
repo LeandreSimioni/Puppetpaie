@@ -234,7 +234,10 @@ function ouvrirLaListe(tape, filtre) {
   }).join("");
   const choisi = l.rangs.findIndex((o) => o.selected);
   // Rien de choisi ni de tapé : aucun rang actif, et Entrée ne choisit rien ; la flèche descend au premier.
-  l.actif = !l.rangs.length ? null : q ? 0 : choisi < 0 ? null : choisi;
+  // Ce qu'on tape vise d'abord le choix qui commence ainsi : « fran » est Française, avant Terres australes françaises.
+  const commence = q ? l.rangs.findIndex((o) => commeCherche(o.text).trim().startsWith(q)) : -1;
+  l.actif = !l.rangs.length ? null : q ? Math.max(commence, 0) : choisi < 0 ? null : choisi;
+  if (q && !l.rangs.length) l.el.innerHTML = `<div class="liste-groupe">Aucun choix ne correspond à « ${echapper(filtre.trim())} ».</div>`;
   const r = tape.getBoundingClientRect();
   l.el.style.left = `${r.left}px`;
   l.el.style.minWidth = `${r.width}px`;
@@ -330,6 +333,18 @@ window.addEventListener("focusin", (ev) => {
   // Une case dont les choix se relisent quand on y vient (`relireLesChoix` de la carte) l'apprend de son `<select>`.
   const select = selectDeLaListe(tape);
   if (select) select.dispatchEvent(new FocusEvent("focus"));
+}, true);
+// UN CLIC QUI ENTRE DANS UNE CASE DE CHIFFRES choisit ce qu'elle porte, comme la tabulation : taper le remplace (« 5 »
+// devant « 10 » ferait 510). Un clic de plus y pose le curseur.
+let CHIFFRES_OU_L_ON_ENTRE = null;
+window.addEventListener("pointerdown", (ev) => {
+  const x = ev.target;
+  CHIFFRES_OU_L_ON_ENTRE = x.matches && x.matches('input[inputmode="decimal"], input[inputmode="numeric"]') && document.activeElement !== x ? x : null;
+}, true);
+window.addEventListener("click", (ev) => {
+  const x = CHIFFRES_OU_L_ON_ENTRE;
+  CHIFFRES_OU_L_ON_ENTRE = null;
+  if (x && ev.target === x && document.activeElement === x && x.selectionStart === x.selectionEnd) x.select();
 }, true);
 window.addEventListener("focusout", (ev) => {
   if (!LISTE_OUVERTE || LISTE_OUVERTE.tape !== ev.target) return;
@@ -3394,6 +3409,9 @@ function poserLaFiche(cible, f) {
     cible.dataset.dessin = dessinDeLaFiche(f);
     const tapees = new Map(controles());
     const actif = controles().find(([, x]) => zoneDeLaCase(x) === document.activeElement || x.contains(document.activeElement));
+    // La case où l'on tape garde sa place à l'écran et son curseur, quoi que la fiche redessinée pose au-dessus d'elle.
+    const tapee = actif && zoneDeLaCase(actif[1]);
+    const place = tapee && { haut: tapee.getBoundingClientRect().top, debut: tapee.selectionStart, fin: tapee.selectionEnd };
     // Une section par catégorie (`categories`, rendues par la route), sous son nom quand elle en a un : ses cases, son
     // « Avancé », l'historique de ses valeurs datées.
     const avances = () => [...cible.querySelectorAll(":scope > section")].map((s) => s.querySelector(":scope > details.e-avance"));
@@ -3420,7 +3438,12 @@ function poserLaFiche(cible, f) {
       if (lieu) poserLEcranRendu(lieu, f.categories[i].avance, cible.apresUnGeste);
     });
     const garde = actif ? controles().find(([k]) => k === actif[0]) : null;
-    if (garde) zoneDeLaCase(garde[1]).focus({ preventScroll: true });
+    if (garde) {
+      const zone = zoneDeLaCase(garde[1]);
+      zone.focus({ preventScroll: true });
+      if (place.debut != null) zone.setSelectionRange(place.debut, place.fin);
+      document.querySelector("main").scrollBy(0, zone.getBoundingClientRect().top - place.haut);
+    }
   } else {
     f.cases.forEach((c) => {
       const d = cible.querySelector(`.case[data-cle="${CSS.escape(c.cle)}"] > [data-dits]`);

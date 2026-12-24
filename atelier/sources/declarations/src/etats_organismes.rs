@@ -65,7 +65,7 @@ fn ligne_sans_valeur(an: Annee, masse: Montant, sans_valeur: droit::contexte::Sa
 
 /// L'IDCC de la fiche Employeur, que chacun de ces etats exige.
 fn idcc_de(ctx: &Contexte) -> R<Idcc> {
-    ctx.entreprise.idcc.exigee("idcc").cloned().map_err(|e| e.reclasser(Classe::Refuse))
+    ctx.entreprise.idcc.exigee(&ctx.entreprise, droit::fiche::CaseEntreprise::Idcc).cloned().map_err(|e| e.reclasser(Classe::Refuse))
 }
 
 // ===================================== 6. les cotisations par organisme

@@ -10,6 +10,7 @@
 //! quelles ; elle ne fabrique aucun bulletin : celui de la paie corrigee part avec les documents de son mois.
 
 
+use droit::fiche::Lue as _;
 use engagement::calcul::Paie;
 use engagement::stock::VersionDeLEngagement;
 use engagement::variables::VariablesDeLaCompagnie;
@@ -69,19 +70,15 @@ impl CorrectionsDeLaDsn {
     }
 }
 
-/// UN MOIS SE CORRIGE DANS UNE DSN SUIVANTE quand sa DSN reelle est partie (un depart DSN du mois lui-meme, `departs`)
+/// UN MOIS SE CORRIGE DANS UNE DSN SUIVANTE quand sa DSN reelle est partie (`Departs::dsn_partie`, meme sans salarie)
 /// et que son annule-et-remplace n'est plus admis (la veille de l'echeance passee, cahier technique DSN §1.4.2) ; tant qu'il l'est,
 /// sa propre DSN se refait. Un mois dont la DSN est celle de l'ancien logiciel (`engagement::importe::dsn_deposee`) se
 /// corrige toujours ailleurs : sa DSN n'a pas ete faite ici et ne se refait pas ici (regle 4).
 pub fn se_corrige_ailleurs(ctx: &Contexte, departs: &engagement::departs::Departs, mois: Mois) -> R<bool> {
-    use engagement::departs::Envoi;
     if engagement::importe::dsn_deposee(&ctx.lu, mois).map_err(|e| e.reclasser(Classe::Illisible))?.is_some() {
         return Ok(true);
     }
-    let partie = departs
-        .engagements()
-        .any(|(c, n)| departs.de(c, n).iter().any(|d| d.envoi == Envoi::Dsn && d.par.is_none() && d.mois == Some(mois)));
-    if !partie {
+    if !departs.dsn_partie(mois) {
         return Ok(false);
     }
     let limite = crate::echeance_dsn::de_la_compagnie(ctx, mois)?.veille()?;
@@ -306,11 +303,9 @@ pub fn resume_regularisations(regs: &[Reg]) -> R<Vec<String>> {
     let mut out = Vec::new();
     for r in regs {
         let s = &r.apres.salarie;
-        if s.nom.is_none() {
-            return Err(socle::fichiers::manque("nom"));
-        }
+        s.nom.exigee(s, droit::fiche::CaseSalarie::Nom)?;
         // Une regularisation corrige un contrat deja declare : son numero se lit (regle 4).
-        let numero = r.apres.engagement.numero.as_ref().ok_or_else(|| socle::fichiers::manque("numero"))?;
+        let numero = r.apres.engagement.numero.as_ref().ok_or_else(|| socle::fichiers::absent("numero"))?;
         out.push(format!(
             "{}, contrat {} ({}) : brut {} → {}, net {} → {}",
             documents::tableaux_export::qui_souple(s),

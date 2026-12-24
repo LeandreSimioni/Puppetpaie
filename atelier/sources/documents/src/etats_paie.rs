@@ -1490,7 +1490,10 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             continue;
         }
         deja_verse |= a_verser.iter().any(|v| v.deja.is_some());
-        for d in partis.iter().filter(|d| !d.note) {
+        // Un mois qui se corrige dans une DSN suivante ne demande plus rien : cette DSN dit elle-meme ce qui a ete verse,
+        // et sa carte ne pose plus la question (`routes::trop_percu::deja_versee`).
+        let se_demande = !matches!(d.porteurs.de(m), engagement::etats::OuSeCorrige::Ailleurs(_));
+        for d in partis.iter().filter(|d| se_demande && !d.note) {
             avert.push(format!("{} : avant de faire son virement, dites sur sa carte de {} si les {} d'avant la correction ont déjà été versés.", ctx.nomme(&d.salarie), libelle_mois(m), socle::texte::euros(d.montant)));
         }
         let n_sans_date = paies_du_mois.iter().filter(|l| l.verse_le.is_none()).count();
@@ -1525,11 +1528,12 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             if v.compte {
                 virements += 1;
             }
-            // Un virement qui a son motif part dans le fichier pour la banque, avec le compte de la fiche du salarie.
+            // Un virement qui a son motif part dans le fichier pour la banque, avec le compte de la fiche du salarie. Une
+            // date de paiement passee s'y execute aujourd'hui : une banque n'execute rien hier.
             if let (Some(motif), Some(net), Some(le)) = (motif.clone(), v.net, premiere.verse_le) {
                 let compte = ctx.salaries.get(&premiere.cle_salarie).and_then(|f| f.champs.banque.clone()).filter(|b| b.iban.is_some());
                 match compte {
-                    Some(compte) => pour_la_banque.push(crate::virement_sepa::VirementPourLaBanque { nom: premiere.salarie.clone(), compte, montant: net, le, motif }),
+                    Some(compte) => pour_la_banque.push(crate::virement_sepa::VirementPourLaBanque { nom: premiere.salarie.clone(), compte, montant: net, le: le.max(ctx.aujourdhui), motif }),
                     None if sans_iban.iter().any(|(cle, _)| *cle == premiere.cle_salarie) => {}
                     None => sans_iban.push((premiere.cle_salarie.clone(), premiere.salarie.clone())),
                 }

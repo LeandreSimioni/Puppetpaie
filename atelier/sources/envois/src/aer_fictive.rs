@@ -592,7 +592,7 @@ pub fn archive(ctx: &Contexte, dsn: &[u8], mois: socle::mois::Mois, edite_le: Jo
     };
     let lignes = crate::journal::lu(&ctx.racine).map(|j| j.lignes)?;
     let ent = &ctx.entreprise;
-    let siret = ent.siret.ecrite("siret")?;
+    let siret = ent.siret.ecrite(&ent, droit::fiche::CaseEntreprise::Siret)?;
     let idcc = ent.idcc.dite();
     let mut pdfs: Vec<(String, Vec<u8>)> = Vec::new();
     for (individu, ind) in d.individus.iter().enumerate() {

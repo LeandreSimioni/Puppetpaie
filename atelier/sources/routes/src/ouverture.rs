@@ -6,6 +6,7 @@
 //! booleen (l'adresse posee et le secret present dans l'environnement ou le
 //! coffre, jamais sa valeur), la compagnie fictive par son marqueur.
 
+use droit::cases_des_fiches;
 use droit::fiche::Lue as _;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -453,7 +454,7 @@ fn pastille_de_la_fiche<F: SorteDeFiche>(ctx: &Contexte, cle: &F::Cle, l: &Ligne
         let siennes: Vec<&champs::Anomalie> = anomalies.iter().filter(|a| grave(a) == erreur).collect();
         let mut cases: Vec<String> = Vec::new();
         for a in &siennes {
-            let libelle = match champs::champ(nom, a.champ)?.map(|c| c.libelle).filter(|l| !l.is_empty()) {
+            let libelle = match cases_des_fiches::champ(nom, a.champ)?.map(|c| c.libelle).filter(|l| !l.is_empty()) {
                 Some(l) => l,
                 None => a.champ.to_string(),
             };
@@ -469,7 +470,7 @@ fn pastille_de_la_fiche<F: SorteDeFiche>(ctx: &Contexte, cle: &F::Cle, l: &Ligne
     // (`demarrage::manquants_de_la_fiche`) : une fiche ne se dit pas complete si le contrat ou la DSN la refuseront.
     let mut a_remplir: Vec<String> = Vec::new();
     for m in declarations::demarrage::manquants_de_la_fiche(F::a_juger(&l.retenue))? {
-        if !matches!(m.sert, champs::Sert::Exigee(_)) {
+        if !matches!(m.sert, cases_des_fiches::Sert::Exigee(_)) {
             continue;
         }
         let mut lettres = m.libelle.chars();
@@ -838,7 +839,7 @@ pub(crate) fn numeros_sans_titre(ctx: &Contexte) -> Option<String> {
 /// ne l'exerce pas, et la fiche du salarie n'en a aucune case (`si_entreprise` de `champs-base.json`).
 pub(crate) fn deduction_forfaitaire_dite(ctx: &Contexte) -> R<Option<String>> {
     let Some(option) = ctx.entreprise.deduction_forfaitaire_option.code() else { return Ok(None) };
-    let nom = champs::champ(NomDeFiche::Entreprise, CaseEntreprise::DeductionForfaitaireOption)?.and_then(|c| c.libelles).and_then(|l| l.de(option).map(str::to_string)).filter(|n| !n.is_empty());
+    let nom = cases_des_fiches::champ(NomDeFiche::Entreprise, CaseEntreprise::DeductionForfaitaireOption)?.and_then(|c| c.libelles).and_then(|l| l.de(option).map(str::to_string)).filter(|n| !n.is_empty());
     let nom = match nom {
         Some(n) => n,
         None => option.to_string(),
@@ -1366,14 +1367,20 @@ pub(crate) fn choix_des_fiches(ctx: &Contexte) -> R<BTreeMap<&'static str, Vec<C
     use engagement::saisie::Champ;
     let mut cles: Vec<&IdSalarie> = ctx.salaries_actifs();
     cles.sort();
-    let salaries: Vec<Choix> = cles.into_iter().map(|k| Choix::de(k, ctx.nomme(k))).collect();
-    let spectacles = ctx
+    // Une liste sans fiche dit ou la premiere se cree, par son choix vide.
+    let ou_creer = |choix: Vec<Choix>, ou: &str| match choix.is_empty() {
+        true => vec![Choix::de("", ou)],
+        false => choix,
+    };
+    let salaries = ou_creer(cles.into_iter().map(|k| Choix::de(k, ctx.nomme(k))).collect(), "Aucun encore : Configuration › Salariés");
+    let spectacles: Vec<Choix> = ctx
         .spectacles_actifs()
         .into_iter()
         // Un spectacle sans titre ne s'offre pas tant que sa fiche ne le dit pas : sa case vide ne ferme pas l'ecran du
         // mois (AGENTS, « Le logiciel est doux »), et on ne lui invente pas de nom.
         .filter_map(|k| ctx.spectacles[k].titre.as_ref().map(|t| Choix::de(k, t)))
         .collect();
+    let spectacles = ou_creer(spectacles, "Aucun encore : Configuration › Spectacles");
     let metiers = choix_des_metiers(ctx, false)?;
     let etablissements = choix_d_etablissement(ctx)?
         .into_iter()
@@ -1511,7 +1518,7 @@ fn colonnes_de_ligne() -> Vec<ColonneDeLigne> {
 
 /// CE QUE LIT UNE CASE D'UNE LIGNE DE PAIE, celles de la ligne (`DeLaCle`) comme celles de chacun de ses jours : ses
 /// lecteurs, la paie (le calcul), une declaration (la DSN), le contrat, et s'il en est un qui ne se fait pas sans elle
-/// (`declarations::champs::Sert` : `Exigee`, elle est obligatoire ; `Utile`, il se fait sans elle). Chaque lecteur est
+/// (`droit::cases_des_fiches::Sert` : `Exigee`, elle est obligatoire ; `Utile`, il se fait sans elle). Chaque lecteur est
 /// celui du moteur :
 /// - la rubrique, la quantite, le taux (ou la base et le pourcentage, ou le montant), le taux majore : la paie ne se
 ///   calcule pas sans eux (`engagement::ligne::LignePaie::paiement`, `MajorationDHeures::payee`) ; la rubrique et la
@@ -1552,9 +1559,9 @@ impl CeQueLitUneCase {
         }
     }
 
-    /// Ses lecteurs (`declarations::champs::Sert`).
-    fn sert(self) -> declarations::champs::Sert {
-        use declarations::champs::{ActeExigeant as A, Sert};
+    /// Ses lecteurs (`droit::cases_des_fiches::Sert`).
+    fn sert(self) -> droit::cases_des_fiches::Sert {
+        use droit::cases_des_fiches::{ActeExigeant as A, Sert};
         use engagement::ligne::Cle as C;
         let exigee = |a: &[A]| Sert::Exigee(a.to_vec());
         let utile = |a: &[A]| Sert::Utile { gestes: a.to_vec(), sinon: None };
@@ -1578,13 +1585,13 @@ impl CeQueLitUneCase {
 
     /// Un lecteur ne se fait-il pas sans elle ? Son titre porte alors l'etoile rouge.
     pub(crate) fn obligatoire(self) -> bool {
-        matches!(self.sert(), declarations::champs::Sert::Exigee(_))
+        matches!(self.sert(), droit::cases_des_fiches::Sert::Exigee(_))
     }
 
     /// CE QUE DIT SON SURVOL, tire de ses lecteurs, le plus court : « Compte dans la paie », « Écrit au contrat »,
     /// « Écrit au contrat et à la DSN », « Compte dans la paie, écrit au contrat et à la DSN ».
     pub(crate) fn survol(self) -> String {
-        use declarations::champs::{ActeExigeant as A, Sert};
+        use droit::cases_des_fiches::{ActeExigeant as A, Sert};
         let actes = match self.sert() {
             Sert::Exigee(a) | Sert::Utile { gestes: a, .. } => a,
         };

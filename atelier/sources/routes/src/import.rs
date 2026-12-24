@@ -386,7 +386,7 @@ pub(crate) fn titre_de(v: Option<&str>) -> Option<String> {
 /// Les champs DECLARES que la DSN disait autrement que la fiche.
 fn ecarts<P: FicheSaisie>(fiche: &P, declare: &P, mois: socle::mois::Mois) -> R<Vec<Ecart>> {
     let mut out = Vec::new();
-    for c in declarations::champs::fiche(P::NOM)?.into_iter().filter(|c| c.declare) {
+    for c in droit::cases_des_fiches::fiche(P::NOM)?.into_iter().filter(|c| c.declare) {
         let (Some(b), Some(a)) = (declare.valeur_ecrite(c.cle), fiche.valeur_ecrite(c.cle)) else { continue };
         // Une case vide ou « A COMPLETER » n'est pas un ecart : l'import la complete (`import::completer`).
         if crate::fiches::case_vide(Some(&a)) || a.en_mots() == b.en_mots() {
@@ -1603,7 +1603,8 @@ impl CompteRenduDeLImport {
 /// ses cases fausses, remplies de ce que l'import a lu, et les enregistre dans la fiche (`GesteDeRoute::corrigeant`).
 /// Aucun geste quand la fiche n'est plus dans la compagnie, ou qu'aucune de ses cases fausses ne se saisit.
 fn geste_corriger(ctx: &Contexte, f: &FicheImportee) -> R<Option<GesteDeLEcranDeLImport>> {
-    use declarations::champs::{CheminDeFiche, FicheAJuger, Gravite};
+    use declarations::champs::Gravite;
+    use droit::cases_des_fiches::{CheminDeFiche, FicheAJuger};
     let Some(nommee) = f.fiche.nommee() else { return Ok(None) };
     let listes = std::cell::OnceCell::new();
     let mut cases = Vec::new();

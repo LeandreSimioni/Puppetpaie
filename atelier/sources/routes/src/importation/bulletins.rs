@@ -2153,7 +2153,7 @@ fn libelle_salarie(fiche: &droit::fiche::ChampsSalarie) -> String {
 fn noter_par_champ(entree: &mut FicheImportee, champs: &ChampsSalarie, ls: &[&Lu], chemin: &dyn Fn(&Lu) -> CheminRelatif) -> R<()> {
     let Some(dernier) = ls.last() else { return Ok(()) };
     let par: HashMap<CaseDeFiche, &Lu> = identite(ls).into_iter().map(|(cle, _, l)| (cle.into(), l)).collect();
-    let table = declarations::champs::fiche(NomDeFiche::Salarie)?;
+    let table = droit::cases_des_fiches::fiche(NomDeFiche::Salarie)?;
     for k in champs.cases_dites() {
         let Some(v) = champs.valeur_ecrite(k) else { continue };
         // Une forme lisible vient du bulletin de sa forme declaree.
@@ -2254,7 +2254,7 @@ fn ecarts_entreprise(fiche: &ChampsEntreprise, lue: &ChampsEntreprise, l: &Lu, c
 /// fait comme ailleurs (`champs::combler_affichage`). Sans cela, « La Fanfare des Toits » devenait « La Fanfare Des
 /// Toits ».
 fn lisibles_de_la_piece<F: SorteDeFiche>(f: &mut F::Plate, fautes: &mut Vec<FauteDeCase>) -> R<()> {
-    for c in declarations::champs::fiche(F::NOM)? {
+    for c in droit::cases_des_fiches::fiche(F::NOM)? {
         let Some(source) = c.derive_de else { continue };
         if f.dite(source) {
             continue;
@@ -2286,7 +2286,7 @@ fn texte_de<P: FicheSaisie>(f: &P, k: CaseDeFiche) -> Option<String> {
 /// lisible que la fiche ne tient pas de la forme declaree (le metier du catalogue) reste la sienne.
 fn lisibles_de_la_piece_sur<F: SorteDeFiche>(fiche: &F::Plate, proposees: &F::Plate) -> R<F::Plate> {
     let mut out = F::Plate::default();
-    for c in declarations::champs::fiche(F::NOM)? {
+    for c in droit::cases_des_fiches::fiche(F::NOM)? {
         let Some(source) = c.derive_de else { continue };
         let (Some(officiel), Some(lisible)) = (texte_de(fiche, c.cle), texte_de(fiche, source)) else { continue };
         let (Some(officiel_piece), Some(lisible_piece)) = (texte_de(proposees, c.cle), texte_de(proposees, source)) else { continue };

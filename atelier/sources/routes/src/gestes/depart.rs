@@ -262,7 +262,7 @@ fn refabriquer_sur(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, lu: Optio
     let plusieurs = !ctx.entreprise_du_mois(mois).secondaires().is_empty();
     let nic = match nic {
         Some(n) => n.clone(),
-        None => ctx.entreprise.nic.exigee("nic")?.clone(),
+        None => ctx.entreprise.nic.exigee(&ctx.entreprise, droit::fiche::CaseEntreprise::Siret)?.clone(),
     };
     let remplacee_versait_pas = if type_dsn.remplace() {
         let mut m = Moteur::nouveau(ctx, compagnie);
@@ -322,7 +322,7 @@ fn dsn_partie(
     let plusieurs = !ctx.entreprise_du_mois(le_mois).secondaires().is_empty();
     let nic = match l.etablissement() {
         Some(n) => n.clone(),
-        None => ctx.entreprise.nic.exigee("nic")?.clone(),
+        None => ctx.entreprise.nic.exigee(&ctx.entreprise, droit::fiche::CaseEntreprise::Siret)?.clone(),
     };
     // Constituee le jour ou son fichier a ete ecrit (le journal des ecritures), sinon le jour de son depot.
     let fichier = l.fichier().ok_or_else(|| erreur(Classe::Illisible, "journal : une DSN partie sans son fichier".to_string()))?;
@@ -430,7 +430,7 @@ pub(crate) fn dsn_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mo
     let plusieurs = !ctx.entreprise_du_mois(mois).secondaires().is_empty();
     let nic = match nic {
         Some(n) => n.clone(),
-        None => ctx.entreprise.nic.exigee("nic")?.clone(),
+        None => ctx.entreprise.nic.exigee(&ctx.entreprise, droit::fiche::CaseEntreprise::Siret)?.clone(),
     };
     if let Some(f) = dsn_parties(ctx, compagnie, &mut m, mois, plusieurs.then_some(&nic))?.pop() {
         return Ok(Some((f, true)));
@@ -729,7 +729,7 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
             // Ce que la DSN de cet etablissement corrige des mois passes : elle le dit a son depot.
             let portees = versions_portees(ctx, &lu.regs, match n.as_ref() {
                 Some(x) => x,
-                None => fiche.nic.exigee("nic")?,
+                None => fiche.nic.exigee(&fiche, droit::fiche::CaseEntreprise::Siret)?,
             })?;
             let forme = Forme { type_dsn, ordre, etablissement: n, constitution: ctx.aujourdhui, remplacee_versait_pas };
             a_ecrire.push((f_dsn.clone(), fabriquer_du_present(ctx, compagnie, &lu, mois, &forme)?, portees, a_noter));
@@ -914,7 +914,7 @@ fn numero_en_nom(n: &NumeroDeBulletin) -> String {
 /// annexes VIII et X) ; tout ce qui manque, d'un coup, avant que rien ne s'ecrive. Une valeur a saisir de nouveau que l'un
 /// d'eux porte le refuse aussi (`Contexte::exiger_lisible`).
 fn exiges_des_bulletins(ctx: &Contexte, ent: &droit::fiche::ChampsEntreprise, paies: &[&Paie]) -> R<()> {
-    use declarations::champs::FicheAJuger;
+    use droit::cases_des_fiches::FicheAJuger;
     ctx.exiger_lisible(droit::fiche::CeQueRegleUneCase::UnEcrit, paies.iter().map(|p| p.engagement.contrat().debut()).min(), paies.iter().map(|p| &p.salarie.id), paies.iter().filter_map(|p| p.spectacle.as_ref()).map(|s| &s.cle))?;
     let mut fiches: Vec<(FicheAJuger<'_>, droit::fiche::OuRemplir)> = vec![(FicheAJuger::Entreprise(ent), droit::fiche::OuRemplir::Entreprise)];
     let mut spectacles: Vec<&str> = Vec::new();
@@ -930,9 +930,53 @@ fn exiges_des_bulletins(ctx: &Contexte, ent: &droit::fiche::ChampsEntreprise, pa
         };
         fiches.push((FicheAJuger::Spectacle(&sp.champs), droit::fiche::OuRemplir::Spectacle { cle: sp.cle.clone(), nom }));
     }
-    match declarations::champs::refus_des_manques(declarations::champs::ActeExigeant::Bulletin, &fiches, &[])? {
+    match droit::cases_des_fiches::refus_des_manques(droit::cases_des_fiches::ActeExigeant::Bulletin, &fiches, &[])? {
         Some(m) => Err(m),
         None => Ok(()),
+    }
+}
+
+/// Un refus qu'une case de fiche regle : elle manque, ou se saisit de nouveau.
+fn attend_une_case(e: &Echec) -> bool {
+    matches!(e.classe, Some(Classe::CaseExigee | Classe::ValeurARedire))
+}
+
+/// CE QUE LES BULLETINS QUI RESTENT A FABRIQUER EN `mois` ATTENDENT D'UNE FICHE (`exiges_des_bulletins`) : le refus que
+/// leur fabrication rendrait, avec sa case ; `None` : rien.
+pub(crate) fn manque_des_bulletins(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<Option<Echec>> {
+    let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
+    let cles = engagement::etats::bulletins_du_mois(ctx, compagnie, mois, &departs)?.manquent;
+    if cles.is_empty() {
+        return Ok(None);
+    }
+    let sien = |v: &engagement::etats::Valide| v.objet().carte().salarie.as_ref().is_some_and(|s| cles.contains(s));
+    let Some((_, paies)) = engagement::etats::validees_du_mois_parmi(ctx, compagnie, mois, &departs, &sien)? else { return Ok(None) };
+    let ent = ctx.pour_un_modele(&ctx.entreprise_du_mois(mois));
+    match exiges_des_bulletins(ctx, &ent, &paies.iter().filter(|p| !p.sans_paie()).collect::<Vec<_>>()) {
+        Ok(()) => Ok(None),
+        Err(e) if attend_une_case(&e) => Ok(Some(e)),
+        Err(e) => Err(e),
+    }
+}
+
+/// LES SALARIES `cles` DONT LES BULLETINS PEUVENT SE FABRIQUER, et une phrase pour chacun des autres : ce qui manque a
+/// son spectacle ne retient que lui. Personne ne reste : le refus du premier, avec sa case.
+pub(crate) fn sans_les_incomplets(ctx: &Contexte, mois: Mois, cles: Vec<IdSalarie>, paies: &[Paie], nom: impl Fn(&IdSalarie) -> String) -> R<(Vec<IdSalarie>, Vec<String>)> {
+    let ent = ctx.pour_un_modele(&ctx.entreprise_du_mois(mois));
+    let (mut gardes, mut dits, mut premier) = (Vec::new(), Vec::new(), None);
+    for cle in cles {
+        match exiges_des_bulletins(ctx, &ent, &paies.iter().filter(|p| p.salarie.id == cle && !p.sans_paie()).collect::<Vec<_>>()) {
+            Ok(()) => gardes.push(cle),
+            Err(e) if attend_une_case(&e) => {
+                dits.push(format!("{} attend : {}", nom(&cle), e.phrase));
+                premier.get_or_insert(e);
+            }
+            Err(e) => return Err(e),
+        }
+    }
+    match premier {
+        Some(e) if gardes.is_empty() => Err(e),
+        _ => Ok((gardes, dits)),
     }
 }
 
@@ -1507,7 +1551,7 @@ fn refaire_la_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, m: &mut Mo
     let plusieurs = !ctx.entreprise_du_mois(le_mois).secondaires().is_empty();
     let nic = match (plusieurs, l.etablissement()) {
         (true, Some(n)) => Some(n.clone()),
-        (true, None) => Some(ctx.entreprise.nic.exigee("nic")?.clone()),
+        (true, None) => Some(ctx.entreprise.nic.exigee(&ctx.entreprise, droit::fiche::CaseEntreprise::Siret)?.clone()),
         (false, _) => None,
     };
     // Un annule-et-remplace : la DSN qu'il remplacait versait-elle a la DGFiP ?

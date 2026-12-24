@@ -436,7 +436,7 @@ lisent au-dessus du type, dans le code.
 | ce qu'il reste à faire signer d'un engagement | `engagement::etats::AFaire` | `engagement/src/etats.rs` |
 | papier parti à signer | `engagement::departs::Papier` | `engagement/src/departs.rs` |
 | papiers dont la décision attend la réponse | `envois::etats::PapiersQuiAttendent` | `envois/src/etats.rs` |
-| acte qu'une case exige | `declarations::champs::ActeExigeant` | `declarations/src/champs.rs` |
+| acte qu'une case exige | `droit::cases_des_fiches::ActeExigeant` | `droit/src/cases_des_fiches.rs` |
 | marqueur | `droit::marqueurs::Marqueur` | `droit/src/marqueurs.rs` |
 | modèle de contrat choisi | `IdDeModele` | `engagement/src/carte.rs` |
 | carte que le calcul lit | `CarteLue`, `LectureDesCartes`, `PourLaComparaison` | `engagement/src/carte.rs`, `engagement/src/lib.rs`, `engagement/src/ecarts.rs` |
@@ -567,7 +567,7 @@ lisent au-dessus du type, dans le code.
 | ce qui dessine une carte ouverte, le même chaque mois | `routes::ouverture::CasesDesCartes` | `routes/src/ouverture.rs` |
 | bouton « Un problème, une idée ? » tel que l'ouverture le rend | `routes::filet::BoutonDuFilet` | `routes/src/filet.rs` |
 | portes de la page | `routes::catalogue::PortesDeLaPage` | `routes/src/catalogue.rs` |
-| catégorie de la fiche Employeur, une à la fois à l'écran | `CategorieDeLEmployeur` | `declarations/src/champs.rs` |
+| catégorie de la fiche Employeur, une à la fois à l'écran | `CategorieDeLEmployeur` | `droit/src/cases_des_fiches.rs` |
 | catégorie d'une fiche rendue : ses cases, son « Avancé » | `CategorieDeLaFiche` | `routes/src/fiches/rendue.rs` |
 | ce que la page fait d'une action | `routes::etapes::CeQueFaitLAction` | `routes/src/etapes.rs` |
 | charge qui lit les imprévus d'un salarié, telle que sa fiche la rend | `routes::imprevus::ImprevusDUnSalarie` | `routes/src/imprevus.rs` |
@@ -589,9 +589,9 @@ lisent au-dessus du type, dans le code.
 | avertissement d'un retrait d'engagement dont un envoi est parti | `Avertissement` | `routes/src/engagement.rs` |
 | ce qu'un imprévu qu'on vient d'enregistrer appelle encore | `GesteDeRoute<Designe>` | `routes/src/imprevus.rs` |
 | partie d'une case de fiche faite de cases, ou de chaque rangée d'une liste | `routes::fiches::PartieDeLaFiche` | `routes/src/fiches/rendue.rs` |
-| largeur d'une case de fiche à l'écran | `declarations::champs::Largeur` | `declarations/src/champs.rs` |
-| case qui ne s'ouvre que si une autre est trop longue | `declarations::champs::PlusLong` | `declarations/src/champs.rs` |
-| case à cocher fermée pour l'instant, et pourquoi | `declarations::champs::CaseFermee` | `declarations/src/champs.rs` |
+| largeur d'une case de fiche à l'écran | `droit::cases_des_fiches::Largeur` | `droit/src/cases_des_fiches.rs` |
+| case qui ne s'ouvre que si une autre est trop longue | `droit::cases_des_fiches::PlusLong` | `droit/src/cases_des_fiches.rs` |
+| case à cocher fermée pour l'instant, et pourquoi | `droit::cases_des_fiches::CaseFermee` | `droit/src/cases_des_fiches.rs` |
 | en-tête d'une fiche rendue | `routes::fiches::EnteteDeLaFiche` | `routes/src/fiches/rendue.rs` |
 | coût d'une fiche sur une année, tel que l'en-tête de la fiche le lit | `CoutDUneFiche` | `routes/src/fiches.rs` |
 | droits d'un salarié tels que sa fiche les lit dessous | `ConseilsDuSalarie` | `routes/src/gestes/conseils.rs` |
@@ -672,7 +672,7 @@ lisent au-dessus du type, dans le code.
 | ce qu'un mois a versé et déclaré, que lit chaque état | `engagement::etats::VersesDuMois` | `engagement/src/etats.rs` |
 | trop-perçu d'un salarié : ce qu'il doit d'une paie corrigée à la baisse, ce qui en est retenu et remboursé | `engagement::trop_percu::TropPercu` | `engagement/src/trop_percu.rs` |
 | montant déjà versé d'une paie corrigée avant sa DSN | `engagement::trop_percu::DejaVerse` | `engagement/src/trop_percu.rs` |
-| ce que versait une paie avant qu'une modification la baisse ou la change de mois | `engagement::trop_percu::PaieBaissee` | `engagement/src/trop_percu.rs` |
+| ce que versait une paie avant qu'une modification la change, ou la passe à un autre mois | `engagement::trop_percu::PaieBaissee` | `engagement/src/trop_percu.rs` |
 | ce qui est déjà parti d'une paie à verser, noté ou encore demandé | `engagement::trop_percu::DejaParti` | `engagement/src/trop_percu.rs` |
 | remboursement d'un trop-perçu, par virement | `engagement::trop_percu::Remboursement` | `engagement/src/trop_percu.rs` |
 | limites d'une retenue de trop-perçu | `droit::trop_percu::LimitesDuTropPercu` | `droit/src/trop_percu.rs` |
@@ -717,7 +717,7 @@ lisent au-dessus du type, dans le code.
 | mois payé d'un contrat, tel que sa paie validée le porte | `documents::conges_spectacles::MoisPaye` | `documents/src/conges_spectacles.rs` |
 | population | `droit::natures::Paie` | `droit/src/natures.rs` |
 | sorte d'une case de fiche | `droit::fiche::SorteDeCase` | `droit/src/fiche.rs`, `routes/src/fiches/rendue.rs` |
-| ce que la table des fiches dit d'un texte libre | `declarations::champs::SorteDeTexte` | `declarations/src/champs.rs` |
+| ce que la table des fiches dit d'un texte libre | `droit::cases_des_fiches::SorteDeTexte` | `droit/src/cases_des_fiches.rs` |
 | ligne de paie | `engagement::ligne::LignePaie` | `engagement/src/ligne.rs` |
 | forme d'une case | `routes::catalogue::Forme` | `routes/src/catalogue.rs`, `engagement/src/carte.rs`, `routes/src/ouverture.rs` |
 | liste fermée | `socle::liste::ListeFermee` | `socle/src/liste.rs`, `routes/src/catalogue.rs` |
@@ -800,7 +800,7 @@ lisent au-dessus du type, dans le code.
 | saisie qui colle deux cases | `SaisieCollee` | `droit/src/fiche.rs` |
 | fiche proposée | `FicheProposee` | `import/src/proposee.rs` |
 | note d'une fiche | `NoteDeFiche` | `droit/src/fiche.rs` |
-| fiche à juger | `FicheAJuger` | `declarations/src/champs.rs` |
+| fiche à juger | `FicheAJuger` | `droit/src/cases_des_fiches.rs` |
 | ce qu'une case écrit | `MotEcrit` | `socle/src/ecriture.rs` |
 | valeur d'une case d'une fiche | `ValeurDeCase` | `socle/src/ecriture.rs` |
 | liste lue élément par élément | `socle::forme::Liste` | `socle/src/forme.rs` |

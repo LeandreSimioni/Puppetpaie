@@ -190,33 +190,28 @@ pub struct Cadre5 {
     pub courriel: droit::fiche::Courriel,
 }
 
-/// Une case que le cadre 5 exige : absente, elle se refuse (`Manque`).
-fn req<T: AsRef<str>>(c: &Option<T>, cle: &str) -> socle::echec::R<String> {
-    c.ecrite(cle).map(str::to_string)
-}
-
 impl Cadre5 {
     pub fn depuis(ent: &droit::fiche::ChampsEntreprise, aujourdhui: &Jour) -> socle::echec::R<Cadre5> {
-        let sig = ent.signataire.exigee("signataire")?;
-        let dec = ent.declarant_dsn.exigee("declarant_dsn")?;
+        let sig = ent.signataire.exigee(&ent, droit::fiche::CaseEntreprise::Signataire)?;
+        let dec = ent.declarant_dsn.exigee(&ent, droit::fiche::CaseEntreprise::DeclarantDsn)?;
         // Le lieu de signature est le siege, pas le lieu du spectacle.
         let lieu = match ent.commune_affichage.remplie() {
             Some(v) => v.to_string(),
-            None => req(&ent.commune, "commune")?,
+            None => ent.commune.ecrite(&ent, droit::fiche::CaseEntreprise::Commune).map(str::to_string)?,
         };
         Ok(Cadre5 {
-            nom: req(&sig.nom, "nom")?,
-            prenom: req(&sig.prenom, "prenom")?,
-            qualite: req(&sig.fonction, "fonction")?,
+            nom: sig.nom.ecrite(&droit::fiche::LeSignataire, droit::fiche::CaseSignataire::Nom).map(str::to_string)?,
+            prenom: sig.prenom.ecrite(&droit::fiche::LeSignataire, droit::fiche::CaseSignataire::Prenom).map(str::to_string)?,
+            qualite: sig.fonction.ecrite(&droit::fiche::LeSignataire, droit::fiche::CaseSignataire::Fonction).map(str::to_string)?,
             lieu,
             le: *aujourdhui,
             // << Personne a joindre concernant cette attestation >> : c'est le
             // declarant DSN, pas le signataire. France Travail rappelle pour
             // une question de declaration, et c'est l'employeur qui les depose.
-            correspondant: req(&dec.nom_prenom, "nom_prenom")?,
-            telephone: dec.tel.exigee("tel")?.clone(),
+            correspondant: dec.nom_prenom.ecrite(&droit::fiche::LeContactDsn, droit::fiche::CaseDeclarantDsn::NomPrenom).map(str::to_string)?,
+            telephone: dec.tel.exigee(&droit::fiche::LeContactDsn, droit::fiche::CaseDeclarantDsn::Tel)?.clone(),
             // L'AER imprime l'adresse en minuscules.
-            courriel: droit::fiche::Courriel::lire(&dec.email.ecrite("email")?.to_lowercase())?,
+            courriel: droit::fiche::Courriel::lire(&dec.email.ecrite(&droit::fiche::LeContactDsn, droit::fiche::CaseDeclarantDsn::Email)?.to_lowercase())?,
         })
     }
 

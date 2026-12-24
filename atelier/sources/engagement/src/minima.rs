@@ -193,7 +193,7 @@ fn heures_mensuelles(c: &Convention, idcc: &str) -> R<Heures> {
 pub struct SalarieDuMinimum<'a> {
     idcc: &'a Idcc,
     metier: &'a emplois::Metier,
-    fiche: &'a droit::fiche::ChampsSalarie,
+    fiche: &'a droit::fiche::FicheSalarie,
     par_la_grille: droit::minima::ParLaGrille,
     spectacle: Option<&'a droit::fiche::ChampsSpectacle>,
     ent: &'a droit::fiche::ChampsEntreprise,
@@ -1936,7 +1936,7 @@ impl CeQueFixeAuMetier {
     /// (neuve), ou dont le contrat ne touche pas le mois, n'a pas ce jour : rien, et l'aide dit le minimum sans lui.
     pub fn salarie<'a>(
         &'a self,
-        fiche: &'a droit::fiche::ChampsSalarie,
+        fiche: &'a droit::fiche::FicheSalarie,
         spectacle: Option<&'a droit::fiche::ChampsSpectacle>,
         par_la_grille: droit::minima::ParLaGrille,
         nature: &droit::natures::Nature,

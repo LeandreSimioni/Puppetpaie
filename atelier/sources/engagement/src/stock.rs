@@ -2692,7 +2692,7 @@ pub fn poser_la_saisie(ctx: &Contexte, mois: Mois, mut o: Objet, saisie: &Carte,
                     mois.libelle(Graphie::Accentuee)
                 ));
             }
-            let debut = o.carte().debut.ok_or_else(|| socle::fichiers::absent("debut"))?;
+            let debut = o.carte().debut.ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Debut))?;
             let fin = o.carte().fin;
             if j < debut || fin.is_some_and(|f| j > f) {
                 return Err(socle::refus!(
@@ -2765,7 +2765,7 @@ impl CarteMontree {
     /// salarie qu'un refus nomme.
     pub fn de_l_engagement(o: &Objet, mois: Mois, catalogues: &R<std::sync::Arc<droit::catalogue::Catalogues>>, qui: &str) -> R<Option<(CarteMontree, Option<crate::carte::Brouillon>)>> {
         let Some(ecrite) = o.vue_validee(mois, catalogues)? else { return Ok(None) };
-        Ok(Some(match Self::sous_le_brouillon(o, mois, &ecrite, qui)? {
+        Ok(Some(match Self::sous_le_brouillon(o, mois, &ecrite, catalogues, qui)? {
             Some((carte, b)) => (carte, Some(b)),
             None => (CarteMontree(ecrite), None),
         }))
@@ -2774,10 +2774,15 @@ impl CarteMontree {
     /// Le brouillon de `mois` de l'engagement valide `o`, et la carte qu'il montre a la place de `ecrite` ; `None` : il n'en
     /// a pas. L'avenant du mois se deduit des termes dates de l'engagement ecrit (`Objet::vue`) : le brouillon ne le porte
     /// pas ; ses cles portees (la ligne du metier cree, la place de l'engagement) ne s'ecrivent pas (`en_forme`) : la carte
-    /// changee reste celle de son engagement, quel que soit le debut qu'elle dit.
-    pub fn sous_le_brouillon(o: &Objet, mois: Mois, ecrite: &Carte, qui: &str) -> R<Option<(CarteMontree, crate::carte::Brouillon)>> {
+    /// changee reste celle de son engagement, quel que soit le debut qu'elle dit. Ses lignes se lisent comme celles de la
+    /// carte ecrite (`Objet::heures_lues`) : les heures que font leurs jours ne s'ecrivent pas sur elles.
+    pub fn sous_le_brouillon(o: &Objet, mois: Mois, ecrite: &Carte, catalogues: &R<std::sync::Arc<droit::catalogue::Catalogues>>, qui: &str) -> R<Option<(CarteMontree, crate::carte::Brouillon)>> {
         let Some(m) = o.brut.brouillon.as_ref().filter(|m| m.mois == mois && o.est_valide()) else { return Ok(None) };
-        let b = crate::carte::Brouillon::de_la_carte(&m.carte, qui)?;
+        let mut changee = m.carte.clone();
+        if let Some(lignes) = changee.lignes.take() {
+            changee.lignes = Some(lignes.into_iter().map(|l| Objet::heures_lues(catalogues, l, mois)).collect::<R<Vec<_>>>()?);
+        }
+        let b = crate::carte::Brouillon::de_la_carte(&changee, qui)?;
         let carte = Carte {
             date_modification: ecrite.date_modification.clone(),
             avant: ecrite.avant.clone(),

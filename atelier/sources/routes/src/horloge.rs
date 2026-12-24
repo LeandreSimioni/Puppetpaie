@@ -66,7 +66,7 @@ use socle::date::Jour;
 use socle::fichiers::{Empreinte, EmpreinteCourte};
 use socle::mode::Mode;
 use socle::mois::{Annee, Mois};
-use socle::paris::{HeureDuJour, Moment};
+use socle::paris::{HeureDuJour, InstantOuJour, Moment};
 use compagnie::preuve::Preuve;
 use crate::gestes::depot_acte;
 use crate::guichet::Escalier;
@@ -186,9 +186,9 @@ fn est_une_erreur_d_operation(e: &Echec) -> bool {
     )
 }
 
-/// Le message entier, ses lignes mises bout a bout sur une seule, ou le nom de la classe quand le message est vide.
+/// La phrase du refus, ses lignes mises bout a bout sur une seule, ou le nom de la classe quand elle est vide.
 fn motif_de(e: &Echec) -> String {
-    let message = e.en_lignes();
+    let message = &e.phrase;
     if message.trim().is_empty() {
         return e.classe_notee().to_string();
     }
@@ -488,6 +488,8 @@ fn rattraper_l_horloge(racine: &Path, d: HorlogeFictive, aujourdhui: Option<Jour
 /// - le jour de chaque embauche du mois : ses engagements se valident a 5 h, ses contrats partent a la signature a 6 h
 ///   (imprimes, sans courriel dans la fiche),
 ///   sa DPAE a 7 h, ses contrats reviennent signes a 8 h ;
+///   chacun de ces trois envois apres la validation de ses engagements (une carte validee en retard part en retard), et le
+///   retour signe apres le depart du papier ;
 /// - l'avenant d'un contrat, a l'instant ou son engagement a ete valide en dernier ;
 /// - les signalements dus, le jour de leur date butoir, a 9 h 30 ;
 /// - le 1er du mois suivant a 9 h, ce qui reste en saisie se valide ;
@@ -497,32 +499,45 @@ fn rattraper_l_horloge(racine: &Path, d: HorlogeFictive, aujourdhui: Option<Jour
 fn les_pas_du_mois(d: &HorlogeFictive, ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: Mois, calendrier: &mut Vec<Pas>) -> R<bool> {
     let jour = d.jour;
     let mois = le_mois;
-    let debuts: BTreeSet<Jour> = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.du_mois(le_mois)
-        ?
-        .iter()
-        .filter(|o| !o.importe_seul())
-        .filter_map(|o| engagement::debut_brut(&o.brut))
-        .filter(|debut| debut.mois_civil() == mois && *debut <= jour)
-        .collect();
-    for debut in debuts {
+    let departs = &envois::journal::lu(&ctx.racine)?.departs;
+    // Chaque embauche, l'instant ou ses engagements ont tous ete valides, et celui ou son dernier papier est parti.
+    let mut debuts: BTreeMap<Jour, (Option<Moment>, Option<Moment>)> = BTreeMap::new();
+    for o in engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.du_mois(le_mois)?.iter().filter(|o| !o.importe_seul()) {
+        let Some(debut) = engagement::debut_brut(&o.brut).filter(|debut| debut.mois_civil() == mois && *debut <= jour) else { continue };
+        let (valides, partis) = debuts.entry(debut).or_default();
+        *valides = (*valides).max(o.brut.valide.as_ref().map(|v| v.le));
+        let carte = &o.brut.saisie.carte;
+        if let (Some(cle), Some(numero)) = (&carte.salarie, &carte.numero) {
+            let dernier = departs.papiers(cle, numero).iter().filter_map(|p| match p.le {
+                InstantOuJour::Instant(m) => Some(m),
+                InstantOuJour::Jour(_) => None,
+            }).max();
+            *partis = (*partis).max(dernier);
+        }
+    }
+    for (debut, (valides, partis)) in debuts {
         let j = debut.jj_mm_aaaa();
+        let apres = |heure: HeureDuJour, au_plus_tot: Option<Moment>| -> R<Moment> {
+            let a_l_heure = a_l_heure(debut, heure)?;
+            Ok(au_plus_tot.map_or(a_l_heure, |m| m.max(a_l_heure)))
+        };
         calendrier.push(Pas {
             quand: a_l_heure(debut, const { HeureDuJour::a(5, 0) })?,
             quoi: format!("engagements de l'embauche du {} validés", j),
             geste: Geste::Valider { mois: le_mois, jusqu_au: debut },
         });
         calendrier.push(Pas {
-            quand: a_l_heure(debut, const { HeureDuJour::a(6, 0) })?,
+            quand: apres(const { HeureDuJour::a(6, 0) }, valides)?,
             quoi: format!("contrats de l'embauche du {} envoyés à la signature", j),
             geste: Geste::Contrats { mois: le_mois, debut },
         });
         calendrier.push(Pas {
-            quand: a_l_heure(debut, const { HeureDuJour::a(7, 0) })?,
+            quand: apres(const { HeureDuJour::a(7, 0) }, valides)?,
             quoi: format!("DPAE de l'embauche du {} envoyée", j),
             geste: Geste::Dpae { mois: le_mois, debut },
         });
         calendrier.push(Pas {
-            quand: a_l_heure(debut, const { HeureDuJour::a(8, 0) })?,
+            quand: apres(const { HeureDuJour::a(8, 0) }, valides.max(partis))?,
             quoi: format!("contrats de l'embauche du {} revenus signés", j),
             geste: Geste::Signes { mois: le_mois, debut },
         });

@@ -564,7 +564,7 @@ impl Engagement {
         }
 
         Ok(Engagement {
-            salarie: v.salarie.clone().ok_or_else(|| socle::fichiers::absent("salarie"))?,
+            salarie: v.salarie.clone().ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Salarie))?,
             nom: qui.to_string(),
             spectacle: v.spectacle.clone(),
             dates_travail: jours_joues,
@@ -1360,7 +1360,7 @@ pub(crate) fn emploi_de_la_carte(ctx: &Contexte, carte: &saisie::Carte, qui: &st
     // celui de la fiche.
     let (du_metier, du_niveau) = match (&carte.metier, &carte.niveau, &carte.salarie) {
         (Some(code), _, _) => {
-            let salarie = fiche_du_salarie(ctx, carte.salarie.as_ref().ok_or_else(|| socle::fichiers::absent("salarie"))?)?;
+            let salarie = fiche_du_salarie(ctx, carte.salarie.as_ref().ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Salarie))?)?;
             // Le metier tel que l'engagement l'a choisi (`saisie::Carte::metier_lu`).
             let m = code.metier_tel_que_choisi(carte.metier_cree.as_ref(), &ctx.lu).map_err(nomme)?;
             let r = resolu(m, &salarie)?;
@@ -1546,7 +1546,7 @@ pub(crate) fn engagements(
             // Employer des permanents se declare, a partir d'un jour : un contrat paye au mois qui COMMENCE quand la
             // compagnie ne le dit pas se refuse ; celui commence avant que la case se decoche continue
             // (`permanents::Permanents`). Le jour d'un avenant qui le fait passer au mois : `stock::poser_la_saisie`.
-            let debut = carte.debut.ok_or_else(|| socle::fichiers::absent("debut"))?;
+            let debut = carte.debut.ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Debut))?;
             if !ctx.emploie_des_permanents_pendant(&socle::date::Periode::du_jour(debut)) {
                 // Un stagiaire n'a ni complementaire sante ni prevoyance de la compagnie (`bareme::bareme_du_stage`).
                 if nat.stage() {
@@ -2337,7 +2337,7 @@ pub(crate) fn forfait_mobilites_au_dela(
     if !lignes.iter().any(|l| regles.de(l.rubrique()) == FORFAIT_MOBILITES) {
         return Ok(lignes);
     }
-    let salarie = carte.salarie.as_ref().ok_or_else(|| socle::fichiers::absent("salarie"))?;
+    let salarie = carte.salarie.as_ref().ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Salarie))?;
     let mut ici = TransportsDeLAnnee::RIEN;
     let abonnement_du_mois = abonnement_du_mois?;
     let bar = ctx.bareme(&mois.premier_jour())?;
@@ -2385,7 +2385,7 @@ pub(crate) fn forfait_mobilites_au_dela(
 /// `etats::calculer_les_rangs`). Le refus d'une ligne qui ne dit pas son prix ou sa part ne ferme que la carte qui compte
 /// cette limite.
 fn abonnement_du_mois(ctx: &Contexte, carte: &saisie::Carte, valides: &BTreeMap<IdSalarie, R<Montant>>, regles: &Regles) -> R<Montant> {
-    let salarie = carte.salarie.as_ref().ok_or_else(|| socle::fichiers::absent("salarie"))?;
+    let salarie = carte.salarie.as_ref().ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Salarie))?;
     let mut total = valides.get(salarie).ok_or_else(|| socle::fichiers::absent("abonnement du mois"))?.clone()?;
     if let (None, Some(l)) = (&carte.valide, carte.lignes.as_ref()) {
         total += abonnement_obligatoire_des_lignes(l, regles, &salarie_nomme(ctx, Some(salarie)))?;
@@ -2438,7 +2438,7 @@ pub(crate) fn kilometres_au_bareme(
     if !lignes.iter().any(|l| regles.de(l.rubrique()) == INDEMNITE_KILOMETRIQUE) {
         return Ok((lignes, None));
     }
-    let salarie = carte.salarie.as_ref().ok_or_else(|| socle::fichiers::absent("salarie"))?;
+    let salarie = carte.salarie.as_ref().ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Salarie))?;
     let bar = ctx.bareme(&mois.premier_jour())?;
     let bareme = bar.bareme_kilometrique.as_ref().ok_or_else(|| {
         socle::echec::cle(format!(socle::du_logiciel!("Le barème {} ne porte pas le barème kilométrique."), mois.annee()), "bareme_kilometrique")
@@ -2727,7 +2727,7 @@ pub(crate) fn entrees_des_frais<'a>(ctx: &Contexte, carte: &saisie::Carte, ligne
     if jours.is_empty() {
         return Ok(EntreesDesFrais { lignes, regles, mois, qui, au_jour: BTreeMap::new() });
     }
-    let salarie = carte.salarie.as_ref().ok_or_else(|| socle::fichiers::absent("salarie"))?;
+    let salarie = carte.salarie.as_ref().ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Salarie))?;
     let sal = &ctx.fiche_lue(salarie)?.champs;
     let mut au_jour = BTreeMap::new();
     for (jour, du_jour) in jours {
@@ -3833,8 +3833,9 @@ pub fn fiche_du_spectacle(ctx: &Contexte, cle: &IdSpectacle) -> R<droit::fiche::
 }
 
 /// Le salarie d'une fiche, tel que l'ecran le nomme (`socle::texte::salarie_nomme`).
-pub(crate) fn qui_de(fiche: &droit::fiche::ChampsSalarie) -> R<String> {
-    fiche.nomme().ok_or_else(|| socle::fichiers::absent("nom"))
+pub(crate) fn qui_de(fiche: &droit::fiche::FicheSalarie) -> R<String> {
+    use droit::fiche::QuiSeRemplit as _;
+    fiche.nomme().ok_or_else(|| fiche.a_remplir(droit::fiche::CaseSalarie::Nom).manque())
 }
 
 /// LE CONTRAT DE CET ENGAGEMENT SE FAIT-IL SIGNER PAR LE LOGICIEL ? Oui quand sa nature a un contrat ecrit (`contrat_ecrit`
@@ -3974,8 +3975,8 @@ pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
                 concat!("{} {}, {} : sa carte, ecrite quand une case disait le cadre, le dit non cadre, alors que ce metier est \
                  habituellement cadre. Si c'est voulu, rien a faire ; sinon, choisir un autre metier, ou en creer un dans \
                  ", droit::page!(Metiers), " -- la retraite complementaire en depend."),
-                texte(&p.salarie.nom).ok_or_else(|| socle::fichiers::absent("nom"))?,
-                texte(&p.salarie.prenom_affichage).or_else(|| texte(&p.salarie.prenom)).ok_or_else(|| socle::fichiers::absent("prenom"))?,
+                texte(&p.salarie.nom).ok_or_else(|| droit::fiche::QuiSeRemplit::a_remplir(&p.salarie, droit::fiche::CaseSalarie::Nom).manque())?,
+                texte(&p.salarie.prenom_affichage).or_else(|| texte(&p.salarie.prenom)).ok_or_else(|| droit::fiche::QuiSeRemplit::a_remplir(&p.salarie, droit::fiche::CaseSalarie::Prenom).manque())?,
                 libelle
             );
             p.ecrire().avertissements.push(Avis::de(msg, false));
@@ -4012,11 +4013,32 @@ pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
         }
         // Un jour, une semaine ou douze semaines au-dela de la duree maximale du travail, toutes les cartes du salarie
         // comprises : on le dit, l'employeur en repond.
+        if let Some(texte) = deja_engage(data, e, &qui_de(&p.salarie)?) {
+            p.ecrire().avertissements.push(Avis::de(texte, false));
+        }
         for texte in duree::au_dela_des_maximums(ctx, compagnie, data, e, &p.salarie.id, &qui_de(&p.salarie)?)? {
             p.ecrire().avertissements.push(Avis::de(texte, false));
         }
     }
     Ok(Saisie { mois, paies })
+}
+
+/// LE MEME ENGAGEMENT SAISI DEUX FOIS SE DIT : une autre carte validee du mois engage le meme salarie, pour le meme
+/// spectacle, sous le meme metier, un meme jour. Deux engagements ce jour-la peuvent etre voulus : la carte le dit, et ne
+/// refuse rien.
+pub fn deja_engage(vue: &saisie::VueDuMois, carte: &saisie::Carte, qui: &str) -> Option<String> {
+    let jours = |c: &saisie::Carte| c.lignes().iter().flat_map(|l| l.dates().iter().map(|d| d.jour())).collect::<std::collections::BTreeSet<_>>();
+    let siens = jours(carte);
+    let autre = vue.engagements.iter().filter(|c| !std::ptr::eq(*c, carte) && c.est_validee());
+    let communs = autre
+        .filter(|c| c.salarie == carte.salarie && c.spectacle.is_some() && c.spectacle == carte.spectacle && c.metier == carte.metier)
+        .find_map(|c| Some((c, jours(c).intersection(&siens).copied().collect::<Vec<_>>())).filter(|(_, j)| !j.is_empty()))?;
+    Some(format!(
+        "{} a déjà un engagement pour ce spectacle le {} (contrat{}). Si c'est le même, supprimez l'un des deux.",
+        qui,
+        communs.1.iter().map(|j| j.jj_mm()).collect::<Vec<_>>().join(", le "),
+        crate::numeros::numero_dit(communs.0.numero.as_ref(), " n° ", "", " validé")
+    ))
 }
 
 // ------------------------------------------------------------------ les gestes de l'ecran
@@ -4054,7 +4076,7 @@ pub fn pour_l_ecran(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &s
         p.ecrire().rappels = match objets.iter().find(|o| Some(o.place) == carte.place) {
             Some(o) => etats::rappels_verses(ctx, compagnie, o, data.mois, carte)?,
             None => {
-                let salarie = carte.salarie.clone().ok_or_else(|| socle::fichiers::absent("salarie"))?;
+                let salarie = carte.salarie.clone().ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Salarie))?;
                 etats::rappels_des_lignes(ctx, compagnie, None, &salarie, data.mois, carte.lignes())?
             }
         };
@@ -4096,7 +4118,7 @@ pub fn embauche(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, eng: &Engage
     let spec = if nat.mensuelle() {
         None
     } else {
-        Some(fiche_du_spectacle(ctx, eng.spectacle.as_ref().ok_or_else(|| socle::fichiers::absent("spectacle"))?)?)
+        Some(fiche_du_spectacle(ctx, eng.spectacle.as_ref().ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Spectacle))?)?)
     };
     let tp = calcul::plafond_temps_partiel(&ctx.entreprise, eng, &sal)?;
     Ok(calcul::Paie::nouveau(eng.clone(), sal, spec, Montant::ZERO, Montant::ZERO, Montant::ZERO, Montant::ZERO, Montant::ZERO, MontantUnitaire::ZERO, Heures::ZERO, tp))

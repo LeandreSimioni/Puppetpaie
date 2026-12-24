@@ -32,11 +32,6 @@ pub const BAREME: CheminRelatif = CheminRelatif::du_moteur("bareme.json");
 
 // ------------------------------------------------------------ les petits outils
 
-/// Le texte d'une case de fiche, exigee : vide, elle se refuse en se nommant.
-fn exige<T: AsRef<str>>(c: &Option<T>, cle: &str) -> R<String> {
-    c.ecrite(cle).map(str::to_string)
-}
-
 // ------------------------------------------------- la recherche floue
 
 /// La distance de Levenshtein, sur les caracteres.
@@ -1080,16 +1075,18 @@ fn exiger_le_taux_atmp(pile: &Pile) -> R<()> {
 }
 
 /// LE TAUX AT/MP DU SIEGE POUR L'ANNEE `an`, tel que la case de la fiche `ent` le dit (`ChampsEntreprise::taux_atmp`,
-/// datee comme toute la configuration), lue par sa regle (`bareme::taux_atmp_de_l_annee`, d'apres `socle_an`). Le taux
-/// qu'une piece atteste (`atmp_lu`, `Contexte::avec_le_taux_atmp_lu`) vaut pour une annee que la case ne dit pas.
-fn taux_atmp_du_siege(atmp_lu: &Option<(Annee, socle::grandeurs::Taux)>, an: Annee, ent: &ChampsEntreprise, socle_an: Option<&Pile>) -> Option<R<TauxAtmp>> {
+/// datee comme toute la configuration), lue par la regle `lire` (`bareme::taux_atmp_de_l_annee`, celui de l'annee seule ;
+/// `bareme::taux_atmp_applique`, celui que la paie applique), d'apres `socle_an`. Le taux qu'une piece atteste (`atmp_lu`, `Contexte::avec_le_taux_atmp_lu`) vaut pour une annee que la case ne dit pas.
+fn taux_atmp_du_siege(
+    lire: fn(&TauxAtmp, Annee, Option<&Pile>, bool) -> Option<R<TauxAtmp>>, atmp_lu: &Option<(Annee, socle::grandeurs::Taux)>, an: Annee, ent: &ChampsEntreprise, socle_an: Option<&Pile>,
+) -> Option<R<TauxAtmp>> {
     let dit = ent.taux_atmp.as_ref().filter(|t| !t.est_vide());
     if let Some((a, v)) = atmp_lu {
         if *a == an && !dit.is_some_and(|t| t.valeur.is_some() && t.depuis.is_some_and(|d| d.annee() == an)) {
             return Some(Ok(TauxAtmp { valeur: Some(*v), ..TauxAtmp::default() }));
         }
     }
-    crate::bareme::taux_atmp_de_l_annee(dit?, an, socle_an, crate::bareme::en_alsace_moselle(ent.code_postal.portee()))
+    lire(dit?, an, socle_an, crate::bareme::en_alsace_moselle(ent.code_postal.portee()))
 }
 
 /// Les cinq, dans l'ordre du plus structurel au plus chiffre.
@@ -1514,7 +1511,7 @@ impl EpoquesDuBareme {
         let siege = au_dela.and_then(|()| versement_mobilite_du_siege(&mut pile, &v.fiche, &v.effectifs));
         // Ce qui ne se reprend pas d'une autre annee dit pourquoi, et ce qu'il faut saisir (`taux_atmp_manque`, que
         // `exiger_le_taux_atmp` rend).
-        (pile.taux_atmp, pile.taux_atmp_manque) = match taux_atmp_du_siege(&v.atmp_lu, v.annee, &v.fiche, Some(&pile)) {
+        (pile.taux_atmp, pile.taux_atmp_manque) = match taux_atmp_du_siege(crate::bareme::taux_atmp_applique, &v.atmp_lu, v.annee, &v.fiche, Some(&pile)) {
             Some(Ok(t)) => (Some(t), None),
             Some(Err(pourquoi)) => (None, Some(pourquoi)),
             None => (
@@ -1945,7 +1942,7 @@ impl Contexte {
         }
     }
 
-    /// LE TAUX AT/MP DE L'ANNEE `an` TEL QUE LE BAREME LE LIT : celui que la fiche Employeur dit (`taux_atmp`), lue au
+    /// LE TAUX AT/MP PROPRE A L'ANNEE `an` (la paie, en l'attendant, applique celui d'avant : `bareme::taux_atmp_applique`) : celui que la fiche Employeur dit (`taux_atmp`), lue au
     /// jour de l'annee (`jour_du_taux_atmp`), avec sa date et d'ou il vient (`taux_atmp_du_siege`). `Some(Err)` : le taux
     /// de l'annee manque, ou un socle illisible ; `None` : aucun code dit. Tout ce qui demande « le taux de l'annee
     /// est-il pose ? » lit ici.
@@ -1955,7 +1952,18 @@ impl Contexte {
             Ok(s) => s,
             Err(e) => return Some(Err(e)),
         };
-        taux_atmp_du_siege(&self.atmp_lu, an, &self.entreprise_au(&jour), socle_an.as_ref().ok().map(|s| &**s))
+        taux_atmp_du_siege(crate::bareme::taux_atmp_de_l_annee, &self.atmp_lu, an, &self.entreprise_au(&jour), socle_an.as_ref().ok().map(|s| &**s))
+    }
+
+    /// LE TAUX DE L'ANNEE `an` EST-IL ENCORE ATTENDU de la CARSAT, au siege, celui d'avant s'appliquant en attendant
+    /// (`bareme::taux_atmp_applique`) ? Son manque dit la phrase.
+    pub fn taux_atmp_attendu(&self, an: Annee) -> Option<Echec> {
+        let manque = match self.taux_atmp_de(an)? {
+            Err(e) if e.classe == Some(socle::echec::Classe::TauxAtmpAbsent) => e,
+            _ => return None,
+        };
+        let dit = self.entreprise_au(&self.jour_du_taux_atmp(an)).taux_atmp?;
+        matches!(crate::bareme::taux_atmp_applique(&dit, an, None, true), Some(Ok(_))).then_some(manque)
     }
 
     /// La compagnie a-t-elle dit son taux AT/MP pour l'annee `an` (sa fiche le porte avec cette annee) ? Sinon, celui
@@ -2288,7 +2296,7 @@ PSS_H_METROP).",
         let actifs = self.salaries_actifs();
         let noms_de = |cle: &IdSalarie| -> R<[String; 2]> {
             let s = &self.salaries[cle];
-            Ok([cle_recherche(&exige(&s.prenom, "prenom")?), cle_recherche(&exige(&s.nom, "nom")?)])
+            Ok([cle_recherche(s.prenom.ecrite(s, crate::fiche::CaseSalarie::Prenom)?), cle_recherche(s.nom.ecrite(s, crate::fiche::CaseSalarie::Nom)?)])
         };
         let mut prefixes: Vec<&IdSalarie> = Vec::new();
         for cle in &actifs {

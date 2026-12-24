@@ -1,5 +1,5 @@
 //! `moteur-atelier extraire spst <urssaf-sst-dpae-AAAAMMJJ.csv> <sortie.json>` : les services de prevention et de sante au
-//! travail, pour `logiciel/donnees/spst-base.json` (que lit `declarations::spst`).
+//! travail, pour `logiciel/donnees/spst-base.json` (que lit `droit::spst`).
 //!
 //! LA SOURCE : le referentiel « sst_dpae » de l'Urssaf Caisse nationale, sur son portail open data
 //! (https://open.urssaf.fr/explore/dataset/sst_dpae/), depose dans `atelier/reference/sources/urssaf-sst-dpae/` (son

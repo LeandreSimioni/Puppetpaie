@@ -70,9 +70,27 @@ pub struct Departs {
     /// Les contrats dont un avenant est parti sans dire son numero : il n'est ni le contrat, ni un avenant qu'on
     /// sache placer parmi ses papiers.
     avenants_sans_numero: std::sync::Arc<std::collections::BTreeSet<(IdSalarie, NumeroContrat)>>,
+    /// Les mois dont la DSN est partie en disant ce qu'elle emporte, meme rien : une DSN sans salarie n'est le depart
+    /// d'aucun engagement, et son mois est declare.
+    dsn_du_mois: std::sync::Arc<std::collections::BTreeSet<Mois>>,
 }
 
 impl Departs {
+    /// Les mois dont une DSN est partie.
+    pub fn mois_declares(&self) -> std::collections::BTreeSet<Mois> {
+        self.par_engagement.values().flatten().filter(|d| d.envoi == Envoi::Dsn).filter_map(|d| d.mois).collect()
+    }
+
+    /// Note que la DSN de `mois` est partie : seul `envois::journal` le fait, en lisant le journal.
+    pub fn noter_dsn(&mut self, mois: Mois) {
+        std::sync::Arc::make_mut(&mut self.dsn_du_mois).insert(mois);
+    }
+
+    /// La DSN de `mois` est-elle partie, avec ou sans salarie ?
+    pub fn dsn_partie(&self, mois: Mois) -> bool {
+        self.dsn_du_mois.contains(&mois)
+    }
+
     /// Note un depart de l'engagement du salarie `cle` au numero `numero`.
     pub fn noter(&mut self, cle: &IdSalarie, numero: &NumeroContrat, d: Depart) {
         std::sync::Arc::make_mut(&mut self.par_engagement).entry((cle.clone(), numero.clone())).or_default().push(d);

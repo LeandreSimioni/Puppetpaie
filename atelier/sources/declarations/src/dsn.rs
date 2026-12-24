@@ -16,6 +16,7 @@ use droit::nature_declaration::NatureDeLaDeclaration;
 use droit::type_declaration::TypeDeLaDeclaration;
 use droit::bordereau::{AssietteDuBordereau, MontantDuBordereau};
 use droit::bareme::{self, bareme_applique, EntrepriseLue};
+use droit::fiche::QuiSeRemplit as _;
 use droit::fiche::{ChampsEntreprise, DeclarantDsn, Lue, Nic};
 use droit::forme_bareme::{CotisationDsn, CotisationSupplementaire, IdDeCotisation, Pile, Rubrique, PREVOYANCE};
 use documents::bordereau::{self, Destinataire, LigneBordereau, TauxDeLaLigne};
@@ -166,10 +167,11 @@ impl Fichier {
         }
     }
 
-    /// La case `cle` d'une fiche, que la rubrique exige : vide, elle refuse en se nommant.
-    pub fn add_case<T: AsRef<str>>(&mut self, rubrique: RubriqueDeLaNorme, case: &Option<T>, cle: &str) -> R<()> {
+    /// La valeur `case` que la rubrique exige, celle de la case `nom` de `fiche` : vide, elle refuse en la nommant, et y mene
+    /// (`CaseARemplir::manque`).
+    pub fn add_case<T: AsRef<str>, F: droit::fiche::QuiSeRemplit>(&mut self, rubrique: RubriqueDeLaNorme, case: &Option<T>, fiche: &F, nom: F::Case) -> R<()> {
         match case {
-            None => Err(socle::fichiers::absent(cle)),
+            None => Err(fiche.a_remplir(nom).manque()),
             Some(t) => {
                 self.add(rubrique, t.as_ref());
                 Ok(())
@@ -210,7 +212,7 @@ fn absente(rubrique: RubriqueDeLaNorme) -> socle::echec::Echec {
 /// venaient déjà du déclarant : deux personnes dans le même bloc), et la civilité n'est plus « 01 » en dur : elle
 /// se lit dans la fiche, sinon refus.
 pub fn contact_emetteur(f: &mut Fichier, ent: &ChampsEntreprise) -> R<()> {
-    let decl = ent.declarant_dsn.exigee("declarant_dsn")?;
+    let decl = ent.declarant_dsn.exigee(&ent, droit::fiche::CaseEntreprise::DeclarantDsn)?;
     let civilite = match decl.civilite.code() {
         Some(c @ ("01" | "02")) => c,
         autre => {
@@ -230,19 +232,19 @@ pub fn contact_emetteur(f: &mut Fichier, ent: &ChampsEntreprise) -> R<()> {
             "Il manque le nom de la personne que les organismes contactent. Il s'écrit en S10.G00.02.002 et S20.G00.07.001. Rien n'est écrit.",
         ));
     }
-    f.add_case(droit::rubrique!("S10.G00.02.002"), &decl.nom_prenom, "nom_prenom")?;
-    f.add_case(droit::rubrique!("S10.G00.02.004"), &decl.email, "email")?;
-    f.add_case(droit::rubrique!("S10.G00.02.005"), &decl.tel, "tel")?;
+    f.add_case(droit::rubrique!("S10.G00.02.002"), &decl.nom_prenom, &droit::fiche::LeContactDsn, droit::fiche::CaseDeclarantDsn::NomPrenom)?;
+    f.add_case(droit::rubrique!("S10.G00.02.004"), &decl.email, &droit::fiche::LeContactDsn, droit::fiche::CaseDeclarantDsn::Email)?;
+    f.add_case(droit::rubrique!("S10.G00.02.005"), &decl.tel, &droit::fiche::LeContactDsn, droit::fiche::CaseDeclarantDsn::Tel)?;
     Ok(())
 }
 
 /// Le bloc `S20.G00.07` (contact chez le declare) de la personne que les organismes contactent (`declarant_dsn`), commun
 /// a la mensuelle et aux signalements : nom, telephone, courriel, type.
 pub fn contact_chez_le_declare(f: &mut Fichier, ent: &ChampsEntreprise) -> R<()> {
-    let decl = ent.declarant_dsn.exigee("declarant_dsn")?;
-    f.add_case(droit::rubrique!("S20.G00.07.001"), &decl.nom_prenom, "nom_prenom")?;
-    f.add_case(droit::rubrique!("S20.G00.07.002"), &decl.tel, "tel")?;
-    f.add_case(droit::rubrique!("S20.G00.07.003"), &decl.email, "email")?;
+    let decl = ent.declarant_dsn.exigee(&ent, droit::fiche::CaseEntreprise::DeclarantDsn)?;
+    f.add_case(droit::rubrique!("S20.G00.07.001"), &decl.nom_prenom, &droit::fiche::LeContactDsn, droit::fiche::CaseDeclarantDsn::NomPrenom)?;
+    f.add_case(droit::rubrique!("S20.G00.07.002"), &decl.tel, &droit::fiche::LeContactDsn, droit::fiche::CaseDeclarantDsn::Tel)?;
+    f.add_case(droit::rubrique!("S20.G00.07.003"), &decl.email, &droit::fiche::LeContactDsn, droit::fiche::CaseDeclarantDsn::Email)?;
     f.add(droit::rubrique!("S20.G00.07.004"), type_du_contact(decl));
     Ok(())
 }
@@ -388,42 +390,42 @@ pub fn emplois_multiples(p: &Paie, autres: &[&Paie]) -> &'static str {
 /// elle s'ecrit quand la nature l'admet (`courriel`) et que la fiche la dit.
 /// Le niveau du diplome prepare (30.025) suit le contrat d'apprentissage `formation` : la norme l'exige sous les dispositifs 64 et
 /// 65 (CCH-11).
-pub fn bloc_individu(f: &mut Fichier, nature_dsn: NatureDeLaDeclaration, s: &droit::fiche::ChampsSalarie, courriel: bool, formation: Option<&droit::contrat_d_apprentissage::Formation>) -> R<()> {
+pub fn bloc_individu(f: &mut Fichier, nature_dsn: NatureDeLaDeclaration, s: &droit::fiche::FicheSalarie, courriel: bool, formation: Option<&droit::contrat_d_apprentissage::Formation>) -> R<()> {
     crate::ntt::poser_nir(f, s)?;
-    f.add_case(droit::rubrique!("S21.G00.30.002"), &s.nom, "nom")?;
+    f.add_case(droit::rubrique!("S21.G00.30.002"), &s.nom, &s, droit::fiche::CaseSalarie::Nom)?;
     // Le nom d'usage, rubrique conditionnelle (usage C : `atelier/reference/norme-dsn/texte/tableaux-des-usages.txt`,
     // l. 169), quand la fiche le dit.
     if let Some(usage) = s.nom_usage.remplie() {
         f.add(droit::rubrique!("S21.G00.30.003"), usage);
     }
-    f.add_case(droit::rubrique!("S21.G00.30.004"), &s.prenom, "prenom")?;
-    f.add(droit::rubrique!("S21.G00.30.006"), s.date_naissance.exigee("date_naissance")?.jjmmaaaa());
-    f.add_case(droit::rubrique!("S21.G00.30.007"), &s.lieu_naissance, "lieu_naissance")?;
+    f.add_case(droit::rubrique!("S21.G00.30.004"), &s.prenom, &s, droit::fiche::CaseSalarie::Prenom)?;
+    f.add(droit::rubrique!("S21.G00.30.006"), s.date_naissance.exigee(s, droit::fiche::CaseSalarie::DateNaissance)?.jjmmaaaa());
+    f.add_case(droit::rubrique!("S21.G00.30.007"), &s.lieu_naissance, &s, droit::fiche::CaseSalarie::LieuNaissance)?;
     // L'adresse : en France, la voie, le code postal et la localite ; a l'etranger, la voie, la localite si la fiche la
     // dit, le pays et le code de distribution, sans code postal (CCH-12 de S21.G00.30.009 ; cahier technique DSN 2026.1,
     // chapitre 4, « Les contrôles appliqués aux adresses » : `atelier/reference/norme-dsn/texte/chapitre-4-controles.txt`,
     // l. 739-758).
-    f.add_case(droit::rubrique!("S21.G00.30.008"), &s.adresse, "adresse")?;
+    f.add_case(droit::rubrique!("S21.G00.30.008"), &s.adresse, &s, droit::fiche::CaseSalarie::Adresse)?;
     match s.residence()? {
         droit::fiche::Residence::EnFrance { code_postal } => {
             f.add(droit::rubrique!("S21.G00.30.009"), code_postal);
-            f.add_case(droit::rubrique!("S21.G00.30.010"), &s.commune, "commune")?;
+            f.add_case(droit::rubrique!("S21.G00.30.010"), &s.commune, &s, droit::fiche::CaseSalarie::Commune)?;
         }
         droit::fiche::Residence::ALEtranger(r) => {
             if let Some(localite) = s.commune.remplie() {
                 f.add(droit::rubrique!("S21.G00.30.010"), localite);
             }
             f.add(droit::rubrique!("S21.G00.30.011"), r.pays.code());
-            f.add_case(droit::rubrique!("S21.G00.30.012"), &r.code_distribution, "residence_a_l_etranger.code_distribution")?;
+            f.add(droit::rubrique!("S21.G00.30.012"), r.code_distribution.as_ref().ok_or_else(|| s.sans_code_de_distribution())?);
         }
     }
-    f.add(droit::rubrique!("S21.G00.30.013"), droit::nationalite::codification_ue(&s.nationalite())?.as_str());
-    f.add_case(droit::rubrique!("S21.G00.30.014"), &s.departement_naissance, "departement_naissance")?;
-    f.add_case(droit::rubrique!("S21.G00.30.015"), &s.pays_de_naissance()?, "pays_naissance")?;
+    f.add(droit::rubrique!("S21.G00.30.013"), s.nationalite_declaree()?.as_str());
+    f.add_case(droit::rubrique!("S21.G00.30.014"), &s.departement_naissance, &s, droit::fiche::CaseSalarie::DepartementNaissance)?;
+    f.add_case(droit::rubrique!("S21.G00.30.015"), &s.pays_de_naissance()?, s, droit::fiche::CaseSalarie::PaysNaissance)?;
     if let Some(email) = s.email.portee().filter(|_| courriel) {
         f.add(droit::rubrique!("S21.G00.30.018"), email);
     }
-    f.add_case(droit::rubrique!("S21.G00.30.019"), &s.code_salarie, "code_salarie")?;
+    f.add_case(droit::rubrique!("S21.G00.30.019"), &s.code_salarie, &s, droit::fiche::CaseSalarie::CodeSalarie)?;
     if let Some(formation) = formation {
         if usage_admet(f, droit::contrat_d_apprentissage::DiplomePrepare::RUBRIQUE, nature_dsn)? {
             f.ecrire_code(formation.diplome)?;
@@ -1983,7 +1985,7 @@ fn contributions_dsn(ctx: &Contexte, orgs: &Organismes, mois: Mois, bar: &Bareme
                 return Err(refus!(
                     "Convention {} : le {} se declare en DSN depuis {}, sous une adhesion Audiens, et les organismes \
 du mois n'ont pas l'adhesion de cette contribution, que le logiciel compose depuis le bareme. Rien n'est ecrit.",
-                    ent.idcc.exigee("idcc")?,
+                    ent.idcc.exigee(&ent, droit::fiche::CaseEntreprise::Idcc)?,
                     nom,
                     spec.en_dsn_depuis
                 ))
@@ -2012,7 +2014,7 @@ pub fn usage_admet(f: &Fichier, rubrique: RubriqueDeLaNorme, nature_dsn: NatureD
 /// audiovisuelle n'en a pas, ni un lieu en 1790 qui n'engage pour aucun spectacle. Une valeur vide ne s'ecrit
 /// jamais : `X [1,100]`.
 fn licence_du_contrat(f: &mut Fichier, nature_dsn: NatureDeLaDeclaration, ent: &ChampsEntreprise, spectacle: bool) -> R<()> {
-    let licence = ent.licence_spectacle.ecrite("licence_spectacle")?.to_string();
+    let licence = ent.licence_spectacle.ecrite(&ent, droit::fiche::CaseEntreprise::LicenceSpectacle)?.to_string();
     if !licence.trim().is_empty() {
         return si_admise(f, nature_dsn, droit::rubrique!("S21.G00.40.049"), Some(licence));
     }
@@ -2352,7 +2354,7 @@ declare en S21.G00.40.043 ; il ne se devine pas.",
         Some(fixe) => f.add(droit::rubrique!("S21.G00.40.003"), fixe),
         None => f.add(droit::rubrique!("S21.G00.40.003"), statut_categoriel_rc.as_str()),
     }
-    f.add_case(droit::rubrique!("S21.G00.40.004"), &s.pcs_ese, "pcs_ese")?;
+    f.add_case(droit::rubrique!("S21.G00.40.004"), &s.pcs_ese, &s, droit::fiche::CaseSalarie::PcsEse)?;
     // Le complement PCS-ESE : « 999SPT pour les emplois permanents du spectacle » (CCH-18, p. 185) quand la nature le
     // fixe (`contrats-base.json` : cdi, cdd) ; le contrat d'un intermittent (`droit::caisse_conges::intermittent` : un
     // CDDU, le CDD d'un artiste ou d'un technicien de la liste de l'annexe 8) declare le code de son metier dans la
@@ -2362,7 +2364,7 @@ declare en S21.G00.40.043 ; il ne se devine pas.",
         Some(c) => droit::fiche::CodeEmploiFt::lire(&c)?,
         None => match &s.code_emploi_ft {
             Some(c) => c.clone(),
-            None => return Err(socle::fichiers::absent("code_emploi_ft")),
+            None => return Err(p.salarie.a_remplir(droit::fiche::CaseSalarie::CodeEmploiFt).manque()),
         },
     };
     droit::emplois::CodeEmploi::declarable_le(&complement, e.contrat().debut())?;
@@ -2398,7 +2400,7 @@ declare en S21.G00.40.043 ; il ne se devine pas.",
         },
     };
     f.add(droit::rubrique!("S21.G00.40.005"), complement.as_str());
-    f.add_case(droit::rubrique!("S21.G00.40.006"), &s.emploi, "emploi")?;
+    f.add_case(droit::rubrique!("S21.G00.40.006"), &s.emploi, &s, droit::fiche::CaseSalarie::Emploi)?;
     f.add_opt(droit::rubrique!("S21.G00.40.007"), nat.code(droit::rubrique!("S21.G00.40.007")))?;
     match e.alternance_en_cours()? {
         Some(a) => f.ecrire_code(a.dispositif(compagnie.effectifs.onze(e.contrat().debut().annee())))?,
@@ -2456,9 +2458,9 @@ declare en S21.G00.40.043 ; il ne se devine pas.",
     } else {
         f.add_opt(droit::rubrique!("S21.G00.40.016"), nat.code(droit::rubrique!("S21.G00.40.016")))?;
     }
-    f.add(droit::rubrique!("S21.G00.40.017"), engagement::minima::idcc_du_contrat(ent.idcc.exigee("idcc")?, p.spectacle.as_ref(), &p.salarie, metier_de_la_paie.as_ref())?.to_string());
+    f.add(droit::rubrique!("S21.G00.40.017"), engagement::minima::idcc_du_contrat(ent.idcc.exigee(&ent, droit::fiche::CaseEntreprise::Idcc)?, p.spectacle.as_ref(), &p.salarie, metier_de_la_paie.as_ref())?.to_string());
     f.add_opt(droit::rubrique!("S21.G00.40.018"), nat.code(droit::rubrique!("S21.G00.40.018")))?;
-    f.add_case(droit::rubrique!("S21.G00.40.019"), &ent.siret, "siret")?;
+    f.add_case(droit::rubrique!("S21.G00.40.019"), &ent.siret, &ent, droit::fiche::CaseEntreprise::Siret)?;
     f.add_opt(droit::rubrique!("S21.G00.40.020"), nat.code(droit::rubrique!("S21.G00.40.020")))?;
     if nat.ecrit(droit::natures::MotifDeRecours::RUBRIQUE) {
         let m = match nat.motif_recours_fixe() {
@@ -4538,7 +4540,7 @@ pub(crate) enum PopulationDuBordereau {
 
 impl PopulationDuBordereau {
     fn de(p: &Paie) -> R<PopulationDuBordereau> {
-        Ok(if *p.salarie.statut.exigee("statut")? == droit::fiche::Statut::Artiste {
+        Ok(if *p.salarie.statut.exigee(&p.salarie, droit::fiche::CaseSalarie::Statut)? == droit::fiche::Statut::Artiste {
             PopulationDuBordereau::Artiste
         } else if p.engagement.nat()?.mensuelle() {
             PopulationDuBordereau::PermanentAuTauxPlein
@@ -5336,8 +5338,8 @@ fn versement_complementaire(
     if let Some(r) = reference_versement(v, ent) {
         f.add(droit::rubrique!("S21.G00.20.002"), r);
     }
-    f.add_case(droit::rubrique!("S21.G00.20.003"), &banque.bic, "bic")?;
-    f.add_case(droit::rubrique!("S21.G00.20.004"), &banque.iban, "iban")?;
+    f.add_case(droit::rubrique!("S21.G00.20.003"), &banque.bic, &droit::fiche::LaBanque, droit::fiche::CaseBanque::Bic)?;
+    f.add_case(droit::rubrique!("S21.G00.20.004"), &banque.iban, &droit::fiche::LaBanque, droit::fiche::CaseBanque::Iban)?;
     f.add(droit::rubrique!("S21.G00.20.005"), norme::montant(montant));
     f.add(droit::rubrique!("S21.G00.20.006"), periode.debut().jjmmaaaa());
     f.add(droit::rubrique!("S21.G00.20.007"), periode.fin().jjmmaaaa());
@@ -5384,7 +5386,7 @@ SIG-13). Le compte et son BIC sont sur le RIB de la compagnie. Rien n'est ecrit.
             manque.join(" et ")
         )));
     }
-    ent.banque.exigee("banque")
+    ent.banque.exigee(&ent, droit::fiche::CaseEntreprise::Banque)
 }
 
 /// Le prelevement a la source que CE fichier retient : la somme des S21.G00.50.009 (versements du mois et
@@ -5452,8 +5454,8 @@ pas pu etre relue (le fichier du dernier depot accepte) : on ne devine pas. Rien
     let mut f = Fichier::nouveau();
     f.add(droit::rubrique!("S21.G00.20.001"), DGFIP);
     f.add(droit::rubrique!("S21.G00.20.002"), DGFIP_PAS);
-    f.add_case(droit::rubrique!("S21.G00.20.003"), &banque.bic, "bic")?;
-    f.add_case(droit::rubrique!("S21.G00.20.004"), &banque.iban, "iban")?;
+    f.add_case(droit::rubrique!("S21.G00.20.003"), &banque.bic, &droit::fiche::LaBanque, droit::fiche::CaseBanque::Bic)?;
+    f.add_case(droit::rubrique!("S21.G00.20.004"), &banque.iban, &droit::fiche::LaBanque, droit::fiche::CaseBanque::Iban)?;
     f.add(droit::rubrique!("S21.G00.20.005"), norme::montant(montant));
     f.add(droit::rubrique!("S21.G00.20.006"), periode.debut().jjmmaaaa());
     f.add(droit::rubrique!("S21.G00.20.007"), periode.fin().jjmmaaaa());
@@ -5979,7 +5981,7 @@ fn bloc_40_declare(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, p: &Paie,
             bloc_contrat(&mut f, &declaree, &ent_e, orgs, RangDuContrat::PREMIER, &CompagnieDuContrat::du_mois(&bar, places_par_contrat(&bar)?), true, &[], NatureDeLaDeclaration::Mensuelle, emplois_multiples(&declaree, &refs))?;
             let bloc: Vec<(RubriqueDeLaNorme, String)> =
                 f.lignes.into_iter().filter(|(k, _)| k.du_meme_bloc(crate::changements_contrat::DEBUT_CONTRAT)).collect();
-            return Ok(Some(crate::changements_contrat::Declare { mois: m, siret: droit::fiche::Siret::de(ctx_m.entreprise.siren.exigee("siren")?, &nic), nic, bloc }));
+            return Ok(Some(crate::changements_contrat::Declare { mois: m, siret: droit::fiche::Siret::de(ctx_m.entreprise.siren.exigee(&ctx_m.entreprise, droit::fiche::CaseEntreprise::Siret)?, &nic), nic, bloc }));
         }
         m = m.precedent();
     }
@@ -6024,12 +6026,12 @@ pub fn exiges<'a>(ent: &ChampsEntreprise, salaries: impl Iterator<Item = &'a dro
         Some(n) => n,
         None => s.id.to_string(),
     };
-    let mut fiches = vec![(crate::champs::FicheAJuger::Entreprise(ent), droit::fiche::OuRemplir::Entreprise)];
+    let mut fiches = vec![(droit::cases_des_fiches::FicheAJuger::Entreprise(ent), droit::fiche::OuRemplir::Entreprise)];
     for s in &vues {
-        fiches.push((crate::champs::FicheAJuger::Salarie(&s.champs), droit::fiche::OuRemplir::Salarie { cle: s.id.clone(), nom: nomme(s) }));
+        fiches.push((droit::cases_des_fiches::FicheAJuger::Salarie(&s.champs), droit::fiche::OuRemplir::Salarie { cle: s.id.clone(), nom: nomme(s) }));
     }
     let sauf: Vec<droit::fiche::CaseDeFiche> = if caisse_conges { Vec::new() } else { vec![documents::conges_spectacles::CLE_ADHERENT.into()] };
-    match crate::champs::refus_des_manques(crate::champs::ActeExigeant::Dsn, &fiches, &sauf)? {
+    match droit::cases_des_fiches::refus_des_manques(droit::cases_des_fiches::ActeExigeant::Dsn, &fiches, &sauf)? {
         Some(m) => Err(m),
         None => Ok(()),
     }
@@ -6180,7 +6182,7 @@ pub fn fabriquer(
         paies.iter().map(|p| &p.salarie.id).chain(regs.iter().map(|r| &r.apres.salarie.id)),
         paies.iter().chain(regs.iter().map(|r| &r.apres)).filter_map(|p| p.spectacle.as_ref()).map(|s| &s.cle),
     )?;
-    let principal_nic = ent0.nic.exigee("nic")?;
+    let principal_nic = ent0.nic.exigee(&ent0, droit::fiche::CaseEntreprise::Siret)?;
     let nic = match &o.etablissement {
         Some(n) => n.clone(),
         None => principal_nic.clone(),
@@ -6392,12 +6394,12 @@ certificat de conformite du depot precedent.",
     f.ecrire_la_version()?;
     f.add(droit::rubrique!("S10.G00.00.007"), "01");
     f.add(droit::rubrique!("S10.G00.00.008"), if sans_individu { "02" } else { "01" });
-    f.add_case(droit::rubrique!("S10.G00.01.001"), &ent.siren, "siren")?;
-    f.add_case(droit::rubrique!("S10.G00.01.002"), &ent.nic, "nic")?;
-    f.add_case(droit::rubrique!("S10.G00.01.003"), &ent.raison_sociale, "raison_sociale")?;
-    f.add_case(droit::rubrique!("S10.G00.01.004"), &ent.adresse, "adresse")?;
-    f.add_case(droit::rubrique!("S10.G00.01.005"), &ent.code_postal, "code_postal")?;
-    f.add_case(droit::rubrique!("S10.G00.01.006"), &ent.commune, "commune")?;
+    f.add_case(droit::rubrique!("S10.G00.01.001"), &ent.siren, &ent, droit::fiche::CaseEntreprise::Siret)?;
+    f.add_case(droit::rubrique!("S10.G00.01.002"), &ent.nic, &ent, droit::fiche::CaseEntreprise::Siret)?;
+    f.add_case(droit::rubrique!("S10.G00.01.003"), &ent.raison_sociale, &ent, droit::fiche::CaseEntreprise::RaisonSociale)?;
+    f.add_case(droit::rubrique!("S10.G00.01.004"), &ent.adresse, &ent, droit::fiche::CaseEntreprise::Adresse)?;
+    f.add_case(droit::rubrique!("S10.G00.01.005"), &ent.code_postal, &ent, droit::fiche::CaseEntreprise::CodePostal)?;
+    f.add_case(droit::rubrique!("S10.G00.01.006"), &ent.commune, &ent, droit::fiche::CaseEntreprise::Commune)?;
     f.add_complement(droit::rubrique!("S10.G00.01.009"), &ent.complement_adresse);
     contact_emetteur(&mut f, &ent)?;
 
@@ -6417,16 +6419,16 @@ certificat de conformite du depot precedent.",
         }
     }
 
-    f.add_case(droit::rubrique!("S21.G00.06.001"), &ent.siren, "siren")?;
-    f.add_case(droit::rubrique!("S21.G00.06.002"), &ent.nic, "nic")?;
+    f.add_case(droit::rubrique!("S21.G00.06.001"), &ent.siren, &ent, droit::fiche::CaseEntreprise::Siret)?;
+    f.add_case(droit::rubrique!("S21.G00.06.002"), &ent.nic, &ent, droit::fiche::CaseEntreprise::Siret)?;
     // Le code APEN (06.003) et le code APET (11.002) : obligatoires en P26V01, retires de la norme P27V01 (cahier
     // 2027.1.1, p. 142 et 145 ; usages p. 371 ). Le tableau des usages de la version du fichier en decide.
     if usage_admet(&f, droit::rubrique!("S21.G00.06.003"), NatureDeLaDeclaration::Mensuelle)? {
-        f.add_case(droit::rubrique!("S21.G00.06.003"), &ent.naf, "naf")?;
+        f.add_case(droit::rubrique!("S21.G00.06.003"), &ent.naf, &ent, droit::fiche::CaseEntreprise::Naf)?;
     }
-    f.add_case(droit::rubrique!("S21.G00.06.004"), &ent.adresse, "adresse")?;
-    f.add_case(droit::rubrique!("S21.G00.06.005"), &ent.code_postal, "code_postal")?;
-    f.add_case(droit::rubrique!("S21.G00.06.006"), &ent.commune, "commune")?;
+    f.add_case(droit::rubrique!("S21.G00.06.004"), &ent.adresse, &ent, droit::fiche::CaseEntreprise::Adresse)?;
+    f.add_case(droit::rubrique!("S21.G00.06.005"), &ent.code_postal, &ent, droit::fiche::CaseEntreprise::CodePostal)?;
+    f.add_case(droit::rubrique!("S21.G00.06.006"), &ent.commune, &ent, droit::fiche::CaseEntreprise::Commune)?;
     f.add_complement(droit::rubrique!("S21.G00.06.007"), &ent.complement_adresse);
     let doeth = if principal { crate::oeth::declaration(ctx, mois)? } else { None };
     // La contribution supplementaire a l'apprentissage, sur l'etablissement principal seul (fiches 2588 et 2963 :
@@ -6444,17 +6446,17 @@ certificat de conformite du depot precedent.",
         }
     }
     for (rubrique, case, cle) in [
-        (droit::rubrique!("S21.G00.11.001"), &ent_e.nic.en_texte(), "nic"),
-        (droit::rubrique!("S21.G00.11.002"), &ent_e.naf.en_texte(), "naf"),
-        (droit::rubrique!("S21.G00.11.003"), &ent_e.adresse.en_texte(), "adresse"),
-        (droit::rubrique!("S21.G00.11.004"), &ent_e.code_postal.en_texte(), "code_postal"),
-        (droit::rubrique!("S21.G00.11.005"), &ent_e.commune.en_texte(), "commune"),
-        (droit::rubrique!("S21.G00.11.022"), &ent_e.idcc.en_texte(), "idcc"),
+        (droit::rubrique!("S21.G00.11.001"), &ent_e.nic.en_texte(), droit::fiche::CaseEntreprise::Siret),
+        (droit::rubrique!("S21.G00.11.002"), &ent_e.naf.en_texte(), droit::fiche::CaseEntreprise::Naf),
+        (droit::rubrique!("S21.G00.11.003"), &ent_e.adresse.en_texte(), droit::fiche::CaseEntreprise::Adresse),
+        (droit::rubrique!("S21.G00.11.004"), &ent_e.code_postal.en_texte(), droit::fiche::CaseEntreprise::CodePostal),
+        (droit::rubrique!("S21.G00.11.005"), &ent_e.commune.en_texte(), droit::fiche::CaseEntreprise::Commune),
+        (droit::rubrique!("S21.G00.11.022"), &ent_e.idcc.en_texte(), droit::fiche::CaseEntreprise::Idcc),
     ] {
         if rubrique == droit::rubrique!("S21.G00.11.002") && !usage_admet(&f, droit::rubrique!("S21.G00.11.002"), NatureDeLaDeclaration::Mensuelle)? {
             continue;
         }
-        f.add_case(rubrique, case, cle)?;
+        f.add_case(rubrique, case, &ent_e, cle)?;
         if rubrique == droit::rubrique!("S21.G00.11.005") {
             f.add_complement(droit::rubrique!("S21.G00.11.006"), &ent_e.complement_adresse);
         }
@@ -6653,8 +6655,8 @@ certificat de conformite du depot precedent.",
         if let Some(r) = reference_versement(v, &ent) {
             f.add(droit::rubrique!("S21.G00.20.002"), r);
         }
-        f.add_case(droit::rubrique!("S21.G00.20.003"), &banque.bic, "bic")?;
-        f.add_case(droit::rubrique!("S21.G00.20.004"), &banque.iban, "iban")?;
+        f.add_case(droit::rubrique!("S21.G00.20.003"), &banque.bic, &droit::fiche::LaBanque, droit::fiche::CaseBanque::Bic)?;
+        f.add_case(droit::rubrique!("S21.G00.20.004"), &banque.iban, &droit::fiche::LaBanque, droit::fiche::CaseBanque::Iban)?;
         f.add(droit::rubrique!("S21.G00.20.005"), norme::montant(montant));
         f.add(droit::rubrique!("S21.G00.20.006"), debut_mois.jjmmaaaa());
         f.add(droit::rubrique!("S21.G00.20.007"), fin_m.jjmmaaaa());
@@ -6679,8 +6681,8 @@ certificat de conformite du depot precedent.",
             credit: None,
         }));
         f.add(droit::rubrique!("S21.G00.20.001"), &siret_urssaf);
-        f.add_case(droit::rubrique!("S21.G00.20.003"), &banque.bic, "bic")?;
-        f.add_case(droit::rubrique!("S21.G00.20.004"), &banque.iban, "iban")?;
+        f.add_case(droit::rubrique!("S21.G00.20.003"), &banque.bic, &droit::fiche::LaBanque, droit::fiche::CaseBanque::Bic)?;
+        f.add_case(droit::rubrique!("S21.G00.20.004"), &banque.iban, &droit::fiche::LaBanque, droit::fiche::CaseBanque::Iban)?;
         f.add(droit::rubrique!("S21.G00.20.005"), norme::montant(*mt_o));
         f.add(droit::rubrique!("S21.G00.20.006"), d_o.jjmmaaaa());
         f.add(droit::rubrique!("S21.G00.20.007"), d_o.mois_civil().dernier_jour().jjmmaaaa());

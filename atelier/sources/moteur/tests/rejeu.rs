@@ -630,7 +630,7 @@ fn la_fictive_tient_son_annee_et_se_livre(nom: &str, decembre: usize, dpae: &[&s
 fn aucune_piece_fermee_ne_se_montre(racine: &std::path::Path, jour: &str) -> (bool, std::collections::BTreeMap<String, Vec<String>>, std::collections::BTreeSet<String>) {
     use droit::fiche::NomDeFiche;
     let pieces = |nom: NomDeFiche| -> std::collections::BTreeMap<String, String> {
-        declarations::champs::fiche(nom)
+        droit::cases_des_fiches::fiche(nom)
             .unwrap()
             .into_iter()
             .filter_map(|c| Some((json!(c.cle).as_str()?.to_string(), json!(c.piece?).as_str()?.to_string())))

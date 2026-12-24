@@ -501,6 +501,8 @@ pub(crate) fn valider_la_carte(ctx: &Contexte, compagnie: &engagement::variables
     if let Some(manque) = crate::mois::manque_de(ctx, compagnie, &data, i) {
         return Err(manque);
     }
+    // Le meme engagement deja valide se dit aussi quand on valide, ou l'avis de la carte disparait avec elle.
+    let deja = i.dans(&data.engagements).and_then(|e| engagement::deja_engage(&data, e, &engagement::etats::qui_de(ctx, &o)));
     let v = engagement::etats::valider(ctx, compagnie, mois, o, &departs).map_err(|m| crate::mois::refus_du_calcul_de(ctx, compagnie, &data, i, m))?;
     // L'ANCIENNETE SE DECIDE DANS LE BROUILLON, avant que rien ne s'ecrive : un refus n'ecrit ni l'engagement ni la fiche.
     let anciennete = match i.dans(&data.engagements).and_then(|e| e.salarie.as_ref().map(|cle| (cle, e.debut_lu()))) {
@@ -508,7 +510,8 @@ pub(crate) fn valider_la_carte(ctx: &Contexte, compagnie: &engagement::variables
         None => None,
     };
     brouillon.ecrire()?;
-    let phrase = avec_l_anciennete(ctx, Phrase::fixe("Engagement validé."), anciennete)?;
+    let dit = std::iter::once("Engagement validé.".to_string()).chain(deja).collect::<Vec<_>>().join(" ");
+    let phrase = avec_l_anciennete(ctx, socle::phrase!("{}", dit), anciennete)?;
     // Validee a l'instant : sans brouillon par-dessus elle.
     let gestes = GestesDeLaCarte::de(mois, &id, Some(v.objet().carte()), false);
     Ok(Validation { engagement: id, phrase, gestes })
@@ -971,8 +974,15 @@ fn retirer_engagement(ctx: &Contexte, charge: ChargeRetirer) -> R<(Retrait, Opti
     }
     let n = engagement::etats::desactiver(ctx, o, &departs)?;
     let a_faire = a_faire_en_phrases(&n.a_refaire(&departs));
-    let phrase = if a_faire.is_empty() { Phrase::fixe("Engagement non actif.") } else { socle::phrase!("Engagement non actif. À faire : {}.", a_faire.join(", ")) };
-    Ok((Retrait { phrase, avertissement: None }, None))
+    let mut dit = vec!["Engagement non actif.".to_string()];
+    if !a_faire.is_empty() {
+        dit.push(format!("À faire : {}.", a_faire.join(", ")));
+    }
+    // La DPAE partie reste a l'Urssaf : une autre DPAE n'en annule aucune (`NonActif::a_refaire` dit le texte).
+    if n.dpae_partie(&departs) {
+        dit.push("Sa DPAE reste à l'Urssaf : le logiciel ne peut pas l'annuler.".to_string());
+    }
+    Ok((Retrait { phrase: socle::phrase!("{}", dit.join(" ")), avertissement: None }, None))
 }
 
 /// Ce qu'un engagement non actif rend a faire, en phrases pour l'ecran.

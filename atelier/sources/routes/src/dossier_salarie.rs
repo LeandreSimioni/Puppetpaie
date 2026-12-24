@@ -493,7 +493,7 @@ fn numeroter(ctx: &Contexte, data: &engagement::saisie::VueDuMois, paies: &mut [
 
 /// Le contrat d'un seul mois, tel que son certificat le couvre : sa paie, au brut et a la base conge du calcul.
 pub(crate) fn contrat_du_certificat(p: &Paie) -> R<ContratDuCertificat> {
-    Ok(ContratDuCertificat { engagement: p.engagement.clone(), salarie: p.salarie.champs.clone(), mois_payes: vec![MoisPaye::de(p)?] })
+    Ok(ContratDuCertificat { engagement: p.engagement.clone(), salarie: p.salarie.fiche.clone(), mois_payes: vec![MoisPaye::de(p)?] })
 }
 
 /// Ce que l'ancien logiciel a verse en `mois` pour un contrat qui continue ici : le brut, les cachets (une ligne, aux
@@ -566,7 +566,7 @@ fn paie_du_contrat_entier(ctx: &Contexte, p: &Paie) -> R<(ContratDuCertificat, V
         }
     }
     mois_payes.push(dernier);
-    Ok((ContratDuCertificat { engagement: eng.clone(), salarie: p.salarie.champs.clone(), mois_payes }, manquants))
+    Ok((ContratDuCertificat { engagement: eng.clone(), salarie: p.salarie.fiche.clone(), mois_payes }, manquants))
 }
 
 /// LES RAPPELS DE SALAIRE DU CONTRAT `numero` DU SALARIE `cle` QUE LES PAIES VALIDEES DE SES AUTRES CONTRATS VERSENT EN
@@ -817,7 +817,7 @@ fn mois_puppetpaie<E>(
             Some((t, archive)) => {
                 for (cle, siens) in &paires {
                     let (pc, _) = siens.first().ok_or_else(|| erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Un salarié sans certificat dans la liste des certificats.")))?;
-                    let nom = pc.salarie.nom.ecrite("nom")?.to_string();
+                    let nom = pc.salarie.nom.ecrite(&pc.salarie, droit::fiche::CaseSalarie::Nom)?.to_string();
                     let mut ses_pages: Vec<usize> = Vec::new();
                     let mut etrangeres: Vec<NumeroDeCertificat> = Vec::new();
                     for (pc, n) in siens {

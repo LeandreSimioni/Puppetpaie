@@ -92,7 +92,7 @@ fn idcc(ctx: &Contexte) -> Option<&droit::fiche::Idcc> {
 /// resout (`emploi_de_la_carte`), l'emporte (`emplois::emploi_de`), comme pour sa paie et sa DSN
 /// (`calcul::fiche_de_l_engagement`).
 fn profil(ctx: &Contexte, e: &Carte, emploi: &EmploiEngagement) -> R<clauses::Profil> {
-    let fiche = crate::fiche_du_salarie(ctx, e.salarie.as_ref().ok_or_else(|| socle::fichiers::absent("salarie"))?)?;
+    let fiche = crate::fiche_du_salarie(ctx, e.salarie.as_ref().ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Salarie))?)?;
     let fiche = droit::emplois::emploi_de(&fiche, emploi)?.champs;
     clauses::profil(idcc(ctx), ctx.entreprise.annexe_convention.dite().copied(), &fiche, &dit_par(&ctx.lu, e, emploi)?)
 }
@@ -391,7 +391,7 @@ pub(crate) fn solde_de_tout_compte(
         };
         // Le contrat de cette paie, s'il est paye au mois : sa paie se calcule ici, elle n'est pas encore ecrite.
         let la_sienne = match e.mensuelle()? {
-            true => Some(e.contrat()?.ok_or_else(|| socle::fichiers::absent("debut"))?.debut()),
+            true => Some(e.contrat()?.ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Debut))?.debut()),
             false => None,
         };
         if let Some((debut, premier)) = crate::conges::compte_sans_la_reprise(ctx, compagnie, au, &salarie, &depuis, mois, avant.premier, la_sienne)? {
@@ -408,7 +408,7 @@ pub(crate) fn solde_de_tout_compte(
         for c in e.conges_pris.iter().flatten() {
             pris_ce_mois += jours_ouvrables_de(c, chomes)?;
         }
-        let contrat = e.contrat()?.ok_or_else(|| socle::fichiers::absent("debut"))?;
+        let contrat = e.contrat()?.ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Debut))?;
         let dans_le_mois = crate::contrat_dans_le_mois(&contrat, mois, &qui)?;
         let acquis_ce_mois = jours_acquis(&dans_le_mois)?;
         let solde = cpt.solde() + acquis_ce_mois - pris_ce_mois;

@@ -227,8 +227,10 @@ impl<'a> Declarations<'a> {
                 tous.push(Declaree {
                     mois,
                     identite: IdentiteDeclaree {
+                        // Sans sexe dit, son NTT ne se refait pas : lui seul s'en passe, les autres se declarent.
                         ntt: match nir {
-                            None => Some(crate::ntt::numero(self.ctx.entreprise.siren.ecrite("siren")?, s)?),
+                            None if s.sexe().is_none() => None,
+                            None => Some(crate::ntt::numero(self.ctx.entreprise.siren.ecrite(&self.ctx.entreprise, droit::fiche::CaseEntreprise::Siret)?, s)?),
                             Some(_) => None,
                         },
                         nir,

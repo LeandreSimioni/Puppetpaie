@@ -104,32 +104,22 @@ pub fn numero(siren: &str, salarie: &FicheSalarie) -> R<Ntt> {
         return Err(droit::fiche::CaseARemplir::du_salarie(&salarie.id, &qui, droit::fiche::CaseSalarie::Sexe).refus(
             socle::echec::Classe::Refuse,
             format!(
-                "Le numero technique temporaire ({}) de {} ne peut pas etre fabrique : il manque son sexe, et le NTT commence par lui (1 ou 2). D'ordinaire il se lit sur le NIR ; sans NIR, il se dit.",
-                RUBRIQUE, qui
+                "Il manque le sexe de {} : sans numéro de sécurité sociale, la DSN prend un numéro provisoire qui commence par lui.",
+                qui
             ),
         ));
     };
     let siren = strip(siren).to_string();
     if siren.chars().count() != 9 || !siren.chars().all(|c| c.is_ascii_digit()) {
-        return Err(socle::echec::a_la_cle(
-            &format!(
-                concat!("Le numero technique temporaire ({}) porte le SIREN de l'entreprise en 2e a 10e position (CCH-13), et celui de la fiche Employeur n'a pas neuf chiffres : le corriger dans ", droit::page!(Employeur), "."),
-                RUBRIQUE
-            ),
-            "siren",
-            repr(&siren),
-        ));
+        return Err(droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::Siret).manque());
     }
     let Some(matricule) = salarie.code_salarie.portee().map(strip) else {
-        return Err(socle::refus!(
-            "Le numero technique temporaire ({}) finit par l'identifiant perenne du salarie dans l'entreprise -- son matricule --, et la fiche n'en porte pas.",
-            RUBRIQUE
-        ));
+        return Err(droit::fiche::QuiSeRemplit::a_remplir(salarie, droit::fiche::CaseSalarie::CodeSalarie).manque());
     };
     let v = format!("{}{}{}", s, siren, matricule);
     if let Some(pourquoi) = faute(&v, &siren)? {
         return Err(socle::refus!(
-            "Le numero technique temporaire fabrique pour cette fiche, {}, n'est pas declarable : {}.",
+            "Le numéro provisoire fabriqué pour cette fiche, {}, ne peut pas se déclarer : {}.",
             repr(&v),
             pourquoi
         ));
@@ -186,7 +176,7 @@ pub fn poser_nir(f: &mut Fichier, salarie: &ChampsSalarie) -> R<()> {
 /// declaree pour lui (`changements_individu::Declarations::derniere`, ou `derniere_declaree`).
 pub fn poser_ntt(f: &mut Fichier, ent: &droit::fiche::ChampsEntreprise, salarie: &FicheSalarie, declaree:Option<&crate::changements_individu::Declaree>) -> R<()> {
     if salarie.nir.dite().is_none() {
-        f.add(RUBRIQUE, numero(ent.siren.ecrite("siren")?, salarie)?);
+        f.add(RUBRIQUE, numero(ent.siren.ecrite(&ent, droit::fiche::CaseEntreprise::Siret)?, salarie)?);
         return Ok(());
     }
     if let Some(n) = declaree.filter(|d| d.identite.nir.is_none()).and_then(|d| d.identite.ntt.as_ref()) {
@@ -210,7 +200,7 @@ fn refuser_les_doublons(individus: &[crate::dsn_lue::IndividuDeclare]) -> R<()> 
         };
         if i.nir.is_none() && i.ntt.is_none() {
             return Err(socle::refus!(
-                "{} est declare sans numero d'inscription au repertoire et sans numero technique temporaire. La norme exige l'un ou l'autre (CCH-12, S21.G00.30.020) : sans cela l'individu n'est identifie par rien.",
+                "{} est dans la DSN sans numéro de sécurité sociale ni numéro provisoire : la norme exige l'un ou l'autre (CCH-12, S21.G00.30.020).",
                 nom
             ));
         }
@@ -218,7 +208,7 @@ fn refuser_les_doublons(individus: &[crate::dsn_lue::IndividuDeclare]) -> R<()> 
             let Some(cle) = cle else { continue };
             if let Some((_, autre)) = vus.iter().find(|(c, _)| *c == cle) {
                 return Err(socle::refus!(
-                    "Le meme {} ({}) identifie deux individus de la meme declaration, {} et {}. La norme l'interdit (CCH-14) : un identifiant qui designe deux personnes rend la declaration intracable.",
+                    "Le même {} ({}) est celui de deux personnes de cette DSN, {} et {}, ce que la norme interdit (CCH-14) : corrigez-le sur la fiche de l'une des deux.",
                     cle.quoi(), cle, autre, nom
                 ));
             }

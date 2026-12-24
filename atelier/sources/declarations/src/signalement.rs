@@ -408,12 +408,12 @@ annule-et-remplace (type 03)."
     f.ecrire_la_version()?;
     f.add(droit::rubrique!("S10.G00.00.007"), "01");
     f.add(droit::rubrique!("S10.G00.00.008"), "01");
-    f.add_case(droit::rubrique!("S10.G00.01.001"), &ent.siren, "siren")?;
-    f.add_case(droit::rubrique!("S10.G00.01.002"), &ent.nic, "nic")?;
-    f.add_case(droit::rubrique!("S10.G00.01.003"), &ent.raison_sociale, "raison_sociale")?;
-    f.add_case(droit::rubrique!("S10.G00.01.004"), &ent.adresse, "adresse")?;
-    f.add_case(droit::rubrique!("S10.G00.01.005"), &ent.code_postal, "code_postal")?;
-    f.add_case(droit::rubrique!("S10.G00.01.006"), &ent.commune, "commune")?;
+    f.add_case(droit::rubrique!("S10.G00.01.001"), &ent.siren, &ent, droit::fiche::CaseEntreprise::Siret)?;
+    f.add_case(droit::rubrique!("S10.G00.01.002"), &ent.nic, &ent, droit::fiche::CaseEntreprise::Siret)?;
+    f.add_case(droit::rubrique!("S10.G00.01.003"), &ent.raison_sociale, &ent, droit::fiche::CaseEntreprise::RaisonSociale)?;
+    f.add_case(droit::rubrique!("S10.G00.01.004"), &ent.adresse, &ent, droit::fiche::CaseEntreprise::Adresse)?;
+    f.add_case(droit::rubrique!("S10.G00.01.005"), &ent.code_postal, &ent, droit::fiche::CaseEntreprise::CodePostal)?;
+    f.add_case(droit::rubrique!("S10.G00.01.006"), &ent.commune, &ent, droit::fiche::CaseEntreprise::Commune)?;
     f.add_complement(droit::rubrique!("S10.G00.01.009"), &ent.complement_adresse);
     dsn::contact_emetteur(&mut f, ent)?;
 
@@ -429,15 +429,15 @@ annule-et-remplace (type 03)."
     crate::dsn::contact_chez_le_declare(&mut f, ent)?;
 
     // ------------------------------------------------------ S21 entreprise
-    f.add_case(droit::rubrique!("S21.G00.06.001"), &ent.siren, "siren")?;
-    f.add_case(droit::rubrique!("S21.G00.06.002"), &ent.nic, "nic")?;
+    f.add_case(droit::rubrique!("S21.G00.06.001"), &ent.siren, &ent, droit::fiche::CaseEntreprise::Siret)?;
+    f.add_case(droit::rubrique!("S21.G00.06.002"), &ent.nic, &ent, droit::fiche::CaseEntreprise::Siret)?;
     // L'etablissement est celui du salarie, comme dans ses mensuelles (`droit::bareme::entreprise_du_salarie`) : le NIC est
     // une donnee identifiante (cahier technique DSN 2026.1, § 2.5.1, p. 67).
     let etab = droit::bareme::entreprise_du_salarie(ent, &fiche)?;
-    f.add_case(droit::rubrique!("S21.G00.11.001"), &etab.nic, "nic")?;
-    f.add_case(droit::rubrique!("S21.G00.11.003"), &etab.adresse, "adresse")?;
-    f.add_case(droit::rubrique!("S21.G00.11.004"), &etab.code_postal, "code_postal")?;
-    f.add_case(droit::rubrique!("S21.G00.11.005"), &etab.commune, "commune")?;
+    f.add_case(droit::rubrique!("S21.G00.11.001"), &etab.nic, &etab, droit::fiche::CaseEntreprise::Siret)?;
+    f.add_case(droit::rubrique!("S21.G00.11.003"), &etab.adresse, &etab, droit::fiche::CaseEntreprise::Adresse)?;
+    f.add_case(droit::rubrique!("S21.G00.11.004"), &etab.code_postal, &etab, droit::fiche::CaseEntreprise::CodePostal)?;
+    f.add_case(droit::rubrique!("S21.G00.11.005"), &etab.commune, &etab, droit::fiche::CaseEntreprise::Commune)?;
     f.add_complement(droit::rubrique!("S21.G00.11.006"), &etab.complement_adresse);
 
     // Les adhesions qui valent le dernier jour travaille (`droit::adhesions`).
@@ -451,21 +451,18 @@ annule-et-remplace (type 03)."
 
     // ------------------------------------------------------- S21 individu
     crate::ntt::poser_nir(&mut f, &fiche)?;
-    f.add_case(droit::rubrique!("S21.G00.30.002"), &fiche.nom, "nom")?;
-    f.add_case(droit::rubrique!("S21.G00.30.004"), &fiche.prenom, "prenom")?;
-    f.add(droit::rubrique!("S21.G00.30.006"), fiche.date_naissance.exigee("date_naissance")?.jjmmaaaa());
-    f.add_case(droit::rubrique!("S21.G00.30.019"), &fiche.code_salarie, "code_salarie")?;
+    f.add_case(droit::rubrique!("S21.G00.30.002"), &fiche.nom, &fiche, droit::fiche::CaseSalarie::Nom)?;
+    f.add_case(droit::rubrique!("S21.G00.30.004"), &fiche.prenom, &fiche, droit::fiche::CaseSalarie::Prenom)?;
+    f.add(droit::rubrique!("S21.G00.30.006"), fiche.date_naissance.exigee(&fiche, droit::fiche::CaseSalarie::DateNaissance)?.jjmmaaaa());
+    f.add_case(droit::rubrique!("S21.G00.30.019"), &fiche.code_salarie, &fiche, droit::fiche::CaseSalarie::CodeSalarie)?;
     crate::ntt::poser_ntt(&mut f, ent, &fiche, crate::changements_individu::derniere_declaree(ctx, compagnie, &fiche, &engagement::imprevus::dernier_jour_declare(arret)?, departs)?.as_ref())?;
 
     // -------------------------------------------------------- S21 contrat
     f.add(droit::rubrique!("S21.G00.40.001"), arret.contrat_debut.jjmmaaaa());
     f.add_opt(droit::rubrique!("S21.G00.40.009"), arret.contrat_numero.as_ref().map(engagement::numeros::NumeroContrat::as_str))?;
-    f.add_case(droit::rubrique!("S21.G00.40.019"), &etab.siret, "siret")?;
+    f.add_case(droit::rubrique!("S21.G00.40.019"), &etab.siret, &etab, droit::fiche::CaseEntreprise::Siret)?;
 
-    if ent.banque.is_none() {
-        return Err(Echec::Autre(socle::fichiers::manque("banque")));
-    }
-    let banque = ent.banque.dite();
+    let banque = Some(ent.banque.exigee(ent, droit::fiche::CaseEntreprise::Banque).map_err(Echec::Autre)?);
     if nature != NatureSignalement::Reprise && avec_subrogation(a)? && !banque.is_some_and(|b| b.iban.remplie().is_some() && b.bic.remplie().is_some()) {
         return impossible(
             "Subrogation demandee : l'IBAN et le BIC de la compagnie (S21.G00.60.007 et .008) sont obligatoires \
@@ -488,7 +485,7 @@ annule-et-remplace (type 03)."
         ordre: o.ordre,
         declare: socle::mois::MoisOuJour::Jour(engagement::imprevus::dernier_jour_declare(arret)?),
         constitution,
-        etablissement: etab.nic.exigee("nic")?.clone(),
+        etablissement: etab.nic.exigee(&etab, droit::fiche::CaseEntreprise::Siret)?.clone(),
     };
     Ok((texte, trace))
 }

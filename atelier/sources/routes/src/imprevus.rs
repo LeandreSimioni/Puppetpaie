@@ -791,8 +791,8 @@ struct ReponseSuspension {
 
 /// CE QU'UN IMPREVU QU'ON VIENT D'ENREGISTRER APPELLE ENCORE, quand il appelle quelque chose : un geste, et sa boite. Un
 /// arret qui ouvre le maintien de salaire, ses indemnites journalieres (les cases de son geste `a_dire`) ; un arret ou
-/// une absence pendant lesquels la saisie paie des jours, ces jours, a cocher pour les retirer de leur ligne (`retirer`),
-/// et ceux d'une carte validee, dits avec ce qu'elle demande (`VALIDE_DIT`). Rien n'y est obligatoire : les indemnites
+/// une absence pendant lesquels une carte paie des jours, ces jours, a cocher pour les retirer de leur ligne (`retirer`),
+/// et ceux d'une carte deja modifiee, dits avec ce qu'elle demande (`MODIFIEE_DIT`). Rien n'y est obligatoire : les indemnites
 /// se connaissent au releve de la caisse, et se reprennent sous la carte ; « Plus tard » la referme. Un seul
 /// « Enregistrer » fait tout, en une marche (`arret-indemnites`, `suspension-modifier`). Rien d'appele : aucun.
 fn appelle_encore(r: &Resume) -> Option<GesteDeRoute<Designe>> {
@@ -812,10 +812,11 @@ fn appelle_encore(r: &Resume) -> Option<GesteDeRoute<Designe>> {
             (d.geste(Route::SuspensionModifier, APPELLE_ENCORE), &s.cachets, cle!(ChargeSuspensionModifier, retirer))
         }
     };
-    if geste.cases.is_empty() && cachets.is_empty() {
+    // Sans case a remplir ni jour a cocher, la boite n'aurait rien a enregistrer : sous l'imprevu, ses jours le disent.
+    if geste.cases.is_empty() && cachets.iter().all(|c| c.jours.iter().all(|j| j.retirer.is_none())) {
         return None;
     }
-    // Chaque jour paye sur une carte en saisie s'offre une fois, quelles que soient les lignes qui le paient.
+    // Chaque jour paye s'offre une fois, quelles que soient les lignes qui le paient.
     let mut offerts: Vec<(Jour, Vec<&str>)> = Vec::new();
     for j in cachets.iter().flat_map(|c| &c.jours).filter(|j| j.retirer.is_some()) {
         match offerts.iter_mut().find(|(x, _)| *x == j.iso) {
@@ -833,7 +834,7 @@ fn appelle_encore(r: &Resume) -> Option<GesteDeRoute<Designe>> {
     }
     for c in cachets.iter().filter(|c| c.valide_dit.is_some()) {
         let jours: Vec<&str> = c.jours.iter().map(|j| j.phrase_du_mois.as_str()).collect();
-        phrases.push(format!("{}. {}", jours.join(" ; "), VALIDE_DIT));
+        phrases.push(format!("{}. {}", jours.join(" ; "), MODIFIEE_DIT));
     }
     Some(GesteDeRoute { libelle: APPELLE_ENCORE.texte(), rang: RangDuGeste::Principal, cases, choix, phrases, ..geste }.parti_par(ENREGISTRER).ferme_par(PLUS_TARD))
 }
@@ -845,17 +846,21 @@ const JOURS_DIT: &str = "Des jours sont payés pendant l'imprévu : cocher ceux 
 const PLUS_TARD: Affiche = Affiche::new("Plus tard");
 
 /// LES JOURS A RETIRER (`retirer`), CARTE PAR CARTE, verifies avant que rien ne s'ecrive : chacun est paye pendant
-/// l'imprevu `imp` sur une carte en saisie (ceux que la route offre), et se retire de chaque ligne qui le paie. Chaque
+/// l'imprevu `imp` sur une carte (ceux que la route offre), et se retire de chaque ligne qui le paie. Chaque
 /// carte s'ecrit ensuite une fois, avec tous ses jours, par le chemin de `enregistrer-saisie` (`retirer_les_jours`).
 fn jours_a_retirer(ctx: &Contexte, imp: &Imprevu, jours: Option<&[JourARetirer]>) -> R<JoursARetirer> {
-    let Some(jours) = jours.filter(|j| !j.is_empty()) else { return Ok(JoursARetirer { cartes: Vec::new(), nombre: 0 }) };
+    let Some(jours) = jours.filter(|j| !j.is_empty()) else { return Ok(JoursARetirer { cartes: Vec::new(), nombre: 0, validee: false }) };
     let nombre = jours.iter().collect::<BTreeSet<_>>().len();
     let payes = magasin(imprevus::cachets_dans(ctx, imp))?;
-    let mut par_carte: Vec<(Mois, engagement::stock::AdresseDeLaCarte, Vec<(engagement::ligne::RangDeLigne, Jour)>)> = Vec::new();
+    let mut par_carte: Vec<(Mois, imprevus::CarteDuRetrait, Vec<(engagement::ligne::RangDeLigne, Jour)>)> = Vec::new();
     for &JourARetirer(j) in jours {
         let ou: Vec<_> = payes.iter().filter_map(|(c, id)| id.as_ref().filter(|_| c.dates.contains(&j)).map(|id| (c, id))).collect();
         if ou.is_empty() {
-            return Err(refus(format!("Le {} n'est pas un jour payé pendant l'imprévu sur un engagement en saisie : rien n'est changé.", j.jj_mm_aaaa())));
+            let pourquoi = match payes.iter().any(|(c, _)| c.dates.contains(&j)) {
+                true => MODIFIEE_DIT,
+                false => "Ce jour n'est pas payé pendant l'imprévu.",
+            };
+            return Err(refus(format!("Le {} ne se retire pas d'ici. {} Rien n'est changé.", j.jj_mm_aaaa(), pourquoi)));
         }
         for (c, id) in ou {
             match par_carte.iter_mut().find(|(m, i, _)| *m == c.mois && i == id) {
@@ -864,33 +869,35 @@ fn jours_a_retirer(ctx: &Contexte, imp: &Imprevu, jours: Option<&[JourARetirer]>
             }
         }
     }
+    let validee = par_carte.iter().any(|(_, c, _)| c.validee);
     let cartes = par_carte
         .into_iter()
-        .map(|(mois, id, mut l)| {
-            // Du bas de la carte vers le haut, le plus tardif d'abord : une ligne que son dernier jour vide ne decale pas
-            // celles dont on retire ensuite un jour.
-            l.sort_by(|a, b| b.cmp(a));
-            l.dedup();
-            let changements = engagement::carte::Changements::de(l.into_iter().map(|(ligne, jour)| engagement::carte::Changement::Ligne(engagement::carte::GesteDeLigne::RetirerUnJour { ligne, jour })).collect());
-            crate::mois::ChargeCase { mois, carte: crate::mois::CarteVisee::Ecrite(id), changements, details: None }
-        })
+        .map(|(mois, c, l)| crate::mois::ChargeCase { mois, changements: c.retirer(l), carte: crate::mois::CarteVisee::Ecrite(c.adresse), details: None })
         .collect();
-    Ok(JoursARetirer { cartes, nombre })
+    Ok(JoursARetirer { cartes, nombre, validee })
 }
 
-/// Les cartes a ecrire pour retirer des jours payes pendant un imprevu, et le nombre de jours retires.
+/// Les cartes a ecrire pour retirer des jours payes pendant un imprevu, le nombre de jours retires, et si l'une est
+/// validee : son retrait attend alors « Modifier l'engagement ».
 struct JoursARetirer {
     cartes: Vec<crate::mois::ChargeCase>,
     nombre: usize,
+    validee: bool,
 }
 
 /// Retire les jours, carte par carte (`jours_a_retirer`) ; rend ce qui s'en dit, rien s'il n'y en a pas.
 fn retirer_les_jours(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, j: JoursARetirer) -> R<Option<String>> {
-    let n = j.nombre;
+    let (n, validee) = (j.nombre, j.validee);
     for c in j.cartes {
         crate::mois::enregistrer_les_changements(ctx, compagnie, c)?;
     }
-    Ok((n > 0).then(|| if n == 1 { "Un jour retiré de l'engagement.".to_string() } else { format!("{} jours retirés de l'engagement.", n) }))
+    Ok((n > 0).then(|| {
+        let jours = if n == 1 { "Un jour retiré".to_string() } else { format!("{} jours retirés", n) };
+        match validee {
+            true => format!("{} sur la carte ; « Modifier l'engagement » l'écrit.", jours),
+            false => format!("{} de l'engagement.", jours),
+        }
+    }))
 }
 
 /// `arret-signaler` : le fichier ecrit, et son depot (`suite`).
@@ -2053,7 +2060,7 @@ fn gestes_d_une_absence(s: &SuspensionSaisie, parti: &CeQuiEnEstParti) -> Vec<Ge
 }
 
 /// Un jour paye pendant l'imprevu (`imprevus::cachets_dans`, tel qu'il le rend), et chacun de ses jours en phrases ; sa
-/// carte validee, ce qu'il faut faire pour les retirer (`valide_dit`).
+/// carte deja modifiee, ce qu'il faut faire d'abord (`valide_dit`).
 #[derive(Debug, Clone, Serialize)]
 struct Cachet {
     #[serde(flatten)]
@@ -2063,7 +2070,7 @@ struct Cachet {
     valide_dit: Option<&'static str>,
 }
 
-/// Un jour paye pendant l'imprevu, dit, et le geste qui le retire de sa ligne tant que sa carte s'ecrit (`retirer` :
+/// Un jour paye pendant l'imprevu, dit, et le geste qui le retire de sa ligne (`retirer` :
 /// `enregistrer-saisie` sur la carte, `retirer_un_jour`).
 #[derive(Debug, Clone, Serialize)]
 struct JourPaye {
@@ -2074,8 +2081,8 @@ struct JourPaye {
     retirer: Option<crate::etapes::Action>,
 }
 
-/// Ce qu'une carte validee demande pour retirer un jour paye pendant l'imprevu.
-const VALIDE_DIT: &str = "L'engagement est validé : cliquer sur sa carte pour l'ouvrir, retirer ces jours, puis « Modifier l'engagement ».";
+/// Ce que demande une carte dont une modification attend deja, pour qu'un jour paye pendant l'imprevu s'en retire.
+const MODIFIEE_DIT: &str = "Sa carte est modifiée sans être écrite : « Modifier l'engagement » ou « Annuler » d'abord sur elle.";
 
 /// CE QUE L'ECRAN LIT D'UN IMPREVU, en phrases que la page ne compose pas : ce qu'il est (`quoi`), sa periode
 /// (`periode` ; un arret sans reprise dit sa fin prescrite), son contrat (`contrat_dit`), sa reprise (`reprise_dit`), ce
@@ -2125,20 +2132,20 @@ impl Dit {
     }
 }
 
-/// Un cachet paye pendant l'imprevu, et chacun de ses jours, dit dans son mois (« de novembre 2026 ») ; sur la carte
-/// `en_saisie` (`None` : validee), chacun se retire de sa ligne.
-fn cachet_dit((c, en_saisie): (imprevus::CachetPaye, Option<engagement::stock::AdresseDeLaCarte>)) -> R<Cachet> {
+/// Un cachet paye pendant l'imprevu, et chacun de ses jours, dit dans son mois (« de novembre 2026 ») ; chacun se retire
+/// de sa ligne, sur `carte`.
+fn cachet_dit((c, carte): (imprevus::CachetPaye, Option<imprevus::CarteDuRetrait>)) -> R<Cachet> {
     let mois_dit = crate::regularisation::de_mois_en_clair(c.mois);
     let mut jours = Vec::new();
     for j in &c.dates {
         let le = format!("{} le {}", c.libelle, j.jj_mm_aaaa());
-        let retirer = en_saisie.as_ref().map(|id| {
-            let changements = engagement::carte::Changements::de(vec![engagement::carte::Changement::Ligne(engagement::carte::GesteDeLigne::RetirerUnJour { ligne: c.ligne, jour: *j })]);
-            crate::etapes::action(Route::EnregistrerSaisie, crate::mois::ChargeCase { mois: c.mois, carte: crate::mois::CarteVisee::Ecrite(id.clone()), changements, details: None }, None, crate::mois::RETIRER_CE_JOUR.into())
+        let retirer = carte.as_ref().map(|r| {
+            let charge = crate::mois::ChargeCase { mois: c.mois, carte: crate::mois::CarteVisee::Ecrite(r.adresse.clone()), changements: r.retirer(vec![(c.ligne, *j)]), details: None };
+            crate::etapes::action(Route::EnregistrerSaisie, charge, None, crate::mois::RETIRER_CE_JOUR.into())
         });
         jours.push(JourPaye { iso: *j, phrase_du_mois: format!("{}, {}", le, mois_dit), phrase: le, retirer });
     }
-    Ok(Cachet { lu: c, jours, valide_dit: en_saisie.is_none().then_some(VALIDE_DIT) })
+    Ok(Cachet { lu: c, jours, valide_dit: carte.is_none().then_some(MODIFIEE_DIT) })
 }
 
 /// CE QUI EST PARTI D'UN IMPREVU, ET CE QUI EN RESTE DU : une ligne courte par morceau, dans l'ordre ou l'ecran les lit --
@@ -3004,10 +3011,10 @@ fn fin_de_contrat_declaree(ctx: &Contexte, e: &Carte, contrat: &Periode, mois: M
             liste.join("\n  ")
         )));
     }
-    let preavis = e.preavis.as_ref().ok_or_else(|| socle::fichiers::manque("preavis"))?;
+    let preavis = e.preavis.as_ref().ok_or_else(|| socle::fichiers::absent("preavis"))?;
     Ok(declarations::fctu::FinDeContrat {
         fin: contrat.fin(),
-        motif: e.motif_rupture.ok_or_else(|| socle::fichiers::manque("motif_rupture"))?,
+        motif: e.motif_rupture.ok_or_else(|| socle::fichiers::absent("motif_rupture"))?,
         mois_rattachement: mois,
         type_preavis: preavis.genre,
         preavis_debut: preavis.debut,
@@ -3344,7 +3351,7 @@ fn arret_complet(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, n: &Bloc60,
 /// La nature d'un engagement : dite (regle 6) ; sinon `Manque`.
 fn nature_de(e: &Carte) -> R<std::sync::Arc<droit::natures::Nature>> {
     let Some(n) = e.nature else {
-        return Err(socle::fichiers::manque("nature"));
+        return Err(socle::echec::erreur(socle::echec::Classe::Manque, format!("Il manque la nature du contrat {} : dites-la sur sa carte.", numero_dit(e.numero.as_ref(), "", "", SANS_NUMERO))));
     };
     // Une nature dite qui ne se lit pas (les donnees livrees) est une panne : elle remonte telle quelle.
     n.proprietes()

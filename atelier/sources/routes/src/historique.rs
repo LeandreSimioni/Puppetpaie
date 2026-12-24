@@ -577,12 +577,24 @@ struct ClotureDite {
 /// `cloture` : clore une annee passee, ou la rouvrir (`exercice_ecrit::cloture_route`), et le dire.
 fn cloture(ctx: &Contexte, c: crate::gestes::exercice_ecrit::ChargeCloture) -> R<ClotureDite> {
     use crate::gestes::exercice_ecrit::Cloture;
+    // Ce qui reste a faire dans l'annee se lit avant qu'elle se fige, et se dit apres : clore ne l'empeche pas. Une annee
+    // dont l'etat ne se lit pas se clot quand meme, et le dit.
+    let compagnie = engagement::variables::variables_de_la_compagnie(&ctx.lu);
+    let reste = if c.rouvrir == Some(true) {
+        String::new()
+    } else {
+        match crate::etapes::reste_de_l_annee(ctx, &compagnie, c.annee) {
+            Ok(r) if r.is_empty() => String::new(),
+            Ok(r) => format!(" Il restait à faire : {}.", r.join(" ; ")),
+            Err(e) => format!(" {}", socle::texte::avec_son_point(&e.phrase)),
+        }
+    };
     let cloture = crate::gestes::exercice_ecrit::cloture_route(ctx, c)?;
     let phrase = match &cloture {
         Cloture::Rouverte(r) => socle::phrase!("Exercice {} rouvert ; son archive reste.", r.annee),
         Cloture::Close(e) => {
-            let reste = if e.manques.is_empty() { String::new() } else { format!(" Pas archivé : {}.", e.manques.iter().map(|m| m.trim_end_matches('.')).collect::<Vec<_>>().join(" ; ")) };
-            socle::phrase!("Exercice {} clos : {} fichiers archivés.{}", e.annee, e.fichiers, reste)
+            let manques = if e.manques.is_empty() { String::new() } else { format!(" Pas archivé : {}.", e.manques.iter().map(|m| m.trim_end_matches('.')).collect::<Vec<_>>().join(" ; ")) };
+            socle::phrase!("Exercice {} clos : {} fichiers archivés.{}{}", e.annee, e.fichiers, manques, reste)
         }
     };
     Ok(ClotureDite { phrase, cloture })

@@ -88,7 +88,7 @@ const SANS_LIBELLE: &str = "une case que la fiche ne montre pas";
 
 /// Le libelle de la case, tel que la fiche le montre ; `SANS_LIBELLE`, si la table ne la decrit pas.
 fn libelle(nom: NomDeFiche, case: droit::fiche::CaseDeFiche) -> R<String> {
-    Ok(match declarations::champs::champ(nom, case)?.map(|c| c.libelle).filter(|l| !l.is_empty()) {
+    Ok(match droit::cases_des_fiches::champ(nom, case)?.map(|c| c.libelle).filter(|l| !l.is_empty()) {
         Some(l) => l,
         None => SANS_LIBELLE.to_string(),
     })
@@ -96,7 +96,7 @@ fn libelle(nom: NomDeFiche, case: droit::fiche::CaseDeFiche) -> R<String> {
 
 /// La case dans une phrase : son libelle entre guillemets (« Code APE »), ou `SANS_LIBELLE`.
 pub(crate) fn libelle_dit(nom: NomDeFiche, case: droit::fiche::CaseDeFiche) -> R<String> {
-    Ok(match declarations::champs::champ(nom, case)?.map(|c| c.libelle).filter(|l| !l.is_empty()) {
+    Ok(match droit::cases_des_fiches::champ(nom, case)?.map(|c| c.libelle).filter(|l| !l.is_empty()) {
         Some(l) => format!("« {} »", l),
         None => SANS_LIBELLE.to_string(),
     })

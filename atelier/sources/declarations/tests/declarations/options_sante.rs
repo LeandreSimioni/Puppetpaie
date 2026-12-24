@@ -17,12 +17,12 @@
 //!   `BaseMontantSpecifique` `ValeurCodeNature="18"`, `Assiette` PMSS, par assure, conjoint et enfant.
 //!
 
-use declarations::champs::Condition;
+use droit::cases_des_fiches::Condition;
 
 /// La fiche propose la dispense et ses bornes aux permanents des deux conventions qui en ont (1285, 3090).
 #[test]
 fn la_fiche_propose_la_dispense_de_sante_en_ccneac_et_en_3090() {
-    let d = declarations::champs::description(droit::fiche::NomDeFiche::Salarie).unwrap();
+    let d = droit::cases_des_fiches::description(droit::fiche::NomDeFiche::Salarie).unwrap();
     use droit::fiche::{CaseDeFiche, CaseEntreprise, CasePieceSalarie};
     let ccneac_et_3090 = Condition::Toutes(vec![(CaseEntreprise::Idcc.into(), vec!["1285".to_string(), "3090".to_string()])]);
     for cle in [CasePieceSalarie::SanteDispense, CasePieceSalarie::SanteDispenseDepuis, CasePieceSalarie::SanteDispenseJusquAu].map(CaseDeFiche::from) {

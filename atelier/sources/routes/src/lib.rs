@@ -721,6 +721,11 @@ impl Encart {
         Ok(Encart { remplir, ..Encart::de(socle::ecran::EtatDEcran::AFaire, "", a.phrase.clone()) })
     }
 
+    /// Le meme encart, et la case qui regle ce qu'il dit, celle que le refus `e` porte.
+    pub(crate) fn a_la_case_de(self, e: &socle::echec::Echec) -> socle::echec::R<Encart> {
+        Ok(Encart { remplir: fiches::CaseARemplirVue::du_refus(e)?, ..self })
+    }
+
     /// L'encart en une ligne pour `moteur route --texte` : « titre : phrase ».
     pub(crate) fn en_ligne(&self) -> String {
         [self.titre.as_str(), self.phrase.as_str()].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" : ")

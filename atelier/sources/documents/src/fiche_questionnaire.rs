@@ -462,7 +462,7 @@ impl Question {
 }
 
 /// LES QUESTIONS A POSER a un salarie : celles dont la case manque a sa fiche (`manque` : sa condition est remplie et
-/// elle est vide, `declarations::champs::a_demander_au_salarie`), pourvu que la fiche dise ce
+/// elle est vide, `droit::cases_des_fiches::a_demander_au_salarie`), pourvu que la fiche dise ce
 /// que la question suppose (`dite`) et que la question dont elle depend soit posee.
 pub fn a_poser(manque: &dyn Fn(CaseSalarie) -> bool, dite: &dyn Fn(CaseSalarie) -> bool) -> Vec<Question> {
     let mut posees: Vec<Question> = Vec::new();

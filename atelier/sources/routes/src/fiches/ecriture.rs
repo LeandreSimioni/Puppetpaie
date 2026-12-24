@@ -7,9 +7,11 @@
 //! case qui change s'ecrit datee dans la fiche telle qu'ecrite (`ecrire_datee` choisit ce qui se date ;
 //! `droit::fiche::dater`, par `FicheDatee::changer`, est le seul qui ecrit une valeur datee).
 
+use droit::cases_des_fiches;
 use serde::{Deserialize, Serialize};
 
-use declarations::champs::{self, Anomalie, FicheAJuger, Gravite};
+use declarations::champs::{self, Anomalie, Gravite};
+use droit::cases_des_fiches::FicheAJuger;
 use import::proposee::FicheProposee;
 use droit::contexte::{Contexte, IdSalarie, IdSpectacle};
 use droit::fiche::{
@@ -147,7 +149,7 @@ pub(crate) trait SorteDeFiche: FicheDatee<Plate: FicheSaisie> {
     }
     /// Ce que le moteur inscrit apres l'ecriture des cases `ecrites`, par la regle qui l'inscrit aussi ailleurs ; en
     /// phrases, que la reponse dit.
-    fn apres_ecriture(_ctx: &Contexte, _ecrites: &[CaseDeFiche]) -> R<Vec<String>> {
+    fn apres_ecriture(_ctx: &Contexte, _cle: Option<&Self::Cle>, _ecrites: &[CaseDeFiche]) -> R<Vec<String>> {
         Ok(Vec::new())
     }
 }
@@ -382,7 +384,7 @@ impl SorteDeFiche for FicheEntrepriseDatee {
     /// UN CODE RISQUE « TC » INSCRIT SANS TAUX (siege ou autre etablissement) prend aussitot le taux collectif de
     /// l'arrete de l'annee, comme a l'ouverture (`routes::atmp::inscrire_l_arrete`, la meme regle et la meme ecriture) :
     /// la paie n'attend pas la prochaine ouverture.
-    fn apres_ecriture(ctx: &Contexte, ecrites: &[CaseDeFiche]) -> R<Vec<String>> {
+    fn apres_ecriture(ctx: &Contexte, _cle: Option<&()>, ecrites: &[CaseDeFiche]) -> R<Vec<String>> {
         if !ecrites.iter().any(|c| Self::a_part().contains(c)) {
             return Ok(Vec::new());
         }
@@ -391,6 +393,7 @@ impl SorteDeFiche for FicheEntrepriseDatee {
         for an in an.jusqu_a(an.suivante()?) {
             dit.extend(crate::atmp::inscrire_l_arrete(ctx, an)?);
         }
+        dit.extend(crate::atmp::deja_declare_a_l_ancien_taux(ctx)?);
         Ok(dit)
     }
 }
@@ -479,6 +482,37 @@ impl SorteDeFiche for FicheSalarieDatee {
     }
     fn salarie(cle: &IdSalarie) -> Option<&IdSalarie> {
         Some(cle)
+    }
+    /// L'IDENTITE CHANGEE d'un salarie dont un contrat court ou vient : ce qui en est parti porte l'ancienne. La DPAE la
+    /// declare (code du travail, R. 1221-1, 2° : `atelier/reference/sources/code-du-travail/xml/R1221-1.xml`).
+    fn apres_ecriture(ctx: &Contexte, cle: Option<&IdSalarie>, ecrites: &[CaseDeFiche]) -> R<Vec<String>> {
+        use droit::fiche::CaseSalarie as S;
+        use engagement::departs::Envoi;
+        const IDENTITE: [S; 7] = [S::Nir, S::Nom, S::Prenom, S::Sexe, S::DateNaissance, S::LieuNaissance, S::DepartementNaissance];
+        if !ecrites.iter().any(|c| IDENTITE.iter().any(|i| CaseDeFiche::from(*i) == *c)) {
+            return Ok(Vec::new());
+        }
+        let departs = envois::journal::lu(&ctx.racine)?.departs;
+        let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
+        let (mut dpae, mut contrat) = (false, false);
+        let courant = ctx.aujourdhui.mois_civil();
+        for m in stock.mois_saisis(socle::mois::Mois::du_jour(&ctx.aujourdhui))?.into_iter().filter(|m| *m >= courant) {
+            for o in stock.du_mois(m)? {
+                let carte = &o.brut.saisie.carte;
+                let (Some(sien), Some(numero)) = (&carte.salarie, &carte.numero) else { continue };
+                if Some(sien) == cle && o.brut.non_actif.is_none() {
+                    dpae |= departs.de(sien, numero).iter().any(|d| d.envoi == Envoi::Dpae);
+                    contrat |= !departs.papiers(sien, numero).is_empty();
+                }
+            }
+        }
+        let parti = match (dpae, contrat) {
+            (false, false) => return Ok(Vec::new()),
+            (true, false) => "La DPAE garde",
+            (false, true) => "Le contrat garde",
+            (true, true) => "DPAE et contrat gardent",
+        };
+        Ok(vec![format!("{} l'ancienne identité.", parti)])
     }
     fn a_juger(p: &ChampsSalarie) -> FicheAJuger<'_> {
         FicheAJuger::Salarie(p)
@@ -809,7 +843,7 @@ pub(crate) struct Tapee<P> {
 /// le type refuse est la faute de la case declaree, dite sur sa forme lisible (`champs::des_fautes`).
 fn deriver_par_la_table<F: SorteDeFiche>(p: &mut F::Plate, forcer: bool, source: &dyn Fn(CaseDeFiche) -> bool) -> R<Vec<FauteDeCase>> {
     let mut fautes = Vec::new();
-    for c in champs::fiche(F::NOM)? {
+    for c in cases_des_fiches::fiche(F::NOM)? {
         // La forme declaree saisie elle-meme, comme on l'ecrit (« Louise », « Dupont-Lévy ») : c'est elle qui se declare
         // normalisee, en capitales sans accents ; la saisie ne se refuse pas pour cela. Sinon, la forme lisible qu'on vient
         // de saisir, dont elle se deduit (`derive_de`).
@@ -906,7 +940,7 @@ fn deriver_etablissements(p: &mut ChampsEntreprise) -> R<Vec<FauteDeCase>> {
     use droit::fiche::{CaseEntreprise as E, CommuneEmployeur, LigneAdresse};
     let mut fautes = Vec::new();
     let Some(lignes) = p.etablissements.as_mut() else { return Ok(fautes) };
-    let fiche = champs::fiche(NomDeFiche::Entreprise)?;
+    let fiche = cases_des_fiches::fiche(NomDeFiche::Entreprise)?;
     let regle = |cle: E| fiche.iter().find(|c| c.cle == cle.into()).cloned();
     let (adresse, commune) = (regle(E::Adresse), regle(E::Commune));
     let aujourdhui = droit::contexte::aujourdhui()?;
@@ -973,7 +1007,7 @@ pub(crate) fn case_vide(v: Option<&ValeurDeCase>) -> bool {
 }
 
 /// CE QUE LA TABLE DIT DES CASES DES STRUCTURES D'UNE FICHE, pour savoir si une valeur change : celles que l'ecran comble
-/// (`champs::formes_lisibles`), qui ne se declarent pas ; et celles ou « Non » se choisit (`champs::oui_non_a_dire` : le
+/// (`cases_des_fiches::formes_lisibles`), qui ne se declarent pas ; et celles ou « Non » se choisit (`cases_des_fiches::oui_non_a_dire` : le
 /// conjoint couvert), ou un non est une reponse, pas une case laissee vide.
 struct CasesDesStructures {
     lisibles: Vec<CaseDeFiche>,
@@ -982,7 +1016,7 @@ struct CasesDesStructures {
 
 impl CasesDesStructures {
     fn de(nom: NomDeFiche) -> R<CasesDesStructures> {
-        Ok(CasesDesStructures { lisibles: champs::formes_lisibles(nom)?, a_dire: champs::oui_non_a_dire(nom)? })
+        Ok(CasesDesStructures { lisibles: cases_des_fiches::formes_lisibles(nom)?, a_dire: cases_des_fiches::oui_non_a_dire(nom)? })
     }
 
     /// La case `k` d'une structure ne dit rien.
@@ -1166,7 +1200,7 @@ pub(crate) fn ecrire_datee<F: SorteDeFiche>(
 
 /// Les libelles des cases a dater, sans un champ calcule qui change avec la case d'ou il derive (le meme fait).
 fn libelles_a_dater(nom: NomDeFiche, a_dater: &[CaseDeFiche]) -> R<Vec<String>> {
-    let fiche = champs::fiche(nom)?;
+    let fiche = cases_des_fiches::fiche(nom)?;
     let derive_d_un_change = |k: &CaseDeFiche| fiche.iter().find(|c| c.cle == *k).and_then(|c| c.derive_de).is_some_and(|s| a_dater.contains(&s));
     Ok(a_dater
         .iter()
@@ -1258,7 +1292,7 @@ fn fiche_refusee(nom: NomDeFiche, anomalies: &[Anomalie]) -> R<Echec> {
 
 /// Pose sur chaque anomalie le libelle de sa case, celui que la fiche montre.
 pub(crate) fn avec_libelles(nom: NomDeFiche, anomalies: &mut [Anomalie]) -> R<()> {
-    let champs = champs::fiche(nom)?;
+    let champs = cases_des_fiches::fiche(nom)?;
     for a in anomalies.iter_mut() {
         // Le code PCS-ESE ne se tape pas : la fiche le remplit du metier choisi (`emplois.rs`).
         if a.champ == droit::fiche::CaseSalarie::PcsEse.into() {
@@ -1331,7 +1365,7 @@ fn cases_a_redire<F: SorteDeFiche>(ctx: &Contexte, cle: Option<&F::Cle>) -> Vec<
 /// `compagnie::installation::est_fictive`), garde la case ouverte, ou que tourne le logiciel. La
 /// seule lecture de la regle : la route `fiche` (`rendue::case_du_champ`, qui ne montre pas une case fermee) et
 /// l'ecriture (`refuser_les_fermees`) la prennent ici.
-pub(crate) fn fermee<'c>(ctx: &Contexte, c: &'c champs::Champ) -> R<Option<&'c champs::CaseFermee>> {
+pub(crate) fn fermee<'c>(ctx: &Contexte, c: &'c cases_des_fiches::Champ) -> R<Option<&'c cases_des_fiches::CaseFermee>> {
     match &c.fermee {
         Some(f) if !compagnie::installation::est_fictive(&ctx.racine)? => Ok(Some(f)),
         Some(_) | None => Ok(None),
@@ -1347,7 +1381,7 @@ fn refuser_les_fermees<F: SorteDeFiche>(ctx: &Contexte, avant: &F::Plate, apres:
         if cochee(avant) || !cochee(apres) {
             continue;
         }
-        if let Some(c) = champs::champ(F::NOM, k)? {
+        if let Some(c) = cases_des_fiches::champ(F::NOM, k)? {
             if let Some(f) = fermee(ctx, &c)? {
                 return Err(refus(format!("« {} » : {}. Rien n'a été enregistré.", c.libelle, f.pourquoi())));
             }
@@ -1610,7 +1644,7 @@ fn date_d_un_changement_confirme<F: SorteDeFiche>(ctx: &Contexte, p: &Preparee<F
 
 /// Chaque valeur a dater, telle que la boite la montre.
 fn changements_dits<F: SorteDeFiche>(ctx: &Contexte, avant: &F::Plate, apres: &F::Plate, a_dater: &[CaseDeFiche]) -> R<Vec<ChangementDit>> {
-    let fiche = champs::fiche(F::NOM)?;
+    let fiche = cases_des_fiches::fiche(F::NOM)?;
     // La forme lisible de depart d'une fiche qui n'en a pas (`champs::a_combler`), que l'ecran lui a montree.
     let combles = champs::a_combler(avant)?;
     let lisible_avant = |source: CaseDeFiche| match combles.iter().find(|c| c.bloc.is_none() && c.cle == source) {
@@ -1882,7 +1916,7 @@ fn enregistrer<F: SorteDeFiche>(ctx: &Contexte, e: Enregistrement<F::Cle>) -> R<
             }
         }
     }
-    phrases.extend(F::apres_ecriture(ctx, &redites)?);
+    phrases.extend(F::apres_ecriture(ctx, cle.as_ref(), &redites)?);
     Ok(FicheEnregistree::Ecrite { cle, ecrits, enregistre_a, enregistre_dit, phrase: socle::phrase!("{}", phrases.join(" ")) })
 }
 
@@ -1916,8 +1950,7 @@ fn enregistrer_ce_qui_se_lit<F: SorteDeFiche>(ctx: &Contexte, cle: Option<F::Cle
     let touche_le_parti = match depuis {
         Some(d) => super::dernier_mois_parti(ctx, F::NOM, p.cle.as_ref().and_then(F::salarie))?.filter(|m| d.mois_civil() <= *m).map(|m| {
             format!(
-                "À partir du {}, cela touche ce qui est déjà parti, jusqu'à {} compris : ce qui est parti dit encore l'ancienne valeur.",
-                d.jj_mm_aaaa(),
+                "Ce qui est parti jusqu'à {} garde l'ancienne valeur.",
                 m.libelle(socle::mois::Graphie::Accentuee)
             )
         }),
@@ -1934,7 +1967,7 @@ fn enregistrer_ce_qui_se_lit<F: SorteDeFiche>(ctx: &Contexte, cle: Option<F::Cle
     };
     let enregistre_a = e.ecrit.then(|| socle::temps::secondes().a_la_seconde());
     let enregistre_dit = crate::enveloppe::enregistre_dit(enregistre_a);
-    let inscrit = if e.ecrit { F::apres_ecriture(ctx, &e.champs)? } else { Vec::new() };
+    let inscrit = if e.ecrit { F::apres_ecriture(ctx, e.cle.as_ref(), &e.champs)? } else { Vec::new() };
     let touche_le_parti = if e.ecrit { touche_le_parti } else { None };
     let phrase = socle::phrase!("{}", std::iter::once(phrase.to_string()).chain(touche_le_parti).chain(inscrit).collect::<Vec<_>>().join(" "));
     Ok(FicheEnregistree::Ecrite { cle: e.cle, ecrits: e.champs, enregistre_a, enregistre_dit, phrase })
@@ -2060,7 +2093,7 @@ pub(crate) fn avec_les_illisibles<F: SorteDeFiche>(ctx: &Contexte, cle: Option<&
 /// son message (« Département de naissance : le NIR dit… ») ; une case sans libelle, son message seul. Jamais le nom de
 /// la case dans le code : il n'est pas fait pour l'ecran.
 fn phrase_d_anomalie(nom: NomDeFiche, a: &Anomalie) -> R<String> {
-    Ok(match champs::champ(nom, a.champ)?.map(|c| c.libelle).filter(|l| !l.is_empty()) {
+    Ok(match cases_des_fiches::champ(nom, a.champ)?.map(|c| c.libelle).filter(|l| !l.is_empty()) {
         Some(l) => socle::forme::case_refusee(&l, &a.message),
         None => a.message.clone(),
     })
