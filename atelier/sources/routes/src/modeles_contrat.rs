@@ -281,13 +281,6 @@ fn texte_de_base(nat: &Nature, partie: Partie) -> R<String> {
     lire_texte(&disque::fichiers::dossier_du_code().join("modeles").join(nom))
 }
 
-/// Un nom en tete de ligne : sa premiere lettre en capitale, le reste tel quel (« Contrat de travail à durée
-/// déterminée »).
-fn capitale(t: &str) -> String {
-    let mut c = t.chars();
-    c.next().into_iter().flat_map(char::to_uppercase).chain(c).collect()
-}
-
 fn nom_de_base(nat: &Nature) -> String {
     format!("Le modèle de base du {}", nat.nom_du_contrat())
 }
@@ -736,7 +729,7 @@ fn manques_des_deux(nat: &Nature, s: Option<&Special>) -> R<Vec<String>> {
 
 /// La nature d'un modele, en mots : « Contrat d'engagement (CDDU) ».
 fn nature_dite(nat: &Nature) -> String {
-    format!("{} ({})", capitale(&nat.nom_du_contrat()), nat.libelle)
+    format!("{} ({})", crate::redire::capitale(&nat.nom_du_contrat()), nat.libelle)
 }
 
 /// LA LISTE DES MODELES, faite comme celle des salaries (`ouverture::liste_des_fiches`) : pour chaque nature sa base, puis

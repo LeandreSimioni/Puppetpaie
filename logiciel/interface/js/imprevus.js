@@ -34,7 +34,7 @@
    sont pas des imprévus : ils restent dans la saisie du mois.
 
    RIEN NE SE DÉCIDE ICI (règle 2) : le moteur dit ce que chaque fait ouvre
-   (`imprevus` : ses `gestes`, `a_dire`, `cachets`, `obligations` ; la boîte
+   (`imprevus` : un rang chacun, ses `gestes` ; la boîte
    d'un imprévu pas encore écrit, `arret-obligations` et `suspension-saisie`),
    et la page ne montre un bouton ou un champ que parce qu'il le dit. */
 
@@ -169,11 +169,9 @@ function poserLeMenu(ancre, html) {
 }
 
 /* -------------------------------------------- sous la carte : ses imprévus
-   Une ligne par imprévu qui touche CE contrat ce mois-ci : ce que c'est, sa
-   période, ses gestes. Et les jours que la saisie paie pendant l'imprévu —
-   le moteur les nomme (`cachets`), chacun avec le geste qui le retire de sa
-   ligne (`retirer`), comme si on avait décoché le jour au calendrier. Rien
-   ne se retire seul. */
+   Un rang par imprévu qui touche CE contrat ce mois-ci, tel que la route le rend : ce que c'est, sa période, les jours
+   que la saisie paie pendant lui, ses gestes, et ce qui retire un de ces jours de sa ligne (`actions`), comme si on
+   l'avait décoché au calendrier. Rien ne se retire seul. */
 function peindreImprevusDesCartes() {
   const cartes = [...document.querySelectorAll("#engagements .engagement")];
   const parCarte = new Map(cartes.map((d) => [d, []]));
@@ -188,65 +186,29 @@ function peindreImprevusDesCartes() {
 
 function peindreImprevusDeLaCarte(div, liste) {
   const cible = div.querySelector(".e-imprevus");
-  if (!cible) return;
-  if (!liste.length) { cible.innerHTML = ""; return; }
-  cible.innerHTML = liste.map((i, k) => {
-    // Les jours payés de ce mois : la route ne rend qu'eux (`imprevus`, un mois).
-    const jours = joursPayes(i);
-    return `<div class="imprevu" data-imprevu="${k}">
-        <span class="imprevu-quoi"><b>${echapper(i.quoi)}</b>
-          <span class="discret">${echapper(i.periode)}</span></span>
-        <span class="imprevu-gestes">${gestesImprevu(i)}</span>
-        ${jours.length ? `<div class="imprevu-jours">${echapper(i.paye_pendant)}
-          ${jours.map((j, n) => `${echapper(j.phrase)}
-            ${j.retirer ? unBouton(j.retirer, `data-retirer="${n}"`) : ""}`).join(" · ")}
-          ${valideDit(i).map((t) => `<span class="discret">— ${echapper(t)}</span>`).join("")}
-        </div>` : ""}
-      </div>`;
-  }).join("");
-  liste.forEach((i, k) => {
-    const r = cible.querySelector(`[data-imprevu="${k}"]`);
-    brancherGestesImprevu(r, i, rafraichirImprevus);
-    const jours = joursPayes(i);
-    r.querySelectorAll("[data-retirer]").forEach((b) => {
-      b.onclick = async () => { await retirerLeJour(jours[+b.dataset.retirer]); await dessinerImprevus(MOIS_AFFICHE); };
-    });
+  if (cible) poserLesImprevus(cible, { rangs: liste }, rafraichirImprevus);
+}
+
+/** Les imprévus d'un écran (`r` : leurs rangs), posés par le dessinateur commun ; aucun, rien. Un geste fait relit
+ *  `apres` ; le document qu'il a écrit (le récapitulatif d'un accident : `chemin`) s'ouvre. */
+function poserLesImprevus(cible, r, apres) {
+  if (!r.rangs.length) { cible.innerHTML = ""; return; }
+  cible.agir = retirerLeJour;
+  poserLEcranRendu(cible, r, async (rendu) => {
+    await apres();
+    if (rendu && rendu.chemin) await ouvrirEtDire(rendu.chemin, rendu.phrase);
   });
 }
 
-/** Les jours payés pendant l'imprévu `i`, ligne après ligne, tels que la route les rend (`cachets`). */
-function joursPayes(i) {
-  return i.cachets.flatMap((c) => c.jours);
-}
-
-/** Ce que les cartes validées de ces jours demandent pour les retirer (`valide_dit`), une fois chaque phrase. */
-function valideDit(i) {
-  return [...new Set(i.cachets.map((c) => c.valide_dit).filter(Boolean))];
-}
-
-/** RETIRER UN JOUR : le geste que la route rend (`retirer` : `enregistrer-saisie` sur sa carte) ; la carte écrite se
- *  repeint. Un refus se dit. */
-async function retirerLeJour(j) {
+/** RETIRER UN JOUR : le geste que la route rend (`enregistrer-saisie` sur sa carte) ; la carte écrite se repeint. Un
+ *  refus se dit. */
+async function retirerLeJour(action) {
   let r;
-  try { r = await aSonTour(() => api(j.retirer.route, j.retirer.charge)); }
+  try { r = await aSonTour(() => api(action.route, action.charge)); }
   catch (e) { dire(e, "erreur"); return; }
   noteSaisie(r.enregistre_dit);
-  await apresUneEcritureDuMois({ charge: j.retirer.charge, reponse: { resultat: r } });
-}
-
-/** Les gestes d'un imprévu, les mêmes sur la carte et dans le dossier du salarié : ceux que le moteur rend (`gestes`),
- *  dessinés et branchés depuis la fiche de leur route (`js/avance.js`). */
-function gestesImprevu(i) {
-  return boutonsDesGestes(i.gestes);
-}
-
-function brancherGestesImprevu(r, i, apres) {
-  // Un document écrit (le récapitulatif d'un accident : `chemin`, que la route rend) s'ouvre.
-  brancherLesGestes(r.querySelector(".imprevu-gestes"), i.gestes,
-    { titre: i.qui, dit: [i.quoi, i.periode].filter(Boolean).join(", ") }, async (rendu) => {
-      await apres(rendu);
-      if (rendu && rendu.chemin) await ouvrirEtDire(rendu.chemin, rendu.phrase);
-    });
+  await apresUneEcritureDuMois({ charge: action.charge, reponse: { resultat: r } });
+  await dessinerImprevus(MOIS_AFFICHE);
 }
 
 /* ------------------------------------------------ la boîte d'un imprévu
@@ -289,28 +251,11 @@ async function dessinerImprevusDuSalarie(lecture) {
   try { r = await api(lecture.route, lecture.charge); }
   catch (e) { cible.innerHTML = `<p class="discret">${htmlDuRefus(e)}</p>`; return; }
   if (CLE_ACTIVE !== cle) return;      // une autre fiche s'est ouverte entre-temps
-  // Le plus récent d'abord, sous leur titre : la route les rend ainsi (`imprevus`, un salarié).
-  const liste = r.imprevus;
   const apres = async () => { await dessinerImprevusDuSalarie(lecture); if (MOIS_AFFICHE) await dessinerImprevus(MOIS_AFFICHE); };
-  cible.innerHTML = `
-    <div class="fiche-imprevus-tete">
-      ${r.titre ? `<h3>${echapper(r.titre)}</h3>` : ""}
-      <button type="button" class="lien" id="fiche-imprevu-porte">${echapper(motDe("imprevu"))}</button>
-    </div>
-    ${liste.map((i, k) => `<div class="imprevu" data-imprevu="${k}">
-        <span class="imprevu-quoi"><b>${echapper(i.quoi)}</b>
-          <span class="discret">${echapper(i.periode)}${i.contrat_dit ? ` · ${echapper(i.contrat_dit)}` : ""}</span></span>
-        <span class="imprevu-gestes">${gestesImprevu(i)}</span>
-        <div class="imprevu-parti">${ceQuiEnEstParti(i)}</div>
-      </div>`).join("")}`;
-  liste.forEach((i, k) => brancherGestesImprevu(cible.querySelector(`[data-imprevu="${k}"]`), i, apres));
+  // Le plus récent d'abord, sous leur titre : la route les rend ainsi (`imprevus`, un salarié).
+  cible.innerHTML = `${r.titre ? `<h3 class="bloc-titre">${echapper(r.titre)}</h3>` : ""}<div data-imprevus></div>`;
+  poserLesImprevus(cible.querySelector("[data-imprevus]"), { rangs: r.imprevus }, apres);
   const porte = document.getElementById("fiche-imprevu-porte");
+  porte.hidden = false;
   porte.onclick = (ev) => { ev.stopPropagation(); menuImprevu(porte, r.gestes, { apres }); };
-}
-
-/** Ce qui est parti d'un imprévu, et ce qui en reste dû : les morceaux que le moteur dit (`parti`), sur une ligne. */
-function ceQuiEnEstParti(i) {
-  return i.parti.map((p) => p.discret
-    ? `<span class="discret">${enPhrase(p.phrase)}</span>`
-    : `${p.pastille ? `${pastilleDeLEtat(p.pastille)} ` : ""}${enPhrase(p.phrase)}`).join(" · ");
 }

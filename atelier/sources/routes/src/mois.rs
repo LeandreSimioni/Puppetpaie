@@ -3733,9 +3733,8 @@ pub(crate) struct GesteSurLesLignes {
     changement: engagement::carte::Changement<engagement::ligne::LigneDonnee, String, String, String, engagement::carte::GesteDeLigne>,
 }
 
-/// Le nom du geste qui retire un jour de sa ligne : la croix de la carte, et un jour paye pendant un imprevu
-/// (`imprevus`).
-pub(crate) const RETIRER_CE_JOUR: &str = "retirer ce jour";
+/// Le nom du geste qui retire un jour de sa ligne, la croix de la carte.
+const RETIRER_CE_JOUR: &str = "retirer ce jour";
 
 impl GesteSurLesLignes {
     fn de(libelle: impl Into<std::borrow::Cow<'static, str>>, g: engagement::carte::GesteDeLigne) -> GesteSurLesLignes {

@@ -173,6 +173,7 @@ body {
 /* Une liste ou des choix à cocher prennent la ligne : on ne coupe jamais un texte. */
 .e-cases.fiche-cases > .case > .case-parties > .partie:has(select, textarea) { grid-column: 1 / -1; }
 .e-cases.fiche-cases > .case > .case-parties:has(> .partie:only-child) { display: block; }
+.e-cases.fiche-cases > .case > .case-libelle { margin-top: 0; }
 .e-cases.fiche-cases > .case > .case-dits:empty { display: none; }
 @media (max-width: 760px) {
   .e-cases.fiche-cases > .case { grid-template-columns: minmax(0, 1fr); }
@@ -496,8 +497,8 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
    ça soit toujours mis en forme pareil, partout ») : deux cases par ligne, qui se suivent, le libellé au-dessus. Un groupe
    de cases (« Qui signe », « Taux AT/MP ») pose son sous-titre sur une ligne, puis ses cases se suivent dans la même
    grille ; ce qu'il dit sous lui prend la ligne. Un groupe d'une seule case n'en est pas un : la case prend son nom. */
-.e-cases > .case:has(> .case-parties > .partie + .partie), .e-cases > .case:has(> .case-parties > .partie + .partie) > .case-parties { display: contents; }
-.e-cases > .case:has(> .case-parties > .partie + .partie) > :not(.case-parties) { grid-column: 1 / -1; }
+.e-cases:not(.fiche-cases) > .case:has(> .case-parties > .partie + .partie), .e-cases:not(.fiche-cases) > .case:has(> .case-parties > .partie + .partie) > .case-parties { display: contents; }
+.e-cases:not(.fiche-cases) > .case:has(> .case-parties > .partie + .partie) > :not(.case-parties) { grid-column: 1 / -1; }
 .e-cases .case-parties > .partie { min-width: 0; }
 .e-cases .case-parties > .partie:has(input[type=text], select, textarea) { display: flex; flex-direction: column; align-items: stretch; gap: 3px; }
 .e-cases .case-parties > .partie:has(textarea) { grid-column: 1 / -1; }
@@ -1800,27 +1801,11 @@ section.bloc > .encart { margin-bottom: 10px; }
 .e-imprevus:empty { display: none; }
 .e-imprevus { margin-top: 8px; }
 .engagement.validee > .e-imprevus { margin: 0; padding: 0 16px 10px; }
-.imprevu { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px;
-           padding: 6px 10px; margin-top: 4px; font-size: var(--t-detail);
-           background: var(--fond); border-radius: var(--rayon); }
-.imprevu-quoi { flex: 1 1 16rem; min-width: 0; }
-.imprevu-quoi .discret { margin-left: 6px; }
-.imprevu-gestes { display: flex; gap: 12px; }
-.imprevu-gestes .lien, .imprevu-jours .lien { font-size: var(--t-detail); }
-.imprevu-jours, .imprevu-parti { flex-basis: 100%; color: var(--texte); }
-.imprevu-jours { color: var(--texte); }
-.imprevu-jours .lien { margin-left: 2px; }
-.imprevu-parti .pastille { font-size: var(--t-detail); }
 /* Ce qui est dû, dans la colonne du mois. */
 #dus:empty { display: none; }
-/* Les boîtes des imprévus : oui ou non. */
-.oui-non { display: flex; gap: 18px; margin-top: 4px; }
 /* Le dossier du salarié. */
 .fiche-imprevus:empty { display: none; }
-.fiche-imprevus { margin: 6px 0 14px; }
-.fiche-imprevus-tete { display: flex; align-items: baseline; gap: 14px; }
-.fiche-imprevus-tete h3 { margin: 0; }
-.fiche-imprevus-tete .lien { font-size: var(--t-detail); color: var(--discret); }
+.fiche-imprevus { margin-bottom: calc(2 * var(--pas)); }
 
 /* UNE DATE SE TAPE OU SE CHOISIT, PARTOUT : un clic à gauche de la case y pose le clavier, un clic sur son tiers droit
    ouvre le calendrier du navigateur (son icône, élargie : plus besoin de la viser). Le calendrier ouvert prend le
