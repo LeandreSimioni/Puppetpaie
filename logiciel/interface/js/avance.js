@@ -3167,7 +3167,7 @@ function poserLEcranRendu(cible, r, relire) {
   const aCote = g && g.precise_par ? (r.cases || []).find((c) => c.cle === g.precise_par) : null;
   const lesAutres = aCote ? r.cases.filter((c) => c !== aCote) : r.cases;
   const lesCases = () => (disposition.blocs_replies ? blocsReplies(lesAutres, disposition.blocs_replies.chercher)
-    : casesDeLaFiche({ cases: lesAutres, historique: r.historique || [] }, {}, disposition.en_tableau));
+    : casesDeLaFiche({ cases: lesAutres, historique: r.historique }, {}, disposition.en_tableau));
   const rangeeDuBouton = !g ? "" : `<div class="actions"><button class="primaire" data-enregistrer>${echapper(g.libelle)}</button>${aCote ? `<div class="a-cote">${caseDeRoute(aCote)}</div>` : ""}</div>`;
   // Ce qui s'insère dans le texte qu'on écrit (`a_inserer`) : une colonne à côté des cases, ses marqueurs lus à
   // l'ouverture de l'écran, où ils se voient (`marqueursAInserer`).
@@ -3442,7 +3442,7 @@ function rangerLesColonnes(bloc, t) {
 /** L'HISTORIQUE D'UNE FICHE (`historique` de la route `fiche`) : replié, une rangée par valeur de chaque case datée, en
  *  mots, celle d'aujourd'hui en gras. Rien quand aucune case n'a changé. */
 function historiqueDeLaFiche(h) {
-  if (!h.length) return "";
+  if (!h || !h.length) return "";
   return `<details class="champ historique-fiche">
     <summary>${echapper(motDe("historique_titre"))} ${infoDuChamp(motDe("historique_fiche"))}</summary>
     <div class="histoire">${h.map((t) => t.valeurs.map((e) => `
@@ -3522,7 +3522,7 @@ function poserLaFiche(cible, f) {
     const ouverts = avances().map((d) => !!d && d.open);
     cible.innerHTML = f.categories.map((k) => {
       const cases = f.cases.filter((c) => k.cases.includes(c.cle));
-      const historique = f.historique.filter((h) => k.cases.includes(h.champ));
+      const historique = (f.historique || []).filter((h) => k.cases.includes(h.champ));
       return `<section${k.nom ? ` data-categorie="${echapper(k.nom)}"` : ""}>${k.nom ? `<h2>${echapper(k.nom)}</h2>` : ""}${casesDeLaFiche(
         { cases, historique, avance_ouvert: k.avance_ouvert, avance: k.avance }, cible.depart)}</section>`;
     }).join("");
