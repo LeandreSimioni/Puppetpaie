@@ -861,7 +861,8 @@ pub(crate) fn dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: 
         let mut dites = BTreeSet::new();
         let fiches: Vec<_> = sans.iter().filter(|p| lisible(p).is_ok() && dites.insert(p.salarie.id.clone())).map(|p| declarations::dpae::fiche_a_juger(&p.salarie)).collect();
         let mut illisibles: Vec<Echec> = sans.iter().filter_map(|p| lisible(p).err()).collect();
-        illisibles.dedup_by(|a, b| a.phrase == b.phrase);
+        let mut phrases = BTreeSet::new();
+        illisibles.retain(|e| phrases.insert(e.phrase.clone()));
         let manques = droit::cases_des_fiches::manques_dits(droit::cases_des_fiches::ActeExigeant::Dpae, &fiches, &[])?;
         let manques = manques.map(|(cases, dit)| cases.refus(Classe::CaseExigee, format!("En attente, il manque {}.", dit)));
         Ok(manques.into_iter().chain(illisibles.into_iter().map(en_attente)).collect())

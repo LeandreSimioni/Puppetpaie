@@ -11,7 +11,10 @@ function dessinerHistorique() {
 /** Le mois de `charge` (celle de la route `historique-mois`) déplié dans l'Historique, puis la partie qu'elle dit : depuis
  *  l'étape d'un mois (« Voir le bilan… »). */
 async function ouvrirMoisHistorique(charge) {
-  document.querySelector('.onglets button[data-vue="historique"]').click();
+  const onglet = document.querySelector('.onglets button[data-vue="historique"]');
+  // Le clic demande d'abord si l'on quitte sa saisie : on attend sa fin, puis l'écran qu'il pose.
+  await onglet.onclick({ isTrusted: false });
+  if (!onglet.classList.contains("actif")) return;
   const cible = document.getElementById("historique-ecran");
   await cible.pose;
   const mois = charge.mois;
