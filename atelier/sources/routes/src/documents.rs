@@ -362,6 +362,7 @@ pub(crate) fn bulletin_en_clair(ctx: &Contexte, p: &engagement::calcul::Paie, im
     use socle::ecran::{ColonneRendue, RangeeRendue, SorteDeRangee};
     use socle::grandeurs::Montant;
     let pile = engagement::calcul::pile_de_la_paie(ctx, p)?;
+    let annee = p.engagement.periode_payee()?.fin().annee();
     let du_contrat = engagement::calcul::garanties_de_prevoyance(ctx, p)?.into_iter().chain([droit::forme_bareme::MUTUELLE]).collect::<Vec<_>>();
     let euros = |m: Montant| (!m.est_nul()).then(|| socle::texte::euros(m));
     let taux = |t: socle::grandeurs::Taux| format!("{} %", socle::texte::taux_au_millieme(t));
@@ -386,11 +387,11 @@ pub(crate) fn bulletin_en_clair(ctx: &Contexte, p: &engagement::calcul::Paie, im
         };
         RangeeRendue::de(SorteDeRangee::Detail, vec![Some(l.libelle.clone()), base, ts, euros(l.montant_sal), tp, euros(l.montant_pat)])
     };
-    // Ce qui fonde un taux, tel qu'une compagnie de sa convention le lit (`Fondement::pour_la_convention`) ; le passage d'une
+    // Ce qui fonde un taux l'annee de la paie, tel qu'une compagnie de sa convention le lit (`Fondement::pour_la_convention`) ; le passage d'une
     // autre convention se dit tel.
     let ce_qui_fonde = |f: &droit::source::Fondement| {
         let lus = f.pour_la_convention(ctx.entreprise.idcc.dite());
-        let textes = lus.sources().iter().map(|s| s.recopie()).collect::<Vec<_>>().join("\n");
+        let textes = droit::source::Source::de_l_annee(lus.sources(), annee).iter().map(|s| s.recopie()).collect::<Vec<_>>().join("\n");
         match lus {
             droit::source::PassagesLus::SesTextes(_) => textes,
             droit::source::PassagesLus::DUneAutreConvention(_) => format!("D'une autre convention :\n{}", textes),

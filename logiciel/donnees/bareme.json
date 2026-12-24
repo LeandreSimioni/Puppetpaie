@@ -3036,18 +3036,21 @@
         "sources": [
           {
             "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
+            "annee": 2026,
             "emetteur": "audiens",
             "article": "Paramètres 2026, p. 4, l. 205",
             "citation": "Non cadres           0,12%               0,34%                       0,77%                      0,12%                1,11%"
           },
           {
             "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
+            "annee": 2026,
             "emetteur": "audiens",
             "article": "Paramètres Audiens 2026, p. 4",
             "citation": "La base de calcul de ces cotisations est le salaire brut dans la limite de la tranche A journalière."
           },
           {
             "fichier": "atelier/reference/sources/audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt",
+            "annee": 2027,
             "emetteur": "audiens",
             "article": "Paramètres Audiens 2027, p. 4, prévoyance et santé des intermittents non cadres",
             "citation": "Non cadres 0,265% 0,485% 0,77% 0,265% 1,255%"
@@ -4470,18 +4473,21 @@
         "sources": [
           {
             "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
+            "annee": 2026,
             "emetteur": "audiens",
             "article": "Paramètres 2026, p. 4, prévoyance et santé des intermittents non cadres (0,12 + 0,34 + 0,77 = 1,23)",
             "citation": "Non cadres           0,12%               0,34%                       0,77%                      0,12%                1,11%"
           },
           {
             "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+            "annee": 2026,
             "emetteur": "audiens",
             "article": "fiche 139, groupe prévoyance ETAM, 2026",
             "citation": "<Taux>1.2300</Taux>"
           },
           {
             "fichier": "atelier/reference/sources/audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt",
+            "annee": 2027,
             "emetteur": "audiens",
             "article": "Paramètres Audiens 2027, p. 4, prévoyance et santé des intermittents non cadres",
             "citation": "Non cadres 0,265% 0,485% 0,77% 0,265% 1,255%"
@@ -4607,6 +4613,7 @@
           "sources": [
             {
               "fichier": "atelier/reference/sources/audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt",
+              "annee": 2027,
               "emetteur": "audiens",
               "article": "Paramètres Audiens 2027, p. 4, prévoyance et santé des intermittents non cadres",
               "citation": "Non cadres 0,265% 0,485% 0,77% 0,265% 1,255%"
@@ -5869,18 +5876,21 @@
             "sources": [
               {
                 "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
+                "annee": 2026,
                 "emetteur": "audiens",
                 "article": "Paramètres 2026 p. 4, prévoyance et santé des intermittents",
                 "citation": "Non cadres           0,12%               0,34%                       0,77%                      0,12%                1,11%"
               },
               {
                 "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+                "annee": 2026,
                 "emetteur": "audiens",
                 "article": "groupe prévoyance ETAM",
                 "citation": "<Taux>1.2300</Taux>"
               },
               {
                 "fichier": "atelier/reference/sources/audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt",
+                "annee": 2027,
                 "emetteur": "audiens",
                 "article": "Paramètres Audiens 2027, p. 4, prévoyance et santé des intermittents non cadres",
                 "citation": "Non cadres 0,265% 0,485% 0,77% 0,265% 1,255%"
@@ -7011,18 +7021,21 @@
             "sources": [
               {
                 "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
+                "annee": 2026,
                 "emetteur": "audiens",
                 "article": "Paramètres 2026, p. 4, prévoyance et santé des intermittents non cadres (0,12 + 0,34 + 0,77 = 1,23)",
                 "citation": "Non cadres           0,12%               0,34%                       0,77%                      0,12%                1,11%"
               },
               {
                 "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+                "annee": 2026,
                 "emetteur": "audiens",
                 "article": "fiche 139, groupe prévoyance ETAM, 2026",
                 "citation": "<Taux>1.2300</Taux>"
               },
               {
                 "fichier": "atelier/reference/sources/audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt",
+                "annee": 2027,
                 "emetteur": "audiens",
                 "article": "Paramètres Audiens 2027, p. 4, prévoyance et santé des intermittents non cadres",
                 "citation": "Non cadres 0,265% 0,485% 0,77% 0,265% 1,255%"
@@ -7819,12 +7832,14 @@
             "sources": [
               {
                 "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
+                "annee": 2026,
                 "emetteur": "audiens",
                 "article": "Paramètres 2026, p. 4, prévoyance et santé des intermittents cadres",
                 "citation": "Cadres 0,12% 0,88% 0,81% 0,12% 1,69%"
               },
               {
                 "fichier": "atelier/reference/sources/audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt",
+                "annee": 2027,
                 "emetteur": "audiens",
                 "article": "Paramètres Audiens 2027, p. 4, prévoyance et santé des intermittents cadres",
                 "citation": "Cadres 0,265% 1,025% 0,81% 0,265% 1,835%"
@@ -7980,12 +7995,14 @@
           "sources": [
             {
               "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
+              "annee": 2026,
               "emetteur": "audiens",
               "article": "Paramètres 2026, p. 4, prévoyance et santé des intermittents cadres (0,12 + 0,88 + 0,81 = 1,81)",
               "citation": "Cadres           0,12%               0,88%                       0,81%                      0,12%                1,69%"
             },
             {
               "fichier": "atelier/reference/sources/audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt",
+              "annee": 2027,
               "emetteur": "audiens",
               "article": "Paramètres Audiens 2027, p. 4, prévoyance et santé des intermittents cadres (0,265 + 1,025 + 0,81 = 2,10)",
               "citation": "Cadres 0,265% 1,025% 0,81% 0,265% 1,835%"
@@ -8069,12 +8086,14 @@
             "sources": [
               {
                 "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
+                "annee": 2026,
                 "emetteur": "audiens",
                 "article": "Paramètres 2026, p. 4, prévoyance et santé des intermittents cadres (0,12 + 0,88 + 0,81 = 1,81)",
                 "citation": "Cadres           0,12%               0,88%                       0,81%                      0,12%                1,69%"
               },
               {
                 "fichier": "atelier/reference/sources/audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt",
+                "annee": 2027,
                 "emetteur": "audiens",
                 "article": "Paramètres Audiens 2027, p. 4, prévoyance et santé des intermittents cadres (0,265 + 1,025 + 0,81 = 2,10)",
                 "citation": "Cadres 0,265% 1,025% 0,81% 0,265% 1,835%"
@@ -14327,12 +14346,14 @@
                         },
                         {
                           "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
+                          "annee": 2026,
                           "emetteur": "audiens",
                           "article": "Paramètres Audiens 2026, p. 4, cadres",
                           "citation": "Cadres 0,12% 0,88% 0,81% 0,12% 1,69%"
                         },
                         {
                           "fichier": "atelier/reference/sources/audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt",
+                          "annee": 2027,
                           "emetteur": "audiens",
                           "article": "Paramètres Audiens 2027, p. 4, prévoyance et santé des intermittents cadres",
                           "citation": "Cadres 0,265% 1,025% 0,81% 0,265% 1,835%"
@@ -14984,18 +15005,21 @@
                   "sources": [
                     {
                       "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
+                      "annee": 2026,
                       "emetteur": "audiens",
                       "article": "Paramètres 2026, p. 4, l. 206",
                       "citation": "Cadres               0,12%               0,88%                       0,81%                      0,12%                1,69%"
                     },
                     {
                       "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+                      "annee": 2026,
                       "emetteur": "audiens",
                       "article": "fiche 139, CADRE ET ASSIMILES PREVOYANCE, 2026",
                       "citation": "<Taux>1.8100</Taux>"
                     },
                     {
                       "fichier": "atelier/reference/sources/audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt",
+                      "annee": 2027,
                       "emetteur": "audiens",
                       "article": "Paramètres Audiens 2027, p. 4, prévoyance et santé des intermittents cadres",
                       "citation": "Cadres 0,265% 1,025% 0,81% 0,265% 1,835%"

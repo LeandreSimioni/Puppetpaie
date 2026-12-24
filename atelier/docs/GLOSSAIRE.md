@@ -475,7 +475,8 @@ lisent au-dessus du type, dans le code.
 | ce que paie une période d'un mois coupé : ses jours, son salaire, sa durée du travail | `engagement::periodes::TermesDUnePeriode` | `engagement/src/periodes.rs` |
 | lignes que le moteur tire du mois d'un contrat payé au mois, celles d'une période à part | `engagement::conges::LignesDUnMois` | `engagement/src/conges.rs` |
 | heures en plus qu'une carte dit d'une période | `engagement::heures_en_plus::HeuresFaites` | `engagement/src/heures_en_plus.rs` |
-| heures supplémentaires de la semaine d'une carte, telles que le moteur les pose | `engagement::heures_en_plus::DeLaSemaine` | `engagement/src/heures_en_plus.rs` |
+| règle des heures supplémentaires d'un salarié payé par ses lignes d'heures : la durée légale, les paliers de la convention ou de la loi | `droit::heures_en_plus::RegleDeLaSemaine` | `droit/src/heures_en_plus.rs` |
+| heures supplémentaires de la semaine d'une carte, telles que le moteur les pose | `engagement::heures_en_plus::DeLaSemaine`, `engagement::heures_en_plus::LigneDeLaSemaine` | `engagement/src/heures_en_plus.rs` |
 | paie de la semaine d'un salarié, telle que le décompte de ses heures supplémentaires la désigne et range ses heures un même jour | `engagement::heures_en_plus::PaieDeLaSemaine`, `engagement::heures_en_plus::Apport` | `engagement/src/heures_en_plus.rs` |
 | jour des lignes d'une carte | `engagement::amplitude::JourDeTravail` | `engagement/src/amplitude.rs` |
 | case d'un jour d'une ligne | `routes::mois::CaseDuJour` | `routes/src/mois.rs` |

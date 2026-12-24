@@ -8,7 +8,7 @@
    petit ni derrière une roue qui tourne sans dire pourquoi. UNE demande,
    `demarrage`, une route comme les autres (`etat_garde`) : tout ce que la page lit en
    s'ouvrant, juste — l'accueil, le mois à ouvrir et son écran,
-   l'échéancier, les rappels, ce qui manque pour démarrer, les conseils, la
+   les rappels, ce qui manque pour démarrer, les conseils, la
    mise à jour, les signalements. La page se peint d'un coup avec, et le
    voile s'en va. Ce qu'elle lit est écrit : chaque geste qui écrit l'a
    tenu à jour avant de rendre la main. La veille se lit à la fenêtre. */

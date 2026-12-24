@@ -211,6 +211,8 @@ pub struct Source {
     pub annexe: Option<crate::emplois::AnnexeChomage>,
     /// L'article d'un code que la source cite, sur Legifrance : il fait le nom du passage et son adresse.
     pub legifrance: Option<crate::dila::ArticleDeLegifrance>,
+    /// L'annee dont le texte dit les taux, quand un autre en dit ceux d'une annee suivante (`Source::de_l_annee`).
+    pub annee: Option<socle::mois::Annee>,
 }
 
 /// UNE SOURCE TELLE QU'ELLE S'ECRIT, avant que son texte et son article ne soient dits une seule fois (`Source`) : un
@@ -226,12 +228,14 @@ struct SourceLue {
     annexe: Option<crate::emplois::AnnexeChomage>,
     legifrance: Option<crate::dila::ArticleDeLegifrance>,
     idcc: Option<crate::fiche::Idcc>,
+    annee: Option<socle::mois::Annee>,
 }
 
 impl TryFrom<SourceLue> for Source {
     type Error = FauteDeSource;
     fn try_from(l: SourceLue) -> Result<Self, FauteDeSource> {
-        Source::de(l.fichier, l.emetteur, l.article, l.citation, l.annexe, l.legifrance, l.idcc)
+        let annee = l.annee;
+        Ok(Source { annee, ..Source::de(l.fichier, l.emetteur, l.article, l.citation, l.annexe, l.legifrance, l.idcc)? })
     }
 }
 
@@ -262,7 +266,14 @@ impl Source {
             },
             (None, None) => return Err(FauteDeSource::SourceIncomplete),
         };
-        Ok(Source { texte, emetteur, citation, annexe, legifrance })
+        Ok(Source { texte, emetteur, citation, annexe, legifrance, annee: None })
+    }
+
+    /// CELLES QUI DISENT LE TAUX DE L'ANNEE `annee` : les textes sans annee, et, de ceux qui en ont une, les derniers
+    /// parus pour cette annee-la ou avant.
+    pub fn de_l_annee<'a>(sources: &[&'a Source], annee: socle::mois::Annee) -> Vec<&'a Source> {
+        let derniere = sources.iter().filter_map(|s| s.annee).filter(|a| *a <= annee).max();
+        sources.iter().copied().filter(|s| s.annee.is_none() || s.annee == derniere).collect()
     }
 
     /// La convention dont le texte est (son IDCC), s'il est d'une convention qui en a un : celle d'un article du texte

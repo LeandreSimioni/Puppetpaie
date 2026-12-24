@@ -476,6 +476,25 @@
           },
           "annexe": "2",
           "amplitude_deduite": true
+        },
+        {
+          "article": "annexe 3, titre VII, art. 7.2",
+          "quoi": "Les heures supplémentaires de la filière salle et restauration des cabarets.",
+          "note": "Les métiers sont ceux du tableau de l'art. 7.4 (KALIARTI000028157811) que le catalogue porte. Le contingent de 250 heures n'est pas porté : aucun calcul ne le lit pour un contrat payé à l'heure.",
+          "source": {
+            "idcc": "3090",
+            "emetteur": "convention",
+            "article": "KALIARTI000028157809",
+            "citation": "les heures effectuées entre la 36e et la 39e heure sont majorées de 10 % ; – les heures effectuées entre la 40e et la 43e heure sont majorées de 20 % ; – les heures effectuées à partir de la 44e heure sont majorées de 50 %."
+          },
+          "annexe": "3",
+          "metiers": ["CAT-DIRECTEUR-DE-SALLE-RESTAURATION", "CAT-PREMIER-MAITRE-D-HOTEL", "CAT-CHEF-DE-CUISINE", "CAT-MAITRE-D-HOTEL", "CAT-CHEF-BARMAN", "CAT-SOMMELIER", "CAT-RESPONSABLE-QUALITE-CUISINE", "CAT-CHEF-PATISSIER", "CAT-CHEF-DE-PARTIE", "CAT-SOUS-CHEF-DE-CUISINE", "CAT-CHEF-DE-RANG", "CAT-BARMAN", "CAT-CUISINIER", "CAT-PATISSIER", "CAT-SAUCIER", "CAT-ECAILLER", "CAT-CAISSIER-EN-SALLE", "CAT-SERVEUR", "CAT-COMMIS-DE-CUISINE", "CAT-COMMIS-DE-SALLE", "CAT-COMMIS-DE-BAR", "CAT-CAVISTE", "CAT-PLONGEUR", "CAT-CHASSEUR", "CAT-VOITURIER", "CAT-PORTIER", "CAT-PHYSIONOMISTE", "CAT-AGENT-DE-VESTIAIRE", "CAT-HOTE-D-ACCUEIL"],
+          "paliers": [
+            { "heures": 4, "majoration": 10 },
+            { "heures": 4, "majoration": 20 },
+            { "heures": null, "majoration": 50 }
+          ],
+          "amplitude_deduite": false
         }
       ]
     },

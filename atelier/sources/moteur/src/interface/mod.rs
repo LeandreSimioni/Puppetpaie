@@ -284,7 +284,7 @@ struct ChargeJour {
 }
 
 /// UNE ROUTE QUE LA LIGNE DE COMMANDE A FAIT SERVIR PAR LA FENETRE (`Fenetre::de_la_ligne_de_commande`), qu'elle lise ou
-/// qu'elle ecrive : la page la lit (`servies`) et la montre comme apres son propre clic sur ce geste (`js/carte.js`,
+/// qu'elle ecrive : la page la lit (`servies`) et la montre comme apres son propre clic sur ce geste (`js/servies.js`,
 /// `montrerLaRouteServie`). La charge est sans ses secrets (`routes::demande_d_un_programme`).
 #[derive(Clone, Serialize)]
 struct RouteServie {

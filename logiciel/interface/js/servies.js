@@ -30,12 +30,15 @@ const MONTRER = {
   deplie: async (x) => {
     if (await quitterPourLaPage(x)) await deplierJusquA(x);
   },
-  // DÉJÀ OUVERTE, ON Y REVIENT : celles qui sont posées sur elle se ferment, et elle dit la réponse neuve.
+  // DÉJÀ OUVERTE, ON Y REVIENT : ce qui est posé sur elle se ferme (une saisie s'y demande), et elle dit la réponse
+  // neuve. Mise de côté sans rien dessus (un lien suivi depuis elle), elle s'ouvre de nouveau.
   boite: async (x) => {
     const lecture = lectureDuRang(x);
-    const elle = BOITES_OUVERTES.find((b) => b.lecture === lecture);
+    const elle = BOITES_OUVERTES.findLast((b) => b.lecture === lecture);
     if (!elle) return ouvrirLEcranEnBoite({ route: x.route, charge: x.charge }, { lu: x.r });
-    if (await quitterLesBoites(() => BOITES_OUVERTES.at(-1) === elle)) elle.poser(x.r);
+    if (!(await quitterLesBoites(() => elle.cible.isConnected))) return;
+    if (elle.cible.isConnected) return elle.poser(x.r);
+    await ouvrirLEcranEnBoite({ route: x.route, charge: x.charge }, { lu: x.r });
   },
   piece: async (x) => {
     if (!(await quitterPourLaPage(x))) return;
@@ -89,19 +92,25 @@ async function relireCeQuiEstOuvert(x) {
 }
 
 /** LA PORTE D'UNE PLACE (`data-place`, le nom que la fiche de la route donne à son écran) : l'onglet ou la page du
- *  menu qui l'ouvre. Les trois fiches (« Configuration › Employeur, Salariés, Spectacles ») : celle que la charge nomme (`nom`), sinon celle qui est ouverte. */
+ *  menu qui l'ouvre. Les trois fiches (« Configuration › Employeur, Salariés, Spectacles ») : celle que la charge nomme
+ *  (`nom`), sinon celle qui est ouverte. */
 function porteDeLaPlace(place, charge) {
-  const portes = [...document.querySelectorAll("[data-place]")].filter((p) => place.startsWith(p.dataset.place));
-  return portes.find((p) => charge.nom && p.dataset.fiche === charge.nom) || portes.find((p) => p.classList.contains("actif")) || portes[0];
+  const toutes = [...document.querySelectorAll("[data-place]")];
+  const portes = toutes.filter((p) => place.startsWith(p.dataset.place));
+  const nommee = portes.some((p) => p.dataset.fiche) && toutes.find((p) => charge.nom && p.dataset.fiche === charge.nom);
+  return nommee || portes.find((p) => p.classList.contains("actif")) || portes[0];
 }
 
 /** Cette porte mène à une page (un onglet, une page du menu) ; le bandeau et « Un problème, une idée ? » sont toujours là. */
 const meneAUnePage = (porte) => !!porte && !!(porte.dataset.vue || porte.dataset.fiche);
 
+/** Un mois tel qu'une charge l'écrit ; un autre texte se refuse par la route, et la page reste à son mois. */
+const MOIS_ECRIT = /^\d{4}-(0[1-9]|1[0-2])$/;
+
 /** ALLER À LA PLACE D'UNE ROUTE, comme d'un clic sur son onglet, puis sur sa page du menu ; le mois que la charge nomme
  *  (`mois`), comme d'un choix dans le mois ; la fiche qu'elle nomme (`nom`, `cle`), comme d'un clic dans sa liste. Les
- *  boîtes ouvertes se quittent d'abord. Rend vrai si la page a changé d'écran : il se dessine alors lui-même ; `null` si
- *  l'on a choisi de rester avec sa saisie. */
+ *  boîtes ouvertes se quittent d'abord. Rend vrai si l'écran où l'on arrive se dessine de lui-même (le mois affiché, où
+ *  l'on revient, garde ses cartes) ; `null` si l'on a choisi de rester avec sa saisie. */
 async function allerALaPlace(place, charge) {
   const porte = porteDeLaPlace(place, charge);
   if (!meneAUnePage(porte)) return false;
@@ -118,12 +127,12 @@ async function allerALaPlace(place, charge) {
     return true;
   }
   const autreOnglet = !porte.classList.contains("actif");
-  const autreMois = porte.dataset.vue === "paie" && typeof charge.mois === "string" && charge.mois !== MOIS_AFFICHE;
+  const autreMois = porte.dataset.vue === "paie" && typeof charge.mois === "string" && charge.mois !== MOIS_AFFICHE && MOIS_ECRIT.test(charge.mois);
   if (!autreOnglet && !autreMois) return false;
   if (!(await partir())) return null;
   if (autreOnglet) porte.click();
   if (autreMois) allerAuMois(charge.mois);
-  return true;
+  return autreMois || porte.dataset.vue !== "paie";
 }
 
 /** LIRE CE QU'UNE PAGE MONTRE, C'EST Y REVENIR : les boîtes ouvertes sur elle se quittent. Rend faux si l'on reste dans

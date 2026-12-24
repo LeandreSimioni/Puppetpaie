@@ -13,7 +13,7 @@ let FERMETURE_BOITE = null;
 let CLIC_DEHORS = null;
 function ouvrirBoite(html, auFermer) {
   // Une boîte s'ouvre en haut : son titre, ce qu'elle dit d'abord ; elle ne garde pas où l'on était dans la précédente.
-  document.getElementById("boite").innerHTML = html && chevronDeLaBoite() + html;
+  document.getElementById("boite").innerHTML = chevronDeLaBoite() + html;
   document.getElementById("boite").scrollTop = 0;
   document.getElementById("voile").classList.remove("cachee");
   FERMETURE_BOITE = auFermer || null;

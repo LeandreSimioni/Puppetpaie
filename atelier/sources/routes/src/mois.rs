@@ -3903,32 +3903,29 @@ fn ligne_posee(m: &LignePaie, a: &droit::clauses::AmplitudeJournaliere) -> R<Lig
     })
 }
 
-/// CE QUE LE MOTEUR POSE SOUS UNE LIGNE D'HEURES DES HEURES SUPPLEMENTAIRES DE LA SEMAINE (`LignePosee`), sous la loi
-/// `s` qui les majore : une ligne `m` de leur majoration, a un palier, ou la majoration d'amplitude qui s'en deduit
+/// CE QUE LE MOTEUR POSE SOUS UNE LIGNE D'HEURES DES HEURES SUPPLEMENTAIRES DE LA SEMAINE (`LignePosee`), au-dela de la
+/// duree legale `seuil` : une ligne `l` de leur majoration, a un palier, ou la majoration d'amplitude qui s'en deduit
 /// (`engagement::heures_en_plus::de_la_semaine`) ; ce qu'elle dit et son montant, au centime comme la paie le pose, ote
 /// du brut pour la majoration deduite.
-fn ligne_posee_de_la_semaine(m: &LignePaie, s: &droit::permanents::HeuresSupplementaires) -> R<LignePosee> {
+fn ligne_posee_de_la_semaine(l: &engagement::heures_en_plus::LigneDeLaSemaine, seuil: socle::grandeurs::Heures) -> R<LignePosee> {
     use engagement::ligne::PaiementDeLigne;
-    let LignePaie::Composee(c) = m else {
+    let LignePaie::Composee(c) = &l.ligne else {
         return Err(socle::refus!(socle::du_logiciel!("Une ligne des heures supplémentaires n'est pas une ligne composée.")));
     };
     let montant = c.paiement.montant().au_centime();
-    if c.rubrique == engagement::heures_en_plus::AMPLITUDE_DEDUITE {
+    let Some(majoration) = l.majoration else {
         return Ok(LignePosee { dit: "Majoration d'amplitude déduite des heures supplémentaires".into(), montant: -montant });
-    }
-    let PaiementDeLigne::HeuresMajorees(heures, taux, part) = c.paiement else {
+    };
+    let PaiementDeLigne::HeuresMajorees(heures, taux, _) = c.paiement else {
         return Err(socle::refus!(socle::du_logiciel!("Une ligne des heures supplémentaires ne paie pas des heures majorées.")));
     };
-    let Some(p) = [&s.paliers_hebdomadaires.0, &s.paliers_hebdomadaires.1].into_iter().find(|p| p.majoration.en_coefficient() == part) else {
-        return Err(socle::refus!(socle::du_logiciel!("Une ligne des heures supplémentaires n'a la majoration d'aucun palier.")));
-    };
-    let pourcentage = socle::texte::virgule(socle::grandeurs::sans_zero(p.majoration));
+    let pourcentage = socle::texte::virgule(socle::grandeurs::sans_zero(majoration));
     let h = |x: socle::grandeurs::Heures| socle::texte::virgule(socle::grandeurs::sans_zero(x));
     Ok(LignePosee {
         dit: format!(
             "Heures supplémentaires majorées de {} % (au-delà de {} h dans la semaine) : {} h × {} × {} %",
             pourcentage,
-            h(s.duree_legale_hebdomadaire),
+            h(seuil),
             h(heures),
             socle::texte::euros_du_taux(taux),
             pourcentage
@@ -4094,8 +4091,8 @@ fn lignes_ou_leur_faute(
             au_dela = engagement::amplitude::jours_au_dela(&avec, a);
         }
         if let Some(s) = engagement::heures_en_plus::de_la_semaine(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), cartes, rang, &avec, mois).map_err(de_la_carte)? {
-            for (k, m) in &s.lignes {
-                posees.entry(*k).or_default().push(ligne_posee_de_la_semaine(m, &s.loi).map_err(de_la_carte)?);
+            for l in &s.lignes {
+                posees.entry(l.sous).or_default().push(ligne_posee_de_la_semaine(l, s.seuil).map_err(de_la_carte)?);
             }
         }
     }

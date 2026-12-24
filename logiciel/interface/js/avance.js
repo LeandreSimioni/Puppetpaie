@@ -2453,12 +2453,13 @@ function brancherLeFichier(bloc, f) {
  *  ou on ouvre le dossier ») : ce que la route en dit, ce qu'il faut en savoir, ce qui reste à régler et sa case
  *  (`encarts`), et ses deux gestes. */
 function proposerLeFichier(f) {
+  const dessous = mettreDeCote();
   ouvrirBoite(`<h3>${echapper(f.titre)}</h3>
     <p>${enPhrase(f.dit)}</p>
     ${(f.avec || []).map((a) => `<p>${enPhrase(a.dit)}</p>`).join("")}
     ${(f.a_savoir || []).map((a) => `<div class="encart info">${enPhrase(a)}</div>`).join("")}
     ${encarts(f.encarts || [])}
-    <div class="actions">${gestesDuFichier(f)}</div>`);
+    <div class="actions">${gestesDuFichier(f)}</div>`, dessous);
   brancherLeFichier(document.getElementById("boite"), f);
 }
 
@@ -2934,6 +2935,7 @@ async function ouvrirLEcranEnBoite(action, { quandEnregistre, lu, aLaPlace, quan
   };
   cible.relire = relire;
   posee.poser = poser;
+  posee.cible = cible;
   // Ce que la page de la boîte fait de ce qu'elle a enregistré (la suite d'un imprévu) ; sans elle, l'écran se repose.
   cible.quandEnregistre = quandEnregistre;
   // Ouverte d'un mois, l'étape d'un rang s'y fait, par-dessus ; sinon (la boîte de l'ouverture), elle mène à son mois

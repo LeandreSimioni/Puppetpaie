@@ -68,9 +68,10 @@ forme! {
 }
 
 forme! {
-    /// LES HEURES SUPPLEMENTAIRES DE LA SEMAINE qu'une annexe fixe a ses techniciens, quelle que soit la nature de leur
-    /// contrat, une par annexe avec son texte (`source`) : celles de la semaine civile au-dela de la duree legale, aux
-    /// taux de la loi (3090, annexe IV, art. 3.2.9 : « Les heures supplémentaires sont payées au taux majoré de 25 % de
+    /// LES HEURES SUPPLEMENTAIRES DE LA SEMAINE qu'une annexe fixe a ceux qui n'y sont pas artistes, quelle que soit la
+    /// nature de leur contrat, avec leur texte (`source`) : celles de la semaine civile au-dela de la duree legale, a ses
+    /// paliers (`paliers` : annexe III, titre VII, art. 7.2, pour les metiers de la salle et de la restauration,
+    /// `metiers`), ou, sans paliers a elle, aux taux de la loi (3090, annexe IV, art. 3.2.9 : « Les heures supplémentaires sont payées au taux majoré de 25 % de
     /// la 36e à la 43e heure et au taux de 50 % à compter de la 44e heure » ; annexe II, III.3, art. 3 : les memes que
     /// L3121-27 et L3121-36, `permanents::HeuresSupplementaires`, que la donnee ne recopie pas). Ce que l'annexe y
     /// ajoute : `amplitude_deduite`, la majoration des journees de grande amplitude de la semaine
@@ -80,22 +81,22 @@ forme! {
     pub struct HeuresSupplementairesDeLaSemaine {
         pub article: String,
         pub annexe: AnnexeConvention,
+        /// Les seuls metiers qu'elle vise ; absents, tous ceux de l'annexe.
+        pub metiers: Option<Vec<emplois::CodeEmploi>>,
+        /// Ses paliers, au-dela de la duree legale ; absents, ceux de la loi.
+        pub paliers: Option<socle::forme::AuMoinsUn<crate::permanents::PalierHebdomadaire>>,
         pub amplitude_deduite: bool,
     }
 }
 
 /// LES HEURES SUPPLEMENTAIRES DE LA SEMAINE (`HeuresSupplementairesDeLaSemaine`) qui visent un engagement de la compagnie
-/// (convention `idcc`, annexe `annexe` de sa fiche Employeur) dont la carte dit ce `statut` : celles que la convention
-/// fixe a cette annexe, pour un salarie qui n'est pas artiste (les titres III des annexes II et IV visent le personnel
-/// technique ; un artiste au cachet est paye au forfait, sans heure). `None` : la convention n'en fixe pas a cette
-/// annexe, l'annexe n'est pas dite, le salarie est artiste, ou son statut n'est pas encore dit.
-pub fn heures_supplementaires_de_la_semaine(idcc: Option<&Idcc>, annexe: Option<AnnexeConvention>, statut: Option<Statut>) -> R<Option<HeuresSupplementairesDeLaSemaine>> {
-    if statut != Some(Statut::Technicien) {
-        return Ok(None);
-    }
+/// (convention `idcc`, annexe `annexe` de sa fiche Employeur) pour un salarie qui n'est pas artiste, de metier
+/// `metier`. `None` : la convention n'en fixe pas a cette annexe ni a ce metier, ou l'annexe n'est pas dite ; celles de
+/// la convention entiere, sinon de la loi, valent alors (`heures_en_plus::RegleDeLaSemaine`, qui seule les appelle).
+pub(crate) fn heures_supplementaires_de_la_semaine(idcc: Option<&Idcc>, annexe: Option<AnnexeConvention>, metier: Option<&emplois::CodeEmploi>) -> R<Option<HeuresSupplementairesDeLaSemaine>> {
     let Some(annexe) = annexe else { return Ok(None) };
     let t = table()?;
-    Ok(t.convention(idcc).and_then(|c| c.heures_supplementaires_de_la_semaine.as_ref()).and_then(|l| l.iter().find(|h| h.annexe == annexe)).cloned())
+    Ok(t.convention(idcc).and_then(|c| c.heures_supplementaires_de_la_semaine.as_ref()).and_then(|l| l.iter().find(|h| h.annexe == annexe && h.metiers.as_ref().is_none_or(|v| metier.is_some_and(|m| v.contains(m))))).cloned())
 }
 
 forme! {

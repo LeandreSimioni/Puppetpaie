@@ -308,6 +308,27 @@ fn les_heures_supplementaires_de_la_semaine_d_un_technicien_moins_l_amplitude() 
     assert_eq!(montant(&paie["paie"]["brut"]), grandeur("959.04"), "{}", paie);
 }
 
+/// LES PALIERS DE L'ANNEE DE LA 1285 (VI.12 : 25 % « pour chacune des 80 premières heures supplémentaires », 50 % pour les
+/// suivantes) RANGENT LES HEURES DU MOIS L'UNE APRES L'AUTRE. FORTUNY, en CDDU, 9 h 30 par jour a 18 € du lundi au samedi,
+/// quatre semaines de novembre 2026 : 22 h au-dela de 35 par semaine, 88 en tout ; 80 x 18 x 25 % = 360 € et
+/// 8 x 18 x 50 % = 72 € ; brut 228 x 18 + 432 = 4 536 €.
+#[test]
+fn les_heures_supplementaires_d_un_technicien_de_la_1285_suivent_les_paliers_de_l_annee() {
+    let c = les_treteaux_et_leur_regisseur("heures_supplementaires_1285");
+    let idcc = json!([{"case": "idcc", "valeur": "1285"}, {"case": "annexe_convention", "valeur": null}]);
+    reussi(&route(&c, "enregistrer-fiche", json!({"nom": "entreprise", "cle": null, "confirme": true, "changements": idcc}), JOUR));
+    let jours: Vec<Value> = [2, 9, 16, 23].iter().flat_map(|l| (0..6).map(move |j| l + j)).map(|j| json!({"jour": format!("2026-11-{:02}", j), "quantite": {"heures": nombre("9.5")}})).collect();
+    let carte = json!({"salarie": "FORTUNY", "nature": "cddu_spectacle", "spectacle": "le-banc-des-menteurs",
+        "lignes": [{"rubrique": "heure", "quantite": {"heures": 228}, "taux": 18, "lieu": null, "dates": jours, "planning": []}]});
+    reussi(&valider(&c, "2026-11", None, &carte, JOUR));
+    let paie = paie_ecrite(&c, "2026-11", "FORTUNY", None);
+    let mut majorations: Vec<Montant> =
+        paie["paie"]["remuneration"].as_array().unwrap().iter().filter(|x| x["code"] == "majoration_heures_supplementaires").map(|x| montant(&x["montant"])).collect();
+    majorations.sort();
+    assert_eq!(majorations, vec![grandeur("72.00"), grandeur("360.00")], "{}", paie);
+    assert_eq!(montant(&paie["paie"]["brut"]), grandeur("4536.00"), "{}", paie);
+}
+
 /// LA SEMAINE PARTAGEE ENTRE DEUX CONTRATS NE PAIE SES HEURES SUPPLEMENTAIRES QU'UNE FOIS (bug du 02/12/2026 : chaque paie
 /// comptait les heures de l'autre « avant » elle). FORTUNY, deux CDDU dans la semaine du 23/11/2026, 10 h par jour a
 /// 17,28 € : A du lundi au mercredi (30 h, aucune heure supplementaire ; amplitude 3 x 2 x 17,28 x 25 % = 25,92 €), B

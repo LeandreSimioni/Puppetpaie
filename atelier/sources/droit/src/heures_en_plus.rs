@@ -150,35 +150,89 @@ pub fn complementaires(idcc: Option<&crate::fiche::Idcc>, heures: Heures, contra
     Ok(r)
 }
 
-/// LES HEURES SUPPLEMENTAIRES DE LA SEMAINE QUE LA LOI MAJORE (`permanents::HeuresSupplementaires` : au-dela de la duree
-/// legale, L3121-27 et L3121-28, en deux paliers, L3121-36), celles que les annexes II et IV de la 3090 reprennent
-/// (`clauses::HeuresSupplementairesDeLaSemaine`).
-pub fn loi_de_la_semaine() -> R<crate::permanents::HeuresSupplementaires> {
-    Ok(loi()?.heures_supplementaires)
+/// LA REGLE DES HEURES SUPPLEMENTAIRES D'UN SALARIE DONT LES HEURES SONT SES LIGNES, un salarie qui n'est pas artiste :
+/// toute heure de sa semaine au-dela de la duree legale (L3121-27 et L3121-28), majoree au taux de la convention, a
+/// defaut a celui de la loi (L3121-33, I, 1° ; L3121-36). Un seul choix, dans cet ordre : ce que l'annexe de la
+/// compagnie fixe (`clauses::HeuresSupplementairesDeLaSemaine`), les paliers annuels de la convention (1285, VI.12),
+/// la loi.
+///
+/// Règle des heures supplémentaires d'un salarié payé par ses lignes d'heures : la durée légale au-delà de laquelle une
+/// heure de la semaine se majore, ses paliers (par rang dans la semaine, ou dans l'année), et si la majoration
+/// d'amplitude s'en déduit.
+#[derive(Debug, Clone)]
+pub struct RegleDeLaSemaine {
+    pub seuil: Heures,
+    paliers: PaliersDeLaSemaine,
+    pub amplitude_deduite: bool,
 }
 
-/// LES HEURES SUPPLEMENTAIRES D'UNE SEMAINE, par majoration, sous la loi `loi` (`loi_de_la_semaine`) : `heures` faites
-/// dans la semaine apres `avant` heures qui y prennent rang avant elles ; les heures de rang au-dela de la duree legale
-/// sont supplementaires, et chacune prend la majoration du palier ou tombe son rang (« de la 36e à la 43e heure », puis
-/// « à compter de la 44e heure »).
-pub fn de_la_semaine(loi: &crate::permanents::HeuresSupplementaires, avant: Heures, heures: Heures) -> Vec<Palier> {
-    let mut out = Vec::new();
-    let (debut, fin) = (avant, avant + heures);
-    let mut seuil = loi.duree_legale_hebdomadaire;
-    for p in [&loi.paliers_hebdomadaires.0, &loi.paliers_hebdomadaires.1] {
-        let haut = p.heures.map(|h| seuil + h);
-        let bas = debut.max(seuil);
-        let ici = match haut {
-            Some(haut) => fin.min(haut) - bas,
-            None => fin - bas,
-        };
-        ajouter(&mut out, ici, p.majoration);
-        match haut {
-            Some(haut) => seuil = haut,
-            None => break,
+/// Ce qui range une heure supplementaire dans son palier : son rang dans la semaine, ou dans l'annee de la convention.
+#[derive(Debug, Clone)]
+enum PaliersDeLaSemaine {
+    ParRangDansLaSemaine(Vec<crate::permanents::PalierHebdomadaire>),
+    ParRangDansLAnnee(crate::fiche::Idcc),
+}
+
+impl RegleDeLaSemaine {
+    /// Celle d'un salarie de statut `statut` et de metier `metier`, dans une compagnie de la convention `idcc` et de
+    /// l'annexe `annexe`. `None` : un artiste (au cachet, il est paye au forfait, sans heure), ou un statut qui n'est pas
+    /// encore dit.
+    pub fn visant(
+        idcc: Option<&crate::fiche::Idcc>, annexe: Option<crate::fiche::AnnexeConvention>, statut: Option<crate::fiche::Statut>, metier: Option<&crate::emplois::CodeEmploi>,
+    ) -> R<Option<RegleDeLaSemaine>> {
+        if statut != Some(crate::fiche::Statut::Technicien) {
+            return Ok(None);
         }
+        let loi = loi()?.heures_supplementaires;
+        let seuil = loi.duree_legale_hebdomadaire;
+        let de_la_loi = || PaliersDeLaSemaine::ParRangDansLaSemaine(vec![loi.paliers_hebdomadaires.0.clone(), loi.paliers_hebdomadaires.1.clone()]);
+        if let Some(a) = crate::clauses::heures_supplementaires_de_la_semaine(idcc, annexe, metier)? {
+            let paliers = match a.paliers {
+                Some(p) => PaliersDeLaSemaine::ParRangDansLaSemaine(p.iter().cloned().collect()),
+                None => de_la_loi(),
+            };
+            return Ok(Some(RegleDeLaSemaine { seuil, paliers, amplitude_deduite: a.amplitude_deduite }));
+        }
+        let paliers = match idcc {
+            Some(i) if paliers_conventionnels(idcc)? => PaliersDeLaSemaine::ParRangDansLAnnee(i.clone()),
+            _ => de_la_loi(),
+        };
+        Ok(Some(RegleDeLaSemaine { seuil, paliers, amplitude_deduite: false }))
     }
-    out
+
+    /// Ses paliers comptent-ils les heures supplementaires de l'annee ?
+    pub fn par_annee(&self) -> bool {
+        matches!(self.paliers, PaliersDeLaSemaine::ParRangDansLAnnee(_))
+    }
+
+    /// Combien de `heures`, faites dans la semaine apres `avant` heures, y passent la duree legale.
+    pub fn au_dela(&self, avant: Heures, heures: Heures) -> Heures {
+        (avant + heures - avant.max(self.seuil)).max(Heures::ZERO)
+    }
+
+    /// LES HEURES SUPPLEMENTAIRES, par majoration, de `heures` faites dans la semaine apres `avant` heures qui y prennent
+    /// rang avant elles : chacune prend la majoration du palier ou tombe son rang (« de la 36e à la 43e heure », puis « à
+    /// compter de la 44e heure »), ou son rang dans l'annee, apres `deja` heures supplementaires.
+    pub fn majorees(&self, avant: Heures, heures: Heures, deja: Heures) -> R<Vec<Palier>> {
+        let paliers = match &self.paliers {
+            PaliersDeLaSemaine::ParRangDansLAnnee(idcc) => return Ok(supplementaires(Some(idcc), self.au_dela(avant, heures), Heures::ZERO, deja)?.paliers),
+            PaliersDeLaSemaine::ParRangDansLaSemaine(p) => p,
+        };
+        let mut out = Vec::new();
+        let fin = avant + heures;
+        let mut seuil = self.seuil;
+        for p in paliers {
+            let bas = avant.max(seuil);
+            let Some(h) = p.heures else {
+                ajouter(&mut out, fin - bas, p.majoration);
+                break;
+            };
+            let haut = seuil + h;
+            ajouter(&mut out, fin.min(haut) - bas, p.majoration);
+            seuil = haut;
+        }
+        Ok(out)
+    }
 }
 
 fn ajouter(v: &mut Vec<Palier>, heures: Heures, majoration: Taux) {
@@ -221,6 +275,29 @@ mod tests {
         // L3121-36, sans convention relevee (une compagnie sans IDCC).
         let r = supplementaires(None, h(12), h(3), Heures::ZERO).unwrap();
         assert_eq!(r.paliers, vec![Palier { heures: h(9), majoration: Taux::points(25) }, Palier { heures: h(3), majoration: Taux::points(50) }]);
+    }
+
+    #[test]
+    fn une_semaine_de_46_heures_se_majore_selon_la_convention_et_a_defaut_selon_la_loi() {
+        // 11 heures au-dela de 35. La loi (L3121-36), les annexes II et IV de la 3090, une annexe qui ne dit rien : 8 h a
+        // 25 %, 3 a 50 %. L'annexe III, art. 7.2, un barman : 4 a 10 %, 4 a 20 %, 3 a 50 %. La 1285, VI.12, apres 75 h
+        // dans l'annee : 5 a 25 %, 6 a 50 %. Un artiste : aucune.
+        use crate::fiche::{AnnexeConvention as A, Statut};
+        let idcc_3090 = crate::fiche::Idcc::lire("3090").unwrap();
+        let barman = crate::emplois::CodeEmploi::lire("CAT-BARMAN").unwrap();
+        let de = |idcc, annexe, metier| {
+            let r = RegleDeLaSemaine::visant(idcc, annexe, Some(Statut::Technicien), metier).unwrap().unwrap();
+            r.majorees(Heures::ZERO, h(46), h(75)).unwrap().iter().map(|p| (p.heures, p.majoration)).collect::<Vec<_>>()
+        };
+        let t = Taux::points;
+        let loi = vec![(h(8), t(25)), (h(3), t(50))];
+        for annexe in [None, Some(A::A1), Some(A::A2), Some(A::A3), Some(A::A4)] {
+            assert_eq!(de(Some(&idcc_3090), annexe, None), loi, "{:?}", annexe);
+        }
+        assert_eq!(de(None, None, None), loi);
+        assert_eq!(de(Some(&idcc_3090), Some(A::A3), Some(&barman)), vec![(h(4), t(10)), (h(4), t(20)), (h(3), t(50))]);
+        assert_eq!(de(Some(&crate::clauses::IDCC_CCNEAC), None, None), vec![(h(5), t(25)), (h(6), t(50))]);
+        assert!(RegleDeLaSemaine::visant(None, None, Some(Statut::Artiste), None).unwrap().is_none());
     }
 
     #[test]

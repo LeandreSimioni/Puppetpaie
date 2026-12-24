@@ -85,4 +85,6 @@ fn un_argent_garde_ne_se_verse_pas_une_seconde_fois() {
     let janvier = virements("2027-01");
     let vire: Montant = janvier["sections"].as_array().into_iter().flatten().flat_map(|s| s["lignes"].as_array().into_iter().flatten()).filter_map(|l| l["net_paye"].as_str()).map(grandeur::<Montant>).sum();
     assert_eq!(vire, Montant::ZERO, "janvier vire ce que FULLER a garde : {}", janvier);
+    let dit = reussi(&route(&c, "historique", json!({}), jour)).to_string();
+    assert!(dit.contains("rien à rendre pour l'instant"), "FULLER devrait encore quelque chose : {}", dit);
 }

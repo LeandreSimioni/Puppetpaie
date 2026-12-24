@@ -18,7 +18,7 @@
  *     cet engagement », ou des étapes qui ne disent pas ce que la route `etat-du-mois` rend ;
  *   - MÊME LOGICIEL (Léandre, 24/12/2026 : « même logiciel, c'est même logiciel ») : ce qu'un clic ouvre (une boîte, un
  *     rang déplié, une carte), et que la même route, servie à la ligne de commande par la fenêtre, n'ouvre pas de même,
- *     mot pour mot, depuis un autre onglet (`seMontreServi`) ; une boîte ouverte sous une autre, où l'agent ne revient
+ *     avec le même texte (les heures, les blancs et ce qu'une carte ouverte porte de saisie mis à part), depuis un autre onglet (`seMontreServi`) ; une boîte ouverte sous une autre, où l'agent ne revient
  *     pas ; un refus servi que la page ne dit pas ;
  *   - un texte coupé dans ce qu'une ouverture (une carte, un repli) ou une boîte montre (`coupes.js`) : le garde
  *     « chaque route se clique » ne regarde que ce qui se voit sans rien ouvrir.
@@ -332,7 +332,7 @@ const demandeDe = (l) => ({ route: l.split(" ", 1)[0], charge: JSON.parse(l.slic
 /** La boîte de cette lecture est-elle celle qu'on voit, au plus tard dans cinq secondes ? */
 async function vientAuDessus(page, lecture) {
   const vue = await page.waitForFunction((l) => {
-    const b = BOITES_OUVERTES.at(-1);
+    const b = BOITES_OUVERTES.findLast((x) => x.cible.isConnected);
     return b && b.lecture === l && !document.getElementById("voile").classList.contains("cachee");
   }, lecture, { timeout: 5000 }).then(() => true, () => false);
   await posee(page);
@@ -344,13 +344,13 @@ async function vientAuDessus(page, lecture) {
  *  (`servir`), et le même écran doit revenir, le même texte dedans (les heures mises à part). Rend l'écart, ou `null`. */
 async function seMontreServi(page, vue, servir, servies) {
   const regarder = () => page.evaluate((vue) => {
-    const boite = !document.getElementById("voile").classList.contains("cachee") && BOITES_OUVERTES.at(-1);
+    const boite = !document.getElementById("voile").classList.contains("cachee") && BOITES_OUVERTES.findLast((b) => b.cible.isConnected);
     if (boite) return { sorte: "boite", lecture: boite.lecture, texte: document.getElementById("boite").innerText };
     if (!document.getElementById("voile").classList.contains("cachee")) return null;
     const rang = [...document.querySelectorAll(`#vue-${vue} details.rang-deplie[open]`)].filter((d) => d.checkVisibility() && !d.querySelector("details.rang-deplie[open]")).at(-1);
     if (rang) return { sorte: "deplie", lecture: rang.dataset.lecture, texte: rang.querySelector(".rang-dedans").innerText };
     const carte = document.querySelector("#engagements .engagement.en-modification");
-    if (carte) return { sorte: "carte", lecture: lectureDuRang({ route: "apercu", charge: { mois: MOIS_AFFICHE, engagement: JSON.parse(carte.dataset.engagement) } }), texte: "" };
+    if (carte) return { sorte: "carte", lecture: lectureDuRang({ route: "apercu", charge: { mois: MOIS_AFFICHE, engagement: JSON.parse(carte.dataset.engagement) } }), texte: carte.innerText };
     return null;
   }, vue);
   const nu = (t) => t.replace(/\d\d ?[:h] ?\d\d(:\d\d)?/g, "").replace(/\s+/g, " ").trim();
@@ -358,7 +358,12 @@ async function seMontreServi(page, vue, servir, servies) {
   if (!clique || servies.has(clique.lecture)) return null;
   servies.set(clique.lecture, clique.sorte);
   await fermerLesBoites(page);
-  await page.click(`button[data-vue="${vue === "exports" ? "historique" : "exports"}"]`, { timeout: 5000 }).catch(() => {});
+  // Une carte se réduit d'abord : restée ouverte, elle serait là sans que la route n'ait rien montré.
+  if (clique.sorte === "carte") {
+    const faute = await seReduitDUnClicACote(page);
+    if (faute) return faute;
+  }
+  await page.click(`button[data-vue="${vue === "exports" ? "historique" : "exports"}"]`, { timeout: 5000 });
   await posee(page);
   const r = await servir(demandeDe(clique.lecture));
   if (!r.ok) return `${clique.lecture}, demandée par la ligne de commande, refuse : ${r.refus && r.refus.phrase}`;
