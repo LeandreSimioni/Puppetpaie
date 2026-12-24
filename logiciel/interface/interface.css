@@ -901,17 +901,6 @@ details.relire[open] > summary { margin-bottom: 8px; }
 .champ .aide a { color: var(--action); word-break: break-all; }
 
 .ajouter-ligne { font-size: var(--t-detail); padding: 4px 10px; }
-.champ .declare {
-  font-size: var(--t-detail); margin-top: 4px; color: var(--discret);
-  font-family: Consolas, monospace;
-}
-.champ .declare .etiquette {
-  font-family: Arial, sans-serif; text-transform: uppercase;
-  letter-spacing: .5px; font-size: var(--t-detail);
-  border: 1px solid var(--bord); border-radius: var(--rayon); padding: 0 4px;
-  margin-right: 6px;
-}
-.champ .declare .valeur { color: var(--texte); }
 /* UNE CASE A COCHER SE LIT COMME UNE PHRASE : la case, puis
    ce qu'elle dit, sur une ligne -- et non une case seule au milieu d'une
    colonne, sous un libelle qui parle d'autre chose. UNE SEULE CLASSE pour
@@ -1823,9 +1812,6 @@ input[type="datetime-local"]::-webkit-calendar-picker-indicator {
 
 /* Une compagnie fictive : ce que ses boutons envoient est joué. */
 body.fictive button.envoi::after { content: " — simulé"; }
-
-/* La première lettre en capitale, quand une phrase du moteur ouvre un paragraphe. */
-.capitale::first-letter { text-transform: uppercase; }
 
 /* LE TEXTE D'UNE CONVENTION (la page `convention.html`, `dessinerLaConvention` de js/convention.js) : le plan à gauche,
    l'article au centre, dans un panneau, avec la police du logiciel ; un tableau trop large défile dans son cadre, jamais
