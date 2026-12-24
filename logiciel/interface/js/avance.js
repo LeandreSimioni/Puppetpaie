@@ -2020,6 +2020,7 @@ function brancherLesGestes(cible, gestes, entete, apres) {
   // Une réponse qu'une recherche plus récente a dépassée ne se pose pas.
   cible.querySelectorAll("[data-geste-recherche]").forEach((d) => {
     const k = d.dataset.gesteRecherche;
+    d.querySelector("input").type = "search";
     const g = gestes[+k];
     let attente = null;
     d.addEventListener("input", () => {
@@ -3293,7 +3294,10 @@ function poserLEcranRendu(cible, r, relire) {
   // ACCEPTER (`conditions`), on lit, puis on agit : à la fin. Sur une page : sous ce qu'elle dit en tête.
   const gestesALaFin = !cochables && !prennent && !!(cible.enFenetre || r.conditions);
   const gestesEnTete = !cochables && !prennent && !gestesALaFin;
-  const dedans = `${aChoisir ? casesDesCategories(r.categories_au_choix) : ""}${zonesDessous(true)}${encarts(r.encarts || [])}${gestesEnTete ? dessinGestes : ""}${dessinListes}${dessinDesTuiles(tuiles)}${dessinRangs}${cochables ? dessinGestes : ""}${cases}${prennent ? dessinGestes : ""}${dessinTableaux}${dessinSuite}${dessinArchives}${dessinReplis}${dessinRangsAvances}${gestesALaFin ? dessinGestes : ""}${zonesDessous(false)}`;
+  // Où l'on cherche, ce qu'il dit répond à la recherche : sous elle, qui ne bouge pas pendant qu'on tape.
+  const ceQuIlDit = encarts(r.encarts || []);
+  const quandOnCherche = gestesEnTete && gestes.some((x) => x.en_case === "recherche");
+  const dedans = `${aChoisir ? casesDesCategories(r.categories_au_choix) : ""}${zonesDessous(true)}${quandOnCherche ? dessinGestes + ceQuIlDit : ceQuIlDit + (gestesEnTete ? dessinGestes : "")}${dessinListes}${dessinDesTuiles(tuiles)}${dessinRangs}${cochables ? dessinGestes : ""}${cases}${prennent ? dessinGestes : ""}${dessinTableaux}${dessinSuite}${dessinArchives}${dessinReplis}${dessinRangsAvances}${gestesALaFin ? dessinGestes : ""}${zonesDessous(false)}`;
   cible.innerHTML = teteDeLaPage(cible.nomDeLaPage, r.aide, r.i) + (r.cases ? `<div class="carte">${dedans}</div>` : dedans);
   // Ce que la page fait chaque fois que cet écran se pose (le bouton du bandeau, la boîte du message : `quandPose`).
   if (cible.quandPose) cible.quandPose(r);
