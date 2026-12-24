@@ -128,11 +128,11 @@ async function quitterLesBoites() {
 }
 document.getElementById("voile").onclick = (e) => { if (e.target.id === "voile") quitterLaBoite(); };
 
-/* LE « ‹ » EN HAUT À GAUCHE (Léandre, 24/12/2026 : « en haut à gauche il faudrait toujours un bouton revenir »), sur toute
- * boîte et dans le bandeau : il recule d'un pas, un seul. */
+/* LE « ‹ » EN HAUT À GAUCHE (Léandre, 24/12/2026 : « en haut à gauche il faudrait toujours un bouton revenir », « dans les
+ * flottants »), sur toute boîte : il recule d'un pas, un seul. */
 const chevronDeLaBoite = () => `<button type="button" class="recul" onclick="quitterLaBoite()" title="${echapper(motDe("revenir"))}" aria-label="${echapper(motDe("revenir"))}">‹</button>`;
 
-/* RECULER D'UN PAS, ce que font les « ‹ » et le « précédent » du navigateur dans la démo : le refus d'un envoi, le mot de
+/* RECULER D'UN PAS, ce que fait le « précédent » du navigateur dans la démo : le refus d'un envoi, le mot de
  * passe demandé, la boîte ouverte, puis la page (`RECULER_LA_PAGE`, js/rappels.js ; l'accueil n'en a pas). Rend faux quand
  * il n'y a plus de pas à faire en arrière. */
 let RECULER_LA_PAGE = async () => false;

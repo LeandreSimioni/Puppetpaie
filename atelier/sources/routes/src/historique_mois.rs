@@ -1817,6 +1817,18 @@ impl Dite for FriseDesDocuments {
     }
 }
 
+/// L'AER d'un salarie dont les documents du mois sont partis : revenue depuis, elle reste a envoyer ; pas encore la, elle
+/// suit la DSN (`documents::AER_A_VENIR`). Une paie qui ne se lit pas ne ferme pas ce qui est parti : elle ne dit rien ici.
+fn ce_que_devient_l_aer(ctx: &Contexte, c: &crate::etapes::ChargeDuSalarieDuMois) -> R<Option<crate::Encart>> {
+    if crate::documents::aer_arrivees(ctx, c.mois)?.contains(&c.salarie) {
+        return Ok(Some(crate::Encart::de(socle::ecran::EtatDEcran::AFaire, "", "L'attestation employeur (AER) est arrivée depuis : elle reste à envoyer.")));
+    }
+    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
+    let departs = envois::journal::lu(&ctx.racine)?.departs;
+    let (paies, _) = crate::documents::charger_le_mois(ctx, compagnie, c.mois, &departs, Some(std::slice::from_ref(&c.salarie)))?;
+    Ok(crate::documents::aer_a_venir(ctx, c.mois, &paies)?.then(|| crate::Encart::de(socle::ecran::EtatDEcran::Information, "", crate::documents::AER_A_VENIR)))
+}
+
 /// `documents-partis {mois, salarie}` : lu au journal ; rien ne part.
 fn documents_partis(ctx: &Contexte, c: crate::etapes::ChargeDuSalarieDuMois) -> R<FriseDesDocuments> {
     let lignes = envois::journal::lire(&ctx.racine, None, Some(c.mois), None).map_err(|m| m.reclasser(Classe::Disque))?;
@@ -1841,7 +1853,12 @@ fn documents_partis(ctx: &Contexte, c: crate::etapes::ChargeDuSalarieDuMois) -> 
         0 => socle::phrase!("Documents de {} pour {} : rien n'est parti.", nom, libelle),
         n => socle::phrase!("Documents de {} pour {} : {} envoi{}.", nom, libelle, n, plur(n, "", "s")),
     };
-    let encarts = rien_n_est_parti(&depots).into_iter().collect();
+    // Partis sans l'AER qui lui est due : elle est encore a venir, ou elle est revenue et reste a envoyer.
+    let l_aer = match depots.is_empty() {
+        true => None,
+        false => ce_que_devient_l_aer(ctx, &c)?,
+    };
+    let encarts = rien_n_est_parti(&depots).into_iter().chain(l_aer).collect();
     let ecran = EcranRendu { encarts, rangs: depots.into_iter().map(DepotParti::en_rang).collect(), ..EcranRendu::vide() };
     Ok(FriseDesDocuments { phrase, boite: crate::ecran::EcranEnBoite { titre: format!("Documents — {}, {}", nom, libelle), fermer: crate::FERMER, se_ferme_apres_un_geste: false, ecran } })
 }

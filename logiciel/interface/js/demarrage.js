@@ -236,7 +236,6 @@ async function avantDeQuitter() {
 window.avantDeQuitter = avantDeQuitter;
 function boutonAccueil(api) {
   document.body.classList.add("accueil-possible");
-  poserLeChevron();
   document.getElementById("fenetre-accueil").onclick = async () => {
     if (!(await avantDeQuitter())) return;
     api.accueil();

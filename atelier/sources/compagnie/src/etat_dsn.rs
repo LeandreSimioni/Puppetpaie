@@ -64,9 +64,9 @@ impl EtatDsn {
         self.est(&[Etat::Passee, Etat::Attente, Etat::Refusee])
     }
 
-    /// Passée, sans que France Travail ait encore renvoyé l'attestation employeur (AER) qu'elle en édite.
+    /// France Travail n'a pas encore renvoyé l'attestation employeur (AER) qu'elle édite de cette DSN, déposée ou non.
     pub fn aer_attendue(&self) -> bool {
-        self.etat == Etat::Passee && self.aer_recue != Some(true)
+        self.est(&[Etat::ADeposer, Etat::Attente, Etat::Refusee, Etat::Passee]) && self.aer_recue != Some(true)
     }
 
     /// Le bilan l'a refusée.

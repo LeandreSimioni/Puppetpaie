@@ -269,7 +269,8 @@ pub const MONTANTS_INCHANGES: &str = "  - ton bulletin est refait ; tes montants
 /// `renvois` (cle -> `Renvoi`) : ceux dont la paie a change depuis l'envoi de leurs documents recoivent le courriel de
 /// renvoi (`CORPS_RENVOI`), qui dit ce qui a change ; les autres, le premier courriel (`CORPS`).
 /// `a_part` (cle -> pieces) : ce qui est du au salarie et ne part pas avec ce courriel, tel que le moteur le decide
-/// (`aer`, `attestation_fctu`) ; le courriel le dit, sans rien promettre. Chaque piece, dans le dossier de sa sorte sous
+/// (`aer`, `attestation_fctu`) ; le courriel le dit, sans rien promettre. `aer_seule` : ceux dont les documents sont
+/// partis et ne changent pas, et dont l'AER est revenue depuis : elle part seule. Chaque piece, dans le dossier de sa sorte sous
 /// les sorties du mois `sorties`.
 pub fn preparer_avec(
     paies: &[Paie],
@@ -278,6 +279,7 @@ pub fn preparer_avec(
     sorties: &documents::sorties_du_mois::SortiesDuMois,
     renvois: &std::collections::HashMap<droit::contexte::IdSalarie, Renvoi>,
     a_part: &std::collections::HashMap<droit::contexte::IdSalarie, Vec<&'static str>>,
+    aer_seule: &std::collections::HashSet<droit::contexte::IdSalarie>,
 ) -> R<Vec<Message<droit::contexte::IdSalarie>>> {
     let (an, etiq, nom_mois) = (m.annee(), m.etiquette(), m.nom(socle::mois::Graphie::Accentuee));
     let mut vus: Vec<droit::contexte::IdSalarie> = Vec::new();
@@ -308,7 +310,7 @@ pub fn preparer_avec(
         let mut pieces = Vec::new();
         let mut libelles = Vec::new();
         let mut presents: Vec<&Piece> = Vec::new();
-        for piece in &PIECES {
+        for piece in PIECES.iter().filter(|p| p.sorte == PieceDuMois::Aer || !aer_seule.contains(&cle)) {
             if let Some(chemin) = sorties.fichier(piece.sorte.dossier(), &nom_de_la_piece(piece.sorte, &cle, &etiq)?)? {
                 pieces.push(chemin);
                 libelles.push(format!("  - {}", piece.libelle));

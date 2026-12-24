@@ -896,6 +896,8 @@ enum PointDocuments {
     Fait,
     AEnvoyer,
     ARenvoyer,
+    /// Partis sans l'AER, que France Travail a rendue depuis (`documents::aer_arrivees`).
+    AerAEnvoyer,
     PasEncore,
     ACompleter,
     AValider,
@@ -926,7 +928,7 @@ impl PointDocuments {
         match self {
             PointDocuments::ACompleter => Attente::ACompleter,
             PointDocuments::AValider => Attente::AValider,
-            PointDocuments::Fait | PointDocuments::AEnvoyer | PointDocuments::ARenvoyer | PointDocuments::PasEncore => Attente::Aucune,
+            PointDocuments::Fait | PointDocuments::AEnvoyer | PointDocuments::ARenvoyer | PointDocuments::AerAEnvoyer | PointDocuments::PasEncore => Attente::Aucune,
         }
     }
 }
@@ -1073,10 +1075,12 @@ impl Point {
         };
         let o = &p.etats.documents;
         // Avant le dernier jour travaille du mois, rien ne part : ni les documents, ni ceux qui se renvoient.
-        let documents = if o.attente.is_some() && (o.caduc || !o.parti()) {
+        let documents = if o.attente.is_some() && (o.caduc || o.aer || !o.parti()) {
             PointDocuments::PasEncore
         } else if o.caduc {
             PointDocuments::ARenvoyer
+        } else if o.aer {
+            PointDocuments::AerAEnvoyer
         } else if o.parti() {
             PointDocuments::Fait
         } else {
@@ -1743,6 +1747,8 @@ struct EtatDocuments {
     fait: Option<InstantOuJour>,
     caduc: bool,
     pourquoi: &'static str,
+    /// Partis sans l'AER, revenue depuis (`documents::aer_arrivees`) : elle reste a envoyer.
+    aer: bool,
     /// L'attente des documents de son salarie (`documents::pas_encore`) : rien ne part tant qu'elle dure.
     attente: Option<crate::documents::AttenteDesDocuments>,
 }
@@ -1767,7 +1773,7 @@ impl Etats {
         Etats {
             dpae: EtatDpae { date_changee: None, a_declarer: false, fait: None, au_journal: None, passee: false, refusee: false, anomalies: None, certifiee: None },
             signature: Signature { fait: None, par: None, recu: None, caduc: false, contrat_a_refaire: false, pourquoi: "", inconnu: None, avenant: None, attend: None, a_demander: false, a_relever: false, cdi_en_cours: None },
-            documents: EtatDocuments { fait: None, caduc: false, pourquoi: "", attente: None },
+            documents: EtatDocuments { fait: None, caduc: false, pourquoi: "", aer: false, attente: None },
         }
     }
 }
@@ -2647,7 +2653,8 @@ impl<'a> Moteur<'a> {
             let mut etats = Etats::sans_envoi();
             // Le versement paie un travail deja fait, mais ses documents partent avec ceux de son salarie : s'ils attendent
             // le dernier jour de son travail du mois, il attend avec eux.
-            etats.documents = etat_documents(documents_le, caduc, attente);
+            // Un versement de rappels n'a pas d'AER : elle vient avec le contrat du mois.
+            etats.documents = etat_documents(documents_le, caduc, false, attente);
             let vue = Vue {
                 salarie: Some(v.salarie.clone()),
                 nom: self.ctx.salaries.get(&v.salarie).map(|f| super::nom_a_l_ecran(f, &v.salarie)),
@@ -2749,6 +2756,7 @@ impl<'a> Moteur<'a> {
                 &leurs
             }
         };
+        let aer = crate::documents::aer_arrivees(self.ctx, mois)?;
         // Chaque ligne porte `engagement` : l'adresse de sa carte. Un engagement auquel il manque un fait a sa ligne a lui
         // (`ligne_a_completer`) ; les autres retrouvent leur paie dans la saisie du mois, a leur rang. UNE LIGNE QUI
         // REFUSE reste sur sa carte, avec son refus : les autres se lisent. Seul le disque qui refuse remonte.
@@ -2756,7 +2764,7 @@ impl<'a> Moteur<'a> {
             if !cibles.contains(&j) {
                 continue;
             }
-            match self.ligne_de_l_engagement(le_mois, j, e, id, &s, attentes, &departs, signee) {
+            match self.ligne_de_l_engagement(le_mois, j, e, id, &s, attentes, &aer, &departs, signee) {
                 Ok(l) => out.lignes.push(l),
                 Err(refus) if refus.vient_du_disque() => return Err(refus),
                 Err(refus) => out.refusees.push(LigneRefusee::Engagement(engagement::stock::CarteRefusee { objet: e.objet().clone(), adresse: Some(id.clone()), refus, attend_son_numero: false })),
@@ -2768,7 +2776,7 @@ impl<'a> Moteur<'a> {
     /// LA LIGNE DE L'ENGAGEMENT `e` (de rang `j` dans `le_mois`, d'adresse `id`), depuis la saisie du mois `s`
     /// (`lignes_des_engagements`) : ce qui la fait refuser n'est qu'a elle.
     #[allow(clippy::too_many_arguments)]
-    fn ligne_de_l_engagement(&mut self, le_mois: Mois, j: usize, e: &engagement::etats::Etat, id: &engagement::stock::AdresseDeLaCarte, s: &SaisieMois, attentes: &HashMap<IdSalarie, crate::documents::AttenteDesDocuments>, departs: &engagement::departs::Departs, signee: bool) -> R<Ligne> {
+    fn ligne_de_l_engagement(&mut self, le_mois: Mois, j: usize, e: &engagement::etats::Etat, id: &engagement::stock::AdresseDeLaCarte, s: &SaisieMois, attentes: &HashMap<IdSalarie, crate::documents::AttenteDesDocuments>, aer: &HashSet<IdSalarie>, departs: &engagement::departs::Departs, signee: bool) -> R<Ligne> {
         let mois = le_mois;
         let g = self.globales()?;
         {
@@ -2901,7 +2909,7 @@ impl<'a> Moteur<'a> {
             });
             let bulletin = refaire.iter().any(|a| matches!(a, ARefaire::Bulletin { mois: m, .. } if *m == mois));
             // L'attente des documents de son salarie, la meme pour toutes ses lignes du mois (`documents::pas_encore`).
-            let documents = etat_documents(documents_le, bulletin, attentes.get(&cle).cloned());
+            let documents = etat_documents(documents_le, bulletin, aer.contains(&cle), attentes.get(&cle).cloned());
             let vue = Vue {
                 salarie: Some(cle.clone()),
                 nom: Some(super::nom_a_l_ecran(sal, &cle)),
@@ -3534,7 +3542,7 @@ impl<'a> Moteur<'a> {
         // --- Documents : par salarie du mois, des que son engagement est valide et le dernier jour travaille du mois venu,
         // sans echeance : ils partent quand on veut.
         let mut documents = Vec::new();
-        let ordre = [PointDocuments::ARenvoyer, PointDocuments::AEnvoyer, PointDocuments::PasEncore, PointDocuments::ACompleter, PointDocuments::AValider];
+        let ordre = [PointDocuments::ARenvoyer, PointDocuments::AEnvoyer, PointDocuments::AerAEnvoyer, PointDocuments::PasEncore, PointDocuments::ACompleter, PointDocuments::AValider];
         for (point, m, noms, _) in cases_de_la_ligne(&cols, |c| point_de(c, &points, |p| p.documents, &ordre, PointDocuments::Fait)) {
             let siens: Vec<&Vue> = de(&m).into_iter().filter(|(i, _)| points[*i].documents == point).map(|(_, p)| p).collect();
             let engagements = m.iter().filter(|i| points[**i].documents == point).count();
@@ -3542,6 +3550,7 @@ impl<'a> Moteur<'a> {
             let g = match point {
                 PointDocuments::ARenvoyer => Groupe::de(EtatCase::AFaire, Some(Compte::Nombre(n)), n.to_string(), "à renvoyer".into(), None, Some(envoyer_documents(le_mois, None, format!("Renvoyer les documents corrigés ({})…", n)))),
                 PointDocuments::AEnvoyer => Groupe::de(EtatCase::AFaire, Some(Compte::Nombre(n)), n.to_string(), "à envoyer".into(), None, Some(envoyer_documents(le_mois, None, "Envoyer les documents…".into()))),
+                PointDocuments::AerAEnvoyer => Groupe::de(EtatCase::AFaire, Some(Compte::Nombre(n)), n.to_string(), "AER à envoyer".into(), None, Some(envoyer_documents(le_mois, None, "Envoyer les AER…".into()))),
                 // Le travail du mois n'est pas fini : le premier jour ou des documents de la case partent (« en attente » quand
                 // aucune ne dit le sien) ; rien ne part, mais la boite des documents se regarde.
                 PointDocuments::PasEncore => {
@@ -4052,6 +4061,7 @@ fn carres(p: &Vue, mois: Mois, signee: bool, aujourdhui: Jour) -> R<Vec<Carre>> 
     let (etat, phrase, geste) = match pt.documents {
         PointDocuments::ARenvoyer => (EtatCase::AFaire, format!("Documents à renvoyer : {}", o.pourquoi), route(envoyer_documents(mois, p.salarie.clone(), "Renvoyer les documents corrigés…".into()))),
         PointDocuments::AEnvoyer => (EtatCase::AFaire, "Documents à envoyer".to_string(), route(envoyer_documents(mois, p.salarie.clone(), "Envoyer les documents…".into()))),
+        PointDocuments::AerAEnvoyer => (EtatCase::AFaire, "L'AER est arrivée après l'envoi des documents : elle reste à envoyer".to_string(), route(envoyer_documents(mois, p.salarie.clone(), "Envoyer l'AER…".into()))),
         // Le travail du mois n'est pas fini : rien ne part encore, mais la boite des documents se regarde.
         PointDocuments::PasEncore => {
             let attente = o.attente.as_ref().ok_or_else(|| erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Des documents qui ne partent pas encore ne disent pas pourquoi.")))?;
@@ -4085,6 +4095,7 @@ fn carres(p: &Vue, mois: Mois, signee: bool, aujourdhui: Jour) -> R<Vec<Carre>> 
         match pt.documents {
             PointDocuments::ARenvoyer => Some("à renvoyer".to_string()),
             PointDocuments::AEnvoyer => Some("à envoyer".to_string()),
+            PointDocuments::AerAEnvoyer => Some("AER à envoyer".to_string()),
             PointDocuments::PasEncore => o.attente.as_ref().map(crate::documents::AttenteDesDocuments::court),
             PointDocuments::Fait | PointDocuments::ACompleter | PointDocuments::AValider => None,
         },
@@ -4314,10 +4325,11 @@ pub(crate) const DOCUMENTS_CADUCS: &str = "la paie a changé depuis l'envoi";
 
 /// LA PASTILLE DOCUMENTS d'un engagement pour un mois. `parti_le` : le dernier envoi de ses documents ; `caduc` : ils
 /// sont partis, et sa paie a change depuis la version sur laquelle ils sont partis (`engagement::etats::a_refaire`) --
-/// ils ne sont plus les bons, ils sont a renvoyer ; `attente` : celle des documents de son salarie
+/// ils ne sont plus les bons, ils sont a renvoyer ; `aer` : l'AER de son salarie est revenue apres leur envoi
+/// (`documents::aer_arrivees`) ; `attente` : celle des documents de son salarie
 /// (`documents::pas_encore`).
-fn etat_documents(parti_le: Option<InstantOuJour>, caduc: bool, attente: Option<crate::documents::AttenteDesDocuments>) -> EtatDocuments {
-    let d = EtatDocuments { fait: parti_le, caduc: false, pourquoi: "", attente };
+fn etat_documents(parti_le: Option<InstantOuJour>, caduc: bool, aer: bool, attente: Option<crate::documents::AttenteDesDocuments>) -> EtatDocuments {
+    let d = EtatDocuments { fait: parti_le, caduc: false, pourquoi: "", aer: parti_le.is_some() && aer, attente };
     let caduc = d.parti() && caduc;
     EtatDocuments { caduc, pourquoi: if caduc { DOCUMENTS_CADUCS } else { "" }, ..d }
 }

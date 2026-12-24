@@ -577,9 +577,7 @@ pub fn page_logiciel(racine: &Path, jeton: &socle::secret::Secret, noms: &[&str]
         .replace("{{COPIE}}", if copie { "1" } else { "" })
         .replace("{{COPIE_TEXTE}}", &installation::texte_copie(racine)?)
         .replace("{{STYLE_COMPAGNIE}}", &style_de_la_compagnie(racine)?)
-        .replace("{{PHRASES}}", &socle::ecriture::json_en_ligne(&PHRASES_DE_LA_FENETRE))
-        // La version se lit a cote de « Logiciel a jour » (`maj::Recherche::etat`) ; sous le nom, la demo seule.
-        .replace("{{VERSION_DITE}}", if compagnie::demo::dans_le_navigateur() { "d&eacute;mo" } else { "" });
+        .replace("{{PHRASES}}", &socle::ecriture::json_en_ligne(&PHRASES_DE_LA_FENETRE));
     let cale = cale(jeton, noms);
     // Avant le PREMIER script de la page (`/js/montrer.js`, puis `/js/tuyau.js`, qui definit `api`) : la cale doit exister
     // avant eux.

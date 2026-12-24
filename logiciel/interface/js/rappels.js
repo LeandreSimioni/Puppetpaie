@@ -194,7 +194,7 @@ async function revenir() {
 
 /* LES PAGES D'AVANT (`PLACES`, la dernière en dernier), et celle qu'on regarde (`PLACE`) : l'onglet et, dans la
  * Configuration, la page du menu, la fiche ouverte sous sa liste (`""` : une fiche neuve) et la catégorie de l'Employeur.
- * Le « ‹ » du bandeau y revient. */
+ * Le « précédent » du navigateur y revient (`RECULER_LA_PAGE`). */
 let PLACE = null;
 const PLACES = [];
 const memePlace = (a, b) => !!a && !!b && ["vue", "fiche", "cle", "categorie"].every((k) => a[k] === b[k]);
@@ -223,13 +223,6 @@ function suivreLaPlace() {
     PLACES.push(avant.cle === "" ? { ...avant, cle: null } : avant);
     direUnPasDePlus();
   }
-  poserLeChevron();
-}
-
-/** Le « ‹ » du bandeau, éteint quand il n'y a ni page d'avant, ni accueil des compagnies où revenir. */
-const accueilPossible = () => document.body.classList.contains("accueil-possible");
-function poserLeChevron() {
-  document.getElementById("reculer").disabled = !PLACES.length && !accueilPossible();
 }
 
 /** Montrer la page `p` (une `PLACE`, ou le départ d'un lien : `RETOUR`) ; les pages ouvertes après elle s'oublient. */
@@ -249,26 +242,22 @@ async function allerALaPlace(p) {
   }
   if (rang >= 0) PLACES.length = rang;
   PLACE = placeOuverte();
-  poserLeChevron();
 }
 
 /** Reculer d'une page : le départ d'un lien suivi d'abord (`revenir`), puis la page d'avant, puis la liste des compagnies
- *  (Léandre, 24/12/2026 : « depuis la cie devrait arriver sur la liste des cies »), par la maison du bandeau. Une saisie non enregistrée se
+ *  (le « précédent » du navigateur, dans la démo), par la maison du bandeau. Une saisie non enregistrée se
  *  demande ; rester, c'est avoir répondu. */
 RECULER_LA_PAGE = async () => {
   if (RETOUR) { await revenir(); return true; }
   const p = PLACES.at(-1);
   if (!p) {
-    if (!accueilPossible()) return false;
+    if (!document.body.classList.contains("accueil-possible")) return false;
     document.getElementById("fenetre-accueil").click();
     return true;
   }
   if (await quitterLEcran()) await allerALaPlace(p);
   return true;
 };
-document.getElementById("reculer").onclick = () => reculer();
-document.getElementById("reculer").title = motDe("revenir");
-document.getElementById("reculer").setAttribute("aria-label", motDe("revenir"));
 suivreLaPlace();
 document.querySelector("#retour [data-revenir]").onclick = revenir;
 document.querySelector("#retour [data-rester]").onclick = lacherLeRetour;
