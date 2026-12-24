@@ -168,9 +168,11 @@ body {
 .e-cases.fiche-cases > .case > :is(input[type=checkbox], button) { justify-self: start; }
 .e-cases.fiche-cases > .case > .case-libelle { grid-column: 1; padding-left: 0; font-size: var(--t-texte); color: var(--texte); }
 .e-cases.fiche-cases > .case:has(> .case-parties > .partie + .partie, > .case-rangees), [data-de-fiche] > .case:has(> .case-parties) { align-items: start; }
-.e-cases.fiche-cases > .case > .case-parties { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: var(--pas) calc(1.5 * var(--pas)); align-items: start; }
+/* Deux cases par ligne ; celle qui reste seule sur la sienne la prend toute (un courriel se lit entier). */
+.e-cases.fiche-cases > .case > .case-parties { gap: var(--pas) calc(1.5 * var(--pas)); align-items: stretch; }
+.e-cases.fiche-cases > .case > .case-parties > .partie { flex: 1 1 calc(50% - 1.5 * var(--pas)); min-width: min(12rem, 100%); }
 /* Une liste ou des choix à cocher prennent la ligne : on ne coupe jamais un texte. */
-.e-cases.fiche-cases > .case > .case-parties > .partie:has(select, textarea) { grid-column: 1 / -1; }
+.e-cases.fiche-cases > .case > .case-parties > .partie:has(select, textarea) { flex-basis: 100%; }
 .e-cases.fiche-cases > .case > .case-parties:has(> .partie:only-child) { display: block; }
 .e-cases.fiche-cases > .case > .case-libelle { margin-top: 0; }
 .e-cases.fiche-cases > .case > .case-dits:empty { display: none; }
@@ -535,7 +537,7 @@ button.occupe::before { content: ""; display: inline-block; width: .8em; height:
 }
 .case-rangees { display: flex; flex-direction: column; gap: calc(var(--pas) / 2); align-items: flex-start; }
 .case-rangees .rangee { display: flex; flex-wrap: wrap; gap: calc(var(--pas) / 2) var(--pas); align-items: center; }
-.case-html { min-height: 4em; border: 1px solid var(--bord); border-radius: var(--rayon); padding: var(--pas); background: var(--fond); color: var(--texte); }
+.case-html { min-height: 4em; border: 1px solid var(--bord); border-radius: var(--rayon); padding: var(--pas) calc(1.5 * var(--pas)); font-size: var(--t-texte); line-height: 1.5; background: var(--carte); color: var(--texte); }
 .case-html:empty::before { content: attr(data-exemple); color: var(--discret); }
 .ligne-avance summary { cursor: pointer; color: var(--discret); }
 .ligne-avance .colonne { display: inline-flex; gap: calc(var(--pas) / 2); align-items: center; margin-right: var(--pas); }

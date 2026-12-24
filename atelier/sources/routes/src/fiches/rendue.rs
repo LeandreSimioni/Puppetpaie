@@ -1692,7 +1692,11 @@ fn en_mots(champ: Option<&Champ>, francaise: Option<&ALaFrancaise>, v: Option<Va
                 },
                 _ => x.en_mots(),
             };
-            dits.push(format!("{} : {}", c.libelle, mot));
+            // L'unite que porte le libelle se dit avec le nombre : « Taux : 1,65 % ».
+            dits.push(match c.libelle.strip_suffix(" (%)") {
+                Some(nom) => format!("{} : {} %", nom, mot),
+                None => format!("{} : {}", c.libelle, mot),
+            });
         }
         return dits.join(" · ");
     }
