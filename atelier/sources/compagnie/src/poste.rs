@@ -163,19 +163,6 @@ pub fn ouvrir_site(url: &socle::adresse::Url) -> R<()> {
     ouvrir_adresse(url)
 }
 
-/// Un texte pour une chaine PowerShell entre apostrophes : chaque apostrophe se double, et PowerShell en reconnait
-/// cinq (l'apostrophe droite et les quatre typographiques U+2018 a U+201B) ; rien d'autre n'y est special.
-pub fn entre_apostrophes_powershell(t: &str) -> String {
-    let mut s = String::with_capacity(t.len());
-    for c in t.chars() {
-        if matches!(c, '\'' | '\u{2018}' | '\u{2019}' | '\u{201A}' | '\u{201B}') {
-            s.push(c);
-        }
-        s.push(c);
-    }
-    s
-}
-
 /// Ce que la fenetre ouvre pour la page d'une compagnie : `chemin`, tel qu'une route l'a rendu, relatif a la compagnie
 /// ou absolu dans la compagnie (chaque route rend un chemin sous sa racine) ; jamais par `..`, jamais hors d'elle, sauf la
 /// copie qu'ouvre la piece d'une annee close (`SortiesDuMois::a_ouvrir`). `creer` : un dossier de la compagnie qui manque

@@ -227,12 +227,6 @@ impl<T> CaseEcrite<'_, T> {
     }
 }
 
-/// Une case dans son ecriture, la ou une forme la porte (`#[serde(serialize_with = "socle::ecriture::case_ecrite")]`
-/// sur un `Option<T>` : la valeur d'une case datee).
-pub fn case_ecrite<T: EcritureDeCase, S: serde::Serializer>(v: &Option<T>, s: S) -> Result<S::Ok, S::Error> {
-    CaseEcrite(v).serialize(s)
-}
-
 fn mot_de_la_valeur(v: &Value) -> MotEcrit {
     match v {
         Value::Null => MotEcrit::Vide,

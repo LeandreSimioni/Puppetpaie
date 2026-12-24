@@ -2011,19 +2011,6 @@ impl Contexte {
         Ok(Ok((*empile.pile).clone()))
     }
 
-    /// LES VALEURS DATEES DE LA COMPAGNIE QUI S'APPLIQUENT A CE JOUR a l'engagement du salarie `salarie` sur le spectacle
-    /// `spectacle` : le `depuis` de la valeur en vigueur de chaque liste datee de leurs fiches et de celle de l'entreprise,
-    /// du plus ancien au plus recent, sans doublon. Une paie qui s'est calculee avant qu'une de ces valeurs s'applique le
-    /// dit a sa date (« règle du JJ/MM/AAAA »).
-    pub fn configuration_datee(&self, jour: &Jour, salarie: &IdSalarie, spectacle: Option<&str>) -> R<Vec<Jour>> {
-        let mut out = self.lu.entreprise.dates_en_vigueur(jour);
-        out.extend(self.lu.salaries.fiches.get(salarie).into_iter().flat_map(|f| f.dates_en_vigueur(jour)));
-        out.extend(spectacle.and_then(|s| self.lu.spectacles.fiches.get(s)).into_iter().flat_map(|f| f.dates_en_vigueur(jour)));
-        out.sort();
-        out.dedup();
-        Ok(out)
-    }
-
     /// LES CONTRIBUTIONS DE BRANCHE QUE LA COMPAGNIE DOIT EN DSN A CE JOUR (`bareme::contributions_dues`) : celles de la
     /// couche de la convention que la fiche Employeur nomme ce jour-la, dans le socle de l'annee (la meme liste que le
     /// bareme fondu porte), sauf celle qui n'a aucune part pour la compagnie. Un bareme que l'effectif ou le taux AT/MP

@@ -1785,12 +1785,6 @@ impl PaieDuMois {
         }
     }
 
-    /// Les lignes de cotisation de ses rappels de salaire, en difference (`rappel::RappelCotise::lignes`), telles que le
-    /// bulletin les imprime sous « Au titre de … » : elles s'ajoutent a `cotisations`, dont les totaux les comptent deja.
-    pub fn cotisations_des_rappels(&self) -> Vec<CotisationDuMois<'_>> {
-        self.rappels().iter().flat_map(|r| r.lignes.iter().map(CotisationDuMois::Calculee)).collect()
-    }
-
     /// L'ACTIVITE DE LA PAIE (cachets, heures, jours de travail remunere) : celle que son engagement compte, ou, pour
     /// une paie importee, celle que les pieces disent du mois (`importe::Importe::activite_du_mois`, la seule regle),
     /// chaque mesure qu'elles taisent vide.

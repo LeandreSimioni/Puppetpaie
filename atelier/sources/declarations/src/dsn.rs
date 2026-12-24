@@ -151,13 +151,6 @@ impl Fichier {
         }
     }
 
-    /// Pose `rubrique` d'une valeur JSON écrite en texte ; refus sur `null`.
-    /// Une rubrique dite par un texte, exigee : sans lui, le refus la nomme.
-    pub fn add_ecrit(&mut self, rubrique: RubriqueDeLaNorme, valeur: Option<String>) -> R<()> {
-        self.add(rubrique, valeur.ok_or_else(|| absente(rubrique))?);
-        Ok(())
-    }
-
     /// LE COMPLEMENT D'ADRESSE (S10.G00.01.009, S21.G00.06.007, S21.G00.11.006 : « Complement de la localisation de la
     /// construction », facultatif, X [1,50], `atelier/reference/norme-dsn/texte/bloc-S21.G00.06.txt` l. 98-110) : la
     /// seconde ligne de l'adresse, ecrite entiere quand la fiche la dit, absente sinon.

@@ -335,7 +335,7 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
     // Une compagnie a son mot de passe du logiciel (la fenetre le fait poser a sa premiere ouverture) : celui que tape la
     // fausse demande des essais, qui seul ouvre son coffre ; la seance le garde, comme `moteur coffre seance`.
     let quand = socle::piece::Zone::lue("2026-11-02T00:00:00", socle::piece::format::InstantIso).valeur().unwrap();
-    let fin = socle::piece::Zone::lue("2026-11-03T12:00:00", socle::piece::format::InstantIso).valeur().unwrap();
+    let fin = socle::piece::Zone::lue("2026-12-02T12:00:00", socle::piece::format::InstantIso).valeur().unwrap();
     let coffre = compagnie::coffre::Coffre::sur(&c, c.join("pas-de-cle"), quand);
     coffre.poser_ouverture(&socle::secret::Secret::nouveau("exemple"), None).unwrap();
     coffre.garder_ouverture(&socle::secret::Secret::nouveau("exemple"), fin).unwrap();

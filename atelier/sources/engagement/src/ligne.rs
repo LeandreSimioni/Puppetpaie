@@ -1753,23 +1753,6 @@ impl PaiementDeLigne {
         }
     }
 
-    /// LE MEME PAIEMENT A UN AUTRE MONTANT UNITAIRE `u` (le tarif de la convention) ; `None` : une ligne en pourcentage,
-    /// dont le taux est une part de sa base.
-    pub fn avec_taux(self, u: MontantUnitaire) -> Option<PaiementDeLigne> {
-        use PaiementDeLigne as P;
-        Some(match self {
-            P::Heures(q, _) => P::Heures(q, u),
-            P::Cachets(q, _) => P::Cachets(q, u),
-            P::Jours(q, _) => P::Jours(q, u),
-            P::Services(q, _) => P::Services(q, u),
-            P::Semaines(q, _) => P::Semaines(q, u),
-            P::PartDuMois(q, _) => P::PartDuMois(q, u),
-            P::Unites(q, _) => P::Unites(q, u),
-            // Le taux horaire d'heures majorees est celui de la ligne qu'elles majorent : il ne se remplace pas.
-            P::Base(_, _) | P::HeuresMajorees(..) => return None,
-        })
-    }
-
     /// Sans zero inutile (`socle::grandeurs::sans_zero`), sa quantite et son taux : la forme canonique d'une ligne, et
     /// celle de la paie ecrite (`calcul::EcritSansZero`).
     pub fn sans_zero(self) -> PaiementDeLigne {

@@ -395,19 +395,6 @@ pub fn a_combler<F: FicheSaisie>(donnees: &F) -> R<Vec<Comble>> {
 #[serde(transparent)]
 pub struct Apercu(#[serde(serialize_with = "socle::ecriture::en_ordre")] pub Vec<(CaseDeFiche, String)>);
 
-pub fn apercu_derive<F: FicheSaisie>(donnees: &F) -> R<Apercu> {
-    let mut out = Vec::new();
-    for c in table()?.de(F::NOM) {
-        let Some(source) = c.derive_de else { continue };
-        if let MotEcrit::Mot(t) = donnees.ecrite(source).clone() {
-            if !t.is_empty() {
-                out.push((c.cle, normaliser(c, &t)?));
-            }
-        }
-    }
-    Ok(Apercu(out))
-}
-
 // ------------------------------------------------------------- verification
 
 /// `MORCEAUX_NIR` : ce que vaut chaque morceau d'un NIR (cahier technique

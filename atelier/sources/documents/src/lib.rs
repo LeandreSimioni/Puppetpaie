@@ -279,14 +279,6 @@ macro_rules! sortes_de_pieces_produites {
                 }
             }
 
-            /// OU ELLE SE RANGE : dans un dossier d'un mois (`DossierDuMois`), ou hors d'un mois (`DossierHorsDuMois`).
-            pub const fn rangement(self) -> Rangement {
-                match self {
-                    $( SorteDePieceProduite::$m => Rangement::DuMois(DossierDuMois::$dossier), )*
-                    $( SorteDePieceProduite::$h => Rangement::HorsDuMois(DossierHorsDuMois::$hors), )*
-                }
-            }
-
             /// Sa piece d'un mois ; aucune pour une sorte qui se range hors d'un mois.
             pub const fn du_mois(self) -> Option<PieceDuMois> {
                 match self {

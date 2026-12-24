@@ -212,11 +212,6 @@ impl Duree<EnMois> {
         i64::from(self.0)
     }
 
-    /// Lue d'un nombre entier de mois : `#[serde(deserialize_with = "socle::date::Duree::en_mois")]`.
-    pub fn en_mois<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Duree<EnMois>, D::Error> {
-        <u32 as serde::Deserialize>::deserialize(d).map(Duree::mois)
-    }
-
     /// `en_mois`, facultatif : `#[serde(default, deserialize_with = "socle::date::Duree::en_mois_opt")]`.
     pub fn en_mois_opt<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Duree<EnMois>>, D::Error> {
         <Option<u32> as serde::Deserialize>::deserialize(d).map(|n| n.map(Duree::mois))

@@ -475,14 +475,6 @@ impl Poste {
     }
 }
 
-/// Le mot de passe ouvre-t-il le coffre de la compagnie `racine` ? Vide, il n'ouvre rien.
-pub fn mot_de_passe_ouvre(poste: &Poste, racine: &Path, motdepasse: &socle::secret::Secret) -> R<bool> {
-    if motdepasse.devoiler().is_empty() {
-        return Ok(false);
-    }
-    poste.coffre(racine).verifier_ouverture(motdepasse)
-}
-
 // ------------------------------------------------------------------ outils
 
 #[track_caller]

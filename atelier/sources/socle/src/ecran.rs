@@ -116,8 +116,8 @@ impl ColonneRendue {
 
 /// UN TABLEAU RENDU, tel que la page le dessine et que la ligne de commande le lit : son titre (aucun : le tableau n'en a
 /// pas), ses colonnes, ses rangees, chacune ses cellules deja dites, et, quand des rangees s'y saisissent, la case
-/// qu'elles portent (`saisie`). Replie (`replie`), il se montre ferme sous ce qu'il dit, et s'ouvre d'un clic (les ordres
-/// de telepaiement d'une DSN).
+/// qu'elles portent (`saisie`). Replie (`replie`), il se montre ferme sous ce qu'il dit, et s'ouvre d'un clic (le compte
+/// rendu de l'import, fichier par fichier).
 ///
 /// Tableau qu'une route rend à l'écran : son titre s'il en a un, ses colonnes, ses rangées : le livre de paie des
 /// Exports, les lignes du bulletin d'une carte importée, les paies de `droits-des-pieces`.
@@ -302,11 +302,6 @@ impl TableauRendu {
     /// Le meme, sous le titre `titre`.
     pub fn intitule(self, titre: &'static str) -> TableauRendu {
         TableauRendu { titre: Some(titre), ..self }
-    }
-
-    /// Le meme tableau, replie sous `dit` : il s'ouvre d'un clic.
-    pub fn replie_sous(self, dit: String) -> TableauRendu {
-        TableauRendu { replie: Some(dit), ..self }
     }
 
     /// Le meme, ou les rangees de la case `saisie` se saisissent.
