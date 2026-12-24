@@ -1963,12 +1963,8 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
         }
     });
     let phrases: Vec<String> = phrases.into_iter().chain(signature.iter().filter(|_| !signee).map(Encart::en_ligne)).collect();
-    let fictive = boite_liee && compagnie::demo::branchement(&ctx.racine)?.joue();
     let a_envoyer = contrats.iter().any(|c| c.a_envoyer);
     let mut encarts: Vec<Encart> = signature.into_iter().collect();
-    if fictive {
-        encarts.push(crate::ouverture::encart_fictive());
-    }
     encarts.extend(en_tete.into_iter().chain(plus_a_signer).map(|x| Encart::de(EtatDEcran::Information, "", x)));
     if !a_envoyer {
         encarts.push(Encart::de(EtatDEcran::Information, "", "Aucun contrat à faire partir ce mois-ci."));

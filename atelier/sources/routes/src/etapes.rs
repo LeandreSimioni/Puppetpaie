@@ -661,8 +661,6 @@ struct NonActif {
     contrat: PeriodeOuverte,
     non_actif: String,
     non_actif_dit: String,
-    /// Le mot que sa carte porte (`non_actif_dit` en dit le jour).
-    mot: &'static str,
     dit: String,
     a_faire: Vec<String>,
 }
@@ -4498,7 +4496,6 @@ fn non_actif_lu(ctx: &Contexte, n: &engagement::etats::NonActif, departs: &engag
         contrat,
         non_actif: socle::paris::ecrit::seconde::texte(n.le()),
         non_actif_dit: format!("non actif depuis le {}", n.le().dit()),
-        mot: "non actif",
         a_faire: crate::engagement::a_faire_en_phrases(&n.a_refaire(departs)),
     })
 }
@@ -4593,15 +4590,14 @@ impl LesDeuxEtats {
     /// `embauches-du-mois` : la boite des DPAE ; une DPAE en cours d'envoi y dit son envoi a la place de son choix.
     pub(crate) fn embauches(&self, envois: &crate::envois_en_fond::EnvoisDuMois) -> R<EmbauchesDuMois> {
         let choix: Vec<(&Ligne, Choix)> = self.lignes.lignes.iter().map(|l| (l, l.dpae_choix.pendant_les_envois(envois, l.vue.salarie.as_ref(), l.vue.numero.as_ref()))).collect();
-        // Toutes parties et aucune a cocher d'avance : c'est ce qu'il y a a dire.
-        let note = if self.refus_des_embauches.is_empty() && !choix.is_empty() && choix.iter().all(|(_, c)| c.parti.is_some() && !c.cochee) {
-            format!("Toutes les embauches {} sont déclarées.", socle::texte::de(&self.mois.libelle(socle::mois::Graphie::Accentuee)))
-        } else {
-            let refus = self.refus_des_embauches.iter().map(|e| e.phrase.as_str());
-            refus.chain([crate::ouverture::aide("dpae_cochees")?]).collect::<Vec<_>>().join(" ")
-        };
+        // Toutes parties et aucune a cocher d'avance : leurs pastilles le disent, et rien d'autre.
+        let toutes_parties = self.refus_des_embauches.is_empty() && !choix.is_empty() && choix.iter().all(|(_, c)| c.parti.is_some() && !c.cochee);
         let information = |t: String| crate::Encart::de(socle::ecran::EtatDEcran::Information, "", t);
-        let mut encarts = vec![information(note)];
+        let mut encarts = Vec::new();
+        if !toutes_parties {
+            let refus = self.refus_des_embauches.iter().map(|e| e.phrase.as_str());
+            encarts.push(information(refus.chain([crate::ouverture::aide("dpae_cochees")?]).collect::<Vec<_>>().join(" ")));
+        }
         // Les embauches cochees passent a l'apercu du depot, qui ecrit leur DPAE ; le test et le reel partent de sa boite,
         // au choix de la personne. Celles dont la DPAE est en cours d'envoi ne se cochent pas.
         let mut gestes = Vec::new();

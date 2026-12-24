@@ -761,10 +761,7 @@ fn suspension_saisie(ctx: &Contexte, c: ChargeSuspensionSaisie) -> R<ReponseSais
     );
     cases.push(case_de_la_note(cle!(ChargeSuspensionEnregistrer, note), c.note.as_ref()));
     let salarie_illisible = illisible.is_some();
-    let dit: Vec<String> = [illisible, contrat.dit(), Some("Saisie une fois : chaque mois qu'elle traverse la déclare et, si elle n'est pas payée, en retire le salaire.".to_string())]
-        .into_iter()
-        .flatten()
-        .collect();
+    let dit: Vec<String> = illisible.into_iter().chain(contrat.dit()).collect();
     let titre = titre_de_la_saisie(ctx, "Une absence", cle.as_ref());
     let phrase = socle::phrase!("{} : {} cases.", titre, cases.len());
     Ok(ReponseSaisieDUneAbsence { phrase, boite: SaisieDUnImprevu::de(titre, cases, dit, Route::SuspensionEnregistrer, c.salarie, salarie_illisible, &contrat) })

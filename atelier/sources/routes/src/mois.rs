@@ -334,6 +334,9 @@ struct SaisieDuMois {
     /// Les routes que ses cartes appellent (`RoutesDesCartes`).
     routes_des_cartes: RoutesDesCartes,
     phrase: Phrase,
+    /// Ce que l'ecran montre au-dessus des engagements : ce qui s'y remarque ou s'y corrige ; rien, le plus souvent.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    a_lire: Option<Phrase>,
     /// Les cartes importees (`import::mois::cartes`).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     importes: Vec<import::mois::CarteImportee>,
@@ -822,6 +825,7 @@ fn saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<S
             routes_des_cartes: ROUTES_DES_CARTES,
             mois,
             phrase: socle::phrase!("{}", e.phrase),
+            a_lire: Some(socle::phrase!("{}", e.phrase)),
             importes_titre: None,
             importes_dit: None,
             importes: Vec::new(),
@@ -864,17 +868,18 @@ fn saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<S
     let ajouter = (ferme.is_none() && clos.is_none()).then_some(AJOUTER);
     // Rouvrir ne rend pas un mois importe a la saisie : il se corrige dans l'ancien logiciel.
     let gestes = clos.iter().filter(|_| ferme.is_none()).map(|_| crate::gestes::exercice_ecrit::geste_de_reouverture(mois.annee())).collect();
-    // CE QUE L'ECRAN DIT DE LA SAISIE : pour un mois importe, `ferme_aux_neufs` ; pour un exercice cloture, qu'il l'est.
-    let phrase = match (&ferme, &clos, existe) {
-        (Some(f), _, _) => socle::phrase!("{}", f),
-        (None, Some(c), _) => socle::phrase!("{}", c),
-        (None, None, true) => Phrase::fixe("Saisie chargée. L'enregistrement est automatique."),
-        (None, None, false) => Phrase::fixe("Nouveau mois — l'enregistrement est automatique dès la première saisie."),
-    };
-    let phrase = match ne_se_preremplit.is_empty() {
-        true => phrase,
-        false => Phrase::jointes([phrase, socle::phrase!("Le taux d'un cachet neuf ne se pré-remplit pas : {}", ne_se_preremplit.join(" "))], " "),
-    };
+    // CE QUE L'ECRAN DIT DE LA SAISIE : un exercice cloture ; un mois neuf ; ce qui ne se lit pas. La fermeture d'un mois
+    // importe se lit sous ses cartes (`ferme_aux_neufs`).
+    let mut a_lire: Vec<Phrase> = Vec::new();
+    match (&ferme, &clos) {
+        (Some(_), _) => {}
+        (None, Some(c)) => a_lire.push(socle::phrase!("{}", c)),
+        (None, None) if !existe => a_lire.push(Phrase::fixe("Nouveau mois — l'enregistrement est automatique dès la première saisie.")),
+        (None, None) => {}
+    }
+    if !ne_se_preremplit.is_empty() {
+        a_lire.push(socle::phrase!("Le taux d'un cachet neuf ne se pré-remplit pas : {}", ne_se_preremplit.join(" ")));
+    }
     let p = engagement::permanents::Permanents::de(ctx, &socle::date::Periode::du_mois(mois))?;
     // L'en-tete des cartes importees : son titre, et combien d'engagements viennent de l'ancien logiciel.
     let n_importes = importes.len();
@@ -950,10 +955,12 @@ fn saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<S
     // versements de leurs contrats, ont la meme pour toutes.
     let mut vues = std::collections::HashSet::new();
     sans_adresse.retain(|p| vues.insert(p.clone()));
-    let phrase = match sans_adresse.is_empty() {
-        true => phrase,
-        false => Phrase::jointes([phrase, socle::phrase!("{}", sans_adresse.join(" "))], " "),
-    };
+    if !sans_adresse.is_empty() {
+        a_lire.push(socle::phrase!("{}", sans_adresse.join(" ")));
+    }
+    let a_lire = (!a_lire.is_empty()).then(|| Phrase::jointes(a_lire, " "));
+    let phrase = [ferme.as_ref().map(|f| socle::phrase!("{}", f)), a_lire.clone()].into_iter().flatten();
+    let phrase = Phrase::jointes(std::iter::once(socle::phrase!("Les engagements {}.", socle::texte::de(&mois.libelle(socle::mois::Graphie::Accentuee)))).chain(phrase), " ");
     // ON NE CHARGE QUE CE QU'ON OUVRE : les formes des rubriques d'une carte fermee (`formes-des-rubriques`) et les cases de
     // sa nature (`cases-de-la-nature`) se lisent quand elle s'ouvre. Seules viennent ici celles des cartes ouvertes.
     let en_saisie = || cartes.iter().filter_map(|c| c.ouverte.as_ref()).map(|c| &c.saisie);
@@ -965,6 +972,7 @@ fn saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<S
         routes_des_cartes: ROUTES_DES_CARTES,
         mois,
         phrase,
+        a_lire,
         importes_titre: (n_importes > 0).then_some(if n_importes > 1 { "Importés" } else { "Importé" }),
         importes_dit: (n_importes > 0).then(|| format!("{} de l'ancien logiciel", socle::ecran::compte(n_importes, "engagement", "engagements"))),
         importes,
@@ -2881,8 +2889,9 @@ fn paies_ecrites_ou_refus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, da
 pub(crate) struct Rupture {
     porte: &'static str,
     fin: Option<Jour>,
-    /// Ce que devient cette fin : un signalement de fin de contrat, ou la DSN du mois (`Nature::signalement_fctu`).
-    dit: &'static str,
+    /// Ce qu'un signalement de fin de contrat en declare ; aucun : elle part dans la DSN du mois (`Nature::signalement_fctu`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    dit: Option<&'static str>,
     #[serde(skip)]
     motif_vide_dit: String,
 }
@@ -2960,7 +2969,6 @@ fn rupture_en_saisie(ctx: &Contexte, e: &SaisieCarte, id: &AdresseDeLaCarte, moi
 }
 
 const FIN_SIGNALEE_DIT: &str = "Ce que le signalement de fin de contrat (nature 07) déclarera.";
-const FIN_DEROGATOIRE_DIT: &str = "Elle part dans la DSN du mois : rien à signaler.";
 /// Le survol du numéro de contrat, sur la ligne du contrat (`VuePaie::contrat_survol`).
 const NUMERO_CONTRAT_DIT: &str = "Attribué à la production, il ne change plus.";
 /// Un contrat sans paie ce mois-ci, dit au bout de la ligne du contrat.
@@ -2974,7 +2982,7 @@ fn rupture_pour(nat: &droit::natures::Nature, connu: droit::natures::ConnuDeLaDs
         Some(d) if !nat.signalement_fctu(None, connu) => format!("— {}, à son terme —", d),
         _ => "— à choisir —".to_string(),
     };
-    let dit = if nat.signalement_fctu(motif, connu) { FIN_SIGNALEE_DIT } else { FIN_DEROGATOIRE_DIT };
+    let dit = nat.signalement_fctu(motif, connu).then_some(FIN_SIGNALEE_DIT);
     Rupture { porte, fin, dit, motif_vide_dit }
 }
 

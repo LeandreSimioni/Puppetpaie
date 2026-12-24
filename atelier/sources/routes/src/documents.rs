@@ -1308,15 +1308,12 @@ fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeEnv
         ],
     };
     // CE QUE LA BOITE DIT EN TETE : ce qui empeche les documents de partir ; ce qui est mis
-    // de cote, l'adresse qui part, qui n'a pas de courriel ; une compagnie fictive, ou rien ne part.
+    // de cote, l'adresse qui part, qui n'a pas de courriel.
     use socle::ecran::EtatDEcran;
     let information = |x: String| crate::Encart::de(EtatDEcran::Information, "", x);
     let mut encarts: Vec<crate::Encart> = Vec::new();
     encarts.extend(prets.empechements.into_iter().map(|x| crate::Encart::de(EtatDEcran::AFaire, "", x)));
     encarts.extend(avertissements.into_iter().chain(prets.informations).map(information));
-    if prets.boite_liee && !gestes.is_empty() && compagnie::demo::branchement(&ctx.racine)?.joue() {
-        encarts.push(crate::Encart::de(EtatDEcran::Information, "", "Rien ne part : les courriels se montrent aussitôt."));
-    }
     let phrase = socle::phrase!("Documents à envoyer par courriel, de {} : {}.", expediteur, socle::ecran::compte(messages.len(), "message", "messages"));
     let rangs = messages.into_iter().map(|x| x.en_rang()).collect::<R<_>>()?;
     let titre = match seul {

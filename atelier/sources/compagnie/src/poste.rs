@@ -39,8 +39,8 @@ fn rien_ne_se_lance() -> std::io::Result<()> {
 }
 
 /// CE QU'ON SAIT D'UN FICHIER OU D'UN DOSSIER QU'ON A FAIT OUVRIR AU POSTE : la phrase de l'ecran (« Dossier ouvert : … »,
-/// l'explorateur peut s'ouvrir derriere la fenetre ; ou, quand aucun programme ne l'a ouvert, ou il est), et le PDF
-/// qu'aucun programme n'a ouvert, que l'ecran affiche alors lui-meme (Leandre, 24/12/2026 : « S'il n'y a pas d'afficheur
+/// l'explorateur peut s'ouvrir derriere la fenetre ; ou, quand aucun programme ne l'a ouvert, ou il est ; vide pour un
+/// PDF qui s'affiche), et le PDF qu'aucun programme n'a ouvert, que l'ecran affiche alors lui-meme (Leandre, 24/12/2026 : « S'il n'y a pas d'afficheur
 /// de PDF, ça l'affiche quand même »).
 pub struct OuvertureAuPoste {
     pub phrase: String,
@@ -123,7 +123,7 @@ fn pas_ouvert(chemin: &Path, e: &std::io::Error) -> R<OuvertureAuPoste> {
     } else if est_un_pdf(chemin) {
         let octets = disque::fichiers::octets(chemin).map_err(|e| socle::echec::du_disque(&chemin, &e))?;
         let pdf = chemin.file_name().map(|n| PdfPasOuvert { nom: n.to_string_lossy().into_owned(), octets });
-        return Ok(OuvertureAuPoste { phrase: format!("Aucun programme de cet ordinateur n'a ouvert ce PDF : il s'affiche ici. Il est là : {}.", chemin.display()), pdf });
+        return Ok(OuvertureAuPoste { phrase: String::new(), pdf });
     } else {
         "Le fichier"
     };

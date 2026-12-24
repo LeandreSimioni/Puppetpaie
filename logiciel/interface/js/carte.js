@@ -406,7 +406,7 @@ function dessinerLaCarte(div) {
     ${cases(places.lignes)}
     ${finOuverte ? `<div class="branche e-fin">
       <h3>${echapper(rupture.porte)}</h3>
-      <p class="discret">${echapper(rupture.dit)}</p>
+      ${rupture.dit ? `<p class="discret">${echapper(rupture.dit)}</p>` : ""}
       <div class="e-cases">${cases(places.imprevu)}</div></div>` : ""}
     <div class="e-bas"><p class="e-montre discret"></p><div class="e-paie"></div></div>
     <div class="e-imprevus"></div>
@@ -1031,7 +1031,7 @@ function dessinerLaLigne(div) {
   peindreImprevusDesCartes();
 }
 
-/** Sous une carte ouverte : son état (`etat-par-engagement`) et ses gestes ; validée, quand (`valide_dit`), ses pièces et
+/** Sous une carte ouverte : son état (`etat-par-engagement`) et ses gestes ; validée, quand au survol (`valide_dit`), ses pièces et
  *  ses versions. */
 function peindreLesEtats(div) {
   const cible = div.querySelector(".etats");
@@ -1057,10 +1057,9 @@ function peindreLesEtats(div) {
   const valide = carteValidee(div);
   // Les pièces parties s'ouvrent par leur carré (`lien`, `bandeauEtats`) : la ligne de la validation ne les redit pas,
   // ni le nom et le spectacle, que les cases de la carte disent.
-  const fait = valide && ligne ? [ligne.valide_dit ? `<b>${echapper(ligne.valide_dit)}</b>` : "", versionsDe(ligne)]
-    .filter(Boolean).join(" · ") : "";
+  const fait = valide && ligne ? versionsDe(ligne) || "" : "";
   cible.innerHTML = `${ligne && ligne.carres ? bandeauEtats(ligne, true, valide) : ""}
-    <div class="validation${valide ? " faite" : ""}">${fait ? `<span>${fait}</span>` : ""}<span class="boutons">${avance}${imprevu}${gestes}</span></div>`;
+    <div class="validation${valide ? " faite" : ""}"${valide && ligne && ligne.valide_dit ? ` title="${echapper(ligne.valide_dit)}"` : ""}>${fait ? `<span>${fait}</span>` : ""}<span class="boutons">${avance}${imprevu}${gestes}</span></div>`;
   brancherRecu(div);
   const sur = (s, f) => { const b = cible.querySelector(s); if (b) b.onclick = (ev) => { ev.preventDefault(); f(ev); }; };
   sur(".v-valider", () => validerLaCarte(div, g.valider));

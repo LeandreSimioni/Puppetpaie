@@ -126,7 +126,7 @@ async function poserLaSaisieDuMois(mois, r, lu, repeint) {
   if (repeint) window.scrollTo(0, defilement);
   await poserContratsEnCours(mois);
   if (DEMANDE_MOIS !== mois) return;
-  majAvisDuMois(r.demo, r.ferme_aux_neufs ? "" : r.phrase);
+  majAvisDuMois(r.demo, r.a_lire || "");
   // Les gestes sur le mois, sous sa phrase (`gestes` : rouvrir l'exercice clôturé) ; leur réponse relit le mois.
   const surLeMois = document.getElementById("gestes-saisie");
   surLeMois.innerHTML = boutonsDesGestes(r.gestes || []);
@@ -164,8 +164,8 @@ async function relireLeMoisAffiche() {
   try { await chargerMois(MOIS_AFFICHE, true); } catch (e) { dire(e, "erreur"); }
 }
 
-/** Ce que l'écran dit d'un mois, au-dessus de ses engagements : la mention d'un mois saisi en démo et la phrase que le
- *  moteur rend (`saisie`), rien pour un mois importé. */
+/** Ce que l'écran dit d'un mois, au-dessus de ses engagements : la mention d'un mois saisi en démo et ce que le
+ *  moteur y donne à lire (`saisie`, `a_lire`). */
 function majAvisDuMois(demo, phrase) {
   majAvisDemo(demo);
   noteSaisie(phrase);

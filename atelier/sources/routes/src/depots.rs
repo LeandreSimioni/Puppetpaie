@@ -1706,8 +1706,6 @@ fn depot_apercu(ctx: &Contexte, d: Designation) -> R<DepotApercu> {
     let (avertissements, informations) = (une_fois(dit.avertissements), une_fois(dit.informations));
     let ecrite = dit.phrase;
     let fictive = compagnie::installation::est_fictive(&ctx.racine)?;
-    // Une compagnie dont rien ne part le dit dans la boite.
-    let joue = compagnie::demo::branchement(&ctx.racine)?.joue();
     // UN TEST QUI ATTEND SON COMPTE RENDU le fait chercher (`bilan-repetition`), tant que son suivi n'a pas passe son delai.
     let attendre = |r: &Repetition| {
         let en_test = r.etat == etats::EtatDuTest::EnTest;
@@ -1736,7 +1734,7 @@ fn depot_apercu(ctx: &Contexte, d: Designation) -> R<DepotApercu> {
             };
             let demande = crate::coffre::demande_d_un_acte(&ctx.racine, &geste_dsn(a.nature_declaration, a.mois, a.evenement))?;
             let (gestes, sans_test, reel_ferme) = depots_ouverts(&d, a.mode, a.repetition.ouvre_le_reel(), &demande, false);
-            let mut encarts: Vec<Encart> = joue.then(crate::ouverture::encart_fictive).into_iter().collect();
+            let mut encarts: Vec<Encart> = Vec::new();
             // CE QUE LA DSN DU MOIS ATTEND ENCORE SE DIT DES L'OUVERTURE, tant qu'elle n'est pas deposee : ce qu'une fiche doit
             // aux bulletins, qui se fabriquent au depot ; le taux AT/MP de l'annee. Ce qui ne se lit pas se dit aussi, et ne
             // ferme pas la boite.
@@ -1792,7 +1790,6 @@ fn depot_apercu(ctx: &Contexte, d: Designation) -> R<DepotApercu> {
             for e in &dit.attend {
                 encarts.push(Encart::de(socle::ecran::EtatDEcran::AFaire, "", e.phrase.clone()).a_la_case_de(e)?);
             }
-            encarts.extend(joue.then(crate::ouverture::encart_fictive));
             let phrases = phrases(vec![(!faite).then(|| a.repetition.phrase.clone())], &encarts, &avertissements, &depots.2);
             // Ou en est son test, de la couleur que le test lui donne (`etats::repetition`), apres les autres encarts du depot.
             if !faite {

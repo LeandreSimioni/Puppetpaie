@@ -758,11 +758,6 @@ pub(crate) struct ConfigurationDite {
 /// La route `configuration`. ELLE EST AUSSI LA PREUVE D'UNE MISE A JOUR : une installation la demande au programme neuf
 /// avant de le poser (`compagnie::maj::controler` : « lit-il NOS donnees ? ») ; elle lit donc tout ce que la compagnie
 /// a ecrit : ses fiches, ses engagements, les demandes de fiche parties, sa signature et son logo.
-/// CE QU'UNE COMPAGNIE FICTIVE DIT D'UN ENVOI : rien ne part, la reponse est jouee.
-pub(crate) fn encart_fictive() -> super::Encart {
-    super::Encart::de(socle::ecran::EtatDEcran::Information, "", "Rien ne part : la réponse est là aussitôt ; en vrai, elle peut prendre quelques jours.")
-}
-
 pub(crate) fn configuration_dite(ctx: &Contexte) -> R<ConfigurationDite> {
     engagement::permanents::Permanents::de(ctx, &socle::date::Periode::du_jour(ctx.aujourdhui))?;
     crate::fiches::fiches_attendues(&ctx.racine)?;
