@@ -135,6 +135,10 @@ pub(crate) struct EcranRendu<C, K = CaseDeFiche, V = SansCharge, X = SansCharge>
     /// deplie en retrait) ; non : chacun sa boite.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub(crate) en_lignes: bool,
+    /// Les categories de ses faits, dans leur ordre, montrees ou non (l'Historique, `ligne_du_temps`) : sa route les prend en charge
+    /// (`ordre`, `montrees`).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) categories: Vec<crate::ligne_du_temps::CategorieAuChoix>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) rangs: Vec<RangDeLEcran<C, V, X>>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -285,6 +289,7 @@ impl<C, K, V, X> EcranRendu<C, K, V, X> {
             gestes_a_la_fin: false,
             rangs_sous_les_gestes: false,
             en_lignes: false,
+            categories: Vec::new(),
             rangs: Vec::new(),
             cases: Vec::new(),
             disposition: DispositionDesCases::EnGrille,
@@ -439,7 +444,7 @@ pub(crate) struct RangDeLEcran<C, V, X> {
     /// Ce que le rang ouvre a cote de l'ecran d'un clic sur lui (sa fiche) ; aucun : le clic ne l'ouvre pas.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) ouvre: Option<CeQueLeRangOuvre<C>>,
-    /// Les etapes que le rang propose (`etapes::Action`) : sur son mois, « Reprendre ce mois », elles se font dans
+    /// Les etapes que le rang propose (`etapes::Action`) : sur son mois, elles se font dans
     /// Engagements ; dans une boite ouverte depuis le mois (les gestes d'un carre, ouvrir une piece), la page de la boite
     /// les fait (`agir`, `ouvrirLEcranEnBoite`).
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -455,6 +460,12 @@ pub(crate) struct RangDeLEcran<C, V, X> {
     /// ailleurs.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) remplir: Option<crate::fiches::CaseARemplirVue>,
+    /// Un fait de l'Historique : son jour, son heure, sa categorie, qui il concerne (`ligne_du_temps`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) fait: Option<crate::ligne_du_temps::ReperesDuFait>,
+    /// Le seul papier du rang : un clic n'importe ou sur le rang l'ouvre.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) ouvre_le_papier: Option<crate::etapes::Action>,
 }
 
 /// UN RANG QUI SE COCHE (les embauches a declarer) : ce qui le designe d'une lecture de l'ecran a la suivante (`cle`),
@@ -507,7 +518,7 @@ impl<C, V, X> RangDeLEcran<C, V, X> {
     /// Un rang `titre`, qui dit `dit`, sans pastille, sans rien a regarder ni geste : ce qui lui manque s'y pose par son
     /// nom (`..RangDeLEcran::dit`).
     pub(crate) fn dit(titre: String, dit: Vec<String>) -> Self {
-        RangDeLEcran { bloc: None, titre, dit, pastille: None, pastille_ouvre: None, papiers: Vec::new(), etat: None, montre: None, dossiers: Vec::new(), gestes: Vec::new(), deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None }
+        RangDeLEcran { bloc: None, titre, dit, pastille: None, pastille_ouvre: None, papiers: Vec::new(), etat: None, montre: None, dossiers: Vec::new(), gestes: Vec::new(), deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None, fait: None, ouvre_le_papier: None }
     }
 
     /// Le meme, dans le bloc `bloc`.

@@ -258,8 +258,6 @@ pub(crate) enum CeQueFaitLAction {
     AllerALaCase,
     /// Aller au mois qu'elle nomme, l'ecran des engagements : rien de plus.
     AllerAuMois,
-    /// Le bilan du mois, dans l'Historique.
-    BilanDuMois,
     /// Le geste de cloture que l'Historique rend sur l'annee, dans sa boite.
     Cloture,
 }
@@ -269,7 +267,6 @@ impl CeQueFaitLAction {
     const fn de(route: Route) -> CeQueFaitLAction {
         match route {
             Route::EtatDuMois => CeQueFaitLAction::AllerAuMois,
-            Route::HistoriqueMois => CeQueFaitLAction::BilanDuMois,
             Route::Cloture => CeQueFaitLAction::Cloture,
             _ => CeQueFaitLAction::Appeler,
         }
@@ -299,8 +296,7 @@ pub(crate) enum ChargeDuGeste {
     Pieces(crate::contrats::ChargePieces),
     Revenir(crate::contrats::ChargeRevenir),
     Versions(crate::contrats::ChargeVersions),
-    DpaePartie(crate::historique_mois::ChargeDpaePartie),
-    HistoriqueMois(crate::historique_mois::ChargeHistoriqueMois),
+    DpaePartie(crate::partis_et_revenus::ChargeDpaePartie),
     SalarieDuMois(ChargeDuSalarieDuMois),
     FinContrat(crate::imprevus::ChargeFinContratSignaler),
     Arret(crate::imprevus::ChargeArretSignaler),
@@ -356,8 +352,7 @@ charge_du_geste! {
     crate::contrats::ChargePieces => Pieces,
     crate::contrats::ChargeRevenir => Revenir,
     crate::contrats::ChargeVersions => Versions,
-    crate::historique_mois::ChargeDpaePartie => DpaePartie,
-    crate::historique_mois::ChargeHistoriqueMois => HistoriqueMois,
+    crate::partis_et_revenus::ChargeDpaePartie => DpaePartie,
     ChargeDuSalarieDuMois => SalarieDuMois,
     crate::imprevus::ChargeFinContratSignaler => FinContrat,
     crate::imprevus::ChargeArretSignaler => Arret,
@@ -531,7 +526,7 @@ pub(crate) struct Bilan {
 }
 
 /// OU EN EST LE MOIS, le cadre que la page pose sous lui : son titre, le dernier fait du mois tel que l'Historique le dit
-/// (la derniere ligne du journal de ce mois, son acte et ce qui en est revenu : `historique_mois::fait_du_journal`), et
+/// (la derniere ligne du journal de ce mois, son acte et ce qui en est revenu : `partis_et_revenus::fait_du_journal`), et
 /// la prochaine etape, telle que la colonne des etapes la montre (la premiere case a faire
 /// de l'etape suivante, sinon la premiere qui attend : `phrase_du_groupe`). Lu de l'etat du mois, jamais de la page : il
 /// est juste apres reouverture, et le meme en ligne de commande. Ce qui part en fond s'y ajoute a la lecture
@@ -539,7 +534,7 @@ pub(crate) struct Bilan {
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct OuEnEstLeMois {
     titre: String,
-    /// Le dernier fait, dans le ton de ce qui en est revenu (`historique_mois::fait_du_journal`).
+    /// Le dernier fait, dans le ton de ce qui en est revenu (`partis_et_revenus::fait_du_journal`).
     #[serde(skip_serializing_if = "Option::is_none")]
     dernier: Option<crate::Encart>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -555,7 +550,7 @@ impl OuEnEstLeMois {
     fn de(ctx: &Contexte, mois: Mois, lignes: &[envois::journal::Ligne], etapes: &[Etape]) -> OuEnEstLeMois {
         let du_mois: Vec<&envois::journal::Ligne> = envois::journal::filtrer(lignes, None, Some(mois), None).collect();
         // Le plus recent ; a la meme heure, le reel devant son test (l'ordre de l'Historique).
-        let dernier = du_mois.iter().max_by(|a, b| (a.quand(), a.mode()).cmp(&(b.quand(), b.mode()))).map(|l| crate::historique_mois::fait_du_journal(ctx, l));
+        let dernier = du_mois.iter().max_by(|a, b| (a.quand(), a.mode()).cmp(&(b.quand(), b.mode()))).map(|l| crate::partis_et_revenus::fait_du_journal(ctx, l));
         let groupes = || etapes.iter().flat_map(|e| e.groupes.iter().enumerate().map(move |(i, g)| (e, i, g)));
         let a_faire = groupes().find(|(e, _, g)| e.suivante && g.etat.est_a_faire()).and_then(|(e, i, g)| g.phrase.clone().map(|p| ((e.cle, i), p)));
         let attend = groupes().find(|(_, _, g)| matches!(g.etat, EtatCase::EnAttente | EtatCase::AVenir)).and_then(|(e, i, g)| g.phrase.clone().map(|p| ((e.cle, i), p)));
@@ -708,9 +703,10 @@ fn envoyer_documents(mois: Mois, salarie: Option<IdSalarie>, libelle: String) ->
     action(Route::EnvoiApercu, crate::documents::ChargeEnvoiApercu { mois, salarie }, Some(Route::EnvoyerDocuments), libelle)
 }
 
-/// Ce que les retours du mois ont dit (le bilan d'un refus).
-fn historique(mois: Mois) -> Action {
-    action(Route::HistoriqueMois, crate::historique_mois::ChargeHistoriqueMois::des_envois(mois), None, "Voir le bilan…".into())
+/// Ce qui est parti pour la DPAE d'une embauche, et ce qui en est revenu ; aucun : son salarie ou son contrat ne sont pas dits.
+fn voir_sa_dpae(p: &Vue, mois: Mois) -> Option<Action> {
+    let charge = crate::partis_et_revenus::ChargeDpaePartie { mois, salarie: p.salarie.clone()?, numero: p.numero.clone()? };
+    Some(action(Route::DpaePartie, charge, None, "Ce qui est parti…".into()))
 }
 
 /// LA BOITE DES DPAE DU MOIS (`embauches-du-mois`) : les embauches, chacune ce qui en est parti ou si elle se coche,
@@ -3394,7 +3390,7 @@ impl<'a> Moteur<'a> {
             let siens: Vec<&Vue> = de(&m).into_iter().filter(|(i, _)| points[*i].dpae == point).map(|(_, p)| p).collect();
             let n = m.iter().filter(|i| points[**i].dpae == point).count();
             let g = match point {
-                PointDpae::Refuse =>Groupe::de(EtatCase::Refuse, Some(Compte::Nombre(n)), n.to_string(), format!("refusée{} · l'éditeur est prévenu", plur(n, "", "s")), echeance_de(&siens, true), Some(historique(le_mois))),
+                PointDpae::Refuse =>Groupe::de(EtatCase::Refuse, Some(Compte::Nombre(n)), n.to_string(), format!("refusée{} · l'éditeur est prévenu", plur(n, "", "s")), echeance_de(&siens, true), Some(voir_les_dpae(le_mois))),
                 PointDpae::AFaire => {
                     let (a, refus) = self.action_de_depot(le_mois, DPAE, None, Some(declarer_embauches(le_mois)))?;
                     // Le jour de l'embauche passe, la DPAE qui devait le preceder (L. 1221-10) est en retard ; elle se depose
@@ -3434,7 +3430,7 @@ impl<'a> Moteur<'a> {
                         1 => (String::new(), format!("embauche{} refusée", de)),
                         _ => (n.to_string(), format!("embauches{} refusées", de)),
                     };
-                    Groupe::de(EtatCase::Information, Some(Compte::Nombre(n)), compte, quoi, None, Some(historique(parti)))
+                    Groupe::de(EtatCase::Information, Some(Compte::Nombre(n)), compte, quoi, None, Some(voir_les_dpae(parti)))
                 }
                 PointDpae::ACompleter => a_completer(n),
                 PointDpae::AValider => a_valider(n),
@@ -3633,7 +3629,7 @@ impl<'a> Moteur<'a> {
             }
             let etat = if a_declarer { "à déposer" } else { "à déposer, sans salarié" };
             // Hors de sa fenetre (`gestes::depart::dans_sa_fenetre`), elle ne se depose pas : avant, la case dit le jour
-            // ou elle commence ; apres, qu'il est trop tard. Elle ouvre ce qui est parti pour le mois, son depot grise (`historique_mois::depot_grise`).
+            // ou elle commence ; apres, qu'il est trop tard. Elle ouvre ce qui est parti pour le mois, son depot grise (`partis_et_revenus::depot_grise`).
             let etat_case = match fenetre {
                 FenetreDeDepot::PasEncore => {
                     let quoi = format!("{} dès le {}", etat, echeance.premier_depot()?.jj_mm());
@@ -3651,7 +3647,7 @@ impl<'a> Moteur<'a> {
             return Ok(trop_tard("refusée"));
         }
         if e.refusee() {
-            return Ok(Groupe::de(EtatCase::Refuse, None, String::new(), "refusée · l'éditeur est prévenu".into(), Some(au_depot), Some(historique(le_mois))));
+            return Ok(Groupe::de(EtatCase::Refuse, None, String::new(), "refusée · l'éditeur est prévenu".into(), Some(au_depot), Some(voir_les_dsn(le_mois))));
         }
         // Partie : faite, tant qu'aucun retour ne revient KO. Ce qui la rouvre : une paie modifiee depuis.
         let r = self.etat_remplacement(le_mois, nic)?;
@@ -3920,7 +3916,7 @@ fn carres(p: &Vue, mois: Mois, signee: bool, aujourdhui: Jour) -> R<Vec<Carre>> 
         let s = &p.etats.signature;
         let dpae = match pt.dpae {
             PointDpae::Fait if d.fait.is_some() => carre(QuelleEtape::Dpae, "DPAE", EtatCase::Fait, format!("DPAE déposée {}", le_jour_de(d.fait.map(InstantOuJour::jour))?), None, None),
-            PointDpae::RefuseeEn(parti) => carre(QuelleEtape::Dpae, "DPAE", EtatCase::Information, format!("DPAE refusée {} : {}", le_jour_de(d.fait.map(InstantOuJour::jour))?, motif_dpae(d)), Some(Geste::Route(historique(parti))), Some("refusée")),
+            PointDpae::RefuseeEn(parti) => carre(QuelleEtape::Dpae, "DPAE", EtatCase::Information, format!("DPAE refusée {} : {}", le_jour_de(d.fait.map(InstantOuJour::jour))?, motif_dpae(d)), voir_sa_dpae(p, parti).map(Geste::Route), Some("refusée")),
             autre => attend(QuelleEtape::Dpae, "DPAE", autre.attente()),
         };
         let contrat = match pt.contrat {
@@ -3949,7 +3945,7 @@ fn carres(p: &Vue, mois: Mois, signee: bool, aujourdhui: Jour) -> R<Vec<Carre>> 
     let (etat, phrase, geste) = match (pt.dpae, debut_du_contrat) {
         (PointDpae::Refuse, _) => {
             let motif = motif_dpae(d);
-            (EtatCase::Refuse, format!("DPAE refusée {} : {}", le_jour_de(d.fait.map(InstantOuJour::jour))?, motif), route(historique(mois)))
+            (EtatCase::Refuse, format!("DPAE refusée {} : {}", le_jour_de(d.fait.map(InstantOuJour::jour))?, motif), voir_sa_dpae(p, mois).map(Geste::Route))
         }
         (PointDpae::AFaire, _) => {
             let etat = EtatCase::de_la_dpae(p.echeances.as_ref(), aujourdhui)?;
@@ -3961,7 +3957,7 @@ fn carres(p: &Vue, mois: Mois, signee: bool, aujourdhui: Jour) -> R<Vec<Carre>> 
             (etat, phrase, route(declarer_embauches(mois)))
         }
         (PointDpae::AuPremierMois(premier), _) => (EtatCase::Information, format!("DPAE de l'embauche {}, pas encore déposée", socle::texte::de(&depuis)), route(declarer_embauches(premier))),
-        (PointDpae::RefuseeEn(parti), _) => (EtatCase::Information, format!("DPAE refusée {} : {}", le_jour_de(d.fait.map(InstantOuJour::jour))?, motif_dpae(d)), route(historique(parti))),
+        (PointDpae::RefuseeEn(parti), _) => (EtatCase::Information, format!("DPAE refusée {} : {}", le_jour_de(d.fait.map(InstantOuJour::jour))?, motif_dpae(d)), voir_sa_dpae(p, parti).map(Geste::Route)),
         (PointDpae::RienADeclarer, _) if p.contrat.sans_dpae() => (EtatCase::Fait, SANS_DPAE.to_string(), None),
         (PointDpae::RienADeclarer, _) => (EtatCase::Fait, format!("Contrat commencé le {}, avant PuppetPaie : rien à déclarer ici", debut_dit), None),
         (PointDpae::Fait | PointDpae::ACompleter | PointDpae::AValider, DebutDansLeMois::Avant) => (EtatCase::Fait, format!("DPAE faite en {}, à l'embauche", depuis), None),
@@ -4178,12 +4174,7 @@ fn majuscule_initiale(t: &str) -> String {
 fn choix_dpae(p: &Vue, mois: Mois, aujourdhui: Jour) -> R<Choix> {
     let d = &p.etats.dpae;
     // Une DPAE partie (`fait`) se lit telle qu'elle est partie, avec ses retours.
-    let parti = match (d.fait, p.salarie.clone(), p.numero.clone()) {
-        (Some(_), Some(salarie), Some(numero)) => {
-            Some(action(Route::DpaePartie, crate::historique_mois::ChargeDpaePartie { mois, salarie, numero }, None, "Ce qui est parti…".into()))
-        }
-        _ => None,
-    };
+    let parti = d.fait.and_then(|_| voir_sa_dpae(p, mois));
     // Ce qui se coche est valide : sa fiche et son contrat sont dits.
     let choix = |cochable: bool, cochee: bool, etat: EtatCase, phrase: String| -> R<Choix> {
         let part = match (cochable, p.salarie.clone(), p.numero.clone()) {

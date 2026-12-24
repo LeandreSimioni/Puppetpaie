@@ -382,7 +382,7 @@ navigateur (`AGENTS.md`, le flux « Tests »).
 d'un mois et de l'ouverture tels que l'écran les lit), `veille.rs` (ce que la veille dit à la page),
 `envois_en_fond.rs` (les envois que la fenêtre fait partir en fond, et ce que le bandeau en dit),
 `horloge.rs` (l'horloge des compagnies fictives), `scenario.rs` (le scénario d'une compagnie et son rejeu, le circuit
-des fictives), et ce que l'écran lit d'un mois : `apercu_dsn.rs`, `historique_mois.rs`, `obligations.rs`,
+des fictives), et ce que l'écran lit d'un mois : `apercu_dsn.rs`, `ligne_du_temps.rs` (l'Historique, fait par fait), `partis_et_revenus.rs`, `obligations.rs`,
 `regularisation.rs`, `simulation_courriels.rs`.
 
 **Les dossiers de `moteur/src/`** :
@@ -705,8 +705,8 @@ version passée ; `engagement::paies` seul lit et écrit ce fichier, dans le mê
   se refait pas ici (règle 4) : ce que la saisie ajoute à ce mois se déclare dans la DSN suivante. L'AER ne se fabrique
   pas : France Travail la renvoie, et elle se vérifie contre les paies écrites.
 - **Une pièce partie dont le fichier manque se refait pour se lire** (`depart::piece_partie`, route `piece-partie`, que
-  la page appelle avant d'ouvrir le chemin rendu ; l'Historique liste ce que le journal dit parti, fichier présent ou non, et un mois y lit aussi
-  les signalements de ses jours). Elle se refait par la fonction qui l'a fabriquée, depuis ce que sa ligne du journal
+  la page appelle avant d'ouvrir le chemin rendu ; l'Historique liste ce que le journal dit parti, fichier présent ou non, au jour où
+  c'est parti ou revenu). Elle se refait par la fonction qui l'a fabriquée, depuis ce que sa ligne du journal
   porte : les engagements dans la version qu'elle a emportée (`versions`), au jour et à l'heure où elle a été écrite (le
   journal des écritures, `dsn-ecrites.json`, sinon l'instant de la ligne ; `socle::temps::pendant`), sous le numéro
   d'ordre de sa ligne. Se refont ainsi la DSN mensuelle (avec les arrêts qu'elle reporte et les corrections qu'elle

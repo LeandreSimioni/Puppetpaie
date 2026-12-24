@@ -231,7 +231,6 @@ routes! {
         DiagnosticEtat = "diagnostic-etat",
         DiagnosticRegler = "diagnostic-regler",
         IncidentsOublier = "incidents-oublier",
-        HistoriqueMois = "historique-mois",
         Historique = "historique",
         Etat = "etat",
         Configuration = "configuration",
@@ -1084,9 +1083,7 @@ struct PortesDeLaPage {
     /// La boîte de l'ouverture, et « Pour démarrer » dessous ou en tête de Configuration › Employeur.
     rappels: Route,
     pour_demarrer: Route,
-    /// Le rang qu'une autre place ouvre : un mois de l'Historique (depuis son étape), le dossier d'un salarié dans les
-    /// Exports (depuis sa fiche).
-    historique_mois: Route,
+    /// Le rang qu'une autre place ouvre : le dossier d'un salarié dans les Exports (depuis sa fiche).
     dossier_formes: Route,
     /// Le suivi d'un dépôt réel qui vient de partir, et les courriels d'une compagnie fictive.
     suivre_depot: Route,
@@ -1118,7 +1115,6 @@ const PORTES: PortesDeLaPage = PortesDeLaPage {
     conseil_du_jour: Route::ConseilDuJour,
     rappels: Route::Rappels,
     pour_demarrer: Route::PourDemarrer,
-    historique_mois: Route::HistoriqueMois,
     dossier_formes: Route::DossierFormes,
     suivre_depot: Route::SuivreDepot,
     courriels_fictifs: Route::CourrielsFictifs,
@@ -1210,7 +1206,7 @@ pub const FICHES: [&[Fiche]; 48] = [
     crate::bulletin::ROUTES,
     crate::gestes::organismes::ROUTES,
     crate::filet::ROUTES,
-    crate::historique_mois::ROUTES,
+    crate::partis_et_revenus::ROUTES,
     crate::ouverture::ROUTES,
     crate::ouverture::liste_des_fiches::ROUTES,
     crate::redire::ROUTES,

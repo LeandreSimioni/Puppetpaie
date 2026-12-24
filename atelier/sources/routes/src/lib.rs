@@ -37,7 +37,7 @@
 //! `import`) : la compagnie qu'une route sert (`service`), l'ecran d'un mois et l'ouverture (`etat_garde`), les gestes de la
 //! compagnie qui appellent des routes (`gestes`), le metier qu'elles partagent (`metier`), ce que l'import compose et
 //! ecrit pour elles (`importation`), les obligations d'un arret (`obligations`), les regularisations
-//! (`regularisation`), l'Historique d'un mois (`historique_mois`), l'apercu d'une DSN (`apercu_dsn`), ce que la veille
+//! (`regularisation`), ce qui est parti et ce qui en est revenu (`partis_et_revenus`), l'apercu d'une DSN (`apercu_dsn`), ce que la veille
 //! dit a la page (`veille`), les envois que la fenetre fait partir en fond (`envois_en_fond`) ; et ce qu'une installation fait d'une compagnie fictive : le scenario du banc
 //! (`scenario`), l'horloge fictive (`horloge`), les courriels joues (`simulation_courriels`). Au-dessus, le moteur : la
 //! ligne de commande, l'interface, l'atelier.
@@ -98,7 +98,8 @@ mod ecran;
 mod apercu_dsn;
 pub mod etat_garde;
 pub mod gestes;
-mod historique_mois;
+mod ligne_du_temps;
+mod partis_et_revenus;
 pub mod horloge;
 mod importation;
 mod messages;
@@ -598,7 +599,7 @@ fn aiguillage(route: Route) -> Option<Service> {
         _ if dans(trop_percu::ROUTES) => M(trop_percu::route),
         _ if dans(journal_des_gestes::ROUTES) => M(journal_des_gestes::route),
         // L'Historique d'un mois : ses documents, ses envois et leurs retours, lus (lecture seule).
-        _ if dans(crate::historique_mois::ROUTES) => M(crate::historique_mois::route),
+        _ if dans(crate::partis_et_revenus::ROUTES) => M(crate::partis_et_revenus::route),
         _ if dans(dossier_salarie::ROUTES) => M(dossier_salarie::route),
         _ if dans(ouverture::ROUTES) => M(ouverture::route),
         _ if dans(ouverture::liste_des_fiches::ROUTES) => M(ouverture::liste_des_fiches::route),

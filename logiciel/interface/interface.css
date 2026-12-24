@@ -1087,6 +1087,30 @@ details.rang-deplie > .rang-dedans { margin: 0 0 var(--pas) calc(2 * var(--pas))
 .en-lignes .rang-ou:empty { display: none; }
 .en-lignes .rang-dit { order: 2; flex: 0 1 auto; }
 .en-lignes .rang-dossiers { order: 3; margin-left: auto; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+/* LES CATÉGORIES DE L'HISTORIQUE, à choisir et à ranger (Léandre, 24/12/2026 : « Case cochée bleu, décochée noir, simple et
+   ordonnable ») : chacune son signe et son nom ; un clic la montre ou la cache, un glissé la change de place. */
+.categories { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.categorie { display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 7px 12px; border: 1px solid var(--texte); border-radius: var(--rayon);
+  background: var(--fond); color: var(--texte); font-size: var(--t-texte); font-weight: normal; touch-action: none; }
+.categorie.montree { border-color: var(--action); color: var(--action); }
+.categorie.tenue { box-shadow: var(--ombre); transform: translateY(-3px); cursor: grabbing; }
+.signe { width: 19px; height: 19px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+/* UN FAIT DE L'HISTORIQUE, une ligne : son jour (dit une fois), son heure, son signe en damier (une colonne par catégorie
+   montrée), ce que c'est, ce qui est arrivé, qui. Un trait seulement quand le jour change. */
+.en-lignes .rang.fait { display: grid; grid-template-columns: 52px 50px calc(20px * var(--categories) + 12px) minmax(0, 1fr); gap: 0; align-items: baseline; }
+.en-lignes .rang.fait::before, .en-lignes .rang.fait > .rang-actions, .rang.fait .rang-dit { display: none; }
+.en-lignes .rang.fait.meme-jour { border-top-color: transparent; padding-top: 2px; }
+.fait-jour { font-weight: bold; }
+.fait-heure { color: var(--discret); font-size: var(--t-detail); }
+.damier { display: grid; grid-template-columns: repeat(var(--categories), 20px); align-self: stretch; }
+.damier > span { display: flex; align-items: center; justify-content: center; }
+.en-lignes .rang.fait > .rang-infos { gap: 3px 9px; }
+.en-lignes .rang.fait .rang-nom { min-width: 0; font-weight: normal; }
+.fait-qui { order: 2; color: var(--discret); font-size: var(--t-detail); }
+.en-lignes details.rang-deplie:has(> .fait) > .rang-dedans { margin-left: calc(110px + 20px * var(--categories)); }
+/* Les mois dépliés d'une année s'alignent sur ceux du dessus. */
+.en-lignes details.rang-deplie > .rang-dedans:has(.rang.fait) { margin-left: 0; padding-left: 0; }
+.en-lignes .rang.ouvrable:hover { background: var(--gris-leger); }
 /* Un rang d'un écran qu'une route rend (`montrerLEcran`) : ce qui s'y regarde, à gauche. */
 .rang-image .rang-apercu { width: 13rem; flex: none; margin: 0; min-height: 76px; padding: 6px; }
 .rang-image .rang-apercu img { max-height: 84px; }

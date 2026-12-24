@@ -1,4 +1,4 @@
-//! Les routes de l'Historique, hors du detail d'un mois (`historique-mois`) : les annees (leurs DSN, leur cloture, leur
+//! Les routes de l'Historique, hors de sa ligne du temps (`ligne_du_temps`) : les annees (leurs DSN, leur cloture, leur
 //! export comptable), les corrections par mois d'origine, et la reprise du journal
 //! depuis ce que les retours attestent.
 
@@ -14,6 +14,7 @@ use crate::gestes::exercice_ecrit::{ChargeCloture, ChargeExportCompta};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use crate::ecran::{EcranRendu, RangDeLEcran};
 use crate::imprevus::GesteDeRoute;
+use crate::ligne_du_temps::CategorieDeFait;
 use crate::ouverture::mois_connus;
 use crate::SansCharge;
 use droit::contexte::Contexte;
@@ -32,10 +33,10 @@ const fn lecture(route: Route, geste: &'static str, rend: &'static str) -> Fiche
 pub const ROUTES: &[Fiche] = &[
     Fiche {
         route: Route::HistoriqueEcran,
-        geste: "L'écran de l'Historique : mois, années, corrections, trop-perçus, journal.",
+        geste: "L'écran de l'Historique : tout ce qui est parti et revenu, puis années, corrections, trop-perçus, journal.",
         charge: &ChargeDeLEcran::CHARGE,
         exemple: "{}",
-        rend: "l'écran, en lignes : les mois les plus récents et ceux où il reste à faire, une ligne chacun (sa pastille, sa DSN ; actions : le reprendre ; déplié, historique-mois ; tant qu'une valeur d'une fiche attend, la phrase qui dit ce que le mois attend et redire, le geste qui ouvre la demande), puis les autres, une ligne par année, qui se déplie sur eux (annee) ; puis la dernière année (gestes : l'export compta, clore ou rouvrir), et, repliés, chacun avec son compte et sa pastille s'il reste à faire : les autres années, les corrections, les trop-perçus (partie : l'un d'eux, seul) ; à la fin, le journal des gestes",
+        rend: "l'écran, en lignes : categories (chacune, dans l'ordre choisi : montree ou non ; ordre et montrees les changent, essais non montrés d'emblée) ; rangs, un par fait du journal des envois, du plus récent au plus ancien, sous le mois du calendrier où il s'est passé (fait : jour, heure, catégorie, qui ; titre ; pastille : ce qui est arrivé ; ouvre_le_papier : son papier, ou deplie : ses papiers par personne, le numéro du dépôt, ce que dit la pièce d'un retour), les mois d'avant repliés par année (annee) ; puis la dernière année (gestes : l'export compta, clore ou rouvrir), et, repliés, chacun avec son compte et sa pastille s'il reste à faire : les autres années, les corrections, les trop-perçus (partie : l'un d'eux, seul) ; à la fin, le journal des gestes",
         refus: &[OPERATION],
         acte: Acte::Lit,
         phrase: 0,
@@ -152,7 +153,7 @@ impl Dite for EcranDeLHistorique {}
 /// la cloture, celle du journal des gestes (depuis un jour), ou rien.
 #[derive(Debug, Serialize)]
 #[serde(untagged)]
-enum ChargeDeLHistorique {
+pub(crate) enum ChargeDeLHistorique {
     Geste(crate::etapes::ChargeDuGeste),
     Cloture(ChargeCloture),
     Journal(crate::journal_des_gestes::ChargeJournal),
@@ -165,7 +166,7 @@ enum ChargeDeLHistorique {
 /// Ce que les cases d'un geste de l'Historique montrent d'abord : ce qu'un salarie reste a rendre, ou rien.
 #[derive(Debug, Serialize)]
 #[serde(untagged)]
-enum ValeursDeLHistorique {
+pub(crate) enum ValeursDeLHistorique {
     Rembourse(crate::trop_percu::ValeursDuRemboursement),
     Rien(SansCharge),
 }
@@ -177,7 +178,7 @@ impl Default for ValeursDeLHistorique {
 }
 
 socle::noms_fermes! {
-    /// CE QUE L'HISTORIQUE GARDE REPLIE SOUS LES MOIS, chacun sa ligne : les annees d'avant la derniere, les corrections,
+    /// CE QUE L'HISTORIQUE GARDE REPLIE SOUS LA LIGNE DU TEMPS, chacun sa ligne : les annees d'avant la derniere, les corrections,
     /// ce que des salaries ont recu en trop.
     PartieDeLHistorique, "la partie de l'Historique" {
         Annees = "annees" : "Les autres années",
@@ -187,19 +188,28 @@ socle::noms_fermes! {
 }
 
 charge! {
-    /// La charge de `historique-ecran` : rien, l'ecran entier ; `annee`, les mois de cette annee que l'ecran ne montre pas
-    /// d'emblee ; `partie`, ce qu'il garde replie sous les mois.
+    /// La charge de `historique-ecran` : rien, l'ecran entier ; `ordre` et `montrees`, les categories de la ligne du temps ;
+    /// `annee`, les mois de cette annee que l'ecran ne montre pas d'emblee ; `ligne` et `retour`, un fait ouvert ; `partie`, ce
+    /// qu'il garde replie sous la ligne du temps.
     #[derive(Debug, Default, Serialize)]
-    struct ChargeDeLEcran {
+    pub(crate) struct ChargeDeLEcran {
         #[serde(skip_serializing_if = "Option::is_none")]
-        annee: Option<socle::mois::Annee> = dit("Année", "les mois de cette année que l'écran ne montre pas d'emblée, seuls"),
+        pub(crate) ordre: Option<Vec<CategorieDeFait>> = dit("Ordre", "l'ordre des catégories ; celles qui n'y sont pas viennent après"),
         #[serde(skip_serializing_if = "Option::is_none")]
-        partie: Option<PartieDeLHistorique> = dit("Partie", "ce que l'écran garde replié sous les mois, seul"),
+        pub(crate) montrees: Option<Vec<CategorieDeFait>> = dit("Montrées", "les catégories à montrer, elles seules ; sans elles, toutes sauf les essais"),
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub(crate) ligne: Option<usize> = dit("Fait", "le fait à ouvrir, seul : le rang de sa ligne au journal, tel que l'écran le rend"),
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub(crate) retour: Option<usize> = dit("Retour", "avec le fait : ce qui en est revenu, par son rang sur la ligne"),
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub(crate) annee: Option<socle::mois::Annee> = dit("Année", "les mois de cette année que l'écran ne montre pas d'emblée, seuls"),
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub(crate) partie: Option<PartieDeLHistorique> = dit("Partie", "ce que l'écran garde replié sous la ligne du temps, seul"),
     }
 }
 
 /// Un rang de l'ecran de l'Historique.
-type RangDeLHistorique = RangDeLEcran<ChargeDeLHistorique, ValeursDeLHistorique, SansCharge>;
+pub(crate) type RangDeLHistorique = RangDeLEcran<ChargeDeLHistorique, ValeursDeLHistorique, SansCharge>;
 
 /// Ce que rend `historique-ecran` : sa phrase et l'ecran.
 #[derive(Debug, Serialize)]
@@ -208,52 +218,20 @@ struct EcranDeLHistorique {
     ecran: EcranRendu<ChargeDeLHistorique, droit::fiche::CaseDeFiche, ValeursDeLHistorique>,
 }
 
-/// Les blocs de l'Historique.
-const LES_MOIS: &str = "Les mois";
+/// Le bloc sous la ligne du temps.
 const LE_RESTE: &str = "Le reste";
-/// Combien de mois l'Historique montre d'emblee ; un mois plus ancien ou il reste a faire, parmi les
-/// `crate::ecran::MONTRES_D_ABORD` derniers, s'y ajoute.
-const MOIS_D_EMBLEE: usize = 4;
 const EXPORT_COMPTA: Affiche = Affiche::new("Export compta");
 
-/// LES MOIS QUE L'HISTORIQUE MONTRE D'EMBLEE (Leandre, 23/12/2026 : « l'historique il pourrait etre un peu plus replié ») :
-/// les `MOIS_D_EMBLEE` plus recents, et, parmi les `MONTRES_D_ABORD` derniers, ceux qui demandent quelque chose ; dans
-/// l'ordre de `tous`.
-fn mois_d_emblee(m: &mut crate::etapes::Moteur, ctx: &Contexte, tous: &[MoisEtFichiers]) -> R<Vec<(socle::mois::Mois, crate::ouverture::MoisDuBilan)>> {
-    let recents = &tous[..crate::ecran::MONTRES_D_ABORD.min(tous.len())];
-    let bilans = crate::ouverture::bilan_des_mois(m, ctx, recents)?;
-    Ok(recents.iter().map(|(mois, _)| *mois).zip(bilans).enumerate().filter(|(i, (_, b))| *i < MOIS_D_EMBLEE || b.demande_quelque_chose()).map(|(_, x)| x).collect())
-}
-
-/// Un mois de l'Historique et les fichiers de ses sorties (`ouverture::mois_de_l_historique`).
-type MoisEtFichiers = (socle::mois::Mois, Vec<socle::fichiers::NomDeFichier>);
-
-/// La ligne d'un mois : elle se deplie sur `historique-mois`.
-fn ligne_du_mois(b: crate::ouverture::MoisDuBilan) -> RangDeLHistorique {
-    b.en_rang(|c| ChargeDeLHistorique::Geste(c.into()))
-}
-
-/// La ligne qui se deplie sur une lecture de l'ecran lui-meme (`c`) : une annee de mois, une partie.
+/// La ligne qui se deplie sur une lecture de l'ecran lui-meme (`c`) : une partie.
 fn ligne_repliee(titre: String, dit: String, c: ChargeDeLEcran) -> RangDeLHistorique {
     RangDeLEcran::qui_deplie(titre, vec![dit], Route::HistoriqueEcran, ChargeDeLHistorique::Ecran(c))
 }
 
-/// « Janvier à août 2026 » : des mois d'une meme annee, du plus recent au plus ancien ; l'annee entiere, sans autre mois
-/// montre (`entiere`), par son nombre.
-fn titre_des_mois(annee: socle::mois::Annee, mois: &[socle::mois::Mois], entiere: bool) -> String {
-    use socle::mois::Graphie::Accentuee;
-    match (mois.last(), mois.first()) {
-        (Some(premier), Some(dernier)) if !entiere && premier != dernier => socle::texte::majuscule(&format!("{} à {}", premier.nom(Accentuee), dernier.libelle(Accentuee))),
-        (Some(seul), Some(_)) if !entiere => socle::texte::majuscule(&seul.libelle(Accentuee)),
-        _ => annee.to_string(),
-    }
-}
-
-/// `historique-ecran` : l'ecran de l'Historique, replie (Leandre, 23/12/2026 : « chaque catégorie pourrait se déplier », « simplement
-/// et joliment ») : les mois (`mois_d_emblee`), puis les autres, une ligne par annee ; la derniere annee, qui s'exporte, se
-/// clot ou se rouvre ; et ce qui ne se lit que quand on l'ouvre : les autres annees, les corrections, les trop-percus (sans rien
-/// a en dire, pas de ligne) ; a la fin, le journal des gestes (Leandre, 14/12/2026 : « tout le journal devrait être à la fin
-/// de l'aperçu pas au début et pas faire de décalage à l'ouverture »).
+/// `historique-ecran` : l'ecran de l'Historique : les categories au choix, la ligne du temps de tout ce qui est parti et
+/// revenu (`ligne_du_temps`), puis la derniere annee, qui s'exporte, se clot ou se rouvre, et ce qui ne se lit que quand on
+/// l'ouvre : les autres annees, les corrections, les trop-percus (sans rien a en dire, pas de ligne) ; a la fin, le journal
+/// des gestes (Leandre, 14/12/2026 : « tout le journal devrait être à la fin de l'aperçu pas au début et pas faire de
+/// décalage à l'ouverture »).
 fn ecran_de_l_historique(ctx: &Contexte, c: &ChargeDeLEcran) -> R<EcranDeLHistorique> {
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
     let ecran = |rangs: Vec<RangDeLHistorique>| EcranDeLHistorique { ecran: EcranRendu { rangs, en_lignes: true, ..EcranRendu::vide() } };
@@ -265,38 +243,14 @@ fn ecran_de_l_historique(ctx: &Contexte, c: &ChargeDeLEcran) -> R<EcranDeLHistor
         };
         return Ok(ecran(rangs));
     }
-    let mut m = crate::etapes::Moteur::nouveau(ctx, compagnie);
-    let tous = crate::ouverture::mois_de_l_historique(ctx)?;
-    if let Some(annee) = c.annee {
-        // Les mois montres d'emblee ne se cherchent que si l'annee est parmi eux.
-        let recents = &tous[..crate::ecran::MONTRES_D_ABORD.min(tous.len())];
-        let montres = match recents.iter().any(|(x, _)| x.annee() == annee) {
-            true => mois_d_emblee(&mut m, ctx, &tous)?,
-            false => Vec::new(),
-        };
-        let siens: Vec<MoisEtFichiers> = tous.into_iter().filter(|(x, _)| x.annee() == annee && !montres.iter().any(|(y, _)| x == y)).collect();
-        let rangs: Vec<RangDeLHistorique> = crate::ouverture::bilan_des_mois(&mut m, ctx, &siens)?.into_iter().map(ligne_du_mois).collect();
-        return Ok(ecran(rangs));
+    if let Some(ligne) = c.ligne {
+        return Ok(ecran(crate::ligne_du_temps::ouvert(ctx, ligne, c.retour)?));
     }
-    let mut rangs: Vec<RangDeLHistorique> = Vec::new();
-    if tous.is_empty() {
-        rangs.push(RangDeLEcran::dit(crate::ouverture::AUCUN_MOIS.to_string(), Vec::new()));
+    let categories = crate::ligne_du_temps::au_choix(c.ordre.as_deref(), c.montrees.as_deref())?;
+    let mut rangs = crate::ligne_du_temps::rangs(ctx, c, &categories)?;
+    if c.annee.is_some() {
+        return Ok(EcranDeLHistorique { ecran: EcranRendu { rangs, en_lignes: true, categories: categories.into_iter().filter(|x| x.montree).collect(), ..EcranRendu::vide() } });
     }
-    let montres = mois_d_emblee(&mut m, ctx, &tous)?;
-    let mut autres: Vec<(socle::mois::Annee, Vec<socle::mois::Mois>)> = Vec::new();
-    for (mois, _) in tous.iter().filter(|(x, _)| !montres.iter().any(|(y, _)| x == y)) {
-        match autres.iter_mut().find(|(a, _)| *a == mois.annee()) {
-            Some((_, siens)) => siens.push(*mois),
-            None => autres.push((mois.annee(), vec![*mois])),
-        }
-    }
-    let annees_montrees: Vec<socle::mois::Annee> = montres.iter().map(|(x, _)| x.annee()).collect();
-    rangs.extend(montres.into_iter().map(|(_, b)| ligne_du_mois(b)));
-    for (annee, siens) in autres {
-        let titre = titre_des_mois(annee, &siens, !annees_montrees.contains(&annee));
-        rangs.push(ligne_repliee(titre, format!("{} mois", siens.len()), ChargeDeLEcran { annee: Some(annee), partie: None }));
-    }
-    let mut rangs: Vec<RangDeLHistorique> = rangs.into_iter().map(|r| r.dans(LES_MOIS)).collect();
     // Le reste : la derniere annee, puis ce qui se deplie, puis le journal.
     let mut reste: Vec<RangDeLHistorique> = Vec::new();
     let mut exercices = etat_exercices(ctx)?;
@@ -324,13 +278,13 @@ fn ecran_de_l_historique(ctx: &Contexte, c: &ChargeDeLEcran) -> R<EcranDeLHistor
         ChargeDeLHistorique::Journal(crate::journal_des_gestes::ChargeJournal::default()),
     ));
     rangs.extend(reste.into_iter().map(|r| r.dans(LE_RESTE)));
-    Ok(ecran(rangs))
+    Ok(EcranDeLHistorique { ecran: EcranRendu { rangs, en_lignes: true, categories, ..EcranRendu::vide() } })
 }
 
 /// La ligne d'une partie repliee, son compte et sa pastille.
 fn ligne_de_la_partie(partie: PartieDeLHistorique, dit: String, pastille: Option<socle::ecran::Pastille>) -> R<RangDeLHistorique> {
     let titre = socle::liste::ListeFermee::libelle(&partie)?.to_string();
-    Ok(RangDeLEcran { pastille, ..ligne_repliee(titre, dit, ChargeDeLEcran { annee: None, partie: Some(partie) }) })
+    Ok(RangDeLEcran { pastille, ..ligne_repliee(titre, dit, ChargeDeLEcran { partie: Some(partie), ..ChargeDeLEcran::default() }) })
 }
 
 /// La ligne d'une annee : elle s'exporte, se clot ou se rouvre.
@@ -649,7 +603,7 @@ fn exercices_route(ctx: &Contexte) -> R<ExercicesDits> {
 fn etat_exercices(ctx: &Contexte) -> R<Vec<ExerciceDit>> {
     let lus = documents::sorties_du_mois::lire_exercices(&ctx.racine)?;
     let clos = lus.clos();
-    let mois_tous: Vec<socle::mois::Mois> = mois_connus(&ctx.lu, socle::mois::Mois::du_jour(&ctx.aujourdhui))?.into_iter().map(|(m, _)| m).collect();
+    let mois_tous: Vec<socle::mois::Mois> = mois_connus(&ctx.lu, socle::mois::Mois::du_jour(&ctx.aujourdhui))?;
     let mut annees: BTreeSet<socle::mois::Annee> = mois_tous.iter().map(|m| m.annee()).collect();
     annees.extend(clos.keys().copied());
     let mut out = Vec::new();

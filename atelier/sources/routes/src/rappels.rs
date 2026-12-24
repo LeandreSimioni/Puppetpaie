@@ -822,7 +822,7 @@ impl Echeance {
 
     /// L'echeance en rang de l'echeancier, disant `dit`.
     fn en_rang(&self, dit: Vec<String>) -> R<RangDEcheance> {
-        Ok(RangDeLEcran { pastille_ouvre: None, papiers: Vec::new(), bloc: None, titre: self.titre.clone(), dit, pastille: Some(self.pastille()), etat: None, montre: None, dossiers: Vec::new(), gestes: self.gestes()?, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None })
+        Ok(RangDeLEcran { fait: None, ouvre_le_papier: None, pastille_ouvre: None, papiers: Vec::new(), bloc: None, titre: self.titre.clone(), dit, pastille: Some(self.pastille()), etat: None, montre: None, dossiers: Vec::new(), gestes: self.gestes()?, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None })
     }
 }
 
@@ -1364,7 +1364,7 @@ pub(crate) fn exercice_clos(ctx: &Contexte, annee: Annee) -> R<Option<documents:
 
 /// Les mois de l'annee connus du dossier.
 pub(crate) fn mois_de_l_annee(ctx: &Contexte, annee: Annee) -> R<Vec<Mois>> {
-    let mut v: Vec<Mois> = super::ouverture::mois_connus(&ctx.lu, Mois::du_jour(&ctx.aujourdhui))?.into_iter().map(|m| m.0).filter(|m| m.annee() == annee).collect();
+    let mut v: Vec<Mois> = super::ouverture::mois_connus(&ctx.lu, Mois::du_jour(&ctx.aujourdhui))?.into_iter().filter(|m| m.annee() == annee).collect();
     v.sort();
     Ok(v)
 }

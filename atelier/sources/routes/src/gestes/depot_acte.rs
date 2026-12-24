@@ -1143,7 +1143,7 @@ fn demander(escalier: &Escalier, s: &mut Demandes, d: &DemandeEcrite) {
 /// regle 10). Un reel qui attend encore son bilan fait relever les retours de la journee, une fois : le releve qui se
 /// refuse est la raison de cette demande restee a faire ; ce qu'il a a dire se dit avec la demande, sauf la conduite apres
 /// un signalement refuse : le refus de son test se dit en une phrase (`conclure`), et la conduite se lit sous le bilan,
-/// dans l'Historique (`historique_mois`).
+/// dans l'Historique (`partis_et_revenus::retour_lu`).
 fn deposer_la_demande(escalier: &Escalier, s: &mut Demandes, d: &DemandeEcrite) -> R<()> {
     let (mode, preuve, qui, contournement) = (s.mode, s.preuve.clone(), s.qui.clone(), s.contournement.clone());
     let fichier = d.fichier.as_path();

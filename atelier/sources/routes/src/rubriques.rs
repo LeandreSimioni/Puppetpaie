@@ -279,7 +279,7 @@ fn onglet(ctx: &Contexte, catalogues: &Catalogues, pour: Option<&CodeEmploi>, fa
             ValeursDesRubriques { libelle: Some(r.libelle.clone()), metier: None },
             ChoixDesRubriques::default(),
         );
-        rangs.push(RangDeLEcran { pastille_ouvre: None, papiers: Vec::new(), bloc: Some(DE_LA_COMPAGNIE.to_string()), titre: r.libelle.clone(), dit: Vec::new(), pastille: None, etat: None, montre: None, dossiers: Vec::new(), gestes: vec![renommer], deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None });
+        rangs.push(RangDeLEcran { fait: None, ouvre_le_papier: None, pastille_ouvre: None, papiers: Vec::new(), bloc: Some(DE_LA_COMPAGNIE.to_string()), titre: r.libelle.clone(), dit: Vec::new(), pastille: None, etat: None, montre: None, dossiers: Vec::new(), gestes: vec![renommer], deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None });
     }
     let copiables = cat.iter().filter(|r| r.se_choisit()).map(|r| Choix::de(&r.code, &r.libelle)).collect();
     let copier = GesteDeRoute::avec_cases(Route::RubriqueCopiee, ChargeDesRubriques::Pour(PourQui { metier: pour.cloned() }), COPIER, vec!["copie_de", "libelle"], ValeursDesRubriques::default(), ChoixDesRubriques { copie_de: Some(copiables), metier: None });
@@ -318,7 +318,7 @@ fn onglet(ctx: &Contexte, catalogues: &Catalogues, pour: Option<&CodeEmploi>, fa
     if !barre.de(metier.as_ref()).is_empty() {
         gestes_du_pour.push(GesteDeRoute::avec_cases(Route::RubriquesDeLaConvention, ChargeDesRubriques::Pour(PourQui { metier: metier.clone() }), REMETTRE, Vec::new(), Default::default(), Default::default()));
     }
-    rangs.push(RangDeLEcran { pastille_ouvre: None, papiers: Vec::new(), bloc: Some(EN_TETE.to_string()), titre: String::new(), dit: vec![CE_QUI_EST_EN_TETE.to_string()], pastille: None, etat: None, montre: None, dossiers: Vec::new(), gestes: gestes_du_pour, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None });
+    rangs.push(RangDeLEcran { fait: None, ouvre_le_papier: None, pastille_ouvre: None, papiers: Vec::new(), bloc: Some(EN_TETE.to_string()), titre: String::new(), dit: vec![CE_QUI_EST_EN_TETE.to_string()], pastille: None, etat: None, montre: None, dossiers: Vec::new(), gestes: gestes_du_pour, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None });
     let tableau = TableauRendu::de_lignes(
         vec![ColonneRendue::de_texte("Rubrique"), ColonneRendue::de_texte("Unité"), ColonneRendue::discrete("Créée par")],
         cat.iter().map(|r| vec![Some(r.libelle.clone()), Some(r.unite.cle().to_string()), Some(if r.origine == OrigineDeRubrique::Compagnie { "la compagnie" } else { "PuppetPaie" }.to_string())]),

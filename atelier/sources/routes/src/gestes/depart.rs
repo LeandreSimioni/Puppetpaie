@@ -79,8 +79,7 @@ fn fichiers_dans(dossiers: &[PathBuf]) -> R<Vec<PathBuf>> {
 
 /// LA DSN DU MOIS EST-ELLE ECRITE ? Une DSN mensuelle du mois notee au journal des ecritures, et toujours la ou le moteur
 /// l'a ecrite (les sorties du mois, `documents::sorties_du_mois::SortiesDuMois`). Un fichier DSN que le moteur n'a pas
-/// note (pose a la main) ne compte pas. C'est le critere de l'accueil (`crate::ouverture::bilan_des_mois`), des rappels
-/// (`crate::rappels::dsn_deposable`) et de l'etape de depot (`routes::etapes`).
+/// note (pose a la main) ne compte pas. C'est le critere des rappels (`crate::rappels::dsn_deposable`) et de l'etape de depot (`routes::etapes`).
 pub(crate) fn mois_ecrit(racine: &Path, mois: Mois) -> R<bool> {
     let prefixe = format!("{}/", mois);
     let sorties = documents::sorties_du_mois::SortiesDuMois::du_mois(racine, mois)?;

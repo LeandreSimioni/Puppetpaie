@@ -192,19 +192,6 @@ dite!(FormesDuDossier, EcranDesExports, EtatsAExporter, CascNotee, EtatExporte, 
 
 impl Dite for Droits {}
 
-/// Les pieces du mois a ouvrir ou a remettre a la main : les PDF de `sorties/<mois>/envoi/`, chacune seule (jamais le PDF
-/// a imprimer, qui reunit celles de plusieurs salaries : ce fichier n'est la piece de personne).
-pub(crate) fn pieces_de_l_envoi(ctx: &Contexte, mois: Mois) -> R<Vec<String>> {
-    documents::sorties_du_mois::SortiesDuMois::du_mois(&ctx.racine, mois)?
-        .noms(documents::DossierDuMois::Envoi)?
-        .into_iter()
-        .map(String::from)
-        .filter(|nom| nom.ends_with(".pdf"))
-        .filter(|nom| !matches!(documents::SorteDePieceProduite::du_nom(nom), Some((documents::SorteDePieceProduite::Impression, _))))
-        .map(Ok)
-        .collect()
-}
-
 /// Le refus d'un fichier des sorties d'un mois (`chemin`, depuis `sorties/<mois>/`) dont le nom ne dit pas de salarie
 /// (`<Piece>__<etiquette>.pdf`) : le moteur ne l'a pas ecrit.
 pub(crate) fn piece_etrangere(chemin: &str) -> socle::echec::Echec {

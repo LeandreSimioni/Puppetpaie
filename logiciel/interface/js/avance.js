@@ -2575,7 +2575,13 @@ async function dessinerLEcranRendu(cible, f) {
   const n = (cible.lectureDemandee = (cible.lectureDemandee || 0) + 1);
   let r;
   try { r = await api(f.nom, charge); }
-  catch (e) { if (n === cible.lectureDemandee) cible.innerHTML = `<div class="encart erreur">${htmlDuRefus(e)}</div>`; return; }
+  catch (e) {
+    if (n !== cible.lectureDemandee) return;
+    // La page de sa place a une autre lecture à demander (un choix gardé que la route refuse : `quandRefus`).
+    if (cible.quandRefus && cible.quandRefus()) return dessinerLEcranRendu(cible, f);
+    cible.innerHTML = `<div class="encart erreur">${htmlDuRefus(e)}</div>`;
+    return;
+  }
   if (n !== cible.lectureDemandee) return;
   poserLEcranRendu(cible, r, () => dessinerLEcranRendu(cible, f));
 }
@@ -2593,20 +2599,11 @@ function oublierLEcranRendu(cible) {
  *  vides, qu'un rang ou la ligne de commande l'ait écrite. */
 const lectureDuRang = (l) => `${l.route} ${JSON.stringify(Object.fromEntries(Object.entries(l.charge || {}).filter(([, v]) => v != null).sort(([a], [b]) => (a < b ? -1 : 1))))}`;
 
-/** Ouvre, dans `cible`, le rang qui se déplie sur la lecture `route` `charge`, et l'amène sous les yeux. S'il
- *  n'est pas montré d'emblée, il est sous le rang qui se déplie sur `sous` (la charge de la route de l'écran lui-même :
- *  les mois d'une année), qu'on ouvre d'abord ; rien s'il n'y est pas. */
-async function ouvrirLeRang(cible, route, charge, sous) {
-  const celui = (l) => [...cible.querySelectorAll("details.rang-deplie")].find((x) => x.dataset.lecture === lectureDuRang(l));
-  const trouve = () => celui({ route, charge });
-  let d = trouve();
-  if (!d) {
-    const autres = sous && celui({ route: cible.routeDeLEcran, charge: sous });
-    if (!autres || autres.open) return;
-    await ouvrirLeDepliant(autres);
-    d = trouve();
-    if (!d) return;
-  }
+/** Ouvre, dans `cible`, le rang qui se déplie sur la lecture `route` `charge`, et l'amène sous les yeux ; rien
+ *  s'il n'y est pas. */
+async function ouvrirLeRang(cible, route, charge) {
+  const d = [...cible.querySelectorAll("details.rang-deplie")].find((x) => x.dataset.lecture === lectureDuRang({ route, charge }));
+  if (!d) return;
   await ouvrirLeDepliant(d);
   d.scrollIntoView({ block: "start" });
 }
@@ -3033,7 +3030,8 @@ function poserLEcranRendu(cible, r, relire) {
     `<div class="depliant-ligne">${l.titre ? `<b>${echapper(l.titre)}</b>` : ""}${l.dit.map((x) => `<div>${enPhrase(x)}</div>`).join("")}</div>`).join("")}</details>`;
   const replisSous = (i) => (r.replis || []).filter((d) => d.sous === i).map(unDepliant).join("");
   const unRang = (g, i) => `${titreDuBloc(g, i)}
-      ${g.deplie ? `<details class="rang-deplie" data-lecture="${echapper(lectureDuRang(g.deplie))}">` : ""}<${g.deplie ? "summary" : "div"} class="rang${images ? " rang-image" : ""}" data-rang="${i}"${g.ouvre ? " data-ouvre" : ""}>
+      ${g.deplie ? `<details class="rang-deplie" data-lecture="${echapper(lectureDuRang(g.deplie))}">` : ""}<${g.deplie ? "summary" : "div"} class="rang${images ? " rang-image" : ""}${g.fait ? ` fait${g.fait.meme_jour ? " meme-jour" : ""}` : ""}" data-rang="${i}"${g.ouvre ? " data-ouvre" : ""}>
+        ${g.fait ? reperesDuFait(g.fait, colonnes) : ""}
         ${g.coche ? `<input type="checkbox" class="coche-du-rang" data-coche="${i}"${g.coche.cochee ? " checked" : ""}>` : ""}
         ${apercu(g)}
         <div class="rang-infos">
@@ -3047,6 +3045,7 @@ function poserLEcranRendu(cible, r, relire) {
           <div class="rang-dit">${g.dit.map((l) => `<div class="discret">${enPhrase(l)}</div>`).join("")}${htmlDeLaCaseARemplir(g.remplir)}
           ${ouvreAussi(g)}${htmlDeLaDemande(g.redire)}</div>
           <div class="rang-ou">${pastilleDeLEtat(g.pastille, g.pastille_ouvre)}${g.etat ? ` <span class="discret">${echapper(g.etat)}</span>` : ""}</div>
+          ${g.fait && g.fait.qui ? `<span class="fait-qui">${echapper(g.fait.qui)}</span>` : ""}
           ${casesDesGestes(g.gestes)}
         </div>
         <div class="rang-actions">${(g.actions || []).map((a, k) => `<button class="${classeDuGeste(a)}" data-etape="${k}"${a.titre ? ` title="${echapper(a.titre)}"` : ""}>${echapper(a.libelle)}</button>`).join("")}${boutonsRanges(g.gestes, dansLAvance)}</div>
@@ -3056,8 +3055,13 @@ function poserLEcranRendu(cible, r, relire) {
   const rangAvance = (x) => !dansLAvance && !!x.deplie && !!CATALOGUE[x.deplie.route].avance;
   // DES RANGS EN LIGNES (`en_lignes` : l'Historique) : une ligne chacun, la pièce « des lignes » de la charte.
   const enLignes = r.en_lignes ? " en-lignes" : "";
+  // DES FAITS DATÉS (`categories` et `fait` de chaque rang : l'Historique) : leurs repères devant (`js/historique.js`), une
+  // colonne par catégorie montrée ; les cases des catégories, en tête de l'écran où l'on choisit.
+  const colonnes = (r.categories || []).filter((c) => c.montree).map((c) => c.categorie);
+  const aChoisir = (r.categories || []).length && !cible.classList.contains("rang-dedans");
+  const styleDesFaits = colonnes.length ? ` style="--categories:${colonnes.length}"` : "";
   const lesRangs = (avances) => rangs.map((x, i) => (rangAvance(x) === avances ? unRang(x, i) : "")).join("");
-  const dessinRangs = !rangs.some((x) => !rangAvance(x)) ? "" : `<div class="rangs${enLignes}${cochables ? " liste-choix" : ""}">${lesRangs(false)}</div>`;
+  const dessinRangs = !rangs.some((x) => !rangAvance(x)) ? "" : `<div class="rangs${enLignes}${cochables ? " liste-choix" : ""}"${styleDesFaits}>${lesRangs(false)}</div>`;
   const dessinRangsAvances = !rangs.some(rangAvance) ? ""
     : `<details class="ligne-avance rangs-avances"><summary>${echapper(motDe("avance"))}</summary><div class="rangs">${lesRangs(true)}</div></details>`;
   // LA SUITE D'UNE LISTE LONGUE (`suite` : « Voir les autres »), sous ses tableaux : un rang comme les autres, le dernier.
@@ -3103,10 +3107,11 @@ function poserLEcranRendu(cible, r, relire) {
   const gestesEnTete = !cochables && !prennent && !r.gestes_a_la_fin;
   // SES RANGS SOUS SES GESTES (`rangs_sous_les_gestes` : un besoin des Exports, l'état ouvert puis les autres), sinon au-dessus de ses cases.
   const rangsDessous = !!r.rangs_sous_les_gestes;
-  const dedans = `${zonesDessous(true)}${encarts(r.encarts || [])}${gestesEnTete ? dessinGestes : ""}${dessinListes}${dessinDesTuiles(tuiles)}${rangsDessous ? "" : dessinRangs}${cochables ? dessinGestes : ""}${cases}${prennent ? dessinGestes : ""}${rangsDessous ? dessinRangs : ""}${dessinTableaux}${dessinSuite}${dessinReplis}${dessinRangsAvances}${gestesALaFin ? dessinGestes : ""}${zonesDessous(false)}`;
+  const dedans = `${aChoisir ? casesDesCategories(r.categories) : ""}${zonesDessous(true)}${encarts(r.encarts || [])}${gestesEnTete ? dessinGestes : ""}${dessinListes}${dessinDesTuiles(tuiles)}${rangsDessous ? "" : dessinRangs}${cochables ? dessinGestes : ""}${cases}${prennent ? dessinGestes : ""}${rangsDessous ? dessinRangs : ""}${dessinTableaux}${dessinSuite}${dessinReplis}${dessinRangsAvances}${gestesALaFin ? dessinGestes : ""}${zonesDessous(false)}`;
   cible.innerHTML = r.cases ? `<div class="carte">${dedans}</div>` : dedans;
   // Ce que la page fait chaque fois que cet écran se pose (le bouton du bandeau, la boîte du message : `quandPose`).
   if (cible.quandPose) cible.quandPose(r);
+  if (aChoisir) brancherLesCategories(cible);
   const zoneGestes = cible.querySelector("[data-gestes-ecran]");
   // La zone sous ses gestes, ses rangs, ses cases, leur bouton et la liste de ses marqueurs, pris avant que rien ne se
   // pose dans l'écran (les écrans de dessous, `dessous`, ont les leurs) : les siens.
@@ -3198,10 +3203,12 @@ function poserLEcranRendu(cible, r, relire) {
       rendreOuvrable(b, () => ouvrirACote(x.ouvre.fiche), x.ouvre.fiche.dit);
       b.querySelectorAll("[data-ouvrir-aussi]").forEach((o) => { o.onclick = () => ouvrirACote(x.ouvre.aussi.liens[+o.dataset.ouvrirAussi]); });
     }
-    // Une étape que le rang propose sur son mois (`actions` : « Reprendre ce mois ») se fait dans Engagements, sur ce
+    // Une étape que le rang propose sur son mois (`actions`) se fait dans Engagements, sur ce
     // mois, comme celle d'un rappel ; dans une boîte qu'on a ouverte depuis ce mois, la page de la boîte la fait (`agir`).
-    // Un papier s'ouvre d'un clic sur son nom (`papiers`), ou sur la pastille qui le nomme (`pastille_ouvre`).
+    // Un papier s'ouvre d'un clic sur son nom (`papiers`), sur la pastille qui le nomme (`pastille_ouvre`), ou sur le rang
+    // entier quand il n'en a qu'un (`ouvre_le_papier`).
     const faire = (a) => () => (cible.agir ? cible.agir(a) : agirSurRappel({ action: a }));
+    if (x.ouvre_le_papier) rendreOuvrable(b, faire(x.ouvre_le_papier));
     b.querySelectorAll("[data-etape]").forEach((o) => { o.onclick = faire(x.actions[+o.dataset.etape]); });
     b.querySelectorAll("[data-papier]").forEach((o) => { o.onclick = faire(x.papiers[+o.dataset.papier].ouvre); });
     // La pastille d'un papier que la main change (`change` : signé, pas signé) : un clic le fait, et l'écran se relit.

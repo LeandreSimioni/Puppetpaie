@@ -423,10 +423,10 @@ lisent au-dessus du type, dans le code.
 | papier déjà parti, réimprimé ou renvoyé tel quel | `routes::contrats::PapierRessorti` | `routes/src/contrats.rs` |
 | état d'un papier à signer (à faire signer, en attente, signé) | `routes::contrats::EtatDuPapier` | `routes/src/contrats.rs` |
 | les versions d'un contrat | `routes::contrats::ChargeVersions` | `routes/src/contrats.rs` |
-| ce qui est parti pour la DPAE d'une embauche | `routes::historique_mois::ChargeDpaePartie` | `routes/src/historique_mois.rs` |
-| ce qui est parti pour la DSN d'un mois | `routes::historique_mois::DsnPartie` | `routes/src/historique_mois.rs` |
+| ce qui est parti pour la DPAE d'une embauche | `routes::partis_et_revenus::ChargeDpaePartie` | `routes/src/partis_et_revenus.rs` |
+| ce qui est parti pour la DSN d'un mois | `routes::partis_et_revenus::DsnPartie` | `routes/src/partis_et_revenus.rs` |
 | une lecture d'un salarié pour un mois | `routes::etapes::ChargeDuSalarieDuMois` | `routes/src/etapes.rs` |
-| les documents d'un salarié partis pour un mois | `routes::historique_mois::FriseDesDocuments` | `routes/src/historique_mois.rs` |
+| les documents d'un salarié partis pour un mois | `routes::partis_et_revenus::FriseDesDocuments` | `routes/src/partis_et_revenus.rs` |
 | le journal des gestes de la compagnie | `routes::journal_des_gestes::GesteNote` | `routes/src/journal_des_gestes.rs` |
 | boîte des documents à envoyer | `routes::documents::ChargeEnvoiApercu` | `routes/src/documents.rs` |
 | bulletin ou certificat d'une paie validée, regardé sans rien envoyer | `routes::documents::ApercuDUnPapier` | `routes/src/documents.rs` |
@@ -634,10 +634,10 @@ lisent au-dessus du type, dans le code.
 | papier du mois d'un salarié (bulletin, certificat, AER) | `PapierDuMois` | `routes/src/documents.rs` |
 | papier coché d'un salarié, dans la charge d'un départ des documents | `PapierVoulu` | `routes/src/documents.rs` |
 | papier que le rang d'un écran nomme, sur sa ligne, et sa case | `PapierDuRang`, `CocheDuPapier` | `routes/src/ecran.rs` |
-| partie d'un mois de l'Historique (une sorte de documents, ses envois, ses essais) | `PartieDuMois` | `routes/src/historique_mois.rs` |
-| papier d'un mois : un document et ses fichiers (signé, récapitulatif), sur une ligne | `Papier` | `routes/src/historique_mois.rs` |
-| ce que l'Historique garde replié sous les mois | `PartieDeLHistorique` | `routes/src/historique.rs` |
-| mandat SEPA à acquitter, dit sous son retour dans l'Historique | `MandatDit` | `routes/src/historique_mois.rs` |
+| catégorie d'un fait de l'Historique (contrats, bulletins, DPAE et DSN, retours, essais) | `CategorieDeFait`, `CategorieAuChoix` | `routes/src/ligne_du_temps.rs` |
+| repères d'un fait de l'Historique : jour, heure, catégorie, qui | `ReperesDuFait` | `routes/src/ligne_du_temps.rs` |
+| ce que l'Historique garde replié sous la ligne du temps | `PartieDeLHistorique` | `routes/src/historique.rs` |
+| mandat SEPA à acquitter, dit sous son retour dans l'Historique | `MandatDit` | `routes/src/partis_et_revenus.rs` |
 | état d'export | `EtatDExport` | `documents/src/plan_comptable.rs` |
 | besoin d'export | `BesoinDExport` | `documents/src/plan_comptable.rs` |
 | libellé court d'un compte ou d'un journal, sous ce qu'il nomme et sa clé | `CleDUnLibelle` | `routes/src/libelles_courts.rs` |
