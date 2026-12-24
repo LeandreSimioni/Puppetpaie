@@ -6,7 +6,7 @@
 
 /** Dans la page, avant ses scripts : chaque réponse d'une route se note texte par texte (`recus`, sous sa route et sa
  *  place), et chaque texte que la page lit se note au moment où elle le lit (`lus`). Un texte : trois mots au moins. Ce
- *  que porte une charge n'en est pas un : c'est ce que le geste renvoie. Ce que dit un acte réel (`engage`), que le garde
+ *  que porte une charge n'en est pas un : c'est ce que le geste renvoie ; ni les choix d'une liste, qu'on lit en l'ouvrant. Ce que dit un acte réel (`engage`), que le garde
  *  ne clique pas, ne se note pas : sa boîte ne s'ouvre pas. Le relevé passe d'un chargement de la page au suivant. */
 function noterCeQuiSeLit(engage) {
   const CLE = "garde-jamais-lus";
@@ -16,15 +16,20 @@ function noterCeQuiSeLit(engage) {
   window.__garde_textes = garde;
   window.addEventListener("pagehide", () => { try { sessionStorage.setItem(CLE, JSON.stringify(garde)); } catch { /* idem */ } });
   const actes = new Set(engage);
-  const noter = (sac, route, place, texte) => { (sac[route] = sac[route] || {})[place] = sac[route][place] || texte; };
+  // Une réponse qui en porte d'autres (`lectures` : l'ouverture, le mois) : chacune se note sous sa propre route.
+  const noter = (sac, sous, ici, texte) => {
+    const portee = ici.match(/^.*\.lectures\.([\w-]+)\.resultat(.*)$/);
+    const [route, place] = portee ? [portee[1], portee[2]] : [sous, ici];
+    (sac[route] = sac[route] || {})[place] = sac[route][place] || texte;
+  };
   const recevoir = (route, place, v) => {
     if (typeof v === "string") { if (/\S\s+\S+\s+\S/.test(v)) noter(garde.recus, route, place, v); return; }
     if (!v || typeof v !== "object") return;
     if (Array.isArray(v)) { v.forEach((x) => recevoir(route, place + "[]", x)); return; }
     if (typeof v.route === "string" && actes.has(v.route)) return;
-    for (const k of Object.keys(v)) if (k !== "charge") recevoir(route, `${place}.${k}`, v[k]);
+    for (const k of Object.keys(v)) if (k !== "charge" && k !== "choix") recevoir(route, `${place}.${k}`, v[k]);
   };
-  const suivies = new WeakMap();
+  const suivies = new WeakMap(), sources = new WeakMap();
   const suivre = (route, place, v) => {
     if (!v || typeof v !== "object") return v;
     if (suivies.has(v)) return suivies.get(v);
@@ -38,7 +43,14 @@ function noterCeQuiSeLit(engage) {
       },
     });
     suivies.set(v, p);
+    sources.set(p, { route, place, v });
     return p;
+  };
+  // Une copie que la page fait d'une réponse se suit comme elle.
+  const copier = window.structuredClone.bind(window);
+  window.structuredClone = (v, ...reste) => {
+    const s = sources.get(v);
+    return s ? suivre(s.route, s.place, copier(s.v)) : copier(v, ...reste);
   };
   document.addEventListener("DOMContentLoaded", () => {
     const appeler = window.appelerMoteur;
