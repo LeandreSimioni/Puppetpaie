@@ -1831,8 +1831,13 @@ function classeDuGeste(g) {
 function boutonsDesGestes(gestes, garde = () => true) {
   return gestes.map((g, k) => (garde(g) && !g.en_case ? boutonDuGeste(g, k) : "")).join("");
 }
+/** L'icône d'un geste (`icone`), du même trait que les signes de l'Historique. */
+const ICONES = {
+  archiver: '<svg class="signe" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4.5h18v4H3zM4.5 8.5v11h15v-11M9.5 12.5h5"/></svg>',
+  desarchiver: '<svg class="signe" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4.5h18v4H3zM4.5 8.5v11h15v-11M12 17v-5.5M9.5 14 12 11.5 14.5 14"/></svg>',
+};
 /** Un geste grisé (`grise` : pourquoi) ne se clique pas, et dit pourquoi à côté de lui. */
-const boutonDuGeste = (g, k) => g.lacher ? zoneDeDepot(g, k) : `<button class="${classeDuGeste(g)}" data-geste="${k}" data-route="${echapper(g.route)}"${g.grise ? " disabled" : ""}>${echapper(g.libelle)}</button>${
+const boutonDuGeste = (g, k) => g.lacher ? zoneDeDepot(g, k) : g.icone ? `<button class="geste-icone" data-icone="${g.icone}" data-geste="${k}" data-route="${echapper(g.route)}" title="${echapper(g.libelle)}" aria-label="${echapper(g.libelle)}">${ICONES[g.icone]}</button>` : `<button class="${classeDuGeste(g)}" data-geste="${k}" data-route="${echapper(g.route)}"${g.grise ? " disabled" : ""}>${echapper(g.libelle)}</button>${
   g.grise ? `<small class="case-dit">${echapper(g.grise)}</small>` : ""}`;
 
 /** LA ZONE OÙ L'ON DÉPOSE DES FICHIERS (`lacher`), la même que sur puppetpaie.fr : on clique dedans pour les choisir. */
@@ -2178,7 +2183,7 @@ async function faireLeGeste(g, entete, apres, bouton) {
     // Le bouton qui fait partir le geste s'éteint le temps de la réponse (lier le Drive attend qu'on accepte chez
     // Google) : on ne clique pas deux fois.
     // Un acte en cours se voit : le bouton dit son geste suivi de « … » le temps de la réponse.
-    const rallumer = occupe(boite ? document.getElementById("geste-ok") : bouton, `${boite ? libelleOk : g.libelle.replace(/…$/, "")}…`);
+    const rallumer = occupe(boite ? document.getElementById("geste-ok") : bouton, `${boite ? libelleOk : g.icone ? "" : g.libelle.replace(/…$/, "")}…`);
     // Un geste qui envoie des courriels (`courriels`) : dans une compagnie fictive, ce qu'il envoie se montre ensuite.
     const repere = g.courriels ? await repereCourrielsFictifs() : null;
     let r;
@@ -3032,6 +3037,63 @@ async function partirSurLesCoches(cible, rangs, g, b, ensuite) {
   await faireLeGeste({ ...g, cases: [], phrases: [], charge }, { quitter: cible }, ensuite, b);
 }
 
+/** LA CASE DES ARCHIVES : un clic l'ouvre ou la ferme ; une carte qu'on y glisse s'archive, par le geste de son icône. La
+ *  carte se suit au pointeur, comme les cases de l'Historique : la fenêtre du poste garde pour elle le glisser du
+ *  navigateur. */
+function brancherLesArchives(cible, arch, ensuite) {
+  const zone = cible.querySelector("[data-archives]");
+  const mot = zone.querySelector("span");
+  if (arch.basculer) {
+    zone.onclick = async () => { if (await quitterLEcran(cible)) await faireLeGeste(arch.basculer, { quitter: cible }, ensuite, null); };
+  }
+  cible.querySelectorAll(".rang").forEach((carte) => {
+    const icone = carte.querySelector('[data-icone="archiver"]');
+    if (!icone) return;
+    carte.addEventListener("pointerdown", (e) => {
+      if (e.button || e.pointerType === "touch" || e.target.closest(AUTRE_GESTE)) return;
+      let prise = null;
+      const dessus = (x) => { const z = zone.getBoundingClientRect(); return x.clientX >= z.left && x.clientX <= z.right && x.clientY >= z.top && x.clientY <= z.bottom; };
+      const suivre = (x) => {
+        if (!prise) {
+          if (Math.hypot(x.clientX - e.clientX, x.clientY - e.clientY) < 6) return;
+          const la = carte.getBoundingClientRect();
+          prise = carte.cloneNode(true);
+          prise.classList.add("prise");
+          Object.assign(prise.style, { left: `${la.left}px`, top: `${la.top}px`, width: `${la.width}px`, height: `${la.height}px` });
+          document.body.append(prise);
+          document.body.classList.add("on-glisse");
+          getSelection().removeAllRanges();
+          carte.classList.add("partie");
+          zone.classList.add("visee");
+          mot.textContent = arch.lacher;
+        }
+        prise.style.transform = `translate(${x.clientX - e.clientX}px, ${x.clientY - e.clientY}px) rotate(-1.5deg)`;
+        zone.classList.toggle("dessus", dessus(x));
+      };
+      const finir = (x) => {
+        document.removeEventListener("pointermove", suivre);
+        document.removeEventListener("pointerup", finir);
+        document.removeEventListener("pointercancel", finir);
+        if (!prise) return;
+        // Le clic qui suit le lâcher n'ouvre ni la carte ni les archives.
+        const taire = (c) => { c.stopPropagation(); c.preventDefault(); };
+        document.addEventListener("click", taire, true);
+        setTimeout(() => document.removeEventListener("click", taire, true));
+        const archive = x.type === "pointerup" && dessus(x);
+        prise.remove();
+        document.body.classList.remove("on-glisse");
+        carte.classList.remove("partie");
+        zone.classList.remove("visee", "dessus");
+        mot.textContent = arch.dit;
+        if (archive) icone.onclick();
+      };
+      document.addEventListener("pointermove", suivre);
+      document.addEventListener("pointerup", finir);
+      document.addEventListener("pointercancel", finir);
+    });
+  });
+}
+
 function poserLEcranRendu(cible, r, relire) {
   // Son nom, quand il en a un : le retour le dit à qui en est parti par un lien (`poserLeRetour`, `js/rappels.js`).
   if (r.titre) cible.dataset.nomEcran = r.titre;
@@ -3043,13 +3105,15 @@ function poserLEcranRendu(cible, r, relire) {
   // Un écran posé dans le tiroir « Avancé » d'une chose (les gestes de l'« Avancé » d'une fiche) n'en ouvre pas un second.
   const dansUnTiroir = !!cible.closest("details.e-avance");
   const rangs = r.rangs || [];
+  // Tous ses rangs, chacun à son rang (`data-rang`) : les siens, la suite d'une liste longue, ceux de ses archives ouvertes.
+  const tousLesRangs = [...rangs, ...(r.suite ? [r.suite] : []), ...(r.archives ? r.archives.rangs : [])];
   // Ses cases en grille (rien ne le dit), en tableau, ou en blocs repliés.
   const disposition = r.disposition || {};
   const images = rangs.some((g) => g.montre);
   const apercu = (g) => (!images ? "" : `<div class="rang-apercu">${g.montre
     ? `<img src="${echapper(adresseDuDocument(g.montre))}" alt="${echapper(g.montre.libelle)}">` : ""}</div>`);
   // Un titre quand le bloc change (`bloc`), comme celui des cases d'une fiche.
-  const titreDuBloc = (g, i) => (g.bloc && (i === 0 || rangs[i - 1].bloc !== g.bloc) ? `<h3 class="bloc-titre">${echapper(g.bloc)}</h3>` : "");
+  const titreDuBloc = (g, i) => (g.bloc && (i === 0 || tousLesRangs[i - 1].bloc !== g.bloc) ? `<h3 class="bloc-titre">${echapper(g.bloc)}</h3>` : "");
   // UN RANG QUI OUVRE CE QU'IL DÉSIGNE À CÔTÉ (`ouvre` : sa fiche) d'un clic sur lui : sa lecture le désigne
   // (`data-ouvre`) ; ce qu'il ouvre aussi (les anciens numéros d'un spectacle), chacun son lien.
   const ouvreAussi = (g) => (!g.ouvre || !g.ouvre.aussi ? "" : `<div class="discret">${echapper(g.ouvre.aussi.dit)} ${g.ouvre.aussi.liens
@@ -3104,7 +3168,10 @@ function poserLEcranRendu(cible, r, relire) {
   const dessinRangsAvances = !rangs.some(rangAvance) ? ""
     : `<details class="ligne-avance rangs-avances"><summary>${echapper(motDe("avance"))}</summary><div class="rangs">${lesRangs(true)}</div></details>`;
   // LA SUITE D'UNE LISTE LONGUE (`suite` : « Voir les autres »), sous ses tableaux : un rang comme les autres, le dernier.
-  const tousLesRangs = r.suite ? [...rangs, r.suite] : rangs;
+  // SES ARCHIVES (`archives`) : une case grise, le triangle quand elle s'ouvre, puis ses rangs quand elle l'est.
+  const arch = r.archives;
+  const dessinArchives = !arch ? "" : `<button class="archives${arch.rangs.length ? " ouvertes" : ""}" data-archives${arch.basculer ? ` title="${echapper(arch.basculer.libelle)}"` : " data-vide"}>${ICONES.archiver}<span>${echapper(arch.dit)}</span></button>${
+    arch.rangs.length ? `<div class="rangs">${arch.rangs.map((x, i) => unRang(x, tousLesRangs.length - arch.rangs.length + i)).join("")}</div>` : ""}`;
   const dessinSuite = r.suite ? `<div class="rangs">${unRang(r.suite, rangs.length)}</div>` : "";
   const g = r.enregistrer;
   // LA CASE À CÔTÉ DU BOUTON (`a_cote` : « Urgent », à côté de « Envoyer ») : hors de la grille des cases, dans la rangée du
@@ -3146,7 +3213,7 @@ function poserLEcranRendu(cible, r, relire) {
   const gestesEnTete = !cochables && !prennent && !r.gestes_a_la_fin;
   // SES RANGS SOUS SES GESTES (`rangs_sous_les_gestes` : un besoin des Exports, l'état ouvert puis les autres), sinon au-dessus de ses cases.
   const rangsDessous = !!r.rangs_sous_les_gestes;
-  const dedans = `${aChoisir ? casesDesCategories(r.categories) : ""}${zonesDessous(true)}${encarts(r.encarts || [])}${gestesEnTete ? dessinGestes : ""}${dessinListes}${dessinDesTuiles(tuiles)}${rangsDessous ? "" : dessinRangs}${cochables ? dessinGestes : ""}${cases}${prennent ? dessinGestes : ""}${rangsDessous ? dessinRangs : ""}${dessinTableaux}${dessinSuite}${dessinReplis}${dessinRangsAvances}${gestesALaFin ? dessinGestes : ""}${zonesDessous(false)}`;
+  const dedans = `${aChoisir ? casesDesCategories(r.categories) : ""}${zonesDessous(true)}${encarts(r.encarts || [])}${gestesEnTete ? dessinGestes : ""}${dessinListes}${dessinDesTuiles(tuiles)}${rangsDessous ? "" : dessinRangs}${cochables ? dessinGestes : ""}${cases}${prennent ? dessinGestes : ""}${rangsDessous ? dessinRangs : ""}${dessinTableaux}${dessinSuite}${dessinArchives}${dessinReplis}${dessinRangsAvances}${gestesALaFin ? dessinGestes : ""}${zonesDessous(false)}`;
   cible.innerHTML = r.cases ? `<div class="carte">${dedans}</div>` : dedans;
   // Ce que la page fait chaque fois que cet écran se pose (le bouton du bandeau, la boîte du message : `quandPose`).
   if (cible.quandPose) cible.quandPose(r);
@@ -3218,6 +3285,7 @@ function poserLEcranRendu(cible, r, relire) {
   }
   else if (zoneGestes) brancherLesGestes(zoneGestes, gestes, { quitter: cible }, ensuite);
   if (cochables) ajouterToutCocher(cible);
+  if (arch) brancherLesArchives(cible, arch, ensuite);
   brancherLesTuiles(cible, tuiles, ensuite, ouvrirACote);
   cible.querySelectorAll(":scope [data-dessous]").forEach((z) => poserLEcranDessous(z, r.dessous[+z.dataset.dessous]));
   // Ce que l'écran fait en se montrant (`en_se_montrant` : lire les réponses de l'éditeur) ; fait, la place le sait

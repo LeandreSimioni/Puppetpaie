@@ -869,8 +869,8 @@ fn phrase_des_spectacles_ranges(ranges: &[String]) -> Option<String> {
     let noms = ranges.iter().map(|t| format!("« {} »", t)).collect::<Vec<_>>().join(", ");
     match ranges.len() {
         0 => None,
-        1 => Some(format!(concat!("Spectacle rangé dans les archives après 24 mois sans engagement : {}. Il se réactive dans ", droit::page!(Spectacles), "."), noms)),
-        _ => Some(format!(concat!("Spectacles rangés dans les archives après 24 mois sans engagement : {}. Ils se réactivent dans ", droit::page!(Spectacles), "."), noms)),
+        1 => Some(format!(concat!("Spectacle rangé dans les archives après 24 mois sans engagement : {}. Il se désarchive dans ", droit::page!(Spectacles), "."), noms)),
+        _ => Some(format!(concat!("Spectacles rangés dans les archives après 24 mois sans engagement : {}. Ils se désarchivent dans ", droit::page!(Spectacles), "."), noms)),
     }
 }
 

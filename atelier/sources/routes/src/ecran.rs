@@ -158,6 +158,9 @@ pub(crate) struct EcranRendu<C, K = CaseDeFiche, V = SansCharge, X = SansCharge>
     /// aucune : la liste est toute la.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) suite: Option<RangDeLEcran<C, V, X>>,
+    /// SES ARCHIVES, a la fin de ses rangs ; aucune : cet ecran n'archive rien.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) archives: Option<Archives<C, V, X>>,
     /// Ce qui se lit replie, sous ses tableaux : chaque depliant son titre et ses lignes.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) replis: Vec<Depliant>,
@@ -308,6 +311,7 @@ impl<C, K, V, X> EcranRendu<C, K, V, X> {
             tableaux: Vec::new(),
             fil: None,
             suite: None,
+            archives: None,
             replis: Vec::new(),
             a_inserer: None,
             historique: Vec::new(),
@@ -321,6 +325,22 @@ impl<C, K, V, X> EcranRendu<C, K, V, X> {
             attendre: None,
         }
     }
+}
+
+/// LES ARCHIVES D'UNE LISTE DE FICHES : une case grise sous les fiches actives (Leandre, 24/12/2026 : « une case grise avec
+/// archivés dans lesquelles on puisse glisser les cartes »), ou l'on glisse une carte qui porte le geste
+/// `IconeDuGeste::Archiver` ; un clic sur elle l'ouvre ou la ferme. Ouverte, ses fiches viennent dessous, les memes
+/// cartes que les actives ; fermee, elle n'en apporte aucune.
+#[derive(Debug, Serialize)]
+pub(crate) struct Archives<C, V, X> {
+    /// Ce qu'elle dit (« Archivés (3) »).
+    pub(crate) dit: String,
+    /// Ce qu'elle dit pendant qu'on y glisse une carte.
+    pub(crate) lacher: &'static str,
+    /// Le geste qui l'ouvre ou la ferme ; aucun : elle est vide, ou la recherche en montre ce qu'elle a trouve.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) basculer: Option<GesteDeRoute<C, V, X>>,
+    pub(crate) rangs: Vec<RangDeLEcran<C, V, X>>,
 }
 
 /// COMMENT LES CASES D'UN ECRAN RENDU SE MONTRENT, une seule facon a la fois.

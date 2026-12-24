@@ -134,7 +134,7 @@ fn l_apercu_annonce_ce_que_l_ecriture_trouvera() {
     // l'ouvre.
     let cases_de = |charge: Value| -> Vec<Value> { reussi(&route(&racine, "fiche", charge)).clone()["cases"].as_array().unwrap().clone() };
     let liste = reussi(&route(&racine, "liste-salaries", json!({"archives": true}))).clone();
-    let fiches_ecrites: Vec<(&Value, Vec<Value>)> = liste["rangs"].as_array().unwrap().iter().filter(|r| !r["ouvre"].is_null()).map(|r| (&r["titre"], cases_de(r["ouvre"]["fiche"]["charge"].clone()))).collect();
+    let fiches_ecrites: Vec<(&Value, Vec<Value>)> = liste["rangs"].as_array().unwrap().iter().chain(liste["archives"]["rangs"].as_array().into_iter().flatten()).filter(|r| !r["ouvre"].is_null()).map(|r| (&r["titre"], cases_de(r["ouvre"]["fiche"]["charge"].clone()))).collect();
     for (nom, f) in &a_creer {
         let cases = if *nom == "entreprise" {
             cases_de(json!({"nom": "entreprise"}))

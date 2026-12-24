@@ -1075,6 +1075,22 @@ details.rang-deplie > .rang-dedans { margin: 0 0 0 calc(4 * var(--pas)); }
 .rang .pastille { margin-top: 0; }
 .rang-actions { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; min-width: 0; }
 .rang-actions:empty { display: none; }
+/* LE GESTE EN ICÔNE (`icone`) d'une carte, et LES ARCHIVES (`.archives`) : une case grise de la largeur des cartes ; pendant
+   qu'on en glisse une, elle s'allume et reste en vue ; ouverte, ses cartes viennent dessous, les mêmes. */
+.geste-icone { border: 0; background: none; padding: 6px; color: var(--discret); border-radius: var(--rayon); }
+.geste-icone:hover, .geste-icone:focus-visible { color: var(--action); background: var(--action-leger); }
+.geste-icone .signe, .archives .signe { display: block; width: 22px; height: 22px; }
+.archives { display: flex; align-items: center; gap: 10px; width: 100%; margin: calc(3 * var(--pas)) 0 8px; padding: 12px 16px; text-align: left;
+  font-weight: normal; color: var(--discret); background: var(--gris-leger); border: 1px solid var(--bord); border-radius: var(--rayon); }
+.archives:not([data-vide])::after { content: "\25B8"; margin-left: auto; transition: transform .15s; }
+.archives.ouvertes::after { transform: rotate(90deg); }
+.archives[data-vide] { cursor: default; }
+.archives.visee { position: sticky; bottom: 8px; z-index: 5; color: var(--action); background: var(--action-leger); border: 1px dashed var(--action); }
+.archives.dessus { background: var(--action-fond); }
+.rang.partie { border-style: dashed; background: none; }
+.rang.partie > * { visibility: hidden; }
+.rang.prise { position: fixed; z-index: 60; margin: 0; box-shadow: var(--ombre); pointer-events: none; }
+.on-glisse, .on-glisse * { user-select: none; cursor: grabbing !important; }
 .rang-actions > button { min-width: 0; overflow-wrap: anywhere; }
 /* Les gestes de l'écran entier, sous ses encarts : espacés comme ceux d'un rang. */
 /* Les gestes de l'écran entier : un bloc (une liste qui fait son geste en est un), espacé comme un paragraphe. */
@@ -1255,7 +1271,6 @@ input.jour-du-mois { width: 4rem; }
 .ci-case.non-lu .ci-valeur { color: var(--texte); border-color: var(--erreur); }
 .ci-case .ci-source { font-size: var(--t-detail); color: var(--discret); text-transform: uppercase; letter-spacing: .4px; }
 
-.pastille.archive { background: var(--archive-fond); color: var(--archive-texte); }
 
 /* ------------------------------------------- l'histoire d'une fiche
    Une fiche n'est pas un état, c'est une suite d'états : on déménage, on

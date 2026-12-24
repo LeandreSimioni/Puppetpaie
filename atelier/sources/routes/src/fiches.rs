@@ -73,7 +73,7 @@ const CHARGE_ACTIVER: ChargeDuType = ChargeDuType {
     champs: &[
         ChampDuType::du_type::<_, NomDeFiche>("nom", NOM_FICHE),
         ChampDuType::du_type::<_, IdSalarie>("cle", CLE_FICHE),
-        ChampDuType::du_type::<_, bool>("actif", dit("Active", "vrai : réactiver ; faux : archiver")),
+        ChampDuType::du_type::<_, bool>("actif", dit("Active", "vrai : désarchiver ; faux : archiver")),
     ],
 };
 const LIE: Refus = Refus { classe: Classe::Refuse, corriger: concat!("un salarié qu'un engagement, un imprévu, une pièce partie ou un contrat déposé lie ne se supprime pas : l'archiver, dans ", droit::page!(Salaries), " ; rien n'est supprimé") };
@@ -111,14 +111,14 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::ActiverFiche,
-        geste: "Archiver une fiche de salarié ou de spectacle, ou la réactiver.",
+        geste: "Archiver une fiche de salarié ou de spectacle, ou la désarchiver.",
         charge: &CHARGE_ACTIVER,
         exemple: r#"{"nom":"spectacle","cle":"le-banc-des-menteurs","actif":true}"#,
         rend: ETAT_REND,
         refus: &[OPERATION, MANQUE],
         acte: Acte::Ecrit,
         phrase: 0,
-        // Archiver ou reactiver une fiche : un geste de chaque ligne des listes de fiches (`liste_des_fiches`).
+        // Archiver ou desarchiver une fiche : un geste de chaque ligne des listes de fiches (`liste_des_fiches`).
         ecran: Ecran::Geste(Place::Fiches),
     },
     Fiche {
@@ -701,7 +701,7 @@ fn activer_fiche_route(ctx: &Contexte, c: ChargeActiver) -> R<FicheActivee> {
                 Some(n) => n,
                 None => cle.to_string(),
             };
-            if *actif { socle::phrase!("{} : fiche réactivée.", qui) } else { socle::phrase!("{} : fiche archivée.", qui) }
+            if *actif { socle::phrase!("{} : fiche désarchivée.", qui) } else { socle::phrase!("{} : fiche archivée.", qui) }
         }
         ChargeActiver::Spectacle { cle, actif } => {
             let fiche = ctx.spectacles.get(cle).ok_or_else(|| refus(format!("Spectacle inconnu : {}.", socle::fichiers::repr(cle.as_str()))))?;
@@ -709,7 +709,7 @@ fn activer_fiche_route(ctx: &Contexte, c: ChargeActiver) -> R<FicheActivee> {
                 Some(t) => t.to_string(),
                 None => cle.to_string(),
             };
-            if *actif { socle::phrase!("Spectacle « {} » réactivé.", qui) } else { socle::phrase!("Spectacle « {} » archivé.", qui) }
+            if *actif { socle::phrase!("Spectacle « {} » désarchivé.", qui) } else { socle::phrase!("Spectacle « {} » archivé.", qui) }
         }
     };
     Ok(FicheActivee { phrase, etat: etat_relu(ctx)? })

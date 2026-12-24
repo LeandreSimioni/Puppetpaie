@@ -411,7 +411,6 @@ fn ligne_de_la_fiche<F: SorteDeFiche>(plate: F::Plate) -> R<LigneDeLaFiche<F::Pl
 /// CE QU'UNE FICHE ATTEND, sur sa ligne : la pastille, a droite de son nom, dit quoi faire ; les cases a qui il manque
 /// quelque chose se nomment a cote.
 enum AttenteDeLaFiche {
-    Archivee,
     Erreurs(usize, Vec<String>),
     ARemplir(Vec<String>),
     AVerifier(Vec<String>),
@@ -421,29 +420,27 @@ impl AttenteDeLaFiche {
     fn pastille(&self) -> socle::ecran::Pastille {
         use socle::ecran::{EtatDEcran, Pastille};
         match self {
-            AttenteDeLaFiche::Archivee => Pastille::de(EtatDEcran::Information, "archivé"),
             AttenteDeLaFiche::Erreurs(n, _) => Pastille::de(EtatDEcran::Refuse, &socle::ecran::compte(*n, "erreur", "erreurs")),
             AttenteDeLaFiche::ARemplir(_) => Pastille::de(EtatDEcran::AFaire, "à remplir"),
             AttenteDeLaFiche::AVerifier(_) => Pastille::de(EtatDEcran::AFaire, "à vérifier"),
         }
     }
 
-    /// Les cases en cause, en une ligne ; une fiche archivee n'en nomme aucune.
-    fn cases(&self) -> Option<String> {
+    /// Les cases en cause, en une ligne.
+    fn cases(&self) -> String {
         match self {
-            AttenteDeLaFiche::Archivee => None,
-            AttenteDeLaFiche::Erreurs(_, cases) | AttenteDeLaFiche::ARemplir(cases) | AttenteDeLaFiche::AVerifier(cases) => Some(cases.join(", ")),
+            AttenteDeLaFiche::Erreurs(_, cases) | AttenteDeLaFiche::ARemplir(cases) | AttenteDeLaFiche::AVerifier(cases) => cases.join(", "),
         }
     }
 }
 
 /// CE QU'ATTEND LA FICHE DE LA LIGNE `l` : ses erreurs, ce qu'un acte exigera, ce qui est a verifier ; rien quand rien ne
-/// lui manque. La fiche se verifie telle qu'elle est ; sa forme lisible comblee n'est qu'un depart pour l'ecran ; une
+/// lui manque, ou quand elle est archivee. La fiche se verifie telle qu'elle est ; sa forme lisible comblee n'est qu'un depart pour l'ecran ; une
 /// valeur qui ne se lit plus y compte par sa seule anomalie (`fiches::avec_les_illisibles`).
 fn attente_de_la_fiche<F: SorteDeFiche>(ctx: &Contexte, cle: &F::Cle, l: &LigneDeLaFiche<F::Plate>) -> R<Option<AttenteDeLaFiche>> {
     let nom = F::NOM;
     if l.archivee {
-        return Ok(Some(AttenteDeLaFiche::Archivee));
+        return Ok(None);
     }
     let anomalies = avec_les_illisibles::<F>(ctx, Some(cle), anomalies_enregistrees::<F>(&l.retenue)?);
     let grave = |a: &champs::Anomalie| a.gravite == champs::Gravite::Erreur;
@@ -490,9 +487,9 @@ fn attente_de_la_fiche<F: SorteDeFiche>(ctx: &Contexte, cle: &F::Cle, l: &LigneD
     })
 }
 
-/// Le geste qui archive une fiche, et celui qui la reactive.
+/// Le geste qui archive une fiche, et celui qui la sort des archives.
 pub(crate) const ARCHIVER: Affiche = Affiche::new("Archiver");
-pub(crate) const REACTIVER: Affiche = Affiche::new("Réactiver");
+pub(crate) const DESARCHIVER: Affiche = Affiche::new("Désarchiver");
 
 /// UN SPECTACLE A NOMMER : l'import n'a lu que son numero d'objet, son titre est « A COMPLETER »
 /// (`import::proposee::A_COMPLETER`).

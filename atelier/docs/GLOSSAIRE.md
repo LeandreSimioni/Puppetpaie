@@ -561,6 +561,7 @@ lisent au-dessus du type, dans le code.
 | document qu'une route nomme pour qu'on le regarde | `routes::ouverture::DocumentMontre` | `routes/src/ouverture.rs` |
 | la façon dont les cases d'un écran rendu se montrent, une seule à la fois | `routes::ecran::DispositionDesCases` | `routes/src/ecran.rs` |
 | cases d'un écran rendu qui sont une liste de choses pareilles, montrées en tableau | `routes::ecran::ListeEnTableau` | `routes/src/ecran.rs` |
+| les archives d'une liste de fiches, une case où l'on glisse une carte | `routes::ecran::Archives` | `routes/src/ecran.rs` |
 | ce qui se lit replié sous un écran rendu | `routes::ecran::Depliant` | `routes/src/ecran.rs` |
 | lecture qui rend une pièce d'un écran | `routes::ecran::LectureDUnePiece` | `routes/src/ecran.rs` |
 | pièce de l'écran d'un mois | `routes::etat_garde::SorteDePieceDuMois` | `routes/src/etat_garde.rs` |
@@ -896,6 +897,7 @@ lisent au-dessus du type, dans le code.
 | ce qui part chez l'éditeur, que l'Avancé de « Un problème, une idée ? » déplie | `routes::filet::CeQuiPart` | `routes/src/filet.rs` |
 | ce que rend `incident-navigateur` | `routes::filet::IncidentNote` | `routes/src/filet.rs` |
 | un fichier choisi ou glissé depuis le poste, son nom et ses octets en base64 | `routes::import::FichierDuPoste` | `routes/src/import.rs` |
+| l'icône d'un geste, à la place de son libellé | `routes::imprevus::IconeDuGeste` | `routes/src/imprevus.rs` |
 | un geste dessiné en sa case, que changer fait partir sans boîte | `routes::imprevus::GesteEnCase` | `routes/src/imprevus.rs` |
 | ce qui enregistre une case d'une fiche rendue hors de sa fiche | `EnregistrerLaCase` | `routes/src/redire.rs` |
 | la case du taux qu'une majoration d'heures majore, que la route rend quand les lignes d'heures de la carte ont plusieurs taux, ou que le taux écrit n'est plus le leur | `CaseDuTauxMajore` | `routes/src/mois.rs` |

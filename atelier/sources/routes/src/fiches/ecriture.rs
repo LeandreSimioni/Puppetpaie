@@ -634,7 +634,7 @@ impl SorteDeFiche for FicheSalarieDatee {
                 ctx.salaries.iter().filter(|(k, s)| Some(*k) != cle && s.nir.dite() == Some(nir)).map(|(k, _)| k.as_str()).collect();
             if !autres.is_empty() {
                 return Err(refus(format!(
-                    "Le NIR {} est déjà celui de la fiche {}. Un NIR désigne une personne et une seule : complétez ou réactivez cette \
+                    "Le NIR {} est déjà celui de la fiche {}. Un NIR désigne une personne et une seule : complétez ou désarchivez cette \
                      fiche-là plutôt que d'en créer une seconde.",
                     nir,
                     autres.join(", ")

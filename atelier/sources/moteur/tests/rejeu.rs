@@ -671,7 +671,7 @@ fn aucune_piece_fermee_ne_se_montre(racine: &std::path::Path, jour: &str) -> (bo
     // Chaque salarie, tel que sa liste l'ouvre.
     let liste = outils::reussi(&outils::route(racine, "liste-salaries", json!({"archives": true}), jour)).clone();
     let mut montrees = std::collections::BTreeMap::new();
-    for rang in liste["rangs"].as_array().unwrap().iter().filter(|r| !r["ouvre"].is_null()) {
+    for rang in liste["rangs"].as_array().unwrap().iter().chain(liste["archives"]["rangs"].as_array().into_iter().flatten()).filter(|r| !r["ouvre"].is_null()) {
         let cle = rang["ouvre"]["fiche"]["charge"]["cle"].as_str().unwrap().to_string();
         let siennes: Vec<String> = cases(rang["ouvre"]["fiche"]["charge"].clone()).into_iter().map(|(k, _)| k).collect();
         for case in &siennes {

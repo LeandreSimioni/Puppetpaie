@@ -5393,7 +5393,7 @@ pub(crate) fn archives_employees(paies: &[Paie]) -> R<Vec<String>> {
             };
             out.push(format!(
                 concat!("{} : sa fiche est archivée. Pour refaire une paie passée, rien à faire ; pour une nouvelle embauche, la \
-                 réactiver (", droit::page!(Salaries), ", « Réactiver »)."),
+                 désarchiver (", droit::page!(Salaries), ")."),
                 qui
             ));
         }
@@ -5405,7 +5405,7 @@ pub(crate) fn archives_employees(paies: &[Paie]) -> R<Vec<String>> {
                 Some(objet) => format!("« {} » (objet {})", titre, objet),
                 None => format!("« {} »", titre),
             };
-            out.push(format!(concat!("Le spectacle {} est archivé : pour le jouer à nouveau, le réactiver (", droit::page!(Spectacles), ")."), lequel));
+            out.push(format!(concat!("Le spectacle {} est archivé : pour le jouer à nouveau, le désarchiver (", droit::page!(Spectacles), ")."), lequel));
         }
     }
     Ok(out)
