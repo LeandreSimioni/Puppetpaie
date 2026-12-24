@@ -155,6 +155,11 @@ impl Charge {
         self.objet.lire_saisie(&[MOT_DE_PASSE], "La demande est mal formée.").map_err(|m| self.a_la_porte(m))
     }
 
+    /// La charge d'une route qui lit (`lire`) : mal formee, elle ferme la lecture.
+    pub fn pour_lire<T: DeserializeOwned>(&self) -> Result<T, LectureFermee> {
+        self.lire().map_err(LectureFermee)
+    }
+
     /// UNE FAUTE A LA PORTE DE LA CHARGE : une demande mal formee (`MalFormee`). La case que la charge ecrit vide (nulle,
     /// un texte blanc, une liste sans element : `socle::forme::Objet::ecrite_vide`) le dit a part (`CaseRefusee::ecrite_vide`) : si la charge de
     /// la route l'exige (son type n'est pas `Option`), la route en fait une saisie a finir (`crate::case_nommee`).
@@ -408,6 +413,38 @@ impl Rendu {
 /// Ce qu'une route branchee rend, ecrit (`Rendu::de`) : la fin de chaque bras de son module.
 pub fn en_json<T: Dite>(t: T) -> R<Rendu> {
     Rendu::de(&t)
+}
+
+// ------------------------------------------------------------------------------------------------- ce qui se lit
+
+/// CE QUI FERME UNE LECTURE, et rien d'autre : une panne du disque (`socle::echec::Panne`), une charge que la porte ne
+/// lit pas (`Charge::pour_lire`), un rendu qui n'a pas sa forme (`lu`). Un refus n'y passe pas : aucun `From<Echec>`,
+/// donc un `?` sur un refus ne compile pas dans une lecture ; il se dit sur la chose qui le porte
+/// (`socle::echec::ou_son_refus`).
+#[derive(Debug)]
+pub struct LectureFermee(Echec);
+
+impl From<socle::echec::Panne> for LectureFermee {
+    fn from(p: socle::echec::Panne) -> LectureFermee {
+        LectureFermee(p.into())
+    }
+}
+
+impl From<LectureFermee> for Echec {
+    fn from(l: LectureFermee) -> Echec {
+        l.0
+    }
+}
+
+/// Ce qu'une route qui lit rend.
+pub type Lu = Result<Rendu, LectureFermee>;
+
+/// UNE ROUTE QUI LIT : sa fonction est dans sa fiche (`catalogue::Acte::Lecture`), la porte n'en a pas d'autre.
+pub type EnLecture = fn(&Porte, &Charge) -> Lu;
+
+/// Ce qu'une route qui lit rend, ecrit : la fin de sa fonction.
+pub fn lu<T: Dite>(t: T) -> Lu {
+    Rendu::de(&t).map_err(LectureFermee)
 }
 
 // ------------------------------------------------------------------------------------------------- ce qu'elle refuse

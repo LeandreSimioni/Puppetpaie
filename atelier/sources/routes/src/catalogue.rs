@@ -310,9 +310,11 @@ impl crate::declaration::ValeurDeLaCharge<crate::declaration::ParSaForme> for Ro
 }
 
 /// Ce que fait la route.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, Debug)]
 pub enum Acte {
-    /// Elle lit : rien ne s'ecrit.
+    /// Elle lit, par la fonction qu'elle porte : rien ne s'ecrit, et un refus ne la ferme pas (`enveloppe::LectureFermee`).
+    Lecture(crate::enveloppe::EnLecture),
+    /// Elle lit, par la fonction de son module, qu'un refus ferme encore.
     Lit,
     /// Elle ecrit le brouillon d'une carte, et rien autour (Leandre, 10/12/2026 : « Un brouillon, c'est un brouillon. Et tant
     /// qu'il est en brouillon, il touche rien de ce qu'il y a autour ») : ni le mois ni l'ouverture ne se refont apres elle
@@ -327,10 +329,19 @@ pub enum Acte {
     Engage,
 }
 
+/// Deux lectures sont le meme acte, quelle que soit leur fonction.
+impl PartialEq for Acte {
+    fn eq(&self, autre: &Acte) -> bool {
+        self.mot_ecrit() == autre.mot_ecrit()
+    }
+}
+
+impl Eq for Acte {}
+
 impl Acte {
     pub fn mot(self) -> &'static str {
         match self {
-            Acte::Lit => "lit",
+            Acte::Lecture(_) | Acte::Lit => "lit",
             Acte::Brouillon => "écrit un brouillon",
             Acte::Note => "note un incident",
             Acte::Ecrit => "écrit",
@@ -341,7 +352,7 @@ impl Acte {
     /// Le mot de l'acte dans une fiche écrite, tel que la page le lit.
     pub fn mot_ecrit(self) -> &'static str {
         match self {
-            Acte::Lit => "lit",
+            Acte::Lecture(_) | Acte::Lit => "lit",
             Acte::Brouillon => "brouillon",
             Acte::Note => "note",
             Acte::Ecrit => "ecrit",
@@ -1301,7 +1312,7 @@ pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
     dire!("Les routes (echo '{{\"route\":NOM,\"charge\":{{…}}}}' | moteur route ; la fiche : moteur routes NOM ; toutes : --avance)\n");
     let large = montrees.iter().map(|f| f.nom().len()).fold(0, usize::max);
     for f in &montrees {
-        dire!("  {:<large$}  {:<5}  {}  [{}]", f.nom(), match f.acte { Acte::Lit => "lit", Acte::Brouillon => "brouillon", Acte::Note => "note", Acte::Ecrit => "écrit", Acte::Engage => "engage" }, f.geste, f.ecran.texte());
+        dire!("  {:<large$}  {:<5}  {}  [{}]", f.nom(), match f.acte { Acte::Lecture(_) | Acte::Lit => "lit", Acte::Brouillon => "brouillon", Acte::Note => "note", Acte::Ecrit => "écrit", Acte::Engage => "engage" }, f.geste, f.ecran.texte());
     }
     let cachees = tout.len() - montrees.len();
     if cachees > 0 {

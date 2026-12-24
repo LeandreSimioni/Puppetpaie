@@ -9,14 +9,14 @@ use serde::Serialize;
 use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Route, FORME, ILLISIBLE, OPERATION};
 use crate::declaration::{charge, dit};
 use crate::ecran::{ColonneDeLaListe, EcranRendu, EnregistrerLEcran, ListeEnTableau};
-use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
+use crate::enveloppe::{en_json, lu, Lu, Charge, Dite, Phrase, Porte, Rendu};
 use crate::fiches::{creer_dossier, ecrire, CaseDeLaFiche};
 use crate::imprevus::GesteDeRoute;
 use crate::SansCharge;
 use compagnie::avant::sauver_avant;
 use documents::plan_comptable::{ancien_plan_non_repris, comptes_changes, lignes_du_plan, plan_livre_remis, plan_saisi, ComptesSaisis, LigneDuPlan, PlanDeLaCompagnie, PLAN_COMPTABLE};
 use droit::contexte::Contexte;
-use socle::echec::R;
+use socle::echec::{ou_son_refus, R};
 
 /// Le champ de la charge de `plan-comptable-enregistrer` ou vont les cases de l'ecran, une ligne du plan par cle.
 const COMPTES: &str = "comptes";
@@ -38,8 +38,8 @@ pub const ROUTES: &[Fiche] = &[
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: REND,
-        refus: &[OPERATION, ILLISIBLE],
-        acte: Acte::Lit,
+        refus: &[OPERATION],
+        acte: Acte::Lecture(lire),
         phrase: 0,
         ecran: Ecran::RenduAvance(Place::Configuration(droit::page::PageDeLaConfiguration::PlanComptable)),
     },
@@ -89,14 +89,22 @@ impl Dite for PlanDit {
     }
 }
 
+/// LE PLAN COMPTABLE LU : celui de la compagnie qui ne se lit pas se dit, avec son refus, a la place de ses comptes.
+fn lire(porte: &Porte, charge: &Charge) -> Lu {
+    let SansCharge {} = charge.pour_lire()?;
+    lu(match ou_son_refus(dire(porte.ctx, None))? {
+        Ok(plan) => plan,
+        Err(e) => PlanDit {
+            phrase: socle::phrase!("{}", e.phrase),
+            ecran: EcranRendu { encarts: vec![crate::Encart::de(socle::ecran::EtatDEcran::Refuse, "", e.phrase)], ..EcranRendu::vide() },
+        },
+    })
+}
+
 /// Une route de ce module.
 pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     let ctx = porte.ctx;
     match porte.route {
-        Route::PlanComptable => {
-            let SansCharge {} = charge.lire()?;
-            en_json(dire(ctx, None)?)
-        }
         Route::PlanComptableEnregistrer => {
             let c: ComptesAEcrire = charge.lire()?;
             let fait = match plan_saisi(ctx, &c.comptes)? {

@@ -295,8 +295,7 @@ fn servie(o: &Options, route: Route, charge: &Charge, journal_avant: u64) -> Rep
             let rendu = servir_en_escalier(o, route, charge, f);
             return marche(|| repondre(o, route, apres_l_ecriture(o, route, rendu), journal_avant));
         }
-        Some(Service::EnUneMarche(f)) => Some(f),
-        None => None,
+        autre => autre,
     };
     marche(|| {
         // Ce que la compagnie porte (les engagements, leurs paies, les imprevus) se lit une fois par geste
@@ -436,7 +435,7 @@ fn libelle_de_la_case(route: Route, case: &socle::echec::CaseDeLaSaisie) -> Stri
 }
 
 /// LA ROUTE `route` SERVIE en une marche, par sa fonction `f` (`aiguillage`) : ce qu'elle rend, ou son refus.
-fn servir(o: &Options, route: Route, charge: &Charge, f: Option<EnUneMarche>) -> R<Rendu> {
+fn servir(o: &Options, route: Route, charge: &Charge, f: Option<Service>) -> R<Rendu> {
     // UNE ROUTE QUI TOMBE, pour les essais seulement (`garde_reseau::en_essai`, que Cargo pose) : la fenetre doit rendre
     // un refus et servir la suivante (`dans_la_fenetre`, `tests/routes/`). Le fil est laisse sale
     // expres, comme un calcul qui tombe le laisserait. Hors des essais, elle n'existe pas.
@@ -461,10 +460,16 @@ fn servir(o: &Options, route: Route, charge: &Charge, f: Option<EnUneMarche>) ->
     }
     let f = f.ok_or_else(|| enveloppe::route_inconnue(route.nom()))?;
     let ctx = ouvrir(o, charge.mois()?)?;
-    f(&Porte { route, ctx: &ctx, options: o }, charge).map_err(|e| match bloque_au_demarrage(route, &e) {
-        true => avec_ce_qui_manque(&ctx, e),
-        false => e,
-    })
+    let porte = Porte { route, ctx: &ctx, options: o };
+    match f {
+        Service::Lecture(f) => f(&porte, charge).map_err(Echec::from),
+        Service::EnUneMarche(f) => f(&porte, charge).map_err(|e| match bloque_au_demarrage(route, &e) {
+            true => avec_ce_qui_manque(&ctx, e),
+            false => e,
+        }),
+        // Servie avant, hors de toute marche (`servie`).
+        Service::EnEscalier(_) => Err(enveloppe::route_inconnue(route.nom())),
+    }
 }
 
 /// LA COMPAGNIE QU'UNE ROUTE OUVRE (`service::contexte_de_la_route`).
@@ -527,6 +532,8 @@ type EnEscalier = fn(&guichet::Escalier, &Charge) -> R<Rendu>;
 /// marche et prend ses marches par l'escalier (une route de la compagnie : `deposer`, `demander-taux`, `ouverture`,
 /// `suivre-depot`, `bilan-repetition`, `arret-signaler`, `fin-contrat-signaler`).
 enum Service {
+    /// Une route qui lit, par la fonction de sa fiche (`catalogue::Acte::Lecture`).
+    Lecture(enveloppe::EnLecture),
     EnUneMarche(EnUneMarche),
     EnEscalier(EnEscalier),
 }
@@ -536,6 +543,9 @@ enum Service {
 fn aiguillage(route: Route) -> Option<Service> {
     use Service::{EnEscalier as E, EnUneMarche as M};
     let dans = |l: &[catalogue::Fiche]| catalogue::dans(l, route).is_some();
+    if let Some(catalogue::Acte::Lecture(f)) = catalogue::FICHES.iter().find_map(|l| catalogue::dans(l, route)).map(|f| f.acte) {
+        return Some(Service::Lecture(f));
+    }
     Some(match route {
         // LES ROUTES QUI VONT A UN ORGANISME (`guichet`) : poster, ou aller chercher ses retours, se fait hors de toute
         // marche ; ranger ce qui revient est une marche.
