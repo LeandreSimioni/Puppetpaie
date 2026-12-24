@@ -1135,7 +1135,9 @@ fn rang(bloc: Option<&str>, titre: String, dit: Vec<String>, pastille: Pastille,
 /// LE GUIDE DE L'IMPORT, replie (`import::guide`) : les pieces essentielles, chacune ce qu'elle est, ou la trouver et ce
 /// qui s'en lit ; ce qu'on peut mettre si des documents manquent ; puis ce que l'import accepte et garde.
 fn depliant_du_guide(g: &import::guide::Guide) -> Depliant {
-    let piece = |p: &import::guide::Piece| LigneDuDepliant { titre: Some(p.quoi.to_string()), dit: vec![p.ou.to_string(), format!("{} : {}.", g.ce_qui_s_en_lit, p.lu.join(" ; "))] };
+    // Une archive n'a rien a lire d'elle-meme : ce qu'elle contient se lit comme le reste.
+    let lu = |p: &import::guide::Piece| (!p.lu.is_empty()).then(|| format!("{} : {}.", g.ce_qui_s_en_lit, p.lu.join(" ; ")));
+    let piece = |p: &import::guide::Piece| LigneDuDepliant { titre: Some(p.quoi.to_string()), dit: std::iter::once(p.ou.to_string()).chain(lu(p)).collect() };
     let phrase = |t: &str| LigneDuDepliant { titre: None, dit: vec![t.to_string()] };
     let lignes = g.essentielles.iter().map(piece)
         .chain(std::iter::once(phrase(g.si_manquent)))
