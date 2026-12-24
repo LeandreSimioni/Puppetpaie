@@ -1617,7 +1617,7 @@ body[data-copie="1"] .bandeau { background: repeating-linear-gradient(135deg,
 /* DES BLOCS REPLIÉS (`blocs_replies` d'un écran rendu : les métiers, par famille) : chaque bloc
    sous son titre, un trait au-dessus ; ses coches en colonnes, chacune sa case à côté de son libellé, comme la coche de
    la charte (`label.coche`). */
-.bloc-replie { border-top: 1px solid var(--bord); padding: calc(var(--pas) / 2) 0; }
+.bloc-replie { border-top: 1px solid var(--bord); padding: var(--pas) 0; }
 .coches { columns: 3 220px; column-gap: calc(var(--pas) * 2); }
 .bloc-replie > .coches { margin-top: calc(var(--pas) / 2); }
 .blocs-replies > .bloc-titre { margin: calc(3 * var(--pas)) 0 var(--pas); }

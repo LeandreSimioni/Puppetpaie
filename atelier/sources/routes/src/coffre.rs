@@ -1564,7 +1564,7 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
     for s in &e.services {
         // Ce qu'il sert a faire, puis le compte qu'il ouvre : sans lui, un mot de passe juste sur un identifiant faux
         // echoue pareil. Ce qui manque au compte se dit, et ou le donner.
-        let mut dit = vec![s.sert_a.to_string()];
+        let mut dit = vec![socle::texte::majuscule(s.sert_a)];
         if !fictive {
             let id = &s.identifiant;
             let compte = match (&id.texte, &id.manque_dit, &id.incomplet_dit, id.ou) {
