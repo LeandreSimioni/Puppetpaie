@@ -105,7 +105,6 @@ body {
 }
 /* La marotte a de l'air autour d'elle : c'est elle qui dit le nom. */
 .marque { display: flex; align-items: center; gap: var(--pas); }
-.marque .sous { color: var(--discret); font-size: var(--t-detail); }
 .logo { height: 44px; width: auto; margin: 0 6px; color: var(--logo); }
 
 /* LES ONGLETS de la fenêtre (la charte) : du texte gris ; celui qu'on regarde, de la couleur du texte, souligné de 2 px de
@@ -314,7 +313,7 @@ h2 .discret { font-size: var(--t-texte); }
 /* ------------------------------------------------------------ formulaires */
 label { display: block; font-size: var(--t-detail); color: var(--discret); }
 /* Le titre au-dessus d'une case, un demi-pas en retrait (Léandre, 13/12/2026 : « un petit décalage »). */
-.champ > label:not(.coche):not(.choix):not(.case), .case > .case-libelle, .choix-mois-lib { padding-left: calc(var(--pas) / 2); }
+.case > .case-libelle, .choix-mois-lib { padding-left: calc(var(--pas) / 2); }
 /* TOUT CE QUI SE TOUCHE A LA MÊME HAUTEUR (la charte) : une case, une liste, un bouton ; un pas en haut et en bas, un
    pas et demi sur les côtés, le libellé à un demi-pas au-dessus. */
 input, select, textarea {
@@ -325,11 +324,10 @@ input, select, textarea {
 /* LA COCHE, en deux tailles comme les fonds (Léandre, 13/12/2026 : « juste quand y a qu'une ligne, faut que ça soit plus
    petit », « comme pour les couleurs, il doit y avoir gradient », « pourquoi pas même taille et même centre ») : petite,
    de la hauteur des majuscules de son texte et posée sur la ligne des lettres, comme une majuscule, à côté d'une
-   ligne ; grande, devant une rangée de deux lignes d'une liste où l'on choisit (`.liste-choix`). */
+   ligne ; plus grande dans une liste. */
 /* Le bouton rond d'un choix court a la taille et la place de la petite coche. */
 input[type="checkbox"] { display: inline-block; font-size: inherit; font-family: inherit; width: 1cap; height: 1cap; padding: 0; margin: 0;
   vertical-align: baseline; flex: none; }
-.liste-choix .choix input[type="checkbox"] { width: 1.5em; height: 1.5em; }
 /* Dans une liste, la même taille partout : un rang, un de ses papiers, une case d'un bloc replié. */
 :is(.rang, .rang-papier, .coches > .case) > input[type="checkbox"] { width: calc(1.05 * var(--t-texte)); height: calc(1.05 * var(--t-texte)); }
 input:focus, select:focus, textarea:focus {
@@ -752,8 +750,7 @@ details.rang-deplie[open]:has(> .reduire) > summary.rang { padding-right: 44px; 
 table { width: 100%; border-collapse: collapse; font-size: var(--t-texte); }
 th, td { padding: var(--pas); text-align: left; vertical-align: top; border-bottom: 1px solid var(--bord); }
 th { font-size: var(--t-detail); font-weight: normal; color: var(--discret); }
-.nombre, .num { text-align: right; font-variant-numeric: tabular-nums; }
-tr.total td { font-weight: bold; border-bottom: none; }
+.nombre { text-align: right; font-variant-numeric: tabular-nums; }
 table.tableau { margin: var(--pas) 0; }
 .actions + table.tableau { margin-top: calc(4 * var(--pas)); }
 /* Son titre est celui d'un groupe de lignes (`.bloc-titre`), et sa première colonne tombe sous lui. */
@@ -804,7 +801,6 @@ table.tableau td.fichier .blanc { color: var(--discret); opacity: 0.4; }
 .encart.conseil { color: var(--discret); }
 .conseil-titre { font-weight: bold; color: var(--texte); }
 .conseil-source { font-size: var(--t-detail); font-style: italic; }
-.conseil-du-jour .lien { font-size: var(--t-detail); color: var(--discret); }
 /* Sous une carte, le detail d'un conseil se deplie derriere « pourquoi ? ». */
 .conseil-pourquoi { margin-top: 3px; }
 .conseil-pourquoi summary { display: inline; cursor: pointer; font-size: var(--t-detail); text-decoration: underline; }
@@ -883,32 +879,11 @@ details.relire[open] > summary { margin-bottom: 8px; }
 .assistant-seul { margin: 0; }
 .assistant-seul .assistant { height: 100vh; }
 
-/* LES CASES, la pièce de la charte : deux pas entre deux rangées de cases, trois entre deux colonnes ; deux groupes de
-   cases qui se suivent gardent le même écart que deux rangées. Une case s'élargit à ce qu'elle dit et passe à la ligne
-   plutôt que de couper son texte (« mieux vaut laid que tronqué »). */
-.champs { display: flex; flex-wrap: wrap; gap: calc(2 * var(--pas)) calc(3 * var(--pas)); }
-.champs > .champ { flex: 1 1 15rem; }
-.champs > .champ.pleine { flex-basis: 100%; }
-.champs .liste-tape { field-sizing: content; width: auto; min-width: 100%; }
-.champs:not(:first-child), :not(:first-child) > .champs:first-child { margin-top: calc(2 * var(--pas)); }
-.champ .aide { font-size: var(--t-detail); color: var(--discret); margin-top: 3px; }
-
-/* ------------------------------------------ la fiche en sections */
-/* La fiche Employeur est un formulaire d'etat civil, pas une liste de
-   trente cases : des blocs titres, et l'aide repliee derriere un « ? ». */
-.bloc { margin-top: 22px; }
-.bloc:first-of-type { margin-top: 4px; }
-.bloc > h3 { margin: 0 0 var(--pas); }
-.champ .aide p { margin: 0 0 4px; }
-.champ .aide p:last-child { margin-bottom: 0; }
-.champ .aide a { color: var(--action); word-break: break-all; }
-
 .ajouter-ligne { font-size: var(--t-detail); padding: 4px 10px; }
 /* UNE CASE A COCHER SE LIT COMME UNE PHRASE : la case, puis
    ce qu'elle dit, sur une ligne -- et non une case seule au milieu d'une
    colonne, sous un libelle qui parle d'autre chose. UNE SEULE CLASSE pour
-   toutes, des fiches aux boites. `.choix`, lui, est autre chose :
-   un choix encadre dans une liste, avec son etat. */
+   toutes, des fiches aux boites. */
 /* La coche est dans la ligne de son texte, et un texte de deux lignes passe à la ligne sous lui, pas sous elle. */
 label.coche {
   display: block; padding: 3px 0 3px calc(1cap + var(--pas)); text-indent: calc(-1cap - var(--pas)); cursor: pointer;
@@ -917,32 +892,14 @@ label.coche {
 label.coche > * { text-indent: 0; }
 label.coche input { margin-right: var(--pas); }
 .espace-haut { margin-top: 12px; }
-/* L'aide depliee : un encart qui se lit, pas une note de bas de page. */
-#config-formulaire .champ .aide:not([hidden]) {
-  font-size: var(--t-detail); line-height: 1.45; color: var(--texte);
-  background: var(--fond);
-  padding: 6px 10px; margin-top: 6px; border-radius: 0 var(--rayon) var(--rayon) 0;
-}
-/* L'avance : replie, un titre qu'on ouvre comme un tiroir. */
-details.bloc.avance {
-  margin-top: 22px; border: 1px solid var(--bord); border-radius: var(--rayon);
-  padding: 10px 14px;
-}
-details.bloc.avance > summary {
-  cursor: pointer; font-size: var(--t-detail); text-transform: uppercase;
-  letter-spacing: .6px; color: var(--discret); font-weight: bold;
-}
-details.bloc.avance[open] > summary { margin-bottom: 12px; }
 /* L'historique d'une fiche : replie, en bas, pour qui le cherche. */
 details.historique-fiche { margin-top: 8px; }
 details.historique-fiche > summary {
   cursor: pointer; font-size: var(--t-detail); color: var(--discret);
 }
 details.historique-fiche[open] > summary { margin-bottom: 8px; }
-.champ .anomalie, .case > .anomalie { font-size: var(--t-detail); margin-top: 3px; }
-.champ .anomalie.erreur, .case > .anomalie.erreur { color: var(--texte); }
-.champ .anomalie.avertissement, .case > .anomalie.avertissement { color: var(--texte); }
-.champ .corriger { font-size: var(--t-detail); margin-top: 4px; padding: 2px 8px; }
+.case > .anomalie { font-size: var(--t-detail); margin-top: 3px; }
+.case > .anomalie:is(.erreur, .avertissement) { color: var(--texte); }
 
 /* ------------------------------------------------------------ historique */
 /* DES CHOSES L'UNE SOUS L'AUTRE, deux dessins et pas un de plus (Léandre, 24/12/2026 : « Une fiche ou un engagement, c'est
@@ -1179,7 +1136,6 @@ details.rang-deplie > .rang-dedans:has(.rang.fait) { margin-left: 0; padding-lef
   .colonnes { grid-template-columns: 1fr; }
   .col-apercu { position: static; }
   .grille-mois { grid-template-columns: repeat(2, 1fr); }
-  .champs { grid-template-columns: 1fr; }
 }
 @media (max-width: 760px) {
   main { padding: 12px; }
@@ -1206,7 +1162,6 @@ details.rang-deplie > .rang-dedans:has(.rang.fait) { margin-left: 0; padding-lef
 }
 
 input.jour-du-mois { width: 4rem; }
-.choix.grise { opacity: .55; }
 
 /* LE CALENDRIER, UN SEUL (js/calendrier.js) : toujours la même boîte, de la même taille. En tête, ‹ mois › et ‹ année ›
    entre leurs flèches ; dessous, les jours, les douze mois ou des années, dans la même hauteur. Il s'ouvre sous sa case,
@@ -1262,64 +1217,12 @@ input.jour-du-mois { width: 4rem; }
 .ci-case .ci-source { font-size: var(--t-detail); color: var(--discret); text-transform: uppercase; letter-spacing: .4px; }
 
 
-/* ------------------------------------------- l'histoire d'une fiche
-   Une fiche n'est pas un état, c'est une suite d'états : on déménage, on
-   change de téléphone, une valeur déclarée se corrige. Ce bloc se LIT et ne
-   se tape pas — il dit ce qui est réellement parti aux organismes, et une
-   déclaration déposée ne se réécrit pas. */
-.histoire {
-  border: 1px solid var(--bord); border-radius: var(--rayon);
-  background: var(--fond);
-}
-.histoire-ligne {
-  display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
-  padding: 7px 10px; border-bottom: 1px solid var(--bord);
-  font-size: var(--t-detail);
-}
-.histoire-ligne:last-child { border-bottom: none; }
-.histoire-ligne.en-vigueur .histoire-date { color: var(--texte); font-weight: bold; }
-.histoire-champ { color: var(--discret); min-width: 130px; }
-.histoire-valeur { color: var(--texte); font-weight: bold; }
-.histoire-date { margin-left: auto; color: var(--discret); }
-.histoire-note {
-  flex-basis: 100%; color: var(--discret); font-style: italic; margin-top: 2px;
-}
-
-/* --------------------------------- ce qu'un enregistrement ferait changer
-   L'écran ne se contente pas d'annoncer le changement : il dit ce que
-   l'ancienne valeur a déjà servi à déclarer. C'est ce nombre-là qui fait
-   décider — voir §18.12 du journal. */
-.changements { margin-bottom: 14px; }
-.changement {
-  padding: 10px; margin-bottom: 8px;
-  border: 1px solid var(--bord);
-  border-radius: var(--rayon); background: var(--fond);
-}
-.changement-titre { font-size: var(--t-detail); color: var(--discret); }
-.changement-valeurs {
-  display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;
-  margin: 3px 0;
-}
-.changement-valeurs .avant { color: var(--discret); }
-.changement-valeurs .fleche { color: var(--discret); }
-.changement-valeurs .apres { font-weight: bold; color: var(--texte); }
-.changement-prix { font-size: var(--t-detail); color: var(--texte); }
+/* CE QU'UN ENREGISTREMENT CHANGE : un rang par chose changée (`rangQuiSeLit`), la valeur neuve appuyée. */
+.rang-dit .apres { font-weight: bold; color: var(--texte); }
 
 .champ-boite { display: block; margin: 10px 0 0; }
 .champ-boite[hidden] { display: none; }
 .champ-boite input { margin-top: 3px; }
-
-/* ------------------------------------------------ ce qui part du mois
-   Un acte par bloc : son nom, la phrase du journal, le fichier concerné, le
-   bouton. La phrase est la première chose qu'on lit — avant le bouton, et
-   pas sous lui : c'est elle qui dit s'il y a encore quelque chose à faire. */
-.acte {
-  border: 1px solid var(--bord); border-radius: var(--rayon);
-  padding: 10px 12px; margin-bottom: 10px; background: var(--fond);
-}
-.acte button { width: 100%; }
-.acte .note { margin-top: 6px; }
-
 
 /* La colonne de droite porte maintenant l'aperçu ET les actes : elle peut
    dépasser la hauteur de l'écran, et collée en haut elle s'y ferait couper.
@@ -1332,13 +1235,6 @@ input.jour-du-mois { width: 4rem; }
 
 /* Qui reçoit quoi : une case, un nom, ce qu'il a déjà reçu. */
 .liste-choix { margin: 12px 0; }
-.choix {
-  display: flex; align-items: flex-start; gap: 9px;
-  padding: 8px 10px; margin-bottom: 6px; font-size: var(--t-detail); color: var(--texte);
-  border: 1px solid var(--bord); border-radius: var(--rayon); background: var(--fond);
-}
-.choix input { margin: 2px 0 0; }
-.choix .pastille { margin-top: 3px; }
 /* Une pastille qui ouvre le papier qu'elle nomme. */
 button.pastille { border: 0; font-family: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 /* LA COCHE À CÔTÉ D'UN BOUTON, la pièce de la charte (`precise_par` de la route ; validée par Léandre le 21/12/2026 : « Urgent »
@@ -1500,22 +1396,6 @@ button.pastille { border: 0; font-family: inherit; cursor: pointer; text-decorat
 
 
 
-/* Ce qui ne se montre qu'a qui en a besoin : les bornes d'un contrat paye au
-   mois, les champs que << Emploie des permanents >> ouvre. `display: none`
-   explicite -- la feuille pose `input { display: block }` et des regles de
-   `display` sur .champ et .encart, qui l'emporteraient sur le defaut du
-   navigateur et laisseraient la case visible sans qu'on comprenne pourquoi. */
-#config-formulaire .champ[hidden], #config-formulaire .encart[hidden] { display: none; }
-
-
-
-/* ------------------------------------------------- les exports
-   L'onglet n'invente presque rien : le formulaire emprunte `.champs` et
-   `.champ` a la configuration ; ses tableaux sont celui de la charte
-   (`table.tableau`). */
-#vue-exports .champ select { width: 100%; }
-#vue-exports .champ select + select { margin-top: 6px; }
-#vue-exports .champ select.cachee { display: none; }
   border-top: 2px solid var(--action); background: var(--fond);
   font-size: var(--t-detail);
 }
@@ -1582,8 +1462,6 @@ input[type="file"][data-case]::file-selector-button { border: 0; background: non
 .ennuis summary { display: inline; cursor: pointer; }
 .ennuis[open] div { margin: 2px 0 0 12px; }
 
-pre.courriel { white-space: pre-wrap; font: var(--t-detail)/1.5 Consolas, monospace;
-  background: var(--carte); border: 1px solid var(--bord); padding: 10px; }
 
 /* LE VOILE DU DEMARRAGE : la page ne se montre qu'une fois peinte, d'un coup. */
 #chargement { position: fixed; inset: 0; z-index: 9999; display: flex;
@@ -1606,11 +1484,8 @@ body[data-copie="1"] .bandeau { background: repeating-linear-gradient(135deg,
 .entete-fiche h2 { margin: 0 auto calc(var(--pas) / 2) 0; }
 .entete-fiche [data-gestes-ecran] { gap: var(--pas); margin: 0; }
 .entete-fiche button { font-size: var(--t-detail); padding: calc(var(--pas) / 2) var(--pas); }
-/* Le petit geste (la charte) : le texte en détail, un demi-pas en haut et en bas, un pas sur les côtés. */
-button.petit { font-size: var(--t-detail); padding: calc(var(--pas) / 2) var(--pas); }
 /* Le titre d'un message : ses premiers mots, appuyés, à la taille du texte (la charte). */
 .encart h3 { margin: 0 0 calc(var(--pas) / 2); font-size: var(--t-texte); font-weight: bold; }
-section.bloc > .encart { margin-bottom: 10px; }
 
 
 /* LA COLONNE DU MOIS. « Le mois » : deux nombres et une ligne

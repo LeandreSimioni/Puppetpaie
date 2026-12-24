@@ -482,15 +482,6 @@ function dire(quoi, type) {
   poserLeMessage(el, ton);
 }
 
-/** DIRE DES AVIS (`AvisVu`, ou une phrase seule) sur la même ligne que `dire`, séparés par « · » : chacun sa phrase, et
- *  son lien à part quand le moteur en rend un, qui s'ouvre à côté. */
-function direLesAvis(avis, type) {
-  const ton = type in TON_DE_COULEUR ? TON_DE_COULEUR[type] : type;
-  const el = document.getElementById("message");
-  el.innerHTML = avis.map((a) => typeof a === "string" ? enPhrase(a) : avisAvecLien(a)).join("  ·  ");
-  poserLeMessage(el, ton);
-}
-
 /** La ligne du message, de son ton, qui se cache d'elle-même ; un refus attend qu'on l'ait lu : il reste jusqu'au clic
  *  suivant, ailleurs que sur lui. */
 function poserLeMessage(el, ton) {

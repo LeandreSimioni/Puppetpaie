@@ -33,12 +33,6 @@ function moisLu(v) {
   return a && m ? [a, m] : null;
 }
 
-/* « juillet 2021 » et non « 2021-07 » : on lit une phrase, pas un tri. */
-function moisEnClair(iso) {
-  if (iso.length !== 7) return iso;
-  return `${MOIS_FR[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
-}
-
 /* JJ/MM/AAAA, la date telle qu'on la lit en France. Un texte qui n'est pas une date ISO revient tel quel ;
    pour un horodatage, on passe ses dix premiers caractères. */
 function jjmmaaaa(iso) {

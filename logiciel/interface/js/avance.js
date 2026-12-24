@@ -2693,8 +2693,6 @@ function dessinerUnTableau(t) {
   const cellule = (x, v, k) => (t.colonnes[k].pastille && x.couleur ? pastilleDeLEtat({ couleur: x.couleur, mots: v })
     : t.colonnes[k].fichier ? duFichier(v)
     : x.legendes && x.legendes[k] ? `${echapper(x.legendes[k])} : <b>${mots(v)}</b>` : mots(v));
-  // Replié (`replie`), il se montre fermé sous ce qu'il dit, comme un pli de l'écran.
-  if (t.replie) return `<details class="relire"><summary>${echapper(t.replie)}</summary>${dessinerUnTableau({ ...t, replie: null })}</details>`;
   // Au-delà de dix colonnes, il se serre (`serre`) pour tenir dans la page sans couper un mot.
   return `<table class="tableau${t.colonnes.length > 10 ? " serre" : ""}">${t.titre ? `<caption>${echapper(t.titre)}</caption>` : ""}
     <thead><tr>${t.colonnes.map((c) => `<th${classe(c)}>${echapper(c.libelle)}</th>`).join("")}</tr></thead>
@@ -3524,19 +3522,20 @@ function rangerLesColonnes(bloc, t) {
 
 /* ------------------------------------------------ une fiche que la route rend */
 
-/** L'HISTORIQUE D'UNE FICHE (`historique` de la route `fiche`) : replié, une rangée par valeur de chaque case datée, en
+/** UN RANG QUI SE LIT, du dessin de toute liste : son nom (`titre`), ce qu'on en sait (`dits`, du HTML, une ligne chacun),
+ *  puis, au bord droit, `ou` (sa date). */
+const rangQuiSeLit = ({ titre, dits, ou = "" }) => `<div class="rang"><div class="rang-infos"><b class="rang-nom">${echapper(titre)}</b>
+  <div class="rang-dit">${dits.filter(Boolean).map((d) => `<div class="discret">${d}</div>`).join("")}</div></div>${
+  ou ? `<div class="rang-ou discret">${echapper(ou)}</div>` : ""}</div>`;
+
+/** L'HISTORIQUE D'UNE FICHE (`historique` de la route `fiche`) : replié, un rang par valeur de chaque case datée, en
  *  mots, celle d'aujourd'hui en gras. Rien quand aucune case n'a changé. */
 function historiqueDeLaFiche(h) {
   if (!h || !h.length) return "";
-  return `<details class="champ historique-fiche">
+  return `<details class="historique-fiche">
     <summary>${echapper(motDe("historique_titre"))} ${infoDuChamp(motDe("historique_fiche"))}</summary>
-    <div class="histoire">${h.map((t) => t.valeurs.map((e) => `
-      <div class="histoire-ligne${e.en_vigueur ? " en-vigueur" : ""}">
-        <span class="histoire-champ">${echapper(t.libelle)}</span>
-        <span class="histoire-valeur">${echapper(e.valeur)}</span>
-        <span class="histoire-date">${echapper(e.dit)}</span>
-        ${e.note ? `<div class="histoire-note">${echapper(e.note)}</div>` : ""}
-      </div>`).join("")).join("")}</div>
+    <div class="rangs">${h.map((t) => t.valeurs.map((e) => rangQuiSeLit({ titre: t.libelle, ou: e.dit,
+      dits: [`<span${e.en_vigueur ? ' class="apres"' : ""}>${echapper(e.valeur)}</span>`, e.note && echapper(e.note)] })).join("")).join("")}</div>
   </details>`;
 }
 

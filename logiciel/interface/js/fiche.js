@@ -208,19 +208,6 @@ async function enregistrerFiche(fiche) {
   return ecrireFiche(fiche, lireLaFicheOuverte(), {});
 }
 
-/* Une valeur declaree n'est pas toujours un mot : `signataire` et `banque`
- * sont des structures. `echapper(objet)` donnait « [object Object] → [object
- * Object] », c'est-a-dire un changement qu'on ne peut ni lire ni juger --
- * alors que c'est precisement ce que cette boite demande de juger. */
-function valeurLisible(v) {
-  if (v === null || v === undefined) return "—";
-  if (typeof v === "object") {
-    return Array.isArray(v) ? v.map(valeurLisible).join(" · ")
-      : Object.entries(v).map(([k, x]) => `${k} : ${valeurLisible(x)}`).join(" · ");
-  }
-  return String(v);
-}
-
 /* RIEN DE ROUGE. « On a le droit de changer de métier, je ne sais
  * même pas pourquoi on mettrait un avertissement. » Un changement de fiche est
  * un geste normal : la boîte ne demande que la date d'effet — c'est elle qui
@@ -230,15 +217,9 @@ function valeurLisible(v) {
  * `usage` : la phrase que le moteur fait confirmer (le jour fixe des
  * intermittents) ; sans rien à dater, la boîte ne demande pas de date. */
 function demanderDateDEffet({ lignes = [], depuis: propose, pourquoi, usage }) {
-  const ligne = ({ titre, avant = "", apres = "", detail = "" }) => `<div class="changement">
-      <div class="changement-titre">${echapper(titre)}</div>
-      <div class="changement-valeurs">
-        <span class="avant">${String(avant).trim() ? echapper(avant) : `<i class="discret">${echapper(motDe("valeur_vide"))}</i>`}</span>
-        <span class="fleche">→</span>
-        <span class="apres">${String(apres).trim() ? echapper(apres) : `<i class="discret">${echapper(motDe("valeur_effacee"))}</i>`}</span>
-      </div>${detail ? `<div class="changement-prix"><span class="discret">${echapper(detail)}</span></div>` : ""}
-    </div>`;
-  const blocs = lignes.map(ligne).join("");
+  const ou = (v, sinon) => (String(v).trim() ? echapper(v) : `<i>${echapper(motDe(sinon))}</i>`);
+  const blocs = lignes.map(({ titre, avant = "", apres = "", detail = "" }) => rangQuiSeLit({ titre,
+    dits: [`${ou(avant, "valeur_vide")} → <span class="apres">${ou(apres, "valeur_effacee")}</span>`, detail && echapper(detail)] })).join("");
   const dater = lignes.length > 0;
   return new Promise((resoudre) => {
     let repondu = false;
@@ -246,7 +227,7 @@ function demanderDateDEffet({ lignes = [], depuis: propose, pourquoi, usage }) {
     ouvrirBoite(`<h3>${echapper(motDe("dater_titre"))}</h3>
       ${usage ? `<p class="encart faire">${echapper(usage)}</p>` : ""}
       ${dater ? `<p>${echapper(motDe("dater"))}</p>
-      <div class="changements">${blocs}</div>
+      <div class="rangs">${blocs}</div>
       <label class="champ-boite">${echapper(motDe("dater_depuis"))}
         <span id="b-depuis">${CASES.date.html(propose, {})}</span>
       </label>
