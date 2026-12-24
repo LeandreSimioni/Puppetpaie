@@ -1036,6 +1036,15 @@ details.rang-deplie > .rang-dedans { margin: 0 0 var(--pas) calc(2 * var(--pas))
   > .rang-nom { flex: 0 1 auto; order: 0; }
   > .rang-ou { display: contents; > .discret { flex: 1 1 12rem; min-width: 0; } }
 }
+/* Dans une liste de fiches, son nom et ce qui l'identifie restent l'un sous l'autre : ce que la pastille précise prend la
+   hauteur des deux, à côté, et ne les écarte pas. */
+.rangs > .rang[data-ouvre] > .rang-infos:has(> .rang-ou > .discret) {
+  display: grid; grid-template-columns: min-content max-content minmax(0, 1fr); grid-template-rows: auto 1fr;
+  > .rang-nom { white-space: nowrap; }
+  > .rang-dit { grid-area: 2 / 1 / 3 / 3; max-width: 20rem; }
+  > .rang-ou > .pastille { grid-area: 1 / 2; justify-self: start; }
+  > .rang-ou > .discret { grid-area: 1 / 3 / 3 / 4; }
+}
 /* LES PAPIERS D'UN RANG, un par ligne (Léandre, 24/12/2026 : « il devrait toujours être à la ligne ») : la petite case de
    chacun est dans la colonne de la grande, au même centre, et prend sa place ; le texte ne bouge pas. */
 .rang-papiers { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; }
