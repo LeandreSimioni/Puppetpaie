@@ -3260,9 +3260,10 @@ function poserLEcranRendu(cible, r, relire) {
   const lesAutres = aCote ? r.cases.filter((c) => c !== aCote) : r.cases;
   const lesCases = () => (disposition.blocs_replies ? blocsReplies(lesAutres)
     : casesDeLaFiche({ cases: lesAutres, historique: r.historique }, {}, disposition.en_tableau));
-  // « ANNULER », À CÔTÉ D'« ENREGISTRER », sur toute page qui se remplit : il reprend ce qui est enregistré, ou referme la
-  // fiche ouverte sous sa liste (`refermer`). Une fenêtre a sa croix.
-  const annuler = g && !cible.enFenetre && (cible.refermer || relire)
+  // « ANNULER », À CÔTÉ D'« ENREGISTRER », sur toute page et dans toute boîte qui se remplit : il reprend ce qui est
+  // enregistré, referme la fiche ouverte sous sa liste (`refermer`), ou ferme la boîte sans rien garder.
+  const enBoite = !!cible.enFenetre && !!cible.closest("#boite");
+  const annuler = g && (enBoite || (!cible.enFenetre && (cible.refermer || relire)))
     ? `<button class="secondaire" data-annuler>${echapper(motDe("fiche_annuler"))}</button>` : "";
   const rangeeDuBouton = !g ? "" : `<div class="actions">${annuler}<button class="primaire" data-enregistrer>${echapper(g.libelle)}</button>${aCote ? `<div class="a-cote">${caseDeRoute(aCote)}</div>` : ""}</div>`;
   const dessinCases = `<div data-ecran-cases>${r.cases ? lesCases() : ""}${aCote ? rangeeDuBouton : ""}</div>`;
@@ -3493,7 +3494,7 @@ function poserLEcranRendu(cible, r, relire) {
     boutonEnregistrer.disabled = true;
     try { await enregistrer(); } finally { boutonEnregistrer.disabled = false; }
   };
-  if (boutonAnnuler) boutonAnnuler.onclick = () => { oublierLEcran(bloc); return cible.refermer ? cible.refermer() : relire(); };
+  if (boutonAnnuler) boutonAnnuler.onclick = () => { oublierLEcran(bloc); if (enBoite) return fermerBoite(); return cible.refermer ? cible.refermer() : relire(); };
   retenirLEcran(bloc, { enregistrer });
 }
 
