@@ -392,7 +392,7 @@ fn reprise(ctx: &Contexte, ecrire: bool) -> R<RepriseDite> {
         explication.push_str(&format!(" {} sont des dépôts réels acceptés.", reels));
     }
     let encarts = vec![
-        crate::Encart::de(socle::ecran::EtatDEcran::Information, format!("{} dépôt(s) attestés par les retours, absents du journal", n), explication),
+        crate::Encart::de(socle::ecran::EtatDEcran::Information, socle::ecran::compte(n, "dépôt attesté par les retours, absent du journal", "dépôts attestés par les retours, absents du journal"), explication),
         crate::Encart::de(socle::ecran::EtatDEcran::Information, "Le logiciel de chaque dépôt", "Le nom du logiciel n'est pas une annotation : il est lu dans le certificat de conformité. C'est lui qui distingue le dépôt d'un autre logiciel d'un dépôt PuppetPaie."),
     ];
     // Ce qui reste a reprendre s'ecrit par `journal-reprendre`.

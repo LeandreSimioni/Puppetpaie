@@ -633,7 +633,7 @@ fn etat(ctx: &droit::contexte::Contexte, relire: bool) -> R<(DriveDit, Phrase)> 
     if vus.is_empty() {
         encarts.push(Encart::de(EtatDEcran::Information, "Rien encore dans le Drive", "La prochaine sauvegarde y crée le dossier de cette compagnie."));
     }
-    let mut rangs = vec![rang_du_drive(Pastille::de(EtatDEcran::Information, &format!("{} dossier(s)", vus.len())))];
+    let mut rangs = vec![rang_du_drive(Pastille::de(EtatDEcran::Information, &socle::ecran::compte(vus.len(), "dossier", "dossiers")))];
     for vu in &vus {
         let le_sien = compagnie::sur_le_drive::est_celui_de(vu, la_sienne.as_ref());
         let mut dit = vec![ce_qu_il_est(vu, la_sienne.as_ref()).to_string(), derniere_dite(vu)];

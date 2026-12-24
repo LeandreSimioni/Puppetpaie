@@ -1096,11 +1096,12 @@ pub(crate) fn importer(ctx: &Contexte, choisie: Option<&crate::import::Entrepris
             }
         }
     }
+    let spectacles = |n: usize| socle::ecran::compte(n, "spectacle", "spectacles");
     let titres = match (proposes, sans_titre) {
         (0, 0) => String::new(),
-        (p, 0) => format!(" Titre à valider pour {} spectacle(s), proposé d'après les bulletins (Pour démarrer).", p),
-        (0, s) => format!(" Titre à dire pour {} spectacle(s) : les pièces ne portent que le numéro d'objet (Pour démarrer).", s),
-        (p, s) => format!(" Titre à dire pour {} spectacle(s), dont {} proposé(s) d'après les bulletins (Pour démarrer).", p + s, p),
+        (p, 0) => format!(" Titre à valider pour {}, proposé d'après les bulletins (Pour démarrer).", spectacles(p)),
+        (0, s) => format!(" Titre à dire pour {} : les pièces ne portent que le numéro d'objet (Pour démarrer).", spectacles(s)),
+        (p, s) => format!(" Titre à dire pour {}, dont {} d'après les bulletins (Pour démarrer).", spectacles(p + s), socle::ecran::compte(p, "proposé", "proposés")),
     };
     // LES SALARIES CREES ARCHIVES (`import::derniere_piece`) : aucune piece ne les porte dans les vingt-quatre derniers mois.
     let archives = reponse.salaries.iter().filter(|f| f.etat == EtatFiche::Creee && f.donnees.salarie().is_some_and(|s| s.actif == Some(false))).count();

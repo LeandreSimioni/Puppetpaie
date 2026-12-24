@@ -829,8 +829,8 @@ pub(crate) fn apercu_lu(
     let contrats_au = contrats.iter().map(|c| c.periode.fin()).max();
     if sans_fiche > 0 {
         avertissements.push(format!(
-            "{} contrat(s) attesté(s) portent un NIR qu'aucune DSN ne déclare : ils ne seront pas rattachés à une fiche, donc pas comptés dans les droits. Créer la fiche à la main, puis réimporter.",
-            sans_fiche
+            "{} sous un NIR qu'aucune DSN ne déclare : sans fiche, rien n'en compte dans les droits. Créer la fiche à la main, puis réimporter.",
+            socle::ecran::compte(sans_fiche, "contrat attesté", "contrats attestés")
         ));
     }
 

@@ -972,8 +972,8 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
             sorts_export.insert(*i, match (n, nouveaux) {
                 (0, _) if !attente.is_empty() => (Sort::Repris, format!("{} : aucun versement à reprendre maintenant{}", dsn, attente)),
                 (0, _) => (Sort::Repris, format!("{} : aucun versement à reprendre (DSN sans versement, ou remplacée par une DSN du même mois déposée après)", dsn)),
-                (n, 0) if attente.is_empty() => (Sort::DejaRepris, format!("{} : ses {} versement(s) sont déjà dans l'historique", dsn, n)),
-                (n, k) => (Sort::Repris, format!("{} : {} versement(s), dont {} à reprendre{}", dsn, n, k, attente)),
+                (n, 0) if attente.is_empty() => (Sort::DejaRepris, format!("{} : {}", dsn, socle::ecran::compte(n, "versement, déjà dans l'historique", "versements, déjà dans l'historique"))),
+                (n, k) => (Sort::Repris, format!("{} : {}, dont {} à reprendre{}", dsn, socle::ecran::compte(n, "versement", "versements"), k, attente)),
             });
         } else {
             let (mut n, mut nouveaux, mut sans, mut attendent) = (0usize, 0usize, 0usize, 0usize);
@@ -1006,8 +1006,8 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
             sorts_export.insert(*i, match (n, nouveaux) {
                 (0, _) if illisible => (Sort::NonReconnu, "AEM dont les enregistrements ne se lisent pas".to_string()),
                 (0, _) => (Sort::DejaRepris, "AEM : ses contrats attestés sont déjà dans un autre fichier du dossier".to_string()),
-                (n, 0) if sans == 0 && attendent == 0 => (Sort::DejaRepris, format!("AEM : ses {} contrat(s) attesté(s) sont déjà dans l'historique", n)),
-                (n, k) => (Sort::Repris, format!("AEM : {} contrat(s) attesté(s), dont {} nouveau(x){}", n, k, sans_txt)),
+                (n, 0) if sans == 0 && attendent == 0 => (Sort::DejaRepris, format!("AEM : {}", socle::ecran::compte(n, "contrat attesté, déjà dans l'historique", "contrats attestés, déjà dans l'historique"))),
+                (n, k) => (Sort::Repris, format!("AEM : {}, dont {}{}", socle::ecran::compte(n, "contrat attesté", "contrats attestés"), socle::ecran::compte(k, "nouveau", "nouveaux"), sans_txt)),
             });
         }
     }
@@ -1643,7 +1643,7 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
         let sort = if etat_paie == EtatPaie::Deja && etat_contrat != EtatContrat::Nouveau {
             Sort::DejaRepris
         } else if !inconnus.is_empty() {
-            phrases.push(format!("ligne(s) sans rubrique du catalogue, gardée(s) telle(s) quelle(s) : {}", inconnus.join(", ")));
+            phrases.push(format!("sans rubrique du catalogue, gardé tel quel : {}", inconnus.join(", ")));
             Sort::LibelleInconnu
         } else {
             Sort::Repris

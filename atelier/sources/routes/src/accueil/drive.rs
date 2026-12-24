@@ -746,13 +746,13 @@ pub(crate) fn reprendre(inst: &Path, dossier: &IdDrive) -> R<Reprise> {
         compagnie::restauration::finir_la_reprise(&racine)?;
     }
     let nom = if fiche == FicheRevenue::Lisible { compagnie::installation::nom_de(&racine)? } else { vu.nom.clone() };
-    let revenus = r.redescendus.len();
+    let revenus = socle::ecran::compte(r.redescendus.len(), "fichier revenu", "fichiers revenus");
     let reprendre = reprendre_dit(format!("La reprise de « {} » continue où elle en était.", vu.nom));
     let ecran = fin_de_reprise(&vu, &id, &nom, au_bout, fiche, &r, a_faire, &main, reprendre);
     let phrase = if au_bout {
-        socle::phrase!("« {} » est reprise de votre Drive : {} fichier(s) revenu(s).", nom, revenus)
+        socle::phrase!("« {} » est reprise de votre Drive : {}.", nom, revenus)
     } else {
-        socle::phrase!("La reprise de « {} » n'est pas finie : {} fichier(s) revenu(s).", nom, revenus)
+        socle::phrase!("La reprise de « {} » n'est pas finie : {}.", nom, revenus)
     };
     Ok(Reprise {
         phrase,
@@ -762,7 +762,7 @@ pub(crate) fn reprendre(inst: &Path, dossier: &IdDrive) -> R<Reprise> {
         nom,
         chemin: au_bout.then_some(racine),
         au_bout,
-        redescendus: revenus,
+        redescendus: r.redescendus.len(),
         incidents,
         a_retenter: r.a_retenter,
     })
@@ -816,20 +816,21 @@ fn arretee(vu: &DossierVu, id: IdDeCompagnie, pourquoi: &str, dit: &str, reprend
 #[allow(clippy::too_many_arguments)]
 fn fin_de_reprise(vu: &DossierVu, id: &IdDeCompagnie, nom: &str, au_bout: bool, fiche: FicheRevenue, r: &compagnie::restauration::Restauration, a_faire: Vec<String>, main: &MainDeLaReprise, reprendre: Vec<String>) -> EcranDeLaReprise {
     let mut encarts = Vec::new();
+    let sont_revenus = socle::ecran::compte(r.redescendus.len(), "fichier est revenu", "fichiers sont revenus");
     // Pas finie : une nouvelle tentative change-t-elle quelque chose (la connexion, des fichiers a retenter) ?
     let continuer = !au_bout && !r.complete();
     if au_bout {
-        encarts.push(Encart::de(EtatDEcran::Fait, "Revenue sur ce poste", format!("{} fichier(s) de sa sauvegarde sont revenus dans un dossier neuf.", r.redescendus.len())));
+        encarts.push(Encart::de(EtatDEcran::Fait, "Revenue sur ce poste", format!("{} dans un dossier neuf.", sont_revenus)));
     } else if r.arret == Some(ArretDeLaRestauration::HorsLigne) {
-        encarts.push(Encart::de(EtatDEcran::Refuse, "La connexion est tombée", format!("{} fichier(s) sont revenus, puis la connexion est tombée. « Reprendre » continue où elle en était.", r.redescendus.len())));
+        encarts.push(Encart::de(EtatDEcran::Refuse, "La connexion est tombée", format!("{}. « Reprendre » continue où elle en était.", sont_revenus)));
     } else if r.arret == Some(ArretDeLaRestauration::AutorisationPerdue) {
-        encarts.push(Encart::de(EtatDEcran::Refuse, "L'autorisation Google ne vaut plus", format!("{} fichier(s) sont revenus, puis Google a refusé l'autorisation. {} Ce qui est revenu reste ici.", r.redescendus.len(), RELIER_PUIS_REPRENDRE)));
+        encarts.push(Encart::de(EtatDEcran::Refuse, "L'autorisation Google ne vaut plus", format!("{}, puis Google a refusé l'autorisation. {} Ce qui est revenu reste ici.", sont_revenus, RELIER_PUIS_REPRENDRE)));
     } else if r.arret == Some(ArretDeLaRestauration::RefusDeGoogle) {
         // La ligne du fichier sur lequel elle s'est arretee nomme un chemin : elle reste dans `a_retenter`, pour qui lit
         // la reponse, et l'ecran le dit en mots.
-        encarts.push(Encart::de(EtatDEcran::Refuse, "Google a refusé de continuer", format!("{} fichier(s) sont revenus, puis Google a refusé de continuer. Ce qui est revenu reste ici ; « Reprendre », plus tard, continue où elle en était.", r.redescendus.len())));
+        encarts.push(Encart::de(EtatDEcran::Refuse, "Google a refusé de continuer", format!("{}. Ce qui est revenu reste ici ; « Reprendre », plus tard, continue où elle en était.", sont_revenus)));
     } else if r.arret == Some(ArretDeLaRestauration::VerrouPerdu) {
-        encarts.push(Encart::de(EtatDEcran::AFaire, "Un autre geste a pris la main", format!("{} fichier(s) sont revenus, puis un autre geste a pris ce dossier : celle-ci s'est arrêtée. Relire la liste.", r.redescendus.len())));
+        encarts.push(Encart::de(EtatDEcran::AFaire, "Un autre geste a pris la main", format!("{}, puis un autre geste a pris ce dossier : celle-ci s'est arrêtée. Relire la liste.", sont_revenus)));
     } else if !r.a_retenter.is_empty() {
         encarts.push(Encart::de(
             EtatDEcran::Refuse,

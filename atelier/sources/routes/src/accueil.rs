@@ -338,7 +338,12 @@ pub fn garder_ou_supprimer(inst: &Path, c: ChargeGarder, lacher: &dyn Fn(&Path) 
     let poste = crate::coffre::Poste::de_ce_poste();
     let reponse = suppression::repondre(inst, &c.garder, &poste, lacher).map_err(|e| e.reclasser(Classe::Refuse))?;
     let erreurs: String = reponse.erreurs.iter().map(|e| format!(" {}", e)).collect();
-    let phrase = socle::phrase!("{} compagnie(s) gardée(s), {} supprimée(s).{}", reponse.gardees.len(), reponse.supprimees.len(), erreurs);
+    let phrase = socle::phrase!(
+        "{}, {}.{}",
+        socle::ecran::compte(reponse.gardees.len(), "compagnie gardée", "compagnies gardées"),
+        socle::ecran::compte(reponse.supprimees.len(), "supprimée", "supprimées"),
+        erreurs
+    );
     en_json(Gardees { phrase, reponse })
 }
 

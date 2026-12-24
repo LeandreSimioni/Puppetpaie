@@ -487,14 +487,14 @@ fn route_de(boite: &problemes::BoiteDuPoste, ctx: Option<&Contexte>, nom: Route,
         Route::IncidentsOublier => {
             let SansCharge {} = charge.lire()?;
             en_json(match incidents::oublier(racine)? {
-                Some(n) => Compte { phrase: socle::phrase!("{} incident(s) effacé(s) de ce poste.", n), retires: Some(n), lues: None },
+                Some(n) => Compte { phrase: socle::phrase!("{} de ce poste.", socle::ecran::compte(n, "incident effacé", "incidents effacés")), retires: Some(n), lues: None },
                 None => Compte { phrase: Phrase::fixe("Le journal des incidents, qui ne se lisait pas, est effacé de ce poste."), retires: None, lues: None },
             })
         }
         Route::SignalementApercu => {
             let c: ChargeMessage = charge.lire()?;
             let apercu = problemes::apercu(boite, compagnie, &c.texte, c.ecran.as_deref(), c.captures())?;
-            let phrase = socle::phrase!("Avec ce message partiraient chez l'éditeur {} incident(s) et {} capture(s).", apercu.incidents, apercu.captures);
+            let phrase = socle::phrase!("Avec ce message partiraient chez l'éditeur {} et {}.", socle::ecran::compte(apercu.incidents, "incident", "incidents"), socle::ecran::compte(apercu.captures, "capture", "captures"));
             // Sans titre : le rang se pose sous le lien « Ce qui part avec votre message », qui le dit deja.
             let rang = crate::ecran::RangDeLEcran::dit(String::new(), mot_pour_mot(&apercu.corps));
             en_json(Message { phrase, ecran: EcranRendu { rangs: vec![rang], ..EcranRendu::vide() } })
@@ -789,7 +789,7 @@ fn ce_qui_part(racine: &Path, autres: bool) -> R<CeQuiPart> {
                 };
                 let mut dit = vec!["Une fois par an : le nombre de paies faites.".to_string()];
                 dit.extend(mot_pour_mot(&a.contenu));
-                rangs.push(crate::ecran::RangDeLEcran { pastille: Some(pastille), ..crate::ecran::RangDeLEcran::dit(format!("{} : {} paie(s) faite(s)", a.annee, a.paies), dit) });
+                rangs.push(crate::ecran::RangDeLEcran { pastille: Some(pastille), ..crate::ecran::RangDeLEcran::dit(format!("{} : {} {}", a.annee, a.paies, if a.paies > 1 { "paies faites" } else { "paie faite" }), dit) });
             }
         }
         Ok(None) => rangs.push(paies_illisibles(compagnie::nombre_de_paies::ANNEES_ILLISIBLES.to_string())),

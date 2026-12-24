@@ -746,7 +746,7 @@ fn mois_puppetpaie<E>(
             }
             contrats_vus.extend(a_lui.iter().filter_map(|p| p.engagement.numero.clone().map(|n| (cle.clone(), n))));
             if sans > 0 {
-                d.refus.push(format!("{}, {} : {} contrat(s) sans numéro lu, non réédité(s).", lib, cle, sans));
+                d.refus.push(format!("{}, {} : {}.", lib, cle, socle::ecran::compte(sans, "contrat sans numéro lu, non réédité", "contrats sans numéro lu, non réédités")));
             }
             if a_lui.is_empty() {
                 continue;
@@ -808,10 +808,10 @@ fn mois_puppetpaie<E>(
                 documents::PieceDuMois::CertificatsCs.dossier().chemin(le_mois)
             )),
             Some((t, _)) if !paires.is_empty() && t.len() != tous.len() => d.refus.push(format!(
-                "{} : certificats Congés Spectacles non joints — {} a {} page(s), les paies en attendent {}. Le fichier ne dit pas ce que les paies disent : rien n'est joint à sa place.",
+                "{} : certificats Congés Spectacles non joints — {} a {}, les paies en attendent {}. Le fichier ne dit pas ce que les paies disent : rien n'est joint à sa place.",
                 lib,
                 nom_archive,
-                t.len(),
+                socle::ecran::compte(t.len(), "page", "pages"),
                 tous.len()
             )),
             Some((t, archive)) => {
