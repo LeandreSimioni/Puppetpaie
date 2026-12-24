@@ -279,6 +279,8 @@ pub fn enregistrer(escalier: &crate::guichet::Escalier, charge: &Charge) -> R<Re
 
 /// Ce qui manque a la compagnie pour garder une cle.
 struct SansCoffre {
+    /// A faire ici, ou, dans une compagnie fictive, rien a faire.
+    etat: EtatDEcran,
     titre: &'static str,
     phrase: &'static str,
 }
@@ -291,11 +293,12 @@ fn sans_coffre(ctx: &Contexte) -> R<Option<SansCoffre>> {
     }
     Ok(Some(if compagnie::demo::branchement(&ctx.racine)?.joue() {
         SansCoffre {
+            etat: EtatDEcran::Information,
             titre: "Il se connecte dans votre compagnie",
             phrase: "Une compagnie fictive n'a pas de mot de passe du logiciel, et c'est lui qui protège la clé. Ouvrez la vôtre, puis Configuration › Assistant.",
         }
     } else {
-        SansCoffre { titre: "Posez d'abord le mot de passe du logiciel", phrase: "C'est lui qui protège la clé. Il se pose dans Configuration › Mots de passe." }
+        SansCoffre { etat: EtatDEcran::AFaire, titre: "Posez d'abord le mot de passe du logiciel", phrase: "C'est lui qui protège la clé. Il se pose dans Configuration › Mots de passe." }
     }))
 }
 
@@ -325,7 +328,7 @@ fn dire_les_reglages(ctx: &Contexte, fait: Option<&'static str>) -> R<ReglagesDi
     let manque = sans_coffre(ctx)?;
     let pret = manque.is_none();
     let mut encarts = vec![match manque {
-        Some(m) => Encart::de(EtatDEcran::AFaire, m.titre, m.phrase),
+        Some(m) => Encart::de(m.etat, m.titre, m.phrase),
         None => Encart::de(
             EtatDEcran::AFaire,
             "Prenez un bon modèle",
