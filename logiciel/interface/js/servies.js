@@ -174,7 +174,8 @@ async function deplierJusquA(x) {
     await ouvrirLeDepliant(d);
     dernier = d;
   }
-  if (dernier && dernier.dataset.lecture === voulue) { dernier.scrollIntoView({ block: "start" }); return; }
+  // La réponse est un rang de celui-ci qui ne se déplie pas (un envoi sans retour) : il s'y voit déjà.
+  if (dernier && [voulue, sous.at(-1)].includes(dernier.dataset.lecture)) { dernier.scrollIntoView({ block: "start" }); return; }
   if (dernier && dernier.dataset.lecture.split(" ", 1)[0] === x.route) {
     const dedans = dernier.querySelector(":scope > .rang-dedans");
     dedans.lectures = { [x.route]: x.charge };

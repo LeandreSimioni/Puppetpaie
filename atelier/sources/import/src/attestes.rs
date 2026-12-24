@@ -306,7 +306,7 @@ impl Registre {
             // n'atteste rien, et le registre le dit.
             for (mois, periode, p) in i.mois_par_mois()? {
                 let Some(periode) = periode else {
-                    muets.push(format!("{} : son mois de {}, versé hors de ses dates, ne se compare à aucune pièce", quel, mois.libelle(socle::mois::Graphie::Accentuee)));
+                    muets.push(format!("{} : son mois {}, versé hors de ses dates, ne se compare à aucune pièce", quel, socle::texte::de(&mois.libelle(socle::mois::Graphie::Accentuee))));
                     continue;
                 };
                 let mut a = lu(nir, &c, periode, Attestant::Historique);

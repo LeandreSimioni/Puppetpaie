@@ -111,8 +111,8 @@ pub fn dsn_de_l_ancien_logiciel(ctx: &Contexte, mois: Mois) -> R<Option<DsnDeLAn
     let lib = porteur.libelle(Graphie::Accentuee);
     let phrase = match n {
         0 => "DSN déposée par l'ancien logiciel.".to_string(),
-        1 => format!("DSN déposée par l'ancien logiciel ; cet engagement se déclare dans la DSN de {}.", lib),
-        _ => format!("DSN déposée par l'ancien logiciel ; ces {} engagements se déclarent dans la DSN de {}.", n, lib),
+        1 => format!("DSN déposée par l'ancien logiciel ; cet engagement se déclare dans la DSN {}.", socle::texte::de(&lib)),
+        _ => format!("DSN déposée par l'ancien logiciel ; ces {} engagements se déclarent dans la DSN {}.", n, socle::texte::de(&lib)),
     };
     Ok(Some(DsnDeLAncienLogiciel { porteur, engagements: n, phrase }))
 }

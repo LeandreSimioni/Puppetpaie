@@ -1494,7 +1494,7 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         // et sa carte ne pose plus la question (`routes::trop_percu::deja_versee`).
         let se_demande = !matches!(d.porteurs.de(m), engagement::etats::OuSeCorrige::Ailleurs(_));
         for d in partis.iter().filter(|d| se_demande && !d.note) {
-            avert.push(format!("{} : avant de faire son virement, dites sur sa carte de {} si les {} d'avant la correction ont déjà été versés.", ctx.nomme(&d.salarie), libelle_mois(m), socle::texte::euros(d.montant)));
+            avert.push(format!("{} : avant de faire son virement, dites sur sa carte {} si les {} d'avant la correction ont déjà été versés.", ctx.nomme(&d.salarie), socle::texte::de(&m.libelle(socle::mois::Graphie::Accentuee)), socle::texte::euros(d.montant)));
         }
         let n_sans_date = paies_du_mois.iter().filter(|l| l.verse_le.is_none()).count();
         if n_sans_date > 0 {

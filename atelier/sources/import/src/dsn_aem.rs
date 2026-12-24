@@ -201,8 +201,8 @@ impl LectureDsn {
             }
             let etablissement: String = c.etablissement.iter().map(|e| format!("l'établissement relève de la convention {} (S21.G00.11.022), ", e)).collect();
             out.push(format!(
-                "la DSN de {} déclare plusieurs conventions collectives : {}des contrats de la convention {} (S21.G00.40.017) ; la fiche Employeur n'en porte qu'une, à vérifier",
-                c.mois.libelle(Graphie::Accentuee),
+                "la DSN {} déclare plusieurs conventions collectives : {}des contrats de la convention {} (S21.G00.40.017) ; la fiche Employeur n'en porte qu'une, à vérifier",
+                socle::texte::de(&c.mois.libelle(Graphie::Accentuee)),
                 etablissement,
                 autres.join(", ")
             ));
@@ -212,11 +212,11 @@ impl LectureDsn {
             let Some(i) = c.etablissement.as_deref() else { continue };
             if let Some((a, m)) = avant.filter(|(a, _)| *a != i) {
                 out.push(format!(
-                    "la convention collective déclarée change d'une DSN à l'autre : {} dans la DSN de {}, {} dans celle de {} ; la fiche Employeur prend la plus récente, à vérifier",
+                    "la convention collective déclarée change d'une DSN à l'autre : {} dans la DSN {}, {} dans celle {} ; la fiche Employeur prend la plus récente, à vérifier",
                     a,
-                    m.libelle(Graphie::Accentuee),
+                    socle::texte::de(&m.libelle(Graphie::Accentuee)),
                     i,
-                    c.mois.libelle(Graphie::Accentuee)
+                    socle::texte::de(&c.mois.libelle(Graphie::Accentuee))
                 ));
             }
             avant = Some((i, c.mois));

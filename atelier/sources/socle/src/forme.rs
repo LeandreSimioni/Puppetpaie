@@ -500,7 +500,7 @@ impl Objet {
         };
         match u32::try_from(n).ok().and_then(|n| mois.jour(n)) {
             Some(j) => Ok(Some(j)),
-            None => Err(refusee(format!("« {} » n'est pas un jour de {}", n, mois.libelle(crate::mois::Graphie::Accentuee)))),
+            None => Err(refusee(format!("« {} » n'est pas un jour {}", n, crate::texte::de(&mois.libelle(crate::mois::Graphie::Accentuee))))),
         }
     }
 
