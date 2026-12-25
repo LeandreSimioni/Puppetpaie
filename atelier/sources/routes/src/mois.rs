@@ -4893,11 +4893,14 @@ pub(crate) fn motifs_de_rupture(nat: &droit::natures::Nature, en_apprentissage: 
     nat.motifs_rupture(en_apprentissage).into_iter().map(|m| crate::ouverture::Choix::de(m.code, &m.libelle).disant(m.dit.clone())).collect()
 }
 
-/// Le salarie d'une paie a l'ecran : sa cle, son nom, son prenom (celui d'usage s'il en a un).
+/// Le salarie d'une paie a l'ecran : sa cle ; son nom et son prenom (celui d'usage s'il en a un), pour les phrases du
+/// moteur : sa carte le nomme deja.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct SalarieVu {
     cle: IdSalarie,
+    #[serde(skip)]
     nom: Option<String>,
+    #[serde(skip)]
     prenom: Option<String>,
 }
 
@@ -5639,7 +5642,6 @@ struct Calcul {
     /// ou la valeur d'une fiche a saisir de nouveau qui empeche une carte (un versement compris) de se calculer.
     phrase_qui_prime: Option<String>,
     mois: Mois,
-    libelle: String,
     /// Au rang de chaque carte, sa paie vue ; vide pour une carte que l'apercu ne rend pas (`Rendues`).
     paies: Vec<Option<PaieVue>>,
     /// Les cartes a completer, rendues ou non : elles ne comptent pas dans les chiffres (`phrase_du_mois`).
@@ -5661,7 +5663,6 @@ struct Calcul {
 pub(crate) struct Apercu {
     phrase_du_mois: Option<String>,
     mois: Mois,
-    libelle: String,
     /// La paie de chaque carte en saisie, modifiee ou a completer ; celle d'une carte fermee est sur sa ligne (`fermees`).
     paies: Vec<PaieDeLApercu>,
     #[serde(skip)]
@@ -5798,7 +5799,6 @@ fn apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, rendue
     Ok(Apercu {
         phrase_du_mois: r.phrase_du_mois,
         mois: r.mois,
-        libelle: r.libelle,
         paies,
         fermees,
         total_cout: r.total_cout,
@@ -6111,7 +6111,6 @@ fn apercu_de(
         phrase_du_mois: None,
         phrase_qui_prime: None,
         mois: lu,
-        libelle: lu.libelle(socle::mois::Graphie::TitreAccentue),
         paies: vues
             .into_iter()
             .zip(fermees)

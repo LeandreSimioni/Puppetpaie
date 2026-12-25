@@ -70,8 +70,6 @@ fn dsn_acceptee(ctx: &Contexte, mois: Mois) -> R<bool> {
 /// L'export compta d'un exercice.
 pub(crate) struct ExportCompta {
     pub(crate) annee: Annee,
-    pub(crate) du: u32,
-    pub(crate) au: u32,
     pub(crate) mois: Vec<Mois>,
     pub(crate) ecritures: Vec<Ecriture>,
     pub(crate) total_debit: Montant,
@@ -93,17 +91,13 @@ struct FichierDeLExport {
     encarts: Vec<crate::Encart>,
 }
 
-/// Ce que rend `export-compta` : sa phrase (l'annee, le nombre d'ecritures), l'annee et ses mois (de `du` a `au`), et le
+/// Ce que rend `export-compta` : sa phrase (l'annee, le nombre d'ecritures), et le
 /// fichier ecrit tel que sa boite le propose (`FichierDeLExport`) ; en apercu, rien n'est ecrit, et ce
 /// qu'il faut savoir se dit a part (`avertissements`, et `encarts` pour ce qu'une case regle). Chaque avertissement se dit
 /// une fois. Les ecritures elles-memes se lisent dans l'etat « Journal de paie — écritures comptables » (`exporter`).
 #[derive(Debug, Serialize)]
 pub(crate) struct ExportComptaRendu {
     phrase: socle::texte::Phrase,
-    annee: Annee,
-    du: u32,
-    au: u32,
-    mois: Vec<Mois>,
     #[serde(skip_serializing_if = "Option::is_none")]
     fichier_ecrit: Option<FichierDeLExport>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -148,10 +142,6 @@ impl ExportCompta {
         };
         Ok(ExportComptaRendu {
             phrase,
-            annee: self.annee,
-            du: self.du,
-            au: self.au,
-            mois: self.mois,
             fichier_ecrit,
             avertissements,
             encarts,
@@ -234,7 +224,7 @@ pub(crate) fn export_compta(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         compagnie::pieces_ecrites::noter_piece_ecrite(&ctx.racine, &compagnie::pieces_ecrites::cle_de_piece(&f), lues, None, None, None)?;
         fichier = Some(f);
     }
-    Ok(ExportCompta { annee, du, au, mois, ecritures, total_debit, total_credit, fichier, avertissements: avert, a_completer })
+    Ok(ExportCompta { annee, mois, ecritures, total_debit, total_credit, fichier, avertissements: avert, a_completer })
 }
 
 /// LES SAISIES DE L'ANNEE, PAR LEUR EMPREINTE : `{"AAAA-MM": empreinte}` pour chaque mois saisi de l'annee, l'empreinte
