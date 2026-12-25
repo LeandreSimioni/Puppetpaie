@@ -369,21 +369,12 @@ fn les_trop_percus(ctx: &Contexte, compagnie: &engagement::variables::VariablesD
     Ok(LignesDeLaPartie { rangs, dit, pastille })
 }
 
-/// Ce que rendent `journal-reprise` et `journal-reprendre` : sa phrase, ce que la reprise a trouve, ajoute (ou ajouterait),
-/// deja connu, sans mois, sans mode (mis de cote, nommes), si elle a ecrit, combien de depots reels acceptes elle remet
-/// (`reels`), et son ecran : ce qu'elle est, un rang par depot, et le geste qui
-/// ecrit ce qui se reprend (tant qu'il reste a reprendre et que rien n'est ecrit).
+/// Ce que rendent `journal-reprise` et `journal-reprendre` : sa phrase (ce que la reprise a trouve, ajoute ou mis de cote),
+/// et son ecran : ce qu'elle est, un rang par depot, et le geste qui ecrit ce qui se reprend (tant qu'il reste a reprendre
+/// et que rien n'est ecrit).
 #[derive(Debug, Serialize)]
 struct RepriseDite {
     phrase: Phrase,
-    trouves: Vec<DepotVu>,
-    ajoutes: Vec<DepotVu>,
-    deja: Vec<DepotVu>,
-    sans_mois: Vec<DepotVu>,
-    sans_mode: Vec<envois::reprise_journal::DepotSansMode>,
-    ecrit: bool,
-    rattaches: usize,
-    reels: usize,
     #[serde(flatten)]
     ecran: EcranRendu<SansCharge>,
 }
@@ -414,11 +405,13 @@ fn reprise(ctx: &Contexte, ecrire: bool) -> R<RepriseDite> {
     } else {
         Vec::new()
     };
-    // Un depot mis de cote se dit : son bilan ne dit pas s'il etait un essai ou un depot reel.
-    let de_cote = match r.sans_mode.len() {
-        0 => String::new(),
-        k => format!(" ; laissés de côté, leur bilan ne disant pas s'ils étaient de test ou réels : {}", k),
-    };
+    // Un depot mis de cote se nomme : son bilan ne dit pas s'il etait un essai ou un depot reel, ou quand il a ete recu.
+    let nommes = |pourquoi: &str, flux: Vec<String>| if flux.is_empty() { String::new() } else { format!(" ; laissés de côté, leur bilan ne disant pas {} : flux {}", pourquoi, flux.join(", ")) };
+    let de_cote = format!(
+        "{}{}",
+        nommes("s'ils étaient de test ou réels", r.sans_mode.iter().map(|f| f.to_string()).collect()),
+        nommes("quand ils ont été reçus", r.sans_date.iter().map(|d| d.flux.to_string()).collect())
+    );
     let phrase = socle::phrase!(
         "Dépôts trouvés dans les retours : {} ; ajoutés au journal : {}{}{}.",
         r.trouves.len(),
@@ -428,7 +421,7 @@ fn reprise(ctx: &Contexte, ecrire: bool) -> R<RepriseDite> {
     );
     let rangs = r.ajoutes.iter().map(rang_du_depot).collect();
     let ecran = EcranRendu { encarts, gestes, rangs, ..EcranRendu::vide() };
-    Ok(RepriseDite { phrase, trouves: r.trouves, ajoutes: r.ajoutes, deja: r.deja, sans_mois: r.sans_mois, sans_mode: r.sans_mode, ecrit: r.ecrit, rattaches: r.rattaches, reels, ecran })
+    Ok(RepriseDite { phrase, ecran })
 }
 
 /// Le rang d'un depot que la reprise remet : quand il a ete recu et son mois, qui l'a depose ; sa pastille : un depot reel

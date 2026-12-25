@@ -125,40 +125,27 @@ fn depots_attestes(ctx: &Contexte, regardes: DepotsRegardes) -> R<(Vec<Atteste>,
 }
 
 /// UN DEPOT QUE LES RETOURS ATTESTENT, tel que la reprise le montre : son flux, quand il a ete recu, le mois qu'il
-/// declare, reel ou test, accepte ou non, si son verdict est connu, le logiciel qui l'a depose, ses pieces, et s'il est
-/// deja au journal. Ce que le bilan ne dit pas est vide.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+/// declare, reel ou test, accepte ou non, le logiciel qui l'a depose. Ce que le bilan ne dit pas est vide.
+#[derive(Debug, Clone, PartialEq)]
 pub struct DepotVu {
     pub flux: IdDeFlux,
     pub quand: Option<Reception>,
     pub mois: Option<Mois>,
     pub mode: Mode,
     pub accepte: bool,
-    pub verdict_connu: bool,
     pub logiciel: Option<String>,
-    pub pieces: Vec<NomDeFichier>,
-    pub deja: bool,
 }
 
-/// UN DEPOT MIS DE COTE PARCE QUE SON BILAN NE DIT PAS S'IL ETAIT REEL OU DE TEST (`Bilan::essai_reel` vide) : la
-/// reprise ne lui donne pas de mode (regle 1), elle le nomme, par son flux et ses pieces.
-#[derive(Debug, Clone, PartialEq, Serialize)]
-pub struct DepotSansMode {
-    pub flux: IdDeFlux,
-    pub pieces: Vec<NomDeFichier>,
-}
-
-/// CE QUE LA REPRISE REND : les depots trouves, ceux qu'elle ajoute (ou ajouterait), ceux deja au journal, ceux qu'elle
-/// ne peut dater, ceux dont le bilan ne dit pas le mode, si elle a ecrit, et combien de retours se sont ranges en face.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+/// CE QUE LA REPRISE REND : les depots trouves, ceux qu'elle ajoute (ou ajouterait), ceux qu'elle ne peut dater, le flux de
+/// ceux dont le bilan ne dit pas s'ils etaient de test ou reels (la reprise ne leur donne pas de mode, regle 1), et si elle
+/// a ecrit.
+#[derive(Debug, Clone, PartialEq)]
 pub struct Reprise {
     pub trouves: Vec<DepotVu>,
     pub ajoutes: Vec<DepotVu>,
-    pub deja: Vec<DepotVu>,
-    pub sans_mois: Vec<DepotVu>,
-    pub sans_mode: Vec<DepotSansMode>,
+    pub sans_date: Vec<DepotVu>,
+    pub sans_mode: Vec<IdDeFlux>,
     pub ecrit: bool,
-    pub rattaches: usize,
 }
 
 /// `journal-reprise` (`ecrire` faux) dit ce qu'elle ferait, `journal-reprendre` (`ecrire` vrai) l'ecrit ; `qui` signe les lignes reprises,
@@ -185,13 +172,13 @@ fn reprise_et_incidents(
     pieces_illisibles: &mut Vec<crate::retours::PieceIllisible>,
 ) -> R<Reprise> {
     let (attestes, illisibles) = depots_attestes(ctx, regardes)?;
-    let mut rapport = Reprise { trouves: vec![], ajoutes: vec![], deja: vec![], sans_mois: vec![], sans_mode: vec![], ecrit: ecrire, rattaches: 0 };
+    let mut rapport = Reprise { trouves: vec![], ajoutes: vec![], sans_date: vec![], sans_mode: vec![], ecrit: ecrire };
     pieces_illisibles.extend(illisibles);
     let mut a_ecrire: Vec<(&Atteste, Mode)> = Vec::new();
     for d in &attestes {
         let b = &d.bilan;
         let Some(mode) = b.essai_reel else {
-            rapport.sans_mode.push(DepotSansMode { flux: d.flux.clone(), pieces: d.pieces.clone() });
+            rapport.sans_mode.push(d.flux.clone());
             continue;
         };
         // UN TEST QUE CE LOGICIEL N'A PAS ENVOYE NE S'AFFICHE PAS ET NE SE REPREND PAS : sous le
@@ -208,19 +195,15 @@ fn reprise_et_incidents(
             mois: b.mois,
             mode,
             accepte: accepte(b),
-            verdict_connu: b.etat_declaration.is_some(),
             logiciel: b.logiciel.clone(),
-            pieces: d.pieces.clone(),
-            deja: d.deja,
         };
         rapport.trouves.push(vue.clone());
         if d.deja {
-            rapport.deja.push(vue);
             continue;
         }
         if heure_du_bilan(b).is_none() {
             // Sans date, la ligne ne saurait pas dire QUAND : on refuse plutot que de dater d'aujourd'hui.
-            rapport.sans_mois.push(vue);
+            rapport.sans_date.push(vue);
             continue;
         }
         rapport.ajoutes.push(vue);
@@ -262,7 +245,7 @@ fn reprise_et_incidents(
         let r = crate::etats::rattacher_retours_ecrits(&ctx.racine, &retours);
         incidents.extend(r.incidents);
         pieces_illisibles.extend(r.illisibles);
-        rapport.rattaches = r.resultat?;
+        r.resultat?;
     }
     Ok(rapport)
 }

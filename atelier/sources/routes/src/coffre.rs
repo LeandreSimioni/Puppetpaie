@@ -269,6 +269,7 @@ pub(crate) struct ServiceDit {
 #[derive(Debug, Serialize)]
 pub(crate) struct EtatDuCoffre {
     pub(crate) services: Vec<ServiceDit>,
+    #[serde(skip)]
     mot_de_passe_pose: bool,
     pastille_mot_de_passe: Pastille,
     #[serde(skip_serializing_if = "Option::is_none")]
