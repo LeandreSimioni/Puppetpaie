@@ -174,10 +174,11 @@ async function ouvrirDeLaListe(o) {
   CLE_ACTIVE = neuve ? null : cle;
   FICHE_NEUVE = neuve;
   marquerLaListe(liste);
-  if (o.route === PORTES.fiche) dessinerFormulaire({ cle, charge: o.charge });
-  else ouvrirParSaRoute(o);
+  const posee = o.route === PORTES.fiche ? dessinerFormulaire({ cle, charge: o.charge }) : ouvrirParSaRoute(o);
   // La place retient la lecture qui vient de s'ouvrir (`FICHE_COURANTE`).
   suivreLaPlace();
+  // Une fois la fiche posée : l'écran descend jusqu'à elle.
+  await posee;
   document.getElementById("config-formulaire").scrollIntoView({ behavior: "smooth" });
 }
 
@@ -261,8 +262,8 @@ async function ouvrirFicheImportee(nom, cle) {
   dessinerConfig();
   // La fiche ouverte arrive par sa route : qui l'a demandée attend qu'elle soit posée (`allerAuManque`).
   const posee = nom !== "entreprise" ? dessinerFormulaire({ cle }) : null;
-  document.getElementById("config-formulaire").scrollIntoView({ behavior: "smooth" });
   await posee;
+  document.getElementById("config-formulaire").scrollIntoView({ behavior: "smooth" });
 }
 
 /* La fiche que le formulaire montre en ce moment : une réponse de la route `fiche` qui arrive pour une autre ne se

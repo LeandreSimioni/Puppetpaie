@@ -1072,7 +1072,7 @@ details.rang-deplie > .rang-dedans { margin: 0 0 0 calc(4 * var(--pas)); }
 .rang.fait.meme-jour { border-top-color: transparent; padding-top: 2px; }
 .fait-jour { font-weight: bold; }
 .fait-heure { color: var(--discret); font-size: var(--t-detail); }
-.damier { display: grid; grid-template-columns: repeat(var(--categories), 20px); align-self: stretch; }
+.damier { display: grid; grid-template-columns: repeat(var(--categories), 20px); align-self: start; }
 .damier > span { display: flex; align-items: center; justify-content: center; }
 .rang.fait > .rang-infos { gap: 3px var(--pas); }
 .rang.fait .rang-nom { min-width: 0; font-weight: normal; }
@@ -1080,6 +1080,13 @@ details.rang-deplie > .rang-dedans { margin: 0 0 0 calc(4 * var(--pas)); }
 details.rang-deplie:has(> .fait) > .rang-dedans { margin-left: calc(110px + 20px * var(--categories)); }
 /* Les mois dépliés d'une année s'alignent sur ceux du dessus. */
 details.rang-deplie > .rang-dedans:has(.rang.fait) { margin-left: 0; padding-left: 0; }
+/* Sur un téléphone, les catégories partagent une seule colonne : les mots prennent la place. */
+@media (max-width: 480px) {
+  .rang.fait { grid-template-columns: 48px 44px 28px minmax(0, 1fr); }
+  .damier { grid-template-columns: 20px; }
+  .damier > span:empty { display: none; }
+  details.rang-deplie:has(> .fait) > .rang-dedans { margin-left: 120px; }
+}
 /* Un rang d'un écran qu'une route rend (`montrerLEcran`) : ce qui s'y regarde, à gauche. */
 .rang-image .rang-apercu { width: 13rem; flex: none; margin: 0; min-height: 76px; padding: calc(var(--pas) / 2); }
 .rang-image .rang-apercu img { max-height: 84px; }
@@ -1156,6 +1163,14 @@ details.rang-deplie > .rang-dedans:has(.rang.fait) { margin-left: 0; padding-lef
   .onglets button { padding: var(--pas); }
   .etat { margin-left: 0; text-align: left; width: 100%; }
   .grille-mois { grid-template-columns: 1fr; }
+}
+/* UNE FENÊTRE ÉTROITE : la maison, la marotte et le signalement ; puis les onglets et la compagnie. */
+@media (min-width: 481px) and (max-width: 1060px) {
+  .bandeau { row-gap: calc(var(--pas) / 2); }
+  .marque { flex: 1 1 calc(100% - 340px); }
+  .bandeau .signaler { order: 1; }
+  .onglets { order: 2; }
+  .etat { order: 3; width: auto; margin-left: auto; text-align: right; }
 }
 /* UN TÉLÉPHONE : l'en-tête tient en deux lignes — la maison, la marotte et la version, le signalement ; puis les onglets.
    L'étiquette de la maison se tait, la marotte se resserre. */
