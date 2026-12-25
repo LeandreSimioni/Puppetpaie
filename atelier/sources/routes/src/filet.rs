@@ -556,7 +556,7 @@ fn confirmer_l_urgent(ctx: &Contexte) -> R<socle::echec::Echec> {
     let demande = crate::coffre::demande_d_un_acte(&ctx.racine, GESTE_URGENT)?;
     let confirmer = crate::ecran::ConfirmerLeGeste {
         titre: "Message urgent".into(),
-        encarts: Vec::new(),
+        encarts: vec![crate::Encart::de(socle::ecran::EtatDEcran::Information, "", URGENT_DIT)],
         jour: None,
         non: "Ticket normal".into(),
         oui: "Envoyer en urgent".into(),

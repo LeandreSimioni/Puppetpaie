@@ -72,7 +72,7 @@ impl Attente {
 }
 
 /// UN GESTE QUI SE CONFIRME (une DSN reelle deja partie pour le mois, refusee ; un engagement dont un envoi est parti,
-/// qu'on retire ou qu'on modifie ; un message urgent) : sa boite, son titre, ce qu'elle dit (`encarts` ; un refus, sa phrase),
+/// qu'on retire ou qu'on modifie ; un message urgent) : sa boite, son titre, ce qu'elle dit (`encarts`),
 /// quand un terme vaut d'un autre jour, la case de ce jour (`jour`), le mot de passe du logiciel que « oui » demande
 /// (`mot_de_passe`, quand la compagnie le demande aux actes reels), le choix par defaut (`non`, qui refait le geste la
 /// case `cle` fausse quand `non_refait` le dit), et celui qui refait le meme geste, la case `cle` de sa charge vraie, ou

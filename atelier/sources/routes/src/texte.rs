@@ -271,8 +271,11 @@ impl Lignes {
         }
     }
 
-    /// UN REFUS : sa phrase, et ce qu'il porte a part.
+    /// UN REFUS : sa phrase, et ce qu'il porte a part. Celui qui se confirme est une question : ses encarts la disent.
     fn refus(&mut self, r: &Table, retrait: usize) {
+        if let Some(Arbre::Table(c)) = la(r, "a_part").and_then(|a| if let Arbre::Table(a) = a { la(a, "confirmer") } else { None }) {
+            return self.a_confirmer(c, retrait);
+        }
         self.dire(retrait, &format!("Refus : {}", la(r, "phrase").map(mot).into_iter().collect::<String>()));
         if let Some(v) = la(r, "a_part") {
             self.chose(v, retrait + 1);

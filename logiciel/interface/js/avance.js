@@ -2110,17 +2110,17 @@ async function lireLesPieces(lire) {
  *  Un geste dont la route engage (sa fiche : `acte`) est un envoi pour la boîte du mot de passe (`envoi`) ; le bouton de
  *  sa boîte a la forme que lui donne la route (`classeDuGeste`), en bouton principal. */
 /** UN GESTE QUI SE CONFIRME (`ConfirmerLeGeste` : un dépôt réel anormal ; un engagement dont un envoi est parti,
- *  qu'on retire ou qu'on modifie) : sa boîte, ce qu'elle dit (un refus, `e`, sa phrase d'abord), la case du jour quand
+ *  qu'on retire ou qu'on modifie) : sa boîte, ce qu'elle dit (`encarts`), la case du jour quand
  *  un terme vaut d'un autre jour, et ses deux réponses. Rend ce qui s'ajoute à la charge du geste pour « oui » (la case
  *  `cle` vraie, ou portant `valeur`, le jour tapé), `null` pour « non ». */
-async function confirmerLeGeste(c, e) {
+async function confirmerLeGeste(c) {
   const rendre = mettreDeCote();
   const oui = await new Promise((resoudre) => {
     let repondu = false;
     const repondre = (v) => { if (!repondu) { repondu = true; resoudre(v); } };
     const j = c.jour;
     ouvrirBoite(`<h3>${echapper(c.titre)}</h3>
-      ${e ? `<div class="encart erreur">${htmlDuRefus(e)}</div>` : ""}${encarts(c.encarts || [])}
+      ${encarts(c.encarts || [])}
       ${j ? `<p>${echapper(j.dit)}</p><label>${echapper(j.libelle)} <input data-jour class="jour-du-mois" type="text" inputmode="numeric" value="${echapper(j.propose)}"></label>` : ""}
       ${c.mot_de_passe ? `<label class="champ-boite">${echapper(c.mot_de_passe)}<input data-mdp type="password" autocomplete="current-password"></label>` : ""}
       <div class="actions">
@@ -2200,7 +2200,7 @@ async function faireLeGeste(g, entete, apres, bouton) {
       const confirmer = (refusDe(e).a_part || {}).confirmer;
       if (confirmer) {
         if (boite && bloc.isConnected) fermerBoite();
-        const oui = await confirmerLeGeste(confirmer, e);
+        const oui = await confirmerLeGeste(confirmer);
         if (oui) return faireLeGeste({ ...g, cases: [], phrases: [], motdepasse, charge: { ...charge, ...oui } }, entete, apres, bouton);
         return false;
       }
@@ -3491,7 +3491,7 @@ function poserLEcranRendu(cible, r, relire) {
       // ce qu'elle ajoute à la charge ; fermée sans réponse, rien ne part.
       const confirmer = (refusDe(e).a_part || {}).confirmer;
       if (!confirmer) { dire(e, "erreur"); marquerLaCaseRefusee(bloc, e); return false; }
-      const reponse = await confirmerLeGeste(confirmer, e);
+      const reponse = await confirmerLeGeste(confirmer);
       if (!reponse) return false;
       try { x = await api(g.route, { ...charge, ...reponse }); }
       catch (e2) { dire(e2, "erreur"); marquerLaCaseRefusee(bloc, e2); return false; }

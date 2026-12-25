@@ -120,7 +120,7 @@ fn demander_si_anormal(quoi: Acte, lus: &[Anormal], classe: Classe, avis: Vec<(A
             Acte::Dpae => "Envoyer cette DPAE ?".into(),
             _ => "Envoyer cette DSN ?".into(),
         },
-        encarts: Vec::new(),
+        encarts: avis.iter().map(|(_, phrase)| crate::Encart::de(socle::ecran::EtatDEcran::AFaire, "", phrase.clone())).collect(),
         jour: None,
         non: "Ne pas envoyer".into(),
         oui: "Envoyer quand même".into(),
