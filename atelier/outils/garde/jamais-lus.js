@@ -68,17 +68,18 @@ function noterCeQuiSeLit(engage) {
   });
 }
 
-/** Chaque mot que les scripts de la page `page` (son dossier) écrivent, leurs commentaires ôtés. */
+/** Chaque mot que les scripts de la page `page` (son dossier) écrivent, leurs commentaires ôtés ; et, sous « nom[ », chaque table
+ *  qu'ils lisent par une clé calculée (`propose[nature]`). */
 function motsDeLaPage(page) {
   const js = path.join(page, "js");
   const lire = (d, fin) => fs.readdirSync(d).filter((f) => f.endsWith(fin)).map((f) => fs.readFileSync(path.join(d, f), "utf8"));
   const code = lire(js, ".js").concat(lire(page, ".html")).join("\n").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "");
-  return new Set(code.match(/[\p{L}_$][\p{L}\w$]*/gu));
+  return new Set([...code.match(/[\p{L}_$][\p{L}\w$]*/gu), ...(code.match(/\.[\p{L}_$][\p{L}\w$]*\[(?=[\p{L}_$])/gu) || []).map((t) => t.slice(1))]);
 }
 
 /** Ce que le relevé de la page dit : une ligne par morceau reçu (une valeur, ou la table qui la porte) où la page n'a jamais
  *  rien lu, le premier de son chemin dont aucun script ne nomme la clé (`mots`) : sa route, sa place dans la réponse, son début. Une table qui se
- *  lit par une clé calculée (les aides des cases) n'est pas accusée : une autre de ses clés que rien ne nomme a été lue. Un
+ *  lit par une clé calculée (les aides des cases) n'est pas accusée : un script l'écrit ainsi, ou une autre de ses clés que rien ne nomme a été lue. Un
  *  relevé vide est une faute : il ne prouve rien. `montrees` : les routes que la page montre ; le catalogue des routes se lit
  *  en ligne de commande. */
 function jamaisLus({ recus, lus }, montrees, mots) {
@@ -93,7 +94,7 @@ function jamaisLus({ recus, lus }, montrees, mots) {
     const lues = new Set(Object.keys(lus[route] || {}).flatMap(chemin));
     const tables = new Set([...lues].filter((p) => !mots.has(cleDe(p))).map(parent));
     for (const [place, texte] of Object.entries(textes)) {
-      const morceau = chemin(place).find((p) => !lues.has(p) && !mots.has(cleDe(p)) && !tables.has(parent(p)));
+      const morceau = chemin(place).find((p) => !lues.has(p) && !mots.has(cleDe(p)) && !tables.has(parent(p)) && !mots.has(parent(p).split(".").pop() + "["));
       if (morceau) fautes.set(`${route}, ${morceau.slice(1)}`, texte);
     }
   }

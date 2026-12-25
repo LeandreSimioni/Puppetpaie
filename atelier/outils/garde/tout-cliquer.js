@@ -352,12 +352,13 @@ async function vientAuDessus(page, lecture) {
 }
 
 /** LES LIGNES DE L'ÉCRAN `vu` DONT UN MOT OU UN NOMBRE MANQUE À CE QUE LIT L'AGENT (`lu`) : un montant s'y compare au chiffre
- *  (« 1 401,36 » et « 1401.36 »), un jour à sa date (« 29/12/2026 » et « 2026-12-29 »). */
+ *  (« 1 401,36 » et « 1401.36 »), un jour à sa date (« 29/12/2026 » ou « 29 », et « 2026-12-29 »), un titre au nom de sa case
+ *  (« Quantité » et « quantite »). Deux nombres que sépare une tabulation, deux cases d'un tableau, en restent deux. */
 function ceQuiSeTait(vu, lu) {
-  const range = (t) => t.replace(/(\d{4})-(\d\d)-(\d\d)/g, "$3/$2/$1").replace(/(\d)[\s\u00a0\u202f](?=\d{3}(\D|$))/g, "$1").replace(/(\d),(?=\d)/g, "$1.").toLowerCase();
+  const range = (t) => t.normalize("NFD").replace(/\p{M}/gu, "").replace(/(\d{4})-(\d\d)-(\d\d)/g, "$3/$2/$1").replace(/(\d)[ \u00a0\u202f](?=\d{3}(\D|$))/g, "$1").replace(/(\d),(?=\d)/g, "$1.").toLowerCase();
   const mots = (t) => range(t).match(/\d+(?:[./]\d+)*|\p{L}{3,}/gu) || [];
   const connus = new Set(mots(lu));
-  const nombres = new Set([...connus].filter((m) => /^[\d.]+$/.test(m)).map(Number));
+  const nombres = new Set([...connus].filter((m) => /^[\d./]+$/.test(m)).flatMap((m) => m.split("/")).map(Number));
   return vu.split("\n").map((l) => l.trim()).filter((l) => mots(l).some((m) => !connus.has(m) && !(/^[\d.]+$/.test(m) && nombres.has(Number(m)))));
 }
 
@@ -372,8 +373,13 @@ async function seMontreServi(page, vue, servir, servies, lu) {
     const rang = [...document.querySelectorAll(`#vue-${vue} details.rang-deplie[open]`)].filter((d) => d.checkVisibility() && !d.querySelector("details.rang-deplie[open]")).at(-1);
     if (rang) return { sorte: "deplie", lecture: rang.dataset.lecture, texte: rang.querySelector(".rang-dedans").innerText };
     const carte = document.querySelector("#engagements .engagement.en-modification");
-    if (carte) return { sorte: "carte", lecture: lectureDuRang({ route: "apercu", charge: { mois: MOIS_AFFICHE, engagement: JSON.parse(carte.dataset.engagement) } }), texte: carte.innerText };
-    return null;
+    if (!carte) return null;
+    // La bulle d'un « ? » est la réponse d'une autre route : elle ne se compare pas à celle de la carte.
+    const bulles = [...carte.querySelectorAll(".ligne-bulle:not([hidden])")];
+    bulles.forEach((b) => { b.hidden = true; });
+    const texte = carte.innerText;
+    bulles.forEach((b) => { b.hidden = false; });
+    return { sorte: "carte", lecture: lectureDuRang({ route: "apercu", charge: { mois: MOIS_AFFICHE, engagement: JSON.parse(carte.dataset.engagement) } }), texte };
   }, vue);
   const nu = (t) => t.replace(/\d\d ?[:h] ?\d\d(:\d\d)?/g, "").replace(/\s+/g, " ").trim();
   const clique = await regarder();
