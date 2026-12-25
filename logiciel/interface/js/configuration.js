@@ -143,10 +143,9 @@ function dessinerConfig() {
     return;
   }
   oublierLEcranRendu(liste);
-  liste.pose = peindreDemarrage(liste);
   CLE_ACTIVE = null;
-  // La fiche de l'Employeur, telle que la route `fiche` la rend.
-  dessinerFormulaire({});
+  // La fiche de l'Employeur, telle que la route `fiche` la rend, sous « Pour démarrer » : posée quand les deux le sont.
+  liste.pose = Promise.all([peindreDemarrage(liste), dessinerFormulaire({})]);
 }
 
 /* LA TAILLE DU TEXTE (Léandre, 23/12/2026) : un curseur, tout l'écran suit pendant qu'on le glisse ; la page la garde sur ce

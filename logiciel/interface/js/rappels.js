@@ -83,8 +83,9 @@ async function allerAuManque(champ, onglet, nom, cle, partie, lien) {
   poserLeRetour();
   // Une case peut être dans un tiroir d'un tiroir : tous s'ouvrent.
   for (let d = c.closest("details"); d; d = d.parentElement.closest("details")) d.open = true;
-  // Une case étalée dans la grille de sa fiche n'a pas de cadre à elle : son premier champ qui se voit.
-  const vise = c.getClientRects().length ? c : [...caseDuManque.querySelectorAll("input, select, textarea, button")].find((x) => x.getClientRects().length) || c;
+  // Une case étalée dans la grille de sa fiche, ou faite de plusieurs, ne prend pas le curseur : son premier champ qui se voit.
+  const champs = "input, select, textarea, button, [contenteditable]";
+  const vise = c.matches(champs) && c.getClientRects().length ? c : [...(dans || caseDuManque).querySelectorAll(champs)].find((x) => x.getClientRects().length) || c;
   vise.scrollIntoView({ block: "center" });
   vise.focus({ preventScroll: true });
 }
