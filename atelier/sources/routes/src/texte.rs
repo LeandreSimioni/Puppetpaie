@@ -309,14 +309,6 @@ impl Lignes {
                     }
                     Vec::new()
                 }
-                // Une convention s'ouvre a l'article demande, et une recherche rend ce qu'elle trouve : son plan ne se lit que
-                // de son debut.
-                ("plan" | "article" | "source", _) if matches!(la(t, "recherche"), Some(Arbre::Table(r)) if la(r, "trouves").is_some()) => Vec::new(),
-                ("plan" | "source", _) if matches!(la(t, "article"), Some(Arbre::Table(a)) if la(a, "precedent").is_some()) => Vec::new(),
-                ("recherche", Arbre::Table(r)) => {
-                    dessous.extend(la(r, "trouves").map(|x| ("trouves", x)));
-                    Vec::new()
-                }
                 // Le texte d'un article, ligne a ligne.
                 ("lignes", Arbre::Liste(l)) if l.iter().all(|x| matches!(x, Arbre::Liste(_))) => {
                     for ligne in l {
@@ -330,7 +322,7 @@ impl Lignes {
                     None => mot(v),
                 }],
                 // Les passages qu'une regle cite : leurs articles, chacun une fois.
-                (_, Arbre::Liste(l)) if l.iter().all(|x| article_cite(x).is_some() && !matches!(x, Arbre::Table(x) if la(x, "charge").is_some())) => {
+                (_, Arbre::Liste(l)) if cle != "plan" && cle != "contenu" && cle != "articles" && l.iter().all(|x| article_cite(x).is_some()) => {
                     let mut cites: Vec<&str> = Vec::new();
                     for a in l.iter().filter_map(article_cite) {
                         if !cites.contains(&a) {

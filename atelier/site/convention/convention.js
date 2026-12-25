@@ -200,22 +200,23 @@
   function lien(l, classe) {
     return '<a class="' + classe + '" data-route href="' + echapper(l.adresse) + '">' + echapper(l.libelle) + "</a>";
   }
+  // Un titre du plan (un texte, une section) : déplié quand il porte l'article ouvert, sinon un lien vers son premier article.
+  function titre(x, classe) {
+    var t = echapper(x.titre) + (x.dit ? "<small>" + echapper(x.dit) + "</small>" : "");
+    if (!x.contenu) return '<a class="' + classe + ' c-ferme" data-route href="' + echapper(x.adresse) + '">' + t + "</a>";
+    return '<details class="' + classe + '" open><summary>' + t + "</summary>" + plan(x.contenu) + "</details>";
+  }
   function plan(elements) {
     return elements.map(function (x) {
-      if (x.section) {
-        return '<details class="c-section"' + (x.section.ouvert ? " open" : "") + "><summary>" + echapper(x.section.titre) + "</summary>"
-          + plan(x.section.contenu) + "</details>";
-      }
-      return lien(x.article, "c-article" + (x.article.ouvert === "ici" ? " ici" : ""));
+      return x.section ? titre(x.section, "c-section") : lien(x.article, "c-article" + (x.article.ouvert === "ici" ? " ici" : ""));
     }).join("");
   }
 
   function dessiner(c) {
     var rubriques = c.plan.map(function (r) {
-      return '<div class="c-rubrique"><b>' + echapper(r.titre) + "</b>" + r.textes.map(function (t) {
-        return '<details class="c-texte"' + (t.ouvert ? " open" : "") + "><summary>" + echapper(t.titre)
-          + (t.dit ? "<small>" + echapper(t.dit) + "</small>" : "") + "</summary>" + plan(t.contenu) + "</details>";
-      }).join("") + "</div>";
+      return '<div class="c-rubrique">' + (r.contenu
+        ? "<b>" + echapper(r.titre) + "</b>" + r.contenu.map(function (t) { return titre(t, "c-texte"); }).join("")
+        : '<b><a class="c-ferme" data-route href="' + echapper(r.adresse) + '">' + echapper(r.titre) + "</a></b>") + "</div>";
     }).join("");
     var a = c.article;
     var voisin = function (l) { return l ? lien(l, "c-voisin") : "<span></span>"; };

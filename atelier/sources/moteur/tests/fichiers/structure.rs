@@ -2024,6 +2024,28 @@ fn le_texte_envoye_est_le_texte_servi() {
     }
 }
 
+/// UNE CONVENTION S'OUVRE SUR SES TITRES, l'article ouvert et ce qui le porte (AGENTS, « On ne charge que ce qu'on ouvre ») :
+/// chaque convention envoyee, son vrai texte pose dans la compagnie, tient le poids d'une reponse.
+#[test]
+fn une_convention_s_ouvre_sans_se_charger_entiere() {
+    use std::io::Read as _;
+    use droit::texte_de_convention::{envoye_sous, ENVOYEES};
+    let inst = crate::outils::installation(&dossier_de_test("structure", "conventions-legeres"), "2026.10.22");
+    let c = ajouter_venant(&inst, "Demo", Venue::Neuve).unwrap().racine;
+    std::fs::create_dir_all(c.join("config/conventions")).unwrap();
+    let mut trop_lourdes = Vec::new();
+    for idcc in &ENVOYEES {
+        let compresse = std::fs::read(envoye_sous(&depot().join("logiciel/donnees"), idcc)).unwrap();
+        let mut octets = Vec::new();
+        flate2::read::GzDecoder::new(compresse.as_slice()).read_to_end(&mut octets).unwrap();
+        std::fs::write(c.join(format!("config/conventions/{}.json", idcc)), &octets).unwrap();
+        let r = route(&c, "convention", json!({"idcc": idcc}), "2026-11-02");
+        assert!(r["resultat"]["convention"]["plan"].is_array(), "la convention {} ne se montre pas : {}", idcc, r);
+        trop_lourdes.extend(crate::outils::trop_lourde(&format!("convention {}", idcc), &r));
+    }
+    assert!(trop_lourdes.is_empty(), "des conventions se chargent entieres : {}", trop_lourdes.join("\n"));
+}
+
 /// LE BAREME LIVRE EST UNE SUITE DE VALEURS DATEES : chaque case de `logiciel/donnees/bareme.json` est une liste de
 /// `{ depuis, valeur, source }`, de la plus ancienne a la plus recente (sa lecture le refuse sinon), et le bareme se lit
 /// a chacun des jours ou il change (`droit::forme_bareme::jours_du_bareme`, `droit::contexte::socle_livre_au`) : une

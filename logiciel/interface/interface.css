@@ -76,8 +76,8 @@ details:not([open]) > :not(summary) { display: none !important; }
    (`rang-deplie`). */
 summary { cursor: pointer; list-style: none; }
 summary::-webkit-details-marker { display: none; }
-summary:not(.fait)::before, .detail-bouton::before, .archives:not([data-vide])::after { content: "\25B8"; display: inline-block; flex: none; color: var(--discret); transition: transform .15s; }
-:is(summary, .detail-bouton)::before { margin-right: calc(var(--pas) * .75); }
+:is(summary:not(.fait), .c-ferme)::before, .detail-bouton::before, .archives:not([data-vide])::after { content: "\25B8"; display: inline-block; flex: none; color: var(--discret); transition: transform .15s; }
+:is(summary, .detail-bouton, .c-ferme)::before { margin-right: calc(var(--pas) * .75); }
 details[open] > summary::before, .detail-bouton[aria-expanded="true"]::before, .archives.ouvertes::after { transform: rotate(90deg); }
 /* Une phrase qu'on clique (« pourquoi ? », « Voir plus », les soucis du bandeau) n'en a pas. */
 :is(.conseil-pourquoi, .bulle-plus, .ennuis) > summary::before { display: none; }
@@ -1459,7 +1459,8 @@ body.fictive button.envoi::after { content: " — simulé"; }
 .convention .c-rubrique { margin: var(--pas) 0; }
 .convention .c-rubrique > b { display: block; margin-bottom: calc(var(--pas) / 2); }
 .convention .c-texte, .convention .c-section { margin: 2px 0 2px calc(var(--pas) / 2); }
-.convention .c-texte > summary small { display: block; color: var(--discret); }
+.convention .c-texte small { display: block; color: var(--discret); }
+.convention .c-ferme { display: block; color: inherit; text-decoration: none; }
 .convention .c-section { margin-left: calc(1.5 * var(--pas)); }
 .convention .c-article { text-decoration: none; display: block; margin: 1px 0 1px calc(2 * var(--pas)); padding: 1px calc(var(--pas) / 2); text-align: left; }
 .convention .c-article.ici { background: var(--surligne); font-weight: bold; border-radius: var(--rayon); }
