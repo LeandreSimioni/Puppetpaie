@@ -975,8 +975,8 @@ details.rang-deplie > .rang-dedans:has(.rang.fait) { margin-left: 0; }
 .boite h3 { margin: 0 0 var(--pas); }
 /* Le titre reste en haut avec le « ‹ » et la croix, sur toute la largeur ; ce que la boîte montre défile dessous. Un long
    titre reste à droite du « ‹ », sur toutes ses lignes. Une boîte dont tout le contenu tient dans un seul bloc aussi. */
-.boite > h3:first-of-type, .boite > div:first-child > h3:first-of-type { position: sticky; top: calc(-3 * var(--pas)); z-index: 1; margin: calc(-3 * var(--pas)) calc(-3 * var(--pas)) 0; padding: calc(3 * var(--pas)) calc(3 * var(--pas)) var(--pas); background: var(--carte); }
-.boite > .recul ~ h3:first-of-type, .boite > div:first-child > .recul ~ h3:first-of-type { padding-left: calc(7 * var(--pas)); }
+.boite > h3:first-of-type, .boite:not(:has(> h3)) > div:first-of-type > h3:first-of-type { position: sticky; top: calc(-3 * var(--pas)); z-index: 1; margin: calc(-3 * var(--pas)) calc(-3 * var(--pas)) 0; padding: calc(3 * var(--pas)) calc(3 * var(--pas)) var(--pas); background: var(--carte); }
+.boite > .recul ~ h3:first-of-type, .boite:not(:has(> h3)) > .recul ~ div:first-of-type > h3:first-of-type { padding-left: calc(7 * var(--pas)); }
 /* Annuler les changements : un trait rouge, le fond pâle de l'erreur, le mot noir. */
 .boite #q-jeter { border-color: var(--erreur); background: var(--erreur-champ); color: var(--texte); }
 /* Sur un écran étroit, les boutons d'une boîte passent l'un sous l'autre, le premier geste en haut : chacun garde son
