@@ -66,8 +66,8 @@ function occupe(bouton, texte) {
   bouton.disabled = true;
   bouton.classList.add("occupe");
   bouton.textContent = texte ?? bouton.dataset.occupe ?? bouton.textContent;
+  // Aussi quand sa boîte est mise de côté (`mettreDeCote`) : elle revient avec un bouton qui marche.
   return () => {
-    if (!bouton.isConnected) return;
     bouton.disabled = false;
     bouton.classList.remove("occupe");
     bouton.innerHTML = avant;

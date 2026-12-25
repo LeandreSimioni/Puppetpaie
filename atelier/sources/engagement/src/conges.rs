@@ -1549,7 +1549,7 @@ pub(crate) fn lignes_du_mois(
             // Le salaire d'un jour ouvrable de la periode : une periode sans jour ouvrable n'a pas de conge a retenir.
             let Some(taux) = (t.part.fraction * t.salaire).par_jour(jours_ouvrables(&t.periode, chomes)?) else {
                 return Err(socle::refus!(
-                    "{} : {} de congés pris, et sa période du {} au {} n'a aucun jour ouvrable : un congé pris se date dans la période du contrat.",
+                    "{} : {} de congés pris (en jours ouvrables), et sa période du {} au {} n'a aucun jour ouvrable : un congé pris se date dans la période du contrat.",
                     qui(ctx, e),
                     en_jours(siens),
                     t.periode.debut().jj_mm_aaaa(),
@@ -1573,7 +1573,7 @@ pub(crate) fn lignes_du_mois(
             datees.push((*p, LignePaie::du_mois(au, droit::catalogue::RubriqueDuMois::IndemniteCongesPayes, PaiementDeLigne::Jours(quantite, courte(taux_au_montant(sienne, *siens)?)))));
         }
         avert.push(info(format!(
-            "{} : congés pris, {}, payés {} (le dixième donnait {}, le maintien {} ; L3141-24). \
+            "{} : congés pris, {} (en jours ouvrables), payés {} (le dixième donnait {}, le maintien {} ; L3141-24). \
              Solde après ce mois : {}.",
             qui(ctx, e),
             en_jours(pris),

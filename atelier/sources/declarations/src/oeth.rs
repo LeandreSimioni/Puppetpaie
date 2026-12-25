@@ -233,7 +233,7 @@ pub fn calculer(millesime: Annee, donnees: &EntreeOeth, smic: MontantUnitaire) -
         return Err(socle::echec::cle(
             format!(
                 "{} : il manque des chiffres, ceux que l'Urssaf transmet avant le 15 mars (D5212-5) — \
-effectif d'assujettissement, bénéficiaires employés, effectif ECAP -- et d'où ils viennent. \
+effectif d'assujettissement, bénéficiaires employés, effectif ECAP, et d'où ils viennent. \
 Rien n'est écrit.",
                 ou
             ),
