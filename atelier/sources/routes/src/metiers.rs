@@ -322,7 +322,6 @@ fn geste_qui_cree(classements: &[crate::ouverture::Choix]) -> R<GesteDuMetier> {
 const CREER: Affiche = Affiche::new("+ un métier");
 const MODIFIER: Affiche = Affiche::new("Modifier");
 const AUTRES: Affiche = Affiche::new("Autres conventions");
-const ENREGISTRER: Affiche = Affiche::new("Enregistrer");
 
 /// Le champ de la charge de `metiers-retenus` ou vont les coches de l'ecran, une par metier, sous son code.
 const COCHES: &str = "retenus";
@@ -414,7 +413,7 @@ fn ecran_des_metiers(ctx: &Contexte, autres: bool, fait: Option<String>) -> R<Me
     let gestes = vec![geste_qui_cree(&classements)?, montrer];
     let compte = format!("Métiers : {}, dont {} créés par la compagnie.", tous, crees.len());
     let phrase = fait.map(|f| socle::phrase!("{} {}", f, compte));
-    let enregistrer = Some(EnregistrerLEcran::de(Route::MetiersRetenus, ChargeDesMetiers { code: None, autres_conventions: Some(autres) }, COCHES, ENREGISTRER));
+    let enregistrer = Some(EnregistrerLEcran::de(Route::MetiersRetenus, ChargeDesMetiers { code: None, autres_conventions: Some(autres) }, COCHES, crate::ENREGISTRER));
     let ecran = EcranRendu { aide: Some(CE_QUI_SE_PROPOSE.into()), encarts, gestes, rangs, cases, disposition: crate::ecran::DispositionDesCases::BlocsReplies { chercher: crate::ecran::CHERCHER }, enregistrer, ..EcranRendu::vide() };
     Ok(MetiersDuCatalogue { phrase, apres: ApresLeGeste::PoserLEcran, ecran })
 }

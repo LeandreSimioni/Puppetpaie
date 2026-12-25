@@ -33,7 +33,6 @@ use droit::fiche::Lue as _;
 use std::collections::BTreeMap;
 use std::path::Path;
 
-
 use droit::contexte::{Contexte, IdSalarie};
 use engagement::importe::Importe;
 use socle::date::{Jour, Periode};
@@ -304,7 +303,6 @@ impl DeclareParLaDsn {
     }
 }
 
-
 /// Les engagements importes.
 fn importes(lu: &droit::contexte::LuDeLaCompagnie) -> R<Vec<Importe>> {
     engagement::importe::tous(lu)
@@ -541,8 +539,6 @@ pub(crate) struct NatureDuSalarie {
 /// salarie ; sa boite, ses cases.
 pub(crate) type GesteDeLaNature = crate::imprevus::GesteDeRoute<NatureDuSalarie>;
 
-const ENREGISTRER: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Enregistrer");
-
 /// La cle, dans la charge d'`importation-nature`, de la case ou se dit ce qu'une nature demande.
 fn cle_de(champ: Demande) -> &'static str {
     use crate::declaration::cle;
@@ -587,9 +583,8 @@ fn geste_de_la_nature(salarie: &IdSalarie, natures: &[(&droit::natures::Nature, 
         Demande::Quotite => case!(ChargeNature, quotite).aidant(crate::ouverture::phrases::IMPORT_QUOTITE),
         Demande::Motif => case!(ChargeNature, motif).offrant(motifs.iter().map(|m| crate::ouverture::Choix::de(m.code, &m.libelle)).collect()),
     }));
-    Ok(GesteDeLaNature::de(crate::catalogue::Route::ImportationNature, NatureDuSalarie { salarie: salarie.clone() }, ENREGISTRER).saisissant(cases))
+    Ok(GesteDeLaNature::de(crate::catalogue::Route::ImportationNature, NatureDuSalarie { salarie: salarie.clone() }, crate::ENREGISTRER).saisissant(cases))
 }
-
 
 fn refus(m: impl Into<String>) -> socle::echec::Echec {
     erreur(Classe::Refuse, m)

@@ -38,7 +38,6 @@ pub const CHEMIN: &str = "/assistant";
 
 const ICI: Place = Place::Configuration(PageDeLaConfiguration::Assistant);
 
-const ENREGISTRER: Affiche = Affiche::new("Enregistrer");
 const RETIRER_LA_CLE: Affiche = Affiche::new("Retirer la clé");
 const ENVOYER: Affiche = Affiche::new("Envoyer");
 const ARRETER: Affiche = Affiche::new("Arrêter");
@@ -361,7 +360,7 @@ fn dire_les_reglages(ctx: &Contexte, fait: Option<&'static str>) -> R<ReglagesDi
                 .aidant("Pour le fournisseur « Autre » seulement. Un modèle installé sur ce poste : http://localhost:11434/v1, par exemple."),
         ] },
         gestes: if posee { vec![GesteDeRoute::de(Route::AssistantCleRetirer, SansCharge {}, RETIRER_LA_CLE)] } else { Vec::new() },
-        enregistrer: pret.then(|| EnregistrerLEcran::a_plat(Route::AssistantEnregistrer, SansCharge {}, ENREGISTRER)),
+        enregistrer: pret.then(|| EnregistrerLEcran::a_plat(Route::AssistantEnregistrer, SansCharge {}, crate::ENREGISTRER)),
         ..EcranRendu::vide()
     };
     Ok(ReglagesDits {

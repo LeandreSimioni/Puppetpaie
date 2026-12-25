@@ -12,13 +12,12 @@ use documents::plan_comptable::FormatDExport;
 use droit::contexte::Contexte;
 use socle::echec::{erreur, Echec, R};
 
-use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Forme, Place, Refus, Route, FORME, OPERATION};
+use crate::catalogue::{Acte, Ecran, Fiche, Forme, Place, Refus, Route, FORME, OPERATION};
 use crate::declaration::{charge, dit, Legende, ParSaForme, ValeurDeLaCharge};
 use crate::ecran::{ApresLeGeste, EcranRendu};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 
 const FORMAT: Legende = dit("Format", "le format des écritures, celui d'un logiciel du comptable ; absent : celui du logiciel que les écritures proposent");
-
 
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[
@@ -189,8 +188,6 @@ struct FormatChoisi {
     format: Option<FormatDExport>,
 }
 
-const ENREGISTRER: Affiche = Affiche::new("Enregistrer");
-
 impl Libelles {
     /// L'ecran du format `format` (aucun : aucun choisi), son nom, ce qui y depasse (`lignes`, une case chacune) et ce
     /// qu'il en dit.
@@ -200,7 +197,7 @@ impl Libelles {
             .into_iter()
             .map(|l| CaseDeLaFiche::de_son_libelle(CleDUnLibelle { quoi: l.quoi, cle: l.cle }, l.long, Forme::Texte, socle::ecriture::ValeurDeCase::de(&l.valeur)).disant(vec![l.zone]))
             .collect();
-        let enregistrer = (!cases.is_empty()).then(|| crate::ecran::EnregistrerLEcran::de(Route::LibellesCourtsEnregistrer, FormatChoisi { format }, "courts", ENREGISTRER));
+        let enregistrer = (!cases.is_empty()).then(|| crate::ecran::EnregistrerLEcran::de(Route::LibellesCourtsEnregistrer, FormatChoisi { format }, "courts", crate::ENREGISTRER));
         let encart = crate::Encart::de(socle::ecran::EtatDEcran::Information, "", dit.to_string());
         let ecran = EcranRendu { encarts: vec![encart], cases, enregistrer, ..EcranRendu::vide() };
         Libelles { format, nom, phrase: None, apres: ApresLeGeste::PoserLEcran, ecran }

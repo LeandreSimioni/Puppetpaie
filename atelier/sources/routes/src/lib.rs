@@ -703,6 +703,9 @@ pub(crate) const FERMER: &str = "Fermer";
 /// Le bouton d'une boite qui cree (« + un métier », « + une rubrique »).
 pub(crate) const CREER: catalogue::Affiche = catalogue::Affiche::new("Créer");
 
+/// Le bouton qui ecrit ce qu'on a saisi, sur une page comme dans une boite.
+pub(crate) const ENREGISTRER: catalogue::Affiche = catalogue::Affiche::new("Enregistrer");
+
 /// UN ENCART, tel que la page le dessine (`encart` de js/montrer.js) : un titre en gras, sa phrase, la couleur de l'etat ; l'un
 /// ou l'autre suffit, et celui qu'il n'a pas ne s'ecrit pas.
 /// La page n'ecrit aucune phrase : ce qu'une boite dit d'un cas, la route le rend ainsi. Il se relit aussi dans ce qu'un

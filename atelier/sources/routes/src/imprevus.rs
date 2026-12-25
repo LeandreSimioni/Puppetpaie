@@ -86,7 +86,6 @@ const ECRAN: Ecran = Ecran::Piece(Place::Paie);
 /// de leur fiche.
 const GESTE: Ecran = Ecran::Geste(Place::Paie);
 
-
 /// Les routes de ce module, et leurs fiches, dans l'ordre d'un arrêt : il s'enregistre, se suit, se signale, s'oublie.
 pub const ROUTES: &[Fiche] = &[
     fiche(Route::Imprevus, "Lire les imprévus d'un mois, d'un salarié ou tous, et ce qu'on peut en saisir.",
@@ -519,7 +518,6 @@ const CE_QUI_EST_DU: &str = "Ce qui est dû";
 /// Le rang d'une carte a corriger parmi ce qui est du : devant toute obligation (`Obligation::rang`).
 const RANG_D_UNE_CARTE_A_CORRIGER: &str = "0";
 
-
 /// Les libelles des gestes qui signalent.
 const SIGNALER_L_ARRET: Affiche = Affiche::new("Signaler l'arrêt");
 const SIGNALER_LA_REPRISE: Affiche = Affiche::new("Signaler la reprise");
@@ -598,16 +596,13 @@ impl SaisieDUnImprevu {
     pub(crate) fn de(titre: String, cases: Vec<CaseDeLaFiche<&'static str>>, dit: Vec<String>, route: Route, salarie: Option<SalarieDesigne>, salarie_illisible: bool, contrat: &ContratDeLaSaisie) -> SaisieDUnImprevu {
         let ne_peut_que_refuser = salarie_illisible || matches!(contrat, ContratDeLaSaisie::Aucun(_));
         let charge = ChargeDeLaSaisie { salarie, contrat: contrat.porte() };
-        let enregistrer = (!ne_peut_que_refuser).then(|| EnregistrerLEcran::a_plat(route, charge, ENREGISTRER));
+        let enregistrer = (!ne_peut_que_refuser).then(|| EnregistrerLEcran::a_plat(route, charge, crate::ENREGISTRER));
         let encarts = dit.into_iter().map(|x| crate::Encart::de(socle::ecran::EtatDEcran::Information, "", x)).collect();
         let cases = cases.into_iter().map(|c| c.exigee_par(route)).collect();
         let ecran = crate::ecran::EcranRendu { cases, encarts, enregistrer, se_relit_a_chaque_case: true, ..crate::ecran::EcranRendu::vide() };
         SaisieDUnImprevu { boite: crate::ecran::EcranEnBoite { titre, fermer: "Annuler", se_ferme_apres_un_geste: false, ecran } }
     }
 }
-
-/// Le libelle du geste qui enregistre une boite de saisie.
-const ENREGISTRER: Affiche = Affiche::new("Enregistrer");
 
 /// Ce que le geste qui enregistre un imprevu porte deja : le salarie, et le contrat suspendu quand la boite ne le demande
 /// pas et qu'il se sait (celui de la carte d'ou l'on vient).
@@ -836,7 +831,7 @@ fn appelle_encore(r: &Resume) -> Option<GesteDeRoute<Designe>> {
         let jours: Vec<&str> = c.jours.iter().map(|j| j.phrase_du_mois.as_str()).collect();
         phrases.push(format!("{}. {}", jours.join(" ; "), MODIFIEE_DIT));
     }
-    Some(GesteDeRoute { clic: Bouton { rang: RangDuGeste::Principal, ..geste.clic }, cases, phrases, ..geste }.parti_par(ENREGISTRER).ferme_par(PLUS_TARD))
+    Some(GesteDeRoute { clic: Bouton { rang: RangDuGeste::Principal, ..geste.clic }, cases, phrases, ..geste }.parti_par(crate::ENREGISTRER).ferme_par(PLUS_TARD))
 }
 
 /// Le titre de la boite des jours payes pendant un imprevu, ce qu'elle en dit, et le mot qui la laisse pour plus tard.
@@ -1065,7 +1060,6 @@ fn regulariser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, salarie: &Sal
 fn refus(m: impl Into<String>) -> Echec {
     erreur(Classe::Refuse, m)
 }
-
 
 /// Ce qu'une phrase dit d'un contrat qui n'a pas de numero (`engagement::numeros::numero_dit`).
 const SANS_NUMERO: &str = "sans numéro";
@@ -1765,7 +1759,7 @@ impl GesteDeRoute<crate::SansCharge> {
     /// LE GESTE QUI FAIT REMPLIR OU CORRIGER LES CASES DE FICHES `cases` dans sa boite, sans quitter l'ecran : sa route,
     /// `enregistrer-fiche`, que chaque case appelle avec sa fiche (`redire::CaseDUneFiche`).
     pub(crate) fn corrigeant(libelle: Affiche, cases: Vec<crate::redire::CaseDUneFiche>) -> Self {
-        GesteDeRoute { cases_de_fiche: cases, ..GesteDeRoute::de(Route::EnregistrerFiche, crate::SansCharge {}, libelle) }.parti_par(ENREGISTRER)
+        GesteDeRoute { cases_de_fiche: cases, ..GesteDeRoute::de(Route::EnregistrerFiche, crate::SansCharge {}, libelle) }.parti_par(crate::ENREGISTRER)
     }
 }
 
@@ -1798,7 +1792,7 @@ impl Designe {
 /// La reprise d'un arret, a saisir : son jour et son motif, ceux que l'arret dit deja.
 fn geste_de_reprise(d: &Designe, a: &ArretSaisi, n: &Bloc60, libelle: Affiche) -> GesteDeRoute<Designe> {
     let motifs = n.motifs_reprise.saisissables().into_iter().map(|m| crate::ouverture::Choix::de(m.code, m.libelle)).collect();
-    d.geste(Route::ArretReprise, libelle).saisissant(vec![
+    d.geste(Route::ArretReprise, libelle).parti_par(crate::ENREGISTRER).saisissant(vec![
         case!(ChargeArretReprise, reprise).valant(&a.reprise),
         case!(ChargeArretReprise, motif_reprise).valant(&a.reprise_motif).offrant(motifs),
     ])
@@ -1832,7 +1826,7 @@ fn geste_des_indemnites(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, d: &
     cases.push(case!(ChargeArretIndemnites, jours_deja_indemnises).chiffree(a.jours_deja_indemnises));
     // Des indemnites deja dites se reprennent ; pas encore dites, elles sont a dire.
     let libelle = if a.ij_brute.is_some() { INDEMNITES_DITES } else { INDEMNITES_A_DIRE };
-    Ok(d.geste(Route::ArretIndemnites, libelle).saisissant(cases).disant(dit.into_iter().collect()))
+    Ok(d.geste(Route::ArretIndemnites, libelle).parti_par(crate::ENREGISTRER).saisissant(cases).disant(dit.into_iter().collect()))
 }
 
 /// CE QU'UN ARRET OUVRE (rien de remplissable s'il n'y a pas a le remplir) : en cours, il se prolonge ou se reprend plus

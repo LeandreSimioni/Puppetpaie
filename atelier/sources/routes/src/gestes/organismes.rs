@@ -34,7 +34,6 @@ const CHARGE_ENREGISTRER: ChargeDuType = ChargeDuType {
 /// Les parties d'un contrat que la compagnie saisit, et le bouton qui les enregistre.
 const ORGANISME: Affiche = Affiche::new("Organisme");
 const REFERENCE: Affiche = Affiche::new("Référence du contrat");
-const ENREGISTRER: Affiche = Affiche::new("Enregistrer");
 
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[
@@ -230,6 +229,6 @@ fn dire(lu: Lus, enregistre: bool, mut temps: Vec<TempsDeLaCase<ContratSaisi>>) 
         encarts.push(crate::Encart::de(socle::ecran::EtatDEcran::Information, "", format!("Ce que vous saisissez vaut à partir de {}.", mois.libelle(socle::mois::Graphie::Accentuee))));
     }
     // Un ecran dont les textes donnent tout n'a rien a enregistrer : il n'a pas de geste.
-    let enregistrer = se_saisit.then(|| EnregistrerLEcran::de(Route::OrganismesEnregistrer, ChargeOrganismes { mois: Some(mois) }, CONTRATS, ENREGISTRER));
+    let enregistrer = se_saisit.then(|| EnregistrerLEcran::de(Route::OrganismesEnregistrer, ChargeOrganismes { mois: Some(mois) }, CONTRATS, crate::ENREGISTRER));
     Ok(OrganismesDits { phrase, mois, ecran: EcranRendu { aide, encarts, rangs, cases, historique, enregistrer, ..EcranRendu::vide() } })
 }

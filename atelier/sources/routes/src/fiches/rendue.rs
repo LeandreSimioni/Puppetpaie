@@ -191,7 +191,7 @@ pub(super) fn entete_de_l_employeur(ctx: &Contexte) -> R<EnteteDeLaFiche> {
     };
     e.avance.push((
         Some(CategorieDeLEmployeur::ConventionEtSalaries),
-        GesteDeRoute::de(crate::catalogue::Route::Effectif, ChargeDeLEntete::Effectif(super::ChargeEffectif { annee: None, valeur: None }), EFFECTIF_DE_L_ANNEE).saisissant(vec![crate::declaration::case!(super::ChargeEffectif, annee).valant(&finie), crate::declaration::case!(super::ChargeEffectif, valeur)])
+        GesteDeRoute::de(crate::catalogue::Route::Effectif, ChargeDeLEntete::Effectif(super::ChargeEffectif { annee: None, valeur: None }), EFFECTIF_DE_L_ANNEE).parti_par(crate::ENREGISTRER).saisissant(vec![crate::declaration::case!(super::ChargeEffectif, annee).valant(&finie), crate::declaration::case!(super::ChargeEffectif, valeur)])
         .disant(vec![dit]),
     ));
     // REGARDER N'EST JAMAIS REFUSE : une question qui ne se lit pas ne ferme pas la fiche ; le geste n'est pas offert.

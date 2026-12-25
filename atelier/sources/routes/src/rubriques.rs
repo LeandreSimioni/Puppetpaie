@@ -148,7 +148,6 @@ const COPIER: Affiche = Affiche::new("+ une rubrique");
 const RENOMMER: Affiche = Affiche::new("Renommer");
 const REMETTRE: Affiche = Affiche::new("Remettre les rubriques de la convention");
 const CHOISIR: Affiche = Affiche::new("Changer");
-const ENREGISTRER: Affiche = Affiche::new("Enregistrer");
 
 /// Le champ de la charge de `rubriques-proposees` ou vont les coches de l'ecran, une par rubrique citee, sous son code.
 const PROPOSEES: &str = "proposees";
@@ -299,7 +298,7 @@ fn onglet(ctx: &Contexte, catalogues: &Catalogues, pour: Option<&CodeEmploi>, fa
     });
     let tableau = TableauRendu::de(vec![ColonneRendue::de_texte("Rubrique"), ColonneRendue::de_texte("Unité")], rangees.collect()).intitule("Toutes les rubriques");
     let phrase = faite.map(|f| socle::phrase!("{}", f));
-    let enregistrer = Some(EnregistrerLEcran::de(Route::RubriquesProposees, ChargeDesRubriques::Pour(PourQui { metier }), PROPOSEES, ENREGISTRER));
+    let enregistrer = Some(EnregistrerLEcran::de(Route::RubriquesProposees, ChargeDesRubriques::Pour(PourQui { metier }), PROPOSEES, crate::ENREGISTRER));
     let ecran = EcranRendu { gestes: vec![copier], rangs, cases, disposition: crate::ecran::DispositionDesCases::BlocsReplies { chercher: crate::ecran::CHERCHER }, tableaux: vec![tableau], enregistrer, ..EcranRendu::vide() };
     Ok(OngletDesRubriques { phrase, apres: ApresLeGeste::PoserLEcran, ecran })
 }

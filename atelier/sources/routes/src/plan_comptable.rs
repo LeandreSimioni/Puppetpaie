@@ -21,7 +21,6 @@ use socle::echec::R;
 /// Le champ de la charge de `plan-comptable-enregistrer` ou vont les cases de l'ecran, une ligne du plan par cle.
 const COMPTES: &str = "comptes";
 
-const ENREGISTRER: Affiche = Affiche::new("Enregistrer");
 const REMETTRE: Affiche = Affiche::new("Remettre les comptes livrés");
 const POSTE: Affiche = Affiche::new("Poste");
 /// Les deux colonnes du plan : la partie `charge`, le compte debite ; la partie `tiers`, le compte credite.
@@ -176,6 +175,6 @@ fn dire(ctx: &Contexte, fait: Option<&str>) -> R<PlanDit> {
         encarts.push(crate::Encart::de(socle::ecran::EtatDEcran::AFaire, "", dit));
     }
     let phrase = fait.map(|f| socle::phrase!("{}", f));
-    let enregistrer = Some(EnregistrerLEcran::de(Route::PlanComptableEnregistrer, SansCharge {}, COMPTES, ENREGISTRER));
+    let enregistrer = Some(EnregistrerLEcran::de(Route::PlanComptableEnregistrer, SansCharge {}, COMPTES, crate::ENREGISTRER));
     Ok(PlanDit { phrase, ecran: EcranRendu { aide, encarts, gestes, cases, disposition: crate::ecran::DispositionDesCases::EnTableau(en_tableau()), enregistrer, ..EcranRendu::vide() } })
 }

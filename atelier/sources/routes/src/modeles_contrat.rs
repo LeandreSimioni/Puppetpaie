@@ -629,7 +629,6 @@ enum SurLeModele {
 // Les mots de l'ecran, en constantes : un texte fautif ne compile pas (`Affiche::new`).
 const PAR_DEFAUT: Affiche = Affiche::new("Par défaut");
 const SUPPRIMER: Affiche = Affiche::new("Supprimer ce modèle");
-const ENREGISTRER: Affiche = Affiche::new("Enregistrer");
 const APERCU: Affiche = Affiche::new("Aperçu PDF…");
 const UN_PARAGRAPHE: Affiche = Affiche::new("+ un paragraphe");
 const UNE_DONNEE: Affiche = Affiche::new("+ une donnée");
@@ -940,7 +939,7 @@ fn lire(ctx: &Contexte, c: ChargeLire) -> R<FicheDuModele> {
         };
         let defaut = CaseDeLaFiche::coche(cle!(ChargeEcrire, defaut), PAR_DEFAUT.texte().to_string(), String::new(), est_defaut);
         ecran.cases.splice(0..0, [nom, defaut]);
-        ecran.enregistrer = Some(EnregistrerLEcran::a_plat(Route::EcrireModeleContrat, SurLeModele::Modele { nature: nat.cle, id: c.id, neuf: false }, ENREGISTRER));
+        ecran.enregistrer = Some(EnregistrerLEcran::a_plat(Route::EcrireModeleContrat, SurLeModele::Modele { nature: nat.cle, id: c.id, neuf: false }, crate::ENREGISTRER));
     }
     Ok(FicheDuModele { titre, sous_titre: nature_dite(&nat), ecran })
 }
