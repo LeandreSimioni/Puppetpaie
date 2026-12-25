@@ -224,7 +224,7 @@ pub(crate) type GesteDEcheance = GesteDeRoute<ChargeDuGeste>;
 
 /// Le titre de l'echeancier du mois, ce qu'il dit quand il n'a rien, et celui de l'annee qui vient.
 const CE_MOIS: &str = "Ce mois-ci";
-const RIEN_A_FAIRE: &str = "Rien à faire";
+const AUCUNE_ECHEANCE: &str = "Aucune échéance";
 const L_ANNEE_QUI_VIENT: &str = "L'année qui vient";
 const CHAQUE_MOIS: &str = "Chaque mois";
 const LA_DSN_DE_CHAQUE_MOIS: &str = "Déposer la DSN du mois précédent";
@@ -931,7 +931,7 @@ fn rangees(courant: Mois, tout: Vec<Echeance>) -> R<(Vec<Echeance>, Vec<Echeance
 
 /// L'ECRAN DE LA BOITE DE L'OUVERTURE, dans cet ordre : les messages de l'editeur qui ne sont pas lus, chacun son « Lu » ;
 /// ce qui est du (`rappels`), chacun ce qu'il demande, son geste et ceux de sa boite ; « Ce mois-ci » : ce qui y tombe
-/// sans qu'un rappel le dise, ce qui reste aux mois passes (`des_mois_passes`), ou « Rien à faire » (aucun titre quand tout ce qui est du ce mois, un rappel le dit) ;
+/// sans qu'un rappel le dise, ce qui reste aux mois passes (`des_mois_passes`), ou « Aucune échéance » (aucun titre quand tout ce qui est du ce mois, un rappel le dit) ;
 /// « L'année qui vient », repliee : la DSN de chaque mois, dite une fois, puis ce qui est propre a un mois ; « Pour démarrer » (`pour_demarrer` : il demande quelque
 /// chose), en tete. CE QUI EST FAIT NE SE RAPPELLE PAS : une echeance faite se tait, sauf celle qui se coche, qui reste pour se
 /// decocher ; faite, elle ne dit plus ni quand ni quoi. UNE CHOSE SE DIT UNE FOIS : celle qu'un rappel dit n'est pas un rang
@@ -961,7 +961,7 @@ fn ecran_de_l_ouverture(
     let rien_ne_reste = des_mois_passes.is_empty();
     rangs.extend(des_mois_passes);
     if rien_ne_reste && du_mois.is_empty() && !ce_mois.iter().any(|e| e.due) {
-        rangs.push(RangDeLEcran::dit(RIEN_A_FAIRE.to_string(), Vec::new()).dans(CE_MOIS));
+        rangs.push(RangDeLEcran::dit(AUCUNE_ECHEANCE.to_string(), Vec::new()).dans(CE_MOIS));
     }
     rangs.extend(du_mois);
     // L'annee qui vient : les DSN, qui reviennent chaque mois, se disent une fois ; puis mois par mois, dans l'ordre ou

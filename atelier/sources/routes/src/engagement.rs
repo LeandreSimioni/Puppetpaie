@@ -60,9 +60,9 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Écrire le brouillon d'une carte validée à la place de son engagement, revalidé.",
         charge: &CHARGE_MODIFIER,
         exemple: r#"{"mois":"2026-11","engagement":{"engagement":{"annee":2026,"rang":6},"mois":"2026-11","sorte":"engagement"},"confirme":false,"jour":null}"#,
-        rend: "un terme change ou quelque chose est déjà parti : avertissement (la boîte à confirmer : ce que le \
-            changement entraîne, jour quand un terme vaut d'un autre jour, et la cle à renvoyer vraie), rien n'est \
-            écrit ; sinon change (faux : le brouillon était le même que l'écrit, il s'efface), phrase, mois et \
+        rend: "ce qui est déjà parti est à refaire : avertissement (ce que le changement entraîne, et la cle à \
+            renvoyer vraie), rien n'est écrit ; sinon c'est écrit, un terme changé valant du 1er du mois de la carte \
+            (dire jour d'avance s'il vaut d'un autre) : change (faux : le brouillon était le même que l'écrit, il s'efface), phrase, mois et \
             engagement (son adresse, où ses dates l'ont mené), carte",
         acte: Acte::Ecrit,
         phrase: 320,
@@ -82,7 +82,7 @@ pub const ROUTES: &[Fiche] = &[
         route: Route::RetirerEngagement,
         geste: "Retirer l'engagement d'une carte, ou le rendre non actif si un envoi est parti.",
         charge: &ChargeRetirer::CHARGE,
-        exemple: r#"{"mois":"2026-11","engagement":{"engagement":{"annee":2026,"rang":6},"mois":"2026-11","sorte":"engagement"},"confirme":true}"#,
+        exemple: r#"{"mois":"2026-11","engagement":{"engagement":{"annee":2026,"rang":6},"mois":"2026-11","sorte":"engagement"}}"#,
         rend: "quelque chose est déjà parti : avertissement (la boîte à confirmer, et la cle à renvoyer vraie), rien \
             n'est écrit ; sinon phrase (retiré, ou non actif et ce que cela rend à faire) et carte",
         acte: Acte::Ecrit,

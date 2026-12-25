@@ -457,13 +457,13 @@ mot de passe, ouvrir un fichier, se fermer) :
 moteur routes                     # le catalogue : le geste de chaque route, sa charge, un exemple (--avance : tout)
 moteur routes deposer             # la fiche d'une route
 echo '{"route":"etat-du-mois","charge":{"mois":"2026-10"}}' | moteur route           # la réponse en JSON
-echo '{"route":"etat-du-mois","charge":{"mois":"2026-10"}}' | moteur route --texte   # ce que l'écran montre, un texte par ligne
+echo '{"route":"etat-du-mois","charge":{"mois":"2026-10"}}' | moteur route --texte   # ce que l'écran montre, et la commande de chaque bouton
 ```
 
-Dans ce texte, « route NOM {charge} » se lit `echo '{"route":"NOM","charge":{…}}' | moteur route`. Un acte réel
+Dans ce texte, « → Bouton : NOM {charge} » se lit `echo '{"route":"NOM","charge":{…}}' | moteur route`. Un acte réel
 (dépôt, envoi, signature) demande le mot de passe du logiciel à un humain, dans la fenêtre du moteur ou dans son
 terminal, sans écho : il n'entre jamais par l'entrée standard. Un refus reste une réponse —
-`{"ok": false, "relire": …, "refus": {"classe": "AnnuleRemplaceHorsDelai", "phrase": "…", "corriger": "…"}}` — sur
+`{"ok": false, "relire": …, "refus": {"classe": "AnnuleRemplaceHorsDelai", "phrase": "…"}}` — sur
 la classe de laquelle un appelant branche son comportement. Restent des commandes : `moteur coffre` (ce qui est posé, et la séance), `moteur restaurer` (un poste
 neuf : la route `drive-reprendre`, rien d'autre), `moteur interface` ; `moteur --aide` les liste. Un secret (le mot de passe du logiciel, celui d'un organisme)
 ne se lit jamais dans la charge : la route le fait taper par le moteur.

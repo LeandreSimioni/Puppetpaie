@@ -69,9 +69,8 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeEtatParEngagement::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
         rend: "engagements, une ligne chacun : nom, pour_quoi, quand, paye_dit, net_paye, bulletin_dit, carres (DPAE, \
-            contrat, documents : phrase, et ce qui reste), numero_dit, validee_dit ; en saisie, \
-            modifié ou demandé par engagement, ses gestes et ses versions aussi ; refus, quand il ne se lit pas ; \
-            des_fermees : ce que toutes les lignes disent, dont le geste qui en copie une",
+            contrat, documents : phrase, et ce qui reste), numero_dit, validee_dit ; refus, \
+            quand il ne se lit pas ; avec engagement : carte, lui seul, ses gestes et sa ligne (etats) ; des_fermees : ce que toutes les lignes disent, dont le geste qui en copie une",
         acte: Acte::Lit,
         phrase: 160,
         ecran: ECRAN,

@@ -169,7 +169,7 @@ que par la structure :
   - `l_exemple_de_chaque_fiche_est_accepte` : l'exemple de chaque fiche, joué par `moteur route`, est accepté et rend sa
     phrase ;
   - `ce_que_l_ecran_affiche_est_fait_pour_l_ecran` : les boutons, libellés (ceux de la charge, et ceux des cases de la
-    carte que les natures d'une fiche décrivent), aides et choix du catalogue et de `champs-base.json` sont brefs et en
+    carte que sa fiche décrit), aides et choix du catalogue et de `champs-base.json` sont brefs et en
     mots ;
   - `champs_base_et_les_fiches_ont_les_memes_cases` : `champs-base.json` et la forme des fiches disent les mêmes choix
     et longueurs ;

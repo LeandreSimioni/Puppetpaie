@@ -763,13 +763,11 @@ impl Reponse {
         socle::ecriture::json_en_ligne(self)
     }
 
-    /// `moteur route --texte` : ce que l'ecran lit de la reponse, sans la composer, et jamais du JSON. Rendue : ce que l'ecran
-    /// montre, une chose par ligne (`crate::texte`) ; refusee : sa phrase.
+    /// `moteur route --texte` : la reponse, a lire. Rendue : ce que l'ecran
+    /// montre, une chose par ligne, chaque geste avec sa commande ; refusee : sa phrase, et ce qu'elle porte a part (`crate::texte`).
     pub fn en_texte(&self, route: &str) -> String {
         let r = match &self.issue {
-            Err(r) => {
-                return format!("Refus : {}\n", r.phrase);
-            }
+            Err(r) => return crate::texte::du_refus(&socle::ecriture::Arbre::de(r)),
             Ok(r) => &r.objet,
         };
         /// Ce qu'un rendu dit suivre.
@@ -782,7 +780,7 @@ impl Reponse {
         match r.lire_cles::<Suite>(&["ensuite"], ILLISIBLE) {
             Ok(s) => {
                 // Ce que la reponse dit suivre, que la fenetre fait d'elle-meme : en texte, la route a appeler.
-                let ensuite = s.ensuite.map(|s| format!("Ensuite : la route {}.\n", s.route().nom()));
+                let ensuite = s.ensuite.map(|s| format!("Ensuite → {}\n", s.route().nom()));
                 format!("{}{}", crate::texte::de_l_ecran(&socle::ecriture::Arbre::de(r)), ensuite.into_iter().collect::<String>())
             }
             Err(e) => format!("Refus : {} (route {})\n", e.phrase, route),

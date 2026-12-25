@@ -1,27 +1,37 @@
 //! UNE REPONSE EN TEXTE (`moteur route --texte`) : ce que l'ecran montre, une chose par ligne, avec ses noms, ses valeurs et
 //! ses montants ; ce qui va ensemble tient sur la ligne, ce qui en depend se lit dessous, en retrait.
 //!
+//! Un geste s'ecrit avec sa commande, sa route et sa charge : la jouer, c'est cliquer.
+//!
 //! Aucune route n'a de texte a elle : les pieces de l'ecran ont chacune leur forme (une case, un geste, un rang, un
-//! tableau, `crate::ecran`), et chacune s'ecrit ici d'une seule facon. Ce qui ne se voit pas a l'ecran (une charge, les
-//! choix d'une liste, l'aide d'une case) ne s'ecrit pas : la reponse en JSON le porte.
+//! tableau, `crate::ecran`), et chacune s'ecrit ici d'une seule facon. Toute phrase d'une reponse se dit ; seul se tait ce
+//! que `TUS` nomme : l'aide, ce qui sert au dessin, et ce que la reponse repete ailleurs.
 
-use socle::ecriture::Arbre;
+use socle::ecriture::{json_en_ligne, Arbre};
 
-/// Ce qui ne s'ecrit pas : ce qu'un geste renvoie, ce qui s'ouvre ou se choisit, ce qui sert au dessin, et ce que la reponse
-/// repete ailleurs.
-const TUS: [&str; 34] = [
-    "aide", "aides", "avance_dit", "brouillon", "carte_neuve", "categories", "categories_au_choix", "changement", "charge", "choix", "cles_sans_rubrique", "coche", "coches", "colonnes",
-    "colonnes_de_ligne", "contrat", "demande", "deplie", "des_fermees", "etat", "fermer", "gestes_des_lignes", "historique", "i", "lignes_neuves", "mots_communs", "ouvertes", "ouvre", "par_jour", "propose",
-    "routes_des_cartes", "salarie", "survol_dit", "vide_dit",
+/// Ce qui ne s'ecrit pas : l'aide et le survol, ce qui sert au dessin, et ce que la reponse dit ailleurs.
+const TUS: [&str; 33] = [
+    "adresse", "aide", "aides", "ajouter", "avance_dit", "brouillon", "categories", "categories_au_choix", "cles_sans_rubrique", "coche", "coches", "colonnes_de_ligne", "contrat_survol",
+    "court", "des_fermees", "fermer", "gestes_des_lignes", "i", "lignes_neuves", "mots_communs", "non", "par_jour", "plusieurs_mois", "porte", "propose", "quoi", "reste", "routes_des_cartes", "salarie",
+    "survol", "survol_dit", "telecharger", "vide_dit",
 ];
 
-/// Ce qui se lit sur la ligne d'une chose, dans l'ordre ou elle le dit.
-const DITS: [&str; 13] = ["titre", "sous_titre", "nom", "pour_quoi", "dit", "texte", "mots", "question", "note", "phrase", "resume", "detail", "prochaine"];
+/// Ce qui se lit meme d'un seul mot : un nom, un titre, un chemin.
+const DITS: [&str; 10] = ["chemin", "dit", "mots", "nom", "note", "phrase", "pour_quoi", "sous_titre", "texte", "titre"];
 
 /// Le texte de `rendu`, l'ecran ou ce qu'un geste a fait.
 pub(crate) fn de_l_ecran(rendu: &Arbre) -> String {
+    ou_rien(|l| l.chose(rendu, 0))
+}
+
+/// Le texte du refus `refus` : sa phrase, et ce qu'il porte a part.
+pub(crate) fn du_refus(refus: &Arbre) -> String {
+    ou_rien(|l| if let Arbre::Table(t) = refus { l.refus(t, 0) })
+}
+
+fn ou_rien(ecrire: impl FnOnce(&mut Lignes)) -> String {
     let mut lignes = Lignes(Vec::new());
-    lignes.chose(rendu, 0);
+    ecrire(&mut lignes);
     if lignes.0.is_empty() { "Rien à lire ici ; sans --texte, la réponse entière.\n".to_string() } else { format!("{}\n", lignes.0.join("\n")) }
 }
 
@@ -43,7 +53,12 @@ fn vide(v: &Arbre) -> bool {
     }
 }
 
-/// Une valeur seule, en mots : « oui », « 150 », « 2 cachets », les parties d'une case bout a bout.
+/// Une phrase a des blancs ; un code, un jour, une cle n'en ont pas.
+fn phrase(t: &str) -> bool {
+    t.trim().contains(' ')
+}
+
+/// Une valeur seule, en mots : « oui », « 150 », les parties d'une case bout a bout.
 fn mot(v: &Arbre) -> String {
     match v {
         Arbre::Nul => String::new(),
@@ -87,24 +102,48 @@ fn case(t: &Table) -> Option<(String, Option<String>)> {
     Some((mot(libelle), Some(bout_a_bout(montre.into_iter().flatten(), " "))))
 }
 
-/// UN GESTE (`libelle`, `route`) : son bouton, les cases qu'il fait remplir, et ce qui se dit sous lui.
+/// UN GESTE (`route`, `charge`) : son bouton et sa commande, puis ce qu'il y faut ajouter : les cases a remplir, le champ ou
+/// vont celles de l'ecran (`dans`), le mot de passe du logiciel ; et ce qui se dit sous lui.
 fn geste(v: &Arbre) -> Option<String> {
     let Arbre::Table(t) = v else { return None };
-    let (Some(libelle), Some(_)) = (la(t, "libelle"), la(t, "route")) else { return None };
+    let (Some(route), Some((_, charge))) = (la(t, "route"), t.iter().find(|(k, _)| k == "charge")) else { return None };
+    let bouton = la(t, "libelle").map(|l| format!("{} :", mot(l)));
+    let charge = Some(charge).filter(|c| !vide(c)).map(json_en_ligne);
+    let commande = bout_a_bout([bouton, Some(mot(route)), charge].into_iter().flatten(), " ");
     let cases = match la(t, "cases") {
-        Some(Arbre::Liste(l)) => bout_a_bout(l.iter().filter_map(|c| match c { Arbre::Table(c) => la(c, "libelle").map(mot), _ => None }), ", "),
+        Some(Arbre::Liste(l)) => bout_a_bout(
+            l.iter().filter_map(|c| match c {
+                Arbre::Table(c) => Some(format!("{} ({})", mot(la(c, "cle")?), mot(la(c, "libelle")?))),
+                _ => None,
+            }),
+            ", ",
+        ),
         _ => String::new(),
     };
-    let phrases = la(t, "phrases").map(mot);
-    let dessous = [Some(cases).filter(|c| !c.is_empty()).map(|c| format!("à remplir : {}", c)), phrases];
-    let dessous = bout_a_bout(dessous.into_iter().flatten(), " ; ");
-    Some(if dessous.is_empty() { format!("→ {}", mot(libelle)) } else { format!("→ {} ({})", mot(libelle), dessous) })
+    let ajouts = [
+        Some(cases).filter(|c| !c.is_empty()).map(|c| format!("à ajouter : {}", c)),
+        la(t, "dans").map(|d| format!("les cases vont dans {}", mot(d))),
+        la(t, "demande").map(|_| "le mot de passe du logiciel sera demandé".to_string()),
+        la(t, "phrases").map(mot),
+    ];
+    let ajouts = bout_a_bout(ajouts.into_iter().flatten(), " ; ");
+    Some(if ajouts.is_empty() { format!("→ {}", commande) } else { format!("→ {} [{}]", commande, ajouts) })
 }
 
 /// UN MONTANT (`libelle`, `montant`) : « Net 232.30 € ».
 fn montant(v: &Arbre) -> Option<String> {
     let Arbre::Table(t) = v else { return None };
     Some(format!("{} {} €", mot(la(t, "libelle")?), mot(la(t, "montant")?)))
+}
+
+/// CE QUI VA PAR DEUX : un choix d'une liste (« MUS010 : Musicien »), une valeur et son nom (« Heures : 312 »).
+fn paire(t: &Table) -> Option<String> {
+    let (nom, valeur) = match (la(t, "libelle"), la(t, "quoi")) {
+        (Some(l), _) if t.iter().any(|(k, _)| k == "code") => (la(t, "code"), Some(l)),
+        (Some(nom), _) | (None, Some(nom)) => (Some(nom), Some(la(t, "valeur")?)),
+        (None, None) => return None,
+    };
+    Some(bout_a_bout([nom, valeur].into_iter().flatten().map(mot), " : "))
 }
 
 impl Lignes {
@@ -121,15 +160,14 @@ impl Lignes {
         }
     }
 
-    /// Une liste : ses choses l'une sous l'autre, le nom d'un bloc dit une fois ; ses cases vides, ses montants et ses gestes
-    /// chacun sur une ligne.
+    /// Une liste : ses choses l'une sous l'autre, le nom d'un bloc dit une fois ; ses cases vides et ses montants chacun sur
+    /// une ligne, puis ses gestes.
     fn liste(&mut self, l: &[Arbre], retrait: usize) {
         let (mut vides, mut montants, mut gestes, mut bloc) = (Vec::new(), Vec::new(), Vec::new(), None);
         for v in l {
             let t = match v {
                 Arbre::Table(t) => t,
-                // Une phrase a des blancs ; un code, un jour n'en ont pas et ne se lisent pas seuls.
-                Arbre::Texte(p) if p.contains(' ') => {
+                Arbre::Texte(p) if phrase(p) => {
                     self.dire(retrait, p);
                     continue;
                 }
@@ -149,6 +187,8 @@ impl Lignes {
                 gestes.push(g);
             } else if let Some(m) = montant(v) {
                 montants.push(m);
+            } else if let Some(p) = paire(t) {
+                self.dire(retrait, &p);
             } else {
                 let sien = la(t, "bloc").map(mot);
                 if let Some(b) = sien.as_ref().filter(|_| sien != bloc) {
@@ -162,68 +202,151 @@ impl Lignes {
             self.dire(retrait, &format!("Vides : {}", vides.join(", ")));
         }
         self.dire(retrait, &montants.join(" · "));
-        self.dire(retrait, &gestes.join(" "));
+        for g in gestes {
+            self.dire(retrait, &g);
+        }
     }
 
-    /// Une chose : ce qu'elle dit et ses gestes sur sa ligne, ce qu'elle porte dessous.
+    /// Une chose : ce qu'elle dit, et son geste quand elle n'en a qu'un, sur sa ligne ; ce qu'elle porte dessous.
     fn table(&mut self, t: &Table, retrait: usize) {
         if let (Some(Arbre::Liste(colonnes)), Some(Arbre::Liste(rangees))) = (la(t, "colonnes"), la(t, "rangees")) {
-            return self.tableau(colonnes, rangees, retrait);
+            return self.tableau(t, colonnes, rangees, retrait);
         }
-        let (mut dits, mut gestes, mut dessous) = (Vec::new(), Vec::new(), Vec::new());
+        let (mut dits, mut gestes, mut dessous): (Vec<String>, Vec<String>, Vec<(&str, &Arbre)>) = (Vec::new(), Vec::new(), Vec::new());
         for (cle, v) in t.iter().filter(|(k, v)| !TUS.contains(&k.as_str()) && !vide(v)) {
-            match (cle.as_str(), v) {
-                ("bloc", _) => {}
+            let neufs: Vec<String> = match (cle.as_str(), v) {
+                ("bloc", _) => Vec::new(),
                 // Le nom d'une etape : chacun de ses groupes le dit.
-                ("nom", _) if la(t, "groupes").is_some() => {}
-                ("libelle", _) if la(t, "route").is_none() => dits.push(mot(v)),
-                ("net_paye", _) => dits.push(format!("net {} €", mot(v))),
-                ("montant", _) => dits.push(format!("{} €", mot(v))),
-                ("quantite", _) => dits.push(quantite(v)),
-                ("phrases", _) => dits.push(mot(v)),
-                ("pastille", Arbre::Table(p)) => dits.extend(la(p, "mots").map(mot)),
-                ("quand", Arbre::Table(q)) => dits.extend(la(q, "titre").map(mot)),
-                ("fait", Arbre::Table(f)) => dits.push(bout_a_bout(["jour", "heure", "qui"].into_iter().filter_map(|k| la(f, k).map(mot)), " ")),
-                ("carres", Arbre::Liste(l)) => dits.extend(l.iter().filter_map(|c| match c { Arbre::Table(c) => la(c, "phrase").map(mot), _ => None })),
-                (k, _) if DITS.contains(&k) => dits.push(mot(v)),
-                (k, Arbre::Texte(dit)) => {
-                    // « total_net_dit » nomme « total_net » ; seul, il se lit tel quel.
-                    if let Some(nomme) = k.strip_suffix("_dit") {
-                        dits.push(match la(t, nomme) {
-                            Some(v @ (Arbre::Texte(_) | Arbre::Nombre(_))) => format!("{} : {}", dit, mot(v)),
-                            _ => dit.clone(),
-                        });
+                ("nom", _) if la(t, "groupes").is_some() => Vec::new(),
+                // L'histoire des cases, sous une fiche : elle se lit par la route `historique`. Et les lectures d'un mois,
+                // chacune dessous.
+                ("historique", _) if la(t, "cases").is_some() => Vec::new(),
+                ("pieces", _) if la(t, "lectures").is_some() => Vec::new(),
+                // La boite du mot de passe : le geste qui la demande le dit.
+                ("demande", Arbre::Table(_)) => Vec::new(),
+                // Le mot du bouton qui ouvre un dossier de l'ordinateur : son chemin est dit.
+                ("ouvrir", Arbre::Texte(_)) => Vec::new(),
+                ("net_paye", _) => vec![format!("net {} €", mot(v))],
+                ("montant", _) => vec![format!("{} €", mot(v))],
+                ("quantite", _) => vec![quantite(v)],
+                ("pastille", Arbre::Table(p)) => la(p, "mots").map(mot).into_iter().collect(),
+                ("quand", Arbre::Table(q)) => la(q, "titre").map(mot).into_iter().collect(),
+                ("fait", Arbre::Table(f)) => vec![bout_a_bout(["jour", "heure", "qui"].into_iter().filter_map(|k| la(f, k).map(mot)), " ")],
+                ("carres", Arbre::Liste(l)) => {
+                    let carres = l.iter().filter_map(|c| match c { Arbre::Table(c) => Some(c), _ => None });
+                    gestes.extend(carres.clone().flat_map(|c| c.iter().filter_map(|(_, v)| geste(v))));
+                    carres.filter_map(|c| la(c, "phrase").map(mot)).collect()
+                }
+                (_, Arbre::Table(_)) => {
+                    match geste(v) {
+                        Some(g) => gestes.push(g),
+                        None => dessous.push((cle, v)),
+                    }
+                    Vec::new()
+                }
+                (k, Arbre::Liste(l)) => {
+                    if l.iter().all(|x| matches!(x, Arbre::Texte(_))) {
+                        l.iter().map(mot).filter(|m| phrase(m) || DITS.contains(&k)).collect()
+                    } else {
+                        dessous.push((cle, v));
+                        Vec::new()
+                    }
+                }
+                // « total_net_dit » nomme « total_net », un montant ; seul, il se lit tel quel.
+                (k, Arbre::Texte(dit)) if k.ends_with("_dit") => {
+                    let somme = k.strip_suffix("_dit").filter(|n| n.starts_with("total_")).and_then(|n| la(t, n));
+                    vec![match somme {
+                        Some(s) => format!("{} : {} €", dit, mot(s)),
+                        None => dit.clone(),
+                    }]
+                }
+                (k, Arbre::Texte(p)) if phrase(p) || DITS.contains(&k) || k == "libelle" => vec![mot(v)],
+                _ => Vec::new(),
+            };
+            for n in neufs {
+                // Le nom d'un fichier est deja dans son chemin.
+                if !n.is_empty() && !dits.iter().any(|d| d.contains(&n)) {
+                    dits.push(n);
+                }
+            }
+        }
+        let mut ici = bout_a_bout(dits.into_iter(), " — ");
+        if gestes.len() == 1 && !ici.is_empty() {
+            ici = bout_a_bout([ici, gestes.remove(0)].into_iter(), " ");
+        }
+        self.dire(retrait, &ici);
+        let dedans = retrait + usize::from(!ici.is_empty());
+        for (cle, v) in dessous {
+            match (cle, v) {
+                ("refus", Arbre::Table(r)) => self.refus(r, dedans),
+                ("avertissement" | "confirmer", Arbre::Table(a)) => self.a_confirmer(a, dedans),
+                _ => self.chose(v, dedans),
+            }
+        }
+        for g in gestes {
+            self.dire(dedans, &g);
+        }
+    }
+
+    /// UN REFUS : sa phrase, et ce qu'il porte a part (`enveloppe::APart`) : un fichier, une cle, sous leur nom ; le reste, comme
+    /// l'ecran.
+    fn refus(&mut self, r: &Table, retrait: usize) {
+        let dite: String = la(r, "phrase").map(mot).into_iter().collect();
+        self.dire(retrait, &format!("Refus : {}", dite));
+        let Some(Arbre::Table(a_part)) = la(r, "a_part") else { return };
+        for (cle, v) in a_part.iter().filter(|(k, v)| k != "fermer" && !vide(v)) {
+            match (cle.as_str(), v) {
+                ("confirmer", Arbre::Table(a)) => self.a_confirmer(a, retrait + 1),
+                (_, Arbre::Texte(_) | Arbre::Nombre(_) | Arbre::Booleen(_)) => {
+                    if !dite.contains(&mot(v)) {
+                        self.dire(retrait + 1, &format!("{} : {}", cle, mot(v)));
                     }
                 }
                 _ => match geste(v) {
-                    Some(g) => gestes.push(g),
-                    None => match v {
-                        Arbre::Liste(l) if l.iter().all(|x| geste(x).is_some()) => gestes.extend(l.iter().filter_map(geste)),
-                        _ => dessous.push(v),
-                    },
+                    Some(g) => self.dire(retrait + 1, &g),
+                    None => self.chose(v, retrait + 1),
                 },
             }
         }
-        let ici = bout_a_bout([bout_a_bout(dits.into_iter(), " — "), gestes.join(" ")].into_iter(), " ");
-        let retrait_dessous = retrait + usize::from(!ici.is_empty());
-        self.dire(retrait, &ici);
-        for v in dessous {
-            self.chose(v, retrait_dessous);
-        }
     }
 
-    fn tableau(&mut self, colonnes: &[Arbre], rangees: &[Arbre], retrait: usize) {
+    /// CE QUI SE CONFIRME AVANT DE SE FAIRE (`crate::ecran::ConfirmerLeGeste`) : rien n'est ecrit ; ce que cela entraine, et la
+    /// cle que la meme demande porte pour le faire. Un avertissement sans cle (celui d'une fiche) se lit comme l'ecran.
+    fn a_confirmer(&mut self, a: &Table, retrait: usize) {
+        self.dire(retrait, "Rien n'est écrit : à confirmer.");
+        let (Some(cle), Some(oui)) = (la(a, "cle"), la(a, "oui")) else { return self.table(a, retrait) };
+        let boite: Vec<(String, Arbre)> = a.iter().filter(|(k, _)| !["cle", "oui", "jour", "mot_de_passe"].contains(&k.as_str())).cloned().collect();
+        self.table(&boite, retrait);
+        if let Some(Arbre::Table(j)) = la(a, "jour") {
+            let dit = bout_a_bout([la(j, "dit"), la(j, "libelle")].into_iter().flatten().map(mot), " — ");
+            if let (Some(c), Some(p)) = (la(j, "cle"), la(j, "propose")) {
+                self.dire(retrait + 1, &format!("{} : la même demande, avec \"{}\":\"{}\"", dit, mot(c), mot(p)));
+            }
+        }
+        self.dire(retrait + 1, &format!("→ {} : la même demande, avec \"{}\":true", mot(oui), mot(cle)));
+        self.dire(retrait + 1, &la(a, "mot_de_passe").map(mot).into_iter().collect::<String>());
+    }
+
+    /// Un tableau : son titre, ses colonnes, puis une ligne par rangee, chaque cellule derriere sa legende quand elle en a une.
+    fn tableau(&mut self, t: &Table, colonnes: &[Arbre], rangees: &[Arbre], retrait: usize) {
+        self.dire(retrait, &la(t, "titre").map(mot).into_iter().collect::<String>());
         let libelles = colonnes.iter().map(|c| match c {
             Arbre::Table(c) => la(c, "libelle").map(mot).into_iter().collect::<String>(),
             autre => mot(autre),
         });
         self.dire(retrait, &libelles.collect::<Vec<_>>().join(" | "));
         for r in rangees {
-            if let Arbre::Table(r) = r {
-                if let Some(Arbre::Liste(cellules)) = la(r, "cellules") {
-                    self.dire(retrait, &cellules.iter().map(mot).collect::<Vec<_>>().join(" | "));
-                }
-            }
+            let Arbre::Table(r) = r else { continue };
+            let Some(Arbre::Liste(cellules)) = la(r, "cellules") else { continue };
+            let legende = |i: usize| match la(r, "legendes") {
+                Some(Arbre::Liste(l)) => l.get(i).map(mot),
+                _ => None,
+            };
+            let ligne = cellules.iter().enumerate().map(|(i, c)| match legende(i).filter(|l| !l.is_empty()) {
+                Some(l) => format!("{} : {}", l, mot(c)),
+                None => mot(c),
+            });
+            self.dire(retrait, &ligne.collect::<Vec<_>>().join(" | "));
         }
     }
 }
