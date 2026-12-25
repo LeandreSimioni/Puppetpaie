@@ -2351,7 +2351,7 @@ pub fn libelle(c: Champ) -> &'static str {
         Champ::PrecariteDue => "Indemnité de fin de contrat",
         Champ::PrecaritePourquoi => "Pourquoi elle n'est pas due",
         Champ::SalaireReconstitue => "Salaire reconstitué",
-        Champ::CongeParentalPartiel => "Congé parental à temps partiel depuis le",
+        Champ::CongeParentalPartiel => "Congé parental partiel depuis",
         Champ::JoursContrat => "Jours du contrat",
         Champ::DateModification => "Date de la modification",
         Champ::Avant => "Termes d'avant",
