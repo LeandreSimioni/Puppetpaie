@@ -595,8 +595,8 @@ struct MoisAOuvrir {
 #[derive(Debug, Serialize)]
 pub(crate) struct EtatParEngagement<'a> {
     mois: Mois,
-    /// Ce que dit chaque ligne fermee, une fois pour toutes : ce que fait son clic , le nom de son montant au
-    /// survol, et le geste de son « … », auquel la page ajoute l'`engagement` de la ligne. Aucune ligne fermee, aucun.
+    /// Ce que dit chaque ligne fermee, une fois pour toutes : son clic, le nom de son montant au survol, et le geste de son
+    /// « … », chacun a qui s'ajoute l'`engagement` de la ligne. Aucune ligne fermee, aucun.
     #[serde(skip_serializing_if = "Option::is_none")]
     des_fermees: Option<DesFermees>,
     engagements: Vec<LigneLue<'a>>,
@@ -607,28 +607,30 @@ pub(crate) struct EtatParEngagement<'a> {
 /// CE QUE TOUTES LES LIGNES FERMEES DU MOIS DISENT DE MEME (`EtatParEngagement::des_fermees`).
 #[derive(Debug, Serialize)]
 struct DesFermees {
-    voir: &'static str,
+    /// Ouvrir la carte de la ligne (`apercu`) : ses cases, ses lignes et sa paie.
+    voir: GesteDesFermees,
     net_paye_dit: &'static str,
     /// Copier l'engagement pour un autre salarie (`copier-engagement`, puis `enregistrer-saisie`).
     copier: GesteDesFermees,
 }
 
-/// UN GESTE DE CHAQUE LIGNE FERMEE : sa route, son mois, son libelle et la route qui l'acheve ; sa charge est ce mois et
+/// UN GESTE DE CHAQUE LIGNE FERMEE : sa route, son mois, son libelle et, s'il s'acheve ailleurs, la route qui l'acheve ; sa charge est ce mois et
 /// l'`engagement` de la ligne.
 #[derive(Debug, Serialize)]
 struct GesteDesFermees {
     route: Route,
     charge: ChargeMois,
-    puis: Route,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    puis: Option<Route>,
     libelle: &'static str,
 }
 
 impl DesFermees {
     fn du(mois: Mois) -> DesFermees {
         DesFermees {
-            voir: "Voir l'engagement",
+            voir: GesteDesFermees { route: Route::Apercu, charge: ChargeMois { mois }, puis: None, libelle: "Voir l'engagement" },
             net_paye_dit: super::mois::NET_PAYE,
-            copier: GesteDesFermees { route: Route::CopierEngagement, charge: ChargeMois { mois }, puis: Route::EnregistrerSaisie, libelle: "Copier l'engagement" },
+            copier: GesteDesFermees { route: Route::CopierEngagement, charge: ChargeMois { mois }, puis: Some(Route::EnregistrerSaisie), libelle: "Copier l'engagement" },
         }
     }
 }

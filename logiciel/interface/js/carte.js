@@ -934,7 +934,7 @@ function dessinerLaLigne(div) {
     <div class="e-imprevus"></div>`;
   poserLesChevrons(div, ligne.chevrons);
   const resume = div.querySelector(".e-resume");
-  rendreOuvrable(resume, () => ouvrirEnModification(div), DES_FERMEES.voir);
+  rendreOuvrable(resume, () => ouvrirEnModification(div), DES_FERMEES.voir.libelle);
   const porte = div.querySelector(".carte-imprevu");
   porte.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); menuDeLaLigne(porte, copier); };
   peindreImprevusDesCartes();

@@ -1,7 +1,8 @@
 //! UNE REPONSE EN TEXTE (`moteur route --texte`) : ce que l'ecran montre, une chose par ligne, avec ses noms, ses valeurs et
 //! ses montants ; ce qui va ensemble tient sur la ligne, ce qui en depend se lit dessous, en retrait.
 //!
-//! Un geste s'ecrit avec sa commande, sa route et sa charge : la jouer, c'est cliquer.
+//! Un geste s'ecrit avec sa commande, sa route et sa charge : la jouer, c'est cliquer ; le meme ne s'ecrit qu'une fois. Une
+//! case s'ecrit avec sa cle, celle que ses changements renvoient.
 //!
 //! Aucune route n'a de texte a elle : les pieces de l'ecran ont chacune leur forme (une case, un geste, un rang, un
 //! tableau, `crate::ecran`), et chacune s'ecrit ici d'une seule facon. Toute phrase d'une reponse se dit ; seul se tait ce
@@ -12,7 +13,7 @@ use socle::ecriture::{json_en_ligne, Arbre};
 /// Ce qui ne s'ecrit pas : l'aide et le survol, ce qui sert au dessin, et ce que la reponse dit ailleurs.
 const TUS: [&str; 33] = [
     "adresse", "aide", "aides", "ajouter", "avance_dit", "brouillon", "categories", "categories_au_choix", "cles_sans_rubrique", "coche", "coches", "colonnes_de_ligne", "contrat_survol",
-    "court", "des_fermees", "fermer", "gestes_des_lignes", "i", "lignes_neuves", "mots_communs", "non", "par_jour", "plusieurs_mois", "porte", "propose", "quoi", "reste", "routes_des_cartes", "salarie",
+    "court", "fermer", "gestes_des_lignes", "i", "lacher", "lignes_neuves", "mots_communs", "non", "par_jour", "plusieurs_mois", "porte", "propose", "quoi", "reste", "routes_des_cartes", "salarie",
     "survol", "survol_dit", "telecharger", "vide_dit",
 ];
 
@@ -81,11 +82,12 @@ fn quantite(v: &Arbre) -> String {
     }
 }
 
-/// UNE CASE (`cle`, `libelle`, `forme`) : son libelle, et ce qu'elle montre (le choix en mots, la valeur proposee si elle est
+/// UNE CASE (`cle`, `libelle`, `forme`) : sa cle et son libelle, et ce qu'elle montre (le choix en mots, la valeur proposee si elle est
 /// vide) ; `None` : elle est vide.
 fn case(t: &Table) -> Option<(String, Option<String>)> {
-    let (Some(_), Some(libelle), Some(_)) = (la(t, "cle"), la(t, "libelle"), la(t, "forme")) else { return None };
-    let Some(valeur) = la(t, "valeur").or_else(|| la(t, "prerempli")) else { return Some((mot(libelle), None)) };
+    let (Some(cle), Some(libelle), Some(_)) = (la(t, "cle"), la(t, "libelle"), la(t, "forme")) else { return None };
+    let nom = format!("{} ({})", mot(cle), mot(libelle));
+    let Some(valeur) = la(t, "valeur").or_else(|| la(t, "prerempli")) else { return Some((nom, None)) };
     let choisi = match la(t, "choix") {
         Some(Arbre::Table(c)) => match la(c, "choisi") {
             Some(Arbre::Table(c)) => la(c, "libelle"),
@@ -99,7 +101,7 @@ fn case(t: &Table) -> Option<(String, Option<String>)> {
     };
     let dit = la(t, "dit").map(|d| format!("({})", mot(d)));
     let montre = [Some(match choisi { Some(c) => mot(c), None => mot(valeur) }), dit];
-    Some((mot(libelle), Some(bout_a_bout(montre.into_iter().flatten(), " "))))
+    Some((nom, Some(bout_a_bout(montre.into_iter().flatten(), " "))))
 }
 
 /// UN GESTE (`route`, `charge`) : son bouton et sa commande, puis ce qu'il y faut ajouter : les cases a remplir, le champ ou
@@ -128,6 +130,16 @@ fn geste(v: &Arbre) -> Option<String> {
     ];
     let ajouts = bout_a_bout(ajouts.into_iter().flatten(), " ; ");
     Some(if ajouts.is_empty() { format!("→ {}", commande) } else { format!("→ {} [{}]", commande, ajouts) })
+}
+
+/// LE GESTE `g` DE LA LIGNE D'UN ENGAGEMENT (`etapes::DesFermees`) : sa charge, et l'`engagement` de la ligne.
+fn geste_de_la_ligne(g: &Arbre, engagement: &Arbre) -> Arbre {
+    let Arbre::Table(t) = g else { return g.clone() };
+    let champ = |(cle, v): &(String, Arbre)| match (cle.as_str(), v) {
+        ("charge", Arbre::Table(c)) => (cle.clone(), Arbre::Table(c.iter().cloned().chain([("engagement".to_string(), engagement.clone())]).collect())),
+        _ => (cle.clone(), v.clone()),
+    };
+    Arbre::Table(t.iter().map(champ).collect())
 }
 
 /// UN MONTANT (`libelle`, `montant`) : « Net 232.30 € ».
@@ -203,7 +215,14 @@ impl Lignes {
         }
         self.dire(retrait, &montants.join(" · "));
         for g in gestes {
-            self.dire(retrait, &g);
+            self.geste(retrait, &g);
+        }
+    }
+
+    /// Un geste, dit une fois : le mois rend la meme carte par plusieurs de ses lectures.
+    fn geste(&mut self, retrait: usize, g: &str) {
+        if !self.0.iter().any(|l| l.trim_start() == g) {
+            self.dire(retrait, g);
         }
     }
 
@@ -211,6 +230,9 @@ impl Lignes {
     fn table(&mut self, t: &Table, retrait: usize) {
         if let (Some(Arbre::Liste(colonnes)), Some(Arbre::Liste(rangees))) = (la(t, "colonnes"), la(t, "rangees")) {
             return self.tableau(t, colonnes, rangees, retrait);
+        }
+        if let (Some(Arbre::Table(des)), Some(Arbre::Liste(lignes))) = (la(t, "des_fermees"), la(t, "engagements")) {
+            return self.engagements(des, lignes, retrait);
         }
         let (mut dits, mut gestes, mut dessous): (Vec<String>, Vec<String>, Vec<(&str, &Arbre)>) = (Vec::new(), Vec::new(), Vec::new());
         for (cle, v) in t.iter().filter(|(k, v)| !TUS.contains(&k.as_str()) && !vide(v)) {
@@ -229,6 +251,9 @@ impl Lignes {
                 ("net_paye", _) => vec![format!("net {} €", mot(v))],
                 ("montant", _) => vec![format!("{} €", mot(v))],
                 ("quantite", _) => vec![quantite(v)],
+                // Le rang d'une ligne de paie, que ses gestes renvoient.
+                ("ligne", Arbre::Nombre(n)) if la(t, "quantite").is_some() => vec![format!("ligne {}", n)],
+                ("taux", Arbre::Nombre(_) | Arbre::Texte(_)) if la(t, "quantite").is_some() => vec![format!("à {} €", mot(v))],
                 ("pastille", Arbre::Table(p)) => la(p, "mots").map(mot).into_iter().collect(),
                 ("quand", Arbre::Table(q)) => la(q, "titre").map(mot).into_iter().collect(),
                 ("fait", Arbre::Table(f)) => vec![bout_a_bout(["jour", "heure", "qui"].into_iter().filter_map(|k| la(f, k).map(mot)), " ")],
@@ -284,7 +309,16 @@ impl Lignes {
             }
         }
         for g in gestes {
-            self.dire(dedans, &g);
+            self.geste(dedans, &g);
+        }
+    }
+
+    /// LES ENGAGEMENTS D'UN MOIS (`etapes::EtatParEngagement`), chaque ligne avec le geste qui ouvre sa carte.
+    fn engagements(&mut self, des: &Table, lignes: &[Arbre], retrait: usize) {
+        for l in lignes {
+            let Arbre::Table(l) = l else { continue };
+            let voir = la(des, "voir").zip(la(l, "engagement")).map(|(g, e)| ("voir".to_string(), geste_de_la_ligne(g, e)));
+            self.table(&l.iter().cloned().chain(voir).collect::<Vec<_>>(), retrait);
         }
     }
 

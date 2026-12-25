@@ -1239,7 +1239,8 @@ pub(crate) fn exemples_de(route: Route) -> std::collections::BTreeMap<String, St
     cases.filter_map(|(cle, v)| Some((cle, v?.ecrite().mot()?.to_string()))).collect()
 }
 
-/// `moteur routes [NOM] [--avance] [--json]` : le catalogue en texte (le chemin simple ; toutes avec `--avance`), en JSON
+/// `moteur routes [NOM] [--avance] [--json]` : le catalogue en texte (les ecrans et les lectures du chemin simple : un geste se
+/// lit sur l'ecran qui le rend, avec sa commande ; toutes avec `--avance`), en JSON
 /// (toutes : chaque fiche porte `avance`), ou la fiche entiere d'une route.
 pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
     use std::process::ExitCode;
@@ -1285,8 +1286,8 @@ pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
             }
         };
     }
-    let montrees: Vec<&Fiche> = tout.iter().filter(|f| avance || !f.ecran.avance()).collect();
-    dire!("Jouer : echo '{{\"route\":NOM,\"charge\":{{…}}}}' | moteur route. Sa fiche : moteur routes NOM. « engage » : la personne tape le mot de passe du logiciel.");
+    let montrees: Vec<&Fiche> = tout.iter().filter(|f| avance || !(f.ecran.avance() || matches!(f.ecran, Ecran::Geste(_)))).collect();
+    dire!("Jouer : echo '{{\"route\":NOM,\"charge\":{{…}}}}' | moteur route. Sa fiche : moteur routes NOM. Un geste se lit sur l'écran qui le rend, avec sa commande.");
     // Par ecran, chacun dit une fois, dans l'ordre du catalogue.
     let ecran = |f: &Fiche| match f.ecran.place() {
         Some(p) => p.nom(),
@@ -1301,12 +1302,16 @@ pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
     for e in ecrans {
         dire!("\n{}", e);
         for f in montrees.iter().filter(|f| ecran(f) == e) {
-            dire!("  {} ({}) : {}", f.nom(), f.acte.mot(), f.geste);
+            let acte = match f.acte {
+                Acte::Lit => String::new(),
+                autre => format!(" ({})", autre.mot()),
+            };
+            dire!("  {}{} : {}", f.nom(), acte, f.geste);
         }
     }
     let cachees = tout.len() - montrees.len();
     if cachees > 0 {
-        dire!("\n{} routes avancées ne sont pas montrées : moteur routes --avance", cachees);
+        dire!("\n{} autres, les gestes et les routes avancées : moteur routes --avance", cachees);
     }
     ExitCode::SUCCESS
 }

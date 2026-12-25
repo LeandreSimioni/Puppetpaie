@@ -8,29 +8,39 @@ ne calcule rien de tête et n'invente aucune valeur.
 `Documents\PuppetPaie`). Le programme, ci-dessous `moteur`, est `logiciel/linux/moteur` sous Linux, `logiciel/mac/moteur`
 sous macOS, `logiciel\puppetpaie.exe` sous Windows.
 
-**Demander.**
-- `moteur routes` : les routes, écran par écran (`--avance` : toutes ; `--json`). `moteur routes NOM` : la fiche d'une route
-  (sa charge, un exemple, ce qu'elle rend).
-- `echo '{"route":"NOM","charge":{…}}' | moteur route [--racine <dossier de la compagnie>] [--texte]`. `--texte` : ce que
-  l'écran montre, et chaque bouton avec sa commande, « → Bouton : NOM {charge} » : la jouer, c'est cliquer. Sans lui, la
-  réponse entière, en JSON. Un refus sort avec le code 1, une commande mal dite avec le code 2.
-- Fenêtre ouverte, c'est elle qui sert la route : la personne voit ce que tu changes, et tape son mot de passe dans la
-  fenêtre quand la réponse le demande ; tu recommences alors.
-- Les compagnies : `compagnies` (sans `--racine`) ; le `chemin` de chacune est le `--racine` de ses routes. Aucune :
-  `compagnie-ajouter`.
-- Engager quelqu'un : `trousse-des-cartes` (la carte neuve), `enregistrer-saisie`, `valider-engagement`.
-- Ce qui est à faire : `pour-demarrer`, `rappels`, `etat-du-mois`. Ce qui a été fait, et par qui :
-  `journal-des-gestes` ; lis-le avant de reprendre un travail.
+**Demander.** `echo '{"route":"NOM","charge":{…}}' | moteur route --racine <dossier de la compagnie> --texte`
 
-**Lire une réponse.** Un écran se rend toujours pareil :
-- `encarts` : ce qu'il faut savoir ; `rangs` : ses lignes (`titre`, `dit`, `pastille`) ; `tableaux` ; `replis` : ce qui se
-  déplie ;
-- un geste (`gestes`, `action`, `enregistrer`…) : son `libelle`, sa `route`, sa `charge` toute prête, et ses `cases` à y
-  ajouter, chacune sous sa `cle` (`dans` : le champ où elles vont toutes ; une fiche ou une carte : `changements`,
-  `[{"case": sa clé, "valeur": …}]`) ; `coches` : la part de ce qui est coché ; `puis` : la route de l'acte, après la première ;
-  `demande` : le mot de passe sera demandé ;
-- une case : `cle`, `libelle`, `forme`, `valeur`, `choix`, `aide` ; `choix.liste` : une longue liste, par la route `liste` ;
-  `i` : la route qui en dit plus, à appeler seulement si tu en as besoin.
+`--texte` rend ce que l'écran montre. Suis-le :
+- `→ Bouton : NOM {charge}` : la commande de ce bouton ; la jouer, c'est cliquer ;
+- `cle (Libellé) : valeur` : une case, et la clé qui la change ;
+- « Rien n'est écrit : à confirmer » : la même demande, avec la clé dite, l'écrit.
+
+Les compagnies : `compagnies {}` (sans `--racine`) ; le chemin de chacune est le `--racine` de ses routes. Aucune :
+`compagnie-ajouter`.
+
+**Les gestes courants.**
+- Où on en est : `mois {"mois":"2026-12"}`. Chaque ligne, chaque étape (DPAE, contrats, DSN, documents) a sa commande.
+- Ce qui est à faire : `rappels {}`, `pour-demarrer {}`. Ce qui a été fait, et par qui : `journal-des-gestes {}` ; lis-le avant de
+  reprendre un travail.
+- Les clés des salariés et des spectacles : `liste {"liste":"salaries"}`, `liste {"liste":"spectacles"}` (archivés :
+  `liste-spectacles {"archives":true}`).
+- Engager : `enregistrer-saisie {"mois":"2026-12","carte":{"neuve":"cddu_spectacle"},"changements":[{"case":"salarie","valeur":"SA CLÉ"},{"case":"spectacle","valeur":"SA CLÉ"},{"case":"lignes","valeur":[{"rubrique":"cachet","quantite":{"cachets":2},"taux":150,"dates":["2026-12-29","2026-12-30"]}]}]}`,
+  puis son bouton « Valider ».
+- Corriger un engagement : `enregistrer-saisie {"mois":"2026-12","carte":{"ecrite":SON ENGAGEMENT},"changements":[{"case":"ligne","valeur":{"geste":"taux","ligne":0,"taux":160}}]}`,
+  puis son bouton. Les autres gestes : `moteur routes enregistrer-saisie`.
+- Une fiche : `fiche {"nom":"salarie","cle":"SA CLÉ"}` ; la changer : `enregistrer-fiche {"nom":"salarie","cle":"SA CLÉ","changements":[{"case":"adresse_affichage","valeur":"…"}]}`.
+  La date d'où vaut un changement (`depuis`) se demande à la personne.
+
+Le reste, seulement si rien de cela ne suffit : `moteur routes` (les écrans ; `--avance` : toutes les routes),
+`moteur routes NOM` (la fiche d'une route : sa charge, un exemple, ce qu'elle rend).
+
+Un refus sort avec le code 1, une commande mal dite avec le code 2. Fenêtre ouverte, c'est elle qui sert la route : la
+personne voit ce que tu changes, et tape son mot de passe dans la fenêtre quand la réponse le demande ; tu recommences
+alors.
+
+**Sans `--texte`**, la réponse entière, en JSON : un geste y a sa `route`, sa `charge`, ses `cases` à y ajouter chacune sous sa
+`cle` (`dans` : le champ où elles vont toutes), `puis`, la route de l'acte après la première, `demande`, le mot de passe ; une
+case, sa `cle`, sa `valeur`, ses `choix` (`choix.liste` : par la route `liste`), son `aide` ; `i`, la route qui en dit plus.
 
 **Les règles.**
 - Le mot de passe du logiciel : la personne le tape, dans la fenêtre ou dans son terminal, jamais toi. Chaque acte réel
