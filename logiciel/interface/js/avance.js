@@ -957,7 +957,7 @@ function brancherLesCases(bloc, o = {}) {
     b.onclick = () => {
       const liste = b.parentElement;
       const avant = JSON.stringify(lireLaCase(liste));
-      b.before(b.previousElementSibling.content.cloneNode(true));
+      b.before(liste.querySelector(":scope > template").content.cloneNode(true));
       brancherLesCases(liste, o);
       if (JSON.stringify(lireLaCase(liste)) !== avant) changer(liste);
     };
@@ -967,6 +967,11 @@ function brancherLesCases(bloc, o = {}) {
   });
   bloc.querySelectorAll(".case-rangees.paragraphes").forEach(equiperLesTextes);
   poserLesCalendriers(bloc, o);
+}
+
+/** Combien de rangées de `liste` ne disent encore rien. */
+function rangeesVides(liste) {
+  return [...liste.querySelectorAll(":scope > .rangee > [data-rangee]")].filter((r) => rienDit(lireLesParties(r))).length;
 }
 
 /* ------------------------------------------------ les lignes de paie */

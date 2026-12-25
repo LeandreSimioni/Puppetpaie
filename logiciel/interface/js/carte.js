@@ -310,6 +310,8 @@ function dessinerLaCarte(div) {
   const finOuverte = !!rupture && places.imprevu.length > 0 && (!!div._finOuverte || !!(r && r.fin_ouverte));
   const ditParLaRoute = ceQueDitLaRoute(div);
   const avanceOuvert = div._avance != null ? div._avance : !!(ditParLaRoute && ditParLaRoute.avance_ouvert);
+  // Une rangée ajoutée et encore vide n'est écrite nulle part : elle reste quand la carte se redessine.
+  const vides = [...div.querySelectorAll(".case-rangees")].map((l) => [l.closest(".case").dataset.cle, rangeesVides(l)]);
   div.innerHTML = `
     ${r && r.faute ? `<div class="encart erreur">${echapper(r.faute)}</div>` : ""}
     <div class="e-cases">${cases(places.base)}</div>
@@ -324,6 +326,10 @@ function dessinerLaCarte(div) {
     <div class="etats"></div>`;
   poserLeTiret(div);
   brancherLesCases(div, { passes: (mois, salarie) => api(ROUTES_DES_CARTES.contrats_passes, { mois, salarie }) });
+  vides.forEach(([cle, n]) => {
+    const plus = div.querySelector(`.case[data-cle="${CSS.escape(cle)}"] [data-rangee-plus]`);
+    for (let i = 0; plus && i < n; i += 1) plus.onclick();
+  });
   brancherLesBulles(div, bullesOuvertes(div));
   // Une bulle qu'on ouvre lit ce que la convention fixe à sa rubrique.
   div.querySelectorAll(".bulle-i[data-bulle]").forEach((b) => b.addEventListener("click", () => bullesDeLaCarte(div)));
@@ -393,7 +399,7 @@ async function caseChangee(div, x) {
 }
 
 /** LA CASE DE LA CARTE `div` QU'UN REFUS NOMME (`a_part.cle` : `changements[i].valeur`, ou `changements[i].valeur[k].cle`
- *  pour la case `cle` de la ligne `k` d'un bloc de lignes ; `avant` : le rang dans la charge du premier de
+ *  pour la case `cle` de la ligne `k` d'un bloc de lignes, ou de la rangée `k` d'une case ; `avant` : le rang dans la charge du premier de
  *  `changements`) : elle garde ce qu'on a tapé, se marque, et dit pourquoi (sous sa ligne, ou sous la case). La page ne
  *  vérifie rien : elle montre la case que le moteur a nommée. Rend faux quand le refus ne nomme aucune case de la carte. */
 function marquerLaCaseRefuseeDeLaCarte(div, changements, avant, e) {
@@ -401,7 +407,8 @@ function marquerLaCaseRefuseeDeLaCarte(div, changements, avant, e) {
   const m = a && a.cle && a.detail ? /^changements\[(\d+)\]\.valeur(?:\[(\d+)\]\.([a-z_]+))?/.exec(a.cle) : null;
   const ch = m ? changements[+m[1] - avant] : null;
   if (!ch || typeof ch.case !== "string") return false;
-  if (m[2] === undefined) {
+  const lignes = div.querySelector(`.case-lignes[data-cle="${CSS.escape(ch.case)}"]`);
+  if (!lignes) {
     const bloc = div.querySelector(`.case[data-cle="${CSS.escape(ch.case)}"]`);
     if (!bloc || !bloc.querySelector(":scope > [data-case]")) return false;
     fautesDesCases(div, [{ cle: ch.case, anomalie: { gravite: "erreur", message: a.detail } }]);
@@ -409,8 +416,7 @@ function marquerLaCaseRefuseeDeLaCarte(div, changements, avant, e) {
     if (x.focus) x.focus();
     return true;
   }
-  const lignes = div.querySelector(`.case-lignes[data-cle="${CSS.escape(ch.case)}"]`);
-  const rangee = lignes ? [...lignes.querySelectorAll(".ligne-paie[data-ligne]")][+m[2]] : null;
+  const rangee = [...lignes.querySelectorAll(".ligne-paie[data-ligne]")][+m[2]];
   const x = rangee ? [...rangee.querySelectorAll("[data-case][data-cle]")].find((c) => (c.dataset.cles || c.dataset.cle).split(" ")[0] === m[3]) : null;
   if (!x) return false;
   x.classList.add("faute");

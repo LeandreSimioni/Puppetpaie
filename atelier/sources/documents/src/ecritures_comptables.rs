@@ -312,9 +312,8 @@ impl PartsDuJournal {
     }
 }
 
-/// LE SALARIE TEL QUE LE JOURNAL LE NOMME, « NOM Prénom » : le nom declare, sans accent. Hors du FEC, aucune notice deposee
-/// (`atelier/reference/sources/formats-comptables/`) ne dit qu'un logiciel de comptable lit les accents, et les libelles
-/// courts que la compagnie a valides se retrouvent par ce texte (`libelles_courts`).
+/// LE SALARIE TEL QUE LE JOURNAL LE NOMME, « NOM Prénom » : son nom declare, qui n'a pas d'accent, et son prenom d'usage.
+/// Les libelles courts que la compagnie a valides se retrouvent par ce texte (`libelles_courts`).
 fn au_journal(fiche: &droit::fiche::ChampsSalarie) -> String {
     [fiche.nom.portee(), fiche.prenom_affichage.portee().or(fiche.prenom.portee())].into_iter().flatten().collect::<Vec<_>>().join(" ")
 }
