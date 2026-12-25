@@ -1572,7 +1572,7 @@ body[data-copie="1"] .bandeau { background: repeating-linear-gradient(135deg,
 .kase.gris .etape-rond { border-color: var(--bord); color: var(--discret); }
 .kase.gris .quoi { color: var(--discret); }
 /* sur le côté, la place manque : le nom de l'étape est déjà dans la grande case ; restent le compte et l'échéance. */
-.kase.cote .ligne1, .kase.cote .etape-rond { display: none; }
+.kase.cote .ligne1, .kase.cote:not(.vert) .etape-rond { display: none; }
 .kase.cote { gap: calc(var(--pas) / 2); }
 /* en attente : à gauche, notre part, faite, la coche et le nom dessous, à la largeur de son contenu ; à droite, ce
    qu'on attend, de sa couleur (`--attendu`). Le trait qui arrive au milieu de la case tombe dans cette moitié. */

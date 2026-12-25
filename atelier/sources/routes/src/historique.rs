@@ -256,9 +256,15 @@ fn ecran_de_l_historique(ctx: &Contexte, c: &ChargeDeLEcran) -> R<EcranDeLHistor
             reste.push(ligne_de_la_partie(PartieDeLHistorique::Annees, dit, None)?);
         }
     }
-    for (partie, sa_ligne) in [(PartieDeLHistorique::Corrections, les_corrections(ctx)?), (PartieDeLHistorique::TropPercus, les_trop_percus(ctx, compagnie)?)] {
-        if !sa_ligne.rangs.is_empty() {
-            reste.push(ligne_de_la_partie(partie, sa_ligne.dit, sa_ligne.pastille)?);
+    // Une partie qui ne se lit pas le dit sur sa ligne, et ne ferme pas les autres.
+    for (partie, lue) in [(PartieDeLHistorique::Corrections, les_corrections(ctx)), (PartieDeLHistorique::TropPercus, les_trop_percus(ctx, compagnie))] {
+        match socle::echec::ou_son_refus(lue)? {
+            Ok(lue) if lue.rangs.is_empty() => {}
+            Ok(lue) => reste.push(ligne_de_la_partie(partie, lue.dit, lue.pastille)?),
+            Err(e) => {
+                let titre = socle::liste::ListeFermee::libelle(&partie)?.to_string();
+                reste.push(RangDeLEcran { pastille: Some(a_relire()), redire: crate::redire::demande_du_refus(&e), ..RangDeLEcran::dit(titre, vec![e.phrase]) });
+            }
         }
     }
     reste.push(RangDeLEcran::qui_deplie(
@@ -298,13 +304,18 @@ struct LignesDeLaPartie {
     pastille: Option<socle::ecran::Pastille>,
 }
 
-/// Les corrections, par mois d'origine ; une valeur a saisir de nouveau laisse son refus sur leur ligne, avec le geste
-/// qui ouvre la demande.
+/// La pastille de ce qui ne se lit pas.
+fn a_relire() -> socle::ecran::Pastille {
+    socle::ecran::Pastille::de(socle::ecran::EtatDEcran::Refuse, "à relire")
+}
+
+/// Les corrections, par mois d'origine ; celle qui ne se lit pas laisse son refus sur leur ligne, avec le geste qui ouvre
+/// la demande d'une valeur a saisir de nouveau.
 fn les_corrections(ctx: &Contexte) -> R<LignesDeLaPartie> {
     let (dites, attendent) = regularisations(ctx)?;
     let combien: usize = dites.corrections.iter().map(|c| c.corrections.len()).sum();
     let a_porter = dites.corrections.iter().flat_map(|c| &c.corrections).filter(|x| !x.portee).count();
-    let mut pastille = (!attendent.is_empty()).then(|| socle::ecran::Pastille::de(socle::ecran::EtatDEcran::Refuse, "à relire"));
+    let mut pastille = (!attendent.is_empty()).then(a_relire);
     let mut rangs: Vec<RangDeLHistorique> = Vec::new();
     for e in attendent {
         let redire = crate::redire::demande_du_refus(&e);
@@ -336,7 +347,7 @@ fn les_trop_percus(ctx: &Contexte, compagnie: &engagement::variables::VariablesD
     let mut pastille = None;
     let mut rangs: Vec<RangDeLHistorique> = Vec::new();
     if !non_lus.is_empty() {
-        pastille = Some(socle::ecran::Pastille::de(socle::ecran::EtatDEcran::Refuse, "à relire"));
+        pastille = Some(a_relire());
         rangs.push(RangDeLEcran { pastille: pastille.clone(), ..RangDeLEcran::dit("Ce qui ne se lit pas".into(), non_lus) });
     }
     for t in trop_percus {
@@ -478,7 +489,7 @@ struct CorrectionDite {
 
 /// La route `regularisations` : par mois d'origine, les corrections que la page montre
 /// (`crate::regularisation::corrections_du_mois`) : celles deja portees par la DSN d'un mois suivant, puis celles a porter.
-/// Une correction qui attend une valeur a saisir de nouveau, ou dont la paie partie ne se lit plus, se met de cote, avec son refus ; les autres se rendent.
+/// Une correction qui ne se lit pas se met de cote, avec son refus ; les autres se rendent.
 fn regularisations(ctx: &Contexte) -> R<(Regularisations, Vec<Echec>)> {
     let (mut out, mut attendent) = (Vec::new(), Vec::new());
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);

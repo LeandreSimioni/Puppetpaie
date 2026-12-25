@@ -375,8 +375,7 @@ impl Correction {
 }
 
 /// LES CORRECTIONS D'UN MOIS (`corrections_du_mois`) : celles a porter, celles deja portees, et le refus de chaque salarie
-/// dont la correction attend une valeur a saisir de nouveau, ou se compare a une paie partie qui ne se lit plus
-/// (`attend`) : il ne ferme pas celles des autres.
+/// dont la correction ne se lit pas (`attend`) : il ne ferme pas celles des autres.
 #[derive(Default)]
 pub(crate) struct CorrectionsDuMois {
     pub(crate) a_porter: Vec<Correction>,
@@ -384,12 +383,13 @@ pub(crate) struct CorrectionsDuMois {
     pub(crate) attendent: Vec<(Option<droit::contexte::IdSalarie>, socle::echec::Echec)>,
 }
 
-/// LE REFUS `e` D'UNE CORRECTION DE L'ENGAGEMENT `o` : il reste sur elle, une fois (`CorrectionsDuMois::attendent`), quand une
-/// valeur se saisit de nouveau ou que la paie partie ne se lit plus (il nomme alors le contrat) ; autrement il remonte.
+/// LE REFUS `e` D'UNE CORRECTION DE L'ENGAGEMENT `o` : il reste sur elle, une fois (`CorrectionsDuMois::attendent`), quand il
+/// dit un manque (`Echec::dit_un_manque`), et nomme le contrat, sauf d'une valeur a saisir de nouveau, que sa phrase situe
+/// deja ; une panne remonte.
 fn attend(ctx: &Contexte, o: &engagement::stock::Objet, e: socle::echec::Echec, attendent: &mut Vec<(Option<droit::contexte::IdSalarie>, socle::echec::Echec)>) -> R<()> {
     let e = match e.classe {
         Some(Classe::ValeurARedire) => e,
-        Some(Classe::PaiePartieIllisible) => e.reformuler(|p| format!("{} : {}", engagement::etats::qui_de(ctx, o), p)),
+        _ if e.dit_un_manque() => e.reformuler(|p| format!("{} : {}", engagement::etats::qui_de(ctx, o), p)),
         _ => return Err(e.reclasser(Classe::MoisNonRegularisable)),
     };
     if !attendent.iter().any(|(_, x)| x.phrase == e.phrase) {
@@ -419,8 +419,10 @@ pub(crate) fn corrections_du_mois(ctx: &Contexte, compagnie: &engagement::variab
                 continue;
             }
         };
-        let apres = c.valide.paie(ctx, compagnie, &data, c.rang)?;
-        a_porter.push(avant_apres(mois, declarees.last().map(|x| &x.paie), &apres)?);
+        match c.valide.paie(ctx, compagnie, &data, c.rang).and_then(|apres| avant_apres(mois, declarees.last().map(|x| &x.paie), &apres)) {
+            Ok(correction) => a_porter.push(correction),
+            Err(e) => attend(ctx, c.valide.objet(), e, &mut attendent)?,
+        }
     }
     // UN ENGAGEMENT RETIRE que la derniere DSN de ce mois a declare actif : la DSN qui porte annule ce qui a ete declare
     // pour lui, et rien ne le remplace (`engagement::etats::annulations_dues`, la meme selection que la DSN).

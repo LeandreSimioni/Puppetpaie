@@ -1799,7 +1799,7 @@ fn declaration_de_la_correction(ctx: &Contexte, compagnie: &VariablesDeLaCompagn
             porteurs.insert(c.salarie, par);
         }
     }
-    // Une correction qui attend une valeur a saisir de nouveau reste a porter.
+    // Une correction qui ne se lit pas reste a porter.
     for salarie in a_porter.iter().map(|c| &c.salarie).chain(attendent.iter().filter_map(|(s, _)| s.as_ref())) {
         porteurs.remove(salarie);
     }
