@@ -299,7 +299,7 @@ fn une_dsn_ajoutee_apres_les_bulletins_finit_en_un_import() {
     importer();
     assert!(a_dire().is_empty(), "la DSN ajoutee dit la nature des permanents du premier coup");
     let encore = importer();
-    assert!(encore["encarts"].to_string().contains("tout est déjà là"), "un import de plus ne trouve rien a faire : {}", encore["encarts"]);
+    assert!(encore["phrase"].to_string().contains("Rien de neuf à importer"), "un import de plus ne trouve rien a faire : {}", encore["phrase"]);
 }
 
 /// Le contrat d'un permanent paye le dernier mois repris continue : sa nature se dit avec la date de debut et le numero

@@ -142,7 +142,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
             };
             let combien = lu.tri.fichiers.iter().filter(|f| matches!(f.sort, import::reponse::Sort::Repris | import::reponse::Sort::LibelleInconnu)).count();
             let titre = match (lu.rien_a_faire, combien) {
-                (true, _) => "Rien de neuf à importer".to_string(),
+                (true, _) => crate::ouverture::phrases::IMPORT_RIEN.to_string(),
                 (false, 0) => "À importer".to_string(),
                 (false, n) => format!("{} à importer", socle::ecran::compte(n, "fichier", "fichiers")),
             };
@@ -1413,7 +1413,7 @@ fn le_compte_rendu(ctx: &Contexte, mut ecran: EcranDeLImport, mut lu: Importatio
             clot("Repris", format!("{} écrit{} dans la compagnie.", socle::ecran::compte(n, "fichier", "fichiers"), if n > 1 { "s" } else { "" }));
             vec![crate::ouverture::phrases::IMPORT_COPIES.to_string()]
         }
-        // Le titre de la boite le dit.
+        // Le titre de la boite, ou la phrase de l'import, le dit (`IMPORT_RIEN`).
         (_, true) => Vec::new(),
         (false, false) => vec![lu.reprendre.clone()],
     };

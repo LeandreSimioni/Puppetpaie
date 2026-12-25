@@ -120,6 +120,7 @@ pub(crate) mod phrases {
     pub(crate) const IMPORT_NATURES: &str = "Un bulletin de paie ne dit pas si le contrat est un CDI ou un CDD ; la DSN déposée du même mois pourrait le dire. Sinon, dites-le pour chacun : la DSN et les documents de fin de contrat en dépendent.";
     pub(crate) const IMPORT_NUMERO: &str = "Le numéro du contrat : la rubrique S21.G00.40.009 de sa dernière DSN.";
     pub(crate) const IMPORT_QUOTITE: &str = "La durée du travail, en heures par mois : la rubrique S21.G00.40.013 de la DSN.";
+    pub(crate) const IMPORT_RIEN: &str = "Rien de neuf à importer";
     pub(crate) const IMPORT_COPIES: &str = "Les fichiers lus sont copiés dans l'historique de la compagnie ; gardez-les aussi dans le dossier d'import : une version suivante du logiciel pourra en lire davantage.";
 }
 

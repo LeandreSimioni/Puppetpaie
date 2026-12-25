@@ -1120,11 +1120,18 @@ pub(crate) fn importer(ctx: &Contexte, choisie: Option<&crate::import::Entrepris
     };
     reponse.dire();
     let b = &reponse.bulletins;
+    let repris = match reponse.rien_a_faire {
+        true => crate::ouverture::phrases::IMPORT_RIEN.to_string(),
+        false => format!(
+            "Repris : {}, {} ; fiches écrites : {}",
+            socle::ecran::compte(e.contrats, "contrat", "contrats"),
+            socle::ecran::compte(b.paies_nouvelles + b.paies_completees, "bulletin", "bulletins"),
+            if fiches.is_empty() { "aucune".to_string() } else { fiches.join(", ") }
+        ),
+    };
     reponse.phrase = socle::phrase!(
-        "Repris : {}, {} ; fiches écrites : {}.{}{}{}{}{}",
-        socle::ecran::compte(e.contrats, "contrat", "contrats"),
-        socle::ecran::compte(b.paies_nouvelles + b.paies_completees, "bulletin", "bulletins"),
-        if fiches.is_empty() { "aucune".to_string() } else { fiches.join(", ") },
+        "{}.{}{}{}{}{}",
+        repris,
         de_cote,
         archives,
         titres,

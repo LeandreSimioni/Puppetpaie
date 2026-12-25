@@ -881,7 +881,7 @@ fn la_fictive_de_l_hotel_de_bourgogne_tient_son_annee_et_se_livre() {
     // sans terme, et 3 paies de decembre « completees ») : le contrat d'un permanent s'atteste mois par mois, et la paie
     // du mois porte ce que son bulletin compte.
     let apercu = outils::reussi(&outils::route(&racine, "importation-apercu", json!({}), jour)).clone();
-    assert!(apercu["encarts"].to_string().contains("tout est déjà là"), "{}", apercu["encarts"]);
+    assert_eq!(apercu["titre"], json!("Rien de neuf à importer"), "{}", apercu);
     // UN INTERMITTENT D'UNE COMPAGNIE QUI EMPLOIE DES PERMANENTS NE VOIT RIEN D'UN PERMANENT (le bug : Molière et Talma, en
     // CDDU, voyaient les cases d'un salarie au mois) ; une permanente voit ce que la grille de son metier lit (le bug :
     // Champmesle, CDI, ADM020, groupe 4 de la CCNEAC, ne voyait pas son echelon, que son minimum exige : art. X.4.1).
