@@ -1714,15 +1714,19 @@ pub fn jj(iso: &str) -> String {
     }
 }
 
-/// « NOM Prenom ».
+/// LE SALARIE TEL QU'UN ETAT L'IMPRIME, comme l'ecran le nomme (`ChampsSalarie::nomme` : « CHAMPMESLÉ Hortense »).
 pub fn qui(fiche: &droit::fiche::FicheSalarie) -> R<String> {
     fiche.nom.exigee(fiche, droit::fiche::CaseSalarie::Nom)?;
     Ok(qui_souple(fiche))
 }
 
-/// Le « qui » d'une fiche qui n'a peut-etre pas de nom : le nom et le prenom (`prenom_affichage`, sinon `prenom`) qu'elle
-/// dit.
+/// Le « qui » d'une fiche qui n'a peut-etre pas de nom : vide si elle n'en dit aucun.
 pub fn qui_souple(fiche: &droit::fiche::ChampsSalarie) -> String {
-    [fiche.nom.portee(), fiche.prenom_affichage.portee().or(fiche.prenom.portee())].into_iter().flatten().collect::<Vec<_>>().join(" ")
+    fiche.nomme().into_iter().collect()
+}
+
+/// CE QUI RANGE DES NOMS DANS L'ORDRE ALPHABETIQUE : le nom sans ses accents (« ÉTIENNE » entre « DURAND » et « FERRAND »).
+pub fn au_rang(nom: &str) -> String {
+    socle::texte::ascii_nfkd(nom)
 }
 

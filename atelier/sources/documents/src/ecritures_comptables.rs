@@ -123,7 +123,7 @@ pub fn ecritures_du_mois(ctx: &Contexte, compagnie: &engagement::variables::Vari
     let mut du_mois = PartsDuJournal::vides();
     let mut ecarts: Vec<(String, PartsDuJournal)> = Vec::new();
     for p in &paies {
-        let nom = crate::tableaux_export::qui_souple(p.salarie());
+        let nom = au_journal(p.salarie());
         let etiquette = p.ecart().map(|e| format!("écart — {}, {}", e.mois_origine.libelle(socle::mois::Graphie::Accentuee), nom));
         match de_la_paie(ctx, plan, p, &orgs, &exoneres) {
             Ok(parts) => match etiquette {
@@ -312,12 +312,20 @@ impl PartsDuJournal {
     }
 }
 
+/// LE SALARIE TEL QUE LE JOURNAL LE NOMME, « NOM Prénom » : le nom declare, sans accent. Hors du FEC, aucune notice deposee
+/// (`atelier/reference/sources/formats-comptables/`) ne dit qu'un logiciel de comptable lit les accents, et les libelles
+/// courts que la compagnie a valides se retrouvent par ce texte (`libelles_courts`).
+fn au_journal(fiche: &droit::fiche::ChampsSalarie) -> String {
+    [fiche.nom.portee(), fiche.prenom_affichage.portee().or(fiche.prenom.portee())].into_iter().flatten().collect::<Vec<_>>().join(" ")
+}
+
 /// CE QU'UNE PAIE DU MOIS PORTE AU JOURNAL (`PartsDuJournal`), ou le refus qui la laisse hors du journal, avec sa
 /// phrase et, a part, la page du plan comptable ou ajouter le compte qui manque : `ecritures_du_mois`.
 fn de_la_paie(ctx: &Contexte, plan: &Plan, p: &engagement::etats::PaieDuMois, orgs: &droit::organismes::Organismes, exoneres: &engagement::taxe_apprentissage::MoisExoneresDeTaxe) -> R<PartsDuJournal> {
     let zero = Montant::ZERO;
     // Le salarie, tel que ses lignes le nomment (son nom est exige).
-    let qui = crate::tableaux_export::qui(p.salarie())?;
+    p.salarie().nom.exigee(p.salarie(), droit::fiche::CaseSalarie::Nom)?;
+    let qui = au_journal(p.salarie());
     // LE PRELEVEMENT A LA SOURCE : celui du bulletin (`prelevement::des_paies`, la meme lecture, la meme position), retenu sur
     // le net et du a la DGFiP (compte 4421 « Prelevements a la source (Impot sur le revenu) » du plan
     // comptable general, atelier/reference/sources/plan-comptable-general/LISEZ-MOI.md), tel que la paie le porte. Le PAS d'un

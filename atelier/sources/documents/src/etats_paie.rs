@@ -33,7 +33,7 @@ use crate::plan_comptable::{EtatDExport, FormatDExport, LogicielComptable, Regro
 use engagement::etats::{PaieDuMois, RemunerationDuMois};
 use engagement::variables::{variables_de_la_compagnie, VariablesDeLaCompagnie};
 use crate::tableaux_export::{
-    ecrire as ecrire_tableau, format_possible, jj, libelle_mois, qui, refus, sans_mois, section_du_mois, sections_de, totaliser, colonne as C, ColonneDEtat, ColonneDeMontant, ColonneDeTexte, Ligne,
+    au_rang, ecrire as ecrire_tableau, format_possible, jj, libelle_mois, qui, refus, sans_mois, section_du_mois, sections_de, totaliser, colonne as C, ColonneDEtat, ColonneDeMontant, ColonneDeTexte, Ligne,
     Section, Tableau, FORMATS_TABLEAU, R, TOTAL_GENERAL,
 };
 
@@ -690,16 +690,17 @@ fn grouper(lignes: &[LigneLivre], regroupement: RegroupementDEtat) -> R<Vec<Grou
     let dedans = |l: &LigneLivre| -> (String, String, Option<engagement::numeros::NumeroContrat>) {
         match regroupement {
             RegroupementDEtat::Salarie => (l.mois.to_string(), l.spectacle.clone(), l.contrat.clone()),
-            RegroupementDEtat::Mois => (l.salarie.clone(), l.spectacle.clone(), l.contrat.clone()),
-            RegroupementDEtat::Spectacle | RegroupementDEtat::Organisme => (l.mois.to_string(), l.salarie.clone(), l.contrat.clone()),
+            RegroupementDEtat::Mois => (au_rang(&l.salarie), l.spectacle.clone(), l.contrat.clone()),
+            RegroupementDEtat::Spectacle | RegroupementDEtat::Organisme => (l.mois.to_string(), au_rang(&l.salarie), l.contrat.clone()),
         }
     };
-    let mut paquets: BTreeMap<(Option<Mois>, String), Vec<LigneLivre>> = BTreeMap::new();
+    let mut paquets: BTreeMap<(Option<Mois>, String, String), Vec<LigneLivre>> = BTreeMap::new();
     for l in lignes {
-        paquets.entry(cle(l)).or_default().push(l.clone());
+        let (m, k) = cle(l);
+        paquets.entry((m, au_rang(&k), k)).or_default().push(l.clone());
     }
     let mut out = Vec::new();
-    for ((m, k), mut v) in paquets {
+    for ((m, _, k), mut v) in paquets {
         v.sort_by_cached_key(|l| dedans(l));
         let refs: Vec<&LigneLivre> = v.iter().collect();
         let totaux = Totaux::des(&refs);
@@ -1081,9 +1082,9 @@ fn annee_de(m: Mois) -> String {
     format!("{:04}", m.annee())
 }
 
-/// Les cles tri : un tuple de textes.
+/// Les cles tri : un tuple de textes (`au_rang`).
 fn cle_tri(l: &Ligne, cles: &[ColonneDeTexte]) -> Vec<String> {
-    cles.iter().map(|c| l.texte(*c)).collect()
+    cles.iter().map(|c| au_rang(&l.texte(*c))).collect()
 }
 
 // =========================================================== 1. le livre de paie detaille
@@ -1101,7 +1102,7 @@ pub fn livre_detaille(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         for (i, paie) in paies.iter().enumerate() {
             ordre.push((qui(paie.salarie())?, paie.engagement().numero.clone(), i));
         }
-        ordre.sort_by(|a, b| (&a.0, &a.1).cmp(&(&b.0, &b.1)));
+        ordre.sort_by_cached_key(|x| (au_rang(&x.0), x.1.clone()));
         for (nom, numero, i) in ordre {
             let paie = &paies[i];
             let titre = titre_spectacle(paie);
@@ -1409,7 +1410,7 @@ fn virements_du_mois<'l>(lignes: &[&'l AVerser]) -> Vec<Virement<'l>> {
     for v in out.iter_mut() {
         v.paies.sort_by_key(|l| l.contrat.clone());
     }
-    out.sort_by_cached_key(|v| (v.paies[0].salarie.clone(), v.paies[0].verse_le, v.paies[0].contrat.clone()));
+    out.sort_by_cached_key(|v| (au_rang(&v.paies[0].salarie), v.paies[0].verse_le, v.paies[0].contrat.clone()));
     out
 }
 
@@ -1923,7 +1924,7 @@ pub fn heures_et_cachets(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         t.avertissements.push(vide);
     }
     t.mois = lignes.iter().filter_map(|l| l.mois(C::Mois)).collect::<BTreeSet<_>>().into_iter().collect();
-    t.sections = sections_de(lignes, |l| (l.texte(C::Salarie), l.texte(C::CleSalarie)), |k| Ok(k.0.clone()), Some(&|l| cle_tri(l, &[C::Mois, C::Debut, C::Contrat])))?;
+    t.sections = sections_de(lignes, |l| (au_rang(&l.texte(C::Salarie)), l.texte(C::CleSalarie), l.texte(C::Salarie)), |k| Ok(k.2.clone()), Some(&|l| cle_tri(l, &[C::Mois, C::Debut, C::Contrat])))?;
     t.colonnes = vec![
         C::Mois.colonne(),
         C::Salarie.colonne(),
