@@ -382,11 +382,12 @@ fn le_contrat_d_usage_reimporte_de_puppetpaie_continue_au_mois_suivant() {
     assert_eq!(route("enregistrer-saisie", json!({"mois": "2026-11", "carte": {"ecrite": fuller}, "changements": [{"case": "salarie", "valeur": "FULLER"}]}))["ok"], json!(false));
     assert_eq!(route("modifier-engagement", json!({"mois": "2026-11", "engagement": fuller, "confirme": false, "jour": null}))["ok"], json!(false));
     assert_eq!(route("retirer-engagement", json!({"mois": "2026-11", "engagement": fuller, "confirme": false}))["ok"], json!(false));
-    // Le mois importe le dit des l'ouverture, et une carte neuve ne s'y ecrit pas.
-    assert!(reussi(&route("saisie", json!({"mois": "2026-11"})))["ferme_aux_neufs"].is_string());
+    // Le mois importe dit ce qu'il faut savoir avant d'y ajouter un engagement, et le prend.
+    assert!(reussi(&route("saisie", json!({"mois": "2026-11"})))["importes_avis"].is_string());
     let neuve = json!({"mois": "2026-11", "carte": {"neuve": "cddu_spectacle"}, "changements": [{"case": "salarie", "valeur": "FULLER"}, {"case": "lignes", "valeur": [{"rubrique": "cachet", "quantite": {"cachets": 1}, "taux": 150, "lieu": null, "dates": ["2026-11-25"], "planning": []}]}]});
-    assert_eq!(route("enregistrer-saisie", neuve)["ok"], json!(false));
     assert_eq!(engagements_ecrits(&racine), avant);
+    let ecrite = reussi(&route("enregistrer-saisie", neuve)).clone();
+    assert!(reussi(&route("retirer-engagement", json!({"mois": "2026-11", "engagement": ecrite["engagement"], "confirme": true}))).is_object());
 
     // Decembre se paie ici : le contrat s'y reprend avec son numero et ses dates.
     for f in ["entreprise.json", "organismes.json"] {
@@ -395,7 +396,7 @@ fn le_contrat_d_usage_reimporte_de_puppetpaie_continue_au_mois_suivant() {
         std::fs::copy(banc.join("config").join(f), cible).unwrap();
     }
     let decembre = reussi(&route("saisie", json!({"mois": "2026-12"}))).clone();
-    assert_eq!((decembre["importes"].clone(), decembre["ferme_aux_neufs"].clone()), (Value::Null, Value::Null));
+    assert_eq!((decembre["importes"].clone(), decembre["importes_avis"].clone()), (Value::Null, Value::Null));
     let r = reussi(&route("contrats-en-cours", json!({"mois": "2026-12"}))).clone();
     let c = &r["contrats"][0];
     assert_eq!((c["contrat"]["du"].clone(), c["contrat"]["au"].clone(), c["numero"].clone()), (json!("2026-11-20"), json!("2026-12-03"), json!("FU1.26.01")), "{}", r);

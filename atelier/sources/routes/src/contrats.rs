@@ -698,18 +698,18 @@ fn retour_signe<'a>(lignes: &'a [journal::Ligne], p: &engagement::departs::Papie
     lignes.get(p.ligne)?.signature()?.retours.iter().rev().find(|d| d.salarie == *salarie && d.numero.as_ref() == numero && d.avenant == p.avenant && d.recu)
 }
 
-/// Pourquoi rien ne part se faire signer, et ou poser ce qui manque : la signature de l'employeur.
-const SANS_SIGNATURE: &str = concat!("Pour envoyer un contrat à signer, posez la signature de l'employeur dans ", droit::page!(Identite), ".");
+/// Ce qui part se faire signer sans la signature de l'employeur : ce que dit le texte, et ou la poser.
+const SANS_SIGNATURE: &str = concat!("Elle n'est pas posée : le papier partira sans elle. Un CDD est « établi par écrit » (code du travail, art. L1242-12). Elle se pose dans ", droit::page!(Identite), ".");
 
 /// LA SIGNATURE DE L'EMPLOYEUR EST POSEE : le fichier que porte chaque contrat et chaque avenant qui part
-/// (`documents::contrat::description`, `documents::bulletin::identite_de`). Le logo est facultatif ; elle, non : sans elle,
-/// rien ne part se faire signer (`demander_signature`), et `signature-apercu` et `avenant-apercu` n'en ouvrent pas le
-/// geste. Imprime, un contrat se signe a la main. Un disque qui ne repond pas est une erreur, pas une signature absente.
+/// (`documents::contrat::description`, `documents::bulletin::identite_de`). Sans elle, un
+/// papier part quand meme, et `signature-apercu` et `avenant-apercu` le disent (`encart_sans_signature`). Imprime, un
+/// contrat se signe a la main. Un disque qui ne repond pas est une erreur, pas une signature absente.
 pub(crate) fn signature_posee(ctx: &Contexte) -> R<bool> {
     Ok(documents::bulletin::identite_de(&ctx.gabarits(), documents::SorteDImage::Signature.nom())?.is_some())
 }
 
-/// L'encart qui dit pourquoi aucun envoi a la signature n'est ouvert.
+/// L'encart d'un envoi a la signature qui partirait sans celle de l'employeur.
 fn encart_sans_signature() -> Encart {
     Encart::de(socle::ecran::EtatDEcran::AFaire, "Signature de l'employeur", SANS_SIGNATURE)
 }
@@ -1092,7 +1092,7 @@ pub(crate) struct Revenue {
 /// enregistre, avec ce que ce geste avertit. Refus : un contrat sans engagement valide, une version qu'il n'a pas ou qui
 /// ne garde pas sa saisie, un mois ou elle n'a pas de carte ; rien n'est ecrit.
 fn revenir_a_la_version(ctx: &Contexte, c: ChargeRevenir) -> R<Revenue> {
-    crate::mois::avant_d_ecrire(ctx, c.mois)?;
+    crate::mois::refuser_si_clos(ctx, c.mois)?;
     let v = valide_du_vise(ctx, &c.salarie, &c.numero)?;
     let nom = ctx.nomme(&c.salarie);
     let version = v.version_numero(c.version).ok_or_else(|| refus(format!("Le contrat {} de {} n'a pas de version {}. Rien n'est écrit.", c.numero, nom, c.version)))?;
@@ -1447,10 +1447,6 @@ fn avenant_dit(numero: Option<NumeroDAvenant>) -> String {
 /// RAPPEL, l'etat des contrats du mois (`signature-apercu`, lu au journal) le dit, piece par piece : un contrat ou un
 /// avenant qu'un courriel a deja demande ; la phrase les nomme.
 pub(crate) fn demander_signature(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeSignature, motdepasse: Option<socle::secret::Secret>, ouvrir: Ouvrir) -> R<SignaturesDemandees> {
-    // Une copie d'un papier deja parti porte la signature qu'il avait.
-    if !c.seulement_des_renvois() && !signature_posee(ctx)? {
-        return Err(refus(format!("{} Rien n'est parti.", SANS_SIGNATURE)));
-    }
     // Sans boite courriel, ce qui l'ouvre dit ou la poser, avant tout mot de passe.
     if !crate::ouverture::boite_liee(ctx)? {
         ouvrir()?;
@@ -1704,8 +1700,6 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
     let g = m.globales()?;
     let demandes_par_courriel = etats::contrats_demandes_par_courriel(&departs);
     let boite_liee = crate::ouverture::boite_liee(ctx)?;
-    // Sans la signature de l'employeur, rien ne part se faire signer : ni le depart, ni la relance (`demander_signature`).
-    let signee = signature_posee(ctx)?;
     let mut contrats = Vec::new();
     let mut plus_a_signer: Vec<String> = Vec::new();
     // Ce que l'ecran montre de chaque contrat (son rang), et ce qu'ont tous les contrats
@@ -1893,10 +1887,10 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
             nom,
         });
     }
-    // EN TETE DE LA BOITE, ce qui ne va pas : sans signature de l'employeur, pourquoi rien ne part se faire signer, et ou la
-    // poser ; ce qui empeche de lire les contrats ; un avenant parti qui n'attend plus ; aucun contrat ce mois-ci.
+    // EN TETE DE LA BOITE, ce qui ne va pas : la signature de l'employeur qui manque, et ou la poser ; ce qui empeche de lire les contrats ; un avenant parti qui n'attend plus ; aucun contrat ce mois-ci.
     use socle::ecran::EtatDEcran;
-    let signature = (boite_liee && !signee).then(encart_sans_signature);
+    let a_signer = !tout.contrats.is_empty() || !tout.avenants.is_empty();
+    let signature = (boite_liee && a_signer && !signature_posee(ctx)?).then(encart_sans_signature);
     let a_envoyer = contrats.iter().any(|c| c.a_envoyer);
     let mut encarts: Vec<Encart> = signature.into_iter().collect();
     encarts.extend(en_tete.into_iter().chain(plus_a_signer).map(|x| Encart::de(EtatDEcran::Information, "", x)));
@@ -1909,10 +1903,9 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
     let charge_des_contrats = ChargeSignature { avenants: Some(coches.avenants.clone()), renvois: Some(coches.renvois.clone()), ..ChargeSignature::des_contrats(mois, coches.contrats.clone()) };
     let des_coches = [crate::declaration::cle!(ChargeSignature, contrats), crate::declaration::cle!(ChargeSignature, avenants), crate::declaration::cle!(ChargeSignature, renvois)];
     // UN BOUTON N'EST LA QUE S'IL A SUR QUOI AGIR : un papier de la liste qui a une part dans ses cases.
-    let a_signer = !tout.contrats.is_empty() || !tout.avenants.is_empty();
-    // L'envoi est pret : la boite et la signature de l'employeur sont posees. Sinon le bouton est la quand meme, et la route
-    // refuse en disant ce qui manque et ou le poser (`demander_signature`), sans demander de mot de passe.
-    let pret = boite_liee && (signee || !a_signer);
+    // Sans boite courriel, le bouton est la quand meme, et la route dit ou la poser (`demander_signature`), sans demander de
+    // mot de passe.
+    let pret = boite_liee;
     let contrats_du_bas = |g: GesteDesContrats| g.parmi(ChargeDeLaBoite::Contrats);
     let mut gestes: Vec<GesteDeLaBoite> = Vec::new();
     if a_signer || !tout.renvois.is_empty() {
@@ -1974,9 +1967,9 @@ pub(crate) fn avenant_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
     // quand quelque chose change et que la boite courriel est posee (sans elle, il s'imprime avec les contrats) ; le
     // contrat refait, de plus, quand il n'a pas commence. L'avenant part avec la date d'effet que l'apercu propose, que
     // sa case laisse changer ; le mois de l'ecran dit QUEL contrat du jour (`avenant_neuf`).
-    // Sans la signature de l'employeur, aucun envoi ne s'ouvre, et l'encart dit pourquoi (`demander_signature`).
+    // Sans la signature de l'employeur, l'encart le dit, et l'avenant part quand meme.
     let sans_signature = !brut.modifications.is_empty() && brut.boite_liee && !signature_posee(ctx)?;
-    let (envoyer, cases) = if brut.modifications.is_empty() || !brut.boite_liee || sans_signature {
+    let (envoyer, cases) = if brut.modifications.is_empty() || !brut.boite_liee {
         (None, Vec::new())
     } else {
         let avenant = AvenantVoulu { salarie: c.salarie.clone(), debut: c.debut, numero: c.numero.clone(), mois: c.mois, effet: Some(brut.effet) };

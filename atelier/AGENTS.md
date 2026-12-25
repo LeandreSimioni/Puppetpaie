@@ -74,7 +74,7 @@ geste), puis la graisse (taux, imports, fonctions avancées).
   sans recalcul. L'engagement ne lit pas le journal ; le moteur le lit une fois par geste (`envois::journal::lu`) ; le
   numéro du contrat est la clé de ce qui est parti.
 - **Une carte écrit l'engagement de son salarié, et lui seul.** Le mois n'est jamais une unité d'écriture ; un mois importé
-  ne reçoit pas d'engagement neuf. **Le métier appartient à l'engagement, pas au salarié** : on peut être chef technicien
+  prend un engagement neuf, et dit que sa DSN est celle de l'ancien logiciel. **Le métier appartient à l'engagement, pas au salarié** : on peut être chef technicien
   un jour et technicien le lendemain ; la fiche et l'onglet « Métiers » ne font que proposer, et ne réécrivent jamais un
   engagement déjà fait.
 - **Un geste, une route, qui obéit** : ni état, ni bouton, ni refus de plus pour une règle, le droit vit dans le calcul. Un

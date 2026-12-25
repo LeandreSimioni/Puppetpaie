@@ -339,7 +339,9 @@ struct SaisieDuMois {
     importes_titre: Option<&'static str>,
     #[serde(skip_serializing_if = "Option::is_none")]
     importes_dit: Option<String>,
-    ferme_aux_neufs: Option<String>,
+    /// Ce qu'il faut savoir avant d'y ajouter un engagement (`avis_du_mois_importe`), sous ses cartes importees.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    importes_avis: Option<String>,
     /// Ce que dit un mois sans aucune carte d'ici : que ses engagements viennent de l'ancien logiciel, ou l'aide d'un mois
     /// vide (`aide_du_mois_vide`) ; rien des qu'il a une carte.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -347,8 +349,8 @@ struct SaisieDuMois {
     /// La mention d'un mois saisi en demo, dans une compagnie gardee (`accueil::suppression::mention`) ; aucune sinon.
     #[serde(skip_serializing_if = "Option::is_none")]
     demo: Option<String>,
-    /// Le bouton qui ouvre une carte neuve, « + un engagement », absent (`null`) d'un mois qui ne recoit pas d'engagement
-    /// neuf (`ferme_aux_neufs`, `exercice_clos_dit`) : ce qu'elle peut etre (`NouvelleCarte`) se lit quand il se
+    /// Le bouton qui ouvre une carte neuve, « + un engagement », absent (`null`) d'un exercice que la compagnie a cloture
+    /// (`exercice_clos_dit`) : ce qu'elle peut etre (`NouvelleCarte`) se lit quand il se
     /// clique, avec ce qui dessine une carte ouverte (`TrousseDesCartes`).
     ajouter: Option<&'static str>,
     /// Les gestes sur le mois, sous sa phrase : rouvrir l'exercice cloture (`geste_de_reouverture`) d'un mois qui se
@@ -832,7 +834,7 @@ fn saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<S
             importes_titre: None,
             importes_dit: None,
             importes: Vec::new(),
-            ferme_aux_neufs: None,
+            importes_avis: None,
             vide_dit: None,
             demo: None,
             ajouter: None,
@@ -861,25 +863,22 @@ fn saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<S
         false => (ecrite, Vec::new()),
     };
     // LES ENGAGEMENTS IMPORTES QUI TOUCHENT LE MOIS, en cartes fermees : ils se lisent, rien ne les calcule
-    // (`import::mois`). Un mois qui en porte ne recoit pas d'engagement neuf : `ferme_aux_neufs` est la phrase qui le
-    // dit (`null` : le mois en recoit). Un engagement importe qui ne se lit pas se met de cote : son refus se dit dans la
+    // (`import::mois`). Un engagement importe qui ne se lit pas se met de cote : son refus se dit dans la
     // phrase du mois, les autres se montrent.
     let import::mois::CartesImportees { cartes: importes, de_cote: importes_de_cote } = import::mois::cartes(ctx, mois)?;
-    let ferme = ferme_aux_neufs(ctx, mois)?;
+    let importes_avis = avis_du_mois_importe(ctx, mois)?;
     let clos = exercice_clos_dit(ctx, mois)?;
-    // Un mois importe ou d'un exercice cloture ne recoit pas d'engagement neuf : « + un engagement » n'y est pas.
-    let ajouter = (ferme.is_none() && clos.is_none()).then_some(AJOUTER);
-    // Rouvrir ne rend pas un mois importe a la saisie : il se corrige dans l'ancien logiciel.
-    let gestes = clos.iter().filter(|_| ferme.is_none()).map(|_| crate::gestes::exercice_ecrit::geste_de_reouverture(mois.annee())).collect();
-    // CE QUE L'ECRAN DIT DE LA SAISIE : un exercice cloture ; un mois neuf ; ce qui ne se lit pas. La fermeture d'un mois
-    // importe se lit sous ses cartes (`ferme_aux_neufs`).
+    // Un exercice cloture se rouvre avant de recevoir un engagement : « + un engagement » n'y est pas.
+    let ajouter = clos.is_none().then_some(AJOUTER);
+    let gestes = clos.iter().map(|_| crate::gestes::exercice_ecrit::geste_de_reouverture(mois.annee())).collect();
+    // CE QUE L'ECRAN DIT DE LA SAISIE : un exercice cloture ; un mois neuf ; ce qui ne se lit pas.
     let mut a_lire: Vec<Phrase> = Vec::new();
-    match (&ferme, &clos) {
-        (Some(_), _) => {}
-        (None, Some(c)) => a_lire.push(socle::phrase!("{}", c)),
-        (None, None) if !existe => a_lire.push(Phrase::fixe("Nouveau mois — l'enregistrement est automatique dès la première saisie.")),
-        (None, None) => {}
+    match &clos {
+        Some(c) => a_lire.push(socle::phrase!("{}", c)),
+        None if !existe && importes_avis.is_none() => a_lire.push(Phrase::fixe("Nouveau mois — l'enregistrement est automatique dès la première saisie.")),
+        None => {}
     }
+    a_lire.extend(avis_d_avant_la_premiere_embauche(ctx, mois)?);
     if !ne_se_preremplit.is_empty() {
         a_lire.push(socle::phrase!("Le taux d'un cachet neuf ne se pré-remplit pas : {}", ne_se_preremplit.join(" ")));
     }
@@ -973,7 +972,7 @@ fn saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<S
         importes_titre: (n_importes > 0).then_some(if n_importes > 1 { "Importés" } else { "Importé" }),
         importes_dit: (n_importes > 0).then(|| format!("{} de l'ancien logiciel", socle::ecran::compte(n_importes, "engagement", "engagements"))),
         importes,
-        ferme_aux_neufs: ferme,
+        importes_avis,
         vide_dit: cartes.is_empty().then_some(vide_dit),
         demo,
         ajouter,
@@ -1413,7 +1412,8 @@ fn contrats_passes_route(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: 
 // ---------------------------------------------------------------- rubriques cochees
 
 
-/// `refuser_si_clos` : un exercice cloture ne bouge plus.
+/// AVANT TOUTE ECRITURE D'UN ENGAGEMENT (saisir, valider, modifier, retirer) : l'exercice que la compagnie a cloture ne
+/// bouge plus tant qu'elle ne l'a pas rouvert.
 pub(crate) fn refuser_si_clos(ctx: &Contexte, mois: Mois) -> R<()> {
     match exercice_clos_dit(ctx, mois)? {
         Some(phrase) => Err(refus(format!("{} Pour le corriger, « Rouvrir l'exercice », sous les engagements de ce mois.", phrase))),
@@ -1434,48 +1434,34 @@ fn exercice_clos_dit(ctx: &Contexte, mois: Mois) -> R<Option<String>> {
     }))
 }
 
-/// UN MOIS QUI PORTE DES PAIES IMPORTEES NE RECOIT PAS D'ENGAGEMENT NEUF : ses paies ont ete calculees et declarees par
-/// l'ancien logiciel (`engagement::importe`), et sa DSN avec elles ; un engagement de plus la changerait, et une
-/// declaration deja faite ne se regenere pas (regle 4). Ce mois se finit dans l'ancien logiciel. Rien ne passe outre.
-/// Rend la phrase qui le dit (`None` : le mois recoit des engagements) ; la route `saisie` la rend a la page, les
-/// ecritures et l'apercu d'une carte neuve refusent avec elle.
-fn ferme_aux_neufs(ctx: &Contexte, mois: Mois) -> R<Option<String>> {
+/// CE QU'IL FAUT SAVOIR D'UN MOIS QUI PORTE DES PAIES IMPORTEES (`engagement::importe`) : sa DSN est celle de l'ancien
+/// logiciel, et une declaration deja faite ne se regenere pas (regle 4). Un engagement s'y ajoute ; le logiciel dit qu'il
+/// ne le declarera pas, la personne decide. `None` : le mois n'en porte pas.
+fn avis_du_mois_importe(ctx: &Contexte, mois: Mois) -> R<Option<String>> {
     Ok(engagement::importe::un_verse_en(&ctx.lu, mois)?.then(|| {
         format!(
-            "Le mois {} porte des paies importées de votre ancien logiciel : il ne reçoit pas d'engagement neuf. Finissez ce mois \
-             dans l'ancien logiciel.",
+            "La DSN {} vient de votre ancien logiciel, et un mois n'en a qu'une (cahier technique DSN 2026.1, § 1.4.3.2) : \
+             PuppetPaie ne la dépose pas. Un engagement ajouté ici se déclare aussi dans l'ancien logiciel.",
             socle::texte::de(&mois.libelle(Graphie::Accentuee))
         )
     }))
 }
 
-fn refuser_si_importe(ctx: &Contexte, mois: Mois) -> R<()> {
-    match ferme_aux_neufs(ctx, mois)? {
-        Some(phrase) => Err(refus(format!("{} Rien n'est écrit.", phrase))),
-        None => Ok(()),
-    }
-}
-
-/// UN MOIS D'AVANT LA PREMIERE EMBAUCHE NE SE SAISIT PAS : la DSN est due par l'employeur pour les salaries qu'il
-/// emploie, et le premier mois du est celui de la premiere embauche (`premiere_embauche` de la fiche Employeur, la
-/// borne que l'echeancier, les rappels et le panneau lisent : `compagnie::etat_dsn::premier_mois_du`), une fois l'echeance
-/// de sa DSN passee (`echeance_dsn`). Avant elle, une compagnie qui commence saisit ce mois, et sa DSN se depose a temps.
-/// Un mois qui a deja des engagements se modifie.
-pub(crate) fn refuser_si_avant_la_premiere_embauche(ctx: &Contexte, mois: Mois) -> R<()> {
+/// CE QU'IL FAUT SAVOIR D'UN MOIS D'AVANT LA PREMIERE EMBAUCHE (`premiere_embauche` de la fiche Employeur, la borne que
+/// l'echeancier, les rappels et le panneau lisent : `compagnie::etat_dsn::premier_mois_du`), une fois l'echeance de sa DSN
+/// passee (`echeance_dsn`) : le logiciel n'y reclame pas de DSN. Avant elle, une compagnie qui commence saisit ce mois, et
+/// sa DSN se depose a temps. `None` : rien a en dire.
+fn avis_d_avant_la_premiere_embauche(ctx: &Contexte, mois: Mois) -> R<Option<Phrase>> {
     // Sans premiere embauche dite, aucun mois ne la precede.
-    let Some(embauche) = ctx.entreprise.premiere_embauche.dite() else { return Ok(()) };
-    if mois < Mois::du_jour(&embauche)
-        && declarations::echeance_dsn::de_la_compagnie(ctx, mois)?.passee_au(&ctx.aujourdhui)
-        && !engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.a_une_saisie(mois)?
-    {
-        return Err(droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::PremiereEmbauche).refus(socle::echec::Classe::Refuse, format!(
-            "{} précède la première embauche de la compagnie ({}) : aucune DSN n'y est due, rien ne s'y saisit. Si la \
-             compagnie employait déjà, corriger la date de première embauche. Rien n'est écrit.",
-            mois,
-            embauche.jj_mm_aaaa()
-        )));
+    let Some(embauche) = ctx.entreprise.premiere_embauche.dite() else { return Ok(None) };
+    if mois >= Mois::du_jour(&embauche) || !declarations::echeance_dsn::de_la_compagnie(ctx, mois)?.passee_au(&ctx.aujourdhui) {
+        return Ok(None);
     }
-    Ok(())
+    Ok(Some(socle::phrase!(
+        "Ce mois précède la première embauche de la compagnie, le {} : le logiciel n'y réclame pas de DSN. Si la compagnie employait déjà, sa date se corrige dans {}.",
+        embauche.jj_mm_aaaa(),
+        droit::page!(Employeur)
+    )))
 }
 
 
@@ -1525,7 +1511,7 @@ fn enregistrer_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: Cha
     let details = details_dits(&c.details);
     // Les refus d'avant d'ecrire (un mois importe, un exercice clos) attendent de savoir si la carte change : sans
     // changement, rien ne se refuse (plus bas).
-    let refus_du_mois = avant_d_ecrire(ctx, mois);
+    let refus_du_mois = refuser_si_clos(ctx, mois);
     // UNE CARTE VALIDEE (un engagement, ou le versement de rappels d'un contrat fini) RESTE VALIDEE : ce qu'on y change
     // s'ecrit dans son brouillon, qui ne compte pour rien (`brouillon_d_une_carte_validee`).
     if let CarteVisee::Ecrite(id) = &c.carte {
@@ -1567,7 +1553,7 @@ fn enregistrer_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: Cha
     let avant = brouillon.en_carte();
     let applique = c.changements.appliquer(ctx, mois, ecrit.as_ref(), &mut brouillon, &metiers, &|c, code| ligne_neuve(ctx, mois, c, code), |b| qui_de_la_carte(ctx, &b.en_carte()));
     // ENREGISTRER SANS RIEN CHANGER N'EST JAMAIS UNE FAUTE : la carte ecrite d'un mois qui refuse toute ecriture
-    // (`avant_d_ecrire`) que les changements laissent telle qu'elle est ne s'ecrit pas, et la reponse le dit comme
+    // (`refuser_si_clos`) que les changements laissent telle qu'elle est ne s'ecrit pas, et la reponse le dit comme
     // `modifier-engagement`, sans heure d'enregistrement. Ailleurs, une carte en saisie se reecrit telle qu'elle est.
     if let Some(i) = id.as_ref().filter(|_| applique.is_ok() && brouillon.en_carte() == avant) {
         if refus_du_mois.is_err() {
@@ -1803,7 +1789,7 @@ pub(crate) fn effacer_le_brouillon(ctx: &Contexte, mois: Mois, id: &AdresseDeLaC
 /// s'appliquent a la carte que l'ecran montre (`CarteValidee::montree`), comme sur toute carte (`Changements::appliquer`),
 /// et le brouillon devient la carte changee ; revenue a la carte ecrite, elle n'a plus de brouillon. L'engagement reste
 /// valide et rien de ce qu'il compte ne change : « Modifier l'engagement » ecrira le brouillon, « Annuler » l'effacera.
-/// Refus, rien d'ecrit : un changement qui ne s'applique pas ; un mois qui refuse toute ecriture (`avant_d_ecrire`), pour
+/// Refus, rien d'ecrit : un changement qui ne s'applique pas ; un exercice cloture (`refuser_si_clos`), pour
 /// un changement ; une carte dont le brouillon est celui d'un autre mois (il s'ecrit ou s'annule la d'abord).
 #[allow(clippy::too_many_arguments)]
 #[allow(clippy::too_many_arguments)]
@@ -2171,41 +2157,29 @@ fn copier_engagement(ctx: &Contexte, c: ChargeCarteProposee) -> R<CarteProposee>
     })
 }
 
-/// AVANT TOUTE ECRITURE D'UN ENGAGEMENT (saisir, valider, modifier, retirer) : les trois refus du mois : des paies
-/// importees (`refuser_si_importe`), un exercice clos (`refuser_si_clos`), un mois d'avant la premiere embauche
-/// (`refuser_si_avant_la_premiere_embauche`).
-pub(crate) fn avant_d_ecrire(ctx: &Contexte, mois: Mois) -> R<()> {
-    refuser_si_importe(ctx, mois)?;
-    refuser_si_clos(ctx, mois)?;
-    refuser_si_avant_la_premiere_embauche(ctx, mois)
-}
-
 /// LA CARTE D'UN ENGAGEMENT EN SAISIE, ECRITE (`engagement::stock::ecrire_la_carte`) : `saisie`, et `id`, son adresse
 /// (absente : un engagement neuf). Un mois sans fichier le prend avec ce qu'il dit par defaut
 /// (`engagement::stock::squelette`). Une carte a laquelle il manque un fait s'ecrit aussi : seule la validation refuse. Rend
 /// l'ecran qui montre l'engagement ecrit et son adresse (`engagement::stock::ecrire_la_carte`), et le mois du fichier qui
-/// le porte. L'appelant a passe les refus du mois (`avant_d_ecrire`) et tient le brouillon de fichiers (`engagement::stock::Brouillon`).
+/// le porte. L'appelant a passe le refus du mois (`refuser_si_clos`) et tient le brouillon de fichiers (`engagement::stock::Brouillon`).
 pub(crate) fn ecrire_une_carte(ctx: &Contexte, lu: Mois, id: Option<&AdresseDeLaCarte>, saisie: &SaisieCarte) -> R<(Mois, AdresseDeLaCarte, Mois)> {
     // L'ENGAGEMENT S'ECRIT AU MOIS QUE SES DATES DISENT (`engagement::stock::Stock::ou_s_ecrit`) : ce mois-la passe les memes
-    // refus que celui de la carte (`refuser_au_mois_qui_le_recoit`), et donne ce qu'il dit par defaut.
+    // refus que celui de la carte (`refuser_si_l_autre_mois_est_clos`), et donne ce qu'il dit par defaut.
     let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
     let o = id.map(|a| stock.a_l_adresse(lu, a)).transpose().map_err(|m| m.reclasser(Classe::Refuse))?;
     let fichier = stock.ou_s_ecrit(lu, o.as_ref(), saisie);
     let ecrit_dans = o.as_ref().map(|o| o.place.fichier);
-    refuser_au_mois_qui_le_recoit(ctx, lu, ecrit_dans, fichier)?;
+    refuser_si_l_autre_mois_est_clos(ctx, lu, ecrit_dans, fichier)?;
     let (ecran, id) = engagement::stock::ecrire_la_carte(ctx, lu, id, saisie).map_err(|m| m.reclasser(Classe::Refuse))?;
     Ok((ecran, id, fichier))
 }
 
 /// UN ENGAGEMENT QUI PASSE AU MOIS `fichier` QUE SES DATES DISENT (depuis le fichier `ecrit_dans`, ou neuf : `None`), que
-/// la carte de `lu` ecrit : le mois qui le recoit passe les refus du mois de la carte (`avant_d_ecrire` : des paies
-/// importees, un exercice clos, un mois d'avant la premiere embauche), et le mois qu'il quitte celui d'un exercice clos
-/// (il y perdrait sa paie). Rien n'est ecrit.
-pub(crate) fn refuser_au_mois_qui_le_recoit(ctx: &Contexte, lu: Mois, ecrit_dans: Option<Mois>, fichier: Mois) -> R<()> {
+/// la carte de `lu` ecrit : ni le mois qui le recoit ni celui qu'il quitte (il y perdrait sa paie) ne sont d'un exercice
+/// cloture. Rien n'est ecrit.
+pub(crate) fn refuser_si_l_autre_mois_est_clos(ctx: &Contexte, lu: Mois, ecrit_dans: Option<Mois>, fichier: Mois) -> R<()> {
     if fichier != lu && ecrit_dans != Some(fichier) {
-        refuser_si_importe(ctx, fichier)?;
         refuser_si_clos(ctx, fichier)?;
-        refuser_si_avant_la_premiere_embauche(ctx, fichier)?;
     }
     if let Some(quitte) = ecrit_dans.filter(|q| *q != fichier && *q != lu) {
         refuser_si_clos(ctx, quitte)?;
