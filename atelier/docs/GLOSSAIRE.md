@@ -553,6 +553,7 @@ lisent au-dessus du type, dans le code.
 | case dont les choix sont une liste longue | `routes::liste::CaseALaListe` | `routes/src/liste.rs` |
 | mots communs de la page | `routes::catalogue::MotsDeLaPage` | `routes/src/catalogue.rs`, `routes/src/ouverture.rs` |
 | route au plan | `routes::catalogue::RouteAuPlan` | `routes/src/catalogue.rs` |
+| cases de la carte, dans la fiche d'une route | `routes::catalogue::CasesDeLaCarte` | `routes/src/catalogue.rs` |
 | bandeau de la page | `routes::ouverture::BandeauDeLaPage` | `routes/src/ouverture.rs` |
 | case de texte libre qui se propose pendant qu'on tape | `routes::propositions::TexteAPropositions` | `routes/src/propositions.rs` |
 | document qu'une route nomme pour qu'on le regarde | `routes::ouverture::DocumentMontre` | `routes/src/ouverture.rs` |
