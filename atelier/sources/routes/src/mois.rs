@@ -3023,6 +3023,9 @@ fn valeurs_ecrites<T: Serialize>(v: &T) -> BTreeMap<String, ValeurDeCase> {
     ValeurDeCase::de(v).and_then(|v| v.cases()).into_iter().flatten().filter_map(|(k, v)| Some((k, v?))).collect()
 }
 
+/// Le bouton qui ajoute une rangee aux conges pris.
+const UN_CONGE: crate::catalogue::Affiche = crate::catalogue::Affiche::new("+ un congé");
+
 impl CasesDeLaCarte {
     /// Celles de la carte `c` de l'ecran de `mois`, sans rien lire du moteur (`CarteValide::cases_de_la_saisie`).
     fn de(ctx: &Contexte, mois: Mois, c: &SaisieCarte) -> R<CasesDeLaCarte> {
@@ -3085,7 +3088,7 @@ impl CasesDeLaCarte {
                 Champ::CongesPris => case
                     .valant(&dites.remove(nom))
                     .en_parties(crate::catalogue::PARTIES_D_UN_CONGE_PRIS.iter().map(|p| PartieDeLaFiche::de(p, None)).collect())
-                    .ajoutant(crate::catalogue::Affiche::new("+ Ajouter un congé")),
+                    .ajoutant(UN_CONGE),
                 k => {
                     let offre = match choix.remove(nom) {
                         Some(x) => Some(x),
