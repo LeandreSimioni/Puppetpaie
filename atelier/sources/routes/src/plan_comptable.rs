@@ -6,7 +6,7 @@
 
 use serde::Serialize;
 
-use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Route, FORME, ILLISIBLE, OPERATION};
+use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Route};
 use crate::declaration::{charge, dit};
 use crate::ecran::{ColonneDeLaListe, EcranRendu, EnregistrerLEcran, ListeEnTableau};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
@@ -21,14 +21,16 @@ use socle::echec::R;
 /// Le champ de la charge de `plan-comptable-enregistrer` ou vont les cases de l'ecran, une ligne du plan par cle.
 const COMPTES: &str = "comptes";
 
-const ENREGISTRER: Affiche = Affiche::new("Enregistrer");
 const REMETTRE: Affiche = Affiche::new("Remettre les comptes livrés");
 const POSTE: Affiche = Affiche::new("Poste");
 /// Les deux colonnes du plan : la partie `charge`, le compte debite ; la partie `tiers`, le compte credite.
 const DEBITE: ColonneDeLaListe = ColonneDeLaListe::de("charge", Affiche::new("Compte débité"));
 const CREDITE: ColonneDeLaListe = ColonneDeLaListe::de("tiers", Affiche::new("Compte crédité"));
 
-const REND: &str = "phrase, encarts, gestes (remettre les comptes livrés, quand un compte en diffère), disposition en_tableau (les postes sont une liste : un tableau, le poste puis le compte débité et le compte crédité), cases (une ligne du plan par case, sa clé : brut, frais, avantages_en_nature, net, pas, retenues.<rubrique>, lignes.<cotisation>, regroupements.<regroupement>, organismes.<organisme> (son identifiant dans la DSN : le SIRET de son versement, ou le code de l'organisme complémentaire), provision_conges.conges ou provision_conges.charges ; son libellé, ce que le compte reçoit ; son bloc, la section ; ses parties, charge et tiers, celles qu'elle porte), enregistrer (la route, la charge, le champ où vont les cases : chacune sous sa clé)";
+const REND: &str = "un écran : une case par ligne du plan, sous sa clé (brut, frais, avantages_en_nature, net, pas, \
+    retenues.<rubrique>, lignes.<cotisation>, regroupements.<regroupement>, organismes.<organisme>, \
+    provision_conges.conges, provision_conges.charges), ses parties charge et tiers ; remettre les comptes livrés ; \
+    enregistrer";
 
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[
@@ -38,7 +40,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: REND,
-        refus: &[OPERATION, ILLISIBLE],
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::RenduAvance(Place::Configuration(droit::page::PageDeLaConfiguration::PlanComptable)),
@@ -49,7 +50,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ComptesAEcrire::CHARGE,
         exemple: r#"{"comptes":{"brut":{"charge":"641100"},"lignes.maladie":{"charge":"645100"},"organismes.78861779300013":{"tiers":"431000"}}}"#,
         rend: "ce que plan-comptable rend",
-        refus: &[OPERATION, FORME, ILLISIBLE],
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: Ecran::Geste(Place::Configuration(droit::page::PageDeLaConfiguration::PlanComptable)),
@@ -60,7 +60,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: "ce que plan-comptable rend",
-        refus: &[OPERATION, ILLISIBLE],
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: Ecran::Geste(Place::Configuration(droit::page::PageDeLaConfiguration::PlanComptable)),
@@ -78,14 +77,16 @@ charge! {
 /// CE QUE RENDENT LES ROUTES DU PLAN COMPTABLE : la phrase, et l'ecran tel qu'on le saisit.
 #[derive(Debug, Serialize)]
 struct PlanDit {
-    phrase: Phrase,
+    /// Ce qu'un geste vient de faire ; l'ecran qu'on lit n'en a pas.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    phrase: Option<Phrase>,
     #[serde(flatten)]
     ecran: EcranRendu<SansCharge, LigneDuPlan>,
 }
 
 impl Dite for PlanDit {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        self.phrase.as_ref()
     }
 }
 
@@ -161,8 +162,9 @@ fn dire(ctx: &Contexte, fait: Option<&str>) -> R<PlanDit> {
         let valeur = socle::ecriture::ValeurDeCase::de(&l.comptes);
         cases.push(CaseDeLaFiche::de_parties(l.ligne.clone(), l.libelle, valeur, parties, Vec::new(), None).dans_le_bloc(l.ligne.section().titre()));
     }
-    let gestes = if changes { vec![GesteDeRoute::avec_cases(Route::PlanComptableLivre, SansCharge {}, REMETTRE, Vec::new(), SansCharge {}, SansCharge {})] } else { Vec::new() };
-    let mut encarts = vec![crate::Encart::de(socle::ecran::EtatDEcran::Information, "", "Les comptes que l'export comptable écrit. Ceux du plan comptable général sont posés d'office ; changez ceux que votre comptable tient autrement.")];
+    let gestes = if changes { vec![GesteDeRoute::de(Route::PlanComptableLivre, SansCharge {}, REMETTRE)] } else { Vec::new() };
+    let aide = Some("Changez seulement les comptes que votre comptable tient autrement.".into());
+    let mut encarts = Vec::new();
     // Ce que le plan de la compagnie ecrivait sous l'ancienne forme (un compte de tiers par ligne) et qui ne se reprend
     // pas en un compte par organisme : a ressaisir, organisme par organisme.
     for dit in ancien_plan_non_repris(ctx)? {
@@ -172,11 +174,7 @@ fn dire(ctx: &Contexte, fait: Option<&str>) -> R<PlanDit> {
     for dit in a_faire {
         encarts.push(crate::Encart::de(socle::ecran::EtatDEcran::AFaire, "", dit));
     }
-    let phrase = match fait {
-        Some(f) => socle::phrase!("{}", f),
-        None if changes => socle::phrase!("Plan comptable : des comptes diffèrent du plan livré."),
-        None => socle::phrase!("Plan comptable : celui livré avec le logiciel."),
-    };
-    let enregistrer = Some(EnregistrerLEcran::de(Route::PlanComptableEnregistrer, SansCharge {}, COMPTES, ENREGISTRER));
-    Ok(PlanDit { phrase, ecran: EcranRendu { encarts, gestes, cases, disposition: crate::ecran::DispositionDesCases::EnTableau(en_tableau()), enregistrer, ..EcranRendu::vide() } })
+    let phrase = fait.map(|f| socle::phrase!("{}", f));
+    let enregistrer = Some(EnregistrerLEcran::de(Route::PlanComptableEnregistrer, SansCharge {}, COMPTES, crate::ENREGISTRER));
+    Ok(PlanDit { phrase, ecran: EcranRendu { aide, encarts, gestes, cases, disposition: crate::ecran::DispositionDesCases::EnTableau(en_tableau()), enregistrer, ..EcranRendu::vide() } })
 }

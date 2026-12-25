@@ -127,16 +127,6 @@ impl Manque {
         self.remplir.ou.fiche()
     }
 
-    /// L'ENDROIT DE LA LIGNE EN MOTS, tel que sa phrase et la suite d'un refus le disent : celui de sa case
-    /// (`OuRemplir::endroit`), qui nomme la fiche d'un salarie ou d'un spectacle ; une ligne d'une page qui dit qui
-    /// (`qui`) ne vise que son contrat (la nature d'un contrat repris, `natures_par_une_dsn`) et le redit.
-    pub fn endroit(&self) -> String {
-        match (self.fiche(), &self.qui) {
-            (None, Some(qui)) => format!("{}, le contrat de {}", self.remplir.ou.endroit(), qui),
-            _ => self.remplir.ou.endroit(),
-        }
-    }
-
     /// La meme ligne, que `piece` porte.
     fn portee_par(self, piece: PieceQuiLaPorte) -> Manque {
         Manque { piece: Some(piece), ..self }
@@ -169,18 +159,8 @@ pub struct ParUneDsn {
     pub manques: Vec<Manque>,
 }
 
-/// CE QUE LE MOTEUR A POSE DE LUI-MEME (`poses`), ou ce qui se dit en information a la place d'une ligne : son libelle,
-/// d'ou il vient (`texte`), ou il se change.
-#[derive(Debug, Clone)]
-pub struct Pose {
-    pub cle: String,
-    pub libelle: String,
-    pub texte: String,
-    pub remplir: CaseARemplir,
-}
-
 /// `pour-demarrer` : sa phrase, son titre et sa note, les
-/// lignes a saisir (`manques`), ce qu'une DSN pourrait donner (`dsn`, `route`), et ce que le moteur a pose (`poses`).
+/// lignes a saisir (`manques`), et ce qu'une DSN pourrait donner (`dsn`, `route`).
 #[derive(Debug, Clone)]
 pub struct PourDemarrer {
     pub phrase: String,
@@ -188,7 +168,6 @@ pub struct PourDemarrer {
     pub note: String,
     pub manques: Vec<Manque>,
     pub dsn: Option<ParUneDsn>,
-    pub poses: Vec<Pose>,
 }
 
 /// Le champ `cle` de la fiche Employeur (`champs-base.json`), que cette table doit porter.
@@ -241,8 +220,7 @@ fn a_des_spectacles(ctx: &Contexte) -> bool {
 }
 
 /// CE QUI MANQUE A LA FICHE D'UN SALARIE OU D'UN SPECTACLE (`cases_des_fiches::manquants`) : la liste que « Pour demarrer » dit
-/// d'elle, et la seule que sa pastille lit (`routes::ouverture`). Elle ne dit « complet » que si aucun acte ne la
-/// refusera ensuite.
+/// d'elle, et la seule que sa ligne lit (`routes::ouverture::attente_de_la_fiche`).
 ///
 /// LE METIER SE CHOISIT A CHAQUE ENGAGEMENT, par l'employeur (Leandre, 22/11/2026 : « le métier, c'est choisi à
 /// l'engagement ») : celui de la fiche d'un salarie n'est que le metier habituel, propose sur une carte neuve
@@ -695,68 +673,10 @@ fn conges_a_reprendre(ctx: &Contexte) -> R<Vec<(droit::contexte::IdSalarie, Stri
         if debut >= premier || conges_repris(ctx, &au, &salarie) {
             continue;
         }
-        let nom = match ctx.salaries.get(&salarie).map(|f| documents::tableaux_export::qui_souple(f)).filter(|n| !n.is_empty()) {
-            Some(n) => n,
-            None => salarie.to_string(),
-        };
+        let nom = ctx.nomme(&salarie);
         out.push((salarie, nom, premier));
     }
     Ok(out)
-}
-
-/// CE QUE LE MOTEUR A INSCRIT DE LUI-MEME, et qui se dit avec ce qui manque : le taux AT/MP de l'annee, quand il vient de
-/// la notification de la CARSAT recue avec les retours (`routes::atmp::recue`, avec sa date) ou du taux collectif
-/// de l'arrete pour un risque « TC » (`routes::atmp::inscrire_l_arrete`), d'apres sa `provenance`. Le libelle est celui de
-/// l'arrete de l'annee (`droit::bareme::risques_atmp`, `atelier/reference/sources/tarification-atmp/`).
-pub fn poses(ctx: &Contexte) -> R<Vec<Pose>> {
-    let an = jour_de_la_premiere_paie(ctx, &ctx.effectif()?).annee();
-    // Sans taux AT/MP de l'annee, le moteur n'en a pose aucun : son manque a sa ligne (`manques`, le bareme de l'annee),
-    // et ne ferme pas la liste. Le socle livre qui ne se lit pas remonte.
-    let t = match ctx.taux_atmp_de(an) {
-        None => return Ok(Vec::new()),
-        Some(Err(e)) if e.classe == Some(Classe::TauxAtmpAbsent) => return Ok(Vec::new()),
-        Some(t) => t?,
-    };
-    Ok(pose_atmp(an, t)?.into_iter().collect())
-}
-
-/// Le taux AT/MP `t` de l'annee `an`, s'il est pose par le moteur (sa `provenance`).
-fn pose_atmp(an: socle::mois::Annee, t: droit::fiche::TauxAtmp) -> R<Option<Pose>> {
-    let d_ou = match (&t.notification, t.provenance) {
-        (Some(n), Some(droit::fiche::ProvenanceAtmp::Notification)) => format!(
-            "Ceux de la notification de la CARSAT du {}, en vigueur depuis le {} : le logiciel les a lus dans les retours de la DSN.",
-            // Sans jour de calcul, celui de la notification.
-            match &n.calcul {
-                Some(c) => c,
-                None => n.le.dite().ok_or_else(|| socle::fichiers::absent("taux_atmp.notification.le"))?,
-            }
-            .jj_mm_aaaa(),
-            n.effet.dite().ok_or_else(|| socle::fichiers::absent("taux_atmp.notification.effet"))?.jj_mm_aaaa()
-        ),
-        (_, Some(droit::fiche::ProvenanceAtmp::Arrete)) => format!(
-            "Le taux collectif de l'arrêté de {} pour ce risque « TC », le même pour toutes les compagnies qui y sont classées (code de la sécurité sociale, art. D. 242-6-14) : le logiciel l'a inscrit. Si votre notification AT/MP (compte AT/MP sur net-entreprises) en dit un autre, inscrivez-le.",
-            t.depuis.dite().ok_or_else(|| socle::fichiers::absent("taux_atmp.depuis"))?.annee()
-        ),
-        // Un taux que la compagnie a inscrit elle-meme : le moteur n'a rien pose.
-        _ => return Ok(None),
-    };
-    let risque = match &t.code_risque {
-        Some(code) => droit::contexte::socle_livre_au(&an.premier_jour())?.ok().and_then(|s| droit::bareme::risques_de(&s).into_iter().find(|r| r.code == *code)),
-        None => None,
-    };
-    let nom = match (&risque, &t.code_risque) {
-        (Some(droit::bareme::RisqueAtmp { code_arrete: Some(c), .. }), _) => c.a_l_arrete(),
-        (Some(r), _) => r.code.to_string(),
-        (None, code) => code.dite().ok_or_else(|| socle::fichiers::absent("taux_atmp.code_risque"))?.to_string(),
-    };
-    let taux: String = t.valeur.iter().map(|v| format!(", taux {}", socle::texte::pourcent(*v))).collect();
-    let de: String = risque.iter().map(|r| format!("« {} » ", r.libelle)).collect();
-    Ok(Some(Pose {
-        cle: "taux_atmp".into(),
-        libelle: format!("Accidents du travail : code risque {}{} en {}", nom, taux, an),
-        texte: format!("{}{}", de, d_ou),
-        remplir: CaseARemplir::de_l_entreprise(CaseEntreprise::TauxAtmp),
-    }))
 }
 
 /// LA NATURE D'UN CONTRAT DE PERMANENT REPRIS, A DIRE (`routes::importation::nature`) : un bulletin ne dit pas si c'est un
@@ -787,8 +707,7 @@ fn natures_par_une_dsn(ctx: &Contexte, salaries: &[droit::contexte::IdSalarie]) 
 }
 
 /// `pour-demarrer`. `proposes` : les propositions qui ne se tirent pas des fiches (les acces aux organismes, que le
-/// moteur lit dans le coffre), a la suite ; `pose` : ce qui se dit en information a leur place, apres ce que le moteur a
-/// pose. Une case est EXIGEE POUR un geste (sans elle, il ne se fait pas : `bloque`) ou UTILE POUR un geste (sans elle,
+/// moteur lit dans le coffre), a la suite. Une case est EXIGEE POUR un geste (sans elle, il ne se fait pas : `bloque`) ou UTILE POUR un geste (sans elle,
 /// il se fait autrement : `utile`, `sinon`) ; chaque ligne le dit (`pour`), et sa phrase entiere dit aussi ou elle vit
 /// et de qui (`phrase`). Le refus reste a l'acte (`cases_des_fiches::refus_des_manques`).
 ///
@@ -839,7 +758,7 @@ pub fn route(ctx: &Contexte, proposes: Vec<Manque>, repris: Option<CeQueLImportA
         (0, false) => ("Pour démarrer : tout ce qui est exigé est rempli".to_string(), "Ce qui suit est utile : sans ces cases, les gestes se font autrement."),
         (n, _) => (
             format!("Pour démarrer : {} à remplir d'avance", if n == 1 { "une case exigée".to_string() } else { format!("{} cases exigées", n) }),
-            "Une case exigée bloque son geste tant qu'elle est vide ; ce qui est rempli d'avance ne se demandera plus au moment de l'acte.",
+            "",
         ),
     };
     let phrase = if note.is_empty() { format!("{}.", titre) } else { format!("{}. {}", titre, note) };
@@ -856,8 +775,7 @@ pub fn route(ctx: &Contexte, proposes: Vec<Manque>, repris: Option<CeQueLImportA
         }
     }
     lignes.sort_by_key(|l| ordre.iter().position(|q| *q == l.qui));
-    let poses = poses(ctx)?;
-    Ok(PourDemarrer { phrase, titre, note: note.to_string(), manques: lignes, dsn, poses })
+    Ok(PourDemarrer { phrase, titre, note: note.to_string(), manques: lignes, dsn })
 }
 
 /// Ce qui suit le refus d'un acte quand la compagnie n'a pas fini de demarrer : tout ce que sa configuration doit encore,
@@ -865,8 +783,8 @@ pub fn route(ctx: &Contexte, proposes: Vec<Manque>, repris: Option<CeQueLImportA
 /// il donne l'explication, ne se redit pas). Pas les fiches des salaries et des spectacles : l'acte nomme lui-meme
 /// celles qu'il lit, et une fiche dont il ne se sert pas ne le retient pas.
 pub fn a_la_suite(ctx: &Contexte, deja_dit: &str) -> R<Option<(String, Vec<CaseARemplir>)>> {
-    // Les cases d'un meme endroit, pour un meme geste, se disent ensemble : l'endroit ne se redit pas a chaque case.
-    let mut groupes: Vec<(String, String, Vec<String>)> = Vec::new();
+    // Les cases d'un meme geste se disent ensemble ; ou chacune se remplit est a part, avec elle (`CaseARemplir`).
+    let mut groupes: Vec<(String, Vec<String>)> = Vec::new();
     let mut a_remplir = Vec::new();
     for (x, b) in manques(ctx)?
         .iter()
@@ -879,15 +797,15 @@ pub fn a_la_suite(ctx: &Contexte, deja_dit: &str) -> R<Option<(String, Vec<CaseA
         .filter(|(x, _)| !deja_dit.contains(&x.libelle))
     {
         a_remplir.push(x.remplir.clone());
-        let (pour, ou) = (b.to_string(), x.endroit());
-        match groupes.iter_mut().find(|(p, o, _)| *p == pour && *o == ou) {
-            Some((_, _, cases)) => cases.push(format!("« {} »", x.libelle)),
-            None => groupes.push((pour, ou, vec![format!("« {} »", x.libelle)])),
+        let pour = b.to_string();
+        match groupes.iter_mut().find(|(p, _)| *p == pour) {
+            Some((_, cases)) => cases.push(format!("« {} »", x.libelle)),
+            None => groupes.push((pour, vec![format!("« {} »", x.libelle)])),
         }
     }
     if groupes.is_empty() {
         return Ok(None);
     }
-    let lignes: Vec<String> = groupes.iter().map(|(pour, ou, cases)| format!("{} pour {}, dans {}", cases.join(", "), pour, ou)).collect();
+    let lignes: Vec<String> = groupes.iter().map(|(pour, cases)| format!("{} pour {}", cases.join(", "), pour)).collect();
     Ok(Some((format!(" Il manque aussi {}.", lignes.join(" ; ")), a_remplir)))
 }

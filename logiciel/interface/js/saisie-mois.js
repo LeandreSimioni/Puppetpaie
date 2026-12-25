@@ -110,7 +110,6 @@ async function poserLaSaisieDuMois(mois, r, lu, repeint) {
   const ajouter = document.getElementById("ajouter-engagement");
   ajouter.textContent = r.ajouter || "";
   ajouter.hidden = !r.ajouter;
-  CARTES_DES_NATURES = r.cartes_des_natures;
   connaitreLesRubriques(r.rubriques);
   VIDE_DIT = r.vide_dit;
   // Le mois que l'écran montrait : s'il se redessine, ses cartes modifiées et neuves restent (`poserLesCartes`).
@@ -126,7 +125,7 @@ async function poserLaSaisieDuMois(mois, r, lu, repeint) {
   if (repeint) window.scrollTo(0, defilement);
   await poserContratsEnCours(mois);
   if (DEMANDE_MOIS !== mois) return;
-  majAvisDuMois(r.demo, r.ferme_aux_neufs ? "" : r.phrase);
+  majAvisDuMois(r.demo, r.a_lire || "");
   // Les gestes sur le mois, sous sa phrase (`gestes` : rouvrir l'exercice clôturé) ; leur réponse relit le mois.
   const surLeMois = document.getElementById("gestes-saisie");
   surLeMois.innerHTML = boutonsDesGestes(r.gestes || []);
@@ -164,8 +163,8 @@ async function relireLeMoisAffiche() {
   try { await chargerMois(MOIS_AFFICHE, true); } catch (e) { dire(e, "erreur"); }
 }
 
-/** Ce que l'écran dit d'un mois, au-dessus de ses engagements : la mention d'un mois saisi en démo et la phrase que le
- *  moteur rend (`saisie`), rien pour un mois importé. */
+/** Ce que l'écran dit d'un mois, au-dessus de ses engagements : la mention d'un mois saisi en démo et ce que le
+ *  moteur y donne à lire (`saisie`, `a_lire`). */
 function majAvisDuMois(demo, phrase) {
   majAvisDemo(demo);
   noteSaisie(phrase);
@@ -184,9 +183,8 @@ function majAvisDemo(demo) {
  * se dit sur la carte, case par case, et pourquoi. La page n'en décide rien : elle affiche. */
 let IMPORTES = [];
 
-/* CE QUI DESSINE UNE CARTE OUVERTE (la route `trousse` des cartes du mois : les aides, les natures, les colonnes des
- * lignes…) et CE QU'UNE CARTE NEUVE DU MOIS PEUT ÊTRE (`nouvelle_carte` : sa nature d'ouverture, les natures que le mois
- * propose, ce que ses cases offrent). On ne charge que ce qu'on ouvre : la page la lit à la première carte qui s'ouvre,
+/* CE QUI DESSINE UNE CARTE OUVERTE (la route `trousse` des cartes du mois : les colonnes de ses lignes,
+ * leurs clés sans rubrique…) et CE QU'UNE CARTE NEUVE DU MOIS PEUT ÊTRE (`nouvelle_carte` : son brouillon, ses cases). On ne charge que ce qu'on ouvre : la page la lit à la première carte qui s'ouvre,
  * ou au clic de « + un engagement », une fois par mois affiché. */
 let TROUSSE = null;
 let NOUVELLE_CARTE = null;
@@ -219,7 +217,6 @@ async function lireLaTrousse() {
 }
 // Les routes que les cartes du mois appellent (`routes_des_cartes` de la route qui les rend) : la page ne les nomme pas.
 let ROUTES_DES_CARTES = null;
-let CARTES_DES_NATURES = [];   // les cases de chaque nature que le mois montre (route saisie, `cartes_des_natures`)
 
 /* CE QUE DIT UN MOIS SANS CARTE D'ICI (`vide_dit` de la route `saisie`) ; rien pour un mois qui en a. */
 let VIDE_DIT = null;
@@ -270,8 +267,7 @@ function carteImportee(p, i) {
   return `
     <div class="carte-importee${p.non_lu ? " incomplete" : ""}" data-rang="${i}">
       <div class="e-resume">
-        <div class="carte-quand"${r.quand.titre ? ` title="${echapper(r.quand.titre)}"` : ""}>
-          <b class="${r.quand.epars ? "epars" : ""}">${echapper(r.quand.jours || "")}</b><span>${echapper(r.quand.mois)}</span></div>
+        ${quandDeLaCarte(r.quand)}
         <div class="carte-qui"${r.origine_dit ? ` title="${echapper(r.origine_dit)}"` : ""}>
           <span class="carte-nom">${r.nom != null ? `<b>${echapper(r.nom)}</b> ` : ""}<span class="mot-etat">${echapper(r.mot)}</span></span>
           <span class="discret">${echapper(r.quoi_dit)}</span></div>

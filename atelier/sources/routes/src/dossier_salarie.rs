@@ -38,7 +38,7 @@ use documents::sorties_du_mois::SortiesDuMois;
 use documents::fabrique::{fusion_pieces, Temporaire};
 use socle::echec::{erreur, Classe, Echec, R};
 
-use crate::catalogue::{Acte, Fiche, FORME, ILLISIBLE, MANQUE, OPERATION};
+use crate::catalogue::{Acte, Fiche};
 use crate::declaration::{charge, dit};
 use crate::catalogue::Route;
 use crate::catalogue::{Ecran, Place};
@@ -53,7 +53,6 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     charge: &DemandeDeDossier::CHARGE,
     exemple: r#"{"salaries":["FULLER"],"periode":"2026-11","categories":["bulletins","contrats","contrats-signes","certificats-cs","attestations","documents-fin","recapitulatif"],"apercu":true}"#,
     rend: "les pages, par salarié et par sorte (rien d'écrit en aperçu) ; le ZIP écrit et sa boîte (fichier_ecrit : le télécharger, ou ouvrir son dossier)",
-    refus: &[OPERATION, MANQUE, ILLISIBLE, FORME],
     acte: Acte::Ecrit,
     phrase: 0,
     ecran: ECRAN,
@@ -69,8 +68,8 @@ pub fn route(porte: &Porte, charge: &Charge) -> Result<Rendu, Echec> {
 }
 
 impl Dite for DossierRendu {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 
@@ -224,7 +223,7 @@ pub(crate) struct DossierRendu {
     #[serde(skip_serializing_if = "Option::is_none")]
     fichier_ecrit: Option<socle::ecran::FichierEcrit>,
     /// L'ecran du dossier, qui se pose a la place de celui ou le geste s'est fait : ce qu'il a fait, puis ses gestes.
-    apres: crate::ecran::ApresLeGeste,
+    page_ensuite: crate::ecran::ApresLeGeste,
     #[serde(flatten)]
     ecran: crate::archives::EcranDuDossier,
 }
@@ -261,7 +260,7 @@ impl DossierRendu {
         let rang = crate::ecran::RangDeLEcran::dit(format!("Dossier — {}", d.periode), lignes);
         let ecran = crate::ecran::EcranRendu { encarts, cases: questions.cases, gestes: questions.gestes, rangs: vec![rang], ..crate::ecran::EcranRendu::vide() };
         Ok(DossierRendu {
-            apres: crate::ecran::ApresLeGeste::PoserLEcran,
+            page_ensuite: crate::ecran::ApresLeGeste::PoserLEcran,
             ecran,
             phrase,
             salaries: d.salaries,
@@ -627,7 +626,7 @@ pub(crate) fn certificats_dus(ctx: &Contexte, paies: &[Paie]) -> R<(Vec<Du>, Vec
             poser(&mut dus, cle, debut, Some(entier));
             if !manquants.is_empty() {
                 avertissements.push(format!(
-                    "Certificat Congés Spectacles du contrat {} : aucune paie sur le disque pour {} -- il ne porte que les mois présents.",
+                    "Certificat Congés Spectacles du contrat {} : aucune paie sur le disque pour {} : il ne porte que les mois présents.",
                     p.engagement.numero.iter().map(ToString::to_string).collect::<String>(),
                     manquants.iter().map(|m| m.libelle(socle::mois::Graphie::Accentuee)).collect::<Vec<_>>().join(", ")
                 ));
@@ -746,7 +745,7 @@ fn mois_puppetpaie<E>(
             }
             contrats_vus.extend(a_lui.iter().filter_map(|p| p.engagement.numero.clone().map(|n| (cle.clone(), n))));
             if sans > 0 {
-                d.refus.push(format!("{}, {} : {} contrat(s) sans numéro lu, non réédité(s).", lib, cle, sans));
+                d.refus.push(format!("{}, {} : {}.", lib, cle, socle::ecran::compte(sans, "contrat sans numéro lu, non réédité", "contrats sans numéro lu, non réédités")));
             }
             if a_lui.is_empty() {
                 continue;
@@ -808,10 +807,10 @@ fn mois_puppetpaie<E>(
                 documents::PieceDuMois::CertificatsCs.dossier().chemin(le_mois)
             )),
             Some((t, _)) if !paires.is_empty() && t.len() != tous.len() => d.refus.push(format!(
-                "{} : certificats Congés Spectacles non joints — {} a {} page(s), les paies en attendent {}. Le fichier ne dit pas ce que les paies disent : rien n'est joint à sa place.",
+                "{} : certificats Congés Spectacles non joints — {} a {}, les paies en attendent {}. Le fichier ne dit pas ce que les paies disent : rien n'est joint à sa place.",
                 lib,
                 nom_archive,
-                t.len(),
+                socle::ecran::compte(t.len(), "page", "pages"),
                 tous.len()
             )),
             Some((t, archive)) => {

@@ -135,12 +135,12 @@ fn un_engagement_dont_un_envoi_est_parti_ne_se_supprime_pas() {
     let r = outils::route(&racine, "retirer-engagement", charge, "2026-12-16");
     assert!(outils::reussi(&r)["avertissement"]["encarts"][0]["phrase"].is_string(), "{}", r);
     assert!(ecrits() == avant, "l'avertissement a ecrit l'engagement");
-    // Sa DPAE, partie en reel, ne repart pas : redeposee en reel, elle se refuse avant le mot de passe, et l'apercu
-    // n'offre pas le reel (ticket #905 : un agent l'a redeposee, et l'Urssaf l'a recue deux fois).
+    // Sa DPAE, partie en reel, ne repart pas : redeposee en reel, elle se refuse avant le mot de passe, et sa
+    // fenetre n'offre pas le reel (ticket #905 : un agent l'a redeposee, et l'Urssaf l'a recue deux fois).
     let r = outils::route(&racine, "deposer", json!({"quoi": "dpae", "mois": "2026-11", "mode": "reel"}), "2026-12-16");
     assert!(r["refus"]["phrase"].as_str().is_some_and(|p| p.starts_with("Déjà déclarée en réel : FULLER")), "{}", r);
-    let a = outils::route(&racine, "depot-apercu", json!({"quoi": "dpae", "mois": "2026-11"}), "2026-12-16");
-    assert!(outils::reussi(&a)["gestes"].as_array().unwrap().iter().all(|g| g["charge"]["mode"] != json!("reel")), "{}", a);
+    let a = outils::route(&racine, "embauches-du-mois", json!({"mois": "2026-11"}), "2026-12-16");
+    assert!(outils::reussi(&a)["gestes"].as_array().into_iter().flatten().all(|g| g["charge"]["mode"] != json!("reel")), "{}", a);
 }
 
 /// L'engagement des Treteaux, sa DPAE et sa DSN de novembre parties, devient non actif apres la veille de
@@ -171,7 +171,7 @@ fn un_engagement_non_actif_fait_annuler_ce_qui_a_ete_declare_pour_lui() {
     assert!(a_refaire.iter().any(|a| matches!(a, ARefaire::Dsn { mois, .. } if mois.to_string() == "2026-11")), "{:?}", a_refaire);
 
     // La DSN de decembre : le versement de la correction annule celui de novembre, montant pour montant.
-    outils::reussi(&outils::route(&racine, "depot-apercu", json!({"quoi": "dsn", "mois": "2026-12"}), "2026-12-16"));
+    outils::reussi(&outils::route(&racine, "depot-apercu", json!({"mois": "2026-12"}), "2026-12-16"));
     let lire = |rel: &str| std::fs::read(racine.join(rel)).unwrap().iter().map(|&o| o as char).collect::<String>();
     let (novembre, decembre) = (lire("sorties/2026-11/DSN_Novembre2026.dsn"), lire("sorties/2026-12/DSN_Decembre2026.dsn"));
     let montants = |dsn: &str, rubriques: &[&str]| -> Vec<socle::grandeurs::Montant> {
@@ -232,7 +232,7 @@ fn un_engagement_ajoute_a_un_mois_declare_a_un_seul_bulletin() {
     let second = json!({"salarie": "FULLER", "nature": "cddu_spectacle", "spectacle": "le-banc-des-menteurs", "lignes": lignes(1, &["2026-11-27"])});
     outils::reussi(&outils::valider(&racine, "2026-11", None, &second, jour));
     assert_eq!(documents(), ["fait", "a_faire"], "le bulletin du contrat ajoute est a envoyer, celui du premier est parti");
-    outils::reussi(&outils::route(&racine, "depot-apercu", json!({"quoi": "dsn", "mois": "2026-12"}), jour));
+    outils::reussi(&outils::route(&racine, "depot-apercu", json!({"mois": "2026-12"}), jour));
     let dsn = std::fs::read(racine.join("sorties/2026-12/DSN_Decembre2026.dsn")).unwrap().iter().map(|&o| o as char).collect::<String>();
     assert!(dsn.contains("S21.G00.40.009,'FU1.26.02'"), "la DSN de décembre déclare le contrat ajouté");
     assert!(bulletins_hors_du_mois().is_empty(), "la DSN a fabrique un bulletin : {:?}", bulletins_hors_du_mois());
@@ -260,7 +260,7 @@ fn un_engagement_ajoute_a_un_mois_declare_a_un_seul_bulletin() {
     outils::reussi(&modifier(lignes(2, &["2026-11-27", "2026-11-28"]), true));
     assert_eq!(documents(), ["fait", "a_faire"], "le bulletin parti du second est a rectifier");
     std::fs::remove_dir_all(racine.join("sorties/2026-12")).unwrap();
-    outils::reussi(&outils::route(&racine, "depot-apercu", json!({"quoi": "dsn", "mois": "2026-12"}), jour));
+    outils::reussi(&outils::route(&racine, "depot-apercu", json!({"mois": "2026-12"}), jour));
     assert!(bulletins_hors_du_mois().is_empty(), "la DSN a fabrique un bulletin : {:?}", bulletins_hors_du_mois());
     outils::reussi(&outils::route(&racine, "documents-imprimer", json!({"mois": "2026-11"}), jour));
     let p = paie_du_second();
@@ -489,7 +489,7 @@ fn la_fictive_tient_son_annee_et_se_livre(nom: &str, decembre: usize, dpae: &[&s
         let mois = format!("2026-{:02}", m);
         let e = outils::reussi(&outils::route(&racine, "etat-du-mois", json!({"mois": mois}), jour)).clone();
         let etats: Vec<&str> = e["etapes"].as_array().unwrap().iter().flat_map(|x| x["groupes"].as_array().unwrap().iter().filter_map(|g| g["etat"].as_str())).collect();
-        assert!(etats.contains(&"fait") && etats.iter().all(|x| *x == "fait" || *x == "rien"), "{} : {}", mois, e["phrase"]);
+        assert!(etats.contains(&"fait") && etats.iter().all(|x| *x == "fait" || *x == "rien"), "{} : {}", mois, e["etapes"]);
     }
     let exercices = outils::lire(&racine, "config/exercices.json");
     assert_eq!(exercices["clos"]["2026"]["sans_dsn"], json!([]), "2026 se clot avec ses douze DSN : {}", exercices);
@@ -671,7 +671,7 @@ fn aucune_piece_fermee_ne_se_montre(racine: &std::path::Path, jour: &str) -> (bo
     // Chaque salarie, tel que sa liste l'ouvre.
     let liste = outils::reussi(&outils::route(racine, "liste-salaries", json!({"archives": true}), jour)).clone();
     let mut montrees = std::collections::BTreeMap::new();
-    for rang in liste["rangs"].as_array().unwrap().iter().filter(|r| !r["ouvre"].is_null()) {
+    for rang in liste["rangs"].as_array().unwrap().iter().chain(liste["archives"]["rangs"].as_array().into_iter().flatten()).filter(|r| !r["ouvre"].is_null()) {
         let cle = rang["ouvre"]["fiche"]["charge"]["cle"].as_str().unwrap().to_string();
         let siennes: Vec<String> = cases(rang["ouvre"]["fiche"]["charge"].clone()).into_iter().map(|(k, _)| k).collect();
         for case in &siennes {
@@ -691,13 +691,13 @@ fn la_fictive_du_fil_de_fer_tient_son_annee_et_se_livre() {
     // LES MOIS IMPORTES SE LISENT (le bug du joueur L9 : le FCAP-SVP de 2025 refusait « aucune paie validée ») : la
     // tranche A de 2025 est celle des paies importees de septembre a decembre, et l'annee se dit partielle.
     let fcap = outils::reussi(&outils::route(&racine, "exporter", json!({"etat": "fcap-svp", "periode": "2025", "format": "csv"}), jour)).clone();
-    let ligne = &fcap["sections"][0]["lignes"][0];
-    assert_eq!(ligne["mois"], json!(4), "{}", fcap);
-    assert!(ligne["regle"].as_str().is_some_and(|r| r.contains("partielle")), "{}", fcap);
+    let ligne = &outils::lignes_de_l_etat(&fcap).0[0];
+    assert_eq!(ligne["Mois lus"], json!("4"), "{}", fcap);
+    assert!(ligne["Règle"].as_str().is_some_and(|r| r.contains("partielle")), "{}", fcap);
     // LA DSN D'UN MOIS IMPORTE NE SE FABRIQUE PAS ICI (le bug : septembre 2025, sans trace de sa DSN, s'ecrivait « 0
     // salarié ») : sa DSN importee (decembre) ou non (septembre), le refus dit quoi faire et n'ecrit rien.
     for (mois, dit) in [("2025-09", "« Importer »"), ("2025-12", "Elle ne se refait pas ici.")] {
-        let r = outils::route(&racine, "depot-apercu", json!({"quoi": "dsn", "mois": mois}), jour);
+        let r = outils::route(&racine, "depot-apercu", json!({"mois": mois}), jour);
         assert!(r["refus"]["classe"] == json!("DsnDeLAncienLogiciel") && r["refus"]["phrase"].as_str().is_some_and(|e| e.contains(dit)), "{} : {}", mois, r);
         assert!(!racine.join("sorties").join(mois).exists(), "{} : la DSN refusee s'est ecrite", mois);
     }
@@ -736,7 +736,7 @@ fn ce_qui_est_abime_se_refait(racine: &std::path::Path, jour: &str) {
     assert!(o["incidents"].to_string().contains("la ligne 1 ne se lit plus"), "{}", o["incidents"]);
     assert_eq!(outils::lire(racine, avril)["paies"][a], paies_d_avril["paies"][a], "la paie d'avril");
     outils::reussi(&outils::route(racine, "saisie", json!({"mois": "2026-06"}), jour));
-    let r = outils::route(racine, "depot-apercu", json!({"quoi": "dsn", "mois": "2026-06"}), jour);
+    let r = outils::route(racine, "depot-apercu", json!({"mois": "2026-06"}), jour);
     assert!(outils::refus(&r).1.contains("la ligne 1 ne se lit plus"), "{}", r);
 
     // L'annee est close a la fin du rejeu : elle se rouvre, comme la personne le fait.
@@ -809,7 +809,7 @@ fn ce_qui_est_abime_se_refait_carte_par_carte() {
     let r = outils::modifier(racine, "2026-01", &adresses[1], &json!({}), true, None, jour);
     assert!(outils::refus(&r).1.contains("MOLIÈRE"), "{}", r);
     modifier("2026-01", &adresses[1], lignes(second));
-    let r = outils::route(racine, "depot-apercu", json!({"quoi": "dsn", "mois": "2026-01"}), jour);
+    let r = outils::route(racine, "depot-apercu", json!({"mois": "2026-01"}), jour);
     assert!(outils::refus(&r).1.contains("la ligne 1 ne se lit plus"), "{}", r);
     modifier("2026-01", &adresses[0], lignes(premier));
     // Le contrat de Vilar : son salaire dans juin, ses heures dans juillet.
@@ -829,7 +829,7 @@ fn ce_qui_est_abime_se_refait_carte_par_carte() {
     modifier("2026-06", &adresses[3], json!({}));
     let refaite = &paies("2026-06")["paies"][champmesle]["presente"]["paie"];
     // La paie que la DSN de juin a declaree reste illisible : la DSN de septembre part sans cette correction, et le dit.
-    let r = outils::route(racine, "depot-apercu", json!({"quoi": "dsn", "mois": "2026-09"}), jour);
+    let r = outils::route(racine, "depot-apercu", json!({"mois": "2026-09"}), jour);
     assert!(outils::reussi(&r).to_string().contains("ne porte pas sa correction de juin 2026"), "{}", r);
     outils::reussi(&outils::route(racine, "regularisations", json!({}), jour));
     // Celle du dernier mois declare, ou se lisent son identite et son contrat, n'arrete pas davantage la DSN.
@@ -841,7 +841,7 @@ fn ce_qui_est_abime_se_refait_carte_par_carte() {
     let declaree = outils::lire(racine, janvier)["engagements"][rang(janvier, "CH1.22.01")]["versions"].as_array().unwrap().last().unwrap()["version"].to_string();
     abimees["paies"][k]["versions"][declaree] = partie;
     outils::ecrire(racine, "paies/2026-08.json", &abimees);
-    let r = outils::route(racine, "depot-apercu", json!({"quoi": "dsn", "mois": "2026-09"}), jour);
+    let r = outils::route(racine, "depot-apercu", json!({"mois": "2026-09"}), jour);
     assert!(outils::reussi(&r).to_string().contains("ne porte pas sa correction d'août 2026"), "{}", r);
     outils::ecrire(racine, "paies/2026-08.json", &aout);
     let d_avant = &paies_d_avant[2]["paies"][champmesle]["presente"]["paie"];
@@ -881,7 +881,7 @@ fn la_fictive_de_l_hotel_de_bourgogne_tient_son_annee_et_se_livre() {
     // sans terme, et 3 paies de decembre « completees ») : le contrat d'un permanent s'atteste mois par mois, et la paie
     // du mois porte ce que son bulletin compte.
     let apercu = outils::reussi(&outils::route(&racine, "importation-apercu", json!({}), jour)).clone();
-    assert!(apercu["encarts"].to_string().contains("tout est déjà là"), "{}", apercu["phrase"]);
+    assert_eq!(apercu["titre"], json!("Rien de neuf à importer"), "{}", apercu);
     // UN INTERMITTENT D'UNE COMPAGNIE QUI EMPLOIE DES PERMANENTS NE VOIT RIEN D'UN PERMANENT (le bug : Molière et Talma, en
     // CDDU, voyaient les cases d'un salarie au mois) ; une permanente voit ce que la grille de son metier lit (le bug :
     // Champmesle, CDI, ADM020, groupe 4 de la CCNEAC, ne voyait pas son echelon, que son minimum exige : art. X.4.1).
@@ -921,7 +921,7 @@ fn la_fictive_de_l_hotel_de_bourgogne_tient_son_annee_et_se_livre() {
     assert!(decembre()["gestes"].is_null());
     outils::reussi(&corriger());
     outils::reussi(&outils::route(&racine, "modifier-engagement", json!({"mois": "2026-12", "engagement": moliere, "confirme": true, "jour": null}), en_janvier));
-    outils::reussi(&outils::route(&racine, "depot-apercu", json!({"quoi": "dsn", "mois": "2027-01"}), en_janvier));
+    outils::reussi(&outils::route(&racine, "depot-apercu", json!({"mois": "2027-01"}), en_janvier));
     let bloc = outils::rejeu::Soir { jour: en_janvier.to_string(), racine: &racine }.bloc_dsn(le_mois("2027-01"), "MOLIERE");
     let cotisations: Vec<(&str, &str)> = bloc.windows(4).filter(|w| w[0].0 == "S21.G00.81.001" && ["146", "148"].contains(&w[0].1.as_str())).map(|w| (w[0].1.as_str(), w[3].1.as_str())).collect();
     assert_eq!(cotisations, [("146", "-65.21"), ("148", "-1.10"), ("146", "67.07"), ("148", "1.13")], "{:?}", bloc);
@@ -951,7 +951,7 @@ fn la_fictive_de_l_hotel_de_bourgogne_tient_son_annee_et_se_livre() {
     let avis = outils::reussi(&outils::route(&racine, "modifier-engagement", json!({"mois": "2026-05", "engagement": moliere, "confirme": false, "jour": null}), jour))["avertissement"]["encarts"][0]["phrase"].to_string();
     assert!(avis.contains("la correction dans la DSN de septembre 2026"), "{}", avis);
     outils::reussi(&outils::route(&racine, "modifier-engagement", json!({"mois": "2026-05", "engagement": moliere, "confirme": true, "jour": null}), jour));
-    outils::reussi(&outils::route(&racine, "depot-apercu", json!({"quoi": "dsn", "mois": "2026-09"}), jour));
+    outils::reussi(&outils::route(&racine, "depot-apercu", json!({"mois": "2026-09"}), jour));
     let bloc = outils::rejeu::Soir { jour: jour.to_string(), racine: &racine }.bloc_dsn(le_mois("2026-09"), "MOLIERE");
     let changements: Vec<(&str, &str)> = bloc.iter().skip_while(|(k, v)| !(k == "S21.G00.40.009" && v == "MO4.26.10")).skip_while(|(k, _)| !k.starts_with("S21.G00.41.")).take_while(|(k, _)| k.starts_with("S21.G00.41.")).map(|(k, v)| (k.as_str(), v.as_str())).collect();
     // Les heures supplementaires de Marivaux, declarees en mai, s'annulent et se redeclarent (le bug : leur nombre, S21.G00.51.012,
@@ -1008,7 +1008,7 @@ fn un_mois_declare_se_montre_tel_qu_il_est_parti_et_sa_correction_dans_le_mois_q
     // Les lignes d'un etat de la periode `periode`, a plat, et celles d'un salarie.
     let lignes_de = |etat: &str, periode: &str, jour: &str| -> Vec<Value> {
         let r = outils::route(&racine, "exporter-apercu", json!({"etat": etat, "periode": periode, "format": "csv"}), jour);
-        outils::reussi(&r)["sections"].as_array().unwrap_or_else(|| panic!("{} {} : {}", etat, periode, r)).iter().flat_map(|s| s["lignes"].as_array().unwrap().clone()).collect()
+        outils::lignes_de_l_etat(outils::reussi(&r)).0
     };
     let de = |lignes: &[Value], cle: &str, qui: &str| -> Vec<Value> { lignes.iter().filter(|l| l[cle].as_str().is_some_and(|x| x.to_lowercase().contains(qui))).cloned().collect() };
     let montant = |v: &Value| -> socle::grandeurs::Montant { socle::grandeurs::lu::en_texte(v.as_str().unwrap_or_else(|| panic!("pas un montant : {}", v))).unwrap() };
@@ -1017,31 +1017,32 @@ fn un_mois_declare_se_montre_tel_qu_il_est_parti_et_sa_correction_dans_le_mois_q
     let verifier = |jour: &str| {
         // SEPTEMBRE, tel qu'il est parti.
         let virements = lignes_de("etat-des-virements", "2026-09", jour);
-        let siens = de(&virements, "salarie", "marchetot");
+        let siens = de(&virements, "Salarié", "marchetot");
         assert_eq!(siens.len(), 1, "{} : septembre, un virement a Solene Marchetot : {:?}", jour, siens);
-        assert_eq!((&siens[0]["net_paye"], &siens[0]["verse_le"]), (&json!("474.81"), &json!("30/09/2026")), "{} : {:?}", jour, siens);
+        assert_eq!((&siens[0]["Net à payer"], &siens[0]["Versé le"]), (&json!("474.81"), &json!("30/09/2026")), "{} : {:?}", jour, siens);
         let journal = lignes_de("ecritures-comptables", "2026-09", jour);
-        let net = de(&journal, "analytique", "marchetot").into_iter().filter(|l| l["compte"] == json!("421000")).collect::<Vec<_>>();
-        assert_eq!(somme(&net, "credit"), montant(&json!("474.81")), "{} : 421000 de septembre : {:?}", jour, net);
-        let pas = journal.iter().filter(|l| l["compte"] == json!("442100")).cloned().collect::<Vec<_>>();
-        assert_eq!(somme(&pas, "credit"), montant(&json!("83.62")), "{} : 442100 de septembre : {:?}", jour, pas);
+        let net = de(&journal, "Analytique", "marchetot").into_iter().filter(|l| l["N° compte"] == json!("421000")).collect::<Vec<_>>();
+        assert_eq!(somme(&net, "Crédit"), montant(&json!("474.81")), "{} : 421000 de septembre : {:?}", jour, net);
+        let pas = journal.iter().filter(|l| l["N° compte"] == json!("442100")).cloned().collect::<Vec<_>>();
+        assert_eq!(somme(&pas, "Crédit"), montant(&json!("83.62")), "{} : 442100 de septembre : {:?}", jour, pas);
 
         // NOVEMBRE porte l'ecart de Solene Marchetot et l'indu de Basile Ferrand.
         let virements = lignes_de("etat-des-virements", "2026-11", jour);
         // L'ecart se verse avec la paie de novembre du meme jour, s'il y en a une : il est alors une ligne de son detail.
-        let ecart = de(&virements, "salarie", "marchetot").into_iter().flat_map(|l| std::iter::once(l.clone()).chain(l["detail"].as_array().cloned().unwrap_or_default())).find(|l| l["spectacle"].as_str().is_some_and(|s| s.contains("septembre"))).unwrap_or_else(|| panic!("{} : l'ecart de septembre en novembre : {:?}", jour, virements));
-        assert_eq!(ecart["net_paye"], json!("20.66"), "{} : {}", jour, ecart);
-        let indu = de(&virements, "salarie", "ferrand").into_iter().find(|l| !l["a_recuperer"].is_null()).unwrap_or_else(|| panic!("{} : l'indu de Basile Ferrand : {:?}", jour, virements));
-        assert_eq!(indu["a_recuperer"], json!("450.69"), "{} : {}", jour, indu);
-        assert!(indu["net_paye"].is_null() && indu["verse_le"].is_null() && indu["motif"].is_null(), "{} : un indu n'est pas un virement : {}", jour, indu);
-        let total = outils::reussi(&outils::route(&racine, "exporter-apercu", json!({"etat": "etat-des-virements", "periode": "2026-11", "format": "csv"}), jour))["total"]["net_paye"].clone();
-        assert_eq!(montant(&total), somme(&virements, "net_paye"), "{} : le total des virements de novembre ne compte que les virements", jour);
+        let ecart = de(&virements, "Salarié", "marchetot").into_iter().flat_map(|l| std::iter::once(l.clone()).chain(l["detail"].as_array().cloned().unwrap_or_default())).find(|l| l["Spectacle"].as_str().is_some_and(|s| s.contains("septembre"))).unwrap_or_else(|| panic!("{} : l'ecart de septembre en novembre : {:?}", jour, virements));
+        assert_eq!(ecart["Net à payer"], json!("20.66"), "{} : {}", jour, ecart);
+        let indu = de(&virements, "Salarié", "ferrand").into_iter().find(|l| !l["À récupérer sur le salarié"].is_null()).unwrap_or_else(|| panic!("{} : l'indu de Basile Ferrand : {:?}", jour, virements));
+        assert_eq!(indu["À récupérer sur le salarié"], json!("450.69"), "{} : {}", jour, indu);
+        assert!(indu["Net à payer"].is_null() && indu["Versé le"].is_null() && indu["Motif du virement"].is_null(), "{} : un indu n'est pas un virement : {}", jour, indu);
+        let rendu = outils::route(&racine, "exporter-apercu", json!({"etat": "etat-des-virements", "periode": "2026-11", "format": "csv"}), jour);
+        let total = outils::lignes_de_l_etat(outils::reussi(&rendu)).1["Net à payer"].clone();
+        assert_eq!(montant(&total), somme(&virements, "Net à payer"), "{} : le total des virements de novembre ne compte que les virements", jour);
         let pas = lignes_de("prelevement-a-la-source", "2026-11", jour);
-        assert!(de(&pas, "salarie", "marchetot").iter().any(|l| l.as_object().unwrap().values().any(|v| v == &json!("2.58"))), "{} : le prelevement de l'ecart en novembre : {:?}", jour, pas);
+        assert!(de(&pas, "Salarié", "marchetot").iter().any(|l| l.as_object().unwrap().values().any(|v| v == &json!("2.58"))), "{} : le prelevement de l'ecart en novembre : {:?}", jour, pas);
         let journal = lignes_de("ecritures-comptables", "2026-11", jour);
-        assert_eq!(somme(&journal, "debit"), somme(&journal, "credit"), "{} : le journal de novembre s'equilibre : {:?}", jour, journal);
-        let recuperer = de(&journal, "analytique", "ferrand").into_iter().filter(|l| l["compte"] == json!("425000")).collect::<Vec<_>>();
-        assert_eq!(somme(&recuperer, "debit"), montant(&json!("450.69")), "{} : l'indu au debit du 425000 : {:?}", jour, recuperer);
+        assert_eq!(somme(&journal, "Débit"), somme(&journal, "Crédit"), "{} : le journal de novembre s'equilibre : {:?}", jour, journal);
+        let recuperer = de(&journal, "Analytique", "ferrand").into_iter().filter(|l| l["N° compte"] == json!("425000")).collect::<Vec<_>>();
+        assert_eq!(somme(&recuperer, "Débit"), montant(&json!("450.69")), "{} : l'indu au debit du 425000 : {:?}", jour, recuperer);
     };
     verifier(jour);
     // La DSN de novembre partie (deposee comme le scenario de la fictive la depose, le 1er decembre), rien ne change.

@@ -134,7 +134,7 @@ fn l_apercu_annonce_ce_que_l_ecriture_trouvera() {
     // l'ouvre.
     let cases_de = |charge: Value| -> Vec<Value> { reussi(&route(&racine, "fiche", charge)).clone()["cases"].as_array().unwrap().clone() };
     let liste = reussi(&route(&racine, "liste-salaries", json!({"archives": true}))).clone();
-    let fiches_ecrites: Vec<(&Value, Vec<Value>)> = liste["rangs"].as_array().unwrap().iter().filter(|r| !r["ouvre"].is_null()).map(|r| (&r["titre"], cases_de(r["ouvre"]["fiche"]["charge"].clone()))).collect();
+    let fiches_ecrites: Vec<(&Value, Vec<Value>)> = liste["rangs"].as_array().unwrap().iter().chain(liste["archives"]["rangs"].as_array().into_iter().flatten()).filter(|r| !r["ouvre"].is_null()).map(|r| (&r["titre"], cases_de(r["ouvre"]["fiche"]["charge"].clone()))).collect();
     for (nom, f) in &a_creer {
         let cases = if *nom == "entreprise" {
             cases_de(json!({"nom": "entreprise"}))
@@ -203,7 +203,7 @@ fn la_nature_d_un_contrat_de_permanent_se_demande_apres_l_import() {
     let a_dire = a_dire_de(&etat);
     assert_eq!(a_dire.len(), 1, "{:?}", a_dire);
     assert_eq!(a_dire[0]["gestes"][0]["charge"]["salarie"], json!(permanent));
-    let natures: BTreeSet<String> = a_dire[0]["gestes"][0]["choix"]["nature"].as_array().unwrap().iter().map(|n| n["code"].as_str().unwrap().to_string()).collect();
+    let natures: BTreeSet<String> = a_dire[0]["gestes"][0]["cases"][0]["choix"].as_array().unwrap().iter().map(|n| n["code"].as_str().unwrap().to_string()).collect();
     assert!(natures.contains("cdi") && natures.contains("cdd") && !natures.contains("cddu_spectacle"), "{:?}", natures);
 
     // Une nature qui n'est pas d'un permanent, un salarie sans contrat a dire : refus, rien n'est ecrit.
@@ -299,7 +299,7 @@ fn une_dsn_ajoutee_apres_les_bulletins_finit_en_un_import() {
     importer();
     assert!(a_dire().is_empty(), "la DSN ajoutee dit la nature des permanents du premier coup");
     let encore = importer();
-    assert!(encore["encarts"].to_string().contains("tout est déjà là"), "un import de plus ne trouve rien a faire : {}", encore["encarts"]);
+    assert!(encore["phrase"].to_string().contains("Rien de neuf à importer"), "un import de plus ne trouve rien a faire : {}", encore["phrase"]);
 }
 
 /// Le contrat d'un permanent paye le dernier mois repris continue : sa nature se dit avec la date de debut et le numero
@@ -317,7 +317,7 @@ fn le_contrat_d_un_permanent_qui_continue_dit_son_debut_et_son_numero() {
     let x = &a_dire_de(&etat)[0];
     let cle = x["gestes"][0]["charge"]["salarie"].as_str().unwrap().to_string();
     assert!(x["dit"].to_string().contains("continue en juin 2025"), "{}", x);
-    let demande = |n: &str| x["gestes"][0]["choix"]["nature"].as_array().unwrap().iter().find(|v| v["code"] == json!(n)).unwrap()["ouvre"].clone();
+    let demande = |n: &str| x["gestes"][0]["cases"][0]["choix"].as_array().unwrap().iter().find(|v| v["code"] == json!(n)).unwrap()["ouvre"].clone();
     assert_eq!(demande("cdi"), json!(["debut", "numero", "salaire", "quotite"]));
     assert_eq!(demande("cdd"), json!(["debut", "fin", "numero", "salaire", "quotite", "motif"]));
 
@@ -413,7 +413,7 @@ fn le_contrat_d_usage_reimporte_de_puppetpaie_continue_au_mois_suivant() {
     // meme numero.
     let etats = reussi(&route("etat-par-engagement", json!({"mois": "2026-12"}))).clone();
     assert_eq!(etats["engagements"][0]["bulletin_dit"], json!("bulletin 2/2026"), "{}", etats["engagements"][0]);
-    let ecrite = reussi(&route("depot-apercu", json!({"quoi": "dsn", "mois": "2026-12"}))).clone();
+    let ecrite = reussi(&route("depot-apercu", json!({"mois": "2026-12"}))).clone();
     let decembre = std::fs::read(ecrite["fichier"].as_str().unwrap()).unwrap();
     let decembre = String::from_utf8_lossy(&decembre);
     // Le taux transmis que la DSN reprise appliquait vaut encore en decembre (CGI, art. 1671, 2) : il continue.
@@ -498,7 +498,7 @@ fn les_certificats_conges_spectacles_seuls_puis_avec_les_bulletins() {
     c2.nom = "TARTEMPION";
     pdf(vec![page_certificat(&artiste()), page_certificat(&c2)], &import.join("certificats.pdf"));
     let r = reussi(&route(&racine, "importer", json!({}))).clone();
-    assert!(r["encarts"].to_string().contains("2 certificats lus") && r["encarts"].to_string().contains("2 déjà attestés par une autre pièce"), "{}", r["encarts"]);
+    assert!(r["rangs"].to_string().contains("2 certificats lus") && r["rangs"].to_string().contains("2 déjà attestés par une autre pièce"), "{}", r["rangs"]);
     let contrats = contrats_importes(&racine);
     assert_eq!(contrats.len(), 2, "{:?}", contrats);
     assert!(contrats.iter().all(|c| c["atteste_par"] == json!("bulletin")), "{:?}", contrats);
@@ -690,7 +690,7 @@ fn une_fictive_d_un_poste_refuse_l_import() {
     let fictive = reelle.parent().unwrap().parent().unwrap().join("fictives").join("fictive-essai");
     crate::outils::copier(&reelle.join("config"), &fictive.join("config"));
     std::fs::write(fictive.join("COPIE-DE-DEVELOPPEMENT.json"), json!({"copie_de": "compagnie fictive essai", "quoi": "livree"}).to_string()).unwrap();
-    let r = route(&fictive, "importation-deposer", json!({"pieces": [{"nom": "bulletin-mars.pdf", "contenu": "JVBERi0xLjQK"}]}));
+    let r = route(&fictive, "importation-apercu", json!({"pieces": [{"nom": "bulletin-mars.pdf", "contenu": "JVBERi0xLjQK"}]}));
     assert_eq!(crate::outils::refus(&r).1, compagnie::demo::REFUS_D_IMPORT_FICTIVE);
     assert!(!fictive.join("import").join("bulletin-mars.pdf").exists());
 }

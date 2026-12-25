@@ -78,7 +78,7 @@ pub(crate) fn horaire_du_mois(
 ) -> R<droit::periodes::Horaire> {
     let fiche = ctx.fiche_de(salarie)?;
     let jours = droit::conges::JoursTravailles::de_la_fiche(&fiche, au)?;
-    let depuis = crate::calcul::DebutDeLAnciennete::de(&fiche, *debut_contrat, premier)?.jour()?;
+    let depuis = crate::calcul::DebutDeLAnciennete::de(&fiche, *debut_contrat, premier)?.jour(&fiche)?;
     let feries_non_payes = droit::conges::feries_non_payes(&Periode::du_mois(mois), ctx.entreprise.feries_chomes(), &jours, &depuis)?;
     Ok(droit::periodes::Horaire { jours, feries_non_payes })
 }
@@ -172,9 +172,9 @@ pub(crate) fn heures_dites(ctx: &Contexte, e: &Carte, x: &Option<Heures>, nom: &
 
 // -------------------------------------------------- les jours ouvrables
 
-/// Les jours ouvrables d'un conge pris dans une entreprise qui chome `chomes` (`droit::conges::jours_ouvrables`).
-pub(crate) fn jours_ouvrables_de(c: &CongePris, chomes: Option<droit::fiche::JoursFeriesChomes>) -> R<Jours> {
-    let p = c.jours()?;
+/// Les jours ouvrables d'un conge pris en `mois` dans une entreprise qui chome `chomes` (`droit::conges::jours_ouvrables`).
+pub(crate) fn jours_ouvrables_de(c: &CongePris, mois: Mois, chomes: Option<droit::fiche::JoursFeriesChomes>) -> R<Jours> {
+    let p = c.jours(mois)?;
     jours_ouvrables(&p, chomes)
 }
 
@@ -232,6 +232,13 @@ impl CompteurConges {
     pub fn solde(&self) -> Jours {
         self.acquis + self.reports - self.pris
     }
+}
+
+/// Des jours de conges avec leur mot (« 2,5 jours », « 1 jour »).
+pub(crate) fn en_jours(j: Jours) -> String {
+    let j = j.au_demi_superieur();
+    let deux = Jours::de_dates(2);
+    format!("{} {}", jours_dits(j), if j >= deux || j <= Jours::ZERO - deux { "jours" } else { "jour" })
 }
 
 /// Des jours de conges tels qu'une phrase les dit : au demi-jour superieur (`Jours::au_demi_superieur`).
@@ -628,14 +635,14 @@ fn avis_commence_avant(cle_salarie: &IdSalarie, avant: &Jour, premier: Mois) -> 
 /// L'avis des jours d'une periode de prise qui finit sans avoir ete pris.
 fn avis_perdu(cle_salarie: &IdSalarie, perdu: Jours, p: &Periode) -> Avis {
     avertir(format!(
-        "{} : {} jour(s) de congés acquis avant le {} n'ont pas été \
-         pris au {}. Ils ne sont PAS reportés une seconde fois : un \
+        "{} : des congés acquis avant le {}, {}, n'ont pas été \
+         pris au {}. Ils ne sont pas reportés une seconde fois : un \
          congé non pris à la fin de la période de prise est perdu, \
          sauf accord de report ou empêchement (maladie : L3141-19-1). \
          Si c'est le cas, à reprendre à la main.",
         cle_salarie,
-        jours_dits(perdu),
         p.debut().jj_mm_aaaa(),
+        en_jours(perdu),
         p.fin().jj_mm_aaaa()
     ))
 }
@@ -689,12 +696,12 @@ fn report(
         out.periode = Some(Periode::du_au(avant_debut, avant_fin)?);
         if reste > Jours::ZERO && r.remuneration_report.est_nul() {
             avert.push(info(format!(
-                "{} : {} jour(s) repris de l'ancien logiciel sans le brut de \
+                "{} : congés repris de l'ancien logiciel, {}, sans le brut de \
                  leur période (fiche salarié, congés à la reprise) : ils se \
                  paient au maintien de salaire, sans comparaison au dixième \
                  (L3141-24).",
                 cle_salarie,
-                jours_dits(reste)
+                en_jours(reste)
             )));
         }
     } else if let Some((premier, paies)) = &premier_et_paies {
@@ -1423,8 +1430,8 @@ impl LignesDUnMois {
 
 /// Les jours d'un conge `c` que porte la periode de rang `rang` parmi `bornes` : les siens, la premiere et la derniere
 /// periode gardant ceux que le conge a hors du contrat ; toutes ensemble, le conge entier. `None` : aucun.
-fn conge_dans_la_periode(c: &CongePris, bornes: &[Periode], rang: usize) -> R<Option<Periode>> {
-    let jours = c.jours()?;
+fn conge_dans_la_periode(c: &CongePris, mois: Mois, bornes: &[Periode], rang: usize) -> R<Option<Periode>> {
+    let jours = c.jours(mois)?;
     let Some(p) = bornes.get(rang) else { return Ok(None) };
     let debut = if rang == 0 { jours.debut() } else { jours.debut().max(p.debut()) };
     let fin = if rang + 1 == bornes.len() { jours.fin() } else { jours.fin().min(p.fin()) };
@@ -1524,7 +1531,7 @@ pub(crate) fn lignes_du_mois(
     // --- les conges pris : une retenue, et une indemnite qui la couvre
     let mut pris = Jours::ZERO;
     for c in e.conges_pris.iter().flatten() {
-        pris += jours_ouvrables_de(c, chomes)?;
+        pris += jours_ouvrables_de(c, mois, chomes)?;
     }
     if !pris.est_nul() {
         // Ce que chaque periode en retire : ses jours, le salaire d'un jour ouvrable a ses termes, et leur produit.
@@ -1532,7 +1539,7 @@ pub(crate) fn lignes_du_mois(
         for (rang, t) in termes.iter().enumerate() {
             let mut siens = Jours::ZERO;
             for c in e.conges_pris.iter().flatten() {
-                if let Some(p) = conge_dans_la_periode(c, &bornes, rang)? {
+                if let Some(p) = conge_dans_la_periode(c, mois, &bornes, rang)? {
                     siens += jours_ouvrables(&p, chomes)?;
                 }
             }
@@ -1542,9 +1549,9 @@ pub(crate) fn lignes_du_mois(
             // Le salaire d'un jour ouvrable de la periode : une periode sans jour ouvrable n'a pas de conge a retenir.
             let Some(taux) = (t.part.fraction * t.salaire).par_jour(jours_ouvrables(&t.periode, chomes)?) else {
                 return Err(socle::refus!(
-                    "{} : {} jour(s) ouvrable(s) de congés pris, et sa période du {} au {} n'a aucun jour ouvrable : un congé pris se date dans la période du contrat.",
+                    "{} : {} de congés pris (en jours ouvrables), et sa période du {} au {} n'a aucun jour ouvrable : un congé pris se date dans la période du contrat.",
                     qui(ctx, e),
-                    sans_zero::dit(siens),
+                    en_jours(siens),
                     t.periode.debut().jj_mm_aaaa(),
                     t.periode.fin().jj_mm_aaaa()
                 ));
@@ -1566,21 +1573,19 @@ pub(crate) fn lignes_du_mois(
             datees.push((*p, LignePaie::du_mois(au, droit::catalogue::RubriqueDuMois::IndemniteCongesPayes, PaiementDeLigne::Jours(quantite, courte(taux_au_montant(sienne, *siens)?)))));
         }
         avert.push(info(format!(
-            "{} : {} jour(s) ouvrable(s) de congés. Indemnité retenue : {} \
-             ({}) -- le dixième donnait {}, le maintien {} (L3141-24). \
-             Solde après ce mois : {} jours.",
+            "{} : congés pris, {} (en jours ouvrables), payés {} (le dixième donnait {}, le maintien {} ; L3141-24). \
+             Solde après ce mois : {}.",
             qui(ctx, e),
-            sans_zero::dit(pris),
+            en_jours(pris),
             euros(ind.retenu),
-            ind.regle,
             euros(ind.dixieme),
             euros(ind.maintien),
-            jours_dits(cpt.solde() - pris)
+            en_jours(cpt.solde() - pris)
         )));
         if cpt.solde() < pris {
             avert.push(avertir(format!(
                 "{} : {} jours de congés pris pour un solde de {}. Le \
-                 logiciel ne refuse pas -- une avance sur congés se décide --, \
+                 logiciel ne refuse pas, une avance sur congés se décide, \
                  mais le compteur passera en négatif.",
                 qui(ctx, e),
                 sans_zero::dit(pris),
@@ -1683,7 +1688,7 @@ pub(crate) fn lignes_du_mois(
     let pa = clauses::prime_anciennete(ent.idcc.dite(), ent.annexe_convention.dite().copied(), &fiche, &crate::solde::dit_par(&ctx.lu, e, &emploi)?, &fin_mois, jauge)?;
     if let Some(pa) = pa {
         let Some(base_conv) = pa.base else {
-            return Err(socle::refus!("{} : prime d'ancienneté ({}) -- {}.", qui(ctx, e), pa.article, pa.pourquoi.into_iter().collect::<String>()));
+            return Err(socle::refus!("{} : prime d'ancienneté ({}) — {}.", qui(ctx, e), pa.article, pa.pourquoi.into_iter().collect::<String>()));
         };
         let pourcentage = pa.pourcentage;
         let reference = legale;
@@ -1725,8 +1730,8 @@ pub(crate) fn lignes_du_mois(
         let durees = termes.iter().map(|t| format!("{} h", virgule(t.quotite))).collect::<Vec<_>>();
         let proratise = if termes.iter().any(|t| t.quotite != reference) { format!(" proratisé à {}", durees.join(" puis ")) } else { String::new() };
         avert.push(info(format!(
-            "{} : prime d'ancienneté {} % ({} an(s) de présence) du salaire \
-             conventionnel de {}{} = {}{} -- {}.",
+            "{} : prime d'ancienneté {} % (années de présence : {}) du salaire \
+             conventionnel de {}{} = {}{} ({}).",
             qui(ctx, e),
             virgule(pourcentage),
             pa.annees.ans_revolus_dits(),
@@ -1836,10 +1841,9 @@ fn avertir_feries(ctx: &Contexte, e: &Carte, presence: &Periode) -> R<Vec<Avis>>
     let mut out = Vec::new();
     if !chomes.is_empty() {
         out.push(info(format!(
-            "{} : {} ferie(s) chome(s) dans ce mois, retire(s) du décompte \
-             des jours ouvrables -- {}.",
+            "{} : {} dans ce mois, hors du décompte des jours ouvrables : {}.",
             qui,
-            chomes.len(),
+            socle::ecran::compte(chomes.len(), "jour férié chômé", "jours fériés chômés"),
             liste(&chomes).iter().map(|(j, n)| format!("{} le {}", n, j)).collect::<Vec<_>>().join(", ")
         )));
     }

@@ -79,8 +79,7 @@ fn fichiers_dans(dossiers: &[PathBuf]) -> R<Vec<PathBuf>> {
 
 /// LA DSN DU MOIS EST-ELLE ECRITE ? Une DSN mensuelle du mois notee au journal des ecritures, et toujours la ou le moteur
 /// l'a ecrite (les sorties du mois, `documents::sorties_du_mois::SortiesDuMois`). Un fichier DSN que le moteur n'a pas
-/// note (pose a la main) ne compte pas. C'est le critere de l'accueil (`crate::ouverture::bilan_des_mois`), des rappels
-/// (`crate::rappels::dsn_deposable`) et de l'etape de depot (`routes::etapes`).
+/// note (pose a la main) ne compte pas. C'est le critere des rappels (`crate::rappels::dsn_deposable`) et de l'etape de depot (`routes::etapes`).
 pub(crate) fn mois_ecrit(racine: &Path, mois: Mois) -> R<bool> {
     let prefixe = format!("{}/", mois);
     let sorties = documents::sorties_du_mois::SortiesDuMois::du_mois(racine, mois)?;
@@ -506,8 +505,8 @@ fn imprevus_declares(
     }
     if non_signales > 0 {
         avis.push(avertissement(format!(
-            "{} arret(s) reporte(s) dans la DSN mais JAMAIS SIGNALE(S) : le signalement d'arrêt est dû dans les cinq jours, la DSN du mois ne le remplace pas (Arrêts de travail › Signaler).",
-            non_signales
+            "{} : le signalement d'arrêt est dû dans les cinq jours, la DSN du mois ne le remplace pas (Arrêts de travail › Signaler).",
+            socle::ecran::compte(non_signales, "arrêt reporté dans la DSN, jamais signalé", "arrêts reportés dans la DSN, jamais signalés")
         )));
     }
     Ok(avis)
@@ -578,8 +577,8 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
     }
     if en_saisie > 0 {
         avertissements.push(avertissement(format!(
-            "{} engagement(s) {} encore en saisie : la DSN ne les déclare pas. Une fois validés, la DSN se refait.",
-            en_saisie,
+            "{} {} encore en saisie, que la DSN ne déclare pas. Une fois tout validé, la DSN se refait.",
+            socle::ecran::compte(en_saisie, "engagement", "engagements"),
             socle::texte::de(&mois.libelle(Graphie::Accentuee))
         )));
     }
@@ -639,8 +638,8 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         if p.sans_paie() {
             let contrat = engagement::numeros::numero_dit(p.engagement.numero.as_ref(), "contrat ", "", "un contrat sans numéro");
             avertissements.push(info(format!(
-                "{} : {} en cours, aucun cachet en {} -- la DSN porte le contrat avec un versement à zéro.",
-                documents::tableaux_export::qui_souple(&p.salarie),
+                "{} : {} en cours, aucun cachet en {} : la DSN porte le contrat avec un versement à zéro.",
+                crate::nom_a_l_ecran(&p.salarie, &p.salarie.id),
                 contrat,
                 mois.libelle(Graphie::Accentuee)
             )));
@@ -650,7 +649,7 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
             let fin = p.engagement.contrat().fin().ok_or_else(|| socle::echec::refus("fin"))?;
             avertissements.push(info(format!(
                 "{} : {}{}, dernier mois (fin le {}) : {}.",
-                documents::tableaux_export::qui_souple(&p.salarie),
+                crate::nom_a_l_ecran(&p.salarie, &p.salarie.id),
                 p.engagement.nat()?.libelle,
                 engagement::numeros::numero_dit(p.engagement.numero.as_ref(), " (n° ", ")", ""),
                 fin.jj_mm_aaaa(),
@@ -668,7 +667,7 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
     // La DSN DECLARE, ELLE NE FABRIQUE AUCUN BULLETIN : le bulletin d'une paie corrigee part avec les documents de son
     // mois (`fabriquer_documents` : le rectificatif d'un bulletin parti, ou le bulletin d'une paie qui n'est jamais
     // partie). Une correction a zero (la paie d'apres est `sans_paie`) n'a pas de bulletin : le net deja verse se retient.
-    for (r, ligne) in regs.iter().zip(regularisations::resume_regularisations(&regs)?) {
+    for (r, ligne) in regs.iter().zip(regularisations::resume_regularisations(ctx, &regs)?) {
         let suite = if r.apres.sans_paie() {
             " La paie est retirée : le net déjà versé se retient, et le salarié doit en être prévenu par écrit."
         } else {
@@ -678,7 +677,7 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
     }
     if paies.is_empty() && regs.is_empty() {
         avertissements.push(info(format!(
-            "Aucun salarié en {} : la DSN part quand même, sans individu (envoi néant) -- une DSN est due chaque mois.",
+            "Aucun salarié en {} : la DSN part quand même, sans individu (envoi néant) : une DSN est due chaque mois.",
             mois.libelle(Graphie::Accentuee)
         )));
     }
@@ -1127,8 +1126,8 @@ pub(crate) fn fabriquer_documents(ctx: &Contexte, compagnie: &VariablesDeLaCompa
                 }
                 if ctx.fiche_de(cle)?.nir.is_none() {
                     faits.avertissements.push(format!(
-                        "{} : certificat Congés Spectacles émis SANS numéro de sécurité sociale -- Audiens ne pourra pas le rattacher.",
-                        documents::tableaux_export::qui_souple(&paies[i].salarie)
+                        "{} : certificat Congés Spectacles émis sans numéro de sécurité sociale : Audiens ne pourra pas le rattacher.",
+                        crate::nom_a_l_ecran(&paies[i].salarie, cle)
                     ));
                 }
                 n
@@ -1178,9 +1177,7 @@ pub(crate) fn fabriquer_documents(ctx: &Contexte, compagnie: &VariablesDeLaCompa
 /// paies, chacune sous sa periode.
 pub(crate) fn bulletin_a_part(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, salarie: &IdSalarie) -> R<(PathBuf, Vec<socle::ecran::TableauRendu>)> {
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    let de_lui = |v: &engagement::etats::Valide| v.objet().carte().salarie.as_ref() == Some(salarie);
-    let mut paies: Vec<Paie> = engagement::etats::validees_du_mois_parmi(ctx, compagnie, mois, &departs, &de_lui)?.into_iter().flat_map(|(_, p)| p).collect();
-    paies.extend(engagement::etats::versements_valides_du_mois_parmi(ctx, compagnie, mois, &|s| s == salarie)?);
+    let mut paies = paies_validees_de(ctx, compagnie, mois, salarie, &departs)?;
     paies.retain(|p| !p.sans_paie());
     if paies.is_empty() {
         return Err(erreur(
@@ -1193,10 +1190,7 @@ pub(crate) fn bulletin_a_part(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
     let numeros: Vec<Option<NumeroDeBulletin>> = vec![None; paies.len()];
     let passe = documents::bulletin::passe_des_bulletins(ctx, compagnie, &paies, mois, &departs)?;
     let description = documents::bulletin::jeux_et_description(ctx, compagnie, &paies, &numeros, &ent, mois, None, false, &HashMap::new(), &departs, &passe)?;
-    // Un apercu telecharge ne se confond pas avec le bulletin parti : son nom le dit.
-    let nom = envois::envoi::nom_de_la_piece(documents::PieceDuMois::Bulletin, salarie, &mois.etiquette())?;
-    let f = crate::gestes::signature::dossier_des_apercus(ctx)?.join(format!("Apercu_{}", nom.texte()));
-    documents::fabrique::ecrire_pdf(&description, &f)?;
+    let f = ecrire_l_apercu(ctx, documents::PieceDuMois::Bulletin, salarie, mois, &description)?;
     let pas = documents::prelevement::des_paies(ctx, compagnie, &paies, &departs)?;
     let plusieurs = paies.len() > 1;
     let mut en_clair = Vec::new();
@@ -1208,6 +1202,42 @@ pub(crate) fn bulletin_a_part(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
         en_clair.push(crate::documents::bulletin_en_clair(ctx, p, Some(documents::bulletin::ImpotDuBulletin::du_versement(pas)), titre)?);
     }
     Ok((f, en_clair))
+}
+
+/// LE CERTIFICAT CONGES SPECTACLES DE `salarie` POUR `mois`, fait a part pour se regarder (`apercu-du-certificat`) : ceux de
+/// ses contrats qui finissent ce mois-ci (`dossier_salarie::certificats_dus`), par la meme fabrique que le depart
+/// (`conges_spectacles::description_des_contrats`), « aperçu » a la place du numero, dans le dossier des apercus : comme
+/// `bulletin_a_part`, rien ne se reserve, rien ne s'ecrit ailleurs, rien ne part. Aucun contrat fini : refus.
+pub(crate) fn certificat_a_part(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, salarie: &IdSalarie) -> R<PathBuf> {
+    let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
+    let paies = paies_validees_de(ctx, compagnie, mois, salarie, &departs)?;
+    let (dus, _) = crate::dossier_salarie::certificats_dus(ctx, &paies)?;
+    let contrats: Vec<(&ContratDuCertificat, Option<NumeroDeCertificat>)> = dus.iter().filter_map(|(_, _, c)| c.as_ref()).map(|c| (c, None)).collect();
+    if contrats.is_empty() {
+        return Err(erreur(
+            Classe::AucunDocument,
+            format!("{} n'a pas de contrat validé qui finit en {} : aucun certificat à montrer.", ctx.nomme(salarie), mois.libelle(Graphie::Accentuee)),
+        ));
+    }
+    let ent = ctx.pour_un_modele(&ctx.entreprise_du_mois(mois));
+    exiges_des_bulletins(ctx, &ent, &paies.iter().collect::<Vec<_>>())?;
+    ecrire_l_apercu(ctx, documents::PieceDuMois::CertificatCs, salarie, mois, &conges_spectacles::description_des_contrats(&contrats, &ent)?)
+}
+
+/// Les paies validees de `salarie` pour `mois`, et ses versements, ecrits : rien ne se recalcule.
+fn paies_validees_de(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, salarie: &IdSalarie, departs: &engagement::departs::Departs) -> R<Vec<Paie>> {
+    let de_lui = |v: &engagement::etats::Valide| v.objet().carte().salarie.as_ref() == Some(salarie);
+    let mut paies: Vec<Paie> = engagement::etats::validees_du_mois_parmi(ctx, compagnie, mois, departs, &de_lui)?.into_iter().flat_map(|(_, p)| p).collect();
+    paies.extend(engagement::etats::versements_valides_du_mois_parmi(ctx, compagnie, mois, &|s| s == salarie)?);
+    Ok(paies)
+}
+
+/// L'apercu d'une piece, ecrit dans le dossier des apercus : son nom le dit, qu'il ne se confonde pas avec la piece partie.
+fn ecrire_l_apercu(ctx: &Contexte, piece: documents::PieceDuMois, salarie: &IdSalarie, mois: Mois, description: &fabrique_pdf::Description) -> R<PathBuf> {
+    let nom = envois::envoi::nom_de_la_piece(piece, salarie, &mois.etiquette())?;
+    let f = crate::gestes::signature::dossier_des_apercus(ctx)?.join(format!("Apercu_{}", nom.texte()));
+    documents::fabrique::ecrire_pdf(description, &f)?;
+    Ok(f)
 }
 
 /// Ce qu'un envoi de documents imprime : les paies du mois, au meme rang le numero de bulletin de chacune (`None` : elle
@@ -1276,10 +1306,10 @@ fn imprimer(ctx: &Contexte, le_mois: Mois, sortie: &Path, ent: &droit::contexte:
         if !siennes.is_empty() && a_ecrire(&piece) {
             documents::fabrique::ecrire_pdf(&bulletins(&siennes, Some(paies))?, &piece)?;
         }
-        let ses_certificats: Vec<(&ContratDuCertificat, NumeroDeCertificat)> = imp.certificats.iter().filter(|(i, _, _)| cle_de(&paies[*i]) == *cle).map(|(_, pc, n)| (*pc, *n)).collect();
+        let ses_certificats: Vec<(&ContratDuCertificat, Option<NumeroDeCertificat>)> = imp.certificats.iter().filter(|(i, _, _)| cle_de(&paies[*i]) == *cle).map(|(_, pc, n)| (*pc, Some(*n))).collect();
         let piece = envois::envoi::chemin_de_la_piece(documents::PieceDuMois::CertificatCs, &sortie, cle, &etiq);
         if !ses_certificats.is_empty() && a_ecrire(&piece) {
-            let description = conges_spectacles::description_numerotee(&ses_certificats, ent)?;
+            let description = conges_spectacles::description_des_contrats(&ses_certificats, ent)?;
             documents::fabrique::ecrire_pdf(&description, &piece)?;
         }
     }
@@ -1288,12 +1318,12 @@ fn imprimer(ctx: &Contexte, le_mois: Mois, sortie: &Path, ent: &droit::contexte:
         documents::fabrique::ecrire_pdf(&bulletins(&archivees, None)?, &archive)?;
     }
     if !imp.certificats.is_empty() {
-        let mut paires: Vec<(&ContratDuCertificat, NumeroDeCertificat)> = imp.certificats.iter().map(|(_, pc, n)| (*pc, *n)).collect();
+        let mut paires: Vec<(&ContratDuCertificat, Option<NumeroDeCertificat>)> = imp.certificats.iter().map(|(_, pc, n)| (*pc, Some(*n))).collect();
         paires.sort_by_key(|(_, n)| *n);
         let archives = documents::PieceDuMois::CertificatsCs.dossier().sous(&sortie);
         let archive = archives.join(archive_du_mois(SorteDePieceProduite::CertificatsCs, &etiq, ".pdf"));
         if a_ecrire(&archive) {
-            let description = conges_spectacles::description_numerotee(&paires, ent)?;
+            let description = conges_spectacles::description_des_contrats(&paires, ent)?;
             documents::fabrique::ecrire_pdf(&description, &archive)?;
         }
         let recap = archives.join(archive_du_mois(SorteDePieceProduite::CertificatsCs, &etiq, "_recapitulatif.txt"));

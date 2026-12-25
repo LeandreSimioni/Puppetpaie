@@ -711,12 +711,6 @@ pub(crate) fn chemin_dans(racine: &Path, d: Dossier, mois: Mois) -> PathBuf {
     racine.join(d.nom()).join(format!("{}.json", mois))
 }
 
-/// LES DOSSIERS QUE LE STOCK TIENT, sous la racine, pour qui signe leur etat sur le disque sans les lire
-/// (`routes::etat_garde`) : on n'y lit et n'y ecrit que par le stock.
-pub fn dossiers_tenus() -> [NomDeFichier; 3] {
-    [Dossier::Engagements.nom(), Dossier::Paies.nom(), Dossier::Apports.nom()]
-}
-
 /// UN FICHIER DU STOCK TEL QU'IL EST SUR LE DISQUE, pour qui le garde sans le lire (l'archive de l'exercice) : son nom
 /// sous la racine, ses octets et ce que le disque en dit.
 pub struct TelQuel {

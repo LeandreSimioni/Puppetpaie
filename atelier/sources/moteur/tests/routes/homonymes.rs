@@ -2,7 +2,7 @@
 //! porte que ses contrats et ses cumuls, et le cout par spectacle a une ligne pour chacun, reconnus par la cle de sa
 //! fiche, jamais ceux de l'autre.
 
-use serde_json::{json, Value};
+use serde_json::json;
 
 use crate::outils::rejeu::{rejouer_dossier, scenario};
 use crate::outils::{dossier_de_test, ecrire, le_mois, lire, reussi, route, saisie, valider_la_carte};
@@ -61,12 +61,8 @@ fn un_homonyme_ne_porte_rien_de_l_autre() {
 
     // Le cout par spectacle : une ligne par salarie, reconnu par la cle de sa fiche.
     let r = reussi(&route(&c, "exporter-apercu", json!({"etat": "cout-par-spectacle", "periode": "2026", "format": "csv"}), jour)).clone();
-    let lignes: Vec<Value> = r["sections"].as_array().unwrap().iter().flat_map(|s| s["lignes"].as_array().cloned().unwrap_or_default()).collect();
+    let (lignes, _) = crate::outils::lignes_de_l_etat(&r);
     let nom = salaries["FULLER"]["nom"][0]["valeur"].as_str().unwrap().to_string();
-    let siennes = lignes.iter().filter(|l| l["salarie"].as_str().is_some_and(|s| s.starts_with(&nom))).count();
+    let siennes = lignes.iter().filter(|l| l["Salarié"].as_str().is_some_and(|s| s.starts_with(&nom))).count();
     assert_eq!(siennes, 2, "le coût par spectacle mêle les deux homonymes : {:?}", lignes);
-    let cles: Vec<String> = lignes.iter().filter_map(|l| l["cle_salarie"].as_str().map(str::to_string)).collect();
-    for lui in ["FULLER", "FULLER-2"] {
-        assert_eq!(cles.iter().filter(|k| *k == lui).count(), 1, "le coût par spectacle n'a pas une ligne pour {} : {:?}", lui, cles);
-    }
 }

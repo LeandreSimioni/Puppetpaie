@@ -169,7 +169,7 @@ que par la structure :
   - `l_exemple_de_chaque_fiche_est_accepte` : l'exemple de chaque fiche, joué par `moteur route`, est accepté et rend sa
     phrase ;
   - `ce_que_l_ecran_affiche_est_fait_pour_l_ecran` : les boutons, libellés (ceux de la charge, et ceux des cases de la
-    carte que les natures d'une fiche décrivent), aides et choix du catalogue et de `champs-base.json` sont brefs et en
+    carte que sa fiche décrit), aides et choix du catalogue et de `champs-base.json` sont brefs et en
     mots ;
   - `champs_base_et_les_fiches_ont_les_memes_cases` : `champs-base.json` et la forme des fiches disent les mêmes choix
     et longueurs ;
@@ -382,7 +382,7 @@ navigateur (`AGENTS.md`, le flux « Tests »).
 d'un mois et de l'ouverture tels que l'écran les lit), `veille.rs` (ce que la veille dit à la page),
 `envois_en_fond.rs` (les envois que la fenêtre fait partir en fond, et ce que le bandeau en dit),
 `horloge.rs` (l'horloge des compagnies fictives), `scenario.rs` (le scénario d'une compagnie et son rejeu, le circuit
-des fictives), et ce que l'écran lit d'un mois : `apercu_dsn.rs`, `historique_mois.rs`, `obligations.rs`,
+des fictives), et ce que l'écran lit d'un mois : `apercu_dsn.rs`, `ligne_du_temps.rs` (l'Historique, fait par fait), `partis_et_revenus.rs`, `obligations.rs`,
 `regularisation.rs`, `simulation_courriels.rs`.
 
 **Les dossiers de `moteur/src/`** :
@@ -430,10 +430,10 @@ jour, le calendrier ; des jours, le calendrier où l'on coche (`js/calendrier.js
 l'unité de sa rubrique ; un nombre, un texte, sa case ; un texte qui se propose (`Forme::TextePropose`, le lieu), sa case,
 sous laquelle s'ouvre, pendant qu'on tape, ce que rend la route `propositions` ; un texte long (`Forme::TexteLong` : un alinéa d'un modèle de
 contrat, le motif d'un dépôt réel sans test), une zone de texte ; un oui-non, une coche ; une liste fermée, un choix (celle que la
-fiche porte, ou celle que la route rend sous la clé de la case : `choix` de la route etat, `nouvelle_carte.choix` de la route saisie, `rubriques[].choix`) ; plusieurs valeurs d'une liste fermée, une coche par
+fiche porte, ou celle que la route rend sous la clé de la case : `choix` de la route etat, `rubriques[].choix`) ; plusieurs valeurs d'une liste fermée, une coche par
 choix ; des lignes de paie, des rangées aux colonnes fixes, une colonne par clé de leur rubrique ; une valeur composée, telle quelle ;
 un geste, un bouton. Il dessine les champs d'une fiche de route (« Avancé », la boîte d'un geste) et la carte d'un
-engagement (`js/carte.js`) : les cases de sa nature (`natures[].carte` de la route etat), la valeur que la carte écrit
+engagement (`js/carte.js`) : les cases que la route rend avec elle, chacune entière, comme une case de fiche (`routes::mois::CasesDeLaCarte`), la valeur que la carte écrit
 (route `saisie`, puis le brouillon que rend `enregistrer-saisie`, chaque case changée envoyée seule), ce que l'aperçu dit
 de sa paie, son état et ses gestes. Aucune case n'y est écrite à la main, aucune ne se montre ou se cache par son nom :
 **chaque case de la carte dit, dans sa nature (`nature!` de `engagement/src/carte.rs`), le fait qui l'ouvre et sa
@@ -450,21 +450,17 @@ composée par `routes::mois::bornes_dites`). Une case passe à une autre place q
 juste après son motif (avant ce que le motif appelle), et
 le moteur l'écrit quand un changement écrit le motif sur une carte qui ne dit pas de fin : le dernier jour joué
 (`engagement::carte::Changements::appliquer`, le seul endroit où elle s'écrit d'elle-même ; une fin dite dans le même
-changement l'emporte). Avant le motif, la case montre cette fin (`carte.prerempli.fin`). Avant tout aperçu, la
-page montre les cases de toute carte de sa nature (`ouverte` : « toujours », `natures[].carte`). Une case qu'aucun fait
+changement l'emporte). Avant le motif, la case montre cette fin (son `prerempli`). Avant tout aperçu, la
+route rend celles qu'elle ouvre sans rien lire du moteur (`ouvertes`, `CarteValide::cases_de_la_saisie`). Une case qu'aucun fait
 n'ouvre n'est pas rendue ; ce que rien ne lit pour une nature n'est pas une de ses cases. Un fait qui ne se lit pas
-pour un engagement fait la `faute` de sa carte rendue, et d'elle seule : l'aperçu des autres reste. Ce qu'offrent les
-cases qui se choisissent vient sous la clé de leur case : `choix` de la route etat (la transaction, le type d'un
-préavis), de la nature (`natures[].choix` : ses motifs de recours), de l'écran du mois (`nouvelle_carte.choix` de la
-route saisie, relu quand on ouvre la case : les fiches, les métiers sous leur famille, les établissements ; la nature
-quand elle se choisit, qui est alors une case de `nouvelle_carte.cases`) et de
-la paie (`carte.choix` : le motif de la fin, le choix vide en tête ; les modèles de contrat). **Le seul pré-remplissage**
-est `carte.prerempli` (`routes::mois::Prerempli`) : ce que le moteur prend pour une case que la carte ne dit pas (le
-jour du versement, le début que la porte « Imprévu… » lit, le métier que la paie applique, la fin d'un contrat aux
-cachets qui se rompt) et ce qu'une
-ligne neuve prend (`lignes`, sous le code de sa rubrique : le taux du cachet, celui du dernier cachet du mois, sinon le
-dernier saisi du dossier, lu une fois par geste : `disque::forme::une_fois_par_geste`) ; avant toute paie, une carte
-neuve a celui de `nouvelle_carte.prerempli` (ses lignes). La page le montre, il ne s'écrit pas tant qu'on ne le change
+pour un engagement fait la `faute` de sa carte rendue, et d'elle seule : l'aperçu des autres reste. Ce qu'offre une
+case qui se choisit vient avec elle (`choix`) : une courte liste, ou le nom d'une longue, que la route `liste` rend quand
+on l'ouvre (les fiches, les métiers, les motifs de la fin). **Le seul pré-remplissage**
+est le `prerempli` de chaque case (`routes::mois::Prerempli`) : ce que le moteur prend pour une case que la carte ne dit pas (le
+jour du versement, le métier que la paie applique, la fin d'un contrat aux
+cachets qui se rompt), et ce qu'une
+ligne neuve prend (`routes::mois::ligne_neuve` : le taux du cachet, celui du dernier cachet du mois, sinon le
+dernier saisi du dossier, lu une fois par geste : `disque::forme::une_fois_par_geste`) . La page le montre, il ne s'écrit pas tant qu'on ne le change
 pas ; un oui-non pré-rempli se change dans les deux sens, et y revenir
 n'écrit rien ; un choix pré-rempli (le métier) le montre dans sa case vide, et choisir une valeur de la liste l'écrit,
 celle qui est montrée comprise. **Un pré-remplissage ne refuse ni ne ferme rien** : celui qui ne se lit pas laisse sa
@@ -480,13 +476,12 @@ contrat plus ancien n'est pas le dernier) : rien ne s'en écrit, et la `faute` d
 reprend pas la rubrique » quand seules ses lignes ne se lisent pas).
 Sans dernier contrat qui en dise un, rien ne s'écrit non plus : la paie applique l'emploi de la fiche du salarié, tel
 que la fiche le dit, et l'écrire à sa place par le métier du catalogue changerait la paie. Une carte sans métier
-montre celui que la paie applique (`prerempli.metier`, celui de la fiche), et rien ne s'y écrit tant qu'on ne le
+montre celui que la paie applique (le `prerempli` de sa case, celui de la fiche), et rien ne s'y écrit tant qu'on ne le
 choisit pas. **Pas de ligne avant le salarié** (Léandre, 04/12/2026 : « je veux pas de plus une ligne sinon les gens
 vont peut-être cliquer dans le désordre ») : une carte de CDDU neuve s'ouvre sans ligne (ses lignes ne s'ouvrent que
 quand elle nomme son salarié ou en porte, `FaitQuiOuvre::LignesASaisir`), et aucune carte n'offre « + une ligne » tant
-qu'elle ne nomme pas son salarié (`ajouter_une_ligne`, que la carte rendue et `routes::mois::CasesDeLaSaisie` disent ;
-celle-ci, ce qu'une carte montre avant que l'aperçu rende sa paie, rendue par `saisie`, `copier-engagement`, et
-`enregistrer-saisie` quand l'écriture a fait naître la première ligne, `ouvertes`). Une carte au mois (CDI, CDD) garde ses lignes ouvertes : son salaire se calcule.
+qu'elle ne nomme pas son salarié (`gestes_des_lignes` de `routes::mois::CasesDeLaCarte`, que rendent l'aperçu et, avant lui, sous `ouvertes`,
+`saisie`, `trousse-des-cartes`, `copier-engagement` et `enregistrer-saisie` à la première écriture). Une carte au mois (CDI, CDD) garde ses lignes ouvertes : son salaire se calcule.
 **Sa première ligne naît quand elle nomme son salarié**, sur une carte qui n'est pas au mois (`enregistrer-saisie`,
 posée par `Changements::d_une_ligne`, et montrée dès sa réponse) : de la rubrique des lignes de travail (de nature
 salaire) du dernier contrat du salarié, quand elles n'en portent qu'une, que la carte l'emploie et qu'elle dit le même
@@ -524,8 +519,7 @@ la fiche enregistrée comme à l'écriture et comme sur la carte, une case qu'on
 `changements`, telle qu'elle est enregistrée, ses anomalies comptées comme la pastille de sa ligne), ses seules cases
 ouvertes (`fiches::montres`), dans l'ordre de `champs-base.json`, chacune son
 libellé, sa forme, sa place (de base, ou « Avancé » quand la table la dit avancée), son aide, sa valeur, ses choix (les
-`libelles` de la table), ses temps et sa faute, en mots ; son en-tête entier (titre, note, où lire le coût de l'année,
-« Annuler ») et l'encart de ses erreurs ; l'historique de ses cases datées, en mots. Une case de route n'a qu'un dessin,
+`libelles` de la table), ses temps et sa faute, en mots ; son en-tête entier (titre, note, où lire le coût de l'année) et l'encart de ses erreurs ; l'historique de ses cases datées, en mots. Une case de route n'a qu'un dessin,
 `caseDeRoute` (`js/avance.js`), que la carte, la fiche, la boîte d'un geste et « Pour démarrer » appellent avec leurs
 données, dans la grille de la carte ; la page relit les cases par `lireLesCases` ; ce qu'on
 tape repart à la même route, qui redit les cases, leurs fautes et l'encart : un seul appel. L'écriture reste
@@ -542,16 +536,19 @@ salarié dit son coût de l'année, ce qui se fait depuis sa fiche et, neuf, la 
 (`fiche-demander`). **La mise en page est dans la donnée** : chaque case de `champs-base.json` nomme son bloc
 (`bloc`, un des `blocs` déclarés pour sa fiche, dans leur ordre : la table se range bloc par bloc) et sa largeur
 (`largeur`, `declarations::champs::Largeur`) ; la route les rend, avec l'exemple d'une case vide, et le dessin pose un
-titre quand le bloc change. **La forme d'une case n'est pas dans la donnée** : son type la dit (`droit::fiche::SorteDeCase`),
+titre quand le bloc change. **Une case dit au survol ce qu'elle demande, en une phrase courte** (`aide`, 140 caractères au
+plus), que toute réponse porte ; ce qu'il y a de plus à savoir est dans son « i » (`i` : la route `explication` et sa
+charge), qui ne se lit que demandé, à la souris ou en ligne de commande, et s'ouvre alors en boîte à l'écran
+(Léandre, 24/12/2026). **La forme d'une case n'est pas dans la donnée** : son type la dit (`droit::fiche::SorteDeCase`),
 et la route rend un montant, un taux, un nombre écrits à la française (« 29 848,68 », « 17,5 »), qu'elle relit tapés
 ainsi. Une case faite de cases rend ses parties (`routes::fiches::PartieDeLaFiche` : chacune ses
 choix, son aide, si elle est ouverte ; une clé que la route ne décrit pas se garde à l'écriture), une liste de cases
 ses rangées ; ce que le moteur sait d'une case vient avec elle (`dit`, `prerempli`, ses choix) : la convention et
 l'Urssaf se choisissent dans les listes du moteur, le taux AT/MP dit sous lui ce qui manque et, dans son « i », ses lignes, son risque et où lire la notification (`routes::atmp::dit_de_la_case`), la taxe sur les
-salaires n'ouvre que les questions que sa conclusion pose et dit ce qui en découle, le modèle du bulletin se coche
-entre ses deux modèles (`boutons`), chacun avec son bulletin d'exemple, que la route nomme par la route qui le rend, sa charge et son adresse
-(`routes::ouverture::DocumentMontre`), et sans choix écrit montre coché le simplifié, qu'il n'écrit pas tant qu'on
-n'en coche pas un autre. Sur la fiche d'un salarié, les deux
+salaires n'ouvre que les questions que sa conclusion pose et dit ce qui en découle, le modèle du bulletin se choisit
+entre ses deux modèles, chacun avec son bulletin d'exemple, que la route nomme par la route qui le rend, sa charge et son adresse
+(`routes::ouverture::DocumentMontre`), et sans choix écrit montre le simplifié, qu'il n'écrit pas tant qu'on
+n'en choisit pas un autre. Sur la fiche d'un salarié, les deux
 pays se choisissent dans leurs listes (la table « Pays » de la DSN, le COG de l'INSEE) ; avec un pays de nationalité de
 la liste, la nationalité DSN s'en déduit, ne s'ouvre pas et se dit sous le pays ; le métier se choisit dans ceux d'une
 fiche ; la complémentaire santé dans les niveaux du barème du jour (ou dit pourquoi elle ne se choisit pas ici) ; les
@@ -560,7 +557,9 @@ jours travaillés se cochent dans ceux que leur forme déclare (`Declaree::valeu
 (`catalogue::Ecran::Rendu(place)`, affichage `rendu`), et le dessinateur le pose tel qu'elle le rend
 (`poserLEcranRendu`, `js/avance.js`), sans la nommer ; un écran qui s'ouvre en boîte d'un geste (`catalogue::Ecran::Boite`,
 affichage `boite`, que la page lit au plan des routes pour le geste qui l'appelle) rend en plus son titre et le mot qui la referme
-(`routes::ecran::EcranEnBoite`), et le même dessinateur le pose dans la boîte (`ouvrirLEcranEnBoite`). L'écran rendu (`routes::ecran::EcranRendu`) a une seule forme,
+(`routes::ecran::EcranEnBoite`), et le même dessinateur le pose dans la boîte (`ouvrirLEcranEnBoite`). **Les quatre cases du tableau de bord ouvrent la même fenêtre**,
+une pièce de la charte (`interface.css`, « LA FENÊTRE D'UNE CASE DU TABLEAU DE BORD ») que leurs routes rendent par un
+seul constructeur (`EcranEnBoite::du_tableau_de_bord`) ; la changer là la change pour les quatre. L'écran rendu (`routes::ecran::EcranRendu`) a une seule forme,
 dont chaque partie ne s'écrit que s'il en a : ce qu'il dit en tête (ses encarts) ; ses rangs
 (`routes::ecran::RangDeLEcran`), chacun son titre, ce qu'il dit, sa pastille et son état, le document qui s'y regarde
 (`routes::ouverture::DocumentMontre`, que la fenêtre sert à son adresse par la même route) et ses gestes
@@ -705,8 +704,8 @@ version passée ; `engagement::paies` seul lit et écrit ce fichier, dans le mê
   se refait pas ici (règle 4) : ce que la saisie ajoute à ce mois se déclare dans la DSN suivante. L'AER ne se fabrique
   pas : France Travail la renvoie, et elle se vérifie contre les paies écrites.
 - **Une pièce partie dont le fichier manque se refait pour se lire** (`depart::piece_partie`, route `piece-partie`, que
-  la page appelle avant d'ouvrir le chemin rendu ; l'Historique liste ce que le journal dit parti, fichier présent ou non, et un mois y lit aussi
-  les signalements de ses jours). Elle se refait par la fonction qui l'a fabriquée, depuis ce que sa ligne du journal
+  la page appelle avant d'ouvrir le chemin rendu ; l'Historique liste ce que le journal dit parti, fichier présent ou non, au jour où
+  c'est parti ou revenu). Elle se refait par la fonction qui l'a fabriquée, depuis ce que sa ligne du journal
   porte : les engagements dans la version qu'elle a emportée (`versions`), au jour et à l'heure où elle a été écrite (le
   journal des écritures, `dsn-ecrites.json`, sinon l'instant de la ligne ; `socle::temps::pendant`), sous le numéro
   d'ordre de sa ligne. Se refont ainsi la DSN mensuelle (avec les arrêts qu'elle reporte et les corrections qu'elle
@@ -737,9 +736,10 @@ version passée ; `engagement::paies` seul lit et écrit ce fichier, dans le mê
   (`engagement::departs::Papier`, `Departs::papiers`) ; c'est ce que la décision lit, et rien d'autre. Un papier remplacé
   ne se note plus reçu signé : ce qui revient se range sur la dernière ligne qui a fait partir le papier
   (`journal::rattacher`), et seuls les papiers que la décision dit attendus attendent (`EtatDesPapiers::demandes`,
-  `envois::etats::signatures_attendues`). Un papier imprimé qui attend et se refait a pu revenir signé sans que le
-  logiciel le sache : il pose sa question (`EtatDesPapiers::a_demander`), et aucun geste ne le refait sans la réponse
-  « non » (`ChargeSignature::non_signes`) ; les autres papiers du geste partent. Un avenant parti sans numéro ne se
+  `envois::etats::signatures_attendues`). Un papier imprimé n'est signé que quand on le note signé, d'un clic
+  sur sa pastille ; d'ici là, si l'engagement change, il se refait (`EtatDesPapiers::imprime_a_refaire`). Tout papier parti
+  se garde et ressort tel quel, signé ou non, imprimé ou renvoyé (`renvois`, `routes::contrats::PapierRessorti`) : rien ne
+  se refait et le journal n'y voit aucun départ à signer. Un avenant parti sans numéro ne se
   place pas (`envois::ligne::PieceDuContrat`) : la décision dit sur ce contrat ce qui ne se compare pas (`AFaire::Inconnu`).
 - **Un avenant seulement quand il est nécessaire** (Léandre, 23/12/2026). Une seule règle le dit,
   `engagement::etats::le_contrat_change`, entre ce que le papier signé a promis et l'engagement. Se fait signer : le
@@ -1708,16 +1708,15 @@ et son avenant**. Chaque nature a sa **base**, livrée (`contrat_ecrit.modele` e
 qui suit les mises à jour et ne se modifie pas ; la compagnie en copie des **modèles spéciaux**
 (`gabarits/contrats/modeles.json` : chacun sa nature, son contrat et son avenant, chacun avec le texte de la base au
 jour de la copie, d'où la route dit quels paragraphes de la base ont changé depuis), choisit le défaut de chaque
-nature, et un engagement en choisit un (sa case `modele_contrat`). Un spécial s'écrit **paragraphe par paragraphe**,
-contrat ou avenant (`partie`), une route par geste (écrire, ajouter, déplacer, supprimer un paragraphe ; renommer),
-que les écrans rendus portent sur la chose où ils se font (`GesteDuModele` : chaque modèle de `modeles-contrat`,
-chaque paragraphe et chaque partie de `modele-contrat`), la page les posant sans rien décider ; un paragraphe d'un
-spécial s'ouvre seul (`numero` de `modele-contrat`) : ses cases (son titre ; ses alinéas en rangées, chacun sa
-condition, au choix dans sa liste, et son texte long), les données qui s'y insèrent et le geste qui les enregistre ; un
-paragraphe de la base se lit ;
-chaque geste passe par le vérificateur de sa partie (`documents::contrat_ecrit::manques`, `manques_de_l_avenant`), qui
-dit, article par article, le champ inconnu, la condition fausse ou la mention exigée qui manque : un geste qui
-laisserait le modèle faux n'écrit rien. Un spécial supprimé garde son id dans `supprimes` : un id ne sert qu'une fois,
+nature, et un engagement en choisit un (sa case `modele_contrat`). **Un spécial est une fiche**, comme un salarié ou un
+spectacle : `modeles-contrat` les liste (la recherche, « + un modèle », leurs archives), `modele-contrat` rend la fiche
+d'un modèle (son nom, « Par défaut », les paragraphes de son contrat et de son avenant en rangées, chacun son titre et
+son texte, une ligne par alinéa, et les listes de ce qui s'y insère, `a_inserer`), et une seule route l'écrit,
+`ecrire-modele-contrat` ; un paragraphe de la base se lit. Le texte enregistré passe par le vérificateur de sa partie
+(`documents::contrat_ecrit::manques`, `manques_de_l_avenant`), qui dit, article par article, le champ inconnu, la
+condition fausse ou la mention exigée qui manque : s'il laissait le modèle faux, rien ne s'écrit. Un spécial archivé
+(`archives`) ne s'offre plus, et l'engagement qui l'avait choisi le garde ; s'il était le défaut, la base le redevient.
+Un spécial supprimé garde son id dans `supprimes` : un id ne sert qu'une fois,
 et l'engagement qui l'avait choisi suit le défaut de sa nature. **Une seule façon de personnaliser** : la compagnie
 écrit ses clauses dans un paragraphe de son spécial ; celles d'un engagement (sa case `clauses_particulieres`) ne
 s'impriment que par un alinéa `[si contrat.clauses_particulieres]`, que le vérificateur exige de tout modèle comme une
@@ -1758,23 +1757,19 @@ d'heures ».
 
 Une compagnie qui arrive d'un autre logiciel met tout ce qu'elle a dans sa boîte aux lettres `import/` (DSN, AEM,
 bulletins en PDF, zip, doublons) ; l'import en tire ses fiches et ses **engagements importés**
-(`import/src/`, routes `importation-apercu`, `importer`, `importation-etat`). `importation-apercu` et `importer` ne lisent
-que cette boîte, sans charge (`routes::import::boite_d_import`, qui la crée vide si elle manque) ; la page l'ouvre par
-le bouton « Ouvrir le dossier d'import » (`Guide::ouvrir`).
+(`import/src/`, routes `importation-apercu`, `importer`, `importation-etat`). `importation-apercu` range
+d'abord dans cette boîte les fichiers qu'on lui donne (`pieces`), puis dit ce qui sera importé, avec « Importer » ;
+`importer` la lit, sans charge (`routes::import::boite_d_import`, qui la crée vide si elle manque).
 
 - **Le tri** (`import/tri.rs`) : chaque fichier reçoit une sorte, par son contenu, jamais par son nom (`dsn`, `aem`,
   `pdf_texte`, `pdf_sans_texte`, `archive`…). Une DSN d'une autre entreprise que la compagnie n'est pas lue. Quand
   les pièces portent plusieurs entreprises et que ni la fiche Employeur ni une seule DSN ne dit laquelle est la
   compagnie (`import::dsn_aem::siren_de_reference`), c'est à elle de le dire, pas un défaut de lecture : le geste
-  « Importer » (et « Reprendre ») le lui demande, une case à choisir parmi les entreprises des pièces
-  (`importation::bulletins::entreprises_du_dossier`), l'`EntrepriseChoisie`. Elle fait la référence de l'import, comme
+  « Importer » le lui demande, une case à choisir parmi les entreprises des pièces, l'`EntrepriseChoisie`. Elle fait la référence de l'import, comme
   l'aurait fait une seule entreprise : l'import écrit la fiche Employeur avec le reste, et les pièces des autres sont
   « autre entreprise ». Sans réponse, `importer` refuse en nommant les entreprises et n'écrit rien ; l'aperçu les montre
-  qui attendent (`entreprise_a_dire`), sans incident. « Importer » ne pose la question qu'avant la première reprise
-  (`importation-etat` ne relit les pièces que tant que rien n'est repris et que la fiche Employeur n'a pas de Siren) :
-  ensuite, la fiche Employeur dit son Siren dès qu'une pièce reprise le portait. Si aucune ne le portait, un import
-  suivant de pièces de plusieurs entreprises part sans case, `importer` refuse en les nommant, et la case n'est rendue
-  que par « Reprendre » de l'aperçu (`importation-apercu`, qui lit le dossier).
+  qui attendent (`entreprise_a_dire`), sans incident. La question ne se pose plus dès que la
+  fiche Employeur dit son Siren.
 - **Les DSN et les AEM d'abord** (`import/dsn_aem.rs`) : l'identité, l'emploi, les numéros d'objet, l'entreprise, ce
   qui a été déclaré et versé ; les AEM, les contrats. La dernière DSN où un salarié figure fait foi pour son identité ;
   l'annule-et-remplace d'un mois passe après l'original. Un numéro d'objet sans titre devient `objet-<numéro>`, titre
@@ -1802,14 +1797,14 @@ le bouton « Ouvrir le dossier d'import » (`Guide::ouvrir`).
   nomme. Une paie dont le bulletin imprime un abattement ne se compare qu'une fois la profession dite sur la fiche
   (`SorteDeNonComparaison::CaseDeLaCompagnie`) : le calcul de la déduction lit plus que son taux (la profession, pour
   les frais que l'annexe 2 de l'arrêté laisse hors de l'assiette, l'option de la compagnie et l'accord du salarié).
-- **L'aperçu n'écrit rien** ; `importer` écrit ce qu'il annonce (`importation/ecrite.rs`) : les fiches à créer, par le même
+- **L'aperçu n'écrit rien dans la compagnie** ; `importer` écrit ce qu'il annonce (`importation/ecrite.rs`) : les fiches à créer, par le même
   chemin que l'écran (`routes::fiches::ecrire_fiche`) ; dans une fiche qui existe, seulement ce qui y est vide ou
   « A COMPLETER » (`importation/completer.rs`), le reste étant signalé (`ecarts`), jamais appliqué ; les engagements
   importés, chacun dans `engagements/AAAA-MM.json`, le fichier du mois où il commence (le contrat qu'une AEM ou un
   bulletin atteste, et ce qui a été versé, mois par mois) ; la copie de chaque pièce reprise dans
   `historique/bulletins/`, nommée par son empreinte (rien de personnel dans un nom). Un import se rejoue sans dommage,
-  et c'est **le seul chemin**, avant comme après une première reprise : on ajoute une pièce au dossier d'import, on relance
-  `importer`, seul le neuf est repris ; l'aperçu (`importation-apercu`) est hors du chemin simple.
+  et c'est **le seul chemin**, avant comme après une première reprise : on dépose une pièce, on importe, seul le neuf
+  est repris.
 - **Active ou archivée** (`import::derniere_piece` ; Léandre, 21/11/2026 : « tous les salariés qui viennent des années
   précédentes […] ils doivent être mis comme archivés » ; 23/11/2026 : « 24 mois ») : une fiche de salarié ou de
   spectacle que l'import crée est active si une pièce reprise la porte dans les vingt-quatre derniers mois (`recente`,
@@ -2169,9 +2164,7 @@ l'échéance reportée.
 Tout ce qui parle de la date limite de dépôt passe par lui : l'état du mois et l'annule-et-remplace
 (`Moteur::limite`), les régularisations, le bilan des mois, l'échéancier, les rappels, le mois
 hors délai, l'horloge des compagnies fictives, et la date butoir d'un **signalement d'arrêt subrogé** (R. 133-14, II :
-avec la DSN du mois de l'événement, donc avec son report). Les routes rendent
-`echeance_depot` (`echeance_dsn` sur une obligation) : `jour`, `heure` (`12:00`), `nominale`, `reportee`, `pourquoi`,
-`phrase`, `veille_annule_et_remplace`, `textes`, `inference`. **Une seule date n'en dépend pas** : la date de paiement
+avec la DSN du mois de l'événement, donc avec son report). Les routes la disent en clair (`quand_dit`). **Une seule date n'en dépend pas** : la date de paiement
 du bloc 20 (`S21.G00.20.011`, `dsn.rs`, `echeance_mois_suivant`) reste le 5 ou le 15 de R. 243-6, qui ne prévoit
 aucun report, et aucun texte déposé ne dit qu'un prélèvement se reporte.
 
@@ -3323,7 +3316,7 @@ fichier de paie : la DSN « néant » passe par l'écriture d'un mois vide),
 `a_produire` (saisi, jamais écrit), `a_deposer` (le fichier DSN, choisi par
 `fichiers_deposables`), `a_corriger` (bilan KO) — et `en_retard` passé
 l'échéance de dépôt (`declarations/src/echeance_dsn.rs` : le 5 ou le 15 du mois suivant,
-reporté au jour ouvré, à midi ; le rappel la rend dans `echeance_depot`). Puis, quand l'année d'avant n'est pas close et a des mois :
+reporté au jour ouvré, à midi ; le rappel la dit). Puis, quand l'année d'avant n'est pas close et a des mois :
 la clôture (seulement si la DSN de décembre est au journal — sinon c'est son
 rappel qui parle), l'export compta (absent, ou plus vieux que la dernière
 saisie de l'année). Ce qui fait taire un rappel, c'est le fait ; jamais un

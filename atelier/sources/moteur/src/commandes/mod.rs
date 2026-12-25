@@ -2,7 +2,7 @@
 //! secrets tapes sans echo, que l'entree standard ne porte jamais), la reprise d'une compagnie du Drive (la route `drive-reprendre`, sous un nom de commande), et
 //! l'enquete des depots (`depots`). `ligne_de_commande` aiguille toute la ligne de commande du moteur ; le binaire de
 //! l'atelier (`moteur-atelier`, la crate `atelier`) la reprend et y donne ses commandes, qui passent par le meme cadre. Un geste de l'ecran se fait par sa route : `moteur routes` les dit, `moteur route` en sert une
-//! (`--texte` : ses phrases).
+//! (`--texte` : ce que l'ecran montre).
 //!
 //! Une commande = un module, qui declare ses options (`analyse::Spec`) et rend un code de sortie ; sa sortie est un
 //! texte, ou l'enveloppe `--json` (`rendu::rendre`).
@@ -125,7 +125,7 @@ fn aide(table: &[Commande]) -> String {
     for c in table.iter().filter(|c| !c.cachee) {
         t.push_str(&format!("  {:<11} {}\n", c.nom, c.aide));
     }
-    t.push_str("\nTout ce que fait la fenêtre : `moteur routes` (le catalogue), `moteur route` (une route, `--texte` : ses phrases, `--chrono` : la durée du geste et ses compteurs). `moteur pdf` est la fabrique de PDF.\n");
+    t.push_str("\nTout ce que fait la fenêtre : `moteur routes` (le catalogue), `moteur route` (une route, `--texte` : ce que l'écran montre, `--chrono` : la durée du geste et ses compteurs). `moteur pdf` est la fabrique de PDF.\n");
     t
 }
 

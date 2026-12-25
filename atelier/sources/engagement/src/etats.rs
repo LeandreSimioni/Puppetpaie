@@ -1785,12 +1785,6 @@ impl PaieDuMois {
         }
     }
 
-    /// Les lignes de cotisation de ses rappels de salaire, en difference (`rappel::RappelCotise::lignes`), telles que le
-    /// bulletin les imprime sous « Au titre de … » : elles s'ajoutent a `cotisations`, dont les totaux les comptent deja.
-    pub fn cotisations_des_rappels(&self) -> Vec<CotisationDuMois<'_>> {
-        self.rappels().iter().flat_map(|r| r.lignes.iter().map(CotisationDuMois::Calculee)).collect()
-    }
-
     /// L'ACTIVITE DE LA PAIE (cachets, heures, jours de travail remunere) : celle que son engagement compte, ou, pour
     /// une paie importee, celle que les pieces disent du mois (`importe::Importe::activite_du_mois`, la seule regle),
     /// chaque mesure qu'elles taisent vide.
@@ -4585,7 +4579,7 @@ pub fn supprimer(ctx: &Contexte, o: &Objet, departs: &Departs) -> R<()> {
     let partis = ce_qui_est_parti(o, departs);
     if !partis.is_empty() {
         return Err(socle::refus!(
-            "{} : déjà parti : {}. Il ne se supprime plus ; non actif, il ne compte plus en paie ni en déclaration, et il ne se rouvre pas : pour le reprendre, il faut refaire l'engagement, sa DPAE et son contrat.",
+            "{} : déjà parti : {}. Rendu non actif, il ne compte plus en paie ni en déclaration, et il ne se rouvre pas.",
             qui_de(ctx, o),
             partis.join(", "),
         ));
@@ -5368,9 +5362,9 @@ impl EtatDesPapiers {
         matches!(self.a_faire, AFaire::Contrat { .. } | AFaire::Avenant { .. })
     }
 
-    /// LE PAPIER IMPRIME A DEMANDER : celui qui attend, remis en main propre, et qui se refait. Il a pu revenir signe sans
-    /// que le logiciel le sache : on demande s'il est signe avant de le refaire, et rien ne le refait sans la reponse.
-    pub fn a_demander(&self) -> Option<&Papier> {
+    /// LE PAPIER IMPRIME A REFAIRE : celui qui attend, remis en main propre, et qui se refait. Tant que rien ne le note signe,
+    /// il ne l'est pas.
+    pub fn imprime_a_refaire(&self) -> Option<&Papier> {
         self.attend.as_ref().filter(|p| self.a_refaire() && !p.par_courriel)
     }
 

@@ -5,15 +5,14 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Refus, FORME, MANQUE, OPERATION};
-use crate::declaration::{charge, cle, dit, Legende};
+use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place};
+use crate::declaration::{case, charge, cle, dit, Legende};
 use crate::catalogue::Route;
 use crate::ecran::{EcranRendu, RangDeLEcran};
-use crate::Encart;
 use droit::fiche::CaseDeFiche;
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use crate::fiches::{aujourd_hui, creer_dossier, ecrire, refus};
-use crate::imprevus::GesteDeRoute;
+use crate::imprevus::{CaseDuGeste, GesteDeRoute};
 use crate::ouverture::{DocumentMontre, Identite, ImageIdentite};
 use droit::contexte::Contexte;
 use socle::echec::R;
@@ -26,10 +25,9 @@ const QUOI_IDENTITE: Legende = dit("Signature, cachet ou logo", "l'image de l'id
 /// Les types de media d'une image qui se pose : ceux que le logiciel reconnait (`FormatDImage`).
 const IMAGES_ADMISES: &[&str] = &[FormatDImage::Png.mime(), FormatDImage::Jpeg.mime(), FormatDImage::Svg.mime()];
 
-const IDENTITE_REND: &str = "phrase, encarts (ce qui se pose, et comment), rangs : la signature, le tampon et le logo, chacun son titre, ce qu'il dit, sa pastille et son état, l'image qui s'y regarde (montre : la route et la charge qui la rendent, l'adresse de la fenêtre) et ses gestes";
+const IDENTITE_REND: &str = "un écran : la signature, le tampon et le logo, où en est chacun, son image (montre) et ses gestes ; phrase, après \
+    un geste";
 
-/// Le refus d'une image qui ne se pose pas : ce qu'il faut a la place.
-const POSABLE: Refus = Refus { classe: socle::echec::Classe::Refuse, corriger: "une image lisible (PNG, JPEG, SVG), de 2 Mo au plus, et le poids visé quand on l'allège" };
 
 /// Ou ces routes se voient a l'ecran (une place par module).
 const PLACE: Place = Place::Configuration(droit::page::PageDeLaConfiguration::Identite);
@@ -42,7 +40,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &crate::SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: IDENTITE_REND,
-        refus: &[OPERATION],
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Rendu(PLACE),
@@ -53,7 +50,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeQuoi::CHARGE,
         exemple: r#"{"quoi":"cachet"}"#,
         rend: "phrase, media (son type), image (en base64)",
-        refus: &[OPERATION, FORME],
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Piece(Place::Configuration(droit::page::PageDeLaConfiguration::Identite)),
@@ -64,7 +60,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargePoser::CHARGE,
         exemple: r#"{"quoi":"logo","contenu":"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz4=","allegement":"alleger","poids":20}"#,
         rend: "phrase (le poids de l'image reçue, ce qu'elle pèserait telle quelle dans chaque document, et allégée au poids visé quand on l'allège), media (son type), image (celle qui se poserait, en base64)",
-        refus: &[POSABLE, FORME, MANQUE],
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Piece(Place::Configuration(droit::page::PageDeLaConfiguration::Identite)),
@@ -75,7 +70,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargePoser::CHARGE,
         exemple: r#"{"quoi":"logo","contenu":"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz4=","allegement":"alleger","poids":20}"#,
         rend: IDENTITE_REND,
-        refus: &[POSABLE, FORME, MANQUE],
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: Ecran::Geste(PLACE),
@@ -86,7 +80,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeQuoi::CHARGE,
         exemple: r#"{"quoi":"logo"}"#,
         rend: IDENTITE_REND,
-        refus: &[OPERATION, MANQUE],
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: Ecran::Geste(PLACE),
@@ -100,7 +93,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         Route::Identite => {
             let super::SansCharge {} = charge.lire()?;
             let identite = identite(ctx)?;
-            en_json(IdentiteDite { phrase: dire_l_identite(&identite), ecran: ecran_de_l_identite(ctx, &identite)? })
+            en_json(IdentiteDite { phrase: None, ecran: ecran_de_l_identite(ctx, &identite)? })
         }
         Route::IdentiteImage => en_json(image(ctx, charge.lire()?)?),
         Route::IdentiteAllegement => {
@@ -109,55 +102,40 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         }
         Route::PoserIdentite => {
             let (identite, poids) = poser_identite(ctx, charge.lire()?)?;
-            en_json(IdentiteDite { phrase: socle::phrase!("Posé. {} {}", poids, dire_l_identite(&identite)), ecran: ecran_de_l_identite(ctx, &identite)? })
+            en_json(IdentiteDite { phrase: Some(socle::phrase!("Posé. {} {}", poids, dire_l_identite(&identite))), ecran: ecran_de_l_identite(ctx, &identite)? })
         }
         Route::RetirerIdentite => {
             let identite = retirer_identite(ctx, charge.lire()?)?;
-            en_json(IdentiteDite { phrase: socle::phrase!("Retiré. {}", dire_l_identite(&identite)), ecran: ecran_de_l_identite(ctx, &identite)? })
+            en_json(IdentiteDite { phrase: Some(socle::phrase!("Retiré. {}", dire_l_identite(&identite))), ecran: ecran_de_l_identite(ctx, &identite)? })
         }
         autre => Err(super::enveloppe::route_inconnue(autre.nom())),
     }
 }
 
 impl Dite for IdentiteDite {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        self.phrase.as_ref()
     }
 }
 
 impl Dite for ImageDeLIdentite {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 
 /// L'IDENTITE DE LA COMPAGNIE telle que ses routes la rendent : sa phrase, et l'ecran Signature & tampon.
 #[derive(Debug, serde::Serialize)]
 struct IdentiteDite {
-    phrase: Phrase,
+    /// Ce qu'un geste vient de faire ; l'ecran qu'on lit n'en a pas.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    phrase: Option<Phrase>,
     #[serde(flatten)]
     ecran: EcranDeLIdentite,
 }
 
-/// L'ecran Signature & tampon : un rang par image, que designe son nom (`ChargeQuoi`), sans case ; les cases du geste
-/// qui pose montrent d'abord ce que le moteur propose (`ValeursDeLaPose`) et offrent l'allegement (`ChoixDeLaPose`).
-type EcranDeLIdentite = EcranRendu<ChargeQuoi, CaseDeFiche, ValeursDeLaPose, ChoixDeLaPose>;
-
-/// Ce que montrent d'abord les cases du geste qui pose une image : l'allegement et le poids vise, que le moteur propose.
-#[derive(Debug, Clone, serde::Serialize)]
-struct ValeursDeLaPose {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    allegement: Option<Allegement>,
-    #[serde(skip_serializing_if = "Option::is_none", serialize_with = "Octets::ecrite_en_ko_opt")]
-    poids: Option<Octets>,
-}
-
-/// Ce qu'offre la case de l'allegement du geste qui pose une image : chacun de ses choix, alleger ouvrant le poids vise.
-#[derive(Debug, Clone, serde::Serialize)]
-struct ChoixDeLaPose {
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    allegement: Vec<crate::ouverture::Choix>,
-}
+/// L'ecran Signature & tampon : un rang par image, que designe son nom (`ChargeQuoi`).
+type EcranDeLIdentite = EcranRendu<ChargeQuoi, CaseDeFiche>;
 
 socle::noms_fermes! {
     /// L'ALLEGEMENT D'UNE IMAGE A SA POSE : la garder telle qu'elle est recue, ou l'alleger au poids vise
@@ -223,21 +201,6 @@ fn chemin_identite(dossier: &Path, quoi: SorteDImage) -> R<Option<(PathBuf, Form
         }
     }
     Ok(None)
-}
-
-/// CE QUE L'IMAGE POSEE `quoi` PESE DANS CHAQUE DOCUMENT, le poids que dit chaque phrase d'une image (`dans_un_document`,
-/// celui de l'aperçu et de la pose). Rien de pose, ou une image que la fabrique refuse : aucun poids (chaque document
-/// qui la porte dit pourquoi). Un defaut du logiciel remonte.
-fn posee_dans_un_document(ctx: &Contexte, quoi: SorteDImage) -> R<Option<Octets>> {
-    let Some((f, _)) = chemin_identite(&dossier_identite(ctx), quoi)? else {
-        return Ok(None);
-    };
-    let octets = disque::fichiers::octets(&f).map_err(|e| socle::echec::du_disque(&f, &e).reclasser(socle::echec::Classe::Disque))?;
-    match dans_un_document(&octets, quoi) {
-        Ok(poids) => Ok(Some(poids)),
-        Err(r) if r.classe == fabrique_pdf::Classe::DefautDuLogiciel => Err(documents::fabrique::echec(r)),
-        Err(_) => Ok(None),
-    }
 }
 
 /// LE POIDS D'UNE IMAGE DANS CHAQUE DOCUMENT QUI LA PORTE, a la largeur ou les documents l'impriment
@@ -419,17 +382,9 @@ fn dire_l_identite(v: &Identite) -> Phrase {
     socle::phrase!("Signature : {} ; tampon : {} ; logo : {}.", mots_de(&v.signature), mots_de(&v.cachet), mots_de(&v.logo))
 }
 
-/// Les cases du geste qui pose une image : l'image, l'allegement, et le poids vise, qu'ouvre « alleger ».
-fn cases_de_la_pose() -> Vec<&'static str> {
-    vec![cle!(ChargePoser, contenu), cle!(ChargePoser, allegement), cle!(ChargePoser, poids)]
-}
-
-/// Ce que le geste qui pose une image propose : l'alleger, au poids vise ; la personne voit ce que chacun pese
-/// (`identite-allegement`) et choisit.
-const PROPOSE: ValeursDeLaPose = ValeursDeLaPose { allegement: Some(Allegement::Alleger), poids: Some(POIDS_VISE) };
-
-/// Les choix de l'allegement, ceux du type (`Allegement`), « alleger » ouvrant le poids vise.
-fn choix_de_la_pose() -> R<ChoixDeLaPose> {
+/// Les cases du geste qui pose une image : l'image, l'allegement et le poids vise, qu'ouvre « alleger ». Le moteur propose
+/// de l'alleger, au poids vise ; la personne voit ce que chacun pese (`identite-allegement`) et choisit.
+fn cases_de_la_pose() -> R<Vec<CaseDuGeste>> {
     let allegement = Allegement::TOUTES
         .iter()
         .map(|a| {
@@ -440,22 +395,25 @@ fn choix_de_la_pose() -> R<ChoixDeLaPose> {
             })
         })
         .collect::<R<Vec<_>>>()?;
-    Ok(ChoixDeLaPose { allegement })
+    Ok(vec![
+        case!(ChargePoser, contenu),
+        case!(ChargePoser, allegement).valant(&Allegement::Alleger).offrant(allegement),
+        case!(ChargePoser, poids).valant(&POIDS_VISE.case_en_ko()),
+    ])
 }
 
 // Les mots de l'ecran, en constantes : un texte fautif ne compile pas (`Affiche::new`).
-const INTRO: &str = "Ce qui se pose sur les documents de la compagnie : PNG, JPEG ou SVG, 2 Mo au plus. Une image posée part dans chaque document qui la porte : la garder telle quelle, ou l'alléger au poids visé ; la boîte montre ce que chacune pèse.";
+const CE_QUI_SE_POSE: &str = "PNG, JPEG ou SVG, 2 Mo au plus.";
 const IMPORTER: Affiche = Affiche::new("Importer…");
 const MODIFIER: Affiche = Affiche::new("Modifier…");
 const RETIRER: Affiche = Affiche::new("Retirer");
 const TAMPON_DU_LOGICIEL: Affiche = Affiche::new("Tampon du logiciel");
 
 /// L'ECRAN DE LA SIGNATURE ET DU TAMPON, dans l'ordre signature, tampon, logo (`Identite::images`) : pour chaque image
-/// son titre et ce qu'elle dit (ou elle va, ce qu'elle engage, et ce qui la contredit dans la fiche Employeur), sa
-/// pastille et ce qui la suit (l'image posee, ou le tampon dessine), l'image qui se regarde, et ses gestes : la poser
+/// son titre, les documents qui la portent dans son « i », ce qu'il y a a faire (la poser, ou accorder la fiche Employeur), sa
+/// pastille, l'image qui se regarde, et ses gestes : la poser
 /// (ou la changer), et la retirer quand elle est posee (le tampon revient alors au dessin du logiciel).
 fn ecran_de_l_identite(ctx: &Contexte, v: &Identite) -> R<EcranDeLIdentite> {
-    let ou = |i: &ImageIdentite| if i.documents.is_empty() { String::new() } else { format!("Sur {}", i.documents.join(", ")) };
     let sig = &v.signature;
     let (nom, fonction) = match &sig.signataire {
         Some(s) => (s.nom.clone(), s.fonction.clone()),
@@ -466,34 +424,23 @@ fn ecran_de_l_identite(ctx: &Contexte, v: &Identite) -> R<EcranDeLIdentite> {
         (Some(n), None) => format!("La signature de {}", n),
         (None, _) => "La signature".to_string(),
     };
-    let mut dit = format!("{}. Elle engage la personne qui signe au nom de la compagnie ; sans elle, aucun contrat ne part se faire signer.", ou(sig));
-    if nom.is_none() {
-        dit.push_str(" La fiche Employeur ne dit pas qui signe.");
-    }
-    if let (Some(true), Some(pour), Some(n)) = (sig.autre_personne, &sig.posee_pour, &nom) {
-        dit.push_str(&format!(" Cette image a été posée pour {} ; la personne qui signe est maintenant {}. Importer sa signature à elle, ou corriger la fiche Employeur.", pour, n));
-    }
+    // Ce qu'il y a a faire, quand il y a quelque chose a faire.
+    let faire = match (&nom, sig.autre_personne, &sig.posee_pour) {
+        (None, ..) => Some("La fiche Employeur ne dit pas qui signe.".to_string()),
+        (Some(n), Some(true), Some(pour)) => Some(format!("Posée pour {} ; c'est maintenant {} qui signe : importez sa signature, ou corrigez la fiche Employeur.", pour, n)),
+        _ if !sig.pose => Some("Sans elle, aucun contrat ne part se faire signer.".to_string()),
+        _ => None,
+    };
     let dits = [
-        (titre_signature, dit),
-        ("Le tampon".to_string(), format!("{}. Il identifie la compagnie, il n'engage personne.", ou(&v.cachet))),
-        ("Le logo".to_string(), format!("{}, en haut à droite ; sans lui, rien n'y est imprimé.", ou(&v.logo))),
+        (titre_signature, faire),
+        ("Le tampon".to_string(), None),
+        ("Le logo".to_string(), None),
     ];
     // Le tampon que le logiciel dessine ne se montre que si la fiche Employeur lui donne de quoi le dessiner.
     let dessine = documents::cachet::svg(&ctx.entreprise).is_some();
-    let choix = choix_de_la_pose()?;
-    // Ce qu'une image posee pese dans chaque document.
-    let poids = v.images().into_iter().map(|(quoi, e)| if e.pose { posee_dans_un_document(ctx, quoi) } else { Ok(None) }).collect::<R<Vec<_>>>()?;
-    let rangs = v.images().into_iter().zip(dits).zip(poids).map(|(((quoi, e), (titre, dit)), poids)| {
+    let cases = cases_de_la_pose()?;
+    let rangs = v.images().into_iter().zip(dits).map(|((quoi, e), (titre, faire))| {
         let designe = || ChargeQuoi { quoi };
-        // Une image posee dit sa forme et son jour (`ouverture::identite`), et son poids dans chaque document quand ils
-        // l'impriment (`posee_dans_un_document`) ; le tampon dessine, d'ou il vient.
-        let etat = match (e.pose, &e.format, &poids, &e.quand) {
-            (true, Some(format), Some(poids), Some(quand)) => Some(format!("{}, {} dans chaque document, posé le {}", format.nom().to_uppercase(), poids, quand.dit())),
-            (true, Some(format), None, Some(quand)) => Some(format!("{}, posé le {}", format.nom().to_uppercase(), quand.dit())),
-            (true, ..) => None,
-            (false, ..) if e.automatique => Some("dessiné depuis la fiche Employeur, il la suit : rien à faire".to_string()),
-            (false, ..) => None,
-        };
         let montre = if e.pose {
             Some(DocumentMontre::nomme("l'image posée", Route::IdentiteImage, designe(), adresse_de_l_image(quoi)))
         } else if e.automatique && dessine {
@@ -504,15 +451,14 @@ fn ecran_de_l_identite(ctx: &Contexte, v: &Identite) -> R<EcranDeLIdentite> {
         let mut gestes = Vec::new();
         if e.pose {
             let retirer = if e.automatique { TAMPON_DU_LOGICIEL } else { RETIRER };
-            let rien = ValeursDeLaPose { allegement: None, poids: None };
-            gestes.push(GesteDeRoute::avec_cases(Route::RetirerIdentite, designe(), retirer, Vec::new(), rien, ChoixDeLaPose { allegement: Vec::new() }));
+            gestes.push(GesteDeRoute::de(Route::RetirerIdentite, designe(), retirer));
         }
         gestes.push(
-            GesteDeRoute::avec_cases(Route::PoserIdentite, designe(), if e.pose { MODIFIER } else { IMPORTER }, cases_de_la_pose(), PROPOSE, choix.clone())
+            GesteDeRoute::de(Route::PoserIdentite, designe(), if e.pose { MODIFIER } else { IMPORTER }).saisissant(cases.clone())
+                .disant(vec![CE_QUI_SE_POSE.to_string()])
                 .montrant(Route::IdentiteAllegement),
         );
-        RangDeLEcran { bloc: None, titre, dit: vec![dit], pastille: Some(pastille_de(quoi, e)), etat, montre, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None }
+        RangDeLEcran { aide: Some(e.sur_quoi.into()), pastille: Some(pastille_de(quoi, e)), montre, gestes, ..RangDeLEcran::dit(titre, faire.into_iter().collect()) }
     });
-    let intro = Encart::de(socle::ecran::EtatDEcran::Information, "", INTRO);
-    Ok(EcranRendu { encarts: vec![intro], rangs: rangs.collect(), ..EcranRendu::vide() })
+    Ok(EcranRendu { rangs: rangs.collect(), ..EcranRendu::vide() })
 }

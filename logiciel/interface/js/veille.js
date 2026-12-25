@@ -117,7 +117,7 @@ function dessinerVeille(v) {
   }
   // LA MAIN SUR LE DRIVE TROUVÉE AILLEURS : le geste qui la prend, tel que le moteur le rend (`prendre_la_main`).
   if (k.prendre_la_main) {
-    morceaux.push(`<button class="lien" data-prendre-la-main>${echapper(k.prendre_la_main.libelle)}</button>`);
+    morceaux.push(unBouton(k.prendre_la_main, "data-prendre-la-main"));
   }
 
   // 2. LES NOUVELLES : ce qui est arrivé depuis le dernier regard.
@@ -143,7 +143,7 @@ function dessinerVeille(v) {
   envois.forEach((e, i) => {
     if (e.etat === "echoue") {
       afaire.push(`${enPhrase(e.phrase)}${e.refaire
-        ? ` <button class="lien" data-refaire="${i}">${echapper(e.refaire.libelle)}</button>` : ""}`);
+        ? ` ${unBouton(e.refaire, `data-refaire="${i}"`)}` : ""}`);
     }
     // CE QUE L'ENVOI AVERTIT (un salarié sans courriel, la boîte qui envoie), que le moteur dit avec lui, au bout.
     e.avertissements.forEach((a) => afaire.push(enPhrase(a)));

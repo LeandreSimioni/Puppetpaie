@@ -42,13 +42,12 @@ zip —, sans qu'aucun logiciel ait à être nommé ; le moteur trie par le
 contenu des fichiers et reconstruit tout ce qu'il peut.
 
 ```
-route importation-apercu          # l'aperçu, en JSON (son tableau : le sort de chaque fichier, et pourquoi) : rien n'est écrit
+route importation-apercu          # ce que l'import reprendrait, en JSON (le sort de chaque fichier, et pourquoi)
 route importer                    # le reprend (import/ seul : aucun autre dossier)
 ```
 
-Ou, dans l'interface : **Configuration › Reprendre l'historique** —
-« Ouvrir le dossier d'import » pour y déposer les fichiers, « Aperçu, sans rien écrire » (le même
-compte rendu), puis « Reprendre ». Les fichiers lus sont copiés dans
+Ou, dans l'interface : **Configuration › Importer** —
+déposer ses fichiers dans la zone, lire ce qui sera importé, puis « Importer ». Les fichiers lus sont copiés dans
 l'historique de la compagnie ; le dossier `import/` les garde : une version suivante
 du logiciel les relit et en tire davantage.
 
@@ -458,13 +457,13 @@ mot de passe, ouvrir un fichier, se fermer) :
 moteur routes                     # le catalogue : le geste de chaque route, sa charge, un exemple (--avance : tout)
 moteur routes deposer             # la fiche d'une route
 echo '{"route":"etat-du-mois","charge":{"mois":"2026-10"}}' | moteur route           # la réponse en JSON
-echo '{"route":"etat-du-mois","charge":{"mois":"2026-10"}}' | moteur route --texte   # les phrases que la page affiche
+echo '{"route":"etat-du-mois","charge":{"mois":"2026-10"}}' | moteur route --texte   # ce que l'écran montre, et la commande de chaque bouton
 ```
 
-Dans ce texte, « route NOM {charge} » se lit `echo '{"route":"NOM","charge":{…}}' | moteur route`. Un acte réel
+Dans ce texte, « → Bouton : NOM {charge} » se lit `echo '{"route":"NOM","charge":{…}}' | moteur route`. Un acte réel
 (dépôt, envoi, signature) demande le mot de passe du logiciel à un humain, dans la fenêtre du moteur ou dans son
 terminal, sans écho : il n'entre jamais par l'entrée standard. Un refus reste une réponse —
-`{"ok": false, "relire": …, "refus": {"classe": "AnnuleRemplaceHorsDelai", "phrase": "…", "corriger": "…"}}` — sur
+`{"ok": false, "relire": …, "refus": {"classe": "AnnuleRemplaceHorsDelai", "phrase": "…"}}` — sur
 la classe de laquelle un appelant branche son comportement. Restent des commandes : `moteur coffre` (ce qui est posé, et la séance), `moteur restaurer` (un poste
 neuf : la route `drive-reprendre`, rien d'autre), `moteur interface` ; `moteur --aide` les liste. Un secret (le mot de passe du logiciel, celui d'un organisme)
 ne se lit jamais dans la charge : la route le fait taper par le moteur.
@@ -506,7 +505,7 @@ qui vaut confirmation.
 En ligne de commande, même chose :
 
 ```bash
-route depot-apercu {"quoi": "dpae", "mois": "2026-09"}
+route embauches-du-mois {"mois": "2026-09"}
 ```
 
 Sans `--reel`, rien ne part. Avec, le mois des embauches s'affiche en grand
@@ -654,7 +653,7 @@ Un taux périmé est **rendu quand même** par le moteur, marqué : il
 dit quel taux on avait et depuis quand il ne vaut plus. Mais **il ne part pas
 dans la DSN** — c'est la grille qui reprend la main (ci-dessous). Une fiche
 archivée reste hors de cette liste : son taux est périmé, et ça n'intéresse
-personne tant qu'elle n'est pas réactivée.
+personne tant qu'elle n'est pas désarchivée.
 
 ### Ce que la DSN déclare quand il n'y a pas de taux
 
@@ -1198,7 +1197,7 @@ signature.
    DSN acceptées d'une compagnie retrouvées au centime. Rien à recopier :
 
    ```
-   route depot-apercu {"quoi": "dsn", "mois": "2026-09"}
+   route depot-apercu {"mois": "2026-09"}
    ```
 2. **La DSN en dépôt de test** (`depot-dsn --test`) avant tout dépôt réel.
    C'est le validateur qui fait foi : la même brique de contrôle que DSN-Val,
@@ -1247,8 +1246,8 @@ echo '{"route":"conseils-salarie","charge":{"salarie":"<CLE>"}}' | moteur route 
 ### La DPAE à envoyer
 
 Dès que l'engagement est validé, la boîte des rappels dit **« DPAE à envoyer —
-embauche du … »**, avec le bouton **Envoyer la DPAE** (**Préparer la DPAE** tant que son fichier n'est pas écrit), qui ouvre le dépôt de
-ce fichier (le réel, avec le mot de passe du logiciel) ; un engagement encore en
+embauche du … »**, avec le bouton **Préparer la DPAE**, qui ouvre la fenêtre des DPAE du mois : on y coche les embauches, on
+envoie le test, puis le réel (avec le mot de passe du logiciel) ; un engagement encore en
 saisie se rappelle huit jours avant l'embauche, « Engagement à valider ». Le
 rappel se tait dès que la DPAE réelle est au journal, et dit « en retard » une
 fois l'embauche commencée.

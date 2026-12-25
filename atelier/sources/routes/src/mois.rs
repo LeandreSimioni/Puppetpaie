@@ -28,7 +28,8 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 use serde::{Deserialize, Serialize};
 
-use crate::fiches::refus;
+use crate::fiches::{refus, CaseDeLaFiche, PartieDeLaFiche};
+use socle::ecriture::ValeurDeCase;
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use crate::etapes::ChargeMois;
 use engagement::calcul::Paie;
@@ -46,16 +47,16 @@ use socle::echec::{erreur, Classe, Echec, R};
 use socle::mois::{Graphie, Mois};
 use socle::grandeurs::{Cachets, Coefficient, Heures, Jours, Montant, MontantUnitaire};
 
-use crate::catalogue::{Acte, Forme, Fiche, FORME, ILLISIBLE, MANQUE, OPERATION};
+use crate::catalogue::{Acte, Forme, Fiche};
 use crate::catalogue::Route;
 use crate::declaration::{charge, dit, legendes, Legende, ParSaForme, ValeurDeLaCharge};
-use crate::engagement::{ADRESSE, CHANGEMENTS, SAISIE_INCOMPLETE};
+use crate::engagement::{ADRESSE, CHANGEMENTS};
 use crate::catalogue::{Ecran, Place};
 
 /// La carte visee (`CarteVisee`), dans une charge.
 pub(crate) const CARTE_VISEE: Legende = dit(
     "Carte",
-    "{\"neuve\": sa nature (l'une des `nouvelle_carte.natures` de la route trousse-des-cartes)} pour une carte neuve, ou {\"ecrite\": son adresse, celle que le moteur a rendue}",
+    "{\"neuve\": sa nature (l'un des `choix` de la case nature d'une carte ; seule offerte : cddu_spectacle)} pour une carte neuve, ou {\"ecrite\": son adresse, celle que le moteur a rendue}",
 );
 
 /// Ou ces routes se voient a l'ecran (une place par module).
@@ -69,8 +70,11 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Lire les engagements d'un mois et le cachet par défaut.",
         charge: &crate::etapes::ChargeMois::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "cartes (une par engagement, dans l'ordre de l'écran : engagement, son adresse, que ses gestes renvoient, et validee ; une carte fermée, validée et qu'on ne modifie pas, n'est que cela : sa ligne est dans etat-par-engagement, ses cases, sa paie et ses gestes se lisent quand on l'ouvre (apercu et etat-par-engagement avec son engagement) ; une carte ouverte porte en plus gestes, saisie (ses cases remplies), a_completer (ce qui lui manque pour se lire), ouvertes (ce qu'elle montre tant que l'aperçu n'a pas rendu sa paie : cases, celles qu'elle ouvre, chacune sa place, ses lignes quand elle nomme son salarié ou en porte, et gestes_des_lignes (ses gestes sur ses lignes, chacun son libelle et le changement qu'il ajoute aux changements d'enregistrer-saisie sur la carte : ajouter, « + une ligne », seulement quand elle nomme son salarié ; retirer, la croix de chaque ligne, dans leur ordre)) et se_revalide_en_partant (oui pour un contrat payé au mois, qui, validé et modifié sans être écrit, se revalide de lui-même quand on quitte le mois ; absent : quitter le demande)), importes (chaque paie importée telle qu'elle se lit : son résumé et ses pastilles, ce que l'import n'a pas lu, ses cases en lecture, les lignes de son bulletin), ferme_aux_neufs, ajouter (le bouton qui ouvre une carte neuve, « + un engagement », null pour un mois importé ou un exercice clôturé : ce qu'elle peut être se lit avec ce qui dessine une carte ouverte, routes_des_cartes.trousse), phrase (ce que l'écran dit de la saisie), gestes (rouvrir l'exercice, pour un mois d'un exercice clôturé ; absent sinon), vide_dit (ce que dit un mois sans aucune carte d'ici), demo (la mention d'un mois saisi en démo), rubriques (celles que prennent les lignes des cartes en saisie : chacune son code, son libellé, ses clés et ses choix ; une autre, celles d'une carte validée comprises, par la route formes-des-rubriques quand une ligne la prend ou que la carte s'ouvre), cartes_des_natures (les cases de la carte de la nature de chaque carte en saisie ; celles d'une carte validée ou neuve, par la route cases-de-la-nature quand elle s'ouvre : chacune son libellé, sa forme, obligatoire ou non, sa place, et les motifs de recours d'un CDD), routes_des_cartes (les routes que les cartes appellent : enregistrer, ses changements ; paie, la paie entière d'une carte validée qu'on ouvre ; ligne, sa ligne entière et ses gestes ; trousse, ce qui dessine une carte ouverte et la carte neuve, lus à la première qui s'ouvre ; viser, un montant ; contrats_passes, ceux d'un mois passé qu'une case propose) ; quand une valeur d'une fiche que sa paie lit est à saisir de nouveau, la carte en saisie se lit telle qu'elle est écrite, et son a_completer dit titre (« Attend une valeur »), la phrase qui nomme la valeur et redire (le geste qui ouvre la demande : dit, route valeurs-illisibles, charge) ; une carte validée n'a rien à compléter",
-        refus: &[MANQUE, ILLISIBLE],
+        rend: "cartes, une par engagement, dans l'ordre de l'écran : son adresse (engagement) et validee ; fermée, rien \
+            d'autre (sa ligne est dans etat-par-engagement) ; en saisie ou modifiée : gestes, saisie (ce qui y est \
+            écrit), a_completer (ce qui lui manque), ouvertes (ses cases). importes : les paies importées. ajouter : \
+            le bouton d'une carte neuve, null quand le mois n'en prend pas. rubriques : celles de ces cartes ; une \
+            autre par formes-des-rubriques. routes_des_cartes : les routes que les cartes appellent",
         acte: Acte::Lit,
         phrase: 0,
         ecran: ECRAN,
@@ -80,8 +84,16 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Calculer sans rien écrire les paies du mois, brouillons compris.",
         charge: &ChargeApercu::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "paies (celle de chaque carte ouverte ou à compléter, dans l'ordre de l'écran ; celle d'une carte validée et fermée est sur sa ligne, dans etat-par-engagement ; avec engagement, la seule carte qu'on ouvre, sa paie entière : ses bornes debut et fin, ou ce qui lui manque : a_completer, avec les cases et les aides_de_ligne qu'elle a déjà ; brouillon, pour une carte validée qu'on modifie : son brouillon, comme enregistrer-saisie le rend, calculé à sa place avec les autres cartes telles qu'elles sont validées, qui la comptent validée ; saisie, pour une carte validée qu'on ouvre sans brouillon : sa carte, sans ses cases vides, comme la route saisie la rendrait ouverte ; carte : les cases que sa carte ouvre, chacune sa place (base, avance, imprevu : la fin du contrat), gestes_des_lignes (ses gestes sur ses lignes, chacun son libelle et le changement qu'il ajoute aux changements d'enregistrer-saisie sur la carte : ajouter, « + une ligne », seulement quand elle nomme son salarié ; retirer, la croix de chaque ligne, dans leur ordre), ce qu'offrent ses cases à choix qui dépendent de lui (modele_contrat, niveau ; motif_rupture et metier, au féminin pour une salariée : le nom de la liste, et ce qui y est choisi ; la route liste rend ses choix quand on l'ouvre), ce que le moteur prend pour une case vide (prerempli, dont le métier que la paie applique, fin : celle d'un contrat aux cachets dont la fin se dit dans sa rupture, que le moteur écrit avec son motif, precarite_due : oui, l'indemnité de fin de contrat due quand sa case est ouverte et que la carte ne dit pas non, salaire_reconstitue : le salaire mensuel du contrat, que l'indemnité spéciale prend quand sa case est vide, et lignes : ce qu'une ligne neuve prend), si son repli « Avancé » s'ouvre de lui-même (avance_ouverte : une de ses cases est dite), si le bloc de la fin s'ouvre de lui-même (fin_ouverte : une de ses cases est dite, sauf la fin d'un contrat aux cachets ; sinon il s'ouvre par « Imprévu… »), lignes : chaque ligne de paie à sa place (ligne), sa quantite (la somme de ses jours quand ils disent la leur), son montant, s'il se vise (se_vise : la cible choisie d'avance pour ajuster avec cette ligne, ou null), taux_pris (le taux que le moteur prend pour sa case vide : le tarif de la convention, montré sans être écrit), taux_ecrit (celui d'une ligne dont il n'est pas une case : l'heure qu'une majoration majore, le barème d'une indemnité kilométrique), avis (ce qu'elle dit sous elle : un abonnement de transport pris en charge à moins de la moitié), survol_du_montant (ce que son montant dit au survol : la part d'un frais qui entre dans le brut, au-dessus de sa limite et de ses factures), ailleurs (sous elle, où vont ses jours des mois suivants : sa quantité est celle du mois de la carte, et la carte de chaque mois suivant prend les siens, « 1 jour en février : ses heures se tapent sur la carte de février. », « 5 jours en février : sur la carte de février. »), a_remplir (ses clés obligatoires vides, sur la ligne ou au pied de son détail : l'étoile se pose à côté de chacune), et par_jour pour une ligne qui a des jours du mois : son détail (titre, obligatoire tant qu'une case obligatoire y est vide, d'un jour ou de son pied ; replié, il s'ouvre à la main et ne porte que cela : la route le rend entier, tetes, jours et pied, quand details dit le rang de sa ligne ; rendu sans jour quand la ligne a des cases à son pied ; pied : les cases de la ligne à son pied, chacune sa cle, sa place (tete_du_detail_visible, en tête du détail, avant les jours, son nom devant : les heures d'une semaine, d'un mois ou d'une ligne sans jour du mois, « Heures par semaine » ; pied_du_detail_visible, son nom devant : le pays d'une journée à l'étranger ; pied_du_detail, repliée sous son nom : le territoire et le palier d'un frais), son libelle, sa forme et son survol ; rendu même quand le reste de la ligne ne se rend pas, avec la quantité et les heures de ses jours quand elle les dit jour par jour) ; tetes : les titres de ses colonnes, autant que la ligne en demande, chacun son titre, survol (ses lecteurs : « Écrit au contrat »), aide (ce qu'elle demande, sa référence, les textes à lire), chiffre (la route qui chiffre l'aide quand on l'ouvre, appelée avec la ligne : la-facture pour la facture) et groupe (le titre commun de colonnes voisines, au-dessus d'elles : « Directement par la compagnie ») ; jours : une rangée par jour, dates, et cases, une par colonne : sa quantite, ses heures par unité (heures, d'une ligne qui les dit : la ligne prend celles qu'ils font), son detail, sa facture (cle facture, en montant par unité, d'un frais qui la prend : ce qui dépasse sa limite est sans cotisations jusqu'à elle ; le jour s'écrit {jour, facture}), son lieu (texte_propose : la route propositions dit les lieux déjà écrits qui ressemblent à ce qu'on tape ; de_la_ligne pour le lieu du premier jour, celui de la ligne, que les jours suivants prennent, prerempli), chacune sa cle, obligatoire et manque (obligatoire et vide : l'étoile se pose à côté d'elle), ou une case qu'il coche (cle cases, son code, amplitude, ou celles d'un frais de déplacement : restaurant, paris, loge, midi_offert, soir_offert ; le jour s'écrit {jour, cases: [code]} ; valeur, oui quand le jour l'écrit ; prerempli et obligatoire, le jour dont les heures sur toutes les lignes d'heures passent forcément l'amplitude, pause comprise) ; retirer : la croix qui retire ce jour de la ligne, son libelle et le changement qu'elle ajoute aux changements d'enregistrer-saisie), posees (ce que le moteur pose sous elle, chacune dit et montant, sous la première ligne qui porte son taux : la majoration des heures des journées de plus de 10 heures d'amplitude, celle des heures supplémentaires de la semaine par palier, et la majoration d'amplitude qui s'en déduit), d_une_fiche : les cases d'une autre fiche que la carte montre et saisit, chacune enregistrée dans sa fiche (la première représentation prévue du spectacle, quand la carte n'a que des répétitions et qu'aucun engagement ne l'a joué avant elle) : la case comme dans sa fiche (case), sa place sur la carte, et enregistrer (la route de sa fiche et sa charge, la case dans ses changements), et faute quand un fait ne se lit pas ; contrat_dit : ses bornes et ses jours travaillés, ce qu'il fait du mois (en cours depuis, se poursuit, dernier mois), la paie découpée en périodes et un mois sans paie, lus sous ses lignes, et contrat_survol, ce que dit son numéro ; contrat.rupture : sa fin (celle que le moteur prend, la même que prerempli.fin quand la carte ne la dit pas), la porte qui l'ouvre et ce qu'elle devient (dit : un signalement de fin de contrat, ou la DSN du mois), ou illisible ; a_dire : la case de fiche qu'il appelle, comme « Pour démarrer » ; propose : par_defaut, la rubrique d'une ligne neuve, et liste, le nom de la liste où se choisit la rubrique d'une ligne, que la route liste rend quand on l'ouvre ; cases : celles qu'une ligne de frais appelle, avec leur aide et ce qui la chiffre (chiffre) ; aides_de_ligne : ce qu'une ligne dit d'elle-même pour la remplir (son rang, ligne, son aide, sa reference quand elle en a une : les textes qui la fondent, cités, dits sous l'aide, et lire, ses passages à lire), sous son « i » ; avertissements et informations : chacun son texte, et le lien vers le texte qu'il renvoie à vérifier, à part : libellé, adresse ; montants : ce que la carte montre sous ses cases, dans son ordre, le net en tête : chacun son libelle, son montant et se_vise, la cible sous laquelle il se vise par ajuster sans ligne, ou null), le mois, ses deux nombres (total_net, total_cout), toutes ses cartes comptées, et ce qu'ils disent (total_net_dit, total_cout_dit), par_salarie (nom, net_paye, engagements_dit, survol_dit : son coût et son brut), et gestes (sous eux, dès qu'un engagement du mois est validé : « Préparer les virements », l'état des virements du mois en PDF par exporter) ; quand une valeur d'une fiche que sa paie lit est à saisir de nouveau, la carte en saisie, ou validée sans paie écrite du mois, est à compléter, et les autres se calculent (a_completer : titre « Attend une valeur », la phrase qui nomme la valeur, redire : le geste qui ouvre la demande, dit, route valeurs-illisibles, charge), sans montant ni le net que son affiche garde ; une carte validée dont la paie est écrite se lit ; le mois le dit (phrase_du_mois)",
-        refus: &[SAISIE_INCOMPLETE, MANQUE, FORME],
+        rend: "paies, une par carte ouverte (ou la seule de engagement) : montants (net, net à payer, brut, coût), ou \
+            a_completer (ce qui lui manque ; redire : le geste qui le demande) ; contrat_dit ; avertissements et \
+            informations ; aides_de_ligne.\n      carte : cases (place : base, avance ou imprevu ; prerempli : ce que \
+            le moteur prend quand elle est vide), lignes, d_une_fiche (les cases d'une fiche qui se saisissent ici), \
+            gestes_des_lignes (le changement à ajouter à ceux d'enregistrer-saisie).\n      Une ligne : quantite, montant, taux_pris (le tarif de la \
+            convention, sa case vide), taux_ecrit, a_remplir (ses clés obligatoires vides), ailleurs (ses jours qui \
+            se paient sur la carte d'un autre mois), posees (ce que le moteur ajoute : les majorations), par_jour \
+            (son détail ; details : [son rang] le rend entier, tetes, jours et pied).\n      brouillon : celui d'une \
+            carte validée qu'on modifie. propose : la liste des rubriques d'une ligne.\n      Le mois : total_net, \
+            total_cout, par_salarie, gestes ; avec engagement : carte, à leur place (engagement, gestes, etats ou refus)",
         acte: Acte::Lit,
         phrase: 0,
         ecran: ECRAN,
@@ -91,8 +103,8 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Lire les contrats d'un mois passé qui courent encore ce mois.",
         charge: &crate::etapes::ChargeMois::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "contrats : ceux qu'aucun engagement de l'écran ne reprend encore, chacun avec reprendre, le geste qui le reprend (« Reprendre » : enregistrer-saisie sur une carte neuve, avec les changements qui font son engagement, auxquels s'ajoutent ceux qu'on y fait) ; reprise : ce que l'écran en dit ; cartes_des_natures : les cases de la carte de la nature de chaque contrat à reprendre",
-        refus: &[MANQUE, ILLISIBLE],
+        rend: "contrats : ceux qu'aucun engagement de l'écran ne reprend encore, et reprendre, le geste qui le fait ; \
+            reprise : ce que l'écran en dit",
         acte: Acte::Lit,
         phrase: 0,
         ecran: ECRAN,
@@ -102,8 +114,10 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Lire ce qui dessine une carte ouverte du mois, et la carte neuve.",
         charge: &crate::etapes::ChargeMois::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "phrase, mois ; ce qui dessine une carte ouverte, le même chaque mois : choix (les listes fixes de ses cases : la transaction, le type d'un préavis), cles_sans_rubrique (chaque clé d'une ligne qui n'a pas encore de rubrique, sa colonne, sa place (base ; rendue : dans le Détail de sa ligne, jour par jour, ou en tête du Détail quand elle vaut pour toute la ligne (les heures d'une semaine, d'un mois, « Heures par semaine ») ; pied_du_detail : au pied du Détail, repliée ; pied_du_detail_visible : au pied du Détail, visible ; sur_la_ligne : sur la ligne, dans les colonnes qu'elle laisse vides, son nom devant), obligatoire (son étoile à côté de sa case tant qu'elle est vide), survol et aide (sous son « i ») ; colonnes_de_ligne : les colonnes fixes des lignes d'une carte, Rubrique, Jours, Quantité, Taux, Montant (le montant que paie la ligne, calculé ; une ligne au montant le saisit là), chacune son titre et son survol ; aucune ne porte d'étoile : l'étoile est dans la case qui manque), natures (chacune ses choix), parties (celles des cases faites de parties), aides (l'aide de chaque case, et les phrases que des routes rendent, chacune sous sa clé) ; nouvelle_carte (les natures qu'une carte neuve du mois peut prendre, la case de la nature quand plus d'une se choisit, choix (ce que les cases qui se choisissent dans les fiches offrent : salarie, spectacle, etablissement, relus à chaque lecture ; nature, quand elle se choisit ; metier : le nom de sa liste, que la route liste rend quand on l'ouvre), nature par nature ce qu'elle propose avant de nommer son salarié (propose : par_defaut et liste, comme celui d'une paie de l'aperçu), et prerempli.lignes : ce qu'une ligne neuve prend, le taux du cachet par défaut ; carte : la carte neuve rendue, comme etat-par-engagement rend une carte (sorte neuve, ses seuls gestes : annuler, « Retirer cet engagement », qui relit le mois) ; brouillon : la carte neuve telle qu'elle s'ouvre, sans ligne (sa première naît quand elle nomme son salarié), et enregistrer : le geste qui l'écrit à son premier changement)",
-        refus: &[MANQUE],
+        rend: "ce que toutes les cartes ouvertes partagent, le même chaque mois : cles_sans_rubrique (chaque clé d'une \
+            ligne : sa colonne, sa place, obligatoire, son aide), colonnes_de_ligne, plusieurs_mois. nouvelle_carte : \
+            ouvertes (ses cases), propose (les rubriques, par nature), brouillon (la carte telle qu'elle s'ouvre), \
+            enregistrer (le geste qui l'écrit à son premier changement)",
         acte: Acte::Lit,
         phrase: 0,
         ecran: ECRAN,
@@ -114,7 +128,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeContratsPasses::CHARGE,
         exemple: r#"{"mois":"2026-11","salarie":null}"#,
         rend: "contrats : ceux que les engagements importés attestent ; non_lus : les contrats repris qui ne se lisent pas",
-        refus: &[MANQUE],
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::PieceAvancee(Place::Paie),
@@ -124,16 +137,11 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Changer des cases d'une carte ; validée, son brouillon se pose par-dessus elle.",
         charge: &ChargeCase::CHARGE,
         exemple: r#"{"mois":"2026-11","carte":{"neuve":"cddu_spectacle"},"changements":[{"case":"salarie","valeur":"FULLER"},{"case":"spectacle","valeur":"le-banc-des-menteurs"},{"case":"lignes","valeur":[{"rubrique":"cachet","quantite":{"cachets":1},"taux":150,"lieu":null,"dates":["2026-11-20"],"planning":[]}]}]}"#,
-        rend: "les clés de la réponse :
-      engagement : l'adresse de la carte écrite, à passer à valider-engagement ;
-      carte : la carte telle que l'écriture l'a laissée, comme etat-par-engagement la rend (sorte ecrite, engagement, gestes, et etats, sa ligne entière, ou refus à leur place) ; ses gestes disent ce qui se fait ensuite : en saisie, retirer, dès la première écriture d'une carte neuve, et valider quand rien ne lui manque ; validée, tels que son brouillon les laisse : retirer, la porte des imprévus, et annuler et modifier avec lui ;
-      a_completer : ce qui lui manque pour être validé, ou null ;
-      brouillon : chacune des cases de sa nature, null tant qu'elle n'est pas remplie ; chaque grandeur écrite par elle-même ;
-      apercu : la réponse de la route apercu sur le mois qui montre la carte, une fois écrite : le net de la carte et les nombres du mois ;
-      ouvertes : quand cette écriture a fait naître sa première ligne, ce que la carte montre jusqu'à ce que l'aperçu rende sa paie (cases, chacune sa place, sa ligne née comprise, et gestes_des_lignes) ; null sinon ;
-      etat_du_mois : la réponse de la route etat-du-mois sur ce mois, ses étapes telles que la carte écrite les laisse ; seulement quand l'écriture change ce qu'elles lisent de la carte (elle naît, elle part, elle devient complète ou à compléter, modifiée ou plus, ou son salarié, son spectacle, sa nature, son modèle de contrat, son début, sa fin, son métier, son numéro ou son établissement change) ; absente sinon, et quand la carte part dans un autre mois ;
-      enregistre_a : vide si rien n'a changé ; enregistre_dit : la note à montrer, l'heure de l'enregistrement, ou que rien n'a changé, et qu'il reste à compléter",
-        refus: &[OPERATION, FORME, MANQUE],
+        rend: "engagement : l'adresse de la carte écrite, à passer à valider-engagement ;\n      a_completer : ce qui \
+            lui manque pour être validée, ou null ;\n      carte : ses gestes, ce qui se fait ensuite ;\n      \
+            brouillon : ce qui y est écrit ;\n      apercu : la paie de la carte et les totaux du mois, comme la \
+            route apercu ;\n      ouvertes : ses cases, à sa première écriture et à sa première ligne ;\n      \
+            etat_du_mois : comme la route etat-du-mois, quand l'écriture le change ;\n      enregistre_dit : la note à montrer",
         acte: Acte::Brouillon,
         phrase: 0,
         ecran: Ecran::Geste(Place::Paie),
@@ -143,8 +151,9 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Copier un engagement du mois pour un autre salarié, sans rien écrire.",
         charge: &ChargeCarteProposee::CHARGE,
         exemple: r#"{"mois":"2026-11","engagement":{"engagement":{"annee":2026,"rang":6},"mois":"2026-11","sorte":"engagement"}}"#,
-        rend: "phrase, brouillon (la carte neuve proposée : le spectacle, les lignes, leurs rubriques et leurs dates, les termes du contrat et la date du paiement ; vides : le salarié, son métier et son niveau (la carte qui le nomme prend ceux de son dernier contrat), le numéro, ce que la carte rend sans le faire saisir, ce que le salarié a fait ou pris ce mois, la fin du contrat, la facture des frais), ouvertes (ce qu'elle montre tant qu'elle n'a pas de paie : cases, chacune sa place, ses lignes comprises, et gestes_des_lignes, sans « + une ligne » tant qu'elle ne nomme pas son salarié), enregistrer (le geste qui l'écrit : enregistrer-saisie sur une carte neuve, avec les changements qui la font ; s'y ajoutent ceux qu'on y fait), carte (la carte neuve rendue, comme etat-par-engagement rend une carte : sorte neuve, ses seuls gestes) ; rien n'est écrit",
-        refus: &[OPERATION, FORME],
+        rend: "brouillon : la carte neuve proposée (le spectacle, les lignes, leurs dates, les termes du contrat ; sans \
+            salarié, métier, numéro, factures ni ce que le salarié a fait ce mois), ses cases (ouvertes), et \
+            enregistrer, le geste qui l'écrit ; rien n'est écrit",
         acte: Acte::Lit,
         phrase: 200,
         // `etat-par-engagement` la rend en geste sur la ligne de chaque engagement (`copier`) ; le menu « … » de la
@@ -156,8 +165,8 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Trouver le taux qui donne un net, un brut ou un coût voulu, carte ou ligne.",
         charge: &ChargeAjuster::CHARGE,
         exemple: r#"{"mois":"2026-11","engagement":{"engagement":{"annee":2026,"rang":6},"mois":"2026-11","sorte":"engagement"},"cible":"brut","montant":200}"#,
-        rend: "phrase (sans montant : d'où l'on part, « Coût employeur 428,94 € · net 213,46 € » ; avec : ce qui est atteint, et le taux qu'il faudrait), depart (ce que la carte, ou la ligne, offre de viser, le premier choisi d'avance : cible, libelle, et ce qu'il est aujourd'hui, montant ; pour une ligne, ce qu'elle ajoute à la carte), viser (sans montant, les mots de la boîte autour de sa case et de sa liste : avant, entre, et son bouton), trouve (avec un montant : cible, vise, atteint, ecart, changements, ceux qui l'écrivent, à ajouter à enregistrer-saisie sur la carte : le taux de chaque ligne qui change, {\"case\": \"ligne\", \"valeur\": {\"geste\": \"taux\", ligne, taux}}, puis le salaire du mois s'il change ; engagements, les taux qui changent) ; rien n'est écrit",
-        refus: &[OPERATION, FORME, SAISIE_INCOMPLETE],
+        rend: "sans montant : depart, ce qui se vise (cible, libelle, montant d'aujourd'hui) ; avec : trouve (vise, \
+            atteint, ecart, et changements : ceux à ajouter à enregistrer-saisie pour l'obtenir) ; rien n'est écrit",
         acte: Acte::Lit,
         phrase: 200,
         // Les montants qui se visent se cliquent (`se_vise` de l'apercu) ; la boite qui s'ouvre (`js/carte.js`,
@@ -171,7 +180,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeLaFacture::CHARGE,
         exemple: r#"{"mois":"2026-11","engagement":{"engagement":{"annee":2026,"rang":6},"mois":"2026-11","sorte":"engagement"},"ligne":1}"#,
         rend: "phrase : sans aucune facture sur la ligne, ce qui entre dans le brut, ce que le salarié touche de moins en net, et les cotisations de plus pour la compagnie, chacun comparé à la carte dont chaque jour a une facture à son taux ; rien n'est écrit",
-        refus: &[OPERATION, FORME, SAISIE_INCOMPLETE],
         acte: Acte::Lit,
         phrase: 240,
         // L'aide de la colonne « Facture » du « Détail » la nomme (`chiffre`) ; son « i », ouvert, l'appelle et dit sa phrase dessous
@@ -228,7 +236,7 @@ charge! {
     #[derive(Debug)]
     struct ChargeApercu {
         mois: Mois = legendes::MOIS,
-        engagement: Option<AdresseDeLaCarte> = dit("Carte ouverte", "l'adresse de la carte qu'on ouvre : l'aperçu ne rend qu'elle, avec sa paie entière ; absente : chaque carte du mois, une carte validée et fermée par sa seule ligne"),
+        engagement: Option<AdresseDeLaCarte> = dit("Carte ouverte", "l'adresse de la carte qu'on ouvre : l'aperçu ne rend qu'elle : sa paie entière, son état et ses gestes ; absente : chaque carte du mois, une carte validée et fermée par sa seule ligne"),
         details: Option<Vec<engagement::ligne::RangDeLigne>> = DETAILS_OUVERTS,
     }
 }
@@ -275,55 +283,42 @@ charge! {
 /// deja sa nature la garde. Changer de nature change la carte de variante (`engagement::carte::CarteValide`).
 #[derive(Debug, Serialize)]
 struct NouvelleCarte {
-    nature: NatureDeContrat,
-    natures: Vec<NatureDeContrat>,
-    /// Les cases qu'une carte neuve montre en plus de celles de sa nature : la nature, quand plus d'une se choisit ce mois.
-    cases: Vec<engagement::carte::CaseDecrite<crate::catalogue::Forme>>,
-    /// Ce que les cases d'une carte du mois qui se choisissent dans les fiches offrent (`ouverture::choix_des_fiches` :
-    /// salarie, spectacle, etablissement), relus a chaque lecture ; le metier, la liste ou il se choisit
-    /// (`liste::ListeLongue::Metiers`) ; et, quand elle se choisit, la nature : celles qu'une carte neuve peut prendre
-    /// ce mois. Sous la cle de leur case.
-    choix: std::collections::BTreeMap<&'static str, ChoixDeLaCase>,
-    /// Les rubriques qu'une carte neuve propose avant de nommer son salarie, nature par nature (`natures`) : celles de sa
+    /// Les rubriques qu'une carte neuve propose avant de nommer son salarie, sous chaque nature qu'elle peut prendre : celles de sa
     /// nature (`engagement::proposees`).
     propose: std::collections::BTreeMap<NatureDeContrat, Propose>,
-    /// Ce qu'une carte neuve pre-remplit avant sa premiere paie (`Prerempli`) : ses lignes neuves.
-    prerempli: Prerempli,
+    /// Ses cases, comme toute carte les rend (`CasesDeLaCarte`).
+    ouvertes: CasesDeLaCarte,
     /// La carte neuve rendue (`etapes::CarteRendue`) : ses gestes tant que rien ne l'a ecrite.
     carte: crate::etapes::CarteRendue,
     /// LA CARTE NEUVE TELLE QU'ELLE S'OUVRE (« + un engagement »), dans la nature `nature` : sans ligne, ni « + une
     /// ligne », avant son salarie (`carte_neuve`). Rien n'est ecrit : elle s'ecrit a son premier changement
     /// (`enregistrer`, comme une carte copiee).
+    #[serde(serialize_with = "brouillon_vu")]
     brouillon: Brouillon,
     enregistrer: crate::etapes::Action,
 }
 
 /// LES ROUTES QUE LES CARTES D'UN MOIS APPELLENT, que la page ne nomme pas : écrire les changements d'une carte
-/// (`enregistrer`, charge : le mois, la carte visée et ses changements), lire la paie entière d'une carte validée qu'on
+/// (`enregistrer`, charge : le mois, la carte visée et ses changements), lire la carte validée qu'on
 /// ouvre (`paie`, charge : le mois et l'engagement), viser un montant (`viser`, charge : le mois, l'engagement ou la carte
 /// neuve, la ligne s'il y a lieu, puis la cible et le montant) et lire les contrats d'un mois passé qu'une case propose
-/// (`contrats_passes`, charge : le mois et le salarié), lire les cases qu'une nature de contrat ouvre (`nature`, charge :
-/// la nature) et ce que la convention dit d'un métier, quand sa bulle s'ouvre (`convention`).
+/// (`contrats_passes`, charge : le mois et le salarié) et ce que la convention dit d'un métier, quand sa bulle s'ouvre (`convention`).
 #[derive(Debug, Serialize)]
 struct RoutesDesCartes {
     enregistrer: crate::catalogue::Route,
     paie: crate::catalogue::Route,
-    ligne: crate::catalogue::Route,
     trousse: crate::catalogue::Route,
     viser: crate::catalogue::Route,
     contrats_passes: crate::catalogue::Route,
-    nature: crate::catalogue::Route,
     convention: crate::catalogue::Route,
 }
 
 const ROUTES_DES_CARTES: RoutesDesCartes = RoutesDesCartes {
     enregistrer: crate::catalogue::Route::EnregistrerSaisie,
     paie: crate::catalogue::Route::Apercu,
-    ligne: crate::catalogue::Route::EtatParEngagement,
     trousse: crate::catalogue::Route::TrousseDesCartes,
     viser: crate::catalogue::Route::Ajuster,
     contrats_passes: crate::catalogue::Route::ContratsPasses,
-    nature: crate::catalogue::Route::CasesDeLaNature,
     convention: crate::catalogue::Route::ConventionDuMetier,
 };
 
@@ -333,7 +328,9 @@ struct SaisieDuMois {
     mois: Mois,
     /// Les routes que ses cartes appellent (`RoutesDesCartes`).
     routes_des_cartes: RoutesDesCartes,
-    phrase: Phrase,
+    /// Ce que l'ecran montre au-dessus des engagements : ce qui s'y remarque ou s'y corrige ; rien, le plus souvent.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    a_lire: Option<Phrase>,
     /// Les cartes importees (`import::mois::cartes`).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     importes: Vec<import::mois::CarteImportee>,
@@ -357,17 +354,12 @@ struct SaisieDuMois {
     /// Les gestes sur le mois, sous sa phrase : rouvrir l'exercice cloture (`geste_de_reouverture`) d'un mois qui se
     /// saisit ici ; aucun sinon.
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    gestes: Vec<crate::imprevus::GesteDeRoute<crate::gestes::exercice_ecrit::ChargeCloture, crate::SansCharge, crate::SansCharge>>,
+    gestes: Vec<crate::imprevus::GesteDeRoute<crate::gestes::exercice_ecrit::ChargeCloture>>,
     /// SES CARTES, DANS L'ORDRE DE L'ECRAN, chacune une fois, avec tout ce qui la dit (`CarteDuMois`).
     cartes: Vec<CarteDuMois>,
     /// LES CASES DES LIGNES QUE L'ECRAN MONTRE (`ouverture::RubriqueDeLaPage`) : celles des rubriques que portent les
     /// lignes de ses cartes en saisie. Une autre rubrique se lit quand une ligne la prend (route `formes-des-rubriques`).
     rubriques: Vec<crate::ouverture::RubriqueDeLaPage>,
-    /// LES CASES DE CHAQUE NATURE QUE LE MOIS MONTRE (`catalogue::natures_des_cartes`) : celles de ses cartes en saisie.
-    /// Une carte se dessine depuis celles de sa nature ; une autre nature se lit quand une carte la prend (une carte
-    /// validee qu'on ouvre, une carte neuve : route `cases-de-la-nature`), ou avec le contrat en cours qui la porte
-    /// (`ContratsEnCours::cartes_des_natures`).
-    cartes_des_natures: Vec<engagement::carte::NatureDecrite<crate::catalogue::Forme>>,
 }
 
 /// UNE CARTE DU MOIS (`SaisieDuMois::cartes`) : son adresse, que chacun de ses gestes renvoie, et si elle est validee.
@@ -392,13 +384,13 @@ struct CarteDuMois {
 #[derive(Debug, Serialize)]
 struct CarteOuverte {
     /// La carte telle qu'elle est ecrite, sans ses cases vides : absent et `null` se confondent (`engagement::saisie::Carte`).
-    #[serde(serialize_with = "sans_ses_cases_vides")]
+    #[serde(serialize_with = "carte_vue")]
     saisie: CarteMontree,
     /// Ce qui lui manque pour se lire : la case de la fiche de son salarie, une saisie pas finie ; rien ne lui manque, absent.
     #[serde(skip_serializing_if = "Option::is_none")]
     a_completer: Option<ACompleter>,
-    /// Ce qu'elle montre tant que l'apercu n'a pas rendu sa paie (`CasesDeLaSaisie`).
-    ouvertes: CasesDeLaSaisie,
+    /// Ce qu'elle montre tant que l'apercu n'a pas rendu sa paie (`CasesDeLaCarte`).
+    ouvertes: CasesDeLaCarte,
     /// SE REVALIDE-T-ELLE D'ELLE-MEME quand on quitte le mois avec des changements qu'on n'y a pas ecrits ? Oui pour un
     /// contrat paye au mois (un CDI, un CDD au mois) : il existe avant et apres ce mois, on ne le quitte pas en laissant sa
     /// paie en suspens (Leandre, 09/12/2026, ticket #873) ; les autres demandent (enregistrer, jeter ou rester).
@@ -406,9 +398,24 @@ struct CarteOuverte {
     se_revalide_en_partant: bool,
 }
 
-/// Une carte sans ses cases vides. La carte ecrite, elle, garde sa forme (son empreinte la lit).
-fn sans_ses_cases_vides<S: serde::Serializer>(c: &CarteMontree, s: S) -> Result<S::Ok, S::Error> {
-    socle::ecriture::SansLesVides(&**c).serialize(s)
+/// LA CARTE TELLE QU'UNE REPONSE LA PORTE : ses cases, sans les vides ni l'emploi qu'elle ecrit pour la DSN : ce que la
+/// personne en choisit et en lit est la case « Métier ». La carte ecrite, elle, garde sa forme (son empreinte la lit).
+const ECRITS_POUR_LA_DSN: [&str; 2] = ["emploi", "emploi_affichage"];
+
+fn carte_vue<S: serde::Serializer>(c: &CarteMontree, s: S) -> Result<S::Ok, S::Error> {
+    socle::ecriture::SansLesVides(&**c, &ECRITS_POUR_LA_DSN).serialize(s)
+}
+
+fn carte_vue_s_il_y_en_a<S: serde::Serializer>(c: &Option<CarteMontree>, s: S) -> Result<S::Ok, S::Error> {
+    c.as_deref().map(|c| socle::ecriture::SansLesVides(c, &ECRITS_POUR_LA_DSN)).serialize(s)
+}
+
+fn brouillon_vu<S: serde::Serializer>(b: &Brouillon, s: S) -> Result<S::Ok, S::Error> {
+    socle::ecriture::SansLesVides(b, &ECRITS_POUR_LA_DSN).serialize(s)
+}
+
+fn brouillon_vu_s_il_y_en_a<S: serde::Serializer>(b: &Option<Brouillon>, s: S) -> Result<S::Ok, S::Error> {
+    b.as_ref().map(|b| socle::ecriture::SansLesVides(b, &ECRITS_POUR_LA_DSN)).serialize(s)
 }
 
 /// CE QUI MANQUE A UNE CARTE POUR SE CALCULER (« À compléter ») : la phrase qui dit ce qui manque, et, quand le manque
@@ -424,7 +431,7 @@ pub(crate) struct ACompleter {
     remplir: Option<crate::fiches::CaseARemplirVue>,
     /// Le geste qui ouvre la demande, quand c'est une valeur a saisir de nouveau (`redire::la_demande`).
     #[serde(skip_serializing_if = "Option::is_none")]
-    redire: Option<crate::ecran::AOuvrir<crate::SansCharge>>,
+    redire: Option<crate::ecran::Bouton<crate::SansCharge>>,
 }
 
 impl ACompleter {
@@ -468,12 +475,13 @@ struct CarteEcrite {
     /// fait passer (`engagement::stock::ecran_qui_le_montre`).
     mois: Mois,
     engagement: AdresseDeLaCarte,
-    /// Le brouillon tel qu'il est ecrit, chacune de ses cases (`null` : pas encore remplie).
+    /// Le brouillon tel qu'il est ecrit, chacune de ses cases qui dit quelque chose.
+    #[serde(serialize_with = "brouillon_vu")]
     brouillon: Brouillon,
-    /// Ce que la carte ecrite montre avant que l'apercu rende sa paie (`CasesDeLaSaisie`), quand cette ecriture a fait
+    /// Ce que la carte ecrite montre avant que l'apercu rende sa paie (`CasesDeLaCarte`), quand cette ecriture a fait
     /// naitre sa premiere ligne : la ligne et « + une ligne » se montrent des cette reponse. `null` sinon : la carte
     /// montre ce qu'elle montrait.
-    ouvertes: Option<CasesDeLaSaisie>,
+    ouvertes: Option<CasesDeLaCarte>,
     a_completer: Option<ACompleter>,
     /// LE MOIS QUI MONTRE LA CARTE, une fois ecrite, tel que l'ecran le montre (`apercu`) : la
     /// page y lit le net de la carte et les nombres du mois, sans le redemander. Son refus se lit a sa place.
@@ -485,9 +493,6 @@ struct CarteEcrite {
     /// dans un autre mois.
     #[serde(skip_serializing_if = "Option::is_none")]
     etat_du_mois: Option<crate::enveloppe::Reponse>,
-    /// Quand la carte s'est ecrite ; `null` quand rien n'a change (rien n'est ecrit).
-    #[serde(with = "socle::paris::ecrit::seconde::option")]
-    enregistre_a: Option<socle::paris::Moment>,
     /// La note que la page montre telle quelle (`enveloppe::enregistre_dit`).
     enregistre_dit: String,
     /// LA CARTE ECRITE RENDUE (`etapes::CarteRendue`), telle que la compagnie l'a apres cette ecriture : ses gestes, et
@@ -515,10 +520,11 @@ const A_COMPLETER_DIT: &str = "Un engagement au moins reste à compléter avant 
 #[derive(Debug, Serialize)]
 struct CarteProposee {
     phrase: Phrase,
+    #[serde(serialize_with = "brouillon_vu")]
     brouillon: Brouillon,
-    /// Ce qu'elle montre tant qu'elle n'a pas de paie (`CasesDeLaSaisie` : ses lignes, qu'elle porte, sans « + une
+    /// Ce qu'elle montre tant qu'elle n'a pas de paie (`CasesDeLaCarte` : ses lignes, qu'elle porte, sans « + une
     /// ligne » avant son salarie).
-    ouvertes: CasesDeLaSaisie,
+    ouvertes: CasesDeLaCarte,
     enregistrer: crate::etapes::Action,
     /// La carte rendue (`etapes::CarteRendue`) : neuve, rien ne l'a ecrite.
     carte: crate::etapes::CarteRendue,
@@ -559,22 +565,14 @@ fn reprise(ctx: &Contexte, mois: Mois, salarie: &IdSalarie, spectacle: Option<&d
         Changement::Numero(Some(numero.clone())),
         Changement::Lignes(Some(vec![ligne])),
     ]);
-    Ok(crate::etapes::action(Route::EnregistrerSaisie, ChargeCase { mois, carte: CarteVisee::Neuve(NatureDeContrat::CdduSpectacle), changements, details: None }, None, "Reprendre".into()))
+    Ok(crate::etapes::action(Route::EnregistrerSaisie, ChargeCase { mois, carte: CarteVisee::Neuve(NatureDeContrat::CdduSpectacle), changements, details: None }, None, "Reprendre".into()).secondaire())
 }
 
 #[derive(Debug, Serialize)]
 struct ContratsEnCours {
-    phrase: Phrase,
     mois: Mois,
     contrats: Vec<EnCours>,
     reprise: Option<String>,
-    /// Les cases de la nature de chaque contrat a reprendre (`SaisieDuMois::cartes_des_natures`) : sa carte s'y dessine.
-    cartes_des_natures: Vec<engagement::carte::NatureDecrite<crate::catalogue::Forme>>,
-}
-
-/// Les cases de la carte de chacune des natures `natures` (`catalogue::natures_des_cartes`), dans l'ordre du catalogue.
-pub(crate) fn cartes_des_natures(natures: &[NatureDeContrat]) -> R<Vec<engagement::carte::NatureDecrite<crate::catalogue::Forme>>> {
-    Ok(crate::catalogue::natures_des_cartes()?.into_iter().filter(|d| natures.contains(&d.nature)).collect())
 }
 
 /// UN CONTRAT QUI TOUCHE UN MOIS PASSE, tel que le calendrier le montre. LECTURE SEULE, ET UN PLANCHER : c'est ce que la
@@ -609,7 +607,6 @@ enum SourceDuContratPasse {
 
 #[derive(Debug, Serialize)]
 struct ContratsPasses {
-    phrase: Phrase,
     mois: Mois,
     contrats: Vec<Passe>,
     /// Les contrats repris qui ne se lisent pas, une phrase chacun : ils ne ferment pas le reste.
@@ -714,7 +711,13 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
                 Some(id) => Rendues::Seule(id, details_dits(&c.details)),
                 None => Rendues::Toutes,
             };
-            en_json(apercu(ctx, &compagnie(), c.mois, rendues)?)
+            let compagnie = &compagnie();
+            let vu = apercu(ctx, compagnie, c.mois, rendues)?;
+            match &c.engagement {
+                // Une carte qu'on ouvre se dit sans son mois : sa paie, son etat et ses gestes.
+                Some(id) => en_json(ApercuDUneCarte { mois: c.mois, paies: vu.paies, carte: crate::etapes::la_carte_ouverte(ctx, compagnie, c.mois, id)? }),
+                None => en_json(vu),
+            }
         }
         Route::TrousseDesCartes => en_json(trousse_des_cartes(ctx, charge.lire::<ChargeMois>()?.mois)?),
         Route::ContratsEnCours => en_json(contrats_en_cours_route(ctx, charge.lire::<ChargeMois>()?.mois)?),
@@ -738,14 +741,19 @@ fn details_dits(d: &Option<Vec<engagement::ligne::RangDeLigne>>) -> &[engagement
 macro_rules! dites {
     ($($t:ty),* $(,)?) => {
         $(impl Dite for $t {
-            fn phrase(&self) -> &Phrase {
-                &self.phrase
+            fn phrase(&self) -> Option<&Phrase> {
+                Some(&self.phrase)
             }
         })*
     };
 }
 
-dites!(SaisieDuMois, TrousseDesCartes, ContratsEnCours, ContratsPasses, CarteEcrite, CarteProposee, Ajuste, LaFacture, Apercu);
+dites!(CarteEcrite, CarteProposee, Ajuste, LaFacture);
+impl Dite for Apercu {}
+impl Dite for ContratsPasses {}
+impl Dite for ContratsEnCours {}
+impl Dite for TrousseDesCartes {}
+impl Dite for SaisieDuMois {}
 
 // ------------------------------------------------------------------ outils
 
@@ -818,10 +826,9 @@ fn saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<S
     // ne se devinent pas, et rien ne s'y ajoute (une carte neuve recrirait le fichier).
     if let Some((_, e)) = stock.fichiers_illisibles().find(|(m, _)| *m == mois) {
         return Ok(SaisieDuMois {
-            cartes_des_natures: Vec::new(),
             routes_des_cartes: ROUTES_DES_CARTES,
             mois,
-            phrase: socle::phrase!("{}", e.phrase),
+            a_lire: Some(socle::phrase!("{}", e.phrase)),
             importes_titre: None,
             importes_dit: None,
             importes: Vec::new(),
@@ -864,21 +871,22 @@ fn saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<S
     let ajouter = (ferme.is_none() && clos.is_none()).then_some(AJOUTER);
     // Rouvrir ne rend pas un mois importe a la saisie : il se corrige dans l'ancien logiciel.
     let gestes = clos.iter().filter(|_| ferme.is_none()).map(|_| crate::gestes::exercice_ecrit::geste_de_reouverture(mois.annee())).collect();
-    // CE QUE L'ECRAN DIT DE LA SAISIE : pour un mois importe, `ferme_aux_neufs` ; pour un exercice cloture, qu'il l'est.
-    let phrase = match (&ferme, &clos, existe) {
-        (Some(f), _, _) => socle::phrase!("{}", f),
-        (None, Some(c), _) => socle::phrase!("{}", c),
-        (None, None, true) => Phrase::fixe("Saisie chargée. L'enregistrement est automatique."),
-        (None, None, false) => Phrase::fixe("Nouveau mois — l'enregistrement est automatique dès la première saisie."),
-    };
-    let phrase = match ne_se_preremplit.is_empty() {
-        true => phrase,
-        false => Phrase::jointes([phrase, socle::phrase!("Le taux d'un cachet neuf ne se pré-remplit pas : {}", ne_se_preremplit.join(" "))], " "),
-    };
+    // CE QUE L'ECRAN DIT DE LA SAISIE : un exercice cloture ; un mois neuf ; ce qui ne se lit pas. La fermeture d'un mois
+    // importe se lit sous ses cartes (`ferme_aux_neufs`).
+    let mut a_lire: Vec<Phrase> = Vec::new();
+    match (&ferme, &clos) {
+        (Some(_), _) => {}
+        (None, Some(c)) => a_lire.push(socle::phrase!("{}", c)),
+        (None, None) if !existe => a_lire.push(Phrase::fixe("Nouveau mois — l'enregistrement est automatique dès la première saisie.")),
+        (None, None) => {}
+    }
+    if !ne_se_preremplit.is_empty() {
+        a_lire.push(socle::phrase!("Le taux d'un cachet neuf ne se pré-remplit pas : {}", ne_se_preremplit.join(" ")));
+    }
     let p = engagement::permanents::Permanents::de(ctx, &socle::date::Periode::du_mois(mois))?;
     // L'en-tete des cartes importees : son titre, et combien d'engagements viennent de l'ancien logiciel.
     let n_importes = importes.len();
-    let vide_dit = crate::ouverture::aide(if n_importes > 0 { "importes" } else { aide_du_mois_vide(&p) })?;
+    let vide_dit = if n_importes > 0 { crate::ouverture::phrases::IMPORTES } else { dit_du_mois_vide(&p) };
     let demo = crate::accueil::suppression::mention(&ctx.racine)?.and_then(|m| m.du_mois(mois).map(str::to_string));
     let a_completer = ce_qui_manque_a_chacun(ctx, compagnie, &saisie)?;
     // LES VERSEMENTS DE RAPPELS D'UN CONTRAT FINI sont des cartes du mois comme les autres, apres les engagements
@@ -902,7 +910,7 @@ fn saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<S
             // Une carte a refaire ne se revalide pas d'elle-meme : c'est la personne qui dit qu'elle est complete.
             let se_revalide_en_partant = o.brut.a_refaire.is_none() && c.nature.map(|n| n.proprietes()).transpose()?.is_some_and(|n| n.mensuelle());
             let ecrite = carte_montree(ctx, mois, o)?;
-            Ok(Some(Box::new(CarteOuverte { ouvertes: CasesDeLaSaisie::de(ctx, &ecrite)?, a_completer: manque, se_revalide_en_partant, saisie: ecrite })))
+            Ok(Some(Box::new(CarteOuverte { ouvertes: CasesDeLaCarte::de(ctx, mois, &ecrite)?, a_completer: manque, se_revalide_en_partant, saisie: ecrite })))
         });
         match montree {
             Ok(ouverte) => {
@@ -937,7 +945,7 @@ fn saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<S
         // dont le brouillon ne se lit pas se ferme, avec ses gestes, et sa phrase se dit dans celle du mois.
         let (gestes, ouverte) = match carte_montree_du_versement(ctx, mois, &v) {
             Ok((carte, brouillon)) if carte.valide.is_some() && brouillon.is_none() => (None, None),
-            Ok((carte, _)) => (Some(gestes), Some(Box::new(CarteOuverte { ouvertes: CasesDeLaSaisie::du_versement(&carte), a_completer: None, se_revalide_en_partant: false, saisie: carte }))),
+            Ok((carte, _)) => (Some(gestes), Some(Box::new(CarteOuverte { ouvertes: CasesDeLaCarte::du_versement(ctx, &carte, &Prerempli::default())?, a_completer: None, se_revalide_en_partant: false, saisie: carte }))),
             Err(e) if e.vient_du_disque() => return Err(e),
             Err(e) => {
                 sans_adresse.push(format!("{} : {}", qui_de_la_carte(ctx, &v.carte), e.phrase));
@@ -950,21 +958,18 @@ fn saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<S
     // versements de leurs contrats, ont la meme pour toutes.
     let mut vues = std::collections::HashSet::new();
     sans_adresse.retain(|p| vues.insert(p.clone()));
-    let phrase = match sans_adresse.is_empty() {
-        true => phrase,
-        false => Phrase::jointes([phrase, socle::phrase!("{}", sans_adresse.join(" "))], " "),
-    };
-    // ON NE CHARGE QUE CE QU'ON OUVRE : les formes des rubriques d'une carte fermee (`formes-des-rubriques`) et les cases de
-    // sa nature (`cases-de-la-nature`) se lisent quand elle s'ouvre. Seules viennent ici celles des cartes ouvertes.
+    if !sans_adresse.is_empty() {
+        a_lire.push(socle::phrase!("{}", sans_adresse.join(" ")));
+    }
+    let a_lire = (!a_lire.is_empty()).then(|| Phrase::jointes(a_lire, " "));
+    // ON NE CHARGE QUE CE QU'ON OUVRE : les formes des rubriques d'une carte fermee (`formes-des-rubriques`) se
+    // lisent quand elle s'ouvre. Seules viennent ici celles des cartes ouvertes.
     let en_saisie = || cartes.iter().filter_map(|c| c.ouverte.as_ref()).map(|c| &c.saisie);
     let rubriques = crate::ouverture::rubriques_de_la_page(ctx, en_saisie().flat_map(|c| c.lignes.iter().flatten().map(|l| l.rubrique())))?;
-    let montrees: Vec<NatureDeContrat> = en_saisie().filter_map(|c| c.nature).collect();
-    let cartes_des_natures = cartes_des_natures(&montrees)?;
     Ok(SaisieDuMois {
-        cartes_des_natures,
         routes_des_cartes: ROUTES_DES_CARTES,
         mois,
-        phrase,
+        a_lire,
         importes_titre: (n_importes > 0).then_some(if n_importes > 1 { "Importés" } else { "Importé" }),
         importes_dit: (n_importes > 0).then(|| format!("{} de l'ancien logiciel", socle::ecran::compte(n_importes, "engagement", "engagements"))),
         importes,
@@ -996,54 +1001,24 @@ fn ecrite_du_mois(ctx: &Contexte, stock: &engagement::stock::Stock, mois: Mois, 
 /// Le bouton qui ouvre une carte neuve, sous les cartes du mois.
 const AJOUTER: &str = "+ un engagement";
 
-/// L'aide d'un mois vide (`ouverture::AIDES`) : celle qui nomme le salaire mensuel d'un permanent quand le mois en propose
+/// Ce que dit un mois vide : la phrase qui nomme le salaire mensuel d'un permanent quand le mois en propose
 /// ou en paie un.
-fn aide_du_mois_vide(p: &engagement::permanents::Permanents) -> &'static str {
-    if p.ouverts() { "apercu_vide_permanents" } else { "apercu_vide" }
+fn dit_du_mois_vide(p: &engagement::permanents::Permanents) -> &'static str {
+    if p.ouverts() { crate::ouverture::phrases::APERCU_VIDE_PERMANENTS } else { crate::ouverture::phrases::APERCU_VIDE }
 }
 
-/// CE QU'UNE CARTE NEUVE DU MOIS PEUT ETRE (`NouvelleCarte`), depuis ce que le mois propose (`p`) et les lignes qu'une
-/// carte neuve prend d'abord (`lignes_neuves`).
-fn nouvelle_carte(ctx: &Contexte, mois: Mois, p: &engagement::permanents::Permanents, lignes_neuves: LignesPreremplies) -> R<NouvelleCarte> {
-    // CE QUE LE MOIS PROPOSE D'UNE CARTE NEUVE : ses natures, lues sur le mois (`engagement::permanents`).
-    let mut neuves = Vec::new();
-    let mut offertes = Vec::new();
+/// CE QU'UNE CARTE NEUVE DU MOIS PEUT ETRE (`NouvelleCarte`).
+fn nouvelle_carte(ctx: &Contexte, mois: Mois) -> R<NouvelleCarte> {
     let mut propose = std::collections::BTreeMap::new();
-    for n in p.natures_neuves()?.iter() {
-        neuves.push(n.cle);
-        offertes.push(crate::ouverture::Choix::de(n.cle, &n.libelle));
+    for n in engagement::permanents::Permanents::natures_neuves(ctx, &socle::date::Periode::du_mois(mois))? {
         propose.insert(n.cle, Propose::de(engagement::proposees::proposees(ctx, Some(n.mensuelle()), None, None, &mois.premier_jour())?, &mois.premier_jour()));
-    }
-    // La case de la nature, quand plus d'une se choisit ce mois : de base, en tete de la carte.
-    let au_choix = neuves.len() > 1;
-    let nature = engagement::saisie::Champ::Nature;
-    let mut choix: std::collections::BTreeMap<&'static str, ChoixDeLaCase> = crate::ouverture::choix_des_fiches(ctx)?.into_iter().map(|(k, l)| (k, ChoixDeLaCase::Liste(l))).collect();
-    choix.insert(engagement::saisie::Champ::Metier.nom(), ChoixDeLaCase::ALaListe(crate::liste::CaseALaListe { liste: crate::liste::ListeLongue::Metiers { feminin: false }, choisi: None }));
-    if au_choix {
-        choix.insert(nature.nom(), ChoixDeLaCase::Liste(offertes));
     }
     let (brouillon, enregistrer) = carte_neuve(mois, NatureDeContrat::CdduSpectacle);
     Ok(NouvelleCarte {
+        ouvertes: CasesDeLaCarte::de(ctx, mois, &brouillon.en_carte())?,
         brouillon,
         enregistrer,
-        nature: NatureDeContrat::CdduSpectacle,
-        cases: if au_choix {
-            vec![engagement::carte::CaseDecrite {
-                cle: nature.nom(),
-                libelle: engagement::carte::libelle(nature),
-                exige: engagement::carte::Exige::Obligatoire,
-                forme: crate::catalogue::Forme::de_la_case(nature),
-                ouverte: engagement::carte::Ouverture::Toujours,
-                place: engagement::carte::PlaceDeLaCase::Base,
-            }]
-        } else {
-            Vec::new()
-        },
-        choix,
-        natures: neuves,
         propose,
-        // Une carte neuve n'a pas encore de paie ni de carte rendue : seules ses lignes neuves se pre-remplissent.
-        prerempli: Prerempli { lignes: lignes_neuves, ..Prerempli::default() },
         carte: crate::etapes::CarteRendue::de(ctx, mois, crate::etapes::QuelleCarte::Neuve),
     })
 }
@@ -1053,30 +1028,18 @@ fn nouvelle_carte(ctx: &Contexte, mois: Mois, p: &engagement::permanents::Perman
 /// carte (`ouverture::CasesDesCartes`), et la carte neuve du mois (`NouvelleCarte`).
 #[derive(Debug, Serialize)]
 struct TrousseDesCartes {
-    phrase: Phrase,
     mois: Mois,
     #[serde(flatten)]
     cases: crate::ouverture::CasesDesCartes,
     nouvelle_carte: NouvelleCarte,
 }
 
-/// La route `trousse-des-cartes`. Ce qu'une carte neuve ne pre-remplit pas, sa phrase le dit, comme celle de la saisie :
-/// ses lignes neuves sont alors vides.
+/// La route `trousse-des-cartes`.
 fn trousse_des_cartes(ctx: &Contexte, mois: Mois) -> R<TrousseDesCartes> {
-    let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
-    let mut ne_se_preremplit = Vec::new();
-    let (ecrite, _) = ecrite_du_mois(ctx, &stock, mois, &mut ne_se_preremplit)?;
-    let lignes_neuves = lignes_ou_vide(&lignes_preremplies(ctx, &ecrite), &mut ne_se_preremplit);
-    let p = engagement::permanents::Permanents::de(ctx, &socle::date::Periode::du_mois(mois))?;
-    let phrase = Phrase::fixe("Ce qui dessine une carte ouverte, et la carte neuve.");
     Ok(TrousseDesCartes {
-        phrase: match ne_se_preremplit.is_empty() {
-            true => phrase,
-            false => Phrase::jointes([phrase, socle::phrase!("Le taux d'un cachet neuf ne se pré-remplit pas : {}", ne_se_preremplit.join(" "))], " "),
-        },
         mois,
         cases: crate::ouverture::CasesDesCartes::de(ctx)?,
-        nouvelle_carte: nouvelle_carte(ctx, mois, &p, lignes_neuves)?,
+        nouvelle_carte: nouvelle_carte(ctx, mois)?,
     })
 }
 
@@ -1202,9 +1165,7 @@ fn contrats_en_cours_route(ctx: &Contexte, mois: Mois) -> R<ContratsEnCours> {
         1 => Some(format!("Contrat en cours repris : {} — poser ses jours {}.", noms[0], de_mois)),
         n => Some(format!("{} contrats en cours repris ({}) — poser leurs jours {}.", n, noms.join(", "), de_mois)),
     };
-    let natures: Vec<NatureDeContrat> = contrats.iter().map(|_| NatureDeContrat::CdduSpectacle).collect();
-    let cartes_des_natures = cartes_des_natures(&natures)?;
-    Ok(ContratsEnCours { phrase: socle::phrase!("Contrats d'un mois passé à reprendre ce mois : {}.", contrats.len()), mois, contrats, reprise, cartes_des_natures })
+    Ok(ContratsEnCours { mois, contrats, reprise })
 }
 
 // ------------------------------------------------------------- contrats passes
@@ -1441,7 +1402,6 @@ fn contrats_passes(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Moi
 fn contrats_passes_route(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeContratsPasses) -> R<ContratsPasses> {
     let (contrats, non_lus) = contrats_passes(ctx, compagnie, c.mois, c.salarie.as_ref())?;
     Ok(ContratsPasses {
-        phrase: socle::phrase!("Contrats déclarés dans ce mois importé : {}.", contrats.len()),
         mois: c.mois,
         contrats,
         non_lus,
@@ -1456,7 +1416,7 @@ fn contrats_passes_route(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: 
 /// `refuser_si_clos` : un exercice cloture ne bouge plus.
 pub(crate) fn refuser_si_clos(ctx: &Contexte, mois: Mois) -> R<()> {
     match exercice_clos_dit(ctx, mois)? {
-        Some(phrase) => Err(refus(phrase)),
+        Some(phrase) => Err(refus(format!("{} Pour le corriger, « Rouvrir l'exercice », sous les engagements de ce mois.", phrase))),
         None => Ok(()),
     }
 }
@@ -1466,8 +1426,7 @@ fn exercice_clos_dit(ctx: &Contexte, mois: Mois) -> R<Option<String>> {
     let annee = mois.annee();
     Ok(crate::rappels::exercice_clos(ctx, annee)?.map(|clos| {
         format!(
-            "L'exercice {} est clôturé depuis le {} : {} ne se modifie plus. Pour le corriger, « Rouvrir l'exercice », \
-             sous les engagements de ce mois.",
+            "L'exercice {} est clôturé depuis le {} : {} ne se modifie plus.",
             annee,
             clos.le.jour_de_paris().jj_mm_aaaa(),
             mois.libelle(Graphie::Accentuee)
@@ -1525,7 +1484,7 @@ pub(crate) fn refuser_si_avant_la_premiere_embauche(ctx: &Contexte, mois: Mois) 
 /// puis s'ecrit entier (`ecrire_une_carte`). Rend l'adresse de la carte ecrite, le brouillon tel qu'il est ecrit, et
 /// ce qui lui manque pour etre valide.
 /// LES METIERS QU'UNE CARTE CHOISIT : ceux de la compagnie (Configuration › Métiers, `metiers::metiers`), la liste que
-/// la route trousse-des-cartes rend (`nouvelle_carte.choix.metier`).
+/// la case de son metier offre (`case_du_metier`).
 pub(crate) fn metiers_de_la_compagnie(ctx: &Contexte) -> engagement::carte::MetiersDeLaCompagnie<'_> {
     engagement::carte::MetiersDeLaCompagnie::par(move || crate::metiers::codes(ctx))
 }
@@ -1624,7 +1583,6 @@ fn enregistrer_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: Cha
                 a_completer,
                 apercu,
                 etat_du_mois: None,
-                enregistre_a: None,
             });
         }
     }
@@ -1791,7 +1749,7 @@ pub(crate) fn gestes_de_l_objet(o: &engagement::stock::Objet, mois: Mois, id: &A
 /// les dit sans le calculer : valide, et modifie s'il a un brouillon de ce mois.
 pub(crate) fn gestes_du_versement(v: &engagement::etats::CarteDeVersement, mois: Mois, id: &AdresseDeLaCarte) -> crate::engagement::GestesDeLaCarte {
     match v.versement.valide.is_some() {
-        true => crate::engagement::GestesDeLaCarte::du_versement(mois, id, Some(&v.carte), v.versement.brouillon.as_ref().is_some_and(|b| b.mois == mois)),
+        true => crate::engagement::GestesDeLaCarte::du_versement(mois, id, true, v.versement.brouillon.as_ref().is_some_and(|b| b.mois == mois)),
         false => crate::engagement::GestesDeLaCarte::de(mois, id, None, false),
     }
 }
@@ -1811,11 +1769,11 @@ impl CarteValidee {
     }
 
     /// Les gestes de la carte d'adresse `id` de l'ecran de `mois`, validee, par ce qui la porte : un engagement, ou un
-    /// versement de rappels (sans la porte des imprevus) ; `modifiee`, avec un brouillon de ce mois par-dessus elle.
+    /// versement de rappels (sans imprevu ni attestation) ; `modifiee`, avec un brouillon de ce mois par-dessus elle.
     pub(crate) fn gestes(&self, mois: Mois, id: &AdresseDeLaCarte, modifiee: bool) -> crate::engagement::GestesDeLaCarte {
         match &self.porteur {
             PorteurValide::Engagement(o) => crate::engagement::GestesDeLaCarte::de(mois, id, Some(o.carte()), modifiee),
-            PorteurValide::Versement(v) => crate::engagement::GestesDeLaCarte::du_versement(mois, id, Some(&v.carte), modifiee),
+            PorteurValide::Versement(_) => crate::engagement::GestesDeLaCarte::du_versement(mois, id, true, modifiee),
         }
     }
 }
@@ -1925,17 +1883,18 @@ fn brouillon_d_une_carte_validee(ctx: &Contexte, compagnie: &VariablesDeLaCompag
         a_completer,
         apercu,
         etat_du_mois,
-        enregistre_a: a,
     })
 }
 
 /// LA CARTE `brouillon` D'UN ENGAGEMENT EN SAISIE, d'adresse `id` (absente : neuve), S'ECRIT (`ecrire_une_carte`) et se
 /// relit sur l'ecran qui la montre : celui du mois, ou celui ou ses dates l'ont fait passer. `a_venir` : les heures que
 /// la charge dit sur un jour d'un mois suivant, qui ne s'ecrivent pas. `nee` : cette ecriture a fait naitre sa premiere
-/// ligne (la reponse rend alors ce que la carte montre, `CarteEcrite::ouvertes`). `avant` : ce que les etapes lisaient
+/// ligne (la reponse rend alors ce que la carte montre, `CarteEcrite::ouvertes`, comme a la premiere ecriture d'une
+/// carte neuve). `avant` : ce que les etapes lisaient
 /// d'elle avant l'ecriture (`lu_par_les_etapes_avant` ; `None` : neuve, ou on ne le sait pas).
 #[allow(clippy::too_many_arguments)]
 fn carte_ecrite(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, fichiers: engagement::stock::Brouillon, id: Option<&AdresseDeLaCarte>, brouillon: &Brouillon, a_venir: Option<String>, nee: bool, avant: Option<crate::etapes::LuParLesEtapes>, details: &[engagement::ligne::RangDeLigne]) -> R<CarteEcrite> {
+    let neuve = id.is_none();
     let avec_les_heures_a_venir = |p: Phrase, n: Option<String>| match n {
         Some(n) => socle::phrase!("{} {}", p, n),
         None => p,
@@ -1960,9 +1919,9 @@ fn carte_ecrite(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, 
         crate::affiches_qui_ne_se_refont_pas(Route::EnregistrerSaisie, e);
     }
     let a = socle::temps::secondes().a_la_seconde();
-    // CE QUE LA CARTE MONTRE, rendu avec elle quand sa premiere ligne nait : la carte est ecrite, un refus de ce calcul
+    // CE QUE LA CARTE MONTRE, rendu avec elle quand elle s'ecrit pour la premiere fois ou que sa premiere ligne nait : la carte est ecrite, un refus de ce calcul
     // ne change pas la reponse en refus, il se dit dans sa phrase.
-    let (ouvertes, pas_ouvertes) = match nee.then(|| CasesDeLaSaisie::de(ctx, &brouillon.en_carte())).transpose() {
+    let (ouvertes, pas_ouvertes) = match (nee || neuve).then(|| CasesDeLaCarte::de(ctx, ecran, &brouillon.en_carte())).transpose() {
         Ok(o) => (o, None),
         Err(e) if e.vient_du_disque() => return Err(e),
         Err(e) => (None, Some(e.phrase)),
@@ -1988,7 +1947,6 @@ fn carte_ecrite(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, 
         a_completer,
         apercu,
         etat_du_mois,
-        enregistre_a: Some(a),
     })
 }
 
@@ -2074,7 +2032,6 @@ fn enregistrer_le_versement(
             a_completer,
             apercu,
             etat_du_mois: None,
-            enregistre_a: None,
         });
     }
     refus_du_mois?;
@@ -2128,7 +2085,6 @@ fn versement_ecrit(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Moi
         a_completer,
         apercu,
         etat_du_mois,
-        enregistre_a: Some(a),
     })
 }
 
@@ -2149,19 +2105,18 @@ fn brouillon_et_qui(ctx: &Contexte, mois: Mois, id: &AdresseDeLaCarte) -> R<(Bro
     Ok((b, qui, o))
 }
 
-/// CE QUE LA CARTE D'UN ENGAGEMENT PROPOSE (`engagement::proposees::Proposees`) : la rubrique d'une ligne neuve
-/// (`par_defaut`), et la liste ou la rubrique d'une ligne se choisit (`liste`, `liste::ListeLongue::Rubriques` :
+/// CE QUE LA CARTE D'UN ENGAGEMENT PROPOSE (`engagement::proposees::Proposees`) : la liste ou la rubrique d'une ligne se
+/// choisit (`liste`, `liste::ListeLongue::Rubriques` :
 /// celles que la carte cite en tete, puis les autres), que la route `liste` rend quand on l'ouvre.
 #[derive(Debug, Clone, serde::Serialize)]
 pub(crate) struct Propose {
-    par_defaut: Option<droit::catalogue::CodeDeRubrique>,
     liste: crate::liste::ListeLongue,
 }
 
 impl Propose {
     /// Ce que `p` propose, a `jour`.
     fn de(p: engagement::proposees::Proposees, jour: &socle::date::Jour) -> Propose {
-        Propose { par_defaut: p.par_defaut, liste: crate::liste::ListeLongue::Rubriques { jour: *jour, citees: p.citees } }
+        Propose { liste: crate::liste::ListeLongue::Rubriques { jour: *jour, citees: p.citees } }
     }
 }
 
@@ -2205,7 +2160,7 @@ fn copier_engagement(ctx: &Contexte, c: ChargeCarteProposee) -> R<CarteProposee>
     Ok(CarteProposee {
         carte: crate::etapes::CarteRendue::de(ctx, mois, crate::etapes::QuelleCarte::Neuve),
         phrase: socle::phrase!("Copie de l'engagement de {}, sans son salarié : choisissez-le. La carte s'écrit à sa première case changée.", qui),
-        ouvertes: CasesDeLaSaisie::de(ctx, &brouillon.en_carte())?,
+        ouvertes: CasesDeLaCarte::de(ctx, mois, &brouillon.en_carte())?,
         brouillon,
         enregistrer: crate::etapes::action(
             Route::EnregistrerSaisie,
@@ -2872,19 +2827,14 @@ fn paies_ecrites_ou_refus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, da
 }
 
 /// LA RUPTURE d'un engagement, telle que la page la propose (« Un imprévu… ») : le libelle de la porte et la fin du
-/// contrat (celle qu'il dit, ou son dernier jour travaille quand il est aux cachets) ; si cette fin se signale, au motif
-/// que dit la carte (au motif par defaut sans lui ; `Nature::signalement_fctu`, avec ce que la DSN sait du contrat : un
-/// CDDU a son terme part dans la mensuelle s'il est infra DSN mensuelle, il se signale s'il est rompu avant ou deja
-/// declare, au calendrier : `ConnuDeLaDsn::du_contrat`) ; et le choix vide des motifs (le defaut d'une fin qui ne se
-/// signale pas), que la carte offre en tete de ses motifs (`CarteRendue`). La page ne decide rien.
+/// contrat (celle qu'il dit, ou son dernier jour travaille quand il est aux cachets) ; et le choix vide des motifs, que la
+/// carte offre en tete (`CarteRendue`). La page ne decide rien.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct Rupture {
     porte: &'static str,
     fin: Option<Jour>,
-    /// Ce que devient cette fin : un signalement de fin de contrat, ou la DSN du mois (`Nature::signalement_fctu`).
-    dit: &'static str,
     #[serde(skip)]
-    motif_vide_dit: String,
+    motif_vide_dit: &'static str,
 }
 
 /// LA FIN DU CONTRAT TELLE QUE LA ROUTE LA REND (`contrat.rupture`) : aucune (`null` : elle n'a pas de sens ici), la
@@ -2918,7 +2868,7 @@ fn rupture_de(e: &engagement::Engagement, brut: &SaisieCarte, nat: &droit::natur
     let connu = droit::natures::ConnuDeLaDsn::du_contrat(e.contrat().debut(), e.mois);
     // Un contrat paye au mois (CDI, CDD) dit sa fin dans sa case : elle se tape, le mois ou elle a lieu.
     if nat.duree_indeterminee || nat.mensuelle() {
-        return Ok(Some(rupture_pour(nat, connu, e.contrat().fin(), e.motif_rupture)));
+        return Ok(Some(rupture_pour(nat, connu, e.contrat().fin())));
     }
     // Un contrat aux cachets se rompt le mois de son dernier jour joue, que son planning continue apres ou non : sa fin se
     // dit dans sa rupture (`Champ::Fin`, a la place « Imprévu… »), son motif est un fait de ce mois, et le bloc 62 s'ecrit
@@ -2928,7 +2878,7 @@ fn rupture_de(e: &engagement::Engagement, brut: &SaisieCarte, nat: &droit::natur
         return Ok(None);
     }
     // Sa fin est celle que sa case montre et que le moteur prend (`Carte::fin_que_la_rupture_prend`, comme `prerempli`).
-    Ok(Some(rupture_pour(nat, connu, brut.fin_que_la_rupture_prend(), e.motif_rupture)))
+    Ok(Some(rupture_pour(nat, connu, brut.fin_que_la_rupture_prend())))
 }
 
 /// LA RUPTURE D'UN CONTRAT AUX CACHETS SE PROPOSE LE MOIS DE SON DERNIER JOUR JOUE : la carte `c` de `mois` a au moins un
@@ -2956,26 +2906,23 @@ fn rupture_en_saisie(ctx: &Contexte, e: &SaisieCarte, id: &AdresseDeLaCarte, moi
     }
     let connu = droit::natures::ConnuDeLaDsn::du_contrat(debut, mois);
     let fin = if nat.duree_indeterminee || nat.mensuelle() { e.fin } else { e.fin_que_la_rupture_prend() };
-    Ok(Some(rupture_pour(&nat, connu, fin, e.motif_rupture)))
+    Ok(Some(rupture_pour(&nat, connu, fin)))
 }
 
-const FIN_SIGNALEE_DIT: &str = "Ce que le signalement de fin de contrat (nature 07) déclarera.";
-const FIN_DEROGATOIRE_DIT: &str = "Elle part dans la DSN du mois : rien à signaler.";
 /// Le survol du numéro de contrat, sur la ligne du contrat (`VuePaie::contrat_survol`).
 const NUMERO_CONTRAT_DIT: &str = "Attribué à la production, il ne change plus.";
 /// Un contrat sans paie ce mois-ci, dit au bout de la ligne du contrat.
 const SANS_CACHET_DIT: &str = "Pas de bulletin, la DSN porte le contrat.";
 
-/// La rupture d'un contrat de nature `nat`, que la DSN connait comme `connu`, qui finit le `fin` au motif `motif` : si
-/// cette fin se signale (`Nature::signalement_fctu`), et le choix vide des motifs.
-fn rupture_pour(nat: &droit::natures::Nature, connu: droit::natures::ConnuDeLaDsn, fin: Option<Jour>, motif: Option<droit::natures::MotifDeRupture>) -> Rupture {
+/// La rupture d'un contrat de nature `nat`, que la DSN connait comme `connu`, qui finit le `fin`. Sans motif, il va a son
+/// terme quand cette fin part dans la mensuelle (`Nature::signalement_fctu`) ; celle qui se signale en veut un.
+fn rupture_pour(nat: &droit::natures::Nature, connu: droit::natures::ConnuDeLaDsn, fin: Option<Jour>) -> Rupture {
     let porte = if nat.duree_indeterminee { "La fin du contrat (licenciement, démission…)" } else { "Une rupture avant terme" };
     let motif_vide_dit = match nat.motif_rupture_par_defaut() {
-        Some(d) if !nat.signalement_fctu(None, connu) => format!("— {}, à son terme —", d),
-        _ => "— à choisir —".to_string(),
+        Some(_) if !nat.signalement_fctu(None, connu) => "— à son terme —",
+        _ => crate::fiches::A_CHOISIR,
     };
-    let dit = if nat.signalement_fctu(motif, connu) { FIN_SIGNALEE_DIT } else { FIN_DEROGATOIRE_DIT };
-    Rupture { porte, fin, dit, motif_vide_dit }
+    Rupture { porte, fin, motif_vide_dit }
 }
 
 
@@ -3008,7 +2955,7 @@ fn contrat_appelle(ctx: &Contexte, e: &engagement::Engagement, nat: &droit::natu
     if !engagement::contrat_a_signer(&ctx.lu, e)? {
         return Ok(ContratAppelle::default());
     }
-    Ok(ContratAppelle { ecrit: true, modeles: !crate::modeles_contrat::au_choix(ctx, nat.cle)?.is_empty(), numero: false })
+    Ok(ContratAppelle { ecrit: true, modeles: !crate::modeles_contrat::au_choix(ctx, nat.cle, e.ecrit.modele_contrat.as_ref())?.is_empty(), numero: false })
 }
 
 /// `ContratAppelle` d'un engagement qui ne se calcule pas encore (`a_completer`), lu sur sa saisie `e` de `mois` : la
@@ -3032,7 +2979,7 @@ fn contrat_appelle_en_saisie(ctx: &Contexte, e: &SaisieCarte, mois: Mois) -> R<C
             return Ok(ContratAppelle::default());
         }
     }
-    Ok(ContratAppelle { ecrit: true, modeles: !crate::modeles_contrat::au_choix(ctx, n)?.is_empty(), numero: false })
+    Ok(ContratAppelle { ecrit: true, modeles: !crate::modeles_contrat::au_choix(ctx, n, e.modele_contrat.as_ref())?.is_empty(), numero: false })
 }
 
 /// LES GESTES DE LA CARTE `c` SUR SES LIGNES (`GesteSurLesLignes`) : la croix de chacune, et « + une ligne », qui en
@@ -3054,32 +3001,29 @@ fn gestes_des_lignes(c: &SaisieCarte) -> GestesDesLignes {
     }
 }
 
-/// LES CASES D'UNE CARTE QUI N'A PAS ENCORE DE PAIE RENDUE (une carte du mois avant l'apercu, une copie, une carte qui
-/// vient de s'ecrire) : celles qu'elle ouvre sans rien lire du moteur, chacune sa place
-/// (`engagement::carte::CarteValide::cases_de_la_saisie`), et les gestes sur ses lignes (`gestes_des_lignes`), les
-/// memes cles que la carte rendue (`CarteRendue`), et ce qu'offre sa case du metier (`case_du_metier`).
+/// LES CASES D'UNE CARTE, telles que toute route qui porte une carte les rend : celles qu'elle ouvre, chacune entiere,
+/// comme une case de fiche (`fiches::CaseDeLaFiche` : son libelle, sa forme, sa place, son aide, sa valeur, ce qu'elle
+/// offre, ce que le moteur prend pour elle vide), dans l'ordre de l'ecran, et les gestes sur ses lignes. La valeur de ses
+/// lignes ne se redit pas : elles sont dans la carte que la route rend a cote.
 ///
-/// Ce qu'une carte montre tant que l'aperçu n'a pas rendu sa paie : ses cases ouvertes sans rien lire du moteur,
-/// `CarteValide::cases_de_la_saisie`, et le geste « + une ligne » quand elle nomme son salarié), que rendent les routes
-/// `saisie`, `copier-engagement` et `enregistrer-saisie` (`ouvertes`.
+/// Avant sa paie (une carte du mois avant l'apercu, une carte neuve, une copie, une carte qui vient de s'ecrire), celles
+/// qu'elle ouvre sans rien lire du moteur (`CasesDeLaCarte::de`, sous `ouvertes`) ; avec elle, celles que les faits
+/// ouvrent (`CarteRendue`).
 #[derive(Debug, Clone, Serialize)]
-pub(crate) struct CasesDeLaSaisie {
-    cases: Vec<engagement::carte::CaseOuverte>,
-    /// Comme la carte rendue : son repli « Avancé » s'ouvre de lui-même (`avance_ouverte`).
-    avance_ouverte: bool,
+pub(crate) struct CasesDeLaCarte {
+    cases: Vec<CaseDeLaFiche<engagement::saisie::Champ>>,
+    /// Le libellé du geste qui ouvre son repli « Avancé » (`engagement::carte::titre_de_l_avance`) ; `None` : rien n'y est.
+    avance_dit: Option<String>,
+    /// Son repli « Avancé » s'ouvre de lui-même : une de ses cases est dite (`avance_ouvert`) ; rien de saisi ne se cache.
+    avance_ouvert: bool,
+    /// Ses gestes sur ses lignes (`gestes_des_lignes`).
     gestes_des_lignes: GestesDesLignes,
-    choix: BTreeMap<&'static str, ChoixDeLaCase>,
 }
 
 /// LE REPLI « AVANCÉ » D'UNE CARTE S'OUVRE DE LUI-MÊME quand la carte `c` dit une de ses cases : rien de saisi ne se cache.
 /// Ses lignes n'y sont pas : elles ont leur tableau, toujours ouvert.
-fn avance_ouverte(cases: &[engagement::carte::CaseOuverte], c: &SaisieCarte) -> bool {
+fn avance_ouvert(cases: &[engagement::carte::CaseOuverte], c: &SaisieCarte) -> bool {
     cases.iter().any(|x| x.place == engagement::carte::PlaceDeLaCase::Avance && x.cle != engagement::saisie::Champ::Lignes && c.dit(x.cle))
-}
-
-/// Les cases qu'une carte montre : une case `rendue` n'a pas la sienne, elle se lit dans ce que la carte dit du contrat.
-fn cases_montrees(cases: Vec<engagement::carte::CaseOuverte>) -> Vec<engagement::carte::CaseOuverte> {
-    cases.into_iter().filter(|c| c.place != engagement::carte::PlaceDeLaCase::Rendue).collect()
 }
 
 impl CarteRendue {
@@ -3093,49 +3037,154 @@ impl CarteRendue {
     }
 }
 
-impl CasesDeLaSaisie {
-    /// Celles de la carte `c` ; aucune tant qu'elle n'a pas de nature.
-    fn de(ctx: &Contexte, c: &SaisieCarte) -> R<CasesDeLaSaisie> {
-        let cases = match c.nature {
+/// LES VALEURS DE `v` SOUS LA CLE DE LEUR CASE, telles qu'elle les ecrit (`SaisieCarte`, `Prerempli`) ; une case qu'elle
+/// ne dit pas n'y est pas.
+fn valeurs_ecrites<T: Serialize>(v: &T) -> BTreeMap<String, ValeurDeCase> {
+    ValeurDeCase::de(v).and_then(|v| v.cases()).into_iter().flatten().filter_map(|(k, v)| Some((k, v?))).collect()
+}
+
+/// Le bouton qui ajoute une rangee aux conges pris.
+const UN_CONGE: crate::catalogue::Affiche = crate::catalogue::Affiche::new("+ un congé");
+
+impl CasesDeLaCarte {
+    /// Celles de la carte `c` de l'ecran de `mois`, sans rien lire du moteur (`CarteValide::cases_de_la_saisie`).
+    fn de(ctx: &Contexte, mois: Mois, c: &SaisieCarte) -> R<CasesDeLaCarte> {
+        let ouvertes = match c.nature {
             Some(n) => engagement::carte::CarteValide::cases_de_la_saisie(n, c)?,
             None => Vec::new(),
         };
-        // Une fiche qui ne se lit pas ne ferme pas l'ecran du mois : la case offre la liste de l'ecran du mois, et la
-        // carte rendue dit ce qui ne se lit pas (`CarteRendue::faute`).
-        let choix = match case_du_metier(ctx, c, None) {
-            Ok(m) => BTreeMap::from([(engagement::saisie::Champ::Metier.nom(), m)]),
-            Err(_) => BTreeMap::new(),
-        };
-        Ok(CasesDeLaSaisie { avance_ouverte: avance_ouverte(&cases, c), cases: cases_montrees(cases), gestes_des_lignes: gestes_des_lignes(c), choix })
+        // Une fiche qui ne se lit pas ne ferme pas la carte : la case offre la liste des metiers sans ce qui y est choisi,
+        // et la carte rendue dit ce qui ne se lit pas (`CarteRendue::faute`).
+        let metier = socle::echec::de_cote(case_du_metier(ctx, c, None))?;
+        CasesDeLaCarte::ouvertes(ctx, mois, c, &ouvertes, ChoixDeLaCarte::new(), metier, &Prerempli::default())
     }
 
-    /// Celles de la carte `c` d'un versement de rappels (`CASES_DU_VERSEMENT`, comme sa carte rendue).
-    fn du_versement(c: &SaisieCarte) -> CasesDeLaSaisie {
-        let cases = cases_du_versement();
-        CasesDeLaSaisie { avance_ouverte: avance_ouverte(&cases, c), cases, gestes_des_lignes: gestes_des_lignes(c), choix: BTreeMap::new() }
+    /// Celles de la carte `c` d'un versement de rappels (`CASES_DU_VERSEMENT`) ; `prerempli` : ce que le moteur prend
+    /// pour celles qu'elle ne dit pas.
+    fn du_versement(ctx: &Contexte, c: &SaisieCarte, prerempli: &Prerempli) -> R<CasesDeLaCarte> {
+        CasesDeLaCarte::dessinees(ctx, c, &cases_du_versement(), ChoixDeLaCarte::new(), prerempli)
+    }
+
+    /// CELLES DE LA CARTE `c` DE L'ECRAN DE `mois`, SES CASES `ouvertes` DITES : en tete, sa nature, quand plus d'une se
+    /// choisit ce mois ; a leur suite, celles que son motif de recours ouvre. `du_contrat` : ce qu'offrent celles qui
+    /// dependent du contrat (`carte_lue`) ; `metier` : ce qu'offre celle du metier (`case_du_metier`).
+    fn ouvertes(ctx: &Contexte, mois: Mois, c: &SaisieCarte, ouvertes: &[engagement::carte::CaseOuverte], du_contrat: ChoixDeLaCarte, metier: Option<ChoixDeLaCase>, prerempli: &Prerempli) -> R<CasesDeLaCarte> {
+        use engagement::carte::{CarteValide, CaseOuverte, PlaceDeLaCase};
+        use engagement::saisie::Champ;
+        let neuves = engagement::permanents::Permanents::natures_neuves(ctx, &socle::date::Periode::du_mois(mois))?;
+        let mut choix = du_contrat;
+        let metier = match metier {
+            Some(m) => m,
+            None => ChoixDeLaCase::ALaListe(crate::liste::CaseALaListe { liste: crate::liste::ListeLongue::Metiers { feminin: false }, choisi: None }),
+        };
+        choix.insert(Champ::Metier.nom(), metier);
+        let mut cases = Vec::new();
+        if neuves.len() > 1 {
+            // Une carte garde sa nature, meme quand une carte neuve ne la prendrait plus ce mois.
+            let sienne = c.nature.filter(|n| neuves.iter().all(|x| x.cle != *n)).map(|n| n.proprietes()).transpose()?;
+            choix.insert(Champ::Nature.nom(), ChoixDeLaCase::Liste(neuves.iter().chain(&sienne).map(|n| crate::ouverture::Choix::de(n.cle, &n.libelle)).collect()));
+            cases.push(CaseOuverte { cle: Champ::Nature, place: PlaceDeLaCase::Base });
+        }
+        cases.extend_from_slice(ouvertes);
+        if let Some(n) = c.nature {
+            cases.extend(CarteValide::cases_du_motif(n, c.motif_recours)?);
+        }
+        CasesDeLaCarte::dessinees(ctx, c, &cases, choix, prerempli)
+    }
+
+    /// LES CASES `ouvertes` DE LA CARTE `c`, CHACUNE ENTIERE : ce qu'elle offre est dans `choix`, sinon ce que sa forme dit
+    /// (`choix_de_la_case`) ; ce que le moteur prend pour elle vide, dans `prerempli`. Une case `rendue` n'a pas la sienne :
+    /// elle se lit dans ce que la carte dit du contrat.
+    fn dessinees(ctx: &Contexte, c: &SaisieCarte, ouvertes: &[engagement::carte::CaseOuverte], choix: ChoixDeLaCarte, prerempli: &Prerempli) -> R<CasesDeLaCarte> {
+        use engagement::saisie::Champ;
+        let (mut dites, mut prises, mut choix) = (valeurs_ecrites(c), valeurs_ecrites(prerempli), choix);
+        let mut cases = Vec::new();
+        for o in ouvertes.iter().filter(|o| o.place != engagement::carte::PlaceDeLaCase::Rendue) {
+            let nom = o.cle.nom();
+            let case = CaseDeLaFiche::de_la_carte(o.cle, o.place);
+            cases.push(match o.cle {
+                Champ::Lignes => case,
+                Champ::Preavis => case.valant(&dites.remove(nom)).en_parties(parties_du_preavis()?),
+                Champ::CongesPris => case
+                    .valant(&dites.remove(nom))
+                    .en_parties(crate::catalogue::PARTIES_D_UN_CONGE_PRIS.iter().map(|p| PartieDeLaFiche::de(p, None)).collect())
+                    .ajoutant(UN_CONGE),
+                k => {
+                    let offre = match choix.remove(nom) {
+                        Some(x) => Some(x),
+                        None => choix_de_la_case(ctx, c, k)?,
+                    };
+                    let case = case.valant(&dites.remove(nom)).proposant(prises.remove(nom));
+                    match offre {
+                        Some(x) => case.a_choisir(x),
+                        None => case,
+                    }
+                }
+            });
+        }
+        Ok(CasesDeLaCarte {
+            cases,
+            avance_dit: engagement::carte::titre_de_l_avance(ouvertes.iter().map(|o| (o.cle, o.place))),
+            avance_ouvert: avance_ouvert(ouvertes, c),
+            gestes_des_lignes: gestes_des_lignes(c),
+        })
     }
 }
 
-/// LA CARTE D'UN ENGAGEMENT TELLE QUE LA ROUTE LA REND : les cases ouvertes pour lui, chacune sa place
-/// (`engagement::carte::CarteValide::cases_ouvertes`), ce qu'offrent celles de ses cases a choix qui dependent de lui
-/// (le motif de la fin, le choix vide dit en tete ; les modeles de contrat), sous la cle de leur case, ce qui
-/// pre-remplit une case qu'il ne dit pas (`Prerempli`). Un fait qui ne se lit pas pour lui ne ferme ni sa carte ni
-/// l'apercu des autres (« le logiciel est doux ») : sa carte montre ses cases de toujours et dit ce qui ne se lit pas
-/// (`faute`).
-///
-/// Carte d'un engagement telle que la route la rend : ses cases ouvertes et leur place, le geste « + une ligne » quand
-/// elle nomme son salarié, ses choix, son pré-remplissage, ses lignes, sa faute.
+/// Les parties d'un preavis (`catalogue::PARTIES_DU_PREAVIS`) : son type se choisit, et ouvre ses dates quand il en a.
+fn parties_du_preavis() -> R<Vec<PartieDeLaFiche>> {
+    crate::catalogue::PARTIES_DU_PREAVIS
+        .iter()
+        .map(|p| {
+            let choix = (p.forme == Forme::ChoixRendu).then(crate::ouverture::preavis_au_choix).transpose()?;
+            Ok(PartieDeLaFiche::de(p, choix))
+        })
+        .collect()
+}
+
+/// CE QU'OFFRE LA CASE `k` DE LA CARTE `c`, quand cela ne depend ni du contrat calcule ni de son metier : les fiches de la
+/// compagnie, les listes d'un texte, celles de sa nature ; `None` : elle ne se choisit pas.
+fn choix_de_la_case(ctx: &Contexte, c: &SaisieCarte, k: engagement::saisie::Champ) -> R<Option<ChoixDeLaCase>> {
+    use crate::liste::{CaseALaListe, ListeLongue};
+    use crate::ouverture::Choix;
+    use engagement::saisie::Champ;
+    // Une liste sans fiche a choisir dit ou aller, par son choix vide, sans qu'on l'ouvre.
+    let vide = |l: Vec<Choix>| l.into_iter().find(|x| x.code().is_empty());
+    Ok(Some(match k {
+        Champ::Salarie => ChoixDeLaCase::ALaListe(CaseALaListe {
+            liste: ListeLongue::Salaries,
+            choisi: match &c.salarie {
+                Some(s) => Some(Choix::de(s, ctx.nomme(s))),
+                None => vide(crate::ouverture::salaries_au_choix(ctx)),
+            },
+        }),
+        Champ::Spectacle => ChoixDeLaCase::ALaListe(CaseALaListe {
+            liste: ListeLongue::Spectacles,
+            choisi: match &c.spectacle {
+                Some(s) => ctx.spectacles.get(s).and_then(|f| f.titre.as_ref()).map(|t| Choix::de(s, t)),
+                None => vide(crate::ouverture::spectacles_au_choix(ctx)),
+            },
+        }),
+        Champ::Etablissement => ChoixDeLaCase::Liste(crate::ouverture::etablissements_au_choix(ctx)?),
+        Champ::MotifRecours => {
+            let Some(n) = c.nature else { return Ok(None) };
+            ChoixDeLaCase::Liste(n.proprietes()?.motifs_recours().into_iter().flatten().map(|m| Choix::de(m.code, &m.libelle)).collect())
+        }
+        Champ::AnneeDApprentissage => ChoixDeLaCase::Liste(crate::catalogue::ecrits::<droit::contrat_d_apprentissage::AnneeDApprentissage>()?),
+        Champ::DiplomePrepare => ChoixDeLaCase::Liste(crate::catalogue::ecrits::<droit::contrat_d_apprentissage::DiplomePrepare>()?),
+        Champ::Transaction => ChoixDeLaCase::Liste(crate::ouverture::transactions_au_choix()?),
+        _ => return Ok(None),
+    }))
+}
+
+/// LA CARTE D'UN ENGAGEMENT TELLE QUE LA ROUTE LA REND AVEC SA PAIE : ses cases (`CasesDeLaCarte`), celles que les faits
+/// du moteur ouvrent pour lui (`engagement::carte::CarteValide::cases_ouvertes`), et ses lignes. Un fait qui ne se lit pas
+/// pour lui ne ferme ni sa carte ni l'apercu des autres (« le logiciel est doux ») : sa carte montre ses cases de toujours
+/// et dit ce qui ne se lit pas (`faute`).
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct CarteRendue {
-    cases: Vec<engagement::carte::CaseOuverte>,
-    /// Ses gestes sur ses lignes (`gestes_des_lignes`).
-    gestes_des_lignes: GestesDesLignes,
-    /// Le libellé du geste qui ouvre son repli « Avancé » (`engagement::carte::titre_de_l_avance`) ; `None` : rien n'y est.
-    avance: Option<String>,
-    /// Son repli « Avancé » s'ouvre de lui-même : une de ses cases est dite (`avance_ouverte`) ; rien de saisi ne se cache.
-    avance_ouverte: bool,
-    choix: BTreeMap<&'static str, ChoixDeLaCase>,
-    prerempli: Prerempli,
+    #[serde(flatten)]
+    dessin: CasesDeLaCarte,
     /// Le bloc de la fin (les cases `imprevu`) s'ouvre de lui-meme : une de ses cases est dite
     /// (`engagement::carte::CarteValide::fin_ouverte`) ; sinon il s'ouvre par la porte « Imprévu… ».
     fin_ouverte: bool,
@@ -3698,9 +3747,8 @@ pub(crate) struct GesteSurLesLignes {
     changement: engagement::carte::Changement<engagement::ligne::LigneDonnee, String, String, String, engagement::carte::GesteDeLigne>,
 }
 
-/// Le nom du geste qui retire un jour de sa ligne : la croix de la carte, et un jour paye pendant un imprevu
-/// (`imprevus`).
-pub(crate) const RETIRER_CE_JOUR: &str = "retirer ce jour";
+/// Le nom du geste qui retire un jour de sa ligne, la croix de la carte.
+const RETIRER_CE_JOUR: &str = "retirer ce jour";
 
 impl GesteSurLesLignes {
     fn de(libelle: impl Into<std::borrow::Cow<'static, str>>, g: engagement::carte::GesteDeLigne) -> GesteSurLesLignes {
@@ -4329,16 +4377,13 @@ fn lignes_ou_leur_faute(
     Ok(out)
 }
 
-/// CE QUE LA ROUTE POSE DANS UNE CASE QUE LA CARTE NE DIT PAS, le seul pre-remplissage d'une carte : ce que le moteur
+/// CE QUE LE MOTEUR PREND POUR UNE CASE QUE LA CARTE NE DIT PAS, sous le nom de sa case (son `prerempli`), le seul pre-remplissage d'une carte : ce que le moteur
 /// prend pour elle quand elle est vide. La carte le montre, il ne s'ecrit pas tant qu'on ne le change pas ; `None` : la
 /// carte le dit, ou le moteur ne le sait pas (encore).
 #[derive(Debug, Clone, Default, Serialize)]
 pub(crate) struct Prerempli {
     /// Le jour du versement que dit la configuration (`Engagement::date_du_versement`).
     date_paiement: Option<Jour>,
-    /// Le debut du contrat, que ses jours coches disent (`Engagement::contrat` ; a completer, `debut_lu`) : la porte
-    /// « Imprévu… » le lit (le debut d'un contrat dont la fin se dit). La fin et les jours se lisent dans `contrat_dit`.
-    debut: Option<Jour>,
     /// Le metier que la paie applique quand la carte n'en dit pas : celui que nomme le code emploi de la fiche du
     /// salarie (`droit::emplois::CodeEmploi::du_code_declare`, `engagement::lib` : sans metier sur la carte, l'emploi est
     /// celui de la fiche). Montre, il ne s'ecrit que si on le choisit.
@@ -4356,10 +4401,6 @@ pub(crate) struct Prerempli {
     /// (`engagement::solde::salaire_reconstitue_propose`, le salaire mensuel du contrat).
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
     salaire_reconstitue: Option<MontantUnitaire>,
-    /// CE QU'UNE LIGNE NEUVE DE CHAQUE RUBRIQUE PREND, sous son code (`lignes_preremplies`) : une ligne de cachet, le
-    /// taux du cachet du mois ou du dossier ; une ligne d'heures, celui de la derniere heure du mois ou du dossier ; une
-    /// ligne d'abonnement de transport, la part obligatoire.
-    lignes: LignesPreremplies,
 }
 
 impl Prerempli {
@@ -4397,10 +4438,10 @@ impl Prerempli {
     }
 }
 
-/// Ce qu'une ligne neuve de chaque rubrique prend, sous son code (`Prerempli::lignes`).
+/// Ce qu'une ligne neuve de chaque rubrique prend, sous son code (`ligne_neuve`).
 pub(crate) type LignesPreremplies = BTreeMap<droit::catalogue::CodeDeRubrique, LignePreremplie>;
 
-/// Ce qu'une ligne neuve d'une rubrique prend (`Prerempli::lignes`), sous la cle de la ligne : son taux (une ligne de
+/// Ce qu'une ligne neuve d'une rubrique prend (`ligne_neuve`), sous la cle de la ligne : son taux (une ligne de
 /// cachet ou d'heures de travail), ou son pourcentage (`taux_majoration` : celui que la convention fixe, seul, au metier de la carte,
 /// `pourcentages_du_metier`). Chacun ne s'ecrit que dit.
 #[derive(Debug, Clone, Default, Serialize)]
@@ -4430,16 +4471,11 @@ fn avec_les_pourcentages(ctx: &Contexte, lignes: &LignesPreremplies, e: &SaisieC
     Ok(out)
 }
 
-/// `avec_les_pourcentages`, qui ne ferme rien : ce qui ne se lit pas va a `fautes` (`ou_vide`), et la ligne neuve prend
-/// ce que le mois pre-remplit.
-fn lignes_du_metier(ctx: &Contexte, lignes: LignesPreremplies, e: &SaisieCarte, code: Option<&droit::emplois::CodeEmploi>, mois: Mois, fautes: &mut Vec<String>) -> LignesPreremplies {
-    match avec_les_pourcentages(ctx, &lignes, e, code, mois) {
-        Ok(l) => l,
-        Err(e) => {
-            fautes.push(e.phrase);
-            lignes
-        }
-    }
+/// CE QUI EMPECHE UNE LIGNE NEUVE DE LA CARTE `e` DE SE PRE-REMPLIR (`ligne_neuve`) : ce qui ne se lit pas du mois
+/// (`lignes`) ou de la convention (`avec_les_pourcentages`) va a `fautes`, et ne ferme rien.
+fn lignes_qui_ne_se_preremplissent_pas(ctx: &Contexte, lignes: &R<LignesPreremplies>, e: &SaisieCarte, code: Option<&droit::emplois::CodeEmploi>, mois: Mois, fautes: &mut Vec<String>) {
+    fautes.extend(lignes.as_ref().err().map(|m| m.phrase.clone()));
+    fautes.extend(avec_les_pourcentages(ctx, &LignesPreremplies::new(), e, code, mois).err().map(|m| m.phrase));
 }
 
 /// LE TAUX D'UNE LIGNE DE CACHET NEUVE, un pre-remplissage : celui du dernier cachet du mois `data`, sinon le dernier
@@ -4475,7 +4511,7 @@ pub(crate) fn lignes_preremplies(ctx: &Contexte, data: &VueDuMois) -> R<LignesPr
 
 /// CE QU'UNE LIGNE NEUVE DE LA RUBRIQUE `code` PREND SUR LA CARTE `c` DE `mois` (`engagement::carte::LignesNeuves` :
 /// « + une ligne », une ligne qui change de rubrique) : la ligne neuve de sa rubrique (`LigneDonnee::neuve`), et dans ses
-/// cases ce que la carte en montre (`Prerempli::lignes` : le taux du cachet du mois valide, sans descendre sous le
+/// cases ce qui la pre-remplit (`lignes_preremplies` : le taux du cachet du mois valide, sans descendre sous le
 /// minimum de la convention (`minimum_d_une_ligne_neuve`), le pourcentage que la
 /// convention fixe a son metier, celui de la carte, sinon celui de la fiche de son salarie), lu comme l'ecran le lit. Un
 /// pre-remplissage ne refuse jamais l'ecriture : ce qui ne se lit pas laisse sa case vide, et la carte rendue dit
@@ -4606,17 +4642,6 @@ fn ou_vide<T>(r: R<Option<T>>, fautes: &mut Vec<String>) -> Option<T> {
     }
 }
 
-/// Ce qu'une ligne neuve prend, pour une carte (`ou_vide`) : rien quand il ne se lit pas, et sa raison va a `fautes`.
-fn lignes_ou_vide(lignes: &R<LignesPreremplies>, fautes: &mut Vec<String>) -> LignesPreremplies {
-    match lignes {
-        Ok(l) => l.clone(),
-        Err(e) => {
-            fautes.push(e.phrase.clone());
-            BTreeMap::new()
-        }
-    }
-}
-
 /// POURQUOI UNE CARTE EN SAISIE QUI NOMME SON SALARIE N'A PAS REPRIS CE QU'ELLE PRENDRAIT DE SON DERNIER CONTRAT, quand
 /// il ne se lit pas, par la meme lecture que celle d'`enregistrer_saisie` (qui n'ecrit alors rien et ne refuse rien) : le
 /// contrat (`engagement::carte::dernier_contrat`) ou son metier (`metier_de`) illisibles, la carte n'en reprend rien (ni
@@ -4667,7 +4692,7 @@ fn dernier_contrat_illisible(ctx: &Contexte, mois: Mois, id: &AdresseDeLaCarte, 
 fn carte_rendue(ctx: &Contexte, cartes: &[SaisieCarte], rang: RangDansLeMois, mois: Mois, sait: CeQueLeMoteurSait) -> R<CarteRendue> {
     let e = rang.dans(cartes).ok_or_else(|| erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Une carte de l'écran n'est pas dans son mois.")))?;
     let Some(n) = e.nature else {
-        return Ok(CarteRendue { cases: Vec::new(), gestes_des_lignes: GestesDesLignes { ajouter: None, retirer: Vec::new() }, avance: None, avance_ouverte: false, choix: BTreeMap::new(), prerempli: Prerempli::default(), fin_ouverte: false, lignes: Vec::new(), d_une_fiche: Vec::new(), faute: None });
+        return Ok(CarteRendue { dessin: CasesDeLaCarte::de(ctx, mois, e)?, fin_ouverte: false, lignes: Vec::new(), d_une_fiche: Vec::new(), faute: None });
     };
     let CeQueLeMoteurSait { contrat, rupture, temps, prerempli, mut ne_se_preremplit, paie } = sait;
     // Des lignes qui ne se rendent pas ne ferment pas la carte : elle le dit (`faute`), ses lignes restent leurs cases.
@@ -4711,37 +4736,22 @@ fn carte_rendue(ctx: &Contexte, cartes: &[SaisieCarte], rang: RangDansLeMois, mo
         let toutes: Vec<String> = avant.into_iter().chain(ne_se_preremplit.iter().cloned()).collect();
         (!toutes.is_empty()).then(|| toutes.join(" "))
     };
-    let titre = |cases: &[engagement::carte::CaseOuverte]| engagement::carte::titre_de_l_avance(cases.iter().map(|c| (c.cle, c.place)));
-    let avec_les_metiers = |choix: ChoixDeLaCarte| {
-        let mut choix = choix;
-        if let Some(m) = metiers.clone() {
-            choix.insert(engagement::saisie::Champ::Metier.nom(), m);
-        }
-        choix
-    };
     Ok(match carte_lue(ctx, e, mois, n, niveaux, contrat, rupture, temps) {
-        Ok((cases, choix)) => CarteRendue {
-            avance: titre(&cases),
-            avance_ouverte: avance_ouverte(&cases, e),
-            prerempli: prerempli.avec_la_fin_de_la_rupture(e, &cases).avec_la_precarite(e, &cases).avec_le_salaire_reconstitue(e, &cases),
-            fin_ouverte: engagement::carte::CarteValide::fin_ouverte(n, &cases, e),
-            cases: cases_montrees(cases),
-            gestes_des_lignes: gestes_des_lignes(e),
-            choix: avec_les_metiers(choix),
-            lignes,
-            d_une_fiche,
-            faute: dite(None),
-        },
+        Ok((cases, choix)) => {
+            let prerempli = prerempli.avec_la_fin_de_la_rupture(e, &cases).avec_la_precarite(e, &cases).avec_le_salaire_reconstitue(e, &cases);
+            CarteRendue {
+                fin_ouverte: engagement::carte::CarteValide::fin_ouverte(n, &cases, e),
+                dessin: CasesDeLaCarte::ouvertes(ctx, mois, e, &cases, choix, metiers, &prerempli)?,
+                lignes,
+                d_une_fiche,
+                faute: dite(None),
+            }
+        }
         Err(faute) => {
             let cases = engagement::carte::CarteValide::cases_de_la_saisie(n, e)?;
             let prerempli = prerempli.avec_la_precarite(e, &cases).avec_le_salaire_reconstitue(e, &cases);
             CarteRendue {
-                avance: titre(&cases),
-                avance_ouverte: avance_ouverte(&cases, e),
-                cases: cases_montrees(cases),
-                gestes_des_lignes: gestes_des_lignes(e),
-                choix: avec_les_metiers(BTreeMap::new()),
-                prerempli,
+                dessin: CasesDeLaCarte::ouvertes(ctx, mois, e, &cases, ChoixDeLaCarte::new(), metiers, &prerempli)?,
                 fin_ouverte: false,
                 lignes,
                 d_une_fiche,
@@ -4756,14 +4766,14 @@ type ChoixDeLaCarte = BTreeMap<&'static str, ChoixDeLaCase>;
 
 /// CE QU'OFFRE UNE CASE D'UNE CARTE QUI SE CHOISIT : une liste courte, ses choix (`Liste`) ; une liste longue, son nom et
 /// ce qui y est choisi (`ALaListe`), ses choix se lisant par la route `liste` quand on l'ouvre (AGENTS, « On ne charge
-/// que ce qu'on ouvre ») ; la partie des rangees d'une case, qui se choisit dans une liste longue, son nom et ce que chaque
-/// rangee y a choisi (`DesRangees`).
+/// que ce qu'on ouvre »).
 #[derive(Debug, Clone, Serialize)]
 #[serde(untagged)]
 pub(crate) enum ChoixDeLaCase {
     Liste(Vec<crate::ouverture::Choix>),
+    /// Les valeurs du type de la case, une liste fermee.
+    DuType(crate::catalogue::ListeDeChoix),
     ALaListe(crate::liste::CaseALaListe),
-    DesRangees(crate::liste::RangeesALaListe),
 }
 
 /// LA CASE « Métier » DE LA CARTE `e` : la liste ou il se choisit, au feminin a une salariee, quand la fiche de son
@@ -4863,13 +4873,13 @@ fn carte_lue(
         let en_apprentissage = e.finit_en_apprentissage();
         let choisi = match e.motif_rupture {
             Some(m) => motifs_de_rupture(&nat, en_apprentissage).into_iter().find(|c| c.code() == m.to_string()),
-            None => Some(crate::ouverture::Choix::de("", &r.motif_vide_dit)),
+            None => Some(crate::ouverture::Choix::de("", r.motif_vide_dit)),
         };
         let liste = crate::liste::ListeLongue::MotifsDeRupture { nature: n, en_apprentissage };
         choix.insert(engagement::saisie::Champ::MotifRupture.nom(), ChoixDeLaCase::ALaListe(crate::liste::CaseALaListe { liste, choisi }));
     }
     if ouverte(engagement::saisie::Champ::ModeleContrat) {
-        choix.insert(engagement::saisie::Champ::ModeleContrat.nom(), ChoixDeLaCase::Liste(crate::modeles_contrat::au_choix(ctx, n)?.iter().map(|m| m.en_choix()).collect()));
+        choix.insert(engagement::saisie::Champ::ModeleContrat.nom(), ChoixDeLaCase::Liste(crate::modeles_contrat::au_choix(ctx, n, e.modele_contrat.as_ref())?.iter().map(|m| m.en_choix()).collect()));
     }
     if ouverte(engagement::saisie::Champ::Niveau) {
         choix.insert(engagement::saisie::Champ::Niveau.nom(), ChoixDeLaCase::Liste(niveaux.iter().map(|(n, nom)| crate::ouverture::Choix::de(n.as_str(), nom)).collect()));
@@ -4883,11 +4893,14 @@ pub(crate) fn motifs_de_rupture(nat: &droit::natures::Nature, en_apprentissage: 
     nat.motifs_rupture(en_apprentissage).into_iter().map(|m| crate::ouverture::Choix::de(m.code, &m.libelle).disant(m.dit.clone())).collect()
 }
 
-/// Le salarie d'une paie a l'ecran : sa cle, son nom, son prenom (celui d'usage s'il en a un).
+/// Le salarie d'une paie a l'ecran : sa cle ; son nom et son prenom (celui d'usage s'il en a un), pour les phrases du
+/// moteur : sa carte le nomme deja.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct SalarieVu {
     cle: IdSalarie,
+    #[serde(skip)]
     nom: Option<String>,
+    #[serde(skip)]
     prenom: Option<String>,
 }
 
@@ -4987,7 +5000,6 @@ pub(crate) struct AideDeLigne {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub(crate) struct AvisVu {
     texte: String,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
     lire: Vec<droit::source::TexteALire>,
 }
 
@@ -5004,11 +5016,6 @@ impl AvisVu {
     /// L'avis en encart de cet etat, ses textes a lire avec lui.
     pub(crate) fn en_encart(&self, etat: socle::ecran::EtatDEcran) -> crate::Encart {
         crate::Encart::de(etat, "", self.texte.clone()).lisant(self.lire.clone())
-    }
-
-    /// Sa phrase seule, pour une ligne de `moteur route --texte`.
-    pub(crate) fn texte(&self) -> &str {
-        &self.texte
     }
 }
 
@@ -5161,13 +5168,11 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, rang: RangDansLeMois, id: &Adre
     let f = &mut ne_se_preremplit;
     let prerempli = Prerempli {
         date_paiement: if brut.date_paiement.is_none() { ou_vide(e.date_du_versement().map(Some), f) } else { None },
-        debut: brut.debut.is_none().then(|| e.contrat().debut()),
         metier: ou_vide(metier_propose(brut, Some(&s.fiche)), f),
         ..Prerempli::default()
     };
-    let du_mois = lignes_ou_vide(lignes, f);
     let metier = brut.metier.clone().or(prerempli.metier.clone());
-    let prerempli = Prerempli { lignes: lignes_du_metier(ctx, du_mois, brut, metier.as_ref(), data.mois, f), ..prerempli };
+    lignes_qui_ne_se_preremplissent_pas(ctx, lignes, brut, metier.as_ref(), data.mois, f);
     dernier_contrat_illisible(ctx, data.mois, id, brut, &mut ne_se_preremplit)?;
     let sait = CeQueLeMoteurSait { contrat: contrat_appelle(ctx, e, &nat), rupture: &rupture, temps: temps(), prerempli, ne_se_preremplit, paie: Some(p) };
     let carte = carte_rendue(ctx, &data.engagements, rang, data.mois, sait)?;
@@ -5251,14 +5256,9 @@ fn carte_du_versement(ctx: &Contexte, v: &engagement::etats::CarteDeVersement, c
             lignes
         }
     };
-    let cases = cases_du_versement();
+    let prerempli = Prerempli { date_paiement: if carte.date_paiement.is_none() { paie.and_then(|p| p.engagement.date_paiement) } else { None }, ..Prerempli::default() };
     Ok(CarteRendue {
-        avance: engagement::carte::titre_de_l_avance(cases.iter().map(|c| (c.cle, c.place))),
-        avance_ouverte: avance_ouverte(&cases, carte),
-        cases,
-        gestes_des_lignes: gestes_des_lignes(carte),
-        choix: BTreeMap::new(),
-        prerempli: Prerempli { date_paiement: if carte.date_paiement.is_none() { paie.and_then(|p| p.engagement.date_paiement) } else { None }, ..Prerempli::default() },
+        dessin: CasesDeLaCarte::du_versement(ctx, carte, &prerempli)?,
         fin_ouverte: false,
         lignes,
         d_une_fiche: Vec::new(),
@@ -5399,7 +5399,7 @@ pub(crate) fn archives_employees(paies: &[Paie]) -> R<Vec<String>> {
             };
             out.push(format!(
                 concat!("{} : sa fiche est archivée. Pour refaire une paie passée, rien à faire ; pour une nouvelle embauche, la \
-                 réactiver (", droit::page!(Salaries), ", « Réactiver »)."),
+                 désarchiver (", droit::page!(Salaries), ")."),
                 qui
             ));
         }
@@ -5411,7 +5411,7 @@ pub(crate) fn archives_employees(paies: &[Paie]) -> R<Vec<String>> {
                 Some(objet) => format!("« {} » (objet {})", titre, objet),
                 None => format!("« {} »", titre),
             };
-            out.push(format!(concat!("Le spectacle {} est archivé : pour le jouer à nouveau, le réactiver (", droit::page!(Spectacles), ")."), lequel));
+            out.push(format!(concat!("Le spectacle {} est archivé : pour le jouer à nouveau, le désarchiver (", droit::page!(Spectacles), ")."), lequel));
         }
     }
     Ok(out)
@@ -5618,16 +5618,6 @@ impl PaieVue {
             PaieVue::Fermee(_) => {}
         }
     }
-
-    /// Ce qu'elle dit a la personne : ses avertissements, puis ses informations.
-    fn textes(&self) -> impl Iterator<Item = &String> {
-        match self {
-            PaieVue::Calculee(v) => Some(v.avertissements.iter().chain(v.informations.iter()).map(|a| &a.texte)),
-            PaieVue::ACompleter(_) | PaieVue::Fermee(_) => None,
-        }
-        .into_iter()
-        .flatten()
-    }
 }
 
 /// Une paie de l'apercu, et l'adresse de sa carte : la carte retrouve la sienne. Un engagement valide qu'on
@@ -5637,17 +5627,12 @@ struct PaieDeLApercu {
     #[serde(flatten)]
     paie: PaieVue,
     engagement: AdresseDeLaCarte,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none", serialize_with = "brouillon_vu_s_il_y_en_a")]
     brouillon: Option<Brouillon>,
     /// UNE CARTE VALIDEE QU'ON OUVRE (`Rendues::Seule`, sans brouillon) : ses cases, sans les vides, telles qu'elle
     /// les ecrit ; fermee, elle n'y etait que sa ligne (`saisie`).
-    #[serde(skip_serializing_if = "Option::is_none", serialize_with = "carte_sans_les_vides")]
+    #[serde(skip_serializing_if = "Option::is_none", serialize_with = "carte_vue_s_il_y_en_a")]
     saisie: Option<CarteMontree>,
-}
-
-/// Une carte sans ses cases vides (`socle::ecriture::SansLesVides`).
-fn carte_sans_les_vides<S: serde::Serializer>(c: &Option<CarteMontree>, s: S) -> Result<S::Ok, S::Error> {
-    c.as_deref().map(socle::ecriture::SansLesVides).serialize(s)
 }
 
 /// Les paies de la saisie, et ce que le mois en compte.
@@ -5657,7 +5642,6 @@ struct Calcul {
     /// ou la valeur d'une fiche a saisir de nouveau qui empeche une carte (un versement compris) de se calculer.
     phrase_qui_prime: Option<String>,
     mois: Mois,
-    libelle: String,
     /// Au rang de chaque carte, sa paie vue ; vide pour une carte que l'apercu ne rend pas (`Rendues`).
     paies: Vec<Option<PaieVue>>,
     /// Les cartes a completer, rendues ou non : elles ne comptent pas dans les chiffres (`phrase_du_mois`).
@@ -5677,10 +5661,8 @@ struct Calcul {
 /// L'APERCU (`apercu`) : ce que le mois compte, et la paie de chaque carte ouverte, dans l'ordre de l'ecran ; rien d'ecrit.
 #[derive(Debug, Serialize)]
 pub(crate) struct Apercu {
-    phrase: Phrase,
     phrase_du_mois: Option<String>,
     mois: Mois,
-    libelle: String,
     /// La paie de chaque carte en saisie, modifiee ou a completer ; celle d'une carte fermee est sur sa ligne (`fermees`).
     paies: Vec<PaieDeLApercu>,
     #[serde(skip)]
@@ -5697,12 +5679,20 @@ pub(crate) struct Apercu {
     par_salarie: Vec<ParSalarie>,
     /// Les gestes du mois, sous ses nombres : « Préparer les virements » (`archives::geste_des_virements`), des qu'un
     /// engagement du mois est valide ; aucun sinon.
-    gestes: Vec<crate::imprevus::GesteDeRoute<crate::archives::ChargeDesVirements, crate::SansCharge, crate::SansCharge>>,
-    /// Ce que le moteur dit de chaque engagement (les encarts de sa carte), en phrases : les textes seuls, pour
-    /// `moteur route --texte` ; le lien d'un avis est dans ceux de sa paie.
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    phrases: Vec<String>,
+    gestes: Vec<crate::imprevus::GesteDeRoute<crate::archives::ChargeDesVirements>>,
 }
+
+/// UNE CARTE QU'ON OUVRE (`apercu`, avec son `engagement`) : sa paie, dans la forme de celles du mois, et la carte rendue
+/// (`etapes::CarteRendue`), son etat et ses gestes, comme chaque geste d'une carte la rend. Le mois n'en change pas : ses
+/// nombres et ses autres cartes ne s'y redisent pas.
+#[derive(Debug, Serialize)]
+struct ApercuDUneCarte {
+    mois: Mois,
+    paies: Vec<PaieDeLApercu>,
+    carte: crate::etapes::CarteRendue,
+}
+
+impl crate::enveloppe::Dite for ApercuDUneCarte {}
 
 impl Apercu {
     /// La paie de chaque carte fermee, que la ligne de son engagement dit (`etat-par-engagement`).
@@ -5729,17 +5719,16 @@ fn apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, rendue
     // : le brouillon de chacun, valide et modifie, se montre a la place de sa carte.
     let ecran = engagement::etats::cartes_de_l_ecran(ctx, mois)?;
     // UNE CARTE QUI NE SE LIT PAS (`engagement::stock::CarteRefusee`) n'a pas de paie : son apercu est son refus, a elle
-    // seule ; celui du mois ne la compte pas, et le dit.
+    // seule ; celui du mois ne la compte pas, et sa carte dit pourquoi.
     if let Rendues::Seule(seule, _) = rendues {
         if let Some(c) = ecran.refusees.iter().find(|c| c.adresse.as_ref() == Some(seule)) {
             return Err(c.refus.clone());
         }
     }
-    let non_comptees = ecran.refusees.len();
     let (versements, ids_versements): (Vec<_>, Vec<_>) = ecran.versements.into_iter().unzip();
     let BrouillonsDuMois { vue: data, adresses, modifiees, refuses: brouillons_refuses } = mois_designe(ctx, mois)?;
     // UNE CARTE DONT LE BROUILLON NE SE LIT PAS se compte telle qu'elle est validee ; son apercu seul est son refus, et
-    // celui du mois le dit.
+    // sa carte le dit.
     if let Rendues::Seule(seule, _) = rendues {
         if let Some(c) = brouillons_refuses.iter().find(|c| c.adresse.as_ref() == Some(seule)) {
             return Err(c.refus.clone());
@@ -5753,8 +5742,6 @@ fn apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, rendue
     // est valide (`Calcul::sous_les_brouillons`).
     let (montrees, appliquees): (Vec<Option<SaisieCarte>>, Vec<Option<Brouillon>>) = modifiees.into_iter().map(|m| m.map(|m| (m.montree, m.brouillon)).unzip()).unzip();
     let mut r = apercu_des_paies(ctx, compagnie, &data, &montrees, &adresses, rendues)?;
-    // Chaque carte du mois compte, rendue ou non : la phrase du mois les nomme toutes.
-    let toutes = r.paies.len() + versements.len();
     let mut paies = Vec::new();
     let mut fermees = Vec::new();
     // L'ORDRE DE L'ECRAN (`place_a_l_ecran`), le meme que celui des cartes : une carte modifiee y a la place de son
@@ -5809,30 +5796,9 @@ fn apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, rendue
         let place = salaries.iter().position(|c| **c == s.salarie);
         (place.is_none(), place)
     });
-    let phrase = match &r.phrase_du_mois {
-        Some(p) => socle::phrase!("{}", p),
-        None => socle::phrase!("{} : {}.", r.libelle, socle::ecran::compte(toutes, "paie", "paies")),
-    };
-    let phrase = match non_comptees {
-        0 => phrase,
-        1 => Phrase::jointes([phrase, Phrase::fixe("Une carte ne se lit pas : sa paie n'est pas comptée, et la carte dit pourquoi.")], " "),
-        n => Phrase::jointes([phrase, socle::phrase!("{} cartes ne se lisent pas : leur paie n'est pas comptée, et chacune dit pourquoi.", n)], " "),
-    };
-    let phrase = match brouillons_refuses.is_empty() {
-        true => phrase,
-        false => Phrase::jointes([phrase, socle::phrase!("{}", brouillons_refuses.iter().map(|c| c.refus.phrase.as_str()).collect::<Vec<_>>().join(" "))], " "),
-    };
-    let mut phrases: Vec<String> = Vec::new();
-    for t in paies.iter().flat_map(|p| p.paie.textes()) {
-        if !phrases.contains(t) {
-            phrases.push(t.clone());
-        }
-    }
     Ok(Apercu {
-        phrase,
         phrase_du_mois: r.phrase_du_mois,
         mois: r.mois,
-        libelle: r.libelle,
         paies,
         fermees,
         total_cout: r.total_cout,
@@ -5841,7 +5807,6 @@ fn apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, rendue
         total_cout_dit: "Coût employeur",
         par_salarie: r.par_salarie,
         gestes,
-        phrases,
     })
 }
 
@@ -6009,18 +5974,16 @@ fn apercu_des_paies(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &V
                 };
                 let e = rang.dans(cartes).ok_or_else(|| erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Une carte modifiée n'est pas dans le mois.")))?;
                 let rupture = rupture_en_saisie(ctx, e, id, mois);
-                // Rien ne pre-remplit le jour du versement tant que la paie ne se calcule pas : le debut est celui que
-                // ses jours coches disent ; le metier, celui que la carte propose (`metier_propose`).
+                // Rien ne pre-remplit le jour du versement tant que la paie ne se calcule pas ; le metier est
+                // celui que la carte propose (`metier_propose`).
                 let mut ne_se_preremplit = Vec::new();
                 let f = &mut ne_se_preremplit;
                 let prerempli = Prerempli {
-                    debut: if e.debut.is_none() { e.debut_lu() } else { None },
                     metier: ou_vide(metier_propose(e, fiche_de_la_carte(ctx, e)), f),
                     ..Prerempli::default()
                 };
-                let du_mois = lignes_ou_vide(lignes, f);
                 let metier = e.metier.clone().or(prerempli.metier.clone());
-                let prerempli = Prerempli { lignes: lignes_du_metier(ctx, du_mois, e, metier.as_ref(), mois, f), ..prerempli };
+                lignes_qui_ne_se_preremplissent_pas(ctx, lignes, e, metier.as_ref(), mois, f);
                 dernier_contrat_illisible(ctx, mois, id, e, &mut ne_se_preremplit)?;
                 let sait = CeQueLeMoteurSait { contrat: contrat_appelle_en_saisie(ctx, e, mois), rupture: &rupture, temps: Ok(None), prerempli, ne_se_preremplit, paie: None };
                 let carte = carte_rendue(ctx, cartes, rang, mois, sait)?;
@@ -6148,7 +6111,6 @@ fn apercu_de(
         phrase_du_mois: None,
         phrase_qui_prime: None,
         mois: lu,
-        libelle: lu.libelle(socle::mois::Graphie::TitreAccentue),
         paies: vues
             .into_iter()
             .zip(fermees)

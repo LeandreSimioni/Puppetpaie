@@ -730,7 +730,6 @@ pub(crate) enum Mutuelle {
 /// garanties sont suspendues, rien sur la paie), « maintenue » (garanties et cotisations maintenues sur la paie).
 pub const SANTE_SUSPENSION: crate::fiche::CasePieceEntreprise = crate::fiche::CasePieceEntreprise::SanteSuspensionNonIndemnisee;
 pub const SANTE_SUSPENSION_SUSPENDUE: &str = "suspendue";
-pub const SANTE_SUSPENSION_MAINTENUE: &str = "maintenue";
 
 /// La garantie sante est-elle sans objet ce mois-la pour la fiche `sal` que la paie lit : une dispense
 /// (`sante_dispense`), ou un mois entierement suspendu sans indemnisation (`SalarieDuContrat::sante_suspendue`) : le bareme pose alors la
@@ -2123,7 +2122,7 @@ pub fn bareme_retraite_t1(bar: Pile, ent: &ChampsEntreprise, sal: &SalarieDuCont
             return Err(socle::refus!(
                 "Fiche Employeur : l'adhésion à {} ne donne son taux de \
 retraite ({} %) qu'aux adhérents d'avant le {}. Renseigner \
-« Adhérente depuis le » -- le logiciel ne le devine pas.",
+« Adhérente depuis le » : le logiciel ne le devine pas.",
                 couche.libelle,
                 socle::grandeurs::ecrit::texte::dit(courte(taux)),
                 avant.jj_mm_aaaa()

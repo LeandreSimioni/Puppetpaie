@@ -33,10 +33,10 @@ fn faire(cadre: &Cadre, args: &Args) -> Result<ExitCode, Echec> {
     // la route (`depots::designee`), le seul endroit qui trouve la declaration.
     let compagnie = &engagement::variables::variables_de_la_compagnie(&cadre.ctx.lu);
     let designation = match fichier.designe_un_mois() {
-        Some(m) => routes::depots::Designation::du_mois(routes::depots::Quoi::Dsn, m),
-        None => routes::depots::Designation::du_fichier(socle::fichiers::CheminRelatif::du(std::path::Path::new(fichier.texte()))?),
+        Some(m) => routes::depots::DsnDesignee::du_mois(m),
+        None => routes::depots::DsnDesignee::du_fichier(socle::fichiers::CheminRelatif::du(std::path::Path::new(fichier.texte()))?),
     };
-    let designee = routes::depots::designee(&cadre.ctx, compagnie, &designation, routes::gestes::depart::DsnPour::Depot)?.0;
+    let designee = routes::depots::designee(&cadre.ctx, compagnie, &designation.into(), routes::gestes::depart::DsnPour::Depot)?.0;
     // Un depot de test n'engage rien : il lui faut seulement le secret de l'organisme, donc le coffre ouvert.
     cadre.ouvrir_le_coffre();
     let environnement = envois::releve_retours::EnvironnementNetEntreprises::lire(super::avec_defaut(args, "environnement")?)?;

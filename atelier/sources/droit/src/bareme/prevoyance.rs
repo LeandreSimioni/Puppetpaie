@@ -5,13 +5,12 @@
 
 use super::{alsace_moselle, nom_du_salarie, ChampsEntreprise, Jour, Mutuelle, SalarieDuContrat};
 use socle::date::Anciennete;
-use socle::echec::R;
+use socle::echec::{Classe, Lieu, R};
 use crate::assiette::Assiette;
-use crate::fiche::{ExtensionT2, Idcc, Lue};
+use crate::fiche::{CaseARemplir, CasePieceEntreprise, CasePieceSalarie, ExtensionT2, Idcc, Lue};
 use crate::forme_bareme::Composant79;
 use crate::natures::AuMois;
 use crate::source::Fondement;
-use socle::echec::Lieu;
 use socle::grandeurs::{Montant, Taux};
 use socle::texte::pourcent;
 use std::collections::BTreeMap;
@@ -422,7 +421,7 @@ fn ouverture(reg: &Regime, sal: &SalarieDuContrat, au_mois: &AuMois, cadre: bool
     }
     let branche = sal.permanent.ouvrir(au_mois).prevoyance_branche_depuis.dite();
     if let (Some(depuis), Some(mois)) = (branche, mois_entre(branche, fin)) {
-        return Ok((mois >= seuil, format!("{} mois dans la branche depuis le {} (seuil {})", mois.mois_dits(), depuis.iso(), seuil.mois_dits())));
+        return Ok((mois >= seuil, format!("{} mois dans la branche depuis le {} (seuil {})", mois.mois_dits(), depuis.jj_mm_aaaa(), seuil.mois_dits())));
     }
     let mois_maison = mois_entre(sal.date_anciennete.dite(), fin);
     if let Some(m) = mois_maison {
@@ -430,19 +429,17 @@ fn ouverture(reg: &Regime, sal: &SalarieDuContrat, au_mois: &AuMois, cadre: bool
             return Ok((true, format!("{} mois d'ancienneté dans l'entreprise, donc au moins autant dans la branche (seuil {})", m.mois_dits(), seuil.mois_dits())));
         }
     }
-    Err(socle::refus!(
-        concat!("{} : depuis quand travaille-t-il dans le spectacle vivant ? Sa prévoyance commence après {} mois \
-dans la branche, chez nous ou dans une autre compagnie, et {}. À dire sur sa fiche, \
-", crate::page!(Salaries), ", « Dans la branche depuis » : le jour où il y est entré ; s'il n'y travaillait pas \
-avant, son jour d'embauche chez nous. Le supposer venu de la branche le ferait cotiser pour rien, le supposer \
-nouveau le laisserait sans couverture pendant un an."),
-        nom_du_salarie(sal),
+    let nom = nom_du_salarie(sal);
+    Err(CaseARemplir::du_salarie(&sal.id, &nom, CasePieceSalarie::PrevoyanceBrancheDepuis).refus(Classe::Manque, format!(
+        "{} : sa prévoyance commence après {} mois dans le spectacle vivant, ici ou dans une autre compagnie, et {}. Dire « Dans la \
+branche depuis » sur sa fiche : s'il n'y travaillait pas avant, son jour d'embauche chez nous.",
+        nom,
         seuil.mois_dits(),
         match mois_maison {
             Some(m) => format!("il n'en a que {} ici", m.mois_dits()),
             None => "la fiche ne dit pas son ancienneté ici".to_string(),
         }
-    ))
+    )))
 }
 
 /// Le minimum de tranche 1 d'un salarie : son taux, d'ou il vient en mots, et le texte qui le fixe.
@@ -532,21 +529,12 @@ pub fn cotisation(sal: &SalarieDuContrat, au_mois: &AuMois, cadre: bool, fin: Op
         return Ok(Cotisation::SansRegime);
     }
     if reg.contrat_requis == Some(true) && !contrat {
-        return Err(socle::echec::refus_avec(
-            "La prévoyance des permanents de cette convention suit le contrat de la compagnie : poser ses taux dans la fiche Employeur, « Prévoyance des permanents ».",
-            Lieu {
-                detail: Some(format!(
-                    "Prévoyance des permanents, convention {} : {} fixe les garanties \
-et leur répartition, pas le taux -- c'est celui du contrat que \
-l'entreprise a souscrit.\n  \
-À poser : fiche Employeur, « Prévoyance des permanents », \
-régime « contrat », avec ses taux (t1_non_cadre, t1_cadre), \
-lus sur le contrat ou l'appel de cotisations. Rien n'est calculé.",
-                    idcc, reg.texte
-                )),
-                ..Lieu::default()
-            },
-        ));
+        return Err(CaseARemplir::de_l_entreprise(CasePieceEntreprise::PrevoyancePermanents).refus(Classe::Manque, format!(
+            "La convention {} ne fixe pas le taux de la prévoyance des permanents : c'est celui du contrat que la compagnie a souscrit. \
+Dans la fiche Employeur, « Prévoyance des permanents », choisir le régime « Un contrat d'entreprise » et dire ses taux, lus sur \
+le contrat ou l'appel de cotisations.",
+            idcc
+        )));
     }
     let (due, _) = ouverture(&reg, sal, au_mois, cadre, fin)?;
     if !due {
@@ -597,11 +585,11 @@ Corriger le contrat, ou revenir au régime conventionnel.",
         match minimum {
             Some(m) => (m.taux, m.source),
             None => {
-                return Err(socle::refus!(
+                return Err(CaseARemplir::de_l_entreprise(CasePieceEntreprise::PrevoyancePermanents).refus(Classe::Manque, format!(
                     "Prévoyance des permanents, convention {} : {} ne fixe pas de taux de tranche 1 ; celui du contrat de \
-la compagnie se pose dans la fiche Employeur, « Prévoyance des permanents ».",
+la compagnie se dit dans la fiche Employeur, « Prévoyance des permanents ».",
                     idcc, reg.texte
-                ))
+                )))
             }
         }
     };

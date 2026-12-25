@@ -218,16 +218,22 @@ impl Sauvegarde {
             return s.phrase();
         }
         if self.laissee {
-            return format!("Sauvegarde laissée en route ({} fichier(s) envoyé(s)) : la suite au prochain passage.", self.deposes.len());
+            return format!("Sauvegarde laissée en route ({}) : la suite au prochain passage.", socle::ecran::compte(self.deposes.len(), "fichier envoyé", "fichiers envoyés"));
         }
         let reporte = if self.reportes.is_empty() { String::new() } else { format!(" ; {} au prochain passage", combien(&self.reportes, "reporte", "reportes")) };
         if self.deposes.is_empty() {
             if reporte.is_empty() {
                 return format!("Sauvegarde à jour ({} fichiers).", self.identiques);
             }
-            return format!("Sauvegarde : {} fichier(s) inchangé(s){}.", self.identiques, reporte);
+            return format!("Sauvegarde : {}{}.", socle::ecran::compte(self.identiques, "fichier inchangé", "fichiers inchangés"), reporte);
         }
-        format!("Sauvegarde : {} fichier(s) envoyé(s), {}, {} inchangé(s){}.", self.deposes.len(), self.octets_deposes, self.identiques, reporte)
+        format!(
+            "Sauvegarde : {}, {}, {}{}.",
+            socle::ecran::compte(self.deposes.len(), "fichier envoyé", "fichiers envoyés"),
+            self.octets_deposes,
+            socle::ecran::compte(self.identiques, "inchangé", "inchangés"),
+            reporte
+        )
     }
 }
 

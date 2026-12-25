@@ -756,11 +756,11 @@ impl Engagement {
             // Un stage n'a ni signalement de fin ni solde de tout compte : l'attestation de stage (Urssaf, « Accueillir un
             // stagiaire étudiant » : « la durée effective totale du stage »), qu'ecrit le geste de sa carte.
             PlaceDuMois::Seul | PlaceDuMois::Dernier if nat.stage() => {
-                Some("remettre au stagiaire son attestation de stage, qui se fait sur sa carte (« Attestation de stage »)")
+                Some("remettre au stagiaire son attestation de stage")
             }
             PlaceDuMois::Seul | PlaceDuMois::Dernier => Some(
-                "le bulletin porte le solde de tout compte ; ensuite, signaler la fin de contrat dans les cinq jours et \
-                 remettre au salarié son certificat de travail et son reçu pour solde de tout compte (Fin de contrat)",
+                "le bulletin porte le solde de tout compte ; ensuite, signaler la fin de contrat dans les cinq jours \
+                 (l'attestation France Travail part avec) et remettre au salarié son certificat de travail et son reçu pour solde de tout compte (Fin de contrat)",
             ),
             PlaceDuMois::Premier | PlaceDuMois::Milieu => None,
         })
@@ -3974,7 +3974,7 @@ pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
             let msg = format!(
                 concat!("{} {}, {} : sa carte, écrite quand une case disait le cadre, le dit non cadre, alors que ce métier est \
                  habituellement cadre. Si c'est voulu, rien à faire ; sinon, choisir un autre métier, ou en créer un dans \
-                 ", droit::page!(Metiers), " -- la retraite complémentaire en dépend."),
+                 ", droit::page!(Metiers), ", la retraite complémentaire en dépend."),
                 texte(&p.salarie.nom).ok_or_else(|| droit::fiche::QuiSeRemplit::a_remplir(&p.salarie, droit::fiche::CaseSalarie::Nom).manque())?,
                 texte(&p.salarie.prenom_affichage).or_else(|| texte(&p.salarie.prenom)).ok_or_else(|| droit::fiche::QuiSeRemplit::a_remplir(&p.salarie, droit::fiche::CaseSalarie::Prenom).manque())?,
                 libelle

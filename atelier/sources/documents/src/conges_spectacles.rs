@@ -424,7 +424,7 @@ fn au_31_mars(periode: Periode, dates_travail: &[Jour], cachets: Cachets, jours:
         return Err(erreur(
             Classe::Illisible,
             format!(
-                "Contrat {} à cheval sur le 31 mars : {} cachet(s) et {} jour(s) déclarés pour {} date(s) travaillee(s). La répartition entre les deux périodes de congés serait arbitraire. Scinder le contrat en deux engagements dans le fichier de paie.",
+                "Contrat {} à cheval sur le 31 mars : cachets déclarés {}, jours déclarés {}, dates travaillées {}. La répartition entre les deux périodes de congés serait arbitraire. Scinder le contrat en deux engagements dans le fichier de paie.",
                 nomme(numero),
                 dit(cachets),
                 dit(jours),
@@ -451,7 +451,8 @@ fn au_31_mars(periode: Periode, dates_travail: &[Jour], cachets: Cachets, jours:
 
 #[derive(Debug, Clone)]
 pub struct Certificat {
-    pub numero: NumeroDeCertificat,
+    /// Aucun : un aperçu, qui n'en prend pas.
+    pub numero: Option<NumeroDeCertificat>,
     pub periode: Periode,
     pub nb_jours_ou_cachets: NombreDuCertificat,
     pub brut: Montant,
@@ -459,12 +460,13 @@ pub struct Certificat {
     pub emission: Jour,
 }
 
-/// `certificats` : les certificats dus au titre d'une paie, dans l'ordre des periodes.
-pub fn certificats(paie: &ContratDuCertificat, premier_numero: NumeroDeCertificat) -> R<Vec<Certificat>> {
+/// `certificats` : les certificats dus au titre d'une paie, dans l'ordre des periodes ; sans premier numero, des apercus.
+pub fn certificats(paie: &ContratDuCertificat, premier_numero: Option<NumeroDeCertificat>) -> R<Vec<Certificat>> {
     let e = &paie.engagement;
+    let numeros = std::iter::successors(Some(premier_numero), |n| Some(n.map(NumeroDeCertificat::suivant)));
     if e.nat()?.mensuelle() {
         let mut out = Vec::new();
-        for (numero, ((periode, _dates, nb), (brut, base))) in premier_numero.suite().zip(periodes_au_mois(paie.periode()?, &paie.mois_payes)?) {
+        for (numero, ((periode, _dates, nb), (brut, base))) in numeros.zip(periodes_au_mois(paie.periode()?, &paie.mois_payes)?) {
             out.push(Certificat {
                 numero,
                 periode,
@@ -480,7 +482,7 @@ pub fn certificats(paie: &ContratDuCertificat, premier_numero: NumeroDeCertifica
     let brut_du_contrat = paie.brut();
     let base_du_contrat = paie.base_conge();
     let mut out = Vec::new();
-    for (numero, (periode, dates, nb)) in premier_numero.suite().zip(&parts) {
+    for (numero, (periode, dates, nb)) in numeros.zip(&parts) {
         let brut = if parts.len() == 1 {
             brut_du_contrat
         } else {
@@ -493,7 +495,7 @@ pub fn certificats(paie: &ContratDuCertificat, premier_numero: NumeroDeCertifica
                     return Err(erreur(
                         Classe::Illisible,
                         format!(
-                            "Contrat {} à cheval sur le 31 mars : {} cachet(s) dans la période du {} au {}, et aucun taux de cachet n'est écrit -- le brut de chaque période de congés ne se répartit pas sans lui, et le moteur ne l'invente pas. Écrire le taux sur la ligne de cachet de l'engagement.",
+                            "Contrat {0} à cheval sur le 31 mars : du {2} au {3}, il compte des cachets ({1}), et aucun taux de cachet n'est écrit : le brut de chaque période de congés ne se répartit pas sans lui, et le logiciel ne l'invente pas. Écrire le taux sur la ligne de cachet de l'engagement.",
                             nomme(e.numero.as_ref()),
                             nb.dit(),
                             periode.debut().jj_mm_aaaa(),
@@ -598,7 +600,13 @@ fn valeurs(c: &Certificat, p: &ContratDuCertificat, ent: &ChampsEntreprise) -> R
     out.push(("dest_pays", pays));
     out.push(("siret", siret_espace(&ent.siret.ecrite(&ent, droit::fiche::CaseEntreprise::Siret).map(str::to_string)?)));
     out.push(("compte", ent.congesspectacles_adherent.ecrite(&ent, droit::fiche::CaseEntreprise::CongesspectaclesAdherent).map(str::to_string)?));
-    out.push(("num_ce", c.numero.to_string()));
+    out.push((
+        "num_ce",
+        match c.numero {
+            Some(n) => n.to_string(),
+            None => "aperçu".to_string(),
+        },
+    ));
     if let Some(nir) = s.nir.portee() {
         out.push((
             "nir",
@@ -732,8 +740,8 @@ pub fn description(certs: &[(Certificat, &ContratDuCertificat)], ent: &Entrepris
     })
 }
 
-/// `ecrire_numerotes` : chaque paie vient avec le N CE qui EST le sien ; la description du PDF.
-pub fn description_numerotee(paires: &[(&ContratDuCertificat, NumeroDeCertificat)], ent: &EntrepriseDuDocument) -> R<pdf::Description> {
+/// La description du PDF : chaque paie vient avec le N CE qui EST le sien ; aucun : un aperçu.
+pub fn description_des_contrats(paires: &[(&ContratDuCertificat, Option<NumeroDeCertificat>)], ent: &EntrepriseDuDocument) -> R<pdf::Description> {
     if ent.congesspectacles_adherent.remplie().is_none() {
         return Err(droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::CongesspectaclesAdherent)
             .refus(Classe::Manque, "Il manque le numéro d'adhérent Congés Spectacles de la compagnie."));
@@ -749,7 +757,7 @@ pub fn description_numerotee(paires: &[(&ContratDuCertificat, NumeroDeCertificat
 
 /// `recapitulatif` : le meme contenu en texte, ce qui va etre imprime et sous quels numeros (la trace des N CE
 /// consommes).
-pub fn recapitulatif(paires: &[(&ContratDuCertificat, NumeroDeCertificat)], ent: &ChampsEntreprise) -> R<String> {
+pub fn recapitulatif(paires: &[(&ContratDuCertificat, Option<NumeroDeCertificat>)], ent: &ChampsEntreprise) -> R<String> {
     let adherent = ent.congesspectacles_adherent.ecrite(ent, droit::fiche::CaseEntreprise::CongesspectaclesAdherent)?.to_string();
     let mut lignes = vec!["Certificats d'emploi Congés Spectacles".to_string(), format!("Compte (adhérent Audiens) : {}", adherent), "-".repeat(76)];
     for (p, premier) in paires {
@@ -761,7 +769,7 @@ pub fn recapitulatif(paires: &[(&ContratDuCertificat, NumeroDeCertificat)], ent:
             );
             lignes.push(format!(
                 "  N CE {:<6} {:<22} {} -> {}  {:>2} jour(s)/cachet(s)  brut {:>5}  base {:>5}",
-                c.numero,
+                c.numero.ok_or_else(|| socle::refus!("{} : un certificat sans numéro ne va pas au récapitulatif.", nom))?,
                 nom,
                 c.periode.debut().jj_mm_aaaa(),
                 c.periode.fin().jj_mm_aaaa(),

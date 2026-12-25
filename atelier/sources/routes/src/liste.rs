@@ -2,14 +2,14 @@
 //! Une liste longue (`ListeLongue`) ne vient pas avec la case qui la porte : la case dit son nom et ce qui est choisi
 //! (`CaseALaListe`), et la route `liste` la rend quand on l'ouvre. La forme d'une rubrique (ses cases, ses choix) vient de
 //! même quand une ligne la prend (`formes-des-rubriques`), et d'où elle vient quand on ouvre sa bulle
-//! (`d-ou-vient-la-rubrique`). Les cases d'une carte d'une nature viennent quand une carte de cette nature s'ouvre
-//! (`cases-de-la-nature`) : une carte validée et fermée n'est que sa ligne.
+//! (`d-ou-vient-la-rubrique`). Une
+//! carte validée et fermée n'est que sa ligne.
 
 use serde::{Deserialize, Serialize};
 use socle::date::Jour;
 use socle::echec::R;
 
-use crate::catalogue::{Acte, Ecran, Fiche, Forme, Route, FORME, OPERATION};
+use crate::catalogue::{Acte, Ecran, Fiche, Forme, Route};
 use crate::declaration::{charge, dit, ParSaForme, ValeurDeLaCharge};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use crate::ouverture::Choix;
@@ -23,8 +23,8 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Lire les choix d'une liste quand on l'ouvre.",
         charge: &ListeDemandee::CHARGE,
         exemple: r#"{"liste":{"metiers":{"feminin":false}}}"#,
-        rend: "phrase ; choix : chacun son code et son libellé, sous son groupe (groupe) ; trait_avant : le premier choix sous la barre (les rubriques d'une ligne : celles que la carte cite d'abord, puis les autres, celles que les paies de la compagnie emploient le plus d'abord, puis par ordre alphabétique)",
-        refus: &[FORME, OPERATION],
+        rend: "choix : code, libelle, groupe ; trait_avant : le premier choix sous la barre (au-dessus, les rubriques \
+            que la convention cite)",
         acte: Acte::Lit,
         phrase: 100,
         ecran: Ecran::Lecture,
@@ -34,19 +34,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Lire les cases d'une ligne de paie de chacune de ces rubriques.",
         charge: &RubriquesDemandees::CHARGE,
         exemple: r#"{"codes":["cachet"]}"#,
-        rend: "phrase ; rubriques : chacune son code, son libellé, ses cles (chaque clé d'une ligne, sa colonne, sa place, obligatoire, survol et aide), ses choix, aides_des_choix, mots, quantite, dit, et a_son_fondement (oui : d'où elle vient se lit sous son « i », d-ou-vient-la-rubrique)",
-        refus: &[FORME, OPERATION],
-        acte: Acte::Lit,
-        phrase: 100,
-        ecran: Ecran::Lecture,
-    },
-    Fiche {
-        route: Route::CasesDeLaNature,
-        geste: "Lire les cases de la carte d'une nature, quand elle s'ouvre.",
-        charge: &NatureDemandee::CHARGE,
-        exemple: r#"{"nature":"cdi"}"#,
-        rend: "phrase ; cartes_des_natures : la carte de la nature, ses cases (chacune son libellé, sa forme, obligatoire ou non, sa place) et les motifs de recours d'un CDD, comme la route saisie les rend",
-        refus: &[FORME, OPERATION],
+        rend: "rubriques : chacune son code, son libellé, ses cles (chaque clé d'une ligne, sa colonne, sa place, obligatoire, survol et aide), ses choix, aides_des_choix, mots, quantite, dit, et a_son_fondement (oui : d'où elle vient se lit sous son « i », d-ou-vient-la-rubrique)",
         acte: Acte::Lit,
         phrase: 100,
         ecran: Ecran::Lecture,
@@ -57,7 +45,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &RubriqueDemandee::CHARGE,
         exemple: r#"{"code":"repas"}"#,
         rend: "phrase ; libelle ; d_ou_elle_vient : d_ou, citations (chacune précédée du nom de sa convention quand plusieurs sont citées), lire, d_une_autre_convention (oui : ces textes sont d'une autre convention que celle de la compagnie) ; null : son fondement n'est pas relevé",
-        refus: &[FORME, OPERATION],
         acte: Acte::Lit,
         phrase: 100,
         ecran: Ecran::Lecture,
@@ -71,8 +58,14 @@ pub(crate) enum ListeLongue {
     /// Les métiers que la compagnie retient, sous leur famille (`ouverture::choix_des_metiers`) ; au féminin pour une
     /// salariée (Léandre, 29/11/2026 : « C'est un homme Loïe ? »).
     Metiers { feminin: bool },
+    /// Les salaries qu'une carte choisit (`ouverture::salaries_au_choix`).
+    Salaries,
+    /// Les spectacles qu'une carte choisit (`ouverture::spectacles_au_choix`).
+    Spectacles,
     /// Les metiers qu'un metier cree copie : tout le catalogue et les metiers crees (`metiers::metiers_a_copier`).
     MetiersACopier,
+    /// Les rubriques qu'une rubrique copie (`rubriques::rubriques_a_copier`).
+    RubriquesACopier,
     /// LES RUBRIQUES D'UNE LIGNE DE PAIE au catalogue de la compagnie à `jour` (AGENTS, « Toutes les rubriques restent
     /// accessibles sur toutes les cartes ») : celles que la carte cite pour son salarié, en tête (`citees`,
     /// `engagement::proposees::proposees`), puis, après la barre, toutes les autres
@@ -117,15 +110,6 @@ pub(crate) struct CaseALaListe {
     pub(crate) choisi: Option<Choix>,
 }
 
-/// LA PARTIE DES RANGEES D'UNE CASE QUI SE CHOISIT DANS UNE LISTE LONGUE : le nom de sa liste, et ce que ses rangees y
-/// ont choisi (`choisis` : chaque valeur une fois, son code et son libelle, et celui du choix vide). Ses choix se lisent par la route `liste`,
-/// quand on l'ouvre.
-#[derive(Debug, Clone, Serialize)]
-pub(crate) struct RangeesALaListe {
-    pub(crate) liste: ListeLongue,
-    pub(crate) choisis: Vec<Choix>,
-}
-
 charge! {
     /// La charge de `liste` : la liste que la case nomme (`CaseALaListe::liste`).
     #[derive(Debug)]
@@ -143,14 +127,6 @@ charge! {
 }
 
 charge! {
-    /// La charge de `cases-de-la-nature` : la nature de la carte qui s'ouvre.
-    #[derive(Debug)]
-    struct NatureDemandee {
-        nature: droit::natures::NatureDeContrat = dit("Nature du contrat", "la nature de la carte"),
-    }
-}
-
-charge! {
     /// La charge de `d-ou-vient-la-rubrique` : la rubrique d'une ligne.
     #[derive(Debug)]
     struct RubriqueDemandee {
@@ -161,41 +137,18 @@ charge! {
 /// Ce que rend `liste`.
 #[derive(Debug, Serialize)]
 struct ChoixDeLaListe {
-    phrase: Phrase,
     choix: Vec<Choix>,
 }
 
-impl Dite for ChoixDeLaListe {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
-    }
-}
+impl Dite for ChoixDeLaListe {}
 
 /// Ce que rend `formes-des-rubriques`.
 #[derive(Debug, Serialize)]
 struct FormesDesRubriques {
-    phrase: Phrase,
     rubriques: Vec<crate::ouverture::RubriqueDeLaPage>,
 }
 
-impl Dite for FormesDesRubriques {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
-    }
-}
-
-/// Ce que rend `cases-de-la-nature`.
-#[derive(Debug, Serialize)]
-struct CasesDeLaNature {
-    phrase: Phrase,
-    cartes_des_natures: Vec<engagement::carte::NatureDecrite<Forme>>,
-}
-
-impl Dite for CasesDeLaNature {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
-    }
-}
+impl Dite for FormesDesRubriques {}
 
 /// Ce que rend `d-ou-vient-la-rubrique`.
 #[derive(Debug, Serialize)]
@@ -206,8 +159,8 @@ struct DOuElleVient {
 }
 
 impl Dite for DOuElleVient {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 
@@ -218,25 +171,12 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         Route::Liste => {
             let c: ListeDemandee = charge.lire()?;
             let choix = choix_de(ctx, &c.liste)?;
-            let phrase = match choix.len() {
-                0 => Phrase::fixe("La liste est vide."),
-                1 => Phrase::fixe("Un choix."),
-                n => socle::phrase!("{} choix.", n),
-            };
-            en_json(ChoixDeLaListe { phrase, choix })
+            en_json(ChoixDeLaListe { choix })
         }
         Route::FormesDesRubriques => {
             let c: RubriquesDemandees = charge.lire()?;
             let rubriques = crate::ouverture::rubriques_de_la_page(ctx, &c.codes)?;
-            en_json(FormesDesRubriques { phrase: socle::phrase!("{} rubrique(s).", rubriques.len()), rubriques })
-        }
-        Route::CasesDeLaNature => {
-            let c: NatureDemandee = charge.lire()?;
-            let cartes_des_natures = crate::mois::cartes_des_natures(&[c.nature])?;
-            if cartes_des_natures.is_empty() {
-                return Err(socle::echec::refus(format!(socle::du_logiciel!("La carte d'un contrat {} n'est pas décrite."), c.nature)));
-            }
-            en_json(CasesDeLaNature { phrase: Phrase::fixe("Les cases de la carte."), cartes_des_natures })
+            en_json(FormesDesRubriques { rubriques })
         }
         Route::DOuVientLaRubrique => {
             let c: RubriqueDemandee = charge.lire()?;
@@ -255,7 +195,10 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
 fn choix_de(ctx: &Contexte, liste: &ListeLongue) -> R<Vec<Choix>> {
     match liste {
         ListeLongue::Metiers { feminin } => crate::ouverture::choix_des_metiers(ctx, *feminin),
+        ListeLongue::Salaries => Ok(crate::ouverture::salaries_au_choix(ctx)),
+        ListeLongue::Spectacles => Ok(crate::ouverture::spectacles_au_choix(ctx)),
         ListeLongue::MetiersACopier => crate::metiers::metiers_a_copier(ctx),
+        ListeLongue::RubriquesACopier => crate::rubriques::rubriques_a_copier(ctx),
         ListeLongue::PaysDeNaissance => crate::fiches::pays_de_naissance(),
         ListeLongue::Communes { code_postal } => crate::fiches::communes_du_code_postal(code_postal),
         ListeLongue::PaysDeNationalite => crate::fiches::pays_de_nationalite(),

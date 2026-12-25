@@ -351,10 +351,6 @@ impl EtatDuTexteDila {
         }
     }
 
-    /// Un etat de vigueur : son nom commence par `VIGUEUR` (la vigueur differee, l'etendue et la non etendue comprises).
-    pub fn de_vigueur(self) -> bool {
-        matches!(self, EtatDuTexteDila::Vigueur | EtatDuTexteDila::VigueurDiff | EtatDuTexteDila::VigueurEten | EtatDuTexteDila::VigueurNonEten)
-    }
 }
 
 impl std::fmt::Display for EtatDuTexteDila {

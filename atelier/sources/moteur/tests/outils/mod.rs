@@ -275,14 +275,19 @@ pub fn adresse(racine: &Path, mois: socle::mois::Mois, salarie: &str, numero: Op
     adresse_a(racine, mois, k)
 }
 
-/// CE QUE LE CONTRAT DE `salarie` A A FAIRE dans la boite des contrats (`signature-apercu`) : la part que son rang
-/// ajoute, coche, aux boutons qui le font partir ou le notent signe (`contrats`, `avenants`, `recus`) ; aucune, il est
-/// a jour. Signe et a jour, il se renvoie ou se note non signe (`renvois`, `retires`) : rien n'est a faire. Une boite
+/// CE QUE LE CONTRAT DE `salarie` A A FAIRE dans la boite des contrats (`signature-apercu`) : la part que son
+/// papier ajoute, coche, aux boutons qui le font partir (`contrats`, `avenants`), et ce qui le note signe d'un clic sur sa
+/// pastille (`recus`) ; aucune, il est a jour : signe, il se renvoie ou se note non signe, et rien n'est a faire. Une boite
 /// sans contrat n'a pas de rangs.
 pub fn part_du_salarie(boite: &Value, salarie: &str) -> Option<Value> {
-    const A_FAIRE: [&str; 3] = ["contrats", "avenants", "recus"];
-    boite["rangs"].as_array().into_iter().flatten().filter_map(|r| r.get("coche")).map(|c| c["part"].clone())
-        .find(|p| A_FAIRE.iter().flat_map(|k| p[*k].as_array().into_iter().flatten()).any(|x| x == salarie || x["salarie"] == salarie))
+    let papiers = boite["rangs"].as_array().into_iter().flatten().flat_map(|r| r["papiers"].as_array().into_iter().flatten());
+    papiers
+        .map(|p| {
+            let part = &p["coche"]["part"];
+            let dits = [("contrats", &part["contrats"]), ("avenants", &part["avenants"]), ("recus", &p["change"]["charge"]["recus"])];
+            Value::Object(dits.into_iter().filter(|(_, v)| v.is_array()).map(|(k, v)| (k.to_string(), v.clone())).collect())
+        })
+        .find(|p| p.as_object().into_iter().flat_map(|o| o.values()).flat_map(|v| v.as_array().into_iter().flatten()).any(|x| x["salarie"] == salarie))
 }
 
 /// L'adresse de la carte de `salarie` dans l'ecran de `mois` dont le contrat commence le jour `debut` (`Carte::debut_lu`,
@@ -390,6 +395,39 @@ pub fn trop_lourde(nom: &str, r: &Value) -> Vec<String> {
 pub fn reussi(r: &Value) -> &Value {
     assert_eq!(r["ok"], json!(true), "une reussite etait attendue : {}", r);
     &r["resultat"]
+}
+
+/// LES LIGNES D'UN ETAT TEL QU'IL SE LIT (`exporter`, `exporter-apercu`) : chacune ses cellules sous le libelle de leur
+/// colonne, un nombre redevenu lisible (`en_nombre`), et celles qui la detaillent sous `detail` ; puis son total general. Un
+/// etat large se montre en plusieurs tableaux des memes rangees : ils se rejoignent.
+pub fn lignes_de_l_etat(resultat: &Value) -> (Vec<Value>, Value) {
+    let tableaux = resultat["tableaux"].as_array().unwrap_or_else(|| panic!("un etat a ses tableaux : {}", resultat));
+    let (mut lignes, mut total): (Vec<Value>, Value) = (Vec::new(), Value::Null);
+    for (i, premiere) in tableaux.iter().flat_map(|t| t["rangees"].as_array().unwrap()).take(tableaux[0]["rangees"].as_array().unwrap().len()).enumerate() {
+        let cellules: serde_json::Map<String, Value> = tableaux
+            .iter()
+            .flat_map(|t| t["colonnes"].as_array().unwrap().iter().zip(t["rangees"][i]["cellules"].as_array().unwrap()))
+            .map(|(c, v)| (c["libelle"].as_str().unwrap().to_string(), if c["a_droite"] == json!(true) { en_nombre(v) } else { v.clone() }))
+            .collect();
+        match premiere["sorte"].as_str().unwrap() {
+            "ligne" => lignes.push(Value::Object(cellules)),
+            "detail" => {
+                let sienne = lignes.last_mut().unwrap().as_object_mut().unwrap();
+                sienne.entry("detail").or_insert_with(|| json!([])).as_array_mut().unwrap().push(Value::Object(cellules));
+            }
+            "total_general" => total = Value::Object(cellules),
+            _ => {}
+        }
+    }
+    (lignes, total)
+}
+
+/// Un nombre que l'ecran ecrit (« 1 540,04 »), tel que `grandeur` le lit ; `null` pour une cellule que la source ne dit pas.
+fn en_nombre(v: &Value) -> Value {
+    match v.as_str() {
+        Some("—") | None => Value::Null,
+        Some(s) => json!(s.chars().filter(|c| !c.is_whitespace()).collect::<String>().replace(',', ".")),
+    }
 }
 
 /// Un refus : (classe, phrase).

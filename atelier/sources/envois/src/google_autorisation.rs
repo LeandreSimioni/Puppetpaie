@@ -368,7 +368,7 @@ pub fn autoriser(
     let oubliees: Vec<&str> = PERMISSIONS.iter().filter(|p| !accordees.iter().any(|a| a == *p)).map(|p| courte(p)).collect();
     if !oubliees.is_empty() {
         dire(&format!(
-            "Attention : permission(s) non accordée(s) : {}. Les cases correspondantes n'ont pas été cochées dans la fenêtre de Google.",
+            "Attention : non accordé : {}. Les cases correspondantes n'ont pas été cochées dans la fenêtre de Google.",
             oubliees.join(", ")
         ));
     }

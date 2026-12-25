@@ -5,11 +5,10 @@
 
 use serde::Serialize;
 
-use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Route, FORME, MANQUE, OPERATION};
+use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Route};
 use crate::ecran::{ApresLeGeste, EcranRendu, EnregistrerLEcran, RangDeLEcran};
 use crate::fiches::CaseDeLaFiche;
-use crate::Encart;
-use crate::declaration::{charge, dit};
+use crate::declaration::{case, charge, dit};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use crate::fiches::{creer_dossier, ecrire, refus};
 use crate::imprevus::GesteDeRoute;
@@ -18,12 +17,15 @@ use compagnie::avant::sauver_avant;
 use droit::catalogue::{Catalogues, CodeDeRubrique, OrigineDeRubrique, Rubrique, RubriquesDeLaCompagnie, RUBRIQUES_COMPAGNIE};
 use droit::contexte::Contexte;
 use droit::emplois::CodeEmploi;
+use droit::fiche::Lue as _;
 use engagement::proposees::{RubriquesSousLaBarre, RUBRIQUES_SOUS_LA_BARRE};
 use socle::echec::R;
 use std::sync::Arc;
 
 /// Ce que rendent les routes de ce module.
-const REND: &str = "phrase, apres (poser_l_ecran), l'écran des rubriques : encarts, gestes (copier une rubrique : les rubriques à copier en choix), rangs (les rubriques de la compagnie, chacune le geste qui la renomme ; « Pour » qui l'on regarde, le geste qui en choisit un autre (sa case : la liste des « Pour », que liste rend quand on l'ouvre : tous les salariés, le code vide, puis chaque métier dont la convention cite des rubriques), et celui qui remet les rubriques de la convention, quand une est décochée), cases (une coche par rubrique citée pour lui, sous son code, cochée quand elle est en tête de liste ; fermée quand elle est décochée pour tous), enregistrer (rubriques-proposees), tableaux (toutes les rubriques : leur unité, et qui l'a créée : PuppetPaie ou la compagnie)";
+const REND: &str = "un écran : les rubriques de la compagnie, à renommer ; pour qui l'on regarde (tous, ou un métier) ; une coche par \
+    rubrique citée pour lui, cochée quand elle est en tête de liste ; copier une rubrique, enregistrer \
+    (rubriques-proposees) ; tableaux : toutes les rubriques, leur unité et d'où elles viennent";
 
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[
@@ -33,7 +35,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &PourQui::CHARGE,
         exemple: r#"{"metier":null}"#,
         rend: REND,
-        refus: &[OPERATION, FORME],
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::RenduAvance(Place::Configuration(droit::page::PageDeLaConfiguration::Rubriques)),
@@ -44,7 +45,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &RubriqueACopier::CHARGE,
         exemple: r#"{"copie_de":"cachet","libelle":"Cachet de la compagnie","metier":null}"#,
         rend: REND,
-        refus: &[OPERATION, MANQUE, FORME],
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: Ecran::Geste(Place::Configuration(droit::page::PageDeLaConfiguration::Rubriques)),
@@ -55,7 +55,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &RubriqueARenommer::CHARGE,
         exemple: r#"{"code":"compagnie_1","libelle":"Cachet","metier":null}"#,
         rend: REND,
-        refus: &[OPERATION, MANQUE, FORME],
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: Ecran::Geste(Place::Configuration(droit::page::PageDeLaConfiguration::Rubriques)),
@@ -66,7 +65,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &RubriquesAProposer::CHARGE,
         exemple: r#"{"metier":null,"proposees":{"cachet":true}}"#,
         rend: REND,
-        refus: &[OPERATION, MANQUE, FORME],
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: Ecran::Geste(Place::Configuration(droit::page::PageDeLaConfiguration::Rubriques)),
@@ -77,7 +75,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &PourQui::CHARGE,
         exemple: r#"{"metier":null}"#,
         rend: REND,
-        refus: &[OPERATION, FORME],
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: Ecran::Geste(Place::Configuration(droit::page::PageDeLaConfiguration::Rubriques)),
@@ -139,16 +136,15 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
 }
 
 impl Dite for OngletDesRubriques {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        self.phrase.as_ref()
     }
 }
 
-const COPIER: Affiche = Affiche::new("Copier une rubrique");
+const COPIER: Affiche = Affiche::new("+ une rubrique");
 const RENOMMER: Affiche = Affiche::new("Renommer");
 const REMETTRE: Affiche = Affiche::new("Remettre les rubriques de la convention");
 const CHOISIR: Affiche = Affiche::new("Changer");
-const ENREGISTRER: Affiche = Affiche::new("Enregistrer");
 
 /// Le champ de la charge de `rubriques-proposees` ou vont les coches de l'ecran, une par rubrique citee, sous son code.
 const PROPOSEES: &str = "proposees";
@@ -162,13 +158,13 @@ const EN_TETE: &str = "Proposées en tête de liste";
 const CITEES: &str = "Citées par la convention";
 
 /// Ce que dit le « Pour » qu'on regarde.
-const CE_QUI_EST_EN_TETE: &str = "Celles que la convention cite viennent en tête de la liste d'une ligne de paie. Décochée, une rubrique passe sous la barre : elle reste dans la liste.";
+const CE_QUI_EST_EN_TETE: &str = "Décochée, une rubrique passe sous la barre ; elle reste dans la liste.";
 
 /// Ce que dit une rubrique decochee pour tous les salaries, sur la coche d'un metier.
 const DECOCHEE_POUR_TOUS: &str = "Décochée pour tous les salariés.";
 
-/// Ce que l'ecran dit en tete.
-const COPIE: &str = "Une rubrique qui manque se crée en en copiant une : elle se paie et se déclare comme l'originale, seul son nom change.";
+/// Ce que dit la boite de « + une rubrique ».
+const COPIE: &str = "Elle se paie et se déclare comme l'originale : seul son nom change.";
 
 /// Ce qui designe une rubrique a son geste, et le « Pour » que l'ecran garde.
 #[derive(Debug, Clone, Serialize)]
@@ -185,25 +181,6 @@ struct RubriqueDesignee {
 enum ChargeDesRubriques {
     Rubrique(RubriqueDesignee),
     Pour(PourQui),
-}
-
-/// Ce que montrent d'abord les cases d'un geste : le nom de la rubrique renommee, le « Pour » qu'on regarde.
-#[derive(Debug, Clone, Default, Serialize)]
-struct ValeursDesRubriques {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    libelle: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    metier: Option<String>,
-}
-
-/// Ce qu'offrent les cases d'un geste qui se choisissent : les rubriques qui se copient (« Copie de ») ; les « Pour »,
-/// une liste longue (`liste::ListeLongue::PoursDesRubriques`) qui se lit quand on l'ouvre.
-#[derive(Debug, Clone, Default, Serialize)]
-struct ChoixDesRubriques {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    copie_de: Option<Vec<Choix>>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    metier: Option<crate::liste::CaseALaListe>,
 }
 
 
@@ -223,13 +200,15 @@ fn choix_du_pour(metier: Option<&CodeEmploi>, libelle: &str) -> Choix {
 }
 
 /// CE QUE RENDENT LES ROUTES DE L'ONGLET RUBRIQUES : la phrase, et l'ecran, qui se pose a la place de celui ou le geste
-/// s'est fait (`apres`).
+/// s'est fait (`page_ensuite`).
 #[derive(Debug, Serialize)]
 struct OngletDesRubriques {
-    phrase: Phrase,
-    apres: ApresLeGeste,
+    /// Ce qu'un geste vient de faire ; l'ecran qu'on lit n'en a pas.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    phrase: Option<Phrase>,
+    page_ensuite: ApresLeGeste,
     #[serde(flatten)]
-    ecran: EcranRendu<ChargeDesRubriques, CodeDeRubrique, ValeursDesRubriques, ChoixDesRubriques>,
+    ecran: EcranRendu<ChargeDesRubriques, CodeDeRubrique>,
 }
 /// LES RUBRIQUES QUE LA CONVENTION CITE POUR CHAQUE « POUR » : pour un metier de la compagnie
 /// (`metiers::metiers`), celles qu'elle prevoit pour lui, sa categorie et tout le personnel
@@ -257,6 +236,13 @@ fn citees(ctx: &Contexte, cat: &[Rubrique]) -> R<Vec<(Option<CodeEmploi>, String
     Ok(out)
 }
 
+/// LES RUBRIQUES QU'ON PEUT COPIER (la liste longue `liste::ListeLongue::RubriquesACopier`) : celles du catalogue du jour
+/// qu'une ligne choisit.
+pub(crate) fn rubriques_a_copier(ctx: &Contexte) -> R<Vec<Choix>> {
+    let cat = ctx.lu.catalogues()?.au(&ctx.aujourdhui)?;
+    Ok(cat.iter().filter(|r| r.se_choisit()).map(|r| Choix::de(&r.code, &r.libelle)).collect())
+}
+
 /// L'ECRAN DES RUBRIQUES, « Proposées en tête de liste » pour `pour` (aucun metier : tous les salaries), sa phrase
 /// `faite` (ce qu'un geste vient de faire) en tete : le geste qui copie une rubrique ; les rubriques de la compagnie,
 /// chacune le geste qui la renomme ; pour qui l'on regarde, le geste qui en choisit un autre et celui qui remet les
@@ -264,24 +250,16 @@ fn citees(ctx: &Contexte, cat: &[Rubrique]) -> R<Vec<(Option<CodeEmploi>, String
 /// elle ne se coche pas pour un metier, et le dit) et le geste qui les enregistre ; puis toutes les rubriques, en
 /// tableau.
 fn onglet(ctx: &Contexte, catalogues: &Catalogues, pour: Option<&CodeEmploi>, faite: Option<String>) -> R<OngletDesRubriques> {
-    use socle::ecran::{ColonneRendue, EtatDEcran, TableauRendu};
+    use socle::ecran::{ColonneRendue, RangeeRendue, SorteDeRangee, TableauRendu};
     let cat = catalogues.au(&ctx.aujourdhui)?;
     let barre = RubriquesSousLaBarre::lire(&ctx.racine)?;
-    let de_la_compagnie = cat.iter().filter(|r| r.origine == OrigineDeRubrique::Compagnie).count();
     let mut rangs = Vec::new();
     for r in cat.iter().filter(|r| r.origine == OrigineDeRubrique::Compagnie) {
-        let renommer = GesteDeRoute::avec_cases(
-            Route::RubriqueRenommee,
-            ChargeDesRubriques::Rubrique(RubriqueDesignee { code: r.code.clone(), metier: pour.cloned() }),
-            RENOMMER,
-            vec!["libelle"],
-            ValeursDesRubriques { libelle: Some(r.libelle.clone()), metier: None },
-            ChoixDesRubriques::default(),
-        );
-        rangs.push(RangDeLEcran { bloc: Some(DE_LA_COMPAGNIE.to_string()), titre: r.libelle.clone(), dit: Vec::new(), pastille: None, etat: None, montre: None, dossiers: Vec::new(), gestes: vec![renommer], deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None });
+        let renommer = GesteDeRoute::de(Route::RubriqueRenommee, ChargeDesRubriques::Rubrique(RubriqueDesignee { code: r.code.clone(), metier: pour.cloned() }), RENOMMER).saisissant(vec![case!(RubriqueARenommer, libelle).valant(&r.libelle)]);
+        rangs.push(RangDeLEcran { bloc: Some(DE_LA_COMPAGNIE.to_string()), gestes: vec![renommer], ..RangDeLEcran::dit(r.libelle.clone(), Vec::new()) });
     }
-    let copiables = cat.iter().filter(|r| r.se_choisit()).map(|r| Choix::de(&r.code, &r.libelle)).collect();
-    let copier = GesteDeRoute::avec_cases(Route::RubriqueCopiee, ChargeDesRubriques::Pour(PourQui { metier: pour.cloned() }), COPIER, vec!["copie_de", "libelle"], ValeursDesRubriques::default(), ChoixDesRubriques { copie_de: Some(copiables), metier: None });
+    let copiables = crate::liste::CaseALaListe { liste: crate::liste::ListeLongue::RubriquesACopier, choisi: None };
+    let copier = GesteDeRoute::de(Route::RubriqueCopiee, ChargeDesRubriques::Pour(PourQui { metier: pour.cloned() }), COPIER).saisissant(vec![case!(RubriqueACopier, copie_de).a_choisir(crate::mois::ChoixDeLaCase::ALaListe(copiables)), case!(RubriqueACopier, libelle)]).disant(vec![COPIE.to_string()]).parti_par(crate::CREER).secondaire();
     let libelle = |c: &CodeDeRubrique| cat.iter().find(|r| r.code == *c).map(|r| r.libelle.clone());
     let tous = citees(ctx, &cat)?;
     let (metier, nom, codes) = match tous.into_iter().find(|(m, _, _)| m.as_ref() == pour) {
@@ -302,35 +280,24 @@ fn onglet(ctx: &Contexte, catalogues: &Catalogues, pour: Option<&CodeEmploi>, fa
             false => case,
         });
     }
-    let choisir = GesteDeRoute::avec_cases(
-        Route::Rubriques,
-        // La case dit pour qui ; vide, tous les salaries.
-        ChargeDesRubriques::Pour(PourQui { metier: None }),
-        CHOISIR,
-        Vec::new(),
-        ValeursDesRubriques { libelle: None, metier: metier.as_ref().map(ToString::to_string) },
-        ChoixDesRubriques { copie_de: None, metier: Some(crate::liste::CaseALaListe { liste: crate::liste::ListeLongue::PoursDesRubriques, choisi: Some(choix_du_pour(metier.as_ref(), &nom)) }) },
-    )
-    // Choisir dans la liste « Pour » relit l'ecran pour qui l'on a choisi : la case dit pour qui, le rang ne le redit pas.
-    .en_liste("metier");
+    let pours = crate::liste::CaseALaListe { liste: crate::liste::ListeLongue::PoursDesRubriques, choisi: Some(choix_du_pour(metier.as_ref(), &nom)) };
+    let case = case!(PourQui, metier).valant(&metier).a_choisir(crate::mois::ChoixDeLaCase::ALaListe(pours));
+    // La case dit pour qui (vide, tous les salaries) : choisir relit l'ecran, et le rang ne le redit pas.
+    let choisir = GesteDeRoute::de(Route::Rubriques, ChargeDesRubriques::Pour(PourQui { metier: None }), CHOISIR).en_liste(case);
     let mut gestes_du_pour = vec![choisir];
     if !barre.de(metier.as_ref()).is_empty() {
-        gestes_du_pour.push(GesteDeRoute::avec_cases(Route::RubriquesDeLaConvention, ChargeDesRubriques::Pour(PourQui { metier: metier.clone() }), REMETTRE, Vec::new(), Default::default(), Default::default()));
+        gestes_du_pour.push(GesteDeRoute::de(Route::RubriquesDeLaConvention, ChargeDesRubriques::Pour(PourQui { metier: metier.clone() }), REMETTRE));
     }
-    rangs.push(RangDeLEcran { bloc: Some(EN_TETE.to_string()), titre: String::new(), dit: vec![CE_QUI_EST_EN_TETE.to_string()], pastille: None, etat: None, montre: None, dossiers: Vec::new(), gestes: gestes_du_pour, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None });
-    let tableau = TableauRendu::de_lignes(
-        vec![ColonneRendue::de_texte("Rubrique"), ColonneRendue::de_texte("Unité"), ColonneRendue::discrete("Créée par")],
-        cat.iter().map(|r| vec![Some(r.libelle.clone()), Some(r.unite.cle().to_string()), Some(if r.origine == OrigineDeRubrique::Compagnie { "la compagnie" } else { "PuppetPaie" }.to_string())]),
-    )
-    .intitule("Toutes les rubriques");
-    let phrase = match faite {
-        Some(f) => socle::phrase!("{}", f),
-        None => socle::phrase!("Rubriques : {}, dont {} de la compagnie.", cat.len(), de_la_compagnie),
-    };
-    let encarts = vec![Encart::de(EtatDEcran::Information, "", COPIE)];
-    let enregistrer = Some(EnregistrerLEcran::de(Route::RubriquesProposees, ChargeDesRubriques::Pour(PourQui { metier }), PROPOSEES, ENREGISTRER));
-    let ecran = EcranRendu { encarts, gestes: vec![copier], rangs, cases, disposition: crate::ecran::DispositionDesCases::BlocsReplies { chercher: crate::ecran::CHERCHER }, tableaux: vec![tableau], enregistrer, ..EcranRendu::vide() };
-    Ok(OngletDesRubriques { phrase, apres: ApresLeGeste::PoserLEcran, ecran })
+    rangs.push(RangDeLEcran { bloc: Some(EN_TETE.to_string()), gestes: gestes_du_pour, ..RangDeLEcran::dit(String::new(), vec![CE_QUI_EST_EN_TETE.to_string()]) });
+    let rangees = cat.iter().map(|r| {
+        let rangee = RangeeRendue::de(SorteDeRangee::Ligne, vec![Some(r.libelle.clone()), Some(r.unite.cle().to_string())]);
+        if crate::ouverture::a_son_fondement(r, ctx.entreprise.idcc.dite()) { rangee.de_la_rubrique(&r.code.to_string()) } else { rangee }
+    });
+    let tableau = TableauRendu::de(vec![ColonneRendue::de_texte("Rubrique"), ColonneRendue::de_texte("Unité")], rangees.collect()).intitule("Toutes les rubriques");
+    let phrase = faite.map(|f| socle::phrase!("{}", f));
+    let enregistrer = Some(EnregistrerLEcran::de(Route::RubriquesProposees, ChargeDesRubriques::Pour(PourQui { metier }), PROPOSEES, crate::ENREGISTRER));
+    let ecran = EcranRendu { gestes: vec![copier], rangs, cases, disposition: crate::ecran::DispositionDesCases::BlocsReplies { chercher: crate::ecran::CHERCHER }, tableaux: vec![tableau], enregistrer, ..EcranRendu::vide() };
+    Ok(OngletDesRubriques { phrase, page_ensuite: ApresLeGeste::PoserLEcran, ecran })
 }
 
 /// LA SEULE ECRITURE de `config/rubriques-compagnie.json`, la version d'avant gardee. Elle rend le catalogue qui

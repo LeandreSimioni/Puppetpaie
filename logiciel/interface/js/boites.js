@@ -11,9 +11,11 @@ let FERMETURE_BOITE = null;
  * (dans la boîte de signalement, cliquer à côté réduit : le message tapé ne
  * doit pas se perdre). */
 let CLIC_DEHORS = null;
-function ouvrirBoite(html, auFermer) {
+/* `croix` : ce que dit sa croix (`croixDeLaBoite`) ; `null` : elle n'en a pas, on lui répond (enregistrer, jeter, rester),
+ * ou elle pose la sienne. */
+function ouvrirBoite(html, auFermer, croix = motDe("fermer")) {
   // Une boîte s'ouvre en haut : son titre, ce qu'elle dit d'abord ; elle ne garde pas où l'on était dans la précédente.
-  document.getElementById("boite").innerHTML = chevronDeLaBoite() + html;
+  document.getElementById("boite").innerHTML = chevronDeLaBoite() + (croix ? croixDeLaBoite(croix) : "") + html;
   document.getElementById("boite").scrollTop = 0;
   document.getElementById("voile").classList.remove("cachee");
   FERMETURE_BOITE = auFermer || null;
@@ -56,8 +58,9 @@ function mettreDeCote() {
  * n'est pas touchée. */
 function ajouterToutCocher(racine) {
   racine.querySelectorAll(".liste-choix").forEach((liste) => {
-    const cases = () => [...liste.querySelectorAll('.choix > input[type="checkbox"]:not(:disabled), .rang > input[data-coche]:not(:disabled)')];
-    if (cases().length < 3) return;
+    const cases = () => [...liste.querySelectorAll('.rang input[data-coche]:not(:disabled), .rang input[data-coche-papier]:not(:disabled)')];
+    // Un rang est une ligne, qu'il ait sa case ou celles de ses papiers.
+    if (liste.querySelectorAll('.rang:has(> input[data-coche], [data-coche-papier])').length < 3) return;
     liste.insertAdjacentHTML("beforebegin", cocheTout());
     const maitre = liste.previousElementSibling.querySelector("[data-tout]");
     liste.addEventListener("change", () => suivreLaCaseDeTete(maitre, cases()));
@@ -109,11 +112,16 @@ function fermerBoite() {
   FERMETURE_BOITE = null;
   if (f) f();
 }
-/* QUITTER LA BOÎTE, un clic à côté ou son « ‹ » : une saisie non enregistrée se demande d'abord (`CLIC_DEHORS`) ; celle
- * de dessous revient, s'il y en a une. */
+/* QUITTER LA BOÎTE, un clic à côté, Échap ou son « ‹ » : une saisie non enregistrée se demande d'abord (`quitterLEcran`) ;
+ * celle de dessous revient, s'il y en a une. Un de ses gestes attend sa réponse (`occupe`) : elle reste jusque-là, et le
+ * geste ne repart pas. */
 async function quitterLaBoite() {
-  if (CLIC_DEHORS) await CLIC_DEHORS();
-  else fermerBoite();
+  const boite = document.getElementById("boite");
+  if (boite.querySelector(".occupe")) return;
+  if (CLIC_DEHORS) { CLIC_DEHORS(); return; }
+  // Enregistrer en partant a pu la refermer déjà : celle qui a repris sa place reste.
+  const tete = boite.firstElementChild;
+  if (await quitterLEcran(boite) && boite.firstElementChild === tete) fermerBoite();
 }
 /* QUITTER TOUTES LES BOÎTES posées l'une sur l'autre (la croix), jusqu'à la page, ou jusqu'à celle où `arrivee` dit vrai ;
  * celle où l'on choisit de rester reste, et cela rend faux. */
@@ -134,15 +142,21 @@ document.getElementById("voile").onclick = (e) => { if (e.target.id === "voile")
 
 /* LE « ‹ » EN HAUT À GAUCHE (Léandre, 24/12/2026 : « en haut à gauche il faudrait toujours un bouton revenir », « dans les
  * flottants »), sur toute boîte : il recule d'un pas, un seul. */
-const chevronDeLaBoite = () => `<button type="button" class="recul" onclick="quitterLaBoite()" title="${echapper(motDe("revenir"))}" aria-label="${echapper(motDe("revenir"))}">‹</button>`;
+const chevronDeLaBoite = () => boutonSigne("recul", motDe("revenir"), `onclick="quitterLaBoite()"`);
 
 /* RECULER D'UN PAS, ce que fait le « précédent » du navigateur dans la démo : le refus d'un envoi, le mot de
  * passe demandé, la boîte ouverte, puis la page (`RECULER_LA_PAGE`, js/rappels.js ; l'accueil n'en a pas). Rend faux quand
  * il n'y a plus de pas à faire en arrière. */
 let RECULER_LA_PAGE = async () => false;
+/* Le bouton qui referme ce qui est posé sur la boîte : le refus d'un envoi, le mot de passe demandé. */
+const boutonDuDessus = () => ["#voile-envoi-refuse:not(.cachee) #envoi-refuse-ok", "#voile-mdp:not(.cachee) #mdp-annuler"]
+  .map((s) => document.querySelector(s)).find(Boolean);
+document.addEventListener("keydown", (ev) => {
+  const bouton = ev.key === "Escape" && boutonDuDessus();
+  if (bouton) bouton.click();
+});
 async function reculer() {
-  const bouton = ["#voile-envoi-refuse:not(.cachee) #envoi-refuse-ok", "#voile-mdp:not(.cachee) #mdp-annuler"]
-    .map((s) => document.querySelector(s)).find(Boolean);
+  const bouton = boutonDuDessus();
   if (bouton) { bouton.click(); return true; }
   if (!document.getElementById("voile").classList.contains("cachee")) { await quitterLaBoite(); return true; }
   return RECULER_LA_PAGE();
@@ -153,7 +167,7 @@ function direUnPasDePlus() { if (window.unPasDePlus) window.unPasDePlus(); }
 /* LA CROIX D'UNE BOÎTE, en haut à droite, qui reste en vue quand la boîte défile : elle ferme tout ce qui est ouvert,
  * jusqu'à la page ; `mot` : ce que la route dit qu'elle fait (fermer, annuler), au survol et pour qui ne la voit pas. */
 function croixDeLaBoite(mot) {
-  return `<button type="button" class="croix" data-fermer onclick="quitterLesBoites()" title="${echapper(mot)}" aria-label="${echapper(mot)}">×</button>`;
+  return boutonSigne("croix", mot, `data-fermer onclick="quitterLesBoites()"`);
 }
 
 /* LE MOT DE PASSE DU LOGICIEL : UN POPUP, TOUJOURS LE MÊME.
@@ -185,7 +199,7 @@ function demanderMotDePasse(demande, { envoi = false } = {}) {
     voile.classList.remove("cachee");
     const finir = (valeur) => {
       voile.classList.add("cachee");
-      forme.onsubmit = voile.onclick = champ.onkeydown = null;
+      forme.onsubmit = voile.onclick = null;
       document.getElementById("mdp-annuler").onclick = null;
       resoudre(valeur);
     };
@@ -196,7 +210,6 @@ function demanderMotDePasse(demande, { envoi = false } = {}) {
     };
     document.getElementById("mdp-annuler").onclick = () => finir(null);
     voile.onclick = (e) => { if (e.target === voile) finir(null); };
-    champ.onkeydown = (e) => { if (e.key === "Escape") finir(null); };
     setTimeout(() => champ.focus(), 30);
   });
 }

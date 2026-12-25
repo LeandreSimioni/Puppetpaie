@@ -979,7 +979,7 @@ pub fn attendus(ctx: &Contexte) -> R<Vec<Attendu>> {
             libelle_defaut: Some(nom.to_string()),
             r#type: "01".into(),
             beneficiaires: "selon le contrat".into(),
-            quoi: format!("Contribution {} (en DSN depuis {})", nom, c.en_dsn_depuis),
+            quoi: format!("Contribution {}", nom),
             organisme: Some(AUDIENS),
             organisme_fixe: true,
             role: None,
@@ -987,7 +987,7 @@ pub fn attendus(ctx: &Contexte) -> R<Vec<Attendu>> {
             reference: None,
             depuis: None,
             jusqu_a: None,
-            note: None,
+            note: Some(format!("En DSN depuis {}.", c.en_dsn_depuis.libelle(socle::mois::Graphie::Accentuee))),
             demande,
         });
     }

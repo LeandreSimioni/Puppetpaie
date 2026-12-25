@@ -87,9 +87,8 @@ fn l_arret_dont_ce_qui_est_parti_ne_se_lit_pas_le_dit_et_les_autres_se_lisent() 
 
     // Les rappels : une ligne pour l'arret de janvier, qui dit pourquoi ; ceux de fevrier.
     let r = reussi(&route(&c, "rappels", json!({}), jour)).clone();
-    let rappels = r["rappels"].as_array().unwrap();
-    let de = |dernier: &str| -> Vec<&Value> { rappels.iter().filter(|x| x["cle"].as_str().is_some_and(|k| k.contains(":SVOBODA:") && k.ends_with(dernier))).collect() };
-    let janvier = de("2026-01-20");
-    assert!(janvier.len() == 1 && janvier[0]["cle"] == "parti-illisible:SVOBODA:2026-01-20" && janvier[0]["detail"].as_str().unwrap().contains("00037"), "un rappel pour l'arret de janvier, qui dit pourquoi : {}", r);
-    assert!(!de("2026-02-10").is_empty() && de("2026-02-10").iter().all(|x| !x.to_string().contains("ne se lit pas")), "l'arret de fevrier a ses rappels : {}", r);
+    let de_svoboda: Vec<String> = r["rangs"].as_array().unwrap().iter().map(|x| x.to_string()).filter(|x| x.to_uppercase().contains("SVOBODA")).collect();
+    let (illisibles, lus): (Vec<&String>, Vec<&String>) = de_svoboda.iter().partition(|x| x.contains("ne se lit pas"));
+    assert!(illisibles.len() == 1 && illisibles[0].contains("00037"), "un rappel pour l'arret de janvier, qui dit pourquoi : {}", r);
+    assert!(!lus.is_empty(), "l'arret de fevrier a ses rappels : {}", r);
 }

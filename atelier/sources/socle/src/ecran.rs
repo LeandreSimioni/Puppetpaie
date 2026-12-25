@@ -116,8 +116,8 @@ impl ColonneRendue {
 
 /// UN TABLEAU RENDU, tel que la page le dessine et que la ligne de commande le lit : son titre (aucun : le tableau n'en a
 /// pas), ses colonnes, ses rangees, chacune ses cellules deja dites, et, quand des rangees s'y saisissent, la case
-/// qu'elles portent (`saisie`). Replie (`replie`), il se montre ferme sous ce qu'il dit, et s'ouvre d'un clic (les ordres
-/// de telepaiement d'une DSN).
+/// qu'elles portent (`saisie`). Replie (`replie`), il se montre ferme sous ce qu'il dit, et s'ouvre d'un clic (le compte
+/// rendu de l'import, fichier par fichier).
 ///
 /// Tableau qu'une route rend à l'écran : son titre s'il en a un, ses colonnes, ses rangées : le livre de paie des
 /// Exports, les lignes du bulletin d'une carte importée, les paies de `droits-des-pieces`.
@@ -207,6 +207,20 @@ impl FichierEcrit {
 }
 
 
+/// UN PDF A IMPRIMER (« Imprimer » des contrats, des documents) : la page le prend a son adresse et ouvre l'impression du
+/// systeme ; son chemin, sous la compagnie, l'ouvre dans le programme du poste quand l'impression ne s'ouvre pas.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct PdfAImprimer {
+    chemin: crate::fichiers::CheminRelatif,
+    adresse: String,
+}
+
+impl PdfAImprimer {
+    pub fn de(chemin: crate::fichiers::CheminRelatif) -> PdfAImprimer {
+        PdfAImprimer { adresse: adresse_du_fichier_ecrit(&chemin), chemin }
+    }
+}
+
 /// UN FICHIER ECRIT AVEC UN AUTRE, dans le meme dossier, que la boite de l'autre propose (le fichier pour la banque de
 /// l'etat des virements, `FichierEcrit::avec`) : sa phrase, le fichier sous la compagnie et son nom, l'adresse ou la
 /// fenetre le sert et le bouton qui le telecharge ; son dossier et son titre sont ceux de l'autre.
@@ -290,11 +304,6 @@ impl TableauRendu {
         TableauRendu { titre: Some(titre), ..self }
     }
 
-    /// Le meme tableau, replie sous `dit` : il s'ouvre d'un clic.
-    pub fn replie_sous(self, dit: String) -> TableauRendu {
-        TableauRendu { replie: Some(dit), ..self }
-    }
-
     /// Le meme, ou les rangees de la case `saisie` se saisissent.
     pub fn saisissant(self, saisie: SaisieDuTableau) -> TableauRendu {
         TableauRendu { saisie: Some(saisie), ..self }
@@ -334,6 +343,10 @@ pub struct RangeeRendue {
     /// prelevement), que la page pose dans la bulle « i » de la case ; aucun : rien a dire.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub infos: Vec<Option<String>>,
+    /// Le code de la rubrique que la rangee dit, quand un texte la fonde : le « i » de sa premiere cellule ouvre sous elle
+    /// d'ou elle vient (`d-ou-vient-la-rubrique`), lu a ce moment-la.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rubrique: Option<String>,
     /// CE QUE DIT CHAQUE CELLULE, une par colonne : la page l'ecrit devant elle, la cellule en gras (« Date de début du
     /// contrat : **05/12/2025** ») ; aucune : la cellule se dit seule.
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -343,17 +356,17 @@ pub struct RangeeRendue {
 impl RangeeRendue {
     /// Une rangee qui ne se saisit pas.
     pub fn de(sorte: SorteDeRangee, cellules: Vec<Option<String>>) -> RangeeRendue {
-        RangeeRendue { sorte, cellules, saisie: None, corrige: None, couleur: None, infos: Vec::new(), legendes: Vec::new() }
+        RangeeRendue { sorte, cellules, saisie: None, corrige: None, couleur: None, infos: Vec::new(), rubrique: None, legendes: Vec::new() }
     }
 
     /// Une ligne, la rangee `rang` de la case du tableau.
     pub fn saisie(cellules: Vec<Option<String>>, rang: usize) -> RangeeRendue {
-        RangeeRendue { sorte: SorteDeRangee::Ligne, cellules, saisie: Some(rang), corrige: None, couleur: None, infos: Vec::new(), legendes: Vec::new() }
+        RangeeRendue { sorte: SorteDeRangee::Ligne, cellules, saisie: Some(rang), corrige: None, couleur: None, infos: Vec::new(), rubrique: None, legendes: Vec::new() }
     }
 
     /// Une ligne deja lue, qui se corrige (`corrige`).
     pub fn a_corriger(cellules: Vec<Option<String>>, corrige: RangeeACorriger) -> RangeeRendue {
-        RangeeRendue { sorte: SorteDeRangee::Ligne, cellules, saisie: None, corrige: Some(corrige), couleur: None, infos: Vec::new(), legendes: Vec::new() }
+        RangeeRendue { sorte: SorteDeRangee::Ligne, cellules, saisie: None, corrige: Some(corrige), couleur: None, infos: Vec::new(), rubrique: None, legendes: Vec::new() }
     }
 
     /// La meme, dans l'etat que dit la pastille `p` : sa couleur ; ses mots sont la cellule de la colonne de l'etat.
@@ -368,6 +381,11 @@ impl RangeeRendue {
         }
         self.infos[colonne] = Some(dit);
         self
+    }
+
+    /// La meme, qui dit la rubrique `code`, fondee par un texte.
+    pub fn de_la_rubrique(self, code: &str) -> RangeeRendue {
+        RangeeRendue { rubrique: Some(code.to_string()), ..self }
     }
 
     /// La meme, la cellule de la colonne `colonne` precedee de ce qu'elle dit (`legendes`).

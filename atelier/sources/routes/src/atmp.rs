@@ -346,7 +346,7 @@ fn dire(lu: Option<socle::echec::R<TauxAtmp>>, an: Annee, nom: &Option<String>) 
 }
 
 /// Ou se lit la notification de la CARSAT.
-const OU_LE_LIRE: &str = "La CARSAT notifie à la compagnie son code risque et son taux : la notification se lit dans le compte AT/MP de net-entreprises (compte entreprise › Accidents du travail et maladies professionnelles).";
+const OU_LE_LIRE: &str = "La CARSAT notifie à la compagnie son code risque et son taux : la notification se lit dans le compte AT/MP de net-entreprises (compte entreprise › Accidents du travail et maladies professionnelles). Si elle dit un autre taux, changez-le ici.";
 
 /// Le risque tel que l'arrete de l'annee l'ecrit : son code, son libelle et ses precisions.
 fn risque_dit(r: &RisqueAtmp) -> String {

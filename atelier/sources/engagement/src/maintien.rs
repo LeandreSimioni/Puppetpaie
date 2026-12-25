@@ -58,9 +58,6 @@ use droit::catalogue::CodeDeRubrique;
 pub const IJ_BRUTES: CodeDeRubrique = CodeDeRubrique::du_moteur("ijss_brutes");
 /// La rubrique du maintien de salaire pendant l'arret.
 pub(crate) const MAINTIEN_SALAIRE: CodeDeRubrique = CodeDeRubrique::du_moteur("maintien_salaire");
-/// Ce que dit le refus d'un mois dont les indemnites journalieres manquent : une saisie a finir (`saisie_incomplete`).
-pub const IJ_A_DIRE: &str = ", à dire sur l'arrêt (« Indemnités journalières »)";
-
 
 /// Les deux textes qu'un arret met en jeu.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -108,7 +105,7 @@ pub fn droits(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &ArretSai
     let Some(origine) = origine(imp)? else { return Ok(None) };
     let premier = crate::imprevus::premier_jour_d_arret(imp)?;
     let fiche = ctx.fiche_de(&imp.salarie)?;
-    let depuis = crate::calcul::DebutDeLAnciennete::de(&fiche, imp.contrat_debut, compagnie.premier_engagement(&imp.salarie))?.jour()?;
+    let depuis = crate::calcul::DebutDeLAnciennete::de(&fiche, imp.contrat_debut, compagnie.premier_engagement(&imp.salarie))?.jour(&fiche)?;
     let (depuis, sur_l_anciennete) = crate::imprevus::anciennete_depuis(compagnie, &fiche.id, &depuis, &premier)?;
     let anciennete = socle::date::Anciennete::entre(&depuis, &premier);
     let loi = dm::legal(nat, anciennete, origine)?;
@@ -616,18 +613,16 @@ fn indemnites_des_jours(imp: &ArretSaisi, origine: Origine, arret: &Periode, abs
     Ok(if manque || manque_majoree { Err(manque_majoree && !manque) } else { Ok(ij) })
 }
 
-/// Le refus d'un mois dont les indemnites d'un arret ne sont pas dites : une saisie a finir (`IJ_A_DIRE`).
+/// Le refus d'un mois dont les indemnites d'un arret ne sont pas dites : une saisie a finir.
 fn refus_des_indemnites(qui: &str, mois: Mois, arret: &Periode, majoree: bool) -> String {
     format!(
-        "{} : les indemnités journalières {} (l'arrêt du {} au {}){} : le montant par jour{}, brut puis net de CSG et \
-CRDS : celui du relevé de la CPAM ou le montant de principe proposé. Le maintien de salaire s'en déduit ; rien n'est \
-calculé.",
+        "{} : il manque les indemnités journalières {}{}, pour l'arrêt du {} au {}. À dire sous l'arrêt, « Indemnités \
+journalières ».",
         qui,
         socle::texte::de(&mois.libelle(Graphie::Accentuee)),
+        if majoree { " à partir du 29e jour (80 %)" } else { "" },
         arret.debut().jj_mm_aaaa(),
         arret.fin().jj_mm_aaaa(),
-        IJ_A_DIRE,
-        if majoree { " à partir du 29e jour (80 %)" } else { "" }
     )
 }
 

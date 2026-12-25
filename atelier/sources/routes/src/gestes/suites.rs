@@ -158,7 +158,7 @@ fn appliquer_taux_pas(ctx: &Contexte, crm: &[(envois::retours::Annonce, std::pat
             tous.push((x.salarie.clone(), droit::pas::TauxRecu { taux, r#type: x.releve.type_taux, identifiant: x.releve.identifiant.clone(), mis_a_disposition, en_retour_de }));
         }
     }
-    crate::gestes::taux_pas::enregistrer(ctx, &tous, "CRM DGFiP nature 94")?;
+    crate::gestes::taux_pas::enregistrer(ctx, &tous, "Compte rendu de la DGFiP")?;
     Ok(sans_taux)
 }
 

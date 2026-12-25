@@ -11,11 +11,12 @@ const FENETRE_DE_L_ASSISTANT = "/assistant";
  *  répond, la croix, qui appelle `fermer`), et l'écran, posé par le dessinateur de tous. Ce qui n'est pas encore envoyé ne
  *  retient personne. Entrée envoie ; Maj + Entrée passe à la ligne. */
 async function poserLaConversation(cadre, bouton, fermer) {
-  cadre.innerHTML = `<div class="assistant-tete fenetre-tire">${MINITEL}<strong>${echapper(bouton.titre)}</strong><span class="discret" data-modele></span><span class="fenetre-boutons"><button type="button" class="croix">×</button></span></div>
+  cadre.innerHTML = `<div class="assistant-tete fenetre-tire">${MINITEL}<strong>${echapper(bouton.titre)}</strong><span class="discret" data-modele></span><span class="fenetre-boutons">${boutonSigne("croix", "")}</span></div>
     <div class="assistant-corps"></div>`;
   const corps = cadre.querySelector(".assistant-corps");
   const croix = cadre.querySelector(".croix");
   croix.onclick = fermer;
+  corps.enFenetre = true;
   corps.quandPose = (r) => {
     cadre.querySelector("[data-modele]").textContent = r.modele || "";
     croix.title = r.fermer;

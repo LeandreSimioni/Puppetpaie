@@ -30,13 +30,6 @@ use socle::grandeurs::Montant;
 use crate::proposee::A_COMPLETER;
 
 
-/// Un bulletin que l'ancien logiciel a fait, tel que l'import le garde : sa copie (relative a la compagnie), et le
-/// salarie qu'il paie.
-pub struct BulletinRepris {
-    pub chemin: CheminRelatif,
-    pub salarie: droit::contexte::IdSalarie,
-}
-
 /// Le dossier de l'historique importe, dans la compagnie : il ne tient que les copies (`BULLETINS_REPRIS`).
 pub const HISTORIQUE: NomDeFichier = NomDeFichier::du_moteur("historique");
 
@@ -51,25 +44,6 @@ fn bulletins_repris_relatif() -> CheminRelatif {
 /// Le dossier des copies que l'import garde, sous la compagnie `racine`.
 pub fn dossier_des_bulletins(racine: &Path) -> std::path::PathBuf {
     bulletins_repris_relatif().dans(racine)
-}
-
-/// LES BULLETINS REPRIS DE `mois` : la copie que l'import garde de chaque fichier lu (`historique/bulletins/`, le nom que
-/// porte la paie importee), un par fichier, avec le salarie qu'il paie. Un fichier qui manque ne se liste pas.
-pub fn bulletins_repris(lu: &droit::contexte::LuDeLaCompagnie, mois: Mois) -> R<Vec<BulletinRepris>> {
-    let racine = &lu.racine;
-    let mut out: Vec<BulletinRepris> = Vec::new();
-    for p in engagement::importe::paies_lues(lu)? {
-        if p.mois != mois {
-            continue;
-        }
-        let Some(fichier) = p.paie.bulletin.as_ref().map(|b| &b.fichier) else { continue };
-        let chemin = bulletins_repris_relatif().joint(fichier);
-        if !chemin.dans(racine).is_file() || out.iter().any(|x| x.chemin == chemin) {
-            continue;
-        }
-        out.push(BulletinRepris { chemin, salarie: p.salarie });
-    }
-    Ok(out)
 }
 
 /// Les mois que les engagements importes touchent, qu'aucun engagement de la saisie ne touche.

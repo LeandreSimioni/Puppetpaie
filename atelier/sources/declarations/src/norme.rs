@@ -282,7 +282,7 @@ fn choisir<T: Borne>(quelle: QuellePlage<T>, valeur: &T) -> R<Option<Norme>> {
         [] => Ok(None),
         [k] => Ok(Some(Norme { version: *k })),
         _ => Err(socle::refus!(
-            "{} : {} versions couvrent {} ({}) -- la donnée se contredit, rien n'est écrit.",
+            "{} : {} versions couvrent {} ({}) — la donnée se contredit, rien n'est écrit.",
             BASE,
             siennes.len(),
             valeur.ecrite(),
@@ -403,7 +403,7 @@ pub fn verifier_les_valeurs(texte: &str, norme: &Norme) -> R<()> {
     }
     Err(refus_avec(
         format!(
-            "Valeur(s) que la norme {} n'admet plus dans leur liste -- la plate-forme refuserait le fichier :\n{}\n  Rien n'est écrit.",
+            "Valeur(s) que la norme {} n'admet plus dans leur liste — la plate-forme refuserait le fichier :\n{}\n  Rien n'est écrit.",
             norme.version,
             refus.join("\n")
         ),

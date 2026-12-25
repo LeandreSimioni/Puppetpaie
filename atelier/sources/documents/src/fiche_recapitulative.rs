@@ -11,7 +11,6 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use droit::fiche::Lue as _;
-use serde::Serialize;
 
 use crate::etats_paie::{self, cumul_de, cumuls_par, Demande, LigneLivre, Periode};
 use crate::tableaux_export::{pdf_tableau, qui, totaliser, Section, Tableau, R, TOTAL_GENERAL};
@@ -31,41 +30,32 @@ fn copie(e: &Echec) -> Echec {
 
 /// CE QUE LES SPECTACLES ET LES SALARIES ONT COUTE dans l'annee `annee`, jusqu'au mois `jusqu_a` : chacun sous sa cle,
 /// dans l'ordre ou les paies le rencontrent.
-#[derive(Debug, Serialize)]
+#[derive(Debug)]
 pub struct CoutsDeLAnnee {
     pub annee: socle::mois::Annee,
     pub jusqu_a: Mois,
-    #[serde(serialize_with = "socle::ecriture::en_ordre")]
     pub spectacles: Vec<(String, Cout)>,
-    #[serde(serialize_with = "socle::ecriture::en_ordre")]
     pub salaries: Vec<(String, Cout)>,
     /// Les paies que le cout ne compte pas (`etats_paie::livre_des_etats`, `engagement::etats::PaieDeCote`), chacune avec
     /// ce qui lui manque.
-    #[serde(skip)]
     pub non_comptees: Vec<engagement::etats::PaieDeCote>,
 }
 
-/// Le cout d'un spectacle ou d'un salarie : ses bulletins, ses sommes (en texte), ce qui n'est que prevu, et si une paie
+/// Le cout d'un spectacle ou d'un salarie : ses bulletins, ses sommes, ce qui n'est que prevu, et si une paie
 /// importee taisait son cout employeur.
-#[derive(Debug, Serialize)]
+#[derive(Debug)]
 pub struct Cout {
     pub bulletins: usize,
     /// Ses lignes du livre (`etats_paie::CumulDuLivre::lignes`) : ses bulletins et les ecarts que la DSN d'un mois porte ;
     /// un salarie qui n'a dans l'annee qu'un ecart a un cout.
-    #[serde(skip)]
     pub lignes: usize,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
     pub brut: Montant,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
     pub charges: Montant,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
     pub cout: Montant,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
     pub prevu: Montant,
     pub incomplet: bool,
     /// Les paies de ce salarie, ou de ce spectacle, que le cout ne compte pas (`engagement::etats::PaieDeCote`) : sa ligne
     /// les dit.
-    #[serde(skip)]
     pub de_cote: Vec<engagement::etats::PaieDeCote>,
 }
 

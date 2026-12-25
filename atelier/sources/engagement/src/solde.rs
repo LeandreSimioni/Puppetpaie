@@ -8,7 +8,7 @@ use droit::emplois::EmploiEngagement;
 use droit::clauses;
 use droit::conges::jours_ouvrables;
 use crate::conges::{
-    avertir, brut_non_dit, debut_de, info, jours_dits, jours_ouvrables_de, qui,
+    avertir, brut_non_dit, debut_de, en_jours, info, jours_dits, jours_ouvrables_de, qui,
     salarie_de, taux_au_montant,
 };
 use crate::saisie::Carte;
@@ -102,7 +102,8 @@ fn profil(ctx: &Contexte, e: &Carte, emploi: &EmploiEngagement) -> R<clauses::Pr
 /// licenciement et la mise a la retraite refusent en nommant la case.
 fn annexe_dite(prof: &clauses::Profil) -> R<()> {
     match &prof.annexe_a_dire {
-        Some(pourquoi) => Err(socle::echec::cle(format!("Le calcul de l'indemnité a besoin de l'annexe de la convention : {}.", pourquoi), "annexe_convention")),
+        Some(pourquoi) => Err(droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::AnnexeConvention)
+            .refus(socle::echec::Classe::Manque, format!("Le calcul de l'indemnité a besoin de l'annexe de la convention : {}.", pourquoi))),
         None => Ok(()),
     }
 }
@@ -406,7 +407,7 @@ pub(crate) fn solde_de_tout_compte(
         }
         let mut pris_ce_mois = Jours::ZERO;
         for c in e.conges_pris.iter().flatten() {
-            pris_ce_mois += jours_ouvrables_de(c, chomes)?;
+            pris_ce_mois += jours_ouvrables_de(c, mois, chomes)?;
         }
         let contrat = e.contrat()?.ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Debut))?;
         let dans_le_mois = crate::contrat_dans_le_mois(&contrat, mois, &qui)?;
@@ -426,16 +427,16 @@ pub(crate) fn solde_de_tout_compte(
             stc.conges_payes = Some((stc.lignes.len(), solde, ind.retenu));
             stc.lignes.push(ligne(&permanents::regles()?.conges_payes.indemnite_compensatrice.rubrique, PaiementDeLigne::Jours(solde, taux_au_montant(ind.retenu, solde)?)));
             stc.avertissements.push(info(format!(
-                "{} : {} jour(s) de congés acquis et non pris, payés {} ({}) -- \
-                 art. L3141-28, due quelle que soit la cause de la rupture.",
+                "{} : congés acquis et non pris, {}, payés {} (le dixième donnait {}, le maintien {} ; L3141-24 et L3141-28).",
                 qui,
-                jours_dits(solde),
+                en_jours(solde),
                 euros(ind.retenu),
-                ind.regle
+                euros(ind.dixieme),
+                euros(ind.maintien)
             )));
         } else if solde < Jours::ZERO {
             stc.avertissements.push(avertir(format!(
-                "{} : le compteur de congés est NEGATIF ({} jours) -- le salarié \
+                "{} : le compteur de congés est négatif ({} jours) : le salarié \
                  a pris plus que ce qu'il a acquis. La retenue sur le solde de \
                  tout compte n'est pas calculée : elle se décide, et elle est \
                  encadrée. À régler à la main.",
@@ -450,7 +451,7 @@ pub(crate) fn solde_de_tout_compte(
     match permanents::precarite_due(&nat, motif)? {
         None if cdi.is_some() => {
             stc.avertissements.push(info(format!(
-                "{} : pas d'indemnité de fin de contrat -- les relations de travail se poursuivent par un CDI, à compter du {} (L1243-8).",
+                "{} : pas d'indemnité de fin de contrat : les relations de travail se poursuivent par un CDI, à compter du {} (L1243-8).",
                 qui,
                 cdi.iter().map(|j| j.jj_mm_aaaa()).collect::<String>()
             )));
@@ -484,7 +485,7 @@ pub(crate) fn solde_de_tout_compte(
                 } else {
                     // Une indemnite nulle ne s'ecrit pas : la norme refuse `0.00`.
                     stc.avertissements.push(avertir(format!(
-                        "{} : indemnité de fin de contrat NULLE -- la \
+                        "{} : indemnité de fin de contrat nulle : la \
                          rémunération totale du contrat, chacun de ses mois \
                          payé, est de {} (L1243-8).",
                         qui, euros(total)
@@ -495,7 +496,7 @@ pub(crate) fn solde_de_tout_compte(
         Some(pourquoi) => {
             if !nat.duree_indeterminee {
                 stc.avertissements.push(info(format!(
-                    "{} : pas d'indemnité de fin de contrat -- {}",
+                    "{} : pas d'indemnité de fin de contrat : {}",
                     qui, pourquoi
                 )));
             }
@@ -588,7 +589,7 @@ pub(crate) fn solde_de_tout_compte(
                     qui,
                     socle::texte::virgule(m),
                     euros(paye),
-                    if duree.dit.is_empty() { String::new() } else { format!(" -- {}", duree.dit) },
+                    if duree.dit.is_empty() { String::new() } else { format!(" ; {}", duree.dit) },
                     conges,
                     article
                 )));
@@ -601,8 +602,8 @@ pub(crate) fn solde_de_tout_compte(
                     None => "aucun préavis pour ce motif.".to_string(),
                 };
                 stc.avertissements.push(info(format!(
-                    "{} : préavis déclaré non effectué, et il n'y a PAS de \
-                     préavis à payer -- {}",
+                    "{} : préavis déclaré non effectué, et il n'y a pas de \
+                     préavis à payer : {}",
                     qui, raison
                 )));
             }
@@ -634,15 +635,6 @@ pub(crate) fn solde_de_tout_compte(
             )));
         }
     }
-
-    stc.avertissements.push(info(format!(
-        "{} : le CERTIFICAT DE TRAVAIL et le RECU POUR SOLDE DE TOUT COMPTE \
-         sont dus au salarié ; le logiciel les ecrit (Paie, « Fin de \
-         contrat », « Les deux papiers… »). L'attestation France \
-         Travail, elle, part d'elle-même avec le signalement de fin de \
-         contrat.",
-        qui
-    )));
     Ok((stc.lignes, stc.avertissements))
 }
 
@@ -742,20 +734,20 @@ fn delai_de_prevenance(
         "Les avantages : le bulletin de ce mois n'en porte aucun, il n'y a rien à ajouter.".to_string()
     } else {
         format!(
-            "Les avantages : le bulletin de ce mois porte {} ; la part qui en revient aux jours du délai n'est PAS ajoutée \
-             (le moteur ne sait pas la compter) : l'ajouter à la main.",
+            "Les avantages : le bulletin de ce mois porte {} ; la part qui en revient aux jours du délai n'est pas ajoutée \
+             (le logiciel ne sait pas la compter) : l'ajouter à la main.",
             avantages.join(", ")
         )
     };
     stc.avertissements.push(avertir(format!(
-        "{} : {} ; le contrat finit le {} : {} jour(s) travaillé(s) du délai non effectué(s), payés {} au salaire mensuel, pour \
+        "{} : {} ; le contrat finit le {} : délai non effectué, {} de travail, payé {} au salaire mensuel, pour \
          leurs heures (L1221-25, indemnité compensatrice ; DSN 52 : 017). L1221-25 la veut « indemnité compensatrice de congés \
          payés comprise » : {} {} Le décompte de la présence et du délai est une lecture (permanents-base.json, \
          `preavis.delai_de_prevenance.note`).",
         qui,
         dit,
         fin.jj_mm_aaaa(),
-        socle::grandeurs::ecrit::sans_zero::dit(jours),
+        en_jours(jours),
         euros(montant),
         conges,
         avantages
@@ -801,11 +793,10 @@ fn conges_non_effectues(
     }
     stc.conges_payes = Some((rang, total_jours, total));
     Ok(format!(
-        "ces jours acquièrent {} jour(s) de congé (L3141-3), payés {} ({}, L3141-24), ajoutés à l'indemnité compensatrice de \
+        "ces jours acquièrent {} de congé (L3141-3), payés {} (L3141-24), ajoutés à l'indemnité compensatrice de \
          congés payés.",
-        socle::texte::virgule(jours.au_demi_superieur()),
-        euros(ind.retenu),
-        ind.regle
+        en_jours(jours),
+        euros(ind.retenu)
     ))
 }
 
@@ -906,10 +897,10 @@ fn indemnite_de_rupture(
         article = "L1237-7";
         quoi = "mise à la retraite";
         stc.avertissements.push(avertir(format!(
-            "{} : MISE À LA RETRAITE -- la condition d'âge n'est pas \
-             vérifiée par le moteur (L1237-5 renvoie à L351-8 du code de la \
-             sécurité sociale). Si elle n'est pas remplie, << la rupture du \
-             contrat de travail par l'employeur constitue un licenciement >> \
+            "{} : mise à la retraite : la condition d'âge n'est pas \
+             vérifiée par le logiciel (L1237-5 renvoie à L351-8 du code de la \
+             sécurité sociale). Si elle n'est pas remplie, « la rupture du \
+             contrat de travail par l'employeur constitue un licenciement » \
              (L1237-8), et ce qui est déclaré ici serait faux.",
             qui
         )));
@@ -1024,7 +1015,7 @@ fn indemnite_de_rupture(
 
     if !du {
         stc.avertissements.push(info(format!(
-            "{} : pas d'indemnité légale de {} -- {} Et {}.",
+            "{} : pas d'indemnité légale de {} : {} Et {}.",
             qui,
             quoi,
             pourquoi_legal()?,
@@ -1035,9 +1026,9 @@ fn indemnite_de_rupture(
     if fin_cdi == permanents::FinDeCdi::RuptureConventionnelle && saisi.is_none() {
         // Le montant est celui de la convention signee, que le moteur n'a pas.
         stc.avertissements.push(avertir(format!(
-            "{} : RUPTURE CONVENTIONNELLE -- l'indemnité spécifique est due \
-             et n'a PAS été écrite : son montant est celui de la convention \
-             signée, que le moteur n'a pas. Le plancher légal est de {} \
+            "{} : rupture conventionnelle : l'indemnité spécifique est due, \
+             et son montant est celui de la convention \
+             signée, que le logiciel n'a pas. Le plancher légal est de {} \
              ({}) ; {}. Ajouter à la paie une ligne « {} » avec le montant \
              convenu.",
             qui,
@@ -1059,7 +1050,7 @@ fn indemnite_de_rupture(
     }
     if montant <= Montant::ZERO {
         stc.avertissements.push(info(format!(
-            "{} : pas d'indemnité de {} -- {} Et {}.",
+            "{} : pas d'indemnité de {} : {} Et {}.",
             qui,
             quoi,
             pourquoi_legal()?,
@@ -1084,10 +1075,10 @@ fn indemnite_de_rupture(
         if contrib.motifs.contains(&m) {
             let taux = contrib.taux;
             stc.avertissements.push(avertir(format!(
-                "{} : l'employeur doit en plus la CONTRIBUTION DE {} % sur la \
+                "{} : l'employeur doit en plus la contribution de {} % sur la \
                  part exonérée de cette indemnité (L137-12 du code de la \
-                 sécurité sociale, au profit de la CNAV). Le moteur ne la \
-                 calcule PAS : elle n'est dans aucune section du barème. Sur {} \
+                 sécurité sociale, au profit de la CNAV). Le logiciel ne la \
+                 calcule pas. Sur {} \
                  exonérés, elle vaut {}.",
                 qui,
                 socle::texte::virgule(taux),
@@ -1097,19 +1088,19 @@ fn indemnite_de_rupture(
         }
     }
     let detail = match palier {
-        Some((ans, mois)) => format!(" -- palier de {} ans de la loi, {} mois de salaire", ans.ans_revolus_dits(), mois.ecrits_sans_zero()),
+        Some((ans, mois)) => format!(", palier de {} ans de la loi, {} mois de salaire", ans.ans_revolus_dits(), mois.ecrits_sans_zero()),
         None => String::new(),
     };
     stc.avertissements.push(info(format!(
-        "{} : indemnité de {} {} ({} mois d'ancienneté, salaire de \
-         référence {} par {}){} -- loi ({}) : {} ; {}.{}",
+        "{} : indemnité de {} {} ({} mois d'ancienneté{}, salaire de \
+         référence {}, {}). Loi ({}) : {} ; {}.{}",
         qui,
         quoi,
         euros(montant),
         anciennete.au_demi_mois_superieur().mois_dits(),
+        detail,
         euros(reference.retenu),
         reference.regle,
-        detail,
         article,
         euros(m_legal),
         phrase,
@@ -1121,9 +1112,9 @@ fn indemnite_de_rupture(
     )));
     if let Some(prevenance) = c.prevenance_mois.filter(|m| !m.nulle() && fin_cdi != permanents::FinDeCdi::RuptureConventionnelle) {
         stc.avertissements.push(avertir(format!(
-            "{} : {} impose un DELAI DE PREVENANCE de {}, par lettre \
+            "{} : {} impose un délai de prévenance de {}, par lettre \
              recommandée, à qui prend l'initiative du départ à la retraite. \
-             Le moteur ne le vérifie pas.",
+             Le logiciel ne le vérifie pas.",
             qui,
             l_article(conv_article.as_deref(), idcc),
             prevenance
@@ -1288,7 +1279,7 @@ fn indemnite_de_licenciement(
     if montant <= Montant::ZERO {
         let pourquoi = legale.pourquoi.clone().filter(|p| !p.is_empty()).or_else(|| conv.pourquoi.clone().filter(|p| !p.is_empty()));
         if let Some(pourquoi) = pourquoi {
-            stc.avertissements.push(info(format!("{} : pas d'indemnité de licenciement -- {}", qui, pourquoi)));
+            stc.avertissements.push(info(format!("{} : pas d'indemnité de licenciement : {}", qui, pourquoi)));
         }
         return Ok(());
     }
@@ -1309,14 +1300,14 @@ fn indemnite_de_licenciement(
         stc.lignes.push(ligne_unique(ctx, &const { droit::catalogue::CodeDeRubrique::du_moteur("indemnite_licenciement_conventionnelle") }, supplement)?);
     }
     let (quoi, base, loi) = match speciale {
-        true => ("indemnité spéciale de licenciement", format!("salaire reconstitué {}", euros(salaire_reconstitue(ctx, e)?.fois(1))), "le double de l'indemnité légale (L1226-14)"),
+        true => ("indemnité spéciale de licenciement", format!("salaire reconstitué {}", euros(salaire_reconstitue(ctx, e)?.fois(1))), "Le double de l'indemnité légale (L1226-14)"),
         false => {
             let reference = salaire_de_reference(&mut lue, ctx, compagnie, e, mois, absence)?;
-            ("indemnité de licenciement", format!("salaire de référence {} par {}", euros(reference.retenu), reference.regle), "loi (L1234-9 et R1234-2)")
+            ("indemnité de licenciement", format!("salaire de référence {}, {}", euros(reference.retenu), reference.regle), "Loi (L1234-9 et R1234-2)")
         }
     };
     stc.avertissements.push(info(format!(
-        "{} : {} {} ({} mois d'ancienneté, {}) -- {} : {} ; {}.{}",
+        "{} : {} {} ({} mois d'ancienneté, {}). {} : {} ; {}.{}",
         qui,
         quoi,
         euros(montant),
@@ -1334,7 +1325,7 @@ fn indemnite_de_licenciement(
     if conv.hors_primes && supplement > Montant::ZERO {
         let pris = if speciale { "le salaire reconstitué" } else { "les bruts des derniers mois" };
         stc.avertissements.push(avertir(format!(
-            "{} : l'assiette de {} est le salaire de BASE, hors primes ; le \
+            "{} : l'assiette de {} est le salaire de base, hors primes ; le \
              logiciel a pris {}. Si ce salaire compte des primes, ajoutez à la \
              paie une ligne « Indemnité de licenciement » avec le montant \
              recalculé sans elles.",

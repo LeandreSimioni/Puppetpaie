@@ -219,8 +219,8 @@ struct PartiEnFond {
 }
 
 impl Dite for PartiEnFond {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 
@@ -594,7 +594,8 @@ impl EnvoisEnFond {
         }
         if let Some(e) = envois.iter_mut().find(|e| e.numero == numero) {
             e.etat = match r.issue_dite() {
-                Ok(p) => EtatDUnEnvoi::Parti(p.to_string()),
+                Ok(Some(p)) => EtatDUnEnvoi::Parti(p.to_string()),
+                Ok(None) => EtatDUnEnvoi::Parti(format!("{} : parti.", e.quoi)),
                 Err(x) => EtatDUnEnvoi::Echoue(format!("{} : l'envoi n'est pas allé au bout. {}", e.quoi, x.phrase)),
             };
             e.suivre = suivre;

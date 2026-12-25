@@ -3,7 +3,7 @@
 //!
 //! L'ENVELOPPE (`enveloppe`) dit la forme de ce qu'une route recoit, rend et refuse : la demande et sa charge
 //! (`Demande`, `Charge`), le rendu (`Rendu`, ecrit depuis une forme `Dite` qui porte sa phrase), le refus (`Refus` : une
-//! classe en mots du logiciel, `socle::echec::Classe`, sa phrase, ce que la fiche dit de corriger, ce qu'il porte a part)
+//! classe en mots du logiciel, `socle::echec::Classe`, sa phrase, ce qu'il porte a part)
 //! et la reponse (`Reponse`). Le JSON ne se touche que la : sous la porte, une route lit sa charge en sa forme et rend la
 //! sienne.
 //!
@@ -26,8 +26,7 @@
 //! 3. ce que la route rend est une structure `serde` qui porte sa phrase et la dit (`impl Dite`) ; la porte en controle les
 //!    phrases (`Rendu::phrases`, `PhrasesRendues`) ;
 //! 4. un refus est un `Echec` dont la classe est un mot du logiciel (`erreur(Classe::Manque, …)`), ce qui n'est pas pour
-//!    l'ecran a part (`socle::echec::APart`, que la reponse rend dans `refus.a_part`) ; la fiche dit quoi corriger pour
-//!    chaque classe qu'elle refuse ;
+//!    l'ecran a part (`socle::echec::APart`, que la reponse rend dans `refus.a_part`) ;
 //! 5. dans `aiguillage`, son bras est `M(m::route)` (`Service::EnUneMarche`).
 //!
 //! Ce que les routes partagent (l'encart, le nom d'un salarie) est ici ; la pastille, `quand` et `compte` sont a
@@ -37,7 +36,7 @@
 //! `import`) : la compagnie qu'une route sert (`service`), l'ecran d'un mois et l'ouverture (`etat_garde`), les gestes de la
 //! compagnie qui appellent des routes (`gestes`), le metier qu'elles partagent (`metier`), ce que l'import compose et
 //! ecrit pour elles (`importation`), les obligations d'un arret (`obligations`), les regularisations
-//! (`regularisation`), l'Historique d'un mois (`historique_mois`), l'apercu d'une DSN (`apercu_dsn`), ce que la veille
+//! (`regularisation`), ce qui est parti et ce qui en est revenu (`partis_et_revenus`), l'apercu d'une DSN (`apercu_dsn`), ce que la veille
 //! dit a la page (`veille`), les envois que la fenetre fait partir en fond (`envois_en_fond`) ; et ce qu'une installation fait d'une compagnie fictive : le scenario du banc
 //! (`scenario`), l'horloge fictive (`horloge`), les courriels joues (`simulation_courriels`). Au-dessus, le moteur : la
 //! ligne de commande, l'interface, l'atelier.
@@ -75,6 +74,7 @@ mod metiers;
 mod plan_comptable;
 mod rubriques;
 mod convention_du_metier;
+mod explication;
 pub mod convention;
 pub mod bulletin;
 mod etablissements;
@@ -94,11 +94,13 @@ pub mod catalogue;
 pub mod declaration;
 pub mod affiche;
 mod ecran;
+mod texte;
 
 mod apercu_dsn;
 pub mod etat_garde;
 pub mod gestes;
-mod historique_mois;
+mod ligne_du_temps;
+mod partis_et_revenus;
 pub mod horloge;
 mod importation;
 mod messages;
@@ -373,10 +375,13 @@ fn repondre(o: &Options, route: Route, rendu: R<Rendu>, journal_avant: u64) -> R
         }
         if let Some(r) = racine.as_deref().filter(|_| !accueil::est_de_l_installation(route)) {
             let issue = match &rendu {
-                Ok(v) => Ok(v.phrase().to_string()),
-                Err(e) => Err(e.phrase.clone()),
+                Ok(v) => v.phrase().map(|p| Ok(p.to_string())),
+                Err(e) => Some(Err(e.phrase.clone())),
             };
-            journal_des_gestes::noter(r, route, issue);
+            // Un ecran qui s'ouvre ne dit rien : ce n'est pas un geste a noter.
+            if let Some(issue) = issue {
+                journal_des_gestes::noter(r, route, issue);
+            }
         }
         let reponse = Reponse::du_geste(route, rendu, au_journal);
         if let (Some(refus), Some(r)) = (reponse.refus(), &racine) {
@@ -415,7 +420,7 @@ pub fn case_nommee(route: Route, e: Echec) -> Echec {
 const A_REMPLIR: &str = "à remplir";
 
 /// Le champ `cle` de la charge de `route`, tel que sa fiche le declare.
-fn champ_de_la_charge(route: Route, cle: &str) -> Option<&'static crate::declaration::ChampDuType> {
+pub(crate) fn champ_de_la_charge(route: Route, cle: &str) -> Option<&'static crate::declaration::ChampDuType> {
     let fiche = catalogue::FICHES.iter().copied().find_map(|l: &'static [catalogue::Fiche]| l.iter().find(|f| f.route == route))?;
     fiche.charge.champs.iter().find(|c| c.champ.nom == cle)
 }
@@ -568,6 +573,7 @@ fn aiguillage(route: Route) -> Option<Service> {
         // Un geste de l'ecran, une route : un module par geste.
         _ if dans(mois::ROUTES) => M(mois::route),
         _ if dans(convention_du_metier::ROUTES) => M(convention_du_metier::route),
+        _ if dans(explication::ROUTES) => M(explication::route),
         // Ce que la compagnie a deja ecrit, propose pendant qu'on tape un texte libre.
         _ if dans(propositions::ROUTES) => M(propositions::route),
         _ if dans(liste::ROUTES) => M(liste::route),
@@ -595,7 +601,7 @@ fn aiguillage(route: Route) -> Option<Service> {
         _ if dans(trop_percu::ROUTES) => M(trop_percu::route),
         _ if dans(journal_des_gestes::ROUTES) => M(journal_des_gestes::route),
         // L'Historique d'un mois : ses documents, ses envois et leurs retours, lus (lecture seule).
-        _ if dans(crate::historique_mois::ROUTES) => M(crate::historique_mois::route),
+        _ if dans(crate::partis_et_revenus::ROUTES) => M(crate::partis_et_revenus::route),
         _ if dans(dossier_salarie::ROUTES) => M(dossier_salarie::route),
         _ if dans(ouverture::ROUTES) => M(ouverture::route),
         _ if dans(ouverture::liste_des_fiches::ROUTES) => M(ouverture::liste_des_fiches::route),
@@ -658,7 +664,6 @@ fn refus_a_sa_place(racine: &Path, route: &str, phrase: &str) {
 /// incident silencieux au developpeur : la route, la place, la longueur ; jamais la phrase, qui peut nommer un salarie. On
 /// la corrige a la cause, en l'ecrivant plus breve.
 fn phrase_a_sa_place(racine: &Path, route: Route, rendu: &Rendu) {
-    // Une reponse sans phrase ne passe pas la porte : `Rendu::de` la refuse.
     // UNE PHRASE QUI N'EST PAS FAITE POUR L'ECRAN (un nom de fichier, un terme de code : `affiche::defaut`) : un
     // incident silencieux, sans la phrase.
     if let Some(d) = rendu.phrases().toutes().find_map(|p| affiche::defaut(p, usize::MAX, false)) {
@@ -695,14 +700,23 @@ declaration::charge! {
 /// Le bouton qui ferme une boite, le meme dans chaque route qui en rend une.
 pub(crate) const FERMER: &str = "Fermer";
 
-/// UN ENCART, tel que la page le dessine (`encart` de js/tuyau.js) : un titre en gras, sa phrase, la couleur de l'etat.
+/// Le bouton d'une boite qui cree (« + un métier », « + une rubrique »).
+pub(crate) const CREER: catalogue::Affiche = catalogue::Affiche::new("Créer");
+
+/// Le bouton qui ecrit ce qu'on a saisi, sur une page comme dans une boite.
+pub(crate) const ENREGISTRER: catalogue::Affiche = catalogue::Affiche::new("Enregistrer");
+
+/// UN ENCART, tel que la page le dessine (`encart` de js/montrer.js) : un titre en gras, sa phrase, la couleur de l'etat ; l'un
+/// ou l'autre suffit, et celui qu'il n'a pas ne s'ecrit pas.
 /// La page n'ecrit aucune phrase : ce qu'une boite dit d'un cas, la route le rend ainsi. Il se relit aussi dans ce qu'un
 /// refus porte a part (`enveloppe::APart`, la boite qui confirme un geste).
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Encart {
     pub couleur: std::borrow::Cow<'static, str>,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub titre: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub phrase: String,
     /// Les textes qu'il cite, a lire a cote de sa phrase (le passage d'une convention qu'un avis du depot nomme) ;
     /// aucun : rien a lire.

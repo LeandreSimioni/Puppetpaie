@@ -19,7 +19,7 @@ use droit::fiche::{CeQueRegleUneCase, FicheNommee, NomDeFiche, ValeurARedire};
 use socle::date::Jour;
 use socle::echec::{Classe, R};
 
-use crate::catalogue::{Acte, Ecran, Fiche, Route, OPERATION};
+use crate::catalogue::{Acte, Ecran, Fiche, Route};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use crate::fiches::CaseDeLaFiche;
 
@@ -29,8 +29,8 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     geste: "Dire les valeurs des fiches qui ne se lisent plus, à saisir de nouveau.",
     charge: &crate::SansCharge::CHARGE,
     exemple: r#"{}"#,
-    rend: "valeurs (chacune : la fiche, le libellé de la case, ce qui est écrit, depuis quand, la case à saisir telle que la fiche la dessine, et la charge d'enregistrer-fiche qui la redit, la case saisie ou null pour la dire vide) ; titre, vide, enregistrer, confirmer (les boutons) ; phrase",
-    refus: &[OPERATION],
+    rend: "valeurs, chacune sa fiche, sa case, ce qui est écrit, depuis quand, et la charge d'enregistrer-fiche qui la \
+        redit (null : elle est vide)",
     acte: Acte::Lit,
     phrase: 0,
     ecran: Ecran::Demande,
@@ -103,7 +103,7 @@ pub(crate) fn libelle_dit(nom: NomDeFiche, case: droit::fiche::CaseDeFiche) -> R
 }
 
 /// La phrase qui ouvre une phrase : sa premiere lettre en capitale.
-fn capitale(t: &str) -> String {
+pub(crate) fn capitale(t: &str) -> String {
     let mut c = t.chars();
     c.next().into_iter().flat_map(char::to_uppercase).chain(c).collect()
 }
@@ -157,13 +157,13 @@ fn ce_qui_l_attend(v: &ValeurARedire) -> &'static str {
 }
 
 /// LE GESTE QUI OUVRE LA DEMANDE (`valeurs-illisibles`), le meme sous chaque refus qui y renvoie.
-pub(crate) fn la_demande() -> crate::ecran::AOuvrir<crate::SansCharge> {
-    crate::ecran::AOuvrir { dit: "Saisir de nouveau".to_string(), route: Route::ValeursIllisibles, charge: crate::SansCharge {} }
+pub(crate) fn la_demande() -> crate::ecran::Bouton<crate::SansCharge> {
+    crate::ecran::Bouton::de("Saisir de nouveau", Route::ValeursIllisibles, crate::SansCharge {})
 }
 
 /// Le geste qui ouvre la demande, si le refus `e` y renvoie : celui qu'il porte deja, ou tout refus de sa classe
 /// (`Classe::ValeurARedire`).
-pub(crate) fn demande_du_refus(e: &socle::echec::Echec) -> Option<crate::ecran::AOuvrir<crate::SansCharge>> {
+pub(crate) fn demande_du_refus(e: &socle::echec::Echec) -> Option<crate::ecran::Bouton<crate::SansCharge>> {
     match e.forme_a_part::<crate::enveloppe::APart>().and_then(|a| a.redire.as_ref()) {
         Some(d) => Some(d.clone()),
         None => (e.classe == Some(Classe::ValeurARedire)).then(la_demande),
@@ -263,8 +263,8 @@ struct ValeursIllisibles {
 }
 
 impl Dite for ValeursIllisibles {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 

@@ -14,7 +14,7 @@ use socle::mois::Mois;
 use crate::etats_paie::{finir, titre_spectacle, Demande, Lecture, Periode};
 use crate::plan_comptable::EtatDExport;
 use socle::grandeurs::Montant;
-use crate::tableaux_export::{jj, qui, refus, section_du_mois, sections_de, colonne as C, Ligne, RangDansLEtat, Section, Tableau, R};
+use crate::tableaux_export::{au_rang, jj, qui, refus, section_du_mois, sections_de, colonne as C, Ligne, RangDansLEtat, Section, Tableau, R};
 
 // ============================================================ 13. les contrats
 
@@ -90,7 +90,7 @@ pub fn liste_des_contrats(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let mut t = Tableau::nouveau(EtatDExport::Contrats, "Liste des contrats", p.libelle.clone());
     t.mois = p.mois.clone();
     t.avertissements = avert;
-    t.sections = sections_de(lignes, |l| l.mois(C::Mois), section_du_mois, Some(&|l| vec![l.texte(C::Salarie), l.texte(C::Debut), l.texte(C::Contrat)]))?;
+    t.sections = sections_de(lignes, |l| l.mois(C::Mois), section_du_mois, Some(&|l| vec![au_rang(&l.texte(C::Salarie)), l.texte(C::Debut), l.texte(C::Contrat)]))?;
     t.colonnes = vec![
         C::Mois.titree("Mois de paie"),
         C::Contrat.colonne(),
@@ -177,7 +177,7 @@ pub fn registre_du_personnel(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         l.ot(C::Naissance, f.date_naissance.dite().map(|j| jj(&j.iso()))).ot(C::Sexe, sexe(f.nir.dite()));
         l.ot(C::Emploi, c.emploi.clone()).ot(C::Qualification, f.statut.dite().map(|s| s.to_string())).t(C::ContratType, c.libelle_nature.clone()).ot(C::Contrat, c.contrat.clone());
         l.t(C::Entree, c.debut.jj_mm_aaaa()).ot(C::Sortie, c.fin.map(|j| j.jj_mm_aaaa()));
-        rangees.push(((c.stage, c.debut, nom, c.contrat.clone()), l));
+        rangees.push(((c.stage, c.debut, nom.as_deref().map(au_rang), c.contrat.clone()), l));
     }
     rangees.sort_by(|a, b| a.0.cmp(&b.0));
     let (stagiaires, embauches): (Vec<_>, Vec<_>) = rangees.into_iter().partition(|((stage, ..), _)| *stage);

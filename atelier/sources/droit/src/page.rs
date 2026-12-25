@@ -20,6 +20,7 @@ macro_rules! page {
     (MotsDePasse) => { "Configuration › Mots de passe" };
     (Assistant) => { "Configuration › Assistant" };
     (Drive) => { "Configuration › Le Drive" };
+    (Taille) => { "Configuration › Taille du texte" };
 }
 
 /// UNE PAGE DE LA CONFIGURATION : ou une case se remplit (`fiche::OuRemplir`), ou une route se voit
@@ -34,14 +35,42 @@ pub enum PageDeLaConfiguration {
     ModelesContrat,
     Rubriques,
     PlanComptable,
-    Import,
     Identite,
     MotsDePasse,
     Assistant,
     Drive,
+    /// Le confort de la main, que la page garde sur ce poste (`js/montrer.js`) : aucune route.
+    Taille,
+    Import,
+}
+
+/// UN GROUPE DU MENU DE LA CONFIGURATION : son titre, au-dessus de ses pages.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GroupeDuMenu {
+    VotreCompagnie,
+    ReglagesDeLaPaie,
+    CePosteEtVosAcces,
+}
+
+impl GroupeDuMenu {
+    pub const TOUS: &'static [GroupeDuMenu] = &[GroupeDuMenu::VotreCompagnie, GroupeDuMenu::ReglagesDeLaPaie, GroupeDuMenu::CePosteEtVosAcces];
+
+    pub fn titre(self) -> &'static str {
+        match self {
+            GroupeDuMenu::VotreCompagnie => "Votre compagnie",
+            GroupeDuMenu::ReglagesDeLaPaie => "Réglages de la paie",
+            GroupeDuMenu::CePosteEtVosAcces => "Ce poste et vos accès",
+        }
+    }
+
+    /// Ses pages, dans l'ordre du menu.
+    pub fn pages(self) -> impl Iterator<Item = PageDeLaConfiguration> {
+        PageDeLaConfiguration::TOUTES.iter().copied().filter(move |p| p.groupe() == self)
+    }
 }
 
 impl PageDeLaConfiguration {
+    /// Toutes, dans l'ordre du menu.
     pub const TOUTES: &'static [PageDeLaConfiguration] = &[
         PageDeLaConfiguration::Employeur,
         PageDeLaConfiguration::Salaries,
@@ -51,12 +80,31 @@ impl PageDeLaConfiguration {
         PageDeLaConfiguration::ModelesContrat,
         PageDeLaConfiguration::Rubriques,
         PageDeLaConfiguration::PlanComptable,
-        PageDeLaConfiguration::Import,
         PageDeLaConfiguration::Identite,
         PageDeLaConfiguration::MotsDePasse,
         PageDeLaConfiguration::Assistant,
         PageDeLaConfiguration::Drive,
+        PageDeLaConfiguration::Taille,
+        PageDeLaConfiguration::Import,
     ];
+
+    /// Le groupe du menu qui la porte.
+    pub fn groupe(self) -> GroupeDuMenu {
+        match self {
+            PageDeLaConfiguration::Employeur | PageDeLaConfiguration::Salaries | PageDeLaConfiguration::Spectacles => GroupeDuMenu::VotreCompagnie,
+            PageDeLaConfiguration::Metiers
+            | PageDeLaConfiguration::Organismes
+            | PageDeLaConfiguration::ModelesContrat
+            | PageDeLaConfiguration::Rubriques
+            | PageDeLaConfiguration::PlanComptable => GroupeDuMenu::ReglagesDeLaPaie,
+            PageDeLaConfiguration::Identite
+            | PageDeLaConfiguration::MotsDePasse
+            | PageDeLaConfiguration::Assistant
+            | PageDeLaConfiguration::Drive
+            | PageDeLaConfiguration::Taille
+            | PageDeLaConfiguration::Import => GroupeDuMenu::CePosteEtVosAcces,
+        }
+    }
 
     /// Son nom, tel que l'ecran le montre (`page!`).
     pub fn nom(self) -> &'static str {
@@ -74,10 +122,19 @@ impl PageDeLaConfiguration {
             PageDeLaConfiguration::MotsDePasse => page!(MotsDePasse),
             PageDeLaConfiguration::Assistant => page!(Assistant),
             PageDeLaConfiguration::Drive => page!(Drive),
+            PageDeLaConfiguration::Taille => page!(Taille),
         }
     }
 
-    /// La cle de l'onglet qui l'ouvre (`data-fiche`, `index.html`).
+    /// Son titre, dans le menu et en tete de la page : son nom, sans l'onglet qui la porte.
+    pub fn titre(self) -> &'static str {
+        match self.nom().split_once(" › ") {
+            Some((_, titre)) => titre,
+            None => self.nom(),
+        }
+    }
+
+    /// La cle de l'onglet qui l'ouvre (`data-fiche`, que la page pose d'apres le menu de `plan-des-routes`).
     pub fn onglet(self) -> &'static str {
         match self {
             PageDeLaConfiguration::Employeur => "entreprise",
@@ -93,6 +150,7 @@ impl PageDeLaConfiguration {
             PageDeLaConfiguration::MotsDePasse => "coffre",
             PageDeLaConfiguration::Assistant => "assistant",
             PageDeLaConfiguration::Drive => "drive",
+            PageDeLaConfiguration::Taille => "taille",
         }
     }
 

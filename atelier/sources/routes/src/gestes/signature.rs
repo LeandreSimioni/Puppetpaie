@@ -399,23 +399,14 @@ pub(crate) fn reunir_pour_imprimer(sorties: &std::path::Path, quoi: &str, etiq: 
     Ok(f)
 }
 
-/// LE PDF A IMPRIMER `impression` (`reunir_pour_imprimer`), tel que sa boite le propose (`socle::ecran::FichierEcrit` :
-/// le telecharger, ou ouvrir son dossier) : son chemin relatif a la compagnie et son dossier tel qu'il s'ouvre, l'un et
-/// l'autre par la porte des sorties du mois (la copie d'un mois d'une annee close). Les contrats et les documents
-/// d'un mois le proposent ainsi, comme l'etat des virements. `titre` et `dit` : ce que sa boite dit, `dit` apres le nom
-/// du PDF et ses deux-points (« impression_documents_2027-01.pdf : documents de janvier 2027 à imprimer… »).
-pub(crate) fn pdf_a_imprimer(ctx: &Contexte, impression: &std::path::Path, titre: &str, dit: String) -> R<socle::ecran::FichierEcrit> {
-    let chemin = documents::sorties_du_mois::SortiesDuMois::rendu(&ctx.racine, impression)?;
-    let dossier = match chemin.parent() {
-        Some(d) => documents::sorties_du_mois::SortiesDuMois::a_ouvrir(&ctx.racine, &d)?.map_err(documents::sorties_du_mois::PasDansLArchive::refus)?,
-        None => return Err(erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("{} n'est dans aucun dossier."), chemin))),
-    };
-    let dit = format!("{} : {}", chemin.nom(), dit);
-    Ok(socle::ecran::FichierEcrit::au_chemin(chemin, dossier, titre.to_string(), dit))
+/// LE PDF A IMPRIMER `impression` (`reunir_pour_imprimer`), par la porte des sorties du mois (la copie d'un mois d'une
+/// annee close). Les contrats et les documents d'un mois s'impriment ainsi.
+pub(crate) fn pdf_a_imprimer(ctx: &Contexte, impression: &std::path::Path) -> R<socle::ecran::PdfAImprimer> {
+    Ok(socle::ecran::PdfAImprimer::de(documents::sorties_du_mois::SortiesDuMois::rendu(&ctx.racine, impression)?))
 }
 
 /// Ce que rend `contrats_imprimer` : chaque piece partie (son chemin, relatif a la compagnie : il s'ouvre par la porte
-/// des sorties du mois), le PDF a imprimer (son fichier, que la route propose, `pdf_a_imprimer`), les contrats et les
+/// des sorties du mois), le PDF a imprimer (`pdf_a_imprimer`), les contrats et les
 /// avenants partis tels que le journal les note.
 #[derive(Debug, serde::Serialize)]
 pub(crate) struct Impression {
@@ -431,9 +422,21 @@ pub(crate) struct Impression {
 /// chacun : un PDF de contrats par salarie, un PDF par avenant), et tous reunis en un seul PDF a imprimer (`impression`),
 /// a remettre en main propre. L'IMPRESSION EST UN DEPART : chaque contrat y part sous son numero, chaque avenant sous le
 /// sien, et le journal le note (`contrat-signature`, `remise` ; une ligne pour les contrats, une pour les avenants) ;
-/// ce qui revient signe se note ensuite d'un clic (`contrat-recu`). Rien ne quitte le poste : aucun mot de passe. `qui` :
-/// la ligne du journal.
-pub(crate) fn contrats_imprimer(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, choisis: Option<&Choisis>, avenants: &[(IdSalarie, Vec<UnAvenant>)], qui: &str) -> R<Impression> {
+/// ce qui revient signe se note ensuite d'un clic (`contrat-recu`). Un papier deja parti
+/// (`ressortis`, signe ou plus a signer) y entre tel quel, en copie : ni refait, ni note. Rien ne quitte le poste : aucun mot
+/// de passe. `qui` : la ligne du journal.
+pub(crate) fn contrats_imprimer(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, choisis: Option<&Choisis>, avenants: &[(IdSalarie, Vec<UnAvenant>)], ressortis: &[crate::contrats::PapierRessorti], qui: &str) -> R<Impression> {
+    let mut copies: Vec<std::path::PathBuf> = Vec::new();
+    for p in ressortis {
+        // Deux contrats d'un salarie partis dans le meme PDF ne s'impriment qu'une fois.
+        if !copies.contains(&p.fichier) {
+            copies.push(p.fichier.clone());
+        }
+    }
+    if choisis.is_none() && avenants.is_empty() && !copies.is_empty() {
+        let pdf = documents::sorties_du_mois::SortiesDuMois::du_mois(&ctx.racine, mois)?.ecrire(|s| reunir_pour_imprimer(s, "contrats", &mois.etiquette(), &copies))?;
+        return Ok(Impression { fichiers: Vec::new(), pdf, contrats: Vec::new(), avenants: Vec::new() });
+    }
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     let (data, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, compagnie, mois, None, &departs)?;
     let s_mois = data.mois;
@@ -477,7 +480,7 @@ pub(crate) fn contrats_imprimer(ctx: &Contexte, compagnie: &VariablesDeLaCompagn
             lignes_avenants.push(c);
         }
     }
-    let impression = sorties.ecrire(|s| reunir_pour_imprimer(s, "contrats", &etiq, &fichiers))?;
+    let impression = sorties.ecrire(|s| reunir_pour_imprimer(s, "contrats", &etiq, &[fichiers.as_slice(), copies.as_slice()].concat()))?;
     let le_mois = Some(mois);
     if !contrats.is_empty() {
         let detail = DetailSignature { contrats: contrats.clone(), remise: ModeDeRemise::Imprime, expediteur: None, relance: None, acte: None, partis: None, echec_a: None };

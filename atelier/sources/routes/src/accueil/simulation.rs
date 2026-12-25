@@ -34,7 +34,7 @@ use socle::forme::Nombre;
 use socle::grandeurs::{Cachets, Effectif, Jours, Montant, Services, StrictementPositif, Taux, Unites};
 use socle::mois::{Graphie, Mois};
 
-use crate::catalogue::{Acte, Ecran, Fiche, Forme, Route, OPERATION};
+use crate::catalogue::{Acte, Ecran, Fiche, Forme, Route};
 use crate::declaration::{charge, cle, dit as legende};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Rendu};
 use crate::fiches::CaseDeLaFiche;
@@ -46,8 +46,10 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     geste: "Simuler la paie d'un intermittent du spectacle, sans compagnie.",
     charge: &ChargeSimulerUnePaie::CHARGE,
     exemple: r#"{"rubrique": "cachet", "quantite": 2, "montant": 140, "mois": "2026-12", "en_clair": false}"#,
-    rend: "phrase (le net, le brut et le coût ; sans calcul, ce qui manque), cases (dans l'ordre où elles se montrent, chacune sa valeur, la valeur prise quand elle est vide (prerempli), ses choix, et sous elle ce qui ne s'y lit pas), refus (le calcul refusé : ce qu'il faut corriger), chiffres [net (avant impôt), brut, cout, impot et net_apres_impot (seulement quand le taux d'impôt est dit) ; chacun montant et dit], barres [net, salariales, patronales : la somme des trois est le coût], detail [familles (par total décroissant) [famille, salariale, patronale, total], net (le salaire net), en_tout [salariale, patronale, total (le coût)]], bulletin (avec en_clair coché : le bulletin en clair de la paie, le tableau de la boîte « Voir le bulletin » : ses colonnes et ses rangées, chaque cotisation avec sa base, ses taux, ses parts et dans son « i » le texte qui fonde son taux, puis le bas du bulletin, l'impôt quand son taux est dit), suppose (chaque supposition, une phrase), droits [cachets, heures, phrase]",
-    refus: &[OPERATION],
+    rend: "phrase (le net, le brut et le coût, ou ce qui manque), cases, chiffres (net avant impôt, brut, cout, impot et \
+        net_apres_impot quand le taux d'impôt est dit), detail (les cotisations par famille, parts salariale et \
+        patronale), bulletin (avec en_clair : ligne par ligne, avec le texte qui fonde chaque taux), suppose (chaque \
+        supposition), droits (cachets et heures) ; refus : ce qu'il faut corriger",
     acte: Acte::Lit,
     phrase: 120,
     ecran: Ecran::Lecture,
@@ -155,8 +157,8 @@ pub(crate) struct PaieSimulee {
 }
 
 impl Dite for PaieSimulee {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 

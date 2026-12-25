@@ -41,4 +41,5 @@ impl TypeDeTauxPas {
 
 impl crate::fiche::FormeDeCase for TypeDeTauxPas {
     const SORTE: crate::fiche::SorteDeCase = crate::fiche::SorteDeCase::Choix;
+    const VALEURS: &'static [&'static str] = TypeDeTauxPas::CODES;
 }

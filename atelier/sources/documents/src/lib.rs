@@ -279,14 +279,6 @@ macro_rules! sortes_de_pieces_produites {
                 }
             }
 
-            /// OU ELLE SE RANGE : dans un dossier d'un mois (`DossierDuMois`), ou hors d'un mois (`DossierHorsDuMois`).
-            pub const fn rangement(self) -> Rangement {
-                match self {
-                    $( SorteDePieceProduite::$m => Rangement::DuMois(DossierDuMois::$dossier), )*
-                    $( SorteDePieceProduite::$h => Rangement::HorsDuMois(DossierHorsDuMois::$hors), )*
-                }
-            }
-
             /// Sa piece d'un mois ; aucune pour une sorte qui se range hors d'un mois.
             pub const fn du_mois(self) -> Option<PieceDuMois> {
                 match self {
@@ -439,13 +431,6 @@ impl FichierDuJournal {
     }
 }
 
-
-/// OU SE RANGE UNE PIECE PRODUITE (`SorteDePieceProduite::rangement`) : dans un dossier d'un mois, ou hors d'un mois.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Rangement {
-    DuMois(DossierDuMois),
-    HorsDuMois(DossierHorsDuMois),
-}
 
 /// LE DOSSIER HORS D'UN MOIS ou se range une piece produite : les exercices (`sorties/exercices/`), les dossiers de
 /// salaries (`exports/dossiers/`), les reponses aux demandes de fiche (`sorties/fiches-salaries/`). Leur chemin n'est

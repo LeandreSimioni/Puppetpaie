@@ -4,11 +4,10 @@
 
 use serde::Serialize;
 
-use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Route, MANQUE, OPERATION};
-use crate::declaration::{charge, cle, dit, legendes};
+use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Route};
+use crate::declaration::{case, charge, dit, legendes};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use crate::imprevus::GesteDeRoute;
-use crate::SansCharge;
 use droit::contexte::{Contexte, IdSalarie, SalarieDesigne};
 use engagement::calcul::Paie;
 use engagement::stock::{AdresseDeLaCarte, SorteDeCarte};
@@ -28,7 +27,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeTropPercuRembourse::CHARGE,
         exemple: r#"{"salarie":"FULLER","le":"2026-11-02","montant":"120"}"#,
         rend: "phrase (ce qui est noté)",
-        refus: &[MANQUE, OPERATION],
         acte: Acte::Ecrit,
         phrase: 0,
         // La carte d'un engagement en saisie et `historique-ecran` la rendent en geste, tant qu'il reste à rendre.
@@ -40,7 +38,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeTropPercuOublier::CHARGE,
         exemple: r#"{"salarie":"FULLER","le":"2026-11-02","montant":"120"}"#,
         rend: "phrase (ce qui est retiré)",
-        refus: &[MANQUE, OPERATION],
         acte: Acte::Ecrit,
         phrase: 0,
         // `historique-ecran` la rend en geste sur chaque remboursement noté.
@@ -52,7 +49,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeTropPercuDejaVerse::CHARGE,
         exemple: r#"{"mois":"2026-11","engagement":{"engagement":{"annee":2026,"rang":6},"mois":"2026-11","sorte":"engagement"},"montant":"1500"}"#,
         rend: "phrase (le montant noté)",
-        refus: &[MANQUE, OPERATION],
         acte: Acte::Ecrit,
         phrase: 0,
         // La carte d'un engagement qu'on modifie la rend en geste, quand sa paie baisse ; la note se lit et se retire
@@ -65,7 +61,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeTropPercuPasVerse::CHARGE,
         exemple: r#"{"mois":"2026-11","engagement":{"engagement":{"annee":2026,"rang":6},"mois":"2026-11","sorte":"engagement"}}"#,
         rend: "phrase (ce qui est noté)",
-        refus: &[MANQUE, OPERATION],
         acte: Acte::Ecrit,
         phrase: 0,
         // La carte la rend en geste à côté de « Oui, déjà versé… », et la question disparaît.
@@ -77,7 +72,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeTropPercuDejaVerseOublier::CHARGE,
         exemple: r#"{"mois":"2026-11","engagement":{"engagement":{"annee":2026,"rang":6},"mois":"2026-11","sorte":"engagement"}}"#,
         rend: "phrase (ce qui est retiré)",
-        refus: &[MANQUE, OPERATION],
         acte: Acte::Ecrit,
         phrase: 0,
         // `historique-ecran` la rend en geste sur chaque montant noté.
@@ -132,13 +126,6 @@ pub(crate) struct ChargeDeLaCarteVersee {
     engagement: AdresseDeLaCarte,
 }
 
-/// Ce que sa boite montre d'abord : ce que versait la paie d'avant.
-#[derive(Debug, Clone, Serialize)]
-pub(crate) struct ValeursDuVerse {
-    #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::serialize")]
-    montant: Montant,
-}
-
 charge! {
     /// La charge de `trop-percu-deja-verse-oublier` : le montant note, par sa paie.
     #[derive(Debug, Serialize)]
@@ -156,31 +143,13 @@ pub(crate) enum ChargeDeLEncart {
     DejaVerse(ChargeDeLaCarteVersee),
 }
 
-/// Ce que ses cases montrent d'abord.
-#[derive(Debug, Clone, Serialize)]
-#[serde(untagged)]
-pub(crate) enum ValeursDeLEncart {
-    Rembourse(ValeursDuRemboursement),
-    DejaVerse(ValeursDuVerse),
-    /// Un geste sans case.
-    Rien(SansCharge),
-}
-
 /// A qui le geste « Remboursé le… » note son remboursement.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct ChargeDuSalarie {
     salarie: IdSalarie,
 }
 
-/// Ce que la boite de « Remboursé le… » montre d'abord : aujourd'hui, et ce qui reste a rendre.
-#[derive(Debug, Clone, Serialize)]
-pub(crate) struct ValeursDuRemboursement {
-    le: Jour,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::serialize")]
-    montant: Montant,
-}
-
-pub(crate) type GesteRembourse = GesteDeRoute<ChargeDuSalarie, ValeursDuRemboursement, SansCharge>;
+pub(crate) type GesteRembourse = GesteDeRoute<ChargeDuSalarie>;
 
 const REMBOURSE_LE: Affiche = Affiche::new("Remboursé le…");
 const NOTER: Affiche = Affiche::new("Noter");
@@ -190,14 +159,8 @@ const PAS_ENCORE_VERSE: Affiche = Affiche::new("Non, pas encore versé");
 
 /// Le geste « Remboursé le… » du salarie `salarie`, qui propose `reste`.
 fn rembourse_le(ctx: &Contexte, salarie: &IdSalarie, reste: Montant) -> GesteRembourse {
-    GesteDeRoute::avec_cases(
-        Route::TropPercuRembourse,
-        ChargeDuSalarie { salarie: salarie.clone() },
-        REMBOURSE_LE,
-        vec![cle!(ChargeTropPercuRembourse, le), cle!(ChargeTropPercuRembourse, montant)],
-        ValeursDuRemboursement { le: ctx.aujourdhui, montant: reste },
-        SansCharge {},
-    )
+    GesteDeRoute::de(Route::TropPercuRembourse, ChargeDuSalarie { salarie: salarie.clone() }, REMBOURSE_LE)
+        .saisissant(vec![case!(ChargeTropPercuRembourse, le).valant(&ctx.aujourdhui), case!(ChargeTropPercuRembourse, montant).chiffree(Some(reste))])
     .parti_par(NOTER)
 }
 
@@ -230,7 +193,7 @@ pub(crate) struct TropPercuDeLaCarte {
     phrase: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     retenir: Option<crate::mois::GesteSurLesLignes>,
-    gestes: Vec<GesteDeRoute<ChargeDeLEncart, ValeursDeLEncart, SansCharge>>,
+    gestes: Vec<GesteDeRoute<ChargeDeLEncart>>,
 }
 
 /// L'encart du trop-percu sur la carte de la paie `p` de `mois` ; `None` : son salarie ne doit rien. Ce qui ne
@@ -270,7 +233,7 @@ fn de_la_carte(
         return Ok((concernee && reste > Montant::ZERO).then(|| TropPercuDeLaCarte {
             phrase: format!("Trop-perçu ({}) : il reste {} à rendre.", origines(&t.origines), euros(reste)),
             retenir: None,
-            gestes: vec![rembourse_le(ctx, salarie, reste).parmi(ChargeDeLEncart::Rembourse, ValeursDeLEncart::Rembourse, |c| c)],
+            gestes: vec![rembourse_le(ctx, salarie, reste).parmi(ChargeDeLEncart::Rembourse)],
         }));
     }
     // Une paie deja declaree, ou notee deja versee, est deja partie : on n'y retient plus rien.
@@ -316,7 +279,7 @@ fn de_la_carte(
         Some(m) => Some(crate::mois::GesteSurLesLignes::retenir_le_trop_percu(ctx, mois, m)?),
         None => None,
     };
-    let gestes = if apres > Montant::ZERO { vec![rembourse_le(ctx, salarie, apres).parmi(ChargeDeLEncart::Rembourse, ValeursDeLEncart::Rembourse, |c| c)] } else { Vec::new() };
+    let gestes = if apres > Montant::ZERO { vec![rembourse_le(ctx, salarie, apres).parmi(ChargeDeLEncart::Rembourse)] } else { Vec::new() };
     Ok(Some(TropPercuDeLaCarte { phrase, retenir, gestes }))
 }
 
@@ -357,16 +320,10 @@ pub(crate) fn de_la_carte_validee(ctx: &Contexte, compagnie: &VariablesDeLaCompa
 /// La question, et ses deux reponses : `avant` est deja parti (la boite propose ce montant), ou pas encore.
 fn question(mois: Mois, id: &AdresseDeLaCarte, avant: Montant, phrase: String) -> TropPercuDeLaCarte {
     let charge = || ChargeDeLEncart::DejaVerse(ChargeDeLaCarteVersee { mois, engagement: id.clone() });
-    let oui = GesteDeRoute::avec_cases(
-        Route::TropPercuDejaVerse,
-        charge(),
-        DEJA_VERSE,
-        vec![cle!(ChargeTropPercuDejaVerse, montant)],
-        ValeursDeLEncart::DejaVerse(ValeursDuVerse { montant: avant }),
-        SansCharge {},
-    )
+    let oui = GesteDeRoute::de(Route::TropPercuDejaVerse, charge(), DEJA_VERSE)
+        .saisissant(vec![case!(ChargeTropPercuDejaVerse, montant).chiffree(Some(avant))])
     .parti_par(NOTER);
-    let non = GesteDeRoute::avec_cases(Route::TropPercuPasVerse, charge(), PAS_ENCORE_VERSE, Vec::new(), ValeursDeLEncart::Rien(SansCharge {}), SansCharge {});
+    let non = GesteDeRoute::de(Route::TropPercuPasVerse, charge(), PAS_ENCORE_VERSE);
     TropPercuDeLaCarte { phrase, retenir: None, gestes: vec![oui, non] }
 }
 
@@ -450,8 +407,8 @@ pub(crate) struct TropPercuDeLHistorique {
     pub(crate) dit: String,
     pub(crate) pastille: Option<socle::ecran::Pastille>,
     pub(crate) geste: Option<GesteRembourse>,
-    pub(crate) rembourses: Vec<(String, GesteDeRoute<ChargeTropPercuOublier, SansCharge, SansCharge>)>,
-    pub(crate) deja_verses: Vec<(String, Option<GesteDeRoute<ChargeTropPercuDejaVerseOublier, SansCharge, SansCharge>>)>,
+    pub(crate) rembourses: Vec<(String, GesteDeRoute<ChargeTropPercuOublier>)>,
+    pub(crate) deja_verses: Vec<(String, Option<GesteDeRoute<ChargeTropPercuDejaVerseOublier>>)>,
 }
 
 /// Les trop-percus de la compagnie, tels que l'Historique les montre, et ce qui ne s'en est pas lu.
@@ -493,7 +450,7 @@ fn en_rangs(ctx: &Contexte, t: &TropPercu) -> TropPercuDeLHistorique {
             .iter()
             .map(|(d, trop)| {
                 let charge = ChargeTropPercuDejaVerseOublier { mois: d.mois, engagement: AdresseDeLaCarte { engagement: d.engagement, mois: d.mois, sorte: SorteDeCarte::Engagement } };
-                let geste = GesteDeRoute::avec_cases(Route::TropPercuDejaVerseOublier, charge, RETIRER, Vec::new(), SansCharge {}, SansCharge {});
+                let geste = GesteDeRoute::de(Route::TropPercuDejaVerseOublier, charge, RETIRER);
                 (format!("Déjà versé pour {} : {}", d.mois.libelle(Graphie::Accentuee), euros(d.montant)), trop.is_some_and(|m| t.se_retire(m)).then_some(geste))
             })
             .collect(),
@@ -502,7 +459,7 @@ fn en_rangs(ctx: &Contexte, t: &TropPercu) -> TropPercuDeLHistorique {
             .iter()
             .map(|r| {
                 let charge = ChargeTropPercuOublier { salarie: r.salarie.clone().into(), le: r.le, montant: r.montant };
-                (format!("Remboursé le {} : {}", r.le.jj_mm_aaaa(), euros(r.montant)), GesteDeRoute::avec_cases(Route::TropPercuOublier, charge, RETIRER, Vec::new(), SansCharge {}, SansCharge {}))
+                (format!("Remboursé le {} : {}", r.le.jj_mm_aaaa(), euros(r.montant)), GesteDeRoute::de(Route::TropPercuOublier, charge, RETIRER))
             })
             .collect(),
     }
@@ -515,8 +472,8 @@ struct Note {
 }
 
 impl Dite for Note {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 

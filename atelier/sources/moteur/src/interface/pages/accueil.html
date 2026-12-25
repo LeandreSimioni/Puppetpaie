@@ -16,6 +16,7 @@
   .dit.erreur { color:var(--texte); background:var(--erreur-champ); padding:calc(var(--pas) / 2) var(--pas); border-radius:var(--rayon); }
   /* Ce qu'une tuile ouvre a cote (« Ajouter une compagnie ») : sous les tuiles, comme la fiche sous sa liste. */
   .ajout { max-width:680px; margin:calc(4 * var(--pas)) auto 0; }
+  .ajout:has([data-annuler]) > .actions { display:none; }
 </style>
 <style>
   /* UNE FICTIVE QUI SE TELECHARGE (`fictives-telecharger`, `compagnie-remettre-a-zero`) : l'animation du logo avance
@@ -135,7 +136,7 @@
     barre.setAttribute("aria-valuenow", Math.round(100 * p));
     if (!a.fini) return;
     clearTimeout(attente);
-    if (a.apres === "ouvrir") return;
+    if (a.page_ensuite === "ouvrir") return;
     telechargement.classList.remove("vu");
     await Promise.allSettled(telechargement.getAnimations().map((fondu) => fondu.finished));
     telechargement.hidden = true;
@@ -145,7 +146,7 @@
   const CATALOGUE_LU = PLAN_LU.catch((e) => dire(e.message, "erreur"));
   /* L'ECRAN DE L'ACCUEIL, celui que rend la route de sa place, pose par le dessinateur du logiciel : les tuiles (ce qu'une
      tuile ouvre a cote, le « + », se pose dessous, `quandOuvre` ; ce qui suit l'avancement d'un geste, `quandAvance`), et ce
-     qui s'ouvre au pied (`au_pied` : le logiciel sur ce poste, les conditions d'utilisation), en boite. */
+     qui parle du logiciel lui-meme (`sur_le_logiciel`), en liens au pied de la page, qui s'ouvrent en boite. */
   (function () {
     const tuiles = document.getElementById("les-compagnies");
     const ajout = document.getElementById("ajout");
@@ -158,29 +159,31 @@
     // Un ecran dont la route s'ouvre en boite s'y ouvre ; refermee apres une ecriture, l'accueil se relit.
     const enBoite = (o) => ouvrirLEcranEnBoite({ route: o.route, charge: o.charge }, { quandFermee: (ecrit) => { if (ecrit) relireLAccueil(); } });
     tuiles.quandPose = (r) => {
-      liens.replaceChildren(...(r.au_pied || []).map((o) => {
+      liens.replaceChildren(...(r.sur_le_logiciel || []).map((o) => {
         const b = document.createElement("button");
         b.type = "button";
         b.className = "lien";
-        b.textContent = o.dit;
+        b.textContent = o.libelle;
         b.onclick = () => enBoite(o);
         return b;
       }));
     };
     tuiles.quandOuvre = async (o) => {
       if (CATALOGUE[o.route].affichage === "boite") return enBoite(o);
-      document.getElementById("ajout-titre").textContent = o.dit;
+      document.getElementById("ajout-titre").textContent = o.libelle;
       ajout.hidden = false;
       // L'écran se lit avec la charge que la tuile lui donne.
       ajoutEcran.lectures = { [o.route]: o.charge || {} };
       await dessinerLEcranRendu(ajoutEcran, CATALOGUE[o.route]);
       ajout.scrollIntoView({ block: "nearest" });
     };
-    document.getElementById("ajout-fermer").onclick = async () => {
-      if (!(await quitterLEcran(ajoutEcran))) return;
+    const fermerLAjout = () => {
       ajout.hidden = true;
       oublierLEcranRendu(ajoutEcran);
     };
+    // « Annuler » de l'écran le ferme ; un écran qui n'en a pas (rien à remplir encore) a « Fermer ».
+    ajoutEcran.refermer = fermerLAjout;
+    document.getElementById("ajout-fermer").onclick = async () => { if (await quitterLEcran(ajoutEcran)) fermerLAjout(); };
     // Échap ferme le « + » comme « Fermer » (une boîte ouverte dessus se ferme d'abord, elle seule).
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && !ajout.hidden && !document.querySelector(".voile:not([hidden]):not(.cachee), .liste-ouverte")) document.getElementById("ajout-fermer").click();

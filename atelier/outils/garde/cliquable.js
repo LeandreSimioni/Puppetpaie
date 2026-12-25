@@ -132,21 +132,25 @@ const PIECES = [
   ["onglet", ".onglets button"],
   ["page du menu", ".menu-configuration > button"],
   ["partie d'une page", "#menu-categories > button"],
-  ["choix d'un menu", ".menu-ligne button, .menu-imprevu button"],
+  ["choix d'un menu", ".menu button"],
   ["lien", ".lien, button.signaler, .montant-vise, a"],
   ["flèche du mois", ".choix-mois-pas"],
   ["nom du mois", ".choix-mois-nom"],
   ["mois de l'année", ".choix-mois-douze button"],
   ["jour du calendrier", ".cal button"],
-  ["bouton de la fenêtre", ".fenetre-boutons button, .retour-accueil, .reduire"],
+  ["bouton de la fenêtre", ".fenetre-boutons button, .retour-accueil"],
   ["tuile", ".tuile[data-tuile]"],
   ["fil : message", ".fil-message"],
   ["fil : réponse", ".fil-reponse:not(.attente)"],
   ["fil : en attente", ".fil-reponse.attente"],
   ["pastille", ".pastille"],
   ["croix d'une boîte", ".boite .croix"],
-  ["croix d'une rangée", ".croix"],
+  ["croix d'une rangée", ".croix, .enlever"],
   ["recul d'une boîte", ".recul"],
+  ["réduire une boîte", ".reduire"],
+  ["signe seul", ".geste-icone"],
+  ["case des archives", "button.archives"],
+  ["place où l'on dépose", "button.depot"],
   ["coulisses", ".copie-dev"],
   ["petit bouton", "button.petit"],
   ["bouton", "button"],
@@ -157,6 +161,8 @@ const PIECES = [
   ["titre d'un groupe du menu", ".menu-configuration h3"],
   ["titre d'une page de la Configuration", ".fiche-ouverte section > h2"],
   ["titre d'un bloc d'une page de la Configuration", "#vue-configuration .fiche-cases > .bloc-titre"],
+  ["nom de la page", ".nom-de-page"],
+  ["titre d'une boîte", ".boite > h3"],
   ["titre de partie", "h2, h3"],
   ["tableau d'un texte", ".c-tableau th"],
   ["tête de colonne", "th"],
@@ -164,7 +170,7 @@ const PIECES = [
 const SANS_MESURE = new Set(["lien"]);
 
 /** Dans la page : chaque pièce visible et sa forme mesurée, [pièce, forme, où] ; et chaque coche qui n'a pas sa taille
- *  (la hauteur des majuscules à côté d'une ligne, 1,5 fois son texte devant une rangée d'une liste où l'on choisit). */
+ *  (la hauteur des majuscules à côté d'une ligne, un peu plus que son texte devant un rang ou dans une liste de coches). */
 function piecesVues([racine, pieces, sansMesure]) {
   const r = document.querySelector(racine) || document.body;
   const dire = (e) => e.tagName.toLowerCase() + (e.id ? "#" + e.id : "") + (e.classList.length ? "." + [...e.classList].join(".") : "");
@@ -192,10 +198,10 @@ function piecesVues([racine, pieces, sansMesure]) {
     }
     if (e.matches("input[type=checkbox]")) {
       const st = getComputedStyle(e);
-      // Petite : la hauteur des majuscules de son texte (`1cap`) ; grande : 1,5 fois son texte.
+      // Petite : la hauteur des majuscules de son texte (`1cap`) ; devant un rang ou dans une liste de coches : 1,05 fois son texte.
       const sonde = document.createElement("span"); sonde.style.cssText = "position:absolute;height:1cap;width:0;font:inherit";
       e.parentElement.appendChild(sonde); const cap = sonde.getBoundingClientRect().height; sonde.remove();
-      const [voulu, dit] = e.closest(".liste-choix .choix") ? [1.5 * parseFloat(st.fontSize), "1,5 fois son texte"] : [cap, "la hauteur de ses majuscules"];
+      const [voulu, dit] = e.matches(":is(.rang, .rang-papier, .coches > .case) > input") ? [1.05 * parseFloat(getComputedStyle(document.body).fontSize), "1,05 fois son texte"] : [cap, "la hauteur de ses majuscules"];
       if (Math.abs(parseFloat(st.height) - voulu) > 0.3) coches.push(`coche de ${parseFloat(st.height)} px au lieu de ${dit} (${dire(e)})`);
       continue;
     }
@@ -352,17 +358,17 @@ async function principal() {
       await page.waitForSelector("#message", { state: "hidden", timeout: 8000 })
         .catch(() => fautes.push(`Onglet ${vue} : la ligne du message reste à l'écran`));
       await regarde(`Onglet ${vue}`);
-      const places = await page.$$eval(`#vue-${vue} [data-place]`, (b) => b.map((x) => ({ place: x.dataset.place, fiche: x.dataset.fiche, route: x.dataset.route || null })))
+      const places = await page.$$eval(`#vue-${vue} [data-place]`, (b) => b.map((x) => ({ place: x.dataset.place, fiche: x.dataset.fiche })))
         .catch(() => []);
       for (const p of places) {
         const porte = page.locator(`[data-fiche="${p.fiche}"][data-place="${p.place}"]`).first();
         await porte.click({ timeout: 2000 }).catch((e) => fautes.push(`${p.place} : sa porte ne se clique pas (${e.message.split("\n")[0]})`));
-        if (p.route) vues.add(p.route);
         // Une route `rendu` n'a pas de porte à son nom : la page la trouve par sa place (`js/avance.js`).
-        for (const f of plan.filter((f) => f.affichage === "rendu" && f.ecran === p.place)) vues.add(f.nom);
+        const rendues = plan.filter((f) => f.affichage === "rendu" && f.ecran === p.place);
+        for (const f of rendues) vues.add(f.nom);
         await regarde(p.place);
         // Un écran avancé ne cache rien une seconde fois : chaque geste s'y voit.
-        if (plan.some((f) => f.nom === p.route && f.avance) && await page.locator(`#vue-${vue} details.ligne-avance:visible`).count()) {
+        if (rendues.some((f) => f.avance) && await page.locator(`#vue-${vue} details.ligne-avance:visible`).count()) {
           fautes.push(`${p.place} : un écran avancé cache encore des gestes sous « Avancé »`);
         }
         await lecturesDeLaPlace(page, `#vue-${vue}`, p.place, porte, actes, appels, fautes);

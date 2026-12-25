@@ -193,7 +193,7 @@ function enteteGestes() {
 
 /** Ce sur quoi on a cliqué : la balise, l'identifiant, la classe, le texte lisible, l'écran ouvert. */
 function cibleDuClic(el) {
-  const c = el.closest("button, a, summary, label, select, input, textarea, [role=button], [data-vue], .carte, .choix, tr, li") || el;
+  const c = el.closest("button, a, summary, label, select, input, textarea, [role=button], [data-vue], .carte, tr, li") || el;
   // Un élément SVG n'a ni `title` ni `innerText` : son `textContent`, que tout élément a.
   const texte = String(c.getAttribute("aria-label") || c.title || c.textContent).replace(/\s+/g, " ").trim();
   const etiquette = c.closest("label");
@@ -457,7 +457,8 @@ async function fenetre(geste, ...args) {
 async function ouvrirEtDire(chemin, quoi = "", creer = false) {
   try {
     const r = await fenetre("ouvrir", chemin, creer);
-    dire([quoi, r.phrase].filter(Boolean).join(" "), quoi ? "envoye" : undefined);
+    const dit = [quoi, r.phrase].filter(Boolean).join(" ");
+    if (dit) dire(dit);
     if (r.pdf) await montrerUnPdf(Uint8Array.from(atob(r.pdf.octets), (c) => c.charCodeAt(0)).buffer, r.pdf.nom);
   } catch (e) { dire(e, "erreur"); }
 }
@@ -473,18 +474,11 @@ function dire(quoi, type) {
   // Le refus d'un envoi d'une fictive ajoutée est déjà dans sa boîte (`montrerEnvoiRefuse`).
   if (ton === "erreur" && ENVOI_REFUSE_MONTRE !== null && texte === ENVOI_REFUSE_MONTRE) return;
   if (unRefus && refusDe(quoi).en_boite) { montrerLeRefus(quoi); return; }
+  // Un geste qui ouvre une lecture n'a rien fait à dire : l'écran se montre, le message reste.
+  if (!unRefus && !texte) return;
   const el = document.getElementById("message");
   if (unRefus) el.innerHTML = htmlDuRefus(quoi);
   else el.innerHTML = enPhrase(texte);
-  poserLeMessage(el, ton);
-}
-
-/** DIRE DES AVIS (`AvisVu`, ou une phrase seule) sur la même ligne que `dire`, séparés par « · » : chacun sa phrase, et
- *  son lien à part quand le moteur en rend un, qui s'ouvre à côté. */
-function direLesAvis(avis, type) {
-  const ton = type in TON_DE_COULEUR ? TON_DE_COULEUR[type] : type;
-  const el = document.getElementById("message");
-  el.innerHTML = avis.map((a) => typeof a === "string" ? enPhrase(a) : avisAvecLien(a)).join("  ·  ");
   poserLeMessage(el, ton);
 }
 

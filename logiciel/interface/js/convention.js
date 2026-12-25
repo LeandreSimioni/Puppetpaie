@@ -46,15 +46,17 @@ function blocsDeConvention(blocs, chemin) {
 /** Un lien vers un article : l'adresse de sa page, que la route rend. */
 const lienDeConvention = (l, classe) => `<a class="${classe}" href="${echapper(l.adresse)}">${echapper(l.libelle)}</a>`;
 
-/** Les éléments du plan : chaque section dépliable, ouverte quand elle porte l'article ouvert ; chaque article, un lien. */
+/** Un titre du plan (un texte, une section) : déplié quand il porte l'article ouvert, sinon un lien vers son premier article. */
+function titreDuPlan(x, classe) {
+  const titre = `${echapper(x.titre)}${x.dit ? `<small>${echapper(x.dit)}</small>` : ""}`;
+  if (!x.contenu) return `<a class="${classe} c-ferme" href="${echapper(x.adresse)}">${titre}</a>`;
+  return `<details class="${classe}" open><summary>${titre}</summary>${planDeConvention(x.contenu)}</details>`;
+}
+
+/** Les éléments du plan : chaque section, un titre ; chaque article, un lien. */
 function planDeConvention(elements) {
-  return elements.map((x) => {
-    if (x.section) {
-      return `<details class="c-section"${x.section.ouvert ? " open" : ""}><summary>${echapper(x.section.titre)}</summary>`
-        + `${planDeConvention(x.section.contenu)}</details>`;
-    }
-    return lienDeConvention(x.article, `c-article${x.article.ouvert === "ici" ? " ici" : ""}`);
-  }).join("");
+  return elements.map((x) => (x.section ? titreDuPlan(x.section, "c-section")
+    : lienDeConvention(x.article, `c-article${x.article.ouvert === "ici" ? " ici" : ""}`))).join("");
 }
 
 /** LA RECHERCHE, telle que la route la rend (`recherche`) : sa case, qui envoie les mots à la page de la convention
@@ -70,9 +72,8 @@ function rechercheDeConvention(r) {
 
 /** LE TEXTE D'UNE CONVENTION, tel que la route le rend : le plan à gauche, l'article ouvert au centre, et ses liens. */
 function dessinerLaConvention(c) {
-  const plan = c.plan.map((r) => `<div class="c-rubrique"><b>${echapper(r.titre)}</b>${r.textes.map((t) =>
-    `<details class="c-texte"${t.ouvert ? " open" : ""}><summary>${echapper(t.titre)}${t.dit ? `<small>${echapper(t.dit)}</small>` : ""}</summary>`
-    + `${planDeConvention(t.contenu)}</details>`).join("")}</div>`).join("");
+  const plan = c.plan.map((r) => `<div class="c-rubrique">${r.contenu ? `<b>${echapper(r.titre)}</b>${r.contenu.map((t) => titreDuPlan(t, "c-texte")).join("")}`
+    : `<b><a class="c-ferme" href="${echapper(r.adresse)}">${echapper(r.titre)}</a></b>`}</div>`).join("");
   const a = c.article;
   const voisin = (l) => (l ? lienDeConvention(l, "c-voisin") : "<span></span>");
   return `<div class="convention">

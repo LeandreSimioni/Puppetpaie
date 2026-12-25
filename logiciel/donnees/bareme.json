@@ -13597,7 +13597,7 @@
       "depuis": "2025-01-01",
       "valeur": {
     "1285": {
-      "libelle": "Entreprises artistiques et culturelles (CCNEAC) -- le secteur subventionné",
+      "libelle": "Entreprises artistiques et culturelles (CCNEAC), secteur subventionné",
       "applicable": true,
       "bareme": {
         "tarifs_conventionnels": {
@@ -14056,7 +14056,7 @@
       "depuis": "2026-01-01",
       "valeur": {
     "1285": {
-      "libelle": "Entreprises artistiques et culturelles (CCNEAC) -- le secteur subventionné",
+      "libelle": "Entreprises artistiques et culturelles (CCNEAC), secteur subventionné",
       "applicable": true,
       "bareme": {
         "tarifs_conventionnels": {
@@ -14605,7 +14605,7 @@
       "note": "RELEVEE le 27/09/2026 sur la base KALI (IDCC 1922 : CCN du 11/04/1996, accord du 17/12/2015 sante et prevoyance et ses avenants). Ce que la 1922 change au socle : (1) la rubrique `ccn` disparait -- le paritarisme est annuel (`hors_bulletin`) ; (2) RIEN pour les intermittents : l'accord de 2015 (article 3) exclut << les salaries intermittents [...] couverts dans le cadre de l'accord interbranches du 20 decembre 2006 >> ; (3) RIEN dans `autres_1`."
     },
     "2121": {
-      "libelle": "Édition -- l'édition phonographique seule (annexe IX, ex-2770)",
+      "libelle": "Édition, édition phonographique seule (annexe IX, ex-2770)",
       "hors_bulletin": {
         "financement_paritarisme": {
           "taux": 0.07,

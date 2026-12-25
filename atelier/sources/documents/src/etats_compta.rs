@@ -1588,12 +1588,8 @@ pub fn provision_conges(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             charges_dites += c;
         }
         let fiche = ctx.fiche_lue(&cle)?;
-        let nom = fiche.nom.exigee(&fiche, droit::fiche::CaseSalarie::Nom)?;
         let mut l = Ligne::nouvelle();
-        l.t(C::Salarie, match fiche.prenom.portee() {
-            Some(prenom) => format!("{} {}", nom, prenom),
-            None => nom.to_string(),
-        });
+        l.t(C::Salarie, crate::tableaux_export::qui(fiche)?);
         l.ot(C::Contrat, contrat).t(C::Nature, nature);
         l.grandeur(C::Report, cpt.report_restant.au_demi_superieur()).grandeur(C::Acquis, cpt.acquis.au_demi_superieur());
         l.grandeur(C::Pris, cpt.pris.au_demi_superieur()).grandeur(C::Solde, cpt.solde.au_demi_superieur());
@@ -1761,7 +1757,7 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                 ecartees = true;
                 avert.push(format!(
                     "{}, {} : les pièces importées ne disent pas son salaire brut ; cette paie n'est pas comptée ci-dessous ({}).",
-                    crate::tableaux_export::qui_souple(pa.salarie()),
+                    ctx.nomme(&pa.salarie().id),
                     m,
                     engagement::importe::OU_DONNER_LE_BRUT
                 ));
@@ -1782,7 +1778,7 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     }
     let (s1, s2) = (ts.seuil_1, ts.seuil_2);
     let mut rangs: Vec<&String> = ordre.iter().collect();
-    rangs.sort_by(|a, b| par[*a].0.cmp(&par[*b].0));
+    rangs.sort_by_cached_key(|cle| crate::tableaux_export::au_rang(&par[*cle].0));
     let mut lignes = Vec::new();
     let mut brute = zero;
     for cle in rangs {

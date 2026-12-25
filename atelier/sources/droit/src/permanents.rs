@@ -954,7 +954,7 @@ pub struct SalaireDeReference {
     pub moyenne_12_mois: Montant,
     pub tiers_3_mois: Montant,
     pub retenu: Montant,
-    /// `moyenne_12_mois` ou `tiers_3_mois`.
+    /// Laquelle des deux, telle que la phrase la dit.
     pub regle: &'static str,
 }
 
@@ -1113,7 +1113,7 @@ pub fn salaire_de_reference(mois: &[BrutDuMoisDeReference]) -> R<SalaireDeRefere
         moyenne_12_mois: moyenne,
         tiers_3_mois: tiers,
         retenu: moyenne.max(tiers),
-        regle: if moyenne >= tiers { "moyenne_12_mois" } else { "tiers_3_mois" },
+        regle: if moyenne >= tiers { "la moyenne des douze derniers mois" } else { "le tiers des trois derniers mois" },
     })
 }
 
@@ -1230,7 +1230,7 @@ pub fn code_52_permis(code: Option<crate::type_de_prime::TypeDePrime>, motif_rup
         return Ok(None);
     }
     Ok(Some(format!(
-        "{} ({}) n'est permis qu'avec les motifs de rupture {}, et celui-ci est {} -- {} du cahier technique.",
+        "{} ({}) n'est permis qu'avec les motifs de rupture {}, et celui-ci est {} — {} du cahier technique.",
         code,
         dit.libelle,
         dit.motifs.iter().map(|m| m.code()).collect::<Vec<_>>().join(", "),

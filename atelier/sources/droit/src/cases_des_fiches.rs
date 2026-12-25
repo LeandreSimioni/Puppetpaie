@@ -332,7 +332,11 @@ pub struct Champ {
     pub libelle: String,
     /// Ce que la table dit de plus d'un texte libre (`texte`).
     pub texte: Option<SorteDeTexte>,
+    /// CE QUE LA CASE DEMANDE, en une phrase courte, au survol : toute reponse la porte.
     pub aide: String,
+    /// CE QU'IL Y A DE PLUS A SAVOIR (la regle, l'exemple, ses cas) : le « i » de la case, lu a la demande (la route
+    /// `explication`) ; absent : l'aide dit tout.
+    pub i: Option<String>,
     pub longueur: Option<usize>,
     pub exemple: String,
     pub choix: Vec<String>,
@@ -392,13 +396,13 @@ pub struct Case {
     pub declaree: Option<Declaree>,
     pub ecran: bool,
     pub aide: Option<String>,
+    /// Son « i », comme celui d'un champ (`Champ::i`).
+    pub i: Option<String>,
     pub exemple: Option<String>,
     pub derive_de: Option<Chemin>,
     pub exige_par: Option<Vec<ActeExigeant>>,
     pub choix: Option<Vec<String>>,
     pub libelles: Option<Libelles>,
-    /// Les choix se montrent en boutons a cocher, chacun une phrase entiere (`boutons`).
-    pub boutons: Option<bool>,
     /// La case ne se montre que si la configuration le dit (`si_configuration` : un drapeau de la route `etat`).
     pub si_configuration: Option<String>,
     /// La case ne se montre que si les autres cases de sa structure le disent (`si`, la forme d'une condition : chaque
@@ -581,7 +585,6 @@ impl Case {
             exige_par: self.exige_par.as_deref(),
             bloque: self.exige_par.as_deref().and_then(actes_en_clair),
             libelles: self.libelles.as_ref(),
-            boutons: self.boutons,
             si_configuration: self.si_configuration.as_deref(),
             si: self.si.as_ref(),
         }
@@ -660,8 +663,6 @@ pub struct DescriptionDeCase<'a> {
     pub bloque: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub libelles: Option<&'a Libelles>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub boutons: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub si_configuration: Option<&'a str>,
     #[serde(skip_serializing_if = "Option::is_none")]

@@ -688,7 +688,8 @@ impl Carte {
 }
 
 /// Des conges pris dans le mois, d'un jour a l'autre (AAAA-MM-JJ). La page envoie une ligne commencee telle quelle, le
-/// jour qu'elle ne dit pas encore `null` : le calcul le refuse en le nommant (`CongePris::jours`).
+/// jour qu'elle ne dit pas encore `null` : le calcul refuse un conge sans ses deux jours, ou qui sort du mois
+/// (`CongePris::jours`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CongePris {
@@ -697,10 +698,25 @@ pub struct CongePris {
 }
 
 impl CongePris {
-    /// Sa periode, du premier au dernier jour, lus ; un jour qui n'est pas dit se refuse en se nommant.
-    pub fn jours(&self) -> R<socle::date::Periode> {
-        let lu = |x: Option<Jour>, cle: &str| x.ok_or_else(|| socle::echec::cle("Des congés pris disent leur premier et leur dernier jour.", cle));
-        socle::date::Periode::du_au(lu(self.debut, "debut")?, lu(self.fin, "fin")?)
+    /// Sa periode dans `mois`, du premier au dernier jour. Un jour qui n'est pas dit se refuse ; un jour d'un autre mois
+    /// aussi, car la carte de ce mois-la ne le retiendrait pas.
+    pub fn jours(&self, mois: socle::mois::Mois) -> R<socle::date::Periode> {
+        let refus = |phrase: String| socle::echec::cle(phrase, Champ::CongesPris.nom());
+        let (Some(debut), Some(fin)) = (self.debut, self.fin) else {
+            return Err(refus("Congés pris : saisissez le premier et le dernier jour.".to_string()));
+        };
+        if fin < debut {
+            return Err(refus(format!("Congés pris : le {} est avant le {}.", fin.jj_mm_aaaa(), debut.jj_mm_aaaa())));
+        }
+        if debut.mois_civil() != mois || fin.mois_civil() != mois {
+            return Err(refus(format!(
+                "Congés pris du {} au {} : ne saisissez ici que les jours {}, les autres sur la carte de leur mois.",
+                debut.jj_mm_aaaa(),
+                fin.jj_mm_aaaa(),
+                socle::texte::de(&mois.libelle(socle::mois::Graphie::Accentuee))
+            )));
+        }
+        socle::date::Periode::du_au(debut, fin)
     }
 }
 

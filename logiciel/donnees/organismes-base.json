@@ -386,7 +386,7 @@
           "quoi": "Prévoyance des permanents",
           "organisme": "P0983",
           "organisme_fixe": true,
-          "note": "Audiens designe par la branche (XII.2.3.2)."
+          "note": "Audiens est désigné par la branche (XII.2.3.2)."
         },
         {
           "cle": "sante_permanents",
@@ -396,7 +396,7 @@
           "quoi": "Frais de santé des permanents",
           "organisme": "P0983",
           "organisme_fixe": true,
-          "note": "Audiens designe par la branche (XII.2.3.2)."
+          "note": "Audiens est désigné par la branche (XII.2.3.2)."
         }
       ],
       "2412": [
@@ -408,7 +408,7 @@
           "quoi": "Prévoyance des permanents",
           "organisme": "P0983",
           "organisme_fixe": false,
-          "note": "Audiens designe par l'annexe (art. 7), designation exclue de l'extension : l'entreprise peut s'assurer ailleurs."
+          "note": "Audiens est désigné par l'annexe (art. 7), mais l'extension écarte cette désignation : l'entreprise peut s'assurer ailleurs."
         },
         {
           "cle": "sante_permanents",
@@ -418,7 +418,7 @@
           "quoi": "Frais de santé des permanents",
           "organisme": "P0983",
           "organisme_fixe": false,
-          "note": "Audiens designe par l'annexe (art. 7), designation exclue de l'extension : l'entreprise peut s'assurer ailleurs."
+          "note": "Audiens est désigné par l'annexe (art. 7), mais l'extension écarte cette désignation : l'entreprise peut s'assurer ailleurs."
         }
       ],
       "1922": [
@@ -430,7 +430,7 @@
           "quoi": "Prévoyance des permanents",
           "organisme": "P0983",
           "organisme_fixe": false,
-          "note": "Audiens et l'OCIRP RECOMMANDES (art. 11), pas designes."
+          "note": "Audiens et l'OCIRP sont recommandés (art. 11), pas imposés."
         },
         {
           "cle": "sante_permanents",
@@ -440,7 +440,7 @@
           "quoi": "Frais de santé des permanents",
           "organisme": "P0983",
           "organisme_fixe": false,
-          "note": "Audiens et l'OCIRP RECOMMANDES (art. 11), pas designes."
+          "note": "Audiens et l'OCIRP sont recommandés (art. 11), pas imposés."
         }
       ],
       "2121": [
@@ -452,7 +452,7 @@
           "quoi": "Prévoyance des permanents",
           "organisme": "P0983",
           "organisme_fixe": false,
-          "note": "Audiens Sante Prevoyance RECOMMANDE (art. 8), pas designe."
+          "note": "Audiens Santé Prévoyance est recommandé (art. 8), pas imposé."
         },
         {
           "cle": "sante_permanents",
@@ -462,7 +462,7 @@
           "quoi": "Frais de santé des permanents",
           "organisme": "P0983",
           "organisme_fixe": false,
-          "note": "Audiens Sante Prevoyance RECOMMANDE (art. 8), pas designe."
+          "note": "Audiens Santé Prévoyance est recommandé (art. 8), pas imposé."
         }
       ],
       "3252": [
@@ -473,7 +473,7 @@
           "beneficiaires": "permanents",
           "quoi": "Prévoyance des permanents",
           "organisme_fixe": false,
-          "note": "Aucun designe (8.4.2 B, 8.4.3 A) : dispositif de branche ou contrat d'entreprise equivalent."
+          "note": "Aucun organisme n'est imposé (8.4.2 B, 8.4.3 A) : le dispositif de la branche, ou un contrat d'entreprise équivalent."
         },
         {
           "cle": "sante_permanents",
@@ -482,7 +482,7 @@
           "beneficiaires": "permanents",
           "quoi": "Frais de santé des permanents",
           "organisme_fixe": false,
-          "note": "Aucun designe (8.4.2 B, 8.4.3 A) : dispositif de branche ou contrat d'entreprise equivalent."
+          "note": "Aucun organisme n'est imposé (8.4.2 B, 8.4.3 A) : le dispositif de la branche, ou un contrat d'entreprise équivalent."
         }
       ],
       "3241": [
@@ -493,7 +493,7 @@
           "beneficiaires": "permanents",
           "quoi": "Prévoyance des permanents",
           "organisme_fixe": false,
-          "note": "Aucun designe (art. 54.1) : au choix de l'entreprise."
+          "note": "Aucun organisme n'est imposé (art. 54.1) : au choix de l'entreprise."
         },
         {
           "cle": "sante_permanents",
@@ -502,7 +502,7 @@
           "beneficiaires": "permanents",
           "quoi": "Frais de santé des permanents",
           "organisme_fixe": false,
-          "note": "Aucun designe (art. 54.1) : au choix de l'entreprise."
+          "note": "Aucun organisme n'est imposé (art. 54.1) : au choix de l'entreprise."
         }
       ],
       "1790": [
@@ -513,7 +513,7 @@
           "beneficiaires": "permanents",
           "quoi": "Prévoyance des permanents",
           "organisme_fixe": false,
-          "note": "Libre (avenant n. 68)."
+          "note": "Au choix de l'entreprise (avenant n° 68)."
         },
         {
           "cle": "sante_permanents",
@@ -522,7 +522,7 @@
           "beneficiaires": "permanents",
           "quoi": "Frais de santé des permanents",
           "organisme_fixe": false,
-          "note": "Libre (avenant n. 68)."
+          "note": "Au choix de l'entreprise (avenant n° 68)."
         }
       ],
       "1734": [
@@ -533,7 +533,7 @@
           "beneficiaires": "permanents",
           "quoi": "Prévoyance des permanents",
           "organisme_fixe": false,
-          "note": "Non releve dans prevoyance-conventionnelle-base.json : l'organisme se saisit, il ne se devine pas."
+          "note": "À saisir : l'organisme de votre contrat."
         },
         {
           "cle": "sante_permanents",
@@ -542,7 +542,7 @@
           "beneficiaires": "permanents",
           "quoi": "Frais de santé des permanents",
           "organisme_fixe": false,
-          "note": "Non releve dans prevoyance-conventionnelle-base.json : l'organisme se saisit, il ne se devine pas."
+          "note": "À saisir : l'organisme de votre contrat."
         }
       ]
     }

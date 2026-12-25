@@ -35,17 +35,15 @@ async function boiteSignalement() {
   let dessous = mettreDeCote();
   const rendreDessous = () => { const d = dessous; dessous = null; if (d) d(); };
   ouvrirBoite(`<div id="sg-boite">
-    ${croixDeLaBoite(r.fermer)}
+    ${croixDeLaBoite(r.fermer)}${boutonSigne("reduire", r.reduire, `id="sg-reduire"`)}
     <h3>${echapper(r.titre)}</h3>
-    <div id="sg-ecran"></div>
-    <div class="actions">
-      <button class="secondaire" id="sg-reduire">${echapper(r.reduire)}</button>
-    </div></div>`);
+    <div id="sg-ecran"></div></div>`, null, null);
   // Les éléments se tiennent par la boîte, pas par le document : réduite, elle est hors de la page, et ses gestes en
   // cours doivent la trouver. Ce qu'elle recouvrait figure sur la capture de l'écran, à sa place (`_dessous`).
   const boite = document.getElementById("sg-boite");
   boite._dessous = () => dessous && dessous.noeuds;
   const cible = boite.querySelector("#sg-ecran");
+  cible.enFenetre = true;
   const cases = () => cible.querySelector("[data-ecran-cases]");
   const premiere = () => { const t = cible.querySelector("textarea"); if (t) t.focus(); };
   // Chaque fois que l'écran se pose (l'ouverture, l'envoi) : le bouton du bandeau dit les réponses, et tant qu'un
@@ -81,7 +79,7 @@ async function boiteSignalement() {
       SIGNALEMENT_REDUIT = null;
       pastille.remove();
       dessous = mettreDeCote();
-      ouvrirBoite("");
+      ouvrirBoite("", null, null);
       document.getElementById("boite").appendChild(boite);
       surCetteBoite();
       premiere();
@@ -116,7 +114,7 @@ function brancherLesCaptures(x) {
   const dessiner = () => {
     vignettes.innerHTML = captures.map((c, i) => `
       <span class="sg-vignette"><img src="${c.donnees}" alt="Capture">
-        <button type="button" class="sg-retirer" data-i="${i}" title="${echapper(m.retirer)}">×</button></span>`).join("")
+        ${boutonSigne("enlever", m.retirer, `data-i="${i}"`, "sg-retirer")}</span>`).join("")
       + `<span class="sg-vignette sg-en-cours">${echapper(m.en_capture)}</span>`.repeat(enCours.size);
     vignettes.querySelectorAll(".sg-retirer").forEach((b) => {
       b.onclick = () => { captures.splice(+b.dataset.i, 1); dessiner(); changer(); };

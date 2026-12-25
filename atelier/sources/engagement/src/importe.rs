@@ -49,9 +49,6 @@ use socle::fichiers::NomDeFichier;
 use socle::mois::Mois;
 use socle::grandeurs::{sans_zero, Cachets, Heures, Jours, Montant, Taux};
 
-/// Dans un engagement importe : ce que l'import a lu de lui (`Pieces`).
-pub const IMPORTE: &str = "importe";
-
 /// L'ecran ou se dit ce que les pieces reprises taisent (Configuration, « Reprendre l'historique »).
 macro_rules! reprendre_l_historique {
     () => {

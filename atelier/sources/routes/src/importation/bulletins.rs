@@ -85,7 +85,7 @@ use engagement::etats::IdentiteDePaie;
 use socle::mois::Graphie;
 use import::reponse::{
     Attestant, BlocBulletins, BlocPieces, ChampDEcart, DitPar, Ecart, EcartPaie, EtatContrat, EtatFiche, EtatPaie, FicheImportee, FicheNonEcrite, FicheVisee, FichierVu, Importation, InfosPage, NonRepris, NonReprisVu,
-    DeuxBulletins, NumerosImprimes, Origine, PageVu, ParSort, PourLEditeur, Sort, Source, TriVu,
+    DeuxBulletins, NumerosImprimes, Origine, PageVu, PourLEditeur, Sort, Source, TriVu,
 };
 
 /// Ce que l'encart dit d'un import qui laisse des documents : ils restent, et la premiere ouverture d'une version neuve les
@@ -152,7 +152,7 @@ pub(crate) struct DossierLu {
 }
 
 /// `importation-apercu` sur la boite aux lettres `import/` (`crate::import::boite_d_import`) ; avec, quand rien ne dit
-/// laquelle des entreprises des pieces est la compagnie, celles qu'elle doit departager (« Reprendre » le lui demande).
+/// laquelle des entreprises des pieces est la compagnie, celles qu'elle doit departager (« Importer » le lui demande).
 pub(crate) fn apercu_dossier(ctx: &Contexte) -> R<(Importation, BTreeMap<droit::fiche::Siren, declarations::identite::EmployeurLu>)> {
     let dossier = &crate::import::boite_d_import(ctx)?;
     // Ce que l'import ferait des matricules (`importation::matricules`), face a ce qui est parti d'ici (le journal, lu
@@ -419,17 +419,7 @@ fn au_rang<X>(par_fichier: BTreeMap<usize, X>, rang: &HashMap<usize, usize>) -> 
 /// LES ENTREPRISES QUE PORTENT LES PIECES DU DOSSIER, pour la compagnie qui doit dire laquelle elle est (`routes::import`,
 /// le geste « Importer ») : la reference que l'import prendrait (`import::dsn_aem::siren_de_reference`), et chaque Siren
 /// que porte une DSN, une AEM, un bulletin ou un certificat, avec ce qu'une piece en imprime (raison sociale, Siret ; la
-/// premiere qui le dit). Le dossier se lit dans un dossier de travail efface avant de rendre.
-pub(crate) fn entreprises_du_dossier(ctx: &Contexte) -> R<(Option<droit::fiche::Siren>, BTreeMap<droit::fiche::Siren, declarations::identite::EmployeurLu>)> {
-    let dossier = crate::import::boite_d_import(ctx)?;
-    let travail = ri::dossier_de_travail();
-    match lire_les_pieces(ctx, &dossier, &travail).map(|p| entreprises_des_pieces(&ctx.entreprise, &p)) {
-        Ok(t) => disque::fichiers::effacer(&travail).map(|()| t),
-        Err(e) => Err(disque::fichiers::effacer_apres(e, &travail)),
-    }
-}
-
-/// La reference des pieces lues (`siren_de_reference`) et les entreprises qu'elles portent (`entreprises_du_dossier`).
+/// premiere qui le dit).
 fn entreprises_des_pieces(
     fiche: &ChampsEntreprise,
     p: &PiecesLues,
@@ -967,7 +957,7 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
             };
             // Les versements d'une personne mise de cote attendent la reponse a sa question d'identite.
             let attente = match ap.paies_en_question.get(nom.as_str()).copied() {
-                Some(k) if k > 0 => format!(" ; {} versement(s) d'une personne qui ressemble à une fiche sans numéro de sécurité sociale, repris après votre réponse", k),
+                Some(k) if k > 0 => format!(" ; {} d'une personne qui ressemble à une fiche sans numéro de sécurité sociale, repris après votre réponse", socle::ecran::compte(k, "versement", "versements")),
                 _ => String::new(),
             };
             if n == 0 && non_reprises.contains(nom.as_str()) && attente.is_empty() {
@@ -982,8 +972,8 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
             sorts_export.insert(*i, match (n, nouveaux) {
                 (0, _) if !attente.is_empty() => (Sort::Repris, format!("{} : aucun versement à reprendre maintenant{}", dsn, attente)),
                 (0, _) => (Sort::Repris, format!("{} : aucun versement à reprendre (DSN sans versement, ou remplacée par une DSN du même mois déposée après)", dsn)),
-                (n, 0) if attente.is_empty() => (Sort::DejaRepris, format!("{} : ses {} versement(s) sont déjà dans l'historique", dsn, n)),
-                (n, k) => (Sort::Repris, format!("{} : {} versement(s), dont {} à reprendre{}", dsn, n, k, attente)),
+                (n, 0) if attente.is_empty() => (Sort::DejaRepris, format!("{} : {}", dsn, socle::ecran::compte(n, "versement, déjà dans l'historique", "versements, déjà dans l'historique"))),
+                (n, k) => (Sort::Repris, format!("{} : {}, dont {} à reprendre{}", dsn, socle::ecran::compte(n, "versement", "versements"), k, attente)),
             });
         } else {
             let (mut n, mut nouveaux, mut sans, mut attendent) = (0usize, 0usize, 0usize, 0usize);
@@ -1016,8 +1006,8 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
             sorts_export.insert(*i, match (n, nouveaux) {
                 (0, _) if illisible => (Sort::NonReconnu, "AEM dont les enregistrements ne se lisent pas".to_string()),
                 (0, _) => (Sort::DejaRepris, "AEM : ses contrats attestés sont déjà dans un autre fichier du dossier".to_string()),
-                (n, 0) if sans == 0 && attendent == 0 => (Sort::DejaRepris, format!("AEM : ses {} contrat(s) attesté(s) sont déjà dans l'historique", n)),
-                (n, k) => (Sort::Repris, format!("AEM : {} contrat(s) attesté(s), dont {} nouveau(x){}", n, k, sans_txt)),
+                (n, 0) if sans == 0 && attendent == 0 => (Sort::DejaRepris, format!("AEM : {}", socle::ecran::compte(n, "contrat attesté, déjà dans l'historique", "contrats attestés, déjà dans l'historique"))),
+                (n, k) => (Sort::Repris, format!("AEM : {}, dont {}{}", socle::ecran::compte(n, "contrat attesté", "contrats attestés"), socle::ecran::compte(k, "nouveau", "nouveaux"), sans_txt)),
             });
         }
     }
@@ -1653,7 +1643,7 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
         let sort = if etat_paie == EtatPaie::Deja && etat_contrat != EtatContrat::Nouveau {
             Sort::DejaRepris
         } else if !inconnus.is_empty() {
-            phrases.push(format!("ligne(s) sans rubrique du catalogue, gardée(s) telle(s) quelle(s) : {}", inconnus.join(", ")));
+            phrases.push(format!("sans rubrique du catalogue, gardé tel quel : {}", inconnus.join(", ")));
             Sort::LibelleInconnu
         } else {
             Sort::Repris
@@ -1859,7 +1849,6 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
     // 9. Le compte rendu, fichier par fichier.
     let mut fichiers: Vec<FichierVu> = Vec::new();
     let mut copies: BTreeMap<usize, NomDeFichier> = BTreeMap::new();
-    let mut comptes = ParSort::a_zero();
     for (i, f) in tri.fichiers.iter().enumerate() {
         // Ce que le tri dit du fichier ; ce qu'il en dit sans raison, sa sorte.
         let tri_raison = match &f.raison {
@@ -1927,7 +1916,6 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
         if let Some(c) = &copie {
             copies.insert(i, c.clone());
         }
-        *comptes.de(sort) += 1;
         fichiers.push(FichierVu {
             chemin: f.chemin.clone(),
             sorte: f.sorte.nom(),
@@ -1945,11 +1933,8 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
         fichiers.iter().filter(|f| f.sort.non_repris()).map(|f| NonReprisVu { chemin: f.chemin.clone(), sort: f.sort, raison: f.raison.clone() }).collect();
     reponse.tri = TriVu {
         fichiers,
-        comptes,
-        total: tri.fichiers.len(),
         non_repris: (!non_repris.is_empty()).then_some(NonRepris { fichiers: non_repris, phrase: REESSAYER }),
         mises_de_cote: tri.mises_de_cote.iter().map(import::tri::MiseDeCote::dit).collect(),
-        dit: String::new(),
     };
     let pages_lues = PagesDUnFichier::ensemble(pages_des_fichiers.values());
     reponse.bulletins = BlocBulletins {
@@ -2001,14 +1986,14 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
     if bulletins_d_une_autre_convention > 0 {
         let reference: String = convention.iter().map(|c| format!(" ({})", c)).collect();
         reponse.avertissements.push(format!(
-            "{} bulletin(s) impriment une autre convention collective que celle de la compagnie{} : la fiche Employeur n'en porte qu'une, à vérifier ; le compte rendu dit lesquels, page par page.",
-            bulletins_d_une_autre_convention, reference
+            "{} une autre convention collective que celle de la compagnie{} : la fiche Employeur n'en porte qu'une, à vérifier ; le compte rendu dit lesquels, page par page.",
+            socle::ecran::compte(bulletins_d_une_autre_convention, "bulletin imprime", "bulletins impriment"), reference
         ));
     }
     if pages_incoherentes > 0 {
         reponse.avertissements.push(format!(
-            "{} bulletin(s) ne retombent pas sur leurs propres totaux (brut, net) : le bulletin fait foi, ses montants imprimés sont repris tels quels ; le compte rendu dit l'écart, page par page.",
-            pages_incoherentes
+            "{} pas sur les totaux imprimés (brut, net) : le bulletin fait foi, ses montants imprimés sont repris tels quels ; le compte rendu dit l'écart, page par page.",
+            socle::ecran::compte(pages_incoherentes, "bulletin ne retombe", "bulletins ne retombent")
         ));
     }
     // UN CONTRAT QUE LA DSN DECLARE SANS SES NETS (`routes::import::SansNets`) : son bulletin, lu ici ou deja
@@ -2641,8 +2626,7 @@ fn completer(ligne: &mut PaieVersee, b: &BulletinLu, lignes: Vec<engagement::imp
     ] {
         let Some(v) = v else { continue };
         if let Some(avant) = place.filter(|a| *a != v) {
-            let ecrit = |m: Montant| socle::grandeurs::ecrit::texte::texte(m).map_err(socle::echec::refus);
-            ecarts.push((champ, ecrit(avant)?, true, ecrit(v)?));
+            ecarts.push((champ, socle::texte::euros(avant), true, socle::texte::euros(v)));
         }
         *place = Some(v);
     }
