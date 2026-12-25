@@ -143,7 +143,6 @@ function ouvrirLeCalendrier(ancre, o) {
     if (!chemin.includes(cal) && !chemin.includes(ancre)) fermerLesCalendriers();
   };
   setTimeout(() => document.addEventListener("pointerdown", dehors), 0);
-  cal.onkeydown = (ev) => { if (ev.key === "Escape") fermerLesCalendriers(); };
   return cal;
 }
 
