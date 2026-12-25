@@ -153,6 +153,7 @@ body {
    ligne, son nom à gauche, ce qui se remplit à droite, un trait fin entre deux ; ce que la case dit se lit sous ce qui se
    remplit. Un groupe de cases met son nom à gauche et ses cases à droite, chacune son libellé au-dessus. */
 .carte.fiche-ouverte { max-width: 860px; }
+#config-formulaire { scroll-margin-top: calc(-2 * var(--pas)); }
 #config-liste:has(> :not(:empty)):not([hidden]) + #config-formulaire > .fiche-ouverte { margin-top: calc(4 * var(--pas)); }
 /* Le nom d'une page de la Configuration, ou d'une catégorie de l'Employeur ; puis ses outils sur une ligne. */
 .nom-de-page, .fiche-ouverte section > h2 { font-size: var(--t-ecran); margin: 0; }
@@ -1019,7 +1020,7 @@ details.rang-deplie > .rang-dedans { margin: 0 0 0 calc(4 * var(--pas)); }
 /* Une ligne sans case, parmi d'autres qui en ont une, garde la place de la sienne. */
 .liste-choix:not(:has(.rang-papiers)):has(> .rang > .coche-du-rang) > .rang:not(:has(> .coche-du-rang)) { padding-left: calc(1.05 * var(--t-texte) + 14px); }
 .pastille[data-papier-change] { text-decoration: none; }
-.rang .pastille { margin-top: 0; }
+.rang .pastille, td > .pastille { margin-top: 0; }
 .rang-actions { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--pas) / 2) calc(1.5 * var(--pas)); min-width: 0; }
 .rang-actions:empty { display: none; }
 /* LE GESTE EN ICÔNE (`icone`) d'une carte, et LES ARCHIVES (`.archives`) : une case grise de la largeur des cartes ; pendant

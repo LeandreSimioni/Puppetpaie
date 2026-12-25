@@ -236,9 +236,7 @@ pub(super) fn entete_du_salarie(ctx: &Contexte, cle: Option<&IdSalarie>, p: &dro
         }
         return Ok(e);
     };
-    let lu = |a: Option<&str>, b: Option<&str>| [a, b].into_iter().flatten().map(str::trim).find(|t| !t.is_empty()).map(str::to_string);
-    let nom: Vec<String> = [lu(p.prenom_affichage.portee(), p.prenom.portee()), lu(p.nom_affichage.portee(), p.nom.portee())].into_iter().flatten().collect();
-    let titre = if nom.is_empty() { cle.to_string() } else { nom.join(" ") };
+    let titre = crate::nom_a_l_ecran(p, cle);
     let matricule = p.code_salarie.portee().map(str::trim).filter(|m| !m.is_empty()).map(|m| format!("matricule {}", m));
     let mut e = EnteteDeLaFiche::de(titre.clone(), matricule, None).coutant(ctx, None, Some(cle.clone()));
     let dossier = ChargeDeLEntete::Dossier(crate::archives::ChargeDossierFormes::du_salarie(cle.clone()));

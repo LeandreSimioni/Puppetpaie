@@ -293,8 +293,8 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
             )));
         }
         return Ok(ARegulariser::Rien(format!(
-            "Aucun mois importé sans la CASC-SVP dans sa DSN depuis {} dans la période demandée : rien à régulariser.",
-            depuis
+            "Rien à régulariser : aucun mois importé depuis {} n'oublie la CASC-SVP dans sa DSN.",
+            depuis.libelle(socle::mois::Graphie::Accentuee)
         )));
     }
     if !faits.is_empty() {
