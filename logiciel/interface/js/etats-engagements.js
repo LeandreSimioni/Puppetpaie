@@ -53,10 +53,6 @@ function brancherRecu(div) {
   });
 }
 
-/* CE QUE CHAQUE LIGNE FERMÉE DIT DE MÊME (`des_fermees` d'`etat-par-engagement`) : ce que fait un clic sur elle, le nom de
- * son montant au survol, et le geste de son « … », que la page complète de son `engagement`. */
-let DES_FERMEES = null;
-
 /** Lit `etat-par-engagement` et le pose sur les cartes (`peindreEtats`, `js/carte.js`) : la ligne de chaque engagement
  *  sur sa carte. Un refus se dit, et chaque carte écrite le redit à la place de ses gestes. */
 async function dessinerEtatsDesEngagements(mois) {
@@ -66,7 +62,6 @@ async function dessinerEtatsDesEngagements(mois) {
     const r = await lirePiece(mois, "etats_des_engagements");
     if (MOIS_AFFICHE !== mois) return;
     lignes = new Map(r.engagements.map((l) => [JSON.stringify(l.engagement), l]));
-    DES_FERMEES = r.des_fermees || null;
     peindreNonActifs(r.non_actifs || []);
   } catch (e) {
     dire(e, "erreur");

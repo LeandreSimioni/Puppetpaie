@@ -842,7 +842,6 @@ lisent au-dessus du type, dans le code.
 | aperçu d'une carte qu'on ouvre : sa paie, son état et ses gestes, sans son mois | `routes::mois::ApercuDUneCarte` | `routes/src/mois.rs` |
 | ligne entière d'un engagement, les états de sa carte | `routes::etapes::LigneDePage` | `routes/src/etapes.rs` |
 | ligne fermée d'un engagement validé | `routes::etapes::LigneFermee` | `routes/src/etapes.rs` |
-| ce que toutes les lignes fermées du mois disent de même | `routes::etapes::DesFermees` | `routes/src/etapes.rs` |
 | ce qu'une ligne fermée dit de sa paie | `routes::mois::PaieFermee` | `routes/src/mois.rs` |
 | carré d'une ligne fermée | `routes::etapes::CarreFerme` | `routes/src/etapes.rs` |
 | fenêtre d'une case du tableau de bord (DPAE, Contrats, DSN, Documents) | `routes::ecran::EcranEnBoite::du_tableau_de_bord` | `routes/src/ecran.rs` |

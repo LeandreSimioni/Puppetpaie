@@ -128,12 +128,21 @@ jamais un « côté écran » et un « côté LLM ». **Ce qu'on retire de l'éc
 simplifier** (Léandre, 24/12/2026 : « si c'est pas utile pour l'humain, c'est pas utile pour l'agent »). La page ne parle au moteur que par `/api/<route>` ; le
 pont de la fenêtre ne fait que ses listes `NOMS_ACCUEIL`, `NOMS_LOGICIEL` et `NOMS_ASSISTANT` (`moteur/src/interface/mod.rs`).
 
-**Un changement se fait dans le moteur, jamais dans un affichage** (Léandre, 25/12/2026 : « quand on fait des changements,
-on les fait pour le logiciel. Comment afficher ? C'est des règles mécaniques qui font le moins possible »). La page et le
-texte de la ligne de commande sont deux affichages de la même réponse : chacun sait écrire une case, un geste, un tableau,
-et rien d'autre. **Aucun ne trie, ne cache, ne raccourcit, ni ne connaît une route.** Ce qui est de trop s'ôte de la
-réponse, ce qui manque s'y ajoute, et les deux le reçoivent. « Seulement pour l'agent » ou « seulement pour l'écran » est
-le signe qu'on se trompe d'endroit.
+*La structure* (Léandre, 25/12/2026 : « Toutes les informations du moteur doivent arriver aux deux. Et si jamais il y a une
+information du moteur qui n'est pas pertinente, on l'enlève pour les deux »)
+1. **Le moteur décide de tout** : ce qui est vrai, ce qui se montre, dans quel ordre, dans quel état, ce qu'on peut faire et
+   ouvrir.
+2. **Il répond avec des pièces**, peu de sortes, toujours les mêmes (une ligne, une case, un geste, un tableau). Chacune
+   arrive complète : ce qu'elle dit, son état, la route qu'elle déclenche avec sa charge. Une seule réponse, qui que
+   demande ; un affichage n'a rien à y recoller.
+3. **L'affichage écrit les pièces** : la page les dessine, `moteur route --texte` les met en lignes. Une règle par sorte de
+   pièce, et rien d'autre : il ne trie, ne cache, ne raccourcit rien, et ne sait ni quelle route il montre, ni de quoi elle
+   parle. Une couleur est un état : elle arrive jusqu'au bout, peinte ou écrite. Seule la mise en page (une largeur, un
+   alignement) ne s'écrit pas.
+4. **Cliquer ou écrire la commande est le même geste**, la même route, et on ne reçoit que ce qu'on ouvre.
+
+**L'épreuve** : un écran neuf, fait dans le moteur, se montre aux deux sans qu'on touche à un affichage. S'il faut y écrire
+quelque chose, il manque au moteur. « Seulement pour l'agent », « seulement pour l'écran » : on se trompe d'endroit.
 
 **Trois questions jugent un écran :** qui lit la route voit-il les mêmes cases, les mêmes choix, les mêmes phrases ? Y
 voit-il les gestes permis ici (bouton, libellé, route, charge) ? La page décide-t-elle encore quelque chose ? N'est à la

@@ -919,7 +919,7 @@ function dessinerLaLigne(div) {
     return;
   }
   const ligne = div._resume;
-  const copier = { ...DES_FERMEES.copier, charge: { ...DES_FERMEES.copier.charge, engagement: ligne.engagement } };
+  const copier = ligne.copier;
   const pourquoi = [ligne.pour_quoi, ligne.paye_dit, ligne.repris_dit].filter(Boolean).join(" · ");
   const detail = [ligne.bulletin_dit, ligne.numero_dit, ligne.validee_dit].filter(Boolean).join(" · ");
   div.innerHTML = `
@@ -928,13 +928,13 @@ function dessinerLaLigne(div) {
       <div class="carte-qui" title="${echapper(detail)}"><span class="carte-nom"><b>${echapper(ligne.nom)}</b>${pastilleDeLEtat(ligne.a_verifier)}</span>
         <span class="discret">${echapper(pourquoi)}</span></div>
       <div class="carte-actes">${bandeauEtats(ligne, false)}</div>
-      <div class="carte-net" title="${echapper(DES_FERMEES.net_paye_dit)}">${echapper(netPaye(ligne.net_paye))}</div>
+      <div class="carte-net" title="${echapper(ligne.net_paye_dit)}">${echapper(netPaye(ligne.net_paye))}</div>
       <span class="carte-modifier"><button class="lien carte-imprevu" title="${echapper(copier.libelle)}" aria-label="${echapper(copier.libelle)}">&hellip;</button></span>
     </div>
     <div class="e-imprevus"></div>`;
   poserLesChevrons(div, ligne.chevrons);
   const resume = div.querySelector(".e-resume");
-  rendreOuvrable(resume, () => ouvrirEnModification(div), DES_FERMEES.voir.libelle);
+  rendreOuvrable(resume, () => ouvrirEnModification(div), ligne.voir.libelle);
   const porte = div.querySelector(".carte-imprevu");
   porte.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); menuDeLaLigne(porte, copier); };
   peindreImprevusDesCartes();

@@ -60,8 +60,7 @@ pub const ROUTES: &[Fiche] = &[
         exemple: r#"{"mois":"2026-11"}"#,
         rend: "engagements, une ligne chacun : nom, pour_quoi, quand, paye_dit, net_paye, bulletin_dit, carres (DPAE, \
             contrat, documents : phrase, et ce qui reste), numero_dit, validee_dit ; refus, \
-            quand il ne se lit pas ; des_fermees : ce que toutes les lignes disent, dont les gestes qui en ouvrent une \
-            et la copient",
+            quand il ne se lit pas ; voir et copier : les gestes d'une ligne fermée",
         acte: Acte::Lit,
         phrase: 160,
         ecran: ECRAN,

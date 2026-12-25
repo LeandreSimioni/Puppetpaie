@@ -595,44 +595,27 @@ struct MoisAOuvrir {
 #[derive(Debug, Serialize)]
 pub(crate) struct EtatParEngagement<'a> {
     mois: Mois,
-    /// Ce que dit chaque ligne fermee, une fois pour toutes : son clic, le nom de son montant au survol, et le geste de son
-    /// « … », chacun a qui s'ajoute l'`engagement` de la ligne. Aucune ligne fermee, aucun.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    des_fermees: Option<DesFermees>,
     engagements: Vec<LigneLue<'a>>,
     #[serde(skip_serializing_if = "<[NonActif]>::is_empty")]
     non_actifs: &'a [NonActif],
 }
 
-/// CE QUE TOUTES LES LIGNES FERMEES DU MOIS DISENT DE MEME (`EtatParEngagement::des_fermees`).
+/// UN GESTE D'UNE LIGNE FERMEE, complet : sa route, sa charge, son libelle et, s'il s'acheve ailleurs, la route qui
+/// l'acheve.
 #[derive(Debug, Serialize)]
-struct DesFermees {
-    /// Ouvrir la carte de la ligne (`apercu`) : ses cases, ses lignes et sa paie.
-    voir: GesteDesFermees,
-    net_paye_dit: &'static str,
-    /// Copier l'engagement pour un autre salarie (`copier-engagement`, puis `enregistrer-saisie`).
-    copier: GesteDesFermees,
-}
-
-/// UN GESTE DE CHAQUE LIGNE FERMEE : sa route, son mois, son libelle et, s'il s'acheve ailleurs, la route qui l'acheve ; sa charge est ce mois et
-/// l'`engagement` de la ligne.
-#[derive(Debug, Serialize)]
-struct GesteDesFermees {
+struct GesteDUneLigne<'a> {
     route: Route,
-    charge: ChargeMois,
+    charge: ChargeDUneLigne<'a>,
     #[serde(skip_serializing_if = "Option::is_none")]
     puis: Option<Route>,
     libelle: &'static str,
 }
 
-impl DesFermees {
-    fn du(mois: Mois) -> DesFermees {
-        DesFermees {
-            voir: GesteDesFermees { route: Route::Apercu, charge: ChargeMois { mois }, puis: None, libelle: "Voir l'engagement" },
-            net_paye_dit: super::mois::NET_PAYE,
-            copier: GesteDesFermees { route: Route::CopierEngagement, charge: ChargeMois { mois }, puis: Some(Route::EnregistrerSaisie), libelle: "Copier l'engagement" },
-        }
-    }
+/// L'engagement d'une ligne et le mois ou elle se lit.
+#[derive(Debug, Clone, Copy, Serialize)]
+struct ChargeDUneLigne<'a> {
+    mois: Mois,
+    engagement: &'a engagement::stock::AdresseDeLaCarte,
 }
 
 impl Dite for EtatParEngagement<'_> {}
@@ -1956,6 +1939,7 @@ impl<'a> LigneLue<'a> {
                 .map(|c| c.pendant_les_envois(envois, v.salarie.as_ref(), v.numero.as_ref()))
                 .map(|c| CarreFerme { nom: c.nom, couleur: c.couleur, phrase: c.phrase, coupee: c.coupee.filter(|coupee| *coupee), reste: c.reste })
                 .collect();
+            let charge = ChargeDUneLigne { mois, engagement: &l.engagement };
             let ligne = LigneFermee {
                 engagement: &l.engagement,
                 nom: v.nom.as_deref(),
@@ -1965,6 +1949,9 @@ impl<'a> LigneLue<'a> {
                 repris_dit: repris_dit(v),
                 numero_dit: numero_dit(v),
                 validee_dit: v.valide.map(|q| format!("validée le {}", q.dit())),
+                net_paye_dit: super::mois::NET_PAYE,
+                voir: GesteDUneLigne { route: Route::Apercu, charge, puis: None, libelle: "Voir l'engagement" },
+                copier: GesteDUneLigne { route: Route::CopierEngagement, charge, puis: Some(Route::EnregistrerSaisie), libelle: "Copier l'engagement" },
             };
             return LigneLue::Fermee(ligne);
         }
@@ -2036,8 +2023,8 @@ pub(crate) struct LigneDePage {
 }
 
 /// LA LIGNE D'UN ENGAGEMENT VALIDE, FERMEE : tout ce qu'elle montre, et rien d'autre (qui, pour quoi, ses jours, son net,
-/// son bulletin, ses carres, la validation et le contrat au survol). Ce que chacune dit de meme est dit une fois
-/// (`DesFermees`) ; ses cases, sa paie et ses gestes se lisent quand on l'ouvre.
+/// son bulletin, ses carres, la validation et le contrat au survol), et ses deux gestes ; ses cases, sa paie et ses autres
+/// gestes se lisent quand on l'ouvre.
 #[derive(Debug, Serialize)]
 struct LigneFermee<'a> {
     engagement: &'a engagement::stock::AdresseDeLaCarte,
@@ -2055,6 +2042,12 @@ struct LigneFermee<'a> {
     numero_dit: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     validee_dit: Option<String>,
+    /// Le nom de son montant (`paie.net_paye`).
+    net_paye_dit: &'static str,
+    /// Ouvrir sa carte (`apercu`) : ses cases, ses lignes et sa paie.
+    voir: GesteDUneLigne<'a>,
+    /// La copier pour un autre salarie (`copier-engagement`, puis `enregistrer-saisie`).
+    copier: GesteDUneLigne<'a>,
 }
 
 /// UN CARRE D'UNE LIGNE FERMEE : ce qu'il montre, son nom, sa couleur, sa phrase au survol, s'il se dessine
@@ -4542,8 +4535,7 @@ impl LesDeuxEtats {
         let paie = |l: &Ligne| paies.iter().find(|(id, _)| *id == l.engagement).map(|(_, p)| p);
         let lignes = self.ordre.iter().filter_map(|n| self.lignes.lignes.get(*n));
         let engagements: Vec<LigneLue> = lignes.map(|l| LigneLue::de(l, self.mois, envois, paie(l))).chain(self.refusees.iter().cloned().map(LigneLue::Ouverte)).collect();
-        let des_fermees = engagements.iter().any(|l| matches!(l, LigneLue::Fermee(_))).then(|| DesFermees::du(self.mois));
-        Ok(EtatParEngagement { mois: self.mois, des_fermees, engagements, non_actifs: &self.non_actifs })
+        Ok(EtatParEngagement { mois: self.mois, engagements, non_actifs: &self.non_actifs })
     }
 
     /// `embauches-du-mois` : la fenetre des DPAE ; une DPAE en cours d'envoi y dit son envoi a la place de son choix.
