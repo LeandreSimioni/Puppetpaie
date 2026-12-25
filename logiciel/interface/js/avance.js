@@ -3387,7 +3387,8 @@ function poserLEcranRendu(cible, r, relire) {
   }
   lesRangsPoses.forEach((b) => {
     const x = tousLesRangs[+b.dataset.rang];
-    brancherLesGestes(b, x.gestes, { titre: x.titre, quitter: cible }, ensuite);
+    // La boîte d'un imprévu cache la carte de son salarié : elle dit pour qui (`qui`).
+    brancherLesGestes(b, x.gestes, { titre: x.qui || x.titre, quitter: cible }, ensuite);
     if (x.deplie) brancherLeDepliant(b, x.deplie);
     if (x.ouvre && cible.quandOuvre) {
       // Le rang garde ce qu'il ouvre : la page de sa place le retrouve par là (`marquerLaListe`).
