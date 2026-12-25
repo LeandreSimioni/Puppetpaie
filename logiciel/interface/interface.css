@@ -1370,6 +1370,8 @@ button.pastille { border: 0; font-family: inherit; cursor: pointer; text-decorat
    Quand | qui et pour quoi | ce qui reste à faire | le net | Modifier.
    Toute la saisie se replie, les états aussi : la ligne les porte. */
 .engagement.validee { padding: 0; background: var(--carte); }
+/* fermée et refusée : son nom, puis le refus et ses gestes, dans la marge d'une carte ouverte. */
+.engagement.validee:has(> .carte-nom) { padding: calc(1.5 * var(--pas)) calc(2 * var(--pas)); }
 /* Le mois se précharge : ses blocs n'apparaissent qu'une fois leurs états
    posés, repliés s'ils sont validés (voir chargerMois). */
 #engagements.en-lecture > .engagement { display: none; }

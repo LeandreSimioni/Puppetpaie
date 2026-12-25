@@ -1908,7 +1908,8 @@ enum LigneLue<'a> {
 
 /// LA LIGNE OUVERTE D'UNE CARTE (`LigneLue`) : son adresse, si elle est validee, et ses etats (sa ligne entiere) ou le
 /// refus de leur calcul, qui porte la route qui l'a rendue. Elle s'ecrit `sorte` (`ecrite`), `engagement`, `validee`,
-/// ses `gestes` quand la route `saisie` ne les rend pas, puis `etats` ou `refus`, comme une carte rendue (`CarteRendue`).
+/// ses `gestes` quand la route `saisie` ne les rend pas, puis `etats` ou `refus`, comme une carte rendue (`CarteRendue`) ;
+/// refusee et fermee, `qui` la nomme.
 #[derive(Debug, Clone)]
 pub(crate) struct LigneOuverte {
     engagement: engagement::stock::AdresseDeLaCarte,
@@ -1916,6 +1917,8 @@ pub(crate) struct LigneOuverte {
     /// Les gestes d'une carte fermee dont la ligne refuse : la route `saisie` ne les rend pas, et elle se retire encore. Et
     /// ceux d'une carte en saisie : une fiche qu'on vient de completer lui rend « Valider l'engagement ».
     gestes: Option<crate::engagement::GestesDeLaCarte>,
+    /// Le salarie et le contrat d'une carte fermee dont la ligne refuse : ses cases ne le disent pas.
+    qui: Option<String>,
     etats: Result<LigneDePage, crate::enveloppe::Refus>,
 }
 
@@ -1928,6 +1931,9 @@ impl Serialize for LigneOuverte {
         m.serialize_entry("validee", &self.validee)?;
         if let Some(g) = &self.gestes {
             m.serialize_entry("gestes", g)?;
+        }
+        if let Some(qui) = &self.qui {
+            m.serialize_entry("qui", qui)?;
         }
         match &self.etats {
             Ok(l) => m.serialize_entry("etats", l)?,
@@ -1962,7 +1968,7 @@ impl<'a> LigneLue<'a> {
             return LigneLue::Fermee(ligne);
         }
         let gestes = (!v.valide()).then(|| crate::engagement::GestesDeLaCarte::de(mois, &l.engagement, None, false).avec_ce_qui_manque(v.a_completer.is_some()));
-        LigneLue::Ouverte(LigneOuverte { engagement: l.engagement.clone(), validee: v.valide(), gestes, etats: Ok(LigneDePage::de(l, mois, envois)) })
+        LigneLue::Ouverte(LigneOuverte { engagement: l.engagement.clone(), validee: v.valide(), gestes, qui: None, etats: Ok(LigneDePage::de(l, mois, envois)) })
     }
 }
 
@@ -4602,7 +4608,11 @@ pub(crate) fn les_deux_etats(ctx: &Contexte, compagnie: &engagement::variables::
         .filter_map(|r| {
             let engagement = r.adresse()?.clone();
             let gestes = r.gestes(mois, &engagement);
-            Some(LigneOuverte { engagement, validee: gestes.validee(), gestes: gestes.d_une_fermee().then_some(gestes), etats: Err(crate::enveloppe::Refus::de(Some(Route::EtatParEngagement), r.refus().clone())) })
+            let qui = match r {
+                LigneRefusee::Engagement(c) if gestes.d_une_fermee() => Some(c.qui(&ctx.lu)),
+                LigneRefusee::Engagement(_) | LigneRefusee::Versement { .. } => None,
+            };
+            Some(LigneOuverte { engagement, validee: gestes.validee(), gestes: gestes.d_une_fermee().then_some(gestes), qui, etats: Err(crate::enveloppe::Refus::de(Some(Route::EtatParEngagement), r.refus().clone())) })
         })
         .collect();
     let departs = m.departs()?;

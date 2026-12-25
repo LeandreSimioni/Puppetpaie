@@ -902,11 +902,11 @@ async function viserLeMontant(div) {
  *  validation, ses trois carrés, son net payé. Un clic l'ouvre, toutes ses cases modifiables : rien ne s'écrit avant
  *  « Modifier l'engagement ». */
 function dessinerLaLigne(div) {
-  // Sa ligne pas encore lue, la carte attend : `peindreEtats` la dessine quand elle arrive ; refusée, la carte dit le
-  // refus (`peindreLesEtats`).
+  // Sa ligne pas encore lue, la carte attend : `peindreEtats` la dessine quand elle arrive ; refusée, la carte dit qui
+  // elle est (`qui`) et le refus (`peindreLesEtats`).
   // Validée, elle s'ouvre encore d'un clic : sa carte se lit seule (`ouvrirEnModification`).
   if (!div._resume) {
-    div.innerHTML = '<div class="e-imprevus"></div><div class="etats"></div>';
+    div.innerHTML = `${div._qui ? `<div class="carte-nom"><b>${echapper(div._qui)}</b></div>` : ""}<div class="e-imprevus"></div><div class="etats"></div>`;
     peindreLesEtats(div);
     if (carteValidee(div)) rendreOuvrable(div.querySelector(".etats"), () => ouvrirEnModification(div));
     return;
@@ -1000,6 +1000,7 @@ function poserLaCarteRendue(div, carte) {
 function poserLaLigneOuverte(div, ligne) {
   if (ligne.gestes) div._gestes = ligne.gestes;
   div._validee = ligne.validee;
+  div._qui = ligne.qui || null;
   div._ligne = ligne.etats || null;
   div._refusDeLaCarte = ligne.refus ? erreurDuRefus(ligne.refus) : null;
 }
