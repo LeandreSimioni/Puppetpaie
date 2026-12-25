@@ -25,15 +25,15 @@ pub fn en_valeur<T: Serialize + ?Sized>(v: &T) -> Value {
 }
 
 /// UNE STRUCTURE SANS SES CASES VIDES, pour une reponse qui ne porte que ce qui est dit : chaque cle `null` de son premier
-/// niveau ne s'ecrit pas. Pour une forme dont absent et `null` se confondent (une carte, `engagement::saisie::Carte`) ;
+/// niveau ne s'ecrit pas, ni celles que la reponse ne montre pas (la seconde partie). Pour une forme dont absent et `null` se confondent (une carte, `engagement::saisie::Carte`) ;
 /// la forme elle-meme garde son ecriture (son fichier, son empreinte).
-pub struct SansLesVides<'a, T: ?Sized>(pub &'a T);
+pub struct SansLesVides<'a, T: ?Sized>(pub &'a T, pub &'a [&'a str]);
 
 impl<T: Serialize + ?Sized> Serialize for SansLesVides<'_, T> {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         match en_valeur(self.0) {
             Value::Object(mut o) => {
-                o.retain(|_, v| !v.is_null());
+                o.retain(|k, v| !v.is_null() && !self.1.contains(&k.as_str()));
                 o.serialize(s)
             }
             autre => autre.serialize(s),

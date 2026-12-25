@@ -1776,7 +1776,7 @@ pub(crate) struct Enregistrement<K> {
 #[serde(untagged)]
 pub(crate) enum FicheEnregistree<K> {
     Avertie { avertissement: Avertissement, phrase: socle::texte::Phrase, phrases: Vec<String> },
-    Ecrite { cle: Option<K>, ecrits: Vec<CaseDeFiche>, #[serde(with = "socle::paris::ecrit::seconde::option")] enregistre_a: Option<socle::paris::Moment>, enregistre_dit: String, phrase: socle::texte::Phrase },
+    Ecrite { cle: Option<K>, ecrits: Vec<CaseDeFiche>, #[serde(skip)] enregistre_a: Option<socle::paris::Moment>, enregistre_dit: String, phrase: socle::texte::Phrase },
 }
 
 impl<K: Serialize> crate::enveloppe::Dite for FicheEnregistree<K> {

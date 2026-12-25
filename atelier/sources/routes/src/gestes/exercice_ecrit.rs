@@ -93,8 +93,8 @@ struct FichierDeLExport {
     encarts: Vec<crate::Encart>,
 }
 
-/// Ce que rend `export-compta` : sa phrase (l'annee, le nombre d'ecritures), l'annee et ses mois (de `du` a `au`), les
-/// totaux, et le fichier ecrit tel que sa boite le propose (`FichierDeLExport`) ; en apercu, rien n'est ecrit, et ce
+/// Ce que rend `export-compta` : sa phrase (l'annee, le nombre d'ecritures), l'annee et ses mois (de `du` a `au`), et le
+/// fichier ecrit tel que sa boite le propose (`FichierDeLExport`) ; en apercu, rien n'est ecrit, et ce
 /// qu'il faut savoir se dit a part (`avertissements`, et `encarts` pour ce qu'une case regle). Chaque avertissement se dit
 /// une fois. Les ecritures elles-memes se lisent dans l'etat « Journal de paie — écritures comptables » (`exporter`).
 #[derive(Debug, Serialize)]
@@ -104,10 +104,6 @@ pub(crate) struct ExportComptaRendu {
     du: u32,
     au: u32,
     mois: Vec<Mois>,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
-    total_debit: Montant,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
-    total_credit: Montant,
     #[serde(skip_serializing_if = "Option::is_none")]
     fichier_ecrit: Option<FichierDeLExport>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -156,8 +152,6 @@ impl ExportCompta {
             du: self.du,
             au: self.au,
             mois: self.mois,
-            total_debit: self.total_debit,
-            total_credit: self.total_credit,
             fichier_ecrit,
             avertissements,
             encarts,

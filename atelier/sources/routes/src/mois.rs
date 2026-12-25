@@ -141,8 +141,7 @@ pub const ROUTES: &[Fiche] = &[
             lui manque pour être validée, ou null ;\n      carte : ses gestes, ce qui se fait ensuite ;\n      \
             brouillon : ce qui y est écrit ;\n      apercu : la paie de la carte et les totaux du mois, comme la \
             route apercu ;\n      ouvertes : ses cases, à sa première écriture et à sa première ligne ;\n      \
-            etat_du_mois : comme la route etat-du-mois, quand l'écriture le change ;\n      enregistre_a : vide si \
-            rien n'a changé ; enregistre_dit : la note à montrer",
+            etat_du_mois : comme la route etat-du-mois, quand l'écriture le change ;\n      enregistre_dit : la note à montrer",
         acte: Acte::Brouillon,
         phrase: 0,
         ecran: Ecran::Geste(Place::Paie),
@@ -294,6 +293,7 @@ struct NouvelleCarte {
     /// LA CARTE NEUVE TELLE QU'ELLE S'OUVRE (« + un engagement »), dans la nature `nature` : sans ligne, ni « + une
     /// ligne », avant son salarie (`carte_neuve`). Rien n'est ecrit : elle s'ecrit a son premier changement
     /// (`enregistrer`, comme une carte copiee).
+    #[serde(serialize_with = "brouillon_vu")]
     brouillon: Brouillon,
     enregistrer: crate::etapes::Action,
 }
@@ -384,7 +384,7 @@ struct CarteDuMois {
 #[derive(Debug, Serialize)]
 struct CarteOuverte {
     /// La carte telle qu'elle est ecrite, sans ses cases vides : absent et `null` se confondent (`engagement::saisie::Carte`).
-    #[serde(serialize_with = "sans_ses_cases_vides")]
+    #[serde(serialize_with = "carte_vue")]
     saisie: CarteMontree,
     /// Ce qui lui manque pour se lire : la case de la fiche de son salarie, une saisie pas finie ; rien ne lui manque, absent.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -398,9 +398,24 @@ struct CarteOuverte {
     se_revalide_en_partant: bool,
 }
 
-/// Une carte sans ses cases vides. La carte ecrite, elle, garde sa forme (son empreinte la lit).
-fn sans_ses_cases_vides<S: serde::Serializer>(c: &CarteMontree, s: S) -> Result<S::Ok, S::Error> {
-    socle::ecriture::SansLesVides(&**c).serialize(s)
+/// LA CARTE TELLE QU'UNE REPONSE LA PORTE : ses cases, sans les vides ni l'emploi qu'elle ecrit sous son metier, que la case
+/// « Métier » dit deja. La carte ecrite, elle, garde sa forme (son empreinte la lit).
+const DITE_PAR_LE_METIER: [&str; 2] = ["emploi", "emploi_affichage"];
+
+fn carte_vue<S: serde::Serializer>(c: &CarteMontree, s: S) -> Result<S::Ok, S::Error> {
+    socle::ecriture::SansLesVides(&**c, &DITE_PAR_LE_METIER).serialize(s)
+}
+
+fn carte_vue_s_il_y_en_a<S: serde::Serializer>(c: &Option<CarteMontree>, s: S) -> Result<S::Ok, S::Error> {
+    c.as_deref().map(|c| socle::ecriture::SansLesVides(c, &DITE_PAR_LE_METIER)).serialize(s)
+}
+
+fn brouillon_vu<S: serde::Serializer>(b: &Brouillon, s: S) -> Result<S::Ok, S::Error> {
+    socle::ecriture::SansLesVides(b, &DITE_PAR_LE_METIER).serialize(s)
+}
+
+fn brouillon_vu_s_il_y_en_a<S: serde::Serializer>(b: &Option<Brouillon>, s: S) -> Result<S::Ok, S::Error> {
+    b.as_ref().map(|b| socle::ecriture::SansLesVides(b, &DITE_PAR_LE_METIER)).serialize(s)
 }
 
 /// CE QUI MANQUE A UNE CARTE POUR SE CALCULER (« À compléter ») : la phrase qui dit ce qui manque, et, quand le manque
@@ -460,7 +475,8 @@ struct CarteEcrite {
     /// fait passer (`engagement::stock::ecran_qui_le_montre`).
     mois: Mois,
     engagement: AdresseDeLaCarte,
-    /// Le brouillon tel qu'il est ecrit, chacune de ses cases (`null` : pas encore remplie).
+    /// Le brouillon tel qu'il est ecrit, chacune de ses cases qui dit quelque chose.
+    #[serde(serialize_with = "brouillon_vu")]
     brouillon: Brouillon,
     /// Ce que la carte ecrite montre avant que l'apercu rende sa paie (`CasesDeLaCarte`), quand cette ecriture a fait
     /// naitre sa premiere ligne : la ligne et « + une ligne » se montrent des cette reponse. `null` sinon : la carte
@@ -477,9 +493,6 @@ struct CarteEcrite {
     /// dans un autre mois.
     #[serde(skip_serializing_if = "Option::is_none")]
     etat_du_mois: Option<crate::enveloppe::Reponse>,
-    /// Quand la carte s'est ecrite ; `null` quand rien n'a change (rien n'est ecrit).
-    #[serde(with = "socle::paris::ecrit::seconde::option")]
-    enregistre_a: Option<socle::paris::Moment>,
     /// La note que la page montre telle quelle (`enveloppe::enregistre_dit`).
     enregistre_dit: String,
     /// LA CARTE ECRITE RENDUE (`etapes::CarteRendue`), telle que la compagnie l'a apres cette ecriture : ses gestes, et
@@ -507,6 +520,7 @@ const A_COMPLETER_DIT: &str = "Un engagement au moins reste à compléter avant 
 #[derive(Debug, Serialize)]
 struct CarteProposee {
     phrase: Phrase,
+    #[serde(serialize_with = "brouillon_vu")]
     brouillon: Brouillon,
     /// Ce qu'elle montre tant qu'elle n'a pas de paie (`CasesDeLaCarte` : ses lignes, qu'elle porte, sans « + une
     /// ligne » avant son salarie).
@@ -1569,7 +1583,6 @@ fn enregistrer_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: Cha
                 a_completer,
                 apercu,
                 etat_du_mois: None,
-                enregistre_a: None,
             });
         }
     }
@@ -1870,7 +1883,6 @@ fn brouillon_d_une_carte_validee(ctx: &Contexte, compagnie: &VariablesDeLaCompag
         a_completer,
         apercu,
         etat_du_mois,
-        enregistre_a: a,
     })
 }
 
@@ -1935,7 +1947,6 @@ fn carte_ecrite(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, 
         a_completer,
         apercu,
         etat_du_mois,
-        enregistre_a: Some(a),
     })
 }
 
@@ -2021,7 +2032,6 @@ fn enregistrer_le_versement(
             a_completer,
             apercu,
             etat_du_mois: None,
-            enregistre_a: None,
         });
     }
     refus_du_mois?;
@@ -2075,7 +2085,6 @@ fn versement_ecrit(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Moi
         a_completer,
         apercu,
         etat_du_mois,
-        enregistre_a: Some(a),
     })
 }
 
@@ -5615,17 +5624,12 @@ struct PaieDeLApercu {
     #[serde(flatten)]
     paie: PaieVue,
     engagement: AdresseDeLaCarte,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none", serialize_with = "brouillon_vu_s_il_y_en_a")]
     brouillon: Option<Brouillon>,
     /// UNE CARTE VALIDEE QU'ON OUVRE (`Rendues::Seule`, sans brouillon) : ses cases, sans les vides, telles qu'elle
     /// les ecrit ; fermee, elle n'y etait que sa ligne (`saisie`).
-    #[serde(skip_serializing_if = "Option::is_none", serialize_with = "carte_sans_les_vides")]
+    #[serde(skip_serializing_if = "Option::is_none", serialize_with = "carte_vue_s_il_y_en_a")]
     saisie: Option<CarteMontree>,
-}
-
-/// Une carte sans ses cases vides (`socle::ecriture::SansLesVides`).
-fn carte_sans_les_vides<S: serde::Serializer>(c: &Option<CarteMontree>, s: S) -> Result<S::Ok, S::Error> {
-    c.as_deref().map(socle::ecriture::SansLesVides).serialize(s)
 }
 
 /// Les paies de la saisie, et ce que le mois en compte.

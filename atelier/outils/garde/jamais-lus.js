@@ -76,24 +76,28 @@ function motsDeLaPage(page) {
   return new Set(code.match(/[\p{L}_$][\p{L}\w$]*/gu));
 }
 
-/** Ce que le relevé de la page dit : une ligne par valeur reçue, jamais lue, et dont aucun script ne nomme la clé (`mots`) :
- *  sa route, sa place dans la réponse, son début. Une table qui se lit par une clé calculée (les aides des cases) n'est
- *  pas accusée : une autre de ses clés que rien ne nomme a été lue. Un relevé vide est une faute : il ne prouve rien.
- *  `montrees` : les routes que la page montre ; le catalogue des routes se lit en ligne de commande. */
+/** Ce que le relevé de la page dit : une ligne par morceau reçu (une valeur, ou la table qui la porte) où la page n'a jamais
+ *  rien lu, et dont aucun script ne nomme la clé (`mots`) : sa route, sa place dans la réponse, son début. Une table qui se
+ *  lit par une clé calculée (les aides des cases) n'est pas accusée : une autre de ses clés que rien ne nomme a été lue. Un
+ *  relevé vide est une faute : il ne prouve rien. `montrees` : les routes que la page montre ; le catalogue des routes se lit
+ *  en ligne de commande. */
 function jamaisLus({ recus, lus }, montrees, mots) {
   if (!Object.keys(recus).length || !Object.keys(lus).length) return ["le garde de ce qui ne se lit jamais n'a rien relevé : il ne prouve rien"];
   const cleDe = (place) => place.replace(/\[\]/g, "").split(".").pop();
   const parent = (place) => place.slice(0, place.lastIndexOf("."));
-  const fautes = [];
+  // Chaque morceau qui mène à une place, de la réponse à elle : `.paies[]`, `.paies[].net`.
+  const chemin = (place) => [...place.matchAll(/\.[^.]+/g)].map((m) => place.slice(0, m.index + m[0].length));
+  const fautes = new Map();
   for (const [route, textes] of Object.entries(recus)) {
     if (!montrees.has(route)) continue;
-    const lues = lus[route] || {};
-    const tables = new Set(Object.keys(lues).filter((p) => !mots.has(cleDe(p))).map(parent));
+    const lues = new Set(Object.keys(lus[route] || {}).flatMap(chemin));
+    const tables = new Set([...lues].filter((p) => !mots.has(cleDe(p))).map(parent));
     for (const [place, texte] of Object.entries(textes)) {
-      if (!lues[place] && !mots.has(cleDe(place)) && !tables.has(parent(place))) fautes.push(`${route}, ${place.slice(1)} : la page le reçoit et ne s'en sert jamais, « ${texte} »`);
+      const morceau = chemin(place).find((p) => !lues.has(p));
+      if (morceau && !mots.has(cleDe(morceau)) && !tables.has(parent(morceau))) fautes.set(`${route}, ${morceau.slice(1)}`, texte);
     }
   }
-  return fautes;
+  return [...fautes].map(([ou, texte]) => `${ou} : la page le reçoit et ne s'en sert jamais, « ${texte} »`);
 }
 
 module.exports = { noterCeQuiSeLit, jamaisLus, motsDeLaPage };

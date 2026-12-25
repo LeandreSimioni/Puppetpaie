@@ -101,7 +101,7 @@ pub const ROUTES: &[Fiche] = &[
         charge: &CHARGE_ENREGISTRER,
         exemple: r#"{"nom":"spectacle","changements":[{"case":"titre","valeur":"Les Bancs publics"},{"case":"numero_objet","valeur":"266Z00952012"}]}"#,
         rend: "une valeur existante change, ou un choix se confirme : avertissement et ses phrases, rien n'est écrit ; \
-            sinon cle, ecrits (les champs changés), enregistre_a (vide si rien n'a changé), enregistre_dit (la note à \
+            sinon cle, ecrits (les champs changés), enregistre_dit (la note à \
             montrer)",
         // La reponse a la demande d'une valeur qui ne se lit plus (`crate::redire`).
         acte: Acte::Ecrit,
