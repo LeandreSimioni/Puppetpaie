@@ -548,11 +548,6 @@ impl<K> CaseDeLaFiche<K> {
         CaseDeLaFiche { a_inserer, ..self }
     }
 
-    /// La meme case, fermee pour l'instant (`pourquoi`, qu'elle dit sous elle) : grisee, elle ne se coche pas.
-    pub(crate) fn fermee(self, pourquoi: String) -> CaseDeLaFiche<K> {
-        CaseDeLaFiche { fermee: Some(pourquoi), ..self }
-    }
-
     /// DES RANGEES QU'UN ECRAN REND HORS D'UNE FICHE : sa cle, son libelle, sa valeur (la liste de ses rangees) et les
     /// parties de chaque rangee. Elles ne s'ajoutent ni ne se retirent (l'avenant que son envoi fait partir : seules leurs
     /// parties se saisissent), sauf `ajoutant` (les paragraphes d'un modele de contrat).

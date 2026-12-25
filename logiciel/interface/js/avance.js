@@ -2653,20 +2653,13 @@ function brancherLeDepliant(rang, lecture) {
   d.addEventListener("toggle", () => { dedans.lectures = { [lecture.route]: lecture.charge }; dedans.lu = lire(); });
 }
 
-/** DES BLOCS REPLIÉS (`disposition.blocs_replies` d'un écran rendu, et le mot de sa recherche, `chercher` : beaucoup de cases pareilles, les métiers par famille) : chaque
- *  bloc replié sous son titre, ses cases dessinées comme partout (`caseDeRoute`), une coche sa case à côté de son
- *  libellé. Plusieurs blocs se replient, et une recherche, confort de la main (`chercherDansLesBlocs`), ne montre que les
- *  cases dont le libellé ou la clé contient ce qu'on tape ; un seul est un groupe
- *  comme un autre, sous son titre. */
-function blocsReplies(cases) {
-  const blocs = [];
-  cases.forEach((c) => {
-    if (!blocs.length || blocs[blocs.length - 1].bloc !== c.bloc) blocs.push({ bloc: c.bloc, cases: [] });
-    blocs[blocs.length - 1].cases.push(c);
-  });
-  const coches = (b) => `<div class="coches">${b.cases.map((c) => caseDeRoute(modifiable(c))).join("")}</div>`;
-  return `<div class="blocs-replies">${blocs.length === 1 ? `<h3 class="bloc-titre">${echapper(blocs[0].bloc)}</h3>${coches(blocs[0])}` : blocs.map((b) =>
-    `<details class="bloc-replie"><summary>${echapper(b.bloc)}</summary>${coches(b)}</details>`).join("")}</div>`;
+/** DES BLOCS DE COCHES (`blocs_de_coches` d'un écran rendu : les métiers par famille) : chaque bloc sous son titre, chaque
+ *  coche dessinée comme partout (`caseDeRoute`), sa case à côté de son libellé. Plusieurs blocs se replient ; un seul est un
+ *  groupe comme un autre, sous son titre. */
+function blocsDeCoches(blocs) {
+  const coches = (b) => `<div class="coches">${b.coches.map((c) => caseDeRoute(modifiable({ ...c, forme: "oui_non", valeur: c.cochee, dit: c.dit ? [c.dit] : [] }))).join("")}</div>`;
+  return `<div class="blocs-replies">${blocs.length === 1 ? `<h3 class="bloc-titre">${echapper(blocs[0].titre)}</h3>${coches(blocs[0])}` : blocs.map((b) =>
+    `<details class="bloc-replie"><summary>${echapper(b.titre)}</summary>${coches(b)}</details>`).join("")}</div>`;
 }
 
 /** La recherche des blocs repliés de `bloc` : une case qui ne contient pas ce qu'on tape se cache, un bloc sans case
@@ -3193,8 +3186,9 @@ function poserLEcranRendu(cible, r, relire) {
   const rangs = r.rangs || [];
   // Tous ses rangs, chacun à son rang (`data-rang`) : les siens, la suite d'une liste longue, ceux de ses archives ouvertes.
   const tousLesRangs = [...rangs, ...(r.suite || []), ...(r.archives ? r.archives.rangs : [])];
-  // Ses cases en grille (rien ne le dit), en tableau, ou en blocs repliés.
+  // Ses cases en grille (rien ne le dit), ou en tableau ; ou ses blocs de coches.
   const disposition = r.disposition || {};
+  const seRemplit = !!(r.cases || r.blocs_de_coches);
   const images = rangs.some((g) => g.montre);
   const apercu = (g) => (!images ? "" : `<div class="rang-apercu">${g.montre
     ? `<img src="${echapper(adresseDuDocument(g.montre))}" alt="${echapper(g.montre.libelle)}">` : ""}</div>`);
@@ -3264,7 +3258,7 @@ function poserLEcranRendu(cible, r, relire) {
   // bouton, et dans le bloc des cases, d'où elle part avec elles.
   const aCote = g && g.precise_par ? (r.cases || []).find((c) => c.cle === g.precise_par) : null;
   const lesAutres = aCote ? r.cases.filter((c) => c !== aCote) : r.cases;
-  const lesCases = () => (disposition.blocs_replies ? blocsReplies(lesAutres)
+  const lesCases = () => (r.blocs_de_coches ? blocsDeCoches(r.blocs_de_coches)
     : casesDeLaFiche({ cases: lesAutres, historique: r.historique }, {}, disposition.en_tableau));
   // « ANNULER », À CÔTÉ D'« ENREGISTRER », sur toute page et dans toute boîte qui se remplit : il reprend ce qui est
   // enregistré, referme la fiche ouverte sous sa liste (`refermer`), ou ferme la boîte sans rien garder.
@@ -3272,8 +3266,8 @@ function poserLEcranRendu(cible, r, relire) {
   const annuler = g && (enBoite || (!cible.enFenetre && (cible.refermer || relire)))
     ? `<button class="secondaire" data-annuler>${echapper(motDe("fiche_annuler"))}</button>` : "";
   const rangeeDuBouton = !g ? "" : `<div class="actions">${annuler}<button class="primaire" data-enregistrer>${echapper(g.libelle)}</button>${aCote ? `<div class="a-cote">${caseDeRoute(aCote)}</div>` : ""}</div>`;
-  const dessinCases = `<div data-ecran-cases>${r.cases ? lesCases() : ""}${aCote ? rangeeDuBouton : ""}</div>`;
-  const cases = !r.cases ? "" : `${dessinCases}
+  const dessinCases = `<div data-ecran-cases>${seRemplit ? lesCases() : ""}${aCote ? rangeeDuBouton : ""}</div>`;
+  const cases = !seRemplit ? "" : `${dessinCases}
     ${aCote ? "" : rangeeDuBouton}`;
   // Les gestes de l'écran entier, sous ce qu'il dit en tête : la réponse d'un geste est l'écran, qui se pose.
   const gestes = r.gestes || [];
@@ -3281,13 +3275,12 @@ function poserLEcranRendu(cible, r, relire) {
   // qu'on exporte) : leurs boutons viennent sous elles, et chacun part avec ce qu'elles disent sous les clés qu'il
   // prend (`de_l_ecran`), sans autre boîte ; ses listes (choisir l'état) restent au-dessus d'elles. Ce qu'un geste rend pour se poser
   // sous eux (`page_ensuite` : `poser_dessous`) va dessous (`data-sous-les-gestes`).
-  const prennent = !!r.cases && !g && gestes.some((x) => x.de_l_ecran);
+  const prennent = seRemplit && !g && gestes.some((x) => x.de_l_ecran);
   // Ce que l'écran ouvre à côté de lui (`ouvrir` : une fiche neuve), chacun son bouton, avec ses gestes.
   const ouvrir = r.ouvrir || [];
   const sansListe = (x) => !prennent || !x.en_case;
   // LA LIGNE D'OUTILS D'UNE PAGE : la recherche, puis ses gestes et ce qu'elle ouvre. Plusieurs blocs repliés se cherchent.
-  const chercher = disposition.blocs_replies && new Set((r.cases || []).map((c) => c.bloc)).size > 1
-    ? `<input type="search" data-chercher placeholder="${echapper(disposition.blocs_replies.chercher)}">` : "";
+  const chercher = r.page_chercher ? `<input type="search" data-chercher placeholder="${echapper(r.page_chercher)}">` : "";
   const dessinGestes = chercher || gestes.length || ouvrir.length ? `<div data-gestes-ecran>${chercher}${gestesDansLOrdre(gestes, dansLAvance, sansListe, dansUnTiroir)}${ouvrir
     .map((o, k) => unBouton(o, `data-ouvrir-ecran="${k}"`)).join("")}</div><div data-sous-les-gestes></div>` : "";
   const dessinListes = !prennent ? "" : `<div data-gestes-listes>${gestesDansLOrdre(gestes, dansLAvance, (x) => !!x.en_case)}</div>`;
@@ -3307,7 +3300,7 @@ function poserLEcranRendu(cible, r, relire) {
   const ceQuIlDit = encarts(r.encarts || []);
   const quandOnCherche = gestesEnTete && gestes.some((x) => x.en_case === "recherche");
   const dedans = `${aChoisir ? casesDesCategories(r.categories_au_choix) : ""}${zonesDessous(true)}${quandOnCherche ? dessinGestes + ceQuIlDit : ceQuIlDit + (gestesEnTete ? dessinGestes : "")}${dessinListes}${dessinDesTuiles(tuiles)}${dessinRangs}${cochables ? dessinGestes : ""}${cases}${prennent ? dessinGestes : ""}${dessinTableaux}${dessinSuite}${dessinArchives}${dessinReplis}${dessinRangsAvances}${gestesALaFin ? dessinGestes : ""}${zonesDessous(false)}`;
-  cible.innerHTML = teteDeLaPage(cible.nomDeLaPage, r.aide, r.i) + (r.cases ? `<div class="carte">${dedans}</div>` : dedans);
+  cible.innerHTML = teteDeLaPage(cible.nomDeLaPage, r.aide, r.i) + (seRemplit ? `<div class="carte">${dedans}</div>` : dedans);
   // Ce que la page fait chaque fois que cet écran se pose (le bouton du bandeau, la boîte du message : `quandPose`).
   if (cible.quandPose) cible.quandPose(r);
   if (aChoisir) brancherLesCategories(cible);
@@ -3459,7 +3452,7 @@ function poserLEcranRendu(cible, r, relire) {
     delete cible.dataset.lacher;
     PRENEURS_DE_LA_PAGE.delete(cible);
   }
-  if (!r.cases) return;
+  if (!seRemplit) return;
   rangerLesColonnes(bloc, disposition.en_tableau);
   if (zoneGestes) chercherDansLesBlocs(zoneGestes.querySelector("[data-chercher]"), bloc);
   brancherLesCases(bloc);

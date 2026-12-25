@@ -149,7 +149,13 @@ pub(crate) struct EcranRendu<C, K = CaseDeFiche> {
     pub(crate) rangs: Vec<RangDeLEcran<C>>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) cases: Vec<CaseDeLaFiche<K>>,
-    /// Comment ses cases se montrent : en grille, comme une fiche ; en tableau ; ou en blocs replies.
+    /// Ses blocs de coches (les metiers par famille, les rubriques citees) ; un ecran qui en a n'a pas d'autres cases.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) blocs_de_coches: Vec<BlocDeCoches<K>>,
+    /// Le mot de la case ou l'on tape pour ne voir que les coches qu'on cherche ; aucun : elles se voient toutes d'un coup.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) page_chercher: Option<&'static str>,
+    /// Comment ses cases se montrent : en grille, comme une fiche ; ou en tableau.
     #[serde(skip_serializing_if = "DispositionDesCases::en_grille")]
     pub(crate) disposition: DispositionDesCases,
     /// Ses tableaux, sous ses rangs (le tableau de la charte, `socle::ecran::TableauRendu`) : ce qui se lit en colonnes.
@@ -362,6 +368,8 @@ impl<C, K> EcranRendu<C, K> {
             categories_au_choix: Vec::new(),
             rangs: Vec::new(),
             cases: Vec::new(),
+            blocs_de_coches: Vec::new(),
+            page_chercher: None,
             disposition: DispositionDesCases::EnGrille,
             tableaux: Vec::new(),
             fil: None,
@@ -419,9 +427,6 @@ pub(crate) enum DispositionDesCases {
     EnGrille,
     /// UNE LISTE DE CHOSES PAREILLES (les postes du plan comptable) : un tableau.
     EnTableau(ListeEnTableau),
-    /// DES COCHES PAREILLES, RANGEES PAR BLOC (les metiers par famille, les rubriques citees) : chacune sa case a cote de
-    /// son libelle ; plusieurs blocs se replient sous leur titre, et la case `chercher` (son mot) les filtre.
-    BlocsReplies { chercher: &'static str },
 }
 
 impl DispositionDesCases {
@@ -430,7 +435,31 @@ impl DispositionDesCases {
     }
 }
 
-/// Le mot de la case qui filtre des blocs replies.
+/// DES COCHES PAREILLES SOUS UN MEME TITRE (les metiers d'une famille, les rubriques que la convention cite) : le titre se
+/// dit une fois, et chaque coche ne dit que ce qui la distingue.
+#[derive(Debug, Serialize)]
+pub(crate) struct BlocDeCoches<K> {
+    pub(crate) titre: String,
+    pub(crate) coches: Vec<CocheDUnBloc<K>>,
+}
+
+/// UNE COCHE D'UN BLOC : sa cle dans la charge du geste qui enregistre, son libelle, si elle est cochee ; sa bulle au survol
+/// (`aide`), ce que le moteur dit sous elle (`dit`), et pourquoi elle ne se coche pas pour l'instant (`fermee`), quand il y
+/// en a.
+#[derive(Debug, Serialize)]
+pub(crate) struct CocheDUnBloc<K> {
+    pub(crate) cle: K,
+    pub(crate) libelle: String,
+    pub(crate) cochee: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) aide: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) dit: Option<&'static str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) fermee: Option<&'static str>,
+}
+
+/// Le mot de la case qui filtre des blocs de coches.
 pub(crate) const CHERCHER: &str = "Rechercher";
 
 /// CE QUI S'INSERE DANS LES TEXTES D'UNE CASE (`CaseDeLaFiche::inserant` : les paragraphes d'un modele de contrat) : le

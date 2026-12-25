@@ -1,6 +1,7 @@
 //! UNE REPONSE EN TEXTE (`moteur route --texte`) : la reponse meme que la page dessine, ecrite. Le moteur a tout decide ; ici,
 //! une regle par sorte de piece, la meme quelle que soit la route (`atelier/AGENTS.md`, « La structure ») :
 //!   - une CASE (`cle`, `libelle`, `forme`) : sa cle, son libelle, sa forme, ce qu'elle montre ;
+//!   - une COCHE d'un bloc (`cle`, `libelle`, `cochee`) : sa cle, son libelle, oui ou non ;
 //!   - un CHOIX (`code`, `libelle`) : ce qui s'ecrit, et ses mots ;
 //!   - un GESTE (`route`, `charge`) : son bouton et sa commande : la jouer, c'est cliquer ;
 //!   - un TABLEAU (`rangees`) : une ligne par rangee ;
@@ -160,6 +161,11 @@ fn case(t: &Table) -> Option<String> {
     Some(format!("{} ({}, {}) : {}", mot(cle), mot(libelle), mot(forme), if valeur.is_empty() { "vide" } else { &valeur }))
 }
 
+/// UNE COCHE D'UN BLOC (`crate::ecran::CocheDUnBloc`) : sa cle, son libelle, et si elle est cochee ; « non » est une reponse.
+fn coche(t: &Table) -> Option<String> {
+    Some(format!("{} ({}) : {}", mot(la(t, "cle")?), mot(la(t, "libelle")?), t.iter().find(|(k, _)| k == "cochee").map(|(_, v)| mot(v))?))
+}
+
 struct Lignes(Vec<String>);
 
 impl Lignes {
@@ -196,9 +202,9 @@ impl Lignes {
             return self.a_confirmer(t, retrait);
         }
         // Ce que la piece dit d'elle-meme en tete, et les cles qui y sont dites.
-        let (tete, dites): (Option<String>, &[&str]) = match (geste(t), case(t), choix(t)) {
+        let (tete, dites): (Option<String>, &[&str]) = match (geste(t), case(t).or_else(|| coche(t)), choix(t)) {
             (Some(g), _, _) => (Some(g), &["route", "charge", "libelle"]),
-            (None, Some(c), _) => (Some(c), &["cle", "libelle", "forme", "valeur", "choisi"]),
+            (None, Some(c), _) => (Some(c), &["cle", "libelle", "forme", "valeur", "choisi", "cochee"]),
             (None, None, Some(c)) => (Some(c), &["code", "libelle"]),
             (None, None, None) => (None, &[]),
         };
