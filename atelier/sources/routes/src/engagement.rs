@@ -39,7 +39,7 @@ pub(crate) const CHANGEMENTS: Legende = dit(
 );
 
 /// Ou ces routes se voient a l'ecran : chacune un geste de la carte, que la ligne de son engagement rend
-/// (`GestesDeLaCarte`, route `etat-par-engagement`) ; ce qu'elle fait confirmer, sa reponse le rend
+/// (`GestesDeLaCarte`, route `apercu`) ; ce qu'elle fait confirmer, sa reponse le rend
 /// (`ConfirmerLeGeste`).
 const ECRAN: Ecran = Ecran::Geste(Place::Paie);
 
@@ -50,7 +50,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Valider l'engagement d'une carte, tel qu'il est écrit : calculer ses paies.",
         charge: &ChargeValider::CHARGE,
         exemple: r#"{"mois":"2026-11","engagement":{"engagement":{"annee":2026,"rang":6},"mois":"2026-11","sorte":"engagement"}}"#,
-        rend: "engagement (l'adresse de la carte), phrase ; un engagement déjà validé le reste, rien n'est écrit ; carte : la carte telle que le geste l'a laissée, comme etat-par-engagement la rend (sorte ecrite : engagement, gestes, etats ou refus)",
+        rend: "engagement (l'adresse de la carte), phrase ; un engagement déjà validé le reste, rien n'est écrit ; carte : la carte telle que le geste l'a laissée, comme apercu la rend (sorte ecrite : engagement, gestes, etats ou refus)",
         acte: Acte::Ecrit,
         phrase: 320,
         ecran: ECRAN,
@@ -73,7 +73,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Effacer le brouillon d'une carte validée, qui reste telle qu'elle est validée.",
         charge: &ChargeAnnuler::CHARGE,
         exemple: r#"{"mois":"2026-11","engagement":{"engagement":{"annee":2026,"rang":6},"mois":"2026-11","sorte":"engagement"}}"#,
-        rend: "phrase ; mois et engagement : la carte, telle qu'elle est validée ; sans brouillon, rien ne change ; carte : la carte telle que le geste l'a laissée, comme etat-par-engagement la rend (sorte ecrite : engagement, gestes, etats ou refus)",
+        rend: "phrase ; mois et engagement : la carte, telle qu'elle est validée ; sans brouillon, rien ne change ; carte : la carte telle que le geste l'a laissée, comme apercu la rend (sorte ecrite : engagement, gestes, etats ou refus)",
         acte: Acte::Ecrit,
         phrase: 120,
         ecran: Ecran::Geste(Place::Paie),

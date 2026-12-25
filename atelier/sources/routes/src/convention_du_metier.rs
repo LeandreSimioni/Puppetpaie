@@ -494,7 +494,9 @@ fn compte_de_la_carte(
 /// rubrique se lit au jour ou le calcul le pose pour une ligne sans jours (`engagement::jour_du_tarif`).
 fn convention_du_metier(ctx: &Contexte, c: ChargeDuMetier) -> R<ConventionDuMetier> {
     let rien = || ConventionDuMetier { phrase: Phrase::fixe("La convention ne fixe rien de relevé pour ce métier."), manque: None, etiquette: None, rubriques: Vec::new() };
-    let Some(code) = CodeEmploi::du_texte(&c.metier)? else { return Ok(rien()) };
+    let Some(code) = CodeEmploi::du_texte(&c.metier)? else {
+        return Ok(ConventionDuMetier { phrase: socle::phrase!("{} : ce métier n'est pas dans la liste des métiers.", c.metier), ..rien() });
+    };
     // Ce qui manque à la carte (une fiche, le métier d'un contrat de télévision) se dit et ne ferme pas l'aide ; une
     // erreur technique (un refus qui porte sa classe) remonte.
     let dit_ce_qui_manque = |e: socle::echec::Echec| match e.classe {
@@ -561,7 +563,11 @@ fn convention_du_metier(ctx: &Contexte, c: ChargeDuMetier) -> R<ConventionDuMeti
         false => Vec::new(),
     };
     let rubriques = aide_des_rubriques(&lu, &f, grille, &sans_minimum, Some(&c.rubrique), compte.as_ref(), manque, fiche, salarie_lu, &jour)?;
-    Ok(ConventionDuMetier { phrase: socle::phrase!("Ce que la convention {} fixe au métier pour cette rubrique.", f.idcc), manque: None, etiquette: Some("Ce que la convention fixe".to_string()), rubriques })
+    let phrase = match rubriques.is_empty() {
+        true => socle::phrase!("La convention {} ne fixe rien à ce métier pour cette rubrique.", f.idcc),
+        false => socle::phrase!("Ce que la convention {} fixe au métier pour cette rubrique.", f.idcc),
+    };
+    Ok(ConventionDuMetier { phrase, manque: None, etiquette: Some("Ce que la convention fixe".to_string()), rubriques })
 }
 
 /// CE QUE LA CONVENTION `idcc` FIXE AU METIER `metier` D'UN CONTRAT DEPOSE dans l'installation `racine`, au `jour` du

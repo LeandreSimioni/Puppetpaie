@@ -25,16 +25,6 @@ use socle::mois::Mois;
 use crate::catalogue::{Acte, Ecran, Fiche, Place, Route};
 use crate::enveloppe::{en_json, route_inconnue, Charge, Dite, Options, Porte, Rendu, Reponse};
 use crate::etapes::{Bilan, ChargeMois};
-use crate::declaration::{charge, dit, legendes};
-
-charge! {
-    /// La charge de `etat-par-engagement` : le mois, et la carte qu'on ouvre, s'il n'en rend qu'une.
-    #[derive(Debug)]
-    struct ChargeEtatParEngagement {
-        mois: Mois = legendes::MOIS,
-        engagement: Option<engagement::stock::AdresseDeLaCarte> = dit("Carte ouverte", "l'adresse de la carte qu'on ouvre, telle que le moteur l'a rendue : la route ne rend que sa ligne, entière, avec ses gestes ; absente : chaque engagement du mois, un engagement validé qu'on ne modifie pas par sa seule ligne fermée"),
-    }
-}
 use crate::SansCharge;
 
 /// Ou ces routes se voient a l'ecran (une place par module).
@@ -66,11 +56,12 @@ pub const ROUTES: &[Fiche] = &[
     Fiche {
         route: Route::EtatParEngagement,
         geste: "Lire l'état de chaque engagement du mois : ses carrés DPAE, Contrat, Documents.",
-        charge: &ChargeEtatParEngagement::CHARGE,
+        charge: &ChargeMois::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
         rend: "engagements, une ligne chacun : nom, pour_quoi, quand, paye_dit, net_paye, bulletin_dit, carres (DPAE, \
             contrat, documents : phrase, et ce qui reste), numero_dit, validee_dit ; refus, \
-            quand il ne se lit pas ; avec engagement : carte, lui seul, ses gestes et sa ligne (etats) ; des_fermees : ce que toutes les lignes disent, dont le geste qui en copie une",
+            quand il ne se lit pas ; des_fermees : ce que toutes les lignes disent, dont les gestes qui en ouvrent une \
+            et la copient",
         acte: Acte::Lit,
         phrase: 160,
         ecran: ECRAN,
@@ -395,19 +386,12 @@ fn lire_l_ouverture(o: &Options, ctx: &Contexte) -> R<EtatDeLOuverture> {
 pub fn route(o: &Options, porte: &Porte, charge: &Charge) -> R<Rendu> {
     match porte.route {
         Route::EtatParEngagement => {
-            let ChargeEtatParEngagement { mois, engagement } = charge.lire()?;
-            match engagement {
-                // La carte qu'on ouvre (`etapes::CarteRendue`), par la seule fonction qui la fait, celle que ses gestes
-                // appellent.
-                Some(id) => en_json(crate::etapes::une_carte(porte.ctx, mois, &id)?),
-                None => {
-                    let compagnie = engagement::variables::variables_de_la_compagnie(&porte.ctx.lu);
-                    let etats = crate::etapes::les_deux_etats(porte.ctx, &compagnie, mois)?;
-                    let (_, paies) = apercu_et_paies_fermees(porte.ctx, &compagnie, mois)?;
-                    let par: crate::etapes::EtatParEngagement = etats.par_engagement(&crate::envois_en_fond::EnvoisDuMois::de(&porte.ctx.racine, mois), &paies)?;
-                    en_json(par)
-                }
-            }
+            let ChargeMois { mois } = charge.lire()?;
+            let compagnie = engagement::variables::variables_de_la_compagnie(&porte.ctx.lu);
+            let etats = crate::etapes::les_deux_etats(porte.ctx, &compagnie, mois)?;
+            let (_, paies) = apercu_et_paies_fermees(porte.ctx, &compagnie, mois)?;
+            let par: crate::etapes::EtatParEngagement = etats.par_engagement(&crate::envois_en_fond::EnvoisDuMois::de(&porte.ctx.racine, mois), &paies)?;
+            en_json(par)
         }
         Route::EmbauchesDuMois => {
             let ChargeMois { mois } = charge.lire()?;

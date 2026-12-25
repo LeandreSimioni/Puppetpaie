@@ -20,6 +20,8 @@
  *     rang déplié, une carte), et que la même route, servie à la ligne de commande par la fenêtre, n'ouvre pas de même,
  *     avec le même texte (les heures, les blancs et ce qu'une carte ouverte porte de saisie mis à part), depuis un autre onglet (`seMontreServi`) ; une boîte ouverte sous une autre, où l'agent ne revient
  *     pas ; un refus servi que la page ne dit pas ;
+ *   - LA MÊME CHOSE LUE (Léandre, 25/12/2026 : « j'aurais bien aimé que ça soit la même chose que je vois que l'agent ») :
+ *     un mot ou un nombre de ce qu'un clic ouvre, que `moteur route --texte` ne dit pas de la même route (`ceQuiSeTait`) ;
  *   - un texte coupé dans ce qu'une ouverture (une carte, un repli) ou une boîte montre (`coupes.js`) : le garde
  *     « chaque route se clique » ne regarde que ce qui se voit sans rien ouvrir ;
  *   - un texte qu'une route envoie et que la page n'emploie jamais (`jamais-lus.js`) : personne ne le voit, il s'ôte du
@@ -83,6 +85,9 @@ async function principal() {
   };
   // Ce qu'un clic a ouvert et que la ligne de commande a rouvert (`seMontreServi`), une fois par lecture.
   const servies = new Map();
+  // Ce que lit l'agent : la même route, en texte ; et les mots que la page écrit d'elle-même, qu'aucune réponse ne porte.
+  const ecrit = (d) => atelier(["route", "--racine", fil, "--date", JOUR, "--texte"], JSON.stringify(d)).toString();
+  const deLaPage = JSON.stringify(lire({ route: "mots-de-la-page", charge: {} }));
   const servir = (d) => banc.appeler(banc.lireEtat(dossier), "/ligne-de-commande", { racine: fil, entree: JSON.stringify(d) });
   let ou = "l'ouverture";
   let page, fermer;
@@ -179,7 +184,7 @@ async function principal() {
               if (faute) fautes.push(`${ou} : ${faute}`);
               else cartesVerifiees += 1;
             }
-            const autrement = await seMontreServi(page, vue, servir, servies);
+            const autrement = await seMontreServi(page, vue, servir, servies, (d) => ecrit(d) + deLaPage);
             if (autrement) fautes.push(`${ou} : ${autrement}`);
             if (!vus) continue;
             const cle = (c) => `${c.sorte}|${c.libelle}|${c.rang}`;
@@ -189,7 +194,7 @@ async function principal() {
           }
           await posee(page);
           await chercherLesCoupes(ou);
-          const autrement = await seMontreServi(page, vue, servir, servies);
+          const autrement = await seMontreServi(page, vue, servir, servies, (d) => ecrit(d) + deLaPage);
           if (autrement) fautes.push(`${ou} : ${autrement}`);
           if (!(await suivreLaBoite(page, engage, ou, (x) => { ou = x; }))) fautes.push(`${ou} : sa boîte ne se ferme pas d'un clic à côté`);
           else if (vue === "paie") {
@@ -346,10 +351,20 @@ async function vientAuDessus(page, lecture) {
   return vue;
 }
 
+/** LES LIGNES DE L'ÉCRAN `vu` DONT UN MOT OU UN NOMBRE MANQUE À CE QUE LIT L'AGENT (`lu`) : un montant s'y compare au chiffre
+ *  (« 1 401,36 » et « 1401.36 »), un jour à sa date (« 29/12/2026 » et « 2026-12-29 »). */
+function ceQuiSeTait(vu, lu) {
+  const range = (t) => t.replace(/(\d{4})-(\d\d)-(\d\d)/g, "$3/$2/$1").replace(/(\d)[\s\u00a0\u202f](?=\d{3}(\D|$))/g, "$1").replace(/(\d),(?=\d)/g, "$1.").toLowerCase();
+  const mots = (t) => range(t).match(/\d+(?:[./]\d+)*|\p{L}{3,}/gu) || [];
+  const connus = new Set(mots(lu));
+  const nombres = new Set([...connus].filter((m) => /^[\d.]+$/.test(m)).map(Number));
+  return vu.split("\n").map((l) => l.trim()).filter((l) => mots(l).some((m) => !connus.has(m) && !(/^[\d.]+$/.test(m) && nombres.has(Number(m)))));
+}
+
 /** CE QU'UN CLIC VIENT D'OUVRIR S'OUVRE DE MÊME QUAND L'AGENT LE DEMANDE : la boîte du dessus, le dernier rang déplié, ou la
  *  carte ouverte, son texte relevé ; puis la page part sur un autre onglet, la même route se sert par la fenêtre
  *  (`servir`), et le même écran doit revenir, le même texte dedans (les heures mises à part). Rend l'écart, ou `null`. */
-async function seMontreServi(page, vue, servir, servies) {
+async function seMontreServi(page, vue, servir, servies, lu) {
   const regarder = () => page.evaluate((vue) => {
     const boite = !document.getElementById("voile").classList.contains("cachee") && BOITES_OUVERTES.findLast((b) => b.cible.isConnected);
     if (boite) return { sorte: "boite", lecture: boite.lecture, texte: document.getElementById("boite").innerText };
@@ -374,6 +389,8 @@ async function seMontreServi(page, vue, servir, servies) {
   await posee(page);
   const r = await servir(demandeDe(clique.lecture));
   if (!r.ok) return `${clique.lecture}, demandée par la ligne de commande, refuse : ${r.refus && r.refus.phrase}`;
+  const tus = ceQuiSeTait(clique.texte, lu(demandeDe(clique.lecture)));
+  if (tus.length) return `${clique.lecture} montre ce que l'agent ne lit pas : ${tus.join(" · ")}`;
   let vu = null;
   for (let i = 0; i < 20; i++) {
     await posee(page);

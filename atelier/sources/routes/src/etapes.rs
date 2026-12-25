@@ -4654,7 +4654,7 @@ pub(crate) enum QuelleCarte<'a> {
 /// echec de ce que la route a lu de la carte (`GestesDeLaCarte`) ; ce qui peut echouer (les etats, que prepare le mois) est un
 /// champ a part, et un refus n'y remplace que les carres. Chaque route qui pose ou change une carte la rend
 /// (`trousse-des-cartes` et `copier-engagement` qui la posent neuve, `enregistrer-saisie`, `valider-engagement`,
-/// `modifier-engagement`, `annuler-modification`, `retirer-engagement`), et `etat-par-engagement` celle qu'on ouvre,
+/// `modifier-engagement`, `annuler-modification`, `retirer-engagement`), et `apercu` celle qu'on ouvre,
 /// faite par `CarteRendue::de`, et par elle seule. Elle s'ecrit
 /// `sorte` (`retiree`, `neuve`, `ecrite`), `engagement`, `validee` (ce que la page lit pour savoir si la carte est
 /// validee, jamais ses carres), `gestes`, puis `etats` ou `refus` (qui porte la route qui a rendu la carte).
@@ -4712,23 +4712,11 @@ impl Serialize for CarteRendue {
     }
 }
 
-/// UNE CARTE LUE (`etat-par-engagement` dont la charge nomme la carte) : sa phrase, et la carte rendue, avec ses gestes,
-/// comme chaque geste d'une carte la rend (`CarteRendue`).
-#[derive(Debug, Serialize)]
-pub(crate) struct UneCarte {
-    carte: CarteRendue,
-}
-
-impl Dite for UneCarte {}
-
-/// La carte `id` de l'ecran de `mois`, lue (`UneCarte`) : ses gestes, ceux de sa seule adresse, sans calcul
+/// La carte `id` de l'ecran de `mois`, qu'on ouvre (`apercu`) : ses gestes, ceux de sa seule adresse, sans calcul
 /// (`mois::gestes_de_l_adresse`), et ses etats, ou le refus de leur calcul.
-pub(crate) fn une_carte(ctx: &Contexte, mois: Mois, id: &engagement::stock::AdresseDeLaCarte) -> R<UneCarte> {
-    let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
+pub(crate) fn la_carte_ouverte(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: Mois, id: &engagement::stock::AdresseDeLaCarte) -> R<CarteRendue> {
     let gestes = crate::mois::gestes_de_l_adresse(ctx, mois, id)?;
-    Ok(UneCarte {
-        carte: CarteRendue::de(ctx, mois, QuelleCarte::Ecrite { id, gestes, compagnie, route: Route::EtatParEngagement }),
-    })
+    Ok(CarteRendue::de(ctx, mois, QuelleCarte::Ecrite { id, gestes, compagnie, route: Route::Apercu }))
 }
 
 /// LE MOIS A OUVRIR (`mois-a-ouvrir`), tel que l'ouverture le lit (`etat_garde`) : le mois, et la reponse rendue.

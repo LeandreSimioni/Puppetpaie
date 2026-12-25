@@ -94,7 +94,7 @@ pub const ROUTES: &[Fiche] = &[
             se paient sur la carte d'un autre mois), posees (ce que le moteur ajoute : les majorations), par_jour \
             (son détail ; details : [son rang] le rend entier, tetes, jours et pied).\n      brouillon : celui d'une \
             carte validée qu'on modifie. propose : la rubrique d'une ligne neuve.\n      Le mois : total_net, \
-            total_cout, par_salarie, gestes",
+            total_cout, par_salarie, gestes ; avec engagement : carte, à leur place (engagement, gestes, etats ou refus)",
         acte: Acte::Lit,
         phrase: 0,
         ecran: ECRAN,
@@ -238,7 +238,7 @@ charge! {
     #[derive(Debug)]
     struct ChargeApercu {
         mois: Mois = legendes::MOIS,
-        engagement: Option<AdresseDeLaCarte> = dit("Carte ouverte", "l'adresse de la carte qu'on ouvre : l'aperçu ne rend qu'elle, avec sa paie entière ; absente : chaque carte du mois, une carte validée et fermée par sa seule ligne"),
+        engagement: Option<AdresseDeLaCarte> = dit("Carte ouverte", "l'adresse de la carte qu'on ouvre : l'aperçu ne rend qu'elle : sa paie entière, son état et ses gestes ; absente : chaque carte du mois, une carte validée et fermée par sa seule ligne"),
         details: Option<Vec<engagement::ligne::RangDeLigne>> = DETAILS_OUVERTS,
     }
 }
@@ -300,7 +300,7 @@ struct NouvelleCarte {
 }
 
 /// LES ROUTES QUE LES CARTES D'UN MOIS APPELLENT, que la page ne nomme pas : écrire les changements d'une carte
-/// (`enregistrer`, charge : le mois, la carte visée et ses changements), lire la paie entière d'une carte validée qu'on
+/// (`enregistrer`, charge : le mois, la carte visée et ses changements), lire la carte validée qu'on
 /// ouvre (`paie`, charge : le mois et l'engagement), viser un montant (`viser`, charge : le mois, l'engagement ou la carte
 /// neuve, la ligne s'il y a lieu, puis la cible et le montant) et lire les contrats d'un mois passé qu'une case propose
 /// (`contrats_passes`, charge : le mois et le salarié) et ce que la convention dit d'un métier, quand sa bulle s'ouvre (`convention`).
@@ -308,7 +308,6 @@ struct NouvelleCarte {
 struct RoutesDesCartes {
     enregistrer: crate::catalogue::Route,
     paie: crate::catalogue::Route,
-    ligne: crate::catalogue::Route,
     trousse: crate::catalogue::Route,
     viser: crate::catalogue::Route,
     contrats_passes: crate::catalogue::Route,
@@ -318,7 +317,6 @@ struct RoutesDesCartes {
 const ROUTES_DES_CARTES: RoutesDesCartes = RoutesDesCartes {
     enregistrer: crate::catalogue::Route::EnregistrerSaisie,
     paie: crate::catalogue::Route::Apercu,
-    ligne: crate::catalogue::Route::EtatParEngagement,
     trousse: crate::catalogue::Route::TrousseDesCartes,
     viser: crate::catalogue::Route::Ajuster,
     contrats_passes: crate::catalogue::Route::ContratsPasses,
@@ -700,7 +698,13 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
                 Some(id) => Rendues::Seule(id, details_dits(&c.details)),
                 None => Rendues::Toutes,
             };
-            en_json(apercu(ctx, &compagnie(), c.mois, rendues)?)
+            let compagnie = &compagnie();
+            let vu = apercu(ctx, compagnie, c.mois, rendues)?;
+            match &c.engagement {
+                // Une carte qu'on ouvre se dit sans son mois : sa paie, son etat et ses gestes.
+                Some(id) => en_json(ApercuDUneCarte { mois: c.mois, paies: vu.paies, carte: crate::etapes::la_carte_ouverte(ctx, compagnie, c.mois, id)? }),
+                None => en_json(vu),
+            }
         }
         Route::TrousseDesCartes => en_json(trousse_des_cartes(ctx, charge.lire::<ChargeMois>()?.mois)?),
         Route::ContratsEnCours => en_json(contrats_en_cours_route(ctx, charge.lire::<ChargeMois>()?.mois)?),
@@ -5701,6 +5705,18 @@ pub(crate) struct Apercu {
     /// engagement du mois est valide ; aucun sinon.
     gestes: Vec<crate::imprevus::GesteDeRoute<crate::archives::ChargeDesVirements>>,
 }
+
+/// UNE CARTE QU'ON OUVRE (`apercu`, avec son `engagement`) : sa paie, dans la forme de celles du mois, et la carte rendue
+/// (`etapes::CarteRendue`), son etat et ses gestes, comme chaque geste d'une carte la rend. Le mois n'en change pas : ses
+/// nombres et ses autres cartes ne s'y redisent pas.
+#[derive(Debug, Serialize)]
+struct ApercuDUneCarte {
+    mois: Mois,
+    paies: Vec<PaieDeLApercu>,
+    carte: crate::etapes::CarteRendue,
+}
+
+impl crate::enveloppe::Dite for ApercuDUneCarte {}
 
 impl Apercu {
     /// La paie de chaque carte fermee, que la ligne de son engagement dit (`etat-par-engagement`).

@@ -30,6 +30,9 @@ Les compagnies : `compagnies {}` (sans `--racine`) ; le chemin de chacune est le
   puis son bouton. Les autres gestes : `moteur routes enregistrer-saisie`.
 - Une fiche : `fiche {"nom":"salarie","cle":"SA CLÉ"}` ; la changer : `enregistrer-fiche {"nom":"salarie","cle":"SA CLÉ","changements":[{"case":"adresse_affichage","valeur":"…"}]}`.
   La date d'où vaut un changement (`depuis`) se demande à la personne.
+- Les métiers et leurs codes : `liste {"liste":{"metiers":{"feminin":false}}}` ; un instrumentiste est un `MUS010`.
+- Le minimum d'un métier : `convention-du-metier {"mois":"2026-12","metier":"MUS010","rubrique":"cachet","carte":{"neuve":"cddu_spectacle"}}`.
+- Un article cité (KALIARTI…) : `convention {"idcc":"1285","article":"KALIARTI…"}` ; chercher un mot : `"cherche":"instrument"`.
 
 Le reste, seulement si rien de cela ne suffit : `moteur routes` (les écrans ; `--avance` : toutes les routes),
 `moteur routes NOM` (la fiche d'une route : sa charge, un exemple, ce qu'elle rend).

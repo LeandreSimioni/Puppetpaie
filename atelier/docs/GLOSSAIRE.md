@@ -835,12 +835,11 @@ lisent au-dessus du type, dans le code.
 | boîte d'un carré de l'engagement dont on l'ouvre, que `pieces-parties` rend avec les pièces parties | `routes::etapes::BoiteDUnCarre` | `routes/src/etapes.rs` |
 | écran qui s'ouvre en boîte, d'un geste dont la route le dit dans sa fiche | `routes::ecran::EcranEnBoite` | `routes/src/ecran.rs` |
 | versions d'une ligne de l'état du mois, sous sa carte fermée | `routes::etapes::VersionsDeLaLigne` | `routes/src/etapes.rs` |
-| la charge d'`etat-par-engagement` | `routes::etat_garde::ChargeEtatParEngagement` | `routes/src/etat_garde.rs` |
 | ligne d'un engagement du mois telle que la page la lit | `routes::etapes::LigneLue` | `routes/src/etapes.rs` |
 | carte rendue, le seul type qui la porte | `routes::etapes::CarteRendue` | `routes/src/etapes.rs` |
-| ligne ouverte d'une carte, telle qu'`etat-par-engagement` la rend | `routes::etapes::LigneOuverte` | `routes/src/etapes.rs` |
+| ligne ouverte d'une carte, telle que l'aperçu de la carte la rend | `routes::etapes::LigneOuverte` | `routes/src/etapes.rs` |
 | quelle carte on rend | `routes::etapes::QuelleCarte` | `routes/src/etapes.rs` |
-| une carte lue | `routes::etapes::UneCarte` | `routes/src/etapes.rs` |
+| aperçu d'une carte qu'on ouvre : sa paie, son état et ses gestes, sans son mois | `routes::mois::ApercuDUneCarte` | `routes/src/mois.rs` |
 | ligne entière d'un engagement, les états de sa carte | `routes::etapes::LigneDePage` | `routes/src/etapes.rs` |
 | ligne fermée d'un engagement validé | `routes::etapes::LigneFermee` | `routes/src/etapes.rs` |
 | ce que toutes les lignes fermées du mois disent de même | `routes::etapes::DesFermees` | `routes/src/etapes.rs` |

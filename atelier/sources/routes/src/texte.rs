@@ -11,14 +11,23 @@
 use socle::ecriture::{json_en_ligne, Arbre};
 
 /// Ce qui ne s'ecrit pas : l'aide et le survol, ce qui sert au dessin, et ce que la reponse dit ailleurs.
-const TUS: [&str; 33] = [
+const TUS: [&str; 35] = [
     "adresse", "aide", "aides", "ajouter", "avance_dit", "brouillon", "categories", "categories_au_choix", "cles_sans_rubrique", "coche", "coches", "colonnes_de_ligne", "contrat_survol",
-    "court", "fermer", "gestes_des_lignes", "i", "lacher", "lignes_neuves", "mots_communs", "non", "par_jour", "plusieurs_mois", "porte", "propose", "quoi", "reste", "routes_des_cartes", "salarie",
-    "survol", "survol_dit", "telecharger", "vide_dit",
+    "court", "fermer", "gestes_des_lignes", "i", "lacher", "lignes_neuves", "mots_communs", "non", "par_jour", "plusieurs_mois", "porte", "propose", "quoi", "reste", "routes_des_cartes", "salarie", "servi",
+    "survol", "survol_dit", "telecharger", "vide_dit", "voir_plus",
 ];
 
 /// Ce qui se lit meme d'un seul mot : un nom, un titre, un chemin.
 const DITS: [&str; 10] = ["chemin", "dit", "mots", "nom", "note", "phrase", "pour_quoi", "sous_titre", "texte", "titre"];
+
+/// Les valeurs d'un seul mot qui ne servent qu'au dessin ou a la page : une couleur, une largeur, un code que la ligne dit
+/// deja en clair. Toute autre se dit sous sa cle.
+const MUETS: [&str; 61] = [
+    "a_remplir", "admis", "alignement", "ancre", "annee", "apres", "aujourdhui", "capturer", "chercher", "choisir", "cle", "colonne", "colonnes", "compte", "compte_texte", "conditions", "confirmer",
+    "couleur", "depot", "en_capture", "en_case", "enregistrer", "est", "etape", "etat", "exemple", "fait", "famille", "forme", "format", "icone", "image", "jours", "largeur", "liste", "media",
+    "nature", "ouvert", "partie", "pdf", "permissions", "piece", "place", "puis", "qui", "rang", "reduire", "reinitialiser", "retirer", "route", "rubrique", "se_vise", "sections", "service",
+    "sorte", "taille", "total_cout", "total_net", "types", "vers", "bouton",
+];
 
 /// Le texte de `rendu`, l'ecran ou ce qu'un geste a fait.
 pub(crate) fn de_l_ecran(rendu: &Arbre) -> String {
@@ -54,9 +63,30 @@ fn vide(v: &Arbre) -> bool {
     }
 }
 
-/// Une phrase a des blancs ; un code, un jour, une cle n'en ont pas.
+/// Une phrase a des blancs, un montant aussi (« 166,75 € », son blanc est insecable) ; un code, un jour, une cle n'en ont
+/// pas.
 fn phrase(t: &str) -> bool {
-    t.trim().contains(' ')
+    t.trim().contains(char::is_whitespace)
+}
+
+/// L'ARTICLE D'UNE CONVENTION OU MENE `v` : son KALIARTI, lu dans l'adresse de la page qui le montre (`/convention`,
+/// `convention::adresse_de_l_article`).
+fn article_cite(v: &Arbre) -> Option<&str> {
+    let Arbre::Table(t) = v else { return None };
+    let Some(Arbre::Texte(adresse)) = la(t, "adresse") else { return None };
+    adresse.strip_prefix("/convention?")?.split('&').find_map(|c| c.strip_prefix("article="))
+}
+
+/// UN PASSAGE DU TEXTE D'UNE CONVENTION, a plat : ses morceaux bout a bout (`droit::texte_de_convention::MorceauDeConvention`).
+fn a_plat(v: &Arbre) -> String {
+    match v {
+        Arbre::Liste(l) => bout_a_bout(l.iter().map(a_plat), " "),
+        Arbre::Table(t) => match la(t, "texte") {
+            Some(Arbre::Texte(m)) => m.trim().to_string(),
+            _ => bout_a_bout(t.iter().map(|(_, v)| a_plat(v)), " "),
+        },
+        Arbre::Nul | Arbre::Booleen(_) | Arbre::Nombre(_) | Arbre::Texte(_) => String::new(),
+    }
 }
 
 /// Une valeur seule, en mots : « oui », « 150 », les parties d'une case bout a bout.
@@ -77,7 +107,10 @@ fn bout_a_bout(mots: impl Iterator<Item = String>, entre: &str) -> String {
 /// Une quantite, son nombre puis son unite : « 2 cachets ».
 fn quantite(v: &Arbre) -> String {
     match v {
-        Arbre::Table(t) => bout_a_bout(t.iter().map(|(unite, n)| format!("{} {}", mot(n), unite)), ", "),
+        Arbre::Table(t) => bout_a_bout(t.iter().map(|(unite, n)| match mot(n).as_str() {
+            "1" => format!("1 {}", unite.trim_end_matches('s')),
+            n => format!("{} {}", n, unite),
+        }), ", "),
         autre => mot(autre),
     }
 }
@@ -240,12 +273,27 @@ impl Lignes {
         if let (Some(Arbre::Table(des)), Some(Arbre::Liste(lignes))) = (la(t, "des_fermees"), la(t, "engagements")) {
             return self.engagements(des, lignes, retrait);
         }
+        // Un tableau d'une convention, une rangee par ligne.
+        if let Some(Arbre::Liste(rangees)) = la(t, "rangees") {
+            let entete = match la(t, "entete") { Some(Arbre::Liste(l)) => l.as_slice(), _ => &[] };
+            for r in entete.iter().chain(rangees) {
+                let Arbre::Table(r) = r else { continue };
+                if let Some(Arbre::Liste(cases)) = la(r, "cases") {
+                    self.dire(retrait, &cases.iter().map(a_plat).collect::<Vec<_>>().join(" | "));
+                }
+            }
+            return;
+        }
         let (mut dits, mut gestes, mut dessous): (Vec<String>, Vec<String>, Vec<(&str, &Arbre)>) = (Vec::new(), Vec::new(), Vec::new());
         for (cle, v) in t.iter().filter(|(k, v)| !TUS.contains(&k.as_str()) && !vide(v)) {
             let neufs: Vec<String> = match (cle.as_str(), v) {
                 ("bloc", _) => Vec::new(),
                 // Le nom d'une etape : chacun de ses groupes le dit.
                 ("nom", _) if la(t, "groupes").is_some() => Vec::new(),
+                // Le mois qu'on a demande : il ne se dit que s'il est la reponse (`mois-a-ouvrir`).
+                ("mois", Arbre::Texte(_)) => Vec::new(),
+                // L'adresse d'une carte : ses gestes la portent.
+                ("engagement", Arbre::Table(_)) => Vec::new(),
                 // L'histoire des cases, sous une fiche : elle se lit par la route `historique`. Et les lectures d'un mois,
                 // chacune dessous.
                 ("historique", _) if la(t, "cases").is_some() => Vec::new(),
@@ -260,6 +308,36 @@ impl Lignes {
                         _ => dessous.push((cle, v)),
                     }
                     Vec::new()
+                }
+                // Une convention s'ouvre a l'article demande, et une recherche rend ce qu'elle trouve : son plan ne se lit que
+                // de son debut.
+                ("plan" | "article" | "source", _) if matches!(la(t, "recherche"), Some(Arbre::Table(r)) if la(r, "trouves").is_some()) => Vec::new(),
+                ("plan" | "source", _) if matches!(la(t, "article"), Some(Arbre::Table(a)) if la(a, "precedent").is_some()) => Vec::new(),
+                ("recherche", Arbre::Table(r)) => {
+                    dessous.extend(la(r, "trouves").map(|x| ("trouves", x)));
+                    Vec::new()
+                }
+                // Le texte d'un article, ligne a ligne.
+                ("lignes", Arbre::Liste(l)) if l.iter().all(|x| matches!(x, Arbre::Liste(_))) => {
+                    for ligne in l {
+                        self.dire(retrait, &a_plat(ligne));
+                    }
+                    Vec::new()
+                }
+                // Le minimum d'une convention, et le SMIC qui passe par-dessus.
+                ("minimum", Arbre::Table(m)) => vec![match la(m, "smic") {
+                    Some(s) => bout_a_bout([Some(s), la(m, "apres"), la(m, "convention")].into_iter().flatten().map(mot), " "),
+                    None => mot(v),
+                }],
+                // Les passages qu'une regle cite : leurs articles, chacun une fois.
+                (_, Arbre::Liste(l)) if l.iter().all(|x| article_cite(x).is_some() && !matches!(x, Arbre::Table(x) if la(x, "charge").is_some())) => {
+                    let mut cites: Vec<&str> = Vec::new();
+                    for a in l.iter().filter_map(article_cite) {
+                        if !cites.contains(&a) {
+                            cites.push(a);
+                        }
+                    }
+                    vec![cites.join(", ")]
                 }
                 // La boite du mot de passe : le geste qui la demande le dit.
                 ("demande", Arbre::Table(_)) => Vec::new(),
@@ -288,7 +366,11 @@ impl Lignes {
                 }
                 (k, Arbre::Liste(l)) => {
                     if l.iter().all(|x| matches!(x, Arbre::Texte(_))) {
-                        l.iter().map(mot).filter(|m| phrase(m) || DITS.contains(&k)).collect()
+                        match l.iter().all(|x| phrase(&mot(x))) || DITS.contains(&k) {
+                            true => l.iter().map(mot).collect(),
+                            false if MUETS.contains(&k) => Vec::new(),
+                            false => vec![format!("{} : {}", k, mot(v))],
+                        }
                     } else {
                         dessous.push((cle, v));
                         Vec::new()
@@ -303,6 +385,11 @@ impl Lignes {
                     }]
                 }
                 (k, Arbre::Texte(p)) if phrase(p) || DITS.contains(&k) || k == "libelle" => vec![mot(v)],
+                // Une valeur d'un seul mot (un jour, un nombre, un numero) se dit sous sa cle, si la ligne ne l'a pas deja.
+                (k, Arbre::Texte(_) | Arbre::Nombre(_)) => match MUETS.contains(&k) || dits.iter().any(|d| d.contains(&mot(v))) {
+                    true => Vec::new(),
+                    false => vec![format!("{} : {}", k, mot(v))],
+                },
                 _ => Vec::new(),
             };
             for n in neufs {
@@ -312,7 +399,13 @@ impl Lignes {
                 }
             }
         }
-        let mut ici = bout_a_bout(dits.into_iter(), " — ");
+        if let Some(m) = la(t, "mois").filter(|_| retrait == 0 && dits.is_empty() && gestes.is_empty() && dessous.is_empty()) {
+            dits.push(format!("mois : {}", mot(m)));
+        }
+        let vers = Arbre::Table(t.to_vec());
+        dits.extend(article_cite(&vers).map(str::to_string));
+        // Une ligne qui annonce son montant (« cas général : ») le dit a sa suite.
+        let mut ici = bout_a_bout(dits.into_iter(), " — ").replace(" : — ", " : ");
         if gestes.len() == 1 && !ici.is_empty() {
             ici = bout_a_bout([ici, gestes.remove(0)].into_iter(), " ");
         }
@@ -322,6 +415,11 @@ impl Lignes {
             match (cle, v) {
                 ("refus", Arbre::Table(r)) => self.refus(r, dedans),
                 ("avertissement" | "confirmer", Arbre::Table(a)) => self.a_confirmer(a, dedans),
+                // Une chose rangee sous son nom (un spectacle, un salarie), et non sous une cle.
+                (nom, _) if nom.contains(|c: char| c.is_whitespace() || c.is_uppercase()) => {
+                    self.dire(dedans, nom);
+                    self.chose(v, dedans + 1);
+                }
                 _ => self.chose(v, dedans),
             }
         }

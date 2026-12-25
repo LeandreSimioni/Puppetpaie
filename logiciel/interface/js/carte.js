@@ -4,7 +4,7 @@
  * de fiche : son libellé, sa forme, sa place (`base`, `avance`, ou `imprevu`, la fin du contrat), son aide, ce qu'elle
  * offre et ce que le moteur prend pour elle vide (`prerempli`). Avant sa paie, celles de la route qui l'a ouverte ou écrite
  * (`ouvertes`) ; avec elle, celles de l'aperçu (`carte` de sa paie). Sous les lignes et « Avancé », ce que l'aperçu dit du contrat ; puis sa paie, dont les montants qui se
- * visent ouvrent la boîte du montant visé (route `ajuster`), son état (`etat-par-engagement`) et ses gestes.
+ * visent ouvrent la boîte du montant visé (route `ajuster`), son état (`carte` de la route `apercu`) et ses gestes.
  *
  * Chaque case changée part seule à la route (`enregistrer-saisie`, `changements`) ; la carte se redessine de ce que la
  * route rend. Un engagement validé se montre en une ligne ; ouvert, ses changements partent à « Modifier l'engagement »
@@ -234,13 +234,13 @@ function refermerLaCarte(div) {
 
 /** UN ENGAGEMENT VALIDÉ QU'ON OUVRE SE LIT SEUL, avec son `engagement` : ses cases et sa paie entière
  *  (`ROUTES_DES_CARTES.paie` : `saisie`, sa carte ; `brouillon`, modifié entre-temps), sa ligne ouverte et ses gestes
- *  (`ROUTES_DES_CARTES.ligne`, qui refuse quand le mois ne la montre plus). Rend faux quand le mois affiché a changé, ou qu'il n'est plus dans le mois. */
+ *  (`carte`) ; elle se refuse quand le mois ne la montre plus. Rend faux quand le mois affiché a changé, ou qu'il n'est plus dans le mois. */
 async function lireLaCarteOuverte(div) {
   const mois = MOIS_AFFICHE;
   const engagement = JSON.parse(div.dataset.engagement);
-  let a, l;
+  let a;
   try {
-    [a, l] = await aSonTour(() => Promise.all([api(ROUTES_DES_CARTES.paie, { mois, engagement, details: [...joursOuverts(div)] }), api(ROUTES_DES_CARTES.ligne, { mois, engagement })]));
+    a = await aSonTour(() => api(ROUTES_DES_CARTES.paie, { mois, engagement, details: [...joursOuverts(div)] }));
   } catch (e) { dire(e, "erreur"); return false; }
   if (MOIS_AFFICHE !== mois) return false;
   const p = a.paies.find((x) => JSON.stringify(x.engagement) === div.dataset.engagement);
@@ -248,7 +248,7 @@ async function lireLaCarteOuverte(div) {
   if (!carte) return false;
   div._paie = p;
   div._carte = carte;
-  poserLaCarteRendue(div, l.carte);
+  poserLaCarteRendue(div, a.carte);
   return true;
 }
 
@@ -951,7 +951,7 @@ const LES_GESTES_D_UNE_CARTE = {
 /** Le geste de la carte `div` qui fait `fait` ; aucun : elle ne l'offre pas. */
 const gesteDeLaCarte = (div, fait) => (div._gestes || []).find((a) => a.fait === fait);
 
-/** Sous une carte ouverte : son état (`etat-par-engagement`) et ses gestes ; validée, ses pièces et
+/** Sous une carte ouverte : son état (`carte` de la route `apercu`) et ses gestes ; validée, ses pièces et
  *  ses versions. */
 function peindreLesEtats(div) {
   const cible = div.querySelector(".etats");
@@ -991,7 +991,7 @@ function peindreLesEtats(div) {
 
 /** LA CARTE `div` TELLE QUE LA DERNIÈRE RÉPONSE QUI LA PORTE LA REND (`carte` : sa `sorte`, ses `gestes`, toujours, et
  *  ses `etats`, sa ligne entière, ou le `refus` de leur calcul, qui ne remplace que ses carrés), comme
- *  `etat-par-engagement` la rend et chaque route qui pose ou change une carte. Elle remplace ce que la carte montrait ;
+ *  `apercu` la rend quand on l'ouvre, et chaque route qui pose ou change une carte. Elle remplace ce que la carte montrait ;
  *  rien d'une réponse plus ancienne ne reste. Retirée, elle n'a plus rien ; neuve, elle est en saisie ; écrite, elle
  *  dit si elle est validée (`validee`). */
 function poserLaCarteRendue(div, carte) {
@@ -1001,7 +1001,7 @@ function poserLaCarteRendue(div, carte) {
   div._refusDeLaCarte = carte.refus ? erreurDuRefus(carte.refus) : null;
 }
 
-/** LA LIGNE OUVERTE D'UNE CARTE, telle qu'`etat-par-engagement` la rend (`validee`, et ses `etats` ou le `refus` de leur
+/** LA LIGNE OUVERTE D'UNE CARTE, telle que la carte rendue la porte (`validee`, et ses `etats` ou le `refus` de leur
  *  calcul) : la carte garde les gestes que la route `saisie` lui a rendus, et prend ceux que sa ligne porte (une carte en
  *  saisie, une carte fermée dont la ligne refuse). */
 function poserLaLigneOuverte(div, ligne) {
