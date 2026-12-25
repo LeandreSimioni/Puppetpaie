@@ -530,12 +530,11 @@ pub(crate) fn solde_de_tout_compte(
         if let Some(saisi) = e.preavis_mois {
             if let Some(d) = &duree.duree {
                 if saisi < d.mois {
-                    return Err(socle::refus!(
-                        "{} : préavis de {} mois saisi, et {} en donne {}. Un \
-                         contrat peut accorder plus que la loi et la convention, \
-                         jamais moins.",
+                    stc.avertissements.push(avertir(format!(
+                        "{} : préavis de {} mois saisi, et {} en donne {}. Un contrat peut accorder plus que la loi et la \
+                         convention, jamais moins (code du travail, art. L1234-1).",
                         qui, texte::dit(saisi), d.qui(), texte::dit(d.mois)
-                    ));
+                    )));
                 }
             }
             mois_preavis = Some(saisi);
@@ -978,12 +977,10 @@ fn indemnite_de_rupture(
             ));
         }
         if montant < bas {
-            return Err(socle::refus!(
-                "{} : indemnité de {} de {}, INFÉRIEURE au minimum de {} \
-                 (loi, {} : {} ; {}). Ce n'est pas au moteur de la \
-                 corriger.",
+            stc.avertissements.push(avertir(format!(
+                "{} : indemnité de {} de {}, inférieure au minimum de {} (loi, {} : {} ; {}).",
                 qui, quoi, euros(montant), euros(bas), article, euros(m_legal), phrase
-            ));
+            )));
         }
         if montant > haut && !ouvert {
             return Err(socle::refus!(
@@ -1249,15 +1246,14 @@ fn indemnite_de_licenciement(
             ));
         }
         if montant < bas {
-            return Err(socle::refus!(
-                "{} : indemnité de licenciement de {}, INFÉRIEURE à ce \
-                 qui est dû ({} : loi {}{}).",
+            stc.avertissements.push(avertir(format!(
+                "{} : indemnité de licenciement de {}, inférieure à ce qui est dû ({} : code du travail, art. L1234-9, {}{}).",
                 qui,
                 euros(montant),
                 euros(bas),
                 euros(m_legal),
                 dit_conventionnel(&conv)?
-            ));
+            )));
         }
     } else {
         if conv_du && conv_bas != conv_haut && conv_haut.is_some_and(|h| h > m_legal) {

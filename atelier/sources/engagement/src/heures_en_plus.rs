@@ -141,23 +141,22 @@ fn d_une_periode(
     if faites.rien() {
         return Ok((Vec::new(), Vec::new()));
     }
-    let HeuresFaites { sup, a_50, comp } = *faites;
+    // LES HEURES AU-DELA DU CONTRAT SONT CE QUE LA LOI EN FAIT, quelle que soit la case ou elles se disent : complementaires a
+    // temps partiel, supplementaires a temps plein. La paie les range, et le dit.
+    let en_tout = faites.sup + faites.a_50 + faites.comp;
+    let mut ailleurs = None;
+    let (sup, a_50, comp) = match partiel {
+        true if !(faites.sup.est_nul() && faites.a_50.est_nul()) => {
+            ailleurs = Some("à temps partiel, ses heures au-delà du contrat sont payées en heures complémentaires (code du travail, art. L3123-20)");
+            (Heures::ZERO, Heures::ZERO, en_tout)
+        }
+        false if !faites.comp.est_nul() => {
+            ailleurs = Some("à temps plein, ses heures au-delà de la durée légale sont payées en heures supplémentaires (code du travail, art. L3121-28)");
+            (faites.sup + faites.comp, faites.a_50, Heures::ZERO)
+        }
+        _ => (faites.sup, faites.a_50, faites.comp),
+    };
     let (salaire, quotite) = (t.salaire, t.quotite);
-    if partiel && !(sup.est_nul() && a_50.est_nul()) {
-        return Err(socle::refus!(
-            "{} : son contrat est à temps partiel ({} h par mois) ; les heures au-delà de son contrat sont des heures \
-             complémentaires (C. trav. L3123-20). Les dire dans « Heures complémentaires ». Rien n'est calculé.",
-            qui(ctx, e),
-            virgule(quotite.a_deux_decimales())
-        ));
-    }
-    if !partiel && !comp.est_nul() {
-        return Err(socle::refus!(
-            "{} : son contrat est à temps plein ; les heures au-delà de la durée légale sont des heures supplémentaires (C. trav. \
-             L3121-28). Les dire dans « Heures supplémentaires ». Rien n'est calculé.",
-            qui(ctx, e)
-        ));
-    }
     let Some(horaire) = salaire.par_heure(quotite) else {
         return Err(socle::refus!("{} : ses heures par mois sont nulles ; le taux horaire de ses heures en plus ne se calcule pas.", qui(ctx, e)));
     };
@@ -202,6 +201,7 @@ fn d_une_periode(
             .join(", ")
     ))];
     avis.extend(reparties.avis.into_iter().map(avertir));
+    avis.extend(ailleurs.map(|x| avertir(format!("{} : {}.", qui(ctx, e), x))));
     Ok((out, avis))
 }
 

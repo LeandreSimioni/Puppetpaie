@@ -242,9 +242,9 @@ charge! {
         #[serde(skip_serializing_if = "Option::is_none")]
         mode: Option<Mode> = dit("Test ou réel", "le réel demande le mot de passe du logiciel, tapé par un humain au moment de l'acte"),
         #[serde(skip_serializing_if = "Option::is_none")]
-        pub(crate) forcer: Option<bool> = dit("Annule et remplace", "vrai : l'annule-et-remplace d'une DSN déjà déposée, après l'avertissement"),
+        pub(crate) forcer: Option<bool> = dit("Envoyer quand même", "vrai : le réel part malgré ce que le logiciel en a dit"),
         #[serde(skip_serializing_if = "Option::is_none")]
-        contournement: Option<String> = dit("Motif d'un dépôt réel sans test", "le motif écrit d'un dépôt réel sans test").longue(),
+        contournement: Option<String> = dit("Motif d'un dépôt réel sans test", "facultatif, gardé au journal des dépôts").longue(),
     }
 }
 
@@ -266,10 +266,9 @@ const SANS_TEST: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Env
 
 /// LES DEPOTS OUVERTS MAINTENANT pour la declaration `d`, dans l'ordre de la fenetre (le principal par son rang), le reel
 /// sans test en dernier. Le test s'ouvre toujours ; le
-/// reel, pour un fichier code reel (`mode`), quand le test de ce contenu est revenu conforme (`testee`) -- c'est ce que
-/// `deposer` exige avant tout depot reel (`depot_acte::exiger_repetition`) -- et il devient le principal ; avant, le
-/// test est le principal, et le reel part sans test avec un motif ecrit. `demande` : le mot de passe du logiciel que le
-/// reel exige.
+/// reel, pour un fichier code reel (`mode`), est le principal quand le test de ce contenu est revenu conforme (`testee`) ;
+/// avant, c'est le test, et le reel part sans lui. Ce qu'un reel a d'anormal, `deposer` le demande avant qu'il parte
+/// (`depot_acte::demander_si_anormal`). `demande` : le mot de passe du logiciel que le reel exige.
 fn depots_ouverts(
     d: &Designation,
     mode: Option<Mode>,
@@ -282,14 +281,8 @@ fn depots_ouverts(
     }
     let reel = ChargeDeposer::du_mode(d.clone(), Mode::Reel);
     if !testee {
-        let sans_test = GesteDuDepot::de(Route::Deposer, reel, SANS_TEST).saisissant(vec![crate::declaration::case!(ChargeDeposer, contournement).aidant("Ce qui empêche le test, en dix caractères au moins : le motif est noté au journal des dépôts.")])
-        .disant(vec!["Ce contenu n'est pas revenu conforme d'un test.".to_string()])
-        .exigeant(demande.clone());
-        // Le geste « Envoyer sans test » dit lui-meme quand le reel part sans test : rien ne le redit.
-        return vec![test.principal(), sans_test];
+        return vec![test.principal(), GesteDuDepot::de(Route::Deposer, reel, SANS_TEST).exigeant(demande.clone())];
     }
-    // Une DSN reelle deja partie pour ce mois : c'est `deposer` qui le refuse (`DsnDejaDeposee`), a lui seul ; le renvoi
-    // ne s'offre jamais d'avance.
     let principal = GesteDuDepot::de(Route::Deposer, reel, ENVOYER_LE_REEL).principal();
     vec![test, principal.exigeant(demande.clone())]
 }
@@ -796,7 +789,16 @@ pub(crate) fn dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: 
     // sa carte ne laisse pas lire y est a part. Seules les embauches a faire se lisent : une autre carte ne les ferme pas.
     let liste = crate::etapes::Moteur::nouveau(ctx, compagnie).embauches_a_declarer(Some(le_mois))?;
     let mut illisibles = liste.refusees;
-    let a_faire: BTreeSet<(IdSalarie, NumeroContrat)> = liste.dues.into_iter().map(|e| (e.salarie, e.numero)).collect();
+    let mut a_faire: BTreeSet<(IdSalarie, NumeroContrat)> = liste.dues.into_iter().map(|e| (e.salarie, e.numero)).collect();
+    // UNE EMBAUCHE DU MOIS QUE LA PERSONNE DESIGNE SE FAIT, deja declaree ou non : le depot reel le lui dit (`depot_acte`).
+    for e in selection.into_iter().flatten() {
+        let sienne = data.engagements.iter().find(|c| c.salarie.as_ref() == Some(&e.salarie) && c.numero.as_ref() == Some(&e.numero));
+        if let Some(c) = sienne.filter(|c| c.debut_lu().is_some_and(|d| d.mois_civil() == le_mois)) {
+            if !crate::etapes::nature_sans_dpae(c)? {
+                a_faire.insert((e.salarie.clone(), e.numero.clone()));
+            }
+        }
+    }
     data.engagements.retain(|c| a_faire.iter().any(|(s, n)| c.salarie.as_ref() == Some(s) && c.numero.as_ref() == Some(n)));
     let paies: Vec<Paie> = {
         let engs = engagement::engagements_de_la_saisie(ctx, compagnie, &data)?;
@@ -821,12 +823,12 @@ pub(crate) fn dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: 
         let joint = |s: BTreeSet<&(IdSalarie, NumeroContrat)>| s.into_iter().map(|(a, b)| format!("{} (contrat {})", a, b)).collect::<Vec<_>>().join(", ");
         // Une embauche demandee que sa carte ne laisse pas lire attend, pour ce qu'elle est ; seule, elle refuse.
         (illisibles, illisibles_ailleurs) = illisibles.into_iter().partition(|x| voulues.iter().any(|(s, n)| *s == x.salarie && *n == x.numero));
-        // Une embauche deja partie, ou sortie du mois, se dit ; elle ne ferme pas les autres.
+        // Une embauche sortie du mois se dit ; elle ne ferme pas les autres.
         let hors: BTreeSet<&(IdSalarie, NumeroContrat)> =
             voulues.iter().filter(|(s, n)| !illisibles.iter().any(|x| *s == x.salarie && *n == x.numero)).filter(|k| !a_faire.contains(*k)).collect();
         if !hors.is_empty() {
             let toutes = hors.len() == voulues.len();
-            let sans_dpae = format!("Aucune DPAE à faire pour : {} (déjà partie, en cours depuis un mois précédent, ou absente de la saisie de {}).", joint(hors), mois);
+            let sans_dpae = format!("Aucune DPAE à faire pour : {} (en cours depuis un mois précédent, ou absente de la saisie de {}).", joint(hors), mois);
             if toutes {
                 return Ok(Dpae::Rien(format!("{} Rien n'est écrit.", sans_dpae)));
             }
@@ -1199,9 +1201,9 @@ fn partie(ctx: &Contexte, d: &Designation, mois: Mois) -> R<Option<PathBuf>> {
 }
 
 /// `deposer` : `motdepasse` est celui DU LOGICIEL, et il ne sert qu'a prouver la presence. Il arrive par le
-/// corps du POST, il n'est ni journalise ni renvoye. `contournement` : le motif ECRIT d'un depot reel sans
-/// repetition. `forcer` : l'annule-et-remplace voulu, apres l'avertissement que la page affiche sur
-/// `DsnDejaDeposee` -- jamais par defaut.
+/// corps du POST, il n'est ni journalise ni renvoye. `contournement` : le motif d'un depot reel sans
+/// test, facultatif. `forcer` : l'annule-et-remplace voulu, apres l'avertissement que la page affiche sur
+/// un depot anormal (`depot_acte::demander_si_anormal`) -- jamais par defaut.
 ///
 /// Le depot poste sa lettre (`depot_acte::deposer_dsn`, `deposer_dpae`), le fichier designe dans la meme marche ; la
 /// phrase se fait apres son recu, dans la marche de sa suite, ou apres ses retours (`deposee`).
@@ -1227,7 +1229,7 @@ pub(crate) fn deposer(escalier: &crate::guichet::Escalier, charge: &Charge) -> R
         Ok(chemin)
     };
     let preuve = Preuve::du_mot_de_passe(motdepasse.cloned());
-    // Le motif ecrit d'un reel sans test ; aucun motif, aucun contournement (`depot_acte::exiger_repetition`).
+    // Le motif d'un reel sans test, s'il en a un (`depot_acte::ouverture_du_reel`).
     let contournement: String = contournement.iter().map(|c| c.trim()).collect();
     let contournement = contournement.as_str();
     // La phrase du depot se fait dans la marche de sa suite, sur la compagnie de l'escalier.
@@ -1235,7 +1237,7 @@ pub(crate) fn deposer(escalier: &crate::guichet::Escalier, charge: &Charge) -> R
         Quoi::Dsn => depot_acte::deposer_dsn(escalier, designer, mode, Some(&preuve), "interface", releve_retours::EnvironnementNetEntreprises::Production, forcer, contournement, |ctx, fichier, fait| {
             deposee(ctx.ok(), quoi, fichier, mode, fait?, Vec::new())
         }),
-        Quoi::Dpae => depot_acte::deposer_dpae(escalier, designer, mode, Some(&preuve), "interface", contournement, |ctx, fichier, fait| deposee(ctx.ok(), quoi, fichier, mode, fait, attend.take())),
+        Quoi::Dpae => depot_acte::deposer_dpae(escalier, designer, mode, Some(&preuve), "interface", forcer, contournement, |ctx, fichier, fait| deposee(ctx.ok(), quoi, fichier, mode, fait, attend.take())),
     }?;
     // Une compagnie qui ne se rouvre pas pour ranger les retours ne fait pas refuser le depot parti : il se dit.
     en_json(escalier.puis_la_boite(suite, |e, parti| Ok(parti.dit(Some(Err(e)))))?)

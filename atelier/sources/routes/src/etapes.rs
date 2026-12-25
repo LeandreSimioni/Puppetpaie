@@ -3055,20 +3055,15 @@ impl<'a> Moteur<'a> {
         e.veille()
     }
 
-    /// Le refus d'un annule-et-remplace du mois apres sa `limite` (cahier technique DSN §1.4.2) ; `Ok` jusqu'a elle.
-    pub(crate) fn refuser_si_hors_delai(&self, mois: Mois) -> R<()> {
+    /// Ce que dit un annule-et-remplace du mois fait apres sa `limite` (cahier technique DSN §1.4.2) ; `None` jusqu'a elle.
+    pub(crate) fn hors_delai(&self, mois: Mois) -> R<Option<String>> {
         let limite = self.limite(mois)?;
-        if self.ctx.aujourdhui <= limite {
-            return Ok(());
-        }
-        Err(erreur(
-            Classe::AnnuleRemplaceHorsDelai,
+        Ok((self.ctx.aujourdhui > limite).then(|| {
             format!(
-                "La DSN de {} est déjà partie, et l'annule-et-remplace n'est plus admis depuis le {} à minuit (veille de l'échéance, cahier technique DSN §1.4.2). Ce qui a changé dans ce mois part dans la DSN d'un mois suivant, en correction. Rien ne part.",
-                mois,
+                "Une DSN déjà partie se remplaçait jusqu'au {} à minuit (cahier technique DSN 2026.1, § 1.4.2). Ce qui a changé part de lui-même dans la DSN d'un mois suivant.",
                 limite.jj_mm_aaaa()
-            ),
-        ))
+            )
+        }))
     }
 
     /// Le plus haut ordre porte par ces depots reels du mois (`depots_reels`) ; `None` s'il n'y en a pas.
@@ -3197,29 +3192,24 @@ impl<'a> Moteur<'a> {
         Ok(out)
     }
 
-    /// `paie_changee_depuis_l_ecriture` : `None` si la DSN mensuelle `fichier` de `le_mois` declare la paie
-    /// d'aujourd'hui, sinon POURQUOI. Elle la declare tant que les bulletins du mois sont ceux qu'elle porte, compares par
+    /// LA PAIE A-T-ELLE CHANGE depuis que la DSN mensuelle `fichier` de `le_mois` s'est ecrite ? Elle declare celle d'aujourd'hui tant que les bulletins du mois sont ceux qu'elle porte, compares par
     /// valeur, sans qu'aucun ne manque (`engagement::etats::bulletins_du_mois`) : une paie qui change perd son bulletin, et
     /// le suivant est un autre ; et tant qu'elle corrige des mois passes les memes versions (`depart::versions_portees`) :
     /// une correction validee apres l'ecriture du fichier le rend perime comme une paie du mois qui change. Une note qui ne
     /// dit pas ses bulletins ou son etablissement (ecrite avant de les noter) est a refaire. Le journal des ecritures
     /// (`compagnie::pieces_ecrites`) se lit tel qu'il est.
-    pub(crate) fn paie_changee_depuis_l_ecriture(&self, le_mois: Mois, fichier: &Path) -> R<Option<String>> {
+    pub(crate) fn paie_changee_depuis_l_ecriture(&self, le_mois: Mois, fichier: &Path) -> R<bool> {
         // SANS NOTE, LE MOTEUR NE SAIT PAS : il ne compare pas les dates des fichiers. Une fictive livree, decompressee
         // chez un visiteur, a des dates de fichier qui ne disent rien de l'ordre ou elle a ete ecrite.
-        let Some(n) = compagnie::pieces_ecrites::piece_notee(self.racine(), fichier)? else { return Ok(None) };
-        let changee = Some(format!("l'engagement a changé depuis que ce fichier a été écrit (le {})", n.quand.dit()));
-        let (Some(portes), Some(trace)) = (n.bulletins.as_ref(), n.dsn.as_ref()) else { return Ok(changee) };
+        let Some(n) = compagnie::pieces_ecrites::piece_notee(self.racine(), fichier)? else { return Ok(false) };
+        let (Some(portes), Some(trace)) = (n.bulletins.as_ref(), n.dsn.as_ref()) else { return Ok(true) };
         let departs = self.departs()?;
         let du_mois = engagement::etats::bulletins_du_mois(self.ctx, self.compagnie, le_mois, &departs)?;
         if !du_mois.manquent.is_empty() || du_mois.faits != *portes {
-            return Ok(changee);
+            return Ok(true);
         }
         let regs = declarations::produire_regularisations::regularisations_pour(self.ctx, self.compagnie, le_mois, &departs)?.portees;
-        if n.versions_portees.as_ref() != Some(&crate::gestes::depart::versions_portees(self.ctx, &regs, &trace.etablissement)?) {
-            return Ok(changee);
-        }
-        Ok(None)
+        Ok(n.versions_portees.as_ref() != Some(&crate::gestes::depart::versions_portees(self.ctx, &regs, &trace.etablissement)?))
     }
 
     // ----------------------------------------------------------- les groupes
@@ -3260,7 +3250,7 @@ impl<'a> Moteur<'a> {
         }
         let nom = NomDeFichier::du(&chemin)?;
         let r = etats::repetition(&lignes, acte, &empreinte, &nom);
-        let etape = if quoi == DSN && self.paie_changee_depuis_l_ecriture(le_mois, &chemin)?.is_some() {
+        let etape = if quoi == DSN && self.paie_changee_depuis_l_ecriture(le_mois, &chemin)? {
             EtapeDuDepot::PaieChangee
         } else {
             EtapeDuDepot::Test(r.etat)
@@ -3650,8 +3640,8 @@ impl<'a> Moteur<'a> {
                 return Ok(Groupe::fait());
             }
             let etat = if a_declarer { "à déposer" } else { "à déposer, sans salarié" };
-            // Hors de sa fenetre (`gestes::depart::dans_sa_fenetre`), elle ne se depose pas : avant, la case dit le jour
-            // ou elle commence ; apres, qu'il est trop tard. Elle ouvre ce qui est parti pour le mois, son depot grise (`partis_et_revenus::depot_grise`).
+            // Hors de sa fenetre (`gestes::depart::hors_de_sa_fenetre`) : avant, la case dit le jour ou elle commence ;
+            // apres, qu'il est trop tard. Elle ouvre ce qui est parti pour le mois, et son depot (`partis_et_revenus::depot_hors_de_la_case`).
             let etat_case = match fenetre {
                 FenetreDeDepot::PasEncore => {
                     let quoi = format!("{} dès le {}", etat, echeance.premier_depot()?.jj_mm());
@@ -4195,7 +4185,7 @@ fn test_refuse(motif: String) -> String {
 }
 
 /// CE QUE LA BOITE DES DPAE DIT D'UN ENGAGEMENT : s'il se coche (une embauche du mois), s'il est coche d'avance (pas de
-/// DPAE et son premier jour venu, ou une DPAE refusee : c'est la seule raison de redeposer ; une DPAE passee ne se redeclare pas), et son etat
+/// DPAE et son premier jour venu, ou une DPAE refusee : une DPAE passee se coche a la main), et son etat
 /// (`EtatCase`, au jour `aujourdhui`) avec sa phrase.
 fn choix_dpae(p: &Vue, mois: Mois, aujourdhui: Jour) -> R<Choix> {
     let d = &p.etats.dpae;
@@ -4228,7 +4218,7 @@ fn choix_dpae(p: &Vue, mois: Mois, aujourdhui: Jour) -> R<Choix> {
     if !p.valide() {
         return choix(false, false, EtatCase::AFaire, "à valider avant sa DPAE".into());
     }
-    // CE QUI SE COCHE EST CE QUE LE DEPOT PREND : la liste des DPAE a faire (`a_declarer`).
+    // CE QUI EST COCHE D'AVANCE EST CE QUE LE DEPOT PREND DE LUI-MEME : la liste des DPAE a faire (`a_declarer`).
     if d.a_declarer && !d.refusee {
         let etat = EtatCase::de_la_dpae(p.echeances.as_ref(), aujourdhui)?;
         let phrase = match (etat, p.echeances.as_ref()) {
@@ -4250,9 +4240,9 @@ fn choix_dpae(p: &Vue, mois: Mois, aujourdhui: Jour) -> R<Choix> {
             Some(declarations::dpae::EtatDeLaDpae::Enregistree { dossier }) => format!(" (dossier {})", dossier),
             Some(declarations::dpae::EtatDeLaDpae::Refusee { .. }) | None => String::new(),
         };
-        return choix(false, false, EtatCase::Fait, format!("déclarée {}{}", le, dossier));
+        return choix(true, false, EtatCase::Fait, format!("déclarée {}{}", le, dossier));
     }
-    choix(false, false, EtatCase::EnAttente, format!("déclarée {} — retour pas encore arrivé : on attend, on ne renvoie pas", le))
+    choix(true, false, EtatCase::EnAttente, format!("déclarée {}, retour pas encore arrivé", le))
 }
 
 /// Les motifs d'un refus de DPAE, lus des anomalies du retour : « E99 : anomalie fictive », ou « motif non lu ».

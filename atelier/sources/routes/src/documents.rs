@@ -304,8 +304,8 @@ struct MessageVu {
     /// Ses documents sont partis et ce qui a change ne se lit pas (`Choix::empeches`) : la phrase de son refus. Rien
     /// ne repart pour lui ; sa case n'est pas cochee.
     empeche: Option<String>,
-    /// Ses documents ne partent pas encore (`pas_encore`) : le jour des lequel ils partent, ou la raison de leur
-    /// attente. Rien ne part pour lui avant ; sa case n'est pas cochable.
+    /// Ses documents attendent (`pas_encore`) : le jour ou son travail du mois finit (rien n'est coche d'avance, la personne
+    /// coche ce qu'elle veut), ou ce qui empeche de les fabriquer (rien ne se coche).
     attente: Option<AttenteDesDocuments>,
 }
 
@@ -317,14 +317,19 @@ struct PapierDuSalarie {
 }
 
 impl MessageVu {
-    /// Rien ne l'empeche de partir maintenant.
+    /// Ses documents se fabriquent : ils se cochent.
     fn part(&self) -> bool {
-        self.attente.is_none() && self.empeche.is_none()
+        !matches!(self.attente, Some(AttenteDesDocuments::Retenus(_))) && self.empeche.is_none()
+    }
+
+    /// Rien ne l'empeche de partir maintenant : ils se cochent d'avance.
+    fn maintenant(&self) -> bool {
+        self.part() && self.attente.is_none()
     }
 
     /// Ce que ses cases cochees d'avance font partir.
     fn coches(&self) -> Vec<PapierVoulu> {
-        let papiers: &[PapierDuMois] = match (self.part(), self.tout) {
+        let papiers: &[PapierDuMois] = match (self.maintenant(), self.tout) {
             (false, _) => &[],
             (true, true) => &self.choisissables,
             (true, false) => &self.restent,
@@ -382,7 +387,7 @@ impl MessageVu {
                     etat: None,
                     change: None,
                     coche: (self.part() && self.choisissables.contains(&p.papier))
-                        .then(|| crate::ecran::Coche::de(cle, self.tout || self.restent.contains(&p.papier), &PartDesDocuments { papiers: vec![self.voulu(p.papier)] })),
+                        .then(|| crate::ecran::Coche::de(cle, self.maintenant() && (self.tout || self.restent.contains(&p.papier)), &PartDesDocuments { papiers: vec![self.voulu(p.papier)] })),
                 })
             })
             .collect::<R<Vec<_>>>()?;
@@ -390,8 +395,7 @@ impl MessageVu {
         if let Some(phrase) = self.empeche {
             dit.push(format!("Ses documents corrigés ne partent pas, ce qui a changé ne se lit pas. {}", phrase));
         }
-        // Son travail du mois n'est pas fini (ou une de ses paies ne dit pas son jour) : il n'a pas de case, rien ne part
-        // pour lui.
+        // Son travail du mois n'est pas fini : ses cases ne sont pas cochees d'avance ; une paie qui ne se lit pas n'en a pas.
         let mut remplir = None;
         if let Some(attente) = &self.attente {
             dit.push(format!("Ses documents {}.", attente.ses_documents()));
@@ -1032,7 +1036,7 @@ fn phrases_de_cote(de_cote: &[engagement::etats::PaieDeCote]) -> Vec<String> {
 /// (la boite des documents, leurs deux departs, l'etape Documents du mois, le carre Documents de la carte d'un
 /// engagement ou d'un versement) : le dernier jour travaille de ses paies validees du mois, telles que leur validation
 /// les a ecrites (`engagement::paie_ecrite::PaieEcrite::dernier_jour_travaille`), le plus tardif, quand il est apres
-/// aujourd'hui. Avant ce jour, rien ne part, ni imprime ni par courriel, et rien ne se note. `parmi` : les seuls
+/// aujourd'hui. Avant ce jour, rien ne part de lui-meme ; la personne qui les coche les fait partir. `parmi` : les seuls
 /// salaries dont les paies se lisent (celui d'une carte ouverte seule, ceux qu'un depart coche) ; aucun : tout le mois.
 ///
 /// Un engagement en saisie ne compte pas : ce qui n'est pas valide n'existe pas. Le versement de rappels d'un contrat
@@ -1077,8 +1081,8 @@ pub(crate) fn pas_encore(ctx: &Contexte, mois: Mois, departs: &engagement::depar
 }
 
 /// L'ATTENTE DES DOCUMENTS D'UN SALARIE POUR UN MOIS (`pas_encore`), la meme pour toutes ses lignes : ses documents
-/// partent des un jour qui n'est pas venu, ou ils attendent, pour une raison. Un salarie qui n'en a pas voit ses documents
-/// partir. Rien de lui ne part tant qu'elle dure, ni imprime ni par courriel, et rien ne se note.
+/// partent des un jour qui n'est pas venu (plus tot si la personne les coche), ou ils attendent, pour une raison. Un salarie
+/// qui n'en a pas voit ses documents partir.
 #[derive(Debug, Clone)]
 pub(crate) enum AttenteDesDocuments {
     /// Ses documents partent des ce jour, le dernier jour de son travail du mois (le plus tardif de ses paies validees,
@@ -1103,7 +1107,11 @@ impl AttenteDesDocuments {
     /// un refus dit quoi corriger, meme quand une paie mise de cote le redit a cote.
     pub(crate) fn ses_documents(&self) -> String {
         match self {
-            AttenteDesDocuments::DesLe(jour) => format!("partent dès le {}, le dernier jour de son travail en {}", jour.jj_mm(), jour.mois_civil().nom(Graphie::Accentuee)),
+            AttenteDesDocuments::DesLe(jour) => format!(
+                "sont prévus dès le {}, le dernier jour de son travail en {} (conseil du logiciel : partis avant, ils seraient à refaire si ses jours changent)",
+                jour.jj_mm(),
+                jour.mois_civil().nom(Graphie::Accentuee)
+            ),
             AttenteDesDocuments::Retenus(refus) => format!("attendent. {}", refus.phrase.trim_end_matches('.')),
         }
     }
@@ -1135,12 +1143,13 @@ fn personne_ne_part(attentes: &HashMap<IdSalarie, AttenteDesDocuments>, cles: &[
     }
 }
 
-/// Les cles `cles` sans celles dont les documents ne partent pas encore (`pas_encore`), et ce que l'acte en dit, nomme
-/// par `nom`.
-fn sans_ceux_d_apres(cles: Vec<IdSalarie>, des_le: &HashMap<IdSalarie, AttenteDesDocuments>, nom: impl Fn(&IdSalarie) -> String) -> (Vec<IdSalarie>, Vec<String>) {
+/// Les cles `cles` sans celles dont les documents attendent (`pas_encore`), et ce que l'acte en dit, nomme par `nom`.
+/// `designes` : la personne les a coches ; un travail du mois pas encore fini ne les retient pas, elle decide.
+fn sans_ceux_d_apres(cles: Vec<IdSalarie>, des_le: &HashMap<IdSalarie, AttenteDesDocuments>, designes: bool, nom: impl Fn(&IdSalarie) -> String) -> (Vec<IdSalarie>, Vec<String>) {
     let (mut autres, mut phrases) = (Vec::new(), Vec::new());
     for c in cles {
         match des_le.get(&c) {
+            Some(AttenteDesDocuments::DesLe(_)) if designes => autres.push(c),
             Some(attente) => phrases.push(format!("{} : ses documents {}.", nom(&c), attente.ses_documents())),
             None => autres.push(c),
         }
@@ -1161,8 +1170,8 @@ fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeEnv
     let pret = prets.empechements.is_empty();
     // A QUI ILS PARTENT : le meme choix que l'envoi (`choisir`).
     let choix = choisir(ctx, compagnie, mois, &paies)?;
-    // Ceux dont le travail du mois n'est pas fini, ou dont le bulletin a fabriquer attend une case : rien ne part encore pour
-    // eux. Des documents partis et a jour restent ce qu'ils sont.
+    // Ceux dont le travail du mois n'est pas fini, ou dont le bulletin a fabriquer attend une case : rien n'est coche d'avance
+    // pour eux. Des documents partis et a jour restent ce qu'ils sont.
     let mut a_fabriquer: Vec<IdSalarie> = paies.iter().map(|p| p.salarie.id.clone()).filter(|c| !choix.a_jour.contains(c)).collect();
     a_fabriquer.sort();
     a_fabriquer.dedup();
@@ -1252,11 +1261,10 @@ fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeEnv
         })
         .collect::<R<_>>()?;
     let demande = crate::coffre::rendue(&ctx.racine, demande_documents(ctx, mois)?)?;
-    // Les departs ouverts : rien ne part tant qu'un empechement reste ou qu'aucun salarie du mois n'a fini son travail.
+    // Les departs ouverts : rien ne part tant qu'un empechement reste.
     let des_coches = [crate::declaration::cle!(ChargeDocumentsImprimer, papiers)];
     let coches = PartDesDocuments { papiers: messages.iter().flat_map(MessageVu::coches).collect() };
-    // Ceux dont le travail du mois n'est pas fini ne s'offrent pas : rien ne part encore pour eux.
-    let partants = messages.iter().filter(|x| x.attente.is_none()).count();
+    let partants = messages.iter().filter(|x| x.part()).count();
     // Sa charge porte deja les papiers coches a l'ouverture : jouee telle quelle, elle fait partir exactement cela.
     let charge = ChargeDocumentsImprimer { mois, salaries: None, papiers: Some(coches.papiers.clone()) };
     let depart = |route, libelle| GesteDesDocuments::de(route, charge.clone(), libelle).sur_les_coches(&des_coches, &coches);
@@ -1406,12 +1414,12 @@ pub(crate) fn documents_imprimer(ctx: &Contexte, compagnie: &VariablesDeLaCompag
         return Err(refus("Aucun salarié coché. Rien n'est imprimé."));
     }
     let choix = choisir(ctx, compagnie, mois, &paies)?;
-    // Un salarie empeche (ce qui a change ne se lit pas), ou dont le travail du mois n'est pas fini (`pas_encore`), ne
-    // s'imprime pas : l'acte le dit ; les autres s'impriment.
+    // Un salarie empeche (ce qui a change ne se lit pas), ou pas designe et dont le travail du mois n'est pas fini
+    // (`pas_encore`), ne s'imprime pas : l'acte le dit ; les autres s'impriment.
     let (cles, mut empeches) = choix.sans_les_empeches(cles, |c| nom_de_la_paie(&paies, c));
     let attendent = attentes(ctx, mois, &departs, Some(&cles), &cles, &paies)?;
     let demandes = cles.clone();
-    let (cles, apres) = sans_ceux_d_apres(cles, &attendent, |c| nom_de_la_paie(&paies, c));
+    let (cles, apres) = sans_ceux_d_apres(cles, &attendent, salaries_choisis.is_some(), |c| nom_de_la_paie(&paies, c));
     empeches.extend(apres);
     if cles.is_empty() {
         return Err(personne_ne_part(&attendent, &demandes, &empeches, "Rien n'est imprimé."));
@@ -1843,11 +1851,11 @@ pub(crate) fn preparer_envoi(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
         None => cles,
     };
     let (cles, mut empeches) = choix.sans_les_empeches(cles, |c| nom_de_la_paie(&paies, c));
-    // Un salarie dont le travail du mois n'est pas fini, ou dont le bulletin attend une case (`attentes`), ne part pas
-    // encore, coche ou non : l'acte le dit.
+    // Un salarie dont le bulletin attend une case (`attentes`), ou pas coche et dont le travail du mois n'est pas fini, ne
+    // part pas encore : l'acte le dit.
     let attendent = attentes(ctx, mois, &departs, Some(&cles), &cles, &paies)?;
     let demandes = cles.clone();
-    let (cles, apres) = sans_ceux_d_apres(cles, &attendent, |c| nom_de_la_paie(&paies, c));
+    let (cles, apres) = sans_ceux_d_apres(cles, &attendent, seulement.is_some(), |c| nom_de_la_paie(&paies, c));
     empeches.extend(apres);
     let cles = match seulement {
         Some(_) => cles,

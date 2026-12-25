@@ -970,8 +970,8 @@ fn chrono_dit(d: &compagnie::editeur::ChronoDesProblemes) -> Option<crate::Encar
     };
     Some(crate::Encart::de(
         socle::ecran::EtatDEcran::Information,
-        format!("Les problèmes réglés ces {} derniers jours l'ont été en {} en moyenne.", d.periode, duree),
-        format!("{} problèmes, du message envoyé à la mise à jour qui le règle.", d.regles),
+        format!("Les tickets réglés ces {} derniers jours l'ont été en {} en moyenne.", d.periode, duree),
+        format!("{} tickets, du message envoyé à la mise à jour qui le règle.", d.regles),
     ))
 }
 

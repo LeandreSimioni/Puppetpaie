@@ -266,11 +266,11 @@ fn deja_parti(ctx: &Contexte, fichier: &Path) -> R<bool> {
 /// JOUE, sur la compagnie du pas, dans la marche de l'horloge.
 fn deposer_dpae_joue(ctx: &Contexte, fichier: &Path, mode: Mode) -> R<()> {
     let designer = |_: &Contexte| Ok(fichier.to_path_buf());
-    depot_acte::deposer_dpae(&Escalier::Tenue(ctx), designer, mode, None, QUI_HORLOGE, "", |_, _, _| Ok(()))
+    depot_acte::deposer_dpae(&Escalier::Tenue(ctx), designer, mode, None, QUI_HORLOGE, false, "", |_, _, _| Ok(()))
 }
 
 /// LES DSN DU MOIS QUI NE SONT PAS PARTIES et que `garder` retient (sur leur nature, notee a leur fabrication), deposees chacune en
-/// test puis en reel -- le bilan du test lu avant le reel (`depot_acte::exiger_repetition`) --, dans
+/// test puis en reel -- le bilan du test lu avant le reel (`depot_acte::ouverture_du_reel`) --, dans
 /// l'ordre de `crate::etapes::ordre_de_depot`. Rend vrai si l'une est partie ; `a_faire` recoit ce que le rangement des AER
 /// jouees laisse a faire (les suites du depot, ses retours etant la des la reponse).
 /// CE QUI EST PARTI NE REPART PAS : un fichier parti en reel et qu'aucun bilan ne refuse est fait ; les octets qu'un

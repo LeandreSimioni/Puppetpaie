@@ -1817,7 +1817,7 @@ function classeDuGeste(g) {
  *  qu'un refus propose) : son libellé, sa forme (`classeDuGeste`) et ce qu'il dit au survol (`titre`). `attributs` : ce
  *  par quoi la page le retrouve pour le brancher ; `classe` : sa place, s'il en a une à elle. */
 const unBouton = (b, attributs = "", classe = "") => `<button type="button" class="${classeDuGeste(b)}${classe ? ` ${classe}` : ""}"${
-  attributs ? ` ${attributs}` : ""}${b.titre ? ` title="${echapper(b.titre)}"` : ""}${b.grise ? " disabled" : ""}>${echapper(b.libelle)}</button>`;
+  attributs ? ` ${attributs}` : ""}${b.titre ? ` title="${echapper(b.titre)}"` : ""}>${echapper(b.libelle)}</button>`;
 
 /** Les boutons des gestes, chacun son libellé et sa forme (`classeDuGeste`) ; `garde` : ceux-là seulement (chacun garde
  *  son rang dans `gestes`). */
@@ -1831,9 +1831,7 @@ const ICONES = {
   archiver: '<svg class="signe" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4.5h18v4H3zM4.5 8.5v11h15v-11M9.5 12.5h5"/></svg>',
   desarchiver: '<svg class="signe" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4.5h18v4H3zM4.5 8.5v11h15v-11M12 17v-5.5M9.5 14 12 11.5 14.5 14"/></svg>',
 };
-/** Un geste grisé (`grise` : pourquoi) ne se clique pas, et dit pourquoi à côté de lui. */
-const boutonDuGeste = (g, k) => g.lacher ? zoneDeDepot(g, k) : g.icone ? `<button class="geste-icone" data-icone="${g.icone}" data-geste="${k}" data-route="${echapper(g.route)}" title="${echapper(g.libelle)}" aria-label="${echapper(g.libelle)}">${ICONES[g.icone]}</button>` : `${unBouton(g, `data-geste="${k}" data-route="${echapper(g.route)}"`)}${
-  g.grise ? `<small class="case-dit">${echapper(g.grise)}</small>` : ""}`;
+const boutonDuGeste = (g, k) => g.lacher ? zoneDeDepot(g, k) : g.icone ? `<button class="geste-icone" data-icone="${g.icone}" data-geste="${k}" data-route="${echapper(g.route)}" title="${echapper(g.libelle)}" aria-label="${echapper(g.libelle)}">${ICONES[g.icone]}</button>` : unBouton(g, `data-geste="${k}" data-route="${echapper(g.route)}"`);
 
 /** LA ZONE OÙ L'ON DÉPOSE DES FICHIERS (`lacher`), la même que sur puppetpaie.fr : on clique dedans pour les choisir. */
 const zoneDeDepot = (g, k) => `<button class="depot" data-geste="${k}" data-route="${echapper(g.route)}"><strong>${echapper(g.libelle)}</strong>${
@@ -2109,7 +2107,7 @@ async function lireLesPieces(lire) {
 /** `bouton` : celui du geste, éteint le temps de la réponse quand le geste part sans boîte. `apres` reçoit la réponse.
  *  Un geste dont la route engage (sa fiche : `acte`) est un envoi pour la boîte du mot de passe (`envoi`) ; le bouton de
  *  sa boîte a la forme que lui donne la route (`classeDuGeste`), en bouton principal. */
-/** UN GESTE QUI SE CONFIRME (`ConfirmerLeGeste` : la DSN déjà partie, refusée ; un engagement dont un envoi est parti,
+/** UN GESTE QUI SE CONFIRME (`ConfirmerLeGeste` : un dépôt réel anormal ; un engagement dont un envoi est parti,
  *  qu'on retire ou qu'on modifie) : sa boîte, ce qu'elle dit (un refus, `e`, sa phrase d'abord), la case du jour quand
  *  un terme vaut d'un autre jour, et ses deux réponses. Rend ce qui s'ajoute à la charge du geste pour « oui » (la case
  *  `cle` vraie, le jour tapé), `null` pour « non ». */
@@ -2168,7 +2166,8 @@ async function faireLeGeste(g, entete, apres, bouton) {
   const libelleOk = (g.bouton || g.libelle).replace(/…$/, "");
   const envoi = CATALOGUE[g.route].acte === "engage";
   const partir = async (charge, boite) => {
-    const motdepasse = g.demande ? await demanderMotDePasse(g.demande, { envoi }) : null;
+    // Un geste confirmé (`confirmerLeGeste`) repart avec le mot de passe déjà tapé pour lui.
+    const motdepasse = g.motdepasse || (g.demande ? await demanderMotDePasse(g.demande, { envoi }) : null);
     if (g.demande && !motdepasse) return false;
     // Le bouton qui fait partir le geste s'éteint le temps de la réponse (lier le Drive attend qu'on accepte chez
     // Google) : on ne clique pas deux fois.
@@ -2194,13 +2193,13 @@ async function faireLeGeste(g, entete, apres, bouton) {
     } catch (e) {
       rallumer();
       if (entete.avance) entete.avance(null);
-      // UN REFUS QUI SE CONFIRME (`a_part.confirmer` : la DSN déjà partie) : sa question, et « oui » refait le geste, la
+      // UN REFUS QUI SE CONFIRME (`a_part.confirmer` : un dépôt réel anormal) : sa question, et « oui » refait le geste, la
       // case que le refus nomme (`cle`) cochée.
       const confirmer = (refusDe(e).a_part || {}).confirmer;
       if (confirmer) {
         if (boite && bloc.isConnected) fermerBoite();
         const oui = await confirmerLeGeste(confirmer, e);
-        if (oui) return faireLeGeste({ ...g, cases: [], phrases: [], charge: { ...charge, ...oui } }, entete, apres, bouton);
+        if (oui) return faireLeGeste({ ...g, cases: [], phrases: [], motdepasse, charge: { ...charge, ...oui } }, entete, apres, bouton);
         return false;
       }
       // Un refus que l'écran sait reprendre (`entete.refus` rend vrai) ne se dit pas deux fois.

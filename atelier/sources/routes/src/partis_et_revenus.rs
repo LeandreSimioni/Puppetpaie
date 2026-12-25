@@ -1121,8 +1121,8 @@ fn dpae_partie(ctx: &Contexte, c: ChargeDpaePartie) -> R<DpaePartie> {
 
 // ------------------------------------------------------------------ dsn-partie
 
-/// CE QUI EST PARTI POUR LA DSN D'UN MOIS (`dsn-partie`) : son echeance, son depot grise et pourquoi quand elle ne se
-/// depose pas (`depot_grise`), et chaque declaration du mois partie (mensuelles, signalements), test et reel, avec ses retours.
+/// CE QUI EST PARTI POUR LA DSN D'UN MOIS (`dsn-partie`) : son echeance, son depot quand la case
+/// du mois ne l'ouvre pas (`depot_hors_de_la_case`), et chaque declaration du mois partie (mensuelles, signalements), test et reel, avec ses retours.
 ///
 /// Ce qui est parti pour la DSN d'un mois : `dsn-partie`) : son échéance, le jour où elle se dépose, chacun de ses
 /// dépôts.
@@ -1136,27 +1136,26 @@ impl Dite for DsnPartie {}
 
 const DEPOSER: Affiche = Affiche::new("Déposer la DSN…");
 
-/// LE DEPOT DE LA DSN DE `mois`, GRISE quand elle ne se depose pas, et pourquoi : elle est deposee (dans chaque
-/// etablissement), sa fenetre n'est pas ouverte, ou elle est passee (`Echeance::fenetre`). Aucun quand elle se depose :
-/// c'est la case du mois qui ouvre le depot.
-fn depot_grise(ctx: &Contexte, mois: Mois, echeance: &declarations::echeance_dsn::Echeance) -> R<Option<GesteDeRoute<DsnDesignee>>> {
+/// LE DEPOT DE LA DSN DE `mois` QUAND LA CASE DU MOIS NE L'OUVRE PAS, et ce qu'il y a a savoir avant : elle est deposee
+/// (dans chaque etablissement), sa fenetre n'est pas ouverte, ou elle est passee (`Echeance::fenetre`). Aucun sinon.
+fn depot_hors_de_la_case(ctx: &Contexte, mois: Mois, echeance: &declarations::echeance_dsn::Echeance) -> R<Option<(String, GesteDeRoute<DsnDesignee>)>> {
     use declarations::echeance_dsn::FenetreDeDepot;
     let ent = ctx.entreprise_du_mois(mois);
     let etats = match ent.secondaires().is_empty() {
         true => vec![compagnie::etat_dsn::du_mois(ctx, mois, None)?],
         false => ent.nics()?.iter().map(|n| compagnie::etat_dsn::du_mois(ctx, mois, Some(n))).collect::<R<_>>()?,
     };
-    let pourquoi = if etats.iter().all(|e| e.partie()) {
+    let a_savoir = if etats.iter().all(|e| e.partie()) {
         "Elle est déposée.".to_string()
     } else {
         match echeance.fenetre(&ctx.aujourdhui)? {
             FenetreDeDepot::PasEncore => format!("Elle se dépose à partir du {}.", echeance.premier_depot()?.jj_mm_aaaa()),
-            FenetreDeDepot::Fermee => format!("Elle ne se dépose plus : c'était jusqu'au {}.", echeance.dernier_depot()?.jj_mm_aaaa()),
+            FenetreDeDepot::Fermee => format!("Elle se déposait jusqu'au {}.", echeance.dernier_depot()?.jj_mm_aaaa()),
             FenetreDeDepot::Ouverte | FenetreDeDepot::EnRetard => return Ok(None),
         }
     };
     let charge = DsnDesignee::du_mois(mois);
-    Ok(Some(GesteDeRoute::de(Route::DepotApercu, charge, DEPOSER).principal().grise(pourquoi)))
+    Ok(Some((a_savoir, GesteDeRoute::de(Route::DepotApercu, charge, DEPOSER))))
 }
 
 /// `dsn-partie {mois}` : lu au journal ; rien ne part.
@@ -1172,11 +1171,12 @@ fn dsn_partie(ctx: &Contexte, mois: Mois) -> R<DsnPartie> {
     let (echeance, depot) = match ctx.exiger_lisible(droit::fiche::CeQueRegleUneCase::LaPaie, Some(mois.premier_jour()), None, None) {
         Ok(_) => {
             let e = declarations::echeance_dsn::de_la_compagnie(ctx, mois)?;
-            (information(format!("Échéance : {}.", e.phrase())), depot_grise(ctx, mois, &e)?)
+            (information(format!("Échéance : {}.", e.phrase())), depot_hors_de_la_case(ctx, mois, &e)?)
         }
         Err(attend) => (crate::Encart::de(socle::ecran::EtatDEcran::AFaire, "", attend.phrase.to_string()), None),
     };
-    let encarts = std::iter::once(echeance).chain(rien_n_est_parti(&depots)).collect();
+    let (a_savoir, depot) = depot.unzip();
+    let encarts = std::iter::once(echeance).chain(a_savoir.map(information)).chain(rien_n_est_parti(&depots)).collect();
     let ecran = EcranRendu { encarts, gestes: depot.into_iter().collect(), rangs: depots.into_iter().map(DepotParti::en_rang).collect(), ..EcranRendu::vide() };
     Ok(DsnPartie { boite: crate::ecran::EcranEnBoite::du_tableau_de_bord(crate::etapes::QuelleEtape::Dsn, mois, ecran) })
 }

@@ -263,18 +263,19 @@ en vigueur au {} dans le catalogue de branche.",
         ));
     };
     let part: Taux = *choix;
-    if part < minimum || part > Taux::CENT_POUR_CENT {
-        return Err(socle::refus!(
-            "Fiche Employeur, « Santé des permanents », part employeur {} % : \
-la convention {} met au moins {} % de la cotisation santé à la \
-charge de l'employeur (XII.2.1.11), et pas plus de 100.",
+    if part > Taux::CENT_POUR_CENT {
+        return Err(socle::refus!("Fiche Employeur, « Santé des permanents », part employeur {} % : pas plus de 100.", socle::texte::virgule(part)));
+    }
+    let sous_un_minimum = (part < minimum).then(|| {
+        format!(
+            "Fiche Employeur, « Santé des permanents » : l'employeur paie {} % de la complémentaire santé, et la convention {} lui en demande au moins {} % (art. XII.2.1.11).",
             socle::texte::virgule(part),
             idcc,
-            socle::grandeurs::ecrit::texte::dit(minimum)
-        ));
-    }
+            socle::texte::virgule(minimum)
+        )
+    });
     let base = sante.base.clone();
-    Ok(Some(Mutuelle::Pose { base, total, pat: part.en_coefficient(), source: sante.source.clone() }))
+    Ok(Some(Mutuelle::Pose { base, total, pat: part.en_coefficient(), source: sante.source.clone(), sous_un_minimum }))
 }
 
 /// `super::minimum_sante`.
@@ -499,7 +500,8 @@ pub enum Cotisation {
     /// texte qui dit quand elle s'ouvre.
     PasDue { source: Option<Fondement> },
     /// La tranche 1, et la tranche 2 quand le regime ou son extension la porte.
-    Due { t1: Part, t2: Option<(Part, Composant79)> },
+    /// `sous_un_minimum` : ce que le contrat de la compagnie a sous la convention ou la loi.
+    Due { t1: Part, t2: Option<(Part, Composant79)>, sous_un_minimum: Vec<String> },
 }
 
 /// `part_patronale` : la part du taux a la charge de l'employeur, en pourcent du taux.
@@ -551,6 +553,7 @@ le contrat ou l'appel de cotisations.",
             None => catalogue()?.obligation_cadre.part_patronale,
         };
     }
+    let mut sous_un_minimum = Vec::new();
     let (taux, source) = if contrat {
         let pour = if cadre { "cadres" } else { "non-cadres" };
         let Some(t1_contrat) = ent_taux.and_then(|t| if cadre { t.t1_cadre.dite() } else { t.t1_non_cadre.dite() }) else {
@@ -565,12 +568,8 @@ minimum de la branche.",
         };
         let propose = socle::grandeurs::courte(*t1_contrat);
         if let Some(Minimum { taux: mini, origine, .. }) = minimum.as_ref().filter(|m| propose < m.taux) {
-            return Err(socle::refus!(
-                "Fiche Employeur, « Prévoyance des permanents », taux {} : \
-{} : c'est sous le minimum de la branche ({}, {}).\n  \
-Une entreprise peut souscrire mieux que la convention, \
-jamais moins : le minimum conventionnel s'impose à elle. \
-Corriger le contrat, ou revenir au régime conventionnel.",
+            sous_un_minimum.push(format!(
+                "Fiche Employeur, « Prévoyance des permanents », taux {} : {}, sous le minimum de la branche, {} ({}).",
                 pour,
                 pourcent(propose),
                 pourcent(*mini),
@@ -595,12 +594,10 @@ la compagnie se dit dans la fiche Employeur, « Prévoyance des permanents ».",
     };
 
     if cadre && part_pat < catalogue()?.obligation_cadre.part_patronale {
-        return Err(socle::echec::refus(
-            "Fiche Employeur, « Prévoyance des permanents » : la part \
-patronale d'un cadre ne peut pas descendre sous 100 % -- les \
-1,50 % de la tranche A sont dus << à titre exclusif >> par \
-l'employeur (ANI du 17/11/2017, art. 1er).",
-        ));
+        sous_un_minimum.push(
+            "Fiche Employeur, « Prévoyance des permanents » : l'employeur ne paie pas toute la prévoyance d'un cadre, et les 1,50 % de la tranche A sont dus « à titre exclusif » par lui (ANI du 17/11/2017, art. 1er)."
+                .to_string(),
+        );
     }
 
     let t1 = repartir(taux, part_pat, obl.base.clone().ok_or_else(|| socle::fichiers::absent("obligatoire.base"))?, false, source);
@@ -637,7 +634,7 @@ convention {}.",
         };
         t2 = Some((repartir(propre, part, opt.base.clone(), false, opt.source.clone()), opt.composant_79.clone()));
     }
-    Ok(Cotisation::Due { t1, t2 })
+    Ok(Cotisation::Due { t1, t2, sous_un_minimum })
 }
 
 /// L'affiliation d'un permanent a la prevoyance de sa convention au `fin` (bloc S21.G00.70), selon la meme regle que

@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use droit::catalogue::TROP_PERCU;
 use droit::contexte::{Contexte, IdSalarie};
 use socle::date::Jour;
-use socle::echec::{erreur, Classe, R};
+use socle::echec::{Classe, R};
 use socle::grandeurs::Montant;
 use socle::mois::Mois;
 
@@ -51,22 +51,29 @@ pub fn pourquoi_rien(p: &Paie) -> R<String> {
     Ok(format!("Rien ne peut être retenu sur cette paie : elle ne dépasse pas les {} que la loi laisse toujours à la personne, qui peut rembourser par virement.", socle::texte::euros(laisse)))
 }
 
-/// UNE PAIE NE RETIENT D'UN TROP-PERCU QUE CE QUE LA LOI PERMET : au-dela, elle se refuse en disant la limite. La carte et
-/// la validation la jugent toutes deux ici, leur prelevement connu.
-pub(crate) fn juger(ctx: &Contexte, p: &Paie, pas: Option<&droit::pas::Versement>) -> R<()> {
+/// CE QU'UNE PAIE RETIENT D'UN TROP-PERCU AU-DELA DE CE QUE LA LOI PERMET : la paie le retient comme la carte le dit, et dit
+/// la limite et son texte. La carte et la validation la jugent toutes deux ici, leur prelevement connu.
+pub(crate) fn au_dela(ctx: &Contexte, p: &Paie, pas: Option<&droit::pas::Versement>) -> R<Option<crate::Avis>> {
     let retenu = retenu_par(ctx, p)?;
     if retenu <= Montant::ZERO {
-        return Ok(());
+        return Ok(None);
     }
     let au_plus = plafond(p, pas, 0)?;
     if retenu <= au_plus {
-        return Ok(());
+        return Ok(None);
     }
-    // Le refus d'une case a corriger (`Classe::Manque`) : il reste sur cette paie, un calcul qui en refait d'autres continue.
-    Err(erreur(Classe::Manque, match au_plus.est_nul() {
-        true => format!("{} : retirez la ligne « Trop-perçu retenu ». {}", p.engagement.qui(), pourquoi_rien(p)?),
-        false => format!("{} : au plus {} peuvent être retenus d'un trop-perçu sur cette paie. Baissez le montant de la ligne.", p.engagement.qui(), socle::texte::euros(au_plus)),
-    }))
+    Ok(Some(crate::Avis::de(
+        match au_plus.est_nul() {
+            true => format!("{} : trop-perçu retenu. {} (code du travail, art. L3251-3 et L3252-2)", p.engagement.qui(), pourquoi_rien(p)?),
+            false => format!(
+                "{} : cette paie retient {} de trop-perçu, et la loi en permet {} au plus (code du travail, art. L3251-3 et L3252-2).",
+                p.engagement.qui(),
+                socle::texte::euros(retenu),
+                socle::texte::euros(au_plus)
+            ),
+        },
+        false,
+    )))
 }
 
 /// UN REMBOURSEMENT DU SALARIE, PAR VIREMENT : ce qu'il a rendu d'un trop-percu, quand, et qui l'a note.

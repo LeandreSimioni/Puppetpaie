@@ -699,8 +699,8 @@ version passée ; `engagement::paies` seul lit et écrit ce fichier, dans le mê
   (`N/AAAA`, la suite de l'année, après le plus haut que porte une paie de l'année, importée comprise) et le premier
   N° CE (`etats::poser_numeros_des_documents`). Un bulletin parti dont la paie change ensuite a son rectificatif, sous
   le numéro suivant, l'original gardé ; un engagement dont aucun bulletin n'est parti a son bulletin ordinaire, du mois
-  d'origine. Après la veille de l'échéance, un mois déclaré ne se redépose plus (`AnnuleRemplaceHorsDelai`) : sa
-  correction part dans la DSN d'un mois suivant (`declarations::produire_regularisations::regularisations_pour`). La DSN d'un mois déposée par l'ancien logiciel ne
+  d'origine. Après la veille de l'échéance, la
+  correction d'un mois déclaré part dans la DSN d'un mois suivant (`declarations::produire_regularisations::regularisations_pour`). La DSN d'un mois déposée par l'ancien logiciel ne
   se refait pas ici (règle 4) : ce que la saisie ajoute à ce mois se déclare dans la DSN suivante. L'AER ne se fabrique
   pas : France Travail la renvoie, et elle se vérifie contre les paies écrites.
 - **Une pièce partie dont le fichier manque se refait pour se lire** (`depart::piece_partie`, route `piece-partie`, que
@@ -3024,10 +3024,9 @@ Trois garde-fous, tous dans le moteur (`compagnie/src/preuve.rs`, `routes/src/ge
   coffre n'en est jamais une. Sans mot de passe posé, rien ne part du tout.
   Une version exigée et pas encore installée bloque tout dépôt réel
   (`compagnie::preuve::exigee_en_attente`).
-- **Pas deux fois.** Une DSN réelle déjà partie pour le mois ne repart pas
-  (`DsnDejaDeposee`), une embauche déjà déclarée n'est plus à déclarer.
-  Une déclaration **refusée** repart sans forcer —
-  c'est la seule raison de la refaire.
+- **Ce qui est anormal se demande, et la personne décide** (`depot_acte::demander_si_anormal`) : une DSN réelle déjà
+  partie pour le mois, une embauche déjà déclarée, un contenu qu'aucun test n'a dit conforme, en une seule question ;
+  « Envoyer quand même » (`forcer`) l'envoie. Une déclaration **refusée** repart sans question.
 - **Un dépôt n'est pas fini quand il est parti.** `envois/src/journal.rs` écrit une ligne
   par acte sortant à la fin de `journal/depots.jsonl`, sans réécrire ce qui y est (un enregistrement par ligne ; dépôt, courriel, demande de
   signature ou contrat imprimé pour la main propre, documents), avec le `flux` rendu par le point de dépôt et, pour chaque engagement qu'il
