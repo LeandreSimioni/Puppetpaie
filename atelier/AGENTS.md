@@ -128,6 +128,13 @@ jamais un « côté écran » et un « côté LLM ». **Ce qu'on retire de l'éc
 simplifier** (Léandre, 24/12/2026 : « si c'est pas utile pour l'humain, c'est pas utile pour l'agent »). La page ne parle au moteur que par `/api/<route>` ; le
 pont de la fenêtre ne fait que ses listes `NOMS_ACCUEIL`, `NOMS_LOGICIEL` et `NOMS_ASSISTANT` (`moteur/src/interface/mod.rs`).
 
+**Un changement se fait dans le moteur, jamais dans un affichage** (Léandre, 25/12/2026 : « quand on fait des changements,
+on les fait pour le logiciel. Comment afficher ? C'est des règles mécaniques qui font le moins possible »). La page et le
+texte de la ligne de commande sont deux affichages de la même réponse : chacun sait écrire une case, un geste, un tableau,
+et rien d'autre. **Aucun ne trie, ne cache, ne raccourcit, ni ne connaît une route.** Ce qui est de trop s'ôte de la
+réponse, ce qui manque s'y ajoute, et les deux le reçoivent. « Seulement pour l'agent » ou « seulement pour l'écran » est
+le signe qu'on se trompe d'endroit.
+
 **Trois questions jugent un écran :** qui lit la route voit-il les mêmes cases, les mêmes choix, les mêmes phrases ? Y
 voit-il les gestes permis ici (bouton, libellé, route, charge) ? La page décide-t-elle encore quelque chose ? N'est à la
 page que le confort de la main (le curseur, un calendrier où l'on coche).
