@@ -756,7 +756,7 @@ impl Engagement {
             // Un stage n'a ni signalement de fin ni solde de tout compte : l'attestation de stage (Urssaf, « Accueillir un
             // stagiaire étudiant » : « la durée effective totale du stage »), qu'ecrit le geste de sa carte.
             PlaceDuMois::Seul | PlaceDuMois::Dernier if nat.stage() => {
-                Some("remettre au stagiaire son attestation de stage, qui se fait sur sa carte (« Attestation de stage »)")
+                Some("remettre au stagiaire son attestation de stage")
             }
             PlaceDuMois::Seul | PlaceDuMois::Dernier => Some(
                 "le bulletin porte le solde de tout compte ; ensuite, signaler la fin de contrat dans les cinq jours et \
