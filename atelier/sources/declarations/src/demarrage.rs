@@ -127,16 +127,6 @@ impl Manque {
         self.remplir.ou.fiche()
     }
 
-    /// L'ENDROIT DE LA LIGNE EN MOTS, tel que sa phrase et la suite d'un refus le disent : celui de sa case
-    /// (`OuRemplir::endroit`), qui nomme la fiche d'un salarie ou d'un spectacle ; une ligne d'une page qui dit qui
-    /// (`qui`) ne vise que son contrat (la nature d'un contrat repris, `natures_par_une_dsn`) et le redit.
-    pub fn endroit(&self) -> String {
-        match (self.fiche(), &self.qui) {
-            (None, Some(qui)) => format!("{}, le contrat de {}", self.remplir.ou.endroit(), qui),
-            _ => self.remplir.ou.endroit(),
-        }
-    }
-
     /// La meme ligne, que `piece` porte.
     fn portee_par(self, piece: PieceQuiLaPorte) -> Manque {
         Manque { piece: Some(piece), ..self }
@@ -793,8 +783,8 @@ pub fn route(ctx: &Contexte, proposes: Vec<Manque>, repris: Option<CeQueLImportA
 /// il donne l'explication, ne se redit pas). Pas les fiches des salaries et des spectacles : l'acte nomme lui-meme
 /// celles qu'il lit, et une fiche dont il ne se sert pas ne le retient pas.
 pub fn a_la_suite(ctx: &Contexte, deja_dit: &str) -> R<Option<(String, Vec<CaseARemplir>)>> {
-    // Les cases d'un meme endroit, pour un meme geste, se disent ensemble : l'endroit ne se redit pas a chaque case.
-    let mut groupes: Vec<(String, String, Vec<String>)> = Vec::new();
+    // Les cases d'un meme geste se disent ensemble ; ou chacune se remplit est a part, avec elle (`CaseARemplir`).
+    let mut groupes: Vec<(String, Vec<String>)> = Vec::new();
     let mut a_remplir = Vec::new();
     for (x, b) in manques(ctx)?
         .iter()
@@ -807,15 +797,15 @@ pub fn a_la_suite(ctx: &Contexte, deja_dit: &str) -> R<Option<(String, Vec<CaseA
         .filter(|(x, _)| !deja_dit.contains(&x.libelle))
     {
         a_remplir.push(x.remplir.clone());
-        let (pour, ou) = (b.to_string(), x.endroit());
-        match groupes.iter_mut().find(|(p, o, _)| *p == pour && *o == ou) {
-            Some((_, _, cases)) => cases.push(format!("« {} »", x.libelle)),
-            None => groupes.push((pour, ou, vec![format!("« {} »", x.libelle)])),
+        let pour = b.to_string();
+        match groupes.iter_mut().find(|(p, _)| *p == pour) {
+            Some((_, cases)) => cases.push(format!("« {} »", x.libelle)),
+            None => groupes.push((pour, vec![format!("« {} »", x.libelle)])),
         }
     }
     if groupes.is_empty() {
         return Ok(None);
     }
-    let lignes: Vec<String> = groupes.iter().map(|(pour, ou, cases)| format!("{} pour {}, dans {}", cases.join(", "), pour, ou)).collect();
+    let lignes: Vec<String> = groupes.iter().map(|(pour, cases)| format!("{} pour {}", cases.join(", "), pour)).collect();
     Ok(Some((format!(" Il manque aussi {}.", lignes.join(" ; ")), a_remplir)))
 }
