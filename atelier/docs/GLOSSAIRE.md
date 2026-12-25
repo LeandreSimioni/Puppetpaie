@@ -817,7 +817,6 @@ lisent au-dessus du type, dans le code.
 | échéance de l'année | `CleDAnnuelle` | `routes/src/rappels.rs` |
 | genre d'une échéance | `GenreDEcheance` | `routes/src/rappels.rs` |
 | ce que vise l'échéance d'un salarié | `QuoiDuSalarie` | `routes/src/rappels.rs` |
-| étape d'une échéance | `EtapeDEcheance` | `routes/src/rappels.rs` |
 | tournure d'une échéance | `droit::echeances::Tournure` | `droit/src/echeances.rs` |
 | origine d'un mois des états | `documents::etats_paie::OrigineDuMois` | `documents/src/etats_paie.rs` |
 | étape du dépôt d'une déclaration écrite | `EtapeDuDepot` | `routes/src/etapes.rs` |
@@ -860,7 +859,6 @@ lisent au-dessus du type, dans le code.
 | jour payé pendant un imprévu, à retirer de sa ligne | `routes::imprevus::JourARetirer` | `routes/src/imprevus.rs` |
 | jours à retirer, vérifiés avant toute écriture | `routes::imprevus::JoursARetirer` | `routes/src/imprevus.rs` |
 | boîte qui dit un envoi refusé par la compagnie | `envois::branchement::BoiteDuRefus` | `envois/src/branchement.rs` |
-| point de départ présumé d'un délai, tel que le « pourquoi » d'une obligation le montre | `routes::obligations::PresumeDit` | `routes/src/obligations.rs` |
 | flèches d'une carte dont le contrat déborde du mois | `routes::mois::Chevrons` | `routes/src/mois.rs` |
 | case | `NomDeCase`, `CaseDePiece`, toutes deux `CaseDeFiche` | `droit/src/fiche.rs` |
 | mémoire d'une fiche datée | un champ facultatif de la fiche datée d'un salarié, du type de ce qu'il garde | `droit/src/fiche.rs` |
