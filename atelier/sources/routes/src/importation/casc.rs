@@ -292,10 +292,11 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
                 deja_faites(ctx)?
             )));
         }
-        return Ok(ARegulariser::Rien(format!(
-            "Rien à régulariser : aucun mois importé depuis {} n'oublie la CASC-SVP dans sa DSN.",
-            depuis.libelle(socle::mois::Graphie::Accentuee)
-        )));
+        let entier = d.mois.is_none() && d.annee.is_none() && d.jusqu_a.is_none() && d.annees.is_empty();
+        return Ok(ARegulariser::Rien(match entier {
+            true => format!("Rien à régulariser : aucun mois importé depuis {} n'oublie la CASC-SVP dans sa DSN.", depuis.libelle(socle::mois::Graphie::Accentuee)),
+            false => "Rien à régulariser : aucun des mois demandés n'oublie la CASC-SVP dans sa DSN.".to_string(),
+        }));
     }
     if !faits.is_empty() {
         let mut tries = faits.clone();
