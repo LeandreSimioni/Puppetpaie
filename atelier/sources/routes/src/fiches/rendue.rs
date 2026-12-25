@@ -1163,7 +1163,7 @@ fn nombre_dit(v: ValeurDeCase, chemin: &[&str], sorte: SorteDeCase) -> ValeurDeC
 }
 
 /// Le choix vide d'une liste qui n'en dit pas : rien n'est choisi.
-const A_CHOISIR: &str = "— à choisir —";
+pub(crate) const A_CHOISIR: &str = "— à choisir —";
 
 /// CE QU'OFFRE UNE CASE QUI SE CHOISIT : chacune de ses valeurs (`choix` de `champs-base.json`), dans l'ordre de la table,
 /// avec le libelle que la table lui donne (`libelles`), ou telle qu'elle s'ecrit ; la ligne vide en tete, avec le libelle

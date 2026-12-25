@@ -2900,7 +2900,7 @@ fn rupture_pour(nat: &droit::natures::Nature, connu: droit::natures::ConnuDeLaDs
     let porte = if nat.duree_indeterminee { "La fin du contrat (licenciement, démission…)" } else { "Une rupture avant terme" };
     let motif_vide_dit = match nat.motif_rupture_par_defaut() {
         Some(_) if !nat.signalement_fctu(None, connu) => "— à son terme —",
-        _ => "— à choisir —",
+        _ => crate::fiches::A_CHOISIR,
     };
     Rupture { porte, fin, motif_vide_dit }
 }

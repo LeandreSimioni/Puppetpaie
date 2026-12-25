@@ -39,7 +39,7 @@ function optionsDuChoix(v, choix, prerempli, obligatoire = false) {
 }
 
 /** L'INVITE D'UNE LISTE QUE LA CHARGE EXIGE, tant que rien n'y est choisi (`v` vide) : ce que le moteur prend pour elle
- *  (`montre`), sinon « Choisir… » ; elle n'est pas une valeur et ne se choisit pas (la zone où l'on tape la montre en
+ *  (`montre`), sinon « — à choisir — » ; elle n'est pas une valeur et ne se choisit pas (la zone où l'on tape la montre en
  *  filigrane, la liste ouverte ne l'offre pas). Un choix fait, plus d'invite. */
 function inviteDuChoix(v, montre) {
   if (v != null && v !== "") return "";

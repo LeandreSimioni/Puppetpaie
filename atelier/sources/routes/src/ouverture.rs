@@ -155,7 +155,7 @@ const MOTS_DE_LA_PAGE: &[(&str, &str)] = &[
     ("avance", "Avancé"),
     ("imprevu", "Imprévu…"),
     ("a_remplir", "À remplir."),
-    ("choisir", "Choisir…"),
+    ("choisir", crate::fiches::A_CHOISIR),
     ("non_enregistre", "Non enregistré :"),
     ("en_savoir_plus", "en savoir plus"),
     ("voir_la_suite", "Voir la suite"),

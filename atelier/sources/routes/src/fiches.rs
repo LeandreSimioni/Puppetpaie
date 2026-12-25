@@ -41,7 +41,7 @@ use socle::texte::{capitaliser, strip};
 mod ecriture;
 mod rendue;
 pub(crate) use rendue::{case_a_redire, case_a_remplir, case_de_la_neuve, CaseARemplirVue, CaseDeLaFiche, HistoireDUneCase, LectureDeLaCase, ListesDuSalarie, PartieDeLaFiche};
-pub(crate) use rendue::{valeur_en_mots, choix_de_la_case, communes_du_code_postal, metiers_d_une_fiche, pays_de_naissance, pays_de_nationalite};
+pub(crate) use rendue::{A_CHOISIR, valeur_en_mots, choix_de_la_case, communes_du_code_postal, metiers_d_une_fiche, pays_de_naissance, pays_de_nationalite};
 pub(crate) use ecriture::{anomalies_enregistrees, se_nomme, avec_les_illisibles, avec_libelles, case_vide, comblee, ecrire_fiche, ecrire_fichier, inscrire_etablissements, inscrire_taux_atmp, lire_fichier, poser, poser_au, preparer, ChangementDit, Forcer, SorteDeFiche};
 
 const NOM_FICHE: Legende = dit("Fiche", "la fiche ; seuls un salarié et un spectacle s'archivent");
