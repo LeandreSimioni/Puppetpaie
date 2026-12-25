@@ -8,7 +8,7 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
-use crate::catalogue::{Acte, Ecran, Fiche, Route, OPERATION};
+use crate::catalogue::{Acte, Ecran, Fiche, Route};
 use crate::declaration::{charge, dit};
 use crate::enveloppe::{en_json, Charge, Dite, Porte, Rendu};
 use socle::date::Jour;
@@ -26,8 +26,8 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     geste: "Lire ce qui a été fait dans la compagnie, et par qui.",
     charge: &ChargeJournal::CHARGE,
     exemple: r#"{"depuis":"2026-12-01"}"#,
-    rend: "l'écran : un tableau, un geste par rangée (quand, qui : dans la fenêtre ou par l'agent, le geste, le refus, fait ou refusé), les plus récents d'abord, une poignée ; dessous, s'il y en a d'autres, le rang « Voir les autres » qui se déplie sur eux (autres) ; en encart, qu'il n'y a aucun geste ou que des lignes ne se lisent pas",
-    refus: &[OPERATION],
+    rend: "un tableau, les plus récents d'abord : quand, qui (dans la fenêtre ou par l'agent), le geste, son refus, son \
+        état ; autres : les suivants",
     acte: Acte::Lit,
     phrase: 0,
     ecran: Ecran::Deplie(crate::catalogue::Place::Historique),

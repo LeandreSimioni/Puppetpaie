@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 
 use compagnie::preuve::Preuve;
 use crate::gestes::depot_acte;
-use crate::catalogue::{Acte, Forme, Fiche, Refus, CASE_EXIGEE, MANQUE, OPERATION};
+use crate::catalogue::{Acte, Forme, Fiche};
 use crate::declaration::{charge, dit, legendes, Legende, ParSaForme, ValeurDeLaCharge};
 use crate::catalogue::Route;
 use declarations::dpae::{Chemins, Embauche, Parametres};
@@ -49,7 +49,6 @@ const ENGAGEMENTS: Legende = dit("Embauches", "seulement ces embauches (DPAE) : 
 const SIGNALEMENT: Legende = dit("Signalement", "un signalement écrit, tel que sa route le rend (sorties/<mois>/<nom>), à la place du mois");
 /// L'exemple : la DPAE de novembre, que `deposer` ecrit.
 const DPAE_DE_L_EXEMPLE: &str = r#"{"quoi":"dpae","mois":"2026-11"}"#;
-const ILLISIBLE_FICHIER: Refus = Refus { classe: Classe::FichierAbsent, corriger: "le signalement : le fichier que sa route a rendu" };
 
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[
@@ -58,8 +57,9 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Écrire ou reprendre la DSN du mois, ou un signalement ; dire où elle en est.",
         charge: &DsnDesignee::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "le fichier (mode, mois, deja_depose, repetition : où en est son test), demande (du mot de passe, avant le dépôt réel) ; la fenêtre de la case « DSN » du mois : titre, fermer, encarts (ce qui ne va pas, et rien quand tout va : ce que le fichier dit autrement que la paie, ce qui manque aux fiches, un taux AT/MP à inscrire, un test refusé), rangs (ce qu'elle est, et sa pastille : où en est son test, ou quand elle est partie ; puis chaque contrat que le fichier et la paie ne disent pas pareil), gestes (« Voir la DSN », et les dépôts ouverts), attendre (la route à appeler, et dans combien de temps, tant qu'on attend le compte rendu du test)",
-        refus: &[ILLISIBLE_FICHIER, MANQUE, OPERATION, CASE_EXIGEE],
+        rend: "mode, mois, deja_depose, repetition (où en est le test) ; une boîte : la DSN et sa pastille, chaque \
+            contrat que le fichier et la paie ne disent pas pareil ; gestes : la voir, la déposer en test ou en réel \
+            ; encarts : ce qui ne va pas ; attendre : la route à rappeler, et dans combien de temps",
         acte: Acte::Ecrit,
         phrase: 300,
         ecran: Ecran::Boite(Place::Paie),
@@ -70,14 +70,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeDeposer::CHARGE,
         exemple: DPAE_DE_L_EXEMPLE,
         rend: "le dépôt : accepté ou non, le retour de l'organisme, ses suites (chaque demande de taux), phrase ; ce qui suit se lit dans le cadre du mois (etat-du-mois, ou_en_est)",
-        refus: &[
-            Refus { classe: Classe::PreuveInsuffisante, corriger: "le mot de passe du logiciel, tapé par un humain ; rien n'est parti" },
-            Refus { classe: Classe::RepetitionManquante, corriger: "déposer d'abord ce fichier en test" },
-            Refus { classe: Classe::DsnDejaDeposee, corriger: "rien, ou renvoyer avec forcer si l'annule-et-remplace est voulu ; a_part : etat, confirmer (titre, non, oui, la case cle)" },
-            ILLISIBLE_FICHIER,
-            OPERATION,
-            CASE_EXIGEE,
-        ],
         acte: Acte::Engage,
         phrase: 400,
         // `depot-apercu` (une DSN) et `embauches-du-mois` (les DPAE) la rendent en gestes (`depots_ouverts`).
@@ -90,14 +82,9 @@ pub const ROUTES: &[Fiche] = &[
         // La DPAE de novembre, sous le nom que lui donne l'exemple de `deposer` (celui que lit aussi l'exemple de
         // `piece-partie`).
         exemple: r#"{"mois":"2026-11","fichier":"DPAE_Novembre2026.txt"}"#,
-        rend: "la boîte : titre (le nom du fichier), fermer, rangs (le fichier lui-même, qui s'ouvre avec les outils de l'ordinateur ou se télécharge), tableaux (d'une DSN du mois, d'abord ses prélèvements : organisme, montant, date, et leur total ; puis le fichier en clair, dans son ordre : à gauche, ce que dit chaque morceau, précédé de ce qu'il est ; à droite, le morceau tel qu'il est écrit, en légende et colonne du fichier ; d'une DSN ou d'un signalement, une ligne par rubrique et une partie par bloc ; d'une DPAE, une ligne par zone remplie, les blancs qui la suivent compris, et une partie par embauche quand il y en a plusieurs)",
-        refus: &[
-            crate::catalogue::FORME,
-            Refus { classe: Classe::Refuse, corriger: "le fichier : une DSN, une DPAE ou un signalement des sorties du mois ; rien n'est lu" },
-            Refus { classe: Classe::FichierAbsent, corriger: "le fichier et son mois : ceux que rend le geste « Voir la DSN »" },
-            Refus { classe: Classe::Illisible, corriger: "l'archive de l'exercice, que la phrase dit illisible" },
-            Refus { classe: Classe::Disque, corriger: "le fichier, que la phrase dit illisible" },
-        ],
+        rend: "une boîte : le fichier, à ouvrir ou télécharger ; tableaux : les prélèvements d'une DSN du mois \
+            (organisme, montant, date), puis le fichier en clair, ce que dit chaque ligne et la ligne telle qu'elle \
+            est écrite",
         acte: Acte::Lit,
         phrase: 120,
         // Les fenêtres « DSN » et « DPAE » du mois la rendent en geste (« Voir la DSN »), et la frise d'un mois en action (le fichier envoyé) :
@@ -110,7 +97,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeSuivre::CHARGE,
         exemple: r#"{"quoi":"dpae"}"#,
         rend: "fini, passe, refuse, a_dire (ce que le relevé a à dire : incidents, a_faire), phrase et couleur ; pas tranché, dans les dix minutes du dépôt : apres (attendre), la relire dans relire_ms",
-        refus: &[MANQUE],
         acte: Acte::Ecrit,
         phrase: 80,
         // Le bandeau la suit après un dépôt réel parti en fond (`envois_en_fond::a_suivre`).
@@ -122,7 +108,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &Designation::CHARGE,
         exemple: DPAE_DE_L_EXEMPLE,
         rend: "etat (testee : le réel peut partir ; en_test ; test_refuse, et son motif ; ecrite), titre et phrase de l'encart, conforme, a_dire (ce que le relevé a à dire : incidents, a_faire) ; en test, dans les cinq minutes du test : apres (attendre), la relire dans relire_ms",
-        refus: &[ILLISIBLE_FICHIER, MANQUE, OPERATION],
         acte: Acte::Ecrit,
         phrase: 500,
         // La boîte du dépôt l'appelle quand elle attend le compte rendu du test (`attendre`).

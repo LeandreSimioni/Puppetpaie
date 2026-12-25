@@ -38,7 +38,7 @@ use socle::echec::{erreur, refus, Classe, R};
 use socle::ecran::EtatDEcran;
 use socle::secret::Secret;
 
-use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Refus, Route, OPERATION};
+use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Route};
 use crate::declaration::{case, charge, dit as legende};
 use crate::ecran::{DossierDuRang, EcranEnBoite, EcranRendu, OuEstLeDossier, RangDeLEcran};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Rendu};
@@ -52,8 +52,8 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire où sont le logiciel et ses compagnies, et le geste qui les déplace.",
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "encarts (un déplacement en cours ou demandé ; le dernier ; une ancienne installation, cachée), la boîte (titre, fermer), rangs : où il est (le dossier du rang, et le bouton qui l'ouvre ; les dossiers que OneDrive synchronise), puis un par geste : le déplacer, annuler la demande, le rendre portable, lui ajouter les systèmes qui manquent",
-        refus: &[OPERATION],
+        rend: "une boîte : où est le logiciel, et ses gestes (le déplacer, annuler, le rendre portable, ajouter les \
+            systèmes qui manquent)",
         acte: Acte::Lit,
         phrase: 200,
         ecran: Ecran::Boite(Place::AccueilLogiciel),
@@ -64,10 +64,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeDeplacer::CHARGE,
         exemple: r#"{"dossier":"D:\\PuppetPaie"}"#,
         rend: "phrase, dossier (où il est), vers (où il va) ; la fenêtre ouverte se ferme, et se rouvre au nouvel endroit",
-        refus: &[
-            Refus { classe: Classe::PreuveInsuffisante, corriger: "le mot de passe du logiciel d'une compagnie de ce poste, tapé par un humain ; rien n'a changé" },
-            Refus { classe: Classe::Refuse, corriger: "un dossier neuf ou vide, dit en entier, sur le même disque, où l'on écrit, hors de OneDrive ou en le sachant ; pour une clé USB, rendre le logiciel portable puis copier son dossier soi-même ; rien n'a changé" },
-        ],
         acte: Acte::Engage,
         phrase: 400,
         ecran: Ecran::Geste(Place::AccueilLogiciel),
@@ -78,10 +74,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: "phrase (ce qu'il reste à faire : copier soi-même le dossier sur une clé USB), dossier",
-        refus: &[
-            Refus { classe: Classe::PreuveInsuffisante, corriger: "le mot de passe du logiciel d'une compagnie de ce poste, tapé par un humain ; rien n'a changé" },
-            Refus { classe: Classe::Refuse, corriger: "le dossier du logiciel ne s'écrit pas ; rien n'a changé" },
-        ],
         acte: Acte::Engage,
         phrase: 400,
         ecran: Ecran::Geste(Place::AccueilLogiciel),
@@ -92,7 +84,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &crate::SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: "ajoutes, absents (les systèmes que la version n'a pas), version, portable, phrase",
-        refus: &[Refus { classe: Classe::Refuse, corriger: "le réseau, la mise à jour en attente, ou ce que la phrase dit ; rien n'est posé" }],
         acte: Acte::Ecrit,
         phrase: 140,
         // Un geste de « Le logiciel sur ce poste », a cote de « Rendre portable » (`deplacement`, `logiciel-ou`).
@@ -104,7 +95,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &crate::SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: "retires, reste (le système de cet ordinateur), phrase",
-        refus: &[Refus { classe: Classe::Refuse, corriger: "ce dossier n'est pas une installation, le programme de cet ordinateur n'y est pas, ou une mise à jour attend : redémarrer, puis recommencer ; rien n'est retiré" }, OPERATION],
         acte: Acte::Ecrit,
         phrase: 140,
         // Un geste de « Le logiciel sur ce poste », a la place de celui qui ajoute les systemes quand aucun ne manque.

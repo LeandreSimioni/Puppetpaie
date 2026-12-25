@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use socle::date::Jour;
 use socle::echec::R;
 
-use crate::catalogue::{Acte, Ecran, Fiche, Forme, Route, FORME, OPERATION};
+use crate::catalogue::{Acte, Ecran, Fiche, Forme, Route};
 use crate::declaration::{charge, dit, ParSaForme, ValeurDeLaCharge};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use crate::ouverture::Choix;
@@ -23,8 +23,8 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Lire les choix d'une liste quand on l'ouvre.",
         charge: &ListeDemandee::CHARGE,
         exemple: r#"{"liste":{"metiers":{"feminin":false}}}"#,
-        rend: "choix : chacun son code et son libellé, sous son groupe (groupe) ; trait_avant : le premier choix sous la barre (les rubriques d'une ligne : celles que la carte cite d'abord, puis les autres, celles que les paies de la compagnie emploient le plus d'abord, puis par ordre alphabétique)",
-        refus: &[FORME, OPERATION],
+        rend: "choix : code, libelle, groupe ; trait_avant : le premier choix sous la barre (au-dessus, les rubriques \
+            que la convention cite)",
         acte: Acte::Lit,
         phrase: 100,
         ecran: Ecran::Lecture,
@@ -35,7 +35,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &RubriquesDemandees::CHARGE,
         exemple: r#"{"codes":["cachet"]}"#,
         rend: "rubriques : chacune son code, son libellé, ses cles (chaque clé d'une ligne, sa colonne, sa place, obligatoire, survol et aide), ses choix, aides_des_choix, mots, quantite, dit, et a_son_fondement (oui : d'où elle vient se lit sous son « i », d-ou-vient-la-rubrique)",
-        refus: &[FORME, OPERATION],
         acte: Acte::Lit,
         phrase: 100,
         ecran: Ecran::Lecture,
@@ -46,7 +45,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &RubriqueDemandee::CHARGE,
         exemple: r#"{"code":"repas"}"#,
         rend: "phrase ; libelle ; d_ou_elle_vient : d_ou, citations (chacune précédée du nom de sa convention quand plusieurs sont citées), lire, d_une_autre_convention (oui : ces textes sont d'une autre convention que celle de la compagnie) ; null : son fondement n'est pas relevé",
-        refus: &[FORME, OPERATION],
         acte: Acte::Lit,
         phrase: 100,
         ecran: Ecran::Lecture,

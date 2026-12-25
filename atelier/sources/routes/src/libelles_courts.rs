@@ -12,7 +12,7 @@ use documents::plan_comptable::FormatDExport;
 use droit::contexte::Contexte;
 use socle::echec::{erreur, Echec, R};
 
-use crate::catalogue::{Acte, Ecran, Fiche, Forme, Place, Refus, Route, FORME, OPERATION};
+use crate::catalogue::{Acte, Ecran, Fiche, Forme, Place, Route};
 use crate::declaration::{charge, dit, Legende, ParSaForme, ValeurDeLaCharge};
 use crate::ecran::{ApresLeGeste, EcranRendu};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
@@ -27,7 +27,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeLire::CHARGE,
         exemple: r#"{}"#,
         rend: "format, nom, et l'écran : une case par libellé trop long (sa clé quoi:cle, son texte long, sa zone, ce qu'elle montre : la valeur validée, sinon la proposition du moteur) ; le geste qui les enregistre",
-        refus: &[OPERATION, FORME],
         acte: Acte::Lit,
         phrase: 160,
         // Un rang de l'ecran des etats se deplie sur elle, sous les ecritures comptables.
@@ -39,10 +38,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeEnregistrer::CHARGE,
         exemple: r#"{"format":"ximport","courts":{}}"#,
         rend: "ce que rend libelles-courts, après l'enregistrement, et sa phrase ; aucun libellé : rien n'est écrit",
-        refus: &[
-            Refus { classe: socle::echec::Classe::Refuse, corriger: "la valeur que la phrase nomme : vide, trop longue, ou d'un libellé qui ne dépasse pas ; rien n'est écrit" },
-            FORME,
-        ],
         acte: Acte::Ecrit,
         phrase: 160,
         // L'ecran que rend libelles-courts l'enregistre.

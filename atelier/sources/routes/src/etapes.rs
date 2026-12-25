@@ -63,7 +63,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &SansCharge::CHARGE,
         exemple: "{}",
         rend: "mois (celui à ouvrir), courant, reste (les étapes qui restent)",
-        refus: &[crate::catalogue::ILLISIBLE],
         acte: Acte::Lit,
         phrase: 0,
         ecran: ECRAN,

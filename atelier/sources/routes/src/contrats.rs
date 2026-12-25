@@ -13,7 +13,7 @@ use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 
 use compagnie::preuve::{verifier_preuve, Preuve};
 use crate::gestes::signature::{Choisis, Cible, ContratNomme, ContratSigneDit, ContratsEnvoyes, DejaParti, Impression, Repris, UnAvenant};
-use crate::catalogue::{Acte, Ecran, Fiche, Forme, Place, Refus, Route, CASE_EXIGEE, ILLISIBLE, MANQUE, OPERATION};
+use crate::catalogue::{Acte, Ecran, Fiche, Forme, Place, Route};
 use crate::declaration::{charge, dit, legendes, Legende, ParSaForme, ValeurDeLaCharge};
 use crate::documents::{client_courriel, refus, Ouvrir};
 use crate::etapes::Moteur;
@@ -55,11 +55,6 @@ const AVENANTS: Legende = dit("Avenants", "les avenants cochés : [{salarie, deb
 /// Les papiers deja partis, signes ou plus a signer, qui ressortent tels quels.
 const RENVOIS: crate::declaration::Legende = dit("Copies", "les papiers déjà partis, même signés, réimprimés ou renvoyés tels quels : [{salarie, debut, numero, avenant}]");
 const DEBUT: Legende = dit("Début de l'engagement", "le premier jour de l'engagement, AAAA-MM-JJ");
-/// Un contrat ecrit refuse de se faire quand une case qu'il appelle est vide : elle se dit dans la saisie de l'engagement.
-const CONTRAT_ECRIT: Refus = Refus {
-    classe: Classe::Refuse,
-    corriger: "ce que la phrase dit ; une case du contrat écrit vide (parmi `carte.cases` de sa paie dans la route apercu) se remplit sur la carte de l'engagement (enregistrer-saisie), puis modifier-engagement ; rien n'est écrit",
-};
 
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[
@@ -68,8 +63,9 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Relever la boîte liée, puis montrer les contrats du mois et leur signature.",
         charge: &ChargeApercuSignature::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "un écran qui s'ouvre en boîte : titre (et le mois), fermer, mois ; encarts (sans signature de l'employeur, pourquoi rien ne part et où la poser ; ce qui empêche de lire les contrats et les incidents du relevé ; un avenant parti qui n'est plus à signer ; aucun contrat ce mois-ci) ; rangs, un par contrat du mois qui se fait signer ici (titre : son nom et sa période ; pastille : pourquoi ses papiers ne se comparent pas ; papiers, un par ligne, le contrat puis chaque avenant : dit, son nom ; ouvre, qui l'ouvre, papier-apercu tel qu'il partirait ou piece-partie ; etat, où en est sa signature (code : a_faire, attend, signe, plus_a_signer ; et son jour) ; pastille, le même en mots ; change, ce qu'un clic sur elle fait, contrat-recu : noté signé, ou la note retirée ; coche : sa case, cle, cochee d'avance quand il est à envoyer, part (ce qu'il ajoute, coché, à chaque bouton du bas, case par case : contrats, avenants, renvois ; un papier signé a la sienne : il se réimprime ou se renvoie tel quel)) ; gestes (les boutons du bas, chacun sur les papiers cochés, chacune de ses cases remplie de leur part : imprimer par contrats-imprimer, envoyer / réenvoyer à la signature par demander-signature, qui refuse en disant où poser la boîte courriel ou la signature de l'employeur quand elle manque, et demande sinon le mot de passe ; chacun route, charge, libellé, rang, cases, valeurs)",
-        refus: &[MANQUE, ILLISIBLE, CASE_EXIGEE],
+        rend: "un écran : un rang par contrat du mois ; ses papiers (le contrat, puis chaque avenant), chacun ouvre, \
+            pastille (où en est sa signature), change (le noter signé, ou l'inverse), coche ; gestes, sur les papiers \
+            cochés : imprimer, envoyer à la signature ; encarts : ce qui empêche l'envoi",
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: Ecran::Boite(Place::Paie),
@@ -82,7 +78,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargePapier::CHARGE,
         exemple: r#"{"mois":"2026-11","contrats":[{"salarie":"FULLER","debut":"2026-11-27"}]}"#,
         rend: "phrase, a_regarder (le PDF, dans le dossier des aperçus, celui des aperçus des modèles, hors des sorties du mois ; rien n'est parti, rien n'est noté), apres (garder : l'écran reste)",
-        refus: &[Refus { classe: Classe::Refuse, corriger: "un seul papier, un contrat ou un avenant que signature-apercu rend à envoyer" }, MANQUE, ILLISIBLE, CASE_EXIGEE],
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Geste(Place::Paie),
@@ -92,15 +87,8 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Faire signer par courriel les contrats et avenants cochés, même imprimés.",
         charge: &ChargeSignature::CHARGE,
         exemple: r#"{"mois":"2026-11","contrats":[{"salarie":"FULLER","debut":"2026-11-27"}]}"#,
-        rend: "phrase (un contrat ou un avenant qu'un courriel a déjà demandé part en rappel, et elle le dit), titre (contrats, avenants, ou les deux), partis, contrats (les contrats et les avenants partis, tels que le journal les note), avertissements (ceux sans courriel), signatures (compagnie fictive : revenues aussitôt)",
-        refus: &[
-            Refus { classe: Classe::PreuveInsuffisante, corriger: "le mot de passe du logiciel, tapé par un humain au moment de l'envoi ; rien n'est parti" },
-            Refus { classe: Classe::BoiteAbsente, corriger: "poser la boîte courriel (Configuration, Mots de passe), ou imprimer" },
-            Refus { classe: Classe::Refuse, corriger: "ce que la phrase dit : sans signature de l'employeur, la poser (Configuration, Signature & tampon), ou imprimer ; la boîte courriel qui n'a pas pu se relever : réessayer quand elle répond ; un contrat signé qui dit déjà tout : rien à envoyer ; rien n'est parti" },
-            CONTRAT_ECRIT,
-            MANQUE,
-            CASE_EXIGEE,
-        ],
+        rend: "phrase, partis, contrats (partis, avenants compris), avertissements (ceux sans courriel), signatures \
+            (compagnie fictive : revenues aussitôt) ; un papier déjà demandé part en rappel",
         acte: Acte::Engage,
         phrase: 600,
         ecran: Ecran::Geste(Place::Paie),
@@ -110,8 +98,8 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Lister ce qui est parti pour un contrat : DPAE, contrat envoyé, signé, preuve.",
         charge: &ChargePieces::CHARGE,
         exemple: r#"{"mois":"2026-11","salarie":"FULLER","numero":"FU1.26.01","acte":"contrat-signature"}"#,
-        rend: "la boîte du carré de l'acte, un écran qui s'ouvre en boîte : titre, fermer ; encarts (un contrat qui n'est plus le bon) ; rangs : d'abord celui du carré, quand le mois montre l'engagement (dit : son spectacle ou la nature de son contrat, sa période, et, quand rien n'est parti, ce qui se dit sans pièce ; etat : la phrase du carré ; dossiers : celui d'un contrat signé ailleurs, ce qu'on y dépose et ce qui l'ouvre ; actions : ses gestes, chacun son libellé, son survol (titre), sa route, sa charge et son rang), ou, quand il manque de quoi calculer l'état du mois, son etat dit ce qui manque et les pièces se montrent quand même ; puis un rang par fichier parti, lu au journal : titre (ce qu'il est), dit (quand ; pour une DPAE, ce qu'elle a déclaré pour ce salarié, relu du fichier : quand elle a été écrite, l'embauche et son contrat, son NIR ou son absence, ou que le fichier ne se relit pas ou ne le déclare pas ; et absente : la phrase d'un fichier qui n'est plus là), actions (Ouvrir, le geste second qui ouvre la pièce telle qu'elle est partie)",
-        refus: &[MANQUE],
+        rend: "une boîte : où en est l'acte et ses gestes, puis un rang par fichier parti (ce qu'il est, quand, ce \
+            qu'une DPAE a déclaré pour ce salarié, l'ouvrir) ; encarts : un contrat qui n'est plus le bon",
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Boite(Place::Paie),
@@ -121,8 +109,9 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Montrer l'avenant d'un contrat : ce qui change, par article ou en clair.",
         charge: &ChargeAvenant::CHARGE,
         exemple: r#"{"salarie":"FULLER","debut":"2026-11-27","numero":"FU1.26.01"}"#,
-        rend: "un écran qui s'ouvre en boîte : titre (le contrat comme l'avenant le nomme), fermer, se_ferme_apres_un_geste (l'avenant parti, la boîte se ferme) ; encarts (ce que l'avenant change ; celui qu'il remplace ; sans signature de l'employeur, pourquoi rien ne part) ; rangs : le contrat (titre : son salarié, son spectacle, sa période ; dit : signé, envoyé ou signé hors du logiciel, et chaque avenant déjà parti ; dossiers : celui du PDF d'un contrat signé hors du logiciel ; actions : ce qui est parti, pieces-parties, aucune sans numéro), puis une modification chacun (titre : l'article ; dit : l'ancien texte et le nouveau, cités, ou ce qui change en clair) ; cases (avenants : l'avenant et sa date d'effet, proposée d'abord ; aucune sans envoi) ; gestes, qui prennent la case : voir l'avenant tel qu'il partirait (papier-apercu ; aucun quand rien ne change), l'envoyer (demander-signature, principal, demande du mot de passe ; aucun quand rien ne change, sans boîte courriel ou sans signature de l'employeur)",
-        refus: &[Refus { classe: Classe::Refuse, corriger: "le salarié, le début et le numéro d'un contrat signé, ici ou hors du logiciel (un contrat parti pas signé se refait)" }, MANQUE, ILLISIBLE, CASE_EXIGEE],
+        rend: "une boîte : le contrat et ce qui en est déjà parti, puis chaque modification, l'ancien texte et le \
+            nouveau ; cases : la date d'effet, proposée ; gestes : voir l'avenant, l'envoyer à la signature ; encarts \
+            : ce qui empêche l'envoi",
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Boite(Place::Paie),
@@ -133,7 +122,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeImprimer::CHARGE,
         exemple: r#"{"mois":"2026-11","contrats":[{"salarie":"SVOBODA","debut":"2026-11-02"}]}"#,
         rend: "phrase, a_imprimer (le PDF, dans sorties/<mois>/envoi/ : son chemin et son adresse ; l'impression s'ouvre), fichiers (chaque pièce partie), contrats et avenants partis",
-        refus: &[CONTRAT_ECRIT, MANQUE, CASE_EXIGEE],
         acte: Acte::Ecrit,
         phrase: 0,
         // `signature-apercu` la rend en geste.
@@ -145,7 +133,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeRecu::CHARGE,
         exemple: r#"{"mois":"2026-11","recus":[{"salarie":"FULLER","debut":"2026-11-27"}]}"#,
         rend: "phrase, notes (chacune : phrase, salarie, debut, recu)",
-        refus: &[OPERATION, MANQUE],
         acte: Acte::Ecrit,
         phrase: 200,
         ecran: Ecran::Geste(Place::Paie),
@@ -155,8 +142,8 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Montrer les versions d'un contrat et les papiers partis sur chacune.",
         charge: &ChargeVersions::CHARGE,
         exemple: r#"{"mois":"2026-11","salarie":"FULLER","debut":"2026-11-27","numero":"FU1.26.01"}"#,
-        rend: "un écran qui s'ouvre en boîte, depuis la carte de l'engagement : titre, fermer ; rangs, la frise des versions, de la plus ancienne à la présente : chaque version (titre ; dit : son jour, les changements depuis la précédente, ce qui est parti d'autre sur elle (DPAE, documents, DSN, signalement), ou, sur celle qui vaut, qu'elle est celle d'aujourd'hui ; actions : revenir, le geste qui y fait revenir la carte), puis chaque papier parti sur elle (sa pastille ; actions : réimprimer, noter signé ou pas signé) ; une version où aucun terme ne change ne se montre pas, ses papiers et ce qui est parti sur elle vont à la précédente",
-        refus: &[Refus { classe: Classe::Refuse, corriger: "le salarié, le début et le numéro d'un contrat validé" }, MANQUE],
+        rend: "une boîte : les versions de la carte, de la plus ancienne à la présente (jour, changements, ce qui est \
+            parti sur elle, et le geste qui y revient), et sous chacune ses papiers partis (réimprimer, noter signé)",
         acte: Acte::Lit,
         phrase: 600,
         ecran: Ecran::Boite(Place::Paie),
@@ -167,7 +154,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeRevenir::CHARGE,
         exemple: r#"{"mois":"2026-11","salarie":"FULLER","debut":"2026-11-27","numero":"FU1.26.01","version":1}"#,
         rend: "phrase : la carte du mois reprend la version, en brouillon ; « Modifier l'engagement » l'enregistre",
-        refus: &[Refus { classe: Classe::Refuse, corriger: "un contrat validé, une version qu'il a et qui garde sa saisie, un mois où elle a une carte" }, OPERATION, MANQUE],
         acte: Acte::Ecrit,
         phrase: 200,
         ecran: Ecran::Geste(Place::Paie),

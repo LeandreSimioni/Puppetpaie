@@ -12,7 +12,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 
-use crate::catalogue::{Acte, Affiche, Forme, Fiche, Refus, OPERATION};
+use crate::catalogue::{Acte, Affiche, Forme, Fiche};
 use crate::catalogue::Route;
 use crate::enveloppe::{en_json, Charge, Dite, Porte, Rendu};
 use declarations::champs;
@@ -209,8 +209,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire ce que la page montre en s'ouvrant : le bandeau, l'auteur.",
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "bandeau (compagnie : son nom, ou null tant que sa fiche ne le dit pas ; rien d'autre : une erreur ou une valeur à saisir de nouveau se dit sur sa case et dans la pastille de sa fiche), auteur (phrase, nom, adresse) ; ce qui dessine une carte ouverte se lit quand elle s'ouvre (trousse-des-cartes)",
-        refus: &[OPERATION],
+        rend: "bandeau (le nom de la compagnie, ou null), auteur",
         acte: Acte::Lit,
         phrase: 0,
         ecran: ECRAN,
@@ -221,7 +220,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: "historique (les mois saisis, produits ou repris, du plus récent au plus ancien, chacun : mois, saisi_dit)",
-        refus: &[OPERATION],
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Lecture,
@@ -232,7 +230,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: "bandeau (comme la route etat le rend : compagnie) ; elle lit tout ce que la compagnie a écrit : la mise à jour la demande au programme neuf",
-        refus: &[OPERATION],
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::SansEcran,
@@ -243,7 +240,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: "la version installée et ce que la mise à jour en sait",
-        refus: &[OPERATION],
         acte: Acte::Lit,
         phrase: 0,
         // Aucun bouton : ce que le pied montre de la mise a jour, a l'accueil comme ici, est la route `maj-recherche`.
@@ -255,7 +251,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &crate::simulation_courriels::ChargeCourrielsFictifs::CHARGE,
         exemple: r#"{"apres":"20261201"}"#,
         rend: "les courriels joués (à qui, quoi, quand)",
-        refus: &[Refus { classe: Classe::Refuse, corriger: "rien : seulement dans une compagnie fictive" }],
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::PieceAvancee(Place::Bandeau),

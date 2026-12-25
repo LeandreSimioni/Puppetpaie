@@ -51,7 +51,7 @@ use socle::grandeurs::{Cachets, Coefficient, Grandeur, Heures, HeuresParUnite, J
 use socle::echec::R;
 use socle::texte::Phrase;
 
-use crate::catalogue::{Acte, Fiche, Forme, OPERATION};
+use crate::catalogue::{Acte, Fiche, Forme};
 use crate::declaration::{charge, dit, legendes, ParSaForme, ValeurDeLaCharge};
 use crate::catalogue::Route;
 use crate::catalogue::{Ecran, Place};
@@ -64,8 +64,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire le conseil du jour (« Le saviez-vous ? »).",
         charge: &ChargeConseilDuJour::CHARGE,
         exemple: r#"{}"#,
-        rend: "le conseil (titre, texte, reference, detail, et pourquoi : le mot qui déplie son détail) ; l'écran des conseils d'Engagements : un encart par conseil de la compagnie, puis celui du jour, et le geste « Un autre » (conseil-du-jour, le cran suivant) ; aucun conseil (l'option décochée) : rien ; apres (poser_l_ecran)",
-        refus: &[OPERATION],
+        rend: "le conseil : titre, texte, reference, detail ; « Un autre » : le suivant ; les conseils décochés : rien",
         acte: Acte::Lit,
         phrase: 0,
         // Engagements la pose en tete (`js/conseils.js`) ; son geste « un autre » la repose.
@@ -77,7 +76,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeConseilsSalarie::CHARGE,
         exemple: r#"{"salarie":"FULLER"}"#,
         rend: "l'écran que l'en-tête de la fiche du salarié pose dessous : ses droits, un encart par conseil (aucun : rien)",
-        refus: &[OPERATION],
         acte: Acte::Lit,
         phrase: 0,
         // L'en-tete de la fiche du salarie la pose dessous (`fiches::rendue::entete_du_salarie`).

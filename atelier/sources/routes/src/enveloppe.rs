@@ -7,14 +7,13 @@
 //!
 //! LA REPONSE :
 //! - rendue : `{"ok": true, "relire": …, "resultat": {…}}` : un ecran, ou ce qu'un geste a fait, sa `phrase` ;
-//! - refusee : `{"ok": false, "relire": …, "refus": {"classe": "Manque", "phrase": "…", "corriger": "…", "a_part": {…}}}`.
+//! - refusee : `{"ok": false, "relire": …, "refus": {"classe": "Manque", "phrase": "…", "a_part": {…}}}`.
 //!
 //! `relire` dit que la route a pu changer la compagnie, et que ce qu'on en a lu avant elle se relit : toute route dont
 //! la fiche ecrit ou engage, quelle que soit son issue (un refus, un apercu, un enregistrement qui ne change rien n'ont
 //! rien ecrit, mais la route aurait pu) ; et une lecture qui a ecrit au journal des envois (un releve qui range des
 //! retours). Ce qui s'est ecrit, la phrase le dit. L'ecran oublie alors ce qu'il a lu. La `classe` d'un refus est un mot du logiciel (`socle::echec::Classe`), absente pour un refus ordinaire ;
-//! `corriger`, ce que la fiche de la route dit de corriger pour cette classe, quand elle le dit ; `a_part`, ce que le
-//! refus porte hors de sa phrase (un chemin, une cle, l'etat d'un mois, les anomalies d'une fiche, et `redire`, le geste
+//! `a_part`, ce que le refus porte hors de sa phrase (un chemin, une cle, l'etat d'un mois, les anomalies d'une fiche, et `redire`, le geste
 //! qui ouvre la demande quand une valeur d'une fiche attend d'etre saisie de nouveau : `socle::echec::APart`,
 //! `redire::demande_du_refus`).
 //!
@@ -417,15 +416,13 @@ pub fn en_json<T: Dite>(t: T) -> R<Rendu> {
 // ------------------------------------------------------------------------------------------------- ce qu'elle refuse
 
 /// LE REFUS D'UNE ROUTE, tel que l'ecran et le LLM le lisent : sa classe (absente pour un refus ordinaire), sa phrase
-/// en mots, ce que la fiche de la route dit de corriger pour cette classe, et ce qu'il porte a part.
+/// en mots, qui dit quoi corriger, et ce qu'il porte a part.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Refus {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub classe: Option<Classe>,
     pub phrase: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub corriger: Option<String>,
     /// Absent quand le refus ne porte rien a part.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub a_part: Option<APart>,
@@ -571,7 +568,7 @@ pub(crate) fn relire_le_mois(mois: socle::mois::Mois) -> crate::ecran::Bouton<cr
 
 impl Refus {
     /// Le refus `e` de la route `route` (aucune : la demande ne s'est pas lue) : sa phrase, ce qu'il porte a part, lu en
-    /// sa forme (`APart::de`), et ce que la fiche de la route dit de corriger pour sa classe.
+    /// sa forme (`APart::de`).
     ///
     /// Ce qu'il porte a part et qui ne se lit pas en sa forme (`APart`) est un defaut du logiciel : le refus le dit, sa
     /// phrase gardee, la raison a part.
@@ -590,18 +587,14 @@ impl Refus {
                 Some(APart { detail: Some(illisible.phrase), ..APart::default() }),
             ),
         };
-        let corriger = match (route, classe) {
-            (Some(r), Some(c)) => catalogue::catalogue().iter().filter(|f| f.route == r).flat_map(|f| f.tous_les_refus()).find(|x| x.classe == c).map(|x| x.corriger.to_string()),
-            _ => None,
-        };
         let un_geste = route.is_some_and(|r| catalogue::catalogue().iter().any(|f| f.route == r && matches!(f.acte, catalogue::Acte::Ecrit | catalogue::Acte::Engage)));
         let en_boite = un_geste && a_part.as_ref().is_some_and(|a| a.remplir.is_some() || a.redire.is_some() || a.relire.is_some());
-        Refus { classe, phrase, corriger, a_part, en_boite }
+        Refus { classe, phrase, a_part, en_boite }
     }
 
     /// Un refus de classe `classe`, en une phrase, sans rien a part : celui de la fenetre, avant ou autour d'une route.
     pub fn nouveau(classe: Classe, phrase: impl Into<String>) -> Refus {
-        Refus { classe: Some(classe), phrase: phrase.into(), corriger: None, a_part: None, en_boite: false }
+        Refus { classe: Some(classe), phrase: phrase.into(), a_part: None, en_boite: false }
     }
 }
 
@@ -771,14 +764,11 @@ impl Reponse {
     }
 
     /// `moteur route --texte` : ce que l'ecran lit de la reponse, sans la composer, et jamais du JSON. Rendue : ce que l'ecran
-    /// montre, un texte par ligne (`PhrasesRendues::a_l_ecran`) ; refusee : sa phrase, et ce qu'il faut corriger.
+    /// montre, une chose par ligne (`crate::texte`) ; refusee : sa phrase.
     pub fn en_texte(&self, route: &str) -> String {
         let r = match &self.issue {
             Err(r) => {
-                return match &r.corriger {
-                    Some(c) => format!("Refus : {}\nÀ corriger : {}\n", r.phrase, c),
-                    None => format!("Refus : {}\n", r.phrase),
-                };
+                return format!("Refus : {}\n", r.phrase);
             }
             Ok(r) => &r.objet,
         };
@@ -789,11 +779,11 @@ impl Reponse {
             ensuite: Option<crate::veille::SauvegardeQuiSuit>,
         }
         const ILLISIBLE: &str = socle::du_logiciel!("La réponse d'une route ne se relit pas.");
-        match r.lire_cles::<Suite>(&["ensuite"], ILLISIBLE).and_then(|s| Ok((s, r.lire::<PhrasesRendues>(&[], ILLISIBLE)?))) {
-            Ok((t, ecran)) => {
+        match r.lire_cles::<Suite>(&["ensuite"], ILLISIBLE) {
+            Ok(s) => {
                 // Ce que la reponse dit suivre, que la fenetre fait d'elle-meme : en texte, la route a appeler.
-                let ensuite = t.ensuite.map(|s| format!("Ensuite : la route {}.", s.route().nom()));
-                ecran.a_l_ecran().map(String::from).chain(ensuite).map(|p| format!("{}\n", p)).collect()
+                let ensuite = s.ensuite.map(|s| format!("Ensuite : la route {}.\n", s.route().nom()));
+                format!("{}{}", crate::texte::de_l_ecran(&socle::ecriture::Arbre::de(r)), ensuite.into_iter().collect::<String>())
             }
             Err(e) => format!("Refus : {} (route {})\n", e.phrase, route),
         }

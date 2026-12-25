@@ -32,7 +32,7 @@ use socle::fichiers::{CheminRelatif, NomDeFichier};
 use socle::mois::Mois;
 use socle::paris::Moment;
 
-use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Refus, Route, FORME};
+use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Route};
 use crate::enveloppe::{en_json, route_inconnue, Charge, Dite, Porte, Rendu};
 use crate::depots::DsnDesignee;
 use crate::ecran::{DossierDuRang, EcranRendu, RangDeLEcran};
@@ -45,8 +45,8 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     geste: "Montrer ce qui est parti pour la DPAE d'une embauche, et ce qui en est revenu.",
     charge: &ChargeDpaePartie::CHARGE,
     exemple: r#"{"mois":"2026-11","salarie":"FULLER","numero":"FU1.26.01"}"#,
-    rend: "un écran qui s'ouvre en boîte : titre (le salarié, l'embauche), fermer ; encarts (rien n'est parti) ; rangs, un par dépôt, du plus ancien au plus récent (titre, dit : quand, puis chaque pièce reçue sans fichier ; pastille ; dossiers : chaque pièce reçue, qui s'ouvre ; actions : le fichier envoyé, en clair par fichier-de-la-declaration quand il est là, sinon piece-partie, qui le refait), puis le taux de PAS (titre ; dit : reçu le, ou pas encore reçu ; pastille : le dernier reçu ; gestes : le redemander, demande du mot de passe)",
-    refus: &[FORME, Refus { classe: Classe::Disque, corriger: "le journal des envois, que la phrase dit illisible" }],
+    rend: "une boîte : un rang par dépôt, du plus ancien au plus récent (quand, le fichier envoyé, chaque pièce reçue), \
+        puis le taux de PAS reçu et le geste qui le redemande",
     acte: Acte::Lit,
     phrase: 200,
     ecran: Ecran::Boite(Place::Paie),
@@ -55,8 +55,8 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     geste: "Montrer ce qui est parti pour la DSN d'un mois, et ce qui en est revenu.",
     charge: &ChargeMois::CHARGE,
     exemple: r#"{"mois":"2026-11"}"#,
-    rend: "un écran qui s'ouvre en boîte : titre (le mois), fermer ; encarts (l'échéance, le jour où elle commence à se déposer s'il n'est pas venu, rien n'est parti) ; rangs, un par dépôt, du plus ancien au plus récent (titre, dit : quand, puis chaque pièce reçue sans fichier ; pastille ; dossiers : chaque pièce reçue, qui s'ouvre ; actions : le fichier envoyé, en clair par fichier-de-la-declaration quand il est là, sinon piece-partie, qui le refait)",
-    refus: &[FORME, Refus { classe: Classe::Disque, corriger: "le journal des envois, que la phrase dit illisible" }],
+    rend: "une boîte : un rang par dépôt, du plus ancien au plus récent (quand, le fichier envoyé, chaque pièce reçue) ; \
+        encarts : l'échéance, et si rien n'est parti",
     acte: Acte::Lit,
     phrase: 200,
     ecran: Ecran::Boite(Place::Paie),

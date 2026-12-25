@@ -5,7 +5,7 @@
 
 use serde::Serialize;
 
-use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Route, FORME, MANQUE, OPERATION};
+use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Route};
 use crate::ecran::{ApresLeGeste, EcranRendu, EnregistrerLEcran, RangDeLEcran};
 use crate::fiches::CaseDeLaFiche;
 use crate::declaration::{case, charge, dit};
@@ -23,7 +23,9 @@ use socle::echec::R;
 use std::sync::Arc;
 
 /// Ce que rendent les routes de ce module.
-const REND: &str = "phrase (d'un geste : ce qu'il vient de faire), apres (poser_l_ecran), l'écran des rubriques : gestes (copier une rubrique : les rubriques à copier en choix), rangs (les rubriques de la compagnie, chacune le geste qui la renomme ; « Pour » qui l'on regarde, le geste qui en choisit un autre (sa case : la liste des « Pour », que liste rend quand on l'ouvre : tous les salariés, le code vide, puis chaque métier dont la convention cite des rubriques), et celui qui remet les rubriques de la convention, quand une est décochée), cases (une coche par rubrique citée pour lui, sous son code, cochée quand elle est en tête de liste ; fermée quand elle est décochée pour tous), enregistrer (rubriques-proposees), tableaux (toutes les rubriques et leur unité ; le « i » dit d'où vient chacune)";
+const REND: &str = "un écran : les rubriques de la compagnie, à renommer ; pour qui l'on regarde (tous, ou un métier) ; une coche par \
+    rubrique citée pour lui, cochée quand elle est en tête de liste ; copier une rubrique, enregistrer \
+    (rubriques-proposees) ; tableaux : toutes les rubriques, leur unité et d'où elles viennent";
 
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[
@@ -33,7 +35,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &PourQui::CHARGE,
         exemple: r#"{"metier":null}"#,
         rend: REND,
-        refus: &[OPERATION, FORME],
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::RenduAvance(Place::Configuration(droit::page::PageDeLaConfiguration::Rubriques)),
@@ -44,7 +45,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &RubriqueACopier::CHARGE,
         exemple: r#"{"copie_de":"cachet","libelle":"Cachet de la compagnie","metier":null}"#,
         rend: REND,
-        refus: &[OPERATION, MANQUE, FORME],
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: Ecran::Geste(Place::Configuration(droit::page::PageDeLaConfiguration::Rubriques)),
@@ -55,7 +55,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &RubriqueARenommer::CHARGE,
         exemple: r#"{"code":"compagnie_1","libelle":"Cachet","metier":null}"#,
         rend: REND,
-        refus: &[OPERATION, MANQUE, FORME],
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: Ecran::Geste(Place::Configuration(droit::page::PageDeLaConfiguration::Rubriques)),
@@ -66,7 +65,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &RubriquesAProposer::CHARGE,
         exemple: r#"{"metier":null,"proposees":{"cachet":true}}"#,
         rend: REND,
-        refus: &[OPERATION, MANQUE, FORME],
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: Ecran::Geste(Place::Configuration(droit::page::PageDeLaConfiguration::Rubriques)),
@@ -77,7 +75,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &PourQui::CHARGE,
         exemple: r#"{"metier":null}"#,
         rend: REND,
-        refus: &[OPERATION, FORME],
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: Ecran::Geste(Place::Configuration(droit::page::PageDeLaConfiguration::Rubriques)),

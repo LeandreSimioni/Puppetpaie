@@ -10,7 +10,7 @@ use droit::fiche::Lue as _;
 use std::path::Path;
 
 use compagnie::preuve::{verifier_preuve, Preuve};
-use crate::catalogue::{Acte, Forme, Fiche, Refus, FORME, ILLISIBLE, MANQUE, OPERATION};
+use crate::catalogue::{Acte, Forme, Fiche};
 use crate::declaration::{charge, dit, ChampDuType, ChargeDuType, Legende, ParSaForme, ValeurDeLaCharge};
 use crate::catalogue::Route;
 use crate::documents::client_courriel;
@@ -62,7 +62,8 @@ const CHARGE_ENREGISTRER: ChargeDuType = ChargeDuType {
     champs: &[
         ChampDuType::du_type::<_, NomDeFiche>("nom", NOM_FICHE),
         ChampDuType::du_type::<_, Option<IdSalarie>>("cle", CLE_FICHE),
-        ChampDuType::du_type::<_, socle::forme::Liste>("changements", dit("Cases qui changent", "[{case, valeur}, …], au moins un, dans l'ordre, tout ou rien : chacun une case de la fiche (les cases que la route fiche rend : clé, forme, choix ; une case inconnue se refuse), null pour la vider (\"\" se refuse) ; une structure se donne entière ; une case non nommée garde sa valeur")),
+        ChampDuType::du_type::<_, socle::forme::Liste>("changements", dit("Cases qui changent", "[{case, valeur}, …], tout ou rien : les cases que rend la route fiche ; null vide la case, une structure \
+            se donne entière, une case non nommée garde sa valeur")),
         ChampDuType::du_type::<_, Option<bool>>("confirme", dit("Avertissement lu", "vrai : l'avertissement rendu (ce qui change) a été lu ; la fiche s'écrit")),
         ChampDuType::du_type::<_, Option<Jour>>("depuis", dit("Depuis le", "la date d'effet de ce qui change, AAAA-MM-JJ ; la date proposée sinon")),
         ChampDuType::du_type::<_, Option<String>>("note", dit("Pourquoi", "pourquoi cela change (correction, déménagement…)")),
@@ -76,10 +77,6 @@ const CHARGE_ACTIVER: ChargeDuType = ChargeDuType {
         ChampDuType::du_type::<_, bool>("actif", dit("Active", "vrai : désarchiver ; faux : archiver")),
     ],
 };
-const LIE: Refus = Refus { classe: Classe::Refuse, corriger: concat!("un salarié qu'un engagement, un imprévu, une pièce partie ou un contrat déposé lie ne se supprime pas : l'archiver, dans ", droit::page!(Salaries), " ; rien n'est supprimé") };
-pub(crate) const REFUSEE: Refus = Refus { classe: Classe::FicheRefusee, corriger: "les cases que les anomalies nomment ; forcer passe outre une erreur de forme seulement" };
-const PREUVE: Refus = Refus { classe: Classe::PreuveInsuffisante, corriger: "le mot de passe du logiciel, tapé par un humain ; rien n'est envoyé" };
-const BOITE: Refus = Refus { classe: Classe::BoiteAbsente, corriger: "poser la boîte courriel (Configuration, Mots de passe)" };
 const ETAT_REND: &str = "etat : ce que la page lit de la compagnie (la route etat), relu après l'écriture";
 
 /// Les routes de ce module, et leurs fiches.
@@ -89,8 +86,10 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire une fiche telle qu'on la saisit : ses cases ouvertes et leurs fautes.",
         charge: &CHARGE_FICHE,
         exemple: r#"{"nom":"spectacle","changements":[{"case":"titre","valeur":"Les Bancs publics"}],"changees":["titre"]}"#,
-        rend: "un écran : titre, sous_titre ; encarts (une note ; d'un salarié neuf, la demande qui fait remplir sa fiche, ou ce qui lui manque, ou les demandes en cours d'envoi ; combien de cases sont à corriger) ; gestes (supprimer un salarié que rien ne lie, envoyer la demande) ; ouvrir (exporter les documents d'un salarié) ; dessous (le coût de l'année et de la précédente, les droits d'un salarié) ; imprevus (la lecture de ceux d'un salarié) ; enregistrer (la route enregistrer-fiche et sa charge) ; cases (les cases ouvertes, dans l'ordre : cle, bloc, libelle, forme, place, aide, valeur, prerempli, choix, parties, dit, renvoi, temps, anomalie) ; categories (celles de l'employeur, une seule sans nom d'une autre fiche : nom, les clés de ses cases, avance_ouvert — une case sous « Avancé » s'écarte du cas ordinaire —, avance — les gestes de son « Avancé » : l'effectif de l'année, supprimer la compagnie, demander le taux d'un salarié) ; reecrites (les cases dont la route a récrit la saisie) ; historique (chaque case datée : libelle, valeurs en mots) ; phrase ; une valeur que la fiche porte et qui ne se lit plus est une anomalie de sa case, qui dit ce qui est écrit, et la saisir de nouveau l'enregistre",
-        refus: &[MANQUE, FORME],
+        rend: "un écran : cases (valeur, prerempli, anomalie : ce qui est écrit et ne se lit pas), encarts (ce qui \
+            manque ou est à corriger), categories (l'ordre et le rangement des cases), historique (les valeurs \
+            datées, en mots), enregistrer (la route et sa charge, à laquelle ajouter les cases), gestes, dessous (les \
+            coûts, les droits)",
         acte: Acte::Lit,
         phrase: 0,
         // Une liste de fiches l'ouvre a cote d'elle (`liste_des_fiches`, `ouvrir`) ; la page de sa place la pose.
@@ -101,8 +100,9 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Écrire une fiche (employeur, salarié, spectacle) ; ce qui change se date.",
         charge: &CHARGE_ENREGISTRER,
         exemple: r#"{"nom":"spectacle","changements":[{"case":"titre","valeur":"Les Bancs publics"},{"case":"numero_objet","valeur":"266Z00952012"}]}"#,
-        rend: "une valeur existante change, ou un choix se confirme : avertissement (changements, metier : une case que le métier décide ; depuis proposé, pourquoi ; usage, la phrase à confirmer) et ses phrases, rien n'est écrit ; sinon : cle, ecrits (les champs changés), enregistre_a (vide si rien n'a changé), enregistre_dit (la note à montrer : l'heure de l'enregistrement, ou que rien n'a changé), phrase ; pendant qu'une valeur attend d'être saisie de nouveau, un changement de sa case la redit, les autres s'enregistrent avec elle, tout ou rien, et une autre case renvoyée telle que la fiche la montre (telle qu'écrite, ou avec ce que la route fiche y propose) ne change rien",
-        refus: &[REFUSEE, OPERATION, MANQUE, FORME, ILLISIBLE],
+        rend: "une valeur existante change, ou un choix se confirme : avertissement et ses phrases, rien n'est écrit ; \
+            sinon cle, ecrits (les champs changés), enregistre_a (vide si rien n'a changé), enregistre_dit (la note à \
+            montrer)",
         // La reponse a la demande d'une valeur qui ne se lit plus (`crate::redire`).
         acte: Acte::Ecrit,
         phrase: 120,
@@ -115,7 +115,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &CHARGE_ACTIVER,
         exemple: r#"{"nom":"spectacle","cle":"le-banc-des-menteurs","actif":true}"#,
         rend: ETAT_REND,
-        refus: &[OPERATION, MANQUE],
         acte: Acte::Ecrit,
         phrase: 0,
         // Archiver ou desarchiver une fiche : un geste de chaque ligne des listes de fiches (`liste_des_fiches`).
@@ -127,7 +126,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeSupprimerSalarie::CHARGE,
         exemple: r#"{"cle":"DUNCAN"}"#,
         rend: "phrase (le salarié supprimé, et la demande de fiche abandonnée avec lui s'il en attendait une), etat : ce que la page lit de la compagnie (la route etat), relu après l'écriture",
-        refus: &[LIE, MANQUE, FORME, ILLISIBLE],
         acte: Acte::Ecrit,
         phrase: 0,
         // La fiche d'un salarie que rien ne lie la rend en geste, dans son en-tete (`rendue::entete_du_salarie`).
@@ -139,11 +137,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeDemanderTaux::CHARGE,
         exemple: r#"{"salarie":"FULLER","mode":"test"}"#,
         rend: "phrase : ce qu'est devenue la demande (partie, en test ou en réel ; non demandée, et pourquoi ; restée à faire, et pourquoi)",
-        refus: &[
-            Refus { classe: Classe::PreuveInsuffisante, corriger: "le mot de passe du logiciel, tapé par un humain ; rien n'est parti" },
-            MANQUE,
-            FORME,
-        ],
         acte: Acte::Engage,
         // Elle reprend le refus du depot et ce que le releve a a dire, tels qu'ils sont.
         phrase: 800,
@@ -156,7 +149,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeFicheDemander::CHARGE,
         exemple: r#"{"adresse":"isadora@exemple.invalid","prenom":"Isadora"}"#,
         rend: "code (celui de la demande), adresse",
-        refus: &[PREUVE, BOITE, OPERATION],
         acte: Acte::Engage,
         phrase: 0,
         // L'en-tete de la fiche d'un salarie neuf la rend en geste (`rendue::entete_du_salarie`).
@@ -168,7 +160,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: "attendues, recues (les fiches écrites), incidents",
-        refus: &[BOITE, OPERATION],
         acte: Acte::Ecrit,
         phrase: 0,
         // Relever les fiches attendues : un geste de la liste des salaries (`liste_des_fiches`).
@@ -180,7 +171,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeOublier::CHARGE,
         exemple: r#"{"adresse":"isadora@exemple.invalid"}"#,
         rend: "phrase, adresse",
-        refus: &[OPERATION],
         acte: Acte::Ecrit,
         phrase: 360,
         // Ne plus attendre une fiche demandee : un geste de sa ligne, dans la liste des salaries (`liste_des_fiches`).
@@ -192,7 +182,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeEffectif::CHARGE,
         exemple: r#"{"annee":2024,"valeur":6.5}"#,
         rend: "annee, valeur et d'où elle vient (l'Urssaf, la compagnie, les paies reprises, la première embauche ; sans annee, l'année connue la plus récente), a_dire (les années inconnues pour payer cette année : elles comptent sous 11 salariés), phrase",
-        refus: &[OPERATION, FORME, ILLISIBLE],
         acte: Acte::Ecrit,
         phrase: 450,
         // La fiche de l'employeur la rend en geste, dans son « Avancé », d'ou l'effectif d'une annee se dit et se corrige
@@ -205,7 +194,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeCouts::CHARGE,
         exemple: r#"{"annee":2026}"#,
         rend: "le coût de l'année, spectacle par spectacle et salarié par salarié, le total en tête ; pour un seul spectacle ou un seul salarié, l'écran que l'en-tête de sa fiche pose dessous : sa ligne de l'année, un rang (aucun : rien à dire)",
-        refus: &[MANQUE, OPERATION],
         acte: Acte::Lit,
         phrase: 0,
         // L'en-tete d'une fiche la pose dessous, pour sa seule ligne (`rendue::EnteteDeLaFiche`).
@@ -217,7 +205,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &crate::accueil::suppression::ChargeSupprimer::CHARGE,
         exemple: r#"{"confirme": true}"#,
         rend: "sans confirme : nom, genre (ajoutee ou reelle), avertissement, conservation et sauvegarde à proposer, ou la phrase qui dit pourquoi elle ne se supprime pas ; avec : supprimee, phrase, apres (rouvrir : la fenêtre revient à l'accueil)",
-        refus: &[Refus { classe: Classe::Refuse, corriger: "ce que la phrase dit (une fictive livrée se remet à zéro, le mot de passe du logiciel refusé, un dossier tenu ouvert) ; rien n'est effacé" }],
         acte: Acte::Ecrit,
         phrase: 0,
         // La fiche de l'employeur la rend en geste, dans son « Avancé », quand la compagnie se supprime.

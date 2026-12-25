@@ -12,7 +12,7 @@ use socle::echec::{Classe, R};
 use socle::ecran::EtatDEcran;
 
 use super::{ajouter_venant, ChargeDeLAccueil};
-use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Route, FORME, MANQUE, OPERATION};
+use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Route};
 use crate::declaration::{case, charge, dit};
 use crate::ecran::{ApresLeGeste, EcranRendu, LectureDessous};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Rendu};
@@ -27,7 +27,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeAAjouter::CHARGE,
         exemple: r#"{"provenance":"neuve"}"#,
         rend: "apres (poser_l_ecran), l'écran : la liste « D'où vient-elle ? » ; neuve ou d'un logiciel précédent, la case du nom et le geste compagnie-ajouter ; de son Drive, dessous : l'écran que rend drive-compagnies",
-        refus: &[FORME, OPERATION],
         acte: Acte::Lit,
         phrase: 80,
         ecran: Ecran::Rendu(Place::AccueilAjouter),
@@ -38,7 +37,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeAjouter::CHARGE,
         exemple: r#"{"nom":"Les Tréteaux d'essai","venue":"neuve"}"#,
         rend: "apres (ouvrir), ouvrir (la compagnie, que la fenêtre ouvre), nom, chemin (le --racine de ses routes), phrase ; dans la démo en ligne : une compagnie fictive ajoutée",
-        refus: &[MANQUE, OPERATION],
         acte: Acte::Ecrit,
         phrase: 120,
         ecran: Ecran::Geste(Place::AccueilAjouter),

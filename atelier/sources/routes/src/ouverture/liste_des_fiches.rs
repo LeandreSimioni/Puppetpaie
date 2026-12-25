@@ -5,7 +5,7 @@ use droit::cases_des_fiches;
 use serde::Serialize;
 
 use super::{attente_de_la_fiche, ligne_de_la_fiche, temps_de, LigneDeLaFiche};
-use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Route, FORME, OPERATION};
+use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Route};
 use crate::declaration::{case, charge, dit};
 use crate::ecran::{Bouton, ApresLeGeste, Archives, CeQueLeRangOuvre, EcranRendu, OuvrirAussi, RangDeLEcran};
 use crate::enveloppe::{en_json, Charge, Dite, Porte, Rendu};
@@ -24,7 +24,8 @@ pub(crate) const RECHERCHER: Affiche = Affiche::new("Rechercher");
 const NE_PLUS_ATTENDRE: Affiche = Affiche::new("Ne plus attendre");
 const RELEVER: Affiche = Affiche::new("Relever les fiches");
 /// Ce que rendent les deux listes.
-const REND: &str = "apres (poser_l_ecran), l'écran de la liste : encarts (la liste vide, rien de trouvé, les numéros sans titre), gestes (la case où l'on cherche ; pour les salariés, relever les fiches attendues), ouvrir (une fiche neuve, par la route fiche), rangs (une fiche chacun : son nom, ce qui l'identifie et où la recherche l'a trouvée ; sa pastille, qui dit ce que la fiche attend, et à côté (etat) les cases en cause, absentes quand rien ne lui manque ; le geste qui l'archive, ce qu'il ouvre : sa fiche, route fiche, et les anciens numéros d'un spectacle ; les fiches attendues, chacune le geste qui ne l'attend plus), archives (combien, le geste qui les ouvre ou les ferme, et ouvertes leurs rangs, chacun le geste qui le désarchive ; à la recherche, les archivées trouvées)";
+const REND: &str = "un écran : une fiche par rang (son nom, ce qui l'identifie, etat : les cases qui lui manquent, l'ouvrir, \
+    l'archiver), les fiches attendues, en créer une, chercher ; archives : combien, et leurs rangs quand on les ouvre";
 
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[
@@ -34,7 +35,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ListeDemandee::CHARGE,
         exemple: r#"{"chercher":"martin","archives":true}"#,
         rend: REND,
-        refus: &[OPERATION, FORME],
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Rendu(Place::Configuration(droit::page::PageDeLaConfiguration::Salaries)),
@@ -45,7 +45,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ListeDemandee::CHARGE,
         exemple: r#"{"chercher":"grand","archives":true}"#,
         rend: REND,
-        refus: &[OPERATION, FORME],
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Rendu(Place::Configuration(droit::page::PageDeLaConfiguration::Spectacles)),
@@ -65,7 +64,7 @@ charge! {
     /// La charge des deux listes, et de celle des modeles de contrat (`modeles_contrat::modeles`) : ce qu'on y cherche, et si les archives sont ouvertes.
     #[derive(Debug)]
     pub(crate) struct ListeDemandee {
-        pub(crate) chercher: Option<String> = dit("Rechercher", "des mots, cherchés dans toutes les cases de chaque fiche, archivées comprises, et dans leurs valeurs d'une autre date ; chacun doit s'y trouver ; absent : toute la liste"),
+        pub(crate) chercher: Option<String> = dit("Rechercher", "des mots, qui doivent tous se trouver dans les cases de la fiche ; absent : toute la liste"),
         pub(crate) archives: Option<bool> = dit("Archives ouvertes", "vrai : les fiches archivées aussi, dans archives ; faux, absent ou null : les fiches actives seules"),
     }
 }

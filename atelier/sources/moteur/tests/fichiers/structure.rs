@@ -114,7 +114,7 @@ fn chaque_route_dit_brievement_ce_qu_elle_fait() {
         assert!(vus.insert(f.nom()), "{} est deux fois au catalogue", f.nom());
         assert!(f.route.au_catalogue() && Route::lire(f.nom()) == Some(f.route), "{} : sa fiche n'est pas une route du catalogue", f.nom());
         assert!(!f.geste.is_empty() && f.geste.chars().count() <= GESTE_MAX, "{} : le geste, en {} caracteres au plus : {}", f.nom(), GESTE_MAX, f.geste);
-        assert!(!f.rend.is_empty() && !f.refus.is_empty(), "{} : sa fiche dit ce qu'elle rend et ses refus", f.nom());
+        assert!(!f.rend.is_empty(), "{} : sa fiche dit ce qu'elle rend", f.nom());
         assert!(serde_json::from_str::<Value>(f.exemple).is_ok_and(|v| v.is_object()), "{} : l'exemple n'est pas un objet JSON", f.nom());
     }
     for r in Route::TOUTES.iter().filter(|r| r.au_catalogue()) {
@@ -150,12 +150,9 @@ fn ce_que_l_ecran_affiche_est_fait_pour_l_ecran() {
                 voir(format!("{}.{} : le choix « {} »", nom, c["nom"].as_str().unwrap(), v["code"].as_str().unwrap()), v["libelle"].as_str().unwrap(), CHOIX, false);
             }
         }
-        // Les cases de la carte, telles que la page les montre (`natures[].cases`, et celles qu'un motif de recours porte).
-        for n in f["natures"].as_array().unwrap() {
-            let motifs = n["motifs_recours"].as_array().unwrap().iter().flat_map(|m| m["cases"].as_array().unwrap());
-            for c in n["cases"].as_array().unwrap().iter().chain(motifs) {
-                voir(format!("le libellé de {}, case {} de {}", nom, c["cle"].as_str().unwrap(), n["nature"]), c["libelle"].as_str().unwrap(), COURT, true);
-            }
+        // Les cases de la carte (`carte.cases`), celles qu'un motif de recours porte comprises.
+        for c in f["carte"]["cases"].as_array().into_iter().flatten() {
+            voir(format!("le libellé de {}, case {}", nom, c["cle"].as_str().unwrap()), c["libelle"].as_str().unwrap(), COURT, true);
         }
     }
     fn cases<'a>(v: &'a Value, ou: &str, out: &mut Vec<(String, &'a Value)>) {

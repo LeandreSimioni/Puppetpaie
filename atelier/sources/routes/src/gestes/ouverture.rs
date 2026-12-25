@@ -41,7 +41,7 @@ use envois::suites::ADire;
 use crate::guichet::{AChercher, Escalier};
 use envois::releve_signatures::ReleveDite;
 use crate::gestes::releve_signatures::{self, ReleveSignatures};
-use crate::catalogue::{Acte, Forme, Fiche, OPERATION};
+use crate::catalogue::{Acte, Forme, Fiche};
 use crate::declaration::{charge, dit, ParSaForme, ValeurDeLaCharge};
 use crate::catalogue::Route;
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Rendu};
@@ -59,8 +59,8 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Ouvrir la compagnie : sauvegarder, relever retours, signatures et fiches.",
         charge: &ChargeOuverture::CHARGE,
         exemple: r#"{}"#,
-        rend: "ce que chaque passage a fait (sauvegarde, retours, signatures, fiches, filet, spectacles_ranges : ceux que 24 mois sans engagement ont rangés dans les archives, annonces : les changements du barème à venir, à la première ouverture après une mise à jour), et les incidents en phrases ; ne refuse jamais",
-        refus: &[OPERATION],
+        rend: "ce que chaque passage a fait (sauvegarde, retours, signatures, fiches, filet, spectacles_ranges, \
+            annonces), et incidents ; ne refuse jamais",
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: ECRAN,

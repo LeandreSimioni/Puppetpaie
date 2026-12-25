@@ -38,7 +38,7 @@ use documents::sorties_du_mois::SortiesDuMois;
 use documents::fabrique::{fusion_pieces, Temporaire};
 use socle::echec::{erreur, Classe, Echec, R};
 
-use crate::catalogue::{Acte, Fiche, FORME, ILLISIBLE, MANQUE, OPERATION};
+use crate::catalogue::{Acte, Fiche};
 use crate::declaration::{charge, dit};
 use crate::catalogue::Route;
 use crate::catalogue::{Ecran, Place};
@@ -53,7 +53,6 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     charge: &DemandeDeDossier::CHARGE,
     exemple: r#"{"salaries":["FULLER"],"periode":"2026-11","categories":["bulletins","contrats","contrats-signes","certificats-cs","attestations","documents-fin","recapitulatif"],"apercu":true}"#,
     rend: "les pages, par salarié et par sorte (rien d'écrit en aperçu) ; le ZIP écrit et sa boîte (fichier_ecrit : le télécharger, ou ouvrir son dossier)",
-    refus: &[OPERATION, MANQUE, ILLISIBLE, FORME],
     acte: Acte::Ecrit,
     phrase: 0,
     ecran: ECRAN,

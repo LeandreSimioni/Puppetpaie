@@ -12,7 +12,7 @@ use serde::Serialize;
 use droit::fiche::Idcc;
 use socle::echec::R;
 
-use crate::catalogue::{Acte, Ecran, Fiche, Route, OPERATION};
+use crate::catalogue::{Acte, Ecran, Fiche, Route};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Rendu};
 use crate::SansCharge;
 
@@ -23,7 +23,6 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     charge: &SansCharge::CHARGE,
     exemple: r#"{}"#,
     rend: "phrase (combien sont prises en charge, sur combien), titre, conventions (dans l'ordre où elles se montrent) [idcc, nom, prise (vrai : le logiciel envoie son texte entier), phrase (prise seulement : le jour où ce texte est à jour)]",
-    refus: &[OPERATION],
     acte: Acte::Lit,
     phrase: 80,
     ecran: Ecran::Lecture,

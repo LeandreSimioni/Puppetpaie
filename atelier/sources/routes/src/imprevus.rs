@@ -48,7 +48,7 @@ use socle::mode::Mode;
 use socle::grandeurs::MontantUnitaire;
 use socle::mois::{Graphie, Mois};
 
-use crate::catalogue::{Acte, Affiche, Fiche, FORME, ILLISIBLE, MANQUE, OPERATION};
+use crate::catalogue::{Acte, Affiche, Fiche};
 use crate::catalogue::Route;
 use crate::catalogue::{Ecran, Place};
 use crate::guichet::Escalier;
@@ -68,7 +68,7 @@ const UN_ARRET: &str = r#"{"salarie":"FULLER","dernier_jour":"2026-11-27"}"#;
 
 /// Une fiche de ce module : `rend` et les refus que toutes partagent.
 const fn fiche(route: Route, geste: &'static str, charge: &'static ChargeDuType, exemple: &'static str, rend: &'static str, acte: Acte, ecran: Ecran) -> Fiche {
-    Fiche { route, geste, charge, exemple, rend, refus: &[OPERATION, MANQUE, ILLISIBLE, FORME], acte, phrase: 0, ecran }
+    Fiche { route, geste, charge, exemple, rend, acte, phrase: 0, ecran }
 }
 
 const ORDRE: Legende = dit("Numéro d'ordre", "son numéro d'ordre ; sinon le suivant de ceux déjà partis");
@@ -90,9 +90,13 @@ const GESTE: Ecran = Ecran::Geste(Place::Paie);
 pub const ROUTES: &[Fiche] = &[
     fiche(Route::Imprevus, "Lire les imprévus d'un mois, d'un salarié ou tous, et ce qu'on peut en saisir.",
         &ChargeImprevus::CHARGE,
-        r#"{"mois":"2026-11"}"#, "phrase (combien, dont à signaler), imprevus (chacun un rang — titre, dit, papiers, gestes, actions —, avec ce qu'il porte : le nom de son salarié, qui ; ses dates, son motif ; un arrêt, l'état de son signalement et sa subrogation), pour un salarié, le plus récent d'abord, sous titre, et gestes : ce qui saisit un arrêt ou une absence de plus ; pour un mois, chaque imprévu ne dit que les jours payés de ce mois (actions : ce qui retire chacun de sa ligne, tant que sa carte s'écrit), et cartes : pour chacun, dans son ordre, l'identité de la carte du mois sous laquelle il se montre, celle de son salarié dont le contrat commence le jour du sien, ou null", Acte::Lit, ECRAN),
+        r#"{"mois":"2026-11"}"#, "imprevus, un rang chacun, le plus récent d'abord : qui, dates, motif, et pour un arrêt l'état de son \
+            signalement et sa subrogation ; gestes : en saisir un de plus ; d'un mois, les seuls jours payés de ce \
+            mois, et cartes : l'engagement sous lequel chacun se montre", Acte::Lit, ECRAN),
     fiche(Route::FinsDeContrat, "Lire ce qui est dû ce mois : fins de contrat, obligations des arrêts.", &ChargeMois::CHARGE,
-        r#"{"mois":"2026-11"}"#, "l'écran de ce qui est dû ce mois, sous son titre : rangs, un par chose due, dans son rang (une carte à corriger, puis le plus pressé) : une obligation d'un arrêt, une fin de contrat qui se signale, une carte à corriger, chacune sa pastille, pour qui et sa date butoir, ses gestes (route, charge, libellé, cases), ce qui lui manque et, par case qui manque, l'action qui y mène (case : la carte et sa case) ; replis : le pourquoi de chacune, sous son rang (sous)", Acte::Lit, ECRAN),
+        r#"{"mois":"2026-11"}"#, "un écran, un rang par chose due ce mois, la plus pressée d'abord : une carte à corriger, une obligation \
+            d'un arrêt, une fin de contrat qui se signale ; sa date butoir, ses gestes, ce qui lui manque et la case \
+            qui y mène ; replis : pourquoi", Acte::Lit, ECRAN),
     fiche(Route::SuspensionSaisie, "Lire la boîte qui saisit une absence, pour ce qui est déjà dit.",
         &ChargeSuspensionSaisie::CHARGE,
         r#"{"salarie":"FULLER","debut":"2026-11-27"}"#, SAISIE_REND, Acte::Lit, Ecran::Boite(Place::Paie)),
@@ -573,7 +577,8 @@ fn gestes_d_une_fin(f: &FinLue) -> R<Vec<GesteDEcheance>> {
 }
 
 /// Ce que rend une boite de saisie (`suspension-saisie`, `arret-obligations`).
-pub(crate) const SAISIE_REND: &str = "un écran qui s'ouvre en boîte : titre, fermer (annuler), se_relit_a_chaque_case (la route se rappelle avec sa charge et ce que disent les cases, et rend la boîte de nouveau) ; cases (chacune sa clé, celle d'un champ du geste qui enregistre, son libellé, sa forme, ses choix, sa valeur, ce que le moteur propose, prerempli, et ce qu'il dit sous elle) ; encarts (ce que la boîte dit) ; enregistrer (sa route, sa charge déjà remplie, où chaque case va sous sa clé, et son libellé ; aucun quand il ne pourrait que refuser : aucun contrat ce jour-là, le salarié illisible, et un encart dit pourquoi)";
+pub(crate) const SAISIE_REND: &str = "une boîte : cases, encarts, enregistrer (absent quand il ne pourrait que refuser : un encart dit pourquoi) ; \
+    se_relit_a_chaque_case : la rappeler avec les cases remplies";
 
 /// LA BOITE QUI SAISIT UN IMPREVU, telle qu'une lecture la rend pour les faits deja dits (`suspension-saisie` pour une
 /// absence, `arret-obligations` pour un arret) : son titre, ses cases ouvertes dans l'ordre ou elle les montre (chacune

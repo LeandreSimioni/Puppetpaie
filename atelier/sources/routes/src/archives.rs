@@ -16,7 +16,7 @@ use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use compagnie::INTERFACE;
 use crate::SansCharge;
 use socle::mois::{Annee, Mois};
-use crate::catalogue::{Acte, Affiche, Forme, Fiche, Refus, FORME, MANQUE, OPERATION};
+use crate::catalogue::{Acte, Affiche, Forme, Fiche};
 use crate::declaration::{case, charge, cle, dit, Legende, ParSaForme, ValeurDeLaCharge};
 use crate::imprevus::GesteDeRoute;
 use crate::catalogue::Route;
@@ -53,7 +53,7 @@ const LOGICIEL_D_EXPORT: Legende = dit("Logiciel du comptable", "le logiciel du 
 
 /// Une lecture des Exports, sans charge : un rang de l'ecran des exports se deplie sur elle.
 const fn lecture(route: Route, geste: &'static str, rend: &'static str) -> Fiche {
-    Fiche { route, geste, charge: &SansCharge::CHARGE, exemple: "{}", rend, refus: &[OPERATION], acte: Acte::Lit, phrase: 0, ecran: Ecran::Deplie(Place::Exports) }
+    Fiche { route, geste, charge: &SansCharge::CHARGE, exemple: "{}", rend, acte: Acte::Lit, phrase: 0, ecran: Ecran::Deplie(Place::Exports) }
 }
 
 /// Un geste des Exports : un ecran des exports le rend.
@@ -64,16 +64,20 @@ pub const ROUTES: &[Fiche] = &[
     Fiche {
         charge: &ChargeDossierFormes::CHARGE,
         ecran: Ecran::Rendu(Place::Exports),
-        ..lecture(Route::ExportsEcran, "L'écran des exports : ce qu'on envoie, ce qu'on paie, ce qu'on garde.", "un rang par besoin, son nom et ce qu'on y trouve, chacun se dépliant sur sa lecture : chaque besoin des états que la compagnie a (exports-periodes : le comptable, les salaires, les caisses, les contributions de l'année, ce qu'on garde), les papiers d'un salarié (dossier-formes, le salarié dit coché), les heures d'un intermittent (droits)")
+        ..lecture(Route::ExportsEcran, "L'écran des exports : ce qu'on envoie, ce qu'on paie, ce qu'on garde.", "un écran : un rang par besoin (le comptable, les salaires, les caisses, l'année, les papiers d'un \
+            salarié, les heures d'un intermittent) et la route qui l'ouvre")
     },
     Fiche {
         charge: &ChargeDossierFormes::CHARGE,
-        ..lecture(Route::DossierFormes, "Dire ce que peut porter le dossier d'un salarié : catégories, périodes.", "l'écran du dossier : ses cases (les salariés, le salarié dit coché ; la période, la dernière année ; les sortes de pièces, toutes cochées), puis ses gestes, qui partent avec elles (l'aperçu, l'écrire, et l'envoyer quand une boîte est posée, avec la demande du mot de passe)")
+        ..lecture(Route::DossierFormes, "Dire ce que peut porter le dossier d'un salarié : catégories, périodes.", "un écran : les cases du dossier (salariés, période, sortes de pièces) et ses gestes, qui partent avec \
+            elles : l'aperçu, l'écrire, l'envoyer")
     },
     Fiche {
         charge: &ChargeDesEtats::CHARGE,
         exemple: r#"{"besoin":"salaires"}"#,
-        ..lecture(Route::ExportsPeriodes, "Dire ce qui s'exporte pour un besoin : ses états, leurs périodes et formats.", "l'écran des états du besoin : l'état ouvert (celui que la charge dit, sinon le premier du besoin), ses cases (période, regroupement, logiciel du comptable et analytique, format quand aucun logiciel ne le fixe, coordonnées), montrant ce que la charge en dit, sinon ce qu'il propose et le logiciel retenu, et relues à chaque case changée ; ce que le plan comptable ne tient pas dans le format du logiciel ; son aperçu (exporter-apercu) et le geste qui l'écrit (exporter), qui partent avec les cases et portent ce qu'elles montrent (valeurs) ; sous eux, les libellés trop longs pour le format, quand il y en a, en un rang qui se déplie sur libelles-courts, puis, le besoin ouvert sans état dit, chacun de ses autres états, ce qu'il porte, en un rang qui se déplie sur lui ; aucun mois payé : rien à exporter")
+        ..lecture(Route::ExportsPeriodes, "Dire ce qui s'exporte pour un besoin : ses états, leurs périodes et formats.", "un écran : l'état ouvert, ses cases (période, regroupement, logiciel du comptable, analytique, format, \
+            coordonnées), ses gestes (exporter-apercu, exporter), les libellés trop longs pour le format, puis les \
+            autres états du besoin ; le rappeler avec les cases changées")
     },
     Fiche {
         route: Route::CascRegularise,
@@ -81,7 +85,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeCascRegularise::CHARGE,
         exemple: r#"{"annee":2025,"vire_le":"2026-11-02","montant":"1.12"}"#,
         rend: "la régularisation notée : année, mois, montant, calculé, vire_le",
-        refus: &[OPERATION, FORME, MANQUE],
         acte: Acte::Ecrit,
         phrase: 0,
         // `exporter` la rend en geste, une annee par geste, dans la regularisation CASC-SVP.
@@ -92,8 +95,9 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Exporter un état (livre de paie, charges…) en tableau ou en fichier.",
         charge: &ChargeExporter::CHARGE,
         exemple: r#"{"etat":"livre-de-paie","periode":"2026-11","regroupement":"salarie","format":"csv"}"#,
-        rend: "le fichier écrit (fichier_ecrit : celui du livre ou du tableau, et sa boîte : le télécharger, ou ouvrir son dossier ; pour l'état des virements, avec lui le fichier pour la banque, avec : le télécharger) ; l'écran de ce qu'il dit et de son tableau (la régularisation CASC-SVP : ses étapes, ses gestes, dont l'envoi, une date par année ; encarts : chaque paie restée hors du journal comptable, avec la case qui la règle, remplir), qui se pose sous les gestes de l'écran des états (apres : poser_dessous) ; les écritures comptables écrites retiennent le logiciel du comptable et l'analytique qu'elles disent (config/compta.json ; rien de dit : aucun logiciel), que l'écran des états propose ensuite",
-        refus: &[OPERATION, MANQUE],
+        rend: "fichier_ecrit : le fichier, à ouvrir ou télécharger (avec celui pour la banque, pour l'état des \
+            virements) ; son tableau, ce qu'il dit, et chaque paie restée hors du journal comptable avec la case qui \
+            la règle ; le logiciel du comptable et l'analytique dits se retiennent",
         acte: Acte::Ecrit,
         phrase: 0,
         // `apercu` la rend aussi en geste, sous le mois : « Préparer les virements » (`geste_des_virements`).
@@ -105,7 +109,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeExporter::CHARGE,
         exemple: r#"{"etat":"livre-de-paie","periode":"2026-11","regroupement":"salarie","format":"csv"}"#,
         rend: "ce que rend exporter, sans fichier écrit : l'écran de ce qu'il dit et de son tableau, qui se pose sous les gestes de l'écran des états (apres : poser_dessous)",
-        refus: &[OPERATION, MANQUE],
         acte: Acte::Lit,
         phrase: 0,
         // L'ecran des etats (`exports-periodes`) la rend en geste, « Aperçu ».
@@ -117,10 +120,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeDossierEnvoyer::CHARGE,
         exemple: r#"{"salaries":["FULLER"],"periode":"2026-11","categories":["bulletins"]}"#,
         rend: "le dossier, et envoi (partis)",
-        refus: &[
-            Refus { classe: Classe::PreuveInsuffisante, corriger: "le mot de passe du logiciel, tapé par un humain au moment de l'envoi ; rien n'est écrit" },
-            OPERATION,
-        ],
         acte: Acte::Engage,
         phrase: 0,
         ecran: GESTE,
@@ -131,7 +130,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeDroits::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
         rend: "l'écran : la liste des intermittents dont un engagement est connu ; celui choisi, son rang (son nom et sa fenêtre, ses comptes, où il en est, ses notes) et le tableau du mois",
-        refus: &[OPERATION, FORME],
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Deplie(Place::Exports),
@@ -142,11 +140,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeCasc::CHARGE,
         exemple: r#"{"vire_le":{"2025":"2026-11-02"}}"#,
         rend: "partis (les destinataires), expediteur, periode, total, annees (les régularisations notées), eml",
-        refus: &[
-            Refus { classe: Classe::PreuveInsuffisante, corriger: "le mot de passe du logiciel, tapé par un humain ; rien n'est parti" },
-            Refus { classe: Classe::BoiteAbsente, corriger: "poser la boîte courriel (Configuration, Mots de passe)" },
-            Refus { classe: Classe::Refuse, corriger: "la date du virement fait, ou l'année que la phrase nomme ; rien n'est parti" },
-        ],
         acte: Acte::Engage,
         phrase: 0,
         // `exporter` la rend en geste dans la regularisation CASC-SVP, la boite posee : une date par annee.

@@ -5,7 +5,9 @@
 //! (`accueil`). Les routes de l'atelier (l'horloge du banc, la route d'essai qui tombe) n'y sont pas.
 
 use droit::page::PageDeLaConfiguration;
-use engagement::carte::{CarteValide, Exige, NatureDecrite};
+use droit::natures::NatureDeContrat;
+use engagement::carte::{CarteValide, Exige};
+use engagement::saisie::Champ as CaseDeCarte;
 use socle::echec::{Classe, R};
 
 use super::enveloppe::{en_json, Charge, Dite, Rendu};
@@ -324,10 +326,10 @@ impl Acte {
     pub fn mot(self) -> &'static str {
         match self {
             Acte::Lit => "lit",
-            Acte::Brouillon => "écrit un brouillon",
-            Acte::Note => "note un incident",
+            Acte::Brouillon => "brouillon",
+            Acte::Note => "note",
             Acte::Ecrit => "écrit",
-            Acte::Engage => "engagé (le mot de passe du logiciel, tapé par un humain)",
+            Acte::Engage => "engage",
         }
     }
 
@@ -473,20 +475,6 @@ impl Ecran {
         }
     }
 
-    /// Ce que `moteur routes` en dit.
-    pub fn texte(self) -> String {
-        match self {
-            Ecran::Rendu(p) | Ecran::RenduAvance(p) => format!("{} (l'écran que la route rend)", p.nom()),
-            Ecran::Boite(p) => format!("{} (l'écran que la route rend, en boîte, d'un geste)", p.nom()),
-            Ecran::BoitePartout => "(l'écran que la route rend, en boîte, où que l'on soit)".to_string(),
-            Ecran::Deplie(p) | Ecran::DeplieAvance(p) => format!("{} (ce qu'un de ses rangs ouvre sous lui)", p.nom()),
-            Ecran::Demande => "(la demande d'une valeur à saisir de nouveau, en boîte, où que l'on soit)".to_string(),
-            Ecran::Geste(p) | Ecran::GesteAvance(p) => format!("{} (un geste qu'une route rend)", p.nom()),
-            Ecran::Piece(p) | Ecran::PieceAvancee(p) => format!("{} (une lecture de cet écran)", p.nom()),
-            Ecran::Lecture | Ecran::LectureAvancee => "(une lecture de plusieurs écrans)".to_string(),
-            Ecran::SansEcran => "(aucun écran : la page l'appelle d'elle-même, ou d'un geste qui ne se montre pas)".to_string(),
-        }
-    }
 }
 
 /// LA FORME D'UNE VALEUR DE LA CHARGE : ce que l'ecran saisit (une case, un nombre, un mois…) et ce que le LLM ecrit.
@@ -773,12 +761,6 @@ impl Forme {
     }
 }
 
-/// LES NATURES D'UNE CARTE ET LEURS CASES, chacune sa forme (`Forme::de_la_case`) : ce que le catalogue et la route etat
-/// en disent.
-pub fn natures_des_cartes() -> R<Vec<NatureDecrite<Forme>>> {
-    CarteValide::natures(Forme::de_la_case)
-}
-
 /// Un champ de la charge : son nom, ce que l'ecran en montre (`libelle`) et sa forme, son sens pour le LLM.
 #[derive(Clone, Copy, Debug)]
 pub struct Champ {
@@ -810,29 +792,69 @@ impl Champ {
     }
 }
 
-/// La charge de la fiche porte-t-elle les changements d'une carte (`changements`) ?
-fn porte_une_carte(charge: &ChargeDuType) -> bool {
-    charge.champs.iter().any(|c| c.carte)
-}
-
-/// LES NATURES D'UNE CARTE ET LEURS CASES, tirees du type (`engagement::carte::CarteValide::natures`), pour une fiche dont
-/// la charge porte une carte ; aucune sinon.
-fn natures_de_la_carte(charge: &ChargeDuType) -> R<Vec<NatureDecrite<Forme>>> {
-    if porte_une_carte(charge) { natures_des_cartes() } else { Ok(Vec::new()) }
-}
-
-/// Un refus : sa classe, et ce qu'il faut corriger.
-#[derive(Clone, Copy, Debug)]
-pub struct Refus {
-    pub classe: Classe,
-    pub corriger: &'static str,
-}
-
-/// Un refus de la fiche, tel que le catalogue l'ecrit.
+/// LES CASES D'UNE CARTE, chacune dite une fois : son libelle et sa forme ; celles que toute nature laisse facultatives ;
+/// et par nature, ce qu'elle exige et ce qu'elle a de plus. Tirees du type (`engagement::carte::CarteValide::cases_de`).
+///
+/// Cases de la carte : les cases d'une carte, chacune une fois, et ce que chaque nature en exige.
 #[derive(serde::Serialize)]
-pub(crate) struct RefusEcrit {
-    classe: Classe,
-    corriger: &'static str,
+pub struct CasesDeLaCarte {
+    cases: Vec<CaseDuCatalogue>,
+    facultatives_partout: Vec<&'static str>,
+    natures: Vec<NatureAuCatalogue>,
+}
+
+#[derive(serde::Serialize)]
+struct CaseDuCatalogue {
+    cle: &'static str,
+    libelle: &'static str,
+    forme: Forme,
+}
+
+#[derive(serde::Serialize)]
+struct NatureAuCatalogue {
+    nature: NatureDeContrat,
+    obligatoires: Vec<&'static str>,
+    facultatives: Vec<&'static str>,
+}
+
+impl CasesDeLaCarte {
+    /// Celles d'une fiche dont la charge porte les changements d'une carte ; `None` pour une autre.
+    fn de(charge: &ChargeDuType) -> Option<CasesDeLaCarte> {
+        if !charge.champs.iter().any(|c| c.carte) {
+            return None;
+        }
+        // Les cases d'une nature, et celles qu'un de ses motifs de recours ajoute, facultatives.
+        let siennes = |n: NatureDeContrat| CarteValide::cases_de(n).iter().copied().chain(CarteValide::du_motif_de(n).iter().map(|c| (*c, Exige::Facultatif)));
+        let mut toutes: Vec<CaseDeCarte> = Vec::new();
+        for (c, _) in NatureDeContrat::TOUTES.iter().flat_map(|n| siennes(*n)) {
+            if !toutes.contains(&c) {
+                toutes.push(c);
+            }
+        }
+        let cles = |n: NatureDeContrat, exige: Exige| -> Vec<&'static str> { toutes.iter().filter(|c| siennes(n).any(|(k, e)| k == **c && e == exige)).map(|c| c.nom()).collect() };
+        let facultatives: Vec<Vec<&'static str>> = NatureDeContrat::TOUTES.iter().map(|n| cles(*n, Exige::Facultatif)).collect();
+        let facultatives_partout: Vec<&'static str> = toutes.iter().map(|c| c.nom()).filter(|cle| facultatives.iter().all(|f| f.contains(cle))).collect();
+        let natures = NatureDeContrat::TOUTES
+            .iter()
+            .zip(facultatives)
+            .map(|(n, f)| NatureAuCatalogue { nature: *n, obligatoires: cles(*n, Exige::Obligatoire), facultatives: f.into_iter().filter(|c| !facultatives_partout.contains(c)).collect() })
+            .collect();
+        let cases = toutes.iter().map(|c| CaseDuCatalogue { cle: c.nom(), libelle: engagement::carte::libelle(*c), forme: Forme::de_la_case(*c) }).collect();
+        Some(CasesDeLaCarte { cases, facultatives_partout, natures })
+    }
+
+    fn en_texte(&self) -> String {
+        let cases: Vec<String> = self.cases.iter().map(|c| format!("{} ({}, {})", c.cle, c.libelle, c.forme.mot())).collect();
+        let mut t = format!("  Cases d'une carte : {}\n  Facultatives partout : {}\n", cases.join(" ; "), self.facultatives_partout.join(", "));
+        for n in &self.natures {
+            t.push_str(&format!("  Carte {} : obligatoires {}", n.nature, n.obligatoires.join(", ")));
+            if !n.facultatives.is_empty() {
+                t.push_str(&format!(" ; facultatives {}", n.facultatives.join(", ")));
+            }
+            t.push('\n');
+        }
+        t
+    }
 }
 
 /// LA FICHE D'UNE ROUTE TELLE QUE LE CATALOGUE L'ECRIT (`moteur routes --json`, la route `routes`) : ce que le LLM et
@@ -842,14 +864,12 @@ pub struct FicheEcrite {
     nom: &'static str,
     geste: &'static str,
     charge: Vec<ChampEcrit>,
-    natures: Vec<NatureDecrite<Forme>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    carte: Option<CasesDeLaCarte>,
     exemple: Charge,
     rend: &'static str,
-    refus: Vec<RefusEcrit>,
     acte: &'static str,
     avance: bool,
-    /// La longueur permise de la phrase que la route rend (`Fiche::phrase`).
-    longueur_de_phrase: usize,
     ecran: Option<&'static str>,
     affichage: &'static str,
 }
@@ -871,7 +891,6 @@ pub struct Fiche {
     /// Une charge que la route accepte sur une compagnie de test (`tests/fichiers/routes.rs`), en JSON.
     pub exemple: &'static str,
     pub rend: &'static str,
-    pub refus: &'static [Refus],
     pub acte: Acte,
     /// La place, en caracteres, de la phrase que la route rend pour l'affichage (`phrase`) ; 0 : elle n'en rend pas.
     pub phrase: usize,
@@ -879,28 +898,10 @@ pub struct Fiche {
     pub ecran: Ecran,
 }
 
-/// Ce que bien des fiches partagent : les refus de la forme de la charge.
-pub const MANQUE: Refus = Refus { classe: Classe::Manque, corriger: "le champ de la charge, ou la fiche, que la phrase nomme" };
-pub(crate) const ILLISIBLE: Refus = Refus { classe: Classe::Illisible, corriger: "la date ou la valeur que la phrase dit illisible" };
-pub const FORME: Refus = Refus { classe: Classe::MalFormee, corriger: "le champ de la charge que la phrase nomme" };
-/// Le refus d'une charge qui laisse vide une case qu'elle exige (`case_nommee`) : un refus ordinaire. Toute fiche dont
-/// la charge exige un champ le porte (`Fiche::tous_les_refus`).
-pub const CASE_VIDE: Refus = Refus { classe: Classe::SaisieIncomplete, corriger: "la case que la phrase nomme, à remplir" };
-pub const OPERATION: Refus = Refus { classe: Classe::Refuse, corriger: "ce que la phrase dit ; rien n'est écrit" };
-/// Le refus d'un acte ou d'un calcul qui attend une case de la configuration (`Classe::CaseExigee`).
-pub const CASE_EXIGEE: Refus = Refus { classe: Classe::CaseExigee, corriger: "les cases que la phrase nomme, dans Configuration" };
-
 impl Fiche {
     /// Le nom de la route.
     pub const fn nom(&self) -> &'static str {
         self.route.nom()
-    }
-
-    /// SES REFUS : ceux que sa fiche declare, et celui d'une case exigee laissee vide (`CASE_VIDE`) des que sa charge
-    /// exige un champ (`ChampDuType::obligatoire`), si elle n'en declare pas deja un : il se tire de la charge.
-    pub fn tous_les_refus(&self) -> Vec<Refus> {
-        let exige = self.charge.champs.iter().any(|c| c.obligatoire) && !self.refus.iter().any(|r| r.classe == Classe::SaisieIncomplete);
-        self.refus.iter().copied().chain(exige.then_some(CASE_VIDE)).collect()
     }
 
     /// La fiche telle que le catalogue l'ecrit. Un exemple qui n'est pas une charge est un defaut du logiciel.
@@ -911,20 +912,22 @@ impl Fiche {
             nom: self.nom(),
             geste: self.geste,
             charge: self.charge.champs.iter().map(|c| c.champ.ecrit(c.obligatoire)).collect::<R<_>>()?,
-            natures: natures_de_la_carte(self.charge)?,
+            carte: CasesDeLaCarte::de(self.charge),
             exemple,
             rend: self.rend,
-            refus: self.tous_les_refus().iter().map(|r| RefusEcrit { classe: r.classe, corriger: r.corriger }).collect(),
             acte: self.acte.mot_ecrit(),
             avance: self.ecran.avance(),
-            longueur_de_phrase: self.phrase,
             ecran: self.ecran.place().map(Place::nom),
             affichage: self.ecran.mot(),
         })
     }
 
     pub fn en_texte(&self) -> R<String> {
-        let mut t = format!("{}{} : {}\n  Acte : {}\n  Charge :\n", self.nom(), if self.ecran.avance() { " (avancé)" } else { "" }, self.geste, self.acte.mot());
+        let place = self.ecran.place().map(|p| format!(" ; écran : {}", p.nom()));
+        let mut t = format!("{} : {}\n  Acte : {}{}\n", self.nom(), self.geste, self.acte.mot(), place.into_iter().collect::<String>());
+        if !self.charge.champs.is_empty() {
+            t.push_str("  Charge :\n");
+        }
         for ChampDuType { champ: c, obligatoire, .. } in self.charge.champs {
             let admis = match c.forme.admis() {
                 Some(a) => format!(" (un fichier : {})", a.join(", ")),
@@ -935,33 +938,13 @@ impl Fiche {
                 Some(v) => format!(" ; au choix : {}", v.iter().map(|x| format!("{} ({})", x.code(), x.libelle())).collect::<Vec<_>>().join(", ")),
                 None => String::new(),
             };
-            // Ce que la ligne dit du champ, comme d'une case d'une carte : sa forme, s'il est obligatoire.
-            let dit = [c.forme.mot(), if *obligatoire { "obligatoire" } else { "facultatif" }];
-            t.push_str(&format!("    {} ({}) : {}{}{}\n", c.nom, dit.join(", "), c.sens, admis, choix));
+            t.push_str(&format!("    {} ({}{}) : {}{}{}\n", c.nom, c.forme.mot(), if *obligatoire { "" } else { ", facultatif" }, c.sens, admis, choix));
         }
-        for n in natures_de_la_carte(self.charge)? {
-            t.push_str(&format!(
-                "  Cases d'une carte {} (cases de changements, carte neuve \"{}\" ; celles qu'un fait ouvre, et la place de chacune : `carte.cases` de chaque paie de la route apercu) :\n",
-                n.nature, n.nature
-            ));
-            for c in &n.cases {
-                t.push_str(&format!("    {} ({}, {}) : {}\n", c.cle, c.libelle, c.forme.mot(), if c.exige == Exige::Obligatoire { "obligatoire" } else { "facultative, null si rien n'est dit" }));
-            }
-            for m in &n.motifs_recours {
-                let en_plus: Vec<&str> = m.cases.iter().map(|c| c.cle).collect();
-                t.push_str(&format!("    motif_recours \"{}\"{}\n", m.code, if en_plus.is_empty() { String::new() } else { format!(" : et {} (facultative)", en_plus.join(", ")) }));
-            }
+        if let Some(c) = CasesDeLaCarte::de(self.charge) {
+            t.push_str(&c.en_texte());
         }
         t.push_str(&format!("  Exemple : echo '{{\"route\":\"{}\",\"charge\":{}}}' | moteur route\n", self.nom(), self.exemple));
         t.push_str(&format!("  Rend : {}\n", self.rend));
-        t.push_str(&format!("  Écran : {}\n", self.ecran.texte()));
-        if self.phrase > 0 {
-            t.push_str(&format!("  Phrase : au plus {} caractères\n", self.phrase));
-        }
-        t.push_str("  Refus :\n");
-        for r in self.tous_les_refus() {
-            t.push_str(&format!("    {} : {}\n", r.classe, r.corriger));
-        }
         Ok(t)
     }
 }
@@ -979,8 +962,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire les routes : leur fiche, le chemin simple d'abord.",
         charge: &ChargeDuCatalogue::CHARGE,
         exemple: r#"{"avance": true}"#,
-        rend: "routes : la fiche de chaque route (nom, geste, charge, exemple, rend, refus, acte, avance, longueur_de_phrase), ou de celles que noms nomme",
-        refus: &[FORME],
+        rend: "routes : la fiche de chaque route (nom, geste, charge, exemple, rend, acte, avance), ou de celles que noms nomme",
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::LectureAvancee,
@@ -990,8 +972,8 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire où chaque route se voit, et son acte.",
         charge: &crate::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "routes : chacune son nom, son acte, avance, sa place (ecran), et son affichage ; sa charge se lit par la route routes, avec noms ; portes : les routes que la page appelle d'elle-même (demarrage, mois, etat, liste…) ; menu : celui de la Configuration, ses groupes (titre) et leurs pages (cle, titre, place : l'ecran des routes qui s'y voient)",
-        refus: &[FORME],
+        rend: "routes : nom, acte, avance, ecran ; portes : celles que la page appelle d'elle-même ; menu : celui de la \
+            Configuration",
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::LectureAvancee,
@@ -1002,7 +984,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &crate::SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: "mots_communs : chacun sous sa clé (« fiche_annuler » : Annuler, « avance » : Avancé…) ; la fenêtre les pose dans ses pages avec sa cale, une page du site les lit ici",
-        refus: &[FORME],
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Lecture,
@@ -1305,10 +1286,23 @@ pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
         };
     }
     let montrees: Vec<&Fiche> = tout.iter().filter(|f| avance || !f.ecran.avance()).collect();
-    dire!("Les routes (echo '{{\"route\":NOM,\"charge\":{{…}}}}' | moteur route ; la fiche : moteur routes NOM ; toutes : --avance)\n");
-    let large = montrees.iter().map(|f| f.nom().len()).fold(0, usize::max);
-    for f in &montrees {
-        dire!("  {:<large$}  {:<5}  {}  [{}]", f.nom(), match f.acte { Acte::Lit => "lit", Acte::Brouillon => "brouillon", Acte::Note => "note", Acte::Ecrit => "écrit", Acte::Engage => "engage" }, f.geste, f.ecran.texte());
+    dire!("Jouer : echo '{{\"route\":NOM,\"charge\":{{…}}}}' | moteur route. Sa fiche : moteur routes NOM. « engage » : la personne tape le mot de passe du logiciel.");
+    // Par ecran, chacun dit une fois, dans l'ordre du catalogue.
+    let ecran = |f: &Fiche| match f.ecran.place() {
+        Some(p) => p.nom(),
+        None => "Partout",
+    };
+    let mut ecrans: Vec<&'static str> = Vec::new();
+    for e in montrees.iter().map(|f| ecran(f)) {
+        if !ecrans.contains(&e) {
+            ecrans.push(e);
+        }
+    }
+    for e in ecrans {
+        dire!("\n{}", e);
+        for f in montrees.iter().filter(|f| ecran(f) == e) {
+            dire!("  {} ({}) : {}", f.nom(), f.acte.mot(), f.geste);
+        }
     }
     let cachees = tout.len() - montrees.len();
     if cachees > 0 {

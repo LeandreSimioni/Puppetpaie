@@ -24,7 +24,7 @@ use import::derniere_piece::DernierePiece;
 use import::dsn_aem::{self, SalarieDeclare};
 use import::proposee::{self, FicheProposee};
 use import::reponse::{n_mots, DitPar, Ecart, EtatFiche, FicheImportee, FicheVisee, Importation, Origine, Source};
-use crate::catalogue::{Acte, Fiche, Refus, FORME, OPERATION};
+use crate::catalogue::{Acte, Fiche};
 use crate::catalogue::Route;
 use crate::catalogue::{Ecran, Place};
 use crate::enveloppe::{self, en_json, Charge, Dite, Phrase, Porte, Rendu};
@@ -44,8 +44,9 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire ce qui est repris d'un ancien logiciel, et la boîte où déposer.",
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "l'écran : encarts (la nature des contrats à dire), gestes (importation-apercu, qui prend les fichiers du poste, choisis ou lâchés sur l'écran), rangs (le dossier d'import, quand il porte des fichiers : ce qui l'ouvre, et importation-apercu qui le relit ; l'historique repris ; pour démarrer, une fois l'historique repris, ce qui reste à remplir pour faire des paies, et enregistrer-fiche qui remplit dans sa boîte les cases des fiches ; par bloc, les personnes à reconnaître et leurs deux gestes importation-identite, la nature des contrats de chaque salarié (importation-nature : la nature à choisir parmi celles proposées, chacune avec les cases qu'elle ouvre) et le brut des paies que les pièces taisent (importation-brut), ce qui attend l'éditeur), i (les pièces à déposer)",
-        refus: &[OPERATION],
+        rend: "un écran : importer des fichiers (importation-apercu), ce qui est dans le dossier d'import, l'historique \
+            repris, puis ce qu'il reste à dire : les personnes à reconnaître, la nature des contrats, le brut des \
+            paies que les pièces taisent, ce qui manque aux fiches",
         acte: Acte::Lit,
         phrase: 0,
         // La porte de « Reprendre l'historique », visible dans la barre : c'est par la qu'une compagnie commence (`atelier/docs/IMPORT.md`,
@@ -57,8 +58,10 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Montre ce que l'import reprendrait du dossier d'import.",
         charge: &ChargeDesPieces::CHARGE,
         exemple: r#"{"pieces":[{"nom":"bulletin-mars.pdf","contenu":"JVBERi0xLjQK"}]}"#,
-        rend: "titre et fermer, ceux de la boîte ; encarts (ce qu'il faut savoir avant d'importer), rangs (ce que chaque sorte de pièce donne ; ce qui n'est pas repris et pourquoi ; chaque fiche à créer, à compléter, ou dont il y a quelque chose à dire, et ses fautes), tableaux (fichier par fichier, replié : les fichiers d'un même sort et d'une même raison ensemble, les pages d'un PDF en détail ; les écarts des bulletins), gestes (importer, avec la case compagnie et ses choix quand les pièces portent plusieurs entreprises et que rien ne dit laquelle est la compagnie ; lire les pièces scannées). Les fichiers donnés se copient dans le dossier d'import, une seule fois chacun ; la compagnie, elle, ne change pas",
-        refus: &[Refus { classe: Classe::Refuse, corriger: "la pièce que la phrase nomme (vide, ou illisible) ; dans une compagnie fictive, rien : elle ne reprend pas de pièces ; rien n'est écrit" }, FORME],
+        rend: "un écran, rien n'est importé : ce que chaque pièce donne, ce qui n'est pas repris et pourquoi, chaque \
+            fiche à créer ou à compléter et ses fautes ; tableaux : fichier par fichier, les écarts des bulletins ; \
+            gestes : importer (avec la compagnie à choisir quand les pièces en portent plusieurs), lire les pièces \
+            scannées. Les fichiers donnés se copient dans le dossier d'import",
         acte: Acte::Ecrit,
         phrase: 0,
         // L'ecran de l'import l'ouvre en boite, des fichiers qu'on y met ou de ceux du dossier.
@@ -69,8 +72,8 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Reprendre les pièces du dossier d'import : fiches, engagements importés.",
         charge: &ChargeImporter::CHARGE,
         exemple: r#"{}"#,
-        rend: "apres (poser_sur_la_page) et couleur, celle de la phrase ; l'écran de importation-etat et son compte rendu, ce que importation-apercu montre, écrit (ce qui est repris, ce que la DSN qui arrive déclare autrement qu'une carte ou une fiche et ce qu'il en advient, les fichiers écrits et ses notes ; chaque fiche créée avec des valeurs fausses, et enregistrer-fiche qui corrige dans sa boîte ces seules cases ; les questions des personnes mises de côté) ; compagnie dite (des pièces de plusieurs entreprises) : l'import la prend pour la compagnie, sa fiche Employeur s'écrit avec le reste, et les pièces des autres sont « autre entreprise »",
-        refus: &[Refus { classe: Classe::Refuse, corriger: "les pièces que la phrase nomme ; ou la compagnie, à choisir parmi les entreprises des pièces que la phrase nomme quand elles en portent plusieurs et que rien ne dit laquelle elle est ; dans une compagnie fictive, rien : elle ne reprend pas de pièces ; rien n'est écrit" }, FORME],
+        rend: "l'écran de importation-etat et le compte rendu : ce qui est repris, ce que la DSN déclare autrement et ce \
+            qu'il en advient, les fichiers écrits, chaque fiche à corriger, les personnes à reconnaître",
         acte: Acte::Ecrit,
         phrase: 0,
         // L'ecran de l'import la rend en geste.
@@ -82,7 +85,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &crate::importation::nature::ChargeNature::CHARGE,
         exemple: r#"{"salarie":"TARTEMPION","nature":"cdi"}"#,
         rend: "ecrits, a_dire (ce qui reste à dire), permanents_declares ; ce que la charge tait se prend sur la DSN reprise",
-        refus: &[Refus { classe: Classe::Refuse, corriger: "le salarié, la nature ou le champ que la phrase nomme ; dans une compagnie fictive, rien : elle ne reprend pas de pièces ; rien n'est écrit" }, FORME],
         acte: Acte::Ecrit,
         phrase: 0,
         // importation-etat la rend en geste (`ADire::enregistrer`).
@@ -94,7 +96,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &crate::importation::brut::ChargeBrut::CHARGE,
         exemple: r#"{"salarie":"TARTEMPION","mois":"2025-05","paie":{"bulletin":"15/2025"},"brut":"640.00"}"#,
         rend: "phrase, a_dire (les paies reprises dont les pièces ne disent pas le brut) ; le brut s'écrit à côté des pièces, une pièce qui le dit fait foi",
-        refus: &[Refus { classe: Classe::Refuse, corriger: "la paie ou le brut que la phrase nomme ; dans une compagnie fictive, rien : elle ne reprend pas de pièces ; rien n'est écrit" }, FORME],
         acte: Acte::Ecrit,
         phrase: 0,
         // importation-etat la rend en geste (`BrutADire::enregistrer`).
@@ -106,7 +107,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &crate::importation::identite::ChargeIdentite::CHARGE,
         exemple: r#"{"nir":"2850799999124","salarie":"TARTEMPION","reponse":"autre"}"#,
         rend: "phrase",
-        refus: &[Refus { classe: Classe::Refuse, corriger: "le salarié ou la réponse que la phrase nomme ; dans une compagnie fictive, rien : elle ne reprend pas de pièces ; rien n'est écrit" }, FORME],
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: Ecran::Geste(Place::Configuration(droit::page::PageDeLaConfiguration::Import)),
@@ -1246,7 +1246,9 @@ crate::declaration::charge! {
         #[serde(skip_serializing_if = "Option::is_none")]
         compagnie: Option<EntrepriseChoisie> = crate::declaration::dit("La compagnie", "l'entreprise des pièces qu'est la compagnie, parmi celles que le geste propose, quand elles en portent plusieurs"),
         #[serde(skip_serializing)]
-        lu_sur_image: Option<Vec<import::lu_sur_image::PieceLueSurImage>> = crate::declaration::dit("Pièces scannées lues", "les mots reconnus (OCR) sur les pièces scannées du dossier d'import que le geste « Lire les pièces scannées » nomme (`lire`) : le fichier, tel que le geste le nomme, et page par page la taille de l'image en pixels et chaque mot avec sa boîte [x0, y0, x1, y1] en pixels (origine en haut à gauche) ; ils se rangent dans la compagnie sous l'empreinte de la pièce, puis l'import se fait ; absente : rien de neuf n'est lu"),
+        lu_sur_image: Option<Vec<import::lu_sur_image::PieceLueSurImage>> = crate::declaration::dit("Pièces scannées lues", "les mots reconnus sur les pièces scannées que nomme le geste « Lire les pièces scannées » : le fichier, \
+            et par page la taille de l'image en pixels et chaque mot avec sa boîte [x0, y0, x1, y1] ; absents : rien \
+            de neuf n'est lu"),
     }
 }
 

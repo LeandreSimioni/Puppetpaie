@@ -9,7 +9,7 @@
 
 use serde::Serialize;
 
-use crate::catalogue::{Acte, Ecran, Fiche, Refus, Route, FORME};
+use crate::catalogue::{Acte, Ecran, Fiche, Route};
 use crate::declaration::{charge, dit};
 use crate::ecran::{EcranEnBoite, EcranRendu, RangDeLEcran};
 use crate::enveloppe::{en_json, Charge, Dite, Porte, Rendu};
@@ -27,7 +27,6 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     charge: &ChargeDeLExplication::CHARGE,
     exemple: r#"{"de":"salarie","case":"nir"}"#,
     rend: "titre : le nom de la case ; fermer : le mot qui referme la boîte ; rangs : ce que son « i » dit (dit). Une case qui a un « i » le dit par sa clé « i » : cette route, et la charge à lui donner",
-    refus: &[FORME, Refus { classe: Classe::Refuse, corriger: "la case : prendre la charge que porte le « i » de la case, telle quelle" }],
     acte: Acte::Lit,
     phrase: 0,
     ecran: Ecran::BoitePartout,

@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
 
-use crate::catalogue::{Acte, Ecran, Fiche, Place, FORME, OPERATION};
+use crate::catalogue::{Acte, Ecran, Fiche, Place};
 use crate::catalogue::Route;
 use crate::declaration::{charge, dit};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
@@ -20,7 +20,6 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     charge: &ChargeModele::CHARGE,
     exemple: r#"{"modele":"complet"}"#,
     rend: "modele, pdf (en base64)",
-    refus: &[OPERATION, FORME],
     acte: Acte::Lit,
     phrase: 0,
     ecran: Ecran::Piece(Place::Configuration(droit::page::PageDeLaConfiguration::Employeur)),

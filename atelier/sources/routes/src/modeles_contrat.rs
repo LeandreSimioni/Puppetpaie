@@ -24,7 +24,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use crate::catalogue::Route;
-use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Forme, Place, Refus, FORME, MANQUE, OPERATION};
+use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Forme, Place};
 use crate::fiches::{CaseDeLaFiche, PartieDeLaFiche};
 use crate::ouverture::liste_des_fiches::{a_plat, ListeDemandee, RECHERCHER};
 use crate::ouverture::Choix;
@@ -51,8 +51,9 @@ const ID: Legende = dit("Modèle", "l'id d'un modèle spécial (celui que son ra
 const ID_OU_BASE: Legende = dit("Modèle", "l'id d'un modèle spécial ; absent ou null : le modèle de base de la nature");
 const PARTIE: Legende = dit("Partie", "le contrat du modèle, ou son avenant");
 const NOM: Legende = dit("Nom", "le nom du modèle");
-const PARAGRAPHES: &str = "ses paragraphes dans l'ordre, tous, tels que modele-contrat les rend : [{titre, texte}, …] ; dans texte, une ligne est un alinéa, {{son.champ}} une donnée qui se remplit d'elle-même, « [si son.champ] » en tête d'une ligne la condition de l'alinéa (les choix des listes a_inserer) ; absent ou null : inchangé (pour un modèle neuf, le texte de la base)";
-const MODELE_REFUSE: Refus = Refus { classe: Classe::Refuse, corriger: "le modèle : ce que la phrase nomme, paragraphe par paragraphe ; rien n'est écrit" };
+const PARAGRAPHES: &str = "tous ses paragraphes, tels que modele-contrat les rend : [{titre, texte}, …] ; une ligne est un alinéa, \
+    {{son.champ}} une donnée qui se remplit, « [si son.champ] » en tête de ligne sa condition (parmi a_inserer) ; \
+    absent : inchangé";
 
 /// Ce que la ligne d'un modele special dit quand une base dont il est copie a change depuis (une mise a jour).
 const BASE_CHANGEE: &str = "Le modèle de base a changé depuis la copie.";
@@ -66,8 +67,8 @@ const PIECE: Ecran = Ecran::Piece(Place::Configuration(droit::page::PageDeLaConf
 const GESTE: Ecran = Ecran::Geste(Place::Configuration(droit::page::PageDeLaConfiguration::ModelesContrat));
 
 /// Une fiche de ce module.
-const fn fiche(route: Route, geste: &'static str, charge: &'static ChargeDuType, exemple: &'static str, rend: &'static str, refus: &'static [Refus], acte: Acte, ecran: Ecran) -> Fiche {
-    Fiche { route, geste, charge, exemple, rend, refus, acte, phrase: 0, ecran }
+const fn fiche(route: Route, geste: &'static str, charge: &'static ChargeDuType, exemple: &'static str, rend: &'static str, acte: Acte, ecran: Ecran) -> Fiche {
+    Fiche { route, geste, charge, exemple, rend, acte, phrase: 0, ecran }
 }
 
 /// Ce que rend un geste qui ecrit les modeles.
@@ -81,8 +82,8 @@ pub const ROUTES: &[Fiche] = &[
         "Lister les modèles de contrat, la base et les spéciaux, ou ceux qu'on cherche.",
         &ListeDemandee::CHARGE,
         r#"{"chercher":null,"archives":true}"#,
-        "apres (poser_l_ecran), l'écran de la liste, fait comme celle des salariés : gestes (la case où l'on cherche), ouvrir (un modèle neuf), rangs (un par modèle : son nom, sa nature, par défaut ou incomplet en pastille ; ce qu'il ouvre, route modele-contrat ; le geste qui l'archive), archives (combien, ouvertes leurs rangs, chacun le geste qui le désarchive)",
-        &[OPERATION, FORME],
+        "un écran : un rang par modèle (nature, par défaut ou incomplet, l'ouvrir, l'archiver), en créer un, \
+            chercher, archives",
         Acte::Lit,
         RENDU,
     ),
@@ -92,7 +93,6 @@ pub const ROUTES: &[Fiche] = &[
         &ChargeEcrire::CHARGE,
         r#"{"nature":"cddu_spectacle","id":null,"nom":"Tournée","defaut":true,"contrat":null,"avenant":null}"#,
         "phrase, apres (relire : la liste des modèles, modeles-contrat), modele (la charge qui l'ouvre, route modele-contrat : sa nature et son id)",
-        &[MODELE_REFUSE, MANQUE],
         Acte::Ecrit,
         GESTE,
     ),
@@ -101,8 +101,9 @@ pub const ROUTES: &[Fiche] = &[
         "Lire un modèle, son contrat et son avenant ; un spécial s'y remplit.",
         &ChargeLire::CHARGE,
         r#"{"nature":"cddu_spectacle","id":"m1","neuf":null}"#,
-        "titre, sous_titre, encarts (ce qui lui manque, ce qui a changé dans sa base), gestes (l'aperçu PDF, le supprimer) ; un spécial : cases (nom, par défaut, contrat et avenant : leurs paragraphes en rangées, chacun son titre et son texte, a_inserer : les listes de ce qui s'y insère) et enregistrer ; la base : rangs (un par paragraphe, à lire)",
-        &[OPERATION, MANQUE],
+        "un écran : l'aperçu PDF, ce qui manque, ce qui a changé dans la base ; un modèle de la compagnie : cases \
+            (nom, par défaut, contrat et avenant en paragraphes, a_inserer : ce qui s'y insère) et enregistrer ; \
+            celui de base se lit seulement",
         Acte::Lit,
         PIECE,
     ),
@@ -112,18 +113,16 @@ pub const ROUTES: &[Fiche] = &[
         &ChargeApercu::CHARGE,
         r#"{"nature":"cddu_spectacle","id":"m1","partie":"avenant","engagement":null}"#,
         "phrase, apres (garder : l'écran reste), a_regarder (le PDF de l'aperçu, son chemin relatif à la compagnie, qui s'ouvre)",
-        &[MODELE_REFUSE, MANQUE],
         Acte::Lit,
         GESTE,
     ),
-    fiche(Route::ArchiverModeleContrat, "Archiver un modèle spécial, ou le désarchiver.", &ChargeArchiver::CHARGE, r#"{"id":"m1","archive":true}"#, REND_FAIT, &[OPERATION, MANQUE], Acte::Ecrit, GESTE),
+    fiche(Route::ArchiverModeleContrat, "Archiver un modèle spécial, ou le désarchiver.", &ChargeArchiver::CHARGE, r#"{"id":"m1","archive":true}"#, REND_FAIT, Acte::Ecrit, GESTE),
     fiche(
         Route::SupprimerModeleContrat,
         "Supprimer un modèle spécial ; ses engagements suivent le défaut.",
         &ChargeId::CHARGE,
         r#"{"id":"m1"}"#,
         "phrase (elle nomme les engagements qui l'avaient choisi), apres (relire : la liste des modèles, modeles-contrat)",
-        &[OPERATION, MANQUE],
         Acte::Ecrit,
         GESTE,
     ),

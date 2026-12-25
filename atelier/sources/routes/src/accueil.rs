@@ -32,7 +32,7 @@ use serde::Serialize;
 use compagnie::installation as compagnies;
 use compagnie::installation::{entree, nom_de_dossier, Compagnie, CouleurDeCompagnie, Creation, IdDeCompagnie, Marqueur, Venue, FICHIER_CREATION, MARQUEUR, MARQUE_FICTIVE, PREFIXE_AJOUTEE};
 use socle::fichiers::NomDeFichier;
-use crate::catalogue::{Acte, Ecran, Fiche, Place, Refus, FORME, ILLISIBLE, MANQUE, OPERATION};
+use crate::catalogue::{Acte, Ecran, Fiche, Place};
 use crate::catalogue::Route;
 use crate::catalogue::Affiche;
 use ajout::ProvenanceChoisie;
@@ -46,17 +46,6 @@ use socle::echec::{erreur, Classe, Echec, R};
 
 const COMPAGNIE: Legende = dit("Compagnie", "l'identifiant de la compagnie, tel que `compagnies` le rend");
 
-/// Les refus d'une fictive qui se telecharge (`compagnie::maj::fictive_au_clic`).
-const RESEAU: Refus = Refus { classe: Classe::Reseau, corriger: "la connexion, puis de nouveau ; rien n'est posé" };
-const ABSENTES: Refus = Refus { classe: Classe::FichierAbsent, corriger: "plus tard, ou le signaler ; rien n'est posé" };
-const DEFAUT: Refus = Refus { classe: Classe::DefautDuLogiciel, corriger: "de nouveau, puis le signaler ; rien n'est posé" };
-const ARCHIVE: Refus = Refus { classe: Classe::ArchiveIllisible, corriger: "de nouveau, puis le signaler : l'archive reçue n'est pas celle de l'éditeur ; rien n'est posé" };
-const ARCHIVE_NON_LUE: Refus = Refus { classe: Classe::ArchiveNonLue, corriger: "de nouveau, puis le signaler : l'archive reçue est coupée ; rien n'est posé" };
-/// Le disque refuse un fichier ou un dossier de l'installation.
-const DISQUE: Refus = Refus { classe: Classe::Disque, corriger: "le fichier ou le dossier que la phrase nomme (droits, place)" };
-const ABSENT: Refus = Refus { classe: Classe::FichierAbsent, corriger: "le fichier ou le dossier que la phrase nomme" };
-/// Les refus d'une fictive qui se telecharge ou se remet a zero.
-const DE_LA_FICTIVE: &[Refus] = &[MANQUE, FORME, OPERATION, ILLISIBLE, RESEAU, ABSENTES, ARCHIVE, ARCHIVE_NON_LUE, DISQUE, DEFAUT];
 
 /// Les routes de l'installation, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[
@@ -65,8 +54,9 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire les compagnies de cette installation, et où est chacune.",
         charge: &crate::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "tant que l'installation n'a pas accepté les conditions d'utilisation : elles seules (conditions — leur version —, et l'écran : un rang par partie, le geste J'accepte, conditions-accepter) ; acceptées : compagnies (id, nom, lieu, chemin — le --racine de ses routes —, reelle, remise_a_zero, a_telecharger — une fictive livrée pas encore là : fictives-telecharger la pose —, couleur), a_garder (les compagnies créées en démo), auteur (phrase, nom, adresse), et l'écran : ses encarts (ce qui est à faire), ses tuiles (chacune son nom, son lieu quand une autre porte le même nom, sa tête, le geste de son clic, ses gestes : couleur, remettre à zéro ; le « + », qui ouvre compagnie-a-ajouter), et au_pied (les boîtes qui s'ouvrent sous les tuiles : logiciel-ou, conditions-lire)",
-        refus: &[FORME, OPERATION, ILLISIBLE, DISQUE, ABSENT],
+        rend: "compagnies (id, nom, lieu, chemin : le --racine de ses routes, reelle, a_telecharger : une fictive que \
+            fictives-telecharger pose), a_garder (celles créées en démo) ; tant que les conditions d'utilisation ne \
+            sont pas acceptées : elles seules, et le geste conditions-accepter",
         acte: Acte::Lit,
         phrase: 80,
         ecran: Ecran::Rendu(Place::Accueil),
@@ -77,7 +67,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &crate::SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: "la boîte : titre, fermer, rangs (un par partie)",
-        refus: &[FORME],
         acte: Acte::Lit,
         phrase: 80,
         ecran: Ecran::Boite(Place::AccueilConditions),
@@ -88,7 +77,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &crate::SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: "phrase, apres (rouvrir : l'accueil se relit, avec ses compagnies)",
-        refus: &[DISQUE],
         acte: Acte::Ecrit,
         phrase: 80,
         ecran: Ecran::Geste(Place::Accueil),
@@ -99,7 +87,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeCouleur::CHARGE,
         exemple: r##"{"compagnie":"cie:la-compagnie","couleur":"#2E5A7D"}"##,
         rend: "couleur, phrase",
-        refus: &[MANQUE, Refus { classe: Classe::Refuse, corriger: "une couleur #RRGGBB, une compagnie réelle ; rien n'est écrit" }],
         acte: Acte::Ecrit,
         phrase: 80,
         ecran: Ecran::Geste(Place::Accueil),
@@ -110,7 +97,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeFictive::CHARGE,
         exemple: r#"{"compagnie":"fictive:fictive-essai"}"#,
         rend: "phrase, fini, recus, attendus, progression ; pas finie (elle se télécharge), apres (attendre) : la refaire dans relire_ms ; moteur route attend la fin",
-        refus: DE_LA_FICTIVE,
         acte: Acte::Ecrit,
         phrase: 140,
         ecran: Ecran::Geste(Place::Accueil),
@@ -121,7 +107,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeFictive::CHARGE,
         exemple: r#"{"compagnie":"fictive:fictive-essai"}"#,
         rend: "phrase, fini, recus, attendus, progression ; pas finie (elle se télécharge), apres (attendre) : la refaire dans relire_ms ; moteur route attend la fin ; finie, apres (ouvrir) et ouvrir (la compagnie, que la fenêtre ouvre)",
-        refus: DE_LA_FICTIVE,
         acte: Acte::Ecrit,
         phrase: 140,
         ecran: Ecran::Geste(Place::Accueil),
@@ -132,7 +117,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeGarder::CHARGE,
         exemple: r#"{"garder":["fictive:ajoutee-demo"]}"#,
         rend: "gardees, supprimees, erreurs, phrase",
-        refus: &[Refus { classe: Classe::Refuse, corriger: "une compagnie créée en démo ; rien n'a changé" }],
         acte: Acte::Ecrit,
         phrase: 200,
         // L'accueil d'un poste la rend en geste tant qu'il reste des compagnies creees en demo.
@@ -144,7 +128,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeFermeture::CHARGE,
         exemple: r#"{"compagnie":"cie:la-compagnie","envoyer":false}"#,
         rend: "phrase, apres (rouvrir : l'accueil se relit)",
-        refus: &[MANQUE, ILLISIBLE, Refus { classe: Classe::Reseau, corriger: "la connexion, puis de nouveau ; rien n'est parti" }],
         acte: Acte::Ecrit,
         phrase: 80,
         // L'accueil la rend en deux gestes tant qu'un incident grave attend un oui.
@@ -156,7 +139,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &crate::SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: "etape, texte, detail, barre, progression, en_cours, relire_ms (la relire dans ce délai ; null : elle se tait), redemarrer (le clic est offert : le geste redemarrer de la fenêtre), version, exigee, installee ; un programme qui ne cherche pas (moteur route) n'a rien à dire",
-        refus: &[OPERATION],
         acte: Acte::Lit,
         phrase: 80,
         // L'indicateur du pied, a l'accueil comme dans une compagnie (`js/mise-a-jour.js`, par la porte `maj` du plan).

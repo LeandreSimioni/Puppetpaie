@@ -95,6 +95,7 @@ pub mod catalogue;
 pub mod declaration;
 pub mod affiche;
 mod ecran;
+mod texte;
 
 mod apercu_dsn;
 pub mod etat_garde;

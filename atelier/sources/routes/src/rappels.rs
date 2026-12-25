@@ -23,7 +23,7 @@ use socle::mois::{Annee, Graphie, Mois};
 use engagement;
 use compagnie::etat_dsn;
 use crate::fiches::CaseARemplirVue;
-use crate::catalogue::{Acte, Forme, Fiche, Refus as RefusFiche, FORME, OPERATION};
+use crate::catalogue::{Acte, Forme, Fiche};
 use crate::catalogue::Route;
 use crate::declaration::{charge, dit, ParSaForme, ValeurDeLaCharge};
 use crate::enveloppe::{en_json, route_inconnue, Charge, Dite, Phrase, Porte, Rendu};
@@ -50,8 +50,9 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire ce que la compagnie a à faire ce jour : DSN, fins de contrat, DPAE…",
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "rappels : les échéances dues maintenant (chacune : quoi, titre, question, mois ou année, état et sa pastille, sa date ; action : la route que son geste ouvre, sa charge, puis la route de l'acte, le mot du bouton ; gestes : ceux que sa boîte fait, chacun sa route, sa charge, son libellé et ses cases : « C'est fait ») ; ouvrir_a_l_ouverture : vrai quand il y a quelque chose à montrer (un rappel, une échéance du mois à faire, une ligne de « Pour démarrer » ou son refus, ce qu'une DSN donnerait) ; la boîte de l'ouverture : titre (la bienvenue et le jour), fermer, rangs (les messages de l'éditeur et leur geste « Lu », ce qui est dû et son geste, ce qui tombe ce mois-ci), replis (l'année qui vient, mois par mois), dessous (« Pour démarrer », sa route, en tête quand elle demande quelque chose)",
-        refus: &[OPERATION, FORME],
+        rend: "une boîte : les messages de l'éditeur, ce qui est dû ce mois-ci et son geste, l'année qui vient ; rappels \
+            : chaque échéance (quoi, titre, question, etat, date, action : la route à ouvrir puis celle de l'acte, \
+            gestes : « C'est fait ») ; ouvrir_a_l_ouverture : il y a quelque chose à montrer",
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Boite(Place::Paie),
@@ -61,8 +62,8 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire ce que la compagnie peut remplir d'avance pour ses premiers actes.",
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "l'écran : encarts (le titre et la note, ce qu'une DSN donnerait), rangs (une ligne par chose à remplir, rangée sous qui elle vise, qui dit à quoi elle sert et, quand elle ne se remplit pas ici, où elle se remplit et où trouver la valeur ; ce qu'une DSN donnerait), gestes (« Remplir » : les cases des fiches qui se remplissent ici, une écriture par fiche)",
-        refus: &[OPERATION, FORME],
+        rend: "un écran : ce qui reste à remplir, rangé par fiche : à quoi cela sert, où cela se trouve ; « Remplir » : \
+            les cases qui se remplissent ici ; ce qu'une DSN donnerait",
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Piece(Place::Configuration(droit::page::PageDeLaConfiguration::Employeur)),
@@ -73,7 +74,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeFaite::CHARGE,
         exemple: r#"{"cle":"fcap-svp:2026"}"#,
         rend: "cle, fait",
-        refus: &[RefusFiche { classe: Classe::Refuse, corriger: "une échéance qui se coche, avec son année" }, FORME],
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: Ecran::Geste(Place::Paie),
@@ -84,7 +84,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &crate::messages::ChargeMessageLu::CHARGE,
         exemple: r#"{"numero":1}"#,
         rend: "numero, phrase",
-        refus: &[RefusFiche { classe: Classe::Refuse, corriger: "un message que rappels rend, par son numéro" }, FORME],
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: Ecran::Geste(Place::Paie),

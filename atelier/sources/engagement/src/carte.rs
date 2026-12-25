@@ -651,19 +651,6 @@ pub enum CarteValide {
     Stage(Stage),
 }
 
-/// UNE NATURE DECRITE pour l'appelant (`natures` de la fiche des routes qui ecrivent une carte, et de la route etat) :
-/// sa cle, chacune de ses cases (obligatoire ou facultative), et, pour un CDD, ses motifs et ce que chacun porte en plus.
-/// `F` est la forme d'une case (`routes::catalogue::Forme`, au-dessus : celui qui decrit la nomme).
-#[derive(Debug, Clone, Serialize)]
-pub struct NatureDecrite<F> {
-    pub nature: NatureDeContrat,
-    pub cases: Vec<CaseDecrite<F>>,
-    pub motifs_recours: Vec<MotifDecrit<F>>,
-    /// Le libellé du geste qui ouvre le repli « Avancé » d'une carte de cette nature avant qu'une paie dise ses cases,
-    /// quand une de ses cases de toujours y est (`titre_de_l_avance`).
-    pub avance: Option<String>,
-}
-
 /// LE GESTE QUI OUVRE LE REPLI « AVANCÉ » D'UNE CARTE, parmi ses autres gestes, quand une de ses cases `cases` y est
 /// (maquette validée le 10/12/2026 : le mot court, ses cases disent le reste une fois ouvertes). Les lignes de paie ont
 /// leur rangee et n'y sont pas. `None` : rien n'y est.
@@ -671,30 +658,11 @@ pub fn titre_de_l_avance(cases: impl IntoIterator<Item = (Champ, PlaceDeLaCase)>
     cases.into_iter().any(|(c, place)| place == PlaceDeLaCase::Avance && c != Champ::Lignes).then(|| "Avancé…".to_string())
 }
 
-/// Une case d'une nature : sa cle sur la carte, son libelle, ce qu'elle est, sa forme (ce que l'ecran en saisit : une
-/// date, un nombre… ; `routes::catalogue::Forme::de_la_case`), le fait qui l'ouvre et sa place une fois ouverte.
-#[derive(Debug, Clone, Serialize)]
-pub struct CaseDecrite<F> {
-    pub cle: &'static str,
-    pub libelle: &'static str,
-    pub exige: Exige,
-    pub forme: F,
-    pub ouverte: Ouverture,
-    pub place: PlaceDeLaCase,
-}
-
 /// UNE CASE OUVERTE POUR UN ENGAGEMENT (`CarteValide::cases_ouvertes`) : sa cle et sa place.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct CaseOuverte {
     pub cle: Champ,
     pub place: PlaceDeLaCase,
-}
-
-/// Un motif de recours : son code, et les cases qu'il porte en plus de celles de sa nature.
-#[derive(Debug, Clone, Serialize)]
-pub struct MotifDecrit<F> {
-    pub code: MotifDeRecours,
-    pub cases: Vec<CaseDecrite<F>>,
 }
 
 impl CarteValide {
@@ -793,7 +761,7 @@ impl CarteValide {
     }
 
     /// Les cases qu'un motif de recours de la nature `n` porte en plus des siennes.
-    fn du_motif_de(n: NatureDeContrat) -> &'static [Champ] {
+    pub fn du_motif_de(n: NatureDeContrat) -> &'static [Champ] {
         match n {
             NatureDeContrat::CdduSpectacle => Cddu::DU_MOTIF,
             NatureDeContrat::Cdi => Cdi::DU_MOTIF,
@@ -808,43 +776,6 @@ impl CarteValide {
     /// dit ensuite s'il la porte).
     fn a_la_case(n: NatureDeContrat, x: Champ) -> bool {
         x == Champ::Nature || CarteValide::du_motif_de(n).contains(&x) || CarteValide::cases_de(n).iter().any(|(k, _)| *k == x)
-    }
-
-    /// Chaque nature et ses cases, tirees du type, chacune sa forme (`forme`) ; ses motifs de recours, et ce que chacun
-    /// porte, de `contrats-base.json`.
-    pub fn natures<F>(forme: fn(Champ) -> F) -> R<Vec<NatureDecrite<F>>> {
-        // `OUVERTES` suit l'ordre de `CASES`, case par case (`nature!`).
-        let decrire = |n: NatureDeContrat| -> Vec<CaseDecrite<F>> {
-            CarteValide::cases_de(n)
-                .iter()
-                .zip(CarteValide::ouvertures_de(n))
-                .map(|((c, e), (_, o, p))| CaseDecrite { cle: c.nom(), libelle: libelle(*c), exige: *e, forme: forme(*c), ouverte: *o, place: *p })
-                .collect()
-        };
-        let mut out = Vec::new();
-        for n in NatureDeContrat::TOUTES {
-            let nat = n.proprietes()?;
-            let motifs_recours = nat
-                .motifs_recours()
-                .into_iter()
-                .flatten()
-                .map(|m| MotifDecrit {
-                    code: m.code,
-                    cases: if nat.motif_de_remplacement(m.code) {
-                        // Ce que porte un motif de recours s'ouvre avec lui : il est de base sur la carte qui le choisit.
-                        CarteValide::du_motif_de(n)
-                            .iter()
-                            .map(|c| CaseDecrite { cle: c.nom(), libelle: libelle(*c), exige: Exige::Facultatif, forme: forme(*c), ouverte: TOUJOURS, place: PlaceDeLaCase::Base })
-                            .collect()
-                    } else {
-                        Vec::new()
-                    },
-                })
-                .collect();
-            let avance = titre_de_l_avance(CarteValide::cases_de(n).iter().zip(CarteValide::ouvertures_de(n)).filter(|(_, (_, o, _))| *o == TOUJOURS).map(|((c, _), (_, _, p))| (*c, *p)));
-            out.push(NatureDecrite { nature: n, cases: decrire(n), motifs_recours, avance });
-        }
-        Ok(out)
     }
 
     /// LA CARTE DU MOIS `c`, VALIDE : sa nature dite, chaque case obligatoire remplie, aucune case que sa nature n'a pas.

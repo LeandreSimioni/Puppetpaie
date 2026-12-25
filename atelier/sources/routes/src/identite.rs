@@ -5,7 +5,7 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Refus, FORME, MANQUE, OPERATION};
+use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place};
 use crate::declaration::{case, charge, cle, dit, Legende};
 use crate::catalogue::Route;
 use crate::ecran::{EcranRendu, RangDeLEcran};
@@ -25,10 +25,9 @@ const QUOI_IDENTITE: Legende = dit("Signature, cachet ou logo", "l'image de l'id
 /// Les types de media d'une image qui se pose : ceux que le logiciel reconnait (`FormatDImage`).
 const IMAGES_ADMISES: &[&str] = &[FormatDImage::Png.mime(), FormatDImage::Jpeg.mime(), FormatDImage::Svg.mime()];
 
-const IDENTITE_REND: &str = "phrase (d'un geste : ce qu'il vient de faire), rangs : la signature, le tampon et le logo, chacun son titre, ce qu'il dit, sa pastille et son état, l'image qui s'y regarde (montre : la route et la charge qui la rendent, l'adresse de la fenêtre) et ses gestes";
+const IDENTITE_REND: &str = "un écran : la signature, le tampon et le logo, où en est chacun, son image (montre) et ses gestes ; phrase, après \
+    un geste";
 
-/// Le refus d'une image qui ne se pose pas : ce qu'il faut a la place.
-const POSABLE: Refus = Refus { classe: socle::echec::Classe::Refuse, corriger: "une image lisible (PNG, JPEG, SVG), de 2 Mo au plus, et le poids visé quand on l'allège" };
 
 /// Ou ces routes se voient a l'ecran (une place par module).
 const PLACE: Place = Place::Configuration(droit::page::PageDeLaConfiguration::Identite);
@@ -41,7 +40,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &crate::SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: IDENTITE_REND,
-        refus: &[OPERATION],
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Rendu(PLACE),
@@ -52,7 +50,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeQuoi::CHARGE,
         exemple: r#"{"quoi":"cachet"}"#,
         rend: "phrase, media (son type), image (en base64)",
-        refus: &[OPERATION, FORME],
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Piece(Place::Configuration(droit::page::PageDeLaConfiguration::Identite)),
@@ -63,7 +60,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargePoser::CHARGE,
         exemple: r#"{"quoi":"logo","contenu":"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz4=","allegement":"alleger","poids":20}"#,
         rend: "phrase (le poids de l'image reçue, ce qu'elle pèserait telle quelle dans chaque document, et allégée au poids visé quand on l'allège), media (son type), image (celle qui se poserait, en base64)",
-        refus: &[POSABLE, FORME, MANQUE],
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Piece(Place::Configuration(droit::page::PageDeLaConfiguration::Identite)),
@@ -74,7 +70,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargePoser::CHARGE,
         exemple: r#"{"quoi":"logo","contenu":"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxIiBoZWlnaHQ9IjEiLz4=","allegement":"alleger","poids":20}"#,
         rend: IDENTITE_REND,
-        refus: &[POSABLE, FORME, MANQUE],
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: Ecran::Geste(PLACE),
@@ -85,7 +80,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeQuoi::CHARGE,
         exemple: r#"{"quoi":"logo"}"#,
         rend: IDENTITE_REND,
-        refus: &[OPERATION, MANQUE],
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: Ecran::Geste(PLACE),

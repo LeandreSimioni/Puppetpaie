@@ -19,7 +19,7 @@ use droit::fiche::{CeQueRegleUneCase, FicheNommee, NomDeFiche, ValeurARedire};
 use socle::date::Jour;
 use socle::echec::{Classe, R};
 
-use crate::catalogue::{Acte, Ecran, Fiche, Route, OPERATION};
+use crate::catalogue::{Acte, Ecran, Fiche, Route};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use crate::fiches::CaseDeLaFiche;
 
@@ -29,8 +29,8 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     geste: "Dire les valeurs des fiches qui ne se lisent plus, à saisir de nouveau.",
     charge: &crate::SansCharge::CHARGE,
     exemple: r#"{}"#,
-    rend: "valeurs (chacune : la fiche, le libellé de la case, ce qui est écrit, depuis quand, la case à saisir telle que la fiche la dessine, et la charge d'enregistrer-fiche qui la redit, la case saisie ou null pour la dire vide) ; titre, vide, enregistrer, confirmer (les boutons) ; phrase",
-    refus: &[OPERATION],
+    rend: "valeurs, chacune sa fiche, sa case, ce qui est écrit, depuis quand, et la charge d'enregistrer-fiche qui la \
+        redit (null : elle est vide)",
     acte: Acte::Lit,
     phrase: 0,
     ecran: Ecran::Demande,

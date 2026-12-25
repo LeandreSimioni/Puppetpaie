@@ -2109,23 +2109,12 @@ pub struct PhrasesRendues {
     phrase: Vec<String>,
     /// Les lignes des `phrases` et les textes des `aides`.
     autres: Vec<String>,
-    /// CE QUE L'ECRAN MONTRE, dans son ordre : ses phrases, et les textes de ses titres, de ses lignes, de ses pastilles et
-    /// de ses boutons (`MONTRES`) ; ce qu'`en_texte` ecrit.
-    ecran: Vec<String>,
 }
-
-/// Les cases d'un ecran dont le texte se montre tel quel.
-const MONTRES: [&str; 7] = ["titre", "dit", "texte", "mots", "question", "note", "libelle"];
 
 impl PhrasesRendues {
     /// Toutes, chaque `phrase` d'abord.
     pub fn toutes(&self) -> impl Iterator<Item = &str> {
         self.phrase.iter().chain(&self.autres).map(String::as_str)
-    }
-
-    /// Ce que l'ecran montre, texte par texte, dans son ordre.
-    pub fn a_l_ecran(&self) -> impl Iterator<Item = &str> {
-        self.ecran.iter().map(String::as_str)
     }
 
     /// LA PLUS LONGUE DES `phrase`, en caracteres : chacune s'affiche dans la place de la route (`Fiche::phrase`). Aucune :
@@ -2138,17 +2127,13 @@ impl PhrasesRendues {
 impl<'de> serde::Deserialize<'de> for PhrasesRendues {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<PhrasesRendues, D::Error> {
         let mut p = PhrasesRendues::default();
-        serde::de::DeserializeSeed::deserialize(Parcours { phrases: &mut p, montre: false }, d)?;
+        serde::de::DeserializeSeed::deserialize(Parcours(&mut p), d)?;
         Ok(p)
     }
 }
 
 /// Le parcours d'une valeur du rendu, qui range ses phrases dans `PhrasesRendues`.
-struct Parcours<'a> {
-    phrases: &'a mut PhrasesRendues,
-    /// La valeur est celle d'une case qui se montre (`MONTRES`) : son texte, ou ceux de sa liste.
-    montre: bool,
-}
+struct Parcours<'a>(&'a mut PhrasesRendues);
 
 impl<'de> serde::de::DeserializeSeed<'de> for Parcours<'_> {
     type Value = ();
@@ -2167,35 +2152,17 @@ impl<'de> serde::de::Visitor<'de> for Parcours<'_> {
     fn visit_map<A: serde::de::MapAccess<'de>>(self, mut m: A) -> Result<(), A::Error> {
         while let Some(cle) = m.next_key::<String>()? {
             match cle.as_str() {
-                "phrase" => {
-                    let p = m.next_value::<Option<String>>()?;
-                    self.phrases.ecran.extend(p.clone());
-                    self.phrases.phrase.extend(p);
-                }
-                "phrases" => {
-                    let l = m.next_value::<Option<Vec<String>>>()?;
-                    self.phrases.ecran.extend(l.iter().flatten().cloned());
-                    self.phrases.autres.extend(l.into_iter().flatten());
-                }
-                "aides" | "mots_communs" => self.phrases.autres.extend(m.next_value::<Option<std::collections::BTreeMap<String, String>>>()?.into_iter().flatten().map(|(_, t)| t)),
-                // Ce qu'un geste renvoie, et les choix d'une liste, ne se lisent pas a l'ecran : leurs `phrase` se jugent, leurs
-                // textes ne s'ecrivent pas.
-                "charge" | "choix" => {
-                    let montres = self.phrases.ecran.len();
-                    m.next_value_seed(Parcours { phrases: &mut *self.phrases, montre: false })?;
-                    self.phrases.ecran.truncate(montres);
-                }
-                cle => {
-                    let montre = MONTRES.contains(&cle);
-                    m.next_value_seed(Parcours { phrases: &mut *self.phrases, montre })?
-                }
+                "phrase" => self.0.phrase.extend(m.next_value::<Option<String>>()?),
+                "phrases" => self.0.autres.extend(m.next_value::<Option<Vec<String>>>()?.into_iter().flatten()),
+                "aides" | "mots_communs" => self.0.autres.extend(m.next_value::<Option<std::collections::BTreeMap<String, String>>>()?.into_iter().flatten().map(|(_, t)| t)),
+                _ => m.next_value_seed(Parcours(&mut *self.0))?,
             }
         }
         Ok(())
     }
 
     fn visit_seq<A: serde::de::SeqAccess<'de>>(self, mut s: A) -> Result<(), A::Error> {
-        while s.next_element_seed(Parcours { phrases: &mut *self.phrases, montre: self.montre })?.is_some() {}
+        while s.next_element_seed(Parcours(&mut *self.0))?.is_some() {}
         Ok(())
     }
 
@@ -2224,10 +2191,7 @@ impl<'de> serde::de::Visitor<'de> for Parcours<'_> {
         Ok(())
     }
 
-    fn visit_str<E: serde::de::Error>(self, t: &str) -> Result<(), E> {
-        if self.montre && !t.trim().is_empty() {
-            self.phrases.ecran.push(t.to_string());
-        }
+    fn visit_str<E: serde::de::Error>(self, _: &str) -> Result<(), E> {
         Ok(())
     }
 }

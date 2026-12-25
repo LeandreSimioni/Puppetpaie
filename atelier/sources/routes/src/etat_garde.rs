@@ -22,7 +22,7 @@ use socle::date::Jour;
 use socle::echec::R;
 use socle::mois::Mois;
 
-use crate::catalogue::{Acte, Ecran, Fiche, Place, Route, ILLISIBLE, OPERATION};
+use crate::catalogue::{Acte, Ecran, Fiche, Place, Route};
 use crate::enveloppe::{en_json, route_inconnue, Charge, Dite, Options, Porte, Rendu, Reponse};
 use crate::etapes::{Bilan, ChargeMois};
 use crate::declaration::{charge, dit, legendes};
@@ -47,8 +47,8 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Lire tout l'écran d'un mois d'un coup : engagements, étapes, imprévus.",
         charge: &ChargeMois::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "pieces : chaque pièce de l'écran du mois (cartes, contrats_en_cours, apercu, imprevus, dus, etats_des_engagements, etat_du_mois), avec la route et la charge qui la rendent ; lectures : la réponse de ces routes, une entrée par route (l'aperçu d'un mois sans paie n'y est pas : il se demande à sa route) ; pendant qu'une valeur d'une fiche attend d'être saisie de nouveau, chaque lecture répond ou refuse comme sa route, et le refus reste sur sa pièce",
-        refus: &[ILLISIBLE],
+        rend: "pieces : chaque pièce de l'écran du mois et la route qui la rend ; lectures : la réponse de ces routes, \
+            une par route",
         acte: Acte::Lit,
         phrase: 0,
         ecran: ECRAN,
@@ -58,8 +58,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Lire d'un coup ce que l'écran d'une compagnie montre en s'ouvrant.",
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "le mois à ouvrir et son écran, aujourdhui, les lectures de l'ouverture (etat, rappels…), signalements (le bouton « Un problème, une idée ? » : titre, survol, reponses_dit ; sa boîte se lit quand il se clique) ; pendant qu'une valeur d'une fiche attend d'être saisie de nouveau, chaque lecture répond ou refuse comme sa route, et le refus reste sur sa pièce",
-        refus: &[ILLISIBLE],
+        rend: "le mois à ouvrir et son écran, aujourdhui, les lectures de l'ouverture (etat, rappels…), signalements",
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::PieceAvancee(Place::Paie),
@@ -69,8 +68,10 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Lire l'état de chaque engagement du mois : ses carrés DPAE, Contrat, Documents.",
         charge: &ChargeEtatParEngagement::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "engagements (une ligne chacun ; un engagement validé qu'on ne modifie pas, sa ligne fermée, tout ce qu'elle montre : nom, pour_quoi (son spectacle, sinon la nature de son contrat), quand (ses jours du mois), paye_dit (ce qu'il paie), net_paye, bulletin_dit, chevrons (avant, apres : le mois voisin où son contrat commence ou se poursuit), ses carrés (chacun son nom, sa couleur, sa phrase au survol, ce qui lui reste), repris_dit, numero_dit, validee_dit ; des_fermees dit une fois ce qu'elles disent toutes : voir (ce que fait un clic, l'ouvrir), net_paye_dit, copier (le geste du « … », qui copie l'engagement pour un autre salarié ; sa charge prend en plus l'engagement de la ligne) ; avec engagement, la seule carte qu'on ouvre, ou un engagement en saisie ou modifié, sa ligne entière : en plus, ses carrés avec leur geste (celui des Documents ouvre la boîte de ses seuls documents, envoi-apercu sur son salarié) et leur lien (le geste qui ouvre sa boîte : pieces-parties ; celui des Documents, « Voir le bulletin » : apercu-du-bulletin), versions (sa phrase, et ouvrir : la lecture qui les montre, versions-du-contrat) ; ses gestes viennent de la route saisie, ou d'ici avec engagement ou quand la ligne d'une carte fermée refuse : une liste, chacun sa route et sa charge : en brouillon le retirer, et le valider quand rien ne lui manque ; validé, saisir un arrêt ou une absence, le retirer, et dès qu'une case a changé l'annuler ou la modifier), non_actifs ; une ligne ouverte est une carte (sorte ecrite, engagement, validee, etats : sa ligne entière, ou refus, avec qui quand la carte est fermée : son salarié et son contrat) ; avec engagement, carte seulement : la carte qu'on ouvre, la même que chaque geste d'une carte rend (sorte : retiree, neuve, ecrite ; ecrite : engagement, gestes, toujours, et etats, ou refus à leur place) ; l'écran ne la montre pas : refus) ; un envoi en fond de ce mois en cours se dit « en cours d'envoi » à la place des gestes de son étape",
-        refus: &[ILLISIBLE, OPERATION],
+        rend: "engagements, une ligne chacun : nom, pour_quoi, quand, paye_dit, net_paye, bulletin_dit, carres (DPAE, \
+            contrat, documents : phrase, et ce qui reste), numero_dit, validee_dit ; en saisie, \
+            modifié ou demandé par engagement, ses gestes et ses versions aussi ; refus, quand il ne se lit pas ; \
+            des_fermees : ce que toutes les lignes disent, dont le geste qui en copie une",
         acte: Acte::Lit,
         phrase: 160,
         ecran: ECRAN,
@@ -80,8 +81,9 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Lire la fenêtre des DPAE du mois : chaque embauche, et les dépôts ouverts.",
         charge: &ChargeMois::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "mois, et un écran qui s'ouvre en boîte : titre (et le mois), fermer ; encarts (ce qui ne va pas : une carte qui ne se lit pas, un test refusé) ; rangs, un par embauche (titre : son nom et sa date d'embauche ; info : son spectacle, son contrat, l'heure déclarée ; dit : sa date d'embauche si elle a changé depuis sa DPAE ; papiers : sa DPAE, sa pastille, ouvre : ce qui en est parti et revenu, dpae-partie, et coche : quand elle peut partir, cle, cochee d'avance, part : ce qu'elle ajoute à la case engagements des gestes) ; gestes, quand une se coche : « Voir la DPAE » une fois écrite, et les dépôts ouverts (deposer, en test ou en réel) ; attendre (la route à appeler, et dans combien de temps, tant qu'on attend le compte rendu du test)",
-        refus: &[ILLISIBLE, OPERATION],
+        rend: "un écran : un rang par embauche, sa DPAE et sa pastille (coche : elle peut partir ; ouvre : ce qui en est \
+            parti et revenu) ; gestes : voir la DPAE, déposer en test ou en réel ; attendre : la route à rappeler, et \
+            dans combien de temps, tant que le compte rendu du test n'est pas là",
         acte: Acte::Lit,
         phrase: 0,
         // La case « DPAE » du mois l'ouvre (`etapes::les_dpae`).
@@ -92,8 +94,9 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Lire les quatre étapes du mois : DPAE, Contrats, DSN, Documents.",
         charge: &ChargeMois::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "les groupes de chaque étape : état, compte, phrase, échéance, et le geste d'un clic (sa route, sa charge, puis, son libellé ; une étape d'où un envoi part en fond dit « en cours d'envoi » à la place de son geste) ; ou_en_est, le cadre sous le mois (titre, dernier : l'encart du dernier fait du mois et de ce qui en est revenu, dans son ton, prochaine : la prochaine étape et son échéance) ; envois (ce qui part en fond de ce mois : etat et phrase, en cours, parti, ou échoué et le geste qui le refait ; avertissements)",
-        refus: &[ILLISIBLE],
+        rend: "les étapes du mois (DPAE, contrats, DSN, documents) : etat, compte, phrase, échéance et geste de chacune \
+            ; ou_en_est : le dernier fait et la prochaine étape ; envois : ce qui part en fond, en cours, parti ou \
+            échoué",
         acte: Acte::Lit,
         phrase: 0,
         ecran: ECRAN,

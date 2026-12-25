@@ -43,7 +43,7 @@ use socle::echec::{erreur, Classe, R};
 use socle::ecran::{EtatDEcran, Pastille};
 use socle::fichiers::NomDeFichier;
 
-use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Refus, Route, MANQUE, OPERATION};
+use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Route};
 use crate::declaration::{charge, dit};
 use crate::ecran::{ApresLeGeste, EcranRendu, RangDeLEcran};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Rendu};
@@ -58,8 +58,9 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire les compagnies du Drive lié à l'accueil, et le geste qui reprend chacune.",
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "encarts, rangs : le compte Google de l'accueil (le lier, l'oublier), puis chaque compagnie du Drive (sa dernière sauvegarde, son volume, une reprise pas finie sur ce poste, ou la compagnie de ce poste qui l'est déjà) et le geste qui la reprend, puis chaque reprise pas finie dont le dossier du Drive ne se voit pas, et le geste qui l'abandonne ; ce qui ne se lit pas se dit en encart ; detail_du_drive : ce que Google a répondu quand le Drive ne se lit pas",
-        refus: &[OPERATION],
+        rend: "un écran : le compte Google (le lier, l'oublier), puis chaque compagnie du Drive, sa dernière sauvegarde, \
+            son volume, le geste qui la reprend, ou qui continue ou abandonne une reprise pas finie ; encarts et \
+            detail_du_drive : ce qui ne se lit pas",
         acte: Acte::Lit,
         phrase: 120,
         ecran: Ecran::Lecture,
@@ -70,7 +71,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: "compte : l'adresse du compte Google lié, phrase, apres (relire) ; la fenêtre de Google s'ouvre dans le navigateur, son adresse est dite sur la sortie d'erreur",
-        refus: &[Refus { classe: Classe::Refuse, corriger: "ce que la phrase dit (Google a refusé, aucune réponse en cinq minutes, l'application absente) ; rien n'est enregistré" }],
         acte: Acte::Ecrit,
         phrase: 120,
         ecran: Ecran::Geste(Place::AccueilAjouter),
@@ -80,11 +80,9 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Ramener une compagnie du Drive de l'accueil dans un dossier neuf de ce poste.",
         charge: &ChargeReprendre::CHARGE,
         exemple: r#"{"dossier":"cie-essai"}"#,
-        rend: "apres (poser_l_ecran), l'écran de fin de reprise (phrase, encarts, rangs : ce qui est revenu, ce qui reste dans le Drive, ce qui reste à faire pour son coffre, et le geste qui l'ouvre ; pas finie, le geste qui la continue ou celui qui l'abandonne, et pourquoi), id, nom, chemin (le --racine de ses routes, au bout seulement), au_bout, redescendus, incidents (ce qui ne descendra jamais par cette voie, un fichier par ligne), a_retenter (ce qu'une nouvelle reprise retente, un fichier par ligne)",
-        refus: &[
-            Refus { classe: Classe::Refuse, corriger: "lier d'abord le Drive, ou un dossier que drive-compagnies montre et qui n'est pas déjà sur ce poste (le refus nomme la compagnie), ou attendre qu'un autre geste sur la même reprise ait fini ; rien n'est repris" },
-            OPERATION,
-        ],
+        rend: "un écran : ce qui est revenu, ce qui reste dans le Drive, et le geste qui ouvre la compagnie, continue ou \
+            abandonne ; au_bout, et alors chemin : le --racine de ses routes ; incidents : les fichiers qui ne \
+            descendront pas ; a_retenter : ceux qu'une nouvelle reprise retente",
         acte: Acte::Ecrit,
         phrase: 200,
         ecran: Ecran::Geste(Place::AccueilAjouter),
@@ -95,7 +93,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeOuvrir::CHARGE,
         exemple: r#"{"compagnie":"cie:la-reprise-d-essai"}"#,
         rend: "apres (ouvrir), ouvrir (la compagnie, que la fenêtre ouvre), nom, chemin (le --racine de ses routes), phrase",
-        refus: &[MANQUE, Refus { classe: Classe::Refuse, corriger: "une compagnie que compagnies montre (une reprise pas finie n'en est pas encore une) ; rien n'est ouvert" }],
         acte: Acte::Lit,
         phrase: 120,
         ecran: Ecran::Geste(Place::AccueilAjouter),
@@ -106,7 +103,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeAbandonner::CHARGE,
         exemple: r#"{"reprise":"fictive:ajoutee-reprise-coupee"}"#,
         rend: "apres (relire), efface (le nom de la compagnie dont la reprise est abandonnée), reste_cache (une partie du dossier résiste, cachée : elle s'efface au prochain lancement), phrase ; rien ne change dans le Drive",
-        refus: &[Refus { classe: Classe::Refuse, corriger: "une reprise pas finie que drive-compagnies montre, qu'aucun autre geste ne tient ; rien n'est effacé" }, OPERATION],
         acte: Acte::Ecrit,
         phrase: 160,
         ecran: Ecran::Geste(Place::AccueilAjouter),
@@ -117,7 +113,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: "apres (relire), efface (un compte était lié), phrase",
-        refus: &[OPERATION],
         acte: Acte::Ecrit,
         phrase: 120,
         ecran: Ecran::Geste(Place::AccueilAjouter),

@@ -57,7 +57,7 @@ use socle::echec::erreur;
 use socle::fichiers::{repr, CheminRelatif, NomDeFichier};
 use socle::mois::Mois;
 
-use crate::catalogue::{Acte, Fiche, Refus, MANQUE, OPERATION};
+use crate::catalogue::{Acte, Fiche};
 use crate::declaration::{case, charge, cle, dit, Legende};
 use crate::catalogue::Affiche;
 use crate::imprevus::GesteDeRoute;
@@ -71,10 +71,11 @@ use crate::catalogue::{Ecran, Place};
 
 const SALARIE_ARRETE: Legende = dit("Salarié", "la clé de la fiche du salarié arrêté");
 const DERNIER_JOUR: Legende = dit("Dernier jour travaillé", "le dernier jour travaillé de l'arrêt, AAAA-MM-JJ (il désigne l'arrêt)");
-const OBLIGATIONS_REND: &str = "obligations (chacune son échéance, son état et ce qui reste à faire, pourquoi : le mot qui déplie sa raison, et presume : le point de départ présumé, son titre et sa phrase)";
+const OBLIGATIONS_REND: &str = "obligations : chacune son échéance, son état, ce qui reste à faire et pourquoi ; presume : le point de départ \
+    présumé";
 /// Ce que rend `arret-obligations` : les obligations, et la boite qui saisit l'arret (`imprevus::SAISIE_REND`).
-const ARRET_A_SAISIR_REND: &str = "obligations (chacune son échéance, son état et ce qui reste à faire) ; la boîte qui saisit l'arrêt, un écran qui s'ouvre en boîte : titre, fermer (annuler), se_relit_a_chaque_case, cases (chacune sa clé, celle d'un champ d'arret-enregistrer, son libellé, sa forme, ses choix, sa valeur, ce que le moteur propose, prerempli, et ce qu'il dit sous elle), encarts (ce que la boîte dit), enregistrer (arret-enregistrer : sa charge déjà remplie, où chaque case va sous sa clé, et son libellé)";
-const NON_ECRIT: Refus = Refus { classe: Classe::Refuse, corriger: "ce que la phrase dit (l'arrêt, le jour, le lieu) ; rien n'est écrit" };
+const ARRET_A_SAISIR_REND: &str = "obligations : chacune son échéance, son état et ce qui reste à faire ; la boîte qui saisit l'arrêt : cases, \
+    encarts, enregistrer (arret-enregistrer) ; se_relit_a_chaque_case : la rappeler avec les cases remplies";
 
 /// Les routes qu'une obligation due offre en gestes (`Obligation::geste_qui_la_dit_faite`, `geste_de_la_connaissance`).
 const GESTE: Ecran = Ecran::Geste(Place::Paie);
@@ -87,7 +88,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeArretObligations::CHARGE,
         exemple: r#"{"motif":"01","dernier_jour":"2026-11-02","debut":"2026-11-03","fin":"2026-11-10","salarie":"SVOBODA"}"#,
         rend: ARRET_A_SAISIR_REND,
-        refus: &[OPERATION],
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Boite(Place::Paie),
@@ -98,7 +98,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeConnaissance::CHARGE,
         exemple: r#"{"salarie":"SVOBODA","dernier_jour":"2026-11-02","de":"arret","jour":"2026-11-02"}"#,
         rend: OBLIGATIONS_REND,
-        refus: &[NON_ECRIT, MANQUE],
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: GESTE,
@@ -109,7 +108,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeFaite::CHARGE,
         exemple: r#"{"salarie":"SVOBODA","dernier_jour":"2026-11-02","le":"2026-11-02","depot":"net-entreprises"}"#,
         rend: OBLIGATIONS_REND,
-        refus: &[NON_ECRIT, MANQUE],
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: GESTE,
@@ -120,7 +118,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeFaite::CHARGE,
         exemple: r#"{"salarie":"SVOBODA","dernier_jour":"2026-11-16","le":null}"#,
         rend: OBLIGATIONS_REND,
-        refus: &[NON_ECRIT, MANQUE],
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: Ecran::Geste(Place::Paie),
@@ -131,7 +128,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeRecapitulatif::CHARGE,
         exemple: r#"{"salarie":"SVOBODA","dernier_jour":"2026-11-02"}"#,
         rend: "chemin (le PDF, dans sorties/<mois>/, relatif à la compagnie)",
-        refus: &[NON_ECRIT, MANQUE],
         acte: Acte::Ecrit,
         phrase: 0,
         // `imprevus` la rend en geste, sur un arrêt pour accident du travail ou de trajet.

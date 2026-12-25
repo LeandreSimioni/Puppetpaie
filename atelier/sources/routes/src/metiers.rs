@@ -7,7 +7,7 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
-use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, FORME, MANQUE, OPERATION};
+use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place};
 use crate::ecran::{ApresLeGeste, EcranRendu, EnregistrerLEcran, RangDeLEcran};
 use crate::fiches::CaseDeLaFiche;
 use crate::Encart;
@@ -22,7 +22,8 @@ use droit::emplois::{self, FamilleDeMetier, MetierDuDeroulant};
 use socle::echec::R;
 
 /// Ce que rendent les deux routes de l'ecran des metiers.
-const ECRAN_REND: &str = "phrase (d'un geste : ce qu'il vient de faire), apres (poser_l_ecran), l'écran des métiers : aide (à quoi sert la page), encarts, gestes (créer un métier : le métier à copier se choisit dans une liste longue, route liste ; la coche des autres conventions, cochée quand l’écran les montre), rangs (les métiers créés, chacun le geste qui le modifie), cases (une coche par métier, sous son code, rangée sous sa famille : ceux de la convention et ceux qui sont cochés, ou tout le catalogue avec autres_conventions), disposition blocs_replies (le mot de la case qui les filtre), enregistrer (metiers-retenus)";
+const ECRAN_REND: &str = "un écran : les métiers créés et le geste qui les modifie, une coche par métier (ceux de la convention et les \
+    cochés, ou tout le catalogue avec autres_conventions), créer un métier, enregistrer (metiers-retenus)";
 
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[
@@ -32,7 +33,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &MetiersDemandes::CHARGE,
         exemple: r#"{}"#,
         rend: ECRAN_REND,
-        refus: &[OPERATION, FORME],
         acte: Acte::Lit,
         phrase: 0,
         // L'écran que la route rend, sous « Avancé » de la barre.
@@ -44,7 +44,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &MetiersARetenir::CHARGE,
         exemple: r#"{"retenus":{"CHE350":true},"autres_conventions":false}"#,
         rend: ECRAN_REND,
-        refus: &[OPERATION, MANQUE, FORME],
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: Ecran::Geste(Place::Configuration(droit::page::PageDeLaConfiguration::Metiers)),
@@ -55,7 +54,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &MetierACreer::CHARGE,
         exemple: r#"{"copie_de":"MAR010","libelle":"Marionnettiste cadre","cadre":"cadre"}"#,
         rend: "code (celui du métier créé), phrase",
-        refus: &[OPERATION, MANQUE, FORME],
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: Ecran::Geste(Place::Configuration(droit::page::PageDeLaConfiguration::Metiers)),
@@ -66,7 +64,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &MetierAModifier::CHARGE,
         exemple: r#"{"code":"CIE-1","feminin":"Marionnettiste principale"}"#,
         rend: "phrase",
-        refus: &[OPERATION, MANQUE, FORME],
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: Ecran::Geste(Place::Configuration(droit::page::PageDeLaConfiguration::Metiers)),

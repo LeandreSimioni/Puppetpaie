@@ -47,10 +47,10 @@ use socle::echec::{erreur, Classe, Echec, R};
 use socle::mois::{Graphie, Mois};
 use socle::grandeurs::{Cachets, Coefficient, Heures, Jours, Montant, MontantUnitaire};
 
-use crate::catalogue::{Acte, Forme, Fiche, FORME, ILLISIBLE, MANQUE, OPERATION};
+use crate::catalogue::{Acte, Forme, Fiche};
 use crate::catalogue::Route;
 use crate::declaration::{charge, dit, legendes, Legende, ParSaForme, ValeurDeLaCharge};
-use crate::engagement::{ADRESSE, CHANGEMENTS, SAISIE_INCOMPLETE};
+use crate::engagement::{ADRESSE, CHANGEMENTS};
 use crate::catalogue::{Ecran, Place};
 
 /// La carte visee (`CarteVisee`), dans une charge.
@@ -70,8 +70,11 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Lire les engagements d'un mois et le cachet par défaut.",
         charge: &crate::etapes::ChargeMois::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "cartes (une par engagement, dans l'ordre de l'écran : engagement, son adresse, que ses gestes renvoient, et validee ; une carte fermée, validée et qu'on ne modifie pas, n'est que cela : sa ligne est dans etat-par-engagement, ses cases, sa paie et ses gestes se lisent quand on l'ouvre (apercu et etat-par-engagement avec son engagement) ; une carte ouverte porte en plus gestes, saisie (ses cases remplies), a_completer (ce qui lui manque pour se lire), ouvertes (ce qu'elle montre tant que l'aperçu n'a pas rendu sa paie : cases, celles qu'elle ouvre, chacune entière, comme une case de fiche : cle, libelle, forme, place, aide, valeur, choix, parties, prerempli, ses lignes quand elle nomme son salarié ou en porte, et gestes_des_lignes (ses gestes sur ses lignes, chacun son libelle et le changement qu'il ajoute aux changements d'enregistrer-saisie sur la carte : ajouter, « + une ligne », seulement quand elle nomme son salarié ; retirer, la croix de chaque ligne, dans leur ordre)) et se_revalide_en_partant (oui pour un contrat payé au mois, qui, validé et modifié sans être écrit, se revalide de lui-même quand on quitte le mois ; absent : quitter le demande)), importes (chaque paie importée telle qu'elle se lit : son résumé et ses pastilles, ce que l'import n'a pas lu, ses cases en lecture, les lignes de son bulletin), ferme_aux_neufs, ajouter (le bouton qui ouvre une carte neuve, « + un engagement », null pour un mois importé ou un exercice clôturé : ce qu'elle peut être se lit avec ce qui dessine une carte ouverte, routes_des_cartes.trousse), phrase (ce que l'écran dit de la saisie), gestes (rouvrir l'exercice, pour un mois d'un exercice clôturé ; absent sinon), vide_dit (ce que dit un mois sans aucune carte d'ici), demo (la mention d'un mois saisi en démo), rubriques (celles que prennent les lignes des cartes en saisie : chacune son code, son libellé, ses clés et ses choix ; une autre, celles d'une carte validée comprises, par la route formes-des-rubriques quand une ligne la prend ou que la carte s'ouvre), routes_des_cartes (les routes que les cartes appellent : enregistrer, ses changements ; paie, la paie entière d'une carte validée qu'on ouvre ; ligne, sa ligne entière et ses gestes ; trousse, ce qui dessine une carte ouverte et la carte neuve, lus à la première qui s'ouvre ; viser, un montant ; contrats_passes, ceux d'un mois passé qu'une case propose) ; quand une valeur d'une fiche que sa paie lit est à saisir de nouveau, la carte en saisie se lit telle qu'elle est écrite, et son a_completer dit titre (« Attend une valeur »), la phrase qui nomme la valeur et redire (le geste qui ouvre la demande : libelle, route valeurs-illisibles, charge) ; une carte validée n'a rien à compléter",
-        refus: &[MANQUE, ILLISIBLE],
+        rend: "cartes, une par engagement, dans l'ordre de l'écran : son adresse (engagement) et validee ; fermée, rien \
+            d'autre (sa ligne est dans etat-par-engagement) ; en saisie ou modifiée : gestes, saisie (ce qui y est \
+            écrit), a_completer (ce qui lui manque), ouvertes (ses cases). importes : les paies importées. ajouter : \
+            le bouton d'une carte neuve, null quand le mois n'en prend pas. rubriques : celles de ces cartes ; une \
+            autre par formes-des-rubriques. routes_des_cartes : les routes que les cartes appellent",
         acte: Acte::Lit,
         phrase: 0,
         ecran: ECRAN,
@@ -81,8 +84,17 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Calculer sans rien écrire les paies du mois, brouillons compris.",
         charge: &ChargeApercu::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "paies (celle de chaque carte ouverte ou à compléter, dans l'ordre de l'écran ; celle d'une carte validée et fermée est sur sa ligne, dans etat-par-engagement ; avec engagement, la seule carte qu'on ouvre, sa paie entière : ses bornes debut et fin, ou ce qui lui manque : a_completer, avec les cases et les aides_de_ligne qu'elle a déjà ; brouillon, pour une carte validée qu'on modifie : son brouillon, comme enregistrer-saisie le rend, calculé à sa place avec les autres cartes telles qu'elles sont validées, qui la comptent validée ; saisie, pour une carte validée qu'on ouvre sans brouillon : sa carte, sans ses cases vides, comme la route saisie la rendrait ouverte ; carte : cases, celles que sa carte ouvre, chacune entière, comme une case de fiche (cle, libelle, forme, place : base, avance, ou imprevu, la fin du contrat ; aide, valeur, sauf ses lignes, dans saisie ou brouillon ; choix, une courte liste, ou le nom d'une longue et ce qui y est choisi : la route liste rend ses choix quand on l'ouvre ; parties ; prerempli, ce que le moteur prend pour elle vide), gestes_des_lignes (ses gestes sur ses lignes, chacun son libelle et le changement qu'il ajoute aux changements d'enregistrer-saisie sur la carte : ajouter, « + une ligne », seulement quand elle nomme son salarié ; retirer, la croix de chaque ligne, dans leur ordre), lignes_neuves (ce qu'une ligne neuve de chaque rubrique prend, sous son code), avance_dit (le titre de son repli « Avancé », null : rien n'y est), si son repli « Avancé » s'ouvre de lui-même (avance_ouvert : une de ses cases est dite), si le bloc de la fin s'ouvre de lui-même (fin_ouverte : une de ses cases est dite, sauf la fin d'un contrat aux cachets ; sinon il s'ouvre par « Imprévu… »), lignes : chaque ligne de paie à sa place (ligne), sa quantite (la somme de ses jours quand ils disent la leur), son montant, s'il se vise (se_vise : la cible choisie d'avance pour ajuster avec cette ligne, ou null), taux_pris (le taux que le moteur prend pour sa case vide : le tarif de la convention, montré sans être écrit), taux_ecrit (celui d'une ligne dont il n'est pas une case : l'heure qu'une majoration majore, le barème d'une indemnité kilométrique), avis (ce qu'elle dit sous elle : un abonnement de transport pris en charge à moins de la moitié), survol_du_montant (ce que son montant dit au survol : la part d'un frais qui entre dans le brut, au-dessus de sa limite et de ses factures), ailleurs (sous elle, où vont ses jours des mois suivants : sa quantité est celle du mois de la carte, et la carte de chaque mois suivant prend les siens, « 1 jour en février : ses heures se tapent sur la carte de février. », « 5 jours en février : sur la carte de février. »), a_remplir (ses clés obligatoires vides, sur la ligne ou au pied de son détail : l'étoile se pose à côté de chacune), et par_jour pour une ligne qui a des jours du mois : son détail (titre, obligatoire tant qu'une case obligatoire y est vide, d'un jour ou de son pied ; replié, il s'ouvre à la main et ne porte que cela : la route le rend entier, tetes, jours et pied, quand details dit le rang de sa ligne ; rendu sans jour quand la ligne a des cases à son pied ; pied : les cases de la ligne à son pied, chacune sa cle, sa place (tete_du_detail_visible, en tête du détail, avant les jours, son nom devant : les heures d'une semaine, d'un mois ou d'une ligne sans jour du mois, « Heures par semaine » ; pied_du_detail_visible, son nom devant : le pays d'une journée à l'étranger ; pied_du_detail, repliée sous son nom : le territoire et le palier d'un frais), son libelle, sa forme et son survol ; rendu même quand le reste de la ligne ne se rend pas, avec la quantité et les heures de ses jours quand elle les dit jour par jour) ; tetes : les titres de ses colonnes, autant que la ligne en demande, chacun son titre, survol (ses lecteurs : « Écrit au contrat »), aide (ce qu'elle demande, sa référence, les textes à lire), chiffre (la route qui chiffre l'aide quand on l'ouvre, appelée avec la ligne : la-facture pour la facture) et groupe (le titre commun de colonnes voisines, au-dessus d'elles : « Directement par la compagnie ») ; jours : une rangée par jour, dates, et cases, une par colonne : sa quantite, ses heures par unité (heures, d'une ligne qui les dit : la ligne prend celles qu'ils font), son detail, sa facture (cle facture, en montant par unité, d'un frais qui la prend : ce qui dépasse sa limite est sans cotisations jusqu'à elle ; le jour s'écrit {jour, facture}), son lieu (texte_propose : la route propositions dit les lieux déjà écrits qui ressemblent à ce qu'on tape ; de_la_ligne pour le lieu du premier jour, celui de la ligne, que les jours suivants prennent, prerempli), chacune sa cle, obligatoire et manque (obligatoire et vide : l'étoile se pose à côté d'elle), ou une case qu'il coche (cle cases, son code, amplitude, ou celles d'un frais de déplacement : restaurant, paris, loge, midi_offert, soir_offert ; le jour s'écrit {jour, cases: [code]} ; valeur, oui quand le jour l'écrit ; prerempli et obligatoire, le jour dont les heures sur toutes les lignes d'heures passent forcément l'amplitude, pause comprise) ; retirer : la croix qui retire ce jour de la ligne, son libelle et le changement qu'elle ajoute aux changements d'enregistrer-saisie), posees (ce que le moteur pose sous elle, chacune dit et montant, sous la première ligne qui porte son taux : la majoration des heures des journées de plus de 10 heures d'amplitude, celle des heures supplémentaires de la semaine par palier, et la majoration d'amplitude qui s'en déduit), d_une_fiche : les cases d'une autre fiche que la carte montre et saisit, chacune enregistrée dans sa fiche (la première représentation prévue du spectacle, quand la carte n'a que des répétitions et qu'aucun engagement ne l'a joué avant elle) : la case comme dans sa fiche (case), sa place sur la carte, et enregistrer (la route de sa fiche et sa charge, la case dans ses changements), et faute quand un fait ne se lit pas ; contrat_dit : ses bornes et ses jours travaillés, ce qu'il fait du mois (en cours depuis, se poursuit, dernier mois), la paie découpée en périodes et un mois sans paie, lus sous ses lignes, et contrat_survol, ce que dit son numéro ; contrat.rupture : sa fin (celle que le moteur prend, la même que le prerempli de sa case fin quand la carte ne la dit pas), la porte qui l'ouvre, ou illisible ; a_dire : la case de fiche qu'il appelle, comme « Pour démarrer » ; propose : par_defaut, la rubrique d'une ligne neuve, et liste, le nom de la liste où se choisit la rubrique d'une ligne, que la route liste rend quand on l'ouvre ; cases : celles qu'une ligne de frais appelle, avec leur aide et ce qui la chiffre (chiffre) ; aides_de_ligne : ce qu'une ligne dit d'elle-même pour la remplir (son rang, ligne, son aide, sa reference quand elle en a une : les textes qui la fondent, cités, dits sous l'aide, et lire, ses passages à lire), sous son « i » ; avertissements et informations : chacun son texte, et le lien vers le texte qu'il renvoie à vérifier, à part : libellé, adresse ; montants : ce que la carte montre sous ses cases, dans son ordre, le net en tête : chacun son libelle, son montant et se_vise, la cible sous laquelle il se vise par ajuster sans ligne, ou null), le mois, ses deux nombres (total_net, total_cout), toutes ses cartes comptées, et ce qu'ils disent (total_net_dit, total_cout_dit), par_salarie (nom, net_paye, engagements_dit, survol_dit : son coût et son brut), et gestes (sous eux, dès qu'un engagement du mois est validé : « Préparer les virements », l'état des virements du mois en PDF par exporter) ; quand une valeur d'une fiche que sa paie lit est à saisir de nouveau, la carte en saisie, ou validée sans paie écrite du mois, est à compléter, et les autres se calculent (a_completer : titre « Attend une valeur », la phrase qui nomme la valeur, redire : le geste qui ouvre la demande, libelle, route valeurs-illisibles, charge), sans montant ni le net que son affiche garde ; une carte validée dont la paie est écrite se lit ; le mois le dit (phrase_du_mois)",
-        refus: &[SAISIE_INCOMPLETE, MANQUE, FORME],
+        rend: "paies, une par carte ouverte (ou la seule de engagement) : montants (net, net à payer, brut, coût), ou \
+            a_completer (ce qui lui manque ; redire : le geste qui le demande) ; contrat_dit ; avertissements et \
+            informations ; aides_de_ligne.\n      carte : cases (place : base, avance ou imprevu ; prerempli : ce que \
+            le moteur prend quand elle est vide), lignes, d_une_fiche (les cases d'une fiche qui se saisissent ici), \
+            gestes_des_lignes (le changement à ajouter à ceux d'enregistrer-saisie), lignes_neuves (ce qu'une ligne \
+            neuve de chaque rubrique prend).\n      Une ligne : quantite, montant, taux_pris (le tarif de la \
+            convention, sa case vide), taux_ecrit, a_remplir (ses clés obligatoires vides), ailleurs (ses jours qui \
+            se paient sur la carte d'un autre mois), posees (ce que le moteur ajoute : les majorations), par_jour \
+            (son détail ; details : [son rang] le rend entier, tetes, jours et pied).\n      brouillon : celui d'une \
+            carte validée qu'on modifie. propose : la rubrique d'une ligne neuve.\n      Le mois : total_net, \
+            total_cout, par_salarie, gestes",
         acte: Acte::Lit,
         phrase: 0,
         ecran: ECRAN,
@@ -92,8 +104,8 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Lire les contrats d'un mois passé qui courent encore ce mois.",
         charge: &crate::etapes::ChargeMois::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "contrats : ceux qu'aucun engagement de l'écran ne reprend encore, chacun avec reprendre, le geste qui le reprend (« Reprendre » : enregistrer-saisie sur une carte neuve, avec les changements qui font son engagement, auxquels s'ajoutent ceux qu'on y fait) ; reprise : ce que l'écran en dit",
-        refus: &[MANQUE, ILLISIBLE],
+        rend: "contrats : ceux qu'aucun engagement de l'écran ne reprend encore, et reprendre, le geste qui le fait ; \
+            reprise : ce que l'écran en dit",
         acte: Acte::Lit,
         phrase: 0,
         ecran: ECRAN,
@@ -103,8 +115,10 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Lire ce qui dessine une carte ouverte du mois, et la carte neuve.",
         charge: &crate::etapes::ChargeMois::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "mois ; ce qui dessine une carte ouverte, le même chaque mois : cles_sans_rubrique (chaque clé d'une ligne qui n'a pas encore de rubrique, sa colonne, sa place (base ; rendue : dans le Détail de sa ligne, jour par jour, ou en tête du Détail quand elle vaut pour toute la ligne (les heures d'une semaine, d'un mois, « Heures par semaine ») ; pied_du_detail : au pied du Détail, repliée ; pied_du_detail_visible : au pied du Détail, visible ; sur_la_ligne : sur la ligne, dans les colonnes qu'elle laisse vides, son nom devant), obligatoire (son étoile à côté de sa case tant qu'elle est vide), survol et aide (sous son « i ») ; colonnes_de_ligne : les colonnes fixes des lignes d'une carte, Rubrique, Jours, Quantité, Taux, Montant (le montant que paie la ligne, calculé ; une ligne au montant le saisit là), chacune son titre et son survol ; aucune ne porte d'étoile : l'étoile est dans la case qui manque), plusieurs_mois (ce que dit le calendrier d'une ligne d'un mois d'après) ; nouvelle_carte (ouvertes : ses cases, comme celles de toute carte, la nature en tête quand plus d'une se choisit ce mois ; propose : ce qu'elle propose avant de nommer son salarié, sous chaque nature qu'elle peut prendre, par_defaut et liste, comme celui d'une paie de l'aperçu ; carte : la carte neuve rendue, comme etat-par-engagement rend une carte (sorte neuve, ses seuls gestes : annuler, « Retirer cet engagement », qui relit le mois) ; brouillon : la carte neuve telle qu'elle s'ouvre, sans ligne (sa première naît quand elle nomme son salarié), et enregistrer : le geste qui l'écrit à son premier changement)",
-        refus: &[MANQUE],
+        rend: "ce que toutes les cartes ouvertes partagent, le même chaque mois : cles_sans_rubrique (chaque clé d'une \
+            ligne : sa colonne, sa place, obligatoire, son aide), colonnes_de_ligne, plusieurs_mois. nouvelle_carte : \
+            ouvertes (ses cases), propose (les rubriques, par nature), brouillon (la carte telle qu'elle s'ouvre), \
+            enregistrer (le geste qui l'écrit à son premier changement)",
         acte: Acte::Lit,
         phrase: 0,
         ecran: ECRAN,
@@ -115,7 +129,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeContratsPasses::CHARGE,
         exemple: r#"{"mois":"2026-11","salarie":null}"#,
         rend: "contrats : ceux que les engagements importés attestent ; non_lus : les contrats repris qui ne se lisent pas",
-        refus: &[MANQUE],
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::PieceAvancee(Place::Paie),
@@ -125,16 +138,12 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Changer des cases d'une carte ; validée, son brouillon se pose par-dessus elle.",
         charge: &ChargeCase::CHARGE,
         exemple: r#"{"mois":"2026-11","carte":{"neuve":"cddu_spectacle"},"changements":[{"case":"salarie","valeur":"FULLER"},{"case":"spectacle","valeur":"le-banc-des-menteurs"},{"case":"lignes","valeur":[{"rubrique":"cachet","quantite":{"cachets":1},"taux":150,"lieu":null,"dates":["2026-11-20"],"planning":[]}]}]}"#,
-        rend: "les clés de la réponse :
-      engagement : l'adresse de la carte écrite, à passer à valider-engagement ;
-      carte : la carte telle que l'écriture l'a laissée, comme etat-par-engagement la rend (sorte ecrite, engagement, gestes, et etats, sa ligne entière, ou refus à leur place) ; ses gestes disent ce qui se fait ensuite : en saisie, retirer, dès la première écriture d'une carte neuve, et valider quand rien ne lui manque ; validée, tels que son brouillon les laisse : retirer, la porte des imprévus, et annuler et modifier avec lui ;
-      a_completer : ce qui lui manque pour être validé, ou null ;
-      brouillon : chacune des cases de sa nature, null tant qu'elle n'est pas remplie ; chaque grandeur écrite par elle-même ;
-      apercu : la réponse de la route apercu sur le mois qui montre la carte, une fois écrite : le net de la carte et les nombres du mois ;
-      ouvertes : à la première écriture d'une carte, ou quand sa première ligne naît, ce que la carte montre jusqu'à ce que l'aperçu rende sa paie (cases, chacune entière, et gestes_des_lignes) ; null sinon ;
-      etat_du_mois : la réponse de la route etat-du-mois sur ce mois, ses étapes telles que la carte écrite les laisse ; seulement quand l'écriture change ce qu'elles lisent de la carte (elle naît, elle part, elle devient complète ou à compléter, modifiée ou plus, ou son salarié, son spectacle, sa nature, son modèle de contrat, son début, sa fin, son métier, son numéro ou son établissement change) ; absente sinon, et quand la carte part dans un autre mois ;
-      enregistre_a : vide si rien n'a changé ; enregistre_dit : la note à montrer, l'heure de l'enregistrement, ou que rien n'a changé, et qu'il reste à compléter",
-        refus: &[OPERATION, FORME, MANQUE],
+        rend: "engagement : l'adresse de la carte écrite, à passer à valider-engagement ;\n      a_completer : ce qui \
+            lui manque pour être validée, ou null ;\n      carte : ses gestes, ce qui se fait ensuite ;\n      \
+            brouillon : ce qui y est écrit ;\n      apercu : la paie de la carte et les totaux du mois, comme la \
+            route apercu ;\n      ouvertes : ses cases, à sa première écriture et à sa première ligne ;\n      \
+            etat_du_mois : comme la route etat-du-mois, quand l'écriture le change ;\n      enregistre_a : vide si \
+            rien n'a changé ; enregistre_dit : la note à montrer",
         acte: Acte::Brouillon,
         phrase: 0,
         ecran: Ecran::Geste(Place::Paie),
@@ -144,8 +153,9 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Copier un engagement du mois pour un autre salarié, sans rien écrire.",
         charge: &ChargeCarteProposee::CHARGE,
         exemple: r#"{"mois":"2026-11","engagement":{"engagement":{"annee":2026,"rang":6},"mois":"2026-11","sorte":"engagement"}}"#,
-        rend: "phrase, brouillon (la carte neuve proposée : le spectacle, les lignes, leurs rubriques et leurs dates, les termes du contrat et la date du paiement ; vides : le salarié, son métier et son niveau (la carte qui le nomme prend ceux de son dernier contrat), le numéro, ce que la carte rend sans le faire saisir, ce que le salarié a fait ou pris ce mois, la fin du contrat, la facture des frais), ouvertes (ce qu'elle montre tant qu'elle n'a pas de paie : cases, chacune sa place, ses lignes comprises, et gestes_des_lignes, sans « + une ligne » tant qu'elle ne nomme pas son salarié), enregistrer (le geste qui l'écrit : enregistrer-saisie sur une carte neuve, avec les changements qui la font ; s'y ajoutent ceux qu'on y fait), carte (la carte neuve rendue, comme etat-par-engagement rend une carte : sorte neuve, ses seuls gestes) ; rien n'est écrit",
-        refus: &[OPERATION, FORME],
+        rend: "brouillon : la carte neuve proposée (le spectacle, les lignes, leurs dates, les termes du contrat ; sans \
+            salarié, métier, numéro, factures ni ce que le salarié a fait ce mois), ses cases (ouvertes), et \
+            enregistrer, le geste qui l'écrit ; rien n'est écrit",
         acte: Acte::Lit,
         phrase: 200,
         // `etat-par-engagement` la rend en geste sur la ligne de chaque engagement (`copier`) ; le menu « … » de la
@@ -157,8 +167,8 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Trouver le taux qui donne un net, un brut ou un coût voulu, carte ou ligne.",
         charge: &ChargeAjuster::CHARGE,
         exemple: r#"{"mois":"2026-11","engagement":{"engagement":{"annee":2026,"rang":6},"mois":"2026-11","sorte":"engagement"},"cible":"brut","montant":200}"#,
-        rend: "phrase (sans montant : d'où l'on part, « Coût employeur 428,94 € · net 213,46 € » ; avec : ce qui est atteint, et le taux qu'il faudrait), depart (ce que la carte, ou la ligne, offre de viser, le premier choisi d'avance : cible, libelle, et ce qu'il est aujourd'hui, montant ; pour une ligne, ce qu'elle ajoute à la carte), viser (sans montant, les mots de la boîte autour de sa case et de sa liste : avant, entre, et son bouton), trouve (avec un montant : cible, vise, atteint, ecart, changements, ceux qui l'écrivent, à ajouter à enregistrer-saisie sur la carte : le taux de chaque ligne qui change, {\"case\": \"ligne\", \"valeur\": {\"geste\": \"taux\", ligne, taux}}, puis le salaire du mois s'il change ; engagements, les taux qui changent) ; rien n'est écrit",
-        refus: &[OPERATION, FORME, SAISIE_INCOMPLETE],
+        rend: "sans montant : depart, ce qui se vise (cible, libelle, montant d'aujourd'hui) ; avec : trouve (vise, \
+            atteint, ecart, et changements : ceux à ajouter à enregistrer-saisie pour l'obtenir) ; rien n'est écrit",
         acte: Acte::Lit,
         phrase: 200,
         // Les montants qui se visent se cliquent (`se_vise` de l'apercu) ; la boite qui s'ouvre (`js/carte.js`,
@@ -172,7 +182,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeLaFacture::CHARGE,
         exemple: r#"{"mois":"2026-11","engagement":{"engagement":{"annee":2026,"rang":6},"mois":"2026-11","sorte":"engagement"},"ligne":1}"#,
         rend: "phrase : sans aucune facture sur la ligne, ce qui entre dans le brut, ce que le salarié touche de moins en net, et les cotisations de plus pour la compagnie, chacun comparé à la carte dont chaque jour a une facture à son taux ; rien n'est écrit",
-        refus: &[OPERATION, FORME, SAISIE_INCOMPLETE],
         acte: Acte::Lit,
         phrase: 240,
         // L'aide de la colonne « Facture » du « Détail » la nomme (`chiffre`) ; son « i », ouvert, l'appelle et dit sa phrase dessous

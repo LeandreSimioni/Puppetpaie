@@ -17,7 +17,7 @@ use serde::Serialize;
 
 use compagnie::incidents::{self, Ligne, Nature, DEPOSE, EN_ATTENTE};
 use compagnie::problemes::{self, CaptureDeLaPage, EtatDuMessage};
-use crate::catalogue::{Acte, Affiche, Fiche, Refus, FORME, OPERATION};
+use crate::catalogue::{Acte, Affiche, Fiche};
 use crate::catalogue::Route;
 use crate::catalogue::{Ecran, Place};
 use crate::declaration::{charge, dit, ChampDuType, ChargeDuType, Legende};
@@ -53,7 +53,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeMessage::CHARGE,
         exemple: r#"{"texte":"La phrase de la DSN est coupée.","ecran":"Engagements, novembre 2026","captures":[{"type":"image/png","donnees":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="}]}"#,
         rend: "rangs (ce qui part avec le message, mot pour mot, les octets des captures mis à part)",
-        refus: &[OPERATION, FORME],
         acte: Acte::Lit,
         phrase: 0,
         // Le lien « Ce qui part avec votre message » sous la case du message (`LectureDeLaCase`), qui la rend avec ce que
@@ -66,14 +65,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeMessage::CHARGE,
         exemple: r#"{"texte":"La phrase de la DSN est coupée.","ecran":"Engagements, novembre 2026","captures":[{"type":"image/png","donnees":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="}]}"#,
         rend: "ce que rend signalements, la boîte vidée pour un message neuf, qui dit merci ; id, deja (vrai : il était déjà enregistré)",
-        refus: &[
-            OPERATION,
-            FORME,
-            // L'urgent : sa boite (a_part : confirmer), puis le mot de passe et la boite courriel de la compagnie.
-            Refus { classe: Classe::Refuse, corriger: "répondre à la boîte du message urgent (confirme vrai ou faux), ou décocher « Urgent »" },
-            Refus { classe: Classe::PreuveInsuffisante, corriger: "le mot de passe du logiciel, tapé par un humain ; rien n'est parti" },
-            Refus { classe: Classe::BoiteAbsente, corriger: "poser la boîte courriel (Configuration, Mots de passe), ou envoyer en ticket normal" },
-        ],
         acte: Acte::Ecrit,
         phrase: 0,
         // La boite que rend signalements l'envoie.
@@ -84,8 +75,8 @@ pub const ROUTES: &[Fiche] = &[
         geste: "La boîte « Un problème, une idée ? » : le message, ses captures, vos messages.",
         charge: &ChargeDeLaBoite::CHARGE,
         exemple: r#"{"ecran":"Engagements"}"#,
-        rend: "titre, les cases du message et des captures, le geste qui l'envoie (sa charge porte ecran), le fil : vos messages, les plus récents d'abord, une poignée (chacun sa question et son jour, et sous elle la réponse de l'éditeur, son jour et « Nouvelle » tant qu'elle n'est pas lue, ou où en est son départ), et s'il y en a d'autres, le rang « Voir les autres » qui se déplie sur eux (autres : ces messages seuls), en_se_montrant (signalements-lus, quand des réponses ne sont pas lues), reponses_dit, en_cours",
-        refus: &[OPERATION, FORME],
+        rend: "un écran : le message à écrire et ses captures, le geste qui l'envoie, puis vos messages, les plus \
+            récents d'abord, chacun avec la réponse de l'éditeur ou où en est son départ (autres : les plus anciens)",
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Rendu(Place::Signaler),
@@ -96,7 +87,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: "lues (le nombre marqué)",
-        refus: &[OPERATION],
         acte: Acte::Ecrit,
         phrase: 0,
         // L'ecran de la boite l'appelle en se montrant (`en_se_montrant`).
@@ -108,7 +98,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &CHARGE_INCIDENT_NAVIGATEUR,
         exemple: r#"{"genre":"TypeError","message":"exemple","canal":"erreur","ou_dans_la_page":"paie"}"#,
         rend: "note (vrai : noté), neuve (vrai : sur une ligne neuve, qui partira ; faux : compté sur sa ligne), empreinte",
-        refus: &[OPERATION],
         acte: Acte::Note,
         phrase: 0,
         // La page l'appelle d'elle-meme, quand quelque chose casse en elle (`js/tuyau.js`).
@@ -119,8 +108,9 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Montrer les incidents gardés sur ce poste, chacun tel qu'il part chez l'éditeur.",
         charge: &ChargeCeQuiPart::CHARGE,
         exemple: r#"{}"#,
-        rend: "l'écran « Ce qui part chez l'éditeur » : la case qui coupe ou rétablit l'envoi des incidents (diagnostic-regler), le geste qui les efface (incidents-oublier), un rang par sorte d'incident gardée, les plus récentes d'abord, une poignée (« Voir les autres » se déplie sur le reste : autres), chacun se dépliant sur ce qui part de lui (empreinte : un rang par incident, ce qui part, mot pour mot) ; le nombre de paies d'une année et le numéro du poste, tels qu'ils partent, et ce qui part pour demander les messages de l'éditeur (le numéro du poste et sa version)",
-        refus: &[OPERATION, FORME],
+        rend: "un écran, ce qui part chez l'éditeur : couper ou rétablir l'envoi des incidents, les effacer, chaque \
+            sorte gardée et, dépliée (empreinte), ce qui part mot pour mot ; le nombre de paies d'une année, le \
+            numéro du poste et sa version",
         acte: Acte::Lit,
         phrase: 0,
         // Le rang « Ce qui part chez l'éditeur » de la boite (`signalements`) se deplie sur elle, sous « Avancé ».
@@ -132,7 +122,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeRegler::CHARGE,
         exemple: r#"{"actif":true}"#,
         rend: "phrase",
-        refus: &[OPERATION, FORME],
         acte: Acte::Ecrit,
         phrase: 0,
         // Sa case, en tete de « Ce qui part chez l'éditeur » (`diagnostic-etat`), qui se coche ou se decoche.
@@ -144,7 +133,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: "retires (le nombre), phrase",
-        refus: &[OPERATION],
         acte: Acte::Ecrit,
         phrase: 0,
         // Le geste de « Ce qui part chez l'éditeur » (`diagnostic-etat`).
@@ -222,7 +210,7 @@ pub(crate) enum ChargeDuCeQuiPart {
 }
 
 /// Ou l'on etait : l'ecran, ou ce que le LLM a tente.
-const OU_L_ON_ETAIT: Legende = dit("Où l'on était", "où l'on était (l'écran, ou ce que le LLM a tenté : la route, la charge sans donnée personnelle, la réponse)");
+const OU_L_ON_ETAIT: Legende = dit("Où l'on était", "où l'on était : l'écran, ou ce que tu as tenté (la route, la charge sans donnée personnelle, la réponse)");
 
 charge! {
     /// La charge de `signalements` : ou l'on etait, que le message emportera (le geste qui l'envoie le redit) ; les
@@ -254,7 +242,8 @@ charge! {
         ecran: Option<String> = OU_L_ON_ETAIT,
         captures: Option<Vec<CaptureDeLaPage>> = dit("Captures d'écran", "les captures que la personne a montrées, chacune {type : image/png ou image/jpeg, donnees : l'image en base64} ; cinq au plus, de 1,5 Mo chacune au plus"),
         urgent: Option<bool> = dit("Urgent", "cochée : un courriel part aussi, tout de suite, de la boîte de la compagnie au développeur ; une compagnie réelle seulement"),
-        confirme: Option<bool> = dit("Confirmé", "la réponse à la boîte du message urgent : vrai, il part en urgent, sous le mot de passe du logiciel ; faux, en message normal"),
+        confirme: Option<bool> = dit("Confirmé", "la réponse à la boîte du message urgent : vrai, il part en urgent, sous le mot de passe du logiciel ; \
+            faux, en message normal"),
     }
 }
 

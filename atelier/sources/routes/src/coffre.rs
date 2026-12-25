@@ -19,7 +19,7 @@ use serde::{Deserialize, Serialize};
 
 use compagnie::coffre::Coffre;
 use socle::paris::Moment;
-use crate::catalogue::{Acte, Affiche, Fiche, Refus, OPERATION};
+use crate::catalogue::{Acte, Affiche, Fiche};
 use crate::declaration::{case, charge, cle, dit, ChampDuType, ChargeDuType, Legende};
 use crate::enveloppe::MotDePasseTape;
 use crate::catalogue::Route;
@@ -49,9 +49,9 @@ impl crate::declaration::ValeurDeLaCharge<crate::declaration::ParSaForme> for &'
     const FORME: crate::catalogue::Forme = crate::catalogue::Forme::Choix(crate::catalogue::ListeDeChoix::de::<compagnie::coffre::Service>());
 }
 
-const PREUVE: Refus = Refus { classe: Classe::PreuveInsuffisante, corriger: "le mot de passe du logiciel, tapé par un humain ; rien n'est modifié" };
 const ETAT: &str = "l'état du coffre : ce qui est posé, depuis quand, jamais les valeurs";
-const ECRAN_REND: &str = "aide (d'une compagnie fictive : rien ne s'y pose), rangs : le mot de passe du logiciel, chaque service du coffre et le compte Google, chacun son titre, ce qu'il dit, sa pastille et son état, et ses gestes (leurs cases, ce que le moteur prend pour une case vide : preremplis, ce que leur boîte dit, la demande du mot de passe du logiciel quand il est posé) ; jamais une valeur";
+const ECRAN_REND: &str = "un écran : le mot de passe du logiciel, chaque service du coffre et le compte Google, posés ou non, et leurs \
+    gestes ; jamais une valeur";
 
 /// Ou ces routes se voient a l'ecran (une place par module) : `coffre-etat` le rend, ses rangs les rendent en gestes.
 const GESTE: Ecran = Ecran::Geste(Place::Configuration(droit::page::PageDeLaConfiguration::MotsDePasse));
@@ -65,7 +65,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: ECRAN_REND,
-        refus: &[OPERATION],
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Rendu(Place::Configuration(droit::page::PageDeLaConfiguration::MotsDePasse)),
@@ -76,7 +75,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: "lie, compte, et ce que la page en montre",
-        refus: &[OPERATION],
         acte: Acte::Lit,
         phrase: 0,
         ecran: GESTE,
@@ -87,7 +85,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargePoser::CHARGE,
         exemple: r#"{"service":"urssaf"}"#,
         rend: "l'état du coffre, et ce qu'une tentative de connexion en dit : phrase, couleur",
-        refus: &[PREUVE, OPERATION],
         acte: Acte::Ecrit,
         phrase: 400,
         ecran: GESTE,
@@ -98,7 +95,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeService::CHARGE,
         exemple: r#"{"service":"urssaf"}"#,
         rend: "service, ok, message (la première ligne de l'erreur), conseil, pastille",
-        refus: &[Refus { classe: Classe::Refuse, corriger: "poser d'abord le mot de passe de ce service" }],
         acte: Acte::Lit,
         phrase: 0,
         ecran: GESTE,
@@ -109,7 +105,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &CHARGE_OUBLIER,
         exemple: r#"{"service":"urssaf"}"#,
         rend: ETAT,
-        refus: &[PREUVE, OPERATION],
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: GESTE,
@@ -120,7 +115,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeChanger::CHARGE,
         exemple: r#"{}"#,
         rend: ETAT,
-        refus: &[PREUVE, OPERATION],
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: GESTE,
@@ -131,7 +125,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: ETAT,
-        refus: &[Refus { classe: Classe::Refuse, corriger: "le mot de passe du logiciel ouvre déjà la compagnie : rien n'est oublié" }, OPERATION],
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: Ecran::SansEcran,
@@ -142,7 +135,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &SeulLeMotDePasse::CHARGE,
         exemple: r#"{}"#,
         rend: ETAT,
-        refus: &[PREUVE, OPERATION],
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: GESTE_AVANCE,
@@ -153,7 +145,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeAuxActes::CHARGE,
         exemple: r#"{"demander":true}"#,
         rend: ETAT,
-        refus: &[PREUVE, OPERATION],
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: GESTE,
@@ -163,8 +154,8 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Lier le compte Google de la sauvegarde : Google s'ouvre, la personne accepte.",
         charge: &SeulLeMotDePasse::CHARGE,
         exemple: r#"{}"#,
-        rend: "compte : l'adresse du compte Google lié ; ensuite : la sauvegarde qui suit, sa route (sauvegarde-maintenant) et sa charge, à appeler ensuite, absente quand l'index de la sauvegarde ne se lit pas ; la fenêtre de Google s'ouvre dans le navigateur, son adresse est dite sur la sortie d'erreur",
-        refus: &[PREUVE, Refus { classe: Classe::Refuse, corriger: "ce que la phrase dit (Google a refusé, aucune réponse en cinq minutes, l'application absente) ; rien n'est enregistré" }],
+        rend: "compte : l'adresse liée ; ensuite : la sauvegarde à appeler ; la fenêtre de Google s'ouvre dans le \
+            navigateur, son adresse est dite sur la sortie d'erreur",
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: GESTE,
@@ -175,7 +166,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &SeulLeMotDePasse::CHARGE,
         exemple: r#"{}"#,
         rend: "l'état du compte Google",
-        refus: &[PREUVE, OPERATION],
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: GESTE_AVANCE,

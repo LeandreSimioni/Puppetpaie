@@ -15,7 +15,7 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 
 use compagnie::preuve::{verifier_preuve, Preuve};
-use crate::catalogue::{Acte, Fiche, Refus, CASE_EXIGEE, ILLISIBLE, MANQUE, OPERATION};
+use crate::catalogue::{Acte, Fiche};
 use crate::declaration::{charge, dit, legendes, Legende};
 use crate::catalogue::Route;
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
@@ -107,8 +107,9 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Montrer les documents du mois de chaque salarié, et à qui ils partiraient.",
         charge: &ChargeEnvoiApercu::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "un écran qui s'ouvre en boîte, du mois, ou d'un salarié depuis sa carte (salarie : ses seules paies, ce qui empêche les autres ne l'empêche pas) : titre (le mois, et le nom du salarié d'une carte), fermer ; encarts (ce qui empêche les documents de partir ; ce qui est mis de côté, l'adresse qui part, qui n'a pas de courriel) ; rangs, un par salarié du mois (titre : son nom ; dit : pour des documents corrigés, ce qui a changé ; ou pourquoi rien ne part encore ; papiers : un par papier, dit : son nom, ouvre : ce qui le montre, pastille : envoyé le, ou, pour une AER pas encore revenue, que la DSN est à envoyer d'abord ou qu'elle est partie, coche : sa case, cochee d'avance quand lui seul reste, part : papiers ; pastille : corrigés à renvoyer, dès le dernier jour de son travail du mois, ou en attente ; coche : la case de tous ses papiers, cle, cochee d'avance quand rien n'est parti ou que tout est corrigé, part : papiers ; aucune avant le dernier jour de son travail du mois, que dit son rang) ; gestes (les boutons du bas, sur les papiers cochés, leur case papiers remplie de leur part : imprimer, et envoyer par courriel quand la boîte est posée, principal, demande du mot de passe ; aucun tant que rien n'est prêt)",
-        refus: &[MANQUE, ILLISIBLE, CASE_EXIGEE],
+        rend: "un écran : un rang par salarié, ses papiers (ouvre, pastille : envoyé, en attente, corrigé à renvoyer ; \
+            coche) ; gestes, sur les papiers cochés : imprimer, envoyer par courriel ; encarts : ce qui les empêche \
+            de partir",
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Boite(Place::Paie),
@@ -119,13 +120,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeEnvoyerDocuments::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
         rend: "phrase, titre (ce qui est parti), partis (les salariés servis), avertissements (ceux sans courriel, la boîte qui envoie)",
-        refus: &[
-            Refus { classe: Classe::PreuveInsuffisante, corriger: "le mot de passe du logiciel, tapé par un humain au moment de l'envoi ; rien n'est écrit" },
-            Refus { classe: Classe::AucunDocument, corriger: "valider un engagement du mois" },
-            Refus { classe: Classe::BoiteAbsente, corriger: "poser la boîte courriel (Configuration, Mots de passe), ou imprimer" },
-            OPERATION,
-            CASE_EXIGEE,
-        ],
         acte: Acte::Engage,
         phrase: 300,
         // `envoi-apercu` la rend en geste.
@@ -137,7 +131,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeDocumentsImprimer::CHARGE,
         exemple: r#"{"mois":"2026-11","salaries":["SVOBODA"]}"#,
         rend: "phrase (et ce qu'il faut savoir : un salarié qui ne part pas encore, un mis de côté), a_imprimer (le PDF, dans sorties/<mois>/envoi/ : son chemin et son adresse ; l'impression s'ouvre), salaries",
-        refus: &[Refus { classe: Classe::AucunDocument, corriger: "valider un engagement du mois" }, OPERATION, CASE_EXIGEE],
         acte: Acte::Ecrit,
         phrase: 0,
         // `envoi-apercu` la rend en geste.
@@ -149,7 +142,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargePiecePartie::CHARGE,
         exemple: r#"{"mois":"2026-11","fichier":"DPAE_Novembre2026.txt"}"#,
         rend: "a_regarder (la pièce, son chemin relatif à la compagnie, qui s'ouvre)",
-        refus: &[MANQUE, OPERATION],
         acte: Acte::Lit,
         phrase: 0,
         // Le clic sur le nom de toute pièce partie, partout où elle se nomme (la frise, l'historique d'un mois, les contrats).
@@ -160,8 +152,9 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Montrer le bulletin d'un salarié pour un mois, sans rien envoyer.",
         charge: &crate::etapes::ChargeDuSalarieDuMois::CHARGE,
         exemple: r#"{"mois":"2026-11","salarie":"SVOBODA"}"#,
-        rend: "la boîte : titre (le bulletin, son mois et son salarié), fermer, rangs (le PDF, marqué aperçu à la place du numéro, dans le dossier des aperçus, hors des sorties du mois, qui s'ouvre ou se télécharge ; aucun numéro pris, rien au journal, rien ne part), tableaux (le bulletin en clair de chaque paie, sous sa période quand il y en a plusieurs : ses lignes de rémunération, le brut, chaque cotisation sous la ligne du bulletin qui la porte avec sa base, ses taux et ses parts salarié et employeur, le texte qui fonde son taux dans son « i », les totaux, le net social, les remboursements, le net avant impôt, le net imposable, l'impôt prélevé et le net à payer, le total versé par l'employeur)",
-        refus: &[Refus { classe: Classe::AucunDocument, corriger: "valider un engagement de ce salarié pour ce mois" }, MANQUE, ILLISIBLE, CASE_EXIGEE],
+        rend: "une boîte : le PDF, marqué aperçu (aucun numéro pris, rien ne part) ; tableaux : le bulletin en clair, \
+            chaque ligne avec sa base, ses taux, ses parts salarié et employeur, et dans son i le texte qui fonde son \
+            taux",
         acte: Acte::Lit,
         phrase: 0,
         // La carte d'un engagement valide la rend sur son carre Documents (`etapes::carres`).
@@ -173,7 +166,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &crate::etapes::ChargeDuSalarieDuMois::CHARGE,
         exemple: r#"{"mois":"2026-11","salarie":"FULLER"}"#,
         rend: "la boîte : titre (le certificat, son mois et son salarié), fermer, rangs (le PDF, marqué aperçu à la place du numéro, dans le dossier des aperçus, qui s'ouvre ou se télécharge ; aucun numéro pris, rien au journal, rien ne part)",
-        refus: &[Refus { classe: Classe::AucunDocument, corriger: "valider un engagement de ce salarié qui finit ce mois-ci" }, MANQUE, ILLISIBLE, CASE_EXIGEE],
         acte: Acte::Lit,
         phrase: 0,
         // Le clic sur le nom du certificat, dans la boite des documents.

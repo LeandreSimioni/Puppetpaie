@@ -17,7 +17,7 @@ use envois::drive::{Drive, IdDrive};
 use socle::echec::{Classe, R};
 use socle::ecran::{EtatDEcran, Pastille};
 
-use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Refus, Route, OPERATION};
+use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Route};
 use crate::declaration::{charge, dit};
 use crate::ecran::{DossierDuRang, EcranRendu, OuEstLeDossier, RangDeLEcran};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
@@ -42,8 +42,8 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire chaque dossier du Drive lié, tel que le moteur l'a lu pour la session.",
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "encarts, rangs : d'abord le Drive lu (le compte, l'heure de la lecture, les gestes « Actualiser » et « Sauvegarder maintenant »), puis chaque dossier sous PuppetPaie (le dossier de cette compagnie, celui d'une autre, l'ancienne sauvegarde commune, un dossier d'une ancienne version), sa dernière sauvegarde, son volume, et le geste qui le supprime quand le mot de passe du logiciel est posé (sinon un encart dit pourquoi) ; ce qui ne se lit pas se dit en encart. Le Drive se lit une fois pour la session (en fond à l'ouverture de la compagnie) : une lecture en cours se fait attendre",
-        refus: &[OPERATION],
+        rend: "un écran : le compte et l'heure de la lecture (actualiser, sauvegarder maintenant), puis chaque dossier \
+            du Drive, sa dernière sauvegarde, son volume et le geste qui le supprime ; encarts : ce qui ne se lit pas",
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Rendu(Place::Configuration(droit::page::PageDeLaConfiguration::Drive)),
@@ -54,7 +54,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: "phrase : le Drive relu, combien de dossiers, et l'heure de la lecture (ou ce qui ne se lit pas)",
-        refus: &[OPERATION],
         acte: Acte::Lit,
         phrase: 200,
         ecran: Ecran::Geste(Place::Configuration(droit::page::PageDeLaConfiguration::Drive)),
@@ -65,11 +64,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeSupprimer::CHARGE,
         exemple: r#"{"dossier":"essai"}"#,
         rend: "dossier (son nom), phrase",
-        refus: &[
-            Refus { classe: Classe::PreuveInsuffisante, corriger: "le mot de passe du logiciel, tapé par un humain ; rien n'est supprimé" },
-            Refus { classe: Classe::Refuse, corriger: "un dossier que drive-etat montre ; rien n'est supprimé" },
-            OPERATION,
-        ],
         acte: Acte::Engage,
         phrase: 200,
         ecran: Ecran::Geste(Place::Configuration(droit::page::PageDeLaConfiguration::Drive)),
@@ -79,12 +73,9 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Prendre la main sur le Drive de la compagnie : ce poste seul y sauvegarde.",
         charge: &ChargePrendreLaMain::CHARGE,
         exemple: r#"{}"#,
-        rend: "phrase ; quand un autre poste tient la main (ou qu'elle ne se lit pas), la compagnie revient d'abord du Drive : apres (rouvrir : la compagnie a changé, elle se relit), incidents (ce qui n'est pas redescendu, un fichier par ligne), a_retenter (pas tout revenu : la compagnie n'a pas bougé, la main n'est pas prise, le geste de nouveau continue) ; sinon ensuite : la sauvegarde qui suit, sa route (sauvegarde-maintenant) et sa charge, à appeler ensuite (absente pour une compagnie fictive)",
-        refus: &[
-            Refus { classe: Classe::PreuveInsuffisante, corriger: "le mot de passe du logiciel, tapé par un humain ; rien ne change" },
-            Refus { classe: Classe::Refuse, corriger: "un envoi de cette compagnie en cours, quand la compagnie doit revenir du Drive : attendre qu'il soit parti ; rien ne change" },
-            OPERATION,
-        ],
+        rend: "phrase ; ensuite : la sauvegarde à appeler ; quand un autre poste tenait la main, la compagnie revient \
+            d'abord du Drive : apres (rouvrir), incidents (ce qui n'est pas redescendu), a_retenter (pas tout revenu \
+            : recommencer continue)",
         // Une valeur a redire n'empeche pas de prendre la main : la compagnie qui revient du Drive la remplace.
         acte: Acte::Ecrit,
         phrase: 400,
@@ -96,7 +87,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: "apres (garder), sauvegarde (la dernière : quand, ce qui est parti), erreur (ce qui l'a empêchée), phrase ; ne refuse jamais",
-        refus: &[OPERATION],
         acte: Acte::Ecrit,
         phrase: 0,
         // L'ecran du Drive la rend en geste, sur le rang du Drive lie (`etat`).

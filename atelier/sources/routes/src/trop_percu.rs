@@ -4,7 +4,7 @@
 
 use serde::Serialize;
 
-use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Route, MANQUE, OPERATION};
+use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Route};
 use crate::declaration::{case, charge, dit, legendes};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use crate::imprevus::GesteDeRoute;
@@ -27,7 +27,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeTropPercuRembourse::CHARGE,
         exemple: r#"{"salarie":"FULLER","le":"2026-11-02","montant":"120"}"#,
         rend: "phrase (ce qui est noté)",
-        refus: &[MANQUE, OPERATION],
         acte: Acte::Ecrit,
         phrase: 0,
         // La carte d'un engagement en saisie et `historique-ecran` la rendent en geste, tant qu'il reste à rendre.
@@ -39,7 +38,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeTropPercuOublier::CHARGE,
         exemple: r#"{"salarie":"FULLER","le":"2026-11-02","montant":"120"}"#,
         rend: "phrase (ce qui est retiré)",
-        refus: &[MANQUE, OPERATION],
         acte: Acte::Ecrit,
         phrase: 0,
         // `historique-ecran` la rend en geste sur chaque remboursement noté.
@@ -51,7 +49,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeTropPercuDejaVerse::CHARGE,
         exemple: r#"{"mois":"2026-11","engagement":{"engagement":{"annee":2026,"rang":6},"mois":"2026-11","sorte":"engagement"},"montant":"1500"}"#,
         rend: "phrase (le montant noté)",
-        refus: &[MANQUE, OPERATION],
         acte: Acte::Ecrit,
         phrase: 0,
         // La carte d'un engagement qu'on modifie la rend en geste, quand sa paie baisse ; la note se lit et se retire
@@ -64,7 +61,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeTropPercuPasVerse::CHARGE,
         exemple: r#"{"mois":"2026-11","engagement":{"engagement":{"annee":2026,"rang":6},"mois":"2026-11","sorte":"engagement"}}"#,
         rend: "phrase (ce qui est noté)",
-        refus: &[MANQUE, OPERATION],
         acte: Acte::Ecrit,
         phrase: 0,
         // La carte la rend en geste à côté de « Oui, déjà versé… », et la question disparaît.
@@ -76,7 +72,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeTropPercuDejaVerseOublier::CHARGE,
         exemple: r#"{"mois":"2026-11","engagement":{"engagement":{"annee":2026,"rang":6},"mois":"2026-11","sorte":"engagement"}}"#,
         rend: "phrase (ce qui est retiré)",
-        refus: &[MANQUE, OPERATION],
         acte: Acte::Ecrit,
         phrase: 0,
         // `historique-ecran` la rend en geste sur chaque montant noté.

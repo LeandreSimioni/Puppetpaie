@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 
 use serde::Serialize;
 
-use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, MANQUE, OPERATION};
+use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place};
 use crate::catalogue::Route;
 use crate::declaration::{charge, dit, Legende};
 use crate::etapes::{action, Action, ChargeAnnee};
@@ -26,7 +26,7 @@ pub(crate) const ANNEE: Legende = dit("Année", "l'année, AAAA");
 
 /// Une lecture sans charge, qui nourrit l'ecran de l'Historique.
 const fn lecture(route: Route, geste: &'static str, rend: &'static str) -> Fiche {
-    Fiche { route, geste, charge: &SansCharge::CHARGE, exemple: "{}", rend, refus: &[OPERATION], acte: Acte::Lit, phrase: 0, ecran: Ecran::Piece(Place::Historique) }
+    Fiche { route, geste, charge: &SansCharge::CHARGE, exemple: "{}", rend, acte: Acte::Lit, phrase: 0, ecran: Ecran::Piece(Place::Historique) }
 }
 
 /// Les routes de ce module, et leurs fiches.
@@ -36,8 +36,9 @@ pub const ROUTES: &[Fiche] = &[
         geste: "L'écran de l'Historique : ce qui est parti et revenu, les années, le journal.",
         charge: &ChargeDeLEcran::CHARGE,
         exemple: "{}",
-        rend: "l'écran : categories_au_choix (chacune, dans l'ordre choisi : montree ou non ; ordre et montrees les changent, essais non montrés d'emblée) ; rangs, un par fait du journal des envois, du plus récent au plus ancien, sous le mois du calendrier où il s'est passé (fait : jour, heure, catégorie, qui ; titre ; pastille : ce qui est arrivé ; ouvre_le_papier : son papier, ou deplie : ses papiers par personne, le numéro du dépôt, ce que dit la pièce d'un retour), les mois d'avant repliés par année (annee) ; puis la dernière année (gestes : l'export compta, clore ou rouvrir), et, repliés, chacun avec son compte et sa pastille s'il reste à faire : les autres années, les corrections, les trop-perçus (partie : l'un d'eux, seul) ; à la fin, le journal des gestes ; d'un fait seul (ligne), sous : son année",
-        refus: &[OPERATION],
+        rend: "un écran : un rang par fait du journal des envois, du plus récent au plus ancien (fait : jour, heure, qui \
+            ; pastille : ce qui est arrivé ; deplie : ses papiers), les mois d'avant par année (annee) ; puis l'année \
+            (export compta, clore ou rouvrir), les corrections, les trop-perçus (partie), le journal des gestes",
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Rendu(Place::Historique),
@@ -56,7 +57,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeCloture::CHARGE,
         exemple: r#"{"annee":2025}"#,
         rend: "annee, archive, fichiers, empreinte, manques (ce qui n'a pu s'archiver) ; rouverte : etait_clos_depuis",
-        refus: &[OPERATION, MANQUE],
         acte: Acte::Ecrit,
         phrase: 0,
         // `historique-ecran` la rend en geste sur chaque année : la clore, ouverte ; la rouvrir, close (`saisie` aussi, sur ses mois).
@@ -68,7 +68,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeExportCompta::CHARGE,
         exemple: r#"{"annee":2026,"apercu":true}"#,
         rend: "l'année, ses mois, les totaux ; le fichier écrit et sa boîte (fichier_ecrit : ce qu'il faut savoir, le télécharger, ouvrir son dossier, et encarts : chaque paie restée hors du journal, avec la case qui la règle, remplir) ; en aperçu, avertissements et encarts",
-        refus: &[MANQUE, OPERATION],
         acte: Acte::Ecrit,
         phrase: 0,
         // `historique-ecran` la rend en geste sur chaque année.
@@ -80,7 +79,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: "ce qui se reprend, ligne par ligne ; l'écran : ce qu'est la reprise, un rang par dépôt à reprendre (quand, son mois, qui l'a déposé, sa pastille), le geste qui les reprend (journal-reprendre)",
-        refus: &[OPERATION],
         acte: Acte::Lit,
         phrase: 0,
         // Le releve des retours et l'import reprennent d'eux-memes les depots attestes (`reprendre_les_depots`).
@@ -92,7 +90,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: "ce qui a été repris, ligne par ligne (la forme de journal-reprise)",
-        refus: &[OPERATION],
         acte: Acte::Ecrit,
         phrase: 0,
         // `journal-reprise` la rend en geste, tant qu'il reste à reprendre.

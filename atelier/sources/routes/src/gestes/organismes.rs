@@ -15,7 +15,7 @@ use crate::fiches::{CaseDeLaFiche, HistoireDUneCase, PartieDeLaFiche};
 use crate::temps::TempsDeLaCase;
 use crate::declaration::{charge, dit, ChampDuType, ChargeDuType};
 
-use crate::catalogue::{Acte, Affiche, Fiche, Refus, ILLISIBLE, OPERATION};
+use crate::catalogue::{Acte, Affiche, Fiche};
 use crate::catalogue::Route;
 use crate::catalogue::{Ecran, Place};
 
@@ -42,8 +42,9 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Rendre l'écran des contrats de la DSN (prévoyance, santé…) d'un mois.",
         charge: &ChargeOrganismes::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "mois, aide (les contrats de quel mois), encarts, rangs (les contrats dont les textes donnent tout : leur période, leurs bénéficiaires), cases (les autres, un par case, sa clé : ses parties à saisir, organisme et libelle ; dessous, sa période, ses bénéficiaires ; ses temps), historique (les valeurs datées de chaque contrat saisi), enregistrer, quand une partie au moins se saisit (la route, la charge, le champ où vont les cases : chacune sous sa clé)",
-        refus: &[OPERATION, ILLISIBLE],
+        rend: "un écran, pour ce mois : les contrats dont les textes donnent tout, puis les autres, une case chacun \
+            (parties : organisme et libelle ; sa période, ses bénéficiaires) ; historique : leurs valeurs datées ; \
+            enregistrer",
         acte: Acte::Lit,
         phrase: 0,
         // La porte de l'écran, sous « Avancé » de la barre.
@@ -55,7 +56,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &CHARGE_ENREGISTRER,
         exemple: r#"{"mois":"2026-11","contrats":{"prevoyance_permanents":{"libelle":"PREVOYANCE","organisme":"P0983"},"sante_permanents":{"libelle":"SANTE","organisme":"P0983"}}}"#,
         rend: "ce que organismes-contrats rend",
-        refus: &[Refus { classe: socle::echec::Classe::Refuse, corriger: "la référence du contrat que la phrase nomme ; rien n'est écrit" }, ILLISIBLE],
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: Ecran::Geste(Place::Configuration(droit::page::PageDeLaConfiguration::Organismes)),

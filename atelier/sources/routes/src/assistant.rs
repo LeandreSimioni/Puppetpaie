@@ -20,7 +20,7 @@ use socle::forme::TexteDit;
 use socle::liste::ListeFermee as _;
 use socle::secret::Secret;
 
-use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Route, FORME, ILLISIBLE, OPERATION};
+use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Route};
 use crate::declaration::{charge, cle, dit};
 use crate::ecran::{AttenteDeLEcran, EcranRendu, EnregistrerLEcran, FilRendu, MessageDuFil, ReponseDuFil};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
@@ -51,7 +51,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: "phrase (d'un geste : ce qu'il vient de faire), encarts, cases (actif, fournisseur, modele, cle, adresse), enregistrer, gestes (retirer la clé)",
-        refus: &[OPERATION, ILLISIBLE],
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Rendu(ICI),
@@ -62,7 +61,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeDesReglages::CHARGE,
         exemple: r#"{"actif":true,"fournisseur":"mistral","modele":"mistral-large-latest"}"#,
         rend: "ce que assistant-reglages rend",
-        refus: &[OPERATION, FORME, ILLISIBLE],
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: Ecran::Geste(ICI),
@@ -73,7 +71,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: "ce que assistant-reglages rend",
-        refus: &[OPERATION, ILLISIBLE],
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: Ecran::Geste(ICI),
@@ -84,7 +81,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: CONVERSATION,
-        refus: &[OPERATION, ILLISIBLE],
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Piece(Place::Assistant),
@@ -95,7 +91,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeDeLaDemande::CHARGE,
         exemple: r#"{"demande":"Où en est la DSN de novembre ?"}"#,
         rend: CONVERSATION,
-        refus: &[OPERATION, FORME, ILLISIBLE],
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Geste(Place::Assistant),
@@ -106,7 +101,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: CONVERSATION,
-        refus: &[OPERATION, ILLISIBLE],
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Geste(Place::Assistant),
@@ -117,14 +111,14 @@ pub const ROUTES: &[Fiche] = &[
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: CONVERSATION,
-        refus: &[OPERATION, ILLISIBLE],
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Geste(Place::Assistant),
     },
 ];
 
-const CONVERSATION: &str = "titre, modele, fermer, encarts, fil (chaque demande et sa réponse), cases (demande), enregistrer (envoyer), gestes (arrêter, nouvelle conversation), attendre (tant qu'il travaille, l'écran se relit)";
+const CONVERSATION: &str = "fil (chaque demande et sa réponse), la case de la demande et ses gestes ; attendre : tant qu'il travaille, la \
+    rappeler";
 
 charge! {
     /// La charge de `assistant-enregistrer`.

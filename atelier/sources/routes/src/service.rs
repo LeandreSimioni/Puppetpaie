@@ -1,5 +1,5 @@
 //! `moteur route` : la demande sur l'entree standard, la reponse de l'enveloppe des routes (`routes::enveloppe::Reponse`)
-//! en une ligne de JSON sur la sortie standard (`--texte` : ce que l'ecran montre, un texte par ligne ; `--chrono` : le geste mesure, sur la sortie
+//! en une ligne de JSON sur la sortie standard (`--texte` : ce que l'ecran montre, une chose par ligne ; `--chrono` : le geste mesure, sur la sortie
 //! d'erreur) ; un refus sort en code 1. Et ce dont les routes
 //! ont besoin pour lire la compagnie (`contexte`).
 
