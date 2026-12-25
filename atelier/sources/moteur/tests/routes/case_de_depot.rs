@@ -73,13 +73,13 @@ fn une_dsn_reelle_previent_et_ne_bloque_pas() {
     let jour = "2026-12-02";
     reussi(&valider_la_carte(&c, le_mois("2026-11"), "FULLER", jour));
     let deposer = |mode: &str, forcer: Value| route(&c, "deposer", json!({"quoi": "dsn", "mois": "2026-11", "mode": mode, "forcer": forcer}), jour);
-    // La paie de FULLER au taux `taux`, revalidee, et la DSN refaite comme a l'ouverture de sa boite.
+    // La paie de FULLER au taux `taux` (sa carte changee, puis « Modifier l'engagement »), et la DSN refaite comme a
+    // l'ouverture de sa boite.
     let payer = |taux: u32| {
         let a = serde_json::to_value(adresse(&c, le_mois("2026-11"), "FULLER", None)).unwrap();
-        reussi(&route(&c, "modifier-engagement", json!({"mois": "2026-11", "engagement": a, "confirme": true}), jour));
         let changement = json!([{"case": "ligne", "valeur": {"geste": "taux", "ligne": 0, "taux": taux}}]);
         reussi(&route(&c, "enregistrer-saisie", json!({"mois": "2026-11", "carte": {"ecrite": a}, "changements": changement}), jour));
-        reussi(&route(&c, "valider-engagement", json!({"mois": "2026-11", "engagement": a}), jour));
+        reussi(&route(&c, "modifier-engagement", json!({"mois": "2026-11", "engagement": a, "confirme": true}), jour));
         reussi(&route(&c, "depot-apercu", json!({"mois": "2026-11"}), jour));
     };
     payer(200);

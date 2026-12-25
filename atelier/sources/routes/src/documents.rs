@@ -1108,7 +1108,7 @@ impl AttenteDesDocuments {
     pub(crate) fn ses_documents(&self) -> String {
         match self {
             AttenteDesDocuments::DesLe(jour) => format!(
-                "sont prévus dès le {}, le dernier jour de son travail en {} (conseil du logiciel : partis avant, ils seraient à refaire si ses jours changent)",
+                "sont prévus dès le {}, le dernier jour de son travail en {} (conseil du logiciel : avant, ses jours peuvent changer)",
                 jour.jj_mm(),
                 jour.mois_civil().nom(Graphie::Accentuee)
             ),

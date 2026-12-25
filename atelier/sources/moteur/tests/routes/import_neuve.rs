@@ -387,7 +387,7 @@ fn le_contrat_d_usage_reimporte_de_puppetpaie_continue_au_mois_suivant() {
     let neuve = json!({"mois": "2026-11", "carte": {"neuve": "cddu_spectacle"}, "changements": [{"case": "salarie", "valeur": "FULLER"}, {"case": "lignes", "valeur": [{"rubrique": "cachet", "quantite": {"cachets": 1}, "taux": 150, "lieu": null, "dates": ["2026-11-25"], "planning": []}]}]});
     assert_eq!(engagements_ecrits(&racine), avant);
     let ecrite = reussi(&route("enregistrer-saisie", neuve)).clone();
-    assert!(reussi(&route("retirer-engagement", json!({"mois": "2026-11", "engagement": ecrite["engagement"], "confirme": true}))).is_object());
+    assert!(reussi(&route("retirer-engagement", json!({"mois": "2026-11", "engagement": ecrite["engagement"], "confirme": null}))).is_object());
 
     // Decembre se paie ici : le contrat s'y reprend avec son numero et ses dates.
     for f in ["entreprise.json", "organismes.json"] {

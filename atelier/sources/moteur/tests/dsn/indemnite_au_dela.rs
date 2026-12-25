@@ -70,8 +70,8 @@ fn une_indemnite_de_licenciement_au_dela_du_du_se_partage() {
     let csg = p["lignes"].as_array().unwrap().iter().find(|l| l["id"] == "csg_ded").unwrap_or_else(|| panic!("la CSG : {}", p));
     let base: Montant = grandeur(csg["base"].as_str().unwrap());
     let salaire = total(p, "brut") - soumise;
-    let garanties = base - soumise - exoneree - salaire.fois_taux(grandeur::<Taux>("98.25")).au_centime();
-    assert!(Montant::ZERO <= garanties && garanties < grandeur("100"), "l'assiette de la CSG n'a en plus que les garanties de l'employeur : {:?} dans {}", garanties, p);
+    let garanties: Montant = p["lignes"].as_array().unwrap().iter().filter(|l| l["id"] == "prevoyance" || l["id"] == "mutuelle").map(|l| grandeur::<Montant>(l["montant_pat"].as_str().unwrap())).sum();
+    assert_eq!(base, soumise + exoneree + salaire.fois_taux(grandeur::<Taux>("98.25")).au_centime() + garanties, "{}", p);
 
     assert_eq!(blocs_52(&dsn, "022"), vec![exoneree + soumise], "{:?}", dsn);
     assert_eq!(blocs_52(&dsn, "055"), vec![exoneree], "{:?}", dsn);
