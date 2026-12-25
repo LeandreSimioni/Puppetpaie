@@ -1454,11 +1454,11 @@ pub(crate) struct LignesDuMois {
 
 /// UNE CARTE DU MOIS SANS LIGNE (`LignesDuMois`), avec son refus, pour elle seule : celle d'un engagement qui ne se lit
 /// pas ou dont la ligne refuse (`engagement::stock::CarteRefusee`), ou celle d'un versement de rappels dont la ligne
-/// refuse (son adresse, s'il est valide, et le refus). Ses gestes ne viennent pas d'elle : la route `saisie`
+/// refuse (son adresse, qui il paie, s'il est valide, et le refus). Ses gestes ne viennent pas d'elle : la route `saisie`
 /// les rend, de son adresse (`mois::gestes_de_l_objet`, `mois::gestes_du_versement`), et son refus ne lui en retire aucun.
 pub(crate) enum LigneRefusee {
     Engagement(engagement::stock::CarteRefusee),
-    Versement { adresse: engagement::stock::AdresseDeLaCarte, gestes: Box<crate::engagement::GestesDeLaCarte>, refus: socle::echec::Echec },
+    Versement { adresse: engagement::stock::AdresseDeLaCarte, qui: String, gestes: Box<crate::engagement::GestesDeLaCarte>, refus: socle::echec::Echec },
 }
 
 impl LigneRefusee {
@@ -2635,7 +2635,7 @@ impl<'a> Moteur<'a> {
             match self.ligne_du_versement(mois, &v, &id, &departs, signee, attentes.get(&v.salarie).cloned()) {
                 Ok(l) => out.lignes.push(l),
                 Err(e) if e.vient_du_disque() => return Err(e),
-                Err(refus) => out.refusees.push(LigneRefusee::Versement { gestes: Box::new(crate::mois::gestes_du_versement(&v, mois, &id)), adresse: id, refus }),
+                Err(refus) => out.refusees.push(LigneRefusee::Versement { qui: format!("{} (contrat n° {})", self.ctx.nomme(&v.salarie), v.numero), gestes: Box::new(crate::mois::gestes_du_versement(&v, mois, &id)), adresse: id, refus }),
             }
         }
         Ok(out)
@@ -4608,10 +4608,10 @@ pub(crate) fn les_deux_etats(ctx: &Contexte, compagnie: &engagement::variables::
         .filter_map(|r| {
             let engagement = r.adresse()?.clone();
             let gestes = r.gestes(mois, &engagement);
-            let qui = match r {
-                LigneRefusee::Engagement(c) if gestes.d_une_fermee() => Some(c.qui(&ctx.lu)),
-                LigneRefusee::Engagement(_) | LigneRefusee::Versement { .. } => None,
-            };
+            let qui = gestes.d_une_fermee().then(|| match r {
+                LigneRefusee::Engagement(c) => c.qui(&ctx.lu),
+                LigneRefusee::Versement { qui, .. } => qui.clone(),
+            });
             Some(LigneOuverte { engagement, validee: gestes.validee(), gestes: gestes.d_une_fermee().then_some(gestes), qui, etats: Err(crate::enveloppe::Refus::de(Some(Route::EtatParEngagement), r.refus().clone())) })
         })
         .collect();
