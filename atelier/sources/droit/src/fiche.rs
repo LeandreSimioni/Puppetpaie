@@ -1759,6 +1759,12 @@ impl CaseARemplir {
         CaseARemplir { dans: Some(dans.into()), ..self }
     }
 
+    /// La meme case, et `autre`, que la meme phrase nomme aussi.
+    pub fn et(mut self, autre: CaseARemplir) -> CaseARemplir {
+        self.autres.push(autre);
+        self
+    }
+
     /// CETTE CASE EST VIDE, ET L'ACTE L'EXIGE : le refus la nomme comme la page la montre (`cases_des_fiches`), dit de qui,
     /// et la porte a part, ou la route mene. La seule fabrique d'un manque de fiche qui n'a pas de phrase a lui.
     #[track_caller]

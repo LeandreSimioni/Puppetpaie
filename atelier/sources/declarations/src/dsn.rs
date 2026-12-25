@@ -2145,7 +2145,7 @@ pub fn statuts_du_contrat(p: &Paie, idcc: Option<&droit::fiche::Idcc>) -> R<(dro
     let m = s.metier_de_la_paie()?.filter(|m| m.au_catalogue().is_some());
     // Ce qui manque quand le catalogue ne dit rien du metier.
     let metier_dit = || match code {
-        Some(c) => format!("son métier ({}) n'est pas au catalogue des métiers, qui les dirait", c),
+        Some(c) => format!("son métier ({}) n'est pas au catalogue des métiers", c),
         None => "la fiche n'a pas de métier (code emploi)".to_string(),
     };
     // Un stagiaire n'a pas de retraite complementaire (40.003 = 99, ecrit par sa nature) : un metier cadre au catalogue ne lui
@@ -2153,12 +2153,14 @@ pub fn statuts_du_contrat(p: &Paie, idcc: Option<&droit::fiche::Idcc>) -> R<(dro
     let stage = p.engagement.nat()?.stage();
     // Ce qui manque se remplit la ou le refus se lit.
     let cle = cle_salarie(p);
-    let de_la_fiche = |case: droit::fiche::CaseSalarie, phrase: String| droit::fiche::CaseARemplir::du_salarie(&cle, &qui_fiche(s, &cle), case).refus(socle::echec::Classe::Manque, phrase);
+    let case_de = |case: droit::fiche::CaseSalarie| droit::fiche::CaseARemplir::du_salarie(&cle, &qui_fiche(s, &cle), case);
+    let (rc_vide, sc_vide) = (|| case_de(droit::fiche::CaseSalarie::StatutCategorielRc), || case_de(droit::fiche::CaseSalarie::StatutConventionnel));
+    const MANQUE: socle::echec::Classe = socle::echec::Classe::Manque;
     let rc = match (droit::emplois::cadre_du_contrat(&s.champs, m.as_ref(), idcc, niveau)?, &m) {
         (Some(rc), _) => rc,
         (None, Some(_)) if stage => Rc::Cadre,
         (None, Some(m)) => {
-            return Err(de_la_fiche(droit::fiche::CaseSalarie::StatutCategorielRc, format!(
+            return Err(rc_vide().refus(MANQUE, format!(
                 "{} : le métier {} est cadre au catalogue, et sa paie s'est calculée non cadre. Dire « Cadre ou non cadre » sur sa \
 fiche ; cadre, refaire sa paie.",
                 qui_contrat(p),
@@ -2166,12 +2168,12 @@ fiche ; cadre, refaire sa paie.",
             )))
         }
         (None, None) => {
-            let aussi = if s.statut_conventionnel.dite().is_none() {
-                " et « Classement conventionnel (DSN) »"
+            let (cases, aussi) = if s.statut_conventionnel.dite().is_none() {
+                (rc_vide().et(sc_vide()), " et « Classement conventionnel (DSN) »")
             } else {
-                ""
+                (rc_vide(), "")
             };
-            return Err(de_la_fiche(droit::fiche::CaseSalarie::StatutCategorielRc, format!(
+            return Err(cases.refus(MANQUE, format!(
                 "{} : {}. Le choisir dans la liste des métiers, ou dire « Cadre ou non cadre »{} sur sa fiche.",
                 qui_contrat(p),
                 metier_dit(),
@@ -2192,7 +2194,7 @@ fiche ; cadre, refaire sa paie.",
             Some(m) => format!("le métier {} ne le dit pas pour le statut {}", m.code, rc),
             None => metier_dit(),
         };
-        return Err(de_la_fiche(droit::fiche::CaseSalarie::StatutConventionnel, format!(
+        return Err(sc_vide().refus(MANQUE, format!(
             "{} : dire « Classement conventionnel (DSN) » sur sa fiche ({}).",
             qui_contrat(p),
             raison
@@ -2200,7 +2202,7 @@ fiche ; cadre, refaire sa paie.",
     };
     // 08 n'est pas un classement que la fiche porte (`StatutConventionnel`) : un cadre n'y a que 03 ou 04.
     if rc == Rc::Cadre && !stage && !matches!(sc, Sc::Cadre03 | Sc::Cadre04) {
-        return Err(de_la_fiche(droit::fiche::CaseSalarie::StatutConventionnel, format!(
+        return Err(sc_vide().et(rc_vide()).refus(MANQUE, format!(
             "{} : sa fiche le dit cadre, et son classement « {} » n'est pas celui d'un cadre : la DSN serait rejetée. Corriger \
 « Classement conventionnel (DSN) » (04, cadre) ou « Cadre ou non cadre » sur sa fiche.",
             qui_contrat(p),

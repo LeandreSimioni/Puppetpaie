@@ -1594,6 +1594,9 @@ fn completer_l_entreprise(ctx: &Contexte, e: &ChampsEntreprise, case: &mut CaseD
             }
             if p.cle == nom(CaseDeLaTaxe::SousFranchise) {
                 p.choix = Some(ChoixDeLaCase::Liste(vec![Choix::de("true", &q.sous), Choix::de("false", &q.dessus)]));
+                if let Some(survol) = &q.survol {
+                    p.aide = Some(survol.clone());
+                }
             }
         }
         case.dit = vec![r.consequence.to_string()];

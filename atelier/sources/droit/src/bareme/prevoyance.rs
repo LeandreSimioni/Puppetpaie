@@ -530,9 +530,10 @@ pub fn cotisation(sal: &SalarieDuContrat, au_mois: &AuMois, cadre: bool, fin: Op
     }
     if reg.contrat_requis == Some(true) && !contrat {
         return Err(CaseARemplir::de_l_entreprise(CasePieceEntreprise::PrevoyancePermanents).refus(Classe::Manque, format!(
-            "La prévoyance des permanents de la convention {} suit le contrat que la compagnie a souscrit ({}) : dire ses taux dans la \
-fiche Employeur, « Prévoyance des permanents ». Ils se lisent sur le contrat ou l'appel de cotisations.",
-            idcc, reg.texte
+            "La convention {} ne fixe pas le taux de la prévoyance des permanents : c'est celui du contrat que la compagnie a souscrit. \
+Dans la fiche Employeur, « Prévoyance des permanents », choisir le régime « Un contrat d'entreprise » et dire ses taux, lus sur \
+le contrat ou l'appel de cotisations.",
+            idcc
         )));
     }
     let (due, _) = ouverture(&reg, sal, au_mois, cadre, fin)?;
