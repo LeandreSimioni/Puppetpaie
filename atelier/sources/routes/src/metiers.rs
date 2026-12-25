@@ -327,7 +327,13 @@ const COCHES: &str = "retenus";
 const CREES: &str = "Métiers créés par la compagnie";
 
 /// A quoi sert la page.
-const CE_QUI_SE_PROPOSE: &str = "Les métiers cochés se proposent dans les fiches et les engagements.";
+const CE_QUI_SE_PROPOSE: &str = "Les métiers cochés se proposent dans les fiches et les engagements. « Intermittent » : en CDD, le métier relève des annexes 8 ou 10 de l'assurance chômage ; « permanent » : il n'en relève pas (1285, art. XII.2 ; 3090, art. 12.2).";
+
+/// Ce que l'ecran dit d'un metier, dans les mots des conventions (« salariés intermittents », « salariés permanents » :
+/// 1285, art. XII.2, KALIARTI000054375135 ; 3090, art. 12.2, KALIARTI000028157441) : une annexe de l'assurance chomage le
+/// range dans la convention de la compagnie (`droit::caisse_conges::range_par_une_annexe`), ou aucune.
+const INTERMITTENT: &str = "Intermittent ou permanent";
+const PERMANENT: &str = "Permanent";
 
 /// Ce que rendent `metiers-catalogue` et `metiers-retenus` : la phrase, et l'ecran des metiers, qui se pose a la place
 /// de celui ou le geste s'est fait (`page_ensuite`).
@@ -387,7 +393,13 @@ fn ecran_des_metiers(ctx: &Contexte, autres: bool, fait: Option<String>) -> R<Me
     }
     let mut cases = Vec::new();
     let mut rangs = Vec::new();
+    let jour = socle::temps::jour_de_paris();
     for (m, conv, retenu) in montres {
+        let metier = match crees.iter().find(|c| c.code == m.code) {
+            Some(c) => c.metier(),
+            None => m.code.metier(&ctx.lu)?,
+        };
+        let dit = droit::caisse_conges::range_par_une_annexe(&metier, idcc, &jour).map(|oui| if oui { INTERMITTENT } else { PERMANENT }.to_string());
         if let Some(cree) = crees.iter().find(|c| c.code == m.code) {
             let pastille = match retenu {
                 true => Pastille::de(EtatDEcran::Fait, "proposé"),
@@ -398,11 +410,8 @@ fn ecran_des_metiers(ctx: &Contexte, autres: bool, fait: Option<String>) -> R<Me
         // Chaque famille montree a ses comptes : la boucle d'avant les a faits sur ces memes metiers.
         let (coches, dans) = par_famille[&m.famille];
         let bloc = format!("{} · {} / {}", m.famille, coches, dans);
-        let case = match conv {
-            true => CaseDeLaFiche::coche(m.code.clone(), m.libelle, String::new(), retenu),
-            false => { let aide = conventions_dites(&m, &noms)?; CaseDeLaFiche::coche(m.code.clone(), m.libelle, aide, retenu) }.disant(vec!["Autre convention".to_string()]),
-        };
-        cases.push(case.dans_le_bloc(&bloc));
+        let aide = if conv { String::new() } else { conventions_dites(&m, &noms)? };
+        cases.push(CaseDeLaFiche::coche(m.code.clone(), m.libelle, aide, retenu).disant(dit.into_iter().collect()).dans_le_bloc(&bloc));
     }
     let encarts = fautes.into_iter().map(|f| Encart::de(EtatDEcran::Refuse, "", f)).collect();
     let montrer = GesteDeRoute::de(Route::MetiersCatalogue, ChargeDesMetiers { code: None, autres_conventions: Some(!autres) }, AUTRES)
