@@ -495,7 +495,7 @@ pub fn certificats(paie: &ContratDuCertificat, premier_numero: Option<NumeroDeCe
                     return Err(erreur(
                         Classe::Illisible,
                         format!(
-                            "Contrat {} à cheval sur le 31 mars : {} cachet(s) dans la période du {} au {}, et aucun taux de cachet n'est écrit -- le brut de chaque période de congés ne se répartit pas sans lui, et le moteur ne l'invente pas. Écrire le taux sur la ligne de cachet de l'engagement.",
+                            "Contrat {} à cheval sur le 31 mars : {} cachet(s) dans la période du {} au {}, et aucun taux de cachet n'est écrit : le brut de chaque période de congés ne se répartit pas sans lui, et le logiciel ne l'invente pas. Écrire le taux sur la ligne de cachet de l'engagement.",
                             nomme(e.numero.as_ref()),
                             nb.dit(),
                             periode.debut().jj_mm_aaaa(),

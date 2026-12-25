@@ -727,7 +727,7 @@ pub fn anciennete_depuis(compagnie: &VariablesDeLaCompagnie, cle: &IdSalarie, de
         if motif.anciennete == Some(droit::permanents::AncienneteDeSuspension::Moitie) {
             retranches = retranches.plus(jours.moitie());
             dit.push(info(format!(
-                "{} : {} ({}) du {} au {} -- {} comptés pour moitié dans l'ancienneté (C. trav. L1225-54).",
+                "{} : {} ({}) du {} au {}, {} comptés pour moitié dans l'ancienneté (C. trav. L1225-54).",
                 cle,
                 libelle,
                 code,
@@ -738,7 +738,7 @@ pub fn anciennete_depuis(compagnie: &VariablesDeLaCompagnie, cle: &IdSalarie, de
         } else {
             retranches = retranches.plus(jours);
             dit.push(avertir(format!(
-                "{} : {} ({}) du {} au {} -- {} NON comptés dans l'ancienneté : aucun texte déposé ne dit comment \
+                "{} : {} ({}) du {} au {}, {} non comptés dans l'ancienneté : aucun texte déposé ne dit comment \
 cette suspension compte (le congé parental seul compte pour moitié, L1225-54). Si la convention ou un accord de la compagnie \
 la compte, à reprendre à la main.",
                 cle,

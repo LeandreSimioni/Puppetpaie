@@ -397,7 +397,7 @@ pub fn a_combler<F: FicheSaisie>(donnees: &F) -> R<Vec<Comble>> {
 const MORCEAUX_NIR: [(usize, usize, &str, &str, &str); 6] = [
     (0, 1, "le sexe", "1 (homme) ou 2 (femme)", "sexe"),
     (1, 3, "l'année de naissance", "00 à 99, les deux derniers chiffres", "annee"),
-    (3, 5, "le mois de naissance", "01 à 12 -- ou 20, 30 à 42, 50 à 99 pour une immatriculation particulière", "mois"),
+    (3, 5, "le mois de naissance", "01 à 12 — ou 20, 30 à 42, 50 à 99 pour une immatriculation particulière", "mois"),
     (5, 7, "le département de naissance", "01 à 99, ou 2A ou 2B", "departement"),
     (7, 10, "la commune de naissance", "001 à 999", "commune"),
     (10, 13, "le numéro d'ordre à l'état civil", "001 à 999", "ordre à l'état civil"),
@@ -451,7 +451,7 @@ fn explication_nir(nir: &str) -> R<Option<String>> {
     }
     if v.starts_with(['7', '8']) {
         return Ok(Some(
-            "le premier chiffre dit le sexe : 1 ou 2. Un numéro provisoire commençant par 7 ou 8 ne se déclare pas -- le cahier technique demande le NIA notifié par l'organisme, qui a la forme d'un NIR ; à défaut de NIR et de NIA, laisser cette case VIDE et renseigner le sexe : le numéro technique temporaire (S21.G00.30.020) se fabrique alors tout seul".into(),
+            "le premier chiffre dit le sexe : 1 ou 2. Un numéro provisoire commençant par 7 ou 8 ne se déclare pas — le cahier technique demande le NIA notifié par l'organisme, qui a la forme d'un NIR ; à défaut de NIR et de NIA, laisser cette case VIDE et renseigner le sexe : le numéro technique temporaire (S21.G00.30.020) se fabrique alors tout seul".into(),
         ));
     }
     if v == "1999999999999" || v == "2999999999999" {
@@ -461,7 +461,7 @@ fn explication_nir(nir: &str) -> R<Option<String>> {
     }
     if v.len() >= 6 && v.chars().rev().take_while(|c| *c == '9').count() >= 6 {
         return Ok(Some(
-            "plus de cinq « 9 » à la suite en fin de numéro : la norme ne l'admet pas (CCH-16). C'est la marque d'un numéro complété au jugé -- il vaut mieux une fiche qui refuse qu'une déclaration qui identifie la mauvaise personne".into(),
+            "plus de cinq « 9 » à la suite en fin de numéro : la norme ne l'admet pas (CCH-16). C'est la marque d'un numéro complété au jugé — il vaut mieux une fiche qui refuse qu'une déclaration qui identifie la mauvaise personne".into(),
         ));
     }
     if crate::formats::mauvaise(crate::ntt::RUBRIQUE_NIR, v)?.is_none() {

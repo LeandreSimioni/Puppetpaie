@@ -552,7 +552,7 @@ fn dire(norme: &Norme, r: RubriqueDeLaNorme, v: &str, pourquoi: &str, libelle: O
         format!("{} n'y {} pas admis", liste.join(", "), if refuses.len() > 1 { "sont" } else { "est" })
     };
     Ok(format!(
-        "    {} : {}{} -- fiche {}, champ {} (la valeur n'est pas recopiée ici : elle est dans la fiche)",
+        "    {} : {}{} — fiche {}, champ {} (la valeur n'est pas recopiée ici : elle est dans la fiche)",
         r,
         pourquoi,
         libelle,

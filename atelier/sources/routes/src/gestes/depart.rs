@@ -638,7 +638,7 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         if p.sans_paie() {
             let contrat = engagement::numeros::numero_dit(p.engagement.numero.as_ref(), "contrat ", "", "un contrat sans numéro");
             avertissements.push(info(format!(
-                "{} : {} en cours, aucun cachet en {} -- la DSN porte le contrat avec un versement à zéro.",
+                "{} : {} en cours, aucun cachet en {} : la DSN porte le contrat avec un versement à zéro.",
                 crate::nom_a_l_ecran(&p.salarie, &p.salarie.id),
                 contrat,
                 mois.libelle(Graphie::Accentuee)
@@ -677,7 +677,7 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
     }
     if paies.is_empty() && regs.is_empty() {
         avertissements.push(info(format!(
-            "Aucun salarié en {} : la DSN part quand même, sans individu (envoi néant) -- une DSN est due chaque mois.",
+            "Aucun salarié en {} : la DSN part quand même, sans individu (envoi néant) : une DSN est due chaque mois.",
             mois.libelle(Graphie::Accentuee)
         )));
     }
@@ -1126,7 +1126,7 @@ pub(crate) fn fabriquer_documents(ctx: &Contexte, compagnie: &VariablesDeLaCompa
                 }
                 if ctx.fiche_de(cle)?.nir.is_none() {
                     faits.avertissements.push(format!(
-                        "{} : certificat Congés Spectacles émis SANS numéro de sécurité sociale -- Audiens ne pourra pas le rattacher.",
+                        "{} : certificat Congés Spectacles émis sans numéro de sécurité sociale : Audiens ne pourra pas le rattacher.",
                         crate::nom_a_l_ecran(&paies[i].salarie, cle)
                     ));
                 }

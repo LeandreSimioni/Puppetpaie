@@ -232,7 +232,7 @@ pub fn calculer(millesime: Annee, donnees: &EntreeOeth, smic: MontantUnitaire) -
     let (Some(effectif), Some(boeth), Some(ecap), Some(source)) = (donnees.effectif_assujettissement, donnees.boeth, donnees.ecap, source) else {
         return Err(socle::echec::cle(
             format!(
-                "{} : il manque des chiffres, ceux que l'Urssaf transmet avant le 15 mars (D5212-5) -- \
+                "{} : il manque des chiffres, ceux que l'Urssaf transmet avant le 15 mars (D5212-5) — \
 effectif d'assujettissement, bénéficiaires employés, effectif ECAP -- et d'où ils viennent. \
 Rien n'est écrit.",
                 ou

@@ -851,7 +851,7 @@ pub fn recapitulatif(embauches: &[Embauche]) -> R<String> {
         ));
         lignes.push(match s.nir.portee() {
             Some(nir) => format!("  NIR {}{}", nir, s.nir_cle.ecrite(&s, droit::fiche::CaseSalarie::NirCle)?),
-            None => "  NIR : aucun -- cette DPAE vaut demande d'immatriculation (formalité IMMA)".to_string(),
+            None => "  NIR : aucun — cette DPAE vaut demande d'immatriculation (formalité IMMA)".to_string(),
         });
         let embauche = e.instant()?;
         lignes.push(format!("  Embauche le {} à {}{}", embauche.jour_de_paris().jj_mm_aaaa(), heure_minute(embauche, "h"), terme));

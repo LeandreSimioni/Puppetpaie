@@ -835,7 +835,7 @@ fn compte_dpae_change(ctx: &Contexte, nom: Option<&str>, prenom: Option<&str>) -
             Some(v) => dits.push((cle, v)),
             None => {
                 return Err(refus(format!(
-                    "Le {} du compte Urssaf manque. Il est celui du compte ouvert sur urssaf.fr pour la DPAE -- pas forcément celui de la personne qui signe. Rien n'a été modifié.",
+                    "Le {} du compte Urssaf manque. Il est celui du compte ouvert sur urssaf.fr pour la DPAE : pas forcément celui de la personne qui signe. Rien n'a été modifié.",
                     cle
                 )))
             }

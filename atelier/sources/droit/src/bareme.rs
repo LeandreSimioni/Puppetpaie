@@ -2122,7 +2122,7 @@ pub fn bareme_retraite_t1(bar: Pile, ent: &ChampsEntreprise, sal: &SalarieDuCont
             return Err(socle::refus!(
                 "Fiche Employeur : l'adhésion à {} ne donne son taux de \
 retraite ({} %) qu'aux adhérents d'avant le {}. Renseigner \
-« Adhérente depuis le » -- le logiciel ne le devine pas.",
+« Adhérente depuis le » : le logiciel ne le devine pas.",
                 couche.libelle,
                 socle::grandeurs::ecrit::texte::dit(courte(taux)),
                 avant.jj_mm_aaaa()

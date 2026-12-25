@@ -192,7 +192,7 @@ fn ligne_ecrite(l: &str) -> (Option<RubriqueDeLaNorme>, String) {
 #[track_caller]
 fn absente(rubrique: RubriqueDeLaNorme) -> socle::echec::Echec {
     refus!(
-        "{} : valeur absente. Une rubrique DSN sans valeur ne s'écrit pas -- et surtout pas avec le mot None.",
+        "{} : valeur absente. Une rubrique DSN sans valeur ne s'écrit pas — et surtout pas avec le mot None.",
         rubrique
     )
 }
@@ -1762,7 +1762,7 @@ fiche de paramétrage Audiens, groupes << PERMANENT SVP SANTE >>, `organismes-ba
     );
     if bareme::alsace_moselle(ent, &p.salarie) && !options.regime_local {
         return Err(refus!(
-            "{} : ses options sont du régime général (GE), et ce salarié relève du régime local d'Alsace-Moselle -- le code \
+            "{} : ses options sont du régime général (GE), et ce salarié relève du régime local d'Alsace-Moselle — le code \
 de son option n'est dans aucune fiche de paramétrage du dépôt. Il se lit sur la fiche de paramétrage Audiens de la \
 compagnie ; rien n'est déclaré.",
             lieu
@@ -1775,7 +1775,7 @@ compagnie ; rien n'est déclaré.",
     let (Some(choix), Some(codes)) = (choix, niveau.and_then(|niveau| options.niveaux.get(niveau))) else {
         return Err(socle::echec::a_la_cle(
             &format!(
-                "{} : elle se lit sur la fiche du salarié (son niveau, son conjoint, ses enfants), d'après son bulletin d'adhésion -- la même fiche que sa cotisation. Rien n'est déclaré.",
+                "{} : elle se lit sur la fiche du salarié (son niveau, son conjoint, ses enfants), d'après son bulletin d'adhésion — la même fiche que sa cotisation. Rien n'est déclaré.",
                 lieu
             ),
             "sante_svp",
