@@ -88,12 +88,11 @@ pub const ROUTES: &[Fiche] = &[
             a_completer (ce qui lui manque ; redire : le geste qui le demande) ; contrat_dit ; avertissements et \
             informations ; aides_de_ligne.\n      carte : cases (place : base, avance ou imprevu ; prerempli : ce que \
             le moteur prend quand elle est vide), lignes, d_une_fiche (les cases d'une fiche qui se saisissent ici), \
-            gestes_des_lignes (le changement à ajouter à ceux d'enregistrer-saisie), lignes_neuves (ce qu'une ligne \
-            neuve de chaque rubrique prend).\n      Une ligne : quantite, montant, taux_pris (le tarif de la \
+            gestes_des_lignes (le changement à ajouter à ceux d'enregistrer-saisie).\n      Une ligne : quantite, montant, taux_pris (le tarif de la \
             convention, sa case vide), taux_ecrit, a_remplir (ses clés obligatoires vides), ailleurs (ses jours qui \
             se paient sur la carte d'un autre mois), posees (ce que le moteur ajoute : les majorations), par_jour \
             (son détail ; details : [son rang] le rend entier, tetes, jours et pied).\n      brouillon : celui d'une \
-            carte validée qu'on modifie. propose : la rubrique d'une ligne neuve.\n      Le mois : total_net, \
+            carte validée qu'on modifie. propose : la liste des rubriques d'une ligne.\n      Le mois : total_net, \
             total_cout, par_salarie, gestes ; avec engagement : carte, à leur place (engagement, gestes, etats ou refus)",
         acte: Acte::Lit,
         phrase: 0,
@@ -2097,19 +2096,18 @@ fn brouillon_et_qui(ctx: &Contexte, mois: Mois, id: &AdresseDeLaCarte) -> R<(Bro
     Ok((b, qui, o))
 }
 
-/// CE QUE LA CARTE D'UN ENGAGEMENT PROPOSE (`engagement::proposees::Proposees`) : la rubrique d'une ligne neuve
-/// (`par_defaut`), et la liste ou la rubrique d'une ligne se choisit (`liste`, `liste::ListeLongue::Rubriques` :
+/// CE QUE LA CARTE D'UN ENGAGEMENT PROPOSE (`engagement::proposees::Proposees`) : la liste ou la rubrique d'une ligne se
+/// choisit (`liste`, `liste::ListeLongue::Rubriques` :
 /// celles que la carte cite en tete, puis les autres), que la route `liste` rend quand on l'ouvre.
 #[derive(Debug, Clone, serde::Serialize)]
 pub(crate) struct Propose {
-    par_defaut: Option<droit::catalogue::CodeDeRubrique>,
     liste: crate::liste::ListeLongue,
 }
 
 impl Propose {
     /// Ce que `p` propose, a `jour`.
     fn de(p: engagement::proposees::Proposees, jour: &socle::date::Jour) -> Propose {
-        Propose { par_defaut: p.par_defaut, liste: crate::liste::ListeLongue::Rubriques { jour: *jour, citees: p.citees } }
+        Propose { liste: crate::liste::ListeLongue::Rubriques { jour: *jour, citees: p.citees } }
     }
 }
 
@@ -3178,10 +3176,6 @@ fn choix_de_la_case(ctx: &Contexte, c: &SaisieCarte, k: engagement::saisie::Cham
 pub(crate) struct CarteRendue {
     #[serde(flatten)]
     dessin: CasesDeLaCarte,
-    /// Ce qu'une ligne neuve de chaque rubrique prend, sous son code (`lignes_preremplies`) : une ligne de cachet, le taux
-    /// du cachet du mois ou du dossier ; une ligne d'heures, celui de la derniere heure ; un abonnement de transport, la
-    /// part obligatoire.
-    lignes_neuves: LignesPreremplies,
     /// Le bloc de la fin (les cases `imprevu`) s'ouvre de lui-meme : une de ses cases est dite
     /// (`engagement::carte::CarteValide::fin_ouverte`) ; sinon il s'ouvre par la porte « Imprévu… ».
     fin_ouverte: bool,
@@ -4435,10 +4429,10 @@ impl Prerempli {
     }
 }
 
-/// Ce qu'une ligne neuve de chaque rubrique prend, sous son code (`CarteRendue::lignes_neuves`).
+/// Ce qu'une ligne neuve de chaque rubrique prend, sous son code (`ligne_neuve`).
 pub(crate) type LignesPreremplies = BTreeMap<droit::catalogue::CodeDeRubrique, LignePreremplie>;
 
-/// Ce qu'une ligne neuve d'une rubrique prend (`CarteRendue::lignes_neuves`), sous la cle de la ligne : son taux (une ligne de
+/// Ce qu'une ligne neuve d'une rubrique prend (`ligne_neuve`), sous la cle de la ligne : son taux (une ligne de
 /// cachet ou d'heures de travail), ou son pourcentage (`taux_majoration` : celui que la convention fixe, seul, au metier de la carte,
 /// `pourcentages_du_metier`). Chacun ne s'ecrit que dit.
 #[derive(Debug, Clone, Default, Serialize)]
@@ -4468,16 +4462,11 @@ fn avec_les_pourcentages(ctx: &Contexte, lignes: &LignesPreremplies, e: &SaisieC
     Ok(out)
 }
 
-/// `avec_les_pourcentages`, qui ne ferme rien : ce qui ne se lit pas va a `fautes` (`ou_vide`), et la ligne neuve prend
-/// ce que le mois pre-remplit.
-fn lignes_du_metier(ctx: &Contexte, lignes: LignesPreremplies, e: &SaisieCarte, code: Option<&droit::emplois::CodeEmploi>, mois: Mois, fautes: &mut Vec<String>) -> LignesPreremplies {
-    match avec_les_pourcentages(ctx, &lignes, e, code, mois) {
-        Ok(l) => l,
-        Err(e) => {
-            fautes.push(e.phrase);
-            lignes
-        }
-    }
+/// CE QUI EMPECHE UNE LIGNE NEUVE DE LA CARTE `e` DE SE PRE-REMPLIR (`ligne_neuve`) : ce qui ne se lit pas du mois
+/// (`lignes`) ou de la convention (`avec_les_pourcentages`) va a `fautes`, et ne ferme rien.
+fn lignes_qui_ne_se_preremplissent_pas(ctx: &Contexte, lignes: &R<LignesPreremplies>, e: &SaisieCarte, code: Option<&droit::emplois::CodeEmploi>, mois: Mois, fautes: &mut Vec<String>) {
+    fautes.extend(lignes.as_ref().err().map(|m| m.phrase.clone()));
+    fautes.extend(avec_les_pourcentages(ctx, &LignesPreremplies::new(), e, code, mois).err().map(|m| m.phrase));
 }
 
 /// LE TAUX D'UNE LIGNE DE CACHET NEUVE, un pre-remplissage : celui du dernier cachet du mois `data`, sinon le dernier
@@ -4513,7 +4502,7 @@ pub(crate) fn lignes_preremplies(ctx: &Contexte, data: &VueDuMois) -> R<LignesPr
 
 /// CE QU'UNE LIGNE NEUVE DE LA RUBRIQUE `code` PREND SUR LA CARTE `c` DE `mois` (`engagement::carte::LignesNeuves` :
 /// « + une ligne », une ligne qui change de rubrique) : la ligne neuve de sa rubrique (`LigneDonnee::neuve`), et dans ses
-/// cases ce que la carte en montre (`CarteRendue::lignes_neuves` : le taux du cachet du mois valide, sans descendre sous le
+/// cases ce qui la pre-remplit (`lignes_preremplies` : le taux du cachet du mois valide, sans descendre sous le
 /// minimum de la convention (`minimum_d_une_ligne_neuve`), le pourcentage que la
 /// convention fixe a son metier, celui de la carte, sinon celui de la fiche de son salarie), lu comme l'ecran le lit. Un
 /// pre-remplissage ne refuse jamais l'ecriture : ce qui ne se lit pas laisse sa case vide, et la carte rendue dit
@@ -4626,8 +4615,6 @@ struct CeQueLeMoteurSait<'a> {
     temps: R<Option<droit::natures::ModaliteDuTempsDeTravail>>,
     /// Son pre-remplissage, chaque case le sien : un qui ne se lit pas laisse sa case vide (`ou_vide`).
     prerempli: Prerempli,
-    /// Ce qu'une ligne neuve prend sur elle (`lignes_du_metier`).
-    lignes_neuves: LignesPreremplies,
     /// Pourquoi une case ne se pre-remplit pas : la `faute` de la carte le dit, et aucune case ne se ferme pour lui.
     ne_se_preremplit: Vec<String>,
     /// La paie que la carte calcule ; `None` : elle ne se calcule pas (elle est a completer).
@@ -4642,17 +4629,6 @@ fn ou_vide<T>(r: R<Option<T>>, fautes: &mut Vec<String>) -> Option<T> {
         Err(e) => {
             fautes.push(e.phrase);
             None
-        }
-    }
-}
-
-/// Ce qu'une ligne neuve prend, pour une carte (`ou_vide`) : rien quand il ne se lit pas, et sa raison va a `fautes`.
-fn lignes_ou_vide(lignes: &R<LignesPreremplies>, fautes: &mut Vec<String>) -> LignesPreremplies {
-    match lignes {
-        Ok(l) => l.clone(),
-        Err(e) => {
-            fautes.push(e.phrase.clone());
-            BTreeMap::new()
         }
     }
 }
@@ -4707,9 +4683,9 @@ fn dernier_contrat_illisible(ctx: &Contexte, mois: Mois, id: &AdresseDeLaCarte, 
 fn carte_rendue(ctx: &Contexte, cartes: &[SaisieCarte], rang: RangDansLeMois, mois: Mois, sait: CeQueLeMoteurSait) -> R<CarteRendue> {
     let e = rang.dans(cartes).ok_or_else(|| erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Une carte de l'écran n'est pas dans son mois.")))?;
     let Some(n) = e.nature else {
-        return Ok(CarteRendue { dessin: CasesDeLaCarte::de(ctx, mois, e)?, lignes_neuves: LignesPreremplies::new(), fin_ouverte: false, lignes: Vec::new(), d_une_fiche: Vec::new(), faute: None });
+        return Ok(CarteRendue { dessin: CasesDeLaCarte::de(ctx, mois, e)?, fin_ouverte: false, lignes: Vec::new(), d_une_fiche: Vec::new(), faute: None });
     };
-    let CeQueLeMoteurSait { contrat, rupture, temps, prerempli, lignes_neuves, mut ne_se_preremplit, paie } = sait;
+    let CeQueLeMoteurSait { contrat, rupture, temps, prerempli, mut ne_se_preremplit, paie } = sait;
     // Des lignes qui ne se rendent pas ne ferment pas la carte : elle le dit (`faute`), ses lignes restent leurs cases.
     // Chacune rend toujours les cases qu'elle demande, a son pied (`lignes_qui_demandent`).
     let lignes = match lignes_rendues(ctx, cartes, rang, mois, paie, None)? {
@@ -4757,7 +4733,6 @@ fn carte_rendue(ctx: &Contexte, cartes: &[SaisieCarte], rang: RangDansLeMois, mo
             CarteRendue {
                 fin_ouverte: engagement::carte::CarteValide::fin_ouverte(n, &cases, e),
                 dessin: CasesDeLaCarte::ouvertes(ctx, mois, e, &cases, choix, metiers, &prerempli)?,
-                lignes_neuves,
                 lignes,
                 d_une_fiche,
                 faute: dite(None),
@@ -4768,7 +4743,6 @@ fn carte_rendue(ctx: &Contexte, cartes: &[SaisieCarte], rang: RangDansLeMois, mo
             let prerempli = prerempli.avec_la_precarite(e, &cases).avec_le_salaire_reconstitue(e, &cases);
             CarteRendue {
                 dessin: CasesDeLaCarte::ouvertes(ctx, mois, e, &cases, ChoixDeLaCarte::new(), metiers, &prerempli)?,
-                lignes_neuves,
                 fin_ouverte: false,
                 lignes,
                 d_une_fiche,
@@ -5186,11 +5160,10 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, rang: RangDansLeMois, id: &Adre
         metier: ou_vide(metier_propose(brut, Some(&s.fiche)), f),
         ..Prerempli::default()
     };
-    let du_mois = lignes_ou_vide(lignes, f);
     let metier = brut.metier.clone().or(prerempli.metier.clone());
-    let lignes_neuves = lignes_du_metier(ctx, du_mois, brut, metier.as_ref(), data.mois, f);
+    lignes_qui_ne_se_preremplissent_pas(ctx, lignes, brut, metier.as_ref(), data.mois, f);
     dernier_contrat_illisible(ctx, data.mois, id, brut, &mut ne_se_preremplit)?;
-    let sait = CeQueLeMoteurSait { contrat: contrat_appelle(ctx, e, &nat), rupture: &rupture, temps: temps(), prerempli, lignes_neuves, ne_se_preremplit, paie: Some(p) };
+    let sait = CeQueLeMoteurSait { contrat: contrat_appelle(ctx, e, &nat), rupture: &rupture, temps: temps(), prerempli, ne_se_preremplit, paie: Some(p) };
     let carte = carte_rendue(ctx, &data.engagements, rang, data.mois, sait)?;
     let rupture = FinDuContrat::de(rupture);
     Ok(VuePaie {
@@ -5275,7 +5248,6 @@ fn carte_du_versement(ctx: &Contexte, v: &engagement::etats::CarteDeVersement, c
     let prerempli = Prerempli { date_paiement: if carte.date_paiement.is_none() { paie.and_then(|p| p.engagement.date_paiement) } else { None }, ..Prerempli::default() };
     Ok(CarteRendue {
         dessin: CasesDeLaCarte::du_versement(ctx, carte, &prerempli)?,
-        lignes_neuves: LignesPreremplies::new(),
         fin_ouverte: false,
         lignes,
         d_une_fiche: Vec::new(),
@@ -6007,11 +5979,10 @@ fn apercu_des_paies(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &V
                     metier: ou_vide(metier_propose(e, fiche_de_la_carte(ctx, e)), f),
                     ..Prerempli::default()
                 };
-                let du_mois = lignes_ou_vide(lignes, f);
                 let metier = e.metier.clone().or(prerempli.metier.clone());
-                let lignes_neuves = lignes_du_metier(ctx, du_mois, e, metier.as_ref(), mois, f);
+                lignes_qui_ne_se_preremplissent_pas(ctx, lignes, e, metier.as_ref(), mois, f);
                 dernier_contrat_illisible(ctx, mois, id, e, &mut ne_se_preremplit)?;
-                let sait = CeQueLeMoteurSait { contrat: contrat_appelle_en_saisie(ctx, e, mois), rupture: &rupture, temps: Ok(None), prerempli, lignes_neuves, ne_se_preremplit, paie: None };
+                let sait = CeQueLeMoteurSait { contrat: contrat_appelle_en_saisie(ctx, e, mois), rupture: &rupture, temps: Ok(None), prerempli, ne_se_preremplit, paie: None };
                 let carte = carte_rendue(ctx, cartes, rang, mois, sait)?;
                 r.paies.push(Some(PaieVue::ACompleter(PaieACompleter {
                     carte,

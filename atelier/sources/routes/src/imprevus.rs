@@ -594,6 +594,8 @@ pub(crate) struct SaisieDUnImprevu {
     boite: crate::ecran::EcranEnBoite<crate::ecran::EcranRendu<ChargeDeLaSaisie, &'static str>>,
 }
 
+impl Dite for SaisieDUnImprevu {}
+
 impl SaisieDUnImprevu {
     /// La boite titree `titre`, de ces cases, disant `dit`, enregistree par `route` avec la charge que `salarie` et `contrat`
     /// remplissent deja, et qui exige les siennes ; sans geste quand le salarie ne se lit pas (`salarie_illisible`) ou qu'aucun contrat ne couvre
@@ -3309,36 +3311,28 @@ contredit le signalement.",
 }
 
 /// UNE FIN DE CONTRAT QUI SE SIGNALE, telle que la colonne du mois et les rappels la lisent : l'engagement (`salarie`,
-/// `numero`, `motif_rupture`, `preavis`, tels que la saisie les ecrit, et la periode de son contrat, `contrat_fini`), sa
+/// `numero`, tels que la saisie les ecrit, et la periode de son contrat, `contrat_fini`), sa
 /// nature, ce qui manque pour la signaler (`a_saisir`, et ce que l'ecran en dit : `avant_signaler` ; le geste qui mene a chaque case : `FinLue::la_dire`), son
 /// obligation (`obligations::de_la_fin`), sa pastille, son contrat en clair (`contrat_dit`), son rang parmi ce qui est
-/// du (`rang`) et ses gestes, le nom de son salarie (`qui`, le titre de la boite de ses gestes) ; la route
+/// du (`rang`) et ses gestes ; la route
 /// `fins-de-contrat` y ajoute qui, quoi et quand (`qui_dit`).
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone)]
 pub(crate) struct FinLue {
     pub salarie: IdSalarie,
-    qui: String,
     pub mois: Mois,
     pub contrat: Periode,
     /// La carte du contrat dans l'ecran de son mois, ou mene le geste d'une case qui manque (`la_dire`).
-    #[serde(skip)]
     carte: engagement::stock::AdresseDeLaCarte,
     pub en_retard: bool,
     pub numero: Option<NumeroContrat>,
     /// Le libelle de sa nature de contrat.
-    #[serde(rename = "nature")]
     libelle_nature: String,
-    motif_rupture: Option<droit::natures::MotifDeRupture>,
-    preavis: Option<Preavis>,
     pub a_saisir: Vec<Manque>,
     pub du: bool,
     pastille: Pastille,
-    #[serde(serialize_with = "crate::obligations::ecrite_en_ligne")]
     pub obligation: crate::obligations::Obligation,
-    #[serde(skip_serializing_if = "Option::is_none")]
     qui_dit: Option<String>,
     contrat_dit: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
     avant_signaler: Option<&'static str>,
     rang: String,
     gestes: Vec<GesteDEcheance>,
@@ -3367,23 +3361,20 @@ impl FinLue {
 /// ne sait ni si elle finit ce mois-ci, ni si elle se signale. Elle ne porte que ce qu'il faut corriger (`a_corriger`)
 /// et ou (la carte de son `mois`, son `numero`) ; aucun acte ne se propose sur elle. La route `fins-de-contrat` y ajoute
 /// sa phrase (`qui_dit`).
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone)]
 pub(crate) struct FinACorriger {
     pub mois: Mois,
-    #[serde(skip_serializing_if = "Option::is_none")]
     salarie: Option<IdSalarie>,
     numero: Option<NumeroContrat>,
     a_corriger: Manque,
     pastille: Pastille,
-    #[serde(skip_serializing_if = "Option::is_none")]
     qui_dit: Option<String>,
     rang: &'static str,
 }
 
 /// UNE FIN DE LA LISTE DES FINS A SIGNALER : lue (`FinLue`, son salarie et son contrat dits), ou sur une carte a corriger
 /// (`FinACorriger`), qui reste listee, seule, et ne ferme ni la liste, ni les rappels, ni l'horloge.
-#[derive(Debug, Clone, Serialize)]
-#[serde(tag = "lecture", rename_all = "snake_case")]
+#[derive(Debug, Clone)]
 pub(crate) enum FinASignaler {
     Lue(FinLue),
     ACorriger(FinACorriger),
@@ -3483,15 +3474,12 @@ pub(crate) fn fins_a_signaler(ctx: &Contexte, mois: Mois, aujourdhui: Jour) -> R
         let avant_signaler = if incomplet { Some(crate::ouverture::phrases::A_DIRE_AVANT_SIGNALER) } else { None };
         let mut fin = FinLue {
             carte: adresses[i].clone(),
-            qui: ctx.nomme(&salarie),
             salarie,
             mois,
             contrat,
             en_retard,
             numero: e.numero.clone(),
             libelle_nature: nat.libelle.clone(),
-            motif_rupture: e.motif_rupture,
-            preavis: e.preavis.clone(),
             a_saisir,
             du,
             pastille,

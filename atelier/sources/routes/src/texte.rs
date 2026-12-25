@@ -87,9 +87,9 @@ fn sous_sa_cle(cle: &str, v: &Arbre) -> String {
 /// CE QUI SE RENVOIE TEL QUEL (l'adresse d'une carte, une quantite) : des valeurs sous leurs cles, sans une phrase.
 fn se_renvoie(v: &Arbre) -> bool {
     match v {
-        Arbre::Table(t) => t.iter().all(|(k, v)| k != "ok" && se_renvoie(v)),
+        Arbre::Table(t) => t.iter().all(|(k, v)| k != "ok" && k != "couleur" && se_renvoie(v)),
         Arbre::Texte(t) => !se_dit(t),
-        Arbre::Liste(_) => false,
+        Arbre::Liste(l) => l.iter().all(se_renvoie),
         Arbre::Nul | Arbre::Booleen(_) | Arbre::Nombre(_) => true,
     }
 }

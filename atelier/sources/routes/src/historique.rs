@@ -47,7 +47,7 @@ pub const ROUTES: &[Fiche] = &[
         ..lecture(
             Route::Exercices,
             "Lister les années : leurs DSN, leur clôture, leur export comptable.",
-            "exercices (chacune : DSN, clôture, export ; actions : l'export compta, comme une action des étapes ; gestes : clôturer une année ouverte, rouvrir une année close) et exercices_dit (aucune année), dossier des archives et dossier_dit (son bouton)",
+            "exercices (chacune : DSN, clôture, export ; actions : l'export compta, comme une action des étapes ; gestes : clôturer une année ouverte, rouvrir une année close) et exercices_dit (aucune année), dossier des archives",
         )
     },
     lecture(Route::Regularisations, "Lister les corrections à porter et portées, par mois d'origine.", "titre (s'il y a des corrections), les corrections, mois par mois (chacun son titre)"),
@@ -549,7 +549,7 @@ fn cloture(ctx: &Contexte, c: crate::gestes::exercice_ecrit::ChargeCloture) -> R
 }
 
 /// Ce que rend `exercices` : chaque annee (`exercices_dit` quand il n'y en a
-/// aucune), et le dossier des archives, avec ce que dit le bouton qui l'ouvre (`dossier_dit`).
+/// aucune), et le dossier des archives.
 #[derive(Debug, serde::Serialize)]
 struct ExercicesDits {
     exercices: Vec<ExerciceDit>,
@@ -557,10 +557,9 @@ struct ExercicesDits {
     exercices_dit: Option<&'static str>,
     #[serde(serialize_with = "socle::fichiers::ecrire_chemin")]
     dossier: std::path::PathBuf,
-    dossier_dit: &'static str,
 }
 
-/// Une annee connue du dossier : ses mois, ses DSN acceptees, sa cloture, son export compta, sa pastille, sa ligne, et
+/// Une annee connue du dossier : ses mois, sa cloture, son export compta, sa pastille, sa ligne, et
 /// ce qu'on peut faire d'elle : la boite de l'export compta (`actions`, comme les actions des etapes et des rappels) ;
 /// ouverte, la clore (`gestes` : sa boite, `exercice_ecrit::geste_de_cloture`) ; close, la rouvrir (la route appelee
 /// telle quelle).
@@ -569,7 +568,6 @@ struct ExerciceDit {
     infos_dit: String,
     annee: socle::mois::Annee,
     mois: Vec<socle::mois::Mois>,
-    dsn_acceptees: Vec<socle::mois::Mois>,
     clos: Option<documents::sorties_du_mois::ExerciceNote>,
     pastille: socle::ecran::Pastille,
     export: Option<ExportDeLAnnee>,
@@ -598,7 +596,6 @@ fn exercices_route(ctx: &Contexte) -> R<ExercicesDits> {
         exercices_dit: exercices.is_empty().then_some(AUCUNE_ANNEE),
         exercices,
         dossier: documents::DossierHorsDuMois::Exercices.sous(&ctx.racine),
-        dossier_dit: DOSSIER_DES_ARCHIVES,
     })
 }
 
@@ -644,7 +641,6 @@ fn etat_exercices(ctx: &Contexte) -> R<Vec<ExerciceDit>> {
             infos_dit,
             annee: a,
             mois,
-            dsn_acceptees: acceptees,
             clos: note.cloned(),
             // Sa pastille : close, faite ; ouverte, une information (une annee se clot quand la compagnie le veut).
             pastille: if note.is_some() { socle::ecran::Pastille::de(socle::ecran::EtatDEcran::Fait, "clos") } else { socle::ecran::Pastille::de(socle::ecran::EtatDEcran::Information, "ouvert") },

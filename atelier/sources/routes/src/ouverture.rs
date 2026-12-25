@@ -1595,7 +1595,6 @@ pub(crate) struct Version {
     prete: Option<compagnie::maj::VersionDuLogiciel>,
     calcul: Option<String>,
     exigee: Option<String>,
-    signee: bool,
     avant: Option<compagnie::maj::VersionDuLogiciel>,
 }
 
@@ -1620,8 +1619,6 @@ pub(crate) fn version() -> R<Version> {
         prete,
         calcul,
         exigee,
-        // La cle publique de l'editeur est ecrite dans le moteur (`maj::CLE_PUBLIQUE`) : toujours posee.
-        signee: true,
         avant,
     })
 }

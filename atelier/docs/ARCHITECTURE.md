@@ -459,7 +459,7 @@ on l'ouvre (les fiches, les métiers, les motifs de la fin). **Le seul pré-remp
 est le `prerempli` de chaque case (`routes::mois::Prerempli`) : ce que le moteur prend pour une case que la carte ne dit pas (le
 jour du versement, le métier que la paie applique, la fin d'un contrat aux
 cachets qui se rompt), et ce qu'une
-ligne neuve prend (`lignes_neuves`, sous le code de sa rubrique : le taux du cachet, celui du dernier cachet du mois, sinon le
+ligne neuve prend (`routes::mois::ligne_neuve` : le taux du cachet, celui du dernier cachet du mois, sinon le
 dernier saisi du dossier, lu une fois par geste : `disque::forme::une_fois_par_geste`) . La page le montre, il ne s'écrit pas tant qu'on ne le change
 pas ; un oui-non pré-rempli se change dans les deux sens, et y revenir
 n'écrit rien ; un choix pré-rempli (le métier) le montre dans sa case vide, et choisir une valeur de la liste l'écrit,

@@ -152,14 +152,13 @@ impl Serialize for ALaPage<'_> {
     }
 }
 
-/// `etat-du-mois` tel que la page le recoit : le bilan, si le mot de passe du logiciel est pose, et ce qui part en fond de
+/// `etat-du-mois` tel que la page le recoit : le bilan, et ce qui part en fond de
 /// ce mois (`envois` : en cours, parti, ou echoue avec le geste qui le refait ; la fenetre seule en fait partir, la ligne
 /// de commande va au bout avant de rendre).
 #[derive(Serialize)]
 struct DuMois<'a> {
     #[serde(flatten)]
     bilan: std::borrow::Cow<'a, Bilan>,
-    mot_de_passe_pose: bool,
     envois: Vec<crate::envois_en_fond::EnvoiDit>,
 }
 
@@ -167,18 +166,16 @@ impl Dite for DuMois<'_> {}
 
 /// Le mois tel que la page le lit : les envois de ce mois en cours se disent a la place des gestes de leur etape
 /// (`LesDeuxEtats::bilan`) ; les deux etats n'en changent pas.
-fn du_mois<'a>(racine: &Path, etats: &'a crate::etapes::LesDeuxEtats, envois: crate::envois_en_fond::EnvoisDuMois) -> R<DuMois<'a>> {
-    let pose = compagnie::coffre::Coffre::du_poste(racine)
-        .ouverture_exigee()?;
+fn du_mois<'a>(etats: &'a crate::etapes::LesDeuxEtats, envois: crate::envois_en_fond::EnvoisDuMois) -> R<DuMois<'a>> {
     let bilan = etats.bilan(&envois)?;
-    Ok(DuMois { bilan, mot_de_passe_pose: pose, envois: envois.dits })
+    Ok(DuMois { bilan, envois: envois.dits })
 }
 
 /// LES ETAPES DE `mois` TELLES QU'`etat-du-mois` LES REND, ou son refus a leur place : ce que l'ecriture d'une carte
 /// (`enregistrer-saisie`) rend avec elle, pour que la page les peigne sans relire le mois.
 pub(crate) fn etapes_du_mois(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: Mois) -> Reponse {
     let lu = crate::etapes::les_deux_etats(ctx, compagnie, mois).and_then(|etats| {
-        let dit = du_mois(&ctx.racine, &etats, crate::envois_en_fond::EnvoisDuMois::de(&ctx.racine, mois))?;
+        let dit = du_mois(&etats, crate::envois_en_fond::EnvoisDuMois::de(&ctx.racine, mois))?;
         en_json(dit)
     });
     Reponse::de(Route::EtatDuMois, lu)
@@ -260,7 +257,7 @@ impl EtatDuMois {
             Ok(etats) => {
                 let envois = crate::envois_en_fond::EnvoisDuMois::de(racine, self.mois);
                 lectures.insert(Route::EtatParEngagement.nom(), ALaPage::Faite(Reponse::de(Route::EtatParEngagement, etats.par_engagement(&envois, &self.paies_fermees).and_then(en_json))));
-                lectures.insert(Route::EtatDuMois.nom(), ALaPage::Faite(Reponse::de(Route::EtatDuMois, du_mois(racine, etats, envois).and_then(en_json))));
+                lectures.insert(Route::EtatDuMois.nom(), ALaPage::Faite(Reponse::de(Route::EtatDuMois, du_mois(etats, envois).and_then(en_json))));
             }
             Err(e) => {
                 for route in [Route::EtatParEngagement, Route::EtatDuMois] {
@@ -402,7 +399,7 @@ pub fn route(o: &Options, porte: &Porte, charge: &Charge) -> R<Rendu> {
         Route::EtatDuMois => {
             let ChargeMois { mois } = charge.lire()?;
             let etats = crate::etapes::les_deux_etats(porte.ctx, &engagement::variables::variables_de_la_compagnie(&porte.ctx.lu), mois)?;
-            let dit:DuMois = du_mois(&porte.ctx.racine, &etats, crate::envois_en_fond::EnvoisDuMois::de(&porte.ctx.racine, mois))?;
+            let dit:DuMois = du_mois(&etats, crate::envois_en_fond::EnvoisDuMois::de(&porte.ctx.racine, mois))?;
             en_json(dit)
         }
         Route::Mois => {
