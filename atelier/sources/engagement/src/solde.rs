@@ -102,7 +102,8 @@ fn profil(ctx: &Contexte, e: &Carte, emploi: &EmploiEngagement) -> R<clauses::Pr
 /// licenciement et la mise a la retraite refusent en nommant la case.
 fn annexe_dite(prof: &clauses::Profil) -> R<()> {
     match &prof.annexe_a_dire {
-        Some(pourquoi) => Err(socle::echec::cle(format!("Le calcul de l'indemnité a besoin de l'annexe de la convention : {}.", pourquoi), "annexe_convention")),
+        Some(pourquoi) => Err(droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::AnnexeConvention)
+            .refus(socle::echec::Classe::Manque, format!("Le calcul de l'indemnité a besoin de l'annexe de la convention : {}.", pourquoi))),
         None => Ok(()),
     }
 }

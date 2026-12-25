@@ -31,13 +31,15 @@ pub struct JoursTravailles {
 }
 
 impl JoursTravailles {
-    /// Les jours que dit la fiche `fiche` (sa valeur au jour lu), d'un salarie au mois.
+    /// Les jours que dit la fiche `fiche` (sa valeur au jour lu), d'un salarie au mois. Aucun : la case manque, et se
+    /// remplit la ou le refus se lit.
     pub fn de_la_fiche(fiche: &crate::fiche::FicheSalarie, au_mois: &crate::natures::AuMois) -> R<Self> {
         let qui = match fiche.nomme() {
             Some(nom) => nom,
             None => fiche.id.to_string(),
         };
         Self::de_la_case(&fiche.permanent.ouvrir(au_mois).jours_travailles, &qui)
+            .map_err(|e| crate::fiche::CaseARemplir::du_salarie(&fiche.id, &qui, crate::fiche::CasePieceSalarie::JoursTravailles).refus(socle::echec::Classe::Manque, e.phrase))
     }
 
     /// Ce qu'une fiche qui ne coche aucun jour demande : les heures du mois se comptent sur les jours que l'horaire programme
@@ -55,8 +57,7 @@ impl JoursTravailles {
     /// ne dit pas, une liste vide.
     pub fn de_la_case(case: &Option<Vec<JourDeLaSemaine>>, qui: &str) -> R<Self> {
         let Some(liste) = case.dite() else {
-            // Une case de la fiche que la compagnie n'a pas dite : un manque, qui se demande.
-            return Err(socle::echec::cle(Self::a_cocher(qui), "jours_travailles").reclasser(socle::echec::Classe::Manque));
+            return Err(socle::refus!("{}", Self::a_cocher(qui)));
         };
         let mut jours = liste.clone();
         jours.sort();

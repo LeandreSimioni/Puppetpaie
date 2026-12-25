@@ -908,14 +908,11 @@ impl DebutDeLAnciennete {
         Ok(if premier?.is_some_and(|p| p < debut) { DebutDeLAnciennete::NonDite } else { DebutDeLAnciennete::Embauche(debut) })
     }
 
-    /// Le jour d'ou elle part ; non dite, le calcul qui la lit refuse en nommant la case.
-    pub fn jour(self) -> R<Jour> {
+    /// Le jour d'ou elle part ; non dite, le calcul qui la lit refuse en nommant la case de la fiche `fiche`.
+    pub fn jour(self, fiche: &droit::fiche::FicheSalarie) -> R<Jour> {
         match self {
             DebutDeLAnciennete::Dite(j) | DebutDeLAnciennete::Embauche(j) => Ok(j),
-            DebutDeLAnciennete::NonDite => Err(socle::echec::cle(
-                "La fiche du salarié ne dit pas depuis quand il est dans la compagnie, et un engagement d'avant le nomme : le dire sur sa fiche (« Dans la compagnie depuis »).",
-                "date_anciennete",
-            )),
+            DebutDeLAnciennete::NonDite => Err(droit::fiche::QuiSeRemplit::a_remplir(fiche, droit::fiche::CaseSalarie::DateAnciennete).manque()),
         }
     }
 }

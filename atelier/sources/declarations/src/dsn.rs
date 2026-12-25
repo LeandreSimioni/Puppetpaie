@@ -1698,17 +1698,17 @@ pub fn rattachements(p: &Paie, orgs: &Organismes, ent: &ChampsEntreprise, refs: 
                     bareme::AffiliationPrevoyance::Le(j) => debut = Some(*j),
                     bareme::AffiliationPrevoyance::AuPlusTardLe(j) => {
                         if *j > e.contrat().debut() {
-                            return Err(socle::echec::cle(format!(
-                                concat!("{} : la prévoyance de sa convention s'ouvre après une ancienneté DANS LA BRANCHE, et sa \
-fiche ne date que son ancienneté dans l'entreprise (« Dans la compagnie depuis ») : assez pour la cotisation, pas pour dire si \
-l'affiliation a commencé avec le contrat (le {}) ou plus tard, au plus tard le {}. La DSN date le début de \
-l'affiliation quand ce n'est pas celui du contrat (S21.G00.70.014, cahier technique p. 287) ; elle ne le devine pas.\n  \
-À dire sur sa fiche : ", droit::page!(Salaries), ", bloc « Salarié au mois », « Dans la branche depuis » : la date de son entrée dans la branche (s'il n'y \
-travaillait pas avant, sa date d'embauche chez nous). Rien n'est déclaré."),
-                                qui_contrat(p),
-                                e.contrat().debut().jj_mm_aaaa(),
-                                j.jj_mm_aaaa()
-                            ), "prevoyance_branche_depuis"));
+                            return Err(droit::fiche::CaseARemplir::du_salarie(&cle_salarie(p), &qui_fiche(&p.salarie, &cle_salarie(p)), droit::fiche::CasePieceSalarie::PrevoyanceBrancheDepuis).refus(
+                                socle::echec::Classe::Manque,
+                                format!(
+                                    "{} : la prévoyance de sa convention s'ouvre après une ancienneté dans la branche, et la DSN dit quand \
+elle a commencé : avec le contrat (le {}) ou plus tard, au plus tard le {}. Dire « Dans la branche depuis » sur sa fiche : s'il n'y \
+travaillait pas avant, sa date d'embauche chez nous.",
+                                    qui_contrat(p),
+                                    e.contrat().debut().jj_mm_aaaa(),
+                                    j.jj_mm_aaaa()
+                                ),
+                            ));
                         }
                     }
                 }
@@ -2103,26 +2103,19 @@ fn qui_contrat(p: &Paie) -> String {
 /// changer. Une fiche qui ne la porte pas ne dit pas ce jour : elle refuse. Une date apres la fin du mois donnerait zero
 /// ou moins, que la CCH-12 interdit : elle refuse aussi.
 pub fn anciennete_du_mois(s: &droit::fiche::ChampsSalarie, cle: &IdSalarie, fin_m: &Jour) -> R<Duree<EnJours>> {
+    let case = || droit::fiche::CaseARemplir::du_salarie(cle, &qui_fiche(s, cle), droit::fiche::CaseSalarie::DateAnciennete);
     let Some(depuis) = s.date_anciennete.dite().copied() else {
-        return Err(socle::echec::cle(format!(
-            "{} : la fiche ne porte pas sa date d'ancienneté (« Dans la compagnie depuis »), d'où se \
-compte l'ancienneté déclarée en S21.G00.86.003. C'est le jour de son embauche, que la validation de son premier \
-engagement pose et l'import au premier contrat lu ; cette fiche ne la dit pas, et elle ne se devine pas. La saisir sur \
-la fiche : le jour où la personne est entrée dans la compagnie.",
-            qui_fiche(s, cle)
-        ), "date_anciennete"));
+        return Err(case().manque());
     };
     let jours = Anciennete::en_jours(&depuis, fin_m);
     if jours.nulle() {
-        return Err(socle::echec::cle(format!(
-            "{} : la fiche date son ancienneté du {}, après la fin du mois déclaré ({}). \
-L'ancienneté déclarée en S21.G00.86.003 serait de {}, et la norme DSN interdit zéro (CCH-12, cahier technique \
-p. 322). Corriger la date sur la fiche : le jour où la personne est entrée dans la compagnie.",
+        return Err(case().refus(socle::echec::Classe::Manque, format!(
+            "{} : sa fiche dit « Dans la compagnie depuis » le {}, après la fin du mois déclaré ({}). La corriger : le jour où la \
+personne est entrée dans la compagnie.",
             qui_fiche(s, cle),
             depuis.jj_mm_aaaa(),
-            fin_m.jj_mm_aaaa(),
-            jours
-        ), "date_anciennete"));
+            fin_m.jj_mm_aaaa()
+        )));
     }
     Ok(jours)
 }

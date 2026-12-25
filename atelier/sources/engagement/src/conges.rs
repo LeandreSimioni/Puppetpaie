@@ -78,7 +78,7 @@ pub(crate) fn horaire_du_mois(
 ) -> R<droit::periodes::Horaire> {
     let fiche = ctx.fiche_de(salarie)?;
     let jours = droit::conges::JoursTravailles::de_la_fiche(&fiche, au)?;
-    let depuis = crate::calcul::DebutDeLAnciennete::de(&fiche, *debut_contrat, premier)?.jour()?;
+    let depuis = crate::calcul::DebutDeLAnciennete::de(&fiche, *debut_contrat, premier)?.jour(&fiche)?;
     let feries_non_payes = droit::conges::feries_non_payes(&Periode::du_mois(mois), ctx.entreprise.feries_chomes(), &jours, &depuis)?;
     Ok(droit::periodes::Horaire { jours, feries_non_payes })
 }
