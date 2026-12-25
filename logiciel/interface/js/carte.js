@@ -1174,9 +1174,11 @@ function horsDesCartes(cible) {
 /** QUELQUE CHOSE EST OUVERT AU-DESSUS DES CARTES : une boîte, le mot de passe, une liste, ses propositions, le
  *  calendrier, un menu, une ligne qu'on porte, une image en grand, un montant visé, les portes « Avancé », les douze
  *  mois. Un clic à côté ou Échap le ferme, lui, et ne réduit pas la carte. */
-function quelqueChoseDessus() {
-  return !document.getElementById("voile").classList.contains("cachee")
-    || !document.getElementById("voile-mdp").classList.contains("cachee")
+function quelqueChoseDessus() { return boiteOuverte() || quelqueChoseSurLaBoite(); }
+const boiteOuverte = () => !document.getElementById("voile").classList.contains("cachee");
+/** Ce qui s'ouvre par-dessus la page ou la boîte : le mot de passe, une liste, un calendrier, un menu, une image. */
+function quelqueChoseSurLaBoite() {
+  return !!document.querySelector("#voile-mdp:not(.cachee), #voile-envoi-refuse:not(.cachee)")
     || !!(LISTE_OUVERTE || PROPOSITIONS_OUVERTES || CALENDRIER_OUVERT || MENU_DE_LIGNE || MENU_IMPREVU || LIGNE_PORTEE)
     || !!document.querySelector(".image-en-grand, .boite-viser")
     || !document.getElementById("mois-grille").hidden;
@@ -1217,11 +1219,12 @@ function quelqueChoseDessus() {
   }, true);
 }
 
-/* ÉCHAP RÉDUIT LES CARTES OUVERTES, sauf quand quelque chose est ouvert au-dessus (`quelqueChoseDessus`) : c'est lui qui
- * se ferme. */
+/* ÉCHAP FERME CE QUI EST AU-DESSUS, comme un clic à côté : ce qui s'ouvre sur la boîte se ferme lui-même, puis la boîte
+ * se quitte (`quitterLaBoite`), puis les cartes ouvertes se réduisent. */
 window.addEventListener("keydown", (ev) => {
-  if (ev.key !== "Escape" || !engagementsALEcran() || quelqueChoseDessus()) return;
-  reduireLesCartes();
+  if (ev.key !== "Escape" || quelqueChoseSurLaBoite()) return;
+  if (boiteOuverte()) quitterLaBoite();
+  else if (engagementsALEcran()) reduireLesCartes();
 }, true);
 
 /** « MODIFIER L'ENGAGEMENT » : la route écrit le brouillon de la carte à la place de l'engagement validé, dit que rien
