@@ -13,6 +13,7 @@ sous macOS, `logiciel\puppetpaie.exe` sous Windows.
 `--texte` rend ce que l'écran montre. Suis-le :
 - `→ Bouton : NOM {charge}` : la commande de ce bouton ; la jouer, c'est cliquer ;
 - `cle (Libellé) : valeur` : une case, et la clé qui la change ;
+- vert : fait ; bleu : à faire ; orange : en retard ; rouge : refusé ; gris : rien à faire ;
 - « Rien n'est écrit : à confirmer » : la même demande, avec la clé dite, l'écrit.
 
 Les compagnies : `compagnies {}` (sans `--racine`) ; le chemin de chacune est le `--racine` de ses routes. Aucune :

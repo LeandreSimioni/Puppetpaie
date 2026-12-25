@@ -62,7 +62,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire quel mois ouvrir : le plus ancien dont une étape reste à faire.",
         charge: &SansCharge::CHARGE,
         exemple: "{}",
-        rend: "mois (celui à ouvrir), courant, reste (les étapes qui restent)",
+        rend: "mois (celui à ouvrir), reste (les étapes qui restent)",
         acte: Acte::Lit,
         phrase: 0,
         ecran: ECRAN,
@@ -441,22 +441,13 @@ impl Action {
 }
 
 
-/// Le compte d'une case : un nombre, ou ce qui est revenu sur ce qui est parti.
-#[derive(Debug, Clone, Serialize)]
-#[serde(untagged)]
-pub(crate) enum Compte {
-    Nombre(usize),
-    Recus { recus: usize, partis: usize },
-}
-
-/// UN GROUPE D'UNE ETAPE, une case du panneau : son etat, son compte, ce qu'elle ecrit (`compte_texte` en gras : « 2 »,
+/// UN GROUPE D'UNE ETAPE, une case du panneau : son etat, ce qu'elle ecrit (`compte_texte` en gras : « 2 »,
 /// « 1/2 », « Lyon », ou rien ; `quoi` : « à déposer », « reçu »), sa phrase entiere (`phrase_du_groupe`), son echeance,
 /// le geste qu'ouvre un clic, les colonnes qu'elle couvre, sa couleur, et si elle se dessine coupee (une attente : la
 /// moitie faite, la moitie qui attend le retour). Un envoi de son etape en vol prend son geste (`Groupe::pendant_les_envois`).
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct Groupe {
     pub(crate) etat: EtatCase,
-    compte: Option<Compte>,
     compte_texte: String,
     quoi: String,
     phrase: Option<String>,
@@ -468,12 +459,11 @@ pub(crate) struct Groupe {
 }
 
 impl Groupe {
-    /// Un groupe : son etat, son compte, ce qu'il ecrit, son echeance et son geste ; sa phrase, les deux joints.
-    fn de(etat: EtatCase, compte: Option<Compte>, compte_texte: String, quoi: String, echeance: Option<Echeance>, action: Option<Action>) -> Groupe {
+    /// Un groupe : son etat, ce qu'il ecrit, son echeance et son geste ; sa phrase, les deux joints.
+    fn de(etat: EtatCase, compte_texte: String, quoi: String, echeance: Option<Echeance>, action: Option<Action>) -> Groupe {
         let phrase = if compte_texte.is_empty() { quoi.clone() } else { format!("{} {}", compte_texte, quoi) };
         Groupe {
             etat,
-            compte,
             compte_texte,
             quoi,
             phrase: Some(phrase),
@@ -487,12 +477,12 @@ impl Groupe {
 
     /// Ce qui est fait : le nom de l'etape et la coche, rien d'autre.
     fn fait() -> Groupe {
-        Groupe { phrase: None, ..Groupe::de(EtatCase::Fait, None, String::new(), String::new(), None, None) }
+        Groupe { phrase: None, ..Groupe::de(EtatCase::Fait, String::new(), String::new(), None, None) }
     }
 
     /// Un mois sans aucun engagement : l'etape n'a rien a faire, elle n'est pas faite pour autant. Elle se dit en gris.
     fn rien_ce_mois(colonnes: Vec<String>) -> Groupe {
-        Groupe { colonnes, ..Groupe::de(EtatCase::Rien, None, String::new(), "rien ce mois-ci".into(), None, None) }
+        Groupe { colonnes, ..Groupe::de(EtatCase::Rien, String::new(), "rien ce mois-ci".into(), None, None) }
     }
 
     fn sous(mut self, colonnes: &[String]) -> Groupe {
@@ -511,7 +501,7 @@ impl Groupe {
         let quoi = envois.de_l_etape(cle)?;
         let en_cours = crate::envois_en_fond::phrase_en_cours(&quoi);
         let colonnes = std::mem::take(&mut self.colonnes);
-        *self = Groupe { colonnes, ..Groupe::de(EtatCase::EnAttente, None, String::new(), en_cours, self.echeance.clone(), None) };
+        *self = Groupe { colonnes, ..Groupe::de(EtatCase::EnAttente, String::new(), en_cours, self.echeance.clone(), None) };
         Some(quoi)
     }
 }
@@ -525,6 +515,8 @@ pub(crate) struct Etape {
     pub(crate) groupes: Vec<Groupe>,
     #[serde(skip_serializing_if = "Option::is_none")]
     phrase: Option<String>,
+    /// Elle se dit dans `ou_en_est` (« Prochaine étape »).
+    #[serde(skip)]
     suivante: bool,
 }
 
@@ -586,7 +578,6 @@ impl OuEnEstLeMois {
 #[derive(Debug, Serialize)]
 struct MoisAOuvrir {
     mois: Mois,
-    courant: Mois,
     reste: Vec<QuelleEtape>,
 }
 
@@ -765,19 +756,19 @@ fn avenant(p: &Vue, mois: Mois) -> Option<Action> {
 /// Une etape qui n'a rien a faire ici pour les engagements de sa case (un contrat commence avant le logiciel) : faite, et
 /// elle dit pourquoi (`quoi`).
 fn rien_ici(quoi: &str) -> Groupe {
-    Groupe::de(EtatCase::Fait, None, String::new(), quoi.into(), None, None)
+    Groupe::de(EtatCase::Fait, String::new(), quoi.into(), None, None)
 }
 
 /// `n` engagements auxquels il manque un fait (`A_COMPLETER`) : ce qui reste a faire, sans geste ; la carte
 /// de chacun dit ce qui lui manque.
 fn a_completer(n: usize) -> Groupe {
-    Groupe::de(EtatCase::AFaire, Some(Compte::Nombre(n)), n.to_string(), "à compléter".into(), None, None)
+    Groupe::de(EtatCase::AFaire, n.to_string(), "à compléter".into(), None, None)
 }
 
 /// `n` engagements complets pas encore valides (`A_VALIDER`) : ce qui reste a faire, sans geste ; la carte de
 /// chacun porte « Valider l'engagement ».
 fn a_valider(n: usize) -> Groupe {
-    Groupe::de(EtatCase::AFaire, Some(Compte::Nombre(n)), n.to_string(), "à valider".into(), None, None)
+    Groupe::de(EtatCase::AFaire, n.to_string(), "à valider".into(), None, None)
 }
 
 /// Marque `suivante` la premiere etape qui a quelque chose a faire de notre cote (`EtatCase::est_a_faire`), et donne a chaque
@@ -3338,7 +3329,7 @@ impl<'a> Moteur<'a> {
                         (Some(c), Teinte::Refusee | Teinte::SansTrace) => format!("mois importé · {}", c),
                         _ => "mois importé".to_string(),
                     };
-                    let g = Groupe::de(etat, None, String::new(), quoi, None, None).sous(&colonnes);
+                    let g = Groupe::de(etat, String::new(), quoi, None, None).sous(&colonnes);
                     Etape { phrase: x.phrase.clone(), ..Etape::de(*cle, vec![g]) }
                 })
                 .collect();
@@ -3423,7 +3414,7 @@ impl<'a> Moteur<'a> {
             let siens: Vec<&Vue> = de(&m).into_iter().filter(|(i, _)| points[*i].dpae == point).map(|(_, p)| p).collect();
             let n = m.iter().filter(|i| points[**i].dpae == point).count();
             let g = match point {
-                PointDpae::Refuse =>Groupe::de(EtatCase::Refuse, Some(Compte::Nombre(n)), n.to_string(), format!("refusée{} · l'éditeur est prévenu", plur(n, "", "s")), echeance_de(&siens, true), Some(voir_les_dpae(le_mois))),
+                PointDpae::Refuse =>Groupe::de(EtatCase::Refuse, n.to_string(), format!("refusée{} · l'éditeur est prévenu", plur(n, "", "s")), echeance_de(&siens, true), Some(voir_les_dpae(le_mois))),
                 PointDpae::AFaire => {
                     let (a, refus) = (Some(declarer_embauches(le_mois)), self.chemin_de_depot(le_mois, DPAE, None)?.and_then(|(_, _, refus)| refus).map(test_refuse));
                     // Le jour de l'embauche passe, la DPAE qui devait le preceder (L. 1221-10) est en retard ; elle se depose
@@ -3443,7 +3434,7 @@ impl<'a> Moteur<'a> {
                         (r, _) => (EtatCase::EnRetard, format!("à déposer, dont {} en retard", r)),
                     };
                     let quoi = avec_refus(&etat, refus);
-                    Groupe::de(couleur, Some(Compte::Nombre(n)), n.to_string(), quoi, echeance, a)
+                    Groupe::de(couleur, n.to_string(), quoi, echeance, a)
                 }
                 // UNE DPAE D'UN MOIS D'AVANT, pas partie : elle est a faire au premier mois du contrat, et la case de ce
                 // mois-la la compte ; celle-ci le dit, sans la compter une seconde fois, et ouvre la boite de ce mois.
@@ -3452,7 +3443,7 @@ impl<'a> Moteur<'a> {
                         1 => (String::new(), format!("embauche {} pas encore déposée", du_mois(premier))),
                         _ => (n.to_string(), format!("embauches {} pas encore déposées", du_mois(premier))),
                     };
-                    Groupe::de(EtatCase::Information, Some(Compte::Nombre(n)), compte, quoi, None, Some(declarer_embauches(premier)))
+                    Groupe::de(EtatCase::Information, compte, quoi, None, Some(declarer_embauches(premier)))
                 }
                 // UNE DPAE D'UN MOIS D'AVANT, partie et revenue refusee : la case du mois de l'embauche la dit refusee ;
                 // celle-ci le dit sans alarme, et ouvre l'historique du mois de sa ligne du journal, ou elle se voit.
@@ -3463,7 +3454,7 @@ impl<'a> Moteur<'a> {
                         1 => (String::new(), format!("embauche{} refusée", de)),
                         _ => (n.to_string(), format!("embauches{} refusées", de)),
                     };
-                    Groupe::de(EtatCase::Information, Some(Compte::Nombre(n)), compte, quoi, None, Some(voir_les_dpae(parti)))
+                    Groupe::de(EtatCase::Information, compte, quoi, None, Some(voir_les_dpae(parti)))
                 }
                 PointDpae::ACompleter => a_completer(n),
                 PointDpae::AValider => a_valider(n),
@@ -3502,7 +3493,6 @@ impl<'a> Moteur<'a> {
                     let echeance = echeance_de(&contrats_attendus, false);
                     Groupe::de(
                         EtatCase::attendu(echeance.as_ref(), self.ctx.aujourdhui),
-                        Some(Compte::Recus { recus, partis: partis.len() }),
                         format!("{}/{}", recus, partis.len()),
                         format!("reçu{}", plur(recus, "", "s")),
                         echeance,
@@ -3512,12 +3502,12 @@ impl<'a> Moteur<'a> {
                 // LE PAPIER A REFAIRE a son echeance (`Echeances::du_papier_a_refaire`) : la premiere de la case.
                 PointContrat::ARefaire => {
                     let echeance = siens.iter().filter_map(|p| p.echeances.as_ref().and_then(|e| e.du_papier_a_refaire(p.etats.signature.contrat_a_refaire))).min_by_key(|e| e.jour()).cloned();
-                    Groupe::de(EtatCase::au_jour(echeance.as_ref(), self.ctx.aujourdhui), Some(Compte::Nombre(n)), n.to_string(), "à refaire signer".into(), echeance, Some(faire_signer(le_mois, None, signee)))
+                    Groupe::de(EtatCase::au_jour(echeance.as_ref(), self.ctx.aujourdhui), n.to_string(), "à refaire signer".into(), echeance, Some(faire_signer(le_mois, None, signee)))
                 }
                 // Sa date passee (L. 1242-13), un contrat s'envoie encore : il est en retard.
                 PointContrat::AEnvoyer => {
                     let echeance = echeance_de(&siens, false);
-                    Groupe::de(EtatCase::au_jour(echeance.as_ref(), self.ctx.aujourdhui), Some(Compte::Nombre(n)), n.to_string(), "à envoyer".into(), echeance, Some(faire_signer(le_mois, None, signee)))
+                    Groupe::de(EtatCase::au_jour(echeance.as_ref(), self.ctx.aujourdhui), n.to_string(), "à envoyer".into(), echeance, Some(faire_signer(le_mois, None, signee)))
                 }
                 // UN CONTRAT D'UN MOIS D'AVANT, pas parti : il est a envoyer au premier mois du contrat, dont la case le
                 // compte ; celle-ci le dit, sans le compter une seconde fois, et ouvre la boite de ce mois.
@@ -3526,9 +3516,9 @@ impl<'a> Moteur<'a> {
                         1 => (String::new(), format!("contrat {} pas encore envoyé", du_mois(premier))),
                         _ => (n.to_string(), format!("contrats {} pas encore envoyés", du_mois(premier))),
                     };
-                    Groupe::de(EtatCase::Information, Some(Compte::Nombre(n)), compte, quoi, None, Some(faire_signer(premier, None, signee)))
+                    Groupe::de(EtatCase::Information, compte, quoi, None, Some(faire_signer(premier, None, signee)))
                 }
-                PointContrat::Inconnu => Groupe::de(EtatCase::Refuse, Some(Compte::Nombre(n)), n.to_string(), "ne se compare pas".into(), None, Some(faire_signer(le_mois, None, signee))),
+                PointContrat::Inconnu => Groupe::de(EtatCase::Refuse, n.to_string(), "ne se compare pas".into(), None, Some(faire_signer(le_mois, None, signee))),
                 PointContrat::ACompleter => a_completer(n),
                 PointContrat::AValider => a_valider(n),
                 PointContrat::RienASigner => rien_ici("rien à signer"),
@@ -3557,10 +3547,10 @@ impl<'a> Moteur<'a> {
             let engagements = m.iter().filter(|i| points[**i].documents == point).count();
             let n = siens.iter().map(|p| p.salarie.as_ref()).collect::<BTreeSet<Option<&IdSalarie>>>().len();
             let g = match point {
-                PointDocuments::ARenvoyer => Groupe::de(EtatCase::AFaire, Some(Compte::Nombre(n)), n.to_string(), "à renvoyer".into(), None, Some(envoyer_documents(le_mois, None, format!("Renvoyer les documents corrigés ({})…", n)))),
-                PointDocuments::AEnvoyer => Groupe::de(EtatCase::AFaire, Some(Compte::Nombre(n)), n.to_string(), "à envoyer".into(), None, Some(envoyer_documents(le_mois, None, "Envoyer les documents…".into()))),
-                PointDocuments::AerAEnvoyer => Groupe::de(EtatCase::AFaire, Some(Compte::Nombre(n)), n.to_string(), "AER à envoyer".into(), None, Some(envoyer_documents(le_mois, None, "Envoyer les AER…".into()))),
-                PointDocuments::ResteAEnvoyer => Groupe::de(EtatCase::AFaire, Some(Compte::Nombre(n)), n.to_string(), "à compléter".into(), None, Some(envoyer_documents(le_mois, None, "Envoyer ce qui reste…".into()))),
+                PointDocuments::ARenvoyer => Groupe::de(EtatCase::AFaire, n.to_string(), "à renvoyer".into(), None, Some(envoyer_documents(le_mois, None, format!("Renvoyer les documents corrigés ({})…", n)))),
+                PointDocuments::AEnvoyer => Groupe::de(EtatCase::AFaire, n.to_string(), "à envoyer".into(), None, Some(envoyer_documents(le_mois, None, "Envoyer les documents…".into()))),
+                PointDocuments::AerAEnvoyer => Groupe::de(EtatCase::AFaire, n.to_string(), "AER à envoyer".into(), None, Some(envoyer_documents(le_mois, None, "Envoyer les AER…".into()))),
+                PointDocuments::ResteAEnvoyer => Groupe::de(EtatCase::AFaire, n.to_string(), "à compléter".into(), None, Some(envoyer_documents(le_mois, None, "Envoyer ce qui reste…".into()))),
                 // Le travail du mois n'est pas fini : le premier jour ou des documents de la case partent (« en attente » quand
                 // aucune ne dit le sien) ; rien ne part, mais la boite des documents se regarde.
                 PointDocuments::PasEncore => {
@@ -3575,7 +3565,7 @@ impl<'a> Moteur<'a> {
                         (None, Some(attente)) => (EtatCase::EnAttente, attente.court()),
                         (None, None) => return Err(erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Des documents qui ne partent pas encore ne disent pas pourquoi."))),
                     };
-                    Groupe::de(etat, Some(Compte::Nombre(n)), n.to_string(), mots, None, Some(envoyer_documents(le_mois, None, "Voir les documents…".into())))
+                    Groupe::de(etat, n.to_string(), mots, None, Some(envoyer_documents(le_mois, None, "Voir les documents…".into())))
                 }
                 // Ce qui reste a completer se compte en engagements, comme a la DPAE.
                 PointDocuments::ACompleter => a_completer(engagements),
@@ -3650,7 +3640,7 @@ impl<'a> Moteur<'a> {
         let au_depot = echeance_dsn(echeance.limite()?, "Cahier technique DSN 2026.1, § 1.4.2 ; CSS R. 243-6 et R. 133-14 (declarations::echeance_dsn)");
         let fenetre = echeance.fenetre(&self.ctx.aujourdhui)?;
         let dernier = echeance.dernier_depot()?;
-        let trop_tard = |quoi: &str| Groupe::de(EtatCase::TropTard, None, String::new(), format!("{}, trop tard : c'était jusqu'au {}", quoi, dernier.jj_mm_aaaa()), None, Some(voir_les_dsn(le_mois)));
+        let trop_tard = |quoi: &str| Groupe::de(EtatCase::TropTard, String::new(), format!("{}, trop tard : c'était jusqu'au {}", quoi, dernier.jj_mm_aaaa()), None, Some(voir_les_dsn(le_mois)));
         let e = compagnie::etat_dsn::du_mois(self.ctx, le_mois, nic)?;
         let partie = e.deposee();
         if !partie {
@@ -3666,7 +3656,7 @@ impl<'a> Moteur<'a> {
             let etat_case = match fenetre {
                 FenetreDeDepot::PasEncore => {
                     let quoi = format!("{} dès le {}", etat, echeance.premier_depot()?.jj_mm());
-                    return Ok(Groupe::de(EtatCase::AVenir, None, String::new(), quoi, Some(au_depot), Some(voir_les_dsn(le_mois))));
+                    return Ok(Groupe::de(EtatCase::AVenir, String::new(), quoi, Some(au_depot), Some(voir_les_dsn(le_mois))));
                 }
                 FenetreDeDepot::Fermee => return Ok(trop_tard("pas déposée")),
                 FenetreDeDepot::Ouverte => EtatCase::AFaire,
@@ -3674,13 +3664,13 @@ impl<'a> Moteur<'a> {
             };
             let (a, refus) = self.action_de_depot(le_mois, nic, Some(deposer_dsn(le_mois, nic, "Déposer la DSN…".into())))?;
             let quoi = avec_refus(etat, refus);
-            return Ok(Groupe::de(etat_case, None, String::new(), quoi, Some(au_depot), a));
+            return Ok(Groupe::de(etat_case, String::new(), quoi, Some(au_depot), a));
         }
         if e.refusee() && fenetre == FenetreDeDepot::Fermee {
             return Ok(trop_tard("refusée"));
         }
         if e.refusee() {
-            return Ok(Groupe::de(EtatCase::Refuse, None, String::new(), "refusée · l'éditeur est prévenu".into(), Some(au_depot), Some(voir_les_dsn(le_mois))));
+            return Ok(Groupe::de(EtatCase::Refuse, String::new(), "refusée · l'éditeur est prévenu".into(), Some(au_depot), Some(voir_les_dsn(le_mois))));
         }
         // Partie : faite, tant qu'aucun retour ne revient KO. Ce qui la rouvre : une paie modifiee depuis.
         let r = self.etat_remplacement(le_mois, nic)?;
@@ -3692,7 +3682,7 @@ impl<'a> Moteur<'a> {
             let ecrit = self.chemin_de_depot(le_mois, DSN, nic)?.is_some();
             let (a, refus) = if ecrit { self.action_de_depot(le_mois, nic, None)? } else { (Some(deposer_dsn(le_mois, nic, libelle)), None) };
             let quoi = avec_refus("à refaire", refus);
-            return Ok(Groupe::de(EtatCase::AFaire, None, String::new(), quoi, Some(veille), a));
+            return Ok(Groupe::de(EtatCase::AFaire, String::new(), quoi, Some(veille), a));
         }
         if modifiee {
             // Apres la veille : la correction part dans la DSN qui porte (la premiere d'un mois suivant qui n'est pas
@@ -3706,7 +3696,6 @@ impl<'a> Moteur<'a> {
             };
             return Ok(Groupe::de(
                 etat,
-                None,
                 String::new(),
                 format!("à corriger dans la DSN {}", socle::texte::de(&suivant.libelle(Graphie::Accentuee))),
                 Some(echeance_dsn(e2.limite()?, "Cahier technique DSN 2026.1, § 1.4.2 (declarations::echeance_dsn)")),
@@ -3788,10 +3777,10 @@ impl<'a> Moteur<'a> {
             }
             let reste = self.etapes_restantes(m)?;
             if !reste.is_empty() {
-                return Ok(MoisAOuvrir { mois: m, courant, reste });
+                return Ok(MoisAOuvrir { mois: m, reste });
             }
         }
-        Ok(MoisAOuvrir { mois: courant, courant, reste: Vec::new() })
+        Ok(MoisAOuvrir { mois: courant, reste: Vec::new() })
     }
 
     /// LES ETAPES QUI RESTENT A UN MOIS PASSE : celles dont un groupe n'est pas fait et peut encore

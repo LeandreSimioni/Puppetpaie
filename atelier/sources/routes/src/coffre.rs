@@ -30,7 +30,7 @@ use crate::imprevus::GesteDeRoute;
 use droit::fiche::CaseDeFiche;
 use socle::ecran::Pastille;
 use droit::contexte::Contexte;
-use envois::google::{jeton_par_rafraichissement, Application, DELAI, PERMISSIONS};
+use envois::google::{jeton_par_rafraichissement, Application, DELAI};
 use socle::echec::{erreur, Classe, Echec, R};
 use socle::fichiers::MARQUEUR_COPIE;
 use crate::catalogue::{Ecran, Place};
@@ -297,18 +297,11 @@ impl Dite for CoffreApresUnGeste {
     }
 }
 
-/// Ce que rend `google-etat` : le compte lie, s'il repond, ce qu'il a accorde ; jamais le jeton.
+/// Ce que rend `google-etat` : le compte lie, et s'il repond ; jamais le jeton.
 #[derive(Debug, Serialize)]
 struct EtatGoogle {
-    application: Option<String>,
-    permissions: Vec<String>,
-    accordees: Vec<String>,
-    autorise: bool,
-    compte: Option<String>,
-    verifie: bool,
     compte_dit: Option<String>,
     bouton: &'static str,
-    probleme: Option<String>,
     pastille: Pastille,
 }
 
@@ -1274,14 +1267,6 @@ fn sceller_le_jeton(racine: &Path, jeton: &envois::google_autorisation::JetonGoo
     Ok(jeton.compte.clone())
 }
 
-/// Une permission, par son dernier mot (`.../drive.file` : `drive.file`).
-fn courte(p: &str) -> String {
-    match p.rsplit_once('/') {
-        Some((_, fin)) => fin.to_string(),
-        None => p.to_string(),
-    }
-}
-
 /// Une copie de developpement n'ecrit jamais dans le Drive de la vraie compagnie. Le refus a sa classe,
 /// `CopieDeDeveloppement`.
 pub(crate) fn refus_de_copie(racine: &Path) -> Option<Echec> {
@@ -1303,12 +1288,7 @@ fn google_etat(ctx: &Contexte) -> R<EtatGoogle> {
         Err(e) if config(&ctx.racine).join(FICHIER_IDENTIFIANTS).exists() => return Err(e),
         a => a,
     };
-    let origine = match &application {
-        Ok((_, o)) => Some(o.clone()),
-        Err(Echec { .. }) => None,
-    };
-    let permissions: Vec<String> = PERMISSIONS.iter().map(|p| courte(p)).collect();
-    let etat = |compte: Option<String>, verifie: bool, probleme: Option<String>, accordees: Vec<String>| -> EtatGoogle {
+    let etat = |compte: Option<String>, verifie: bool, probleme: Option<String>| -> EtatGoogle {
         // Ce que la carte dit du compte lie, son bouton et sa pastille : aucun Drive lie, a faire (la sauvegarde attend) ;
         // lie et l'autorisation tient, fait ; lie mais l'autorisation ne repond pas, une erreur.
         let (compte_dit, pastille) = match (&compte, verifie, &probleme) {
@@ -1318,34 +1298,26 @@ fn google_etat(ctx: &Contexte) -> R<EtatGoogle> {
             (Some(c), false, None) => (Some(format!("{} : l'autorisation ne répond pas", c)), Pastille::de(socle::ecran::EtatDEcran::Refuse, "lié, mais")),
         };
         EtatGoogle {
-            application: origine.clone(),
-            permissions: permissions.clone(),
-            accordees,
-            autorise: compte.is_some(),
             bouton: if compte.is_some() { "Relier le Drive" } else { "Lier le Drive" },
-            compte,
-            verifie,
             compte_dit,
-            probleme,
             pastille,
         }
     };
     // Un jeton illisible, c'est « pas autorise ».
     let jeton = match Jeton::de(&ctx.racine) {
         Jeton::Lu(j) => j,
-        Jeton::Absent | Jeton::Illisible(_) => return Ok(etat(None, false, None, Vec::new())),
+        Jeton::Absent | Jeton::Illisible(_) => return Ok(etat(None, false, None)),
         // Le coffre ferme : sa phrase dit comment l'ouvrir.
-        Jeton::Ferme(e) => return Ok(etat(None, false, Some(e.phrase), Vec::new())),
+        Jeton::Ferme(e) => return Ok(etat(None, false, Some(e.phrase))),
     };
-    let accordees = if jeton.permissions.is_empty() { permissions.clone() } else { jeton.permissions.iter().map(|p| courte(p)).collect() };
     // Une copie de developpement ne rafraichit pas le jeton (`client_drive` la refuse aussi).
     if let Some(refus) = refus_de_copie(&ctx.racine) {
         return Err(refus);
     }
     let (application, _) = application?;
     match jeton_par_rafraichissement(&adresses_du_poste()?.jetons, &application, &jeton.rafraichissement, DELAI)? {
-        Ok(_) => Ok(etat(Some(jeton.compte), true, None, accordees)),
-        Err(probleme) => Ok(etat(Some(jeton.compte), false, Some(probleme.echec.phrase), accordees)),
+        Ok(_) => Ok(etat(Some(jeton.compte), true, None)),
+        Err(probleme) => Ok(etat(Some(jeton.compte), false, Some(probleme.echec.phrase))),
     }
 }
 

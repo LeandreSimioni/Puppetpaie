@@ -222,7 +222,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         Route::Couts => {
             let c: ChargeCouts = charge.lire()?;
             match (&c.spectacle, &c.salarie) {
-                (None, None) => en_json(couts(ctx, c)?),
+                (None, None) => en_json(couts_de_tous(ctx, c.annee)?),
                 _ => en_json(cout_d_une_fiche(ctx, c)?),
             }
         }
@@ -1761,26 +1761,20 @@ charge! {
     }
 }
 
-/// Le cout d'un spectacle ou d'un salarie (`documents::fiche_recapitulative::Cout`), et sa ligne telle que sa fiche la
-/// montre.
-#[derive(Debug, serde::Serialize)]
-struct CoutDit {
-    #[serde(flatten)]
-    cout: documents::fiche_recapitulative::Cout,
-    phrase: Phrase,
-}
-
-/// Ce que rend `couts` : le cout de l'annee, spectacle par spectacle et salarie par salarie, le total en tete.
+/// Ce que rend `couts` : le total de l'annee en tete, puis un rang par spectacle et par salarie.
 #[derive(Debug, serde::Serialize)]
 struct CoutsDits {
     phrase: Phrase,
-    phrases: Vec<String>,
-    annee: socle::mois::Annee,
-    jusqu_a: String,
-    #[serde(serialize_with = "socle::ecriture::en_ordre")]
-    spectacles: Vec<(String, CoutDit)>,
-    #[serde(serialize_with = "socle::ecriture::en_ordre")]
-    salaries: Vec<(String, CoutDit)>,
+    #[serde(flatten)]
+    ecran: crate::ecran::EcranRendu<super::SansCharge>,
+}
+
+/// LE COUT DE L'ANNEE, EN PHRASES : le total, et la ligne de chaque spectacle (sous son titre) et de chaque salarie (sous
+/// sa cle), telle que sa fiche la montre.
+struct CoutsEnPhrases {
+    total: Phrase,
+    spectacles: Vec<(String, Phrase)>,
+    salaries: Vec<(String, Phrase)>,
 }
 
 /// CE QUE REND `couts` POUR UNE SEULE FICHE (son spectacle ou son salarie) : la ligne de son annee, telle que l'en-tete de
@@ -1802,25 +1796,33 @@ fn cout_d_une_fiche(ctx: &Contexte, c: ChargeCouts) -> R<CoutDUneFiche> {
         (None, Some(s)) => (false, s.to_string()),
         (None, None) => return Err(socle::echec::erreur(Classe::MalFormee, "Un spectacle ou un salarié : la ligne de quelle fiche ?".to_string())),
     };
-    let tous = couts(ctx, ChargeCouts { spectacle: None, salarie: None, ..c })?;
+    let tous = couts(ctx, annee)?;
     let lignes = if cote { tous.spectacles } else { tous.salaries };
-    let ligne = lignes.into_iter().find(|(k, _)| *k == de).map(|(_, l)| l.phrase);
+    let ligne = lignes.into_iter().find(|(k, _)| *k == de).map(|(_, l)| l);
     let rangs = ligne.map(|p| crate::ecran::RangDeLEcran::dit(annee.to_string(), vec![p.to_string()])).into_iter().collect();
     Ok(CoutDUneFiche { ecran: crate::ecran::EcranRendu { rangs, ..crate::ecran::EcranRendu::vide() } })
 }
 
-/// `couts` : le cout de l'annee, au jour du contexte (`documents::fiche_recapitulative::Recapitulatifs::couts_de_l_annee`).
-fn couts(ctx: &Contexte, c: ChargeCouts) -> R<CoutsDits> {
+/// `couts` de toute l'annee : un rang par spectacle, puis un par salarie, a son nom.
+fn couts_de_tous(ctx: &Contexte, annee: Annee) -> R<CoutsDits> {
+    let c = couts(ctx, annee)?;
+    let salaries = c.salaries.into_iter().map(|(k, p)| Ok((ctx.nomme(&IdSalarie::lire(&k)?), p))).collect::<R<Vec<_>>>()?;
+    let rangs = c.spectacles.into_iter().chain(salaries).map(|(nom, p)| crate::ecran::RangDeLEcran::dit(nom, vec![p.to_string()])).collect();
+    Ok(CoutsDits { phrase: c.total, ecran: crate::ecran::EcranRendu { rangs, ..crate::ecran::EcranRendu::vide() } })
+}
+
+/// Le cout de l'annee, au jour du contexte (`documents::fiche_recapitulative::Recapitulatifs::couts_de_l_annee`).
+fn couts(ctx: &Contexte, annee: Annee) -> R<CoutsEnPhrases> {
     use socle::texte::euros;
     let journal = envois::journal::lu(&ctx.racine)?;
-    let periode = socle::mois::PeriodeDemandee::Annee(c.annee);
+    let periode = socle::mois::PeriodeDemandee::Annee(annee);
     let porteurs = compagnie::etat_dsn::porteurs_des_corrections(ctx, &journal, periode.dernier_mois())?;
     let mut r = documents::fiche_recapitulative::Recapitulatifs::nouveau(ctx, periode, journal.departs, porteurs);
     let couts = r.couts_de_l_annee()?;
     let bulletins = |x: &documents::fiche_recapitulative::Cout| socle::ecran::compte(x.bulletins, "bulletin", "bulletins");
     // La ligne de chaque spectacle et de chaque salarie, telle que sa fiche la montre.
     // Une ligne qui n'aurait rien a dire (ni bulletin, ni rien de prevu, ni paie mise de cote) n'est pas rendue.
-    let dit = |liste: Vec<(String, documents::fiche_recapitulative::Cout)>| -> R<Vec<(String, CoutDit)>> {
+    let dit = |liste: Vec<(String, documents::fiche_recapitulative::Cout)>| -> Vec<(String, Phrase)> {
         liste
             .into_iter()
             .filter(|(_, x)| x.lignes > 0 || !x.prevu.est_nul() || !x.de_cote.is_empty())
@@ -1839,15 +1841,13 @@ fn couts(ctx: &Contexte, c: ChargeCouts) -> R<CoutsDits> {
                         de_cote
                     ),
                 };
-                Ok((k, CoutDit { cout: x, phrase }))
+                (k, phrase)
             })
             .collect()
     };
     let mut total = socle::grandeurs::Montant::ZERO;
-    let mut phrases = Vec::new();
-    for (nom, x) in &couts.spectacles {
+    for (_, x) in &couts.spectacles {
         total += x.cout;
-        phrases.push(format!("{} : {} ({}, brut {})", nom, euros(x.cout), bulletins(x), euros(x.brut)));
     }
     // Ce que le cout ne compte pas (`engagement::etats::PaieDeCote`) se dit a sa suite, court : leur nombre et les
     // contrats ; la ligne de chaque salarie dit les siennes et ce qui leur manque. Une paie dont l'engagement ne dit pas
@@ -1869,7 +1869,7 @@ fn couts(ctx: &Contexte, c: ChargeCouts) -> R<CoutsDits> {
             sans_salarie
         ),
     };
-    let phrase = socle::phrase!(
+    let total = socle::phrase!(
         "Coût de {}, jusqu'à {} : {} pour {}.{}",
         couts.annee,
         couts.jusqu_a.libelle(socle::mois::Graphie::Accentuee),
@@ -1877,6 +1877,6 @@ fn couts(ctx: &Contexte, c: ChargeCouts) -> R<CoutsDits> {
         socle::ecran::compte(couts.spectacles.len(), "spectacle", "spectacles"),
         non_comptees
     );
-    Ok(CoutsDits { phrase, phrases, annee: couts.annee, jusqu_a: couts.jusqu_a.to_string(), spectacles: dit(couts.spectacles)?, salaries: dit(couts.salaries)? })
+    Ok(CoutsEnPhrases { total, spectacles: dit(couts.spectacles), salaries: dit(couts.salaries) })
 }
 

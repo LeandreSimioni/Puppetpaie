@@ -3860,8 +3860,6 @@ struct DetailsDits {
     nir: Option<Nir>,
     fenetre: String,
     compte: Vec<(String, String)>,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
-    heures_exigees: Heures,
     /// Ce qui manque, compte a partir d'aujourd'hui quand la derniere fin de contrat est passee.
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
     manque: Heures,
@@ -5184,7 +5182,6 @@ fn droits_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>,
             nir: nir.cloned(),
             fenetre: aff.position.libelle_fenetre.clone(),
             compte: lignes_du_compte,
-            heures_exigees: a_partir.heures_exigees,
             manque: a_partir.manque.au_centieme(),
             estimation,
             lignes: notes,
