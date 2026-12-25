@@ -300,8 +300,8 @@ impl Ligne {
 
 // ------------------------------------------------------------------ la DSN et la DPAE
 
-/// CE QUI A OUVERT UN DEPOT REEL (`routes::gestes::depot_acte::exiger_repetition`) : le test conforme de ce contenu
-/// (son heure, son flux, son compte rendu), ou le motif ecrit d'un reel parti sans test.
+/// CE QUI A OUVERT UN DEPOT REEL (`routes::gestes::depot_acte::ouverture_du_reel`) : le test conforme de ce contenu
+/// (son heure, son flux, son compte rendu), ou le motif, facultatif, d'un reel parti sans test.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Ouverture {

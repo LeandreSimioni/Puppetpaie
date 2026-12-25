@@ -211,6 +211,27 @@ sens du droit du travail) : `heure_complementaire`.
 **Où le moteur s'en sert** : le `fondement` de ces rubriques dans `logiciel/donnees/rubriques-base.json`, que la route
 `etat` rend sous le « i » de leur ligne ; aucun calcul ne le lit.
 
+## `boss-indemnites-de-rupture-20260601.pdf` — Autres éléments de rémunération › Indemnités de rupture
+
+URL : `http://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/indemnites-de-rupture.html`,
+**version en vigueur au 01/06/2026**, imprimée par Léandre le 25/12/2026 (33 pages), transcription `pdftotext -layout` à côté.
+
+Ce que le moteur en lit, pour une indemnité de licenciement plus haute que ce que la loi et la convention donnent :
+- § 60 : la part non imposable (CGI, art. 80 duodecies) est hors des cotisations, dans la limite de deux plafonds annuels ;
+  ce qui dépasse y entre « dans les conditions de droit commun ». L'exemple après le § 380 : 60 000 € versés pour 50 000 € dus.
+- § 80 et 360 : la CSG et la CRDS sont dues au-delà du montant conventionnel ou légal, et « les indemnités allouées lors la
+  rupture du contrat de travail ne bénéficient pas de l’abattement forfaitaire pour frais professionnels ».
+- § 380 : pas de forfait social sur la part soumise à la CSG seule.
+- § 1710 à 1750 : une indemnité versée malgré une faute grave suit les mêmes limites ; § 1790 : après une démission, la somme
+  est une rémunération.
+
+- § 360, 410 et 1750 : quand rien n'est dû, la CSG laisse ce qu'un licenciement sans faute aurait donné, ou, faute
+  d'ancienneté, 2/10 d'un mois de salaire.
+
+Ce que le moteur ne calcule pas, et dit : une indemnité de plus de deux plafonds annuels (96 120 € en 2026).
+
+**Où le moteur s'en sert** : `engagement::solde::au_dela_du_du`, `droit::permanents::indemnite_que_la_csg_laisse`, `droit::catalogue::RubriqueDuMois::au_dela_du_du`.
+
 ## Empreintes
 
 Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
@@ -225,5 +246,7 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `boss-frais-professionnels-20261013.txt` : `1c96b200a616bd52802adde62bc5b54f461846219814f0fde33b5eead21cd88a`
 - `boss-heures-supplementaires-20260601.pdf` : `77d69b0ecb007584a3b408da76fbad57fc762cf3ec6cc0672fe5d99310fdb8ba`
 - `boss-heures-supplementaires-20260601.txt` : `9f76cf518c953422a353c24c8cedbe2bcdaed77bf4f1bffae1a48dac8c82aefd`
+- `boss-indemnites-de-rupture-20260601.pdf` : `550a9392c7cbbc6f61790132c84848a55aa615d71c249f816611d381aab6c62f`
+- `boss-indemnites-de-rupture-20260601.txt` : `0cfa33cee69e430f1658bd0499f1c77916b23de1c591107a66c81cf58545ab7c`
 - `boss-protection-sociale-complementaire-20260101.pdf` : `6368aef4057122cde0852e06699447c2b3356a77422e0f633ffeb8a5fb6a5411`
 - `boss-protection-sociale-complementaire-20260101.txt` : `b505d5c421edc56fcd898a4d2df35dd2dae4d74034abbb65a2f0cfe01282e3ac`

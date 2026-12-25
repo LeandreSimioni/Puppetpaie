@@ -2546,7 +2546,7 @@
       "soumis": false,
       "imposable": false,
       "conges_spectacles": false,
-      "source": "Art. L1234-9 et R1234-1 a R1234-4 : le MONTANT LEGAL, et lui seul. Exonere de cotisations dans la limite de deux plafonds annuels (BOSS, IND_LICEN_PSE_SEUIL_COT = 96 120 EUR en 2026) et de CSG/CRDS a hauteur du montant legal ou conventionnel : sous ces seuils — le cas d'une petite compagnie — l'indemnite legale n'est ni soumise, ni imposable. Ce que la CONVENTION donne de plus se declare a cote, en 021 (`indemnite_licenciement_conventionnelle`, depuis le 24/09/2026). AU-DELA DU PLUS FORT DES DEUX, l'indemnite a un autre regime (CSG/CRDS dues sur la part qui depasse, cotisations au premier euro au-dela de dix plafonds) : le moteur la REFUSE plutot que de l'assujettir de travers. Declaree en S21.G00.52.001 = « 007 - Indemnite legale de licenciement ».",
+      "source": "Art. L1234-9 et R1234-1 a R1234-4 : le MONTANT LEGAL, et lui seul. Exonere de cotisations dans la limite de deux plafonds annuels (BOSS, IND_LICEN_PSE_SEUIL_COT = 96 120 EUR en 2026) et de CSG/CRDS a hauteur du montant legal ou conventionnel : sous ces seuils — le cas d'une petite compagnie — l'indemnite legale n'est ni soumise, ni imposable. Ce que la CONVENTION donne de plus se declare a cote, en 021 (`indemnite_licenciement_conventionnelle`, depuis le 24/09/2026). Ce que la compagnie verse au-dela du plus fort des deux est sur ses propres lignes, en 022 (`indemnite_licenciement_au_dela` et `indemnite_licenciement_au_dela_soumise`). Declaree en S21.G00.52.001 = « 007 - Indemnite legale de licenciement ».",
       "fondement": {
         "fichier": "atelier/reference/sources/code-du-travail/articles-20261110.md",
         "emetteur": "loi",
@@ -2880,6 +2880,30 @@
       "heures_forfait": null, "plafond": null, "aem": null, "dsn_type": null, "dsn_autres_bruts": "06",
       "soumis": false, "imposable": true, "conges_spectacles": false,
       "source": "La part d'un avantage en nature que la franchise de la gratification absorbe, quand la gratification n'est pas obligatoire : « les avantages en nature (autre que la cantine) sont pris en compte dans l'appréciation du montant de la franchise. Ils seront exonérés si la somme (gratification plus avantages en nature) ne dépasse pas le seuil de la franchise ; dans le cas contraire, le dépassement sera soumis à cotisations sociales » (Urssaf, « Accueillir un stagiaire étudiant », atelier/reference/sources/apprentissage-et-stages/). Dans le montant net social et le net imposable, comme la gratification. `engagement::stage`."
+    },
+    "indemnite_licenciement_sans_csg": {
+      "libelle": "Indemnité de licenciement, sans CSG",
+      "unite": "forfait", "nature": "indemnite", "sens": "+", "compte_pour": "droits_et_montant", "saisie": ["montant"],
+      "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
+      "heures_forfait": null, "plafond": null, "aem": null, "dsn_type": null, "dsn_bloc52": "022",
+      "soumis": false, "imposable": false, "conges_spectacles": false,
+      "source": "La part d'une indemnité de licenciement versée quand rien n'est dû (une faute grave, moins de huit mois d'ancienneté), à hauteur de ce qu'un licenciement sans faute aurait donné : ni impôt, ni cotisations, ni CSG (CSS, art. L136-1-1, III, 5°, a ; BOSS, Indemnités de rupture, § 410 et 1750). Déclarée en 022 et 055 avec ce qui la dépasse (fiche net-entreprises 2698). `engagement::solde`."
+    },
+    "indemnite_licenciement_au_dela": {
+      "libelle": "Indemnité de licenciement au-delà du dû",
+      "unite": "forfait", "nature": "indemnite", "sens": "+", "compte_pour": "droits_et_montant", "saisie": ["montant"],
+      "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
+      "heures_forfait": null, "plafond": null, "aem": null, "dsn_type": null, "dsn_bloc52": "022",
+      "soumis": false, "imposable": false, "conges_spectacles": false,
+      "source": "Ce qu'une indemnité de licenciement verse au-delà de ce que la loi et la convention donnent, dans la limite que l'impôt et les cotisations exonèrent (CGI, art. 80 duodecies, 1, 3° ; CSS, art. L242-1, II, 7°) : elle paie la CSG et la CRDS (CSS, art. L136-1-1, III, 5°, a), sans abattement (BOSS, Indemnités de rupture, § 80). Déclarée avec sa jumelle en « 022 - Indemnité transactionnelle » de S21.G00.52.001, sa part exonérée redite en 055 (fiche net-entreprises 2698). `engagement::solde`."
+    },
+    "indemnite_licenciement_au_dela_soumise": {
+      "libelle": "Indemnité de licenciement au-delà du dû, soumise",
+      "unite": "forfait", "nature": "indemnite", "sens": "+", "compte_pour": "droits_et_montant", "saisie": ["montant"],
+      "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
+      "heures_forfait": null, "plafond": null, "aem": null, "dsn_type": null, "dsn_bloc52": "022",
+      "soumis": true, "imposable": true, "conges_spectacles": false,
+      "source": "La part d'une indemnité de licenciement au-delà de la limite que l'impôt et les cotisations exonèrent (CGI, art. 80 duodecies, 1, 3°) : elle cotise et s'impose comme un salaire, la CSG et la CRDS sans abattement (BOSS, Indemnités de rupture, § 80). Déclarée avec sa jumelle en 022 (fiche net-entreprises 2698). `engagement::solde`."
     }
   },
   "hors_du_contrat": {

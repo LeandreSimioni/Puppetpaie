@@ -66,7 +66,7 @@ const AIDES: &[(engagement::saisie::Champ, &str)] = {
         (Champ::Lieu, "Le lieu que le contrat imprime quand une ligne de paie n'en dit pas."),
         (Champ::Jours, "Les jours travaillés que la DSN déclare : ceux que les jours cochés disent, pour un CDDU."),
         (Champ::QuotiteReference, "La durée de référence de l'entreprise pour ce contrat (S21.G00.40.012)."),
-        (Champ::IndemniteLicenciement, "Le montant retenu, entre l'indemnité légale et la conventionnelle."),
+        (Champ::IndemniteLicenciement, "Le montant versé ; vide : ce que la loi ou la convention donne. Au-delà, le bulletin sépare ce qui est dû de ce qui est en plus."),
         (Champ::FauteGrave, "Une fin de période d'essai pour faute grave : pas d'indemnité du délai de prévenance (L1221-25)."),
         (Champ::Numero, "Le numéro sous lequel votre ancien logiciel a déjà déclaré ce contrat en DSN ; vide : le logiciel en donne un."),
     ]

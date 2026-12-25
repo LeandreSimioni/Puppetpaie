@@ -1,0 +1,187 @@
+Date de modification : 14/11/2024 11:14 AM
+
+
+
+
+
+
+
+Comment déclarer l a part exonérée des indemnités transactionnelles en DSN à partir de la version de norme P2 5 V01 (déclaration au niveau du bloc «  Prime, gratification et indemnité – S21.G00.52 » ) ?
+
+
+
+Contexte :
+Suite à une rupture du contrat de travail, une ou plusieurs indemnités de licenciement peuvent être versées à l’individu selon la nature de la rupture :
+Légales , suivant un montant fixé par la loi
+Conventionnelles , lorsque leur montant est défini par la convention collective
+Transactionnelles , lorsque leur montant est défini par un accord entre l’individu et son employeur.
+Ces indemnités suivent des règles fiscales spécifiques selon leur nature, la part de l’indemnité de licenciement dépassant sa fraction exonérée étant imposable. Cette fraction exonérée est déterminée en retenant le plafond le plus élevé entre :
+La somme des indemnités légales et conventionnelles de licenciement.
+50 % du total des indemnités perçues
+Le double de la rémunération brute perçue au cours de l’année civile précédant la rupture du contrat de travail, dans la limite de 6 fois le plafond annuel de sécurité sociale, soit 278 208€ (plafond en vigueur en 2024).
+Au-delà de ce plafond, le surplus de l’indemnité de licenciement est imposable.
+Déclarer les indemnités de licenciement en norme P25V01 :
+Les indemnités de licenciement doivent être déclarées en bloc « Prime, gratification et indemnité – S21.G00.52  via les « types » suivants :
+001 – Indemnité spécifique de rupture conventionnelle
+007 - Indemnité légale de licenciement
+008 - Indemnité légale supplémentaire de licenciement
+009 - Indemnité légale spéciale de licenciement
+010 - Indemnité légale spécifique de licenciement
+011 - Indemnité légale de fin de CDD
+012 - Indemnité légale de fin de mission
+013 - Indemnité légale due aux journalistes
+014 - Indemnité légale de clientèle
+015 - Indemnité légale due au personnel naviguant de l'aviation civile
+021 - Indemnité conventionnelle (supplémentaire aux indemnités légales)
+022 - Indemnité transactionnelle
+Sous ce type doit être déclaré le total des indemnités de licenciement qui ne sont pas fondées sur un texte règlementaire ou conventionnel
+055 – Indemnité transactionnelle exonérée fiscalement :
+Le type 055 est créé en norme P25V01 pour déclarer la part exonérée fiscalement de l’indemnité transactionnelle.
+Exemple 1 : Déclarer l’indemnité transactionnelle partiellement exonérée fiscalement
+Un individu percevant un salaire annuel brut de 36 000€ (3 000 € mensuel) touche lors de son licenciement après 30 ans d’ancienneté dans l’entreprise, une indemnité de licenciement de 77 500 € composée :
+D’une indemnité légale de 7 500€,
+D’une indemnité légale supplémentaire de 20 000€,
+D’une indemnité conventionnelle de 10 000€,
+D’une indemnité transactionnelle de 40 000€.
+Détermination du plafond d’exonération fiscale, applicable à l’ensemble des indemnités versées dans le cadre du licenciement, et de la part exonérée de l’indemnité transactionnelle :
+Montant de l’indemnité légale et conventionnelle : 37 500€
+50% du total de l’indemnité : 38 750€
+Double du revenu annuel brut : 72 000€
+Le plafond d’exonération fiscale correspond au plus élevé de ces trois revenus, c’est-à-dire 72 000€.
+Le montant imposable sur la totalité de l’indemnité est donc de 77 500 – 72 000 = 5 500€
+Ce montant imposable ne peut correspondre qu’à l’indemnité transactionnelle puisque les indemnités légales et conventionnelles sont exonérées intégralement.
+La part exonérée d’indemnité transactionnelle est donc de 40 000 – 5 500 = 34 500€
+Par conséquent, ces indemnités de licenciement doivent être déclarées comme suit :
+S21.G00.52 – Prime, gratification et indemnité
+S21.G00.52.001
+Type
+007 – Indemnité légale de licenciement
+S21.G00.52.002
+Montant
+7 500.00
+S21.G00.52 – Prime, gratification et indemnité
+S21.G00.52.001
+Type
+008 – Indemnité supplémentaire de licenciement
+S21.G00.52.002
+Montant
+20 000.00
+S21.G00.52 – Prime, gratification et indemnité
+S21.G00.52.001
+Type
+021 – Indemnité conventionnelle de licenciement
+S21.G00.52.002
+Montant
+10 000.00
+S21.G00.52 – Prime, gratification et indemnité
+S21.G00.52.001
+Type
+022 – Indemnité transactionnelle
+S21.G00.52.002
+Montant
+40 000.00
+S21.G00.52 – Prime, gratification et indemnité
+S21.G00.52.001
+Type
+055 – Indemnité transactionnelle exonérée fiscalement
+S21.G00.52.002
+Montant
+34 500.00
+Exemple 2 : Déclarer l’indemnité transactionnelle intégralement imposable
+Un individu percevant un salaire annuel brut de 48 000€ (4 000€ mensuel) touche lors de son licenciement après 38 ans d’ancienneté dans l’entreprise, une indemnité de licenciement de 137 333 € , composée :
+D’une indemnité légale de licenciement de 10 000€,
+D’une indemnité légale supplémentaire de licenciement de 37 333€
+D’une indemnité conventionnelle de licenciement de 50 000€.
+D’une indemnité transactionnelle de 40 000€.
+Détermination du plafond d’exonération fiscale, applicable à l’ensemble des indemnités versées dans le cadre du licenciement, et de la part exonérée de l’indemnité transactionnelle :
+Montant de l’indemnité légale et conventionnelle : 97 333€
+50% du total de l’indemnité : 68 666.50€
+Double du revenu annuel brut ( dans la limite de 263 952 € ) : 96 000€
+Le plafond d’exonération fiscale correspond au plus avantageux de ces trois revenus, c’est-à-dire 97 333€.
+Le plafond correspondant au montant de l’indemnité légale et conventionnelle, l’intégralité de l’indemnité transactionnelle est imposable.
+Par conséquent, ces indemnités de licenciement doivent être déclarées comme suit :
+S21.G00.52 – Prime, gratification et indemnité
+S21.G00.52.001
+Type
+007 – Indemnité légale de licenciement
+S21.G00.52.002
+Montant
+10 000.00
+S21.G00.52 – Prime, gratification et indemnité
+S21.G00.52.001
+Type
+008 – Indemnité légale supplémentaire de licenciement
+S21.G00.52.002
+Montant
+37 333.00
+S21.G00.52 – Prime, gratification et indemnité
+S21.G00.52.001
+Type
+021 – Indemnité conventionnelle de licenciement
+S21.G00.52.002
+Montant
+50 000.00
+S21.G00.52 – Prime, gratification et indemnité
+S21.G00.52.001
+Type
+022 – Indemnité transactionnelle
+S21.G00.52.002
+Montant
+40 000.00
+Le type = 055 - Indemnité transactionnelle exonérée fiscalement n’est pas renseigné.
+Exemple 3 : Déclarer l’indemnité transactionnelle intégralement exonérée fiscalement
+Un individu percevant un salaire annuel brut de 36 000€ (3 000 € mensuel) touche lors de son licenciement après 30 ans d’ancienneté dans l’entreprise, une indemnité de licenciement de 42 500 € , composée :
+D’une indemnité légale de licenciement de 7 500€
+D’une indemnité légale supplémentaire de licenciement de 20 000€
+D’une indemnité conventionnelle de licenciement de 10 000€.
+D’une indemnité transactionnelle de 5 000€.
+Détermination du plafond d’exonération fiscale, applicable à l’ensemble des indemnités versées dans le cadre du licenciement, et de la part exonérée de l’indemnité transactionnelle :
+Montant de l’indemnité légale et conventionnelle : 37 500€
+50% du total de l’indemnité : 21 250€
+Double du revenu annuel brut ( dans la limite de 263 952 € ) : 72 000€
+Le plafond d’exonération fiscale correspond au plus avantageux de ces trois revenus, c’est-à-dire 72 000€.
+Le plafond étant supérieur au montant total de l’indemnité de licenciement, cette dernière est entièrement exonérée fiscalement.
+Par conséquent, en DSN, ces indemnités de licenciement doivent être déclarées comme suit :
+S21.G00.52 – Prime, gratification et indemnité
+S21.G00.52.001
+Type
+007 – Indemnité légale de licenciement
+S21.G00.52.002
+Montant
+7 500.00
+S21.G00.52 – Prime, gratification et indemnité
+S21.G00.52.001
+Type
+008 – Indemnité légale supplémentaire de licenciement
+S21.G00.52.002
+Montant
+20 000.00
+S21.G00.52 – Prime, gratification et indemnité
+S21.G00.52.001
+Type
+021 – Indemnité conventionnelle de licenciement
+S21.G00.52.002
+Montant
+10 000.00
+S21.G00.52 – Prime, gratification et indemnité
+S21.G00.52.001
+Type
+022 – Indemnité transactionnelle
+S21.G00.52.002
+Montant
+5 000.00
+S21.G00.52 – Prime, gratification et indemnité
+S21.G00.52.001
+Type
+055 – Indemnité transactionnelle exonérée fiscalement
+S21.G00.52.002
+Montant
+5 000.00
+
+
+
+
+Date de création : 14/11/2024 11:14 AM
+
+
+N° de la fiche : 2698

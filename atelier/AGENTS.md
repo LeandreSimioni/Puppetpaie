@@ -74,7 +74,7 @@ geste), puis la graisse (taux, imports, fonctions avancées).
   sans recalcul. L'engagement ne lit pas le journal ; le moteur le lit une fois par geste (`envois::journal::lu`) ; le
   numéro du contrat est la clé de ce qui est parti.
 - **Une carte écrit l'engagement de son salarié, et lui seul.** Le mois n'est jamais une unité d'écriture ; un mois importé
-  ne reçoit pas d'engagement neuf. **Le métier appartient à l'engagement, pas au salarié** : on peut être chef technicien
+  prend un engagement neuf, et dit quelle DSN le déclarera. **Le métier appartient à l'engagement, pas au salarié** : on peut être chef technicien
   un jour et technicien le lendemain ; la fiche et l'onglet « Métiers » ne font que proposer, et ne réécrivent jamais un
   engagement déjà fait.
 - **Un geste, une route, qui obéit** : ni état, ni bouton, ni refus de plus pour une règle, le droit vit dans le calcul. Un
@@ -83,10 +83,16 @@ geste), puis la graisse (taux, imports, fonctions avancées).
   avec ce qu'elle sait ; une route de lecture qui refuse en bloc est un bug bloquant. Une liste (un mois, les DPAE, les
   rappels) montre celles qui se lisent, et met de côté celle qui ne se lit pas, avec son refus, qui dit quoi corriger. Ce qui manque se demande, sur la chose à qui il manque. Seul refuse le calcul ou l'acte qui a besoin de la valeur, pour lui seul : la case d'un salarié
   ne ferme pas le mois des autres. Un effectif inconnu compte sous le seuil, et ne bloque rien (`EffectifsParAnnee::atteint`).
+- **LE LOGICIEL NE CHOISIT JAMAIS À LA PLACE DE LA PERSONNE** (Léandre, 25/12/2026 : « Il peut déclarer ses limites mais
+  jamais bloquer l'utilisateur sciemment », « même pour la DPAE, même pour les paies ») : ce qu'il voit d'anormal, il le dit
+  **avant** le clic, à côté du bouton, et le bouton agit. Aucun garde-fou ne refuse un acte que le logiciel sait faire.
+  **Chaque avertissement dit pourquoi et cite son texte** (« trop tôt », « trop tard » : « Tous les avertissements doivent
+  être sourcés ») ; sans texte, il se dit un conseil du logiciel. Ne s'arrête que ce qu'il **ne peut pas** faire (une
+  donnée manque et ne se devine pas : il la demande, pour cette seule chose), et le mot de passe d'un acte réel. Un
+  organisme peut refuser : le logiciel le prévoit, le dit, et envoie.
 - **L'ordre des réflexes, devant ce qui manque ou ne se lit pas** (Léandre, 22/12/2026 : « Pourquoi le premier réflexe
   c'est de bloquer ? ») : 1. faire la chose, avec ce qu'on sait, ce qui se lit et ce qui se recalcule sans rien deviner ;
-  2. sinon, mettre de côté cette seule chose, le dire, et continuer ; 3. ne refuser que l'acte qui serait faux, et dire
-  comment le débloquer.
+  2. sinon, mettre de côté cette seule chose, le dire, et continuer ; 3. ce qui reste douteux se dit, et la personne décide.
 - **Le code dit ce qui est** : un commentaire donne le *pourquoi* (le texte déposé), jamais l'historique ; celui qu'on
   croise s'efface.
 - **Reconstruire, c'est renommer et rebrancher**, puis supprimer l'ancien et ses tests dans le même geste. Rien sans l'aval

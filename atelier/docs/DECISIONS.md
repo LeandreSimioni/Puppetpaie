@@ -43,8 +43,7 @@ soient droits.
   « Métiers » ne sert qu'aux cartes qu'on remplit ensuite. Seul changer l'engagement change l'engagement : rien hors de
   lui (sa fiche, la liste des métiers) ne réécrit le métier, cadre compris, d'un engagement déjà fait.
 - **Un seul chemin pour chaque chose** ; un second se ferme dans le commit qui ouvre le premier. **Une carte écrit
-  l'engagement de son salarié, et lui seul** ; le mois n'est jamais une unité d'écriture ; un mois importé ne reçoit pas
-  d'engagement neuf. L'engagement ne lit pas le journal ; le moteur le lit une fois par geste (`envois::journal::lu`) ;
+  l'engagement de son salarié, et lui seul** ; le mois n'est jamais une unité d'écriture. L'engagement ne lit pas le journal ; le moteur le lit une fois par geste (`envois::journal::lu`) ;
   le numéro du contrat est la clé de ce qui est parti.
 - **Chaque forme est déclarée une fois, en Rust** : une donnée lue ou rendue (fichier, barème, charge et réponse d'une
   route) est une structure (`serde`, `deny_unknown_fields`), lue par une seule fonction stricte ; aucune lecture par clé
@@ -440,8 +439,8 @@ la déduction sans frais réellement supportés (§ 2310) et sa limite de 7 600 
 **Quatre couleurs, un sens chacune** (Léandre, 23/12/2026 : « tableau vert tout est fait bleu a faire orange en retard et
 rouge erreur ») : vert, c'est fait ; bleu, c'est à faire ; orange, c'est en retard et se fait encore ; rouge, c'est refusé
 ou c'est une erreur. Le gris n'est pas un état. Chaque chose a ses dates : la DSN (« on a un mois de fenêtre bleue, après
-on est orange, et avant on est gris », puis, passé le dernier jour, « là ça devient gris, on peut plus faire l'action » ;
-une fois passée, « elle peut rester verte, c'est le bouton envoyer à l'intérieur […] qui est grisé ») ;
+on est orange, et avant on est gris » ; une fois passée, « elle peut rester verte » ; son bouton « Envoyer » n'est jamais
+grisé, trop tôt et trop tard se disent : « Le logiciel ne choisit jamais », 25/12/2026) ;
 le contrat (deux jours pour l'envoyer, « après […] on n'est plus dans les temps, mais on doit toujours pouvoir l'envoyer »).
 
 **Ce que les gens lisent** : une phrase à l'écran dit à la personne ce qu'elle a à faire, jamais comment le moteur
@@ -466,3 +465,15 @@ le dit. Cela remplace sa règle du 02/12/2026 (« si on recalcule, […] ça doi
   elle clique et tape son mot de passe. Un Minitel dans un rond, en bas à droite, « qu'on puisse déplacer n'importe où sur la page » ; dans la fenêtre du
   logiciel, il ouvre « vraiment une deuxième fenêtre », qui en sort. L'ancien plugin de Claude part avec lui : un agent du
   dehors a `logiciel/AGENTS.md` et `moteur route`, et rien d'autre à installer.
+
+**Le logiciel ne choisit jamais à la place de la personne** (Léandre, 25/12/2026, l'envoi réel de sa DSN refusé par un
+garde-fou du code que Léandre n'avait jamais demandé : « le message il peut me prévenir mais pas me bloquer », « ça doit être un
+avertissement, pas un blocage, les gens font ce qu'ils veulent », « même pour la DPAE, même pour les paies », « le
+logiciel ne doit jamais choisir. Il peut déclarer ses limites mais jamais bloquer l'utilisateur sciemment »,
+« l'avertissement est bien, même s'il y en a trop, je veux pas de blocage »). Chaque avertissement s'explique et cite son
+texte (« trop tôt, avec la référence dans le texte, trop tard aussi », « Tous les avertissements doivent être sourcés »).
+Cela remplace le bouton grisé d'une DSN passée (23/12/2026) et la carte neuve refusée dans un mois importé.
+
+**Un métier dit s'il ouvre à l'intermittence, dans les mots des conventions** (Léandre, 25/12/2026, ticket #1097 : « on
+pourrait voir si c'est des métiers ouverts à l'intermittence ou non ? », « on peut pas utiliser les mots de la
+convention ? ») : « Intermittent ou permanent », ou « Permanent » (1285, art. XII.2 ; 3090, art. 12.2).

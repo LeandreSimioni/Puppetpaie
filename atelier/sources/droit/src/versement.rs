@@ -214,20 +214,18 @@ pub fn au_plus_tard_cirque_1285(fin: &Jour) -> R<Jour> {
     fin.mois_civil().suivant().premier_jour().apres(socle::date::Duree::jours(6))
 }
 
-/// Le refus d'un versement le `verse` pour `qui`, paye au titre du mois `mois` ; `fin_cirque` : la fin du contrat a duree
-/// determinee d'un artiste de cirque en convention 1285, quand elle tombe dans ce mois. `None` : les textes l'admettent.
-pub fn refus(qui: &str, verse: &Jour, mois: Mois, fin_cirque: Option<&Jour>) -> R<Option<String>> {
-    let corriger = "Choisir un jour plus tôt : sur la carte (« Date de paiement »), ou dans la configuration (« Jour du versement \
-                    des permanents » ou « des intermittents »).";
+/// CE QUE LES TEXTES DISENT D'UN VERSEMENT TROP TARDIF, le `verse` pour `qui`, paye au titre du mois `mois` ; `fin_cirque` :
+/// la fin du contrat a duree determinee d'un artiste de cirque en convention 1285, quand elle tombe dans ce mois. `None` :
+/// ils l'admettent. La paie se calcule au jour dit, et le dit : la personne decide.
+pub fn trop_tard(qui: &str, verse: &Jour, mois: Mois, fin_cirque: Option<&Jour>) -> R<Option<String>> {
     let limite = au_plus_tard_en_dsn(mois);
     if *verse > limite {
         return Ok(Some(format!(
             "{} : versé le {}, après le {}, dernier jour où la DSN de ce mois peut déclarer un versement (norme DSN, \
-             S21.G00.50.001, CCH-13). {}",
+             S21.G00.50.001, CCH-13).",
             qui,
             verse.jj_mm_aaaa(),
-            limite.jj_mm_aaaa(),
-            corriger
+            limite.jj_mm_aaaa()
         )));
     }
     if let Some(fin) = fin_cirque {
@@ -235,11 +233,10 @@ pub fn refus(qui: &str, verse: &Jour, mois: Mois, fin_cirque: Option<&Jour>) -> 
         if *verse > limite {
             return Ok(Some(format!(
                 "{} : versé le {}, après le {}. Le salaire d'un artiste de cirque en CDD se règle à la fin du contrat \
-                 ou au plus tard la première semaine du mois qui suit sa fin (CCNEAC, art. X.3.5.4). {}",
+                 ou au plus tard la première semaine du mois qui suit sa fin (CCNEAC, art. X.3.5.4).",
                 qui,
                 verse.jj_mm_aaaa(),
-                limite.jj_mm_aaaa(),
-                corriger
+                limite.jj_mm_aaaa()
             )));
         }
     }
@@ -258,13 +255,13 @@ mod tests {
     /// CCH-13 de S21.G00.50.001 : au plus tard le dernier jour du mois qui suit le mois principal declare ; le 5 du mois
     /// suivant (le decalage de paie, BOI-IR-PAS-30-10-30-20, § 50) passe.
     #[test]
-    fn un_versement_apres_le_mois_qui_suit_se_refuse() {
+    fn un_versement_apres_le_mois_qui_suit_se_dit() {
         let decembre: Mois = socle::forme::lire_texte("\"2026-12\"", "le mois du test").unwrap();
         let cinq = Versement::Fixe { quantieme: 5, mois_suivant: true }.jour(decembre, j("2026-12-31")).unwrap();
         assert_eq!(cinq, j("2027-01-05"));
-        assert_eq!(refus("X", &cinq, decembre, None).unwrap(), None);
-        assert_eq!(refus("X", &j("2027-01-31"), decembre, None).unwrap(), None);
-        assert!(refus("X", &j("2027-02-01"), decembre, None).unwrap().is_some_and(|m| m.contains("CCH-13")));
+        assert_eq!(trop_tard("X", &cinq, decembre, None).unwrap(), None);
+        assert_eq!(trop_tard("X", &j("2027-01-31"), decembre, None).unwrap(), None);
+        assert!(trop_tard("X", &j("2027-02-01"), decembre, None).unwrap().is_some_and(|m| m.contains("CCH-13")));
     }
 
     /// CCNEAC, art. X.3.5.4 : le salaire d'un artiste de cirque en CDD se regle au plus tard la premiere semaine du mois
@@ -273,9 +270,9 @@ mod tests {
     fn un_artiste_de_cirque_de_la_1285_est_paye_la_premiere_semaine_qui_suit_son_contrat() {
         let fin = j("2026-10-28");
         let octobre = fin.mois_civil();
-        assert_eq!(refus("X", &j("2026-11-07"), octobre, Some(&fin)).unwrap(), None);
-        assert!(refus("X", &j("2026-11-10"), octobre, Some(&fin)).unwrap().is_some_and(|m| m.contains("X.3.5.4")));
+        assert_eq!(trop_tard("X", &j("2026-11-07"), octobre, Some(&fin)).unwrap(), None);
+        assert!(trop_tard("X", &j("2026-11-10"), octobre, Some(&fin)).unwrap().is_some_and(|m| m.contains("X.3.5.4")));
         // Hors du cirque de la 1285, le 10 du mois suivant passe.
-        assert_eq!(refus("X", &j("2026-11-10"), octobre, None).unwrap(), None);
+        assert_eq!(trop_tard("X", &j("2026-11-10"), octobre, None).unwrap(), None);
     }
 }

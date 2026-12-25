@@ -699,8 +699,8 @@ version passée ; `engagement::paies` seul lit et écrit ce fichier, dans le mê
   (`N/AAAA`, la suite de l'année, après le plus haut que porte une paie de l'année, importée comprise) et le premier
   N° CE (`etats::poser_numeros_des_documents`). Un bulletin parti dont la paie change ensuite a son rectificatif, sous
   le numéro suivant, l'original gardé ; un engagement dont aucun bulletin n'est parti a son bulletin ordinaire, du mois
-  d'origine. Après la veille de l'échéance, un mois déclaré ne se redépose plus (`AnnuleRemplaceHorsDelai`) : sa
-  correction part dans la DSN d'un mois suivant (`declarations::produire_regularisations::regularisations_pour`). La DSN d'un mois déposée par l'ancien logiciel ne
+  d'origine. Après la veille de l'échéance, la
+  correction d'un mois déclaré part dans la DSN d'un mois suivant (`declarations::produire_regularisations::regularisations_pour`). La DSN d'un mois déposée par l'ancien logiciel ne
   se refait pas ici (règle 4) : ce que la saisie ajoute à ce mois se déclare dans la DSN suivante. L'AER ne se fabrique
   pas : France Travail la renvoie, et elle se vérifie contre les paies écrites.
 - **Une pièce partie dont le fichier manque se refait pour se lire** (`depart::piece_partie`, route `piece-partie`, que
@@ -1035,8 +1035,8 @@ datée, vérifiable**.
   (`BaseEmplois::tenue` tient les deux ensemble) : aucune annexe de l'assurance chômage ne le range. Il déclare
   « 999SPT » (CCH-18, `Metier::code_emploi_ft`, comme sa nature au mois), son statut est technicien (tout ce qui n'est
   pas artiste) ; il n'est jamais le contrat d'un intermittent ni du personnel des Congés Spectacles
-  (`caisse_conges::intermittent`, `personnel_du_spectacle`), et **un CDD d'usage sur lui se refuse au calcul**
-  (`caisse_conges::usage_refuse` : l'accord du 24/06/2008, art. 3.3.1 et annexe C, et la 3090, annexe 1, art. 4.3).
+  (`caisse_conges::intermittent`, `personnel_du_spectacle`), et **un CDD d'usage sur lui se calcule au chômage du droit
+  commun, et se dit** (`caisse_conges::emploi_permanent_en_usage` : l'accord du 24/06/2008, art. 3.3.1 et annexe C, et la 3090, annexe 1, art. 4.3).
   Sa copie (un métier créé) n'a pas de code déclaré, jusqu'à ce que `MetierCree::declarer` lui en donne un.
   **Un métier de la compagnie se crée en copiant un métier** (Léandre, 20/11/2026 : « On copie et on modifie ») :
   `metier-cree` copie un métier du catalogue ou déjà créé, le nomme et dit s'il est cadre ; `metier-modifie` change
@@ -2264,7 +2264,7 @@ qui n'a rien saisi est donc correctement couverte. Elle n'écrit
 l'extension facultative à la tranche 2 conventionnelle (2,32 % pour tous,
 2,62 % pour les cadres — assiette : du plafond à **quatre** plafonds, pas huit,
 d'où la base `t2_conventionnelle`), ou un contrat d'entreprise plus favorable.
-Un contrat **sous** le minimum de branche est refusé : ce n'est pas un choix.
+Un contrat **sous** le minimum de branche se calcule tel qu'il est dit, et la paie le dit (`Pile::sous_un_minimum`).
 
 Et ce qui ne se devine pas se demande : la prévoyance d'un **non cadre**
 s'ouvre après un an d'ancienneté **dans la branche**, pas dans l'entreprise.
@@ -2662,6 +2662,10 @@ décident. Les articles sont relevés et datés dans
   - l'indemnité **légale** de licenciement et celle de mise à la retraite ne
     sont **ni soumises ni imposables** (80 duodecies 3° b et 4° b, qui
     exonèrent « le montant prévu […] par la loi ») ;
+  - ce qu'une compagnie verse **au-delà** au salarié licencié s'écrit sur ses propres lignes
+    (`solde::au_dela_du_du`) : exonéré d'impôt et de cotisations jusqu'à la moitié de l'indemnité ou deux fois le
+    brut de l'année d'avant (3° a), il paie la CSG et la CRDS sans abattement ; le reste cotise comme un salaire.
+    La DSN en fait un seul 022, et sa part exonérée en 055 ;
   - l'indemnité de **départ volontaire** à la retraite, hors plan de
     sauvegarde de l'emploi, n'est dans aucune exonération : elle est
     **imposable, donc soumise**, et se traite comme un salaire. C'est la
@@ -3024,10 +3028,10 @@ Trois garde-fous, tous dans le moteur (`compagnie/src/preuve.rs`, `routes/src/ge
   coffre n'en est jamais une. Sans mot de passe posé, rien ne part du tout.
   Une version exigée et pas encore installée bloque tout dépôt réel
   (`compagnie::preuve::exigee_en_attente`).
-- **Pas deux fois.** Une DSN réelle déjà partie pour le mois ne repart pas
-  (`DsnDejaDeposee`), une embauche déjà déclarée n'est plus à déclarer.
-  Une déclaration **refusée** repart sans forcer —
-  c'est la seule raison de la refaire.
+- **Ce qui est anormal se demande, et la personne décide** (`depot_acte::demander_si_anormal`) : une DSN réelle déjà
+  partie pour le mois, une embauche déjà déclarée, un envoi trop tôt ou trop tard, un contenu qu'aucun test n'a dit conforme, en une seule
+  question ; « Envoyer quand même » l'envoie. Son oui (`forcer`) porte ce qu'il a lu (`Anormal`) : le même geste rejoué,
+  sa réponse perdue en route, trouve la déclaration déjà partie et le demande au lieu de l'envoyer deux fois. Une déclaration **refusée** repart sans question.
 - **Un dépôt n'est pas fini quand il est parti.** `envois/src/journal.rs` écrit une ligne
   par acte sortant à la fin de `journal/depots.jsonl`, sans réécrire ce qui y est (un enregistrement par ligne ; dépôt, courriel, demande de
   signature ou contrat imprimé pour la main propre, documents), avec le `flux` rendu par le point de dépôt et, pour chaque engagement qu'il
@@ -3339,8 +3343,8 @@ dans son archive, et seulement là ; tout ce qui les lit passe par les sorties d
 glossaire »), et une pièce partie d'une année close ne se refait pas (`depart::piece_partie`) ; une pièce neuve d'une
 année close (l'AER de décembre qui arrive en février) entre dans son archive, sans refus ni réouverture. La réouverture remet
 ces fichiers en vrac depuis l'archive, à l'octet près, puis retire l'année de `exercices.json`. **Figer** vit dans le moteur
-(`routes::mois::refuser_si_clos`), appelé par l'écriture d'une saisie et par
-la fabrication de la DSN (`depart::fabriquer_dsn`) : un front qui l'esquiverait n'existe pas. `rouvrir_exercice`
+(`routes::mois::refuser_si_clos`), appelé par l'écriture d'une saisie ; la DSN d'un mois clos, elle, le dit et
+part si la personne le veut (`depart::avis_du_depot`). `rouvrir_exercice`
 retire la note et garde l'archive (avec une trace `_rouverts`).
 
 **L'export compta** (`export_compta`) lit les paies écrites des engagements validés

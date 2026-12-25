@@ -244,7 +244,7 @@ impl Joue {
 /// JOUE, sur la compagnie du pas, dans la marche de l'horloge. Rend ce que ses retours laissent a faire.
 fn deposer_dsn_joue(ctx: &Contexte, fichier: &Path, mode: Mode) -> R<Vec<String>> {
     let designer = |_: &Contexte| Ok(fichier.to_path_buf());
-    depot_acte::deposer_dsn(&Escalier::Tenue(ctx), designer, mode, None, QUI_HORLOGE, envois::releve_retours::EnvironnementNetEntreprises::Production, false, "", |_, _, fait| Ok(fait?.suites))
+    depot_acte::deposer_dsn(&Escalier::Tenue(ctx), designer, mode, None, QUI_HORLOGE, envois::releve_retours::EnvironnementNetEntreprises::Production, &[], "", |_, _, fait| Ok(fait?.suites))
 }
 
 /// CE QUI EST PARTI NE REPART PAS : le fichier `fichier` est-il parti en reel sans qu'aucun bilan le refuse, ou ses
@@ -266,11 +266,11 @@ fn deja_parti(ctx: &Contexte, fichier: &Path) -> R<bool> {
 /// JOUE, sur la compagnie du pas, dans la marche de l'horloge.
 fn deposer_dpae_joue(ctx: &Contexte, fichier: &Path, mode: Mode) -> R<()> {
     let designer = |_: &Contexte| Ok(fichier.to_path_buf());
-    depot_acte::deposer_dpae(&Escalier::Tenue(ctx), designer, mode, None, QUI_HORLOGE, "", |_, _, _| Ok(()))
+    depot_acte::deposer_dpae(&Escalier::Tenue(ctx), designer, mode, None, QUI_HORLOGE, &[], "", |_, _, _| Ok(()))
 }
 
 /// LES DSN DU MOIS QUI NE SONT PAS PARTIES et que `garder` retient (sur leur nature, notee a leur fabrication), deposees chacune en
-/// test puis en reel -- le bilan du test lu avant le reel (`depot_acte::exiger_repetition`) --, dans
+/// test puis en reel -- le bilan du test lu avant le reel (`depot_acte::ouverture_du_reel`) --, dans
 /// l'ordre de `crate::etapes::ordre_de_depot`. Rend vrai si l'une est partie ; `a_faire` recoit ce que le rangement des AER
 /// jouees laisse a faire (les suites du depot, ses retours etant la des la reponse).
 /// CE QUI EST PARTI NE REPART PAS : un fichier parti en reel et qu'aucun bilan ne refuse est fait ; les octets qu'un
@@ -786,6 +786,11 @@ fn jouer(d: &HorlogeFictive, p: &Pas) -> Vec<String> {
                 // et ne repart pas (`deposer_les_dsn`).
                 let a_l_echeance = HorlogeFictive { racine: d.racine, jour: (*echeance).min(d.jour) };
                 let ctx_e = a_l_echeance.contexte()?;
+                // Ce qu'une personne lirait avant d'envoyer quand meme (`avis_du_depot`), l'horloge ne le decide pas.
+                let anormal = crate::gestes::depart::avis_du_depot(&ctx_e, *mois)?;
+                if !anormal.is_empty() {
+                    return Err(socle::echec::refus(anormal.into_iter().map(|(_, phrase)| phrase).collect::<Vec<_>>().join(" ")));
+                }
                 let fabriquer = || crate::gestes::depart::fabriquer_dsn(&ctx_e, compagnie, *mois, QUI_HORLOGE, crate::gestes::depart::DsnPour::Depot);
                 let t = a_l_heure(*echeance, const { HeureDuJour::a(10, 0) })?;
                 socle::temps::pendant(t, fabriquer)?;
@@ -879,7 +884,7 @@ fn valider_les_engagements(d: &HorlogeFictive, le_mois: Mois, jusqu_au: Jour, qu
         if a_valider.is_empty() {
             return Ok(Joue::Rien);
         }
-        crate::mois::avant_d_ecrire(ctx, le_mois)?;
+        crate::mois::refuser_si_clos(ctx, le_mois)?;
         for id in a_valider {
             crate::engagement::valider_la_carte(ctx, compagnie, crate::engagement::ChargeValider { mois: le_mois, engagement: id })?;
         }

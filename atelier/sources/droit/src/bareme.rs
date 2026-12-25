@@ -722,7 +722,7 @@ fn poser_mutuelle(mut bar: Pile, base: Option<Assiette>, total: Taux, pat: Coeff
 pub(crate) enum Mutuelle {
     Sans,
     /// `total` : la cotisation, en % du plafond mensuel ; `pat` : la part de l'employeur ; `source` : le texte du taux.
-    Pose { base: Assiette, total: Taux, pat: Coefficient, source: Option<Fondement> },
+    Pose { base: Assiette, total: Taux, pat: Coefficient, source: Option<Fondement>, sous_un_minimum: Option<String> },
 }
 
 /// Le champ de la fiche Employeur qui dit ce que le contrat de sante de la compagnie fait d'un mois entierement suspendu
@@ -746,34 +746,19 @@ pub fn minimum_sante(ent: &ChampsEntreprise, jour: Option<&Jour>) -> R<Option<(T
     prevoyance::minimum_sante(ent, jour)
 }
 
-/// Le niveau souscrit cotise-t-il au moins le minimum de la convention ?
-fn controler_minimum_sante(ent: &ChampsEntreprise, sal: &SalarieDuContrat, niveau: &crate::forme_bareme::NiveauDeGarantie, assure: Taux, fin: Option<&Jour>) -> R<()> {
-    let Some((mini, origine)) = minimum_sante(ent, fin)? else { return Ok(()) };
-    if assure < mini {
-        return Err(socle::echec::refus_avec(
-            format!("{} : la complémentaire santé de son niveau est sous le minimum de la convention : vérifier le niveau souscrit sur sa fiche.", nom_du_salarie(sal)),
-            Lieu {
-                cle: Some("sante_svp.niveau".into()),
-                detail: Some(format!(
-                    "{} : complémentaire santé au niveau {}, {} du PMSS pour le \
-salarié seul -- SOUS le minimum de la convention, {} ({} ; \
-accord du 19/07/2024, art. 13).\n  \
-Soit le niveau souscrit est plus haut (le lire sur le bulletin \
-d'adhésion, `sante_svp.niveau`), soit les taux des niveaux ont \
-changé et sont à relire sur la fiche de paramétrage Audiens de \
-l'année (bareme, rubrique `mutuelle`, `releve_svp_sante`). Rien \
-n'est calculé.",
-                    nom_du_salarie(sal),
-                    niveau,
-                    socle::texte::pourcent(assure),
-                    socle::texte::pourcent(mini),
-                    origine
-                )),
-                ..Lieu::default()
-            },
-        ));
-    }
-    Ok(())
+/// Le niveau souscrit cotise sous le minimum de la convention (accord du 19/07/2024, art. 13) : ce que la paie en dit ;
+/// `None` : il l'atteint, ou elle n'en fixe pas.
+fn niveau_sous_le_minimum(ent: &ChampsEntreprise, sal: &SalarieDuContrat, niveau: &crate::forme_bareme::NiveauDeGarantie, assure: Taux, fin: Option<&Jour>) -> R<Option<String>> {
+    Ok(minimum_sante(ent, fin)?.filter(|(mini, _)| assure < *mini).map(|(mini, origine)| {
+        format!(
+            "{} : sa complémentaire santé, au niveau {}, est à {} du plafond, sous le minimum de la convention, {} (accord du 19/07/2024, art. 13 ; {}). Son bulletin d'adhésion dit le bon niveau.",
+            nom_du_salarie(sal),
+            niveau,
+            socle::texte::pourcent(assure),
+            socle::texte::pourcent(mini),
+            origine
+        )
+    }))
 }
 
 /// D'OU VIENT LA COMPLEMENTAIRE SANTE D'UN SALARIE AU MOIS sous la convention de la fiche Employeur `ent`, quand ce
@@ -834,14 +819,15 @@ pub fn ayants_droit(sal: &SalarieDuContrat, choix: &crate::fiche::SanteSvp) -> R
 }
 
 /// La complementaire sante d'un permanent, selon SON contrat a lui.
-pub fn bareme_sante(bar: Pile, ent: &ChampsEntreprise, sal: &SalarieDuContrat, nat: Option<&Nature>, fin: Option<&Jour>) -> R<Pile> {
+pub fn bareme_sante(mut bar: Pile, ent: &ChampsEntreprise, sal: &SalarieDuContrat, nat: Option<&Nature>, fin: Option<&Jour>) -> R<Pile> {
     let Some(au_mois) = nat.and_then(|n| n.au_mois()) else {
         return Ok(bar);
     };
     let au_mois = &au_mois;
     match prevoyance::sante_conventionnelle(ent, sal, au_mois, fin)? {
         Some(Mutuelle::Sans) => return Ok(sans_mutuelle(bar)),
-        Some(Mutuelle::Pose { base, total, pat, source }) => {
+        Some(Mutuelle::Pose { base, total, pat, source, sous_un_minimum }) => {
+            bar.sous_un_minimum.extend(sous_un_minimum);
             return Ok(poser_mutuelle(bar, Some(base), total, pat, Some("Complémentaire santé conventionnelle"), source))
         }
         None => {}
@@ -876,12 +862,14 @@ code de la Sécurité sociale) ; elle est sur le contrat de complémentaire sant
             ));
         };
         let part: Taux = *pp;
-        if part < minimum || part > Taux::CENT_POUR_CENT {
-            return Err(socle::refus!(
-                "Fiche Employeur, « Santé des permanents », part employeur {} % : \
-l'employeur en paie au moins la moitié (art. L911-7 du code de \
-la Sécurité sociale), et pas plus de 100.",
-                socle::texte::virgule(part)
+        if part > Taux::CENT_POUR_CENT {
+            return Err(socle::refus!("Fiche Employeur, « Santé des permanents », part employeur {} % : pas plus de 100.", socle::texte::virgule(part)));
+        }
+        if part < minimum {
+            bar.sous_un_minimum.push(format!(
+                "Fiche Employeur, « Santé des permanents » : l'employeur paie {} % de la complémentaire santé, et la loi lui en demande au moins {} % (code de la sécurité sociale, art. L911-7).",
+                socle::texte::virgule(part),
+                socle::texte::virgule(minimum)
             ));
         }
         return Ok(poser_mutuelle(bar, Some(Assiette::PssPeriode), total, part.en_coefficient(), Some("Complémentaire santé (contrat de l'entreprise)"), None));
@@ -920,7 +908,7 @@ ou sa dispense s'il en a une.",
             ),
         ));
     };
-    controler_minimum_sante(ent, sal, niveau, taux.assure, fin)?;
+    bar.sous_un_minimum.extend(niveau_sous_le_minimum(ent, sal, niveau, taux.assure, fin)?);
     let ayants = ayants_droit(sal, choix)?;
     let mut total = taux.assure;
     if ayants.conjoint {
@@ -995,7 +983,8 @@ pub fn bareme_prevoyance(mut bar: Pile, ent: &ChampsEntreprise, sal: &SalarieDuC
                 rr.taux_sal = Some(Taux::points(0));
                 rubriques.push(rr);
             }
-            prevoyance::Cotisation::Due { t1, t2 } => {
+            prevoyance::Cotisation::Due { t1, t2, sous_un_minimum } => {
+                bar.sous_un_minimum.extend(sous_un_minimum.iter().cloned());
                 rr.taux_pat = Some(TauxDate(t1.taux_pat));
                 rr.taux_sal = Some(t1.taux_sal);
                 rr.base = Some(t1.base.clone());

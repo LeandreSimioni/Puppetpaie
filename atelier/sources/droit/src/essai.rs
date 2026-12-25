@@ -99,17 +99,8 @@ pub fn plafond(nat: &Nature, contrat: &PeriodeOuverte, classement: Option<crate:
     }))
 }
 
-/// LE REFUS D'UN ESSAI TROP LONG : `jours` stipules au-dela du `plafond` du contrat. `qui` nomme le contrat dans la phrase.
-pub fn refuser_au_dela(jours: Duree<EnJours>,plafond: Option<&Plafond>, qui: &str) -> R<()> {
-    match plafond {
-        Some(p) if jours > p.jours => Err(socle::refus!(
-            "{} : une période d'essai de {} dépasse la durée maximale de ce contrat — {}. La ramener à {} au plus, dans \
-             « Plus d'options › Contrat » de l'engagement.",
-            qui,
-            jours,
-            p.pourquoi,
-            p.jours
-        )),
-        _ => Ok(()),
-    }
+/// UN ESSAI PLUS LONG QUE CE QUE LE TEXTE PERMET : `jours` stipules au-dela du `plafond` du contrat, dit avec son texte ; la
+/// personne decide. `qui` nomme le contrat dans la phrase.
+pub fn au_dela(jours: Duree<EnJours>, plafond: Option<&Plafond>, qui: &str) -> Option<String> {
+    plafond.filter(|p| jours > p.jours).map(|p| format!("{} : sa période d'essai de {} dépasse la durée maximale de ce contrat, {}.", qui, jours, p.pourquoi))
 }

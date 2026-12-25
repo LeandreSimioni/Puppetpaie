@@ -106,7 +106,7 @@ async function poserLaSaisieDuMois(mois, r, lu, repeint) {
   const cible = document.getElementById("engagements");
   IMPORTES = r.importes || [];
   ROUTES_DES_CARTES = r.routes_des_cartes;
-  // `ajouter` : null quand le mois ne reçoit pas d'engagement neuf (importé, exercice clôturé) ; la phrase dit pourquoi.
+  // `ajouter` : null quand l'exercice est clôturé ; la phrase du mois le dit.
   const ajouter = document.getElementById("ajouter-engagement");
   ajouter.textContent = r.ajouter || "";
   ajouter.hidden = !r.ajouter;
@@ -130,7 +130,7 @@ async function poserLaSaisieDuMois(mois, r, lu, repeint) {
   const surLeMois = document.getElementById("gestes-saisie");
   surLeMois.innerHTML = boutonsDesGestes(r.gestes || []);
   brancherLesGestes(surLeMois, r.gestes || [], {}, (x) => dire(x.phrase));
-  dessinerMoisImporte(r.ferme_aux_neufs, r);
+  dessinerMoisImporte(r);
   document.getElementById("resultat").innerHTML = "";
   calculerApercu(lu ? lectureDeLaPiece(lu, "apercu") : null);
   return Promise.allSettled([dessinerActions(mois), dessinerImprevus(mois), dessinerEtatsDesEngagements(mois)]);
@@ -221,18 +221,17 @@ let ROUTES_DES_CARTES = null;
 /* CE QUE DIT UN MOIS SANS CARTE D'ICI (`vide_dit` de la route `saisie`) ; rien pour un mois qui en a. */
 let VIDE_DIT = null;
 
-/** `ferme` : la phrase du moteur quand le mois porte des paies importées (`ferme_aux_neufs` de la route `saisie`),
- *  lue sous elles. `r` : la réponse de `saisie` (son en-tête, `importes_titre`
- *  et `importes_dit`). */
-function dessinerMoisImporte(ferme, r) {
+/** `r` : la réponse de `saisie` ; son en-tête (`importes_titre`, `importes_dit`), et sous les cartes ce qu'il faut savoir
+ *  d'un mois qui porte des paies importées (`importes_avis`). */
+function dessinerMoisImporte(r) {
   const cible = document.getElementById("mois-importe");
   if (!IMPORTES.length) { cible.hidden = true; cible.innerHTML = ""; return; }
   cible.innerHTML = `
     <p class="mi-tete"><b>${echapper(r.importes_titre)}</b> <span class="discret">— ${echapper(r.importes_dit)}</span></p>
     ${IMPORTES.map(carteImportee).join("")}
     <p class="discret mi-ferme"></p>`;
-  // `textContent` est nullable : un mois ouvert aux engagements neufs ne dit rien ici.
-  cible.querySelector(".mi-ferme").textContent = ferme;
+  // `textContent` est nullable : un mois sans avis ne dit rien ici.
+  cible.querySelector(".mi-ferme").textContent = r.importes_avis;
   ouvrirLesCartesImportees(cible);
   cible.hidden = false;
 }

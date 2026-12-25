@@ -15,7 +15,7 @@
 //!         quoi: Quoi = QUOI,
 //!         #[serde(skip_serializing_if = "Option::is_none")]
 //!         mois: Option<Mois> = legendes::MOIS,
-//!         forcer: Option<bool> = dit("Annule et remplace", "vrai : l'annule-et-remplace …"),
+//!         contournement: Option<String> = dit("Motif d'un dépôt réel sans test", "facultatif, …"),
 //!     }
 //! }
 //! // la fiche : `charge: &ChargeDeposer::CHARGE`

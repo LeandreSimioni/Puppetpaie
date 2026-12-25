@@ -676,6 +676,15 @@ de rémunération dus par l’employeur au titre de la fin de la relation de tra
 **Où le moteur s'en sert** : le `fondement` de ces rubriques dans `logiciel/donnees/rubriques-base.json`, que la route
 `etat` rend sous le « i » de leur ligne ; aucun calcul ne le lit.
 
+## Fiche 2698 — la part exonérée d'une indemnité transactionnelle (25/12/2026)
+
+`net-entreprises-fiche2698-indemnites-transactionnelles-part-exoneree-bloc-52-20241114`
+(URL `https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/2698`, version du 14/11/2024, relevée le
+25/12/2026). Le code 022 du bloc 52 porte « le total des indemnités de licenciement qui ne sont pas fondées sur un texte
+règlementaire ou conventionnel », et le code 055 sa part exonérée d'impôt ; tout imposable, pas de 055.
+
+**Où le moteur s'en sert** : `declarations::dsn::types_de_prime`.
+
 ## Empreintes
 
 Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
@@ -741,6 +750,8 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `net-entreprises-fiche2638-lieu-de-naissance-modalites-20250703.txt` : `1561282b4b6be62d20b44aec918beee34ee09276e184f5e239f047a95c621ddd`
 - `net-entreprises-fiche2681-reduction-generale-absence-proratisation-smic-types-028-029-20260609.html` : `e3bfcb07de3ea90eb77416b4349a6baf8a726b6083725e8e88a2e66e6c0bd61b`
 - `net-entreprises-fiche2681-reduction-generale-absence-proratisation-smic-types-028-029-20260609.txt` : `733221077a5e47a56bf9ac2f144f801e1f54e3ff1f41743c5c8c5f51d3962f23`
+- `net-entreprises-fiche2698-indemnites-transactionnelles-part-exoneree-bloc-52-20241114.html` : `dc4280631efc6e865129a2a60df2511841f4dd708c3884af3ae674cf878aa5d4`
+- `net-entreprises-fiche2698-indemnites-transactionnelles-part-exoneree-bloc-52-20241114.txt` : `381bbb2d82c51f31e71684c40454b6241db818c627b0316ba277235b0a2c4e00`
 - `net-entreprises-fiche2713-unite-de-mesure-valeur-40-jours-calendaires-plafond-20251209.pdf` : `b7106756f25880982e407431c5e5a44290a0f86cc9f7cfa1c6b7651addd5519e`
 - `net-entreprises-fiche2713-unite-de-mesure-valeur-40-jours-calendaires-plafond-20251209.txt` : `5377044abbb34ab39dccfb950119ba23f3252389664b35bf477dbd637a9b622f`
 - `net-entreprises-fiche2950-identification-remontees-corrections-20250703.html` : `22736b32a3095352db4fe4d6157dc17837fbf6b4aedfea89ac7a06640e45d849`

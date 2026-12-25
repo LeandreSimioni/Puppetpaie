@@ -707,8 +707,8 @@ pub struct Repetition {
 }
 
 impl Repetition {
-    /// LE TEST QUI OUVRE LE REEL : la ligne du test revenu conforme de ce contenu, ou rien. Le depot reel l'exige, et
-    /// l'apercu du depot n'offre le reel que sur elle : une seule regle.
+    /// LE TEST QUI OUVRE LE REEL : la ligne du test revenu conforme de ce contenu, ou rien. Sans elle, le depot reel le dit
+    /// et demande (`routes::gestes::depot_acte`) : tester d'abord est un conseil, aucun texte ne l'exige.
     pub fn test_conforme(&self) -> Option<&Ligne> {
         match (self.etat, &self.conforme) {
             (EtatDuTest::Testee, Some(l)) => Some(l),
@@ -716,7 +716,7 @@ impl Repetition {
         }
     }
 
-    /// Le reel peut-il partir sur ce test ?
+    /// Le reel part-il sur ce test, sans question ?
     pub fn ouvre_le_reel(&self) -> bool {
         self.test_conforme().is_some()
     }
@@ -785,7 +785,7 @@ pub fn repetition(lignes: &[Ligne], quoi: Acte, empreinte: &EmpreinteCourte, nom
     });
     // CE QUE L'ENCART DU TEST DIT, titre et phrase, d'apres ou il en est : la page et `moteur route` les lisent tels quels.
     let cette = if quoi == Acte::Dpae { "Cette DPAE" } else { "Cette DSN" };
-    const ENSUITE: &str = "Le dépôt réel se fait une fois le test revenu conforme.";
+    const CONSEIL: &str = "Conseil du logiciel : testez avant l'envoi réel, le test montre les erreurs.";
     let (etat, titre, phrase) = match (conforme, ratees.last(), perimees.last()) {
         (Some(c), _, _) if compte_rendu == Some(CompteRenduDuTest::Ok) => (
             EtatDuTest::Testee,
@@ -795,7 +795,7 @@ pub fn repetition(lignes: &[Ligne], quoi: Acte, empreinte: &EmpreinteCourte, nom
         (Some(c), _, _) => (
             EtatDuTest::EnTest,
             format!("{} est en test — son compte rendu est attendu", cette),
-            socle::phrase!("Envoyée en test le {}. {}", c.quand().dit(), ENSUITE),
+            socle::phrase!("Envoyée en test le {}. Conseil du logiciel : attendez-le avant l'envoi réel.", c.quand().dit()),
         ),
         (None, Some(r), _) => (
             EtatDuTest::TestRefuse,
@@ -809,9 +809,9 @@ pub fn repetition(lignes: &[Ligne], quoi: Acte, empreinte: &EmpreinteCourte, nom
         (None, None, Some(p)) => (
             EtatDuTest::Ecrite,
             "Pas de test valable pour ce contenu".into(),
-            socle::phrase!("Un fichier du même nom a été essayé le {}, mais son contenu a changé depuis : le test ne vaut plus. {}", p.quand().dit(), ENSUITE),
+            socle::phrase!("Un fichier du même nom a été essayé le {}, mais son contenu a changé depuis : le test ne vaut plus. {}", p.quand().dit(), CONSEIL),
         ),
-        (None, None, None) => (EtatDuTest::Ecrite, "D'abord, le dépôt de test".into(), socle::phrase!("Ce contenu n'a jamais été déposé en test. {}", ENSUITE)),
+        (None, None, None) => (EtatDuTest::Ecrite, "Pas encore de test".into(), socle::phrase!("Ce contenu n'a jamais été déposé en test. {}", CONSEIL)),
     };
     Repetition {
         empreinte: empreinte.clone(),

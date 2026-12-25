@@ -271,8 +271,11 @@ impl Lignes {
         }
     }
 
-    /// UN REFUS : sa phrase, et ce qu'il porte a part.
+    /// UN REFUS : sa phrase, et ce qu'il porte a part. Celui qui se confirme est une question : ses encarts la disent.
     fn refus(&mut self, r: &Table, retrait: usize) {
+        if let Some(Arbre::Table(c)) = la(r, "a_part").and_then(|a| if let Arbre::Table(a) = a { la(a, "confirmer") } else { None }) {
+            return self.a_confirmer(c, retrait);
+        }
         self.dire(retrait, &format!("Refus : {}", la(r, "phrase").map(mot).into_iter().collect::<String>()));
         if let Some(v) = la(r, "a_part") {
             self.chose(v, retrait + 1);
@@ -283,10 +286,14 @@ impl Lignes {
     /// cle que la meme demande porte pour le faire.
     fn a_confirmer(&mut self, a: &Table, retrait: usize) {
         self.dire(retrait, "Rien n'est écrit : à confirmer.");
-        let reste: Vec<(String, Arbre)> = a.iter().filter(|(k, _)| !["cle", "oui"].contains(&k.as_str())).cloned().collect();
+        let reste: Vec<(String, Arbre)> = a.iter().filter(|(k, _)| !["cle", "oui", "valeur"].contains(&k.as_str())).cloned().collect();
         self.table(&reste, retrait);
         if let (Some(cle), Some(oui)) = (la(a, "cle"), la(a, "oui")) {
-            self.dire(retrait + 1, &format!("→ {} : la même demande, avec \"{}\":true", mot(oui), mot(cle)));
+            let valeur = match la(a, "valeur") {
+                Some(v) => json_en_ligne(v),
+                None => "true".to_string(),
+            };
+            self.dire(retrait + 1, &format!("→ {} : la même demande, avec \"{}\":{}", mot(oui), mot(cle), valeur));
         }
     }
 }

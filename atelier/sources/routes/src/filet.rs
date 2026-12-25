@@ -556,11 +556,12 @@ fn confirmer_l_urgent(ctx: &Contexte) -> R<socle::echec::Echec> {
     let demande = crate::coffre::demande_d_un_acte(&ctx.racine, GESTE_URGENT)?;
     let confirmer = crate::ecran::ConfirmerLeGeste {
         titre: "Message urgent".into(),
-        encarts: Vec::new(),
+        encarts: vec![crate::Encart::de(socle::ecran::EtatDEcran::Information, "", URGENT_DIT)],
         jour: None,
         non: "Ticket normal".into(),
         oui: "Envoyer en urgent".into(),
         cle: crate::declaration::cle!(ChargeMessage, confirme).into(),
+        valeur: Vec::new(),
         mot_de_passe: demande.map(|_| "Mot de passe du logiciel".into()),
         non_refait: true,
     };
@@ -970,8 +971,8 @@ fn chrono_dit(d: &compagnie::editeur::ChronoDesProblemes) -> Option<crate::Encar
     };
     Some(crate::Encart::de(
         socle::ecran::EtatDEcran::Information,
-        format!("Les problèmes réglés ces {} derniers jours l'ont été en {} en moyenne.", d.periode, duree),
-        format!("{} problèmes, du message envoyé à la mise à jour qui le règle.", d.regles),
+        format!("Les tickets réglés ces {} derniers jours l'ont été en {} en moyenne.", d.periode, duree),
+        format!("{} tickets, du message envoyé à la mise à jour qui le règle.", d.regles),
     ))
 }
 

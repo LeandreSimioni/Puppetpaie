@@ -803,6 +803,8 @@ charge! {
     pub(crate) struct ChargeDemanderTaux {
         pub(crate) salarie: IdSalarie = dit("Salarié", "la clé du salarié dont on demande le taux"),
         pub(crate) mode: socle::mode::Mode = dit("Test ou réel", "le réel demande le mot de passe du logiciel, tapé par un humain au moment de l'acte"),
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub(crate) forcer: Option<Vec<crate::gestes::depot_acte::Anormal>> = dit("Envoyer quand même", "ce qu'on a lu d'anormal, tel que la question le rend"),
     }
 }
 
@@ -828,7 +830,8 @@ struct TauxDemande {
 /// s'arrete avant d'ecrire : le mot de passe se tape, hors de toute marche, puis la marche se refait avec lui. Puis les
 /// demandes partent, l'une apres l'autre.
 pub(crate) fn demander_taux(escalier: &crate::guichet::Escalier, charge: &Charge) -> R<Rendu> {
-    let ChargeDemanderTaux { salarie, mode } = charge.lire()?;
+    let ChargeDemanderTaux { salarie, mode, forcer } = charge.lire()?;
+    let lus: Vec<_> = forcer.into_iter().flatten().collect();
     let dans_la_charge = Preuve::du_mot_de_passe(charge.mot_de_passe().cloned());
     // La marche qui ecrit les demandes, sous la preuve `tapee` ; `Err` : le mot de passe d'un reel est a taper d'abord.
     let ecrire = |ctx: &Contexte, tapee: &Preuve| -> R<Result<(String, crate::gestes::depot_acte::Demandes), (std::path::PathBuf, compagnie::demande::DemandeDuMotDePasse)>> {
@@ -847,7 +850,7 @@ pub(crate) fn demander_taux(escalier: &crate::guichet::Escalier, charge: &Charge
         let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
         let paies = crate::gestes::depot_acte::paies_a_venir_du_salarie(ctx, compagnie, &salarie);
         let mois = engagement::etats::mois_present(ctx);
-        Ok(Ok((ctx.nomme(&salarie), crate::gestes::depot_acte::preparer_les_demandes(ctx, mois, paies, mode, preuve, INTERFACE.to_string(), String::new(), ""))))
+        Ok(Ok((ctx.nomme(&salarie), crate::gestes::depot_acte::preparer_les_demandes(ctx, mois, paies, mode, preuve, INTERFACE.to_string(), lus.clone(), String::new(), ""))))
     };
     let (qui, demandes) = match escalier.marche(|ctx| ecrire(ctx, &dans_la_charge))? {
         Ok(ecrites) => ecrites,
@@ -856,7 +859,11 @@ pub(crate) fn demander_taux(escalier: &crate::guichet::Escalier, charge: &Charge
             escalier.marche(|ctx| ecrire(ctx, &tapee))?.map_err(|_| erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Le mot de passe tapé ne prouve pas l'acte.")))?
         }
     };
-    let dit = crate::gestes::depot_acte::deposer_les_demandes(escalier, demandes);
+    let (dit, question) = crate::gestes::depot_acte::deposer_les_demandes(escalier, demandes);
+    // Son reel attend son test : la personne decide (« Envoyer quand même »).
+    if let Some(e) = question {
+        return Err(e);
+    }
     let phrase = match dit.is_empty() {
         true => socle::phrase!("Taux de PAS non demandé pour {} : aucune de ses paies n'attend de taux.", qui),
         false => socle::phrase!("{}", dit.join(" ")),

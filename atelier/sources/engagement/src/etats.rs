@@ -2811,12 +2811,13 @@ fn calculer_les_rangs(ctx: &Contexte, compagnie: &crate::variables::VariablesDeL
             let o = i.dans(&objets).ok_or_else(|| refus("le calcul du mois n'a pas cette paie"))?;
             let carte = data.engagements.get(j).ok_or_else(|| refus("le calcul du mois n'a pas cette paie"))?;
             p.ecrire().rappels = rappels_verses(ctx, compagnie, o, mois, carte)?;
+            let pas = prelevement(ctx, &p, &s.paies[..j])?;
+            let trop = crate::trop_percu::au_dela(ctx, &p, pas.as_ref())?;
+            p.ecrire().avertissements.extend(trop);
             let p = &p;
             let (conges, conges_avant) = crate::conges::compteur_ecrit(ctx, compagnie, p, mois)?.unzip();
             let garanties = crate::calcul::garanties_collectives(&*crate::calcul::pile_de_la_paie(ctx, p)?);
             let annee = crate::annee::ApportALAnnee::de_la_paie(p, contrat_intermittent(o)?, &ctx.lu.regles()?, Some(&garanties))?;
-            let pas = prelevement(ctx, p, &s.paies[..j])?;
-            crate::trop_percu::juger(ctx, p, pas.as_ref())?;
             Ok(PaieEcrite {
                 paie: relire::ecrire(p)?,
                 fiches: relire::FichesDuCalcul::de(p)?,

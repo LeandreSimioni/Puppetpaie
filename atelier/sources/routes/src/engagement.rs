@@ -358,6 +358,7 @@ fn avertir(engagements: Vec<Touche>, depuis: Option<socle::date::Jour>) -> Avert
         non: "Annuler".into(),
         oui: "Modifier l'engagement".into(),
         cle: crate::declaration::cle!(ChargeModifier, confirme).into(),
+        valeur: Vec::new(),
         mot_de_passe: None,
         non_refait: false,
     }
@@ -417,11 +418,11 @@ charge! {
 /// lui manque un fait, la validation refuse en disant lequel, et rien n'est ecrit. Valider ne se defait pas : un
 /// engagement valide se modifie (`modifier-engagement`) ou se retire.
 pub(crate) fn valider_engagement(ctx: &Contexte, carte: ChargeValider) -> R<Validation> {
-    crate::mois::avant_d_ecrire(ctx, carte.mois)?;
+    crate::mois::refuser_si_clos(ctx, carte.mois)?;
     valider_la_carte(ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), carte)
 }
 
-/// `valider-engagement`, les refus du mois passes (`crate::mois::avant_d_ecrire`) : l'horloge de la compagnie fictive
+/// `valider-engagement`, les refus du mois passes (`crate::mois::refuser_si_clos`) : l'horloge de la compagnie fictive
 /// valide les engagements d'un mois apres un seul passage de ces refus, avec la porte de son pas.
 pub(crate) fn valider_la_carte(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, carte: ChargeValider) -> R<Validation> {
     let ChargeValider { mois, engagement: id } = carte;
@@ -507,7 +508,7 @@ fn avec_l_anciennete(ctx: &Contexte, phrase: Phrase, anciennete: Option<crate::f
 fn modifier_engagement(ctx: &Contexte, (charge, jour): (ChargeModifier, Option<socle::date::Jour>)) -> R<(Modification, GestesDeLaCarte)> {
     let (mois, id) = (charge.mois, charge.engagement.clone());
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
-    crate::mois::avant_d_ecrire(ctx, mois)?;
+    crate::mois::refuser_si_clos(ctx, mois)?;
     match versement_a_l_adresse(ctx, mois, &id)? {
         Some(v) => {
             let m = modifier_le_versement(ctx, compagnie, mois, id.clone(), v, charge.confirme == Some(true))?;
@@ -730,13 +731,13 @@ fn a_partir_de(o: &engagement::stock::Objet, devenu: &engagement::stock::Objet, 
 fn modifier_puis_revalider(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, lu: Mois, o: &Objet, carte: &engagement::saisie::Carte, confirme: bool, jour: Option<socle::date::Jour>) -> R<Issue> {
     let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
     // L'engagement vit au mois que ses dates disent (`engagement::stock::Stock::ou_vit`) : le mois qui le recoit passe les refus
-    // du mois de la carte avant que rien ne s'ecrive (`refuser_au_mois_qui_le_recoit`) ; il se relit et se revalide sur
+    // du mois de la carte avant que rien ne s'ecrive (`refuser_si_l_autre_mois_est_clos`) ; il se relit et se revalide sur
     // l'ecran qui le montre, celui de la carte ou celui ou ses dates l'ont fait passer. Il passe dans le fichier d'un
     // autre mois quand ses dates ont change de mois, ou qu'un moteur d'avant l'avait laisse dans le fichier de son ancien
     // mois (`engagement::stock::PlaceEcrite`).
     let vers = stock.ou_vit(o, lu, carte);
     if vers != o.place.fichier {
-        crate::mois::refuser_au_mois_qui_le_recoit(ctx, lu, Some(o.place.fichier), vers)?;
+        crate::mois::refuser_si_l_autre_mois_est_clos(ctx, lu, Some(o.place.fichier), vers)?;
     }
     // Rouvert, il s'ecrit a sa place (`engagement::stock::ecrire_a_sa_place`), puis prend la carte.
     let rouvert = engagement::etats::modifier(ctx, o.clone())?;
@@ -891,7 +892,7 @@ fn la_dsn_en_phrase(mois: Mois, sort: Option<crate::regularisation::DsnDeposee>)
 /// aucun quand elle n'y est plus (retiree, ou non active).
 fn retirer_engagement(ctx: &Contexte, charge: ChargeRetirer) -> R<(Retrait, Option<GestesDeLaCarte>)> {
     let mois = charge.mois;
-    crate::mois::avant_d_ecrire(ctx, mois)?;
+    crate::mois::refuser_si_clos(ctx, mois)?;
     // Le versement de rappels d'un contrat fini s'efface tant que rien ne l'a valide ni declare
     // (`engagement::etats::retirer_le_versement`) ; sinon il se modifie, son montant a zero.
     if let Some(v) = versement_a_l_adresse(ctx, mois, &charge.engagement)? {
@@ -916,6 +917,7 @@ fn retirer_engagement(ctx: &Contexte, charge: ChargeRetirer) -> R<(Retrait, Opti
                         non: "Garder l'engagement".into(),
                         oui: "Le rendre non actif".into(),
                         cle: crate::declaration::cle!(ChargeRetirer, confirme).into(),
+                        valeur: Vec::new(),
                         mot_de_passe: None,
                         non_refait: false,
                     }),

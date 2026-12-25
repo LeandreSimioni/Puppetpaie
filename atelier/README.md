@@ -463,7 +463,7 @@ echo '{"route":"etat-du-mois","charge":{"mois":"2026-10"}}' | moteur route --tex
 Dans ce texte, « → Bouton : NOM {charge} » se lit `echo '{"route":"NOM","charge":{…}}' | moteur route`. Un acte réel
 (dépôt, envoi, signature) demande le mot de passe du logiciel à un humain, dans la fenêtre du moteur ou dans son
 terminal, sans écho : il n'entre jamais par l'entrée standard. Un refus reste une réponse —
-`{"ok": false, "relire": …, "refus": {"classe": "AnnuleRemplaceHorsDelai", "phrase": "…"}}` — sur
+`{"ok": false, "relire": …, "refus": {"classe": "DsnDejaDeposee", "phrase": "…"}}` — sur
 la classe de laquelle un appelant branche son comportement. Restent des commandes : `moteur coffre` (ce qui est posé, et la séance), `moteur restaurer` (un poste
 neuf : la route `drive-reprendre`, rien d'autre), `moteur interface` ; `moteur --aide` les liste. Un secret (le mot de passe du logiciel, celui d'un organisme)
 ne se lit jamais dans la charge : la route le fait taper par le moteur.
@@ -525,40 +525,28 @@ aucune inscription, seulement un compte en ligne Urssaf.
 
 ## La répétition avant l'irréversible
 
-> **Aucun acte irréversible sans une répétition réussie du même contenu.**
+> **On essaie d'abord en test, et la personne décide.**
 
-Un dépôt réel — DSN ou DPAE — est refusé tant que **ce contenu-là** n'est pas
+Un dépôt réel — DSN ou DPAE — demande « Envoyer quand même ? » tant que **ce contenu-là** n'est pas
 passé en dépôt de test. Pas ce fichier-là : ce contenu-là. La comparaison porte
 sur les octets, parce qu'un `DSN_Septembre2026.dsn` testé lundi et regénéré
 mardi porte le même nom sans plus rien avoir de commun. Un octet qui bouge rend
-le test caduc, et le refus le dit.
+le test caduc, et la question le dit.
 
 Le fichier n'a pas à être modifié pour la répétition : c'est le moteur qui
 bascule l'envoi en test, en mémoire, juste avant de l'envoyer. On teste donc le
 fichier qu'on déposera, et le seul octet qui change entre les deux est celui
 que le logiciel pose lui-même.
 
-Trois refus, trois gestes différents — le message dit lequel : un test qui a
-**échoué** se corrige (il cite l'anomalie), un test **périmé** se refait, une
-absence de test se comble. Dans la page, le bouton du dépôt de test est dans
-la boîte du refus.
-
-**La sortie de secours existe, et elle est tracée.** Le service de test peut être
-indisponible un 5 du mois à 23 h, et bloquer une déclaration à l'échéance est
-pire qu'un dépôt imparfait :
+La question dit où en est le test : **échoué** (elle cite l'anomalie), **périmé**, ou jamais fait. « Envoyer quand même »
+est la clé `forcer` ; un motif écrit, facultatif, l'évite et se garde au journal des dépôts :
 
 ```bash
 echo '{"route":"deposer","charge":{"quoi":"dsn","mois":"2026-09","mode":"reel",
     "contournement":"le service de test répond 503 depuis ce matin"}}' | moteur route --racine <compagnie>
 ```
 
-Le motif est **écrit**, pas coché : un drapeau booléen posé par le code appelant
-ne se relit pas six mois plus tard. Il part au journal des dépôts avec la ligne,
-et la commande comme la page le redisent au moment où il sert.
-
-Ce verrou se pose **en plus** de la preuve (le mot de passe du logiciel), jamais
-à sa place : la preuve dit qu'un humain veut l'acte, la répétition dit que
-l'acte passera.
+Seul le mot de passe du logiciel ferme un acte réel : il dit qu'un humain le veut.
 
 ## Les retours DSN
 
@@ -1202,8 +1190,8 @@ signature.
 2. **La DSN en dépôt de test** (`depot-dsn --test`) avant tout dépôt réel.
    C'est le validateur qui fait foi : la même brique de contrôle que DSN-Val,
    à jour, côté plate-forme (voir `atelier/reference/norme-dsn/LISEZMOI.md`).
-   C'est une **règle du moteur** : un dépôt réel dont le contenu exact n'est pas passé en test est
-   refusé, pour la DSN comme pour la DPAE — voir « La répétition avant
+   Un dépôt réel dont le contenu exact n'est pas passé en test se demande (« Envoyer quand même »),
+   pour la DSN comme pour la DPAE — voir « La répétition avant
    l'irréversible ».
 3. **Le numéro d'objet du spectacle** : France Travail en délivre un nouveau
    chaque année (`216Z…` = 2021 … `266Z…` = 2026) — voir « Chaque janvier ».

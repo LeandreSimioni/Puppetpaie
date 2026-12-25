@@ -77,7 +77,7 @@ pub fn calculer(e: &Entrees) -> R<Chiffres> {
     let brut = e.brut();
     let brut_csg = match &e.apprenti {
         Some(a) => a.exoneration.soumis_a_la_csg(brut, brut).au_centime(),
-        None => brut,
+        None => e.brut_qui_s_abat(),
     };
     let plafonnees = plafonds::plafonnees(e, brut, brut_csg);
     let journalier = plafonds::Journalier::de(e)?;
@@ -86,7 +86,10 @@ pub fn calculer(e: &Entrees) -> R<Chiffres> {
     let regularisees: Regularisees = plafonnees.regularisees;
     let garanties = garanties::garanties(e, brut, &regularisees, &journalier)?;
     let mut rubriques = assiettes::rubriques(e, brut, brut_csg, regularisees.abattue_csg, &garanties);
-    let base_csg = rubriques.somme(|r| r.csg);
+    // Une indemnite de licenciement au-dela du du y entre, meme sans cotiser (CSS L. 136-1-1, III, 5°, a), et son salarie
+    // n'en deduit pas la part dite deductible (`net::nets`).
+    let au_dela_du_du = e.remuneration.iter().filter(|l| !l.soumis && l.csg_sans_abattement).fold(Montant::ZERO, |a, l| a + l.montant);
+    let base_csg = rubriques.somme(|r| r.csg) + au_dela_du_du;
 
     // 7.5 : le SMIC retenu pour la DSN. Le plafond d'un intermittent : ses heures, dans la limite des heures d'un cachet par
     // jour du contrat.
@@ -151,7 +154,7 @@ pub fn calculer(e: &Entrees) -> R<Chiffres> {
     }
 
     // 7.10 : les nets.
-    let nets = net::nets(e, &c.lignes, brut, c.salariales, c.patronales, exonere)?;
+    let nets = net::nets(e, &c.lignes, brut, c.salariales, c.patronales, exonere, au_dela_du_du)?;
     let mut net_imposable = nets.imposable;
     if let Some(reste) = &e.reste_non_imposable {
         let part = if net_imposable <= Montant::ZERO { Montant::ZERO } else { net_imposable.min(reste.clone()?) };
