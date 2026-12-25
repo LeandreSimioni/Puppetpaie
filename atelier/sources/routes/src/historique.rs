@@ -47,7 +47,7 @@ pub const ROUTES: &[Fiche] = &[
         ..lecture(
             Route::Exercices,
             "Lister les années : leurs DSN, leur clôture, leur export comptable.",
-            "exercices (chacune : DSN, clôture, export ; actions : l'export compta, comme une action des étapes ; gestes : clôturer une année ouverte, rouvrir une année close) et exercices_dit (aucune année), dossier des archives",
+            "exercices (chacune : DSN, clôture, export ; actions : l'export compta, comme une action des étapes ; gestes : clôturer une année ouverte, rouvrir une année close) et exercices_dit (aucune année)",
         )
     },
     lecture(Route::Regularisations, "Lister les corrections à porter et portées, par mois d'origine.", "titre (s'il y a des corrections), les corrections, mois par mois (chacun son titre)"),
@@ -541,29 +541,23 @@ fn cloture(ctx: &Contexte, c: crate::gestes::exercice_ecrit::ChargeCloture) -> R
     Ok(ClotureDite { phrase, cloture })
 }
 
-/// Ce que rend `exercices` : chaque annee (`exercices_dit` quand il n'y en a
-/// aucune), et le dossier des archives.
+/// Ce que rend `exercices` : chaque annee (`exercices_dit` quand il n'y en a aucune).
 #[derive(Debug, serde::Serialize)]
 struct ExercicesDits {
     exercices: Vec<ExerciceDit>,
     #[serde(skip_serializing_if = "Option::is_none")]
     exercices_dit: Option<&'static str>,
-    #[serde(serialize_with = "socle::fichiers::ecrire_chemin")]
-    dossier: std::path::PathBuf,
 }
 
-/// Une annee connue du dossier : ses mois, sa cloture, son export compta, sa pastille, sa ligne, et
-/// ce qu'on peut faire d'elle : la boite de l'export compta (`actions`, comme les actions des etapes et des rappels) ;
+/// Une annee connue du dossier : sa ligne (ses mois, ses DSN acceptees, sa cloture, son export compta), sa pastille, et ce
+/// qu'on peut faire d'elle : la boite de l'export compta (`actions`, comme les actions des etapes et des rappels) ;
 /// ouverte, la clore (`gestes` : sa boite, `exercice_ecrit::geste_de_cloture`) ; close, la rouvrir (la route appelee
 /// telle quelle).
 #[derive(Debug, serde::Serialize)]
 struct ExerciceDit {
     infos_dit: String,
     annee: socle::mois::Annee,
-    mois: Vec<socle::mois::Mois>,
-    clos: Option<documents::sorties_du_mois::ExerciceNote>,
     pastille: socle::ecran::Pastille,
-    export: Option<ExportDeLAnnee>,
     actions: Vec<Action>,
     gestes: Vec<GesteDeRoute<ChargeCloture>>,
 }
@@ -574,21 +568,12 @@ const AUCUNE_ANNEE: &str = "Aucune année";
 /// Le bouton qui ouvre le dossier des archives des exercices.
 const DOSSIER_DES_ARCHIVES: &str = "Dossier des archives";
 
-/// L'export compta d'une annee : son fichier, et quand il a ete ecrit.
-#[derive(Debug, serde::Serialize)]
-struct ExportDeLAnnee {
-    fichier: socle::fichiers::NomDeFichier,
-    #[serde(with = "socle::paris::ecrit::minute::option")]
-    ecrit: Option<socle::paris::Moment>,
-}
-
-/// La route `exercices` : chaque annee connue du dossier -- ses mois, sa cloture, son export -- et le dossier des archives.
+/// La route `exercices` : chaque annee connue du dossier.
 fn exercices_route(ctx: &Contexte) -> R<ExercicesDits> {
     let exercices = etat_exercices(ctx)?;
     Ok(ExercicesDits {
         exercices_dit: exercices.is_empty().then_some(AUCUNE_ANNEE),
         exercices,
-        dossier: documents::DossierHorsDuMois::Exercices.sous(&ctx.racine),
     })
 }
 
@@ -601,29 +586,26 @@ fn etat_exercices(ctx: &Contexte) -> R<Vec<ExerciceDit>> {
     annees.extend(clos.keys().copied());
     let mut out = Vec::new();
     for &a in annees.iter().rev() {
-        let mut mois: Vec<socle::mois::Mois> = mois_tous.iter().filter(|x| x.annee() == a).copied().collect();
-        mois.sort();
+        let mois: Vec<socle::mois::Mois> = mois_tous.iter().filter(|x| x.annee() == a).copied().collect();
         let fichier = const { documents::etats_paie::NomDExport::autour(documents::SorteDePieceProduite::Compta.prefixe(), ".csv") }.de(&a.into());
         let chemin = documents::DossierHorsDuMois::Exercices.sous(&ctx.racine).join(&fichier);
-        let mut acceptees = Vec::new();
+        let mut acceptees = 0;
         for &x in &mois {
             if compagnie::etat_dsn::du_mois(ctx, x, None)?.partie() {
-                acceptees.push(x);
+                acceptees += 1;
             }
         }
-        let export = match chemin.exists() {
-            true => Some(ExportDeLAnnee { fichier, ecrit: compagnie::pieces_ecrites::ecrit_le(&ctx.racine, &chemin)? }),
-            false => None,
-        };
         // Ce que la ligne de l'annee dit : ses mois, ses DSN acceptees, sa cloture et son export compta.
         let note = clos.get(&a);
         let clos_dit: String = note.iter().map(|c| format!(" · clos le {}", c.le.dit())).collect();
-        let export_dit = match &export {
-            Some(ExportDeLAnnee { ecrit: Some(e), .. }) => format!(" · export compta du {}", e.dit()),
-            Some(_) => " · export compta".to_string(),
-            None => " · pas d'export compta".to_string(),
+        let export_dit = match chemin.exists() {
+            true => match compagnie::pieces_ecrites::ecrit_le(&ctx.racine, &chemin)? {
+                Some(e) => format!(" · export compta du {}", e.dit()),
+                None => " · export compta".to_string(),
+            },
+            false => " · pas d'export compta".to_string(),
         };
-        let infos_dit = format!("{} mois · {}{}{}", mois.len(), socle::ecran::compte(acceptees.len(), "DSN acceptée", "DSN acceptées"), clos_dit, export_dit);
+        let infos_dit = format!("{} mois · {}{}{}", mois.len(), socle::ecran::compte(acceptees, "DSN acceptée", "DSN acceptées"), clos_dit, export_dit);
         // Toute annee s'exporte ; une annee ouverte se clot (sa boite fait choisir de clore malgre tout), une close se rouvre.
         let actions = vec![action(Route::ExportCompta, ChargeAnnee { annee: a }, None, "Export compta".into())];
         let gestes = vec![match note {
@@ -633,11 +615,8 @@ fn etat_exercices(ctx: &Contexte) -> R<Vec<ExerciceDit>> {
         out.push(ExerciceDit {
             infos_dit,
             annee: a,
-            mois,
-            clos: note.cloned(),
             // Sa pastille : close, faite ; ouverte, une information (une annee se clot quand la compagnie le veut).
             pastille: if note.is_some() { socle::ecran::Pastille::de(socle::ecran::EtatDEcran::Fait, "clos") } else { socle::ecran::Pastille::de(socle::ecran::EtatDEcran::Information, "ouvert") },
-            export,
             actions,
             gestes,
         });

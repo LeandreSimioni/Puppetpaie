@@ -229,13 +229,14 @@ impl EtatCase {
 
 /// LE GESTE D'UN CLIC, en routes du catalogue, celles que l'ecran et le LLM appellent : son bouton (`Bouton` : la route
 /// qu'il ouvre, un apercu le plus souvent, sa charge en sa forme, ce qu'il dit, son rang), la route de l'acte qui suit, s'il
-/// y en a un (`puis`), et ce que la page en fait (`page_fait`).
+/// y en a un (`puis` : le moteur seul le lit, l'ecran que l'apercu ouvre porte cet acte), et ce que la page en fait (`page_fait`).
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct Action {
     #[serde(flatten)]
     clic: Bouton<ChargeDuGeste>,
     #[serde(rename = "page_fait")]
     fait: CeQueFaitLAction,
+    #[serde(skip)]
     puis: Option<Route>,
     /// La case de la carte ou il mene (`CaseDUneCarte`) ; aucune : il ouvre son ecran.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -592,14 +593,11 @@ pub(crate) struct EtatParEngagement<'a> {
     non_actifs: &'a [NonActif],
 }
 
-/// UN GESTE D'UNE LIGNE FERMEE, complet : sa route, sa charge, son libelle et, s'il s'acheve ailleurs, la route qui
-/// l'acheve.
+/// UN GESTE D'UNE LIGNE FERMEE, complet : sa route, sa charge, son libelle.
 #[derive(Debug, Serialize)]
 struct GesteDUneLigne<'a> {
     route: Route,
     charge: ChargeDUneLigne<'a>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    puis: Option<Route>,
     libelle: &'static str,
 }
 
@@ -1942,8 +1940,8 @@ impl<'a> LigneLue<'a> {
                 numero_dit: numero_dit(v),
                 validee_dit: v.valide.map(|q| format!("validée le {}", q.dit())),
                 net_paye_dit: super::mois::NET_PAYE,
-                voir: GesteDUneLigne { route: Route::Apercu, charge, puis: None, libelle: "Voir l'engagement" },
-                copier: GesteDUneLigne { route: Route::CopierEngagement, charge, puis: Some(Route::EnregistrerSaisie), libelle: "Copier l'engagement" },
+                voir: GesteDUneLigne { route: Route::Apercu, charge, libelle: "Voir l'engagement" },
+                copier: GesteDUneLigne { route: Route::CopierEngagement, charge, libelle: "Copier l'engagement" },
             };
             return LigneLue::Fermee(ligne);
         }
