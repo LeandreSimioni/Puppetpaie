@@ -169,9 +169,9 @@ body {
 .e-cases.fiche-cases > .case > :is(input[type=checkbox], button) { justify-self: start; }
 .e-cases.fiche-cases > .case > .case-libelle { grid-column: 1; padding-left: 0; font-size: var(--t-texte); color: var(--texte); }
 .e-cases.fiche-cases > .case:has(> .case-parties > .partie + .partie, > .case-rangees, > [data-liste="coches"]), [data-de-fiche] > .case:has(> .case-parties) { align-items: start; }
-/* Deux cases par ligne ; celle qui reste seule sur la sienne la prend toute (un courriel se lit entier). */
+/* Deux cases par ligne quand un IBAN s'y lit entier ; celle qui reste seule sur la sienne la prend toute. */
 .e-cases.fiche-cases > .case > .case-parties { gap: var(--pas) calc(1.5 * var(--pas)); align-items: stretch; }
-.e-cases.fiche-cases > .case > .case-parties > .partie { flex: 1 1 calc(50% - 1.5 * var(--pas)); min-width: min(12rem, 100%); }
+.e-cases.fiche-cases > .case > .case-parties > .partie { flex: 1 1 calc(50% - 1.5 * var(--pas)); min-width: min(20rem, 100%); }
 /* Une liste ou des choix à cocher prennent la ligne : on ne coupe jamais un texte. */
 .e-cases.fiche-cases > .case > .case-parties > .partie:has(select, textarea) { flex-basis: 100%; }
 .e-cases.fiche-cases > .case > .case-parties:has(> .partie:only-child) { display: block; }
