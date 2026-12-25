@@ -141,7 +141,7 @@ classes! {
     SortieAbsente,
     /// Le numero d'ordre est trop petit.
     OrdreTropPetit,
-    /// L'annule et remplace est hors delai.
+    /// L'annule et remplace est hors delai : aucun refus ne la porte, un journal des incidents ecrit avant peut la porter.
     AnnuleRemplaceHorsDelai,
     /// L'exercice est clos.
     ExerciceClos,
@@ -151,7 +151,7 @@ classes! {
     SauvegardeAbsente,
     /// Le dossier n'est pas vide.
     DossierNonVide,
-    /// Un engagement est en saisie.
+    /// Un engagement est en saisie : comme `AnnuleRemplaceHorsDelai`, lue d'un ancien journal des incidents.
     EngagementEnSaisie,
     /// Le logiciel s'est arrete sur la route : un defaut, a signaler.
     DefautDuLogiciel,

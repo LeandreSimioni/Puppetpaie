@@ -593,11 +593,15 @@ la compagnie se dit dans la fiche Employeur, « Prévoyance des permanents ».",
         }
     };
 
-    if cadre && part_pat < catalogue()?.obligation_cadre.part_patronale {
-        sous_un_minimum.push(
-            "Fiche Employeur, « Prévoyance des permanents » : l'employeur ne paie pas toute la prévoyance d'un cadre, et les 1,50 % de la tranche A sont dus « à titre exclusif » par lui (ANI du 17/11/2017, art. 1er)."
-                .to_string(),
-        );
+    // L'employeur verse au moins 1,50 % de la tranche 1 pour un cadre (`obligation_cadre`, sa source).
+    let de_l_employeur = (taux * part_pat.en_coefficient()).au_pair(4);
+    let exigee = catalogue()?.obligation_cadre.taux_t1;
+    if cadre && de_l_employeur < exigee {
+        sous_un_minimum.push(format!(
+            "Fiche Employeur, « Prévoyance des permanents » : pour un cadre, l'employeur paie {} de la tranche 1, et il en doit au moins {} (accord du 17/11/2017 sur la prévoyance des cadres ; BOSS, protection sociale complémentaire).",
+            pourcent(de_l_employeur),
+            pourcent(exigee)
+        ));
     }
 
     let t1 = repartir(taux, part_pat, obl.base.clone().ok_or_else(|| socle::fichiers::absent("obligatoire.base"))?, false, source);

@@ -1095,7 +1095,7 @@ fn dpae_partie(ctx: &Contexte, c: ChargeDpaePartie) -> R<DpaePartie> {
     // Une demande du mot de passe qui ne se lit pas ne ferme pas la lecture : le geste n'est pas offert.
     let gestes = match crate::coffre::demande_d_un_acte(&ctx.racine, crate::fiches::GESTE_DEMANDER_TAUX) {
         Ok(demande) => {
-            let charge = crate::fiches::ChargeDemanderTaux { salarie: c.salarie.clone(), mode: Mode::Reel };
+            let charge = crate::fiches::ChargeDemanderTaux { salarie: c.salarie.clone(), mode: Mode::Reel, forcer: None };
             vec![GesteDeRoute::de(Route::DemanderTaux, charge, REDEMANDER_LE_TAUX).secondaire().exigeant(demande)]
         }
         Err(_) => Vec::new(),

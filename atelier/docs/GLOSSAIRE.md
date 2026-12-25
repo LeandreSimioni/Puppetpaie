@@ -243,6 +243,7 @@ lisent au-dessus du type, dans le code.
 | lettre au guichet | `routes::guichet::AuGuichet`, `DeclarationAuGuichet` | `routes/src/guichet.rs` |
 | garde de l'horloge | `routes::horloge::HorlogeFictive` | `routes/src/horloge.rs` |
 | ce que la marche qui poste rend | `Preparation`, `Postee`, `Agrafee` | `routes/src/gestes/depot_acte.rs` |
+| ce qu'un dépôt réel peut avoir d'anormal, et que la personne a lu | `routes::gestes::depot_acte::Anormal` | `routes/src/gestes/depot_acte.rs` |
 | demandes de taux de PAS qui partent l'une après l'autre | `Demandes`, `routes::gestes::depot_acte::DemandeEcrite`, `Ensuite`, `TourDuDepot` | `routes/src/gestes/depot_acte.rs` |
 | lettre d'un dépôt, telle que la préparation l'a décidée | `envois::depot_acte::LettreDeDepot` | `envois/src/depot_acte.rs` |
 | ce que la ligne du journal dira d'un dépôt, accepté ou refusé | `envois::depot_acte::DetailDuDepot` | `envois/src/depot_acte.rs` |

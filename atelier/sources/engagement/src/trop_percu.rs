@@ -64,7 +64,12 @@ pub(crate) fn au_dela(ctx: &Contexte, p: &Paie, pas: Option<&droit::pas::Verseme
     }
     Ok(Some(crate::Avis::de(
         match au_plus.est_nul() {
-            true => format!("{} : trop-perçu retenu. {} (code du travail, art. L3251-3 et L3252-2)", p.engagement.qui(), pourquoi_rien(p)?),
+            true => format!(
+                "{} : cette paie retient {} de trop-perçu, et la loi n'en permet aucun : elle ne dépasse pas les {} toujours laissés à la personne (code du travail, art. L3251-3 et L3252-3).",
+                p.engagement.qui(),
+                socle::texte::euros(retenu),
+                socle::texte::euros(droit::trop_percu::toujours_laisse(p.engagement.date_du_versement()?)?)
+            ),
             false => format!(
                 "{} : cette paie retient {} de trop-perçu, et la loi en permet {} au plus (code du travail, art. L3251-3 et L3252-2).",
                 p.engagement.qui(),

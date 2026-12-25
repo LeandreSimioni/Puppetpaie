@@ -226,7 +226,7 @@ impl From<DsnDesignee> for Designation {
 
 charge! {
     motdepasse = crate::declaration::dit("Mot de passe du logiciel", "pour un dépôt réel : le mot de passe du logiciel ; sans lui, le moteur le demande à un humain");
-    /// La charge de `deposer` : la designation, et ce que le depot demande (le reel, l'annule-et-remplace voulu, le
+    /// La charge de `deposer` : la designation, et ce que le depot demande (le reel, ce qu'on a lu d'anormal, le
     /// motif d'un reel sans test) ; absents, ils ne sont pas demandes. Le mot de passe du logiciel est a l'enveloppe.
     #[derive(Debug, Clone, Serialize)]
     pub(crate) struct ChargeDeposer {
@@ -242,7 +242,7 @@ charge! {
         #[serde(skip_serializing_if = "Option::is_none")]
         mode: Option<Mode> = dit("Test ou réel", "le réel demande le mot de passe du logiciel, tapé par un humain au moment de l'acte"),
         #[serde(skip_serializing_if = "Option::is_none")]
-        pub(crate) forcer: Option<bool> = dit("Envoyer quand même", "vrai : le réel part malgré ce que le logiciel en a dit"),
+        pub(crate) forcer: Option<Vec<depot_acte::Anormal>> = dit("Envoyer quand même", "ce qu'on a lu d'anormal, tel que la question le rend : le réel part malgré cela"),
         #[serde(skip_serializing_if = "Option::is_none")]
         contournement: Option<String> = dit("Motif d'un dépôt réel sans test", "facultatif, gardé au journal des dépôts").longue(),
     }
@@ -1202,8 +1202,8 @@ fn partie(ctx: &Contexte, d: &Designation, mois: Mois) -> R<Option<PathBuf>> {
 
 /// `deposer` : `motdepasse` est celui DU LOGICIEL, et il ne sert qu'a prouver la presence. Il arrive par le
 /// corps du POST, il n'est ni journalise ni renvoye. `contournement` : le motif d'un depot reel sans
-/// test, facultatif. `forcer` : l'annule-et-remplace voulu, apres l'avertissement que la page affiche sur
-/// un depot anormal (`depot_acte::demander_si_anormal`) -- jamais par defaut.
+/// test, facultatif. `forcer` : ce que la personne a lu d'anormal et envoie quand meme (`depot_acte::demander_si_anormal`) ;
+/// rien par defaut.
 ///
 /// Le depot poste sa lettre (`depot_acte::deposer_dsn`, `deposer_dpae`), le fichier designe dans la meme marche ; la
 /// phrase se fait apres son recu, dans la marche de sa suite, ou apres ses retours (`deposee`).
@@ -1215,7 +1215,7 @@ pub(crate) fn deposer(escalier: &crate::guichet::Escalier, charge: &Charge) -> R
         Some(m) => m,
         None => Mode::Test,
     };
-    let forcer = forcer == Some(true);
+    let lus: Vec<_> = forcer.into_iter().flatten().collect();
     let d = Designation { quoi, mois, etablissement, engagements, fichier };
     let pour = match mode {
         Mode::Reel => crate::gestes::depart::DsnPour::DepotReel,
@@ -1234,10 +1234,10 @@ pub(crate) fn deposer(escalier: &crate::guichet::Escalier, charge: &Charge) -> R
     let contournement = contournement.as_str();
     // La phrase du depot se fait dans la marche de sa suite, sur la compagnie de l'escalier.
     let suite = match quoi {
-        Quoi::Dsn => depot_acte::deposer_dsn(escalier, designer, mode, Some(&preuve), "interface", releve_retours::EnvironnementNetEntreprises::Production, forcer, contournement, |ctx, fichier, fait| {
+        Quoi::Dsn => depot_acte::deposer_dsn(escalier, designer, mode, Some(&preuve), "interface", releve_retours::EnvironnementNetEntreprises::Production, &lus, contournement, |ctx, fichier, fait| {
             deposee(ctx.ok(), quoi, fichier, mode, fait?, Vec::new())
         }),
-        Quoi::Dpae => depot_acte::deposer_dpae(escalier, designer, mode, Some(&preuve), "interface", forcer, contournement, |ctx, fichier, fait| deposee(ctx.ok(), quoi, fichier, mode, fait, attend.take())),
+        Quoi::Dpae => depot_acte::deposer_dpae(escalier, designer, mode, Some(&preuve), "interface", &lus, contournement, |ctx, fichier, fait| deposee(ctx.ok(), quoi, fichier, mode, fait, attend.take())),
     }?;
     // Une compagnie qui ne se rouvre pas pour ranger les retours ne fait pas refuser le depot parti : il se dit.
     en_json(escalier.puis_la_boite(suite, |e, parti| Ok(parti.dit(Some(Err(e)))))?)

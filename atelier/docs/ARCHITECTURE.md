@@ -3025,8 +3025,9 @@ Trois garde-fous, tous dans le moteur (`compagnie/src/preuve.rs`, `routes/src/ge
   Une version exigée et pas encore installée bloque tout dépôt réel
   (`compagnie::preuve::exigee_en_attente`).
 - **Ce qui est anormal se demande, et la personne décide** (`depot_acte::demander_si_anormal`) : une DSN réelle déjà
-  partie pour le mois, une embauche déjà déclarée, un contenu qu'aucun test n'a dit conforme, en une seule question ;
-  « Envoyer quand même » (`forcer`) l'envoie. Une déclaration **refusée** repart sans question.
+  partie pour le mois, une embauche déjà déclarée, un envoi trop tôt ou trop tard, un contenu qu'aucun test n'a dit conforme, en une seule
+  question ; « Envoyer quand même » l'envoie. Son oui (`forcer`) porte ce qu'il a lu (`Anormal`) : le même geste rejoué,
+  sa réponse perdue en route, trouve la déclaration déjà partie et le demande au lieu de l'envoyer deux fois. Une déclaration **refusée** repart sans question.
 - **Un dépôt n'est pas fini quand il est parti.** `envois/src/journal.rs` écrit une ligne
   par acte sortant à la fin de `journal/depots.jsonl`, sans réécrire ce qui y est (un enregistrement par ligne ; dépôt, courriel, demande de
   signature ou contrat imprimé pour la main propre, documents), avec le `flux` rendu par le point de dépôt et, pour chaque engagement qu'il
@@ -3338,8 +3339,8 @@ dans son archive, et seulement là ; tout ce qui les lit passe par les sorties d
 glossaire »), et une pièce partie d'une année close ne se refait pas (`depart::piece_partie`) ; une pièce neuve d'une
 année close (l'AER de décembre qui arrive en février) entre dans son archive, sans refus ni réouverture. La réouverture remet
 ces fichiers en vrac depuis l'archive, à l'octet près, puis retire l'année de `exercices.json`. **Figer** vit dans le moteur
-(`routes::mois::refuser_si_clos`), appelé par l'écriture d'une saisie et par
-la fabrication de la DSN (`depart::fabriquer_dsn`) : un front qui l'esquiverait n'existe pas. `rouvrir_exercice`
+(`routes::mois::refuser_si_clos`), appelé par l'écriture d'une saisie ; la DSN d'un mois clos, elle, le dit et
+part si la personne le veut (`depart::avis_du_depot`). `rouvrir_exercice`
 retire la note et garde l'archive (avec une trace `_rouverts`).
 
 **L'export compta** (`export_compta`) lit les paies écrites des engagements validés

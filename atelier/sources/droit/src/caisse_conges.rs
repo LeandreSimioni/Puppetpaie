@@ -52,7 +52,8 @@ pub fn douze_mois_ou_plus(contrat: &Periode) -> R<bool> {
     Ok(contrat.fin().apres(socle::date::Duree::jours(1))? >= douze_mois_apres(&contrat.debut())?)
 }
 
-/// LE CONTRAT D'UN INTERMITTENT. Un CDD d'usage (la nature payee a l'activite) l'est toujours ; un CDI jamais ; un CDD
+/// LE CONTRAT D'UN INTERMITTENT. Un CDD d'usage (la nature payee a l'activite) l'est, sauf sur un emploi permanent, qu'aucune
+/// annexe ne range (`permanent_en_usage`) ; un CDI jamais ; un CDD
 /// de droit commun l'est quand l'annexe de l'assurance chomage range son salarie, dans les memes termes que pour le
 /// CDDU :
 /// - l'annexe 10 : « les artistes [...] engages au titre d'un contrat de travail a duree determinee » (art. 1er, § 2,
@@ -82,7 +83,7 @@ pub fn intermittent(nat: &Nature, sal: &SalarieDuContrat, embauche: &Jour) -> R<
         return Ok(false);
     }
     if !nat.mensuelle() {
-        return Ok(true);
+        return Ok(permanent_en_usage(nat, sal)?.is_none());
     }
     let metier = metier_du_spectacle(sal)?;
     let range = |m: emplois::Metier| {
@@ -117,7 +118,7 @@ pub fn range_par_une_annexe(m: &emplois::Metier, idcc: Option<&crate::fiche::Idc
 pub fn emploi_permanent_en_usage(nat: &Nature, sal: &SalarieDuContrat) -> R<Option<String>> {
     Ok(permanent_en_usage(nat, sal)?.map(|m| {
         format!(
-            "{} est un emploi permanent, et la liste des métiers du {} ne le nomme pas (accord du 24/06/2008, art. 3.3.1 et annexe C). Un CDI ou un CDD se choisit sur la carte ; si elle ne les offre pas, cocher « La compagnie emploie aussi des salariés au mois ».",
+            "{} est un emploi permanent, et la liste des métiers du {} ne le nomme pas (accord du 24/06/2008, art. 3.3.1 et annexe C). Les Congés Spectacles ne le couvrent pas : l'employeur lui doit une indemnité de congés payés, au moins 10 % du brut (code du travail, art. L1242-16), à ajouter en ligne. Un CDI ou un CDD se choisit sur la carte ; si elle ne les offre pas, cocher « La compagnie emploie aussi des salariés au mois ».",
             m.libelle(),
             nat.libelle
         )
@@ -150,7 +151,8 @@ fn metier_du_spectacle(sal: &SalarieDuContrat) -> R<Option<emplois::Metier>> {
 /// `atelier/reference/sources/code-du-travail/articles-20261102.md`) ; Audiens : « artistes et techniciens [...] quelle
 /// que soit [...] la nature du contrat de travail (CDD de droit commun, CDD d'usage, etc) »
 /// (`majoration-caisses-conges/audiens-fiche-pratique-conges-spectacles-202302.txt`, l. 17-21). Aucun de ces textes ne
-/// renvoie a la liste de l'annexe 8. Un CDD d'usage en est toujours ; un CDI jamais ; un CDD de droit commun, quand le
+/// renvoie a la liste de l'annexe 8. Un CDD d'usage en est, sauf sur un emploi permanent (`permanent_en_usage`), dont
+/// l'employeur paie les conges (C. trav. L. 1242-16) ; un CDI jamais ; un CDD de droit commun, quand le
 /// metier du salarie est un emploi de la nomenclature des emplois du spectacle, artistique (annexe 10) ou technique
 /// (annexe 8), que la liste de la convention le nomme ou non. INFERENCE (ecrite) : un emploi de cette nomenclature est
 /// du personnel artistique ou technique du spectacle ; un emploi permanent (999SPT) ou sans code n'en dit rien : non.
@@ -160,7 +162,7 @@ pub fn personnel_du_spectacle(nat: &Nature, sal: &SalarieDuContrat) -> R<bool> {
         return Ok(false);
     }
     if !nat.mensuelle() {
-        return Ok(true);
+        return Ok(permanent_en_usage(nat, sal)?.is_none());
     }
     Ok(metier_du_spectacle(sal)?.is_some())
 }

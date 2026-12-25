@@ -1,4 +1,4 @@
-use serde_json::json;
+use serde_json::{json, Value};
 
 use crate::outils::rejeu::{rejouer_dossier, scenario};
 use crate::outils::{adresse, dossier_de_test, le_mois, reussi, route, valider_la_carte};
@@ -60,7 +60,7 @@ fn une_dpae_a_qui_il_manque_une_case_refuse_au_lieu_de_reprendre_la_partie() {
 /// UNE DSN REELLE NE SE REFUSE JAMAIS A CELLE QUI VEUT L'ENVOYER (Leandre, 25/12/2026 : « le message il peut me prevenir mais
 /// pas me bloquer »). La paie change, la DSN se refait, la paie revient, et le test d'apres reprend le fichier du premier : la
 /// note de ce fichier suit la paie du jour, et l'envoi reel part sans question. La paie change encore, sans test : une
-/// question, et « Envoyer quand même » (`forcer`) l'envoie.
+/// question, et « Envoyer quand même » (`forcer`, ce que la question dit) l'envoie.
 #[test]
 fn une_dsn_reelle_previent_et_ne_bloque_pas() {
     let d = dossier_de_test("case_de_depot", "dsn_reelle");
@@ -72,7 +72,7 @@ fn une_dsn_reelle_previent_et_ne_bloque_pas() {
     let (_, c) = rejouer_dossier(&sc, &d);
     let jour = "2026-12-02";
     reussi(&valider_la_carte(&c, le_mois("2026-11"), "FULLER", jour));
-    let deposer = |mode: &str, forcer: bool| route(&c, "deposer", json!({"quoi": "dsn", "mois": "2026-11", "mode": mode, "forcer": forcer}), jour);
+    let deposer = |mode: &str, forcer: Value| route(&c, "deposer", json!({"quoi": "dsn", "mois": "2026-11", "mode": mode, "forcer": forcer}), jour);
     // La paie de FULLER au taux `taux`, revalidee, et la DSN refaite comme a l'ouverture de sa boite.
     let payer = |taux: u32| {
         let a = serde_json::to_value(adresse(&c, le_mois("2026-11"), "FULLER", None)).unwrap();
@@ -83,16 +83,17 @@ fn une_dsn_reelle_previent_et_ne_bloque_pas() {
         reussi(&route(&c, "depot-apercu", json!({"mois": "2026-11"}), jour));
     };
     payer(200);
-    reussi(&deposer("test", false));
+    reussi(&deposer("test", json!(null)));
     payer(210);
     payer(200);
-    reussi(&deposer("test", false));
+    reussi(&deposer("test", json!(null)));
     payer(220);
-    let question = deposer("reel", false);
+    let question = deposer("reel", json!(null));
     assert_eq!(question["ok"], json!(false), "une paie jamais testee part sans rien dire : {}", question);
     assert!(question.to_string().contains("Envoyer quand même"), "{}", question);
     payer(200);
-    reussi(&deposer("reel", false));
+    reussi(&deposer("reel", json!(null)));
     payer(230);
-    reussi(&deposer("reel", true));
+    let question = deposer("reel", json!(null));
+    reussi(&deposer("reel", question["refus"]["a_part"]["confirmer"]["valeur"].clone()));
 }

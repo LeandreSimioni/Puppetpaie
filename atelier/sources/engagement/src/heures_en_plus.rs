@@ -142,8 +142,9 @@ fn d_une_periode(
         return Ok((Vec::new(), Vec::new()));
     }
     // LES HEURES AU-DELA DU CONTRAT SONT CE QUE LA LOI EN FAIT, quelle que soit la case ou elles se disent : complementaires a
-    // temps partiel, supplementaires a temps plein. La paie les range, et le dit.
-    let en_tout = faites.sup + faites.a_50 + faites.comp;
+    // temps partiel, supplementaires a temps plein. La paie les range, et le dit. Celles a 50 % sont deja dans les
+    // supplementaires (`HeuresFaites`).
+    let en_tout = faites.sup + faites.comp;
     let mut ailleurs = None;
     let (sup, a_50, comp) = match partiel {
         true if !(faites.sup.est_nul() && faites.a_50.est_nul()) => {

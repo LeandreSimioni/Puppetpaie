@@ -75,7 +75,8 @@ impl Attente {
 /// qu'on retire ou qu'on modifie ; un message urgent) : sa boite, son titre, ce qu'elle dit (`encarts` ; un refus, sa phrase),
 /// quand un terme vaut d'un autre jour, la case de ce jour (`jour`), le mot de passe du logiciel que « oui » demande
 /// (`mot_de_passe`, quand la compagnie le demande aux actes reels), le choix par defaut (`non`, qui refait le geste la
-/// case `cle` fausse quand `non_refait` le dit), et celui qui refait le meme geste, la case `cle` de sa charge vraie (`oui`). En ligne de commande, on rappelle la route avec cette case vraie.
+/// case `cle` fausse quand `non_refait` le dit), et celui qui refait le meme geste, la case `cle` de sa charge vraie, ou
+/// portant `valeur` (`oui`). En ligne de commande, on rappelle la route avec cette case.
 /// Porte par un refus (la DSN deja partie), il se relit dans ce qu'il porte a part (`enveloppe::APart`).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -88,6 +89,9 @@ pub(crate) struct ConfirmerLeGeste {
     pub(crate) non: Cow<'static, str>,
     pub(crate) oui: Cow<'static, str>,
     pub(crate) cle: Cow<'static, str>,
+    /// CE QUE « OUI » PORTE SOUS `cle` (les avis qu'on a lus : `depot_acte::Anormal`) ; rien : vrai.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) valeur: Vec<String>,
     /// LE MOT DE PASSE DU LOGICIEL QUE « OUI » DEMANDE (un acte reel : le courriel urgent) : la boite le fait taper sous
     /// ce libelle, et « oui » le porte dans la charge (`motdepasse`) ; aucun : « oui » part sans lui.
     #[serde(default, skip_serializing_if = "Option::is_none")]

@@ -1190,8 +1190,8 @@ signature.
 2. **La DSN en dépôt de test** (`depot-dsn --test`) avant tout dépôt réel.
    C'est le validateur qui fait foi : la même brique de contrôle que DSN-Val,
    à jour, côté plate-forme (voir `atelier/reference/norme-dsn/LISEZMOI.md`).
-   C'est une **règle du moteur** : un dépôt réel dont le contenu exact n'est pas passé en test est
-   refusé, pour la DSN comme pour la DPAE — voir « La répétition avant
+   Un dépôt réel dont le contenu exact n'est pas passé en test se demande (« Envoyer quand même »),
+   pour la DSN comme pour la DPAE — voir « La répétition avant
    l'irréversible ».
 3. **Le numéro d'objet du spectacle** : France Travail en délivre un nouveau
    chaque année (`216Z…` = 2021 … `266Z…` = 2026) — voir « Chaque janvier ».

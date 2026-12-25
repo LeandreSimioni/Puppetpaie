@@ -283,10 +283,14 @@ impl Lignes {
     /// cle que la meme demande porte pour le faire.
     fn a_confirmer(&mut self, a: &Table, retrait: usize) {
         self.dire(retrait, "Rien n'est écrit : à confirmer.");
-        let reste: Vec<(String, Arbre)> = a.iter().filter(|(k, _)| !["cle", "oui"].contains(&k.as_str())).cloned().collect();
+        let reste: Vec<(String, Arbre)> = a.iter().filter(|(k, _)| !["cle", "oui", "valeur"].contains(&k.as_str())).cloned().collect();
         self.table(&reste, retrait);
         if let (Some(cle), Some(oui)) = (la(a, "cle"), la(a, "oui")) {
-            self.dire(retrait + 1, &format!("→ {} : la même demande, avec \"{}\":true", mot(oui), mot(cle)));
+            let valeur = match la(a, "valeur") {
+                Some(v) => json_en_ligne(v),
+                None => "true".to_string(),
+            };
+            self.dire(retrait + 1, &format!("→ {} : la même demande, avec \"{}\":{}", mot(oui), mot(cle), valeur));
         }
     }
 }

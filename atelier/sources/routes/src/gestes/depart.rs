@@ -31,6 +31,7 @@ use std::path::{Path, PathBuf};
 use documents::conges_spectacles::{self, ContratDuCertificat};
 use declarations::produire_regularisations::{self as regularisations, Reg};
 use crate::etapes::Moteur;
+use crate::gestes::depot_acte::Anormal;
 use compagnie::pieces_ecrites::{cle_de_piece, journal_des_ecritures, noter_piece_ecrite, refuser_si_partie};
 use droit::contexte::{Contexte, IdSalarie};
 use engagement::numeros::{NumeroContrat, NumeroDeBulletin, NumeroDeCertificat};
@@ -526,6 +527,41 @@ fn hors_de_sa_fenetre(ctx: &Contexte, mois: Mois) -> R<Option<String>> {
     })
 }
 
+/// CE QUE LA DSN DU MOIS `mois` A D'ANORMAL, QUEL QU'EN SOIT LE FICHIER : hors de sa fenetre, l'exercice clos, des paies de
+/// l'ancien logiciel, personne a declarer. Sa boite le dit avant l'envoi (`fabriquer_dsn`), son depot reel le demande
+/// (`depot_acte::demander_si_anormal`), et l'horloge des fictives s'y arrete.
+pub(crate) fn avis_du_depot(ctx: &Contexte, mois: Mois) -> R<Vec<(Anormal, String)>> {
+    let du_mois = socle::texte::de(&mois.libelle(Graphie::Accentuee));
+    let mut avis: Vec<_> = hors_de_sa_fenetre(ctx, mois)?.into_iter().map(|phrase| (Anormal::HorsDeSaFenetre, phrase)).collect();
+    if let Some(clos) = crate::rappels::exercice_clos(ctx, mois.annee())? {
+        avis.push((
+            Anormal::ExerciceClos,
+            format!(
+                "Vous avez clôturé l'exercice {} le {} : ce qui change maintenant n'est pas dans l'export comptable de la clôture. Conseil du logiciel : rouvrez-le d'abord (« Rouvrir l'exercice », sous les engagements du mois).",
+                mois.annee(),
+                clos.le.jour_de_paris().jj_mm_aaaa()
+            ),
+        ));
+    }
+    if engagement::importe::un_verse_en(&ctx.lu, mois)? {
+        avis.push((
+            Anormal::AncienLogiciel,
+            format!(
+                "Des paies {} viennent de votre ancien logiciel, et cette DSN ne les déclare pas. Si sa DSN est partie, importez-la : un mois n'en a qu'une (cahier technique DSN 2026.1, § 1.4.3.2).",
+                du_mois
+            ),
+        ));
+    }
+    let valides = engagement::etats::valides_du_mois(ctx, mois)?;
+    if !valides.is_empty() && !valides.contains(&true) {
+        avis.push((
+            Anormal::Personne,
+            format!("Aucun engagement {} n'est validé : cette DSN ne déclare personne. Conseil du logiciel : validez-les d'abord (« Valider l'engagement »).", du_mois),
+        ));
+    }
+    Ok(avis)
+}
+
 /// LA DSN DU MOIS, A SON DEPOT : une par etablissement, depuis les paies ecrites des engagements valides du mois, avec
 /// les corrections des mois deja declares qu'elle porte, les arrets qu'elle reporte, les suspensions, l'OETH d'avril et
 /// la CSA de mars. Un mois deja declare repart en annule-et-remplace, sous un nom a lui (`_AR<ordre>`) : le fichier
@@ -546,29 +582,15 @@ fn hors_de_sa_fenetre(ctx: &Contexte, mois: Mois) -> R<Option<String>> {
 pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: Mois, qui: &str, pour: DsnPour) -> R<DsnFabriquee> {
     let mois = le_mois;
     import::mois::refuser_la_dsn_de_l_ancien_logiciel(ctx, mois)?;
-    let mut avertissements: Vec<Avis> = hors_de_sa_fenetre(ctx, mois)?.into_iter().map(avertissement).collect();
-    if let Some(clos) = crate::rappels::exercice_clos(ctx, mois.annee())? {
-        avertissements.push(avertissement(format!("Vous avez clôturé l'exercice {} le {}.", mois.annee(), clos.le.jour_de_paris().jj_mm_aaaa())));
-    }
-    if engagement::importe::un_verse_en(&ctx.lu, mois)? {
-        avertissements.push(avertissement(format!(
-            "Des paies {} viennent de votre ancien logiciel, et cette DSN ne les déclare pas. Si sa DSN est partie, importez-la : un mois n'en a qu'une (cahier technique DSN 2026.1, § 1.4.3.2).",
-            socle::texte::de(&mois.libelle(Graphie::Accentuee))
-        )));
-    }
+    let mut avertissements: Vec<Avis> = avis_du_depot(ctx, mois)?.into_iter().map(|(_, phrase)| avertissement(phrase)).collect();
     if let engagement::taxe_apprentissage::TaxeDuMois::PasEtablie(phrase) = engagement::taxe_apprentissage::MoisExoneresDeTaxe::nouveau(ctx).taxe(mois)? {
         avertissements.push(avertissement(phrase));
     }
 
-    // RIEN NE PART D'UN ENGAGEMENT EN SAISIE : la DSN declare les engagements valides du mois.
+    // RIEN NE PART D'UN ENGAGEMENT EN SAISIE : la DSN declare les engagements valides du mois (aucun : `avis_du_depot`).
     let valides = engagement::etats::valides_du_mois(ctx, le_mois)?;
     let en_saisie = valides.iter().filter(|v| !**v).count();
-    if en_saisie > 0 && en_saisie == valides.len() {
-        avertissements.push(avertissement(format!(
-            "Aucun engagement {} n'est validé : cette DSN ne déclare personne. Pour les déclarer, validez-les d'abord (« Valider l'engagement »).",
-            socle::texte::de(&mois.libelle(Graphie::Accentuee))
-        )));
-    } else if en_saisie > 0 {
+    if en_saisie > 0 && en_saisie < valides.len() {
         avertissements.push(avertissement(format!(
             "{} {} encore en saisie, que la DSN ne déclare pas. Une fois tout validé, la DSN se refait.",
             socle::ecran::compte(en_saisie, "engagement", "engagements"),

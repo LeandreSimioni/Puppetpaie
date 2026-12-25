@@ -35,7 +35,7 @@ fn les_treteaux_du_banc_se_rejouent_et_rendent_les_memes_sorties() {
     let f = &releve["fichiers"];
 
     // Le contrat de la vie d'une fictive : la DPAE et la DSN du mois partent en reel (jouees), chacune sur le bilan de son
-    // test (`depot_acte::exiger_repetition`) ; le mois a ses bulletins et ses certificats CS.
+    // test (`depot_acte::ouverture_du_reel`) ; le mois a ses bulletins et ses certificats CS.
     let depots = f["journal/depots.jsonl"].as_array().expect("le journal des depots");
     let reel = |quoi: &str, fichier: &str| {
         depots.iter().any(|l| l["quoi"] == json!(quoi) && l["mode"] == json!("reel") && l["accepte"] == json!(true) && l["fichier"] == json!(fichier))
@@ -135,12 +135,15 @@ fn un_engagement_dont_un_envoi_est_parti_ne_se_supprime_pas() {
     let r = outils::route(&racine, "retirer-engagement", charge, "2026-12-16");
     assert!(outils::reussi(&r)["avertissement"]["encarts"][0]["phrase"].is_string(), "{}", r);
     assert!(ecrits() == avant, "l'avertissement a ecrit l'engagement");
-    // Sa DPAE, partie en reel, ne repart pas : redeposee en reel, elle se refuse avant le mot de passe, et sa
-    // fenetre n'offre pas le reel (ticket #905 : un agent l'a redeposee, et l'Urssaf l'a recue deux fois).
-    let r = outils::route(&racine, "deposer", json!({"quoi": "dpae", "mois": "2026-11", "mode": "reel"}), "2026-12-16");
-    assert!(r["refus"]["phrase"].as_str().is_some_and(|p| p.starts_with("Déjà déclarée en réel : FULLER")), "{}", r);
-    let a = outils::route(&racine, "embauches-du-mois", json!({"mois": "2026-11"}), "2026-12-16");
-    assert!(outils::reussi(&a)["gestes"].as_array().into_iter().flatten().all(|g| g["charge"]["mode"] != json!("reel")), "{}", a);
+    // Sa DPAE, partie en reel, ne repart pas sans que la personne l'ait lu (ticket #905 : un agent l'a redeposee, et
+    // l'Urssaf l'a recue deux fois) : un oui dit pour autre chose (le meme geste rejoue) la redemande.
+    let deposer = |forcer: Value| outils::route(&racine, "deposer", json!({"quoi": "dpae", "mois": "2026-11", "mode": "reel", "forcer": forcer}), "2026-12-16");
+    for lus in [json!(null), json!(["sans_test"])] {
+        let r = deposer(lus);
+        assert!(r["refus"]["phrase"].as_str().is_some_and(|p| p.starts_with("Déjà déclarée : FULLER")), "{}", r);
+        assert!(r["refus"]["a_part"]["confirmer"]["valeur"].as_array().is_some_and(|v| v.contains(&json!("deja_declaree"))), "{}", r);
+    }
+    outils::reussi(&deposer(json!(["deja_declaree", "sans_test"])));
 }
 
 /// L'engagement des Treteaux, sa DPAE et sa DSN de novembre parties, devient non actif apres la veille de

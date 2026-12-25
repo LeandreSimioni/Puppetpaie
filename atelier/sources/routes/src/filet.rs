@@ -561,6 +561,7 @@ fn confirmer_l_urgent(ctx: &Contexte) -> R<socle::echec::Echec> {
         non: "Ticket normal".into(),
         oui: "Envoyer en urgent".into(),
         cle: crate::declaration::cle!(ChargeMessage, confirme).into(),
+        valeur: Vec::new(),
         mot_de_passe: demande.map(|_| "Mot de passe du logiciel".into()),
         non_refait: true,
     };

@@ -1345,7 +1345,7 @@ function lignesDePaie(lignes, choixDe, o) {
     const ouverte = !!(bulle && o.ouvertes && o.ouvertes.has(i));
     const titre = bulle ? (bulle.convention && bulle.convention.tete) || (bulle.aide && bulle.aide.aide) || (bulle.fondement && bulle.fondement.d_ou) || "" : "";
     const porte = !avecBulles ? "" : bulle
-      ? `<button type="button" class="lien bulle-i" data-bulle="${i}" aria-expanded="${ouverte}" title="${echapper(titre)}"${
+      ? `<button type="button" class="lien bulle-i" data-bulle="${i}" aria-expanded="${ouverte}" data-titre="${echapper(titre)}" title="${ouverte ? "" : echapper(titre)}"${
         bulle.convention ? ` aria-label="${echapper(bulle.convention.etiquette)}"` : ""}>?</button>`
       : `<span class="bulle-place"></span>`;
     // Le bouton du « Détail », à côté de la case des jours, ouvre et ferme les jours sous la rangée, sans bouger lui-même ;
@@ -1573,6 +1573,8 @@ function brancherLesBulles(bloc, ouvertes) {
       const bulle = b.closest(".ligne-paie").querySelector(".ligne-bulle");
       bulle.hidden = !bulle.hidden;
       b.setAttribute("aria-expanded", String(!bulle.hidden));
+      // Ouverte, la bulle dit déjà ce que dit le survol.
+      b.title = bulle.hidden ? b.dataset.titre : "";
       if (bulle.hidden) ouvertes.delete(i); else ouvertes.add(i);
       lireLesFondements(bulle.parentElement);
     };
@@ -2110,7 +2112,7 @@ async function lireLesPieces(lire) {
 /** UN GESTE QUI SE CONFIRME (`ConfirmerLeGeste` : un dépôt réel anormal ; un engagement dont un envoi est parti,
  *  qu'on retire ou qu'on modifie) : sa boîte, ce qu'elle dit (un refus, `e`, sa phrase d'abord), la case du jour quand
  *  un terme vaut d'un autre jour, et ses deux réponses. Rend ce qui s'ajoute à la charge du geste pour « oui » (la case
- *  `cle` vraie, le jour tapé), `null` pour « non ». */
+ *  `cle` vraie, ou portant `valeur`, le jour tapé), `null` pour « non ». */
 async function confirmerLeGeste(c, e) {
   const rendre = mettreDeCote();
   const oui = await new Promise((resoudre) => {
@@ -2132,7 +2134,7 @@ async function confirmerLeGeste(c, e) {
       // LE MOT DE PASSE QUE « OUI » DEMANDE (`mot_de_passe`) : sans lui, rien ne part, la case le redemande.
       const m = document.querySelector("#boite [data-mdp]");
       if (m && !m.value) { m.focus(); return; }
-      repondre({ [c.cle]: true, ...(j ? { [j.cle]: x && x.value.trim() ? x.value.trim() : null } : {}), ...(m ? { motdepasse: m.value } : {}) });
+      repondre({ [c.cle]: c.valeur || true, ...(j ? { [j.cle]: x && x.value.trim() ? x.value.trim() : null } : {}), ...(m ? { motdepasse: m.value } : {}) });
       fermerBoite();
     };
     // Entrée dans la case du mot de passe vaut « oui », comme dans la boîte du mot de passe.

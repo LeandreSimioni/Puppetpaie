@@ -295,13 +295,12 @@ préavis de L1234-1."
     // CCH-11 de S21.G00.62.003 : la notification tombe dans le contrat.
     if let Some(nt_j) = fin.notification {
         if !(e.contrat().contient(&nt_j) && nt_j <= fin.fin) {
-            return Err(Echec::impossible(format!(
-                "Notifiée le {} : la rupture se notifie pendant le contrat, entre son premier jour, le {}, et sa fin, le \
-{} -- CCH-11 de S21.G00.62.003.",
+            avertissements.push(format!(
+                "Notifiée le {} : la rupture se notifie pendant le contrat, entre son premier jour, le {}, et sa fin, le {} (norme DSN, S21.G00.62.003, CCH-11).",
                 nt_j.jj_mm_aaaa(),
                 e.contrat().debut().jj_mm_aaaa(),
                 fin.fin.jj_mm_aaaa()
-            )));
+            ));
         }
     }
 
