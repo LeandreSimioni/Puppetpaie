@@ -950,13 +950,16 @@ function brancherLesCases(bloc, o = {}) {
     const boite = x.closest("#boite");
     if (boite) recevoirLeFichier(boite, () => dansLaCase(seuleCaseFichier(boite)));
   });
-  // Les rangées : « + » en ajoute une (le modèle vide), la croix retire la sienne ; la case le dit comme une saisie.
+  // Les rangées : « + » en ajoute une (le modèle vide), la croix retire la sienne ; la case le dit comme une saisie, quand
+  // ce qu'elle vaut a changé (une rangée encore vide ne dit rien).
   const changer = (x) => x.dispatchEvent(new Event("change", { bubbles: true }));
   bloc.querySelectorAll("[data-rangee-plus]").forEach((b) => {
     b.onclick = () => {
+      const liste = b.parentElement;
+      const avant = JSON.stringify(lireLaCase(liste));
       b.before(b.previousElementSibling.content.cloneNode(true));
-      brancherLesCases(b.parentElement, o);
-      changer(b.parentElement);
+      brancherLesCases(liste, o);
+      if (JSON.stringify(lireLaCase(liste)) !== avant) changer(liste);
     };
   });
   bloc.querySelectorAll(".retirer-rangee").forEach((b) => {

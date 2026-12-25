@@ -554,8 +554,8 @@ pub enum Forme {
     /// ne se saisit que si la valeur choisie l'ouvre. Le preavis d'une fin de contrat : son type, puis ses dates quand
     /// le type en a.
     Parties(&'static [Partie]),
-    /// DES RANGEES D'UNE FICHE : une liste d'objets, chacun les memes parties (`routes::fiches::PartieDeLaFiche`, rendues
-    /// a cote de la case), qu'on ajoute et retire (les autres etablissements de l'entreprise).
+    /// DES RANGEES : une liste d'objets, chacun les memes parties (`routes::fiches::PartieDeLaFiche`, rendues a cote de la
+    /// case), qu'on ajoute et retire (les autres etablissements de l'entreprise, les conges pris d'un mois).
     Rangees,
     /// Du HTML colle (la signature des courriels) : le moteur le nettoie et en dit le poids (`droit::fiche::SorteDeCase::Html`).
     Html,
@@ -597,6 +597,12 @@ pub const PARTIES_DU_PREAVIS: &[Partie] = &[
     Partie { cle: "type", libelle: Affiche::new("Type"), forme: Forme::ChoixRendu, toujours: true },
     Partie { cle: "debut", libelle: Affiche::new("Du"), forme: Forme::Date, toujours: false },
     Partie { cle: "fin", libelle: Affiche::new("Au"), forme: Forme::Date, toujours: false },
+];
+
+/// LES PARTIES D'UN CONGE PRIS (`engagement::saisie::CongePris`) : son premier et son dernier jour.
+pub const PARTIES_D_UN_CONGE_PRIS: &[Partie] = &[
+    Partie { cle: "debut", libelle: Affiche::new("Du"), forme: Forme::Date, toujours: true },
+    Partie { cle: "fin", libelle: Affiche::new("Au"), forme: Forme::Date, toujours: true },
 ];
 
 /// UNE FORME S'ECRIT PAR SON MOT (`Forme::mot`) : la page et le LLM la lisent ainsi ; les valeurs d'une liste fermee
@@ -704,7 +710,7 @@ impl Forme {
     /// LA FORME D'UNE CASE DE LA CARTE, tiree du type de son champ (`engagement::saisie::Carte`) : un jour se choisit
     /// dans le calendrier, un nombre se tape, un oui-non se coche, une fiche (salarie, spectacle, metier, etablissement)
     /// se choisit dans ce que sa case offre (`choix`) ; les lignes sont des lignes (`rubriques[].cles` de la route
-    /// formes-des-rubriques) ; une autre valeur composee (les conges, le preavis) est un objet. Chaque champ y est classe : un
+    /// formes-des-rubriques) ; les conges pris sont des rangees, le preavis a ses parties, une autre valeur composee est un objet. Chaque champ y est classe : un
     /// champ neuf de la carte ne compile pas tant que sa forme n'est pas dite. C'est la seule declaration de la forme d'une
     /// case de la carte.
     pub const fn de_la_case(c: engagement::saisie::Champ) -> Forme {
@@ -744,7 +750,8 @@ impl Forme {
             | C::PrecaritePourquoi => Forme::Texte,
             C::Lignes => Forme::Lignes,
             C::Preavis => Forme::Parties(PARTIES_DU_PREAVIS),
-            C::CongesPris | C::Primes | C::Avant | C::Valide => Forme::Objet,
+            C::CongesPris => Forme::Rangees,
+            C::Primes | C::Avant | C::Valide => Forme::Objet,
         }
     }
 

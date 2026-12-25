@@ -407,7 +407,7 @@ pub(crate) fn solde_de_tout_compte(
         }
         let mut pris_ce_mois = Jours::ZERO;
         for c in e.conges_pris.iter().flatten() {
-            pris_ce_mois += jours_ouvrables_de(c, chomes)?;
+            pris_ce_mois += jours_ouvrables_de(c, mois, chomes)?;
         }
         let contrat = e.contrat()?.ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Debut))?;
         let dans_le_mois = crate::contrat_dans_le_mois(&contrat, mois, &qui)?;

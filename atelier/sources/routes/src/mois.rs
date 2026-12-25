@@ -3082,6 +3082,10 @@ impl CasesDeLaCarte {
             cases.push(match o.cle {
                 Champ::Lignes => case,
                 Champ::Preavis => case.valant(&dites.remove(nom)).en_parties(parties_du_preavis()?),
+                Champ::CongesPris => case
+                    .valant(&dites.remove(nom))
+                    .en_parties(crate::catalogue::PARTIES_D_UN_CONGE_PRIS.iter().map(|p| PartieDeLaFiche::de(p, None)).collect())
+                    .ajoutant(crate::catalogue::Affiche::new("+ Ajouter un congé")),
                 k => {
                     let offre = match choix.remove(nom) {
                         Some(x) => Some(x),

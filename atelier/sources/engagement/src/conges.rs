@@ -172,9 +172,9 @@ pub(crate) fn heures_dites(ctx: &Contexte, e: &Carte, x: &Option<Heures>, nom: &
 
 // -------------------------------------------------- les jours ouvrables
 
-/// Les jours ouvrables d'un conge pris dans une entreprise qui chome `chomes` (`droit::conges::jours_ouvrables`).
-pub(crate) fn jours_ouvrables_de(c: &CongePris, chomes: Option<droit::fiche::JoursFeriesChomes>) -> R<Jours> {
-    let p = c.jours()?;
+/// Les jours ouvrables d'un conge pris en `mois` dans une entreprise qui chome `chomes` (`droit::conges::jours_ouvrables`).
+pub(crate) fn jours_ouvrables_de(c: &CongePris, mois: Mois, chomes: Option<droit::fiche::JoursFeriesChomes>) -> R<Jours> {
+    let p = c.jours(mois)?;
     jours_ouvrables(&p, chomes)
 }
 
@@ -1430,8 +1430,8 @@ impl LignesDUnMois {
 
 /// Les jours d'un conge `c` que porte la periode de rang `rang` parmi `bornes` : les siens, la premiere et la derniere
 /// periode gardant ceux que le conge a hors du contrat ; toutes ensemble, le conge entier. `None` : aucun.
-fn conge_dans_la_periode(c: &CongePris, bornes: &[Periode], rang: usize) -> R<Option<Periode>> {
-    let jours = c.jours()?;
+fn conge_dans_la_periode(c: &CongePris, mois: Mois, bornes: &[Periode], rang: usize) -> R<Option<Periode>> {
+    let jours = c.jours(mois)?;
     let Some(p) = bornes.get(rang) else { return Ok(None) };
     let debut = if rang == 0 { jours.debut() } else { jours.debut().max(p.debut()) };
     let fin = if rang + 1 == bornes.len() { jours.fin() } else { jours.fin().min(p.fin()) };
@@ -1531,7 +1531,7 @@ pub(crate) fn lignes_du_mois(
     // --- les conges pris : une retenue, et une indemnite qui la couvre
     let mut pris = Jours::ZERO;
     for c in e.conges_pris.iter().flatten() {
-        pris += jours_ouvrables_de(c, chomes)?;
+        pris += jours_ouvrables_de(c, mois, chomes)?;
     }
     if !pris.est_nul() {
         // Ce que chaque periode en retire : ses jours, le salaire d'un jour ouvrable a ses termes, et leur produit.
@@ -1539,7 +1539,7 @@ pub(crate) fn lignes_du_mois(
         for (rang, t) in termes.iter().enumerate() {
             let mut siens = Jours::ZERO;
             for c in e.conges_pris.iter().flatten() {
-                if let Some(p) = conge_dans_la_periode(c, &bornes, rang)? {
+                if let Some(p) = conge_dans_la_periode(c, mois, &bornes, rang)? {
                     siens += jours_ouvrables(&p, chomes)?;
                 }
             }

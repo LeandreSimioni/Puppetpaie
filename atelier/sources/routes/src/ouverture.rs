@@ -60,6 +60,7 @@ const AIDES: &[(engagement::saisie::Champ, &str)] = {
         (Champ::PreavisMois, "La durée du préavis, en mois ; vide : celle de la loi et de la convention."),
         (Champ::SalaireReconstitue, "Le salaire mensuel qu'il aurait reçu à son poste, primes comprises. Vide : celui du contrat."),
         (Champ::CongeParentalPartiel, "Le premier jour de son congé parental à temps partiel, s'il est en cours et qu'il a été engagé à temps plein."),
+        (Champ::CongesPris, "Du premier au dernier jour, dans ce mois. La suite se saisit sur le mois suivant."),
         (Champ::PrecariteDue, "Deux cas à dire : l'étudiant pendant ses vacances, et le salarié qui refuse un CDI."),
         (Champ::DatePaiement, "Le jour du virement de ce contrat, s'il diffère de celui de la configuration."),
         (Champ::Lieu, "Le lieu que le contrat imprime quand une ligne de paie n'en dit pas."),
