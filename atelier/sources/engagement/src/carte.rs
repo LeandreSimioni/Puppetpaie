@@ -2330,7 +2330,7 @@ pub fn libelle(c: Champ) -> &'static str {
         Champ::CongesPris => "Congés pris",
         Champ::Primes => "Primes",
         Champ::DatePaiement => "Date de paiement",
-        Champ::Jours => "Jours travaillés",
+        Champ::Jours => "Jours travaillés ce mois",
         Champ::HeuresSupplementaires => "Heures supplémentaires",
         Champ::HeuresSupplementairesA50 => "Dont à 50 %",
         Champ::HeuresComplementaires => "Heures complémentaires",
