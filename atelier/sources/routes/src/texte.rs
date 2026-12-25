@@ -142,6 +142,12 @@ fn geste_de_la_ligne(g: &Arbre, engagement: &Arbre) -> Arbre {
     Arbre::Table(t.iter().map(champ).collect())
 }
 
+/// La paie de l'engagement `sien`, parmi celles d'un mois (`paies`).
+fn sa_paie<'a>(paies: &'a Arbre, sien: &Arbre) -> Option<&'a Arbre> {
+    let Arbre::Liste(l) = paies else { return None };
+    l.iter().find(|p| matches!(p, Arbre::Table(p) if la(p, "engagement") == Some(sien)))
+}
+
 /// UN MONTANT (`libelle`, `montant`) : « Net 232.30 € ».
 fn montant(v: &Arbre) -> Option<String> {
     let Arbre::Table(t) = v else { return None };
@@ -244,6 +250,17 @@ impl Lignes {
                 // chacune dessous.
                 ("historique", _) if la(t, "cases").is_some() => Vec::new(),
                 ("pieces", _) if la(t, "lectures").is_some() => Vec::new(),
+                // Une carte se met a jour sans son mois : le geste qui la change dit la carte et sa paie ; le mois se lit par
+                // la route `mois`.
+                ("etat_du_mois", _) if la(t, "carte").is_some() => Vec::new(),
+                ("apercu", Arbre::Table(a)) if la(t, "carte").is_some() => {
+                    match la(a, "resultat") {
+                        Some(Arbre::Table(mois)) => dessous.extend(la(mois, "paies").and_then(|p| sa_paie(p, la(t, "engagement")?)).map(|p| ("paies", p))),
+                        // Un mois qui se refuse dit pourquoi.
+                        _ => dessous.push((cle, v)),
+                    }
+                    Vec::new()
+                }
                 // La boite du mot de passe : le geste qui la demande le dit.
                 ("demande", Arbre::Table(_)) => Vec::new(),
                 // Le mot du bouton qui ouvre un dossier de l'ordinateur : son chemin est dit.
