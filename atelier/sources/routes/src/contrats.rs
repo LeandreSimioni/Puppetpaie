@@ -77,7 +77,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Montrer le PDF du contrat ou de l'avenant qui partirait, avant l'envoi.",
         charge: &ChargePapier::CHARGE,
         exemple: r#"{"mois":"2026-11","contrats":[{"salarie":"FULLER","debut":"2026-11-27"}]}"#,
-        rend: "phrase, a_regarder (le PDF, dans le dossier des aperçus, celui des aperçus des modèles, hors des sorties du mois ; rien n'est parti, rien n'est noté), apres (garder : l'écran reste)",
+        rend: "phrase, a_regarder (le PDF, dans le dossier des aperçus, celui des aperçus des modèles, hors des sorties du mois ; rien n'est parti, rien n'est noté), page_ensuite (garder : l'écran reste)",
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Geste(Place::Paie),

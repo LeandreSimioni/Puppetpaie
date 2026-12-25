@@ -19,8 +19,8 @@
    seul : un garde-fou posé dans un front se contourne par l'autre.
 */
 
-/** Le geste d'un groupe ou d'un carré : la boîte de la route que le moteur nomme (`route`, avec sa `charge` ; `puis` :
- *  l'acte qui suit). Un dossier à ouvrir porte son `chemin`.
+/** Le geste d'un groupe ou d'un carré : la boîte de la route que le moteur nomme (`route`, avec sa `charge`).
+ *  Un dossier à ouvrir porte son `chemin`.
  *  `sur` : le rappel dont vient le geste (la fin de contrat à compléter : sa `fin`). */
 function ouvrirGeste(action, mois, sur) {
   if (!action) return;
@@ -30,9 +30,9 @@ function ouvrirGeste(action, mois, sur) {
   // relire le mois, comme tout geste (`appelerMoteur`).
   if (CATALOGUE[action.route].affichage === "boite") return ouvrirLEcranEnBoite(action);
   const m = action.charge.mois || mois;
-  // CE QUE L'ACTION FAIT, la route qui la rend le dit (`fait`) : la page suit ce mot.
+  // CE QUE L'ACTION FAIT, la route qui la rend le dit (`page_fait`) : la page suit ce mot.
   switch (action.page_fait) {
-    // La carte du contrat, sur la case où le geste mène (`case`) ; elle s'écrit par `puis`.
+    // La carte du contrat, sur la case où le geste mène (`case`).
     case "aller_a_la_case": return allerALaCase(action.case);
     case "aller_au_mois": return null;   // le mois, déjà ouvert
     case "cloture": return boiteCloture(action);
@@ -181,7 +181,7 @@ async function rafraichirActions() {
   if (mois && toutEstEcrit()) lireLeMois(mois).then((lu) => calculerApercu(lectureDeLaPiece(lu, "apercu"))).catch((e) => dire(e, "erreur"));
 }
 
-/** L'ÉCOUTE DES RETOURS, JUSTE APRÈS UN DÉPÔT RÉEL, sans attendre la veille : tant que la route le dit (`apres` :
+/** L'ÉCOUTE DES RETOURS, JUSTE APRÈS UN DÉPÔT RÉEL, sans attendre la veille : tant que la route le dit (`page_ensuite` :
  *  attendre, relue dans `relire_ms`) ; l'écran se repeint dès que le dépôt est tranché. */
 async function suivreDepot(quoi, flux, mois) {
   if (!flux) return;

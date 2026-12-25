@@ -204,7 +204,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Efface de ce poste tout le dossier de la compagnie.",
         charge: &crate::accueil::suppression::ChargeSupprimer::CHARGE,
         exemple: r#"{"confirme": true}"#,
-        rend: "sans confirme : nom, genre (ajoutee ou reelle), avertissement, conservation et sauvegarde à proposer, ou la phrase qui dit pourquoi elle ne se supprime pas ; avec : supprimee, phrase, apres (rouvrir : la fenêtre revient à l'accueil)",
+        rend: "sans confirme : nom, genre (ajoutee ou reelle), avertissement, conservation et sauvegarde à proposer, ou la phrase qui dit pourquoi elle ne se supprime pas ; avec : supprimee, phrase, page_ensuite (rouvrir : la fenêtre revient à l'accueil)",
         acte: Acte::Ecrit,
         phrase: 0,
         // La fiche de l'employeur la rend en geste, dans son « Avancé », quand la compagnie se supprime.

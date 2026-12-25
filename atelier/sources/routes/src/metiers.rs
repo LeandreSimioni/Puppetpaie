@@ -330,7 +330,7 @@ const CREES: &str = "Métiers créés par la compagnie";
 const CE_QUI_SE_PROPOSE: &str = "Les métiers cochés se proposent dans les fiches et les engagements.";
 
 /// Ce que rendent `metiers-catalogue` et `metiers-retenus` : la phrase, et l'ecran des metiers, qui se pose a la place
-/// de celui ou le geste s'est fait (`apres`).
+/// de celui ou le geste s'est fait (`page_ensuite`).
 #[derive(Debug, Serialize)]
 struct MetiersDuCatalogue {
     /// Ce qu'un geste vient de faire ; l'ecran qu'on lit n'en a pas.

@@ -1249,7 +1249,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
   d'une reprise), ou il était là. Seul le premier, s'il ne s'ouvre pas ici, se met de côté
   (`config/coffre-de-l-ancien-poste.bin`, propre au poste : il ne monte pas au Drive) ; un coffre qui était là n'est
   jamais déplacé.
-- **après un geste** : ce que la page fait de la réponse d'un geste, que la route dit (`apres`) : poser l'écran
+- **après un geste** : ce que la page fait de la réponse d'un geste, que la route dit (`page_ensuite`) : poser l'écran
   qu'elle rend, relire l'écran, ou ouvrir la compagnie qu'elle nomme ; la page ne le devine pas à la forme de la
   réponse.
 - **marque du dossier d'une compagnie** : ses propriétés privées à l'application (`appProperties`) : l'identité, la

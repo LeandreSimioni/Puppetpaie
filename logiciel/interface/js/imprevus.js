@@ -103,7 +103,7 @@ async function allerALaCase(v) {
 
 /* --------------------------------------------------------- LA PORTE
    « Imprévu… » au pied de la carte ouverte d'un engagement validé, quand ses
-   gestes en ont (`fait` : `imprevu`, `peindreLesEtats`). */
+   gestes en ont (`page_fait` : `imprevu`, `peindreLesEtats`). */
 
 /** La rupture se propose quand le moteur dit qu'elle a un sens pour cet engagement (`contrat.rupture` de l'aperçu) ;
  *  elle se saisit dans la carte, que `ouvrirLaFin` rouvre quand elle est fermée. */

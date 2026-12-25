@@ -96,7 +96,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Après un dépôt réel, relever les retours et dire s'il est passé ou refusé.",
         charge: &ChargeSuivre::CHARGE,
         exemple: r#"{"quoi":"dpae"}"#,
-        rend: "fini, passe, refuse, a_dire (ce que le relevé a à dire : incidents, a_faire), phrase et couleur ; pas tranché, dans les dix minutes du dépôt : apres (attendre), la relire dans relire_ms",
+        rend: "fini, passe, refuse, a_dire (ce que le relevé a à dire : incidents, a_faire), phrase et couleur ; pas tranché, dans les dix minutes du dépôt : page_ensuite (attendre), la relire dans relire_ms",
         acte: Acte::Ecrit,
         phrase: 80,
         // Le bandeau la suit après un dépôt réel parti en fond (`envois_en_fond::a_suivre`).
@@ -107,7 +107,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire où en est le test de la DSN ou de la DPAE ; chercher son compte rendu.",
         charge: &Designation::CHARGE,
         exemple: DPAE_DE_L_EXEMPLE,
-        rend: "etat (testee : le réel peut partir ; en_test ; test_refuse, et son motif ; ecrite), titre et phrase de l'encart, conforme, a_dire (ce que le relevé a à dire : incidents, a_faire) ; en test, dans les cinq minutes du test : apres (attendre), la relire dans relire_ms",
+        rend: "etat (testee : le réel peut partir ; en_test ; test_refuse, et son motif ; ecrite), titre et phrase de l'encart, conforme, a_dire (ce que le relevé a à dire : incidents, a_faire) ; en test, dans les cinq minutes du test : page_ensuite (attendre), la relire dans relire_ms",
         acte: Acte::Ecrit,
         phrase: 500,
         // La boîte du dépôt l'appelle quand elle attend le compte rendu du test (`attendre`).

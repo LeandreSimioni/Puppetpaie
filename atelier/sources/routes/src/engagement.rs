@@ -217,7 +217,7 @@ charge! {
 }
 
 /// LES GESTES DE LA CARTE D'UN ENGAGEMENT, la liste que la page montre dans cet ordre, chacun une `Action` (son bouton, et
-/// ce que la page en fait, `fait`) : en saisie, la retirer et la valider ; validee, y dire un imprevu (un arret, une
+/// ce que la page en fait, `page_fait`) : en saisie, la retirer et la valider ; validee, y dire un imprevu (un arret, une
 /// absence, chacun sa route), la retirer et, des qu'une case a change (son brouillon), effacer ce brouillon ou l'ecrire.
 /// L'ouvrir et la reduire ne sont pas des gestes : rien ne s'ecrit, la page la referme d'un clic a cote.
 /// Une carte en saisie n'a pas d'imprevu : son engagement n'a encore ni DPAE ni contrat (Leandre, 01/12/2026), et ses jours

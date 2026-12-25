@@ -160,7 +160,7 @@ impl ValeurDeLaCharge<ParSaForme> for BTreeMap<CleDUnLibelle, Option<String>> {
 }
 
 /// CE QUE REND L'ECRAN DES LIBELLES COURTS : le format et son nom, sa phrase, et l'ecran qui se pose a la place de celui ou
-/// l'on a choisi ou enregistre (`apres`) : une case par libelle trop long (dit sous elle : sa zone), et le geste qui les
+/// l'on a choisi ou enregistre (`page_ensuite`) : une case par libelle trop long (dit sous elle : sa zone), et le geste qui les
 /// enregistre. Le format est celui que les ecritures comptables ont choisi : l'ecran des etats se deplie ici.
 #[derive(Serialize)]
 struct Libelles {

@@ -398,24 +398,24 @@ struct CarteOuverte {
     se_revalide_en_partant: bool,
 }
 
-/// LA CARTE TELLE QU'UNE REPONSE LA PORTE : ses cases, sans les vides ni l'emploi qu'elle ecrit sous son metier, que la case
-/// « Métier » dit deja. La carte ecrite, elle, garde sa forme (son empreinte la lit).
-const DITE_PAR_LE_METIER: [&str; 2] = ["emploi", "emploi_affichage"];
+/// LA CARTE TELLE QU'UNE REPONSE LA PORTE : ses cases, sans les vides ni l'emploi qu'elle ecrit pour la DSN : ce que la
+/// personne en choisit et en lit est la case « Métier ». La carte ecrite, elle, garde sa forme (son empreinte la lit).
+const ECRITS_POUR_LA_DSN: [&str; 2] = ["emploi", "emploi_affichage"];
 
 fn carte_vue<S: serde::Serializer>(c: &CarteMontree, s: S) -> Result<S::Ok, S::Error> {
-    socle::ecriture::SansLesVides(&**c, &DITE_PAR_LE_METIER).serialize(s)
+    socle::ecriture::SansLesVides(&**c, &ECRITS_POUR_LA_DSN).serialize(s)
 }
 
 fn carte_vue_s_il_y_en_a<S: serde::Serializer>(c: &Option<CarteMontree>, s: S) -> Result<S::Ok, S::Error> {
-    c.as_deref().map(|c| socle::ecriture::SansLesVides(c, &DITE_PAR_LE_METIER)).serialize(s)
+    c.as_deref().map(|c| socle::ecriture::SansLesVides(c, &ECRITS_POUR_LA_DSN)).serialize(s)
 }
 
 fn brouillon_vu<S: serde::Serializer>(b: &Brouillon, s: S) -> Result<S::Ok, S::Error> {
-    socle::ecriture::SansLesVides(b, &DITE_PAR_LE_METIER).serialize(s)
+    socle::ecriture::SansLesVides(b, &ECRITS_POUR_LA_DSN).serialize(s)
 }
 
 fn brouillon_vu_s_il_y_en_a<S: serde::Serializer>(b: &Option<Brouillon>, s: S) -> Result<S::Ok, S::Error> {
-    b.as_ref().map(|b| socle::ecriture::SansLesVides(b, &DITE_PAR_LE_METIER)).serialize(s)
+    b.as_ref().map(|b| socle::ecriture::SansLesVides(b, &ECRITS_POUR_LA_DSN)).serialize(s)
 }
 
 /// CE QUI MANQUE A UNE CARTE POUR SE CALCULER (« À compléter ») : la phrase qui dit ce qui manque, et, quand le manque

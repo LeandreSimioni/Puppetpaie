@@ -77,7 +77,7 @@ function motsDeLaPage(page) {
 }
 
 /** Ce que le relevé de la page dit : une ligne par morceau reçu (une valeur, ou la table qui la porte) où la page n'a jamais
- *  rien lu, et dont aucun script ne nomme la clé (`mots`) : sa route, sa place dans la réponse, son début. Une table qui se
+ *  rien lu, le premier de son chemin dont aucun script ne nomme la clé (`mots`) : sa route, sa place dans la réponse, son début. Une table qui se
  *  lit par une clé calculée (les aides des cases) n'est pas accusée : une autre de ses clés que rien ne nomme a été lue. Un
  *  relevé vide est une faute : il ne prouve rien. `montrees` : les routes que la page montre ; le catalogue des routes se lit
  *  en ligne de commande. */
@@ -93,8 +93,8 @@ function jamaisLus({ recus, lus }, montrees, mots) {
     const lues = new Set(Object.keys(lus[route] || {}).flatMap(chemin));
     const tables = new Set([...lues].filter((p) => !mots.has(cleDe(p))).map(parent));
     for (const [place, texte] of Object.entries(textes)) {
-      const morceau = chemin(place).find((p) => !lues.has(p));
-      if (morceau && !mots.has(cleDe(morceau)) && !tables.has(parent(morceau))) fautes.set(`${route}, ${morceau.slice(1)}`, texte);
+      const morceau = chemin(place).find((p) => !lues.has(p) && !mots.has(cleDe(p)) && !tables.has(parent(p)));
+      if (morceau) fautes.set(`${route}, ${morceau.slice(1)}`, texte);
     }
   }
   return [...fautes].map(([ou, texte]) => `${ou} : la page le reçoit et ne s'en sert jamais, « ${texte} »`);

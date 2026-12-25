@@ -74,7 +74,7 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargePrendreLaMain::CHARGE,
         exemple: r#"{}"#,
         rend: "phrase ; ensuite : la sauvegarde à appeler ; quand un autre poste tenait la main, la compagnie revient \
-            d'abord du Drive : apres (rouvrir), incidents (ce qui n'est pas redescendu), a_retenter (pas tout revenu \
+            d'abord du Drive : page_ensuite (rouvrir), incidents (ce qui n'est pas redescendu), a_retenter (pas tout revenu \
             : recommencer continue)",
         // Une valeur a redire n'empeche pas de prendre la main : la compagnie qui revient du Drive la remplace.
         acte: Acte::Ecrit,
@@ -86,7 +86,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Envoie tout de suite la sauvegarde de la compagnie au Drive.",
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "apres (garder), sauvegarde (la dernière : quand, ce qui est parti), erreur (ce qui l'a empêchée), phrase ; ne refuse jamais",
+        rend: "page_ensuite (garder), sauvegarde (la dernière : quand, ce qui est parti), erreur (ce qui l'a empêchée), phrase ; ne refuse jamais",
         acte: Acte::Ecrit,
         phrase: 0,
         // L'ecran du Drive la rend en geste, sur le rang du Drive lie (`etat`).
@@ -192,7 +192,7 @@ impl Dite for DossierSupprime {
 }
 
 /// Ce que rend `drive-prendre-la-main` : la phrase, la sauvegarde qui suit (`ensuite`, `SauvegardeQuiSuit`), ce que la
-/// page fait ensuite (`apres` : `Rouvrir`, quand la compagnie est revenue du Drive), et ce que la recuperation n'a pas
+/// page fait ensuite (`page_ensuite` : `Rouvrir`, quand la compagnie est revenue du Drive), et ce que la recuperation n'a pas
 /// fait redescendre (`incidents`, un fichier par ligne) ou laisse a retenter (`a_retenter`).
 #[derive(Debug, Serialize)]
 struct MainPrise {
@@ -351,7 +351,7 @@ fn a_recuperer(avant: &Result<Option<compagnie::sauvegarde::LaMain>, socle::eche
 /// (`coffre::exiger_mot_de_passe`), puis le dossier de la compagnie (celui que sa sauvegarde trouve, ou un neuf).
 /// UN AUTRE POSTE TIENT LA MAIN, OU ELLE NE SE LIT PAS (`a_recuperer`) : ce poste recupere d'abord ce qu'il y a sur le
 /// Drive (`compagnie::recuperation`), et ce qu'il a ecrit sans la main s'efface (la boite l'a dit), puis prend la main, et la
-/// page relit la compagnie revenue (`apres` : `Rouvrir`). Un envoi de cette compagnie en cours (`envois_en_fond`) se
+/// page relit la compagnie revenue (`page_ensuite` : `Rouvrir`). Un envoi de cette compagnie en cours (`envois_en_fond`) se
 /// refuse d'abord : la compagnie qu'il ecrit va etre remplacee. `lacher` (`LacherLaCompagnie`, que la fenetre seule pose)
 /// lache ce qui tient la compagnie, une fois tout revenu. Pas tout revenu, ou les dossiers ne s'echangent pas : la
 /// compagnie reste telle quelle, la main n'est pas prise, la phrase le dit, et le geste de nouveau continue. PERSONNE, OU

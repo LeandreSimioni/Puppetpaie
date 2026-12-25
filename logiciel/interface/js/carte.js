@@ -942,7 +942,7 @@ function dessinerLaLigne(div) {
   peindreImprevusDesCartes();
 }
 
-/** CE QUE LA PAGE FAIT D'UN GESTE DE LA CARTE, par ce que la route en dit (`fait`) ; un autre s'ouvre comme partout
+/** CE QUE LA PAGE FAIT D'UN GESTE DE LA CARTE, par ce que la route en dit (`page_fait`) ; un autre s'ouvre comme partout
  *  (`ouvrirGeste`). */
 const LES_GESTES_D_UNE_CARTE = {
   valider_la_carte: { classe: "v-valider", faire: (div, a) => validerLaCarte(div, a) },
@@ -950,7 +950,7 @@ const LES_GESTES_D_UNE_CARTE = {
   annuler_la_carte: { classe: "v-annuler", faire: (div, a) => annulerLaCarte(div, a) },
   retirer_la_carte: { classe: "retirer-engagement", faire: (div, a) => retirerLaCarte(div, a) },
 };
-/** Le geste de la carte `div` qui fait `fait` ; aucun : elle ne l'offre pas. */
+/** Le geste de la carte `div` dont la page fait `fait` ; aucun : elle ne l'offre pas. */
 const gesteDeLaCarte = (div, fait) => (div._gestes || []).find((a) => a.page_fait === fait);
 
 /** Sous une carte ouverte : son état (`carte` de la route `apercu`) et ses gestes ; validée, ses pièces et

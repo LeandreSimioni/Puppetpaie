@@ -1235,7 +1235,7 @@ charge! {
 
 /// Ce que rend `conseil-du-jour` : le conseil, ou rien quand l'option est decochee ; sa phrase est son texte. Et l'ecran
 /// des conseils d'Engagements : un encart par conseil de la compagnie (`resume`), puis celui du jour, et le geste « un
-/// autre », qui rend le meme ecran au cran suivant (`apres` : il se pose a la place).
+/// autre », qui rend le meme ecran au cran suivant (`page_ensuite` : il se pose a la place).
 #[derive(Serialize)]
 struct ConseilDuJour {
     #[serde(skip_serializing_if = "Option::is_none")]

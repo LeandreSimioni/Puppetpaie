@@ -72,7 +72,7 @@ const fn fiche(route: Route, geste: &'static str, charge: &'static ChargeDuType,
 }
 
 /// Ce que rend un geste qui ecrit les modeles.
-const REND_FAIT: &str = "phrase, apres (relire : la liste des modèles, modeles-contrat), modele (celui qui vient de s'écrire : ce qui rouvre sa fiche ; supprimé, aucun)";
+const REND_FAIT: &str = "phrase, page_ensuite (relire : la liste des modèles, modeles-contrat), modele (celui qui vient de s'écrire : ce qui rouvre sa fiche ; supprimé, aucun)";
 
 /// Les routes de ce module, et leurs fiches, dans l'ordre ou leurs exemples se jouent : `ecrire-modele-contrat` fait
 /// `m1`, que les suivants lisent, archivent, et que le dernier supprime.
@@ -92,7 +92,7 @@ pub const ROUTES: &[Fiche] = &[
         "Écrire un modèle spécial, ou en faire un neuf de la base : nom, défaut, texte.",
         &ChargeEcrire::CHARGE,
         r#"{"nature":"cddu_spectacle","id":null,"nom":"Tournée","defaut":true,"contrat":null,"avenant":null}"#,
-        "phrase, apres (relire : la liste des modèles, modeles-contrat), modele (la charge qui l'ouvre, route modele-contrat : sa nature et son id)",
+        "phrase, page_ensuite (relire : la liste des modèles, modeles-contrat), modele (la charge qui l'ouvre, route modele-contrat : sa nature et son id)",
         Acte::Ecrit,
         GESTE,
     ),
@@ -112,7 +112,7 @@ pub const ROUTES: &[Fiche] = &[
         "Faire le PDF d'un modèle de contrat ou d'avenant, rempli ou à trous.",
         &ChargeApercu::CHARGE,
         r#"{"nature":"cddu_spectacle","id":"m1","partie":"avenant","engagement":null}"#,
-        "phrase, apres (garder : l'écran reste), a_regarder (le PDF de l'aperçu, son chemin relatif à la compagnie, qui s'ouvre)",
+        "phrase, page_ensuite (garder : l'écran reste), a_regarder (le PDF de l'aperçu, son chemin relatif à la compagnie, qui s'ouvre)",
         Acte::Lit,
         GESTE,
     ),
@@ -122,7 +122,7 @@ pub const ROUTES: &[Fiche] = &[
         "Supprimer un modèle spécial ; ses engagements suivent le défaut.",
         &ChargeId::CHARGE,
         r#"{"id":"m1"}"#,
-        "phrase (elle nomme les engagements qui l'avaient choisi), apres (relire : la liste des modèles, modeles-contrat)",
+        "phrase (elle nomme les engagements qui l'avaient choisi), page_ensuite (relire : la liste des modèles, modeles-contrat)",
         Acte::Ecrit,
         GESTE,
     ),

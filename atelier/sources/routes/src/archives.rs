@@ -108,7 +108,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Montrer un état (livre de paie, charges…) en tableau, sans rien écrire.",
         charge: &ChargeExporter::CHARGE,
         exemple: r#"{"etat":"livre-de-paie","periode":"2026-11","regroupement":"salarie","format":"csv"}"#,
-        rend: "ce que rend exporter, sans fichier écrit : l'écran de ce qu'il dit et de son tableau, qui se pose sous les gestes de l'écran des états (apres : poser_dessous)",
+        rend: "ce que rend exporter, sans fichier écrit : l'écran de ce qu'il dit et de son tableau, qui se pose sous les gestes de l'écran des états (page_ensuite : poser_dessous)",
         acte: Acte::Lit,
         phrase: 0,
         // L'ecran des etats (`exports-periodes`) la rend en geste, « Aperçu ».
@@ -783,7 +783,7 @@ fn questions_d_un_etat(ctx: &Contexte, e: &EtatPropose, c: &ChargeDesEtats, ecra
     Ok(())
 }
 
-/// CE QUE REND `exports-periodes` : l'ecran des etats, et ce que la page en fait (`apres` : il se pose a la
+/// CE QUE REND `exports-periodes` : l'ecran des etats, et ce que la page en fait (`page_ensuite` : il se pose a la
 /// place de celui ou l'on a choisi, ou dont on a change une case).
 #[derive(Serialize)]
 struct EtatsAExporter {
@@ -888,7 +888,7 @@ fn refus_des_cases(manques: Vec<(&'static str, String)>) -> R<()> {
     Err(socle::echec::refus_avec(phrase, lieu).reclasser(Classe::SaisieIncomplete))
 }
 
-/// CE QUE REND `exporter` : sa phrase, et ce qui se pose sous les gestes de l'ecran des etats (`apres`) : ce que l'etat
+/// CE QUE REND `exporter` : sa phrase, et ce qui se pose sous les gestes de l'ecran des etats (`page_ensuite`) : ce que l'etat
 /// dit (ses avertissements, dans le rang de son titre) et son tableau (pour la CASC-SVP, ses etapes et ce qui s'y fait).
 /// L'etat ne s'y dit qu'une fois, tel qu'il se lit.
 #[derive(Serialize)]
@@ -1604,7 +1604,7 @@ charge! {
 const SALARIE_DES_DROITS: Affiche = Affiche::new("Salarié");
 
 /// CE QUE REND `droits` : le mois, ce que vaut ce compte, et l'ecran qui se pose a la place de celui ou l'on a choisi
-/// (`apres`) : la liste des intermittents dont un engagement est connu, puis ce qui se compte pour celui qu'on a choisi
+/// (`page_ensuite`) : la liste des intermittents dont un engagement est connu, puis ce qui se compte pour celui qu'on a choisi
 /// (son nom et sa fenetre, ses comptes, ou il en est, ses notes, le tableau du mois).
 #[derive(Serialize)]
 struct Droits {

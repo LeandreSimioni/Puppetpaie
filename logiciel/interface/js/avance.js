@@ -1806,7 +1806,7 @@ function routesDesGestes(v, noms) {
 /* ------------------------------------------------ les gestes qu'une route rend */
 
 /** LA FORME DU BOUTON D'UN GESTE, depuis ce que la route en dit, et rien d'autre : le geste principal de son écran (son
- *  `rang`) est un bouton principal, un geste second un lien, un geste « secondaire » un bouton secondaire ; celui qui
+ *  `page_rang`) est un bouton principal, un geste second un lien, un geste « secondaire » un bouton secondaire ; celui qui
  *  exige le mot de passe (`demande`) est un envoi (une fictive le dit simulé). */
 function classeDuGeste(g) {
   const forme = { principal: "primaire", second: "lien", secondaire: "secondaire" }[g.page_rang];
@@ -1873,7 +1873,7 @@ function gestesSousLAvance(gestes, range) {
 /** LES GESTES D'UN « AVANCÉ » : chacun la pièce de la charte du bouton secondaire, à part des autres, avec son « i » qui
  *  dit ce qu'il fait, la phrase de la fiche de sa route (`geste`, lue avec la réponse qui le porte, `routesDesGestes`). */
 function gestesEnTiroir(gestes, range) {
-  const un = (g, k) => `<span class="colonne">${unBouton({ ...g, rang: "secondaire" }, `data-geste="${k}" data-route="${echapper(g.route)}"`)}${infoDuChamp(CATALOGUE[g.route].geste)}</span>`;
+  const un = (g, k) => `<span class="colonne">${unBouton({ ...g, page_rang: "secondaire" }, `data-geste="${k}" data-route="${echapper(g.route)}"`)}${infoDuChamp(CATALOGUE[g.route].geste)}</span>`;
   return `<div class="actions">${gestes.map((g, k) => (range(g) && !g.en_case ? un(g, k) : "")).join("")}</div>`;
 }
 
@@ -2239,7 +2239,7 @@ async function faireLeGeste(g, entete, apres, bouton) {
     ${g.apercu ? `<div id="geste-apercu" class="geste-apercu"></div>` : ""}
     <div class="actions">
       <button class="secondaire" onclick="fermerBoite()">${echapper(g.fermer || motDe("fiche_annuler"))}</button>
-      <button class="${classeDuGeste({ ...g, rang: "principal" })}" id="geste-ok">${echapper(libelleOk)}</button>
+      <button class="${classeDuGeste({ ...g, page_rang: "principal" })}" id="geste-ok">${echapper(libelleOk)}</button>
     </div>`, rendre);
   const bloc = document.getElementById("geste-cases");
   brancherLesCases(bloc);
@@ -2272,7 +2272,7 @@ async function corrigerLaFiche(g, entete, apres) {
     <div id="geste-cases">${g.cases_de_fiche.map((c, i) => `<div class="e-cases fiche-cases" data-de-fiche="${i}">${caseDeRoute(modifiable(c.case))}</div>`).join("")}</div>
     <div class="actions">
       <button class="secondaire" onclick="fermerBoite()">${echapper(motDe("fiche_annuler"))}</button>
-      <button class="${classeDuGeste({ ...g, rang: "principal" })}" id="geste-ok">${echapper(g.bouton || g.libelle)}</button>
+      <button class="${classeDuGeste({ ...g, page_rang: "principal" })}" id="geste-ok">${echapper(g.bouton || g.libelle)}</button>
     </div>`);
   const bloc = document.getElementById("geste-cases");
   brancherLesCases(bloc);

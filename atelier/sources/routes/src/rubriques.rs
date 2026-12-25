@@ -200,7 +200,7 @@ fn choix_du_pour(metier: Option<&CodeEmploi>, libelle: &str) -> Choix {
 }
 
 /// CE QUE RENDENT LES ROUTES DE L'ONGLET RUBRIQUES : la phrase, et l'ecran, qui se pose a la place de celui ou le geste
-/// s'est fait (`apres`).
+/// s'est fait (`page_ensuite`).
 #[derive(Debug, Serialize)]
 struct OngletDesRubriques {
     /// Ce qu'un geste vient de faire ; l'ecran qu'on lit n'en a pas.

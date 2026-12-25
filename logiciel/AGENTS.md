@@ -43,7 +43,7 @@ personne voit ce que tu changes, et tape son mot de passe dans la fenêtre quand
 alors.
 
 **Sans `--texte`**, la réponse entière, en JSON : un geste y a sa `route`, sa `charge`, ses `cases` à y ajouter chacune sous sa
-`cle` (`dans` : le champ où elles vont toutes), `puis`, la route de l'acte après la première, `demande`, le mot de passe ; une
+`cle` (`dans` : le champ où elles vont toutes), `demande`, le mot de passe ; une
 case, sa `cle`, sa `valeur`, ses `choix` (`choix.liste` : par la route `liste`), son `aide` ; `i`, la route qui en dit plus.
 
 **Les règles.**
