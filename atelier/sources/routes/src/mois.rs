@@ -1390,7 +1390,7 @@ fn contrats_passes_route(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: 
 /// `refuser_si_clos` : un exercice cloture ne bouge plus.
 pub(crate) fn refuser_si_clos(ctx: &Contexte, mois: Mois) -> R<()> {
     match exercice_clos_dit(ctx, mois)? {
-        Some(phrase) => Err(refus(phrase)),
+        Some(phrase) => Err(refus(format!("{} Pour le corriger, « Rouvrir l'exercice », sous les engagements de ce mois.", phrase))),
         None => Ok(()),
     }
 }
@@ -1400,8 +1400,7 @@ fn exercice_clos_dit(ctx: &Contexte, mois: Mois) -> R<Option<String>> {
     let annee = mois.annee();
     Ok(crate::rappels::exercice_clos(ctx, annee)?.map(|clos| {
         format!(
-            "L'exercice {} est clôturé depuis le {} : {} ne se modifie plus. Pour le corriger, « Rouvrir l'exercice », \
-             sous les engagements de ce mois.",
+            "L'exercice {} est clôturé depuis le {} : {} ne se modifie plus.",
             annee,
             clos.le.jour_de_paris().jj_mm_aaaa(),
             mois.libelle(Graphie::Accentuee)
