@@ -65,6 +65,11 @@ impl<'a> Entrees<'a> {
         brut(self.remuneration)
     }
 
+    /// Celui que l'abattement de la CSG compte : sans les lignes qui n'en ont pas (`Remuneration::csg_sans_abattement`).
+    pub(crate) fn brut_qui_s_abat(&self) -> Montant {
+        self.soumises().filter(|l| !l.csg_sans_abattement).fold(Montant::ZERO, |a, l| a + l.montant)
+    }
+
     /// Les heures des annexes 8 et 10 que ses lignes comptent.
     pub(crate) fn heures(&self) -> Heures {
         self.remuneration.iter().fold(Heures::ZERO, |a, l| a + l.heures_annexes)
@@ -110,6 +115,8 @@ pub struct Remuneration {
     pub gratification: bool,
     /// L'assiette du prelevement a la source des indemnites journalieres que la compagnie subrogee reverse par cette ligne.
     pub ij_subrogees: Option<Montant>,
+    /// La CSG et la CRDS s'y prennent sans abattement, qu'elle cotise ou non (`RubriqueDuMois::csg_sans_abattement`).
+    pub csg_sans_abattement: bool,
 }
 
 /// CE QUE LES CONTRATS PRECEDENTS DU MEME MOIS ONT COTISE, tranche par tranche, au plafond journalier.

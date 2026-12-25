@@ -94,7 +94,7 @@ pub fn ce_qu_est_la_base(pile: &Pile, p: &Paie, r: &Rubrique) -> R<Option<String
         Assiette::BrutChomage => jusqu_a(&remuneration(frais), t.chomage, ""),
         Assiette::BrutCs => "Le brut que compte la caisse des Congés Spectacles".to_string(),
         Assiette::Csg => format!(
-            "{} moins {} % pour frais professionnels{}, plus ce que l'employeur paie pour la prévoyance et la santé",
+            "{} moins {} % pour frais professionnels{}, plus ce que l'employeur paie pour la prévoyance et la santé{}",
             // La CSG d'un apprenti ne porte que sur ce qui depasse son exoneration.
             match a_la_base(Assiette::ApprentiExonere) {
                 true => "Le brut au-delà de l'exonération de l'apprenti,",
@@ -102,7 +102,11 @@ pub fn ce_qu_est_la_base(pile: &Pile, p: &Paie, r: &Rubrique) -> R<Option<String
             },
             virgule((Coefficient::UN - pile.abattement_csg) * cent),
             // L'abattement ne porte que sur la part du brut sous sa limite (CSS L. 136-2, I).
-            if p.part_abattue_csg == crate::apprentissage::brut_de_la_csg(p)? { "" } else { " sur la part que la loi abat" }
+            if p.part_abattue_csg == crate::apprentissage::brut_de_la_csg(p)? { "" } else { " sur la part que la loi abat" },
+            match p.remuneration.iter().any(|l| droit::catalogue::RubriqueDuMois::csg_sans_abattement(&l.code)) {
+                true => " ; l'indemnité de licenciement au-delà du dû y entre sans cet abattement",
+                false => "",
+            }
         ),
         Assiette::PssPeriode => "Le plafond de la Sécurité sociale de la période".to_string(),
         Assiette::ForfaitSocial => "Ce que l'employeur paie pour la prévoyance et la santé".to_string(),

@@ -2662,6 +2662,10 @@ décident. Les articles sont relevés et datés dans
   - l'indemnité **légale** de licenciement et celle de mise à la retraite ne
     sont **ni soumises ni imposables** (80 duodecies 3° b et 4° b, qui
     exonèrent « le montant prévu […] par la loi ») ;
+  - ce qu'une compagnie verse **au-delà** au salarié licencié s'écrit sur ses propres lignes
+    (`solde::au_dela_du_du`) : exonéré d'impôt et de cotisations jusqu'à la moitié de l'indemnité ou deux fois le
+    brut de l'année d'avant (3° a), il paie la CSG et la CRDS sans abattement ; le reste cotise comme un salaire.
+    La DSN en fait un seul 022, et sa part exonérée en 055 ;
   - l'indemnité de **départ volontaire** à la retraite, hors plan de
     sauvegarde de l'emploi, n'est dans aucune exonération : elle est
     **imposable, donc soumise**, et se traite comme un salaire. C'est la

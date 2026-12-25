@@ -255,10 +255,15 @@ forme! {
 }
 
 forme! {
-    /// Les deux plafonds de L242-1 II 7°, en plafonds annuels de la Securite sociale.
+    /// Les deux plafonds de L242-1 II 7°, en plafonds annuels de la Securite sociale ; et les deux limites de l'exoneration
+    /// d'impot d'une indemnite de licenciement (CGI 80 duodecies, 1, 3°, a) : la part de l'indemnite, et le nombre de fois
+    /// le brut de l'annee civile d'avant.
     pub struct Plafonds {
+        pub impot_part_de_l_indemnite: Coefficient,
+        pub impot_annees_de_brut: Coefficient,
+        /// La part d'un mois de salaire que la CSG laisse a qui n'a pas l'anciennete de l'indemnite (BOSS, § 410).
+        pub csg_sans_l_anciennete: Coefficient,
         pub cotisations_exoneration_pass: Coefficient,
-        pub cotisations_assujettissement_total_pass: Coefficient,
     }
 }
 
@@ -1137,6 +1142,19 @@ pub fn indemnite_licenciement(
     }
     let (montant, annees) = bareme_licenciement(anciennete, reference()?)?;
     Ok(IndemniteLegale { montant, du: true, pourquoi: None, annees: Some(annees) })
+}
+
+/// CE QUE LA CSG LAISSE D'UNE INDEMNITE DE LICENCIEMENT QUE LA LOI NE DOIT PAS : « en l'absence de montant légal ou
+/// conventionnel pour le motif concerné, le montant de l'indemnité légale ou conventionnelle de licenciement » (CSS
+/// L136-1-1, III, 5°, a, `atelier/reference/sources/code-de-la-securite-sociale/xml/L136-1-1.xml`), donc le bareme sans les
+/// motifs qu'il exclut ; sous l'anciennete de L1234-9, « 2/10ème de la rémunération mensuelle » (BOSS, Indemnites de
+/// rupture, § 410, `atelier/reference/sources/boss/boss-indemnites-de-rupture-20260601.txt`), le salaire `mensuel` de son
+/// contrat : `reference` ne se lit que quand l'anciennete y est, car sans paies precedentes il refuse.
+pub fn indemnite_que_la_csg_laisse(anciennete: Anciennete, mensuel: Montant, reference: &mut dyn FnMut() -> R<Montant>) -> R<Montant> {
+    if anciennete < anciennete_minimale()? {
+        return Ok((mensuel * regles()?.regime_des_indemnites_de_rupture.plafonds.csg_sans_l_anciennete).au_centime());
+    }
+    Ok(bareme_licenciement(anciennete, reference()?)?.0)
 }
 
 /// L'INDEMNITE SPECIALE DE LICENCIEMENT de l'inaptitude d'origine professionnelle : « égale au double de l'indemnité

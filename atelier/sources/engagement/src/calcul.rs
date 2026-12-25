@@ -25,7 +25,7 @@ pub use droit::reduction::ReductionGenerale;
 pub use ::calcul::cotisation::{BaseDeCotisation, LigneCotisation, ALLEGEMENTS};
 pub use ::calcul::cotisations::assiette_de_la_ligne;
 pub use ::calcul::deduction::{DeductionForfaitaire, DfsDuSalarie};
-pub(crate) use ::calcul::cotisation::reintegrations;
+pub(crate) use ::calcul::cotisation::{csg_non_admise_en_deduction, reintegrations};
 pub(crate) use ::calcul::garanties::{contributions_aux_garanties, garanties_collectives};
 pub(crate) use ::calcul::reduction::ligne_de_reduction;
 use ::calcul::deduction::remuneration_de_la_retraite;
@@ -452,9 +452,11 @@ impl Paie {
     /// destinees a financer des garanties « frais de sante » reintegrees dans la base fiscale » (norme DSN 2026.1,
     /// p. 244). Ce n'est PAS le net a payer : ni defraiement, ni acompte, ni indemnite non imposable n'y entrent. Le salaire
     /// non imposable d'un apprenti y est : « totalement non imposable, le montant net versé doit correspondre au montant brut
-    /// [...] duquel sont déduits » ses cotisations (meme rubrique).
-    pub fn net_verse(&self) -> Montant {
-        self.net_imposable + self.non_imposable() - reintegrations(&self.lignes)
+    /// [...] duquel sont déduits » ses cotisations (meme rubrique). La CSG d'une indemnite de licenciement au-dela du du
+    /// n'est deductible en rien (`calcul::cotisation::csg_non_admise_en_deduction`).
+    pub fn net_verse(&self) -> R<Montant> {
+        let au_dela: Montant = self.remuneration.iter().filter(|l| droit::catalogue::RubriqueDuMois::IndemniteAuDelaDuDu.nomme(&l.code)).map(|l| l.montant).sum();
+        Ok(self.net_imposable + self.non_imposable() - reintegrations(&self.lignes) - csg_non_admise_en_deduction(&self.lignes, au_dela)?)
     }
 
     /// Le salaire non imposable d'un apprenti, de la paie seule.
@@ -474,8 +476,8 @@ impl Paie {
         self.net_imposable + crate::rappel::RappelCotise::net_imposable_de(&self.rappels)
     }
 
-    pub fn net_verse_avec_les_rappels(&self) -> Montant {
-        self.net_verse() + self.rappels.iter().map(crate::rappel::RappelCotise::net_verse).sum::<Montant>()
+    pub fn net_verse_avec_les_rappels(&self) -> R<Montant> {
+        Ok(self.net_verse()? + self.rappels.iter().map(crate::rappel::RappelCotise::net_verse).sum::<Montant>())
     }
 
     pub fn net_a_payer_verse(&self) -> Montant {
@@ -1348,6 +1350,7 @@ fn remunerations(ctx: &Contexte, eng: &Engagement, lb: &[LigneBrut]) -> R<Vec<Re
                     true => Some(l.assiette_pas().ok_or_else(|| socle::fichiers::absent("assiette_pas"))?),
                     false => None,
                 },
+                csg_sans_abattement: droit::catalogue::RubriqueDuMois::csg_sans_abattement(&b.code),
             })
         })
         .collect()

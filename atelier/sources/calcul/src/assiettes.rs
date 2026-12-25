@@ -117,7 +117,7 @@ pub(crate) fn rubriques(e: &Entrees, brut: Montant, brut_csg: Montant, abattue_c
     };
     // L'assiette des Conges Spectacles : les rubriques que le catalogue y met, d'un contrat que l'employeur declare a la
     // caisse -- et d'aucun autre (un CDI, un contrat de douze mois ou plus : `caisse_conges::affilie`).
-    rubriques.parts = e.soumises().map(|l| rubriques.assiettes(e, l.montant, l.conges_spectacles && e.caisse_des_conges)).collect();
+    rubriques.parts = e.soumises().map(|l| rubriques.assiettes(e, l.montant, l.conges_spectacles && e.caisse_des_conges, !l.csg_sans_abattement)).collect();
     // UN MOIS SANS SALAIRE OU LA PART PATRONALE RESTE DUE (une sante maintenue pendant une suspension non indemnisee :
     // `sante_de_la_suspension`, « maintenue »). Les contributions de l'employeur aux garanties collectives entrent dans
     // l'assiette de la CSG (CSS L136-1-1, I, « toutes les sommes [...] dues [...] a l'occasion d'un travail », dont le III, 2°,
@@ -133,13 +133,19 @@ pub(crate) fn rubriques(e: &Entrees, brut: Montant, brut_csg: Montant, abattue_c
             Some(premiere) if e.apprenti.is_none() => premiere.csg = (premiere.csg + contributions - bar.abattement_de(abattue_csg)).au_centime(),
             Some(_) | None => rubriques.abattue_appliquee = Montant::ZERO,
         }
+    } else if brut_csg.est_nul() && e.apprenti.is_none() {
+        // Un mois qui ne verse qu'une indemnite sans abattement : celui qu'il regularise va de meme a sa premiere rubrique.
+        if let Some(premiere) = rubriques.parts.first_mut() {
+            premiere.csg = (premiere.csg - bar.abattement_de(abattue_csg)).au_centime();
+        }
     }
     rubriques
 }
 
 impl Rubriques {
-    /// Les assiettes de `montant` de salaire, declare a la caisse des Conges Spectacles si `cs`.
-    fn assiettes(&self, e: &Entrees, montant: Montant, cs: bool) -> Assiettes {
+    /// Les assiettes de `montant` de salaire, declare a la caisse des Conges Spectacles si `cs`, que la CSG abat si
+    /// `s_abat`.
+    fn assiettes(&self, e: &Entrees, montant: Montant, cs: bool, s_abat: bool) -> Assiettes {
         let (bar, brut) = (e.bareme, self.brut);
         // La part de la base de la prevoyance qui revient a cette rubrique, au prorata de son montant dans le brut.
         let base_prev = if brut > Montant::ZERO { self.base_prevoyance.prorata(montant, brut) } else { montant };
@@ -155,7 +161,8 @@ impl Rubriques {
         let csg = match &e.apprenti {
             Some(a) if a.exoneration.csg_due(brut) => bar.assiette_csg(a.exoneration.au_dela(montant, brut), self.brut_csg, self.abattue_csg) + garanties,
             Some(_) => Montant::ZERO,
-            None => bar.assiette_csg(montant, brut, self.abattue_csg) + garanties,
+            None if s_abat => bar.assiette_csg(montant, self.brut_csg, self.abattue_csg) + garanties,
+            None => montant + garanties,
         };
         Assiettes {
             brut: montant,
@@ -172,7 +179,7 @@ impl Rubriques {
 
     /// Une part sans salaire, que les frais reintegres d'une paie sans ligne de salaire prennent.
     pub fn ajouter_une_part_sans_salaire(&mut self, e: &Entrees) {
-        let part = self.assiettes(e, Montant::ZERO, false);
+        let part = self.assiettes(e, Montant::ZERO, false, true);
         self.parts.push(part);
     }
 

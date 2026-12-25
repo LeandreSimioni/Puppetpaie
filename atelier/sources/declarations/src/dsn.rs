@@ -2924,27 +2924,44 @@ fn activites(f: &mut Fichier, p: &Paie, signe: Signe) -> R<()> {
     Ok(())
 }
 
+/// Ce que chaque bloc 52 de la paie declare : son type, son montant, et le libelle de sa ligne. Une ligne, un bloc, sauf ce
+/// qu'une indemnite de licenciement verse au-dela du du (`RubriqueDuMois::au_dela_du_du`) : ses lignes font un seul 022
+/// (« doit être déclaré le total des indemnités de licenciement qui ne sont pas fondées sur un texte », et CCH-11 : un code de
+/// 001 a 025 « ne peut être présent qu'une seule fois »), et sa part exoneree d'impot se redit en 055 (fiche net-entreprises
+/// 2698, `atelier/reference/sources/net-entreprises-base-connaissances/`).
+fn types_de_prime(p: &Paie) -> Vec<(droit::type_de_prime::TypeDePrime, Montant, &str)> {
+    use droit::catalogue::RubriqueDuMois;
+    use droit::type_de_prime::TypeDePrime;
+    let au_dela: Vec<_> = p.remuneration.iter().filter(|l| RubriqueDuMois::au_dela_du_du(&l.code)).collect();
+    let mut types: Vec<(TypeDePrime, Montant, &str)> =
+        p.remuneration.iter().filter(|l| !RubriqueDuMois::au_dela_du_du(&l.code)).filter_map(|l| Some((l.dsn_bloc52?, l.montant, l.libelle.as_str()))).collect();
+    let exoneree: Montant = au_dela.iter().filter(|l| !l.imposable).map(|l| l.montant).sum();
+    if let Some(l) = au_dela.first() {
+        types.push((TypeDePrime::Transactionnelle, au_dela.iter().map(|l| l.montant).sum(), l.libelle.as_str()));
+        if !exoneree.est_nul() {
+            types.push((TypeDePrime::TransactionnelleExoneree, exoneree, l.libelle.as_str()));
+        }
+    }
+    types
+}
+
 /// Le bloc 52 : les primes et indemnites qui ont leur code.
 pub fn primes_et_indemnites(f: &mut Fichier, p: &Paie, periode: &Periode, signe: Signe) -> R<()> {
     // La norme ecrit la periode en deux zones, son debut et sa fin.
     let (debut, fin) = (periode.debut(), periode.fin());
-    for l in &p.remuneration {
-        let code = match l.dsn_bloc52 {
-            Some(c) => c,
-            None => continue,
-        };
+    for (code, montant, libelle) in types_de_prime(p) {
         if let Some(m) = p.engagement.motif_rupture {
             if let Some(pourquoi) = droit::permanents::code_52_permis(Some(code), Some(m))? {
                 return Err(refus!(
                     "Contrat {}, ligne << {} >> : {}",
                     p.engagement.numero_declare()?,
-                    l.libelle,
+                    libelle,
                     pourquoi
                 ));
             }
         }
         f.add(droit::rubrique!("S21.G00.52.001"), code);
-        f.add(droit::rubrique!("S21.G00.52.002"), ms(l.montant, signe));
+        f.add(droit::rubrique!("S21.G00.52.002"), ms(montant, signe));
         f.add(droit::rubrique!("S21.G00.52.003"), debut.jjmmaaaa());
         f.add(droit::rubrique!("S21.G00.52.004"), fin.jjmmaaaa());
         f.add_opt(droit::rubrique!("S21.G00.52.006"), p.engagement.numero.clone())?;
@@ -3062,8 +3079,8 @@ fn dater_le_58(f: &mut Fichier, dates: Option<Periode>) {
 /// Norme 2027.1.1, S21.G00.58.003 type « 13 - Part exoneree de cotisations sociales des indemnites de rupture »
 /// (p. 268 ; la regle `part_exoneree_des_indemnites_de_rupture` de la version) : la somme des indemnites que la paie
 /// declare en bloc 52 (indemnites de rupture : 52.001 = 001, 003, 004, 007, 021...) et que le catalogue met hors de
-/// l'assiette des cotisations (`soumis` faux, `logiciel/donnees/rubriques-base.json`). Le moteur exonere la ligne
-/// entiere ou refuse (au-dela des seuils, l'indemnite n'est pas portee) : la part exoneree est le montant de la ligne.
+/// l'assiette des cotisations (`soumis` faux, `logiciel/donnees/rubriques-base.json`). Une ligne cotise ou ne cotise pas,
+/// tout entiere (le solde en ecrit deux quand l'indemnite se partage) : la part exoneree est le montant de la ligne.
 /// `None` quand la version n'a pas le type ou que la paie n'a pas d'indemnite exoneree.
 fn part_exoneree_des_indemnites_de_rupture(f: &Fichier, p: &Paie) -> R<Option<Montant>> {
     if f.norme()?.regle("part_exoneree_des_indemnites_de_rupture")?.is_none() {
@@ -3413,7 +3430,7 @@ fn bloc_versement(
     let rappels = &p.rappels;
     f.add(droit::rubrique!("S21.G00.50.002"), norme::montant(remuneration_nette_fiscale(p.net_imposable_verse(), p.non_imposable_verse())));
     f.add(droit::rubrique!("S21.G00.50.003"), numero);
-    f.add(droit::rubrique!("S21.G00.50.004"), norme::montant(p.net_verse() + rappels.iter().map(engagement::rappel::RappelCotise::net_verse).sum::<Montant>()));
+    f.add(droit::rubrique!("S21.G00.50.004"), norme::montant(p.net_verse()? + rappels.iter().map(engagement::rappel::RappelCotise::net_verse).sum::<Montant>()));
     // Le prelevement d'une paie validee est celui qu'elle a ecrit (`Paie::pas`) : la DSN ne le recalcule pas. Un mois
     // sans paie n'en a pas : son versement nul porte le taux qui vaut pour le salarie.
     let v = match &p.pas {
@@ -3832,7 +3849,7 @@ fn bloc_regularisation(
     // la DSN ne le calcule pas.
     let d_ni = remuneration_nette_fiscale(apres.net_imposable_verse(), apres.non_imposable_verse())
         - remuneration_nette_fiscale(r.declare.net_imposable, r.declare.non_imposable);
-    let d_net = apres.net_verse_avec_les_rappels() - r.declare.net_verse;
+    let d_net = apres.net_verse_avec_les_rappels()? - r.declare.net_verse;
     f.add(droit::rubrique!("S21.G00.50.001"), fin_mois.jjmmaaaa());
     f.add(droit::rubrique!("S21.G00.50.002"), norme::montant(d_ni));
     f.add(droit::rubrique!("S21.G00.50.003"), numero);

@@ -997,15 +997,26 @@ pub enum RubriqueDuMois {
     GratificationDeStageAuDela,
     /// La part d'un avantage en nature d'un stagiaire dans cette franchise, qui ne cotise pas.
     AvantageDansLaFranchise,
+    /// La part d'une indemnite de licenciement versee quand rien n'est du (une faute grave), qui ne paie rien, pas meme la
+    /// CSG : ce qu'un licenciement sans faute aurait donne.
+    IndemniteSansCsg,
+    /// Ce qu'une indemnite de licenciement verse au-dela de ce que la loi et la convention donnent, dans la limite que
+    /// l'impot et les cotisations exonerent : elle ne paie que la CSG et la CRDS.
+    IndemniteAuDelaDuDu,
+    /// Sa part au-dela de cette limite, qui cotise et s'impose comme un salaire.
+    IndemniteAuDelaDuDuSoumise,
 }
 
 impl RubriqueDuMois {
-    pub const TOUTES: [RubriqueDuMois; 5] = [
+    pub const TOUTES: [RubriqueDuMois; 8] = [
         RubriqueDuMois::IndemniteCongesPayes,
         RubriqueDuMois::IjssNettes,
         RubriqueDuMois::GratificationDeStage,
         RubriqueDuMois::GratificationDeStageAuDela,
         RubriqueDuMois::AvantageDansLaFranchise,
+        RubriqueDuMois::IndemniteSansCsg,
+        RubriqueDuMois::IndemniteAuDelaDuDu,
+        RubriqueDuMois::IndemniteAuDelaDuDuSoumise,
     ];
 
     /// Le code `code` d'une ligne ecrite est-il le sien ? (Lire une ligne ne la compose pas.)
@@ -1018,6 +1029,19 @@ impl RubriqueDuMois {
         RubriqueDuMois::GratificationDeStage.nomme(code) || RubriqueDuMois::AvantageDansLaFranchise.nomme(code)
     }
 
+    /// Le code `code` est-il celui de ce qu'une indemnite de licenciement verse sans qu'un texte le doive ?
+    pub fn au_dela_du_du(code: &CodeDeRubrique) -> bool {
+        RubriqueDuMois::IndemniteSansCsg.nomme(code) || RubriqueDuMois::csg_sans_abattement(code)
+    }
+
+    /// Le code `code` est-il celui de la part de cette indemnite qui paie la CSG, exoneree de cotisations ou soumise ? La CSG
+    /// et la CRDS s'y prennent sans abattement : « les indemnités allouées lors la rupture du contrat de travail ne
+    /// bénéficient pas de l'abattement forfaitaire pour frais professionnels » (BOSS, Indemnites de rupture, § 80,
+    /// `atelier/reference/sources/boss/boss-indemnites-de-rupture-20260601.txt`).
+    pub fn csg_sans_abattement(code: &CodeDeRubrique) -> bool {
+        RubriqueDuMois::IndemniteAuDelaDuDu.nomme(code) || RubriqueDuMois::IndemniteAuDelaDuDuSoumise.nomme(code)
+    }
+
     /// Son code au catalogue : ne le prennent que les lignes qui la composent, avec la cle (`engagement::LignePaie`).
     pub fn code(self) -> CodeDeRubrique {
         match self {
@@ -1026,6 +1050,9 @@ impl RubriqueDuMois {
             RubriqueDuMois::GratificationDeStage => const { CodeDeRubrique::du_moteur("gratification_stage") },
             RubriqueDuMois::GratificationDeStageAuDela => const { CodeDeRubrique::du_moteur("gratification_stage_au_dela") },
             RubriqueDuMois::AvantageDansLaFranchise => const { CodeDeRubrique::du_moteur("avantage_nature_stage") },
+            RubriqueDuMois::IndemniteSansCsg => const { CodeDeRubrique::du_moteur("indemnite_licenciement_sans_csg") },
+            RubriqueDuMois::IndemniteAuDelaDuDu => const { CodeDeRubrique::du_moteur("indemnite_licenciement_au_dela") },
+            RubriqueDuMois::IndemniteAuDelaDuDuSoumise => const { CodeDeRubrique::du_moteur("indemnite_licenciement_au_dela_soumise") },
         }
     }
 }

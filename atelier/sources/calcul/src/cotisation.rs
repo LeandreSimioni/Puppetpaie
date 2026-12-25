@@ -231,6 +231,18 @@ pub fn base_en_nombre<B: Copy + Into<BaseDeCotisation>, S: serde::Serializer>(b:
     s.serialize_str(&(*b).into().en_nombre())
 }
 
+/// LA CSG DITE DEDUCTIBLE D'UNE SOMME NON IMPOSABLE `somme` (une indemnite de licenciement au-dela du du), que le net
+/// imposable reintegre : la contribution est « admise en déduction du montant brut des sommes payées […] au titre desquels la
+/// contribution a été acquittée » (CGI, art. 154 quinquies, I,
+/// `atelier/reference/sources/code-general-des-impots/xml/154_quinquies.xml`), et celles-la ne s'imposent pas.
+/// Au taux de la ligne de la CSG deductible ; un salarie qui ne la paie pas n'a rien a reintegrer.
+pub fn csg_non_admise_en_deduction(lignes: &[LigneCotisation], somme: Montant) -> R<Montant> {
+    match lignes.iter().find(|l| l.est(&droit::forme_bareme::CSG_DED)) {
+        Some(l) if !somme.est_nul() => Ok(somme.fois_taux(l.taux_sal.ok_or_else(|| socle::echec::refus("la ligne de CSG déductible n'a pas de taux salarial"))?).au_centime()),
+        Some(_) | None => Ok(Montant::ZERO),
+    }
+}
+
 /// Ce que la remuneration nette fiscale reintegre au net des cotisations : la CSG et la CRDS non deductibles (part
 /// salariale de `csg_crds_nd`) et la part patronale des garanties frais de sante (`mutuelle`) ; norme DSN 2026.1,
 /// p. 60-61 (« AJOUTER ») et p. 244 (50.004). Un seul endroit : `calculer` en tire 50.002, `Paie::net_verse` 50.004.

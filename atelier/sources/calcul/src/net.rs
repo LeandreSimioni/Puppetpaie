@@ -3,7 +3,7 @@
 use socle::echec::R;
 use socle::grandeurs::Montant;
 
-use crate::cotisation::{reintegrations, LigneCotisation};
+use crate::cotisation::{csg_non_admise_en_deduction, reintegrations, LigneCotisation};
 use crate::entrees::{Entrees, Remuneration};
 
 /// Ce que la paie verse et declare.
@@ -20,8 +20,8 @@ fn somme(e: &Entrees, f: impl Fn(&Remuneration) -> bool) -> Montant {
 }
 
 /// 7.10 : LES NETS de la paie `e`, de `brut` soumis, ses cotisations `tot_sal` et `tot_pat` par ses `lignes`, `exonere` le
-/// net de ses heures en plus.
-pub(crate) fn nets(e: &Entrees, lignes: &[LigneCotisation], brut: Montant, tot_sal: Montant, tot_pat: Montant, exonere: Montant) -> R<Nets> {
+/// net de ses heures en plus, `au_dela_du_du` ce qu'elle verse d'une indemnite qui paie la CSG sans cotiser ni s'imposer.
+pub(crate) fn nets(e: &Entrees, lignes: &[LigneCotisation], brut: Montant, tot_sal: Montant, tot_pat: Montant, exonere: Montant, au_dela_du_du: Montant) -> R<Nets> {
     // Ce qui est hors assiette se paie ou se retient quand meme.
     let hors_assiette = somme(e, |l| !l.soumis);
     // L'avantage en nature est dans le brut (il est soumis), ou dans ce qui est hors assiette quand la franchise d'un
@@ -69,7 +69,7 @@ pub(crate) fn nets(e: &Entrees, lignes: &[LigneCotisation], brut: Montant, tot_s
             "rubriques_bulletin.csg_crds_nd",
         ));
     }
-    let imposable = brut - tot_sal + hors_assiette_imposable + reintegrations(lignes) - exonere;
+    let imposable = brut - tot_sal + hors_assiette_imposable + reintegrations(lignes) + csg_non_admise_en_deduction(lignes, au_dela_du_du)? - exonere;
     Ok(Nets {
         a_payer: net,
         social: brut - tot_sal + hors_assiette_revenu,
