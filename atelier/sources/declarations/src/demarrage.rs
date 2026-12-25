@@ -683,10 +683,7 @@ fn conges_a_reprendre(ctx: &Contexte) -> R<Vec<(droit::contexte::IdSalarie, Stri
         if debut >= premier || conges_repris(ctx, &au, &salarie) {
             continue;
         }
-        let nom = match ctx.salaries.get(&salarie).map(|f| documents::tableaux_export::qui_souple(f)).filter(|n| !n.is_empty()) {
-            Some(n) => n,
-            None => salarie.to_string(),
-        };
+        let nom = ctx.nomme(&salarie);
         out.push((salarie, nom, premier));
     }
     Ok(out)

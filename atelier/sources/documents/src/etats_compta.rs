@@ -1761,7 +1761,7 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                 ecartees = true;
                 avert.push(format!(
                     "{}, {} : les pièces importées ne disent pas son salaire brut ; cette paie n'est pas comptée ci-dessous ({}).",
-                    crate::tableaux_export::qui_souple(pa.salarie()),
+                    ctx.nomme(&pa.salarie().id),
                     m,
                     engagement::importe::OU_DONNER_LE_BRUT
                 ));

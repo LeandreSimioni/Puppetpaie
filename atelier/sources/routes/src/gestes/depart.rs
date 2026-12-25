@@ -667,7 +667,7 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
     // La DSN DECLARE, ELLE NE FABRIQUE AUCUN BULLETIN : le bulletin d'une paie corrigee part avec les documents de son
     // mois (`fabriquer_documents` : le rectificatif d'un bulletin parti, ou le bulletin d'une paie qui n'est jamais
     // partie). Une correction a zero (la paie d'apres est `sans_paie`) n'a pas de bulletin : le net deja verse se retient.
-    for (r, ligne) in regs.iter().zip(regularisations::resume_regularisations(&regs)?) {
+    for (r, ligne) in regs.iter().zip(regularisations::resume_regularisations(ctx, &regs)?) {
         let suite = if r.apres.sans_paie() {
             " La paie est retirée : le net déjà versé se retient, et le salarié doit en être prévenu par écrit."
         } else {

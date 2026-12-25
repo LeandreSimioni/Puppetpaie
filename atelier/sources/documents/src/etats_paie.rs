@@ -616,7 +616,7 @@ fn lignes_du_mois(ctx: &Contexte, compagnie: &engagement::variables::VariablesDe
     let (mut lignes, mut sans_pas) = (Vec::new(), Vec::new());
     for (p, r) in paies.iter().zip(pas.iter()) {
         if r.is_none() && p.validee().is_some() {
-            sans_pas.push(qui(p.salarie())?);
+            sans_pas.push(ctx.nomme(&p.salarie().id));
         }
         let s = p.salarie();
         let (nir, date_naissance, adresse) = coordonnees_de(s, coordonnees);
@@ -1498,7 +1498,7 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                 match compte {
                     Some(compte) => pour_la_banque.push(crate::virement_sepa::VirementPourLaBanque { nom: premiere.salarie.clone(), compte, montant: net, le: le.max(ctx.aujourdhui), motif }),
                     None if sans_iban.iter().any(|(cle, _)| *cle == premiere.cle_salarie) => {}
-                    None => sans_iban.push((premiere.cle_salarie.clone(), premiere.salarie.clone())),
+                    None => sans_iban.push((premiere.cle_salarie.clone(), ctx.nomme(&premiere.cle_salarie))),
                 }
             }
             let motif = motif.map(|x| x.texte().to_string());
@@ -1631,7 +1631,7 @@ pub fn prelevement_a_la_source(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         let paies = lecture.paies(m)?;
         for (paie, r) in paies.iter().zip(r_pas.iter()) {
             if r.is_none() && paie.validee().is_some() {
-                sans.push(qui(paie.salarie())?);
+                sans.push(ctx.nomme(&paie.salarie().id));
             }
             let mut l = Ligne::nouvelle();
             // Un ecart que la DSN du mois porte se dit avec son mois d'origine (`EcartDeclare::dit`).
