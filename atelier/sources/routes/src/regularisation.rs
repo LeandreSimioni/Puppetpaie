@@ -385,12 +385,15 @@ pub(crate) struct CorrectionsDuMois {
 
 /// LE REFUS `e` D'UNE CORRECTION DE L'ENGAGEMENT `o` : il reste sur elle, une fois (`CorrectionsDuMois::attendent`), quand il
 /// dit un manque (`Echec::dit_un_manque`), et nomme le contrat, sauf d'une valeur a saisir de nouveau, que sa phrase situe
-/// deja ; une panne remonte.
+/// deja, ou d'un refus qui le nomme lui-meme ; une panne remonte telle quelle.
 fn attend(ctx: &Contexte, o: &engagement::stock::Objet, e: socle::echec::Echec, attendent: &mut Vec<(Option<droit::contexte::IdSalarie>, socle::echec::Echec)>) -> R<()> {
     let e = match e.classe {
         Some(Classe::ValeurARedire) => e,
-        _ if e.dit_un_manque() => e.reformuler(|p| format!("{} : {}", engagement::etats::qui_de(ctx, o), p)),
-        _ => return Err(e.reclasser(Classe::MoisNonRegularisable)),
+        _ if e.dit_un_manque() => {
+            let qui = engagement::etats::qui_de(ctx, o);
+            e.reformuler(|p| if p.starts_with(&qui) { p.to_string() } else { format!("{} : {}", qui, p) })
+        }
+        _ => return Err(e),
     };
     if !attendent.iter().any(|(_, x)| x.phrase == e.phrase) {
         attendent.push((o.carte().salarie.clone(), e));
@@ -442,7 +445,10 @@ pub(crate) fn corrections_du_mois(ctx: &Contexte, compagnie: &engagement::variab
                 }
             };
             let Some(avant) = declarees.last().map(|x| &x.paie) else { continue };
-            a_porter.push(avant_apres(mois, Some(avant), &avant.annulee())?);
+            match avant_apres(mois, Some(avant), &avant.annulee()) {
+                Ok(correction) => a_porter.push(correction),
+                Err(e) => attend(ctx, a.non_actif.objet(), e, &mut attendent)?,
+            }
         }
     }
     let mut portees = Vec::new();
@@ -458,7 +464,13 @@ pub(crate) fn corrections_du_mois(ctx: &Contexte, compagnie: &engagement::variab
         };
         for (i, x) in declarees.iter().enumerate() {
             let Some(par) = x.par else { continue };
-            let mut c = avant_apres(mois, i.checked_sub(1).map(|j| &declarees[j].paie), &x.paie)?;
+            let mut c = match avant_apres(mois, i.checked_sub(1).map(|j| &declarees[j].paie), &x.paie) {
+                Ok(correction) => correction,
+                Err(e) => {
+                    attend(ctx, objet, e, &mut attendent)?;
+                    continue;
+                }
+            };
             c.portee_par = Some(par);
             c.portee_par_dit = Some(de_mois_en_clair(par));
             c.portee_dit = format!("portée par la DSN {}", de_mois_en_clair(par));

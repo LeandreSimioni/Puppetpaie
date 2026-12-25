@@ -1775,14 +1775,15 @@ pub(crate) fn choisir(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: 
         };
         let envoye_le = parti.quand.jour();
         let changements = envoi::ce_qui_a_change(faits);
-        let declaration = d.as_ref().map(|d| d(cle)).into_iter().collect();
+        let declaration = d.as_ref().and_then(|d| d(cle)).into_iter().collect();
         choix.renvois.insert(cle.clone(), envoi::Renvoi { envoye_le, changements, declaration });
     }
     Ok(choix)
 }
 
 /// La phrase du courriel de renvoi qui dit ou la correction d'un salarie (par sa cle) sera declaree.
-type DeclarationDUneCorrection = Box<dyn Fn(&IdSalarie) -> String>;
+/// `None` : une de ses corrections ne se lit pas, et rien ne dit laquelle des DSN la porte.
+type DeclarationDUneCorrection = Box<dyn Fn(&IdSalarie) -> Option<String>>;
 
 /// LA CORRECTION D'UN MOIS DONT L'ANNULE-ET-REMPLACE EST PASSE : le courriel de renvoi ajoute une phrase, la correction
 /// sera declaree avec la paie d'un mois suivant. La DSN du mois ne se refait pas (`se_corrige_ailleurs` : sa DSN est
@@ -1799,20 +1800,22 @@ fn declaration_de_la_correction(ctx: &Contexte, compagnie: &VariablesDeLaCompagn
             porteurs.insert(c.salarie, par);
         }
     }
-    // Une correction qui ne se lit pas reste a porter.
-    for salarie in a_porter.iter().map(|c| &c.salarie).chain(attendent.iter().filter_map(|(s, _)| s.as_ref())) {
-        porteurs.remove(salarie);
+    for c in &a_porter {
+        porteurs.remove(&c.salarie);
     }
+    let illisibles: Vec<IdSalarie> = attendent.into_iter().filter_map(|(salarie, _)| salarie).collect();
     let de = crate::regularisation::de_mois_en_clair(mois);
     Ok(Box::new(move |cle: &IdSalarie| {
-        format!(
-            "Ta paie {} était déjà déclarée : la correction sera déclarée avec la paie {}.\n\n",
-            de,
-            crate::regularisation::de_mois_en_clair(match porteurs.get(cle) {
-                Some(&deja) => deja,
-                None => porteur,
-            })
-        )
+        (!illisibles.contains(cle)).then(|| {
+            format!(
+                "Ta paie {} était déjà déclarée : la correction sera déclarée avec la paie {}.\n\n",
+                de,
+                crate::regularisation::de_mois_en_clair(match porteurs.get(cle) {
+                    Some(&deja) => deja,
+                    None => porteur,
+                })
+            )
+        })
     }))
 }
 
