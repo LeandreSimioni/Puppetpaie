@@ -3009,7 +3009,7 @@ function poserLEcranDessous(zone, lecture) {
     catch (e) { zone.innerHTML = `<div class="encart erreur">${htmlDuRefus(e)}</div>`; return; }
     poserLEcranRendu(zone, r, lire);
   };
-  lire();
+  return lire();
 }
 
 /** UN ÉCRAN QUI S'OUVRE EN BOÎTE (la fiche de sa route : `affichage` boite ; elle rend son titre, le mot qui la referme et

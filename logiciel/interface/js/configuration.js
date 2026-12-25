@@ -143,7 +143,7 @@ function dessinerConfig() {
     return;
   }
   oublierLEcranRendu(liste);
-  peindreDemarrage(liste);
+  liste.pose = peindreDemarrage(liste);
   CLE_ACTIVE = null;
   // La fiche de l'Employeur, telle que la route `fiche` la rend.
   dessinerFormulaire({});
@@ -262,8 +262,10 @@ async function ouvrirFicheImportee(nom, cle) {
   dessinerConfig();
   // La fiche ouverte arrive par sa route : qui l'a demandée attend qu'elle soit posée (`allerAuManque`).
   const posee = nom !== "entreprise" ? dessinerFormulaire({ cle }) : null;
-  await posee;
-  document.getElementById("config-formulaire").scrollIntoView({ behavior: "smooth" });
+  // La liste, posée après elle, la pousserait plus bas : les deux s'attendent.
+  await Promise.all([document.getElementById("config-liste").pose, posee]);
+  // Sans glisser : un glissement qui dure passerait par-dessus celui qui mène ensuite à la case (`allerAuManque`).
+  document.getElementById("config-formulaire").scrollIntoView();
 }
 
 /* La fiche que le formulaire montre en ce moment : une réponse de la route `fiche` qui arrive pour une autre ne se

@@ -32,7 +32,7 @@ function dejaMontres(r) {
 
 /* « POUR DÉMARRER », en tête de Configuration › Employeur : l'écran que sa route rend, posé par le dessinateur commun. */
 function peindreDemarrage(conteneur) {
-  poserLEcranDessous(conteneur, { route: PORTES.pour_demarrer, charge: {} });
+  return poserLEcranDessous(conteneur, { route: PORTES.pour_demarrer, charge: {} });
 }
 
 /** Aller à ce qui manque : l'onglet, puis la case (son tiroir ouvert, le
@@ -69,6 +69,8 @@ async function allerAuManque(champ, onglet, nom, cle, partie, lien) {
   // La fiche d'un salarié ou d'un spectacle est déjà posée (`ouvrirFicheImportee` l'attend) ; celle de l'Employeur,
   // que l'onglet redessine, se pose quand sa route répond.
   if (!(await attendre(trouver, 15000))) return;
+  // Ce qui se pose au-dessus de la fiche (la liste, « Pour démarrer ») la pousserait hors de l'écran : on l'attend.
+  await document.getElementById("config-liste").pose;
   // Une case de route porte sa clé sur son libellé : le curseur va dans sa case.
   const caseDuManque = trouver();
   if (!caseDuManque) return;
