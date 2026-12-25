@@ -969,7 +969,7 @@ details.historique-fiche[open] > summary { margin-bottom: var(--pas); }
 .geste-couleur input[type="color"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; padding: 0; border: 0; cursor: pointer; }
 /* LE RANG QUI SE DÉPLIE : son triangle devant ; dessous, l'écran que sa route rend. La place du triangle est gardée aux
    lignes voisines qui n'en ont pas : les noms tombent les uns sous les autres. */
-.rangs:has(> .rang-deplie) > .rang:not(.fait)::before { content: ""; width: 12px; flex: none; }
+.rangs:has(> .rang-deplie) > .rang:not(.fait)::before, .rang-dedans:has(.rang-deplie) div.rang:not(.fait)::before { content: ""; width: 12px; flex: none; }
 details.rang-deplie > summary.rang:not(.fait)::before { content: "\25B8"; width: 12px; flex: none; color: var(--discret); transition: transform .15s; }
 details.rang-deplie[open] > summary.rang::before { transform: rotate(90deg); }
 details.rang-deplie > .rang-dedans { margin: 0 0 0 calc(4 * var(--pas)); }
