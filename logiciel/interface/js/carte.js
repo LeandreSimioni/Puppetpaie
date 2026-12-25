@@ -951,7 +951,7 @@ function peindreLesEtats(div) {
   if (!cible) return;
   const ligne = div._ligne;
   // LES GESTES DE LA CARTE, tels que la dernière réponse qui l'a portée les rend (`poserLaCarteRendue`), toujours ; le
-  // refus de ses états se dit à côté d'eux, à la place de ses carrés. Ceux qui saisissent un imprévu se rangent sous un
+  // refus de ses états se dit au-dessus d'eux, à la place de ses carrés. Ceux qui saisissent un imprévu se rangent sous un
   // seul bouton, qui les déroule (`menuImprevu`).
   const tous = div._gestes || [];
   const imprevus = tous.filter((a) => a.fait === "imprevu");
@@ -962,13 +962,13 @@ function peindreLesEtats(div) {
   const avance = replie ? `<button type="button" class="lien e-avance-btn" aria-expanded="${replie.open}">${echapper(titreDeLAvance(div))}</button>` : "";
   // Validé et ouvert : il se réduit d'un clic à côté (`reduireLaCarte`) ;
   // avec un brouillon, « Annuler » et « Modifier l'engagement », en bas.
-  const refus = div._refusDeLaCarte ? `<span class="encart erreur">${htmlDuRefus(div._refusDeLaCarte)}</span>` : "";
-  const gestes = refus + tous.map((a, k) => (a.fait === "imprevu" ? "" : unBouton(a, `data-geste-carte="${k}"`, LES_GESTES_D_UNE_CARTE[a.fait]?.classe))).join("");
+  const refus = div._refusDeLaCarte ? `<div class="encart erreur">${htmlDuRefus(div._refusDeLaCarte)}</div>` : "";
+  const gestes = tous.map((a, k) => (a.fait === "imprevu" ? "" : unBouton(a, `data-geste-carte="${k}"`, LES_GESTES_D_UNE_CARTE[a.fait]?.classe))).join("");
   const valide = carteValidee(div);
   // Les pièces parties s'ouvrent par leur carré (`lien`, `bandeauEtats`) : la ligne de la validation ne les redit pas,
   // ni le nom et le spectacle, que les cases de la carte disent.
   const fait = valide && ligne ? versionsDe(ligne) || "" : "";
-  cible.innerHTML = `${ligne && ligne.carres ? bandeauEtats(ligne, true, valide) : ""}
+  cible.innerHTML = `${refus}${ligne && ligne.carres ? bandeauEtats(ligne, true, valide) : ""}
     <div class="validation${valide ? " faite" : ""}">${fait ? `<span>${fait}</span>` : ""}<span class="boutons">${avance}${imprevu}${gestes}</span></div>`;
   brancherRecu(div);
   const sur = (s, f) => { const b = cible.querySelector(s); if (b) b.onclick = (ev) => { ev.preventDefault(); f(ev); }; };

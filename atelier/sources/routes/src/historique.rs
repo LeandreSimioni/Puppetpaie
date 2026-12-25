@@ -316,6 +316,7 @@ fn les_corrections(ctx: &Contexte) -> R<LignesDeLaPartie> {
     let combien: usize = dites.corrections.iter().map(|c| c.corrections.len()).sum();
     let a_porter = dites.corrections.iter().flat_map(|c| &c.corrections).filter(|x| !x.portee).count();
     let mut pastille = (!attendent.is_empty()).then(a_relire);
+    let rien_de_lu = combien == 0 && pastille.is_some();
     let mut rangs: Vec<RangDeLHistorique> = Vec::new();
     for e in attendent {
         let redire = crate::redire::demande_du_refus(&e);
@@ -331,6 +332,7 @@ fn les_corrections(ctx: &Contexte) -> R<LignesDeLaPartie> {
         }
     }
     let dit = match combien - a_porter {
+        _ if rien_de_lu => String::new(),
         0 => combien.to_string(),
         portees => format!("{}, dont {} {}", combien, portees, if portees == 1 { "portée" } else { "portées" }),
     };
@@ -343,7 +345,10 @@ fn les_trop_percus(ctx: &Contexte, compagnie: &engagement::variables::VariablesD
         Ok(lus) => lus,
         Err(e) => (Vec::new(), vec![e.phrase]),
     };
-    let dit = socle::ecran::compte(trop_percus.len(), "salarié", "salariés");
+    let dit = match trop_percus.is_empty() && !non_lus.is_empty() {
+        true => String::new(),
+        false => socle::ecran::compte(trop_percus.len(), "salarié", "salariés"),
+    };
     let mut pastille = None;
     let mut rangs: Vec<RangDeLHistorique> = Vec::new();
     if !non_lus.is_empty() {

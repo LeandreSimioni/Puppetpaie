@@ -1733,7 +1733,7 @@ impl Contexte {
             .salaries
             .fiches
             .get_key_value(cle)
-            .ok_or_else(|| socle::echec::erreur(socle::echec::Classe::Manque, format!("Salarié inconnu : {}.", repr_texte(cle.as_str()))))?;
+            .ok_or_else(|| socle::echec::erreur(socle::echec::Classe::Manque, format!("« {} » n'a pas de fiche dans Configuration › Salariés.", cle)))?;
         let champs = fiche_du_mois(brute, jour);
         if champs.est_vide() {
             // Ce qui manque est la date de sa fiche, qu'aucune case ne porte : le refus mene a la fiche.
@@ -2253,7 +2253,7 @@ PSS_H_METROP).",
     /// La fiche dont la cle est `cle`, telle que le contexte la tient, pour en lire quelques cases sans la copier
     /// (`fiche_de`).
     pub fn fiche_lue(&self, cle: &IdSalarie) -> R<&FicheSalarie> {
-        self.salaries.get(cle).ok_or_else(|| socle::echec::erreur(socle::echec::Classe::Manque, format!("Salarié inconnu : {}.", repr_texte(cle.as_str()))))
+        self.salaries.get(cle).ok_or_else(|| socle::echec::erreur(socle::echec::Classe::Manque, format!("« {} » n'a pas de fiche dans Configuration › Salariés.", cle)))
     }
 
     /// LA CLE DE LA FICHE QUE `designe` RETROUVE, la seule resolution d'un salarie designe : par cle, NIR, nom, prenom

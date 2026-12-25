@@ -1281,6 +1281,7 @@ button.pastille { border: 0; font-family: inherit; cursor: pointer; text-decorat
 .engagement .etats { display: flex; align-items: center; flex-wrap: wrap; gap: calc(var(--pas) / 2) calc(2 * var(--pas)); margin-top: var(--pas); padding-top: var(--pas);
   border-top: 1px solid var(--bord); }
 .engagement .etats .etats-actes { margin: 0; }
+.engagement .etats > .encart { flex-basis: 100%; }
 .engagement .etats .validation { display: contents; }
 /* Le lien d'un carré vers ses pièces parties (« DPAE partie », « Contrat signé »), sur la carte ouverte. */
 .etat-acte .v-pieces { font-size: inherit; padding: 0; }
@@ -1341,6 +1342,8 @@ button.pastille { border: 0; font-family: inherit; cursor: pointer; text-decorat
    n'est pas validée. Une carte validée qu'on modifie reste verte : son brouillon ne compte qu'une fois écrit. La classe
    vient de ce que les routes disent de la carte (`poserLEtatDeLaCarte`, js/carte.js). */
 .engagement.brouillon { border-color: var(--action); }
+/* Une carte dont l'état se refuse le dit en rouge, dessous et autour. */
+.engagement:has(> .etats > .encart.erreur) { border-color: var(--erreur); }
 .engagement.validee input:disabled,
 .engagement.validee select:disabled {
   background: var(--carte); color: var(--texte); opacity: 1;
