@@ -561,11 +561,11 @@ impl<K> CaseDeLaFiche<K> {
 
 impl CaseDeLaFiche<engagement::saisie::Champ> {
     /// LA CASE `c` DE LA CARTE D'UN ENGAGEMENT, a sa place : son libelle, sa forme, son aide et ses parties, tels que le
-    /// type de la carte les declare ; vide.
+    /// type de la carte les declare ; vide. Une carte a toujours une nature : sa liste n'offre pas le vide.
     pub(crate) fn de_la_carte(c: engagement::saisie::Champ, place: PlaceDeLaCase) -> CaseDeLaFiche<engagement::saisie::Champ> {
         let forme = Forme::de_la_case(c);
         let aide = crate::ouverture::aide_de_la_case(c);
-        CaseDeLaFiche { place, i: LeI::de_la_carte(c), ..CaseDeLaFiche::de_ses_mots(c, engagement::carte::libelle(c).to_string(), forme, aide, None) }
+        CaseDeLaFiche { place, i: LeI::de_la_carte(c), obligatoire: c == engagement::saisie::Champ::Nature, ..CaseDeLaFiche::de_ses_mots(c, engagement::carte::libelle(c).to_string(), forme, aide, None) }
     }
 }
 
