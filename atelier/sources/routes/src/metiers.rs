@@ -8,7 +8,7 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 
 use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place};
-use crate::ecran::{ApresLeGeste, BlocDeCoches, CocheDUnBloc, EcranRendu, EnregistrerLEcran, RangDeLEcran};
+use crate::ecran::{ApresLeGeste, BlocDeCoches, CocheDUnBloc, CochesParBloc, EcranRendu, EnregistrerLEcran, RangDeLEcran};
 use crate::Encart;
 use crate::catalogue::Route;
 use crate::declaration::{case, charge, cle, dit, Legende};
@@ -408,7 +408,7 @@ fn ecran_des_metiers(ctx: &Contexte, autres: bool, fait: Option<String>) -> R<Me
             _ => par_famille.push((m.famille, vec![coche])),
         }
     }
-    let blocs_de_coches: Vec<BlocDeCoches<emplois::CodeEmploi>> = par_famille
+    let blocs = par_famille
         .into_iter()
         .map(|(famille, coches)| BlocDeCoches { titre: format!("{} · {} / {}", famille, coches.iter().filter(|c| c.cochee).count(), coches.len()), coches })
         .collect();
@@ -419,7 +419,7 @@ fn ecran_des_metiers(ctx: &Contexte, autres: bool, fait: Option<String>) -> R<Me
     let compte = format!("Métiers : {}, dont {} créés par la compagnie.", tous, crees.len());
     let phrase = fait.map(|f| socle::phrase!("{} {}", f, compte));
     let enregistrer = Some(EnregistrerLEcran::de(Route::MetiersRetenus, ChargeDesMetiers { code: None, autres_conventions: Some(autres) }, COCHES, crate::ENREGISTRER));
-    let ecran = EcranRendu { aide: Some(CE_QUI_SE_PROPOSE.into()), encarts, gestes, rangs, page_chercher: (blocs_de_coches.len() > 1).then_some(crate::ecran::CHERCHER), blocs_de_coches, enregistrer, ..EcranRendu::vide() };
+    let ecran = EcranRendu { aide: Some(CE_QUI_SE_PROPOSE.into()), encarts, gestes, rangs, coches_par_bloc: CochesParBloc::de(blocs), enregistrer, ..EcranRendu::vide() };
     Ok(MetiersDuCatalogue { phrase, page_ensuite: ApresLeGeste::PoserLEcran, ecran })
 }
 /// LES METIERS QU'ON PEUT COPIER (la liste longue `liste::ListeLongue::MetiersACopier`, lue quand on ouvre la case du

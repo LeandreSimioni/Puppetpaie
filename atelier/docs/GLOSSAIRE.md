@@ -560,6 +560,7 @@ lisent au-dessus du type, dans le code.
 | document qu'une route nomme pour qu'on le regarde | `routes::ouverture::DocumentMontre` | `routes/src/ouverture.rs` |
 | la façon dont les cases d'un écran rendu se montrent, une seule à la fois | `routes::ecran::DispositionDesCases` | `routes/src/ecran.rs` |
 | cases d'un écran rendu qui sont une liste de choses pareilles, montrées en tableau | `routes::ecran::ListeEnTableau` | `routes/src/ecran.rs` |
+| les coches d'un écran, par bloc, et de quoi y chercher | `routes::ecran::CochesParBloc` | `routes/src/ecran.rs` |
 | des coches pareilles sous un même titre, dit une fois (les métiers d'une famille) | `routes::ecran::BlocDeCoches` | `routes/src/ecran.rs` |
 | une coche d'un de ces blocs, qui ne dit que ce qui la distingue | `routes::ecran::CocheDUnBloc` | `routes/src/ecran.rs` |
 | les archives d'une liste de fiches, une case où l'on glisse une carte | `routes::ecran::Archives` | `routes/src/ecran.rs` |

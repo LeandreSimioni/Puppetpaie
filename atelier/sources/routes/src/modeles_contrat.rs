@@ -936,7 +936,7 @@ fn lire(ctx: &Contexte, c: ChargeLire) -> R<FicheDuModele> {
             Some(s) => nom.valant(&s.nom),
             None => nom,
         };
-        let defaut = CaseDeLaFiche::coche(cle!(ChargeEcrire, defaut), PAR_DEFAUT.texte().to_string(), String::new(), est_defaut);
+        let defaut = CaseDeLaFiche::coche(cle!(ChargeEcrire, defaut), PAR_DEFAUT.texte().to_string(), est_defaut);
         ecran.cases.splice(0..0, [nom, defaut]);
         ecran.enregistrer = Some(EnregistrerLEcran::a_plat(Route::EcrireModeleContrat, SurLeModele::Modele { nature: nat.cle, id: c.id, neuf: false }, crate::ENREGISTRER));
     }

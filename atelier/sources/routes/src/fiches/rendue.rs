@@ -274,7 +274,7 @@ pub(super) fn entete_du_salarie(ctx: &Contexte, cle: Option<&IdSalarie>, p: &dro
 /// document qui le montre quand il en a un : le modele du bulletin), ses parties (une case faite de cases,
 /// ou chaque rangee d'une liste), le bouton qui ajoute une rangee et celui qui en retire une (`retirer`, quand la route
 /// le nomme), ce que le moteur dit sous elle (`dit`) et ou elle renvoie (`renvoi`), ses temps (la valeur d'avant et
-/// celle a venir, en mots), sa faute, et pourquoi elle est fermee pour l'instant (`fermee`). Sa cle est celle d'une case
+/// celle a venir, en mots), sa faute. Sa cle est celle d'une case
 /// de fiche, ou d'une case d'un ecran qu'une route rend (`EcranRendu` : un contrat de la DSN, par sa cle).
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct CaseDeLaFiche<K = CaseDeFiche> {
@@ -308,10 +308,6 @@ pub(crate) struct CaseDeLaFiche<K = CaseDeFiche> {
     temps: Option<TempsDeLaCase<String>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     anomalie: Option<Anomalie>,
-    /// LA CASE EST FERMEE POUR L'INSTANT (`droit::cases_des_fiches::CaseFermee`) : elle se montre grisee, ne se coche pas, et
-    /// dit pourquoi sous elle, cette phrase.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    fermee: Option<String>,
     /// LE « i » DE LA CASE (`explication::LeI`) : ou lire tout ce qu'il y a a savoir pour la remplir ; son texte ne vient
     /// que demande. Aucun : son aide dit tout.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -397,7 +393,6 @@ impl<K> CaseDeLaFiche<K> {
             renvoi: None,
             temps,
             anomalie: None,
-            fermee: None,
             i: None,
             captures: None,
             voir: None,
@@ -443,7 +438,6 @@ impl<K> CaseDeLaFiche<K> {
             renvoi: None,
             temps: None,
             anomalie: None,
-            fermee: None,
             i: None,
             captures: None,
             voir: None,
@@ -466,10 +460,10 @@ impl<K> CaseDeLaFiche<K> {
         CaseDeLaFiche { largeur: Largeur::Pleine, ..CaseDeLaFiche::de_ses_mots(cle, libelle, forme, String::new(), valeur) }
     }
 
-    /// UNE COCHE QU'UN ECRAN REND HORS D'UNE FICHE (un metier propose ou non) : sa cle, son libelle, ce qu'elle dit au
-    /// survol (`aide`, vide : rien) et si elle est cochee ; de base, sur sa demi-largeur, sans bloc.
-    pub(crate) fn coche(cle: K, libelle: String, aide: String, cochee: bool) -> CaseDeLaFiche<K> {
-        CaseDeLaFiche::de_ses_mots(cle, libelle, Forme::OuiNon, aide, ValeurDeCase::de(&cochee))
+    /// UNE COCHE QU'UN ECRAN REND HORS D'UNE FICHE (« par défaut », d'un modele de contrat) : sa cle, son libelle et si elle est
+    /// cochee ; de base, sur sa demi-largeur, sans bloc.
+    pub(crate) fn coche(cle: K, libelle: String, cochee: bool) -> CaseDeLaFiche<K> {
+        CaseDeLaFiche::de_ses_mots(cle, libelle, Forme::OuiNon, String::new(), ValeurDeCase::de(&cochee))
     }
 
     /// La meme case, qui montre `valeur` d'abord (une valeur nulle : rien).
@@ -1040,7 +1034,6 @@ fn case_du_champ(ctx: &Contexte, nom: NomDeFiche, c: &Champ, valeur: Option<Vale
         renvoi: None,
         temps: None,
         anomalie: None,
-        fermee: None,
         i: LeI::de_la_fiche(nom, c.cle, c.i.as_deref()),
         captures: None,
         voir: None,

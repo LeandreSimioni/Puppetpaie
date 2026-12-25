@@ -2653,7 +2653,7 @@ function brancherLeDepliant(rang, lecture) {
   d.addEventListener("toggle", () => { dedans.lectures = { [lecture.route]: lecture.charge }; dedans.lu = lire(); });
 }
 
-/** DES BLOCS DE COCHES (`blocs_de_coches` d'un écran rendu : les métiers par famille) : chaque bloc sous son titre, chaque
+/** DES BLOCS DE COCHES (`coches_par_bloc` d'un écran rendu : les métiers par famille) : chaque bloc sous son titre, chaque
  *  coche dessinée comme partout (`caseDeRoute`), sa case à côté de son libellé. Plusieurs blocs se replient ; un seul est un
  *  groupe comme un autre, sous son titre. */
 function blocsDeCoches(blocs) {
@@ -3188,7 +3188,8 @@ function poserLEcranRendu(cible, r, relire) {
   const tousLesRangs = [...rangs, ...(r.suite || []), ...(r.archives ? r.archives.rangs : [])];
   // Ses cases en grille (rien ne le dit), ou en tableau ; ou ses blocs de coches.
   const disposition = r.disposition || {};
-  const seRemplit = !!(r.cases || r.blocs_de_coches);
+  const parBloc = r.coches_par_bloc;
+  const seRemplit = !!(r.cases || parBloc);
   const images = rangs.some((g) => g.montre);
   const apercu = (g) => (!images ? "" : `<div class="rang-apercu">${g.montre
     ? `<img src="${echapper(adresseDuDocument(g.montre))}" alt="${echapper(g.montre.libelle)}">` : ""}</div>`);
@@ -3258,7 +3259,7 @@ function poserLEcranRendu(cible, r, relire) {
   // bouton, et dans le bloc des cases, d'où elle part avec elles.
   const aCote = g && g.precise_par ? (r.cases || []).find((c) => c.cle === g.precise_par) : null;
   const lesAutres = aCote ? r.cases.filter((c) => c !== aCote) : r.cases;
-  const lesCases = () => (r.blocs_de_coches ? blocsDeCoches(r.blocs_de_coches)
+  const lesCases = () => (parBloc ? blocsDeCoches(parBloc.blocs)
     : casesDeLaFiche({ cases: lesAutres, historique: r.historique }, {}, disposition.en_tableau));
   // « ANNULER », À CÔTÉ D'« ENREGISTRER », sur toute page et dans toute boîte qui se remplit : il reprend ce qui est
   // enregistré, referme la fiche ouverte sous sa liste (`refermer`), ou ferme la boîte sans rien garder.
@@ -3280,7 +3281,7 @@ function poserLEcranRendu(cible, r, relire) {
   const ouvrir = r.ouvrir || [];
   const sansListe = (x) => !prennent || !x.en_case;
   // LA LIGNE D'OUTILS D'UNE PAGE : la recherche, puis ses gestes et ce qu'elle ouvre. Plusieurs blocs repliés se cherchent.
-  const chercher = r.page_chercher ? `<input type="search" data-chercher placeholder="${echapper(r.page_chercher)}">` : "";
+  const chercher = parBloc && parBloc.page_chercher ? `<input type="search" data-chercher placeholder="${echapper(parBloc.page_chercher)}">` : "";
   const dessinGestes = chercher || gestes.length || ouvrir.length ? `<div data-gestes-ecran>${chercher}${gestesDansLOrdre(gestes, dansLAvance, sansListe, dansUnTiroir)}${ouvrir
     .map((o, k) => unBouton(o, `data-ouvrir-ecran="${k}"`)).join("")}</div><div data-sous-les-gestes></div>` : "";
   const dessinListes = !prennent ? "" : `<div data-gestes-listes>${gestesDansLOrdre(gestes, dansLAvance, (x) => !!x.en_case)}</div>`;
