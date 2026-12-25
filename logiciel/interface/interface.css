@@ -116,6 +116,7 @@ body {
 .place-du-menu { flex: 0 0 250px; position: sticky; top: 0; display: flex; flex-direction: column; }
 #replier-le-menu { align-self: flex-end; }
 .menu-configuration { max-height: calc(100vh - 24 * var(--pas)); overflow-y: auto; display: flex; flex-direction: column; }
+.menu-configuration.attend { visibility: hidden; }
 /* Replié, il ne reste de lui que son bouton : la page prend sa place. */
 .sans-menu > .place-du-menu { flex-basis: auto; }
 .sans-menu .menu-configuration { display: none; }
@@ -1154,7 +1155,7 @@ button.pastille { border: 0; font-family: inherit; cursor: pointer; text-decorat
 .validation .boutons > button:not(.lien) { font-size: var(--t-texte); }
 .validation.faite { border-top-color: var(--succes); }
 
-.engagement:not(.validee), .engagement.en-modification { padding: calc(1.5 * var(--pas)) calc(2 * var(--pas)); }
+.engagement:not(.validee) { padding: calc(1.5 * var(--pas)) calc(2 * var(--pas)); }
 .e-net b { font-size: var(--t-partie); }
 .e-cout b { color: var(--texte); }
 /* Le nom d'abord : quand le nom et le mot de son état (« importé ») ne tiennent pas
@@ -1169,10 +1170,9 @@ button.pastille { border: 0; font-family: inherit; cursor: pointer; text-decorat
 .engagement.validee { padding: 0; }
 /* fermée et refusée : son nom, puis le refus et ses gestes, dans la marge d'une carte ouverte. */
 .engagement.validee:has(> .carte-nom) { padding: calc(1.5 * var(--pas)) calc(2 * var(--pas)); }
-/* Le mois se précharge : ses blocs n'apparaissent qu'une fois leurs états
-   posés, repliés s'ils sont validés (voir chargerMois). */
-#engagements.en-lecture > .engagement { display: none; }
 .engagement.validee.en-modification { padding: calc(1.5 * var(--pas)) calc(2 * var(--pas)); }
+/* Un autre mois se lit : les cartes de l'ancien ne se voient plus et gardent leur place, rien ne remonte. */
+#engagements.en-lecture > .engagement { visibility: hidden; }
 .e-resume {
   display: grid; align-items: center; gap: calc(2 * var(--pas));
   grid-template-columns: minmax(64px, 112px) minmax(0, 1fr) auto auto auto;
@@ -1274,6 +1274,8 @@ body[data-copie="1"] .bandeau { background: repeating-linear-gradient(135deg,
 
 /* LE HAUT D'UNE FICHE OUVERTE (salarié, spectacle, modèle) : son nom à gauche, ses gestes ensemble à droite, en petit. */
 .entete-fiche { display: flex; align-items: center; gap: var(--pas); flex-wrap: wrap; scroll-margin-top: calc(2 * var(--pas)); }
+/* Le coût de l'année, au-dessus des cases, garde sa ligne pendant qu'il se lit : les cases ne descendent pas. */
+[data-dessous="couts"]:empty { min-height: calc(5.25 * var(--pas)); }
 .entete-fiche h2 { margin: 0 auto calc(var(--pas) / 2) 0; }
 .entete-fiche [data-gestes-ecran] { gap: var(--pas); margin: 0; }
 @media (max-width: 760px) { .entete-fiche:has(button) { margin-bottom: calc(2 * var(--pas)); } }

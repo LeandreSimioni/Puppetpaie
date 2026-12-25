@@ -296,11 +296,12 @@ function poserLEtatDeLaCarte(div) {
 }
 
 function dessinerLaCarte(div) {
-  poserLEtatDeLaCarte(div);
-  if (carteFermee(div)) { dessinerLaLigne(div); return; }
+  if (carteFermee(div)) { poserLEtatDeLaCarte(div); dessinerLaLigne(div); return; }
   if (!trousseDuMois()) { lireLaTrousse().then((lue) => lue && div.isConnected && dessinerCarte(div), (e) => dire(e, "erreur")); return; }
   const sansForme = (div._carte.lignes || []).map((l) => l.rubrique).filter((c) => c && (!RUBRIQUES_DEMANDEES.has(c) || RUBRIQUES_EN_LECTURE.has(c)));
   if (sansForme.length) { lireLesRubriquesDeLaCarte(div, sansForme); return; }
+  // Ce qui manquait est lu : la carte change de cadre en même temps que de contenu.
+  poserLEtatDeLaCarte(div);
   const places = placesDesCases(div);
   const r = rendueDe(div);
   const rupture = ruptureDuBloc(div);

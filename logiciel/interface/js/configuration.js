@@ -146,6 +146,12 @@ function dessinerConfig() {
   CLE_ACTIVE = null;
   // La fiche de l'Employeur, telle que la route `fiche` la rend, sous « Pour démarrer » : posée quand les deux le sont.
   liste.pose = Promise.all([peindreDemarrage(liste), dessinerFormulaire({})]);
+  // Le menu attend les catégories de l'Employeur la première fois : il se montre entier, et rien n'y descend.
+  if (document.getElementById("menu-categories").childElementCount) return;
+  const menu = document.querySelector(".menu-configuration");
+  const montrer = () => menu.classList.remove("attend");
+  menu.classList.add("attend");
+  liste.pose.then(montrer, montrer);
 }
 
 /* LA TAILLE DU TEXTE (Léandre, 23/12/2026) : un curseur, tout l'écran suit pendant qu'on le glisse ; la page la garde sur ce
