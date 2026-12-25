@@ -146,7 +146,7 @@ function menuDeLaLigne(ancre, copier) {
 /** Un petit menu (`html`, ses boutons), ancré sous `ancre` (au-dessus quand la place manque dessous), refermé par un clic dehors ou Échap. */
 function poserLeMenu(ancre, html) {
   const menu = document.createElement("div");
-  menu.className = "menu-imprevu";
+  menu.className = "menu";
   menu.setAttribute("role", "menu");
   menu.innerHTML = html;
   document.body.appendChild(menu);

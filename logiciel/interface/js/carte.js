@@ -1153,7 +1153,7 @@ async function reduireLaCarte(div, sansBoite = false) {
 
 /** CE QUI S'OUVRE DEPUIS UNE CARTE MAIS VIT HORS D'ELLE dans la page : les boîtes, les menus, les listes, la bulle d'un
  *  « i », le calendrier, une ligne qu'on porte, une image en grand. Un clic là n'est pas à côté de la carte. */
-const HORS_DE_LA_CARTE_MAIS_A_ELLE = ".voile, #voile, #voile-mdp, .liste-ouverte, .menu-ligne, .menu-imprevu, .bulle-du-i, .cal, .flottante, .image-en-grand";
+const HORS_DE_LA_CARTE_MAIS_A_ELLE = ".voile, #voile, #voile-mdp, .liste-ouverte, .menu, .bulle-du-i, .cal, .flottante, .image-en-grand";
 
 /** RÉDUIT TOUTES LES CARTES OUVERTES, une après l'autre. Une modifiée qu'on quitte fait relire le mois : la suivante est
  *  alors celle de même identité qu'il a posée. « Rester » arrête là ; `sansBoite`, les modifiées restent ouvertes et les
@@ -1615,7 +1615,7 @@ document.addEventListener("contextmenu", (ev) => {
   if (!choix.length) return;
   ev.preventDefault();
   const menu = document.createElement("div");
-  menu.className = "menu-ligne";
+  menu.className = "menu menu-ligne";
   menu.setAttribute("role", "menu");
   choix.forEach(([libelle, faire]) => {
     const b = document.createElement("button");

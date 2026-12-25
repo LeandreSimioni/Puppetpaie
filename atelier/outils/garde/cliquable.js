@@ -132,7 +132,7 @@ const PIECES = [
   ["onglet", ".onglets button"],
   ["page du menu", ".menu-configuration > button"],
   ["partie d'une page", "#menu-categories > button"],
-  ["choix d'un menu", ".menu-ligne button, .menu-imprevu button"],
+  ["choix d'un menu", ".menu button"],
   ["lien", ".lien, button.signaler, .montant-vise, a"],
   ["flèche du mois", ".choix-mois-pas"],
   ["nom du mois", ".choix-mois-nom"],
