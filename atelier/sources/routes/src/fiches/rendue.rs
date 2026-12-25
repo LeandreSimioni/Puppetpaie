@@ -284,6 +284,8 @@ pub(crate) struct CaseDeLaFiche<K = CaseDeFiche> {
     libelle: String,
     forme: Forme,
     place: PlaceDeLaCase,
+    /// Vide : aucune, elle ne se rend pas.
+    #[serde(skip_serializing_if = "String::is_empty")]
     aide: String,
     valeur: Option<ValeurDeCase>,
     #[serde(skip_serializing_if = "Option::is_none")]
