@@ -581,6 +581,12 @@ impl CaseDeLaFiche<&'static str> {
         CaseDeLaFiche { choix, obligatoire, admis: champ.forme.admis(), ..CaseDeLaFiche::de_la_boite(champ.nom, champ.libelle, champ.forme, "", None) }
     }
 
+    /// La meme, exigee si le champ de la charge de `route` que sa cle nomme l'est.
+    pub(crate) fn exigee_par(self, route: crate::Route) -> CaseDeLaFiche<&'static str> {
+        let obligatoire = crate::champ_de_la_charge(route, self.cle).is_some_and(|c| c.obligatoire);
+        CaseDeLaFiche { obligatoire, ..self }
+    }
+
     /// La meme case, vide, montrant l'exemple que `exemples` donne sous sa cle.
     pub(crate) fn exemplifiee(self, exemples: &std::collections::BTreeMap<String, String>) -> CaseDeLaFiche<&'static str> {
         CaseDeLaFiche { exemple: exemples.get(self.cle).cloned(), ..self }

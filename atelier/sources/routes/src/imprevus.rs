@@ -593,13 +593,14 @@ pub(crate) struct SaisieDUnImprevu {
 
 impl SaisieDUnImprevu {
     /// La boite titree `titre`, de ces cases, disant `dit`, enregistree par `route` avec la charge que `salarie` et `contrat`
-    /// remplissent deja ; sans geste quand le salarie ne se lit pas (`salarie_illisible`) ou qu'aucun contrat ne couvre
+    /// remplissent deja, et qui exige les siennes ; sans geste quand le salarie ne se lit pas (`salarie_illisible`) ou qu'aucun contrat ne couvre
     /// le jour.
     pub(crate) fn de(titre: String, cases: Vec<CaseDeLaFiche<&'static str>>, dit: Vec<String>, route: Route, salarie: Option<SalarieDesigne>, salarie_illisible: bool, contrat: &ContratDeLaSaisie) -> SaisieDUnImprevu {
         let ne_peut_que_refuser = salarie_illisible || matches!(contrat, ContratDeLaSaisie::Aucun(_));
         let charge = ChargeDeLaSaisie { salarie, contrat: contrat.porte() };
         let enregistrer = (!ne_peut_que_refuser).then(|| EnregistrerLEcran::a_plat(route, charge, ENREGISTRER));
         let encarts = dit.into_iter().map(|x| crate::Encart::de(socle::ecran::EtatDEcran::Information, "", x)).collect();
+        let cases = cases.into_iter().map(|c| c.exigee_par(route)).collect();
         let ecran = crate::ecran::EcranRendu { cases, encarts, enregistrer, se_relit_a_chaque_case: true, ..crate::ecran::EcranRendu::vide() };
         SaisieDUnImprevu { boite: crate::ecran::EcranEnBoite { titre, fermer: "Annuler", se_ferme_apres_un_geste: false, ecran } }
     }

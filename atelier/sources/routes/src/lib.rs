@@ -420,7 +420,7 @@ pub fn case_nommee(route: Route, e: Echec) -> Echec {
 const A_REMPLIR: &str = "à remplir";
 
 /// Le champ `cle` de la charge de `route`, tel que sa fiche le declare.
-fn champ_de_la_charge(route: Route, cle: &str) -> Option<&'static crate::declaration::ChampDuType> {
+pub(crate) fn champ_de_la_charge(route: Route, cle: &str) -> Option<&'static crate::declaration::ChampDuType> {
     let fiche = catalogue::FICHES.iter().copied().find_map(|l: &'static [catalogue::Fiche]| l.iter().find(|f| f.route == route))?;
     fiche.charge.champs.iter().find(|c| c.champ.nom == cle)
 }
