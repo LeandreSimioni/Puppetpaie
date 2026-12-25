@@ -767,8 +767,8 @@ fn livre_sur(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, d: &Demande, p:
     if !sans_pas.is_empty() {
         let uniques: BTreeSet<&String> = sans_pas.iter().collect();
         avert.push(format!(
-            "Prélèvement à la source inconnu pour {} bulletin(s) ({}) : aucun taux DGFiP reçu et le barème de l'année ne porte pas la grille par défaut. La colonne reste vide et le total du PAS ne les compte pas.",
-            sans_pas.len(),
+            "Prélèvement à la source inconnu pour {} ({}) : aucun taux DGFiP reçu et le barème de l'année ne porte pas la grille par défaut. La colonne reste vide et le total du PAS ne les compte pas.",
+            socle::ecran::compte(sans_pas.len(), "bulletin", "bulletins"),
             uniques.into_iter().cloned().collect::<Vec<_>>().join(", ")
         ));
     }

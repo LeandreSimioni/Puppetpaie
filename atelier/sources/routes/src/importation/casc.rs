@@ -468,8 +468,8 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
         corps_casc,
     );
     let mut a_faire = vec![format!(
-        "Faire {} virement(s), un par année, à {} — l'IBAN se lit sur la page employeurs du CASC-SVP ({}) ou dans l'espace Audiens :",
-        annees.len(),
+        "Faire {}, un par année, à {} — l'IBAN se lit sur la page employeurs du CASC-SVP ({}) ou dans l'espace Audiens :",
+        socle::ecran::compte(annees.len(), "virement", "virements"),
         beneficiaire,
         base.page
     )];

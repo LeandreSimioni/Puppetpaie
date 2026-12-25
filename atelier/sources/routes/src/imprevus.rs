@@ -2719,8 +2719,8 @@ fn arret_oublier(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &ChargeA
     let envois = ses_envois(ctx, &Imprevu::Arret(a.clone()))?.len();
     if envois > 0 {
         return Err(refus(format!(
-            "Cet arrêt a déjà été déclaré ({} envoi(s)) : le retirer ici n'annulerait rien auprès des organismes et ferait disparaître la trace de ce qui est parti. Envoyez un annule-et-remplace.",
-            envois
+            "Cet arrêt a déjà été déclaré ({}) : le retirer ici n'annulerait rien auprès des organismes et ferait disparaître la trace de ce qui est parti. Envoyez un annule-et-remplace.",
+            socle::ecran::compte(envois, "envoi", "envois")
         )));
     }
     liste.remove(i);

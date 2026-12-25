@@ -1549,9 +1549,9 @@ pub(crate) fn lignes_du_mois(
             // Le salaire d'un jour ouvrable de la periode : une periode sans jour ouvrable n'a pas de conge a retenir.
             let Some(taux) = (t.part.fraction * t.salaire).par_jour(jours_ouvrables(&t.periode, chomes)?) else {
                 return Err(socle::refus!(
-                    "{} : {} jour(s) ouvrable(s) de congés pris, et sa période du {} au {} n'a aucun jour ouvrable : un congé pris se date dans la période du contrat.",
+                    "{} : {} de congés pris, et sa période du {} au {} n'a aucun jour ouvrable : un congé pris se date dans la période du contrat.",
                     qui(ctx, e),
-                    sans_zero::dit(siens),
+                    en_jours(siens),
                     t.periode.debut().jj_mm_aaaa(),
                     t.periode.fin().jj_mm_aaaa()
                 ));

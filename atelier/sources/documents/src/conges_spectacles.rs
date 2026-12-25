@@ -424,7 +424,7 @@ fn au_31_mars(periode: Periode, dates_travail: &[Jour], cachets: Cachets, jours:
         return Err(erreur(
             Classe::Illisible,
             format!(
-                "Contrat {} à cheval sur le 31 mars : {} cachet(s) et {} jour(s) déclarés pour {} date(s) travaillee(s). La répartition entre les deux périodes de congés serait arbitraire. Scinder le contrat en deux engagements dans le fichier de paie.",
+                "Contrat {} à cheval sur le 31 mars : cachets déclarés {}, jours déclarés {}, dates travaillées {}. La répartition entre les deux périodes de congés serait arbitraire. Scinder le contrat en deux engagements dans le fichier de paie.",
                 nomme(numero),
                 dit(cachets),
                 dit(jours),
@@ -495,7 +495,7 @@ pub fn certificats(paie: &ContratDuCertificat, premier_numero: Option<NumeroDeCe
                     return Err(erreur(
                         Classe::Illisible,
                         format!(
-                            "Contrat {} à cheval sur le 31 mars : {} cachet(s) dans la période du {} au {}, et aucun taux de cachet n'est écrit : le brut de chaque période de congés ne se répartit pas sans lui, et le logiciel ne l'invente pas. Écrire le taux sur la ligne de cachet de l'engagement.",
+                            "Contrat {0} à cheval sur le 31 mars : du {2} au {3}, il compte des cachets ({1}), et aucun taux de cachet n'est écrit : le brut de chaque période de congés ne se répartit pas sans lui, et le logiciel ne l'invente pas. Écrire le taux sur la ligne de cachet de l'engagement.",
                             nomme(e.numero.as_ref()),
                             nb.dit(),
                             periode.debut().jj_mm_aaaa(),
