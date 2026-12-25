@@ -2151,34 +2151,32 @@ pub fn statuts_du_contrat(p: &Paie, idcc: Option<&droit::fiche::Idcc>) -> R<(dro
     // Un stagiaire n'a pas de retraite complementaire (40.003 = 99, ecrit par sa nature) : un metier cadre au catalogue ne lui
     // demande pas « Cadre ou non cadre », il le classe en 40.002.
     let stage = p.engagement.nat()?.stage();
+    // Ce qui manque se remplit la ou le refus se lit.
+    let cle = cle_salarie(p);
+    let de_la_fiche = |case: droit::fiche::CaseSalarie, phrase: String| droit::fiche::CaseARemplir::du_salarie(&cle, &qui_fiche(s, &cle), case).refus(socle::echec::Classe::Manque, phrase);
     let rc = match (droit::emplois::cadre_du_contrat(&s.champs, m.as_ref(), idcc, niveau)?, &m) {
         (Some(rc), _) => rc,
         (None, Some(_)) if stage => Rc::Cadre,
         (None, Some(m)) => {
-            return Err(refus!(
-                "{} : le métier {} ({}) est cadre au catalogue, et la fiche ne dit pas cadre ou non cadre \
-(S21.G00.40.003, « Cadre ou non cadre »). La paie s'est calculée non cadre ; ni l'un ni l'autre ne se devine. Saisir \
-« Cadre ou non cadre » sur la fiche : 01 (cadre, et refaire la paie) ou 04 (non cadre).",
+            return Err(de_la_fiche(droit::fiche::CaseSalarie::StatutCategorielRc, format!(
+                "{} : le métier {} est cadre au catalogue, et sa paie s'est calculée non cadre. Dire « Cadre ou non cadre » sur sa \
+fiche ; cadre, refaire sa paie.",
                 qui_contrat(p),
-                m.code,
                 m.libelle()
-            ))
+            )))
         }
         (None, None) => {
             let aussi = if s.statut_conventionnel.dite().is_none() {
-                ", ni le classement conventionnel (S21.G00.40.002, « Classement conventionnel (DSN) » : 04 cadre, 05 profession \
-intermédiaire, 06 employé, 07 ouvrier)"
+                " et « Classement conventionnel (DSN) »"
             } else {
                 ""
             };
-            return Err(refus!(
-                "{} : la fiche ne dit pas le statut catégoriel de retraite complémentaire (S21.G00.40.003, \
-« Cadre ou non cadre » : 01 cadre, 04 non cadre){}, et {}. Ils ne se devinent pas : choisir le métier dans la liste des \
-métiers, ou saisir « Cadre ou non cadre » et « Classement conventionnel (DSN) » sur la fiche.",
+            return Err(de_la_fiche(droit::fiche::CaseSalarie::StatutCategorielRc, format!(
+                "{} : {}. Le choisir dans la liste des métiers, ou dire « Cadre ou non cadre »{} sur sa fiche.",
                 qui_contrat(p),
-                aussi,
-                metier_dit()
-            ));
+                metier_dit(),
+                aussi
+            )));
         }
     };
     let sc = match s.statut_conventionnel.dite().copied() {
@@ -2194,22 +2192,20 @@ métiers, ou saisir « Cadre ou non cadre » et « Classement conventionnel (DSN
             Some(m) => format!("le métier {} ne le dit pas pour le statut {}", m.code, rc),
             None => metier_dit(),
         };
-        return Err(refus!(
-            "{} : la fiche ne dit pas le classement conventionnel (S21.G00.40.002, « Classement conventionnel (DSN) » : 04 cadre, 05 \
-profession intermédiaire, 06 employé, 07 ouvrier), et {}. Il ne se devine pas : le saisir sur la fiche.",
+        return Err(de_la_fiche(droit::fiche::CaseSalarie::StatutConventionnel, format!(
+            "{} : dire « Classement conventionnel (DSN) » sur sa fiche ({}).",
             qui_contrat(p),
             raison
-        ));
+        )));
     };
     // 08 n'est pas un classement que la fiche porte (`StatutConventionnel`) : un cadre n'y a que 03 ou 04.
     if rc == Rc::Cadre && !stage && !matches!(sc, Sc::Cadre03 | Sc::Cadre04) {
-        return Err(refus!(
-            "{} : cadre (S21.G00.40.003 = 01) et classe {} en S21.G00.40.002. La norme DSN n'admet pour un cadre que 03 \
-(cadre dirigeant), 04 (autres cadres) ou 08 (CCH-11, cahier technique p. 182) : la déclaration serait rejetée. Corriger \
-« Classement conventionnel (DSN) » (04) ou « Cadre ou non cadre » sur la fiche.",
+        return Err(de_la_fiche(droit::fiche::CaseSalarie::StatutConventionnel, format!(
+            "{} : sa fiche le dit cadre, et son classement « {} » n'est pas celui d'un cadre : la DSN serait rejetée. Corriger \
+« Classement conventionnel (DSN) » (04, cadre) ou « Cadre ou non cadre » sur sa fiche.",
             qui_contrat(p),
             sc
-        ));
+        )));
     }
     Ok((sc, rc))
 }
