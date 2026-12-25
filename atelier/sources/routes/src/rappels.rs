@@ -945,8 +945,7 @@ fn dsn_a_venir(st: &Etat, mois: Mois, modele: &ModeleDsn) -> R<Echeance> {
     e.due = false;
     e.mois = Some(mois);
     e.detail = dsn_detail(modele, &echeance)?;
-    let dite = echeance.dite()?;
-    e.date = Some(dite.limite.jour_de_paris());
+    e.date = Some(echeance.limite()?.jour_de_paris());
     e.quand_dit = echeance.phrase();
     Ok(e)
 }
@@ -1336,8 +1335,7 @@ fn rappel_dsn(st: &Etat, le_mois: Mois) -> R<Echeance> {
     // et on le dit.
     let echeance = declarations::echeance_dsn::de_la_compagnie(st.ctx, le_mois)?;
     r.etat = if echeance.passee_au(&st.aujourdhui) { EnRetard } else { AFaire };
-    let dite = echeance.dite()?;
-    r.date = Some(dite.limite.jour_de_paris());
+    r.date = Some(echeance.limite()?.jour_de_paris());
     r.quand_dit = echeance.phrase();
 
     if !engagement::stock::Stock::du_dossier(&st.ctx.racine, &st.ctx.lu.catalogues)?.a_une_saisie(mois)? {

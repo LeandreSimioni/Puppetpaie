@@ -206,7 +206,7 @@ struct OngletDesRubriques {
     /// Ce qu'un geste vient de faire ; l'ecran qu'on lit n'en a pas.
     #[serde(skip_serializing_if = "Option::is_none")]
     phrase: Option<Phrase>,
-    apres: ApresLeGeste,
+    page_ensuite: ApresLeGeste,
     #[serde(flatten)]
     ecran: EcranRendu<ChargeDesRubriques, CodeDeRubrique>,
 }
@@ -297,7 +297,7 @@ fn onglet(ctx: &Contexte, catalogues: &Catalogues, pour: Option<&CodeEmploi>, fa
     let phrase = faite.map(|f| socle::phrase!("{}", f));
     let enregistrer = Some(EnregistrerLEcran::de(Route::RubriquesProposees, ChargeDesRubriques::Pour(PourQui { metier }), PROPOSEES, crate::ENREGISTRER));
     let ecran = EcranRendu { gestes: vec![copier], rangs, cases, disposition: crate::ecran::DispositionDesCases::BlocsReplies { chercher: crate::ecran::CHERCHER }, tableaux: vec![tableau], enregistrer, ..EcranRendu::vide() };
-    Ok(OngletDesRubriques { phrase, apres: ApresLeGeste::PoserLEcran, ecran })
+    Ok(OngletDesRubriques { phrase, page_ensuite: ApresLeGeste::PoserLEcran, ecran })
 }
 
 /// LA SEULE ECRITURE de `config/rubriques-compagnie.json`, la version d'avant gardee. Elle rend le catalogue qui

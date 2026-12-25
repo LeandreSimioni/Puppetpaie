@@ -74,7 +74,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Essayer une fois le compte Google de la sauvegarde.",
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "lie, compte, et ce que la page en montre",
+        rend: "sa pastille, compte_dit (le compte lié, ou ce qui empêche de le lire), bouton",
         acte: Acte::Lit,
         phrase: 0,
         ecran: GESTE,
@@ -1290,9 +1290,11 @@ fn google_etat(ctx: &Contexte) -> R<EtatGoogle> {
     };
     let etat = |compte: Option<String>, verifie: bool, probleme: Option<String>| -> EtatGoogle {
         // Ce que la carte dit du compte lie, son bouton et sa pastille : aucun Drive lie, a faire (la sauvegarde attend) ;
-        // lie et l'autorisation tient, fait ; lie mais l'autorisation ne repond pas, une erreur.
+        // lie et l'autorisation tient, fait ; lie mais l'autorisation ne repond pas, une erreur ; le coffre ferme, comment
+        // l'ouvrir : on ne sait pas si un Drive est lie.
         let (compte_dit, pastille) = match (&compte, verifie, &probleme) {
-            (None, _, _) => (None, Pastille::de(socle::ecran::EtatDEcran::AFaire, "aucun Drive lié")),
+            (None, _, Some(p)) => (Some(p.clone()), Pastille::de(socle::ecran::EtatDEcran::AFaire, "coffre fermé")),
+            (None, _, None) => (None, Pastille::de(socle::ecran::EtatDEcran::AFaire, "aucun Drive lié")),
             (Some(c), true, _) => (Some(c.clone()), Pastille::de(socle::ecran::EtatDEcran::Fait, "lié")),
             (Some(c), false, Some(p)) => (Some(format!("{} : {}", c, p)), Pastille::de(socle::ecran::EtatDEcran::Refuse, "lié, mais")),
             (Some(c), false, None) => (Some(format!("{} : l'autorisation ne répond pas", c)), Pastille::de(socle::ecran::EtatDEcran::Refuse, "lié, mais")),

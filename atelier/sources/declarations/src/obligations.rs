@@ -40,7 +40,9 @@ pub struct LesObligations {
 #[serde(deny_unknown_fields)]
 pub struct DeBase {
     pub libelle: String,
-    pub nait_de: String,
+    /// Des notes du fichier : d'ou elle nait, ses exceptions, ce qui s'infere.
+    #[serde(deserialize_with = "socle::forme::non_lue")]
+    pub nait_de: socle::forme::NonLue,
     pub qui: String,
     pub ou: Option<Ou>,
     pub destinataire: String,
@@ -50,8 +52,10 @@ pub struct DeBase {
     pub delai_sans_subrogation: Option<Delai>,
     pub delai_avec_subrogation: Option<AvecLaMensuelle>,
     pub connaissance_presumee: Option<String>,
-    pub exceptions: Vec<String>,
-    pub inferences: Vec<String>,
+    #[serde(deserialize_with = "socle::forme::non_lue")]
+    pub exceptions: socle::forme::NonLue,
+    #[serde(deserialize_with = "socle::forme::non_lue")]
+    pub inferences: socle::forme::NonLue,
     pub a_avoir: Vec<String>,
     pub note: Option<String>,
     pub suites: Option<Suites>,

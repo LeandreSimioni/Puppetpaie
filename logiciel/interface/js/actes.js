@@ -31,7 +31,7 @@ function ouvrirGeste(action, mois, sur) {
   if (CATALOGUE[action.route].affichage === "boite") return ouvrirLEcranEnBoite(action);
   const m = action.charge.mois || mois;
   // CE QUE L'ACTION FAIT, la route qui la rend le dit (`fait`) : la page suit ce mot.
-  switch (action.fait) {
+  switch (action.page_fait) {
     // La carte du contrat, sur la case où le geste mène (`case`) ; elle s'écrit par `puis`.
     case "aller_a_la_case": return allerALaCase(action.case);
     case "aller_au_mois": return null;   // le mois, déjà ouvert
@@ -199,7 +199,7 @@ async function suivreDepot(quoi, flux, mois) {
       return;
     }
     if (phrases.length) dire(phrases.join(" "), "bleu");
-    if (r.apres !== "attendre") return;
+    if (r.page_ensuite !== "attendre") return;
     await new Promise((ok) => setTimeout(ok, r.relire_ms));
   }
 }

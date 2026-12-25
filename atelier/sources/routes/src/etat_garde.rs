@@ -83,7 +83,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Lire les quatre étapes du mois : DPAE, Contrats, DSN, Documents.",
         charge: &ChargeMois::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "les étapes du mois (DPAE, contrats, DSN, documents) : etat, compte, phrase, échéance et geste de chacune \
+        rend: "les étapes du mois (DPAE, contrats, DSN, documents) : etat, phrase, échéance et geste de chacune \
             ; ou_en_est : le dernier fait et la prochaine étape ; envois : ce qui part en fond, en cours, parti ou \
             échoué",
         acte: Acte::Lit,

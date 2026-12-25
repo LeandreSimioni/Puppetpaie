@@ -252,7 +252,8 @@ async function lireLaCarteOuverte(div) {
   return true;
 }
 
-/** UN « DÉTAIL » QU'ON OUVRE SE LIT : la carte, sa paie et ses « Détail » ouverts (`details`), puis elle se redessine. */
+/** UN « DÉTAIL » QU'ON OUVRE SE LIT : la carte, sa paie et ses « Détail » ouverts (`details`), son état et ses gestes, puis elle se
+ *  redessine. */
 async function lireLesDetails(div) {
   const mois = MOIS_AFFICHE;
   let a;
@@ -263,6 +264,7 @@ async function lireLesDetails(div) {
   const p = a.paies.find((x) => JSON.stringify(x.engagement) === div.dataset.engagement);
   if (!p) return;
   div._paie = p;
+  poserLaCarteRendue(div, a.carte);
   redessinerSousLeCurseur(div);
 }
 
@@ -949,7 +951,7 @@ const LES_GESTES_D_UNE_CARTE = {
   retirer_la_carte: { classe: "retirer-engagement", faire: (div, a) => retirerLaCarte(div, a) },
 };
 /** Le geste de la carte `div` qui fait `fait` ; aucun : elle ne l'offre pas. */
-const gesteDeLaCarte = (div, fait) => (div._gestes || []).find((a) => a.fait === fait);
+const gesteDeLaCarte = (div, fait) => (div._gestes || []).find((a) => a.page_fait === fait);
 
 /** Sous une carte ouverte : son état (`carte` de la route `apercu`) et ses gestes ; validée, ses pièces et
  *  ses versions. */
@@ -961,7 +963,7 @@ function peindreLesEtats(div) {
   // refus de ses états se dit au-dessus d'eux, à la place de ses carrés. Ceux qui saisissent un imprévu se rangent sous un
   // seul bouton, qui les déroule (`menuImprevu`).
   const tous = div._gestes || [];
-  const imprevus = tous.filter((a) => a.fait === "imprevu");
+  const imprevus = tous.filter((a) => a.page_fait === "imprevu");
   const imprevu = imprevus.length ? `<button type="button" class="lien e-imprevu-btn">${echapper(motDe("imprevu"))}</button>` : "";
   // « Avancé » (`titreDeLAvance`) s'ouvre par un geste de cette rangée, à côté des autres ; ses cases viennent au-dessus
   // d'elle.
@@ -970,7 +972,7 @@ function peindreLesEtats(div) {
   // Validé et ouvert : il se réduit d'un clic à côté (`reduireLaCarte`) ;
   // avec un brouillon, « Annuler » et « Modifier l'engagement », en bas.
   const refus = div._refusDeLaCarte ? `<div class="encart erreur">${htmlDuRefus(div._refusDeLaCarte)}</div>` : "";
-  const gestes = tous.map((a, k) => (a.fait === "imprevu" ? "" : unBouton(a, `data-geste-carte="${k}"`, LES_GESTES_D_UNE_CARTE[a.fait]?.classe))).join("");
+  const gestes = tous.map((a, k) => (a.page_fait === "imprevu" ? "" : unBouton(a, `data-geste-carte="${k}"`, LES_GESTES_D_UNE_CARTE[a.page_fait]?.classe))).join("");
   const valide = carteValidee(div);
   // Les pièces parties s'ouvrent par leur carré (`lien`, `bandeauEtats`) : la ligne de la validation ne les redit pas,
   // ni le nom et le spectacle, que les cases de la carte disent.
@@ -980,7 +982,7 @@ function peindreLesEtats(div) {
   brancherRecu(div);
   const sur = (s, f) => { const b = cible.querySelector(s); if (b) b.onclick = (ev) => { ev.preventDefault(); f(ev); }; };
   cible.querySelectorAll("[data-geste-carte]").forEach((b) => {
-    const a = tous[+b.dataset.gesteCarte], x = LES_GESTES_D_UNE_CARTE[a.fait];
+    const a = tous[+b.dataset.gesteCarte], x = LES_GESTES_D_UNE_CARTE[a.page_fait];
     b.onclick = (ev) => { ev.preventDefault(); return x ? x.faire(div, a) : ouvrirGeste(a); };
   });
   sur(".e-imprevu-btn", (ev) => { ev.stopPropagation(); menuImprevu(ev.currentTarget, imprevus, { div }); });

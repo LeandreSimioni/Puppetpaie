@@ -1,5 +1,5 @@
 //! LA FICHE D'UNE ROUTE ET LE CATALOGUE (`moteur routes`). Chaque route porte sa fiche dans la liste `ROUTES` de son
-//! module : le geste qu'elle sert, sa charge et un exemple, ce qu'elle rend, ses refus et quoi corriger, si elle lit,
+//! module : le geste qu'elle sert, sa charge et un exemple, ce qu'elle rend, si elle lit,
 //! ecrit ou engage, si elle est « avancee », et la place des phrases qu'elle rend. La page et le LLM passent par les memes
 //! routes ; le catalogue est leur documentation, tiree du code : celles d'une compagnie et celles de l'installation
 //! (`accueil`). Les routes de l'atelier (l'horloge du banc, la route d'essai qui tombe) n'y sont pas.

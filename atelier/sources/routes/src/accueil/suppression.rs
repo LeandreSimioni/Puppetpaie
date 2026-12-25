@@ -180,12 +180,12 @@ pub struct Suppression {
     supprimee: Option<String>,
     /// Supprimee : la fenetre revient a l'accueil (`rouvrir`).
     #[serde(skip_serializing_if = "Option::is_none")]
-    apres: Option<crate::ecran::ApresLeGeste>,
+    page_ensuite: Option<crate::ecran::ApresLeGeste>,
 }
 
 impl Suppression {
     fn de(nom: String) -> Suppression {
-        Suppression { phrase: Phrase::fixe(""), nom, titre_dit: None, genre: None, demande: None, conservation: None, sauvegarde: None, avertissement: None, supprimee: None, apres: None }
+        Suppression { phrase: Phrase::fixe(""), nom, titre_dit: None, genre: None, demande: None, conservation: None, sauvegarde: None, avertissement: None, supprimee: None, page_ensuite: None }
     }
 }
 
@@ -205,7 +205,7 @@ pub fn route(racine: &Path, charge: ChargeSupprimer, motdepasse: Option<&socle::
     }
     let inst = installation::IdDeCompagnie::installation_de(racine);
     let nom = supprimer(&inst, racine, motdepasse, &Poste::de_ce_poste(), avant)?;
-    Ok(Suppression { phrase: socle::phrase!("{} est supprimée de ce poste.", nom), supprimee: Some(nom.clone()), apres: Some(crate::ecran::ApresLeGeste::Rouvrir), ..Suppression::de(nom) })
+    Ok(Suppression { phrase: socle::phrase!("{} est supprimée de ce poste.", nom), supprimee: Some(nom.clone()), page_ensuite: Some(crate::ecran::ApresLeGeste::Rouvrir), ..Suppression::de(nom) })
 }
 
 /// La preuve d'une suppression reelle : le mot de passe du logiciel, verifie sur le coffre de la compagnie. Vide : le

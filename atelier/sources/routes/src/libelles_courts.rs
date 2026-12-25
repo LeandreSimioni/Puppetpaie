@@ -171,7 +171,7 @@ struct Libelles {
     /// Ce qu'un geste vient de faire ; l'ecran qu'on lit n'en a pas.
     #[serde(skip_serializing_if = "Option::is_none")]
     phrase: Option<Phrase>,
-    apres: ApresLeGeste,
+    page_ensuite: ApresLeGeste,
     #[serde(flatten)]
     ecran: EcranRendu<FormatChoisi, CleDUnLibelle>,
 }
@@ -195,7 +195,7 @@ impl Libelles {
         let enregistrer = (!cases.is_empty()).then(|| crate::ecran::EnregistrerLEcran::de(Route::LibellesCourtsEnregistrer, FormatChoisi { format }, "courts", crate::ENREGISTRER));
         let encart = crate::Encart::de(socle::ecran::EtatDEcran::Information, "", dit.to_string());
         let ecran = EcranRendu { encarts: vec![encart], cases, enregistrer, ..EcranRendu::vide() };
-        Libelles { format, nom, phrase: None, apres: ApresLeGeste::PoserLEcran, ecran }
+        Libelles { format, nom, phrase: None, page_ensuite: ApresLeGeste::PoserLEcran, ecran }
     }
 }
 

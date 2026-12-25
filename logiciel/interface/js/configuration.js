@@ -193,7 +193,7 @@ const cleDeLaLecture = (o) => (o.route === PORTES.fiche ? o.charge.cle || null :
 /* LES GESTES D'UNE FICHE, à côté de son nom ; son geste principal (envoyer la demande qui la fait remplir) reste sous ce qui le dit. */
 function gestesEnTete(form, gestes) {
   const zone = form.querySelector("[data-gestes-ecran]");
-  if (zone && !(gestes || []).some((g) => g.rang === "principal")) form.querySelector(".entete-fiche").append(zone);
+  if (zone && !(gestes || []).some((g) => g.page_rang === "principal")) form.querySelector(".entete-fiche").append(zone);
 }
 
 /* UNE FICHE QUE SA PROPRE ROUTE REND (un modèle de contrat) : son titre et ses gestes en tête, ses cases, « Annuler » et

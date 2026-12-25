@@ -456,7 +456,7 @@ fn geste_du_voir(part: &ChargeSignature, date_tapee: bool) -> GesteDuVoir {
 pub(crate) struct PapierVu {
     phrase: Phrase,
     a_regarder: socle::fichiers::CheminRelatif,
-    apres: crate::ecran::ApresLeGeste,
+    page_ensuite: crate::ecran::ApresLeGeste,
 }
 
 /// `papier-apercu` : LE PAPIER QUI PARTIRAIT, fait a part, par la fabrication du depart (`signature::contrat_a_part`,
@@ -483,7 +483,7 @@ fn papier_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargePa
         _ => return Err(refus("Un seul papier se regarde à la fois : un contrat ou un avenant.")),
     };
     let chemin = documents::sorties_du_mois::SortiesDuMois::rendu(&ctx.racine, &pdf)?;
-    Ok(PapierVu { phrase: socle::phrase!("{} de {}, tel qu'il partirait : rien n'est parti.", socle::texte::majuscule(&quoi), ctx.nomme(&salarie)), a_regarder: chemin, apres: crate::ecran::ApresLeGeste::Garder })
+    Ok(PapierVu { phrase: socle::phrase!("{} de {}, tel qu'il partirait : rien n'est parti.", socle::texte::majuscule(&quoi), ctx.nomme(&salarie)), a_regarder: chemin, page_ensuite: crate::ecran::ApresLeGeste::Garder })
 }
 
 impl ChargeAvenant {

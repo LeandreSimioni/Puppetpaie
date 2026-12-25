@@ -223,7 +223,7 @@ pub(crate) struct DossierRendu {
     #[serde(skip_serializing_if = "Option::is_none")]
     fichier_ecrit: Option<socle::ecran::FichierEcrit>,
     /// L'ecran du dossier, qui se pose a la place de celui ou le geste s'est fait : ce qu'il a fait, puis ses gestes.
-    apres: crate::ecran::ApresLeGeste,
+    page_ensuite: crate::ecran::ApresLeGeste,
     #[serde(flatten)]
     ecran: crate::archives::EcranDuDossier,
 }
@@ -260,7 +260,7 @@ impl DossierRendu {
         let rang = crate::ecran::RangDeLEcran::dit(format!("Dossier — {}", d.periode), lignes);
         let ecran = crate::ecran::EcranRendu { encarts, cases: questions.cases, gestes: questions.gestes, rangs: vec![rang], ..crate::ecran::EcranRendu::vide() };
         Ok(DossierRendu {
-            apres: crate::ecran::ApresLeGeste::PoserLEcran,
+            page_ensuite: crate::ecran::ApresLeGeste::PoserLEcran,
             ecran,
             phrase,
             salaries: d.salaries,

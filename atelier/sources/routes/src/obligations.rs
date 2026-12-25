@@ -18,7 +18,7 @@
 //!   meme page, « obligatoire pour tout arret de travail, quel qu'en soit le motif », « des reception de l'avis d'arret de
 //!   travail », sur net-entreprises (ecran ou EDI) ; CSS L. 331-9 (`.../code-de-la-securite-sociale/xml/L331-9.xml`) pour les
 //!   indemnites du conge de deuil de C. trav. L. 3142-1-1. « Des reception » n'est pas un delai chiffre : la date butoir est
-//!   le jour meme de la connaissance de l'arret, et l'obligation le dit (`inferences`) ;
+//!   le jour meme de la connaissance de l'arret (une inference, notee dans la donnee) ;
 //! - le signalement de fin de contrat (07) : les memes textes, cinq jours ouvres apres la fin ;
 //! - la declaration d'accident du travail ou de trajet (motifs 04 et 06), HORS DSN : CSS L. 441-2 et R. 441-3
 //!   (`.../code-de-la-securite-sociale/xml/R441-3.xml`) : quarante-huit heures, dimanches et jours feries non compris, a
@@ -736,7 +736,7 @@ impl Obligation {
         Ok(self)
     }
 
-    /// « au plus tard le 16/10/2026 à 10:00 » : la date butoir (`butoir`, `butoir_heure`), telle que l'ecran la dit ;
+    /// « au plus tard le 16/10/2026 à 10:00 » : la date butoir (`butoir`), telle que l'ecran la dit ;
     /// `None` sans butoir.
     pub(crate) fn butoir_en_clair(&self) -> Option<String> {
         let fin = self.butoir?;

@@ -1240,7 +1240,7 @@ charge! {
 struct ConseilDuJour {
     #[serde(skip_serializing_if = "Option::is_none")]
     conseil: Option<ConseilVu>,
-    apres: crate::ecran::ApresLeGeste,
+    page_ensuite: crate::ecran::ApresLeGeste,
     #[serde(flatten)]
     ecran: crate::ecran::EcranRendu<ChargeConseilDuJour, droit::fiche::CaseDeFiche>,
 }
@@ -1281,7 +1281,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
                 .into_iter()
                 .collect();
             let ecran = crate::ecran::EcranRendu { encarts, gestes, ..crate::ecran::EcranRendu::vide() };
-            en_json(ConseilDuJour { conseil, apres: crate::ecran::ApresLeGeste::PoserLEcran, ecran })
+            en_json(ConseilDuJour { conseil, page_ensuite: crate::ecran::ApresLeGeste::PoserLEcran, ecran })
         }
         Route::ConseilsSalarie => {
             let ChargeConseilsSalarie { salarie } = charge.lire()?;

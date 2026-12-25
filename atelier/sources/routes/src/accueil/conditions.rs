@@ -96,7 +96,7 @@ impl Dite for ConditionsALire {}
 #[derive(Debug, Serialize)]
 pub(crate) struct Acceptees {
     phrase: Phrase,
-    apres: ApresLeGeste,
+    page_ensuite: ApresLeGeste,
 }
 
 impl Dite for ConditionsAAccepter {}
@@ -335,7 +335,7 @@ pub(crate) fn accepter(inst: &Path) -> R<Acceptees> {
     let parties = c.parties.iter().map(|p| (p.0.clone(), version_de(p))).collect();
     let a = AcceptationDesConditions { version: c.version, parties, jour: crate::fiches::aujourd_hui() };
     disque::ecriture::ecrire_json(&inst.join(FICHIER), &a, 2)?;
-    Ok(Acceptees { phrase: Phrase::fixe("Conditions d'utilisation lues et acceptées."), apres: ApresLeGeste::Rouvrir })
+    Ok(Acceptees { phrase: Phrase::fixe("Conditions d'utilisation lues et acceptées."), page_ensuite: ApresLeGeste::Rouvrir })
 }
 
 #[cfg(test)]

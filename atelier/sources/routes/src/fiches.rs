@@ -814,7 +814,7 @@ pub(crate) const GESTE_DEMANDER_TAUX: &str = "déposer en réel la demande de ta
 struct TauxDemande {
     phrase: Phrase,
     /// La fiche du salarie reste : la phrase dit ce qu'est devenue la demande.
-    apres: crate::ecran::ApresLeGeste,
+    page_ensuite: crate::ecran::ApresLeGeste,
 }
 
 /// `demander-taux` : LE CHEMIN DE LA DPAE, pour un salarie dont la demande de taux n'est pas partie avec elle (ou dont la
@@ -861,7 +861,7 @@ pub(crate) fn demander_taux(escalier: &crate::guichet::Escalier, charge: &Charge
         true => socle::phrase!("Taux de PAS non demandé pour {} : aucune de ses paies n'attend de taux.", qui),
         false => socle::phrase!("{}", dit.join(" ")),
     };
-    en_json(TauxDemande { phrase, apres: crate::ecran::ApresLeGeste::Garder })
+    en_json(TauxDemande { phrase, page_ensuite: crate::ecran::ApresLeGeste::Garder })
 }
 
 // ----------------------------------------------------- fiche-oublier-demande

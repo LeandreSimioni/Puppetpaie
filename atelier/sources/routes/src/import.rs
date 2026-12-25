@@ -1350,7 +1350,7 @@ struct CompteRenduDeLImport {
     #[serde(skip_serializing_if = "Option::is_none")]
     couleur: Option<&'static str>,
     /// La boite de l'apercu se ferme, et le compte rendu se pose sur la page.
-    apres: ApresLeGeste,
+    page_ensuite: ApresLeGeste,
     #[serde(flatten)]
     ecran: EcranDeLImport,
 }
@@ -1459,7 +1459,7 @@ fn le_compte_rendu(ctx: &Contexte, mut ecran: EcranDeLImport, mut lu: Importatio
     ecran.tableaux = tableaux_du_tri(&lu.tri, &mots)?;
     encarts.extend(std::mem::take(&mut ecran.encarts));
     ecran.encarts = encarts;
-    Ok(CompteRenduDeLImport { phrase: lu.phrase, couleur: lu.couleur, apres: ApresLeGeste::PoserSurLaPage, ecran })
+    Ok(CompteRenduDeLImport { phrase: lu.phrase, couleur: lu.couleur, page_ensuite: ApresLeGeste::PoserSurLaPage, ecran })
 }
 
 /// « CORRIGER » UNE FICHE QUE L'IMPORT A CREEE AVEC DES VALEURS FAUSSES (`FicheImportee::a_completer`) : sa boite montre

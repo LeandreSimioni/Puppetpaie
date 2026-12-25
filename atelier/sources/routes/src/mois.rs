@@ -4988,7 +4988,6 @@ pub(crate) struct AideDeLigne {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub(crate) struct AvisVu {
     texte: String,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
     lire: Vec<droit::source::TexteALire>,
 }
 

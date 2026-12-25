@@ -787,14 +787,14 @@ fn questions_d_un_etat(ctx: &Contexte, e: &EtatPropose, c: &ChargeDesEtats, ecra
 /// place de celui ou l'on a choisi, ou dont on a change une case).
 #[derive(Serialize)]
 struct EtatsAExporter {
-    apres: ApresLeGeste,
+    page_ensuite: ApresLeGeste,
     #[serde(flatten)]
     ecran: EcranDesEtats,
 }
 
 /// `exports-periodes` : l'ecran des etats du besoin, et l'etat que `c` ouvre.
 fn exports_periodes(ctx: &Contexte, c: &ChargeDesEtats) -> R<EtatsAExporter> {
-    Ok(EtatsAExporter { apres: ApresLeGeste::PoserLEcran, ecran: ecran_des_etats(ctx, c)? })
+    Ok(EtatsAExporter { page_ensuite: ApresLeGeste::PoserLEcran, ecran: ecran_des_etats(ctx, c)? })
 }
 
 
@@ -898,7 +898,7 @@ pub(crate) struct EtatExporte {
     /// aucun en apercu, ni pour la CASC-SVP (ses fichiers sont plusieurs, et partent par ses etapes).
     #[serde(skip_serializing_if = "Option::is_none")]
     fichier_ecrit: Option<socle::ecran::FichierEcrit>,
-    apres: ApresLeGeste,
+    page_ensuite: ApresLeGeste,
     #[serde(flatten)]
     ecran: EcranDesEtats,
 }
@@ -1105,7 +1105,7 @@ fn exporter(ctx: &Contexte, c: &ChargeExporter, ecrire: bool) -> R<EtatExporte> 
         (true, 1) => socle::phrase!("{} : le fichier est écrit.", titre),
         (true, n) => socle::phrase!("{} : {} fichiers écrits.", titre, n),
     };
-    Ok(EtatExporte { phrase, fichier_ecrit, apres: ApresLeGeste::PoserDessous, ecran })
+    Ok(EtatExporte { phrase, fichier_ecrit, page_ensuite: ApresLeGeste::PoserDessous, ecran })
 }
 
 /// Un export, tel que son module le rend (chaque montant dans sa grandeur) : la regularisation CASC-SVP, le livre de paie,
@@ -1609,7 +1609,7 @@ const SALARIE_DES_DROITS: Affiche = Affiche::new("Salarié");
 #[derive(Serialize)]
 struct Droits {
     mois: Mois,
-    apres: ApresLeGeste,
+    page_ensuite: ApresLeGeste,
     #[serde(flatten)]
     ecran: EcranRendu<DroitsDuMois, droit::fiche::CaseDeFiche>,
 }
@@ -1715,7 +1715,7 @@ fn droits(ctx: &Contexte, c: ChargeDroits) -> R<Droits> {
         "Ce compte ne porte que les engagements de cette compagnie : le relevé de France Travail seul fait foi, et le seuil se compte sur tous les employeurs. Ces totaux sont un plancher."
     };
     ecran.encarts.push(crate::Encart::de(socle::ecran::EtatDEcran::Information, "", encart.to_string()));
-    Ok(Droits { mois, apres: ApresLeGeste::PoserLEcran, ecran })
+    Ok(Droits { mois, page_ensuite: ApresLeGeste::PoserLEcran, ecran })
 }
 
 /// LA DATE DE NAISSANCE MANQUE-T-ELLE AU PLAFOND DE L'ENSEIGNEMENT de l'affiliation `a` ? Il depend de l'age : sans

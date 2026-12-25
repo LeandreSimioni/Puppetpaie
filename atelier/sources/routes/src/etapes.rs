@@ -229,11 +229,12 @@ impl EtatCase {
 
 /// LE GESTE D'UN CLIC, en routes du catalogue, celles que l'ecran et le LLM appellent : son bouton (`Bouton` : la route
 /// qu'il ouvre, un apercu le plus souvent, sa charge en sa forme, ce qu'il dit, son rang), la route de l'acte qui suit, s'il
-/// y en a un (`puis`), et ce que la page en fait (`fait`).
+/// y en a un (`puis`), et ce que la page en fait (`page_fait`).
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct Action {
     #[serde(flatten)]
     clic: Bouton<ChargeDuGeste>,
+    #[serde(rename = "page_fait")]
     fait: CeQueFaitLAction,
     puis: Option<Route>,
     /// La case de la carte ou il mene (`CaseDUneCarte`) ; aucune : il ouvre son ecran.
@@ -241,7 +242,7 @@ pub(crate) struct Action {
     case: Option<CaseDUneCarte>,
 }
 
-/// CE QUE LA PAGE FAIT D'UNE ACTION (`fait`), dit par la route qui la rend : la page suit ce mot, elle ne lit pas le
+/// CE QUE LA PAGE FAIT D'UNE ACTION (`page_fait`), dit par la route qui la rend : la page suit ce mot, elle ne lit pas le
 /// nom de la route ; en ligne de commande, l'action se fait par sa route et sa charge.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]

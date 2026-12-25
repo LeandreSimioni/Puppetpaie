@@ -3,7 +3,7 @@
 //!
 //! L'ENVELOPPE (`enveloppe`) dit la forme de ce qu'une route recoit, rend et refuse : la demande et sa charge
 //! (`Demande`, `Charge`), le rendu (`Rendu`, ecrit depuis une forme `Dite` qui porte sa phrase), le refus (`Refus` : une
-//! classe en mots du logiciel, `socle::echec::Classe`, sa phrase, ce que la fiche dit de corriger, ce qu'il porte a part)
+//! classe en mots du logiciel, `socle::echec::Classe`, sa phrase, ce qu'il porte a part)
 //! et la reponse (`Reponse`). Le JSON ne se touche que la : sous la porte, une route lit sa charge en sa forme et rend la
 //! sienne.
 //!
@@ -26,8 +26,7 @@
 //! 3. ce que la route rend est une structure `serde` qui porte sa phrase et la dit (`impl Dite`) ; la porte en controle les
 //!    phrases (`Rendu::phrases`, `PhrasesRendues`) ;
 //! 4. un refus est un `Echec` dont la classe est un mot du logiciel (`erreur(Classe::Manque, …)`), ce qui n'est pas pour
-//!    l'ecran a part (`socle::echec::APart`, que la reponse rend dans `refus.a_part`) ; la fiche dit quoi corriger pour
-//!    chaque classe qu'elle refuse ;
+//!    l'ecran a part (`socle::echec::APart`, que la reponse rend dans `refus.a_part`) ;
 //! 5. dans `aiguillage`, son bras est `M(m::route)` (`Service::EnUneMarche`).
 //!
 //! Ce que les routes partagent (l'encart, le nom d'un salarie) est ici ; la pastille, `quand` et `compte` sont a

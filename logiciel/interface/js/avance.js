@@ -1809,7 +1809,7 @@ function routesDesGestes(v, noms) {
  *  `rang`) est un bouton principal, un geste second un lien, un geste « secondaire » un bouton secondaire ; celui qui
  *  exige le mot de passe (`demande`) est un envoi (une fictive le dit simulé). */
 function classeDuGeste(g) {
-  const forme = { principal: "primaire", second: "lien", secondaire: "secondaire" }[g.rang];
+  const forme = { principal: "primaire", second: "lien", secondaire: "secondaire" }[g.page_rang];
   return `${forme}${g.demande ? " envoi" : ""}`;
 }
 
@@ -2181,10 +2181,10 @@ async function faireLeGeste(g, entete, apres, bouton) {
       // Des pièces à lire d'abord (`g.lire`) : leurs mots reconnus partent dans la charge.
       if (g.lire) charge = { ...charge, lu_sur_image: await lireLesPieces(g.lire) };
       r = await api(g.route, motdepasse ? { ...charge, motdepasse } : charge);
-      // UN GESTE QUI N'A PAS FINI (`apres` : « attendre », une fictive qui se télécharge) se refait dans le délai que la
+      // UN GESTE QUI N'A PAS FINI (`page_ensuite` : « attendre », une fictive qui se télécharge) se refait dans le délai que la
       // route dit (`relire_ms`), jusqu'à ce qu'il ait fini ; ce qui suit l'avancement (`entete.avance`) le montre.
       let attendu = false;
-      while (r.apres === "attendre") {
+      while (r.page_ensuite === "attendre") {
         attendu = true;
         if (entete.avance) entete.avance(r);
         await new Promise((ok) => setTimeout(ok, r.relire_ms));
@@ -2213,10 +2213,10 @@ async function faireLeGeste(g, entete, apres, bouton) {
     // Annulée le temps de la réponse, elle a pu laisser la place à une autre, qui reste.
     if (boite && bloc.isConnected) fermerBoite();
     // Une compagnie qui s'ouvre se voit : rien ne se dit sur l'écran qu'on quitte. Un fichier écrit a sa boîte, qui le dit.
-    if (r.apres !== "ouvrir" && !r.fichier_ecrit) dire(r.phrase, r.couleur);
-    // La compagnie s'est fermée le temps du geste et revient changée (`apres` : `rouvrir`, routes/src/ecran.rs) : la
+    if (r.page_ensuite !== "ouvrir" && !r.fichier_ecrit) dire(r.phrase, r.couleur);
+    // La compagnie s'est fermée le temps du geste et revient changée (`page_ensuite` : `rouvrir`, routes/src/ecran.rs) : la
     // page la relit entière.
-    if (r.apres === "rouvrir") { window.rouvrirLaPage(); return ENREGISTRE_PUIS_SUITE; }
+    if (r.page_ensuite === "rouvrir") { window.rouvrirLaPage(); return ENREGISTRE_PUIS_SUITE; }
     // Ce qui a répondu (sa route, sa charge) suit la réponse : l'écran qu'elle pose se relit ensuite ainsi.
     await apres(r, { route: g.route, charge });
     rallumer();
@@ -2991,7 +2991,7 @@ function brancherLesTuiles(cible, tuiles, ensuite, ouvrirACote) {
   });
 }
 
-/** LA COMPAGNIE QU'UNE RÉPONSE NOMME S'OUVRE (`apres` : `ouvrir`) : la fenêtre la prend (`choisir`, à l'accueil). */
+/** LA COMPAGNIE QU'UNE RÉPONSE NOMME S'OUVRE (`page_ensuite` : `ouvrir`) : la fenêtre la prend (`choisir`, à l'accueil). */
 async function ouvrirLaCompagnie(x) {
   try {
     const o = await window.pywebview.api.choisir(x.ouvrir);
@@ -3044,7 +3044,7 @@ async function ouvrirLEcranEnBoite(action, { quandEnregistre, lu, aLaPlace, quan
   ouvrirBoite(`<h3 data-titre></h3><div data-ecran></div>`, () => {
     BOITES_OUVERTES.splice(BOITES_OUVERTES.indexOf(posee), 1);
     if (quandFermee) quandFermee(ecrit);
-    if (apres && !posee_dessous && CATALOGUE[action.route].acte === "ecrit") apres({ apres: "relire" });
+    if (apres && !posee_dessous && CATALOGUE[action.route].acte === "ecrit") apres({ page_ensuite: "relire" });
     if (!dessous) return;
     dessous();
     const sous = document.querySelector("#boite [data-ecran]");
@@ -3279,7 +3279,7 @@ function poserLEcranRendu(cible, r, relire) {
   // DES GESTES QUI PRENNENT LES CASES DE L'ÉCRAN (il n'a pas d'« Enregistrer » : l'avenant et sa date d'effet, l'état
   // qu'on exporte) : leurs boutons viennent sous elles, et chacun part avec ce qu'elles disent sous les clés qu'il
   // prend (`de_l_ecran`), sans autre boîte ; ses listes (choisir l'état) restent au-dessus d'elles. Ce qu'un geste rend pour se poser
-  // sous eux (`apres` : `poser_dessous`) va dessous (`data-sous-les-gestes`).
+  // sous eux (`page_ensuite` : `poser_dessous`) va dessous (`data-sous-les-gestes`).
   const prennent = !!r.cases && !g && gestes.some((x) => x.de_l_ecran);
   // Ce que l'écran ouvre à côté de lui (`ouvrir` : une fiche neuve), chacun son bouton, avec ses gestes.
   const ouvrir = r.ouvrir || [];
@@ -3318,7 +3318,7 @@ function poserLEcranRendu(cible, r, relire) {
   const bloc = cible.querySelector("[data-ecran-cases]");
   const boutonEnregistrer = cible.querySelector("[data-enregistrer]");
   const boutonAnnuler = annuler && cible.querySelector("[data-annuler]");
-  // Un geste de l'écran entier ou d'un rang dont la route dit que sa réponse est l'écran (`apres` : `poser_l_ecran`) le
+  // Un geste de l'écran entier ou d'un rang dont la route dit que sa réponse est l'écran (`page_ensuite` : `poser_l_ecran`) le
   // pose ; un autre le relit. L'état de la compagnie, lui, ne se relit qu'à la porte (`appelerMoteur`), après une écriture.
   // Un geste qui a écrit un fichier le propose (`fichier_ecrit`) ; si l'écran reste (`garder`), rien d'autre.
   // Un geste de la route même de l'écran (`lu`) dit comment il se relit ensuite (`dessinerLEcranRendu`).
@@ -3328,14 +3328,14 @@ function poserLEcranRendu(cible, r, relire) {
     // s'ouvre aussitôt.
     if (x.a_regarder) ouvrirEtDire(x.a_regarder, x.phrase);
     if (x.a_imprimer) imprimerLePdf(x.a_imprimer);
-    if (x.apres === "garder") return;
-    if (x.apres === "ouvrir") return ouvrirLaCompagnie(x);
-    if (x.apres === "poser_sur_la_page") return cible.poserDessous ? cible.poserDessous(x) : poserLEcranRendu(cible, x, relire);
-    if (x.apres === "poser_dessous" && sousLesGestes) return poserSousLesGestes(x, lu);
-    if (x.apres === "poser_l_ecran" && lu && cible.lectures && lu.route === cible.routeDeLEcran) cible.lectures[lu.route] = lu.charge;
-    return x.apres === "poser_l_ecran" ? poserLEcranRendu(cible, x, relire) : relire(x);
+    if (x.page_ensuite === "garder") return;
+    if (x.page_ensuite === "ouvrir") return ouvrirLaCompagnie(x);
+    if (x.page_ensuite === "poser_sur_la_page") return cible.poserDessous ? cible.poserDessous(x) : poserLEcranRendu(cible, x, relire);
+    if (x.page_ensuite === "poser_dessous" && sousLesGestes) return poserSousLesGestes(x, lu);
+    if (x.page_ensuite === "poser_l_ecran" && lu && cible.lectures && lu.route === cible.routeDeLEcran) cible.lectures[lu.route] = lu.charge;
+    return x.page_ensuite === "poser_l_ecran" ? poserLEcranRendu(cible, x, relire) : relire(x);
   };
-  // CE QU'UN GESTE POSE SOUS LES GESTES (`apres` : `poser_dessous` : l'état exporté) : son écran, avec ses propres gestes.
+  // CE QU'UN GESTE POSE SOUS LES GESTES (`page_ensuite` : `poser_dessous` : l'état exporté) : son écran, avec ses propres gestes.
   // Il se relit en refaisant la lecture qui l'a rendu (un aperçu) ; ce qu'un acte a écrit ne se refait pas : l'écran
   // entier se relit.
   const poserSousLesGestes = (x, lu) => {
@@ -3497,7 +3497,7 @@ function poserLEcranRendu(cible, r, relire) {
     }
     if (cible.quandEnregistre) { oublierLEcran(bloc); return cible.quandEnregistre(x); }
     dire(x.phrase);
-    if (x.apres === "ouvrir") { await ouvrirLaCompagnie(x); return true; }
+    if (x.page_ensuite === "ouvrir") { await ouvrirLaCompagnie(x); return true; }
     poserLEcranRendu(cible, x, relire);
     return true;
   };

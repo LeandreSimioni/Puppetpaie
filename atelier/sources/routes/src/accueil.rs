@@ -257,7 +257,7 @@ struct Telechargee {
 #[derive(Debug, Serialize)]
 #[serde(untagged)]
 enum SuiteDuTelechargement {
-    Ouvrir { apres: ApresLeGeste, ouvrir: IdDeCompagnie },
+    Ouvrir { page_ensuite: ApresLeGeste, ouvrir: IdDeCompagnie },
     Attendre(Attente),
 }
 
@@ -387,7 +387,7 @@ pub fn route(o: &Options, nom: Route, charge: &Charge) -> R<Rendu> {
             let (dossier, nom) = fictive_du_catalogue(&inst, &c.compagnie)?;
             let a: compagnie::maj::AvancementDesFictives = compagnie::maj::fictive_au_clic(&inst, compagnie::maj::DemandeDeFictive::Venue(dossier), &nom, compagnie::maj::cles_de_l_editeur(), o.au_terminal)?;
             // Finie, elle s'ouvre, comme une tuile.
-            let suite = if a.fini { SuiteDuTelechargement::Ouvrir { apres: ApresLeGeste::Ouvrir, ouvrir: c.compagnie.clone() } } else { SuiteDuTelechargement::en_cours() };
+            let suite = if a.fini { SuiteDuTelechargement::Ouvrir { page_ensuite: ApresLeGeste::Ouvrir, ouvrir: c.compagnie.clone() } } else { SuiteDuTelechargement::en_cours() };
             en_json(Telechargee { suite: Some(suite), avancement: a })
         }
         Route::FermetureSignaler => {
@@ -414,7 +414,7 @@ pub fn route(o: &Options, nom: Route, charge: &Charge) -> R<Rendu> {
 #[derive(Debug, Serialize)]
 struct FermetureSignalee {
     phrase: Phrase,
-    apres: ApresLeGeste,
+    page_ensuite: ApresLeGeste,
 }
 
 impl Dite for FermetureSignalee {
@@ -438,7 +438,7 @@ fn signaler_la_fermeture(inst: &Path, c: &ChargeFermeture) -> R<FermetureSignale
         compagnie::incidents::garder_les_graves(&cie.racine)?;
         Phrase::fixe("Rien n'est parti.")
     };
-    Ok(FermetureSignalee { phrase, apres: ApresLeGeste::Relire })
+    Ok(FermetureSignalee { phrase, page_ensuite: ApresLeGeste::Relire })
 }
 
 /// Les compagnies de l'installation, dans l'ordre des tuiles de l'accueil, et ce que l'accueil en dit.

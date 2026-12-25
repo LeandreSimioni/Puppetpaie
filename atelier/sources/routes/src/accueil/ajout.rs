@@ -59,7 +59,7 @@ charge! {
 #[serde(deny_unknown_fields)]
 pub struct CompagnieQuiSOuvre {
     pub(crate) phrase: Phrase,
-    pub(crate) apres: ApresLeGeste,
+    pub(crate) page_ensuite: ApresLeGeste,
     pub(crate) ouvrir: IdDeCompagnie,
     pub(crate) nom: String,
     #[serde(serialize_with = "socle::fichiers::ecrire_chemin")]
@@ -87,7 +87,7 @@ pub(crate) fn route(inst: &Path, nom: Route, charge: &Charge) -> R<Rendu> {
             } else {
                 socle::phrase!("{} est ajoutée, en compagnie fictive : rien n'en part.", c.nom)
             };
-            en_json(CompagnieQuiSOuvre { phrase, apres: ApresLeGeste::Ouvrir, ouvrir: c.id, nom: c.nom, chemin: c.racine })
+            en_json(CompagnieQuiSOuvre { phrase, page_ensuite: ApresLeGeste::Ouvrir, ouvrir: c.id, nom: c.nom, chemin: c.racine })
         }
         autre => Err(crate::enveloppe::route_inconnue(autre.nom())),
     }
@@ -162,7 +162,7 @@ pub(crate) struct ProvenanceChoisie {
 /// Ce que rend `compagnie-a-ajouter` : l'ecran « Ajouter une compagnie », qui se pose.
 #[derive(Debug, Serialize)]
 struct AAjouter {
-    apres: ApresLeGeste,
+    page_ensuite: ApresLeGeste,
     #[serde(flatten)]
     ecran: EcranRendu<ChargeDeLAccueil, &'static str>,
 }
@@ -197,5 +197,5 @@ fn a_ajouter(inst: &Path, provenance: Option<Provenance>) -> R<AAjouter> {
         }
         Some((_, None)) => ecran.dessous = vec![LectureDessous { route: Route::DriveCompagnies, charge: ChargeDeLAccueil::Rien(crate::SansCharge {}), a_faire: false }],
     }
-    Ok(AAjouter { apres: ApresLeGeste::PoserLEcran, ecran })
+    Ok(AAjouter { page_ensuite: ApresLeGeste::PoserLEcran, ecran })
 }

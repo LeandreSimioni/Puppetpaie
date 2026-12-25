@@ -2164,9 +2164,7 @@ l'échéance reportée.
 Tout ce qui parle de la date limite de dépôt passe par lui : l'état du mois et l'annule-et-remplace
 (`Moteur::limite`), les régularisations, le bilan des mois, l'échéancier, les rappels, le mois
 hors délai, l'horloge des compagnies fictives, et la date butoir d'un **signalement d'arrêt subrogé** (R. 133-14, II :
-avec la DSN du mois de l'événement, donc avec son report). Les routes rendent
-`echeance_depot` (`echeance_dsn` sur une obligation) : `jour`, `heure` (`12:00`), `nominale`, `reportee`, `pourquoi`,
-`phrase`, `veille_annule_et_remplace`, `textes`, `inference`. **Une seule date n'en dépend pas** : la date de paiement
+avec la DSN du mois de l'événement, donc avec son report). Les routes la disent en clair (`quand_dit`). **Une seule date n'en dépend pas** : la date de paiement
 du bloc 20 (`S21.G00.20.011`, `dsn.rs`, `echeance_mois_suivant`) reste le 5 ou le 15 de R. 243-6, qui ne prévoit
 aucun report, et aucun texte déposé ne dit qu'un prélèvement se reporte.
 
@@ -3318,7 +3316,7 @@ fichier de paie : la DSN « néant » passe par l'écriture d'un mois vide),
 `a_produire` (saisi, jamais écrit), `a_deposer` (le fichier DSN, choisi par
 `fichiers_deposables`), `a_corriger` (bilan KO) — et `en_retard` passé
 l'échéance de dépôt (`declarations/src/echeance_dsn.rs` : le 5 ou le 15 du mois suivant,
-reporté au jour ouvré, à midi ; le rappel la rend dans `echeance_depot`). Puis, quand l'année d'avant n'est pas close et a des mois :
+reporté au jour ouvré, à midi ; le rappel la dit). Puis, quand l'année d'avant n'est pas close et a des mois :
 la clôture (seulement si la DSN de décembre est au journal — sinon c'est son
 rappel qui parle), l'export compta (absent, ou plus vieux que la dernière
 saisie de l'année). Ce qui fait taire un rappel, c'est le fait ; jamais un

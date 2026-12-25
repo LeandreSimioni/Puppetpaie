@@ -12,8 +12,12 @@
 
 use socle::ecriture::{json_en_ligne, Arbre};
 
-/// Ou une piece se pose, de quelle largeur et de quel poids, et ce que la page bouge apres un clic : rien de cela ne se lit.
-const MISE_EN_PAGE: [&str; 10] = ["a_droite", "alignement", "alignement_vertical", "apres", "colonne", "discrete", "fait", "largeur", "place", "rang"];
+/// Ou une piece se pose, et de quelle largeur : rien de cela ne se lit. Ce qui ne parle qu'a la page (la forme d'un bouton, ce
+/// qu'elle bouge apres un clic) le dit dans son nom (`POUR_LA_PAGE`).
+const MISE_EN_PAGE: [&str; 7] = ["a_droite", "alignement", "alignement_vertical", "colonne", "discrete", "largeur", "place"];
+
+/// Le debut du nom d'une cle qui ne parle qu'a la page (`page_ensuite`, `page_fait`, `page_rang`).
+const POUR_LA_PAGE: &str = "page_";
 
 /// Ce qu'une rangee dit de son dessin (un titre, un total, une ligne), en plus.
 const DESSIN_D_UNE_RANGEE: [&str; 4] = ["cellules", "cases", "legendes", "sorte"];
@@ -58,11 +62,11 @@ fn seule(v: &Arbre) -> bool {
     !matches!(v, Arbre::Liste(_) | Arbre::Table(_))
 }
 
-/// Une phrase, un nom, un montant se disent d'eux-memes : ils ont un blanc (celui de « 166,75 € » est insecable), ou une
-/// majuscule suivie d'une minuscule. Un code, un jour, un nombre a besoin de sa cle.
+/// Une phrase, un nom se disent d'eux-memes : des lettres et un blanc, ou une majuscule suivie d'une minuscule. Un code, un
+/// jour, un nombre, un montant (« 166,75 € ») a besoin de sa cle.
 fn se_dit(t: &str) -> bool {
     let mut lettres = t.trim().chars();
-    t.trim().contains(char::is_whitespace) || lettres.next().is_some_and(char::is_uppercase) && lettres.next().is_some_and(char::is_lowercase)
+    t.trim().contains(char::is_whitespace) && t.contains(char::is_alphabetic) || lettres.next().is_some_and(char::is_uppercase) && lettres.next().is_some_and(char::is_lowercase)
 }
 
 /// Une valeur seule, en mots.
@@ -88,7 +92,7 @@ fn sous_sa_cle(cle: &str, v: &Arbre) -> String {
 fn se_renvoie(v: &Arbre) -> bool {
     match v {
         Arbre::Table(t) => t.iter().all(|(k, v)| k != "ok" && k != "couleur" && se_renvoie(v)),
-        Arbre::Texte(t) => !se_dit(t),
+        Arbre::Texte(t) => !t.contains(char::is_whitespace) && !se_dit(t),
         Arbre::Liste(l) => l.iter().all(se_renvoie),
         Arbre::Nul | Arbre::Booleen(_) | Arbre::Nombre(_) => true,
     }
@@ -118,11 +122,13 @@ fn a_la_suite(v: &Arbre) -> String {
     }
 }
 
-/// UNE ADRESSE DU LOGICIEL (`/convention?idcc=3090&article=KALIARTI…`) EST UN GESTE : sa route, et sa charge.
+/// L'ADRESSE D'UNE ROUTE (`/convention?idcc=3090&article=KALIARTI…`) EST UN GESTE : la route, et sa charge. Celle d'un fichier
+/// n'en est pas un.
 fn geste_de_l_adresse(adresse: &str) -> Option<String> {
     let (route, charge) = adresse.strip_prefix('/')?.split_once('?')?;
-    let charge = charge.split('&').filter_map(|c| c.split_once('=')).map(|(k, v)| (k.to_string(), Arbre::Texte(v.to_string()))).collect();
-    Some(format!("→ {} {}", route, json_en_ligne(&Arbre::Table(charge))))
+    let route = crate::catalogue::Route::lire(route)?;
+    let charge = charge.split('&').filter_map(|c| c.split_once('=')).map(|(k, v)| (k.to_string(), Arbre::Texte(socle::html::sans_pourcent(v)))).collect();
+    Some(format!("→ {} {}", route.nom(), json_en_ligne(&Arbre::Table(charge))))
 }
 
 /// UN GESTE : son bouton, sa route et sa charge.
@@ -139,7 +145,7 @@ fn choix(t: &Table) -> Option<String> {
     Some(if code == libelle { code } else { format!("{} — {}", code, libelle) })
 }
 
-/// UNE CASE : sa cle, son libelle et sa forme, et ce qu'elle montre (la valeur, et le choix en mots).
+/// UNE CASE : sa cle, son libelle et sa forme, et ce qu'elle montre (la valeur, et le choix en mots) ; « non » est une reponse.
 fn case(t: &Table) -> Option<String> {
     let (cle, libelle, forme) = (la(t, "cle")?, la(t, "libelle")?, la(t, "forme")?);
     let choisi = match la(t, "choix") {
@@ -149,7 +155,8 @@ fn case(t: &Table) -> Option<String> {
         },
         _ => None,
     };
-    let valeur = [la(t, "valeur"), choisi].into_iter().flatten().map(mot).collect::<Vec<_>>().join(" — ");
+    let valeur = t.iter().find(|(k, v)| k == "valeur" && (matches!(v, Arbre::Booleen(_)) || !vide(v))).map(|(_, v)| v);
+    let valeur = [valeur, choisi].into_iter().flatten().map(mot).collect::<Vec<_>>().join(" — ");
     Some(format!("{} ({}, {}) : {}", mot(cle), mot(libelle), mot(forme), if valeur.is_empty() { "vide" } else { &valeur }))
 }
 
@@ -199,13 +206,13 @@ impl Lignes {
         let liste = la(t, "choix").filter(|_| dites.contains(&"valeur")).and_then(|c| match c { Arbre::Table(c) => Some(c), _ => None });
         let portees = t.iter().filter(|(k, _)| k != "choix" || liste.is_none()).chain(liste.into_iter().flatten());
         let (mut dits, mut gestes, mut dessous): (Vec<String>, Vec<&Table>, Vec<(&str, &Arbre)>) = (tete.into_iter().collect(), Vec::new(), Vec::new());
-        for (cle, v) in portees.filter(|(k, v)| !vide(v) && !dites.contains(&k.as_str()) && !MISE_EN_PAGE.contains(&k.as_str())) {
+        for (cle, v) in portees.filter(|(k, v)| !vide(v) && !dites.contains(&k.as_str()) && !MISE_EN_PAGE.contains(&k.as_str()) && !k.starts_with(POUR_LA_PAGE)) {
             let dit = match v {
                 Arbre::Texte(c) if cle == "couleur" => {
                     dits.insert(0, c.clone());
                     continue;
                 }
-                Arbre::Texte(a) if cle == "adresse" => match geste_de_l_adresse(a) { Some(g) => g, None => a.clone() },
+                Arbre::Texte(a) if cle == "adresse" => match geste_de_l_adresse(a) { Some(g) => g, None => sous_sa_cle(cle, v) },
                 Arbre::Liste(l) if l.iter().all(seule) => match l.iter().all(|x| matches!(x, Arbre::Texte(x) if se_dit(x))) {
                     true => l.iter().map(mot).collect::<Vec<_>>().join(" — "),
                     false => format!("{} : {}", cle, l.iter().map(mot).collect::<Vec<_>>().join(", ")),

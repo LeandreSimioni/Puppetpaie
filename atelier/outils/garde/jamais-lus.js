@@ -1,17 +1,17 @@
-/* LES TEXTES QUE LE MOTEUR ENVOIE ET QUE LA PAGE N'EMPLOIE JAMAIS (Léandre, 24/12/2026 : « si c'est pas utile pour
- * l'humain, c'est pas utile pour l'agent »). Ce qu'une route rend est l'écran : un texte que la page reçoit et ne lit
- * jamais n'est vu de personne, et un agent, lui, le lit encore. Il s'ôte du moteur, pas de la page. Cherchés par
- * `tout-cliquer.js`, qui ouvre et clique tout.
- * Le garde n'accuse que ce qui est sûr : un texte que la page n'a pas lu, et dont aucun de ses scripts ne nomme la clé. Une
+/* CE QUE LE MOTEUR ENVOIE ET QUE LA PAGE N'EMPLOIE JAMAIS (Léandre, 25/12/2026 : « si jamais il y a une information du
+ * moteur qui n'est pas pertinente, on l'enlève pour les deux ») : une phrase, un mot, un nombre, une date, un oui ou non.
+ * Ce qu'une route rend est l'écran : ce que la page reçoit et ne lit jamais n'est vu de personne, et un agent, lui, le lit
+ * encore. Il s'ôte du moteur, pas de la page. Cherché par `tout-cliquer.js`, qui ouvre et clique tout.
+ * Le garde n'accuse que ce qui est sûr : une valeur que la page n'a pas lue, et dont aucun de ses scripts ne nomme la clé. Une
  * clé qu'un script nomme se montre peut-être dans un cas que la compagnie de l'essai n'a pas. */
 "use strict";
 
 const fs = require("fs");
 const path = require("path");
 
-/** Dans la page, avant ses scripts : chaque réponse d'une route se note texte par texte (`recus`, sous sa route et sa
- *  place), et chaque texte que la page lit se note au moment où elle le lit (`lus`). Un texte : trois mots au moins. Ce
- *  que porte une charge n'en est pas un : c'est ce que le geste renvoie ; ni les choix d'une liste, qu'on lit en l'ouvrant. Ce que dit un
+/** Dans la page, avant ses scripts : chaque réponse d'une route se note valeur par valeur (`recus`, sous sa route et sa
+ *  place), et chaque valeur que la page lit se note au moment où elle la lit (`lus`). Une valeur vide n'en est pas une. Ce
+ *  que porte une charge non plus : c'est ce que le geste renvoie ; ni les choix d'une liste, qu'on lit en l'ouvrant. Ce que dit un
  *  acte réel (`engage`), que le garde ne clique pas, ne se note pas : sa boîte ne s'ouvre pas. Le relevé passe d'un chargement de la page au suivant. */
 function noterCeQuiSeLit(engage) {
   const CLE = "garde-jamais-lus";
@@ -28,8 +28,8 @@ function noterCeQuiSeLit(engage) {
     (sac[route] = sac[route] || {})[place] = sac[route][place] || texte;
   };
   const recevoir = (route, place, v) => {
-    if (typeof v === "string") { if (/\S\s+\S+\s+\S/.test(v)) noter(garde.recus, route, place, v); return; }
-    if (!v || typeof v !== "object") return;
+    if (v === null || v === undefined || v === "") return;
+    if (typeof v !== "object") { noter(garde.recus, route, place, String(v).slice(0, 80)); return; }
     if (Array.isArray(v)) { v.forEach((x) => recevoir(route, place + "[]", x)); return; }
     if (typeof v.route === "string" && actes.has(v.route)) return;
     for (const k of Object.keys(v)) if (k !== "charge" && k !== "choix") recevoir(route, `${place}.${k}`, v[k]);
@@ -43,7 +43,7 @@ function noterCeQuiSeLit(engage) {
         const x = Reflect.get(o, k, r);
         if (typeof k !== "string" || typeof x === "function") return x;
         const ici = Array.isArray(o) && /^\d+$/.test(k) ? `${place}[]` : `${place}.${k}`;
-        if (typeof x === "string") noter(garde.lus, route, ici, "lu");
+        if (x !== null && typeof x !== "object") noter(garde.lus, route, ici, "lu");
         return suivre(route, ici, x);
       },
     });
@@ -76,12 +76,12 @@ function motsDeLaPage(page) {
   return new Set(code.match(/[\p{L}_$][\p{L}\w$]*/gu));
 }
 
-/** Ce que le relevé de la page dit : une ligne par texte reçu, jamais lu, et dont aucun script ne nomme la clé (`mots`) :
+/** Ce que le relevé de la page dit : une ligne par valeur reçue, jamais lue, et dont aucun script ne nomme la clé (`mots`) :
  *  sa route, sa place dans la réponse, son début. Une table qui se lit par une clé calculée (les aides des cases) n'est
  *  pas accusée : une autre de ses clés que rien ne nomme a été lue. Un relevé vide est une faute : il ne prouve rien.
  *  `montrees` : les routes que la page montre ; le catalogue des routes se lit en ligne de commande. */
 function jamaisLus({ recus, lus }, montrees, mots) {
-  if (!Object.keys(recus).length || !Object.keys(lus).length) return ["le garde des textes jamais lus n'a rien relevé : il ne prouve rien"];
+  if (!Object.keys(recus).length || !Object.keys(lus).length) return ["le garde de ce qui ne se lit jamais n'a rien relevé : il ne prouve rien"];
   const cleDe = (place) => place.replace(/\[\]/g, "").split(".").pop();
   const parent = (place) => place.slice(0, place.lastIndexOf("."));
   const fautes = [];
@@ -90,7 +90,7 @@ function jamaisLus({ recus, lus }, montrees, mots) {
     const lues = lus[route] || {};
     const tables = new Set(Object.keys(lues).filter((p) => !mots.has(cleDe(p))).map(parent));
     for (const [place, texte] of Object.entries(textes)) {
-      if (!lues[place] && !mots.has(cleDe(place)) && !tables.has(parent(place))) fautes.push(`${route}, ${place.slice(1)} : la page reçoit ce texte et ne s'en sert jamais, « ${texte.slice(0, 80)} »`);
+      if (!lues[place] && !mots.has(cleDe(place)) && !tables.has(parent(place))) fautes.push(`${route}, ${place.slice(1)} : la page le reçoit et ne s'en sert jamais, « ${texte} »`);
     }
   }
   return fautes;

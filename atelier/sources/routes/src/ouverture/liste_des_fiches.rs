@@ -102,7 +102,7 @@ type RangDeLaListe<K> = RangDeLEcran<ChargeDeLaListe<K>>;
 /// `ListeDemandee` ; `LueDansLaListe` ; `LigneDeLaFiche`.
 #[derive(Debug, Serialize)]
 pub(crate) struct ListeDesFiches<K: Serialize> {
-    apres: ApresLeGeste,
+    page_ensuite: ApresLeGeste,
     #[serde(flatten)]
     ecran: EcranRendu<ChargeDeLaListe<K>, CaseDeFiche>,
 }
@@ -448,5 +448,5 @@ fn liste<F: SorteListee>(ctx: &Contexte, c: ListeDemandee) -> R<ListeDesFiches<F
     }
     let nouvelle = Bouton::de(format!("+ un {}", F::UN), Route::Fiche, ChargeDeLaListe::Fiche { nom: F::NOM, cle: None }).au_rang(crate::ecran::RangDuGeste::Secondaire);
     let ecran = EcranRendu { encarts, gestes, rangs, archives: des_archives, ouvrir: vec![nouvelle], ..EcranRendu::vide() };
-    Ok(ListeDesFiches { apres: ApresLeGeste::PoserLEcran, ecran })
+    Ok(ListeDesFiches { page_ensuite: ApresLeGeste::PoserLEcran, ecran })
 }

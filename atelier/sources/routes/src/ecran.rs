@@ -19,7 +19,7 @@ use socle::ecriture::ValeurDeCase;
 /// Ce que dit la zone ou l'on depose des fichiers, la meme partout (`.depot`) : l'import, et les pages du site.
 pub(crate) const GLISSER_OU_CLIQUER: &str = "Glissez-les ici, ou cliquez pour les choisir.";
 
-/// CE QUE LA PAGE FAIT DE LA REPONSE D'UN GESTE, dit par la route (`apres`) : la page ne le devine pas a la forme de la
+/// CE QUE LA PAGE FAIT DE LA REPONSE D'UN GESTE, dit par la route (`page_ensuite`) : la page ne le devine pas a la forme de la
 /// reponse, elle suit ce mot ; qui lit la reponse en ligne de commande le lit de meme.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -45,14 +45,14 @@ pub(crate) enum ApresLeGeste {
 
 /// UN GESTE QUI N'A PAS FINI (une fictive qui se telecharge, un depot dont le retour est attendu) : il se refait, avec la
 /// meme charge, dans `relire_ms` ; ce qui suit l'avancement le montre. Il se pose a plat dans la reponse
-/// (`#[serde(flatten)]`) : `apres`, qui dit « attendre », et son delai, toujours ensemble.
+/// (`#[serde(flatten)]`) : `page_ensuite`, qui dit « attendre », et son delai, toujours ensemble.
 #[derive(Debug, Clone, Copy, Serialize)]
 pub(crate) struct Attente {
-    apres: Attendre,
+    page_ensuite: Attendre,
     relire_ms: u64,
 }
 
-/// Le mot d'une attente (`apres`).
+/// Le mot d'une attente (`page_ensuite`).
 #[derive(Debug, Clone, Copy, Serialize)]
 #[serde(rename_all = "snake_case")]
 enum Attendre {
@@ -62,7 +62,7 @@ enum Attendre {
 impl Attente {
     /// Le geste se refait dans `relire_ms`.
     pub(crate) fn dans(relire_ms: u64) -> Attente {
-        Attente { apres: Attendre::Attendre, relire_ms }
+        Attente { page_ensuite: Attendre::Attendre, relire_ms }
     }
 
     /// Dans combien de temps il se refait.
@@ -284,6 +284,7 @@ pub(crate) struct Bouton<C> {
     pub(crate) libelle: Cow<'static, str>,
     pub(crate) route: Route,
     pub(crate) charge: C,
+    #[serde(rename = "page_rang")]
     pub(crate) rang: RangDuGeste,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) titre: Option<Cow<'static, str>>,

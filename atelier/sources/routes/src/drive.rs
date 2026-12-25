@@ -99,7 +99,7 @@ pub const ROUTES: &[Fiche] = &[
 struct SauvegardeFaite {
     phrase: Phrase,
     /// L'ecran ou elle s'est faite reste : sa phrase se dit.
-    apres: crate::ecran::ApresLeGeste,
+    page_ensuite: crate::ecran::ApresLeGeste,
     sauvegarde: Option<compagnie::sauvegarde::Derniere>,
     erreur: Option<String>,
 }
@@ -124,7 +124,7 @@ fn sauvegarde_maintenant(ctx: &droit::contexte::Contexte) -> R<SauvegardeFaite> 
         (true, None) => Phrase::fixe("Aucune sauvegarde faite."),
         (true, Some(d)) => socle::phrase!("Dernière sauvegarde : {}, {} fichiers.", socle::paris::ecrit::saisie::texte(d.quand), d.fichiers),
     };
-    Ok(SauvegardeFaite { phrase, apres: crate::ecran::ApresLeGeste::Garder, sauvegarde: s, erreur: (!erreurs.is_empty()).then(|| erreurs.join(" ")) })
+    Ok(SauvegardeFaite { phrase, page_ensuite: crate::ecran::ApresLeGeste::Garder, sauvegarde: s, erreur: (!erreurs.is_empty()).then(|| erreurs.join(" ")) })
 }
 
 charge! {
@@ -200,7 +200,7 @@ struct MainPrise {
     #[serde(skip_serializing_if = "Option::is_none")]
     ensuite: Option<crate::veille::SauvegardeQuiSuit>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    apres: Option<crate::ecran::ApresLeGeste>,
+    page_ensuite: Option<crate::ecran::ApresLeGeste>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     incidents: Vec<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -209,7 +209,7 @@ struct MainPrise {
 
 impl MainPrise {
     fn dite(phrase: Phrase) -> MainPrise {
-        MainPrise { phrase, ensuite: None, apres: None, incidents: Vec::new(), a_retenter: Vec::new() }
+        MainPrise { phrase, ensuite: None, page_ensuite: None, incidents: Vec::new(), a_retenter: Vec::new() }
     }
 }
 
@@ -438,7 +438,7 @@ fn recuperer_puis_prendre(
     if let Some(r) = reste {
         phrase = format!("{} {}", phrase, r);
     }
-    Ok(MainPrise { apres: Some(crate::ecran::ApresLeGeste::Rouvrir), incidents, ..MainPrise::dite(relu_apres(racine, socle::phrase!("{}", phrase))) })
+    Ok(MainPrise { page_ensuite: Some(crate::ecran::ApresLeGeste::Rouvrir), incidents, ..MainPrise::dite(relu_apres(racine, socle::phrase!("{}", phrase))) })
 }
 
 // ------------------------------------------------------------------ le Drive lu, garde pour la session

@@ -188,7 +188,7 @@ pub(crate) struct CompagniesDuDrive {
 #[derive(Debug, Serialize)]
 pub(crate) struct DriveLie {
     phrase: Phrase,
-    apres: ApresLeGeste,
+    page_ensuite: ApresLeGeste,
     compte: String,
 }
 
@@ -196,7 +196,7 @@ pub(crate) struct DriveLie {
 #[derive(Debug, Serialize)]
 pub(crate) struct DriveOublie {
     phrase: Phrase,
-    apres: ApresLeGeste,
+    page_ensuite: ApresLeGeste,
     efface: bool,
 }
 
@@ -205,7 +205,7 @@ pub(crate) struct DriveOublie {
 #[derive(Debug, Serialize)]
 pub(crate) struct RepriseAbandonnee {
     phrase: Phrase,
-    apres: ApresLeGeste,
+    page_ensuite: ApresLeGeste,
     efface: String,
     reste_cache: bool,
 }
@@ -220,7 +220,7 @@ pub(crate) struct RepriseAbandonnee {
 #[derive(Debug, Serialize)]
 pub(crate) struct Reprise {
     phrase: Phrase,
-    apres: ApresLeGeste,
+    page_ensuite: ApresLeGeste,
     #[serde(flatten)]
     ecran: EcranDeLaReprise,
     id: IdDeCompagnie,
@@ -579,7 +579,7 @@ pub(crate) fn compagnies(inst: &Path) -> R<CompagniesDuDrive> {
 /// tient (`coffre::lier_l_accueil`). Aucun mot de passe : il n'y a pas encore de compagnie, et rien ne part de l'accueil.
 pub(crate) fn lier(inst: &Path) -> R<DriveLie> {
     let compte = crate::coffre::lier_l_accueil(inst)?;
-    Ok(DriveLie { phrase: socle::phrase!("Drive lié : {}.", compte), apres: ApresLeGeste::Relire, compte })
+    Ok(DriveLie { phrase: socle::phrase!("Drive lié : {}.", compte), page_ensuite: ApresLeGeste::Relire, compte })
 }
 
 /// OUBLIER LE COMPTE GOOGLE DE L'ACCUEIL (`drive-oublier`) : son jeton se lache, sans reseau. L'acces accorde cote Google
@@ -591,7 +591,7 @@ pub(crate) fn oublier(inst: &Path) -> R<DriveOublie> {
     } else {
         Phrase::fixe("Aucun compte Google n'était lié à l'accueil : rien n'a changé.")
     };
-    Ok(DriveOublie { phrase, apres: ApresLeGeste::Relire, efface })
+    Ok(DriveOublie { phrase, page_ensuite: ApresLeGeste::Relire, efface })
 }
 
 /// LA COMPAGNIE OU REVIENT LE DOSSIER `vu` : celle de la reprise commencee de ce dossier (`commencee`) ; sinon un dossier
@@ -751,7 +751,7 @@ pub(crate) fn reprendre(inst: &Path, dossier: &IdDrive) -> R<Reprise> {
     };
     Ok(Reprise {
         phrase,
-        apres: ApresLeGeste::PoserLEcran,
+        page_ensuite: ApresLeGeste::PoserLEcran,
         ecran,
         id,
         nom,
@@ -790,7 +790,7 @@ fn arretee(vu: &DossierVu, id: IdDeCompagnie, pourquoi: &str, dit: &str, reprend
     let rang = RangDeLEcran { pastille: Some(Pastille::de(EtatDEcran::EnAttente, "reprise pas finie")), gestes, ..RangDeLEcran::dit(vu.nom.clone(), vec![dit.to_string()]) };
     Reprise {
         phrase: socle::phrase!("La reprise de « {} » ne continue pas : rien n'est écrit.", vu.nom),
-        apres: ApresLeGeste::PoserLEcran,
+        page_ensuite: ApresLeGeste::PoserLEcran,
         ecran: EcranRendu { encarts, rangs: vec![rang], ..EcranRendu::vide() },
         id,
         nom: vu.nom.clone(),
@@ -880,7 +880,7 @@ fn fin_de_reprise(vu: &DossierVu, id: &IdDeCompagnie, nom: &str, au_bout: bool, 
 pub(crate) fn ouvrir(inst: &Path, id: IdDeCompagnie) -> R<super::ajout::CompagnieQuiSOuvre> {
     let racine = compagnie::installation::racine_choisie(inst, &id).map_err(|e| e.reclasser(Classe::Refuse))?;
     let nom = compagnie::installation::nom_de(&racine)?;
-    Ok(super::ajout::CompagnieQuiSOuvre { phrase: socle::phrase!("« {} » s'ouvre.", nom), apres: ApresLeGeste::Ouvrir, ouvrir: id, nom, chemin: racine })
+    Ok(super::ajout::CompagnieQuiSOuvre { phrase: socle::phrase!("« {} » s'ouvre.", nom), page_ensuite: ApresLeGeste::Ouvrir, ouvrir: id, nom, chemin: racine })
 }
 
 /// ABANDONNER UNE REPRISE PAS FINIE (`drive-abandonner`) : le dossier qu'elle remplit sur ce poste, et lui seul (une
@@ -910,5 +910,5 @@ pub(crate) fn abandonner(inst: &Path, reprise: IdDeCompagnie) -> R<RepriseAbando
             socle::phrase!("La reprise de « {} » est abandonnée ; une partie de son dossier résiste, cachée : elle s'efface au prochain lancement.", nom)
         }
     };
-    Ok(RepriseAbandonnee { phrase, apres: ApresLeGeste::Relire, efface: nom, reste_cache: efface == crate::accueil::suppression::Efface::ResteCache })
+    Ok(RepriseAbandonnee { phrase, page_ensuite: ApresLeGeste::Relire, efface: nom, reste_cache: efface == crate::accueil::suppression::Efface::ResteCache })
 }

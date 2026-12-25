@@ -1398,8 +1398,7 @@ impl Serialize for AucunGeste {
 }
 
 /// CE QU'UNE LIGNE NEUVE DE LA RUBRIQUE PREND SUR UNE CARTE (`GesteDeLigne::Ajouter`, `GesteDeLigne::Rubrique`) : la
-/// route le dit (le taux du cachet du mois, le pourcentage que la convention fixe au metier), comme elle le rend sur
-/// la carte (`lignes_neuves`).
+/// route le dit (le taux du cachet du mois, le pourcentage que la convention fixe au metier).
 pub type LignesNeuves<'a> = dyn Fn(&Carte, &droit::catalogue::CodeDeRubrique) -> R<LigneDonnee> + 'a;
 
 /// La ligne `l` (de la carte du salarie `qui`, au `mois`) se compte-t-elle jour par jour (`QuantiteDeLigne::se_compte_par_jour`) ?

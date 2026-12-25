@@ -24,7 +24,7 @@
  *     un mot ou un nombre de ce qu'un clic ouvre, que `moteur route --texte` ne dit pas de la même route (`ceQuiSeTait`) ;
  *   - un texte coupé dans ce qu'une ouverture (une carte, un repli) ou une boîte montre (`coupes.js`) : le garde
  *     « chaque route se clique » ne regarde que ce qui se voit sans rien ouvrir ;
- *   - un texte qu'une route envoie et que la page n'emploie jamais (`jamais-lus.js`) : personne ne le voit, il s'ôte du
+ *   - ce qu'une route envoie et que la page n'emploie jamais (`jamais-lus.js`) : personne ne le voit, il s'ôte du
  *     moteur.
  * Les actes réels (`acte` : `engage`) ne se cliquent jamais.
  *

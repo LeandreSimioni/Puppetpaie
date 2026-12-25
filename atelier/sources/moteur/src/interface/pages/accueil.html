@@ -136,7 +136,7 @@
     barre.setAttribute("aria-valuenow", Math.round(100 * p));
     if (!a.fini) return;
     clearTimeout(attente);
-    if (a.apres === "ouvrir") return;
+    if (a.page_ensuite === "ouvrir") return;
     telechargement.classList.remove("vu");
     await Promise.allSettled(telechargement.getAnimations().map((fondu) => fondu.finished));
     telechargement.hidden = true;

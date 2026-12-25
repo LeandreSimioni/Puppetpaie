@@ -654,7 +654,7 @@ fn au_choix_par_groupe(nature: NatureDeContrat, avenant: bool, insere: impl Fn(&
 /// Ce que rend `modeles-contrat` : la liste, a poser.
 #[derive(Debug, Serialize)]
 struct Modeles {
-    apres: ApresLeGeste,
+    page_ensuite: ApresLeGeste,
     #[serde(flatten)]
     ecran: EcranDesModeles,
 }
@@ -673,7 +673,7 @@ struct FicheDuModele {
 #[derive(Debug, Serialize)]
 struct Fait {
     phrase: Phrase,
-    apres: ApresLeGeste,
+    page_ensuite: ApresLeGeste,
     #[serde(skip_serializing_if = "Option::is_none")]
     modele: Option<SurLeModele>,
 }
@@ -682,7 +682,7 @@ struct Fait {
 #[derive(Debug, Serialize)]
 struct Apercu {
     phrase: Phrase,
-    apres: ApresLeGeste,
+    page_ensuite: ApresLeGeste,
     a_regarder: socle::fichiers::CheminRelatif,
 }
 
@@ -802,7 +802,7 @@ fn modeles(ctx: &Contexte, c: ListeDemandee) -> R<Modeles> {
         i: Some(crate::explication::LeI::de_la_page(droit::page::PageDeLaConfiguration::ModelesContrat)),
         ..EcranRendu::vide()
     };
-    Ok(Modeles { apres: ApresLeGeste::PoserLEcran, ecran })
+    Ok(Modeles { page_ensuite: ApresLeGeste::PoserLEcran, ecran })
 }
 
 /// CE QUI A CHANGE DANS LA BASE depuis la copie d'une partie d'un special (`avant` : la base copiee, `maintenant` :
@@ -994,7 +994,7 @@ fn apercu(ctx: &Contexte, c: ChargeApercu) -> R<Apercu> {
     }
     let dit = format!("{}, {} de {} du {} : l'aperçu est fait, rien n'est parti.", nom, quoi, p.engagement.nom, p.engagement.contrat().debut().jj_mm_aaaa());
     let a_regarder = documents::sorties_du_mois::SortiesDuMois::rendu(&ctx.racine, &chemin)?;
-    Ok(Apercu { phrase: socle::phrase!("{}", dit), apres: ApresLeGeste::Garder, a_regarder })
+    Ok(Apercu { phrase: socle::phrase!("{}", dit), page_ensuite: ApresLeGeste::Garder, a_regarder })
 }
 
 /// L'APERCU D'UN MODELE SANS ENGAGEMENT A Y METTRE : le PDF de la partie `partie` du modele, chaque donnee qu'elle cite
@@ -1040,7 +1040,7 @@ fn apercu_a_trous(ctx: &Contexte, nat: &Nature, nom: &str, s: Option<&Special>, 
     documents::fabrique::ecrire_pdf(&description, &chemin)?;
     let dit = format!("{}, {} : l'aperçu est fait, chaque donnée entre crochets ; rien n'est parti.", nom, quoi);
     let a_regarder = documents::sorties_du_mois::SortiesDuMois::rendu(&ctx.racine, &chemin)?;
-    Ok(Apercu { phrase: socle::phrase!("{}", dit), apres: ApresLeGeste::Garder, a_regarder })
+    Ok(Apercu { phrase: socle::phrase!("{}", dit), page_ensuite: ApresLeGeste::Garder, a_regarder })
 }
 
 /// Le nom d'un special : dit, et qu'aucun autre special (que `sauf`) ne porte, archive ou non.
@@ -1101,7 +1101,7 @@ fn ecrire_modele(ctx: &Contexte, c: ChargeEcrire) -> R<Fait> {
         None => m.speciaux.push(s),
     }
     ecrire(ctx, &m)?;
-    Ok(Fait { phrase: socle::phrase!("{}.", dit), apres: ApresLeGeste::Relire, modele: Some(modele) })
+    Ok(Fait { phrase: socle::phrase!("{}.", dit), page_ensuite: ApresLeGeste::Relire, modele: Some(modele) })
 }
 
 /// ARCHIVER UN MODELE SPECIAL, OU LE DESARCHIVER : `{id, archive}`. Archive, il ne s'offre plus aux engagements ; ceux qui
@@ -1121,7 +1121,7 @@ fn archiver(ctx: &Contexte, c: ChargeArchiver) -> R<Fait> {
         socle::phrase!("{} est désarchivé.", nom)
     };
     ecrire(ctx, &m)?;
-    Ok(Fait { phrase, apres: ApresLeGeste::Relire, modele: Some(SurLeModele::Modele { nature, id: Some(c.id), neuf: false }) })
+    Ok(Fait { phrase, page_ensuite: ApresLeGeste::Relire, modele: Some(SurLeModele::Modele { nature, id: Some(c.id), neuf: false }) })
 }
 
 /// Les engagements dont une carte choisit le special `id` (sa case `modele_contrat`, au premier mois ou a un avenant).
@@ -1164,7 +1164,7 @@ fn supprimer(ctx: &Contexte, c: ChargeId) -> R<Fait> {
         0 => String::new(),
         n => format!(" {} engagement(s) l'avaient choisi ({}) : leur contrat suit désormais le modèle par défaut de sa nature ; un contrat déjà parti garde son texte.", n, qui.join(", ")),
     };
-    Ok(Fait { phrase: socle::phrase!("Modèle « {} » supprimé.{}", nom, suite), apres: ApresLeGeste::Relire, modele: None })
+    Ok(Fait { phrase: socle::phrase!("Modèle « {} » supprimé.{}", nom, suite), page_ensuite: ApresLeGeste::Relire, modele: None })
 }
 
 /// LES MODELES QU'UN ENGAGEMENT DE CETTE NATURE PEUT CHOISIR (sa case `modele_contrat`) : le defaut d'abord (sans id),
