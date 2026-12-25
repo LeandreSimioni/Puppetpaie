@@ -1434,16 +1434,25 @@ fn exercice_clos_dit(ctx: &Contexte, mois: Mois) -> R<Option<String>> {
     }))
 }
 
-/// CE QU'IL FAUT SAVOIR D'UN MOIS QUI PORTE DES PAIES IMPORTEES (`engagement::importe`) : sa DSN est celle de l'ancien
-/// logiciel, et une declaration deja faite ne se regenere pas (regle 4). Un engagement s'y ajoute ; le logiciel dit qu'il
-/// ne le declarera pas, la personne decide. `None` : le mois n'en porte pas.
+/// CE QU'IL FAUT SAVOIR AVANT D'AJOUTER UN ENGAGEMENT A UN MOIS QUI PORTE DES PAIES IMPORTEES (`engagement::importe`) :
+/// quelle DSN le declarera. Celle du mois est de l'ancien logiciel, et ne se regenere pas (regle 4) : deposee, l'engagement
+/// part dans la DSN qui porte les corrections du mois (`import::mois::dsn_de_l_ancien_logiciel`) ; pas importee, le logiciel
+/// ne sait pas si elle est partie. `None` : le mois n'a pas de paie importee.
 fn avis_du_mois_importe(ctx: &Contexte, mois: Mois) -> R<Option<String>> {
-    Ok(engagement::importe::un_verse_en(&ctx.lu, mois)?.then(|| {
-        format!(
-            "La DSN {} vient de votre ancien logiciel, et un mois n'en a qu'une (cahier technique DSN 2026.1, § 1.4.3.2) : \
-             PuppetPaie ne la dépose pas. Un engagement ajouté ici se déclare aussi dans l'ancien logiciel.",
-            socle::texte::de(&mois.libelle(Graphie::Accentuee))
-        )
+    if !engagement::importe::un_verse_en(&ctx.lu, mois)? {
+        return Ok(None);
+    }
+    let du_mois = socle::texte::de(&mois.libelle(Graphie::Accentuee));
+    Ok(Some(match import::mois::dsn_de_l_ancien_logiciel(ctx, mois)? {
+        Some(d) => format!(
+            "La DSN {} est partie de votre ancien logiciel. Un engagement ajouté ici se déclare dans la DSN {} (cahier technique DSN 2026.1, § 2.1.2.1).",
+            du_mois,
+            socle::texte::de(&d.porteur.libelle(Graphie::Accentuee))
+        ),
+        None => format!(
+            "La DSN {} n'est pas importée. Avant d'ajouter un engagement ici, importez-la : un mois n'a qu'une DSN (cahier technique DSN 2026.1, § 1.4.3.2), et celle du logiciel ne déclarerait que lui.",
+            du_mois
+        ),
     }))
 }
 

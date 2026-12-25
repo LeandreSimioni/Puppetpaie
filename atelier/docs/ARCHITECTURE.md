@@ -1035,8 +1035,8 @@ datée, vérifiable**.
   (`BaseEmplois::tenue` tient les deux ensemble) : aucune annexe de l'assurance chômage ne le range. Il déclare
   « 999SPT » (CCH-18, `Metier::code_emploi_ft`, comme sa nature au mois), son statut est technicien (tout ce qui n'est
   pas artiste) ; il n'est jamais le contrat d'un intermittent ni du personnel des Congés Spectacles
-  (`caisse_conges::intermittent`, `personnel_du_spectacle`), et **un CDD d'usage sur lui se refuse au calcul**
-  (`caisse_conges::usage_refuse` : l'accord du 24/06/2008, art. 3.3.1 et annexe C, et la 3090, annexe 1, art. 4.3).
+  (`caisse_conges::intermittent`, `personnel_du_spectacle`), et **un CDD d'usage sur lui se calcule au chômage du droit
+  commun, et se dit** (`caisse_conges::emploi_permanent_en_usage` : l'accord du 24/06/2008, art. 3.3.1 et annexe C, et la 3090, annexe 1, art. 4.3).
   Sa copie (un métier créé) n'a pas de code déclaré, jusqu'à ce que `MetierCree::declarer` lui en donne un.
   **Un métier de la compagnie se crée en copiant un métier** (Léandre, 20/11/2026 : « On copie et on modifie ») :
   `metier-cree` copie un métier du catalogue ou déjà créé, le nomme et dit s'il est cadre ; `metier-modifie` change
@@ -2264,7 +2264,7 @@ qui n'a rien saisi est donc correctement couverte. Elle n'écrit
 l'extension facultative à la tranche 2 conventionnelle (2,32 % pour tous,
 2,62 % pour les cadres — assiette : du plafond à **quatre** plafonds, pas huit,
 d'où la base `t2_conventionnelle`), ou un contrat d'entreprise plus favorable.
-Un contrat **sous** le minimum de branche est refusé : ce n'est pas un choix.
+Un contrat **sous** le minimum de branche se calcule tel qu'il est dit, et la paie le dit (`Pile::sous_un_minimum`).
 
 Et ce qui ne se devine pas se demande : la prévoyance d'un **non cadre**
 s'ouvre après un an d'ancienneté **dans la branche**, pas dans l'entreprise.

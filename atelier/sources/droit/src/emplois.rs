@@ -418,7 +418,7 @@ pub struct FicheDuCatalogue {
     pub emploi: String,
     /// L'annexe de l'assurance chomage dont releve le metier quand il est tenu en contrat d'usage (8 ou 10). Absente :
     /// un EMPLOI PERMANENT DU SPECTACLE, qu'aucune des deux annexes ne nomme (l'ouvreur, le caissier, le serveur de
-    /// cabaret, le charge de diffusion) : il ne se tient pas en CDD d'usage (`caisse_conges::usage_refuse`), ne releve
+    /// cabaret, le charge de diffusion) : un CDD d'usage sur lui se dit (`caisse_conges::emploi_permanent_en_usage`), il ne releve
     /// ni de France Travail Spectacle ni de la caisse des Conges Spectacles, et declare « 999SPT »
     /// (`Metier::code_emploi_ft`). Seul un metier propre au catalogue l'est, sans code voisin (`BaseEmplois::tenue`).
     #[serde(default, with = "annexe_en_nombre::option", skip_serializing_if = "Option::is_none")]

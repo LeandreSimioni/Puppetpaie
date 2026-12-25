@@ -550,6 +550,12 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
     if let Some(clos) = crate::rappels::exercice_clos(ctx, mois.annee())? {
         avertissements.push(avertissement(format!("Vous avez clôturé l'exercice {} le {}.", mois.annee(), clos.le.jour_de_paris().jj_mm_aaaa())));
     }
+    if engagement::importe::un_verse_en(&ctx.lu, mois)? {
+        avertissements.push(avertissement(format!(
+            "Des paies {} viennent de votre ancien logiciel, et cette DSN ne les déclare pas. Si sa DSN est partie, importez-la : un mois n'en a qu'une (cahier technique DSN 2026.1, § 1.4.3.2).",
+            socle::texte::de(&mois.libelle(Graphie::Accentuee))
+        )));
+    }
     if let engagement::taxe_apprentissage::TaxeDuMois::PasEtablie(phrase) = engagement::taxe_apprentissage::MoisExoneresDeTaxe::nouveau(ctx).taxe(mois)? {
         avertissements.push(avertissement(phrase));
     }
