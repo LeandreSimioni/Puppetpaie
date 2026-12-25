@@ -2190,19 +2190,20 @@ async function faireLeGeste(g, entete, apres, bouton) {
       // case que le refus nomme (`cle`) cochée.
       const confirmer = (refusDe(e).a_part || {}).confirmer;
       if (confirmer) {
-        if (boite) fermerBoite();
+        if (boite && bloc.isConnected) fermerBoite();
         const oui = await confirmerLeGeste(confirmer, e);
         if (oui) return faireLeGeste({ ...g, cases: [], phrases: [], charge: { ...charge, ...oui } }, entete, apres, bouton);
         return false;
       }
       // Un refus que l'écran sait reprendre (`entete.refus` rend vrai) ne se dit pas deux fois.
       if (!(entete.refus && entete.refus(e, g))) dire(e, "erreur");
-      if (boite) marquerLaCaseRefusee(document.getElementById("geste-cases"), e);
+      if (boite) marquerLaCaseRefusee(bloc, e);
       return false;
     }
     // Parti en fond : le bandeau dit la suite (`partiEnFond`).
     if (partiEnFond(r)) { rallumer(); return ENREGISTRE_PUIS_SUITE; }
-    if (boite) fermerBoite();
+    // Annulée le temps de la réponse, elle a pu laisser la place à une autre, qui reste.
+    if (boite && bloc.isConnected) fermerBoite();
     // Une compagnie qui s'ouvre se voit : rien ne se dit sur l'écran qu'on quitte. Un fichier écrit a sa boîte, qui le dit.
     if (r.apres !== "ouvrir" && !r.fichier_ecrit) dire(r.phrase, r.couleur);
     // La compagnie s'est fermée le temps du geste et revient changée (`apres` : `rouvrir`, routes/src/ecran.rs) : la
@@ -2246,10 +2247,7 @@ async function faireLeGeste(g, entete, apres, bouton) {
   document.getElementById("geste-ok").onclick = enregistrer;
   // Quitter la boîte d'un clic à côté avec une saisie non enregistrée se demande (`retenirLEcran`) ; « Annuler » la
   // ferme sans rien garder.
-  if (g.cases.length) {
-    retenirLEcran(bloc, { enregistrer });
-    CLIC_DEHORS = async () => { if (await quitterLEcran(document.getElementById("boite"))) fermerBoite(); };
-  }
+  if (g.cases.length) retenirLEcran(bloc, { enregistrer });
 }
 
 /** Le titre de la boîte d'un geste : ce que dit son bouton, sans les « … » qui annonçaient la boîte, puis ce qu'il touche. */
@@ -2304,14 +2302,13 @@ async function corrigerLaFiche(g, entete, apres) {
       return false;
     }
     if (!r) { rallumer(); return false; }
-    fermerBoite();
+    if (bloc.isConnected) fermerBoite();
     dire(r.phrase);
     await apres(r);
     return ENREGISTRE_PUIS_SUITE;
   };
   document.getElementById("geste-ok").onclick = enregistrer;
   retenirLEcran(bloc, { enregistrer });
-  CLIC_DEHORS = async () => { if (await quitterLEcran(document.getElementById("boite"))) fermerBoite(); };
 }
 
 /* ------------------------------------------------ écrire des cases dans une fiche */
@@ -3457,13 +3454,19 @@ function poserLEcranRendu(cible, r, relire) {
   if (zoneGestes) chercherDansLesBlocs(zoneGestes.querySelector("[data-chercher]"), bloc);
   brancherLesCases(bloc);
   // UN ÉCRAN QUI SE RELIT À CHAQUE CASE CHANGÉE (`se_relit_a_chaque_case`) : sa route, avec ce que disent ses cases,
-  // le rend de nouveau ; une réponse dépassée par une case changée depuis ne se pose pas.
+  // le rend de nouveau ; une réponse dépassée par une case changée depuis ne se pose pas. Rien n'en est enregistré : le
+  // quitter le demande encore, contre ce que les cases disaient à l'ouverture.
   if (r.se_relit_a_chaque_case) {
     let tour = 0;
-    bloc.addEventListener("change", () => {
+    bloc.addEventListener("change", async () => {
       const n = ++tour;
+      // Un écran sans geste (rien à enregistrer encore) n'est pas retenu : son départ attend le suivant.
+      const retenu = ECRANS_RETENUS.find((e) => e.bloc === bloc);
+      if (retenu) cible.depart = retenu.depart;
       const saisi = Object.fromEntries(Object.entries(lireLesCases(bloc)).filter(([, v]) => v != null));
-      relire(null, saisi, () => n === tour);
+      if (!await relire(null, saisi, () => n === tour)) return;
+      const relu = ECRANS_RETENUS.find((e) => cible.contains(e.bloc));
+      if (relu && cible.depart) relu.depart = cible.depart;
     });
   }
   if (!g) return;
@@ -3491,8 +3494,8 @@ function poserLEcranRendu(cible, r, relire) {
   };
   // Le bouton se tient pendant que la route répond : un second clic ne refait pas le geste.
   boutonEnregistrer.onclick = async () => {
-    boutonEnregistrer.disabled = true;
-    try { await enregistrer(); } finally { boutonEnregistrer.disabled = false; }
+    const rallumer = occupe(boutonEnregistrer);
+    try { await enregistrer(); } finally { rallumer(); }
   };
   if (boutonAnnuler) boutonAnnuler.onclick = () => { oublierLEcran(bloc); if (enBoite) return fermerBoite(); return cible.refermer ? cible.refermer() : relire(); };
   retenirLEcran(bloc, { enregistrer });

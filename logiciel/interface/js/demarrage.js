@@ -181,7 +181,6 @@ async function montrerLaDemande(geste) {
     ok.onclick = () => redire(saisie());
     // QUITTER SANS ENREGISTRER SE DEMANDE : la case saisie est un écran retenu ; « enregistrer » la redit.
     retenirLEcran(bloc, { enregistrer: () => redire(saisie()) });
-    CLIC_DEHORS = async () => { if (await quitterLEcran(boite)) fermerBoite(); };
   }
 }
 

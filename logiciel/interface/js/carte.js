@@ -1223,10 +1223,8 @@ function quelqueChoseSurLaBoite() {
 /* ÉCHAP FERME CE QUI EST AU-DESSUS, comme un clic à côté : ce qui s'ouvre sur la boîte se ferme lui-même, puis la boîte
  * se quitte (`quitterLaBoite`), puis les cartes ouvertes se réduisent. */
 window.addEventListener("keydown", (ev) => {
-  if (ev.key !== "Escape") return;
-  if (CALENDRIER_OUVERT) fermerLesCalendriers();
-  else if (quelqueChoseSurLaBoite()) return;
-  else if (boiteOuverte()) quitterLaBoite();
+  if (ev.key !== "Escape" || quelqueChoseSurLaBoite()) return;
+  if (boiteOuverte()) quitterLaBoite();
   else if (engagementsALEcran()) reduireLesCartes();
 }, true);
 
