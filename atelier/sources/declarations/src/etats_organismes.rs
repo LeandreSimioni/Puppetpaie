@@ -57,6 +57,31 @@ fn hors_bulletin(an: Annee, idcc: &Idcc) -> R<Result<Option<droit::forme_bareme:
     Ok(droit::contexte::socle_livre_au(&an.premier_jour())?.map(|socle| socle.par_convention.get(idcc).and_then(|c| c.hors_bulletin.clone())))
 }
 
+/// UNE CONTRIBUTION QUE LA CONVENTION FAIT PAYER UNE FOIS L'AN, hors DSN : celle qu'une echeance de l'annee rappelle.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ContributionAnnuelle {
+    FcapSvp,
+    Afdas,
+    Paritarisme,
+}
+
+impl ContributionAnnuelle {
+    /// Les textes de son taux pour la convention `idcc`, sur la masse de l'annee `an` : ceux de la donnee que son etat
+    /// calcule. Aucun : la convention n'en a pas, ou le bareme livre ne couvre pas cette annee.
+    pub fn textes(self, an: Annee, idcc: &Idcc) -> R<Option<Selon>> {
+        let fondements: Vec<Option<droit::source::Fondement>> = match self {
+            ContributionAnnuelle::FcapSvp => droit::bareme::prevoyance::financement(idcc)?.map(|f| f.source).into_iter().collect(),
+            ContributionAnnuelle::Afdas | ContributionAnnuelle::Paritarisme => match hors_bulletin(an, idcc)? {
+                Err(_) | Ok(None) => Vec::new(),
+                Ok(Some(hb)) if self == ContributionAnnuelle::Paritarisme => hb.financement_paritarisme.map(|p| p.source).into_iter().collect(),
+                Ok(Some(hb)) => hb.cpnef_dialogue_social.map(|c| c.source).into_iter().chain(hb.contribution_conventionnelle_permanents.map(|c| c.source)).collect(),
+            },
+        };
+        Ok(fondements.iter().flatten().map(Selon::from).reduce(Selon::avec))
+    }
+}
+
 /// LA LIGNE D'UNE ANNEE QUE LE BAREME LIVRE NE COUVRE PAS ENCORE (`hors_bulletin`) : son annee, sa masse, et, a la place
 /// de ce qui se paie, ce qui lui manque ; les autres annees se rendent.
 fn ligne_sans_valeur(an: Annee, masse: Montant, sans_valeur: droit::contexte::SansValeur) -> Ligne {

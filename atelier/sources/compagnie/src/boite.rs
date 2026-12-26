@@ -238,8 +238,7 @@ struct BaseDesMessageries {
 #[serde(deny_unknown_fields)]
 pub struct MotDePasseDeLaMessagerie {
     pub dit: String,
-    #[serde(rename = "source")]
-    _source: droit::source::Fondement,
+    pub source: droit::source::Fondement,
 }
 
 /// LA SEULE LECTURE de `messageries-base.json`, rangé dans le programme, une fois par processus.

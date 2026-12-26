@@ -566,7 +566,7 @@ pub struct Obligation {
     pub libelle: String,
     pub ou: Option<Ou>,
     destinataire: String,
-    selon: Selon,
+    pub(crate) selon: Selon,
     a_avoir: Vec<String>,
     subrogation: Option<bool>,
     suites: Vec<Suite>,

@@ -153,6 +153,13 @@ impl Echeance {
         ))
     }
 
+    /// Les textes qui fondent son jour et son heure, et son report quand il y en a un.
+    pub fn selon(&self) -> R<droit::avis::Selon> {
+        let textes = droit::avis::textes()?;
+        let jour = droit::avis::Selon::from(&textes.jour_de_la_dsn);
+        Ok(if self.reportee() { jour.avec(&textes.echeance_reportee) } else { jour })
+    }
+
     /// « lundi 16/11/2026 à midi ».
     pub fn phrase(&self) -> String {
         format!("{} {}", lisible(&self.jour), HEURE_LIMITE.dite())

@@ -1631,25 +1631,6 @@
    "citation": "est égal à \"643a\", le \"Code complément PCS-ESE - S21.G00.40.005\" doit être égal à \"C643 - coursier\" ou \"L643 - chauffeurs livreurs\". Dans le cas contraire, ces valeurs sont interdites."
   }
  },
- "duree_d_un_contrat_declaree": {
-  "quoi": "La plus longue durée de travail qu'un contrat déclare pour un mois.",
-  "source": {
-   "sources": [
-    {
-     "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt",
-     "emetteur": "gip_mds",
-     "article": "S21.G00.40.013, CCH-12",
-     "citation": "doivent être inférieures ou égales à « 31.00 »."
-    },
-    {
-     "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt",
-     "emetteur": "gip_mds",
-     "article": "S21.G00.40.013, CCH-13",
-     "citation": "doivent être inférieures ou égales à « 250.00 »."
-    }
-   ]
-  }
- },
  "versements_d_un_salarie": {
   "quoi": "Chaque versement d'un salarié a son numéro.",
   "source": {
@@ -1856,15 +1837,6 @@
    "citation": "que le code civilité (MONSIEUR espace, M espace, MADAME espace, MME espace) n’est pas présent en majuscules ou minuscules aux identités des personnes physiques"
   }
  },
- "ecriture_d_une_adresse": {
-  "quoi": "Comment s'écrit une adresse dans la DSN.",
-  "source": {
-   "fichier": "atelier/reference/norme-dsn/texte/chapitre-4-controles.txt",
-   "emetteur": "gip_mds",
-   "article": "§ 4.4.9",
-   "citation": "Les caractères apostrophe, espace, trait d’union et point ne peuvent être utilisés en début ou en fin de rubrique. Ils doivent être utilisés de manière isolée, sans être précédés ou suivis d’un autre quelconque de ces caractères."
-  }
- },
  "associations_redevables": {
   "quoi": "Les associations doivent la taxe d'apprentissage.",
   "source": {
@@ -1951,6 +1923,39 @@
    "emetteur": "loi",
    "article": "L5212-4",
    "citation": "Toute entreprise qui occupe au moins vingt salariés au moment de sa création dispose, pour se mettre en conformité avec l'obligation d'emploi, d'un délai de cinq ans."
+  }
+ },
+ "jour_de_la_dsn": {
+  "quoi": "Le jour et l'heure où la DSN d'un mois est due.",
+  "source": {
+   "sources": [
+    {
+     "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R243-6.xml",
+     "emetteur": "loi",
+     "legifrance": {
+      "code": "securite-sociale",
+      "article": "R243-6",
+      "id": "LEGIARTI000034668597"
+     },
+     "citation": "1° Le 5 de ce mois pour les employeurs dont l'effectif est d'au moins cinquante salariés et dont la paie est effectuée au cours du même mois que la période de travail ; 2° Le 15 de ce mois dans les autres cas."
+    },
+    {
+     "fichier": "atelier/reference/norme-dsn/texte/chapitre-1-la-norme.txt",
+     "emetteur": "gip_mds",
+     "article": "§ 1.4.2",
+     "citation": "L'heure limite du dépôt de la DSN le jour d'échéance est 12h (midi) en France métropolitaine."
+    }
+   ],
+   "raisonnement": "Le jour et l'heure où la DSN d'un mois est due."
+  }
+ },
+ "conge_paye_non_declare": {
+  "quoi": "Une suspension payée ne se déclare pas, à partir de la norme 2027.",
+  "source": {
+   "fichier": "atelier/reference/norme-dsn/texte-2027/bloc-S21.G00.65.txt",
+   "emetteur": "gip_mds",
+   "article": "S21.G00.65",
+   "citation": "absence à temps plein du salarié sans maintien de sa rémunération normale par son employeur"
   }
  },
  "echeance_reportee": {
@@ -2729,15 +2734,6 @@
    "citation": "En cas de prolongation d'arrêt, il ne faut pas envoyer de nouveau signalement"
   }
  },
- "subrogation_prolongee": {
-  "quoi": "Une subrogation trop courte se corrige par un remplacement.",
-  "source": {
-   "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche1983-prolongation-arret-dates-de-subrogation-20250322.txt",
-   "emetteur": "net_entreprises",
-   "article": "fiche 1983",
-   "citation": "l'employeur doit alors transmettre un nouveau signalement de nature \" arrêt de travail \" de type annule et remplace, dans lequel une nouvelle date de fin de subrogation sera renseignée"
-  }
- },
  "format_d_une_rubrique": {
   "quoi": "Ce qu'une déclaration écrit suit le format de la norme.",
   "source": {
@@ -2921,15 +2917,6 @@
     }
    ],
    "raisonnement": "Une embauche avancée se déclare de nouveau."
-  }
- },
- "correction_mois_par_mois": {
-  "quoi": "Une correction se déclare mois civil par mois civil.",
-  "source": {
-   "fichier": "atelier/reference/norme-dsn/texte/chapitre-2-principes-de-constitution.txt",
-   "emetteur": "gip_mds",
-   "article": "§ 2.2.2.5",
-   "citation": "Les corrections seront valorisées mois civil par mois civil."
   }
  },
  "cdd_rompu_avant_terme": {

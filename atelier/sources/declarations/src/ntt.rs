@@ -107,7 +107,8 @@ pub fn numero(siren: &str, salarie: &FicheSalarie) -> R<Ntt> {
                 "Il manque le sexe de {} : sans numéro de sécurité sociale, la DSN prend un numéro provisoire qui commence par lui.",
                 qui
             ),
-        ));
+        )
+        .selon(&droit::avis::textes()?.numero_provisoire));
     };
     let siren = strip(siren).to_string();
     if siren.chars().count() != 9 || !siren.chars().all(|c| c.is_ascii_digit()) {
@@ -122,7 +123,8 @@ pub fn numero(siren: &str, salarie: &FicheSalarie) -> R<Ntt> {
             "Le numéro provisoire fabriqué pour cette fiche, {}, ne peut pas se déclarer : {}.",
             repr(&v),
             pourquoi
-        ));
+        )
+        .selon(&droit::avis::textes()?.numero_provisoire));
     }
     Ok(Ntt(v))
 }

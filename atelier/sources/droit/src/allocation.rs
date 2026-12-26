@@ -35,9 +35,11 @@ use socle::grandeurs::{Coefficient, Heures, HeuresParUnite, Jours, Montant, Taux
 forme_notee! {
     /// `allocation-intermittents.json`, entier.
     pub struct Allocation {
-        /// Les heures qui ouvrent le droit (art. 3 §1), l'annexe qui s'applique (art. 65 §9), et la paie au-dela des limites
-        /// d'un mois (art. 12 §2) : leurs valeurs sont a `cumul::Constantes`, leurs textes ici.
+        /// Les heures qui ouvrent le droit (art. 3 §1), les arrets qui en allongent la periode (art. 3 §4), l'annexe qui
+        /// s'applique (art. 65 §9), et la paie au-dela des limites d'un mois (art. 12 §2) : leurs valeurs sont a
+        /// `cumul::Constantes`, leurs textes ici.
         pub affiliation: RegleDesAnnexes,
+        pub arrets_qui_allongent: RegleDesAnnexes,
         pub annexe_appliquee: RegleDesAnnexes,
         pub au_dela_des_limites: RegleDesAnnexes,
         pub aj_minimale: AjMinimale,
@@ -225,7 +227,7 @@ impl Allocation {
     /// LES PASSAGES QUI FONDENT LE CALCUL d'une personne : ceux de ses heures, puis, `montant`, ceux de son allocation ; de
     /// deux annexes qui disent la meme regle, celle qui s'applique (`annexe`).
     pub fn passages(&self, annexe: Option<AnnexeChomage>, montant: bool) -> Vec<crate::source::PassageALire> {
-        let des_heures = [&self.affiliation.source, &self.readmission.source, &self.annexe_appliquee.source];
+        let des_heures = [&self.affiliation.source, &self.arrets_qui_allongent.source, &self.readmission.source, &self.annexe_appliquee.source];
         let de_l_annexe = annexe.filter(|_| montant).map(|a| [&self.formule(a).source, &self.activite(a).source]);
         let du_montant = montant.then(|| {
             [

@@ -4993,6 +4993,11 @@ impl AvisVu {
         AvisVu { texte, detail: String::new(), lire: Vec::new() }
     }
 
+    /// Une phrase que les textes de `selon` fondent : le jour d'une echeance.
+    pub(crate) fn fonde(texte: String, selon: &droit::avis::Selon) -> AvisVu {
+        AvisVu { texte, detail: selon.mots(), lire: selon.liens() }
+    }
+
     pub(crate) fn de(a: &engagement::Avis) -> AvisVu {
         AvisVu { texte: a.texte().to_string(), detail: a.detail().to_string(), lire: a.liens().to_vec() }
     }

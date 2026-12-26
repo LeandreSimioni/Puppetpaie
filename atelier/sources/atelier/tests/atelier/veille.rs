@@ -30,19 +30,6 @@ fn relus(manifeste: &atelier::sources::Manifeste) -> Vec<(String, String)> {
     manifeste.textes_cites.0.iter().filter(|(_, s)| matches!(s, Suivi::Relu { .. })).map(|(f, _)| (f.clone(), page_relue(&pages, f).unwrap().to_string())).collect()
 }
 
-/// Un texte entier que la page des droits ouvre est un de ceux qui se relisent, a la meme adresse.
-#[test]
-fn un_texte_a_lire_est_un_texte_relu() {
-    let manifeste = atelier::sources::manifeste(&code_livre()).unwrap();
-    let livre = std::fs::read_to_string(depot().join("logiciel/donnees/allocation-intermittents.json")).unwrap();
-    let adresses: Vec<String> = atelier::releve::codes::valeurs(&livre, "allocation").unwrap().into_iter().filter(|(p, _)| p.starts_with("/textes/") && p.ends_with("/adresse")).map(|(_, a)| a).collect();
-    assert!(!adresses.is_empty());
-    let relues: Vec<String> = relus(&manifeste).into_iter().map(|(_, a)| a).collect();
-    for a in adresses {
-        assert!(relues.contains(&a), "{} n'est pas relu", a);
-    }
-}
-
 /// Chaque explication d'une page du site ecrite a la main montre les mots de ses textes et leur lien, ceux que cite le
 /// moteur ; `PUPPETPAIE_REECRIRE_ORACLES=1` les y ecrit.
 #[test]

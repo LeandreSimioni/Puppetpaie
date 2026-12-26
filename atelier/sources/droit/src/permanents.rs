@@ -664,24 +664,6 @@ forme! {
     }
 }
 
-impl ProprietesDeSuspension {
-    /// Le texte qui fonde ce que le motif dit (`source`) : « article : « citation » », vide sans source.
-    pub fn texte(&self) -> String {
-        self.source
-            .iter()
-            .flat_map(|f| f.sources())
-            .map(|s| {
-                let ou = match s.nom_du_passage() {
-                    Some(nom) => nom,
-                    None => s.texte.nom(),
-                };
-                format!("{} : « {} »", ou, s.citation)
-            })
-            .collect::<Vec<_>>()
-            .join(" ; ")
-    }
-}
-
 const ILLISIBLE: &str = socle::du_logiciel!("Les règles des contrats permanents livrées avec le logiciel ne se lisent pas.");
 
 /// LA SEULE LECTURE DE `permanents-base.json` : sa forme.

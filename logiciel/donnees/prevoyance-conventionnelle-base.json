@@ -68,7 +68,10 @@
         "plafond": 300,
         "quoi": "Le FCAP-SVP : une contribution ANNUELLE de l'entreprise, hors DSN et hors bulletin, collectee en debut d'annee civile par le FCAP-SVP (qui peut la deleguer a un organisme social du spectacle). Tous les employeurs de la convention y sont assujettis. La route `exporter`, état `fcap-svp`, la calcule.",
         "note": "CCN 3090, titre V, articles 5.1 (taux, plancher, plafond), 5.2 (collecte par le FCAP-SVP) et 5.3 (collecte annuelle, tous assujettis). Le texte dit « par an et par entreprise » et « collectée chaque année, en début d'année civile » ; il ne dit pas sur quelle annee de masse. Que ce soit la tranche A de l'annee ecoulee est une INFERENCE, a confirmer sur un appel du FCAP-SVP.",
-        "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157348", "citation": "une contribution de 0,1 % de la tranche A, avec un plancher de 80 € et un plafond de 300 € par an et par entreprise"}
+        "source": {"sources": [
+          {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157348", "citation": "une contribution de 0,1 % de la tranche A, avec un plancher de 80 € et un plafond de 300 € par an et par entreprise"},
+          {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157350", "citation": "La collecte du financement du paritarisme sera effectuée chaque année, en début d'année civile."}
+        ]}
       },
       "annexes": {
         "2": {

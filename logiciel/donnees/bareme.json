@@ -14800,10 +14800,20 @@
           "collecteur": "l'organisme collecteur de la branche, sur son appel, avant le 1er mars",
           "avertissement": "L'appel de l'organisme porte encore 0,07 %, un taux expiré ; le texte en vigueur dit 0,05 %, et 40 € au moins : c'est lui que l'état calcule. Payez ce que l'appel demande, et signalez-le à la branche si l'écart persiste.",
           "source": {
-            "fichier": "atelier/reference/sources/kali-1790-paritarisme-avenant14-et-dialogue-social-20260929.md",
-            "emetteur": "convention",
-            "article": "Avenant n° 14 du 27/04/2001 (etendu 13/12/2001), art. 3 et 5 (KALI)",
-            "citation": "0,05 % de la masse salariale brute totale"
+            "sources": [
+              {
+                "fichier": "atelier/reference/sources/kali-1790-paritarisme-avenant14-et-dialogue-social-20260929.md",
+                "emetteur": "convention",
+                "article": "Avenant n° 14 du 27/04/2001 (etendu 13/12/2001), art. 3 (KALI)",
+                "citation": "0,05 % de la masse salariale brute totale"
+              },
+              {
+                "fichier": "atelier/reference/sources/kali-1790-paritarisme-avenant14-et-dialogue-social-20260929.md",
+                "emetteur": "convention",
+                "article": "Avenant n° 14 du 27/04/2001 (etendu 13/12/2001), art. 5 (KALI)",
+                "citation": "La contribution est acquittée annuellement sur la masse salariale brute totale de l'année civile (1er janvier - 31 décembre) et exigible au plus tard le 1er mars de l'année suivante."
+              }
+            ]
           },
           "note": "Financement du paritarisme de la 1790 (avenant 14, art. 3 et 5) : 0,05 % de la masse salariale brute totale de l'année civile, au moins 40 €, acquitté annuellement, exigible au plus tard le 1er mars ; l'appel de l'organisme porte encore 0,07 %, taux d'avenants expirés.\n`plancher` : 40 EUR est la valeur de 2001 ; le texte l'indexe << sur l'indice du cout de la vie connu au 31 decembre de chaque annee >>. Le montant indexe n'est pas publie dans KALI : 40 EUR est un minimum certain, l'appel de l'organisme fait foi.\nLe texte en vigueur est l'avenant n° 14 (0,05 %, 40 EUR au moins, 1er mars). Les 0,07 % (0,03 paritarisme + 0,04 syndicalisme) viennent des avenants dialogue social n° 57 (2018), 58 (2019) et 65 (2020), a duree determinee et expires (le dernier au 31/12/2023) ; aucun avenant posterieur dans KALI ni dans les BOCC 2023 a 2026 (relu le 29/09/2026). Mais c'est 0,07 % que l'organisme appelle : web-conference Audiens 2024 (APELAC 0,07 %, plancher 40 EUR) et 2026 (0,07 %, << plafonne a T2 Agirc-Arrco >>, portail AGEPRO) ; la branche lance l'appel en mars (echeance au 15/04 en 2026). L'etat calcule le texte, et dit l'appel."
         },

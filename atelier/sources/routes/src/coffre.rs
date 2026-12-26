@@ -1594,6 +1594,7 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
             } else if s.avec_compte {
                 // Ce que la page d'aide de la messagerie dit du mot de passe ; rien si elle n'en dit rien ; pour une
                 // messagerie dont aucune page n'est deposee, ce que la plupart demandent.
+                let textes = messagerie.as_ref().and_then(|m| m.mot_de_passe.as_ref()).map(|p| droit::avis::Selon::from(&p.source).liens());
                 let note = match &messagerie {
                     Some(m) => m.mot_de_passe.as_ref().map(|p| p.dit.clone()),
                     None => Some("Souvent un mot de passe d'application, créé dans le compte de la messagerie, et non celui du compte. Pour Outlook ou Microsoft 365, passer par « Connecter une boîte Microsoft… ».".to_string()),
@@ -1604,7 +1605,7 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
                 };
                 vec![
                     match note {
-                        Some(n) => valeur.aidant(n),
+                        Some(n) => valeur.aidant(n).lisant(textes.into_iter().flatten().collect()),
                         None => valeur,
                     },
                     case!(ChargePoser, compte).valant(&s.compte),

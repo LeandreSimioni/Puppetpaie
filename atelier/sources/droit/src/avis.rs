@@ -687,8 +687,6 @@ pub struct TextesDesAvis {
     pub remunerations_du_signalement: TexteDAvis,
     /// Le complément de code des chauffeurs et des coursiers.
     pub chauffeurs_et_coursiers: TexteDAvis,
-    /// La plus longue durée de travail qu'un contrat déclare pour un mois.
-    pub duree_d_un_contrat_declaree: TexteDAvis,
     /// Chaque versement d'un salarié a son numéro.
     pub versements_d_un_salarie: TexteDAvis,
     /// Une cotisation de prévoyance va à un contrat que la DSN déclare.
@@ -727,8 +725,6 @@ pub struct TextesDesAvis {
     pub ecriture_d_un_nom: TexteDAvis,
     /// Un nom ne porte pas « Monsieur » ni « Madame ».
     pub civilite_dans_un_nom: TexteDAvis,
-    /// Comment s'écrit une adresse dans la DSN.
-    pub ecriture_d_une_adresse: TexteDAvis,
     /// Les associations doivent la taxe d'apprentissage.
     pub associations_redevables: TexteDAvis,
     /// Des alternants plus nombreux exonèrent de la contribution supplémentaire.
@@ -745,6 +741,10 @@ pub struct TextesDesAvis {
     pub trois_ans_sans_action: TexteDAvis,
     /// Une entreprise de vingt salariés a cinq ans pour se mettre en règle.
     pub delai_de_l_obligation: TexteDAvis,
+    /// Le jour et l'heure où la DSN d'un mois est due.
+    pub jour_de_la_dsn: TexteDAvis,
+    /// Une suspension payée ne se déclare pas, à partir de la norme 2027.
+    pub conge_paye_non_declare: TexteDAvis,
     /// Une échéance qui tombe un jour non ouvré est reportée.
     pub echeance_reportee: TexteDAvis,
     /// Une embauche se déclare avant qu'elle commence.
@@ -861,8 +861,6 @@ pub struct TextesDesAvis {
     pub fin_signalee_en_cinq_jours: TexteDAvis,
     /// Un arrêt prolongé ne se signale pas de nouveau.
     pub prolongation_d_un_arret: TexteDAvis,
-    /// Une subrogation trop courte se corrige par un remplacement.
-    pub subrogation_prolongee: TexteDAvis,
     /// Ce qu'une déclaration écrit suit le format de la norme.
     pub format_d_une_rubrique: TexteDAvis,
     /// Un trop versé à l'Urssaf se déduit du versement courant.
@@ -889,8 +887,6 @@ pub struct TextesDesAvis {
     pub embauche_reportee: TexteDAvis,
     /// Une embauche avancée se déclare de nouveau.
     pub embauche_avancee: TexteDAvis,
-    /// Une correction se déclare mois civil par mois civil.
-    pub correction_mois_par_mois: TexteDAvis,
     /// Ce que doit l'employeur qui rompt un CDD avant son terme.
     pub cdd_rompu_avant_terme: TexteDAvis,
     /// Ce que le registre dit d'un stagiaire.

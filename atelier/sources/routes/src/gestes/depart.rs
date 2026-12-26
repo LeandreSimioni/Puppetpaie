@@ -706,6 +706,7 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
                 &Avis::info(dit!("{} en cours, aucun cachet en {} : la DSN le déclare avec un versement à zéro.", contrat, mois.libelle(Graphie::Accentuee)), &textes.contrat_sans_versement),
             );
         }
+        declarations::dsn::suspensions_non_declarees(p, mois)?.iter().for_each(|a| du_mois.avis_de(&qui, a));
         // Le dernier mois d'un contrat paye au mois : la fin du contrat se signale apres cette DSN, un geste a faire.
         if let Some(a_faire) = p.engagement.fin_de_contrat_a_faire()? {
             du_mois.avis_de(&qui, &a_faire);

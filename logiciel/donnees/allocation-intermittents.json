@@ -10,6 +10,15 @@
       ]
     }
   },
+  "arrets_qui_allongent": {
+    "quoi": "Les arrêts hors contrat allongent d'autant la période où se cherchent les heures (`droit::cumul::jours_qui_allongent`).",
+    "source": {
+      "sources": [
+        {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt", "emetteur": "unedic", "article": "3", "annexe": "VIII", "citation": "Les périodes de prise en charge par l'assurance maladie, autres que celles mentionnées au §3 du présent article, situées en dehors du contrat de travail, allongent d'autant la période au cours de laquelle est recherchée la condition d'affiliation"},
+        {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt", "emetteur": "unedic", "article": "3", "annexe": "X", "citation": "Les périodes de prise en charge par l'assurance maladie, autres que celles mentionnées au §3 du présent article, situées en dehors du contrat de travail, allongent d'autant la période au cours de laquelle est recherchée la condition d'affiliation"}
+      ]
+    }
+  },
   "annexe_appliquee": {
     "quoi": "L'annexe qui s'applique à qui a travaillé sous les deux.",
     "source": {

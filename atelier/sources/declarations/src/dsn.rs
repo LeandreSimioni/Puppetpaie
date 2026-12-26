@@ -2462,8 +2462,7 @@ déclaré en S21.G00.40.043 ; il ne se devine pas.",
         Some(reference) => {
             let r = reference.au_centieme_au_pair();
             depasse("quotité de référence", r)?;
-            quotite_de_reference_sans_heures_supplementaires(f, p, &nat, reference.quotite())?;
-            f.add(droit::rubrique!("S21.G00.40.012"), quotite_ecrite(r.quotite()))
+            f.add(droit::rubrique!("S21.G00.40.012"), quotite_ecrite(reference_declaree(f, &nat, r.quotite())?))
         }
         None => return Err(socle::refus!("S21.G00.40.012 : la quotité de référence manque.")),
     }
@@ -2562,7 +2561,9 @@ déclaré en S21.G00.40.043 ; il ne se devine pas.",
         }
     }
     for s in suspensions {
-        suspension_sans_maintien(f, p, s)?;
+        if !suspension_se_declare(f.norme()?, p, s)? {
+            continue;
+        }
         f.add(droit::rubrique!("S21.G00.65.001"), s.motif.clone());
         f.add(droit::rubrique!("S21.G00.65.002"), s.debut.jjmmaaaa());
         f.add(droit::rubrique!("S21.G00.65.003"), s.fin.jjmmaaaa());
@@ -2692,61 +2693,46 @@ fn affilier_aux_mois_regularises(
     Ok(())
 }
 
-/// Bloc S21.G00.65 en norme 2027 : « absence a temps plein du salarie sans maintien de sa remuneration normale par son
-/// employeur » (la regle `bloc_65_sans_maintien_de_remuneration` de la version, texte dans `norme-dsn-base.json`). Le
-/// moteur tire le bloc d'une suspension saisie comme imprevu (`imprevus::suspensions_du_mois`) ; un motif que
-/// `permanents-base.json` dit remunere (637, conge pour evenement familial : C. trav. L. 3142-2) ne retire rien du salaire,
-/// et la norme 2027 en fait une suspension qui ne se declare pas : refus, plutot que de taire un imprevu saisi. Ni le bloc 75
-/// (liste p. 297) ni un autre ne recoit un conge paye : il est dans la remuneration du mois.
-fn suspension_sans_maintien(f: &Fichier, p: &Paie, s: &engagement::imprevus::Suspension) -> R<()> {
-    let Some(texte) = f.norme()?.regle("bloc_65_sans_maintien_de_remuneration")? else { return Ok(()) };
-    let motif = s.motif;
-    let m = engagement::imprevus::proprietes_du_motif(motif, &qui_contrat(p))?;
-    if !m.remunere {
-        return Ok(());
-    }
-    Err(refus!(
-        "{} : suspension au motif {} ({}), du {} au {}, saisie comme imprévu. Ce motif est un congé rémunéré \
-({}). En norme {}, le bloc S21.G00.65 ne déclare qu'une << absence à temps plein du \
-salarié sans maintien de sa rémunération normale par son employeur >> : {} Un congé pour évènement familial se paie (le moteur \
-ne retire rien du salaire) et ne se déclare pas en suspension : retirer l'imprévu ; s'il n'est vraiment pas payé, le motif est à revoir. \
-Rien n'est écrit.",
-        qui_contrat(p),
-        motif,
-        m.libelle,
-        s.debut.iso(),
-        s.fin.iso(),
-        m.texte(),
-        f.norme()?.version,
-        texte
-    ))
+/// UNE SUSPENSION SE DECLARE-T-ELLE (bloc S21.G00.65) dans la version `norme` ? La norme 2027 n'y met que « l'absence a
+/// temps plein du salarie sans maintien de sa remuneration normale par son employeur » (la regle
+/// `bloc_65_sans_maintien_de_remuneration` de la version, `norme-dsn-base.json`) : un motif que `permanents-base.json` dit
+/// remunere (637, conge pour evenement familial : C. trav. L. 3142-2) ne s'y ecrit plus, il est dans la remuneration du
+/// mois. La DSN part sans lui, et le dit (`suspensions_non_declarees`).
+fn suspension_se_declare(norme: &crate::norme::Norme, p: &Paie, s: &engagement::imprevus::Suspension) -> R<bool> {
+    Ok(norme.regle("bloc_65_sans_maintien_de_remuneration")?.is_none() || !engagement::imprevus::proprietes_du_motif(s.motif, &qui_contrat(p))?.remunere)
+}
+
+/// Les suspensions payees de `p` que la DSN de `mois` ne declare pas (`suspension_se_declare`), dites.
+pub fn suspensions_non_declarees(p: &Paie, mois: Mois) -> R<Vec<droit::avis::Avis>> {
+    let norme = crate::norme::de_la_mensuelle(mois)?;
+    let texte = &droit::avis::textes()?.conge_paye_non_declare;
+    p.engagement
+        .suspensions
+        .iter()
+        .filter_map(|s| match suspension_se_declare(&norme, p, s) {
+            Ok(true) => None,
+            Ok(false) => Some(Ok(droit::avis::Avis::info(
+                droit::dit!("Congé payé du {} au {} : rien à déclarer, il est dans la paie du mois.", s.debut.jj_mm_aaaa(), s.fin.jj_mm_aaaa()),
+                texte,
+            ))),
+            Err(e) => Some(Err(e)),
+        })
+        .collect()
 }
 
 /// S21.G00.40.012 en norme 2027 : la quotite de reference « ne doit pas inclure les heures supplementaires
 /// structurelles » (la regle de la version, `Norme::regle`, texte dans `norme-dsn-base.json`). En heures, au-dela de la
 /// duree legale (35 heures par semaine, C. trav. L. 3121-27 : 151,67 h par mois, `quotite_reference_defaut` de la
-/// nature), une heure est une heure supplementaire (L. 3121-28) : une quotite de reference plus haute en inclut, et
-/// refuse. Une duree collective plus courte (32 h) passe. Un contrat d'usage (en jours) n'est pas concerne.
-fn quotite_de_reference_sans_heures_supplementaires(f: &Fichier, p: &Paie, nat: &droit::natures::Nature, reference: droit::natures::QuotiteDuContrat) -> R<()> {
-    let Some(texte) = f.norme()?.regle("quotite_reference_sans_heures_supplementaires")? else { return Ok(()) };
-    let Some(legale) = nat.quotite_reference_defaut().filter(|_| nat.mensuelle()) else { return Ok(()) };
-    let reference = reference.heures("La quotité de référence d'un contrat au mois")?;
-    if reference <= legale {
-        return Ok(());
+/// nature), une heure est une heure supplementaire (L. 3121-28) : une compagnie a 39 h declare la duree legale. Une
+/// duree collective plus courte (32 h) se declare telle quelle. Un contrat d'usage (en jours) n'est pas concerne.
+fn reference_declaree(f: &Fichier, nat: &droit::natures::Nature, reference: droit::natures::QuotiteDuContrat) -> R<droit::natures::QuotiteDuContrat> {
+    if f.norme()?.regle("quotite_reference_sans_heures_supplementaires")?.is_none() {
+        return Ok(reference);
     }
-    let (reference, legale) = (socle::grandeurs::ecrit::sans_zero::dit(reference), socle::grandeurs::ecrit::sans_zero::dit(legale));
-    Err(refus!(
-        "{} : quotité de référence de {} h (S21.G00.40.012, la durée de référence de la fiche Employeur ou de l'engagement), \
-au-dessus de la durée légale ({} h par mois, 35 heures par semaine). En norme {}, elle << ne doit pas inclure les heures \
-supplémentaires structurelles >> : {} Déclarez la durée collective sans les heures supplémentaires (une compagnie à 39 h \
-déclare {} h ; ses quatre heures sont des heures supplémentaires, payées comme telles). Rien n'est écrit.",
-        qui_contrat(p),
-        reference,
-        legale,
-        f.norme()?.version,
-        texte,
-        legale
-    ))
+    Ok(match (nat.quotite_reference_defaut().filter(|_| nat.mensuelle()), reference) {
+        (Some(legale), droit::natures::QuotiteDuContrat::Heures(h)) if h > legale => droit::natures::QuotiteDuContrat::Heures(legale),
+        _ => reference,
+    })
 }
 
 /// S21.G00.40.084, « Application de la proratisation du Plafond de Securite Sociale a hauteur de la quotite de
