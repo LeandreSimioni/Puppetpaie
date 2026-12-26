@@ -21,6 +21,7 @@ mod contrat_a_cheval;
 mod homonymes;
 mod case_de_depot;
 mod notification_atmp;
+mod service_civique;
 mod net_a_virer;
 mod duree_du_travail;
 mod arret_prolonge;

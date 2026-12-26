@@ -3173,6 +3173,7 @@ impl CaseEntreprise {
             | C::Signataire
             | C::DeclarantDsn
             | C::Banque
+            | C::ServicesCiviques
             | C::ModeleBulletin => R::UnEcrit,
             // Le SIREN : la paie d'un autre etablissement (`bareme::fiche_de_l_etablissement`) ; la commune, sous ses deux formes :
             // le versement mobilite (`contexte`, `versement_mobilite_du_siege`).
@@ -4327,6 +4328,20 @@ impl Etablissement {
 }
 
 cases! {
+    /// UN VOLONTAIRE EN SERVICE CIVIQUE que la compagnie accueille : ni salarie, ni paie, ni declaration. Le registre du
+    /// personnel l'inscrit (C. trav. L. 1221-13), et l'etat des virements lui vire sa prestation (`droit::service_civique`).
+    pub struct ServiceCivique, cles CaseServiceCivique {
+        Prenom(String) = "prenom" => prenom,
+        Nom(String) = "nom" => nom,
+        Debut(Jour) = "debut" => debut,
+        Fin(Jour) = "fin" => fin,
+        Iban(Iban) = "iban" => iban,
+        /// La compagnie la lui sert en nature (repas, transport, logement) : rien ne se vire.
+        EnNature(bool) = "en_nature" => en_nature,
+    }
+}
+
+cases! {
     pub struct Signataire, cles CaseSignataire, parties separees {
         PrenomAffichage(String) = "prenom_affichage" => prenom_affichage,
         NomAffichage(String) = "nom_affichage" => nom_affichage,
@@ -4495,6 +4510,7 @@ fiche! {
         TaxeApprentissageMotifNonAssujettissement(MotifNonAssujettissement) = "taxe_apprentissage_motif_non_assujettissement" => taxe_apprentissage_motif_non_assujettissement,
         TauxAtmp(TauxAtmp) = "taux_atmp" => taux_atmp,
         Etablissements(Vec<Etablissement>) = "etablissements" => etablissements,
+        ServicesCiviques(Vec<ServiceCivique>) = "services_civiques" => services_civiques,
         Signataire(Signataire) = "signataire" => signataire,
         DeclarantDsn(DeclarantDsn) = "declarant_dsn" => declarant_dsn,
         Declarant(Declarant) = "declarant" => declarant,
@@ -4839,6 +4855,11 @@ impl ChampsEntreprise {
     /// Le NIC du siege, tel que la fiche le dit.
     pub fn nic_principal(&self) -> Option<&Nic> {
         self.nic.dite()
+    }
+
+    /// Les volontaires en service civique que la compagnie accueille ou a accueillis.
+    pub fn services_civiques(&self) -> impl Iterator<Item = &ServiceCivique> {
+        self.services_civiques.dite().into_iter().flatten()
     }
 
     /// Les etablissements autres que le siege.

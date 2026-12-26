@@ -5661,8 +5661,8 @@ pub(crate) struct Apercu {
     total_net_dit: &'static str,
     total_cout_dit: &'static str,
     par_salarie: Vec<ParSalarie>,
-    /// Les gestes du mois, sous ses nombres : « Préparer les virements » (`archives::geste_des_virements`), des qu'un
-    /// engagement du mois est valide ; aucun sinon.
+    /// Les gestes du mois, sous ses nombres : « Préparer les virements » (`archives::geste_des_virements`), des qu'il y a
+    /// un virement a faire ; aucun sinon.
     gestes: Vec<crate::imprevus::GesteDeRoute<crate::archives::ChargeDesVirements>>,
 }
 
@@ -5718,9 +5718,14 @@ fn apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, rendue
             return Err(c.refus.clone());
         }
     }
-    // Ce qui n'est pas valide ne se paie pas : les virements se preparent des qu'un engagement du mois l'est.
+    // Ce qui n'est pas valide ne se paie pas : les virements se preparent des qu'un engagement du mois l'est, ou qu'un
+    // service civique recoit sa prestation.
+    let mut un_service_civique = false;
+    for s in ctx.entreprise.services_civiques() {
+        un_service_civique |= matches!(s.prestation(mois)?, droit::service_civique::PrestationDuMois::AVirer(_));
+    }
     let un_valide = data.engagements.iter().any(|e| e.est_validee()) || versements.iter().any(|v| v.versement.valide.is_some());
-    let gestes = if un_valide { vec![crate::archives::geste_des_virements(mois)] } else { Vec::new() };
+    let gestes = if un_valide || un_service_civique { vec![crate::archives::geste_des_virements(mois)] } else { Vec::new() };
     // Le mois tel qu'il est valide, en un tour : chaque carte validee qu'on modifie s'y calcule et s'y montre par son
     // brouillon, les autres la comptent telle qu'elle est validee (Leandre, 11/12/2026) ; le mois additionne ce qui
     // est valide (`Calcul::sous_les_brouillons`).
