@@ -183,7 +183,8 @@ fn serre(t: &str) -> String {
     out
 }
 
-/// Le texte d'un fichier servi : les mots d'un PDF, ou une page sans ses balises, ses scripts ni ses styles.
+/// Le texte d'un fichier servi : les mots d'un PDF, ou une page sans ses balises, ses scripts ni ses styles (« < 11 salariés »
+/// d'un tableau n'est pas une balise).
 fn texte_servi(octets: &[u8]) -> R<String> {
     if octets.starts_with(b"%PDF") {
         let p = std::env::temp_dir().join(format!("veille-{}.pdf", Empreinte::des_octets(octets)));
@@ -193,7 +194,7 @@ fn texte_servi(octets: &[u8]) -> R<String> {
         return Ok(lu?.releve.pages.iter().flat_map(|p| p.mots.iter()).map(|m| m.texte.as_str()).collect::<Vec<_>>().join(" "));
     }
     let page = String::from_utf8_lossy(octets);
-    let balises = regex::Regex::new(r"(?is)<script.*?</script>|<style.*?</style>|<[^>]*>").map_err(|e| refus!("{}", e))?;
+    let balises = regex::Regex::new(r"(?is)<script.*?</script>|<style.*?</style>|</?[a-z!][^>]*>").map_err(|e| refus!("{}", e))?;
     let sans = balises.replace_all(&page, " ");
     let entite = regex::Regex::new(r"&(?:#(\d+)|#[xX]([0-9a-fA-F]+)|(\w+));").map_err(|e| refus!("{}", e))?;
     Ok(entite
@@ -428,6 +429,7 @@ mod tests {
         assert!(lu("est fixé à 4,05 %", "Le taux est fixé à 4,05\u{a0}% des salaires."));
         assert!(!lu("est fixé à 4 %", "Le taux est fixé à 4,05 % des salaires."));
         assert!(!lu("2,25 SMIC", "au plus 12,25 SMIC"));
+        assert!(texte_servi("959;CFP < 11;E <b>x</b> > 3".as_bytes()).unwrap().contains("CFP < 11;E  x  > 3"));
         assert!(lu("48 […] au cours des 24 mois", "Artistes 48 jours, au cours des 24 mois."));
     }
 }
