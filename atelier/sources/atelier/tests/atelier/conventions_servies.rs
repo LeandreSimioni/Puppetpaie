@@ -95,7 +95,7 @@ fn un_avenant_de_salaires_en_vigueur_ne_passe_pas_inapercu() {
     let vus = textes_de_salaires_a_porter(&code, &[autrement]).unwrap();
     assert!(vus.iter().any(|v| v.contains(AVENANT)), "{:?}", vus);
     // L'avenant porte avant son extension : une fois etendu, il lie toute compagnie, et notre grille doit le dire.
-    std::fs::write(code.join("minima-conventionnels.json"), format!(r#"{{"conventions": {{"3090": {{"en_vigueur": "2025-09-01", "accords": [{{"texte": "{}"}}]}}}}}}"#, AVENANT)).unwrap();
+    std::fs::write(code.join("minima-conventionnels.json"), format!(r#"{{"conventions": {{"3090": {{"en_vigueur": "2025-09-01", "source": {{"article": "KALIARTI000053721755"}}, "accords": [{{"texte": "{}"}}]}}}}}}"#, AVENANT)).unwrap();
     let vus = textes_de_salaires_a_porter(&code, &[avec.clone()]).unwrap();
     assert!(vus.len() == 1 && vus[0].contains("etendu_le"), "{:?}", vus);
     // Nos donnees d'aujourd'hui.
