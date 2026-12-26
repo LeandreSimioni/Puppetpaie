@@ -1172,7 +1172,7 @@ pub(crate) fn ouvrir_google_dit() -> Vec<String> {
 
 /// Le faux Google qui remplace Google dans l'atelier et en essai (`envois::redirection::faux_tiers`).
 fn faux_google() -> R<Option<socle::adresse::Url>> {
-    envois::redirection::faux_tiers(envois::redirection::VARIABLE_GOOGLE, VARIABLE_GOOGLE_ESSAIS)
+    envois::redirection::faux_tiers(envois::redirection::TiersImite::Google, VARIABLE_GOOGLE_ESSAIS)
 }
 
 /// Les adresses de Google, ou celles du faux Google (`faux_google`).

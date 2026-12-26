@@ -342,7 +342,7 @@ pub const VARIABLE_MICROSOFT_ESSAIS: &str = "PUPPETPAIE_ESSAIS_MICROSOFT";
 
 /// L'application que l'editeur a declaree chez Microsoft, et l'adresse ou elle demande ses jetons.
 fn application_microsoft() -> R<microsoft::Application> {
-    let faux = envois::redirection::faux_tiers(envois::redirection::VARIABLE_MICROSOFT, VARIABLE_MICROSOFT_ESSAIS)?;
+    let faux = envois::redirection::faux_tiers(envois::redirection::TiersImite::Microsoft, VARIABLE_MICROSOFT_ESSAIS)?;
     Ok(microsoft::Application::nouvelle(&base()?.application_microsoft, faux.as_ref()))
 }
 

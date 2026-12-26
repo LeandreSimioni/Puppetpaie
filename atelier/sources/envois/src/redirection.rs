@@ -47,12 +47,29 @@ pub fn base(variable: &str) -> Option<Url> {
     })
 }
 
-/// LE FAUX TIERS QUI REMPLACE UN VRAI (Google, Microsoft) : dans l'atelier, celui de la variable `_atelier` ; en essai
+/// UN TIERS QU'UN FAUX REMPLACE (`faux_tiers`). Le binaire livre ne porte pas le nom de sa variable de l'atelier.
+#[derive(Debug, Clone, Copy)]
+pub enum TiersImite {
+    Google,
+    Microsoft,
+}
+
+#[cfg(feature = "atelier")]
+impl TiersImite {
+    fn variable(self) -> &'static str {
+        match self {
+            TiersImite::Google => VARIABLE_GOOGLE,
+            TiersImite::Microsoft => VARIABLE_MICROSOFT,
+        }
+    }
+}
+
+/// LE FAUX TIERS QUI REMPLACE UN VRAI (`_tiers`) : dans l'atelier, celui de sa variable (`VARIABLE_GOOGLE`) ; en essai
 /// (`garde_reseau::en_essai`, que Cargo pose), celui que l'essai nomme dans `essais`, une adresse locale seulement ; `None` :
 /// le vrai.
-pub fn faux_tiers(_atelier: &str, essais: &str) -> socle::echec::R<Option<Url>> {
+pub fn faux_tiers(_tiers: TiersImite, essais: &str) -> socle::echec::R<Option<Url>> {
     #[cfg(feature = "atelier")]
-    if let Some(b) = base(_atelier) {
+    if let Some(b) = base(_tiers.variable()) {
         return Ok(Some(b));
     }
     match std::env::var(essais) {

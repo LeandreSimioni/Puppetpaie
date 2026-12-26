@@ -357,6 +357,7 @@ lisent au-dessus du type, dans le code.
 | ce qui ouvre la boîte courriel, tel que son client le reçoit | `CleDeLaBoite` | `envois/src/courriel.rs` |
 | ce que le coffre garde pour la boîte courriel : un mot de passe, ou l'accord donné chez Microsoft | `SecretDeLaBoite` | `compagnie/src/boite.rs` |
 | ce qu'un tiers (Google, Microsoft) demande pour autoriser le logiciel par le navigateur | `DemandeDAutorisation` | `envois/src/autorisation.rs` |
+| un tiers (Google, Microsoft) qu'un faux remplace dans l'atelier et les essais | `TiersImite` | `envois/src/redirection.rs` |
 | le code que l'accord de la personne donne, à échanger contre un jeton | `CodeRecu` | `envois/src/autorisation.rs` |
 | l'application déclarée chez Microsoft, telle qu'on l'appelle | `microsoft::Application` | `envois/src/microsoft.rs` |
 | les jetons d'une boîte chez Microsoft : l'accès, et le rafraîchissement neuf | `microsoft::Jetons` | `envois/src/microsoft.rs` |
