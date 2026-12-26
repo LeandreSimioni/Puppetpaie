@@ -1,0 +1,2006 @@
+Période de chômage sans rupture du contrat - activité partielle
+ Période de chômage sans rupture du contrat - activité partielle
+ Passer la navigation
+ Pour utiliser ce site, le langage de script doit être activé.
+ BASE DE CONNAISSANCES NET-ENTREPRISES
+ Votre espace base de connaissances
+ S'inscrire / Se connecter
+ Comment pouvons nous vous aider?
+ Rechercher par mot-clé 
+ Exemple de recherche: échéance DSN, jmn 2024, Compte entreprise assurance maladie
+ Période de chômage sans rupture du contrat - activité partielle
+ A+
+ A-
+ &#8594; Inscription, gestion du compte et connexion
+ &#8594; Informations générales sur Net-entreprises
+ &#8594; Inscription sur le site
+ &#8594; Informations générales
+ &#8594; Les modes opératoires
+ &#8594; Menu personnalisé et rôles acteurs
+ &#8594; Gestion de votre compte
+ &#8594; Informations générales
+ &#8594; Gestion mono/multi établissements
+ &#8594; Gestion tiers-déclarants
+ &#8594; Connexion et authentification
+ &#8594; Déclaration Sociale Nominative - DSN
+ &#8594; Informations générales, inscription et outils de contrôle ou suivi
+ &#8594; Le tableau de bord et les retours d'informations / CRM
+ &#8594; Information générale et usage
+ &#8594; Les retours d'informations
+ &#8594; Les comptes rendus métiers - CRM
+ &#8594; Entreprise et établissement
+ &#8594; L'identification des individus et embauche d'un salarié
+ &#8594; L'identification des individus
+ &#8594; L'embauche d'un salarié
+ &#8594; La gestion des contrats
+ &#8594; La déclaration des éléments d'activité (temps, heures, heures sup...)
+ &#8594; La gestion des rémunérations
+ &#8594; La gestion des assiettes et cotisations
+ &#8594; Les bases assujetties et assiettes
+ &#8594; Les cotisations (généralités et établissements)
+ &#8594; Les cotisations Urssaf
+ &#8594; Les cotisations Agirc Arrco
+ &#8594; Les cotisations des Organismes Complémentaires
+ &#8594; Les cotisations France Travail
+ &#8594; Les cotisations BTP
+ &#8594; Les Régimes spéciaux
+ &#8594; La Fonction publique
+ &#8594; Les cotisations MSA
+ &#8594; Le prélèvement à la source et la retenue à la source
+ &#8594; Les généralités
+ &#8594; Taux et CRM du prélèvement à la source
+ &#8594; Eléments impactant le calcul du PAS
+ &#8594; Les paiements du PAS
+ &#8594; Le Montant net social (MNS) et Le Montant net versé (MNV)
+ &#8594; La gestion d’un arrêt et reprise de travail
+ &#8594; La gestion d’une Fin de contrat de travail (FCTU)
+ &#8594; Le signalement d’amorçage des Données Variables - SADV
+ &#8594; Les situations particulières
+ &#8594; Les agents de la fonction publique
+ &#8594; Les apprentis et stagiaires
+ &#8594; Les travailleurs en situation de handicap (DOETH)
+ &#8594; Les marins
+ &#8594; Les intermittents du spectacle
+ &#8594; Le BTP
+ &#8594; Autres
+ &#8594; La documentation relative à la norme
+ &#8594; La norme DSN 2025
+ &#8594; La norme DSN 2026
+ &#8594; La norme DSN 2027
+ &#8594; La norme NEORES
+ &#8594; Les grilles de remplissage
+ &#8594; Le véhicule technique
+ &#8594; Passage pour les revenus autres - PASRAU
+ &#8594; Information générale
+ &#8594; Identification de l'individu
+ &#8594; Construire et transmettre sa déclaration
+ &#8594; Le tableau de bord et retours d'informations
+ &#8594; L'assiette du PAS
+ &#8594; Le taux du PAS
+ &#8594; Annule et remplace, corrections et régularisations
+ &#8594; Les classes de revenus
+ &#8594; Modalités d'application du PAS
+ &#8594; La norme PASRAU
+ &#8594; Norme PASRAU 2025
+ &#8594; Norme PASRAU 2026
+ &#8594; Norme PASRAU 2027
+ &#8594; Autres déclarations et services
+ &#8594; Le compte entreprise et services Assurance maladie
+ &#8594; Embauche et fin de contrat
+ &#8594; Cotisations et contributions
+ &#8594; Services du BTP
+ &#8594; DADSU aux caisses de congés intempéries BTP - DADSU CI BTP
+ &#8594; Arrêt demande remboursement Net intempéries BTP
+ &#8594; Formation / Prévention
+ &#8594; La fonction publique
+ &#8594; Régime agricole
+Date de modification : 01/07/2025 12:01 PM
+ Comment déclarer en DSN une période de chômage sans rupture du contrat (en activité partielle = chômage partiel ou technique) ?
+ Rappel du contexte
+Cette fiche vise à présenter les spécificités déclaratives en DSN d’un salarié qui se trouve dans une situation de chômage sans rupture du contrat correspondant à ce qui est plus communément appelé le chômage partiel ou technique.
+ Différentes évolutions des paramètres de l’activité partielle à partir du 25 mars 2020
+ Date d'application | 
+ Taux d'indemnité légale | 
+ Plafond d'indemnité légale | 
+ Taux horaire minimal d'indemnisation (€) | 
+ Taux d'allocation légale | 
+ Plafond d'allocation | 
+ 25 mars 2020 | 
+ 70% du brut | 
+ -- | 
+ -- | 
+ 70% du brut | 
+ 4.5 SMIC | 
+ 27 mars 2020 | 
+ 70% du brut | 
+ -- | 
+ 8.03 | 
+ 70% du brut | 
+ 4.5 SMIC | 
+ 1er juin 2020 | 
+ 70% du brut | 
+ -- | 
+ 8.03 | 
+ 70% du brut | 
+ 4.5 SMIC | 
+ Différentes évolutions des paramètres de l’activité partielle à partir du 1er janvier 2021
+ Date | 
+ Secteur concerné | 
+ Indemnité | 
+ Allocation | 
+ Taux | 
+ Plancher | 
+ Plafond | 
+ Taux | 
+ Plancher | 
+ Plafond | 
+ Jusqu’au 30 Juin 2021 
+ | 
+ Secteurs protégés (S1 et S1 bis), entreprises fermées administrativement et établissements situés dans la zone de chalandise d’une station de ski 
+ | 
+ 70% | 
+ 8.11 | 
+ 70% de 4.5 SMIC | 
+ 70% | 
+ 8.11 | 
+ 70% de 4.5 SMIC | 
+ Secteurs non protégés | 
+ 70% | 
+ 8.11 | 
+ 70% de 4.5 SMIC | 
+ 52% | 
+ 8.11 | 
+ 52% de 4.5 SMIC | 
+ Du 1er juillet au 31 juillet 2021 | 
+ Entreprises fermées administrativement, établissements situés dans la zone de chalandise d’une station de ski, secteur protégés les plus en difficulté (baisse de CA de 80%) | 
+ 70% | 
+ 8.11 | 
+ 70% de 4.5 SMIC | 
+ 70% | 
+ 8.11 | 
+ 70% de 4.5 SMIC | 
+ Secteurs protégés (S1 et S1 bis) | 
+ 70% | 
+ 8.11 | 
+ 70% de 4.5 SMIC | 
+ 60% | 
+ 8.11 | 
+ 60% de 4.5 SMIC | 
+ Secteurs non protégés | 
+ 60% | 
+ 8.11 | 
+ 60% de 4.5 SMIC | 
+ 36% | 
+ 7.30 | 
+ 36% de 4.5 SMIC | 
+ Du 1er août au 31 août 2021 | 
+ Entreprises fermées administrativement, établissements situés dans la zone de chalandise d'une station de ski, secteurs protégés les plus en difficulté (baisse de CA de 80%) | 
+ 70% | 
+ 8.11 | 
+ 70% de 4.5 SMIC | 
+ 70% | 
+ 8.11 | 
+ 70% de 4.5 SMIC | 
+ Secteurs protégés (S1 et S1 bis) | 
+ 70% | 
+ 8.11 | 
+ 70% de 4.5 SMIC | 
+ 52% | 
+ 8.11 | 
+ 52% de 4.5 SMIC | 
+ Secteurs non protégés | 
+ 60% | 
+ 8.11 | 
+ 60% de 4.5 SMIC | 
+ 36% | 
+ 7.30 | 
+ 36% de 4.5 SMIC | 
+ Du 1er septembre au 30 septembre 2021 | 
+ Entreprises fermées administrativement, établissements situés dans une circonscription territoriale soumise à des restrictions spécifiques (baisse de CA de 60%), secteurs protégés les plus en difficultés (baisse de CA de 80% ), employeurs de salariés se trouvant dans l’impossibilité de continuer à travailler | 
+ 70% | 
+ 8.11 Et 7.09 pour Mayotte | 
+ 70% de 4.5 SMIC | 
+ 70% | 
+ 8.11 Et 7.09 pour Mayotte | 
+ 70% de 4.5 SMIC | 
+ Autres entreprises | 
+ 60% | 
+ 8.11 Et 7.09 pour Mayotte | 
+ 60% de 4.5 SMIC | 
+ 36% | 
+ 7.30 Et 6.38 pour Mayotte | 
+ 36% de 4.5 SMIC | 
+ Du 1er octobre au 31 décembre 2021 | 
+ Entreprises fermées administrativement, établissements situés dans une circonscription territoriale soumise à des restrictions spécifiques (baisse de CA de 60%), secteurs protégés les plus en difficultés (baisse de CA de 80% ), employeurs de salariés se trouvant dans l’impossibilité de continuer à travailler | 
+ 70% | 
+ 8.30 Et 7.24 pour Mayotte | 
+ 70% de 4.5 SMIC | 
+ 70% | 
+ 8.30 Et 7.24 pour Mayotte | 
+ 70% de 4.5 SMIC | 
+ Autres entreprises | 
+ 60% | 
+ 8.30 Et 7.24 pour Mayotte | 
+ 60% de 4.5 SMIC | 
+ 36% | 
+ 7.47 Et 6.52 pour Mayotte | 
+ 36% de 4.5 SMIC | 
+ Du 1er janvier au 28 février 2022 | 
+ Entreprises fermées administrativement, établissements situés dans une circonscription territoriale soumise à des restrictions spécifiques (baisse de CA de 60%), secteurs protégés les plus en difficultés (baisse de CA de 80% ), employeurs de salariés se trouvant dans l’impossibilité de continuer à travailler | 
+ 70% | 
+ 8.37 Et 7.27 pour Mayotte | 
+ 70% de 4.5 SMIC | 
+ 70% | 
+ 8.37 Et 7.27 pour Mayotte | 
+ 70% de 4.5 SMIC | 
+ Autres entreprises | 
+ 60% | 
+ 8.37 Et 7.27 pour Mayotte | 
+ 60% de 4.5 SMIC | 
+ 36% | 
+ 7.53 Et 6.54 pour Mayotte | 
+ 36% de 4.5 SMIC | 
+ Du 1er mars au 30 avril 2022 | 
+ Employeurs de salariés se trouvant dans l’impossibilité de continuer à travailler | 
+ 70% | 
+ 8.37 Et
+ 7.27 pour Mayotte | 
+ 70% de 4.5 SMIC | 
+ 70% | 
+ 8.37 Et
+ 7.27 pour Mayotte | 
+ 70% de 4.5 SMIC | 
+ Toutes entreprises | 
+ 60% | 
+ 8.37 Et
+ 7.27 pour Mayotte | 
+ 60% de 4.5 SMIC | 
+ 36% | 
+ 7.53 Et
+ 6.54 pour Mayotte | 
+ 36% de 4.5 SMIC | 
+ Du 1er mai 2022 au 31 juillet 2022 | 
+ Employeurs de salariés se trouvant dans l'impossibilité de continuer à travailler | 
+ 70% | 
+ 8.59 et 7.46 pour Mayotte | 
+ 70% de 4.5 SMIC | 
+ 70% | 
+ 8.59 et 7.46 pour Mayotte | 
+ 70% de 4.5 SMIC | 
+ Toutes entreprises | 
+ 60% | 
+ 8.59 et 7.46 pour Mayotte | 
+ 60% de 4.5 SMIC | 
+ 36% | 
+ 7.73 et 6.71 pour Mayotte | 
+ 36% de 4.5 SMIC | 
+ Du 1er août au
+ 31 décembre 2022
+ | 
+ Employeurs de salariés se trouvant dans l'impossibilité de continuer à travailler | 
+ 70% | 
+ 8.76 et 7.61 pour Mayotte | 
+ 70% de 4.5 SMIC | 
+ 60% | 
+ 8.76 et 7.61 pour Mayotte | 
+ 60% de 4.5 SMIC | 
+ Toutes entreprises | 
+ 60% | 
+ 8.76 et 7.61 pour Mayotte | 
+ 60% de 4.5 SMIC | 
+ 36% | 
+ 7.88 et 6.85 pour Mayotte | 
+ 36% de 4.5 SMIC | 
+ Au 1er janvier 2023 | 
+ Employeurs de salariés se trouvant dans l'impossibilité de continuer à travailler | 
+ 70% | 
+ 8.92 et 7.61 pour Mayotte | 
+ 70% de 4.5 SMIC | 
+ 60% | 
+ 8.92 et 7.61 pour Mayotte | 
+ 60% de 4.5 SMIC | 
+ Toutes entreprises | 
+ 60% | 
+ 8.92 et 7.61 pour Mayotte | 
+ 60% de 4.5 SMIC | 
+ 36% | 
+ 8.03 et 6.85 pour Mayotte | 
+ 36% de 4.5 SMIC | 
+Pour rappel, le chômage sans rupture du contrat, partiel ou technique, récemment renommé « activité partielle », est un outil de prévention des licenciements économiques qui permet de maintenir un individu dans l’emploi afin de conserver des compétences lorsque son entreprise fait face à des difficultés économiques conjoncturelles.
+ATTENTION : En 2020 et jusqu'à nouvel ordre, la déclaration en DSN de l’activité partielle ne substitue pas la demande d’allocation d’activité partielle. Cette dernière doit se faire exclusivement sur l’extranet de la DGEFP.
+ Définition
+Le chômage sans rupture du contrat permet à l’employeur, lorsqu’il fait face à des difficultés économiques le contraignant à réduire temporairement son activité, de diminuer le temps de travail de ses salariés. Il peut ainsi déroger à son obligation de garantir à ses salariés, une durée de travail égale à la durée légale ou conventionnelle, tout en les maintenant dans l’emploi. Cette dérogation prend juridiquement la forme d’une suspension du contrat de travail pendant les heures chômées.
+ Traitement dans la norme DSN
+La déclaration en DSN du chômage sans rupture du contrat doit obligatoirement présenter les informations ci-dessous :
+ La durée collective du travail,
+ La durée du travail stipulée réellement au contrat,
+ Le nombre d’heures chômées au réel,
+ La période de chômage sans rupture du contrat.
+ Points d'attention
+ La rubrique « Forme d’aménagement du temps de travail dans le cadre de l'activité partielle - S21.G00.40.078 » n’est pas à renseigner jusqu'à nouvel ordre.
+ La quotité de travail du contrat d’un individu placé en chômage partiel ne doit pas être modifiée. Elle reste inchangée et correspond à une quotité de travail temps plein, si le salarié travaillait à temps plein avant la mise en place de l’activité partielle.
+ Le calcul du montant des indemnités d’activité partielle est à réaliser avec les éléments de rémunération qui entrent dans l’assiette des congés payés.
+ Le montant de l’indemnité à verser à l’individu et le montant d’allocation versé par l’ASP à l’employeur sont évolutifs, pour connaitre les taux corrects à utiliser il faut se référer au tableau décrivant les évolutions des paramètres de l’activité partielle dans la partie « Rappel du contexte ».
+ Exemples
+[1] Exemple de déclaration d’une période de chômage partiel sans fermeture de l’entreprise (activité continue)
+Description du cas :
+Un individu travaille habituellement sur la base d’une quotité hebdomadaire légale de 35 heures, soit 151.67 heures mensuelles (quotité inscrite dans son contrat de travail) et est rémunéré 7697.10 euros bruts par mois (5 fois le SMIC mensuel).
+Du 25 au 29 mai 2020, il est placé en « chômage partiel » (sans rupture du contrat) par son employeur : l’activité de l’entreprise n’est pas interrompue. Durant cette semaine l’individu réalise 20 heures de travail réelles au lieu des 35 heures habituelles.
+Le complément versé par l’employeur suit le même régime social que les indemnités légales (assujettissement CSG/CRDS sur les revenus de remplacement) dans une certaine limite. A compter du 1er mai 2020, ce complément est soumis aux prélèvements sociaux obligatoires lorsque la somme des indemnités légales et complémentaires dépasse 3.15 SMIC. Ce nouveau régime social ne s’applique qu’aux indemnités complémentaires.
+Ce régime social prendra fin au 31 décembre 2022. À compter du 1er janvier 2023, les indemnités complémentaires aux indemnités d’activité partielle seront donc assujetties et déclarées comme des revenus d’activité. 
+Ces indemnités seront soumises à la CSG au taux de 9,2 %, à la CRDS au taux de 0,5 % et aux cotisations sociales dès le premier euro. 
+ Nombre d’heures indemnisables au titre de l’activité partielle : 15.00
+ Calcul du taux horaire : Rémunération brute de 7697.10/ quotité mensuelle du contrat 151.67 = 50.74 
+ Montant de l’indemnité : (Indemnité légale de 70% x taux horaire 50.74 x 15 heures indemnisables au titre de l’activité partielle) = 532.80 euros d’indemnité légale
+ Plafond mensuel de sécurité sociale à prendre en compte en 2020 : (136.67 heures réellement travaillées/151.67 heures quotité mensuelle du contrat) x 3428 euros (PMSS) = 3088.97 euros
+ATTENTION : le nombre de jours calendaires de la période d’emploi pris en compte dans le calcul du plafond de Sécurité Sociale n’est pas impacté car l’individu a travaillé tous les jours.
+En DSN :
+ S21.G00.40 - Contrat (contrat de travail, mandat, convention) | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.40.011 | 
+ Unité de mesure de la quotité de travail | 
+ 10 - heure
+ | 
+ S21.G00.40.012 | 
+ Quotité de travail de référence de l'entreprise pour la catégorie salarié | 
+ 151.67 | 
+ S21.G00.40.013 | 
+ Quotité de travail du contrat | 
+ 151.67 [correspond à un temps plein si le salarié travaille à temps plein hors période de chômage partiel] | 
+ S21.G00.40.014 | 
+ Modalité d'exercice du temps de travail | 
+ 10 - Temps plein | 
+ S21.G00.51 - Rémunération | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.51.001 | 
+ Date de début de période de paie | 
+ 01052020 [1er mai 2020] | 
+ S21.G00.51.002 | 
+ Date de fin de période de paie | 
+ 31052020 [31 mai 2020] | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.51.011 | 
+ Type | 
+ 002 - Salaire brut soumis à contributions d'Assurance chômage | 
+ S21.G00.51.012 | 
+ Nombre d'heures | 
+ [non renseigné] | 
+ S21.G00.51.013 | 
+ Montant | 
+ 6934.64 | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.53 - Activité | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.53.001 | 
+ Type | 
+ 01 - Travail rémunéré | 
+ S21.G00.53.002 | 
+ Mesure | 
+ 136.67 | 
+ S21.G00.53.003 | 
+ Unité de mesure | 
+ 10 - Heure | 
+ S21.G00.53 - Activité | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.53.001 | 
+ Type | 
+ 02 - Durée d'absence non rémunérée | 
+ S21.G00.53.002 | 
+ Mesure | 
+ 15.00 | 
+ S21.G00.53.003 | 
+ Unité de mesure | 
+ 10 - Heure | 
+ S21.G00.53 - Activité | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.53.001 | 
+ Type | 
+ 01 - Travail rémunéré | 
+ S21.G00.53.002 | 
+ Mesure | 
+ 31.00 [Pas de proratisation du plafond mensuel car l'individu a travaillé tous les jours] | 
+ S21.G00.53.003 | 
+ Unité de mesure | 
+ 40 - Jours calendaires de la période d'emploi pris en compte dans le calcul du plafond de Sécurité Sociale | 
+ S21.G00.51 - Rémunération | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.51.001 | 
+ Date de début de période de paie | 
+ 01052020 [1er mai 2020] | 
+ S21.G00.51.002 | 
+ Date de fin de période de paie | 
+ 31052020 [31 mai 2020] | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.51.011 | 
+ Type | 
+ 019 - Heures d'activité partielle | 
+ S21.G00.51.012 | 
+ Nombre d'heures | 
+ 15.00 | 
+ S21.G00.51.013 | 
+ Montant | 
+ 532.80 | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.78 - Base assujettie | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.78.001 | 
+ Code de base assujettie | 
+ 02 - Assiette brute plafonnée | 
+ S21.G00.78.002 | 
+ Date de début de période de rattachement | 
+ 01052020 | 
+ S21.G00.78.003 | 
+ Date de fin de période de rattachement | 
+ 31052020 | 
+ S21.G00.78.004 | 
+ Montant | 
+ 3088.97 [application du PMSS proratisée] | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.78 - Base assujettie | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.78.001 | 
+ Code de base assujettie | 
+ 03 - Assiette brute déplafonnée | 
+ S21.G00.78.002 | 
+ Date de début de période de rattachement | 
+ 01052020 | 
+ S21.G00.78.003 | 
+ Date de fin de période de rattachement | 
+ 31052020 | 
+ S21.G00.78.004 | 
+ Montant | 
+ 6934.64 | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.78 - Base assujettie | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.78.001 | 
+ Code de base assujettie | 
+ 04 - Assiette de la contribution sociale généralisée | 
+ S21.G00.78.002 | 
+ Date de début de période de rattachement | 
+ 01052020 | 
+ S21.G00.78.003 | 
+ Date de fin de période de rattachement | 
+ 31052020 | 
+ S21.G00.78.004 | 
+ Montant | 
+ 7336.76 [(6934.64 au titre des heures travaillées + 532.80 au titre des heures d'activité partielle) x 0.9825] | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.65 - Autre suspension de l'exécution du contrat | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.65.001 | 
+ Motif de suspension | 
+ 602 - Chômage sans rupture de contrat | 
+ S21.G00.65.002 | 
+ Date de début de la suspension | 
+ 25052020 [25 mai 2020] | 
+ S21.G00.65.003 | 
+ Date de fin de la suspension | 
+ 29052020 [29 mai 2020] | 
+ [...] | 
+ [...] | 
+ [...] | 
+ Point d’attention
+Bien que non représentés dans ce document, la déclaration des blocs « Rémunération - S21.G00.51 » de type « 001 - Rémunération brute non plafonnée », « 003 - Salaire rétabli - reconstitué » et « 010 - Salaire de base », sont à déclarer en conformité avec la norme DSN.
+[2] Exemple de déclaration d’une période de chômage partiel avec fermeture totale de l’entreprise
+Description du cas :
+Un individu travaille habituellement sur la base d’une quotité hebdomadaire légale de 35 heures, soit 151.67 heures mensuelles (quotité inscrite dans son contrat de travail) et est rémunéré 2700 euros brut par mois.
+Du 16 au 20 mars 2020, il est placé en « chômage partiel » (sans rupture du contrat) par son employeur et l’activité de l’entreprise est interrompue (fermeture de l’entreprise).
+ Nombre d’heures indemnisables au titre de l’activité partielle : 35.00 heures
+ Calcul du taux horaire : Rémunération brute de 2700/151.67 quotité mensuelle du contrat = 17.80
+ Montant de l’indemnité : (Indemnité légale de 70% x taux horaire 17.80) x 35 heures indemnisables au titre de l’activité partielle = 436.10 euros d’indemnité légale
+ Plafond mensuel de sécurité sociale à prendre en compte en 2020 : (26/31) x 3428 (PMSS) = 2875.10 euros
+En DSN :
+ S21.G00.40 - Contrat (contrat de travail, mandat, convention) | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.40.011 | 
+ Unité de mesure de la quotité de travail | 
+ 10 - heure
+ | 
+ S21.G00.40.012 | 
+ Quotité de travail de référence de l'entreprise pour la catégorie salarié | 
+ 151.67 | 
+ S21.G00.40.013 | 
+ Quotité de travail du contrat | 
+ 151.67 [Correspond à un temps plein si le salarié travaille à temps plein hors période de chômage partiel] | 
+ S21.G00.40.014 | 
+ Modalité d'exercice du temps de travail | 
+ 10 - Temps plein | 
+ S21.G00.51 - Rémunération | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.51.001 | 
+ Date de début de période de paie | 
+ 01032020 [1er mars 2020] | 
+ S21.G00.51.002 | 
+ Date de fin de période de paie | 
+ 31032020 [31 mars 2020] | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.51.011 | 
+ Type | 
+ 002 - Salaire brut soumis à contributions d'Assurance chômage | 
+ S21.G00.51.012 | 
+ Nombre d'heures | 
+ [Non renseignée] | 
+ S21.G00.51.013 | 
+ Montant | 
+ 2076.73 | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.53 - Activité | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.53.001 | 
+ Type | 
+ 01 - Travail rémunéré | 
+ S21.G00.53.002 | 
+ Mesure | 
+ 116.67 | 
+ S21.G00.53.003 | 
+ Unité de mesure | 
+ 10 - Heure | 
+ S21.G00.53 - Activité | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.53.001 | 
+ Type | 
+ 02 - Durée d'absence non rémunérée | 
+ S21.G00.53.002 | 
+ Mesure | 
+ 35.00 | 
+ S21.G00.53.003 | 
+ Unité de mesure | 
+ 10 - Heure | 
+ S21.G00.53 - Activité | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.53.001 | 
+ Type | 
+ 01 - Travail rémunéré | 
+ S21.G00.53.002 | 
+ Mesure | 
+ 26.00 [Proratisation appliquée en raison de la fermeture de l'entreprise : 31 - 5 jours de fermeture] | 
+ S21.G00.53.003 | 
+ Unité de mesure | 
+ 40 - Jours calendaires de la période d'emploi pris en compte dans le calcul du plafond de Sécurité Sociale | 
+ S21.G00.51 - Rémunération | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.51.001 | 
+ Date de début de période de paie | 
+ 01032020 [1er mars 2020] | 
+ S21.G00.51.002 | 
+ Date de fin de période de paie | 
+ 31032020 [31 mars 2020] | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.51.011 | 
+ Type | 
+ 019 - Heures d'activité partielle | 
+ S21.G00.51.012 | 
+ Nombre d'heures | 
+ 35.00 | 
+ S21.G00.51.013 | 
+ Montant | 
+ 436.10 | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.78 - Base assujettie | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.78.001 | 
+ Code de base assujettie | 
+ 02 - Assiette brute plafonnée | 
+ S21.G00.78.002 | 
+ Date de début de période de rattachement | 
+ 01032020 | 
+ S21.G00.78.003 | 
+ Date de fin de période de rattachement | 
+ 31032020 | 
+ S21.G00.78.004 | 
+ Montant | 
+ 2076.73 [Montant dans la limite du PMSS proratisé] | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.78 - Base assujettie | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.78.001 | 
+ Code de base assujettie | 
+ 03 - Assiette brute déplafonnée | 
+ S21.G00.78.002 | 
+ Date de début de période de rattachement | 
+ 01032020 | 
+ S21.G00.78.003 | 
+ Date de fin de période de rattachement | 
+ 31032020 | 
+ S21.G00.78.004 | 
+ Montant | 
+ 2076.73 | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.78 - Base assujettie | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.78.001 | 
+ Code de base assujettie | 
+ 04 - Assiette de la contribution sociale généralisée | 
+ S21.G00.78.002 | 
+ Date de début de période de rattachement | 
+ 01032020 | 
+ S21.G00.78.003 | 
+ Date de fin de période de rattachement | 
+ 31032020 | 
+ S21.G00.78.004 | 
+ Montant | 
+ 2468.86 [(2076.73 au titre des heures travaillées + 436.10 au titre des heures d'activité partielle) x 0.9825] | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.65 - Autre suspension de l'exécution du contrat | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.65.001 | 
+ Motif de suspension | 
+ 602 - Chômage sans rupture de contrat | 
+ S21.G00.65.002 | 
+ Date de début de la suspension | 
+ 16032020 [16 mars 2020] | 
+ S21.G00.65.003 | 
+ Date de fin de la suspension | 
+ 20032020 [20 mars 2020] | 
+ [...] | 
+ [...] | 
+ [...] | 
+ Point d’attention
+Bien que non représentés dans ce document, la déclaration des blocs « Rémunération - S21.G00.51 » de type « 001 - Rémunération brute non plafonnée », « 003 - Salaire rétabli - reconstitué » et « 010 - Salaire de base », sont à déclarer en conformité avec la norme DSN.
+[3] Exemple de déclaration d’une période de chômage partiel avec fermeture totale de l’entreprise sur une période supra mensuelle
+Description du cas :
+Un individu travaille habituellement sur la base d’une quotité hebdomadaire légale de 35 heures, soit
+151.67 heures mensuelles (quotité inscrite dans son contrat de travail) et est rémunéré 2700 euros brut par mois.
+Son employeur le place en activité partielle avec fermeture totale de l’entreprise pour une période prévisionnelle allant du 1er avril au 15 mai 2020. La période d’activité partielle prend réellement fin le 11 mai 2020.
+En DSN :
+DSN d’avril
+ Nombre d’heures indemnisables : 147.00 [21 jours indemnisables en avril 2020 du fait du lundi de Pâques]
+ Calcul du taux horaire : Rémunération brute de 2700/151.67 quotité mensuelle du contrat = 17.80
+ Montant de l’indemnité : (Indemnité légale de 70% x taux horaire 17.80) x 147 heures indemnisables au titre de l’activité partielle = 1831.62 euros d’indemnité légale
+ Plafond mensuel de sécurité sociale à prendre en compte en avril 2020 (jour férié inclus) : (1/30) x 3428 (PMSS) = 114.27 euros
+ S21.G00.40 - Contrat (contrat de travail, mandat, convention) | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.40.011 | 
+ Unité de mesure de la quotité de travail | 
+ 10 - heure
+ | 
+ S21.G00.40.012 | 
+ Quotité de travail de référence de l'entreprise pour la catégorie salarié | 
+ 151.67 | 
+ S21.G00.40.013 | 
+ Quotité de travail du contrat | 
+ 151.67 [correspond à un temps plein si le salarié travaille à temps plein hors période de chômage partiel] | 
+ S21.G00.40.014 | 
+ Modalité d'exercice du temps de travail | 
+ 10 - Temps plein | 
+ S21.G00.51 - Rémunération | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.51.001 | 
+ Date de début de période de paie | 
+ 01042020 [1er avril 2020] | 
+ S21.G00.51.002 | 
+ Date de fin de période de paie | 
+ 30042020 [30 avril 2020] | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.51.011 | 
+ Type | 
+ 002 - Salaire brut soumis à contributions d'Assurance chômage | 
+ S21.G00.51.012 | 
+ Nombre d'heures | 
+ [non renseigné] | 
+ S21.G00.51.013 | 
+ Montant | 
+ 124.60 | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.53 - Activité | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.53.001 | 
+ Type | 
+ 01 - Travail rémunéré | 
+ S21.G00.53.002 | 
+ Mesure | 
+ 4.67 | 
+ S21.G00.53.003 | 
+ Unité de mesure | 
+ 10 - Heure | 
+ S21.G00.53 - Activité | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.53.001 | 
+ Type | 
+ 02 - Durée d'absence non rémunérée | 
+ S21.G00.53.002 | 
+ Mesure | 
+ 147.00 | 
+ S21.G00.53.003 | 
+ Unité de mesure | 
+ 10 - Heure | 
+ S21.G00.53 - Activité | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.53.001 | 
+ Type | 
+ 01 - Travail rémunéré | 
+ S21.G00.53.002 | 
+ Mesure | 
+ 1.00 | 
+ S21.G00.53.003 | 
+ Unité de mesure | 
+ 40 - Jours calendaires de la période d'emploi pris en compte dans le calcul du plafond de Sécurité Sociale | 
+ S21.G00.51 - Rémunération | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.51.001 | 
+ Date de début de période de paie | 
+ 01042020 [1er avril 2020] | 
+ S21.G00.51.002 | 
+ Date de fin de période de paie | 
+ 30042020 [30 avril 2020] | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.51.011 | 
+ Type | 
+ 019 - Heures d'activité partielle | 
+ S21.G00.51.012 | 
+ Nombre d'heures | 
+ 147.00 | 
+ S21.G00.51.013 | 
+ Montant | 
+ 1831.62 | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.78 - Base assujettie | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.78.001 | 
+ Code de base assujettie | 
+ 02 - Assiette brute plafonnée | 
+ S21.G00.78.002 | 
+ Date de début de période de rattachement | 
+ 01042020 | 
+ S21.G00.78.003 | 
+ Date de fin de période de rattachement | 
+ 30042020 | 
+ S21.G00.78.004 | 
+ Montant | 
+ 114.27 [Montant dans la limite du PMSS proratisé] | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.78 - Base assujettie | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.78.001 | 
+ Code de base assujettie | 
+ 03 - Assiette brute déplafonnée | 
+ S21.G00.78.002 | 
+ Date de début de période de rattachement | 
+ 01042020 | 
+ S21.G00.78.003 | 
+ Date de fin de période de rattachement | 
+ 30042020 | 
+ S21.G00.78.004 | 
+ Montant | 
+ 124.60 | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.78 - Base assujettie | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.78.001 | 
+ Code de base assujettie | 
+ 04 - Assiette de la contribution sociale généralisée | 
+ S21.G00.78.002 | 
+ Date de début de période de rattachement | 
+ 01042020 | 
+ S21.G00.78.003 | 
+ Date de fin de période de rattachement | 
+ 30042020 | 
+ S21.G00.78.004 | 
+ Montant | 
+ 1921.99 [(124.60 au titre des heures travaillées + 1831.62 au titre des heures d'activité partielle) x 0.9825] | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.65 - Autre suspension de l'exécution du contrat | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.65.001 | 
+ Motif de suspension | 
+ 602 - Chômage sans rupture de contrat | 
+ S21.G00.65.002 | 
+ Date de début de la suspension | 
+ 01042020 [1er avril 2020] | 
+ S21.G00.65.003 | 
+ Date de fin de la suspension | 
+ 15052020 [15 mai 2020] | 
+ [...] | 
+ [...] | 
+ [...] | 
+DSN de mai (reprise effective le 11 mai)
+ Nombre d’heures indemnisables : 28.00 (1er et 8 mai fériés)
+ Calcul du taux horaire : 2700/151.67 = 17.80
+ Montant de l’indemnité : (0.70 x 17.80) x 28 = 348.88 euros d’indemnité légale
+ Plafond mensuel de sécurité sociale à prendre en compte (jours fériés inclus) : (27/31) x 3428 (PMSS) = 2985.68 euros
+ S21.G00.40 - Contrat (contrat de travail, mandat, convention) | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.40.011 | 
+ Unité de mesure de la quotité de travail | 
+ 10 - heure
+ | 
+ S21.G00.40.012 | 
+ Quotité de travail de référence de l'entreprise pour la catégorie salarié | 
+ 151.67 | 
+ S21.G00.40.013 | 
+ Quotité de travail du contrat | 
+ 151.67 [correspond à un temps plein si le salarié travaille à temps plein hors période de chômage partiel] | 
+ S21.G00.40.014 | 
+ Modalité d'exercice du temps de travail | 
+ 10 - Temps plein | 
+ S21.G00.51 - Rémunération | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.51.001 | 
+ Date de début de période de paie | 
+ 01052020 [1er mai 2020] | 
+ S21.G00.51.002 | 
+ Date de fin de période de paie | 
+ 31052020 [31 mai 2020] | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.51.011 | 
+ Type | 
+ 002 - Salaire brut soumis à contributions d'Assurance chômage | 
+ S21.G00.51.012 | 
+ Nombre d'heures | 
+ [Non renseignée] | 
+ S21.G00.51.013 | 
+ Montant | 
+ 2201.33 | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.53 - Activité | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.53.001 | 
+ Type | 
+ 01 - Travail rémunéré | 
+ S21.G00.53.002 | 
+ Mesure | 
+ 123.67 | 
+ S21.G00.53.003 | 
+ Unité de mesure | 
+ 10 - Heure | 
+ S21.G00.53 - Activité | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.53.001 | 
+ Type | 
+ 02 - Durée d'absence non rémunérée | 
+ S21.G00.53.002 | 
+ Mesure | 
+ 28.00 | 
+ S21.G00.53.003 | 
+ Unité de mesure | 
+ 10 - Heure | 
+ S21.G00.53 - Activité | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.53.001 | 
+ Type | 
+ 01 - Travail rémunéré | 
+ S21.G00.53.002 | 
+ Mesure | 
+ 27.00 [Proratisation appliquée en raison de la fermeture de l'entreprise : 31 - 4 jours de fermeture] | 
+ S21.G00.53.003 | 
+ Unité de mesure | 
+ 40 - Jours calendaires de la période d'emploi pris en compte dans le calcul du plafond de Sécurité Sociale | 
+ S21.G00.51 - Rémunération | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.51.001 | 
+ Date de début de période de paie | 
+ 01052020 [1er mai 2020] | 
+ S21.G00.51.002 | 
+ Date de fin de période de paie | 
+ 31052020 [31 mai 2020] | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.51.011 | 
+ Type | 
+ 019 - Heures d'activité partielle | 
+ S21.G00.51.012 | 
+ Nombre d'heures | 
+ 28.00 | 
+ S21.G00.51.013 | 
+ Montant | 
+ 348.88 | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.78 - Base assujettie | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.78.001 | 
+ Code de base assujettie | 
+ 02 - Assiette brute plafonnée | 
+ S21.G00.78.002 | 
+ Date de début de période de rattachement | 
+ 01052020 | 
+ S21.G00.78.003 | 
+ Date de fin de période de rattachement | 
+ 31052020 | 
+ S21.G00.78.004 | 
+ Montant | 
+ 2201.33 [Montant dans la limite du PMSS proratisé] | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.78 - Base assujettie | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.78.001 | 
+ Code de base assujettie | 
+ 03 - Assiette brute déplafonnée | 
+ S21.G00.78.002 | 
+ Date de début de période de rattachement | 
+ 01052020 | 
+ S21.G00.78.003 | 
+ Date de fin de période de rattachement | 
+ 31052020 | 
+ S21.G00.78.004 | 
+ Montant | 
+ 2201.33 | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.78 - Base assujettie | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.78.001 | 
+ Code de base assujettie | 
+ 04 - Assiette de la contribution sociale généralisée | 
+ S21.G00.78.002 | 
+ Date de début de période de rattachement | 
+ 01052020 | 
+ S21.G00.78.003 | 
+ Date de fin de période de rattachement | 
+ 31052020 | 
+ S21.G00.78.004 | 
+ Montant | 
+ 2505.58 [(2201.33 au titre des heures travaillées + 348.88 au titre des heures d'activité partielle) x 0.9825] | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.65 - Autre suspension de l'exécution du contrat | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.65.001 | 
+ Motif de suspension | 
+ 602 - Chômage sans rupture de contrat | 
+ S21.G00.65.002 | 
+ Date de début de la suspension | 
+ 01042020 [1er avril 2020] | 
+ S21.G00.65.003 | 
+ Date de fin de la suspension | 
+ 11052020 [11 mai 2020 reprise réelle alors que dans la DSN du mois précédent il avait été renseigné le 15 mais en date prévisionnelle] | 
+ [...] | 
+ [...] | 
+ [...] | 
+ Point d’attention
+Bien que non représentés dans ce document, la déclaration des blocs « Rémunération - S21.G00.51 » de type « 001 - Rémunération brute non plafonnée », « 003 - Salaire rétabli - reconstitué » et « 010 - Salaire de base », sont à déclarer en conformité avec la norme DSN.
+[4] Exemple de déclaration d’une période de chômage partiel avec fermeture alternée de l’entreprise
+Description du cas :
+Un individu travaille habituellement sur la base d’une quotité hebdomadaire légale de 35 heures, soit 151.67 heures mensuelles (quotité inscrite dans son contrat de travail) et est rémunéré 2700 euros brut par mois.
+Son employeur le place en activité partielle avec fermeture totale de l’entreprise les 3 premiers jours de chaque semaine (lundi, mardi et mercredi) sur une période allant du 1er avril au 30 avril 2020.
+ Nombre d’heures indemnisables : 12 jours x 7.00 heures = 84.00 heures
+ Calcul du taux horaire : 2700/151.67 = 17.80
+ Montant de l’indemnité : (0.70 x 17.80) x 84 = 1046.64 euros d’indemnité légale
+ Plafond mensuel de sécurité sociale à prendre en compte : (18 / 30) x 3428 (PMSS) = 2056.80
+En DSN :
+Les spécificités déclaratives du chômage sans rupture du contrat sont les suivantes :
+ S21.G00.40 - Contrat (contrat de travail, mandat, convention) | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.40.011 | 
+ Unité de mesure de la quotité de travail | 
+ 10 - heure
+ | 
+ S21.G00.40.012 | 
+ Quotité de travail de référence de l'entreprise pour la catégorie salarié | 
+ 151.67 | 
+ S21.G00.40.013 | 
+ Quotité de travail du contrat | 
+ 151.67 [correspond à un temps plein si le salarié travaille à temps plein hors période de chômage partiel] | 
+ S21.G00.40.014 | 
+ Modalité d'exercice du temps de travail | 
+ 10 - Temps plein | 
+ S21.G00.51 - Rémunération | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.51.001 | 
+ Date de début de période de paie | 
+ 01042020 [1er avril 2020] | 
+ S21.G00.51.002 | 
+ Date de fin de période de paie | 
+ 30042020 [30 avril 2020] | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.51.011 | 
+ Type | 
+ 002 - Salaire brut soumis à contributions d'Assurance chômage | 
+ S21.G00.51.012 | 
+ Nombre d'heures | 
+ [Non renseignée] | 
+ S21.G00.51.013 | 
+ Montant | 
+ 1204.53 | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.53 - Activité | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.53.001 | 
+ Type | 
+ 01 - Travail rémunéré | 
+ S21.G00.53.002 | 
+ Mesure | 
+ 67.67 | 
+ S21.G00.53.003 | 
+ Unité de mesure | 
+ 10 - Heure | 
+ S21.G00.53 - Activité | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.53.001 | 
+ Type | 
+ 02 - Durée d'absence non rémunérée | 
+ S21.G00.53.002 | 
+ Mesure | 
+ 84.00 | 
+ S21.G00.53.003 | 
+ Unité de mesure | 
+ 10 - Heure | 
+ S21.G00.53 - Activité | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.53.001 | 
+ Type | 
+ 01 - Travail rémunéré | 
+ S21.G00.53.002 | 
+ Mesure | 
+ 18.00 [30 - 12 jours de fermeture de l'entreprise] | 
+ S21.G00.53.003 | 
+ Unité de mesure | 
+ 40 - Jours calendaires de la période d'emploi pris en compte dans le calcul du plafond de Sécurité Sociale | 
+ S21.G00.51 - Rémunération | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.51.001 | 
+ Date de début de période de paie | 
+ 01042020 [1er avril 2020] | 
+ S21.G00.51.002 | 
+ Date de fin de période de paie | 
+ 30042020 [30 avril 2020] | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.51.011 | 
+ Type | 
+ 019 - Heures d'activité partielle | 
+ S21.G00.51.012 | 
+ Nombre d'heures | 
+ 84.00 | 
+ S21.G00.51.013 | 
+ Montant | 
+ 1046.64 | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.78 - Base assujettie | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.78.001 | 
+ Code de base assujettie | 
+ 02 - Assiette brute plafonnée | 
+ S21.G00.78.002 | 
+ Date de début de période de rattachement | 
+ 01042020 | 
+ S21.G00.78.003 | 
+ Date de fin de période de rattachement | 
+ 30042020 | 
+ S21.G00.78.004 | 
+ Montant | 
+ 1204.53 [Montant dans la limite du PMSS proratisé] | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.78 - Base assujettie | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.78.001 | 
+ Code de base assujettie | 
+ 03 - Assiette brute déplafonnée | 
+ S21.G00.78.002 | 
+ Date de début de période de rattachement | 
+ 01042020 | 
+ S21.G00.78.003 | 
+ Date de fin de période de rattachement | 
+ 30042020 | 
+ S21.G00.78.004 | 
+ Montant | 
+ 1204.53 | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.78 - Base assujettie | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.78.001 | 
+ Code de base assujettie | 
+ 04 - Assiette de la contribution sociale généralisée | 
+ S21.G00.78.002 | 
+ Date de début de période de rattachement | 
+ 01042020 | 
+ S21.G00.78.003 | 
+ Date de fin de période de rattachement | 
+ 30042020 | 
+ S21.G00.78.004 | 
+ Montant | 
+ 2211.77 [(1204.53 au titre des heures travaillées + 1046.64 au titre des heures d'activité partielle) x 0.9825] | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.65 - Autre suspension de l'exécution du contrat | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.65.001 | 
+ Motif de suspension | 
+ 602 - Chômage sans rupture de contrat | 
+ S21.G00.65.002 | 
+ Date de début de la suspension | 
+ 01042020 [1er avril 2020] | 
+ S21.G00.65.003 | 
+ Date de fin de la suspension | 
+ 01042020 [1er avril 2020] | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.65 - Autre suspension de l'exécution du contrat | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.65.001 | 
+ Motif de suspension | 
+ 602 - Chômage sans rupture de contrat | 
+ S21.G00.65.002 | 
+ Date de début de la suspension | 
+ 06042020 [06 avril 2020] | 
+ S21.G00.65.003 | 
+ Date de fin de la suspension | 
+ 08042020 [08 avril 2020] | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.65 - Autre suspension de l'exécution du contrat | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.65.001 | 
+ Motif de suspension | 
+ 602 - Chômage sans rupture de contrat | 
+ S21.G00.65.002 | 
+ Date de début de la suspension | 
+ 13042020 [13 avril 2020] | 
+ S21.G00.65.003 | 
+ Date de fin de la suspension | 
+ 15042020 [15 mai 2020] | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.65 - Autre suspension de l'exécution du contrat | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.65.001 | 
+ Motif de suspension | 
+ 602 - Chômage sans rupture de contrat | 
+ S21.G00.65.002 | 
+ Date de début de la suspension | 
+ 20042020 [20 avril 2020] | 
+ S21.G00.65.003 | 
+ Date de fin de la suspension | 
+ 22052020 [22 avril 2020] | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.65 - Autre suspension de l'exécution du contrat | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.65.001 | 
+ Motif de suspension | 
+ 602 - Chômage sans rupture de contrat | 
+ S21.G00.65.002 | 
+ Date de début de la suspension | 
+ 27042020 [27 avril 2020] | 
+ S21.G00.65.003 | 
+ Date de fin de la suspension | 
+ 29042020 [29 avril 2020] | 
+ [...] | 
+ [...] | 
+ [...] | 
+ Point d’attention
+Bien que non représentés dans ce document, la déclaration des blocs « Rémunération - S21.G00.51 » de type « 001 - Rémunération brute non plafonnée », « 003 - Salaire rétabli - reconstitué » et « 010 - Salaire de base », sont à déclarer en conformité avec la norme DSN.
+[5] Exemple de déclaration d’une période de chômage partiel sans fermeture de l’entreprise (activité continue) avec un employeur qui verse une indemnité d’activité partielle à hauteur de 80% de la rémunération brute au lieu des 70% prévus par le dispositif
+Description du cas :
+Un individu travaille habituellement sur la base d’une quotité hebdomadaire légale de 35 heures, soit 151.67 heures mensuelles (quotité inscrite dans son contrat de travail) et est rémunéré 2700 euros brut par mois.
+Du 23 au 27 mars 2020, il est placé en « chômage partiel » (sans rupture du contrat) par son employeur mais l’activité de l’entreprise n’est pas interrompue. Durant cette semaine l’individu réalise 20 heures de travail réel au lieu de 35 heures habituelles. L’employeur verse à l’individu une indemnité d’activité partielle de 80% de sa rémunération brute.
+Pour un individu disposant d’un contrat de travail de 35h par semaine, le supplément d’indemnité versé par l’employeur (au-delà des 70% légaux) ne sera pas soumis à cotisations sociale dès lors que le cumul de l’indemnité légale et du supplément employeur est inférieur à 3.15 SMIC. En revanche, la CSG/RDS sont dues pour cette indemnité à un taux de 6.7%
+ Nombre d’heures indemnisables : 15.00
+ Calcul du taux horaire : 2700/151.67 = 17.80
+Montant de l’indemnité :
+ 70 % du taux horaire brut de référence : (0.70 x 17.80) x 15 = 186.90
+ 10 % du taux horaire brut de référence : (0.10 x 17.80) x 15 = 26.70
+Plafond mensuel de sécurité sociale à prendre en compte : (136.67 / 151.67) x 3428 (PMSS) = 3088.97
+En DSN :
+Les spécificités déclaratives du chômage sans rupture du contrat sont les suivantes :
+ S21.G00.40 - Contrat (contrat de travail, mandat, convention) | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.40.011 | 
+ Unité de mesure de la quotité de travail | 
+ 10 - heure
+ | 
+ S21.G00.40.012 | 
+ Quotité de travail de référence de l'entreprise pour la catégorie salarié | 
+ 151.67 | 
+ S21.G00.40.013 | 
+ Quotité de travail du contrat | 
+ 151.67 [correspond à un temps plein si le salarié travaille à temps plein hors période de chômage partiel] | 
+ S21.G00.40.014 | 
+ Modalité d'exercice du temps de travail | 
+ 10 - Temps plein | 
+ S21.G00.51 - Rémunération | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.51.001 | 
+ Date de début de période de paie | 
+ 01032020 [1er mars 2020] | 
+ S21.G00.51.002 | 
+ Date de fin de période de paie | 
+ 31032020 [31 mars 2020] | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.51.011 | 
+ Type | 
+ 001 - Rémunération brute déplafonnée | 
+ S21.G00.51.012 | 
+ Nombre d'heures | 
+ [non renseigné] | 
+ S21.G00.51.013 | 
+ Montant | 
+ 2459.43 [2473.73 + 26.70] | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.51 - Rémunération | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.51.001 | 
+ Date de début de période de paie | 
+ 01032020 [1er mars 2020] | 
+ S21.G00.51.002 | 
+ Date de fin de période de paie | 
+ 31032020 [31 mars 2020] | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.51.011 | 
+ Type | 
+ 002 - Salaire brut soumis à contributions d'Assurance chômage | 
+ S21.G00.51.012 | 
+ Nombre d'heures | 
+ [Non renseignée] | 
+ S21.G00.51.013 | 
+ Montant | 
+ 2432.73 [A renseigner en n'incluant pas les 10% supplémentaires versés par l'employeur] | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.53 - Activité | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.53.001 | 
+ Type | 
+ 01 - Travail rémunéré | 
+ S21.G00.53.002 | 
+ Mesure | 
+ 136.67 | 
+ S21.G00.53.003 | 
+ Unité de mesure | 
+ 10 - Heure | 
+ S21.G00.53 - Activité | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.53.001 | 
+ Type | 
+ 02 - Durée d'absence non rémunérée | 
+ S21.G00.53.002 | 
+ Mesure | 
+ 15.00 | 
+ S21.G00.53.003 | 
+ Unité de mesure | 
+ 10 - Heure | 
+ S21.G00.53 - Activité | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.53.001 | 
+ Type | 
+ 01 - Travail rémunéré | 
+ S21.G00.53.002 | 
+ Mesure | 
+ 31.00 | 
+ S21.G00.53.003 | 
+ Unité de mesure | 
+ 40 - Jours calendaires de la période d'emploi pris en compte dans le calcul du plafond de Sécurité Sociale | 
+ S21.G00.51 - Rémunération | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.51.001 | 
+ Date de début de période de paie | 
+ 01032020 [1er mars 2020] | 
+ S21.G00.51.002 | 
+ Date de fin de période de paie | 
+ 31032020 [31 mars 2020] | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.51.011 | 
+ Type | 
+ 019 - Heures d'activité partielle | 
+ S21.G00.51.012 | 
+ Nombre d'heures | 
+ 15.00 | 
+ S21.G00.51.013 | 
+ Montant | 
+ 186.90 | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.78 - Base assujettie | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.78.001 | 
+ Code de base assujettie | 
+ 02 - Assiette brute plafonnée | 
+ S21.G00.78.002 | 
+ Date de début de période de rattachement | 
+ 01032020 | 
+ S21.G00.78.003 | 
+ Date de fin de période de rattachement | 
+ 31032020 | 
+ S21.G00.78.004 | 
+ Montant | 
+ 2432.73 | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.78 - Base assujettie | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.78.001 | 
+ Code de base assujettie | 
+ 03 - Assiette brute déplafonnée | 
+ S21.G00.78.002 | 
+ Date de début de période de rattachement | 
+ 01032020 | 
+ S21.G00.78.003 | 
+ Date de fin de période de rattachement | 
+ 31032020 | 
+ S21.G00.78.004 | 
+ Montant | 
+ 2432.73 | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.78 - Base assujettie | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.78.001 | 
+ Code de base assujettie | 
+ 04 - Assiette de la contribution sociale généralisée | 
+ S21.G00.78.002 | 
+ Date de début de période de rattachement | 
+ 01032020 | 
+ S21.G00.78.003 | 
+ Date de fin de période de rattachement | 
+ 31032020 | 
+ S21.G00.78.004 | 
+ Montant | 
+ 2600.02 [(2432.73 + 186.90 + 26.70) x 0.9825] | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.65 - Autre suspension de l'exécution du contrat | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.65.001 | 
+ Motif de suspension | 
+ 602 - Chômage sans rupture de contrat | 
+ S21.G00.65.002 | 
+ Date de début de la suspension | 
+ 23032020 [23 mars 2020] | 
+ S21.G00.65.003 | 
+ Date de fin de la suspension | 
+ 27032020 [27 mars 2020] | 
+ [...] | 
+ [...] | 
+ [...] | 
+ Point d’attention
+Bien que non représentés dans ce document, la déclaration des blocs « Rémunération - S21.G00.51 » de type « 003 - Salaire rétabli - reconstitué » et « 010 - Salaire de base », sont à déclarer en conformité avec la norme DSN.
+[6] Exemple de déclaration d’une période de chômage partiel sans fermeture de l’entreprise (activité continue) avec un employeur qui verse une indemnité d’activité partielle à hauteur de 80% de la rémunération brute au lieu des 70% prévus par le dispositif d’un individu qui a un contrat de 169h par mois
+Description du cas :
+Un individu travaille habituellement sur la base d’une quotité hebdomadaire 39 heures, soit 169 heures mensuelles (quotité inscrite dans son contrat de travail) et est rémunéré 2700 euros brut par mois et cela résulte d’un accord collectif (ou d’une convention individuelle de forfait, les deux cas donnant lieu à exonération).
+La répartition de ses heures de travail est la suivante : du lundi au jeudi 8 heures quotidiennes, le vendredi 7h.
+Du 01 au 30 avril 2020, il est placé en « chômage partiel » (sans rupture du contrat) par son employeur et l’activité de l’entreprise est interrompue. L’employeur verse à l’individu une indemnité d’activité partielle à hauteur de 80% de sa rémunération brute.
+ Nombre d’heures indemnisables : (39 x 4) + 8 = 164 dont 17h supplémentaires
+ Taux horaire: 2700/169 = 15.98
+Montant de l’indemnité :
+ 70 % du taux horaire brut de référence : (0.70 x 15.98) x 164 = 1834.50 
+ 10 % du taux horaire brut de référence : ((0.10 x 15.98) x 164 = 262.07
+Plafond mensuel de sécurité sociale à prendre en compte en avril 2020 (jour férié inclus) : (1/30) x 3428 (PMSS) = 114.27 euros
+En DSN :
+Les spécificités déclaratives du chômage sans rupture du contrat sont les suivantes :
+ S21.G00.40 - Contrat (contrat de travail, mandat, convention) | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.40.011 | 
+ Unité de mesure de la quotité de travail | 
+ 10 - heure
+ | 
+ S21.G00.40.012 | 
+ Quotité de travail de référence de l'entreprise pour la catégorie salarié | 
+ 169.00 | 
+ S21.G00.40.013 | 
+ Quotité de travail du contrat | 
+ 169.00 [correspond à un temps plein si le salarié travaille à temps plein hors période de chômage partiel] | 
+ S21.G00.40.014 | 
+ Modalité d'exercice du temps de travail | 
+ 10 - Temps plein | 
+ S21.G00.51 - Rémunération | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.51.001 | 
+ Date de début de période de paie | 
+ 01042020 [1er avril 2020] | 
+ S21.G00.51.002 | 
+ Date de fin de période de paie | 
+ 30042020 [30 avril 2020] | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.51.011 | 
+ Type | 
+ 001 - Rémunération brute déplafonnée | 
+ S21.G00.51.012 | 
+ Nombre d'heures | 
+ [non renseigné] | 
+ S21.G00.51.013 | 
+ Montant | 
+ 390.60 [128.53 + 262.07] | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.51 - Rémunération | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.51.001 | 
+ Date de début de période de paie | 
+ 01042020 [1er avril 2020] | 
+ S21.G00.51.002 | 
+ Date de fin de période de paie | 
+ 30042020 [30 avril 2020] | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.51.011 | 
+ Type | 
+ 002 - Salaire brut soumis à contributions d'assurance chômage. | 
+ S21.G00.51.012 | 
+ Nombre d'heures | 
+ [Non renseignée] | 
+ S21.G00.51.013 | 
+ Montant | 
+ 128.53 | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.53 - Activité | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.53.001 | 
+ Type | 
+ 01 - Travail rémunéré | 
+ S21.G00.53.002 | 
+ Mesure | 
+ 5.00 | 
+ S21.G00.53.003 | 
+ Unité de mesure | 
+ 10 - Heure | 
+ S21.G00.53 - Activité | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.53.001 | 
+ Type | 
+ 02 - Durée d'absence non rémunérée | 
+ S21.G00.53.002 | 
+ Mesure | 
+ 164.00 | 
+ S21.G00.53.003 | 
+ Unité de mesure | 
+ 10 - Heure | 
+ S21.G00.53 - Activité | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.53.001 | 
+ Type | 
+ 01 - Travail rémunéré | 
+ S21.G00.53.002 | 
+ Mesure | 
+ 1.00 | 
+ S21.G00.53.003 | 
+ Unité de mesure | 
+ 40 - Jours calendaires de la période d'emploi pris en compte dans le calcul du plafond de Sécurité Sociale | 
+ S21.G00.51 - Rémunération | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.51.001 | 
+ Date de début de période de paie | 
+ 01042020 [1er avril 2020] | 
+ S21.G00.51.002 | 
+ Date de fin de période de paie | 
+ 30042020 [30 avril 2020] | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.51.011 | 
+ Type | 
+ 019 - Heures d'activité partielle | 
+ S21.G00.51.012 | 
+ Nombre d'heures | 
+ 164.00 | 
+ S21.G00.51.013 | 
+ Montant | 
+ 1834.50 | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.78 - Base assujettie | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.78.001 | 
+ Code de base assujettie | 
+ 02 - Assiette brute plafonnée | 
+ S21.G00.78.002 | 
+ Date de début de période de rattachement | 
+ 01042020 | 
+ S21.G00.78.003 | 
+ Date de fin de période de rattachement | 
+ 30042020 | 
+ S21.G00.78.004 | 
+ Montant | 
+ 114.27 | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.78 - Base assujettie | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.78.001 | 
+ Code de base assujettie | 
+ 03 - Assiette brute déplafonnée | 
+ S21.G00.78.002 | 
+ Date de début de période de rattachement | 
+ 01042020 | 
+ S21.G00.78.003 | 
+ Date de fin de période de rattachement | 
+ 30042020 | 
+ S21.G00.78.004 | 
+ Montant | 
+ 128.53 | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.78 - Base assujettie | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.78.001 | 
+ Code de base assujettie | 
+ 04 - Assiette de la contribution sociale généralisée | 
+ S21.G00.78.002 | 
+ Date de début de période de rattachement | 
+ 01042020 | 
+ S21.G00.78.003 | 
+ Date de fin de période de rattachement | 
+ 30042020 | 
+ S21.G00.78.004 | 
+ Montant | 
+ 2186.16 [(128.53 + 1834.50 + 262.70) x 0.9825] | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.65 - Autre suspension de l'exécution du contrat | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.65.001 | 
+ Motif de suspension | 
+ 602 - Chômage sans rupture de contrat | 
+ S21.G00.65.002 | 
+ Date de début de la suspension | 
+ 01042020 [1er avril 2020] | 
+ S21.G00.65.003 | 
+ Date de fin de la suspension | 
+ 30042020 [30 avril 2020] | 
+ [...] | 
+ [...] | 
+ [...] | 
+ Point d’attention
+Bien que non représentés dans ce document, la déclaration des blocs « Rémunération - S21.G00.51 » de type « 003 - Salaire rétabli - reconstitué » et « 010 - Salaire de base », sont à déclarer en conformité avec ce qui est indiqué en norme DSN.
+[7] Exemple de déclaration d’une période de chômage partiel avec fermeture totale de l’entreprise et un employeur qui verse une indemnité d’activité partielle à hauteur de 80% de la rémunération brute au lieu des 70% prévus par le dispositif à un individu qui a un contrat de 169h par mois ne résultant pas d’une convention individuelle de forfait
+Description du cas :
+Un individu travaille sur la base d’une quotité hebdomadaire de 39 heures, soit 169 heures mensuelles ne résultant ni d’un accord collectif ni d’une convention individuelle de forfait et est rémunéré 2700 euros brut par mois.
+La répartition de ses heures de travail est la suivante : du lundi au jeudi 8 heures quotidiennes, le vendredi 7h.
+Du 01 au 30 avril 2020, il est placé en « chômage partiel » (sans rupture du contrat) par son employeur et l’activité de l’entreprise est interrompue. L’employeur verse à l’individu une indemnité d’activité partielle à hauteur de 80% de sa rémunération brute.
+Pour un individu disposant d’un contrat de travail de 39h par semaine ne résultant pas d’une convention individuelle de forfait, le supplément d’indemnité versé par l’employeur concernant les heures supplémentaires non indemnisables sera soumis à cotisations sociale, la CSG/RDS sont dues pour cette indemnité à un taux de 9.7% pour la partie supérieure aux 35h légales.
+ Nombre d’heures indemnisables : (35 x 4) + 7 = 147
+ Taux horaire : (2700/(151.67 + (17.33 x 1.25))) = 15.58
+ Taux horaire d’une heure supplémentaire majorée à 25% : 15.58 x 1.25 = 19.47
+Montant de l’indemnité :
+ 70 % du taux horaire brut de référence : ((0.70 x 15.58) x 147 = 1603.18
+ 10 % du taux horaire brut de référence : (0.10 x 15.58) x 147 = 229.03
+ Lundi de Pâques : (7 x 15.58) + 19.47 = 128.53
+ 80 % du montant des heures supplémentaires ne résultant pas d’une convention individuelle au forfait : (0.80 x 19.47) x 17 = 264.80
+Plafond mensuel de sécurité sociale à prendre en compte en avril 2020 (jour férié inclus) : (1/30) x 3428 (PMSS) = 114.27 euros
+En DSN :
+Les spécificités déclaratives du chômage sans rupture du contrat sont les suivantes :
+ S21.G00.40 - Contrat (contrat de travail, mandat, convention) | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.40.011 | 
+ Unité de mesure de la quotité de travail | 
+ 10 - heure
+ | 
+ S21.G00.40.012 | 
+ Quotité de travail de référence de l'entreprise pour la catégorie salarié | 
+ 151.67 | 
+ S21.G00.40.013 | 
+ Quotité de travail du contrat | 
+ 169.00 [correspond à un temps plein si le salarié travaille à temps plein hors période de chômage partiel] | 
+ S21.G00.40.014 | 
+ Modalité d'exercice du temps de travail | 
+ 10 - Temps plein | 
+ S21.G00.51 - Rémunération | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.51.001 | 
+ Date de début de période de paie | 
+ 01042020 [1er avril 2020] | 
+ S21.G00.51.002 | 
+ Date de fin de période de paie | 
+ 30042020 [30 avril 2020] | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.51.011 | 
+ Type | 
+ 001 - Rémunération brute déplafonnée | 
+ S21.G00.51.012 | 
+ Nombre d'heures | 
+ [non renseignée] | 
+ S21.G00.51.013 | 
+ Montant | 
+ 622.36 [128.53 + 264.80 + 229.03] | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.51 - Rémunération | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.51.001 | 
+ Date de début de période de paie | 
+ 01042020 [1er avril 2020] | 
+ S21.G00.51.002 | 
+ Date de fin de période de paie | 
+ 30042020 [30 avril 2020] | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.51.011 | 
+ Type | 
+ 002 - Salaire brut soumis à contribution d'Assurance chômage | 
+ S21.G00.51.012 | 
+ Nombre d'heures | 
+ [non renseignée] | 
+ S21.G00.51.013 | 
+ Montant | 
+ 393.33 [128.53 + 264.80] | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.53 - Activité | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.53.001 | 
+ Type | 
+ 01 - Travail rémunéré | 
+ S21.G00.53.002 | 
+ Mesure | 
+ 5.00 | 
+ S21.G00.53.003 | 
+ Unité de mesure | 
+ 10 - Heure | 
+ S21.G00.53 - Activité | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.53.001 | 
+ Type | 
+ 02 - Durée d'absence non rémunérée | 
+ S21.G00.53.002 | 
+ Mesure | 
+ 164.00 | 
+ S21.G00.53.003 | 
+ Unité de mesure | 
+ 10 - Heure | 
+ S21.G00.53 - Activité | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.53.001 | 
+ Type | 
+ 01 - Travail rémunéré | 
+ S21.G00.53.002 | 
+ Mesure | 
+ 1.00 | 
+ S21.G00.53.003 | 
+ Unité de mesure | 
+ 40 - Jours calendaires de la période d'emploi pris en compte dans le calcul du plafond de Sécurité Sociale | 
+ S21.G00.51 - Rémunération | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.51.001 | 
+ Date de début de période de paie | 
+ 01042020 [1er avril 2020] | 
+ S21.G00.51.002 | 
+ Date de fin de période de paie | 
+ 30042020 [30 avril 2020] | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.51.011 | 
+ Type | 
+ 019 - Heures d'activité partielle | 
+ S21.G00.51.012 | 
+ Nombre d'heures | 
+ 147.00 | 
+ S21.G00.51.013 | 
+ Montant | 
+ 1603.18 | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.78 - Base assujettie | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.78.001 | 
+ Code de base assujettie | 
+ 02 - Assiette brute plafonnée | 
+ S21.G00.78.002 | 
+ Date de début de période de rattachement | 
+ 01042020 | 
+ S21.G00.78.003 | 
+ Date de fin de période de rattachement | 
+ 30042020 | 
+ S21.G00.78.004 | 
+ Montant | 
+ 114.27 | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.78 - Base assujettie | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.78.001 | 
+ Code de base assujettie | 
+ 03 - Assiette brute déplafonnée | 
+ S21.G00.78.002 | 
+ Date de début de période de rattachement | 
+ 01042020 | 
+ S21.G00.78.003 | 
+ Date de fin de période de rattachement | 
+ 30042020 | 
+ S21.G00.78.004 | 
+ Montant | 
+ 393.33 | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.78 - Base assujettie | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.78.001 | 
+ Code de base assujettie | 
+ 04 - Assiette de la contribution sociale généralisée | 
+ S21.G00.78.002 | 
+ Date de début de période de rattachement | 
+ 01042020 | 
+ S21.G00.78.003 | 
+ Date de fin de période de rattachement | 
+ 30042020 | 
+ S21.G00.78.004 | 
+ Montant | 
+ 2186.59 [(1603.18 + 229.03 + 128.53 + 264.80) x 0.9825] | 
+ [...] | 
+ [...] | 
+ [...] | 
+ S21.G00.65 - Autre suspension de l'exécution du contrat | 
+ Code | 
+ Rubrique | 
+ Valorisation | 
+ S21.G00.65.001 | 
+ Motif de suspension | 
+ 602 - Chômage sans rupture de contrat | 
+ S21.G00.65.002 | 
+ Date de début de la suspension | 
+ 01042020 [1er avril 2020] | 
+ S21.G00.65.003 | 
+ Date de fin de la suspension | 
+ 30042020 [30 avril 2020] | 
+ [...] | 
+ [...] | 
+ [...] | 
+ Point d’attention
+Bien que non représentés dans ce document, la déclaration des blocs « Rémunération - S21.G00.51 » de type « 003 - Salaire rétabli - reconstitué » et « 010 - Salaire de base », sont à déclarer en conformité avec la norme DSN.
+ Date de création : 28/04/2020 04:01 PM 
+ N° de la fiche : 2315 
+ Etes-vous satisfait des informations données sur cette page ?
+ Évaluation de réponse 1 sur 5 Évaluation de réponse 2 sur 5 Évaluation de réponse 3 sur 5 Évaluation de réponse 4 sur 5 Évaluation de réponse 5 sur 5 
+ @2024 GIP-MDS | Mentions légales | Informations CNIL | Plan du site 
+ Nos sites : net-entreprises.fr - gip-mds.fr

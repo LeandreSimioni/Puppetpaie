@@ -1,0 +1,414 @@
+L'activité partielle
+ L'activité partielle
+ Passer la navigation
+ Pour utiliser ce site, le langage de script doit être activé.
+ BASE DE CONNAISSANCES NET-ENTREPRISES
+ Votre espace base de connaissances
+ S'inscrire / Se connecter
+ Comment pouvons nous vous aider?
+ Rechercher par mot-clé 
+ Exemple de recherche: échéance DSN, jmn 2024, Compte entreprise assurance maladie
+ L'activité partielle
+ A+
+ A-
+ &#8594; Inscription, gestion du compte et connexion
+ &#8594; Informations générales sur Net-entreprises
+ &#8594; Inscription sur le site
+ &#8594; Informations générales
+ &#8594; Les modes opératoires
+ &#8594; Menu personnalisé et rôles acteurs
+ &#8594; Gestion de votre compte
+ &#8594; Informations générales
+ &#8594; Gestion mono/multi établissements
+ &#8594; Gestion tiers-déclarants
+ &#8594; Connexion et authentification
+ &#8594; Déclaration Sociale Nominative - DSN
+ &#8594; Informations générales, inscription et outils de contrôle ou suivi
+ &#8594; Le tableau de bord et les retours d'informations / CRM
+ &#8594; Information générale et usage
+ &#8594; Les retours d'informations
+ &#8594; Les comptes rendus métiers - CRM
+ &#8594; Entreprise et établissement
+ &#8594; L'identification des individus et embauche d'un salarié
+ &#8594; L'identification des individus
+ &#8594; L'embauche d'un salarié
+ &#8594; La gestion des contrats
+ &#8594; La déclaration des éléments d'activité (temps, heures, heures sup...)
+ &#8594; La gestion des rémunérations
+ &#8594; La gestion des assiettes et cotisations
+ &#8594; Les bases assujetties et assiettes
+ &#8594; Les cotisations (généralités et établissements)
+ &#8594; Les cotisations Urssaf
+ &#8594; Les cotisations Agirc Arrco
+ &#8594; Les cotisations des Organismes Complémentaires
+ &#8594; Les cotisations France Travail
+ &#8594; Les cotisations BTP
+ &#8594; Les Régimes spéciaux
+ &#8594; La Fonction publique
+ &#8594; Les cotisations MSA
+ &#8594; Le prélèvement à la source et la retenue à la source
+ &#8594; Les généralités
+ &#8594; Taux et CRM du prélèvement à la source
+ &#8594; Eléments impactant le calcul du PAS
+ &#8594; Les paiements du PAS
+ &#8594; Le Montant net social (MNS) et Le Montant net versé (MNV)
+ &#8594; La gestion d’un arrêt et reprise de travail
+ &#8594; La gestion d’une Fin de contrat de travail (FCTU)
+ &#8594; Le signalement d’amorçage des Données Variables - SADV
+ &#8594; Les situations particulières
+ &#8594; Les agents de la fonction publique
+ &#8594; Les apprentis et stagiaires
+ &#8594; Les travailleurs en situation de handicap (DOETH)
+ &#8594; Les marins
+ &#8594; Les intermittents du spectacle
+ &#8594; Le BTP
+ &#8594; Autres
+ &#8594; La documentation relative à la norme
+ &#8594; La norme DSN 2025
+ &#8594; La norme DSN 2026
+ &#8594; La norme DSN 2027
+ &#8594; La norme NEORES
+ &#8594; Les grilles de remplissage
+ &#8594; Le véhicule technique
+ &#8594; Passage pour les revenus autres - PASRAU
+ &#8594; Information générale
+ &#8594; Identification de l'individu
+ &#8594; Construire et transmettre sa déclaration
+ &#8594; Le tableau de bord et retours d'informations
+ &#8594; L'assiette du PAS
+ &#8594; Le taux du PAS
+ &#8594; Annule et remplace, corrections et régularisations
+ &#8594; Les classes de revenus
+ &#8594; Modalités d'application du PAS
+ &#8594; La norme PASRAU
+ &#8594; Norme PASRAU 2025
+ &#8594; Norme PASRAU 2026
+ &#8594; Norme PASRAU 2027
+ &#8594; Autres déclarations et services
+ &#8594; Le compte entreprise et services Assurance maladie
+ &#8594; Embauche et fin de contrat
+ &#8594; Cotisations et contributions
+ &#8594; Services du BTP
+ &#8594; DADSU aux caisses de congés intempéries BTP - DADSU CI BTP
+ &#8594; Arrêt demande remboursement Net intempéries BTP
+ &#8594; Formation / Prévention
+ &#8594; La fonction publique
+ &#8594; Régime agricole
+Date de modification : 27/06/2025 10:55 AM
+L'activité partielle
+ Quelles sont les modalités déclaratives de l'activité partielle en DSN ?
+ Information
+Actuellement, aucun automatisme pour le calcul des droits par l’ASP n’est mis en place à partir de la DSN. Ce projet, envisagé début 2020 et qui avait donné lieu à de premiers échanges est reporté jusqu'à nouvel ordre. L’ASP utilisera toutefois des données DSN à des fins de contrôles. Ces contrôles ne pourront n’être que généraux étant donné les écarts entre les règles de saisie sur le système ASP et le fonctionnement de la paie tel que porté en DSN.
+La fiche consigne ci-dessous comporte quelques exemples qui seront complétées dans une fiche complémentaire d’illustrations concrètes sur toutes les zones de la DSN impactées.
+Les autres éléments de gestion de l’activité partielle ne sont pas modifiés vis-à-vis de la gestion antérieure de cette particularité en paie. Par contre, la crise du coronavirus révèle que peu d’entreprises et d’éditeurs avaient eu antérieurement à traiter cette modalité et que des questions sont donc à traiter de manière concertée pour donner un cadre de cohérence sur la manière dont il convient de procéder.
+Des incompréhensions ont aussi été générées par la prévision d’une prise en compte du pré établissement du formulaire de demande géré par l’ASP, initialement prévue début 2020 mais qui a été repoussée. Compte tenu de la crise, le report initialement annoncé pour avril 2020 est prolongé jusqu'à nouvel ordre.
+Les éléments clef à retenir sont les suivants (une fiche consigne les reprendra de manière plus technique mais mettre ces éléments "noir sur blanc" de manière partagée est donc un préalable à cette fiche). Ces éléments sont aussi valables pour déclarer les individus placés en activité partielle de longue durée (APLD).
+ Différentes évolutions des paramètres de l’activité partielle à partir du 25 mars 2020
+ Date d'application | 
+ Taux d'indemnité légale | 
+ Plafond d'indemnité légale | 
+ Taux horaire minimal d'indemnisation (€) | 
+ Taux d'allocation légale | 
+ Plafond d'allocation | 
+ 25 mars 2020 | 
+ 70% du brut | 
+ -- | 
+ -- | 
+ 70% du brut | 
+ 4.5 SMIC | 
+ 27 mars 2020 | 
+ 70% du brut | 
+ -- | 
+ 8.03 | 
+ 70% du brut | 
+ 4.5 SMIC | 
+ 1er juin 2020 | 
+ 70% du brut | 
+ -- | 
+ 8.03 | 
+ 60% du brut | 
+ 4.5 SMIC | 
+ Différentes évolutions des paramètres de l’activité partielle à partir de 2021
+ Date | 
+ Secteur concerné | 
+ Indemnité | 
+ Allocation | 
+ Taux | 
+ Plancher | 
+ Plafond | 
+ Taux | 
+ Plancher | 
+ Plafond | 
+ Jusqu’au 30 Juin 2021 | 
+ Secteurs protégés (S1 et S1 bis), entreprises fermées administrativement, établissements situés dans la zone de chalandise d’une station de ski 
+ | 
+ 70% | 
+ 8.11 | 
+ 70% de 4.5 SMIC | 
+ 70% | 
+ 8.11 | 
+ 70% de 4.5 SMIC | 
+ Secteurs non protégés | 
+ 70% | 
+ 8.11 | 
+ 70% de 4.5 SMIC | 
+ 52% | 
+ 8.11 | 
+ 52% de 4.5 SMIC | 
+ Du 1er juillet au 31 juillet 2021 | 
+ Entreprises fermées administrativement, établissements situés dans la zone de chalandise d’une station de ski, secteurs protégés les plus en difficulté (baisse de CA de 80%) | 
+ 70% | 
+ 8.11 | 
+ 70% de 4.5 SMIC | 
+ 70% | 
+ 8.11 | 
+ 70% de 4.5 SMIC | 
+ Secteurs protégés (S1 et S1 bis) | 
+ 70% | 
+ 8.11 | 
+ 70% de 4.5 SMIC | 
+ 60% | 
+ 8.11 | 
+ 60% de 4.5 SMIC | 
+ Secteurs non protégés | 
+ 60% | 
+ 8.11 | 
+ 60% de 4.5 SMIC | 
+ 36% | 
+ 7.30 | 
+ 36% de 4.5 SMIC | 
+ Du 1er août au 31 août 2021 | 
+ Entreprises fermées administrativement, établissements situés dans la zone de chalandise d’une station de ski, secteurs protégés les plus en difficulté (baisse de CA de 80%) | 
+ 70% | 
+ 8.11 | 
+ 70% de 4.5 SMIC | 
+ 70% | 
+ 8.11 | 
+ 70% de 4.5 SMIC | 
+ Secteurs protégés (S1 et S1 bis) | 
+ 70% | 
+ 8.11 | 
+ 70% de 4.5 SMIC | 
+ 52% | 
+ 8.11 | 
+ 52% de 4.5 SMIC | 
+ Secteurs non protégés | 
+ 60% | 
+ 8.11 | 
+ 60% de 4.5 SMIC | 
+ 36% | 
+ 7.30 | 
+ 36% de 4.5 SMIC | 
+ Du 1er septembre au 30 septembre 2021 | 
+ Entreprises fermées administrativement, établissements situés dans une circonscription territoriale soumise à des restrictions spécifiques (baisse de CA de 60%), secteurs protégés les plus en difficultés (baisse de CA de 80% ), employeurs de salariés se trouvant dans l’impossibilité de continuer à travailler | 
+ 70% | 
+ 8.11 
+ Et 
+ 7.09 pour Mayotte | 
+ 70% de 4.5 SMIC | 
+ 70% | 
+ 8.11 
+ Et 
+ 7.09 pour Mayotte | 
+ 70% de 4.5 SMIC | 
+ Autres entreprises | 
+ 60% | 
+ 8.11 
+ Et 
+ 7.09 pour Mayotte | 
+ 60% de 4.5 SMIC | 
+ 36% | 
+ 7.30 
+ Et 
+ 6.38 pour Mayotte | 
+ 36% de 4.5 SMIC | 
+ Du 1er octobre au 31 décembre 2021 | 
+ Entreprises fermées administrativement, établissements situés dans une circonscription territoriale soumise à des restrictions spécifiques (baisse de CA de 60%), secteurs protégés les plus en difficultés (baisse de CA de 80% )Toutes entreprises, employeurs de salariés se trouvant dans l’impossibilité de continuer à travailler | 
+ 70% | 
+ 8.30 
+ Et 
+ 7.24 pour Mayotte | 
+ 70% de 4.5 SMIC | 
+ 70% | 
+ 8.30 
+ Et 
+ 7.24 pour Mayotte | 
+ 70% de 4.5 SMIC | 
+ Autres entreprises | 
+ 60% | 
+ 8.30 
+ Et 
+ 7.24 pour Mayotte | 
+ 60% de 4.5 SMIC | 
+ 36% | 
+ 7.47 
+ Et 
+ 6.52 pour Mayotte | 
+ 36% de 4.5 SMIC | 
+ Du 1er janvier au 28 février 2022 | 
+ Entreprises fermées administrativement, établissements situés dans une circonscription territoriale soumise à des restrictions spécifiques (baisse de CA de 60%), secteurs protégés les plus en difficultés (baisse de CA de 80%), employeurs de salariés se trouvant dans l’impossibilité de continuer à travailler | 
+ 70% | 
+ 8.37 Et 7.27 pour Mayotte | 
+ 70% de 4.5 SMIC | 
+ 70% | 
+ 8.37 Et 7.27 pour Mayotte | 
+ 70% de 4.5 SMIC | 
+ Autres entreprises | 
+ 60% | 
+ 8.37 Et 7.27 pour Mayotte | 
+ 60% de 4.5 SMIC | 
+ 36% | 
+ 7.53 Et 6.54 pour Mayotte | 
+ 36% de 4.5 SMIC | 
+ Du 1er mars 2022 au 30 avril 2022 | 
+ Employeurs de salariés se trouvant dans l’impossibilité de continuer à travailler | 
+ 70% | 
+ 8.37 Et
+ 7.27 pour Mayotte | 
+ 70% de 4.5 SMIC | 
+ 70% | 
+ 8.37 Et
+ 7.27 pour Mayotte | 
+ 70% de 4.5 SMIC | 
+ Autres entreprises | 
+ 60% | 
+ 8.37 Et
+ 7.27 pour Mayotte | 
+ 60% de 4.5 SMIC | 
+ 36% | 
+ 7.53 Et
+ 6.54 pour Mayotte | 
+ 36% de 4.5 SMIC | 
+ Du 1er mai 2022 au 31 juillet 2022 | 
+ Employeurs de salariés se trouvant dans l'impossibilité de continuer à travailler | 
+ 70% | 
+ 8.59 et 7.46 pour Mayotte | 
+ 70% de 4.5 SMIC | 
+ 70% | 
+ 8.59 et 7.46 pour Mayotte | 
+ 70% de 4.5 SMIC | 
+ Autres entreprises | 
+ 60% | 
+ 8.59 et 7.46 pour Mayotte | 
+ 60% de 4.5 SMIC | 
+ 36% | 
+ 7.73 et 6.71 pour Mayotte | 
+ 36% de 4.5 SMIC | 
+ Du 1er août au 31 décembre 2022 | 
+ Employeurs de salariés se trouvant dans l'impossibilité de continuer à travailler | 
+ 70% | 
+ 8.76 et 7.61 pour Mayotte | 
+ 70% de 4.5 SMIC | 
+ 60% | 
+ 8.76 et 7.61 pour Mayotte | 
+ 60% de 4.5 SMIC | 
+ Autres entreprises | 
+ 60% | 
+ 8.76 et 7.61 pour Mayotte | 
+ 60% de 4.5 SMIC | 
+ 36% | 
+ 7.88 et 6.85 pour Mayotte | 
+ 36% de 4.5 SMIC | 
+ Du 1er au 31 janvier 2023 | 
+ Employeurs de salariés se trouvant dans l'impossibilité de continuer à travailler | 
+ 70% | 
+ 8.92 et 7.71 pour Mayotte | 
+ 70% de 4.5 SMIC | 
+ 60% | 
+ 8.92 et 7.71 pour Mayotte | 
+ 60% de 4.5 SMIC | 
+ Autres entreprises | 
+ 60% | 
+ 8.92 et 7.71 pour Mayotte | 
+ 60% de 4.5 SMIC | 
+ 36% | 
+ 8.03 et 6.94 pour Mayotte | 
+ 36% de 4.5 SMIC | 
+ Du 1er février au 30 avril 2023 | 
+ Toutes entreprises | 
+ 60% | 
+ 8.92 et 7.71 pour Mayotte | 
+ 60% de 4.5 SMIC | 
+ 36% | 
+ 8.03 et 6.94 pour Mayotte | 
+ 36% de 4.5 SMIC | 
+ Du 1er mai au 31 décembre 2023 | 
+ Toutes entreprises | 
+ 60% | 
+ 9.12 et 7.88 pour Mayotte | 
+ 60% de 4.5 SMIC | 
+ 36% | 
+ 8.21 et 7.09 pour Mayotte | 
+ 36% de 4.5 SMIC | 
+ Du 1er janvier au 31 octobre 2024 | 
+ Toutes entreprises | 
+ 60% | 
+ 9.22 et 7.93 pour Mayotte | 
+ 60% de 4.5 SMIC | 
+ 36% | 
+ 8.46 et 7.29 pour Mayotte | 
+ 36% de 4.5 SMIC | 
+ A partir du 1er novembre 2024 | 
+ Toutes entreprises | 
+ 60% | 
+ 9.40 et 8.10 pour Mayotte | 
+ 60% de 4.5 SMIC | 
+ 36% | 
+ 8.46 et 7.29 pour Mayotte | 
+ 36% de 4.5 SMIC | 
+Point d'attention : Les valeurs applicables en 2024 sont maintenues jusqu'à l'adoption d'un PLFSS pour 2025.
+ Concernant le contrat de travail
+Un des éléments introduits dans le cahier technique DSN visait ce remplacement et les modalités de remplissage ne sont à ce jour pas établi.
+ Il s’agit de la description de la modalité retenue en bloc « Contrat – S21.G00.40 » au niveau de la rubrique « Forme d'aménagement du temps de travail dans le cadre de l'activité partielle – S21.G00.40.078).
+Cette modalité ne doit pas être renseignée.
+ Concernant le bloc suspension avec usage du code motif 602
+Le bloc porte les date début et fin de l’arrêt tel qu’établi pour l’entreprise. S’il est à cheval sur plusieurs mois il est répété chaque mois où il dure.
+ Situation | 
+ Informations | 
+ Entreprise en chômage partiel du 1er avril au 15 mai | 
+ Le bloc 65 portera en date de début 1er avril et en date de fin 15 mai et il sera répété dans la DSN d’avril et la DSN de mai.
+ S’il y a différentes périodes dans le mois, il y a autant de bloc « Autres suspensions à l’exécution du contrat – S21.G00.65 » que de périodes. 
+ | 
+ L'entreprise est en arrêt les 3 premiers jours de chaque semaine durant le mois | 
+ On aura 4 blocs de suspension chacun de 3 jours avec comme date de début le lundi et date de fin le mercredi.
+ Si la forme de l’activité partielle n’est pas un arrêt complet mais une réduction d’heures, la période est indiquée dans son intégralité.
+ | 
+ Il y a une baisse d'activité de 50% entre le 1er avril et le 15 avril | 
+ L’entreprise n’ouvrant que le matin. La date de début est le 1er avril et la date de fin le 15 avril. 
+ | 
+ Concernant les durées et montants
+Les éléments à renseigner concernent :
+ Type - S21.G00.51.011
+ Nombre d'heures : S21.G00.51.012
+ Montant : S21.G00.51.013
+Les heures d’activité partielle doivent y être renseignées sous le type « 019 – Heure d’activité partielle » avec le nombre d’heures et les montants bruts afférents.
+Ce montant correspond au montant de l'indemnité légale versée par l'employeur à l’individu placé en activité partielle, il doit donc exclure le montant de l’éventuelle indemnité complémentaire versée par l’employeur et ne peut être inférieur, pour un individu à temps plein, au montant net du SMIC.
+ATTENTION : Même si le montant de l’allocation versée à l’employeur par l’ASP dans le cadre du dispositif d'activité partielle est ajusté de manière à ne plus couvrir la totalité de l’indemnité légale versée au salarié (reste à charge pour l’employeur non nul), les consignes déclaratives relatives à l’activité partielle en DSN restent inchangées.
+Les heures concernées incluent les heures supplémentaires structurelles (résultant d’un accord collectif ou d’une convention individuelle de forfait).
+Le complément versé par l’employeur suit le même régime social que les indemnités légales (assujettissement CSG/CRDS sur les revenus de remplacement) dans une certaine limite. A compter du 1er mai 2020, ce complément est soumis aux prélèvements sociaux obligatoires lorsque la somme des indemnités légales et complémentaires dépasse 3.15 SMIC. Ce nouveau régime social ne s’applique qu’aux indemnités complémentaires.
+Ce régime social prendra fin au 31 décembre 2022. À compter du 1er janvier 2023, les indemnités complémentaires aux indemnités d’activité partielle seront donc assujetties et déclarées comme des revenus d’activité. Ces indemnités seront soumises à la CSG au taux de 9,2 %, à la CRDS au taux de 0,5 % et aux cotisations sociales dès le premier euro.
+Par ailleurs, les sommes qui seraient versées au titre d’indemnisation d’heures chômées non indemnisables au titre de l’activité partielle car excédant la durée légale du travail ou les heures supplémentaires ne résultant pas d’un accord collectif ou d’une convention individuelle de forfait sont assujetties, au même titre que les rémunérations, aux cotisations et contributions sociales.
+ Un employeur qui verse une indemnité d’activité partielle par exemple de 80% de la rémunération brute d’un salarié disposant d’un contrat de travail de 35h/semaine ne sera pas soumis à cotisations sur cette indemnité pour les 10% supplémentaires qu’il a versée par rapport aux 70% de la base légale si la somme de l’indemnité légale et complémentaire est inférieure à 3,15 SMIC.
+La rémunération correspondant à la part que sert l’employeur au-delà du légal doit figurer dans la rémunération brute déplafonnée (différence avec les 70% et prise en compte éventuelle des heures supplémentaires autres que les heures supplémentaires résultant d’un accord collectif ou d’une convention individuelle de forfait), en bloc « Rémunérations – S21.G00.51 ». Sachant donc cependant que pour la base assujettie les règles spécifiques de CSG seront aussi appliquées sur cette partie, en bloc « Base assujettie – S21.G00.78 », ce qui de fait induit un écart entre la rémunération brute et celle prise en compte pour le calcul de l’assiette en bloc « Base assujettie – S21.G00.78 ».
+Il n’y aura donc pas alignement stricte dans ce cas de figure entre la partie « haute » figurant en zone « Rémunération – S21.G00.51 » rendant compte de la rémunération et la base assujettie en zone « Base assujettie – S21.G00.78 ».
+En outre, les dates de début et de fin doivent se situer sur le mois principal déclaré au titre duquel est réalisée la paie (à l’instar du fonctionnement du type 002 pour le chômage). En cas de régularisation, les heures d'activité partielle doivent être portées par un bloc « Rémunération - S21.G00.51 » rattaché à la période d'origine au cours de laquelle ces heures ont été décomptées.
+En bloc « Activité - S21.G00.53 », il est fait mention de la part entre les heures rémunérées normalement et celles partiellement
+ Type - S21.G00.53.001
+ Mesure - S21.G00.53.002
+ Unité de mesure : S21.G00.53.003
+Ainsi en type 01, on trouvera les heures « normales » et en type 02 les heures d’activité partielle sans limite bien évidemment concernant la partie supra légale.
+ Concernant le nombre de jours proratés pour le plafond
+ATTENTION : Ce qui est finalement demandé ne correspond pas à l’échange qui s’était tenu en séance. En séance le fait de ne pas influer le nombre de jours dès lors que la raison de cette modification n’était pas traçable avait été considérée comme plus simples, mais à l’issue des échanges, la DSS demande à ce que l’autre option soit retenue : le nombre de jours qui figurera sera en conformité avec le calcul du plafond opéré en paie mais ne sera pas du tout possible à contrôler sur la base des seuls éléments figurant en DSN.
+En cas de recours à l’activité partielle, dans les conditions prévues à l’article L. 5122-1 du code du travail, il existe deux modalités de réduction d’activité : la fermeture temporaire ou la réduction de l’horaire de travail.
+En cas de fermeture temporaire, le contrat de travail est suspendu pendant les périodes où le salarié n’est pas en activité. Dans cette situation, le plafond est réduit en application des règles de droit commun applicables en cas d’absence sans maintien de rémunération par l’employeur. Il est donc réduit en fonction du nombre de jours pendant lesquels l’employeur ne verse aucun élément de rémunération soumis à cotisations sociales. Pour un salarié à temps partiel, si la fermeture a un impact sur sa durée de travail, la réduction du plafond au titre du temps partiel continue à être applicable durant la période d’absence.
+En cas de réduction de l’horaire de travail, le plafond est réduit en application des règles de droit commun applicables en cas de recours au temps partiel. Pour un salarié à temps partiel et dont l’horaire de travail se voit réduit par le recours à l’activité partielle, la réduction du plafond doit prendre en compte la totalité de l’écart par rapport à la durée légale de travail.
+Pour ce qui concerne la traduction en jours permettant l’acquisition de droits à l’AGIRC ARRCO, celle-ci se fait dans les conditions de droit commun.
+ Indemnisation des apprentis
+L’ordonnance n° 2020-1255 du 14 octobre 2020 relative à l'adaptation de l'allocation et de l'indemnité d'activité partielle indique dans son article 2 que les individus en contrat d’apprentissage ou de professionnalisation dont la rémunération est inférieure au salaire minimum interprofessionnel de croissance reçoivent une indemnité horaire d'activité partielle, versée par leur employeur, d'un montant égal au pourcentage du salaire minimum interprofessionnel de croissance qui leur est applicable au titre des dispositions du code du travail et, s'il y a lieu, des dispositions conventionnelles applicables à l'entreprise. Cette règle ne s’applique pas aux apprentis et individus en contrat de professionnalisation dont la rémunération est supérieure ou égale au salaire minimum interprofessionnel de croissance.
+Nota Bene : les règles du temps partiel s’appliquent pour cette prise en compte en cohérence avec la fiche 2713 accessible en cliquant ici, ce qui signifie qu’en cas de présence chaque jour, même si cette présence n’est pas complète, un jour entier de plafond est pris en compte.
+ Date de création : 20/04/2020 08:44 AM 
+ N° de la fiche : 2309 
+ Etes-vous satisfait des informations données sur cette page ?
+ Évaluation de réponse 1 sur 5 Évaluation de réponse 2 sur 5 Évaluation de réponse 3 sur 5 Évaluation de réponse 4 sur 5 Évaluation de réponse 5 sur 5 
+ @2024 GIP-MDS | Mentions légales | Informations CNIL | Plan du site 
+ Nos sites : net-entreprises.fr - gip-mds.fr
