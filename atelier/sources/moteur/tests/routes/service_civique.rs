@@ -10,7 +10,7 @@ use crate::outils::{dossier_de_test, reussi, route};
 fn un_service_civique_a_son_virement_et_sa_ligne_au_registre() {
     let d = dossier_de_test("service_civique", "virement_et_registre");
     let (_, c) = crate::outils::rejeu::rejouer_dossier(&crate::outils::rejeu::scenario("faisceaux-sans-civilite"), &d);
-    let volontaire = |fin: &str| json!([{"prenom": "Zélie", "nom": "Marchand", "debut": "2026-02-01", "fin": fin, "iban": "FR7630006000011234567890189"}]);
+    let volontaire = |fin: &str| json!([{"prenom": "Zélie", "nom": "Marchand", "debut": "2026-02-01", "fin": fin, "iban": "FR7630001007941234567890185"}]);
     for fin in ["2026-07-31", "2026-08-31"] {
         let r = route(&c, "enregistrer-fiche", json!({"nom": "entreprise", "cle": null, "changements": [{"case": "services_civiques", "valeur": volontaire(fin)}]}), "2026-03-02");
         let dit = reussi(&r).to_string();
