@@ -43,7 +43,6 @@ use droit::cotisation_etablissement::CotisationDEtablissement;
 use droit::{detail, dit};
 use socle::texte::{euros, pourcent, virgule};
 use socle::echec::R;
-use socle::grandeurs::ecrit::sans_zero;
 use socle::grandeurs::{Coefficient, Effectif, Montant, Taux};
 use socle::mois::Annee;
 
@@ -231,7 +230,7 @@ supplémentaire à l'apprentissage n'est pas due si leur effectif a progressé d
 Le logiciel n'a pas l'effectif des alternants de {} (code {} du compte rendu métier) : relevez les retours \
 de {}. Rien n'est écrit.",
                 declaree,
-                sans_zero::dit(en_pourcent(quotient)),
+                socle::texte::virgule(en_pourcent(quotient)),
                 n,
                 n_moins_un,
                 n_moins_un,
@@ -258,7 +257,7 @@ et aucune paie de {} (validée ici ou reprise d'une DSN) ne porte d'assiette de 
 assiette. Rien n'est écrit.",
             declaree,
             n,
-            sans_zero::dit(en_pourcent(quotient)),
+            socle::texte::virgule(en_pourcent(quotient)),
             n
         ).selon(&droit::avis::textes()?.assiette_de_la_contribution_supplementaire));
     }

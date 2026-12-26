@@ -2786,7 +2786,7 @@ pub struct Compteurs {
 
 fn nombre_ecrit<G: Grandeur>(x: Option<G>) -> String {
     match x {
-        Some(v) => socle::grandeurs::ecrit::sans_zero::dit(v),
+        Some(v) => socle::texte::virgule(v),
         None => "(non compté)".to_string(),
     }
 }

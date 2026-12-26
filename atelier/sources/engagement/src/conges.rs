@@ -236,7 +236,7 @@ pub(crate) fn en_jours(j: Jours) -> String {
 
 /// Des jours de conges tels qu'une phrase les dit : au demi-jour superieur (`Jours::au_demi_superieur`).
 pub(crate) fn jours_dits(j: Jours) -> String {
-    socle::grandeurs::ecrit::sans_zero::dit(j.au_demi_superieur())
+    socle::texte::virgule(j.au_demi_superieur())
 }
 
 /// Ce qu'une paie validee apporte au compteur de conges : pas une copie de la paie, ce que le compteur en garde (`lue`),

@@ -447,7 +447,7 @@ impl Engagement {
                  Les jours partent dans la déclaration (bloc 53, unité 12) et dans l'AEM, et ce sont eux qui ouvrent \
                  les droits : un mois payé en compte au moins un.",
                 qui,
-                socle::grandeurs::ecrit::sans_zero::dit(jours),
+                socle::texte::virgule(jours),
                 lignes.len()
             ));
         }

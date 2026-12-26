@@ -389,7 +389,7 @@ impl Source {
     /// Indemnités de rupture, § 410 ») ; sans article, qui l'ecrit.
     pub fn nom_a_lire(&self) -> String {
         match (self.nom_du_passage(), self.emetteur.nom()) {
-            (Some(p), Some(e)) if !p.to_lowercase().contains(&e.to_lowercase()) && self.article_de_convention().is_none() => format!("{}, {}", e, p),
+            (Some(p), Some(e)) if !p.to_lowercase().replace('-', " ").contains(&e.to_lowercase().replace('-', " ")) && self.article_de_convention().is_none() => format!("{}, {}", e, p),
             (Some(p), _) => p,
             (None, Some(e)) => e.to_string(),
             (None, None) => self.texte.nom(),
@@ -521,6 +521,13 @@ impl TexteALire {
         let nom = s.nom_a_lire();
         let mut lettres = nom.chars();
         TexteALire { libelle: lettres.next().into_iter().flat_map(char::to_uppercase).chain(lettres).collect(), adresse }
+    }
+
+    /// LE MEME TEXTE, OUVERT SUR LA MEME PAGE (deux phrases d'un article) : son nom ne se lit qu'une fois a cote d'un avis ;
+    /// les mots des deux passages sont dans son « i ».
+    pub fn meme_page(&self, autre: &TexteALire) -> bool {
+        let page = |t: &TexteALire| t.adresse.split('#').next().map(str::to_string);
+        self.libelle == autre.libelle && page(self) == page(autre)
     }
 
     /// Un lien tel qu'un avis ecrit l'a garde.

@@ -1934,7 +1934,7 @@ pub enum SortDuBrut {
 pub fn dire_le_brut(lu: &LuDeLaCompagnie, salarie: &IdSalarie, mois: Mois, cle: &CleDePaieVersee, brut: Montant) -> R<SortDuBrut> {
     let racine = &lu.racine;
     if brut <= Montant::ZERO {
-        return Err(socle::refus!("« {} » n'est pas un salaire brut : rien n'est écrit.", socle::grandeurs::ecrit::sans_zero::dit(brut)));
+        return Err(socle::refus!("« {} » n'est pas un salaire brut : rien n'est écrit.", socle::texte::virgule(brut)));
     }
     let de_la_paie = |i: &Importe| i.carte().salarie.as_ref() == Some(salarie) && i.paies().get(&mois).is_some_and(|p| p.contrat == *cle);
     let Some(i) = du_mois(lu, mois)?.into_iter().find(de_la_paie) else {
@@ -1950,9 +1950,9 @@ pub fn dire_le_brut(lu: &LuDeLaCompagnie, salarie: &IdSalarie, mois: Mois, cle: 
         Some(b) if b == brut => return Ok(SortDuBrut::DejaDit),
         Some(b) => {
             return Err(socle::refus!(
-                "Les pièces de la paie {} disent son salaire brut, {} € : il ne se remplace pas. Rien n'est écrit.",
+                "Les pièces de la paie {} disent son salaire brut, {} : il ne se remplace pas. Rien n'est écrit.",
                 socle::texte::de(&mois.libelle(socle::mois::Graphie::Accentuee)),
-                socle::grandeurs::ecrit::sans_zero::dit(b)
+                socle::texte::euros(b)
             ))
         }
         None if p.brut_dit == Some(brut) => return Ok(SortDuBrut::DejaDit),

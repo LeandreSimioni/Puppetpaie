@@ -1048,7 +1048,7 @@ pub(crate) fn lignes_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
         let en_mots = socle::texte::virgule::<Heures>;
         let au_reel = format!(
             "{} d'absence {}, {} h sur les {} h de travail {}",
-            if jours > Jours::UN { format!("{} jours travaillés", sans_zero::dit(jours)) } else { format!("{} jour travaillé", sans_zero::dit(jours)) },
+            if jours > Jours::UN { format!("{} jours travaillés", socle::texte::virgule(jours)) } else { format!("{} jour travaillé", socle::texte::virgule(jours)) },
             if m.une_periode { format!("entre le {} et le {}", m.presence.debut().jj_mm_aaaa(), m.presence.fin().jj_mm_aaaa()) } else { "ce mois-ci".to_string() },
             en_mots(heures),
             en_mots(heures_du_mois),

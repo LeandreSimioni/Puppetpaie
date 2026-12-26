@@ -1243,13 +1243,13 @@ fn partager(
     if entiere {
         phrases.push(format!(
             "Elle dépasse {} plafonds annuels de la Sécurité sociale ({}) : elle cotise entière.",
-            socle::grandeurs::ecrit::sans_zero::dit(limites.cotisations_au_premier_euro_pass),
+            socle::texte::virgule(limites.cotisations_au_premier_euro_pass),
             euros(annuel * limites.cotisations_au_premier_euro_pass)
         ));
     } else if hors_impot > deux_plafonds {
         phrases.push(format!(
             "Les cotisations n'exonèrent pas plus de {} plafonds annuels de la Sécurité sociale ({}).",
-            socle::grandeurs::ecrit::sans_zero::dit(limites.cotisations_exoneration_pass),
+            socle::texte::virgule(limites.cotisations_exoneration_pass),
             euros(deux_plafonds)
         ));
     }

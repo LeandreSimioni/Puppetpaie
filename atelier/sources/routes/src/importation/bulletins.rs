@@ -1743,7 +1743,7 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
                 let (cachets, jours): (Option<Cachets>, Option<Jours>) = (pareils.iter().map(|a| a.contrat().cachets).sum(), pareils.iter().map(|a| a.contrat().jours).sum());
                 fn n<G: socle::grandeurs::Grandeur>(x: Option<G>) -> String {
                     match x {
-                        Some(g) => socle::grandeurs::ecrit::sans_zero::dit(g),
+                        Some(g) => socle::texte::virgule(g),
                         None => "(non dit)".to_string(),
                     }
                 }
@@ -1814,8 +1814,8 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
             (Some(a), _) => contrat_de_l_aem(a, cle_de(nir), &copie),
             (None, Some((l, _))) => {
                 let quoi = match (l.contrat.cachets, l.contrat.jours) {
-                    (Some(n), _) if n > Cachets::ZERO => format!("{} cachet(s)", socle::grandeurs::ecrit::sans_zero::dit(n)),
-                    (_, Some(n)) => format!("{} jour(s)", socle::grandeurs::ecrit::sans_zero::dit(n)),
+                    (Some(n), _) if n > Cachets::ZERO => format!("{} cachet(s)", socle::texte::virgule(n)),
+                    (_, Some(n)) => format!("{} jour(s)", socle::texte::virgule(n)),
                     _ => "ni cachet ni jour".to_string(),
                 };
                 let brut_reste: String = l.contrat.brut.map(|b| format!(", {} de brut", euros(b))).into_iter().collect();

@@ -294,10 +294,10 @@ impl DeclareParLaDsn {
             dit.push(format!("numéro {}", n));
         }
         if let Some(h) = self.quotite() {
-            dit.push(format!("{} heures par mois", socle::grandeurs::ecrit::sans_zero::dit(h)));
+            dit.push(format!("{} heures par mois", socle::texte::virgule(h)));
         }
         if let Some(s) = self.salaire() {
-            dit.push(format!("salaire mensuel de {} €", socle::grandeurs::ecrit::sans_zero::dit(s)));
+            dit.push(format!("salaire mensuel de {}", socle::texte::euros(s)));
         }
         dit.join(", ")
     }
@@ -751,7 +751,7 @@ fn dire_lu(ctx: &Contexte, charge: &ChargeNature, dsn: &DsnReprises) -> R<Nature
             Demande::Salaire => {
                 let salaire = charge.salaire.ok_or_else(manque)?;
                 if salaire <= socle::grandeurs::MontantUnitaire::ZERO {
-                    return Err(refus(socle::mots!("« {} » n'est pas un salaire mensuel brut : rien n'a été écrit.", socle::grandeurs::ecrit::sans_zero::dit(salaire))));
+                    return Err(refus(socle::mots!("« {} » n'est pas un salaire mensuel brut : rien n'a été écrit.", socle::texte::virgule(salaire))));
                 }
                 contrat.salaire_mensuel = Some(socle::grandeurs::courte(salaire));
             }
@@ -760,7 +760,7 @@ fn dire_lu(ctx: &Contexte, charge: &ChargeNature, dsn: &DsnReprises) -> R<Nature
                 if h <= socle::grandeurs::Heures::ZERO {
                     return Err(refus(socle::mots!(
                         "« {} » n'est pas une durée du travail en heures par mois : rien n'a été écrit.",
-                        socle::grandeurs::ecrit::sans_zero::dit(h)
+                        socle::texte::virgule(h)
                     )));
                 }
                 contrat.quotite_contrat = Some(socle::grandeurs::courte(h));

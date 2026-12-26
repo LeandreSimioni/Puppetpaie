@@ -15,7 +15,6 @@ use crate::fiche::{ChampsEntreprise, Idcc, Lue, ChampsSpectacle, Datee, Etabliss
 use crate::forme_bareme::{CotisationDsn, CotisationModifiee, CoucheConvention, CoucheNature, IdDeCotisation, NatureModifiee, ParametresDeLaReduction, Pile, Rubrique, RubriqueModifiee, Surcouche};
 use crate::bareme::VersementMobiliteDit;
 use socle::echec::Lieu;
-use socle::grandeurs::ecrit::sans_zero;
 use socle::grandeurs::MontantUnitaire;
 
 use socle::date::{repr_texte, Duree, EnMois, Jour, Periode};
@@ -921,7 +920,7 @@ fn controler_effectif(pile: &Pile, eff: &EffectifsParAnnee, ou: &str) -> R<()> {
     À FAIRE : effacer ces valeurs de la surcouche ({}) ; le socle porte celle qui est due.
     Source : {}",
             v.cle,
-            sans_zero::dit(v.seuil),
+            socle::texte::virgule(v.seuil),
             v.quoi,
             autres.join(" ; "),
             ou,
@@ -951,7 +950,7 @@ fn controler_effectif(pile: &Pile, eff: &EffectifsParAnnee, ou: &str) -> R<()> {
          Le logiciel ne fait pas ces paies plutôt que de les faire fausses. Signalez-le à l'éditeur par « Un problème, une \
          idée ? ».",
         an,
-        sans_zero::dit(n),
+        socle::texte::virgule(n),
         effectif
     );
     let detail = format!("Seuils d'effectif du barème {} ({}) :\n{}", an, noms.join(", "), griefs.join("\n"));

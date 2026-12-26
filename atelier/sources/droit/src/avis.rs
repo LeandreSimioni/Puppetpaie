@@ -132,9 +132,14 @@ impl Selon {
         Some(self.detail.clone()).into_iter().filter(|d| !d.is_empty()).chain(self.sources.iter().map(Source::recopie)).collect::<Vec<_>>().join("\n")
     }
 
-    /// Ses textes, chacun nomme et ouvert sur son passage.
+    /// Ses textes, chacun nomme une fois et ouvert sur son passage (`TexteALire::meme_page`).
     pub fn liens(&self) -> Vec<TexteALire> {
-        self.sources.iter().map(TexteALire::nomme).collect()
+        self.sources.iter().map(TexteALire::nomme).fold(Vec::new(), |mut vus, lien| {
+            if !vus.iter().any(|l: &TexteALire| l.meme_page(&lien)) {
+                vus.push(lien);
+            }
+            vus
+        })
     }
 
     /// Ses textes tels qu'un papier les imprime : leurs mots, leur nom et l'adresse publique ou les lire.
@@ -362,7 +367,7 @@ impl Avis {
                 self.detail.push_str(&cite);
             }
             let lien = TexteALire::nomme(&s);
-            if !self.liens.contains(&lien) {
+            if !self.liens.iter().any(|l| l.meme_page(&lien)) {
                 self.liens.push(lien);
             }
         }

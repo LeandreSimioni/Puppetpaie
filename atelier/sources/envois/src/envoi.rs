@@ -165,7 +165,7 @@ pub fn recap_france_travail(paies: &[&Paie], m: socle::mois::Mois, employeur: &s
         }
         let mut volume: Vec<String> = Vec::new();
         if !e.cachets.est_nul() {
-            volume.push(format!("{} cachet{}", socle::grandeurs::ecrit::sans_zero::dit(e.cachets), if socle::texte::au_pluriel(e.cachets) { "s" } else { "" }));
+            volume.push(format!("{} cachet{}", socle::texte::virgule(e.cachets), if socle::texte::au_pluriel(e.cachets) { "s" } else { "" }));
         }
         if let Some(h) = e.heures.filter(|h| !h.est_nul()) {
             volume.push(format!("{} heure{}", socle::texte::virgule(h), if socle::texte::au_pluriel(h) { "s" } else { "" }));

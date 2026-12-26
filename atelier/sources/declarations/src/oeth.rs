@@ -103,7 +103,7 @@ impl Declaration {
                 virgule(self.obligation),
                 virgule(self.beneficiaires),
                 virgule(self.manquants),
-                sans_zero::dit(self.coefficient),
+                virgule(self.coefficient),
                 euros(self.smic),
                 euros(self.brute),
                 euros(self.nette)
@@ -296,9 +296,9 @@ Rien n'est écrit.",
 inférieur en donne {}. L'un des deux est mal recopié -- ou une règle que le logiciel ne \
 connaît pas s'applique. Rien n'est écrit.",
                 ou,
-                sans_zero::dit(x),
-                sans_zero::dit(eff),
-                sans_zero::dit(d.obligation)
+                virgule(x),
+                virgule(eff),
+                virgule(d.obligation)
             ).selon(&droit::avis::textes()?.nombre_de_beneficiaires));
         }
     }

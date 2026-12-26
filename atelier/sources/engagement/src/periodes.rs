@@ -466,8 +466,8 @@ pub fn decoupage_dit(paie: &Paie) -> R<Option<Avis>> {
                 b.debut().jj_mm_aaaa(),
                 b.fin().jj_mm_aaaa(),
                 cadre,
-                socle::grandeurs::ecrit::sans_zero::dit(p.engagement.quotite()?.heures("La durée d'une période élémentaire")?),
-                socle::grandeurs::ecrit::texte::dit(p.brut)
+                socle::texte::virgule(p.engagement.quotite()?.heures("La durée d'une période élémentaire")?),
+                socle::texte::euros(p.brut)
             ))
         })
         .collect::<R<_>>()?;

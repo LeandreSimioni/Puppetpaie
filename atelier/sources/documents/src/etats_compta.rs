@@ -26,7 +26,7 @@ use crate::ecritures_comptables::{ecritures_du_mois, Ecriture, NumeroDeCompte};
 use crate::libelles_courts::{Courts, Depasse, FormatBorne, Quoi};
 use crate::plan_comptable::{EtatDExport, FormatDExport, Logiciel, LogicielComptable, Plan};
 use socle::texte::euros;
-use socle::grandeurs::ecrit::{sans_zero, texte};
+use socle::grandeurs::ecrit::texte;
 use socle::grandeurs::{Jours, Montant, Taux};
 use crate::tableaux_export::{
     SourcesDeLEtat,
@@ -1593,7 +1593,7 @@ pub fn provision_conges(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             Some(i) => (i.dixieme, i.maintien, i.retenu, i.regle.to_string()),
             None => {
                 if cpt.solde < Jours::ZERO {
-                    avert.push(format!("{} : compteur négatif ({} jours) — des congés pris par anticipation ; aucune dette, et une avance à régler.", qui, sans_zero::dit(cpt.solde.au_demi_superieur())));
+                    avert.push(format!("{} : compteur négatif ({} jours) — des congés pris par anticipation ; aucune dette, et une avance à régler.", qui, socle::texte::virgule(cpt.solde.au_demi_superieur())));
                 }
                 (zero, zero, zero, String::new())
             }
