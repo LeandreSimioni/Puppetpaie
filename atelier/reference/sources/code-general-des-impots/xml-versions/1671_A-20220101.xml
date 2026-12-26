@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ARTICLE>
+<META>
+<META_COMMUN>
+<ID>LEGIARTI000044981619</ID>
+<ANCIEN_ID/>
+<ORIGINE>LEGI</ORIGINE>
+<URL>article/LEGI/ARTI/00/00/44/98/16/LEGIARTI000044981619.xml</URL>
+<NATURE>Article</NATURE>
+</META_COMMUN>
+<META_SPEC>
+<META_ARTICLE>
+
+<NUM>1671 A</NUM>
+
+<ETAT>MODIFIE</ETAT>
+
+<DATE_DEBUT>2022-01-01</DATE_DEBUT>
+<DATE_FIN>2026-02-21</DATE_FIN>
+
+
+
+<TYPE>AUTONOME</TYPE>
+</META_ARTICLE>
+</META_SPEC>
+</META>
+<CONTEXTE>
+<TEXTE autorite="" cid="LEGITEXT000006069577" date_publi="2999-01-01" date_signature="2999-01-01" ministere="" nature="CODE" nor="" num="" num_parution_jo="">
+<TITRE_TXT c_titre_court="Code général des impôts, CGI." debut="1952-02-14" fin="2999-01-01" id_txt="LEGITEXT000006069577">Code général des impôts</TITRE_TXT>
+<TM>
+<TITRE_TM debut="1969-12-27" fin="2999-01-01" id="LEGISCTA000006084265">Livre II : Recouvrement de l'impôt</TITRE_TM>
+<TM>
+<TITRE_TM debut="1969-12-27" fin="2999-01-01" id="LEGISCTA000006114517">Chapitre premier : Paiement de l'impôt</TITRE_TM>
+<TM>
+<TITRE_TM debut="1979-07-01" fin="2999-01-01" id="LEGISCTA000006133930">Section I : Impôts directs et taxes assimilées</TITRE_TM>
+<TM>
+<TITRE_TM debut="1979-07-01" fin="2999-01-01" id="LEGISCTA000006147232">II : Exigibilité de l'impôt</TITRE_TM>
+<TM>
+<TITRE_TM debut="1979-07-01" fin="2999-01-01" id="LEGISCTA000006162902">3 bis : Retenues à la source sur les salaires, rémunérations, pensions, rentes, produits, et gains versés à des personnes non-domiciliés fiscalement en France</TITRE_TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TEXTE>
+</CONTEXTE>
+
+<VERSIONS>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="1979-07-01" etat="MODIFIE" fin="2002-01-01" id="LEGIARTI000006313523" num="1671 A" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2002-03-31" etat="MODIFIE" fin="2006-01-01" id="LEGIARTI000006313524" num="1671 A" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE_MORT_NE">
+<LIEN_ART debut="2006-01-01" etat="MODIFIE_MORT_NE" fin="2005-12-31" id="LEGIARTI000006313525" num="1671 A" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2005-12-31" etat="MODIFIE" fin="2009-01-01" id="LEGIARTI000006313526" num="1671 A" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2009-01-01" etat="MODIFIE" fin="2011-04-01" id="LEGIARTI000020051594" num="1671 A" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2011-04-01" etat="MODIFIE" fin="2016-01-01" id="LEGIARTI000023374479" num="1671 A" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2016-01-01" etat="MODIFIE" fin="2020-12-31" id="LEGIARTI000030752181" num="1671 A" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2020-12-31" etat="MODIFIE" fin="2022-01-01" id="LEGIARTI000042907704" num="1671 A" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE_MORT_NE">
+<LIEN_ART debut="2023-01-01" etat="MODIFIE_MORT_NE" fin="2020-12-31" id="LEGIARTI000041464380" num="1671 A" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2022-01-01" etat="MODIFIE" fin="2026-02-21" id="LEGIARTI000044981619" num="1671 A" origine="LEGI"/>
+</VERSION>
+<VERSION etat="VIGUEUR">
+<LIEN_ART debut="2026-02-21" etat="VIGUEUR" fin="2999-01-01" id="LEGIARTI000053546848" num="1671 A" origine="LEGI"/>
+</VERSION>
+</VERSIONS>
+<NOTA>
+<CONTENU>
+<p>Se reporter aux conditions d'application prévues au V de l'article 130 de la loi n° 2021-1900 du 30 décembre 2021.</p>
+</CONTENU>
+</NOTA>
+<BLOC_TEXTUEL>
+<CONTENU>
+<p>Les retenues prévues aux articles 182 A, 182 A bis et 182 B sont opérées par le débiteur des sommes versées et celle prévue à l'article 182 A ter est opérée par la personne mentionnée au IV dudit article. Les retenues sont remises au service des impôts accompagnées d'une déclaration conforme au modèle fixé par l'administration, au plus tard le 15 du mois suivant le trimestre civil au cours duquel a eu lieu le paiement.. Les dispositions des articles 1771 et 1920 sont applicables à ces retenues.</p>
+<p>La retenue à la source n'est ni opérée, ni versée au Trésor lorsque son montant n'excède pas 8 € par mois pour un même salarié, pensionné, crédirentier ou bénéficiaire des versements donnant lieu à l'une de ces retenues.</p>
+</CONTENU>
+</BLOC_TEXTUEL>
+<LIENS>
+<LIEN cidtexte="JORFTEXT000044637640" datesignatexte="2021-12-30" id="LEGIARTI000051216858" naturetexte="LOI" nortexte="ECOX2126830L" num="130" numtexte="2021-1900" sens="cible" typelien="MODIFIE">LOI n°2021-1900 du 30 décembre 2021 - art. 130 (VD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000036638139" naturetexte="CODE" nortexte="" num="1771" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 1771 (VD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000006303105" naturetexte="CODE" nortexte="" num="182 A" numtexte="" sens="source" typelien="CITATION">Code général des impôts, CGI. - art. 182 A</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000020043720" naturetexte="CODE" nortexte="" num="182 A bis" numtexte="" sens="source" typelien="CITATION">Code général des impôts, CGI. - art. 182 A bis</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000023371352" naturetexte="CODE" nortexte="" num="182 A ter" numtexte="" sens="source" typelien="CITATION">Code général des impôts, CGI. - art. 182 A ter</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000006313327" naturetexte="CODE" nortexte="" num="1926" numtexte="" sens="source" typelien="CITATION">Code général des impôts, CGI. - art. 1926 (Ab)</LIEN>
+</LIENS>
+</ARTICLE>

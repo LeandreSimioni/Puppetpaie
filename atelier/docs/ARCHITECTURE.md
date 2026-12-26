@@ -1302,11 +1302,11 @@ datée, vérifiable**.
     `--reconstruire`, l'archive globale défile (1,1 Go, en flux, jamais
     écrite sur le disque) puis **chaque livraison quotidienne depuis sa
     date** ; ensuite seules les livraisons nouvelles se téléchargent. Il garde
-    la version *en vigueur* de chaque article — `<ETAT>` à VIGUEUR et
-    `<DATE_FIN>` à 2999-01-01, vérifié, parce que le dossier
+    chaque article et ses versions, avec leurs dates — le dossier
     `code_en_vigueur` porte aussi les versions périmées —, note au passage
     quel article a changé de version, et depuis quelle livraison, puis écrit
-    `releve.json` et `xml/` de chaque texte ;
+    `releve.json` et `xml/` de chaque texte : la version qui vaut le jour du
+    relevé, jamais une version à venir ;
   - `rapport` écrit le document lisible d'un code à partir de ce qui a été
     moissonné, chaque article cité avec l'identifiant de **sa** version ;
   - `comparer` répond à la question que `moissonner` pose. « Huit articles

@@ -1,0 +1,27 @@
+{
+ "source": "https://echanges.dila.gouv.fr/OPENDATA/LEGI/",
+ "global": "Freemium_legi_global_20261108-140000.tar.gz",
+ "texte": "Ordonnance n° 96-50 du 24 janvier 1996 relative au remboursement de la dette sociale",
+ "legitext": "JORFTEXT000000190291",
+ "livraisons_lues": 51,
+ "livraisons_totales": 51,
+ "complet": true,
+ "derniere_livraison": "20261225-201430",
+ "changes_depuis_le_global": [],
+ "releve_le": "2026-12-26",
+ "articles": {
+  "19": {
+   "debut": "2020-01-01",
+   "en_vigueur": true,
+   "id": "LEGIARTI000041466982",
+   "versions": [
+    {
+     "debut": "2020-01-01",
+     "fichier": "19-20200101.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000041466982"
+    }
+   ]
+  }
+ }
+}

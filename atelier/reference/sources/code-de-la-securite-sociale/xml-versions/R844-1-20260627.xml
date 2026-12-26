@@ -13,10 +13,10 @@
 
 <NUM>R844-1</NUM>
 
-<ETAT>VIGUEUR</ETAT>
+<ETAT>MODIFIE</ETAT>
 
 <DATE_DEBUT>2026-06-27</DATE_DEBUT>
-<DATE_FIN>2999-01-01</DATE_FIN>
+<DATE_FIN>2026-12-06</DATE_FIN>
 
 
 
@@ -54,8 +54,11 @@
 <VERSION etat="MODIFIE">
 <LIEN_ART debut="2023-12-31" etat="MODIFIE" fin="2026-06-27" id="LEGIARTI000048841691" num="R844-1" origine="LEGI"/>
 </VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2026-06-27" etat="MODIFIE" fin="2026-12-06" id="LEGIARTI000054314917" num="R844-1" origine="LEGI"/>
+</VERSION>
 <VERSION etat="VIGUEUR">
-<LIEN_ART debut="2026-06-27" etat="VIGUEUR" fin="2999-01-01" id="LEGIARTI000054314917" num="R844-1" origine="LEGI"/>
+<LIEN_ART debut="2026-12-06" etat="VIGUEUR" fin="2999-01-01" id="LEGIARTI000055199086" num="R844-1" origine="LEGI"/>
 </VERSION>
 </VERSIONS>
 <NOTA>
@@ -90,9 +93,9 @@
 <LIEN cidtexte="JORFTEXT000048730782" datesignatexte="2023-12-28" id="LEGIARTI000048798934" naturetexte="DECRET" nortexte="FAMA2331871D" num="3" numtexte="2023-1378" sens="cible" typelien="CITATION">Décret n°2023-1378 du 28 décembre 2023 - art. 3</LIEN>
 <LIEN cidtexte="JORFTEXT000051393074" datesignatexte="2025-03-29" id="LEGITEXT000051395352" naturetexte="DECRET" nortexte="TSSA2508906D" num="" numtexte="2025-292" sens="cible" typelien="CITATION">Décret n°2025-292 du 29 mars 2025 (V)</LIEN>
 <LIEN cidtexte="JORFTEXT000054310335" datesignatexte="2026-06-25" id="LEGITEXT000054312743" naturetexte="DECRET" nortexte="TRSA2611277D" num="" numtexte="2026-535" sens="cible" typelien="CITATION">Décret n°2026-535 du 25 juin 2026 (V)</LIEN>
-<LIEN cidtexte="JORFTEXT000054310335" datesignatexte="2026-06-25" id="LEGIARTI000054312758" naturetexte="DECRET" nortexte="TRSA2611277D" num="2" numtexte="2026-535" sens="cible" typelien="MODIFIE">Décret n°2026-535 du 25 juin 2026 - art. 2</LIEN>
 <LIEN cidtexte="JORFTEXT000054310335" datesignatexte="2026-06-25" id="LEGIARTI000054312758" naturetexte="DECRET" nortexte="TRSA2611277D" num="2" numtexte="2026-535" sens="cible" typelien="CITATION">Décret n°2026-535 du 25 juin 2026 - art. 2</LIEN>
-
+<LIEN cidtexte="JORFTEXT000054310335" datesignatexte="2026-06-25" id="LEGIARTI000054312758" naturetexte="DECRET" nortexte="TRSA2611277D" num="2" numtexte="2026-535" sens="cible" typelien="MODIFIE">Décret n°2026-535 du 25 juin 2026 - art. 2</LIEN>
+<LIEN cidtexte="JORFTEXT000055194799" datesignatexte="2026-12-02" id="LEGITEXT000055197980" naturetexte="DECRET" nortexte="CPPS2626268D" num="" numtexte="2026-1129" sens="cible" typelien="CITATION">Décret n°2026-1129 du 2 décembre 2026 (V)</LIEN>
 
 <LIEN cidtexte="LEGITEXT000006071307" datesignatexte="2999-01-01" id="LEGIARTI000006540287" naturetexte="CODE" nortexte="" num="L4132-11" numtexte="" sens="source" typelien="CITATION">Code de la défense. - art. L4132-11</LIEN>
 <LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006745101" naturetexte="CODE" nortexte="" num="L842-4" numtexte="" sens="source" typelien="CITATION">Code de la sécurité sociale. - art. L842-4</LIEN>

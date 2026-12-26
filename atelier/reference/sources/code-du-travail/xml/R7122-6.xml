@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ARTICLE>
+<META>
+<META_COMMUN>
+<ID>LEGIARTI000039159616</ID>
+<ANCIEN_ID/>
+<ORIGINE>LEGI</ORIGINE>
+<URL>article/LEGI/ARTI/00/00/39/15/96/LEGIARTI000039159616.xml</URL>
+<NATURE>Article</NATURE>
+</META_COMMUN>
+<META_SPEC>
+<META_ARTICLE>
+
+<NUM>R7122-6</NUM>
+
+<ETAT>VIGUEUR</ETAT>
+
+<DATE_DEBUT>2019-10-01</DATE_DEBUT>
+<DATE_FIN>2999-01-01</DATE_FIN>
+
+
+
+<TYPE>AUTONOME</TYPE>
+</META_ARTICLE>
+</META_SPEC>
+</META>
+<CONTEXTE>
+<TEXTE autorite="" cid="LEGITEXT000006072050" date_publi="2999-01-01" date_signature="2999-01-01" ministere="" nature="CODE" nor="" num="" num_parution_jo="">
+<TITRE_TXT c_titre_court="Code du travail" debut="1973-01-03" fin="2999-01-01" id_txt="LEGITEXT000006072050">Code du travail</TITRE_TXT>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000018464861">Partie réglementaire  </TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000018522052">Septième partie : Dispositions particulières à certaines professions et activités </TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2022-04-30" id="LEGISCTA000018522050">Livre Ier : Journalistes professionnels, professions du spectacle, de la publicité et de la mode </TITRE_TM>
+<TITRE_TM debut="2022-04-30" fin="2999-01-01" id="LEGISCTA000045711703">Livre Ier : Journalistes professionnels, professions du spectacle, de l'audiovisuel, de la publicité et de la mode</TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2022-04-30" id="LEGISCTA000018521931">Titre II : Professions du spectacle, de la publicité et de la mode </TITRE_TM>
+<TITRE_TM debut="2022-04-30" fin="2999-01-01" id="LEGISCTA000045711701">Titre II : Professions du spectacle, de l'audiovisuel, de la publicité et de la mode</TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000018521769">Chapitre II : Entreprises de spectacles vivants</TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2019-09-30" id="LEGISCTA000018521767">Section 1 : Activité d'entrepreneur de spectacles vivants titulaire d'une licence</TITRE_TM>
+<TITRE_TM debut="2019-09-30" fin="2999-01-01" id="LEGISCTA000039159659">Section 1 : Activité d'entrepreneur de spectacles vivants</TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2019-10-01" id="LEGISCTA000018521761">Sous-section 2 : Licence d'entrepreneur de spectacles vivants</TITRE_TM>
+<TITRE_TM debut="2019-10-01" fin="2999-01-01" id="LEGISCTA000039159641">Sous-section 2 : Entrepreneur de spectacles vivants établi en France</TITRE_TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TEXTE>
+</CONTEXTE>
+
+<VERSIONS>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2008-05-01" etat="MODIFIE" fin="2011-08-26" id="LEGIARTI000018521745" num="R7122-6" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2011-08-26" etat="MODIFIE" fin="2019-10-01" id="LEGIARTI000024501088" num="R7122-6" origine="LEGI"/>
+</VERSION>
+<VERSION etat="VIGUEUR">
+<LIEN_ART debut="2019-10-01" etat="VIGUEUR" fin="2999-01-01" id="LEGIARTI000039159616" num="R7122-6" origine="LEGI"/>
+</VERSION>
+</VERSIONS>
+<NOTA>
+<CONTENU/>
+</NOTA>
+<BLOC_TEXTUEL>
+<CONTENU>
+<p>Toute modification dans les éléments constitutifs de la déclaration est portée à la connaissance du préfet de région, dans un délai de quinze jours suivant ce changement, par actualisation de la déclaration au moyen du téléservice mentionné à l'article R. 7122-2. <br/>
+<br/>Lorsque la modification porte sur la cessation de présence dans l'entreprise de toute personne physique remplissant au moins l'une des conditions mentionnées aux 1° à 3° de l'article R. 7122-3, ou de toute personne physique remplissant la condition mentionnée au dernier alinéa du même article, la personne morale entrepreneur de spectacles vivants justifie en outre de leur remplacement respectivement dans les trois mois et dans le mois suivant leur départ. A défaut, le préfet de région peut engager la procédure prévue à l'article R. 7122-11.</p>
+</CONTENU>
+</BLOC_TEXTUEL>
+<LIENS>
+<LIEN cidtexte="JORFTEXT000000888967" datesignatexte="1945-10-13" id="LEGIARTI000006911998" naturetexte="ORDONNANCE" nortexte="" num="4" numtexte="45-2339" sens="source" typelien="CONCORDANCE">Ordonnance n°45-2339 du 13 octobre 1945 - art. 4 al 2 (Ab)</LIEN>
+<LIEN cidtexte="JORFTEXT000039147010" datesignatexte="2019-09-27" id="LEGIARTI000039148441" naturetexte="DECRET" nortexte="MICB1923645D" num="2" numtexte="2019-1004" sens="cible" typelien="MODIFIE">Décret n°2019-1004 du 27 septembre 2019 - art. 2</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000018499598" naturetexte="CODE" nortexte="" num="R7122-11" numtexte="" sens="source" typelien="CITATION">Code du travail - art. R7122-11</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000018499574" naturetexte="CODE" nortexte="" num="R7122-2" numtexte="" sens="source" typelien="CITATION">Code du travail - art. R7122-2</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000039159634" naturetexte="CODE" nortexte="" num="R7122-3" numtexte="" sens="source" typelien="CITATION">Code du travail - art. R7122-3 (V)</LIEN>
+</LIENS>
+</ARTICLE>

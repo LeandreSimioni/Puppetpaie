@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ARTICLE>
+<META>
+<META_COMMUN>
+<ID>LEGIARTI000046804922</ID>
+<ANCIEN_ID/>
+<ORIGINE>LEGI</ORIGINE>
+<URL>article/LEGI/ARTI/00/00/46/80/49/LEGIARTI000046804922.xml</URL>
+<NATURE>Article</NATURE>
+</META_COMMUN>
+<META_SPEC>
+<META_ARTICLE>
+
+<NUM>L133-5-3-1</NUM>
+
+<ETAT>VIGUEUR</ETAT>
+
+<DATE_DEBUT>2023-01-01</DATE_DEBUT>
+<DATE_FIN>2999-01-01</DATE_FIN>
+
+
+
+<TYPE>AUTONOME</TYPE>
+</META_ARTICLE>
+</META_SPEC>
+</META>
+<CONTEXTE>
+<TEXTE autorite="" cid="LEGITEXT000006073189" date_publi="2999-01-01" date_signature="2999-01-01" ministere="" nature="CODE" nor="" num="" num_parution_jo="">
+<TITRE_TXT c_titre_court="Code de la sécurité sociale." debut="1958-10-16" fin="2999-01-01" id_txt="LEGITEXT000006073189">Code de la sécurité sociale</TITRE_TXT>
+<TM>
+<TITRE_TM debut="1985-12-21" fin="2999-01-01" id="LEGISCTA000006106050">Partie législative</TITRE_TM>
+<TM>
+<TITRE_TM debut="1985-12-21" fin="2999-01-01" id="LEGISCTA000006126885">Livre I : Généralités - Dispositions communes à tout ou partie des régimes de base</TITRE_TM>
+<TM>
+<TITRE_TM debut="1985-12-21" fin="2999-01-01" id="LEGISCTA000006141602">Titre III : Dispositions communes relatives au financement</TITRE_TM>
+<TM>
+<TITRE_TM debut="2001-12-26" fin="2013-01-01" id="LEGISCTA000006156013">Chapitre 3 bis : Modernisation et simplification du recouvrement des cotisations de sécurité sociale</TITRE_TM>
+<TITRE_TM debut="2013-01-01" fin="2999-01-01" id="LEGISCTA000025559998">Chapitre 3 bis : Modernisation et simplification des déclarations sociales ainsi que du recouvrement des cotisations et contributions sociales</TITRE_TM>
+<TM>
+<TITRE_TM debut="2004-01-01" fin="2015-07-01" id="LEGISCTA000006172475">Section 1 : Modernisation et simplification des formalités au regard des entreprises</TITRE_TM>
+<TITRE_TM debut="2015-07-01" fin="2021-01-01" id="LEGISCTA000030751702">Section 1 : Modernisation et simplification des formalités au regard des employeurs</TITRE_TM>
+<TITRE_TM debut="2021-01-01" fin="2999-01-01" id="LEGISCTA000042684124">Section 1 : Modernisation et simplification des formalités</TITRE_TM>
+<TM>
+<TITRE_TM debut="2015-07-01" fin="2999-01-01" id="LEGISCTA000030748321">Sous-section 1 : Dispositions générales</TITRE_TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TEXTE>
+</CONTEXTE>
+
+<VERSIONS>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2020-01-01" etat="MODIFIE" fin="2023-01-01" id="LEGIARTI000039759331" num="L133-5-3-1" origine="LEGI"/>
+</VERSION>
+<VERSION etat="VIGUEUR">
+<LIEN_ART debut="2023-01-01" etat="VIGUEUR" fin="2999-01-01" id="LEGIARTI000046804922" num="L133-5-3-1" origine="LEGI"/>
+</VERSION>
+</VERSIONS>
+<NOTA>
+<CONTENU>
+<p>Conformément au VI de l'article 6 de la loi n° 2022-1616 du 23 décembre 2022, ces dispositions entrent en vigueur le 1er janvier 2023.</p>
+</CONTENU>
+</NOTA>
+<BLOC_TEXTUEL>
+<CONTENU>
+<p>Les déclarants sont informés des résultats des vérifications d'exhaustivité, de conformité et de cohérence réalisées par les organismes auxquels sont destinées les données déclarées.<br/>
+<br/>
+En cas de constat d'anomalie résultant de ces vérifications, les déclarants sont tenus d'effectuer les corrections requises. En l'absence de correction par le déclarant, celle-ci peut être réalisée par les organismes de sécurité sociale auxquels la déclaration a été adressée. Elle tient compte des demandes de correction signalées par les autres organismes ou administrations destinataires des données.<br/>
+<br/>
+Un décret en Conseil d'Etat détermine les conditions et les modalités d'application du présent article, et notamment la procédure d'échange contradictoire préalable à la correction des déclarations par les organismes mentionnés au deuxième alinéa et les modalités d'organisation permettant la prise en compte des demandes de correction de l'ensemble des organismes et administrations mentionnées au même deuxième alinéa et garantissant le caractère simple et coordonné des procédures qu'il prévoit.</p>
+</CONTENU>
+</BLOC_TEXTUEL>
+<LIENS>
+<LIEN cidtexte="JORFTEXT000046791754" datesignatexte="2022-12-23" id="LEGIARTI000053278819" naturetexte="LOI" nortexte="ECOX2225094L" num="6" numtexte="2022-1616" sens="cible" typelien="MODIFIE">LOI n°2022-1616 du 23 décembre 2022 - art. 6 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000041395197" naturetexte="CODE" nortexte="" num="L133-5-4" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L133-5-4 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000053278571" naturetexte="CODE" nortexte="" num="L242-1-3" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L242-1-3 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000048701021" naturetexte="CODE" nortexte="" num="L243-6-7" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L243-6-7 (V)</LIEN>
+</LIENS>
+</ARTICLE>

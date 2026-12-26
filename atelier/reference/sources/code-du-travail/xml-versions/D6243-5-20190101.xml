@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ARTICLE>
+<META>
+<META_COMMUN>
+<ID>LEGIARTI000038027062</ID>
+<ANCIEN_ID/>
+<ORIGINE>LEGI</ORIGINE>
+<URL>article/LEGI/ARTI/00/00/38/02/70/LEGIARTI000038027062.xml</URL>
+<NATURE>Article</NATURE>
+</META_COMMUN>
+<META_SPEC>
+<META_ARTICLE>
+
+<NUM>D6243-5</NUM>
+
+<ETAT>MODIFIE</ETAT>
+
+<DATE_DEBUT>2019-01-01</DATE_DEBUT>
+<DATE_FIN>2025-03-31</DATE_FIN>
+
+
+
+<TYPE>AUTONOME</TYPE>
+</META_ARTICLE>
+</META_SPEC>
+</META>
+<CONTEXTE>
+<TEXTE autorite="" cid="LEGITEXT000006072050" date_publi="2999-01-01" date_signature="2999-01-01" ministere="" nature="CODE" nor="" num="" num_parution_jo="">
+<TITRE_TXT c_titre_court="Code du travail" debut="1973-01-03" fin="2999-01-01" id_txt="LEGITEXT000006072050">Code du travail</TITRE_TXT>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000018464861">Partie réglementaire  </TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000018524328">Sixième partie : La formation professionnelle tout au long de la vie </TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000018524215">Livre II : L'apprentissage </TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000018523618">Titre IV : Financement de l'apprentissage </TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000018523489">Chapitre III : Aides à l'apprentissage</TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000018523477">Section 2 : Exonération de charges salariales</TITRE_TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TEXTE>
+</CONTEXTE>
+
+<VERSIONS>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2008-05-01" etat="MODIFIE" fin="2019-01-01" id="LEGIARTI000018523475" num="D6243-5" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2019-01-01" etat="MODIFIE" fin="2025-03-31" id="LEGIARTI000038027062" num="D6243-5" origine="LEGI"/>
+</VERSION>
+<VERSION etat="VIGUEUR">
+<LIEN_ART debut="2025-03-31" etat="VIGUEUR" fin="2999-01-01" id="LEGIARTI000051400212" num="D6243-5" origine="LEGI"/>
+</VERSION>
+</VERSIONS>
+<NOTA>
+<CONTENU>
+<p>Conformément à l’article 4 du décret n° 2018-1357 du 28 décembre 2018, ces dispositions s'appliquent aux cotisations et contributions dues au titre des périodes courant à compter du 1er janvier 2019.</p>
+</CONTENU>
+</NOTA>
+<BLOC_TEXTUEL>
+<CONTENU>
+<p>Le plafond mentionné à l'article L. 6243-2 est égal à 79 % du salaire minimum de croissance en vigueur au titre du mois considéré.</p>
+</CONTENU>
+</BLOC_TEXTUEL>
+<LIENS>
+<LIEN cidtexte="JORFTEXT000037884677" datesignatexte="2018-12-28" id="LEGIARTI000038003873" naturetexte="DECRET" nortexte="CPAS1835120D" num="3" numtexte="2018-1357" sens="cible" typelien="MODIFIE">Décret n°2018-1357 du 28 décembre 2018 - art. 3</LIEN>
+<LIEN cidtexte="JORFTEXT000051393046" datesignatexte="2025-03-28" id="LEGITEXT000051395283" naturetexte="DECRET" nortexte="TSSD2506128D" num="" numtexte="2025-290" sens="cible" typelien="CITATION">Décret n°2025-290 du 28 mars 2025 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000051393046" datesignatexte="2025-03-28" id="LEGIARTI000051395289" naturetexte="DECRET" nortexte="TSSD2506128D" num="1" numtexte="2025-290" sens="cible" typelien="CITATION">Décret n°2025-290 du 28 mars 2025 - art. 1</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006904108" naturetexte="CODE" nortexte="" num="L6243-2" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L6243-2</LIEN>
+
+</LIENS>
+</ARTICLE>

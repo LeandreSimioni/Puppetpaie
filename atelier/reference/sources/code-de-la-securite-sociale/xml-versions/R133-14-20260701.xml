@@ -13,10 +13,10 @@
 
 <NUM>R133-14</NUM>
 
-<ETAT>VIGUEUR</ETAT>
+<ETAT>MODIFIE</ETAT>
 
 <DATE_DEBUT>2026-07-01</DATE_DEBUT>
-<DATE_FIN>2999-01-01</DATE_FIN>
+<DATE_FIN>2026-12-23</DATE_FIN>
 
 
 
@@ -81,10 +81,10 @@
 <LIEN_ART debut="2018-01-01" etat="MODIFIE_MORT_NE" fin="2017-05-11" id="LEGIARTI000033508978" num="R133-14" origine="LEGI"/>
 </VERSION>
 <VERSION etat="MODIFIE">
-<LIEN_ART debut="2019-01-01" etat="MODIFIE" fin="2019-06-22" id="LEGIARTI000034737743" num="R133-14" origine="LEGI"/>
+<LIEN_ART debut="2019-06-22" etat="MODIFIE" fin="2020-01-01" id="LEGIARTI000038681402" num="R133-14" origine="LEGI"/>
 </VERSION>
 <VERSION etat="MODIFIE">
-<LIEN_ART debut="2019-06-22" etat="MODIFIE" fin="2020-01-01" id="LEGIARTI000038681402" num="R133-14" origine="LEGI"/>
+<LIEN_ART debut="2019-01-01" etat="MODIFIE" fin="2019-06-22" id="LEGIARTI000034737743" num="R133-14" origine="LEGI"/>
 </VERSION>
 <VERSION etat="MODIFIE">
 <LIEN_ART debut="2020-01-01" etat="MODIFIE" fin="2021-04-14" id="LEGIARTI000039222527" num="R133-14" origine="LEGI"/>
@@ -98,8 +98,14 @@
 <VERSION etat="MODIFIE">
 <LIEN_ART debut="2024-01-01" etat="MODIFIE" fin="2026-07-01" id="LEGIARTI000048863743" num="R133-14" origine="LEGI"/>
 </VERSION>
-<VERSION etat="VIGUEUR">
-<LIEN_ART debut="2026-07-01" etat="VIGUEUR" fin="2999-01-01" id="LEGIARTI000054167679" num="R133-14" origine="LEGI"/>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2026-07-01" etat="MODIFIE" fin="2026-12-23" id="LEGIARTI000054167679" num="R133-14" origine="LEGI"/>
+</VERSION>
+<VERSION etat="ABROGE_DIFF">
+<LIEN_ART debut="2026-12-23" etat="ABROGE_DIFF" fin="2027-07-01" id="LEGIARTI000055315251" num="R133-14" origine="LEGI"/>
+</VERSION>
+<VERSION etat="VIGUEUR_DIFF">
+<LIEN_ART debut="2027-07-01" etat="VIGUEUR_DIFF" fin="2999-01-01" id="LEGIARTI000055315451" num="R133-14" origine="LEGI"/>
 </VERSION>
 </VERSIONS>
 <NOTA>
@@ -194,6 +200,9 @@
 <LIEN cidtexte="JORFTEXT000051261140" datesignatexte="2025-02-26" id="LEGITEXT000051266155" naturetexte="DECRET" nortexte="ECOE2406156D" num="" numtexte="2025-190" sens="cible" typelien="CITATION">Décret n°2025-190 du 26 février 2025 (V)</LIEN>
 <LIEN cidtexte="JORFTEXT000051261140" datesignatexte="2025-02-26" id="LEGIARTI000051266173" naturetexte="DECRET" nortexte="ECOE2406156D" num="1" numtexte="2025-190" sens="cible" typelien="CITATION">Décret n°2025-190 du 26 février 2025 - art. 1</LIEN>
 <LIEN cidtexte="JORFTEXT000054154198" datesignatexte="2026-05-30" id="LEGIARTI000054158405" naturetexte="DECRET" nortexte="SFHS2609384D" num="1" numtexte="2026-425" sens="cible" typelien="MODIFIE">Décret n°2026-425 du 30 mai 2026 - art. 1</LIEN>
+<LIEN cidtexte="JORFTEXT000055309108" datesignatexte="2026-12-21" id="LEGITEXT000055310453" naturetexte="DECRET" nortexte="TRST2614523D" num="" numtexte="2026-1214" sens="cible" typelien="CITATION">Décret n°2026-1214 du 21 décembre 2026 (V)</LIEN>
+
+
 <LIEN cidtexte="LEGITEXT000005634379" datesignatexte="2999-01-01" id="LEGIARTI000006258753" naturetexte="CODE" nortexte="" num="R123-221" numtexte="" sens="source" typelien="CITATION">Code de commerce - art. R123-221</LIEN>
 <LIEN cidtexte="LEGITEXT000005634379" datesignatexte="2999-01-01" id="LEGIARTI000006258809" naturetexte="CODE" nortexte="" num="R123-223" numtexte="" sens="source" typelien="CITATION">Code de commerce - art. R123-223</LIEN>
 <LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000021576945" naturetexte="CODE" nortexte="" num="1586 octies" numtexte="" sens="source" typelien="CITATION">Code général des impôts, CGI. - art. 1586 octies</LIEN>
@@ -210,7 +219,7 @@
 <LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006903823" naturetexte="CODE" nortexte="" num="L5422-1" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L5422-1</LIEN>
 <LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006904223" naturetexte="CODE" nortexte="" num="L6323-1" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L6323-1</LIEN>
 <LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000018483212" naturetexte="CODE" nortexte="" num="R1234-9" numtexte="" sens="source" typelien="CITATION">Code du travail - art. R1234-9</LIEN>
-<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000054167831" naturetexte="CODE" nortexte="" num="D133-13-4" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. D133-13-4 (VD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000055313668" naturetexte="CODE" nortexte="" num="D133-13-4" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. D133-13-4 (V)</LIEN>
 <LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000036967457" naturetexte="CODE" nortexte="" num="D382-1" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. D382-1 (V)</LIEN>
 <LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000025010980" naturetexte="CODE" nortexte="" num="L133-5-4" numtexte="" sens="source" typelien="CITATION">Code de la sécurité sociale. - art. L133-5-4</LIEN>
 <LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006741637" naturetexte="CODE" nortexte="" num="L213-1" numtexte="" sens="source" typelien="CITATION">Code de la sécurité sociale. - art. L213-1</LIEN>

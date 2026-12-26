@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ARTICLE>
+<META>
+<META_COMMUN>
+<ID>LEGIARTI000006902875</ID>
+<ANCIEN_ID>WXXXXXXXXXX3251L0030XX0A</ANCIEN_ID>
+<ORIGINE>LEGI</ORIGINE>
+<URL>article/LEGI/ARTI/00/00/06/90/28/LEGIARTI000006902875.xml</URL>
+<NATURE>Article</NATURE>
+</META_COMMUN>
+<META_SPEC>
+<META_ARTICLE>
+
+<NUM>L3251-3</NUM>
+
+<ETAT>VIGUEUR</ETAT>
+
+<DATE_DEBUT>2008-05-01</DATE_DEBUT>
+<DATE_FIN>2999-01-01</DATE_FIN>
+
+
+
+<TYPE>AUTONOME</TYPE>
+</META_ARTICLE>
+</META_SPEC>
+</META>
+<CONTEXTE>
+<TEXTE autorite="" cid="LEGITEXT000006072050" date_publi="2999-01-01" date_signature="2999-01-01" ministere="" nature="CODE" nor="" num="" num_parution_jo="">
+<TITRE_TXT c_titre_court="Code du travail" debut="1973-01-03" fin="2999-01-01" id_txt="LEGITEXT000006072050">Code du travail</TITRE_TXT>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006112874">Partie législative  </TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006132332">Troisième partie : Durée du travail, salaire, intéressement, participation et épargne salariale    </TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006145404">Livre II : Salaire et avantages divers</TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006160764">Titre V : Protection du salaire</TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006178031">Chapitre Ier : Retenues.</TITRE_TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TEXTE>
+</CONTEXTE>
+
+<VERSIONS>
+<VERSION etat="VIGUEUR">
+<LIEN_ART debut="2008-05-01" etat="VIGUEUR" fin="2999-01-01" id="LEGIARTI000006902875" num="L3251-3" origine="LEGI"/>
+</VERSION>
+</VERSIONS>
+<NOTA>
+<CONTENU>
+<br/>
+<br/>
+<br/>
+<p>
+<br clear="none"/>
+</p>
+</CONTENU>
+</NOTA>
+<BLOC_TEXTUEL>
+<CONTENU>
+<br/>En dehors des cas prévus au 3° de l'article L. 3251-2, l'employeur ne peut opérer de retenue de salaire pour les avances en espèces qu'il a faites, que s'il s'agit de retenues successives ne dépassant pas le dixième du montant des salaires exigibles. <br/>
+<br/>La retenue opérée à ce titre ne se confond pas avec la partie saisissable ou cessible. <br/>
+<br/>Les acomptes sur un travail en cours ne sont pas considérés comme des avances.<br/>
+</CONTENU>
+</BLOC_TEXTUEL>
+<LIENS>
+<LIEN cidtexte="JORFTEXT000000339242" datesignatexte="1978-07-19" id="LEGIARTI000029321317" naturetexte="LOI" nortexte="" num="6" numtexte="78-763" sens="cible" typelien="CITATION">Loi n°78-763 du 19 juillet 1978 - art. 6 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000000465978" datesignatexte="2007-03-12" id="JORFTEXT000000465978" naturetexte="ORDONNANCE" nortexte="SOCX0700017R" num="" numtexte="2007-329" sens="source" typelien="CODIFICATION">Ordonnance 2007-329 2007-03-12 JORF 13 mars 2007</LIEN>
+
+<LIEN cidtexte="JORFTEXT000032372213" datesignatexte="2016-04-07" id="LEGIARTI000032372876" naturetexte="ORDONNANCE" nortexte="EINT1604544R" num="1" numtexte="2016-415" sens="cible" typelien="CITATION">Ordonnance n°2016-415 du 7 avril 2016 - art. 1</LIEN>
+
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006646516" naturetexte="CODE" nortexte="" num="L144-2" numtexte="" sens="cible" typelien="CONCORDE">Code du travail - art. L144-2 (AbD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006646516" naturetexte="CODE" nortexte="" num="L144-2" numtexte="" sens="source" typelien="CONCORDANCE">Code du travail - art. L144-2 (AbD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006902874" naturetexte="CODE" nortexte="" num="L3251-2" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L3251-2 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000048486039" naturetexte="CODE" nortexte="" num="L3348-1" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. L3348-1 (V)</LIEN>
+
+
+
+</LIENS>
+</ARTICLE>

@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ARTICLE>
+<META>
+<META_COMMUN>
+<ID>LEGIARTI000043893865</ID>
+<ANCIEN_ID/>
+<ORIGINE>LEGI</ORIGINE>
+<URL>article/LEGI/ARTI/00/00/43/89/38/LEGIARTI000043893865.xml</URL>
+<NATURE>Article</NATURE>
+</META_COMMUN>
+<META_SPEC>
+<META_ARTICLE>
+
+<NUM>L4625-2</NUM>
+
+<ETAT>VIGUEUR</ETAT>
+
+<DATE_DEBUT>2022-03-31</DATE_DEBUT>
+<DATE_FIN>2999-01-01</DATE_FIN>
+
+
+
+<TYPE>AUTONOME</TYPE>
+</META_ARTICLE>
+</META_SPEC>
+</META>
+<CONTEXTE>
+<TEXTE autorite="" cid="LEGITEXT000006072050" date_publi="2999-01-01" date_signature="2999-01-01" ministere="" nature="CODE" nor="" num="" num_parution_jo="">
+<TITRE_TXT c_titre_court="Code du travail" debut="1973-01-03" fin="2999-01-01" id_txt="LEGITEXT000006072050">Code du travail</TITRE_TXT>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006112874">Partie législative  </TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006132338">Quatrième partie : Santé et sécurité au travail</TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006145412">Livre VI : Institutions et organismes de prévention</TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2022-03-31" id="LEGISCTA000006160792">Titre II : Services de santé au travail</TITRE_TM>
+<TITRE_TM debut="2022-03-31" fin="2999-01-01" id="LEGISCTA000043893837">Titre II : Services de prévention et de santé au travail</TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2011-07-25" id="LEGISCTA000019860011">Chapitre V : Surveillance médicale des salariés temporaires.</TITRE_TM>
+<TITRE_TM debut="2011-07-25" fin="2999-01-01" id="LEGISCTA000024396495">Chapitre V : Surveillance médicale de catégories particulières de travailleurs.</TITRE_TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TEXTE>
+</CONTEXTE>
+
+<VERSIONS>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2011-07-25" etat="MODIFIE" fin="2021-05-21" id="LEGIARTI000024391812" num="L4625-2" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2021-05-21" etat="MODIFIE" fin="2022-03-31" id="LEGIARTI000043520194" num="L4625-2" origine="LEGI"/>
+</VERSION>
+<VERSION etat="VIGUEUR">
+<LIEN_ART debut="2022-03-31" etat="VIGUEUR" fin="2999-01-01" id="LEGIARTI000043893865" num="L4625-2" origine="LEGI"/>
+</VERSION>
+</VERSIONS>
+<NOTA>
+<CONTENU>
+<p>Conformément au I de l’article 40 de la loi n° 2021-1018 du 2 août 2021, ces dispositions entrent en vigueur le 31 mars 2022. Se reporter aux conditions d’application prévues par le II de l’article susmentionné.</p>
+</CONTENU>
+</NOTA>
+<BLOC_TEXTUEL>
+<CONTENU>
+<p>Un accord collectif de branche étendu peut prévoir des dérogations aux règles relatives à l'organisation et au choix du service de prévention et de santé au travail ainsi qu'aux modalités de surveillance de l'état de santé des travailleurs dès lors que ces dérogations n'ont pas pour effet de modifier la périodicité des examens médicaux définie par le présent code.</p>
+<p>Ces dérogations concernent les catégories de travailleurs suivantes :</p>
+<p>1° Artistes et techniciens intermittents du spectacle ;</p>
+<p>2° Mannequins ;</p>
+<p>3° Salariés du particulier employeur et assistants maternels ;</p>
+<p>4° Voyageurs, représentants et placiers.</p>
+<p>L'accord collectif de branche étendu après avis du Conseil national de l'ordre des médecins peut prévoir que le suivi médical des salariés du particulier employeur, des assistants maternels employés par un ou plusieurs particuliers et des mannequins soit effectué par des médecins non spécialisés en médecine du travail qui signent un protocole avec un service de prévention et de santé au travail interentreprises. Ces protocoles prévoient les garanties en termes de formation des médecins non spécialistes, les modalités de leur exercice au sein du service de prévention et de santé au travail ainsi que l'incompatibilité entre la fonction de médecin de soin du travailleur ou de l'employeur et le suivi médical du travailleur prévu par le protocole. Ces dispositions ne font pas obstacle à l'application de l'article L. 1133-3.</p>
+<p>En cas de difficulté ou de désaccord avec les avis délivrés par les médecins mentionnés au septième alinéa du présent article, l'employeur ou le travailleur peut solliciter un examen médical auprès d'un médecin du travail appartenant au service de prévention et de santé au travail interentreprises ayant signé le protocole.</p>
+</CONTENU>
+</BLOC_TEXTUEL>
+<LIENS>
+<LIEN cidtexte="JORFTEXT000024389212" datesignatexte="2011-07-20" id="LEGIARTI000024390953" naturetexte="LOI" nortexte="ETSX1104600L" num="10" numtexte="2011-867" sens="cible" typelien="CITATION">LOI n°2011-867
+ du 20 juillet 2011 - art. 10 (V)</LIEN>
+
+<LIEN cidtexte="JORFTEXT000043884445" datesignatexte="2021-08-02" id="LEGIARTI000043886733" naturetexte="LOI" nortexte="SSAX2103845L" num="1" numtexte="2021-1018" sens="cible" typelien="MODIFIE">LOI n°2021-1018 du 2 août 2021 - art. 1</LIEN>
+
+
+<LIEN cidtexte="LEGITEXT000005634379" datesignatexte="2999-01-01" id="LEGIARTI000053564351" naturetexte="CODE" nortexte="" num="L711-16" numtexte="" sens="cible" typelien="CITATION">Code de commerce - art. L711-16 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006900794" naturetexte="CODE" nortexte="" num="L1133-3" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L1133-3</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000029235488" naturetexte="CODE" nortexte="" num="R4745-5" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. R4745-5 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006071367" datesignatexte="2999-01-01" id="LEGIARTI000048689169" naturetexte="CODE" nortexte="" num="L717-1" numtexte="" sens="cible" typelien="CITATION">Code rural et de la pêche maritime - art. L717-1 (V)</LIEN>
+
+
+</LIENS>
+</ARTICLE>

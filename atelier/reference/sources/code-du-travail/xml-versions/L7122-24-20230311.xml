@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ARTICLE>
+<META>
+<META_COMMUN>
+<ID>LEGIARTI000047293361</ID>
+<ANCIEN_ID/>
+<ORIGINE>LEGI</ORIGINE>
+<URL>article/LEGI/ARTI/00/00/47/29/33/LEGIARTI000047293361.xml</URL>
+<NATURE>Article</NATURE>
+</META_COMMUN>
+<META_SPEC>
+<META_ARTICLE>
+
+<NUM>L7122-24</NUM>
+
+<ETAT>VIGUEUR</ETAT>
+
+<DATE_DEBUT>2023-03-11</DATE_DEBUT>
+<DATE_FIN>2999-01-01</DATE_FIN>
+
+
+
+<TYPE>AUTONOME</TYPE>
+</META_ARTICLE>
+</META_SPEC>
+</META>
+<CONTEXTE>
+<TEXTE autorite="" cid="LEGITEXT000006072050" date_publi="2999-01-01" date_signature="2999-01-01" ministere="" nature="CODE" nor="" num="" num_parution_jo="">
+<TITRE_TXT c_titre_court="Code du travail" debut="1973-01-03" fin="2999-01-01" id_txt="LEGITEXT000006072050">Code du travail</TITRE_TXT>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006112874">Partie législative  </TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006132350">Septième partie : Dispositions particulières à certaines professions et activités </TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2021-04-20" id="LEGISCTA000006145425">Livre Ier : Journalistes professionnels professions du spectacle, de la publicité et de la mode   </TITRE_TM>
+<TITRE_TM debut="2021-04-20" fin="2999-01-01" id="LEGISCTA000042442681">Livre Ier : Journalistes professionnels, professions du spectacle, de l'audiovisuel, de la publicité et de la mode</TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2021-04-20" id="LEGISCTA000006160835">Titre II : Professions du spectacle, de la publicité et de la mode </TITRE_TM>
+<TITRE_TM debut="2021-04-20" fin="2999-01-01" id="LEGISCTA000042442679">Titre II : Professions du spectacle, de l'audiovisuel, de la publicité et de la mode</TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006178235">Chapitre II : Entreprises de spectacles vivants</TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006189960">Section 3 : Guichet unique pour le spectacle vivant</TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006195969">Sous-section 2 : Conditions de mise en oeuvre.</TITRE_TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TEXTE>
+</CONTEXTE>
+
+<VERSIONS>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2008-05-01" etat="MODIFIE" fin="2016-08-10" id="LEGIARTI000006904588" num="L7122-24" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2016-08-10" etat="MODIFIE" fin="2019-01-01" id="LEGIARTI000033021088" num="L7122-24" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2019-01-01" etat="MODIFIE" fin="2023-03-11" id="LEGIARTI000033812404" num="L7122-24" origine="LEGI"/>
+</VERSION>
+<VERSION etat="VIGUEUR">
+<LIEN_ART debut="2023-03-11" etat="VIGUEUR" fin="2999-01-01" id="LEGIARTI000047293361" num="L7122-24" origine="LEGI"/>
+</VERSION>
+</VERSIONS>
+<NOTA>
+<CONTENU/>
+</NOTA>
+<BLOC_TEXTUEL>
+<CONTENU>
+<p>L'employeur, qui remet au salarié et qui adresse à l'organisme habilité par l'Etat les éléments de la déclaration prévue à l'article L. 7122-23 qui leur sont respectivement destinés, est réputé satisfaire aux obligations relatives : </p>
+<p>1° A la déclaration préalable à l'embauche, prévue par l'article L. 1221-10 ; </p>
+<p>2° A la remise du certificat de travail, prévue par l'article L. 1234-19 ; </p>
+<p>3° A l'établissement, au contenu et à la transmission du contrat de travail à durée déterminée, prévus par les articles L. 1242-12 et L. 1242-13 ainsi qu'à l'information du salarié prévue à l'article L. 1221-5-1 ; </p>
+<p>4° A l'affiliation à la caisse de congés payés, prévue par l'article L. 3141-32 ; </p>
+<p>5° Aux déclarations prévues aux articles 87 et 87-0 A du code général des impôts.</p>
+</CONTENU>
+</BLOC_TEXTUEL>
+<LIENS>
+<LIEN cidtexte="JORFTEXT000000465978" datesignatexte="2007-03-12" id="JORFTEXT000000465978" naturetexte="ORDONNANCE" nortexte="SOCX0700017R" num="" numtexte="2007-329" sens="source" typelien="CODIFICATION">Ordonnance n°2007-329 du 12 mars 2007</LIEN>
+<LIEN cidtexte="JORFTEXT000047281777" datesignatexte="2023-03-09" id="LEGIARTI000047282799" naturetexte="LOI" nortexte="ECOX2229741L" num="19" numtexte="2023-171" sens="cible" typelien="MODIFIE">LOI n°2023-171 du 9 mars 2023 - art. 19 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000049192289" datesignatexte="2024-02-09" id="LEGITEXT000049196360" naturetexte="ARRETE" nortexte="TSSD2403475A" num="" numtexte="" sens="cible" typelien="CITATION">Arrêté du 9 février 2024 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000006307129" naturetexte="CODE" nortexte="" num="87" numtexte="" sens="source" typelien="CITATION">Code général des impôts, CGI. - art. 87</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000033780297" naturetexte="CODE" nortexte="" num="87-0 A" numtexte="" sens="source" typelien="CITATION">Code général des impôts, CGI. - art. 87-0 A</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006900849" naturetexte="CODE" nortexte="" num="L1221-10" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L1221-10</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000047285632" naturetexte="CODE" nortexte="" num="L1221-5-1" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L1221-5-1</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006901138" naturetexte="CODE" nortexte="" num="L1234-19" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L1234-19</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006901206" naturetexte="CODE" nortexte="" num="L1242-12" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L1242-12</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000033008672" naturetexte="CODE" nortexte="" num="L3141-32" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L3141-32</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006903759" naturetexte="CODE" nortexte="" num="L5311-2" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L5311-2</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006650471" naturetexte="CODE" nortexte="" num="L620-9" numtexte="" sens="cible" typelien="CONCORDE">Code du travail - art. L620-9 (AbD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006904589" naturetexte="CODE" nortexte="" num="L7122-25" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. L7122-25 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000044212141" naturetexte="CODE" nortexte="" num="R7122-17" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. R7122-17 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000048288549" naturetexte="CODE" nortexte="" num="R7122-18" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. R7122-18 (VD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000018521677" naturetexte="CODE" nortexte="" num="R7122-32" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. R7122-32 (T)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000038893073" naturetexte="CODE" nortexte="" num="R7122-33" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. R7122-33 (T)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGITEXT000006072050" naturetexte="CODE" nortexte="" num="" numtexte="" sens="source" typelien="CONCORDANCE">Code du travail L620-9 II alinéa 2 phrase 1</LIEN>
+</LIENS>
+</ARTICLE>

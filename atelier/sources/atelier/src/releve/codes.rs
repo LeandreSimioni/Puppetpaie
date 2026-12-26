@@ -686,7 +686,12 @@ pub fn moissonner(racine: &Path, reconstruire: bool, source: &dyn Source, aujour
         .into_iter()
         .collect();
     manque.sort();
-    let mut perimes: Vec<String> = articles.iter().filter(|a| !a.en_vigueur).map(|a| a.cle.join(" ")).collect();
+    let mut perimes: Vec<String> = Vec::new();
+    for a in &articles {
+        if sonnerie::qui_vaut(&sonnerie::versions(a)?, &jour).is_none() {
+            perimes.push(a.cle.join(" "));
+        }
+    }
     perimes.sort();
     let mut vus_changes: Vec<String> = changes_voulus.iter().map(|c| format!("{} ({})", c.article, c.livraison)).collect::<HashSet<_>>().into_iter().collect();
     vus_changes.sort();
@@ -766,7 +771,15 @@ fn ecrire(
         for a in articles.iter().filter(|a| a.cle[0] == texte.cle) {
             let num = &a.cle[1];
             let f = px.join(format!("{}.xml", fichier(num)));
-            std::fs::write(&f, &a.xml).map_err(|e| refus!("{} : {}", f.display(), e))?;
+            // Celle qui vaut ce jour : l'entrepot tient pour la sienne la derniere que la base dit sans fin, qui peut etre a
+            // venir, ou une version que la base a depuis bornee. Aucune ne vaut (abroge) : la sienne, dite perimee.
+            let datees = sonnerie::versions(a)?;
+            let vaut = sonnerie::qui_vaut(&datees, &jour);
+            let (id, debut, xml) = match vaut {
+                Some(v) => (v.id, v.debut, v.xml),
+                None => (&a.id, a.debut, a.xml.as_str()),
+            };
+            std::fs::write(&f, xml).map_err(|e| refus!("{} : {}", f.display(), e))?;
             // Chaque version datee, celle-ci comprise, sous le nom du jour ou elle commence.
             let celle_ci = VersionLegi { debut: a.debut, fin: jour_du_xml(&a.xml, re_fin(), "DATE_FIN", &a.cle.join(" "))?, id: a.id.clone(), xml: a.xml.clone() };
             // Seules les versions que le bareme livre peut citer : en vigueur un jour depuis sa plus ancienne valeur (une
@@ -786,7 +799,7 @@ fn ecrire(
                 std::fs::write(&f, &v.xml).map_err(|e| refus!("{} : {}", f.display(), e))?;
                 versions.push(VersionReleve { debut: v.debut, fichier: nom, fin: v.fin, id: v.id.clone() });
             }
-            siens.poser(num.clone(), ArticleReleve { debut: a.debut, en_vigueur: a.en_vigueur, id: a.id.clone(), versions: Some(versions) });
+            siens.poser(num.clone(), ArticleReleve { debut, en_vigueur: vaut.is_some(), id: id.clone(), versions: Some(versions) });
         }
         let releve = ReleveDUnTexte {
             source: BASE.to_string(),
@@ -944,8 +957,8 @@ fn rapport_d_un_texte(dossier: &Path, cible: &Path, texte: &Texte) -> R<()> {
         "**ET LA VERSION EST VERIFIEE.** Le dossier du dump s'appelle `code_en_vigueur`, mais il porte AUSSI les versions \
          anterieures de chaque article : la premiere version du moissonneur en a garde sept sur cinquante-cinq dans une \
          version PERIMEE, dont L3141-3 du code du travail (les 2,5 jours de conges) et R1234-2 (l'indemnite de \
-         licenciement). Chaque article ci-dessous est verifie en vigueur -- `<ETAT>` a VIGUEUR et `<DATE_FIN>` a \
-         2999-01-01 --, et celui qui ne le serait pas est signale a sa ligne."
+         licenciement). Chaque article ci-dessous est verifie en vigueur le jour du releve, par ses dates, et celui qui ne \
+         le serait pas est signale a sa ligne."
             .into(),
     );
     lignes.push(String::new());

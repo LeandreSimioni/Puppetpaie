@@ -1,0 +1,219 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ARTICLE>
+<META>
+<META_COMMUN>
+<ID>LEGIARTI000038834567</ID>
+<ANCIEN_ID/>
+<ORIGINE>LEGI</ORIGINE>
+<URL>article/LEGI/ARTI/00/00/38/83/45/LEGIARTI000038834567.xml</URL>
+<NATURE>Article</NATURE>
+</META_COMMUN>
+<META_SPEC>
+<META_ARTICLE>
+
+<NUM>L241-6</NUM>
+
+<ETAT>VIGUEUR</ETAT>
+
+<DATE_DEBUT>2019-09-01</DATE_DEBUT>
+<DATE_FIN>2999-01-01</DATE_FIN>
+
+
+
+<TYPE>AUTONOME</TYPE>
+</META_ARTICLE>
+</META_SPEC>
+</META>
+<CONTEXTE>
+<TEXTE autorite="" cid="LEGITEXT000006073189" date_publi="2999-01-01" date_signature="2999-01-01" ministere="" nature="CODE" nor="" num="" num_parution_jo="">
+<TITRE_TXT c_titre_court="Code de la sécurité sociale." debut="1958-10-16" fin="2999-01-01" id_txt="LEGITEXT000006073189">Code de la sécurité sociale</TITRE_TXT>
+<TM>
+<TITRE_TM debut="1985-12-21" fin="2999-01-01" id="LEGISCTA000006106050">Partie législative</TITRE_TM>
+<TM>
+<TITRE_TM debut="1985-12-21" fin="2999-01-01" id="LEGISCTA000006126888">Livre II : Organisation du régime général, action de prévention, action sanitaire et sociale des caisses</TITRE_TM>
+<TM>
+<TITRE_TM debut="1988-01-06" fin="2999-01-01" id="LEGISCTA000006141614">Titre IV : Ressources</TITRE_TM>
+<TM>
+<TITRE_TM debut="1988-01-06" fin="2999-01-01" id="LEGISCTA000006156070">Chapitre 1er : Généralités</TITRE_TM>
+<TM>
+<TITRE_TM debut="1989-01-14" fin="2999-01-01" id="LEGISCTA000006172583">Section 3 : Prestations familiales</TITRE_TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TEXTE>
+</CONTEXTE>
+
+<VERSIONS>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="1985-12-21" etat="MODIFIE" fin="1988-01-06" id="LEGIARTI000006741909" num="L241-6" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="1988-01-06" etat="MODIFIE" fin="1989-01-14" id="LEGIARTI000006741910" num="L241-6" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="1989-01-14" etat="MODIFIE" fin="1990-07-11" id="LEGIARTI000006741911" num="L241-6" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="1990-07-11" etat="MODIFIE" fin="1991-01-20" id="LEGIARTI000006741912" num="L241-6" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="1991-01-20" etat="MODIFIE" fin="1993-07-23" id="LEGIARTI000006741913" num="L241-6" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="1993-07-23" etat="MODIFIE" fin="1993-07-28" id="LEGIARTI000006741914" num="L241-6" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="1993-07-28" etat="MODIFIE" fin="1994-07-26" id="LEGIARTI000006741915" num="L241-6" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="1994-07-26" etat="MODIFIE" fin="1997-01-01" id="LEGIARTI000006741916" num="L241-6" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="1997-01-01" etat="MODIFIE" fin="1998-01-01" id="LEGIARTI000006741917" num="L241-6" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="1998-01-01" etat="MODIFIE" fin="1998-07-31" id="LEGIARTI000006741918" num="L241-6" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="1998-07-31" etat="MODIFIE" fin="1998-12-31" id="LEGIARTI000006741919" num="L241-6" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="1998-12-31" etat="MODIFIE" fin="2003-12-19" id="LEGIARTI000006741920" num="L241-6" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2003-12-19" etat="MODIFIE" fin="2009-06-01" id="LEGIARTI000006741921" num="L241-6" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2009-06-01" etat="MODIFIE" fin="2010-12-22" id="LEGIARTI000019869222" num="L241-6" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2010-12-22" etat="MODIFIE" fin="2011-09-21" id="LEGIARTI000023263631" num="L241-6" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2011-09-21" etat="MODIFIE" fin="2011-12-23" id="LEGIARTI000024577027" num="L241-6" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2011-12-23" etat="MODIFIE" fin="2012-03-16" id="LEGIARTI000025013366" num="L241-6" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2012-03-16" etat="MODIFIE" fin="2012-08-18" id="LEGIARTI000025515704" num="L241-6" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2012-08-18" etat="MODIFIE" fin="2013-12-25" id="LEGIARTI000026295918" num="L241-6" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2013-12-25" etat="MODIFIE" fin="2014-01-01" id="LEGIARTI000028393333" num="L241-6" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2014-01-01" etat="MODIFIE" fin="2015-01-01" id="LEGIARTI000026798849" num="L241-6" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE_MORT_NE">
+<LIEN_ART debut="2015-01-01" etat="MODIFIE_MORT_NE" fin="2014-08-10" id="LEGIARTI000029108974" num="L241-6" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2015-01-01" etat="MODIFIE" fin="2016-01-01" id="LEGIARTI000029961667" num="L241-6" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE_MORT_NE">
+<LIEN_ART debut="2015-01-01" etat="MODIFIE_MORT_NE" fin="2015-01-01" id="LEGIARTI000029354241" num="L241-6" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2016-01-01" etat="MODIFIE" fin="2018-01-01" id="LEGIARTI000031781011" num="L241-6" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2018-01-01" etat="MODIFIE" fin="2018-09-01" id="LEGIARTI000036393036" num="L241-6" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2018-09-01" etat="MODIFIE" fin="2019-01-01" id="LEGIARTI000037074816" num="L241-6" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2019-01-01" etat="MODIFIE" fin="2019-09-01" id="LEGIARTI000037948991" num="L241-6" origine="LEGI"/>
+</VERSION>
+<VERSION etat="VIGUEUR">
+<LIEN_ART debut="2019-09-01" etat="VIGUEUR" fin="2999-01-01" id="LEGIARTI000038834567" num="L241-6" origine="LEGI"/>
+</VERSION>
+</VERSIONS>
+<NOTA>
+<CONTENU/>
+</NOTA>
+<BLOC_TEXTUEL>
+<CONTENU>
+<p>Les charges de prestations familiales, à l'exception de l'allocation de logement familiale prévue au a du 2° de l'article L. 821-1 du code de la construction et de l'habitation, dont bénéficient les salariés et les non-salariés des professions agricoles et non agricoles ainsi que la population non active, ainsi que les charges afférentes à la gestion et au service de ces prestations, sont couvertes par des cotisations, contributions et autres ressources centralisées par la Caisse nationale des allocations familiales, qui suit l'exécution de toutes les dépenses.</p>
+<p>Les cotisations, contributions et autres ressources mentionnées au premier alinéa comprennent : </p>
+<p>1° Des cotisations assises sur les revenus d'activité tels qu'ils sont pris en compte pour la détermination de l'assiette des cotisations définie à l'article L. 242-1 perçus par les salariés des professions non agricoles et agricoles. Ces cotisations sont intégralement à la charge de l'employeur.</p>
+<p>2° Des cotisations dues par les travailleurs indépendants des professions non agricoles ;</p>
+<p>3° Des cotisations dues par les personnes non salariées des professions agricoles ;</p>
+<p>4° une fraction du produit des contributions sociales mentionnées aux articles L. 136-1, L. 136-6, L. 136-7, et L. 136-7-1 du présent code dans les conditions fixées à l'article L. 131-8 ;</p>
+<p>5° (Abrogé) ;</p>
+<p>6° La taxe exceptionnelle sur les sommes placées sur la réserve de capitalisation des entreprises d'assurance ;</p>
+<p>7° Le prélèvement résultant de l'aménagement des règles d'imposition aux prélèvements sociaux de la part en euros des contrats d'assurance vie multisupports ;</p>
+<p>8° Le produit des impôts et taxes mentionnés à l'article L. 131-8 du présent code, dans les conditions fixées par ce même article.</p>
+</CONTENU>
+</BLOC_TEXTUEL>
+<LIENS>
+<LIEN cidtexte="JORFTEXT000000867981" datesignatexte="1946-11-27" id="LEGIARTI000037456824" naturetexte="DECRET" nortexte="" num="93" numtexte="46-2769" sens="cible" typelien="CITATION">Décret n°46-2769 du 27 novembre 1946 - art. 93 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000000841928" datesignatexte="1959-02-16" id="LEGIARTI000006782659" naturetexte="ARRETE" nortexte="" num="1" numtexte="" sens="cible" typelien="CITATION">Arrêté du 16 février 1959 - art. 1 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000000339812" datesignatexte="1967-08-21" id="JORFTEXT000000339812" naturetexte="ORDONNANCE" nortexte="" num="" numtexte="67-706" sens="source" typelien="CONCORDANCE">Ordonnance 67-706 1967-08-21 art. 30, art. 31 ELEMENTS LEGISLATIFS</LIEN>
+<LIEN cidtexte="JORFTEXT000000339812" datesignatexte="1967-08-21" id="LEGIARTI000006759579" naturetexte="ORDONNANCE" nortexte="" num="30" numtexte="67-706" sens="source" typelien="CONCORDANCE">Ordonnance n°67-706 du 21 août 1967 - art. 30 (Ab)</LIEN>
+<LIEN cidtexte="JORFTEXT000000339812" datesignatexte="1967-08-21" id="LEGIARTI000006759579" naturetexte="ORDONNANCE" nortexte="" num="30" numtexte="67-706" sens="cible" typelien="CONCORDE">Ordonnance n°67-706 du 21 août 1967 - art. 30 (Ab)</LIEN>
+<LIEN cidtexte="JORFTEXT000000699946" datesignatexte="1977-09-26" id="LEGIARTI000036390439" naturetexte="ORDONNANCE" nortexte="" num="11-1" numtexte="77-1102" sens="cible" typelien="CITATION">Ordonnance n° 77-1102 du 26 septembre 1977 - art. 11-1 (VT)</LIEN>
+<LIEN cidtexte="JORFTEXT000000321867" datesignatexte="1989-01-13" id="LEGIARTI000006756492" naturetexte="LOI" nortexte="SPSX8800135L" num="7" numtexte="89-18" sens="cible" typelien="CITATION">Loi n°89-18 du 13 janvier 1989 - art. 7 (M)</LIEN>
+<LIEN cidtexte="JORFTEXT000000365243" datesignatexte="1994-07-25" id="LEGIARTI000006757920" naturetexte="LOI" nortexte="SPSX9400024L" num="34" numtexte="94-629" sens="cible" typelien="CITATION">Loi n°94-629 du 25 juillet 1994 - art. 34 (V)</LIEN>
+
+
+<LIEN cidtexte="JORFTEXT000025510299" datesignatexte="2012-03-14" id="LEGIARTI000025517999" naturetexte="DECRET" nortexte="BCRB1206389D" num="" numtexte="2012-356" sens="cible" typelien="CITATION">Décret n°2012-356  du 14 mars 2012 - art. (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000025509584" datesignatexte="2012-03-14" id="LEGIARTI000025511718" naturetexte="LOI" nortexte="BCRX1203230L" num="" numtexte="2012-354" sens="cible" typelien="CITATION">LOI n°2012-354
+ du 14 mars 2012 - art. (V)</LIEN>
+
+<LIEN cidtexte="JORFTEXT000026289413" datesignatexte="2012-08-16" id="LEGIARTI000026289706" naturetexte="DECRET" nortexte="BUDB1231009D" num="Annexe" numtexte="2012-959" sens="cible" typelien="CITATION">Décret n°2012-959
+ du 16 août 2012 - art. (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000026288927" datesignatexte="2012-08-16" id="LEGIARTI000026290035" naturetexte="LOI" nortexte="EFIX1227267L" num="" numtexte="2012-958" sens="cible" typelien="CITATION">LOI n°2012-958
+ du 16 août 2012 - art. (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000027805751" datesignatexte="2013-08-05" id="LEGIARTI000027807206" naturetexte="LOI" nortexte="EFIX1312736L" num="6" numtexte="2013-712" sens="cible" typelien="CITATION">LOI n°2013-712
+ du 5 août 2013 - art. 6 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000032106923" datesignatexte="2016-02-25" id="LEGIARTI000047098456" naturetexte="ARRETE" nortexte="FCPS1604433A" num="4" numtexte="" sens="cible" typelien="CITATION">Arrêté du 25 février 2016 - art. 4 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000032728685" datesignatexte="2016-06-20" id="LEGIARTI000032730767" naturetexte="LOI" nortexte="DEVX1600975L" num="43" numtexte="2016-816" sens="cible" typelien="CITATION">LOI n°2016-816 du 20 juin 2016 - art. 43</LIEN>
+<LIEN cidtexte="JORFTEXT000032728685" datesignatexte="2016-06-20" id="LEGIARTI000032730775" naturetexte="LOI" nortexte="DEVX1600975L" num="47" numtexte="2016-816" sens="cible" typelien="CITATION">LOI n°2016-816 du 20 juin 2016 - art. 47</LIEN>
+<LIEN cidtexte="JORFTEXT000037847585" datesignatexte="2018-12-22" id="LEGIARTI000042911875" naturetexte="LOI" nortexte="CPAX1824950L" num="26" numtexte="2018-1203" sens="cible" typelien="MODIFIE">LOI n°2018-1203 du 22 décembre 2018 - art. 26 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000038812074" datesignatexte="2019-07-17" id="LEGIARTI000038813962" naturetexte="ORDONNANCE" nortexte="LOGL1909489R" num="9" numtexte="2019-770" sens="cible" typelien="MODIFIE">Ordonnance n°2019-770 du 17 juillet 2019 - art. 9</LIEN>
+<LIEN cidtexte="JORFTEXT000046113421" datesignatexte="2022-07-28" id="LEGIARTI000046116750" naturetexte="DECRET" nortexte="EAEM2138430D" num="8" numtexte="2022-1067" sens="cible" typelien="CITATION">Décret n°2022-1067 du 28 juillet 2022 - art. 8 (V)</LIEN>
+
+
+
+<LIEN cidtexte="LEGITEXT000006074069" datesignatexte="2999-01-01" id="LEGIARTI000006797170" naturetexte="CODE" nortexte="" num="L261-5" numtexte="" sens="cible" typelien="CITATION">Code de l'action sociale et des familles - art. L261-5 (M)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006735817" naturetexte="CODE" nortexte="" num="D241-12" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. D241-12 (T)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006735828" naturetexte="CODE" nortexte="" num="D241-14" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. D241-14 (Ab)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006735798" naturetexte="CODE" nortexte="" num="D241-3" numtexte="" sens="cible" typelien="TXT_SOURCE">Code de la sécurité sociale. - art. D241-3 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006735798" naturetexte="CODE" nortexte="" num="D241-3" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. D241-3 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000052196883" naturetexte="CODE" nortexte="" num="D241-3-1" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. D241-3-1 (VD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000030067277" naturetexte="CODE" nortexte="" num="D241-3-2" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. D241-3-2 (M)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006736114" naturetexte="CODE" nortexte="" num="D242-7" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. D242-7 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006736426" naturetexte="CODE" nortexte="" num="D255-5" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. D255-5 (Ab)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006738694" naturetexte="CODE" nortexte="" num="D758-4" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. D758-4 (Ab)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006740128" naturetexte="CODE" nortexte="" num="L131-8" numtexte="" sens="source" typelien="CITATION">Code de la sécurité sociale. - art. L131-8</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006740231" naturetexte="CODE" nortexte="" num="L136-1" numtexte="" sens="source" typelien="CITATION">Code de la sécurité sociale. - art. L136-1</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006740287" naturetexte="CODE" nortexte="" num="L136-6" numtexte="" sens="source" typelien="CITATION">Code de la sécurité sociale. - art. L136-6</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006740308" naturetexte="CODE" nortexte="" num="L136-7" numtexte="" sens="source" typelien="CITATION">Code de la sécurité sociale. - art. L136-7</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006740328" naturetexte="CODE" nortexte="" num="L136-7-1" numtexte="" sens="source" typelien="CITATION">Code de la sécurité sociale. - art. L136-7-1</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000031684767" naturetexte="CODE" nortexte="" num="L241-6-1" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L241-6-1 (VD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006742343" naturetexte="CODE" nortexte="" num="L241-6-2" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L241-6-2 (M)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006741953" naturetexte="CODE" nortexte="" num="L242-1" numtexte="" sens="source" typelien="CITATION">Code de la sécurité sociale. - art. L242-1</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000027565930" naturetexte="CODE" nortexte="" num="L242-10" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L242-10 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000029956922" naturetexte="CODE" nortexte="" num="L242-4-4" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L242-4-4 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006741992" naturetexte="CODE" nortexte="" num="L242-8" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L242-8 (M)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006743252" naturetexte="CODE" nortexte="" num="L542-1" numtexte="" sens="source" typelien="CITATION">Code de la sécurité sociale. - art. L542-1</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006744446" naturetexte="CODE" nortexte="" num="L752-7" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L752-7 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000054466916" naturetexte="CODE" nortexte="" num="L752-8" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L752-8 (VD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000036390077" naturetexte="CODE" nortexte="" num="L755-2-1" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L755-2-1 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000033811871" naturetexte="CODE" nortexte="" num="L851-3" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L851-3 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000037456539" naturetexte="CODE" nortexte="" num="R241-0-2" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. R241-0-2 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000053220338" naturetexte="CODE" nortexte="" num="R242-1" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. R242-1 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006749950" naturetexte="CODE" nortexte="" num="R382-37" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. R382-37 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000023086525" datesignatexte="2999-01-01" id="LEGIARTI000046806302" naturetexte="CODE" nortexte="" num="L5553-11" numtexte="" sens="cible" typelien="CITATION">Code des transports - art. L5553-11 (M)</LIEN>
+<LIEN cidtexte="LEGITEXT000006071335" datesignatexte="2999-01-01" id="LEGIARTI000028393410" naturetexte="CODE" nortexte="" num="L120-26" numtexte="" sens="cible" typelien="CITATION">Code du service national - art. L120-26 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006071367" datesignatexte="2999-01-01" id="LEGIARTI000019950423" naturetexte="CODE" nortexte="" num="L731-4" numtexte="" sens="cible" typelien="CITATION">Code rural - art. L731-4 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006071367" datesignatexte="2999-01-01" id="LEGIARTI000051284175" naturetexte="CODE" nortexte="" num="L731-25" numtexte="" sens="cible" typelien="CITATION">Code rural et de la pêche maritime - art. L731-25 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006071367" datesignatexte="2999-01-01" id="LEGIARTI000051285495" naturetexte="CODE" nortexte="" num="L741-1" numtexte="" sens="cible" typelien="CITATION">Code rural et de la pêche maritime - art. L741-1 (VD)</LIEN>
+</LIENS>
+</ARTICLE>

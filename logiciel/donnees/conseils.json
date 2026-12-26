@@ -47,7 +47,8 @@
     "atelier/reference/sources/conseils/cour-des-comptes-caisse-conges-spectacles-s2021-1136-20261021.txt": "Cour des comptes, la Caisse des Congés Spectacles (S2021-1136)",
     "atelier/reference/sources/arrete-2013-delai-evenements-dsn/articles-20261110.md": "Arrêté du 2 juillet 2013 (délai des signalements de la DSN)",
     "atelier/reference/sources/code-du-travail/articles-20261202.md": "Code du travail",
-    "atelier/reference/sources/code-de-la-securite-sociale/articles-20261110.md": "Code de la sécurité sociale"
+    "atelier/reference/sources/code-de-la-securite-sociale/articles-20261110.md": "Code de la sécurité sociale",
+    "atelier/reference/sources/code-de-la-securite-sociale/xml/R133-14.xml": "Code de la sécurité sociale"
   },
   "fenetres": {
     "quoi": "La fenêtre des droits que la phrase nomme, celle de l'affiliation (`allocation::affiliation_des_droits`) : elle finit à la dernière fin de contrat du salarié ; quand sa fiche porte la date anniversaire (`anniversaire_droits`), c'est la réadmission, pour le réexamen à cette date, et la fenêtre peut dépasser 12 mois (art. 9 §1 b) ; sinon les 12 mois qui précèdent cette fin.",
@@ -2394,9 +2395,9 @@
       "texte": "La DSN, la déclaration sociale mensuelle, se dépose chaque mois, même si vous n'avez versé aucun salaire pendant ce mois. Elle ne s'arrête que si vous demandez la radiation de votre compte à l'Urssaf ou obtenez l'autorisation de ne plus la déposer. Une compagnie en vacances d'été dépose donc une DSN « néant ».",
       "source": [
         {
-          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261110.md",
+          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R133-14.xml",
           "emetteur": "loi",
-          "legifrance": {"code": "securite-sociale", "article": "R133-14", "id": "LEGIARTI000054167679"},
+          "legifrance": {"code": "securite-sociale", "article": "R133-14", "id": "LEGIARTI000055315251"},
           "citation": "La déclaration sociale nominative est accomplie chaque mois même si aucune rémunération n'a été versée au cours de celui-ci tant que l'employeur n'a pas demandé la radiation de son compte auprès de l'organisme de recouvrement des cotisations de sécurité sociale dont il relève, ou obtenu de ce dernier l'autorisation de ne plus l'adresser en l'absence d'emploi salarié."
         }
       ],
@@ -2428,9 +2429,9 @@
       "texte": "Si le 5 ou le 15 tombe un samedi, un dimanche ou un jour férié, l'échéance de la DSN est reportée au premier jour ouvré suivant. PuppetPaie en tient compte dans ses rappels.",
       "source": [
         {
-          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261110.md",
+          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R133-14.xml",
           "emetteur": "loi",
-          "legifrance": {"code": "securite-sociale", "article": "R133-14", "id": "LEGIARTI000054167679"},
+          "legifrance": {"code": "securite-sociale", "article": "R133-14", "id": "LEGIARTI000055315251"},
           "citation": "Si le délai imparti pour effectuer la déclaration sociale nominative expire un jour férié ou non ouvré, il est prorogé jusqu'au jour ouvrable suivant."
         }
       ],
@@ -2588,9 +2589,9 @@
       "texte": "La fin d'un contrat se signale dans la DSN dans les cinq jours ouvrés, sauf celle d'un CDD d'usage contenu dans le mois et arrivé à son terme : elle part dans la DSN mensuelle elle-même, par le circuit dérogatoire. Le retour de France Travail est l'attestation employeur rematérialisée (AER) : imprimez-la et remettez-la à la personne qui part.",
       "source": [
         {
-          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261110.md",
+          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R133-14.xml",
           "emetteur": "loi",
-          "legifrance": {"code": "securite-sociale", "article": "R133-14", "id": "LEGIARTI000054167679"},
+          "legifrance": {"code": "securite-sociale", "article": "R133-14", "id": "LEGIARTI000055315251"},
           "citation": "sont déclarés dans un délai fixé par arrêté conjoint du ministre chargé de la sécurité sociale et du ministre chargé de l'emploi, qui ne peut excéder cinq jours ouvrés, la fin du contrat de travail"
         },
         {
@@ -2616,9 +2617,9 @@
       "texte": "Sans subrogation, un arrêt de travail se signale dans la DSN dans les cinq jours ouvrés. Sans ce signalement, l'Assurance Maladie ne peut pas établir l'attestation de salaire qui permet de verser les indemnités journalières.",
       "source": [
         {
-          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261110.md",
+          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R133-14.xml",
           "emetteur": "loi",
-          "legifrance": {"code": "securite-sociale", "article": "R133-14", "id": "LEGIARTI000054167679"},
+          "legifrance": {"code": "securite-sociale", "article": "R133-14", "id": "LEGIARTI000055315251"},
           "citation": "qui ne peut excéder cinq jours ouvrés, la fin du contrat de travail ainsi que, lorsque l'employeur n'est pas subrogé dans les droits de l'assuré aux indemnités journalières, le début et la fin de l'arrêt de travail"
         },
         {
@@ -2644,9 +2645,9 @@
       "texte": "Si vous êtes subrogé (vous maintenez le salaire pendant l'arrêt et touchez vous-même les indemnités de la Sécurité sociale), l'arrêt se signale au plus tard avec la DSN mensuelle du mois. Sans subrogation, c'est dans les cinq jours ouvrés : le signalement permet à la caisse de verser les indemnités.",
       "source": [
         {
-          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261110.md",
+          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R133-14.xml",
           "emetteur": "loi",
-          "legifrance": {"code": "securite-sociale", "article": "R133-14", "id": "LEGIARTI000054167679"},
+          "legifrance": {"code": "securite-sociale", "article": "R133-14", "id": "LEGIARTI000055315251"},
           "citation": "est effectuée au plus tard en même temps que la déclaration sociale nominative relative au mois au cours duquel cet événement est survenu. […] lorsque l'employeur n'est pas subrogé dans les droits de l'assuré aux indemnités journalières"
         },
         {

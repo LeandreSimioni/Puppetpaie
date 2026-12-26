@@ -50,22 +50,22 @@ impl std::fmt::Display for SortDUnArticle {
 }
 
 /// UNE VERSION DATEE D'UN ARTICLE : du jour ou elle commence a celui, exclu, ou elle cesse.
-struct Datee<'a> {
-    id: &'a IdDila,
-    debut: Option<Jour>,
+pub(super) struct Datee<'a> {
+    pub(super) id: &'a IdDila,
+    pub(super) debut: Option<Jour>,
     fin: Option<Jour>,
-    xml: &'a str,
+    pub(super) xml: &'a str,
 }
 
 /// Les versions de `a`, sauf les mort-nees (elles cessent avant de commencer).
-fn versions(a: &ArticleLegi) -> R<Vec<Datee<'_>>> {
+pub(super) fn versions(a: &ArticleLegi) -> R<Vec<Datee<'_>>> {
     let sienne = Datee { id: &a.id, debut: a.debut, fin: jour_du_xml(&a.xml, re_fin(), "DATE_FIN", &a.cle.join(" "))?, xml: &a.xml };
     let autres = a.versions.iter().flatten().map(|v| Datee { id: &v.id, debut: v.debut, fin: v.fin, xml: &v.xml });
     Ok(std::iter::once(sienne).chain(autres).filter(|v| v.fin.is_none_or(|f| v.debut.is_none_or(|d| d < f))).collect())
 }
 
 /// Celle qui vaut le `jour` : la derniere commencee qui n'a pas cesse.
-fn qui_vaut<'v, 'a>(versions: &'v [Datee<'a>], jour: &Jour) -> Option<&'v Datee<'a>> {
+pub(super) fn qui_vaut<'v, 'a>(versions: &'v [Datee<'a>], jour: &Jour) -> Option<&'v Datee<'a>> {
     versions.iter().filter(|v| v.debut.is_none_or(|d| d <= *jour) && v.fin.is_none_or(|f| f > *jour)).max_by_key(|v| v.debut)
 }
 
