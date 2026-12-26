@@ -10,6 +10,7 @@ use std::sync::{Arc, OnceLock};
 use serde::Deserialize;
 
 use crate::fiche::{CodeMedecine, IdentifiantSpst};
+use socle::adresse::Url;
 use socle::echec::R;
 
 /// `spst-base.json`.
@@ -40,6 +41,27 @@ pub struct Service {
 /// (ex-CMB) ») : `conventions/`. Aucun texte depose ne l'impose a toute compagnie
 /// d'intermittents : il ne se propose pas, il se range en tete de la liste.
 pub const THALIE_SANTE: &str = "MT176";
+
+/// LA PAGE DE L'URSSAF OU SE LIT CETTE LISTE (`atelier/reference/sources/urssaf-sst-dpae/LISEZ-MOI.md`), et le libelle du
+/// lien qui l'ouvre.
+pub const PAGE: Url = Url::du_moteur("https://open.urssaf.fr/explore/dataset/sst_dpae/");
+pub const PAGE_LIBELLE: &str = "La liste de l'Urssaf";
+
+/// LE SERVICE DE LA FICHE, `code`, N'EST PAS DANS LE REFERENTIEL : ce qu'en disent la fiche Employeur, et la fenetre des DPAE
+/// ou de la DSN avant qu'elles partent ; `None` : il y est. Un service disparait quand un autre le reprend (MT332, MT348, MT421, MT426
+/// et MT434 n'y sont plus depuis novembre 2026). Rien ne se ferme : que l'Urssaf refuse la declaration qui le porte est une
+/// inference, de ce que sa page dit de la liste (« doit être utilisée »).
+pub fn a_changer(code: &str) -> R<Option<String>> {
+    for s in &base()?.services {
+        if CodeMedecine::du_referentiel(&s.code)?.to_string() == code {
+            return Ok(None);
+        }
+    }
+    Ok(Some(format!(
+        "Votre service de santé au travail ({}) n'est pas dans la liste de l'Urssaf, qui peut refuser vos déclarations. Choisissez votre service actuel.",
+        code
+    )))
+}
 
 /// Le referentiel livre, lu par sa forme.
 pub fn base() -> R<Arc<BaseSpst>> {

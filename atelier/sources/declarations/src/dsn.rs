@@ -279,12 +279,22 @@ fn type_du_contact(decl: &DeclarantDsn) -> &str {
 /// que la version du fichier est 2027 ou apres ; sinon rien.
 fn spst_ecrit(f: &Fichier, ent_e: &ChampsEntreprise) -> R<Option<droit::fiche::IdentifiantSpst>> {
     let Some(code) = ent_e.medecine_travail.dite() else { return Ok(None) };
-    if crate::norme::Norme::rang(f.norme()?.version)? < crate::norme::Norme::rang(droit::natures::VersionDeLaNorme::P27V01)?
+    if !norme_du_spst(f.norme()?)?
         || !usage_admet(f, droit::rubrique!("S21.G00.11.025"), NatureDeLaDeclaration::Mensuelle)?
     {
         return Ok(None);
     }
     code.identifiant_spst().map(Some)
+}
+
+/// La version `n` a-t-elle les rubriques du SPST (`spst_ecrit`) : 2027 ou apres ?
+fn norme_du_spst(n: &crate::norme::Norme) -> R<bool> {
+    Ok(crate::norme::Norme::rang(n.version)? >= crate::norme::Norme::rang(droit::natures::VersionDeLaNorme::P27V01)?)
+}
+
+/// LA MENSUELLE DE `mois` DECLARE-T-ELLE LE SERVICE DE SANTE AU TRAVAIL (`spst_ecrit`) ?
+pub fn declare_le_service_de_sante(mois: Mois) -> R<bool> {
+    norme_du_spst(&crate::norme::de_la_mensuelle(mois)?)
 }
 
 /// LE CONTACT DE LA MEDECINE DU TRAVAIL INTERNE (S20.G00.07 de type 17). Norme 2027 (cahier technique 2027.1.1,

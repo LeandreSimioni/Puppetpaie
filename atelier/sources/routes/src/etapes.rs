@@ -4530,6 +4530,10 @@ impl LesDeuxEtats {
             }
         };
         encarts.extend(ecrite.as_ref().and_then(|e| crate::depots::encart_du_test_refuse(&e.repetition)));
+        // Une embauche reste a declarer : son service de sante au travail se dit avant qu'elle parte.
+        if choix.iter().any(|(_, c)| c.part.is_some()) {
+            encarts.extend(crate::depots::encart_du_service_de_sante(ctx)?);
+        }
         let choix: Vec<(&Ligne, Choix)> = choix.into_iter().map(|(l, c)| (l, c.apres_le_test(ecrite.as_ref()))).collect();
         if choix.is_empty() && encarts.is_empty() {
             encarts.push(crate::Encart::de(EtatDEcran::Information, "", "Aucune embauche ce mois-ci."));
