@@ -143,29 +143,31 @@ main{flex:1;min-height:100vh;display:flex;flex-direction:column;align-items:cent
 .pied{margin-top:4.5rem;font-size:.75rem;color:var(--gris)}
 .pied a{color:var(--gris);text-decoration-color:var(--filet);text-underline-offset:.2em}
 .pied a:hover{color:var(--carmin)}
-/* Les deux calculs publics (droits, simulateur) : deux colonnes de texte séparées d'un filet, comme une page de
-   journal, le bleu du logo (celui de leurs pages) pour les titres et les liens ; l'une sous l'autre sur un écran étroit. */
-.outils{margin-top:4.5rem;width:min(800px,100%);padding-top:2.6rem;border-top:1px solid var(--filet)}
-.outils h2{margin:0;font:500 .72rem/1 "Libre Franklin",sans-serif;letter-spacing:.22em;text-transform:uppercase;
-           color:var(--gris)}
-.outils-chapeau{margin:.9rem auto 2.2rem;max-width:34em;font:italic 400 1.2rem/1.4 "EB Garamond",Georgia,serif}
-.cartes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));text-align:left}
-.carte-outil{display:flex;flex-direction:column;gap:.5rem;padding:0 2.2rem;color:var(--encre);text-decoration:none}
-.carte-outil + .carte-outil{border-left:1px solid var(--filet)}
-@media (max-width:640px){.cartes{grid-template-columns:1fr;gap:2rem}
-  .carte-outil{padding:0}.carte-outil + .carte-outil{border-left:0;border-top:1px solid var(--filet);padding-top:2rem}}
-.carte-outil .titre{font:500 1.6rem/1.15 "EB Garamond",Georgia,serif;color:var(--logo)}
-.carte-outil .dit{flex:1;font:400 1.08rem/1.5 "EB Garamond",Georgia,serif}
-.carte-outil .aller{margin-top:.5rem;font:500 .85rem/1 "Libre Franklin",sans-serif;letter-spacing:.04em;
-                    color:var(--logo);text-decoration:underline;text-decoration-color:rgba(35,80,196,.35);
-                    text-underline-offset:.3em}
-.carte-outil:hover .aller{text-decoration-color:var(--logo)}
+/* Les portes : à gauche le salarié, à droite l'employeur, puis ce qui sert aux deux, séparés d'un filet comme une page de
+   journal ; l'une sous l'autre sur un écran étroit. Le titre est le lien, au bleu du logo. */
+.portes{margin-top:3.6rem;width:min(860px,100%);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));text-align:left}
+.porte{display:grid;align-content:start;gap:1.6rem;padding:0 2.2rem}
+.porte + .porte{border-left:1px solid var(--filet)}
+.porte h2,.logiciel{margin:0;font:500 .72rem/1.3 "Libre Franklin",sans-serif;letter-spacing:.2em;text-transform:uppercase;
+                    color:var(--gris)}
+.carte{display:block;color:var(--encre);text-decoration:none}
+.carte .titre{display:block;font:500 1.6rem/1.15 "EB Garamond",Georgia,serif;color:var(--logo)}
+.carte .dit{display:block;margin-top:.4rem;font:400 1.08rem/1.5 "EB Garamond",Georgia,serif}
+.carte:hover .titre{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.15em}
+.portes .pour-tous{grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.6rem 4.4rem;margin-top:2.6rem;
+                   padding-top:2.4rem;border-left:0;border-top:1px solid var(--filet)}
+.pour-tous h2{grid-column:1/-1;text-align:center}
+.sans-compte{grid-column:1/-1;margin:2.4rem 0 0;text-align:center;font:italic 400 1.15rem/1.4 "EB Garamond",Georgia,serif}
+@media (max-width:640px){.portes,.portes .pour-tous{grid-template-columns:1fr}.porte{padding:0}.pour-tous h2{text-align:left}
+  .porte + .porte{border-left:0;border-top:1px solid var(--filet);margin-top:2.4rem;padding-top:2.4rem}}
+/* Ce qui suit est le logiciel : la lettre, le téléchargement, les conventions. */
+.logiciel{margin-top:3.6rem;padding-top:2.6rem;width:min(860px,100%);border-top:1px solid var(--filet);scroll-margin-top:1rem}
+.logiciel + .texte{margin-top:1.8rem}
 /* Télécharger est le geste de la page : seul, au centre ; essayer est l'alternative, une ligne dessous. */
 .installer{width:min(800px,100%)}
 .essayer{margin:2rem 0 0;font:italic 400 1.15rem/1.4 "EB Garamond",Georgia,serif}
 .essayer a{color:var(--logo);text-decoration-color:rgba(35,80,196,.35);text-underline-offset:.2em}
 .essayer a:hover{text-decoration-color:var(--logo)}
-.carte-outil:hover .titre{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.15em}
 .signature{font:italic 400 1.15rem "EB Garamond",Georgia,serif;
            margin-top:.6rem !important}
 :focus-visible{outline:2px solid var(--carmin);outline-offset:3px;
@@ -179,6 +181,26 @@ main{flex:1;min-height:100vh;display:flex;flex-direction:column;align-items:cent
   <p class="phrase">La paie de la culture.</p>
   <p class="mots"><span class="cle" tabindex="0" aria-describedby="b-gratuite">Gratuite<span class="bulle" role="tooltip" id="b-gratuite">Pour que chaque euro serve d’abord à payer l’humain.</span></span> · <span class="cle" tabindex="0" aria-describedby="b-simple">Simple<span class="bulle" role="tooltip" id="b-simple">Une interface qui adapte sa complexité à la taille de la structure.</span></span> · <span class="cle" tabindex="0" aria-describedby="b-legere">Légère<span class="bulle" role="tooltip" id="b-legere">Un programme de 20 Mo qui tourne en local, sous Windows, Linux et macOS.</span></span> · <span class="cle" tabindex="0" aria-describedby="b-libre">Libre<span class="bulle" role="tooltip" id="b-libre">Un code ouvert : traçable, vérifiable.<br><a href="https://github.com/LeandreSimioni/PuppetPaie">Le code sur GitHub</a></span></span></p>
 
+  <div class="portes">
+    <section class="porte" aria-labelledby="t-salaries">
+      <h2 id="t-salaries">Vous êtes artiste ou technicien</h2>
+      <a class="carte" href="/contrat/"><span class="titre">Mon contrat</span><span class="dit">Suis-je payé au minimum, et que me doit-on en déplacement&nbsp;?</span></a>
+      <a class="carte" href="/droits/"><span class="titre">Mes droits au chômage</span><span class="dit">Mes heures, jusqu’à quand, et combien par jour.</span></a>
+    </section>
+    <section class="porte" aria-labelledby="t-employeurs">
+      <h2 id="t-employeurs">Vous employez</h2>
+      <a class="carte" href="#logiciel"><span class="titre">Le logiciel de paie</span><span class="dit">À télécharger, ou à essayer dans votre navigateur.</span></a>
+      <a class="carte" href="/premier-employeur/"><span class="titre">Employer pour la première fois</span><span class="dit">Les démarches, dans l’ordre, avec les liens.</span></a>
+    </section>
+    <section class="porte pour-tous" aria-labelledby="t-tous">
+      <h2 id="t-tous">Pour tout le monde</h2>
+      <a class="carte" href="/simulateur/"><span class="titre">Simuler une paie</span><span class="dit">Ce que touche la personne, ce que paie la compagnie, où va chaque euro.</span></a>
+      <a class="carte" href="/questions/"><span class="titre">Vos questions</span><span class="dit">Des réponses chiffrées, avec leurs textes. Et une boîte pour poser la vôtre.</span></a>
+    </section>
+    <p class="sans-compte">Sans compte, et vos documents ne quittent pas votre ordinateur.</p>
+  </div>
+
+  <h2 class="logiciel" id="logiciel">Le logiciel de paie</h2>
   <div class="texte">
     <p>PuppetPaie est un logiciel de paie gratuit, conçu pour que toutes les structures qui emploient des intermittents du spectacle (compagnies, lieux, festivals, productions) puissent consacrer le plus d’argent possible à rémunérer les personnes.</p>
     <p>Il est pensé de manière simple et collaborative&nbsp;: si vous trouvez des choses que vous auriez aimé voir, si vous avez des idées ou si vous rencontrez des problèmes, un petit formulaire vous permet de me faire vos retours et d’améliorer le logiciel pour tout le monde.</p>
@@ -194,7 +216,7 @@ main{flex:1;min-height:100vh;display:flex;flex-direction:column;align-items:cent
 
   <div class="installer">
   <section class="telecharger" aria-labelledby="t-demo">
-    <h2 id="t-demo">Télécharger le logiciel</h2>
+    <h2 id="t-demo">Télécharger</h2>
     <ul class="systemes" id="systemes">
       <li data-systeme="windows"><a href="https://github.com/LeandreSimioni/PuppetPaie/releases/latest/download/PuppetPaie-installeur-windows.exe">Windows</a></li>
       <li data-systeme="linux"><a href="https://github.com/LeandreSimioni/PuppetPaie/releases/latest/download/PuppetPaie-linux.zip">Linux</a></li>
@@ -219,40 +241,6 @@ main{flex:1;min-height:100vh;display:flex;flex-direction:column;align-items:cent
 
   <section class="telecharger" aria-labelledby="t-conventions">
     <!--CONVENTIONS-->
-  </section>
-
-  <section class="outils" aria-labelledby="t-outils">
-    <h2 id="t-outils">Calculer en ligne, gratuitement</h2>
-    <p class="outils-chapeau">Pour les artistes, les techniciens et les compagnies. Sans compte ni installation&nbsp;: rien ne quitte votre ordinateur.</p>
-    <div class="cartes">
-      <a class="carte-outil droits" href="/droits/">
-        <span class="titre">Mes droits au chômage</span>
-        <span class="dit">Combien d’heures j’ai faites, jusqu’à quand je suis indemnisé, combien je toucherai par jour. Il suffit de déposer ses bulletins de paie.</span>
-        <span class="aller">Compter mes droits →</span>
-      </a>
-      <a class="carte-outil simuler" href="/simulateur/">
-        <span class="titre">Simuler une paie</span>
-        <span class="dit">Pour un salaire donné&nbsp;: ce que touche la personne, ce que paie la compagnie, et où va chaque euro.</span>
-        <span class="aller">Simuler une paie →</span>
-      </a>
-    </div>
-  </section>
-
-  <section class="outils" aria-labelledby="t-comprendre">
-    <h2 id="t-comprendre">Comprendre la paie du spectacle</h2>
-    <p class="outils-chapeau">Des réponses courtes, chiffrées, avec leurs textes.</p>
-    <div class="cartes">
-      <a class="carte-outil" href="/questions/">
-        <span class="titre">Vos questions</span>
-        <span class="dit">Une nuitée, un cachet, un abattement&nbsp;: la réponse avec ses chiffres. Et une boîte pour poser la vôtre.</span>
-        <span class="aller">Voir les questions →</span>
-      </a>
-      <a class="carte-outil" href="/premier-employeur/">
-        <span class="titre">Employer pour la première fois</span>
-        <span class="dit">Les démarches d’une compagnie qui engage son premier artiste, dans l’ordre, avec les liens.</span>
-        <span class="aller">Voir les étapes →</span>
-      </a>
-    </div>
   </section>
 
   <p class="pied"><a href="/confidentialite/">Confidentialité</a> · <a href="/utilisation/">Conditions d’utilisation</a> · <a href="/limites/">Ce qu’il ne fait pas</a></p>
