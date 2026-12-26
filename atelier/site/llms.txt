@@ -39,7 +39,7 @@ Ce que l'assistant dit à la personne vient de la réponse de la route, et de ri
 
 ## Relire un contrat : la page https://puppetpaie.fr/contrat/
 
-La page relit le contrat qu'un artiste ou un technicien reçoit (un ou plusieurs) : pour chaque ligne de travail (des cachets, des heures, des services), le salaire face au minimum de sa convention collective, ce qui manque, et le lien vers l'article qui fixe ce minimum ; sous « Avancé », ce que la convention fixe à son métier. Seules se relisent les conventions dont le logiciel envoie le texte entier (le spectacle vivant privé, IDCC 3090, et les entreprises artistiques et culturelles, IDCC 1285) ; pour une autre, la page le dit. Elle est gratuite et ne demande aucun compte. Tout se calcule dans le navigateur : aucun document n'est envoyé.
+La page relit le contrat qu'un artiste ou un technicien reçoit (un ou plusieurs) : pour chaque ligne de travail (des cachets, des heures, des services), le salaire face au minimum de sa convention collective, ce qui manque, et le lien vers l'article qui fixe ce minimum ; ce que la convention doit en déplacement (la chambre, les repas, le voyage) ; sous « Avancé », ce que la convention fixe à son métier. Seules se relisent les conventions dont le logiciel envoie le texte entier (le spectacle vivant privé, IDCC 3090, et les entreprises artistiques et culturelles, IDCC 1285) ; pour une autre, la page le dit. Elle est gratuite et ne demande aucun compte. Tout se calcule dans le navigateur : aucun document n'est envoyé.
 
 **La page ne se lit pas sans exécuter son JavaScript**, comme celle des droits. Deux chemins :
 

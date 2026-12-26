@@ -73,7 +73,8 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     rend: "reponse : combien de contrats sont sous le minimum, ce qui manque en euros, combien attendent une réponse ; \
         depot : le dossier où poser les contrats ; contrats, un par fichier : marque (sous, au_minimum, a_faire, \
         sans_minimum, hors_convention, non_lu), dit (dates, employeur, métier et convention lus), lignes (chaque \
-        travail, son prix, le minimum et lire, son article), demande et cases (ce qu'il faut dire pour le relire), \
+        travail, son prix, le minimum et lire, son article), deplacement (les frais que sa convention lui doit en \
+        déplacement, chacun avec son montant et son article, quand, et comment ils se paient), demande et cases (ce qu'il faut dire pour le relire), \
         sur_image (ses mots reconnus partent dans lu_sur_image) ; avance : ce que la convention fixe au métier de \
         chacun",
     acte: Acte::Lit,
@@ -224,12 +225,35 @@ struct ContratRelu {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     lignes: Vec<LigneRelue>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    deplacement: Option<DeplacementDit>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     demande: Option<DemandeDuContrat>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     cases: Vec<CaseDeLaFiche<&'static str>>,
     /// Un contrat en image (une photo, un scan) dont les mots reconnus ne sont pas dans la charge : son nombre de pages.
     #[serde(skip_serializing_if = "Option::is_none")]
     sur_image: Option<usize>,
+}
+
+const DEPLACEMENT: &str = "Si vous êtes en déplacement";
+
+/// CE QUE LA CONVENTION DU CONTRAT DOIT EN DEPLACEMENT (`droit::minima::EnDeplacement`), dit sous lui : chaque frais,
+/// puis quand il est du et comment il se paie. Rien n'y est reclame : le contrat ne dit pas ce que l'employeur paie
+/// lui-meme.
+#[derive(Debug, Serialize)]
+struct DeplacementDit {
+    titre: &'static str,
+    frais: Vec<FraisDit>,
+    aide: Vec<String>,
+}
+
+/// UN FRAIS DE DEPLACEMENT DIT : ce que c'est, ce qui en est paye (un montant, ou « aux frais de l'employeur »), et le
+/// lien vers l'article.
+#[derive(Debug, Serialize)]
+struct FraisDit {
+    quoi: String,
+    paye: String,
+    lire: TexteALire,
 }
 
 /// CE QU'UN CONTRAT DEMANDE, ecrit par sa phrase : ce qui lui manque pour se comparer, ou pourquoi il ne se relit pas.
@@ -587,6 +611,7 @@ fn lire_le_fichier(nom: &str, chemin: &Path, lecteur: &LecteurDeContrats, lues: 
         marque: MarqueDuContrat::NonLu,
         dit: String::new(),
         lignes: Vec::new(),
+        deplacement: None,
         demande: Some(DemandeDuContrat::NeSeRelitPas(demande.to_string())),
         cases: Vec::new(),
         sur_image,
@@ -661,7 +686,7 @@ fn relire(
             convention_dite(noms, i),
             envoyees.iter().map(|i| convention_dite(noms, i)).collect::<Vec<_>>().join(" et ")
         );
-        return Ok((ContratRelu { fichier: nom.to_string(), marque: MarqueDuContrat::HorsConvention, dit, lignes: Vec::new(), demande: Some(DemandeDuContrat::NeSeRelitPas(demande)), cases: Vec::new(), sur_image: None }, None));
+        return Ok((ContratRelu { fichier: nom.to_string(), marque: MarqueDuContrat::HorsConvention, dit, lignes: Vec::new(), deplacement: None, demande: Some(DemandeDuContrat::NeSeRelitPas(demande)), cases: Vec::new(), sur_image: None }, None));
     }
     // Le travail que le minimum regarde : ce qui se declare en heures ou en cachets. Une ligne dont la quantite ne se lit
     // pas reste du contrat, ne se compare pas, et part chez l'editeur.
@@ -761,19 +786,23 @@ fn relire(
         Err(m) => Some(LigneRelue::SansMinimum { phrase: format!("{} : {}.", ligne_lue(t), pourquoi_sans_minimum(m, None)) }),
         Ok(_) => None,
     };
+    let catalogues = mur::catalogues(inst);
+    let deplacement = match (&c.idcc, c.periode()) {
+        (Some(idcc), Some(p)) => en_deplacement(&LuPour::Contrat { catalogues: &catalogues, idcc, jour: p.fin() }, idcc, &p.fin())?,
+        _ => None,
+    };
     let (Some(idcc), Some(metier), Some(periode)) = (c.idcc.clone(), c.metier.clone(), c.periode()) else {
         let lignes = travail.iter().map(|t| match ligne_sans_quantite(t) {
             Some(l) => l,
             None => LigneRelue::SansMinimum { phrase: ligne_lue(t) },
         });
         let marque = if cases.is_empty() { MarqueDuContrat::SansMinimum } else { MarqueDuContrat::AFaire };
-        return Ok((ContratRelu { fichier: nom.to_string(), marque, dit, lignes: lignes.collect(), demande: demande.map(DemandeDuContrat::Manque), cases, sur_image: None }, None));
+        return Ok((ContratRelu { fichier: nom.to_string(), marque, dit, lignes: lignes.collect(), deplacement, demande: demande.map(DemandeDuContrat::Manque), cases, sur_image: None }, None));
     };
     // La comparaison : chaque ligne qui a sa quantite et son prix, au jour de la fin du contrat, pour les
     // representations du mois.
     let jour = periode.fin();
     let lues: Vec<LigneImprimee> = travail.iter().filter(|t| t.quantite.is_ok()).filter_map(|t| prix_de(t).map(|paye| LigneImprimee { regle: t.regle.clone(), paye, unite: t.unite })).collect();
-    let catalogues = mur::catalogues(inst);
     let compare = engagement::minima::minimum_d_une_piece(&*catalogues.clone()?, &idcc, &metier, jour, representations.ok(), &lues)?;
     for (regle, manque) in compare.manques.iter().filter(|(_, m)| m.va_a_l_editeur(jour)) {
         non_comparees.push(MinimumNonCompare { idcc: Some(idcc.clone()), emploi: c.lu.emploi.clone(), rubrique: regle.clone(), manque: *manque });
@@ -849,7 +878,30 @@ fn relire(
         (false, false, true) => MarqueDuContrat::SansMinimum,
     };
     let manque = sous.then(|| format!("Il vous manque {} sur le contrat {}.", euros(manque_total), du_contrat(&periode)));
-    Ok((ContratRelu { fichier: nom.to_string(), marque, dit, lignes, demande: demande.map(DemandeDuContrat::Manque), cases, sur_image: None }, manque))
+    Ok((ContratRelu { fichier: nom.to_string(), marque, dit, lignes, deplacement, demande: demande.map(DemandeDuContrat::Manque), cases, sur_image: None }, manque))
+}
+
+/// CE QUE LA CONVENTION `idcc` DOIT EN DEPLACEMENT au `jour` du contrat : la nuitee et le repas a leur tarif
+/// (`engagement::tarif_et_passages`), puis ses frais sans tarif. Un tarif que le logiciel n'a pas ce jour-la garde sa
+/// ligne, sans montant : le frais est du quand meme. Un refus du bareme se dit dans le cadre, et ne ferme que lui.
+fn en_deplacement(lu: &LuPour, idcc: &Idcc, jour: &Jour) -> R<Option<DeplacementDit>> {
+    let table = droit::minima::table()?;
+    let Some(releve) = table.convention(idcc).and_then(|c| c.deplacement.as_ref()) else { return Ok(None) };
+    let mut frais = Vec::new();
+    for (rubrique, quoi) in [(engagement::NUITEE, "Chambre et petit déjeuner"), (engagement::REPAS, "Chaque repas principal")] {
+        let (paye, passages) = match engagement::tarif_et_passages(lu, &rubrique, jour)? {
+            Ok(Some((montant, passages))) => (euros_du_taux(montant), passages),
+            Ok(None) => ("montant à lire dans la convention".to_string(), Vec::new()),
+            Err(refus) => return Ok(Some(DeplacementDit { titre: DEPLACEMENT, frais: Vec::new(), aide: vec![refus.to_string()] })),
+        };
+        frais.push(FraisDit { quoi: quoi.to_string(), paye, lire: TexteALire::lire_l_article(idcc, &passages) });
+    }
+    for f in &releve.frais {
+        let passages: Vec<_> = f.source.sources().into_iter().cloned().collect();
+        frais.push(FraisDit { quoi: f.quoi.clone(), paye: f.paye.clone(), lire: TexteALire::lire_l_article(idcc, &passages) });
+    }
+    let aide = vec![releve.quand.dit.clone(), releve.paiement.dit.clone()];
+    Ok(Some(DeplacementDit { titre: DEPLACEMENT, frais, aide }))
 }
 
 /// POURQUOI UNE LIGNE NE SE COMPARE PAS, dit a la personne (`ManqueAuMinimum`) ; `non_comptees` : ce qui empeche de

@@ -888,6 +888,7 @@ lisent au-dessus du type, dans le code.
 | ligne qui dit un nombre et ne paie rien | `Mention` | `engagement/src/ligne.rs` |
 | ligne d'heures majorées | `MajorationDHeures` | `engagement/src/ligne.rs` |
 | ligne d'heures d'une carte, qu'une majoration d'heures peut majorer | `LigneDHeures` | `engagement/src/ligne.rs` |
+| ce que la convention doit à un salarié en déplacement, et un frais qu'elle met à la charge de l'employeur sans tarif | `EnDeplacement`, `FraisSansTarif` | `droit/src/minima.rs` |
 | ce qu'un texte fixe à tout un personnel sans nommer ses métiers | `RubriqueDUnPersonnel` | `droit/src/minima.rs` |
 | ce qu'un texte fixe à tout un personnel dont est le métier, dans l'aide d'une ligne | `ReglesDuPersonnel` | `routes/src/convention_du_metier.rs` |
 | un texte à lire, tel qu'on le montre | `TexteALire`, `TexteDesFrais` | `droit/src/source.rs`, `engagement/src/lib.rs` |
