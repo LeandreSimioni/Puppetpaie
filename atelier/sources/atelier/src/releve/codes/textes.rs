@@ -647,7 +647,7 @@ pub static TEXTES: &[Texte] = &[
             // d'executer qui en resulte (1351, 1351-1).
             Domaine { cle: "force_majeure", titre: "La force majeure et l'impossibilite d'executer", numeros: &["1218", "1351", "1351-1"] },
             // CE QUE CITENT LES AVIS, LES REFUS ET LES PAGES DU SITE (`avis-base.json`, `atelier/site/textes.json`).
-            Domaine { cle: "avis", titre: "Ce que citent les avis et les pages du site", numeros: &["1302"] },
+            Domaine { cle: "avis", titre: "Ce que citent les avis et les pages du site", numeros: &["1302", "1367"] },
         ],
     },
     // ------------------------------------------------------------------
