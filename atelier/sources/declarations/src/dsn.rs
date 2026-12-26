@@ -4992,7 +4992,8 @@ contrairement à celle d'un intermittent. Aucune saisie de la compagnie ne le co
             continue;
         }
         let (valeur, par_montant) = valeur_ctp(&somme, ctp)?;
-        let seulement_non_nulle = ctp.statut.is_some() || ctp.population.is_some() || ctp.assiette.is_some_and(AssietteDuBordereau::ne_s_ecrit_que_non_nulle);
+        // Une reduction ou une deduction que personne n'a n'est pas a declarer : une ligne en montant ne s'ecrit pas a zero.
+        let seulement_non_nulle = par_montant || ctp.statut.is_some() || ctp.population.is_some() || ctp.assiette.is_some_and(AssietteDuBordereau::ne_s_ecrit_que_non_nulle);
         if seulement_non_nulle && valeur.est_nul() {
             continue;
         }
