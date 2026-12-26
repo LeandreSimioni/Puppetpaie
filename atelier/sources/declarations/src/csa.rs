@@ -37,8 +37,10 @@
 //! « [(17-15) x 100] / 15 ») ; l'effectif qui « excède deux mille » suit, comme celui des 250, la regle de
 //! franchissement de L. 130-1, II (L. 6242-1, V, le dit des deux seuils).
 
+use droit::avis::Avis;
 use droit::contexte::{Contexte, FichierEffectifs, TypeDeParametreNeores};
 use droit::cotisation_etablissement::CotisationDEtablissement;
+use droit::{detail, dit};
 use socle::texte::{euros, pourcent, virgule};
 use socle::echec::R;
 use socle::grandeurs::ecrit::sans_zero;
@@ -88,19 +90,15 @@ impl Csa {
     }
 
     /// La phrase que `produire` dit au mois de mars.
-    pub fn resume(&self) -> String {
-        if self.code == CODE_EXONERATION {
-            format!(
-                "Contribution supplémentaire à l'apprentissage {} : exonérée (alternants {} % de l'effectif), déclarée en \
-code 080 à 0.00.",
-                self.millesime, virgule(en_pourcent(self.quotient))
+    pub fn avis(&self) -> R<Avis> {
+        let (phrase, detail) = if self.code == CODE_EXONERATION {
+            (
+                dit!("Contribution supplémentaire à l'apprentissage {} : vous en êtes exonéré.", self.millesime),
+                detail!("Alternants : {} % de l'effectif. Déclarée en code 080 à 0.00.", virgule(en_pourcent(self.quotient))),
             )
         } else {
-            format!(
-                "Contribution supplémentaire à l'apprentissage {} : {} (alternants {} % de l'effectif, taux {} sur \
-{} d'assiette de la taxe d'apprentissage{}).",
-                self.millesime,
-                euros(self.montant),
+            let detail = detail!(
+                "Alternants : {} % de l'effectif ; taux {} sur {} d'assiette de la taxe d'apprentissage{}.",
                 virgule(en_pourcent(self.quotient)),
                 pourcent(self.taux),
                 euros(self.assiette + self.assiette_alsace_moselle),
@@ -109,8 +107,10 @@ code 080 à 0.00.",
                 } else {
                     format!(", dont {} en Alsace-Moselle à 52 % du taux", euros(self.assiette_alsace_moselle))
                 }
-            )
-        }
+            );
+            (dit!("Contribution supplémentaire à l'apprentissage {} : {}.", self.millesime, euros(self.montant)), detail)
+        };
+        Ok(Avis::info(phrase, &droit::avis::textes()?.contribution_supplementaire_a_l_apprentissage).en_detail(detail))
     }
 }
 

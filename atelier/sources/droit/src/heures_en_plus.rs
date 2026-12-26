@@ -10,6 +10,8 @@
 //! `kali-1285-titre-vi-duree-du-travail-20261102.md`, `kali-3090-titre-viii-duree-du-travail-20261102.md`,
 //! `boss/boss-heures-supplementaires-20260601.txt`.
 
+use crate::avis::{texte_de, Avis};
+use crate::dit;
 use socle::echec::R;
 use socle::grandeurs::{Heures, Montant, MontantUnitaire, Taux};
 use socle::texte::virgule;
@@ -30,7 +32,7 @@ pub struct Palier {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Reparties {
     pub paliers: Vec<Palier>,
-    pub avis: Vec<String>,
+    pub avis: Vec<Avis>,
 }
 
 /// La loi, a defaut d'accord (`permanents-base.json`, `heures_en_plus`).
@@ -96,15 +98,33 @@ pub fn supplementaires(idcc: Option<&crate::fiche::Idcc>, heures: Heures, a_50: 
     }
     if let Some(contingent) = conv.as_ref().and_then(|c| c.contingent_annuel).filter(|c| !c.est_nul()) {
         if deja + heures > contingent {
-            r.avis.push(format!(
-                "Heures supplémentaires de l'année : {} avec ce mois, au-delà du contingent annuel de {} heures de la convention. \
-                 Les heures au-delà ouvrent droit à une contrepartie obligatoire en repos (C. trav. L3121-30), à poser hors de la paie.",
-                virgule(deja + heures),
-                virgule(contingent)
-            ));
+            let convention = conv.as_ref().map(|c| &c.source).ok_or_else(|| socle::echec::livree(&crate::clauses::FICHIER, "heures_supplementaires"))?;
+            r.avis.push(
+                Avis::avertir(
+                    dit!("{} heures supplémentaires cette année, pour {} au plus dans votre convention : donnez du repos en échange.", virgule(deja + heures), virgule(contingent)),
+                    &crate::avis::textes()?.au_dela_du_contingent,
+                )
+                .et_selon(texte_de(convention, &crate::clauses::FICHIER, "heures_supplementaires")?)
+                .en_detail(crate::detail!("Ce repos se prend hors de la paie.")),
+            );
         }
     }
     Ok(r)
+}
+
+/// CE QUI FONDE LA MAJORATION DES HEURES EN PLUS : la loi, et la convention `idcc` quand elle en dit une.
+pub fn textes(idcc: Option<&crate::fiche::Idcc>, partiel: bool) -> R<crate::avis::Selon> {
+    use crate::{clauses::FICHIER, permanents::BASE};
+    let (loi, releve) = (loi()?, crate::clauses::releve(idcc)?);
+    let (de_la_loi, de_la_convention) = match partiel {
+        true => (texte_de(&loi.heures_complementaires.source, &BASE, "heures_en_plus.heures_complementaires")?, releve.and_then(|c| c.heures_complementaires).map(|c| c.source)),
+        false => (texte_de(&loi.heures_supplementaires.source, &BASE, "heures_en_plus.heures_supplementaires")?, releve.and_then(|c| c.heures_supplementaires).map(|c| c.source)),
+    };
+    let selon = crate::avis::Selon::from(de_la_loi);
+    Ok(match &de_la_convention {
+        Some(source) => selon.avec(texte_de(source, &FICHIER, "heures_en_plus")?),
+        None => selon,
+    })
 }
 
 /// LES HEURES COMPLEMENTAIRES DU MOIS, par majoration, sur un contrat de `contrat` heures par mois. La loi (L3123-29) :
@@ -133,19 +153,19 @@ pub fn complementaires(idcc: Option<&crate::fiche::Idcc>, heures: Heures, contra
         ajouter(&mut r.paliers, reste, hc.paliers.dernier().majoration);
     }
     // Le plafond de la convention quand elle en fixe un, celui de la loi (L. 3123-28) sinon.
-    let plafond = match crate::clauses::releve(idcc)?.and_then(|c| c.heures_complementaires) {
-        Some(c) => c.plafond,
-        None => hc.plafond_sans_accord,
+    let (plafond, source) = match crate::clauses::releve(idcc)?.and_then(|c| c.heures_complementaires) {
+        Some(c) => (c.plafond, texte_de(&c.source, &crate::clauses::FICHIER, "heures_complementaires")?.clone()),
+        None => (hc.plafond_sans_accord, texte_de(&hc.source, &crate::permanents::BASE, "heures_en_plus.heures_complementaires")?.clone()),
     };
     let limite = plafond.de(contrat);
     if heures > limite {
-        r.avis.push(format!(
-            "{} heures complémentaires pour {} heures prévues au contrat ce mois-ci : au-delà du {} de la durée du contrat que la loi ou la \
-             convention permettent (C. trav. L3123-20, L3123-28). Le logiciel les paie ; au-delà, la durée du contrat se revoit.",
-            virgule(heures),
-            virgule(contrat.a_deux_decimales()),
-            plafond.en_mots()
-        ));
+        r.avis.push(
+            Avis::avertir(
+                dit!("{} heures complémentaires pour {} au contrat : plus que le {} permis. Revoyez la durée du contrat.", virgule(heures), virgule(contrat.a_deux_decimales()), plafond.en_mots()),
+                &source,
+            )
+            .en_detail(crate::detail!("Le logiciel les paie toutes.")),
+        );
     }
     Ok(r)
 }
@@ -256,9 +276,10 @@ pub fn deduction_par_heure(au_moins_20: bool) -> R<MontantUnitaire> {
     Ok(if au_moins_20 { d.au_moins_20_salaries } else { d.moins_de_20_salaries })
 }
 
-/// La limite annuelle de l'exoneration d'impot sur le revenu (CGI 81 quater : 7 500 EUR).
-pub fn limite_de_l_exoneration() -> R<Montant> {
-    Ok(loi()?.exoneration_impot.limite_annuelle)
+/// La limite annuelle de l'exoneration d'impot sur le revenu (CGI 81 quater : 7 500 EUR), et son texte.
+pub fn limite_de_l_exoneration() -> R<(Montant, crate::source::Fondement)> {
+    let e = loi()?.exoneration_impot;
+    Ok((e.limite_annuelle, texte_de(&e.source, &crate::permanents::BASE, "heures_en_plus.exoneration_impot")?.clone()))
 }
 
 #[cfg(test)]

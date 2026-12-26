@@ -301,11 +301,11 @@ fn ecritures_de(ctx: &Contexte, p: &Periode, avert: &mut Vec<String>, d: &Demand
         out.extend(ecritures);
         a_repartir.joindre(du_mois);
         for n in non_portees {
-            match n.remplir {
-                Some(_) => a_completer.push(n),
+            match n.a_part() {
+                true => a_completer.push(n),
                 // Une phrase que plusieurs mois disent (un organisme sans compte de tiers) ne se dit qu'une fois.
-                None if avert.contains(&n.phrase) => {}
-                None => avert.push(n.phrase),
+                false if avert.contains(&n.phrase) => {}
+                false => avert.push(n.phrase),
             }
         }
     }
@@ -1543,6 +1543,7 @@ pub fn provision_conges(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         true => Vec::new(),
         false => lignes_livre(ctx, lecture.compagnie(), &douze, &mut Vec::new(), d)?,
     };
+    let mut a_part: Vec<AvertissementSitue> = Vec::new();
     let mut lignes: Vec<Ligne> = Vec::new();
     // Ce que l'ecriture de la provision porte : les indemnites, et les charges que le taux reel permet de calculer.
     let (mut indemnites, mut charges_dites) = (zero, zero);
@@ -1550,11 +1551,7 @@ pub fn provision_conges(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         // Le salarie, tel que l'ecran le nomme.
         let qui = ctx.nomme(&cle);
         for a in &cpt.avertissements {
-            // Un avis du compteur nomme deja son salarie, par sa cle : il se dit par son nom.
-            avert.push(match a.texte.strip_prefix(&format!("{} : ", cle)) {
-                Some(reste) => format!("{} : {}", qui, reste),
-                None => format!("{} : {}", qui, a.texte),
-            });
+            a_part.push(AvertissementSitue::de_l_avis(a).de_qui(&qui));
         }
         let (dixieme, maintien, retenu, regle) = match &cpt.indemnite {
             Some(i) => (i.dixieme, i.maintien, i.retenu, i.regle.to_string()),
@@ -1625,6 +1622,7 @@ pub fn provision_conges(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let mut t = Tableau::nouveau(EtatDExport::ProvisionConges, format!("Provision pour congés payés au {}", jj(&fin.iso())), p.libelle.clone());
     t.mois = vec![m];
     t.avertissements = avert;
+    t.a_completer = a_part;
     t.sections = vec![Section::nouvelle("", lignes)];
     t.colonnes = vec![
         C::Salarie.colonne(),

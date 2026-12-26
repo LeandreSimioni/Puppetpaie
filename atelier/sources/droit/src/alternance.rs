@@ -4,7 +4,9 @@
 
 use std::sync::{Arc, OnceLock};
 
+use crate::avis::{texte_de, Raison, Selon};
 use crate::contrat_d_apprentissage::Formation;
+use crate::dit;
 use crate::natures::DispositifDePolitiquePublique;
 use crate::source::forme_notee;
 use socle::date::{Anciennete, Jour};
@@ -45,6 +47,16 @@ impl ContratDAlternance {
         }
     }
 
+    /// Les textes de tous ses minimums, selon l'age : ce qui fonde de demander la naissance.
+    pub fn textes_des_minimums(&self) -> R<Selon> {
+        let fondements: Vec<_> = match self {
+            ContratDAlternance::Apprentissage(_) => crate::contrat_d_apprentissage::textes_des_minimums()?,
+            ContratDAlternance::Professionnalisation { .. } => regles()?.minimums.iter().map(|m| texte_de(&m.source, &FICHIER, "minimums").cloned()).collect::<R<_>>()?,
+        };
+        let (premier, autres) = fondements.split_first().ok_or_else(|| socle::fichiers::absent("minimums"))?;
+        Ok(autres.iter().fold(Selon::from(premier), |s, f| s.avec(f)))
+    }
+
     /// LE SALAIRE MINIMUM du salarie ne le `naissance`, pour la paie du mois du `jour`, d'un contrat commence le `debut`. Son
     /// age est celui qu'il avait la veille du premier jour du mois (D. 6222-31, D. 6325-16 : « à partir du premier jour du
     /// mois suivant le jour où le titulaire du contrat a atteint l'âge indiqué »).
@@ -68,8 +80,7 @@ impl ContratDAlternance {
                         false => m.part_du_smic,
                     },
                     part_du_conventionnel: m.part_du_conventionnel,
-                    pourquoi: "À son âge et avec son diplôme, le minimum d'un contrat de professionnalisation",
-                    texte: "D. 6325-15 et L. 6325-9",
+                    pourquoi: Raison::de(dit!("à son âge et avec son diplôme"), texte_de(&m.source, &FICHIER, "minimums")?),
                 })
             }
         }
@@ -78,13 +89,12 @@ impl ContratDAlternance {
 
 /// LE SALAIRE MINIMUM D'UN SALARIE EN ALTERNANCE pour un mois : sa part du SMIC, et la part du minimum conventionnel de son
 /// emploi qui vaut quand elle est superieure (`None` : aucune).
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Minimum {
     pub part_du_smic: Taux,
     pub part_du_conventionnel: Option<Taux>,
-    /// D'ou vient cette part, tel que l'avertissement le dit, et ses articles du code du travail.
-    pub pourquoi: &'static str,
-    pub texte: &'static str,
+    /// Ce dont cette part depend, tel que l'avertissement le dit, et le texte qui la fixe.
+    pub pourquoi: Raison,
 }
 
 forme_notee! {
@@ -106,6 +116,8 @@ forme_notee! {
         pub part_du_conventionnel: Option<Taux>,
     }
 }
+
+const FICHIER: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("contrat-de-professionnalisation-base.json");
 
 /// LA SEULE LECTURE DE `contrat-de-professionnalisation-base.json` : sa forme.
 fn regles() -> R<Arc<ReglesDeLaProfessionnalisation>> {

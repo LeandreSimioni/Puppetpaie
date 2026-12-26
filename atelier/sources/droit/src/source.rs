@@ -170,6 +170,8 @@ impl TexteCite {
 pub enum Emetteur {
     /// Codes, lois, decrets, arretes, ordonnances (Legifrance).
     Loi,
+    /// La Cour de cassation : ses arrets (Legifrance).
+    CourDeCassation,
     /// La convention collective et ses accords (les partenaires sociaux ; KALI, BOCC).
     Convention,
     /// Le Bulletin officiel de la securite sociale.
@@ -213,7 +215,7 @@ impl Emetteur {
     /// convention, la page d'aide d'une messagerie).
     fn nom(self) -> Option<&'static str> {
         Some(match self {
-            Emetteur::Loi | Emetteur::Convention | Emetteur::Syndicat | Emetteur::Messagerie => return None,
+            Emetteur::Loi | Emetteur::CourDeCassation | Emetteur::Convention | Emetteur::Syndicat | Emetteur::Messagerie => return None,
             Emetteur::Boss => "BOSS",
             Emetteur::Ministere => "Ministère du travail",
             Emetteur::Dgfip => "Impôts",

@@ -3048,14 +3048,15 @@ impl<'a> Moteur<'a> {
     }
 
     /// Ce que dit un annule-et-remplace du mois fait apres sa `limite` (cahier technique DSN §1.4.2) ; `None` jusqu'a elle.
-    pub(crate) fn hors_delai(&self, mois: Mois) -> R<Option<String>> {
+    pub(crate) fn hors_delai(&self, mois: Mois) -> R<Option<engagement::Avis>> {
         let limite = self.limite(mois)?;
-        Ok((self.ctx.aujourdhui > limite).then(|| {
-            format!(
-                "Une DSN déjà partie se remplaçait jusqu'au {} à minuit (cahier technique DSN 2026.1, § 1.4.2). Ce qui a changé part de lui-même dans la DSN d'un mois suivant.",
-                limite.jj_mm_aaaa()
-            )
-        }))
+        if self.ctx.aujourdhui <= limite {
+            return Ok(None);
+        }
+        Ok(Some(engagement::Avis::avertir(
+            droit::dit!("Une DSN partie se remplaçait jusqu'au {} à minuit. Ce qui a changé part de lui-même dans la DSN d'un mois suivant.", limite.jj_mm_aaaa()),
+            &droit::avis::textes()?.annule_et_remplace,
+        )))
     }
 
     /// Le plus haut ordre porte par ces depots reels du mois (`depots_reels`) ; `None` s'il n'y en a pas.

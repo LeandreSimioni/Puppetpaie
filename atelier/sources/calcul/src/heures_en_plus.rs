@@ -2,9 +2,10 @@
 //! patronale, et l'exoneration d'impot.
 
 use alloc::format;
-use alloc::string::String;
 use alloc::vec::Vec;
 use droit::forme_bareme::{IdDeCotisation, CSG_CRDS_ND, CSG_DED, MUTUELLE, VIEIL_DEPLAF, VIEIL_PLAF};
+use droit::avis::Avis;
+use droit::{detail, dit};
 use socle::echec::{refus, R};
 use socle::grandeurs::{Heures, Montant, Taux};
 use socle::texte::euros;
@@ -24,7 +25,7 @@ pub struct Suites {
     pub remuneration: Montant,
     pub heures: Heures,
     pub exonere: Montant,
-    pub avis: Vec<String>,
+    pub avis: Vec<Avis>,
 }
 
 /// LES SUITES DES HEURES EN PLUS `h` de la paie `e`, de `brut`, et de ses cotisations `lignes` (la
@@ -122,18 +123,14 @@ pub(crate) fn apres_les_cotisations(e: &Entrees, h: &HeuresEnPlus, lignes: &[Lig
     let leurs_cotisations = autres.prorata(remuneration, brut).au_centime();
     let net = (remuneration - csg_deductible - (leurs_cotisations - reduction).max(Montant::ZERO)).max(Montant::ZERO);
     let deja = h.deja;
-    let limite = droit::heures_en_plus::limite_de_l_exoneration()?;
+    let (limite, texte) = droit::heures_en_plus::limite_de_l_exoneration()?;
     let reste = (limite - deja).max(Montant::ZERO);
     let exonere = net.min(reste);
     if exonere < net {
-        avis.push(format!(
-            "Heures en plus : {} nets exonérés d'impôt cette année avant ce mois ; la limite de {} (CGI 81 quater) laisse {} \
-             exonérés ce mois, le reste ({}) est imposable.",
-            euros(deja),
-            euros(limite),
-            euros(exonere),
-            euros(net - exonere)
-        ));
+        avis.push(
+            Avis::avertir(dit!("Heures en plus : {} imposables, la limite de l'année est atteinte.", euros(net - exonere)), &texte)
+                .en_detail(detail!("{} au plus par an sans impôt ; {} avant ce mois, {} ce mois.", euros(limite), euros(deja), euros(exonere))),
+        );
     }
     Ok(Suites { lignes: out, reduction, deduction, remuneration, heures, exonere, avis })
 }

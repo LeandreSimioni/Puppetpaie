@@ -251,7 +251,7 @@ pub(crate) struct DocumentsEnvoyes {
     phrase: Phrase,
     titre: &'static str,
     partis: Vec<droit::fiche::Courriel>,
-    avertissements: Vec<String>,
+    avertissements: Vec<crate::mois::AvisVu>,
 }
 
 charge! {
@@ -1464,7 +1464,7 @@ pub(crate) fn documents_imprimer(ctx: &Contexte, compagnie: &VariablesDeLaCompag
     let quoi = format!("{} à imprimer pour {}, à remettre en main propre", socle::texte::de(&mois.libelle(Graphie::Accentuee)), qui_les_recoit.join(", "));
     let mut avertissements = phrases_de_cote(&de_cote);
     avertissements.extend(empeches);
-    avertissements.extend(documents.avertissements.iter().cloned());
+    avertissements.extend(documents.avertissements.iter().map(|a| a.texte().to_string()));
     let phrase = Phrase::jointes(std::iter::once(socle::phrase!("Documents {}.", quoi)).chain(avertissements.iter().map(|a| socle::phrase!("{}", a))), " ");
     let a_imprimer = crate::gestes::signature::pdf_a_imprimer(ctx, &impression)?;
     documents.engager(ctx, mois)?;
@@ -1499,7 +1499,7 @@ fn nom_du_salarie(s: &droit::fiche::SalarieDuContrat) -> String {
 pub(crate) struct EnvoiPrepare {
     pub(crate) messages: Vec<envoi::Message<IdSalarie>>,
     pub(crate) expediteur: droit::fiche::Courriel,
-    pub(crate) avertissements: Vec<String>,
+    pub(crate) avertissements: Vec<crate::mois::AvisVu>,
     /// A qui les documents partent, et pourquoi (`choisir`) : le journal en garde l'empreinte et le resume.
     pub(crate) choix: Choix,
     /// Les documents fabriques pour ceux a qui ils partent ; leurs numeros s.ecrivent quand ils sont partis.
@@ -1902,17 +1902,17 @@ pub(crate) fn preparer_envoi(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
     let messages = envoi::preparer_avec(&paies_servies, &ctx.entreprise, mois, &sorties, &choix.renvois, &dues_a_part(&paies_servies)?, &part.pieces())?;
     // Les cles sont deja choisies (plus haut) : leurs messages partent tous.
     let messages: Vec<envoi::Message<IdSalarie>> = messages.into_iter().filter(|m| cles.contains(&m.pour)).collect();
-    let mut avertissements: Vec<String> = phrases_de_cote(&de_cote);
-    avertissements.extend(empeches);
+    use crate::mois::AvisVu;
+    let mut avertissements: Vec<AvisVu> = phrases_de_cote(&de_cote).into_iter().chain(empeches).map(AvisVu::constat).collect();
     avertissements.extend(documents.avertissements.iter().cloned());
     if !sans.is_empty() {
-        avertissements.push(sans_courriel_dit(&noms_sans));
+        avertissements.push(AvisVu::constat(sans_courriel_dit(&noms_sans)));
     }
     if let Some(signataire) = signataire.filter(|s| *s != *expediteur) {
-        avertissements.push(format!(
+        avertissements.push(AvisVu::constat(format!(
             "Les messages partiront de {} (la boîte posée), pas de {} (le courriel du signataire, Configuration › Employeur).",
             expediteur, signataire
-        ));
+        )));
     }
     Ok(EnvoiPrepare { messages, expediteur, avertissements, choix, documents, part, client, preuve, preparation: socle::temps::duree(debut) })
 }

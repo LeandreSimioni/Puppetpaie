@@ -14,7 +14,9 @@ use droit::contexte::Contexte;
 use socle::date::{Jour, Periode};
 use socle::texte::euros;
 use droit::emplois::emploi_de;
-use crate::{Avis, Engagement, LignePaie};
+use crate::{Engagement, LignePaie};
+use droit::avis::{textes, Avis};
+use droit::{detail, dit};
 use crate::variables::VariablesDUnePaie;
 use crate::paie_ecrite::{Cle, FormeDePaie};
 use droit::assiette::Assiette;
@@ -999,7 +1001,7 @@ fn calculer_du_mois(ctx: &Contexte, eng: &Engagement, v: &VariablesDUnePaie) -> 
     let bornes = crate::periodes::bornes(ctx, eng)?;
     if bornes.len() <= 1 {
         let (mut p, annee, reconstitue) = calculer_d_un_tenant(ctx, eng, v)?;
-        let avis = avis_du_mois(eng, &p, annee.as_slice());
+        let avis = avis_du_mois(ctx, &p, annee.as_slice())?;
         p.ecrire().avertissements.extend(avis.into_iter().chain(reconstitue));
         return Ok(p);
     }
@@ -1015,7 +1017,7 @@ fn calculer_du_mois(ctx: &Contexte, eng: &Engagement, v: &VariablesDUnePaie) -> 
         reconstitues.extend(reconstitue);
     }
     let mut p = crate::periodes::assembler(ctx, eng, parts)?;
-    let avis = avis_du_mois(eng, &p, &annees);
+    let avis = avis_du_mois(ctx, &p, &annees)?;
     p.ecrire().avertissements.extend(avis.into_iter().chain(reconstitues));
     Ok(p)
 }
@@ -1176,11 +1178,11 @@ pub(crate) fn saisie_declaree_a_la_caisse_des_conges(ctx: &Contexte, e: &crate::
 /// LA PERIODE D'ESSAI QUE L'ENGAGEMENT STIPULE, plus longue que la duree maximale de son contrat (`droit::essai::au_dela`,`droit::essai` : C. trav.
 /// L. 1242-10 pour un CDD, L. 1221-19 pour un CDI, la convention 3090 art. 7.4 pour un artiste en CDI). Sa categorie se lit
 /// sur la fiche du salarie telle que l'engagement la voit (`fiche_de_l_engagement`).
-pub(crate) fn essai_trop_long(ctx: &Contexte, eng: &Engagement, nat: &Nature, sal: &droit::fiche::FicheSalarie) -> R<Option<String>> {
+pub(crate) fn essai_trop_long(ctx: &Contexte, eng: &Engagement, nat: &Nature, sal: &droit::fiche::FicheSalarie) -> R<Option<Avis>> {
     let Some(jours) = eng.ecrit.periode_essai_jours else { return Ok(None) };
     let artiste = statut_de(sal)? == Statut::Artiste;
     let plafond = droit::essai::plafond(nat, &eng.contrat(), sal.statut_conventionnel.dite().copied(), artiste, ctx.entreprise.idcc.dite())?;
-    Ok(droit::essai::au_dela(jours, plafond.as_ref(), &format!("{} ({})", crate::qui_de(sal)?, nat.libelle)))
+    Ok(droit::essai::au_dela(jours, plafond.as_ref()))
 }
 
 /// La paie d'un engagement sur sa periode (la periode de paie, ou une periode elementaire), dans l'ordre du §7. La
@@ -1299,8 +1301,8 @@ Congés Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'e
     p.bases = c.bases;
     p.reduction_generale = c.reduction_generale;
     p.deduction_forfaitaire = c.deduction_forfaitaire;
-    p.avertissements.extend(c.avis_de_la_deduction.into_iter().map(|texte| Avis::de(texte, true)));
-    p.avertissements.extend(c.avis_des_heures.into_iter().map(|texte| Avis::de(texte, false)));
+    p.avertissements.extend(c.avis_de_la_deduction);
+    p.avertissements.extend(c.avis_des_heures);
     p.salaire_de_base = c.salaire_de_base;
     p.salaire_retabli = c.salaire_retabli;
     p.assiette_chomage = c.assiette_chomage;
@@ -1401,32 +1403,28 @@ pub(crate) struct AnneeDeLaPeriode {
 /// L'avis de la bascule de la CET de la paie du mois `p` (`avis_de_la_bascule`), entre l'annee avant sa premiere
 /// periode qui se regularise et l'annee apres sa derniere : aucun quand le critere ne change pas sur le mois (deux
 /// bascules d'un mois decoupe qui s'annulent), ni quand la paie ne porte pas de ligne de la CET.
-fn avis_du_mois(eng: &Engagement, p: &Paie, annees: &[AnneeDeLaPeriode]) -> Option<Avis> {
-    let (premiere, derniere) = (annees.first()?, annees.last()?);
-    let bascule = droit::plafond::BasculeDeLaCet::entre(&premiere.avant, &derniere.apres)?;
-    let cet = p.lignes.iter().find(|l| l.est(&droit::forme_bareme::CET))?;
-    Some(avis_de_la_bascule(eng, bascule, cet))
+fn avis_du_mois(ctx: &Contexte, p: &Paie, annees: &[AnneeDeLaPeriode]) -> R<Option<Avis>> {
+    let (Some(premiere), Some(derniere)) = (annees.first(), annees.last()) else { return Ok(None) };
+    let Some(bascule) = droit::plafond::BasculeDeLaCet::entre(&premiere.avant, &derniere.apres) else { return Ok(None) };
+    let Some(cet) = p.lignes.iter().find(|l| l.est(&droit::forme_bareme::CET)) else { return Ok(None) };
+    // Le texte de la ligne que la paie porte, dans la pile qui l'a calculee.
+    let pile = pile_de_la_paie(ctx, p)?;
+    let source = pile.rubriques_bulletin.iter().find(|r| r.id == droit::forme_bareme::CET).and_then(|r| r.source.as_ref());
+    let source = source.ok_or_else(|| socle::echec::livree(&droit::contexte::BAREME, "rubriques_bulletin.cet"))?;
+    Ok(Some(avis_de_la_bascule(bascule, cet, source)))
 }
 
 /// L'AVIS DE LA PAIE OU LA CONTRIBUTION D'EQUILIBRE TECHNIQUE DE L'ANNEE BASCULE (`droit::plafond::BasculeDeLaCet`), avec
 /// ce que sa ligne `cet` en tire ce mois : toute celle de l'annee quand elle devient due, sa restitution quand elle se rend.
 /// La phrase dit ce que la paie porte, pas comment la bascule se juge : celle-ci vit dans `droit::plafond`.
-fn avis_de_la_bascule(eng: &Engagement, bascule: droit::plafond::BasculeDeLaCet, cet: &LigneCotisation) -> Avis {
+fn avis_de_la_bascule(bascule: droit::plafond::BasculeDeLaCet, cet: &LigneCotisation, source: &droit::source::Fondement) -> Avis {
     let euros = socle::texte::euros;
-    let parts = |sal: Montant, pat: Montant| format!("{} ({} salariale, {} patronale)", euros(sal + pat), euros(sal), euros(pat));
-    let texte = match bascule {
-        droit::plafond::BasculeDeLaCet::Due => format!(
-            "{} : la contribution d'équilibre technique de l'année est due sur cette paie : {}.",
-            eng.qui(),
-            parts(cet.montant_sal, cet.montant_pat)
-        ),
-        droit::plafond::BasculeDeLaCet::Rendue => format!(
-            "{} : la contribution d'équilibre technique de l'année n'est plus due, elle est remboursée sur cette paie : {}.",
-            eng.qui(),
-            parts(cet.montant_sal.abs(), cet.montant_pat.abs())
-        ),
+    let (salariale, patronale) = (cet.montant_sal.abs(), cet.montant_pat.abs());
+    let phrase = match bascule {
+        droit::plafond::BasculeDeLaCet::Due => dit!("La contribution d'équilibre technique de l'année est due sur cette paie : {}.", euros(salariale + patronale)),
+        droit::plafond::BasculeDeLaCet::Rendue => dit!("La contribution d'équilibre technique de l'année n'est plus due, cette paie la rembourse : {}.", euros(salariale + patronale)),
     };
-    Avis::de(texte, true)
+    Avis::info(phrase, source).en_detail(detail!("La part du salarié est de {}, celle de la compagnie de {}.", euros(salariale), euros(patronale)))
 }
 
 /// Le plafond de securite sociale d'un engagement (`plafond::plafond_de_la_periode`, `plafond::pour_paie`) : celui que le bas du bulletin imprime, et
@@ -1653,17 +1651,10 @@ pub(crate) fn net_negatif(ctx: &Contexte, p: &Paie) -> R<Option<Avis>> {
     for l in p.remuneration.iter().filter(|l| !l.soumis && l.montant < Montant::ZERO) {
         retires.push(format!("{} ({})", l.designation(), euros(l.montant.abs())));
     }
-    Ok(Some(Avis {
-        info: false,
-        liens: Vec::new(),
-        texte: format!(
-            "{} : le net à payer est négatif ({}). Du brut ({}) se retirent {}.",
-            crate::qui_de(&p.salarie)?,
-            euros(p.net_a_payer),
-            euros(p.brut),
-            retires.join(", ")
-        ),
-    }))
+    Ok(Some(
+        Avis::avertir(dit!("Le net à payer est négatif : {}.", euros(p.net_a_payer)), &textes()?.cotisation_precomptee)
+            .en_detail(detail!("Du brut ({}) se retirent {}.", euros(p.brut), retires.join(", "))),
+    ))
 }
 
 /// Le plafond sur lequel se pose le forfait de sante d'un salarie au mois (`pss_periode`, la rubrique `mutuelle` et la
@@ -1787,7 +1778,7 @@ fn heures_de(ctx: &Contexte, l: &crate::LignePaie) -> R<Option<socle::grandeurs:
 impl Paie {
     /// La forme canonique d'une paie, ecriture stable pour les empreintes et les oracles : chaque avis par son seul texte.
     pub fn canon(&self) -> R<FormeDePaie<String>> {
-        self.forme(&|a: &Avis| a.texte.clone(), false)
+        self.forme(&|a: &Avis| a.texte().to_string(), false)
     }
 
     /// Sa forme (`paie_ecrite::FormeDePaie`), chaque avis par `avis` ; `ecrite` : celle que la validation ecrit

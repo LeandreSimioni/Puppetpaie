@@ -28,6 +28,8 @@
 //! ne recouvre que « lorsque l'activité exercée bénéficie de l'aménagement des conditions d'indemnisation »). La pile le
 //! porte (`bareme::bareme_chomage_hors_des_annexes`).
 
+use crate::avis::Avis;
+use crate::dit;
 use crate::natures::Nature;
 use crate::fiche::{Lue, SalarieDuContrat};
 use socle::date::{Jour, Periode, PeriodeOuverte};
@@ -115,14 +117,13 @@ pub fn range_par_une_annexe(m: &emplois::Metier, idcc: Option<&crate::fiche::Idc
 /// personnel d'accueil en CDD « dits de droit commun », en CDI, en CDI intermittent ou en « surnuméraire » (contrats a
 /// duree determinee « régi[s] par les dispositions légales en vigueur », annexe 1, art. 4.3, KALIARTI000028157585). La
 /// personne decide : la paie se calcule, son chomage celui du droit commun (`cddu_hors_des_annexes`).
-pub fn emploi_permanent_en_usage(nat: &Nature, sal: &SalarieDuContrat) -> R<Option<String>> {
-    Ok(permanent_en_usage(nat, sal)?.map(|m| {
-        format!(
-            "{} est un emploi permanent, et la liste des métiers du {} ne le nomme pas (accord du 24/06/2008, art. 3.3.1 et annexe C). Les Congés Spectacles ne le couvrent pas : l'employeur lui doit une indemnité de congés payés, au moins 10 % du brut (code du travail, art. L1242-16), à ajouter en ligne. Un CDI ou un CDD se choisit sur la carte ; si elle ne les offre pas, cocher « La compagnie emploie aussi des salariés au mois ».",
-            m.libelle(),
-            nat.libelle
-        )
-    }))
+pub fn emploi_permanent_en_usage(nat: &Nature, sal: &SalarieDuContrat) -> R<Option<Avis>> {
+    let Some(m) = permanent_en_usage(nat, sal)? else { return Ok(None) };
+    let textes = crate::avis::textes()?;
+    let avis = Avis::avertir(dit!("{} n'est pas dans la liste des métiers de l'intermittence : choisissez un CDI ou un CDD.", m.libelle()), &textes.metiers_de_l_usage)
+        .et_selon(&textes.conges_d_un_cdd)
+        .en_detail(crate::detail!("Les Congés Spectacles ne couvrent pas ce métier : l'employeur doit une indemnité de congés payés, au moins 10 % du brut, à ajouter en ligne. Si la carte n'offre ni CDI ni CDD, cochez « La compagnie emploie aussi des salariés au mois »."));
+    Ok(Some(avis))
 }
 
 /// Le metier d'un contrat d'usage qui est un emploi permanent.

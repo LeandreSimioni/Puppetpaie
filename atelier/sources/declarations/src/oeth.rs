@@ -3,9 +3,11 @@
 //! Les chiffres viennent de `config/oeth.json`, par
 //! millesime ; le calcul applique D5212-2, -20 a -24.
 
+use droit::avis::Avis;
 use droit::contexte::Contexte;
 use droit::cotisation_etablissement::{CotisationDEtablissement, TypeDeBoethExterne};
 use droit::organismes::CodeCtp;
+use droit::{detail, dit};
 use serde::Deserialize;
 use socle::echec::{refus_avec, Lieu, R};
 use socle::mois::Annee;
@@ -86,23 +88,28 @@ impl Declaration {
     }
 
     /// `Declaration.resume` : la phrase que `produire` dit au mois d'avril.
-    pub fn resume(&self) -> String {
-        if let Some(accord) = &self.accord {
-            let non: String = self.non_realisees().iter().map(|m| format!(", {} de dépenses non réalisées (CTP 740)", euros(*m))).collect();
-            return format!("OETH {} : accord agréé {}{}.", self.millesime, accord, non);
-        }
-        format!(
-            "OETH {} : effectif {}, {} bénéficiaire(s) dû(s), {} employé(s), {} manquant(s) x {} x SMIC {} = {} brute, {} nette (CTP 730).",
-            self.millesime,
-            virgule(self.effectif),
-            virgule(self.obligation),
-            virgule(self.beneficiaires),
-            virgule(self.manquants),
-            socle::grandeurs::ecrit::sans_zero::dit(self.coefficient),
-            euros(self.smic),
-            euros(self.brute),
-            euros(self.nette)
-        )
+    pub fn avis(&self) -> R<Avis> {
+        let textes = droit::avis::textes()?;
+        let phrase = dit!("Emploi des travailleurs handicapés {} : {} au bordereau Urssaf du mois.", self.millesime, euros(self.a_verser()));
+        let detail = match &self.accord {
+            Some(accord) => detail!(
+                "Accord agréé {}{}.",
+                accord,
+                self.non_realisees().iter().map(|m| format!(", {} de dépenses non réalisées (CTP 740)", euros(*m))).collect::<String>()
+            ),
+            None => detail!(
+                "Effectif {}, {} bénéficiaire(s) dû(s), {} employé(s), {} manquant(s) x {} x SMIC {} = {} brute, {} nette (CTP 730).",
+                virgule(self.effectif),
+                virgule(self.obligation),
+                virgule(self.beneficiaires),
+                virgule(self.manquants),
+                sans_zero::dit(self.coefficient),
+                euros(self.smic),
+                euros(self.brute),
+                euros(self.nette)
+            ),
+        };
+        Ok(Avis::info(phrase, &textes.emploi_des_travailleurs_handicapes).en_detail(detail))
     }
 
     /// [(ctp, montant)] a ajouter au bordereau Urssaf.

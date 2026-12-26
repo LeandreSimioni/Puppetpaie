@@ -817,16 +817,34 @@ impl Section {
 /// reprend la portait a part, la case a remplir (`droit::fiche::CaseARemplir` : la page du plan comptable ou ajouter un
 /// compte, la case d'une fiche). Le journal comptable du mois les rend (`ecritures_comptables::ecritures_du_mois`) ; la
 /// route dit chacun une fois : sa phrase seule, ou, avec sa case, comme un refus qui mene a sa case.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct AvertissementSitue {
     pub phrase: String,
+    pub detail: String,
+    /// Les textes qui le fondent, a lire a cote de lui ; aucun : il constate un fichier de la compagnie.
+    pub lire: Vec<droit::source::TexteALire>,
     pub remplir: Option<droit::fiche::CaseARemplir>,
 }
 
 impl AvertissementSitue {
-    /// Un avertissement qu'aucune case ne regle.
+    /// Un constat qu'aucune case ne regle.
     pub fn sans_case(phrase: String) -> AvertissementSitue {
-        AvertissementSitue { phrase, remplir: None }
+        AvertissementSitue { phrase, detail: String::new(), lire: Vec::new(), remplir: None }
+    }
+
+    /// Un avis, avec les textes qui le fondent.
+    pub fn de_l_avis(a: &droit::avis::Avis) -> AvertissementSitue {
+        AvertissementSitue { detail: a.detail().to_string(), lire: a.liens().to_vec(), ..AvertissementSitue::sans_case(a.texte().to_string()) }
+    }
+
+    /// Le meme, parmi ceux d'autres salaries : il nomme le sien.
+    pub fn de_qui(self, qui: &str) -> AvertissementSitue {
+        AvertissementSitue { phrase: format!("{} : {}", qui, self.phrase), ..self }
+    }
+
+    /// Se dit-il a part, dans son encart : il a une case a remplir, ou un texte a lire ?
+    pub fn a_part(&self) -> bool {
+        self.remplir.is_some() || !self.lire.is_empty()
     }
 }
 
@@ -842,7 +860,7 @@ pub struct Tableau {
     /// Ce que le tableau dit : la route le dit une fois, dans le rang du titre de son ecran (`routes::archives::exporter`) ;
     /// le fichier l'ecrit sous lui (`a_dire`).
     pub avertissements: Vec<String>,
-    /// Les avertissements qu'une case regle (`AvertissementSitue`), hors d'`avertissements` : la route les rend une fois,
+    /// Les avertissements qu'une case regle ou qu'un texte fonde (`AvertissementSitue::a_part`), hors d'`avertissements` : la route les rend une fois,
     /// chacun avec sa case (`routes::archives::exporter`) ; le fichier les ecrit apres les autres (`a_dire`).
     pub a_completer: Vec<AvertissementSitue>,
     pub sources: Vec<String>,

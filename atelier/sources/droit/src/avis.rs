@@ -11,16 +11,60 @@
 //! Le detail d'un calcul, et les mots du texte, vont dans le « i » (`Avis::detail`).
 
 use crate::source::{Fondement, PassagesLus, Source, TexteALire};
+use socle::echec::R;
+use std::sync::{Arc, OnceLock};
 
 /// Ce qu'une phrase ecrite dans le code compte au plus, ses valeurs non comprises.
 const PHRASE_AU_PLUS: usize = 150;
 /// Ce qu'elle compte au plus une fois ses valeurs mises : elle tient en deux lignes de la carte.
 const DITE_AU_PLUS: usize = 260;
 
+/// LE VERROU D'UN DETAIL, joue par le compilateur (`detail!`) : il se dit long, mais ne nomme pas de texte ; ce qu'une
+/// main ecrirait la ne serait relie a rien, et ne sonnerait pas le jour ou le texte change.
+#[doc(hidden)]
+pub const fn verifier_le_detail(detail: &str) {
+    if nomme_un_texte(detail.as_bytes()) {
+        panic!("{}", NOMME);
+    }
+}
+
+const NOMME: &str = "un avis ne nomme pas un texte, il le lie : `Selon`";
+
+/// Un texte nomme a la main : « L. 1234-5 », « L1234-5 », « art. », « BOSS », « § »...
+const fn nomme_un_texte(b: &[u8]) -> bool {
+    article_de_code(b) || porte(b, b"art. ") || porte(b, b"article ") || porte(b, b"BOSS") || porte(b, b"BOFiP") || porte(b, b"CCH") || porte(b, b"CCN") || porte(b, b"ANI ") || porte(b, b"Cass.") || porte(b, "§".as_bytes()) || porte(b, b"ode du travail") || porte(b, b"CSS") || porte(b, b"CGI")
+}
+
+/// Un article d'un code : une lettre L, R ou D qui n'est pas dans un mot, puis « . » ou au moins trois chiffres.
+const fn article_de_code(b: &[u8]) -> bool {
+    let mut i = 0;
+    while i + 3 < b.len() {
+        let seule = i == 0 || !(b[i - 1].is_ascii_alphanumeric() || b[i - 1] >= 0x80);
+        if seule && matches!(b[i], b'L' | b'R' | b'D') {
+            let mut j = i + 1;
+            while j < b.len() && matches!(b[j], b'.' | b' ') {
+                j += 1;
+            }
+            if j + 2 < b.len() && b[j].is_ascii_digit() && b[j + 1].is_ascii_digit() && b[j + 2].is_ascii_digit() {
+                return true;
+            }
+        }
+        i += 1;
+    }
+    false
+}
+
 /// LE VERROU D'UNE PHRASE, joue par le compilateur (`dit!`) : courte, et sans le nom d'un texte (« L. 1234 », « art. »,
 /// « BOSS », « § »...), qui se lie (`Selon`) au lieu de se nommer.
 #[doc(hidden)]
 pub const fn verifier(phrase: &str) {
+    if let Some(faute) = faute(phrase) {
+        panic!("{}", faute);
+    }
+}
+
+/// Ce qu'une phrase a de trop pour etre celle d'un avis ; rien, si elle est courte et ne nomme aucun texte.
+const fn faute(phrase: &str) -> Option<&'static str> {
     let b = phrase.as_bytes();
     let (mut i, mut lettres, mut valeur) = (0, 0, false);
     while i < b.len() {
@@ -36,9 +80,13 @@ pub const fn verifier(phrase: &str) {
         }
         i += 1;
     }
-    assert!(lettres <= PHRASE_AU_PLUS, "un avis est une phrase courte : le détail va dans le « i » (`Avis::detail`)");
-    let nomme = porte(b, b"L. ") || porte(b, b"R. ") || porte(b, b"D. ") || porte(b, b"art. ") || porte(b, b"BOSS") || porte(b, b"CCH") || porte(b, "§".as_bytes()) || porte(b, b"ode du travail") || porte(b, b"CSS") || porte(b, b"CGI");
-    assert!(!nomme, "un avis ne nomme pas un texte, il le lie : `Selon`");
+    if lettres > PHRASE_AU_PLUS {
+        return Some("un avis est une phrase courte : le détail va dans le « i » (`Avis::en_detail`)");
+    }
+    if nomme_un_texte(b) {
+        return Some(NOMME);
+    }
+    None
 }
 
 /// `mot` est-il dans `phrase` ?
@@ -66,8 +114,38 @@ impl PhraseCourte {
     #[doc(hidden)]
     pub fn composee(texte: String) -> PhraseCourte {
         debug_assert!(texte.chars().count() <= DITE_AU_PLUS, "avis trop long, le détail va dans le « i » : {}", texte);
+        debug_assert!(!article_de_code(texte.as_bytes()), "{} : {}", NOMME, texte);
         PhraseCourte(texte)
     }
+}
+
+/// CE QUE LE « i » D'UN AVIS DIT DU CALCUL, avant les mots des textes : aussi long qu'il faut, et sans en nommer un
+/// lui-meme. Seule `detail!` l'ecrit.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Detail(String);
+
+impl Detail {
+    /// Ce que `detail!` a compose. Une valeur qui nomme un article de loi fait echouer l'essai qui la joue.
+    #[doc(hidden)]
+    pub fn compose(texte: String) -> Detail {
+        debug_assert!(!article_de_code(texte.as_bytes()), "{} : {}", NOMME, texte);
+        Detail(texte)
+    }
+}
+
+impl std::fmt::Display for Detail {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+/// UN DETAIL DU « i » : comme `format!`, d'un litteral que le compilateur verifie (`avis::verifier_le_detail`).
+#[macro_export]
+macro_rules! detail {
+    ($detail:literal $($valeurs:tt)*) => {{
+        const _: () = $crate::avis::verifier_le_detail($detail);
+        $crate::avis::Detail::compose(format!($detail $($valeurs)*))
+    }};
 }
 
 /// UNE PHRASE D'AVIS : comme `format!`, d'un litteral que le compilateur verifie (`avis::verifier`).
@@ -79,26 +157,104 @@ macro_rules! dit {
     }};
 }
 
-/// CE QUI FONDE UN AVIS : les passages de texte qui le disent, au moins un.
-#[derive(Debug, Clone)]
-pub struct Selon(Vec<Source>);
+/// CE QUI FONDE UN AVIS : les passages de texte qui le disent, au moins un ; et ce que le « i » en dit avant leurs mots
+/// (le detail d'une `Raison`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Selon {
+    detail: String,
+    sources: Vec<Source>,
+}
+
+impl Selon {
+    /// Le meme, et les passages d'un autre texte a la suite.
+    pub fn avec(mut self, autre: impl Into<Selon>) -> Selon {
+        self.sources.extend(autre.into().sources);
+        self
+    }
+}
+
+impl From<&Selon> for Selon {
+    fn from(s: &Selon) -> Selon {
+        s.clone()
+    }
+}
 
 impl From<&Fondement> for Selon {
     fn from(f: &Fondement) -> Selon {
-        Selon(f.sources().into_iter().cloned().collect())
+        Selon { detail: String::new(), sources: f.sources().into_iter().cloned().collect() }
     }
 }
 
 impl From<&Source> for Selon {
     fn from(s: &Source) -> Selon {
-        Selon(vec![s.clone()])
+        Selon { detail: String::new(), sources: vec![s.clone()] }
     }
 }
 
 impl From<&PassagesLus<'_>> for Selon {
     fn from(p: &PassagesLus<'_>) -> Selon {
-        Selon(p.sources().iter().map(|s| (*s).clone()).collect())
+        Selon { detail: String::new(), sources: p.sources().iter().map(|s| (*s).clone()).collect() }
     }
+}
+
+impl From<&Raison> for Selon {
+    fn from(r: &Raison) -> Selon {
+        r.selon.clone()
+    }
+}
+
+/// POURQUOI UNE CHOSE N'EST PAS DUE, ou l'est par un autre texte : quelques mots, que la phrase d'un avis reprend, et ce
+/// qui les fonde. Une donnee livree l'ecrit `{dit, detail, source}`, sous le meme verrou que `dit!`.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize)]
+#[serde(try_from = "RaisonEcrite")]
+pub struct Raison {
+    dit: String,
+    selon: Selon,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RaisonEcrite {
+    dit: String,
+    detail: Option<String>,
+    source: Fondement,
+}
+
+impl TryFrom<RaisonEcrite> for Raison {
+    type Error = String;
+    fn try_from(r: RaisonEcrite) -> Result<Raison, String> {
+        if let Some(faute) = faute(&r.dit) {
+            return Err(format!("{} : {}", r.dit, faute));
+        }
+        if r.detail.as_ref().is_some_and(|d| nomme_un_texte(d.as_bytes())) {
+            return Err(format!("{} : {}", r.dit, NOMME));
+        }
+        let selon = Selon { detail: r.detail.into_iter().collect(), ..Selon::from(&r.source) };
+        Ok(Raison { dit: r.dit, selon })
+    }
+}
+
+impl Raison {
+    pub fn de(PhraseCourte(dit): PhraseCourte, selon: impl Into<Selon>) -> Raison {
+        Raison { dit, selon: selon.into() }
+    }
+
+    /// La meme, avec ce que le « i » en dit de plus.
+    pub fn en_detail(mut self, Detail(detail): Detail) -> Raison {
+        self.selon.detail = detail;
+        self
+    }
+
+    /// Ses mots, sans majuscule ni point : la phrase qui les reprend les a.
+    pub fn dit(&self) -> &str {
+        &self.dit
+    }
+}
+
+/// Le fondement d'une section livree (`source`) : celle qui n'en a pas ne fonde aucun avis, c'est une faute du logiciel.
+#[track_caller]
+pub fn texte_de<'a>(source: &'a Option<Fondement>, fichier: &socle::fichiers::CheminRelatif, section: &str) -> R<&'a Fondement> {
+    source.as_ref().ok_or_else(|| socle::echec::livree_dite(fichier, "source", section))
 }
 
 /// UN AVIS POSE SUR LA PAIE ; `info` : il renseigne sans rien demander, ou vient de la convention (un minimum), en gris
@@ -132,7 +288,12 @@ impl Avis {
 
     /// Le meme, fonde aussi sur `selon` : ses mots a la suite dans le « i », son lien a la suite des autres.
     pub fn et_selon(mut self, selon: impl Into<Selon>) -> Avis {
-        for s in selon.into().0 {
+        let selon = selon.into();
+        if !selon.detail.is_empty() && !self.detail.contains(&selon.detail) {
+            self.detail.push_str(if self.detail.is_empty() { "" } else { "\n" });
+            self.detail.push_str(&selon.detail);
+        }
+        for s in selon.sources {
             let cite = s.recopie();
             if !self.detail.contains(&cite) {
                 self.detail.push_str(if self.detail.is_empty() { "" } else { "\n" });
@@ -147,10 +308,8 @@ impl Avis {
     }
 
     /// Le meme, son detail en tete du « i », avant les mots des textes : le calcul, un cas de plus.
-    pub fn en_detail(mut self, detail: impl AsRef<str>) -> Avis {
-        if !detail.as_ref().is_empty() {
-            self.detail = format!("{}\n{}", detail.as_ref(), self.detail);
-        }
+    pub fn en_detail(mut self, Detail(detail): Detail) -> Avis {
+        self.detail = if self.detail.is_empty() { detail } else { format!("{}\n{}", detail, self.detail) };
         self
     }
 
@@ -171,6 +330,178 @@ impl Avis {
     pub fn liens(&self) -> &[TexteALire] {
         &self.liens
     }
+}
+
+/// UN TEXTE QU'UN AVIS CITE, quand nulle autre donnee ne le porte (`avis-base.json`) : ce qu'il dit, et sa source.
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TexteDAvis {
+    pub quoi: String,
+    pub source: Fondement,
+}
+
+impl From<&TexteDAvis> for Selon {
+    fn from(t: &TexteDAvis) -> Selon {
+        Selon::from(&t.source)
+    }
+}
+
+/// LES TEXTES DES AVIS QUE NULLE AUTRE DONNEE NE PORTE (`avis-base.json`), un par champ : un avis dont la regle a deja sa
+/// `source` la prend la, et ne la recopie pas ici.
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TextesDesAvis {
+    pub quoi: String,
+//DEBUT
+    /// Le dernier jour de versement que la DSN d'un mois déclare.
+    pub versement_trop_tard: TexteDAvis,
+    /// Quand se règle le salaire d'un artiste de cirque en CDD.
+    pub salaire_du_cirque: TexteDAvis,
+    /// La période d'essai d'un CDD.
+    pub essai_d_un_cdd: TexteDAvis,
+    /// La période d'essai d'un CDI.
+    pub essai_d_un_cdi: TexteDAvis,
+    /// La période d'essai d'un artiste en CDI, convention 3090.
+    pub essai_d_un_artiste_3090: TexteDAvis,
+    /// Les métiers du CDD d'usage.
+    pub metiers_de_l_usage: TexteDAvis,
+    /// Les congés d'un CDD que la caisse des congés ne couvre pas.
+    pub conges_d_un_cdd: TexteDAvis,
+    /// Le repos des heures supplémentaires au-delà du contingent.
+    pub au_dela_du_contingent: TexteDAvis,
+    /// La part de l'employeur à la complémentaire santé, convention 1285.
+    pub sante_part_de_l_employeur_1285: TexteDAvis,
+    /// Qui n'a pas le maintien de salaire de la loi.
+    pub maintien_des_intermittents: TexteDAvis,
+    /// Le jour où s'apprécie l'ancienneté du maintien de salaire.
+    pub anciennete_du_maintien: TexteDAvis,
+    /// Les clauses de la convention s'appliquent, sauf mieux au contrat.
+    pub clauses_de_la_convention: TexteDAvis,
+    /// La durée de travail d'une journée, au plus.
+    pub journee_de_dix_heures: TexteDAvis,
+    /// La journée qu'un accord porte jusqu'à douze heures.
+    pub journee_de_douze_heures: TexteDAvis,
+    /// La durée de travail d'une semaine, au plus, et son dépassement autorisé.
+    pub semaine_de_48_heures: TexteDAvis,
+    /// La durée moyenne sur douze semaines, au plus, et son dépassement autorisé.
+    pub douze_semaines_a_44_heures: TexteDAvis,
+    /// Ce que compte la présence d'un stagiaire.
+    pub stage_en_jours: TexteDAvis,
+    /// Les heures au-delà du contrat à temps partiel.
+    pub heures_a_temps_partiel: TexteDAvis,
+    /// Le salaire d'un mois et ce qui s'en retient.
+    pub salaire_du_mois: TexteDAvis,
+    /// Le salaire d'un mois incomplet.
+    pub mois_incomplet: TexteDAvis,
+    /// Le salaire du mois incomplet d'un artiste, convention 1285.
+    pub mois_incomplet_d_un_artiste_1285: TexteDAvis,
+    /// Le jour férié chômé se paie dès trois mois d'ancienneté.
+    pub feries_payes: TexteDAvis,
+    /// Les jours fériés.
+    pub jours_feries: TexteDAvis,
+    /// Les congés qu'un arrêt de travail acquiert.
+    pub conges_pendant_un_arret: TexteDAvis,
+    /// La période où les congés se prennent, et leur report après une maladie.
+    pub conges_non_pris: TexteDAvis,
+    /// Des congés pris avant d'être acquis.
+    pub conges_par_anticipation: TexteDAvis,
+    /// Ce qu'une déduction pour frais professionnels abat dans l'année, au plus.
+    pub deduction_par_annee: TexteDAvis,
+    /// Une déduction pour frais professionnels ne descend pas l'assiette sous le SMIC.
+    pub deduction_et_smic: TexteDAvis,
+    /// L'autorisation d'activité partielle, avant, et sa demande de remboursement, après.
+    pub activite_partielle_autorisation: TexteDAvis,
+    /// Ce que l'employeur verse au-delà de l'indemnité d'activité partielle.
+    pub activite_partielle_et_complement: TexteDAvis,
+    /// La cotisation maladie d'un salarié qui habite hors de France.
+    pub maladie_hors_de_france: TexteDAvis,
+    /// La cotisation du régime local d'Alsace-Moselle sur un revenu de remplacement.
+    pub regime_local_et_remplacement: TexteDAvis,
+    /// Les cotisations du salarié se retirent de sa paie.
+    pub cotisation_precomptee: TexteDAvis,
+    /// Deux contrats d'un même salarié se déclarent sous deux numéros.
+    pub un_contrat_un_numero: TexteDAvis,
+    /// Le code qui déclare un métier du spectacle.
+    pub code_emploi_du_spectacle: TexteDAvis,
+    /// Ce que la DSN déclare d'un cadre ou d'un non-cadre.
+    pub cadre_ou_non_cadre: TexteDAvis,
+    /// Quand une rupture se notifie.
+    pub rupture_notifiee_pendant_le_contrat: TexteDAvis,
+    /// Les techniciens que l'annexe 8 du chômage range.
+    pub liste_de_l_annexe_8: TexteDAvis,
+    /// Le chômage d'un technicien se compte en heures.
+    pub heures_d_un_technicien: TexteDAvis,
+    /// Ce que touche au moins un salarié à temps plein, un mois sans tout son travail.
+    pub minimum_d_un_temps_plein: TexteDAvis,
+    /// Un arrêt de travail suspend le contrat.
+    pub arret_de_travail: TexteDAvis,
+    /// Une absence qui suspend le contrat se déclare chaque mois qu'elle traverse.
+    pub suspension_du_contrat: TexteDAvis,
+    /// Une absence non payée ne compte pas dans l'ancienneté exigée.
+    pub suspension_et_anciennete: TexteDAvis,
+    /// Pendant un arrêt, le salarié ne travaille pas.
+    pub activite_pendant_un_arret: TexteDAvis,
+    /// Le SMIC est dû à tous les salariés.
+    pub le_smic_vaut_pour_tous: TexteDAvis,
+    /// Une caisse paie les congés : l'employeur n'en doit pas l'indemnité.
+    pub conges_par_la_caisse: TexteDAvis,
+    /// Un préavis non effectué ne finit pas le contrat plus tôt.
+    pub preavis_et_fin_du_contrat: TexteDAvis,
+    /// Une mise à la retraite sans ses conditions est un licenciement.
+    pub mise_a_la_retraite_sans_l_age: TexteDAvis,
+    /// L'indemnité d'un licenciement pour inaptitude d'origine professionnelle.
+    pub indemnite_speciale_d_inaptitude: TexteDAvis,
+    /// Ce que la DSN déclare d'un préavis, effectué et payé ou non.
+    pub type_de_preavis: TexteDAvis,
+    /// Ce que la CSG laisse d'une indemnité de rupture conventionnelle.
+    pub csg_d_une_rupture_conventionnelle: TexteDAvis,
+    /// Quand la DSN d'un mois se dépose, au plus tôt et au plus tard.
+    pub depot_de_la_dsn: TexteDAvis,
+    /// Jusqu'à quand une DSN partie se remplace.
+    pub annule_et_remplace: TexteDAvis,
+    /// Un mois n'a qu'une DSN normale.
+    pub une_dsn_par_mois: TexteDAvis,
+    /// Un mois sans salarié a sa DSN.
+    pub dsn_sans_salarie: TexteDAvis,
+    /// Un contrat en cours que le mois ne paie pas se déclare.
+    pub contrat_sans_versement: TexteDAvis,
+    /// Ce qu'une clôture fige.
+    pub cloture_d_un_exercice: TexteDAvis,
+    /// Le taux de l'impôt quand la DGFiP n'en a pas transmis.
+    pub taux_par_defaut: TexteDAvis,
+    /// Un taux arrivé après la paie vaut pour les suivantes.
+    pub taux_recu_apres: TexteDAvis,
+    /// Ce que l'employeur remet et signale à la fin d'un contrat.
+    pub fin_d_un_contrat: TexteDAvis,
+    /// Le délai d'un signalement.
+    pub delai_d_un_signalement: TexteDAvis,
+    /// Ce qu'un stagiaire reçoit à la fin.
+    pub fin_d_un_stage: TexteDAvis,
+    /// Qui forme un apprenti ne doit pas la taxe d'apprentissage sous six SMIC.
+    pub taxe_d_apprentissage_et_apprenti: TexteDAvis,
+    /// La contribution annuelle de qui n'emploie pas assez de travailleurs handicapés.
+    pub emploi_des_travailleurs_handicapes: TexteDAvis,
+    /// La contribution des entreprises d'au moins 250 salariés qui ont peu d'alternants.
+    pub contribution_supplementaire_a_l_apprentissage: TexteDAvis,
+    /// La DSN déclare la paie telle qu'elle est.
+    pub dsn_a_l_image_de_la_paie: TexteDAvis,
+    /// Une DSN qui en remplace une autre porte un ordre plus grand.
+    pub ordre_d_une_dsn: TexteDAvis,
+    /// Un ordre ne sert qu'à un signalement.
+    pub ordre_d_un_signalement: TexteDAvis,
+    /// Une embauche ne se déclare qu'une fois.
+    pub embauche_deja_declaree: TexteDAvis,
+    /// Une déclaration part en essai ou en réel.
+    pub essai_d_une_declaration: TexteDAvis,
+    /// Un net versé de trop se rend.
+    pub somme_versee_a_tort: TexteDAvis,
+//FIN
+}
+
+/// LA SEULE LECTURE DE `avis-base.json` : sa forme.
+pub fn textes() -> R<Arc<TextesDesAvis>> {
+    static CACHE: OnceLock<Arc<TextesDesAvis>> = OnceLock::new();
+    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/avis-base.json"), socle::du_logiciel!("Les textes des avis livrés avec le logiciel ne se lisent pas."), Ok)
 }
 
 /// UN AVIS TEL QU'IL S'ECRIT dans une paie ou un compteur. Ecrit avant, il se lit tel qu'il etait, et le premier

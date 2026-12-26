@@ -12,7 +12,9 @@ use socle::fichiers::{repr, CheminRelatif};
 pub const FCTU: CheminRelatif = CheminRelatif::du_moteur("fctu-base.json");
 use socle::echec::R;
 
+use crate::avis::Raison;
 use crate::natures::codes_fermes;
+use crate::{detail, dit};
 use crate::type_de_prime::TypeDePrime;
 
 codes_fermes! {
@@ -201,7 +203,7 @@ pub fn codes_52_de_l_indemnite_de_preavis() -> R<Vec<TypeDePrime>> {
 /// libelle). `None` s'ils s'accordent, sinon pourquoi non. Le drapeau `indemnite_de_preavis` du type (`fctu-base.json`) :
 /// `versee` (02) veut une ligne, `aucune` (01, 03, 10, 60, 61, 90) n'en veut pas, un type sans
 /// drapeau (50, 51) n'est pas confronte. Un type inconnu refuse.
-pub fn desaccord_du_preavis(type_preavis: TypeDePreavis, versees: &[(TypeDePrime, String)]) -> R<Option<String>> {
+pub fn desaccord_du_preavis(type_preavis: TypeDePreavis, versees: &[(TypeDePrime, String)]) -> R<Option<Raison>> {
     let b = base()?;
     let types = &b.types_preavis;
     let t = types.du_code(type_preavis).ok_or_else(|| {
@@ -210,24 +212,19 @@ pub fn desaccord_du_preavis(type_preavis: TypeDePreavis, versees: &[(TypeDePrime
             socle::echec::Lieu { fichier: Some(FCTU), cle: Some("types_preavis".to_string()), ..Default::default() },
         )
     })?;
-    let nom = format!("« {} - {} »", type_preavis, t.libelle);
-    let codes = types.codes_52_de_l_indemnite_de_preavis.iter().map(|c| c.code()).collect::<Vec<_>>().join(" ou ");
+    let nom = detail!("Le type choisi est « {} - {} ».", type_preavis, t.libelle);
+    let texte = &crate::avis::textes()?.type_de_preavis;
     Ok(match t.indemnite_de_preavis {
-        Some(IndemniteDuType::Versee) if versees.is_empty() => Some(format!(
-            "le préavis se déclare {} (S21.G00.63.001), et la paie de ce contrat ne verse aucune indemnité compensatrice \
-de préavis (S21.G00.52.001 = {}) : le signalement dirait payé un préavis qui ne l'est pas. Si aucune indemnité n'est due \
-pour ce motif (le solde de tout compte le dit), le type est « 03 - préavis non effectué et non payé » ; si elle est due, \
-c'est la saisie qui le dit (`preavis_non_effectue`), et le solde la paie.",
-            nom, codes
-        )),
+        Some(IndemniteDuType::Versee) if versees.is_empty() => Some(
+            Raison::de(dit!("le préavis se déclare payé, et la paie ne le paie pas : dites-le « non effectué et non payé », ou cochez « Préavis non effectué »"), texte)
+                .en_detail(nom),
+        ),
         Some(IndemniteDuType::Aucune) if !versees.is_empty() => {
             let lignes: Vec<String> = versees.iter().map(|(c, l)| format!("« {} » ({})", l, c)).collect();
-            Some(format!(
-                "le préavis se déclare {} (S21.G00.63.001), et la paie de ce contrat verse {} : l'indemnité d'un préavis \
-non effectué. Un préavis non effectué dont l'indemnité est versée se déclare « 02 - préavis non effectué et payé ».",
-                nom,
-                lignes.join(", ")
-            ))
+            Some(
+                Raison::de(dit!("la paie verse l'indemnité d'un préavis non effectué : déclarez-le « non effectué et payé »"), texte)
+                    .en_detail(detail!("{} La paie verse {}.", nom, lignes.join(", "))),
+            )
         }
         _ => None,
     })

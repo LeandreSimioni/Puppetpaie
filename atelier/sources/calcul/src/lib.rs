@@ -65,8 +65,8 @@ pub struct Chiffres {
     pub assiette_chomage: Montant,
     pub prevoyance_reintegree: Montant,
     /// Ce que la deduction forfaitaire specifique a a dire de cette paie, puis ce qu'en disent ses heures en plus.
-    pub avis_de_la_deduction: Vec<String>,
-    pub avis_des_heures: Vec<String>,
+    pub avis_de_la_deduction: Vec<droit::avis::Avis>,
+    pub avis_des_heures: Vec<droit::avis::Avis>,
 }
 
 /// LE CALCUL D'UNE PAIE, etape par etape.
@@ -100,7 +100,7 @@ pub fn calculer(e: &Entrees) -> R<Chiffres> {
 
     // 7.5 bis a 7.5 ter : la deduction forfaitaire specifique, la limite de la prevoyance, la retraite de l'annee, la limite
     // des conges. Chacune change les assiettes des rubriques.
-    let mut abattue = deduction::abattre(e, &mut rubriques, plafond);
+    let mut abattue = deduction::abattre(e, &mut rubriques, plafond)?;
     let reintegree = assiettes::reintegrer_la_prevoyance(e, &mut rubriques, &mut abattue, plafonnees, garanties.contributions)?;
     let retraite = assiettes::retraite(e, &mut rubriques, reintegree.cotise, abattue.as_ref())?;
     assiettes::limiter_les_conges(e, &mut rubriques);

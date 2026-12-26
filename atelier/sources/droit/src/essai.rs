@@ -23,13 +23,17 @@
 use socle::date::{Duree, EnJours, EnMois, PeriodeOuverte};
 use socle::echec::R;
 
+use crate::avis::{Avis, Detail, Selon};
+use crate::dit;
 use crate::natures::Nature;
 
-/// La duree maximale de l'essai d'un contrat, en jours, et la phrase qui dit d'ou elle vient.
+/// La duree maximale de l'essai d'un contrat, en jours, comment elle se compte (`pourquoi`, le « i » de l'avis) et le texte
+/// qui la fixe.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Plafond {
     pub jours: Duree<EnJours>,
-    pub pourquoi: String,
+    pub pourquoi: Detail,
+    pub selon: Selon,
 }
 
 /// « dans la limite de deux semaines » (L. 1242-10).
@@ -46,6 +50,7 @@ const ESSAI_D_UN_ARTISTE_3090: Duree<EnMois> = Duree::mois(2);
 /// categorie que la loi ne nomme pas, ou sans classement).
 pub fn plafond(nat: &Nature, contrat: &PeriodeOuverte, classement: Option<crate::fiche::StatutConventionnel>, artiste: bool, idcc: Option<&crate::fiche::Idcc>) -> R<Option<Plafond>> {
     let debut = &contrat.debut();
+    let textes = crate::avis::textes()?;
     if !nat.duree_indeterminee {
         let Some(ferme) = contrat.fermee() else { return Ok(None) };
         let fin = &ferme.fin();
@@ -57,50 +62,52 @@ pub fn plafond(nat: &Nature, contrat: &PeriodeOuverte, classement: Option<crate:
         let jours = par_semaine.min(limite);
         return Ok(Some(Plafond {
             jours,
-            pourquoi: format!(
-                "un jour par semaine de contrat commencée du {} au {} ({}), {} : {} (code du travail, art. L. 1242-10)",
+            pourquoi: crate::detail!(
+                "Un jour par semaine de contrat commencée du {} au {} ({}), {} : {}.",
                 debut.jj_mm_aaaa(),
                 fin.jj_mm_aaaa(),
                 par_semaine,
                 borne,
                 jours
             ),
+            selon: (&textes.essai_d_un_cdd).into(),
         }));
     }
     if artiste && idcc == Some(&crate::fiche::IDCC_3090) {
         let jours = ESSAI_D_UN_ARTISTE_3090.en_jours_depuis(debut)?;
         return Ok(Some(Plafond {
             jours,
-            pourquoi: format!(
-                "deux mois pour un artiste interprète (convention collective IDCC 3090, art. 7.4), soit {} à partir du {}",
+            pourquoi: crate::detail!(
+                "Deux mois pour un artiste interprète, soit {} à partir du {}.",
                 jours,
                 debut.jj_mm_aaaa()
             ),
+            selon: (&textes.essai_d_un_artiste_3090).into(),
         }));
     }
     use crate::fiche::StatutConventionnel::{AgentDeMaitrise, Cadre03, Cadre04, Employe06, Employe07};
-    let (mois, qui, alinea) = match classement {
-        Some(Cadre03 | Cadre04) => (Duree::mois(4), "un cadre", "3°"),
-        Some(AgentDeMaitrise) => (Duree::mois(3), "un agent de maîtrise ou un technicien", "2°"),
-        Some(Employe06 | Employe07) => (Duree::mois(2), "un ouvrier ou un employé", "1°"),
+    let (mois, qui) = match classement {
+        Some(Cadre03 | Cadre04) => (Duree::mois(4), "un cadre"),
+        Some(AgentDeMaitrise) => (Duree::mois(3), "un agent de maîtrise ou un technicien"),
+        Some(Employe06 | Employe07) => (Duree::mois(2), "un ouvrier ou un employé"),
         None => return Ok(None),
     };
     let jours = mois.en_jours_depuis(debut)?;
     Ok(Some(Plafond {
         jours,
-        pourquoi: format!(
-            "{} pour {} (code du travail, art. L. 1221-19, {}), soit {} à partir du {}",
+        pourquoi: crate::detail!(
+            "{} pour {}, soit {} à partir du {}.",
             mois,
             qui,
-            alinea,
             jours,
             debut.jj_mm_aaaa()
         ),
+        selon: (&textes.essai_d_un_cdi).into(),
     }))
 }
 
 /// UN ESSAI PLUS LONG QUE CE QUE LE TEXTE PERMET : `jours` stipules au-dela du `plafond` du contrat, dit avec son texte ; la
-/// personne decide. `qui` nomme le contrat dans la phrase.
-pub fn au_dela(jours: Duree<EnJours>, plafond: Option<&Plafond>, qui: &str) -> Option<String> {
-    plafond.filter(|p| jours > p.jours).map(|p| format!("{} : sa période d'essai de {} dépasse la durée maximale de ce contrat, {}.", qui, jours, p.pourquoi))
+/// personne decide.
+pub fn au_dela(jours: Duree<EnJours>, plafond: Option<&Plafond>) -> Option<Avis> {
+    plafond.filter(|p| jours > p.jours).map(|p| Avis::avertir(dit!("La période d'essai est de {}, et ce contrat en permet {} au plus.", jours, p.jours), p.selon.clone()).en_detail(p.pourquoi.clone()))
 }

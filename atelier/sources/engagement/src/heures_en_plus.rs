@@ -18,11 +18,12 @@ pub use ::calcul::heures_en_plus::{DEDUCTION, REDUCTION};
 use ::calcul::entrees::HeuresEnPlus;
 
 use crate::calcul::LigneBrut;
-use crate::conges::{avertir, info, qui};
+use crate::conges::qui;
 use crate::ligne::QuantiteDeLigne;
 use crate::amplitude::JourDeTravail;
 use crate::saisie::{Carte, RangDansLeMois};
-use crate::Avis;
+use droit::avis::{textes, Avis};
+use droit::{detail, dit};
 use droit::heures_en_plus::RegleDeLaSemaine;
 use droit::contexte::IdSalarie;
 use socle::date::Jour;
@@ -148,11 +149,11 @@ fn d_une_periode(
     let mut ailleurs = None;
     let (sup, a_50, comp) = match partiel {
         true if !(faites.sup.est_nul() && faites.a_50.est_nul()) => {
-            ailleurs = Some("à temps partiel, ses heures au-delà du contrat sont payées en heures complémentaires (code du travail, art. L3123-20)");
+            ailleurs = Some(Avis::avertir(dit!("À temps partiel, ses heures au-delà du contrat sont payées en heures complémentaires."), &textes()?.heures_a_temps_partiel));
             (Heures::ZERO, Heures::ZERO, en_tout)
         }
         false if !faites.comp.est_nul() => {
-            ailleurs = Some("à temps plein, ses heures au-delà de la durée légale sont payées en heures supplémentaires (code du travail, art. L3121-28)");
+            ailleurs = Some(Avis::avertir(dit!("À temps plein, ses heures au-delà de la durée légale sont payées en heures supplémentaires."), droit::heures_en_plus::textes(None, false)?));
             (faites.sup + faites.comp, faites.a_50, Heures::ZERO)
         }
         _ => (faites.sup, faites.a_50, faites.comp),
@@ -187,22 +188,12 @@ fn d_une_periode(
             dates: Vec::new(),
         }));
     }
-    let mut avis = vec![info(format!(
-        "{} : {} heures {} au taux horaire de son contrat ({}, le salaire mensuel sur ses {} h), {}.",
-        qui(ctx, e),
-        virgule(reparties.paliers.iter().map(|p| p.heures).sum::<Heures>()),
-        if partiel { "complémentaires" } else { "supplémentaires" },
-        euros(horaire),
-        virgule(quotite.a_deux_decimales()),
-        reparties
-            .paliers
-            .iter()
-            .map(|p| format!("{} h majorées de {} %", virgule(p.heures), virgule(p.majoration)))
-            .collect::<Vec<_>>()
-            .join(", ")
-    ))];
-    avis.extend(reparties.avis.into_iter().map(avertir));
-    avis.extend(ailleurs.map(|x| avertir(format!("{} : {}.", qui(ctx, e), x))));
+    let majorees = reparties.paliers.iter().map(|p| format!("{} h majorées de {} %", virgule(p.heures), virgule(p.majoration))).collect::<Vec<_>>().join(", ");
+    let quoi = if partiel { "complémentaires" } else { "supplémentaires" };
+    let mut avis = vec![Avis::info(dit!("Heures {} : {}.", quoi, majorees), droit::heures_en_plus::textes(idcc, partiel)?)
+        .en_detail(detail!("Au taux horaire de son contrat, {} : le salaire mensuel sur ses {} h.", euros(horaire), virgule(quotite.a_deux_decimales())))];
+    avis.extend(reparties.avis);
+    avis.extend(ailleurs);
     Ok((out, avis))
 }
 

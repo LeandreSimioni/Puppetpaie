@@ -5,6 +5,8 @@
 use std::sync::{Arc, OnceLock};
 
 use crate::alternance::Minimum;
+use crate::avis::{texte_de, Raison};
+use crate::dit;
 use crate::source::forme_notee;
 use socle::date::{Anciennete, Jour, Periode};
 use socle::echec::R;
@@ -89,6 +91,8 @@ forme_notee! {
     /// Une regle sans valeur, que son texte fonde.
     pub struct TexteDeLApprentissage {}
 }
+
+const FICHIER: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("contrat-d-apprentissage-base.json");
 
 /// LA SEULE LECTURE DE `contrat-d-apprentissage-base.json` : sa forme.
 fn regles() -> R<Arc<ReglesDeLApprentissage>> {
@@ -219,6 +223,11 @@ pub fn annee_au(au_debut: AnneeDApprentissage, debut: &Jour, jour: &Jour) -> Ann
     }
 }
 
+/// Les textes de ses minimums, un par tranche d'age.
+pub(crate) fn textes_des_minimums() -> R<Vec<crate::source::Fondement>> {
+    regles()?.minimums.iter().map(|m| texte_de(&m.source, &FICHIER, "minimums").cloned()).collect()
+}
+
 /// LE SALAIRE MINIMUM de l'apprenti de cet `age`, en annee `annee` (`alternance::ContratDAlternance::minimum`). Le minimum
 /// conventionnel de son emploi vaut, pour la meme part, quand il est superieur (D. 6222-26), a partir de vingt et un ans.
 pub(crate) fn minimum(age: Anciennete, annee: AnneeDApprentissage) -> R<Minimum> {
@@ -237,8 +246,7 @@ pub(crate) fn minimum(age: Anciennete, annee: AnneeDApprentissage) -> R<Minimum>
     Ok(Minimum {
         part_du_smic,
         part_du_conventionnel: m.ou_le_minimum_conventionnel.then_some(part_du_smic),
-        pourquoi: "À son âge et dans son année d'apprentissage, le minimum",
-        texte: "D. 6222-26",
+        pourquoi: Raison::de(dit!("à son âge et dans son année d'apprentissage"), texte_de(&m.source, &FICHIER, "minimums")?),
     })
 }
 

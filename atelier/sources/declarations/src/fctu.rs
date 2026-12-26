@@ -437,7 +437,7 @@ ou un annule.",
         return Err(Echec::impossible(format!(
             "Contrat {} : {}",
             paie.engagement.numero_declare()?,
-            pourquoi
+            pourquoi.dit()
         )));
     }
 

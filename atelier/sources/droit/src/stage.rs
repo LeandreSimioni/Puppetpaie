@@ -3,7 +3,8 @@
 
 use std::sync::{Arc, OnceLock};
 
-use crate::source::forme_notee;
+use crate::avis::texte_de;
+use crate::source::{forme_notee, Fondement};
 use socle::echec::R;
 use socle::grandeurs::{Heures, HeuresParUnite, Jours, MontantUnitaire, Taux};
 
@@ -61,6 +62,17 @@ impl ReglesDuStage {
         jours * self.presence.heures_par_jour
     }
 
+    /// Les textes d'une gratification due : au-dela de quelle duree, et combien par heure.
+    pub fn textes_de_la_gratification(&self) -> R<crate::avis::Selon> {
+        let due = texte_de(&self.obligatoire.source, &FICHIER, "obligatoire")?;
+        Ok(crate::avis::Selon::from(due).avec(texte_de(&self.gratification.source, &FICHIER, "gratification")?))
+    }
+
+    /// Le texte de la duree d'un stage, au plus.
+    pub fn texte_de_la_duree(&self) -> R<&Fondement> {
+        texte_de(&self.duree.source, &FICHIER, "duree")
+    }
+
     /// La gratification est-elle obligatoire pour un stage de `heures` heures : « à partir de la 309ème heure » ?
     pub fn gratification_obligatoire(&self, heures: Heures) -> bool {
         heures > self.heures_de(self.presence.jours_par_mois.fois(self.obligatoire.au_dela_de_mois))
@@ -76,6 +88,8 @@ impl ReglesDuStage {
         heures > self.duree_au_plus()
     }
 }
+
+const FICHIER: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("stage-base.json");
 
 /// LA SEULE LECTURE DE `stage-base.json` : sa forme.
 pub fn regles() -> R<Arc<ReglesDuStage>> {

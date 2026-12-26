@@ -111,7 +111,7 @@ impl socle::liste::ListeFermee for Anormal {
 /// reponse s'est perdue en route) trouve la declaration deja partie, et le demande au lieu de l'envoyer deux fois.
 /// `classe`, `etat` : ce que la ligne de commande en lit.
 #[track_caller]
-fn demander_si_anormal(quoi: Acte, lus: &[Anormal], classe: Classe, avis: Vec<(Anormal, String)>, etat: Option<crate::enveloppe::EtatAPart>) -> R<()> {
+fn demander_si_anormal(quoi: Acte, lus: &[Anormal], classe: Classe, avis: Vec<(Anormal, Avis)>, etat: Option<crate::enveloppe::EtatAPart>) -> R<()> {
     if avis.iter().all(|(a, _)| lus.contains(a)) {
         return Ok(());
     }
@@ -120,7 +120,7 @@ fn demander_si_anormal(quoi: Acte, lus: &[Anormal], classe: Classe, avis: Vec<(A
             Acte::Dpae => "Envoyer cette DPAE ?".into(),
             _ => "Envoyer cette DSN ?".into(),
         },
-        encarts: avis.iter().map(|(_, phrase)| crate::Encart::de(socle::ecran::EtatDEcran::AFaire, "", phrase.clone())).collect(),
+        encarts: avis.iter().map(|(_, a)| crate::mois::AvisVu::de(a).en_encart(socle::ecran::EtatDEcran::AFaire)).collect(),
         jour: None,
         non: "Ne pas envoyer".into(),
         oui: "Envoyer quand même".into(),
@@ -129,25 +129,25 @@ fn demander_si_anormal(quoi: Acte, lus: &[Anormal], classe: Classe, avis: Vec<(A
         mot_de_passe: None,
         non_refait: false,
     };
-    Err(crate::enveloppe::APart { etat, confirmer: Some(confirmer), ..Default::default() }.refus(erreur(classe, avis.into_iter().map(|(_, phrase)| phrase).collect::<Vec<_>>().join(" "))))
+    Err(crate::enveloppe::APart { etat, confirmer: Some(confirmer), ..Default::default() }.refus(erreur(classe, avis.iter().map(|(_, a)| a.texte()).collect::<Vec<_>>().join(" "))))
 }
 
 // -------------------------------------------------------- la repetition avant l'irreversible
 
-/// CE QUE DIT UN REEL DONT LE CONTENU N'EST PAS REVENU CONFORME D'UN TEST : ou en est son test, et que tester d'abord est
-/// un conseil du logiciel, aucun texte ne l'exige.
-fn phrase_repetition(etat: &etats::Repetition) -> String {
+/// CE QUE DIT UN REEL DONT LE CONTENU N'EST PAS REVENU CONFORME D'UN TEST : ou en est son test. L'essai est un envoi que la
+/// norme prevoit ; rien n'oblige a le faire avant.
+fn avis_de_la_repetition(etat: &etats::Repetition) -> R<Avis> {
     let quand = |l: &envois::journal::Ligne| l.quand().dit();
     let ou_en_est = if let Some(c) = &etat.conforme {
-        format!("Son test est parti le {} et son compte rendu n'est pas encore arrivé.", quand(c))
+        dit!("Son test est parti le {} et son compte rendu n'est pas encore arrivé.", quand(c))
     } else if let Some(l) = etat.ratees.last() {
-        format!("Son test du {} a échoué : {}.", quand(l), etats::pourquoi_rate(l).trim_end_matches('.'))
+        dit!("Son test du {} a échoué : {}.", quand(l), etats::pourquoi_rate(l).trim_end_matches('.'))
     } else if let Some(l) = etat.perimees.last() {
-        format!("Son contenu a changé depuis son test du {}.", quand(l))
+        dit!("Son contenu a changé depuis son test du {}.", quand(l))
     } else {
-        "Ce contenu n'a jamais été déposé en test.".to_string()
+        dit!("Ce contenu n'a jamais été déposé en test.")
     };
-    format!("{} Conseil du logiciel, aucun texte ne l'exige : le test montre les erreurs avant l'envoi réel.", ou_en_est)
+    Ok(Avis::avertir(ou_en_est, &droit::avis::textes()?.essai_d_une_declaration).en_detail(detail!("Un test montre les erreurs avant l'envoi réel. Rien n'oblige à en faire un.")))
 }
 
 /// OU EN EST LE TEST DU FICHIER `chemin`, tel qu'il est sur le disque (`etats::repetition`).
@@ -341,11 +341,11 @@ fn remplace_une_partie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mo
     };
     // Aucune DSN reelle du mois avant elle : une premiere, rien ne se remplace.
     let Some(dernier) = remplacee else { return Ok(false) };
-    avis.extend(m.hors_delai(le_mois)?.map(|phrase| (Anormal::HorsDelai, phrase)));
+    avis.extend(m.hors_delai(le_mois)?.map(|a| (Anormal::HorsDelai, a)));
     if let Some(dernier) = dernier.filter(|d| a.ordre <= *d) {
         avis.push((
             Anormal::OrdreDejaPris,
-            format!("Cette DSN porte l'ordre {}, et une DSN est déjà partie à l'ordre {} : la suivante doit porter un ordre plus grand (cahier technique DSN 2026.1, § 1.4.3.3).", a.ordre, dernier),
+            Avis::avertir(dit!("Cette DSN porte l'ordre {}, et une DSN est déjà partie à l'ordre {} : la suivante porte un ordre plus grand.", a.ordre, dernier), &droit::avis::textes()?.ordre_d_une_dsn),
         ));
     }
     Ok(true)
@@ -671,6 +671,7 @@ fn poster_dsn(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve
             return Ok(Preparation::ATaper { racine: ctx.racine.clone(), demande });
         }
         forme = verifier_preuve(ctx, preuve, &demande)?;
+        let textes = droit::avis::textes()?;
         let (mut avis, mut classe, mut etat) = (Vec::new(), Classe::RepetitionManquante, None);
         if trace.est_signalement() {
             // LA SEQUENCE DES SIGNALEMENTS ne se remet jamais a zero (cahier technique DSN, p. 136), et la plate-forme
@@ -679,7 +680,7 @@ fn poster_dsn(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve
             let dernier = envois::journal::dernier_ordre_des_signalements(&ctx.racine)?;
             if let Some(dernier) = dernier.filter(|d| trace.ordre <= *d) {
                 classe = Classe::OrdreTropPetit;
-                avis.push((Anormal::OrdreDejaPris, format!("Un signalement est déjà parti à l'ordre {} et celui-ci porte l'ordre {} : un ordre ne sert qu'une fois (cahier technique DSN 2026.1, § 1.4.3.2). Refait, il prend l'ordre suivant.", dernier, trace.ordre)));
+                avis.push((Anormal::OrdreDejaPris, Avis::avertir(dit!("Un signalement est déjà parti à l'ordre {}, et celui-ci porte l'ordre {}. Refait, il prend l'ordre suivant.", dernier, trace.ordre), &textes.ordre_d_un_signalement)));
             }
         } else if !remplace_une_partie(ctx, compagnie, le_mois, &trace, nic, &mut avis)? {
             // UNE DSN REELLE DEJA PARTIE pour ce mois, et pas refusee : la plate-forme n'accepte pas une seconde DSN normale
@@ -689,15 +690,21 @@ fn poster_dsn(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve
             if etat_mois.partie() {
                 // Ce qui corrige le mois : sa propre DSN refaite, tant que l'annule-et-remplace est admis ; ensuite, la suivante.
                 let corriger = match crate::etapes::Moteur::nouveau(ctx, compagnie).etat_remplacement(le_mois, nic)?.admis() {
-                    true => "Pour corriger, refaites la DSN du mois : elle partira en annule-et-remplace.",
-                    false => "Une paie corrigée part d'elle-même dans la DSN d'un mois suivant.",
+                    true => detail!("Pour corriger, refaites la DSN du mois : elle partira en annule-et-remplace."),
+                    false => detail!("Une paie corrigée part d'elle-même dans la DSN d'un mois suivant."),
                 };
-                avis.push((Anormal::DejaPartie, format!(
-                    "{}{} : net-entreprises n'accepte qu'une DSN normale par mois (cahier technique DSN 2026.1, § 1.4.3.2). {}",
-                    socle::texte::capitaliser(&le_mois.libelle(socle::mois::Graphie::Accentuee)),
-                    etat_mois.phrase.iter().map(|p| format!(", {}", p)).collect::<String>(),
-                    corriger
-                )));
+                avis.push((
+                    Anormal::DejaPartie,
+                    Avis::avertir(
+                        dit!(
+                            "{}{} : net-entreprises n'accepte qu'une DSN normale par mois.",
+                            socle::texte::capitaliser(&le_mois.libelle(socle::mois::Graphie::Accentuee)),
+                            etat_mois.phrase.iter().map(|p| format!(", {}", p)).collect::<String>()
+                        ),
+                        &textes.une_dsn_par_mois,
+                    )
+                    .en_detail(corriger),
+                ));
                 classe = Classe::DsnDejaDeposee;
                 etat = Some(crate::enveloppe::EtatAPart::Dsn(etat_mois));
             }
@@ -706,13 +713,16 @@ fn poster_dsn(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve
             avis.extend(crate::gestes::depart::avis_du_depot(ctx, le_mois)?);
             // Le mot de passe se tape hors de toute marche : une paie a pu changer pendant ce temps.
             if crate::etapes::Moteur::nouveau(ctx, compagnie).paie_changee_depuis_l_ecriture(le_mois, &chemin)? {
-                avis.push((Anormal::PaieChangee, "Une paie du mois a changé depuis que cette DSN est écrite, et elle déclare l'ancienne. Recommencez l'envoi : la DSN se refait avec la nouvelle.".to_string()));
+                avis.push((
+                    Anormal::PaieChangee,
+                    Avis::avertir(dit!("Une paie du mois a changé, et cette DSN déclare l'ancienne. Recommencez l'envoi : elle se refait avec la nouvelle."), &textes.dsn_a_l_image_de_la_paie),
+                ));
             }
         }
         // Et le test, en dernier.
         let (ouverture, sans_test) = ouverture_du_reel(&lignes, Acte::Dsn, &chemin, contournement)?;
         if let Some(r) = sans_test {
-            avis.push((Anormal::SansTest, phrase_repetition(&r)));
+            avis.push((Anormal::SansTest, avis_de_la_repetition(&r)?));
             etat = etat.or_else(|| Some(crate::enveloppe::EtatAPart::Test(Box::new(r))));
         }
         repetition = Some(ouverture);
@@ -940,9 +950,11 @@ fn poster_dpae(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuv
         // (`deja_declaree`), se declarerait deux fois a l'Urssaf.
         let deja: Vec<&str> = apercu.embauches.iter().filter(|e| e.deja_declaree).map(|e| e.nom.as_str()).collect();
         if !deja.is_empty() {
-            avis.push((Anormal::DejaDeclaree, format!("Déjà déclarée{} : {}. L'Urssaf rejette un doublon (guide de l'API DPAE, code 98).", if deja.len() > 1 { "s" } else { "" }, deja.join(", "))));
+            avis.push((Anormal::DejaDeclaree, Avis::avertir(dit!("Déjà déclarée{} : {}. L'Urssaf rejette un doublon.", if deja.len() > 1 { "s" } else { "" }, deja.join(", ")), &droit::avis::textes()?.embauche_deja_declaree)));
         }
-        avis.extend(sans_test.as_ref().map(|r| (Anormal::SansTest, phrase_repetition(r))));
+        if let Some(r) = &sans_test {
+            avis.push((Anormal::SansTest, avis_de_la_repetition(r)?));
+        }
         repetition = Some(ouverture);
         demander_si_anormal(Acte::Dpae, lus, Classe::RepetitionManquante, avis, sans_test.map(|r| crate::enveloppe::EtatAPart::Test(Box::new(r))))?;
     }

@@ -165,39 +165,36 @@ impl DecompteDuMois {
         })
     }
 
-    /// La methode, en mots, et son texte : ce que l'apercu du bulletin dit d'un mois paye en partie.
-    pub fn methode(&self, heures_par_jour: HeuresParUnite) -> String {
-        let mut dit = match self.regle {
-            RegleDuMoisIncomplet::HoraireReel => format!(
-                "{} h de travail sur les {} h que l'horaire compte dans le mois ({} jours travaillés de {} h, {}, jours \
-fériés compris), payées au salaire mensuel divisé par les heures du mois (Cass. soc., 20/01/1999, n° 96-45.042 : « la \
-rémunération horaire » multipliée par « le nombre d'heures de travail réellement effectuées »)",
-                heures_en_mots(heures_par_jour, self.jours),
-                heures_en_mots(heures_par_jour, self.jours_du_mois),
-                dit(self.jours_du_mois),
-                socle::texte::virgule(heures_par_jour),
-                self.jours_travailles.en_mots()
+    /// CE QUI PAIE LE MOIS EN PARTIE : quelques mots (« 56 h sur les 152 h du mois »), le decompte dans son « i », et le texte
+    /// de la regle.
+    pub fn methode(&self, heures_par_jour: HeuresParUnite) -> R<crate::avis::Raison> {
+        let textes = crate::avis::textes()?;
+        let (payees, du_mois) = (heures_en_mots(heures_par_jour, self.jours), heures_en_mots(heures_par_jour, self.jours_du_mois));
+        let (dite, mut detail, mut selon) = match self.regle {
+            RegleDuMoisIncomplet::HoraireReel => (
+                crate::dit!("{} h sur les {} h du mois", payees, du_mois),
+                crate::detail!(
+                    "L'horaire compte {} jours travaillés dans le mois, de {} h ({}, jours fériés compris). Le salaire mensuel, divisé par les heures du mois, paie les heures travaillées.",
+                    dit(self.jours_du_mois),
+                    socle::texte::virgule(heures_par_jour),
+                    self.jours_travailles.en_mots()
+                ),
+                crate::avis::Selon::from(&textes.mois_incomplet),
             ),
-            RegleDuMoisIncomplet::Ccneac1285Artiste => format!(
-                "{} jour(s) ouvré(s) du contrat dans le mois ({}), payés chacun 1/21 du salaire mensuel (CCN 1285, \
-art. X.3 : le premier ou le dernier mois incomplet d'un artiste)",
-                dit(self.jours),
-                self.jours_travailles.en_mots()
+            RegleDuMoisIncomplet::Ccneac1285Artiste => (
+                crate::dit!("{} jour(s) ouvré(s) à 1/21 du mois", dit(self.jours)),
+                crate::detail!("Les jours ouvrés du contrat dans le mois ({}), payés chacun 1/21 du salaire mensuel.", self.jours_travailles.en_mots()),
+                crate::avis::Selon::from(&textes.mois_incomplet_d_un_artiste_1285),
             ),
         };
         if self.regle == RegleDuMoisIncomplet::Ccneac1285Artiste && self.fraction > Coefficient::UN {
-            dit.push_str(
-                ". C'est plus que le salaire mensuel : l'article X.3 ne borne pas le mois incomplet, le logiciel non plus",
-            );
+            detail = crate::detail!("{} C'est plus que le salaire mensuel : la convention ne borne pas le mois incomplet, le logiciel non plus.", detail);
         }
         if !self.feries_non_payes.is_empty() {
-            dit.push_str(&format!(
-                ". Le férié chômé du {} n'est pas payé : moins de trois mois d'ancienneté ce jour-là (L. 3133-3 ; le 1er \
-mai l'est toujours, L. 3133-5)",
-                dates_en_mots(&self.feries_non_payes)
-            ));
+            detail = crate::detail!("{} Le férié chômé du {} n'est pas payé : moins de trois mois d'ancienneté ce jour-là.", detail, dates_en_mots(&self.feries_non_payes));
+            selon = selon.avec(&textes.feries_payes);
         }
-        dit
+        Ok(crate::avis::Raison::de(dite, selon).en_detail(detail))
     }
 }
 

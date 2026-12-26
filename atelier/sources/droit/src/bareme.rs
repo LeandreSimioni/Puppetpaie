@@ -14,6 +14,8 @@ use crate::assiette::Assiette;
 use crate::base_assujettie::BaseAssujettie;
 use crate::code_cotisation::CodeCotisation81;
 use crate::natures::{AuMois, Nature};
+use crate::avis::{texte_de, Avis};
+use crate::dit;
 use crate::source::Fondement;
 use crate::fiche::{CaseARemplir, CaseEntreprise, ChampsEntreprise, Lue, ChampsSalarie, Etablissement, Nic, SalarieDuContrat, Siret, Statut, StatutCategorielRc, IDCC_3090};
 use socle::date::{Duree, EnMois, Jour};
@@ -723,7 +725,7 @@ fn poser_mutuelle(mut bar: Pile, base: Option<Assiette>, total: Taux, pat: Coeff
 pub(crate) enum Mutuelle {
     Sans,
     /// `total` : la cotisation, en % du plafond mensuel ; `pat` : la part de l'employeur ; `source` : le texte du taux.
-    Pose { base: Assiette, total: Taux, pat: Coefficient, source: Option<Fondement>, sous_un_minimum: Option<String> },
+    Pose { base: Assiette, total: Taux, pat: Coefficient, source: Option<Fondement>, sous_un_minimum: Option<Avis> },
 }
 
 /// Le champ de la fiche Employeur qui dit ce que le contrat de sante de la compagnie fait d'un mois entierement suspendu
@@ -743,23 +745,19 @@ pub fn sans_sante(sal: &SalarieDuContrat, au_mois: &AuMois) -> bool {
 /// La cotisation globale minimale des frais de sante d'un permanent (% du
 /// PMSS, salarie seul) que la convention impose a cette date, et d'ou elle
 /// vient -- ou `(None, "")` quand la convention n'en fixe pas.
-pub fn minimum_sante(ent: &ChampsEntreprise, jour: Option<&Jour>) -> R<Option<(Taux, String)>> {
+pub fn minimum_sante(ent: &ChampsEntreprise, jour: Option<&Jour>) -> R<Option<prevoyance::MinimumDeSante>> {
     prevoyance::minimum_sante(ent, jour)
 }
 
 /// Le niveau souscrit cotise sous le minimum de la convention (accord du 19/07/2024, art. 13) : ce que la paie en dit ;
 /// `None` : il l'atteint, ou elle n'en fixe pas.
-fn niveau_sous_le_minimum(ent: &ChampsEntreprise, sal: &SalarieDuContrat, niveau: &crate::forme_bareme::NiveauDeGarantie, assure: Taux, fin: Option<&Jour>) -> R<Option<String>> {
-    Ok(minimum_sante(ent, fin)?.filter(|(mini, _)| assure < *mini).map(|(mini, origine)| {
-        format!(
-            "{} : sa complémentaire santé, au niveau {}, est à {} du plafond, sous le minimum de la convention, {} (accord du 19/07/2024, art. 13 ; {}). Son bulletin d'adhésion dit le bon niveau.",
-            nom_du_salarie(sal),
-            niveau,
-            socle::texte::pourcent(assure),
-            socle::texte::pourcent(mini),
-            origine
-        )
-    }))
+fn niveau_sous_le_minimum(ent: &ChampsEntreprise, niveau: &crate::forme_bareme::NiveauDeGarantie, assure: Taux, fin: Option<&Jour>) -> R<Option<Avis>> {
+    let Some(m) = minimum_sante(ent, fin)?.filter(|m| assure < m.taux) else { return Ok(None) };
+    let avis = Avis::avertir(
+        dit!("Complémentaire santé au niveau {} : {} du plafond, votre convention en veut au moins {}.", niveau, socle::texte::pourcent(assure), socle::texte::pourcent(m.taux)),
+        &m.source,
+    );
+    Ok(Some(avis.en_detail(crate::detail!("Le bon niveau est sur son bulletin d'adhésion. Ce minimum : {}.", m.origine))))
 }
 
 /// D'OU VIENT LA COMPLEMENTAIRE SANTE D'UN SALARIE AU MOIS sous la convention de la fiche Employeur `ent`, quand ce
@@ -854,7 +852,8 @@ salarié seul) et la part de l'employeur.",
         }
         let total: Taux = *taux_contrat;
         let pp = choix.and_then(|c| c.part_patronale.dite());
-        let minimum = bar.sante_obligatoire.as_ref().ok_or_else(|| socle::fichiers::absent("sante_obligatoire"))?.part_employeur_minimum;
+        let legale = bar.sante_obligatoire.as_ref().ok_or_else(|| socle::fichiers::absent("sante_obligatoire"))?;
+        let (minimum, source) = (legale.part_employeur_minimum, &legale.source.clone());
         let Some(pp) = pp else {
             return Err(socle::refus!(
                 "Fiche Employeur, « Santé des permanents », part employeur : à remplir (au moins {} %, art. L911-7 du \
@@ -867,10 +866,9 @@ code de la Sécurité sociale) ; elle est sur le contrat de complémentaire sant
             return Err(socle::refus!("Fiche Employeur, « Santé des permanents », part employeur {} % : pas plus de 100.", socle::texte::virgule(part)));
         }
         if part < minimum {
-            bar.sous_un_minimum.push(format!(
-                "Fiche Employeur, « Santé des permanents » : l'employeur paie {} % de la complémentaire santé, et la loi lui en demande au moins {} % (code de la sécurité sociale, art. L911-7).",
-                socle::texte::virgule(part),
-                socle::texte::virgule(minimum)
+            bar.sous_un_minimum.push(Avis::avertir(
+                dit!("La compagnie paie {} % de la complémentaire santé, la loi lui en demande au moins {} % (fiche Employeur).", socle::texte::virgule(part), socle::texte::virgule(minimum)),
+                texte_de(source, &socle::fichiers::CheminRelatif::du_moteur("bareme.json"), "sante_obligatoire")?,
             ));
         }
         return Ok(poser_mutuelle(bar, Some(Assiette::PssPeriode), total, part.en_coefficient(), Some("Complémentaire santé (contrat de l'entreprise)"), None));
@@ -909,7 +907,7 @@ ou sa dispense s'il en a une.",
             ),
         ));
     };
-    bar.sous_un_minimum.extend(niveau_sous_le_minimum(ent, sal, niveau, taux.assure, fin)?);
+    bar.sous_un_minimum.extend(niveau_sous_le_minimum(ent, niveau, taux.assure, fin)?);
     let ayants = ayants_droit(sal, choix)?;
     let mut total = taux.assure;
     if ayants.conjoint {

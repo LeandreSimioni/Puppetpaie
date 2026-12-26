@@ -454,7 +454,7 @@ forme! {
         // Ce que la sante et la prevoyance dites ont sous le minimum de la loi ou de la convention (`bareme::bareme_sante`,
         // `bareme::bareme_prevoyance`) : la paie se calcule aux taux dits, et le dit avec son texte (`engagement::a_verifier`).
         #[serde(skip)]
-        pub sous_un_minimum: Vec<String>,
+        pub sous_un_minimum: Vec<crate::avis::Avis>,
         // Ce que le moteur pose sur la pile : l'etablissement du salarie (`bareme::surcharger`). La compagnie, la pile la
         // recoit typee (`bareme::EntrepriseLue`), elle ne la porte pas.
         #[serde(skip)]

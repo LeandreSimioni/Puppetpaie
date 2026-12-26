@@ -25,7 +25,7 @@ use socle::mois::{Graphie, Mois};
 use documents::etats_paie::{cumul_de, cumuls_par, finir, lignes_livre, Demande, Lecture, Periode};
 use documents::plan_comptable::{EtatDExport, RegroupementDEtat};
 use socle::grandeurs::{Montant, Taux};
-use documents::tableaux_export::{libelle_mois, qui, refus, section_du_mois, sections_de, colonne as C, Ligne, Section, Tableau, R};
+use documents::tableaux_export::{AvertissementSitue, libelle_mois, qui, refus, section_du_mois, sections_de, colonne as C, Ligne, Section, Tableau, R};
 
 // ------------------------------------------------------------------ outils
 
@@ -100,6 +100,7 @@ pub fn cotisations_par_organisme(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let par_mois = regroupement == RegroupementDEtat::Mois;
     let p = Periode::de(ctx, d, true)?;
     let mut avert: Vec<String> = Vec::new();
+    let mut a_part: Vec<AvertissementSitue> = Vec::new();
     // L'organisme de chaque montant est celui que la DSN lui donne (`engagement::encaissements`), le meme que le journal
     // comptable credite ; son nom est celui de la DSN (`Organismes::nom`).
     // Des organismes qui ne se lisent pas ne ferment pas l'etat : il le dit, et ne ventile rien.
@@ -160,8 +161,8 @@ pub fn cotisations_par_organisme(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let mut sans_bulletin: BTreeSet<Mois> = BTreeSet::new();
     for m in p.mois.clone() {
         let Some(orgs) = &orgs else { break };
-        if let engagement::taxe_apprentissage::TaxeDuMois::PasEtablie(phrase) = exoneres.taxe(m)? {
-            avert.push(phrase);
+        if let engagement::taxe_apprentissage::TaxeDuMois::PasEtablie(a) = exoneres.taxe(m)? {
+            a_part.push(AvertissementSitue::de_l_avis(&a));
         }
         for paie in lecture.paies(m)?.iter() {
             if paie.importee().is_some() && paie.cotisations().is_empty() {
@@ -299,6 +300,7 @@ pub fn cotisations_par_organisme(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         ));
     }
     t.avertissements = avert;
+    t.a_completer = a_part;
     finir(ctx, &mut t, Some(&p), &format!("cotisations-par-organisme-{}", regroupement), d.format,d.ecrire)?;
     Ok(t)
 }

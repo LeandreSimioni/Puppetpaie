@@ -789,7 +789,7 @@ fn jouer(d: &HorlogeFictive, p: &Pas) -> Vec<String> {
                 // Ce qu'une personne lirait avant d'envoyer quand meme (`avis_du_depot`), l'horloge ne le decide pas.
                 let anormal = crate::gestes::depart::avis_du_depot(&ctx_e, *mois)?;
                 if !anormal.is_empty() {
-                    return Err(socle::echec::refus(anormal.into_iter().map(|(_, phrase)| phrase).collect::<Vec<_>>().join(" ")));
+                    return Err(socle::echec::refus(anormal.iter().map(|(_, a)| a.texte()).collect::<Vec<_>>().join(" ")));
                 }
                 let fabriquer = || crate::gestes::depart::fabriquer_dsn(&ctx_e, compagnie, *mois, QUI_HORLOGE, crate::gestes::depart::DsnPour::Depot);
                 let t = a_l_heure(*echeance, const { HeureDuJour::a(10, 0) })?;

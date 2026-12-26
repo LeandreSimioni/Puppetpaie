@@ -5,8 +5,10 @@
 
 use std::collections::BTreeMap;
 
+use droit::avis::Avis;
 use droit::catalogue::TROP_PERCU;
 use droit::contexte::{Contexte, IdSalarie};
+use droit::dit;
 use socle::date::Jour;
 use socle::echec::{Classe, R};
 use socle::grandeurs::Montant;
@@ -46,14 +48,15 @@ pub fn plafond(p: &Paie, pas: Option<&droit::pas::Versement>, a_charge: usize) -
 }
 
 /// POURQUOI LA PAIE `p` NE PEUT RIEN RETENIR (`plafond` nul) : son net ne depasse pas ce que la loi laisse toujours.
-pub fn pourquoi_rien(p: &Paie) -> R<String> {
-    let laisse = droit::trop_percu::toujours_laisse(p.engagement.date_du_versement()?)?;
-    Ok(format!("Rien ne peut être retenu sur cette paie : elle ne dépasse pas les {} que la loi laisse toujours à la personne, qui peut rembourser par virement.", socle::texte::euros(laisse)))
+pub fn pourquoi_rien(p: &Paie) -> R<Avis> {
+    let le = p.engagement.date_du_versement()?;
+    let laisse = droit::trop_percu::toujours_laisse(le)?;
+    Ok(Avis::info(dit!("Rien ne se retient sur cette paie : elle ne dépasse pas les {} toujours laissés. La personne peut rembourser par virement.", socle::texte::euros(laisse)), droit::trop_percu::textes(le)?))
 }
 
 /// CE QU'UNE PAIE RETIENT D'UN TROP-PERCU AU-DELA DE CE QUE LA LOI PERMET : la paie le retient comme la carte le dit, et dit
 /// la limite et son texte. La carte et la validation la jugent toutes deux ici, leur prelevement connu.
-pub(crate) fn au_dela(ctx: &Contexte, p: &Paie, pas: Option<&droit::pas::Versement>) -> R<Option<crate::Avis>> {
+pub(crate) fn au_dela(ctx: &Contexte, p: &Paie, pas: Option<&droit::pas::Versement>) -> R<Option<Avis>> {
     let retenu = retenu_par(ctx, p)?;
     if retenu <= Montant::ZERO {
         return Ok(None);
@@ -62,23 +65,12 @@ pub(crate) fn au_dela(ctx: &Contexte, p: &Paie, pas: Option<&droit::pas::Verseme
     if retenu <= au_plus {
         return Ok(None);
     }
-    Ok(Some(crate::Avis::de(
-        match au_plus.est_nul() {
-            true => format!(
-                "{} : cette paie retient {} de trop-perçu, et la loi n'en permet aucun : elle ne dépasse pas les {} toujours laissés à la personne (code du travail, art. L3251-3 et L3252-3).",
-                p.engagement.qui(),
-                socle::texte::euros(retenu),
-                socle::texte::euros(droit::trop_percu::toujours_laisse(p.engagement.date_du_versement()?)?)
-            ),
-            false => format!(
-                "{} : cette paie retient {} de trop-perçu, et la loi en permet {} au plus (code du travail, art. L3251-3 et L3252-2).",
-                p.engagement.qui(),
-                socle::texte::euros(retenu),
-                socle::texte::euros(au_plus)
-            ),
-        },
-        false,
-    )))
+    let (le, euros) = (p.engagement.date_du_versement()?, socle::texte::euros::<Montant>);
+    let phrase = match au_plus.est_nul() {
+        true => dit!("Cette paie retient {} de trop-perçu : c'est trop, elle ne dépasse pas les {} toujours laissés à la personne.", euros(retenu), euros(droit::trop_percu::toujours_laisse(le)?)),
+        false => dit!("Cette paie retient {} de trop-perçu : la loi en permet {} au plus.", euros(retenu), euros(au_plus)),
+    };
+    Ok(Some(Avis::avertir(phrase, droit::trop_percu::textes(le)?)))
 }
 
 /// UN REMBOURSEMENT DU SALARIE, PAR VIREMENT : ce qu'il a rendu d'un trop-percu, quand, et qui l'a note.

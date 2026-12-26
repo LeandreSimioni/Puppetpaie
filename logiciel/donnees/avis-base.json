@@ -1,0 +1,905 @@
+{
+ "quoi": "Les textes des avis de la paie et des déclarations que nulle autre donnée ne porte : chaque avis se fonde sur l'un d'eux, ou sur la source de la règle qu'il applique.",
+ "versement_trop_tard": {
+  "quoi": "Le dernier jour de versement que la DSN d'un mois déclare.",
+  "source": {
+   "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.50.txt",
+   "emetteur": "gip_mds",
+   "article": "S21.G00.50.001, CCH-13",
+   "citation": "La Date de versement doit être inférieure ou égale à la date du dernier jour du Mois suivant le mois principal déclaré."
+  }
+ },
+ "salaire_du_cirque": {
+  "quoi": "Quand se règle le salaire d'un artiste de cirque en CDD.",
+  "source": {
+   "idcc": "1285",
+   "emetteur": "convention",
+   "article": "KALIARTI000037820751",
+   "citation": "Pour les contrats à durée déterminée, le salaire est réglé à la fin du contrat ou, au plus tard, la 1re semaine du mois suivant la fin dudit contrat."
+  }
+ },
+ "essai_d_un_cdd": {
+  "quoi": "La période d'essai d'un CDD.",
+  "source": {
+   "fichier": "atelier/reference/sources/code-du-travail/xml/L1242-10.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "travail",
+    "article": "L1242-10",
+    "id": "LEGIARTI000006901204"
+   },
+   "citation": "cette période d'essai ne peut excéder une durée calculée à raison d'un jour par semaine, dans la limite de deux semaines lorsque la durée initialement prévue au contrat est au plus égale à six mois et d'un mois dans les autres cas"
+  }
+ },
+ "essai_d_un_cdi": {
+  "quoi": "La période d'essai d'un CDI.",
+  "source": {
+   "fichier": "atelier/reference/sources/code-du-travail/xml/L1221-19.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "travail",
+    "article": "L1221-19",
+    "id": "LEGIARTI000019071113"
+   },
+   "citation": "1° Pour les ouvriers et les employés, de deux mois ; 2° Pour les agents de maîtrise et les techniciens, de trois mois ; 3° Pour les cadres, de quatre mois."
+  }
+ },
+ "essai_d_un_artiste_3090": {
+  "quoi": "La période d'essai d'un artiste en CDI, convention 3090.",
+  "source": {
+   "idcc": "3090",
+   "emetteur": "convention",
+   "article": "KALIARTI000041637782",
+   "citation": "artistes interprètes : 2 mois de travail effectif"
+  }
+ },
+ "metiers_de_l_usage": {
+  "quoi": "Les métiers du CDD d'usage.",
+  "source": {
+   "fichier": "atelier/reference/sources/cddu-hors-annexe8/kali-1285-politique-contractuelle-20080624-art3-3-annexe-c-20261119.md",
+   "emetteur": "convention",
+   "article": "accord du 24/06/2008 sur la politique contractuelle, art. 3.3.1",
+   "citation": "La liste des fonctions des emplois artistiques, administratifs et techniques figurant dans l'annexe C du présent accord, qui sont des fonctions pour lesquelles le recours au CDD dit d'usage est autorisé",
+   "idcc": "1285"
+  }
+ },
+ "conges_d_un_cdd": {
+  "quoi": "Les congés d'un CDD que la caisse des congés ne couvre pas.",
+  "source": {
+   "fichier": "atelier/reference/sources/code-du-travail/xml/L1242-16.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "travail",
+    "article": "L1242-16",
+    "id": "LEGIARTI000006901210"
+   },
+   "citation": "Le montant de l'indemnité, calculé en fonction de cette durée, ne peut être inférieur au dixième de la rémunération totale brute perçue par le salarié pendant la durée de son contrat."
+  }
+ },
+ "au_dela_du_contingent": {
+  "quoi": "Le repos des heures supplémentaires au-delà du contingent.",
+  "source": {
+   "fichier": "atelier/reference/sources/code-du-travail/xml/L3121-30.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "travail",
+    "article": "L3121-30",
+    "id": "LEGIARTI000033020367"
+   },
+   "citation": "Les heures effectuées au delà de ce contingent annuel ouvrent droit à une contrepartie obligatoire sous forme de repos."
+  }
+ },
+ "sante_part_de_l_employeur_1285": {
+  "quoi": "La part de l'employeur à la complémentaire santé, convention 1285.",
+  "source": {
+   "idcc": "1285",
+   "emetteur": "convention",
+   "article": "KALIARTI000054375135",
+   "citation": "l'obligation de prendre en charge au moins 50 % du montant de la cotisation brute globale destinée au financement de la garantie"
+  }
+ },
+ "maintien_des_intermittents": {
+  "quoi": "Qui n'a pas le maintien de salaire de la loi.",
+  "source": {
+   "fichier": "atelier/reference/sources/code-du-travail/xml/L1226-1.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "travail",
+    "article": "L1226-1",
+    "id": "LEGIARTI000054331868"
+   },
+   "citation": "Ces dispositions ne s'appliquent pas aux salariés travaillant à domicile, aux salariés saisonniers, aux salariés intermittents et aux salariés temporaires."
+  }
+ },
+ "anciennete_du_maintien": {
+  "quoi": "Le jour où s'apprécie l'ancienneté du maintien de salaire.",
+  "source": {
+   "fichier": "atelier/reference/sources/code-du-travail/xml/D1226-8.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "travail",
+    "article": "D1226-8",
+    "id": "LEGIARTI000018537756"
+   },
+   "citation": "L'ancienneté prise en compte pour la détermination du droit à l'indemnité complémentaire s'apprécie au premier jour de l'absence."
+  }
+ },
+ "clauses_de_la_convention": {
+  "quoi": "Les clauses de la convention s'appliquent, sauf mieux au contrat.",
+  "source": {
+   "fichier": "atelier/reference/sources/code-du-travail/xml/L2254-1.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "travail",
+    "article": "L2254-1",
+    "id": "LEGIARTI000006901778"
+   },
+   "citation": "Lorsqu'un employeur est lié par les clauses d'une convention ou d'un accord, ces clauses s'appliquent aux contrats de travail conclus avec lui, sauf stipulations plus favorables."
+  }
+ },
+ "journee_de_dix_heures": {
+  "quoi": "La durée de travail d'une journée, au plus.",
+  "source": {
+   "fichier": "atelier/reference/sources/code-du-travail/xml/L3121-18.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "travail",
+    "article": "L3121-18",
+    "id": "LEGIARTI000033020428"
+   },
+   "citation": "La durée quotidienne de travail effectif par salarié ne peut excéder dix heures, sauf : […] En cas de dérogation accordée par l'inspecteur du travail dans des conditions déterminées par décret ; […] En cas d'urgence"
+  }
+ },
+ "journee_de_douze_heures": {
+  "quoi": "La journée qu'un accord porte jusqu'à douze heures.",
+  "source": {
+   "fichier": "atelier/reference/sources/code-du-travail/xml/L3121-19.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "travail",
+    "article": "L3121-19",
+    "id": "LEGIARTI000033020422"
+   },
+   "citation": "à condition que ce dépassement n'ait pas pour effet de porter cette durée à plus de douze heures"
+  }
+ },
+ "semaine_de_48_heures": {
+  "quoi": "La durée de travail d'une semaine, au plus, et son dépassement autorisé.",
+  "source": {
+   "sources": [
+    {
+     "fichier": "atelier/reference/sources/code-du-travail/xml/L3121-20.xml",
+     "emetteur": "loi",
+     "legifrance": {
+      "code": "travail",
+      "article": "L3121-20",
+      "id": "LEGIARTI000033020414"
+     },
+     "citation": "Au cours d'une même semaine, la durée maximale hebdomadaire de travail est de quarante-huit heures."
+    },
+    {
+     "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+     "emetteur": "loi",
+     "article": "L3121-21",
+     "citation": "le dépassement de la durée maximale définie à l'article L. 3121-20 peut être autorisé par l'autorité administrative […] sans toutefois que ce dépassement puisse avoir pour effet de porter la durée du travail à plus de soixante heures par semaine"
+    }
+   ]
+  }
+ },
+ "douze_semaines_a_44_heures": {
+  "quoi": "La durée moyenne sur douze semaines, au plus, et son dépassement autorisé.",
+  "source": {
+   "sources": [
+    {
+     "fichier": "atelier/reference/sources/code-du-travail/xml/L3121-22.xml",
+     "emetteur": "loi",
+     "legifrance": {
+      "code": "travail",
+      "article": "L3121-22",
+      "id": "LEGIARTI000033020402"
+     },
+     "citation": "douze semaines consécutives ne peut dépasser quarante-quatre heures"
+    },
+    {
+     "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+     "emetteur": "loi",
+     "article": "L3121-23",
+     "citation": "à condition que ce dépassement n'ait pas pour effet de porter cette durée, calculée sur une période de douze semaines, à plus de quarante-six heures"
+    },
+    {
+     "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+     "emetteur": "loi",
+     "article": "L3121-24",
+     "citation": "est autorisé par l'autorité administrative"
+    }
+   ]
+  }
+ },
+ "stage_en_jours": {
+  "quoi": "Ce que compte la présence d'un stagiaire.",
+  "source": {
+   "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#education",
+   "emetteur": "loi",
+   "article": "D124-6",
+   "citation": "Chaque période au moins égale à sept heures de présence, consécutives ou non, est considérée comme équivalente à un jour"
+  }
+ },
+ "heures_a_temps_partiel": {
+  "quoi": "Les heures au-delà du contrat à temps partiel.",
+  "source": {
+   "fichier": "atelier/reference/sources/code-du-travail/xml/L3123-20.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "travail",
+    "article": "L3123-20",
+    "id": "LEGIARTI000033019991"
+   },
+   "citation": "Une convention ou un accord d'entreprise ou d'établissement ou, à défaut, une convention ou un accord de branche étendu peut porter la limite dans laquelle peuvent être accomplies des heures complémentaires"
+  }
+ },
+ "salaire_du_mois": {
+  "quoi": "Le salaire d'un mois et ce qui s'en retient.",
+  "source": {
+   "fichier": "atelier/reference/sources/code-du-travail/xml/L3242-1.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "travail",
+    "article": "L3242-1",
+    "id": "LEGIARTI000006902858"
+   },
+   "citation": "La rémunération des salariés est mensuelle et indépendante, pour un horaire de travail effectif déterminé, du nombre de jours travaillés dans le mois."
+  }
+ },
+ "mois_incomplet": {
+  "quoi": "Le salaire d'un mois incomplet.",
+  "source": {
+   "sources": [
+    {
+     "fichier": "atelier/reference/sources/suspension-non-remuneree/cass-soc-19820211-80-40359-JURITEXT000007009242.xml",
+     "emetteur": "cour_de_cassation",
+     "article": "Cour de cassation, chambre sociale, 11 février 1982, n° 80-40.359",
+     "citation": "la retenue par heure d'absence d'un salarié payé au mois doit être en principe égale au quotient du salaire mensuel par le nombre d'heures de travail dans l'entreprise pour le mois considéré"
+    },
+    {
+     "fichier": "atelier/reference/sources/mois-incomplet/legifrance-cass-soc-19990120-96-45042-20261030.md",
+     "emetteur": "cour_de_cassation",
+     "article": "Cour de cassation, chambre sociale, 20 janvier 1999, n° 96-45.042",
+     "citation": "en multipliant la rémunération horaire par le nombre d'heures de travail réellement effectuées"
+    }
+   ]
+  }
+ },
+ "mois_incomplet_d_un_artiste_1285": {
+  "quoi": "Le salaire du mois incomplet d'un artiste, convention 1285.",
+  "source": {
+   "idcc": "1285",
+   "emetteur": "convention",
+   "article": "KALIARTI000037820751",
+   "citation": "Si le premier et/ ou le dernier mois civil est incomplet, le salaire de celui-ci est calculé en multipliant 1/21 du montant du salaire mensuel inscrit au contrat […] par le nombre de jours ouvrés figurant au contrat."
+  }
+ },
+ "feries_payes": {
+  "quoi": "Le jour férié chômé se paie dès trois mois d'ancienneté.",
+  "source": {
+   "fichier": "atelier/reference/sources/code-du-travail/xml/L3133-3.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "travail",
+    "article": "L3133-3",
+    "id": "LEGIARTI000033020893"
+   },
+   "citation": "Le chômage des jours fériés ne peut entraîner aucune perte de salaire pour les salariés totalisant au moins trois mois d'ancienneté dans l'entreprise ou l'établissement."
+  }
+ },
+ "jours_feries": {
+  "quoi": "Les jours fériés.",
+  "source": {
+   "fichier": "atelier/reference/sources/code-du-travail/xml/L3133-1.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "travail",
+    "article": "L3133-1",
+    "id": "LEGIARTI000033020901"
+   },
+   "citation": "Les fêtes légales ci-après désignées sont des jours fériés"
+  }
+ },
+ "conges_pendant_un_arret": {
+  "quoi": "Les congés qu'un arrêt de travail acquiert.",
+  "source": {
+   "fichier": "atelier/reference/sources/code-du-travail/xml/L3141-5.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "travail",
+    "article": "L3141-5",
+    "id": "LEGIARTI000053153300"
+   },
+   "citation": "Sont considérées comme périodes de travail effectif pour la détermination de la durée du congé : […] 7° Les périodes pendant lesquelles l'exécution du contrat de travail est suspendue pour cause d'arrêt de travail lié à un accident ou une maladie n'ayant pas un caractère professionnel"
+  }
+ },
+ "conges_non_pris": {
+  "quoi": "La période où les congés se prennent, et leur report après une maladie.",
+  "source": {
+   "sources": [
+    {
+     "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+     "emetteur": "loi",
+     "article": "L3141-13",
+     "citation": "Les congés sont pris dans une période qui comprend dans tous les cas la période du 1er mai au 31 octobre de chaque année."
+    },
+    {
+     "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+     "emetteur": "loi",
+     "article": "L3141-19-1",
+     "citation": "Lorsqu'un salarié est dans l'impossibilité, pour cause de maladie ou d'accident, de prendre au cours de la période de prise de congés tout ou partie des congés qu'il a acquis, il bénéficie d'une période de report de quinze mois afin de pouvoir les utiliser."
+    }
+   ]
+  }
+ },
+ "conges_par_anticipation": {
+  "quoi": "Des congés pris avant d'être acquis.",
+  "source": {
+   "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+   "emetteur": "loi",
+   "article": "L3141-12",
+   "citation": "Les congés peuvent être pris dès l'embauche"
+  }
+ },
+ "deduction_par_annee": {
+  "quoi": "Ce qu'une déduction pour frais professionnels abat dans l'année, au plus.",
+  "source": {
+   "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
+   "emetteur": "loi",
+   "article": "arrêté du 4 septembre 2025, art. 9, I",
+   "citation": "Cette déduction est, dans la limite de 7 600 euros par année civile"
+  }
+ },
+ "deduction_et_smic": {
+  "quoi": "Une déduction pour frais professionnels ne descend pas l'assiette sous le SMIC.",
+  "source": {
+   "sources": [
+    {
+     "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
+     "emetteur": "loi",
+     "article": "arrêté du 4 septembre 2025, art. 9, I, dernier alinéa",
+     "citation": "sans préjudice du sixième alinéa de l'article R. 242-1 du code de la sécurité sociale"
+    },
+    {
+     "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R242-1.xml",
+     "emetteur": "loi",
+     "legifrance": {
+      "code": "securite-sociale",
+      "article": "R242-1",
+      "id": "LEGIARTI000053220338"
+     },
+     "citation": "Le montant des rémunérations à prendre pour base de calcul des cotisations en application des alinéas précédents ne peut être inférieur, en aucun cas, au montant cumulé, d'une part, du salaire minimum de croissance"
+    }
+   ]
+  }
+ },
+ "activite_partielle_autorisation": {
+  "quoi": "L'autorisation d'activité partielle, avant, et sa demande de remboursement, après.",
+  "source": {
+   "sources": [
+    {
+     "fichier": "atelier/reference/sources/code-du-travail/xml/L5122-1.xml",
+     "emetteur": "loi",
+     "legifrance": {
+      "code": "travail",
+      "article": "L5122-1",
+      "id": "LEGIARTI000046873593"
+     },
+     "citation": "après autorisation expresse ou implicite de l'autorité administrative"
+    },
+    {
+     "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+     "emetteur": "loi",
+     "article": "R5122-2",
+     "citation": "adresse au préfet du département où est implanté l'établissement concerné une demande préalable d'autorisation d'activité partielle"
+    },
+    {
+     "fichier": "atelier/reference/sources/code-du-travail/xml/L5122-1.xml",
+     "emetteur": "loi",
+     "legifrance": {
+      "code": "travail",
+      "article": "L5122-1",
+      "id": "LEGIARTI000046873593"
+     },
+     "citation": "n'a pas déposé de demande de versement auprès de l'autorité administrative dans un délai de six mois à compter du terme de la période couverte par l'autorisation"
+    }
+   ]
+  }
+ },
+ "activite_partielle_et_complement": {
+  "quoi": "Ce que l'employeur verse au-delà de l'indemnité d'activité partielle.",
+  "source": {
+   "fichier": "atelier/reference/sources/activite-partielle/net-entreprises-fiche2309-activite-partielle-20250627.txt",
+   "emetteur": "net_entreprises",
+   "article": "fiche 2309",
+   "citation": "À compter du 1er janvier 2023, les indemnités complémentaires aux indemnités d’activité partielle seront donc assujetties et déclarées comme des revenus d’activité."
+  }
+ },
+ "maladie_hors_de_france": {
+  "quoi": "La cotisation maladie d'un salarié qui habite hors de France.",
+  "source": {
+   "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L131-9.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "securite-sociale",
+    "article": "L131-9",
+    "id": "LEGIARTI000048683656"
+   },
+   "citation": "Des taux particuliers de cotisations d'assurance maladie, maternité, invalidité et décès à la charge des assurés sont applicables aux personnes qui ne remplissent pas les conditions de résidence"
+  }
+ },
+ "regime_local_et_remplacement": {
+  "quoi": "La cotisation du régime local d'Alsace-Moselle sur un revenu de remplacement.",
+  "source": {
+   "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L242-13.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "securite-sociale",
+    "article": "L242-13",
+    "id": "LEGIARTI000048701086"
+   },
+   "citation": "2° Une cotisation à la charge des assurés mentionnés aux 5° à 11° […] et sur les allocations et revenus de remplacement mentionnés à l'article L. 131-2"
+  }
+ },
+ "cotisation_precomptee": {
+  "quoi": "Les cotisations du salarié se retirent de sa paie.",
+  "source": {
+   "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#securite-sociale",
+   "emetteur": "loi",
+   "article": "L243-1",
+   "citation": "La contribution du salarié est précomptée sur la rémunération ou gain de l'assuré lors de chaque paye."
+  }
+ },
+ "un_contrat_un_numero": {
+  "quoi": "Deux contrats d'un même salarié se déclarent sous deux numéros.",
+  "source": {
+   "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt",
+   "emetteur": "gip_mds",
+   "article": "S21.G00.40.009, CCH-12",
+   "citation": "si au moins deux contrats existent pour un même individu et pour un même établissement dans une déclaration donnée, ils ne peuvent pas être renseignés avec la même valeur"
+  }
+ },
+ "code_emploi_du_spectacle": {
+  "quoi": "Le code qui déclare un métier du spectacle.",
+  "source": {
+   "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt",
+   "emetteur": "gip_mds",
+   "article": "S21.G00.40.005, CCH-18",
+   "citation": "doit être renseignée avec une valeur présente dans la table de nomenclature des emplois du spectacle"
+  }
+ },
+ "cadre_ou_non_cadre": {
+  "quoi": "Ce que la DSN déclare d'un cadre ou d'un non-cadre.",
+  "source": {
+   "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt",
+   "emetteur": "gip_mds",
+   "article": "S21.G00.40.003",
+   "citation": "Le statut catégoriel Retraite complémentaire définit le positionnement du salarié au vu des réglementations des régimes de retraite complémentaires des salariés et des ingénieurs et cadres."
+  }
+ },
+ "rupture_notifiee_pendant_le_contrat": {
+  "quoi": "Quand une rupture se notifie.",
+  "source": {
+   "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt",
+   "emetteur": "gip_mds",
+   "article": "S21.G00.62.003, CCH-11",
+   "citation": "La date de notification de la rupture de contrat doit être supérieure ou égale à la date de début de contrat de travail et inférieure ou égale à la date de fin de contrat de travail"
+  }
+ },
+ "liste_de_l_annexe_8": {
+  "quoi": "Les techniciens que l'annexe 8 du chômage range.",
+  "source": {
+   "fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt",
+   "emetteur": "unedic",
+   "article": "annexe VIII, art. 1er, § 2",
+   "citation": "pour assurer l'une des fonctions énumérées dans la liste figurant au titre XIV"
+  }
+ },
+ "heures_d_un_technicien": {
+  "quoi": "Le chômage d'un technicien se compte en heures.",
+  "source": {
+   "fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt",
+   "emetteur": "unedic",
+   "article": "annexe VIII, art. 3, § 1er",
+   "citation": "Les salariés privés d'emploi doivent justifier d'une période d'affiliation d'au moins 507 heures de travail"
+  }
+ },
+ "minimum_d_un_temps_plein": {
+  "quoi": "Ce que touche au moins un salarié à temps plein, un mois sans tout son travail.",
+  "source": {
+   "fichier": "atelier/reference/sources/code-du-travail/xml/L3232-1.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "travail",
+    "article": "L3232-1",
+    "id": "LEGIARTI000006902844"
+   },
+   "citation": "Tout salarié dont l'horaire de travail est au moins égal à la durée légale hebdomadaire, perçoit, s'il n'est pas apprenti, une rémunération au moins égale au minimum"
+  }
+ },
+ "arret_de_travail": {
+  "quoi": "Un arrêt de travail suspend le contrat.",
+  "source": {
+   "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.60.txt",
+   "emetteur": "gip_mds",
+   "article": "S21.G00.60",
+   "citation": "Un arrêt de travail est une suspension temporaire pour cause de maladie, maternité ou paternité durant laquelle le salarié ne peut exercer son activité."
+  }
+ },
+ "suspension_du_contrat": {
+  "quoi": "Une absence qui suspend le contrat se déclare chaque mois qu'elle traverse.",
+  "source": {
+   "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.65.txt",
+   "emetteur": "gip_mds",
+   "article": "S21.G00.65",
+   "citation": "la suspension doit être déclarée dans toutes les DSN mensuelles dont le Mois Principal déclaré présente une période commune avec la suspension concernée"
+  }
+ },
+ "suspension_et_anciennete": {
+  "quoi": "Une absence non payée ne compte pas dans l'ancienneté exigée.",
+  "source": {
+   "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+   "emetteur": "loi",
+   "article": "L1234-11",
+   "citation": "la période de suspension n'entre pas en compte pour la détermination de la durée d'ancienneté exigée pour bénéficier de ces dispositions"
+  }
+ },
+ "activite_pendant_un_arret": {
+  "quoi": "Pendant un arrêt, le salarié ne travaille pas.",
+  "source": {
+   "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#securite-sociale",
+   "emetteur": "loi",
+   "article": "L323-6",
+   "citation": "De s'abstenir de toute activité non autorisée"
+  }
+ },
+ "le_smic_vaut_pour_tous": {
+  "quoi": "Le SMIC est dû à tous les salariés.",
+  "source": {
+   "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+   "emetteur": "loi",
+   "article": "L3231-2",
+   "citation": "Le salaire minimum de croissance assure aux salariés dont les rémunérations sont les plus faibles"
+  }
+ },
+ "conges_par_la_caisse": {
+  "quoi": "Une caisse paie les congés : l'employeur n'en doit pas l'indemnité.",
+  "source": {
+   "fichier": "atelier/reference/sources/code-du-travail/xml/L3141-30.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "travail",
+    "article": "L3141-30",
+    "id": "LEGIARTI000033020675"
+   },
+   "citation": "Les articles L. 3141-28 et L. 3141-29 ne sont pas applicables lorsque l'employeur est tenu d'adhérer à une caisse de congés"
+  }
+ },
+ "preavis_et_fin_du_contrat": {
+  "quoi": "Un préavis non effectué ne finit pas le contrat plus tôt.",
+  "source": {
+   "fichier": "atelier/reference/sources/code-du-travail/xml/L1234-4.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "travail",
+    "article": "L1234-4",
+    "id": "LEGIARTI000006901117"
+   },
+   "citation": "L'inexécution du préavis de licenciement n'a pas pour conséquence d'avancer la date à laquelle le contrat prend fin."
+  }
+ },
+ "mise_a_la_retraite_sans_l_age": {
+  "quoi": "Une mise à la retraite sans ses conditions est un licenciement.",
+  "source": {
+   "fichier": "atelier/reference/sources/code-du-travail/xml/L1237-8.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "travail",
+    "article": "L1237-8",
+    "id": "LEGIARTI000006901182"
+   },
+   "citation": "Si les conditions de mise à la retraite ne sont pas réunies, la rupture du contrat de travail par l'employeur constitue un licenciement."
+  }
+ },
+ "indemnite_speciale_d_inaptitude": {
+  "quoi": "L'indemnité d'un licenciement pour inaptitude d'origine professionnelle.",
+  "source": {
+   "sources": [
+    {
+     "fichier": "atelier/reference/sources/code-du-travail/xml/L1226-14.xml",
+     "emetteur": "loi",
+     "legifrance": {
+      "code": "travail",
+      "article": "L1226-14",
+      "id": "LEGIARTI000006900981"
+     },
+     "citation": "une indemnité spéciale de licenciement qui, sauf dispositions conventionnelles plus favorables, est égale au double de l'indemnité prévue par l'article L. 1234-9"
+    },
+    {
+     "fichier": "atelier/reference/sources/code-du-travail/xml/L1226-16.xml",
+     "emetteur": "loi",
+     "legifrance": {
+      "code": "travail",
+      "article": "L1226-16",
+      "id": "LEGIARTI000006900983"
+     },
+     "citation": "sont calculées sur la base du salaire moyen qui aurait été perçu par l'intéressé au cours des trois derniers mois s'il avait continué à travailler au poste qu'il occupait"
+    }
+   ]
+  }
+ },
+ "type_de_preavis": {
+  "quoi": "Ce que la DSN déclare d'un préavis, effectué et payé ou non.",
+  "source": {
+   "sources": [
+    {
+     "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.63.txt",
+     "emetteur": "gip_mds",
+     "article": "S21.G00.63.001",
+     "citation": "02 - préavis non effectué et payé"
+    },
+    {
+     "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.63.txt",
+     "emetteur": "gip_mds",
+     "article": "S21.G00.63.001",
+     "citation": "03 - préavis non effectué et non payé"
+    }
+   ]
+  }
+ },
+ "csg_d_une_rupture_conventionnelle": {
+  "quoi": "Ce que la CSG laisse d'une indemnité de rupture conventionnelle.",
+  "source": {
+   "fichier": "atelier/reference/sources/boss/boss-indemnites-de-rupture-20260601.txt",
+   "emetteur": "boss",
+   "article": "Indemnités de rupture, § 970",
+   "citation": "il y a lieu de retenir le montant de l’indemnité légale ou conventionnelle de licenciement"
+  }
+ },
+ "depot_de_la_dsn": {
+  "quoi": "Quand la DSN d'un mois se dépose, au plus tôt et au plus tard.",
+  "source": {
+   "fichier": "atelier/reference/norme-dsn/texte/chapitre-1-la-norme.txt",
+   "emetteur": "gip_mds",
+   "article": "§ 1.4.2",
+   "citation": "le dépôt initial de la DSN « normale » peut être émis jusqu’à 1 mois à l’avance et 3 mois en retard"
+  }
+ },
+ "annule_et_remplace": {
+  "quoi": "Jusqu'à quand une DSN partie se remplace.",
+  "source": {
+   "sources": [
+    {
+     "fichier": "atelier/reference/norme-dsn/texte/chapitre-1-la-norme.txt",
+     "emetteur": "gip_mds",
+     "article": "§ 1.4.3.3",
+     "citation": "Au plus tard à minuit la veille de la date d’exigibilité de la déclaration, une erreur ou anomalie qui serait détectée entre la paie, telle que constatée à la date de versement, et la DSN mensuelle transmise au point de dépôt doit être corrigée par l’envoi d’une DSN de type « annule et remplace intégral »"
+    },
+    {
+     "fichier": "atelier/reference/norme-dsn/texte/chapitre-1-la-norme.txt",
+     "emetteur": "gip_mds",
+     "article": "§ 1.4.2",
+     "citation": "les rectifications sont à opérer dans les paies des mois suivants"
+    }
+   ]
+  }
+ },
+ "une_dsn_par_mois": {
+  "quoi": "Un mois n'a qu'une DSN normale.",
+  "source": {
+   "fichier": "atelier/reference/norme-dsn/texte/chapitre-1-la-norme.txt",
+   "emetteur": "gip_mds",
+   "article": "§ 1.4.3.2",
+   "citation": "il n'est pas possible d'émettre une deuxième déclaration de type \"normal\" pour le même mois principal déclaré"
+  }
+ },
+ "dsn_sans_salarie": {
+  "quoi": "Un mois sans salarié a sa DSN.",
+  "source": {
+   "fichier": "atelier/reference/norme-dsn/texte/chapitre-2-principes-de-constitution.txt",
+   "emetteur": "gip_mds",
+   "article": "§ 2.4",
+   "citation": "La DSN est mensuelle et produite par établissement employeur. […] A défaut, une DSN Sans individu devra être produite."
+  }
+ },
+ "contrat_sans_versement": {
+  "quoi": "Un contrat en cours que le mois ne paie pas se déclare.",
+  "source": {
+   "fichier": "atelier/reference/norme-dsn/texte/chapitre-2-principes-de-constitution.txt",
+   "emetteur": "gip_mds",
+   "article": "§ 2.4",
+   "citation": "ce dernier doit être mentionné dans la DSN « normale » avec ses données de rémunération (même nulles)"
+  }
+ },
+ "cloture_d_un_exercice": {
+  "quoi": "Ce qu'une clôture fige.",
+  "source": {
+   "fichier": "atelier/reference/sources/plan-comptable-general/anc-plan-comptable-general-20260101.txt",
+   "emetteur": "loi",
+   "article": "plan comptable général, art. 1031-4",
+   "citation": "Une procédure de clôture destinée à figer la chronologie et à garantir l'intangibilité des enregistrements est mise en œuvre au plus tard avant l'expiration de la période suivante."
+  }
+ },
+ "taux_par_defaut": {
+  "quoi": "Le taux de l'impôt quand la DGFiP n'en a pas transmis.",
+  "source": {
+   "fichier": "atelier/reference/sources/code-general-des-impots/xml/204_H.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "impots",
+    "article": "204 H",
+    "id": "LEGIARTI000054373568"
+   },
+   "citation": "il est appliqué un taux proportionnel"
+  }
+ },
+ "taux_recu_apres": {
+  "quoi": "Un taux arrivé après la paie vaut pour les suivantes.",
+  "source": {
+   "fichier": "atelier/reference/sources/bofip/BOI-IR-PAS-30-10-50-20190227.html",
+   "emetteur": "dgfip",
+   "article": "BOI-IR-PAS-30-10-50, § 20",
+   "citation": "Le taux personnalisé ne s'applique que pour l'avenir"
+  }
+ },
+ "fin_d_un_contrat": {
+  "quoi": "Ce que l'employeur remet et signale à la fin d'un contrat.",
+  "source": {
+   "sources": [
+    {
+     "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+     "emetteur": "loi",
+     "article": "R1234-9",
+     "citation": "L'employeur délivre au salarié, au moment de l'expiration ou de la rupture du contrat de travail, les attestations et justifications"
+    },
+    {
+     "fichier": "atelier/reference/sources/code-du-travail/xml/L1234-19.xml",
+     "emetteur": "loi",
+     "legifrance": {
+      "code": "travail",
+      "article": "L1234-19",
+      "id": "LEGIARTI000006901138"
+     },
+     "citation": "l'employeur délivre au salarié un certificat"
+    },
+    {
+     "fichier": "atelier/reference/sources/code-du-travail/xml/L1234-20.xml",
+     "emetteur": "loi",
+     "legifrance": {
+      "code": "travail",
+      "article": "L1234-20",
+      "id": "LEGIARTI000019071122"
+     },
+     "citation": "Le solde de tout compte, établi par l'employeur et dont le salarié lui donne reçu"
+    },
+    {
+     "fichier": "atelier/reference/sources/arrete-2013-delai-evenements-dsn/articles-20261110.md",
+     "emetteur": "loi",
+     "article": "arrêté du 2 juillet 2013, art. 1",
+     "citation": "est fixé à cinq jours ouvrés"
+    }
+   ]
+  }
+ },
+ "delai_d_un_signalement": {
+  "quoi": "Le délai d'un signalement.",
+  "source": {
+   "fichier": "atelier/reference/sources/arrete-2013-delai-evenements-dsn/articles-20261110.md",
+   "emetteur": "loi",
+   "article": "arrêté du 2 juillet 2013, art. 1",
+   "citation": "est fixé à cinq jours ouvrés"
+  }
+ },
+ "fin_d_un_stage": {
+  "quoi": "Ce qu'un stagiaire reçoit à la fin.",
+  "source": {
+   "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#education",
+   "emetteur": "loi",
+   "article": "D124-9",
+   "citation": "Une attestation de stage est délivrée par l'organisme d'accueil à tout élève ou étudiant."
+  }
+ },
+ "taxe_d_apprentissage_et_apprenti": {
+  "quoi": "Qui forme un apprenti ne doit pas la taxe d'apprentissage sous six SMIC.",
+  "source": {
+   "fichier": "atelier/reference/sources/code-du-travail/xml/L6241-1.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "travail",
+    "article": "L6241-1",
+    "id": "LEGIARTI000053564455"
+   },
+   "citation": "Sont exonérés mensuellement de la taxe d'apprentissage […] n'excèdent pas six fois le montant du salaire minimum de croissance mensuel"
+  }
+ },
+ "emploi_des_travailleurs_handicapes": {
+  "quoi": "La contribution annuelle de qui n'emploie pas assez de travailleurs handicapés.",
+  "source": {
+   "sources": [
+    {
+     "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+     "emetteur": "loi",
+     "article": "L5212-9",
+     "citation": "est tenu de s'en acquitter en versant une contribution annuelle"
+    },
+    {
+     "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+     "emetteur": "loi",
+     "article": "L5212-5",
+     "citation": "L'employeur déclare sa situation au regard de l'obligation d'emploi"
+    }
+   ]
+  }
+ },
+ "contribution_supplementaire_a_l_apprentissage": {
+  "quoi": "La contribution des entreprises d'au moins 250 salariés qui ont peu d'alternants.",
+  "source": {
+   "fichier": "atelier/reference/sources/code-du-travail/xml/L6242-1.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "travail",
+    "article": "L6242-1",
+    "id": "LEGIARTI000048839886"
+   },
+   "citation": "Une contribution supplémentaire à l'apprentissage est due annuellement par les entreprises d'au moins deux cent cinquante salariés"
+  }
+ },
+ "dsn_a_l_image_de_la_paie": {
+  "quoi": "La DSN déclare la paie telle qu'elle est.",
+  "source": {
+   "fichier": "atelier/reference/norme-dsn/texte/chapitre-1-la-norme.txt",
+   "emetteur": "gip_mds",
+   "article": "§ 1.4.3.3",
+   "citation": "La DSN mensuelle doit être à l’image des données utilisées pour réaliser le traitement de paie."
+  }
+ },
+ "ordre_d_une_dsn": {
+  "quoi": "Une DSN qui en remplace une autre porte un ordre plus grand.",
+  "source": {
+   "fichier": "atelier/reference/norme-dsn/texte/chapitre-1-la-norme.txt",
+   "emetteur": "gip_mds",
+   "article": "§ 1.4.3.3",
+   "citation": "Il ne sera pas possible d’intégrer une « annule et remplace intégral » de rang inférieur à la dernière déclaration intégrée."
+  }
+ },
+ "ordre_d_un_signalement": {
+  "quoi": "Un ordre ne sert qu'à un signalement.",
+  "source": {
+   "fichier": "atelier/reference/norme-dsn/texte/chapitre-1-la-norme.txt",
+   "emetteur": "gip_mds",
+   "article": "§ 1.4.3.2",
+   "citation": "il n’est pas possible d’émettre un deuxième signalement d’évènement de type normal avec le même SIRET employeur et le même numéro d’ordre de la déclaration"
+  }
+ },
+ "embauche_deja_declaree": {
+  "quoi": "Une embauche ne se déclare qu'une fois.",
+  "source": {
+   "fichier": "atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt",
+   "emetteur": "urssaf",
+   "article": "codes d'erreur",
+   "citation": "'98' DPAE déjà existante"
+  }
+ },
+ "essai_d_une_declaration": {
+  "quoi": "Une déclaration part en essai ou en réel.",
+  "source": {
+   "fichier": "atelier/reference/norme-dsn/texte/bloc-S10.G00.00.txt",
+   "emetteur": "gip_mds",
+   "article": "S10.G00.00.005",
+   "citation": "Code envoi du fichier d'essai ou réel"
+  }
+ },
+ "somme_versee_a_tort": {
+  "quoi": "Un net versé de trop se rend.",
+  "source": {
+   "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#civil",
+   "emetteur": "loi",
+   "article": "1302",
+   "citation": "ce qui a été reçu sans être dû est sujet à restitution"
+  }
+ }
+}

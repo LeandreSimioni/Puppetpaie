@@ -193,11 +193,11 @@ pub(crate) fn export_compta(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         ecritures.extend(du_mois);
         a_repartir.joindre(a_repartir_du_mois);
         for n in non_portees {
-            match n.remplir {
-                Some(_) => a_completer.push(n),
+            match n.a_part() {
+                true => a_completer.push(n),
                 // Une phrase que plusieurs mois disent (un organisme sans compte de tiers) ne se dit qu'une fois.
-                None if avert.contains(&n.phrase) => {}
-                None => avert.push(n.phrase),
+                false if avert.contains(&n.phrase) => {}
+                false => avert.push(n.phrase),
             }
         }
     }

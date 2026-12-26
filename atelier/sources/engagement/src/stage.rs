@@ -13,7 +13,9 @@ use socle::grandeurs::{courte, Heures, Jours, Montant, MontantUnitaire};
 use socle::mois::Mois;
 
 use crate::calcul::Paie;
-use crate::conges::{avertir, info, qui, salarie_de};
+use crate::conges::{qui, salarie_de};
+use droit::avis::{textes, Avis};
+use droit::{detail, dit};
 use crate::ligne::PaiementDeLigne;
 use crate::saisie::Carte;
 use crate::variables::VariablesDeLaCompagnie;
@@ -132,12 +134,10 @@ pub(crate) fn lignes_du_mois(
         Some(h) => h,
         None => {
             let h = regles.heures_de(jours);
-            avis.push(info(format!(
-                "{} : {} jours de présence, soit {} h. Un jour absent ou une autre durée : écrire ses heures dans « Heures de présence ce mois ».",
-                qui,
-                socle::texte::virgule(jours),
-                socle::texte::virgule(h)
-            )));
+            avis.push(
+                Avis::info(dit!("{} jours de présence, soit {} h.", socle::texte::virgule(jours), socle::texte::virgule(h)), &textes()?.stage_en_jours)
+                    .en_detail(detail!("Un jour absent, ou une autre durée : écrivez ses heures dans « Heures de présence ce mois ».")),
+            );
             h
         }
     };
@@ -149,20 +149,16 @@ pub(crate) fn lignes_du_mois(
         let duree = regles.heures_de(jours_de_presence(ctx, &programme, &stage)?);
         facultative = !regles.gratification_obligatoire(duree);
         if taux < minimum && !facultative {
-            avis.push(avertir(format!(
-                "{} : son stage dure {} h, plus de deux mois : la gratification est obligatoire, au moins {} par heure de présence (code de l'éducation, L. 124-6).",
-                qui,
-                socle::texte::virgule(duree),
-                socle::texte::euros_du_taux(minimum)
-            )));
+            avis.push(Avis::avertir(
+                dit!("Ce stage de {} h doit être gratifié : au moins {} par heure de présence.", socle::texte::virgule(duree), socle::texte::euros_du_taux(minimum)),
+                regles.textes_de_la_gratification()?,
+            ));
         }
         if regles.trop_long(duree) {
-            avis.push(avertir(format!(
-                "{} : son stage dure {} h ; un stage ne dépasse pas six mois par année d'enseignement, soit {} h (code de l'éducation, L. 124-5).",
-                qui,
-                socle::texte::virgule(duree),
-                socle::texte::virgule(regles.duree_au_plus())
-            )));
+            avis.push(Avis::avertir(
+                dit!("Ce stage dure {} h : c'est {} h au plus par année d'enseignement.", socle::texte::virgule(duree), socle::texte::virgule(regles.duree_au_plus())),
+                regles.texte_de_la_duree()?,
+            ));
         }
     }
     let ligne = |rubrique: RubriqueDuMois, taux: MontantUnitaire| LignePaie::du_mois(au, rubrique, PaiementDeLigne::Heures(courte(heures), courte(taux)));

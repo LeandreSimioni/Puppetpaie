@@ -38,6 +38,8 @@ use engagement::numeros::{NumeroContrat, NumeroDeBulletin, NumeroDeCertificat};
 use droit::natures::NumeroDOrdre;
 use droit::type_declaration::TypeDeLaDeclaration;
 use engagement::calcul::Paie;
+use crate::mois::AvisVu;
+use droit::{detail, dit};
 use engagement::Avis;
 use engagement::variables::VariablesDeLaCompagnie;
 use socle::echec::{de_cote, erreur};
@@ -45,14 +47,6 @@ use socle::echec::Echec;
 use socle::echec::R;
 use documents::ecrire_documents::Reserves;
 use documents::SorteDePieceProduite;
-
-fn info(texte: impl Into<String>) -> Avis {
-    Avis::de(texte.into(), true)
-}
-
-fn avertissement(texte: impl Into<String>) -> Avis {
-    Avis::de(texte.into(), false)
-}
 
 fn os(chemin: &Path, e: std::io::Error) -> Echec {
     socle::echec::du_disque(chemin, &e).reclasser(Classe::Disque)
@@ -445,17 +439,49 @@ pub(crate) fn dsn_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mo
 /// La DSN du mois, telle que le depot la prend.
 pub(crate) struct DsnFabriquee {
     /// Une DSN par etablissement, le principal d'abord, avec ce qu'elle seule declare des imprevus (`imprevus_declares`).
-    pub(crate) fichiers: Vec<(PathBuf, Vec<Avis>)>,
+    pub(crate) fichiers: Vec<(PathBuf, CeQuiSeDit)>,
     /// Ce qui vaut pour le mois, tous etablissements confondus.
-    pub(crate) avertissements: Vec<Avis>,
+    pub(crate) du_mois: CeQuiSeDit,
+}
+
+/// CE QUE LA FABRIQUE D'UNE DSN DIT AVANT SON DEPOT : ce qui est a regarder, et ce qui informe. Une regle s'y dit par son
+/// avis (`Avis`, avec son texte) ; un constat dit un fichier de la compagnie (une paie mise de cote, une fiche archivee).
+#[derive(Debug, Default)]
+pub(crate) struct CeQuiSeDit {
+    a_regarder: Vec<AvisVu>,
+    informations: Vec<AvisVu>,
+}
+
+impl CeQuiSeDit {
+    fn avis(&mut self, a: &Avis) {
+        self.poser(a, AvisVu::de(a));
+    }
+
+    /// L'avis de la paie de `qui`, parmi ceux des autres.
+    fn avis_de(&mut self, qui: &str, a: &Avis) {
+        self.poser(a, AvisVu::de_qui(qui, a));
+    }
+
+    fn poser(&mut self, a: &Avis, vu: AvisVu) {
+        match a.est_une_info() {
+            true => self.informations.push(vu),
+            false => self.a_regarder.push(vu),
+        }
+    }
+
+    fn constat(&mut self, phrase: String) {
+        self.a_regarder.push(AvisVu::constat(phrase));
+    }
 }
 
 impl DsnFabriquee {
     /// Ce que la fabrique dit avant le depot de la DSN d'un etablissement (`siens`, ce qu'elle seule declare) : les
     /// avertissements, et les informations, chacun avec son lien.
-    pub(crate) fn avis(&self, siens: &[Avis]) -> (Vec<crate::mois::AvisVu>, Vec<crate::mois::AvisVu>) {
-        let de = |info: bool| self.avertissements.iter().chain(siens).filter(|a| a.info == info).map(crate::mois::AvisVu::de).collect::<Vec<_>>();
-        (de(false), de(true))
+    pub(crate) fn avis(&self, siens: &CeQuiSeDit) -> (Vec<AvisVu>, Vec<AvisVu>) {
+        (
+            self.du_mois.a_regarder.iter().chain(&siens.a_regarder).cloned().collect(),
+            self.du_mois.informations.iter().chain(&siens.informations).cloned().collect(),
+        )
     }
 }
 
@@ -469,8 +495,9 @@ fn imprevus_declares(
     suspensions: &[engagement::imprevus::SuspensionSaisie],
     fiche: &droit::fiche::ChampsEntreprise,
     nic: Option<&Nic>,
-) -> R<Vec<Avis>> {
-    let mut avis = Vec::new();
+) -> R<CeQuiSeDit> {
+    let textes = droit::avis::textes()?;
+    let mut avis = CeQuiSeDit::default();
     let mut non_signales = 0;
     for a in arrets {
         let a = &a.saisi;
@@ -483,14 +510,17 @@ fn imprevus_declares(
             Some(r) => r,
             None => a.fin_previsionnelle,
         };
-        avis.push(info(format!(
-            "Arrêt de travail reporté dans la DSN : {}, {}, du {} au {}{}.",
-            a.salarie,
-            motif_libelle,
-            engagement::imprevus::dernier_jour_declare(a).map_err(|e| e.reclasser(Classe::Illisible))?.jj_mm_aaaa(),
-            fin.jj_mm_aaaa(),
-            if reprise.is_some() { " (reprise)" } else { " (fin prévisionnelle)" }
-        )));
+        avis.avis(&Avis::info(
+            dit!(
+                "Arrêt de travail déclaré : {}, {}, du {} au {}{}.",
+                ctx.nomme(&a.salarie),
+                motif_libelle,
+                engagement::imprevus::dernier_jour_declare(a).map_err(|e| e.reclasser(Classe::Illisible))?.jj_mm_aaaa(),
+                fin.jj_mm_aaaa(),
+                if reprise.is_some() { " (reprise)" } else { " (fin prévisionnelle)" }
+            ),
+            &textes.arret_de_travail,
+        ));
         // Un signalement (04 ou 05) en est-il parti ? Ce qui ne s'en lit pas refuse la DSN, qui le reporte.
         let envois = crate::obligations::ce_qui_est_parti(ctx, &engagement::imprevus::Imprevu::Arret(a.clone()))??;
         if !envois.iter().any(|e| declarations::signalement::NatureSignalement::de(e.nature_declaration).is_some()) {
@@ -501,13 +531,16 @@ fn imprevus_declares(
         if !de_l_etablissement(fiche, nic, &engagement::imprevus::fiche_du_salarie(ctx, s)?)? {
             continue;
         }
-        avis.push(info(format!("Suspension déclarée dans la DSN : {}, motif {}, du {} au {}.", s.salarie, s.motif, s.debut.jj_mm_aaaa(), s.fin.jj_mm_aaaa())));
+        avis.avis(&Avis::info(dit!("Suspension déclarée : {}, motif {}, du {} au {}.", ctx.nomme(&s.salarie), s.motif, s.debut.jj_mm_aaaa(), s.fin.jj_mm_aaaa()), &textes.suspension_du_contrat));
     }
     if non_signales > 0 {
-        avis.push(avertissement(format!(
-            "{} : le signalement d'arrêt est dû dans les cinq jours, la DSN du mois ne le remplace pas (Arrêts de travail › Signaler).",
-            socle::ecran::compte(non_signales, "arrêt reporté dans la DSN, jamais signalé", "arrêts reportés dans la DSN, jamais signalés")
-        )));
+        avis.avis(
+            &Avis::avertir(
+                dit!("{} : le signalement se fait dans les cinq jours, et la DSN ne le remplace pas.", socle::ecran::compte(non_signales, "arrêt jamais signalé", "arrêts jamais signalés")),
+                &textes.delai_d_un_signalement,
+            )
+            .en_detail(detail!("Arrêts de travail › Signaler.")),
+        );
     }
     Ok(avis)
 }
@@ -516,39 +549,41 @@ fn imprevus_declares(
 /// jusqu'à 1 mois à l'avance et 3 mois en retard » (cahier technique DSN 2026.1, § 1.4.2,
 /// `atelier/reference/norme-dsn/texte/chapitre-1-la-norme.txt` ; `Echeance::fenetre`). Avant, le jour ou elle commence a se
 /// deposer ; apres, jusqu'a quand elle se deposait. `None` : elle est dans sa fenetre.
-fn hors_de_sa_fenetre(ctx: &Contexte, mois: Mois) -> R<Option<String>> {
+fn hors_de_sa_fenetre(ctx: &Contexte, mois: Mois) -> R<Option<Avis>> {
     use declarations::echeance_dsn::FenetreDeDepot;
     let echeance = declarations::echeance_dsn::de_la_compagnie(ctx, mois)?;
-    let la_dsn = format!("La DSN {}", socle::texte::de(&mois.libelle(Graphie::Accentuee)));
-    Ok(match echeance.fenetre(&ctx.aujourdhui)? {
-        FenetreDeDepot::Ouverte | FenetreDeDepot::EnRetard => None,
-        FenetreDeDepot::PasEncore => Some(format!("{} se dépose à partir du {} : au plus un mois à l'avance (cahier technique DSN 2026.1, § 1.4.2).", la_dsn, echeance.premier_depot()?.jj_mm_aaaa())),
-        FenetreDeDepot::Fermee => Some(format!("{} se déposait jusqu'au {} : au plus trois mois en retard (cahier technique DSN 2026.1, § 1.4.2).", la_dsn, echeance.dernier_depot()?.jj_mm_aaaa())),
-    })
+    let du_mois = socle::texte::de(&mois.libelle(Graphie::Accentuee));
+    let phrase = match echeance.fenetre(&ctx.aujourdhui)? {
+        FenetreDeDepot::Ouverte | FenetreDeDepot::EnRetard => return Ok(None),
+        FenetreDeDepot::PasEncore => dit!("La DSN {} se dépose à partir du {} : au plus un mois à l'avance.", du_mois, echeance.premier_depot()?.jj_mm_aaaa()),
+        FenetreDeDepot::Fermee => dit!("La DSN {} se déposait jusqu'au {} : au plus trois mois en retard.", du_mois, echeance.dernier_depot()?.jj_mm_aaaa()),
+    };
+    Ok(Some(Avis::avertir(phrase, &droit::avis::textes()?.depot_de_la_dsn)))
 }
 
 /// CE QUE LA DSN DU MOIS `mois` A D'ANORMAL, QUEL QU'EN SOIT LE FICHIER : hors de sa fenetre, l'exercice clos, des paies de
 /// l'ancien logiciel, personne a declarer. Sa boite le dit avant l'envoi (`fabriquer_dsn`), son depot reel le demande
 /// (`depot_acte::demander_si_anormal`), et l'horloge des fictives s'y arrete.
-pub(crate) fn avis_du_depot(ctx: &Contexte, mois: Mois) -> R<Vec<(Anormal, String)>> {
+pub(crate) fn avis_du_depot(ctx: &Contexte, mois: Mois) -> R<Vec<(Anormal, Avis)>> {
+    let textes = droit::avis::textes()?;
     let du_mois = socle::texte::de(&mois.libelle(Graphie::Accentuee));
-    let mut avis: Vec<_> = hors_de_sa_fenetre(ctx, mois)?.into_iter().map(|phrase| (Anormal::HorsDeSaFenetre, phrase)).collect();
+    let mut avis: Vec<_> = hors_de_sa_fenetre(ctx, mois)?.into_iter().map(|a| (Anormal::HorsDeSaFenetre, a)).collect();
     if let Some(clos) = crate::rappels::exercice_clos(ctx, mois.annee())? {
         avis.push((
             Anormal::ExerciceClos,
-            format!(
-                "Vous avez clôturé l'exercice {} le {} : ce qui change maintenant n'est pas dans l'export comptable de la clôture. Conseil du logiciel : rouvrez-le d'abord (« Rouvrir l'exercice », sous les engagements du mois).",
-                mois.annee(),
-                clos.le.jour_de_paris().jj_mm_aaaa()
-            ),
+            Avis::avertir(
+                dit!("L'exercice {} est clôturé depuis le {} : ce qui change maintenant manque à son export comptable.", mois.annee(), clos.le.jour_de_paris().jj_mm_aaaa()),
+                &textes.cloture_d_un_exercice,
+            )
+            .en_detail(detail!("Pour le corriger : « Rouvrir l'exercice », sous les engagements du mois.")),
         ));
     }
     if engagement::importe::un_verse_en(&ctx.lu, mois)? {
         avis.push((
             Anormal::AncienLogiciel,
-            format!(
-                "Des paies {} viennent de votre ancien logiciel, et cette DSN ne les déclare pas. Si sa DSN est partie, importez-la : un mois n'en a qu'une (cahier technique DSN 2026.1, § 1.4.3.2).",
-                du_mois
+            Avis::avertir(
+                dit!("Des paies {} viennent de votre ancien logiciel, et cette DSN ne les déclare pas. Si la sienne est partie, importez-la.", du_mois),
+                &textes.une_dsn_par_mois,
             ),
         ));
     }
@@ -556,7 +591,8 @@ pub(crate) fn avis_du_depot(ctx: &Contexte, mois: Mois) -> R<Vec<(Anormal, Strin
     if !valides.is_empty() && !valides.contains(&true) {
         avis.push((
             Anormal::Personne,
-            format!("Aucun engagement {} n'est validé : cette DSN ne déclare personne. Conseil du logiciel : validez-les d'abord (« Valider l'engagement »).", du_mois),
+            Avis::avertir(dit!("Aucun engagement {} n'est validé : cette DSN ne déclare personne.", du_mois), &textes.dsn_sans_salarie)
+                .en_detail(detail!("Pour les déclarer : « Valider l'engagement », puis la DSN se refait.")),
         ));
     }
     Ok(avis)
@@ -582,22 +618,31 @@ pub(crate) fn avis_du_depot(ctx: &Contexte, mois: Mois) -> R<Vec<(Anormal, Strin
 pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: Mois, qui: &str, pour: DsnPour) -> R<DsnFabriquee> {
     let mois = le_mois;
     import::mois::refuser_la_dsn_de_l_ancien_logiciel(ctx, mois)?;
-    let mut avertissements: Vec<Avis> = avis_du_depot(ctx, mois)?.into_iter().map(|(_, phrase)| avertissement(phrase)).collect();
-    if let engagement::taxe_apprentissage::TaxeDuMois::PasEtablie(phrase) = engagement::taxe_apprentissage::MoisExoneresDeTaxe::nouveau(ctx).taxe(mois)? {
-        avertissements.push(avertissement(phrase));
+    let textes = droit::avis::textes()?;
+    let mut du_mois = CeQuiSeDit::default();
+    for (_, a) in avis_du_depot(ctx, mois)? {
+        du_mois.avis(&a);
+    }
+    if let engagement::taxe_apprentissage::TaxeDuMois::PasEtablie(a) = engagement::taxe_apprentissage::MoisExoneresDeTaxe::nouveau(ctx).taxe(mois)? {
+        du_mois.avis(&a);
     }
     // Un envoi que le journal ne dit plus est peut-etre celui de cette DSN.
-    avertissements.extend(envois::journal::lu(&ctx.racine)?.abime_dit().map(avertissement));
+    if let Some(abime) = envois::journal::lu(&ctx.racine)?.abime_dit() {
+        du_mois.constat(abime);
+    }
 
     // RIEN NE PART D'UN ENGAGEMENT EN SAISIE : la DSN declare les engagements valides du mois (aucun : `avis_du_depot`).
     let valides = engagement::etats::valides_du_mois(ctx, le_mois)?;
     let en_saisie = valides.iter().filter(|v| !**v).count();
     if en_saisie > 0 && en_saisie < valides.len() {
-        avertissements.push(avertissement(format!(
-            "{} {} encore en saisie, que la DSN ne déclare pas. Une fois tout validé, la DSN se refait.",
-            socle::ecran::compte(en_saisie, "engagement", "engagements"),
-            socle::texte::de(&mois.libelle(Graphie::Accentuee))
-        )));
+        du_mois.avis(&Avis::avertir(
+            dit!(
+                "{} {} encore en saisie, hors de cette DSN. Une fois tout validé, elle se refait.",
+                socle::ecran::compte(en_saisie, "engagement", "engagements"),
+                socle::texte::de(&mois.libelle(Graphie::Accentuee))
+            ),
+            &textes.dsn_a_l_image_de_la_paie,
+        ));
     }
     let fiche = ctx.entreprise_du_mois(mois);
     let principal = fiche.nic_principal();
@@ -629,7 +674,7 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
     // dit la meme chose se reprend, son test avec lui.
     if pour == DsnPour::DepotReel {
         if let Some(fichiers) = testees(ctx, &m, le_mois, &sorties_du_mois, &formes)? {
-            return Ok(DsnFabriquee { fichiers: fichiers.into_iter().map(|f| (f, Vec::new())).collect(), avertissements: Vec::new() });
+            return Ok(DsnFabriquee { fichiers: fichiers.into_iter().map(|f| (f, CeQuiSeDit::default())).collect(), du_mois: CeQuiSeDit::default() });
         }
     }
     // LES BULLETINS AVANT LA DSN, a son depot : ils ecrivent la paie du mois, dans le brouillon du geste, pose une fois la
@@ -645,33 +690,25 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     let lu = Lu::du_mois(ctx, compagnie, mois)?;
     let paies = &lu.paies;
-    avertissements.extend(lu.de_cote.iter().cloned().map(avertissement));
-    avertissements.extend(sans_taux_recu(ctx, paies.iter())?.into_iter().map(avertissement));
-    avertissements.extend(crate::mois::archives_employees(&paies)?.into_iter().map(avertissement));
+    lu.de_cote.iter().for_each(|phrase| du_mois.constat(phrase.clone()));
+    sans_taux_recu(ctx, paies.iter())?.iter().for_each(|a| du_mois.avis(a));
+    crate::mois::archives_employees(paies)?.into_iter().for_each(|phrase| du_mois.constat(phrase));
     for p in paies {
-        avertissements.extend(p.avertissements.iter().cloned());
+        let qui = crate::nom_a_l_ecran(&p.salarie, &p.salarie.id);
+        p.avertissements.iter().for_each(|a| du_mois.avis_de(&qui, a));
     }
     for p in paies {
+        let qui = crate::nom_a_l_ecran(&p.salarie, &p.salarie.id);
         if p.sans_paie() {
             let contrat = engagement::numeros::numero_dit(p.engagement.numero.as_ref(), "contrat ", "", "un contrat sans numéro");
-            avertissements.push(info(format!(
-                "{} : {} en cours, aucun cachet en {} : la DSN porte le contrat avec un versement à zéro.",
-                crate::nom_a_l_ecran(&p.salarie, &p.salarie.id),
-                contrat,
-                mois.libelle(Graphie::Accentuee)
-            )));
+            du_mois.avis_de(
+                &qui,
+                &Avis::info(dit!("{} en cours, aucun cachet en {} : la DSN le déclare avec un versement à zéro.", contrat, mois.libelle(Graphie::Accentuee)), &textes.contrat_sans_versement),
+            );
         }
         // Le dernier mois d'un contrat paye au mois : la fin du contrat se signale apres cette DSN, un geste a faire.
         if let Some(a_faire) = p.engagement.fin_de_contrat_a_faire()? {
-            let fin = p.engagement.contrat().fin().ok_or_else(|| socle::echec::refus("fin"))?;
-            avertissements.push(info(format!(
-                "{} : {}{}, dernier mois (fin le {}) : {}.",
-                crate::nom_a_l_ecran(&p.salarie, &p.salarie.id),
-                p.engagement.nat()?.libelle,
-                engagement::numeros::numero_dit(p.engagement.numero.as_ref(), " (n° ", ")", ""),
-                fin.jj_mm_aaaa(),
-                a_faire
-            )));
+            du_mois.avis_de(&qui, &a_faire);
         }
     }
 
@@ -685,26 +722,24 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
     // mois (`fabriquer_documents` : le rectificatif d'un bulletin parti, ou le bulletin d'une paie qui n'est jamais
     // partie). Une correction a zero (la paie d'apres est `sans_paie`) n'a pas de bulletin : le net deja verse se retient.
     for (r, ligne) in regs.iter().zip(regularisations::resume_regularisations(ctx, &regs)?) {
-        let suite = if r.apres.sans_paie() {
-            " La paie est retirée : le net déjà versé se retient, et le salarié doit en être prévenu par écrit."
-        } else {
-            ""
-        };
-        avertissements.push(info(format!("Régularisation portée par la DSN : {}.{}", ligne, suite)));
+        du_mois.avis(&Avis::info(dit!("Régularisation : {}.", ligne), &textes.annule_et_remplace));
+        if r.apres.sans_paie() {
+            du_mois.avis_de(
+                &crate::nom_a_l_ecran(&r.apres.salarie, &r.apres.salarie.id),
+                &Avis::info(dit!("sa paie est retirée. Le net déjà versé se retient ; prévenez le salarié par écrit."), &textes.somme_versee_a_tort),
+            );
+        }
     }
     if paies.is_empty() && regs.is_empty() {
-        avertissements.push(info(format!(
-            "Aucun salarié en {} : la DSN part quand même, sans individu (envoi néant) : une DSN est due chaque mois.",
-            mois.libelle(Graphie::Accentuee)
-        )));
+        du_mois.avis(&Avis::info(dit!("Aucun salarié en {} : une DSN « néant » part quand même.", mois.libelle(Graphie::Accentuee)), &textes.dsn_sans_salarie));
     }
     // LA DECLARATION OETH D'AVRIL : elle ajoute au bordereau Urssaf une contribution (CTP 730 ou 740).
     if let Some(doeth) = declarations::oeth::declaration(ctx, mois)? {
-        avertissements.push(info(format!("{} Le bordereau Urssaf du mois en porte {}.", doeth.resume(), socle::texte::euros(doeth.a_verser()))));
+        du_mois.avis(&doeth.avis()?);
     }
     // LA CONTRIBUTION SUPPLEMENTAIRE A L'APPRENTISSAGE DE MARS : le bloc 82 (079 ou 080) et le CTP 998 (`csa`).
     if let Some(c) = declarations::csa::declaration(ctx, compagnie, mois, &departs)? {
-        avertissements.push(info(c.resume()));
+        du_mois.avis(&c.avis()?);
     }
     // LES SUSPENSIONS (bloc 65) : chacune se declare entiere dans la DSN de chaque mois qu'elle traverse, et dans celle qui
     // la reporte quand elle a ete saisie apres le depart de celles de ses mois (`dsn::suspensions_reportees`).
@@ -720,7 +755,7 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
     // sans salarie ce mois-ci depose quand meme la sienne, sans individu : une DSN est due chaque mois, par SIRET.
     let mut a_ecrire: Vec<(PathBuf, declarations::dsn::Fabriquee, Vec<envois::journal::Version>, bool)> = Vec::new();
     let mut reprises: Vec<(PathBuf, Vec<envois::journal::Version>, declarations::dsn_ecrite::TraceDeLaDsn)> = Vec::new();
-    let mut fichiers: Vec<(PathBuf, Vec<Avis>)> = Vec::new();
+    let mut fichiers: Vec<(PathBuf, CeQuiSeDit)> = Vec::new();
     for (n, type_dsn, ordre, nom) in formes {
         // Ce que la DSN de cet etablissement declare des imprevus : ses arrets reportes, ses suspensions.
         let mut siens = imprevus_declares(ctx, &nomenclature, &lu.arrets, &suspensions, &fiche, n.as_ref())?;
@@ -728,13 +763,18 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         if type_dsn.remplace() {
             remplacee_versait_pas = remplacee_versait_pas_de(ctx, compagnie, &mut m, mois, n.as_ref())?;
             // L'annule-et-remplace est celui de la DSN de cet etablissement : il se dit avec elle seule.
-            siens.push(info(format!(
-                "La DSN {} est déjà partie : celle-ci est un ANNULE-ET-REMPLACE intégral (ordre {}). Elle remplace la précédente, ordres de télépaiement compris, et s'envoie au plus tard le {} à minuit.",
-                socle::texte::de(&mois.libelle(Graphie::Accentuee)),
-                ordre,
-                m.limite(le_mois)?.jj_mm_aaaa()
-            )));
-            siens.extend(m.hors_delai(le_mois)?.map(avertissement));
+            siens.avis(&Avis::info(
+                dit!(
+                    "La DSN {} est déjà partie : celle-ci la remplace en entier (ordre {}), paiements compris. À envoyer au plus tard le {} à minuit.",
+                    socle::texte::de(&mois.libelle(Graphie::Accentuee)),
+                    ordre,
+                    m.limite(le_mois)?.jj_mm_aaaa()
+                ),
+                &textes.annule_et_remplace,
+            ));
+            if let Some(a) = m.hors_delai(le_mois)? {
+                siens.avis(&a);
+            }
         }
         let f_dsn = sortie.join(&nom);
         // LE FICHIER DEJA ECRIT QUI DIT LA MEME CHOSE se reprend (`refabriquer`) : meme declaration, au jour ou il a ete
@@ -783,11 +823,11 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
     }
     // Ce que la fabrication des bulletins a dit, et que la DSN ne dit pas deja.
     for a in des_bulletins {
-        if !avertissements.iter().any(|x| x.texte == a) {
-            avertissements.push(avertissement(a));
+        if !du_mois.a_regarder.contains(&a) {
+            du_mois.a_regarder.push(a);
         }
     }
-    Ok(DsnFabriquee { fichiers, avertissements })
+    Ok(DsnFabriquee { fichiers, du_mois })
     })?;
     if let Some(b) = brouillon {
         b.ecrire()?;
@@ -834,7 +874,7 @@ pub(crate) struct DocumentsFabriques {
     /// `(cle du salarie, numero du contrat, numero de bulletin, premier et dernier N CE)` : ce qui s'ecrit dans les paies au
     /// depart.
     a_poser: Vec<(IdSalarie, NumeroContrat, Option<NumeroDeBulletin>, Option<(NumeroDeCertificat, NumeroDeCertificat)>)>,
-    pub(crate) avertissements: Vec<String>,
+    pub(crate) avertissements: Vec<AvisVu>,
 }
 
 impl DocumentsFabriques {
@@ -1029,7 +1069,7 @@ pub(crate) fn versions_portees(ctx: &Contexte, regs: &[Reg], nic: &Nic) -> R<Vec
 /// dont une page du mois, telle qu'elle est ecrite, attend son bulletin (`engagement::etats::bulletins_du_mois`, sans
 /// rien calculer). Ils se fabriquent par `fabriquer_documents`, dans le brouillon du geste ; la DSN se fabrique
 /// ensuite depuis les paies ecrites. Rend les avertissements de leur fabrication.
-fn fabriquer_les_bulletins_qui_manquent(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, qui: &str) -> R<Vec<String>> {
+fn fabriquer_les_bulletins_qui_manquent(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, qui: &str) -> R<Vec<AvisVu>> {
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     let cles = engagement::etats::bulletins_du_mois(ctx, compagnie, mois, &departs)?.manquent;
     if cles.is_empty() {
@@ -1089,7 +1129,7 @@ pub(crate) fn fabriquer_documents(ctx: &Contexte, compagnie: &VariablesDeLaCompa
         }
         return Ok(faits);
     }
-    faits.avertissements.extend(sans_taux_recu(ctx, paies.iter().filter(|p| cles.contains(&p.salarie.id)))?);
+    faits.avertissements.extend(sans_taux_recu(ctx, paies.iter().filter(|p| cles.contains(&p.salarie.id)))?.iter().map(AvisVu::de));
     let ecrits = engagement::etats::numeros_des_documents(ctx, mois, &departs, &garder)?;
     let an = mois.annee();
     let etiq = mois.etiquette();
@@ -1138,7 +1178,7 @@ pub(crate) fn fabriquer_documents(ctx: &Contexte, compagnie: &VariablesDeLaCompa
     // LES CERTIFICATS CONGES SPECTACLES : un par contrat qui finit ce mois-ci, numerotes dans la sequence continue, dans
     // l'ordre ou les documents partent, salarie par salarie, comme les bulletins.
     let (mut pour_cs, avert_cs) = crate::dossier_salarie::certificats_dus(ctx, &paies)?;
-    faits.avertissements.extend(avert_cs);
+    faits.avertissements.extend(avert_cs.into_iter().map(AvisVu::constat));
     // Dans l'ordre des salaries demandes ; un salarie qu'ils ne nomment pas vient apres eux.
     pour_cs.sort_by_key(|(cle, _, _)| (cles.iter().position(|c| c == cle).is_none(), cles.iter().position(|c| c == cle)));
     let mut prochain_ce: Option<NumeroDeCertificat> = None;
@@ -1160,10 +1200,10 @@ pub(crate) fn fabriquer_documents(ctx: &Contexte, compagnie: &VariablesDeLaCompa
                     a_poser.entry(i).or_default().1 = Some((n, dernier));
                 }
                 if ctx.fiche_de(cle)?.nir.is_none() {
-                    faits.avertissements.push(format!(
+                    faits.avertissements.push(AvisVu::constat(format!(
                         "{} : certificat Congés Spectacles émis sans numéro de sécurité sociale : Audiens ne pourra pas le rattacher.",
                         crate::nom_a_l_ecran(&paies[i].salarie, cle)
-                    ));
+                    )));
                 }
                 n
             }
@@ -2037,8 +2077,9 @@ fn refaire_les_documents(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, moi
 /// pas d'un taux calculé par l'administration fiscale [...] il est appliqué un taux proportionnel » (CGI, art. 204 H, III,
 /// 1, `atelier/reference/sources/code-general-des-impots/xml/204_H.xml` l. 126). Se dit au depot de la DSN et a la
 /// production des bulletins, pour ces paies-la seulement.
-fn sans_taux_recu<'a>(ctx: &Contexte, paies: impl Iterator<Item = &'a Paie>) -> R<Vec<String>> {
-    let mut lignes: Vec<String> = Vec::new();
+fn sans_taux_recu<'a>(ctx: &Contexte, paies: impl Iterator<Item = &'a Paie>) -> R<Vec<Avis>> {
+    let textes = droit::avis::textes()?;
+    let mut lignes: Vec<Avis> = Vec::new();
     // La paie dit le taux qu'elle a pris (`Paie::pas`, ecrit a la validation) : un autre type que « 01 » (taux transmis
     // par la DGFiP, S21.G00.50.007) est la grille.
     for p in paies.filter(|p| p.pas.as_ref().is_some_and(|v| !v.type_taux.is_some_and(droit::type_taux_pas::TypeDeTauxPas::transmis))) {
@@ -2054,10 +2095,10 @@ fn sans_taux_recu<'a>(ctx: &Contexte, paies: impl Iterator<Item = &'a Paie>) -> 
         // régulièrement appliqué les grilles de taux par défaut. Le taux personnalisé ne s'applique que pour l'avenir »
         // (BOI-IR-PAS-30-10-50, § 20, `atelier/reference/sources/bofip/BOI-IR-PAS-30-10-50-20190227.html`).
         let l = match pourquoi.first() {
-            Some(x) => format!("{}{} : sa paie prend le taux non personnalisé (CGI, art. 204 H).", x, demande),
-            None => format!(
-                "{} : le taux transmis par la DGFiP est arrivé après le départ de sa paie, qui garde le taux non personnalisé ; il vaut pour les suivantes (BOI-IR-PAS-30-10-50, § 20).",
-                ctx.nomme(&cle_de(p))
+            Some(x) => Avis::avertir(dit!("{}{} : sa paie prend le taux non personnalisé.", x, demande), &textes.taux_par_defaut),
+            None => Avis::avertir(
+                dit!("{} : son taux d'impôt est arrivé après le départ de sa paie. Il vaut pour les suivantes.", ctx.nomme(&cle_de(p))),
+                &textes.taux_recu_apres,
             ),
         };
         if !lignes.contains(&l) {

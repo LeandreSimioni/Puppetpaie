@@ -718,6 +718,9 @@ pub(crate) struct Encart {
     pub titre: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub phrase: String,
+    /// Ce que son « i » dit de plus ; aucun : la phrase suffit.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub detail: String,
     /// Les textes qu'il cite, a lire a cote de sa phrase (le passage d'une convention qu'un avis du depot nomme) ;
     /// aucun : rien a lire.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -730,7 +733,7 @@ pub(crate) struct Encart {
 
 impl Encart {
     pub(crate) fn de(etat: socle::ecran::EtatDEcran, titre: impl Into<String>, phrase: impl Into<String>) -> Encart {
-        Encart { couleur: couleur_de_l_etat(etat).into(), titre: titre.into(), phrase: phrase.into(), lire: Vec::new(), remplir: None }
+        Encart { couleur: couleur_de_l_etat(etat).into(), titre: titre.into(), phrase: phrase.into(), detail: String::new(), lire: Vec::new(), remplir: None }
     }
 
     /// Le meme encart, avec les textes qu'il cite.
@@ -742,7 +745,7 @@ impl Encart {
     /// faire, et sa case a remplir ; sans case, sa phrase seule.
     pub(crate) fn de_l_avertissement(a: &::documents::tableaux_export::AvertissementSitue) -> socle::echec::R<Encart> {
         let remplir = a.remplir.as_ref().map(fiches::CaseARemplirVue::de).transpose()?;
-        Ok(Encart { remplir, ..Encart::de(socle::ecran::EtatDEcran::AFaire, "", a.phrase.clone()) })
+        Ok(Encart { remplir, detail: a.detail.clone(), lire: a.lire.clone(), ..Encart::de(socle::ecran::EtatDEcran::AFaire, "", a.phrase.clone()) })
     }
 
     /// Le meme encart, et la case qui regle ce qu'il dit, celle que le refus `e` porte.

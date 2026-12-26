@@ -14,8 +14,10 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 
 use droit::assiette::Assiette;
+use droit::avis::Avis;
 use droit::contexte::Contexte;
 use droit::natures::NatureDeContrat;
+use droit::{detail, dit};
 use socle::echec::R;
 use socle::grandeurs::Montant;
 use socle::mois::{Graphie, Mois};
@@ -41,8 +43,8 @@ pub enum TaxeDuMois {
     Due,
     /// Sa fiche la dit non assujettie (`droit::apprentissage::taxe_apprentissage_non_due_au_mois`).
     NonAssujettie,
-    /// La compagnie forme un apprenti, et une paie du mois d'avant ne se lit pas : la taxe est comptee, et cette phrase le dit.
-    PasEtablie(String),
+    /// La compagnie forme un apprenti, et une paie du mois d'avant ne se lit pas : la taxe est comptee, et cet avis le dit.
+    PasEtablie(Avis),
 }
 
 impl<'c> MoisExoneresDeTaxe<'c> {
@@ -60,19 +62,27 @@ impl<'c> MoisExoneresDeTaxe<'c> {
             return Ok(TaxeDuMois::NonAssujettie);
         }
         let avant = mois.precedent();
-        let pas_etablie = |pourquoi: &str| {
-            TaxeDuMois::PasEtablie(format!(
-                "La taxe d'apprentissage {} est comptée : une compagnie qui forme un apprenti n'en doit pas si ses salaires {} ne dépassent pas six Smic, mais une paie de ce mois-là ne se lit pas. {}",
-                socle::texte::de(&mois.libelle(Graphie::Accentuee)),
-                socle::texte::de(&avant.libelle(Graphie::Accentuee)),
-                socle::texte::avec_son_point(pourquoi)
+        let pas_etablie = |pourquoi: &str| -> R<TaxeDuMois> {
+            Ok(TaxeDuMois::PasEtablie(
+                Avis::avertir(
+                    dit!(
+                        "La taxe d'apprentissage {} est comptée, peut-être à tort : une paie {} ne se lit pas.",
+                        socle::texte::de(&mois.libelle(Graphie::Accentuee)),
+                        socle::texte::de(&avant.libelle(Graphie::Accentuee))
+                    ),
+                    &droit::avis::textes()?.taxe_d_apprentissage_et_apprenti,
+                )
+                .en_detail(detail!(
+                    "Une compagnie qui forme un apprenti n'en doit pas quand ses salaires du mois d'avant ne dépassent pas six Smic. {}",
+                    socle::texte::avec_son_point(pourquoi)
+                )),
             ))
         };
         let d = match self.decider(avant) {
             Ok(Decision::Exoneree) => TaxeDuMois::Exoneree,
             Ok(Decision::Due) => TaxeDuMois::Due,
-            Ok(Decision::Inconnue(pourquoi)) => pas_etablie(&pourquoi),
-            Err(e) if e.dit_un_manque() => pas_etablie(&e.phrase),
+            Ok(Decision::Inconnue(pourquoi)) => pas_etablie(&pourquoi)?,
+            Err(e) if e.dit_un_manque() => pas_etablie(&e.phrase)?,
             Err(e) => return Err(e),
         };
         self.decides.borrow_mut().insert(mois, d.clone());

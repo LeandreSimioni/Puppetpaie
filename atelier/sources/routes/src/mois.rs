@@ -4977,29 +4977,44 @@ pub(crate) struct AideDeLigne {
     aide: engagement::ligne::Aide,
 }
 
-/// UN AVIS DE LA PAIE TEL QUE LA CARTE LE MONTRE (`engagement::Avis`) : sa phrase, en mots, et a cote d'elle chaque
-/// texte qu'elle renvoie a lire (`lire`), tel que l'avis l'a garde quand il s'est fabrique
+/// UN AVIS DE LA PAIE TEL QUE LA CARTE LE MONTRE (`engagement::Avis`) : sa phrase, courte, son detail (le « i »), et a
+/// cote d'elle chaque texte qu'elle renvoie a lire (`lire`), tel que l'avis l'a garde quand il s'est fabrique
 /// (`droit::source::TexteALire`, comme l'aide d'une ligne montre ses passages) : le texte d'une convention, ou chaque
 /// passage qu'elle cite. Rien ne se relit : la vue d'un avis ne refuse jamais.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub(crate) struct AvisVu {
     texte: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    detail: String,
     lire: Vec<droit::source::TexteALire>,
 }
 
 impl AvisVu {
-    /// Une phrase que la vue ajoute, sans lien.
-    pub(crate) fn phrase(texte: String) -> AvisVu {
-        AvisVu { texte, lire: Vec::new() }
+    /// UN CONSTAT : ce qu'un fichier de la compagnie dit (une fiche archivee, une paie qui ne se lit pas), un fait qu'aucun
+    /// texte ne fonde. Une regle ne se dit jamais ainsi : elle a son `Avis`.
+    pub(crate) fn constat(texte: String) -> AvisVu {
+        AvisVu { texte, detail: String::new(), lire: Vec::new() }
     }
 
     pub(crate) fn de(a: &engagement::Avis) -> AvisVu {
-        AvisVu { texte: a.texte.clone(), lire: a.liens.clone() }
+        AvisVu { texte: a.texte().to_string(), detail: a.detail().to_string(), lire: a.liens().to_vec() }
+    }
+
+    /// Le meme, parmi les avis d'autres salaries : il nomme le sien. Un avis garde d'une paie deja ecrite le nomme deja.
+    pub(crate) fn de_qui(qui: &str, a: &engagement::Avis) -> AvisVu {
+        match a.texte().starts_with(qui) {
+            true => AvisVu::de(a),
+            false => AvisVu { texte: format!("{} : {}", qui, a.texte()), ..AvisVu::de(a) },
+        }
+    }
+
+    pub(crate) fn texte(&self) -> &str {
+        &self.texte
     }
 
     /// L'avis en encart de cet etat, ses textes a lire avec lui.
     pub(crate) fn en_encart(&self, etat: socle::ecran::EtatDEcran) -> crate::Encart {
-        crate::Encart::de(etat, "", self.texte.clone()).lisant(self.lire.clone())
+        crate::Encart { detail: self.detail.clone(), ..crate::Encart::de(etat, "", self.texte.clone()) }.lisant(self.lire.clone())
     }
 }
 
@@ -5105,9 +5120,6 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, rang: RangDansLeMois, id: &Adre
         if let (Some(n), false) = (&p.numero_bulletin, e.sans_paie()) {
             t.push_str(&format!(" · bulletin {}", n));
         }
-        if let Some(a_faire) = e.fin_de_contrat_a_faire()? {
-            t.push_str(&format!(" — dernier mois : {}", a_faire));
-        }
         if e.contrat().fin().is_some() {
             let place = e.place_du_mois()?;
             let d_usage = !nat.mensuelle();
@@ -5191,8 +5203,8 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, rang: RangDansLeMois, id: &Adre
             .chain(aides_des_mentions_et_des_majorations(ctx.lu.catalogues()?, brut, data.mois)?)
             .collect(),
         montants: montants_de_la_carte(net_a_payer.au_centime(), chiffres.net_paye, chiffres.brut, chiffres.cout_employeur, engagement::viser::la_carte_se_vise(ctx.lu.catalogues()?, brut, data.mois)?),
-        avertissements: p.avertissements.iter().filter(|a| !a.info).map(AvisVu::de).collect(),
-        informations: p.avertissements.iter().filter(|a| a.info).map(AvisVu::de).collect(),
+        avertissements: p.avertissements.iter().filter(|a| !a.est_une_info()).map(AvisVu::de).collect(),
+        informations: p.avertissements.iter().chain(&e.fin_de_contrat_a_faire()?).filter(|a| a.est_une_info()).map(AvisVu::de).collect(),
         conseil: None,
         a_dire: None,
         trop_percu: Vec::new(),
@@ -5317,8 +5329,8 @@ fn vue_du_versement(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mo
         cases: Vec::new(),
         aides_de_ligne: Vec::new(),
         montants: montants_de_la_carte(net_a_payer, chiffres.net_paye, chiffres.brut, chiffres.cout_employeur, false),
-        avertissements: p.avertissements.iter().filter(|a| !a.info).map(AvisVu::de).collect(),
-        informations: p.avertissements.iter().filter(|a| a.info).map(AvisVu::de).collect(),
+        avertissements: p.avertissements.iter().filter(|a| !a.est_une_info()).map(AvisVu::de).collect(),
+        informations: p.avertissements.iter().filter(|a| a.est_une_info()).map(AvisVu::de).collect(),
         conseil: None,
         a_dire: None,
         trop_percu: Vec::new(),
@@ -5588,7 +5600,7 @@ impl PaieFermee {
             bulletin_dit: p.numero_bulletin.as_ref().map(|n| format!("bulletin {}", n)),
             net_paye: Chiffres::de(p)?.net_paye,
             chevrons: chevrons_dits(e)?,
-            a_verifier: p.avertissements.iter().any(|a| !a.info).then(|| socle::ecran::Pastille::de(socle::ecran::EtatDEcran::AFaire, "à vérifier")),
+            a_verifier: p.avertissements.iter().any(|a| !a.est_une_info()).then(|| socle::ecran::Pastille::de(socle::ecran::EtatDEcran::AFaire, "à vérifier")),
         })
     }
 }
@@ -5877,7 +5889,7 @@ fn dire_l_entree(ctx: &Contexte, mois: Mois, brut: &SaisieCarte, p: &Paie, v: &m
             qui, le, numero
         )
     };
-    v.informations.insert(0, AvisVu::phrase(phrase));
+    v.informations.insert(0, AvisVu::constat(phrase));
     let au_mois = p.engagement.nat()?.au_mois();
     if au_mois.is_some_and(|au| !declarations::demarrage::conges_repris(ctx, &au, &v.salarie.cle)) {
         let depuis = mois.premier_jour();
@@ -6066,7 +6078,7 @@ fn apercu_de(
             };
             let mut v = vue_paie(ctx, montree, i, id, vu(n), lignes)?;
             if let Some(Err(refus)) = &relue {
-                v.informations.push(AvisVu::phrase(refus.phrase.clone()));
+                v.informations.push(AvisVu::constat(refus.phrase.clone()));
             }
             Some(v)
         } else {
@@ -6086,13 +6098,13 @@ fn apercu_de(
         if let Some(v) = v {
             if !carte(n)?.est_validee() {
                 v.trop_percu = crate::trop_percu::de_la_carte_en_saisie(ctx, compagnie, &journal, mois, id(i)?, p)?;
-                v.avertissements.splice(0..0, archives_employees(std::slice::from_ref(p))?.into_iter().map(AvisVu::phrase));
+                v.avertissements.splice(0..0, archives_employees(std::slice::from_ref(p))?.into_iter().map(AvisVu::constat));
             } else {
                 v.trop_percu = crate::trop_percu::de_la_carte_validee(ctx, compagnie, &journal, mois, id(i)?, p)?;
             }
             dire_l_entree(ctx, mois, carte(n)?, p, v)?;
             if let Some(a) = a_refaire_dit(ctx, mois, id(i)?)? {
-                v.avertissements.insert(0, AvisVu::phrase(a));
+                v.avertissements.insert(0, AvisVu::constat(a));
             }
         }
     }

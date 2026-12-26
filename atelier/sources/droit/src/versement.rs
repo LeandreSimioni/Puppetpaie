@@ -38,6 +38,8 @@ use socle::date::Jour;
 use socle::mois::Mois;
 use socle::echec::R;
 
+use crate::avis::Avis;
+use crate::dit;
 use crate::fiche::{QuandDuVersement, VersementEcrit};
 use crate::natures::Nature;
 
@@ -217,26 +219,20 @@ pub fn au_plus_tard_cirque_1285(fin: &Jour) -> R<Jour> {
 /// CE QUE LES TEXTES DISENT D'UN VERSEMENT TROP TARDIF, le `verse` pour `qui`, paye au titre du mois `mois` ; `fin_cirque` :
 /// la fin du contrat a duree determinee d'un artiste de cirque en convention 1285, quand elle tombe dans ce mois. `None` :
 /// ils l'admettent. La paie se calcule au jour dit, et le dit : la personne decide.
-pub fn trop_tard(qui: &str, verse: &Jour, mois: Mois, fin_cirque: Option<&Jour>) -> R<Option<String>> {
+pub fn trop_tard(verse: &Jour, mois: Mois, fin_cirque: Option<&Jour>) -> R<Option<Avis>> {
     let limite = au_plus_tard_en_dsn(mois);
     if *verse > limite {
-        return Ok(Some(format!(
-            "{} : versé le {}, après le {}, dernier jour où la DSN de ce mois peut déclarer un versement (norme DSN, \
-             S21.G00.50.001, CCH-13).",
-            qui,
-            verse.jj_mm_aaaa(),
-            limite.jj_mm_aaaa()
+        return Ok(Some(Avis::avertir(
+            dit!("Versé le {} : la DSN de ce mois ne peut plus le déclarer après le {}.", verse.jj_mm_aaaa(), limite.jj_mm_aaaa()),
+            &crate::avis::textes()?.versement_trop_tard,
         )));
     }
     if let Some(fin) = fin_cirque {
         let limite = au_plus_tard_cirque_1285(fin)?;
         if *verse > limite {
-            return Ok(Some(format!(
-                "{} : versé le {}, après le {}. Le salaire d'un artiste de cirque en CDD se règle à la fin du contrat \
-                 ou au plus tard la première semaine du mois qui suit sa fin (CCNEAC, art. X.3.5.4).",
-                qui,
-                verse.jj_mm_aaaa(),
-                limite.jj_mm_aaaa()
+            return Ok(Some(Avis::avertir(
+                dit!("Versé le {} : votre convention veut ce salaire réglé au plus tard le {}.", verse.jj_mm_aaaa(), limite.jj_mm_aaaa()),
+                &crate::avis::textes()?.salaire_du_cirque,
             )));
         }
     }
