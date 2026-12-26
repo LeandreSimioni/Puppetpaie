@@ -9,7 +9,7 @@
     },
     {
       "est": "renvoi",
-      "question": "Un congé maternité ?",
+      "question": "Un arrêt maladie, un congé maternité ?",
       "lien": "Calculez vos indemnités",
       "vers": "maternite"
     },
@@ -254,9 +254,9 @@
     {
       "est": "maternite",
       "ancre": "maternite",
-      "titre": "Mes indemnités de maternité",
+      "titre": "Mes indemnités maladie ou maternité",
       "dit": [
-        "Ajoutez votre congé maternité avec ses dates (« Un arrêt maladie, un congé maternité… »), et déposez vos pièces de l'année d'avant : le montant par jour et le nombre de jours se calculent ici."
+        "Ajoutez l'arrêt ou le congé avec ses dates (« Un arrêt maladie, un congé maternité… »), et déposez vos pièces de l'année d'avant : le montant par jour et le nombre de jours se calculent ici."
       ],
       "voir": "le calcul"
     },

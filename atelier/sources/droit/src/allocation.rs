@@ -35,6 +35,8 @@ use socle::grandeurs::{Coefficient, Heures, HeuresParUnite, Jours, Montant, Taux
 forme_notee! {
     /// `allocation-intermittents.json`, entier.
     pub struct Allocation {
+        /// Les deux annexes que citent ses sources, ou les lire.
+        pub textes: Vec<crate::source::TexteALire>,
         pub aj_minimale: AjMinimale,
         #[serde(rename = "VIII")]
         pub viii: Formule,

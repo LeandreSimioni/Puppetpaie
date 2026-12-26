@@ -25,6 +25,7 @@ pub mod guet;
 pub mod redirection;
 pub mod releve;
 pub mod sources;
+pub mod veille;
 pub mod verifier_avant_commit;
 
 /// UN OBJET DONT L'ORDRE COMPTE (un referentiel ecrit dans l'ordre de son texte depose, un resume dans l'ordre ou il

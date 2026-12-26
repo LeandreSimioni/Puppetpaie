@@ -1,6 +1,6 @@
 //! LE VERIFICATEUR DES SOURCES : toute valeur qu'un fichier livre fonde sur un texte le cite (`droit::source`), et la citation
 //! s'y lit (atelier/AGENTS.md, « Les sources »). Pour chaque `source` du bareme livre (`logiciel/donnees/bareme.json`), des
-//! regles des permanents (`permanents-base.json`), des natures de contrat (`contrats-base.json`), de la prevoyance de branche (`prevoyance-conventionnelle-base.json`), des organismes (`organismes-base.json`), de la CASC-SVP (`casc-svp-base.json`), des clauses conventionnelles (`clauses-conventionnelles-base.json`), de la table MNATA (`mnata-base.json`), des minima conventionnels (`minima-conventionnels.json`), de l'allocation des intermittents (`allocation-intermittents.json`), de l'indemnite de maternite d'une intermittente (`maternite-intermittents.json`), de la PCS-ESE d'un niveau dit (`emplois-base.json`), des rubriques livrees (`rubriques-base.json` : le `fondement` d'une rubrique, et les sections `hors_du_contrat`, `heures_deja_comptees`, `repetitions`, `representations`) et de la banque des conseils (`conseils.json`) : le fichier est depose dans le depot, la citation s'y lit a l'identique (a la
+//! regles des permanents (`permanents-base.json`), des natures de contrat (`contrats-base.json`), de la prevoyance de branche (`prevoyance-conventionnelle-base.json`), des organismes (`organismes-base.json`), de la CASC-SVP (`casc-svp-base.json`), des clauses conventionnelles (`clauses-conventionnelles-base.json`), de la table MNATA (`mnata-base.json`), des minima conventionnels (`minima-conventionnels.json`), de l'allocation des intermittents (`allocation-intermittents.json`), des indemnites journalieres d'un intermittent (`maternite-intermittents.json`, `maladie-intermittents.json`), de la PCS-ESE d'un niveau dit (`emplois-base.json`), des rubriques livrees (`rubriques-base.json` : le `fondement` d'une rubrique, et les sections `hors_du_contrat`, `heures_deja_comptees`, `repetitions`, `representations`) et de la banque des conseils (`conseils.json`) : le fichier est depose dans le depot, la citation s'y lit a l'identique (a la
 //! casse, aux blancs, aux apostrophes et aux guillemets pres ; « […] » separe des fragments ; l'article d'un entrepot de la
 //! DILA, toutes ses versions deposees ; une version datee d'un article de code, `xml-versions/`, en vigueur l'annee du
 //! bareme qui la cite) ; les textes d'un fondement `Texte` ont un seul emetteur, une convergence en a au
@@ -255,12 +255,13 @@ fn verifier(tous: &[(String, Fondement)]) -> Vec<String> {
                 }
             }
         }
-        // L'article de Legifrance que la source situe est celui que le texte depose nomme a son titre, dans le dossier ou
+        // L'article de Legifrance que la source situe est celui que le texte depose nomme a son titre (ou dans ses balises, un XML), dans le dossier ou
         // le releve de son code se depose.
         if let Some(l) = &s.legifrance {
             let article = l.article.texte();
             let titre = format!("{} (`{}`", article, l.id.texte());
-            if !std::fs::read_to_string(&chemin).is_ok_and(|t| t.contains(&titre)) {
+            let balises = [format!("<ID>{}</ID>", l.id.texte()), format!("<NUM>{}</NUM>", article)];
+            if !std::fs::read_to_string(&chemin).is_ok_and(|t| t.contains(&titre) || balises.iter().all(|b| t.contains(b))) {
                 fautes.push(format!("{} : {} ne porte pas l'article {} sous l'identifiant {}", ou, fichier.fichier(), article, l.id.texte()));
             }
             if !fichier.fichier().starts_with(&format!("atelier/reference/sources/{}/", l.code.dossier())) {
@@ -283,7 +284,7 @@ fn verifier(tous: &[(String, Fondement)]) -> Vec<String> {
 #[test]
 fn chaque_source_est_un_texte_depose_et_sa_citation_s_y_lit() {
     let mut tous = Vec::new();
-    for nom in ["bareme.json","permanents-base.json", "contrats-base.json", "prevoyance-conventionnelle-base.json", "organismes-base.json", "casc-svp-base.json", "clauses-conventionnelles-base.json", "mnata-base.json", "minima-conventionnels.json", "ecarts-connus-base.json", "allocation-intermittents.json", "maternite-intermittents.json", "emplois-base.json", "rubriques-base.json", "feries-base.json", "messageries-base.json", "trop-percu-base.json", "contrat-d-apprentissage-base.json", "contrat-de-professionnalisation-base.json", "stage-base.json", "service-civique-base.json"] {
+    for nom in ["bareme.json","permanents-base.json", "contrats-base.json", "prevoyance-conventionnelle-base.json", "organismes-base.json", "casc-svp-base.json", "clauses-conventionnelles-base.json", "mnata-base.json", "minima-conventionnels.json", "ecarts-connus-base.json", "allocation-intermittents.json", "maternite-intermittents.json", "maladie-intermittents.json", "emplois-base.json", "rubriques-base.json", "feries-base.json", "messageries-base.json", "trop-percu-base.json", "contrat-d-apprentissage-base.json", "contrat-de-professionnalisation-base.json", "stage-base.json", "service-civique-base.json"] {
         fondements(&lu(nom), nom, &mut tous);
     }
     let banque = lu("conseils.json");

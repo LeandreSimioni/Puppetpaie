@@ -47,6 +47,8 @@ pub struct Manifeste {
     _note: String,
     pub sources: EnOrdre<Source>,
     pub conventions_a_relever: EnOrdre<ARelever>,
+    /// Comment se surveille chaque autre texte cite, par son chemin sous `atelier/reference/` (`veille`).
+    pub textes_cites: EnOrdre<crate::veille::Suivi>,
 }
 
 /// Une source : ce qu'elle est, ou elle est, sa copie et son condensat, comment elle se verifie, ce qu'elle nourrit.

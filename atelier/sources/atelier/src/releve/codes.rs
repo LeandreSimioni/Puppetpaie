@@ -1,4 +1,4 @@
-//! `moteur-atelier releve-codes moissonner|rapport|comparer <sources> [code] [--reconstruire]` : les articles de loi dont la paie a
+//! `moteur-atelier releve-codes moissonner|rapport|comparer|verifier <sources> [code] [--reconstruire]` : les articles de loi dont la paie a
 //! besoin, releves chez la DILA. Un outil de l'atelier : `<sources>` est `atelier/reference/sources` du depot.
 //!
 //! POURQUOI. Legifrance refuse les robots (403) : un releve A LA MAIN, article par article,
@@ -67,8 +67,10 @@ use crate::EnOrdre;
 use socle::date::Jour;
 
 mod difflib;
+mod sonnerie;
 pub mod textes;
 
+pub use sonnerie::valeurs;
 pub use textes::{Domaine, Texte, TEXTES};
 
 use socle::echec::{Echec, R};
@@ -93,12 +95,14 @@ pub const ENTREPOT: &str = "legi-entrepot";
 const USAGE: &str = "usage : moteur-atelier releve-codes moissonner <sources> [--reconstruire]
        moteur-atelier releve-codes rapport <sources> [code]
        moteur-atelier releve-codes comparer <sources>
+       moteur-atelier releve-codes verifier <sources>
 
 Les articles de loi dont la paie a besoin, releves dans la base LEGI de la DILA (open data). <sources> est le dossier des
 sources du depot (atelier/reference/sources) ; chaque texte y ecrit dans le sien. `moissonner` tient `legi-entrepot/` a
 jour (seules les livraisons nouvelles se telechargent ; `--reconstruire` refait defiler l'archive globale, 1,1 Go) puis
 ecrit `releve.json` et `xml/` ; `rapport` ecrit `articles-<date>.md` ; `comparer` relit chaque article change contre sa
-version d'avant, dans l'archive globale.";
+version d'avant, dans l'archive globale ; `verifier`, chaque semaine (`.github/workflows/lois.yml`), n'ecrit rien et finit en
+echec si un article releve a change depuis, avec chaque valeur, calcul ou page qui le cite.";
 
 /// UN ARTICLE DE LOI, tel que l'entrepot le garde (une ligne de `articles.jsonl.gz`) : sa cle (texte, numero), son
 /// identifiant de version, le jour depuis lequel elle vaut (quand le XML le dit), si elle est en vigueur, et son XML ;
@@ -136,6 +140,10 @@ pub struct VersionLegi {
 fn garder_la_version(articles: &mut EnOrdre<ArticleLegi>, k: &str, v: VersionLegi, remplacer: bool) {
     let Some((_, a)) = articles.0.iter_mut().find(|(c, _)| c == k) else { return };
     if a.id == v.id {
+        // Une livraison qui l'abroge redit la version tenue, avec sa fin (`<DATE_FIN>`).
+        if remplacer {
+            a.xml = v.xml;
+        }
         return;
     }
     let versions = a.versions.get_or_insert_with(Vec::new);
@@ -303,7 +311,7 @@ fn tous() -> &'static HashMap<&'static str, HashSet<&'static str>> {
     T.get_or_init(|| TEXTES.iter().map(|t| (t.cle, t.domaines.iter().flat_map(|d| d.numeros.iter().copied()).collect())).collect())
 }
 
-fn voulu(texte: &str, num: &str) -> bool {
+pub fn voulu(texte: &str, num: &str) -> bool {
     tous().get(texte).is_some_and(|n| n.contains(num))
 }
 
@@ -351,6 +359,38 @@ fn jour_du_xml(xml: &str, re: &Regex, balise: &str, ou: &str) -> R<Option<Jour>>
 
 // ------------------------------------------------------------------ la ligne de commande
 
+/// LA VERIFICATION DE LA SEMAINE : les articles de loi (`sonnerie`), puis les autres textes cites (`veille`) ; l'une qui
+/// sonne n'arrete pas l'autre.
+fn tout_verifier(racine: &Path, aujourdhui: &Jour) -> R<()> {
+    let depot = racine.join("../../..");
+    let lois = sonnerie::verifier(racine, &dila::Reseau, aujourdhui);
+    // Un serveur qui rate une fois se relit deux fois.
+    let lire = |u: &socle::adresse::Url| {
+        let mut essai = 1;
+        loop {
+            match crate::sources::telecharger(u, 60) {
+                Err(_) if essai < 3 => essai += 1,
+                r => return r.map(|(o, _)| o),
+            }
+        }
+    };
+    let textes = crate::sources::manifeste(&depot.join("logiciel/donnees")).and_then(|m| crate::veille::verifier(&depot, &m, aujourdhui, &lire));
+    let dits: Vec<Echec> = [lois, textes]
+        .into_iter()
+        .filter_map(|r| match r {
+            Ok(dit) => {
+                dire(&dit);
+                None
+            }
+            Err(e) => Some(e),
+        })
+        .collect();
+    if dits.is_empty() {
+        return Ok(());
+    }
+    Err(refus!("{}", dits.iter().map(|e| e.en_lignes().to_string()).collect::<Vec<_>>().join("\n\n")))
+}
+
 /// `moteur-atelier releve-codes ...` : rend le code de sortie.
 pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
     use std::process::ExitCode;
@@ -371,6 +411,7 @@ pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
         "moissonner" => moissonner(racine, args.iter().any(|a| a == "--reconstruire"), &dila::Reseau, &aujourdhui),
         "rapport" => rapport(racine, args.get(2).map(String::as_str), &aujourdhui),
         "comparer" => comparer(racine, &dila::Reseau, &aujourdhui),
+        "verifier" => tout_verifier(racine, &aujourdhui),
         v => {
             eprintln!("Verbe inconnu : {}\n\n{}", v, USAGE);
             return ExitCode::from(2);

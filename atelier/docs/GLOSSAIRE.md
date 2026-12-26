@@ -273,6 +273,11 @@ lisent au-dessus du type, dans le code.
 | numéro d'un article de code | `ArticleDeCode` | `droit/src/dila.rs` |
 | code de loi dont une source cite un article, sous le nom de l'entrepôt LEGI | `CodeDeLoi` | `droit/src/dila.rs` |
 | livraison de la DILA | `LivraisonDila` | `atelier/src/releve/entrepot_dila.rs` |
+| taux qui rend un salaire net pour une indemnité journalière (accident du travail, maternité) | `TauxForfaitaire` | `droit/src/permanents.rs` |
+| ce qui arrive à un article de loi relevé : il change, se corrige, s'abroge | `SortDUnArticle` | `atelier/src/releve/codes/sonnerie.rs` |
+| comment un texte cité se surveille : relu en ligne, à relire, figé, suivi avec la loi ou la convention | `Suivi` | `atelier/src/veille.rs` |
+| phrase d'un texte déposé, et la valeur qu'elle fonde | `Citee` | `atelier/src/veille.rs` |
+| ce qui fonde les réponses d'une page du site écrite à la main | `TextesDUnePage`, `TextesDUneQuestion` | `atelier/src/veille.rs` |
 | trou dans les livraisons de LEGI | `TrouAvantLesServies` | `atelier/src/releve/codes.rs` |
 | état d'un texte de la DILA | `EtatDuTexteDila` | `droit/src/dila.rs` |
 | type d'une capture | `TypeDeCapture` | `compagnie/src/problemes.rs` |
@@ -996,7 +1001,12 @@ lisent au-dessus du type, dans le code.
 | ce que coûte le travail à l'employeur, tel que l'écran de `droits-des-pieces` le dit sous « Avancé » | `CoutDuTravailDit`, `PointDuCout` | `routes/src/accueil/droits_des_pieces.rs` |
 | table livrée de l'indemnité de maternité d'une intermittente, entière | `Maternite` | `droit/src/maternite.rs` |
 | indemnité de maternité d'une intermittente, estimée pour un congé | `IndemniteDeMaternite` | `droit/src/maternite.rs` |
-| « Mes indemnités de maternité », tel que l'écran de `droits-des-pieces` le dit, toujours, avant « Avancé » | `MaterniteDite` | `routes/src/accueil/droits_des_pieces.rs` |
+| les jours qui divisent le gain d'une indemnité journalière, maladie ou maternité | `JoursDuGain` | `droit/src/maternite.rs` |
+| bornes livrées de l'indemnité de maladie d'un intermittent | `Maladie` | `droit/src/maladie.rs` |
+| indemnité de maladie d'un intermittent, estimée pour un arrêt : son gain, les jours payés et ce qui les borne | `IndemniteDeMaladie`, `GainDeMaladie`, `JoursDeLArret`, `BorneDesJours` | `droit/src/maladie.rs` |
+| « Mes indemnités maladie ou maternité », tel que l'écran de `droits-des-pieces` le dit, toujours, avant « Avancé » | `IndemnitesDites` | `routes/src/accueil/droits_des_pieces.rs` |
+| les textes d'un calcul de la page des droits, sous lui | `TextesDuCalcul` | `routes/src/accueil/droits_des_pieces.rs` |
+| jusqu'où remontent les paies que lisent les indemnités | `PaiesDesIndemnites` | `routes/src/accueil/droits_des_pieces.rs` |
 | contrat prévu d'un intermittent, saisi pour un prévisionnel | `LignePrevue` | `routes/src/accueil/droits_des_pieces.rs` |
 | fin d'une ligne prévue ou d'une paie dite par vous tapée sans année, telle que `droits-des-pieces` la complète | `DateCompletee` | `routes/src/accueil/droits_des_pieces.rs` |
 | date de début du contrat d'une paie des pièces, que `droits-des-pieces` demande quand le plafond de la paie ne se connaît pas | `DebutDUnContrat` | `routes/src/accueil/droits_des_pieces.rs` |

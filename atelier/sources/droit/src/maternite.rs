@@ -20,7 +20,7 @@
 use std::sync::{Arc, OnceLock};
 
 use crate::cumul::{Declare, NatureDeLaPeriode, PeriodeIndemnisee};
-use crate::source::forme_notee;
+use crate::source::{forme_notee, Fondement};
 use socle::date::{Duree, Jour, Periode};
 use socle::echec::R;
 use socle::grandeurs::{Cachets, Heures, HeuresParUnite, Jours, Montant, MontantUnitaire, Taux};
@@ -175,9 +175,9 @@ pub struct MinimumRetenu {
 }
 
 /// LE GAIN JOURNALIER ET L'INDEMNITE : la periode de reference, le plafond du mois, les paies et ce qui en compte, les
-/// paies sans brut (qui ne comptent pas), le total, le taux forfaitaire et le total diminue, les jours retires du
-/// diviseur, le diviseur, le gain par jour, le maximum, le minimum (aucun : le minimum de la pension n'est pas livre
-/// pour la date), et l'indemnite par jour, au centime. `diviseur` nul ou negatif : rien ne se divise (`par_jour` vide).
+/// paies sans brut (qui ne comptent pas), le total, le taux forfaitaire et le total diminue, les jours qui le divisent
+/// (`JoursDuGain`), le gain par jour (vide : aucun jour ne divise), le maximum, le minimum (aucun : le minimum de la
+/// pension n'est pas livre pour la date), et l'indemnite par jour, au centime.
 #[derive(Debug, Clone)]
 pub struct GainJournalier {
     pub reference: Periode,
@@ -187,20 +187,27 @@ pub struct GainJournalier {
     pub total: Montant,
     pub abattement: Taux,
     pub diminue: Montant,
-    pub jours_france_travail: Jours,
-    pub jours_securite_sociale: Jours,
-    /// Les periodes de maladie, d'affection de longue duree, d'accident du travail ou d'arret pendant un contrat qui
-    /// touchent la reference : leurs jours indemnises ne se lisent pas de leurs dates (le delai de carence, R. 323-1).
-    pub periodes_non_comptees: usize,
-    /// Les jours de l'annee du diviseur, avant d'en retirer (365).
-    pub jours_de_l_annee: Jours,
-    pub diviseur: Jours,
+    pub jours: JoursDuGain,
     /// Les plafonds mensuels du maximum (douze).
     pub plafonds_du_maximum: usize,
     pub par_jour: Option<MontantUnitaire>,
     pub maximum: MontantUnitaire,
     pub minimum: Option<MinimumRetenu>,
     pub indemnite: Option<MontantUnitaire>,
+}
+
+/// LES JOURS QUI DIVISENT LE GAIN d'une indemnite journaliere, maladie ou maternite (R. 323-4, 3° ; R. 323-8 ; la circulaire
+/// de 2017) : ceux de l'annee (365), ceux qu'on en retire (payes par France Travail, indemnises par la Securite sociale) et
+/// ce qui reste, `diviseur` (nul ou negatif : rien ne se divise).
+#[derive(Debug, Clone, Copy)]
+pub struct JoursDuGain {
+    pub annee: Jours,
+    pub france_travail: Jours,
+    pub securite_sociale: Jours,
+    /// Les periodes de maladie, d'affection de longue duree, d'accident du travail ou d'arret pendant un contrat qui
+    /// touchent la reference : leurs jours indemnises ne se lisent pas de leurs dates (le delai de carence, R. 323-1).
+    pub periodes_non_comptees: usize,
+    pub diviseur: Jours,
 }
 
 /// CE QUE LE CALCUL DIT, pour un conge qui commence `debut` : les conditions d'ouverture, dans l'ordre ou elles se
@@ -229,16 +236,35 @@ impl IndemniteDeMaternite {
     }
 }
 
-/// CE QUI MANQUE AU GAIN : les jours payes par France Travail (une case vide n'est pas zero), ou le plafond de la
-/// Securite sociale de l'annee (le bareme n'est pas livre).
+/// CE QUI MANQUE AU GAIN : les jours payes par France Travail (une case vide n'est pas zero) ; ou, que le bareme ne livre
+/// pas, le plafond de la Securite sociale de l'annee (maternite), le SMIC du jour (maladie).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ManqueDuGain {
     JoursFranceTravail,
     Plafond(Annee),
+    Smic(Jour),
+}
+
+/// LES MOIS CIVILS DONT LES PAIES FONT LE GAIN d'un arret ou d'un conge commence `debut` (R. 323-4, 3°).
+pub fn mois_du_gain(debut: &Jour) -> R<Periode> {
+    mois_civils_avant(debut, maternite()?.gain.mois_civils)
+}
+
+/// LES TEXTES DE L'OUVERTURE DU DROIT, que la maladie et la maternite partagent.
+pub(crate) fn textes_de_l_ouverture(t: &Maternite) -> impl Iterator<Item = &crate::source::Source> {
+    [&t.courte.source, &t.longue.source, &t.heures_d_un_cachet.source].into_iter().flatten().flat_map(Fondement::sources)
+}
+
+/// LES TEXTES DU CALCUL D'UNE INDEMNITE DE MATERNITE, dans son ordre.
+pub fn textes() -> R<Vec<crate::source::TexteALire>> {
+    let t = maternite()?;
+    let net = &crate::permanents::regles()?.indemnites_journalieres.principe_accident.taux_forfaitaire;
+    let du_montant = [&t.gain.source, &net.source, &t.diviseur.source, &t.maximum.source, &t.minimum.source, &t.duree.source];
+    Ok(crate::source::articles_a_lire(textes_de_l_ouverture(&t).chain(du_montant.into_iter().flatten().flat_map(Fondement::sources))))
 }
 
 /// Les mois civils `n` qui precedent le mois du jour `debut`, en une periode.
-fn mois_civils_avant(debut: &Jour, n: u32) -> R<Periode> {
+pub(crate) fn mois_civils_avant(debut: &Jour, n: u32) -> R<Periode> {
     let m = Mois::du_jour(debut);
     Periode::du_au(m.avant(Duree::mois(n))?.premier_jour(), m.precedent().dernier_jour())
 }
@@ -249,7 +275,7 @@ fn jours_avant(debut: &Jour, n: u32) -> R<Periode> {
 }
 
 /// Les paies dont la fin tombe dans `p` (une paie compte dans le mois de sa fin : inference).
-fn dans<'a>(paies: &'a [Declare], p: &'a Periode) -> impl Iterator<Item = &'a Declare> + 'a {
+pub(crate) fn dans<'a>(paies: &'a [Declare], p: &'a Periode) -> impl Iterator<Item = &'a Declare> + 'a {
     paies.iter().filter(move |d| p.contient(&d.fin))
 }
 
@@ -282,13 +308,36 @@ fn conditions_de(o: &SeuilsDOuverture, longueur: LongueurDOuverture, debut: &Jou
     Ok([Some(c), Some(h), s])
 }
 
+/// LES CONDITIONS D'OUVERTURE au jour `debut` (R. 313-3, 1° ; R. 313-7), celles de la maladie et de la maternite, dans l'ordre
+/// ou elles se disent : les cachets, les heures, puis le salaire ; la longue periode d'abord.
+pub(crate) fn conditions(debut: &Jour, paies: &[Declare]) -> R<Vec<ConditionDOuverture>> {
+    let t = maternite()?;
+    let [cl, hl, sl] = conditions_de(&t.longue, LongueurDOuverture::Longue, debut, paies, t.heures_d_un_cachet.heures)?;
+    let [cc, hc, sc] = conditions_de(&t.courte, LongueurDOuverture::Courte, debut, paies, t.heures_d_un_cachet.heures)?;
+    Ok([cl, cc, hl, hc, sl, sc].into_iter().flatten().collect())
+}
+
+/// LES JOURS QUI DIVISENT LE GAIN de la periode `reference` (voir `JoursDuGain`), `jft` ceux que France Travail a payes.
+/// Un conge de maternite, de paternite ou d'adoption est indemnise tous ses jours ; ceux d'une maladie ou d'un accident ne
+/// se lisent pas de leurs dates.
+pub(crate) fn jours_du_gain(t: &Maternite, periodes: &[PeriodeIndemnisee], reference: &Periode, jft: Jours) -> JoursDuGain {
+    let (mut securite_sociale, mut periodes_non_comptees) = (Jours::ZERO, 0);
+    for p in periodes {
+        let Some(commun) = p.periode.croise(reference) else { continue };
+        match p.nature {
+            NatureDeLaPeriode::Maternite | NatureDeLaPeriode::Paternite | NatureDeLaPeriode::Adoption => securite_sociale += Jours::de_dates(commun.duree().jours_a_ecrire() as usize),
+            NatureDeLaPeriode::Maladie | NatureDeLaPeriode::AffectionDeLongueDuree | NatureDeLaPeriode::AccidentDuTravail | NatureDeLaPeriode::ArretPendantUnContrat => periodes_non_comptees += 1,
+        }
+    }
+    let annee = t.diviseur.jours;
+    JoursDuGain { annee, france_travail: jft, securite_sociale, periodes_non_comptees, diviseur: annee - jft - securite_sociale }
+}
+
 /// L'INDEMNITE DE MATERNITE d'un conge qui commence `debut`, depuis les paies `paies` de la personne, ses periodes
 /// indemnisees `periodes` et les jours payes par France Travail dans l'annee avant (`None` : pas dits).
 pub fn indemnite(debut: &Jour, paies: &[Declare], periodes: &[PeriodeIndemnisee], jours_france_travail: Option<Jours>) -> R<IndemniteDeMaternite> {
     let t = maternite()?;
-    let [cl, hl, sl] = conditions_de(&t.longue, LongueurDOuverture::Longue, debut, paies, t.heures_d_un_cachet.heures)?;
-    let [cc, hc, sc] = conditions_de(&t.courte, LongueurDOuverture::Courte, debut, paies, t.heures_d_un_cachet.heures)?;
-    let conditions = [cl, cc, hl, hc, sl, sc].into_iter().flatten().collect();
+    let conditions = conditions(debut, paies)?;
     let duree = Jours::fixes(t.duree.semaines * 7);
     let gain = match jours_france_travail {
         None => Err(ManqueDuGain::JoursFranceTravail),
@@ -316,22 +365,11 @@ fn gain(t: &Maternite, debut: &Jour, paies: &[Declare], periodes: &[PeriodeIndem
     }
     retenues.sort_by_key(|p| p.fin);
     let total: Montant = retenues.iter().map(|p| p.retenu).sum();
-    let abattement = crate::permanents::regles()?.indemnites_journalieres.principe_accident.taux_forfaitaire;
+    let abattement = crate::permanents::regles()?.indemnites_journalieres.principe_accident.taux_forfaitaire.taux;
     let diminue = total - total.fois_taux(abattement);
-    // Les jours indemnises par la Securite sociale : ceux d'un conge de maternite, de paternite ou d'adoption, qui le
-    // sont tous ; ceux d'une maladie ou d'un accident ne se lisent pas de leurs dates (le delai de carence, R. 323-1).
-    let mut jiss = Jours::ZERO;
-    let mut periodes_non_comptees = 0;
-    for p in periodes {
-        let Some(commun) = p.periode.croise(&reference) else { continue };
-        match p.nature {
-            NatureDeLaPeriode::Maternite | NatureDeLaPeriode::Paternite | NatureDeLaPeriode::Adoption => jiss += Jours::de_dates(commun.duree().jours_a_ecrire() as usize),
-            NatureDeLaPeriode::Maladie | NatureDeLaPeriode::AffectionDeLongueDuree | NatureDeLaPeriode::AccidentDuTravail | NatureDeLaPeriode::ArretPendantUnContrat => periodes_non_comptees += 1,
-        }
-    }
-    let diviseur = t.diviseur.jours - jft - jiss;
-    let par_jour = match diviseur > Jours::ZERO {
-        true => diminue.par_jour(diviseur),
+    let jours = jours_du_gain(t, periodes, &reference, jft);
+    let par_jour = match jours.diviseur > Jours::ZERO {
+        true => diminue.par_jour(jours.diviseur),
         false => None,
     };
     let douze = plafond.fois(t.maximum.plafonds_mensuels);
@@ -353,11 +391,7 @@ fn gain(t: &Maternite, debut: &Jour, paies: &[Declare], periodes: &[PeriodeIndem
         total,
         abattement,
         diminue,
-        jours_france_travail: jft,
-        jours_securite_sociale: jiss,
-        periodes_non_comptees,
-        jours_de_l_annee: t.diviseur.jours,
-        diviseur,
+        jours,
         plafonds_du_maximum: t.maximum.plafonds_mensuels,
         par_jour,
         maximum,

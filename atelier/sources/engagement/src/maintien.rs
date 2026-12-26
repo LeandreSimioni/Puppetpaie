@@ -46,11 +46,11 @@ use droit::natures::Nature;
 /// Les jours deja indemnises se comptent dans les douze mois qui precedent l'arret (D1226-4 : « durant les douze mois
 /// antérieurs », `atelier/reference/sources/code-du-travail/xml/D1226-4.xml`).
 const DOUZE_MOIS: Duree<EnMois> = Duree::mois(12);
-use droit::permanents::{Principe, PrincipeAccident};
+use droit::permanents::{net_de_csg_crds, Principe, PrincipeAccident};
 use socle::date::{Jour, Periode};
 use socle::echec::R;
 use socle::mois::{Graphie, Mois};
-use socle::grandeurs::{nulle, sans_zero, Coefficient, Heures, Jours, Montant, MontantUnitaire, Taux};
+use socle::grandeurs::{nulle, sans_zero, Coefficient, Heures, Jours, Montant, MontantUnitaire};
 use droit::catalogue::CodeDeRubrique;
 
 /// La rubrique des indemnites journalieres brutes que la compagnie subrogee deduit ; les nettes qu'elle reverse sont de la
@@ -770,7 +770,7 @@ pub fn ij_de_principe(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
 /// L'indemnite brute d'un jour de maladie, des paies des trois mois (`bruts`) au SMIC horaire du plafond (`smic`), selon
 /// les regles `principe` de `permanents-base.json` (voir `ij_de_principe`).
 fn montant_de_principe(bruts: &[Montant], smic: MontantUnitaire, p: &Principe) -> R<MontantUnitaire> {
-    let plafond = ((p.heures_du_mois * smic) * p.plafond_smic).au_centime();
+    let plafond = p.plafond_du_mois(smic);
     let total = bruts.iter().fold(Montant::ZERO, |t, b| t + (*b).min(plafond));
     Ok((total.par_jour(p.diviseur).ok_or_else(diviseur_nul)? * p.fraction).au_centime())
 }
@@ -780,7 +780,7 @@ fn montant_de_principe(bruts: &[Montant], smic: MontantUnitaire, p: &Principe) -
 fn montants_d_accident(brut: Montant, pass: Montant, p: &PrincipeAccident) -> R<(MontantUnitaire, MontantUnitaire)> {
     let journalier = brut.par_jour(p.diviseur).ok_or_else(diviseur_nul)?;
     let base = journalier.min(pass.fois_taux(p.plafond_pass).au_centime().pour_une_unite());
-    let gain_net = journalier - journalier.fois_taux(p.taux_forfaitaire);
+    let gain_net = journalier - journalier.fois_taux(p.taux_forfaitaire.taux);
     let au_taux = |fraction: Coefficient| (base * fraction).min(gain_net).au_centime();
     Ok((au_taux(p.fraction), au_taux(p.fraction_majoree)))
 }
@@ -788,11 +788,6 @@ fn montants_d_accident(brut: Montant, pass: Montant, p: &PrincipeAccident) -> R<
 /// Le refus d'un diviseur du salaire journalier nul (`permanents-base.json`, `indemnites_journalieres`).
 fn diviseur_nul() -> socle::echec::Echec {
     socle::echec::refus(socle::du_logiciel!("Le diviseur du salaire journalier des indemnités journalières est nul dans permanents-base.json."))
-}
-
-/// Une indemnite brute nette de la CSG et de la CRDS des revenus de remplacement.
-fn net_de_csg_crds(brute: MontantUnitaire, csg: Taux, crds: Taux) -> MontantUnitaire {
-    (brute - brute.fois_taux(csg + crds)).au_centime()
 }
 
 /// Les lignes du mois : le maintien (le plus favorable des complements, plus les indemnites subrogees qu'il avance), et,

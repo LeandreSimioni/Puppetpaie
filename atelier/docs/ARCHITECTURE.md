@@ -1267,7 +1267,13 @@ datée, vérifiable**.
   fichier de la copie (dans `atelier/reference/sources/`, versionnée dans le
   dépôt ; l'original d'un organisme privé n'y est pas, seule
   sa transcription), SHA-256, mode de vérification, et
-  quels fichiers de données elle nourrit. `moteur-atelier sources --verifier`
+  quels fichiers de données elle nourrit. Sa section `textes_cites` dit comment se surveille chaque autre
+  texte déposé que cite une donnée ou une page du site (`veille::Suivi`) : `relu` (chaque phrase citée se
+  relit à son adresse), `a_relire` (par une personne, avant un jour : la page refuse les robots, ou une
+  édition neuve la remplace), `loi`, `convention` (la phrase est dans un article en vigueur de
+  `conventions/`), `fige` (une édition passée). Un texte cité sans suivi est refusé par le test `veille`
+  de l'atelier ; `atelier/site/questions/textes.json` relie chaque réponse de la page des questions aux
+  mêmes sources. `moteur-atelier sources --verifier`
   (`atelier/src/sources.rs`) retélécharge et compare ; une source `changee` est à RELIRE
   (`--relever` pose la nouvelle version à côté). Légifrance refuse les
   robots (403) : la copie ne se revérifie pas en ligne, mais la source
@@ -1290,7 +1296,7 @@ datée, vérifiable**.
   refuse les robots. Tous les textes en un seul passage
   (`atelier/src/releve/codes/textes.rs`) : travail, sécurité sociale, collectivités
   territoriales (le versement mobilité), construction, impôts, et les arrêtés
-  et la loi que la paie lit. Trois verbes, sur le dossier des sources :
+  et la loi que la paie lit. Quatre verbes, sur le dossier des sources :
   - `moissonner` tient à jour l'entrepôt `legi-entrepot/`
     (`atelier/src/releve/entrepot_dila.rs`) : la première fois, ou avec
     `--reconstruire`, l'archive globale défile (1,1 Go, en flux, jamais
@@ -1312,7 +1318,13 @@ datée, vérifiable**.
     (jamais par le numéro : l'archive porte plusieurs rédactions du même
     article), la range dans `<code>/xml-anterieur/` et écrit le diff,
     alinéa par alinéa. Il s'arrête dès qu'il les a toutes : comptez un quart
-    d'heure. Il compare le `BLOC_TEXTUEL` seul, et le dit.
+    d'heure. Il compare le `BLOC_TEXTUEL` seul, et le dit ;
+  - `verifier` fait sonner : chaque dimanche (`.github/workflows/lois.yml`), il lit les livraisons
+    parues depuis le relevé, n'écrit rien, et finit en échec si un article relevé a changé, est corrigé,
+    va changer, est abrogé ou retiré, en nommant chaque valeur des données, chaque calcul et chaque page
+    qui le cite (`codes/sonnerie.rs`). Le relevé neuf l'éteint, et la citation de chaque source se
+    vérifie alors dans le texte neuf (`moteur/tests/fichiers/sources.rs`). Il relit ensuite les autres
+    textes cités (`atelier/src/veille.rs`, ci-dessous).
 - `moteur-atelier releve-conventions` (`atelier/src/releve/conventions.rs`) — le texte
   des conventions que cite `sources.json`, tel que le logiciel l'envoie
   (`conventions/<forme>/<IDCC>.json`) : `fichier` (le fabrique depuis la base
@@ -1693,7 +1705,7 @@ bilan : le salaire brut de l'année plus le chômage avec ce travail, et ce tota
 conseils de saisie le lisent là.
 La route rend son écran bloc par bloc, dans l'ordre où il se lit (`ecran`, des `BlocDesDroits` ; la maquette de
 Léandre, 04/12/2026) : la réponse, la même boîte dès l'ouverture ; le tableau des paies où les lignes prévues se
-saisissent, la date anniversaire sous lui ; le dépôt ; les pièces, une ligne chacune ; les indemnités de maternité, où
+saisissent, la date anniversaire sous lui ; le dépôt ; les pièces, une ligne chacune ; les indemnités maladie ou maternité, où
 mène la ligne sous la réponse (Léandre, 05/12/2026) ; puis « Avancé » (`AvanceDit`),
 replié, qui range l'allocation visée, l'année de chômage, les dates d'embauche, le détail du calcul et ce que dit
 chaque pièce ; chaque case est tirée de la déclaration de son champ. La page `puppetpaie.fr/droits/`

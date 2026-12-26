@@ -191,6 +191,8 @@ pub enum Emetteur {
     AssuranceMaladie,
     /// Service Public, le site de l'administration : ses fiches pratiques.
     ServicePublic,
+    /// L'Agence du Service Civique : ses guides.
+    ServiceCivique,
     /// Un syndicat : ses fiches pratiques (le SNAM-CGT, le diviseur du gain journalier d'une intermittente).
     Syndicat,
     /// Le mode d'emploi du logiciel : ce que PuppetPaie fait, pas une regle.
@@ -462,6 +464,27 @@ pub fn a_lire<'a>(cites: impl IntoIterator<Item = &'a Source>) -> Vec<TexteALire
         .enumerate()
         .map(|(i, adresse)| TexteALire { libelle: if n == 1 { "lire".to_string() } else { format!("lire ({})", i + 1) }, adresse: Some(adresse) })
         .collect()
+}
+
+/// LES ARTICLES D'UN CALCUL, A LIRE (les indemnites de la page des droits), tires des sources des donnees qu'il lit : chaque
+/// article une seule fois, ceux d'un code ensemble, le premier avec le nom de son code, les autres textes a la fin. Un
+/// article s'ouvre sur Legifrance quand sa source le situe ; une source qui n'en dit aucun ne se montre pas.
+pub fn articles_a_lire<'a>(cites: impl IntoIterator<Item = &'a Source>) -> Vec<TexteALire> {
+    let mut par_code: Vec<(crate::dila::CodeDeLoi, Vec<&crate::dila::ArticleDeLegifrance>)> = Vec::new();
+    let mut autres: Vec<String> = Vec::new();
+    for s in cites {
+        match (&s.legifrance, s.article_dit()) {
+            (Some(l), _) => match par_code.iter_mut().find(|(c, _)| *c == l.code) {
+                Some((_, deja)) if deja.iter().any(|x| x.article == l.article) => {}
+                Some((_, deja)) => deja.push(l),
+                None => par_code.push((l.code, vec![l])),
+            },
+            (None, Some(a)) if !autres.contains(&a) => autres.push(a),
+            _ => {}
+        }
+    }
+    let des_codes = par_code.iter().flat_map(|(_, articles)| articles.iter().enumerate()).map(|(i, l)| TexteALire { libelle: if i == 0 { l.nom() } else { l.article.to_string() }, adresse: Some(l.adresse()) });
+    des_codes.chain(autres.into_iter().map(|libelle| TexteALire { libelle, adresse: None })).collect()
 }
 
 /// Ce qui fonde une valeur : les textes d'un meme emetteur (`Texte`), ou des textes d'emetteurs distincts qui convergent,

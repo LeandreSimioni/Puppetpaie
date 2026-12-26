@@ -58,16 +58,15 @@ recharger la page reprend ce qui est saisi et déposé, fermer l'onglet efface t
     manqué ; ni nom, ni NIR, ni montant) et l'envoie par l'envoi de la démo. Quand aucune n'a rien à faire ni de paie
     sous le minimum, la liste se replie (« 9 pièces lues ▸ voir la liste », sa marque dite par la route) ;
   - « ▸ Avancé » (`avance`), replié, son résumé caché une fois ouvert : ce que la route y range (l'allocation visée, l'année de chômage et ses
-    graphiques, ce que coûte le travail à l'employeur, les dates d'embauche, « Mes indemnités de maternité »,
-    « Détails du calcul », et ce que dit chaque pièce, avec les bouts d'image à vérifier), dessiné comme le reste. Rien
+    graphiques, ce que coûte le travail à l'employeur, les dates d'embauche, « Détails du calcul », et ce que dit chaque pièce, avec les bouts d'image à vérifier), dessiné comme le reste. Rien
     de cela ne se montre hors d'« Avancé ».
-  - « Mes indemnités de maternité » (`maternite`, les maquettes de Léandre du 04/12/2026, ticket 728) : le début du congé
-    est celui du « Congé maternité » des arrêts et congés, saisi une seule fois ; la case des jours payés par France
-    Travail, dont l'aide, que la route rend, dit les mois de l'attestation
-    à demander ; puis la réponse en gras (« Vous y avez droit : environ … € par jour, 112 jours. »), ce qui ouvre le
-    droit (« … cachets dans l'année avant le congé (il en faut 36) »), ou ce qui manque, ou ce qu'il faut saisir, et
-    « ▸ le calcul », replié sous la dernière phrase : chaque étape, une ligne. Sans congé maternité dans les arrêts et
-    congés, le bloc dit où l'ajouter. Le calcul est celui du moteur (`droit::maternite`, sur les textes de
+  - « Mes indemnités maladie ou maternité » (`maternite`, les maquettes de Léandre du 04/12/2026, tickets 728 et 843), hors
+    d'« Avancé » : l'arrêt ou le congé est celui des arrêts et congés, saisi une seule fois (le dernier commencé, s'il y en
+    a plusieurs) ; la case des jours payés par France Travail, dont l'aide, que la route rend, dit les mois de
+    l'attestation à demander ; puis la réponse en gras (« Vous y avez droit : environ … € par jour, 112 jours. »), ce qui
+    ouvre le droit (« … cachets dans l'année avant le congé (il en faut 36) »), ou ce qui manque, ou ce qu'il faut saisir,
+    et « ▸ le calcul », replié sous la dernière phrase : chaque étape, une ligne. Sans arrêt ni congé, le bloc dit où
+    l'ajouter. Le calcul est celui du moteur (`droit::maladie`, `droit::maternite`, sur les textes de
     `atelier/reference/sources/ij-maternite-intermittents/`) ; la page ne calcule rien.
   - « Ce que coûte votre travail à l'employeur » (`cout`), seulement quand chaque paie des 12 mois dit son coût sur son
     bulletin (le total versé par l'employeur, sinon le brut et les cotisations patronales imprimées ; une attestation
@@ -83,8 +82,8 @@ recharger la page reprend ce qui est saisi et déposé, fermer l'onglet efface t
   cases que la route nomme (`parties`), « Enregistrer » et « Annuler ». Enregistrer pose la paie dans la case des
   corrections (`corrections`), remplie de ce que la route dit (`valeur`), comme « Modifier » dans les paies : un seul
   chemin, et la route recalcule ; la pièce passe à ✓.
-- `premier-ecran.json` : ce que la route rend sans charge (la réponse vide, la ligne qui mène aux indemnités de maternité, le tableau vide, les arrêts et congés, la date anniversaire,
-  le dépôt, les indemnités de maternité), le dossier du dépôt à `null`. La page le pose dès l'ouverture, avec les mêmes fonctions que toute
+- `premier-ecran.json` : ce que la route rend sans charge (la réponse vide, la ligne qui mène aux indemnités, le tableau vide, les arrêts et congés, la date anniversaire,
+  le dépôt, les indemnités), le dossier du dépôt à `null`. La page le pose dès l'ouverture, avec les mêmes fonctions que toute
   réponse, pendant que le moteur se charge : on y tape, on y dépose, on y ajoute des lignes. Un test de structure le
   tient égal à la route (`moteur/tests/fichiers/structure.rs`) : la route changée, il se recopie. Le moteur prêt, la
   page fait le premier calcul seule, et ensuite tout se recalcule seul.
@@ -107,7 +106,7 @@ recharger la page reprend ce qui est saisi et déposé, fermer l'onglet efface t
   Un PDF dont l'image ne dit rien non plus n'est pas pris en compte, comme un document que rien ne reconnaît. Un PDF
   fait (sa date de création ou de modification) avant le premier jour qu'une paie peut atteindre pour compter (avec une
   date anniversaire, le lendemain de la fin du contrat qui a ouvert le droit précédent ; sinon, le début de la période
-  qui finit à la dernière paie entière que les pièces à texte attestent ; sans congé maternité) n'est
+  qui finit à la dernière paie entière que les pièces à texte attestent ; sans arrêt ni congé, dont les mois d'avant comptent aussi) n'est
   pas dit `sur_image` : la page ne le lit pas, et sa ligne dit qu'il est trop ancien. Elle
   garde l'image de chaque page, réduite de moitié, dans l'onglet : pour chaque valeur que la route dit à vérifier
   (`a_verifier`, sous « Avancé », dans ce que dit chaque pièce : la page et la boîte en pixels), elle en découpe le

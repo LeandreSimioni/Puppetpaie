@@ -12,6 +12,9 @@ Nommage : `net-entreprises-fiche<n°>-<objet>-<date de modification AAAAMMJJ>`.
   08/12/2025, 28/05/2025, 16/03/2022 (la version servie est la plus récente).
 - C'est la fiche à laquelle renvoie le guide déclaratif Urssaf du 04/06/2026 (`sources/editeur-dsn/`), demandée par la
   passation V2d et par `ETAT.md` (« à récupérer »).
+- **Relevée de nouveau le 26/12/2026** (« Date de modification : 08/12/2026 », la veille des textes l'a vue changer) : `…-20261208`
+  (.html, .txt). Pour la CET du 131, elle ouvre maintenant les deux options du cahier d'Agirc-Arrco (l. 51-55) ; le 146 et le 148 de
+  2027 y restent ce que le moteur écrit (l. 91-93). `bareme.json` la cite dans cette version ; les lignes ci-dessous sont de l'ancienne.
 
 **Ce qu'on en lit** (`.txt`, lignes citées) :
 - l. 13-49 : vers l'Agirc-Arrco, **131** (retraite complémentaire + CET + CEG, T1 sous la base **02** — « 24 » ou
@@ -740,6 +743,8 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `net-entreprises-fiche2503-contribution-formation-professionnelle-20250429.txt` : `006efcf34181e6777f076794d5c5123afab289dddade45ffd243d43fbb69aa0a`
 - `net-entreprises-fiche2556-agirc-arrco-fiabilisation-20260708.html` : `a0968958e8bbd4aa7148bdebb15cf6ebc9b0614d81141675788c382cd20d35b2`
 - `net-entreprises-fiche2556-agirc-arrco-fiabilisation-20260708.txt` : `f3963c6723692286313db77734920b1618d59282243d59d20f98627f445ed578`
+- `net-entreprises-fiche2556-agirc-arrco-fiabilisation-20261208.html` : `c15dc88048dd92b9639aa5fa527404ced5281bb8b9df56ad9cd43e9dca347f49`
+- `net-entreprises-fiche2556-agirc-arrco-fiabilisation-20261208.txt` : `410162218de756fc43fa38eb86ac6d1993fafb307077d38cc194e1180745317d`
 - `net-entreprises-fiche2588-modalites-declaratives-csa-20240109.html` : `4fbf60c217f2c1ea175050360af6d6e259f839cb77f69154a1fd1fc3399ceab6`
 - `net-entreprises-fiche2588-modalites-declaratives-csa-20240109.txt` : `5337256f2f184a4b52cc18abe57d6eada76757634a1fc070212b4b254882a373`
 - `net-entreprises-fiche2624-crm-effectifs-20250429.html` : `18c290feb2b80e8cda713108a01d82dc4164c89dfb39cefc0b506b1e509e51c9`

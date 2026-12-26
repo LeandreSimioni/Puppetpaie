@@ -5,8 +5,8 @@ d'une intermittente, sur la page publique des droits, ticket 724) et le ticket 7
 507 heures).
 
 **Où le moteur s'en sert** (ticket 728) : `logiciel/donnees/maternite-intermittents.json`, lu par
-`droit::maternite` (`atelier/sources/droit/src/maternite.rs`), que la route `droits-des-pieces` dit sous « Avancé »,
-« Mes indemnités de maternité ». Ce fichier cite `legi-css-20261204.md` (R. 313-3, 1°, a et b ; R. 313-7, a et b ;
+`droit::maternite` (`atelier/sources/droit/src/maternite.rs`), que la route `droits-des-pieces` dit sous
+« Mes indemnités maladie ou maternité ». Ce fichier cite `legi-css-20261204.md` (R. 313-3, 1°, a et b ; R. 313-7, a et b ;
 L. 331-3), l'arrêté du 4 mai 2017 (art. 1, a et f), la circulaire de 2017 (16 heures par cachet ; le diviseur « par
 mesure de commodité »), la page du SNAM-CGT (D = 365 – JIPE – JISS), l'arrêté du 22 décembre 1955 (le minimum), la page
 d'Ameli sur les pensions d'invalidité (338,31 € par mois en 2026) et celle sur le congé de paternité (le maximum de
@@ -30,6 +30,29 @@ Les lectures retenues, et ce que le calcul ne fait pas :
 - Inférences : une paie compte dans le mois de sa fin ; la condition de montant compare le brut au salaire de référence
   (des cotisations aux mêmes taux) ; le salaire journalier moyen du trimestre civil précédent se compte sur ses jours de
   calendrier.
+
+## La maladie
+
+**Où le moteur s'en sert** (ticket 843, 26/12/2026) : `droit::maladie` (`atelier/sources/droit/src/maladie.rs`), que la même
+route dit dans le même bloc. L'ouverture du droit, les douze mois et le diviseur sont ceux de la maternité (R. 313-3, 1°,
+R. 313-7 et R. 323-4, 3°, valent pour les deux ; la circulaire de 2017, annexe 1, I, II et IV, traite les deux ensemble).
+Le reste se lit dans `../code-de-la-securite-sociale/xml/`, en vigueur au 26/12/2026 : R. 323-1 (le quatrième jour, 360
+indemnités sur trois ans), R. 323-4, al. 5 (chaque mois au plus 1,4 SMIC ; la circulaire dit encore 1,8, l'ancien plafond),
+R. 323-5 (la moitié), R. 323-9 (au plus 1/730 du plafond annuel), R. 313-3, 2° (les conditions de l'année au-delà du
+sixième mois), L. 136-8 (la CSG). Les lectures retenues, et ce que le calcul ne fait pas :
+
+- Le plafond de 1,4 SMIC se compte sur le total du mois, tous employeurs ensemble (« calculé pour un mois sur l'ensemble
+  des revenus »).
+- Un arrêt pendant un contrat se compte comme une maladie, et la page le dit : la saisie ne dit pas sa cause. Un accident
+  du travail (R. 433-1 et suivants), une paternité et une adoption ne se calculent pas.
+- Ne se comptent pas, et la page ne le dit pas : le minimum de l'arrêté du 22 décembre 1955, qui ne vaut pour une maladie
+  qu'après le sixième mois ; les indemnités déjà reçues sur les trois ans ; la fin d'une affection de longue durée (trois
+  ans, ou un an quand la participation de l'assuré n'est pas supprimée, R. 323-1, 2°) ; les douze mois d'affiliation exigés
+  au-delà du sixième mois.
+- Une paie qui couvre plusieurs mois se range au mois de sa fin, et n'y compte qu'un plafond : à une compagnie du spectacle,
+  une paie est d'un mois.
+- Le maintien des droits de qui est indemnisé par France Travail (L. 311-5) ne se lit pas des paies : quand elles n'ouvrent
+  pas le droit, la page renvoie à la caisse.
 
 ## Les fichiers
 

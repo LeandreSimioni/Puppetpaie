@@ -44,12 +44,12 @@ pub static TEXTES: &[Texte] = &[
             // travail effectif (L3121-1, l'heure), la remuneration (L3221-3, la prime), les conges de maternite, de
             // paternite, d'adoption et de naissance et la dispense de la salariee enceinte (L1225-12, L1225-14,
             // L1225-17, L1225-35, L1225-37, L1225-46-2), le conge paye (L3141-1).
-            Domaine { cle: "rubriques", titre: "Ce que paie une rubrique", numeros: &["L3121-1", "L3221-3", "L1225-12", "L1225-14", "L1225-17", "L1225-35", "L1225-37", "L1225-46-2", "L3141-1"] },
-            Domaine { cle: "conges", titre: "Les conges payes", numeros: &["L3141-3", "L3141-4", "L3141-5", "L3141-5-1", "L3141-6", "L3141-9", "L3141-10", "R3141-4", "L3141-24", "L3141-28", "L3141-30"] },
+            Domaine { cle: "rubriques", titre: "Ce que paie une rubrique", numeros: &["L3121-1", "L3221-3", "L1225-12", "L1225-14", "L1225-17", "L1225-35", "L1225-37", "L1225-46-2", "L3141-1", "L2254-1"] },
+            Domaine { cle: "conges", titre: "Les conges payes", numeros: &["L3141-3", "L3141-4", "L3141-5", "L3141-5-1", "L3141-6", "L3141-7", "L3141-9", "L3141-10", "R3141-4", "L3141-24", "L3141-28", "L3141-30"] },
             Domaine { cle: "feries", titre: "Les jours feries", numeros: &["L3133-1", "L3133-2", "L3133-3", "L3133-4", "L3133-5", "L3133-6"] },
             Domaine { cle: "maintien", titre: "Le maintien de salaire pendant un arret de travail", numeros: &["L1226-1", "D1226-1", "D1226-2", "D1226-3", "D1226-4", "D1226-5", "D1226-6", "D1226-7", "D1226-8"] },
             Domaine { cle: "precarite", titre: "Le CDD et l'indemnite de fin de contrat", numeros: &["L1242-2", "L1242-12", "L1242-13", "L1242-16", "L1243-8", "L1243-9", "L1243-10"] },
-            Domaine { cle: "rupture", titre: "Le preavis et l'indemnite de licenciement", numeros: &["L1234-1", "L1234-4", "L1234-5", "L1234-9", "R1234-1", "R1234-2", "R1234-4"] },
+            Domaine { cle: "rupture", titre: "Le preavis et l'indemnite de licenciement", numeros: &["L1234-1", "L1234-4", "L1234-5", "L1234-7", "L1234-9", "R1234-1", "R1234-2", "R1234-4"] },
             Domaine { cle: "documents", titre: "Les documents remis a la fin du contrat", numeros: &["L1234-19", "L1234-20", "D1234-6", "D1234-7", "D1234-8"] },
             Domaine { cle: "retraite", titre: "Le depart et la mise a la retraite", numeros: &["L1237-5", "L1237-6", "L1237-7", "L1237-8", "L1237-9", "L1237-10", "D1237-1", "D1237-2", "D1237-2-1"] },
             Domaine { cle: "rupture_conventionnelle", titre: "La rupture conventionnelle", numeros: &["L1237-11", "L1237-12", "L1237-13", "L1237-14", "L1237-15", "L1237-16"] },
@@ -231,6 +231,16 @@ pub static TEXTES: &[Texte] = &[
             // facultative des frais de carburant et sa preuve (R3261-11 a R3261-13, auxquels L3261-3-1 renvoie), les
             // autres services de mobilite partagee (R3261-13-1), le meme forfait pour tous et sa preuve (R3261-13-2).
             Domaine { cle: "frais_de_transport", titre: "La prise en charge des frais de transport entre la residence et le lieu de travail", numeros: &["L3261-1", "L3261-2", "L3261-3", "L3261-3-1", "L3261-4", "L3261-5", "R3261-1", "R3261-2", "R3261-3", "R3261-4", "R3261-5", "R3261-6", "R3261-7", "R3261-8", "R3261-9", "R3261-10", "R3261-11", "R3261-12", "R3261-13", "R3261-13-1", "R3261-13-2"] },
+            // Ce que citent les conseils et les clauses livrees (`conseils.json`, `clauses-conventionnelles-base.json`) :
+            // l'embauche, la presomption de salariat d'un artiste, le contrat requalifie, la visite medicale, la pause.
+            Domaine { cle: "embauche_et_conseils", titre: "L'embauche, le contrat d'un artiste, la visite medicale et la pause", numeros: &["L1221-11", "R1221-2", "R1221-26", "L1245-1", "L3121-16", "L4625-2", "R4624-10", "R4624-15", "L7121-3", "L7121-6", "D7121-37"] },
+            Domaine { cle: "guso_et_licence", titre: "Le guichet unique et la declaration d'entrepreneur de spectacles", numeros: &["L7122-24", "R7122-5", "R7122-6", "R7122-12", "R7122-13"] },
+            // Les contrats d'apprentissage et de professionnalisation (`contrat-d-apprentissage-base.json`,
+            // `contrat-de-professionnalisation-base.json`), le trop-percu (`trop-percu-base.json`), et qui recouvre le
+            // chomage des intermittents (`bareme.json`).
+            Domaine { cle: "alternance", titre: "Le salaire et les exonerations d'un alternant", numeros: &["D6222-26", "D6243-5", "L6325-9", "D6325-15", "D6325-18"] },
+            Domaine { cle: "retenues", titre: "Les retenues successives et les fractions saisissables", numeros: &["L3251-3", "R3252-2"] },
+            Domaine { cle: "recouvrement_du_chomage", titre: "L'usage du CDD, et qui recouvre le chomage des intermittents", numeros: &["D1242-1", "L5427-1"] },
         ],
     },
     // ------------------------------------------------------------------
@@ -314,6 +324,12 @@ pub static TEXTES: &[Texte] = &[
             // propre aux artistes (douze fois le plafond horaire par jour) est
             // dans l'arrete du 24 janvier 1975, plus bas.
             Domaine { cle: "plafond", titre: "Le plafond de la securite sociale et sa reduction", numeros: &["L241-3", "D242-4", "R242-2", "D242-17", "D242-18", "D242-19"] },
+            // Les taux du bareme livre (`bareme.json`) : la maladie, la vieillesse, les allocations familiales, les accidents du
+            // travail, les non-residents (L131-9), et la DSN que citent les conseils.
+            Domaine { cle: "taux", titre: "Les taux des cotisations", numeros: &["L241-2", "L241-2-1", "D241-1-2", "D241-3-1", "D241-3-2", "L241-6", "L241-6-1", "D242-3", "L242-5", "L242-13", "L131-9"] },
+            // LE FONCTIONNAIRE ENGAGE EN PLUS DE SON EMPLOI PUBLIC (la page des questions du site).
+            Domaine { cle: "pluriactivite", titre: "Un salarie de plusieurs regimes a la fois", numeros: &["D171-3", "D171-11"] },
+            Domaine { cle: "dsn", titre: "La declaration sociale nominative et son echeance", numeros: &["L133-5-3", "L133-5-3-1", "L133-5-4", "R243-6"] },
             // LE PLAFOND D'UN TEMPS PARTIEL : L242-8 pose
             // l'abattement d'assiette des salaries a temps partiel, que le
             // dernier alinea du I de R242-2 met en oeuvre (l'employeur << est
@@ -477,7 +493,7 @@ pub static TEXTES: &[Texte] = &[
         dossier: "dfs/arrete-2025-frais-professionnels",
         titre: "Arrete du 4 septembre 2025 (frais professionnels) -- la deduction forfaitaire specifique",
         domaines: &[
-            Domaine { cle: "frais", titre: "Les frais professionnels et la deduction forfaitaire specifique", numeros: &["1", "2", "4", "9"] },
+            Domaine { cle: "frais", titre: "Les frais professionnels et la deduction forfaitaire specifique", numeros: &["1", "2", "4", "8", "9"] },
             Domaine { cle: "deplacement", titre: "Le repas et le grand deplacement, leurs limites et leur revalorisation", numeros: &["3", "5", "10"] },
         ],
     },
@@ -596,6 +612,9 @@ pub static TEXTES: &[Texte] = &[
             // L'EXONERATION D'IMPOT SUR LE REVENU DES HEURES SUPPLEMENTAIRES ET COMPLEMENTAIRES, dans sa limite annuelle
             // (81 quater) : elle sort du net imposable, donc de l'assiette du PAS. `engagement::heures_en_plus`.
             Domaine { cle: "heures_supplementaires", titre: "L'exoneration d'impot sur le revenu des heures supplementaires et complementaires", numeros: &["81 quater"] },
+            // LES NON-RESIDENTS (182 A, 182 A bis, 1671 A : `bareme.json`) et LE SALAIRE D'UN APPRENTI (81 bis).
+            Domaine { cle: "non_residents", titre: "La retenue a la source des non-residents", numeros: &["182 A", "182 A bis", "1671 A"] },
+            Domaine { cle: "apprentis", titre: "L'exoneration du salaire d'un apprenti", numeros: &["81 bis"] },
             // LES INDEMNITES JOURNALIERES SUBROGEES ET LE PAS : 154 quinquies (la CSG deductible, 3,8 points sur 6,2),
             // 80 quinquies (les indemnites journalieres sont imposables, sauf affection de longue duree) et 81, 8° (celles
             // d'un accident du travail le sont pour moitie). BOFiP BOI-IR-PAS-20-10-10 § 80 a 110. `engagement::maintien`.
@@ -620,5 +639,25 @@ pub static TEXTES: &[Texte] = &[
             // d'executer qui en resulte (1351, 1351-1).
             Domaine { cle: "force_majeure", titre: "La force majeure et l'impossibilite d'executer", numeros: &["1218", "1351", "1351-1"] },
         ],
+    },
+    // ------------------------------------------------------------------
+    // LA CRDS : son taux n'est dans aucun code (`bareme.json`).
+    Texte {
+        cle: "crds",
+        legitext: IdDila::du_moteur("JORFTEXT000000190291"),
+        nom: "Ordonnance n° 96-50 du 24 janvier 1996 relative au remboursement de la dette sociale",
+        dossier: "ordonnance-96-50-crds",
+        titre: "La CRDS -- ce que la paie lit",
+        domaines: &[Domaine { cle: "taux", titre: "Le taux de la CRDS", numeros: &["19"] }],
+    },
+    // ------------------------------------------------------------------
+    // LES STAGIAIRES : la gratification et la duree d'un stage (`stage-base.json`).
+    Texte {
+        cle: "education",
+        legitext: IdDila::du_moteur("LEGITEXT000006071191"),
+        nom: "Code de l'education",
+        dossier: "code-de-l-education",
+        titre: "Code de l'education -- ce que la paie lit",
+        domaines: &[Domaine { cle: "stages", titre: "La gratification et la duree d'un stage", numeros: &["L124-5", "L124-6"] }],
     },
 ];

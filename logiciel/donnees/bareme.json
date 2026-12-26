@@ -4364,19 +4364,19 @@
             "citation": "Soit le montant de CET est ventilé entre l'assiette plafonnée"
           },
           {
-            "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche2556-agirc-arrco-fiabilisation-20260708.txt",
+            "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche2556-agirc-arrco-fiabilisation-20261208.txt",
             "emetteur": "net_entreprises",
-            "article": "fiche 2556, le 131 (l. 43)",
+            "article": "fiche 2556, le 131 (l. 49)",
             "citation": "Les cotisations sur la Tranche 2 à déclarer sous l’assiette déplafonnée"
           },
           {
-            "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche2556-agirc-arrco-fiabilisation-20260708.txt",
+            "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche2556-agirc-arrco-fiabilisation-20261208.txt",
             "emetteur": "net_entreprises",
-            "article": "fiche 2556, la CET dans le 131 (l. 51)",
-            "citation": "Cette ventilation est réalisée à des fins déclaratives uniquement"
+            "article": "fiche 2556, la CET dans le 131 (l. 55)",
+            "citation": "Soit le montant de CET est ventilé entre l'assiette plafonnée"
           }
         ],
-        "raisonnement": "Le cahier d'Agirc-Arrco (CT2026, 6.3.2, « Base exceptionnelle », l. 1154-1168) range le 131 « montant des cotisations T2 » d'un intermittent sous la base 23, celui de sa T1 sous la base 43 ; la fiche 2556 dit de même (l. 41-43). Pour la CET dans le 131, le cahier de l'organisme ouvre deux options (remarque, l. 1175) : toute sous l'assiette déplafonnée (l. 1177-1179), ou ventilée, la part de la tranche 1 sous la plafonnée et celle de la tranche 2 sous la déplafonnée (l. 1181-1185) ; la fiche 2556 ne décrit que la ventilation (l. 51) sans écarter l'autre option, et aucun texte déposé ne l'interdit. CE QUE CHAQUE POPULATION FAIT. L'intermittent non cadre a sa ligne `cet` (sur `cet_annuelle`), toute sous la base 23 : la première option (l. 1177-1179). Le cadre intermittent n'a pas de ligne `cet` (`par_categorie.cadre.rubriques_retirees`) : il paie la CET fondue dans ses tranches journalières, celle de sa tranche 1 dans sa ligne `retraite_t1`, déclarée sous la base 43 (`131/43`), celle de sa tranche 2 dans `retraite_t2`, sous la base 23 : la seconde option, ventilée (l. 1181-1185 ; fiche 2556, l. 51). Le permanent fait comme l'intermittent non cadre, sous la base 03 (`par_nature.permanent`). La part patronale de la CET se déclare, elle, toute sous l'assiette déplafonnée pour chacun : l'une des deux options du 146 de 2026 (fiche 2556, l. 505-507), la seule du 148 de 2027 (l. 85)."
+        "raisonnement": "Le cahier d'Agirc-Arrco (CT2026, 6.3.2, « Base exceptionnelle », l. 1154-1168) range le 131 « montant des cotisations T2 » d'un intermittent sous la base 23, celui de sa T1 sous la base 43 ; la fiche 2556 dit de même (l. 47-49). Pour la CET dans le 131, le cahier de l'organisme ouvre deux options (remarque, l. 1175) : toute sous l'assiette déplafonnée (l. 1177-1179), ou ventilée, la part de la tranche 1 sous la plafonnée et celle de la tranche 2 sous la déplafonnée (l. 1181-1185) ; la fiche 2556 ouvre les deux mêmes options (l. 51-55, sa version du 08/12/2026). CE QUE CHAQUE POPULATION FAIT. L'intermittent non cadre a sa ligne `cet` (sur `cet_annuelle`), toute sous la base 23 : la première option (l. 1177-1179). Le cadre intermittent n'a pas de ligne `cet` (`par_categorie.cadre.rubriques_retirees`) : il paie la CET fondue dans ses tranches journalières, celle de sa tranche 1 dans sa ligne `retraite_t1`, déclarée sous la base 43 (`131/43`), celle de sa tranche 2 dans `retraite_t2`, sous la base 23 : la seconde option, ventilée (l. 1181-1185 ; fiche 2556, l. 51). Le permanent fait comme l'intermittent non cadre, sous la base 03 (`par_nature.permanent`). La part patronale de la CET se déclare, elle, toute sous l'assiette déplafonnée pour chacun : l'une des deux options du 146 de 2026 (fiche 2556, l. 505-507), la seule du 148 de 2027 (l. 85)."
       },
       "note": "131 - Cotisation regime unifie Agirc-Arrco, le libelle de la norme (cahier technique 2026.1, p. 305 ; atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt, l. 287).\nLe 131 de la tranche 2 d'un intermittent, et la CET d'un non cadre, sous la base 23 : la somme des lignes `retraite_t2` et `cet` du bulletin, qui n'y sont que dues (`calcul::calculer`) ; sans elles, aucun 131 sous la 23, et la base 23 se declare seule (`dsn::cotisations`, fiche 2556, cas n° 4). Le 131 de sa tranche 1 est sous la base 43 (celui d'un cadre y porte la CET de sa tranche 1)."
     },
@@ -4528,9 +4528,9 @@
             "citation": "Il se ventile entre un montant de cotisations sur T1 rattaché à la base plafonnée, et un montant de"
           },
           {
-            "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche2556-agirc-arrco-fiabilisation-20260708.txt",
+            "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche2556-agirc-arrco-fiabilisation-20261208.txt",
             "emetteur": "net_entreprises",
-            "article": "fiche 2556, le 131 (l. 41)",
+            "article": "fiche 2556, le 131 (l. 47)",
             "citation": "Les cotisations sur la Tranche 1 à déclarer sous l’assiette plafonnée"
           },
           {
@@ -10252,9 +10252,9 @@
                 "citation": "Soit le montant de CET est déclaré en totalité sous l'assiette déplafonnée"
               },
               {
-                "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche2556-agirc-arrco-fiabilisation-20260708.txt",
+                "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche2556-agirc-arrco-fiabilisation-20261208.txt",
                 "emetteur": "net_entreprises",
-                "article": "fiche 2556, code 148 (l. 85)",
+                "article": "fiche 2556, code 148 (l. 93)",
                 "citation": "En 2027, le montant de CET est à déclarer entièrement sous l'assiette déplafonnée"
               }
             ],
@@ -13572,7 +13572,7 @@
                   "fichier": "atelier/reference/sources/kali-1285-titres-ii-iii-x-xi-xii-20260923.md",
                   "emetteur": "convention",
                   "article": "CCNEAC III.3.1.a",
-                  "citation": "0,825 % des bruts des non-intermittents et 1,325 % de ceux des intermittents"
+                  "citation": "0,825 % des salaires bruts versés aux salariés autres que les intermittents du spectacle et 1,325 % des salaires bruts versés aux salariés intermittents du spectacle"
                 }
               ]
             },
@@ -14071,7 +14071,7 @@
                   "fichier": "atelier/reference/sources/kali-1285-titres-ii-iii-x-xi-xii-20260923.md",
                   "emetteur": "convention",
                   "article": "CCNEAC, article III.3.1 (FNAS, version du 01/07/2025)",
-                  "citation": "0,825 % des bruts des non-intermittents et 1,325 % de ceux des intermittents"
+                  "citation": "0,825 % des salaires bruts versés aux salariés autres que les intermittents du spectacle et 1,325 % des salaires bruts versés aux salariés intermittents du spectacle"
                 },
                 {
                   "fichier": "atelier/reference/sources/kali-1285-titres-ii-iii-x-xi-xii-20260923.md",
@@ -14244,7 +14244,7 @@
                           "fichier": "atelier/reference/sources/kali-1285-titres-ii-iii-x-xi-xii-20260923.md",
                           "emetteur": "convention",
                           "article": "CCNEAC art. XII.2.2.2",
-                          "citation": "100 % employeur, 0,45 % de la tranche 1 et 0,95 % de la"
+                          "citation": "0,45 % de la rémunération limitée à la tranche 1 […] 0,95 % de la rémunération supérieure à la tranche 1 et limitée à la tranche 2"
                         },
                         {
                           "fichier": "atelier/reference/fiches-parametrage/Audiens-Webconf-Nouveautes-2026.txt",

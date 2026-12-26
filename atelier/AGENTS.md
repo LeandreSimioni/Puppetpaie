@@ -310,6 +310,10 @@ une règle sans texte déposé est un souvenir.
   article|chercher conventions <IDCC> …`, les tableaux en colonnes), et c'est le seul texte d'une convention : une
   donnée la cite par `idcc`, `article` (le KALIARTI) et `citation`, sans fichier, et la citation se vérifie dans ce
   texte, lignes jointes comme la page les montre.
+- **Une source, un endroit, liée à tous ses calculs** (Léandre, 26/12/2026) : ce qui se montre, dans le logiciel comme sur
+  puppetpaie.fr, tire son texte de la source de la donnée que le calcul lit, jamais d'une copie ; un texte qui change fait
+  sonner tout ce qui le cite (chaque dimanche : `conventions.yml` et `lois.yml`). Un texte cité dit comment il se
+  surveille (`sources.json`, `textes_cites`), sinon le test le refuse.
 - **Un fondement** : un texte déposé qui dit la valeur, ou la convergence d'au moins deux textes d'émetteurs distincts,
   raisonnement écrit (`methodes/FONDER-UN-TAUX.md` du privé). L'usage du secteur ou la pratique d'un autre logiciel ne
   fondent rien. Un texte que le nuage n'atteint pas se demande à Léandre, qui le relève.

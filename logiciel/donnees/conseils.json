@@ -19,7 +19,7 @@
     "atelier/reference/sources/chomage-intermittents/kali-1285-organisation-travail-repetitions-representations-20261020.md": "Convention des entreprises artistiques et culturelles (IDCC 1285), titre XIII",
     "atelier/reference/sources/chomage-intermittents/kali-3090-repetitions-cachets-representations-20261020.md": "Convention du spectacle vivant privé (IDCC 3090)",
     "atelier/reference/sources/code-general-des-impots/articles-20261015.md": "Code général des impôts",
-    "atelier/reference/sources/conseils/afdas-intermittents-conditions-20261021.md": "Afdas, Intermittents : quelles conditions",
+    "atelier/reference/sources/conseils/afdas-intermittents-conditions-20261226.txt": "Afdas, Intermittents : quelles conditions",
     "atelier/reference/sources/dfs/annexes-2025/legi-arrete-20250904-frais-professionnels-annexe2-frais-hors-assiette-20250907.txt": "Arrêté du 4 septembre 2025, annexe 2 (frais hors assiette)",
     "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261015.md": "Arrêté du 4 septembre 2025 (frais professionnels)",
     "atelier/reference/sources/echeances-dsn/LISEZ-MOI.md": "Échéances de la DSN (cahier technique, relevé)",
@@ -990,9 +990,9 @@
       "texte": "L'Afdas finance la formation des intermittents qui ont assez travaillé en CDD d'usage sur les 2 dernières années : 48 jours ou cachets pour un artiste, un musicien, un metteur en scène ou un réalisateur ; 88 pour un technicien du spectacle vivant ; 130 pour un technicien du cinéma et de l'audiovisuel. Vos contrats comptent pour ces seuils.",
       "source": [
         {
-          "fichier": "atelier/reference/sources/conseils/afdas-intermittents-conditions-20261021.md",
+          "fichier": "atelier/reference/sources/conseils/afdas-intermittents-conditions-20261226.txt",
           "emetteur": "afdas",
-          "citation": "Dès lors que vous justifiez d'un volume d'activité minimum en CDDU intermittent ... Artistes interprètes, Musiciens et Metteurs en scène 48 ... Techniciens du spectacle vivant 88 ... Techniciens du cinéma et de l'audiovisuel 130 ... Réalisateurs 48 au cours des 2 dernières années"
+          "citation": "Dès lors que vous justifiez d'un volume d'activité minimum en CDDU intermittent ... Artistes interprètes, Musiciens et Metteurs en scène 48 ... Techniciens du spectacle vivant 88 ... Techniciens du cinéma et de l'audiovisuel 130 ... Réalisateurs 48 au cours des 24 derniers mois"
         }
       ],
       "ciblage": "aucun (ou : l'historique chez l'employeur d'un salarié)",
@@ -1006,7 +1006,7 @@
       "texte": "Pour être financé par l'Afdas, un intermittent n'a pas besoin d'être indemnisé par France Travail : les deux sont indépendants. Un salarié qui n'a pas ses 507 heures peut quand même se former, avec assez de jours ou cachets sur 2 ans.",
       "source": [
         {
-          "fichier": "atelier/reference/sources/conseils/afdas-intermittents-conditions-20261021.md",
+          "fichier": "atelier/reference/sources/conseils/afdas-intermittents-conditions-20261226.txt",
           "emetteur": "afdas",
           "citation": "Important : l'éligibilité à un financement Afdas est indépendante de votre situation d'intermittent auprès de France Travail"
         }
@@ -1022,7 +1022,7 @@
       "texte": "Après une formation financée par l'Afdas, un intermittent doit attendre avant d'en financer une autre : 12 mois si elle a duré 40 heures ou moins, 18 mois entre 41 et 80 heures, 24 mois au-delà. Les formations à la sécurité, à la transition écologique et contre les violences sexistes et sexuelles ne déclenchent pas cette attente.",
       "source": [
         {
-          "fichier": "atelier/reference/sources/conseils/afdas-intermittents-conditions-20261021.md",
+          "fichier": "atelier/reference/sources/conseils/afdas-intermittents-conditions-20261226.txt",
           "emetteur": "afdas",
           "article": "« Délai de carence »",
           "citation": "Inférieure ou égale à 40 heures 12 mois […] Entre 41 heures et 80 heures 18 mois […] Supérieure à 80 heures 24 mois"

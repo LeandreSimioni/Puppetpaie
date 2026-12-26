@@ -1013,9 +1013,9 @@ var dire = null;
     return p;
   }
 
-  // MES INDEMNITÉS DE MATERNITÉ : le titre, la case des jours payés par France Travail, la réponse en gras, puis ce que
+  // MES INDEMNITÉS MALADIE OU MATERNITÉ : le titre, la case des jours payés par France Travail, la réponse en gras, puis ce que
   // la route dit dessous ; la dernière phrase porte « le calcul », replié, quand la route en rend un. Tout est dit par la
-  // route ; le début du congé est celui que la personne dit dans ses arrêts et congés. Le bloc porte l'ancre où mène la
+  // route ; l'arrêt ou le congé est celui que la personne dit dans ses arrêts et congés. Le bloc porte l'ancre où mène la
   // ligne du haut (`renvoi`) ; la case des jours n'y est que quand la route la rend.
   function maternite(b) {
     var s = el("section", "bloc");
@@ -1033,9 +1033,30 @@ var dire = null;
     if (derniere !== null) {
       var titre = el("summary");
       titre.append(el("span", null, derniere), el("span", "voir", b.voir));
-      s.append(replie("maternite", [liste(b.calcul)], titre, "pieces-repliees"));
+      var dedans = [liste(b.calcul)];
+      if (b.textes) dedans.push(textes(b.textes));
+      s.append(replie("maternite", dedans, titre, "pieces-repliees"));
     }
     return s;
+  }
+
+  // LES TEXTES D'UN CALCUL : leur nom, puis chaque article, qui s'ouvre dans un nouvel onglet.
+  function textes(t) {
+    var p = el("p", "aide", t.libelle);
+    t.lire.forEach(function (x, i) {
+      p.append(i ? ", " : " ", x.adresse ? lienDehors(x.libelle, x.adresse) : x.libelle);
+    });
+    p.append(".");
+    return p;
+  }
+
+  // Un lien vers un texte, dans un nouvel onglet.
+  function lienDehors(libelle, adresse) {
+    var a = el("a", null, libelle);
+    a.href = adresse;
+    a.target = "_blank";
+    a.rel = "noopener";
+    return a;
   }
 
   // UN CALCUL EN LIGNES que la route rend : chaque ligne [quoi, valeur], puis le total, en gras.
@@ -1274,7 +1295,9 @@ var dire = null;
   // LE DÉTAIL DU CALCUL : en bref (les heures, l'annexe, le salaire de référence, l'allocation par jour), puis ce qui
   // ne se dit que quand cela arrive.
   function details(d) {
-    return replie("details", [liste(d.resume.concat(d.lignes))], d.libelle, "details");
+    var dedans = [liste(d.resume.concat(d.lignes))];
+    if (d.textes) dedans.push(textes(d.textes));
+    return replie("details", dedans, d.libelle, "details");
   }
 
   // LE TABLEAU DES PAIES : les paies lues, et les lignes prévues qui s'y saisissent (`tableau.saisie` : la case, ses
@@ -1536,13 +1559,7 @@ var dire = null;
       // onglet.
       (p.minimums || []).forEach(function (m) {
         var d = el("div", "minimum", m.phrase + " ");
-        if (m.lire.adresse) {
-          var a = el("a", null, "▸ " + m.lire.libelle);
-          a.href = m.lire.adresse;
-          a.target = "_blank";
-          a.rel = "noopener";
-          d.append(a);
-        }
+        if (m.lire.adresse) d.append(lienDehors("▸ " + m.lire.libelle, m.lire.adresse));
         quoi.append(d);
       });
       (p.remplir || []).forEach(function (r) {
