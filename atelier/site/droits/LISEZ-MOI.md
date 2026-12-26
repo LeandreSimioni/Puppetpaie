@@ -1,7 +1,7 @@
 # La page des droits d'un intermittent
 
 Le site puppetpaie.fr l'héberge sous `https://puppetpaie.fr/droits/` : son déploiement prend ce dossier sur `main`
-(sans ce fichier). Aucun lien de l'accueil n'y mène pour l'instant. Un intermittent y dépose ses bulletins de paie (de
+(sans ce fichier). L'accueil y mène. Un intermittent y dépose ses bulletins de paie (de
 tous ses employeurs) ou remplit ses paies, et voit d'abord s'il a ses heures (en vert) et son allocation, ou ce qui
 lui manque et jusqu'à quand. Tout se calcule dans le navigateur ; la page ne garde rien ailleurs que dans cet onglet :
 recharger la page reprend ce qui est saisi et déposé, fermer l'onglet efface tout.
@@ -12,13 +12,17 @@ recharger la page reprend ce qui est saisi et déposé, fermer l'onglet efface t
   bloc, dans l'ordre où la route le rend (`ecran`) ; phrases, états et gestes sont ceux de la route, la mise en page
   est la sienne. De haut en bas :
   - le chapeau, une phrase ;
+  - ce qu'on cherche (`cherche`, une case de la charge, dessinée en deux boutons ; Léandre, 26/12/2026 : « ça devrait être un
+    choix au début ») : « Chômage », où la page s'ouvre, ou « Maladie, maternité ». Chacun a sa réponse et ses blocs ; les
+    paies et les arrêts sont les mêmes, et ce qui est saisi pour l'un se garde pendant qu'on lit l'autre ;
   - la réponse (`reponse`), la même boîte dès l'ouverture, à sa place, assez haute pour que rien ne saute : sans calcul,
     ce qu'il y a à faire et le seuil ; il manque des heures, combien, en petit les heures faites sur le seuil et
     jusqu'à quand, et la barre de la part faite (`part`) ; les heures sont là, en vert, avec l'annexe et l'allocation.
     Avec une date anniversaire, la période remonte de 30 jours en 30 jours (42 h de plus chaque fois) quand les 12
     mois ne suffisent pas, et la réponse dit ses jours et les heures exigées, ou qu'en remontant il en manque encore ;
     ces phrases sont celles de la route. Quand des paies ne sont pas comptées faute d'une valeur, une ligne orange le
-    dit dessous (`attend`). Pendant une lecture (la maquette de Léandre du 06/12/2026), à la place de cette ligne et
+    dit dessous (`attend`). Son « i » ouvre dessous le calcul, une ligne par étape, et ses textes ; tout « i » de la page fait
+    de même (la date anniversaire, les jours payés par France Travail). Pendant une lecture (la maquette de Léandre du 06/12/2026), à la place de cette ligne et
     sous un trait fin, la lecture en cours : « Lecture de vos pièces en cours », puis ses étapes, chacune sa coche
     verte faite, le cercle qui tourne en cours, un point gris à venir : « Ouverture des fichiers : 115 pièces » (les
     fichiers déposés, zips ouverts), « Tri : 75 pièces lues, 40 scannées à lire » (les pièces que la route rend, et
@@ -31,14 +35,15 @@ recharger la page reprend ce qui est saisi et déposé, fermer l'onglet efface t
     l'une après l'autre sans la rappeler entre deux, puis l'appelle encore (les mots d'une image ne changent pas
     quelles pièces sont en image : un tour suffit) ;
   - tant qu'aucune pièce n'est déposée, le dépôt vient avant les paies (la route le range ainsi) ;
-  - « Vos paies des 12 derniers mois » (`paies`) : sur un grand écran un tableau, sur un téléphone une carte par
-    paie, chaque valeur son libellé au-dessus ; les lignes prévues s'y saisissent (une ligne vide attend en bas ; leur
+  - « Vos paies » (`paies`) : sur un grand écran un tableau, sur un téléphone une ligne par paie (« 30/09 · 220 h ·
+    Technicien · 4 600 € »), qu'un toucher ouvre en carte, chaque valeur son libellé au-dessus, et « + une paie » qui ouvre
+    la ligne vide ; les lignes prévues s'y saisissent (une ligne vide attend en bas ; leur
     nature dans une liste déroulante, vide tant qu'on ne l'a pas choisie) ; une paie des pièces qui se corrige
     porte « Modifier », qui ouvre la fin sous sa colonne et une petite grille où chaque case a son libellé (cachets,
     heures, brut au centime) ; une date se tape au clavier sur un ordinateur (dans le tableau, le jour et le mois seuls
     suffisent : la route y met l'année qui la place dans les 12 mois qui finissent à la date anniversaire, ou
     aujourd'hui, et la page montre la date entière qu'elle rend, `completees`), et
-    ouvre le calendrier sur un écran tactile (refermé sans date, le toucher suivant ouvre le clavier de chiffres) ; sous le tableau, « + Un arrêt maladie, un congé maternité… » (`periodes`) ouvre une
+    ouvre le calendrier sur un écran tactile (refermé sans date, le toucher suivant ouvre le clavier de chiffres) ; sous le tableau, « + un arrêt, un congé » (`periodes`) ouvre une
     rangée : « Quoi » (la liste fermée que la route déclare), « Du », « Au », « Retirer », et dessous ce qu'elle compte,
     la phrase de la route (`periodes_dit` : « compte 600 h (5 h par jour) », « allonge la période de 30 jours », ou
     pourquoi elle ne compte pas) ; ce qu'on y a dit se garde au rechargement, comme les lignes prévues ; puis la date
@@ -57,16 +62,14 @@ recharger la page reprend ce qui est saisi et déposé, fermer l'onglet efface t
     ne dit rien, et le moteur note un incident pour l'éditeur (la convention, l'emploi imprimé, la rubrique, ce qui a
     manqué ; ni nom, ni NIR, ni montant) et l'envoie par l'envoi de la démo. Quand aucune n'a rien à faire ni de paie
     sous le minimum, la liste se replie (« 9 pièces lues ▸ voir la liste », sa marque dite par la route) ;
-  - « ▸ Avancé » (`avance`), replié, son résumé caché une fois ouvert : ce que la route y range (l'allocation visée, l'année de chômage et ses
-    graphiques, ce que coûte le travail à l'employeur, les dates d'embauche, « Détails du calcul », et ce que dit chaque pièce, avec les bouts d'image à vérifier), dessiné comme le reste. Rien
+  - « ▸ Avancé » (`avance`), replié : ce que la route y range (l'allocation visée, l'année de chômage et ses
+    graphiques, ce que coûte le travail à l'employeur, les dates d'embauche, et ce que dit chaque pièce, avec les bouts d'image à vérifier), dessiné comme le reste. Rien
     de cela ne se montre hors d'« Avancé ».
-  - « Mes indemnités maladie ou maternité » (`maternite`, les maquettes de Léandre du 04/12/2026, tickets 728 et 843), hors
-    d'« Avancé » : l'arrêt ou le congé est celui des arrêts et congés, saisi une seule fois (le dernier commencé, s'il y en
-    a plusieurs) ; la case des jours payés par France Travail, dont l'aide, que la route rend, dit les mois de
-    l'attestation à demander ; puis la réponse en gras (« Vous y avez droit : environ … € par jour, 112 jours. »), ce qui
-    ouvre le droit (« … cachets dans l'année avant le congé (il en faut 36) »), ou ce qui manque, ou ce qu'il faut saisir,
-    et « ▸ le calcul », replié sous la dernière phrase : chaque étape, une ligne. Sans arrêt ni congé, le bloc dit où
-    l'ajouter. Le calcul est celui du moteur (`droit::maladie`, `droit::maternite`, sur les textes de
+  - pour qui cherche « Maladie, maternité » (tickets 728 et 843) : la réponse dit le droit, « 16,00 € par jour, 44 jours »
+    et le net, ou pourquoi rien n'est payé, ou ce qu'il reste à dire ; puis « Votre arrêt » (`arret` : la case des arrêts et
+    congés, une rangée ouverte ; le dernier commencé compte, s'il y en a plusieurs), les jours payés par France Travail,
+    dont le « i » dit les mois de l'attestation à demander, le dépôt, et les paies de l'année d'avant l'arrêt. Le calcul est
+    celui du moteur (`droit::maladie`, `droit::maternite`, sur les textes de
     `atelier/reference/sources/ij-maternite-intermittents/`) ; la page ne calcule rien.
   - « Ce que coûte votre travail à l'employeur » (`cout`), seulement quand chaque paie des 12 mois dit son coût sur son
     bulletin (le total versé par l'employeur, sinon le brut et les cotisations patronales imprimées ; une attestation
@@ -82,8 +85,7 @@ recharger la page reprend ce qui est saisi et déposé, fermer l'onglet efface t
   cases que la route nomme (`parties`), « Enregistrer » et « Annuler ». Enregistrer pose la paie dans la case des
   corrections (`corrections`), remplie de ce que la route dit (`valeur`), comme « Modifier » dans les paies : un seul
   chemin, et la route recalcule ; la pièce passe à ✓.
-- `premier-ecran.json` : ce que la route rend sans charge (la réponse vide, la ligne qui mène aux indemnités, le tableau vide, les arrêts et congés, la date anniversaire,
-  le dépôt, les indemnités), le dossier du dépôt à `null`. La page le pose dès l'ouverture, avec les mêmes fonctions que toute
+- `premier-ecran.json` : ce que la route rend sans charge (le choix, la réponse vide, le dépôt, le tableau vide, les arrêts et congés, la date anniversaire), le dossier du dépôt à `null`. La page le pose dès l'ouverture, avec les mêmes fonctions que toute
   réponse, pendant que le moteur se charge : on y tape, on y dépose, on y ajoute des lignes. Un test de structure le
   tient égal à la route (`moteur/tests/fichiers/structure.rs`) : la route changée, il se recopie. Le moteur prêt, la
   page fait le premier calcul seule, et ensuite tout se recalcule seul.
@@ -106,8 +108,8 @@ recharger la page reprend ce qui est saisi et déposé, fermer l'onglet efface t
   Un PDF dont l'image ne dit rien non plus n'est pas pris en compte, comme un document que rien ne reconnaît. Un PDF
   fait (sa date de création ou de modification) avant le premier jour qu'une paie peut atteindre pour compter (avec une
   date anniversaire, le lendemain de la fin du contrat qui a ouvert le droit précédent ; sinon, le début de la période
-  qui finit à la dernière paie entière que les pièces à texte attestent ; sans arrêt ni congé, dont les mois d'avant comptent aussi) n'est
-  pas dit `sur_image` : la page ne le lit pas, et sa ligne dit qu'il est trop ancien. Elle
+  qui finit à la dernière paie entière que les pièces à texte attestent ; pour une indemnité, le premier des mois dont
+  le salaire compte, et aucun tant que l'arrêt n'est pas dit) n'est pas dit `sur_image` : la page ne le lit pas, et sa ligne dit qu'il est trop ancien. Elle
   garde l'image de chaque page, réduite de moitié, dans l'onglet : pour chaque valeur que la route dit à vérifier
   (`a_verifier`, sous « Avancé », dans ce que dit chaque pièce : la page et la boîte en pixels), elle en découpe le
   bout et le montre, avec ce qui est lu et la question. Dans le tableau des paies, une paie lue sur une image porte

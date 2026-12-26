@@ -250,6 +250,12 @@ pub fn mois_du_gain(debut: &Jour) -> R<Periode> {
     mois_civils_avant(debut, maternite()?.gain.mois_civils)
 }
 
+/// LES TEXTES DU DIVISEUR DU GAIN : ceux qui en retirent les jours payes par France Travail, pour la maladie comme pour la
+/// maternite.
+pub fn textes_du_diviseur() -> R<Vec<crate::source::TexteALire>> {
+    Ok(crate::source::articles_a_lire(maternite()?.diviseur.source.iter().flat_map(Fondement::sources)))
+}
+
 /// LES TEXTES DE L'OUVERTURE DU DROIT, que la maladie et la maternite partagent.
 pub(crate) fn textes_de_l_ouverture(t: &Maternite) -> impl Iterator<Item = &crate::source::Source> {
     [&t.courte.source, &t.longue.source, &t.heures_d_un_cachet.source].into_iter().flatten().flat_map(Fondement::sources)

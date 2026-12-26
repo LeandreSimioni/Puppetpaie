@@ -1,17 +1,31 @@
 {
-  "phrase": "Déposez vos bulletins ou remplissez vos paies pour connaître vos droits au chômage et leur montant. Il faut 507 h sur les 12 derniers mois.",
+  "phrase": "Déposez vos bulletins, ou remplissez vos paies. Il faut 507 h sur les 12 derniers mois.",
   "ecran": [
+    {
+      "est": "case",
+      "cle": "cherche",
+      "bloc": "",
+      "largeur": "demie",
+      "libelle": "Ce que vous cherchez",
+      "forme": "choix",
+      "place": "base",
+      "valeur": "chomage",
+      "choix": [
+        {
+          "code": "chomage",
+          "libelle": "Chômage"
+        },
+        {
+          "code": "maladie",
+          "libelle": "Maladie, maternité"
+        }
+      ]
+    },
     {
       "est": "reponse",
       "couleur": "gris",
-      "heures": "Déposez vos bulletins ou remplissez vos paies pour connaître vos droits au chômage et leur montant.",
+      "heures": "Déposez vos bulletins, ou remplissez vos paies.",
       "sous": "Il faut 507 h sur les 12 derniers mois."
-    },
-    {
-      "est": "renvoi",
-      "question": "Un arrêt maladie, un congé maternité ?",
-      "lien": "Calculez vos indemnités",
-      "vers": "maternite"
     },
     {
       "est": "depot",
@@ -22,7 +36,7 @@
     {
       "est": "paies",
       "tableau": {
-        "titre": "Vos paies des 12 derniers mois",
+        "titre": "Vos paies",
         "colonnes": [
           {
             "libelle": "Fin",
@@ -184,9 +198,10 @@
         "cle": "anniversaire",
         "bloc": "",
         "largeur": "demie",
-        "libelle": "Date anniversaire (si vous en avez une)",
+        "libelle": "Date anniversaire",
         "forme": "date",
         "place": "base",
+        "aide": "Celle que France Travail vous a notifiée, si vous en avez une.",
         "valeur": null
       },
       "periodes": {
@@ -247,23 +262,13 @@
             "ouverte": true
           }
         ],
-        "ajouter": "Un arrêt maladie, un congé maternité…",
+        "ajouter": "Un arrêt, un congé",
         "retirer": "Retirer"
       }
     },
     {
-      "est": "maternite",
-      "ancre": "maternite",
-      "titre": "Mes indemnités maladie ou maternité",
-      "dit": [
-        "Ajoutez l'arrêt ou le congé avec ses dates (« Un arrêt maladie, un congé maternité… »), et déposez vos pièces de l'année d'avant : le montant par jour et le nombre de jours se calculent ici."
-      ],
-      "voir": "le calcul"
-    },
-    {
       "est": "avance",
       "libelle": "Avancé",
-      "resume": "Le jour du calcul",
       "blocs": [
         {
           "est": "case",

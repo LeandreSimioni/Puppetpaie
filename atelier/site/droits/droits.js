@@ -181,6 +181,9 @@ var dire = null;
   var dossier = null;
   // Les clés des cases que la route a rendues en dernier : les seules que la charge porte.
   var rendues = [];
+  // Ce que la route cherche sans qu'on le lui dise (le premier écran) : cela ne part pas dans la charge. LE MOTEUR EST CELUI DE
+  // LA DERNIÈRE VERSION PUBLIÉE : celui d'avant ne connaît pas cette case, et refuserait tout.
+  var chercheSansDire = null;
 
   // UN ZIP, CE SONT SES FICHIERS : la page l'ouvre comme la personne l'ouvrirait à la main (le format : APPNOTE de
   // PKWARE, 4.3 : le répertoire central à la fin, puis l'en-tête local de chaque entrée ; méthode 0, stockée, ou 8,
@@ -447,6 +450,7 @@ var dire = null;
     var c = {}, envoi = {};
     rendues.forEach(function (cle) {
       var v = saisie[cle];
+      if (cle === "cherche" && v === chercheSansDire) return;
       if (Array.isArray(v)) {
         var rangees = [], rangs = [];
         v.forEach(function (r, n) {
@@ -609,7 +613,7 @@ var dire = null;
         barre: im.etat === "encours" ? { part: im.pages ? 100 * im.page / im.pages : 0, texte: "page " + im.page + " sur " + im.pages } : null
       });
     }
-    e.push({ texte: "Calcul des heures", etat: l.calcul });
+    e.push({ texte: "Calcul", etat: l.calcul });
     return e;
   }
 
@@ -839,12 +843,13 @@ var dire = null;
   // Le bouton qui retire la rangée `n` de la case `cle` (`libelle`, celui de la route ; son nom, avec le rang). Les rangs
   // envoyés qui la suivent reculent d'un cran, pour que chaque rangée rendue retrouve la sienne.
   function boutonRetirer(cle, libelle, n, signe) {
-    var b = el("button", signe ? "croix" : "lien", signe || libelle);
+    var b = el("button", signe ? "croix" : "lien retirer", signe || libelle);
     if (signe) b.title = libelle;
     b.type = "button";
     b.setAttribute("aria-label", libelle + " " + (n + 1));
     b.addEventListener("click", function () {
       saisie[cle].splice(n, 1);
+      paieOuverte = null;
       if (envoiRendu[cle]) {
         envoiRendu[cle] = envoiRendu[cle].map(function (k) { return k === n ? -1 : k > n ? k - 1 : k; });
       }
@@ -865,15 +870,76 @@ var dire = null;
     return b;
   }
 
+  // LE « i » (la maquette de Léandre, 26/12/2026 : « Les gens, s'ils veulent plus d'informations, ils en ont plus. Sinon, ils
+  // peuvent lire rapidement ») : le bouton, et la boîte qu'il ouvre dessous et referme (`contenu`, ses enfants). Ouvert, il
+  // le reste d'un calcul à l'autre.
+  var iOuverts = {};
+  function leI(nom, sujet, contenu) {
+    var boite = el("div", "bulle" + (iOuverts[nom] ? "" : " cache"));
+    boite.id = "i-" + nom;
+    contenu.forEach(function (x) { boite.append(x); });
+    var b = el("button", "i", "i");
+    b.type = "button";
+    b.id = "ouvre-" + boite.id;
+    b.setAttribute("aria-label", "En savoir plus : " + sujet);
+    b.setAttribute("aria-controls", boite.id);
+    b.setAttribute("aria-expanded", iOuverts[nom] ? "true" : "false");
+    b.addEventListener("click", function () {
+      iOuverts[nom] = !iOuverts[nom];
+      boite.classList.toggle("cache", !iOuverts[nom]);
+      b.setAttribute("aria-expanded", iOuverts[nom] ? "true" : "false");
+    });
+    return { bouton: b, boite: boite };
+  }
+
+  // CE QUE LA PERSONNE CHERCHE, en tête : ses choix côte à côte, celui qu'on lit en bleu. Ce qui est saisi pour l'autre se
+  // garde ; une rangée restée vide ne le suit pas.
+  function choixEnTete(c) {
+    var g = el("div", "choix-en-tete");
+    g.setAttribute("role", "group");
+    g.setAttribute("aria-label", c.libelle);
+    c.choix.forEach(function (x) {
+      var b = el("button", null, x.libelle);
+      b.type = "button";
+      b.id = "case-" + c.cle + "-" + x.code;
+      b.setAttribute("aria-pressed", saisie[c.cle] === x.code ? "true" : "false");
+      b.addEventListener("click", function () {
+        if (saisie[c.cle] === x.code) return;
+        saisie[c.cle] = x.code;
+        paieOuverte = null;
+        iOuverts = {};
+        if (saisie.periodes) {
+          saisie.periodes = saisie.periodes.filter(remplie);
+          envoiRendu.periodes = [];
+        }
+        redessiner();
+        calculer();
+      });
+      g.append(b);
+    });
+    return g;
+  }
+
+  // Une rangée où quelque chose est saisi.
+  function remplie(r) {
+    return Object.keys(r).some(function (k) { return r[k] !== "" && r[k] !== null && r[k] !== false; });
+  }
+
   function dessinerCase(c) {
+    if (c.cle === "cherche") return choixEnTete(c);
     var bloc = el("div", "case");
     var id = "case-" + c.cle;
     if (c.forme !== "rangees") {
       var l = el("label", null, c.libelle);
       l.htmlFor = id;
       bloc.append(l);
+      if (c.aide) {
+        var i = leI(c.cle, c.libelle, c.aide.split("\n").map(function (p) { return el("p", null, p); }).concat(c.lire ? [liens(c.lire)] : []));
+        var tete = el("div", "tete");
+        tete.append(l, i.bouton);
+        bloc.append(tete, i.boite);
+      }
       bloc.append(champ(c.forme, c.choix, saisie[c.cle], function (v) { saisie[c.cle] = v; calculer(); }, id, texteDe(c.prerempli)));
-      if (c.aide) bloc.append(el("p", "aide", c.aide));
       (c.dit || []).forEach(function (d) { bloc.append(el("p", "aide", d)); });
       return bloc;
     }
@@ -928,16 +994,19 @@ var dire = null;
   }
 
   // LA RÉPONSE, en tête, la même boîte dès l'ouverture : son nom, quand la route le dit (les pièces portent plusieurs
-  // personnes), les heures (ou ce qu'il y a à faire, ou ce qui manque), en petit ce qui les explique, la barre de la
-  // part faite quand la route la dit, l'allocation ; sa couleur, celle que la route dit. Dessous, ce qui reste à remplir
+  // personnes), les heures (ou ce qu'il y a à faire, ou ce qui manque, ou le droit à une indemnité), le montant, en petit
+  // ce qui les explique, la barre de la part faite quand la route la dit ; sa couleur, celle que la route dit ; son « i » : le
+  // calcul et ses textes. Dessous, ce qui reste à remplir
   // (`attend`), ou, pendant une lecture, la lecture en cours : rien d'orange n'arrive avant qu'elle finisse.
   var caseReponse = null;
   function reponse(p) {
     var r = el("section", "reponse " + p.couleur);
     caseReponse = r;
     if (p.nom) r.append(el("h2", null, p.nom));
-    r.append(el("p", "heures", p.heures));
-    r.append(el("p", "sous", p.sous));
+    var heures = el("p", "heures", p.heures), montant = p.allocation ? el("p", "allocation", p.allocation) : null;
+    r.append(heures);
+    if (montant) r.append(montant);
+    if (p.sous) r.append(el("p", "sous", p.sous));
     if (p.part !== undefined && p.part !== null) {
       var b = el("div", "barre");
       var f = el("i");
@@ -945,7 +1014,11 @@ var dire = null;
       b.append(f);
       r.append(b);
     }
-    if (p.allocation) r.append(el("p", "allocation", p.allocation));
+    if (p.i) {
+      var i = leI("reponse", "le calcul", [liste(p.i.dit)].concat(p.i.textes ? [textes(p.i.textes)] : []));
+      (montant || heures).append(" ", i.bouton);
+      r.append(i.boite);
+    }
     if (lecture) r.append(laLecture(lecture));
     else if (p.attend) r.append(el("p", "attend", p.attend));
     return r;
@@ -1004,49 +1077,18 @@ var dire = null;
     return s;
   }
 
-  // UNE LIGNE QUI MÈNE PLUS BAS : la question, et le lien vers le bloc que la route nomme (`vers`).
-  function renvoi(b) {
-    var p = el("p", "aide renvoi", b.question + " ");
-    var a = el("a", null, b.lien);
-    a.href = "#" + b.vers;
-    p.append(a, " ↓");
+  // LES TEXTES D'UN CALCUL : leur nom, puis chaque article, qui s'ouvre dans un nouvel onglet.
+  function textes(t) {
+    var p = liens(t.lire);
+    p.prepend(t.libelle + " ");
+    p.append(".");
     return p;
   }
 
-  // MES INDEMNITÉS MALADIE OU MATERNITÉ : le titre, la case des jours payés par France Travail, la réponse en gras, puis ce que
-  // la route dit dessous ; la dernière phrase porte « le calcul », replié, quand la route en rend un. Tout est dit par la
-  // route ; l'arrêt ou le congé est celui que la personne dit dans ses arrêts et congés. Le bloc porte l'ancre où mène la
-  // ligne du haut (`renvoi`) ; la case des jours n'y est que quand la route la rend.
-  function maternite(b) {
-    var s = el("section", "bloc");
-    s.id = b.ancre;
-    s.append(el("h2", null, b.titre));
-    if (b.jours_france_travail) s.append(dessinerCase(b.jours_france_travail));
-    if (b.reponse) {
-      var p = el("p");
-      p.append(el("b", null, b.reponse));
-      s.append(p);
-    }
-    var dit = b.dit.slice();
-    var derniere = b.calcul && dit.length ? dit.pop() : null;
-    dit.forEach(function (d) { s.append(el("p", null, d)); });
-    if (derniere !== null) {
-      var titre = el("summary");
-      titre.append(el("span", null, derniere), el("span", "voir", b.voir));
-      var dedans = [liste(b.calcul)];
-      if (b.textes) dedans.push(textes(b.textes));
-      s.append(replie("maternite", dedans, titre, "pieces-repliees"));
-    }
-    return s;
-  }
-
-  // LES TEXTES D'UN CALCUL : leur nom, puis chaque article, qui s'ouvre dans un nouvel onglet.
-  function textes(t) {
-    var p = el("p", "aide", t.libelle);
-    t.lire.forEach(function (x, i) {
-      p.append(i ? ", " : " ", x.adresse ? lienDehors(x.libelle, x.adresse) : x.libelle);
-    });
-    p.append(".");
+  // Des textes à lire, l'un après l'autre.
+  function liens(lire) {
+    var p = el("p", "aide");
+    lire.forEach(function (x, i) { p.append(i ? ", " : "", x.adresse ? lienDehors(x.libelle, x.adresse) : x.libelle); });
     return p;
   }
 
@@ -1292,20 +1334,14 @@ var dire = null;
     return s;
   }
 
-  // LE DÉTAIL DU CALCUL : en bref (les heures, l'annexe, le salaire de référence, l'allocation par jour), puis ce qui
-  // ne se dit que quand cela arrive.
-  function details(d) {
-    var dedans = [liste(d.resume.concat(d.lignes))];
-    if (d.textes) dedans.push(textes(d.textes));
-    return replie("details", dedans, d.libelle, "details");
-  }
-
   // LE TABLEAU DES PAIES : les paies lues, et les lignes prévues qui s'y saisissent (`tableau.saisie` : la case, ses
   // boutons). Une rangée qui se saisit (`saisie`, son rang dans la charge envoyée) pose, sous chaque colonne qui tient
   // des parties, leurs cases ; ailleurs, ses cellules dites. Une rangée saisie que le tableau ne place pas (vide, ou qui
-  // ne se compte pas) se pose après les autres. Sur un téléphone, chaque rangée est une carte, chaque cellule son
-  // libellé au-dessus (la colonne, `data-libelle`) : le dessin seul change (le style de la page). Sous le tableau, les
-  // arrêts et congés, puis la date anniversaire.
+  // ne se compte pas) se pose après les autres. Sur un téléphone (la maquette de Léandre, 26/12/2026), chaque
+  // paie est une ligne (`enCourt`) ; la toucher l'ouvre en carte, chaque cellule son libellé au-dessus (la colonne,
+  // `data-libelle`), et « + une paie » ouvre la ligne vide : le dessin seul change (le style de la page). Sous le tableau,
+  // les arrêts et congés, puis la date anniversaire, quand la route les rend.
+  var paieOuverte = null;
   function paies(b) {
     var t = b.tableau, c = b.lignes, cle = t.saisie.case;
     var parties = {};
@@ -1314,9 +1350,6 @@ var dire = null;
     // UNE LIGNE VIDE ATTEND TOUJOURS EN BAS (Léandre, 27/11/2026 : « il n'y a pas de bouton pour ajouter une ligne. Il y
     // a déjà une ligne dans le tableau, et si on la remplit, il y a une autre ligne qui apparaît toute seule, vide »).
     // Une rangée vide ne part pas dans la charge (`charge`) : elle ne compte rien.
-    var remplie = function (r) {
-      return Object.keys(r).some(function (k) { return r[k] !== "" && r[k] !== null && r[k] !== false; });
-    };
     if (!rangs.length || remplie(rangs[rangs.length - 1])) rangs.push(rangeeVide(c));
     // L'AFFICHAGE EST CELUI DE LA PAGE (Léandre, 27/11/2026 : « les calculs, ça doit être les mêmes, il ne doit y avoir
     // aucun calcul dans la page. Mais sinon, tout le reste, on le sort comme on veut ») : la colonne de l'allocation
@@ -1344,10 +1377,42 @@ var dire = null;
     tete.append(tr);
     table.append(tete);
     var corps = el("tbody");
+    // LA PAIE EN UNE LIGNE, sur un téléphone : sa fin, ce qu'elle compte et sa nature, son brut (et le brut visé) ; un
+    // toucher ouvre sa carte, et la referme. `nom` : la sienne. Une rangée que la route ne place pas reste ouverte.
+    var dansLaColonne = function (cellules, k) {
+      var i = t.colonnes.findIndex(function (col) { return (col.parties || []).indexOf(k) >= 0; });
+      return i >= 0 ? cellules[i] || "" : "";
+    };
+    // L'année se dit quand les paies couvrent plus de douze mois : le jour et le mois ne suffisent plus.
+    var fins = t.rangees.filter(function (g) { return g.sorte === "ligne"; }).map(function (g) { return dansLaColonne(g.cellules, "fin").split("/").reverse().join(""); }).filter(Boolean).sort();
+    var plusDUnAn = fins.length > 1 && fins[fins.length - 1] - fins[0] >= 10000;
+    var enCourt = function (r, nom, cellules) {
+      var fin = cellules ? dansLaColonne(cellules, "fin") : "";
+      if (!fin) return;
+      r.classList.add(paieOuverte === nom ? "ouverte" : "pliee");
+      var td = el("td", "court");
+      var b = el("button");
+      b.type = "button";
+      b.id = "paie-" + corps.children.length;
+      b.setAttribute("aria-expanded", paieOuverte === nom ? "true" : "false");
+      var cachets = dansLaColonne(cellules, "cachets"), heures = dansLaColonne(cellules, "heures");
+      var quoi = [cachets && nombreDe(cachets, "cachet", "cachets"), heures && heures + " h", court(dansLaColonne(cellules, "nature"))];
+      b.append(el("b", null, fin.slice(0, 5) + (plusDUnAn ? fin.slice(5, 6) + fin.slice(8) : "")), el("span", "quoi", quoi.filter(Boolean).join(" · ")), el("span", null, dansLaColonne(cellules, "brut").replace(",00", "")));
+      t.colonnes.forEach(function (col, i) { if (col.visee && cellules[i]) b.append(el("span", "vise", cellules[i])); });
+      b.addEventListener("click", function () {
+        paieOuverte = paieOuverte === nom ? null : nom;
+        redessiner();
+      });
+      td.append(b);
+      r.prepend(td);
+    };
+    // Dans le tableau, la nature se dit court (« Technicien », « Artiste ») : l'annexe est dite en haut.
+    var court = function (x) { return x.replace(/ \(annexe \d+\)$/, ""); };
     // Sous chaque colonne qui tient des parties ouvertes, leurs cases ; ailleurs, la cellule que la route dit.
     var ligneSaisie = function (n, cellules) {
       placees[n] = true;
-      var r = el("tr", "prevue");
+      var r = el("tr", "prevue"), nom = "prevue-" + n, vide = n === rangs.length - 1;
+      if (vide && paieOuverte !== nom) r.classList.add("attente");
       t.colonnes.forEach(function (col, i) {
         var td = cellule(col);
         if (col.parties && col.parties.length) {
@@ -1374,8 +1439,9 @@ var dire = null;
         r.append(td);
       });
       var fin = el("td", "geste");
-      if (n < rangs.length - 1) fin.append(boutonRetirer(cle, t.saisie.retirer, n, "×"));
+      if (!vide) fin.append(boutonRetirer(cle, t.saisie.retirer, n, "×"));
       r.append(fin);
+      if (!vide) enCourt(r, nom, cellules);
       corps.append(r);
       // Sous la ligne, ce que la route en dit pour le rang envoyé qui la porte (ce qui lui manque pour compter).
       var k = envoi.indexOf(n), sous = b.sous_les_lignes || [];
@@ -1453,6 +1519,7 @@ var dire = null;
         fin.append(ouvrir);
       }
       r.append(fin);
+      enCourt(r, "piece-" + g.corrige.valeur.paie, g.cellules);
       corps.append(r);
     };
     t.rangees.forEach(function (g) {
@@ -1474,36 +1541,62 @@ var dire = null;
         r.append(td);
       });
       r.append(el("td", "geste"));
+      if (g.sorte === "ligne") enCourt(r, "lue-" + g.cellules.join("|"), g.cellules);
       corps.append(r);
     });
     rangs.forEach(function (r, n) { if (!placees[n]) ligneSaisie(n, null); });
-    // Dans le tableau, la nature se dit court (« Technicien », « Artiste ») : l'annexe est dite en haut.
-    var court = function (x) { return x.replace(/ \(annexe \d+\)$/, ""); };
     corps.querySelectorAll("option").forEach(function (o) { o.textContent = court(o.textContent); });
-    corps.querySelectorAll("td").forEach(function (td) { if (!td.children.length) td.textContent = court(td.textContent); });
+    corps.querySelectorAll("td:not(.court)").forEach(function (td) { if (!td.children.length) td.textContent = court(td.textContent); });
     table.append(corps);
     var d = el("div", "tableau");
     d.append(table);
     s.append(d);
-    if (b.periodes) s.append(periodes(b.periodes, b.periodes_dit || []));
+    var ajouts = el("div", "ajouts");
+    if (paieOuverte !== "prevue-" + (rangs.length - 1)) {
+      var une = el("button", "lien une-paie", "+ une paie");
+      une.type = "button";
+      une.addEventListener("click", function () {
+        var n = rangs.length - 1;
+        paieOuverte = "prevue-" + n;
+        redessiner();
+        $("case-" + cle + "-" + n + "-fin").focus();
+      });
+      ajouts.append(une);
+    }
+    if (b.periodes) ajouts.append(ajouterUnePeriode(b.periodes));
+    s.append(ajouts);
+    if (b.periodes) s.append(periodes(b.periodes, b.periodes_dit || [], false));
     if (b.anniversaire) s.append(dessinerCase(b.anniversaire));
     return s;
   }
 
-  // LES ARRÊTS ET CONGÉS, sous le tableau : le lien qui ouvre une rangée (son libellé, celui de la route), puis chaque
-  // rangée (ses parties, le bouton qui la retire) et, dessous, ce qu'elle compte, la phrase que la route rend pour le rang
-  // envoyé qui la porte (`dit`, dans l'ordre de la charge).
-  function periodes(c, dit) {
-    var bloc = el("div", "case");
-    var id = "case-" + c.cle;
-    var envoi = envoiRendu[c.cle] || [];
-    var ajouter = el("button", "lien", "+ " + c.ajouter);
+  // VOTRE ARRÊT, pour qui cherche son indemnité : une rangée y attend toujours ; une autre s'ajoute quand la dernière est
+  // remplie (un arrêt d'avant, une prolongation).
+  function arret(b) {
+    var s = el("section", "case arret"), rangs = saisie[b.periodes.cle];
+    if (!rangs.length) rangs.push(rangeeVide(b.periodes));
+    s.append(el("div", "libelle", b.titre), periodes(b.periodes, b.periodes_dit || [], true));
+    if (remplie(rangs[rangs.length - 1])) s.append(ajouterUnePeriode(b.periodes));
+    return s;
+  }
+
+  // Le lien qui ouvre une rangée d'arrêt ou de congé (son libellé, celui de la route).
+  function ajouterUnePeriode(c) {
+    var ajouter = el("button", "lien", "+ " + c.ajouter.charAt(0).toLowerCase() + c.ajouter.slice(1));
     ajouter.type = "button";
     ajouter.addEventListener("click", function () {
       saisie[c.cle].push(rangeeVide(c));
       redessiner();
     });
-    bloc.append(ajouter);
+    return ajouter;
+  }
+
+  // LES ARRÊTS ET CONGÉS : chaque rangée (ses parties, le bouton qui la retire) et, dessous, la phrase que la route rend pour
+  // le rang envoyé qui la porte (`dit`, dans l'ordre de la charge). `seule` : la rangée vide qui attend n'a rien à retirer.
+  function periodes(c, dit, seule) {
+    var bloc = el("div", "periodes");
+    var id = "case-" + c.cle;
+    var envoi = envoiRendu[c.cle] || [];
     saisie[c.cle].forEach(function (r, n) {
       var ligne = el("div", "rangee");
       c.parties.forEach(function (p) {
@@ -1511,10 +1604,17 @@ var dire = null;
         var idp = id + "-" + n + "-" + p.cle;
         var lp = el("label", null, p.libelle);
         lp.htmlFor = idp;
-        cellule.append(lp, champ(p.forme, p.choix, r[p.cle], function (v) { r[p.cle] = v; calculer(); }, idp));
+        // La ligne vide de l'arrêt, commencée, offre d'en ajouter une autre : le redessin attend que la case ait rendu le
+        // focus, comme dans les paies.
+        cellule.append(lp, champ(p.forme, p.choix, r[p.cle], function (v) {
+          var vide = !remplie(r);
+          r[p.cle] = v;
+          if (seule && vide !== !remplie(r)) setTimeout(redessiner, 0);
+          calculer();
+        }, idp));
         ligne.append(cellule);
       });
-      ligne.append(boutonRetirer(c.cle, c.retirer, n));
+      if (!seule || saisie[c.cle].length > 1 || remplie(r)) ligne.append(boutonRetirer(c.cle, c.retirer, n));
       bloc.append(ligne);
       var k = envoi.indexOf(n);
       if (k >= 0 && dit[k]) bloc.append(el("p", "aide", dit[k]));
@@ -1536,7 +1636,8 @@ var dire = null;
       ajouterFichiers(entree.files);
       entree.value = "";
     });
-    zone.append(el("strong", null, b.libelle), el("span", null, b.aide), entree);
+    zone.title = b.aide;
+    zone.append(el("strong", null, b.libelle), entree);
     s.append(zone);
     if (gardeRatee) s.append(el("p", "aide", gardeRatee));
     return s;
@@ -1621,11 +1722,11 @@ var dire = null;
     return s;
   }
 
-  // « AVANCÉ », replié en bas : son libellé, ce qu'il range (la route le dit), et ses blocs, dessinés comme les autres.
+  // « AVANCÉ », replié en bas : son libellé et ses blocs, dessinés comme les autres.
   function avance(b) {
     var titre = el("summary");
-    titre.append(el("span", "titre", b.libelle), el("span", "resume", b.resume));
-    return replie("avance", b.blocs.map(bloc), titre, "avance");
+    titre.append(el("span", "titre", b.libelle));
+    return replie("avance", b.blocs.map(bloc).filter(Boolean), titre, "avance");
   }
 
   // ---------------------------------------------------------------- « Remplir à la main »
@@ -1747,7 +1848,7 @@ var dire = null;
     if (b.est === "case") cases.push(b);
     if (b.est === "visee") cases.push(b.case);
     if (b.est === "annee" && b.case) cases.push(b.case);
-    if (b.est === "maternite" && b.jours_france_travail) cases.push(b.jours_france_travail);
+    if (b.est === "arret") cases.push(b.periodes);
     if (b.est === "paies") {
       cases.push(b.lignes);
       if (b.corrections) cases.push(b.corrections);
@@ -1758,13 +1859,21 @@ var dire = null;
   }
 
   // L'ÉCRAN : les blocs que la route rend, dans son ordre. Une case que la route ne rend plus perd ce qui y était saisi
-  // (rendue de nouveau, elle repart de ce que la route dit) ; ce qui est saisi dans les autres reste.
+  // (rendue de nouveau, elle repart de ce que la route dit) ; ce qui est saisi dans les autres reste, et dans celles de
+  // l'autre recherche (`cherche`), qui les retrouve quand on y revient.
   // Le premier écran (`premier`) ne retire rien de la saisie : ce que l'onglet gardait d'un calcul (une case que seul un
   // calcul rend) attend la réponse de la route. Une case gardée qui reparaît, remplie, sans être partie dans la charge,
   // fait recalculer une fois. Une date que la route complète (`completees` des paies : une fin tapée sans année) se
   // montre entière dans sa case, quand la case porte encore ce qui est parti dans la charge (`envoyee`).
+  function chercheDe(d) {
+    var c = d && d.ecran.filter(function (b) { return b.est === "case" && b.cle === "cherche"; })[0];
+    return c ? c.valeur : null;
+  }
+
   function montrer(d, envoi, premier, envoyee) {
+    var meme = chercheDe(dernier) === chercheDe(d);
     dernier = d;
+    if (premier) chercheSansDire = chercheDe(d);
     envoiRendu = envoi;
     $("refus").classList.add("cache");
     annoncer(d.phrase);
@@ -1773,7 +1882,7 @@ var dire = null;
     var avant = rendues;
     rendues = cases.map(function (c) { return c.cle; });
     if (!premier) {
-      Object.keys(saisie).forEach(function (cle) { if (rendues.indexOf(cle) < 0) delete saisie[cle]; });
+      if (meme) avant.forEach(function (cle) { if (rendues.indexOf(cle) < 0) delete saisie[cle]; });
       rendues.forEach(function (cle) {
         var v = saisie[cle];
         if (avant.indexOf(cle) < 0 && v !== undefined && v !== "" && !(Array.isArray(v) && !v.length)) encore = true;
@@ -1796,18 +1905,18 @@ var dire = null;
     if (b.est === "case") return dessinerCase(b);
     // Pendant une lecture, le compteur est celui de sa dernière réponse.
     if (b.est === "reponse") return reponse(lecture && reponseProvisoire ? reponseProvisoire : b);
-    if (b.est === "renvoi") return renvoi(b);
+    if (b.est === "arret") return arret(b);
     if (b.est === "visee") return visee(b);
     if (b.est === "annee") return annee(b);
     if (b.est === "cout") return cout(b);
-    if (b.est === "maternite") return maternite(b);
     if (b.est === "paies") return paies(b);
     if (b.est === "depot") return depot(b);
     if (b.est === "pieces") return pieces(b);
     if (b.est === "lu_des_pieces") return luDesPieces(b);
-    if (b.est === "details") return details(b);
     if (b.est === "avance") return avance(b);
-    throw new Error("bloc inconnu de la route : " + b.est);
+    // LE MOTEUR EST CELUI DE LA DERNIÈRE VERSION PUBLIÉE, et la page part en ligne avant lui : un bloc de l'autre version ne
+    // se dessine pas, et le reste de l'écran se lit.
+    return null;
   }
 
   // Redessine le dernier écran rendu, en gardant la case où l'on était, ce qu'on y tapait sans l'avoir quittée, et
@@ -1821,7 +1930,10 @@ var dire = null;
     var ecran = $("ecran");
     var x = window.scrollX, y = window.scrollY;
     ecran.style.minHeight = ecran.offsetHeight + "px";
-    ecran.replaceChildren.apply(ecran, dernier.ecran.map(bloc));
+    // Le moteur se charge encore, et le premier écran est celui de l'autre recherche : seuls le choix et la réponse se montrent.
+    var autre = !pret && saisie.cherche !== chercheDe(dernier);
+    var blocs = dernier.ecran.filter(function (b) { return !autre || b.cle === "cherche" || b.est === "reponse"; });
+    ecran.replaceChildren.apply(ecran, blocs.map(bloc).filter(Boolean));
     if (ici && $(ici)) {
       if (tape !== null) $(ici).value = tape;
       $(ici).focus({ preventScroll: true });

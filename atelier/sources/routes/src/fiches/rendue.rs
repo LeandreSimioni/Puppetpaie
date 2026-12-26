@@ -319,7 +319,7 @@ pub(crate) struct CaseDeLaFiche<K = CaseDeFiche> {
     /// la route avec sa charge et ce que les cases de l'ecran disent, et pose dessous l'ecran qu'elle rend.
     #[serde(skip_serializing_if = "Option::is_none")]
     voir: Option<LectureDeLaCase>,
-    /// LES PAGES QUE CE QUE LA CASE DIT FAIT LIRE (`dit`), en liens sous elle : la page de l'INSEE ou lire le code APE
+    /// LES PAGES QUE CE QUE LA CASE DIT OU SON AIDE FAIT LIRE (`dit`, `aide`), en liens sous elle : la page de l'INSEE ou lire le code APE
     /// en NAF 2025 (`declarations::naf::SIRENE`).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     lire: Vec<droit::source::TexteALire>,
@@ -525,6 +525,11 @@ impl<K> CaseDeLaFiche<K> {
     /// La meme case, dont l'aide (au survol) est `aide` : une phrase courte.
     pub(crate) fn aidant(self, aide: impl Into<String>) -> CaseDeLaFiche<K> {
         CaseDeLaFiche { aide: aide.into(), ..self }
+    }
+
+    /// La meme case, dont l'aide renvoie a `textes`.
+    pub(crate) fn lisant(self, textes: Vec<droit::source::TexteALire>) -> CaseDeLaFiche<K> {
+        CaseDeLaFiche { lire: textes, ..self }
     }
 
     /// La meme case, qui fait lire `voir` avec les cases de son ecran.

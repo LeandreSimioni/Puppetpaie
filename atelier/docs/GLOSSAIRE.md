@@ -1005,9 +1005,13 @@ lisent au-dessus du type, dans le code.
 | les jours qui divisent le gain d'une indemnité journalière, maladie ou maternité | `JoursDuGain` | `droit/src/maternite.rs` |
 | bornes livrées de l'indemnité de maladie d'un intermittent | `Maladie` | `droit/src/maladie.rs` |
 | indemnité de maladie d'un intermittent, estimée pour un arrêt : son gain, les jours payés et ce qui les borne | `IndemniteDeMaladie`, `GainDeMaladie`, `JoursDeLArret`, `BorneDesJours` | `droit/src/maladie.rs` |
-| « Mes indemnités maladie ou maternité », tel que l'écran de `droits-des-pieces` le dit, toujours, avant « Avancé » | `IndemnitesDites` | `routes/src/accueil/droits_des_pieces.rs` |
+| ce qu'on vient chercher sur la page des droits : le chômage, ou l'indemnité d'un arrêt ou d'un congé | `CeQuOnCherche` | `routes/src/accueil/droits_des_pieces.rs` |
+| l'arrêt ou le congé dont on cherche l'indemnité, tel que l'écran de `droits-des-pieces` le demande | `ArretDit` | `routes/src/accueil/droits_des_pieces.rs` |
+| l'indemnité d'un arrêt ou d'un congé, telle que la réponse la dit | `IndemniteDite` | `routes/src/accueil/droits_des_pieces.rs` |
+| ce que dit le « i » de la réponse de la page des droits : le calcul et ses textes | `ExplicationDite` | `routes/src/accueil/droits_des_pieces.rs` |
 | les textes d'un calcul de la page des droits, sous lui | `TextesDuCalcul` | `routes/src/accueil/droits_des_pieces.rs` |
-| jusqu'où remontent les paies que lisent les indemnités | `PaiesDesIndemnites` | `routes/src/accueil/droits_des_pieces.rs` |
+| les paies d'un intermittent, telles que ses deux calculs les lisent | `PaiesDUnePersonne` | `routes/src/accueil/droits_des_pieces.rs` |
+| ce que le chômage range sous « Avancé » de la page des droits | `AvanceDuChomage` | `routes/src/accueil/droits_des_pieces.rs` |
 | contrat prévu d'un intermittent, saisi pour un prévisionnel | `LignePrevue` | `routes/src/accueil/droits_des_pieces.rs` |
 | fin d'une ligne prévue ou d'une paie dite par vous tapée sans année, telle que `droits-des-pieces` la complète | `DateCompletee` | `routes/src/accueil/droits_des_pieces.rs` |
 | date de début du contrat d'une paie des pièces, que `droits-des-pieces` demande quand le plafond de la paie ne se connaît pas | `DebutDUnContrat` | `routes/src/accueil/droits_des_pieces.rs` |

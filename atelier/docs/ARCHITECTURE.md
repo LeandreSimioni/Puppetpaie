@@ -1704,10 +1704,11 @@ du mois ; une année que le barème ne porte pas encore prend le dernier qu'il p
 bilan : le salaire brut de l'année plus le chômage avec ce travail, et ce total de plus que sans travailler, puis de plus que sans le chômage. L'article 30 n'est que dans `allocation-intermittents.json` : les
 conseils de saisie le lisent là.
 La route rend son écran bloc par bloc, dans l'ordre où il se lit (`ecran`, des `BlocDesDroits` ; la maquette de
-Léandre, 04/12/2026) : la réponse, la même boîte dès l'ouverture ; le tableau des paies où les lignes prévues se
-saisissent, la date anniversaire sous lui ; le dépôt ; les pièces, une ligne chacune ; les indemnités maladie ou maternité, où
-mène la ligne sous la réponse (Léandre, 05/12/2026) ; puis « Avancé » (`AvanceDit`),
-replié, qui range l'allocation visée, l'année de chômage, les dates d'embauche, le détail du calcul et ce que dit
+Léandre, 04/12/2026) : ce qu'on cherche (`CeQuOnCherche` : le chômage, ou l'indemnité d'un arrêt maladie ou d'un congé
+maternité ; Léandre, 26/12/2026), chacun son calcul et ses blocs ; la réponse, la même boîte dès l'ouverture, et le calcul
+dans son « i » ; le tableau des paies où les lignes prévues se
+saisissent, la date anniversaire sous lui ; le dépôt ; les pièces, une ligne chacune ; puis « Avancé » (`AvanceDit`),
+replié, qui range l'allocation visée, l'année de chômage, les dates d'embauche et ce que dit
 chaque pièce ; chaque case est tirée de la déclaration de son champ. La page `puppetpaie.fr/droits/`
 (`atelier/site/droits/`) les pose dans cet ordre, le moteur tournant dans l'onglet par le worker de la démo, et pose
 les pièces déposées dans `mes-pieces/`. Pendant que le moteur se charge, elle pose ce que la route rend sans charge,
