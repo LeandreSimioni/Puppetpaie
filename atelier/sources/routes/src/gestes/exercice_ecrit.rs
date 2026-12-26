@@ -246,7 +246,7 @@ pub(crate) fn empreintes_des_saisies(lu: &droit::contexte::LuDeLaCompagnie, cour
 /// qu'il a lues -- les empreintes notees au journal des ecritures en l'ecrivant (`empreintes_des_saisies`). Jamais la
 /// date des fichiers : une fictive decompressee chez un visiteur a des dates qui ne disent rien. Un export dont le
 /// journal ne dit pas ce qu'il a lu n'est pas celui du moteur (pose a la main) : il ne compte pas, comme une DSN que le
-/// moteur n'a pas notee (`depart::mois_ecrit`).
+/// moteur n'a pas notee (`depart::mois_ecrit`), ni quand le journal ne se lit pas.
 pub(crate) fn export_compta_a_jour(lu: &droit::contexte::LuDeLaCompagnie, courant: Mois, annee: Annee) -> R<bool> {
     use compagnie::pieces_ecrites::EmpreinteNotee;
     let racine = &lu.racine;
@@ -264,7 +264,7 @@ pub(crate) fn export_compta_a_jour(lu: &droit::contexte::LuDeLaCompagnie, couran
         }
     };
     // Le moteur ne l'a pas note : il ne l'a pas ecrit.
-    Ok(compagnie::pieces_ecrites::piece_notee(racine, &f)?.and_then(|n| n.empreinte_saisie).map(a_jour).transpose()?.is_some_and(|oui| oui))
+    Ok(socle::echec::de_cote(compagnie::pieces_ecrites::piece_notee(racine, &f))?.flatten().and_then(|n| n.empreinte_saisie).map(a_jour).transpose()?.is_some_and(|oui| oui))
 }
 
 charge! {

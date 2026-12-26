@@ -337,6 +337,7 @@ impl Identite {
         brute.siret = None;
         brute.complement_adresse = None;
         brute.etablissements = None;
+        brute.services_civiques = None;
         brute.note = None;
         brute.par_dessus(&<droit::fiche::FicheEntrepriseDatee as droit::fiche::FicheDatee>::neuve(&self.0));
         Ok(brute)

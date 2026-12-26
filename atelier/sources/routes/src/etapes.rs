@@ -3193,7 +3193,12 @@ impl<'a> Moteur<'a> {
     pub(crate) fn paie_changee_depuis_l_ecriture(&self, le_mois: Mois, fichier: &Path) -> R<bool> {
         // SANS NOTE, LE MOTEUR NE SAIT PAS : il ne compare pas les dates des fichiers. Une fictive livree, decompressee
         // chez un visiteur, a des dates de fichier qui ne disent rien de l'ordre ou elle a ete ecrite.
-        let Some(n) = compagnie::pieces_ecrites::piece_notee(self.racine(), fichier)? else { return Ok(false) };
+        // Un journal des ecritures qui ne se lit pas ne dit pas ce qu'elle porte : elle est a refaire.
+        let n = match socle::echec::de_cote(compagnie::pieces_ecrites::piece_notee(self.racine(), fichier))? {
+            Some(Some(n)) => n,
+            Some(None) => return Ok(false),
+            None => return Ok(true),
+        };
         let (Some(portes), Some(trace)) = (n.bulletins.as_ref(), n.dsn.as_ref()) else { return Ok(true) };
         let departs = self.departs()?;
         let du_mois = engagement::etats::bulletins_du_mois(self.ctx, self.compagnie, le_mois, &departs)?;
@@ -3330,20 +3335,17 @@ impl<'a> Moteur<'a> {
         // --- Les colonnes : chaque engagement a son point, la DSN celui de son etablissement.
         let classes = self.groupes_dsn(le_mois)?;
         // La classe d'un engagement : celle de son etablissement. Une compagnie d'un seul etablissement n'a que lui. Une
-        // carte qui ne nomme pas encore son salarie, dans une compagnie de plusieurs etablissements, n'en a pas : sa DSN
-        // est a completer. Un etablissement qui n'est pas de la compagnie se refuse.
-        let classe_de = |p: &Vue| -> R<Option<usize>> {
-            match (p.etablissement.as_ref(), classes.len()) {
-                (_, 1) => Ok(Some(0)),
-                (None, _) => Ok(None),
-                (Some(nic), _) => match classes.iter().position(|(nics, _)| nics.iter().any(|n| n == nic)) {
-                    Some(k) => Ok(Some(k)),
-                    None => Err(erreur(Classe::Illisible, format!("L'établissement {} d'un engagement {} n'est pas un établissement de la compagnie : corrigez la fiche du salarié.", nic, socle::texte::de(&le_mois.libelle(socle::mois::Graphie::Accentuee))))),
-                },
+        // carte qui ne nomme pas encore son salarie, dans une compagnie de plusieurs etablissements, ou dont l'etablissement
+        // n'est pas de la compagnie, n'en a pas : sa DSN est a completer, et sa DSN la refuse en la nommant
+        // (`droit::bareme::etablissement_de`).
+        let classe_de = |p: &Vue| -> Option<usize> {
+            match classes.len() {
+                1 => Some(0),
+                _ => classes.iter().position(|(nics, _)| p.etablissement.as_ref().is_some_and(|nic| nics.contains(nic))),
             }
         };
         // Les points des cartes qui ne se lisent pas suivent ceux des lignes : ils n'ont pas de `Vue`.
-        let mut points: Vec<Point> = paies.iter().map(|l| Point::de(&l.vue, classe_de(&l.vue)?)).collect::<R<Vec<Point>>>()?;
+        let mut points: Vec<Point> = paies.iter().map(|l| Point::de(&l.vue, classe_de(&l.vue))).collect::<R<Vec<Point>>>()?;
         if !du_mois.refusees.is_empty() {
             let stock = engagement::stock::Stock::du_dossier(&self.ctx.racine, &self.ctx.lu.catalogues)?;
             let departs = self.departs()?;
@@ -3755,8 +3757,8 @@ impl<'a> Moteur<'a> {
             if m >= courant || self.exercice_clos(m.annee())? {
                 continue;
             }
-            let reste = self.etapes_restantes(m)?;
-            if !reste.is_empty() {
+            // Un mois qui ne se lit pas ne s'ouvre pas de lui-meme : « ce qui reste » le dit (`reste_des_mois_passes`).
+            if let Some(reste) = socle::echec::de_cote(self.etapes_restantes(m))?.filter(|r| !r.is_empty()) {
                 return Ok(MoisAOuvrir { mois: m, reste });
             }
         }
@@ -3793,6 +3795,13 @@ impl<'a> Moteur<'a> {
             }
             for c in stock.attendues_du_mois(le_mois)?.into_iter().filter(engagement::stock::CarteRefusee::est_validee) {
                 out.refusee(self.ctx, &departs, le_mois, &c.objet, c.refus.clone());
+            }
+            // Un engagement dont rien ne se lit plus, tant que son salarie et son numero se lisent.
+            for (m, a) in stock.abimes_du_mois(le_mois).filter(|(m, _)| *m == le_mois) {
+                let (Some(salarie), Some(numero)) = (a.salarie(), a.numeros().into_iter().next()) else { continue };
+                if !dpae_partie(&departs, &salarie, &numero) {
+                    out.refusees.push(EmbaucheRefusee { mois: m, salarie, numero, debut: a.debut(), refus: a.refus(m) });
+                }
             }
             // La saisie du mois deja lue garde la paie de chaque engagement, ou son refus.
             let complete = self.saisies.get(&le_mois).cloned();

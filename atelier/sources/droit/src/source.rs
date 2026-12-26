@@ -189,6 +189,8 @@ pub enum Emetteur {
     NetEntreprises,
     /// L'Assurance maladie : ses pages d'ameli.fr (le minimum de la pension d'invalidite de l'annee).
     AssuranceMaladie,
+    /// Service Public, le site de l'administration : ses fiches pratiques.
+    ServicePublic,
     /// Un syndicat : ses fiches pratiques (le SNAM-CGT, le diviseur du gain journalier d'une intermittente).
     Syndicat,
     /// Le mode d'emploi du logiciel : ce que PuppetPaie fait, pas une regle.

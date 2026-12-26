@@ -8,7 +8,8 @@
 //! - les certificats Congés Spectacles : `certificat_lu` (`Certificat`), et ce que `bulletins` en tire
 //!   (`fiche_de_certificats`, `entreprise_du_certificat`, `contrat_du_certificat`) ;
 //! - les AEM : `dsn_aem::lire_aem` (`ContratAtteste`) ; en PDF, `aem_lu` (`Aem`), et `bulletins` (`contrat_de_l_aem`) ;
-//! - les AER Cinéma Spectacle : `aem_lu::lire_aer` (par les champs du formulaire, une `Aem` par periode) ;
+//! - les AER Cinéma Spectacle et les feuillets du GUSO : `aem_lu::lire_un_formulaire` (par les champs du formulaire, une
+//!   `Aem` par periode) ;
 //! - les archives : `tri` (un zip s'ouvre, son contenu se trie comme le reste ; un PDF sans texte ne se lit pas).
 //!
 //! L'ESSENTIEL D'ABORD : les bulletins refont l'historique, une DSN deposee pre-remplit la configuration
@@ -23,7 +24,7 @@
 pub const GUIDE: [&str; 6] = [
     "Reprenez toutes vos fiches de paie en PDF, telles que votre ancien logiciel les imprime : elles refont les salariés, les spectacles, les contrats et les paies. Pas de photo ni de scan : le logiciel lit le texte du PDF.",
     "Ajoutez une DSN déposée sur net-entreprises : elle remplit la configuration (Siret, organismes, taux d'accidents du travail, prévoyance) et la naissance des salariés.",
-    "S'il manque des bulletins : les certificats Congés Spectacles (PDF d'Audiens), les attestations employeur (fichier AEM ou PDF) et les AER de France Travail (PDF) les remplacent, sans rien reprendre deux fois.",
+    "S'il manque des bulletins : les certificats Congés Spectacles (PDF d'Audiens), les attestations employeur (fichier AEM ou PDF), les AER de France Travail et les feuillets du GUSO (PDF) les remplacent, sans rien reprendre deux fois.",
     "Une archive zip se dépose telle quelle.",
     "Après l'import, ce qu'aucune pièce ne porte vous est demandé, une fois.",
     "Un document qui ne se lit pas est dit et ne change rien au reste. Une fiche déjà remplie ne reçoit que ce qui lui manque.",
@@ -33,7 +34,8 @@ pub const GUIDE: [&str; 6] = [
 /// n'en est encore repris (aucun contrat ni aucune paie importes, `engagement::importe`). La page s'ouvre alors sur le
 /// guide (`routes::ouverture::etat`).
 pub fn commencer_par_l_import(lu: &droit::contexte::LuDeLaCompagnie) -> socle::echec::R<bool> {
-    Ok(compagnie::installation::venue(&lu.racine)? == Some(compagnie::installation::Venue::LogicielPrecedent)
+    // Un jour d'ajout qui ne se lit pas n'ouvre pas le guide, et n'empeche rien d'autre.
+    Ok(socle::echec::de_cote(compagnie::installation::venue(&lu.racine))?.flatten() == Some(compagnie::installation::Venue::LogicielPrecedent)
         && engagement::importe::contrats_lus(lu)?.is_empty()
         && engagement::importe::paies_lues(lu)?.is_empty())
 }

@@ -548,12 +548,13 @@ fn bareme_du_stage(mut bar: Pile) -> R<Pile> {
             r.libelle = Some("Autonomie".to_string());
             r.taux_pat = Some(TauxDate(autonomie));
             r.composants = Some(vec![autonomie]);
+            r.codes81 = Some(vec![C::SolidariteAutonomie]);
         }
     }
     bar.cotisations_dsn.retain(|c| {
         matches!(
             c.code81,
-            Some(C::Fnal | C::AssuranceVieillesse | C::AllocationsFamiliales | C::AssuranceMaladie | C::ComplementAllocationsFamiliales | C::ComplementAssuranceMaladie | C::Csg | C::Crds)
+            Some(C::Fnal | C::AllocationsFamiliales | C::AssuranceMaladie | C::ComplementAllocationsFamiliales | C::ComplementAssuranceMaladie | C::Csg | C::Crds)
         )
     });
     for c in bar.cotisations_dsn.iter_mut() {
@@ -1335,7 +1336,7 @@ pub fn bareme_convention(mut bar: Pile, ent: &EntrepriseLue, nat: Option<&Nature
 /// LA PILE ENTIERE, ET LE SEUL ENDROIT OU ELLE S'ECRIT : l'etablissement du
 /// salarie, le statut, le taux AT/MP, la nature, la convention, la CASC, la
 /// sante, la retraite en tranche 1, la categorie, la
-/// prevoyance, le regime local, le versement mobilite, le forfait social -- dans cet ordre. Un stage n'en garde que ce que
+/// prevoyance, le regime local, le versement mobilite, le forfait social, le detail Urssaf -- dans cet ordre. Un stage n'en garde que ce que
 /// l'Urssaf recouvre de la part de sa gratification au-dela de la franchise (`bareme_du_stage`).
 ///
 /// Le contrat dit s'il est declare a la caisse des Conges Spectacles (`caisse_conges::affilie`) : la caisse est un
@@ -1371,6 +1372,7 @@ pub fn bareme_applique(
         bar = bareme_regime_local(bar, fiche, sal)?;
         bar = bareme_non_resident(bar, sal)?;
         bar = bareme_vm(bar, sal, fin_periode)?;
+        bar = bareme_du_detail_urssaf(bar)?;
         return Ok(bareme_taux_appliques(bar, &ent.taux_appliques));
     }
     bar = bareme_cpf_cdd(bar, nat, cpf_cdd)?;
@@ -1391,6 +1393,7 @@ pub fn bareme_applique(
     bar = bareme_non_resident(bar, sal)?;
     bar = bareme_vm(bar, sal, fin_periode)?;
     bar = bareme_forfait_social(bar)?;
+    bar = bareme_du_detail_urssaf(bar)?;
     Ok(bareme_taux_appliques(bar, &ent.taux_appliques))
 }
 
@@ -1848,6 +1851,55 @@ pub fn bareme_forfait_social(mut bar: Pile) -> R<Pile> {
         paie_la_ligne: Some(FORFAIT_SOCIAL),
         ..CotisationDsn::sur_le_brut(fs.bloc78, fs.code81, org, Assiette::ForfaitSocial, fs.taux_pat)
     });
+    Ok(bar)
+}
+
+/// LE DETAIL, PAR SALARIE, DE CE QUE LE BORDEREAU DE L'URSSAF FOND DANS UN CTP : l'accident du travail (045), la
+/// solidarite pour l'autonomie (068), la vieillesse (076), le dialogue social (100). « Les rubriques "Code de cotisation -
+/// S21.G00.81.001" contenant les valeurs 045, 068, 074, 075 et 076 sont rattachées à un bloc "Base assujettie -
+/// S21.G00.78" de type "03 - Assiette brute déplafonnée" », et la vieillesse aussi sous la base 02, plafonnee (guide
+/// Urssaf, § 1.1, `atelier/reference/sources/editeur-dsn/guide-urssaf-regularisation-v5.2-20261019.txt` l. 199-254) ; de
+/// meme sous le CTP 312 des artistes, et le 100 sous le CTP 027 (table d'equivalence de l'Urssaf,
+/// `atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv`).
+///
+/// Chacune se tire de sa ligne du bulletin (`Rubrique::codes81`), telle que toutes les couches l'ont laissee : son taux
+/// ne s'ecrit pas une seconde fois. L'AT/MP y a deux decimales, comme sur la ligne 23 qui le paie. Une ligne sans taux ne
+/// se declare pas : l'AT/MP d'une paie importee, que sa pile ne pose pas (`EntrepriseLue::taux_lus`).
+fn bareme_du_detail_urssaf(mut bar: Pile) -> R<Pile> {
+    let livree = |cle: &str| socle::echec::livree(&crate::contexte::BAREME, cle);
+    let org = org_urssaf(&bar)?;
+    for r in bar.rubriques_bulletin.clone() {
+        let Some(codes) = &r.codes81 else { continue };
+        let taux: Vec<Taux> = match (&r.composants_encaisses, &r.composants) {
+            (Some(encaisses), _) => encaisses.iter().map(|c| c.taux).collect(),
+            (None, Some(composants)) => composants.clone(),
+            (None, None) => match (r.taux_pat.map(|t| t.0), r.taux_sal) {
+                (Some(pat), Some(sal)) => vec![pat + sal],
+                (Some(t), None) | (None, Some(t)) => vec![t],
+                (None, None) => continue,
+            },
+        };
+        let base = r.base.ok_or_else(|| livree("rubriques_bulletin.base"))?;
+        let bloc78 = match base {
+            Assiette::Brut => BaseAssujettie::BruteDeplafonnee,
+            Assiette::BrutPlafonne | Assiette::T1Mensuelle => BaseAssujettie::BrutePlafonnee,
+            _ => return Err(livree("rubriques_bulletin.codes81")),
+        };
+        // Un composant sans code a sa propre cotisation au bareme (la formation) ; un code sans taux est un defaut.
+        if taux.len() < codes.len() {
+            return Err(livree("rubriques_bulletin.codes81"));
+        }
+        for (code, taux) in codes.iter().zip(taux) {
+            let taux = if r.facteur_atmp.is_some() { taux.au_pair(2) } else { taux };
+            // Dans le bloc 78 de sa base, une base ne se declarant qu'une fois ; elle l'ouvre, en tete, quand rien d'autre
+            // ne la porte (la plafonnee, une fois le FNAL passe a la deplafonnee : `seuils_effectif`).
+            let rang = match bar.cotisations_dsn.iter().position(|c| c.bloc78 == bloc78 && c.adhesion.is_none()) {
+                Some(rang) => rang,
+                None => 0,
+            };
+            bar.cotisations_dsn.insert(rang, CotisationDsn { base78: base, ..CotisationDsn::sur_le_brut(bloc78, *code, org.clone(), base, taux) });
+        }
+    }
     Ok(bar)
 }
 
@@ -2636,6 +2688,49 @@ mod tests_risques_atmp {
     }
 }
 
+#[cfg(test)]
+mod tests_detail_urssaf {
+    use super::*;
+
+    /// L'EQUIVALENCE DU BORDEREAU ET DU DETAIL PAR SALARIE (guide Urssaf, § 1.1.1, `atelier/reference/sources/editeur-dsn/
+    /// guide-urssaf-regularisation-v5.2-20261019.txt` l. 219-254) : sous la base 03, les taux 068, 074, 075 et 076 font le
+    /// taux deplafonne du CTP ; sous la base 02, le 076 son taux plafonne. Le CTP est le 100, ou le 312 d'un artiste ; ses
+    /// taux sont ceux de la table livree.
+    #[test]
+    fn le_detail_par_salarie_fait_le_taux_du_ctp() {
+        use CodeCotisation81 as C;
+        let table = include_str!("../../../../logiciel/donnees/urssaf-codes-types-personnel.csv");
+        for (jour, debut) in [("2025-12-31", "2024-01-01"), ("2026-12-31", "2026-01-01")] {
+            let jour: Jour = socle::forme::lire_texte(&format!("\"{}\"", jour), "le jour du test").unwrap();
+            let socle = crate::contexte::socle_livre_au(&jour).unwrap().unwrap();
+            for (statut, ctp) in [(Statut::Artiste, "312"), (Statut::Technicien, "100")] {
+                let ligne = table.lines().find(|l| l.starts_with(&format!("'{}';", ctp)) && l.split(';').nth(7) == Some(debut)).unwrap();
+                let taux = |i: usize| socle::grandeurs::lu::norme::<Taux>(ligne.split(';').nth(i).unwrap()).unwrap();
+                let du_statut = bareme_du_statut((*socle).clone(), statut).unwrap();
+                let cdi = crate::natures::natures().unwrap().iter().find(|n| n.bareme().is_some() && !n.stage()).cloned().unwrap();
+                let permanent = bareme_du_statut_dans_la_nature(bareme_de_la_nature(du_statut.clone(), &cdi).unwrap(), &cdi, statut);
+                let mut piles = vec![du_statut, permanent.clone()];
+                if statut == Statut::Technicien {
+                    // Le stagiaire d'une compagnie de cinquante salaries : son FNAL n'est plus sur la base plafonnee, que la
+                    // vieillesse ouvre alors seule.
+                    let mut stage = bareme_du_stage(permanent).unwrap();
+                    stage.cotisations_dsn.retain(|c| c.bloc78 != BaseAssujettie::BrutePlafonnee);
+                    piles.push(stage);
+                }
+                for pile in piles {
+                    let pile = bareme_du_detail_urssaf(pile).unwrap();
+                    let somme = |bloc: BaseAssujettie, codes: &[C]| {
+                        let siennes = pile.cotisations_dsn.iter().filter(|c| c.bloc78 == bloc && c.code81.is_some_and(|x| codes.contains(&x)));
+                        siennes.fold(Taux::points(0), |s, c| s + c.taux.unwrap().0)
+                    };
+                    assert_eq!(somme(BaseAssujettie::BruteDeplafonnee, &[C::SolidariteAutonomie, C::AllocationsFamiliales, C::AssuranceMaladie, C::AssuranceVieillesse]), taux(5), "{} {} deplafonne", ctp, debut);
+                    assert_eq!(somme(BaseAssujettie::BrutePlafonnee, &[C::AssuranceVieillesse]), taux(4), "{} {} plafonne", ctp, debut);
+                }
+            }
+        }
+    }
+}
+
 /// LE TAUX AT/MP DE L'ANNEE `an`, d'apres la ligne de la case en vigueur (`dit`, `fiche::TauxAtmp`, celle du siege ou
 /// d'un etablissement) : la paie ne lit que la case, que l'import, la notification recue, la saisie et le taux collectif
 /// de l'arrete ecrivent (`routes::atmp`). Le taux vaut a partir de sa date (`depuis`). Celui d'un risque sans
@@ -2680,7 +2775,7 @@ pub fn taux_atmp_de_l_annee(dit: &crate::fiche::TauxAtmp, an: Annee, socle_an: O
 /// l'a pas notifie, celui de l'annee d'avant continue. C'est l'exemple de net-entreprises (fiche 863, l. 46-66,
 /// `atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche863-code-risque-taux-atmp-20250409.txt`) :
 /// un taux declare depuis janvier, un nouveau « notifie en novembre [...] avec effet au 1er janvier », et les mois deja
-/// deposes a regulariser avec l'Urssaf (le logiciel les nomme, `routes::atmp`). INFERENCE : qu'il continue d'une annee
+/// deposes a regulariser (`routes::atmp::recalculer_au_nouveau_taux`). INFERENCE : qu'il continue d'une annee
 /// sur la suivante, et pas au-dela ; apres, le taux manque et se demande.
 pub fn taux_atmp_applique(dit: &crate::fiche::TauxAtmp, an: Annee, socle_an: Option<&Pile>, alsace_moselle: bool) -> Option<R<crate::fiche::TauxAtmp>> {
     match taux_atmp_de_l_annee(dit, an, socle_an, alsace_moselle)? {
@@ -2689,6 +2784,17 @@ pub fn taux_atmp_applique(dit: &crate::fiche::TauxAtmp, an: Annee, socle_an: Opt
             Some(if d_avant { Ok(dit.clone()) } else { Err(e) })
         }
         lu => Some(lu),
+    }
+}
+
+/// LE TAUX AT/MP DU BORDEREAU ET DE LA PAIE D'UN STATUT, du taux notifie `taux` : celui d'un artiste est abattu (« il convient
+/// de renseigner le taux abattu », fiche net-entreprises 863, `net-entreprises-base-connaissances/net-entreprises-fiche863-
+/// code-risque-taux-atmp-20250409.txt`, l. 121-133), celui des autres est le taux notifie. Sans arrondi : la paie l'ecrit a
+/// trois decimales (`bareme_atmp`), le bordereau a deux.
+pub fn taux_atmp_du_statut(taux: Taux, statut: Option<Statut>) -> Taux {
+    match statut {
+        Some(Statut::Artiste) => taux * PART_DES_TAUX_D_UN_ARTISTE.en_coefficient(),
+        _ => taux,
     }
 }
 

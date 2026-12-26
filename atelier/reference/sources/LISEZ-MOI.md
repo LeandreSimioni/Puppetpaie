@@ -28,6 +28,16 @@ Ce dossier est dans le dépôt public de PuppetPaie. Les originaux suivants, d'u
 - `messageries/google-gmail-imap-smtp-20261214.html` : transcription `messageries/google-gmail-imap-smtp-20261214.txt`
 - `messageries/google-mots-de-passe-d-application-20261214.html` : transcription `messageries/google-mots-de-passe-d-application-20261214.txt`
 - `messageries/laposte-parametrer-logiciel-de-messagerie-20261214.html` : transcription `messageries/laposte-parametrer-logiciel-de-messagerie-20261214.txt`
+- `messageries/microsoft-365-imap-smtp-20261226.html` : transcription `messageries/microsoft-365-imap-smtp-20261226.txt`
+- `messageries/microsoft-365-smtp-authentifie-20261226.html` : transcription `messageries/microsoft-365-smtp-authentifie-20261226.txt`
+- `messageries/microsoft-adresses-de-retour-20261226.html` : transcription `messageries/microsoft-adresses-de-retour-20261226.txt`
+- `messageries/microsoft-ajouter-une-adresse-de-retour-20261226.html` : transcription `messageries/microsoft-ajouter-une-adresse-de-retour-20261226.txt`
+- `messageries/microsoft-code-d-autorisation-oauth2-20261226.html` : transcription `messageries/microsoft-code-d-autorisation-oauth2-20261226.txt`
+- `messageries/microsoft-declarer-une-application-20261226.html` : transcription `messageries/microsoft-declarer-une-application-20261226.txt`
+- `messageries/microsoft-editeur-verifie-20261226.html` : transcription `messageries/microsoft-editeur-verifie-20261226.txt`
+- `messageries/microsoft-imap-smtp-oauth2-20261226.html` : transcription `messageries/microsoft-imap-smtp-oauth2-20261226.txt`
+- `messageries/microsoft-jetons-de-rafraichissement-20261226.html` : transcription `messageries/microsoft-jetons-de-rafraichissement-20261226.txt`
+- `messageries/microsoft-permissions-oauth2-20261226.html` : transcription `messageries/microsoft-permissions-oauth2-20261226.txt`
 - `messageries/microsoft-outlook-com-pop-imap-smtp-20261214.html` : transcription `messageries/microsoft-outlook-com-pop-imap-smtp-20261214.txt`
 - `messageries/orange-mail-orange-configurer-manuellement-20261214.html` : transcription `messageries/orange-mail-orange-configurer-manuellement-20261214.txt`
 - `messageries/ovh-mx-plan-premiers-pas-20261214.md` : transcription `messageries/ovh-mx-plan-premiers-pas-20261214.txt`

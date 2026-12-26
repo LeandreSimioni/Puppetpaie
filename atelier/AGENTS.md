@@ -57,7 +57,7 @@ geste), puis la graisse (taux, imports, fonctions avancées).
 - **Une notion, un type**, au glossaire (`docs/GLOSSAIRE.md`, une ligne courte) dans le lot qui le crée. **Un seul chemin pour chaque
   chose** ; un second se ferme dans le commit qui ouvre le premier.
 - **Chaque forme est déclarée une fois, en Rust** (`serde`, `deny_unknown_fields`) et lue par une seule fonction stricte.
-  Seule une réponse de Google ou du fournisseur de l'assistant peut porter des clés inconnues
+  Seule une réponse de Google, de Microsoft ou du fournisseur de l'assistant peut porter des clés inconnues
   (`socle::forme::ReponseDUnTiers`, `lire_reponse_tiers`) ; nos formes et les retours de la norme restent stricts. Les
   notes d'un fichier sont `source`, `note` et `quoi`.
 - **Vide, illisible, non** : une valeur absente ou `null` est vide, et vide n'est pas zéro ; elle ne s'écrit pas et ne
@@ -80,7 +80,8 @@ geste), puis la graisse (taux, imports, fonctions avancées).
 - **Un geste, une route, qui obéit** : ni état, ni bouton, ni refus de plus pour une règle, le droit vit dans le calcul. Un
   refus dit quoi corriger et n'écrit rien. Enregistrer sans rien changer n'est jamais une faute.
 - **Le logiciel est doux, et jamais une chose ne bloque tout** (Léandre, 22/12/2026) : une route qui lit répond toujours,
-  avec ce qu'elle sait ; une route de lecture qui refuse en bloc est un bug bloquant. Une liste (un mois, les DPAE, les
+  avec ce qu'elle sait ; une route de lecture qui refuse en bloc est un bug bloquant, que `moteur/tests/une_chose_abimee.rs`
+  cherche sur toutes (une chose abîmée à la fois, et tout ce qui n'est pas elle répond encore). Une liste (un mois, les DPAE, les
   rappels) montre celles qui se lisent, et met de côté celle qui ne se lit pas, avec son refus, qui dit quoi corriger. Ce qui manque se demande, sur la chose à qui il manque. Seul refuse le calcul ou l'acte qui a besoin de la valeur, pour lui seul : la case d'un salarié
   ne ferme pas le mois des autres. Un effectif inconnu compte sous le seuil, et ne bloque rien (`EffectifsParAnnee::atteint`).
 - **LE LOGICIEL NE CHOISIT JAMAIS À LA PLACE DE LA PERSONNE** (Léandre, 25/12/2026 : « Il peut déclarer ses limites mais

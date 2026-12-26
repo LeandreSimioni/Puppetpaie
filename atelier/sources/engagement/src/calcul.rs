@@ -508,20 +508,20 @@ impl Paie {
     }
 
     /// Les lignes saisies de cette paie, une par ligne de remuneration (`minima::saisies_de`).
-    #[cfg(feature = "ecran")]
+    #[cfg(feature = "saisie")]
     pub fn saisies(&self) -> Vec<Option<&crate::LignePaie>> {
         crate::minima::saisies_de(self)
     }
 
     /// Le minimum conventionnel de la ligne `i` de la remuneration (`minima::minimum_de_la_ligne`) ; `Ok(Err)` : ce qui
     /// lui manque et que seule la compagnie dit.
-    #[cfg(feature = "ecran")]
+    #[cfg(feature = "saisie")]
     pub fn minimum_de_la_ligne(&self, ctx: &Contexte, i: usize) -> R<Result<Option<droit::minima::Minimum>, socle::echec::Echec>> {
         crate::minima::minimum_de_la_ligne(ctx, self, i)
     }
 
     /// Le cachet de repetition de la convention pour ce metier, s'il en a un (`minima::cachet_de_repetition`).
-    #[cfg(feature = "ecran")]
+    #[cfg(feature = "saisie")]
     pub fn cachet_de_repetition(&self, ctx: &Contexte) -> R<Option<droit::minima::Minimum>> {
         crate::minima::cachet_de_repetition(ctx, self)
     }
@@ -538,6 +538,11 @@ impl Paie {
     /// n'en porte pas.
     pub fn gratification_exoneree(&self) -> Option<Montant> {
         gratification_exoneree(&self.remuneration)
+    }
+
+    /// Le taux AT/MP qu'elle applique (`taux_atmp_des_lignes`).
+    pub fn taux_atmp(&self) -> Option<socle::grandeurs::Taux> {
+        taux_atmp_des_lignes(&self.lignes)
     }
 
     /// Les paies que la DSN declare une par une : les periodes elementaires d'un mois decoupe, sinon la paie elle-meme.
@@ -1828,4 +1833,10 @@ impl Paie {
             rappels: self.rappels.clone(),
         })
     }
+}
+
+/// LE TAUX AT/MP QU'UNE PAIE APPLIQUE, lu sur sa ligne ecrite `lignes`, a trois decimales (`droit::bareme::bareme_atmp`) ;
+/// aucun : elle n'a pas cette ligne, ou sa ligne ne le dit pas.
+pub fn taux_atmp_des_lignes(lignes: &[LigneCotisation]) -> Option<socle::grandeurs::Taux> {
+    lignes.iter().find(|l| l.est(&droit::forme_bareme::ATMP)).and_then(|l| l.taux_pat)
 }

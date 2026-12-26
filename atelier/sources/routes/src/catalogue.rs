@@ -307,7 +307,7 @@ impl crate::declaration::ValeurDeLaCharge<crate::declaration::ParSaForme> for Ro
 /// Ce que fait la route.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Acte {
-    /// Elle lit : rien ne s'ecrit.
+    /// Elle lit : rien ne s'ecrit, et une chose abimee n'y ferme pas les autres (`moteur/tests/une_chose_abimee.rs`).
     Lit,
     /// Elle ecrit le brouillon d'une carte, et rien autour (Leandre, 10/12/2026 : « Un brouillon, c'est un brouillon. Et tant
     /// qu'il est en brouillon, il touche rien de ce qu'il y a autour ») : ni le mois ni l'ouverture ne se refont apres elle

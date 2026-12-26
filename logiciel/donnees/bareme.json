@@ -2400,6 +2400,7 @@
     },
     {
       "id": "atmp",
+      "codes81": ["045"],
       "famille": "ACCIDENTS DU TRAVAIL — MALADIES PROFESSIONNELLES",
       "libelle": "Accidents du travail",
       "base": "brut",
@@ -2427,6 +2428,7 @@
     },
     {
       "id": "vieil_plaf",
+      "codes81": ["076"],
       "famille": "RETRAITE",
       "libelle": "Sécurité sociale plafonnée",
       "base": "brut_plafonne",
@@ -2452,6 +2454,7 @@
     },
     {
       "id": "vieil_deplaf",
+      "codes81": ["076"],
       "famille": "RETRAITE",
       "libelle": "Sécurité sociale déplafonnée",
       "base": "brut",
@@ -2719,6 +2722,7 @@
     },
     {
       "id": "autres_1",
+      "codes81": ["068", "100"],
       "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
       "libelle": "Autonomie, dialogue social et formation",
       "base": "brut",
@@ -3165,6 +3169,7 @@
     },
     {
       "id": "atmp",
+      "codes81": ["045"],
       "famille": "ACCIDENTS DU TRAVAIL — MALADIES PROFESSIONNELLES",
       "libelle": "Accidents du travail",
       "base": "brut",
@@ -3192,6 +3197,7 @@
     },
     {
       "id": "vieil_plaf",
+      "codes81": ["076"],
       "famille": "RETRAITE",
       "libelle": "Sécurité sociale plafonnée",
       "base": "brut_plafonne",
@@ -3217,6 +3223,7 @@
     },
     {
       "id": "vieil_deplaf",
+      "codes81": ["076"],
       "famille": "RETRAITE",
       "libelle": "Sécurité sociale déplafonnée",
       "base": "brut",
@@ -3396,6 +3403,7 @@
     },
     {
       "id": "autres_1",
+      "codes81": ["068", "100"],
       "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
       "libelle": "Autonomie, dialogue social et formation",
       "base": "brut",
@@ -4765,6 +4773,7 @@
         },
         {
           "id": "atmp",
+          "codes81": ["045"],
           "famille": "ACCIDENTS DU TRAVAIL — MALADIES PROFESSIONNELLES",
           "libelle": "Accidents du travail",
           "base": "brut",
@@ -4782,6 +4791,7 @@
         },
         {
           "id": "vieil_plaf",
+          "codes81": ["076"],
           "famille": "RETRAITE",
           "libelle": "Sécurité sociale plafonnée",
           "base": "brut_plafonne",
@@ -4797,6 +4807,7 @@
         },
         {
           "id": "vieil_deplaf",
+          "codes81": ["076"],
           "famille": "RETRAITE",
           "libelle": "Sécurité sociale déplafonnée",
           "base": "brut",
@@ -5018,6 +5029,7 @@
         },
         {
           "id": "autres_1",
+          "codes81": ["068", "100"],
           "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
           "libelle": "Autonomie, dialogue social et formation",
           "base": "brut",
@@ -6005,6 +6017,7 @@
         },
         {
           "id": "atmp",
+          "codes81": ["045"],
           "famille": "ACCIDENTS DU TRAVAIL — MALADIES PROFESSIONNELLES",
           "libelle": "Accidents du travail",
           "base": "brut",
@@ -6022,6 +6035,7 @@
         },
         {
           "id": "vieil_plaf",
+          "codes81": ["076"],
           "famille": "RETRAITE",
           "libelle": "Sécurité sociale plafonnée",
           "base": "brut_plafonne",
@@ -6060,6 +6074,7 @@
         },
         {
           "id": "vieil_deplaf",
+          "codes81": ["076"],
           "famille": "RETRAITE",
           "libelle": "Sécurité sociale déplafonnée",
           "base": "brut",
@@ -6241,6 +6256,7 @@
         },
         {
           "id": "autres_1",
+          "codes81": ["068", "100"],
           "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
           "libelle": "Autonomie, dialogue social et formation",
           "base": "brut",
@@ -8819,21 +8835,6 @@
           "note": "Cotisation Allocation de logement (FNAL), 0,10 % sur le salaire PLAFONNE pour une entreprise de moins de cinquante salaries. L'intermittent la porte sur le brut majore de 11,5 %. Le 81.003 est la tranche 1 majoree (`t1_mensuelle_x115`) : la tranche 1 elle-meme, sauf pour un CDD declare a la caisse des Conges Spectacles ; le 78.004 reste la tranche 1."
         },
         {
-          "bloc78": "02",
-          "code81": "076",
-          "org": "78861779300013",
-          "base": "t1_mensuelle",
-          "taux": 15.45,
-          "base78": "t1_mensuelle",
-          "source": {
-            "fichier": "atelier/reference/sources/legifrance-versions-datees/legifrance-css-D242-4-20231231.txt",
-            "emetteur": "loi",
-            "article": "CSS D. 242-4 (version du 31/12/2023 au 01/01/2026), plafonnée : 8,55 patronale + 6,90 salariale",
-            "citation": "A compter du 1er janvier 2024     8,55 %                         6,90 %"
-          },
-          "note": "Cotisation Assurance Vieillesse plafonnee : 8,55 patronale + 6,90 salariale (CSS D. 242-4, tableau en vigueur du 31/12/2023 au 01/01/2026), sur la tranche 1. A CONFIRMER AU DEPOT DE TEST : la liste des intermittents ne porte aucun code 076, la vieillesse y etant fondue dans les CTP agreges. Pour un permanent, la ventiler parait juste ; le bilan le dira."
-        },
-        {
           "bloc78": "03",
           "code81": "074",
           "org": "78861779300013",
@@ -9283,33 +9284,6 @@
               },
               "note": "Assurance maladie de l'artiste en CDI, part du CTP 312 (313 en Alsace-Moselle)."
             },
-            "076": {
-              "taux": 10.82,
-              "source": {
-                "sources": [
-                  {
-                    "fichier": "atelier/reference/sources/legifrance-versions-datees/legifrance-css-D242-4-20231231.txt",
-                    "emetteur": "loi",
-                    "article": "CSS D. 242-4 (version du 31/12/2023 au 01/01/2026), plafonnée : 8,55 patronale, 6,90 salariale",
-                    "citation": "A compter du 1er janvier 2024     8,55 %                         6,90 %                2,02 %      0,40 %"
-                  },
-                  {
-                    "fichier": "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261010.md",
-                    "emetteur": "loi",
-                    "article": "arrete du 24 janvier 1975, art. (taux a 70 % des taux applicables aux salaries)",
-                    "citation": "sont fixés à raison de 70 % des taux applicables aux salariés."
-                  },
-                  {
-                    "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261029.csv",
-                    "emetteur": "urssaf",
-                    "article": "table des CTP en vigueur, 312 artistes cas général abattement 30 %, taux plafonné",
-                    "citation": "'312';ARTISTES CAS GENERAL ABATTEMENT 30%;ARTISTES 30%;A;10.82;9.31;0.00;01/01/2024;;"
-                  }
-                ],
-                "raisonnement": "La vieillesse plafonnée est à 8,55 patronale et 6,90 salariale (D. 242-4) ; l'artiste est à 70 % (arrêté du 24/01/1975) : 5,99 + 4,83 = 10,82, le taux plafonné du CTP 312 depuis le 01/01/2024."
-              },
-              "note": "Vieillesse plafonnée de l'artiste en CDI : 5,99 patronale + 4,83 salariale = 10,82, sur sa tranche 1 mensuelle."
-            },
             "102": {
               "taux": 1.26,
               "source": {
@@ -9378,7 +9352,7 @@
         },
         "note": "S21.G00.54, type 92 : la part patronale de la mutuelle, incluse dans la base CSG."
       },
-      "note": "Ce qui change pour un CDI ou un CDD de droit commun par rapport à l'intermittent du corps du barème : pas de Congés Spectacles ni de majoration d'assiette, chômage de droit commun recouvré par l'Urssaf, retraite Agirc-Arrco de droit commun sur des tranches mensuelles, formation à 0,55 %, mutuelle obligatoire.\nCOMPLETE. Tous les taux sont releves a la source (BOSS, table des CTP, Agirc-Arrco, code du travail, fiche Audiens 139, CCN 3090 art. 4.22 et 12.6, CCNEAC titre XII) et plus aucune ligne n'attend un taux : la prevoyance et la mutuelle viennent de la convention et de la fiche du salarie, la CASC-SVP de l'article 4.22, les blocs 54 et 059 des lignes du bulletin. CE QUI RESTE PROPRE A CHAQUE COMPAGNIE, et qui se demande tant qu'il manque : le niveau de garantie sante de chaque salarie (`sante_svp`) et, pour un non cadre de moins d'un an, son anciennete dans la branche (`prevoyance_branche_depuis`), que le calcul de sa paie demande ; les references de ses contrats de prevoyance et de sante (`adhesions_prevoyance` de config/organismes.json, composees en `par_nature.permanent` des organismes, `droit::organismes::Organismes`), que seule la DSN demande (`declarations::dsn::affiliations`) : la paie se valide sans elles. Le premier depot de test d'une DSN de permanent fait sous cette forme dira si la plate-forme la lit comme nous.\nCe qui change quand le contrat est un CDI ou un CDD ordinaire, par rapport au corps du bareme, qui decrit un INTERMITTENT. Cinq choses, et aucune n'est un detail : (1) pas de Conges Spectacles -- l'employeur paie les conges lui-meme, donc pas de 15,5 % et pas de majoration d'assiette de 11,5 % ni de 10 % ; (2) le chomage de droit commun (4,00 + AGS 0,25) au lieu du 9,75 des intermittents, et recouvre par l'URSSAF au lieu de France Travail ; (3) la retraite complementaire Agirc-Arrco de droit commun, sur des tranches MENSUELLES, au lieu des taux Audiens sur des tranches journalieres ; (4) la formation professionnelle a 0,55 % (moins de onze salaries) au lieu des 2 % des intermittents ; (5) une mutuelle sante obligatoire, qu'un intermittent n'a pas.\n`rubriques_retirees` : La caisse des Conges Spectacles (15,5 %) ne concerne que les intermittents : un permanent prend ses conges chez son employeur, qui les paie. C'est la meme raison qui fait disparaitre la rubrique 40.022 de la DSN et la cotisation 066. Sauf un CDD de droit commun de moins de douze mois d'un artiste, que l'employeur declare a la caisse : `par_caisse_conges.affilie` les lui rend.\nLes deux majorations d'assiette (11,5 % et 10 %) sont la part de conges payes que la caisse des Conges Spectacles versera a l'intermittent : l'assiette du FNAL et de la taxe d'apprentissage doit la porter, puisque c'est du salaire differe. Un permanent recoit ses conges de son employeur, et ils sont deja dans son brut : majorer l'assiette serait un double compte. D'ou 1,0 -- et non la suppression de la cle, que le calcul lirait encore dans le corps du bareme. Un CDD de droit commun de moins de douze mois d'un artiste est declare a la caisse, lui : `par_caisse_conges.affilie` remet les majorations.\n`cotisations_dsn` : AUCUNE DE CES LIGNES N'A ETE DEPOSEE, pas meme en test. Les codes de cotisation viennent du cahier technique 2026.1 (nomenclature des codes S21.G00.81.001) et les taux de la table des CTP de l'Urssaf et du BOSS ; la STRUCTURE, elle, est calquee sur celle d'un intermittent, qui est prouvee par cinquante DSN acceptees. Deux points a confirmer au premier depot de test : le code 076 (vieillesse plafonnee), que la liste des intermittents ne porte pas, et les deux blocs 78 de code 23 (Agirc-Arrco T1 et T2)."
+      "note": "Ce qui change pour un CDI ou un CDD de droit commun par rapport à l'intermittent du corps du barème : pas de Congés Spectacles ni de majoration d'assiette, chômage de droit commun recouvré par l'Urssaf, retraite Agirc-Arrco de droit commun sur des tranches mensuelles, formation à 0,55 %, mutuelle obligatoire.\nCOMPLETE. Tous les taux sont releves a la source (BOSS, table des CTP, Agirc-Arrco, code du travail, fiche Audiens 139, CCN 3090 art. 4.22 et 12.6, CCNEAC titre XII) et plus aucune ligne n'attend un taux : la prevoyance et la mutuelle viennent de la convention et de la fiche du salarie, la CASC-SVP de l'article 4.22, les blocs 54 et 059 des lignes du bulletin. CE QUI RESTE PROPRE A CHAQUE COMPAGNIE, et qui se demande tant qu'il manque : le niveau de garantie sante de chaque salarie (`sante_svp`) et, pour un non cadre de moins d'un an, son anciennete dans la branche (`prevoyance_branche_depuis`), que le calcul de sa paie demande ; les references de ses contrats de prevoyance et de sante (`adhesions_prevoyance` de config/organismes.json, composees en `par_nature.permanent` des organismes, `droit::organismes::Organismes`), que seule la DSN demande (`declarations::dsn::affiliations`) : la paie se valide sans elles. Le premier depot de test d'une DSN de permanent fait sous cette forme dira si la plate-forme la lit comme nous.\nCe qui change quand le contrat est un CDI ou un CDD ordinaire, par rapport au corps du bareme, qui decrit un INTERMITTENT. Cinq choses, et aucune n'est un detail : (1) pas de Conges Spectacles -- l'employeur paie les conges lui-meme, donc pas de 15,5 % et pas de majoration d'assiette de 11,5 % ni de 10 % ; (2) le chomage de droit commun (4,00 + AGS 0,25) au lieu du 9,75 des intermittents, et recouvre par l'URSSAF au lieu de France Travail ; (3) la retraite complementaire Agirc-Arrco de droit commun, sur des tranches MENSUELLES, au lieu des taux Audiens sur des tranches journalieres ; (4) la formation professionnelle a 0,55 % (moins de onze salaries) au lieu des 2 % des intermittents ; (5) une mutuelle sante obligatoire, qu'un intermittent n'a pas.\n`rubriques_retirees` : La caisse des Conges Spectacles (15,5 %) ne concerne que les intermittents : un permanent prend ses conges chez son employeur, qui les paie. C'est la meme raison qui fait disparaitre la rubrique 40.022 de la DSN et la cotisation 066. Sauf un CDD de droit commun de moins de douze mois d'un artiste, que l'employeur declare a la caisse : `par_caisse_conges.affilie` les lui rend.\nLes deux majorations d'assiette (11,5 % et 10 %) sont la part de conges payes que la caisse des Conges Spectacles versera a l'intermittent : l'assiette du FNAL et de la taxe d'apprentissage doit la porter, puisque c'est du salaire differe. Un permanent recoit ses conges de son employeur, et ils sont deja dans son brut : majorer l'assiette serait un double compte. D'ou 1,0 -- et non la suppression de la cle, que le calcul lirait encore dans le corps du bareme. Un CDD de droit commun de moins de douze mois d'un artiste est declare a la caisse, lui : `par_caisse_conges.affilie` remet les majorations.\n`cotisations_dsn` : AUCUNE DE CES LIGNES N'A ETE DEPOSEE, pas meme en test. Les codes de cotisation viennent du cahier technique 2026.1 (nomenclature des codes S21.G00.81.001) et les taux de la table des CTP de l'Urssaf et du BOSS ; la STRUCTURE, elle, est calquee sur celle d'un intermittent, qui est prouvee par cinquante DSN acceptees. Un point a confirmer au premier depot de test : les deux blocs 78 de code 23 (Agirc-Arrco T1 et T2)."
     }
   }
     },
@@ -10014,31 +9988,6 @@
           "note": "Cotisation Allocation de logement (FNAL), 0,10 % sur le salaire PLAFONNE pour une entreprise de moins de cinquante salaries. L'intermittent la porte sur le brut majore de 11,5 %. Le 81.003 est la tranche 1 majoree (`t1_mensuelle_x115`) : la tranche 1 elle-meme, sauf pour un CDD declare a la caisse des Conges Spectacles ; le 78.004 reste la tranche 1."
         },
         {
-          "bloc78": "02",
-          "code81": "076",
-          "org": "78861779300013",
-          "base": "t1_mensuelle",
-          "taux": 15.45,
-          "base78": "t1_mensuelle",
-          "source": {
-            "sources": [
-              {
-                "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/D242-4.xml",
-                "emetteur": "loi",
-                "article": "CSS D. 242-4 (depuis le 01/01/2026), part plafonnée employeur",
-                "citation": "<td align=\"center\">8,55 %</td>"
-              },
-              {
-                "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/D242-4.xml",
-                "emetteur": "loi",
-                "article": "CSS D. 242-4, part plafonnée salarié",
-                "citation": "<td align=\"center\">6,9 %</td>"
-              }
-            ]
-          },
-          "note": "Cotisation Assurance Vieillesse plafonnee : 8,55 patronale + 6,90 salariale (CSS D. 242-4, tableau en vigueur au 01/01/2026), sur la tranche 1. A CONFIRMER AU DEPOT DE TEST : la liste des intermittents ne porte aucun code 076, la vieillesse y etant fondue dans les CTP agreges. Pour un permanent, la ventiler parait juste ; le bilan le dira."
-        },
-        {
           "bloc78": "03",
           "code81": "074",
           "org": "78861779300013",
@@ -10471,32 +10420,6 @@
               },
               "note": "Assurance maladie de l'artiste en CDI, part du CTP 312 (313 en Alsace-Moselle)."
             },
-            "076": {
-              "taux": 10.82,
-              "source": {
-                "sources": [
-                  {
-                    "fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20261123.txt",
-                    "emetteur": "urssaf",
-                    "article": "Urssaf, artistes du spectacle, assurance vieillesse patronale",
-                    "citation": "1,48 % sur la totalité et 5,99 % dans la limite du plafond."
-                  },
-                  {
-                    "fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20261123.txt",
-                    "emetteur": "urssaf",
-                    "article": "Urssaf, artistes du spectacle, assurance vieillesse salariale",
-                    "citation": "0,28 % sur la totalité et 4,83 % dans la limite du plafond"
-                  },
-                  {
-                    "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv",
-                    "emetteur": "urssaf",
-                    "article": "table des CTP, 312 artistes cas général abattement 30 %, taux plafonné",
-                    "citation": "'312';ARTISTES CAS GENERAL ABATTEMENT 30%;ARTISTES 30%;A;10.82;9.31;0.0;2024-01-01;;"
-                  }
-                ]
-              },
-              "note": "Vieillesse plafonnée de l'artiste en CDI : 5,99 patronale + 4,83 salariale = 10,82, le taux plafonné du CTP 312, sur sa tranche 1 mensuelle."
-            },
             "102": {
               "taux": 1.26,
               "source": {
@@ -10563,7 +10486,7 @@
         },
         "note": "S21.G00.54, type 92 : la part patronale de la mutuelle."
       },
-      "note": "Ce qui change pour un CDI ou un CDD de droit commun par rapport à l'intermittent : voir n. 42 ; les valeurs sont fondées ligne par ligne (n. 130 à 147).\nThalie santé (`thalie` et `thalie_tb`, `rubriques_retirees`) n'est due que pour les intermittents (le contrat « THALIE SANTE INTERMITTENTS » de la fiche Audiens 139 ; « Intermittents du spectacle : 0,35% HT », web-conférence Audiens 2026 p. 14) : un permanent ne la paie pas.\nCOMPLETE. Tous les taux sont releves a la source (BOSS, table des CTP, Agirc-Arrco, code du travail, fiche Audiens 139, CCN 3090 art. 4.22 et 12.6, CCNEAC titre XII) et plus aucune ligne n'attend un taux : la prevoyance et la mutuelle viennent de la convention et de la fiche du salarie, la CASC-SVP de l'article 4.22, les blocs 54 et 059 des lignes du bulletin. CE QUI RESTE PROPRE A CHAQUE COMPAGNIE, et qui se demande tant qu'il manque : le niveau de garantie sante de chaque salarie (`sante_svp`) et, pour un non cadre de moins d'un an, son anciennete dans la branche (`prevoyance_branche_depuis`), que le calcul de sa paie demande ; les references de ses contrats de prevoyance et de sante (`adhesions_prevoyance` de config/organismes.json, composees en `par_nature.permanent` des organismes, `droit::organismes::Organismes`), que seule la DSN demande (`declarations::dsn::affiliations`) : la paie se valide sans elles. Le premier depot de test d'une DSN de permanent fait sous cette forme dira si la plate-forme la lit comme nous.\nCe qui change quand le contrat est un CDI ou un CDD ordinaire, par rapport au corps du bareme, qui decrit un INTERMITTENT. Cinq choses, et aucune n'est un detail : (1) pas de Conges Spectacles -- l'employeur paie les conges lui-meme, donc pas de 15,5 % et pas de majoration d'assiette de 11,5 % ni de 10 % ; (2) le chomage de droit commun (4,00 + AGS 0,25) au lieu du 9,75 des intermittents, et recouvre par l'URSSAF au lieu de France Travail ; (3) la retraite complementaire Agirc-Arrco de droit commun, sur des tranches MENSUELLES, au lieu des taux Audiens sur des tranches journalieres ; (4) la formation professionnelle a 0,55 % (moins de onze salaries) au lieu des 2 % des intermittents ; (5) une mutuelle sante obligatoire, qu'un intermittent n'a pas.\n`rubriques_retirees` : La caisse des Conges Spectacles (15,5 %) ne concerne que les intermittents : un permanent prend ses conges chez son employeur, qui les paie. C'est la meme raison qui fait disparaitre la rubrique 40.022 de la DSN et la cotisation 066. Sauf un CDD de droit commun de moins de douze mois d'un artiste, que l'employeur declare a la caisse : `par_caisse_conges.affilie` les lui rend.\nLes deux majorations d'assiette (11,5 % et 10 %) sont la part de conges payes que la caisse des Conges Spectacles versera a l'intermittent : l'assiette du FNAL et de la taxe d'apprentissage doit la porter, puisque c'est du salaire differe. Un permanent recoit ses conges de son employeur, et ils sont deja dans son brut : majorer l'assiette serait un double compte. D'ou 1,0 -- et non la suppression de la cle, que le calcul lirait encore dans le corps du bareme. Un CDD de droit commun de moins de douze mois d'un artiste est declare a la caisse, lui : `par_caisse_conges.affilie` remet les majorations.\n`cotisations_dsn` : AUCUNE DE CES LIGNES N'A ETE DEPOSEE, pas meme en test. Les codes de cotisation viennent du cahier technique 2026.1 (nomenclature des codes S21.G00.81.001) et les taux de la table des CTP de l'Urssaf et du BOSS ; la STRUCTURE, elle, est calquee sur celle d'un intermittent, qui est prouvee par cinquante DSN acceptees. Deux points a confirmer au premier depot de test : le code 076 (vieillesse plafonnee), que la liste des intermittents ne porte pas, et les deux blocs 78 de code 23 (Agirc-Arrco T1 et T2)."
+      "note": "Ce qui change pour un CDI ou un CDD de droit commun par rapport à l'intermittent : voir n. 42 ; les valeurs sont fondées ligne par ligne (n. 130 à 147).\nThalie santé (`thalie` et `thalie_tb`, `rubriques_retirees`) n'est due que pour les intermittents (le contrat « THALIE SANTE INTERMITTENTS » de la fiche Audiens 139 ; « Intermittents du spectacle : 0,35% HT », web-conférence Audiens 2026 p. 14) : un permanent ne la paie pas.\nCOMPLETE. Tous les taux sont releves a la source (BOSS, table des CTP, Agirc-Arrco, code du travail, fiche Audiens 139, CCN 3090 art. 4.22 et 12.6, CCNEAC titre XII) et plus aucune ligne n'attend un taux : la prevoyance et la mutuelle viennent de la convention et de la fiche du salarie, la CASC-SVP de l'article 4.22, les blocs 54 et 059 des lignes du bulletin. CE QUI RESTE PROPRE A CHAQUE COMPAGNIE, et qui se demande tant qu'il manque : le niveau de garantie sante de chaque salarie (`sante_svp`) et, pour un non cadre de moins d'un an, son anciennete dans la branche (`prevoyance_branche_depuis`), que le calcul de sa paie demande ; les references de ses contrats de prevoyance et de sante (`adhesions_prevoyance` de config/organismes.json, composees en `par_nature.permanent` des organismes, `droit::organismes::Organismes`), que seule la DSN demande (`declarations::dsn::affiliations`) : la paie se valide sans elles. Le premier depot de test d'une DSN de permanent fait sous cette forme dira si la plate-forme la lit comme nous.\nCe qui change quand le contrat est un CDI ou un CDD ordinaire, par rapport au corps du bareme, qui decrit un INTERMITTENT. Cinq choses, et aucune n'est un detail : (1) pas de Conges Spectacles -- l'employeur paie les conges lui-meme, donc pas de 15,5 % et pas de majoration d'assiette de 11,5 % ni de 10 % ; (2) le chomage de droit commun (4,00 + AGS 0,25) au lieu du 9,75 des intermittents, et recouvre par l'URSSAF au lieu de France Travail ; (3) la retraite complementaire Agirc-Arrco de droit commun, sur des tranches MENSUELLES, au lieu des taux Audiens sur des tranches journalieres ; (4) la formation professionnelle a 0,55 % (moins de onze salaries) au lieu des 2 % des intermittents ; (5) une mutuelle sante obligatoire, qu'un intermittent n'a pas.\n`rubriques_retirees` : La caisse des Conges Spectacles (15,5 %) ne concerne que les intermittents : un permanent prend ses conges chez son employeur, qui les paie. C'est la meme raison qui fait disparaitre la rubrique 40.022 de la DSN et la cotisation 066. Sauf un CDD de droit commun de moins de douze mois d'un artiste, que l'employeur declare a la caisse : `par_caisse_conges.affilie` les lui rend.\nLes deux majorations d'assiette (11,5 % et 10 %) sont la part de conges payes que la caisse des Conges Spectacles versera a l'intermittent : l'assiette du FNAL et de la taxe d'apprentissage doit la porter, puisque c'est du salaire differe. Un permanent recoit ses conges de son employeur, et ils sont deja dans son brut : majorer l'assiette serait un double compte. D'ou 1,0 -- et non la suppression de la cle, que le calcul lirait encore dans le corps du bareme. Un CDD de droit commun de moins de douze mois d'un artiste est declare a la caisse, lui : `par_caisse_conges.affilie` remet les majorations.\n`cotisations_dsn` : AUCUNE DE CES LIGNES N'A ETE DEPOSEE, pas meme en test. Les codes de cotisation viennent du cahier technique 2026.1 (nomenclature des codes S21.G00.81.001) et les taux de la table des CTP de l'Urssaf et du BOSS ; la STRUCTURE, elle, est calquee sur celle d'un intermittent, qui est prouvee par cinquante DSN acceptees. Un point a confirmer au premier depot de test : les deux blocs 78 de code 23 (Agirc-Arrco T1 et T2)."
     }
   }
     }
@@ -11210,52 +11133,8 @@
           {
             "cle": "fnal",
             "seuil": 50,
-            "quoi": "Le FNAL passe de 0,10 % sur le salaire PLAFONNE a 0,50 % sur le brut TOTAL a partir de cinquante salaries. Ce n'est donc pas qu'un taux : l'ASSIETTE change avec lui, et l'au-dela du seuil porte les deux ensemble ; l'assiette plafonnee de l'intermittent reste declaree (bases_gardees). L'artiste porte le taux abattu de 30 % (0,07 sous cinquante).",
+            "quoi": "Le FNAL passe de 0,10 % sur le salaire PLAFONNE a 0,50 % sur le brut TOTAL a partir de cinquante salaries. Ce n'est donc pas qu'un taux : l'ASSIETTE change avec lui, et l'au-dela du seuil porte les deux ensemble. L'artiste porte le taux abattu de 30 % (0,07 sous cinquante).",
             "au_dela": {
-              "bases_gardees": {
-                "artiste": [
-                  {
-                    "bloc78": "02",
-                    "code81": null,
-                    "org": null,
-                    "base": "brut_plafonne",
-                    "taux": null,
-                    "base78": "brut_plafonne",
-                    "source": {
-                      "sources": [
-                        {
-                          "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche1265-combinaisons-78-79-81-p26v01-20250716.txt",
-                          "emetteur": "net_entreprises",
-                          "article": "Fiche 1265, onglet URSSAF CN",
-                          "citation": "; 02 - Assiette brute plafonnée"
-                        }
-                      ]
-                    },
-                    "note": "Au-delà de cinquante salariés, le FNAL d'un intermittent se déclare sous l'assiette déplafonnée (03) ; son assiette plafonnée reste déclarée (une base 02 sans cotisation, que la fiche 1265 admet), celle de son bordereau (CTP 100 et 312, qualifiant 921)."
-                  }
-                ],
-                "technicien": [
-                  {
-                    "bloc78": "02",
-                    "code81": null,
-                    "org": null,
-                    "base": "brut_plafonne",
-                    "taux": null,
-                    "base78": "brut_plafonne",
-                    "source": {
-                      "sources": [
-                        {
-                          "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche1265-combinaisons-78-79-81-p26v01-20250716.txt",
-                          "emetteur": "net_entreprises",
-                          "article": "Fiche 1265, onglet URSSAF CN",
-                          "citation": "; 02 - Assiette brute plafonnée"
-                        }
-                      ]
-                    },
-                    "note": "Au-delà de cinquante salariés, le FNAL d'un intermittent se déclare sous l'assiette déplafonnée (03) ; son assiette plafonnée reste déclarée (une base 02 sans cotisation, que la fiche 1265 admet), celle de son bordereau (CTP 100 et 312, qualifiant 921)."
-                  }
-                ]
-              },
               "quoi": "0,50 % sur tout le brut, au lieu de 0,10 % sur le brut plafonné (0,35 % au lieu de 0,07 % pour un artiste, taux abattu de 30 %). L'assiette change avec le taux : le brut majoré de 11,5 % (CSS L. 243-1-3), qui vaut le brut pour un permanent que l'employeur ne déclare pas à la caisse des Congés Spectacles, et la cotisation 049 passe sous la base 03. Le CTP 236 (316 pour les artistes) remplace le 332 (334) au bordereau.",
               "rubriques": {
                 "autres_2": {
@@ -11828,52 +11707,8 @@
           {
             "cle": "fnal",
             "seuil": 50,
-            "quoi": "Le FNAL passe de 0,10 % sur le salaire PLAFONNE a 0,50 % sur le brut TOTAL a partir de cinquante salaries. Ce n'est donc pas qu'un taux : l'ASSIETTE change avec lui, et l'au-dela du seuil porte les deux ensemble ; l'assiette plafonnee de l'intermittent reste declaree (bases_gardees). L'artiste porte le taux abattu de 30 % (0,07 sous cinquante).",
+            "quoi": "Le FNAL passe de 0,10 % sur le salaire PLAFONNE a 0,50 % sur le brut TOTAL a partir de cinquante salaries. Ce n'est donc pas qu'un taux : l'ASSIETTE change avec lui, et l'au-dela du seuil porte les deux ensemble. L'artiste porte le taux abattu de 30 % (0,07 sous cinquante).",
             "au_dela": {
-              "bases_gardees": {
-                "artiste": [
-                  {
-                    "bloc78": "02",
-                    "code81": null,
-                    "org": null,
-                    "base": "brut_plafonne",
-                    "taux": null,
-                    "base78": "brut_plafonne",
-                    "source": {
-                      "sources": [
-                        {
-                          "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche1265-combinaisons-78-79-81-p27v01-20260630.txt",
-                          "emetteur": "net_entreprises",
-                          "article": "Fiche 1265, onglet URSSAF CN",
-                          "citation": "; 02 - Assiette brute plafonnée"
-                        }
-                      ]
-                    },
-                    "note": "Au-delà de cinquante salariés, le FNAL d'un intermittent se déclare sous l'assiette déplafonnée (03) ; son assiette plafonnée reste déclarée (une base 02 sans cotisation, que la fiche 1265 admet), celle de son bordereau (CTP 100 et 312, qualifiant 921)."
-                  }
-                ],
-                "technicien": [
-                  {
-                    "bloc78": "02",
-                    "code81": null,
-                    "org": null,
-                    "base": "brut_plafonne",
-                    "taux": null,
-                    "base78": "brut_plafonne",
-                    "source": {
-                      "sources": [
-                        {
-                          "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche1265-combinaisons-78-79-81-p27v01-20260630.txt",
-                          "emetteur": "net_entreprises",
-                          "article": "Fiche 1265, onglet URSSAF CN",
-                          "citation": "; 02 - Assiette brute plafonnée"
-                        }
-                      ]
-                    },
-                    "note": "Au-delà de cinquante salariés, le FNAL d'un intermittent se déclare sous l'assiette déplafonnée (03) ; son assiette plafonnée reste déclarée (une base 02 sans cotisation, que la fiche 1265 admet), celle de son bordereau (CTP 100 et 312, qualifiant 921)."
-                  }
-                ]
-              },
               "quoi": "0,50 % sur tout le brut, au lieu de 0,10 % sur le brut plafonné (0,35 % au lieu de 0,07 % pour un artiste, taux abattu de 30 %). L'assiette change avec le taux : le brut majoré de 11,5 % (CSS L. 243-1-3), qui vaut le brut pour un permanent que l'employeur ne déclare pas à la caisse des Congés Spectacles, et la cotisation 049 passe sous la base 03. Le CTP 236 (316 pour les artistes) remplace le 332 (334) au bordereau.",
               "rubriques": {
                 "autres_2": {
@@ -13969,16 +13804,16 @@
                 "citation": "verser une indemnité fixée à 1 € par jour travaillé"
               },
               {
-                "fichier": "atelier/reference/sources/legifrance-3090-avenant-salaires-20250721.md",
+                "idcc": "3090",
                 "emetteur": "convention",
-                "article": "Avenant du 21 juillet 2025 relatif aux salaires minimaux, annexe 2 (indemnites journalieres de deplacement)",
-                "citation": "Chambre et petit-déjeuner : 70,28 euros."
+                "article": "KALIARTI000053721755",
+                "citation": "soit chambre et petit déjeuner 70,28 €"
               },
               {
-                "fichier": "atelier/reference/sources/legifrance-3090-avenant-salaires-20250721.md",
+                "idcc": "3090",
                 "emetteur": "convention",
-                "article": "avenant du 21/07/2025, annexe 2",
-                "citation": "Chaque repas principal : 17,85 euros."
+                "article": "KALIARTI000053721755",
+                "citation": "chaque repas principal 17,85 €"
               }
             ]
           },
@@ -14920,16 +14755,16 @@
                 "citation": "verser une indemnité fixée à 1 € par jour travaillé"
               },
               {
-                "fichier": "atelier/reference/sources/legifrance-3090-avenant-salaires-20250721.md",
+                "idcc": "3090",
                 "emetteur": "convention",
-                "article": "Avenant du 21/07/2025 (salaires minima au 01/09/2025), annexe 2, indemnités journalières de déplacement",
-                "citation": "Chambre et petit-déjeuner : 70,28 euros."
+                "article": "KALIARTI000053721755",
+                "citation": "soit chambre et petit déjeuner 70,28 €"
               },
               {
-                "fichier": "atelier/reference/sources/legifrance-3090-avenant-salaires-20250721.md",
+                "idcc": "3090",
                 "emetteur": "convention",
-                "article": "avenant du 21/07/2025, annexe 2",
-                "citation": "Chaque repas principal : 17,85 euros."
+                "article": "KALIARTI000053721755",
+                "citation": "chaque repas principal 17,85 €"
               }
             ]
           },

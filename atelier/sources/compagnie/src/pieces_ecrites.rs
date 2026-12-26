@@ -60,15 +60,15 @@ fn ecrire_le_journal(racine: &Path, d: &std::collections::BTreeMap<String, Piece
 
 /// CE QUE LE MOTEUR A MIS DANS LA DSN `fichier` (`TraceDeLaDsn`), tel que sa fabrication l'a note. Le seul endroit ou
 /// une DSN des sorties se relit pour cela, quand sa note ne porte pas de trace : une DSN que le moteur a ecrite avant de
-/// noter sa trace (une compagnie mise a jour), ou une DSN qu'il n'a pas ecrite (posee a la main dans les sorties, ou
-/// designee pour un essai). Son en-tete se lit (`dsn_lue::lire`, puis `TraceDeLaDsn::de_l_en_tete`) a chaque appel, et
+/// noter sa trace (une compagnie mise a jour), une DSN qu'il n'a pas ecrite (posee a la main dans les sorties, ou
+/// designee pour un essai), ou celle dont le journal des ecritures ne se lit pas. Son en-tete se lit (`dsn_lue::lire`, puis `TraceDeLaDsn::de_l_en_tete`) a chaque appel, et
 /// rien ne s'ecrit : cette fonction sert aussi les routes qui lisent, et une lecture n'ecrit rien. La trace d'une DSN
 /// ancienne s'ecrit quand un geste la refait.
 /// `None` : un en-tete qui ne dit pas tout ce qu'une trace porte. Un fichier qui ne se lit pas se refuse, et une valeur
 /// qui ne se lit pas aussi (`DsnLue::non_lues`) : une DSN des sorties est celle que le logiciel ecrit, qui ne part que
 /// dans les formes de la norme (regle 7), et non une DSN venue d'un autre logiciel, qui se lit au mieux.
 pub fn trace_de_la_dsn(racine: &Path, fichier: &Path) -> R<Option<TraceDeLaDsn>> {
-    if let Some(t) = piece_notee(racine, fichier)?.and_then(|n| n.dsn) {
+    if let Some(t) = socle::echec::de_cote(piece_notee(racine, fichier))?.flatten().and_then(|n| n.dsn) {
         return Ok(Some(t));
     }
     let octets = disque::fichiers::octets(fichier).map_err(|e| os(fichier, e))?;

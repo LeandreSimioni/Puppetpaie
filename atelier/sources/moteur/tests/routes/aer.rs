@@ -22,7 +22,7 @@ fn l_attestation_se_compare_a_la_paie_de_son_contrat() {
     let (r, c) = rejouer("treteaux-du-banc", &crate::outils::dossier_de_test("aer", "treteaux"));
     let ctx = mur::contexte(&c, Some(r.fin.expect("un scenario sans geste").jour_de_paris())).unwrap();
     let departs = envois::journal::lu(&c).unwrap().departs;
-    let Ok((_, paies)) = documents::ecrire_documents::paies_aux_numeros_declares(&ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), crate::outils::le_mois("2026-11"), None, &departs) else {
+    let Ok((_, paies)) = documents::ecrire_documents::paies_aux_numeros_declares(&ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), crate::outils::le_mois("2026-11"), engagement::etats::DeQui::TousEnsemble, &departs) else {
         panic!("les paies de novembre ne se lisent pas")
     };
     let juste = colonne("FU1.26.01", "2026-11-20", "2026-11-21", 2);
@@ -50,7 +50,7 @@ fn l_attestation_se_compare_a_la_paie_de_son_contrat() {
     assert_eq!(e.len(), 2, "{:?}", e);
 }
 
-/// LA PAGE DES DROITS LIT L'AER PAR LES CASES DE SON FORMULAIRE (`import::aem_lu::lire_aer`) : celle de FULLER, telle que
+/// LA PAGE DES DROITS LIT L'AER PAR LES CASES DE SON FORMULAIRE (`import::aem_lu::lire_un_formulaire`) : celle de FULLER, telle que
 /// France Travail l'editerait depuis la DSN de novembre (`envois::aer_fictive`), deposee dans `mes-pieces/`, entre comme
 /// une AEM lue, et sa periode compte ses deux cachets.
 #[test]

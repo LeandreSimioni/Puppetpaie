@@ -1039,6 +1039,10 @@ forme! {
         /// cotisations par organisme y lisent ce que chacun encaisse (`engagement::encaissements`) ; une couche qui pose
         /// un autre taux patronal les retire (`bareme::modifier`).
         pub composants_encaisses: Option<Vec<ComposantAUnOrganisme>>,
+        /// LES COTISATIONS SOUS LESQUELLES LA LIGNE SE DECLARE PAR SALARIE A L'URSSAF (S21.G00.81.001), une par composant,
+        /// dans leur ordre ; les composants d'apres n'en ont pas ici. Sans composants, une seule : la ligne entiere, ses
+        /// deux parts. `bareme::bareme_du_detail_urssaf` en fait les cotisations de la DSN, au taux de la ligne.
+        pub codes81: Option<Vec<CodeCotisation81>>,
         pub a_confirmer: Option<String>,
     }
 }
@@ -1080,6 +1084,7 @@ impl Rubrique {
             apres: None,
             releve_svp_sante: None,
             composants_encaisses: None,
+            codes81: None,
             a_confirmer: None,
             source: None,
             note: None,
@@ -1605,10 +1610,6 @@ forme! {
         pub par_statut: Option<BTreeMap<Statut, StatutModifie>>,
         #[serde(default, deserialize_with = "crate::natures::population::cles::option::deserialize")]
         pub par_nature: Option<BTreeMap<Paie, NatureModifiee>>,
-        /// Les bases que la DSN declare encore quand le seuil retire la seule cotisation qui les portait (le FNAL de
-        /// l'intermittent quitte l'assiette plafonnee), par statut : chacune se pose en tete des cotisations de la
-        /// section du statut (celle du corps pour l'artiste, `bareme::bareme_du_statut`).
-        pub bases_gardees: Option<BTreeMap<Statut, Vec<CotisationDsn>>>,
     }
 }
 

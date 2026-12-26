@@ -347,6 +347,12 @@ fn construire(racine: &Path) -> Personnes {
                     }
                     ajouter(noms, format!("salarié n°{}", numero_de(&fiche, rang)), &mut inconnues);
                 }
+                // Une fiche qui ne se lit pas : sa cle, et chaque texte qu'elle porte encore dans ces champs.
+                for (cle, fiche) in &fiches.illisibles {
+                    let ecrits = CHAMPS_QUI_NOMMENT.iter().filter_map(|c| fiche.sous(&droit::fiche::NomDeCase::from(*c).to_string())).flat_map(|v| v.textes());
+                    let noms = std::iter::once(cle.clone()).chain(ecrits.filter(|t| socle::forme::lue_du_mot::<socle::date::Jour>(t).is_none())).collect();
+                    ajouter(noms, "salarié d'une fiche qui ne se lit pas".to_string(), &mut inconnues);
+                }
             }
             Err(e) => inconnues = Some(format!("les fiches des salariés ne se lisent pas ({})", e.phrase)),
         }

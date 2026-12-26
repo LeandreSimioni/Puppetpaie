@@ -84,7 +84,30 @@ forme_notee! {
         /// CE QUE SES CLAUSES GENERALES FIXENT A TOUT UN PERSONNEL (`RubriqueDUnPersonnel`) : le releve d'un metier de ce
         /// personnel le porte une fois, au-dessus de ses annexes (`releve_du_metier`, `MetierDansLaConvention::generales`).
         pub a_tout_un_personnel: Option<Vec<RubriqueDUnPersonnel>>,
+        /// Ce qu'elle doit a un salarie en deplacement ; absente : rien n'en est releve.
+        pub deplacement: Option<EnDeplacement>,
     }
+}
+
+/// CE QUE LA CONVENTION DOIT A UN SALARIE EN DEPLACEMENT, dit au salarie lui-meme (la route `relecture-des-contrats`) :
+/// quand c'est du, comment l'employeur le paie, et les frais qu'elle met a sa charge sans tarif (le voyage). Le repas et
+/// la nuitee ont le leur au bareme (`forme_bareme::Tarifs`), qui le date.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EnDeplacement {
+    pub quand: RegleDeLAnnexe,
+    pub paiement: RegleDeLAnnexe,
+    pub frais: Vec<FraisSansTarif>,
+}
+
+/// UN FRAIS DE DEPLACEMENT QUE L'EMPLOYEUR PAIE, SANS TARIF DE LA CONVENTION : ce que c'est, ce qui en est paye (« aux
+/// frais de l'employeur »), et le passage qui le dit.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FraisSansTarif {
+    pub quoi: String,
+    pub paye: String,
+    pub source: crate::source::Fondement,
 }
 
 socle::noms_fermes! {

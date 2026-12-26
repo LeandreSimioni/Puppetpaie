@@ -46,26 +46,29 @@ pub struct LignesDeclarees {
 pub struct LigneNonComptee {
     pub salarie: droit::contexte::IdSalarie,
     pub debut: Option<socle::date::Jour>,
-    pub fin: socle::date::Jour,
+    /// Sans fin ni debut, ses dates ne se lisent pas.
+    pub fin: Option<socle::date::Jour>,
     /// Pourquoi, en une phrase qui finit par son point.
     pourquoi: String,
 }
 
 impl LigneNonComptee {
     fn de(l: &Declare, pourquoi: String) -> LigneNonComptee {
-        LigneNonComptee { salarie: l.salarie.clone(), debut: l.debut, fin: l.fin, pourquoi }
+        LigneNonComptee { salarie: l.salarie.clone(), debut: l.debut, fin: Some(l.fin), pourquoi }
     }
 
     fn dates(&self) -> String {
-        match self.debut {
-            Some(d) => format!("du {} au {}", d.jj_mm_aaaa(), self.fin.jj_mm_aaaa()),
-            None => format!("finissant le {}", self.fin.jj_mm_aaaa()),
+        match (self.debut, self.fin) {
+            (Some(d), Some(f)) => format!(" du {} au {}", d.jj_mm_aaaa(), f.jj_mm_aaaa()),
+            (Some(d), None) => format!(" du {}", d.jj_mm_aaaa()),
+            (None, Some(f)) => format!(" finissant le {}", f.jj_mm_aaaa()),
+            (None, None) => String::new(),
         }
     }
 
     /// Sa phrase, sur la page de son salarie : « Le contrat du 01/03/2026 au 05/03/2026 ne compte pas : … ».
     pub fn phrase(&self) -> String {
-        format!("Le contrat {} ne compte pas : {}", self.dates(), self.pourquoi)
+        format!("Le contrat{} ne compte pas : {}", self.dates(), self.pourquoi)
     }
 }
 
@@ -138,6 +141,12 @@ fn annexes_dites(tous: Vec<(Declare, Origine)>, non_comptees: &mut Vec<LigneNonC
 /// le metier ne se lit pas (son code, ou le metier qu'il nomme) ne se compte pas non plus, et se dit (`metier_illisible`).
 fn lire_importes(ctx: &Contexte) -> R<LignesDeclarees> {
     let mut lues = LignesDeclarees::default();
+    // Un contrat repris dont rien ne se lit plus ne se compte pas, et se dit a son salarie.
+    for (m, a) in crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.abimes().filter(|(_, a)| a.est_importe()) {
+        if let Some(salarie) = a.salarie() {
+            lues.non_comptees.push(LigneNonComptee { salarie, debut: a.debut(), fin: None, pourquoi: a.refus(m).phrase });
+        }
+    }
     for i in crate::importe::tous(&ctx.lu)? {
         if i.permanent()? {
             continue;
@@ -151,7 +160,7 @@ fn lire_importes(ctx: &Contexte) -> R<LignesDeclarees> {
             (None, Some(p)) => p,
             (None, None) => continue,
         };
-        let non_comptee = |pourquoi: String| LigneNonComptee { salarie: c.salarie.clone(), debut: Some(periode.debut()), fin: periode.fin(), pourquoi };
+        let non_comptee = |pourquoi: String| LigneNonComptee { salarie: c.salarie.clone(), debut: Some(periode.debut()), fin: Some(periode.fin()), pourquoi };
         // Une piece d'intermittent atteste ses heures, ses cachets et son brut (l'AEM, le bulletin, le certificat :
         // `import`) ; les heures d'enseignement, seulement celles qu'elle distingue. Ses jours, les droits ne les lisent pas.
         let a = &c.contrat;
@@ -246,7 +255,7 @@ fn engagement_de_paie(ctx: &Contexte, p: &Paie, non_comptees: &mut Vec<LigneNonC
         Ok(Some(m)) if m.emploi_permanent() => return Ok(None),
         Ok(m) => m.and_then(|m| m.annexe()),
         Err(x) if metier_illisible(&x) => {
-            non_comptees.push(LigneNonComptee { salarie: p.salarie.id.clone(), debut: Some(periode.debut()), fin: periode.fin(), pourquoi: x.phrase });
+            non_comptees.push(LigneNonComptee { salarie: p.salarie.id.clone(), debut: Some(periode.debut()), fin: Some(periode.fin()), pourquoi: x.phrase });
             return Ok(None);
         }
         Err(x) => return Err(x),
@@ -325,7 +334,12 @@ impl<'a> Passe<'a> {
             }
             let sien = |v: &crate::etats::Valide| self.salaries.as_ref().is_none_or(|s| v.objet().carte().salarie.as_ref().is_some_and(|c| s.contains(c)));
             let mut g = LignesDeclarees::default();
-            if let Some((_, paies)) = crate::etats::validees_du_mois_parmi(ctx, self.compagnie, stem, self.departs, &sien)? {
+            if let Some((_, paies, de_cote)) = crate::etats::validees_du_mois_et_de_cote(ctx, self.compagnie, stem, self.departs, &sien)? {
+                // Une paie qui ne se lit pas ne se compte pas, et se dit a son salarie.
+                g.non_comptees.extend(de_cote.into_iter().filter_map(|d| {
+                    let pourquoi = format!("{}.", d.non_comptee());
+                    Some(LigneNonComptee { salarie: d.salarie?, debut: d.dates.map(|p| p.debut()), fin: d.dates.and_then(|p| p.fin()), pourquoi })
+                }));
                 for p in &paies {
                     let lignes = lignes_de_paie(ctx, p, &mut g.non_comptees)?;
                     g.comptees.extend(lignes);

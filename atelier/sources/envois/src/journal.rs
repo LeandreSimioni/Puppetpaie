@@ -13,7 +13,7 @@
 //!   le retour de l'envoi `a` qui porte cette nature et cette publication (le verdict d'un bilan arrive apres son annonce).
 //! `lu` replie ces enregistrements dans l'ordre en `lignes` ; un processus ne relit que ce qui s'est ajoute depuis sa
 //! derniere lecture. Un enregistrement qui ne se lit pas strictement (une cle inconnue, une valeur d'une autre forme)
-//! arrete la lecture, sa ligne et sa cle nommees.
+//! se met de cote, seul : il reste dans le fichier, et `Journal::abimees` dit sa ligne.
 //!
 //! DEUX JOURNAUX EN CONFLIT (deux postes, une sauvegarde) SE REUNISSENT EN METTANT LEURS LIGNES BOUT A BOUT, dans
 //! n'importe quel ordre qui garde celui de chacun : un envoi deja lu (le meme `id`) et un retour deja range
@@ -151,8 +151,23 @@ enum Retour {
 pub struct Journal {
     pub lignes: Arc<Vec<Ligne>>,
     pub departs: engagement::departs::Departs,
+    /// Les lignes du fichier qui ne se lisent pas, par leur rang (a partir de 1) : ce qu'elles disaient manque ici.
+    abimees: Arc<Vec<usize>>,
     /// L'`id` de chaque ligne, dans le meme ordre.
     ids: Arc<Vec<IdDEnvoi>>,
+}
+
+impl Journal {
+    /// CE QUE LE JOURNAL NE DIT PLUS, en une phrase ; `None` : toutes ses lignes se lisent.
+    pub fn abime_dit(&self) -> Option<String> {
+        let rangs: Vec<String> = self.abimees.iter().map(usize::to_string).collect();
+        let (quoi, ce_qui) = match rangs.len() {
+            0 => return None,
+            1 => (format!("La ligne {} du journal des envois ne se lit pas", rangs[0]), "l'envoi ou la réponse qu'elle notait ne se voit plus ici"),
+            _ => (format!("Les lignes {} du journal des envois ne se lisent pas", rangs.join(", ")), "les envois ou les réponses qu'elles notaient ne se voient plus ici"),
+        };
+        Some(format!("{} : {}. Avant de renvoyer une déclaration, regarder si l'organisme l'a déjà reçue.", quoi, ce_qui))
+    }
 }
 
 /// Le journal d'un dossier tel que le processus l'a replie : les octets lus jusqu'a la derniere fin de ligne, ce que
@@ -263,9 +278,9 @@ impl Tenu {
     }
 
     /// Replie les lignes completes de `octets` (le texte qui suit `self.octets`) ; une ligne que rien ne termine encore
-    /// (un ajout en train de s'ecrire) attend la lecture suivante.
-    fn replier_le_texte(&mut self, octets: &[u8], p: &Path) -> R<()> {
-        let Some(fin) = octets.iter().rposition(|&o| o == b'\n') else { return Ok(()) };
+    /// (un ajout en train de s'ecrire) attend la lecture suivante ; une ligne qui ne se lit pas se met de cote (`abimees`).
+    fn replier_le_texte(&mut self, octets: &[u8], p: &Path) {
+        let Some(fin) = octets.iter().rposition(|&o| o == b'\n') else { return };
         let mut n = self.octets.iter().filter(|&&o| o == b'\n').count();
         let mut departs_a_refaire = false;
         for texte in octets[..fin].split(|&o| o == b'\n') {
@@ -273,14 +288,15 @@ impl Tenu {
             if texte.iter().all(u8::is_ascii_whitespace) {
                 continue;
             }
-            let e = lire_enregistrement(texte, p, n)?;
-            departs_a_refaire |= self.replier(e, n, p)?;
+            match lire_enregistrement(texte, p, n).and_then(|e| self.replier(e, n, p)) {
+                Ok(change) => departs_a_refaire |= change,
+                Err(_) => Arc::make_mut(&mut self.journal.abimees).push(n),
+            }
         }
         if departs_a_refaire {
             self.journal.departs = departs_des_lignes(&self.journal.lignes);
         }
         self.octets.extend_from_slice(&octets[..=fin]);
-        Ok(())
     }
 }
 
@@ -329,7 +345,7 @@ fn a_jour<'t>(tenus: &'t mut HashMap<PathBuf, Tenu>, p: &Path) -> R<&'t mut Tenu
         None | Some(_) => Tenu::rien_de_lu(),
     };
     let debut = t.octets.len();
-    t.replier_le_texte(&octets[debut..], p)?;
+    t.replier_le_texte(&octets[debut..], p);
     t.vu = vu;
     Ok(tenus.entry(p.to_path_buf()).insert_entry(t).into_mut())
 }
@@ -352,7 +368,9 @@ fn ajouter(racine: &Path, faire: impl FnOnce(&Journal, &HashMap<IdDEnvoi, usize>
     if enregistrements.is_empty() {
         return Ok(());
     }
-    let mut texte = String::new();
+    // Une derniere ligne coupee (une machine arretee en l'ecrivant) se termine d'abord : elle seule ne se lira pas.
+    let coupee = std::fs::metadata(&p).is_ok_and(|m| m.len() as usize > t.octets.len());
+    let mut texte = String::from(if coupee { "\n" } else { "" });
     for e in &enregistrements {
         texte.push_str(&socle::ecriture::json_en_ligne(e));
         texte.push('\n');
@@ -371,7 +389,7 @@ fn ajouter(racine: &Path, faire: impl FnOnce(&Journal, &HashMap<IdDEnvoi, usize>
     // et l'ecriture, le journal se relira du fichier.
     let t = tenus.remove(&p);
     if let Some(mut t) = t.filter(|t| t.octets.len() + texte.len() == meta.len() as usize) {
-        t.replier_le_texte(texte.as_bytes(), &p)?;
+        t.replier_le_texte(texte.as_bytes(), &p);
         t.vu = Some(vu(&meta, &p)?);
         tenus.insert(p, t);
     }

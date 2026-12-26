@@ -1217,7 +1217,7 @@ fn note_preparee(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois,
     };
     // Les paies telles que la DSN les a declarees, sans rien ecrire.
     let departs = envois::journal::lu(&ctx.racine)?.departs;
-    let paies = documents::ecrire_documents::paies_aux_numeros_declares(ctx, compagnie, mois_paie, None, &departs)?.1;
+    let paies = documents::ecrire_documents::paies_aux_numeros_declares(ctx, compagnie, mois_paie, engagement::etats::DeQui::DeCeuxCi(&|s| s == salarie), &departs)?.1;
     let trouvee = paies.iter().position(|p| {
         p.salarie.id == *salarie
             && match numero {
@@ -1686,11 +1686,15 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
     // et la boite repond, vide ; seul le disque qui refuse remonte.
     let mut en_tete: Vec<String> = Vec::new();
     let lus = match socle::echec::ou_son_refus(crate::etapes::etats_des_papiers(ctx, compagnie, mois))? {
-        Ok(papiers) => socle::echec::ou_son_refus(documents::ecrire_documents::paies_aux_numeros_declares(ctx, compagnie, mois, None, &departs))?.map(|(_data, paies)| (papiers, paies)),
+        Ok(papiers) => socle::echec::ou_son_refus(documents::ecrire_documents::paies_lisibles_aux_numeros_declares(ctx, compagnie, mois, &departs))?.map(|lues| (papiers, lues)),
         Err(e) => Err(e),
     };
     let (papiers, paies) = match lus {
-        Ok(lus) => lus,
+        // Le contrat dont la paie ne se lit pas se dit, et ne part pas ; les autres se montrent.
+        Ok((papiers, (paies, de_cote))) => {
+            en_tete.extend(de_cote.iter().map(|d| format!("{} Son contrat ne part pas d'ici.", d.phrase())));
+            (papiers, paies)
+        }
         Err(e) => {
             en_tete.push(e.phrase);
             (std::collections::HashMap::new(), Vec::new())
@@ -2193,7 +2197,7 @@ impl ContratPartiLu {
         // La paie presente se lit au mois de ses dates (`mois_de_sa_paie`) : le mois parti, ou celui ou un report de ses
         // dates l'a fait passer.
         let mois_paie = siens.mois_de_sa_paie(mois_parti, &ctx.lu.catalogues)?;
-        let (_data, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, compagnie, mois_paie, None, departs)?;
+        let (_data, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, compagnie, mois_paie, engagement::etats::DeQui::DeCeuxCi(&|s| s == salarie), departs)?;
         // La paie de CE contrat : celle qui porte son numero.
         let i = etats::paie_du_contrat(&paies, salarie, numero_parti)?.ok_or_else(|| aucun_contrat(salarie, debut, mois_parti))?;
         // L'ANCIEN TEXTE : celui que disait le papier (le contrat, ou son avenant). Ce qui change se compare au mois ou le
@@ -2215,7 +2219,7 @@ impl ContratPartiLu {
         let mois_effet = engagement::etats::mois_du_changement(ctx, compagnie, siens, passee)?.filter(|m| *m > mois_paie);
         let (paies, i, mois_compare) = match mois_effet {
             Some(me) => {
-                let (_d, ps) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, compagnie, me, None, departs)?;
+                let (_d, ps) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, compagnie, me, engagement::etats::DeQui::DeCeuxCi(&|s| s == salarie), departs)?;
                 let j = etats::paie_du_contrat(&ps, salarie, numero_parti)?
                     .ok_or_else(|| erreur(Classe::Refuse, format!("Aucune paie de {} en {} pour le contrat n° {}.", salarie, me.libelle(socle::mois::Graphie::Accentuee), numero_parti)))?;
                 (ps, j, me)
@@ -2344,7 +2348,7 @@ fn avenant_d_un_contrat_signe_ailleurs(ctx: &Contexte, compagnie: &VariablesDeLa
         None => ctx.aujourdhui.mois_civil(),
     };
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    let (_data, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, compagnie, mois, None, &departs)?;
+    let (_data, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, compagnie, mois, engagement::etats::DeQui::DeCeuxCi(&|s| s == salarie), &departs)?;
     let Some(i) = etats::paie_du_contrat(&paies, salarie, numero)? else { return Ok(None) };
     let p = &paies[i];
     if !engagement::signe_ailleurs(&ctx.lu, &p.engagement)? {

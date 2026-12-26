@@ -24,8 +24,8 @@ use socle::adresse::Url;
 use md5::Digest;
 use serde::{Deserialize, Serialize};
 
-use crate::google::{encoder, jeton_par_rafraichissement, lue, panne_de_google, Application, JETONS};
-use crate::transport::{envoyer, Requete};
+use crate::google::{jeton_par_rafraichissement, lue, panne_de_google, Application, JETONS};
+use crate::transport::{encoder, envoyer, Requete};
 
 /// UN FICHIER (OU UN DOSSIER) TEL QUE DRIVE LE REND, des seuls champs demandes (`fields`) : un element d'un listage, un
 /// dossier cree, un fichier depose. Une reponse de Google : une cle qu'il ajoute est ignoree a la porte

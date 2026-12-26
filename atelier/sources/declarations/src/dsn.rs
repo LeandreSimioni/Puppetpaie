@@ -4482,11 +4482,19 @@ fn taux_at_du_ctp(ctp: &Ctp, bar: &Pile) -> R<Option<TauxDeLaLigne>> {
             "Il manque le taux AT/MP du mois, qu'un CTP de la DSN porte : celui que notifie l'Assurance Maladie. Rien n'est écrit.",
         ));
     };
-    // L'ARTISTE : au bloc 23, « il convient de renseigner le taux abattu » ; en 40.043, le taux notifie, « donc non
-    // abattu » (fiche net-entreprises 863, `net-entreprises-base-connaissances/net-entreprises-fiche863-code-risque-
-    // taux-atmp-20250409.txt`, l. 121-133). Aucune cotisation individuelle (bloc 81) ne porte le taux AT.
-    let valeur = if ctp.statut == Some(droit::fiche::Statut::Artiste) { valeur * bareme::PART_DES_TAUX_D_UN_ARTISTE.en_coefficient() } else { valeur };
-    Ok(Some(TauxDeLaLigne::AtMp(valeur.au_pair(2))))
+    // L'ARTISTE : au bloc 23, son taux abattu ; en 40.043, le taux notifie, « donc non abattu » (la meme fiche 863).
+    // La cotisation individuelle 045 porte le meme taux que le bloc 23 (`bareme::bareme_du_detail_urssaf`).
+    Ok(Some(TauxDeLaLigne::AtMp(bareme::taux_atmp_du_statut(valeur, ctp.statut).au_pair(2))))
+}
+
+/// LE TAUX AT/MP AUQUEL LA PART `part` A ETE DECLAREE sur la ligne 23 d'un CTP qui le porte : celui que sa paie declaree
+/// applique (`Paie::taux_atmp`, abattu pour un artiste), a deux decimales. Il se lit, il ne se recalcule pas (regle 4) : le
+/// taux du mois a pu changer depuis.
+fn taux_at_declare(part: &PartDeclaree) -> R<TauxDeLaLigne> {
+    match part.situation.taux_atmp() {
+        Some(t) => Ok(TauxDeLaLigne::AtMp(t.au_pair(2))),
+        None => Err(socle::refus!("la paie déclarée ne dit pas son taux AT/MP")),
+    }
 }
 
 /// Le taux d'une ligne 23 tel que S21.G00.23.003 l'ecrit, deux decimales (son format, `[0]?([0-9]{1,2}\.[0-9]{2}|100\.00)` :
@@ -4977,6 +4985,12 @@ contrairement à celle d'un intermittent. Aucune saisie de la compagnie ne le co
 /// Le bordereau Urssaf d'un mois d'origine que la DSN courante regularise : par CTP, la difference « corrige moins
 /// declare » (`assiette_declaree`), la meme que celle que porte le nominatif.
 ///
+/// UN TAUX AT/MP QUI A CHANGE DEPUIS LA DECLARATION : l'assiette declaree s'annule a son taux, l'assiette corrigee se declare
+/// au taux du mois, sur deux lignes. « Pour la maille agrégée, une régularisation d’erreur de taux consiste à annuler le
+/// montant initialement déclaré et à effectuer une nouvelle déclaration avec le nouveau montant » (guide Urssaf des
+/// regularisations v5.2, § 3.5, `atelier/reference/sources/editeur-dsn/guide-urssaf-regularisation-v5.2-20261019.txt`). Au
+/// meme taux, une seule ligne porte la difference.
+///
 /// `bar_o` : le bareme du mois d'origine POUR L'ETABLISSEMENT de la DSN (`bar_du`), le meme que celui du nominatif de la
 /// correction et du bordereau courant. Point 25 : il etait pris sans `surcharger`, et un etablissement
 /// secondaire valorisait son bordereau regularise au taux AT/MP du principal (23.003, `taux_at_du_ctp`) ; regle 8,
@@ -5009,10 +5023,20 @@ fn lignes_regularisees(
         }
         let (corrige, par_montant) = valeur_ctp(&apres, ctp)?;
         let (cle, _) = cle_ctp(ctp)?;
-        let mut declare = Montant::ZERO;
+        // Ce que chaque taux porte : le declare, en negatif, au sien ; puis le corrige, a celui du mois.
+        let mut par_taux: Vec<(Option<TauxDeLaLigne>, Montant)> = Vec::new();
+        let mut porter = |taux: Option<TauxDeLaLigne>, m: Montant| match par_taux.iter_mut().find(|(t, _)| *t == taux) {
+            Some((_, x)) => *x += m,
+            None => par_taux.push((taux, m)),
+        };
         for (r, part) in &parts {
             let numero = r.apres.engagement.numero_declare()?;
-            let v = assiette_declaree(cle, r, part, bar_o)?.map_err(|e| {
+            let lu = match assiette_declaree(cle, r, part, bar_o)? {
+                Ok(v) if v.est_nul() => continue,
+                Ok(v) if ctp.taux_at.is_some() => taux_at_declare(part).map(|t| (Some(t), v)),
+                lu => lu.map(|v| (None, v)),
+            };
+            let (taux, v) = lu.map_err(|e| {
                 e.reformuler(|e| format!(
                     "Correction de {} (contrat {}) : la ligne {} ({}) du bordereau Urssaf de ce mois, assiette « {} », ne se recompose pas depuis ce que {} a déclaré pour le contrat : {}. Le bordereau d'une régularisation porte la différence « corrigé moins déclaré », comme le nominatif ; elle ne se devine pas. Rien n'est écrit.",
                     r.mois,
@@ -5024,72 +5048,72 @@ fn lignes_regularisees(
                     e
                 ))
             })?;
-            declare += v;
+            porter(taux, -v);
         }
-        let v = (corrige - declare).a_l_euro();
-        if v.est_nul() {
-            continue;
+        if !corrige.est_nul() {
+            porter(taux_at_du_ctp(ctp, bar_o)?, corrige);
         }
-        let taux_at = taux_at_du_ctp(ctp, bar_o)?;
-        let code = ctp.code.clone();
-        if par_montant && v < Montant::ZERO {
-            // Une reduction qui BAISSE (un salaire corrige a la hausse) : son CTP de regularisation, en assiette (23.004)
-            // et sans signe, et non le CTP de la reduction en montant negatif. Guide declaratif Urssaf 5.1, § 8.2,
-            // « Schema de l'attendu declaratif » : « Ctp 668/671 : […] Montant de cotisation (reduction) XX ; Ctp
-            // 669/801 : Montant d'assiette XX », « les montants ne doivent pas comporter de signe ; les CTP comprennent
-            // les signes necessaires » (atelier/reference/sources/editeur-dsn/guide-urssaf-regularisation.txt, lignes
-            // 1341-1362). La table des CTP valorise 669 et 801 (format E) a 100 % : le montant du bordereau est celui
-            // qu'aurait deduit le montant negatif.
-            let qualifiant = ctp.qualifiant;
-            let regularisation = ctp_de_regularisation(&code, &siens, rappels, bar_o)?.ok_or_else(|| {
-                socle::echec::cle(
-                    format!(
-                        "Correction de {} : la ligne {} ({}) du bordereau Urssaf baisse de {}, et le barème du mois ne dit pas sous quel CTP se régularise cette réduction : un montant de réduction ne s'écrit pas négatif (guide déclaratif Urssaf, § 8.2). Rien n'est écrit.",
-                        mois_o,
-                        code,
-                        qualifiant,
-                        socle::texte::euros(-v)
-                    ),
-                    "reduction_generale.dsn.ctp_regularisation",
-                )
-            })?;
-            lignes.push(ligne(regularisation, qualifiant, taux_at, Some(-v), None, None));
-            continue;
+        for (taux_at, v) in par_taux.into_iter().map(|(t, m)| (t, m.a_l_euro())).filter(|(_, v)| !v.est_nul()) {
+            let code = ctp.code.clone();
+            if par_montant && v < Montant::ZERO {
+                // Une reduction qui BAISSE (un salaire corrige a la hausse) : son CTP de regularisation, en assiette (23.004)
+                // et sans signe, et non le CTP de la reduction en montant negatif. Guide declaratif Urssaf 5.1, § 8.2,
+                // « Schema de l'attendu declaratif » : « Ctp 668/671 : […] Montant de cotisation (reduction) XX ; Ctp
+                // 669/801 : Montant d'assiette XX », « les montants ne doivent pas comporter de signe ; les CTP comprennent
+                // les signes necessaires » (atelier/reference/sources/editeur-dsn/guide-urssaf-regularisation.txt, lignes
+                // 1341-1362). La table des CTP valorise 669 et 801 (format E) a 100 % : le montant du bordereau est celui
+                // qu'aurait deduit le montant negatif.
+                let qualifiant = ctp.qualifiant;
+                let regularisation = ctp_de_regularisation(&code, &siens, rappels, bar_o)?.ok_or_else(|| {
+                    socle::echec::cle(
+                        format!(
+                            "Correction de {} : la ligne {} ({}) du bordereau Urssaf baisse de {}, et le barème du mois ne dit pas sous quel CTP se régularise cette réduction : un montant de réduction ne s'écrit pas négatif (guide déclaratif Urssaf, § 8.2). Rien n'est écrit.",
+                            mois_o,
+                            code,
+                            qualifiant,
+                            socle::texte::euros(-v)
+                        ),
+                        "reduction_generale.dsn.ctp_regularisation",
+                    )
+                })?;
+                lignes.push(ligne(regularisation, qualifiant, taux_at, Some(-v), None, None));
+                continue;
+            }
+            if ctp.assiette == Some(AssietteDuBordereau::ForfaitSocial) && v < Montant::ZERO {
+                // Un forfait social trop declare : son CTP de regularisation (478, qualifiant 921, format F), le montant de
+                // cotisation, sans signe, et non le 479 en assiette negative. Table d'equivalence de l'Urssaf : « Les
+                // régularisations du forfait social à 8% sont à produire en utilisant le CTP 478 » ; le 478 « sert à
+                // régulariser un excédent de cotisations déclarées au titre des CTP 012, 479, 480 et 578 », et « Dans la
+                // rubrique « Montant de cotisation » (S21.G00.23.005), ce montant doit figurer sans signe négatif »
+                // (`atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv`, l. 742-746 et 1401).
+                // Le montant : ce que l'Urssaf aurait valorise d'un 479 portant la baisse, son assiette a l'euro (`v`) au taux
+                // du forfait social du mois d'origine (la table valorise le 479, format E, a 8 %), au centime, comme le 669 et
+                // le 801 reprennent l'assiette que le CTP de la reduction aurait valorisee. `v` n'est pas nul (plus haut) :
+                // le montant ne l'est pas non plus, et l'ecart s'ecrit toujours.
+                let fs = forfait_social_du_mois(&siens, rappels, bar_o)?.ok_or_else(|| {
+                    socle::echec::cle(
+                        format!(
+                            "Correction de {} : l'assiette du forfait social (CTP {}) baisse de {}, et le barème du mois ne dit pas le forfait social : son taux et son CTP de régularisation manquent. Rien n'est écrit.",
+                            mois_o,
+                            code,
+                            socle::texte::euros(-v)
+                        ),
+                        "forfait_social",
+                    )
+                })?;
+                let montant = (-v).fois_taux(fs.taux_pat).au_centime();
+                lignes.push(ligne(fs.ctp_regularisation, fs.qualifiant_regularisation, None, None, Some(montant), None));
+                continue;
+            }
+            lignes.push(ligne(
+                code,
+                ctp.qualifiant,
+                taux_at,
+                if par_montant { None } else { Some(v) },
+                if par_montant { Some(v) } else { None },
+                None,
+            ));
         }
-        if ctp.assiette == Some(AssietteDuBordereau::ForfaitSocial) && v < Montant::ZERO {
-            // Un forfait social trop declare : son CTP de regularisation (478, qualifiant 921, format F), le montant de
-            // cotisation, sans signe, et non le 479 en assiette negative. Table d'equivalence de l'Urssaf : « Les
-            // régularisations du forfait social à 8% sont à produire en utilisant le CTP 478 » ; le 478 « sert à
-            // régulariser un excédent de cotisations déclarées au titre des CTP 012, 479, 480 et 578 », et « Dans la
-            // rubrique « Montant de cotisation » (S21.G00.23.005), ce montant doit figurer sans signe négatif »
-            // (`atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv`, l. 742-746 et 1401).
-            // Le montant : ce que l'Urssaf aurait valorise d'un 479 portant la baisse, son assiette a l'euro (`v`) au taux
-            // du forfait social du mois d'origine (la table valorise le 479, format E, a 8 %), au centime, comme le 669 et
-            // le 801 reprennent l'assiette que le CTP de la reduction aurait valorisee. `v` n'est pas nul (plus haut) :
-            // le montant ne l'est pas non plus, et l'ecart s'ecrit toujours.
-            let fs = forfait_social_du_mois(&siens, rappels, bar_o)?.ok_or_else(|| {
-                socle::echec::cle(
-                    format!(
-                        "Correction de {} : l'assiette du forfait social (CTP {}) baisse de {}, et le barème du mois ne dit pas le forfait social : son taux et son CTP de régularisation manquent. Rien n'est écrit.",
-                        mois_o,
-                        code,
-                        socle::texte::euros(-v)
-                    ),
-                    "forfait_social",
-                )
-            })?;
-            let montant = (-v).fois_taux(fs.taux_pat).au_centime();
-            lignes.push(ligne(fs.ctp_regularisation, fs.qualifiant_regularisation, None, None, Some(montant), None));
-            continue;
-        }
-        lignes.push(ligne(
-            code,
-            ctp.qualifiant,
-            taux_at,
-            if par_montant { None } else { Some(v) },
-            if par_montant { Some(v) } else { None },
-            None,
-        ));
     }
     Ok(lignes)
 }

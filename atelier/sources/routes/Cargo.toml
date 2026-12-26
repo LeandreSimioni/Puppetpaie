@@ -20,7 +20,7 @@ atelier = ["envois/atelier", "compagnie/atelier"]
 socle = { path = "../socle" }
 disque = { path = "../disque" }
 droit = { path = "../droit" }
-engagement = { path = "../engagement", features = ["ecran"] }
+engagement = { path = "../engagement", features = ["saisie"] }
 mur = { path = "../mur" }
 # Les documents que fabrique un engagement valide.
 documents = { path = "../documents" }

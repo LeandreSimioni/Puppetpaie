@@ -68,13 +68,120 @@ impl Dossier {
 // ------------------------------------------------------------------ les formes
 
 /// LE FICHIER D'ENGAGEMENTS D'UN MOIS.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FichierDuMois {
     pub mois: Mois,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
     pub taux_cachet: Option<MontantUnitaire>,
     pub engagements: Vec<Ecrit>,
+    /// Ceux du fichier dont rien ne se lit plus, gardes tels qu'ecrits : ils se reecrivent a la suite des autres.
+    #[serde(skip)]
+    pub abimes: Vec<EngagementAbime>,
+}
+
+impl FichierDuMois {
+    /// Le fichier de `mois`, sans un engagement.
+    pub(crate) fn vide(mois: Mois, taux_cachet: Option<MontantUnitaire>) -> FichierDuMois {
+        FichierDuMois { mois, taux_cachet, engagements: Vec::new(), abimes: Vec::new() }
+    }
+
+    /// Ne porte-t-il plus rien ?
+    pub(crate) fn est_vide(&self) -> bool {
+        self.engagements.is_empty() && self.abimes.is_empty() && self.taux_cachet.is_none()
+    }
+}
+
+impl Serialize for FichierDuMois {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        #[derive(Serialize)]
+        #[serde(untagged)]
+        enum UnEngagement<'a> {
+            Lu(&'a Ecrit),
+            Abime(&'a ValeurIllisible),
+        }
+        #[derive(Serialize)]
+        struct Forme<'a> {
+            mois: Mois,
+            #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
+            taux_cachet: Option<MontantUnitaire>,
+            engagements: Vec<UnEngagement<'a>>,
+        }
+        let engagements = self.engagements.iter().map(UnEngagement::Lu).chain(self.abimes.iter().map(|a| UnEngagement::Abime(&a.0))).collect();
+        Forme { mois: self.mois, taux_cachet: self.taux_cachet, engagements }.serialize(s)
+    }
+}
+
+/// UN ENGAGEMENT ECRIT DONT RIEN NE SE LIT PLUS (`Ecrit::sauve`), tel que son fichier le porte : il se garde, et n'attendent
+/// que lui, son salarie s'il le dit encore, et ce qui declare tout le mois.
+#[derive(Debug, Clone, PartialEq)]
+pub struct EngagementAbime(ValeurIllisible);
+
+impl EngagementAbime {
+    /// Ce que chacune de ses cartes dit de la case `case`, si elle s'y lit encore.
+    fn dit<T: serde::de::DeserializeOwned>(&self, case: Champ) -> Vec<T> {
+        let cartes = [self.0.sous("saisie"), self.0.sous("valide").and_then(|v| v.sous("saisie")), self.0.sous("precedente").and_then(|v| v.sous("saisie"))];
+        cartes.into_iter().flatten().filter_map(|s| s.sous("carte")?.sous(case.nom())?.lue()).collect()
+    }
+
+    /// Son salarie, s'il se lit encore : sur une de ses cartes, ou la ou son numero de contrat dit pour qui il a ete donne.
+    pub fn salarie(&self) -> Option<IdSalarie> {
+        self.dit(Champ::Salarie).into_iter().chain(self.0.sous("numero_pour").and_then(|n| n.sous("salarie")?.lue())).next()
+    }
+
+    /// Son premier jour, s'il se lit encore.
+    pub fn debut(&self) -> Option<Jour> {
+        self.dit(Champ::Debut).into_iter().next()
+    }
+
+    /// Les numeros de contrat qu'il porte : ils sont pris.
+    pub fn numeros(&self) -> Vec<crate::numeros::NumeroContrat> {
+        self.dit(Champ::Numero)
+    }
+
+    /// Son numero d'engagement, s'il se lit encore.
+    pub(crate) fn numero_d_engagement(&self) -> Option<NumeroDEngagement> {
+        self.0.sous("numero_d_engagement")?.lue()
+    }
+
+    /// Est-il valide, ou l'etait-il avant qu'on le modifie (`Objet::carte_validee`) ? Sinon, il n'existe pas encore pour une
+    /// paie ni une declaration.
+    pub fn est_valide(&self) -> bool {
+        self.0.sous("valide").is_some() || self.0.sous("precedente").is_some()
+    }
+
+    /// Un ancien logiciel l'a-t-il paye (`Ecrit::importe`) ?
+    pub(crate) fn est_importe(&self) -> bool {
+        self.0.sous("importe").is_some()
+    }
+
+    /// Peut-il avoir sa paie en `mois`, lui que porte le fichier de `fichier` ? Jusqu'a la fin de ses chapitres, tant qu'elle
+    /// se lit.
+    fn peut_payer(&self, fichier: Mois, mois: Mois) -> bool {
+        let jusqu_a: Option<Mois> = self.0.sous("valide").and_then(|v| v.sous("chapitres_jusqu_a")?.lue());
+        self.est_valide() && fichier <= mois && jusqu_a.is_none_or(|d| mois <= d)
+    }
+
+    /// Les numeros des bulletins que l'ancien logiciel lui a imprimes, tels qu'ecrits : ils sont pris.
+    pub(crate) fn bulletins_importes(&self) -> Vec<String> {
+        let Some(pieces) = self.0.sous("importe") else { return Vec::new() };
+        let du_contrat = pieces.sous("contrat").and_then(|c| c.sous("numero_bulletin"));
+        let des_paies = pieces.sous("paies").and_then(|p| p.cases()).into_iter().flatten().filter_map(|(_, p)| p.sous("bulletin")?.sous("numero"));
+        du_contrat.into_iter().chain(des_paies).filter_map(|n| n.lue()).collect()
+    }
+
+    /// Lui, dans une phrase ; `mois` : celui de son fichier.
+    pub fn qui(&self, mois: Mois) -> String {
+        let de_qui = match self.salarie() {
+            Some(s) => format!(" de {}", s),
+            None => String::new(),
+        };
+        format!("Un engagement{} ({})", de_qui, mois.libelle(Graphie::Accentuee))
+    }
+
+    /// Le refus de ce qui l'attend ; `mois` : celui de son fichier.
+    pub fn refus(&self, mois: Mois) -> socle::echec::Echec {
+        socle::echec::erreur(socle::echec::Classe::Abime, format!("{} ne se lit pas : il est gardé tel quel, et les autres se lisent. Dites-le à l'éditeur par « Un problème, une idée ? ».", self.qui(mois)))
+    }
 }
 
 /// UN ENGAGEMENT ECRIT : sa saisie, et ce que le moteur tient seul.
@@ -793,7 +900,8 @@ impl FichierDuStock for FichierDuMois {
             Tenu::Paies(_) | Tenu::Apports(_) => None,
         }
     }
-    /// Chaque engagement a part (`Ecrit::sauve`) : celui qui a perdu une case ne ferme pas les autres.
+    /// Chaque engagement a part (`Ecrit::sauve`) : celui qui a perdu une case ne ferme pas les autres, celui dont rien ne se
+    /// lit plus non plus (`abimes`).
     fn sauver(v: &ValeurIllisible) -> Option<FichierDuMois> {
         if !v.n_a_que(&["mois", "taux_cachet", "engagements"]) {
             return None;
@@ -802,8 +910,14 @@ impl FichierDuStock for FichierDuMois {
             Some(t) => Some(t.lue()?),
             None => None,
         };
-        let engagements = v.sous("engagements")?.liste()?.iter().map(Ecrit::sauve).collect::<Option<_>>()?;
-        Some(FichierDuMois { mois: v.sous("mois")?.lue()?, taux_cachet, engagements })
+        let mut out = FichierDuMois::vide(v.sous("mois")?.lue()?, taux_cachet);
+        for e in v.sous("engagements")?.liste()? {
+            match Ecrit::sauve(&e) {
+                Some(lu) => out.engagements.push(lu),
+                None => out.abimes.push(EngagementAbime(e)),
+            }
+        }
+        Some(out)
     }
 }
 
@@ -842,6 +956,16 @@ impl Brouillon {
         (!ouvert).then(|| Brouillon::ouvrir(racine))
     }
 
+    /// TOUT CE QUE FAIT `marche` SUR LE BROUILLON OUVERT, OU RIEN : si elle refuse, il reprend ce qu'il tenait avant elle.
+    pub(crate) fn tout_ou_rien<T>(marche: impl FnOnce() -> R<T>) -> R<T> {
+        let avant = BROUILLON.with(|b| b.borrow().clone());
+        let fait = marche();
+        if fait.is_err() {
+            changer_de_brouillon(avant);
+        }
+        fait
+    }
+
     /// Ce que le brouillon tient s'ecrit sur le disque.
     pub fn ecrire(self) -> R<()> {
         // Un brouillon deja ecrit ne tient plus rien.
@@ -867,7 +991,11 @@ impl Brouillon {
         if !BROUILLON.with(|b| b.borrow().as_ref().is_some_and(|(r, _)| r == racine)) {
             return Ok(false);
         }
-        let relu: T = socle::forme::lire_texte(&socle::ecriture::json_en_ligne(contenu), T::ILLISIBLE)?;
+        let ecrit = socle::ecriture::json_en_ligne(contenu);
+        let relu: T = match socle::forme::lire_texte(&ecrit, T::ILLISIBLE) {
+            Ok(t) => t,
+            Err(e) => ValeurIllisible::des_octets(ecrit.as_bytes()).and_then(|v| T::sauver(&v)).ok_or(e)?,
+        };
         BROUILLON.with(|b| {
             if let Some((_, f)) = b.borrow_mut().as_mut() {
                 f.insert((T::DOSSIER, mois), T::tenu(std::sync::Arc::new(relu)));
@@ -907,7 +1035,7 @@ pub(crate) fn poser_dans<T: FichierDuStock>(racine: &Path, mois: Mois, contenu: 
 /// LE FICHIER D'ENGAGEMENTS DE `mois` QUI N'A PLUS RIEN (un fichier que l'import avait pose) s'en va : un mois sans
 /// fichier ni engagement n'a pas de saisie. Dans un brouillon, il s'ecrit vide.
 pub(crate) fn retirer(racine: &Path, mois: Mois) -> R<PathBuf> {
-    let vide = FichierDuMois { mois, taux_cachet: None, engagements: Vec::new() };
+    let vide = FichierDuMois::vide(mois, None);
     if Brouillon::tient(racine, mois, &vide)? {
         return Ok(chemin(racine, mois));
     }
@@ -1654,6 +1782,10 @@ impl Stock {
                 out.insert(s.clone(), plus_tard);
             }
         }
+        // Un engagement dont rien ne se lit plus : ce qu'il nomme encore reste indecis.
+        for s in self.abimes().flat_map(|(_, a)| a.dit(Champ::Spectacle)) {
+            out.insert(s, DernierJourEngage::Indecis);
+        }
         Ok(out)
     }
 
@@ -1737,10 +1869,11 @@ impl Stock {
     }
 
     /// CE QUI A BESOIN DE TOUTES LES PAIES VALIDEES DE `mois` (une declaration, un document, un total) refuse si l'une
-    /// d'elles ne se lit pas : une carte validee de ce mois en refus ou a refaire (`attendues_du_mois`), ou le fichier d'un mois
-    /// jusqu'a lui qui ne se lit pas (ses engagements peuvent courir jusqu'ici). Le refus nomme la carte et dit le sien.
+    /// d'elles ne se lit pas : une carte validee de ce mois en refus ou a refaire (`attendues_du_mois`), un engagement
+    /// abime (`abimes`) ou le fichier d'un mois jusqu'a lui qui ne se lit pas (ses engagements peuvent courir jusqu'ici). Le refus nomme la carte et dit le sien.
     pub fn toutes_les_validees_se_lisent(&self, lu: &droit::contexte::LuDeLaCompagnie, mois: Mois) -> R<()> {
         self.les_fichiers_se_lisent_jusqu_a(mois)?;
+        self.aucun_abime(mois, None)?;
         match self.attendues_du_mois(mois)?.iter().find(|c| c.est_validee()) {
             Some(c) => Err(c.refus_pour(lu, mois)),
             None => Ok(()),
@@ -1751,11 +1884,41 @@ impl Stock {
     /// validee de ce salarie ne s'y lit pas ; celle d'un autre ne le regarde pas. Une carte completee, dont seules les paies
     /// restent a recalculer (`ARefaire::complete`), se lit. Le refus nomme la carte et dit le sien.
     pub fn les_validees_de_se_lisent(&self, lu: &droit::contexte::LuDeLaCompagnie, mois: Mois, salarie: Option<&IdSalarie>) -> R<()> {
+        self.aucun_abime(mois, salarie.map(|s| move |x: &IdSalarie| x == s).as_ref().map(|f| f as &dyn Fn(&IdSalarie) -> bool))?;
         let de_lui = |c: &&CarteRefusee| salarie.is_none_or(|s| c.objet.carte().salarie.as_ref() == Some(s));
         match self.attendues(mois, &|a| !a.complete())?.iter().filter(de_lui).find(|c| c.est_validee()) {
             Some(c) => Err(c.refus_pour(lu, mois)),
             None => Ok(()),
         }
+    }
+
+    /// AUCUN ENGAGEMENT ABIME NE PEUT AVOIR SA PAIE EN `mois` (`abimes_du_mois`), parmi ceux des salaries que `de` retient
+    /// (`None` : de tous) : une paie qui manque ne se tait pas. Refus : le sien.
+    pub(crate) fn aucun_abime(&self, mois: Mois, de: Option<&dyn Fn(&IdSalarie) -> bool>) -> R<()> {
+        match self.abimes_du_mois(mois).find(|(_, a)| de.is_none_or(|de| a.salarie().as_ref().is_some_and(de))) {
+            Some((m, a)) => Err(a.refus(m)),
+            None => Ok(()),
+        }
+    }
+
+    /// AUCUN ENGAGEMENT DE `salarie` QUI A PU LE PAYER N'EST ABIME (`abimes`), valide ici ou paye par un ancien logiciel, dans
+    /// un fichier jusqu'a `jusqu_a` (`None` : dans tous). Celui dont le salarie ne se lit plus n'est celui de personne :
+    /// l'ouverture et son mois le disent.
+    pub(crate) fn les_siens_se_lisent(&self, salarie: &IdSalarie, jusqu_a: Option<Mois>) -> R<()> {
+        match self.abimes().find(|(m, a)| jusqu_a.is_none_or(|j| *m <= j) && (a.est_valide() || a.est_importe()) && a.salarie().as_ref() == Some(salarie)) {
+            Some((m, a)) => Err(a.refus(m)),
+            None => Ok(()),
+        }
+    }
+
+    /// Les engagements dont rien ne se lit plus (`EngagementAbime`), chacun et le mois de son fichier.
+    pub fn abimes(&self) -> impl Iterator<Item = (Mois, &EngagementAbime)> {
+        self.fichiers.iter().flat_map(|(m, f)| f.abimes.iter().map(|a| (*m, a)))
+    }
+
+    /// Ceux qui peuvent avoir leur paie en `mois` (`EngagementAbime::peut_payer`).
+    pub fn abimes_du_mois(&self, mois: Mois) -> impl Iterator<Item = (Mois, &EngagementAbime)> {
+        self.abimes().filter(move |(m, a)| a.peut_payer(*m, mois))
     }
 
     /// Le refus de chaque fichier d'engagements qui ne se lit pas (`illisible`), mois par mois : ce que l'ouverture dit.
@@ -1838,9 +2001,10 @@ impl Stock {
     }
 
     /// LES CONTRATS DU SALARIE `salarie` qui ont pu partir, chacun tel que `du_contrat` le trouve par son numero. Refus :
-    /// un fichier ne se lit pas (`tous_les_fichiers_se_lisent`).
+    /// un fichier ne se lit pas (`tous_les_fichiers_se_lisent`), ou un engagement valide du salarie (`les_siens_se_lisent`).
     pub fn contrats_du_salarie(&self, salarie: &IdSalarie) -> R<Vec<Objet>> {
         self.tous_les_fichiers_se_lisent()?;
+        self.les_siens_se_lisent(salarie, None)?;
         Ok(self.objets.iter().filter(|o| o.carte().salarie.as_ref() == Some(salarie) && o.carte().numero.is_some() && !o.importe_seul() && o.porte_son_numero()).cloned().collect())
     }
 
@@ -2000,6 +2164,7 @@ impl Stock {
     /// (`les_fichiers_se_lisent_jusqu_a`) : son historique ne se compte pas sans lui.
     pub(crate) fn mois_valides(&self, salarie: &IdSalarie, jusqu_a: Mois) -> R<std::sync::Arc<Vec<MoisValide>>> {
         self.les_fichiers_se_lisent_jusqu_a(jusqu_a)?;
+        self.les_siens_se_lisent(salarie, Some(jusqu_a))?;
         let cle = (salarie.clone(), jusqu_a);
         if let Some(h) = verrouille(&self.historiques).get(&cle) {
             return Ok(h.clone());
@@ -2482,7 +2647,7 @@ pub fn ecrire_la_carte(ctx: &Contexte, mois: Mois, adresse: Option<&AdresseDeLaC
             let neuf = Ecrit { numero_d_engagement: Some(crate::numero_d_engagement::donner(racine, &ctx.aujourdhui)?), saisie, ..Ecrit::default() };
             let mut contenu = match lire_fichier(racine, fichier)? {
                 Some(c) => c,
-                None => FichierDuMois { mois: fichier, taux_cachet: squelette(ctx, fichier)?.taux_cachet, engagements: Vec::new() },
+                None => FichierDuMois::vide(fichier, squelette(ctx, fichier)?.taux_cachet),
             };
             let rang = contenu.engagements.len();
             contenu.engagements.push(neuf);
@@ -2583,7 +2748,7 @@ pub fn ecrire_a_sa_place(ctx: &Contexte, o: &mut Objet) -> R<()> {
         ici.engagements.remove(rang);
         let mut contenu = match lire_fichier(racine, o.fichier)? {
             Some(c) => c,
-            None => FichierDuMois { mois: o.fichier, taux_cachet: squelette(ctx, o.fichier)?.taux_cachet, engagements: Vec::new() },
+            None => FichierDuMois::vide(o.fichier, squelette(ctx, o.fichier)?.taux_cachet),
         };
         o.place = PlaceEcrite { fichier: o.fichier, rang: contenu.engagements.len() };
         contenu.engagements.push((*o.brut).clone());

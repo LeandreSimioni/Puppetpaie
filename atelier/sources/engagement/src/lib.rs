@@ -7,8 +7,8 @@
 //! SEUL L'ENGAGEMENT CALCULE. Le calcul (`calcul`, `charger_donnees`), les cumuls, les conges, les minima, le solde et
 //! les periodes sont prives a la crate. Ce qui est public, ce sont les types qu'on lit (`Paie`, `Engagement`, le
 //! compteur de conges) et les gestes : valider, modifier et relire (`etats`, `stock`, `relire`, `departs`, `numeros`),
-//! et, pour l'ecran seulement (la fonctionnalite Cargo `ecran`, que seul `moteur` demande), le calcul d'une saisie
-//! (`pour_l_ecran`), viser un montant (`viser`), la saisie lue sans paie et le preavis. Un document ou une declaration
+//! et, pour les routes seules (la fonctionnalite Cargo `saisie`, que seule `routes` demande), le calcul d'une saisie
+//! (`paies_de_la_saisie`), viser un montant (`viser`), la saisie lue sans paie et le preavis. Un document ou une declaration
 //! ne lit que les paies ecrites d'un engagement valide.
 #![forbid(unsafe_code)]
 
@@ -55,7 +55,7 @@ pub mod taxe_apprentissage;
 pub mod trop_percu;
 pub mod variables;
 pub mod versions;
-#[cfg(feature = "ecran")]
+#[cfg(feature = "saisie")]
 pub mod viser;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -1896,7 +1896,7 @@ pub(crate) fn lignes_au_tarif(ctx: &Contexte, lignes: &[LignePaie], mois: Mois) 
 /// les pose, et se posent sur les lignes ecrites de memes rubrique, quantite et jours. Aucun montant ne change. Une ligne
 /// que la fiche d'aujourd'hui couperait a un autre taux ne garde que son rang et son taux saisi : ses aides diraient une
 /// autre paie que celle qui est ecrite.
-#[cfg(feature = "ecran")]
+#[cfg(feature = "saisie")]
 pub fn avec_ses_marques(ctx: &Contexte, p: &calcul::Paie, carte: &saisie::Carte, mois: Mois) -> R<calcul::Paie> {
     let mut p = p.clone();
     let lignes = match carte_au_tarif(ctx, carte, mois)? {
@@ -1928,7 +1928,7 @@ pub fn avec_ses_marques(ctx: &Contexte, p: &calcul::Paie, carte: &saisie::Carte,
 }
 
 /// Les engagements d'une saisie de mois, leurs lignes au tarif de la convention (`lignes_au_tarif`).
-#[cfg(feature = "ecran")]
+#[cfg(feature = "saisie")]
 pub(crate) fn saisie_au_tarif(ctx: &Contexte, data: &mut saisie::VueDuMois) -> R<()> {
     for e in data.engagements.iter_mut() {
         if let Some(neuves) = carte_au_tarif(ctx, e, data.mois)? {
@@ -1940,7 +1940,7 @@ pub(crate) fn saisie_au_tarif(ctx: &Contexte, data: &mut saisie::VueDuMois) -> R
 
 /// Les lignes de la carte `e` du mois `mois` au tarif de la convention (`lignes_au_tarif`) ;
 /// `None` : rien n'y change.
-#[cfg(feature = "ecran")]
+#[cfg(feature = "saisie")]
 pub(crate) fn carte_au_tarif(ctx: &Contexte, e: &saisie::Carte, mois: Mois) -> R<Option<Vec<LignePaie>>> {
     lignes_au_tarif(ctx, e.lignes(), mois)
 }
@@ -3824,7 +3824,10 @@ pub(crate) fn fiche_du_salarie(ctx: &Contexte, cle: &IdSalarie) -> R<droit::fich
 
 /// LA FICHE DU SPECTACLE de cle `cle`, par sa cle exacte (`fiche_du_salarie`) ; une cle sans fiche se refuse en la nommant.
 pub fn fiche_du_spectacle(ctx: &Contexte, cle: &IdSpectacle) -> R<droit::fiche::Spectacle> {
-    let champs = ctx.spectacles.get(cle).ok_or_else(|| socle::refus!("Spectacle inconnu : {}.", socle::fichiers::repr(cle)))?;
+    let champs = ctx.spectacles.get(cle).ok_or_else(|| match ctx.lu.spectacles.illisibles.contains_key(cle.as_str()) {
+        true => socle::echec::erreur(socle::echec::Classe::Manque, droit::fiche::fiche_illisible_dite(droit::fiche::NomDeFiche::Spectacle, cle.as_str())),
+        false => socle::refus!("Spectacle inconnu : {}.", socle::fichiers::repr(cle)),
+    })?;
     Ok(droit::fiche::Spectacle { cle: cle.clone(), champs: champs.clone() })
 }
 
@@ -3879,7 +3882,7 @@ pub fn vue_requise(lu: &droit::contexte::LuDeLaCompagnie, mois: Mois) -> R<saisi
 }
 
 /// Les engagements de la saisie `data` lus et ses paies calculees, sans numeroter les contrats ; les minima et le SMIC
-/// y portent leurs avertissements. La validation (`etats`) et l'ecran (`pour_l_ecran`) passent par lui, et la comparaison
+/// y portent leurs avertissements. La validation (`etats`) et la saisie (`paies_de_la_saisie`) passent par lui, et la comparaison
 /// d'une paie importee (`ecarts::refaire`) ; `lecture` : qui lit les cartes (`LectureDesCartes`). `relues` : au rang d'une
 /// carte validee, sa paie ecrite deja relue, qui ne se recalcule pas : elle entre telle quelle dans le calcul des cartes
 /// qui la suivent, et rien ne s'y ajoute ; vide, chaque carte se calcule.
@@ -4047,16 +4050,16 @@ pub fn deja_engage(vue: &saisie::VueDuMois, carte: &saisie::Carte, qui: &str) ->
     ))
 }
 
-// ------------------------------------------------------------------ les gestes de l'ecran
+// ------------------------------------------------------------------ le calcul d'une saisie
 
-/// LE CALCUL D'UNE SAISIE POUR L'ECRAN : les paies de la saisie `data` (un formulaire, enregistre ou non) telles que
+/// LE CALCUL D'UNE SAISIE : les paies de la saisie `data` (un formulaire, enregistre ou non) telles que
 /// la validation les calculera, avec leurs avertissements (minima, SMIC), et chacune son
 /// prelevement a la source (`etats::prelevement`). Rien ne s'ecrit et rien ne part d'elles : un document ne lit que les
-/// paies ecrites d'un engagement valide (`etats`), sauf le bulletin modele de l'ecran, qui imprime celles-ci. `relues` : au rang
+/// paies ecrites d'un engagement valide (`etats`), sauf le bulletin modele, qui imprime celles-ci. `relues` : au rang
 /// d'une carte validee, sa paie ecrite deja relue, qui ne se recalcule pas (`charger_donnees`) ; vide, chaque carte se
 /// calcule.
-#[cfg(feature = "ecran")]
-pub fn pour_l_ecran(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &saisie::VueDuMois, relues: &[Option<calcul::Paie>]) -> R<Saisie> {
+#[cfg(feature = "saisie")]
+pub fn paies_de_la_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &saisie::VueDuMois, relues: &[Option<calcul::Paie>]) -> R<Saisie> {
     let data = &compagnie.avec_les_paies_ecrites(data)?;
     let mut s = charger_donnees(ctx, compagnie, data, LectureDesCartes::Saisie, relues)?;
     let relue = |i: usize| relues.get(i).is_some_and(Option::is_some);
@@ -4135,7 +4138,7 @@ pub fn embauche(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, eng: &Engage
 /// LA SAISIE LUE SANS PAIE (l'ecran, le panneau, les DPAE a faire) : l'embauche de chaque engagement de la saisie `data`
 /// (`embauche`), dans l'ordre de l'ecran ; et les lignes de remuneration de chaque engagement paye au cachet telles que
 /// le calcul les comprend (elles ne dependent que de l'engagement). Rien ne se calcule au-dela.
-#[cfg(feature = "ecran")]
+#[cfg(feature = "saisie")]
 pub fn lue_sans_paie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &saisie::VueDuMois) -> R<Vec<calcul::Paie>> {
     // Les lignes d'un permanent en saisie se deduisent de ses mois d'avant tels que sa validation les calculera, comme
     // dans sa paie (`charger_donnees`).
@@ -4160,7 +4163,7 @@ pub fn lue_sans_paie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &
 /// Le preavis de l'engagement `e` (sa saisie), pour la periode de son contrat et un motif de rupture : la loi (L1234-1)
 /// et la convention, et laquelle s'applique (`solde::duree_du_preavis`), a l'anciennete du contrat et a l'age du salarie
 /// (`solde::age`).
-#[cfg(feature = "ecran")]
+#[cfg(feature = "saisie")]
 pub fn preavis(ctx: &Contexte, e: &saisie::Carte, contrat: &Periode, motif: Option<MotifDeRupture>) -> R<solde::PreavisCompte> {
     let emploi = emploi_de_la_carte(ctx, e, &salarie_nomme(ctx, e.salarie.as_ref()))?;
     solde::duree_du_preavis(ctx, e, &emploi, contrat.anciennete(), motif, solde::age(ctx, e)?)

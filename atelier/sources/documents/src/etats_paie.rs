@@ -1414,6 +1414,29 @@ fn virements_du_mois<'l>(lignes: &[&'l AVerser]) -> Vec<Virement<'l>> {
     out
 }
 
+/// LES SERVICES CIVIQUES QUE `mois` PAIE : chacun, son nom et sa prestation (`ServiceCivique::prestation`). « Le versement de
+/// cette prestation doit être effectué : à terme échu » (guide des organismes, § 4.3) : le dernier jour du mois. Ce qui
+/// manque a l'un se dit dans `avert`, et ne retient que son virement.
+fn services_civiques_a_virer<'a>(ctx: &'a Contexte, mois: Mois, avert: &mut Vec<String>) -> R<Vec<(&'a droit::fiche::ServiceCivique, String, Montant)>> {
+    use droit::service_civique::PrestationDuMois as P;
+    let mut a_virer = Vec::new();
+    for s in ctx.entreprise.services_civiques() {
+        let qui = s.nomme();
+        let dit = match &qui {
+            Some(qui) => format!("Service civique de {}", qui),
+            None => "Un service civique".to_string(),
+        };
+        match (s.prestation(mois)?, qui) {
+            (P::Rien, _) => {}
+            (P::AVirer(montant), Some(qui)) => a_virer.push((s, qui, montant)),
+            (P::AVirer(_), None) => avert.push(format!("{} : son nom manque (Configuration › Employeur), son virement n'est pas compté.", dit)),
+            (P::SansDebut, _) => avert.push(format!("{} : sa date de début manque (Configuration › Employeur), son virement n'est pas compté.", dit)),
+            (P::SansMontant, _) => avert.push(format!("{} : le logiciel n'a pas le montant de la prestation {}, à virer vous-même.", dit, socle::texte::de(&mois.libelle(Graphie::Accentuee)))),
+        }
+    }
+    Ok(a_virer)
+}
+
 /// L'ETAT DES VIREMENTS DE SALAIRES : un virement par salarie et par date de paiement (`Virement`), son net, sa date et
 /// son motif (`MotifDeVirement`) ; sous un virement de plusieurs paies, une ligne par paie (son contrat, son spectacle,
 /// son net verse). Un mois montre ce qu'il a verse tel que sa DSN l'a declare ; un ecart que la DSN d'un mois porte d'un
@@ -1432,7 +1455,7 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     // Les virements du fichier pour la banque, et les salaries dont la fiche n'a pas d'IBAN (chacun une fois).
     let (mut pour_la_banque, mut sans_iban): (Vec<crate::virement_sepa::VirementPourLaBanque>, Vec<(droit::contexte::IdSalarie, String)>) = (Vec::new(), Vec::new());
     let (mut sections, mut virements, mut a_recuperer) = (Vec::new(), 0usize, false);
-    let mut deja_verse = false;
+    let (mut deja_verse, mut un_service_civique) = (false, false);
     let mut sans_date = Vec::new();
     for &m in &p.mois {
         let paies_du_mois: Vec<&LigneLivre> = lignes.iter().filter(|l| l.mois == m).collect();
@@ -1450,7 +1473,8 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         }
         // Un ecart repris en entier par un autre du mois ne verse rien et ne reprend rien.
         a_verser.retain(|v| v.origine.is_none() || v.net.is_some() || v.a_recuperer.is_some());
-        if a_verser.is_empty() {
+        let services_civiques = services_civiques_a_virer(ctx, m, &mut avert)?;
+        if a_verser.is_empty() && services_civiques.is_empty() {
             continue;
         }
         deja_verse |= a_verser.iter().any(|v| v.deja.is_some());
@@ -1527,6 +1551,31 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             x.om(C::DejaVerse, deja).om(C::NetPaye, v.net).om(C::ARecuperer, premiere.a_recuperer).ot(C::VerseLe, premiere.verse_le.map(|j| j.jj_mm_aaaa())).ot(C::Motif, motif);
             rangs.push((premiere.jour, x));
         }
+        for (s, qui, montant) in services_civiques {
+            virements += 1;
+            un_service_civique = true;
+            let le = m.dernier_jour();
+            let motif = match compagnie.map(|nom| crate::motif_de_virement::MotifDeVirement::du_service_civique(nom, m)).transpose() {
+                Ok(motif) => motif,
+                Err(e) => {
+                    retenu.get_or_insert(e);
+                    None
+                }
+            };
+            let iban = s.iban.dite();
+            match (motif.clone(), iban) {
+                (Some(motif), Some(iban)) => {
+                    let compte = droit::fiche::Banque { iban: Some(iban.clone()), bic: None };
+                    pour_la_banque.push(crate::virement_sepa::VirementPourLaBanque { nom: qui.clone(), compte, montant, le: le.max(ctx.aujourdhui), motif });
+                }
+                (_, None) => avert.push(format!("Service civique de {} : son IBAN manque (Configuration › Employeur), son virement n'est pas dans le fichier pour la banque.", qui)),
+                (None, Some(_)) => {}
+            }
+            let mut x = Ligne::nouvelle();
+            x.t(C::Salarie, qui).ot(C::Iban, iban.map(|i| crate::virement_sepa::iban_abrege(i.as_ref()))).t(C::Contrat, "Service civique");
+            x.om(C::NetPaye, Some(montant)).t(C::VerseLe, le.jj_mm_aaaa()).ot(C::Motif, motif.map(|x| x.texte().to_string()));
+            rangs.push((Some(le), x));
+        }
         // Une section par date de paiement, comme les lots du fichier pour la banque : chacune son total, celui que la
         // banque montre pour son lot ; les paies sans date a la fin.
         let mut dates: Vec<Option<Jour>> = rangs.iter().map(|(le, _)| *le).collect();
@@ -1597,6 +1646,9 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     }
     t.colonnes.extend([C::VerseLe.colonne(), C::Motif.colonne()]);
     t.sources = vec!["net à payer de chaque bulletin, prélèvement à la source déduit, et date de paiement de la paie validée (la date de versement que la DSN déclare, S21.G00.50.001) ; l'écart de chaque bulletin rectificatif que la DSN du mois porte, au dernier jour du mois, ou, quand il baisse le net, ce qui est à récupérer sur le salarié, hors des virements ; ce que la compagnie a noté déjà versé, et ce que le salarié a gardé d'une correction défaite depuis, retirés du net ; un virement par salarié et par date de paiement, un total par date (un lot du fichier pour la banque) ; le compte de chaque salarié et celui de la compagnie, abrégés, tels que leur fiche les dit".to_string()];
+    if un_service_civique {
+        t.sources.push("Service Public, « Engagement de service civique », vérifié le 17/07/2026 : la prestation que la compagnie verse à un volontaire ; Agence du Service Civique, guide des organismes, § 4.3 : à terme échu, au prorata le premier et le dernier mois".to_string());
+    }
     let total = format!("{} · {} {}", TOTAL_GENERAL, virements, if virements == 1 { "virement" } else { "virements" });
     finir_sous(ctx, &mut t, Some(&p), "etat-des-virements", d.format, d.ecrire, &total)?;
     // Le fichier pour la banque s'ecrit a cote du PDF (`virements-pour-la-banque-<periode>.xml`). Quand il ne s'ecrit

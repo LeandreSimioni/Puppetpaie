@@ -348,6 +348,13 @@ lisent au-dessus du type, dans le code.
 | canal des retours | `CanalDesRetours` | `envois/src/releve_retours.rs` |
 | ce que Google dit de son erreur par sa raison, lue à la porte | `RaisonDeGoogle` | `envois/src/drive.rs` |
 | sorte d'un refus de la boîte courriel | `SorteDeRefusDeLaBoite` | `envois/src/courriel.rs` |
+| comment le logiciel s'identifie à la boîte courriel : son mot de passe, ou un jeton de Microsoft | `Identification` | `envois/src/courriel.rs` |
+| ce qui ouvre la boîte courriel, tel que son client le reçoit | `CleDeLaBoite` | `envois/src/courriel.rs` |
+| ce que le coffre garde pour la boîte courriel : un mot de passe, ou l'accord donné chez Microsoft | `SecretDeLaBoite` | `compagnie/src/boite.rs` |
+| ce qu'un tiers (Google, Microsoft) demande pour autoriser le logiciel par le navigateur | `DemandeDAutorisation` | `envois/src/autorisation.rs` |
+| le code que l'accord de la personne donne, à échanger contre un jeton | `CodeRecu` | `envois/src/autorisation.rs` |
+| l'application déclarée chez Microsoft, telle qu'on l'appelle | `microsoft::Application` | `envois/src/microsoft.rs` |
+| les jetons d'une boîte chez Microsoft : l'accès, et le rafraîchissement neuf | `microsoft::Jetons` | `envois/src/microsoft.rs` |
 | serveurs d'une boîte courriel | `Serveurs` | `envois/src/courriel.rs` |
 | les serveurs qui valent pour une adresse de boîte courriel | `ServeursDeLaBoite` | `compagnie/src/boite.rs` |
 | messagerie dont la page d'aide est déposée | `Messagerie` | `compagnie/src/boite.rs` |
@@ -697,6 +704,10 @@ lisent au-dessus du type, dans le code.
 | où se déclare la correction d'un mois | `engagement::etats::OuSeCorrige` | `engagement/src/etats.rs` |
 | activité d'un mois repris | `engagement::importe::ActiviteDuMois` | `engagement/src/importe.rs` |
 | paie mise de côté | `engagement::etats::PaieDeCote` | `engagement/src/etats.rs` |
+| de qui un acte lit les paies du mois : tous ensemble, ou ces salariés seuls | `engagement::etats::DeQui` | `engagement/src/etats.rs` |
+| engagement écrit dont rien ne se lit plus, gardé tel quel | `engagement::stock::EngagementAbime` | `engagement/src/stock.rs` |
+| ce qu'un fichier de fiches garde quand une de ses fiches ne se lit plus | `droit::fiche::FichePosee`, `FichierDeFiches::illisibles` | `droit/src/fiche.rs` |
+| panne : le disque ou un fichier perdu, seule à arrêter une lecture ; un refus, lui, reste sur sa chose | `socle::echec::Panne`, `de_cote`, `ou_son_refus` | `socle/src/echec.rs` |
 | l'identité d'une paie que compare « ce qui est déjà payé ici n'est pas repris » | `engagement::etats::IdentiteDePaie` | `engagement/src/etats.rs` |
 | pourquoi une paie est mise de côté | `engagement::etats::PourquoiDeCote` | `engagement/src/etats.rs` |
 | paie d'un autre mois qu'un calcul lit | `engagement::etats::PaieAnterieure` | `engagement/src/etats.rs` |
@@ -877,6 +888,7 @@ lisent au-dessus du type, dans le code.
 | ligne qui dit un nombre et ne paie rien | `Mention` | `engagement/src/ligne.rs` |
 | ligne d'heures majorées | `MajorationDHeures` | `engagement/src/ligne.rs` |
 | ligne d'heures d'une carte, qu'une majoration d'heures peut majorer | `LigneDHeures` | `engagement/src/ligne.rs` |
+| ce que la convention doit à un salarié en déplacement, et un frais qu'elle met à la charge de l'employeur sans tarif | `EnDeplacement`, `FraisSansTarif` | `droit/src/minima.rs` |
 | ce qu'un texte fixe à tout un personnel sans nommer ses métiers | `RubriqueDUnPersonnel` | `droit/src/minima.rs` |
 | ce qu'un texte fixe à tout un personnel dont est le métier, dans l'aide d'une ligne | `ReglesDuPersonnel` | `routes/src/convention_du_metier.rs` |
 | un texte à lire, tel qu'on le montre | `TexteALire`, `TexteDesFrais` | `droit/src/source.rs`, `engagement/src/lib.rs` |
@@ -1101,6 +1113,9 @@ lisent au-dessus du type, dans le code.
 | salaire minimum d'un salarié en alternance | `droit::alternance::Minimum` | `droit/src/alternance.rs` |
 | alternance que dit une carte (contrat, fin de sa période dans un CDI) | `droit::alternance::Alternance` | `droit/src/alternance.rs` |
 | règles d'un stage : franchise, présence, durée | `droit::stage::ReglesDuStage` | `droit/src/stage.rs` |
+| formulaire qui atteste un emploi (AEM, AER, feuillet du GUSO) | `import::aem_lu::Formulaire` | `import/src/aem_lu.rs` |
+| volontaire en service civique : son nom, ses dates, son IBAN | `droit::fiche::ServiceCivique` | `droit/src/fiche.rs` |
+| ce que la compagnie lui verse pour un mois | `droit::service_civique::PrestationDuMois` | `droit/src/service_civique.rs` |
 | ce que dit l'attestation d'un stage : ses heures, sa gratification | `engagement::stage::TotalDuStage` | `engagement/src/stage.rs` |
 | contrat d'alternance : apprentissage ou professionnalisation | `droit::alternance::ContratDAlternance` | `droit/src/alternance.rs` |
 | mois où un employeur d'apprenti est exonéré de la taxe d'apprentissage | `engagement::taxe_apprentissage::MoisExoneresDeTaxe` | `engagement/src/taxe_apprentissage.rs` |

@@ -1,0 +1,16 @@
+{
+  "quoi": "LE SERVICE CIVIQUE : ce que la compagnie doit à un volontaire. Lu par sa forme (`droit::service_civique`).",
+  "note": "Le montant est un minimum ; au-delà, la compagnie ne rembourse que des dépenses réelles (guide des organismes, § 4.3).",
+  "prestation": [
+    {
+      "depuis": "2026-01-01",
+      "montant": 114.85,
+      "source": {
+        "fichier": "atelier/reference/sources/service-civique/service-public-f31706-extrait-20260717.md",
+        "emetteur": "service_public",
+        "article": "Service Public, Engagement de service civique (F31706)",
+        "citation": "Prestation d'un montant minimum de 114,85 € net en nature ou en espèces correspondant aux frais d'alimentation ou de transport."
+      }
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 //! La personne pose dans un seul dossier, `mes-pieces/` de l'installation (cree vide s'il manque, comme la boite de
 //! l'import), les pieces de tous ses employeurs : bulletins en PDF, AEM en PDF ou deposees, AER Cinéma Spectacle,
 //! certificats Congés Spectacles, contrats de travail en PDF. La route les lit par les lecteurs de l'import (`import::tri`,
-//! `certificat_lu`, `bulletin_lu`, `aem_lu`, `aem_lu::lire_aer`, `dsn_aem`, `contrat_lu`), PAR PERSONNE (le NIR), jamais en melant deux
+//! `certificat_lu`, `bulletin_lu`, `aem_lu`, `aem_lu::lire_un_formulaire`, `dsn_aem`, `contrat_lu`), PAR PERSONNE (le NIR), jamais en melant deux
 //! personnes : plusieurs NIR, et la route fait choisir la personne (une case a choix), puis ne montre qu'elle. Une
 //! personne choisie qu'aucune piece ne porte plus ne compte pas, et la route le dit ; sa case reste, pour la vider.
 //!
@@ -129,6 +129,7 @@ use droit::emplois::AnnexeChomage;
 use droit::fiche::{Nir, NumeroObjetSpectacle, Siren};
 use engagement::importe::{Attestation, ContratLu};
 use import::attestes::{BlocDImport, Registre, Reste};
+use import::aem_lu::Formulaire;
 use import::reponse::Source;
 use import::tri::Sorte;
 use socle::date::{Anciennete, DateOuJourEtMois, Duree, Jour, Periode};
@@ -1840,6 +1841,7 @@ fn sorte_dite(nature: NatureDUnePiece) -> (&'static str, &'static str) {
     match nature {
         NatureDUnePiece::Aem | NatureDUnePiece::AemSurImage => ("AEM", "elle"),
         NatureDUnePiece::Aer => ("AER", "elle"),
+        NatureDUnePiece::Guso => ("Feuillet GUSO", "il"),
         NatureDUnePiece::Certificat => ("Certificat Congés Spectacles", "il"),
         NatureDUnePiece::Bulletin | NatureDUnePiece::Image => ("Bulletin", "il"),
         NatureDUnePiece::Archive => ("Archive", "elle"),
@@ -1886,20 +1888,20 @@ fn aem_qui_ne_se_lit_pas(n: &import::dsn_aem::NoteDUneAem) -> R<String> {
 /// aucun quand ses libelles ne se lisent pas), en mots simples, avec quoi faire. Ce que la page dit d'elle-meme qui ne
 /// tient pas (`ManqueDUneAem::Faute`) est la phrase du lecteur : elle ne se montre pas, l'AEM ne se lit pas en entier.
 /// Une AEM lue que le lecteur refuse sans rien lui trouver a redire est un defaut du logiciel.
-fn aem_refusee(partiel: Option<&import::aem_lu::Aem>) -> R<String> {
+fn aem_refusee(sorte: NatureDUnePiece, partiel: Option<&import::aem_lu::Aem>) -> R<String> {
     use import::aem_lu::{CaseDUneAem as C, ManqueDUneAem as M};
     let periode = partiel.and_then(|a| a.periode);
     let ajoutez = "Ajoutez sa paie en bas de vos paies.";
     let Some(a) = partiel else {
-        return Ok(format!("{} {}", ne_compte_pas(NatureDUnePiece::Aem, None, "ses libellés s'impriment en signes qui ne se lisent pas"), ajoutez));
+        return Ok(format!("{} {}", ne_compte_pas(sorte, None, "ses libellés s'impriment en signes qui ne se lisent pas"), ajoutez));
     };
     Ok(match a.ce_qui_manque() {
         None => return Err(socle::echec::erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Une AEM lue est refusée sans rien qui lui manque.").to_string())),
         Some(M::Corrige(c)) => format!(
             "{} Déposez le bulletin du même mois.",
-            ne_compte_pas(NatureDUnePiece::Aem, periode, &format!("c'est une AEM {}, qui corrige une autre attestation", c.en_mots()))
+            ne_compte_pas(sorte, periode, &format!("c'est une AEM {}, qui corrige une autre attestation", c.en_mots()))
         ),
-        Some(M::Faute(_)) => ne_se_lit_pas_en_entier(NatureDUnePiece::Aem, periode),
+        Some(M::Faute(_)) => ne_se_lit_pas_en_entier(sorte, periode),
         Some(M::Cases(cases)) => {
             // Chaque case, et si elle se dit au pluriel.
             let dits: Vec<(&str, bool)> = cases
@@ -1918,7 +1920,7 @@ fn aem_refusee(partiel: Option<&import::aem_lu::Aem>) -> R<String> {
                 _ => "ne se lisent pas",
             };
             let mots: Vec<&str> = dits.iter().map(|(m, _)| *m).collect();
-            format!("{} {}", ne_compte_pas(NatureDUnePiece::Aem, periode, &format!("{} {}", et_dits(&mots), verbe)), ajoutez)
+            format!("{} {}", ne_compte_pas(sorte, periode, &format!("{} {}", et_dits(&mots), verbe)), ajoutez)
         }
     })
 }
@@ -1974,8 +1976,10 @@ enum NatureDUnePiece {
     AemSurImage,
     Certificat,
     Aem,
-    /// L'AER Cinéma Spectacle de France Travail, lue par les cases de son formulaire (`aem_lu::lire_aer`).
+    /// L'AER Cinéma Spectacle de France Travail, lue par les cases de son formulaire (`aem_lu::lire_un_formulaire`).
     Aer,
+    /// Le feuillet du GUSO d'un employeur occasionnel, lu de meme.
+    Guso,
     Archive,
     Copie,
     /// Un contrat de travail, lu par le lecteur des contrats (`import::contrat_lu`), par son texte.
@@ -2354,17 +2358,21 @@ fn lire_le_dossier(
                 // bulletins, comme a l'import (`importation::bulletins`) ; ses autres pages se lisent ensuite.
                 let mut pages_certificats = std::collections::HashSet::new();
                 let mut certificats_lus = 0usize;
-                let PdfOuvert { certificats, aem, aer: de_l_aer } = match lu {
+                let PdfOuvert { certificats, aem, formulaire } = match lu {
                     Ok(o) => o,
                     Err(e) => {
                         pieces.dire(&nom, &fichier_illisible(e)?);
                         continue;
                     }
                 };
-                // L'AER CINEMA SPECTACLE se lit par les cases de son formulaire (`aem_lu::lire_aer`), comme a l'import
-                // (`importation::bulletins`) : chaque periode de son cadre 4 entre comme une AEM du mois, et le fichier
-                // n'est rien d'autre. Plusieurs periodes tiennent sur une page : chacune se nomme aussi par ses dates.
-                let sorte = if de_l_aer { NatureDUnePiece::Aer } else { NatureDUnePiece::Aem };
+                // L'AER CINEMA SPECTACLE ET LE FEUILLET DU GUSO se lisent par leurs cases (`aem_lu::lire_un_formulaire`),
+                // comme a l'import (`importation::bulletins`) : chaque periode entre comme une AEM, et le fichier n'est
+                // rien d'autre. Plusieurs periodes tiennent sur une page : chacune se nomme aussi par ses dates.
+                let sorte = match formulaire {
+                    Some(Formulaire::Aer) => NatureDUnePiece::Aer,
+                    Some(Formulaire::Guso) => NatureDUnePiece::Guso,
+                    Some(Formulaire::Aem) | None => NatureDUnePiece::Aem,
+                };
                 for pc in certificats {
                     pages_certificats.insert(pc.page);
                     let c = match pc.resultat {
@@ -2430,13 +2438,13 @@ fn lire_le_dossier(
                 }
                 if !aem.is_empty() {
                     for p in aem {
-                        if !de_l_aer && pages_certificats.contains(&p.page) {
+                        if formulaire.is_none() && pages_certificats.contains(&p.page) {
                             continue;
                         }
                         let import::aem_lu::Lecture::Lue(a) = p.lecture else {
                             if let import::aem_lu::Lecture::Refusee { partiel, .. } = p.lecture {
                                 let dates = partiel.as_ref().and_then(|a| a.periode);
-                                pieces.dire(&nom, &aem_refusee(partiel.as_ref())?);
+                                pieces.dire(&nom, &aem_refusee(sorte, partiel.as_ref())?);
                                 pieces.dates(&nom, dates);
                             }
                             continue;
@@ -2447,7 +2455,7 @@ fn lire_le_dossier(
                                 (false, true) => "pas de numéro de sécurité sociale",
                                 (true, _) => "pas de période",
                             };
-                            pieces.dire(&nom, &ne_compte_pas(sorte, a.periode, &format!("elle n'imprime {}", manque)));
+                            pieces.dire(&nom, &ne_compte_pas(sorte, a.periode, &format!("{} n'imprime {}", sorte_dite(sorte).1, manque)));
                             continue;
                         };
                         let ligne = match contrat_de_l_aem(&a, None, &copie) {
@@ -2466,22 +2474,22 @@ fn lire_le_dossier(
                             (Some(d), Some(f)) => match Periode::du_au(d, f) {
                                 Ok(c) => Some(c),
                                 Err(_) => {
-                                    pieces.dire(&nom, &format!("AEM {}son embauche, le {}, est après la fin de son contrat, le {} : vérifiez ses dates.", dates_lues(Some(periode)), d.jj_mm_aaaa(), f.jj_mm_aaaa()));
+                                    pieces.dire(&nom, &format!("{} {}son embauche, le {}, est après la fin de son contrat, le {} : vérifiez ses dates.", sorte_dite(sorte).0, dates_lues(Some(periode)), d.jj_mm_aaaa(), f.jj_mm_aaaa()));
                                     None
                                 }
                             },
                             _ => None,
                         };
                         let lue = cle_d_employeur(a.employeur.siret.as_ref().map(droit::fiche::Siret::siren), a.employeur.raison_sociale.as_ref());
-                        let piece = match de_l_aer {
+                        let piece = match formulaire.is_some() {
                             true => format!("{}, page {}, du {} au {}", nom, p.page, periode.debut().jj_mm_aaaa(), periode.fin().jj_mm_aaaa()),
                             false => format!("{}, page {}", nom, p.page),
                         };
                         let employeur = seules.cle(lue, &nom, SANS_EMPLOYEUR, &mut pieces);
                         pieces.employeur(&nom, employeur_lu(a.employeur.raison_sociale.as_ref(), &employeur));
-                        // Artiste ou technicien : l'AER ne l'imprime pas ; son emploi, quand il nomme un metier du
+                        // Artiste ou technicien : l'AER ne l'imprime pas, le feuillet du GUSO le coche ; son emploi, quand il nomme un metier du
                         // catalogue, le dit, comme pour un certificat.
-                        let statut = match (a.statut, a.aer) {
+                        let statut = match (a.statut, a.formulaire != Formulaire::Aem) {
                             (Some(s), _) => Some(s),
                             (None, true) => match crate::importation::bulletins::statut_et_metier(None, a.emploi.as_deref(), false, a.idcc.as_ref()) {
                                 Ok(e) => e.ecrit.statut,
@@ -4527,6 +4535,7 @@ fn pieces_dites(
                     (Some(NatureDUnePiece::Certificat), false) => (MarqueDUnePiece::Lue, "Certificat Congés Spectacles lu".to_string()),
                     (Some(NatureDUnePiece::Aem), false) => (MarqueDUnePiece::Lue, format!("AEM lue{}", chez)),
                     (Some(NatureDUnePiece::Aer), false) => (MarqueDUnePiece::Lue, format!("AER lue{}", chez)),
+                    (Some(NatureDUnePiece::Guso), false) => (MarqueDUnePiece::Lue, format!("Feuillet GUSO lu{}", chez)),
                     (Some(NatureDUnePiece::Contrat), false) => (MarqueDUnePiece::Lue, format!("Contrat lu{}", chez)),
                     (Some(NatureDUnePiece::Archive), false) => (MarqueDUnePiece::Lue, "Archive lue".to_string()),
                     (_, false) => (MarqueDUnePiece::Lue, format!("Bulletin lu{}", chez)),

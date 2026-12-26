@@ -89,8 +89,8 @@ déposée pour la passation du lot barème du 23/11/2026 (la réduction généra
 s'appliquent sur l'ensemble des rémunérations » (l. 29), CDDU comme CDI. `par_nature.permanent.par_statut.artiste` du
 barème 2026 (`droit::forme_bareme::CoucheStatutDeLaNature`, posée par `droit::bareme::bareme_du_statut_dans_la_nature`)
 cite cette version-ci pour le FNAL 0,07 (l. 91-92), les AF 2,42 / 3,68 (l. 82-83), la maladie 4,90 / 9,10 (l. 70-71)
-et la vieillesse plafonnée 5,99 + 4,83 (l. 79 et 114) de son bulletin et de son nominatif (049, 074, 075, 076, 102,
-907) ; le barème 2025 fonde les mêmes taux sur le BOSS, D. 242-4 et l'arrêté de 1975.
+et la vieillesse plafonnée 5,99 + 4,83 (l. 79 et 114) de son bulletin et de son nominatif (049, 074, 075, 102, 907 ; 076, tiré de la
+ligne du bulletin : `droit::bareme::bareme_du_detail_urssaf`) ; le barème 2025 fonde les mêmes taux sur le BOSS, D. 242-4 et l'arrêté de 1975.
 
 ## Empreintes
 

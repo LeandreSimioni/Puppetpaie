@@ -1134,7 +1134,7 @@ pub(crate) fn au_plus_le_minimum(ctx: &Contexte, paie: &Paie, i: usize) -> R<boo
 /// annexe par annexe ; rien quand elle ne le releve pas ou n'en prevoit pas, rien pour une autre convention. L'annexe de l'entreprise
 /// inconnue : le plus HAUT des cachets possibles, pour qu'un conseil ne propose jamais moins que le minimum de la bonne
 /// annexe.
-#[cfg(feature = "ecran")]
+#[cfg(feature = "saisie")]
 pub(crate) fn cachet_de_repetition(ctx: &Contexte, paie: &Paie) -> R<Option<Minimum>> {
     avec_cx(ctx, paie, |cx| {
         if *cx.idcc != IDCC_3090 || cx.statut() != Statut::Artiste {

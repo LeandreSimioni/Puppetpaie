@@ -572,8 +572,26 @@ var dire = null;
   // ✓ au minimum, – quand rien ne s'y compare.
   var MARQUES = { sous: "!", a_faire: "!", non_lu: "!", au_minimum: "✓", sans_minimum: "–", hors_convention: "–" };
 
+  // CE QUI EST DÛ EN DÉPLACEMENT, sous un contrat : chaque frais, son article et ce qui en est payé, puis quand et comment.
+  function deplacement(d) {
+    var b = el("div", "deplacement");
+    b.append(el("p", "titre", d.titre));
+    var dl = el("dl");
+    d.frais.forEach(function (f) {
+      var rang = el("div");
+      var quoi = el("dt", null, f.quoi);
+      quoi.append(" ", lien(f.lire));
+      rang.append(quoi, el("dd", null, f.paye));
+      dl.append(rang);
+    });
+    b.append(dl);
+    d.aide.forEach(function (p) { b.append(el("p", "aide", p)); });
+    return b;
+  }
+
   // VOS CONTRATS, une ligne chacun : la marque, le fichier, ce qui s'en lit, chaque ligne de travail et le lien vers
-  // l'article, ce qu'il demande et ses cases, et « Retirer ». Un contrat que la route n'a pas encore lu dit « lecture… ».
+  // l'article, ce qu'il demande et ses cases, ce qui est dû en déplacement, et « Retirer ». Un contrat que la route n'a
+  // pas encore lu dit « lecture… ».
   function contrats(c) {
     var rendus = {};
     c.contrats.forEach(function (x) { rendus[x.fichier] = true; });
@@ -599,6 +617,7 @@ var dire = null;
         });
         if (x.demande) quoi.append(el("div", "aide", x.demande));
         (x.cases || []).forEach(function (k) { quoi.append(dessinerCase(k, rang)); });
+        if (x.deplacement) quoi.append(deplacement(x.deplacement));
       }
       var r = el("button", "lien", c.retirer);
       r.type = "button";

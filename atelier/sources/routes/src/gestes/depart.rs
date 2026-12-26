@@ -40,7 +40,7 @@ use droit::type_declaration::TypeDeLaDeclaration;
 use engagement::calcul::Paie;
 use engagement::Avis;
 use engagement::variables::VariablesDeLaCompagnie;
-use socle::echec::erreur;
+use socle::echec::{de_cote, erreur};
 use socle::echec::Echec;
 use socle::echec::R;
 use documents::ecrire_documents::Reserves;
@@ -80,11 +80,11 @@ fn fichiers_dans(dossiers: &[PathBuf]) -> R<Vec<PathBuf>> {
 
 /// LA DSN DU MOIS EST-ELLE ECRITE ? Une DSN mensuelle du mois notee au journal des ecritures, et toujours la ou le moteur
 /// l'a ecrite (les sorties du mois, `documents::sorties_du_mois::SortiesDuMois`). Un fichier DSN que le moteur n'a pas
-/// note (pose a la main) ne compte pas. C'est le critere des rappels (`crate::rappels::dsn_deposable`) et de l'etape de depot (`routes::etapes`).
+/// note (pose a la main) ne compte pas, ni aucun quand le journal ne se lit pas : la DSN est a ecrire. C'est le critere des rappels (`crate::rappels::dsn_deposable`) et de l'etape de depot (`routes::etapes`).
 pub(crate) fn mois_ecrit(racine: &Path, mois: Mois) -> R<bool> {
     let prefixe = format!("{}/", mois);
     let sorties = documents::sorties_du_mois::SortiesDuMois::du_mois(racine, mois)?;
-    for k in journal_des_ecritures(racine)?.keys() {
+    for k in de_cote(journal_des_ecritures(racine))?.iter().flat_map(|d| d.keys()) {
         if let Some(nom) = k.strip_prefix(&prefixe).filter(|n| crate::etapes::est_une_dsn_mensuelle(n)) {
             if sorties.existe(documents::PieceDuMois::Dsn.dossier(), &NomDeFichier::lire(nom)?)? {
                 return Ok(true);
@@ -171,7 +171,7 @@ struct Lu {
 impl Lu {
     fn du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<Lu> {
         let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-        let (_data, mut paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, compagnie, mois, None, &departs)?;
+        let (_data, mut paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, compagnie, mois, engagement::etats::DeQui::TousEnsemble, &departs)?;
         // Les versements de rappels des contrats finis se declarent avec le mois qui les verse (BOI-IR-PAS-30-10-50, § 1).
         paies.extend(engagement::etats::versements_valides_du_mois(ctx, compagnie, mois)?);
         let regularisations::CorrectionsDeLaDsn { portees: regs, de_cote } = regularisations::regularisations_pour(ctx, compagnie, mois, &departs)?;
@@ -586,6 +586,8 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
     if let engagement::taxe_apprentissage::TaxeDuMois::PasEtablie(phrase) = engagement::taxe_apprentissage::MoisExoneresDeTaxe::nouveau(ctx).taxe(mois)? {
         avertissements.push(avertissement(phrase));
     }
+    // Un envoi que le journal ne dit plus est peut-etre celui de cette DSN.
+    avertissements.extend(envois::journal::lu(&ctx.racine)?.abime_dit().map(avertissement));
 
     // RIEN NE PART D'UN ENGAGEMENT EN SAISIE : la DSN declare les engagements valides du mois (aucun : `avis_du_depot`).
     let valides = engagement::etats::valides_du_mois(ctx, le_mois)?;
@@ -1040,23 +1042,26 @@ fn fabriquer_les_bulletins_qui_manquent(ctx: &Contexte, compagnie: &VariablesDeL
 }
 
 /// CE QUE LIT LA FABRICATION DES DOCUMENTS DE `mois` POUR `cles` : chaque engagement valide du mois (l'archive du mois
-/// porte tous ses documents numerotes), sauf celui d'un autre salarie dont le chapitre est ecrit refuse
-/// (`Echec::refuse_un_chapitre`), ou dont le bulletin parti ne se lit plus quand il se rectifie : son refus reste sur son salarie, et ne ferme pas les bulletins des autres. Celui d'un
-/// salarie de `cles` se lit, et son refus, qui le nomme, refuse la fabrication.
+/// porte tous ses documents numerotes), sauf celui d'un autre salarie qui ne se lit pas : sa fiche, sa carte
+/// (`attendues_du_mois`), sa paie ecrite, ou son bulletin parti quand il se rectifie. Son refus reste sur son salarie, et ne ferme pas les
+/// bulletins des autres. Celui d'un salarie de `cles` se lit, et son refus, qui le nomme, refuse la fabrication.
 fn lus_pour<'a>(
     ctx: &'a Contexte, compagnie: &'a VariablesDeLaCompagnie, mois: Mois, departs: &'a engagement::departs::Departs, cles: &'a [IdSalarie],
-) -> impl Fn(&engagement::etats::Valide) -> bool + 'a {
-    move |v| {
+) -> R<impl Fn(&engagement::etats::Valide) -> bool + 'a> {
+    let illisibles = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.attendues_du_mois(mois)?;
+    Ok(move |v: &engagement::etats::Valide| {
         let de_l_envoi = v.objet().carte().salarie.as_ref().is_some_and(|s| cles.contains(s));
         de_l_envoi
-            || match v.paie_ecrite(&ctx.racine, mois) {
-                Err(e) => !e.refuse_un_chapitre(),
-                Ok(p) => {
-                    !p.is_some_and(|p| p.rectifie.is_some())
-                        || !matches!(engagement::etats::paie_partie(ctx, compagnie, v.objet(), departs, mois), Err(e) if e.classe == Some(Classe::PaiePartieIllisible))
+            || v.objet().carte().salarie.as_ref().is_none_or(|s| ctx.fiche_lue(s).is_ok())
+                && illisibles.iter().all(|c| c.objet.place != v.objet().place)
+                && match v.paie_ecrite(&ctx.racine, mois) {
+                    Err(e) => e.vient_du_disque(),
+                    Ok(p) => {
+                        !p.is_some_and(|p| p.rectifie.is_some())
+                            || !matches!(engagement::etats::paie_partie(ctx, compagnie, v.objet(), departs, mois), Err(e) if e.classe == Some(Classe::PaiePartieIllisible))
+                    }
                 }
-            }
-    }
+    })
 }
 
 pub(crate) fn fabriquer_documents(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, cles: &[IdSalarie], qui: &str) -> R<DocumentsFabriques> {
@@ -1065,7 +1070,7 @@ pub(crate) fn fabriquer_documents(ctx: &Contexte, compagnie: &VariablesDeLaCompa
     // ce mois-la recoivent leurs chapitres jusqu'a douze mois apres lui.
     let brouillon = engagement::stock::Brouillon::au_besoin(&ctx.racine);
     engagement::etats::prolonger_les_chapitres(ctx, compagnie, mois)?;
-    let garder = lus_pour(ctx, compagnie, mois, &departs, cles);
+    let garder = lus_pour(ctx, compagnie, mois, &departs, cles)?;
     let validees = engagement::etats::validees_du_mois_parmi(ctx, compagnie, mois, &departs, &garder)?;
     let ent = ctx.pour_un_modele(&ctx.entreprise_du_mois(mois));
     if let Some((_, paies)) = &validees {

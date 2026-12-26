@@ -1547,8 +1547,10 @@ pub struct PaieReprise {
 /// eux-memes le refuse, `cle_ecrite`).
 pub fn reprises_du_salarie(lu: &LuDeLaCompagnie, mois: Mois, salarie: &IdSalarie) -> R<Vec<PaieReprise>> {
     let mut out = Vec::new();
+    let releves = releves_jusqu_a(lu, mois)?;
+    releves.stock.les_siens_se_lisent(salarie, Some(mois))?;
     // Un mois verse est un mois qu'il touche (`Importe::mois`) : sa paie suffit, sa nature ne se lit pas.
-    for i in releves_jusqu_a(lu, mois)?.importes.iter().filter(|i| i.objet.carte().salarie.as_ref() == Some(salarie)) {
+    for i in releves.importes.iter().filter(|i| i.objet.carte().salarie.as_ref() == Some(salarie)) {
         if let Some(p) = i.paies().get(&mois) {
             out.push(PaieReprise { numero: i.numero_de_la_paie(p), paie: p.clone() });
         }
@@ -1893,14 +1895,14 @@ pub fn ecrire_tous(lu: &LuDeLaCompagnie, importes: Vec<Neuf>, le: &Jour) -> R<Ve
         let neufs: Vec<stock::Ecrit> = par_mois.remove(&f).into_iter().flatten().collect();
         let mut contenu = match existe.clone() {
             Some(c) => c,
-            None => stock::FichierDuMois { mois: f, taux_cachet: None, engagements: Vec::new() },
+            None => stock::FichierDuMois::vide(f, None),
         };
         contenu.engagements.retain(|e| e.importe.is_none());
         contenu.engagements.extend(neufs);
         if existe.as_ref() == Some(&contenu) {
             continue;
         }
-        if contenu.engagements.is_empty() && contenu.taux_cachet.is_none() {
+        if contenu.est_vide() {
             if existe.is_some() {
                 ecrits.push(stock::retirer(racine, f)?);
             }
@@ -2003,7 +2005,7 @@ pub fn completer(lu: &LuDeLaCompagnie, mut completer: impl FnMut(&mut Carte, &Pi
     for f in fichiers {
         let mut contenu = match stock::lire_fichier(racine, f)? {
             Some(c) => c,
-            None => stock::FichierDuMois { mois: f, taux_cachet: None, engagements: Vec::new() },
+            None => stock::FichierDuMois::vide(f, None),
         };
         // Ceux qui restent dans ce fichier se remplacent a leur rang ; ceux qui en partent s'en vont (du dernier rang au
         // premier, pour que les rangs lus tiennent) ; ceux qui y arrivent vont apres.
@@ -2031,7 +2033,7 @@ pub fn completer(lu: &LuDeLaCompagnie, mut completer: impl FnMut(&mut Carte, &Pi
         let derriere: Vec<stock::Ecrit> = arrivent(false).collect();
         contenu.engagements.splice(premier_importe..premier_importe, arrivent(true));
         contenu.engagements.extend(derriere);
-        if contenu.engagements.is_empty() && contenu.taux_cachet.is_none() {
+        if contenu.est_vide() {
             stock::retirer(racine, f)?;
         } else {
             stock::poser(racine, &contenu)?;

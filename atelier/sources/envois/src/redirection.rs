@@ -1,8 +1,8 @@
 //! LA REDIRECTION DE L'ATELIER : dans la construction de la feature `atelier` (le binaire `moteur-atelier`, jamais livre),
-//! trois variables d'environnement pointent le client de la DSN (net-entreprises), celui de la DPAE (Urssaf) et celui
-//! de Google (jetons et Drive) vers un faux serveur LOCAL. Une adresse qui n'est pas locale (`http://127.0.0.1:`,
-//! `http://localhost:` ou `http://[::1]:`) est refusee : jamais une redirection vers l'exterieur. La construction
-//! ordinaire ne lit jamais ces variables : les adresses des organismes y sont en dur.
+//! quatre variables d'environnement pointent le client de la DSN (net-entreprises), celui de la DPAE (Urssaf), celui de
+//! Google (jetons et Drive) et celui des jetons de Microsoft (la boite courriel) vers un faux serveur LOCAL. Une adresse
+//! qui n'est pas locale (`http://127.0.0.1:`, `http://localhost:` ou `http://[::1]:`) est refusee : jamais une redirection
+//! vers l'exterieur. La construction ordinaire ne lit jamais ces variables : les adresses des organismes y sont en dur.
 
 use socle::adresse::Url;
 
@@ -12,6 +12,8 @@ pub const VARIABLE_DSN: &str = "PUPPETPAIE_ATELIER_DSN";
 pub const VARIABLE_DPAE: &str = "PUPPETPAIE_ATELIER_DPAE";
 /// Le faux Google : `BASE/token`, `BASE/drive/v3/files`, `BASE/upload/drive/v3/files`.
 pub const VARIABLE_GOOGLE: &str = "PUPPETPAIE_ATELIER_GOOGLE";
+/// Le faux Microsoft de la boite courriel : `BASE/token`.
+pub const VARIABLE_MICROSOFT: &str = "PUPPETPAIE_ATELIER_MICROSOFT";
 
 /// La phrase du refus d'un acte reel dans le binaire de l'atelier : un depot reel, un envoi, une signature passent tous
 /// par `depot_acte::verifier_preuve`, qui y refuse, mot de passe ou non.
@@ -43,6 +45,26 @@ pub fn base(variable: &str) -> Option<Url> {
         Ok(u) if est_locale(&u) => u,
         Ok(_) | Err(_) => ADRESSE_REFUSEE,
     })
+}
+
+/// LE FAUX TIERS QUI REMPLACE UN VRAI (Google, Microsoft) : dans l'atelier, celui de la variable `_atelier` ; en essai
+/// (`garde_reseau::en_essai`, que Cargo pose), celui que l'essai nomme dans `essais`, une adresse locale seulement ; `None` :
+/// le vrai.
+pub fn faux_tiers(_atelier: &str, essais: &str) -> socle::echec::R<Option<Url>> {
+    #[cfg(feature = "atelier")]
+    if let Some(b) = base(_atelier) {
+        return Ok(Some(b));
+    }
+    match std::env::var(essais) {
+        Ok(b) if disque::garde_reseau::en_essai() => Ok(match Url::lire(b.trim_end_matches('/')) {
+            Ok(u) if est_locale(&u) => Some(u),
+            // Une adresse qui n'est pas locale : le vrai tiers.
+            Ok(_) | Err(_) => None,
+        }),
+        // Hors essai : le vrai tiers.
+        Ok(_) | Err(std::env::VarError::NotPresent) => Ok(None),
+        Err(std::env::VarError::NotUnicode(_)) => Err(socle::echec::refus(format!("La variable d'environnement {} n'est pas du texte : elle ne se lit pas.", essais))),
+    }
 }
 
 #[cfg(test)]

@@ -33,14 +33,14 @@ nu qu'à l'écriture ou la lecture d'un fichier ou d'une norme (`GLOSSAIRE.md`, 
   (`droit::assiette::Assiette`) : un barème la nomme (`base`, `base78`) et une assiette inconnue le refuse à sa lecture ;
   elle indexe les bases d'une paie, calculée, écrite ou importée ; ce qui est propre à une assiette (par rubrique de
   salaire, sa forme abattue) est une de ses propriétés.
-- **La porte des tiers : les réponses de Google et du fournisseur de l'assistant.** On ne lit que des clés connues ; seule une
-  réponse de Google, ou du fournisseur de l'assistant (`envois::assistant`), peut porter en plus des clés qu'on ignore à la porte. Sa forme se déclare elle-même réponse d'un tiers
+- **La porte des tiers : les réponses de Google, de Microsoft et du fournisseur de l'assistant.** On ne lit que des clés connues ; seule une
+  réponse de Google, de Microsoft (les jetons d'une boîte courriel), ou du fournisseur de l'assistant (`envois::assistant`), peut porter en plus des clés qu'on ignore à la porte. Sa forme se déclare elle-même réponse d'un tiers
   (`impl socle::forme::ReponseDUnTiers`, à côté de sa structure, sans `deny_unknown_fields`) et ne se lit que par
   `socle::forme::lire_reponse_tiers` : stricte sur les clés qu'elle déclare (une clé exigée qui manque, ou d'un autre
   type, refuse la réponse) ; une clé qu'ils ajoutent et qu'on ne lit pas n'est ni lue, ni gardée, ni transmise. Rien
   d'inconnu n'entre dans le logiciel. **Pourquoi** : ils ajoutent des clés à leurs réponses sans prévenir ; en strict, la
   connexion du compte, le Drive ou l'assistant tomberaient jusqu'à une nouvelle version. Ne l'empruntent que le jeton, l'erreur, le
-  compte et le Drive (`envois::google`, `google_autorisation`, `drive`), et la réponse d'un modèle (`envois::assistant` :
+  compte et le Drive (`envois::google`, `google_autorisation`, `drive`), les jetons de Microsoft (`envois::microsoft`), et la réponse d'un modèle (`envois::assistant` :
   la charge d'un outil reste celle de sa route, stricte). Nos propres formes et les retours de la norme
   (net-entreprises, Urssaf) restent stricts : un format de la norme ne change pas sans nouvelle version de la norme.
 - **Pourquoi** : aucun calcul ne se demande si une case est vide ou mal écrite ; le compilateur oblige chaque calcul à
@@ -818,9 +818,12 @@ version passée ; `engagement::paies` seul lit et écrit ce fichier, dans le mê
   d'après se recalculent ; le taux de PAS, depuis le mois d'avant celui où il vaut (une paie se paie parfois le mois
   suivant, et le taux qui vaut est celui du jour du paiement), et dans la même marche que le taux qu'il écrit
   (`gestes::taux_pas::enregistrer`) : si la réouverture échoue, ni le taux ni un chapitre ne s'écrit. Une ligne AT/MP
-  qui change (le siège ou un autre établissement, quelle que soit sa source) rouvre, dans le geste qui l'écrit, ce
-  qui n'est pas parti de chaque salarié, à partir du mois de la ligne (`routes::atmp::recalculer_ce_qui_n_est_pas_parti`,
-  `etats::rouvrir_ce_qui_n_est_pas_parti`) : tant que la DSN d'un mois n'est pas partie, sa paie prend le taux en vigueur.
+  qui change (le siège ou un autre établissement, quelle que soit sa source) rouvre, dans le geste qui l'écrit, chaque
+  salarié depuis sa première paie, partie ou non, qui n'applique pas le taux de son établissement
+  (`routes::atmp::recalculer_au_nouveau_taux`, `etats::rouvrir_a_l_ancien_taux_atmp`) ; celui dont la réouverture échoue
+  garde ses pages, l'enregistrement le nomme, et le taux s'inscrit pour les autres ; un mois déclaré se corrige comme
+  toute correction, et son bordereau annule l'assiette au taux déclaré puis la redéclare au nouveau
+  (`dsn::lignes_regularisees`).
 - **Modifier…** : une case changée sur la carte d'un engagement validé s'écrit dans son brouillon
   (`enregistrer-saisie`, `stock::CarteEnBrouillon`), posé par-dessus lui : l'écran le montre et le calcule à sa place,
   avec les autres cartes telles qu'elles sont validées (`routes::mois::apercu`, Léandre, 11/12/2026), et les totaux du
@@ -1651,9 +1654,10 @@ qu'elle touche. Jamais son plafond imprimé. Le formulaire de l'AEM se lit de m�
 (`import::aem_lu::lire_sur_image`), chaque valeur par l'intitulé qui la porte, et entre comme une AEM lue par son texte
 (`aem_lu::Aem`) ; un PDF dont le texte ne fait lire aucune pièce (une AEM imprimée dont seules les valeurs sont du
 texte) se lit sur son image, comme un scan (Léandre, 04/12/2026). L'AER Cinéma Spectacle se lit par les cases de son
-formulaire (`import::aem_lu::lire_aer`, dont le cadre 4 est lu par `documents::aer::lire_quantites`, le lecteur qui la
+formulaire (`import::aem_lu::lire_un_formulaire`, dont le cadre 4 est lu par `documents::aer::lire_quantites`, le lecteur qui la
 vérifie avant de la signer) : chaque période entre comme une AEM lue par son texte, et son emploi, quand il nomme un
-métier du catalogue, dit artiste ou technicien (Léandre, 05/12/2026). La route dit ce qu'elle en prend, ce qui reste à vérifier, chaque valeur
+métier du catalogue, dit artiste ou technicien (Léandre, 05/12/2026). Le feuillet du GUSO, la déclaration unique d'un
+employeur occasionnel, se lit de même par ses cases et entre au même rang, pour son contrat entier. La route dit ce qu'elle en prend, ce qui reste à vérifier, chaque valeur
 avec la boîte de l'image où elle se lit (`BoutAVerifier`, que la page découpe et montre), et ce qui ne se lit pas ; la
 paie se vérifie, se corrige et se complète dans le tableau des paies (`corrections`, `CorrectionDUnePaie` : « Modifier »
 ouvre sa rangée, remplie de ce qui se lit, `socle::ecran::RangeeACorriger`), une valeur dite remplaçant la valeur lue,

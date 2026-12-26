@@ -11,7 +11,8 @@ use routes::accueil::ajouter_venant;
 use compagnie::installation::Venue;
 use serde_json::{json, Value};
 
-use crate::outils::{datee, dossier_de_test, ecrire, fiche_au, lire};
+use crate::outils::rejeu::{rejouer_dossier, scenario};
+use crate::outils::{datee, dossier_de_test, ecrire, fiche_au, lire, nombre, reussi, route, valider};
 
 fn notification(racine: &Path, nom: &str, siren: &str, nic: &str, taux_at: &[(&str, &str, &str, &str)]) -> (Value, PathBuf) {
     let taux: String = taux_at
@@ -72,4 +73,72 @@ fn la_notification_lue_pose_le_taux_de_l_annee_a_sa_date_d_effet() {
     let a_faire = suites(&racine, vec![notification(&racine, "n3.xml", "987654321", "00011", &[("923AD", "2.10", "20270101", "20261210")])]);
     assert_eq!(a_faire.len(), 1, "{:?}", a_faire);
     assert_eq!(taux_au(jour("2027-06-01")).depuis, Some(jour("2026-07-01")));
+}
+
+/// UN TAUX NOTIFIE APRES LA DECLARATION D'UN MOIS SE REGULARISE DE LUI-MEME (fiche net-entreprises 863, l. 45-66) : la DSN
+/// suivante annule, au bordereau du mois, l'assiette au taux declare, et la redeclare au taux notifie (guide Urssaf des
+/// regularisations v5.2, § 3.5, `atelier/reference/sources/editeur-dsn/guide-urssaf-regularisation-v5.2-20261019.txt`,
+/// l. 904 : « Pour la maille agrégée, une régularisation d’erreur de taux consiste à annuler le montant initialement déclaré
+/// et à effectuer une nouvelle déclaration avec le nouveau montant »).
+#[test]
+fn un_taux_notifie_apres_la_declaration_annule_et_redeclare_le_mois() {
+    let d = dossier_de_test("notification_atmp", "en_retard");
+    let sc = d.join("scenario");
+    std::fs::create_dir_all(&sc).unwrap();
+    let gestes = std::fs::read_to_string(scenario("faisceaux-sans-civilite").join("gestes.jsonl")).unwrap();
+    let gestes: Vec<String> = gestes
+        .lines()
+        .take_while(|l| !l.contains("\"enregistrer-saisie\""))
+        .map(|l| l.replacen("{\"case\":\"declarant_dsn\",\"valeur\":{", "{\"case\":\"taxe_sur_les_salaires\",\"valeur\":{\"tva\":\"assujettie\",\"part_tva\":100}},{\"case\":\"declarant_dsn\",\"valeur\":{\"civilite\":\"01\",", 1))
+        .map(|l| if l.contains("\"cle\":\"CRAIG\"") { l.replacen("{\"case\":\"date_anciennete\",\"valeur\":\"2026-02-02\"}", "{\"case\":\"date_anciennete\",\"valeur\":\"2026-01-29\"}", 1) } else { l })
+        .collect();
+    std::fs::write(sc.join("gestes.jsonl"), gestes.join("\n") + "\n").unwrap();
+    let (_, c) = rejouer_dossier(&sc, &d);
+    let engager = |mois: &str, dates: [&str; 2], jour: &str| {
+        reussi(&valider(
+            &c,
+            mois,
+            None,
+            &json!({"salarie": "CRAIG", "nature": "cddu_spectacle", "spectacle": "nuits-d-ete",
+                "lignes": [{"rubrique": "heure", "quantite": {"heures": 16}, "taux": nombre("18.75"), "lieu": null, "dates": dates, "planning": []}]}),
+            jour,
+        ));
+    };
+    let horloge = |jour: &str| {
+        reussi(&route(&c, "horloge-rattraper", json!({"aujourdhui": jour}), jour));
+    };
+    // Janvier se declare a 1,10 %.
+    engager("2026-01", ["2026-01-29", "2026-01-30"], "2026-01-05");
+    horloge("2026-02-16");
+    engager("2026-02", ["2026-02-26", "2026-02-27"], "2026-02-17");
+    // La CARSAT notifie 1,50 % avec effet au 1er janvier : la fiche dit quelle DSN corrige janvier.
+    let r = route(
+        &c,
+        "enregistrer-fiche",
+        json!({"nom": "entreprise", "cle": null, "confirme": true, "changements": [{"case": "taux_atmp", "valeur": {"code_risque": "923AD", "valeur": nombre("1.5"), "depuis": "2026-01-01"}}]}),
+        "2026-02-20",
+    );
+    let dit = reussi(&r).to_string();
+    assert!(dit.contains("Déclaré à l'ancien taux AT/MP : janvier 2026. La prochaine DSN annule"), "{}", dit);
+    horloge("2026-03-16");
+    // Chaque ligne 23 du CTP 100 deplafonne : son taux et son assiette, sous la periode de son bordereau (22.003).
+    let dsn = std::fs::read(c.join("sorties/2026-02/DSN_Fevrier2026.dsn")).unwrap();
+    let dsn: String = dsn.iter().map(|o| *o as char).collect();
+    let mut lignes: Vec<(String, String, String, String)> = Vec::new();
+    let (mut periode, mut ctp, mut qualifiant, mut taux) = (String::new(), String::new(), String::new(), String::new());
+    for l in dsn.lines() {
+        let Some((r, v)) = l.split_once(",") else { continue };
+        let v = v.trim().trim_matches('\'').to_string();
+        match r {
+            "S21.G00.22.003" => periode = v,
+            "S21.G00.23.001" => ctp = v,
+            "S21.G00.23.002" => qualifiant = v,
+            "S21.G00.23.003" => taux = v,
+            "S21.G00.23.004" if ctp == "100" && qualifiant == "920" => lignes.push((periode.clone(), taux.clone(), v, qualifiant.clone())),
+            _ => {}
+        }
+    }
+    let attendues = [("01012026", "01.10", "-300.00"), ("01012026", "01.50", "300.00"), ("01022026", "01.50", "300.00")];
+    let lues: Vec<(&str, &str, &str)> = lignes.iter().map(|(p, t, a, _)| (p.as_str(), t.as_str(), a.as_str())).collect();
+    assert!(attendues.iter().all(|a| lues.contains(a)) && lues.len() == attendues.len(), "{:?}", lues);
 }
