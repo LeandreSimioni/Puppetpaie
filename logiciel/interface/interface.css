@@ -151,6 +151,7 @@ body {
 /* Le nom d'une page de la Configuration, ou d'une catégorie de l'Employeur ; puis ses outils sur une ligne. */
 .nom-de-page, .fiche-ouverte section > h2 { font-size: var(--t-ecran); margin: 0; }
 .nom-de-page { margin-bottom: calc(2 * var(--pas)); }
+.nom-de-page small { font-size: var(--t-detail); }
 .e-cases.fiche-cases { display: block; }
 .e-cases.fiche-cases > .case { display: grid; grid-template-columns: 18rem minmax(0, 1fr); align-items: center; gap: calc(var(--pas) / 2) calc(2 * var(--pas));
   padding: var(--pas) 0; border-top: 1px solid var(--bord); }
