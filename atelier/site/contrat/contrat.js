@@ -10,10 +10,12 @@
 "use strict";
 
 // « UN PROBLÈME, UNE IDÉE ? » : la boîte du logiciel elle-même, servie sous /droits/logiciel/ (droits/LISEZ-MOI.md),
-// à qui la page donne ce que l'accueil des compagnies lui donne : le catalogue (aucune route automatique ici), l'état
+// à qui la page donne ce que l'accueil des compagnies lui donne : le catalogue des routes, l'état
 // d'une compagnie (aucune), `api` (une route du moteur : son résultat, ou son refus levé) et `dire` (une phrase à
 // montrer). `api` se pose quand le moteur est prêt, avec le bouton.
 var CATALOGUE = {};
+// Les routes que la boîte appelle d'elle-même : `plan-des-routes` les donne, avec le catalogue, quand le moteur est prêt.
+var PORTES = null;
 var ETAT = null;
 // Les mots communs de la boîte (« Annuler », « Avancé ») : la route `mots-de-la-page` les dit, quand le moteur est prêt.
 var MOTS = null;
@@ -88,8 +90,10 @@ var dire = null;
             return r.resultat;
           });
         };
-        api("mots-de-la-page").then(function (r) {
-          MOTS = r.mots_communs;
+        Promise.all([api("mots-de-la-page"), api("plan-des-routes")]).then(function (r) {
+          MOTS = r[0].mots_communs;
+          CATALOGUE = Object.fromEntries(r[1].routes.map(function (f) { return [f.nom, f]; }));
+          PORTES = r[1].portes;
           $("signaler").classList.remove("cache");
         }, function (e) {
           $("refus").textContent = e.message;

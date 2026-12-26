@@ -13,10 +13,12 @@
 
 // « UN PROBLÈME, UNE IDÉE ? » : la boîte du logiciel elle-même (logiciel/js/filet.js et ce qu'elle prend, servis sous
 // logiciel/ par le déploiement depuis demo.tar.gz : droits/LISEZ-MOI.md). Ce qu'elle attend de la page qui la porte,
-// la page le lui donne comme l'accueil des compagnies : le catalogue (aucune route automatique ici), l'état d'une
+// la page le lui donne comme l'accueil des compagnies : le catalogue des routes, l'état d'une
 // compagnie (aucune), `api` (une route du moteur : son résultat, ou son refus levé) et `dire` (une phrase à montrer).
 // `api` se pose quand le moteur est prêt, avec le bouton.
 var CATALOGUE = {};
+// Les routes que la boîte appelle d'elle-même : `plan-des-routes` les donne, avec le catalogue, quand le moteur est prêt.
+var PORTES = null;
 var ETAT = null;
 // Les mots communs de la boîte (« Annuler », « Avancé ») : la route `mots-de-la-page` les dit, quand le moteur est prêt.
 var MOTS = null;
@@ -105,8 +107,10 @@ var dire = null;
             return r.resultat;
           });
         };
-        api("mots-de-la-page").then(function (r) {
-          MOTS = r.mots_communs;
+        Promise.all([api("mots-de-la-page"), api("plan-des-routes")]).then(function (r) {
+          MOTS = r[0].mots_communs;
+          CATALOGUE = Object.fromEntries(r[1].routes.map(function (f) { return [f.nom, f]; }));
+          PORTES = r[1].portes;
           $("signaler").classList.remove("cache");
         }, function (e) {
           $("refus").textContent = e.message;
