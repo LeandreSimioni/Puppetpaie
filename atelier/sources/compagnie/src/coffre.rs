@@ -1200,6 +1200,25 @@ impl Coffre {
         self.enregistrer(contenu, &maitresse, &secrets)
     }
 
+    /// LE COFFRE EST-IL PRET A GARDER UN SECRET ? Le refus d'un coffre absent ou ferme (`ouvrir_ou_lever`), avant de demander
+    /// quoi que ce soit a la personne.
+    pub fn exiger_ouvert(&self) -> R<()> {
+        self.ouvrir_ou_lever(None).map(|_| ())
+    }
+
+    /// REMPLACE LE SECRET `ancien` DU SERVICE PAR `nouveau`, son compte et sa date de pose gardes (le jeton d'une boite chez
+    /// Microsoft, que chaque usage renouvelle). Un secret qui n'est plus `ancien` (la personne vient d'en poser un autre) reste.
+    pub fn renouveler(&self, service: &str, ancien: &Secret, nouveau: &Secret) -> R<()> {
+        service_connu(service)?;
+        let (maitresse, contenu) = self.ouvrir_ou_lever(None)?;
+        let mut secrets = self.secrets(&contenu, &maitresse)?;
+        if secrets.get(service).map(String::as_str) != Some(ancien.devoiler()) {
+            return Ok(());
+        }
+        secrets.insert(service.into(), nouveau.devoiler().into());
+        self.enregistrer(contenu, &maitresse, &secrets).map(|_| ())
+    }
+
     /// L'heure ou un secret se pose (`AAAA-MM-JJ HH:MM`).
     fn pose_le(&self) -> Moment {
         self.maintenant

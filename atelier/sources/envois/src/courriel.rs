@@ -1,6 +1,6 @@
 //! La boite courriel par IMAP et SMTP, chez n'importe quelle messagerie : la boite s'ouvre par son adresse et son mot de
-//! passe (celui que la messagerie demande pour un logiciel de messagerie, souvent un mot de passe d'application). Le
-//! compte Google autorise ne sert qu'au Drive.
+//! passe (celui que la messagerie demande pour un logiciel de messagerie, souvent un mot de passe d'application), ou, chez
+//! Microsoft, par un jeton (`microsoft`, `Identification`). Le compte Google autorise ne sert qu'au Drive.
 //!
 //! CE QUE CE MODULE OFFRE : le trait `Courriel` (`compte`, `envoyer(mime) -> identifiant`, `rechercher`,
 //! `message_brut`, `fermer`), avec DEUX realisations : `Client`, le vrai (IMAP et SMTP ecrits ici sur un flux
@@ -8,8 +8,9 @@
 //! identifiant de message ENVOYE est son en-tete `Message-ID` ; celui d'un message RECU est son UID IMAP. La
 //! recherche est celle du serveur (`UID SEARCH TEXT`), dans la boite de reception seule.
 //!
-//! LE SECRET : `Client::nouveau` recoit l'adresse et le mot de passe de la boite ; ce module n'ouvre jamais le coffre
-//! (regle 3). Les espaces du mot de passe d'application (quatre groupes de quatre lettres) sont retires.
+//! LE SECRET : `Client::nouveau` recoit l'adresse de la boite et de quoi s'y identifier ; ce module n'ouvre jamais le coffre
+//! (regle 3). Les espaces d'un mot de passe
+//! d'application (quatre groupes de quatre lettres) sont retires par qui le lit (`compagnie::boite::mot_de_passe`).
 //!
 //! LES SERVEURS : `Client::nouveau` les recoit (`Serveurs`), comme le mot de passe : ce module ne lit pas ou la
 //! compagnie les a dits (`compagnie::boite::serveurs`). Le port SMTP 587 declenche STARTTLS ; tout autre port, TLS
@@ -20,12 +21,12 @@
 //! s'intercale sur les ports 993 et 465) installee dans le magasin Windows passe, comme chez Thunderbird ou Outlook.
 //! Delai de 60 s par connexion.
 //!
-//! L'IMAP : le moteur ne fait que `LOGIN`, `EXAMINE` (lecture seule), `UID SEARCH TEXT`, `UID FETCH BODY.PEEK[]`,
+//! L'IMAP : le moteur ne fait que `LOGIN` (ou `AUTHENTICATE XOAUTH2`), `EXAMINE` (lecture seule), `UID SEARCH TEXT`, `UID FETCH BODY.PEEK[]`,
 //! `LOGOUT`. Ce dialogue est ecrit ici sur un flux quelconque (`Read + Write` : un faux serveur en memoire dans les
 //! tests), et les reponses sont lues par `imap-proto` ; seuls les litteraux `{n}` se lisent a la main, par leur
 //! longueur.
 //!
-//! LE SMTP : `EHLO`, `STARTTLS` sur le port 587, `AUTH PLAIN` (ou `LOGIN` si le serveur n'offre que lui), `MAIL FROM`,
+//! LE SMTP : `EHLO`, `STARTTLS` sur le port 587, `AUTH PLAIN` (ou `LOGIN` si le serveur n'offre que lui ; `XOAUTH2` pour un jeton), `MAIL FROM`,
 //! `RCPT TO`, `DATA`, `QUIT`, ecrits ici sur le meme flux rustls que l'IMAP (`Smtp`) ; la reponse se lit par son code
 //! (RFC 5321, § 4.2), et un refus se dit par lui (`envoi_refuse`).
 //!
@@ -89,6 +90,20 @@ pub struct Serveurs {
     pub port_smtp: u16,
 }
 
+/// COMMENT LE LOGICIEL S'IDENTIFIE A LA BOITE : par son mot de passe, ou par un jeton d'acces de Microsoft (`microsoft`).
+#[derive(Debug, Clone)]
+pub enum Identification {
+    MotDePasse(socle::secret::Secret),
+    Jeton(socle::secret::Secret),
+}
+
+/// L'adresse et le jeton d'acces, tels que l'IMAP et le SMTP de Microsoft les prennent : « base64("user=" + userName +
+/// "^Aauth=Bearer " + accessToken + "^A^A") », ^A valant l'octet 1
+/// (`atelier/reference/sources/messageries/microsoft-imap-smtp-oauth2-20261226.txt`, « SASL XOAUTH2 »).
+fn xoauth2(compte: &str, jeton: &socle::secret::Secret) -> String {
+    socle::base64::ecrire(format!("user={}\u{1}auth=Bearer {}\u{1}\u{1}", compte, jeton.devoiler()).as_bytes())
+}
+
 /// CE QUE LA BOITE A REPONDU, OU CE QUE LE SYSTEME OU UNE BIBLIOTHEQUE DIT D'ELLE, dit a l'administrateur : `phrase`, en
 /// francais ; `detail` (le texte du serveur, du systeme ou de la bibliotheque) va a part (`Lieu::detail`), que le journal
 /// des incidents porte a l'editeur, et dans la memoire des echecs -- comme une panne d'organisme
@@ -101,12 +116,13 @@ fn dite(phrase: &str, detail: impl std::fmt::Display) -> Echec {
     Echec { classe: Some(Classe::Courriel), phrase: phrase.to_string(), a_part: Some(a_part.into()) }
 }
 
-/// LA SORTE D'UN REFUS DE LA BOITE, posee la ou le refus se fabrique (`mot_de_passe_refuse`, `injoignable`) : ce que le
-/// journal des incidents en fait. Le mot de passe refuse est un refus d'usage ; la boite injoignable, le reseau, qui ne
+/// LA SORTE D'UN REFUS DE LA BOITE, posee la ou le refus se fabrique (`mot_de_passe_refuse`, `microsoft_refuse`,
+/// `injoignable`) : ce que le journal des incidents en fait. L'identification refusee (le mot de passe, l'accord donne chez
+/// Microsoft) est un refus d'usage ; la boite injoignable, le reseau, qui ne
 /// dit rien du logiciel.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SorteDeRefusDeLaBoite {
-    MotDePasseRefuse,
+    IdentificationRefusee,
     Injoignable,
     Autre,
 }
@@ -136,6 +152,8 @@ impl From<Echec> for RefusDeLaBoite {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Moment {
     Identification,
+    /// L'ouverture d'une boite chez Microsoft, jusqu'a son dossier : un jeton accepte ne dit pas encore qu'elle s'ouvre.
+    ChezMicrosoft,
     Connectee,
 }
 
@@ -167,8 +185,43 @@ fn mot_de_passe_refuse(detail: impl std::fmt::Display) -> RefusDeLaBoite {
             concat!("La boîte refuse le mot de passe : beaucoup de messageries demandent un mot de passe d'application, créé dans le compte de la messagerie, et non celui du compte. Le poser dans ", droit::page!(MotsDePasse), "."),
             detail,
         ),
-        sorte: SorteDeRefusDeLaBoite::MotDePasseRefuse,
+        sorte: SorteDeRefusDeLaBoite::IdentificationRefusee,
     }
+}
+
+/// L'ACCORD DONNE CHEZ MICROSOFT NE VAUT PLUS (`detail` : sa reponse) : il s'eteint sans usage pendant 90 jours, ou quand le
+/// mot de passe du compte change (`microsoft-jetons-de-rafraichissement-20261226.txt`). La personne le redonne.
+#[track_caller]
+pub(crate) fn autorisation_perdue(detail: impl std::fmt::Display) -> RefusDeLaBoite {
+    RefusDeLaBoite {
+        echec: dite(concat!("Microsoft ne reconnaît plus l'accord donné au logiciel pour cette boîte : la reconnecter dans ", droit::page!(MotsDePasse), "."), detail),
+        sorte: SorteDeRefusDeLaBoite::IdentificationRefusee,
+    }
+}
+
+/// MICROSOFT N'OUVRE PAS LA BOITE A CE JETON (`detail` : ce que le serveur a ecrit) : le compte choisi dans sa fenetre n'est
+/// pas celui de l'adresse, ou l'IMAP n'est pas ouvert (« L'accès POP & IMAP est désactivé par défaut. »,
+/// `microsoft-outlook-com-pop-imap-smtp-20261214.txt`).
+#[track_caller]
+fn microsoft_refuse(detail: impl std::fmt::Display) -> RefusDeLaBoite {
+    RefusDeLaBoite {
+        echec: dite(
+            concat!("Microsoft n'ouvre pas cette boîte au logiciel. Dans Outlook.com, activer IMAP : Paramètres › Courrier › Transfert et IMAP. Puis la reconnecter dans ", droit::page!(MotsDePasse), ", en choisissant chez Microsoft le compte de cette adresse."),
+            detail,
+        ),
+        sorte: SorteDeRefusDeLaBoite::IdentificationRefusee,
+    }
+}
+
+/// MICROSOFT REFUSE L'ENVOI PAR CETTE BOITE : le meme compte a verifier, et, dans une organisation, le « SMTP authentifié »
+/// que son administrateur ouvre ou ferme a chaque boite (« unchecked = disabled, checked = enabled »,
+/// `microsoft-365-smtp-authentifie-20261226.txt`).
+#[track_caller]
+fn microsoft_refuse_l_envoi(detail: impl std::fmt::Display) -> Echec {
+    dite(
+        concat!("Microsoft refuse l'envoi par cette boîte : la reconnecter dans ", droit::page!(MotsDePasse), ", en choisissant le compte de cette adresse. Pour une boîte Microsoft 365, l'administrateur doit aussi cocher « SMTP authentifié » (applications de messagerie de l'utilisateur). Le message n'est pas parti."),
+        detail,
+    )
 }
 
 /// UN MESSAGE QUE LE SERVEUR D'ENVOI (SMTP) N'A PAS PRIS, dit a l'administrateur ; le texte du serveur ou du systeme
@@ -185,16 +238,17 @@ fn mot_de_passe_refuse(detail: impl std::fmt::Display) -> RefusDeLaBoite {
 /// `ietf-rfc4954-smtp-service-extension-for-authentication-20070701.txt`, l. 600-605 : « Authentication credentials
 /// invalid […] the client SHOULD ask the user to supply new credentials »).
 #[track_caller]
-fn envoi_refuse(arret: &ArretDeLEnvoi) -> Echec {
+fn envoi_refuse(arret: &ArretDeLEnvoi, identification: &Identification) -> Echec {
     match arret {
         ArretDeLEnvoi::Refus { code, texte } => {
             let detail = format!("réponse {} : {}", code, texte);
-            match code {
-                535 => mot_de_passe_refuse(detail).echec,
-                551 => dite("Le serveur d'envoi refuse l'adresse du destinataire (une boîte qu'il ne sert pas) : vérifier l'adresse courriel du salarié. Le message n'est pas parti.", detail),
-                553 => dite(concat!("Le serveur d'envoi refuse une adresse mal écrite, sans dire laquelle : celle du salarié destinataire, ou celle de la boîte d'envoi. Vérifier l'adresse courriel du salarié, puis celle de la boîte (", droit::page!(MotsDePasse), "). Le message n'est pas parti."), detail),
-                550 => dite("Le serveur d'envoi refuse le message sans dire pourquoi : l'adresse du salarié destinataire (boîte introuvable), celle de la boîte d'envoi, ou une règle du serveur. Vérifier d'abord l'adresse courriel du salarié. Le message n'est pas parti.", detail),
-                500..=599 => dite("Le serveur d'envoi a refusé le message : il n'est pas parti. Nouvel essai plus tard.", detail),
+            match (code, identification) {
+                (535, Identification::MotDePasse(_)) => mot_de_passe_refuse(detail).echec,
+                (535, Identification::Jeton(_)) => microsoft_refuse_l_envoi(detail),
+                (551, _) => dite("Le serveur d'envoi refuse l'adresse du destinataire (une boîte qu'il ne sert pas) : vérifier l'adresse courriel du salarié. Le message n'est pas parti.", detail),
+                (553, _) => dite(concat!("Le serveur d'envoi refuse une adresse mal écrite, sans dire laquelle : celle du salarié destinataire, ou celle de la boîte d'envoi. Vérifier l'adresse courriel du salarié, puis celle de la boîte (", droit::page!(MotsDePasse), "). Le message n'est pas parti."), detail),
+                (550, _) => dite("Le serveur d'envoi refuse le message sans dire pourquoi : l'adresse du salarié destinataire (boîte introuvable), celle de la boîte d'envoi, ou une règle du serveur. Vérifier d'abord l'adresse courriel du salarié. Le message n'est pas parti.", detail),
+                (500..=599, _) => dite("Le serveur d'envoi a refusé le message : il n'est pas parti. Nouvel essai plus tard.", detail),
                 _ => dite("Le serveur d'envoi refuse le message pour l'instant : nouvel essai plus tard.", detail),
             }
         }
@@ -211,6 +265,11 @@ fn injoignable(e: impl std::fmt::Display) -> RefusDeLaBoite {
         echec: dite("La boîte courriel est injoignable : vérifier la connexion internet ; nouvel essai plus tard.", format!("Serveur injoignable : {}", e)),
         sorte: SorteDeRefusDeLaBoite::Injoignable,
     }
+}
+
+/// Le refus `echec` d'un tiers qui ne se joint pas, quand la boite l'attendait (l'adresse des jetons de Microsoft).
+pub(crate) fn injoignable_chez(echec: Echec) -> RefusDeLaBoite {
+    RefusDeLaBoite { echec, sorte: SorteDeRefusDeLaBoite::Injoignable }
 }
 
 /// La boite a rendu ce que ce dialogue ne lit pas (`detail` : ce qu'elle a rendu, ou ce que la bibliotheque en dit).
@@ -329,9 +388,10 @@ fn es(e: std::io::Error) -> RefusDeLaBoite {
 }
 
 impl<F: Read + Write> Imap<F> {
-    /// Lit l'accueil du serveur, puis `LOGIN` (l'identification) et `EXAMINE` (lecture seule) du dossier. Le refus rend
-    /// sa sorte (`RefusDeLaBoite`).
-    pub fn ouvrir(flux: F, compte: &str, mot_de_passe: &socle::secret::Secret, dossier: &str) -> Result<Imap<F>, RefusDeLaBoite> {
+    /// Lit l'accueil du serveur, puis l'identification (`LOGIN`, ou `AUTHENTICATE XOAUTH2` avec sa reponse initiale, comme
+    /// Microsoft l'ecrit : « AUTHENTICATE XOAUTH2 <base64 string in XOAUTH2 format> ») et `EXAMINE` (lecture seule) du
+    /// dossier. Le refus rend sa sorte (`RefusDeLaBoite`).
+    pub fn ouvrir(flux: F, compte: &str, identification: &Identification, dossier: &str) -> Result<Imap<F>, RefusDeLaBoite> {
         let mut imap = Imap { flux, tampon: Vec::new(), numero: 0 };
         let accueil = imap.lire_unite()?;
         match Response::parse(&accueil) {
@@ -339,8 +399,17 @@ impl<F: Read + Write> Imap<F> {
             Ok(_) => {}
             Err(e) => return Err(illisible(format!("L'accueil du serveur ne se lit pas : {}", e)).into()),
         }
-        imap.commande_en(&format!("LOGIN {} {}", quoter(compte)?, quoter(mot_de_passe.devoiler())?), Moment::Identification)?;
-        imap.commande_en(&format!("EXAMINE {}", quoter(dossier)?), Moment::Connectee)?;
+        let ensuite = match identification {
+            Identification::MotDePasse(m) => {
+                imap.commande_en(&format!("LOGIN {} {}", quoter(compte)?, quoter(m.devoiler())?), Moment::Identification)?;
+                Moment::Connectee
+            }
+            Identification::Jeton(j) => {
+                imap.commande_en(&format!("AUTHENTICATE XOAUTH2 {}", xoauth2(compte, j)), Moment::ChezMicrosoft)?;
+                Moment::ChezMicrosoft
+            }
+        };
+        imap.commande_en(&format!("EXAMINE {}", quoter(dossier)?), ensuite)?;
         Ok(imap)
     }
 
@@ -398,6 +467,7 @@ impl<F: Read + Write> Imap<F> {
     fn commande_en(&mut self, texte: &str, moment: Moment) -> Result<Reponse, RefusDeLaBoite> {
         let refus = |texte: &str| match moment {
             Moment::Identification => refus_a_l_identification(texte),
+            Moment::ChezMicrosoft => microsoft_refuse(texte),
             Moment::Connectee => refus_apres_connexion(texte),
         };
         self.numero += 1;
@@ -734,8 +804,18 @@ impl<F: Read + Write> Smtp<F> {
     /// (§ 2, l. 122-126 : `[authzid] UTF8NUL authcid UTF8NUL passwd`) ; si le serveur n'offre que lui, `AUTH LOGIN`
     /// (draft-murchison-sasl-login-00, § 2.1 : l'identifiant, puis le mot de passe, chacun apres un defi dont le contenu
     /// « SHOULD be ignored »). Chaque reponse du client est en base64 (RFC 4954, § 4, l. 192-194). Un serveur qui
-    /// n'offre ni l'un ni l'autre arrete l'envoi.
-    fn identifier(&mut self, ext: &Extensions, compte: &str, mot_de_passe: &socle::secret::Secret) -> Result<(), ArretDeLEnvoi> {
+    /// n'offre ni l'un ni l'autre arrete l'envoi. Un jeton va par `AUTH XOAUTH2`, en deux temps comme Microsoft le montre
+    /// (« C: auth xoauth2 / S: 334 / C: <base64> », `microsoft-imap-smtp-oauth2-20261226.txt`, « SMTP Protocol Exchange ») :
+    /// il est plus long qu'une ligne de commande.
+    fn identifier(&mut self, ext: &Extensions, compte: &str, identification: &Identification) -> Result<(), ArretDeLEnvoi> {
+        let mot_de_passe = match identification {
+            Identification::MotDePasse(m) => m,
+            Identification::Jeton(j) => {
+                self.commande("AUTH XOAUTH2", 3)?;
+                self.commande(&xoauth2(compte, j), 2)?;
+                return Ok(());
+            }
+        };
         if ext.plain {
             let message = format!("\0{}\0{}", compte, mot_de_passe.devoiler());
             self.commande(&format!("AUTH PLAIN {}", socle::base64::ecrire(message.as_bytes())), 2)?;
@@ -786,7 +866,7 @@ impl<F: Read + Write> Smtp<F> {
 /// serveur a dit avant (§ 4.2, l. 208-220). `QUIT` clot l'echange quand le serveur parle encore, la transaction finie
 /// ou refusee (RFC 5321, § 4.1.1.10, l. 2207-2214) ; sa reponse ne change rien a ce qui est fait : le serveur « MUST
 /// cancel any pending transaction, but not undo any previously completed transaction » (l. 2215-2218).
-fn session_smtp(hote: &str, port: u16, compte: &str, mot_de_passe: &socle::secret::Secret, destinataires: &[String], donnees: &[u8]) -> Result<(), ArretDeLEnvoi> {
+fn session_smtp(hote: &str, port: u16, compte: &str, identification: &Identification, destinataires: &[String], donnees: &[u8]) -> Result<(), ArretDeLEnvoi> {
     let tcp = connecter(hote, port).map_err(arret_es)?;
     let (mut smtp, ext) = if port == 587 {
         let mut clair = Smtp::sur(tcp);
@@ -806,7 +886,7 @@ fn session_smtp(hote: &str, port: u16, compte: &str, mot_de_passe: &socle::secre
         let ext = chiffre.clore_si_arret(ext)?;
         (chiffre, ext)
     };
-    let issue = match smtp.identifier(&ext, compte, mot_de_passe) {
+    let issue = match smtp.identifier(&ext, compte, identification) {
         Ok(()) => smtp.transmettre(&ext, compte, destinataires, donnees),
         Err(arret) => Err(arret),
     };
@@ -826,27 +906,27 @@ fn adresse_d_enveloppe(adresse: &str) -> Result<(), &'static str> {
 
 // --------------------------------------------------------------------------------------------------- le client
 
-/// IMAP pour lire, SMTP pour envoyer. Le mot de passe ne vit qu'en memoire, le temps d'une connexion ; rien n'est
+/// IMAP pour lire, SMTP pour envoyer. Le mot de passe ou le jeton ne vit qu'en memoire, le temps d'une connexion ; rien n'est
 /// journalise.
 pub struct Client {
     racine: PathBuf,
     compte: String,
-    mot_de_passe: socle::secret::Secret,
+    identification: Identification,
     pub serveurs: Serveurs,
     imap: Option<Imap<Box<dyn Flux>>>,
 }
 
 impl Client {
-    /// `compte` : l'adresse de la boite ; `mot_de_passe` : celui que l'appelant a lu au coffre (les espaces d'un mot de
-    /// passe d'application se retirent ici) ; `serveurs` : ceux que la compagnie a dits.
-    pub fn nouveau(racine: &Path, compte: &str, mot_de_passe: &socle::secret::Secret, serveurs: Serveurs) -> Client {
-        Client { racine: racine.to_path_buf(), compte: compte.trim().to_lowercase(), mot_de_passe: mot_de_passe.transforme(|m| m.replace(' ', "")), serveurs, imap: None }
+    /// `compte` : l'adresse de la boite ; `identification` : ce que l'appelant a lu au coffre, ou en a tire ; `serveurs` :
+    /// ceux que la compagnie a dits.
+    pub fn nouveau(racine: &Path, compte: &str, identification: Identification, serveurs: Serveurs) -> Client {
+        Client { racine: racine.to_path_buf(), compte: compte.trim().to_lowercase(), identification, serveurs, imap: None }
     }
 
     fn boite(&mut self) -> Result<&mut Imap<Box<dyn Flux>>, RefusDeLaBoite> {
         if self.imap.is_none() {
             let flux = ouvrir_tls(&self.serveurs.imap, self.serveurs.port_imap)?;
-            self.imap = Some(Imap::ouvrir(flux, &self.compte, &self.mot_de_passe, DOSSIER_RECEPTION)?);
+            self.imap = Some(Imap::ouvrir(flux, &self.compte, &self.identification, DOSSIER_RECEPTION)?);
         }
         Ok(self.imap.as_mut().expect("boîte ouverte"))
     }
@@ -960,7 +1040,7 @@ impl Courriel for Client {
         // En essai, le garde-fou reseau : aucun serveur d'envoi reel.
         disque::garde_reseau::directe(&hote).map_err(|e| e.reformuler(|m| format!("Serveur injoignable : {}", m)).reclasser(Classe::Courriel))?;
         // Le reseau, hors de la marche (`socle::marche`).
-        socle::marche::dehors(|| session_smtp(&hote, port, &self.compte, &self.mot_de_passe, &destinataires, &donnees_du_fil(&brut))).map_err(|a| envoi_refuse(&a))?;
+        socle::marche::dehors(|| session_smtp(&hote, port, &self.compte, &self.identification, &destinataires, &donnees_du_fil(&brut))).map_err(|a| envoi_refuse(&a, &self.identification))?;
         Ok(ident)
     }
 

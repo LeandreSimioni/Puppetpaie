@@ -231,8 +231,14 @@ et ses serveurs : le serveur IMAP, le serveur SMTP et leurs ports (587 se joint
 par STARTTLS, tout autre port par TLS). Ils s'écrivent dans
 `config/courriel.json` ; sans eux, la boîte ne s'ouvre pas.
 
+Une boîte chez Microsoft (Outlook, Hotmail, Live, Microsoft 365) n'a pas de mot
+de passe à taper : la fenêtre de Microsoft s'ouvre dans le navigateur, on y
+accepte, et le coffre garde cet accord. L'IMAP s'active d'abord dans Outlook.com
+(Paramètres › Courrier › Transfert et IMAP).
+
 ```bash
 echo '{"route":"coffre-poser","charge":{"service":"courriel","compte":"compagnie@orange.fr"}}' | moteur route --texte   # Orange : ses serveurs sont connus
+echo '{"route":"coffre-poser","charge":{"service":"courriel","compte":"paie@ma-compagnie.fr","microsoft":true}}' | moteur route --texte   # Microsoft 365 : sa fenêtre s'ouvre
 echo '{"route":"coffre-poser","charge":{"service":"courriel","compte":"paie@ma-compagnie.fr","imap":"imap.mon-hebergeur.fr","port_imap":993,"smtp":"smtp.mon-hebergeur.fr","port_smtp":465}}' | moteur route --texte
 echo '{"route":"coffre-verifier","charge":{"service":"courriel"}}' | moteur route --texte   # la boîte s'ouvre-t-elle
 ```
