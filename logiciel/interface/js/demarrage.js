@@ -153,7 +153,7 @@ async function montrerLaDemande(geste) {
     try { r = await appelerMoteur(PORTES.enregistrer_fiche, charge); } catch (e) {
       // Son refus, sans le geste qui ouvre la demande : c'est elle qui est ouverte.
       const refus = refusDe(e);
-      dit.innerHTML = `<div class="encart erreur">${enPhrase(refus.phrase)}${htmlDeLaCaseARemplir(refus.a_part ? refus.a_part.remplir : null)}</div>`;
+      dit.innerHTML = `<div class="encart erreur">${htmlDuRefus(refus)}</div>`;
       return false;
     }
     // Un avertissement (une phrase à confirmer) : rien n'est écrit ; « Confirmer » renvoie la même charge, confirmée.

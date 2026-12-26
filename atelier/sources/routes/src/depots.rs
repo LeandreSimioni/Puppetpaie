@@ -1052,7 +1052,7 @@ fn en_un_refus(refus: Vec<Echec>) -> Echec {
         c.autres.extend(cases);
         socle::echec::APart::forme(c)
     });
-    Echec { classe, phrase, a_part }
+    Echec { classe, phrase, a_part, selon: None }
 }
 
 /// CE QUE `dpae` REND : la DPAE ecrite, ou rien a declarer de ce que la charge designe (tout est parti, ou rien n'est

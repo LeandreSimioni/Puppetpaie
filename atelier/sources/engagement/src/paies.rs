@@ -254,6 +254,9 @@ pub struct RefusDuChapitre {
     phrase: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     classe: Option<socle::echec::Classe>,
+    /// Le texte qui le fonde (`Echec::selon`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    selon: Option<Box<socle::echec::TexteDuRefus>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     lieu: Option<socle::echec::Lieu>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -344,7 +347,7 @@ impl RefusDuChapitre {
 
     /// Le refus `e`, sa phrase et sa classe seules.
     fn sans_lieu(e: socle::echec::Echec) -> RefusDuChapitre {
-        RefusDuChapitre { phrase: e.phrase, classe: e.classe, lieu: None, case: None, ecrit_le: None, page: None }
+        RefusDuChapitre { phrase: e.phrase, classe: e.classe, selon: e.selon, lieu: None, case: None, ecrit_le: None, page: None }
     }
 
     /// Le refus, rendu tel qu'il s'est ecrit.
@@ -354,7 +357,7 @@ impl RefusDuChapitre {
             (None, Some(c)) => Some(socle::echec::APart::forme(c.clone())),
             (None, None) => None,
         };
-        socle::echec::Echec { classe: self.classe, phrase: self.phrase.clone(), a_part }
+        socle::echec::Echec { classe: self.classe, phrase: self.phrase.clone(), a_part, selon: self.selon.clone() }
     }
 }
 

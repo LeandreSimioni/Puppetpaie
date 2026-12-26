@@ -283,7 +283,7 @@ impl Lignes {
             return self.a_confirmer(c, retrait);
         }
         self.dire(retrait, &format!("Refus : {}", la(r, "phrase").map(mot).into_iter().collect::<String>()));
-        if let Some(v) = la(r, "a_part") {
+        for v in ["selon", "a_part"].into_iter().filter_map(|k| la(r, k)) {
             self.chose(v, retrait + 1);
         }
     }

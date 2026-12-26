@@ -357,7 +357,8 @@ pub struct RangeeRendue {
 }
 
 /// UN LIEN QUI S'OUVRE A COTE, tel que l'affichage l'ecrit : ses mots et son adresse (`droit::source::TexteALire`).
-#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct LienRendu {
     pub libelle: String,
     pub adresse: String,

@@ -119,7 +119,7 @@ function listeQuiSeCherche(attributs, options) {
 const zoneDeLaCase = (x) => (x.matches && x.matches("select[data-cherchee]") ? x.previousElementSibling : x);
 
 /** LE REFUS D'UNE ROUTE (`refus` de sa réponse, ou l'erreur que `lireReponse` lève, qui le porte en `detail`), tel que
- *  tout endroit qui le montre le dessine : sa phrase, puis la case à remplir qu'il porte (`a_part.remplir`), s'il en
+ *  tout endroit qui le montre le dessine : sa phrase, le texte qui le fonde (`selon` : son « i » et son lien), puis la case à remplir qu'il porte (`a_part.remplir`), s'il en
  *  porte une (`htmlDeLaCaseARemplir`). Une erreur qui n'est pas un refus de route : sa phrase seule. */
 function refusDe(e) {
   if (e instanceof Error) return e.detail && typeof e.detail === "object" ? { ...e.detail, phrase: e.message } : { phrase: e.message };
@@ -127,7 +127,7 @@ function refusDe(e) {
 }
 function htmlDuRefus(e) {
   const r = refusDe(e);
-  return enPhrase(r.phrase) + htmlDeLaCaseARemplir(r.a_part ? r.a_part.remplir : null) + htmlDeLaDemande(r.a_part ? r.a_part.redire : null)
+  return avisAvecLien({ texte: r.phrase, ...r.selon }) + htmlDeLaCaseARemplir(r.a_part ? r.a_part.remplir : null) + htmlDeLaDemande(r.a_part ? r.a_part.redire : null)
     + htmlDuRelire(r.a_part ? r.a_part.relire : null);
 }
 

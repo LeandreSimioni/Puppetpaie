@@ -8,7 +8,7 @@ function erreurEnClair(e) {
   const tete = lignes.shift() || "Erreur";
   // Le refus d'une route (`refusDe`) dit dessous la case à remplir qu'il porte.
   const refus = e !== null && typeof e === "object" ? refusDe(e) : null;
-  return `${enPhrase(tete)}${lignes.length ? `<details class="discret"><summary>${echapper(motDe("en_savoir_plus"))}</summary>
+  return `${avisAvecLien({ texte: tete, ...(refus && refus.selon) })}${lignes.length ? `<details class="discret"><summary>${echapper(motDe("en_savoir_plus"))}</summary>
     ${lignes.map((l) => `<div>${enPhrase(l)}</div>`).join("")}</details>` : ""}${
     htmlDeLaCaseARemplir(refus && refus.a_part ? refus.a_part.remplir : null)}${
     htmlDeLaDemande(refus && refus.a_part ? refus.a_part.redire : null)}${

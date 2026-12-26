@@ -183,6 +183,18 @@ impl Selon {
     }
 }
 
+impl From<Selon> for socle::echec::TexteDuRefus {
+    fn from(s: Selon) -> socle::echec::TexteDuRefus {
+        socle::echec::TexteDuRefus { detail: s.mots(), lire: s.liens().into_iter().map(Into::into).collect() }
+    }
+}
+
+impl From<&TexteDAvis> for socle::echec::TexteDuRefus {
+    fn from(t: &TexteDAvis) -> socle::echec::TexteDuRefus {
+        Selon::from(t).into()
+    }
+}
+
 impl From<&Selon> for Selon {
     fn from(s: &Selon) -> Selon {
         s.clone()
