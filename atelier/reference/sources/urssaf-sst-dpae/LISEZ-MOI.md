@@ -2,6 +2,10 @@
 
 ## Ce qui est déposé ici
 
+- **`urssaf-sst-dpae-20261226.csv`** (relevé le 26/12/2026, 409 lignes, « modified » : « 2026-11-26T17:52:33+00:00 »,
+  `urssaf-sst-dpae-meta-20261226.json`) : **celui que le moteur livre** (`logiciel/donnees/spst-base.json`, ci-dessous). Depuis la
+  version d'avant : MT332, MT348, MT421, MT426 et MT434 disparaissent (SANTRA PLUS passe de MT434 à MT425) ; MT065, MT387 et MT482
+  arrivent ; MT109, MT303 et MT481 changent de nom ou de commune.
 - **`urssaf-sst-dpae-20261121.csv`** (relevé le 21/11/2026) : le référentiel « sst_dpae » de l'Urssaf, tel que servi
   (UTF-8 avec BOM, séparateur `;`, fins de ligne CRLF, 411 lignes plus l'en-tête). Colonnes :
   `mt_code_ur;mt_lib_court;mt_lib;mt_adr_part_1;mt_adr_part_2;mt_code_post;mt_bur_dist`.
@@ -9,7 +13,6 @@
   - **`urssaf-sst-dpae-meta-20261121.json`** : les métadonnées du jeu, servies le même jour
     (`https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/sst_dpae`) : « modified » : « 2026-11-12T15:58:01+00:00 »,
     « records_count » : 411, licence ODbL, éditeur « Urssaf Caisse nationale ». C'est la version du référentiel.
-  - C'est celui que le moteur livre (`logiciel/donnees/spst-base.json`, ci-dessous).
 - **`urssaf-sst-dpae-20261023.csv`** (relevé le 23/10/2026, 409 lignes) : la version d'avant, gardée. D'une version à
   l'autre : MT162 (SANO, Paris) et MT311 sous deux Urssaf de plus arrivent, MT128 (SPSTI GAS BTP, Reims) disparaît,
   et plusieurs services changent de nom ou d'adresse (MT047, MT267, MT311, MT346, MT378, MT524).
@@ -87,7 +90,7 @@ production cinématographique seulement.
 ## Où le moteur s'en sert
 
 - **`logiciel/donnees/spst-base.json`**, tiré du CSV du 21/11/2026 par
-  `moteur-atelier extraire spst atelier/reference/sources/urssaf-sst-dpae/urssaf-sst-dpae-20261121.csv
+  `moteur-atelier extraire spst atelier/reference/sources/urssaf-sst-dpae/urssaf-sst-dpae-20261226.csv
   logiciel/donnees/spst-base.json --remplacer` (`atelier/sources/atelier/src/extraire/spst.rs`) : un service par
   identifiant, son nom et sa commune. `atelier/tests/atelier/referentiels.rs` vérifie que le fichier livré est ce que le
   CSV déposé donne ; `logiciel/donnees/sources.json`, clé `urssaf-sst-dpae`, dit sa version et son condensat.
@@ -105,5 +108,7 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 
 - `datagouv-spst-liste-20261023.html` : `799e34c7923c658a71490b7052c61e0941625f55b88489a4f156429bdfb3eccb`
 - `urssaf-sst-dpae-20261023.csv` : `04dc77d8bb22cf99e64901c85ac6c520fcc2f3ae0806554503f5345e0d563ecb`
+- `urssaf-sst-dpae-20261226.csv` : `ac0e1b7eafa03de15efae795121c8a3c5819294bd2cb75bb19f5e6518e4919d3`
+- `urssaf-sst-dpae-meta-20261226.json` : `ce9b97a9f2f82f54f9178aee63a17c2d0252bb0ccc63e044bf284626931c976e`
 - `urssaf-sst-dpae-20261121.csv` : `c2f717e90b3f42728dcbac667c8a456b9f93b227ab24ebdf71c9290ae54baf33`
 - `urssaf-sst-dpae-meta-20261121.json` : `066b8353effabe77062b00ec18c8474385f949223db15005f8b0a5c98416b759`
