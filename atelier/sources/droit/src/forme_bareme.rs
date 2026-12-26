@@ -1610,10 +1610,6 @@ forme! {
         pub par_statut: Option<BTreeMap<Statut, StatutModifie>>,
         #[serde(default, deserialize_with = "crate::natures::population::cles::option::deserialize")]
         pub par_nature: Option<BTreeMap<Paie, NatureModifiee>>,
-        /// Les bases que la DSN declare encore quand le seuil retire la seule cotisation qui les portait (le FNAL de
-        /// l'intermittent quitte l'assiette plafonnee), par statut : chacune se pose en tete des cotisations de la
-        /// section du statut (celle du corps pour l'artiste, `bareme::bareme_du_statut`).
-        pub bases_gardees: Option<BTreeMap<Statut, Vec<CotisationDsn>>>,
     }
 }
 

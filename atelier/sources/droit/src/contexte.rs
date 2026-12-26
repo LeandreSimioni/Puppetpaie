@@ -671,19 +671,6 @@ fn franchir_les_seuils(pile: &mut Pile, eff: &EffectifsParAnnee) -> R<()> {
         let a = &v.au_dela;
         let ou = format!("Le barème livré, au-delà du seuil « {} » (un défaut du logiciel, à signaler à l'éditeur)", v.cle);
         fondre_les_modifications(pile, &a.rubriques, &a.cotisations_dsn, &a.par_statut, &a.par_nature, &ou)?;
-        for (st, bases) in a.bases_gardees.iter().flatten() {
-            let liste = match st {
-                du_corps if pile.statuts.contains(du_corps) => &mut pile.cotisations_dsn,
-                autre => pile
-                    .par_statut
-                    .get_mut(autre)
-                    .and_then(|sec| sec.cotisations_dsn.as_mut())
-                    .ok_or_else(|| inconnue(&ou, &format!("par_statut.{}.cotisations_dsn", autre)))?,
-            };
-            for (i, b) in bases.iter().enumerate() {
-                liste.insert(i, b.clone());
-            }
-        }
     }
     Ok(())
 }

@@ -548,6 +548,7 @@ fn bareme_du_stage(mut bar: Pile) -> R<Pile> {
             r.libelle = Some("Autonomie".to_string());
             r.taux_pat = Some(TauxDate(autonomie));
             r.composants = Some(vec![autonomie]);
+            r.codes81 = Some(vec![C::SolidariteAutonomie]);
         }
     }
     bar.cotisations_dsn.retain(|c| {
@@ -1884,10 +1885,17 @@ fn bareme_du_detail_urssaf(mut bar: Pile) -> R<Pile> {
             Assiette::BrutPlafonne | Assiette::T1Mensuelle => BaseAssujettie::BrutePlafonnee,
             _ => return Err(livree("rubriques_bulletin.codes81")),
         };
+        if codes.len() != taux.len() {
+            return Err(livree("rubriques_bulletin.codes81"));
+        }
         for (code, taux) in codes.iter().zip(taux) {
             let taux = if r.facteur_atmp.is_some() { taux.au_pair(2) } else { taux };
-            // Dans le bloc 78 de sa base, que le bareme ouvre deja : une base ne se declare qu'une fois.
-            let rang = bar.cotisations_dsn.iter().position(|c| c.bloc78 == bloc78 && c.adhesion.is_none()).ok_or_else(|| livree("cotisations_dsn.bloc78"))?;
+            // Dans le bloc 78 de sa base, une base ne se declarant qu'une fois ; elle l'ouvre, en tete, quand rien d'autre
+            // ne la porte (la plafonnee, une fois le FNAL passe a la deplafonnee : `seuils_effectif`).
+            let rang = match bar.cotisations_dsn.iter().position(|c| c.bloc78 == bloc78 && c.adhesion.is_none()) {
+                Some(rang) => rang,
+                None => 0,
+            };
             bar.cotisations_dsn.insert(rang, CotisationDsn { base78: base, ..CotisationDsn::sur_le_brut(bloc78, *code, org.clone(), base, taux) });
         }
     }
@@ -2700,7 +2708,15 @@ mod tests_detail_urssaf {
                 let du_statut = bareme_du_statut((*socle).clone(), statut).unwrap();
                 let cdi = crate::natures::natures().unwrap().iter().find(|n| n.bareme().is_some() && !n.stage()).cloned().unwrap();
                 let permanent = bareme_du_statut_dans_la_nature(bareme_de_la_nature(du_statut.clone(), &cdi).unwrap(), &cdi, statut);
-                for pile in [du_statut, permanent] {
+                let mut piles = vec![du_statut, permanent.clone()];
+                if statut == Statut::Technicien {
+                    // Le stagiaire d'une compagnie de cinquante salaries : son FNAL n'est plus sur la base plafonnee, que la
+                    // vieillesse ouvre alors seule.
+                    let mut stage = bareme_du_stage(permanent).unwrap();
+                    stage.cotisations_dsn.retain(|c| c.bloc78 != BaseAssujettie::BrutePlafonnee);
+                    piles.push(stage);
+                }
+                for pile in piles {
                     let pile = bareme_du_detail_urssaf(pile).unwrap();
                     let somme = |bloc: BaseAssujettie, codes: &[C]| {
                         let siennes = pile.cotisations_dsn.iter().filter(|c| c.bloc78 == bloc && c.code81.is_some_and(|x| codes.contains(&x)));
