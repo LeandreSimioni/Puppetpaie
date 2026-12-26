@@ -314,6 +314,62 @@ fn les_heures_supplementaires_de_la_semaine_d_un_technicien_moins_l_amplitude() 
     assert_eq!(montant(&paie["paie"]["brut"]), grandeur("959.04"), "{}", paie);
 }
 
+/// LES PRIMES DU TRAVAIL ENTRENT DANS LE PRIX DES HEURES SUPPLEMENTAIRES (BOSS, heures supplementaires, § 310,
+/// `boss-heures-supplementaires-20260601.txt`). La semaine de l'essai d'avant, et une prime de 35 € : 35 € sur les 35 heures
+/// legales, 1 € l'heure. Majorations 8 x 18,28 x 25 % = 36,56 € et 7 x 18,28 x 50 % = 63,98 € ; la part elle-meme,
+/// 15 x 1 = 15 € ; l'amplitude, sans la prime. La prime que rien ne lie au travail n'y change rien.
+#[test]
+fn la_prime_du_travail_entre_dans_les_heures_supplementaires_d_un_technicien() {
+    let c = les_treteaux_et_leur_regisseur("prime_et_heures_supplementaires");
+    let annexe = json!([{"case": "annexe_convention", "valeur": "4"}]);
+    reussi(&route(&c, "enregistrer-fiche", json!({"nom": "entreprise", "cle": null, "confirme": true, "changements": annexe}), JOUR));
+    let jours: Vec<Value> = ["2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27"].iter().map(|j| json!({"jour": j, "quantite": {"heures": 10}})).collect();
+    let prime = |rubrique: &str, montant: u32| json!({"rubrique": rubrique, "montant": montant});
+    let carte = json!({"salarie": "FORTUNY", "nature": "cddu_spectacle", "spectacle": "le-banc-des-menteurs",
+        "lignes": [{"rubrique": "heure", "quantite": {"heures": 50}, "taux": nombre("17.28"), "lieu": null, "dates": jours, "planning": []},
+            prime("prime", 35), prime("prime_sans_lien_avec_le_travail", 100)]});
+    reussi(&valider(&c, "2026-11", None, &carte, JOUR));
+    let paie = paie_ecrite(&c, "2026-11", "FORTUNY", None);
+    let de = |code: &str| -> Vec<Montant> {
+        let mut v: Vec<Montant> = paie["paie"]["remuneration"].as_array().unwrap().iter().filter(|x| x["code"] == code).map(|x| montant(&x["montant"])).collect();
+        v.sort();
+        v
+    };
+    assert_eq!(de("majoration_heures_supplementaires"), vec![grandeur("36.56"), grandeur("63.98")], "{}", paie);
+    assert_eq!(de("primes_des_heures_supplementaires"), vec![grandeur("15.00")], "{}", paie);
+    assert_eq!(montant(&paie["paie"]["brut"]), grandeur("1114.54"), "{}", paie);
+}
+
+/// LA MUTUELLE D'UN MOIS COMMENCE SUIT CE QUE L'ORGANISME DEMANDE (Leandre, 26/12/2026) : aux jours du contrat, comme le
+/// plafond (CSS R. 242-2, I, al. 3), ou le mois entier. FORTUNY, en CDI le 16/11/2026, 15 jours sur 30 : la sante en compte
+/// la moitie, puis le double quand la compagnie dit « Le mois entier ». Le plafond des cotisations, lui, ne bouge pas.
+#[test]
+fn la_mutuelle_d_un_mois_commence_se_compte_aux_jours_ou_en_entier() {
+    let c = les_treteaux_et_leur_regisseur("mutuelle_d_un_mois_commence");
+    let entreprise = json!([{"case": "annexe_convention", "valeur": "1"}, {"case": "jauge_annexe_1", "valeur": "<=200"}, {"case": "emploie_des_permanents", "valeur": true},
+        {"case": "date_de_versement_permanents", "valeur": {"quand": "fin_du_mois"}}]);
+    reussi(&route(&c, "enregistrer-fiche", json!({"nom": "entreprise", "cle": null, "confirme": true, "changements": entreprise}), JOUR));
+    let sante = json!([{"case": "sante_svp", "valeur": {"niveau": "1", "conjoint": false, "enfants": 0}}]);
+    reussi(&route(&c, "enregistrer-fiche", json!({"nom": "salarie", "cle": "FORTUNY", "changements": sante}), JOUR));
+    let cdi = json!({"salarie": "FORTUNY", "nature": "cdi", "debut": "2026-11-16", "lieu": "Dijon", "salaire_mensuel": 2400, "quotite_contrat": nombre("151.67"), "lignes": []});
+    let la_paie = |nom: &str| {
+        let p = paie_calculee(&c, "2026-11", "FORTUNY", "2026-11-30");
+        let sante: Montant = p["lignes"].as_array().unwrap().iter()
+            .filter(|x| x["id"] == "mutuelle")
+            .map(|x| montant(&x["montant_sal"]) + montant(&x["montant_pat"]))
+            .sum();
+        assert!(sante > Montant::ZERO, "{} : aucune santé : {}", nom, p);
+        (sante, montant(&p["plafond_urssaf"]))
+    };
+    reussi(&valider(&c, "2026-11", None, &cdi, "2026-11-30"));
+    let (aux_jours, plafond) = la_paie("aux jours");
+    let entier = json!([{"case": "sante_permanents", "valeur": {"mois_commence": "mois_entier"}}]);
+    reussi(&route(&c, "enregistrer-fiche", json!({"nom": "entreprise", "cle": null, "confirme": true, "changements": entier}), "2026-11-01"));
+    let (le_mois, meme_plafond) = la_paie("le mois entier");
+    assert!((le_mois - aux_jours.fois(2)).abs() <= Montant::UN_CENTIME.fois(2), "aux jours {:?}, le mois entier {:?}", aux_jours, le_mois);
+    assert_eq!(plafond, meme_plafond);
+}
+
 /// LES PALIERS DE L'ANNEE DE LA 1285 (VI.12 : 25 % « pour chacune des 80 premières heures supplémentaires », 50 % pour les
 /// suivantes) RANGENT LES HEURES DU MOIS L'UNE APRES L'AUTRE. FORTUNY, en CDDU, 9 h 30 par jour a 18 € du lundi au samedi,
 /// quatre semaines de novembre 2026 : 22 h au-dela de 35 par semaine, 88 en tout ; 80 x 18 x 25 % = 360 € et

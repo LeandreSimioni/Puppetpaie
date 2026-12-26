@@ -39,6 +39,22 @@ fn la_simulation_rend_la_paie_de_la_carte_au_centime() {
     assert!(!installation.join("simulation-d-une-paie").exists(), "la simulation n'écrit rien : {}", r);
 }
 
+/// LE SEUIL QUE DIT LA PAGE DES LIMITES (`atelier/site/limites/index.html`) EST CELUI DU MOTEUR : le paragraphe qui porte
+/// `data-smic-mensuels` et `data-mois` dit autant de Smic mensuels de ce mois-la, a l'euro.
+#[test]
+fn le_seuil_de_la_page_des_limites_est_celui_du_moteur() {
+    let page = std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../site/limites/index.html")).unwrap();
+    let (_, suite) = page.split_once("data-smic-mensuels=\"").expect("le paragraphe du seuil");
+    let (combien, suite) = suite.split_once("\" data-mois=\"").unwrap();
+    let (mois, texte) = suite.split_once('"').unwrap();
+    let smic = droit::contexte::smic_livre_au(&crate::outils::le_jour(&format!("{}-01", mois))).unwrap().expect("le Smic du mois");
+    let seuil = droit::contrat_d_apprentissage::smic_mensuel(smic).fois(combien.parse().unwrap());
+    let dit = socle::texte::euros(seuil);
+    let (euros, _) = dit.split_once(',').unwrap();
+    let paragraphe = texte.split("</p>").next().unwrap().replace("&nbsp;", " ");
+    assert!(paragraphe.contains(&format!("{} €", euros.replace(['\u{a0}', '\u{202f}'], " "))), "la page ne dit pas {} : {}", dit, paragraphe);
+}
+
 /// LES MONTANTS DE LA PAGE DES QUESTIONS (`atelier/site/questions/index.html`) SONT CEUX DU MOTEUR : un paragraphe qui
 /// porte `data-simuler`, la charge de la route, dit le net et le cout qu'elle rend.
 #[test]

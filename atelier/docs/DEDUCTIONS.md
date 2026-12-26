@@ -6,64 +6,21 @@ discuter, ou les faire relire par un juriste ou par un modèle plus fort.
 - **Chaque point a un numéro, qui ne change plus.** On en parle ainsi : « D7, tu en penses quoi ? »
 - **Un autre logiciel donne un autre résultat ?** On cherche ici d'abord.
 - **Un avis reçu s'écrit sous son point** : de qui, quel jour, avec quel texte. Un point qu'un texte tranche garde son numéro et le dit.
-- **« On pourrait »** est une piste de discussion, pas une règle lue quelque part.
 - Une déduction neuve dans le code prend ici le numéro suivant.
 
-**La liste se réduit au fur et à mesure** : un point qu'un texte tranche passe dans « Tranchés », avec sa preuve. Le tri entre les deux
-premières parties est un jugement du 26/12/2026, pas une preuve : un point de la deuxième peut remonter dans la première.
+**La liste se réduit au fur et à mesure** : un point qu'un texte tranche passe dans « Tranchés », avec sa preuve.
 
-## 1. À discuter : un vrai doute, une situation ordinaire
+## 1. Décidés par Léandre
 
-### D2 · La même personne est artiste et technicienne dans l'année
-- **Le texte** : on additionne tous les contrats pour régulariser le plafond, mais on en sort l'artiste ([BOSS, assiette générale, § 1230 et 1250](https://boss.gouv.fr/portail/sites/siteboss/accueil/regles-dassujettissement/assiette-generale.html)). Il ne dit rien de quelqu'un qui est les deux.
-- **On fait** : ses paies de technicien se régularisent entre elles, sans ses paies d'artiste (choix de Léandre, 19/11/2026).
-- **Pourquoi** : c'est la seule façon de suivre les deux phrases à la fois.
-- **On pourrait** : tout additionner.
-- **Où** : `droit/src/plafond.rs`
+Aucun texte ne tranche tout à fait. Léandre a choisi le 26/12/2026 ; un texte ou un vrai bulletin peut faire rouvrir le point.
 
-### D3 · La première année, après un autre logiciel
-- **Le texte** : le plafond se régularise depuis janvier ou depuis l'embauche ([R. 242-2](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000039222466)).
-- **On fait** : on commence au premier mois payé dans PuppetPaie.
-- **Pourquoi** : les pièces de l'ancien logiciel ne disent pas quel plafond il a appliqué, et on n'invente pas.
-- **On pourrait** : demander ce chiffre à la compagnie.
-- **Où** : `engagement/src/conges.rs`
-
-### D6 · La majoration de 11,5 % (Congés Spectacles) sur ces mêmes frais
-- **Le texte** : elle porte sur la base des cotisations ([Acoss, circulaire 2013-019](https://beymedias.brightspotcdn.com/8f/e3/d29f18bcafbbfe30444cd9347d36/90718328-lettrecirculaire.pdf)).
-- **On fait** : sur toute la base, frais compris.
-- **Pourquoi** : le texte ne retire rien.
-- **On pourrait** : en retirer les frais, puisque la caisse ne paiera pas de congés dessus.
-- **Où** : `calcul/src/deduction.rs`
-
-### D7 · Le prix d'une heure supplémentaire d'un salarié au mois
-- **Le texte** : on compte le salaire et les primes liées au travail ([BOSS, heures supplémentaires, § 310](https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exonerations-heures-supplementai.html)).
-- **On fait** : le salaire seul, divisé par les heures du mois.
-- **Pourquoi** : la carte ne dit pas quelles primes sont liées au travail.
-- **On pourrait** : le demander sur la prime.
-- **Avis du 26/12/2026** : le texte tranche, **c'est à corriger**. Son propre exemple : 15 € de l'heure et 200 € de prime de technicité
-  donnent 20,40 € l'heure supplémentaire ; nous en paierions 18,75 €. Seules sortent les primes d'ancienneté et d'assiduité.
-- **Où** : `engagement/src/heures_en_plus.rs`
-
-### D8 · La mutuelle quand le contrat ne couvre pas tout le mois
-- **Le texte** : les accords de branche donnent un forfait par mois et ne parlent pas d'un mois entamé.
-- **On fait** : au nombre de jours.
-- **Pourquoi** : on ne paie que les jours couverts.
-- **On pourrait** : le forfait entier dès le premier jour.
-- **Où** : `engagement/src/calcul.rs`
-
-### D11 · Un CDD ordinaire sur un métier du spectacle : qui paie les congés ?
-- **Le texte** : la compagnie affilie à la caisse son « personnel artistique et technique » ([D. 7121-40](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018521823)), sans le définir.
-- **On fait** : la caisse, si le métier est dans la liste des emplois du spectacle ; sinon la compagnie.
-- **Pourquoi** : cette liste est la seule qui dise ce qu'est un métier du spectacle.
-- **On pourrait** : la caisse pour les seuls intermittents.
-- **Où** : `droit/src/caisse_conges.rs`
-
-### D15 · Le FCAP-SVP : sur les salaires de quelle année ?
-- **Le texte** : il est payé « chaque année, en début d'année civile » ([3090, art. 5.3](https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157350)), sans dire l'année des salaires.
-- **On fait** : l'année qui vient de finir.
-- **Pourquoi** : en janvier, c'est la seule année connue.
-- **On pourrait** : lire un vrai appel du FCAP-SVP, qui tranchera.
-- **Où** : `prevoyance-conventionnelle-base.json` ; `declarations/src/etats_organismes.rs`
+| N° | Le cas | On fait | Pourquoi | Où |
+|---|---|---|---|---|
+| D2 | La même personne est artiste et technicienne dans l'année : le plafond | ses paies de technicien se régularisent entre elles, sans ses paies d'artiste | le texte additionne tous les contrats, mais en sort l'artiste ([BOSS, assiette générale, § 1230 et 1250](https://boss.gouv.fr/portail/sites/siteboss/accueil/regles-dassujettissement/assiette-generale.html)) | `droit/src/plafond.rs` |
+| D3 | La première année, après un autre logiciel : le plafond | on compte depuis le premier mois payé ici, et la paie le dit quand cela peut changer quelque chose | les pièces de l'ancien logiciel ne disent pas quel plafond il a appliqué ([R. 242-2](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000039222466)) | `engagement/src/calcul.rs` |
+| D6 | La majoration de 11,5 % (Congés Spectacles) sur les frais remboursés, avec la déduction pour frais | on la compte aussi sur les frais. À comparer avec les bulletins d'autres logiciels, quand il en arrivera | elle porte sur la base des cotisations, et le texte n'en retire rien ([Acoss, circulaire 2013-019](https://beymedias.brightspotcdn.com/8f/e3/d29f18bcafbbfe30444cd9347d36/90718328-lettrecirculaire.pdf)) | `calcul/src/deduction.rs` |
+| D8 | La mutuelle quand le contrat ne couvre pas tout le mois | la compagnie dit ce que son organisme demande, les jours ou le mois entier. Sans réponse : les jours, et la paie le dit | les accords donnent un forfait par mois et ne parlent pas d'un mois commencé | `engagement/src/calcul.rs` |
+| D15 | Le FCAP-SVP : sur les salaires de quelle année ? | l'année qui vient de finir. Un vrai appel du FCAP-SVP le confirmera | il se paie « chaque année, en début d'année civile » ([3090, art. 5.3](https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157350)) : en janvier, c'est la seule année connue | `declarations/src/etats_organismes.rs` |
 
 ## 2. Peu de doute, ou rare
 
@@ -163,6 +120,15 @@ Le texte le dit presque, ou le cas est peu courant. « On fait » suffit ; le d�
 | D78 | Maternité : le mois d'une paie | celui où elle finit | `droit/src/maternite.rs` |
 | D16 | Un mois d'artiste et de technicien au-delà de la limite d'heures | on retire d'abord les heures de technicien : un minimum | `droit/src/cumul.rs` |
 
+### Les heures supplémentaires
+
+| N° | Le cas | On fait | Où |
+|---|---|---|---|
+| D81 | Les sommes qui ne comptent pas dans le prix d'une heure supplémentaire | en plus de celles que le texte nomme : la gratification annuelle, le costume, l'équipement, le trajet, l'astreinte, le repos non pris | `permanents-base.json` |
+| D82 | Une prime dans un mois où le contrat change | elle se partage sur toutes les heures du contrat dans le mois | `engagement/src/heures_en_plus.rs` |
+| D83 | Une ligne qui paie ses propres heures (un service, une journée) | ses heures ont leur prix ; elle n'entre pas dans celui des autres | `droit/src/heures_en_plus.rs` |
+| D84 | La prime d'un technicien payé à l'heure, sans son jour | elle se partage sur toutes les heures de sa carte, et chaque semaine en prend sa part | `engagement/src/heures_en_plus.rs` |
+
 ## 3. Tranchés
 
 Un texte répond : ce ne sont plus des déductions.
@@ -170,6 +136,8 @@ Un texte répond : ce ne sont plus des déductions.
 | N° | Le cas | La réponse | La preuve |
 |---|---|---|---|
 | D5 | Déduction pour frais : CSG sur les frais remboursés ? | non | un remboursement de frais n'est pas un revenu pour la CSG ([L. 136-1-1](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000055004433)) |
+| D7 | Le prix d'une heure supplémentaire, avec une prime | le salaire et les primes liées au travail. **Nous ne comptions que le salaire** : corrigé le 26/12/2026 | l'exemple du texte : 15 € l'heure et 200 € de technicité donnent 20,40 € ([BOSS, heures supplémentaires, § 310](https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exonerations-heures-supplementai.html)) |
+| D11 | Un CDD ordinaire sur un métier du spectacle : qui paie les congés ? | la caisse des Congés Spectacles | « quelle que soit […] la nature du contrat de travail (CDD de droit commun, CDD d'usage, etc) » ([Audiens, fiche pratique](https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/FP-Conges-Spectacles.pdf)) |
 | D12 | La DSN tombe un vendredi férié | lundi | un délai qui finit un jour « non ouvré » se reporte ([R. 133-14](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054167679)) : le samedi en est un. Prochaine fois : le 15 août 2031 |
 | D13 | Un signalement de janvier 2027 | en norme 2026 jusqu'au 31 janvier. **Nous faisions faux** : corrigé le 26/12/2026 | [net-entreprises, 08/10/2026](https://www.net-entreprises.fr/nouvelle-nomenclature-naf-a-compter-de-janvier-2027/) ; la norme n'ouvre que vers le 20 janvier |
 | D14 | La fin d'un contrat d'usage qui doit se signaler | 5 jours ouvrés | [R. 133-14](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054167679) n'en dispense que selon les « modalités mises en œuvre » : celles de la [fiche 2062](https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/2062) |

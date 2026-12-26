@@ -597,8 +597,8 @@ pub(crate) fn supplementaires_payees(lb: &[LigneBrut], regles: &Regles) -> R<Heu
 }
 
 /// LA REMUNERATION DES HEURES EN PLUS QUE PAIE LA LIGNE `l`, de regle `regle` : son montant ; pour la majoration des heures
-/// de la semaine (`MAJORATION_SUPPLEMENTAIRE`), ses heures a leur taux horaire, que les lignes d'heures paient deja, plus
-/// sa majoration (BOSS § 280 : « La rémunération des heures supplémentaires est égale au nombre de ces heures multiplié
+/// de la semaine (`MAJORATION_SUPPLEMENTAIRE`), ses heures a leur taux horaire, que les lignes d'heures et celle de leurs
+/// primes (`PRIMES_DES_HEURES`) paient deja, plus sa majoration (BOSS § 280 : « La rémunération des heures supplémentaires est égale au nombre de ces heures multiplié
 /// par leur rémunération horaire, tenant compte de la majoration à laquelle elles donnent lieu »). La majoration
 /// d'amplitude qui s'en deduit en est payee par sa propre ligne : elle en reste une part.
 fn remuneration_de(l: &LigneBrut, regle: RegleDeRubrique) -> R<Montant> {
