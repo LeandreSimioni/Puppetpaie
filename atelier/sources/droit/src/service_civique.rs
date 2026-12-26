@@ -99,8 +99,8 @@ mod tests {
     /// doit être réduite de moitié ».
     #[test]
     fn la_prestation_du_mois_et_son_prorata() {
-        let jour = |j: &str| j.parse::<Jour>().unwrap();
-        let mois = |m: &str| m.parse::<Mois>().unwrap();
+        let jour = |j: &str| -> Jour { socle::forme::lire_texte(&format!("\"{}\"", j), "le jour du test").unwrap() };
+        let mois = |m: &str| -> Mois { socle::forme::lire_texte(&format!("\"{}\"", m), "le mois du test").unwrap() };
         let montant = |n: &str| PrestationDuMois::AVirer(socle::grandeurs::lu::norme::<Montant>(n).unwrap());
         let s = ServiceCivique { debut: Some(jour("2026-03-15")), fin: Some(jour("2026-10-15")), ..Default::default() };
         assert_eq!(s.prestation(mois("2026-03")).unwrap(), montant("57.43"));
