@@ -51,6 +51,7 @@ use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 
+use import::aem_lu::Formulaire;
 use import::bulletin_lu::{self, BulletinLu, Compteurs};
 use crate::importation::lecture::{CeQueDitLaPage, LectureDUnFichier, LectureDuDossier, PdfLu, PdfOuvert, SansSonTexte};
 use socle::echec::Echec;
@@ -557,7 +558,7 @@ fn prendre_le_texte(
     compte: &mut PagesDUnFichier,
 ) {
     let cr = pages.entry(i).or_default();
-    let PdfOuvert { certificats: certificats_du_fichier, aem, aer } = o;
+    let PdfOuvert { certificats: certificats_du_fichier, aem, formulaire } = o;
     let mut pages_certificats: HashSet<usize> = certificats_du_fichier.iter().map(|c| c.page).collect();
     for pc in certificats_du_fichier {
         match pc.resultat {
@@ -565,12 +566,12 @@ fn prendre_le_texte(
             Err((raison, _)) => cr.push(PageCr { page: pc.page, sort: Sort::Incomplet, raison, infos: InfosPage::default(), pour_l_editeur: None }),
         }
     }
-    if aer {
+    if formulaire.is_some() {
         pages_certificats.extend(1..=f.pages.len());
     }
-    // L'AER (`aem` : chaque periode de son cadre 4) ou les AEM en PDF du fichier (`aem_lu`), et la notice du formulaire.
+    // L'AER (`aem` : chaque periode de son cadre 4), le feuillet du GUSO ou les AEM en PDF du fichier (`aem_lu`), et la notice du formulaire.
     for pa in aem {
-        if !aer && !pages_certificats.insert(pa.page) {
+        if formulaire.is_none() && !pages_certificats.insert(pa.page) {
             continue;
         }
         match pa.lecture {
@@ -579,7 +580,7 @@ fn prendre_le_texte(
                 certificats.push(Attestee { fichier: i, c, aem: Some(a) });
             }
             import::aem_lu::Lecture::Refusee { sort, raison, .. } => cr.push(PageCr { page: pa.page, sort, raison, infos: InfosPage::default(), pour_l_editeur: None }),
-            import::aem_lu::Lecture::Notice if aer => {}
+            import::aem_lu::Lecture::Notice if formulaire.is_some() => {}
             import::aem_lu::Lecture::Notice => cr.push(PageCr { page: pa.page, sort: Sort::Annexe, raison: "la notice de l'AEM : rien à reprendre".into(), infos: InfosPage::default(), pour_l_editeur: None }),
         }
     }
@@ -2898,8 +2899,7 @@ impl Attestee {
     /// Son nom dans le compte rendu.
     fn nom(&self) -> &'static str {
         match &self.aem {
-            Some(a) if a.aer => "AER Cinéma Spectacle",
-            Some(_) => "AEM",
+            Some(a) => a.formulaire.nom(),
             None => "certificat Congés Spectacles",
         }
     }
@@ -3004,8 +3004,8 @@ pub(crate) fn contrat_de_l_aem(a: &import::aem_lu::Aem, salarie: Option<IdSalari
         return Err(socle::echec::refus("l'AEM ne dit pas tout ce qu'un contrat demande"));
     };
     // Ce que l'AEM dit, et seulement cela : une colonne qu'elle ne porte pas reste vide (les cachets sont leur somme).
-    // Une AER compte zero cachet quand sa case est vide ; une AEM dont aucune colonne de cachets ne se lit ne les dit pas.
-    let cachets = (a.aer || a.cachets_isoles.is_some() || a.cachets_groupes.is_some()).then(|| a.cachets());
+    // Une AER, un feuillet du GUSO comptent zero cachet quand leur case est vide ; une AEM dont aucune colonne de cachets ne se lit ne les dit pas.
+    let cachets = (a.formulaire != Formulaire::Aem || a.cachets_isoles.is_some() || a.cachets_groupes.is_some()).then(|| a.cachets());
     let (heures, jours) = (a.heures, a.jours);
     let brut = a.brut.map(socle::grandeurs::Montant::au_centime);
     let pluriel = |n: String, plus_d_un: bool, mot: &str| format!("{} {}{}", n, mot, if plus_d_un { "s" } else { "" });

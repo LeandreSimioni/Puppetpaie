@@ -18,6 +18,7 @@ mod demarrage;
 mod import_neuve;
 mod compagnie_supprimee;
 mod contrat_a_cheval;
+mod guso;
 mod homonymes;
 mod case_de_depot;
 mod notification_atmp;

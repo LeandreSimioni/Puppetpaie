@@ -183,10 +183,31 @@ pub struct Aem {
     pub brut: Option<socle::grandeurs::Montant>,
     /// Complementaire ou rectificative quand la case est cochee.
     pub corrige: Option<NatureDUneAem>,
-    /// Une periode d'une AER Cinéma Spectacle (`lire_aer`), qui atteste au meme rang qu'une AEM.
-    pub aer: bool,
+    /// Le formulaire qu'elle est : tous attestent au meme rang.
+    pub formulaire: Formulaire,
     /// Ce que la page dit d'elle-meme qui ne tient pas (une cle de NIR fausse, un nombre hors colonne).
     pub faute: Option<String>,
+}
+
+/// LE FORMULAIRE QUI ATTESTE UN EMPLOI D'INTERMITTENT : l'AEM ; l'AER Cinéma Spectacle de France Travail (`periodes_d_aer`) ;
+/// le feuillet du GUSO (`feuillet_guso`), la « déclaration unique et simplifiée » d'un employeur occasionnel, que l'emploi
+/// n'atteste par aucune autre piece (C. trav. L. 7122-24).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Formulaire {
+    Aem,
+    Aer,
+    Guso,
+}
+
+impl Formulaire {
+    /// Son nom, dans une phrase du compte rendu.
+    pub fn nom(self) -> &'static str {
+        match self {
+            Formulaire::Aem => "AEM",
+            Formulaire::Aer => "AER Cinéma Spectacle",
+            Formulaire::Guso => "Feuillet GUSO",
+        }
+    }
 }
 
 /// CE QUI MANQUE A UNE AEM LUE POUR ATTESTER UN CONTRAT (`Aem::ce_qui_manque`) : elle en corrige une autre ; ce qu'elle
@@ -286,7 +307,7 @@ impl Aem {
             ManqueDUneAem::Corrige(c) => {
                 format!("AEM {} : elle corrige une attestation initiale que l'import ne lit pas, elle ne se reprend pas seule ; déposez le bulletin du même mois", c.en_mots())
             }
-            ManqueDUneAem::Faute(f) => format!("AEM : {}", f),
+            ManqueDUneAem::Faute(f) => format!("{} : {}", self.formulaire.nom(), f),
             ManqueDUneAem::Cases(m) => {
                 let dits: Vec<&str> = m
                     .iter()
@@ -299,7 +320,7 @@ impl Aem {
                         CaseDUneAem::Periode => "une période dans le mois de l'attestation",
                     })
                     .collect();
-                format!("AEM dont {} ne se lit pas", dits.join(", "))
+                format!("{} dont {} ne se lit pas", self.formulaire.nom(), dits.join(", "))
             }
         })
     }
@@ -344,6 +365,16 @@ pub enum Lecture {
     Notice,
 }
 
+impl Lecture {
+    /// La piece lue `a`, ou refusee avec ce qui lui manque (`Aem::manque`).
+    fn de(a: Aem) -> Lecture {
+        match a.manque() {
+            Some(raison) => Lecture::Refusee { sort: crate::reponse::Sort::Incomplet, raison, partiel: Some(a) },
+            None => Lecture::Lue(a),
+        }
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct PageAem {
     pub page: usize,
@@ -364,14 +395,88 @@ pub fn lire(chemin: &Path) -> R<Vec<PageAem>> {
         } else if notices.iter().any(|n| *n) && illisible(mots, &inconnus[i]) {
             out.push(PageAem { page, lecture: Lecture::Refusee { sort: crate::reponse::Sort::SansTexte, raison: ILLISIBLE.into(), partiel: None } });
         } else if let Some(a) = lire_page(mots, &inconnus[i], page) {
-            let lecture = match a.manque() {
-                Some(raison) => Lecture::Refusee { sort: crate::reponse::Sort::Incomplet, raison, partiel: Some(a) },
-                None => Lecture::Lue(a),
-            };
-            out.push(PageAem { page, lecture });
+            out.push(PageAem { page, lecture: Lecture::de(a) });
         }
     }
     Ok(out)
+}
+
+/// UN FORMULAIRE A CASES (AcroForm) QUI ATTESTE DES EMPLOIS : l'AER Cinéma Spectacle ou le feuillet du GUSO, lu par ses
+/// cases ; `None` : ce PDF n'est ni l'un ni l'autre. Un formulaire que la fabrique ne lit pas se refuse, avec sa raison.
+pub fn lire_un_formulaire(octets: &[u8]) -> R<Option<(Formulaire, Vec<PageAem>)>> {
+    let champs = match documents::aer::champs(octets) {
+        Ok(c) => c,
+        Err(documents::aer::Echec::Fabrique(e) | documents::aer::Echec::Autre(e)) => return Err(e),
+        Err(documents::aer::Echec::Ecarts(l)) => return Err(refus(l.join(" ; "))),
+    };
+    Ok(match periodes_d_aer(&champs)? {
+        Some(periodes) => Some((Formulaire::Aer, periodes)),
+        None => feuillet_guso(&champs).map(|p| (Formulaire::Guso, vec![p])),
+    })
+}
+
+/// LES NUMEROS QU'UN FORMULAIRE IMPRIME : le SIRET, le NIR et sa cle, l'IDCC. Celui qui n'a pas sa forme se dit (`faute`), et
+/// la page se refuse (`Aem::manque`).
+struct Numeros {
+    siret: Option<droit::fiche::Siret>,
+    nir: Option<droit::fiche::Nir>,
+    cle: Option<droit::fiche::CleNir>,
+    idcc: Option<droit::fiche::Idcc>,
+    faute: Option<String>,
+}
+
+impl Numeros {
+    /// `nir` : le numero, suivi de sa cle quand elle s'imprime. La cle se garde quand c'est celle du NIR
+    /// (`CleNir::du_nir`), comme sur une AEM (`lire_page`).
+    fn lus(siret: Option<String>, nir: Option<String>, idcc: Option<String>) -> Numeros {
+        let mut fautes: Vec<String> = Vec::new();
+        let siret = match siret.map(|s| droit::fiche::Siret::lire(&s)).transpose() {
+            Ok(s) => s,
+            Err(e) => {
+                fautes.push(e.phrase);
+                None
+            }
+        };
+        let nir = nir.map(|n| n.replace(' ', ""));
+        // Le NIR imprime, coupe en treize caracteres et sa cle (`Nir::et_sa_cle`) ; d'une autre longueur, aucun.
+        let coupe = nir.as_deref().and_then(droit::fiche::Nir::et_sa_cle);
+        // Un NIR hors de sa forme se dit (sans lui, la piece manque de son NIR) ; sa cle ne se compare alors a rien.
+        let nir_lu = match coupe.map(|(n, _)| droit::fiche::Nir::d_une_piece(n)) {
+            Some(Ok(n)) => Some(n),
+            Some(Err(e)) => {
+                fautes.push(e.phrase);
+                None
+            }
+            None => None,
+        };
+        let cle = match coupe.and_then(|(_, k)| k).map(droit::fiche::CleNir::lire).transpose() {
+            Ok(Some(k)) => match nir_lu.as_ref().map(droit::fiche::CleNir::du_nir) {
+                Some(Some(c)) if c == k => Some(c),
+                Some(Some(_)) => {
+                    fautes.push("la clé du NIR imprimé ne correspond pas à son numéro".to_string());
+                    None
+                }
+                Some(None) => {
+                    fautes.push("le NIR imprimé n'a pas la forme d'un numéro de sécurité sociale".to_string());
+                    None
+                }
+                None => None,
+            },
+            Ok(None) => None,
+            Err(e) => {
+                fautes.push(e.phrase);
+                None
+            }
+        };
+        let idcc = match idcc.map(|i| droit::fiche::Idcc::lire(&i)).transpose() {
+            Ok(i) => i,
+            Err(e) => {
+                fautes.push(e.phrase);
+                None
+            }
+        };
+        Numeros { siret, nir: nir_lu, cle, idcc, faute: (!fautes.is_empty()).then(|| fautes.join(" ; ")) }
+    }
 }
 
 /// L'AER CINEMA SPECTACLE, le formulaire que France Travail edite depuis la DSN (retour de nature 46, rangé par
@@ -382,79 +487,26 @@ pub fn lire(chemin: &Path) -> R<Vec<PageAem>> {
 /// `CON_OBJET_nn`, dans la colonne de sa premiere periode). Chaque colonne atteste ce qu'une AEM du meme mois
 /// attesterait : elle se lit en `Aem`, et prend le meme chemin (le registre des contrats attestes, le bulletin qui
 /// l'emporte). `None` : ce PDF n'est pas une AER Cinéma Spectacle (un autre formulaire, l'AER du regime general
-/// comprise, n'a pas ces champs). Un formulaire que la fabrique ne lit pas se refuse, avec sa raison.
+/// comprise, n'a pas ces champs).
 ///
 /// Le cadre 4 se lit par le lecteur des cases de l'AER (`documents::aer::lire_quantites`) : une date qui n'existe pas,
 /// un numero de contrat hors de la norme ou une quantite qui n'est pas un nombre refusent l'attestation, en se nommant.
 /// Une case vide ne dit rien : l'AEM qu'elle fait dit alors ce qui lui manque (`Aem::manque`).
-pub fn lire_aer(octets: &[u8]) -> R<Option<Vec<PageAem>>> {
-    let champs = match documents::aer::champs(octets) {
-        Ok(c) => c,
-        Err(documents::aer::Echec::Fabrique(e) | documents::aer::Echec::Autre(e)) => return Err(e),
-        Err(documents::aer::Echec::Ecarts(l)) => return Err(refus(l.join(" ; "))),
-    };
+fn periodes_d_aer(champs: &[fabrique_pdf::formulaire::ChampLu]) -> R<Option<Vec<PageAem>>> {
     let champ = |nom: &str| champs.iter().find(|c| c.nom == nom);
     let v = |nom: &str| champ(nom).and_then(|c| c.valeur.texte()).map(str::trim).filter(|s| !s.is_empty()).map(str::to_string);
     if champ("SALARIE_NIR").is_none() || champ("SAL_DT_DEB_01").is_none() {
         return Ok(None);
     }
-    let nir = v("SALARIE_NIR").map(|n| n.replace(' ', ""));
     // La date de naissance, imprimee case a case : l'annee, le mois, puis le jour dans ce mois.
     let annee = v("SALARIE_DT_NAISSANCE_A").and_then(|t| Zone::lue(&t, format::AnneeEnChiffres).valeur()).and_then(Result::ok);
     let mois = v("SALARIE_DT_NAISSANCE_M").and_then(|t| Zone::lue(&t, format::MoisEnChiffres).valeur());
     let naissance = annee.zip(mois).and_then(|(a, m)| v("SALARIE_DT_NAISSANCE_J").and_then(|t| Zone::lue(&t, format::JourDuMois(a.mois(m))).valeur()));
-    // UN SIRET OU UNE CLE DU NIR QUI N'ONT PAS LEUR FORME se disent, et la page se refuse (`Aem::manque`) ; la cle
-    // imprimee se garde quand c'est celle du NIR (`CleNir::du_nir`), comme sur une AEM (`lire_page`).
-    let mut fautes: Vec<String> = Vec::new();
-    let siret = match v("EMP_SIRET").map(|s| droit::fiche::Siret::lire(&s)).transpose() {
-        Ok(s) => s,
-        Err(e) => {
-            fautes.push(e.phrase);
-            None
-        }
-    };
-    // Le NIR imprime, coupe en treize caracteres et sa cle (`Nir::et_sa_cle`) ; d'une autre longueur, aucun.
-    let coupe = nir.as_deref().and_then(droit::fiche::Nir::et_sa_cle);
-    // Un NIR hors de sa forme se dit (sans lui, l'AER manque de son NIR) ; sa cle ne se compare alors a rien.
-    let nir_lu = match coupe.map(|(n, _)| droit::fiche::Nir::d_une_piece(n)) {
-        Some(Ok(n)) => Some(n),
-        Some(Err(e)) => {
-            fautes.push(e.phrase);
-            None
-        }
-        None => None,
-    };
-    let cle_nir = match coupe.and_then(|(_, k)| k).map(droit::fiche::CleNir::lire).transpose() {
-        Ok(Some(k)) => match nir_lu.as_ref().map(|n| (n, droit::fiche::CleNir::du_nir(n))) {
-            Some((_, Some(c))) if c == k => Some(c),
-            Some((_, Some(_))) => {
-                fautes.push("la clé du NIR imprimé ne correspond pas à son numéro".to_string());
-                None
-            }
-            Some((_, None)) => {
-                fautes.push("le NIR imprimé n'a pas la forme d'un numéro de sécurité sociale".to_string());
-                None
-            }
-            None => None,
-        },
-        Ok(None) => None,
-        Err(e) => {
-            fautes.push(e.phrase);
-            None
-        }
-    };
-    let idcc = match v("EMP_IDCC").map(|i| droit::fiche::Idcc::lire(&i)).transpose() {
-        Ok(i) => i,
-        Err(e) => {
-            fautes.push(e.phrase);
-            None
-        }
-    };
-    let faute = (!fautes.is_empty()).then(|| fautes.join(" ; "));
+    let Numeros { siret, nir, cle, idcc, faute } = Numeros::lus(v("EMP_SIRET"), v("SALARIE_NIR"), v("EMP_IDCC"));
     let mut out = Vec::new();
     // Les colonnes du cadre 4, par le lecteur des cases de l'AER (`documents::aer::lire_quantites`), le meme qui la
     // verifie avant de la signer.
-    for colonne in documents::aer::lire_quantites(&champs)? {
+    for colonne in documents::aer::lire_quantites(champs)? {
         let (Some(debut), Some(fin)) = (colonne.debut, colonne.fin) else { continue };
         let page = colonne.page.ok_or_else(|| socle::refus!("une période de l'AER, du {} au {}, n'est sur aucune page", debut.jj_mm_aaaa(), fin.jj_mm_aaaa()))?;
         let a = Aem {
@@ -467,12 +519,12 @@ pub fn lire_aer(octets: &[u8]) -> R<Option<Vec<PageAem>>> {
             employeur_code_postal: v("ADR_EMP_CP"),
             employeur_commune: v("ADR_EMP_LOCALITE"),
             adherent: None,
-            cle_nir: cle_nir.clone(),
+            cle_nir: cle.clone(),
             identite: IdentiteDeclaree {
                 nom: v("SALARIE_NOM_FAMILLE"),
                 prenoms: v("SALARIE_PRENOMS"),
                 naissance: naissance.map(NaissanceDeclaree::du_jour),
-                nir: nir_lu.clone(),
+                nir: nir.clone(),
                 ntt: None,
             },
             nom_usage: None,
@@ -493,16 +545,120 @@ pub fn lire_aer(octets: &[u8]) -> R<Option<Vec<PageAem>>> {
             jours: colonne.jours,
             brut: colonne.brut,
             corrige: None,
-            aer: true,
+            formulaire: Formulaire::Aer,
             faute: faute.clone(),
         };
-        let lecture = match a.manque() {
-            Some(raison) => Lecture::Refusee { sort: crate::reponse::Sort::Incomplet, raison: raison.replacen("AEM", "AER", 1), partiel: Some(a) },
-            None => Lecture::Lue(a),
-        };
-        out.push(PageAem { page, lecture });
+        out.push(PageAem { page, lecture: Lecture::de(a) });
     }
     Ok(Some(out))
+}
+
+/// LE FEUILLET DU GUSO, la « déclaration unique et simplifiée des cotisations sociales et contrat de travail » de l'imprime
+/// DAJ 4117, se lit PAR SES CASES, que le formulaire nomme lui-meme (l'infobulle de chacune) : « SIRET » (`CDSRT`), « base
+/// NIR salarié » et sa clef (`ISNIR_S_B`, `ISNIR_S_C`), « date de début de période » (`DDPEL`), « nombre de cachets »
+/// (`PSCFE`), « nombre de jours travaillés » (`PJNOUT`), « nombre d'heures effectuées » d'un artiste ou d'un technicien
+/// (`PSHAR_A`, `PSHAR_T`), « salaire brut avant abattement » (`QMBRG_ENT`, `QMBRG_DEC`)... Relevé le 26/12/2026 sur un vrai
+/// feuillet, garde dans le depot prive (`reference-privee/`, une piece reelle : regle 9). Ses quatre exemplaires portent les
+/// memes cases : il se lit une fois.
+///
+/// Un feuillet declare un contrat entier, ses dates comprises (il peut finir le mois d'apres) : sa periode est celle du
+/// contrat, comme celle d'un certificat. `None` : ce PDF n'est pas un feuillet du GUSO.
+fn feuillet_guso(champs: &[fabrique_pdf::formulaire::ChampLu]) -> Option<PageAem> {
+    let champ = |nom: &str| champs.iter().find(|c| c.nom == nom);
+    let (debut_dit, brut_dit) = (champ("DDPEL")?, champ("QMBRG_ENT")?);
+    let v = |nom: &str| champ(nom).and_then(|c| c.valeur.texte()).and_then(sans_peigne);
+    let chiffres = |nom: &str| v(nom).map(|t| t.chars().filter(|c| !c.is_whitespace()).collect::<String>()).filter(|t| !t.is_empty());
+    // Une case a cocher vaut « O » (cochee) ou « N ».
+    let cochee = |nom: &str| v(nom).as_deref() == Some("O");
+    let nir = chiffres("ISNIR_S_B").map(|n| format!("{}{}", n, chiffres("ISNIR_S_C").into_iter().collect::<String>()));
+    let Numeros { siret, nir, cle, idcc, faute } = Numeros::lus(chiffres("CDSRT"), nir, chiffres("NSCOC"));
+    let mut fautes: Vec<String> = faute.into_iter().collect();
+    let naissance = chiffres("DDNAI").and_then(|t| Zone::lue(&t, format::Jjmmaaaa).valeur());
+    let (debut, fin) = (jour_du_feuillet(chiffres("DDPEL")), jour_du_feuillet(chiffres("DFPEL")));
+    let periode = debut.zip(fin).and_then(|(d, f)| Periode::du_au(d, f).ok());
+    // Un nombre qui ne se lit pas se dit ; une case vide ne dit rien.
+    fn nombre<G: socle::grandeurs::Grandeur>(ecrit: Option<String>, quoi: &str, fautes: &mut Vec<String>) -> Option<G> {
+        let lu = socle::grandeurs::lu::texte(&ecrit?);
+        if lu.is_none() {
+            fautes.push(format!("{} ne se lit pas", quoi));
+        }
+        lu
+    }
+    let mut heures: Option<Heures> = None;
+    for h in ["PSHAR_A", "PSHAR_T"] {
+        if let Some(n) = nombre::<Heures>(chiffres(h), "le nombre d'heures", &mut fautes) {
+            heures = Some(heures.into_iter().chain([n]).sum());
+        }
+    }
+    let cachets = nombre(chiffres("PSCFE"), "le nombre de cachets", &mut fautes);
+    let jours = nombre(chiffres("PJNOUT"), "le nombre de jours", &mut fautes);
+    let brut = chiffres("QMBRG_ENT").map(|e| match chiffres("QMBRG_DEC") {
+        Some(d) => format!("{}.{}", e, d),
+        None => e,
+    });
+    let brut = nombre(brut, "le salaire brut", &mut fautes);
+    let page = debut_dit.page.or(brut_dit.page)?;
+    let a = Aem {
+        page,
+        mois: fin.map(|f| f.mois_civil()),
+        numero: chiffres("NIFEU"),
+        employeur: EmployeurLu { raison_sociale: v("LNRS1").or_else(|| v("nomComplet")), siret },
+        ape: chiffres("CDAPE"),
+        idcc,
+        employeur_code_postal: chiffres("AOPOS"),
+        employeur_commune: v("ADBDIS"),
+        adherent: None,
+        cle_nir: cle,
+        identite: IdentiteDeclaree { nom: v("LNIND1_S"), prenoms: v("LNPIN_S"), naissance: naissance.map(NaissanceDeclaree::du_jour), nir, ntt: None },
+        nom_usage: v("LNIND2_S"),
+        rue: {
+            let voie: Vec<String> = ["AHNRU_S", "CXVOI_S", "AVRUE_S"].into_iter().filter_map(v).collect();
+            (!voie.is_empty()).then(|| voie.join(" "))
+        },
+        code_postal: chiffres("AOPOS_S"),
+        commune: v("ADBDIS_S"),
+        emploi: v("CSNLC6"),
+        numero_objet: documents::aer::objet_de_la_piece(chiffres("LZOBJ").as_deref()),
+        cadre: None,
+        statut: match (cochee("CSQCG_A"), cochee("CSQCG_T")) {
+            (true, false) => Some(Statut::Artiste),
+            (false, true) => Some(Statut::Technicien),
+            (true, true) | (false, false) => None,
+        },
+        embauche: debut,
+        fin_contrat: fin,
+        en_cours: false,
+        periode,
+        heures,
+        cachets_isoles: cachets,
+        cachets_groupes: None,
+        jours,
+        brut,
+        corrige: None,
+        formulaire: Formulaire::Guso,
+        faute: (!fautes.is_empty()).then(|| fautes.join(" ; ")),
+    };
+    Some(PageAem { page, lecture: Lecture::de(a) })
+}
+
+/// UN JOUR DU FEUILLET, « 11 12 14 » : l'annee y a deux chiffres, du siecle du GUSO (cree en 1999). INFERENCE : 14 est 2014.
+fn jour_du_feuillet(chiffres: Option<String>) -> Option<Jour> {
+    let t = chiffres.filter(|t| t.is_ascii())?;
+    let entier = match t.len() {
+        6 => format!("{}20{}", &t[..4], &t[4..]),
+        _ => t,
+    };
+    Zone::lue(&entier, format::Jjmmaaaa).valeur()
+}
+
+/// UN TEXTE ECRIT UNE LETTRE PAR CASE (« D E   G E R G O V I E ») : ses lettres, sans les blancs qui les separent
+/// (« DE GERGOVIE ») ; un texte ordinaire, tel quel. Vide : rien.
+fn sans_peigne(t: &str) -> Option<String> {
+    let cs: Vec<char> = t.chars().collect();
+    let peigne = cs.len() > 2 && cs.iter().skip(1).step_by(2).all(|c| c.is_whitespace());
+    let t: String = if peigne { cs.into_iter().step_by(2).collect() } else { t.to_string() };
+    let t = t.split_whitespace().collect::<Vec<_>>().join(" ");
+    (!t.is_empty()).then_some(t)
 }
 
 fn mots_de(p: &crate::releve::PageRelevee) -> Vec<Mot> {
@@ -691,7 +847,7 @@ fn lire_page(mots: &[Mot], inconnus: &[Inconnu], page: usize) -> Option<Aem> {
         jours: None,
         brut: None,
         corrige: None,
-        aer: false,
+        formulaire: Formulaire::Aem,
         faute: None,
     };
     // Le mois : ses chiffres, imprimes case a case (« 0 4 20 2 3 ») : MM puis AAAA.
@@ -850,7 +1006,7 @@ fn lire_page(mots: &[Mot], inconnus: &[Inconnu], page: usize) -> Option<Aem> {
     }
     a.faute = match inconnu.into_inner() {
         Some(i) => Some(i),
-        // Toutes les fautes de la page, comme l'AER (`lire_aer`) : aucune n'en cache une autre.
+        // Toutes les fautes de la page, comme l'AER (`Numeros::lus`) : aucune n'en cache une autre.
         None => {
             let toutes: Vec<String> = fautes_d_identite.into_iter().chain(fautes.iter().map(|f| f.to_string())).collect();
             (!toutes.is_empty()).then(|| toutes.join(" ; "))
@@ -1111,7 +1267,7 @@ pub fn lire_sur_image(largeur: u32, mots: &[crate::bulletin_lu::MotSurImage<'_>]
         jours: None,
         brut: None,
         corrige: None,
-        aer: false,
+        formulaire: Formulaire::Aem,
         faute: None,
     };
     // L'EMPLOYEUR : le Siret, ses chiffres seuls (un mot qui n'en est pas fait un Siret illisible), et la raison sociale.

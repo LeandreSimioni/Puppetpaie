@@ -50,7 +50,7 @@ fn l_attestation_se_compare_a_la_paie_de_son_contrat() {
     assert_eq!(e.len(), 2, "{:?}", e);
 }
 
-/// LA PAGE DES DROITS LIT L'AER PAR LES CASES DE SON FORMULAIRE (`import::aem_lu::lire_aer`) : celle de FULLER, telle que
+/// LA PAGE DES DROITS LIT L'AER PAR LES CASES DE SON FORMULAIRE (`import::aem_lu::lire_un_formulaire`) : celle de FULLER, telle que
 /// France Travail l'editerait depuis la DSN de novembre (`envois::aer_fictive`), deposee dans `mes-pieces/`, entre comme
 /// une AEM lue, et sa periode compte ses deux cachets.
 #[test]
