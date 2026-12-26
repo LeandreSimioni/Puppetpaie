@@ -126,7 +126,7 @@
       "delai": {
         "heures_hors_dimanches_et_feries": {"heures": 48, "dit": "dans les quarante-huit heures, dimanches et jours fériés non compris, à compter du moment où la compagnie a connaissance de l'accident"}
       },
-      "connaissance_presumee": "le jour de l'accident (la date saisie sur l'arrêt), dès minuit : la lecture la plus exigeante. La victime doit en informer l'employeur dans la journée, ou au plus tard dans les vingt-quatre heures (R. 441-2). Saisir le jour et l'heure où la compagnie l'a su.",
+      "connaissance_presumee": "le jour de l'accident (la date saisie sur l'arrêt), dès minuit : la lecture la plus exigeante. La victime doit en informer l'employeur dans la journée, ou au plus tard dans les vingt-quatre heures. Saisir le jour et l'heure où la compagnie l'a su.",
       "ou": [
         {"code": "net-entreprises", "court": "en ligne, sur net-entreprises", "libelle": "En ligne, sur net-entreprises.fr : « DAT - Déclaration d'accident du travail ou de trajet », dans le compte entreprise (Assurance Maladie - Risques professionnels). Trois accusés de réception. L'habilitation au service n'ouvre qu'après l'inscription : s'inscrire avant d'en avoir besoin. La déclaration se saisit à l'écran : le dépôt d'un fichier (EDI « posté ») n'est accepté que d'un logiciel certifié par le CNDA de l'Assurance Maladie, et PuppetPaie ne l'est pas.", "edi": "atelier/reference/sources/accident-du-travail/cnda-essentiel-offre-edi-employeurs-20200424.txt", "texte": "atelier/reference/sources/accident-du-travail/net-entreprises-compte-entreprise-dat-20260331.txt"},
         {"code": "courrier", "court": "par courrier recommandé, cerfa 14463*03", "libelle": "Sur papier : le cerfa 14463*03 (S6200), rempli en 4 exemplaires ; 3 partent en recommandé avec accusé de réception à la CPAM de la victime, le 4e se garde 5 ans.", "texte": "atelier/reference/sources/accident-du-travail/service-public-r14587-declarer-accident-travail-20260417.txt"}
@@ -196,11 +196,11 @@
       "nait_de": "un arrêt dont le motif n'est pas couvert par la DSN (`motifs` : le deuil d'enfant) : à la place du signalement d'arrêt, que l'Assurance Maladie ne traite pas pour lui (`signalement_arret.sauf_motifs`)",
       "motifs": ["19"],
       "qui": "employeur",
-      "destinataire": "La caisse primaire d'assurance maladie du salarié : les indemnités journalières du congé de deuil (CSS L. 331-9).",
+      "destinataire": "La caisse primaire d'assurance maladie du salarié : les indemnités journalières du congé de deuil.",
       "delai": {
         "jours": {"jours": 0, "dit": "dès réception de l'avis d'arrêt de travail"}
       },
-      "connaissance_presumee": "le premier jour de l'arrêt (le lendemain du dernier jour travaillé). Le salarié prévient la compagnie vingt-quatre heures au moins avant chaque période du congé (C. trav. L. 3142-1-1) : si elle l'a su un autre jour, saisir ce jour-là.",
+      "connaissance_presumee": "le premier jour de l'arrêt (le lendemain du dernier jour travaillé). Le salarié prévient la compagnie vingt-quatre heures au moins avant chaque période du congé : si elle l'a su un autre jour, saisir ce jour-là.",
       "ou": [
         {"code": "net-entreprises-ecran", "court": "en ligne, sur net-entreprises (saisie à l'écran)", "libelle": "En ligne, sur net-entreprises.fr : le service « Att salaire IJ - Attestation de salaire pour le versement des indemnités journalières », dans le compte entreprise (rubrique « Vos salariés »), par saisie du formulaire à l'écran. L'habilitation au service vient après l'inscription : s'inscrire avant d'en avoir besoin.", "texte": "atelier/reference/sources/accident-du-travail/net-entreprises-compte-entreprise-dat-20260331.txt"},
         {"code": "net-entreprises-edi", "court": "sur net-entreprises, par fichier EDI", "libelle": "Sur net-entreprises.fr, par dépôt d'un fichier structuré issu d'un logiciel de paie certifié (EDI). Ce logiciel n'écrit pas ce fichier.", "texte": "atelier/reference/sources/accident-du-travail/net-entreprises-compte-entreprise-dat-20260331.txt"}
@@ -208,7 +208,7 @@
       "a_avoir": [
         "les paies de la période de référence : pour chacune, la période, le nombre de journées et d'heures de travail, le montant et la date de paiement, et la retenue faite au titre des assurances sociales (les bulletins)",
         "le numéro sous lequel la compagnie verse ses cotisations de sécurité sociale (son SIRET), et l'organisme qui les reçoit (l'Urssaf)",
-        "les dates du congé de deuil (il peut se prendre en deux périodes d'au moins une journée, dans l'année du décès), et si la compagnie maintient le salaire : elle est alors subrogée de plein droit dans les indemnités journalières (L. 331-9)"
+        "les dates du congé de deuil (il peut se prendre en deux périodes d'au moins une journée, dans l'année du décès), et si la compagnie maintient le salaire : elle est alors subrogée de plein droit dans les indemnités journalières"
       ],
       "note": "Source de `a_avoir` : CSS R. 323-10 (`atelier/reference/sources/code-de-la-securite-sociale/xml/R323-10.xml`) pour ce que l'attestation porte ; C. trav. L. 3142-1-1 et D. 3142-1-1 (`atelier/reference/sources/code-du-travail/xml/`) pour les périodes ; CSS L. 331-9 pour la subrogation.",
       "exceptions": [

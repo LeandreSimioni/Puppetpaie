@@ -4,7 +4,7 @@
   "use strict";
   const un = (id) => document.getElementById(id);
   const simple = (s) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’\u00a0]/g, " ");
-  const questions = [...document.querySelectorAll("#liste details")].map((d) => ({ d, texte: simple(d.textContent + " " + d.dataset.mots) }));
+  const questions = [...document.querySelectorAll("#liste > details")].map((d) => ({ d, texte: simple(d.textContent + " " + d.dataset.mots) }));
 
   un("recherche").hidden = false;
   un("chercher").addEventListener("input", (e) => {

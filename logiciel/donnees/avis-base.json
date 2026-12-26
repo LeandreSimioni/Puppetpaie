@@ -2932,6 +2932,19 @@
    "citation": "Les corrections seront valorisées mois civil par mois civil."
   }
  },
+ "cdd_rompu_avant_terme": {
+  "quoi": "Ce que doit l'employeur qui rompt un CDD avant son terme.",
+  "source": {
+   "fichier": "atelier/reference/sources/code-du-travail/xml/L1243-4.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "travail",
+    "article": "L1243-4",
+    "id": "LEGIARTI000024026880"
+   },
+   "citation": "La rupture anticipée du contrat de travail à durée déterminée qui intervient à l'initiative de l'employeur, en dehors des cas de faute grave, de force majeure ou d'inaptitude constatée par le médecin du travail, ouvre droit pour le salarié à des dommages et intérêts d'un montant au moins égal aux rémunérations qu'il aurait perçues jusqu'au terme du contrat"
+  }
+ },
  "registre_des_stagiaires": {
   "quoi": "Ce que le registre dit d'un stagiaire.",
   "source": {

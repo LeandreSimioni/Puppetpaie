@@ -891,6 +891,8 @@ pub struct TextesDesAvis {
     pub embauche_avancee: TexteDAvis,
     /// Une correction se déclare mois civil par mois civil.
     pub correction_mois_par_mois: TexteDAvis,
+    /// Ce que doit l'employeur qui rompt un CDD avant son terme.
+    pub cdd_rompu_avant_terme: TexteDAvis,
     /// Ce que le registre dit d'un stagiaire.
     pub registre_des_stagiaires: TexteDAvis,
     /// La CASC-SVP se calcule dans la limite du plafond.

@@ -171,7 +171,7 @@ fn assiette_csg(brut: Montant, plafond: Montant, annee: socle::mois::Annee) -> R
     };
     let Some(pile) = livre else {
         return Err(refus!(
-            "pas de barème livré pour {} (logiciel/donnees/bareme.json), ni de texte déposé qui dise pour cette année l'abattement de la CSG et sa limite (CSS L. 136-2, I, en vigueur depuis le 16/12/2020)",
+            "pas de barème livré pour {} (logiciel/donnees/bareme.json), ni de texte déposé qui dise pour cette année l'abattement de la CSG et sa limite",
             annee
         ));
     };

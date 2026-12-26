@@ -234,7 +234,6 @@ forme! {
     /// Un code du bloc 52 que les controles CCH-21 a CCH-29 lient a des motifs de rupture.
     pub struct CodeDIndemnite {
         pub libelle: String,
-        pub controle: String,
         pub motifs: Vec<MotifDeRupture>,
     }
 }

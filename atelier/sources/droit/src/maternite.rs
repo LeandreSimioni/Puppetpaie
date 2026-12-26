@@ -252,8 +252,10 @@ pub fn mois_du_gain(debut: &Jour) -> R<Periode> {
 
 /// LES TEXTES DU DIVISEUR DU GAIN : ceux qui en retirent les jours payes par France Travail, pour la maladie comme pour la
 /// maternite.
-pub fn textes_du_diviseur() -> R<Vec<crate::source::TexteALire>> {
-    Ok(crate::source::articles_a_lire(maternite()?.diviseur.source.iter().flat_map(Fondement::sources)))
+pub fn texte_du_diviseur() -> R<crate::avis::Selon> {
+    let t = maternite()?;
+    let fichier = const { socle::fichiers::CheminRelatif::du_moteur("maternite-intermittents.json") };
+    Ok(crate::avis::texte_de(&t.diviseur.source, &fichier, "diviseur")?.into())
 }
 
 /// LES TEXTES DE L'OUVERTURE DU DROIT, que la maladie et la maternite partagent.
@@ -262,11 +264,11 @@ pub(crate) fn textes_de_l_ouverture(t: &Maternite) -> impl Iterator<Item = &crat
 }
 
 /// LES TEXTES DU CALCUL D'UNE INDEMNITE DE MATERNITE, dans son ordre.
-pub fn textes() -> R<Vec<crate::source::TexteALire>> {
+pub fn textes() -> R<Vec<crate::source::PassageALire>> {
     let t = maternite()?;
     let net = &crate::permanents::regles()?.indemnites_journalieres.principe_accident.taux_forfaitaire;
     let du_montant = [&t.gain.source, &net.source, &t.diviseur.source, &t.maximum.source, &t.minimum.source, &t.duree.source];
-    Ok(crate::source::articles_a_lire(textes_de_l_ouverture(&t).chain(du_montant.into_iter().flatten().flat_map(Fondement::sources))))
+    Ok(crate::source::passages_a_lire(textes_de_l_ouverture(&t).chain(du_montant.into_iter().flatten().flat_map(Fondement::sources))))
 }
 
 /// Les mois civils `n` qui precedent le mois du jour `debut`, en une periode.

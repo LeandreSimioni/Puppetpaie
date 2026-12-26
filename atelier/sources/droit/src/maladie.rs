@@ -118,11 +118,11 @@ pub fn est_une_maladie(n: NatureDeLaPeriode) -> bool {
 }
 
 /// LES TEXTES DU CALCUL : les sources des donnees qu'il lit, l'ouverture, le montant, les jours.
-pub fn textes() -> R<Vec<crate::source::TexteALire>> {
+pub fn textes() -> R<Vec<crate::source::PassageALire>> {
     let (o, t) = (crate::maternite::maternite()?, maladie()?);
     let regles = crate::permanents::regles()?;
     let du_montant = [&regles.indemnites_journalieres.principe.source, &t.sans_la_longue.source, &t.au_plus.source];
-    Ok(crate::source::articles_a_lire(crate::maternite::textes_de_l_ouverture(&o).chain(du_montant.into_iter().flatten().flat_map(Fondement::sources))))
+    Ok(crate::source::passages_a_lire(crate::maternite::textes_de_l_ouverture(&o).chain(du_montant.into_iter().flatten().flat_map(Fondement::sources))))
 }
 
 /// L'INDEMNITE DE MALADIE de l'arret `arret`, depuis les paies `paies` de la personne, ses periodes indemnisees `periodes`

@@ -278,7 +278,7 @@ lisent au-dessus du type, dans le code.
 | ce qui arrive à un article de loi relevé : il change, se corrige, s'abroge | `SortDUnArticle` | `atelier/src/releve/codes/sonnerie.rs` |
 | comment un texte cité se surveille : relu en ligne, à relire, figé, suivi avec la loi ou la convention | `Suivi` | `atelier/src/veille.rs` |
 | phrase d'un texte déposé, et la valeur qu'elle fonde | `Citee` | `atelier/src/veille.rs` |
-| ce qui fonde les réponses d'une page du site écrite à la main | `TextesDUnePage`, `TextesDUneQuestion` | `atelier/src/veille.rs` |
+| ce qui fonde les blocs des pages du site écrites à la main, et une page avec ses textes posés | `TextesDesPages`, `TextesDUnBloc`, `PageDuSite` | `atelier/src/veille.rs` |
 | trou dans les livraisons de LEGI | `TrouAvantLesServies` | `atelier/src/releve/codes.rs` |
 | état d'un texte de la DILA | `EtatDuTexteDila` | `droit/src/dila.rs` |
 | type d'une capture | `TypeDeCapture` | `compagnie/src/problemes.rs` |
@@ -475,6 +475,17 @@ lisent au-dessus du type, dans le code.
 | titre d'une colonne du détail des jours | `routes::mois::TeteDuDetail` | `routes/src/mois.rs` |
 | d'où vient une rubrique, sous le « i » de sa ligne | `routes::ouverture::DOuVientLaRubrique` | `routes/src/ouverture.rs` |
 | ce qu'une compagnie lit du fondement d'une valeur | `droit::source::PassagesLus` | `droit/src/source.rs` |
+| où un texte se lit : sa page en ligne, ou notre copie | `droit::page_du_texte::OuLire` | `droit/src/page_du_texte.rs` |
+| avis : une phrase courte, et le texte qui la fonde | `droit::avis::Avis`, `PhraseCourte` | `droit/src/avis.rs` |
+| ce qu'ouvre le « i » d'un avis : le détail, les mots du texte et son lien | `Selon`, `Detail`, `CeQueDitLeI` | `droit/src/avis.rs` |
+| pourquoi une chose ne se fait pas, avec son texte | `droit::avis::Raison` | `droit/src/avis.rs` |
+| les textes que seuls citent les avis et les refus | `TextesDesAvis`, `TexteDAvis` | `droit/src/avis.rs` |
+| lien montré à côté d'une phrase | `socle::ecran::LienRendu` | `socle/src/ecran.rs` |
+| le texte qui fonde un refus | `socle::echec::TexteDuRefus` | `socle/src/echec.rs` |
+| faute d'une case saisie, avec son texte s'il y en a un | `declarations::champs::Faute` | `declarations/src/champs.rs` |
+| d'où viennent les chiffres d'un état exporté | `SourcesDeLEtat` | `documents/src/tableaux_export.rs` |
+| ce que l'État rembourse d'une heure d'activité partielle ; la CSG de son indemnité | `RemboursementDeLEtat`, `CsgDUnRevenuDeRemplacement` | `droit/src/forme_bareme.rs` |
+| ce qu'une convention demande au moins pour la santé d'un salarié | `MinimumDeSante` | `droit/src/bareme/prevoyance.rs` |
 | une aide et sa référence, sous un « i » | `engagement::ligne::AideCitee` | `engagement/src/ligne.rs` |
 | l'aide d'une ligne, sous son « i » | `engagement::ligne::Aide` | `engagement/src/ligne.rs` |
 | aide d'une ligne d'une carte, à son rang | `routes::mois::AideDeLigne` | `routes/src/mois.rs` |
@@ -629,7 +640,6 @@ lisent au-dessus du type, dans le code.
 | clé gardée d'une carte ou d'une ligne | aucun type | `engagement/src/saisie.rs`, `engagement/src/ligne.rs` |
 | clé portée d'une carte | aucun type | `engagement/src/saisie.rs` |
 | saisie d'un engagement telle qu'une installation l'a écrite | `SaisieEcrite` | `engagement/src/stock.rs` |
-| avis de la paie | `engagement::Avis` | `engagement/src/lib.rs` |
 | avenant d'un engagement | `engagement::stock::Avenant` | `engagement/src/stock.rs` |
 | dernier jour engagé d'un spectacle | `engagement::stock::DernierJourEngage` | `engagement/src/stock.rs` |
 | stock des engagements d'une compagnie | `engagement::stock::Stock` | `engagement/src/stock.rs` |
@@ -899,7 +909,8 @@ lisent au-dessus du type, dans le code.
 | ce que la convention doit à un salarié en déplacement, et un frais qu'elle met à la charge de l'employeur sans tarif | `EnDeplacement`, `FraisSansTarif` | `droit/src/minima.rs` |
 | ce qu'un texte fixe à tout un personnel sans nommer ses métiers | `RubriqueDUnPersonnel` | `droit/src/minima.rs` |
 | ce qu'un texte fixe à tout un personnel dont est le métier, dans l'aide d'une ligne | `ReglesDuPersonnel` | `routes/src/convention_du_metier.rs` |
-| un texte à lire, tel qu'on le montre | `TexteALire`, `TexteDesFrais` | `droit/src/source.rs`, `engagement/src/lib.rs` |
+| un texte à lire, tel qu'on le montre | `TexteALire` | `droit/src/source.rs` |
+| un passage à lire sous un calcul : ses mots et son lien | `PassageALire` | `droit/src/source.rs` |
 | personnel qu'un texte vise en entier | `Personnel` | `droit/src/minima.rs` |
 | à qui un texte fixe ce qu'il fixe à tout un personnel | `APersonnel` | `droit/src/minima.rs` |
 | les personnels qu'un texte nomme, un au moins, chacun une fois | `PersonnelsNommes` | `droit/src/minima.rs` |

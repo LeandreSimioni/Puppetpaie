@@ -1349,16 +1349,15 @@ pub struct RecoursOffert {
     pub personne_remplacee: Option<bool>,
 }
 
-/// UN MOTIF DE RUPTURE (S21.G00.62.002) que la CCH-11 autorise pour la nature, et ce qu'il ouvre (`dit`, sa `source`).
+/// UN MOTIF DE RUPTURE (S21.G00.62.002) que la CCH-11 autorise pour la nature.
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct RuptureOfferte {
     pub code: MotifDeRupture,
     pub libelle: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub dit: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub source: Option<String>,
+    /// D'ou il vient (`contrats-base.json`, une note de l'atelier).
+    #[serde(rename = "source", skip_serializing)]
+    _source: Option<String>,
     /// La nature ne l'admet que tant que dure l'apprentissage par lequel son contrat commence (un CDI : 036, 037 et 084) : il
     /// est alors « régi par le présent titre » (C. trav. L. 6222-7), dont L. 6222-18 dit la rupture. La norme les admet aussi sous
     /// le dispositif 61 ; aucun texte depose ne donne a la professionnalisation d'un CDI une rupture a elle : elle finit comme

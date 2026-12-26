@@ -4868,10 +4868,10 @@ fn carte_lue(
     Ok((cases, choix))
 }
 
-/// LES MOTIFS DE RUPTURE QU'UNE CARTE DE NATURE `nat` OFFRE (`ListeLongue::MotifsDeRupture`), chacun avec ce qu'il dit une
-/// fois choisi ; `en_apprentissage` : le contrat est rompu pendant l'apprentissage par lequel il commence.
+/// LES MOTIFS DE RUPTURE QU'UNE CARTE DE NATURE `nat` OFFRE (`ListeLongue::MotifsDeRupture`) ;
+/// `en_apprentissage` : le contrat est rompu pendant l'apprentissage par lequel il commence.
 pub(crate) fn motifs_de_rupture(nat: &droit::natures::Nature, en_apprentissage: bool) -> Vec<crate::ouverture::Choix> {
-    nat.motifs_rupture(en_apprentissage).into_iter().map(|m| crate::ouverture::Choix::de(m.code, &m.libelle).disant(m.dit.clone())).collect()
+    nat.motifs_rupture(en_apprentissage).into_iter().map(|m| crate::ouverture::Choix::de(m.code, &m.libelle)).collect()
 }
 
 /// Le salarie d'une paie a l'ecran : sa cle ; son nom et son prenom (celui d'usage s'il en a un), pour les phrases du

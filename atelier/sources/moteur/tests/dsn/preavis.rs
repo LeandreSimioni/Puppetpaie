@@ -11,7 +11,8 @@ fn le_code_032_n_accompagne_qu_une_inaptitude() {
     assert_eq!(droit::permanents::code_52_permis(Some(droit::type_de_prime::TypeDePrime::PreavisPourInaptitude),Some(MotifDeRupture::InaptitudeProfessionnelle)).unwrap(), None);
     assert_eq!(droit::permanents::code_52_permis(Some(droit::type_de_prime::TypeDePrime::PreavisPourInaptitude),Some(MotifDeRupture::InaptitudeDuCdd)).unwrap(), None);
     let refus = droit::permanents::code_52_permis(Some(droit::type_de_prime::TypeDePrime::PreavisPourInaptitude),Some(MotifDeRupture::LicenciementAutreMotif)).unwrap().expect("032 avec 020");
-    assert!(refus.contains("CCH-29") && refus.contains("092"), "{}", refus);
+    let selon = refus.selon();
+    assert!(selon.mots().contains("092") && selon.ecrits().iter().any(|l| l.contains("CCH-29")), "{:?}", refus);
 }
 
 /// LA RUPTURE DE L'APPRENTISSAGE PAR LEQUEL COMMENCE UN CDI N'EST PAS UN LICENCIEMENT : elle a ses propres motifs (cahier
@@ -27,7 +28,7 @@ fn rompre_l_apprentissage_d_un_cdi_n_est_pas_un_licenciement() {
         assert!(offert(true) && !offert(false), "{:?}", motif);
         assert!(cdi.rompt_l_apprentissage(motif), "{:?}", motif);
     }
-    assert!(droit::permanents::regle_du_preavis(Some(MotifDeRupture::RuptureAnticipeeParLeSalarie), false).unwrap().is_some_and(|t| t.contains("L6222-18")));
+    assert!(droit::permanents::regle_du_preavis(Some(MotifDeRupture::RuptureAnticipeeParLeSalarie), false).unwrap().is_some_and(|t| t.selon().ecrits().iter().any(|l| l.contains("6222-18"))));
     assert!(droit::permanents::sans_preavis(Some(MotifDeRupture::CommunAccord)).unwrap());
     assert!(!cdi.rompt_l_apprentissage(MotifDeRupture::LicenciementAutreMotif));
 }

@@ -245,6 +245,8 @@ pub static TEXTES: &[Texte] = &[
             Domaine { cle: "activite_partielle", titre: "L'activite partielle", numeros: &["L5122-1", "L5122-2", "L5122-4", "L5122-5", "R5122-1", "R5122-11", "R5122-18", "R5122-19", "D5122-13", "D5122-15"] },
             Domaine { cle: "remuneration_mensuelle_minimale", titre: "La remuneration mensuelle minimale", numeros: &["L3232-1", "L3232-3", "L3232-5"] },
             Domaine { cle: "recouvrement_du_chomage", titre: "L'usage du CDD, et qui recouvre le chomage des intermittents", numeros: &["D1242-1", "L5427-1"] },
+            // CE QUE CITENT LES AVIS, LES REFUS ET LES PAGES DU SITE (`avis-base.json`, `atelier/site/textes.json`).
+            Domaine { cle: "avis", titre: "Ce que citent les avis et les pages du site", numeros: &["R5122-2", "L6222-7", "L6222-18", "D6222-32", "D5212-5", "D5212-2", "D5212-21", "L5212-4", "L5212-5", "L5212-9", "L3141-12", "L3141-13", "L3141-19-1", "L1221-3", "L3121-21", "L3121-23", "L3121-24", "R1234-9", "L3231-2", "L6325-11", "L6325-5", "D1221-23-1", "L1234-11", "L1231-1", "L1242-3", "R5122-26", "R7122-2", "R7122-3", "D7122-1", "L2261-2", "L4622-1", "D6224-1", "D6325-1"] },
         ],
     },
     // ------------------------------------------------------------------
@@ -404,6 +406,8 @@ pub static TEXTES: &[Texte] = &[
             // R331-5 sont plus haut ; le plafond de L241-3 aussi), la duree du conge (L331-3 a L331-5, R331-6, R331-7).
             // `droit::maternite`, la route `droits-des-pieces`.
             Domaine { cle: "maternite_intermittents", titre: "L'indemnite de maternite d'une intermittente : l'ouverture, le gain journalier, la duree", numeros: &["L161-8", "L311-5", "L313-1", "L331-3", "L331-4", "L331-5", "R161-3", "R311-1", "R313-1", "R313-3", "R313-4", "R313-5", "R313-6", "R313-7", "R313-8", "R313-9", "R323-7", "R323-8", "R331-6", "R331-7"] },
+            // CE QUE CITENT LES AVIS, LES REFUS ET LES PAGES DU SITE (`avis-base.json`, `atelier/site/textes.json`).
+            Domaine { cle: "avis", titre: "Ce que citent les avis et les pages du site", numeros: &["L323-6", "L243-1", "L921-1"] },
         ],
     },
     // ------------------------------------------------------------------
@@ -642,6 +646,8 @@ pub static TEXTES: &[Texte] = &[
             // CDD, et le motif 083 de S21.G00.62.002 (`contrats-base.json`, `routes::ouverture`) ; l'impossibilite
             // d'executer qui en resulte (1351, 1351-1).
             Domaine { cle: "force_majeure", titre: "La force majeure et l'impossibilite d'executer", numeros: &["1218", "1351", "1351-1"] },
+            // CE QUE CITENT LES AVIS, LES REFUS ET LES PAGES DU SITE (`avis-base.json`, `atelier/site/textes.json`).
+            Domaine { cle: "avis", titre: "Ce que citent les avis et les pages du site", numeros: &["1302"] },
         ],
     },
     // ------------------------------------------------------------------
@@ -662,6 +668,10 @@ pub static TEXTES: &[Texte] = &[
         nom: "Code de l'education",
         dossier: "code-de-l-education",
         titre: "Code de l'education -- ce que la paie lit",
-        domaines: &[Domaine { cle: "stages", titre: "La gratification et la duree d'un stage", numeros: &["L124-5", "L124-6"] }],
+        domaines: &[
+            Domaine { cle: "stages", titre: "La gratification et la duree d'un stage", numeros: &["L124-5", "L124-6"] },
+            // CE QUE CITENT LES AVIS, LES REFUS ET LES PAGES DU SITE (`avis-base.json`, `atelier/site/textes.json`).
+            Domaine { cle: "avis", titre: "Ce que citent les avis et les pages du site", numeros: &["D124-6", "D124-9", "L124-1", "D124-4"] },
+        ],
     },
 ];

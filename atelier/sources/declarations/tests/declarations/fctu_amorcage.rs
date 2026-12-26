@@ -7,7 +7,7 @@ use declarations::fctu::{self, Echec};
 fn cch_14_la_base_31_est_interdite() {
     let faux = "S21.G00.78.001,'23'\r\nS21.G00.78.001,'31'\r\n";
     match fctu::verifier_controles_07(faux) {
-        Err(Echec::Impossible(m)) => assert!(m.phrase.starts_with("CCH-14 : la valeur « 31 »"), "{}", m.phrase),
+        Err(Echec::Impossible(m)) => assert!(m.phrase.contains("(code 31)") && m.selon.is_some(), "{}", m.phrase),
         r => panic!("une base 31 est passee : {:?}", r),
     }
 }
@@ -16,7 +16,7 @@ fn cch_14_la_base_31_est_interdite() {
 fn cch_15_il_faut_les_trois_blocs_51() {
     let faux = "S21.G00.50.001,'31012026'\nS21.G00.51.011,'001'\nS21.G00.51.011,'002'\n";
     match fctu::verifier_controles_07(faux) {
-        Err(Echec::Impossible(m)) => assert!(m.phrase.starts_with("CCH-15") && m.phrase.contains("Manque : 010."), "{}", m.phrase),
+        Err(Echec::Impossible(m)) => assert!(m.phrase.contains("Manque : 010.") && m.selon.is_some(), "{}", m.phrase),
         r => panic!("un FCTU sans salaire de base est passe : {:?}", r),
     }
     let moins = "S21.G00.50.001,'31012026'\nS21.G00.51.011,'001'\n";

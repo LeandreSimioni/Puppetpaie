@@ -3269,7 +3269,7 @@ fn annexe_de_la_paie(statut: Option<(droit::fiche::Statut, &str)>, cachets: Opti
     match statut {
         Some((Statut::Artiste, piece)) => Some((AnnexeChomage::X, format!("{} dit artiste", piece))),
         Some((Statut::Technicien, piece)) => Some((AnnexeChomage::Viii, format!("{} dit technicien", piece))),
-        None if cachets.is_some_and(|c| !c.est_nul()) => Some((AnnexeChomage::X, "elle compte des cachets, que seul un artiste reçoit (annexe 10, art. 3)".to_string())),
+        None if cachets.is_some_and(|c| !c.est_nul()) => Some((AnnexeChomage::X, "elle compte des cachets, que seul un artiste reçoit".to_string())),
         None => None,
     }
 }
@@ -4042,17 +4042,17 @@ struct AvanceDuChomage {
     debuts_dit: Vec<String>,
 }
 
-/// LES TEXTES D'UN CALCUL, sous lui : leur nom, et chaque article, qui s'ouvre sur Legifrance (Léandre, 26/12/2026 : « les
-/// références en direct »).
+/// LES TEXTES D'UN CALCUL, sous lui, replies : les mots de chacun, et son lien (Léandre, 26/12/2026 : « avec les mots du
+/// texte et avec un lien »).
 #[derive(Debug, Serialize)]
 struct TextesDuCalcul {
     libelle: &'static str,
-    lire: Vec<droit::source::TexteALire>,
+    lire: Vec<droit::source::PassageALire>,
 }
 
 impl TextesDuCalcul {
-    fn nouveau(lire: Vec<droit::source::TexteALire>) -> TextesDuCalcul {
-        TextesDuCalcul { libelle: "Textes :", lire }
+    fn nouveau(lire: Vec<droit::source::PassageALire>) -> TextesDuCalcul {
+        TextesDuCalcul { libelle: "Textes", lire }
     }
 }
 
@@ -4195,7 +4195,8 @@ fn case_france_travail(ecartees: &Ecartees) -> R<crate::fiches::CaseDeLaFiche<&'
     );
     let cle_jft = cle!(ChargeDroitsDesPieces, jours_france_travail);
     let valeur = c.jours_france_travail.map(|j| ValeurDeCase::texte(socle::texte::virgule(j)));
-    Ok(case_simple(cle_jft, valeur)?.aidant(aide).lisant(droit::maternite::textes_du_diviseur()?).disant(ecartees.sous(cle_jft)))
+    let texte = droit::maternite::texte_du_diviseur()?;
+    Ok(case_simple(cle_jft, valeur)?.aidant(format!("{}\n{}", aide, texte.mots())).lisant(texte.liens()).disant(ecartees.sous(cle_jft)))
 }
 
 /// CE QUE LA REPONSE DIT D'UNE INDEMNITE : le droit (`Ok` : le montant par jour, quand il se compte, et les jours ; `Err` :
@@ -4205,7 +4206,7 @@ struct IndemniteDite {
     sous: Vec<String>,
     attend: Vec<String>,
     calcul: Vec<String>,
-    textes: Vec<droit::source::TexteALire>,
+    textes: Vec<droit::source::PassageALire>,
 }
 
 /// L'INDEMNITE DE LA PERSONNE `nom`, DANS LA REPONSE : celle de l'arret ou du conge `prise` (`arret_pris`), depuis ses paies
@@ -4443,8 +4444,8 @@ impl AnnexesDesPaies {
     /// Celle qui s'applique, et pourquoi.
     fn pourquoi(&self) -> String {
         match self.appliquee() {
-            AnnexeAppliquee::Une(a) => format!("C'est l'{} qui s'applique, celle qui a le plus d'heures (annexes VIII et X, art. 65 §9).", annexe_en_petit(a)),
-            AnnexeAppliquee::Egales => "Les deux annexes ont autant d'heures : le texte applique celle « ayant permis de constater l'affiliation la plus importante » (annexes VIII et X, art. 65 §9) et ne dit rien d'une égalité ; l'allocation ne s'estime pas.".to_string(),
+            AnnexeAppliquee::Une(a) => format!("C'est l'{} qui s'applique, celle qui a le plus d'heures.", annexe_en_petit(a)),
+            AnnexeAppliquee::Egales => "Les deux annexes ont autant d'heures : le texte applique celle « ayant permis de constater l'affiliation la plus importante » et ne dit rien d'une égalité ; l'allocation ne s'estime pas.".to_string(),
         }
     }
 }
@@ -5520,6 +5521,7 @@ fn chomage_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>
         calcul.extend(e.resume.iter().cloned());
     }
     calcul.extend(notes);
+    let estimee_dite = estimation.is_some();
     let details = DetailsDits {
         precisions,
         annexes: annexes.dites(),
@@ -5530,7 +5532,11 @@ fn chomage_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>
         estimation,
     };
     let chomage = AvanceDuChomage { visee_offerte: details.estimation.is_some(), visee: visee.as_ref().map(|v| v.reponse.clone()), annee, cout, embauches, demande, debuts_dit };
-    let i = ExplicationDite { dit: calcul, textes: Some(TextesDuCalcul::nouveau(t.textes.clone())), details: Some(Box::new(details)) };
+    let annexe_dite = match appliquee {
+        AnnexeAppliquee::Une(a) => Some(a),
+        AnnexeAppliquee::Egales => None,
+    };
+    let i = ExplicationDite { dit: calcul, textes: Some(TextesDuCalcul::nouveau(t.passages(annexe_dite, estimee_dite))), details: Some(Box::new(details)) };
     let compte = |d: &Declare| a_partir.position.engagements.contains(d);
     let rendues = paies.rendues(attestees, nir, ecartees, (Some(debut_compte), None), compte, regarde, c.allocation_visee.zip(par_paie), periodes_dit, Some(chomage))?;
     Ok((ReponseDite { i: Some(i), ..reponse }, rendues))
@@ -5711,7 +5717,7 @@ fn estimer(
     // les heures (art. 11 §2) : la partie A le prend a la place du salaire de reference.
     let annuel = droit::allocation::SalaireAnnuel::de(p.periode.duree(), p.jours_du_salaire_annuel());
     precisions.push(format!(
-        "Estimation : l'allocation par jour se dit après la participation retraite de {} (art. 19), avant la CSG et la CRDS, qui se prennent ensuite ; l'année de chômage compte en plus le délai d'attente et les franchises.",
+        "Estimation : l'allocation par jour se dit après la participation retraite de {}, avant la CSG et la CRDS, qui se prennent ensuite ; l'année de chômage compte en plus le délai d'attente et les franchises.",
         taux_dit(t.participation.taux)
     ));
     // D'ou vient le plafond de chaque paie, avec le debut de son contrat quand la charge le dit (`debuts`).
@@ -5732,7 +5738,7 @@ fn estimer(
         if let SourceDuPlafond::DuContrat { contrat: None, paie } = &s {
             if *paie == Periode::du_mois(paie.debut().mois_civil()) {
                 notes.push(format!(
-                    "Sans plafond imprimé, {} paie le mois entier : sa limite (art. 11 §3) se calcule sur le plafond du mois, peut-être plus haut que celui de son emploi ; l'estimation peut être trop haute.",
+                    "Sans plafond imprimé, {} paie le mois entier : sa limite se calcule sur le plafond du mois, peut-être plus haut que celui de son emploi ; l'estimation peut être trop haute.",
                     x.en_mots()
                 ));
             }
@@ -5811,7 +5817,7 @@ fn estimer(
             (false, false) => (format!("{} cachets et {} h dépassent les limites du mois", dit(m.cachets_au_dela()), dit(heures.au_centieme())), "ces cachets et de ces heures"),
         };
         notes.push(format!(
-            "En {}, {} : la paie de {} (environ {} sur {}, au prorata des heures) compte encore dans votre salaire de référence. France Travail l'enlève (art. 12 § 2) : votre allocation peut être plus basse que cette estimation.",
+            "En {}, {} : la paie de {} (environ {} sur {}, au prorata des heures) compte encore dans votre salaire de référence. France Travail l'enlève : votre allocation peut être plus basse que cette estimation.",
             m.mois.libelle(socle::mois::Graphie::Accentuee),
             quoi,
             de_ces,
@@ -5828,7 +5834,7 @@ fn estimer(
         Some(Borne::Plafond) => format!(" ; le calcul donne {}, le plafond est de {}", euros(e.calculee), euros(e.plafond)),
         None => String::new(),
     };
-    let limitee = if sr < total { format!(" ; les paies ne comptent qu'à quatre fois leur plafond (art. 11 §3) : {} de salaire, {} retenus", euros(total), euros(sr)) } else { String::new() };
+    let limitee = if sr < total { format!(" ; les paies ne comptent qu'à quatre fois leur plafond : {} de salaire, {} retenus", euros(total), euros(sr)) } else { String::new() };
     precisions.push(format!(
         "{} : A {} pour {} de salaire {}de référence, B {} pour {} h, C {}{}{}.",
         annexe_dite(annexe),
@@ -5968,18 +5974,18 @@ fn viser(
     // salaire, le plafond se dit tel quel, et sa base avec lui.
     let arret = match (au_plus, pour_le_plafond) {
         (Some(m), Some(s)) if m < s => format!(
-            "Ce qui arrête la hausse, c'est la limite des paies (art. 11 §3) : chacune ne compte qu'à quatre fois son plafond, soit au plus {} de salaire de référence et {} par jour, avant le plafond de {} par jour (art. 16).",
+            "Ce qui arrête la hausse, c'est la limite des paies : chacune ne compte qu'à quatre fois son plafond, soit au plus {} de salaire de référence et {} par jour, avant le plafond de {} par jour.",
             euros(m),
             euros(apres_de(m)?),
             euros(apres_de(s)?)
         ),
-        (_, Some(s)) => format!("Au-delà de {} par jour, le plafond (art. 16), l'allocation ne monte plus : il y faut {} de salaire de référence.", euros(apres_de(s)?), euros(s)),
+        (_, Some(s)) => format!("Au-delà de {} par jour, le plafond, l'allocation ne monte plus : il y faut {} de salaire de référence.", euros(apres_de(s)?), euros(s)),
         (Some(m), None) => format!(
-            "Les paies ne comptent qu'à quatre fois leur plafond (art. 11 §3) : au plus {} de salaire de référence, soit {} par jour.",
+            "Les paies ne comptent qu'à quatre fois leur plafond : au plus {} de salaire de référence, soit {} par jour.",
             euros(m),
             euros(apres_de(m)?)
         ),
-        (None, None) => format!("Le plafond de l'allocation est de {} par jour avant la participation retraite (art. 16).", euros(plafond)),
+        (None, None) => format!("Le plafond de l'allocation est de {} par jour avant la participation retraite.", euros(plafond)),
     };
     let vide = |reponse: String| ViseeCalculee { reponse, arret: arret.clone(), par_paie: BTreeMap::new() };
     // L'allocation brute qui donne `v` apres la participation retraite : la participation depend du salaire qui y mene,
@@ -6015,7 +6021,7 @@ fn viser(
     let Some(k) = droit::allocation::facteur_vise(bruts, cible) else {
         return Ok(match au_plus {
             Some(m) if m < cible => vide(format!(
-                "Il faudrait {} de salaire de référence ; la limite des paies (art. 11 §3) l'arrête à {}, soit {} par jour.",
+                "Il faudrait {} de salaire de référence ; la limite des paies l'arrête à {}, soit {} par jour.",
                 euros(cible),
                 euros(m),
                 euros(apres_de(m)?)
@@ -6407,7 +6413,7 @@ fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>
         total: ("Jours payés".to_string(), jours_dits(sans.jours_payes)),
     };
     precisions.push(format!(
-        "Participation retraite : {} par jour, {} de votre salaire journalier moyen de {}, sans faire descendre l'allocation sous {} (art. 19).",
+        "Participation retraite : {} par jour, {} de votre salaire journalier moyen de {}, sans faire descendre l'allocation sous {}.",
         euros(jour.participation),
         taux_dit(t.participation.taux),
         euros(jour.salaire_journalier_moyen),
@@ -6473,10 +6479,9 @@ fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>
     // artiste ; une journee pour un technicien, qui n'a pas de cachets.
     let huit = Heures::fixes(8);
     let mut regle_du_jour = format!(
-        "Le chômage se compte en heures : toutes celles du mois, cachets et répétitions ensemble ; {} heures font un jour de travail, et chaque jour de travail fait {} jour de chômage en moins le même mois (annexe {}, art. 30). À {} jours de travail dans le mois, rien n'est versé.",
+        "Le chômage se compte en heures : toutes celles du mois, cachets et répétitions ensemble ; {} heures font un jour de travail, et chaque jour de travail fait {} jour de chômage en moins le même mois. À {} jours de travail dans le mois, rien n'est versé.",
         socle::texte::virgule(a.heures_par_jour),
         socle::texte::virgule(a.coefficient),
-        annexe.numero(),
         jours_dits(a.jours_sans_allocation)
     );
     // Le salaire de chaque exemple : la moyenne de la personne, lue sur ses paies (Léandre, 28/11/2026 : « Pour un jour
@@ -6565,12 +6570,12 @@ fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>
                 // Le plafond qui ne joue pas se precise ; celui qui ramene le chomage se dit.
                 let (ou, phrase) = match plafonnes.is_empty() {
                     true => (&mut precisions, format!(
-                        "Le plafond du cumul : le salaire brut et le chômage d'un mois ne dépassent pas {} ({} fois le plafond mensuel de la Sécurité sociale, art. 30) ; il ne joue pas ici.",
+                        "Le plafond du cumul : le salaire brut et le chômage d'un mois ne dépassent pas {} ({} fois le plafond mensuel de la Sécurité sociale) ; il ne joue pas ici.",
                         euros(p),
                         socle::texte::virgule(ar.plafond_du_cumul)
                     )),
                     false => (&mut notes, format!(
-                        "Le plafond du cumul : le salaire brut et le chômage d'un mois ne dépassent pas {} ({} fois le plafond mensuel de la Sécurité sociale, art. 30) ; il ramène le chômage en {}.",
+                        "Le plafond du cumul : le salaire brut et le chômage d'un mois ne dépassent pas {} ({} fois le plafond mensuel de la Sécurité sociale) ; il ramène le chômage en {}.",
                         euros(p),
                         socle::texte::virgule(ar.plafond_du_cumul),
                         plafonnes.join(", ")
@@ -6891,12 +6896,11 @@ fn cout_du_travail(
                 titre: LE_COUDE,
                 brut: c,
                 dit: format!(
-                    "Vers {} de brut sur l'année, votre salaire de référence atteint {} : jusque-là, 1 000 € de salaire de référence en plus donnent {} de plus par jour ; au-delà, {} (annexe {}, art. 14).",
+                    "Vers {} de brut sur l'année, votre salaire de référence atteint {} : jusque-là, 1 000 € de salaire de référence en plus donnent {} de plus par jour ; au-delà, {}.",
                     environ(c),
                     environ(f.seuil_du_salaire),
                     euros(avant),
-                    euros(apres),
-                    annexe.numero()
+                    euros(apres)
                 ),
             });
         }
@@ -6915,7 +6919,7 @@ fn cout_du_travail(
             titre: "Le mur",
             brut: points[i].brut,
             dit: format!(
-                "Dès {} de brut sur l'année, le plafond du cumul ramène le chômage d'un mois au moins : ce mois-là, un euro de salaire en plus retire un euro de chômage (art. 30).",
+                "Dès {} de brut sur l'année, le plafond du cumul ramène le chômage d'un mois au moins : ce mois-là, un euro de salaire en plus retire un euro de chômage.",
                 environ(points[i].brut)
             ),
         });

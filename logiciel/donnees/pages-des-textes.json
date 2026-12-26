@@ -43,9 +43,7 @@
  "atelier/reference/sources/accords-retraite-intermittents-1991/audiens-accord-retraite-artistes-19911224.md": {
   "copie": "Un scan transmis par Audiens : aucune page publique connue, l'accord est recopié."
  },
- "atelier/reference/sources/accords-retraite-intermittents-1991/legifrance-accord-retraite-intermittents-techniques-19911230.md": {
-  "copie": "L'adresse de sa page sur Légifrance n'a pas été relevée : l'accord est recopié."
- },
+ "atelier/reference/sources/accords-retraite-intermittents-1991/legifrance-accord-retraite-intermittents-techniques-19911230.md": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000005667414/?idConteneur=KALICONT000005635988",
  "atelier/reference/sources/activite-partielle/net-entreprises-fiche2309-activite-partielle-20250627.txt": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/2309",
  "atelier/reference/sources/activite-partielle/service-public-F13898-remuneration-activite-partielle-20261201.txt": "https://www.service-public.gouv.fr/particuliers/vosdroits/F13898",
  "atelier/reference/sources/afdas-1790-plaquette-loisirs-2026-20260929.md": "https://www.afdas.com/fileadmin/user_upload/collecte/Collecte_2026/Contributions_2026_Loisirs.pdf",
@@ -78,9 +76,7 @@
    "C. éduc. L124-5": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029234973"
   }
  },
- "atelier/reference/sources/apprentissage-et-stages/urssaf-accueillir-un-stagiaire-etudiant-20260612.txt": {
-  "copie": "L'adresse exacte de la page de l'Urssaf n'a pas été relevée : elle est recopiée."
- },
+ "atelier/reference/sources/apprentissage-et-stages/urssaf-accueillir-un-stagiaire-etudiant-20260612.txt": "https://www.urssaf.fr/accueil/employeur/embaucher-gerer-salaries/embaucher/stagiaire-etudiant.html",
  "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261010.md": "https://www.legifrance.gouv.fr/loda/id/JORFTEXT000000310494",
  "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261015.md": "https://www.legifrance.gouv.fr/loda/id/JORFTEXT000000310494",
  "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261110.md": "https://www.legifrance.gouv.fr/loda/id/JORFTEXT000000310494",
@@ -273,9 +269,16 @@
  "atelier/reference/sources/conseils/afdas-intermittents-conditions-20261226.txt": "https://www.afdas.com/particulier/connaitre-les-dispositifs-et-les-modalites-dacces-a-la-formation/intermittents-du-spectacle-et-de-laudiovisuel/quelles-conditions.html",
  "atelier/reference/sources/conseils/cour-des-comptes-caisse-conges-spectacles-s2021-1136-20261021.txt": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/groupe/CP/Rapport-Cour-des-comptes-Conges-Spectacles-2021.pdf",
  "atelier/reference/sources/conseils/legi-travail-D7121-28-a-41-et-L3141-3-a-5-20261021.md": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018521837",
+ "atelier/reference/sources/culture-guide-obligations-sociales/culture-guide-obligations-sociales-spectacle-20130701.txt": "https://www.culture.gouv.fr/content/download/99123/file/Guide_des_obligations_sociales_du_spectacle_vivant_et_enregistre.pdf",
  "atelier/reference/sources/decret-2023-1329-reduction-cotisations/legifrance-decret-2023-1329-20231231.txt": "https://www.legifrance.gouv.fr/eli/decret/2023/12/29/ECOS2335368D/jo/texte",
  "atelier/reference/sources/decret-2025-318-reduction-cotisations/legifrance-decret-2025-318-20250406.txt": "https://www.legifrance.gouv.fr/eli/decret/2025/4/4/ECOS2508412D/jo/texte",
  "atelier/reference/sources/decret-2026-smic-20261201/legifrance-decret-20261125-smic-20261201.txt": "https://www.legifrance.gouv.fr/eli/decret/2026/11/25/TRSX2630843D/jo/texte",
+ "atelier/reference/sources/demarches-d-un-employeur/afdas-employeurs-d-intermittents-extrait-20261226.md": "https://www.afdas.com/entreprise/vous-informer-sur-vos-contributions/employeurs-de-personnels-intermittents-du-spectacle.html",
+ "atelier/reference/sources/demarches-d-un-employeur/audiens-affiliation-conges-spectacles-extrait-20261226.md": "https://www.audiens.org/solutions/affiliation-a-la-caisse-des-conges-spectacles.html",
+ "atelier/reference/sources/demarches-d-un-employeur/guso-accueil-extrait-20261226.md": "https://www.guso.fr/information/accueil",
+ "atelier/reference/sources/demarches-d-un-employeur/net-entreprises-inscription-extrait-20261226.md": "https://www.net-entreprises.fr/inscription-a-net-entreprises/",
+ "atelier/reference/sources/demarches-d-un-employeur/service-public-F1926-immatriculation-d-une-association-extrait-20250827.md": "https://www.service-public.gouv.fr/particuliers/vosdroits/F1926",
+ "atelier/reference/sources/demarches-d-un-employeur/service-public-F35934-immatriculation-d-une-societe-extrait-20261226.md": "https://entreprendre.service-public.gouv.fr/vosdroits/F35934",
  "atelier/reference/sources/dfs/annexes-2025/legi-arrete-20250904-frais-professionnels-annexe2-frais-hors-assiette-20250907.txt": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
  "atelier/reference/sources/dfs/arrete-2019-reduction-generale/articles-20261110.md": "https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000052209695",
  "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261015.md": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
@@ -295,17 +298,11 @@
   "copie": "Le guide est dans une archive que net-entreprises sert entière : sa transcription est recopiée."
  },
  "atelier/reference/sources/ij-maternite-intermittents/ameli-conge-paternite-accueil-enfant-ij-20260601.txt": "https://www.ameli.fr/assure/remboursements/indemnites-journalieres/conge-paternite-accueil-enfant",
- "atelier/reference/sources/ij-maternite-intermittents/ameli-pensions-invalidite-montants-20260331.txt": {
-  "copie": "L'adresse exacte de la page d'ameli.fr n'a pas été relevée : elle est recopiée."
- },
+ "atelier/reference/sources/ij-maternite-intermittents/ameli-pensions-invalidite-montants-20260331.txt": "https://www.ameli.fr/entreprise/vos-salaries/montants-reference/pension-invalidite",
  "atelier/reference/sources/ij-maternite-intermittents/dss-circulaire-2017-126-prestations-saisonniers-discontinus-20170419.txt": "https://circulaire.legifrance.gouv.fr/pdf/2017/04/cir_42175.pdf",
- "atelier/reference/sources/ij-maternite-intermittents/legifrance-arrete-1955-12-22-minimum-ij-20261204.txt": {
-  "copie": "L'adresse de sa page sur Légifrance n'a pas été relevée : l'arrêté est recopié."
- },
+ "atelier/reference/sources/ij-maternite-intermittents/legifrance-arrete-1955-12-22-minimum-ij-20261204.txt": "https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000006782950/2022-08-02",
  "atelier/reference/sources/ij-maternite-intermittents/legifrance-arrete-2017-05-04-cachets-artistes-prestations-maladie-20261201.txt": "https://www.legifrance.gouv.fr/eli/arrete/2017/5/4/AFSS1713716A/jo/texte",
- "atelier/reference/sources/ij-maternite-intermittents/snam-cgt-conge-maternite-paternite-20261127.txt": {
-  "copie": "L'adresse exacte de la page du SNAM-CGT n'a pas été relevée : elle est recopiée."
- },
+ "atelier/reference/sources/ij-maternite-intermittents/snam-cgt-conge-maternite-paternite-20261127.txt": "https://www.snam-cgt.org/droits-sociaux/securite-sociale/les-conges-de-maternite-et-de-paternite/",
  "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt": "https://www.impots.gouv.fr/www2/fichiers/documentation/brochure/ir_2026/pdf_som/06-traitements_salaires_85a114.pdf",
  "atelier/reference/sources/insee-pcs-ese-2017-fiches/353c.txt": "https://www.insee.fr/fr/metadonnees/pcsese2017/rubriqueRegroupee/353c",
  "atelier/reference/sources/insee-pcs-ese-2017-fiches/465b.txt": "https://www.insee.fr/fr/metadonnees/pcsese2017/rubriqueRegroupee/465b",
@@ -350,7 +347,8 @@
    "L133-5-4": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000041395197",
    "L133-5-3-1": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000046804922",
    "L243-1": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006742018",
-   "L323-6": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054336538"
+   "L323-6": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054336538",
+   "L921-1": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000047452643"
   }
  },
  "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail": {
@@ -398,7 +396,15 @@
    "D5212-21": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038562462",
    "L5212-4": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038610105",
    "L1221-3": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006900842",
-   "D1221-23-1": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029814209"
+   "D1221-23-1": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029814209",
+   "R7122-2": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000039159643",
+   "D7122-1": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000039159654",
+   "R7122-3": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000039159634",
+   "L2261-2": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901780",
+   "L4622-1": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000043893834",
+   "R5122-26": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029172353",
+   "D6224-1": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000039789635",
+   "D6325-1": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000049854565"
   }
  },
  "atelier/reference/sources/legifrance-1285-accord-salaires-20240502.md": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000049949387?idConteneur=KALICONT000005635964",
@@ -438,6 +444,7 @@
  "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche1328-ventilation-du-versement-20250322.txt": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/1328",
  "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche1902-circuit-derogatoire-cddu-d-20250512.txt": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/1902",
  "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche1903-retours-france-travail-cddu-d-20250603.txt": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/1903",
+ "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche1798-modalites-prelevement-20250322.txt": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/1798",
  "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche1931-situations-creditrices-versement-20250323.txt": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/1931",
  "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche1983-prolongation-arret-dates-de-subrogation-20250322.txt": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/1983",
  "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche2062-derogations-fin-de-contrat-fctu-20250905.txt": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/2062",
@@ -475,9 +482,7 @@
  "atelier/reference/sources/urssaf-codes-types-personnel-20261029.csv": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/",
  "atelier/reference/sources/urssaf-codes-types-personnel-20261029.xml": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/",
  "atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/",
- "atelier/reference/sources/urssaf-frais-professionnels/urssaf-frais-professionnels-20261030.txt": {
-  "copie": "L'adresse exacte de la page de l'Urssaf n'a pas été relevée : elle est recopiée."
- },
+ "atelier/reference/sources/urssaf-frais-professionnels/urssaf-frais-professionnels-20261030.txt": "https://www.urssaf.fr/accueil/outils-documentation/taux-baremes/frais-professionnels.html",
  "atelier/reference/sources/urssaf-reduction-generale/urssaf-reduction-generale-degressive-unique-20261123.txt": "https://www.urssaf.fr/accueil/employeur/beneficier-exonerations/reduction-generale-cotisation.html",
  "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20260715.txt": "https://www.urssaf.fr/accueil/employeur/cotisations/liste-cotisations/taux-reduits-cas-particuliers.html",
  "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20261123.txt": "https://www.urssaf.fr/accueil/employeur/cotisations/liste-cotisations/taux-reduits-cas-particuliers.html",
@@ -486,14 +491,13 @@
    "L124-1": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029233449",
    "D124-6": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029814160",
    "D124-9": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029814167",
-   "L124-6": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029234400"
+   "L124-6": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029234400",
+   "D124-4": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029814152"
   }
  },
  "atelier/reference/norme-dsn/texte/bloc-S21.G00.50.txt": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
  "atelier/reference/sources/suspension-non-remuneree/cass-soc-19820211-80-40359-JURITEXT000007009242.xml": "https://www.legifrance.gouv.fr/juri/id/JURITEXT000007009242",
- "atelier/reference/sources/mois-incomplet/legifrance-cass-soc-19990120-96-45042-20261030.md": {
-  "copie": "L'arrêt a été imprimé de Légifrance, sans son adresse : il est recopié."
- },
+ "atelier/reference/sources/mois-incomplet/legifrance-cass-soc-19990120-96-45042-20261030.md": "https://www.legifrance.gouv.fr/juri/id/JURITEXT000007619572/",
  "atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
  "atelier/reference/norme-dsn/texte/bloc-S21.G00.60.txt": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
  "atelier/reference/norme-dsn/texte/bloc-S21.G00.63.txt": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
@@ -523,9 +527,7 @@
  "atelier/reference/sources/formats-comptables/lpf-article-A47-A-1-20261030.txt": "https://codes.droit.org/PDF/Livre%20des%20proc%C3%A9dures%20fiscales.pdf",
  "atelier/reference/sources/formats-comptables/bofip-BOI-CF-IOR-60-40-20-20170607.html": "https://bofip.impots.gouv.fr/bofip/9028-PGP.html/identifiant=BOI-CF-IOR-60-40-20-20170607",
  "atelier/reference/sources/arrondi-euro/bofip-boi-ir-pas-20-20-30-10-20230626.html": "https://bofip.impots.gouv.fr/bofip/11252-PGP.html/identifiant=BOI-IR-PAS-20-20-30-10-20230626",
- "atelier/reference/sources/formats-comptables/sage-50-structure-ximport-20261104.txt": {
-  "copie": "Imprimée depuis le centre d'aide de l'éditeur, sans son adresse : la notice est recopiée."
- },
+ "atelier/reference/sources/formats-comptables/sage-50-structure-ximport-20261104.txt": "https://fr-kb.sage.com/portal/app/portlets/results/viewsolution.jsp?solutionid=210905150090804",
  "atelier/reference/sources/formats-comptables/memsoft-oxygene-structure-fichiers-ascii-20261104.txt": {
   "copie": "Imprimée depuis le centre d'aide de l'éditeur, sans son adresse : la notice est recopiée."
  },
@@ -535,11 +537,7 @@
  "atelier/reference/sources/formats-comptables/cegid-quadra-fichier-entree-ascii-20261104.txt": {
   "copie": "Imprimée depuis le centre d'aide de l'éditeur, sans son adresse : la notice est recopiée."
  },
- "atelier/reference/sources/formats-comptables/ebp-format-importation-ecritures-ascii-20261104.txt": {
-  "copie": "Imprimée depuis le centre d'aide de l'éditeur, sans son adresse : la notice est recopiée."
- },
- "atelier/reference/sources/formats-comptables/pennylane-importer-des-ecritures-20261104.txt": {
-  "copie": "Imprimée depuis le centre d'aide de l'éditeur, sans son adresse : la notice est recopiée."
- },
+ "atelier/reference/sources/formats-comptables/ebp-format-importation-ecritures-ascii-20261104.txt": "https://sofakomebp.kanak.fr/t1-format-d-importation-des-ecritures-en-ascii",
+ "atelier/reference/sources/formats-comptables/pennylane-importer-des-ecritures-20261104.txt": "https://help.pennylane.com/fr/articles/18793-importer-des-ecritures",
  "atelier/reference/norme-dsn/texte/bloc-S21.G00.22.txt": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf"
 }

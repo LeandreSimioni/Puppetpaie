@@ -518,6 +518,8 @@ pub fn erreur(classe: Classe, phrase: impl Into<String>) -> Echec {
 #[track_caller]
 pub fn noter_et(classe: Option<Classe>, phrase: impl Into<String>) -> Echec {
     let phrase = phrase.into();
+    // Une phrase composee ailleurs que par `refus!` ou `mots!` se juge ici, par les tests : elle ne nomme aucun article.
+    debug_assert!(!crate::texte::nomme_un_article(&phrase), "{} : un refus lie son texte (`Echec::selon`), il ne le nomme pas.", phrase);
     noter_echec(classe, &phrase);
     Echec { classe, phrase, a_part: None, selon: None }
 }

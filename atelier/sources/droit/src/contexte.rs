@@ -833,7 +833,8 @@ fn controler_secteur(pile: &Pile, fiche: &ChampsEntreprise) -> R<()> {
             None => "non renseigné",
         },
         sec.portes.iter().map(|p| p.as_str()).collect::<Vec<_>>().join(", ")
-    ))
+    )
+    .selon(crate::avis::Selon::from(crate::avis::texte_de(&sec.source, &BAREME, "secteurs")?)))
 }
 
 /// L'organisation patronale de la fiche est-elle une de celles du bareme ?

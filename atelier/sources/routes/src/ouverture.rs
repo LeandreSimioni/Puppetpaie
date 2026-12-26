@@ -98,6 +98,7 @@ const LES_I: &[(engagement::saisie::Champ, fn(&TextesDesAvis) -> R<CeQueDitLeI>)
         (Champ::EnDroitALaRetraite, |_| Ok(CeQueDitLeI::regle(detail!("L'indemnité d'une rupture conventionnelle n'est exonérée d'impôt, dans ses limites, que si le salarié n'est pas encore en droit de toucher une retraite d'un régime obligatoire."), engagement::solde::regime("rupture_conventionnelle")?))),
         (Champ::SalaireReconstitue, |t| Ok(CeQueDitLeI::regle(detail!("Le salaire mensuel qu'il aurait reçu s'il avait continué à travailler à son poste, primes comprises. Vide, c'est le salaire du contrat : ajoutez-y ses primes."), &t.indemnite_speciale_d_inaptitude))),
         (Champ::CongeParentalPartiel, |t| Ok(CeQueDitLeI::regle(detail!("Le premier jour du congé parental à temps partiel en cours au licenciement, pour un salarié engagé à temps plein : l'indemnité se calcule sur son salaire à temps complet."), &t.conge_parental_a_temps_partiel))),
+        (Champ::MotifRupture, |t| Ok(CeQueDitLeI::regle(detail!("Un contrat à durée déterminée que l'employeur rompt avant son terme, hors faute grave, force majeure ou inaptitude, ouvre droit pour le salarié à des dommages et intérêts : au moins ce qu'il aurait gagné jusqu'au terme."), &t.cdd_rompu_avant_terme))),
         (Champ::PrecariteDue, |t| Ok(CeQueDitLeI::regle(detail!("Deux cas ne se lisent pas dans le contrat, et l'indemnité n'y est pas due : l'étudiant pendant ses vacances, et le salarié qui refuse un CDI. Dire lequel."), &t.precarite_non_due))),
     ]
 };

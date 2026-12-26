@@ -1272,8 +1272,8 @@ datée, vérifiable**.
   relit à son adresse), `a_relire` (par une personne, avant un jour : la page refuse les robots, ou une
   édition neuve la remplace), `loi`, `convention` (la phrase est dans un article en vigueur de
   `conventions/`), `fige` (une édition passée). Un texte cité sans suivi est refusé par le test `veille`
-  de l'atelier ; `atelier/site/questions/textes.json` relie chaque réponse de la page des questions aux
-  mêmes sources. `moteur-atelier sources --verifier`
+  de l'atelier ; `atelier/site/textes.json` relie chaque bloc des pages du site écrites à la main aux mêmes
+  sources, et `veille::pages_du_site` pose leurs mots et leur lien dans la page. `moteur-atelier sources --verifier`
   (`atelier/src/sources.rs`) retélécharge et compare ; une source `changee` est à RELIRE
   (`--relever` pose la nouvelle version à côté). Légifrance refuse les
   robots (403) : la copie ne se revérifie pas en ligne, mais la source

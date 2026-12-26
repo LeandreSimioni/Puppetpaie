@@ -5472,7 +5472,7 @@
       "rubrique": "indemnite_compensatrice_repos",
       "nom": "Indemnité compensatrice",
       "regles": [
-       {"dit": "Le repos compensateur qui ne peut être pris (art. D. 3131-6 du code du travail) : une indemnité d'un demi-cachet, sur la base du cachet minimal le plus élevé de la catégorie de son emploi (colonne de 1 à 7 représentations de la grille).", "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157829", "citation": "l'artiste recevra une indemnité compensatrice équivalente à 1/2 cachet, calculé sur la base du cachet minimal le plus élevé de la catégorie de son emploi (colonnes 1 à 7 représentations de l'annexe « Salaires »)."}}
+       {"dit": "Le repos compensateur qui ne peut être pris : une indemnité d'un demi-cachet, sur la base du cachet minimal le plus élevé de la catégorie de son emploi (colonne de 1 à 7 représentations de la grille).", "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157829", "citation": "l'artiste recevra une indemnité compensatrice équivalente à 1/2 cachet, calculé sur la base du cachet minimal le plus élevé de la catégorie de son emploi (colonnes 1 à 7 représentations de l'annexe « Salaires »)."}}
       ]
      },
      {
@@ -5480,7 +5480,7 @@
       "rubrique": "indemnite_compensatrice_repos",
       "nom": "Indemnité compensatrice",
       "regles": [
-       {"dit": "Le repos compensateur qui ne peut être pris, en montage notamment (art. D. 3131-6 du code du travail) : une indemnité de 2 heures de salaire majorées de 25 %, 4 fois par semaine au plus.", "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157839", "citation": "le salarié recevra une indemnité compensatrice équivalente à 2 heures de salaire majoré de 25 %. Cette dérogation ne pourra s'appliquer plus de 4 fois par semaine."}}
+       {"dit": "Le repos compensateur qui ne peut être pris, en montage notamment : une indemnité de 2 heures de salaire majorées de 25 %, 4 fois par semaine au plus.", "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157839", "citation": "le salarié recevra une indemnité compensatrice équivalente à 2 heures de salaire majoré de 25 %. Cette dérogation ne pourra s'appliquer plus de 4 fois par semaine."}}
       ]
      }
     ],
@@ -5997,7 +5997,7 @@
       "rubrique": "indemnite_compensatrice_repos",
       "nom": "Indemnité compensatrice",
       "regles": [
-       {"dit": "Le repos compensateur qui ne peut être pris (art. D. 3131-6 du code du travail) : une indemnité pour les heures de repos non prises, majorées de 25 %.", "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157882", "citation": "En cas d'impossibilité de la prise effective du repos compensateur, conformément à l'article D. 3131-6 du code du travail, le salarié recevra une indemnité compensatrice pour les heures de repos non effectuées ; ces heures seront majorées de 25 %."}}
+       {"dit": "Le repos compensateur qui ne peut être pris : une indemnité pour les heures de repos non prises, majorées de 25 %.", "source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157882", "citation": "En cas d'impossibilité de la prise effective du repos compensateur, conformément à l'article D. 3131-6 du code du travail, le salarié recevra une indemnité compensatrice pour les heures de repos non effectuées ; ces heures seront majorées de 25 %."}}
       ]
      },
      {
@@ -7127,7 +7127,7 @@
          {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000054981896", "citation": "(stagiaires 1re année – 30 %/2e année – 15 %) Cachet forfaitaire jour – plus de 2 cachets dans le mois 141,63"}]}}
        ],
        "regles": [
-        {"dit": "En CDD de moins d'un mois, une journée de représentations se paie au cachet forfaitaire, avec, le cas échéant, un temps de répétition dans les limites de l'art. XIII.2.4.", "note": "Le texte écrit « l'art. II. 2.4 » ; c'est XIII.2.4 (inférence : le titre II ne règle pas les représentations).", "source": {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000037820751", "citation": "Lorsqu'une journée est consacrée à des représentations (et comporte éventuellement un temps de répétition dans les limites fixées à l'art. II. 2.4), la rémunération est assurée au cachet forfaitaire."}},
+        {"dit": "En CDD de moins d'un mois, une journée de représentations se paie au cachet forfaitaire, avec, le cas échéant, un temps de répétition dans les limites que la convention fixe.", "note": "Le texte écrit « l'art. II. 2.4 » ; c'est XIII.2.4 (inférence : le titre II ne règle pas les représentations).", "source": {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000037820751", "citation": "Lorsqu'une journée est consacrée à des représentations (et comporte éventuellement un temps de répétition dans les limites fixées à l'art. II. 2.4), la rémunération est assurée au cachet forfaitaire."}},
         {"dit": "Le minimum de chaque cachet dépend du nombre de cachets versés dans le mois calendaire : 1 ou 2, ou plus de 2.", "source": {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000037820751", "citation": "Le montant du cachet brut est différent selon que le mois calendaire comporte le versement de 1 ou 2 cachets ou plus de 2 cachets"}},
         {"dit": "Pendant les représentations, une répétition d'un autre spectacle ne dépasse pas un service (2 heures pour un spectacle de durée exceptionnelle), et un raccord pas un service (1 heure quand plusieurs représentations ont lieu le même jour).", "source": {"sources": [
          {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000026922477", "citation": "Elles ne peuvent dépasser un service ou 2 heures dans le cas de représentations de durée exceptionnelle"},

@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use atelier::veille::{page_relue, sans_suivi, textes_cites, verifier, Suivi};
+use atelier::veille::{page_relue, pages_du_site, sans_suivi, textes_cites, verifier, Suivi};
 use socle::date::Jour;
 use socle::fichiers::Empreinte;
 use socle::refus;
@@ -43,17 +43,16 @@ fn un_texte_a_lire_est_un_texte_relu() {
     }
 }
 
-/// Un lien de la page des questions ouvre un texte que le logiciel cite, a l'adresse ou il se surveille.
+/// Chaque explication d'une page du site ecrite a la main montre les mots de ses textes et leur lien, ceux que cite le
+/// moteur ; `PUPPETPAIE_REECRIRE_ORACLES=1` les y ecrit.
 #[test]
-fn un_lien_de_la_page_des_questions_ouvre_un_texte_cite() {
-    let lire = |f: &str| std::fs::read_to_string(depot().join(f)).unwrap();
-    let connus = ["logiciel/donnees/pages-des-textes.json", "logiciel/donnees/sources.json", "logiciel/donnees/conseils.json", "atelier/site/questions/textes.json", "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.txt"].map(lire).concat();
-    let page = lire("atelier/site/questions/index.html");
-    let liens: Vec<&str> = page.split("<p class=\"textes\">").skip(1).filter_map(|p| p.split("</p>").next()).flat_map(|p| p.split("href=\"").skip(1)).filter_map(|l| l.split('"').next()).collect();
-    assert!(!liens.is_empty());
-    for l in liens {
-        let cherche = l.strip_prefix("https://www.legifrance.gouv.fr/codes/article_lc/").into_iter().chain([l]).next().unwrap();
-        assert!(connus.contains(cherche), "{} n'est pas l'adresse d'un texte cité", l);
+fn une_page_du_site_montre_ses_textes() {
+    for p in pages_du_site(&depot()).unwrap() {
+        if std::env::var("PUPPETPAIE_REECRIRE_ORACLES").is_ok_and(|v| v == "1") {
+            std::fs::write(&p.chemin, &p.attendue).unwrap();
+        } else {
+            assert!(p.ecrite == p.attendue, "{} ne montre pas les textes de textes.json (PUPPETPAIE_REECRIRE_ORACLES=1 les y écrit)", p.chemin.display());
+        }
     }
 }
 

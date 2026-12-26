@@ -1081,12 +1081,13 @@ var dire = null;
     return s;
   }
 
-  // LES TEXTES D'UN CALCUL : leur nom, puis chaque article, qui s'ouvre dans un nouvel onglet.
+  // LES TEXTES D'UN CALCUL, repliés : les mots de chacun, et son lien.
   function textes(t) {
-    var p = liens(t.lire);
-    p.prepend(t.libelle + " ");
-    p.append(".");
-    return p;
+    return replie("textes", t.lire.map(function (x) {
+      var p = el("p", "aide", x.mots + " ");
+      p.append(lienDehors(x.libelle, x.adresse));
+      return p;
+    }), t.libelle);
   }
 
   // Des textes à lire, l'un après l'autre.

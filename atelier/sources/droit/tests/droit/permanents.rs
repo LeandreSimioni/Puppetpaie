@@ -191,7 +191,7 @@ fn rupture(a: &(Motif,)) -> Rendu<Option<Fin>> {
     p::rupture(motif(&a.0)).map(|o| o.map(|(fin, rubrique)| Fin { cle: fin.cle().to_string(), rubrique: rubrique.into() })).into()
 }
 fn code_52_permis(a: &(Option<droit::type_de_prime::TypeDePrime>, Motif)) -> Rendu<Option<String>> {
-    p::code_52_permis(a.0, motif(&a.1)).into()
+    p::code_52_permis(a.0, motif(&a.1)).map(dite).into()
 }
 
 #[test]

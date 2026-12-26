@@ -583,25 +583,25 @@ pub fn a_lire<'a>(cites: impl IntoIterator<Item = &'a Source>) -> Vec<TexteALire
         .collect()
 }
 
-/// LES ARTICLES D'UN CALCUL, A LIRE (les indemnites de la page des droits), tires des sources des donnees qu'il lit : chaque
-/// article une seule fois, ceux d'un code ensemble, le premier avec le nom de son code, les autres textes a la fin, chacun
-/// ouvert ou il se lit ; une source qui ne dit aucun article ne se montre pas.
-pub fn articles_a_lire<'a>(cites: impl IntoIterator<Item = &'a Source>) -> Vec<TexteALire> {
-    let mut par_code: Vec<(crate::dila::CodeDeLoi, Vec<&crate::dila::ArticleDeLegifrance>)> = Vec::new();
-    let mut autres: Vec<TexteALire> = Vec::new();
+/// UN PASSAGE A LIRE sous un calcul (la page des droits) : ses mots, puis le texte qui les porte, ouvert ou ils se lisent.
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+pub struct PassageALire {
+    mots: String,
+    libelle: String,
+    adresse: String,
+}
+
+/// LES PASSAGES QUI FONDENT UN CALCUL, tires des sources des donnees qu'il lit, dans leur ordre, chacun une fois.
+pub fn passages_a_lire<'a>(cites: impl IntoIterator<Item = &'a Source>) -> Vec<PassageALire> {
+    let mut lus: Vec<PassageALire> = Vec::new();
     for s in cites {
-        match (&s.legifrance, s.article_dit()) {
-            (Some(l), _) => match par_code.iter_mut().find(|(c, _)| *c == l.code) {
-                Some((_, deja)) if deja.iter().any(|x| x.article == l.article) => {}
-                Some((_, deja)) => deja.push(l),
-                None => par_code.push((l.code, vec![l])),
-            },
-            (None, Some(a)) if !autres.iter().any(|x| x.libelle == a) => autres.push(TexteALire { libelle: a, adresse: s.adresse() }),
-            _ => {}
+        let TexteALire { libelle, adresse } = TexteALire::nomme(s);
+        let p = PassageALire { mots: format!("« {} »", s.citation), libelle, adresse };
+        if !lus.contains(&p) {
+            lus.push(p);
         }
     }
-    let des_codes = par_code.iter().flat_map(|(_, articles)| articles.iter().enumerate()).map(|(i, l)| TexteALire { libelle: if i == 0 { l.nom() } else { l.article.to_string() }, adresse: l.adresse().texte().to_string() });
-    des_codes.chain(autres).collect()
+    lus
 }
 
 /// Ce qui fonde une valeur : les textes d'un meme emetteur (`Texte`), ou des textes d'emetteurs distincts qui convergent,

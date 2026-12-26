@@ -7267,7 +7267,7 @@ mod tests {
         let e = composants_de_versement(&fichier_55("01042026", "30042026", "203", true)).unwrap_err().phrase;
         assert!(e.contains("MARTIN") && e.contains("203") && e.contains("ne se lit nulle part"), "{}", e);
         let e = composants_de_versement(&fichier_55("01042026", "30042026", "202", false)).unwrap_err().phrase;
-        assert!(e.contains("100") && e.contains("S21.G00.15"), "{}", e);
+        assert!(e.contains("l'adhésion 100, que la DSN ne déclare pas"), "{}", e);
     }
 
     // ------------------------------------------------------------ l'arret de travail

@@ -30,3 +30,6 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 
 - `legifrance-ordonnance-96-50-crds-20251231.pdf` : `16acbd4a0c13ef1e4546fb9e21aa97f1024bd91c95a48ce9c2db2cdf1bbd90ff`
 - `legifrance-ordonnance-96-50-crds-20251231.txt` : `59f68a458dc073d27e69851ef68c60fecf7de51696067e01bcb4e3f50641a5d2`
+- `releve.json` : `74610bba03255fae8657244236b6fff0653be6d5c079bb69f203595d6927185a`
+- `xml/19.xml` : `447efdcea5e0870bcb2138c8ef839332b9a9423e292b17019e432aa8dc65bea1`
+- `xml-versions/19-20200101.xml` : `447efdcea5e0870bcb2138c8ef839332b9a9423e292b17019e432aa8dc65bea1`

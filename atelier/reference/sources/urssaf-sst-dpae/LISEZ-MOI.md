@@ -108,7 +108,7 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 
 - `datagouv-spst-liste-20261023.html` : `799e34c7923c658a71490b7052c61e0941625f55b88489a4f156429bdfb3eccb`
 - `urssaf-sst-dpae-20261023.csv` : `04dc77d8bb22cf99e64901c85ac6c520fcc2f3ae0806554503f5345e0d563ecb`
-- `urssaf-sst-dpae-20261226.csv` : `ac0e1b7eafa03de15efae795121c8a3c5819294bd2cb75bb19f5e6518e4919d3`
-- `urssaf-sst-dpae-meta-20261226.json` : `ce9b97a9f2f82f54f9178aee63a17c2d0252bb0ccc63e044bf284626931c976e`
 - `urssaf-sst-dpae-20261121.csv` : `c2f717e90b3f42728dcbac667c8a456b9f93b227ab24ebdf71c9290ae54baf33`
+- `urssaf-sst-dpae-20261226.csv` : `ac0e1b7eafa03de15efae795121c8a3c5819294bd2cb75bb19f5e6518e4919d3`
 - `urssaf-sst-dpae-meta-20261121.json` : `066b8353effabe77062b00ec18c8474385f949223db15005f8b0a5c98416b759`
+- `urssaf-sst-dpae-meta-20261226.json` : `ce9b97a9f2f82f54f9178aee63a17c2d0252bb0ccc63e044bf284626931c976e`

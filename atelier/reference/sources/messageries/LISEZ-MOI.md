@@ -112,8 +112,8 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `microsoft-editeur-verifie-20261226.txt` : `e08575bfaa22b2991712217f0c6f4930d80222f380b63d2675d41e1e28dfdfe0`
 - `microsoft-imap-smtp-oauth2-20261226.txt` : `c97757430a583b413a9360aa152a6a38cf9eba27686f4f8da38571027cc54e2a`
 - `microsoft-jetons-de-rafraichissement-20261226.txt` : `0cf8998b8ef1c8189648058ad915172a5fd5527719a5a2ee6281644e165b6f0b`
-- `microsoft-permissions-oauth2-20261226.txt` : `406f413a4513e06927731feae7b52ec1efbee411c5c3d7e781e7ee34d05413cc`
 - `microsoft-outlook-com-pop-imap-smtp-20261214.txt` : `0bc601c18bf1744dc3d4cbfc4b93adc0c7c4a11181c76243fc8ec10b13d8feaa`
+- `microsoft-permissions-oauth2-20261226.txt` : `406f413a4513e06927731feae7b52ec1efbee411c5c3d7e781e7ee34d05413cc`
 - `orange-mail-orange-configurer-manuellement-20261214.txt` : `3370ac52e3bac90b4ea0c422d732d27f70c69e4e2873b21445c256557e95fdaa`
 - `ovh-mx-plan-premiers-pas-20261214.txt` : `055af709d4fde983cc6cd9558344f9109a0ce69d97d1b999b1ee2da44ea0d729`
 - `sfr-configurer-messagerie-20261214.txt` : `d4a7c2a933e1b5c2ef9c6cffa402318a138b8624609aab9f71576632e47c199d`
