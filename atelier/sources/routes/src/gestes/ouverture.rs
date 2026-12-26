@@ -972,6 +972,9 @@ pub(crate) fn ouverture(ctx: &Contexte, opt: &Options, clients: Clients<'_>, ran
         Ok(stock) => {
             r.incidents.extend(stock.fichiers_illisibles().map(|(_, e)| nomme(&ctx.racine, e)));
             r.incidents.extend(stock.abimes().map(|(m, a)| a.refus(m).phrase));
+            if stock.abimes().next().is_some() {
+                crate::non_lus::noter_un_engagement(ctx);
+            }
             r.incidents.extend(stock.a_refaire().map(|(o, a)| format!("{} : {}", engagement::etats::qui_de(ctx, o), a.dit())));
         }
         Err(e) => r.incidents.push(format!("Engagements : {}", nomme(&ctx.racine, &e))),

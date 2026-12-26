@@ -1040,23 +1040,25 @@ fn fabriquer_les_bulletins_qui_manquent(ctx: &Contexte, compagnie: &VariablesDeL
 }
 
 /// CE QUE LIT LA FABRICATION DES DOCUMENTS DE `mois` POUR `cles` : chaque engagement valide du mois (l'archive du mois
-/// porte tous ses documents numerotes), sauf celui d'un autre salarie dont le chapitre est ecrit refuse
-/// (`Echec::refuse_un_chapitre`), ou dont le bulletin parti ne se lit plus quand il se rectifie : son refus reste sur son salarie, et ne ferme pas les bulletins des autres. Celui d'un
-/// salarie de `cles` se lit, et son refus, qui le nomme, refuse la fabrication.
+/// porte tous ses documents numerotes), sauf celui d'un autre salarie qui ne se lit pas : sa carte (`attendues_du_mois`),
+/// sa paie ecrite, ou son bulletin parti quand il se rectifie. Son refus reste sur son salarie, et ne ferme pas les
+/// bulletins des autres. Celui d'un salarie de `cles` se lit, et son refus, qui le nomme, refuse la fabrication.
 fn lus_pour<'a>(
     ctx: &'a Contexte, compagnie: &'a VariablesDeLaCompagnie, mois: Mois, departs: &'a engagement::departs::Departs, cles: &'a [IdSalarie],
-) -> impl Fn(&engagement::etats::Valide) -> bool + 'a {
-    move |v| {
+) -> R<impl Fn(&engagement::etats::Valide) -> bool + 'a> {
+    let illisibles = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.attendues_du_mois(mois)?;
+    Ok(move |v: &engagement::etats::Valide| {
         let de_l_envoi = v.objet().carte().salarie.as_ref().is_some_and(|s| cles.contains(s));
         de_l_envoi
-            || match v.paie_ecrite(&ctx.racine, mois) {
-                Err(e) => !e.refuse_un_chapitre(),
-                Ok(p) => {
-                    !p.is_some_and(|p| p.rectifie.is_some())
-                        || !matches!(engagement::etats::paie_partie(ctx, compagnie, v.objet(), departs, mois), Err(e) if e.classe == Some(Classe::PaiePartieIllisible))
+            || illisibles.iter().all(|c| c.objet.place != v.objet().place)
+                && match v.paie_ecrite(&ctx.racine, mois) {
+                    Err(e) => e.vient_du_disque(),
+                    Ok(p) => {
+                        !p.is_some_and(|p| p.rectifie.is_some())
+                            || !matches!(engagement::etats::paie_partie(ctx, compagnie, v.objet(), departs, mois), Err(e) if e.classe == Some(Classe::PaiePartieIllisible))
+                    }
                 }
-            }
-    }
+    })
 }
 
 pub(crate) fn fabriquer_documents(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, cles: &[IdSalarie], qui: &str) -> R<DocumentsFabriques> {
@@ -1065,7 +1067,7 @@ pub(crate) fn fabriquer_documents(ctx: &Contexte, compagnie: &VariablesDeLaCompa
     // ce mois-la recoivent leurs chapitres jusqu'a douze mois apres lui.
     let brouillon = engagement::stock::Brouillon::au_besoin(&ctx.racine);
     engagement::etats::prolonger_les_chapitres(ctx, compagnie, mois)?;
-    let garder = lus_pour(ctx, compagnie, mois, &departs, cles);
+    let garder = lus_pour(ctx, compagnie, mois, &departs, cles)?;
     let validees = engagement::etats::validees_du_mois_parmi(ctx, compagnie, mois, &departs, &garder)?;
     let ent = ctx.pour_un_modele(&ctx.entreprise_du_mois(mois));
     if let Some((_, paies)) = &validees {

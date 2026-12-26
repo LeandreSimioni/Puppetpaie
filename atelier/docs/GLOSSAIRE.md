@@ -697,6 +697,10 @@ lisent au-dessus du type, dans le code.
 | où se déclare la correction d'un mois | `engagement::etats::OuSeCorrige` | `engagement/src/etats.rs` |
 | activité d'un mois repris | `engagement::importe::ActiviteDuMois` | `engagement/src/importe.rs` |
 | paie mise de côté | `engagement::etats::PaieDeCote` | `engagement/src/etats.rs` |
+| de qui un acte lit les paies du mois : tous ensemble, ou ces salariés seuls | `engagement::etats::DeQui` | `engagement/src/etats.rs` |
+| engagement écrit dont rien ne se lit plus, gardé tel quel | `engagement::stock::EngagementAbime` | `engagement/src/stock.rs` |
+| ce qu'un fichier de fiches garde quand une de ses fiches ne se lit plus | `droit::fiche::FichePosee`, `FichierDeFiches::illisibles` | `droit/src/fiche.rs` |
+| panne : le disque ou un fichier perdu, seule à arrêter une lecture ; un refus, lui, reste sur sa chose | `socle::echec::Panne`, `de_cote`, `ou_son_refus` | `socle/src/echec.rs` |
 | l'identité d'une paie que compare « ce qui est déjà payé ici n'est pas repris » | `engagement::etats::IdentiteDePaie` | `engagement/src/etats.rs` |
 | pourquoi une paie est mise de côté | `engagement::etats::PourquoiDeCote` | `engagement/src/etats.rs` |
 | paie d'un autre mois qu'un calcul lit | `engagement::etats::PaieAnterieure` | `engagement/src/etats.rs` |

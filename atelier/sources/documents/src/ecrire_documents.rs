@@ -75,16 +75,18 @@ pub fn prendre_le_verrou(ctx: &Contexte, qui: &str) -> R<Verrou> {
 
 /// Les numeros de contrat (FA1.26.13) et de bulletin (17/2026) que les paies porteraient (`engagement::numeros::numeroter`), en
 /// memoire : l'apercu n'ecrit rien. Un engagement qui PORTE DEJA son numero de contrat le garde (`engagement::numeros`),
-/// une paie partie son numero de bulletin (`engagement::etats::numeros_des_documents`).
+/// une paie partie son numero de bulletin (`engagement::etats::numeros_des_documents`). Des compteurs qui ne se lisent pas
+/// n'empechent pas de regarder : le bulletin a venir n'a pas encore de numero, et c'est l'envoi qui refuse (`Reserves`).
 pub fn numeroter(ctx: &Contexte, paies: &mut [Paie], annee: Annee, departs: &engagement::departs::Departs) -> Result<(), Echec> {
-    numeroter_en_attente(ctx, paies, annee, &mut HashMap::new(), departs)
+    let prochain = socle::echec::de_cote(prochain_bulletin(ctx, annee, None))?;
+    engagement::numeros::numeroter(ctx, paies, prochain, departs).map(|_| ())
 }
 
 /// La meme, avec les numeros de bulletin deja RESERVES par un appel precedent du meme processus : `annee -> dernier
 /// numero` (`prochain_bulletin`).
 pub fn numeroter_en_attente(ctx: &Contexte, paies: &mut [Paie], annee: Annee, attente: &mut HashMap<Annee, NumeroDeBulletin>, departs: &engagement::departs::Departs) -> Result<(), Echec> {
     let prochain = prochain_bulletin(ctx, annee, attente.get(&annee).copied())?;
-    if let Some(dernier) = engagement::numeros::numeroter(ctx, paies, prochain, departs)? {
+    if let Some(dernier) = engagement::numeros::numeroter(ctx, paies, Some(prochain), departs)? {
         attente.insert(annee, dernier);
     }
     Ok(())

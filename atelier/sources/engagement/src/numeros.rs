@@ -523,8 +523,8 @@ pub fn numeroter_les_contrats(ctx: &Contexte, paies: &mut [R<crate::calcul::Paie
 
 /// LES NUMEROS QUE DES PAIES PORTERAIENT, en memoire : les numeros de contrat (`numeroter_les_contrats`) ; une paie dont le bulletin est
 /// parti garde son numero de bulletin, une autre recoit le `prochain` (`N/AAAA`), puis le suivant. Un mois sans paie n'a pas de
-/// bulletin. Rend le dernier numero de bulletin donne, aucun quand aucune paie n'en a recu.
-pub fn numeroter(ctx: &Contexte, paies: &mut [crate::calcul::Paie], prochain: NumeroDeBulletin, departs: &Departs) -> R<Option<NumeroDeBulletin>> {
+/// bulletin ; sans `prochain` (les compteurs ne se lisent pas), aucune autre n'en recoit. Rend le dernier numero de bulletin donne, aucun quand aucune paie n'en a recu.
+pub fn numeroter(ctx: &Contexte, paies: &mut [crate::calcul::Paie], prochain: Option<NumeroDeBulletin>, departs: &Departs) -> R<Option<NumeroDeBulletin>> {
     let mut n_bull = prochain;
     let mut donne = None;
     let mut pris = HashMap::new();
@@ -536,9 +536,9 @@ pub fn numeroter(ctx: &Contexte, paies: &mut [crate::calcul::Paie], prochain: Nu
         if p.engagement.sans_paie() || p.numero_bulletin.is_some() {
             continue;
         }
-        p.numero_bulletin = Some(n_bull);
-        donne = Some(n_bull);
-        n_bull = n_bull.suivant();
+        p.numero_bulletin = n_bull;
+        donne = n_bull;
+        n_bull = n_bull.map(|n| n.suivant());
     }
     Ok(donne)
 }

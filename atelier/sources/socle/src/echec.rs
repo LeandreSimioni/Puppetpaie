@@ -451,8 +451,8 @@ pub fn ou_son_refus<T>(r: R<T>) -> Result<Result<T, Echec>, Panne> {
 }
 
 /// UNE PANNE : le disque a refuse un fichier, et la lecture entiere ne vaut plus rien. Le seul echec qui ferme une route
-/// qui lit : elle rend `Result<_, Panne>`, et un refus n'y passe pas, il se dit sur la chose qui le porte. Elle ne nait
-/// que d'`Echec::trier` ; aucun `From<Echec>` : un `?` sur un refus ne compile pas dans une lecture.
+/// qui lit ; un refus se dit sur la chose qui le porte (`moteur/tests/une_chose_abimee.rs` les joue toutes). Elle ne nait
+/// que d'`Echec::trier` ; aucun `From<Echec>` : `de_cote` et `ou_son_refus` ne laissent remonter qu'elle.
 #[derive(Debug, Clone)]
 pub struct Panne(Echec);
 

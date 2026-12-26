@@ -9,7 +9,7 @@ use serde::Serialize;
 use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Route};
 use crate::declaration::{charge, dit};
 use crate::ecran::{ColonneDeLaListe, EcranRendu, EnregistrerLEcran, ListeEnTableau};
-use crate::enveloppe::{en_json, lu, Lu, Charge, Dite, Phrase, Porte, Rendu};
+use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use crate::fiches::{creer_dossier, ecrire, CaseDeLaFiche};
 use crate::imprevus::GesteDeRoute;
 use crate::SansCharge;
@@ -40,7 +40,7 @@ pub const ROUTES: &[Fiche] = &[
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: REND,
-        acte: Acte::Lecture(lire),
+        acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::RenduAvance(Place::Configuration(droit::page::PageDeLaConfiguration::PlanComptable)),
     },
@@ -90,22 +90,21 @@ impl Dite for PlanDit {
     }
 }
 
-/// LE PLAN COMPTABLE LU : celui de la compagnie qui ne se lit pas se dit, avec son refus, a la place de ses comptes.
-fn lire(porte: &Porte, charge: &Charge) -> Lu {
-    let SansCharge {} = charge.pour_lire()?;
-    lu(match ou_son_refus(dire(porte.ctx, None))? {
-        Ok(plan) => plan,
-        Err(e) => PlanDit {
-            phrase: socle::phrase!("{}", e.phrase).into(),
-            ecran: EcranRendu { encarts: vec![crate::Encart::de(socle::ecran::EtatDEcran::Refuse, "", e.phrase)], ..EcranRendu::vide() },
-        },
-    })
-}
-
 /// Une route de ce module.
 pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     let ctx = porte.ctx;
     match porte.route {
+        Route::PlanComptable => {
+            let SansCharge {} = charge.lire()?;
+            // Celui de la compagnie qui ne se lit pas se dit, avec son refus, a la place de ses comptes.
+            en_json(match ou_son_refus(dire(ctx, None))? {
+                Ok(plan) => plan,
+                Err(e) => PlanDit {
+                    phrase: socle::phrase!("{}", e.phrase).into(),
+                    ecran: EcranRendu { encarts: vec![crate::Encart::de(socle::ecran::EtatDEcran::Refuse, "", e.phrase)], ..EcranRendu::vide() },
+                },
+            })
+        }
         Route::PlanComptableEnregistrer => {
             let c: ComptesAEcrire = charge.lire()?;
             let fait = match plan_saisi(ctx, &c.comptes)? {

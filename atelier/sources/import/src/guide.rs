@@ -33,7 +33,8 @@ pub const GUIDE: [&str; 6] = [
 /// n'en est encore repris (aucun contrat ni aucune paie importes, `engagement::importe`). La page s'ouvre alors sur le
 /// guide (`routes::ouverture::etat`).
 pub fn commencer_par_l_import(lu: &droit::contexte::LuDeLaCompagnie) -> socle::echec::R<bool> {
-    Ok(compagnie::installation::venue(&lu.racine)? == Some(compagnie::installation::Venue::LogicielPrecedent)
+    // Un jour d'ajout qui ne se lit pas n'ouvre pas le guide, et n'empeche rien d'autre.
+    Ok(socle::echec::de_cote(compagnie::installation::venue(&lu.racine))?.flatten() == Some(compagnie::installation::Venue::LogicielPrecedent)
         && engagement::importe::contrats_lus(lu)?.is_empty()
         && engagement::importe::paies_lues(lu)?.is_empty())
 }

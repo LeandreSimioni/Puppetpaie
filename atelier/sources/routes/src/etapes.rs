@@ -3193,7 +3193,12 @@ impl<'a> Moteur<'a> {
     pub(crate) fn paie_changee_depuis_l_ecriture(&self, le_mois: Mois, fichier: &Path) -> R<bool> {
         // SANS NOTE, LE MOTEUR NE SAIT PAS : il ne compare pas les dates des fichiers. Une fictive livree, decompressee
         // chez un visiteur, a des dates de fichier qui ne disent rien de l'ordre ou elle a ete ecrite.
-        let Some(n) = compagnie::pieces_ecrites::piece_notee(self.racine(), fichier)? else { return Ok(false) };
+        // Un journal des ecritures qui ne se lit pas ne dit pas ce qu'elle porte : elle est a refaire.
+        let n = match socle::echec::de_cote(compagnie::pieces_ecrites::piece_notee(self.racine(), fichier))? {
+            Some(Some(n)) => n,
+            Some(None) => return Ok(false),
+            None => return Ok(true),
+        };
         let (Some(portes), Some(trace)) = (n.bulletins.as_ref(), n.dsn.as_ref()) else { return Ok(true) };
         let departs = self.departs()?;
         let du_mois = engagement::etats::bulletins_du_mois(self.ctx, self.compagnie, le_mois, &departs)?;

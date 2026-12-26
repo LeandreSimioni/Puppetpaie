@@ -80,7 +80,8 @@ geste), puis la graisse (taux, imports, fonctions avancées).
 - **Un geste, une route, qui obéit** : ni état, ni bouton, ni refus de plus pour une règle, le droit vit dans le calcul. Un
   refus dit quoi corriger et n'écrit rien. Enregistrer sans rien changer n'est jamais une faute.
 - **Le logiciel est doux, et jamais une chose ne bloque tout** (Léandre, 22/12/2026) : une route qui lit répond toujours,
-  avec ce qu'elle sait ; une route de lecture qui refuse en bloc est un bug bloquant. Une liste (un mois, les DPAE, les
+  avec ce qu'elle sait ; une route de lecture qui refuse en bloc est un bug bloquant, que `moteur/tests/une_chose_abimee.rs`
+  cherche sur toutes (une chose abîmée à la fois, et tout ce qui n'est pas elle répond encore). Une liste (un mois, les DPAE, les
   rappels) montre celles qui se lisent, et met de côté celle qui ne se lit pas, avec son refus, qui dit quoi corriger. Ce qui manque se demande, sur la chose à qui il manque. Seul refuse le calcul ou l'acte qui a besoin de la valeur, pour lui seul : la case d'un salarié
   ne ferme pas le mois des autres. Un effectif inconnu compte sous le seuil, et ne bloque rien (`EffectifsParAnnee::atteint`).
 - **LE LOGICIEL NE CHOISIT JAMAIS À LA PLACE DE LA PERSONNE** (Léandre, 25/12/2026 : « Il peut déclarer ses limites mais

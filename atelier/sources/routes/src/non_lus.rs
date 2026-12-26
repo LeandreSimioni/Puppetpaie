@@ -1,5 +1,5 @@
 //! CE QUE LES FICHES D'UNE COMPAGNIE PORTENT ET QUE LE MOTEUR NE LIT PAS (`droit::fiche::NonLu` : une valeur datee
-//! illisible, une cle que la forme ne connait pas) : la compagnie s'ouvre (`mur::lire_fiche_posee`) ; une valeur
+//! illisible, une cle que la forme ne connait pas ; ou une fiche entiere, un engagement entier) : la compagnie s'ouvre (`mur::lire_fiche_posee`) ; une valeur
 //! illisible, la compagnie la saisit de nouveau, et seul ce qui la lit l'attend (`crate::redire`) ; une cle inconnue se
 //! garde et ne dit rien. L'editeur l'apprend, EN SILENCE, par le journal des incidents (`compagnie::incidents`), pour que
 //! le lecteur de la case apprenne l'ecriture qu'il ne connait pas, comme un document que l'import n'a pas lu
@@ -14,7 +14,7 @@ use std::collections::BTreeSet;
 
 use compagnie::incidents;
 use droit::contexte::Contexte;
-use droit::fiche::NonLu;
+use droit::fiche::{NomDeFiche, NonLu};
 
 /// L'endroit, dans le journal des incidents.
 const OU: &str = "fiches";
@@ -36,7 +36,41 @@ struct CeQuiPart<'a> {
 /// (`Contexte::non_lus`), une fois au journal des incidents, puis l'envoi ordinaire. Rien ne refuse le geste : un journal
 /// qui ne se lit pas, ou un incident qui ne s'ecrit pas, se dit et le geste continue (comme `importation::incident`).
 pub(crate) fn noter(ctx: &Contexte) {
-    let non_lus = ctx.non_lus();
+    let mut non_lus: Vec<(String, String, CeQuiPart)> = Vec::new();
+    let lus = ctx.non_lus();
+    for n in &lus {
+        let fiche = n.fiche().nom().nom();
+        non_lus.push(match n {
+            NonLu::Valeur { case, rang, .. } => (
+                format!("valeur illisible : fiche {}, case {}", fiche, case),
+                format!("Une valeur de la case {} d'une fiche {} ne se lit pas : la compagnie la saisit de nouveau, seul ce qui la lit l'attend.", case, fiche),
+                CeQuiPart { fiche, case: Some(case.to_string()), rang: Some(*rang), cle_inconnue: None },
+            ),
+            NonLu::Cle { cle, .. } => (
+                format!("clé inconnue : fiche {}, {}", fiche, cle),
+                format!("Une fiche {} porte la clé {}, que sa forme ne connaît pas : gardée, elle ne dit rien.", fiche, cle),
+                CeQuiPart { fiche, case: None, rang: None, cle_inconnue: Some(cle) },
+            ),
+        });
+    }
+    for nom in <NomDeFiche as socle::liste::ListeFermee>::TOUTES.iter().filter(|n| !ctx.fiches_illisibles(**n).is_empty()) {
+        non_lus.push(entiere(nom.nom(), format!("Une fiche {} ne se lit pas : gardée telle quelle, elle seule attend.", nom.nom())));
+    }
+    une_fois(ctx, non_lus);
+}
+
+/// A L'OUVERTURE : un engagement dont rien ne se lit plus (`engagement::stock::EngagementAbime`), une fois.
+pub(crate) fn noter_un_engagement(ctx: &Contexte) {
+    une_fois(ctx, vec![entiere("engagement", "Un engagement ne se lit pas : gardé tel quel, lui seul attend.".to_string())]);
+}
+
+/// L'incident d'une chose dont rien ne se lit.
+fn entiere(fiche: &'static str, resume: String) -> (String, String, CeQuiPart<'static>) {
+    (format!("rien ne se lit : {}", fiche), resume, CeQuiPart { fiche, case: None, rang: None, cle_inconnue: None })
+}
+
+/// Chaque chose non lue (son genre, son resume, ce qui part), une fois au journal des incidents.
+fn une_fois(ctx: &Contexte, non_lus: Vec<(String, String, CeQuiPart)>) {
     if non_lus.is_empty() {
         return;
     }
@@ -49,20 +83,7 @@ pub(crate) fn noter(ctx: &Contexte) {
     };
     let mut vus: BTreeSet<String> = BTreeSet::new();
     let mut notes = 0;
-    for n in &non_lus {
-        let fiche = n.fiche().nom().nom();
-        let (genre, resume, part) = match n {
-            NonLu::Valeur { case, rang, .. } => (
-                format!("valeur illisible : fiche {}, case {}", fiche, case),
-                format!("Une valeur de la case {} d'une fiche {} ne se lit pas : la compagnie la saisit de nouveau, seul ce qui la lit l'attend.", case, fiche),
-                CeQuiPart { fiche, case: Some(case.to_string()), rang: Some(*rang), cle_inconnue: None },
-            ),
-            NonLu::Cle { cle, .. } => (
-                format!("clé inconnue : fiche {}, {}", fiche, cle),
-                format!("Une fiche {} porte la clé {}, que sa forme ne connaît pas : gardée, elle ne dit rien.", fiche, cle),
-                CeQuiPart { fiche, case: None, rang: None, cle_inconnue: Some(cle) },
-            ),
-        };
+    for (genre, resume, part) in non_lus {
         if !vus.insert(genre.clone()) || deja.contains(&incidents::empreinte(incidents::LOGICIEL, OU, &genre)) {
             continue;
         }

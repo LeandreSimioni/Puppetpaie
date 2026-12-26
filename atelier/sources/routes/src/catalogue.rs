@@ -305,11 +305,9 @@ impl crate::declaration::ValeurDeLaCharge<crate::declaration::ParSaForme> for Ro
 }
 
 /// Ce que fait la route.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Acte {
-    /// Elle lit, par la fonction qu'elle porte : rien ne s'ecrit, et un refus ne la ferme pas (`enveloppe::LectureFermee`).
-    Lecture(crate::enveloppe::EnLecture),
-    /// Elle lit, par la fonction de son module, qu'un refus ferme encore.
+    /// Elle lit : rien ne s'ecrit, et une chose abimee n'y ferme pas les autres (`moteur/tests/une_chose_abimee.rs`).
     Lit,
     /// Elle ecrit le brouillon d'une carte, et rien autour (Leandre, 10/12/2026 : « Un brouillon, c'est un brouillon. Et tant
     /// qu'il est en brouillon, il touche rien de ce qu'il y a autour ») : ni le mois ni l'ouverture ne se refont apres elle
@@ -324,19 +322,10 @@ pub enum Acte {
     Engage,
 }
 
-/// Deux lectures sont le meme acte, quelle que soit leur fonction.
-impl PartialEq for Acte {
-    fn eq(&self, autre: &Acte) -> bool {
-        self.mot_ecrit() == autre.mot_ecrit()
-    }
-}
-
-impl Eq for Acte {}
-
 impl Acte {
     pub fn mot(self) -> &'static str {
         match self {
-            Acte::Lecture(_) | Acte::Lit => "lit",
+            Acte::Lit => "lit",
             Acte::Brouillon => "brouillon",
             Acte::Note => "note",
             Acte::Ecrit => "écrit",
@@ -347,7 +336,7 @@ impl Acte {
     /// Le mot de l'acte dans une fiche écrite, tel que la page le lit.
     pub fn mot_ecrit(self) -> &'static str {
         match self {
-            Acte::Lecture(_) | Acte::Lit => "lit",
+            Acte::Lit => "lit",
             Acte::Brouillon => "brouillon",
             Acte::Note => "note",
             Acte::Ecrit => "ecrit",
@@ -1314,7 +1303,7 @@ pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
         dire!("\n{}", e);
         for f in montrees.iter().filter(|f| ecran(f) == e) {
             let acte = match f.acte {
-                Acte::Lecture(_) | Acte::Lit => String::new(),
+                Acte::Lit => String::new(),
                 autre => format!(" ({})", autre.mot()),
             };
             dire!("  {}{} : {}", f.nom(), acte, f.geste);
