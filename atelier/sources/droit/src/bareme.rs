@@ -1885,7 +1885,8 @@ fn bareme_du_detail_urssaf(mut bar: Pile) -> R<Pile> {
             Assiette::BrutPlafonne | Assiette::T1Mensuelle => BaseAssujettie::BrutePlafonnee,
             _ => return Err(livree("rubriques_bulletin.codes81")),
         };
-        if codes.len() != taux.len() {
+        // Un composant sans code a sa propre cotisation au bareme (la formation) ; un code sans taux est un defaut.
+        if taux.len() < codes.len() {
             return Err(livree("rubriques_bulletin.codes81"));
         }
         for (code, taux) in codes.iter().zip(taux) {
