@@ -1678,9 +1678,10 @@ pub(crate) fn plafond_de_la_sante(ctx: &Contexte, e: &Engagement, v: &VariablesD
     if mois_commence(ctx, e)? != Some(droit::fiche::MutuelleDUnMoisCommence::MoisEntier) {
         return des_jours(&payee);
     }
-    // Ce qu'un contrat precedent du meme mois a deja compte du mois entier.
+    // Ce qu'un contrat precedent du meme mois a deja compte du mois entier : un stage, ou une dispense, n'en paie rien.
     let mut deja = Montant::ZERO;
-    for p in v.du_mois().iter().filter(|p| p.engagement.salarie == e.salarie && p.engagement.contrat().debut() != e.contrat().debut()) {
+    let avec_mutuelle = |p: &&Paie| p.lignes.iter().any(|l| l.est(&droit::forme_bareme::MUTUELLE));
+    for p in v.du_mois().iter().filter(avec_mutuelle).filter(|p| p.engagement.salarie == e.salarie && p.engagement.contrat().debut() != e.contrat().debut()) {
         deja += p.bases.get(&Assiette::PssPeriode).map(|b| b.en_euros(Assiette::PssPeriode)).transpose()?.into_iter().sum::<Montant>();
     }
     let reste = (des_jours(&Periode::du_mois(e.mois))? - deja).max(Montant::ZERO);
@@ -1707,7 +1708,7 @@ pub(crate) fn mutuelle_d_un_mois_commence(ctx: &Contexte, p: &Paie) -> R<Option<
     }
     Ok(Some(
         Avis::avertir(dit!("La mutuelle est comptée sur {} jours de contrat, pas sur le mois entier.", sien), &textes()?.plafond_d_un_mois_commence)
-            .en_detail(detail!("Votre organisme demande peut-être le mois entier : dites-le dans la fiche Employeur, « Santé des permanents », « Un mois commencé ».")),
+            .en_detail(detail!("Son prix est un pourcentage du plafond, que ce texte réduit aux jours du contrat. Votre organisme demande peut-être le mois entier : dites-le dans la fiche Employeur, « Santé des permanents », « Un mois commencé ».")),
     ))
 }
 
@@ -1722,13 +1723,13 @@ pub(crate) fn plafond_compte_depuis_l_arrivee(ctx: &Contexte, p: &Paie, v: &Vari
     let mensuel = plafond_de_la_periode(&Periode::du_mois(mois), &droit::plafond::JoursSansRemuneration::aucun(), None, &pss_du_contexte(ctx))?;
     let (mut premier, mut repris, mut au_dela) = (mois, false, p.base_des_cotisations()? > p.plafond_urssaf);
     for m in mois.annee().les_mois().into_iter().filter(|m| *m < mois) {
+        if !v.masse_du_plafond(m)?.is_empty() {
+            premier = premier.min(m);
+        }
         for x in v.versees_dans_l_annee(m)? {
-            match x {
-                crate::annee::VerseeDansLAnnee::Validee(_) => premier = premier.min(m),
-                crate::annee::VerseeDansLAnnee::Reprise(r) => {
-                    repris = true;
-                    au_dela |= r.paie.brut.is_some_and(|b| b > mensuel);
-                }
+            if let crate::annee::VerseeDansLAnnee::Reprise(r) = x {
+                repris = true;
+                au_dela |= r.paie.brut.is_some_and(|b| b > mensuel);
             }
         }
     }

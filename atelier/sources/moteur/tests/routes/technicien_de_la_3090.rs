@@ -323,11 +323,13 @@ fn la_prime_du_travail_entre_dans_les_heures_supplementaires_d_un_technicien() {
     let c = les_treteaux_et_leur_regisseur("prime_et_heures_supplementaires");
     let annexe = json!([{"case": "annexe_convention", "valeur": "4"}]);
     reussi(&route(&c, "enregistrer-fiche", json!({"nom": "entreprise", "cle": null, "confirme": true, "changements": annexe}), JOUR));
-    let jours: Vec<Value> = ["2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27"].iter().map(|j| json!({"jour": j, "quantite": {"heures": 10}})).collect();
+    // Une semaine de 35 heures, puis une de 50 : la prime se partage sur leurs 70 heures legales.
+    let jour = |j: u32| json!({"jour": format!("2026-11-{}", j), "quantite": {"heures": if j < 23 { 7 } else { 10 }}});
+    let jours: Vec<Value> = (16..=20).chain(23..=27).map(jour).collect();
     let prime = |rubrique: &str, montant: u32| json!({"rubrique": rubrique, "montant": montant});
     let carte = json!({"salarie": "FORTUNY", "nature": "cddu_spectacle", "spectacle": "le-banc-des-menteurs",
-        "lignes": [{"rubrique": "heure", "quantite": {"heures": 50}, "taux": nombre("17.28"), "lieu": null, "dates": jours, "planning": []},
-            prime("prime", 35), prime("prime_sans_lien_avec_le_travail", 100)]});
+        "lignes": [{"rubrique": "heure", "quantite": {"heures": 85}, "taux": nombre("17.28"), "lieu": null, "dates": jours, "planning": []},
+            prime("prime", 70), prime("prime_sans_lien_avec_le_travail", 100)]});
     reussi(&valider(&c, "2026-11", None, &carte, JOUR));
     let paie = paie_ecrite(&c, "2026-11", "FORTUNY", None);
     let de = |code: &str| -> Vec<Montant> {
@@ -337,7 +339,7 @@ fn la_prime_du_travail_entre_dans_les_heures_supplementaires_d_un_technicien() {
     };
     assert_eq!(de("majoration_heures_supplementaires"), vec![grandeur("36.56"), grandeur("63.98")], "{}", paie);
     assert_eq!(de("primes_des_heures_supplementaires"), vec![grandeur("15.00")], "{}", paie);
-    assert_eq!(montant(&paie["paie"]["brut"]), grandeur("1114.54"), "{}", paie);
+    assert_eq!(montant(&paie["paie"]["brut"]), grandeur("1754.34"), "{}", paie);
 }
 
 /// LA MUTUELLE D'UN MOIS COMMENCE SUIT CE QUE L'ORGANISME DEMANDE (Leandre, 26/12/2026) : aux jours du contrat, comme le

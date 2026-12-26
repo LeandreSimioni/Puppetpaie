@@ -127,7 +127,7 @@ Le texte le dit presque, ou le cas est peu courant. « On fait » suffit ; le d�
 | D81 | Les sommes qui ne comptent pas dans le prix d'une heure supplémentaire | en plus de celles que le texte nomme : la gratification annuelle, le costume, l'équipement, le trajet, l'astreinte, le repos non pris | `permanents-base.json` |
 | D82 | Une prime dans un mois où le contrat change | elle se partage sur toutes les heures du contrat dans le mois | `engagement/src/heures_en_plus.rs` |
 | D83 | Une ligne qui paie ses propres heures (un service, une journée) | ses heures ont leur prix ; elle n'entre pas dans celui des autres | `droit/src/heures_en_plus.rs` |
-| D84 | La prime d'un technicien payé à l'heure, sans son jour | elle se partage sur toutes les heures de sa carte, et chaque semaine en prend sa part | `engagement/src/heures_en_plus.rs` |
+| D84 | La prime d'un technicien payé à l'heure, sans son jour | elle se partage sur les heures de sa carte jusqu'à la durée légale de chaque semaine, et chaque semaine en prend sa part | `engagement/src/heures_en_plus.rs` |
 
 ## 3. Tranchés
 
