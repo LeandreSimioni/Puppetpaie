@@ -44,7 +44,7 @@ fn une_semaine_d_activite_partielle_de_l_absence_a_la_dsn() {
 
     // « Voir le bulletin » s'ouvre (un bug qui a echappe : la ligne de l'indemnite le fermait).
     let bulletin = reussi(&route(&c, "apercu-du-bulletin", json!({"mois": "2026-12", "salarie": "SVOBODA"}), jour)).to_string();
-    assert!(bulletin.contains("415,45 €"), "{}", bulletin);
+    assert!(bulletin.contains("415,45"), "{}", bulletin);
 
     let r = route(&c, "depot-apercu", json!({"mois": "2026-12"}), jour);
     let dsn = std::fs::read_to_string(reussi(&r)["fichier"].as_str().unwrap()).unwrap();

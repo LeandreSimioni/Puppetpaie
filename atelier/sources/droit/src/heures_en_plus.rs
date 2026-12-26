@@ -127,6 +127,28 @@ pub fn textes(idcc: Option<&crate::fiche::Idcc>, partiel: bool) -> R<crate::avis
     })
 }
 
+/// UNE LIGNE DE LA RUBRIQUE `r` ENTRE-T-ELLE DANS LE TAUX HORAIRE DES HEURES EN PLUS ? Le BOSS (heures supplementaires,
+/// § 310) prend « l'ensemble de la rémunération assujettie à prélèvements sociaux [...] à l'exclusion des primes qui ne
+/// sont pas la contrepartie du temps de travail ou de présence effective », « sans tenir compte des heures
+/// supplémentaires ni de leur rémunération » : une prime ou un avantage en nature soumis, et la majoration d'heures que
+/// le salaire paie deja (la nuit), sauf ceux que la donnee ecarte (`permanents::TauxHoraire::hors`). INFERENCE : une ligne
+/// de salaire qui compte ses heures a elle (un cachet, une heure, une representation en plus) paie ce temps-la ; ni elle ni
+/// ses heures n'entrent dans le taux du contrat. Une copie de la compagnie suit son originale.
+pub fn dans_le_taux_horaire(r: &crate::catalogue::Rubrique) -> R<bool> {
+    use crate::catalogue::NatureDeRubrique as N;
+    let d_un_travail_du_mois = match r.nature {
+        N::Prime | N::AvantageNature => true,
+        N::Salaire => r.heures_deja_comptees,
+        _ => false,
+    };
+    Ok(d_un_travail_du_mois && r.soumis && !loi()?.taux_horaire.hors.contains(&r.regle()))
+}
+
+/// CE QUI FONDE LE TAUX HORAIRE DES HEURES EN PLUS (`dans_le_taux_horaire`).
+pub fn texte_du_taux_horaire() -> R<crate::avis::Selon> {
+    Ok(texte_de(&loi()?.taux_horaire.source, &crate::permanents::BASE, "heures_en_plus.taux_horaire")?.into())
+}
+
 /// LES HEURES COMPLEMENTAIRES DU MOIS, par majoration, sur un contrat de `contrat` heures par mois. La loi (L3123-29) :
 /// 10 % dans le dixieme des heures du contrat, 25 % jusqu'au tiers ; une convention qui ne fixe pas d'autre taux la
 /// laisse (1285, VI.13 bis : 25 % au-dela du dixieme, rien dans le dixieme). Le plafond : le dixieme sans accord

@@ -502,6 +502,7 @@ lisent au-dessus du type, dans le code.
 | pause qu'une journée de travail impose | `droit::clauses::PauseDuJour` | `droit/src/clauses.rs` |
 | heures supplémentaires de la semaine civile qu'une annexe fixe à ses techniciens, quel que soit leur contrat, une par annexe avec son texte | `droit::clauses::HeuresSupplementairesDeLaSemaine` | `droit/src/clauses.rs` |
 | délai de l'avenant écrit qu'une convention fixe après l'accord des parties | `droit::clauses::AvenantEcrit` | `droit/src/clauses.rs` |
+| taux horaire des heures en plus, primes du travail comprises | `droit::permanents::TauxHoraire` | `droit/src/permanents.rs` |
 | heures supplémentaires de la loi | `droit::permanents::HeuresSupplementaires` | `droit/src/permanents.rs` |
 | ce qui peut couper le mois d'un contrat payé au mois | `engagement::periodes::CeQuiCoupe` | `engagement/src/periodes.rs` |
 | ce que paie une période d'un mois coupé : ses jours, son salaire, sa durée du travail | `engagement::periodes::TermesDUnePeriode` | `engagement/src/periodes.rs` |

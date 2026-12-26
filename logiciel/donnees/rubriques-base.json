@@ -1257,6 +1257,31 @@
         "citation": "tous les autres avantages et accessoires payés, directement ou indirectement, en espèces ou en nature, par l'employeur au salarié en raison de l'emploi de ce dernier."
       }
     },
+    "prime_sans_lien_avec_le_travail": {
+      "libelle": "Prime sans lien avec le travail",
+      "unite": "forfait",
+      "nature": "prime",
+      "sens": "+", "compte_pour": "droits_et_montant",
+      "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
+      "saisie": [
+        "montant"
+      ],
+      "heures_forfait": null,
+      "plafond": null,
+      "aem": null,
+      "dsn_type": "prime",
+      "soumis": true,
+      "imposable": true,
+      "conges_spectacles": true,
+      "dit": "Assiduité, vacances… Contrairement à « Prime », elle n'augmente pas le prix des heures supplémentaires.",
+      "source": "Une prime qui n'est pas la contrepartie du travail (l'assiduite, les vacances) : le regime commun de `prime`. Seule la distingue sa place hors du taux horaire des heures en plus (`permanents-base.json`, `heures_en_plus.taux_horaire`).",
+      "fondement": {
+        "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
+        "emetteur": "loi",
+        "legifrance": {"code": "travail", "article": "L3221-3", "id": "LEGIARTI000006902819"},
+        "citation": "tous les autres avantages et accessoires payés, directement ou indirectement, en espèces ou en nature, par l'employeur au salarié en raison de l'emploi de ce dernier."
+      }
+    },
     "gratification_annuelle": {
       "libelle": "Gratification annuelle",
       "unite": "forfait",

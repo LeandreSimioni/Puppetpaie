@@ -332,11 +332,21 @@ forme! {
 forme! {
     /// `heures_en_plus` : lu par `heures_en_plus`.
     pub struct HeuresEnPlus {
+        pub taux_horaire: TauxHoraire,
         pub heures_supplementaires: HeuresSupplementaires,
         pub heures_complementaires: HeuresComplementaires,
         pub reduction_salariale: ReductionSalariale,
         pub deduction_patronale: DeductionPatronale,
         pub exoneration_impot: ExonerationImpot,
+    }
+}
+
+forme! {
+    /// LE TAUX HORAIRE QUE LA MAJORATION DES HEURES EN PLUS MULTIPLIE (`heures_en_plus.taux_horaire`) : la remuneration
+    /// soumise du mois sur ses heures. `hors` : les rubriques soumises qui n'y entrent pas (une prime sans lien avec le
+    /// travail, la compensation d'un frais, ce qui paie d'autres heures). Lu par `heures_en_plus::dans_le_taux_horaire`.
+    pub struct TauxHoraire {
+        pub hors: Vec<crate::catalogue::RegleDeRubrique>,
     }
 }
 

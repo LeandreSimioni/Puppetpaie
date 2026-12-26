@@ -53,9 +53,8 @@ pub fn decomptees_par_semaine(ctx: &Contexte) -> R<bool> {
 }
 
 /// LES LIGNES DES HEURES EN PLUS DU MOIS de la saisie `e` d'un contrat paye au mois, aux termes `termes` de ses periodes,
-/// a temps `partiel` ou non : une ligne par majoration, au taux horaire du contrat majore. INFERENCE, ecrite
-/// comme telle : le taux horaire est le salaire mensuel du contrat sur ses heures par mois ; le BOSS (§ 310) y ajoute les
-/// primes qui sont la contrepartie du travail, que la carte ne distingue pas des autres.
+/// a temps `partiel` ou non : une ligne par majoration, au taux horaire du mois majore : le salaire mensuel sur ses heures
+/// par mois, et les primes du mois qui paient le travail sur les heures du contrat dans le mois (`primes_du_travail`).
 ///
 /// UN MOIS QUE LE CONTRAT COUPE en a de deux sortes (`termes`, ses periodes) : celles d'avant le changement
 /// (`Carte::heures_en_plus_avant`, supplementaires ou complementaires selon le contrat d'alors), et celles d'apres, dans
@@ -73,6 +72,7 @@ pub(crate) fn lignes(
         comp: heures(&e.heures_complementaires, "Heures complémentaires")?,
     };
     let Some((dernier, d_avant)) = termes.split_last() else { return Ok((Vec::new(), Vec::new())) };
+    let primes = primes_du_travail(ctx, e, mois, termes)?;
     // La part des heures du contrat que la periode porte : tout le mois, quand rien ne le coupe.
     let jours: socle::grandeurs::Jours = termes.iter().map(|t| t.part.jours).sum();
     let du_contrat = |t: &crate::periodes::TermesDUnePeriode| match d_avant.is_empty() || jours.est_nul() {
@@ -106,12 +106,12 @@ pub(crate) fn lignes(
             ));
         }
         let siennes = if partiel(avant) { HeuresFaites { sup: Heures::ZERO, a_50, comp: en_plus } } else { HeuresFaites { sup: en_plus, a_50, comp: Heures::ZERO } };
-        let (l, a) = d_une_periode(ctx, compagnie, au, e, mois, &siennes, avant, du_contrat(avant), partiel(avant), deja_ce_mois)?;
+        let (l, a) = d_une_periode(ctx, compagnie, au, e, mois, &siennes, avant, &primes, du_contrat(avant), partiel(avant), deja_ce_mois)?;
         out.extend(l.into_iter().map(|l| (avant.periode, l)));
         avis.extend(a);
         deja_ce_mois += siennes.sup;
     }
-    let (l, a) = d_une_periode(ctx, compagnie, au, e, mois, &faites, dernier, du_contrat(dernier), partiel(dernier), deja_ce_mois)?;
+    let (l, a) = d_une_periode(ctx, compagnie, au, e, mois, &faites, dernier, &primes, du_contrat(dernier), partiel(dernier), deja_ce_mois)?;
     out.extend(l.into_iter().map(|l| (dernier.periode, l)));
     avis.extend(a);
     Ok((out, avis))
@@ -131,13 +131,49 @@ impl HeuresFaites {
     }
 }
 
-/// Les lignes des heures en plus `faites` d'une periode, aux termes `t` de son contrat, a temps `partiel` ou non :
+/// CE QUE LE TRAVAIL DU MOIS PAIE EN PLUS DU SALAIRE, qui entre dans le taux horaire des heures en plus : `montant`, sur
+/// `heures`, celles du contrat dans le mois.
+///
+/// Primes du travail du mois : ce qu'elles font, et les heures du contrat sur lesquelles elles se partagent.
+struct PrimesDuTravail {
+    montant: Montant,
+    heures: Heures,
+}
+
+/// Les primes du travail de la carte `e` (`PrimesDuTravail`) : ses lignes, et les primes qu'elle ecrivait avant d'en avoir,
+/// d'une rubrique qui entre dans le taux horaire (`droit::heures_en_plus::dans_le_taux_horaire`). Un mois que le contrat
+/// coupe, commence ou finit n'a que les heures de ses periodes (`TermesDUnePeriode::part`), et une carte ne dit pas de
+/// laquelle est une prime : elle se partage sur toutes (INFERENCE).
+fn primes_du_travail(ctx: &Contexte, e: &Carte, mois: Mois, termes: &[crate::periodes::TermesDUnePeriode]) -> R<PrimesDuTravail> {
+    let catalogues = ctx.lu.catalogues()?;
+    let fin = mois.dernier_jour();
+    let mut montant = Montant::ZERO;
+    for l in e.lignes() {
+        let r = catalogues.rubrique(l.rubrique(), &fin)?;
+        if droit::heures_en_plus::dans_le_taux_horaire(&r)? {
+            // Une ligne dont une case est vide ne paie rien encore.
+            montant += l.montant_dit(r.unite).into_iter().sum::<Montant>();
+        }
+    }
+    for p in e.primes.iter().flatten() {
+        // Une prime sans rubrique refuse la paie avant d'arriver ici (`conges::lignes_du_mois`).
+        if let Some(code) = &p.rubrique {
+            if droit::heures_en_plus::dans_le_taux_horaire(&catalogues.rubrique(code, &fin)?)? {
+                montant += p.montant;
+            }
+        }
+    }
+    Ok(PrimesDuTravail { montant, heures: termes.iter().map(|t| t.part.fraction * t.quotite.par_mois()).sum() })
+}
+
+/// Les lignes des heures en plus `faites` d'une periode, aux termes `t` de son contrat et avec les `primes` du travail du
+/// mois, a temps `partiel` ou non :
 /// `du_contrat`, les heures de son contrat sur la periode (les paliers des complementaires s'y comptent) ; `deja_ce_mois`,
 /// les supplementaires des periodes d'avant dans le mois.
 #[allow(clippy::too_many_arguments)]
 fn d_une_periode(
     ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, au: &droit::natures::AuMois, e: &Carte, mois: Mois, faites: &HeuresFaites,
-    t: &crate::periodes::TermesDUnePeriode, du_contrat: Heures, partiel: bool, deja_ce_mois: Heures,
+    t: &crate::periodes::TermesDUnePeriode, primes: &PrimesDuTravail, du_contrat: Heures, partiel: bool, deja_ce_mois: Heures,
 ) -> R<(Vec<crate::LignePaie>, Vec<Avis>)> {
     if faites.rien() {
         return Ok((Vec::new(), Vec::new()));
@@ -159,9 +195,10 @@ fn d_une_periode(
         _ => (faites.sup, faites.a_50, faites.comp),
     };
     let (salaire, quotite) = (t.salaire, t.quotite);
-    let Some(horaire) = salaire.par_heure(quotite) else {
+    let Some((du_salaire, des_primes)) = salaire.par_heure(quotite).zip(primes.montant.par_heure(primes.heures)) else {
         return Err(socle::refus!("{} : ses heures par mois sont nulles ; le taux horaire de ses heures en plus ne se calcule pas.", qui(ctx, e)));
     };
+    let horaire = du_salaire + des_primes;
     let idcc = ctx.entreprise.idcc.dite();
     let (rubrique, reparties) = if partiel {
         (HEURE_COMPLEMENTAIRE, droit::heures_en_plus::complementaires(idcc, comp, du_contrat)?)
@@ -190,8 +227,13 @@ fn d_une_periode(
     }
     let majorees = reparties.paliers.iter().map(|p| format!("{} h majorées de {} %", virgule(p.heures), virgule(p.majoration))).collect::<Vec<_>>().join(", ");
     let quoi = if partiel { "complémentaires" } else { "supplémentaires" };
+    let avec_les_primes = match primes.montant.est_nul() {
+        true => detail!(""),
+        false => detail!(", et {} de primes liées au travail sur les {} h du mois", euros(primes.montant), virgule(primes.heures.a_deux_decimales())),
+    };
     let mut avis = vec![Avis::info(dit!("Heures {} : {}.", quoi, majorees), droit::heures_en_plus::textes(idcc, partiel)?)
-        .en_detail(detail!("Au taux horaire de son contrat, {} : le salaire mensuel sur ses {} h.", euros(horaire), virgule(quotite.a_deux_decimales())))];
+        .et_selon(droit::heures_en_plus::texte_du_taux_horaire()?)
+        .en_detail(detail!("Une heure vaut {} : le salaire mensuel sur ses {} h{}.", euros(horaire), virgule(quotite.a_deux_decimales()), avec_les_primes))];
     avis.extend(reparties.avis);
     avis.extend(ailleurs);
     Ok((out, avis))
