@@ -1995,8 +1995,7 @@ function chargeDuGeste(bloc, g) {
  *  boîte (sans case, elle dit ses phrases et part par le bouton du geste : une confirmation). Un geste qui exige le mot
  *  de passe du logiciel (`demande`, rendue par la route) le fait taper dans la boîte du mot de passe avant de partir ; il
  *  part dans la charge, et la page ne le garde pas.
- *  `entete` : ce que la boîte dit de quoi il s'agit (`titre`, à la suite du libellé ; `dit`, dessous) ; `pardessus` :
- *  la boîte s'ouvre par-dessus celle qui est ouverte, qui revient quand elle se ferme ; `modifie` : la boîte modifie une
+ *  `entete` : ce que la boîte dit de quoi il s'agit (`titre`, à la suite du libellé ; `dit`, dessous) ; `modifie` : la boîte modifie une
  *  chose qui existe (`dessinDesCases`) ; `quitter` : le bloc dont les écrans retenus se quittent avant le geste, qui
  *  les redessinera (`quitterLEcran` : enregistrer, jeter ou rester). `apres` : après la réponse. */
 function brancherLesGestes(cible, gestes, entete, apres) {
@@ -2231,7 +2230,9 @@ async function faireLeGeste(g, entete, apres, bouton) {
     return ENREGISTRE_PUIS_SUITE;
   };
   if (!g.cases.length && !g.phrases.length && !question) { await partir(g.charge, false); return; }
-  const rendre = entete.pardessus ? mettreDeCote() : null;
+  // Le geste d'un écran posé dans une boîte ouvre la sienne par-dessus : l'autre revient quand elle se ferme.
+  const dou = bouton || entete.quitter;
+  const rendre = dou && dou.closest("#boite") ? mettreDeCote() : null;
   ouvrirBoite(`
     <h3>${titreDuGeste(g, entete)}</h3>
     ${entete.dit ? `<p class="discret">${enPhrase(entete.dit)}</p>` : ""}
@@ -2733,7 +2734,7 @@ document.addEventListener("click", (ev) => {
 });
 
 /** LE FIL, la pièce de la charte (`routes::ecran::FilRendu` : « Vos messages ») : son intitulé, puis chaque message, sa
- *  question et son jour, et dessous ce qui lui répond. Une réponse (`sorte` : `reponse`) se pose en retrait, son libellé,
+ *  question, son jour et ses gestes (« Supprimer »), et dessous ce qui lui répond. Une réponse (`sorte` : `reponse`) se pose en retrait, son libellé,
  *  son jour et la pastille « Nouvelle » que la route lui donne au-dessus de son texte ; ce qui en tient lieu (`attente`)
  *  s'écrit en discret. La page ne décide rien :
  *  ce qui est neuf, c'est la pastille rendue. */
@@ -2743,8 +2744,16 @@ function dessinerLeFil(f) {
   const reponse = (r) => r.sorte === "reponse"
     ? `<div class="fil-reponse${r.nouvelle ? " neuve" : ""}"><div class="fil-qui">${echapper(r.qui)}${pastilleDeLEtat(r.nouvelle)}${le(r.le)}</div><div>${echapper(r.texte)}</div></div>`
     : `<div class="fil-reponse attente">${echapper(r.texte)}</div>`;
-  return `<div class="fil"><h3 class="bloc-titre">${echapper(f.intitule)}</h3>${f.messages.map((m) =>
-    `<div class="fil-message"><div class="fil-question"><span>${echapper(m.question)}</span>${le(m.le)}</div>${reponse(m.reponse)}</div>`).join("")}</div>`;
+  return `<div class="fil"><h3 class="bloc-titre">${echapper(f.intitule)}</h3>${f.messages.map((m, k) =>
+    `<div class="fil-message" data-message="${k}"><div class="fil-question"><span>${echapper(m.question)}</span>${le(m.le)}${boutonsDesGestes(m.gestes || [])}</div>${reponse(m.reponse)}</div>`).join("")}</div>`;
+}
+
+/** Pose le fil `f` à sa place dans `cible` (`data-fil`), les gestes de chaque message branchés ; `apres` : après l'un d'eux. */
+function poserLeFil(cible, f, apres) {
+  const place = cible.querySelector(":scope [data-fil]");
+  if (!place) return;
+  place.innerHTML = dessinerLeFil(f);
+  place.querySelectorAll("[data-message]").forEach((b) => brancherLesGestes(b, f.messages[+b.dataset.message].gestes || [], { quitter: cible }, apres));
 }
 
 /** POSE DANS `cible` L'ÉCRAN RENDU `r` (`routes::ecran::EcranRendu`) ; ce qu'il n'a pas, la route ne l'écrit pas.
@@ -3285,9 +3294,9 @@ function poserLEcranRendu(cible, r, relire) {
   const dessinGestes = chercher || gestes.length || ouvrir.length ? `<div data-gestes-ecran>${chercher}${gestesDansLOrdre(gestes, dansLAvance, sansListe, dansUnTiroir)}${ouvrir
     .map((o, k) => unBouton(o, `data-ouvrir-ecran="${k}"`)).join("")}</div><div data-sous-les-gestes></div>` : "";
   const dessinListes = !prennent ? "" : `<div data-gestes-listes>${gestesDansLOrdre(gestes, dansLAvance, (x) => !!x.en_case)}</div>`;
-  // Ses tableaux (la pièce de la charte, `dessinerUnTableau`) et son fil (`dessinerLeFil`), puis ce qui se lit replié (`unDepliant`, plus haut).
-  // Le fil a sa place même vide (`data-fil`) : une relecture qui ne change que lui l'y redessine (`js/filet.js`).
-  const dessinTableaux = (r.tableaux || []).map(dessinerUnTableau).join("") + `<div data-fil>${dessinerLeFil(r.fil)}</div>`;
+  // Ses tableaux (la pièce de la charte, `dessinerUnTableau`) et la place de son fil (`poserLeFil`), puis ce qui se lit replié (`unDepliant`, plus haut).
+  // Elle y est même vide (`data-fil`) : une relecture qui ne change que le fil l'y redessine (`js/filet.js`).
+  const dessinTableaux = (r.tableaux || []).map(dessinerUnTableau).join("") + "<div data-fil></div>";
   const dessinReplis = (r.replis || []).filter((d) => d.sous == null).map(unDepliant).join("");
   // Ses tuiles (`dessinDesTuiles`), sous ce qu.il dit en tête ; ce qu'il pose sous lui (`dessous`), à la fin.
   const tuiles = r.tuiles || [];
@@ -3372,6 +3381,7 @@ function poserLEcranRendu(cible, r, relire) {
   }
   else if (zoneGestes) brancherLesGestes(zoneGestes, gestes, { quitter: cible }, ensuite);
   if (cochables) ajouterToutCocher(cible);
+  poserLeFil(cible, r.fil, ensuite);
   if (arch) brancherLesArchives(cible, arch, ensuite);
   brancherLesTuiles(cible, tuiles, ensuite, ouvrirACote);
   cible.querySelectorAll(":scope [data-dessous]").forEach((z) => poserLEcranDessous(z, r.dessous[+z.dataset.dessous]));

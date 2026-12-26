@@ -160,7 +160,7 @@ pub(crate) struct EcranRendu<C, K = CaseDeFiche> {
     pub(crate) tableaux: Vec<socle::ecran::TableauRendu>,
     /// Son fil, sous ses tableaux (la piece « fil » de la charte, `FilRendu`) : des messages et ce qui leur repond.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) fil: Option<FilRendu>,
+    pub(crate) fil: Option<FilRendu<C>>,
     /// CE QUI VIENT APRES CE QU'IL MONTRE : le rang qui se deplie sur le reste d'une liste longue
     /// (`RangDeLEcran::les_autres`) ; les autres etats d'un besoin des exports, apres celui qui est ouvert. Aucun : tout
     /// est la.
@@ -212,21 +212,23 @@ pub(crate) struct EcranRendu<C, K = CaseDeFiche> {
 /// n'y decide rien : ce qui est neuf, c'est la route qui le dit.
 ///
 /// Le fil d'un écran, la pièce « fil » de la charte : « Vos messages » de « Un problème, une idée ? ») : son intitulé,
-/// chaque message sa question et son jour (`MessageDuFil`), et ce qui lui répond (`ReponseDuFil` : la réponse de
+/// chaque message sa question, son jour et ses gestes (`MessageDuFil`), et ce qui lui répond (`ReponseDuFil` : la réponse de
 /// l'éditeur, son libellé, son jour, la pastille « Nouvelle » tant qu'elle n'est pas lue ; ou ce qui en tient lieu, «
 /// Pas encore de réponse. » ; `routes::ecran::MessageDuFil` ; `routes::ecran::ReponseDuFil`.
 #[derive(Debug, Clone, Serialize)]
-pub(crate) struct FilRendu {
+pub(crate) struct FilRendu<C> {
     pub(crate) intitule: &'static str,
-    pub(crate) messages: Vec<MessageDuFil>,
+    pub(crate) messages: Vec<MessageDuFil<C>>,
 }
 
-/// UN MESSAGE DU FIL : la question (son texte) et son jour, et ce qui y repond.
+/// UN MESSAGE DU FIL : la question (son texte) et son jour, ce qui y repond, et ce qu'on peut faire de lui (« Supprimer »).
 #[derive(Debug, Clone, Serialize)]
-pub(crate) struct MessageDuFil {
+pub(crate) struct MessageDuFil<C> {
     pub(crate) question: String,
     pub(crate) le: String,
     pub(crate) reponse: ReponseDuFil,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) gestes: Vec<GesteDeRoute<C>>,
 }
 
 /// CE QUI REPOND A UN MESSAGE DU FIL : la reponse, son libelle, son texte, son jour quand on le sait, et la pastille

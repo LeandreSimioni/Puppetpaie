@@ -253,6 +253,7 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
             "/rapport" => crate::outils::http_json(200, &json!({"recus": [], "ecartes": []})),
             "/retour" => crate::outils::http_json(200, &json!({"numero": "R-000001", "ticket": "", "ticket_numero": null})),
             "/reponses" => crate::outils::http_json(200, &json!({"retours": []})),
+            "/effacer" if serde_json::from_slice::<Value>(&r.corps).is_ok_and(|v| v["numero"] == json!("R-000001")) => crate::outils::http_json(200, &json!({"ok": true, "efface": true})),
             _ => crate::outils::http_json(404, &json!({"erreur": "Action inconnue."})),
         })
     });
@@ -348,6 +349,17 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
             Route::DriveReprendre => drive_reprendre(&c, exemple),
             Route::Importer | Route::ImportationNature | Route::ImportationBrut | Route::ImportationIdentite | Route::ImportationApercu => {
                 route(&importee, f.nom(), exemple, "2026-11-02")
+            }
+            // Le message que l'exemple de `signalement-envoyer` a pose, arrive chez l'editeur : son geste le supprime, et la
+            // boite ne l'a plus.
+            Route::SignalementSupprimer => {
+                compagnie::problemes::partir(&compagnie::problemes::boite_de(&c));
+                let vus = |quand: &str| route(&c, "signalements", json!({}), "2026-11-02")["resultat"]["fil"]["messages"].as_array().unwrap_or_else(|| panic!("{} : aucun message", quand)).clone();
+                let avant = vus("avant");
+                let r = route(&c, f.nom(), avant[0]["gestes"][0]["charge"].clone(), "2026-11-02");
+                assert_eq!(r["resultat"]["phrase"], json!("Message supprimé."), "{}", r);
+                assert!(!compagnie::problemes::signalements(&compagnie::problemes::boite_de(&c)).unwrap().iter().any(|m| json!(m.garde.id) == avant[0]["gestes"][0]["charge"]["message"]), "le message supprimé est encore là");
+                r
             }
             // Une reprise coupee, a abandonner : un dossier de l'installation qui ne porte que sa marque (illisible : elle
             // s'abandonne de meme).

@@ -262,6 +262,7 @@ lisent au-dessus du type, dans le code.
 | secret | `Secret` | `socle/src/secret.rs` |
 | numéro de retour | `NumeroDeRetour` | `compagnie/src/editeur.rs` |
 | identifiant d'un message | `IdDeMessage` | `compagnie/src/problemes.rs` |
+| ce qu'une suppression de message a effacé : partout, ici seulement, ou déjà faite | `Suppression` | `compagnie/src/problemes.rs` |
 | numéro d'un message de l'éditeur | `NumeroDeMessage` | `compagnie/src/editeur.rs` |
 | message de l'éditeur à un poste | `MessageDeLEditeur`, `MessageDit` | `compagnie/src/problemes.rs`, `routes/src/messages.rs` |
 | le chrono des problèmes réglés | `ChronoDesProblemes` | `compagnie/src/editeur.rs`, `compagnie/src/problemes.rs` |

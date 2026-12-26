@@ -476,7 +476,7 @@ fn dire_la_conversation(ctx: &Contexte) -> R<ConversationDite> {
     let r = reglages(&ctx.racine)?;
     let (messages, en_cours) = avec(&ctx.racine, |c| {
         let dernier = c.echanges.len();
-        let messages: Vec<MessageDuFil> = c
+        let messages: Vec<MessageDuFil<SansCharge>> = c
             .echanges
             .iter()
             .enumerate()
@@ -491,6 +491,7 @@ fn dire_la_conversation(ctx: &Contexte) -> R<ConversationDite> {
                     question: e.demande.clone(),
                     le: e.le.clone(),
                     reponse: if travaille { ReponseDuFil::Attente { texte } } else { ReponseDuFil::Reponse { qui: Place::Assistant.nom(), texte, le: None, nouvelle: None } },
+                    gestes: Vec::new(),
                 }
             })
             .collect();

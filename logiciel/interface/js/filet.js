@@ -50,7 +50,7 @@ async function boiteSignalement() {
   // message part, « Vos messages » se relit.
   cible.quandPose = (x) => {
     dessinerPastilleReponses(x);
-    if (x.en_cours) suivreLesMessages(boite, cible, charge, Date.now());
+    if (x.en_cours) suivreLesMessages(boite, cible, charge, relire, Date.now());
   };
   const relire = async () => {
     try { poserLEcranRendu(cible, await api(PORTES.signalements, charge), relire); } catch (e) { dire(e.message, "erreur"); }
@@ -245,7 +245,7 @@ function copieAvecSaisie(noeud, doc) {
 
 /** Tant qu'un message part et que la boîte est ouverte (ou réduite), « Vos messages » se relit, toutes les trois
  *  secondes, deux minutes au plus ; ce qu'on y tape reste. */
-function suivreLesMessages(boite, cible, charge, depuis) {
+function suivreLesMessages(boite, cible, charge, relire, depuis) {
   // Une seule relecture à la fois : l'écran qui se pose de nouveau ne double pas la précédente.
   clearTimeout(boite._suivi);
   boite._suivi = setTimeout(async () => {
@@ -254,11 +254,9 @@ function suivreLesMessages(boite, cible, charge, depuis) {
     let x;
     try { x = await api(PORTES.signalements, charge); } catch (e) { dire(e.message, "erreur"); return; }
     // Seul « Vos messages » change : la saisie, le merci et le reste de l'écran restent tels quels.
-    // Le fil se redessine à sa place (`data-fil`, que l'écran pose même vide), par son seul dessin.
-    const place = cible.querySelector("[data-fil]");
-    if (place) place.innerHTML = dessinerLeFil(x.fil);
+    poserLeFil(cible, x.fil, relire);
     dessinerPastilleReponses(x);
-    if (x.en_cours) suivreLesMessages(boite, cible, charge, depuis);
+    if (x.en_cours) suivreLesMessages(boite, cible, charge, relire, depuis);
   }, 3000);
 }
 

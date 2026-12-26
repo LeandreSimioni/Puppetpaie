@@ -2,7 +2,7 @@
 //!
 //! - `incident-navigateur` : ce qui casse dans la page (le journal des incidents ecrit, et c'est tout) ;
 //! - `signalements`, `signalement-apercu`, `signalement-envoyer` (enregistre ; le message part juste apres,
-//!   `faire_partir_les_messages`), `signalements-lus` : « Un probleme, une idee ? » ;
+//!   `faire_partir_les_messages`), `signalements-lus`, `signalement-supprimer` : « Un probleme, une idee ? » ;
 //! - `diagnostic-etat`, `diagnostic-regler`, `incidents-oublier` : sous « Avancé » de la boite, ce qui part chez l'editeur
 //!   (les incidents gardes, chacun tel qu'il part), la case qui coupe leur envoi, et leur effacement. Ce qui attend part
 //!   seul : a l'ouverture (`gestes::ouverture`) et au moment ou c'est note.
@@ -90,6 +90,17 @@ pub const ROUTES: &[Fiche] = &[
         acte: Acte::Ecrit,
         phrase: 0,
         // L'ecran de la boite l'appelle en se montrant (`en_se_montrant`).
+        ecran: Ecran::Geste(Place::Signaler),
+    },
+    Fiche {
+        route: Route::SignalementSupprimer,
+        geste: "Supprimer un message envoyé à l'éditeur, chez lui comme ici.",
+        charge: &ChargeDuMessage::CHARGE,
+        exemple: r#"{"message":"20261102T101500-0a1b2c3d4e5f"}"#,
+        rend: "phrase",
+        acte: Acte::Ecrit,
+        phrase: 0,
+        // Le geste de chaque message de « Vos messages » (`fil_des_messages`).
         ecran: Ecran::Geste(Place::Signaler),
     },
     Fiche {
@@ -232,6 +243,15 @@ pub(crate) enum ChargeDeLaBoiteRendue {
     Envoi(OuLOnEtait),
     Autres(ChargeDeLaBoite),
     CeQuiPart(ChargeCeQuiPart),
+    Message(ChargeDuMessage),
+}
+
+charge! {
+    /// La charge de `signalement-supprimer` : le message, que son geste designe.
+    #[derive(Debug, Clone, Serialize)]
+    pub(crate) struct ChargeDuMessage {
+        message: problemes::IdDeMessage = dit("Message", "l'identifiant du message, que son geste dans « Vos messages » donne"),
+    }
 }
 
 charge! {
@@ -519,6 +539,15 @@ fn route_de(boite: &problemes::BoiteDuPoste, ctx: Option<&Contexte>, nom: Route,
             let SansCharge {} = charge.lire()?;
             let n = problemes::signalements_lus(boite)?;
             en_json(Compte { phrase: socle::phrase!("Réponses de l'éditeur marquées lues : {}.", n), retires: None, lues: Some(n) })
+        }
+        Route::SignalementSupprimer => {
+            let c: ChargeDuMessage = charge.lire()?;
+            let phrase = Phrase::fixe(match problemes::supprimer(boite, &c.message)? {
+                problemes::Suppression::Partout => "Message supprimé.",
+                problemes::Suppression::IciSeulement => "Message supprimé de cet ordinateur. S'il est encore chez l'éditeur, il s'y efface au bout de six mois.",
+                problemes::Suppression::DejaFaite => "Ce message était déjà supprimé.",
+            });
+            en_json(Compte { phrase, retires: None, lues: None })
         }
         autre => Err(super::enveloppe::route_inconnue(autre.nom())),
     }
@@ -848,6 +877,7 @@ fn mot_pour_mot<T: Serialize>(t: &T) -> Vec<String> {
 /// Les cles des cases de la boite, celles de la charge de `signalement-envoyer` (`ChargeMessage`).
 const ENVOYER: Affiche = Affiche::new("Envoyer");
 const VOS_MESSAGES: Affiche = Affiche::new("Vos messages");
+const SUPPRIMER: Affiche = Affiche::new("Supprimer");
 /// Le libelle d'une reponse dans le fil, et la pastille d'une reponse pas encore lue.
 const REPONSE_DE_L_EDITEUR: &str = "Réponse de l'éditeur";
 const NOUVELLE: &str = "Nouvelle";
@@ -979,11 +1009,21 @@ fn chrono_dit(d: &compagnie::editeur::ChronoDesProblemes) -> Option<crate::Encar
 /// « VOS MESSAGES » (`liste`), LE FIL (`FilRendu`) : chaque message sa question (son texte et son jour : qui l'a ecrit,
 /// c'est toujours la compagnie, la boite ne le redit pas), puis la reponse de l'editeur et son jour, « Nouvelle » tant
 /// qu'elle n'est pas lue ; sans reponse, ou en est le message (pas encore de reponse, il part, ce qui l'a arrete). Aucun
-/// message : aucun fil. `en_ligne` : le navigateur, qui ne promet ni reponse ni renvoi. Les messages que l'editeur ecrit
-/// de lui-meme se montrent dans la boite de l'ouverture (`crate::messages`).
-fn fil_des_messages(liste: &[problemes::SignalementVu], en_ligne: bool) -> Option<FilRendu> {
+/// message : aucun fil. Chacun se supprime, chez l'editeur comme ici, sauf pendant qu'il part. `en_ligne` : le navigateur,
+/// qui ne promet ni reponse ni renvoi. Les messages que l'editeur ecrit de lui-meme se montrent dans la boite de l'ouverture (`crate::messages`).
+fn fil_des_messages(liste: &[problemes::SignalementVu], en_ligne: bool) -> Option<FilRendu<ChargeDeLaBoiteRendue>> {
     let attente = |t: &str| ReponseDuFil::Attente { texte: t.to_string() };
-    let messages: Vec<MessageDuFil> = liste
+    // Un message qui part n'a pas encore son numero : rien a en faire avant qu'il soit arrive, ou arrete.
+    let supprimer = |vu: &problemes::SignalementVu| {
+        let dit = match vu.etat {
+            EtatDuMessage::EnCours => return None,
+            EtatDuMessage::Arrive => "Le message, ses captures et sa réponse s'effacent chez l'éditeur et sur cet ordinateur.",
+            EtatDuMessage::PasParti => "Ce message ne partira pas, et s'efface de cet ordinateur.",
+        };
+        let charge = ChargeDeLaBoiteRendue::Message(ChargeDuMessage { message: vu.garde.id.clone() });
+        Some(crate::imprevus::GesteDeRoute::de(Route::SignalementSupprimer, charge, SUPPRIMER).disant(vec![dit.to_string()]))
+    };
+    let messages: Vec<MessageDuFil<ChargeDeLaBoiteRendue>> = liste
         .iter()
         .map(|vu| {
             let question = match (&vu.garde.ticket, vu.garde.ticket_numero) {
@@ -1006,7 +1046,7 @@ fn fil_des_messages(liste: &[problemes::SignalementVu], en_ligne: bool) -> Optio
                 (None, EtatDuMessage::PasParti, None) if en_ligne => attente("Il n'est pas parti."),
                 (None, EtatDuMessage::PasParti, None) => attente("Pas encore parti."),
             };
-            MessageDuFil { question, le: vu.garde.quand.dit(), reponse }
+            MessageDuFil { question, le: vu.garde.quand.dit(), reponse, gestes: supprimer(vu).into_iter().collect() }
         })
         .collect();
     (!messages.is_empty()).then(|| FilRendu { intitule: VOS_MESSAGES.texte(), messages })
@@ -1042,6 +1082,12 @@ fn merci_du_message(deja: bool) -> crate::Encart {
     crate::Encart::de(socle::ecran::EtatDEcran::Fait, "Merci, votre message est enregistré.", phrase)
 }
 
+
+/// LES GESTES APRES LESQUELS CE QUI ATTEND PART (`faire_partir_les_messages`) : un message ecrit, et un message supprime,
+/// qui tenait l'envoi le temps du serveur (`problemes::supprimer`).
+pub fn les_messages_partent_apres(nom: Route) -> bool {
+    matches!(nom, Route::SignalementEnvoyer | Route::SignalementSupprimer)
+}
 
 /// LES MESSAGES A L'EDITEUR PARTENT, juste apres que `signalement-envoyer` les a enregistres (la fenetre le fait en
 /// fond, la ligne de commande en attend la fin) : ceux de la boite de la compagnie que nomme `o`, ou, sans compagnie,

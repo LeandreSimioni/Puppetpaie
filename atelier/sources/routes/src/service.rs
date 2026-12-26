@@ -197,7 +197,7 @@ fn servir_l_entree_ici(o: &Options, entree: &str) -> (Option<Route>, Reponse, so
     let compteurs = socle::compteurs::du_dernier_geste();
     // LE MESSAGE AU DEVELOPPEUR PART AUSSITOT, comme la fenetre le fait partir en fond (`interface::api`) : le processus
     // attend son depart, sans changer ce que la route a rendu (`filet::faire_partir_les_messages`).
-    if ici && nom == Some(Route::SignalementEnvoyer) && reponse.est_rendue() {
+    if ici && nom.is_some_and(crate::filet::les_messages_partent_apres) && reponse.est_rendue() {
         crate::filet::faire_partir_les_messages(o);
     }
     (nom, reponse, compteurs)

@@ -35,7 +35,7 @@ use ureq::http::StatusCode;
 use crate::incidents::{CleDIncident, NumeroDePoste};
 
 /// Ce que la demo en ligne peut poster.
-pub const ACTIONS_DU_NAVIGATEUR: [&str; 4] = ["poste", "rapport", "retour", "reponses"];
+pub const ACTIONS_DU_NAVIGATEUR: [&str; 5] = ["poste", "rapport", "retour", "reponses", "effacer"];
 
 /// Ce que dit le moteur a un 401 du serveur sur une action du poste : l'identite se redemande.
 pub const REDEMANDER_IDENTITE: &str = "Le serveur ne reconnaît plus ce poste : retirer \"cle\" de config/diagnostic.json pour lui redemander une identité.";
@@ -315,6 +315,21 @@ struct CompteDesPaies {
     paies: usize,
 }
 
+/// `POST /effacer` : le message que la personne supprime.
+#[derive(Serialize)]
+struct NumeroAEffacer<'a> {
+    numero: &'a NumeroDeRetour,
+}
+
+/// `POST /effacer` : `efface`, faux si le serveur n'a pas (ou plus) de message de ce numero venu de ce poste.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Efface {
+    #[serde(rename = "ok")]
+    _ok: bool,
+    efface: bool,
+}
+
 #[derive(Serialize)]
 struct Numeros<'a> {
     numeros: &'a [NumeroDeRetour],
@@ -577,5 +592,11 @@ impl Client {
     /// `POST /reponses` : les reponses aux messages `numeros`.
     pub fn reponses(&self, numeros: &[NumeroDeRetour]) -> Result<Reponses, ErreurFilet> {
         self.post_du_poste("reponses", Numeros { numeros }, DELAI)
+    }
+
+    /// `POST /effacer` : le message `numero`, ses captures et ce qui y etait joint s'effacent du serveur. Faux : il n'en a
+    /// pas de ce poste (efface au bout de ses six mois, ou parti sous une autre identite).
+    pub fn effacer(&self, numero: &NumeroDeRetour) -> Result<bool, ErreurFilet> {
+        self.post_du_poste::<_, Efface>("effacer", NumeroAEffacer { numero }, DELAI).map(|r| r.efface)
     }
 }
