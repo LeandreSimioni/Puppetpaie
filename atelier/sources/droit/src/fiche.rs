@@ -5155,18 +5155,55 @@ pub struct FichierDeFiches<K: std::hash::Hash + Eq, F> {
     pub source: Option<String>,
     #[serde(flatten)]
     pub fiches: IndexMap<K, F>,
+    /// LES FICHES QUI NE SE LISENT PAS, sous leur cle, telles qu'ecrites : elles se reecrivent telles quelles, et ne ferment
+    /// aucune autre fiche (`sauver`).
+    #[serde(flatten)]
+    pub illisibles: IndexMap<String, socle::forme::ValeurIllisible>,
 }
 
 impl<K: std::hash::Hash + Eq, F> Default for FichierDeFiches<K, F> {
     fn default() -> Self {
-        FichierDeFiches { source: None, fiches: IndexMap::new() }
+        FichierDeFiches { source: None, fiches: IndexMap::new(), illisibles: IndexMap::new() }
+    }
+}
+
+/// CE QU'UN FICHIER DE FICHES D'UNE COMPAGNIE GARDE quand une de ses parties ne se lit plus (`mur::lire_fiche_posee`).
+pub trait FichePosee: DeserializeOwned + Clone + Send + Sync + 'static {
+    /// Ce qui s'en lit encore ; `None` : rien, et le fichier se refuse.
+    fn sauver(_v: &socle::forme::ValeurIllisible) -> Option<Self> {
+        None
+    }
+}
+
+impl FichePosee for FicheEntrepriseDatee {}
+
+impl<K: std::hash::Hash + Eq + DeserializeOwned + Clone + Send + Sync + 'static, F: DeserializeOwned + Clone + Send + Sync + 'static> FichePosee for FichierDeFiches<K, F> {
+    /// Chaque fiche lue a part, celles qui ne se lisent pas gardees telles qu'ecrites (`illisibles`) ; `None` : ce n'est pas
+    /// un objet de fiches.
+    fn sauver(v: &socle::forme::ValeurIllisible) -> Option<Self> {
+        let mut out = FichierDeFiches::default();
+        for (cle, fiche) in v.cases()? {
+            if cle == NOTE_DU_FICHIER {
+                out.source = fiche.lue();
+                continue;
+            }
+            match (socle::forme::lue_du_mot(&cle), fiche.lue_posee()) {
+                (Some(k), Some(f)) => {
+                    out.fiches.insert(k, f);
+                }
+                _ => {
+                    out.illisibles.insert(cle, fiche);
+                }
+            }
+        }
+        Some(out)
     }
 }
 
 impl<'de, K: std::hash::Hash + Eq + Deserialize<'de>, F: Deserialize<'de>> Deserialize<'de> for FichierDeFiches<K, F> {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let (source, fiches) = socle::forme::fiches_et_note(d, NOTE_DU_FICHIER)?;
-        Ok(FichierDeFiches { source, fiches: fiches.into_iter().collect() })
+        Ok(FichierDeFiches { source, fiches: fiches.into_iter().collect(), illisibles: IndexMap::new() })
     }
 }
 
@@ -5194,6 +5231,12 @@ pub fn refus_de_fiche_posee(nom: NomDeFiche) -> String {
         NomDeFiche::Spectacle => "Les fiches des spectacles ne se lisent pas : elles n'ont",
     };
     format!("{} pas l'écriture que le logiciel connaît. Dites-le à l'éditeur par « Un problème, une idée ? ».", quelles)
+}
+
+/// Ce que dit UNE FICHE QUI NE SE LIT PAS (`FichierDeFiches::illisibles`), sous sa cle : elle seule attend.
+pub fn fiche_illisible_dite(nom: NomDeFiche, cle: &str) -> String {
+    let quelle = if nom == NomDeFiche::Spectacle { "du spectacle " } else { "de " };
+    format!("La fiche {}{} ne se lit pas : elle est gardée telle quelle, et les autres se lisent. Dites-le à l'éditeur par « Un problème, une idée ? ».", quelle, cle)
 }
 
 /// Le refus d'une fiche qui ne se lit pas : le fichier, le chemin de la valeur (la cle de la fiche d'un salarie ou d'un

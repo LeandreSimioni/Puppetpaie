@@ -56,7 +56,7 @@ pub(crate) trait SorteDeFiche: FicheDatee<Plate: FicheSaisie> {
         Vec::new()
     }
     /// Le fichier qui la porte.
-    type Fichier: Clone + Default + PartialEq + Serialize + serde::de::DeserializeOwned + Send + Sync + 'static;
+    type Fichier: Default + PartialEq + Serialize + droit::fiche::FichePosee;
     /// La cle d'une fiche dans son fichier : `IdSalarie`, `IdSpectacle` ; l'entreprise, le fichier entier, n'en a pas
     /// (`()`).
     type Cle: Clone + PartialEq + std::fmt::Debug + Serialize + serde::de::DeserializeOwned;
@@ -591,7 +591,7 @@ impl SorteDeFiche for FicheSalarieDatee {
         Ok(f.fiches.entry(cle.clone()).or_default())
     }
     fn contient(f: &droit::fiche::Salaries, cle: &IdSalarie) -> bool {
-        f.fiches.contains_key(cle)
+        f.fiches.contains_key(cle) || f.illisibles.contains_key(cle.as_str())
     }
     fn montree(ctx: &Contexte, cle: Option<&IdSalarie>) -> Option<ChampsSalarie> {
         ctx.salaries.get(cle?).map(|f| Self::retenue(f.champs.clone()))
@@ -725,7 +725,7 @@ impl SorteDeFiche for FicheSpectacleDatee {
         Ok(f.fiches.entry(cle.clone()).or_default())
     }
     fn contient(f: &droit::fiche::Spectacles, cle: &IdSpectacle) -> bool {
-        f.fiches.contains_key(cle)
+        f.fiches.contains_key(cle) || f.illisibles.contains_key(cle.as_str())
     }
     fn montree(ctx: &Contexte, cle: Option<&IdSpectacle>) -> Option<ChampsSpectacle> {
         ctx.spectacles.get(cle?).cloned().map(Self::retenue)

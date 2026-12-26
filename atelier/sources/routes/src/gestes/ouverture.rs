@@ -971,6 +971,7 @@ pub(crate) fn ouverture(ctx: &Contexte, opt: &Options, clients: Clients<'_>, ran
     match engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues) {
         Ok(stock) => {
             r.incidents.extend(stock.fichiers_illisibles().map(|(_, e)| nomme(&ctx.racine, e)));
+            r.incidents.extend(stock.abimes().map(|(m, a)| a.refus(m).phrase));
             r.incidents.extend(stock.a_refaire().map(|(o, a)| format!("{} : {}", engagement::etats::qui_de(ctx, o), a.dit())));
         }
         Err(e) => r.incidents.push(format!("Engagements : {}", nomme(&ctx.racine, &e))),
@@ -1001,6 +1002,8 @@ fn decider(ctx: &Contexte, opt: &Options) -> R<DecisionDuPassage> {
     let mut r = Ouverture::commence();
     // Une valeur d'une fiche a saisir de nouveau se dit (`routes::redire`), et l'ouverture se fait.
     r.manquants.extend(crate::redire::en_attente(ctx)?);
+    r.manquants.extend(<droit::fiche::NomDeFiche as socle::liste::ListeFermee>::TOUTES.iter().flat_map(|n| ctx.fiches_illisibles(*n)));
+    r.manquants.extend(envois::journal::lu(&ctx.racine)?.abime_dit());
     let mut sauvegarder = opt.sauvegarder;
     let mut retours = opt.retours;
     let mut signatures = opt.signatures;

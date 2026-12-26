@@ -486,6 +486,20 @@ fn validees_lues(
         stock.les_fichiers_se_lisent_jusqu_a(mois)?;
     }
     let mut de_cote = Vec::new();
+    // Un engagement dont rien ne se lit plus (`stock::EngagementAbime`) se dit au mois de son fichier : rien ne dit s'il
+    // est de ceux qu'on garde.
+    if lire == Lire::CeQuiSeLit {
+        de_cote.extend(stock.abimes().filter(|(m, a)| *m == mois && a.est_valide()).map(|(m, a)| PaieDeCote {
+            mois,
+            salarie: a.salarie(),
+            spectacle: None,
+            etablissement: None,
+            numero: None,
+            dates: None,
+            qui: a.qui(m),
+            pourquoi: PourquoiDeCote::Calcul(a.refus(m).phrase),
+        }));
+    }
     for c in stock.attendues_du_mois(mois)? {
         if Valide::de(c.objet.clone()).is_some_and(|v| garder(&v)) {
             if lire == Lire::TouteLaPaie {

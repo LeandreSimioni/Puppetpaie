@@ -2176,6 +2176,17 @@ PSS_H_METROP).",
         out
     }
 
+    /// CE QUE DISENT LES FICHES `nom` QUI NE SE LISENT PAS (`fiche::FichierDeFiches::illisibles`), une phrase chacune.
+    pub fn fiches_illisibles(&self, nom: crate::fiche::NomDeFiche) -> Vec<String> {
+        use crate::fiche::NomDeFiche as N;
+        let gardees = match nom {
+            N::Salarie => &self.lu.salaries.illisibles,
+            N::Spectacle => &self.lu.spectacles.illisibles,
+            N::Entreprise => return Vec::new(),
+        };
+        gardees.keys().map(|k| crate::fiche::fiche_illisible_dite(nom, k)).collect()
+    }
+
     /// LES VALEURS A SAISIR DE NOUVEAU : celles des fiches que le type de leur case ne lit plus, dans l'ordre des fichiers.
     pub fn a_redire(&self) -> Vec<crate::fiche::ValeurARedire> {
         crate::fiche::valeurs_a_redire(self.non_lus())
@@ -2253,7 +2264,13 @@ PSS_H_METROP).",
     /// La fiche dont la cle est `cle`, telle que le contexte la tient, pour en lire quelques cases sans la copier
     /// (`fiche_de`).
     pub fn fiche_lue(&self, cle: &IdSalarie) -> R<&FicheSalarie> {
-        self.salaries.get(cle).ok_or_else(|| socle::echec::erreur(socle::echec::Classe::Manque, format!(concat!("« {} » n'a pas de fiche dans ", crate::page!(Salaries), "."), cle)))
+        self.salaries.get(cle).ok_or_else(|| {
+            let dit = match self.lu.salaries.illisibles.contains_key(cle.as_str()) {
+                true => crate::fiche::fiche_illisible_dite(crate::fiche::NomDeFiche::Salarie, cle.as_str()),
+                false => format!(concat!("« {} » n'a pas de fiche dans ", crate::page!(Salaries), "."), cle),
+            };
+            socle::echec::erreur(socle::echec::Classe::Manque, dit)
+        })
     }
 
     /// LA CLE DE LA FICHE QUE `designe` RETROUVE, la seule resolution d'un salarie designe : par cle, NIR, nom, prenom
@@ -2398,6 +2415,10 @@ une paie passée ; pour l'embaucher à nouveau, remettre \
         };
         if let Some((cle, _)) = self.spectacles.get_key_value(net) {
             return Ok(trouve(cle));
+        }
+        // Sa fiche ne se lit pas : aucun autre ne se cherche a sa place.
+        if self.lu.spectacles.illisibles.contains_key(net) {
+            return Err(socle::echec::erreur(socle::echec::Classe::Manque, crate::fiche::fiche_illisible_dite(crate::fiche::NomDeFiche::Spectacle, net)));
         }
         // Un spectacle sans titre ne se trouve que par sa cle.
         let noms_de = |cle: &str, sp: &ChampsSpectacle| -> Vec<String> { std::iter::once(cle).chain(sp.titre.portee()).map(str::to_string).collect() };

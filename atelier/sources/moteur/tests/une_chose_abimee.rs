@@ -75,14 +75,14 @@ fn charge(route: Route, exemple: &str, t: &Quelquun) -> Value {
 /// Une route servie comme la fenetre la sert ; son refus, et l'endroit ou il est ne.
 fn refus_de(racine: &Path, route: Route, charge: &Value) -> Option<String> {
     let charge = routes::enveloppe::Charge::du_texte(charge.to_string().as_bytes()).unwrap();
-    socle::echec::echecs_notes().clear();
     let rep: Value = serde_json::from_str(&routes::dans_la_fenetre(&routes::enveloppe::Options::de_la_compagnie(racine), route, &charge).en_json()).unwrap();
     if rep["ok"] == json!(true) {
         return None;
     }
-    let ou = socle::echec::echecs_notes().iter().map(|e| e.ou.clone()).collect::<Vec<_>>();
     let phrase: String = outils::refus(&rep).1.chars().take(160).collect();
-    Some(format!("{}  [{}]", phrase, ou.last().cloned().unwrap_or_default()))
+    let fil = socle::echec::fil_courant();
+    let ou = socle::echec::echecs_notes().iter().find(|e| e.fil == fil && e.message.starts_with(&phrase)).map(|e| e.ou.clone());
+    Some(format!("{}  [{}]", phrase, ou.unwrap_or_default()))
 }
 
 enum Degat {
@@ -104,8 +104,19 @@ fn couper(racine: &Path, rel: &str) {
     std::fs::write(racine.join(rel), &o[..o.len() * 6 / 10]).unwrap();
 }
 
+/// Les fils qui se partagent les degats, et la pile de chacun : un binaire de test n'est pas optimise, ses appels y prennent
+/// bien plus de place que dans le logiciel.
+const FILS: usize = 4;
+const PILE: usize = 128 * 1024 * 1024;
+
 #[test]
 fn une_chose_abimee_ne_ferme_pas_les_autres() {
+    // La livraison rejoue des mois : elle prend sa pile comme les routes.
+    std::thread::Builder::new().stack_size(PILE).spawn(abimer_une_chose_a_la_fois).unwrap().join().unwrap();
+}
+
+fn abimer_une_chose_a_la_fois() {
+    socle::pile::commencer(PILE);
     let dossier = outils::dossier_de_test("une-chose-abimee", "fil-de-fer");
     let livree = outils::rejeu::livrer(&outils::rejeu::reference("fictive-fil-de-fer"), &dossier, le_jour(JOUR));
     compagnie::installation::poser_l_installation_du_rejeu(Some(dossier.join("installation")));
@@ -119,7 +130,7 @@ fn une_chose_abimee_ne_ferme_pas_les_autres() {
         .collect();
     let engagement = format!("engagements/{}.json", MOIS);
     let paies = format!("paies/{}.json", MOIS);
-    type Faire<'a> = Box<dyn Fn(&Path) + 'a>;
+    type Faire<'a> = Box<dyn Fn(&Path) + Send + Sync + 'a>;
     let mut degats: Vec<(String, Degat, Faire)> = vec![
         ("le salarié effacé".into(), Degat::UneChose, Box::new(|r| changer(r, "config/salaries.json", |o| drop(o.as_object_mut().unwrap().remove(&v.salarie))))),
         ("la fiche du salarié d'une autre forme".into(), Degat::UneChose, Box::new(|r| changer(r, "config/salaries.json", |o| o[&v.salarie] = json!("abîmée")))),
@@ -151,14 +162,22 @@ fn une_chose_abimee_ne_ferme_pas_les_autres() {
         degats.push((format!("{} coupé", e), Degat::UnFichier, Box::new(move |r| couper(r, &rel))));
     }
     let instant = socle::paris::Moment::a_paris(le_jour(JOUR), socle::paris::HeureDuJour::a(10, 0)).unwrap();
-    let fautes = socle::temps::pendant(instant, || {
-        let ferment = |racine: &Path| -> Vec<Option<String>> { demandes.iter().map(|(r, _, c)| refus_de(racine, *r, c)).collect() };
-        let saine = ferment(&livree);
-        for ((r, _, _), e) in demandes.iter().zip(&saine).filter(|(_, e)| e.is_some()) {
-            eprintln!("saine, {} refuse déjà : {}", r.nom(), e.as_deref().unwrap_or_default());
-        }
+    let ferment = |racine: &Path| -> Vec<Option<String>> { demandes.iter().map(|(r, _, c)| refus_de(racine, *r, c)).collect() };
+    // Un fil de routes, sa pile et le temps fige, comme la fenetre les sert.
+    fn sur_un_fil<'s, T: Send + 's>(s: &'s std::thread::Scope<'s, '_>, nom: String, instant: socle::paris::Moment, faire: impl FnOnce() -> T + Send + 's) -> std::thread::ScopedJoinHandle<'s, T> {
+        let fil = move || {
+            socle::pile::commencer(PILE);
+            socle::temps::pendant(instant, faire)
+        };
+        std::thread::Builder::new().name(nom).stack_size(PILE).spawn_scoped(s, fil).unwrap()
+    }
+    let saine = std::thread::scope(|s| sur_un_fil(s, "saine".into(), instant, || ferment(&livree)).join().unwrap());
+    for ((r, _, _), e) in demandes.iter().zip(&saine).filter(|(_, e)| e.is_some()) {
+        eprintln!("saine, {} refuse déjà : {}", r.nom(), e.as_deref().unwrap_or_default());
+    }
+    let un_fil = |fil: usize| {
         let mut fautes: Vec<String> = Vec::new();
-        for (k, (quoi, degat, faire)) in degats.iter().enumerate() {
+        for (k, (quoi, degat, faire)) in degats.iter().enumerate().filter(|(k, _)| k % FILS == fil) {
             let racine = dossier.join("installation").join("fictives").join(format!("degat-{}", k));
             outils::copier(&livree, &racine);
             faire(&racine);
@@ -173,6 +192,10 @@ fn une_chose_abimee_ne_ferme_pas_les_autres() {
             std::fs::remove_dir_all(&racine).unwrap();
         }
         fautes
+    };
+    let fautes: Vec<String> = std::thread::scope(|s| {
+        let fils: Vec<_> = (0..FILS).map(|f| sur_un_fil(s, format!("fil-{}", f), instant, { let un_fil = &un_fil; move || un_fil(f) })).collect();
+        fils.into_iter().flat_map(|f| f.join().unwrap()).collect()
     });
     compagnie::installation::poser_l_installation_du_rejeu(None);
     assert!(fautes.is_empty(), "une chose abîmée ferme des lectures :\n{}", fautes.join("\n"));

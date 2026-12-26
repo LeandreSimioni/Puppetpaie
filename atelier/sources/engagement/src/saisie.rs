@@ -824,6 +824,11 @@ impl RangDansLeMois {
         liste.get_mut(self.0)
     }
 
+    /// Sa place dans la liste.
+    pub(crate) fn place(self) -> usize {
+        self.0
+    }
+
     /// Celui de ce rang, pris de la liste.
     pub fn pris<T>(self, liste: Vec<T>) -> Option<T> {
         liste.into_iter().nth(self.0)

@@ -715,7 +715,7 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
         Cible::Brut => engagement::pour_l_ecran(&ctx, &compagnie, &vue, &[]).map(|s| s.paies),
         Cible::Net | Cible::Cout => match RangDansLeMois::du_premier(&vue.engagements, |_| true) {
             Some(i) => match engagement::viser::viser(&ctx, &compagnie, &vue, i, None, l.vise, montant) {
-                Ok(v) => Ok(v.paies),
+                Ok(v) => Ok(vec![v.paie]),
                 Err(engagement::viser::RefusVisee::Refus(e) | engagement::viser::RefusVisee::Calcul(e)) => Err(e),
             },
             None => Err(socle::echec::erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("La simulation n'a pas de carte.").to_string())),

@@ -329,7 +329,11 @@ fn derniers_pris_sauf(ctx: &Contexte, annee: Annee, sauf: Option<stock::PlaceEcr
             pris.derniers.insert(cle, numero.clone());
         }
     };
-    for o in stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets()? {
+    let stock = stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
+    for (_, a) in stock.abimes() {
+        a.numeros().iter().for_each(|n| noter(a.salarie(), n));
+    }
+    for o in stock.objets()? {
         if sauf == Some(o.place) {
             continue;
         }
