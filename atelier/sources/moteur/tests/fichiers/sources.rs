@@ -608,7 +608,7 @@ fn chaque_montant_d_une_regle_est_dans_un_article_qu_elle_cite() {
     let (mut lus, mut vus, mut fautes) = (HashMap::new(), 0, Vec::new());
     for (idcc, c) in &table.conventions {
         let mut siennes = Vec::new();
-        regles(&ecrits["conventions"][idcc.texte()], &mut siennes);
+        regles(&ecrits["conventions"][idcc.to_string()], &mut siennes);
         for (dit, source) in &siennes {
             for grille in std::iter::once(c).chain(c.accords.iter().flatten()) {
                 for montant in dit.montants(grille).unwrap() {
