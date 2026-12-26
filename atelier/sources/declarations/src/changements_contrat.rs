@@ -27,11 +27,11 @@
 //!
 //! LA DATE SE LIT AUSSI, elle ne se pose jamais au 1er du mois par defaut : le lendemain de la fenetre de l'historique
 //! de la fiche (salarie ou entreprise) qui a change le champ, la `date_modification` de la saisie du mois (un avenant),
-//! le 1er janvier d'un bareme annuel (le code risque AT), ou le premier jour de la periode payee pour ce que le moteur
-//! calcule periode par periode (les emplois multiples, 40.036). La date de debut, identifiant que la norme laisse dater
+//! le jour d'effet du code risque AT que la fiche Employeur dit, le 1er janvier d'un bareme annuel, ou le premier jour de
+//! la periode payee pour ce que le moteur calcule periode par periode (les emplois multiples, 40.036). La date de debut, identifiant que la norme laisse dater
 //! de tout jour, se date sans cela du dernier jour du mois declare (`blocs_41`). Un changement sans date refuse ; un changement anterieur
 //! au mois (des mois deja declares avec l'ancienne valeur, que la paie n'a pas recalcules) refuse ; un changement en
-//! cours de mois refuse sauf pour ce qui ne change pas la paie (statut BOETH), pour les identifiants, et pour ce que la
+//! cours de mois refuse sauf pour ce qui ne la decoupe pas (statut BOETH, code risque), pour les identifiants, et pour ce que la
 //! paie decoupee en periodes elementaires porte au jour du changement (`periodes`).
 
 
@@ -60,7 +60,8 @@ struct Modalite {
     /// Elle se lit periode de paie par periode de paie (le moteur la calcule chaque mois) : elle change au premier
     /// jour de la periode payee.
     periodique: bool,
-    /// Elle peut changer en cours de mois : elle ne change pas la paie.
+    /// Elle peut changer en cours de mois sans decouper la paie : elle ne la change pas (statut BOETH), ou la paie la lit au
+    /// dernier jour du mois (le code risque).
     en_cours_de_mois: bool,
     /// Elle peut changer en cours de mois quand la paie se decoupe au jour du changement (`periodes`) : le
     /// statut, la categorie, la PCS et le code emploi que la fiche date, la duree du travail que l'avenant date avec ses
@@ -86,6 +87,8 @@ enum Origine {
     PieceDeLEntreprise(CasePieceEntreprise),
     /// L'etablissement que la carte de l'engagement dit : il change par un avenant, que la saisie date.
     Etablissement,
+    /// La ligne AT/MP de l'etablissement du salarie, que la notification de la CARSAT date (`codes_risque`).
+    CodeRisque,
 }
 
 /// L'ancienne valeur d'une modalite a liste, relue dans son `enum`, et le code que le fichier de cette norme en ecrit.
@@ -152,9 +155,12 @@ const MODALITES: [Modalite; 20] = [
             ],
         )
     },
-    // Le code risque vient du bareme de l'annee, celui de l'etablissement du salarie (`bareme::surcharger`) : il change
-    // au 1er janvier, ou avec une mutation.
-    Modalite { annuelle: true, ..m("S21.G00.40.040", "S21.G00.41.024", false, &[Etablissement]) },
+    // Le code risque est celui de l'etablissement du salarie (`bareme::surcharger`) : il change au jour d'effet que sa
+    // notification dit, au 1er janvier, ou avec une mutation. « Dès lors que le code risque a changé [...] il convient de
+    // déclarer le changement en utilisant un bloc "Changements contrat" », date de cet effet (fiche net-entreprises 863,
+    // `net-entreprises-base-connaissances/net-entreprises-fiche863-code-risque-taux-atmp-20250409.txt`, l. 73-94). La
+    // paie d'un mois lit la ligne de son dernier jour : un effet en cours de mois ne la decoupe pas.
+    Modalite { annuelle: true, en_cours_de_mois: true, ..m("S21.G00.40.040", "S21.G00.41.024", false, &[Origine::CodeRisque, Etablissement]) },
     // « emplois multiples », « au cours d'une meme periode de paie » (p. 199) : `dsn::emplois_multiples` le calcule
     // chaque mois ; 41.061 est une modalite (§ 4.4.14.1, p. 103).
     Modalite { periodique: true, ..m("S21.G00.40.036", "S21.G00.41.061", false, &[]) },
@@ -195,6 +201,21 @@ fn changements_dates(depuis: Vec<Option<Jour>>) -> impl Iterator<Item = Jour> {
     depuis.into_iter().skip(1).flatten()
 }
 
+/// LES JOURS OU LE CODE RISQUE DE L'ETABLISSEMENT `nic` A CHANGE : les lignes AT/MP datees de la fiche Employeur, celles du
+/// siege ou celles que portent ses autres etablissements ; une ligne qui ne change que le taux n'y compte pas.
+fn codes_risque(ctx: &Contexte, nic: &droit::fiche::Nic) -> Vec<Jour> {
+    let fiche = ctx.entreprise_brute();
+    let mut lignes: Vec<(Option<Jour>, Option<droit::bareme::CodeRisqueAt>)> = if ctx.entreprise.nic_principal() == Some(nic) {
+        fiche.taux_atmp.iter().flatten().map(|l| (l.depuis, l.valeur.as_ref().and_then(|t| t.code_risque.clone()))).collect()
+    } else {
+        let du_nic = |l: &Vec<droit::fiche::Etablissement>| l.iter().find(|e| e.nic.as_ref() == Some(nic)).and_then(|e| e.taux_atmp.as_ref()?.code_risque.clone());
+        fiche.etablissements.iter().flatten().map(|l| (l.depuis, l.valeur.as_ref().and_then(du_nic))).collect()
+    };
+    lignes.retain(|(_, code)| code.is_some());
+    lignes.sort_by_key(|(depuis, _)| *depuis);
+    lignes.windows(2).filter(|w| w[0].1 != w[1].1).filter_map(|w| w[1].0).collect()
+}
+
 /// « NOM Prénom, contrat <numéro> » : qui la phrase de refus désigne.
 fn qui(p: &Paie) -> String {
     let nom = match p.salarie.nomme() {
@@ -219,6 +240,7 @@ fn date_du_changement(ctx: &Contexte, p: &Paie, md: &Modalite, decl: &Declare, m
             candidats.push((j,"la date de modification de la saisie du mois (`date_modification`)".into()));
         }
     }
+    let nic = droit::bareme::etablissement_de(&ctx.entreprise, &p.salarie)?;
     // Sans fiche datee, aucun changement date.
     for origine in md.origines {
         let (depuis, ou, c): (Vec<Option<Jour>>, &str, CaseDeFiche) = match *origine {
@@ -226,11 +248,26 @@ fn date_du_changement(ctx: &Contexte, p: &Paie, md: &Modalite, decl: &Declare, m
             E(c) => (ctx.entreprise_brute().depuis(c.into()), "la fiche Employeur", c.into()),
             PE(c) => (ctx.entreprise_brute().depuis(c.into()), "la fiche Employeur", c.into()),
             // L'etablissement est de la carte : un avenant le change, que la saisie date (`date_modification`).
-            Etablissement => continue,
+            Etablissement => {
+                let mutation = p.engagement.date_modification.filter(|_| decl.nic != nic);
+                candidats.extend(mutation.map(|j| (j, "le changement d'établissement de la carte".to_string())));
+                continue;
+            }
+            // Un autre etablissement a sa propre ligne : c'est la mutation qui change le code, pas elle.
+            Origine::CodeRisque => {
+                let siens = if decl.nic == nic { codes_risque(ctx, &nic) } else { Vec::new() };
+                candidats.extend(siens.into_iter().map(|j| (j, "la date d'effet du code risque, sur la fiche Employeur".to_string())));
+                continue;
+            }
         };
         candidats.extend(changements_dates(depuis).map(|j| (j, format!("{} (`{}`)", ou, c))));
     }
-    if md.annuelle && decl.mois.annee() < mois.annee() {
+    // Le code risque se lit au dernier jour du mois, meme pour un contrat fini avant : son changement aussi. La date que
+    // sa ligne dit vaut mieux que le 1er janvier.
+    let du_code_risque = md.origines.iter().any(|o| matches!(o, Origine::CodeRisque));
+    let borne = if du_code_risque { mois.dernier_jour() } else { payee.fin() };
+    let ligne_datee = du_code_risque && candidats.iter().any(|(j, _)| *j > fin_b && *j <= borne);
+    if md.annuelle && decl.mois.annee() < mois.annee() && !ligne_datee {
         candidats.push((debut_m.annee().premier_jour(),"le barème de l'année (il vaut du 1er janvier)".into()));
     }
     if md.periodique {
@@ -254,7 +291,7 @@ fn date_du_changement(ctx: &Contexte, p: &Paie, md: &Modalite, decl: &Declare, m
     if let Some(fin) = p.engagement.alternance_finie_le().filter(|f| md.alternance && *f < payee.fin()) {
         candidats = vec![(fin.apres(Duree::jours(1))?, "la fin de l'apprentissage ou de la professionnalisation que dit la carte".into())];
     }
-    candidats.retain(|(j, _)| *j <= payee.fin());
+    candidats.retain(|(j, _)| *j <= borne);
     let mut apres_declare: Vec<&(Jour, String)> = candidats.iter().filter(|(j, _)| *j > fin_b).collect();
     apres_declare.sort_by_key(|(j, _)| *j);
     apres_declare.dedup_by_key(|(j, _)| *j);

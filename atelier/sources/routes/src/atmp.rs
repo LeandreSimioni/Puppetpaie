@@ -468,9 +468,10 @@ pub(crate) fn recalculer_au_nouveau_taux(avant: &Contexte) -> R<Vec<String>> {
 /// CE QUI EST DECLARE A L'ANCIEN TAUX, ET QUELLE DSN LE CORRIGE, se disent quand la ligne AT/MP change : les mois declares
 /// dont le taux n'est plus le meme au siege ou dans un autre etablissement (`taux_du_mois`). Tant que la DSN d'un mois se
 /// remplace, elle se refait ; sinon la DSN suivante annule le mois et le redeclare (`dsn::lignes_regularisees`) ; celui que
-/// l'ancien logiciel a declare n'est pas d'ici (`recalculer_au_nouveau_taux`). Un code risque qui change pour un mois
-/// declare demande un bloc « Changements contrat » que la DSN d'ici n'ecrit pas (fiche 863 de net-entreprises, « Le code
-/// risque accident du travail a changé ») : il se dit aussi. Une premiere ligne ne change aucun taux declare.
+/// l'ancien logiciel a declare n'est pas d'ici (`recalculer_au_nouveau_taux`). Un code risque qui change
+/// apres le dernier mois declare se declare de lui-meme (`declarations::changements_contrat`) ; pour un mois deja declare, il
+/// demande un bloc « Changements contrat » que la DSN d'ici n'ecrit pas (fiche 863 de net-entreprises, « Le code risque
+/// accident du travail a changé ») : il se dit aussi. Une premiere ligne ne change aucun taux declare.
 pub(crate) fn mois_declares_a_l_ancien_taux(avant: &Contexte) -> R<Vec<String>> {
     let relu = mur::relu(avant)?;
     if premier_changement(avant.entreprise_brute(), relu.entreprise_brute()).is_none() {

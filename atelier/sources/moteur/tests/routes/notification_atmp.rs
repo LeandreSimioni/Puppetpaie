@@ -142,3 +142,36 @@ fn un_taux_notifie_apres_la_declaration_annule_et_redeclare_le_mois() {
     let lues: Vec<(&str, &str, &str)> = lignes.iter().map(|(p, t, a, _)| (p.as_str(), t.as_str(), a.as_str())).collect();
     assert!(attendues.iter().all(|a| lues.contains(a)) && lues.len() == attendues.len(), "{:?}", lues);
 }
+
+/// UN CODE RISQUE QUI CHANGE EN COURS D'ANNEE se declare de lui-meme, et ne ferme pas la DSN d'un permanent (fiche
+/// net-entreprises 863, l. 73-94 : « Dès lors que le code risque a changé [...] il convient de déclarer le changement en
+/// utilisant un bloc "Changements contrat - S21.G00.41" ») : la date d'effet que la fiche Employeur dit, l'ancien code, et
+/// la profondeur au premier du mois (CCH-13 de 41.028). SVOBODA, en CDI : un code au 1er avril, un autre au 12 mai.
+#[test]
+fn un_code_risque_qui_change_en_cours_d_annee_se_declare() {
+    let d = dossier_de_test("notification_atmp", "code_risque");
+    let sc = d.join("scenario");
+    std::fs::create_dir_all(&sc).unwrap();
+    let gestes = std::fs::read_to_string(scenario("faisceaux-sans-civilite").join("gestes.jsonl")).unwrap();
+    let gestes = gestes.replacen("{\"case\":\"declarant_dsn\",\"valeur\":{", "{\"case\":\"taxe_sur_les_salaires\",\"valeur\":{\"tva\":\"assujettie\",\"part_tva\":100}},{\"case\":\"declarant_dsn\",\"valeur\":{\"civilite\":\"02\",", 1);
+    std::fs::write(sc.join("gestes.jsonl"), gestes).unwrap();
+    let (_, c) = rejouer_dossier(&sc, &d);
+    let horloge = |jour: &str| {
+        reussi(&route(&c, "horloge-rattraper", json!({"aujourdhui": jour}), jour));
+    };
+    let notifie = |code: &str, depuis: &str, jour: &str| {
+        let ligne = json!([{"case": "taux_atmp", "valeur": {"code_risque": code, "valeur": nombre("1.1"), "depuis": depuis}}]);
+        reussi(&route(&c, "enregistrer-fiche", json!({"nom": "entreprise", "cle": null, "confirme": true, "depuis": depuis, "changements": ligne}), jour));
+    };
+    let dsn = |fichier: &str| -> String { std::fs::read(c.join("sorties").join(fichier)).unwrap().iter().map(|o| *o as char).collect() };
+    horloge("2026-04-16");
+    notifie("921CC", "2026-04-01", "2026-04-17");
+    horloge("2026-05-16");
+    let avril = dsn("2026-04/DSN_Avril2026.dsn");
+    assert!(avril.contains("S21.G00.40.040,'921CC'"), "{}", avril);
+    assert!(avril.contains("S21.G00.41.001,'01042026'\r\nS21.G00.41.024,'923AD'\r\nS21.G00.41.028,'01042026'"), "{}", avril);
+    notifie("923AD", "2026-05-12", "2026-05-17");
+    horloge("2026-06-16");
+    let mai = dsn("2026-05/DSN_Mai2026.dsn");
+    assert!(mai.contains("S21.G00.41.001,'12052026'\r\nS21.G00.41.024,'921CC'\r\nS21.G00.41.028,'01052026'"), "{}", mai);
+}
