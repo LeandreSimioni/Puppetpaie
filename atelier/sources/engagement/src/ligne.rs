@@ -959,21 +959,42 @@ pub fn paie_des_heures_de_travail(r: &droit::catalogue::Rubrique) -> bool {
     r.nature == droit::catalogue::NatureDeRubrique::Salaire && r.unite == Unite::Heure && !r.heures_deja_comptees && !r.retabli
 }
 
+/// La ligne d'heures (`LigneDHeures`) qu'est la ligne `l`, de rubrique `r` ; `None` : elle n'en est pas une.
+fn ligne_d_heures(l: &LignePaie, r: &droit::catalogue::Rubrique) -> Option<LigneDHeures> {
+    // Une ligne qui paie a l'unite : sa case du taux, ou ce que le moteur a compose.
+    let taux = match (l.taux_saisi(), l) {
+        (Some(case), _) => case,
+        (None, LignePaie::Composee(c)) => c.paiement.taux().par_unite(),
+        (None, _) => return None,
+    };
+    paie_des_heures_de_travail(r).then(|| LigneDHeures { libelle: r.libelle.clone(), taux })
+}
+
+/// CE QUE LES LIGNES `lignes` D'UNE CARTE (chacune avec sa rubrique) PAIENT DANS LE TAUX HORAIRE DE SES HEURES EN PLUS, hors
+/// du salaire de ses heures (`droit::heures_en_plus::dans_le_taux_horaire`) : ses primes du travail, ses avantages en
+/// nature, ses majorations de nuit au taux qu'elles majorent. Une ligne dont une case est vide ne paie rien encore : sa
+/// carte la demande.
+pub(crate) fn primes_du_travail(lignes: &[(&LignePaie, &droit::catalogue::Rubrique)]) -> R<Montant> {
+    let heures: Vec<LigneDHeures> = lignes.iter().filter_map(|(l, r)| ligne_d_heures(l, r)).collect();
+    let mut primes = Montant::ZERO;
+    for (l, r) in lignes {
+        if droit::heures_en_plus::dans_le_taux_horaire(r)? {
+            let montant = match l {
+                LignePaie::MajorationDHeures(m) => m.payee(&heures).ok().and_then(|p| p.montant_dit(r.unite)),
+                LignePaie::Composee(c) => Some(c.paiement.montant()),
+                autre => autre.montant_dit(r.unite),
+            };
+            primes += montant.into_iter().sum::<Montant>();
+        }
+    }
+    Ok(primes)
+}
+
 /// LES LIGNES D'HEURES DES LIGNES `lignes` D'UNE CARTE (`LigneDHeures`), leurs rubriques lues au jour `jour`.
 pub fn lignes_d_heures(catalogues: &droit::catalogue::Catalogues, lignes: &[LignePaie], jour: &Jour) -> R<Vec<LigneDHeures>> {
     let mut out = Vec::new();
     for l in lignes {
-        let r = catalogues.rubrique(l.rubrique(), jour)?;
-        let d_heures = paie_des_heures_de_travail(&r);
-        // Une ligne qui paie a l'unite : sa case du taux, ou ce que le moteur a compose.
-        let taux = match (l.taux_saisi(), l) {
-            (Some(case), _) => Some(case),
-            (None, LignePaie::Composee(c)) => Some(c.paiement.taux().par_unite()),
-            (None, _) => None,
-        };
-        if let (true, Some(taux)) = (d_heures, taux) {
-            out.push(LigneDHeures { libelle: r.libelle.clone(), taux });
-        }
+        out.extend(ligne_d_heures(l, &catalogues.rubrique(l.rubrique(), jour)?));
     }
     Ok(out)
 }

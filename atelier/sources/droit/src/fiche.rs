@@ -4189,12 +4189,19 @@ cases! {
     pub struct PrevoyancePermanents { regime: RegimePrevoyance, taux: TauxPrevoyance, extension_t2: ExtensionT2, adhesion: String }
 }
 
+choix! {
+    /// CE QU'UN MOIS COMMENCE COUTE DE MUTUELLE A UN SALARIE AU MOIS arrive ou parti en cours de mois : sa part des jours du
+    /// contrat, ou le mois entier. L'organisme le dit dans le contrat de la compagnie ; aucun accord de branche ne le dit.
+    pub enum MutuelleDUnMoisCommence { AuxJours = "aux_jours", MoisEntier = "mois_entier" }
+}
+
 cases! {
     pub struct SantePermanents {
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
         taux_contrat: Taux,
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
         part_patronale: Taux,
+        mois_commence: MutuelleDUnMoisCommence,
     }
 }
 

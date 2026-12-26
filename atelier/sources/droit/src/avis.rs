@@ -760,6 +760,8 @@ pub struct TextesDesAvis {
     pub salaire_de_reference: TexteDAvis,
     /// Le plafond se retient pour chaque paie.
     pub plafond_de_chaque_paie: TexteDAvis,
+    /// Le plafond d'un contrat qui ne couvre pas le mois se réduit à ses jours.
+    pub plafond_d_un_mois_commence: TexteDAvis,
     /// Le plafond d'un artiste engagé moins de cinq jours se compte par journée.
     pub plafond_d_un_artiste: TexteDAvis,
     /// Qui se déclare à la caisse des Congés Spectacles.

@@ -2082,6 +2082,19 @@
    "citation": "Le plafond retenu pour chaque paie est ajusté prorata temporis, en fonction de la périodicité de la paie"
   }
  },
+ "plafond_d_un_mois_commence": {
+  "quoi": "Le plafond d'un contrat qui ne couvre pas le mois se réduit à ses jours.",
+  "source": {
+   "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R242-2.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "securite-sociale",
+    "article": "R242-2",
+    "id": "LEGIARTI000039222466"
+   },
+   "citation": "Lorsque le contrat de travail d'un salarié ne couvre pas l'intégralité des périodes mentionnées aux deux précédents alinéas, les plafonds mentionnés aux mêmes alinéas sont réduits à due proportion du nombre de jours de la période pendant laquelle les personnes sont employées"
+  }
+ },
  "plafond_d_un_artiste": {
   "quoi": "Le plafond d'un artiste engagé moins de cinq jours se compte par journée.",
   "source": {

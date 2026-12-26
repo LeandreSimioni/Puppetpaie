@@ -344,10 +344,11 @@
         "prime_anciennete", "prime_sans_lien_avec_le_travail", "gratification_annuelle", "indemnite_speciale_cdii",
         "indemnite_vestimentaire", "indemnite_equipement", "indemnite_chausson", "indemnite_bleu", "indemnite_instruments_volumineux",
         "indemnite_trajet", "indemnite_astreinte", "indemnite_compensatrice_repos",
-        "depassement_service", "majoration_service_supplementaire", "majoration_heures_supplementaires"
+        "depassement_service", "majoration_service_supplementaire", "majoration_heures_supplementaires", "primes_des_heures_supplementaires",
+        "majoration_amplitude"
       ],
       "source": {"fichier": "atelier/reference/sources/boss/boss-heures-supplementaires-20260601.txt", "emetteur": "boss", "article": "§ 310", "citation": "La rémunération horaire à prendre en compte est l’ensemble de la rémunération assujettie à prélèvements sociaux […] à l'exclusion des primes qui ne sont pas la contrepartie du temps de travail ou de présence effective, telles les primes d’ancienneté et d’assiduité"},
-      "note": "BOSS § 310, et son exemple : 15 € l'heure, 200 € de technicité et 100 € d'ancienneté font 20,40 € l'heure supplementaire a 25 %. Le texte nomme l'anciennete, l'assiduite, les frais professionnels et la remuneration des heures supplementaires. INFERENCE pour les autres : la gratification annuelle et l'indemnite speciale du CDII ne paient pas le travail du mois ; le costume, l'equipement, les chaussons, le bleu et le transport d'un instrument compensent un frais ; le trajet, l'astreinte et le repos non pris ne sont pas du travail effectif ; le depassement et le service en plus paient des heures au-dela du contrat."
+      "note": "BOSS § 310, et son exemple : 15 € l'heure, 200 € de technicité et 100 € d'ancienneté font 20,40 € l'heure supplementaire a 25 %. Le texte nomme l'anciennete, l'assiduite, les frais professionnels et la remuneration des heures supplementaires. INFERENCE pour les autres : la gratification annuelle et l'indemnite speciale du CDII ne paient pas le travail du mois ; le costume, l'equipement, les chaussons, le bleu et le transport d'un instrument compensent un frais ; le trajet, l'astreinte et le repos non pris ne sont pas du travail effectif ; le depassement et le service en plus paient des heures au-dela du contrat ; la majoration d'amplitude se deduit de celle des heures supplementaires."
     },
     "reduction_salariale": {
       "taux_maximum": 11.31,

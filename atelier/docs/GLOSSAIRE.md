@@ -510,6 +510,8 @@ lisent au-dessus du type, dans le code.
 | heures en plus qu'une carte dit d'une période | `engagement::heures_en_plus::HeuresFaites` | `engagement/src/heures_en_plus.rs` |
 | règle des heures supplémentaires d'un salarié payé par ses lignes d'heures : la durée légale, les paliers de la convention ou de la loi | `droit::heures_en_plus::RegleDeLaSemaine` | `droit/src/heures_en_plus.rs` |
 | heures supplémentaires de la semaine d'une carte, telles que le moteur les pose | `engagement::heures_en_plus::DeLaSemaine`, `engagement::heures_en_plus::LigneDeLaSemaine` | `engagement/src/heures_en_plus.rs` |
+| ce qu'un mois commencé coûte de mutuelle à un salarié au mois : sa part des jours du contrat, ou le mois entier, comme l'organisme le demande | `droit::fiche::MutuelleDUnMoisCommence` | `droit/src/fiche.rs` |
+| ce qu'une ligne des heures supplémentaires de la semaine paie : leur majoration, les primes dans leur prix, l'amplitude déduite | `engagement::heures_en_plus::CeQuAjouteLaSemaine` | `engagement/src/heures_en_plus.rs` |
 | paie de la semaine d'un salarié, telle que le décompte de ses heures supplémentaires la désigne et range ses heures un même jour | `engagement::heures_en_plus::PaieDeLaSemaine`, `engagement::heures_en_plus::Apport` | `engagement/src/heures_en_plus.rs` |
 | règle de l'activité partielle (indemnité, allocation, CSG et CRDS d'une heure chômée) | `ActivitePartielle` | `droit/src/forme_bareme.rs` |
 | jour des lignes d'une carte | `engagement::amplitude::JourDeTravail` | `engagement/src/amplitude.rs` |

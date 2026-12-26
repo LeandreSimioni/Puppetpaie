@@ -1258,7 +1258,7 @@ Congés Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'e
         bareme: &bar,
         smic,
         plafond_urssaf,
-        plafond_sante: if nat.mensuelle() { Some(plafond_de_la_sante(ctx, eng)?) } else { None },
+        plafond_sante: if nat.mensuelle() { Some(plafond_de_la_sante(ctx, eng, v)?) } else { None },
         plafond_des_conges: plafond_conges_spectacles(ctx, spec.as_ref(), &sal)?,
         plafonnement,
         deja_dans_le_mois: if nat.mensuelle() { DejaDansLeMois::RIEN } else { deja_dans_le_mois(eng, &sal, v)? },
@@ -1665,13 +1665,80 @@ pub(crate) fn net_negatif(ctx: &Contexte, p: &Paie) -> R<Option<Avis>> {
 /// forfait n'est pas plafonne. Et les memes accords, apres CSS R. 242-1-6, 2°, c, ouvrent une dispense aux « salaries a
 /// temps partiel [...] dont l'adhesion au systeme de garanties les conduirait a s'acquitter d'une cotisation au moins
 /// egale a 10 % de leur remuneration brute » : la cotisation d'un temps partiel ne baisse donc pas avec son temps de
-/// travail. Le prorata des jours d'un contrat qui ne couvre pas le mois reste une INFERENCE plus ancienne (V3e), qu'aucun
-/// de ces textes ne tranche. La prevoyance, elle, porte sur des tranches : « la tranche 1 porte sur la remuneration egale
+/// travail. Pour un contrat qui ne couvre pas le mois, aucun de ces textes ne tranche : la compagnie dit ce que son
+/// organisme demande (`fiche::MutuelleDUnMoisCommence`), les jours du contrat ou le mois entier, une fois par mois, meme
+/// quand deux contrats s'y suivent ; tant qu'elle ne le dit pas, les jours (INFERENCE), et la paie le signale
+/// (`mutuelle_d_un_mois_commence`). La prevoyance, elle, porte sur des tranches : « la tranche 1 porte sur la remuneration egale
 /// au plafond de la securite sociale vise a l'article L. 241-3 » (IDCC 1285, titre XII, `kali-1285-titres-ii-iii-x-xi-
 /// xii-20260923.md`, l. 73), le plafond que R. 242-2 corrige ; elle suit le plafond corrige, comme la retraite
 /// complementaire (`plafond_de_l_engagement`). Textes : `atelier/reference/sources/plafond-temps-partiel/LISEZ-MOI.md`.
-pub(crate) fn plafond_de_la_sante(ctx: &Contexte, e: &Engagement) -> R<Montant> {
-    plafond_de_la_periode(&e.periode_payee()?, &droit::plafond::JoursSansRemuneration::aucun(), None, &pss_du_contexte(ctx))
+pub(crate) fn plafond_de_la_sante(ctx: &Contexte, e: &Engagement, v: &VariablesDUnePaie) -> R<Montant> {
+    let des_jours = |p: &Periode| plafond_de_la_periode(p, &droit::plafond::JoursSansRemuneration::aucun(), None, &pss_du_contexte(ctx));
+    let payee = e.periode_payee()?;
+    if mois_commence(ctx, e)? != Some(droit::fiche::MutuelleDUnMoisCommence::MoisEntier) {
+        return des_jours(&payee);
+    }
+    // Ce qu'un contrat precedent du meme mois a deja compte du mois entier.
+    let mut deja = Montant::ZERO;
+    for p in v.du_mois().iter().filter(|p| p.engagement.salarie == e.salarie && p.engagement.contrat().debut() != e.contrat().debut()) {
+        deja += p.bases.get(&Assiette::PssPeriode).map(|b| b.en_euros(Assiette::PssPeriode)).transpose()?.into_iter().sum::<Montant>();
+    }
+    let reste = (des_jours(&Periode::du_mois(e.mois))? - deja).max(Montant::ZERO);
+    let jours = |p: &Periode| socle::grandeurs::Jours::de_dates(p.jours().count());
+    Ok(reste.prorata(jours(&payee), jours(&e.contrat_du_mois()?)).au_centime())
+}
+
+/// Ce que la fiche Employeur dit de la mutuelle d'un mois commence, pour l'engagement `e` au mois ; `None` : rien.
+fn mois_commence(ctx: &Contexte, e: &Engagement) -> R<Option<droit::fiche::MutuelleDUnMoisCommence>> {
+    let nat = e.nat()?;
+    Ok(nat.au_mois().and_then(|m| ctx.entreprise.permanent.ouvrir(&m).sante_permanents.dite().and_then(|s| s.mois_commence.dite().copied())))
+}
+
+/// LA MUTUELLE DE LA PAIE `p`, COMPTEE AUX JOURS SANS QUE LA COMPAGNIE L'AIT DIT, quand son contrat ne couvre pas le mois
+/// (`plafond_de_la_sante`) ; `None` : elle l'a dit, le mois est entier, ou la paie n'a pas de mutuelle.
+pub(crate) fn mutuelle_d_un_mois_commence(ctx: &Contexte, p: &Paie) -> R<Option<Avis>> {
+    let eng = &p.engagement;
+    if !p.lignes.iter().any(|l| l.est(&droit::forme_bareme::MUTUELLE)) || mois_commence(ctx, eng)?.is_some() {
+        return Ok(None);
+    }
+    let (sien, mois) = (eng.contrat_du_mois()?.jours().count(), Periode::du_mois(eng.mois).jours().count());
+    if sien >= mois {
+        return Ok(None);
+    }
+    Ok(Some(
+        Avis::avertir(dit!("La mutuelle est comptée sur {} jours de contrat, pas sur le mois entier.", sien), &textes()?.plafond_d_un_mois_commence)
+            .en_detail(detail!("Votre organisme demande peut-être le mois entier : dites-le dans la fiche Employeur, « Santé des permanents », « Un mois commencé ».")),
+    ))
+}
+
+/// LE PLAFOND DE L'ANNEE COMPTE DEPUIS LE PREMIER MOIS PAYE ICI (`conges::plafonds_des_mois_anterieurs`), dit sur la paie
+/// `p` qui se regularise quand l'annee a commence dans un ancien logiciel et que son salaire, ou celui d'un mois repris,
+/// depasse un plafond : c'est la seulement que la regularisation change quelque chose.
+pub(crate) fn plafond_compte_depuis_l_arrivee(ctx: &Contexte, p: &Paie, v: &VariablesDUnePaie) -> R<Option<Avis>> {
+    if !droit::plafond::se_regularise(statut_de(&p.salarie)? == Statut::Artiste) {
+        return Ok(None);
+    }
+    let mois = p.engagement.mois;
+    let mensuel = plafond_de_la_periode(&Periode::du_mois(mois), &droit::plafond::JoursSansRemuneration::aucun(), None, &pss_du_contexte(ctx))?;
+    let (mut premier, mut repris, mut au_dela) = (mois, false, p.base_des_cotisations()? > p.plafond_urssaf);
+    for m in mois.annee().les_mois().into_iter().filter(|m| *m < mois) {
+        for x in v.versees_dans_l_annee(m)? {
+            match x {
+                crate::annee::VerseeDansLAnnee::Validee(_) => premier = premier.min(m),
+                crate::annee::VerseeDansLAnnee::Reprise(r) => {
+                    repris = true;
+                    au_dela |= r.paie.brut.is_some_and(|b| b > mensuel);
+                }
+            }
+        }
+    }
+    if !(repris && au_dela) {
+        return Ok(None);
+    }
+    Ok(Some(
+        Avis::avertir(dit!("Le plafond de l'année est compté depuis {}, son premier mois payé ici.", premier.nom(socle::mois::Graphie::Accentuee)), &textes()?.plafond_sur_l_annee)
+            .en_detail(detail!("Les pièces de votre ancien logiciel ne disent pas les plafonds qu'il a appliqués : ses mois n'entrent pas dans le rattrapage de l'année.")),
+    ))
 }
 
 /// Le plafond d'un salarie a temps partiel, et ce que S21.G00.40.084 en declare.

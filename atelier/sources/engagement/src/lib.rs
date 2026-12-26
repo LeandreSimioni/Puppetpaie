@@ -1667,6 +1667,7 @@ fn a_verifier(ctx: &Contexte, carte: &saisie::Carte, p: &calcul::Paie) -> R<Vec<
     dits.extend(notifiee_hors_du_contrat(carte, eng)?);
     dits.extend(unites_d_un_autre_statut(ctx, p)?);
     dits.extend(calcul::essai_trop_long(ctx, eng, &nat, &p.salarie)?);
+    dits.extend(calcul::mutuelle_d_un_mois_commence(ctx, p)?);
     dits.extend(droit::caisse_conges::emploi_permanent_en_usage(&nat, &p.salarie)?);
     dits.extend(calcul::pile_de_la_paie(ctx, p)?.sous_un_minimum.iter().cloned());
     Ok(dits)
@@ -3857,13 +3858,20 @@ pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
     // sous la validation de sa carte (`etats::CommeLeurValidation::pour_la_carte`) : ce sont ceux que sa validation calculera.
     let mut paies = Vec::new();
     let mut valides: Vec<crate::calcul::Paie> = Vec::new();
+    let mut de_l_annee: Vec<Option<Avis>> = Vec::new();
     for (i, (e, carte)) in engs.iter().zip(&data.engagements).enumerate() {
         let p = match relue(i) {
-            Some(p) => p.clone(),
+            Some(p) => {
+                de_l_annee.push(None);
+                p.clone()
+            }
             None => {
                 let de_la_carte = en_saisie.pour_la_carte(compagnie, carte)?;
                 let panier = crate::variables::panier_de_l_annee(ctx, &de_la_carte, &e.salarie, mois).apres(&valides);
-                crate::calcul::calculer_apres(ctx, e, &panier)?
+                let p = crate::calcul::calculer_apres(ctx, e, &panier)?;
+                // Ce que l'ancien logiciel a paye est un fait (`a_verifier`).
+                de_l_annee.push(if carte.importe.is_none() { crate::calcul::plafond_compte_depuis_l_arrivee(ctx, &p, &panier)? } else { None });
+                p
             }
         };
         if carte.valide.is_some() {
@@ -3887,7 +3895,7 @@ pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
     // Les minima conventionnels, puis le SMIC : des avertissements, jamais un refus. Leurs paliers comptent les
     // representations du salarie dans le mois, sur ses cartes validees et la carte de la paie, comme sa validation, et
     // les heures par semaine du contrat de cette carte (`minima::compte_du_salarie`).
-    for (i, (p, carte)) in paies.iter_mut().zip(&data.engagements).enumerate() {
+    for (i, ((p, carte), dit)) in paies.iter_mut().zip(&data.engagements).zip(de_l_annee).enumerate() {
         if relue(i).is_some() {
             continue;
         }
@@ -3898,6 +3906,7 @@ pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
         avis.extend(crate::minima::jours_chomes_de_droit_travailles(ctx, p)?);
         avis.extend(crate::calcul::net_negatif(ctx, p)?);
         avis.extend(a_verifier(ctx, carte, p)?);
+        avis.extend(dit);
         p.ecrire().avertissements.extend(avis);
     }
     // Une carte ecrite avant, dont la cle gardee dit non cadre un metier habituellement cadre (`saisie::Carte.cadre`) : on

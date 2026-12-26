@@ -3928,23 +3928,29 @@ fn ligne_posee(m: &LignePaie, a: &droit::clauses::AmplitudeJournaliere) -> R<Lig
 }
 
 /// CE QUE LE MOTEUR POSE SOUS UNE LIGNE D'HEURES DES HEURES SUPPLEMENTAIRES DE LA SEMAINE (`LignePosee`), au-dela de la
-/// duree legale `seuil` : une ligne `l` de leur majoration, a un palier, ou la majoration d'amplitude qui s'en deduit
+/// duree legale `seuil` : une ligne `l` de leur majoration, a un palier, la part des primes dans leur prix, ou la majoration
+/// d'amplitude qui s'en deduit
 /// (`engagement::heures_en_plus::de_la_semaine`) ; ce qu'elle dit et son montant, au centime comme la paie le pose, ote
 /// du brut pour la majoration deduite.
 fn ligne_posee_de_la_semaine(l: &engagement::heures_en_plus::LigneDeLaSemaine, seuil: socle::grandeurs::Heures) -> R<LignePosee> {
+    use engagement::heures_en_plus::CeQuAjouteLaSemaine;
     use engagement::ligne::PaiementDeLigne;
     let LignePaie::Composee(c) = &l.ligne else {
         return Err(socle::refus!(socle::du_logiciel!("Une ligne des heures supplémentaires n'est pas une ligne composée.")));
     };
     let montant = c.paiement.montant().au_centime();
-    let Some(majoration) = l.majoration else {
-        return Ok(LignePosee { dit: "Majoration d'amplitude déduite des heures supplémentaires".into(), montant: -montant });
-    };
-    let PaiementDeLigne::HeuresMajorees(heures, taux, _) = c.paiement else {
-        return Err(socle::refus!(socle::du_logiciel!("Une ligne des heures supplémentaires ne paie pas des heures majorées.")));
+    let h = |x: socle::grandeurs::Heures| socle::texte::virgule(socle::grandeurs::sans_zero(x));
+    let (majoration, heures, taux) = match (l.quoi, c.paiement) {
+        (CeQuAjouteLaSemaine::AmplitudeDeduite, _) => {
+            return Ok(LignePosee { dit: "Majoration d'amplitude déduite des heures supplémentaires".into(), montant: -montant });
+        }
+        (CeQuAjouteLaSemaine::Primes, PaiementDeLigne::Heures(heures, part)) => {
+            return Ok(LignePosee { dit: format!("Primes dans le prix des heures supplémentaires : {} h × {}", h(heures), socle::texte::euros_du_taux(part)), montant });
+        }
+        (CeQuAjouteLaSemaine::Majoration(m), PaiementDeLigne::HeuresMajorees(heures, taux, _)) => (m, heures, taux),
+        _ => return Err(socle::refus!(socle::du_logiciel!("Une ligne des heures supplémentaires ne paie pas des heures."))),
     };
     let pourcentage = socle::texte::virgule(socle::grandeurs::sans_zero(majoration));
-    let h = |x: socle::grandeurs::Heures| socle::texte::virgule(socle::grandeurs::sans_zero(x));
     Ok(LignePosee {
         dit: format!(
             "Heures supplémentaires majorées de {} % (au-delà de {} h dans la semaine) : {} h × {} × {} %",
