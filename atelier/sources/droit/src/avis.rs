@@ -137,6 +137,11 @@ impl Selon {
         self.sources.iter().map(TexteALire::nomme).collect()
     }
 
+    /// Ses textes tels qu'un papier les imprime : leurs mots, leur nom et l'adresse publique ou les lire.
+    pub fn ecrits(&self) -> Vec<String> {
+        self.sources.iter().map(Source::imprimee).collect()
+    }
+
     /// Le meme, et les passages d'un autre texte a la suite.
     pub fn avec(mut self, autre: impl Into<Selon>) -> Selon {
         self.sources.extend(autre.into().sources);
@@ -779,6 +784,70 @@ pub struct TextesDesAvis {
     pub mois_en_plusieurs_periodes: TexteDAvis,
     /// Une indemnité entre dans l'assiette d'une déduction pour frais professionnels.
     pub transport_dans_l_assiette: TexteDAvis,
+    /// Ce que le fichier des écritures comptables contient.
+    pub fichier_des_ecritures: TexteDAvis,
+    /// Le fichier que Sage 50 importe.
+    pub ecritures_pour_sage_50: TexteDAvis,
+    /// Le fichier qu'Oxygène importe.
+    pub ecritures_pour_oxygene: TexteDAvis,
+    /// Le fichier que Sage 100 importe.
+    pub ecritures_pour_sage_100: TexteDAvis,
+    /// Le fichier que Quadra importe.
+    pub ecritures_pour_quadra: TexteDAvis,
+    /// Le fichier qu'EBP importe.
+    pub ecritures_pour_ebp: TexteDAvis,
+    /// Le fichier que Pennylane importe.
+    pub ecritures_pour_pennylane: TexteDAvis,
+    /// Ce que le registre du personnel porte.
+    pub registre_du_personnel: TexteDAvis,
+    /// Ce qu'un bulletin de paie dit.
+    pub mentions_d_un_bulletin: TexteDAvis,
+    /// Combien valent les congés.
+    pub indemnite_de_conges: TexteDAvis,
+    /// Qui doit la taxe sur les salaires.
+    pub taxe_sur_les_salaires: TexteDAvis,
+    /// Les recettes sous lesquelles la TVA, et la taxe sur les salaires, ne sont pas dues.
+    pub franchise_de_tva: TexteDAvis,
+    /// Ce qu'une association retire de sa taxe sur les salaires.
+    pub abattement_des_associations: TexteDAvis,
+    /// Le prélèvement à la source que l'employeur retient.
+    pub prelevement_a_la_source: TexteDAvis,
+    /// Un contrat court réduit la base du prélèvement par défaut.
+    pub contrat_court_et_prelevement: TexteDAvis,
+    /// La réduction des cotisations de l'employeur sur les bas salaires.
+    pub reduction_generale: TexteDAvis,
+    /// Un cachet compte douze heures.
+    pub heures_d_un_cachet: TexteDAvis,
+    /// Le jour de versement que la DSN écrit.
+    pub versement_d_un_salaire: TexteDAvis,
+    /// Ce que la compagnie verse à un volontaire en service civique.
+    pub prestation_d_un_volontaire: TexteDAvis,
+    /// Ce que la DSN paie à chaque organisme.
+    pub versement_a_un_organisme: TexteDAvis,
+    /// Un CDD dit quand il finit.
+    pub terme_d_un_cdd: TexteDAvis,
+    /// Un CDD de remplacement nomme la personne remplacée.
+    pub personne_remplacee: TexteDAvis,
+    /// Un CDD nomme la caisse de retraite et la prévoyance.
+    pub caisses_dites_au_contrat: TexteDAvis,
+    /// L'employeur dit au salarié son emploi et sa catégorie.
+    pub emploi_dit_au_salarie: TexteDAvis,
+    /// Un contrat de travail s'écrit en français.
+    pub contrat_en_francais: TexteDAvis,
+    /// Le certificat remis à la fin du contrat.
+    pub certificat_de_travail: TexteDAvis,
+    /// Les garanties collectives continuent après le contrat, et le certificat le dit.
+    pub maintien_des_garanties: TexteDAvis,
+    /// Le reçu pour solde de tout compte s'établit en double.
+    pub double_du_recu: TexteDAvis,
+    /// Le salarié peut revenir sur le reçu pendant six mois.
+    pub recu_denonce: TexteDAvis,
+    /// Les comptes où une paie s'écrit.
+    pub comptes_de_la_paie: TexteDAvis,
+    /// Ce que la compagnie doit à l'Urssaf dans la DSN.
+    pub cotisations_dues: TexteDAvis,
+    /// Les codes des cotisations de l'Urssaf.
+    pub codes_types_de_personnel: TexteDAvis,
 //FIN
 }
 

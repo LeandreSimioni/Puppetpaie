@@ -208,14 +208,16 @@ pub enum Emetteur {
     /// Une messagerie (Google, Orange, Free...) : la page d'aide ou elle dit ses serveurs IMAP et SMTP et le mot de passe
     /// qu'un logiciel de messagerie y prend (`messageries-base.json`).
     Messagerie,
+    /// L'editeur d'un logiciel de comptabilite : la notice du fichier d'ecritures que son logiciel importe.
+    EditeurDeLogiciel,
 }
 
 impl Emetteur {
     /// Son nom, devant le passage qu'il a ecrit ; aucun quand le texte se nomme lui-meme (un code, un arrete, une
-    /// convention, la page d'aide d'une messagerie).
+    /// convention, la page d'aide d'une messagerie, la notice d'un logiciel).
     fn nom(self) -> Option<&'static str> {
         Some(match self {
-            Emetteur::Loi | Emetteur::CourDeCassation | Emetteur::Convention | Emetteur::Syndicat | Emetteur::Messagerie => return None,
+            Emetteur::Loi | Emetteur::CourDeCassation | Emetteur::Convention | Emetteur::Syndicat | Emetteur::Messagerie | Emetteur::EditeurDeLogiciel => return None,
             Emetteur::Boss => "BOSS",
             Emetteur::Ministere => "Ministère du travail",
             Emetteur::Dgfip => "Impôts",
@@ -404,6 +406,16 @@ impl Source {
         };
         let nom: Vec<String> = std::iter::once(self.nom_a_lire()).chain(copie).collect();
         format!("« {} » ({})", self.citation, nom.join(", "))
+    }
+
+    /// LE PASSAGE CITE, IMPRIME : lui (`recopie`), puis l'adresse ou le lire hors du logiciel ; un article de convention se
+    /// lit sur Legifrance.
+    pub fn imprimee(&self) -> String {
+        let adresse = match self.article_de_convention() {
+            Some((_, article)) => article.adresse().texte().to_string(),
+            None => self.adresse(),
+        };
+        format!("{} : {}", self.recopie(), adresse)
     }
 
     /// L'ADRESSE OU LE PASSAGE SE LIT, ouverte sur lui (`page_du_texte::au_passage`) : la page officielle du texte, celle de

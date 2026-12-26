@@ -567,7 +567,7 @@ fn etat_concerne(ctx: &Contexte, etat: EtatDExport, piece: Option<droit::fiche::
 fn taxe_due_une_annee(ctx: &Contexte, annees: &[Annee]) -> R<bool> {
     for a in annees {
         let fin = a.dernier_jour();
-        let regime = documents::taxe_sur_les_salaires::regime_taxe_sur_les_salaires(&ctx.entreprise_au(&fin), None);
+        let regime = documents::taxe_sur_les_salaires::regime_taxe_sur_les_salaires(&ctx.entreprise_au(&fin), None)?;
         if regime.decision != documents::taxe_sur_les_salaires::Decision::NonDue {
             return Ok(true);
         }

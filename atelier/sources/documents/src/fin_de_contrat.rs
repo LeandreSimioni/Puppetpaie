@@ -15,19 +15,26 @@ use fabrique_pdf::forme::{Document, Style};
 use crate::bulletin::identite_de;
 use socle::texte::chiffres_en_euros;
 use crate::marqueurs::{ModeleLu, Valeurs};
+use droit::avis::{Avis, Selon};
 use droit::marqueurs::Marqueur;
+use droit::{detail, dit};
 use droit::contexte::Contexte;
 use engagement::calcul::Paie;
 use socle::date::Jour;
 use socle::echec::{erreur, Classe, R};
 
 /// Ce qu'il faut savoir du reçu et du certificat en les remettant.
-pub const AVIS: &[&str] = &[
-    "Le reçu pour solde de tout compte s'établit en double exemplaire (D1234-7) : un pour le salarié, un pour la compagnie. Il se signe de sa main, avec la mention « pour solde de tout compte ».",
-    "Il peut être dénoncé par lettre recommandée dans les six mois (L1234-20 et D1234-8) ; passé ce délai, il est libératoire pour les seules sommes qui y sont inscrites.",
-    "Le certificat de travail contient les mentions de D1234-6 (dates d'entrée et de sortie, emplois occupés et leurs périodes) et, pour un salarié couvert par une prévoyance ou une complémentaire santé collective, le maintien de ces garanties (code de la sécurité sociale, L911-8, 6°), sauf faute lourde.",
-    "L'organisme assureur apprend la fin du contrat par la DSN (sa fin dans la mensuelle, et le signalement de fin de contrat quand il part) : rien d'autre à lui envoyer.",
-];
+pub fn avis_de_remise() -> R<Vec<Avis>> {
+    let textes = droit::avis::textes()?;
+    Ok(vec![
+        Avis::info(dit!("Le reçu s'établit en double : un exemplaire pour le salarié, un pour la compagnie."), &textes.double_du_recu)
+            .en_detail(detail!("Il se signe de la main du salarié, avec la mention « pour solde de tout compte ».")),
+        Avis::info(dit!("Le salarié peut dénoncer le reçu pendant six mois."), &textes.recu_denonce)
+            .en_detail(detail!("Passé ce délai, le reçu libère la compagnie des seules sommes qui y sont inscrites.")),
+        Avis::info(dit!("Le certificat dit les dates, les emplois occupés et, s'il y a lieu, le maintien des garanties."), Selon::from(&textes.certificat_de_travail).avec(&textes.maintien_des_garanties))
+            .en_detail(detail!("Le maintien vaut pour un salarié couvert par une prévoyance ou une complémentaire santé collective, sauf faute lourde. L'organisme assureur apprend la fin du contrat par la DSN : rien d'autre à lui envoyer.")),
+    ])
+}
 
 /// LE MAINTIEN DES GARANTIES QUE LE CERTIFICAT SIGNALE (CSS L. 911-8,
 /// `atelier/reference/sources/code-de-la-securite-sociale/xml/L911-8.xml`, 6° : « L'employeur signale le maintien de ces
@@ -68,8 +75,9 @@ pub fn ecrire(ctx: &Contexte, p: &Paie, date: Jour, sortie: &Path) -> R<[PathBuf
     let Some(fin) = e.contrat().fin() else {
         return Err(erreur(
             Classe::Illisible,
-            socle::mots!("Certificat de travail : le contrat {} n'a pas de date de fin. Il se délivre à l'expiration du contrat (L1234-19).", numero),
-        ));
+            socle::mots!("Certificat de travail : le contrat {} n'a pas de date de fin. Il se délivre à la fin du contrat.", numero),
+        )
+        .selon(&droit::avis::textes()?.certificat_de_travail));
     };
     let cle = p.salarie.id.to_string();
     let ent = ctx.entreprise_et_gabarits();
@@ -89,15 +97,15 @@ pub fn ecrire(ctx: &Contexte, p: &Paie, date: Jour, sortie: &Path) -> R<[PathBuf
         return Err(erreur(
             Classe::ModeleIncomplet,
             socle::mots!(
-                "Le modèle du certificat de travail ({}) ne cite pas {} : le maintien des garanties de {} (code de la \
-sécurité sociale, L911-8, 6°) se tairait. Ajouter {} au modèle, sur sa propre ligne avant les signatures (le modèle livré le \
+                "Le modèle du certificat de travail ({}) ne cite pas {} : le maintien des garanties de {} se tairait. Ajoutez {} au modèle, sur sa propre ligne avant les signatures (le modèle livré le \
 fait). Rien n'est écrit.",
                 socle::fichiers::NomDeFichier::du(&chemin_cert)?,
                 Marqueur::CertificatPortabilite,
                 nom,
                 Marqueur::CertificatPortabilite
             ),
-        ));
+        )
+        .selon(&droit::avis::textes()?.maintien_des_garanties));
     }
     // Sans maintien du (aucune garantie collective, ou faute lourde), L911-8, 6° n'a rien a faire signaler : le
     // paragraphe du modele reste vide.

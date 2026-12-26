@@ -199,7 +199,7 @@ forme! {
 }
 
 /// Le catalogue livre, sous `donnees/`.
-const CATALOGUE: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("prevoyance-conventionnelle-base.json");
+pub const CATALOGUE: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("prevoyance-conventionnelle-base.json");
 
 /// Le catalogue livre.
 pub fn catalogue() -> R<Arc<Catalogue>> {

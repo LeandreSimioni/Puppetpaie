@@ -26,7 +26,9 @@ use crate::classeur::{Feuille, Style, Vertical, CORPS_DU_CLASSEUR};
 use serde::{Serialize, Serializer};
 use socle::ecran::SorteDeRangee;
 
+use droit::avis::{Detail, Selon};
 use droit::contexte::Contexte;
+use droit::source::TexteALire;
 use socle::echec::{erreur, Classe};
 use socle::grandeurs::{Cachets, Coefficient, Heures, Jours, Montant, Taux};
 use engagement::ligne::{QuantiteDeLigne, TauxDeLigne};
@@ -863,7 +865,7 @@ pub struct Tableau {
     /// Les avertissements qu'une case regle ou qu'un texte fonde (`AvertissementSitue::a_part`), hors d'`avertissements` : la route les rend une fois,
     /// chacun avec sa case (`routes::archives::exporter`) ; le fichier les ecrit apres les autres (`a_dire`).
     pub a_completer: Vec<AvertissementSitue>,
-    pub sources: Vec<String>,
+    pub sources: SourcesDeLEtat,
     pub mois: Vec<Mois>,
     pub format: FormatDExport,
     pub fichier: Option<PathBuf>,
@@ -906,6 +908,52 @@ pub fn nom_du_fichier<S: Serializer>(f: &Option<PathBuf>, s: S) -> Result<S::Ok,
     }
 }
 
+/// D'OU VIENNENT LES CHIFFRES D'UN ETAT, ET LES TEXTES QUI LES FONDENT. La provenance est un fait de la compagnie
+/// (`droit::detail!` : elle ne nomme aucun texte) ; un texte vient par `Selon`, avec ses mots et son adresse. Le fichier
+/// les ecrit sous le tableau (`ecrites`) ; l'ecran les range dans son depliant « Sources » (`montrees`, `liens`).
+#[derive(Clone, Debug, Default)]
+pub struct SourcesDeLEtat {
+    provenances: Vec<Detail>,
+    textes: Vec<Selon>,
+}
+
+impl SourcesDeLEtat {
+    /// D'ou viennent ses chiffres.
+    pub fn de(provenance: Detail) -> SourcesDeLEtat {
+        SourcesDeLEtat { provenances: vec![provenance], textes: Vec::new() }
+    }
+
+    /// Une autre provenance, a la suite.
+    pub fn et_de(mut self, provenance: Detail) -> SourcesDeLEtat {
+        self.provenances.push(provenance);
+        self
+    }
+
+    /// Un texte qui le fonde ; le meme passage ne s'y ecrit qu'une fois.
+    pub fn selon(mut self, texte: impl Into<Selon>) -> SourcesDeLEtat {
+        let texte = texte.into();
+        if !self.textes.contains(&texte) {
+            self.textes.push(texte);
+        }
+        self
+    }
+
+    /// Elles telles que le fichier les ecrit, une par ligne : un texte avec ses mots, son nom et l'adresse ou il se lit.
+    pub fn ecrites(&self) -> Vec<String> {
+        self.provenances.iter().map(Detail::to_string).chain(self.textes.iter().flat_map(Selon::ecrits)).collect()
+    }
+
+    /// Elles telles que l'ecran les montre, les liens a cote (`liens`).
+    pub fn montrees(&self) -> Vec<String> {
+        self.provenances.iter().map(Detail::to_string).chain(self.textes.iter().flat_map(|s| s.mots().lines().map(str::to_string).collect::<Vec<_>>())).collect()
+    }
+
+    /// Les textes, chacun ouvert sur son passage.
+    pub fn liens(&self) -> Vec<TexteALire> {
+        self.textes.iter().flat_map(Selon::liens).collect()
+    }
+}
+
 impl Tableau {
     /// Ce que le fichier du tableau dit sous lui : ses avertissements, puis ceux qu'une case regle.
     fn a_dire(&self) -> impl Iterator<Item = &str> {
@@ -922,7 +970,7 @@ impl Tableau {
             total: None,
             avertissements: Vec::new(),
             a_completer: Vec::new(),
-            sources: Vec::new(),
+            sources: SourcesDeLEtat::default(),
             mois: Vec::new(),
             format: FormatDExport::Csv,
             fichier: None,
@@ -1209,9 +1257,10 @@ pub fn csv_tableau(t: &Tableau, ctx: Option<&Contexte>) -> R<Vec<u8>> {
         ligne(&mut s, &[]);
         ligne(&mut s, &[format!("! {}", a)]);
     }
-    if !t.sources.is_empty() {
+    let sources = t.sources.ecrites();
+    if !sources.is_empty() {
         ligne(&mut s, &[]);
-        for src in &t.sources {
+        for src in &sources {
             ligne(&mut s, &[format!("Source : {}", src)]);
         }
     }
@@ -1253,7 +1302,7 @@ struct FichierTableau<'a> {
     sections: &'a [Section],
     total: Option<&'a Ligne>,
     avertissements: Vec<&'a str>,
-    sources: &'a [String],
+    sources: Vec<String>,
     donnees_personnelles: bool,
     format: FormatDExport,
     fichier: Option<&'a socle::fichiers::NomDeFichier>,
@@ -1270,7 +1319,7 @@ pub fn json_tableau(t: &Tableau, _ctx: Option<&Contexte>) -> R<Vec<u8>> {
         sections: &t.sections,
         total: t.total.as_ref(),
         avertissements: t.a_dire().collect(),
-        sources: &t.sources,
+        sources: t.sources.ecrites(),
         donnees_personnelles: t.donnees_personnelles,
         format: t.format,
         fichier: None,
@@ -1354,7 +1403,7 @@ pub fn xlsx_tableau(t: &Tableau, ctx: Option<&Contexte>) -> R<Vec<u8>> {
         ws.texte(ligne, 0, format!("! {}", a), &simple);
         ligne += 1;
     }
-    for s in &t.sources {
+    for s in &t.sources.ecrites() {
         ws.texte(ligne, 0, format!("Source : {}", s), &simple);
         ligne += 1;
     }
@@ -1401,7 +1450,7 @@ pub fn html_tableau(t: &Tableau, ctx: Option<&Contexte>) -> R<Vec<u8>> {
         if t.donnees_personnelles { " &mdash; porte des données personnelles" } else { "" }
     );
     let pied: String = t.a_dire().map(|a| format!("<p class='note'>! {}</p>", echapper(a))).collect::<String>()
-        + &t.sources.iter().map(|s| format!("<p class='source'>Source : {}</p>", echapper(s))).collect::<String>();
+        + &t.sources.ecrites().iter().map(|s| format!("<p class='source'>Source : {}</p>", echapper(s))).collect::<String>();
     let page = format!(
         "<!DOCTYPE html><html lang='fr'><head><meta charset='utf-8'><title>{} — {}</title><style>{} body{{font-size:10pt;margin:24px}}td,th{{font-size:9pt}}</style></head><body>{}<table><tr>{}</tr>{}</table>{}</body></html>",
         echapper(&t.titre),
@@ -1663,7 +1712,7 @@ pub fn pdf_tableau(t: &Tableau, ctx: Option<&Contexte>) -> R<Vec<u8>> {
     let rangs: Vec<(Vec<String>, SorteDeRangee)> = rangees(t).into_iter().map(|(d, genre)| (t.colonnes.iter().map(|c| cellule_lisible(d, c, genre)).collect(), genre)).collect();
     let rangs: Vec<(Vec<String>, SorteDeRangee)> = rangs.into_iter().map(|(cellules, genre)| (en_retrait(cellules, genre), genre)).collect();
     let entetes: Vec<(String, bool)> = t.colonnes.iter().map(|c| (c.libelle.clone(), c.a_droite())).collect();
-    let d = description_pdf(&t.titre, &t.periode, lire_nom(ctx), &sous, &format!("{} — {}", t.titre, t.periode), &entetes, &rangs, &t.a_dire().map(str::to_string).collect::<Vec<_>>(), &t.sources, t.orientation);
+    let d = description_pdf(&t.titre, &t.periode, lire_nom(ctx), &sous, &format!("{} — {}", t.titre, t.periode), &entetes, &rangs, &t.a_dire().map(str::to_string).collect::<Vec<_>>(), &t.sources.ecrites(), t.orientation);
     pdf_fabrique(&d)
 }
 

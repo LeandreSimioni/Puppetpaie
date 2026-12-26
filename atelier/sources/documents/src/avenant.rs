@@ -491,7 +491,7 @@ pub fn modifications(m: &Modele, avant: &Valeurs, apres: &Valeurs) -> R<Vec<Modi
 /// de l'avenant, rien ne change.
 pub fn modification_d_apercu(m: &Modele, v: &Valeurs) -> R<Modification> {
     let v = &pour_la_fabrique(v);
-    let i = m.articles.iter().position(|(_, a)| modele::s_imprime(a, v)).ok_or_else(|| socle::refus!("Le modèle du contrat n'imprime aucun article : l'avenant n'a rien à citer."))?;
+    let i = m.articles.iter().position(|(_, a)| modele::s_imprime(a, v)).ok_or_else(|| socle::refus!("Le modèle du contrat est vide : l'avenant n'a rien à citer."))?;
     let (titre, corps) = &m.articles[i];
     let mut textes = Vec::new();
     for bloc in corps {

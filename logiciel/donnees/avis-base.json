@@ -2242,5 +2242,455 @@
    "article": "arrêté du 4 septembre 2025, art. 9, I, al. 4",
    "citation": "L'assiette des cotisations est alors constituée par le montant global des rémunérations, indemnités, primes, gratifications ou autres acquises aux intéressés"
   }
+ },
+ "fichier_des_ecritures": {
+  "quoi": "Ce que le fichier des écritures comptables contient.",
+  "source": {
+   "sources": [
+    {
+     "fichier": "atelier/reference/sources/formats-comptables/lpf-article-A47-A-1-20261030.txt",
+     "emetteur": "loi",
+     "article": "LPF, art. A47 A-1",
+     "citation": "Les zones sont obligatoirement séparées par une tabulation ou le caractère"
+    },
+    {
+     "fichier": "atelier/reference/sources/formats-comptables/bofip-BOI-CF-IOR-60-40-20-20170607.html",
+     "emetteur": "dgfip",
+     "article": "BOI-CF-IOR-60-40-20, § 70",
+     "citation": "indique que la présence du champ (ici une colonne) est"
+    }
+   ],
+   "raisonnement": "Ce que le fichier des écritures comptables contient."
+  }
+ },
+ "ecritures_pour_sage_50": {
+  "quoi": "Le fichier que Sage 50 importe.",
+  "source": {
+   "fichier": "atelier/reference/sources/formats-comptables/sage-50-structure-ximport-20261104.txt",
+   "emetteur": "editeur_de_logiciel",
+   "article": "Sage 50, « Comprendre la structure du fichier d'import XImport »",
+   "citation": "Le fichier XIMPORT.TXT est un fichier de type sans délimiteur fixe (SDF)."
+  }
+ },
+ "ecritures_pour_oxygene": {
+  "quoi": "Le fichier qu'Oxygène importe.",
+  "source": {
+   "fichier": "atelier/reference/sources/formats-comptables/memsoft-oxygene-structure-fichiers-ascii-20261104.txt",
+   "emetteur": "editeur_de_logiciel",
+   "article": "Memsoft Oxygène, « Structure des fichiers ASCII utilisés dans le module d'importation de données »",
+   "citation": "les champs sont séparés par le point-virgule (;)"
+  }
+ },
+ "ecritures_pour_sage_100": {
+  "quoi": "Le fichier que Sage 100 importe.",
+  "source": {
+   "fichier": "atelier/reference/sources/formats-comptables/sage-100-description-format-pnm-20261104.txt",
+   "emetteur": "editeur_de_logiciel",
+   "article": "Sage 100, « Description du format PNM »",
+   "citation": "La première ligne du fichier est réservée au nom de la société (30 caractères maximum). Les lignes suivantes correspondent aux écritures comptables."
+  }
+ },
+ "ecritures_pour_quadra": {
+  "quoi": "Le fichier que Quadra importe.",
+  "source": {
+   "fichier": "atelier/reference/sources/formats-comptables/cegid-quadra-fichier-entree-ascii-20261104.txt",
+   "emetteur": "editeur_de_logiciel",
+   "article": "Cegid Quadra, « Fichier d'entrée ASCII dans QuadraCOMPTA »",
+   "citation": "sont à fournir obligatoirement, les autres peuvent être renseignées à blanc."
+  }
+ },
+ "ecritures_pour_ebp": {
+  "quoi": "Le fichier qu'EBP importe.",
+  "source": {
+   "fichier": "atelier/reference/sources/formats-comptables/ebp-format-importation-ecritures-ascii-20261104.txt",
+   "emetteur": "editeur_de_logiciel",
+   "article": "EBP, « Format d'importation des écritures en ASCII »",
+   "citation": "Le séparateur de champs est la virgule."
+  }
+ },
+ "ecritures_pour_pennylane": {
+  "quoi": "Le fichier que Pennylane importe.",
+  "source": {
+   "fichier": "atelier/reference/sources/formats-comptables/pennylane-importer-des-ecritures-20261104.txt",
+   "emetteur": "editeur_de_logiciel",
+   "article": "Pennylane, « Importer des écritures »",
+   "citation": "le code journal doit contenir au plus 5 caractères, et uniquement des lettres."
+  }
+ },
+ "registre_du_personnel": {
+  "quoi": "Ce que le registre du personnel porte.",
+  "source": {
+   "sources": [
+    {
+     "fichier": "atelier/reference/sources/code-du-travail/xml/L1221-13.xml",
+     "emetteur": "loi",
+     "legifrance": {
+      "code": "travail",
+      "article": "L1221-13",
+      "id": "LEGIARTI000033971569"
+     },
+     "citation": "Les noms et prénoms de tous les salariés sont inscrits dans l'ordre des embauches."
+    },
+    {
+     "fichier": "atelier/reference/sources/code-du-travail/xml/D1221-23.xml",
+     "emetteur": "loi",
+     "legifrance": {
+      "code": "travail",
+      "article": "D1221-23",
+      "id": "LEGIARTI000018537878"
+     },
+     "citation": "1° La nationalité ; 2° La date de naissance ; 3° Le sexe ; 4° L'emploi ; 5° La qualification ; 6° Les dates d'entrée et de sortie de l'établissement"
+    },
+    {
+     "fichier": "atelier/reference/sources/code-du-travail/xml/D1221-24.xml",
+     "emetteur": "loi",
+     "legifrance": {
+      "code": "travail",
+      "article": "D1221-24",
+      "id": "LEGIARTI000036483477"
+     },
+     "citation": "Une copie des titres autorisant l'exercice d'une activité salariée des travailleurs étrangers est annexée au registre unique du personnel"
+    }
+   ]
+  }
+ },
+ "mentions_d_un_bulletin": {
+  "quoi": "Ce qu'un bulletin de paie dit.",
+  "source": {
+   "fichier": "atelier/reference/sources/code-du-travail/xml/R3243-1.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "travail",
+    "article": "R3243-1",
+    "id": "LEGIARTI000048841718"
+   },
+   "citation": "Le bulletin de paie prévu à l'article L. 3243-2 comporte"
+  }
+ },
+ "indemnite_de_conges": {
+  "quoi": "Combien valent les congés.",
+  "source": {
+   "fichier": "atelier/reference/sources/code-du-travail/xml/L3141-24.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "travail",
+    "article": "L3141-24",
+    "id": "LEGIARTI000049461568"
+   },
+   "citation": "Le congé annuel prévu à l'article L. 3141-3 ouvre droit à une indemnité égale au dixième de la rémunération brute totale perçue par le salarié au cours de la période de référence."
+  }
+ },
+ "taxe_sur_les_salaires": {
+  "quoi": "Qui doit la taxe sur les salaires.",
+  "source": {
+   "fichier": "atelier/reference/sources/code-general-des-impots/xml/231.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "impots",
+    "article": "231",
+    "id": "LEGIARTI000054370158"
+   },
+   "citation": "qui paient ces rémunérations lorsqu'ils ne sont pas assujettis à la taxe sur la valeur ajoutée ou ne l'ont pas été sur 90 % au moins de leur chiffre d'affaires au titre de l'année civile précédant celle du paiement desdites rémunérations."
+  }
+ },
+ "franchise_de_tva": {
+  "quoi": "Les recettes sous lesquelles la TVA, et la taxe sur les salaires, ne sont pas dues.",
+  "source": {
+   "fichier": "atelier/reference/sources/code-general-des-impots/xml/293_B.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "impots",
+    "article": "293 B",
+    "id": "LEGIARTI000052488142"
+   },
+   "citation": "bénéficient d'une franchise qui les dispense du paiement de la taxe sur la valeur ajoutée lorsqu'ils n'ont pas réalisé en France un chiffre d'affaires, évalué dans les conditions prévues à l'article 293 D, excédant les plafonds suivants"
+  }
+ },
+ "abattement_des_associations": {
+  "quoi": "Ce qu'une association retire de sa taxe sur les salaires.",
+  "source": {
+   "fichier": "atelier/reference/sources/code-general-des-impots/xml/1679_A.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "impots",
+    "article": "1679 A",
+    "id": "LEGIARTI000054373070"
+   },
+   "citation": "La taxe sur les salaires due par les associations régies par la loi du 1er juillet 1901 […] n'est exigible, au titre d'une année, que pour la partie de son montant dépassant une somme"
+  }
+ },
+ "prelevement_a_la_source": {
+  "quoi": "Le prélèvement à la source que l'employeur retient.",
+  "source": {
+   "fichier": "atelier/reference/sources/code-general-des-impots/xml/204_A.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "impots",
+    "article": "204 A",
+    "id": "LEGIARTI000033812067"
+   },
+   "citation": "d'une retenue à la source effectuée par le débiteur lors du paiement de ces revenus"
+  }
+ },
+ "contrat_court_et_prelevement": {
+  "quoi": "Un contrat court réduit la base du prélèvement par défaut.",
+  "source": {
+   "fichier": "atelier/reference/sources/arrondi-euro/bofip-boi-ir-pas-20-20-30-10-20230626.html",
+   "emetteur": "dgfip",
+   "article": "BOI-IR-PAS-20-20-30-10",
+   "citation": "il s'agit d'un contrat dont la durée excède deux mois et qui n'est pas considéré comme un contrat court ouvrant droit à l'application de l'abattement."
+  }
+ },
+ "reduction_generale": {
+  "quoi": "La réduction des cotisations de l'employeur sur les bas salaires.",
+  "source": {
+   "sources": [
+    {
+     "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L241-13.xml",
+     "emetteur": "loi",
+     "legifrance": {
+      "code": "securite-sociale",
+      "article": "L241-13",
+      "id": "LEGIARTI000053280526"
+     },
+     "citation": "Le montant de la réduction est calculé chaque année civile, pour chaque salarié et pour chaque contrat de travail, selon des modalités fixées par décret."
+    },
+    {
+     "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/D241-7.xml",
+     "emetteur": "loi",
+     "legifrance": {
+      "code": "securite-sociale",
+      "article": "D241-7",
+      "id": "LEGIARTI000055077174"
+     },
+     "citation": "Le coefficient prévu au deuxième alinéa du III de l'article L. 241-13 est déterminé par application de la formule suivante"
+    }
+   ]
+  }
+ },
+ "heures_d_un_cachet": {
+  "quoi": "Un cachet compte douze heures.",
+  "source": {
+   "fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt",
+   "emetteur": "unedic",
+   "article": "annexe 10",
+   "citation": "chaque cachet est converti en heures sur la base de 1 cachet égal 12 heures."
+  }
+ },
+ "versement_d_un_salaire": {
+  "quoi": "Le jour de versement que la DSN écrit.",
+  "source": {
+   "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.50.txt",
+   "emetteur": "gip_mds",
+   "article": "S21.G00.50.001",
+   "citation": "Date à laquelle le débiteur effectue le versement."
+  }
+ },
+ "prestation_d_un_volontaire": {
+  "quoi": "Ce que la compagnie verse à un volontaire en service civique.",
+  "source": {
+   "sources": [
+    {
+     "fichier": "atelier/reference/sources/service-civique/service-public-f31706-extrait-20260717.md",
+     "emetteur": "service_public",
+     "article": "« Engagement de service civique »",
+     "citation": "en nature ou en espèces correspondant aux frais d'alimentation ou de transport"
+    },
+    {
+     "fichier": "atelier/reference/sources/service-civique/service-civique-guide-des-organismes-2019.txt",
+     "emetteur": "service_civique",
+     "article": "guide des organismes, § 4.3",
+     "citation": "à terme échu"
+    }
+   ],
+   "raisonnement": "Ce que la compagnie verse à un volontaire en service civique."
+  }
+ },
+ "versement_a_un_organisme": {
+  "quoi": "Ce que la DSN paie à chaque organisme.",
+  "source": {
+   "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.20.txt",
+   "emetteur": "gip_mds",
+   "article": "S21.G00.20",
+   "citation": "Le bloc Versement permet à l'établissement de déclarer les informations relatives au paiement de ses cotisations."
+  }
+ },
+ "terme_d_un_cdd": {
+  "quoi": "Un CDD dit quand il finit.",
+  "source": {
+   "fichier": "atelier/reference/sources/code-du-travail/xml/L1242-12.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "travail",
+    "article": "L1242-12",
+    "id": "LEGIARTI000006901206"
+   },
+   "citation": "2° La date du terme"
+  }
+ },
+ "personne_remplacee": {
+  "quoi": "Un CDD de remplacement nomme la personne remplacée.",
+  "source": {
+   "fichier": "atelier/reference/sources/code-du-travail/xml/L1242-12.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "travail",
+    "article": "L1242-12",
+    "id": "LEGIARTI000006901206"
+   },
+   "citation": "1° Le nom et la qualification professionnelle de la personne remplacée"
+  }
+ },
+ "caisses_dites_au_contrat": {
+  "quoi": "Un CDD nomme la caisse de retraite et la prévoyance.",
+  "source": {
+   "fichier": "atelier/reference/sources/code-du-travail/xml/L1242-12.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "travail",
+    "article": "L1242-12",
+    "id": "LEGIARTI000006901206"
+   },
+   "citation": "8° Le nom et l'adresse de la caisse de retraite complémentaire ainsi que, le cas échéant, ceux de l'organisme de prévoyance."
+  }
+ },
+ "emploi_dit_au_salarie": {
+  "quoi": "L'employeur dit au salarié son emploi et sa catégorie.",
+  "source": {
+   "fichier": "atelier/reference/sources/code-du-travail/xml/R1221-34.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "travail",
+    "article": "R1221-34",
+    "id": "LEGIARTI000048288642"
+   },
+   "citation": "3° L'intitulé du poste, les fonctions, la catégorie socioprofessionnelle ou la catégorie d'emploi"
+  }
+ },
+ "contrat_en_francais": {
+  "quoi": "Un contrat de travail s'écrit en français.",
+  "source": {
+   "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+   "emetteur": "loi",
+   "article": "L1221-3",
+   "citation": "Le contrat de travail établi par écrit est rédigé en français."
+  }
+ },
+ "certificat_de_travail": {
+  "quoi": "Le certificat remis à la fin du contrat.",
+  "source": {
+   "sources": [
+    {
+     "fichier": "atelier/reference/sources/code-du-travail/xml/L1234-19.xml",
+     "emetteur": "loi",
+     "legifrance": {
+      "code": "travail",
+      "article": "L1234-19",
+      "id": "LEGIARTI000006901138"
+     },
+     "citation": "A l'expiration du contrat de travail, l'employeur délivre au salarié un certificat dont le contenu est déterminé par voie réglementaire."
+    },
+    {
+     "fichier": "atelier/reference/sources/code-du-travail/xml/D1234-6.xml",
+     "emetteur": "loi",
+     "legifrance": {
+      "code": "travail",
+      "article": "D1234-6",
+      "id": "LEGIARTI000029544357"
+     },
+     "citation": "1° La date d'entrée du salarié et celle de sa sortie ; 2° La nature de l'emploi ou des emplois successivement occupés et les périodes pendant lesquelles ces emplois ont été tenus."
+    }
+   ]
+  }
+ },
+ "maintien_des_garanties": {
+  "quoi": "Les garanties collectives continuent après le contrat, et le certificat le dit.",
+  "source": {
+   "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L911-8.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "securite-sociale",
+    "article": "L911-8",
+    "id": "LEGIARTI000027549338"
+   },
+   "citation": "6° L'employeur signale le maintien de ces garanties dans le certificat de travail et informe l'organisme assureur de la cessation du contrat de travail"
+  }
+ },
+ "double_du_recu": {
+  "quoi": "Le reçu pour solde de tout compte s'établit en double.",
+  "source": {
+   "fichier": "atelier/reference/sources/code-du-travail/xml/D1234-7.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "travail",
+    "article": "D1234-7",
+    "id": "LEGIARTI000018537552"
+   },
+   "citation": "Le reçu pour solde de tout compte est établi en double exemplaire. Mention en est faite sur le reçu. L'un des exemplaires est remis au salarié."
+  }
+ },
+ "recu_denonce": {
+  "quoi": "Le salarié peut revenir sur le reçu pendant six mois.",
+  "source": {
+   "sources": [
+    {
+     "fichier": "atelier/reference/sources/code-du-travail/xml/L1234-20.xml",
+     "emetteur": "loi",
+     "legifrance": {
+      "code": "travail",
+      "article": "L1234-20",
+      "id": "LEGIARTI000019071122"
+     },
+     "citation": "Le reçu pour solde de tout compte peut être dénoncé dans les six mois qui suivent sa signature, délai au-delà duquel il devient libératoire pour l'employeur pour les sommes qui y sont mentionnées."
+    },
+    {
+     "fichier": "atelier/reference/sources/code-du-travail/xml/D1234-8.xml",
+     "emetteur": "loi",
+     "legifrance": {
+      "code": "travail",
+      "article": "D1234-8",
+      "id": "LEGIARTI000018537550"
+     },
+     "citation": "Le reçu pour solde de tout compte est dénoncé par lettre recommandée."
+    }
+   ]
+  }
+ },
+ "comptes_de_la_paie": {
+  "quoi": "Les comptes où une paie s'écrit.",
+  "source": {
+   "fichier": "atelier/reference/sources/plan-comptable-general/anc-plan-comptable-general-20260101.txt",
+   "emetteur": "loi",
+   "article": "Plan comptable général",
+   "citation": "421 Personnel - Rémunérations dues"
+  }
+ },
+ "cotisations_dues": {
+  "quoi": "Ce que la compagnie doit à l'Urssaf dans la DSN.",
+  "source": {
+   "sources": [
+    {
+     "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.22.txt",
+     "emetteur": "gip_mds",
+     "article": "S21.G00.22",
+     "citation": "Il établit la dette de cotisation sociale de l'établissement employeur, pour ses propres salariés ou pour son propre compte, vis-à-vis d'un organisme de protection sociale."
+    },
+    {
+     "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.23.txt",
+     "emetteur": "gip_mds",
+     "article": "S21.G00.23",
+     "citation": "La cotisation agrégée est une cotisation ou un total de cotisations dont l'établissement est redevable pour ses propres salariés"
+    }
+   ]
+  }
+ },
+ "codes_types_de_personnel": {
+  "quoi": "Les codes des cotisations de l'Urssaf.",
+  "source": {
+   "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv",
+   "emetteur": "urssaf",
+   "article": "table des codes types de personnel",
+   "citation": "RG CAS GENERAL"
+  }
  }
 }

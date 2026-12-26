@@ -17,12 +17,13 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use crate::classeur::{Feuille, Style, Vertical, CORPS_DU_CLASSEUR};
-use crate::tableaux_export::OrientationDeLaPage;
+use crate::tableaux_export::{OrientationDeLaPage, SourcesDeLEtat};
 use socle::ecran::SorteDeRangee;
 use serde::Serialize;
 
 use engagement::calcul::Paie;
 use droit::contexte::Contexte;
+use droit::detail;
 use socle::echec::{erreur, Classe};
 use socle::date::Jour;
 use socle::mois::{Annee, Graphie, Mois, PeriodeDemandee};
@@ -1183,7 +1184,7 @@ pub fn livre_detaille(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         C::PartPat.colonne(),
         C::NetDuBulletin.colonne(),
     ];
-    t.sources = vec!["le bulletin de paie tel que PuppetPaie le calcule et l'imprime (art. R3243-1 du Code du travail pour ses mentions)".to_string()];
+    t.sources = SourcesDeLEtat::de(detail!("Les bulletins de paie, tels que le logiciel les calcule et les imprime.")).selon(&droit::avis::textes()?.mentions_d_un_bulletin);
     // Le total du Net additionnerait net imposable et net a payer : sa colonne n'en a pas (`NetDuBulletin`).
     finir(ctx, &mut t, Some(&p), "livre-de-paie-detaille", d.format,false)?;
     if d.ecrire {
@@ -1245,7 +1246,7 @@ pub fn recapitulatif_annuel(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     t.colonnes = cols;
     t.avertissements = avert;
     t.sections = sections_de(a_trier, |l| l.texte(C::Annee), |k| Ok(k.clone()), Some(&|l| cle_tri(l, &[C::Salarie, C::CleSalarie])))?;
-    t.sources = vec!["cumuls des bulletins de l'année ; le net imposable est celui que la DSN transmet à la DGFiP pour la déclaration de revenus".to_string()];
+    t.sources = SourcesDeLEtat::de(detail!("Les cumuls des bulletins de l'année ; le net imposable est celui que la DSN transmet à l'administration fiscale."));
     finir(ctx, &mut t, Some(&p), "recapitulatif-annuel", d.format,d.ecrire)?;
     Ok(t)
 }
@@ -1288,7 +1289,7 @@ pub fn masse_salariale(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         C::NetAPayer.colonne(),
         C::CoutEmployeur.colonne(),
     ];
-    t.sources = vec!["cumuls des bulletins du mois".to_string()];
+    t.sources = SourcesDeLEtat::de(detail!("Les cumuls des bulletins du mois."));
     finir(ctx, &mut t, Some(&p), "masse-salariale", d.format,false)?;
     if d.ecrire {
         ecrire_fini(ctx, &mut t, Some(&p), "masse-salariale")?;
@@ -1645,9 +1646,14 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         t.colonnes.push(C::ARecuperer.colonne());
     }
     t.colonnes.extend([C::VerseLe.colonne(), C::Motif.colonne()]);
-    t.sources = vec!["net à payer de chaque bulletin, prélèvement à la source déduit, et date de paiement de la paie validée (la date de versement que la DSN déclare, S21.G00.50.001) ; l'écart de chaque bulletin rectificatif que la DSN du mois porte, au dernier jour du mois, ou, quand il baisse le net, ce qui est à récupérer sur le salarié, hors des virements ; ce que la compagnie a noté déjà versé, et ce que le salarié a gardé d'une correction défaite depuis, retirés du net ; un virement par salarié et par date de paiement, un total par date (un lot du fichier pour la banque) ; le compte de chaque salarié et celui de la compagnie, abrégés, tels que leur fiche les dit".to_string()];
+    let textes = droit::avis::textes()?;
+    t.sources = SourcesDeLEtat::de(detail!(
+        "Le net à payer de chaque bulletin, prélèvement à la source déduit, à la date de paiement de sa paie. S'y ajoute l'écart de chaque bulletin rectificatif que la DSN du mois porte, au dernier jour du mois ; quand il baisse le net, il est à récupérer sur le salarié, hors des virements. Ce que la compagnie a noté déjà versé, et ce que le salarié a gardé d'une correction défaite depuis, en sont retirés."
+    ))
+    .et_de(detail!("Un virement par salarié et par date de paiement, un total par date. Les comptes, abrégés, sont ceux des fiches."))
+    .selon(&textes.versement_d_un_salaire);
     if un_service_civique {
-        t.sources.push("Service Public, « Engagement de service civique », vérifié le 17/07/2026 : la prestation que la compagnie verse à un volontaire ; Agence du Service Civique, guide des organismes, § 4.3 : à terme échu, au prorata le premier et le dernier mois".to_string());
+        t.sources = t.sources.selon(&textes.prestation_d_un_volontaire);
     }
     let total = format!("{} · {} {}", TOTAL_GENERAL, virements, if virements == 1 { "virement" } else { "virements" });
     finir_sous(ctx, &mut t, Some(&p), "etat-des-virements", d.format, d.ecrire, &total)?;
@@ -1736,7 +1742,8 @@ pub fn prelevement_a_la_source(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     t.colonnes = cols;
     t.donnees_personnelles = coord;
     t.sections = sections_de(lignes, |l| l.mois(C::Mois), section_du_mois, Some(&|l| cle_tri(l, &[C::Salarie, C::Contrat])))?;
-    t.sources = vec!["art. 204 A et suivants du CGI ; abattement des contrats courts : BOI-IR-PAS-20-20-30-10 ; types de taux : cahier technique DSN 2026.1, rubrique S21.G00.50.007".to_string()];
+    let textes = droit::avis::textes()?;
+    t.sources = SourcesDeLEtat::de(detail!("Les prélèvements écrits sur les bulletins.")).selon(&textes.prelevement_a_la_source).selon(&textes.taux_du_prelevement).selon(&textes.contrat_court_et_prelevement);
     finir(ctx, &mut t, Some(&p), "prelevement-a-la-source", d.format,d.ecrire)?;
     Ok(t)
 }
@@ -1808,7 +1815,7 @@ pub fn reduction_generale(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         C::Chomage.colonne(),
         C::Retraite.colonne(),
     ];
-    t.sources = vec!["art. L241-13 et D241-7 du Code de la sécurité sociale ; le calcul est celui du bulletin".to_string()];
+    t.sources = SourcesDeLEtat::de(detail!("Le calcul est celui du bulletin.")).selon(&droit::avis::textes()?.reduction_generale);
     finir(ctx, &mut t, Some(&p), "reduction-generale", d.format,false)?;
     // Un SMIC de reference ne s'additionne pas.
     for tot in t.sections.iter_mut().map(|s| &mut s.total).chain(std::iter::once(&mut t.total)) {
@@ -1928,9 +1935,7 @@ pub fn assiettes(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     t.avertissements.extend(lecture.avertissements());
     t.colonnes = cols;
     t.sections = sections_de(lignes, |l| l.mois(C::Mois), section_du_mois, Some(&|l| cle_tri(l, &[C::Salarie, C::Contrat])))?;
-    t.sources = vec![
-        "assiettes du calcul, déclarées telles quelles en DSN (S21.G00.78) ; plafond : arrêté annuel du plafond de la sécurité sociale, proratisé comme le bulletin l'applique".to_string(),
-    ];
+    t.sources = SourcesDeLEtat::de(detail!("Les assiettes du calcul, telles que la DSN les déclare ; le plafond, tel que le bulletin l'applique.")).selon(&droit::avis::textes()?.plafond_de_chaque_paie);
     finir(ctx, &mut t, Some(&p), "assiettes", d.format,d.ecrire)?;
     Ok(t)
 }
@@ -1993,9 +1998,7 @@ pub fn heures_et_cachets(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         C::Jours.colonne(),
         C::Brut.colonne(),
     ];
-    t.sources = vec![
-        "règlement d'assurance chômage, annexes VIII et X (décret n° 2019-797 modifié) : un cachet compte pour les heures que la rubrique déclare (heures_annexes) ; AEM : attestation employeur mensuelle déposée à France Travail".to_string(),
-    ];
+    t.sources = SourcesDeLEtat::de(detail!("Les heures sont celles que déclare la rubrique de chaque cachet ; l'AEM est l'attestation déposée chaque mois à France Travail.")).selon(&droit::avis::textes()?.heures_d_un_cachet);
     t.avertissements = avert;
     t.avertissements.extend(lecture.avertissements());
     finir(ctx, &mut t, Some(&p), "heures-et-cachets", d.format,d.ecrire)?;
@@ -2036,7 +2039,7 @@ pub fn cout_par_spectacle(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         C::CoutEmployeur.colonne(),
         C::NetAPayer.colonne(),
     ];
-    t.sources = vec!["bulletins rattachés au spectacle de leur engagement".to_string()];
+    t.sources = SourcesDeLEtat::de(detail!("Les bulletins, rattachés au spectacle de leur engagement."));
     finir(ctx, &mut t, Some(&p), "cout-par-spectacle", d.format,d.ecrire)?;
     Ok(t)
 }

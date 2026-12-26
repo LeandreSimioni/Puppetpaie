@@ -4,7 +4,7 @@
 //!
 //! Les ecritures sont celles de `ecritures_comptables::ecritures_du_mois` (le meme plan ; une paie dont un compte manque
 //! au plan reste hors du journal, dite avec le compte a ajouter) ; chaque mois fait une piece (`PAIE-AAAA-MM`) et un
-//! numero d'ecriture. Chaque format de logiciel s'ecrit d'apres sa notice deposee (`SOURCE_*`) ; ceux que la notice ne dit pas en UTF-8 sont ecrits en cp1252 avec
+//! numero d'ecriture. Chaque format de logiciel s'ecrit d'apres sa notice deposee ; ceux que la notice ne dit pas en UTF-8 sont ecrits en cp1252 avec
 //! remplacement (`cp1252`). Une zone ne se coupe jamais : un libelle ou un intitule trop long prend la valeur courte que
 //! la compagnie a validee (`libelles_courts`), sinon l'export se refuse et dit combien en raccourcir.
 
@@ -15,6 +15,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::Serialize;
 
 use droit::contexte::Contexte;
+use droit::avis::{TexteDAvis, TextesDesAvis};
+use droit::detail;
 use droit::fiche::CodeAnalytique;
 use socle::echec::{erreur, Classe};
 use socle::fichiers::NomDeFichier;
@@ -27,6 +29,7 @@ use socle::texte::euros;
 use socle::grandeurs::ecrit::{sans_zero, texte};
 use socle::grandeurs::{Jours, Montant, Taux};
 use crate::tableaux_export::{
+    SourcesDeLEtat,
     ecrire as ecrire_tableau, format_possible, jj, libelle_mois, nom_compagnie, refus, totaliser, totaliser_general, colonne as C, AvertissementSitue, Ligne, Section, Tableau,
     FORMATS_TABLEAU, R, TOTAL_GENERAL,
 };
@@ -50,16 +53,42 @@ pub const FORMATS_ECRITURES: [FormatDExport; 13] = [
     FormatDExport::Pennylane,
 ];
 
-const SOURCES: &str = "plan comptable : plan-comptable-base.json (plan comptable général, classes 64, 42, 43, 44, et 7081 pour les avantages en nature), remplacé clé par clé par config/plan-comptable.json";
 // LES NOTICES, deposees dans `atelier/reference/sources/formats-comptables/` (son LISEZ-MOI) : chaque format s'ecrit
 // d'apres la sienne, et chaque source dit le fichier et les lignes (ou l'article) ou se lisent ses zones.
-const SOURCE_FEC: &str = "FEC : art. A47 A-1 du Livre des procédures fiscales (formats-comptables/lpf-article-A47-A-1-20261030.txt) : VI, 1°, c, les zones séparées par une tabulation ; VII, 1° et 4°, les dix-huit champs dans l'ordre et leurs noms en première ligne ; XII, l'UTF-8, la virgule décimale, les dates AAAAMMJJ ; BOI-CF-IOR-60-40-20, § 70 (formats-comptables/bofip-BOI-CF-IOR-60-40-20-20170607.html) : un champ « à blanc si non utilisé » reste vide";
-const SOURCE_XIMPORT: &str = "XIMPORT : Sage 50 (ex-Ciel), « Comprendre la structure du fichier d'import XImport » (formats-comptables/sage-50-structure-ximport-20261104.txt, l. 31-48) : treize zones à la suite, sans délimiteur, la virgule décimale, les nombres à droite, le reste à gauche. La notice dit « 137 caractères » au plus, ses zones en font 138 : elles sont écrites telles que la table les donne. Le jeu de caractères et la fin de ligne n'y sont pas dits : Windows et CR LF, une inférence";
-const SOURCE_OXYGENE: &str = "Oxygène : Memsoft, « Structure des fichiers ASCII utilisés dans le module d'importation de données » (formats-comptables/memsoft-oxygene-structure-fichiers-ascii-20261104.txt) : l. 5-9, aucun format de taille fixe ; l. 19-27, le CSV à point-virgule conseillé (EXCEL2), CR LF ; l. 42-136, l'import à partir d'un seul fichier et ses zones (LIBEC 40, NPIEC 10, NUMCP 13, NUMJL 5, CSECT 20, CODAGE 9) ; l. 353-371, la fiche compte (NUMCP 13, CODCP 15 non obligatoire, LIBCP 50). Ni le séparateur décimal ni le jeu de caractères n'y sont dits : la virgule et Windows, une inférence";
-const SOURCE_SAGE: &str = "Sage : Sage 100, « Description du format PNM » (formats-comptables/sage-100-description-format-pnm-20261104.txt, l. 40-43 : la raison sociale en première ligne, 30 caractères, puis une ligne par retour chariot ; l. 86-178 : le format 105 caractères, positions et longueurs ; l. 293-309 : l'exemple, le point décimal, la ligne A d'une section). Le jeu de caractères n'y est pas dit : Windows, une inférence";
-const SOURCE_EBP: &str = "EBP : « Format d'importation des écritures en ASCII », version du 01/07/2006 (formats-comptables/ebp-format-importation-ecritures-ascii-20261104.txt, l. 52-115 : les onze zones, la virgule pour séparateur, le guillemet autour du libellé (40) et de la pièce (15), le point décimal, la ventilation analytique ; l. 124-166 : COMPTES.TXT, le compte (15) et l'intitulé (60) parmi dix zones). Le jeu de caractères n'y est pas dit, ni la largeur du poste analytique : Windows, une inférence";
-const SOURCE_PENNYLANE: &str = "Pennylane : centre d'aide, « Importer des écritures » (formats-comptables/pennylane-importer-des-ecritures-20261104.txt, l. 85-133 : la date, le numéro de compte et le débit ou le crédit obligatoires, seuls 401, 411, 410, 421, 455 et 467 en lettres, le code journal de cinq lettres au plus, la catégorie et sa famille avec le code analytique ; l. 209-220 : une pièce par numéro et par journal). La notice ne borne pas le libellé ; le séparateur et le jeu de caractères n'y sont pas dits : le point-virgule et l'UTF-8, une inférence";
-const SOURCE_QUADRA: &str = "Quadra : Cegid, « Fichier d'entrée ASCII dans QuadraCOMPTA », QC_ASC.doc, mise à jour 2023 (formats-comptables/cegid-quadra-fichier-entree-ascii-20261104.txt, l. 1-34 : l'enregistrement M, positions et longueurs, le libellé de 30 en 117 « blanc si renseigné en 22 sur 20 » ; l. 64-82 : l'enregistrement C). Le jeu de caractères n'y est pas dit : Windows, une inférence";
+// FEC : art. A47 A-1 du Livre des procédures fiscales (formats-comptables/lpf-article-A47-A-1-20261030.txt) : VI, 1°,
+// c, les zones séparées par une tabulation ; VII, 1° et 4°, les dix-huit champs dans l'ordre et leurs noms en
+// première ligne ; XII, l'UTF-8, la virgule décimale, les dates AAAAMMJJ ; BOI-CF-IOR-60-40-20, § 70
+// (formats-comptables/bofip-BOI-CF-IOR-60-40-20-20170607.html) : un champ « à blanc si non utilisé » reste vide.
+// XIMPORT : Sage 50 (ex-Ciel), « Comprendre la structure du fichier d'import XImport »
+// (formats-comptables/sage-50-structure-ximport-20261104.txt, l. 31-48) : treize zones à la suite, sans délimiteur,
+// la virgule décimale, les nombres à droite, le reste à gauche. La notice dit « 137 caractères » au plus, ses zones
+// en font 138 : elles sont écrites telles que la table les donne. Le jeu de caractères et la fin de ligne n'y sont
+// pas dits : Windows et CR LF, une inférence.
+// Oxygène : Memsoft, « Structure des fichiers ASCII utilisés dans le module d'importation de données »
+// (formats-comptables/memsoft-oxygene-structure-fichiers-ascii-20261104.txt) : l. 5-9, aucun format de taille fixe ;
+// l. 19-27, le CSV à point-virgule conseillé (EXCEL2), CR LF ; l. 42-136, l'import à partir d'un seul fichier et ses
+// zones (LIBEC 40, NPIEC 10, NUMCP 13, NUMJL 5, CSECT 20, CODAGE 9) ; l. 353-371, la fiche compte (NUMCP 13, CODCP 15
+// non obligatoire, LIBCP 50). Ni le séparateur décimal ni le jeu de caractères n'y sont dits : la virgule et Windows,
+// une inférence.
+// Sage : Sage 100, « Description du format PNM » (formats-comptables/sage-100-description-format-pnm-20261104.txt, l.
+// 40-43 : la raison sociale en première ligne, 30 caractères, puis une ligne par retour chariot ; l. 86-178 : le
+// format 105 caractères, positions et longueurs ; l. 293-309 : l'exemple, le point décimal, la ligne A d'une
+// section). Le jeu de caractères n'y est pas dit : Windows, une inférence.
+// EBP : « Format d'importation des écritures en ASCII », version du 01/07/2006
+// (formats-comptables/ebp-format-importation-ecritures-ascii-20261104.txt, l. 52-115 : les onze zones, la virgule
+// pour séparateur, le guillemet autour du libellé (40) et de la pièce (15), le point décimal, la ventilation
+// analytique ; l. 124-166 : COMPTES.TXT, le compte (15) et l'intitulé (60) parmi dix zones). Le jeu de caractères n'y
+// est pas dit, ni la largeur du poste analytique : Windows, une inférence.
+// Pennylane : centre d'aide, « Importer des écritures »
+// (formats-comptables/pennylane-importer-des-ecritures-20261104.txt, l. 85-133 : la date, le numéro de compte et le
+// débit ou le crédit obligatoires, seuls 401, 411, 410, 421, 455 et 467 en lettres, le code journal de cinq lettres
+// au plus, la catégorie et sa famille avec le code analytique ; l. 209-220 : une pièce par numéro et par journal). La
+// notice ne borne pas le libellé ; le séparateur et le jeu de caractères n'y sont pas dits : le point-virgule et
+// l'UTF-8, une inférence.
+// Quadra : Cegid, « Fichier d'entrée ASCII dans QuadraCOMPTA », QC_ASC.doc, mise à jour 2023
+// (formats-comptables/cegid-quadra-fichier-entree-ascii-20261104.txt, l. 1-34 : l'enregistrement M, positions et
+// longueurs, le libellé de 30 en 117 « blanc si renseigné en 22 sur 20 » ; l. 64-82 : l'enregistrement C). Le jeu de
+// caractères n'y est pas dit : Windows, une inférence.
 
 const ESSAI: &str = " Faire un premier import d'essai sur un dossier de test avant de s'y fier.";
 
@@ -590,7 +619,7 @@ fn borne(format: FormatDExport, compte: &str, journal: &str) -> R<()> {
 
 // ------------------------------------------------------------------ XIMPORT
 
-/// Les treize zones de la notice (`SOURCE_XIMPORT`, l. 35-48), dans son ordre : (cle, longueur, cadrage). La version de
+/// Les treize zones de la notice (la notice de Sage 50, l. 35-48), dans son ordre : (cle, longueur, cadrage). La version de
 /// Ciel 2003 (l. 49-52, « avec en plus ») n'est pas ecrite.
 const LARGEURS_XIMPORT: [(&str, usize, char); 13] = [
     ("mouvement", 5, 'd'), ("journal", 2, 'g'), ("date", 8, 'g'), ("echeance", 8, 'g'), ("piece", 12, 'g'), ("compte", 11, 'g'), ("libelle", 25, 'g'), ("montant", 13, 'd'),
@@ -626,7 +655,7 @@ fn ximport(ecritures: &[Ecriture], env: &Envoi) -> R<Vec<u8>> {
 
 // ------------------------------------------------------------------ Oxygene
 
-/// Les zones de « L'importation à partir d'un seul fichier des écritures » (`SOURCE_OXYGENE`, l. 46-136), dans l'ordre
+/// Les zones de « L'importation à partir d'un seul fichier des écritures » (la notice de Memsoft, l. 46-136), dans l'ordre
 /// de la notice.
 fn zones_oxygene() -> Vec<String> {
     let mut z: Vec<String> =
@@ -670,7 +699,7 @@ fn oxygene(ecritures: &[Ecriture], env: &Envoi) -> R<Vec<u8>> {
     Ok(cp1252(&out))
 }
 
-/// `oxygene_comptes` : « L'importation du plan comptable », fiche compte (`SOURCE_OXYGENE`, l. 353-371) : le numero,
+/// `oxygene_comptes` : « L'importation du plan comptable », fiche compte (la notice de Memsoft, l. 353-371) : le numero,
 /// l'intitule reduit (non obligatoire : laisse vide), l'intitule.
 fn oxygene_comptes(comptes: &[(NumeroDeCompte, String)], env: &Envoi) -> R<Vec<u8>> {
     let mut out = vec!["NUMCP;CODCP;LIBCP".to_string()];
@@ -684,7 +713,7 @@ fn oxygene_comptes(comptes: &[(NumeroDeCompte, String)], env: &Envoi) -> R<Vec<u
 
 // ------------------------------------------------------------------ Sage (PNM)
 
-/// Le format 105 caracteres (`SOURCE_SAGE`, l. 86-178) : (cle, longueur, cadrage), aux positions 1, 4, 10, 12, 25, 26,
+/// Le format 105 caracteres (la notice de Sage 100, l. 86-178) : (cle, longueur, cadrage), aux positions 1, 4, 10, 12, 25, 26,
 /// 39, 52, 77, 78, 84, 85 et 105.
 const LARGEURS_PNM: [(&str, usize, char); 13] = [
     ("journal", 3, 'g'), ("date", 6, 'g'), ("type_piece", 2, 'g'), ("compte", 13, 'g'), ("type_compte", 1, 'g'), ("auxiliaire", 13, 'g'), ("reference", 13, 'g'),
@@ -732,14 +761,14 @@ fn sage_pnm(ecritures: &[Ecriture], env: &Envoi) -> R<Vec<u8>> {
 
 // ------------------------------------------------------------------ Quadra
 
-/// L'enregistrement M (`SOURCE_QUADRA`, l. 9-34) : (cle, longueur), les positions se suivant sans trou de 1 a 158. Le
+/// L'enregistrement M (la notice de Cegid, l. 9-34) : (cle, longueur), les positions se suivant sans trou de 1 a 158. Le
 /// libelle s'ecrit sur 30 en 117 : celui de 20 en 22 reste blanc (« blanc si renseigné en 22 sur 20 caract. », l. 32).
 const POSITIONS_QUADRA: [(&str, usize); 23] = [
     ("type", 1), ("compte", 8), ("journal", 2), ("folio", 3), ("date", 6), ("code_libelle", 1), ("libelle", 20), ("sens", 1), ("montant", 13), ("contrepartie", 8),
     ("echeance", 6), ("lettrage", 2), ("statistiques", 3), ("piece5", 5), ("affaire", 10), ("quantite", 10), ("piece8", 8), ("devise", 3), ("journal3", 3), ("tva", 3),
     ("libelle30", 30), ("tva2", 2), ("piece10", 10),
 ];
-/// L'enregistrement C (`SOURCE_QUADRA`, l. 64-82), de 1 a 218.
+/// L'enregistrement C (la notice de Cegid, l. 64-82), de 1 a 218.
 const POSITIONS_QUADRA_COMPTE: [(&str, usize); 12] = [
     ("type", 1), ("compte", 8), ("libelle", 30), ("cle", 7), ("debit1", 13), ("credit1", 13), ("debit2", 13), ("credit2", 13), ("collectif", 8), ("adresse", 110), ("maj", 1),
     ("type_compte", 1),
@@ -816,7 +845,7 @@ fn ebp_zone(s: &str) -> String {
     blancs(&s.replace(',', " ").replace('"', "'"))
 }
 
-/// `ebp` : les onze zones de la notice (`SOURCE_EBP`, l. 52-80), toutes, meme vides ; avec l'analytique, la ligne de
+/// `ebp` : les onze zones de la notice (la notice de EBP, l. 52-80), toutes, meme vides ; avec l'analytique, la ligne de
 /// ventilation suit l'ecriture (l. 101-115).
 fn ebp(ecritures: &[Ecriture], env: &Envoi) -> R<Vec<u8>> {
     let mut out = Vec::new();
@@ -846,7 +875,7 @@ fn ebp(ecritures: &[Ecriture], env: &Envoi) -> R<Vec<u8>> {
     Ok(cp1252(&out))
 }
 
-/// `ebp_comptes` : COMPTES.TXT, ses dix zones (`SOURCE_EBP`, l. 137-150).
+/// `ebp_comptes` : COMPTES.TXT, ses dix zones (la notice de EBP, l. 137-150).
 fn ebp_comptes(comptes: &[(NumeroDeCompte, String)], env: &Envoi) -> R<Vec<u8>> {
     let out: Vec<String> = comptes
         .iter()
@@ -863,7 +892,7 @@ fn ebp_comptes(comptes: &[(NumeroDeCompte, String)], env: &Envoi) -> R<Vec<u8>> 
 
 // ------------------------------------------------------------------ Pennylane
 
-/// Les comptes que Pennylane prend en lettres (`SOURCE_PENNYLANE`, l. 91-93) ; les autres sont des chiffres.
+/// Les comptes que Pennylane prend en lettres (la notice de Pennylane, l. 91-93) ; les autres sont des chiffres.
 const PENNYLANE_ALPHANUMERIQUES: [&str; 6] = ["401", "411", "410", "421", "455", "467"];
 
 /// `pennylane` : une ligne par ligne d'ecriture, ses colonnes nommees (la notice fait correspondre les colonnes au
@@ -917,7 +946,7 @@ enum Analytique {
 struct Ecrivain {
     fichier: NomDExport,
     ecrire: fn(&[Ecriture], &Envoi) -> R<Vec<u8>>,
-    source: &'static str,
+    source: fn(&TextesDesAvis) -> &TexteDAvis,
     conseil: String,
     section: Analytique,
     /// (nom, ecrivain, conseil)
@@ -925,13 +954,19 @@ struct Ecrivain {
 }
 
 
+/// D'OU VIENNENT LES COMPTES D'UNE ECRITURE : le plan livre (`plan-comptable-base.json` : les classes 64, 42, 43 et 44 du plan
+/// comptable general, et 7081 pour les avantages en nature), recouvert compte par compte par celui de la compagnie.
+fn les_comptes(origine: &str) -> R<SourcesDeLEtat> {
+    Ok(SourcesDeLEtat::de(detail!("Les comptes sont ceux de « {} » : {}.", droit::page!(PlanComptable), origine)).selon(&droit::avis::textes()?.comptes_de_la_paie))
+}
+
 /// `ECRIVAINS.get(format)`.
 fn ecrivain(format: FormatDExport) -> Option<Ecrivain> {
     Some(match format {
         FormatDExport::Fec => Ecrivain {
             fichier: const { NomDExport::autour("extrait-fec-paie-", ".txt") },
             ecrire: fec,
-            source: SOURCE_FEC,
+            source: |t| &t.fichier_des_ecritures,
             conseil: "Extrait du journal de paie à la forme du FEC, à importer dans la comptabilité — ce n'est pas le FEC de l'entreprise, que seul le logiciel de comptabilité produit. ValidDate est vide : la validation se fait à l'import.".to_string(),
             section: Analytique::Non,
             comptes: None,
@@ -939,7 +974,7 @@ fn ecrivain(format: FormatDExport) -> Option<Ecrivain> {
         FormatDExport::Ximport => Ecrivain {
             fichier: const { NomDExport::autour("XIMPORT-paie-", ".TXT") },
             ecrire: ximport,
-            source: SOURCE_XIMPORT,
+            source: |t| &t.ecritures_pour_sage_50,
             conseil: format!("Sage 50 (ex-Ciel) : Échanges > Importer des écritures, format XImport.{}", ESSAI),
             section: Analytique::Largeur(6),
             comptes: None,
@@ -947,7 +982,7 @@ fn ecrivain(format: FormatDExport) -> Option<Ecrivain> {
         FormatDExport::Oxygene => Ecrivain {
             fichier: const { NomDExport::autour("oxygene-ecritures-paie-", ".csv") },
             ecrire: oxygene,
-            source: SOURCE_OXYGENE,
+            source: |t| &t.ecritures_pour_oxygene,
             conseil: format!(
                 "Oxygène : importation de données, « Import écritures à partir d'1 seul fichier », format EXCEL2 (CSV à point-virgule, celui que Memsoft conseille). L'aide de Memsoft ne dit ni le séparateur décimal ni le jeu de caractères : virgule et Windows ont été retenus.{}",
                 ESSAI
@@ -958,7 +993,7 @@ fn ecrivain(format: FormatDExport) -> Option<Ecrivain> {
         FormatDExport::Sage => Ecrivain {
             fichier: const { NomDExport::autour("ecritures-paie-", ".pnm") },
             ecrire: sage_pnm,
-            source: SOURCE_SAGE,
+            source: |t| &t.ecritures_pour_sage_100,
             conseil: format!(
                 "Sage 100 : Fichier > Importer, type « Écritures Sage (*.pnm) ». Journal et comptes doivent exister dans la société ; le montant est écrit au point décimal, cadré à droite.{}",
                 ESSAI
@@ -969,7 +1004,7 @@ fn ecrivain(format: FormatDExport) -> Option<Ecrivain> {
         FormatDExport::Quadra => Ecrivain {
             fichier: const { NomDExport::autour("quadra-ecritures-paie-", ".txt") },
             ecrire: quadra,
-            source: SOURCE_QUADRA,
+            source: |t| &t.ecritures_pour_quadra,
             conseil: format!(
                 "Quadra : Suivi des dossiers > Import ASCII (Compta). Les comptes utilisés sont décrits en tête (sans toucher à un compte existant) ; les comptes de chiffres sont complétés à 8 (641100 → 64110000) ; montants en centimes signés, folio 000.{}",
                 ESSAI
@@ -980,7 +1015,7 @@ fn ecrivain(format: FormatDExport) -> Option<Ecrivain> {
         FormatDExport::Ebp => Ecrivain {
             fichier: const { NomDExport::autour("ECRITURES-paie-", ".TXT") },
             ecrire: ebp,
-            source: SOURCE_EBP,
+            source: |t| &t.ecritures_pour_ebp,
             conseil: format!("EBP : Outils > Import de données > Import écritures, format « EBP V3 pour Windows ».{}", ESSAI),
             section: Analytique::SansLargeur,
             comptes: Some((NomDExport::Fixe(const { NomDeFichier::du_moteur("COMPTES.TXT") }), ebp_comptes, "EBP le lit seul s'il est dans le même dossier que le fichier des écritures, et crée les comptes absents avec leur intitulé.")),
@@ -988,7 +1023,7 @@ fn ecrivain(format: FormatDExport) -> Option<Ecrivain> {
         FormatDExport::Pennylane => Ecrivain {
             fichier: const { NomDExport::autour("pennylane-ecritures-paie-", ".csv") },
             ecrire: pennylane,
-            source: SOURCE_PENNYLANE,
+            source: |t| &t.ecritures_pour_pennylane,
             conseil: format!(
                 "Pennylane : Saisie > Imports > Importer un fichier > Écritures ; faire correspondre les colonnes au premier import et enregistrer le modèle. Le 421 individuel est accepté en lettres.{}",
                 ESSAI
@@ -1095,10 +1130,11 @@ pub fn ecritures_comptables(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         C::Credit.colonne(),
         C::Analytique.colonne(),
     ];
-    t.sources = vec![SOURCES.to_string(), format!("plan : {}", origine)];
+    t.sources = les_comptes(&origine)?;
     let ecr_format = ecrivain(format);
+    let textes = droit::avis::textes()?;
     if let Some(ec) = &ecr_format {
-        t.sources.push(ec.source.to_string());
+        t.sources = t.sources.selon((ec.source)(&textes));
         t.avertissements.push(ec.conseil.clone());
     }
     t.format = format_possible(Some(format), &FORMATS_ECRITURES)?;
@@ -1290,7 +1326,7 @@ pub fn grand_livre(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         C::Debit.colonne(),
         C::Credit.colonne(),
     ];
-    t.sources = vec![SOURCES.to_string(), format!("plan : {}", origine)];
+    t.sources = les_comptes(&origine)?;
     t.format = format_possible(d.format, &FORMATS_TABLEAU)?;
     totaliser_general(&mut t, TOTAL_GENERAL);
     if d.ecrire {
@@ -1329,7 +1365,7 @@ pub fn balance(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         C::SoldeDebiteur.colonne(),
         C::SoldeCrediteur.colonne(),
     ];
-    t.sources = vec![SOURCES.to_string(), format!("plan : {}", origine)];
+    t.sources = les_comptes(&origine)?;
     t.format = format_possible(d.format, &FORMATS_TABLEAU)?;
     totaliser(&mut t, TOTAL_GENERAL);
     if d.ecrire {
@@ -1640,7 +1676,10 @@ pub fn provision_conges(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         C::Charges.colonne(),
         C::Total.titree("Provision"),
     ];
-    t.sources = vec!["compteur de congés écrit dans la paie validée du mois, indemnité L3141-24 comme au solde de tout compte, taux patronal = cotisations patronales / brut des bulletins des douze derniers mois".to_string()];
+    t.sources = SourcesDeLEtat::de(detail!(
+        "Les congés sont ceux que compte la paie validée du mois ; leur indemnité se calcule comme au solde de tout compte. Le taux patronal est la part des cotisations patronales dans le brut des douze derniers mois."
+    ))
+    .selon(&droit::avis::textes()?.indemnite_de_conges);
     // Les jours, le taux et le nombre de bulletins d'un salarie ne s'additionnent pas : leurs colonnes n'ont pas de total.
     finir(ctx, &mut t, Some(&p), "provision-conges", d.format,false)?;
     if d.ecrire {
@@ -1665,7 +1704,7 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let plafonds = crate::taxe_sur_les_salaires::plafonds_franchise(Some(&*bar));
     // La fiche telle qu'elle est au 31 decembre de l'annee : celle qu'`exports-periodes` lit pour proposer l'etat.
     let fin = annee.dernier_jour();
-    let regime = crate::taxe_sur_les_salaires::regime_taxe_sur_les_salaires(&ctx.entreprise_au(&fin), plafonds);
+    let regime = crate::taxe_sur_les_salaires::regime_taxe_sur_les_salaires(&ctx.entreprise_au(&fin), plafonds)?;
     let p = Periode::nouvelle(ctx, d, None, Some(annee), false, true)?;
     let mut avert: Vec<String> = Vec::new();
     use crate::taxe_sur_les_salaires::Decision;
@@ -1678,7 +1717,7 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         }
     };
     if regime.decision == Decision::NonDue {
-        avert.push(format!("{} Rien à calculer.", regime.consequence));
+        avert.push(format!("{} Rien à calculer.", regime.consequence.texte()));
     }
     let ts = match bar.taxe_sur_les_salaires.clone() {
         Some(t) => t,
@@ -1802,7 +1841,7 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let franchise = ts.franchise;
     let limite = ts.decote_jusqu_a;
     let mut etapes = vec![format!(
-        "taxe brute {} × {} % taxés (CGI art. 231, 1) = {}",
+        "taxe brute {} × {} % taxés = {}",
         euros(brute),
         socle::texte::virgule(pct_a),
         euros(due)
@@ -1828,7 +1867,7 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     if regime.association && net > zero {
         let reste = net - ts.abattement_1679a;
         let reste = if reste > zero { reste } else { zero };
-        etapes.push(format!("abattement des associations (art. 1679 A) : {}, reste {}", euros(ts.abattement_1679a), euros(reste)));
+        etapes.push(format!("abattement des associations : {}, reste {}", euros(ts.abattement_1679a), euros(reste)));
         net = reste;
     }
     etapes.push(format!("taxe nette due : {}", euros(net)));
@@ -1865,7 +1904,11 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         C::MajorationDeux.titree(format!("+9,35 % au-delà de {}", euros(ts.seuil_2))),
         C::Taxe.colonne(),
     ];
-    t.sources = vec!["CGI art. 231 et 1679 A ; notices 2501-SD et 2502-SD de la DGFiP (seuils, franchise, décote, abattement de l'année)".to_string()];
+    let textes = droit::avis::textes()?;
+    t.sources = SourcesDeLEtat::de(detail!("Les bases et les taxes sont celles des bulletins de l'année."))
+        .selon(&textes.taxe_sur_les_salaires)
+        .selon(droit::avis::texte_de(&ts.source, &droit::contexte::BAREME, "taxe_sur_les_salaires")?)
+        .selon(&textes.abattement_des_associations);
     finir(ctx, &mut t, Some(&p), "taxe-sur-les-salaires", d.format,false)?;
     if d.ecrire {
         ecrire_fini(ctx, &mut t, Some(&p), "taxe-sur-les-salaires")?;

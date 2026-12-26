@@ -153,7 +153,7 @@ fn refuser_ce_que_le_modele_tairait(modele: &ModeleDuContrat, valeurs: &Valeurs)
                 ..erreur(
                     Classe::ModeleIncomplet,
                     socle::mots!(
-                        "{} ne cite pas ce que le contrat de {} lui verse hors brut ({}) : le contrat le tairait. Ajouter à l'article « Rémunération » de ce modèle un alinéa [si {}] qui le cite (le modèle de base le fait). Rien n'est écrit.",
+                        "{} ne cite pas ce que le contrat de {} lui verse hors brut ({}) : le contrat le tairait. Ajoutez sous « Rémunération », dans ce modèle, un alinéa [si {}] qui le cite (le modèle de base le fait). Rien n'est écrit.",
                         modele.nom,
                         qui,
                         valeur.trim(),

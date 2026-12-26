@@ -5,7 +5,9 @@
 
 use droit::fiche::Lue as _;
 use socle::echec::R;
-use socle::texte::{euros, virgule, Phrase};
+use droit::avis::{Avis, Detail, Selon};
+use droit::{detail, dit};
+use socle::texte::{euros, virgule};
 use socle::grandeurs::{Montant, Taux};
 
 /// Le champ de la fiche Employeur qui dit la taxe sur les salaires.
@@ -147,8 +149,8 @@ pub struct RegimeTaxeSalaires {
     pub association: bool,
     /// Les cases de la fiche que l'ecran montre, dans l'ordre : chacune parce que la precedente l'appelle.
     pub champs: Vec<CaseDeLaTaxe>,
-    /// La consequence, en clair, telle que l'ecran l'affiche sous les cases.
-    pub consequence: socle::texte::Phrase,
+    /// La consequence, en clair, telle que l'ecran la montre sous les cases, avec les textes qui la fondent.
+    pub consequence: Avis,
 }
 
 /// Ce que le moteur conclut de la fiche : la taxe n'est pas due ; elle est due sur `p` % des remunerations (le rapport
@@ -163,7 +165,9 @@ pub enum Decision {
 /// `taxe_sur_les_salaires` de la fiche Employeur `ent`, et ce que le moteur en conclut (CGI art. 231, 1). `plafonds` :
 /// ceux de la franchise en base de TVA, lus au bareme de l'annee (`plafonds_franchise`) ; la conclusion les nomme quand
 /// on les a, elle dit « les plafonds » sinon. Ils ne changent rien a la decision.
-pub fn regime_taxe_sur_les_salaires(ent: &droit::fiche::ChampsEntreprise, plafonds: Option<(Montant, Montant)>) -> RegimeTaxeSalaires {
+pub fn regime_taxe_sur_les_salaires(ent: &droit::fiche::ChampsEntreprise, plafonds: Option<(Montant, Montant)>) -> R<RegimeTaxeSalaires> {
+    let textes = droit::avis::textes()?;
+    let due_par = || Selon::from(&textes.taxe_sur_les_salaires);
     // Les deux plafonds, en mots de compagnie, pour la conclusion.
     let les_plafonds = match plafonds {
         Some((services, total)) => format!(
@@ -175,24 +179,22 @@ pub fn regime_taxe_sur_les_salaires(ent: &droit::fiche::ChampsEntreprise, plafon
     };
     let fiche = ent.taxe_sur_les_salaires.dite();
     let mut champs = vec![CaseDeLaTaxe::Tva];
-    let manque = |champs: Vec<CaseDeLaTaxe>, quoi: String, consequence: Phrase| RegimeTaxeSalaires {
-        decision: Decision::ADire(format!(
-            concat!(droit::page!(Employeur), ", « Taxe sur les salaires » : {} (CGI art. 231, 1). Sans cette réponse, la DSN \
-d'un mois qui a des paies ne se fait pas : elle déclare, si la compagnie la doit, la base de chaque salarié."),
+    let manque = |champs: Vec<CaseDeLaTaxe>, quoi: String, consequence: Avis| RegimeTaxeSalaires {
+        decision: Decision::ADire(socle::mots!(
+            "{}, « Taxe sur les salaires » : {}. Sans cette réponse, la DSN d'un mois qui a des paies ne se fait pas : elle \
+déclare, si la compagnie la doit, la base de chaque salarié.",
+            droit::page!(Employeur),
             quoi
         )),
         association: false,
         champs,
         consequence,
     };
-    let non_due = |champs: Vec<CaseDeLaTaxe>, pourquoi: &str| RegimeTaxeSalaires {
+    let non_due = |champs: Vec<CaseDeLaTaxe>, pourquoi: Detail, selon: Selon| RegimeTaxeSalaires {
         decision: Decision::NonDue,
         association: false,
         champs,
-        consequence: socle::phrase!(
-            "La compagnie ne doit pas la taxe sur les salaires : {}. La DSN de décembre le déclare.",
-            pourquoi
-        ),
+        consequence: Avis::info(dit!("La compagnie ne doit pas la taxe sur les salaires."), selon).en_detail(pourquoi),
     };
     let part_taxee = match fiche.and_then(|f| f.tva.dite()) {
         Some(droit::fiche::Tva::Exoneree) => Taux::CENT_POUR_CENT,
@@ -203,48 +205,44 @@ d'un mois qui a des paies ne se fait pas : elle déclare, si la compagnie la doi
                 Some(&p) => match p {
                     p if p >= Taux::ZERO && p <= Taux::CENT_POUR_CENT => Some(p),
                     p => {
-                        return manque(
+                        return Ok(manque(
                             champs,
                             format!("la part des recettes soumise à la TVA vaut {}, qui n'est pas un pourcentage de 0 à 100", socle::texte::virgule(p)),
-                            Phrase::fixe("La part des recettes soumise à la TVA est un pourcentage, de 0 à 100."),
-                        )
+                            Avis::avertir(dit!("La part des recettes soumise à la TVA est un pourcentage, de 0 à 100."), due_par()),
+                        ))
                     }
                 },
             };
             let Some(part) = part else {
-                return manque(
+                return Ok(manque(
                     champs,
                     "dire quelle part de ses recettes de l'année précédente (de l'année en cours, la première année de la \
 compagnie) était soumise à la TVA"
                         .to_string(),
-                    Phrase::fixe(
-                        "Dites quelle part de vos recettes de l'an dernier (de l'année en cours, la première année de la \
-compagnie) était soumise à la TVA : à 90 % ou plus, la compagnie ne doit pas la taxe sur les salaires ; en dessous, elle la \
-doit sur le reste.",
-                    ),
-                );
+                    Avis::avertir(dit!("Dites quelle part de vos recettes de l'an dernier était soumise à la TVA."), due_par()).en_detail(detail!(
+                        "La première année de la compagnie, c'est la part de l'année en cours. À 90 % ou plus, la compagnie ne \
+doit pas la taxe sur les salaires ; en dessous, elle la doit sur le reste."
+                    )),
+                ));
             };
             if part >= Taux::points(90) {
-                return non_due(
+                return Ok(non_due(
                     champs,
-                    &format!(
-                        "elle est assujettie à la TVA sur {} % de ses recettes, 90 % ou plus (code général des impôts, \
-art. 231)",
-                        virgule(part)
-                    ),
-                );
+                    detail!("Elle est assujettie à la TVA sur {} % de ses recettes, 90 % ou plus. La DSN de décembre le déclare.", virgule(part)),
+                    due_par(),
+                ));
             }
             Taux::CENT_POUR_CENT - part
         }
         None => {
-            return manque(
+            return Ok(manque(
                 champs,
                 "dire si la compagnie est assujettie à la TVA ou exonérée".to_string(),
-                Phrase::fixe(
-                    "Dites si la compagnie est assujettie à la TVA ou exonérée : le logiciel en déduit si elle doit la taxe \
-sur les salaires. Sans réponse, la DSN d'un mois qui a des paies ne se fait pas.",
-                ),
-            )
+                Avis::avertir(dit!("Dites si la compagnie est assujettie à la TVA ou exonérée."), due_par()).en_detail(detail!(
+                    "Le logiciel en déduit si elle doit la taxe sur les salaires. Sans réponse, la DSN d'un mois qui a des \
+paies ne se fait pas."
+                )),
+            ))
         }
     };
     // La taxe serait due : sauf sous les plafonds de la franchise en base (231, 1, 2e alinea).
@@ -256,43 +254,39 @@ sur les salaires. Sans réponse, la DSN d'un mois qui a des paies ne se fait pas
     };
     match fiche.and_then(|f| f.sous_franchise.dite().copied()) {
         Some(true) => {
-            return non_due(
+            return Ok(non_due(
                 champs,
-                &format!(
-                    "ses recettes de l'an dernier sont restées sous {} (code général des impôts, art. 231 et 293 B)",
-                    les_plafonds
-                ),
-            )
+                detail!("Ses recettes de l'an dernier sont restées sous {}. La DSN de décembre le déclare.", les_plafonds),
+                Selon::from(&textes.franchise_de_tva).avec(&textes.taxe_sur_les_salaires),
+            ))
         }
         Some(false) => {}
         _ => {
-            return manque(
+            return Ok(manque(
                 champs,
-                "dire si le chiffre d'affaires de l'année précédente dépasse les plafonds de la franchise en base de TVA \
-(art. 293 B)"
+                "dire si le chiffre d'affaires de l'année précédente dépasse les plafonds de la franchise en base de TVA"
                     .to_string(),
-                socle::phrase!(
-                    "La compagnie doit la taxe sur les salaires {}, sauf si ses recettes de l'an dernier sont restées sous \
-{} (code général des impôts, art. 231 et 293 B) : dites-le.",
-                    sur, les_plafonds
-                ),
-            )
+                Avis::avertir(
+                    dit!("Dites si vos recettes de l'an dernier sont restées sous les plafonds de la franchise de TVA."),
+                    Selon::from(&textes.franchise_de_tva).avec(&textes.taxe_sur_les_salaires),
+                )
+                .en_detail(detail!("Au-dessus, la compagnie doit la taxe {}. Ce sont {}.", sur, les_plafonds)),
+            ))
         }
     }
     champs.push(CaseDeLaTaxe::Association1679a);
     let association = fiche.is_some_and(|f| f.association_1679a.oui());
-    RegimeTaxeSalaires {
+    let consequence = Avis::info(dit!("La compagnie doit la taxe sur les salaires, {}.", sur), due_par()).en_detail(detail!(
+        "Chaque DSN déclare la base de chaque salarié au taux normal, celle de décembre les assiettes de l'année ; l'état \
+« Taxe sur les salaires » (Exports) calcule ce qui reste à payer après la franchise et la décote{}.",
+        if association { ", puis l'abattement des associations" } else { "" }
+    ));
+    Ok(RegimeTaxeSalaires {
         decision: Decision::DueSur(part_taxee),
         association,
         champs,
-        consequence: socle::phrase!(
-            "La compagnie doit la taxe sur les salaires, {} (code général des impôts, art. 231). Chaque DSN déclare la \
-base de chaque salarié au taux normal, celle de décembre les assiettes de l'année ; l'état « Taxe sur les salaires » (Exports) calcule ce qui reste à payer après la franchise et la \
-décote{}.",
-            sur,
-            if association { ", puis l'abattement des associations (art. 1679 A)" } else { "" }
-        ),
-    }
+        consequence: if association { consequence.et_selon(&textes.abattement_des_associations) } else { consequence },
+    })
 }
 
 /// LES PLAFONDS DE LA FRANCHISE EN BASE DE TVA, EN CLAIR. L'ecran demandait « sous les plafonds
@@ -388,11 +382,11 @@ subventions comprises. Sous les deux, la compagnie ne doit pas la taxe sur les s
 /// Ce que chaque DSN mensuelle lit (sa base 91, et en decembre le bloc 44) : `None` si la taxe n'est pas due, sinon la part taxee des remunerations en
 /// pourcentage. Une fiche qui ne dit pas tout : refus, avec ce qu'il faut dire (`regime_taxe_sur_les_salaires`).
 pub fn taxe_sur_les_salaires_de_la_fiche(ent: &droit::fiche::ChampsEntreprise) -> R<Option<Taux>> {
-    match regime_taxe_sur_les_salaires(ent, None).decision {
+    match regime_taxe_sur_les_salaires(ent, None)?.decision {
         Decision::NonDue => Ok(None),
         Decision::DueSur(p) => Ok(Some(p)),
         // Une case de la fiche que la compagnie n'a pas dite, que « Pour démarrer » demande.
-        Decision::ADire(phrase) => Err(droit::fiche::CaseARemplir::de_l_entreprise(CHAMP_TAXE_SUR_LES_SALAIRES).refus(socle::echec::Classe::CaseExigee, phrase)),
+        Decision::ADire(phrase) => Err(droit::fiche::CaseARemplir::de_l_entreprise(CHAMP_TAXE_SUR_LES_SALAIRES).refus(socle::echec::Classe::CaseExigee, phrase).selon(&droit::avis::textes()?.taxe_sur_les_salaires)),
     }
 }
 

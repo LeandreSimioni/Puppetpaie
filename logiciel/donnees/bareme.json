@@ -14798,7 +14798,7 @@
           "plancher": 40,
           "assiette": "la masse salariale brute totale de l'annee civile",
           "collecteur": "l'organisme collecteur de la branche, sur son appel, avant le 1er mars",
-          "avertissement": "L'appel de l'organisme (APELAC, portail AGEPRO) porte 0,07 %, le taux d'avenants expires ; le texte en vigueur (avenant n° 14) dit 0,05 %, 40 EUR au moins : c'est lui que l'etat calcule. Payer ce que l'appel demande, et le signaler a la branche si l'ecart persiste.",
+          "avertissement": "L'appel de l'organisme porte encore 0,07 %, un taux expiré ; le texte en vigueur dit 0,05 %, et 40 € au moins : c'est lui que l'état calcule. Payez ce que l'appel demande, et signalez-le à la branche si l'écart persiste.",
           "source": {
             "fichier": "atelier/reference/sources/kali-1790-paritarisme-avenant14-et-dialogue-social-20260929.md",
             "emetteur": "convention",

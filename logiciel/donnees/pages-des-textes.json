@@ -388,7 +388,8 @@
    "D5212-5": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000047480910",
    "D5212-2": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038626744",
    "D5212-21": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038562462",
-   "L5212-4": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038610105"
+   "L5212-4": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038610105",
+   "L1221-3": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006900842"
   }
  },
  "atelier/reference/sources/legifrance-1285-accord-salaires-20240502.md": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000049949387?idConteneur=KALICONT000005635964",
@@ -506,5 +507,27 @@
  "atelier/reference/norme-dsn/texte/bloc-S21.G00.51.txt": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
  "atelier/reference/norme-dsn/texte/bloc-S21.G00.55.txt": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
  "atelier/reference/norme-dsn/texte/bloc-S10.G00.02.txt": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
- "atelier/reference/norme-dsn/texte/bloc-S21.G00.41.txt": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf"
+ "atelier/reference/norme-dsn/texte/bloc-S21.G00.41.txt": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+ "atelier/reference/sources/formats-comptables/lpf-article-A47-A-1-20261030.txt": "https://codes.droit.org/PDF/Livre%20des%20proc%C3%A9dures%20fiscales.pdf",
+ "atelier/reference/sources/formats-comptables/bofip-BOI-CF-IOR-60-40-20-20170607.html": "https://bofip.impots.gouv.fr/bofip/9028-PGP.html/identifiant=BOI-CF-IOR-60-40-20-20170607",
+ "atelier/reference/sources/arrondi-euro/bofip-boi-ir-pas-20-20-30-10-20230626.html": "https://bofip.impots.gouv.fr/bofip/11252-PGP.html/identifiant=BOI-IR-PAS-20-20-30-10-20230626",
+ "atelier/reference/sources/formats-comptables/sage-50-structure-ximport-20261104.txt": {
+  "copie": "Imprimée depuis le centre d'aide de l'éditeur, sans son adresse : la notice est recopiée."
+ },
+ "atelier/reference/sources/formats-comptables/memsoft-oxygene-structure-fichiers-ascii-20261104.txt": {
+  "copie": "Imprimée depuis le centre d'aide de l'éditeur, sans son adresse : la notice est recopiée."
+ },
+ "atelier/reference/sources/formats-comptables/sage-100-description-format-pnm-20261104.txt": {
+  "copie": "Imprimée depuis le centre d'aide de l'éditeur, sans son adresse : la notice est recopiée."
+ },
+ "atelier/reference/sources/formats-comptables/cegid-quadra-fichier-entree-ascii-20261104.txt": {
+  "copie": "Imprimée depuis le centre d'aide de l'éditeur, sans son adresse : la notice est recopiée."
+ },
+ "atelier/reference/sources/formats-comptables/ebp-format-importation-ecritures-ascii-20261104.txt": {
+  "copie": "Imprimée depuis le centre d'aide de l'éditeur, sans son adresse : la notice est recopiée."
+ },
+ "atelier/reference/sources/formats-comptables/pennylane-importer-des-ecritures-20261104.txt": {
+  "copie": "Imprimée depuis le centre d'aide de l'éditeur, sans son adresse : la notice est recopiée."
+ },
+ "atelier/reference/norme-dsn/texte/bloc-S21.G00.22.txt": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf"
 }
