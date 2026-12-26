@@ -1,5 +1,5 @@
 //! Ce que le Drive et l'autorisation Google partagent : les adresses et les permissions de Google, l'application qui
-//! s'autorise, l'encodage d'un formulaire, les reponses de Google (le jeton, l'erreur) lues en leur forme, la phrase
+//! s'autorise, les reponses de Google (le jeton, l'erreur) lues en leur forme, la phrase
 //! d'une reponse d'erreur et le jeton d'acces obtenu pour un jeton de rafraichissement. Rien ici ne lit le poste : le
 //! jeton, les identifiants et les adresses viennent de l'appelant.
 
@@ -9,7 +9,8 @@ use socle::echec::{Classe, Echec, R};
 use socle::adresse::Url;
 
 use crate::drive::{ErreurGoogle, RaisonDeGoogle};
-use crate::transport::{envoyer, CeQuOnFaisait, Panne, Requete};
+use crate::autorisation::ReponseJeton;
+use crate::transport::{encoder, envoyer, CeQuOnFaisait, Panne, Requete};
 
 /// L'adresse des jetons de Google.
 pub const JETONS: Url = Url::du_moteur("https://oauth2.googleapis.com/token");
@@ -33,17 +34,6 @@ pub struct Application {
     pub client_id: String,
     pub client_secret: socle::secret::Secret,
 }
-
-/// CE QUE GOOGLE REND A UNE DEMANDE DE JETON (`/token`) : le jeton d'acces, et pour un premier code d'autorisation le
-/// jeton de rafraichissement et les permissions accordees. Une reponse de Google : les autres cles qu'il ecrit sont
-/// ignorees a la porte (`socle::forme::lire_reponse_tiers`).
-#[derive(Debug, Deserialize)]
-pub struct ReponseJeton {
-    pub access_token: Option<socle::secret::Secret>,
-    pub refresh_token: Option<socle::secret::Secret>,
-    pub scope: Option<String>,
-}
-impl socle::forme::ReponseDUnTiers for ReponseJeton {}
 
 /// Le texte d'une reponse de Google lu en sa forme `T`, par la porte des tiers ; une reponse qui ne se lit pas rend
 /// `phrase`.
@@ -91,20 +81,6 @@ impl ReponseDErreur {
             ErreurDite::Api(e) => (e.status, e.errors.into_iter().flatten().filter_map(|r| r.reason).collect()),
         }
     }
-}
-
-/// Un formulaire `application/x-www-form-urlencoded` : cles et valeurs encodees, l'espace en `+`.
-pub fn encoder(champs: &[(&str, String)]) -> String {
-    let q = |s: &str| -> String {
-        s.bytes()
-            .map(|b| match b {
-                b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'_' | b'.' | b'-' | b'~' => (b as char).to_string(),
-                b' ' => "+".into(),
-                _ => format!("%{:02X}", b),
-            })
-            .collect()
-    };
-    champs.iter().map(|(k, v)| format!("{}={}", q(k), q(v))).collect::<Vec<_>>().join("&")
 }
 
 /// Ce que Google dit d'une reponse d'erreur par sa raison (`RaisonDeGoogle` : l'autorisation perdue, une permission qui
@@ -160,14 +136,9 @@ pub fn panne_de_google(faisait: CeQuOnFaisait, url: &Url, p: Panne) -> ErreurGoo
     let mut raison_lue = None;
     let p = match p {
         Panne::Statut { code, corps: Ok(corps) } => {
-            // Le transport demande `gzip` : une reponse d'erreur peut arriver compressee.
-            let corps = if corps.starts_with(&[0x1f, 0x8b]) {
-                match crate::transport::gunzip(&corps) {
-                    Ok(c) => c,
-                    Err(illisible) => return ErreurGoogle { statut: Some(code), ..ErreurGoogle::from(crate::transport::panne_dite(faisait, Classe::Google, url, illisible).echec) },
-                }
-            } else {
-                corps
+            let corps = match crate::transport::en_clair(corps) {
+                Ok(c) => c,
+                Err(illisible) => return ErreurGoogle { statut: Some(code), ..ErreurGoogle::from(crate::transport::panne_dite(faisait, Classe::Google, url, illisible).echec) },
             };
             match traduire(code, &String::from_utf8_lossy(&corps)) {
                 Ok(Some(raison)) => match raison.phrase() {

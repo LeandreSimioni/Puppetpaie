@@ -65,6 +65,10 @@ pub enum CeQuOnFaisait {
     Sauvegarder,
     /// Lier le compte Google (l'autorisation).
     LierGoogle,
+    /// Lier la boite courriel chez Microsoft (l'autorisation).
+    LierMicrosoft,
+    /// Ouvrir la boite courriel chez Microsoft : le jeton d'acces qu'elle demande.
+    OuvrirLaBoite,
 }
 
 impl CeQuOnFaisait {
@@ -73,8 +77,23 @@ impl CeQuOnFaisait {
         match self {
             CeQuOnFaisait::Identifier(c) | CeQuOnFaisait::Relever(c) | CeQuOnFaisait::Deposer(c) => c.organisme(),
             CeQuOnFaisait::Sauvegarder | CeQuOnFaisait::LierGoogle => "Google",
+            CeQuOnFaisait::LierMicrosoft | CeQuOnFaisait::OuvrirLaBoite => "Microsoft",
         }
     }
+}
+
+/// Un formulaire `application/x-www-form-urlencoded` : cles et valeurs encodees, l'espace en `+`.
+pub fn encoder(champs: &[(&str, String)]) -> String {
+    let q = |s: &str| -> String {
+        s.bytes()
+            .map(|b| match b {
+                b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'_' | b'.' | b'-' | b'~' => (b as char).to_string(),
+                b' ' => "+".into(),
+                _ => format!("%{:02X}", b),
+            })
+            .collect()
+    };
+    champs.iter().map(|(k, v)| format!("{}={}", q(k), q(v))).collect::<Vec<_>>().join("&")
 }
 
 /// UNE PANNE D'UN TIERS, DITE A L'ADMINISTRATEUR -- le seul endroit ou la reponse d'un organisme (net-entreprises,
@@ -174,7 +193,8 @@ fn phrase_du_statut_dite(faisait: CeQuOnFaisait, code: http::StatusCode, motifs:
             S::TOO_MANY_REQUESTS => espacer(),
             _ => "Google n'a pas répondu comme attendu : nouvel essai plus tard.".to_string(),
         },
-        CeQuOnFaisait::LierGoogle => "Google n'a pas accepté la liaison du compte : recommencer plus tard.".to_string(),
+        CeQuOnFaisait::LierGoogle | CeQuOnFaisait::LierMicrosoft => format!("{} n'a pas accepté la liaison du compte : recommencer plus tard.", qui),
+        CeQuOnFaisait::OuvrirLaBoite => "Microsoft n'a pas répondu comme attendu : nouvel essai plus tard.".to_string(),
     }
 }
 
@@ -345,6 +365,11 @@ fn horodatage(m: socle::paris::Moment) -> String {
 #[track_caller]
 fn mal_formee(message: impl Into<String>) -> Panne {
     Panne::brute(Classe::Illisible, message)
+}
+
+/// Le corps d'une reponse d'erreur, en clair : le transport demande `gzip`, elle peut donc arriver compressee.
+pub fn en_clair(corps: Vec<u8>) -> Result<Vec<u8>, Panne> {
+    if corps.starts_with(&[0x1f, 0x8b]) { gunzip(&corps) } else { Ok(corps) }
 }
 
 /// Decompresse un corps gzip ; les refus (tronque, en-tete invalide, somme de controle) sont dits en francais. Le corps

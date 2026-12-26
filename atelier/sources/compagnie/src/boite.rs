@@ -1,7 +1,9 @@
 //! LA BOITE COURRIEL DE LA COMPAGNIE, chez n'importe quelle messagerie : son adresse et son mot de passe se lisent au
 //! coffre (service `courriel`, en CONSULTATION : un courriel n'est pas une declaration, le garde-fou d'un envoi est le
 //! mot de passe du logiciel exige avant l'envoi), ses serveurs dans `config/courriel.json` (`serveurs`), et le client
-//! d'`envois::courriel` les recoit (regle 3 : le transport n'ouvre jamais le coffre). Une messagerie dont la page d'aide
+//! d'`envois::courriel` les recoit (regle 3 : le transport n'ouvre jamais le coffre). Une boite chez Microsoft n'a pas de
+//! mot de passe : le coffre garde a sa place l'accord de la personne (`lier_microsoft`, `SecretDeLaBoite`), que chaque
+//! ouverture echange contre un jeton d'acces (`jeton_d_acces`). Une messagerie dont la page d'aide
 //! est deposee propose ses serveurs d'apres le domaine de l'adresse (`messagerie_de`, `messageries-base.json`).
 
 use std::path::{Path, PathBuf};
@@ -11,7 +13,9 @@ use serde::Deserialize;
 
 use crate::coffre::{Coffre, CONSULTATION};
 use droit::contexte::Contexte;
-use envois::courriel::{Client, Serveurs};
+use envois::courriel::{CleDeLaBoite, Client, RefusDeLaBoite, Serveurs, SorteDeRefusDeLaBoite};
+use envois::microsoft;
+use socle::secret::Secret;
 use socle::echec::{Classe, Echec, R};
 
 /// Le service du coffre qui porte le mot de passe de la boite et son adresse.
@@ -216,7 +220,8 @@ pub struct Messagerie {
     pub mot_de_passe: Option<MotDePasseDeLaMessagerie>,
 }
 
-/// `messageries-base.json`.
+/// `messageries-base.json` : les messageries, et l'identifiant de l'application que l'editeur a declaree chez Microsoft
+/// (public : il se lit dans l'adresse de la fenetre).
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct BaseDesMessageries {
@@ -224,6 +229,7 @@ struct BaseDesMessageries {
     _quoi: String,
     #[serde(rename = "note")]
     _note: String,
+    application_microsoft: String,
     messageries: Vec<Messagerie>,
 }
 
@@ -237,16 +243,35 @@ pub struct MotDePasseDeLaMessagerie {
 }
 
 /// LA SEULE LECTURE de `messageries-base.json`, rangé dans le programme, une fois par processus.
-pub fn messageries() -> R<Arc<Vec<Messagerie>>> {
-    static CACHE: OnceLock<Arc<Vec<Messagerie>>> = OnceLock::new();
-    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/messageries-base.json"), socle::du_logiciel!("Les messageries livrées avec le logiciel (messageries-base.json) ne se lisent pas."), |b: BaseDesMessageries| Ok(b.messageries))
+fn base() -> R<Arc<BaseDesMessageries>> {
+    static CACHE: OnceLock<Arc<BaseDesMessageries>> = OnceLock::new();
+    socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/messageries-base.json"), socle::du_logiciel!("Les messageries livrées avec le logiciel (messageries-base.json) ne se lisent pas."), |b: BaseDesMessageries| Ok(b))
+}
+
+/// Les messageries dont le domaine d'une adresse dit le nom.
+pub fn messageries_par_domaine() -> R<Vec<String>> {
+    Ok(base()?.messageries.iter().filter(|m| !m.domaines.is_empty()).map(|m| m.nom.clone()).collect())
+}
+
+/// LES SERVEURS D'UNE BOITE CHEZ MICROSOFT : ceux d'Outlook.com pour une adresse de ses domaines, sinon ceux de Microsoft 365,
+/// dont les adresses sont sur le domaine de l'organisation (la personne dit que sa boite y est).
+pub fn serveurs_de_microsoft(adresse: &str) -> R<Serveurs> {
+    let du_domaine = messagerie_de(adresse)?.filter(|m| microsoft::chez_microsoft(&m.serveurs));
+    let messagerie = match du_domaine {
+        Some(m) => Some(m),
+        None => base()?.messageries.iter().find(|m| m.domaines.is_empty() && microsoft::chez_microsoft(&m.serveurs)).cloned(),
+    };
+    match messagerie {
+        Some(m) => Ok(m.serveurs),
+        None => Err(socle::echec::erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Les messageries livrées avec le logiciel ne disent pas les serveurs de Microsoft 365."))),
+    }
 }
 
 /// La messagerie de l'adresse `adresse`, par son domaine, si sa page d'aide est deposee ; aucune sinon.
 pub fn messagerie_de(adresse: &str) -> R<Option<Messagerie>> {
     let Some((_, domaine)) = adresse.trim().rsplit_once('@') else { return Ok(None) };
     let domaine = domaine.to_lowercase();
-    Ok(messageries()?.iter().find(|m| m.domaines.iter().any(|d| *d == domaine)).cloned())
+    Ok(base()?.messageries.iter().find(|m| m.domaines.iter().any(|d| *d == domaine)).cloned())
 }
 
 fn coffre_de(racine: &Path) -> Coffre {
@@ -304,7 +329,7 @@ pub fn disponible(racine: &Path) -> R<bool> {
 }
 
 /// Le mot de passe, lu en CONSULTATION.
-pub fn mot_de_passe(racine: &Path) -> R<socle::secret::Secret> {
+pub fn mot_de_passe(racine: &Path) -> R<Secret> {
     let lu = coffre_de(racine).lire(SERVICE, CONSULTATION, false, None).map_err(|e| e.reclasser(Classe::Courriel))?;
     match lu {
         Some(m) if !m.devoiler().is_empty() => Ok(m.transforme(|t| t.replace(' ', ""))),
@@ -312,15 +337,88 @@ pub fn mot_de_passe(racine: &Path) -> R<socle::secret::Secret> {
     }
 }
 
-/// Le vrai client de la boite, adresse et mot de passe lus au coffre, serveurs dans `config/courriel.json`.
-pub fn client(racine: &Path) -> R<Client> {
+/// La variable d'un faux Microsoft des essais : sa base locale (`envois::redirection::faux_tiers`).
+pub const VARIABLE_MICROSOFT_ESSAIS: &str = "PUPPETPAIE_ESSAIS_MICROSOFT";
+
+/// L'application que l'editeur a declaree chez Microsoft, et l'adresse ou elle demande ses jetons.
+fn application_microsoft() -> R<microsoft::Application> {
+    let faux = envois::redirection::faux_tiers(envois::redirection::VARIABLE_MICROSOFT, VARIABLE_MICROSOFT_ESSAIS)?;
+    Ok(microsoft::Application::nouvelle(&base()?.application_microsoft, faux.as_ref()))
+}
+
+/// LA BOITE D'ADRESSE `adresse` LIEE PAR SA PERSONNE CHEZ MICROSOFT : sa fenetre s'ouvre dans le navigateur du poste, et son
+/// adresse se dit sur la sortie d'erreur (un terminal sans navigateur la copie). Rend son accord, qui se pose
+/// au coffre comme le mot de passe d'une autre boite. Un coffre qui ne peut pas le garder se refuse avant.
+pub fn lier_microsoft(racine: &Path, adresse: &str) -> R<Secret> {
+    coffre_de(racine).exiger_ouvert()?;
+    let jeton = microsoft::autoriser(&application_microsoft()?, adresse, envois::autorisation::DELAI_AUTORISATION, &|u| crate::poste::ouvrir_la_fenetre_de("Microsoft", u))?;
+    Ok(SecretDeLaBoite::accord(&jeton))
+}
+
+/// CE QUE LE COFFRE GARDE POUR LA BOITE : le mot de passe que la personne a tape, ou l'accord qu'elle a donne chez Microsoft
+/// (son jeton de rafraichissement), que son debut distingue. Un mot de passe reste un mot de passe, meme chez Microsoft.
+enum SecretDeLaBoite {
+    MotDePasse(Secret),
+    Accord(Secret),
+}
+
+/// Le debut d'un accord au coffre.
+const ACCORD: &str = "accord-microsoft:";
+
+impl SecretDeLaBoite {
+    fn lu(secret: Secret) -> SecretDeLaBoite {
+        match secret.devoiler().strip_prefix(ACCORD) {
+            Some(jeton) => SecretDeLaBoite::Accord(Secret::nouveau(jeton)),
+            None => SecretDeLaBoite::MotDePasse(secret),
+        }
+    }
+
+    /// L'accord, tel que le coffre le garde.
+    fn accord(jeton: &Secret) -> Secret {
+        jeton.transforme(|j| format!("{}{}", ACCORD, j))
+    }
+}
+
+/// L'age ou l'accord garde se remplace par le neuf que Microsoft rend a chaque usage : il s'eteint a 90 jours, et l'ancien
+/// vaut encore apres un usage (« The Microsoft identity platform doesn't revoke old refresh tokens when used to fetch new
+/// access tokens », `microsoft-jetons-de-rafraichissement-20261226.txt`). Le coffre ne se reecrit donc pas a chaque envoi.
+const AGE_DE_L_ACCORD: std::time::Duration = std::time::Duration::from_secs(7 * 86_400);
+
+/// Le jeton d'acces de la boite, contre l'accord garde ; l'accord neuf se range au coffre, en une marche. S'il ne s'ecrit
+/// pas, l'ancien vaut encore : la boite s'ouvre, et la panne se note.
+fn jeton_d_acces(racine: &Path, accord: &Secret) -> Result<Secret, RefusDeLaBoite> {
+    let jetons = microsoft::jeton(&application_microsoft()?, accord)?;
+    if let Some(neuf) = jetons.rafraichissement {
+        let range = socle::marche::faire(|| coffre_de(racine).renouveler(SERVICE, &SecretDeLaBoite::accord(accord), &SecretDeLaBoite::accord(&neuf), AGE_DE_L_ACCORD));
+        if let Err(e) = range {
+            crate::diagnostic::noter_moteur(&format!("L'accord de la boîte courriel ne s'est pas renouvelé au coffre : {}", e.phrase));
+        }
+    }
+    Ok(jetons.acces)
+}
+
+/// Ce qui ouvre la boite, lu au coffre. Un accord donne chez Microsoft ne part que vers ses serveurs.
+fn cle_de_la_boite(racine: &Path, serveurs: &Serveurs) -> R<CleDeLaBoite> {
+    match SecretDeLaBoite::lu(mot_de_passe(racine)?) {
+        SecretDeLaBoite::MotDePasse(m) => Ok(CleDeLaBoite::MotDePasse(m)),
+        SecretDeLaBoite::Accord(accord) if microsoft::chez_microsoft(serveurs) => {
+            let racine = racine.to_path_buf();
+            Ok(CleDeLaBoite::Microsoft(Box::new(move || jeton_d_acces(&racine, &accord))))
+        }
+        SecretDeLaBoite::Accord(_) => Err(a_poser("Les serveurs de la boîte courriel ne sont plus ceux de Microsoft : poser son mot de passe, ou la reconnecter chez Microsoft.")),
+    }
+}
+
+/// Le vrai client de la boite, adresse et secret lus au coffre, serveurs dans `config/courriel.json`. Aucun appel reseau.
+fn client(racine: &Path) -> R<Client> {
     let Some(adresse) = adresse(racine)? else {
         return Err(a_poser("Aucune adresse de boîte courriel n'est posée avec le mot de passe."));
     };
     let Some(serveurs) = serveurs(racine)? else {
         return Err(a_poser(SERVEURS_A_DIRE));
     };
-    Ok(Client::nouveau(racine, &adresse, &mot_de_passe(racine)?, serveurs))
+    let cle = cle_de_la_boite(racine, &serveurs)?;
+    Ok(Client::nouveau(racine, &adresse, cle, serveurs))
 }
 
 /// Le vrai client de la boite de la compagnie.
@@ -349,14 +447,13 @@ pub fn verifier(racine: &Path) -> R<Ouverture> {
         let conseil = if par_l_environnement(racine)? { concat!("Elle vient des variables COURRIEL_COMPTE et COURRIEL_MOTDEPASSE de ce poste : les retirer, puis la poser dans ", droit::page!(MotsDePasse), ".") } else { concat!("Les donner dans ", droit::page!(MotsDePasse), ", Boîte courriel.") };
         return Ok(Ouverture { ok: false, message: SERVEURS_A_DIRE.into(), conseil: Some(conseil) });
     }
-    use envois::courriel::{RefusDeLaBoite, SorteDeRefusDeLaBoite};
     match client(racine).map_err(RefusDeLaBoite::from).and_then(envois::courriel::verifier) {
         Ok(message) => Ok(Ouverture { ok: true, message, conseil: None }),
         // La phrase est celle de la boite, en francais (`envois::courriel`) ; ce qu'elle porte a part (le texte du
-        // serveur ou du systeme) part chez l'editeur, puisque la verification ne refuse pas. Le mot de passe refuse est un
+        // serveur ou du systeme) part chez l'editeur, puisque la verification ne refuse pas. L'identification refusee est un
         // refus d'usage ; une boite injoignable, le reseau : il ne dit rien du logiciel et ne se note pas.
         Err(RefusDeLaBoite { echec: e, sorte }) => {
-            let nature = (sorte == SorteDeRefusDeLaBoite::MotDePasseRefuse).then_some(crate::incidents::REFUS);
+            let nature = (sorte == SorteDeRefusDeLaBoite::IdentificationRefusee).then_some(crate::incidents::REFUS);
             let noter = sorte != SorteDeRefusDeLaBoite::Injoignable;
             if let Err(n) = noter.then(|| crate::incidents::depuis_exception(racine, e.classe, &e.phrase, nature, "coffre-verifier", e.a_part.as_ref(), None)).transpose() {
                 crate::diagnostic::noter_moteur(&format!("La vérification de la boîte courriel ne s'est pas notée au journal des incidents : {}", n.phrase));

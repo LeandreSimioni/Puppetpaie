@@ -135,6 +135,15 @@ pub fn separateurs_windows(chemin: &str) -> String {
     chemin.replace('/', "\\")
 }
 
+/// OUVRE LA FENETRE D'UN TIERS QUI DEMANDE L'ACCORD DE LA PERSONNE (Google, Microsoft), et dit son adresse sur la sortie
+/// d'erreur : un terminal sans navigateur la copie.
+pub fn ouvrir_la_fenetre_de(qui: &str, url: &socle::adresse::Url) {
+    eprintln!("La fenêtre de {}, à ouvrir dans le navigateur si elle ne s'ouvre pas seule : {}", qui, url);
+    if let Err(e) = ouvrir_adresse(url) {
+        eprintln!("Le navigateur ne s'ouvre pas : {}", e.phrase);
+    }
+}
+
 /// Ouvre une adresse dans le navigateur du poste. Dans le navigateur, le logiciel ne lance rien : le refus le dit.
 pub fn ouvrir_adresse(url: &socle::adresse::Url) -> R<()> {
     // En essai, le garde-fou reseau : aucun navigateur vers une adresse reelle.

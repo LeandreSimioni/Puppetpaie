@@ -57,7 +57,7 @@ geste), puis la graisse (taux, imports, fonctions avancées).
 - **Une notion, un type**, au glossaire (`docs/GLOSSAIRE.md`, une ligne courte) dans le lot qui le crée. **Un seul chemin pour chaque
   chose** ; un second se ferme dans le commit qui ouvre le premier.
 - **Chaque forme est déclarée une fois, en Rust** (`serde`, `deny_unknown_fields`) et lue par une seule fonction stricte.
-  Seule une réponse de Google ou du fournisseur de l'assistant peut porter des clés inconnues
+  Seule une réponse de Google, de Microsoft ou du fournisseur de l'assistant peut porter des clés inconnues
   (`socle::forme::ReponseDUnTiers`, `lire_reponse_tiers`) ; nos formes et les retours de la norme restent stricts. Les
   notes d'un fichier sont `source`, `note` et `quoi`.
 - **Vide, illisible, non** : une valeur absente ou `null` est vide, et vide n'est pas zéro ; elle ne s'écrit pas et ne
