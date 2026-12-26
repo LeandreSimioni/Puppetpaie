@@ -18,7 +18,7 @@ use serde_json::{json, Value};
 use crate::outils::rejeu::{rejouer_dossier, scenario};
 use socle::grandeurs::{Montant, Taux};
 
-use crate::outils::{dossier_de_test, adresse, ecrire, grandeur, individu, le_mois, nombre, paie_ecrite, paires, reussi, route, valider, valider_la_carte};
+use crate::outils::{dossier_de_test, adresse, ecrire, grandeur, individu, le_mois, nombre, paie_ecrite, paires, reussi, route, sous, valider, valider_la_carte};
 
 const JOUR: &str = "2026-12-01";
 
@@ -77,20 +77,6 @@ fn paie_de(c: &Path, mois: &str, salarie: &str) -> Value {
 /// La ligne de cotisation du forfait social de la paie ecrite (son id, `droit::forme_bareme::FORFAIT_SOCIAL`), s'il y en a.
 fn ligne_du_forfait_social(paie: &Value) -> Option<&Value> {
     paie["lignes"].as_array().unwrap_or_else(|| panic!("une paie ecrite a ses lignes : {}", paie)).iter().find(|l| l["id"] == "forfait_social")
-}
-
-/// Les valeurs de `rubrique` qui suivent chaque `apres` = `code` dans `v`, jusqu'au bloc suivant de la meme rubrique.
-fn sous(v: &[(String, String)], apres: &str, code: &str, rubrique: &str) -> Vec<String> {
-    let mut out = Vec::new();
-    let mut dedans = false;
-    for (k, x) in v {
-        if k == apres {
-            dedans = x == code;
-        } else if dedans && k == rubrique {
-            out.push(x.clone());
-        }
-    }
-    out
 }
 
 #[test]

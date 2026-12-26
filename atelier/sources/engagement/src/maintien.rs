@@ -397,7 +397,7 @@ fn retenues_de_la_suite(m: &crate::imprevus::MoisDuContrat, periodes: &[crate::i
 /// jours s'y deduisent alors de la garantie de toute la suite, chaque periode en portant la part de sa garantie : un
 /// samedi et un dimanche sans salaire a garantir n'effacent pas les leurs.
 #[allow(clippy::too_many_arguments)]
-pub fn ajouter(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &crate::saisie::Carte, imp: &ArretSaisi, nat: &Nature, mois: Mois, m: &crate::imprevus::MoisDuContrat, periodes: &[crate::imprevus::MoisDuContrat], out: &mut DuMois) -> R<()> {
+pub(crate) fn ajouter(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &crate::saisie::Carte, imp: &ArretSaisi, nat: &Nature, mois: Mois, m: &crate::imprevus::MoisDuContrat, periodes: &[crate::imprevus::MoisDuContrat], out: &mut DuMois) -> R<()> {
     let qui = crate::conges::qui(ctx, e);
     let Some(dr) = droits(ctx, compagnie, imp, nat)? else { return Ok(()) };
     out.avis.extend(dr.sur_l_anciennete.iter().cloned());

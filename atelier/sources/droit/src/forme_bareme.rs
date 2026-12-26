@@ -355,6 +355,9 @@ forme! {
         pub sante_obligatoire: Option<SanteObligatoire>,
         #[serde(deserialize_with = "datee::suite")]
         pub abattement_csg: Coefficient,
+        /// L'indemnite d'activite partielle, et la CSG et la CRDS qu'elle supporte.
+        #[serde(deserialize_with = "datee::facultative")]
+        pub activite_partielle: Option<ActivitePartielle>,
         /// La part du brut que l'abattement de la CSG abat : sous un multiple du plafond de la paie (CSS L. 136-2, I).
         #[serde(deserialize_with = "datee::suite")]
         pub limite_abattement_csg: LimiteDeLAbattementCsg,
@@ -687,6 +690,26 @@ forme! {
 }
 
 forme! {
+    /// L'INDEMNITE D'ACTIVITE PARTIELLE, que la compagnie verse par heure chomee (C. trav. L5122-1, II) : `taux` du salaire
+    /// horaire brut, dans la limite de `plafond_en_smic` Smic horaires (R5122-18) ; `minimum`, le moins qu'elle donne a un
+    /// temps plein, le Smic net (L3232-1), vide quand aucun texte depose ne le dit ; `allocation` et `allocation_minimum`,
+    /// ce que l'Etat rembourse a la compagnie (D5122-13), pour le lui dire ; la CSG et la CRDS d'un revenu de remplacement
+    /// (CSS L136-8, II, 1°).
+    pub struct ActivitePartielle {
+        pub taux: Taux,
+        pub plafond_en_smic: Coefficient,
+        pub minimum: Option<MontantUnitaire>,
+        pub allocation: Taux,
+        pub allocation_minimum: Option<MontantUnitaire>,
+        pub csg_deductible: Taux,
+        pub csg_non_deductible: Taux,
+        pub crds: Taux,
+        /// Ce qui se doit a la place sur un contrat d'usage dont le spectacle est annule : la remuneration entiere.
+        pub contrat_d_usage: Fondement,
+    }
+}
+
+forme! {
     /// Le solde de la taxe d'apprentissage : son taux.
     pub struct SoldeTaxeApprentissage {
         pub taux: Taux,
@@ -930,7 +953,7 @@ crate::cle_opaque! {
     /// que le bareme n'a pas, comme l'arrete la nomme : `atelier/reference/sources/montant-net-social/
     /// legi-arrete-20160225-bulletin/LEGIARTI000049854119.xml`). Gardee telle que lue (`cle_opaque!`) : l'AT/MP s'y ecrit
     /// avec un tiret court ou un tiret long (la table de lecture prend le tiret long, celui du corps du socle) ; celles que
-    /// le moteur lit ou pose sont des constantes (`FAMILLE_RETRAITE`, `FAMILLE_ALLEGEMENTS`, `FAMILLE_CONGES_SPECTACLES`).
+    /// le moteur lit ou pose sont des constantes (`FAMILLE_RETRAITE`, `FAMILLE_ALLEGEMENTS`, `FAMILLE_CSG`, `FAMILLE_CONGES_SPECTACLES`).
     pub struct FamilleDeCotisation, "famille d'une cotisation";
 }
 
@@ -938,6 +961,8 @@ crate::cle_opaque! {
 pub const FAMILLE_RETRAITE: FamilleDeCotisation = FamilleDeCotisation::du_moteur("RETRAITE");
 /// La famille des lignes que le calcul compose pour les reductions et exonerations de cotisations.
 pub const FAMILLE_ALLEGEMENTS: FamilleDeCotisation = FamilleDeCotisation::du_moteur("EXONÉRATIONS ET ALLÈGEMENTS DE COTISATIONS");
+/// La famille des lignes de la CSG et de la CRDS.
+pub const FAMILLE_CSG: FamilleDeCotisation = FamilleDeCotisation::du_moteur("CSG / CRDS");
 /// La famille de la cotisation a la caisse des Congés Spectacles, que l'import d'un bulletin lit
 /// (`routes::importation::bulletins`, la marque d'un intermittent).
 pub const FAMILLE_CONGES_SPECTACLES: FamilleDeCotisation = FamilleDeCotisation::du_moteur("CONGÉS SPECTACLES");
@@ -962,6 +987,9 @@ pub const RETRAITE_T1: IdDeCotisation = IdDeCotisation::du_moteur("retraite_t1")
 /// bulletin et les ecarts groupent), l'AT/MP.
 pub const CSG_DED: IdDeCotisation = IdDeCotisation::du_moteur("csg_ded");
 pub const CSG_CRDS_ND: IdDeCotisation = IdDeCotisation::du_moteur("csg_crds_nd");
+/// Les memes, de l'indemnite d'activite partielle (`calcul::remplacement`).
+pub const CSG_DED_REMPLACEMENT: IdDeCotisation = IdDeCotisation::du_moteur("csg_ded_remplacement");
+pub const CSG_CRDS_ND_REMPLACEMENT: IdDeCotisation = IdDeCotisation::du_moteur("csg_crds_nd_remplacement");
 pub const VIEIL_PLAF: IdDeCotisation = IdDeCotisation::du_moteur("vieil_plaf");
 pub const VIEIL_DEPLAF: IdDeCotisation = IdDeCotisation::du_moteur("vieil_deplaf");
 pub const APEC_T1: IdDeCotisation = IdDeCotisation::du_moteur("apec_t1");

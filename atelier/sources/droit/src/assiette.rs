@@ -32,6 +32,10 @@ assiettes! {
     BrutCs = "brut_cs",
     /// L'assiette de la CSG et de la CRDS.
     Csg = "csg",
+    /// L'indemnite d'activite partielle abattue, l'assiette de sa CSG et de sa CRDS ; et ce que le salaire minimum en retire
+    /// (`calcul::remplacement`).
+    CsgRemplacement = "csg_remplacement",
+    CsgRemplacementEcretee = "csg_remplacement_ecretee",
     /// Le brut majore pour les caisses de conges (CSS L. 243-1-3, D. 243-0-2).
     BrutX115 = "brut_x115",
     BrutX110 = "brut_x110",

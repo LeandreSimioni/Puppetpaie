@@ -1831,6 +1831,8 @@ fn titre_de_l_assiette(a: Assiette) -> &'static str {
         Assiette::Brut => "Brut",
         Assiette::BrutCs => "Assiette Congés Spectacles",
         Assiette::Csg => "Assiette CSG/CRDS",
+        Assiette::CsgRemplacement => "Assiette CSG/CRDS de l'activité partielle",
+        Assiette::CsgRemplacementEcretee => "CSG/CRDS de l'activité partielle, retirée par le Smic",
         Assiette::BrutX115 => "Brut majoré 115 %",
         Assiette::BrutX110 => "Brut majoré 110 %",
         Assiette::BrutDfs => "Brut après DFS",

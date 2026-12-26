@@ -29,6 +29,7 @@ pub mod heures_en_plus;
 mod net;
 mod plafonds;
 pub mod reduction;
+mod remplacement;
 
 use cotisation::{BaseDeCotisation, LigneCotisation};
 use deduction::DeductionForfaitaire;
@@ -151,6 +152,13 @@ pub fn calculer(e: &Entrees) -> R<Chiffres> {
     for (l, assiette_pas) in e.remuneration.iter().filter_map(|l| l.ij_subrogees.map(|a| (l, a))) {
         *bases.entry(Assiette::IjSubrogeesNettes).or_insert(Montant::ZERO) += l.montant;
         *bases.entry(Assiette::IjSubrogeesAssiettePas).or_insert(Montant::ZERO) += assiette_pas;
+    }
+
+    // La CSG et la CRDS de l'indemnite d'activite partielle, une fois connu ce que le salaire laisse.
+    if let Some(d) = remplacement::csg_du_remplacement(e, brut, c.salariales)? {
+        c.salariales += d.lignes.iter().map(|l| l.montant_sal).sum();
+        bases.extend(remplacement::assiettes(&d));
+        c.lignes.extend(d.lignes);
     }
 
     // 7.10 : les nets.

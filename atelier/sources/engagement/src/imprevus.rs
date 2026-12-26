@@ -135,6 +135,12 @@ pub struct SuspensionSaisie {
     pub motif: MotifDeSuspension,
     pub debut: Jour,
     pub fin: Jour,
+    /// L'activite partielle (602) : les heures chomees, quand l'horaire baisse sans que l'etablissement ferme (vide : toutes
+    /// celles de la periode), et le taux de l'heure que la compagnie dit elle-meme (vide : le moteur le compte).
+    #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize", skip_serializing_if = "Option::is_none")]
+    pub heures: Option<Heures>,
+    #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize", skip_serializing_if = "Option::is_none")]
+    pub taux: Option<MontantUnitaire>,
     #[serde(with = "socle::paris::ecrit::saisie")]
     pub saisi_le: socle::paris::Moment,
     pub qui: String,
@@ -551,6 +557,12 @@ pub fn motif_de_suspension(code: MotifDeSuspension) -> R<Option<ProprietesDeSusp
     droit::permanents::motif_de_suspension(code)
 }
 
+/// LE SALARIE SUSPENDU POUR `code` EST-IL INDEMNISE : son salaire est maintenu, ou l'activite partielle le remplace. Sa sante et
+/// sa prevoyance continuent alors comme un mois travaille (`calcul::sante_de_la_suspension`).
+pub fn indemnisee(code: droit::permanents::MotifDeSuspension, qui: &str) -> R<bool> {
+    Ok(code == droit::permanents::MotifDeSuspension::ChomageSansRupture || proprietes_du_motif(code, qui)?.remunere)
+}
+
 /// Les proprietes du motif d'une suspension de `qui` ; un motif que `permanents-base.json` ne dit pas se refuse, en
 /// nommant la cle `motif`.
 pub fn proprietes_du_motif(code: MotifDeSuspension, qui: &str) -> R<ProprietesDeSuspension> {
@@ -640,7 +652,8 @@ pub fn suspendu_sans_remuneration(
         if !du_contrat(&imp, cle, numero, contrat_debut)? || !croise(&imp, periode)? {
             continue;
         }
-        let remunere = proprietes_du_motif(code, &cle.to_string())?.remunere;
+        // L'activite partielle est indemnisee : elle suspend le contrat, pas la sante.
+        let remunere = indemnisee(code, &cle.to_string())?;
         if !remunere {
             siennes.push(imp);
         }
@@ -717,7 +730,8 @@ pub fn anciennete_depuis(compagnie: &VariablesDeLaCompagnie, cle: &IdSalarie, de
             continue;
         }
         let motif = proprietes_du_motif(code, &cle.to_string())?;
-        if motif.remunere {
+        // Un horaire reduit par l'activite partielle ne suspend aucun jour entier.
+        if motif.remunere || imp.suspension().is_some_and(|s| s.heures.is_some()) {
             continue;
         }
         let Some(suspendus) = absence(&imp)?.and_then(|x| x.croise(&fenetre)) else { continue };
@@ -858,7 +872,7 @@ pub fn arrets_du_contrat(ctx: &Contexte, paie: &crate::calcul::Paie, periode: &P
 /// contrat dans le mois, le salaire que la ligne « mois » paie et les jours travailles payes qu'elle porte
 /// (`droit::periodes::part_du_mois`), l'horaire du salarie qui les compte et les heures d'un jour
 /// (`droit::conges::heures_par_jour`).
-pub struct MoisDuContrat<'a> {
+pub(crate) struct MoisDuContrat<'a> {
     /// Le contrat borne au mois.
     pub presence: Periode,
     pub mois: Mois,
@@ -866,6 +880,8 @@ pub struct MoisDuContrat<'a> {
     pub heures_par_jour: socle::grandeurs::HeuresParUnite,
     pub jours_payes: Jours,
     pub horaire: &'a droit::periodes::Horaire,
+    /// Ce que vaut une heure chomee en activite partielle.
+    pub heure: crate::activite_partielle::TermesDeLHeure,
     /// Une periode elementaire d'un mois que le contrat coupe, pas le mois entier : `presence` en a les jours, et les
     /// autres valeurs sont celles de ses termes (`periodes::TermesDUnePeriode`).
     pub une_periode: bool,
@@ -991,13 +1007,14 @@ pub fn du_contrat_dans_le_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
 /// n'en donne aucun (§ 820). Ce que la paie verse d'autre pendant ces jours, `conges::lignes_du_mois` le regarde.
 ///
 /// `m` : le mois, ou celle des `periodes` d'un mois que le contrat coupe ; elle ne porte que ses jours.
-pub fn lignes_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &crate::saisie::Carte, mois: Mois, m: &MoisDuContrat, periodes: &[MoisDuContrat], au: &droit::natures::AuMois) -> R<(Vec<crate::LignePaie>, Vec<Avis>, Jours, std::collections::BTreeSet<Jour>)> {
+pub(crate) fn lignes_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &crate::saisie::Carte, mois: Mois, m: &MoisDuContrat, periodes: &[MoisDuContrat], au: &droit::natures::AuMois) -> R<LignesDesImprevus> {
     let qui = crate::conges::qui(ctx, e);
     let (mut lignes, mut avert, mut absents) = (Vec::new(), Vec::new(), Jours::ZERO);
     // Les jours d'absence sans remuneration : ceux des suspensions non remunerees, puis ceux des arrets (`arrets`), dont
     // les jours maintenus sortent une fois tous les arrets du mois passes.
     let (mut sans_remuneration, mut arrets) = (std::collections::BTreeSet::new(), std::collections::BTreeSet::new());
     let nat = e.nature_lue()?;
+    let mut reduits = std::collections::BTreeMap::new();
     // Les sommes du mois, a zero avant le premier arret.
     let mut maintien = crate::maintien::DuMois::vide();
     let heures_du_mois = m.heures_du_mois();
@@ -1087,6 +1104,30 @@ nomme cette absence. Rien n'est calculé.",
                     dernier.jj_mm_aaaa(),
                     motif.texte()
                 )));
+            } else if s.motif == MotifDeSuspension::ChomageSansRupture && heures > Heures::ZERO {
+                let chomage = HeuresChomees::de(s, m, periodes, heures)?;
+                if let Some((_, taux)) = retenue()? {
+                    let paiement = crate::ligne::PaiementDeLigne::Heures(socle::grandeurs::courte(chomage.heures), taux);
+                    lignes.push(crate::LignePaie::composee(ABSENCE_NON_REMUNEREE, paiement));
+                }
+                if chomage.heures == heures {
+                    absents += jours;
+                    sans_remuneration.extend(jours_d_absence);
+                } else if let Some(part) = crate::activite_partielle::part_travaillee(heures, chomage.heures) {
+                    reduits.extend(jours_d_absence.into_iter().map(|j| (j, part)));
+                }
+                let (ligne, dits) = indemnite_d_activite_partielle(ctx, e, s, m, heures, chomage.heures, &qui)?;
+                lignes.extend(ligne);
+                avert.extend(dits);
+                if chomage.au_dela {
+                    avert.push(avertir(format!(
+                        "{} : du {} au {}, son horaire n'a que {} h ce mois-ci : c'est ce que le logiciel compte en activité partielle. Corrigez les heures de l'absence, ou ses dates.",
+                        qui,
+                        premier.jj_mm_aaaa(),
+                        dernier.jj_mm_aaaa(),
+                        en_mots(heures)
+                    )));
+                }
             } else {
                 if let Some((quantite, taux)) = retenue()? {
                     let paiement = crate::ligne::PaiementDeLigne::Heures(quantite, taux);
@@ -1123,7 +1164,63 @@ nomme cette absence. Rien n'est calculé.",
     lignes.extend(crate::maintien::lignes(&maintien, &arrets, mois, au));
     sans_remuneration.extend(arrets.into_iter().filter(|j| !maintien.jours_maintenus.contains(j)));
     avert.extend(maintien.avis);
-    Ok((lignes, avert, absents, sans_remuneration))
+    Ok(LignesDesImprevus { lignes, avis: avert, absents, sans_remuneration, reduits })
+}
+
+/// CE QUE LES IMPREVUS DONNENT AU MOIS (`lignes_du_mois`) : leurs lignes, leurs avis, les jours travailles qu'ils otent, les
+/// jours sans remuneration, et ceux que l'activite partielle reduit, avec la part de leur horaire qui se travaille.
+pub(crate) struct LignesDesImprevus {
+    pub lignes: Vec<crate::LignePaie>,
+    pub avis: Vec<Avis>,
+    pub absents: Jours,
+    pub sans_remuneration: std::collections::BTreeSet<Jour>,
+    pub reduits: std::collections::BTreeMap<Jour, socle::grandeurs::Coefficient>,
+}
+
+/// Les heures chomees d'une activite partielle dans une periode ; `au_dela` : la compagnie en a saisi plus que l'horaire.
+struct HeuresChomees {
+    heures: Heures,
+    au_dela: bool,
+}
+
+impl HeuresChomees {
+    /// CELLES DE `s` DANS `m`, dont l'horaire en programme `programmees` : toutes quand la compagnie n'en dit pas ; sinon
+    /// les siennes, partagees entre les `periodes` du mois au prorata de leurs heures d'absence.
+    fn de(s: &SuspensionSaisie, m: &MoisDuContrat, periodes: &[MoisDuContrat], programmees: Heures) -> R<HeuresChomees> {
+        let Some(dites) = s.heures else { return Ok(HeuresChomees { heures: programmees, au_dela: false }) };
+        let mut toutes = programmees;
+        if m.une_periode {
+            toutes = Heures::ZERO;
+            for p in periodes {
+                if let Some(commune) = Periode::du_au(s.debut, s.fin)?.croise(&p.presence) {
+                    toutes += p.heures_d_absence(&commune)?;
+                }
+            }
+        }
+        let siennes = if toutes == programmees { dites } else { dites.prorata(programmees, toutes).au_centieme() };
+        Ok(HeuresChomees { heures: siennes.min(programmees), au_dela: siennes > programmees })
+    }
+}
+
+/// L'INDEMNITE D'ACTIVITE PARTIELLE de l'absence `s` dans `m`, dont l'horaire programme `programmees` heures et en chome
+/// `chomees` : sa ligne, et ce que la paie en dit.
+fn indemnite_d_activite_partielle(ctx: &Contexte, e: &crate::saisie::Carte, s: &SuspensionSaisie, m: &MoisDuContrat, programmees: Heures, chomees: Heures, qui: &str) -> R<(Option<crate::LignePaie>, Vec<Avis>)> {
+    use crate::activite_partielle as ap;
+    let jour = s.debut.max(m.presence.debut());
+    let bareme = ctx.bareme(&jour)?;
+    let regle = ap::de_ce_bareme(&bareme)?;
+    let heures = m.heure.heures_indemnisees(programmees, chomees);
+    let Some(h) = ap::heure_chomee(regle, ctx.smic(&jour)?, &m.heure).filter(|_| !heures.est_nul()) else { return Ok((None, Vec::new())) };
+    let taux = match s.taux {
+        Some(dit) => dit,
+        None => h.indemnite,
+    };
+    let paiement = crate::ligne::PaiementDeLigne::Heures(socle::grandeurs::courte(heures), socle::grandeurs::courte(taux));
+    let mut avis = ap::avis(qui, regle, &h, s.taux, heures);
+    let fiche = fiche_du_salarie(ctx, s)?;
+    let hors_de_france = !fiche.domicile_fiscal().assujetti_a_la_csg();
+    avis.extend(ap::avis_des_cotisations(qui, droit::bareme::etablissement_en_alsace_moselle(&ctx.entreprise, e.etablissement.as_ref()), hors_de_france));
+    Ok((Some(crate::LignePaie::composee(ap::INDEMNITE, paiement)), avis))
 }
 
 // ------------------------------------------------------------- les jours payes

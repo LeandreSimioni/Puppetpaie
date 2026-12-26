@@ -33,6 +33,8 @@
     "famille":      {"charge": "645100", "libelle": "Cotisations Urssaf — allocations familiales"},
     "csg_ded":      {"charge": "645100", "libelle": "CSG déductible"},
     "csg_crds_nd":  {"charge": "645100", "libelle": "CSG/CRDS non déductible"},
+    "csg_ded_remplacement":     {"charge": "645100", "libelle": "CSG déductible de l'activité partielle"},
+    "csg_crds_nd_remplacement": {"charge": "645100", "libelle": "CSG/CRDS non déductible de l'activité partielle"},
     "autres_1":     {"charge": "645800", "libelle": "Autres contributions employeur (CSA, dialogue social, formation, Afdas)"},
     "autres_2":     {"charge": "645800", "libelle": "Autres contributions employeur (sur brut majoré 115)"},
     "autres_3":     {"charge": "645800", "libelle": "Autres contributions employeur (sur brut majoré 110)"},

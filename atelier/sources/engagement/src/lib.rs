@@ -12,6 +12,7 @@
 //! ne lit que les paies ecrites d'un engagement valide.
 #![forbid(unsafe_code)]
 
+pub mod activite_partielle;
 pub mod affectation;
 pub mod affiches;
 pub mod annee;
@@ -1615,7 +1616,7 @@ pub(crate) fn engagements(
                 lignes_des_periodes = m.des_periodes;
                 Some(m.lignes)
             } else {
-                dits.push(Vec::new());
+                dits.push(activite_partielle::avis_du_contrat_d_usage(ctx, carte.lignes(), &mois_dit.dernier_jour(), &qui)?.into_iter().collect());
                 match &carte.lignes {
                     Some(l) => {
                         let l = frais_au_dela(entrees_des_frais(ctx, carte, l.clone(), mois_dit, &qui)?)?;

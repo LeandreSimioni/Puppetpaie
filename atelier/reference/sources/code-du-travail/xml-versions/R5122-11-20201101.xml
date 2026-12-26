@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ARTICLE>
+<META>
+<META_COMMUN>
+<ID>LEGIARTI000042487808</ID>
+<ANCIEN_ID/>
+<ORIGINE>LEGI</ORIGINE>
+<URL>article/LEGI/ARTI/00/00/42/48/78/LEGIARTI000042487808.xml</URL>
+<NATURE>Article</NATURE>
+</META_COMMUN>
+<META_SPEC>
+<META_ARTICLE>
+
+<NUM>R5122-11</NUM>
+
+<ETAT>VIGUEUR</ETAT>
+
+<DATE_DEBUT>2020-11-01</DATE_DEBUT>
+<DATE_FIN>2999-01-01</DATE_FIN>
+
+
+
+<TYPE>AUTONOME</TYPE>
+</META_ARTICLE>
+</META_SPEC>
+</META>
+<CONTEXTE>
+<TEXTE autorite="" cid="LEGITEXT000006072050" date_publi="2999-01-01" date_signature="2999-01-01" ministere="" nature="CODE" nor="" num="" num_parution_jo="">
+<TITRE_TXT c_titre_court="Code du travail" debut="1973-01-03" fin="2999-01-01" id_txt="LEGITEXT000006072050">Code du travail</TITRE_TXT>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000018464861">Partie réglementaire  </TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000018527320">Cinquième partie : L'emploi </TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000018527318">Livre Ier : Les dispositifs en faveur de l'emploi </TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000018527249">Titre II : Aides au maintien et à la sauvegarde de l'emploi </TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2013-07-01" id="LEGISCTA000018527180">Chapitre II : Aides aux salariés en chômage partiel</TITRE_TM>
+<TITRE_TM debut="2013-07-01" fin="2999-01-01" id="LEGISCTA000027628846">Chapitre II : Aide aux salariés placés en activité partielle</TITRE_TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TEXTE>
+</CONTEXTE>
+
+<VERSIONS>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2008-05-01" etat="MODIFIE" fin="2013-07-01" id="LEGIARTI000018527152" num="R5122-11" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2013-07-01" etat="MODIFIE" fin="2020-11-01" id="LEGIARTI000027629084" num="R5122-11" origine="LEGI"/>
+</VERSION>
+<VERSION etat="VIGUEUR">
+<LIEN_ART debut="2020-11-01" etat="VIGUEUR" fin="2999-01-01" id="LEGIARTI000042487808" num="R5122-11" origine="LEGI"/>
+</VERSION>
+</VERSIONS>
+<NOTA>
+<CONTENU/>
+</NOTA>
+<BLOC_TEXTUEL>
+<CONTENU>
+<p>Les heures non travaillées au titre de l'activité partielle font l'objet du versement de l'allocation dans la limite de la durée légale ou, lorsqu'elle est inférieure, la durée collective du travail ou la durée stipulée au contrat sur la période considérée. Au-delà de la durée légale ou, lorsqu'elle est inférieure, la durée collective du travail ou la durée stipulée au contrat sur la période considérée, les heures non travaillées au titre de l'activité partielle sont considérées comme chômées mais n'ouvrent pas droit au versement par l'Etat à l'employeur de l'allocation d'activité partielle et au versement par l'employeur au salarié de l'indemnité prévues à l'article L. 5122-1.</p>
+<p>La totalité des heures chômées est prise en compte pour le calcul de l'acquisition des droits à congés payés. Lorsqu'ils sont dus sous la forme d'une indemnité compensatrice, cette indemnité est versée en sus de l'indemnité d'activité partielle. La totalité des heures chômées est également prise en compte pour la répartition de la participation et de l'intéressement lorsque cette répartition est proportionnelle à la durée de présence du salarié. Lorsque cette répartition est proportionnelle au salaire, les salaires à prendre en compte sont ceux qu'aurait perçus le salarié s'il n'avait pas été placé en activité partielle.</p>
+</CONTENU>
+</BLOC_TEXTUEL>
+<LIENS>
+
+
+
+<LIEN cidtexte="JORFTEXT000042481972" datesignatexte="2020-10-30" id="LEGIARTI000042484006" naturetexte="DECRET" nortexte="MTRD2025664D" num="1" numtexte="2020-1316" sens="cible" typelien="MODIFIE">Décret n°2020-1316 du 30 octobre 2020 - art. 1</LIEN>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000044946857" naturetexte="CODE" nortexte="" num="D5122-15" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. D5122-15 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006903470" naturetexte="CODE" nortexte="" num="L5122-1" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L5122-1</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000018514050" naturetexte="CODE" nortexte="" num="R351-53" numtexte="" sens="source" typelien="CONCORDANCE">Code du travail - art. R351-53 I al 1 (Ab)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000042050265" naturetexte="CODE" nortexte="" num="R5122-21" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. R5122-21 (V)</LIEN>
+
+
+
+
+
+
+
+
+
+
+
+</LIENS>
+</ARTICLE>

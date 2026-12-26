@@ -831,6 +831,7 @@ pub fn bases(p: &Paie, bar: &Pile) -> R<HashMap<Assiette, Montant>> {
     }
     // Les assiettes plafonnees d'un intermittent (`calcul::calculer`, 7.6) : les bases 02 et 07 portent ce que le
     // bulletin a calcule, sur le meme plafond (point 22). L'assiette du forfait social, quand la paie le doit (7.6).
+    out.insert(Assiette::CsgRemplacement, csg_du_remplacement(p)?);
     for a in [
         Assiette::T1Mensuelle, Assiette::T2Mensuelle, Assiette::ApecMensuelle, Assiette::CetMensuelle, Assiette::PssPeriode,
         Assiette::T2Conventionnelle, Assiette::BrutPlafonne, Assiette::BrutX115Plafonne, Assiette::BrutChomage,
@@ -897,6 +898,11 @@ pub fn brut_du_51(p: &Paie) -> R<Montant> {
 /// base en heures se refuse en nommant son assiette (`BaseDeCotisation::en_euros`).
 fn base_de_la_paie(p: &Paie, a: Assiette) -> R<Option<Montant>> {
     p.bases.get(&a).map(|b| b.en_euros(a)).transpose()
+}
+
+/// L'indemnite d'activite partielle abattue de la paie, zero sans elle (`calcul::remplacement`).
+fn csg_du_remplacement(p: &Paie) -> R<Montant> {
+    Ok(base_de_la_paie(p, Assiette::CsgRemplacement)?.into_iter().sum())
 }
 
 fn somme_lignes(p: &Paie, ids: &[IdDeCotisation], patronale_seule: bool) -> Montant {
@@ -995,7 +1001,7 @@ pub fn base_declaree(p: &Paie, bar: &BaremeDuMois, bloc78: BaseAssujettie) -> R<
     };
     Ok(match cle_abattue(p, bloc78, cle)? {
         Assiette::Brut => p.base_des_cotisations()?,
-        Assiette::Csg => p.base_csg,
+        Assiette::Csg => p.base_csg + csg_du_remplacement(p)?,
         // Une base en euros ; une base en heures n'est pas un montant que la DSN declare, et se refuse en nommant son assiette.
         k => match p.bases.get(&k) {
             Some(b) => b.en_euros(k)?,
@@ -1044,6 +1050,7 @@ pub fn cotisations(p: &Paie, bar: &BaremeDuMois) -> R<Vec<Cotisation>> {
         Some(d) => d.avant_abattement(cotise),
         None => cotise,
     };
+    let du_remplacement = csg_du_remplacement(p)?;
     for c in &bar.cotisations_dsn {
         // « En cas d'exonération de la part principale de la taxe d'apprentissage, les cotisations en valeur 130 du bloc 81 ne
         // doivent pas être renseignées » (guide Urssaf du 12/03/2026, l. 1693).
@@ -1064,7 +1071,8 @@ pub fn cotisations(p: &Paie, bar: &BaremeDuMois) -> R<Vec<Cotisation>> {
         let abattue = |a: Assiette| -> R<Montant> { base(&bases, cle_abattue(p, bloc78, a)?) };
         let mut l = Cotisation {
             bloc78,
-            base78: abattue(c.base78)?,
+            // La base de la CSG porte le salaire et l'indemnite d'activite partielle, chacun sous ses cotisations.
+            base78: if c.base78 == Assiette::Csg { abattue(c.base78)? + du_remplacement } else { abattue(c.base78)? },
             code81: c.code81,
             org: c.org.clone(),
             adhesion: c.adhesion.clone(),
@@ -1327,6 +1335,17 @@ duquel le 142 que l'Urssaf attend sous le même versement (SIG-18) se déclare. 
                 composants79: Vec::new(),
                 cet: false,
             });
+        }
+    }
+    // L'INDEMNITE D'ACTIVITE PARTIELLE : sa CSG et sa CRDS, sous la base 04 de la paie, aux taux des revenus de remplacement et
+    // sur son assiette entiere, comme le CTP 060 la porte au bordereau (« ASSUJ/CHOMAGE PARTIEL », 6,70 %) ; ce que le
+    // salaire minimum en retire part au bordereau seul (CTP 616), qu'aucun texte depose ne porte au nominatif : INFERENCE.
+    if !du_remplacement.est_nul() {
+        let regle = bar.activite_partielle.as_ref().ok_or_else(|| socle::echec::livree(&droit::contexte::BAREME, "activite_partielle"))?;
+        for (code, taux) in [(CodeCotisation81::Csg, regle.csg_deductible + regle.csg_non_deductible), (CodeCotisation81::Crds, regle.crds)] {
+            let rang = out.iter().rposition(|c| c.bloc78 == BaseAssujettie::Csg).ok_or_else(|| socle::echec::livree(&droit::contexte::BAREME, "cotisations_dsn"))?;
+            let du_salaire = out.iter().find(|c| c.code81 == Some(code)).cloned().ok_or_else(|| socle::echec::livree(&droit::contexte::BAREME, "cotisations_dsn"))?;
+            out.insert(rang + 1, Cotisation { base81: Some(du_remplacement), taux: Some(taux), montant: Some(du_remplacement.fois_taux(taux).au_centime()), ..du_salaire });
         }
     }
     // La base 31 d'une affiliation que le salarie n'a pas ce mois-la (`rattachements`) ne se declare pas : elle citerait
@@ -2838,6 +2857,18 @@ pub fn remunerations(f: &mut Fichier, p: &Paie, periode: &Periode, signe: Signe)
         f.add(droit::rubrique!("S21.G00.51.012"), norme::quantite(signe.de(heures)));
         f.add(droit::rubrique!("S21.G00.51.013"), ms(montant, signe));
     }
+    // L'ACTIVITE PARTIELLE : « 019 », ses heures et l'indemnite versee (fiche net-entreprises 2309,
+    // `atelier/reference/sources/activite-partielle/net-entreprises-fiche2309-activite-partielle-20250627.txt`).
+    let chomees = |l: &&engagement::calcul::LigneBrut| l.code == engagement::activite_partielle::INDEMNITE;
+    let heures: Heures = p.remuneration.iter().filter(chomees).filter_map(|l| match l.paiement { engagement::ligne::PaiementDeLigne::Heures(q, _) => Some(q), _ => None }).sum();
+    if !heures.est_nul() {
+        f.add(droit::rubrique!("S21.G00.51.001"), debut.jjmmaaaa());
+        f.add(droit::rubrique!("S21.G00.51.002"), fin.jjmmaaaa());
+        f.add_opt(droit::rubrique!("S21.G00.51.010"), e.numero.clone())?;
+        f.add(droit::rubrique!("S21.G00.51.011"), TypeDeRemuneration::ActivitePartielle.code());
+        f.add(droit::rubrique!("S21.G00.51.012"), norme::quantite(signe.de(heures)));
+        f.add(droit::rubrique!("S21.G00.51.013"), ms(p.remuneration.iter().filter(chomees).map(|l| l.montant).sum(), signe));
+    }
     Ok(())
 }
 
@@ -4314,7 +4345,13 @@ fn assiette_declaree(cle: CleCtp, r: &Regularisation, part: &PartDeclaree, bar: 
     }
     let si = |oui: bool, v: &dyn Fn() -> R<Montant>| if oui { v() } else { Ok(Montant::ZERO) };
     let somme_81 = |code: CodeCotisation81, de: &dyn Fn(&Ligne81) -> Option<Montant>| -> Montant { l81.iter().filter(|x| x.code == code).filter_map(de).fold(Montant::ZERO, |a, m| a + m) };
-    let base = |a: Assiette| l.base(a, &b78, &l81);
+    // Sous l'activite partielle, la base 04 deposee porte aussi l'indemnite, et deux cotisations de chaque code : le salaire
+    // est ce qui n'est pas elle (`cotisations`).
+    let du_remplacement = csg_du_remplacement(p)?;
+    let base = |a: Assiette| match a {
+        Assiette::Csg if !du_remplacement.est_nul() => Ok(b78.iter().filter(|(b, _)| *b == BaseAssujettie::Csg).map(|(_, m)| *m).sum::<Montant>() - du_remplacement),
+        a => l.base(a, &b78, &l81),
+    };
     let t1_ou_majoree = if caisse { Assiette::T1MensuelleX115 } else { Assiette::T1Mensuelle };
     // L'assiette plafonnee d'un permanent est sa tranche 1, majoree pour son FNAL (`assiettes_ctp`).
     let plafonnee = |a: Assiette| match (mensuelle, a) {
@@ -4338,6 +4375,8 @@ fn assiette_declaree(cle: CleCtp, r: &Regularisation, part: &PartDeclaree, bar: 
     Ok(match cle {
         CleCtp::Assiette(A::Brut) => si(!stage, &|| Ok(brut)),
         CleCtp::Assiette(A::Csg) => si(!nr, &|| base(Assiette::Csg)),
+        CleCtp::Assiette(A::CsgRemplacement) => si(!nr, &|| Ok(du_remplacement)),
+        CleCtp::Montant(M::EcretementCsgRemplacement) => Ok(base_de_la_paie(p, Assiette::CsgRemplacementEcretee)?.into_iter().sum()),
         CleCtp::Assiette(A::BrutX115) => base(Assiette::BrutX115),
         CleCtp::Assiette(A::BrutX110) => base(Assiette::BrutX110),
         CleCtp::Assiette(A::BrutPermanent) => si(plein, &|| Ok(brut)),
@@ -4773,6 +4812,10 @@ fn assiettes_ctp(paies: &[&Paie], bar: &BaremeDuMois) -> R<HashMap<CleCtp, Monta
     out.insert(CleCtp::Plafonnee(A::BrutArtisteAlsaceMoselle), plaf(&art_zone, Assiette::BrutPlafonne)?);
     out.insert(CleCtp::Plafonnee(A::BrutTechnicien), plaf(&tech, Assiette::BrutPlafonne)?);
     out.insert(CleCtp::Plafonnee(A::BrutX115Technicien), plaf(&tech, Assiette::BrutX115Plafonne)?);
+    out.insert(CleCtp::Montant(MontantDuBordereau::EcretementCsgRemplacement), {
+        let retires: Vec<Option<Montant>> = paies.iter().map(|p| base_de_la_paie(p, Assiette::CsgRemplacementEcretee)).collect::<R<_>>()?;
+        retires.into_iter().flatten().sum()
+    });
     // Les heures en plus : la reduction salariale (CTP 003) et la deduction patronale (CTP 004, 005), en montant, comme
     // le nominatif les declare (114 et 021, `cotisations`).
     for (cle, id) in [

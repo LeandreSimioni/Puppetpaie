@@ -93,6 +93,7 @@ pub fn ce_qu_est_la_base(pile: &Pile, p: &Paie, r: &Rubrique) -> R<Option<String
         // Les frais que la deduction reintegre y entrent, avant l'abattement (`calcul`, 7.6).
         Assiette::BrutChomage => jusqu_a(&remuneration(frais), t.chomage, ""),
         Assiette::BrutCs => "Le brut que compte la caisse des Congés Spectacles".to_string(),
+        Assiette::CsgRemplacement => format!("L'indemnité d'activité partielle, moins {} %", virgule((Coefficient::UN - pile.abattement_csg) * cent)),
         Assiette::Csg => format!(
             "{} moins {} % pour frais professionnels{}, plus ce que l'employeur paie pour la prévoyance et la santé{}",
             // La CSG d'un apprenti ne porte que sur ce qui depasse son exoneration.
@@ -120,6 +121,7 @@ pub fn ce_qu_est_la_base(pile: &Pile, p: &Paie, r: &Rubrique) -> R<Option<String
         | Assiette::ApprentiNonImposable
         | Assiette::ApprentiSansTaxes
         | Assiette::IjSubrogeesNettes
+        | Assiette::CsgRemplacementEcretee
         | Assiette::IjSubrogeesAssiettePas => return Ok(None),
     };
     Ok((dite != "Le brut").then_some(dite))

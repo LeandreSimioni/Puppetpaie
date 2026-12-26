@@ -498,6 +498,7 @@ lisent au-dessus du type, dans le code.
 | règle des heures supplémentaires d'un salarié payé par ses lignes d'heures : la durée légale, les paliers de la convention ou de la loi | `droit::heures_en_plus::RegleDeLaSemaine` | `droit/src/heures_en_plus.rs` |
 | heures supplémentaires de la semaine d'une carte, telles que le moteur les pose | `engagement::heures_en_plus::DeLaSemaine`, `engagement::heures_en_plus::LigneDeLaSemaine` | `engagement/src/heures_en_plus.rs` |
 | paie de la semaine d'un salarié, telle que le décompte de ses heures supplémentaires la désigne et range ses heures un même jour | `engagement::heures_en_plus::PaieDeLaSemaine`, `engagement::heures_en_plus::Apport` | `engagement/src/heures_en_plus.rs` |
+| règle de l'activité partielle (indemnité, allocation, CSG et CRDS d'une heure chômée) | `ActivitePartielle` | `droit/src/forme_bareme.rs` |
 | jour des lignes d'une carte | `engagement::amplitude::JourDeTravail` | `engagement/src/amplitude.rs` |
 | case d'un jour d'une ligne | `routes::mois::CaseDuJour` | `routes/src/mois.rs` |
 | carte proposée à un autre salarié | `routes::mois::CarteProposee` | `routes/src/mois.rs` |
@@ -1141,7 +1142,7 @@ lisent au-dessus du type, dans le code.
 | régularisation du plafond | `droit::forme_bareme::RegularisationDuPlafond` | `droit/src/forme_bareme.rs` |
 | tranches du plafond | `droit::forme_bareme::TranchesDuPlafond` | `droit/src/forme_bareme.rs` |
 | limite des tranches journalières d'un intermittent | `droit::forme_bareme::LimiteDuPlafondJournalier`, `droit::forme_bareme::PlafondQuiLimite` | `droit/src/forme_bareme.rs` |
-| jours sans rémunération d'une paie | `droit::plafond::JoursSansRemuneration` | `droit/src/plafond.rs` |
+| jours sans rémunération d'une paie, ou réduits par l'activité partielle | `droit::plafond::JoursSansRemuneration` | `droit/src/plafond.rs` |
 | assiettes plafonnées d'une paie | `droit::plafond::AssiettesPlafonnees`, `droit::plafond::Regularisees` | `droit/src/plafond.rs` |
 | bascule de la contribution d'équilibre technique | `droit::plafond::BasculeDeLaCet`, `engagement::calcul::AnneeDeLaPeriode` | `droit/src/plafond.rs`, `engagement/src/calcul.rs` |
 | ce qui précède une paie dans l'année | `droit::plafond::AnneeAnterieure`, `droit::plafond::CumulDeLAssiette`, `droit::plafond::RemunerationsRegularisees`, `droit::plafond::PorteesParLaPaie`, `droit::plafond::Plafonnement` | `droit/src/plafond.rs` |

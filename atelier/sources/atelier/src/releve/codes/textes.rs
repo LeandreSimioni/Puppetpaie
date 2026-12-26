@@ -240,6 +240,10 @@ pub static TEXTES: &[Texte] = &[
             // chomage des intermittents (`bareme.json`).
             Domaine { cle: "alternance", titre: "Le salaire et les exonerations d'un alternant", numeros: &["D6222-26", "D6243-5", "L6325-9", "D6325-15", "D6325-18"] },
             Domaine { cle: "retenues", titre: "Les retenues successives et les fractions saisissables", numeros: &["L3251-3", "R3252-2"] },
+            // L'activite partielle d'un permanent : ses heures, l'indemnite, son minimum (`engagement::activite_partielle`) ; le
+            // salaire minimum du mois, sous lequel sa CSG ne descend pas la paie (`calcul::remplacement`).
+            Domaine { cle: "activite_partielle", titre: "L'activite partielle", numeros: &["L5122-1", "L5122-2", "L5122-4", "L5122-5", "R5122-1", "R5122-11", "R5122-18", "R5122-19", "D5122-13", "D5122-15"] },
+            Domaine { cle: "remuneration_mensuelle_minimale", titre: "La remuneration mensuelle minimale", numeros: &["L3232-1", "L3232-3", "L3232-5"] },
             Domaine { cle: "recouvrement_du_chomage", titre: "L'usage du CDD, et qui recouvre le chomage des intermittents", numeros: &["D1242-1", "L5427-1"] },
         ],
     },

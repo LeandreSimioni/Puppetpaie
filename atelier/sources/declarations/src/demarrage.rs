@@ -239,7 +239,7 @@ pub fn manquants_de_la_fiche(f: droit::cases_des_fiches::FicheAJuger<'_>) -> R<V
     })
 }
 
-/// Une suspension saisie (un imprevu du bloc 65) dont le motif n'est pas remunere, d'un salarie dont un engagement est
+/// Une suspension saisie (un imprevu du bloc 65) dont le salarie n'est pas indemnise, et dont un engagement est
 /// paye au mois : la cle de cet engagement (seul son calcul lit la sante d'une suspension,
 /// `calcul::sante_de_la_suspension`).
 fn une_suspension_non_remuneree(ctx: &Contexte) -> R<Option<droit::natures::AuMois>> {
@@ -247,7 +247,7 @@ fn une_suspension_non_remuneree(ctx: &Contexte) -> R<Option<droit::natures::AuMo
     let Some(imprevus) = de_cote(engagement::imprevus::tous(&ctx.racine))? else { return Ok(None) };
     for imp in imprevus {
         let Some(code) = imp.suspension().map(|s| s.motif) else { continue };
-        if !engagement::imprevus::proprietes_du_motif(code, &imp.salarie().to_string())?.remunere {
+        if !engagement::imprevus::indemnisee(code, &imp.salarie().to_string())? {
             if let Some(cle) = de_cote(engagement::permanents::cle_du_salarie(ctx, imp.salarie()))?.flatten() {
                 return Ok(Some(cle));
             }

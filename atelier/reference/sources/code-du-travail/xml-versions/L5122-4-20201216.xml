@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ARTICLE>
+<META>
+<META_COMMUN>
+<ID>LEGIARTI000042683513</ID>
+<ANCIEN_ID/>
+<ORIGINE>LEGI</ORIGINE>
+<URL>article/LEGI/ARTI/00/00/42/68/35/LEGIARTI000042683513.xml</URL>
+<NATURE>Article</NATURE>
+</META_COMMUN>
+<META_SPEC>
+<META_ARTICLE>
+
+<NUM>L5122-4</NUM>
+
+<ETAT>VIGUEUR</ETAT>
+
+<DATE_DEBUT>2020-12-16</DATE_DEBUT>
+<DATE_FIN>2999-01-01</DATE_FIN>
+
+
+
+<TYPE>AUTONOME</TYPE>
+</META_ARTICLE>
+</META_SPEC>
+</META>
+<CONTEXTE>
+<TEXTE autorite="" cid="LEGITEXT000006072050" date_publi="2999-01-01" date_signature="2999-01-01" ministere="" nature="CODE" nor="" num="" num_parution_jo="">
+<TITRE_TXT c_titre_court="Code du travail" debut="1973-01-03" fin="2999-01-01" id_txt="LEGITEXT000006072050">Code du travail</TITRE_TXT>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006112874">Partie législative  </TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006132343">Cinquième partie : L'emploi</TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006145415">Livre Ier : Les dispositifs en faveur de l'emploi</TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2013-06-17" id="LEGISCTA000006160803">TITRE II : AIDES AU MAINTIEN ET À LA SAUVEGARDE DE L'EMPLOI</TITRE_TM>
+<TITRE_TM debut="2013-06-17" fin="2999-01-01" id="LEGISCTA000027565974">Titre II : Maintien et sauvegarde de l'emploi</TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2013-06-17" id="LEGISCTA000006178128">Chapitre II : Aides aux salariés en chômage partiel</TITRE_TM>
+<TITRE_TM debut="2013-06-17" fin="2999-01-01" id="LEGISCTA000027565896">Chapitre II : Aide aux salariés placés en activité partielle</TITRE_TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TEXTE>
+</CONTEXTE>
+
+<VERSIONS>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2008-05-01" etat="MODIFIE" fin="2013-06-17" id="LEGIARTI000006903473" num="L5122-4" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2013-06-17" etat="MODIFIE" fin="2020-12-16" id="LEGIARTI000027565892" num="L5122-4" origine="LEGI"/>
+</VERSION>
+<VERSION etat="VIGUEUR">
+<LIEN_ART debut="2020-12-16" etat="VIGUEUR" fin="2999-01-01" id="LEGIARTI000042683513" num="L5122-4" origine="LEGI"/>
+</VERSION>
+</VERSIONS>
+<NOTA>
+<CONTENU>
+<p>Conformément au VII de l'article 8 de la loi n° 2020-1576 du 14 décembre 2020, les présentes dispositions s'appliquent aux avantages dus à compter du 1er janvier 2021.</p>
+</CONTENU>
+</NOTA>
+<BLOC_TEXTUEL>
+<CONTENU>
+<p>L'indemnité légale d'activité partielle est un revenu de remplacement au sens de l'article L. 136-1-2 du code de la sécurité sociale et est assujettie à la contribution mentionnée à l'article L. 136-1 du même code dans les conditions définies au 1° du II de l'article L. 136-8 dudit code. Le régime fiscal applicable aux contributions mentionnées à l'article L. 5422-10 du présent code est applicable à l'indemnité versée au salarié. </p>
+<p>Cette indemnité est cessible et saisissable dans les mêmes conditions et limites que les salaires.</p>
+<br/>
+<br/>
+</CONTENU>
+</BLOC_TEXTUEL>
+<LIENS>
+<LIEN cidtexte="JORFTEXT000000465978" datesignatexte="2007-03-12" id="JORFTEXT000000465978" naturetexte="ORDONNANCE" nortexte="SOCX0700017R" num="" numtexte="2007-329" sens="source" typelien="CODIFICATION">Ordonnance n°2007-329 du 12 mars 2007</LIEN>
+
+<LIEN cidtexte="JORFTEXT000042665307" datesignatexte="2020-12-14" id="LEGIARTI000044626593" naturetexte="LOI" nortexte="ECOX2023815L" num="8" numtexte="2020-1576" sens="cible" typelien="MODIFIE">LOI n°2020-1576 du 14 décembre 2020 - art. 8 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000037074877" naturetexte="CODE" nortexte="" num="L137-10" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L137-10 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000042174619" naturetexte="CODE" nortexte="" num="L351-3" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L351-3 (M)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000042683528" naturetexte="CODE" nortexte="" num="L1233-72" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. L1233-72 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006901179" naturetexte="CODE" nortexte="" num="L1237-5" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. L1237-5 (VD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006648992" naturetexte="CODE" nortexte="" num="L352-3" numtexte="" sens="cible" typelien="CONCORDE">Code du travail - art. L352-3 (AbD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006903832" naturetexte="CODE" nortexte="" num="L5422-10" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L5422-10 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGITEXT000006072050" naturetexte="CODE" nortexte="" num="" numtexte="" sens="source" typelien="CONCORDANCE">Code du travail L352-3 alinéa 4 phrase 1</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006740231" naturetexte="CODE" nortexte="" num="L136-1" numtexte="" sens="source" typelien="CITATION">Code de la sécurité sociale. - art. L136-1</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000042683588" naturetexte="CODE" nortexte="" num="L136-1-2" numtexte="" sens="source" typelien="CITATION">Code de la sécurité sociale. - art. L136-1-2 (M)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006740333" naturetexte="CODE" nortexte="" num="L136-8" numtexte="" sens="source" typelien="CITATION">Code de la sécurité sociale. - art. L136-8 (V)</LIEN>
+</LIENS>
+</ARTICLE>

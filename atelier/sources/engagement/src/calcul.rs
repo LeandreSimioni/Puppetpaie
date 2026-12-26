@@ -1350,6 +1350,7 @@ fn remunerations(ctx: &Contexte, eng: &Engagement, lb: &[LigneBrut]) -> R<Vec<Re
                 prime_declaree: b.dsn_bloc52.is_some(),
                 en_nature: r.nature == droit::catalogue::NatureDeRubrique::AvantageNature,
                 revenu_hors_du_brut: !b.soumis && r.hors_assiette()? == HorsAssiette::Revenu,
+                revenu_de_remplacement: b.code == crate::activite_partielle::INDEMNITE,
                 gratification: droit::catalogue::RubriqueDuMois::dans_la_franchise(&b.code),
                 ij_subrogees: match droit::catalogue::RubriqueDuMois::IjssNettes.nomme(&b.code) {
                     true => Some(l.assiette_pas().ok_or_else(|| socle::fichiers::absent("assiette_pas"))?),

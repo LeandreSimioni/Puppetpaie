@@ -707,6 +707,14 @@ transcription, `code-du-travail-numerique-L2254-1-20261226.txt` (l'article seul)
 **Où le moteur s'en sert** : `logiciel/donnees/minima-conventionnels.json`, `deplacement.quand` des conventions 3090 et
 1285 (« même si votre contrat n'en parle pas »), que la route `relecture-des-contrats` dit sous chaque contrat.
 
+## L'activité partielle, et le salaire minimum du mois : L5122-1 à L5122-5, R5122-1 à R5122-19, D5122-13, D5122-15, L3232-1 à L3232-5 (relevé LEGI du 26/12/2026, #1059)
+
+L'indemnité d'une heure chômée (R5122-18, D5122-13 pour l'allocation que l'État rend, L5122-5 et D5122-15 pour le temps partiel et
+l'alternance), les heures qu'elle paie (R5122-11, R5122-19), son régime social (L5122-4). Le moteur s'en sert dans `bareme.json`
+(`activite_partielle`), `engagement::activite_partielle` et `engagement::imprevus` ; L3232-1, L3232-3 et L3232-5 disent le
+salaire minimum du mois sous lequel sa CSG ne fait pas descendre la paie (`calcul::remplacement`). Les fiches des organismes
+sont dans `../activite-partielle/`.
+
 ## Empreintes
 
 Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
@@ -754,6 +762,8 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `xml/D1237-2-1.xml` : `c940e7ccc13f28388837e7bafb6e78cf04d34dd9b498529f1f37b97dbb5889e1`
 - `xml/D1237-2.xml` : `83c6e92d6c017aae34cb9d09848675c182542bd025dbc283143a7bec3f85a0e5`
 - `xml/D3142-1-1.xml` : `83055eb00f86533621a35273d8cafbbf1d59cac58941021f2c6d41100c2a6a34`
+- `xml/D5122-13.xml` : `0e7309d7b03fdca91750d5aba5f38309de69e5376c03bbbf39d1fdd3e2febb99`
+- `xml/D5122-15.xml` : `66f47b647dd9da7eb637049c658348b9f6313f8657a94c955a8d596851ca27ad`
 - `xml/D6331-72.xml` : `f8ddebe1e506509232b2a4558dbfdb3a4fa51856bec8f357c8d0b17b93f474ca`
 - `xml/D7121-28.xml` : `d5c7303f26f88474e00e9da8d32c5dd4be1af6d6a8a4327b4e30e2114e31f646`
 - `xml/D7121-38.xml` : `565890c431b55e0553e551786da151f6097b026bb64efb28bba77bd094d86667`
@@ -913,6 +923,9 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `xml/L3142-33.xml` : `91c518f524a8f3001fe45293a2cbac63583270928bb4514628698fb5fa94e4db`
 - `xml/L3142-34.xml` : `ceba7c5590b7664d02459534b9a12044d0e9b607bb416eac749bfb75bde74fcf`
 - `xml/L3221-3.xml` : `d9134aef865f784f0f1a83d564f69dd3c16c71a40cdfede55bb190fe0fcebcd4`
+- `xml/L3232-1.xml` : `7aa035b319492c3e4b1fefc7102eb6d923f3de2a8bb17da9e3881f10d4e7d7e8`
+- `xml/L3232-3.xml` : `a03d014d2fd9c26788b1607cfa01b2cfe18e8cd21741e9e6a98b376c049d781a`
+- `xml/L3232-5.xml` : `163c53aca69648459659e0716ca9e65e5c12cde5a831295aa3912bee7ee31e10`
 - `xml/L3242-1.xml` : `2cd5f3961164d8360e43672dd5a2fae04fb5b0356207519400732ff1c7a58cbe`
 - `xml/L3242-2.xml` : `38b82932c348b9e38aa3a241fdfcda7e584507d6ecd5f1d71aaa9f898c045e5c`
 - `xml/L3242-3.xml` : `06e7d06c49fa8b612dddd3744a10968754caffcceb52c357f243d54f711409cf`
@@ -928,6 +941,10 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `xml/L3261-3.xml` : `1ca100ab2556dfbbd2ab016c3f2048da6be60c903f5d958070d5269da356b051`
 - `xml/L3261-4.xml` : `d4885f2eb28030763c0436902e668b32e3c12816eccbaeeb8ac44526020ba10b`
 - `xml/L3261-5.xml` : `3012d48206c2b0a39f128a40826277293687a594bc43efd86911a0797cc58324`
+- `xml/L5122-1.xml` : `af711c33a0aa7f8d84454d62d4393b5514b254ca809f7df08c08e811c71b26a4`
+- `xml/L5122-2.xml` : `625e0b522907fa33119c1508c3a04c44ad33596e719a1366e0da00255ac18fcf`
+- `xml/L5122-4.xml` : `6409c51da5dc324e075453baa46c43bf28cf666f0bfbdf9072a2479435a9c63f`
+- `xml/L5122-5.xml` : `77f2dcced22365ca4a42e4c9c4421190669842f6e1a2d271dc61107aa253a462`
 - `xml/L5422-14.xml` : `edfb4a0c63b1eedd5106c95eccc63b38aaa2288d3c6616708ed8534b22d20600`
 - `xml/L5422-20.xml` : `6b627e69c2f72b2fa0a557bc2e63ba3a48891447fd13d22b0f7329740ac8de25`
 - `xml/L5422-9.xml` : `35fc995ba54066bbbfa39598105923bdd7ad51d999bcd1d70648eea2618452bd`
@@ -983,6 +1000,10 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `xml/R3261-7.xml` : `891ef3de66c03c02d8c7090e8e47532bcd582bfb5b2eccbbdfa2f8587a609d05`
 - `xml/R3261-8.xml` : `9162b6cb52f07ca2fa962ce94577d11ff392325cc47443817959779b00f31cc3`
 - `xml/R3261-9.xml` : `b72569acc291195e2d0fd76191743a26d297b1f5548d4180b2ed9cc9599f017c`
+- `xml/R5122-1.xml` : `f210f286ba85c6c1a53d47118b407087aa4a63bebb9739d7687cfb7a734851be`
+- `xml/R5122-11.xml` : `f2ad5a07720f8236275397adaade7f89bdc89704b426d3d4bf009f6145acc69e`
+- `xml/R5122-18.xml` : `2f75f9ebec2ec0517a02b621b22941ffea6e9103e92a6bde0cea542fdab316d9`
+- `xml/R5122-19.xml` : `df2aefd686299bf50f09a6d3d283182b7f60da4ca4cc4e0a7ae67031799b776b`
 - `xml-anterieur/L1226-1.xml` : `c0e959addc9a726cb1d258ec5bc19c56c96a4b8310e20faa36b429a320152b4d`
 - `xml-anterieur/L1237-5.xml` : `efb64290f25a78f5faa9f4ee403d599647073c1183acbedf7b65e6ba00f86752`
 - `xml-anterieur/L1237-9.xml` : `b3f7236feb33793bed3c0197499ab02e794970cd2bd0419003a8178a45e40422`
@@ -1007,6 +1028,8 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `xml-versions/D1237-2-1-20090101.xml` : `c940e7ccc13f28388837e7bafb6e78cf04d34dd9b498529f1f37b97dbb5889e1`
 - `xml-versions/D1237-2-20080501.xml` : `83c6e92d6c017aae34cb9d09848675c182542bd025dbc283143a7bec3f85a0e5`
 - `xml-versions/D3142-1-1-20201010.xml` : `83055eb00f86533621a35273d8cafbbf1d59cac58941021f2c6d41100c2a6a34`
+- `xml-versions/D5122-13-20260131.xml` : `0e7309d7b03fdca91750d5aba5f38309de69e5376c03bbbf39d1fdd3e2febb99`
+- `xml-versions/D5122-15-20220101.xml` : `66f47b647dd9da7eb637049c658348b9f6313f8657a94c955a8d596851ca27ad`
 - `xml-versions/D6331-72-20220101.xml` : `f8ddebe1e506509232b2a4558dbfdb3a4fa51856bec8f357c8d0b17b93f474ca`
 - `xml-versions/D7121-28-20170101.xml` : `d5c7303f26f88474e00e9da8d32c5dd4be1af6d6a8a4327b4e30e2114e31f646`
 - `xml-versions/D7121-38-20080501.xml` : `565890c431b55e0553e551786da151f6097b026bb64efb28bba77bd094d86667`
@@ -1171,6 +1194,9 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `xml-versions/L3142-33-20160810.xml` : `91c518f524a8f3001fe45293a2cbac63583270928bb4514628698fb5fa94e4db`
 - `xml-versions/L3142-34-20160810.xml` : `ceba7c5590b7664d02459534b9a12044d0e9b607bb416eac749bfb75bde74fcf`
 - `xml-versions/L3221-3-20080501.xml` : `d9134aef865f784f0f1a83d564f69dd3c16c71a40cdfede55bb190fe0fcebcd4`
+- `xml-versions/L3232-1-20080501.xml` : `7aa035b319492c3e4b1fefc7102eb6d923f3de2a8bb17da9e3881f10d4e7d7e8`
+- `xml-versions/L3232-3-20080501.xml` : `a03d014d2fd9c26788b1607cfa01b2cfe18e8cd21741e9e6a98b376c049d781a`
+- `xml-versions/L3232-5-20130617.xml` : `163c53aca69648459659e0716ca9e65e5c12cde5a831295aa3912bee7ee31e10`
 - `xml-versions/L3242-1-20080501.xml` : `2cd5f3961164d8360e43672dd5a2fae04fb5b0356207519400732ff1c7a58cbe`
 - `xml-versions/L3242-2-20080501.xml` : `38b82932c348b9e38aa3a241fdfcda7e584507d6ecd5f1d71aaa9f898c045e5c`
 - `xml-versions/L3242-3-20080501.xml` : `06e7d06c49fa8b612dddd3744a10968754caffcceb52c357f243d54f711409cf`
@@ -1186,6 +1212,10 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `xml-versions/L3261-3-20200101.xml` : `1ca100ab2556dfbbd2ab016c3f2048da6be60c903f5d958070d5269da356b051`
 - `xml-versions/L3261-4-20200101.xml` : `d4885f2eb28030763c0436902e668b32e3c12816eccbaeeb8ac44526020ba10b`
 - `xml-versions/L3261-5-20200101.xml` : `3012d48206c2b0a39f128a40826277293687a594bc43efd86911a0797cc58324`
+- `xml-versions/L5122-1-20230101.xml` : `af711c33a0aa7f8d84454d62d4393b5514b254ca809f7df08c08e811c71b26a4`
+- `xml-versions/L5122-2-20130617.xml` : `625e0b522907fa33119c1508c3a04c44ad33596e719a1366e0da00255ac18fcf`
+- `xml-versions/L5122-4-20201216.xml` : `6409c51da5dc324e075453baa46c43bf28cf666f0bfbdf9072a2479435a9c63f`
+- `xml-versions/L5122-5-20220101.xml` : `77f2dcced22365ca4a42e4c9c4421190669842f6e1a2d271dc61107aa253a462`
 - `xml-versions/L5422-14-20190101.xml` : `edfb4a0c63b1eedd5106c95eccc63b38aaa2288d3c6616708ed8534b22d20600`
 - `xml-versions/L5422-20-20190101.xml` : `6b627e69c2f72b2fa0a557bc2e63ba3a48891447fd13d22b0f7329740ac8de25`
 - `xml-versions/L5422-9-20190823.xml` : `35fc995ba54066bbbfa39598105923bdd7ad51d999bcd1d70648eea2618452bd`
@@ -1245,3 +1275,7 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `xml-versions/R3261-7-20090101.xml` : `891ef3de66c03c02d8c7090e8e47532bcd582bfb5b2eccbbdfa2f8587a609d05`
 - `xml-versions/R3261-8-20090101.xml` : `9162b6cb52f07ca2fa962ce94577d11ff392325cc47443817959779b00f31cc3`
 - `xml-versions/R3261-9-20090101.xml` : `b72569acc291195e2d0fd76191743a26d297b1f5548d4180b2ed9cc9599f017c`
+- `xml-versions/R5122-1-20130701.xml` : `f210f286ba85c6c1a53d47118b407087aa4a63bebb9739d7687cfb7a734851be`
+- `xml-versions/R5122-11-20201101.xml` : `f2ad5a07720f8236275397adaade7f89bdc89704b426d3d4bf009f6145acc69e`
+- `xml-versions/R5122-18-20230101.xml` : `2f75f9ebec2ec0517a02b621b22941ffea6e9103e92a6bde0cea542fdab316d9`
+- `xml-versions/R5122-19-20220227.xml` : `df2aefd686299bf50f09a6d3d283182b7f60da4ca4cc4e0a7ae67031799b776b`

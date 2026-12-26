@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ARTICLE>
+<META>
+<META_COMMUN>
+<ID>LEGIARTI000053419237</ID>
+<ANCIEN_ID/>
+<ORIGINE>LEGI</ORIGINE>
+<URL>article/LEGI/ARTI/00/00/53/41/92/LEGIARTI000053419237.xml</URL>
+<NATURE>Article</NATURE>
+</META_COMMUN>
+<META_SPEC>
+<META_ARTICLE>
+
+<NUM>D5122-13</NUM>
+
+<ETAT>VIGUEUR</ETAT>
+
+<DATE_DEBUT>2026-01-31</DATE_DEBUT>
+<DATE_FIN>2999-01-01</DATE_FIN>
+
+
+
+<TYPE>AUTONOME</TYPE>
+</META_ARTICLE>
+</META_SPEC>
+</META>
+<CONTEXTE>
+<TEXTE autorite="" cid="LEGITEXT000006072050" date_publi="2999-01-01" date_signature="2999-01-01" ministere="" nature="CODE" nor="" num="" num_parution_jo="">
+<TITRE_TXT c_titre_court="Code du travail" debut="1973-01-03" fin="2999-01-01" id_txt="LEGITEXT000006072050">Code du travail</TITRE_TXT>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000018464861">Partie réglementaire  </TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000018527320">Cinquième partie : L'emploi </TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000018527318">Livre Ier : Les dispositifs en faveur de l'emploi </TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000018527249">Titre II : Aides au maintien et à la sauvegarde de l'emploi </TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2013-07-01" id="LEGISCTA000018527180">Chapitre II : Aides aux salariés en chômage partiel</TITRE_TM>
+<TITRE_TM debut="2013-07-01" fin="2999-01-01" id="LEGISCTA000027628846">Chapitre II : Aide aux salariés placés en activité partielle</TITRE_TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TEXTE>
+</CONTEXTE>
+
+<VERSIONS>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2008-05-01" etat="MODIFIE" fin="2009-02-01" id="LEGIARTI000018527148" num="D5122-13" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2009-02-01" etat="MODIFIE" fin="2012-03-01" id="LEGIARTI000020190853" num="D5122-13" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2012-03-01" etat="MODIFIE" fin="2013-07-01" id="LEGIARTI000025416947" num="D5122-13" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2013-07-01" etat="MODIFIE" fin="2020-03-26" id="LEGIARTI000027629078" num="D5122-13" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2020-03-26" etat="MODIFIE" fin="2021-01-01" id="LEGIARTI000041757491" num="D5122-13" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2021-01-01" etat="MODIFIE" fin="2021-02-01" id="LEGIARTI000042979946" num="D5122-13" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2021-02-01" etat="MODIFIE" fin="2021-10-01" id="LEGIARTI000042486214" num="D5122-13" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2021-10-01" etat="MODIFIE" fin="2021-12-31" id="LEGIARTI000044133156" num="D5122-13" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2021-12-31" etat="MODIFIE" fin="2022-01-01" id="LEGIARTI000044877405" num="D5122-13" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2022-01-01" etat="MODIFIE" fin="2022-05-01" id="LEGIARTI000044954221" num="D5122-13" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2022-05-01" etat="MODIFIE" fin="2022-07-31" id="LEGIARTI000045658297" num="D5122-13" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2022-07-31" etat="MODIFIE" fin="2022-12-25" id="LEGIARTI000046121617" num="D5122-13" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2022-12-25" etat="MODIFIE" fin="2023-04-30" id="LEGIARTI000046813768" num="D5122-13" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2023-04-30" etat="MODIFIE" fin="2023-12-30" id="LEGIARTI000047513726" num="D5122-13" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2023-12-30" etat="MODIFIE" fin="2024-12-06" id="LEGIARTI000048723703" num="D5122-13" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2024-12-06" etat="MODIFIE" fin="2026-01-31" id="LEGIARTI000050742823" num="D5122-13" origine="LEGI"/>
+</VERSION>
+<VERSION etat="VIGUEUR">
+<LIEN_ART debut="2026-01-31" etat="VIGUEUR" fin="2999-01-01" id="LEGIARTI000053419237" num="D5122-13" origine="LEGI"/>
+</VERSION>
+</VERSIONS>
+<NOTA>
+<CONTENU>
+<p>Conformément à l’article 3 du décret n° 2026-35 du 29 janvier 2026, ces dispositions, dans leur rédaction issue de l'article 1er du décret précité, s'appliquent aux demandes d'indemnisation adressées à l'autorité administrative au titre des heures chômées par les salariés à compter du 1<sup>er</sup> janvier 2026.</p>
+</CONTENU>
+</NOTA>
+<BLOC_TEXTUEL>
+<CONTENU>
+<p>Le taux horaire de l'allocation d'activité partielle est égal pour chaque salarié concerné à 36 % de la rémunération horaire brute telle que calculée à l'article R. 5122-12, limitée à 4,5 fois le taux horaire du salaire minimum interprofessionnel de croissance.</p>
+<p>Ce taux horaire ne peut être inférieur à 8,57 euros. Ce minimum n'est pas applicable lorsque leur rémunération est inférieure au salaire minimum interprofessionnel de croissance, aux salariés en contrat d'apprentissage ou de professionnalisation, aux journalistes pigistes en collaboration régulière entrant dans le champ d'application de l'article L. 7112-1 et aux salariés mentionnés au titre Ier du livre III de la septième partie du présent code.</p>
+<br/>
+</CONTENU>
+</BLOC_TEXTUEL>
+<LIENS>
+<LIEN cidtexte="JORFTEXT000020439722" datesignatexte="2009-03-25" id="LEGIARTI000020443195" naturetexte="DECRET" nortexte="ECED0901025D" num="2" numtexte="2009-324" sens="cible" typelien="CITATION">Décret n°2009-324 du 25 mars 2009 - art. 2 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000025467960" datesignatexte="2012-03-09" id="LEGIARTI000025469165" naturetexte="DECRET" nortexte="ETSD1205432D" num="8" numtexte="2012-341" sens="cible" typelien="CITATION">Décret n°2012-341
+ du 9 mars 2012 - art. 8 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000041804453" datesignatexte="2020-04-16" id="LEGIARTI000041852106" naturetexte="DECRET" nortexte="MTRD2009118D" num="1" numtexte="2020-435" sens="cible" typelien="CITATION">Décret n°2020-435 du 16 avril 2020 - art. 1 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000041849829" datesignatexte="2020-05-05" id="LEGIARTI000041851346" naturetexte="DECRET" nortexte="MTRD2010597D" num="1" numtexte="2020-522" sens="cible" typelien="CITATION">Décret n°2020-522 du 5 mai 2020 - art. 1</LIEN>
+<LIEN cidtexte="JORFTEXT000042056541" datesignatexte="2020-06-29" id="LEGIARTI000043565147" naturetexte="DECRET" nortexte="MTRD2016242D" num="1" numtexte="2020-810" sens="cible" typelien="CITATION">Décret n°2020-810 du 29 juin 2020 - art. 1 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000042840355" datesignatexte="2020-12-30" id="LEGIARTI000042970788" naturetexte="DECRET" nortexte="MTRD2036794D" num="2" numtexte="2020-1786" sens="cible" typelien="CITATION">Décret n°2020-1786 du 30 décembre 2020 - art. 2 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000042840355" datesignatexte="2020-12-30" id="LEGIARTI000043565177" naturetexte="DECRET" nortexte="MTRD2036794D" num="7" numtexte="2020-1786" sens="cible" typelien="CITATION">Décret n°2020-1786 du 30 décembre 2020 - art. 7 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000042840355" datesignatexte="2020-12-30" id="LEGIARTI000045248397" naturetexte="DECRET" nortexte="MTRD2036794D" num="8" numtexte="2020-1786" sens="cible" typelien="CITATION">Décret n°2020-1786 du 30 décembre 2020 - art. 8 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000043547064" datesignatexte="2021-05-28" id="LEGIARTI000043559689" naturetexte="DECRET" nortexte="MTRD2115550D" num="4" numtexte="2021-674" sens="cible" typelien="CITATION">Décret n°2021-674 du 28 mai 2021 - art. 4</LIEN>
+<LIEN cidtexte="JORFTEXT000049180393" datesignatexte="2024-02-21" id="LEGITEXT000049181185" naturetexte="DECRET" nortexte="TSSD2334586D" num="" numtexte="2024-125" sens="cible" typelien="CITATION">Décret n°2024-125 du 21 février 2024 (V)</LIEN>
+
+<LIEN cidtexte="JORFTEXT000051357590" datesignatexte="2025-03-20" id="LEGITEXT000051358310" naturetexte="DECRET" nortexte="TSSD2500916D" num="" numtexte="2025-254" sens="cible" typelien="CITATION">Décret n°2025-254 du 20 mars 2025 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000053416955" datesignatexte="2026-01-29" id="LEGITEXT000053418094" naturetexte="DECRET" nortexte="TRSD2536339D" num="" numtexte="2026-35" sens="cible" typelien="CITATION">Décret n°2026-35 du 29 janvier 2026 (V)</LIEN>
+
+<LIEN cidtexte="JORFTEXT000053416955" datesignatexte="2026-01-29" id="LEGIARTI000053418103" naturetexte="DECRET" nortexte="TRSD2536339D" num="1" numtexte="2026-35" sens="cible" typelien="MODIFIE">Décret n°2026-35 du 29 janvier 2026 - art. 1</LIEN>
+<LIEN cidtexte="JORFTEXT000054683092" datesignatexte="2026-08-14" id="LEGIARTI000054870692" naturetexte="DECRET" nortexte="TRSD2621987D" num="2" numtexte="2026-776" sens="cible" typelien="CITATION">Décret n°2026-776 du 14 août 2026 - art. 2 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000055020072" datesignatexte="2026-10-27" id="LEGIARTI000055021248" naturetexte="DECRET" nortexte="TRSD2627962D" num="2" numtexte="2026-995" sens="cible" typelien="CITATION">Décret n°2026-995 du 27 octobre 2026 - art. 2 (V)</LIEN>
+
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000018517324" naturetexte="CODE" nortexte="" num="D351-3" numtexte="" sens="source" typelien="CONCORDANCE">Code du travail - art. D351-3 (Ab)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000044946857" naturetexte="CODE" nortexte="" num="D5122-15" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. D5122-15 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000053437844" naturetexte="CODE" nortexte="" num="D5522-87" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. D5522-87 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006904515" naturetexte="CODE" nortexte="" num="L7112-1" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L7112-1</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000018494224" naturetexte="CODE" nortexte="" num="R5122-12" numtexte="" sens="source" typelien="CITATION">Code du travail - art. R5122-12</LIEN>
+
+</LIENS>
+</ARTICLE>

@@ -1510,6 +1510,51 @@ pub(crate) fn lignes_du_mois(
     // (`periodes::engagements_des_periodes`).
     let mois_paye = crate::periodes::TermesDUnePeriode { periode: presence, salaire, quotite, part: part.clone(), heures_par_jour };
     let mut lignes = vec![mois_paye.ligne_du_mois()];
+    // Le temps partiel comme la DSN le declare (`Engagement::modalite_temps_travail`) : une duree du contrat inferieure a
+    // la plus courte de la duree legale et de la quotite de reference (C. trav. L3123-1).
+    let legale = duree_legale(&nat)?;
+    let reference = temps_plein(ctx, e, &nat)?;
+    // Ce que la carte dit du temps de travail vaut des termes de la saisie ; ceux d'avant un avenant se lisent a leur duree.
+    let partiel = |t: &crate::periodes::TermesDUnePeriode| match e.modalite_temps_travail {
+        Some(m) if avenant.is_none_or(|a| t.periode.debut() >= a) => m == droit::natures::ModaliteDuTempsDeTravail::TempsPartiel,
+        _ => t.quotite < reference,
+    };
+    // --- la prime d'anciennete de l'annexe I de la 3090, d'un mois entier : l'heure chomee et le mois la lisent
+    let mut fiche = crate::fiche_du_salarie(ctx, salarie_de(e)?)?.champs;
+    let cle = salarie.clone();
+    // Les annees de presence que les suspensions laissent (L1225-54 : `imprevus::anciennete_depuis`).
+    let mut sur_l_anciennete = Vec::new();
+    // L'anciennete dite, ou l'embauche que ce contrat est (`calcul::DebutDeLAnciennete`) ; ni l'une ni l'autre, la prime
+    // qui la lit refuse en nommant la case (`clauses::prime_anciennete`).
+    let depuis = match crate::calcul::DebutDeLAnciennete::de(&fiche, debut_saisi, compagnie.premier_engagement(&cle))? {
+        crate::calcul::DebutDeLAnciennete::Dite(j) | crate::calcul::DebutDeLAnciennete::Embauche(j) => Some(j),
+        crate::calcul::DebutDeLAnciennete::NonDite => None,
+    };
+    if let Some(depuis) = depuis {
+        let (retenu, dit) = crate::imprevus::anciennete_depuis(compagnie, &cle, &depuis, &fin_mois)?;
+        fiche.date_anciennete = Some(retenu);
+        if retenu != depuis {
+            sur_l_anciennete = dit;
+        }
+    }
+    let ent = &ctx.entreprise;
+    let jauge = |cle: &droit::minima::ParLaGrille| ent.metier.ouvrir(&(*cle, *au)).jauge_annexe_1.dite().copied();
+    // L'emploi que l'engagement resout (`emploi_de_la_carte`), une fois : la prime et le solde de tout compte le lisent.
+    let emploi = crate::emploi_de_la_carte(ctx, e, &crate::salarie_nomme(ctx, e.salarie.as_ref()))?;
+    // Le salaire conventionnel de la prime : celui de la grille des minima qui lie la compagnie ce mois-la.
+    let minima = droit::minima::table()?;
+    let grille = || match ent.idcc.dite() {
+        Some(idcc) => Ok(crate::minima::grille_du_mois(ctx, &minima, idcc, ent.organisation_patronale.dite(), mois)?.map(|(grille, _, _, _)| grille)),
+        None => Ok(None),
+    };
+    let pa = clauses::prime_anciennete(ent.idcc.dite(), ent.annexe_convention.dite().copied(), &fiche, &crate::solde::dit_par(&ctx.lu, e, &emploi)?, &fin_mois, jauge, grille)?;
+    // Le salaire conventionnel est celui d'un temps plein : L3123-5, la remuneration d'un temps partiel « est
+    // proportionnelle a celle du salarie qui [...] occupe a temps complet un emploi equivalent »
+    // (`atelier/reference/sources/code-du-travail/xml/L3123-5.xml`).
+    let prime_du_mois = |t: &crate::periodes::TermesDUnePeriode| match &pa {
+        Some(clauses::Prime { base: Some(base), pourcentage, .. }) => base.prorata(t.quotite, legale).au_centime().fois_taux(*pourcentage).au_centime(),
+        _ => Montant::ZERO,
+    };
     // Chaque periode, telle que ses absences se mesurent.
     let mois_des_periodes: Vec<crate::imprevus::MoisDuContrat> = termes
         .iter()
@@ -1520,6 +1565,13 @@ pub(crate) fn lignes_du_mois(
             heures_par_jour: t.heures_par_jour,
             jours_payes: t.part.jours,
             horaire: &horaire,
+            heure: crate::activite_partielle::TermesDeLHeure {
+                salaire: t.salaire + prime_du_mois(t).pour_une_unite(),
+                quotite: t.quotite,
+                reference,
+                partiel: partiel(t),
+                alternance: e.en_alternance_le(&nat, &t.periode.debut()),
+            },
             une_periode: en_periodes,
         })
         .collect();
@@ -1599,17 +1651,19 @@ pub(crate) fn lignes_du_mois(
     // --- les imprevus : un arret de travail, une suspension, saisis une fois sur le salarie (`imprevus`)
     let mut absents = Jours::ZERO;
     let mut sans_remuneration = std::collections::BTreeSet::new();
+    let mut reduits = std::collections::BTreeMap::new();
     for m in &mois_des_periodes {
-        let (l, a, siens, sans) = crate::imprevus::lignes_du_mois(ctx, compagnie, e, mois, m, &mois_des_periodes, au)?;
-        datees.extend(l.into_iter().map(|l| (m.presence, l)));
+        let x = crate::imprevus::lignes_du_mois(ctx, compagnie, e, mois, m, &mois_des_periodes, au)?;
+        datees.extend(x.lignes.into_iter().map(|l| (m.presence, l)));
         // Un avis de l'arret entier se dit une fois, meme quand l'arret traverse deux periodes.
-        for x in a {
-            if !en_periodes || !avert.contains(&x) {
-                avert.push(x);
+        for a in x.avis {
+            if !en_periodes || !avert.contains(&a) {
+                avert.push(a);
             }
         }
-        absents += siens;
-        sans_remuneration.extend(sans);
+        absents += x.absents;
+        sans_remuneration.extend(x.sans_remuneration);
+        reduits.extend(x.reduits);
     }
     let mut des_periodes: Vec<(Periode, LignePaie)> = Vec::new();
     let mut ranger = |datees: Vec<(Periode, LignePaie)>, lignes: &mut Vec<LignePaie>| match en_periodes {
@@ -1650,63 +1704,23 @@ pub(crate) fn lignes_du_mois(
     }
 
     // --- les heures supplementaires d'un temps plein, complementaires d'un temps partiel
-    // Le temps partiel comme la DSN le declare (`Engagement::modalite_temps_travail`) : une duree du contrat inferieure a
-    // la plus courte de la duree legale et de la quotite de reference (C. trav. L3123-1).
-    let legale = duree_legale(&nat)?;
-    let reference = temps_plein(ctx, e, &nat)?;
-    // Ce que la carte dit du temps de travail vaut des termes de la saisie ; ceux d'avant un avenant se lisent a leur duree.
-    let partiel = |t: &crate::periodes::TermesDUnePeriode| match e.modalite_temps_travail {
-        Some(m) if avenant.is_none_or(|a| t.periode.debut() >= a) => m == droit::natures::ModaliteDuTempsDeTravail::TempsPartiel,
-        _ => t.quotite < reference,
-    };
     let (l, a) = crate::heures_en_plus::lignes(ctx, compagnie, au, e, mois, &termes, &partiel)?;
     ranger(l, &mut lignes);
     avert.extend(a);
 
-    // --- la prime d'anciennete de l'annexe I de la 3090
-    let mut fiche = crate::fiche_du_salarie(ctx, salarie_de(e)?)?.champs;
-    let cle = salarie.clone();
-    // Les annees de presence que les suspensions laissent (L1225-54 : `imprevus::anciennete_depuis`).
-    let mut sur_l_anciennete = Vec::new();
-    // L'anciennete dite, ou l'embauche que ce contrat est (`calcul::DebutDeLAnciennete`) ; ni l'une ni l'autre, la prime
-    // qui la lit refuse en nommant la case (`clauses::prime_anciennete`).
-    let depuis = match crate::calcul::DebutDeLAnciennete::de(&fiche, debut_saisi, compagnie.premier_engagement(&cle))? {
-        crate::calcul::DebutDeLAnciennete::Dite(j) | crate::calcul::DebutDeLAnciennete::Embauche(j) => Some(j),
-        crate::calcul::DebutDeLAnciennete::NonDite => None,
-    };
-    if let Some(depuis) = depuis {
-        let (retenu, dit) = crate::imprevus::anciennete_depuis(compagnie, &cle, &depuis, &fin_mois)?;
-        fiche.date_anciennete = Some(retenu);
-        if retenu != depuis {
-            sur_l_anciennete = dit;
-        }
-    }
-    let ent = &ctx.entreprise;
-    let jauge = |cle: &droit::minima::ParLaGrille| ent.metier.ouvrir(&(*cle, *au)).jauge_annexe_1.dite().copied();
-    // L'emploi que l'engagement resout (`emploi_de_la_carte`), une fois : la prime et le solde de tout compte le lisent.
-    let emploi = crate::emploi_de_la_carte(ctx, e, &crate::salarie_nomme(ctx, e.salarie.as_ref()))?;
-    // Le salaire conventionnel de la prime : celui de la grille des minima qui lie la compagnie ce mois-la.
-    let minima = droit::minima::table()?;
-    let grille = || match ent.idcc.dite() {
-        Some(idcc) => Ok(crate::minima::grille_du_mois(ctx, &minima, idcc, ent.organisation_patronale.dite(), mois)?.map(|(grille, _, _, _)| grille)),
-        None => Ok(None),
-    };
-    let pa = clauses::prime_anciennete(ent.idcc.dite(), ent.annexe_convention.dite().copied(), &fiche, &crate::solde::dit_par(&ctx.lu, e, &emploi)?, &fin_mois, jauge, grille)?;
-    if let Some(pa) = pa {
+    // --- ce que le mois verse de la prime d'anciennete
+    if let Some(pa) = &pa {
         let Some(base_conv) = pa.base else {
-            return Err(socle::refus!("{} : prime d'ancienneté ({}) — {}.", qui(ctx, e), pa.article, pa.pourquoi.into_iter().collect::<String>()));
+            return Err(socle::refus!("{} : prime d'ancienneté ({}) — {}.", qui(ctx, e), pa.article, pa.pourquoi.iter().map(String::as_str).collect::<String>()));
         };
         let pourcentage = pa.pourcentage;
         let reference = legale;
-        // Le salaire conventionnel est celui d'un temps plein : L3123-5, la remuneration d'un temps partiel « est
-        // proportionnelle a celle du salarie qui [...] occupe a temps complet un emploi equivalent »
-        // (`atelier/reference/sources/code-du-travail/xml/L3123-5.xml`).
         // Un mois que le contrat coupe la paie a la duree du travail de chaque periode, pour ses jours travailles.
         let jours_du_contrat: Jours = termes.iter().map(|t| t.part.jours).sum();
         // Le cumul s'arrondit, pas chaque part : le mois entier se retrouve au centime.
         let (mut exacte, mut entiere, mut montant) = (Montant::ZERO, Montant::ZERO, Montant::ZERO);
         for (t, m) in termes.iter().zip(&mois_des_periodes) {
-            let au_mois = base_conv.prorata(t.quotite, reference).au_centime().fois_taux(pourcentage).au_centime();
+            let au_mois = prime_du_mois(t);
             exacte += if en_periodes && !jours_du_contrat.est_nul() { au_mois.prorata(t.part.jours, jours_du_contrat) } else { au_mois };
             let sienne = exacte.au_centime() - entiere;
             entiere += sienne;
@@ -1782,7 +1796,7 @@ pub(crate) fn lignes_du_mois(
         let qui = qui(ctx, e);
         lignes.extend(crate::frais_au_dela(crate::entrees_des_frais(ctx, e, l.clone(), mois, &qui)?)?);
     }
-    let sans_remuneration = plafond_du_mois(sans_remuneration, &presence, prime_versee, avantage_maintenu);
+    let sans_remuneration = plafond_du_mois(sans_remuneration, &presence, prime_versee, avantage_maintenu).avec_les_reduits(reduits);
     Ok(LignesDUnMois { lignes, des_periodes, avis: avert, jours_travailles, sans_remuneration })
 }
 

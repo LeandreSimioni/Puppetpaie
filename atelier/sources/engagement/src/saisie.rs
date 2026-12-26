@@ -534,6 +534,14 @@ impl Carte {
         self.fin_d_apprentissage.is_some() || self.fin_de_professionnalisation.is_some()
     }
 
+    /// Est-elle en apprentissage ou en professionnalisation le `jour` : sa nature `nat`, ou l'alternance par laquelle son CDI
+    /// commence ?
+    pub fn en_alternance_le(&self, nat: &droit::natures::Nature, jour: &Jour) -> bool {
+        use droit::natures::NatureDeContrat as N;
+        matches!(nat.cle, N::Apprentissage | N::Professionnalisation)
+            || [self.fin_d_apprentissage, self.fin_de_professionnalisation].into_iter().flatten().any(|fin| *jour <= fin)
+    }
+
     /// Le contrat de cette carte, un CDI, finit-il pendant l'apprentissage par lequel il commence ?
     pub fn finit_en_apprentissage(&self) -> bool {
         matches!((self.fin, self.fin_d_apprentissage), (Some(fin), Some(a)) if fin <= a)

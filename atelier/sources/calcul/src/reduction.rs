@@ -132,6 +132,7 @@ mod tests {
             prime_declaree: false,
             en_nature: false,
             revenu_hors_du_brut: false,
+            revenu_de_remplacement: false,
             gratification: false,
             ij_subrogees: None,
             csg_sans_abattement: false,

@@ -15,4 +15,6 @@ sécurité sociale (L. 136-8, II, 1° : CSG à 6,2 %), que garde l'entrepôt LEG
 **Les cachets** : D. 5122-15, II, 4° ne compte 7 heures par cachet annulé que pour une annulation « liée à l'épidémie de covid-19 ».
 Aucun texte relevé ici ne convertit un cachet en heures dans un autre cas.
 
-**Où le moteur s'en sert** : nulle part encore (ticket #1059).
+**Où le moteur s'en sert** : la rémunération de type 019, ses heures et son montant (`declarations::dsn::remunerations`, fiche 2309) ;
+la suspension de motif 602 (`permanents-base.json`, fiche 2315) ; le minimum d'une heure depuis le 01/12/2026
+(`bareme.json`, `activite_partielle`, service-public).

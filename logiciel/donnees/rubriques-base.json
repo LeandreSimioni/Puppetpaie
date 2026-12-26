@@ -2830,6 +2830,36 @@
     }
   },
   "au_mois": {
+    "activite_partielle": {
+      "libelle": "Indemnité d'activité partielle",
+      "unite": "heure",
+      "nature": "indemnite",
+      "sens": "+",
+      "compte_pour": "droits_et_montant",
+      "salaire_de_base": false,
+      "retabli": false,
+      "suspension": false,
+      "arret_de_travail": false,
+      "conges_pris": false,
+      "saisie": [
+        "quantite",
+        "taux"
+      ],
+      "heures_forfait": null,
+      "plafond": null,
+      "aem": null,
+      "dsn_type": "019",
+      "soumis": false,
+      "imposable": true,
+      "conges_spectacles": false,
+      "source": "Ce que la compagnie verse par heure chomee (C. trav. L5122-1, R5122-18) : ni salaire ni cotisation, mais la CSG et la CRDS des revenus de remplacement et l'impot (L5122-4). Le bulletin dit le nombre d'heures indemnisees, le taux applique et la somme versee (R3243-1, 16°) : la quantite, le taux et le montant de la ligne. Pour un permanent, le moteur la tire de l'absence « Activite partielle » saisie sur le salarie (engagement::activite_partielle) ; ses heures ne sont pas du travail (`heures_deja_comptees`).",
+      "fondement": {
+        "fichier": "atelier/reference/sources/code-du-travail/xml/R5122-18.xml",
+        "emetteur": "loi",
+        "article": "R5122-18",
+        "citation": "Le salarié placé en activité partielle reçoit une indemnité horaire, versée par son employeur"
+      }
+    },
     "ijss_nettes": {
       "libelle": "Indemnités journalières (subrogation)",
       "unite": "jour", "nature": "indemnite", "sens": "+", "compte_pour": "droits_et_montant", "saisie": ["quantite", "taux"],
@@ -2915,6 +2945,7 @@
     "rappel_salaire": {"source": {"fichier": "atelier/reference/sources/boss/boss-assiette-generale-20260801.txt", "emetteur": "boss", "article": "BOSS, Assiette générale, § 920", "citation": "si l’élément de rémunération est un rappel de salaire ou vise à corriger une erreur sur une paie antérieure, il rattache cet élément de rémunération à la période d’emploi faisant l’objet du rappel ou de la correction."}}
   },
   "heures_deja_comptees": {
+    "activite_partielle": {"source": {"fichier": "atelier/reference/sources/code-du-travail/xml/R5122-11.xml", "emetteur": "loi", "article": "R5122-11", "citation": "Les heures non travaillées au titre de l'activité partielle font l'objet du versement de l'allocation dans la limite de la durée légale"}},
     "gratification_stage_au_dela": {"source": {"fichier": "atelier/reference/sources/apprentissage-et-stages/urssaf-accueillir-un-stagiaire-etudiant-20260612.txt", "emetteur": "urssaf", "article": "Urssaf, Accueillir un stagiaire étudiant", "citation": "Si ce seuil est dépassé, seule la part qui dépasse est soumise aux cotisations de Sécurité sociale, à la CSG et à la CRDS"}},
     "heures_nuit": {"source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157396", "citation": "Les bulletins de salaire devront faire apparaître le nombre d'heures de travail de nuit."}},
     "majoration_nuit": {"source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157701", "citation": "Ces heures majorées s'imputent en tant qu'heures simples sur le contingent annuel d'heures de travail."}},

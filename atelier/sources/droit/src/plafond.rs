@@ -42,7 +42,7 @@ use socle::date::{Duree, EnJours, Jour, Periode};
 use socle::echec::R;
 use socle::grandeurs::ecrit::texte::dit;
 use socle::grandeurs::{nulle, Coefficient, Heures, Jours, Montant, MontantUnitaire};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// LE PLAFOND DE LA SECURITE SOCIALE D'UNE ANNEE (CSS L. 241-3, D. 242-17 a D. 242-19) : sa valeur mensuelle, et sa
 /// valeur horaire, des euros par heure, en euros entiers (`en_euros_entiers`, le seul chemin qui en fait un).
@@ -146,14 +146,22 @@ pub fn plafond_urssaf(contrat: &Periode, artiste: bool, pss: &dyn Fn(Annee) -> R
 /// remuneres de la periode d'emploi / nombre de jours calendaires du mois) », les jours remuneres etant « le nombre de
 /// jours calendaires desquels sont retires les jours d'absence ne donnant pas lieu a maintien de la remuneration ». La
 /// correction du temps partiel s'applique ensuite (§ 910 ; l'exemple du § 770 multiplie les deux rapports).
+///
+/// Les jours d'un horaire que l'activite partielle reduit comptent pour la part de leurs heures qui se travaille (§ 1080 :
+/// « le plafond est réduit en application des règles de droit commun applicables en cas de recours au temps partiel », et
+/// l'exemple d'avril, « x (15 jours / 30 jours) x (75,835/151,67) + [...] x (15 jours / 30 jours) »).
 pub fn plafond_de_la_periode(
     periode: &Periode, sans_remuneration: &JoursSansRemuneration, temps_partiel: Option<(Heures, Heures)>, pss: &dyn Fn(Annee) -> R<Pss>,
 ) -> R<Montant> {
     let mut prorata: Montant = nulle();
     for mois in periode.mois() {
         let Some(commun) = periode.croise(&Periode::du_mois(mois)) else { continue };
-        let remuneres = commun.jours().filter(|j| !sans_remuneration.0.contains(j)).count();
-        prorata += pss(mois.annee())?.mensuel.prorata(Jours::de_dates(remuneres), Jours::fixes(mois.jours()));
+        let entiers = commun.jours().filter(|j| !sans_remuneration.jours.contains(j) && !sans_remuneration.reduits.contains_key(j)).count();
+        let (mensuel, du_mois) = (pss(mois.annee())?.mensuel, Jours::fixes(mois.jours()));
+        prorata += mensuel.prorata(Jours::de_dates(entiers), du_mois);
+        for (_, part) in sans_remuneration.reduits.iter().filter(|(j, _)| commun.contient(j) && !sans_remuneration.jours.contains(j)) {
+            prorata += mensuel.prorata(Jours::de_dates(1), du_mois) * *part;
+        }
     }
     match temps_partiel {
         Some((contrat, reference)) if contrat < reference => {
@@ -172,26 +180,38 @@ pub fn plafond_de_la_periode(
 /// (§ 840) ; une absence « partiellement ou totalement remuneree par l'employeur, sous forme de versement visant au
 /// maintien de salaire » n'y entre pas (§ 820). Seules les journees d'absence totale comptent (§ 890), de date a date, les
 /// jours de repos et feries compris (§ 900). Qui sont ces jours, la deduction du mois d'un permanent le dit
-/// (`engagement::conges::lignes_du_mois`, avec les § 860 et 920) ; ce type ne fait que les porter.
+/// (`engagement::conges::lignes_du_mois`, avec les § 860 et 920) ; ce type ne fait que les porter, et les jours `reduits`
+/// par l'activite partielle, chacun avec la part de son horaire qui se travaille.
 #[derive(Debug, Clone, Default, PartialEq)]
-pub struct JoursSansRemuneration(BTreeSet<Jour>);
+pub struct JoursSansRemuneration {
+    jours: BTreeSet<Jour>,
+    reduits: BTreeMap<Jour, Coefficient>,
+}
 
 impl JoursSansRemuneration {
     /// Aucun jour : une paie sans absence non remuneree.
     pub fn aucun() -> JoursSansRemuneration {
-        JoursSansRemuneration(BTreeSet::new())
+        JoursSansRemuneration::default()
     }
 
     /// Ces jours.
     pub fn de(jours: BTreeSet<Jour>) -> JoursSansRemuneration {
-        JoursSansRemuneration(jours)
+        JoursSansRemuneration { jours, reduits: BTreeMap::new() }
+    }
+
+    /// Les memes, et ces jours que l'activite partielle reduit.
+    pub fn avec_les_reduits(self, reduits: BTreeMap<Jour, Coefficient>) -> JoursSansRemuneration {
+        JoursSansRemuneration { reduits, ..self }
     }
 
     /// Ces jours, sans `jours` : ceux que la paie maintient finalement (le complement d'un maintien garanti en net, que
     /// seul le calcul de la paie connait : `engagement::maintien::Reconstitue::maintenus`), ou ceux d'un arret pour le
     /// mois « s'il avait continue de travailler » (`engagement::maintien::Reconstitution::arrets`).
     pub fn hors(&self, jours: &BTreeSet<Jour>) -> JoursSansRemuneration {
-        JoursSansRemuneration(self.0.difference(jours).copied().collect())
+        JoursSansRemuneration {
+            jours: self.jours.difference(jours).copied().collect(),
+            reduits: self.reduits.iter().filter(|(j, _)| !jours.contains(j)).map(|(j, p)| (*j, *p)).collect(),
+        }
     }
 }
 

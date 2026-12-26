@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ARTICLE>
+<META>
+<META_COMMUN>
+<ID>LEGIARTI000006902844</ID>
+<ANCIEN_ID>WXXXXXXXXXX3232L0010XX0A</ANCIEN_ID>
+<ORIGINE>LEGI</ORIGINE>
+<URL>article/LEGI/ARTI/00/00/06/90/28/LEGIARTI000006902844.xml</URL>
+<NATURE>Article</NATURE>
+</META_COMMUN>
+<META_SPEC>
+<META_ARTICLE>
+
+<NUM>L3232-1</NUM>
+
+<ETAT>VIGUEUR</ETAT>
+
+<DATE_DEBUT>2008-05-01</DATE_DEBUT>
+<DATE_FIN>2999-01-01</DATE_FIN>
+
+
+
+<TYPE>AUTONOME</TYPE>
+</META_ARTICLE>
+</META_SPEC>
+</META>
+<CONTEXTE>
+<TEXTE autorite="" cid="LEGITEXT000006072050" date_publi="2999-01-01" date_signature="2999-01-01" ministere="" nature="CODE" nor="" num="" num_parution_jo="">
+<TITRE_TXT c_titre_court="Code du travail" debut="1973-01-03" fin="2999-01-01" id_txt="LEGITEXT000006072050">Code du travail</TITRE_TXT>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006112874">Partie législative  </TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006132332">Troisième partie : Durée du travail, salaire, intéressement, participation et épargne salariale    </TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006145404">Livre II : Salaire et avantages divers</TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006160762">Titre III : Détermination du salaire</TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006178025">Chapitre II : Rémunération mensuelle minimale</TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000006189666">Section 1 : Dispositions générales.</TITRE_TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TEXTE>
+</CONTEXTE>
+
+<VERSIONS>
+<VERSION etat="VIGUEUR">
+<LIEN_ART debut="2008-05-01" etat="VIGUEUR" fin="2999-01-01" id="LEGIARTI000006902844" num="L3232-1" origine="LEGI"/>
+</VERSION>
+</VERSIONS>
+<NOTA>
+<CONTENU>
+<br/>
+<br/>
+<br/>
+<p>
+<br clear="none"/>
+</p>
+</CONTENU>
+</NOTA>
+<BLOC_TEXTUEL>
+<CONTENU>
+<br/>Tout salarié dont l'horaire de travail est au moins égal à la durée légale hebdomadaire, perçoit, s'il n'est pas apprenti, une rémunération au moins égale au minimum fixé dans les conditions prévues à la section 2. <br/>
+<br/>Ces dispositions ne s'appliquent pas aux salariés temporaires.<br/>
+</CONTENU>
+</BLOC_TEXTUEL>
+<LIENS>
+<LIEN cidtexte="JORFTEXT000000465978" datesignatexte="2007-03-12" id="JORFTEXT000000465978" naturetexte="ORDONNANCE" nortexte="SOCX0700017R" num="" numtexte="2007-329" sens="source" typelien="CODIFICATION">Ordonnance 2007-329 2007-03-12 JORF 13 mars 2007</LIEN>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000018981735" naturetexte="CODE" nortexte="" num="R313-3-1" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. R. 313-3-1 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000018981740" naturetexte="CODE" nortexte="" num="R341-6-1" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. R. 341-6-1 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000018981754" naturetexte="CODE" nortexte="" num="R433-4-1" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. R. 433-4-1 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000053335606" naturetexte="CODE" nortexte="" num="R351-11" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. R351-11 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000023086525" datesignatexte="2999-01-01" id="LEGIARTI000023079490" naturetexte="CODE" nortexte="" num="L5544-38" numtexte="" sens="cible" typelien="CITATION">Code des transports - art. L5544-38 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000023086525" datesignatexte="2999-01-01" id="LEGIARTI000029338396" naturetexte="CODE" nortexte="" num="R5566-4" numtexte="" sens="cible" typelien="CITATION">Code des transports - art. R5566-4 (VD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGISCTA000006189667" naturetexte="CODE" nortexte="" num="" numtexte="" sens="source" typelien="CITATION">Code du travail -  Section 2 : Modalités de fixation. (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006646472" naturetexte="CODE" nortexte="" num="L141-10" numtexte="" sens="source" typelien="CONCORDANCE">Code du travail - art. L141-10 (AbD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006646472" naturetexte="CODE" nortexte="" num="L141-10" numtexte="" sens="cible" typelien="CONCORDE">Code du travail - art. L141-10 (AbD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000035902479" naturetexte="CODE" nortexte="" num="L3423-5" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. L3423-5 (VD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000018533820" naturetexte="CODE" nortexte="" num="R3233-1" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. R3233-1 (VD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000043320700" naturetexte="CODE" nortexte="" num="R5221-20" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. R5221-20 (VT)</LIEN>
+<LIEN cidtexte="LEGITEXT000006071367" datesignatexte="2999-01-01" id="LEGIARTI000018981768" naturetexte="CODE" nortexte="" num="R751-48-1" numtexte="" sens="cible" typelien="CITATION">Code rural et de la pêche maritime - art. R751-48-1 (Ab)</LIEN>
+
+
+
+
+
+
+
+</LIENS>
+</ARTICLE>

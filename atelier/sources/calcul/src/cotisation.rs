@@ -244,9 +244,10 @@ pub fn csg_non_admise_en_deduction(lignes: &[LigneCotisation], somme: Montant) -
 }
 
 /// Ce que la remuneration nette fiscale reintegre au net des cotisations : la CSG et la CRDS non deductibles (part
-/// salariale de `csg_crds_nd`) et la part patronale des garanties frais de sante (`mutuelle`) ; norme DSN 2026.1,
+/// salariale de `csg_crds_nd`, et celle de l'activite partielle) et la part patronale des garanties frais de sante (`mutuelle`) ; norme DSN 2026.1,
 /// p. 60-61 (« AJOUTER ») et p. 244 (50.004). Un seul endroit : `calculer` en tire 50.002, `Paie::net_verse` 50.004.
 pub fn reintegrations(lignes: &[LigneCotisation]) -> Montant {
     let csg_nd = lignes.iter().filter(|l| l.est(&droit::forme_bareme::CSG_CRDS_ND)).take(1).fold(Montant::ZERO, |a, l| a + l.montant_sal);
-    csg_nd + lignes.iter().filter(|l| l.est(&droit::forme_bareme::MUTUELLE)).fold(Montant::ZERO, |a, l| a + l.montant_pat)
+    let du_remplacement: Montant = lignes.iter().filter(|l| l.est(&droit::forme_bareme::CSG_CRDS_ND_REMPLACEMENT)).map(|l| l.montant_sal).sum();
+    csg_nd + du_remplacement + lignes.iter().filter(|l| l.est(&droit::forme_bareme::MUTUELLE)).fold(Montant::ZERO, |a, l| a + l.montant_pat)
 }

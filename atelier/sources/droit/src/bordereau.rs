@@ -59,6 +59,8 @@ noms_fermes! {
         /// Les salaries d'un etablissement du Bas-Rhin, du Haut-Rhin ou de la Moselle dont le regime local ne passe pas
         /// par le CTP 313 : tous, sauf les artistes intermittents, et sans la part exoneree d'un apprenti (CTP 381).
         BrutRegimeLocal = "brut_regime_local",
+        /// L'indemnite d'activite partielle abattue (CTP 060).
+        CsgRemplacement = "csg_remplacement",
         /// Les salaries domicilies hors de France (`fiche::DomicileFiscal::HorsDeFrance`) qui ne sont pas artistes : leur
         /// cotisation maladie (CTP 206, « SALARIES NON RESIDENTS ACTIFS », 5,50 %).
         BrutNonResident = "brut_non_resident",
@@ -74,6 +76,7 @@ impl AssietteDuBordereau {
     pub fn de_toutes_les_paies(self) -> Option<Assiette> {
         match self {
             AssietteDuBordereau::Csg => Some(Assiette::Csg),
+            AssietteDuBordereau::CsgRemplacement => Some(Assiette::CsgRemplacement),
             AssietteDuBordereau::BrutX115 => Some(Assiette::BrutX115),
             AssietteDuBordereau::BrutX110 => Some(Assiette::BrutX110),
             _ => None,
@@ -104,9 +107,9 @@ impl AssietteDuBordereau {
     /// Sa ligne ne s'ecrit-elle que si elle n'est pas nulle (`dsn::lignes_bordereau`) ? Celle d'une population
     /// (Alsace-Moselle, non-residents), et le forfait social : un mois dont aucune paie n'en porte l'assiette (aucune
     /// contribution de l'employeur aux garanties collectives) n'a rien a declarer sous le 479, comme son nominatif n'a ni
-    /// base 05 ni cotisation 071 (`dsn::cotisations`).
+    /// base 05 ni cotisation 071 (`dsn::cotisations`) ; l'activite partielle de meme.
     pub fn ne_s_ecrit_que_non_nulle(self) -> bool {
-        self.de_l_alsace_moselle() || self.des_non_residents() || self == AssietteDuBordereau::ForfaitSocial
+        self.de_l_alsace_moselle() || self.des_non_residents() || matches!(self, AssietteDuBordereau::ForfaitSocial | AssietteDuBordereau::CsgRemplacement)
     }
 }
 
@@ -117,5 +120,7 @@ noms_fermes! {
         ReductionGeneraleUrssaf = "reduction_generale_urssaf",
         ReductionHeuresEnPlus = "reduction_heures_en_plus",
         DeductionHeuresSupplementaires = "deduction_heures_supplementaires",
+        /// Ce que le salaire minimum retire de la CSG et de la CRDS de l'activite partielle (CTP 616).
+        EcretementCsgRemplacement = "ecretement_csg_remplacement",
     }
 }

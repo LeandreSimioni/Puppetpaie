@@ -678,6 +678,8 @@ const AUTRES: &str = "Autres charges dues par l'employeur";
 const CONVENTION: &str = "Cotisations statutaires ou prévues par la convention collective";
 const CSG_DEDUCTIBLE: &str = "CSG déductible de l'impôt sur le revenu";
 const CSG_NON_DEDUCTIBLE: &str = "CSG/CRDS non déductible de l'impôt sur le revenu";
+const CSG_DEDUCTIBLE_REMPLACEMENT: &str = "CSG déductible de l'activité partielle";
+const CSG_NON_DEDUCTIBLE_REMPLACEMENT: &str = "CSG/CRDS non déductible de l'activité partielle";
 const PREVOYANCE: &str = "Prévoyance, Incapacité, Invalidité, Décès, Autres";
 const OBLIGATOIRES: &str = "COTISATIONS ET CONTRIBUTIONS SOCIALES OBLIGATOIRES";
 const TOTAL_OBLIGATOIRES: &str = "TOTAL DES COTISATIONS ET CONTRIBUTIONS OBLIGATOIRES";
@@ -730,6 +732,10 @@ fn rang(l: &engagement::calcul::LigneCotisation, garanties: &[IdDeCotisation]) -
         Rang::Ligne(9, CSG_DEDUCTIBLE)
     } else if *id == cot::CSG_CRDS_ND {
         Rang::Ligne(10, CSG_NON_DEDUCTIBLE)
+    } else if *id == cot::CSG_DED_REMPLACEMENT {
+        Rang::Ligne(9, CSG_DEDUCTIBLE_REMPLACEMENT)
+    } else if *id == cot::CSG_CRDS_ND_REMPLACEMENT {
+        Rang::Ligne(10, CSG_NON_DEDUCTIBLE_REMPLACEMENT)
     } else if engagement::calcul::ALLEGEMENTS.contains(id) {
         Rang::Allegement
     } else {

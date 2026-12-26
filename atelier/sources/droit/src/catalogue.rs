@@ -717,10 +717,10 @@ pub struct PaieUneRepetition {
 }
 
 /// UNE RUBRIQUE DONT LES HEURES SONT DEJA COMPTEES (`heures_deja_comptees` de `rubriques-base.json`) : ce que ses lignes
-/// disent en heures, ce sont des heures deja travaillees, que la ligne de travail qui les paie compte deja. Elles
-/// n'entrent dans aucun compte d'heures (les heures declarees, celles des annexes VIII et X, celles du mois, les heures
+/// disent en heures, ce sont des heures deja travaillees, que la ligne de travail qui les paie compte deja, ou des heures
+/// chomees (l'activite partielle), qui ne sont pas du travail. Elles n'entrent dans aucun compte d'heures (les heures declarees, celles des annexes VIII et X, celles du mois, les heures
 /// de travail du bulletin, la duree quotidienne) : `Rubrique::heures_par_unite` leur donne zero heure par unite.
-/// `source` : le texte qui dit que ces heures sont des heures de travail deja faites.
+/// `source` : le texte qui dit que ces heures ne s'ajoutent pas au travail.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct HeuresDejaComptees {

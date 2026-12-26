@@ -43,6 +43,8 @@ impl Assiettes {
             Assiette::BrutX115Dfs => self.x115_dfs,
             Assiette::BrutX110Dfs => self.x110_dfs,
             Assiette::Csg
+            | Assiette::CsgRemplacement
+            | Assiette::CsgRemplacementEcretee
             | Assiette::T1Journaliere
             | Assiette::T2Journaliere
             | Assiette::T2PrevoyanceJournaliere

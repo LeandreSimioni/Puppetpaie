@@ -21,6 +21,8 @@ fn chaque_rubrique_livree_hors_assiette_dit_ce_qu_elle_est_pour_le_net_social() 
         // § 620 : « dans la limite des frais réellement engagés »).
         ("abonnement_transport_au_dela", HorsAssiette::Frais),
         ("acompte", HorsAssiette::Mouvement),
+        // Une indemnite que l'employeur verse, dans le montant net social (BOSS, montant net social).
+        ("activite_partielle", HorsAssiette::Revenu),
         // Une gratification en nature (fiche net-entreprises 1332), qui suit celle en argent.
         ("avantage_nature_stage", HorsAssiette::Revenu),
         ("defraiement_forfait", HorsAssiette::Frais),

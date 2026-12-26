@@ -465,6 +465,32 @@
     }
    ]
   },
+  "D5122-13": {
+   "debut": "2026-01-31",
+   "en_vigueur": true,
+   "id": "LEGIARTI000053419237",
+   "versions": [
+    {
+     "debut": "2026-01-31",
+     "fichier": "D5122-13-20260131.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000053419237"
+    }
+   ]
+  },
+  "D5122-15": {
+   "debut": "2022-01-01",
+   "en_vigueur": true,
+   "id": "LEGIARTI000044946857",
+   "versions": [
+    {
+     "debut": "2022-01-01",
+     "fichier": "D5122-15-20220101.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000044946857"
+    }
+   ]
+  },
   "D6222-26": {
    "debut": "2019-01-01",
    "en_vigueur": true,
@@ -2711,6 +2737,45 @@
     }
    ]
   },
+  "L3232-1": {
+   "debut": "2008-05-01",
+   "en_vigueur": true,
+   "id": "LEGIARTI000006902844",
+   "versions": [
+    {
+     "debut": "2008-05-01",
+     "fichier": "L3232-1-20080501.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000006902844"
+    }
+   ]
+  },
+  "L3232-3": {
+   "debut": "2008-05-01",
+   "en_vigueur": true,
+   "id": "LEGIARTI000006902847",
+   "versions": [
+    {
+     "debut": "2008-05-01",
+     "fichier": "L3232-3-20080501.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000006902847"
+    }
+   ]
+  },
+  "L3232-5": {
+   "debut": "2013-06-17",
+   "en_vigueur": true,
+   "id": "LEGIARTI000027565915",
+   "versions": [
+    {
+     "debut": "2013-06-17",
+     "fichier": "L3232-5-20130617.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000027565915"
+    }
+   ]
+  },
   "L3242-1": {
    "debut": "2008-05-01",
    "en_vigueur": true,
@@ -2929,6 +2994,58 @@
      "fichier": "L4625-2-20220331.xml",
      "fin": "2999-01-01",
      "id": "LEGIARTI000043893865"
+    }
+   ]
+  },
+  "L5122-1": {
+   "debut": "2023-01-01",
+   "en_vigueur": true,
+   "id": "LEGIARTI000046873593",
+   "versions": [
+    {
+     "debut": "2023-01-01",
+     "fichier": "L5122-1-20230101.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000046873593"
+    }
+   ]
+  },
+  "L5122-2": {
+   "debut": "2013-06-17",
+   "en_vigueur": true,
+   "id": "LEGIARTI000027565879",
+   "versions": [
+    {
+     "debut": "2013-06-17",
+     "fichier": "L5122-2-20130617.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000027565879"
+    }
+   ]
+  },
+  "L5122-4": {
+   "debut": "2020-12-16",
+   "en_vigueur": true,
+   "id": "LEGIARTI000042683513",
+   "versions": [
+    {
+     "debut": "2020-12-16",
+     "fichier": "L5122-4-20201216.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000042683513"
+    }
+   ]
+  },
+  "L5122-5": {
+   "debut": "2022-01-01",
+   "en_vigueur": true,
+   "id": "LEGIARTI000044979483",
+   "versions": [
+    {
+     "debut": "2022-01-01",
+     "fichier": "L5122-5-20220101.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000044979483"
     }
    ]
   },
@@ -3816,6 +3933,58 @@
      "fichier": "R4624-15-20170101.xml",
      "fin": "2999-01-01",
      "id": "LEGIARTI000033769066"
+    }
+   ]
+  },
+  "R5122-1": {
+   "debut": "2013-07-01",
+   "en_vigueur": true,
+   "id": "LEGIARTI000027629135",
+   "versions": [
+    {
+     "debut": "2013-07-01",
+     "fichier": "R5122-1-20130701.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000027629135"
+    }
+   ]
+  },
+  "R5122-11": {
+   "debut": "2020-11-01",
+   "en_vigueur": true,
+   "id": "LEGIARTI000042487808",
+   "versions": [
+    {
+     "debut": "2020-11-01",
+     "fichier": "R5122-11-20201101.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000042487808"
+    }
+   ]
+  },
+  "R5122-18": {
+   "debut": "2023-01-01",
+   "en_vigueur": true,
+   "id": "LEGIARTI000046824694",
+   "versions": [
+    {
+     "debut": "2023-01-01",
+     "fichier": "R5122-18-20230101.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000046824694"
+    }
+   ]
+  },
+  "R5122-19": {
+   "debut": "2022-02-27",
+   "en_vigueur": true,
+   "id": "LEGIARTI000045248370",
+   "versions": [
+    {
+     "debut": "2022-02-27",
+     "fichier": "R5122-19-20220227.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000045248370"
     }
    ]
   },
