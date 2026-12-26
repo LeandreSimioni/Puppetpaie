@@ -64,8 +64,8 @@ impl ServiceCivique {
 
     /// LA PRESTATION DE `mois` : « au prorata du temps passé le premier mois et le dernier mois du contrat lorsque le contrat
     /// prend effet ou fin en cours de mois. Par exemple, si la mission débute ou se termine le 15 du mois l'indemnité
-    /// mensuelle doit être réduite de moitié » (guide des organismes, § 4.3). INFERENCE : le prorata compte les jours de la
-    /// mission sur ceux du mois.
+    /// mensuelle doit être réduite de moitié » (guide des organismes, § 4.3) : le 15 fait la moitie, quel que soit le mois. INFERENCE :
+    /// pour un autre jour, le prorata compte les jours de la mission sur ceux du mois.
     pub fn prestation(&self, mois: Mois) -> R<PrestationDuMois> {
         if cochee(self.en_nature) {
             return Ok(PrestationDuMois::Rien);
@@ -80,7 +80,14 @@ impl ServiceCivique {
         }
         let regles = regles()?;
         let Some(p) = regles.prestation.iter().filter(|p| p.depuis <= du_mois.fin()).max_by_key(|p| p.depuis) else { return Ok(PrestationDuMois::SansMontant) };
-        Ok(PrestationDuMois::AVirer(p.montant.prorata(Jours::de_dates(presents), Jours::de_dates(du_mois.jours().count())).au_centime()))
+        let quinze = du_mois.jours().nth(14);
+        let finit_le_15 = self.fin == quinze && self.present(du_mois.debut(), du_mois.debut());
+        let debute_le_15 = self.debut == quinze && self.present(du_mois.fin(), du_mois.fin());
+        let (part, tout) = match finit_le_15 || debute_le_15 {
+            true => (Jours::DEMI, Jours::UN),
+            false => (Jours::de_dates(presents), Jours::de_dates(du_mois.jours().count())),
+        };
+        Ok(PrestationDuMois::AVirer(p.montant.prorata(part, tout).au_centime()))
     }
 }
 
@@ -95,9 +102,10 @@ mod tests {
         let jour = |j: &str| j.parse::<Jour>().unwrap();
         let mois = |m: &str| m.parse::<Mois>().unwrap();
         let montant = |n: &str| PrestationDuMois::AVirer(socle::grandeurs::lu::norme::<Montant>(n).unwrap());
-        let s = ServiceCivique { debut: Some(jour("2026-02-10")), fin: Some(jour("2026-09-15")), ..Default::default() };
-        assert_eq!(s.prestation(mois("2026-03")).unwrap(), montant("114.85"));
-        assert_eq!(s.prestation(mois("2026-09")).unwrap(), montant("57.43"));
-        assert_eq!(s.prestation(mois("2026-10")).unwrap(), PrestationDuMois::Rien);
+        let s = ServiceCivique { debut: Some(jour("2026-03-15")), fin: Some(jour("2026-10-15")), ..Default::default() };
+        assert_eq!(s.prestation(mois("2026-03")).unwrap(), montant("57.43"));
+        assert_eq!(s.prestation(mois("2026-04")).unwrap(), montant("114.85"));
+        assert_eq!(s.prestation(mois("2026-10")).unwrap(), montant("57.43"));
+        assert_eq!(s.prestation(mois("2026-11")).unwrap(), PrestationDuMois::Rien);
     }
 }

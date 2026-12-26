@@ -4280,7 +4280,7 @@ pub fn reessayer_les_refus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, s
     }
     for (s, m) in depuis {
         // Ce qui refuse encore reste refuse sur la carte de ce salarie, et n'arrete ni les autres, ni la fiche qu'on enregistre.
-        socle::echec::ou_son_refus(rouvrir(ctx, compagnie, &s, m, departs))?.ok();
+        socle::echec::ou_son_refus(stock::Brouillon::tout_ou_rien(|| rouvrir(ctx, compagnie, &s, m, departs)))?.ok();
     }
     Ok(())
 }
@@ -4412,48 +4412,65 @@ fn rouvrir_ce_qui_n_est_pas_parti(ctx: &Contexte, compagnie: &VariablesDeLaCompa
 /// la premiere, avec tout ce qui suit (la reduction generale de l'annee compte ce taux dans son coefficient). Un mois
 /// declare suit alors le chemin de toute correction : sa DSN se refait tant qu'elle se remplace, sinon la DSN suivante la
 /// porte (fiche net-entreprises 863, l. 65-66 : les declarations deposees « avec le mauvais taux accident du travail [...]
-/// devront être régularisées »). Un mois repris d'un ancien logiciel n'est pas d'ici.
+/// devront être régularisées »). Un mois repris d'un ancien logiciel n'est pas d'ici. Rend le refus de chaque salarie dont
+/// les paies restent a l'ancien taux, son nom dit : il n'arrete ni les autres, ni le taux qu'on inscrit.
 pub fn rouvrir_a_l_ancien_taux_atmp(
     ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, a_partir_de: Option<Mois>, attendu: impl Fn(Mois, &droit::fiche::SalarieDuContrat) -> R<Option<socle::grandeurs::Taux>>, departs: &Departs,
 ) -> R<Vec<Echec>> {
-    let mut depuis: BTreeMap<IdSalarie, Mois> = BTreeMap::new();
-    for o in crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets()? {
-        let Some(s) = o.carte().salarie.clone().filter(|_| o.est_valide() && !o.est_non_actif() && !o.importe_seul()) else { continue };
-        for (m, c) in crate::paies::presentes(&ctx.racine, &o)? {
-            if a_partir_de.is_some_and(|d| m < d) || depuis.get(&s).is_some_and(|d| *d <= m) {
+    // Le premier mois de `o` a l'ancien taux.
+    let premier = |o: &Objet| -> R<Option<Mois>> {
+        for (m, c) in crate::paies::presentes(&ctx.racine, o)? {
+            if a_partir_de.is_some_and(|d| m < d) {
                 continue;
             }
             let Some((f, applique)) = c.ecrite().and_then(|f| Some((f, crate::calcul::taux_atmp_des_lignes(&f.paie.lignes)?))) else { continue };
             let fiche = &f.fiches.paie;
             let Some(taux) = attendu(m, fiche)? else { continue };
             if droit::bareme::taux_atmp_du_statut(taux, fiche.champs.statut).au_pair(3) != applique {
-                depuis.insert(s.clone(), m);
+                return Ok(Some(m));
             }
         }
+        Ok(None)
+    };
+    let mut depuis: BTreeMap<IdSalarie, Mois> = BTreeMap::new();
+    let mut echecs = Vec::new();
+    for o in crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets()? {
+        let Some(s) = o.carte().salarie.clone().filter(|_| o.est_valide() && !o.est_non_actif() && !o.importe_seul()) else { continue };
+        match premier(&o) {
+            Ok(None) => {}
+            Ok(Some(m)) => {
+                depuis.entry(s).and_modify(|d| *d = (*d).min(m)).or_insert(m);
+            }
+            Err(e) => echecs.push(du_salarie(ctx, &s, e)),
+        }
     }
-    rouvrir_depuis(ctx, compagnie, depuis, departs)
+    echecs.extend(rouvrir_depuis(ctx, compagnie, depuis, departs)?);
+    Ok(echecs)
 }
 
-/// Rouvre chaque salarie (`rouvrir`) depuis son mois `depuis`, chacun dans sa marche ; rend le refus de chaque salarie qui a
-/// echoue, son nom dit.
+/// Le refus `e`, le nom de son salarie `s` devant.
+fn du_salarie(ctx: &Contexte, s: &IdSalarie, e: Echec) -> Echec {
+    let nom = ctx.nomme(s).to_string();
+    match e.phrase.starts_with(&nom) {
+        true => e,
+        false => e.reformuler(|p| format!("{} : {}", nom, p)),
+    }
+}
+
+/// Rouvre chaque salarie (`rouvrir`) depuis son mois `depuis`, chacun dans sa marche, ou, sous le brouillon d'un geste deja
+/// ouvert (l'enregistrement d'une fiche), dans la sienne : celui qui refuse n'y laisse rien. Rend le refus de chacun, son
+/// nom dit.
 fn rouvrir_depuis(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, depuis: impl IntoIterator<Item = (IdSalarie, Mois)>, departs: &Departs) -> R<Vec<Echec>> {
     let mut echecs = Vec::new();
     for (s, depuis) in depuis {
-        let nom = ctx.nomme(&s).to_string();
-        let nomme = |e: Echec| match e.phrase.starts_with(&nom) {
-            true => e,
-            false => e.reformuler(|p| format!("{} : {}", nom, p)),
-        };
-        // Sous le brouillon d'un geste deja ouvert (l'enregistrement d'une fiche), un refus fait tomber tout le geste : le
-        // brouillon est a celui qui l'a ouvert.
-        match stock::Brouillon::au_besoin(&ctx.racine) {
-            Some(brouillon) => match rouvrir(ctx, compagnie, &s, depuis, departs) {
-                Ok(_) => brouillon.ecrire()?,
-                Err(e) => echecs.push(nomme(e)),
-            },
-            None => {
-                rouvrir(ctx, compagnie, &s, depuis, departs).map_err(nomme)?;
+        let brouillon = stock::Brouillon::au_besoin(&ctx.racine);
+        match stock::Brouillon::tout_ou_rien(|| rouvrir(ctx, compagnie, &s, depuis, departs)) {
+            Ok(_) => {
+                if let Some(b) = brouillon {
+                    b.ecrire()?;
+                }
             }
+            Err(e) => echecs.push(du_salarie(ctx, &s, e)),
         }
     }
     Ok(echecs)

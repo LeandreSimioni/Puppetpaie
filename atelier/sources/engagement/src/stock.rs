@@ -956,6 +956,16 @@ impl Brouillon {
         (!ouvert).then(|| Brouillon::ouvrir(racine))
     }
 
+    /// TOUT CE QUE FAIT `marche` SUR LE BROUILLON OUVERT, OU RIEN : si elle refuse, il reprend ce qu'il tenait avant elle.
+    pub(crate) fn tout_ou_rien<T>(marche: impl FnOnce() -> R<T>) -> R<T> {
+        let avant = BROUILLON.with(|b| b.borrow().clone());
+        let fait = marche();
+        if fait.is_err() {
+            changer_de_brouillon(avant);
+        }
+        fait
+    }
+
     /// Ce que le brouillon tient s'ecrit sur le disque.
     pub fn ecrire(self) -> R<()> {
         // Un brouillon deja ecrit ne tient plus rien.

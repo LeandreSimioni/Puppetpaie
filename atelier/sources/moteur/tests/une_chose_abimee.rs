@@ -1,7 +1,7 @@
 //! JAMAIS UNE CHOSE NE BLOQUE TOUT (`atelier/AGENTS.md`, « Le logiciel est doux ») : sur la fictive du Fil de Fer telle
 //! qu'elle est le soir du 30/04/2026, une chose s'abime a la fois, puis chaque route qui lit se joue pour quelqu'un d'autre.
 //! Aucune lecture ne se ferme, et celle qui montrait cette autre personne la montre encore ; ses documents et son contrat
-//! s'impriment. Un fichier de reglages entier coupe ne ferme aucune lecture non plus. Les trois feuilles de la compagnie et ses mois (engagements, paies, apports) coupes en
+//! s'impriment, et un taux AT/MP s'inscrit. Un fichier de reglages entier coupe ne ferme aucune lecture non plus. Les trois feuilles de la compagnie et ses mois (engagements, paies, apports) coupes en
 //! entier sont des pannes : le logiciel ne coupe jamais un fichier (`disque::ecriture`), et le refus dit de le remettre.
 //! Seule la DSN attend un engagement valide qui ne se lit plus, et le nomme : elle ne part pas sans sa paie.
 //!
@@ -129,10 +129,15 @@ fn abimer_une_chose_a_la_fois() {
         .filter(|f| f.acte == Acte::Lit && !HORS_DE_LA_COMPAGNIE.contains(&f.route))
         .map(|f| (f.route, charge(f.route, f.exemple, t)))
         .collect();
-    // Ce qui se fait pour elle seule, apres les lectures : chaque acte ecrit dans la copie abimee.
+    // Ce qui se fait pour elle seule, apres les lectures : chaque acte ecrit dans la copie abimee. Puis un taux AT/MP qui
+    // change : il recalcule les paies de tous, et celle qui ne se lit pas ne l'empeche pas de s'inscrire.
     let actes: Vec<(Route, Value)> = vec![
         (Route::DocumentsImprimer, json!({"mois": MOIS, "salaries": [t.salarie]})),
         (Route::ContratsImprimer, json!({"mois": MOIS, "renvois": [{"salarie": t.salarie, "debut": t.debut, "numero": t.numero}]})),
+        (
+            Route::EnregistrerFiche,
+            json!({"nom": "entreprise", "cle": null, "confirme": true, "changements": [{"case": "taux_atmp", "valeur": {"code_risque": "923AD", "valeur": outils::nombre("1.77"), "depuis": "2026-04-01"}}]}),
+        ),
     ];
     let dsn = [(Route::DepotApercu, json!({"mois": MOIS}))];
     let engagement = format!("engagements/{}.json", MOIS);
@@ -190,7 +195,7 @@ fn abimer_une_chose_a_la_fois() {
             eprintln!("saine, {} refuse déjà : {}", r.nom(), e);
         }
     }
-    assert!(saine_actes.iter().all(Result::is_ok), "la compagnie saine n'imprime pas les papiers de {} : {:?}", t.salarie, saine_actes);
+    assert!(saine_actes.iter().all(Result::is_ok), "la compagnie saine n'imprime pas les papiers de {}, ou n'inscrit pas un taux : {:?}", t.salarie, saine_actes);
     assert!(saine_dsn[0].is_ok(), "la compagnie saine ne fabrique pas sa DSN : {:?}", saine_dsn);
     let un_fil = |fil: usize| {
         let mut fautes: Vec<String> = Vec::new();

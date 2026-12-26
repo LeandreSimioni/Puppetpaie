@@ -1222,8 +1222,9 @@ fn ouvrir(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, passage: Deci
     // livre, de la suivante (`routes::atmp::inscrire_l_arrete`) : il s'inscrit dans la case, qui le montre.
     let an = ctx.aujourdhui.annee();
     for an in an.jusqu_a(an.suivante()?) {
-        if let Err(e) = crate::atmp::inscrire_l_arrete(ctx, an) {
-            r.incidents.push(format!("Taux AT/MP {} : {}", an, nomme(&ctx.racine, &e)));
+        match crate::atmp::inscrire_l_arrete(ctx, an) {
+            Ok((_, a_l_ancien)) => r.manquants.extend(a_l_ancien),
+            Err(e) => r.incidents.push(format!("Taux AT/MP {} : {}", an, nomme(&ctx.racine, &e))),
         }
     }
 

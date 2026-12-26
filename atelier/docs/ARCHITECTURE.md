@@ -820,7 +820,8 @@ version passée ; `engagement::paies` seul lit et écrit ce fichier, dans le mê
   (`gestes::taux_pas::enregistrer`) : si la réouverture échoue, ni le taux ni un chapitre ne s'écrit. Une ligne AT/MP
   qui change (le siège ou un autre établissement, quelle que soit sa source) rouvre, dans le geste qui l'écrit, chaque
   salarié depuis sa première paie, partie ou non, qui n'applique pas le taux de son établissement
-  (`routes::atmp::recalculer_au_nouveau_taux`, `etats::rouvrir_a_l_ancien_taux_atmp`) ; un mois déclaré se corrige comme
+  (`routes::atmp::recalculer_au_nouveau_taux`, `etats::rouvrir_a_l_ancien_taux_atmp`) ; celui dont la réouverture échoue
+  garde ses pages, l'enregistrement le nomme, et le taux s'inscrit pour les autres ; un mois déclaré se corrige comme
   toute correction, et son bordereau annule l'assiette au taux déclaré puis la redéclare au nouveau
   (`dsn::lignes_regularisees`).
 - **Modifier…** : une case changée sur la carte d'un engagement validé s'écrit dans son brouillon

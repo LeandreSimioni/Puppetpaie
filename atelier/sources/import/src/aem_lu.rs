@@ -283,7 +283,8 @@ impl Aem {
         if self.identite.nir.is_none() {
             m.push(CaseDUneAem::Nir);
         }
-        if self.mois.is_none() {
+        // Un feuillet du GUSO n'imprime pas de mois : il se lit de la fin du contrat (`feuillet_guso`).
+        if self.mois.is_none() && self.formulaire != Formulaire::Guso {
             m.push(CaseDUneAem::Mois);
         }
         if self.embauche.is_none() || (self.fin_contrat.is_none() && !self.en_cours) {
