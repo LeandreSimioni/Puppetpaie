@@ -652,9 +652,9 @@ impl NonActif {
 const ORDRE: [QuelleEtape; 4] = [QuelleEtape::Dpae, QuelleEtape::Signature, QuelleEtape::Dsn, QuelleEtape::Documents];
 
 /// L'echeance d'un depot de DSN : avant l'instant `limite` (midi du jour de l'echeance ; minuit qui finit sa veille pour
-/// un annule-et-remplace), d'apres `source`.
-fn echeance_dsn(limite: Moment, source: &str) -> Echeance {
-    Echeance { quand: InstantOuJour::Instant(limite), mots: droit::echeances::Tournure::AvantLe, source: source.into() }
+/// un annule-et-remplace), d'apres `selon`.
+fn echeance_dsn(limite: Moment, selon: impl Into<droit::avis::Selon>) -> Echeance {
+    Echeance { quand: InstantOuJour::Instant(limite), mots: droit::echeances::Tournure::AvantLe, selon: selon.into() }
 }
 
 /// Faire signer les contrats du mois : l'apercu, puis la demande. `salaries` : ceux dont les contrats se cochent d'abord
@@ -1507,7 +1507,7 @@ impl Echeances {
             Some(engagement::etats::AFaire::Avenant { accord, effet, .. }) => Some(droit::echeances::avenant_ecrit(&accord.jour_de_paris(), effet, p.engagement.nat()?.duree_indeterminee, ent.idcc.dite(), ent.feries_chomes())?),
             _ => None,
         };
-        Ok(Echeances { dpae: droit::echeances::dpae(&debut), contrat: droit::echeances::remise_du_contrat(&debut, ent.idcc.dite(), code_emploi, ent.feries_chomes())?, avenant })
+        Ok(Echeances { dpae: droit::echeances::dpae(&debut)?, contrat: droit::echeances::remise_du_contrat(&debut, ent.idcc.dite(), code_emploi, ent.feries_chomes())?, avenant })
     }
 
     /// Celle du papier a refaire : un contrat pas encore signe garde la date de sa remise ; un avenant a la sienne.
@@ -1656,7 +1656,7 @@ impl ContratDit {
 struct DateChangee {
     avant: Jour,
     vaut: bool,
-    phrase: String,
+    dit: crate::mois::AvisVu,
 }
 
 /// LA DPAE D'UN ENGAGEMENT : a declarer (la liste des DPAE a faire), partie (`fait` : quand, ou quand elle a ete
@@ -2086,7 +2086,8 @@ fn rang_de_l_embauche(l: &Ligne, choix: &Choix) -> RangDUneEmbauche {
     RangDUneEmbauche {
         aide: Some(aide.into()),
         papiers: vec![dpae],
-        ..RangDUneEmbauche::dit(titre, v.etats.dpae.date_changee.iter().map(|d| d.phrase.clone()).collect())
+        avis: v.etats.dpae.date_changee.iter().map(|d| d.dit.clone()).collect(),
+        ..RangDUneEmbauche::dit(titre, Vec::new())
     }
 }
 
@@ -2329,7 +2330,7 @@ pub struct DpaeDue {
     pub contrat: PeriodeOuverte,
     pub empreinte: EmpreinteCourte,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub pourquoi: Option<String>,
+    pub(crate) pourquoi: Option<crate::mois::AvisVu>,
 }
 
 /// UN FICHIER DEPOSABLE D'UN MOIS (`fichiers_deposables`) : son chemin.
@@ -2854,12 +2855,12 @@ impl<'a> Moteur<'a> {
             // l'ancienne date vaut-elle (`crate::regularisation::dpae_d_une_date_changee`) ?
             let mut date_changee = None;
             if let Some(avant) = debut_declare(&refaire) {
-                let (vaut, phrase) = crate::regularisation::dpae_d_une_date_changee(avant, p.engagement.contrat().debut())?;
+                let (vaut, avis) = crate::regularisation::dpae_d_une_date_changee(avant, p.engagement.contrat().debut())?;
                 if !vaut {
                     dpae_v = None;
                     partie_le = None;
                 }
-                date_changee = Some(DateChangee { avant, vaut, phrase });
+                date_changee = Some(DateChangee { avant, vaut, dit: crate::mois::AvisVu::de(&avis) });
             }
             let refusee = dpae_v.is_some_and(|d| d.refusee);
             let fait = match partie_le {
@@ -3620,7 +3621,7 @@ impl<'a> Moteur<'a> {
     /// l'annule-et-remplace, puisqu'il n'y a rien a annuler ; l'echeance de la reprise est celle du depot initial.
     fn groupes_dsn_de(&mut self, le_mois: Mois, nic: Option<&Nic>) -> R<Groupe> {
         let echeance = declarations::echeance_dsn::de_la_compagnie(self.ctx, le_mois)?;
-        let au_depot = echeance_dsn(echeance.limite()?, "Cahier technique DSN 2026.1, § 1.4.2 ; CSS R. 243-6 et R. 133-14 (declarations::echeance_dsn)");
+        let au_depot = echeance_dsn(echeance.limite()?, &droit::avis::textes()?.depot_de_la_dsn);
         let fenetre = echeance.fenetre(&self.ctx.aujourdhui)?;
         let dernier = echeance.dernier_depot()?;
         let trop_tard = |quoi: &str| Groupe::de(EtatCase::TropTard, String::new(), format!("{}, trop tard : c'était jusqu'au {}", quoi, dernier.jj_mm_aaaa()), None, Some(voir_les_dsn(le_mois)));
@@ -3658,7 +3659,7 @@ impl<'a> Moteur<'a> {
         // Partie : faite, tant qu'aucun retour ne revient KO. Ce qui la rouvre : une paie modifiee depuis.
         let r = self.etat_remplacement(le_mois, nic)?;
         let libelle = format!("Refaire la DSN (annule-et-remplace, ordre {})…", r.prochain_ordre);
-        let veille = echeance_dsn(echeance.limite_de_l_annule_et_remplace()?, "Cahier technique DSN 2026.1, § 1.4.2 (atelier/reference/norme-dsn/texte/chapitre-1-la-norme.txt)");
+        let veille = echeance_dsn(echeance.limite_de_l_annule_et_remplace()?, &droit::avis::textes()?.annule_et_remplace);
         let modifiee = r.saisie_modifiee == Some(true);
         if modifiee && r.a_envoyer {
             // Un annule-et-remplace deja ecrit montre son chemin ; sinon, le refaire.
@@ -3681,7 +3682,7 @@ impl<'a> Moteur<'a> {
                 etat,
                 String::new(),
                 format!("à corriger dans la DSN {}", socle::texte::de(&suivant.libelle(Graphie::Accentuee))),
-                Some(echeance_dsn(e2.limite()?, "Cahier technique DSN 2026.1, § 1.4.2 (declarations::echeance_dsn)")),
+                Some(echeance_dsn(e2.limite()?, &droit::avis::textes()?.depot_de_la_dsn)),
                 Some(a),
             ));
         }
@@ -3872,11 +3873,11 @@ impl<'a> Moteur<'a> {
         // quand une date d'embauche a change : le reste du temps, rien a dire.
         let pourquoi = match ancienne {
             Some(a) => {
-                let (vaut, phrase) = crate::regularisation::dpae_d_une_date_changee(a, p.engagement.contrat().debut())?;
+                let (vaut, avis) = crate::regularisation::dpae_d_une_date_changee(a, p.engagement.contrat().debut())?;
                 if vaut {
                     return Ok(None);
                 }
-                Some(phrase)
+                Some(crate::mois::AvisVu::de(&avis))
             }
             None => None,
         };

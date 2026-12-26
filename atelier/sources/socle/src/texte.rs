@@ -579,7 +579,7 @@ const MOTS_A_ACCENTS: [&str; 30] = [
 /// ne serait relie a rien, et ne sonnerait pas le jour ou le texte change.
 pub const fn nomme_un_texte(dit: &str) -> bool {
     let b = dit.as_bytes();
-    article_de_code(b) || porte(b, b"art. ") || porte(b, b"article ") || porte(b, b"BOSS") || porte(b, b"BOFiP") || porte(b, b"CCH") || porte(b, b"CCN") || porte(b, b"ANI ") || porte(b, b"Cass.") || porte(b, "§".as_bytes()) || porte(b, b"ode du travail") || porte(b, b"CSS") || porte(b, b"CGI") || porte(b, b"ahier technique")
+    article_de_code(b) || porte(b, b" art. ") || porte(b, b"(art. ") || article_numerote(b) || porte(b, b"BOSS") || porte(b, b"BOFiP") || porte(b, b"CCH") || porte(b, b"CCN") || porte(b, b"ANI ") || porte(b, b"Cass.") || porte(b, "§".as_bytes()) || porte(b, b"ode du travail") || porte(b, b"CSS") || porte(b, b"CGI") || porte(b, b"ahier technique")
 }
 
 /// Un article d'un code, nomme dans une phrase deja composee : la valeur qu'elle a prise en porte un.
@@ -600,6 +600,23 @@ const fn article_de_code(b: &[u8]) -> bool {
             if j + 2 < b.len() && b[j].is_ascii_digit() && b[j + 1].is_ascii_digit() && b[j + 2].is_ascii_digit() {
                 return true;
             }
+        }
+        i += 1;
+    }
+    false
+}
+
+/// « article » suivi de son numero, ou de la valeur qui le donnera (`{}`).
+const fn article_numerote(b: &[u8]) -> bool {
+    let mot = b"article ";
+    let mut i = 0;
+    while i + mot.len() < b.len() {
+        let mut j = 0;
+        while j < mot.len() && b[i + j] == mot[j] {
+            j += 1;
+        }
+        if j == mot.len() && (b[i + j].is_ascii_digit() || b[i + j].is_ascii_uppercase() || b[i + j] == b'{') {
+            return true;
         }
         i += 1;
     }

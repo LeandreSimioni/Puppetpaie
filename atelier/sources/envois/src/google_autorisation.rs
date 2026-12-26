@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use socle::echec::{Classe, Echec};
 use socle::adresse::Url;
-use crate::autorisation::{attendre_le_code, refus, DemandeDAutorisation, ReponseJeton};
+use crate::autorisation::{attendre_le_code, DemandeDAutorisation, ReponseJeton};
 use crate::google::{lue, panne_de_google, Application, DELAI, JETONS, PERMISSIONS};
 use crate::transport::{encoder, envoyer, CeQuOnFaisait, Requete};
 

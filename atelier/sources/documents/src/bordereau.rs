@@ -34,6 +34,7 @@
 //! Preuves : `tests/calcul/bordereau.rs`, dont le rejeu des 75 bordereaux
 //! (`tests/donnees/bordereaux-reels.json`).
 
+use droit::avis::Selon;
 use droit::organismes::{CodeCtp, FormatDeCtp, QualifiantDAssiette};
 use socle::date::Jour;
 use socle::grandeurs::{Montant, Taux};
@@ -371,41 +372,36 @@ pub fn reprise_urssaf(courant: Montant, credit: Montant) -> (AVerser, Montant) {
 
 /// LE CREDIT D'UN ORDRE DE PAIEMENT (`declarations::dsn::OrdreDePaiement.credit`), tel que la page le dit : combien, ce que la
 /// compagnie fait, et le texte qui le dit ; les deux montants au centime.
-#[derive(Clone, Debug, PartialEq, serde::Serialize)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Credit {
     /// Ce que la compagnie a verse en trop et qui n'est pas repris par ce versement.
-    #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::serialize")]
     pub reste: Montant,
     /// Ce que ce versement reprend deja (l'Urssaf seulement).
-    #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::serialize")]
     pub deduit: Montant,
     /// Le titre de l'encart (« Trop versé : 65,72 € »).
     pub titre: String,
     pub que_faire: String,
-    pub source: &'static str,
+    /// Les textes qui le disent.
+    pub selon: Selon,
 }
-
-const SOURCE_URSSAF: &str = "Guide Urssaf « Comment déclarer et régulariser les cotisations Urssaf en DSN », § 6.4 « La reprise de crédit » : le trop versé se déduit du versement courant, dans la limite du bordereau du mois ; au-delà, cahier technique DSN 2026.1, § 2.2.3.2 : prendre contact avec son Urssaf.";
-const SOURCE_COMPLEMENTAIRE: &str = "Cahier technique DSN 2026.1, S21.G00.20.005 (CCH-12) et fiche net-entreprises 1328 : quand la somme des composants de versement est négative, le versement est déclaré à zéro.";
-const SOURCE_DGFIP: &str = "Fiche net-entreprises 1931 « Gérer les situations créditrices » : un prélèvement à la source négatif se déclare à 0,00, et le remboursement se demande au service des impôts des entreprises (messagerie sécurisée de l'espace professionnel impots.gouv.fr).";
-const SOURCE_AUTRE: &str = "Cahier technique DSN 2026.1, S21.G00.20.005 : « montant des cotisations réglées », « non signé, valeur zéro autorisée ». Aucun texte relevé ne dit comment cet organisme rend un crédit.";
 
 /// Ce que devient le credit d'un versement : `reste`, le credit que le versement ne reprend pas ; `deduit`, ce qu'il
 /// reprend (l'Urssaf seulement). `None` quand il n'y a rien a dire.
-pub fn credit(dest: Destinataire, reste: Montant, deduit: Montant) -> Option<Credit> {
+pub fn credit(dest: Destinataire, reste: Montant, deduit: Montant) -> R<Option<Credit>> {
     if reste <= Montant::ZERO && deduit <= Montant::ZERO {
-        return None;
+        return Ok(None);
     }
+    let textes = droit::avis::textes()?;
     const DEMANDER: &str = "Aucun texte relevé ne dit comment l'organisme rend ce crédit : demandez-lui s'il vous le \
 rembourse ou le déduit d'une prochaine échéance.";
-    let (titre, que_faire, source) = match dest {
+    let (titre, que_faire, selon) = match dest {
         Destinataire::Urssaf if reste <= Montant::ZERO => (
             format!("Trop versé déduit : {}", euros(deduit)),
             "Ce qui a été payé en trop sur un mois corrigé est retiré de ce versement, dans la limite du bordereau du \
 mois. Rien d'autre à faire ; si la somme est importante, le guide Urssaf conseille de l'expliquer à votre Urssaf par \
 le service en ligne « échange avec mon Urssaf »."
                 .to_string(),
-            SOURCE_URSSAF,
+            Selon::from(&textes.credit_de_l_urssaf),
         ),
         Destinataire::Urssaf => (
             if deduit > Montant::ZERO {
@@ -419,7 +415,7 @@ Urssaf (service en ligne « échange avec mon Urssaf ») pour qu'elle vous les r
                 if deduit > Montant::ZERO { "ce versement tombe à zéro, et les " } else { "les " },
                 euros(reste)
             ),
-            SOURCE_URSSAF,
+            Selon::from(&textes.credit_de_l_urssaf),
         ),
         Destinataire::Complementaire => (
             format!("Trop versé : {}", euros(reste)),
@@ -428,7 +424,7 @@ Urssaf (service en ligne « échange avec mon Urssaf ») pour qu'elle vous les r
 versement est déclaré à zéro, le crédit dans les composants de versement. {}",
                 DEMANDER
             ),
-            SOURCE_COMPLEMENTAIRE,
+            Selon::from(&textes.credit_d_une_complementaire),
         ),
         Destinataire::Dgfip => (
             format!("Prélèvement à la source en trop : {}", euros(reste)),
@@ -436,7 +432,7 @@ versement est déclaré à zéro, le crédit dans les composants de versement. {
 remboursement au service des impôts des entreprises, par la messagerie sécurisée de votre espace professionnel sur \
 impots.gouv.fr."
                 .to_string(),
-            SOURCE_DGFIP,
+            Selon::from(&textes.credit_du_prelevement),
         ),
         Destinataire::Autre => (
             format!("Trop versé : {}", euros(reste)),
@@ -445,12 +441,12 @@ impots.gouv.fr."
 versement ne peut pas être négatif : il est déclaré à zéro, et le crédit reste dans les cotisations des salariés. {}",
                 DEMANDER
             ),
-            SOURCE_AUTRE,
+            Selon::from(&textes.versement_jamais_negatif),
         ),
     };
     // Les guillemets ne se separent pas de ce qu'ils citent en fin de ligne (« échange avec mon Urssaf »).
     let que_faire = que_faire.replace("« ", "«\u{a0}").replace(" »", "\u{a0}»");
-    Some(Credit { reste: reste.max(Montant::ZERO).au_centime(), deduit: deduit.au_centime(), titre, que_faire, source })
+    Ok(Some(Credit { reste: reste.max(Montant::ZERO).au_centime(), deduit: deduit.au_centime(), titre, que_faire, selon }))
 }
 
 #[cfg(test)]
@@ -478,7 +474,7 @@ mod tests {
         assert_eq!((v.montant, v.credit, deduit), (d("1600.00"), Montant::ZERO, d("400.00")));
         let (v, deduit) = reprise_urssaf(d("300.00"), d("400.00"));
         assert_eq!((v.montant, v.credit, deduit), (d("0.00"), d("100.00"), d("300.00")));
-        let c = credit(Destinataire::Urssaf, v.credit, deduit).unwrap();
+        let c = credit(Destinataire::Urssaf, v.credit, deduit).unwrap().unwrap();
         assert!(c.titre.contains("300,00") && c.titre.contains("100,00"), "le titre dit le deduit et le reste a reclamer : {}", c.titre);
     }
 }

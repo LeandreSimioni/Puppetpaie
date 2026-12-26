@@ -1424,7 +1424,6 @@ fn imprimer(ctx: &Contexte, le_mois: Mois, sortie: &Path, ent: &droit::contexte:
 /// qui ne dit pas ce qui est parti. Rend le chemin de la piece relatif a la compagnie (`sorties/<mois>/[envoi/]<fichier>`),
 /// qui s'ouvre par la porte des sorties du mois (`SortiesDuMois::a_ouvrir`), dans l'archive d'une annee close comme en vrac.
 pub(crate) fn piece_partie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: Mois, fichier: &NomDeFichier) -> R<socle::fichiers::CheminRelatif> {
-    let refus = |m: String| erreur(Classe::Refuse, m);
     let nom = fichier.texte();
     let mois = le_mois;
     // La piece, la ou les sorties du mois la gardent (son envoi, puis ses sorties) : en vrac, ou dans l'archive de
@@ -1826,7 +1825,6 @@ pub(crate) fn contresigner(
     ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, lignes: &[envois::journal::Ligne], code: &documents::fiche_questionnaire::CodeDeDemande, envoye: &Path, signe: &Path, mention: &str,
 ) -> R<()> {
     let nom = NomDeFichier::du(envoye)?;
-    let refus = |m: String| erreur(Classe::Refuse, m);
     let entree = |l: &envois::journal::Ligne| l.signature().and_then(|s| s.detail.contrats.iter().find(|c| c.fichier == nom && c.code.as_ref() == Some(code)).cloned());
     let Some(rang) = lignes.iter().rposition(|l| entree(l).is_some()) else {
         return Err(socle::refus!("{} : aucune demande de signature ne porte le code {}.", nom, code));

@@ -741,7 +741,7 @@ fn convention(ctx: &Contexte, c: ChargeDeLaConvention) -> R<LaConvention> {
         Some(id) => match places.iter().position(|p| &p.article.id == id) {
             Some(i) => i,
             None => {
-                phrases.push(socle::phrase!("L'article {} n'est pas dans le texte de la convention : voici le premier.", id));
+                phrases.push(socle::phrase!("« {} » n'est pas dans le texte de la convention : voici son premier article.", id));
                 premier
             }
         },

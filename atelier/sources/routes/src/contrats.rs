@@ -17,7 +17,7 @@ use compagnie::preuve::{verifier_preuve, Preuve};
 use crate::gestes::signature::{Choisis, Cible, ContratNomme, ContratSigneDit, ContratsEnvoyes, DejaParti, Impression, Repris, UnAvenant};
 use crate::catalogue::{Acte, Ecran, Fiche, Forme, Place, Route};
 use crate::declaration::{charge, dit, legendes, Legende, ParSaForme, ValeurDeLaCharge};
-use crate::documents::{client_courriel, refus, Ouvrir};
+use crate::documents::{client_courriel, Ouvrir};
 use crate::etapes::Moteur;
 use compagnie::INTERFACE;
 use crate::Encart;
@@ -2469,7 +2469,7 @@ const PIECES_PARTIES: &str = "Pièces parties";
 /// piece et son jour, comme la boite de l'ecran.
 fn pieces_parties(ctx: &Contexte, c: ChargePieces) -> R<PiecesParties> {
     let numero = c.numero.ok_or_else(|| {
-        erreur(Classe::Manque, socle::mots!("Quel contrat ? Donnez son numéro (« numero »), tel que signature-apercu le rend. Rien n'est écrit."))
+        erreur(Classe::Manque, socle::mots!("Quel contrat ? Donnez son numéro (`numero`), tel que signature-apercu le rend. Rien n'est écrit."))
     })?;
     let le_salarie = c.salarie;
     let mut qui: Option<IdSalarie> = le_salarie.clone();

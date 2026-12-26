@@ -12,7 +12,7 @@ use droit::fiche::{CaseEntreprise, CaseSalarie, CaseSpectacle, NomDeCase, NomDeF
 use socle::fichiers::repr;
 use crate::norme::Norme;
 use droit::natures::RubriqueDeLaNorme;
-use socle::echec::{refus, refus_avec, Lieu, R};
+use socle::echec::{refus_avec, Lieu, R};
 use crate::usages::{espace, lignes, strip};
 use serde::Deserialize;
 use std::collections::{BTreeMap, HashMap};
@@ -593,9 +593,9 @@ pub fn verifier_fichier(texte: &str) -> R<()> {
         dites.push(dire(&norme, *r, v, p, lib, saisies.iter().find(|s| s.0 == *r).copied())?);
     }
     Err(refus_avec(
-        socle::mots!("Valeur(s) qui ne suivent pas le format de la norme :\n{}\n  Formats du cahier technique NEODeS.{}", dites.join("\n"), trou),
+        socle::mots!("Valeur(s) qui ne suivent pas le format de la norme :\n{}{}", dites.join("\n"), trou),
         Lieu { fichier: Some(norme.table_formats()?.fichier()), ..Lieu::default() },
-    ))
+    ).selon(&droit::avis::textes()?.format_d_une_rubrique))
 }
 
 #[cfg(test)]

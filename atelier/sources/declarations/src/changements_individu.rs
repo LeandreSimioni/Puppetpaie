@@ -365,13 +365,13 @@ pub fn ecrire(f: &mut Fichier, fiche: &FicheSalarie, brute: Option<&FicheSalarie
                 socle::echec::Classe::Refuse,
                 socle::mots!(
                     "{} a été déclaré(e) sous le NIR {} (DSN de {}, la paie déclarée), et sa fiche n'a plus de NIR : un NIR déclaré ne se \
-retire pas, il se reporte à l'identique d'une DSN à la suivante (cahier technique, § 2.1.1, p. 18). Remettre le NIR, ou le \
-remplacer par le NIR corrigé, daté. Rien n'est écrit.",
+retire pas, il se reporte d'une DSN à la suivante. Remettez le NIR, ou \
+remplacez-le par le NIR corrigé, daté. Rien n'est écrit.",
                     qui(salarie),
                     avant,
                     d.mois
                 ),
-            ));
+            ).selon(&droit::avis::textes()?.numero_deja_declare));
         }
         match date_d_effet(brute, case, &avant, fin) {
             Some(j) => par_date.entry(j).or_default().push((case.r31(), avant.clone())),
@@ -395,15 +395,13 @@ remplacer par le NIR corrigé, daté. Rien n'est écrit.",
             socle::echec::Classe::Refuse,
             socle::mots!(
                 "La DSN de {} ne se fait pas : l'identité de {} a changé depuis sa dernière déclaration, et la fiche ne dit pas \
-depuis quand.\n{}\nLa DSN déclare l'ancienne valeur et la date du changement (bloc \u{ab} Changements individu \u{bb} \
-S21.G00.31, cahier technique p. 177 ; \u{ab} obligatoirement dès la première DSN mensuelle dans laquelle est utilisée \
-la nouvelle identité \u{bb}, p. 20) : dater ce changement (remettre l'ancienne valeur, enregistrer, puis saisir la \
+depuis quand.\n{}\nLa DSN déclare l'ancienne valeur et la date du changement : datez-le (remettez l'ancienne valeur, enregistrez, puis saisissez la \
 nouvelle : l'écran demande alors la date d'effet). Rien n'est écrit.",
                 mois,
                 qui(salarie),
                 sans_date.join("\n")
             ),
-        ));
+        ).selon(&droit::avis::textes()?.changement_d_identite));
     }
     for (jour, rubriques) in par_date {
         f.add(droit::rubrique!("S21.G00.31.001"), jour.jjmmaaaa());

@@ -218,13 +218,13 @@ pub fn registre_du_personnel(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     }
     if !stagiaires.is_empty() {
         sections.push(Section::nouvelle("Stagiaires", numerotees(stagiaires)));
-        avert.push("Stagiaires : le registre doit aussi porter le nom du tuteur et le lieu de présence de chacun (art. D1221-23-1) — à compléter à la main.".to_string());
+        avert.push("Stagiaires : le registre doit aussi porter le nom du tuteur et le lieu de présence de chacun — à compléter à la main.".to_string());
     }
     let volontaires = services_civiques(ctx, &p, &mut avert);
     if !volontaires.is_empty() {
         sections.push(Section::nouvelle("Volontaires en service civique", numerotees(volontaires)));
     }
-    avert.push("La nationalité est le pays de nationalité de la fiche, suivi de la catégorie déclarée en DSN (française, Union européenne, EEE hors Union, reste du monde) ; une fiche sans pays n'en montre que la catégorie. Pour un salarié étranger hors UE, le registre doit aussi porter le type et le numéro du titre de travail (art. D1221-24) — à compléter à la main.".to_string());
+    avert.push("La nationalité est le pays de nationalité de la fiche, suivi de la catégorie déclarée en DSN (française, Union européenne, EEE hors Union, reste du monde) ; une fiche sans pays n'en montre que la catégorie. Pour un salarié étranger hors UE, le registre doit aussi porter le type et le numéro du titre de travail — à compléter à la main.".to_string());
     avert.extend(a_preciser);
     avert.extend(lecture.avertissements());
     avert.push("Registre unique du personnel : il porte des données personnelles et se conserve cinq ans après le départ de chaque salarié. Il se présente à l'inspection du travail sur demande.".to_string());
@@ -248,7 +248,7 @@ pub fn registre_du_personnel(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         C::Entree.colonne(),
         C::Sortie.colonne(),
     ];
-    t.sources = SourcesDeLEtat::de(detail!("Les fiches des salariés et leurs contrats.")).selon(&droit::avis::textes()?.registre_du_personnel);
+    t.sources = SourcesDeLEtat::de(detail!("Les fiches des salariés et leurs contrats.")).selon(droit::avis::Selon::from(&droit::avis::textes()?.registre_du_personnel).avec(&droit::avis::textes()?.registre_des_stagiaires));
     finir(ctx, &mut t, Some(&p), "registre-du-personnel", d.format,d.ecrire)?;
     Ok(t)
 }

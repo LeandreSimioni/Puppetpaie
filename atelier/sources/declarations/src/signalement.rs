@@ -9,7 +9,9 @@
 //! introuvable, valeur absente, usage ou format hors norme) sont
 //! `Echec::Autre`.
 
+use droit::avis::Avis;
 use droit::fiche::Lue as _;
+use droit::{detail, dit};
 
 use droit::contexte::{aujourdhui, Contexte};
 use socle::date::Jour;
@@ -91,14 +93,15 @@ pub fn avec_subrogation(a: &Arret) -> socle::echec::R<bool> {
 }
 
 /// Ce que la norme refuse (`Echec::Impossible`) ; rend les avertissements.
-pub fn verifier(a: &Arret, nature: NatureSignalement, constitution: Option<&Jour>) -> R<Vec<String>> {
+pub fn verifier(a: &Arret, nature: NatureSignalement, constitution: Option<&Jour>) -> R<Vec<Avis>> {
+    let textes = droit::avis::textes()?;
     let v = &a.saisi;
     let bloc = droit::arrets::bloc_60()?;
     let motif = match bloc.motifs_arret.code(v.motif) {
         Some(m) => m.clone(),
         None => {
             return impossible(socle::refus!(
-                "Motif d'arrêt {} inconnu de la norme (S21.G00.60.001). Les motifs sont dans arrets-base.json.",
+                "Motif d'arrêt {} inconnu de la norme : choisissez-le dans la liste.",
                 repr(v.motif.code())
             ))
         }
@@ -108,19 +111,16 @@ pub fn verifier(a: &Arret, nature: NatureSignalement, constitution: Option<&Jour
 
     if motif.annulation == Some(true) {
         return impossible(
-            "Le motif « 99 - annulation » est interdit dans un signalement d'arrêt ou de reprise (CCH-12). Un \
-signalement déjà déposé se reprend par un annule-et-remplace : même salarié, même contrat, type 03, et \
-l'identifiant du dernier envoi validé."
-                .into(),
+            socle::refus!("Un signalement d'arrêt ou de reprise ne s'annule pas : il se remplace (même salarié, même contrat, type 03, et l'identifiant du dernier envoi validé).")
+                .selon(&textes.arret_signale_a_tort),
         );
     }
     if motif.temps_partiel_therapeutique == Some(true) {
         return impossible(socle::refus!(
-            "Le motif {} (temps partiel thérapeutique) est interdit dans un signalement (CCH-14) : il ne se \
-déclare qu'en DSN mensuelle ou en FCTU, et impose un bloc « Temps partiel Thérapeutique - S21.G00.66 » que le \
-moteur n'écrit pas.",
+            "Le motif {} (temps partiel thérapeutique) ne se signale pas : il se \
+déclare dans la DSN du mois, et le logiciel ne l'écrit pas.",
             m_s
-        ));
+        ).selon(&textes.temps_partiel_therapeutique));
     }
     if motif.reserve == Some(true) {
         return impossible(socle::refus!(
@@ -140,65 +140,62 @@ moteur n'écrit pas.",
     if debut < travaille {
         return impossible(socle::refus!(
             "Début de l'arrêt ({}) avant le dernier jour travaillé ({}) : corriger l'une des deux dates. L'arrêt commence le \
-jour que l'avis prescrit, le dernier jour travaillé est la veille ou ce jour même (S21.G00.60.002).",
+jour que l'avis prescrit, le dernier jour travaillé est la veille ou ce jour même.",
             debut.jj_mm_aaaa(),
             travaille.jj_mm_aaaa()
-        ));
+        ).selon(&textes.debut_d_un_arret));
     }
     if debut > fin_prev {
         return impossible(socle::refus!(
             "Début de l'arrêt ({}) après sa fin prescrite ({}) : corriger l'une des deux dates de l'avis.",
             debut.jj_mm_aaaa(),
             fin_prev.jj_mm_aaaa()
-        ));
+        ).selon(&textes.fin_d_un_arret));
     }
     let dernier = engagement::imprevus::dernier_jour_declare(v)?;
     if dernier > fin_prev {
         return impossible(socle::refus!(
-            "Dernier jour travaillé ({}) postérieur à la fin prévisionnelle de l'arrêt ({}) (CCH-12).",
+            "Dernier jour travaillé ({}) postérieur à la fin prévisionnelle de l'arrêt ({}).",
             dernier.jj_mm_aaaa(),
             v.fin_previsionnelle.jj_mm_aaaa()
-        ));
+        ).selon(&textes.arret_apres_le_dernier_jour));
     }
     if dernier < debut_contrat {
         return impossible(socle::refus!(
-            "Dernier jour travaillé ({}) antérieur au début du contrat ({}) (CCH-18). Ce n'est pas ce \
+            "Dernier jour travaillé ({}) antérieur au début du contrat ({}). Ce n'est pas ce \
 contrat-là qui est suspendu.",
             dernier.jj_mm_aaaa(),
             v.contrat_debut.jj_mm_aaaa()
-        ));
+        ).selon(&textes.arret_pendant_le_contrat));
     }
 
     if motif.date_accident == Some(true) {
         let Some(accident) = accident else {
             return impossible(socle::refus!(
-                "Motif {} ({}) : la date de l'accident ou de la première constatation (S21.G00.60.012) est \
-obligatoire (CCH-11).",
+                "Motif {} ({}) : dites la date de l'accident ou de la première constatation.",
                 m_s, libelle
-            ));
+            ).selon(&textes.date_d_un_accident));
         };
         if accident < debut_contrat {
             return impossible(socle::refus!(
-                "Date de l'accident ({}) antérieure au début du contrat ({}) (SIG-14).",
+                "Date de l'accident ({}) antérieure au début du contrat ({}).",
                 accident.jj_mm_aaaa(),
                 v.contrat_debut.jj_mm_aaaa()
-            ));
+            ).selon(&textes.accident_pendant_le_contrat));
         }
     } else if accident.is_some() {
         return impossible(socle::refus!(
-            "Motif {} ({}) : la date de l'accident (S21.G00.60.012) est interdite (CCH-11). Elle n'est due que \
+            "Motif {} ({}) : il n'a pas de date d'accident. Elle ne se dit que \
 pour un accident de trajet, un accident du travail ou une maladie professionnelle.",
             m_s, libelle
-        ));
+        ).selon(&textes.date_d_un_accident));
     }
 
     if nature == NatureSignalement::Arret {
         let Some(subrogation) = subrogation else {
             return impossible(
-                "La subrogation (S21.G00.60.004) est obligatoire dans un signalement d'arrêt de travail : dire \
-oui ou non. Elle ne se devine pas : répondre oui engage la compagnie à percevoir les indemnités journalières \
-et à maintenir le salaire."
-                    .into(),
+                socle::refus!("Dites si la compagnie touche les indemnités journalières à la place du salarié (subrogation) : oui l'engage à maintenir le salaire.")
+                    .selon(&textes.subrogation),
             );
         };
         let subs = &bloc.subrogation.codes;
@@ -216,60 +213,46 @@ et à maintenir le salaire."
         // Sa fin ne precede pas son debut (CCH-12) : une periode ne s'ecrit pas a l'envers.
         if avec_subrogation(a)? {
             if v.periode_de_subrogation.is_none() {
-                return impossible(
-                    "Subrogation demandée : ses dates de début et de fin (S21.G00.60.005 et .006) sont \
-obligatoires (CCH-11)."
-                        .into(),
-                );
+                return impossible(socle::refus!("Subrogation demandée : dites son début et sa fin.").selon(&textes.dates_de_la_subrogation));
             }
         } else if v.periode_de_subrogation.is_some() {
-            return impossible(
-                "Sans subrogation, ses dates sont interdites (CCH-11 des rubriques S21.G00.60.005 et .006)."
-                    .into(),
-            );
+            return impossible(socle::refus!("Sans subrogation, elle n'a ni début ni fin : effacez ses dates.").selon(&textes.dates_de_la_subrogation));
         }
     }
 
     if let Some(rep) = reprise {
         if rep < dernier || rep < debut_contrat {
             return impossible(socle::refus!(
-                "Date de reprise ({}) antérieure au dernier jour travaillé ({}) ou au début du contrat ({}) \
-(CCH-11).",
+                "Date de reprise ({}) antérieure au dernier jour travaillé ({}) ou au début du contrat ({}).",
                 rep.jj_mm_aaaa(),
                 dernier.jj_mm_aaaa(),
                 v.contrat_debut.jj_mm_aaaa()
-            ));
+            ).selon(&textes.date_de_la_reprise));
         }
         if rep > fin_prev {
             return impossible(socle::refus!(
                 "Date de reprise ({}) postérieure à la fin prévisionnelle de l'arrêt ({}) : ce n'est pas une \
-reprise anticipée, et la rubrique ne doit alors pas être valorisée (S21.G00.60.010). Si l'arrêt s'est \
-prolongé, c'est sa fin prévisionnelle qui change (S21.G00.60.003, sans nouveau signalement : fiche net-entreprises \
-1983) : prolonger l'arrêt d'abord.",
+reprise anticipée. Si l'arrêt s'est prolongé, prolongez-le d'abord.",
                 rep.jj_mm_aaaa(),
                 v.fin_previsionnelle.jj_mm_aaaa()
-            ));
+            ).selon(&textes.prolongation_d_un_arret));
         }
     }
     if nature == NatureSignalement::Reprise {
         let Some(reprise) = reprise else {
-            return impossible(
-                "Un signalement de reprise sans date de reprise (S21.G00.60.010, usage O). Et il ne s'émet \
-qu'en cas de reprise anticipée par rapport à la fin prévisionnelle."
-                    .into(),
-            );
+            return impossible(socle::refus!("Dites la date de la reprise : seule une reprise avant la fin prévue se signale.").selon(&textes.reprise_anticipee));
         };
         if reprise == fin_prev {
             return impossible(socle::refus!(
                 "Reprise le {}, soit la fin prévisionnelle de l'arrêt : le signalement de reprise ne s'émet \
-qu'en cas de reprise anticipée (cahier technique §5.4). Rien n'est à déclarer ; la DSN mensuelle portera la \
+qu'en cas de reprise anticipée. Rien n'est à déclarer ; la DSN mensuelle portera la \
 reprise.",
                 reprise.jj_mm_aaaa()
-            ));
+            ).selon(&textes.reprise_anticipee));
         }
         if reprise_motif.is_none() {
             return impossible(
-                socle::refus!("Un signalement de reprise sans motif de reprise (S21.G00.60.011, usage O).")
+                socle::refus!("Dites le motif de la reprise.")
             );
         }
     }
@@ -278,17 +261,16 @@ reprise.",
             Some(m) => m,
             None => {
                 return impossible(socle::refus!(
-                    "Motif de reprise {} inconnu de la norme (S21.G00.60.011).",
+                    "Motif de reprise {} inconnu de la norme : choisissez-le dans la liste.",
                     repr(reprise_motif.code())
                 ))
             }
         };
         if mr.temps_partiel_therapeutique == Some(true) {
             return impossible(socle::refus!(
-                "Le motif de reprise {} (temps partiel thérapeutique) est interdit dans un signalement \
-(CCH-12).",
+                "Le motif de reprise {} (temps partiel thérapeutique) ne se signale pas : la DSN du mois le déclare.",
                 reprise_motif
-            ));
+            ).selon(&textes.reprise_therapeutique));
         }
         if reprise.is_none() {
             return impossible(
@@ -311,18 +293,15 @@ reprise.",
     ] {
         let Some(le) = case else { continue };
         if le > jour {
-            avertissements.push(format!(
-                "{} le {}, après le jour où le fichier est fait ({}) : le cahier technique (§4.4.13) le signale sans bloquer, \
-un fait déjà survenu ne se date pas dans le futur.",
-                libelle,
-                le.jj_mm_aaaa(),
-                jour.jj_mm_aaaa()
-            ));
+            avertissements.push(
+                Avis::avertir(dit!("{} : le {} n'est pas encore arrivé.", libelle, le.jj_mm_aaaa()), &textes.fait_deja_survenu)
+                    .en_detail(detail!("Le fichier est fait le {} : un fait qui se signale est déjà survenu.", jour.jj_mm_aaaa())),
+            );
         }
     }
     // UN MOTIF QUE LA DSN NE COUVRE PAS (le deuil d'enfant, 19) : la norme l'admet dans un signalement (S21.G00.60.001,
     // aucune regle CCH ne l'en exclut), donc rien ne se refuse (regle 7) ; mais l'Assurance Maladie ne le traite pas, et
-    // l'attestation de salaire se fait sur net-entreprises. La phrase est dans `obligations-base.json` (`sauf_motifs`).
+    // l'attestation de salaire se fait sur net-entreprises. Ces motifs sont dans `obligations-base.json` (`sauf_motifs`).
     if let Some(a) = avertissement_hors_dsn(nature, m_s)? {
         avertissements.push(a);
     }
@@ -362,25 +341,20 @@ pub fn generer(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaC
     if td != TypeDeLaDeclaration::Normale && td != TypeDeLaDeclaration::AnnuleEtRemplace {
         return impossible(socle::refus!(
             "Type de déclaration {}. Un signalement d'arrêt ou de reprise est « 01 - normale » ou « 03 - annule \
-et remplace intégral » ; le « 04 - annule » n'existe que pour un FCTU et un signalement d'amorçage (cahier \
-technique §1.4.3.4).",
+et remplace intégral ».",
             repr(td.code())
         ));
     }
     let remplace = o.remplace;
     if td == TypeDeLaDeclaration::AnnuleEtRemplace && remplace.is_none() {
         return impossible(
-            "Un annule-et-remplace doit viser la déclaration qu'il remplace (S20.G00.05.006) : l'identifiant du \
-dernier envoi VALIDÉ par le point de dépôt, lu sur son certificat de conformité. Sans lui, la plate-forme rend \
-B1-208-08."
-                .into(),
+            socle::refus!("Un annule-et-remplace doit viser la déclaration qu'il remplace : l'identifiant du dernier envoi validé par le point de dépôt, lu sur son certificat de conformité.")
+                .selon(&droit::avis::textes()?.dernier_envoi_valide),
         );
     }
     if td == TypeDeLaDeclaration::Normale && remplace.is_some() {
         return impossible(
-            "S20.G00.05.006 est interdite sur un signalement normal (CCH-12) : elle ne s'écrit que sur un \
-annule-et-remplace (type 03)."
-                .into(),
+            socle::refus!("Un signalement normal n'en remplace aucun : seul un remplacement (type 03) nomme la déclaration qu'il vise.").selon(&droit::avis::textes()?.declaration_remplacee),
         );
     }
 
@@ -464,9 +438,8 @@ annule-et-remplace (type 03)."
     let banque = Some(ent.banque.exigee(ent, droit::fiche::CaseEntreprise::Banque).map_err(Echec::Autre)?);
     if nature != NatureSignalement::Reprise && avec_subrogation(a)? && !banque.is_some_and(|b| b.iban.remplie().is_some() && b.bic.remplie().is_some()) {
         return impossible(
-            "Subrogation demandée : l'IBAN et le BIC de la compagnie (S21.G00.60.007 et .008) sont obligatoires \
--- CCH-11. Ils se lisent dans la fiche Employeur, ils ne se saisissent pas dans l'arrêt."
-                .into(),
+            socle::refus!("Subrogation demandée : l'IBAN et le BIC de la compagnie manquent. Saisissez-les dans la fiche Employeur, pas dans l'arrêt.")
+                .selon(&droit::avis::textes()?.compte_de_la_subrogation),
         );
     }
     dsn::bloc_60(&mut f, a, nature.nature(), banque)?;
@@ -490,13 +463,21 @@ annule-et-remplace (type 03)."
 }
 
 /// L'avertissement d'un signalement de nature `nature` (04 ou 05) dont le motif n'est pas couvert par la DSN
-/// (`sauf_motifs.avertissement`) : la norme l'admet, le moteur ne le refuse pas (regle 7), il dit que l'Assurance Maladie
+/// (`sauf_motifs.codes`) : la norme l'admet, le moteur ne le refuse pas (regle 7), il dit que l'Assurance Maladie
 /// ne le traite pas et ce qui se fait a la place. `None` pour un motif couvert. Appele par `verifier`.
-pub fn avertissement_hors_dsn(nature: NatureSignalement, motif: droit::arrets::MotifDArret) -> socle::echec::R<Option<String>> {
+pub fn avertissement_hors_dsn(nature: NatureSignalement, motif: droit::arrets::MotifDArret) -> socle::echec::R<Option<Avis>> {
     let base = crate::obligations::base()?;
     let o = match nature {
         NatureSignalement::Arret => base.obligations.signalement_arret,
         NatureSignalement::Reprise => base.obligations.signalement_reprise,
     };
-    Ok(o.sauf_motifs.filter(|s| s.codes.contains(&motif)).map(|s| s.avertissement).filter(|t| !t.is_empty()))
+    if !o.sauf_motifs.is_some_and(|s| s.codes.contains(&motif)) {
+        return Ok(None);
+    }
+    Ok(Some(
+        Avis::avertir(dit!("L'Assurance Maladie ne lit pas ce congé dans la DSN : faites aussi l'attestation de salaire sur net-entreprises."), &droit::avis::textes()?.deuil_hors_dsn).en_detail(detail!(
+            "Elle se fait au service « Attestation de salaire », à l'écran ou par fichier, dès réception de l'avis d'arrêt. Une \
+fois faite, dites-la faite. La DSN du mois porte l'arrêt comme les autres."
+        )),
+    ))
 }

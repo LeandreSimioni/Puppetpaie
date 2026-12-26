@@ -149,7 +149,7 @@ pub fn faute(valeur: &str, siren: &str) -> R<Option<String>> {
         let milieu: String = c.iter().skip(1).take(9).collect();
         if milieu != siren {
             return Ok(Some(format!(
-                "ses caractères 2 à 10 doivent être le SIREN déclaré, {} (CCH-13) ; il porte {}",
+                "ses caractères 2 à 10 doivent être le SIREN déclaré, {} ; il porte {}",
                 siren,
                 repr(&milieu)
             )));
@@ -200,17 +200,17 @@ fn refuser_les_doublons(individus: &[crate::dsn_lue::IndividuDeclare]) -> R<()> 
         };
         if i.nir.is_none() && i.ntt.is_none() {
             return Err(socle::refus!(
-                "{} est dans la DSN sans numéro de sécurité sociale ni numéro provisoire : la norme exige l'un ou l'autre (CCH-12, S21.G00.30.020).",
+                "{} est dans la DSN sans numéro de sécurité sociale ni numéro provisoire : il faut l'un ou l'autre.",
                 nom
-            ));
+            ).selon(&droit::avis::textes()?.personne_sans_numero));
         }
         for cle in [i.nir.clone().map(IdentifiantDIndividu::Nir), i.ntt.clone().map(IdentifiantDIndividu::Ntt)] {
             let Some(cle) = cle else { continue };
             if let Some((_, autre)) = vus.iter().find(|(c, _)| *c == cle) {
                 return Err(socle::refus!(
-                    "Le même {} ({}) est celui de deux personnes de cette DSN, {} et {}, ce que la norme interdit (CCH-14) : corrigez-le sur la fiche de l'une des deux.",
+                    "Le même {} ({}) est celui de deux personnes de cette DSN, {} et {} : corrigez-le sur la fiche de l'une des deux.",
                     cle.quoi(), cle, autre, nom
-                ));
+                ).selon(&droit::avis::textes()?.numero_d_une_seule_personne));
             }
             vus.push((cle, nom));
         }

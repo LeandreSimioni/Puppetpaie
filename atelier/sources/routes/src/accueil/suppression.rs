@@ -227,7 +227,7 @@ fn prouver(racine: &Path, nom: &str, motdepasse: Option<&socle::secret::Secret>,
         None => compagnie::demande::mot_de_passe_de_l_acte(racine, &demande).map_err(|m| m.reformuler(|p| format!("{} Rien n'a été supprimé.", p)))?,
     };
     if !coffre.verifier_ouverture(&tape)? {
-        return Err(refus(demande.refus(socle::mots!("Rien n'a été supprimé."))));
+        return Err(refus(demande.refus(&socle::mots!("Rien n'a été supprimé."))));
     }
     Ok(())
 }

@@ -233,6 +233,11 @@ impl Raison {
         self
     }
 
+    /// Le texte qui la fonde.
+    pub fn selon(&self) -> &Selon {
+        &self.selon
+    }
+
     /// Ses mots, sans majuscule ni point : la phrase qui les reprend les a.
     pub fn dit(&self) -> &str {
         &self.dit
@@ -848,6 +853,48 @@ pub struct TextesDesAvis {
     pub cotisations_dues: TexteDAvis,
     /// Les codes des cotisations de l'Urssaf.
     pub codes_types_de_personnel: TexteDAvis,
+    /// Un congé de deuil ne passe pas par la DSN pour l'Assurance Maladie.
+    pub deuil_hors_dsn: TexteDAvis,
+    /// La fin d'un court contrat d'usage part dans la DSN du mois.
+    pub fin_dite_par_la_dsn_du_mois: TexteDAvis,
+    /// Une fin de contrat se signale dans les cinq jours.
+    pub fin_signalee_en_cinq_jours: TexteDAvis,
+    /// Un arrêt prolongé ne se signale pas de nouveau.
+    pub prolongation_d_un_arret: TexteDAvis,
+    /// Une subrogation trop courte se corrige par un remplacement.
+    pub subrogation_prolongee: TexteDAvis,
+    /// Ce qu'une déclaration écrit suit le format de la norme.
+    pub format_d_une_rubrique: TexteDAvis,
+    /// Un trop versé à l'Urssaf se déduit du versement courant.
+    pub credit_de_l_urssaf: TexteDAvis,
+    /// Un versement ne se déclare pas négatif.
+    pub versement_jamais_negatif: TexteDAvis,
+    /// Une somme de cotisations négative se déclare à zéro.
+    pub credit_d_une_complementaire: TexteDAvis,
+    /// Un prélèvement à la source en trop se redemande aux impôts.
+    pub credit_du_prelevement: TexteDAvis,
+    /// La durée d'un contrat que la DSN admet.
+    pub quotite_plafonnee: TexteDAvis,
+    /// Combien de temps un retour de DSN se télécharge.
+    pub retours_de_la_dsn_gardes: TexteDAvis,
+    /// Combien de temps un retour de DPAE se télécharge.
+    pub retours_de_la_dpae_gardes: TexteDAvis,
+    /// Un arrêt se signale sur un contrat, au choix de l'employeur.
+    pub deux_contrats_pendant_un_arret: TexteDAvis,
+    /// Les jours déjà payés en arrêt se comptent sur douze mois.
+    pub jours_deja_indemnises: TexteDAvis,
+    /// Les entreprises qui ne cotisent pas à la CASC-SVP.
+    pub hors_de_la_casc: TexteDAvis,
+    /// La DPAE porte la date prévisible de l'embauche.
+    pub embauche_reportee: TexteDAvis,
+    /// Une embauche avancée se déclare de nouveau.
+    pub embauche_avancee: TexteDAvis,
+    /// Une correction se déclare mois civil par mois civil.
+    pub correction_mois_par_mois: TexteDAvis,
+    /// Ce que le registre dit d'un stagiaire.
+    pub registre_des_stagiaires: TexteDAvis,
+    /// La CASC-SVP se calcule dans la limite du plafond.
+    pub base_de_la_casc: TexteDAvis,
 //FIN
 }
 

@@ -21,7 +21,7 @@ use droit::fiche::{
 use socle::date::Jour;
 use socle::echec::{erreur, Classe, Echec, R};
 
-use super::{date_proposee, ecrire, plain, refus};
+use super::{date_proposee, ecrire, plain};
 use import::proposee::A_COMPLETER;
 use compagnie::avant::sauver_avant;
 

@@ -198,7 +198,13 @@ fn explication(ctx: &Contexte, c: ChargeDeLExplication) -> R<Explication> {
         }
         LieuDeLaCase::Page => {
             let p = PageDeLaConfiguration::de_l_onglet(case)?;
-            (p.titre().to_string(), Expliquee::de(None, i_de_la_page(p).iter().map(|l| l.to_string()).collect()))
+            let mut dit = Expliquee::de(None, i_de_la_page(p).iter().map(|l| l.to_string()).collect());
+            if p == PageDeLaConfiguration::ModelesContrat {
+                let francais = documents::contrat_ecrit::en_francais()?;
+                dit.dits.push(francais.texte().to_string());
+                dit.lire.extend_from_slice(francais.liens());
+            }
+            (p.titre().to_string(), dit)
         }
     };
     if dits.is_empty() {

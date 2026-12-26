@@ -20,7 +20,7 @@ use crate::catalogue::{Acte, Affiche, Forme, Fiche};
 use crate::declaration::{case, charge, cle, dit, Legende, ParSaForme, ValeurDeLaCharge};
 use crate::imprevus::GesteDeRoute;
 use crate::catalogue::Route;
-use crate::documents::{client_courriel, expediteur_de, refus, Ouvrir};
+use crate::documents::{client_courriel, expediteur_de, Ouvrir};
 
 use documents::etats_compta::ChoixCompta;
 use documents::plan_comptable::{controler_plan, tables, BesoinDExport, EtatDExport, FormatDExport, LogicielComptable, RegroupementDEtat};
@@ -950,7 +950,10 @@ const OUVRIR_LES_FICHIERS: &str = "Ouvrir les fichiers";
 /// posee) ou a la main (les fichiers a ouvrir, quand ils sont ecrits) ; leur texte, replie ; le detail par mois.
 fn ecran_de_la_casc(ctx: &Contexte, r: &crate::importation::casc::Regularisation) -> R<(Vec<RangDeLEcran<GesteDesEtats>>, Vec<crate::ecran::Depliant>, TableauRendu)> {
     use crate::ecran::{Depliant, LigneDuDepliant};
-    let mut rangs = vec![RangDeLEcran::dit(format!("Régularisation CASC-SVP — {} — {}", r.periode, socle::texte::euros(r.total)), r.avertissements.clone())];
+    let mut rangs = vec![RangDeLEcran {
+        avis: r.avertissements.clone(),
+        ..RangDeLEcran::dit(format!("Régularisation CASC-SVP — {} — {}", r.periode, socle::texte::euros(r.total)), Vec::new())
+    }];
     for a in &r.annees {
         let noter = GesteDeRoute::de(Route::CascRegularise, crate::etapes::ChargeAnnee { annee: a.annee }, NOTER_REGULARISEE).saisissant(vec![case!(ChargeCascRegularise, vire_le), case!(ChargeCascRegularise, montant).valant(&socle::grandeurs::ecrit::texte::dit(a.cotisation))])
             .disant(vec![format!("CASC-SVP {} : {}, {}.", a.annee, socle::texte::euros(a.cotisation), a.libelle_dit)])
@@ -978,7 +981,7 @@ fn ecran_de_la_casc(ctx: &Contexte, r: &crate::importation::casc::Regularisation
     let a_la_main = RangDeLEcran::dit("À la main".to_string(), vec!["Joindre la liste nominative au courriel du CASC-SVP, recopier les deux courriels ci-dessous, puis noter chaque année régularisée.".to_string()]).dans(COURRIELS);
     let dossiers = r.dossier.iter().map(|d| crate::ecran::DossierDuRang { dit: String::new(), ou: crate::ecran::OuEstLeDossier::Poste { chemin: d.clone() }, ouvrir: OUVRIR_LES_FICHIERS }).collect();
     rangs.push(RangDeLEcran { dossiers, ..a_la_main });
-    let courriel = |titre: &str, c: &crate::importation::casc::Courriel| Depliant::de(format!("{} — {}", titre, c.entete_dit), vec![LigneDuDepliant { titre: None, dit: c.corps.lines().map(str::to_string).collect() }]);
+    let courriel = |titre: &str, c: &crate::importation::casc::Courriel| Depliant::de(format!("{} — {}", titre, c.entete_dit), vec![LigneDuDepliant::de(None, c.corps.lines().map(str::to_string).collect())]);
     let replis = vec![courriel("Courriel à Audiens", &r.courriel_audiens), courriel("Courriel au CASC-SVP", &r.courriel_casc)];
     let mut rangees: Vec<RangeeRendue> = r.mois.iter().map(|m| RangeeRendue::de(SorteDeRangee::Ligne, vec![Some(m.libelle.clone()), Some(socle::texte::chiffres_en_euros(m.masse)), Some(socle::texte::pourcent(m.taux)), Some(socle::texte::chiffres_en_euros(m.cotisation))])).collect();
     rangees.extend(r.annees.iter().map(|a| RangeeRendue::de(SorteDeRangee::SousTotal, vec![Some(a.annee.to_string()), Some(socle::texte::chiffres_en_euros(a.masse)), None, Some(socle::texte::chiffres_en_euros(a.cotisation))])));
@@ -1080,9 +1083,9 @@ fn exporter(ctx: &Contexte, c: &ChargeExporter, ecrire: bool) -> R<EtatExporte> 
             };
             ecran.rangs.push(RangDeLEcran::dit(titre_de_l_etat, dit));
             ecran.tableaux.extend(documents::tableaux_export::ecran(&t));
-            if !t.sources.is_empty() {
-                let lignes = t.sources.iter().map(|x| crate::ecran::LigneDuDepliant { titre: None, dit: vec![x.clone()] }).collect();
-                ecran.replis.push(crate::ecran::Depliant::de("Sources".to_string(), lignes));
+            if !t.sources.montrees().is_empty() {
+                let ligne = crate::ecran::LigneDuDepliant { titre: None, dit: t.sources.montrees(), lire: t.sources.liens() };
+                ecran.replis.push(crate::ecran::Depliant::de("Sources".to_string(), vec![ligne]));
             }
             // Le fichier pour la banque, ecrit a cote de l'etat des virements, se propose dans la meme boite.
             fichier_ecrit = match (propose(&t.fichier, &t.titre)?, t.fichier_pour_la_banque.as_deref()) {

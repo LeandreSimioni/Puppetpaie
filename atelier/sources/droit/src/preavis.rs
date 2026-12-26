@@ -122,12 +122,11 @@ pub struct TypesPermis {
     pub note: String,
 }
 
-/// Les types permis a un motif, et le controle qui le veut.
+/// Les types permis a un motif.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Permis {
     pub types: Vec<TypeDePreavis>,
-    pub controle: String,
 }
 
 /// Une nomenclature a codes (`transaction`, `rattachement_versement`), des codes de sa liste de la norme.

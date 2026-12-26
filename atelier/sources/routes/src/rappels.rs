@@ -870,7 +870,7 @@ fn ecran_de_l_ouverture(
     // L'annee qui vient : les DSN, qui reviennent chaque mois, se disent une fois ; puis mois par mois, dans l'ordre ou
     // ils viennent, ce qui tombe d'autre dans chacun (« ✓ » apres une faite).
     let (dsn, autres): (Vec<&Echeance>, Vec<&Echeance>) = a_venir.iter().partition(|e| e.quoi == GenreDEcheance::Dsn);
-    let chaque_mois = dsn.iter().any(|e| e.etat != Fait).then(|| crate::ecran::LigneDuDepliant { titre: Some(CHAQUE_MOIS.to_string()), dit: vec![LA_DSN_DE_CHAQUE_MOIS.to_string()] });
+    let chaque_mois = dsn.iter().any(|e| e.etat != Fait).then(|| crate::ecran::LigneDuDepliant::de(Some(CHAQUE_MOIS.to_string()), vec![LA_DSN_DE_CHAQUE_MOIS.to_string()]));
     let mut annee: Vec<(Option<Mois>, Vec<String>)> = Vec::new();
     for e in autres {
         let titre = if e.etat == Fait { format!("{} ✓", e.titre) } else { e.titre.clone() };
@@ -882,7 +882,7 @@ fn ecran_de_l_ouverture(
     annee.sort_by_key(|(m, _)| *m);
     let lignes: Vec<crate::ecran::LigneDuDepliant> = chaque_mois
         .into_iter()
-        .chain(annee.into_iter().map(|(m, dit)| crate::ecran::LigneDuDepliant { titre: m.map(|m| m.libelle(Graphie::Accentuee)), dit }))
+        .chain(annee.into_iter().map(|(m, dit)| crate::ecran::LigneDuDepliant::de(m.map(|m| m.libelle(Graphie::Accentuee)), dit)))
         .collect();
     let replis = (!lignes.is_empty())
         .then(|| crate::ecran::Depliant::de(L_ANNEE_QUI_VIENT.to_string(), lignes))

@@ -1203,10 +1203,9 @@ impl ModeleAuChoix {
 }
 
 /// CE QUE LE « i » DE LA PAGE DIT : comment faire le modele de la compagnie ; le francais suit.
-pub(crate) const COMMENT_FAIRE: [&str; 5] = [
+pub(crate) const COMMENT_FAIRE: [&str; 4] = [
     "Le modèle de base porte ce que la loi exige et suit les mises à jour. « + un modèle » en ouvre une copie, à votre goût.",
     "Une donnée choisie dans la liste se remplit d'elle-même. Une ligne qui a une condition ne s'écrit que si cette donnée est remplie. **texte** met en gras.",
     "Ce que la loi exige doit rester : le logiciel dit quelle donnée manque. Si la base change avec une mise à jour, votre modèle dit quels paragraphes ont changé.",
     "Un engagement peut prendre un autre modèle que celui par défaut (Avancé). Un contrat parti garde son texte.",
-    documents::contrat_ecrit::EN_FRANCAIS,
 ];

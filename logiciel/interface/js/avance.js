@@ -1749,7 +1749,7 @@ function fautesDesCases(cible, cases) {
     x.classList.toggle("suspect", !!a && a.gravite === "avertissement");
     const avant = bloc.querySelector(":scope > .anomalie");
     if (avant) avant.remove();
-    if (a) bloc.insertAdjacentHTML("beforeend", `<small class="anomalie ${echapper(a.gravite)}">${enPhrase(a.message)}</small>`);
+    if (a) bloc.insertAdjacentHTML("beforeend", `<small class="anomalie ${echapper(a.gravite)}">${enPhrase(a.message)}${a.lire ? ` ${textesALire(a.lire)}` : ""}</small>`);
     const tiroir = a && a.gravite === "erreur" ? bloc.closest("details") : null;
     if (tiroir) tiroir.open = true;
   });
@@ -3224,7 +3224,7 @@ function poserLEcranRendu(cible, r, relire) {
   const cochables = rangs.some((g) => g.coche || (g.papiers || []).some((p) => p.coche));
   // Un dépliant qui dit son rang (`sous`) se lit sous lui ; les autres, après l'écran.
   const unDepliant = (d) => `<details class="relire"><summary>${echapper(d.titre)}</summary>${d.lignes.map((l) =>
-    `<div class="depliant-ligne">${l.titre ? `<b>${echapper(l.titre)}</b>` : ""}${l.dit.map((x) => `<div>${enPhrase(x)}</div>`).join("")}</div>`).join("")}</details>`;
+    `<div class="depliant-ligne">${l.titre ? `<b>${echapper(l.titre)}</b>` : ""}${l.dit.map((x) => `<div>${enPhrase(x)}</div>`).join("")}${textesALire(l.lire || [])}</div>`).join("")}</details>`;
   const replisSous = (i) => (r.replis || []).filter((d) => d.sous === i).map(unDepliant).join("");
   // LA PASTILLE D'UN RANG : au bord droit de sa ligne, les unes sous les autres ; dans la boîte d'une fiche et sur un fait de
   // l'Historique, à droite du nom. Ce qui manque à une fiche la suit (`manque`).

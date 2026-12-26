@@ -139,7 +139,7 @@ fn verifier_preuve_du_logiciel(ctx: &Contexte, preuve: Option<&Preuve>, demande:
     // Aucun mot de passe tape n'ouvre rien.
     let ouvre = preuve.motdepasse.as_ref().map(|m| coffre.verifier_ouverture(m)).transpose()?;
     if ouvre != Some(true) {
-        return Err(erreur(Classe::PreuveInsuffisante, demande.refus(socle::mots!("Rien n'est parti."))));
+        return Err(erreur(Classe::PreuveInsuffisante, demande.refus(&socle::mots!("Rien n'est parti."))));
     }
     Ok("mot de passe du logiciel".into())
 }

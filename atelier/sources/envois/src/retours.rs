@@ -3218,7 +3218,7 @@ pub struct IdentiteNeores {
 /// Une date de naissance d'un compte rendu NEOReS (RO.B009.R008, R009), `AAAA-MM-JJ` (`NaissanceDeclaree::lire_iso`) :
 /// un retour de la norme se lit strictement, une autre forme le refuse.
 fn naissance_du_retour(t: &str) -> R<NaissanceDeclaree> {
-    NaissanceDeclaree::lire_iso(t).ok_or_else(|| socle::refus!("« {} » n'est pas une date de naissance AAAA-MM-JJ (RO.B009.R008, R009).", t))
+    NaissanceDeclaree::lire_iso(t).ok_or_else(|| socle::refus!("« {} » n'est pas une date de naissance AAAA-MM-JJ.", t))
 }
 
 /// La date de naissance de reference (RO.B009.R009), celle que le SNGI enregistre ; aucune quand il ne la connait pas :

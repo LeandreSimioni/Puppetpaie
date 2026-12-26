@@ -641,17 +641,17 @@ const MOTS_ILLISIBLES: &str = "pièce scannée dont les mots lus ne se relisent 
 fn page_sur_image(dit: CeQueDitLaPage) -> Result<BulletinLu, (Sort, String)> {
     let refus = |sort: Sort, raison: &str| Err((sort, format!("lue sur l'image : {}", raison)));
     let (mut b, v) = match dit {
-        CeQueDitLaPage::Aem(..) => return refus(Sort::NonReconnu, socle::mots!("une AEM scannée ne se reprend pas ; déposez son fichier ou son PDF")),
-        CeQueDitLaPage::SansPlace => return refus(Sort::NonReconnu, socle::mots!("son texte ne se place pas sur son image")),
+        CeQueDitLaPage::Aem(..) => return refus(Sort::NonReconnu, &socle::mots!("une AEM scannée ne se reprend pas ; déposez son fichier ou son PDF")),
+        CeQueDitLaPage::SansPlace => return refus(Sort::NonReconnu, &socle::mots!("son texte ne se place pas sur son image")),
         CeQueDitLaPage::Refusee(r) => return refus(r.code(), &r.raison()),
         CeQueDitLaPage::Bulletin(_, Err(raison)) => return refus(Sort::Incomplet, &raison),
         CeQueDitLaPage::Bulletin(b, Ok((_, v))) => (*b, v),
     };
     if v.periode.sure().is_none() {
-        return refus(Sort::Incomplet, socle::mots!("la période ne se recoupe pas"));
+        return refus(Sort::Incomplet, &socle::mots!("la période ne se recoupe pas"));
     }
     if v.brut.sure().is_none() {
-        return refus(Sort::Incomplet, socle::mots!("le brut ne se recoupe pas"));
+        return refus(Sort::Incomplet, &socle::mots!("le brut ne se recoupe pas"));
     }
     if let Some(a) = b.avertissements.iter().find(|a| matches!(a, bulletin_lu::Avertissement::Incoherence(_))) {
         return refus(Sort::Incoherent, &a.texte());
@@ -662,7 +662,7 @@ fn page_sur_image(dit: CeQueDitLaPage) -> Result<BulletinLu, (Sort, String)> {
         return refus(Sort::Incomplet, r);
     }
     if v.cachets.sure().is_none() || v.heures.sure().is_none() {
-        return refus(Sort::Incomplet, socle::mots!("ses lignes ne se recoupent pas"));
+        return refus(Sort::Incomplet, &socle::mots!("ses lignes ne se recoupent pas"));
     }
     // LES NETS ET LES COTISATIONS : seulement quand la chaine entiere se recoupe (le brut moins les cotisations
     // salariales fait le net avant impot, moins l'impot le net a payer : `bulletin_lu::controler`) ; sinon aucun.
@@ -2752,7 +2752,6 @@ fn lignes_imprimees(b: &BulletinLu, catalogues: R<&Catalogues>) -> R<Result<Vec<
 /// pair) ; des jours qui ne sont pas entiers, ou un compteur inconnu, ne font pas de contrat (des cachets sont entiers :
 /// `Cachets`).
 pub(crate) fn contrat_du_bulletin(b: &BulletinLu, page: usize, c: &Compteurs, salarie: &Option<IdSalarie>, copie: &NomDeFichier) -> R<(Compte, ContratLu)> {
-    use socle::echec::refus;
     // LES JOURS TRAVAILLES sont ceux qu'atteste l'attestation employeur mensuelle de l'intermittent (annexes 8 et 10) ;
     // un permanent paye au mois n'en a pas, et son bulletin n'imprime ni dates travaillees ni cumul de jours : son
     // contrat ne compte pas de jours (0), il ne les « ignore » pas.

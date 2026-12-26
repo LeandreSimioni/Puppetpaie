@@ -239,13 +239,13 @@ pub fn calculer(millesime: Annee, donnees: &EntreeOeth, smic: MontantUnitaire) -
     let (Some(effectif), Some(boeth), Some(ecap), Some(source)) = (donnees.effectif_assujettissement, donnees.boeth, donnees.ecap, source) else {
         return Err(socle::echec::cle(
             socle::mots!(
-                "{} : il manque des chiffres, ceux que l'Urssaf transmet avant le 15 mars (D5212-5) — \
+                "{} : il manque des chiffres, ceux que l'Urssaf transmet avant le 15 mars : \
 effectif d'assujettissement, bénéficiaires employés, effectif ECAP, et d'où ils viennent. \
 Rien n'est écrit.",
                 ou
             ),
             &manque.join(", "),
-        ));
+        ).selon(&droit::avis::textes()?.chiffres_du_handicap));
     };
     let eff = positif(effectif, "effectif_assujettissement", millesime)?;
     let mut d = Declaration {
@@ -293,13 +293,13 @@ Rien n'est écrit.",
         if x != d.obligation {
             return Err(socle::refus!(
                 "{} : l'Urssaf transmet {} bénéficiaire(s) dû(s), et 6 % de {} arrondi à l'entier \
-inférieur (D5212-2) en donne {}. L'un des deux est mal recopié -- ou une règle que le moteur ne \
+inférieur en donne {}. L'un des deux est mal recopié -- ou une règle que le logiciel ne \
 connaît pas s'applique. Rien n'est écrit.",
                 ou,
                 sans_zero::dit(x),
                 sans_zero::dit(eff),
                 sans_zero::dit(d.obligation)
-            ));
+            ).selon(&droit::avis::textes()?.nombre_de_beneficiaires));
         }
     }
     let ext_total: Effectif = d.externes.iter().map(|(_, n)| *n).sum();
@@ -331,7 +331,7 @@ pour le dire. Rien n'est écrit.",
                     )),
                     ..Default::default()
                 },
-            ));
+            ).selon(&droit::avis::textes()?.trois_ans_sans_action));
         };
         sans_action
     } else {
@@ -392,7 +392,7 @@ l'Urssaf transmet avant le 15 mars : \"{}\": {{\"effectif_assujettissement\": ..
                 mois, sans_zero::dit(SEUIL), millesime, millesime, millesime
             )),
             ..Default::default()
-        }));
+        }).selon(&droit::avis::textes()?.chiffres_du_handicap));
     };
     if donnees.assujetti == Some(false) {
         if donnees.pourquoi.as_deref().is_none_or(|p| p.trim().is_empty()) {
@@ -407,7 +407,7 @@ ans d'une entreprise créée à vingt salariés, L5212-4 ; seuil pas encore fran
                     )),
                     ..Default::default()
                 },
-            ));
+            ).selon(&droit::avis::textes()?.delai_de_l_obligation));
         }
         return Ok(None);
     }

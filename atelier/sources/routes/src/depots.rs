@@ -550,7 +550,7 @@ fn prelevements(ctx: &Contexte, d: &DeclarationEcrite, chemin: &Path) -> R<Optio
             None => rangee,
         });
         if let Some(c) = &o.credit {
-            rangees.push(RangeeRendue::de(SorteDeRangee::Detail, vec![Some(format!("{} {}", c.titre, c.que_faire)), None, None]));
+            rangees.push(crate::documents::fondee_par(RangeeRendue::de(SorteDeRangee::Detail, vec![Some(format!("{} {}", c.titre, c.que_faire)), None, None]), 0, &c.selon));
         }
     }
     let total = ordres.iter().fold(socle::grandeurs::Montant::ZERO, |t, o| t + o.montant);
@@ -1175,7 +1175,7 @@ pub fn designee(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, d: &Designat
             Some(n) => dsn.fichiers.iter().find(|(f, _)| f.file_name().is_some_and(|x| x.to_string_lossy().contains(&format!("_{}", n)))),
             None => dsn.fichiers.first(),
         };
-        let (chemin, siens) = deposee.ok_or_else(|| refus(socle::mots!("Aucune DSN de cet etablissement ce mois-ci. Rien n'est parti.")))?;
+        let (chemin, siens) = deposee.ok_or_else(|| refus(socle::mots!("Aucune DSN de cet établissement ce mois-ci. Rien n'est parti.")))?;
         // L'avis nomme ce que la DSN de cet etablissement declare, et ce qui vaut pour le mois.
         let (avertissements, informations) = dsn.avis(siens);
         return Ok((chemin.clone(), DitALEcriture { avertissements, informations, ..Default::default() }));

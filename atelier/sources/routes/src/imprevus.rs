@@ -416,12 +416,12 @@ pub(crate) enum OrdreDuSignalement {
 /// ceux que la compagnie a deja envoyes, arrets, reprises, fins de contrat et amorcages confondus (cahier technique DSN,
 /// p. 136 : « Pour un signalement, ce numero ne doit pas etre remis a zero afin qu'il soit unique quel que soit le mois
 /// d'emission ») ; LA PLATE-FORME FAIT FOI, et ce qu'il faut en dire part avec les avertissements.
-fn ordre_du_signalement(ctx: &Contexte, ordre: OrdreDuSignalement) -> R<(NumeroDOrdre, Vec<String>)> {
+fn ordre_du_signalement(ctx: &Contexte, ordre: OrdreDuSignalement) -> R<(NumeroDOrdre, Vec<crate::mois::AvisVu>)> {
     match ordre {
         OrdreDuSignalement::Dit(n) => Ok((n, Vec::new())),
         OrdreDuSignalement::Prochain { pas_lue, dit } => {
             let connu = envois::ordre_signalements::dernier_ordre_connu(ctx, pas_lue)?;
-            Ok((NumeroDOrdre::suivant(connu.dernier)?, connu.avertissements.into_iter().chain(dit).collect()))
+            Ok((NumeroDOrdre::suivant(connu.dernier)?, connu.avertissements.iter().map(crate::mois::AvisVu::de).chain(dit.into_iter().map(crate::mois::AvisVu::constat)).collect()))
         }
     }
 }
@@ -585,8 +585,8 @@ pub(crate) fn geste_du_signalement_de_fin(f: &FinLue) -> R<Option<GesteDEcheance
 fn gestes_d_une_fin(f: &FinLue) -> R<Vec<GesteDEcheance>> {
     let mut gestes: Vec<GesteDEcheance> = geste_du_signalement_de_fin(f)?.into_iter().collect();
     let papiers = ChargeFinContratDocuments::de(f.mois, f.salarie.clone(), f.numero.clone());
-    let avis = documents::fin_de_contrat::AVIS.iter().map(|a| a.to_string()).collect();
-    gestes.push(GesteDeRoute::de(Route::FinContratDocuments, papiers.into(), PAPIERS_DE_FIN).disant(avis));
+    let avis = documents::fin_de_contrat::avis_de_remise()?.iter().map(crate::mois::AvisVu::de).collect();
+    gestes.push(GesteDeRoute::de(Route::FinContratDocuments, papiers.into(), PAPIERS_DE_FIN).avisant(avis));
     Ok(gestes)
 }
 
@@ -942,7 +942,7 @@ pub(crate) struct ReponseSignalement {
     type_declaration: TypeDeLaDeclaration,
     #[serde(with = "droit::natures::en_nombre")]
     ordre: NumeroDOrdre,
-    avertissements: Vec<String>,
+    avertissements: Vec<crate::mois::AvisVu>,
     suite: crate::etapes::Action,
 }
 
@@ -965,7 +965,7 @@ pub(crate) struct ReponseSignalementFin {
     #[serde(with = "droit::natures::en_nombre")]
     ordre: NumeroDOrdre,
     preavis: String,
-    avertissements: Vec<String>,
+    avertissements: Vec<crate::mois::AvisVu>,
 }
 
 /// `fin-contrat-documents` : les papiers ecrits.
@@ -976,7 +976,7 @@ struct ReponsePapiers {
     papiers: Vec<socle::fichiers::CheminRelatif>,
     /// Leur dossier, qui s'ouvre aussitot : ils se remettent en main propre.
     a_regarder: socle::fichiers::CheminRelatif,
-    avertissements: &'static [&'static str],
+    avertissements: Vec<crate::mois::AvisVu>,
 }
 
 /// Ce que chaque route de ce module rend porte sa phrase.
@@ -1073,7 +1073,7 @@ fn regulariser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, salarie: &Sal
     for v in engagement::etats::rouvrir(ctx, compagnie, &cle, Mois::du_jour(&range_le), &departs)? {
         let lignes = crate::engagement::ce_que_le_changement_entraine(ctx, compagnie, &v, &departs)?;
         if !lignes.is_empty() {
-            dit.push(format!("La paie partie change : {}.", lignes.join(", ")));
+            dit.push(format!("La paie partie change : {}.", lignes.iter().map(|a| a.texte().trim_end_matches('.')).collect::<Vec<_>>().join(", ")));
         }
         let presentes = engagement::paies::presentes(&ctx.racine, v.objet())?;
         if let Some(refus) = presentes.range(Mois::du_jour(&range_le)..).find_map(|(_, c)| c.page().err()) {
@@ -1155,11 +1155,12 @@ stagiaire se dit dans « Heures de présence ce mois », sur sa carte.",
                 })
                 .collect();
             Err(refus(socle::mots!(
-                "Deux contrats de {} couvrent le {} ({}). Le cahier technique laisse le choix au déclarant : dire lequel.",
+                "Deux contrats de {} couvrent le {} ({}). Le choix est à vous : dire lequel.",
                 cle,
                 jour.jj_mm_aaaa(),
                 liste.join(", ")
-            )))
+            ))
+            .selon(&droit::avis::textes()?.deux_contrats_pendant_un_arret))
         }
     }
 }
@@ -2499,7 +2500,7 @@ plus tôt, c'est une reprise anticipée, qui se saisit comme telle et se signale
     let mut avertissements: Vec<Phrase> = Vec::new();
     avertissements.push(socle::phrase!(
         "Prolongé jusqu'au {}. Rien ne part : pas de nouveau signalement d'arrêt ; la DSN mensuelle de chaque mois que \
-l'arrêt traverse porte la nouvelle fin prévisionnelle (S21.G00.60.003, fiche net-entreprises 1983).",
+l'arrêt traverse porte la nouvelle fin.",
         f.jj_mm_aaaa()
     ));
     // Les jours ajoutes qui tombent dans un mois dont la DSN reelle est deja partie : elle portait l'ancienne fin.
@@ -2519,7 +2520,7 @@ tombent, est à corriger.",
     if (a.subrogation, a.periode_de_subrogation) != (avant.subrogation, avant.periode_de_subrogation) && partis(&envois, NatureSignalement::Arret).next().is_some() {
         avertissements.push(Phrase::fixe(
             "Le signalement d'arrêt est déjà parti avec l'ancienne subrogation : un signalement d'arrêt annule et \
-remplace porte la nouvelle, le plus vite possible (fiche net-entreprises 1983). Il paraît dans ce qui est dû.",
+remplace porte la nouvelle, le plus vite possible. Il paraît dans ce qui est dû.",
         ));
     }
     reponse_arret(ctx, compagnie, &a, Phrase::jointes(avertissements, "  ·  "))
@@ -2709,8 +2710,9 @@ fn arret_enregistrer(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Cha
     // Les jours deja indemnises (D1226-4) ne se disent que pour un arret qui ouvre le maintien de salaire.
     if c.jours_deja_indemnises.is_some() && !ouvre_le_maintien(ctx, compagnie, &arret)? {
         return Err(refus(
-            socle::mots!("Les jours déjà indemnisés (D1226-4) ne servent qu'au maintien de salaire, que cet arrêt n'ouvre pas. Rien n'est écrit."),
-        ));
+            socle::mots!("Les jours déjà indemnisés ne servent qu'au maintien de salaire, que cet arrêt n'ouvre pas. Rien n'est écrit."),
+        )
+        .selon(&droit::avis::textes()?.jours_deja_indemnises));
     }
     // LA SUBROGATION SE TIRE DU DROIT : la convention qui la donne, ou le choix de la compagnie, et la duree maximale du
     // maintien pour ses dates (`engagement::maintien::subrogation`).
@@ -2868,7 +2870,7 @@ fn fin_contrat_documents(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: 
         },
         papiers: papiers.iter().map(|f| rendu(f)).collect::<R<_>>()?,
         a_regarder: rendu(&dossier)?,
-        avertissements: if stage.is_some() { &[] } else { documents::fin_de_contrat::AVIS },
+        avertissements: if stage.is_some() { Vec::new() } else { documents::fin_de_contrat::avis_de_remise()?.iter().map(crate::mois::AvisVu::de).collect() },
     })
 }
 
@@ -2928,7 +2930,8 @@ pub(crate) fn signaler_la_fin(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
     }
     let paie = paie_de_l_engagement(&paies, rang, &cle, salarie, mois)?;
     let type_declaration = if remplace.is_some() { TypeDeLaDeclaration::AnnuleEtRemplace } else { TypeDeLaDeclaration::Normale };
-    let mut avertissements = declarations::fctu::verifier(&fin, &paie.engagement, type_declaration).map_err(echec_fctu)?;
+    let mut avertissements: Vec<crate::mois::AvisVu> =
+        declarations::fctu::verifier(&fin, &paie.engagement, type_declaration).map_err(echec_fctu)?.iter().map(crate::mois::AvisVu::de).collect();
     // LE NUMERO D'ORDRE : celui qu'on donne, sinon le suivant de tous les signalements deja partis (p. 136), sur les
     // bilans deja ranges (`ordre`), lu une fois la saisie verifiee.
     let (ordre, plate_forme) = ordre_du_signalement(ctx, ordre)?;
@@ -3002,8 +3005,8 @@ fn fin_a_signaler(ctx: &Contexte, c: &ChargeFinContratSignaler) -> R<()> {
 }
 
 /// Ce qui se lit d'un signalement écrit : ce qui est fait, puis ses avis, sur la même ligne.
-fn phrase_du_signalement(fait: &str, avertissements: &[String]) -> Phrase {
-    socle::phrase!("{}", std::iter::once(fait.to_string()).chain(avertissements.iter().cloned()).collect::<Vec<_>>().join("  ·  "))
+fn phrase_du_signalement(fait: &str, avertissements: &[crate::mois::AvisVu]) -> Phrase {
+    socle::phrase!("{}", std::iter::once(fait.to_string()).chain(avertissements.iter().map(|a| a.texte().to_string())).collect::<Vec<_>>().join("  ·  "))
 }
 
 /// Une saisie d'un arret qui se defait : un avis de prolongation, ou une reprise notee.
@@ -3126,7 +3129,7 @@ pub(crate) fn signaler_l_arret(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
 
 /// LA SAISIE D'UN ARRET A SIGNALER, verifiee : l'arret, dont le signalement normal n'est pas deja parti, constitue le
 /// jour dit, et ses avis.
-fn arret_a_signaler(ctx: &Contexte, c: &ChargeArretSignaler, alors: Option<&ArretSaisi>) -> R<(declarations::dsn::Arret, Jour, Vec<String>)> {
+fn arret_a_signaler(ctx: &Contexte, c: &ChargeArretSignaler, alors: Option<&ArretSaisi>) -> R<(declarations::dsn::Arret, Jour, Vec<crate::mois::AvisVu>)> {
     let nature = c.nature;
     let arret = match alors {
         Some(a) => a.clone(),
@@ -3146,7 +3149,7 @@ fn arret_a_signaler(ctx: &Contexte, c: &ChargeArretSignaler, alors: Option<&Arre
         }
     }
     let (dsn_arret, constitution) = (declarations::dsn::Arret { saisi: arret }, constitue_le(ctx, c.le));
-    let avertissements = signalement::verifier(&dsn_arret, nature, Some(&constitution)).map_err(echec_fctu)?;
+    let avertissements = signalement::verifier(&dsn_arret, nature, Some(&constitution)).map_err(echec_fctu)?.iter().map(crate::mois::AvisVu::de).collect();
     Ok((dsn_arret, constitution, avertissements))
 }
 

@@ -510,7 +510,7 @@ pub(crate) fn exiger_mot_de_passe(racine: &Path, motdepasse: Option<&socle::secr
         };
     };
     if !coffre.verifier_ouverture(mdp)? {
-        return Err(erreur(Classe::PreuveInsuffisante, demande.refus(socle::mots!("Rien n'a été modifié."))));
+        return Err(erreur(Classe::PreuveInsuffisante, demande.refus(&socle::mots!("Rien n'a été modifié."))));
     }
     Ok(())
 }

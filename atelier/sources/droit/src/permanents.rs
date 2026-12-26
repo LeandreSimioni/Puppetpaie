@@ -1252,7 +1252,7 @@ pub fn rupture(motif_rupture: Option<MotifDeRupture>) -> R<Option<(FinDeCdi, cra
 /// CCH-24), sinon pourquoi non.
 /// Les listes des controles sont celles de la norme, plus larges que les motifs qu'une nature permet : `motif_rupture` est
 /// un code de la norme.
-pub fn code_52_permis(code: Option<crate::type_de_prime::TypeDePrime>, motif_rupture: Option<MotifDeRupture>) -> R<Option<String>> {
+pub fn code_52_permis(code: Option<crate::type_de_prime::TypeDePrime>, motif_rupture: Option<MotifDeRupture>) -> R<Option<Raison>> {
     let Some(code) = code else {
         return Ok(None);
     };
@@ -1266,14 +1266,8 @@ pub fn code_52_permis(code: Option<crate::type_de_prime::TypeDePrime>, motif_rup
     if dit.motifs.contains(&motif) {
         return Ok(None);
     }
-    Ok(Some(format!(
-        "{} ({}) n'est permis qu'avec les motifs de rupture {}, et celui-ci est {} — {} du cahier technique.",
-        code,
-        dit.libelle,
-        dit.motifs.iter().map(|m| m.code()).collect::<Vec<_>>().join(", "),
-        motif,
-        dit.controle
-    )))
+    let raison = Raison::de(dit!("{} ({}) ne va pas avec le motif de rupture {}.", code, dit.libelle, motif), texte_de(&dit.source, &BASE, "indemnites_de_rupture.codes")?);
+    Ok(Some(raison.en_detail(crate::detail!("La DSN l'admet avec les motifs {}.", dit.motifs.iter().map(|m| m.code()).collect::<Vec<_>>().join(", ")))))
 }
 
 /// L'indemnite de mise a la retraite : le bareme du licenciement, sans ses

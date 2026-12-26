@@ -185,20 +185,20 @@ fn banque() -> R<Arc<Banque>> {
 impl Banque {
     /// La reference lisible d'une source : le titre du document, l'article ; un article de code, par son nom
     /// (`Source::nom_du_passage`). Un texte que la banque cite sans titre est une banque mal ecrite.
-    fn reference_de(&self, s: &Source) -> R<Phrase> {
+    fn reference_de(&self, s: &Source) -> R<String> {
         let fichier = match &s.texte {
             droit::source::TexteCite::Depose { fichier, .. } => fichier,
             // Un article du texte d'une convention : la convention le nomme, et son article.
-            droit::source::TexteCite::Convention { .. } => return Ok(socle::phrase!("{}", s.texte.nom())),
+            droit::source::TexteCite::Convention { .. } => return Ok(s.texte.nom().to_string()),
         };
         let titre = self.documents.get(fichier).ok_or_else(|| {
             socle::echec::refus_avec(ILLISIBLE, socle::echec::Lieu { cle: Some(format!("documents/{}", fichier.texte())), detail: Some("le texte cité n'a pas de titre".to_string()), ..Default::default() })
         })?;
         Ok(match (&s.legifrance, s.article_dit(), fichier.code()) {
-            (Some(l), _, _) => socle::phrase!("{}", l.nom()),
-            (None, None, _) => socle::phrase!("{}", titre),
-            (None, Some(a), Some(_)) => socle::phrase!("{}, art. {}", titre, a),
-            (None, Some(a), None) => socle::phrase!("{}, {}", titre, a),
+            (Some(l), _, _) => l.nom().to_string(),
+            (None, None, _) => titre.to_string(),
+            (None, Some(a), Some(_)) => format!("{}, art. {}", titre, a),
+            (None, Some(a), None) => format!("{}, {}", titre, a),
         })
     }
 
@@ -545,7 +545,7 @@ pub(crate) struct ConseilVu {
     id: String,
     titre: &'static str,
     texte: Phrase,
-    reference: Phrase,
+    reference: String,
     lire: Vec<droit::source::TexteALire>,
     #[serde(skip_serializing_if = "Option::is_none")]
     detail: Option<Phrase>,
@@ -572,7 +572,7 @@ fn vue(b: &Banque, c: &Conseil, d: &Donnees, vals: &Valeurs, annexes: &[Annexe])
         },
         None => None,
     };
-    Ok(Some(ConseilVu { id: c.id.clone(), titre: LE_SAVIEZ_VOUS, texte, reference: Phrase::jointes(references, " ; "), lire: droit::source::a_lire(citees), detail, pourquoi: "pourquoi ?" }))
+    Ok(Some(ConseilVu { id: c.id.clone(), titre: LE_SAVIEZ_VOUS, texte, reference: references.join(" ; "), lire: droit::source::a_lire(citees), detail, pourquoi: "pourquoi ?" }))
 }
 
 /// Le premier conseil de la banque pour cette condition (`quand`), rendu avec ces valeurs : un conseil dont un gabarit

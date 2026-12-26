@@ -23,7 +23,7 @@ use droit::fiche::{ChampsEntreprise, Datee, Etablissement, FicheEntrepriseDatee,
 use socle::date::Jour;
 use socle::echec::{Classe, R};
 
-use crate::fiches::{refus, ChangementDit};
+use crate::fiches::ChangementDit;
 
 fn nic(e: &Etablissement) -> Option<Nic> {
     e.nic.dite().cloned()

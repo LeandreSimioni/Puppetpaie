@@ -279,7 +279,7 @@ impl Variable {
         let civilite = match self.declarant_dsn.civilite.0.as_str() {
             "01" => Civilite::Monsieur,
             "02" => Civilite::Madame,
-            _ => return Err(mal_formee("declarant_dsn.civilite", "01 (Monsieur) ou 02 (Madame), cahier technique DSN, S10.G00.02.001")),
+            _ => return Err(mal_formee("declarant_dsn.civilite", "01 (Monsieur) ou 02 (Madame)")),
         };
         Ok(ChampsEntreprise {
             siren: Some(siret.siren()),

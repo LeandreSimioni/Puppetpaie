@@ -431,7 +431,7 @@ fn nir_de_corse(v: &str) -> bool {
 }
 
 /// `explication_nir` : pourquoi ce NIR ne peut pas en etre un -- en francais.
-fn explication_nir(nir: &str) -> R<Option<String>> {
+fn explication_nir(nir: &str) -> R<Option<Faute>> {
     let v = strip(nir);
     if v.is_empty() {
         return Ok(None);
@@ -447,21 +447,24 @@ fn explication_nir(nir: &str) -> R<Option<String>> {
             n,
             if n < 13 { format!("manque {}", 13 - n) } else { format!("a {} de trop", n - 13) },
             morceaux.join(", ")
-        )));
+        ).into()));
     }
     if v.starts_with(['7', '8']) {
         return Ok(Some(
-            "le premier chiffre dit le sexe : 1 ou 2. Un numéro provisoire commençant par 7 ou 8 ne se déclare pas — le cahier technique demande le NIA notifié par l'organisme, qui a la forme d'un NIR ; à défaut de NIR et de NIA, laisser cette case VIDE et renseigner le sexe : le numéro technique temporaire (S21.G00.30.020) se fabrique alors tout seul".into(),
+            Faute::from("le premier chiffre dit le sexe, 1 ou 2 ; un numéro provisoire en 7 ou 8 ne se déclare pas. Laissez cette case vide et dites le sexe : le logiciel fabrique le numéro d'attente")
+                .selon(&droit::avis::textes()?.numero_d_attente),
         ));
     }
     if v == "1999999999999" || v == "2999999999999" {
         return Ok(Some(
-            "ce numéro de remplissage est explicitement interdit par la norme (CCH-13). Pour un salarié pas encore immatriculé, c'est le NIA notifié par l'organisme qui se saisit ici ; à défaut, laisser vide : la norme exige alors le numéro technique temporaire (S21.G00.30.020), que le moteur fabrique du sexe, du SIREN et du matricule".into(),
+            Faute::from("ce numéro de remplissage ne se déclare pas. Sans numéro, laissez cette case vide et dites le sexe : le logiciel fabrique le numéro d'attente")
+                .selon(&droit::avis::textes()?.numero_de_remplissage),
         ));
     }
     if v.len() >= 6 && v.chars().rev().take_while(|c| *c == '9').count() >= 6 {
         return Ok(Some(
-            "plus de cinq « 9 » à la suite en fin de numéro : la norme ne l'admet pas (CCH-16). C'est la marque d'un numéro complété au jugé — il vaut mieux une fiche qui refuse qu'une déclaration qui identifie la mauvaise personne".into(),
+            Faute::from("plus de cinq « 9 » à la suite en fin de numéro : c'est un numéro complété au hasard, il ne se déclare pas")
+                .selon(&droit::avis::textes()?.numero_de_remplissage),
         ));
     }
     if crate::formats::mauvaise(crate::ntt::RUBRIQUE_NIR, v)?.is_none() {
@@ -480,7 +483,7 @@ fn explication_nir(nir: &str) -> R<Option<String>> {
             if fin - deb > 1 { format!(" a {}", fin) } else { String::new() },
             morceau,
             attendu
-        )));
+        ).into()));
     }
     Ok(None)
 }
@@ -545,12 +548,12 @@ fn forme_declarative(sorte: Option<SorteDeCase>, valeur: &str) -> Option<String>
 }
 
 /// `faute_de_norme` : ce que la norme reproche a cette valeur du champ `c` -- `None` si elle passe.
-pub fn faute_de_norme(c: &Champ, valeur: &str) -> R<Option<String>> {
+pub fn faute_de_norme(c: &Champ, valeur: &str) -> R<Option<Faute>> {
     let r = Regle::du_champ(c);
     faute_de_rubrique(r.sorte, r.rubrique, valeur)
 }
 
-fn faute_de_rubrique(forme: Option<SorteDeCase>, rubrique: Option<RubriqueDeLaNorme>, valeur: &str) -> R<Option<String>> {
+fn faute_de_rubrique(forme: Option<SorteDeCase>, rubrique: Option<RubriqueDeLaNorme>, valeur: &str) -> R<Option<Faute>> {
     let Some(rubrique) = rubrique else { return Ok(None) };
     if valeur.is_empty() {
         return Ok(None);
@@ -564,21 +567,23 @@ fn faute_de_rubrique(forme: Option<SorteDeCase>, rubrique: Option<RubriqueDeLaNo
         let liste: Vec<String> = refuses.iter().map(|c| format!("\u{ab} {} \u{bb}", c)).collect();
         pourquoi = format!("{} n'y {} pas admis", liste.join(", "), if refuses.len() > 1 { "sont" } else { "est" });
     }
-    Ok(Some(format!("{} (rubrique {} du cahier technique NEODeS) : le point de dépôt refuserait la déclaration", pourquoi, rubrique)))
+    Ok(Some(Faute::from(format!("{} : la déclaration serait refusée", pourquoi)).selon(&droit::avis::textes()?.format_d_une_rubrique)))
 }
 
 /// Les regles de position du cahier technique
 /// DSN, section 4.
-fn faute_de_forme_officielle(v: &str) -> Option<String> {
+fn faute_de_forme_officielle(v: &str) -> R<Option<Faute>> {
     let c: Vec<char> = v.chars().collect();
     if c.is_empty() {
-        return None;
+        return Ok(None);
     }
+    let textes = droit::avis::textes()?;
+    let selon_la_norme = |dit: String| Ok(Some(Faute::from(dit).selon(&textes.ecriture_d_un_nom)));
     if c[0] == '-' || c[0] == ' ' {
-        return Some("ne peut pas commencer par un trait d'union ni un espace (cahier technique DSN, section 4)".into());
+        return selon_la_norme("ne peut pas commencer par un trait d'union ni un espace".into());
     }
     if SEPARATEURS.contains(c[c.len() - 1]) {
-        return Some("ne peut pas finir par un espace, un trait d'union, une apostrophe ou un point (cahier technique DSN, section 4)".into());
+        return selon_la_norme("ne peut pas finir par un espace, un trait d'union, une apostrophe ou un point".into());
     }
     for w in c.windows(2) {
         let (a, b) = (w[0], w[1]);
@@ -588,20 +593,20 @@ fn faute_de_forme_officielle(v: &str) -> Option<String> {
             if (a == b && a == '-') || (a == '.' && b == ' ') {
                 continue;
             }
-            return Some(format!(
-                "\u{ab} {}{} \u{bb} : espace, trait d'union, apostrophe et point s'emploient isolés, jamais l'un à côté de l'autre (cahier technique DSN, section 4)",
+            return selon_la_norme(format!(
+                "\u{ab} {}{} \u{bb} : espace, trait d'union, apostrophe et point s'emploient isolés, jamais l'un à côté de l'autre",
                 a, b
             ));
         }
     }
     if v.matches("--").count() > 1 {
-        return Some("le double trait d'union ne peut apparaître qu'une fois, entre le premier et le second nom".into());
+        return selon_la_norme("le double trait d'union ne peut apparaître qu'une fois, entre le premier et le second nom".into());
     }
     let haut = v.to_uppercase();
     if CIVILITES.iter().any(|civ| haut.starts_with(civ)) {
-        return Some("une civilité dans une rubrique d'identité est une anomalie DSN : le sexe a sa propre rubrique".into());
+        return Ok(Some(Faute::from("ne porte pas de civilité : le sexe a sa propre case").selon(&textes.civilite_dans_un_nom)));
     }
-    None
+    Ok(None)
 }
 
 /// CE QU'UNE CASE EXIGE D'UNE VALEUR SAISIE : sa ligne de la table (un champ de la fiche, ou une case d'une structure).
@@ -621,12 +626,33 @@ impl<'a> Regle<'a> {
     }
 }
 
+/// CE QUI NE VA PAS DANS UNE VALEUR SAISIE : ce qui se lit sous sa case, et les textes qui le veulent. Aucun pour une
+/// simple forme (treize chiffres, une date) : elle se voit sur la valeur.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Faute {
+    dit: String,
+    lire: Vec<droit::source::TexteALire>,
+}
+
+impl<T: Into<String>> From<T> for Faute {
+    fn from(dit: T) -> Faute {
+        Faute { dit: dit.into(), lire: Vec::new() }
+    }
+}
+
+impl Faute {
+    /// La meme faute, avec les textes qui la fondent.
+    pub fn selon(self, selon: impl Into<droit::avis::Selon>) -> Faute {
+        Faute { lire: selon.into().liens(), ..self }
+    }
+}
+
 /// `verifier_champ` : un message si la valeur saisie est fautive, sinon `None`. Une case vide n'est pas une faute : ce
 /// qu'un acte exige, il le dit a son heure (`exige_par`, `refus_des_manques`).
-fn verifier_champ(c: Regle<'_>, valeur: MotEcrit) -> R<Option<String>> {
+fn verifier_champ(c: Regle<'_>, valeur: MotEcrit) -> R<Option<Faute>> {
     let est = |k: CaseDeFiche| c.cle == k;
     if est(CasePieceSalarie::JoursTravailles.into()) {
-        return Ok(faute_des_jours(&valeur));
+        return Ok(faute_des_jours(&valeur).map(Faute::from));
     }
     let MotEcrit::Mot(brut) = valeur else { return Ok(None) };
     if strip(&brut).is_empty() {
@@ -635,11 +661,11 @@ fn verifier_champ(c: Regle<'_>, valeur: MotEcrit) -> R<Option<String>> {
     let brut = brut.as_str();
     // Du HTML colle (la signature des courriels) : sa seule regle est son poids (150 Ko, images comprises).
     if c.sorte == Some(SorteDeCase::Html) {
-        return Ok(trop_lourde(brut));
+        return Ok(trop_lourde(brut).map(Faute::from));
     }
     let v = strip(brut);
     if c.sorte == Some(SorteDeCase::Officiel) {
-        if let Some(faute) = faute_de_forme_officielle(v) {
+        if let Some(faute) = faute_de_forme_officielle(v)? {
             return Ok(Some(faute));
         }
         let attendu: String = sans_accents(v).chars().flat_map(char::to_uppercase).collect();
@@ -647,7 +673,7 @@ fn verifier_champ(c: Regle<'_>, valeur: MotEcrit) -> R<Option<String>> {
             return Ok(Some(format!(
                 "doit être en MAJUSCULES SANS ACCENTS : ce champ part dans un format à largeur fixe (AEM, DPAE, DSN). Forme attendue : {}",
                 attendu
-            )));
+            ).into()));
         }
     }
     // LE NIR A SON EXPLICATION A LUI, et elle passe devant tout le reste.
@@ -672,33 +698,33 @@ fn verifier_champ(c: Regle<'_>, valeur: MotEcrit) -> R<Option<String>> {
         let connu = if naissance { socle::pays::de_la_table_dsn(v)?.is_some() } else { socle::pays::du_code(v)?.is_some() };
         if !connu {
             let quoi = format!("Le {}", c.libelle.to_lowercase());
-            return Ok(Some(if naissance {
+            return Ok(Some(Faute::from(if naissance {
                 socle::pays::inconnu_naissance(&quoi, v)
             } else if est(CaseSalarie::PaysNationalite.into()) {
                 socle::pays::inconnu_nationalite("Le pays de nationalité", v)
             } else {
                 socle::pays::inconnu(&quoi, v)
-            }));
+            })));
         }
     }
     // LE NUMERO D'ADHERENT CONGES SPECTACLES : dix chiffres et une lettre, dont la DSN tire S21.G00.40.022 (97 + ce
     // numero) ; la forme et sa source sont a un seul endroit, `conges_spectacles::faute_adherent`.
     if est(documents::conges_spectacles::CLE_ADHERENT.into()) {
         if let Some(faute) = documents::conges_spectacles::faute_adherent(&documents::conges_spectacles::forme_adherent(v)) {
-            return Ok(Some(faute));
+            return Ok(Some(faute.into()));
         }
     }
     // LE CODE APE SE RECONNAIT DANS LA NAF REV. 2 OU LA NAF 2025 (`naf.rs`) : les deux sont admises a la saisie,
     // un code qu'aucune ne connait refuse.
     if est(CaseEntreprise::Naf.into()) {
         if let Some(faute) = crate::naf::faute_de_saisie(v)? {
-            return Ok(Some(faute));
+            return Ok(Some(faute.into()));
         }
     }
     if let Some(l) = c.longueur {
         let n = v.chars().count();
         if n != l {
-            return Ok(Some(format!("{} caractères attendus, {} saisis", l, n)));
+            return Ok(Some(format!("{} caractères attendus, {} saisis", l, n).into()));
         }
     }
     // EN DERNIER : la norme ne parle que de ce qui a deja la bonne forme generale.
@@ -723,6 +749,9 @@ pub struct Anomalie {
     pub champ: CaseDeFiche,
     pub gravite: Gravite,
     pub message: String,
+    /// Les textes qui le veulent, ouverts sur leur passage.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub lire: Vec<droit::source::TexteALire>,
     pub forcable: bool,
     pub pourquoi: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -733,16 +762,16 @@ pub struct Anomalie {
 struct Constat {
     champ: CaseDeFiche,
     gravite: Gravite,
-    message: String,
+    faute: Faute,
 }
 
-fn constat(champ: impl Into<CaseDeFiche>, gravite: Gravite, message: impl Into<String>) -> Constat {
-    Constat { champ: champ.into(), gravite, message: message.into() }
+fn constat(champ: impl Into<CaseDeFiche>, gravite: Gravite, faute: impl Into<Faute>) -> Constat {
+    Constat { champ: champ.into(), gravite, faute: faute.into() }
 }
 
 impl Constat {
     fn dit(self, forcable: bool, pourquoi: impl Into<String>) -> Anomalie {
-        Anomalie { champ: self.champ, gravite: self.gravite, message: self.message, forcable, pourquoi: pourquoi.into(), libelle: None }
+        Anomalie { champ: self.champ, gravite: self.gravite, message: self.faute.dit, lire: self.faute.lire, forcable, pourquoi: pourquoi.into(), libelle: None }
     }
 }
 
@@ -1004,7 +1033,7 @@ fn verifier<F: FicheSaisie>(donnees: &F, croises: Vec<Constat>, inactive: bool) 
         // a lui reprocher le travail de la machine. On pointe la forme
         // lisible, qui est ce qu'il peut corriger.
         match c.derive_de {
-            Some(source) => constats.push(constat(source, Gravite::Erreur, format!("{} (la forme déclarée, « {} », s'en déduit)", msg, c.libelle))),
+            Some(source) => constats.push(constat(source, Gravite::Erreur, Faute { dit: format!("{} (la forme déclarée, « {} », s'en déduit)", msg.dit, c.libelle), ..msg })),
             None => constats.push(constat(c.cle, Gravite::Erreur, msg)),
         }
     }
@@ -1025,7 +1054,7 @@ fn verifier<F: FicheSaisie>(donnees: &F, croises: Vec<Constat>, inactive: bool) 
             };
             if inactive && c.gravite == Gravite::Erreur {
                 c.gravite = Gravite::Avertissement;
-                c.message = format!("{} (fiche inactive : à corriger avant toute paie)", c.message);
+                c.faute.dit = format!("{} (fiche inactive : à corriger avant toute paie)", c.faute.dit);
             }
             c.dit(true, pourquoi)
         })

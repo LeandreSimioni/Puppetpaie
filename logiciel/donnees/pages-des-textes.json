@@ -8,6 +8,9 @@
  "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml": {
   "copie": "Une fiche de paramétrage ne se lit que dans le compte d'une compagnie : celle-ci est recopiée sans ce qui la nomme."
  },
+ "atelier/reference/norme-dpae/5492-DPAE-Guide-ImplementationAPI-Oct2021.txt": {
+  "copie": "L'Urssaf remet ce guide aux éditeurs, sans page publique connue."
+ },
  "atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt": {
   "copie": "L'Urssaf remet ce format aux éditeurs, sans page publique connue."
  },
@@ -26,6 +29,7 @@
  "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
  "atelier/reference/norme-dsn/texte/chapitre-2-principes-de-constitution.txt": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
  "atelier/reference/norme-dsn/texte/chapitre-5-modeles.txt": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+ "atelier/reference/sources/accident-du-travail/net-entreprises-compte-entreprise-dat-20260331.txt": "https://www.net-entreprises.fr/declaration/compte-entreprise-service-de-depot-de-pj/",
  "atelier/reference/sources/accord-interbranche-prevoyance-intermittents/accord-interbranche-prevoyance-avenant5-20121218.md": {
   "copie": "Aucune page publique connue : l'avenant est recopié."
  },
@@ -284,8 +288,12 @@
  "atelier/reference/sources/dsn-nomenclatures/tables-organismes-20260924.txt": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/",
  "atelier/reference/sources/echeances-dsn/LISEZ-MOI.md": "https://www.net-entreprises.fr/calendrier-des-declarations/",
  "atelier/reference/sources/echeances-dsn/net-entreprises-fiche113-signalement-arret-de-travail-20220211.txt": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/113",
+ "atelier/reference/sources/editeur-dsn/guide-urssaf-regularisation-v5.2-20261019.txt": "https://www.urssaf.fr/files/live/sites/urssaffr/files/outils-documentation/guides/Guide-declaration-regularisation-cotisations-sociales-Urssaf-DSN.pdf",
  "atelier/reference/sources/faq-dsn-organismes-complementaires/net-entreprises-faq-dsn-oc-declarants-v4-202310.txt": "https://www.net-entreprises.fr/media/documentation/faq-dsn-oc-declarants.pdf",
  "atelier/reference/sources/fpoc-format/fpoc-specification-r1.4.0-20260721.txt": "https://www.net-entreprises.fr/declaration/precontrole-dsn-fpoc/",
+ "atelier/reference/sources/gip-mds-api-dsn/gip-mds-guide-implementation-api-dsn-v6.9-20260904.txt": {
+  "copie": "Le guide est dans une archive que net-entreprises sert entière : sa transcription est recopiée."
+ },
  "atelier/reference/sources/ij-maternite-intermittents/ameli-conge-paternite-accueil-enfant-ij-20260601.txt": "https://www.ameli.fr/assure/remboursements/indemnites-journalieres/conge-paternite-accueil-enfant",
  "atelier/reference/sources/ij-maternite-intermittents/ameli-pensions-invalidite-montants-20260331.txt": {
   "copie": "L'adresse exacte de la page d'ameli.fr n'a pas été relevée : elle est recopiée."
@@ -389,7 +397,8 @@
    "D5212-2": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038626744",
    "D5212-21": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038562462",
    "L5212-4": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038610105",
-   "L1221-3": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006900842"
+   "L1221-3": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006900842",
+   "D1221-23-1": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029814209"
   }
  },
  "atelier/reference/sources/legifrance-1285-accord-salaires-20240502.md": "https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000049949387?idConteneur=KALICONT000005635964",
@@ -426,13 +435,16 @@
  "atelier/reference/sources/montant-net-social/legi-arrete-20160225-bulletin.md": "https://www.legifrance.gouv.fr/loda/id/JORFTEXT000032106923",
  "atelier/reference/sources/net-entreprises-actualites/net-entreprises-actualite-bareme-ras-non-residents-2026-20260311.txt": "https://www.net-entreprises.fr/dsn-pasrau-bareme-de-la-retenue-a-la-source-des-non-residents-ras-nr-pour-2026/",
  "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche119-preavis-signalement-fin-de-contrat-20250512.txt": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/119",
+ "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche1328-ventilation-du-versement-20250322.txt": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/1328",
  "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche1902-circuit-derogatoire-cddu-d-20250512.txt": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/1902",
  "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche1903-retours-france-travail-cddu-d-20250603.txt": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/1903",
+ "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche1931-situations-creditrices-versement-20250323.txt": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/1931",
  "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche1983-prolongation-arret-dates-de-subrogation-20250322.txt": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/1983",
  "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche2062-derogations-fin-de-contrat-fctu-20250905.txt": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/2062",
  "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche2556-agirc-arrco-fiabilisation-20261208.txt": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/2556",
  "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche2981-ras-pas-non-residents-20260309.txt": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/2981",
  "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche3272-suspension-contrat-bloc-65-20260610.txt": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/3272",
+ "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche3300-dpae-en-dsn-20261015.txt": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/3300/",
  "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche3360-fait-generateur-20260130.txt": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/3360",
  "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche3381-indemnites-fin-de-contrat-20260603.txt": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/3381",
  "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche484-abattement-frais-professionnels-brut-non-plafonne-et-chomage-20250701.txt": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/484",

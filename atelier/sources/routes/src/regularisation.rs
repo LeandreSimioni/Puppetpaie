@@ -12,6 +12,7 @@ use socle::echec::Classe;
 
 use engagement::calcul::Paie;
 use engagement::numeros::NumeroContrat;
+use droit::avis::Avis;
 use droit::contexte::Contexte;
 use socle::echec::R;
 use socle::grandeurs::{ecrit, Cachets, Heures, Jours, Montant};
@@ -129,7 +130,7 @@ fn phrase_des_dates(mois: Mois, declarees: &PeriodeOuverte, corrigees: &PeriodeO
     });
     if !autres.is_empty() {
         phrase.push_str(&format!(
-            " Le contrat court aussi sur {} : chaque mois se corrige pour lui-même, et la DSN suivante porte un versement par mois civil (cahier technique DSN §2.2.2.5).",
+            " Le contrat court aussi sur {} : chaque mois se corrige pour lui-même, et la DSN suivante porte un versement par mois civil.",
             autres.iter().map(|m| m.libelle(Graphie::Accentuee)).collect::<Vec<_>>().join(" et ")
         ));
     }
@@ -268,23 +269,20 @@ pub(crate) fn refus_non_declarable(
 /// `atelier/reference/norme-dpae/5491-API-DPAE-Fonctionnement.pdf`, p. 3) et ne s'annule pas : une correction est une
 /// nouvelle declaration (fiche net-entreprises 3300, `atelier/reference/sources/net-entreprises-base-connaissances/
 /// net-entreprises-fiche3300-dpae-en-dsn-20261015.txt`, l. 451).
-pub(crate) fn dpae_d_une_date_changee(avant: Jour, apres: Jour) -> R<(bool, String)> {
+pub(crate) fn dpae_d_une_date_changee(avant: Jour, apres: Jour) -> R<(bool, Avis)> {
+    let textes = droit::avis::textes()?;
     let (a, b) = (avant.jj_mm_aaaa(), apres.jj_mm_aaaa());
     Ok(if avant < apres {
         (
             true,
-            format!(
-                "Embauche reportée du {} au {} : la DPAE déposée pour le {} vaut — elle a précédé l'embauche (code du travail, art. L. 1221-10) et portait sa date prévisible (art. R. 1221-4). Rien à refaire.",
-                a, b, a
-            ),
+            Avis::info(droit::dit!("Embauche reportée du {} au {} : la DPAE déposée vaut, rien à refaire.", a, b), &textes.embauche_reportee)
+                .en_detail(droit::detail!("Elle a précédé l'embauche, et portait sa date prévisible.")),
         )
     } else {
         (
             false,
-            format!(
-                "Embauche avancée du {} au {} : la DPAE déposée pour le {} ne l'a pas précédée (code du travail, art. L. 1221-10) et porte une autre date d'embauche (art. R. 1221-1, 3°). Une DPAE au {} est à déposer : une DPAE ne se remplace pas (pas d'annule-et-remplace, guide de l'API DPAE de l'Urssaf).",
-                a, b, a, b
-            ),
+            Avis::avertir(droit::dit!("Embauche avancée du {} au {} : une DPAE au {} est à déposer.", a, b, b), &textes.embauche_avancee)
+                .en_detail(droit::detail!("Celle du {} n'a pas précédé l'embauche et porte une autre date. Une DPAE ne se remplace pas : on en dépose une neuve.", a)),
         )
     })
 }

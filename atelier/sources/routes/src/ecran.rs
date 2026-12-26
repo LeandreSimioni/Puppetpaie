@@ -513,12 +513,27 @@ impl Depliant {
     }
 }
 
-/// UNE LIGNE D'UN DEPLIANT : son titre (aucun : elle ne dit que ses phrases) et ses phrases, une par ligne.
-#[derive(Debug, Serialize)]
+/// UNE LIGNE D'UN DEPLIANT : son titre (aucun : elle ne dit que ses phrases), ses phrases, une par ligne, et les textes
+/// qui les fondent, chacun son lien.
+#[derive(Debug, Default, Serialize)]
 pub(crate) struct LigneDuDepliant {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) titre: Option<String>,
     pub(crate) dit: Vec<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) lire: Vec<droit::source::TexteALire>,
+}
+
+impl LigneDuDepliant {
+    /// Des phrases, sans texte a lire.
+    pub(crate) fn de(titre: Option<String>, dit: Vec<String>) -> LigneDuDepliant {
+        LigneDuDepliant { titre, dit, lire: Vec::new() }
+    }
+
+    /// Les mots des textes de `selon`, chacun son lien.
+    pub(crate) fn des_textes(selon: &droit::avis::Selon) -> LigneDuDepliant {
+        LigneDuDepliant { titre: None, dit: selon.mots().lines().map(str::to_string).collect(), lire: selon.liens() }
+    }
 }
 
 /// DES CASES QUI SONT UNE LISTE DE CHOSES PAREILLES (Léandre, 13/12/2026 : « des choses différentes, une grille ; des

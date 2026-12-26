@@ -173,7 +173,7 @@ fn obtenir(racine: &Path, canal: &dyn Canal, demande: &DemandeDuMotDePasse, sean
             }
         }
     }
-    Err(refus(demande.refus(socle::mots!("Rien n'est parti."))))
+    Err(refus(demande.refus(&socle::mots!("Rien n'est parti."))))
 }
 
 fn sans_mot_de_passe_pose(racine: &Path) -> Option<Echec> {

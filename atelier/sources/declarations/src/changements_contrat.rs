@@ -313,18 +313,16 @@ partir duquel le changement vaut, que l'avertissement demande ; l'avenant prend 
             if let Some((j, d)) = candidats.iter().filter(|(j, _)| *j <= fin_b).max_by_key(|(j, _)| *j) {
                 return Err(socle::refus!(
                     "{} : {}. Le changement est daté du {} ({}), donc déjà en vigueur au mois {}, que la DSN déposée a \
-déclaré avec l'ancienne valeur. Ce n'est plus un changement du mois mais une correction de mois déjà déclarés (cahier \
-technique DSN, § 2.1.2.5.2 p. 25-26 : bloc S21.G00.41 et profondeur de recalcul), avec la régularisation de leurs paies, \
-que cette DSN ne porte pas. Refus : vérifier la date du changement.",
+déclaré avec l'ancienne valeur. Ce n'est plus un changement du mois mais une correction de mois déjà déclarés, \
+avec la régularisation de leurs paies, que cette DSN ne porte pas. Vérifiez la date du changement.",
                     qui(p), quoi, j.jj_mm_aaaa(), d, socle::texte::de(&decl.mois.libelle(Graphie::Accentuee))
-                ));
+                ).selon(&droit::avis::textes()?.correction_dans_la_dsn_suivante));
             }
             Err(socle::refus!(
-                "{} : {}, et rien ne dit depuis quand. La DSN doit déclarer l'ancienne valeur dans un bloc Changements \
-contrat (S21.G00.41) date du jour du changement (41.001, cahier technique DSN p. 216 et § 2.1.2.5.2 p. 25), et ce jour ne \
-se devine pas. Le dater : {}.",
+                "{} : {}, et rien ne dit depuis quand. La DSN déclare l'ancienne valeur et le jour du \
+changement, et ce jour ne se devine pas. Datez-le : {}.",
                 qui(p), quoi, ou_dater
-            ))
+            ).selon(&droit::avis::textes()?.changement_du_contrat))
         }
         [(j, d)] => {
             if *j < debut_m {
@@ -400,11 +398,10 @@ fn blocs_41(ctx: &Contexte, p: &Paie, mois: Mois, norme: &crate::norme::Norme, n
         };
         if date > fin_m {
             return Err(socle::echec::cle(socle::mots!(
-                "{} : l'avenant prend effet le {}, après la fin du mois déclaré ; la norme l'interdit (CCH-15 de S21.G00.41.001, \
-p. 217).",
+                "{} : l'avenant prend effet le {}, après la fin du mois déclaré : il se déclare dans la DSN du mois où il arrive.",
                 qui(p),
                 date.jj_mm_aaaa()
-            ), "date_modification"));
+            ), "date_modification").selon(&droit::avis::textes()?.changement_du_mois_declare));
         }
         identifiants.push(vec![(DATE_41, date.jjmmaaaa()), (droit::rubrique!("S21.G00.41.021"), avant.to_string())]);
     }
@@ -418,13 +415,13 @@ p. 217).",
         let Some(date) = date.as_ref() else {
             return Err(socle::refus!(
                 "{} : le contrat était déclaré par l'établissement {} (DSN {}) et l'est maintenant par l'établissement {}. \
-Le SIRET de l'ancien établissement se déclare dans un bloc Changements contrat (S21.G00.41.012) daté du jour de la \
-mutation (cahier technique DSN, p. 21) : ouvrir la carte de l'engagement, changer l'établissement, « Modifier l'engagement », et dire dans l'avertissement le mois et le jour où il change.",
+La DSN déclare l'ancien établissement et le jour où il change : ouvrez la carte de l'engagement, changez \
+l'établissement, « Modifier l'engagement », et dites dans l'avertissement le mois et le jour où il change.",
                 qui(p),
                 decl.siret,
                 socle::texte::de(&decl.mois.libelle(Graphie::Accentuee)),
                 nics[0]
-            ));
+            ).selon(&droit::avis::textes()?.changement_d_etablissement));
         };
         identifiants.push(vec![(DATE_41, date.jjmmaaaa()), (droit::rubrique!("S21.G00.41.012"), decl.siret.to_string())]);
     }

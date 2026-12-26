@@ -155,11 +155,11 @@ fn excede_deux_mille(ctx: &Contexte, n: Annee) -> R<bool> {
     }
     Err(socle::refus!(
         "Contribution supplémentaire à l'apprentissage {} : l'effectif dépasse 250 salariés, mais le moteur ne sait pas s'il \
-excède 2 000 (le taux passe de 0,4 à 0,6 %, L. 6242-1, IV) : l'effectif moyen annuel de {} manque. L'Urssaf le renvoie en \
-compte rendu métier de nature 118 (code A01) : relever les retours. Rien n'est écrit.",
+excède 2 000 (le taux passe de 0,4 à 0,6 %) : l'effectif moyen annuel de {} manque. L'Urssaf le renvoie en \
+compte rendu métier : relevez les retours. Rien n'est écrit.",
         n,
         inconnues.join(", ")
-    ))
+    ).selon(&droit::avis::textes()?.contribution_supplementaire_a_l_apprentissage))
 }
 
 /// Ce que la DSN de mars de l'annee N+1 porte au titre de N, ou `None` (un autre mois ; une fiche qui ne dit pas cinquante salaries ;
@@ -187,17 +187,17 @@ pub fn declaration(ctx: &Contexte, compagnie: &engagement::variables::VariablesD
     let (Some(alternants), Some(denominateur)) = (alternants, denominateur) else {
         return Err(socle::refus!(
             "DSN de mars {} : la compagnie compte au moins 250 salariés et doit la taxe d'apprentissage ; la contribution \
-supplémentaire à l'apprentissage {} (code du travail L. 6242-1) se calcule sur le quotient de ses alternants, que l'Urssaf \
-calcule et renvoie début mars en compte rendu métier de nature 118 (fiche net-entreprises 2624) : l'effectif moyen annuel \
+supplémentaire à l'apprentissage {} se calcule sur la part de ses alternants, que l'Urssaf \
+calcule et renvoie début mars en compte rendu métier : l'effectif moyen annuel \
 des contrats favorisant l'insertion professionnelle (code {}) et celui de détermination du taux d'alternants (code {}). \
-Le logiciel ne les a pas pour {} : relever les retours, le moteur les garde. Ils ne se \
+Le logiciel ne les a pas pour {} : relevez les retours, il les garde. Ils ne se \
 saisissent pas. Rien n'est écrit.",
             declaree,
             n,
             CODE_ALTERNANTS,
             CODE_DENOMINATEUR,
             n
-        ));
+        ).selon(&droit::avis::textes()?.contribution_supplementaire_a_l_apprentissage));
     };
     let Some(quotient) = alternants.rapport(denominateur).filter(|_| denominateur > Effectif::ZERO) else {
         return Err(socle::refus!(
@@ -227,8 +227,8 @@ pour {} : le quotient de la contribution supplémentaire à l'apprentissage ne s
         let Some(avant) = effectif_du_118(effectifs, n_moins_un, CODE_ALTERNANTS) else {
             return Err(socle::refus!(
                 "DSN de mars {} : les alternants font {} % de l'effectif en {}, entre 3 et 5 % : la contribution \
-supplémentaire à l'apprentissage n'est pas due si leur effectif a progressé d'au moins 10 % sur {} (L. 6242-1, II). \
-Le logiciel n'a pas l'effectif des alternants de {} (code {} du compte rendu métier 118) : relever les retours \
+supplémentaire à l'apprentissage n'est pas due si leur effectif a progressé d'au moins 10 % sur {}. \
+Le logiciel n'a pas l'effectif des alternants de {} (code {} du compte rendu métier) : relevez les retours \
 de {}. Rien n'est écrit.",
                 declaree,
                 sans_zero::dit(en_pourcent(quotient)),
@@ -237,7 +237,7 @@ de {}. Rien n'est écrit.",
                 n_moins_un,
                 CODE_ALTERNANTS,
                 n
-            ));
+            ).selon(&droit::avis::textes()?.alternants_en_progression));
         };
         if alternants.fois(10) >= avant.fois(11) {
             return Ok(Some(exoneree));
@@ -255,12 +255,12 @@ de {}. Rien n'est écrit.",
         return Err(socle::refus!(
             "DSN de mars {} : la contribution supplémentaire à l'apprentissage {} est due (alternants {} % de l'effectif), \
 et aucune paie de {} (validée ici ou reprise d'une DSN) ne porte d'assiette de la taxe d'apprentissage (CTP 992 ou 993) : elle se calcule sur cette \
-assiette (L. 6242-1, III). Rien n'est écrit.",
+assiette. Rien n'est écrit.",
             declaree,
             n,
             sans_zero::dit(en_pourcent(quotient)),
             n
-        ));
+        ).selon(&droit::avis::textes()?.assiette_de_la_contribution_supplementaire));
     }
     // VI : 52 % des taux en Alsace-Moselle ; VII : le montant a l'euro (L. 133-10 CSS).
     let montant = (assiette.fois_taux(t) + alsace.fois_taux(t * Taux::points(52).en_coefficient())).a_l_euro().au_centime();

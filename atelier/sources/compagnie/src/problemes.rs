@@ -210,13 +210,13 @@ fn capture_valide(c: &CaptureDeLaPage) -> R<Capture> {
     let donnees = match c.donnees.strip_prefix("data:") {
         Some(d) => match d.split_once(',') {
             Some((_, r)) => r.to_string(),
-            None => return Err(refus(socle::mots!("Une capture est illisible."))),
+            None => return Err(refus(&socle::mots!("Une capture est illisible."))),
         },
         None => c.donnees.clone(),
     };
-    let Some(brut) = base64_strict(&donnees) else { return Err(refus(socle::mots!("Une capture est illisible."))) };
+    let Some(brut) = base64_strict(&donnees) else { return Err(refus(&socle::mots!("Une capture est illisible."))) };
     if brut.is_empty() {
-        return Err(refus(socle::mots!("Une capture est vide.")));
+        return Err(refus(&socle::mots!("Une capture est vide.")));
     }
     let octets = Octets::de(&brut);
     if octets > CAPTURE_MAX {

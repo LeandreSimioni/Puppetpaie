@@ -164,7 +164,7 @@ pub struct Regularisation {
     pub courriel_audiens: Courriel,
     pub courriel_casc: Courriel,
     /// Dit une fois, dans le rang du titre de son ecran (`routes::archives::ecran_de_la_casc`).
-    pub avertissements: Vec<String>,
+    pub avertissements: Vec<crate::mois::AvisVu>,
     pub fichiers: Vec<std::path::PathBuf>,
     /// Ou les fichiers sont ecrits ; aucun tant qu'ils ne le sont pas.
     pub dossier: Option<std::path::PathBuf>,
@@ -208,7 +208,7 @@ pub(crate) fn exemptee_au_mois(ctx: &Contexte, eff: &droit::contexte::EffectifsP
 /// porte par les DSN, ou hors du dispositif), dit comme l'export le dit.
 pub enum ARegulariser {
     Dossier(Box<Regularisation>),
-    Rien(String),
+    Rien(socle::echec::Echec),
 }
 
 impl ARegulariser {
@@ -216,7 +216,7 @@ impl ARegulariser {
     pub fn dossier(self) -> R<Regularisation> {
         match self {
             ARegulariser::Dossier(r) => Ok(*r),
-            ARegulariser::Rien(pourquoi) => Err(refus(pourquoi)),
+            ARegulariser::Rien(pourquoi) => Err(pourquoi),
         }
     }
 }
@@ -258,14 +258,14 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
     candidats.retain(|m| !exemptes.contains(m));
     let liste = |v: &[Mois]| v.iter().map(Mois::to_string).collect::<Vec<_>>().join(", ");
     if candidats.is_empty() && !exemptes.is_empty() {
-        return Ok(ARegulariser::Rien(format!(
-            "L'entreprise est hors du dispositif CASC-SVP (article 4.22 B : au moins 50 salariés, un CSE qui contribue au moins autant) pour {} : il n'y a rien à régulariser.",
-            liste(&exemptes)
-        )));
+        return Ok(ARegulariser::Rien(
+            socle::refus!("La compagnie est hors du dispositif CASC-SVP pour {} : il n'y a rien à régulariser.", liste(&exemptes)).selon(&droit::avis::textes()?.hors_de_la_casc),
+        ));
     }
-    let mut avert: Vec<String> = vec![];
+    let mut avert: Vec<crate::mois::AvisVu> = vec![];
     if !exemptes.is_empty() {
-        avert.push(format!("Hors du dispositif CASC-SVP (article 4.22 B), donc hors du dossier : {}.", liste(&exemptes)));
+        let avis = droit::avis::Avis::info(droit::dit!("Hors du dispositif CASC-SVP, donc hors du dossier : {}.", liste(&exemptes)), &droit::avis::textes()?.hors_de_la_casc);
+        avert.push(crate::mois::AvisVu::de(&avis));
     }
     let mut portees: Vec<Mois> = vec![];
     let mut lues: Vec<(Mois, Vec<Versee>)> = vec![];
@@ -287,24 +287,24 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
     }
     if lues.is_empty() {
         if !faits.is_empty() {
-            return Ok(ARegulariser::Rien(format!(
+            return Ok(ARegulariser::Rien(socle::refus!(
                 "Tout est régularisé : {}. Les DSN suivantes portent la CASC-SVP elles-mêmes.",
                 deja_faites(ctx)?
             )));
         }
         let entier = d.mois.is_none() && d.annee.is_none() && d.jusqu_a.is_none() && d.annees.is_empty();
         return Ok(ARegulariser::Rien(match entier {
-            true => format!("Rien à régulariser : aucun mois importé depuis {} n'oublie la CASC-SVP dans sa DSN.", depuis.libelle(socle::mois::Graphie::Accentuee)),
-            false => "Rien à régulariser : aucun des mois demandés n'oublie la CASC-SVP dans sa DSN.".to_string(),
+            true => socle::refus!("Rien à régulariser : aucun mois importé depuis {} n'oublie la CASC-SVP dans sa DSN.", depuis.libelle(socle::mois::Graphie::Accentuee)),
+            false => socle::refus!("Rien à régulariser : aucun des mois demandés n'oublie la CASC-SVP dans sa DSN."),
         }));
     }
     if !faits.is_empty() {
         let mut tries = faits.clone();
         tries.sort();
-        avert.push(format!("Déjà régularisés, donc hors du dossier : {}.", tries.iter().map(|m| m.to_string()).collect::<Vec<_>>().join(", ")));
+        avert.push(crate::mois::AvisVu::constat(format!("Déjà régularisés, donc hors du dossier : {}.", tries.iter().map(|m| m.to_string()).collect::<Vec<_>>().join(", "))));
     }
     if !portees.is_empty() {
-        avert.push(format!("La DSN porte déjà la CASC-SVP, donc hors du dossier : {}.", liste(&portees)));
+        avert.push(crate::mois::AvisVu::constat(format!("La DSN porte déjà la CASC-SVP, donc hors du dossier : {}.", liste(&portees))));
     }
 
     let mut par_mois: Vec<MoisReg> = vec![];
@@ -379,7 +379,8 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
         if let Some(plafond) = plafond_mensuel(*m)? {
             for (_, nom, b) in &mois_sal {
                 if *b > plafond {
-                    avert.push(format!("{}, {} : brut {} au-dessus du plafond mensuel : la T1 n'est plus égale au brut, base à recalculer.", m, nom, euros(*b)));
+                    let phrase = droit::dit!("{}, {} : le brut, {}, dépasse le plafond du mois. Base à recalculer.", m, nom, euros(*b));
+                    avert.push(crate::mois::AvisVu::de(&droit::avis::Avis::avertir(phrase, &droit::avis::textes()?.base_de_la_casc)));
                 }
             }
         }
@@ -567,7 +568,7 @@ pub fn ecrire(ctx: &Contexte, r: &mut Regularisation) -> R<std::path::PathBuf> {
         fichiers.push(p);
     }
     let p = dossier.join("CASC-SVP_a-faire.txt");
-    let verifier = if r.avertissements.is_empty() { String::new() } else { format!("\nÀ vérifier :\n{}", r.avertissements.join("\n")) };
+    let verifier = if r.avertissements.is_empty() { String::new() } else { format!("\nÀ vérifier :\n{}", r.avertissements.iter().map(crate::mois::AvisVu::texte).collect::<Vec<_>>().join("\n")) };
     std::fs::write(&p, format!("Régularisation CASC-SVP — {} — total {}\n\n{}\n{}\n", r.periode, euros(r.total), r.a_faire.join("\n"), verifier)).map_err(|e| io(&p, e))?;
     fichiers.insert(0, p);
     r.fichiers = fichiers;
@@ -741,7 +742,7 @@ fn liste_nominative_xlsx(ctx: &Contexte, r: &mut Regularisation, dossier: &Path,
         }
     }
     if !depasses.is_empty() {
-        r.avertissements.push(format!("Liste nominative : écrit en entier, plus long que le modèle du CASC-SVP ({}).", depasses.join(" ; ")));
+        r.avertissements.push(crate::mois::AvisVu::constat(format!("Liste nominative : écrit en entier, plus long que le modèle du CASC-SVP ({}).", depasses.join(" ; "))));
     }
     // CE QUI RESTE VIDE, ligne par ligne : la colonne qu'aucune piece ne remplit (la DSN, l'AEM, le bulletin du mois).
     if !vides.is_empty() {
@@ -749,7 +750,7 @@ fn liste_nominative_xlsx(ctx: &Contexte, r: &mut Regularisation, dossier: &Path,
             .iter()
             .map(|(quoi, lignes)| format!("sans {} lus, {} {}", quoi, if lignes.len() > 1 { "lignes" } else { "ligne" }, lignes.iter().map(u32::to_string).collect::<Vec<_>>().join(", ")))
             .collect();
-        r.avertissements.push(format!("Liste nominative : colonnes laissées vides, aucune pièce ne les dit ({}).", dits.join(" ; ")));
+        r.avertissements.push(crate::mois::AvisVu::constat(format!("Liste nominative : colonnes laissées vides, aucune pièce ne les dit ({}).", dits.join(" ; "))));
     }
     let chemin = dossier.join("CASC-SVP_liste-nominative.xlsx");
     std::fs::write(&chemin, ws.octets()?).map_err(|e| socle::echec::du_disque(&chemin, &e).reclasser(Classe::Disque))?;

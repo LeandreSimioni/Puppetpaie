@@ -1603,7 +1603,8 @@ fn completer_l_entreprise(ctx: &Contexte, e: &ChampsEntreprise, case: &mut CaseD
                 }
             }
         }
-        case.dit = vec![r.consequence.to_string()];
+        case.dit = std::iter::once(r.consequence.texte()).chain(r.consequence.detail().lines()).map(str::to_string).collect();
+        case.lire = r.consequence.liens().to_vec();
     } else if est(CaseEntreprise::AnnexeConvention) {
         // LES ANNEXES DE SA CONVENTION, et elles seules : celles que sa table des minima porte (les six de la 3090, les six
         // de la 3252), l'annexe deja ecrite restant offerte telle qu'elle est.

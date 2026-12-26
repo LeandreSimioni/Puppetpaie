@@ -937,7 +937,7 @@ impl IdDeCourriel {
         if forme {
             Ok(IdDeCourriel(texte.to_string()))
         } else {
-            Err(socle::refus!("Identifiant de courriel {} : un Message-ID s'écrit « <gauche@droite> » (RFC 5322, § 3.6.4).", socle::fichiers::repr(texte)))
+            Err(socle::refus!("Identifiant de courriel {} : un Message-ID s'écrit « <gauche@droite> ».", socle::fichiers::repr(texte)))
         }
     }
 

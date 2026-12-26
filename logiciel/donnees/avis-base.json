@@ -2692,5 +2692,262 @@
    "article": "table des codes types de personnel",
    "citation": "RG CAS GENERAL"
   }
+ },
+ "deuil_hors_dsn": {
+  "quoi": "Un congé de deuil ne passe pas par la DSN pour l'Assurance Maladie.",
+  "source": {
+   "fichier": "atelier/reference/sources/accident-du-travail/net-entreprises-compte-entreprise-dat-20260331.txt",
+   "emetteur": "net_entreprises",
+   "article": "compte entreprise (31/03/2026)",
+   "citation": "sauf pour les cas spécifiques des temps partiels thérapeutiques et des congés pour deuil qui ne sont pas à ce jour couverts par la DSN"
+  }
+ },
+ "fin_dite_par_la_dsn_du_mois": {
+  "quoi": "La fin d'un court contrat d'usage part dans la DSN du mois.",
+  "source": {
+   "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche2062-derogations-fin-de-contrat-fctu-20250905.txt",
+   "emetteur": "net_entreprises",
+   "article": "fiche 2062",
+   "citation": "Aucun signalement de type FCTU n'est attendu quand la dérogation est appliquée, sauf demande expresse du salarié."
+  }
+ },
+ "fin_signalee_en_cinq_jours": {
+  "quoi": "Une fin de contrat se signale dans les cinq jours.",
+  "source": {
+   "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche2062-derogations-fin-de-contrat-fctu-20250905.txt",
+   "emetteur": "net_entreprises",
+   "article": "fiche 2062",
+   "citation": "l'attestation employeur est obtenue suite à la transmission d’un signalement FCTU dans les 5 jours suivant la survenance de la fin de contrat de travail"
+  }
+ },
+ "prolongation_d_un_arret": {
+  "quoi": "Un arrêt prolongé ne se signale pas de nouveau.",
+  "source": {
+   "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche1983-prolongation-arret-dates-de-subrogation-20250322.txt",
+   "emetteur": "net_entreprises",
+   "article": "fiche 1983",
+   "citation": "En cas de prolongation d'arrêt, il ne faut pas envoyer de nouveau signalement"
+  }
+ },
+ "subrogation_prolongee": {
+  "quoi": "Une subrogation trop courte se corrige par un remplacement.",
+  "source": {
+   "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche1983-prolongation-arret-dates-de-subrogation-20250322.txt",
+   "emetteur": "net_entreprises",
+   "article": "fiche 1983",
+   "citation": "l'employeur doit alors transmettre un nouveau signalement de nature \" arrêt de travail \" de type annule et remplace, dans lequel une nouvelle date de fin de subrogation sera renseignée"
+  }
+ },
+ "format_d_une_rubrique": {
+  "quoi": "Ce qu'une déclaration écrit suit le format de la norme.",
+  "source": {
+   "fichier": "atelier/reference/norme-dsn/texte/chapitre-4-controles.txt",
+   "emetteur": "gip_mds",
+   "article": "§ 4.4.1",
+   "citation": "Ce sont des contrôles relatifs au format de la rubrique elle-même."
+  }
+ },
+ "credit_de_l_urssaf": {
+  "quoi": "Un trop versé à l'Urssaf se déduit du versement courant.",
+  "source": {
+   "fichier": "atelier/reference/sources/editeur-dsn/guide-urssaf-regularisation-v5.2-20261019.txt",
+   "emetteur": "urssaf",
+   "article": "§ 6.4",
+   "citation": "vous pouvez déduire du montant dû, celui de votre trop versé […] Cette déduction pourra s’effectuer dans la limite du montant du bloc S21.G00.22 courant"
+  }
+ },
+ "versement_jamais_negatif": {
+  "quoi": "Un versement ne se déclare pas négatif.",
+  "source": {
+   "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.20.txt",
+   "emetteur": "gip_mds",
+   "article": "S21.G00.20.005",
+   "citation": "Montant du versement correspondant au montant des cotisations réglées. Avec décimale, non signé, valeur zéro autorisée"
+  }
+ },
+ "credit_d_une_complementaire": {
+  "quoi": "Une somme de cotisations négative se déclare à zéro.",
+  "source": {
+   "sources": [
+    {
+     "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche1328-ventilation-du-versement-20250322.txt",
+     "emetteur": "net_entreprises",
+     "article": "fiche 1328",
+     "citation": "sauf si cette somme fait ressortir un montant négatif, auquel cas un montant nul doit être renseigné"
+    },
+    {
+     "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.20.txt",
+     "emetteur": "gip_mds",
+     "article": "S21.G00.20.005",
+     "citation": "Avec décimale, non signé, valeur zéro autorisée"
+    }
+   ],
+   "raisonnement": "Une somme de cotisations négative se déclare à zéro."
+  }
+ },
+ "credit_du_prelevement": {
+  "quoi": "Un prélèvement à la source en trop se redemande aux impôts.",
+  "source": {
+   "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche1931-situations-creditrices-versement-20250323.txt",
+   "emetteur": "net_entreprises",
+   "article": "fiche 1931",
+   "citation": "une demande de remboursement pourra être déposée auprès du SIE dont dépend l'entreprise."
+  }
+ },
+ "quotite_plafonnee": {
+  "quoi": "La durée d'un contrat que la DSN admet.",
+  "source": {
+   "sources": [
+    {
+     "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt",
+     "emetteur": "gip_mds",
+     "article": "S21.G00.40.012, CCH-12",
+     "citation": "ou égales à « 31.00 »"
+    },
+    {
+     "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt",
+     "emetteur": "gip_mds",
+     "article": "S21.G00.40.013, CCH-13",
+     "citation": "ou égales à « 250.00 »"
+    }
+   ]
+  }
+ },
+ "retours_de_la_dsn_gardes": {
+  "quoi": "Combien de temps un retour de DSN se télécharge.",
+  "source": {
+   "fichier": "atelier/reference/sources/gip-mds-api-dsn/gip-mds-guide-implementation-api-dsn-v6.9-20260904.txt",
+   "emetteur": "gip_mds",
+   "article": "période de rétention des retours",
+   "citation": "Les retours disponibles au téléchargement ont une période de rétention de 3 mois par le SI DSN. Au- delà, les retours sont purgés"
+  }
+ },
+ "retours_de_la_dpae_gardes": {
+  "quoi": "Combien de temps un retour de DPAE se télécharge.",
+  "source": {
+   "fichier": "atelier/reference/norme-dpae/5492-DPAE-Guide-ImplementationAPI-Oct2021.txt",
+   "emetteur": "urssaf",
+   "article": "période de rétention des retours",
+   "citation": "Les retours disponibles au téléchargement ont une période de rétention de 3 mois par le SI DPAE."
+  }
+ },
+ "deux_contrats_pendant_un_arret": {
+  "quoi": "Un arrêt se signale sur un contrat, au choix de l'employeur.",
+  "source": {
+   "fichier": "atelier/reference/norme-dsn/texte/chapitre-5-modeles.txt",
+   "emetteur": "gip_mds",
+   "article": "§ 5.3",
+   "citation": "Dans le cas où un salarié disposerait de plusieurs contrats en vigueur simultanément avec un même employeur, un signalement d'arrêt de travail doit être émis. […] un contrat dont le choix reste à la discrétion du déclarant"
+  }
+ },
+ "jours_deja_indemnises": {
+  "quoi": "Les jours déjà payés en arrêt se comptent sur douze mois.",
+  "source": {
+   "fichier": "atelier/reference/sources/code-du-travail/xml/D1226-4.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "travail",
+    "article": "D1226-4",
+    "id": "LEGIARTI000018537764"
+   },
+   "citation": "il est tenu compte des indemnités déjà perçues par l'intéressé durant les douze mois antérieurs"
+  }
+ },
+ "hors_de_la_casc": {
+  "quoi": "Les entreprises qui ne cotisent pas à la CASC-SVP.",
+  "source": {
+   "idcc": "3090",
+   "emetteur": "convention",
+   "article": "KALIARTI000050800194",
+   "citation": "Les entreprises d'au moins 50 salariés qui disposent d'un comité social et économique ne sont pas soumises à ce dispositif, sous réserve que leur contribution aux activités sociales et culturelles soit au moins égale à la contribution prévue au présent article."
+  }
+ },
+ "embauche_reportee": {
+  "quoi": "La DPAE porte la date prévisible de l'embauche.",
+  "source": {
+   "sources": [
+    {
+     "fichier": "atelier/reference/sources/code-du-travail/xml/L1221-10.xml",
+     "emetteur": "loi",
+     "legifrance": {
+      "code": "travail",
+      "article": "L1221-10",
+      "id": "LEGIARTI000006900849"
+     },
+     "citation": "L'embauche d'un salarié ne peut intervenir qu'après déclaration nominative accomplie par l'employeur"
+    },
+    {
+     "fichier": "atelier/reference/sources/code-du-travail/xml/R1221-4.xml",
+     "emetteur": "loi",
+     "legifrance": {
+      "code": "travail",
+      "article": "R1221-4",
+      "id": "LEGIARTI000024214323"
+     },
+     "citation": "dans les huit jours précédant la date prévisible de l'embauche"
+    }
+   ]
+  }
+ },
+ "embauche_avancee": {
+  "quoi": "Une embauche avancée se déclare de nouveau.",
+  "source": {
+   "sources": [
+    {
+     "fichier": "atelier/reference/sources/code-du-travail/xml/L1221-10.xml",
+     "emetteur": "loi",
+     "legifrance": {
+      "code": "travail",
+      "article": "L1221-10",
+      "id": "LEGIARTI000006900849"
+     },
+     "citation": "L'embauche d'un salarié ne peut intervenir qu'après déclaration nominative accomplie par l'employeur"
+    },
+    {
+     "fichier": "atelier/reference/sources/code-du-travail/xml/R1221-1.xml",
+     "emetteur": "loi",
+     "legifrance": {
+      "code": "travail",
+      "article": "R1221-1",
+      "id": "LEGIARTI000035492419"
+     },
+     "citation": "3° Date et heure d'embauche"
+    },
+    {
+     "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche3300-dpae-en-dsn-20261015.txt",
+     "emetteur": "net_entreprises",
+     "article": "fiche 3300",
+     "citation": "sera interprété au niveau du SI Urssaf comme une nouvelle déclaration"
+    }
+   ],
+   "raisonnement": "Une embauche avancée se déclare de nouveau."
+  }
+ },
+ "correction_mois_par_mois": {
+  "quoi": "Une correction se déclare mois civil par mois civil.",
+  "source": {
+   "fichier": "atelier/reference/norme-dsn/texte/chapitre-2-principes-de-constitution.txt",
+   "emetteur": "gip_mds",
+   "article": "§ 2.2.2.5",
+   "citation": "Les corrections seront valorisées mois civil par mois civil."
+  }
+ },
+ "registre_des_stagiaires": {
+  "quoi": "Ce que le registre dit d'un stagiaire.",
+  "source": {
+   "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+   "emetteur": "loi",
+   "article": "D1221-23-1",
+   "citation": "3° Les nom et prénoms du tuteur ainsi que le lieu de présence du stagiaire."
+  }
+ },
+ "base_de_la_casc": {
+  "quoi": "La CASC-SVP se calcule dans la limite du plafond.",
+  "source": {
+   "idcc": "3090",
+   "emetteur": "convention",
+   "article": "KALIARTI000050800194",
+   "citation": "La contribution à ces activités est fixée, par an et par entreprise : – à 0,40 % de la masse salariale dans la limite de la tranche A de la sécurité sociale"
+  }
  }
 }

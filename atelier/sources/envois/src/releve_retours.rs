@@ -1276,14 +1276,15 @@ pub fn ranger(ctx: &Contexte, branchement: Branchement, rapporte: Rapporte, suit
             retenus.push(r.clone());
         }
     }
+    let textes = droit::avis::textes()?;
     for r in &expires {
         if let (Some(url), Some(publie)) = (r.url.clone(), jour_de_publication_dit(r)) {
-            let pourquoi = match canal {
-                CanalDesRetours::Dsn => "le SI DSN ne le sert plus après quatre-vingt-dix jours (guide de l'API DSN, § 8.2)",
-                CanalDesRetours::Dpae => "le SI DPAE ne le sert plus après quatre-vingt-dix jours (guide d'implémentation de l'API DPAE, « Période de rétention des retours »)",
+            let texte = match canal {
+                CanalDesRetours::Dsn => &textes.retours_de_la_dsn_gardes,
+                CanalDesRetours::Dpae => &textes.retours_de_la_dpae_gardes,
             };
-            let phrase = format!("Retour nature {} publié le {}, jamais lu : {}.", r.nature_retour, publie, pourquoi);
-            suites.retires.push((r.nature_retour, url, erreur(Classe::Organisme, phrase)));
+            let phrase = socle::mots!("Retour nature {} publié le {}, jamais lu : il ne se télécharge plus après trois mois.", r.nature_retour, publie);
+            suites.retires.push((r.nature_retour, url, erreur(Classe::Organisme, phrase).selon(texte)));
         }
     }
     if !expires.is_empty() {
@@ -1455,7 +1456,7 @@ fn lire_crm118(contenu: &[u8]) -> R<Option<Vec<Mesure118>>> {
     let mut out = Vec::new();
     for p in crm.parametres {
         let (Some(code), Some(valeur)) = (p.type_parametre, p.valeur) else { continue };
-        let v = socle::grandeurs::lu::en_texte::<Effectif>(&valeur).map_err(|_| erreur(Classe::Illisible, socle::mots!("Le retour ne se lit pas en RO_B008_R002 (la valeur de l'effectif {}) : {} n'est pas un nombre.", code, socle::fichiers::repr(&valeur))))?;
+        let v = socle::grandeurs::lu::en_texte::<Effectif>(&valeur).map_err(|_| erreur(Classe::Illisible, socle::mots!("La valeur de l'effectif {} ne se lit pas dans le retour : {} n'est pas un nombre.", code, socle::fichiers::repr(&valeur))))?;
         out.push(Mesure118 { code, valeur: v, debut: p.effet, fin: p.fin, calcule_le: p.calcule_le });
     }
     Ok(Some(out))
@@ -1471,7 +1472,7 @@ struct Mesure118 {
 }
 
 /// Ce que `config/effectifs.json` dit de lui-meme.
-const QUOI_EFFECTIFS: &str = "Effectifs par année civile. A01 = effectif de sécurité sociale (art. L. 130-1 CSS), celui des seuils de cotisation. Ceux que l'Urssaf calcule et renvoie en compte rendu de nature 118 s'écrivent au relevé des retours ; ceux que la compagnie dit (dit_le) pour une année sans 118, par la route effectif ; ceux que les paies reprises d'un ancien logiciel donnent (repris_le), à l'import. Un 118 remplace les deux autres, ce que la compagnie dit remplace ce que les paies reprises donnent.";
+const QUOI_EFFECTIFS: &str = "Effectifs par année civile. A01 = effectif de sécurité sociale, celui des seuils de cotisation. Ceux que l'Urssaf calcule et renvoie en compte rendu de nature 118 s'écrivent au relevé des retours ; ceux que la compagnie dit (dit_le) pour une année sans 118, par la route effectif ; ceux que les paies reprises d'un ancien logiciel donnent (repris_le), à l'import. Un 118 remplace les deux autres, ce que la compagnie dit remplace ce que les paies reprises donnent.";
 
 /// `config/effectifs.json` tel que le contexte le porte (`Contexte::effectifs_ecrits`) ; aucun s'il n'existe pas.
 fn ecrits(ctx: &Contexte) -> R<Option<&FichierEffectifs>> {

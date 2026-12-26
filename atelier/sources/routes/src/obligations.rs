@@ -51,7 +51,8 @@ use socle::paris::ecrit::jour_et_heure;
 use socle::paris::{HeureDuJour, InstantOuJour, Moment};
 use crate::enveloppe::{en_json, route_inconnue, Charge, Dite, Phrase, Porte, Rendu};
 use socle::echec::R;
-pub use declarations::obligations::{CleDObligation, Ou, TexteDepose};
+pub use declarations::obligations::{CleDObligation, Ou};
+use droit::avis::Selon;
 use declarations::obligations::{BaseDesObligations, DeBase, Delai, LieuHorsDsn};
 use socle::echec::erreur;
 use socle::fichiers::{repr, CheminRelatif, NomDeFichier};
@@ -548,15 +549,10 @@ impl From<ConnaissanceDemandee> for ConnaissanceDemandeeEcrite {
 
 /// Une suite de la declaration d'accident (les reserves, la feuille d'accident) : ce qu'elle est, son texte, jusqu'a
 /// quand, et sa phrase.
-#[derive(Debug, Clone, Serialize)]
-pub struct Suite {
-    cle: &'static str,
+#[derive(Debug, Clone)]
+struct Suite {
     libelle: String,
-    texte: TexteDepose,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    inference: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    jusqu_au: Option<Jour>,
+    selon: Selon,
     phrase: String,
 }
 
@@ -570,10 +566,10 @@ pub struct Obligation {
     pub libelle: String,
     pub ou: Option<Ou>,
     destinataire: String,
-    textes: Vec<TexteDepose>,
+    selon: Selon,
     a_avoir: Vec<String>,
     subrogation: Option<bool>,
-    suites: Option<Vec<Suite>>,
+    suites: Vec<Suite>,
     pub delai: Option<String>,
     depart: Option<DepartDit>,
     /// L'instant ou le delai expire, ou le jour butoir seul.
@@ -594,16 +590,15 @@ impl Obligation {
     /// de depart presume, a qui, les textes qui la fondent.
     pub(crate) fn pourquoi_replie(&self, de: &str) -> crate::ecran::Depliant {
         use crate::ecran::{Depliant, LigneDuDepliant};
-        let mut lignes = vec![LigneDuDepliant { titre: None, dit: std::iter::once(self.phrase.clone()).chain(self.delai_dit.clone()).collect() }];
+        let mut lignes = vec![LigneDuDepliant::de(None, std::iter::once(self.phrase.clone()).chain(self.delai_dit.clone()).collect())];
         if let Some(presume) = self.depart.as_ref().and_then(|d| d.presume.clone()) {
-            lignes.push(LigneDuDepliant { titre: Some("Point de départ présumé".to_string()), dit: vec![presume] });
+            lignes.push(LigneDuDepliant::de(Some("Point de départ présumé".to_string()), vec![presume]));
         }
         if !self.destinataire.is_empty() {
-            lignes.push(LigneDuDepliant { titre: None, dit: vec![self.destinataire.clone()] });
+            lignes.push(LigneDuDepliant::de(None, vec![self.destinataire.clone()]));
         }
-        if !self.textes.is_empty() {
-            lignes.push(LigneDuDepliant { titre: None, dit: self.textes.iter().map(|t| t.en_ligne()).collect() });
-        }
+        lignes.push(LigneDuDepliant::des_textes(&self.selon));
+        lignes.extend(self.suites.iter().map(|s| LigneDuDepliant { titre: Some(s.libelle.clone()), dit: vec![s.phrase.clone()], lire: s.selon.liens() }));
         Depliant::de(format!("Pourquoi : {}", de), lignes)
     }
 
@@ -614,10 +609,10 @@ impl Obligation {
             libelle: o.libelle.clone(),
             ou: o.ou.clone(),
             destinataire: o.destinataire.clone(),
-            textes: o.textes.clone(),
+            selon: Selon::from(&o.source),
             a_avoir: o.a_avoir.clone(),
             subrogation: None,
-            suites: None,
+            suites: Vec::new(),
             delai: None,
             depart: None,
             butoir: None,
@@ -935,7 +930,7 @@ fn signalement_dsn(
     let mut m = Obligation::squelette(cle, o);
     let Some(subrogation) = subrogation else {
         return Ok(m.indeterminee(
-            "La subrogation de cet arrêt n'est pas dite : c'est elle qui fixe le délai (cinq jours ouvrés sans subrogation, avec la DSN du mois avec ; CSS R. 133-14, II).",
+            "La subrogation de cet arrêt n'est pas dite : c'est elle qui fixe le délai (cinq jours ouvrés sans subrogation, avec la DSN du mois avec).",
         ));
     };
     m.subrogation = Some(subrogation == droit::arrets::SubrogationDeLArret::Oui);
@@ -1187,20 +1182,19 @@ fn obligations_de(ctx: &Contexte, a: &ArretLu, parti: Result<&[EnvoiDeLArret], &
                 // LES SUITES : une fois declaree, les reserves motivees (R. 441-6) ; la feuille d'accident (L. 441-5).
                 let mut suites = Vec::new();
                 if let Some(r) = o.suites.as_ref().and_then(|s| s.reserves.as_ref()) {
-                    let (jusqu_au, phrase) = match &fait {
+                    let phrase = match &fait {
                         Some(f) => {
                             let jusqu = plus(f.le, r.jours_francs)?;
-                            let phrase = if jusqu >= aujourdhui { format!("possibles jusqu'au {}.", lisible(&jusqu)) } else { format!("le délai est passé (le {}).", jusqu.jj_mm_aaaa()) };
-                            (Some(jusqu), phrase)
+                            if jusqu >= aujourdhui { format!("Possibles jusqu'au {}.", lisible(&jusqu)) } else { format!("Le délai est passé (le {}).", jusqu.jj_mm_aaaa()) }
                         }
-                        None => (None, format!("dans les {} francs qui suivent la déclaration.", r.jours_francs)),
+                        None => format!("Dans les {} francs qui suivent la déclaration.", r.jours_francs),
                     };
-                    suites.push(Suite { cle: "reserves", libelle: r.libelle.clone(), texte: r.texte.clone(), inference: Some(r.inference.clone()), jusqu_au, phrase });
+                    suites.push(Suite { libelle: r.libelle.clone(), selon: Selon::from(&r.source), phrase });
                 }
                 if let Some(f) = o.suites.as_ref().and_then(|s| s.feuille_accident.as_ref()) {
-                    suites.push(Suite { cle: "feuille_accident", libelle: f.libelle.clone(), texte: f.texte.clone(), inference: None, jusqu_au: None, phrase: f.libelle.clone() });
+                    suites.push(Suite { libelle: f.libelle.clone(), selon: Selon::from(&f.source), phrase: "Dès la déclaration.".to_string() });
                 }
-                m.suites = Some(suites);
+                m.suites = suites;
                 m.conclure(aujourdhui, Some(&depart), fin, d.dit(), fait)?;
                 out.push(m);
             }
@@ -1223,7 +1217,7 @@ fn obligations_de(ctx: &Contexte, a: &ArretLu, parti: Result<&[EnvoiDeLArret], &
                 m.butoir = Some(fin);
                 m.poser_l_etat(EtatDObligation::ALaChargeDuSalarie);
                 m.phrase = format!(
-                    "La maladie professionnelle se déclare par le salarié lui-même à sa caisse, au plus tard le {} (CSS L. 461-5 et R. 461-5) : la compagnie n'a pas de déclaration d'accident à faire.",
+                    "La maladie professionnelle se déclare par le salarié lui-même à sa caisse, au plus tard le {} : la compagnie n'a pas de déclaration d'accident à faire.",
                     lisible(&butoir)
                 );
                 out.push(m);

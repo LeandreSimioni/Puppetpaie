@@ -11,7 +11,7 @@ use crate::catalogue::Route;
 use crate::ecran::{EcranRendu, RangDeLEcran};
 use droit::fiche::CaseDeFiche;
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
-use crate::fiches::{aujourd_hui, creer_dossier, ecrire, refus};
+use crate::fiches::{aujourd_hui, creer_dossier, ecrire};
 use crate::imprevus::{CaseDuGeste, GesteDeRoute};
 use crate::ouverture::{DocumentMontre, Identite, ImageIdentite};
 use droit::contexte::Contexte;

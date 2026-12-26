@@ -627,9 +627,9 @@ pub fn archive(ctx: &Contexte, dsn: &[u8], mois: socle::mois::Mois, edite_le: Jo
     let mut z = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
     let options = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
     for (nom, octets) in &pdfs {
-        z.start_file(nom.as_str(), options).map_err(|e| refus(e.to_string()))?;
-        z.write_all(octets).map_err(|e| refus(e.to_string()))?;
+        z.start_file(nom.as_str(), options).map_err(|e| socle::echec::refus(e.to_string()))?;
+        z.write_all(octets).map_err(|e| socle::echec::refus(e.to_string()))?;
     }
-    Ok(Some(z.finish().map_err(|e| refus(e.to_string()))?.into_inner()))
+    Ok(Some(z.finish().map_err(|e| socle::echec::refus(e.to_string()))?.into_inner()))
 }
 

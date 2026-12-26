@@ -292,19 +292,18 @@ fn taxe_d_apprentissage(ent: &droit::fiche::ChampsEntreprise, ctp: &[CodeCtp], a
             "DSN de décembre {} : la table des cotisations livrée avec le logiciel \
 ne paie pas la taxe d'apprentissage (ni CTP {} ni CTP {}), et le bloc S21.G00.44 déclare donc « 002 - Non \
 assujettissement », qui exige son motif (S21.G00.44.004, table MNATA de la norme). La fiche ne le dit pas : {}. Si la \
-compagnie doit la taxe (code du travail L. 6241-1), c'est la table livrée qui est en défaut : aucune saisie de la \
+compagnie doit la taxe, c'est la table livrée qui est en défaut : aucune saisie de la \
 compagnie ne la corrige. Rien n'est écrit.",
             an, CTP_TAXE_APPRENTISSAGE[0], CTP_TAXE_APPRENTISSAGE[1], champ
-        ), "ctp_urssaf"));
+        ), "ctp_urssaf").selon(&droit::avis::textes()?.associations_redevables));
     };
     if code == MNATA_ASSOCIATIONS && an >= MILLESIME_ASSOCIATIONS_REDEVABLES {
         return Err(socle::refus!(
             "DSN de décembre {} : la fiche dit la compagnie non assujettie à la taxe d'apprentissage au motif {} « {} ». \
-Depuis le 21/02/2026, le code du travail (L. 6241-1, I) dit qu'« en sont également redevables les associations [...] à \
-activités non lucratives » : pour le millesime {}, l'association la doit. Effacer le motif ({}) : le bordereau la paie alors de lui-même. \
+Depuis le 21/02/2026, une association la doit aussi : elle la doit pour {}. Effacez le motif ({}) : le bordereau la paie alors de lui-même. \
 Rien n'est écrit.",
             an, code, libelle, an, champ
-        ));
+        ).selon(&droit::avis::textes()?.associations_redevables));
     }
     if paye {
         return Err(socle::echec::cle(socle::mots!(
@@ -348,10 +347,9 @@ pub fn blocs(
         if let Some(cp) = ent_e.code_postal.portee().filter(|cp| cp.starts_with("97") || cp.starts_with("98")) {
             return Err(socle::refus!(
                 "DSN de décembre {} : l'établissement {} est outre-mer (code postal {}), où la taxe sur les salaires a un taux \
-unique et pas de taux majorés (CGI art. 231, 2 bis et 5). Le moteur ne connaît que le barème de métropole et n'écrit \
-pas son assiette. Rien n'est écrit.",
+unique et pas de taux majorés. Le logiciel ne connaît que le barème de métropole et n'écrit pas son assiette. Rien n'est écrit.",
                 an, nic, cp
-            ));
+            ).selon(&droit::avis::textes()?.taxe_sur_les_salaires_outre_mer));
         }
     }
     // L'effectif est celui de l'annee du millesime, comme pour la contribution supplementaire : la PEEC declaree ici est

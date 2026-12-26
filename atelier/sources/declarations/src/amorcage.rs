@@ -120,10 +120,9 @@ organismes complémentaires, pas la demande d'un taux de PAS. Les deux portes d'
     }
     if type_declaration == TypeDeLaDeclaration::AnnuleEtRemplace {
         return impossible(
-            "Un signalement d'amorçage ne s'annule et ne se remplace pas d'un seul envoi : le type << 03 - annule et \
-remplace intégral >> lui est interdit (CCH-15, cahier technique DSN p. 135). Pour le corriger, déposer un << 04 - \
-annule >> qui vise le dernier envoi validé, puis un nouveau signalement << 01 - normale >> (paragraphe 1.4.3.4, p. 15)."
-                .into(),
+            socle::refus!("Une demande de taux ne s'annule et ne se remplace pas d'un seul envoi. Annulez d'abord le dernier envoi \
+validé (type 04), puis refaites la demande (type 01).")
+                .selon(&droit::avis::textes()?.amorcage_sans_remplacement),
         );
     }
     if !ADMIS.contains(&type_declaration) {
@@ -136,17 +135,16 @@ annule >> qui vise le dernier envoi validé, puis un nouveau signalement << 01 -
     let libelle_type = type_declaration.libelle();
     if type_declaration == TypeDeLaDeclaration::Annule && remplace.is_none() {
         return impossible(socle::refus!(
-            "Un signalement << {} >> doit viser la déclaration qu'il reprend (S20.G00.05.006) : l'identifiant du \
+            "Un signalement << {} >> doit viser la déclaration qu'il reprend : l'identifiant du \
 dernier envoi VALIDÉ par le point de dépôt, lu sur son certificat de conformité. Sans lui, la plate-forme rend \
 B1-208-08.",
             libelle_type
-        ));
+        ).selon(&droit::avis::textes()?.dernier_envoi_valide));
     }
     if type_declaration == TypeDeLaDeclaration::Normale && remplace.is_some() {
         return impossible(
-            "S20.G00.05.006 est interdite sur un signalement normal (CCH-12) : elle ne s'écrit que sur un \
-annule-et-remplace ou un annule."
-                .into(),
+            socle::refus!("Un signalement normal n'en remplace aucun : seuls une annulation et un remplacement nomment la déclaration qu'ils visent.")
+                .selon(&droit::avis::textes()?.declaration_remplacee),
         );
     }
 

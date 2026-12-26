@@ -9,7 +9,7 @@ use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Route};
 use crate::ecran::{ApresLeGeste, BlocDeCoches, CocheDUnBloc, CochesParBloc, EcranRendu, EnregistrerLEcran, RangDeLEcran};
 use crate::declaration::{case, charge, dit};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
-use crate::fiches::{creer_dossier, ecrire, refus};
+use crate::fiches::{creer_dossier, ecrire};
 use crate::imprevus::GesteDeRoute;
 use crate::ouverture::Choix;
 use compagnie::avant::sauver_avant;

@@ -124,7 +124,7 @@ pub fn regularisations_pour(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
                 erreur(
                     Classe::MoisNonRegularisable,
                     socle::mots!(
-                        "Correction de {} pour {} (contrat {}) : {}. Une régularisation annule ce qui a été DECLARE : elle le lit dans la version de l'engagement sur laquelle la DSN est partie, elle ne le recalcule pas. La DSN de {} ne se produit pas tant que ce n'est pas réglé.",
+                        "Correction de {} pour {} (contrat {}) : {}. Une régularisation annule ce qui a été déclaré : elle le lit dans la version de l'engagement sur laquelle la DSN est partie, elle ne le recalcule pas. La DSN de {} ne se produit pas tant que ce n'est pas réglé.",
                         mois,
                         ctx.nomme(&apres.salarie.id),
                         engagement::numeros::numero_dit(numero.as_ref(), "", "", "sans numéro"),
@@ -134,7 +134,7 @@ pub fn regularisations_pour(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
                 )
             };
             if numero.is_none() {
-                return Err(socle::refus!("le numéro sous lequel le contrat a été déclaré (S21.G00.40.009) n'est pas connu"));
+                return Err(refus("le numéro sous lequel le contrat a été déclaré n'est pas connu"));
             }
             let lu = versement_declare::dernier_declare(ctx, compagnie, c.valide.objet(), departs, mois, mois_courant)
                 .map_err(|e| Echec { a_part: e.a_part, ..refus(&e.phrase) })?

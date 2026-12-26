@@ -30,7 +30,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 use serde::{Deserialize, Serialize};
 
-use crate::fiches::{refus, CaseDeLaFiche, PartieDeLaFiche};
+use crate::fiches::{CaseDeLaFiche, PartieDeLaFiche};
 use socle::ecriture::ValeurDeCase;
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use crate::etapes::ChargeMois;
@@ -5012,6 +5012,14 @@ impl AvisVu {
 
     pub(crate) fn texte(&self) -> &str {
         &self.texte
+    }
+
+    pub(crate) fn detail(&self) -> &str {
+        &self.detail
+    }
+
+    pub(crate) fn lire(&self) -> &[droit::source::TexteALire] {
+        &self.lire
     }
 
     /// L'avis en encart de cet etat, ses textes a lire avec lui.
