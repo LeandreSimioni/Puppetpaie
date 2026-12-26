@@ -3824,7 +3824,10 @@ pub(crate) fn fiche_du_salarie(ctx: &Contexte, cle: &IdSalarie) -> R<droit::fich
 
 /// LA FICHE DU SPECTACLE de cle `cle`, par sa cle exacte (`fiche_du_salarie`) ; une cle sans fiche se refuse en la nommant.
 pub fn fiche_du_spectacle(ctx: &Contexte, cle: &IdSpectacle) -> R<droit::fiche::Spectacle> {
-    let champs = ctx.spectacles.get(cle).ok_or_else(|| socle::refus!("Spectacle inconnu : {}.", socle::fichiers::repr(cle)))?;
+    let champs = ctx.spectacles.get(cle).ok_or_else(|| match ctx.lu.spectacles.illisibles.contains_key(cle.as_str()) {
+        true => socle::echec::erreur(socle::echec::Classe::Manque, droit::fiche::fiche_illisible_dite(droit::fiche::NomDeFiche::Spectacle, cle.as_str())),
+        false => socle::refus!("Spectacle inconnu : {}.", socle::fichiers::repr(cle)),
+    })?;
     Ok(droit::fiche::Spectacle { cle: cle.clone(), champs: champs.clone() })
 }
 

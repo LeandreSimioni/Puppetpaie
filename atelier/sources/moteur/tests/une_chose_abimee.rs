@@ -29,6 +29,7 @@ const HORS_DE_LA_COMPAGNIE: [Route; 23] = [
 /// Un engagement du mois, tel que les charges le nomment.
 struct Quelquun {
     salarie: String,
+    spectacle: Option<String>,
     numero: String,
     debut: String,
     adresse: Value,
@@ -43,7 +44,7 @@ fn les_engagements(racine: &Path) -> Vec<Quelquun> {
         .iter()
         .filter_map(|e| {
             let c = &e["saisie"]["carte"];
-            Some(Quelquun { salarie: texte(&c["salarie"])?, numero: texte(&c["numero"])?, debut: texte(&c["lignes"][0]["dates"][0])?, adresse: json!({"engagement": e["numero_d_engagement"], "mois": MOIS, "sorte": "engagement"}) })
+            Some(Quelquun { salarie: texte(&c["salarie"])?, spectacle: texte(&c["spectacle"]), numero: texte(&c["numero"])?, debut: texte(&c["lignes"][0]["dates"][0])?, adresse: json!({"engagement": e["numero_d_engagement"], "mois": MOIS, "sorte": "engagement"}) })
         })
         .collect()
 }
@@ -123,6 +124,9 @@ fn abimer_une_chose_a_la_fois() {
     let engagements = les_engagements(&livree);
     let v = &engagements[0];
     let t = engagements.iter().find(|e| e.salarie != v.salarie).unwrap();
+    // Un spectacle de la compagnie, joue un autre mois.
+    let spectacles = outils::lire(&livree, "config/spectacles.json");
+    let autre_spectacle = spectacles.as_object().unwrap().keys().find(|s| t.spectacle.as_ref() != Some(s)).unwrap();
     let demandes: Vec<(Route, Acte, Value)> = catalogue()
         .into_iter()
         .filter(|f| matches!(f.acte, Acte::Lecture(_) | Acte::Lit) && !HORS_DE_LA_COMPAGNIE.contains(&f.route))
@@ -135,7 +139,7 @@ fn abimer_une_chose_a_la_fois() {
         ("le salarié effacé".into(), Degat::UneChose, Box::new(|r| changer(r, "config/salaries.json", |o| drop(o.as_object_mut().unwrap().remove(&v.salarie))))),
         ("la fiche du salarié d'une autre forme".into(), Degat::UneChose, Box::new(|r| changer(r, "config/salaries.json", |o| o[&v.salarie] = json!("abîmée")))),
         ("une date qui ne se lit pas".into(), Degat::UneChose, Box::new(|r| changer(r, "config/salaries.json", |o| o[&v.salarie]["date_naissance"] = json!([{"valeur": "hier"}])))),
-        ("un spectacle d'une autre forme".into(), Degat::UneChose, Box::new(|r| changer(r, "config/spectacles.json", |o| *o.as_object_mut().unwrap().values_mut().last().unwrap() = json!("abîmé")))),
+        ("un spectacle d'une autre forme".into(), Degat::UneChose, Box::new(|r| changer(r, "config/spectacles.json", |o| o[autre_spectacle] = json!("abîmé")))),
         ("une rubrique inconnue dans une carte".into(), Degat::UneChose, Box::new(|r| changer(r, &engagement, |o| o["engagements"][0]["saisie"]["carte"]["lignes"][0]["rubrique"] = json!("xyz")))),
         ("un engagement d'une autre forme".into(), Degat::UneChose, Box::new(|r| changer(r, &engagement, |o| o["engagements"][0] = json!({"abime": true})))),
         ("une paie écrite abîmée".into(), Degat::UneChose, Box::new(|r| changer(r, &paies, |o| o["paies"][0]["presente"]["paie"]["brut"] = json!("beaucoup")))),
@@ -157,6 +161,8 @@ fn abimer_une_chose_a_la_fois() {
     // Un mois suffit pour chaque dossier de mois : le premier, dont tout ce qui suit pourrait dependre.
     let mut vus = std::collections::BTreeSet::new();
     entiers.retain(|e| e.starts_with("config/") || e.starts_with("journal/") || !e.contains("/20") || vus.insert(e.split('/').next().unwrap().to_string()));
+    // Les trois feuilles sans lesquelles aucune compagnie ne s'ouvre : coupees, c'est une panne.
+    entiers.retain(|e| !["config/entreprise.json", "config/salaries.json", "config/spectacles.json"].contains(&e.as_str()));
     for e in entiers {
         let rel = e.clone();
         degats.push((format!("{} coupé", e), Degat::UnFichier, Box::new(move |r| couper(r, &rel))));
@@ -183,7 +189,7 @@ fn abimer_une_chose_a_la_fois() {
             faire(&racine);
             let mut par_phrase: std::collections::BTreeMap<String, Vec<&str>> = Default::default();
             for (((r, acte, _), avant), apres) in demandes.iter().zip(&saine).zip(ferment(&racine)) {
-                let tenue = matches!((degat, acte), (Degat::UneChose, _) | (_, Acte::Lecture(_)));
+                let tenue = true; let _ = (degat, acte);
                 if let (true, None, Some(e)) = (tenue, avant, apres) {
                     par_phrase.entry(e).or_default().push(r.nom());
                 }

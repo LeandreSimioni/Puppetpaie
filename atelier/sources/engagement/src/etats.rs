@@ -440,6 +440,23 @@ pub fn validees_du_mois_parmi(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
     Ok(validees_lues(ctx, compagnie, mois, departs, garder, Lire::TouteLaPaie)?.map(|(data, paies, _)| (data, paies)))
 }
 
+/// DE QUI UN ACTE LIT LES PAIES DU MOIS : chaque acte le dit.
+#[derive(Clone, Copy)]
+pub enum DeQui<'a> {
+    /// Tous ensemble : ce qui part vaut pour tout le mois (une DSN), une seule paie qui ne se lit pas le refuse.
+    TousEnsemble,
+    /// De ces salaries seuls (un contrat, un avenant, une attestation) : la paie d'un autre ne se lit pas, et ne l'empeche pas.
+    DeCeuxCi(&'a dyn Fn(&IdSalarie) -> bool),
+}
+
+/// Les paies validees de `mois` que `de` lit (`validees_du_mois_parmi`).
+pub fn validees_de(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, departs: &Departs, de: DeQui) -> R<Option<(crate::saisie::VueDuMois, Vec<Paie>)>> {
+    match de {
+        DeQui::TousEnsemble => validees_du_mois(ctx, compagnie, mois, departs),
+        DeQui::DeCeuxCi(siens) => validees_du_mois_parmi(ctx, compagnie, mois, departs, &|v| v.objet().carte().salarie.as_ref().is_some_and(siens)),
+    }
+}
+
 /// `validees_du_mois`, pour ce qui fait partir les documents de chaque salarie a part (l'apercu, l'envoi, l'impression,
 /// le dossier d'un salarie) : le chapitre refuse d'un salarie se met de cote (`PaieDeCote`) et ne ferme pas les
 /// documents des autres (« la case d'un salarie ne ferme pas le mois des autres »). Reduite aux engagements valides que

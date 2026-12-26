@@ -167,17 +167,22 @@ impl Reserves {
 /// LA SAISIE DU MOIS AUX NUMEROS DECLARES : ce qui peut partir de `mois` (`etats::validees_du_mois` : la saisie reduite
 /// aux engagements valides, et leurs paies ecrites), chaque contrat sous le numero que son engagement porte depuis sa
 /// validation (`engagement::numeros`), chaque bulletin sous le sien (ecrit dans la paie a son depart, ou celui que le
-/// compteur propose). `reserves` : les numeros de bulletin qu'un envoi propose, que la route d'envoi ecrit plus loin. Un
-/// mois sans engagement valide n'a rien.
-pub fn paies_aux_numeros_declares(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: socle::mois::Mois, reserves: Option<&mut Reserves>, departs: &engagement::departs::Departs) -> Result<(engagement::saisie::VueDuMois, Vec<Paie>), Echec> {
-    let Some((data, mut paies)) = engagement::etats::validees_du_mois(ctx, compagnie, mois, departs)? else {
+/// compteur propose). `de` : ceux dont l'acte lit les paies. Un mois sans engagement valide n'a rien.
+pub fn paies_aux_numeros_declares(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: socle::mois::Mois, de: engagement::etats::DeQui, departs: &engagement::departs::Departs) -> Result<(engagement::saisie::VueDuMois, Vec<Paie>), Echec> {
+    let Some((data, mut paies)) = engagement::etats::validees_de(ctx, compagnie, mois, departs, de)? else {
         return Ok((engagement::saisie::VueDuMois::vide(mois), Vec::new()));
     };
-    let annee = data.mois.annee();
-    match reserves {
-        Some(r) => r.numeroter(ctx, &mut paies, annee, departs)?,
-        None => numeroter(ctx, &mut paies, annee, departs)?,
-    }
+    numeroter(ctx, &mut paies, data.mois.annee(), departs)?;
     Ok((data, paies))
+}
+
+/// CELLES DE TOUT LE MOIS QUI SE LISENT, aux memes numeros, et celles mises de cote (`etats::PaieDeCote`) : ce qui les
+/// regarde sans rien faire partir.
+pub fn paies_lisibles_aux_numeros_declares(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: socle::mois::Mois, departs: &engagement::departs::Departs) -> R<(Vec<Paie>, Vec<engagement::etats::PaieDeCote>)> {
+    let Some((data, mut paies, de_cote)) = engagement::etats::validees_du_mois_et_de_cote(ctx, compagnie, mois, departs, &|_| true)? else {
+        return Ok((Vec::new(), Vec::new()));
+    };
+    numeroter(ctx, &mut paies, data.mois.annee(), departs)?;
+    Ok((paies, de_cote))
 }
 

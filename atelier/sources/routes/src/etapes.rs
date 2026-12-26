@@ -3330,20 +3330,17 @@ impl<'a> Moteur<'a> {
         // --- Les colonnes : chaque engagement a son point, la DSN celui de son etablissement.
         let classes = self.groupes_dsn(le_mois)?;
         // La classe d'un engagement : celle de son etablissement. Une compagnie d'un seul etablissement n'a que lui. Une
-        // carte qui ne nomme pas encore son salarie, dans une compagnie de plusieurs etablissements, n'en a pas : sa DSN
-        // est a completer. Un etablissement qui n'est pas de la compagnie se refuse.
-        let classe_de = |p: &Vue| -> R<Option<usize>> {
-            match (p.etablissement.as_ref(), classes.len()) {
-                (_, 1) => Ok(Some(0)),
-                (None, _) => Ok(None),
-                (Some(nic), _) => match classes.iter().position(|(nics, _)| nics.iter().any(|n| n == nic)) {
-                    Some(k) => Ok(Some(k)),
-                    None => Err(erreur(Classe::Illisible, format!("L'établissement {} d'un engagement {} n'est pas un établissement de la compagnie : corrigez la fiche du salarié.", nic, socle::texte::de(&le_mois.libelle(socle::mois::Graphie::Accentuee))))),
-                },
+        // carte qui ne nomme pas encore son salarie, dans une compagnie de plusieurs etablissements, ou dont l'etablissement
+        // n'est pas de la compagnie, n'en a pas : sa DSN est a completer, et sa DSN la refuse en la nommant
+        // (`droit::bareme::etablissement_de`).
+        let classe_de = |p: &Vue| -> Option<usize> {
+            match classes.len() {
+                1 => Some(0),
+                _ => classes.iter().position(|(nics, _)| p.etablissement.as_ref().is_some_and(|nic| nics.contains(nic))),
             }
         };
         // Les points des cartes qui ne se lisent pas suivent ceux des lignes : ils n'ont pas de `Vue`.
-        let mut points: Vec<Point> = paies.iter().map(|l| Point::de(&l.vue, classe_de(&l.vue)?)).collect::<R<Vec<Point>>>()?;
+        let mut points: Vec<Point> = paies.iter().map(|l| Point::de(&l.vue, classe_de(&l.vue))).collect::<R<Vec<Point>>>()?;
         if !du_mois.refusees.is_empty() {
             let stock = engagement::stock::Stock::du_dossier(&self.ctx.racine, &self.ctx.lu.catalogues)?;
             let departs = self.departs()?;
@@ -3755,8 +3752,8 @@ impl<'a> Moteur<'a> {
             if m >= courant || self.exercice_clos(m.annee())? {
                 continue;
             }
-            let reste = self.etapes_restantes(m)?;
-            if !reste.is_empty() {
+            // Un mois qui ne se lit pas ne s'ouvre pas de lui-meme : « ce qui reste » le dit (`reste_des_mois_passes`).
+            if let Some(reste) = socle::echec::de_cote(self.etapes_restantes(m))?.filter(|r| !r.is_empty()) {
                 return Ok(MoisAOuvrir { mois: m, reste });
             }
         }

@@ -111,6 +111,13 @@ pub(crate) struct Choisis {
     pub ecartes: Vec<Cible>,
 }
 
+impl Choisis {
+    /// Un contrat de `salarie` peut-il en etre ?
+    fn regarde(&self, salarie: &IdSalarie) -> bool {
+        self.salaries.as_ref().is_none_or(|v| v.is_empty() || v.contains(salarie)) && self.contrats.as_ref().is_none_or(|c| c.iter().any(|x| x.0 == *salarie))
+    }
+}
+
 /// « du 12/01/2026 au 30/06/2026 », ou « à partir du 12/01/2026 » pour un contrat sans terme.
 fn periode_de(p: &Paie) -> String {
     match p.engagement.contrat().fin() {
@@ -438,7 +445,7 @@ pub(crate) fn contrats_imprimer(ctx: &Contexte, compagnie: &VariablesDeLaCompagn
         return Ok(Impression { fichiers: Vec::new(), pdf, contrats: Vec::new(), avenants: Vec::new() });
     }
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    let (data, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, compagnie, mois, None, &departs)?;
+    let (data, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, compagnie, mois, engagement::etats::DeQui::DeCeuxCi(&|s| choisis.is_some_and(|c| c.regarde(s))), &departs)?;
     let s_mois = data.mois;
     // Sans contrats choisis, seuls les avenants s'impriment.
     let signes = contrats_revenus_signes(ctx)?;
@@ -471,7 +478,7 @@ pub(crate) fn contrats_imprimer(ctx: &Contexte, compagnie: &VariablesDeLaCompagn
         }
         Ok((fichiers, contrats))
     })?;
-    let mut saisies: HashMap<Mois, (engagement::saisie::VueDuMois, Vec<Paie>)> = HashMap::new();
+    let mut saisies: HashMap<(Mois, IdSalarie), Vec<Paie>> = HashMap::new();
     let mut lignes_avenants: Vec<ContratParti> = Vec::new();
     for (salarie, aa) in avenants {
         for a in aa {
@@ -596,7 +603,7 @@ pub(crate) fn demander_signature(ctx: &Contexte, compagnie: &VariablesDeLaCompag
     let mois = d.mois;
     // Chaque contrat sous le numero qu'il porte, ou celui qui lui serait donne : c'est celui-la qui part.
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    let (data, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, compagnie, mois, None, &departs)?;
+    let (data, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, compagnie, mois, engagement::etats::DeQui::DeCeuxCi(&|s| d.choisis.regarde(s)), &departs)?;
     let s_mois = data.mois;
     // Le contrat s'ecrit dans les sorties du mois, par leur porte (en vrac, ou dans l'archive de l'exercice d'une annee
     // close).
@@ -841,7 +848,7 @@ pub(crate) struct DemandeVerifiee {
 /// rendues.
 pub(crate) fn verifier_demande(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, d: &DemandeDeSignature) -> R<DemandeVerifiee> {
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    let (_, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, compagnie, d.mois, None, &departs)?;
+    let (_, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, compagnie, d.mois, engagement::etats::DeQui::DeCeuxCi(&|s| d.choisis.regarde(s)), &departs)?;
     let (par_salarie, _) = avec_et_sans_courriel(d.contrats(ctx, &paies)?)?;
     let cles: Vec<(IdSalarie, Option<NumeroContrat>)> = par_salarie.iter().flat_map(|(k, ps, _)| ps.iter().map(|p| (k.clone(), p.engagement.numero.clone()))).collect();
     let mut verifiee = DemandeVerifiee { avertissements: Vec::new() };
@@ -1029,7 +1036,7 @@ fn avenant_ecrit(
     compagnie: &VariablesDeLaCompagnie,
     salarie: &IdSalarie,
     a: &UnAvenant,
-    saisies: &mut HashMap<Mois, (engagement::saisie::VueDuMois, Vec<Paie>)>,
+    saisies: &mut HashMap<(Mois, IdSalarie), Vec<Paie>>,
     departs: &engagement::departs::Departs,
 ) -> R<(PathBuf, ContratParti, Paie)> {
     let mois_a = a.mois;
@@ -1085,17 +1092,18 @@ fn paie_de_l_avenant(
     compagnie: &VariablesDeLaCompagnie,
     salarie: &IdSalarie,
     a: &UnAvenant,
-    saisies: &mut HashMap<Mois, (engagement::saisie::VueDuMois, Vec<Paie>)>,
+    saisies: &mut HashMap<(Mois, IdSalarie), Vec<Paie>>,
     departs: &engagement::departs::Departs,
 ) -> R<(Paie, bool)> {
     let aucun = || refus(format!("Aucun contrat de {} commençant le {} dans les engagements de {}.", salarie, a.debut.jj_mm_aaaa(), a.mois));
     let numero = a.contrat.as_ref().ok_or_else(aucun)?;
     let mois_paie = engagement::etats::valide_du_contrat(ctx, salarie, numero)?.ok_or_else(aucun)?.mois_de_sa_paie(a.mois, &ctx.lu.catalogues)?;
-    if !saisies.contains_key(&mois_paie) {
-        let (d, p) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, compagnie, mois_paie, None, departs)?;
-        saisies.insert(mois_paie, (d, p));
+    let sien = (mois_paie, salarie.clone());
+    if !saisies.contains_key(&sien) {
+        let (_, p) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, compagnie, mois_paie, engagement::etats::DeQui::DeCeuxCi(&|s| s == salarie), departs)?;
+        saisies.insert(sien.clone(), p);
     }
-    let (_, paies) = &saisies[&mois_paie];
+    let paies = &saisies[&sien];
     let rang_p = envois::etats::paie_du_contrat(paies, salarie, numero)?.ok_or_else(aucun)?;
     let p = paies[rang_p].clone();
     let ailleurs = engagement::signe_ailleurs(&ctx.lu, &p.engagement)?;
@@ -1158,9 +1166,9 @@ pub(crate) fn dossier_des_apercus(ctx: &Contexte) -> R<PathBuf> {
 /// part pas est celui du depart (`contrats_choisis`).
 pub(crate) fn contrat_a_part(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, cible: Cible) -> R<PathBuf> {
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    let (data, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, compagnie, mois, None, &departs)?;
-    let signes = contrats_revenus_signes(ctx)?;
     let choisis = Choisis { salaries: None, contrats: Some(vec![cible]), ecartes: Vec::new() };
+    let (data, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, compagnie, mois, engagement::etats::DeQui::DeCeuxCi(&|s| choisis.regarde(s)), &departs)?;
+    let signes = contrats_revenus_signes(ctx)?;
     let par_salarie = contrats_choisis(ctx, &choisis, mois, &paies, &signes)?;
     let (remplacements, _) = remplacements_de(ctx, compagnie, mois, &par_salarie)?;
     let ent = documents::avenant::ent_du_mois(ctx, data.mois);
@@ -1205,7 +1213,7 @@ pub(crate) fn envoyer_avenants(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
     let (signataire, raison) = signataire_et_raison(ctx)?;
     let expediteur = droit::fiche::Courriel::lire(&client.compte().to_lowercase())?;
     // La saisie de chaque mois, lue une fois : rien ne l'ecrit pendant l'envoi.
-    let mut saisies: HashMap<Mois, (engagement::saisie::VueDuMois, Vec<Paie>)> = HashMap::new();
+    let mut saisies: HashMap<(Mois, IdSalarie), Vec<Paie>> = HashMap::new();
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     let (mut partis, mut faits): (Vec<droit::fiche::Courriel>, Vec<ContratParti>) = (Vec::new(), Vec::new());
     for (salarie, aa) in par_salarie {
