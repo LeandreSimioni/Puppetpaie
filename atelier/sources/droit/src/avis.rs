@@ -537,6 +537,30 @@ pub struct TextesDesAvis {
     pub sante_obligatoire: TexteDAvis,
     /// Ce qui range un métier chez les intermittents.
     pub intermittent_ou_permanent: TexteDAvis,
+    /// Deux indemnités de nourriture pour une même période de travail.
+    pub un_seul_repas_exonere: TexteDAvis,
+    /// La limite d'une indemnité de double résidence.
+    pub double_residence_au_logement: TexteDAvis,
+    /// La limite d'une indemnité d'installation.
+    pub installation_en_mobilite: TexteDAvis,
+    /// Le repas pris au restaurant.
+    pub repas_au_restaurant: TexteDAvis,
+    /// Le logement à Paris et en petite couronne.
+    pub nuit_a_paris: TexteDAvis,
+    /// Le salarié logé gratuitement à l'étranger.
+    pub loge_a_l_etranger: TexteDAvis,
+    /// Le salarié nourri gratuitement à l'étranger.
+    pub nourri_a_l_etranger: TexteDAvis,
+    /// L'indemnité d'une journée à l'étranger.
+    pub journee_a_l_etranger: TexteDAvis,
+    /// Ce qui dépasse la limite d'un frais, facture à l'appui.
+    pub facture_au_dela: TexteDAvis,
+    /// Ce qu'est un avantage en nature.
+    pub avantage_en_nature: TexteDAvis,
+    /// La limite d'un grand déplacement de plus de trois mois au même endroit.
+    pub trois_mois_sur_un_lieu: TexteDAvis,
+    /// Ce qui s'exonère d'une indemnité kilométrique.
+    pub indemnite_kilometrique: TexteDAvis,
 //FIN
 }
 

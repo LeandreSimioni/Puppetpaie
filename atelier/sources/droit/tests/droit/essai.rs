@@ -20,9 +20,9 @@ fn la_periode_d_essai_ne_depasse_pas_ce_que_le_texte_permet() {
     // Un CDD de six mois au plus : un jour par semaine, deux semaines au plus.
     let jules = plafond(&cdd, &du(j("2026-01-12"), Some(j("2026-06-30"))), Some(S::AgentDeMaitrise), false, Some(&IDCC_3090)).unwrap();
     assert_eq!(jours(jules.clone()), Some(d(14)));
-    let dit = au_dela(d(30), jules.as_ref(), "VARENNE Jules").unwrap();
-    assert!(dit.contains("L. 1242-10") && dit.contains("14 jours"), "{}", dit);
-    assert!(au_dela(d(14), jules.as_ref(), "VARENNE Jules").is_none());
+    let dit = au_dela(d(30), jules.as_ref()).unwrap();
+    assert!(dit.detail().contains("L1242-10") && dit.texte().contains("14 jours"), "{:?}", dit);
+    assert!(au_dela(d(14), jules.as_ref()).is_none());
     // Trois semaines de contrat : trois jours ; un contrat d'usage de trois jours : un jour.
     assert_eq!(jours(plafond(&cdd, &du(j("2026-03-02"), Some(j("2026-03-22"))), None, false, None).unwrap()), Some(d(3)));
     assert_eq!(jours(plafond(&cddu, &du(j("2026-11-20"), Some(j("2026-11-22"))), None, true, Some(&IDCC_3090)).unwrap()), Some(d(1)));
@@ -41,5 +41,5 @@ fn la_periode_d_essai_ne_depasse_pas_ce_que_le_texte_permet() {
     assert_eq!(jours(plafond(&cdi, &cdi_du, Some(S::Cadre04), true, Some(&IDCC_3090)).unwrap()), Some(d(59)));
     assert_eq!(plafond(&cdi, &cdi_du, None, false, None).unwrap(), None);
     let cadre = plafond(&cdi, &cdi_du, Some(S::Cadre04), false, None).unwrap();
-    assert!(au_dela(d(121), cadre.as_ref(), "X").unwrap().contains("L. 1221-19"));
+    assert!(au_dela(d(121), cadre.as_ref()).unwrap().detail().contains("L1221-19"));
 }

@@ -1107,5 +1107,162 @@
     }
    ]
   }
+ },
+ "un_seul_repas_exonere": {
+  "quoi": "Deux indemnités de nourriture pour une même période de travail.",
+  "source": {
+   "sources": [
+    {
+     "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
+     "emetteur": "loi",
+     "article": "arrêté du 4 septembre 2025, art. 3",
+     "citation": "seule l'une des indemnités mentionnées aux mêmes 1°, 2° et 3° peut ouvrir droit à déduction"
+    },
+    {
+     "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+     "emetteur": "boss",
+     "article": "Frais professionnels, § 170",
+     "citation": "Seule l'indemnité dont le montant est le plus élevé doit être prise en compte."
+    }
+   ],
+   "raisonnement": "Deux indemnités de nourriture pour une même période de travail."
+  }
+ },
+ "double_residence_au_logement": {
+  "quoi": "La limite d'une indemnité de double résidence.",
+  "source": {
+   "sources": [
+    {
+     "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+     "emetteur": "boss",
+     "article": "Frais professionnels, § 1270",
+     "citation": "l'employeur justifie que le salarié ne peut regagner chaque jour sa résidence et que, de ce fait, il engage des frais de double résidence"
+    },
+    {
+     "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
+     "emetteur": "loi",
+     "article": "arrêté du 4 septembre 2025, art. 5, I, 1°",
+     "citation": "indemnités de mission destinées à compenser les dépenses supplémentaires de logement et du petit déjeuner"
+    }
+   ],
+   "raisonnement": "La limite d'une indemnité de double résidence."
+  }
+ },
+ "installation_en_mobilite": {
+  "quoi": "La limite d'une indemnité d'installation.",
+  "source": {
+   "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+   "emetteur": "boss",
+   "article": "Frais professionnels, § 1580",
+   "citation": "Les indemnités destinées à compenser les dépenses d'hébergement provisoire et les frais supplémentaires de nourriture dans l'attente d'un logement définitif sont exclues de l’assiette des cotisations"
+  }
+ },
+ "repas_au_restaurant": {
+  "quoi": "Le repas pris au restaurant.",
+  "source": {
+   "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+   "emetteur": "boss",
+   "article": "Frais professionnels, § 240",
+   "citation": "qu’il est contraint de prendre ses repas au restaurant ou que les usages de la profession l’y conduisent"
+  }
+ },
+ "nuit_a_paris": {
+  "quoi": "Le logement à Paris et en petite couronne.",
+  "source": {
+   "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
+   "emetteur": "loi",
+   "article": "arrêté du 4 septembre 2025, art. 5, I, 1°",
+   "citation": "en déplacement à Paris et dans les départements des Hauts-de-Seine, de Seine-Saint-Denis, du Val-de-Marne"
+  }
+ },
+ "loge_a_l_etranger": {
+  "quoi": "Le salarié logé gratuitement à l'étranger.",
+  "source": {
+   "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+   "emetteur": "boss",
+   "article": "Frais professionnels, § 1390",
+   "citation": "logé gratuitement, c’est-à-dire lorsque l’employeur fournit le logement ou prend en charge directement les frais d’hébergement en réglant directement l’hôtelier"
+  }
+ },
+ "nourri_a_l_etranger": {
+  "quoi": "Le salarié nourri gratuitement à l'étranger.",
+  "source": {
+   "fichier": "atelier/reference/sources/arrete-2006-indemnites-de-mission/legifrance-arrete-20060703-indemnites-de-mission-20261103.txt",
+   "emetteur": "loi",
+   "article": "arrêté du 3 juillet 2006, art. 2",
+   "citation": "lorsqu'il est nourri à l'un des repas du midi ou du soir"
+  }
+ },
+ "journee_a_l_etranger": {
+  "quoi": "L'indemnité d'une journée à l'étranger.",
+  "source": {
+   "sources": [
+    {
+     "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
+     "emetteur": "loi",
+     "article": "arrêté du 4 septembre 2025, art. 5, I, 4°",
+     "citation": "les indemnités destinées à compenser les dépenses supplémentaires de repas et de logement sont réputées utilisées conformément à leur objet pour la fraction qui n'excède pas le montant des indemnités de mission du groupe I"
+    },
+    {
+     "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+     "emetteur": "boss",
+     "article": "Frais professionnels, § 1380",
+     "citation": "l’indemnité journalière pour les déplacements temporaires à l’étranger des personnels civils de l'État"
+    }
+   ],
+   "raisonnement": "L'indemnité d'une journée à l'étranger."
+  }
+ },
+ "facture_au_dela": {
+  "quoi": "Ce qui dépasse la limite d'un frais, facture à l'appui.",
+  "source": {
+   "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+   "emetteur": "boss",
+   "article": "Frais professionnels, § 270",
+   "citation": "la fraction excédentaire est exclue de l’assiette des cotisations si l’employeur prouve qu’elle a été utilisée conformément à son objet"
+  }
+ },
+ "avantage_en_nature": {
+  "quoi": "Ce qu'est un avantage en nature.",
+  "source": {
+   "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche827-avantages-en-nature-autre-element-revenu-brut-20250322.txt",
+   "emetteur": "net_entreprises",
+   "article": "fiche 827",
+   "citation": "Les avantages en nature sont constitués par la mise à disposition ou la fourniture par l'employeur à ses salariés d'un bien ou d'un service à titre gratuit ou à un prix inférieur à leur valeur réelle."
+  }
+ },
+ "trois_mois_sur_un_lieu": {
+  "quoi": "La limite d'un grand déplacement de plus de trois mois au même endroit.",
+  "source": {
+   "sources": [
+    {
+     "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
+     "emetteur": "loi",
+     "article": "arrêté du 4 septembre 2025, art. 5, II",
+     "citation": "85 % du montant des indemnités prévues au I pour la durée d'affectation supérieure à trois mois et n'excédant pas vingt-quatre mois"
+    },
+    {
+     "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
+     "emetteur": "loi",
+     "article": "arrêté du 4 septembre 2025, art. 5, II",
+     "citation": "70 % du montant des indemnités prévues au I pour la durée d'affectation supérieure à vingt-quatre mois et jusqu'au soixantième mois"
+    },
+    {
+     "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
+     "emetteur": "loi",
+     "article": "arrêté du 4 septembre 2025, art. 5, II",
+     "citation": "L'employeur ne peut bénéficier de la déduction pour les périodes d'affectation au-delà du soixantième mois."
+    }
+   ]
+  }
+ },
+ "indemnite_kilometrique": {
+  "quoi": "Ce qui s'exonère d'une indemnité kilométrique.",
+  "source": {
+   "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+   "emetteur": "boss",
+   "article": "Frais professionnels, § 390",
+   "citation": "Les indemnités forfaitaires kilométriques sont réputées utilisées conformément à leur objet dans les limites fixées par les barèmes"
+  }
  }
 }

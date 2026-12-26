@@ -1123,8 +1123,7 @@ pub struct Marques {
     #[serde(default, skip_serializing_if = "Option::is_none", with = "texte_option")]
     pub taux_saisi: Option<MontantUnitaire>,
     /// CE QUE LA LIGNE DIT D'ELLE-MEME, une aide pour la remplir (son taux au tarif de la convention, la limite
-    /// d'exoneration, ce qui entre dans le brut, la case qui l'eviterait), et sa reference quand elle en a une (la
-    /// journee a l'etranger, `crate::REFERENCE_JOURNEE_A_L_ETRANGER`) : l'aide de la ligne, pas un avertissement.
+    /// d'exoneration, ce qui entre dans le brut, la case qui l'eviterait), et sa textes quand elle dit une regle (`AideCitee`) : l'aide de la ligne, pas un avertissement.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub aide: Option<Aide>,
 }
@@ -1143,8 +1142,8 @@ pub enum Aide {
 }
 
 impl Aide {
-    /// Une aide sans reference.
-    pub fn de(aide: impl Into<String>) -> Aide {
+    /// Une aide qui ne dit aucune regle : ce que la ligne porte deja, ce qui lui manque.
+    pub fn constat(aide: impl Into<String>) -> Aide {
         Aide::Seule { aide: aide.into(), lire: Vec::new() }
     }
 
@@ -1178,15 +1177,16 @@ impl From<AideCitee> for Aide {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AideCitee {
-    pub aide: String,
-    pub reference: String,
-    pub lire: Vec<droit::source::TexteALire>,
+    aide: String,
+    reference: String,
+    lire: Vec<droit::source::TexteALire>,
 }
 
 impl AideCitee {
-    /// Une aide et sa reference, sans passage a lire.
-    pub fn de(aide: impl Into<String>, reference: impl Into<String>) -> AideCitee {
-        AideCitee { aide: aide.into(), reference: reference.into(), lire: Vec::new() }
+    /// Une aide et ce qui la fonde : les mots de ses textes, et leurs liens.
+    pub fn de(aide: impl Into<String>, selon: impl Into<droit::avis::Selon>) -> AideCitee {
+        let selon = selon.into();
+        AideCitee { aide: aide.into(), reference: selon.mots(), lire: selon.liens() }
     }
 }
 

@@ -430,7 +430,7 @@ impl Source {
 /// (`TexteALire::l_article`), « Lire l'article » au bout de la phrase d'un contrat relu (`TexteALire::lire_l_article`).
 /// Sous une case de fiche, la page d'un organisme où lire une valeur que lui seul donne (`TexteALire::page` : le code
 /// APE en NAF 2025, sur sirene.gouv.fr) ; sous l'aide d'une case de frais, chaque texte qu'elle cite, sur la page d'où
-/// vient son texte déposé (`engagement::TexteDesFrais` : l'arrêté de 2025, celui de 2006, le BOSS), et sous celle du
+/// vient son texte déposé (`engagement::aide_de_case`), et sous celle du
 /// genre d'un avantage en nature, la fiche 827 de net-entreprises. Sous un conseil « Le saviez-vous ? », dont le nom
 /// des sources est déjà écrit, un « lire » par source (`droit::source::a_lire`). Un avis de la paie
 /// le garde tel quel dans la paie (`engagement::Avis`, `liens`) : ce qui s'y relit est ce que la personne a vu, sans

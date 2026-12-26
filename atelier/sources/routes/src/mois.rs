@@ -3884,31 +3884,19 @@ fn titre_de_la_quantite(r: &droit::catalogue::Rubrique) -> String {
 /// LE TITRE DE LA CASE DU JOUR « Amplitude de plus de 10 heures » (la regle `a`, `droit::clauses::AmplitudeJournaliere`) :
 /// la paie la lit (`CeQueLitUneCase::CaseDuJour`) ; il n'est obligatoire que sur une ligne dont un jour passe forcement
 /// l'amplitude (`lignes_rendues`) ; son aide dit ce qu'on coche et ce que le moteur en fait,
-/// avec les nombres de la regle, et sa reference, la convention, son annexe et son article, et le passage a lire.
-fn tete_de_l_amplitude(ctx: &Contexte, a: &droit::clauses::AmplitudeJournaliere) -> R<TeteDuDetail> {
+/// avec les nombres de la regle, et le texte de la convention qui la fonde.
+fn tete_de_l_amplitude(a: &droit::clauses::AmplitudeJournaliere) -> R<TeteDuDetail> {
     let h = |x: socle::grandeurs::Heures| socle::texte::virgule(socle::grandeurs::sans_zero(x));
-    let idcc = ctx.entreprise.idcc.dite();
-    let Some(convention) = droit::clauses::releve(idcc)?.map(|c| c.libelle) else {
-        return Err(socle::refus!(socle::du_logiciel!("La convention de la majoration d'amplitude n'a pas de relevé.")));
-    };
-    let reference = match idcc {
-        Some(i) => format!("{} (IDCC {}), {}.", convention, i, a.article),
-        None => format!("{}.", a.article),
-    };
-    let lire = match &a.source {
-        Some(f) => droit::source::lus(f.sources().into_iter().map(|s| (s, idcc))),
-        None => Vec::new(),
-    };
-    let aide = engagement::ligne::AideCitee {
-        aide: format!(
+    let selon = droit::avis::texte_de(&a.source, &droit::clauses::FICHIER, "amplitude_journaliere")?;
+    let aide = engagement::ligne::AideCitee::de(
+        format!(
             "Cochez le jour où la journée a duré plus de {} heures, pauses comprises (de l'arrivée au départ). Les heures travaillées ce jour-là au-delà de {} heures sont alors payées {} % de plus.",
             h(a.amplitude),
             h(a.au_dela),
             socle::texte::virgule(socle::grandeurs::sans_zero(a.majoration))
         ),
-        reference,
-        lire,
-    };
+        selon,
+    );
     Ok(TeteDuDetail::de(format!("Amplitude de plus de {} heures", h(a.amplitude)), crate::ouverture::CeQueLitUneCase::CaseDuJour, Some(aide)))
 }
 
@@ -4098,7 +4086,7 @@ fn lignes_ou_leur_faute(
     let d_heures = rubriques.iter().any(engagement::ligne::paie_des_heures_de_travail);
     let amplitude = if d_heures { engagement::amplitude::regle(ctx, e).map_err(de_la_carte)? } else { None };
     let tete_de_l_amplitude = match &amplitude {
-        Some(a) => Some(tete_de_l_amplitude(ctx, a).map_err(de_la_carte)?),
+        Some(a) => Some(tete_de_l_amplitude(a).map_err(de_la_carte)?),
         None => None,
     };
     // Ce que les majorations lisent, sur toutes les lignes d'heures de la carte comme le calcul : chacune a son taux, ou au
@@ -4207,7 +4195,7 @@ fn lignes_ou_leur_faute(
         // case.
         let marques = paie.and_then(|p| p.engagement.lignes.iter().find_map(|x| x.marques().filter(|m| m.rang == Some(rang))));
         let regle = r.regle();
-        let avant_le_calcul: Vec<engagement::CaseCochee> = engagement::cases_avant_le_calcul(l, &regle).into_iter().map(|(k, _)| k).collect();
+        let avant_le_calcul: Vec<engagement::CaseCochee> = engagement::cases_avant_le_calcul(l, &regle).map_err(de_la_ligne)?.into_iter().map(|(k, _)| k).collect();
         let frais = l.frais();
         // Un frais sans jour du mois n'a pas de colonne : ses cases sont sous sa ligne (`VuePaie::cases`).
         let par_jour_du_mois = if au_detail.dates().is_empty() { &[][..] } else { engagement::ligne::frais_coches_par_jour(&regle) };
@@ -4217,12 +4205,17 @@ fn lignes_ou_leur_faute(
                 Some(m) => m.cases.contains(k),
                 None => avant_le_calcul.contains(k),
             } || frais.is_some_and(|f| f.cochee_un_jour(**k)))
-            .filter_map(|k| {
-                let aide = marques.and_then(|m| m.aides.get(k).cloned()).or_else(|| engagement::aide_de_case(*k, None));
-                let tete = TeteDuDetail::de(titre_de_la_case_du_jour(*k)?, crate::ouverture::CeQueLitUneCase::CaseDuJour, aide);
-                Some((*k, TeteDuDetail { groupe: groupe_de_la_case_du_jour(*k), ..tete }))
+            .filter_map(|k| titre_de_la_case_du_jour(*k).map(|titre| (*k, titre)))
+            .map(|(k, titre)| {
+                let aide = match marques.and_then(|m| m.aides.get(&k)) {
+                    Some(a) => Some(a.clone()),
+                    None => engagement::aide_de_case(k, None)?,
+                };
+                let tete = TeteDuDetail::de(titre, crate::ouverture::CeQueLitUneCase::CaseDuJour, aide);
+                Ok((k, TeteDuDetail { groupe: groupe_de_la_case_du_jour(k), ..tete }))
             })
-            .collect();
+            .collect::<R<_>>()
+            .map_err(de_la_ligne)?;
         // LA FACTURE DE CHAQUE JOUR (`engagement::ligne::JourDeLigne::facture`) : une colonne, apres les cases, quand la
         // paie dit que la ligne l'appelle (`engagement::ligne::Marques::facture`, avec son aide) ou qu'un jour en dit une,
         // sur un frais qui la prend et qui a des jours du mois. Son aide se chiffre quand elle s'ouvre (`la-facture`).
@@ -4967,7 +4960,7 @@ fn aides_des_mentions_et_des_majorations(catalogues: &droit::catalogue::Catalogu
             }
             _ => continue,
         };
-        out.push(AideDeLigne { ligne: rang, aide: engagement::ligne::Aide::de(aide) });
+        out.push(AideDeLigne { ligne: rang, aide: engagement::ligne::Aide::constat(aide) });
     }
     Ok(out)
 }
@@ -6008,19 +6001,23 @@ fn apercu_des_paies(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &V
                     contrat_dit: e.debut_lu().map(|d| bornes_dites(d, e.fin_lue(), false, None)),
                     propose: Propose::de(engagement::proposees::de_la_carte(ctx, e, &data.mois.premier_jour())?, &data.mois.premier_jour()),
                     aides_de_ligne: engagement::ligne::RangDeLigne::de_chacun(e.lignes())
-                        .filter_map(|(ligne, l)| engagement::aide_de_la_rubrique(&regles.de(l.rubrique())).map(|aide| AideDeLigne { ligne, aide }))
-                        .collect(),
+                        .filter_map(|(ligne, l)| engagement::aide_de_la_rubrique(&regles.de(l.rubrique())).transpose().map(|aide| Ok(AideDeLigne { ligne, aide: aide? })))
+                        .collect::<R<_>>()?,
                     // Celles qu'un frais coche jour par jour sont dans son « Détail », quand il a des jours du mois
                     // (`lignes_rendues`).
                     cases: engagement::ligne::RangDeLigne::de_chacun(e.lignes())
-                        .flat_map(|(ligne, l)| {
+                        .map(|(ligne, l)| {
                             let regle = regles.de(l.rubrique());
                             let du_jour = if l.dates().is_empty() { &[][..] } else { engagement::ligne::frais_coches_par_jour(&regle) };
-                            engagement::cases_avant_le_calcul(l, &regle)
+                            Ok(engagement::cases_avant_le_calcul(l, &regle)?
                                 .into_iter()
                                 .filter(move |(case, _)| !du_jour.contains(case))
                                 .filter_map(move |(case, aide)| Some(CaseDeFrais { ligne, case, libelle: libelle_de_case(case)?, aide }))
+                                .collect::<Vec<_>>())
                         })
+                        .collect::<R<Vec<_>>>()?
+                        .into_iter()
+                        .flatten()
                         .collect(),
                 })));
             }

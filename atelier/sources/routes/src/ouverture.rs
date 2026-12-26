@@ -1103,23 +1103,16 @@ pub(crate) struct CleDeLaLigne {
     aide: Option<engagement::ligne::AideCitee>,
 }
 
-/// La fiche 827 de net-entreprises, que l'aide du genre d'un avantage en nature cite (`aide_de_la_cle`).
-const FICHE_827: socle::adresse::Url = socle::adresse::Url::du_moteur("https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/827/");
-
 /// L'AIDE D'UNE CLE D'UNE LIGNE, sous son « i », et sa reference (`engagement::ligne::AideCitee`) : le genre d'un avantage
 /// en nature, que la DSN declare (type d'autre element de revenu brut, S21.G00.54.001, `droit::autre_revenu_brut`) ;
 /// aucune ailleurs.
-fn aide_de_la_cle(c: engagement::ligne::Cle) -> Option<engagement::ligne::AideCitee> {
+fn aide_de_la_cle(c: engagement::ligne::Cle) -> R<Option<engagement::ligne::AideCitee>> {
     match c {
-        engagement::ligne::Cle::Genre => Some(engagement::ligne::AideCitee {
-            // La fiche, en un clic : son adresse est deposee (`atelier/reference/sources/net-entreprises-base-connaissances/LISEZ-MOI.md`).
-            lire: vec![droit::source::TexteALire::page("Lire la fiche 827", &FICHE_827)],
-            ..engagement::ligne::AideCitee::de(
-                "Un bien ou un service que la compagnie met à disposition du salarié ou lui fournit, gratuitement ou à un prix inférieur à sa valeur réelle : des repas, un logement, un véhicule, un téléphone ou un ordinateur, ou un autre avantage.",
-                "Net-entreprises, fiche 827 : « Les avantages en nature sont constitués par la mise à disposition ou la fourniture par l'employeur à ses salariés d'un bien ou d'un service à titre gratuit ou à un prix inférieur à leur valeur réelle. Les différents types d'avantages en nature sont la fourniture de repas, de logement, de véhicule, d'outils issus des nouvelles technologies de l'information et de la communication (NTIC - téléphone mobile, micro-ordinateur, etc.) ou de tout autre avantage. »",
-            )
-        }),
-        _ => None,
+        engagement::ligne::Cle::Genre => Ok(Some(engagement::ligne::AideCitee::de(
+            "Un bien ou un service que la compagnie met à disposition du salarié ou lui fournit, gratuitement ou à un prix inférieur à sa valeur réelle : des repas, un logement, un véhicule, un téléphone ou un ordinateur, ou un autre avantage.",
+            &droit::avis::textes()?.avantage_en_nature,
+        ))),
+        _ => Ok(None),
     }
 }
 
@@ -1326,7 +1319,7 @@ pub(crate) fn rubrique_de_la_page(r: &Rubrique, idcc: Option<&droit::fiche::Idcc
         .iter()
         .map(|c| {
             let lit = CeQueLitUneCase::de_la_cle(r, *c);
-            CleDeLaLigne {
+            Ok(CleDeLaLigne {
                 cle: c.nom(),
                 libelle: libelle_dans(forme, *c),
                 forme: Forme::de_la_cle(*c),
@@ -1335,10 +1328,10 @@ pub(crate) fn rubrique_de_la_page(r: &Rubrique, idcc: Option<&droit::fiche::Idcc
                 // Une ligne a toujours sa rubrique (`engagement::ligne::LignePaie::rubrique`) : sa case n'attend jamais.
                 obligatoire: *c != engagement::ligne::Cle::Rubrique && cle_obligatoire(r, forme, *c),
                 survol: lit.survol(),
-                aide: aide_de_la_cle(*c),
-            }
+                aide: aide_de_la_cle(*c)?,
+            })
         })
-        .collect();
+        .collect::<R<_>>()?;
     // Les valeurs de `genre`, quand la rubrique le demande : les cinq avantages en nature du bloc 54.
     let avec_genre = r.saisie.contains(&droit::catalogue::CaseSaisie::Genre) &&r.dsn_autres_bruts.is_some_and(AutreElementDeRevenuBrut::avantage_en_nature);
     let genres: Vec<Choix> = if avec_genre {

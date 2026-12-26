@@ -373,9 +373,14 @@ pub(crate) fn profil_ecrit(p: Profil) -> ProfilLu {
     ProfilLu { categorie: p.categorie.map(|c| c.as_str().to_string()), grille: p.grille.map(String::from), source: p.source }
 }
 
+/// Ce qu'une clause dit de son calcul : son texte, le type le porte a part.
+fn dite(d: Option<droit::avis::Detail>) -> Option<String> {
+    d.map(|d| d.to_string())
+}
+
 pub(crate) fn preavis_ecrit(p: PreavisDit) -> PreavisLu {
     use socle::grandeurs::ecrit::texte::dit;
-    PreavisLu { mois: p.mois.map(dit), article: p.article, jours: p.jours.map(dit), pourquoi: p.pourquoi }
+    PreavisLu { mois: p.mois.map(dit), article: p.article, jours: p.jours.map(dit), pourquoi: dite(p.pourquoi) }
 }
 
 pub(crate) fn indemnite_ecrite(i: Indemnite) -> IndemniteLue {
@@ -387,7 +392,7 @@ pub(crate) fn indemnite_ecrite(i: Indemnite) -> IndemniteLue {
         lectures: i.lectures.into_iter().map(|(k, v)| (k, montant_ecrit(v))).collect(),
         hors_primes: i.hors_primes,
         article: i.article,
-        pourquoi: i.pourquoi,
+        pourquoi: dite(i.pourquoi),
     }
 }
 
@@ -401,12 +406,12 @@ pub(crate) fn retraite_ecrite(r: Retraite) -> RetraiteLue {
         hors_primes: r.hors_primes,
         prevenance_mois: r.prevenance_mois,
         cadre_de_direction: r.cadre_de_direction,
-        pourquoi: r.pourquoi,
+        pourquoi: dite(r.pourquoi),
     }
 }
 
 pub(crate) fn prime_ecrite(p: Option<Prime>) -> Option<PrimeLue> {
-    p.map(|p| PrimeLue { pourcentage: p.pourcentage, base: p.base.map(socle::grandeurs::ecrit::texte::dit), article: p.article, pourquoi: p.pourquoi, annees: p.annees.ans_revolus() })
+    p.map(|p| PrimeLue { pourcentage: p.pourcentage, base: p.base.map(socle::grandeurs::ecrit::texte::dit), article: p.article, pourquoi: dite(p.pourquoi), annees: p.annees.ans_revolus() })
 }
 
 pub(crate) fn annexe_ecrite(a: Option<c::ClauseDAnnexe>) -> Option<AnnexeLue> {
