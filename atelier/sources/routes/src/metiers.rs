@@ -8,8 +8,7 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 
 use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place};
-use crate::ecran::{ApresLeGeste, EcranRendu, EnregistrerLEcran, RangDeLEcran};
-use crate::fiches::CaseDeLaFiche;
+use crate::ecran::{ApresLeGeste, BlocDeCoches, CocheDUnBloc, CochesParBloc, EcranRendu, EnregistrerLEcran, RangDeLEcran};
 use crate::Encart;
 use crate::catalogue::Route;
 use crate::declaration::{case, charge, cle, dit, Legende};
@@ -385,13 +384,7 @@ fn ecran_des_metiers(ctx: &Contexte, autres: bool, fait: Option<String>) -> R<Me
         })
         .filter(|(_, conv, retenu)| autres || *conv || *retenu)
         .collect();
-    let mut par_famille: HashMap<FamilleDeMetier, (usize, usize)> = HashMap::new();
-    for (m, _, retenu) in &montres {
-        let n = par_famille.entry(m.famille).or_default();
-        n.0 += usize::from(*retenu);
-        n.1 += 1;
-    }
-    let mut cases = Vec::new();
+    let mut par_famille: Vec<(FamilleDeMetier, Vec<CocheDUnBloc<emplois::CodeEmploi>>)> = Vec::new();
     let mut rangs = Vec::new();
     let jour = socle::temps::jour_de_paris();
     for (m, conv, retenu) in montres {
@@ -399,7 +392,7 @@ fn ecran_des_metiers(ctx: &Contexte, autres: bool, fait: Option<String>) -> R<Me
             Some(c) => c.metier(),
             None => m.code.metier(&ctx.lu)?,
         };
-        let dit = droit::caisse_conges::range_par_une_annexe(&metier, idcc, &jour).map(|oui| if oui { INTERMITTENT } else { PERMANENT }.to_string());
+        let dit = droit::caisse_conges::range_par_une_annexe(&metier, idcc, &jour).map(|oui| if oui { INTERMITTENT } else { PERMANENT });
         if let Some(cree) = crees.iter().find(|c| c.code == m.code) {
             let pastille = match retenu {
                 true => Pastille::de(EtatDEcran::Fait, "proposé"),
@@ -407,12 +400,18 @@ fn ecran_des_metiers(ctx: &Contexte, autres: bool, fait: Option<String>) -> R<Me
             };
             rangs.push(RangDeLEcran { bloc: Some(CREES.to_string()), pastille: Some(pastille), gestes: vec![geste_qui_modifie(cree, &classements, idcc)], ..RangDeLEcran::dit(m.libelle.clone(), Vec::new()) });
         }
-        // Chaque famille montree a ses comptes : la boucle d'avant les a faits sur ces memes metiers.
-        let (coches, dans) = par_famille[&m.famille];
-        let bloc = format!("{} · {} / {}", m.famille, coches, dans);
-        let aide = if conv { String::new() } else { conventions_dites(&m, &noms)? };
-        cases.push(CaseDeLaFiche::coche(m.code.clone(), m.libelle, aide, retenu).disant(dit.into_iter().collect()).dans_le_bloc(&bloc));
+        let aide = if conv { None } else { Some(conventions_dites(&m, &noms)?).filter(|a| !a.is_empty()) };
+        let coche = CocheDUnBloc { cle: m.code.clone(), libelle: m.libelle, cochee: retenu, aide, dit, fermee: None };
+        // Les metiers viennent ranges par famille.
+        match par_famille.last_mut() {
+            Some((f, coches)) if *f == m.famille => coches.push(coche),
+            _ => par_famille.push((m.famille, vec![coche])),
+        }
     }
+    let blocs = par_famille
+        .into_iter()
+        .map(|(famille, coches)| BlocDeCoches { titre: format!("{} · {} / {}", famille, coches.iter().filter(|c| c.cochee).count(), coches.len()), coches })
+        .collect();
     let encarts = fautes.into_iter().map(|f| Encart::de(EtatDEcran::Refuse, "", f)).collect();
     let montrer = GesteDeRoute::de(Route::MetiersCatalogue, ChargeDesMetiers { code: None, autres_conventions: Some(!autres) }, AUTRES)
     .en_coche(autres);
@@ -420,7 +419,7 @@ fn ecran_des_metiers(ctx: &Contexte, autres: bool, fait: Option<String>) -> R<Me
     let compte = format!("Métiers : {}, dont {} créés par la compagnie.", tous, crees.len());
     let phrase = fait.map(|f| socle::phrase!("{} {}", f, compte));
     let enregistrer = Some(EnregistrerLEcran::de(Route::MetiersRetenus, ChargeDesMetiers { code: None, autres_conventions: Some(autres) }, COCHES, crate::ENREGISTRER));
-    let ecran = EcranRendu { aide: Some(CE_QUI_SE_PROPOSE.into()), encarts, gestes, rangs, cases, disposition: crate::ecran::DispositionDesCases::BlocsReplies { chercher: crate::ecran::CHERCHER }, enregistrer, ..EcranRendu::vide() };
+    let ecran = EcranRendu { aide: Some(CE_QUI_SE_PROPOSE.into()), encarts, gestes, rangs, coches_par_bloc: CochesParBloc::de(blocs), enregistrer, ..EcranRendu::vide() };
     Ok(MetiersDuCatalogue { phrase, page_ensuite: ApresLeGeste::PoserLEcran, ecran })
 }
 /// LES METIERS QU'ON PEUT COPIER (la liste longue `liste::ListeLongue::MetiersACopier`, lue quand on ouvre la case du

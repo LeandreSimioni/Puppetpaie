@@ -6,8 +6,7 @@
 use serde::Serialize;
 
 use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Route};
-use crate::ecran::{ApresLeGeste, EcranRendu, EnregistrerLEcran, RangDeLEcran};
-use crate::fiches::CaseDeLaFiche;
+use crate::ecran::{ApresLeGeste, BlocDeCoches, CocheDUnBloc, CochesParBloc, EcranRendu, EnregistrerLEcran, RangDeLEcran};
 use crate::declaration::{case, charge, dit};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use crate::fiches::{creer_dossier, ecrire, refus};
@@ -269,17 +268,14 @@ fn onglet(ctx: &Contexte, catalogues: &Catalogues, pour: Option<&CodeEmploi>, fa
             (pour.cloned(), nom, codes)
         }
     };
-    let mut cases = Vec::new();
+    let mut coches = Vec::new();
     for code in codes {
         let Some(l) = libelle(&code) else { continue };
         let pour_tous = metier.is_some() && barre.pour_tous(&code);
         let proposee = !barre.sous_la_barre(metier.as_ref(), &code);
-        let case = CaseDeLaFiche::coche(code.clone(), l, String::new(), proposee).dans_le_bloc(CITEES);
-        cases.push(match pour_tous {
-            true => case.fermee(DECOCHEE_POUR_TOUS.to_string()),
-            false => case,
-        });
+        coches.push(CocheDUnBloc { cle: code, libelle: l, cochee: proposee, aide: None, dit: None, fermee: pour_tous.then_some(DECOCHEE_POUR_TOUS) });
     }
+    let coches_par_bloc = CochesParBloc::de(vec![BlocDeCoches { titre: CITEES.to_string(), coches }]);
     let pours = crate::liste::CaseALaListe { liste: crate::liste::ListeLongue::PoursDesRubriques, choisi: Some(choix_du_pour(metier.as_ref(), &nom)) };
     let case = case!(PourQui, metier).valant(&metier).a_choisir(crate::mois::ChoixDeLaCase::ALaListe(pours));
     // La case dit pour qui (vide, tous les salaries) : choisir relit l'ecran, et le rang ne le redit pas.
@@ -296,7 +292,7 @@ fn onglet(ctx: &Contexte, catalogues: &Catalogues, pour: Option<&CodeEmploi>, fa
     let tableau = TableauRendu::de(vec![ColonneRendue::de_texte("Rubrique"), ColonneRendue::de_texte("Unité")], rangees.collect()).intitule("Toutes les rubriques");
     let phrase = faite.map(|f| socle::phrase!("{}", f));
     let enregistrer = Some(EnregistrerLEcran::de(Route::RubriquesProposees, ChargeDesRubriques::Pour(PourQui { metier }), PROPOSEES, crate::ENREGISTRER));
-    let ecran = EcranRendu { gestes: vec![copier], rangs, cases, disposition: crate::ecran::DispositionDesCases::BlocsReplies { chercher: crate::ecran::CHERCHER }, tableaux: vec![tableau], enregistrer, ..EcranRendu::vide() };
+    let ecran = EcranRendu { gestes: vec![copier], rangs, coches_par_bloc, tableaux: vec![tableau], enregistrer, ..EcranRendu::vide() };
     Ok(OngletDesRubriques { phrase, page_ensuite: ApresLeGeste::PoserLEcran, ecran })
 }
 

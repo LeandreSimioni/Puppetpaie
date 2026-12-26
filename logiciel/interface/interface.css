@@ -1385,7 +1385,7 @@ body[data-copie="1"] .bandeau { background: repeating-linear-gradient(135deg,
 .fictive-fenetre h4 { margin: calc(1.5 * var(--pas)) 0 calc(var(--pas) / 2); }
 .fictive-fenetre h4 + p { margin: 0; line-height: 1.5; }
 
-/* DES BLOCS REPLIÉS (`blocs_replies` : les métiers, par famille) : chacun sous son titre, ses coches en colonnes. */
+/* DES BLOCS DE COCHES (`coches_par_bloc` : les métiers, par famille) : chacun sous son titre, ses coches en colonnes. */
 .bloc-replie { border-top: 1px solid var(--bord); padding: var(--pas) 0; }
 .coches { columns: 3 220px; column-gap: calc(var(--pas) * 2); }
 .bloc-replie > .coches { margin-top: calc(var(--pas) / 2); }

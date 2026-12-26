@@ -123,7 +123,7 @@ pub(crate) struct AttenteDeLEcran<C> {
 
 /// UN ECRAN QU'UNE ROUTE REND : ce qu'il dit en tete (`encarts`), ses gestes de l'ecran entier, ses rangs dans l'ordre ou il les montre, ses cases
 /// (`CaseDeLaFiche`, dessinees comme celles d'une fiche), l'historique de ses cases datees en mots, et le geste qui
-/// enregistre ses cases (aucun sans cases). Ce qui est vide ne s'ecrit pas. `C` : la charge que l'ecran donne a ses
+/// enregistre ses cases ou ses coches (la page le montre avec elles). Ce qui est vide ne s'ecrit pas. `C` : la charge que l'ecran donne a ses
 /// routes (ce qui designe la chose d'un rang a ses gestes et a ce qui s'y regarde, ou la charge du geste qui
 /// enregistre) ; `K` : la cle de ses cases.
 #[derive(Debug, Serialize)]
@@ -149,7 +149,10 @@ pub(crate) struct EcranRendu<C, K = CaseDeFiche> {
     pub(crate) rangs: Vec<RangDeLEcran<C>>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) cases: Vec<CaseDeLaFiche<K>>,
-    /// Comment ses cases se montrent : en grille, comme une fiche ; en tableau ; ou en blocs replies.
+    /// Ses coches rangees par bloc (les metiers par famille, les rubriques citees), a la place de cases.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) coches_par_bloc: Option<CochesParBloc<K>>,
+    /// Comment ses cases se montrent : en grille, comme une fiche ; ou en tableau.
     #[serde(skip_serializing_if = "DispositionDesCases::en_grille")]
     pub(crate) disposition: DispositionDesCases,
     /// Ses tableaux, sous ses rangs (le tableau de la charte, `socle::ecran::TableauRendu`) : ce qui se lit en colonnes.
@@ -362,6 +365,7 @@ impl<C, K> EcranRendu<C, K> {
             categories_au_choix: Vec::new(),
             rangs: Vec::new(),
             cases: Vec::new(),
+            coches_par_bloc: None,
             disposition: DispositionDesCases::EnGrille,
             tableaux: Vec::new(),
             fil: None,
@@ -419,9 +423,6 @@ pub(crate) enum DispositionDesCases {
     EnGrille,
     /// UNE LISTE DE CHOSES PAREILLES (les postes du plan comptable) : un tableau.
     EnTableau(ListeEnTableau),
-    /// DES COCHES PAREILLES, RANGEES PAR BLOC (les metiers par famille, les rubriques citees) : chacune sa case a cote de
-    /// son libelle ; plusieurs blocs se replient sous leur titre, et la case `chercher` (son mot) les filtre.
-    BlocsReplies { chercher: &'static str },
 }
 
 impl DispositionDesCases {
@@ -430,8 +431,49 @@ impl DispositionDesCases {
     }
 }
 
-/// Le mot de la case qui filtre des blocs replies.
-pub(crate) const CHERCHER: &str = "Rechercher";
+/// LES COCHES D'UN ECRAN, PAR BLOC, et le mot de la case ou l'on tape pour n'en voir que quelques-unes (`page_chercher`) : un
+/// seul bloc se voit d'un coup, et n'en a pas.
+#[derive(Debug, Serialize)]
+pub(crate) struct CochesParBloc<K> {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    page_chercher: Option<&'static str>,
+    blocs: Vec<BlocDeCoches<K>>,
+}
+
+impl<K> CochesParBloc<K> {
+    /// Les blocs `blocs`, sans ceux qui n'ont pas de coche ; aucun : l'ecran n'a pas de coches.
+    pub(crate) fn de(blocs: Vec<BlocDeCoches<K>>) -> Option<CochesParBloc<K>> {
+        let blocs: Vec<BlocDeCoches<K>> = blocs.into_iter().filter(|b| !b.coches.is_empty()).collect();
+        (!blocs.is_empty()).then(|| CochesParBloc { page_chercher: (blocs.len() > 1).then_some(CHERCHER), blocs })
+    }
+}
+
+/// DES COCHES PAREILLES SOUS UN MEME TITRE (les metiers d'une famille, les rubriques que la convention cite) : le titre se
+/// dit une fois, et chaque coche ne dit que ce qui la distingue.
+#[derive(Debug, Serialize)]
+pub(crate) struct BlocDeCoches<K> {
+    pub(crate) titre: String,
+    pub(crate) coches: Vec<CocheDUnBloc<K>>,
+}
+
+/// UNE COCHE D'UN BLOC : sa cle dans la charge du geste qui enregistre, son libelle, si elle est cochee ; sa bulle au survol
+/// (`aide`), ce que le moteur dit sous elle (`dit`), et pourquoi elle ne se coche pas pour l'instant (`fermee`), quand il y
+/// en a.
+#[derive(Debug, Serialize)]
+pub(crate) struct CocheDUnBloc<K> {
+    pub(crate) cle: K,
+    pub(crate) libelle: String,
+    pub(crate) cochee: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) aide: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) dit: Option<&'static str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) fermee: Option<&'static str>,
+}
+
+/// Le mot de la case qui filtre des blocs de coches.
+const CHERCHER: &str = "Rechercher";
 
 /// CE QUI S'INSERE DANS LES TEXTES D'UNE CASE (`CaseDeLaFiche::inserant` : les paragraphes d'un modele de contrat) : le
 /// libelle de la liste (« + une donnée »), et sa liste longue, dont chaque choix est le texte qu'il insere (`code` :
