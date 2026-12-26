@@ -85,7 +85,7 @@
           "087": "Faute grave (« sauf faute grave »).",
           "088": "Faute lourde.",
           "089": "Licenciement pour force majeure.",
-          "034": "Fin de période d'essai : l'article vise la rupture du CDI, pas celle de l'essai (délai de prévenance, 7.4 et L1221-25).",
+          "034": "Fin de période d'essai : un délai de prévenance, pas ce préavis-ci.",
           "035": "Fin de période d'essai à l'initiative du salarié.",
           "043": "Rupture conventionnelle : une date convenue, pas un préavis."
         },
@@ -644,8 +644,8 @@
           "034": "Fin de période d'essai (« après la période d'essai »).",
           "035": "Fin de période d'essai.",
           "043": "Rupture conventionnelle : une date convenue.",
-          "038": "Mise à la retraite : V.12 fixe une information de 3 mois par lettre recommandée, pas ce préavis-ci.",
-          "039": "Départ à la retraite : idem (V.12)."
+          "038": "Mise à la retraite : la convention fixe une information de 3 mois par lettre recommandée, pas ce préavis-ci.",
+          "039": "Départ à la retraite : la convention fixe un délai à part, pas ce préavis-ci."
         },
         "par_categorie": {
           "cadre": {
@@ -775,8 +775,8 @@
       "libelle": "Convention collective nationale de la production audiovisuelle du 13 décembre 2006",
       "note": "Base KALI de la DILA, entrepôt local au 25/09/2026 (conteneur KALICONT000018828041, texte KALITEXT000018828046) : V.1 (version du 28/09/2016, avenant n° 6), VIII.2 et VIII.3 (versions du 01/01/2015, avenant n° 5). Aucun article de la convention ne traite de la retraite.",
       "loi_seule": {
-        "mise_a_la_retraite": "la convention de la production audiovisuelle ne prévoit rien pour la mise à la retraite (base KALI, 25/09/2026) : la loi seule (L1237-7).",
-        "depart_a_la_retraite": "la convention de la production audiovisuelle ne prévoit rien pour le départ à la retraite (base KALI, 25/09/2026) : la loi seule (L1237-9)."
+        "mise_a_la_retraite": "la convention de la production audiovisuelle ne prévoit rien pour la mise à la retraite : la loi seule.",
+        "depart_a_la_retraite": "la convention de la production audiovisuelle ne prévoit rien pour le départ à la retraite : la loi seule."
       },
       "categories": {
         "quoi": "La 2642 ne distingue pas les catégories pour le préavis ni pour l'indemnité : l'ancienneté seule (V.1.2). Elle ne distingue que le cadre et le non-cadre (IV.1, et la période d'essai, V.1.1) : le métier de l'engagement le dit.",
@@ -805,8 +805,8 @@
         "motifs_hors_preavis": {
           "087": "Faute grave.",
           "088": "Faute lourde.",
-          "034": "Fin de période d'essai : « sans préavis ni indemnité » (V.1.1).",
-          "035": "Fin de période d'essai : « sans préavis ni indemnité » (V.1.1).",
+          "034": "Fin de période d'essai : « sans préavis ni indemnité ».",
+          "035": "Fin de période d'essai : « sans préavis ni indemnité ».",
           "043": "Rupture conventionnelle : une date convenue."
         },
         "toutes_categories": [
@@ -896,7 +896,7 @@
       "libelle": "Convention collective nationale de la production cinématographique du 19 janvier 2012",
       "note": "Base KALI de la DILA, entrepôt local au 25/09/2026 (IDCC 3097, texte KALITEXT000028053370) : titre IV, article II.4 (version du 01/09/2022, avenant du 19/07/2022) ; titre Ier, article 24 (maladie : le code du travail). Les techniciens (titre II) et les artistes (titre III) sont engagés en CDDU : ces clauses sont celles des PERMANENTS.",
       "loi_seule": {
-        "depart_a_la_retraite": "la convention de la production cinematographique renvoie au code du travail pour le depart volontaire a la retraite (titre IV, II.4.2.1 e : << calculee conformement aux dispositions des articles L. 1237-9 et D. 1237-1 >>) : la loi seule."
+        "depart_a_la_retraite": "la convention de la production cinématographique renvoie au code du travail pour le départ volontaire à la retraite : la loi seule."
       },
       "categories": {
         "quoi": "Le titre IV distingue le cadre et le non-cadre (II.4.2.2), rien d'autre : le métier de l'engagement le dit.",
@@ -918,8 +918,8 @@
         "motifs_hors_preavis": {
           "087": "Faute grave.",
           "088": "Faute lourde.",
-          "034": "Fin de période d'essai : le délai de prévenance de II.4.1 b, pas ce préavis-ci.",
-          "035": "Fin de période d'essai : le délai de prévenance de II.4.1 b, pas ce préavis-ci.",
+          "034": "Fin de période d'essai : un délai de prévenance, pas ce préavis-ci.",
+          "035": "Fin de période d'essai : un délai de prévenance, pas ce préavis-ci.",
           "043": "Rupture conventionnelle : une date convenue."
         },
         "par_categorie": {
@@ -993,8 +993,8 @@
         "motifs_hors_preavis": {
           "087": "Faute grave.",
           "088": "Faute lourde.",
-          "034": "Fin de période d'essai : le délai de prévenance de 4.1.2, pas ce préavis-ci.",
-          "035": "Fin de période d'essai : le délai de prévenance de 4.1.2, pas ce préavis-ci.",
+          "034": "Fin de période d'essai : un délai de prévenance, pas ce préavis-ci.",
+          "035": "Fin de période d'essai : un délai de prévenance, pas ce préavis-ci.",
           "043": "Rupture conventionnelle : une date convenue."
         },
         "par_categorie": {
@@ -1131,8 +1131,8 @@
         "motifs_hors_preavis": {
           "087": "Faute grave.",
           "088": "Faute lourde.",
-          "034": "Fin de période d'essai : le délai de prévenance de l'article 13.",
-          "035": "Fin de période d'essai : le délai de prévenance de l'article 13.",
+          "034": "Fin de période d'essai : un délai de prévenance, pas ce préavis-ci.",
+          "035": "Fin de période d'essai : un délai de prévenance, pas ce préavis-ci.",
           "043": "Rupture conventionnelle : une date convenue."
         },
         "par_categorie": {
@@ -1308,10 +1308,10 @@
       "libelle": "Convention collective nationale de la radiodiffusion du 11 avril 1996 (accord d'étape)",
       "note": "Base KALI, entrepôt local au 27/09/2026 (IDCC 1922, texte KALITEXT000005668049) : aucun article sur le préavis, le licenciement, la retraite ni la maladie (titres I à V : dispositions générales, CPPNI, droit syndical, institutions élues). La maladie suit la loi seule (L1226-1).",
       "loi_seule": {
-        "preavis": "la convention de la radiodiffusion (IDCC 1922), << accord d'etape >> du 11/04/1996, ne traite pas de la rupture du contrat (base KALI, 27/09/2026 : titres I a V, dispositions generales, CPPNI, droit syndical, institutions elues) : la loi seule.",
-        "indemnite_licenciement": "la convention de la radiodiffusion (IDCC 1922), << accord d'etape >> du 11/04/1996, ne traite pas de la rupture du contrat (base KALI, 27/09/2026 : titres I a V, dispositions generales, CPPNI, droit syndical, institutions elues) : la loi seule.",
-        "mise_a_la_retraite": "la convention de la radiodiffusion (IDCC 1922), << accord d'etape >> du 11/04/1996, ne traite pas de la rupture du contrat (base KALI, 27/09/2026 : titres I a V, dispositions generales, CPPNI, droit syndical, institutions elues) : la loi seule.",
-        "depart_a_la_retraite": "la convention de la radiodiffusion (IDCC 1922), << accord d'etape >> du 11/04/1996, ne traite pas de la rupture du contrat (base KALI, 27/09/2026 : titres I a V, dispositions generales, CPPNI, droit syndical, institutions elues) : la loi seule."
+        "preavis": "la convention de la radiodiffusion ne traite pas de la rupture du contrat : la loi seule.",
+        "indemnite_licenciement": "la convention de la radiodiffusion ne traite pas de la rupture du contrat : la loi seule.",
+        "mise_a_la_retraite": "la convention de la radiodiffusion ne traite pas de la rupture du contrat : la loi seule.",
+        "depart_a_la_retraite": "la convention de la radiodiffusion ne traite pas de la rupture du contrat : la loi seule."
       }
     },
     "2412": {

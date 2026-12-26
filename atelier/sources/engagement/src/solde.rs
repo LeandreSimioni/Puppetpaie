@@ -788,7 +788,7 @@ fn textes_du_licenciement(speciale: bool) -> R<Selon> {
 }
 
 /// Le texte du regime `cle` d'une indemnite de rupture (`regime_des_indemnites_de_rupture.par_indemnite`).
-fn regime(cle: &str) -> R<Selon> {
+pub fn regime(cle: &str) -> R<Selon> {
     let regles = permanents::regles()?;
     let regime = regles.regime_des_indemnites_de_rupture.par_indemnite.get(cle).ok_or_else(|| socle::echec::livree(&BASE, cle))?;
     Ok(loi(&regime.source, cle)?.into())

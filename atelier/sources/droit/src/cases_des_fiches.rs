@@ -9,6 +9,7 @@ use std::sync::{Arc, OnceLock};
 use serde::de::{Deserializer, Error as _, MapAccess, SeqAccess, Visitor};
 use serde::{Deserialize, Serialize, Serializer};
 
+use crate::avis::CeQueDitLeI;
 use crate::fiche::{
     dit, CaseDeFiche, ChampsEntreprise, ChampsSalarie, ChampsSpectacle, Declaree, FicheSaisie, MotEcrit, NomDeCase, NomDeFiche, Piece, SorteDeCase,
 };
@@ -334,9 +335,9 @@ pub struct Champ {
     pub texte: Option<SorteDeTexte>,
     /// CE QUE LA CASE DEMANDE, en une phrase courte, au survol : toute reponse la porte.
     pub aide: String,
-    /// CE QU'IL Y A DE PLUS A SAVOIR (la regle, l'exemple, ses cas) : le « i » de la case, lu a la demande (la route
-    /// `explication`) ; absent : l'aide dit tout.
-    pub i: Option<String>,
+    /// CE QU'IL Y A DE PLUS A SAVOIR (comment la remplir, la regle et son texte) : le « i » de la case, lu a la demande (la
+    /// route `explication`) ; absent : l'aide dit tout.
+    pub i: Option<CeQueDitLeI>,
     pub longueur: Option<usize>,
     pub exemple: String,
     pub choix: Vec<String>,
@@ -397,7 +398,7 @@ pub struct Case {
     pub ecran: bool,
     pub aide: Option<String>,
     /// Son « i », comme celui d'un champ (`Champ::i`).
-    pub i: Option<String>,
+    pub i: Option<CeQueDitLeI>,
     pub exemple: Option<String>,
     pub derive_de: Option<Chemin>,
     pub exige_par: Option<Vec<ActeExigeant>>,
@@ -745,6 +746,14 @@ fn ranger(mut t: Table) -> R<Table> {
         let texte_hors_d_un_texte = |sorte: Option<SorteDeCase>, texte: Option<SorteDeTexte>| texte.is_some() && sorte != Some(SorteDeCase::Texte);
         if let Some(c) = champs.iter().find(|c| c.cle == CaseDeFiche::Case(NomDeCase::HISTORIQUE) && c.texte.is_some()) {
             return Err(faute(format!("{}.{} : la ligne de l'histoire n'est pas une case, elle n'a pas de texte", nom, c.cle)));
+        }
+        // UNE AIDE NE NOMME AUCUN TEXTE, et celle qui dit un taux ou un montant a son « i », qui en dit la regle et le texte.
+        for (cle, aide, i) in champs.iter().flat_map(|c| std::iter::once((c.cle.to_string(), Some(&c.aide), &c.i)).chain(c.champs.iter().flatten().map(|s| (format!("{}.{}", c.cle, s.cle), s.aide.as_ref(), &s.i)))) {
+            let Some(aide) = aide else { continue };
+            crate::avis::aide_sans_texte(aide).map_err(|m| faute(format!("{}.{} : {}", nom, cle, m)))?;
+            if aide.contains(['%', '€']) && i.as_ref().is_none_or(|i| i.selon().is_none()) {
+                return Err(faute(format!("{}.{} : son aide dit un taux ou un montant, son « i » n'en dit pas la règle", nom, cle)));
+            }
         }
         for c in champs.iter_mut().filter(|c| c.cle != CaseDeFiche::Case(NomDeCase::HISTORIQUE)) {
             let Some(d) = declarees.iter().find(|d| d.cle == c.cle) else {

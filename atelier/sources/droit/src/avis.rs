@@ -273,6 +273,75 @@ impl Raison {
     }
 }
 
+/// CE QUE LE « i » D'UNE CASE DIT : comment la remplir, qui n'enonce aucune regle ; et la regle qu'elle suit, avec le texte
+/// qui la dit. L'un des deux au moins. Une donnee livree l'ecrit `{comment, regle, source}` : une regle sans texte, un
+/// texte nomme au lieu d'etre lie, ou un taux glisse dans `comment`, et la table ne se lit pas.
+#[derive(Debug, Clone, PartialEq, serde::Deserialize)]
+#[serde(try_from = "IEcrit")]
+pub struct CeQueDitLeI {
+    dits: Vec<String>,
+    selon: Option<Selon>,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct IEcrit {
+    comment: Option<String>,
+    regle: Option<String>,
+    source: Option<Fondement>,
+}
+
+impl TryFrom<IEcrit> for CeQueDitLeI {
+    type Error = String;
+    fn try_from(i: IEcrit) -> Result<CeQueDitLeI, String> {
+        if let Some(c) = i.comment.iter().find(|c| c.contains(['%', '€'])) {
+            return Err(format!("{} : un taux ou un montant est une règle (`regle`), et sa `source` le dit", c));
+        }
+        let dits: Vec<String> = i.comment.into_iter().chain(i.regle.clone()).collect();
+        if let Some(d) = dits.iter().find(|d| nomme_un_texte(d.as_bytes())) {
+            return Err(format!("{} : {}", d, NOMME));
+        }
+        match (dits.is_empty(), i.regle, i.source) {
+            (true, _, _) => Err("un « i » dit quelque chose : `comment`, ou `regle` et sa `source`".to_string()),
+            (_, Some(_), Some(source)) => Ok(CeQueDitLeI { dits, selon: Some(Selon::from(&source)) }),
+            (_, None, None) => Ok(CeQueDitLeI { dits, selon: None }),
+            (_, Some(regle), None) => Err(format!("{} : une règle sans sa `source`", regle)),
+            (_, None, Some(_)) => Err("une `source` sans la `regle` qu'elle fonde".to_string()),
+        }
+    }
+}
+
+impl CeQueDitLeI {
+    /// La regle qu'une case suit, et son texte.
+    pub fn regle(Detail(regle): Detail, selon: impl Into<Selon>) -> CeQueDitLeI {
+        CeQueDitLeI { dits: vec![regle], selon: Some(selon.into()) }
+    }
+
+    /// Comment la remplir, quand aucune regle ne s'y joue.
+    pub fn comment(Detail(comment): Detail) -> CeQueDitLeI {
+        CeQueDitLeI { dits: vec![comment], selon: None }
+    }
+
+    /// Ce qu'il dit, un paragraphe par ligne, sans les mots des textes.
+    pub fn dits(&self) -> &[String] {
+        &self.dits
+    }
+
+    /// Le texte de sa regle, s'il en dit une.
+    pub fn selon(&self) -> Option<&Selon> {
+        self.selon.as_ref()
+    }
+}
+
+/// L'AIDE D'UNE CASE, une phrase courte sous elle ou au survol, ne nomme aucun texte : c'est son « i » qui le lie. Celle qui
+/// en nomme un rend sa faute.
+pub fn aide_sans_texte(aide: &str) -> Result<(), String> {
+    match nomme_un_texte(aide.as_bytes()) {
+        true => Err(format!("{} : {}", aide, NOMME)),
+        false => Ok(()),
+    }
+}
+
 /// Le fondement d'une section livree (`source`) : celle qui n'en a pas ne fonde aucun avis, c'est une faute du logiciel.
 #[track_caller]
 pub fn texte_de<'a>(source: &'a Option<Fondement>, fichier: &socle::fichiers::CheminRelatif, section: &str) -> R<&'a Fondement> {
@@ -573,6 +642,18 @@ pub struct TextesDesAvis {
     pub trois_mois_sur_un_lieu: TexteDAvis,
     /// Ce qui s'exonère d'une indemnité kilométrique.
     pub indemnite_kilometrique: TexteDAvis,
+    /// L'année d'apprentissage d'une licence professionnelle.
+    pub apprentissage_en_un_an: TexteDAvis,
+    /// Un CDI qui commence par une professionnalisation.
+    pub professionnalisation_en_cdi: TexteDAvis,
+    /// Ce que dit un contrat à temps partiel.
+    pub contrat_a_temps_partiel: TexteDAvis,
+    /// L'indemnité d'un salarié en congé parental à temps partiel.
+    pub conge_parental_a_temps_partiel: TexteDAvis,
+    /// Les cas où l'indemnité de fin de contrat n'est pas due.
+    pub precarite_non_due: TexteDAvis,
+    /// Un CDI qui commence par un apprentissage.
+    pub apprentissage_en_cdi: TexteDAvis,
 //FIN
 }
 

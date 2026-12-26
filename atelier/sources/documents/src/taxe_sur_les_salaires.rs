@@ -343,8 +343,8 @@ pub fn question_franchise(bar: Option<&droit::forme_bareme::Pile>, annee: socle:
     let Some((services, total)) = lus else {
         return Ok(QuestionFranchise {
             aide: format!(
-                "Le barème {} du logiciel ne porte pas les plafonds de la franchise en base de TVA (code général des impôts, \
-art. 293 B) : ils se lisent dans cet article, pour le chiffre d'affaires de {}. Sous ces plafonds, la compagnie ne doit pas la taxe sur les salaires.",
+                "Le barème {} du logiciel ne porte pas les plafonds de la franchise en base de TVA : ils se lisent dans le texte, \
+pour le chiffre d'affaires de {}.",
                 annee, avant
             ),
             survol: None,
@@ -356,18 +356,16 @@ art. 293 B) : ils se lisent dans cet article, pour le chiffre d'affaires de {}. 
     // Une version de 293 B entree en vigueur en cours d'annee se dit (2025 : le 01/03).
     let vigueur = pf.map(|pf| pf.en_vigueur_depuis);
     let depuis = if let Some(j) = vigueur.filter(|j| j.annee() == annee && *j != annee.premier_jour()) {
-        format!(", en vigueur depuis le {}", j.jj_mm_aaaa())
+        format!(" (plafonds en vigueur depuis le {})", j.jj_mm_aaaa())
     } else {
         String::new()
     };
     Ok(QuestionFranchise {
         aide: format!(
             "Les deux plafonds se comparent aux recettes de l'année civile {avant} (du 1er janvier au 31 décembre), pour \
-les salaires de {annee}. Sous les deux, la compagnie ne doit pas la taxe sur les salaires ; au-dessus d'un seul, elle la \
-doit.\n{s} : les spectacles vendus, c'est-à-dire les cessions, la billetterie, les ateliers et vos autres prestations. Les \
+les salaires de {annee}{depuis}. Au-dessus d'un seul, la compagnie doit la taxe.\n{s} : les spectacles vendus, c'est-à-dire les cessions, la billetterie, les ateliers et vos autres prestations. Les \
 subventions n'y entrent pas.\n{t} : les recettes en tout, ces ventes plus les subventions et tous les autres produits.\n\
-Ces montants sont dans le compte de résultat {avant} (ses produits), ou chez votre comptable. Code général des impôts, \
-art. 231 et 293 B{depuis}.",
+Ces montants sont dans le compte de résultat {avant} (ses produits), ou chez votre comptable.",
             avant = avant,
             s = euros(services),
             t = euros(total),

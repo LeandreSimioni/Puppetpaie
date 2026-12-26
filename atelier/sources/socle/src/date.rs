@@ -818,14 +818,6 @@ impl Anciennete {
         Anciennete(self.0.plancher())
     }
 
-    /// SES ANNEES DITES DANS UNE PHRASE, au dixieme, la moitie au pair, une decimale ecrite (`12.5`, `3.0`).
-    pub fn annees_au_dixieme(self) -> String {
-        match self.annees().arrondi(1, Moitie::AuPair) {
-            Some(a) => a.to_string(),
-            None => crate::fraction::deborde(),
-        }
-    }
-
     /// LES SEMAINES CALENDAIRES ENTIERES qu'elle compte, cinquante-deux par annee : un preavis dit en jours par semaine
     /// d'anciennete (`droit::clauses`). Exact ; son resultat est entier.
     pub fn semaines_entieres(self) -> crate::grandeurs::Semaines {

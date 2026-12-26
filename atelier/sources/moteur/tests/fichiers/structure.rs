@@ -178,7 +178,7 @@ fn ce_que_l_ecran_affiche_est_fait_pour_l_ecran() {
         if let Some(a) = c["aide"].as_str().filter(|a| !a.is_empty()) {
             voir(format!("champs-base.json {} : aide", ou), a, AIDE, false);
         }
-        if let Some(i) = c["i"].as_str() {
+        for i in [&c["i"]["comment"], &c["i"]["regle"]].into_iter().filter_map(Value::as_str) {
             voir(format!("champs-base.json {} : i", ou), i, LE_I, false);
         }
         // Un choix sans libelle s'affiche tel qu'il s'ecrit.

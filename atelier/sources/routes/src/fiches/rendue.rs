@@ -1041,7 +1041,7 @@ fn case_du_champ(ctx: &Contexte, nom: NomDeFiche, c: &Champ, valeur: Option<Vale
         renvoi: None,
         temps: None,
         anomalie: None,
-        i: LeI::de_la_fiche(nom, c.cle, c.i.as_deref()),
+        i: LeI::de_la_fiche(nom, c.cle, c.i.as_ref()),
         captures: None,
         voir: None,
         lire: Vec::new(),

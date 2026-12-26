@@ -13,10 +13,12 @@ use crate::catalogue::{Acte, Ecran, Fiche, Route};
 use crate::declaration::{charge, dit};
 use crate::ecran::{EcranEnBoite, EcranRendu, RangDeLEcran};
 use crate::enveloppe::{en_json, Charge, Dite, Porte, Rendu};
+use droit::avis::CeQueDitLeI;
 use droit::cases_des_fiches::Chemin;
 use droit::contexte::Contexte;
 use droit::fiche::{CaseDeFiche, CaseEntreprise, NomDeFiche};
 use droit::page::PageDeLaConfiguration;
+use droit::source::TexteALire;
 use engagement::saisie::Champ;
 use socle::echec::{erreur, Classe, R};
 
@@ -26,7 +28,7 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     geste: "Lire le « i » d'une case ou d'une page : ce qu'il y a à savoir pour la remplir.",
     charge: &ChargeDeLExplication::CHARGE,
     exemple: r#"{"de":"salarie","case":"nir"}"#,
-    rend: "titre : le nom de la case ; fermer : le mot qui referme la boîte ; rangs : ce que son « i » dit (dit). Une case qui a un « i » le dit par sa clé « i » : cette route, et la charge à lui donner",
+    rend: "titre : le nom de la case ; fermer : le mot qui referme la boîte ; rangs : ce que son « i » dit (dit) ; lire : la page de chaque texte qu'il cite. Une case qui a un « i » le dit par sa clé « i » : cette route, et la charge à lui donner",
     acte: Acte::Lit,
     phrase: 0,
     ecran: Ecran::BoitePartout,
@@ -77,7 +79,7 @@ impl LeI {
 
     /// Celui de la case `cle` de la fiche `nom` ; aucun : la table n'en dit pas plus que son aide (`table`), et rien ne
     /// se lit de la compagnie pour elle.
-    pub(crate) fn de_la_fiche(nom: NomDeFiche, cle: CaseDeFiche, table: Option<&str>) -> Option<LeI> {
+    pub(crate) fn de_la_fiche(nom: NomDeFiche, cle: CaseDeFiche, table: Option<&CeQueDitLeI>) -> Option<LeI> {
         (table.is_some() || dit_ce_que_la_compagnie_a_lu(cle)).then(|| LeI::de(nom.into(), cle.nom().to_string()))
     }
 
@@ -135,50 +137,68 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     }
 }
 
+/// CE QUE LA BOITE D'UN « i » MONTRE : ses phrases, les mots des textes a leur suite, et leurs liens.
+struct Expliquee {
+    dits: Vec<String>,
+    lire: Vec<TexteALire>,
+}
+
+impl Expliquee {
+    /// Ce que dit `i`, puis `de_plus` (ce que la compagnie ou l'annee en dit), et les mots de son texte.
+    fn de(i: Option<&CeQueDitLeI>, de_plus: Vec<String>) -> Expliquee {
+        let selon = i.and_then(CeQueDitLeI::selon);
+        Expliquee {
+            dits: i.iter().flat_map(|i| i.dits()).cloned().chain(de_plus).chain(selon.iter().flat_map(|s| s.mots().lines().map(str::to_string).collect::<Vec<_>>())).collect(),
+            lire: selon.iter().flat_map(|s| s.liens()).collect(),
+        }
+    }
+}
+
 /// `explication` : le nom de la case, et ce que son « i » en dit.
 fn explication(ctx: &Contexte, c: ChargeDeLExplication) -> R<Explication> {
     let sans_i = || erreur(Classe::Refuse, "Cette case n'a pas de « i » : son aide dit tout.");
     let case = c.case.trim();
-    let de_la_fiche = |nom: NomDeFiche| -> R<(String, Vec<String>)> {
+    let de_la_fiche = |nom: NomDeFiche| -> R<(String, Expliquee)> {
         let table = droit::cases_des_fiches::table()?;
         for champ in table.de(nom) {
             if champ.cle.nom() == case {
-                let mut dits: Vec<String> = champ.i.iter().cloned().collect();
+                let mut lus = Vec::new();
                 if champ.cle == CaseDeFiche::from(CaseEntreprise::TauxAtmp) {
-                    dits.push(crate::atmp::dit_de_la_case(ctx)?.info);
+                    lus.push(crate::atmp::dit_de_la_case(ctx)?.info);
                 }
                 if champ.cle == CaseDeFiche::from(CaseEntreprise::Etablissements) {
-                    dits.extend(crate::atmp::info_des_etablissements(ctx)?);
+                    lus.extend(crate::atmp::info_des_etablissements(ctx)?);
                 }
-                return Ok((champ.libelle.clone(), dits));
+                return Ok((champ.libelle.clone(), Expliquee::de(champ.i.as_ref(), lus)));
             }
             if let Some(dans) = case.strip_prefix(champ.cle.nom()).and_then(|r| r.strip_prefix('.')) {
                 if let Some(s) = champ.champs.iter().flatten().find(|s| s.cle.to_string() == dans) {
                     // Les plafonds de la franchise de TVA et les recettes a leur comparer sont ceux de l'annee, lus au bareme.
                     let des_plafonds = champ.cle == CaseDeFiche::from(CaseEntreprise::TaxeSurLesSalaires) && s.cle == Chemin::de(documents::taxe_sur_les_salaires::CaseDeLaTaxe::SousFranchise);
-                    let dits = if des_plafonds {
+                    let lus = if des_plafonds {
                         let (q, _) = crate::fiches::regime_de_la_taxe(ctx, &ctx.entreprise, ctx.aujourdhui.annee())?;
                         q.aide.lines().map(str::to_string).collect()
                     } else {
-                        s.i.iter().cloned().collect()
+                        Vec::new()
                     };
-                    return Ok((s.libelle.clone(), dits));
+                    return Ok((s.libelle.clone(), Expliquee::de(s.i.as_ref(), lus)));
                 }
             }
         }
         Err(sans_i())
     };
-    let (titre, dits) = match c.de {
+    let (titre, Expliquee { dits, lire }) = match c.de {
         LieuDeLaCase::Entreprise => de_la_fiche(NomDeFiche::Entreprise)?,
         LieuDeLaCase::Salarie => de_la_fiche(NomDeFiche::Salarie)?,
         LieuDeLaCase::Spectacle => de_la_fiche(NomDeFiche::Spectacle)?,
         LieuDeLaCase::Engagement => {
             let champ = Champ::TOUS.iter().copied().find(|x| x.nom() == case).ok_or_else(sans_i)?;
-            (engagement::carte::libelle(champ).to_string(), crate::ouverture::i_de_la_case(champ).into_iter().map(str::to_string).collect())
+            let i = crate::ouverture::i_de_la_case(champ).ok_or_else(sans_i)?;
+            (engagement::carte::libelle(champ).to_string(), Expliquee::de(Some(&i(&*droit::avis::textes()?)?), Vec::new()))
         }
         LieuDeLaCase::Page => {
             let p = PageDeLaConfiguration::de_l_onglet(case)?;
-            (p.titre().to_string(), i_de_la_page(p).iter().map(|l| l.to_string()).collect())
+            (p.titre().to_string(), Expliquee::de(None, i_de_la_page(p).iter().map(|l| l.to_string()).collect()))
         }
     };
     if dits.is_empty() {
@@ -188,6 +208,6 @@ fn explication(ctx: &Contexte, c: ChargeDeLExplication) -> R<Explication> {
         titre,
         fermer: crate::FERMER,
         se_ferme_apres_un_geste: false,
-        ecran: EcranRendu { rangs: vec![RangDeLEcran::dit(String::new(), dits)], ..EcranRendu::vide() },
+        ecran: EcranRendu { rangs: vec![RangDeLEcran::dit(String::new(), dits)], lire, ..EcranRendu::vide() },
     })
 }

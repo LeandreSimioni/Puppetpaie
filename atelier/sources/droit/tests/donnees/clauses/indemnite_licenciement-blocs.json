@@ -12,7 +12,7 @@
 {"cas":["2642","1",{"categorie":"cadre","grille":"technique"}],"attendu":"7c8ad0bf31899ecf"},
 {"cas":["3252","1",{"categorie":"cadre","grille":"technique"}],"attendu":"502548f45cc0800a"},
 {"cas":["3241","1",{"categorie":"cadre","grille":"technique"}],"attendu":"44734034941758f5"},
-{"cas":["1922","1",{"categorie":"cadre","grille":"technique"}],"attendu":"aedb70d81f04b8e5"},
+{"cas":["1922","1",{"categorie":"cadre","grille":"technique"}],"attendu":"38ed8f2d07c67f9d"},
 {"cas":["1790","",{"categorie":null,"grille":null}],"attendu":"568000e97a352f89"},
 {"cas":["1790","1",{"categorie":null,"grille":null}],"attendu":"568000e97a352f89"}
 ]

@@ -1264,5 +1264,67 @@
    "article": "Frais professionnels, § 390",
    "citation": "Les indemnités forfaitaires kilométriques sont réputées utilisées conformément à leur objet dans les limites fixées par les barèmes"
   }
+ },
+ "apprentissage_en_un_an": {
+  "quoi": "L'année d'apprentissage d'une licence professionnelle.",
+  "source": {
+   "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+   "emetteur": "loi",
+   "article": "D6222-32",
+   "citation": "La rémunération minimale perçue par l'apprenti préparant une licence professionnelle […] correspond à celle fixée pour la deuxième année d'exécution du contrat"
+  }
+ },
+ "professionnalisation_en_cdi": {
+  "quoi": "Un CDI qui commence par une professionnalisation.",
+  "source": {
+   "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+   "emetteur": "loi",
+   "article": "L6325-11",
+   "citation": "qui se situe au début d'un contrat de professionnalisation à durée indéterminée est d'une durée minimale comprise entre six et douze mois"
+  }
+ },
+ "contrat_a_temps_partiel": {
+  "quoi": "Ce que dit un contrat à temps partiel.",
+  "source": {
+   "fichier": "atelier/reference/sources/code-du-travail/xml/L3123-6.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "travail",
+    "article": "L3123-6",
+    "id": "LEGIARTI000033020080"
+   },
+   "citation": "la répartition de la durée du travail entre les jours de la semaine ou les semaines du mois"
+  }
+ },
+ "conge_parental_a_temps_partiel": {
+  "quoi": "L'indemnité d'un salarié en congé parental à temps partiel.",
+  "source": {
+   "fichier": "atelier/reference/sources/salaire-de-reference-suspension/cass-soc-20200318-16-27825-JURITEXT000041795450.xml",
+   "emetteur": "cour_de_cassation",
+   "article": "Cass. soc., 18 mars 2020, n° 16-27.825",
+   "citation": "s'oppose à une réglementation […] lorsqu'un travailleur engagé à durée indéterminée et à temps plein est licencié au moment où il bénéficie d'un congé parental à temps partiel, ce travailleur reçoit une indemnité de licenciement […] déterminées au moins en partie sur la base de la rémunération réduite"
+  }
+ },
+ "precarite_non_due": {
+  "quoi": "Les cas où l'indemnité de fin de contrat n'est pas due.",
+  "source": {
+   "fichier": "atelier/reference/sources/code-du-travail/xml/L1243-10.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "travail",
+    "article": "L1243-10",
+    "id": "LEGIARTI000006901221"
+   },
+   "citation": "Lorsque le contrat est conclu avec un jeune pour une période comprise dans ses vacances scolaires ou universitaires ; 3° Lorsque le salarié refuse d'accepter la conclusion d'un contrat de travail à durée indéterminée"
+  }
+ },
+ "apprentissage_en_cdi": {
+  "quoi": "Un CDI qui commence par un apprentissage.",
+  "source": {
+   "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+   "emetteur": "loi",
+   "article": "L6222-7",
+   "citation": "le contrat débute par la période d'apprentissage, pendant laquelle il est régi par le présent titre. A l'issue de cette période, la relation contractuelle est régie par les titres II et III"
+  }
  }
 }

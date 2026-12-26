@@ -1333,7 +1333,7 @@ pub fn indemnite_depart_retraite(anciennete: Anciennete, reference: &mut dyn FnM
     };
     let Some(palier) = tries.iter().filter(|t| anciennete >= t.anciennete_annees).last() else {
         let raison = Raison::de(
-            dit!("{} an(s) d'ancienneté, la loi en demande {}", anciennete.annees_au_dixieme(), premier.anciennete_annees.annees_ecrites()),
+            dit!("moins de {} ans d'ancienneté", premier.anciennete_annees.annees_ecrites()),
             texte_de(&premier.source, &BASE, "depart_a_la_retraite.indemnite.taux")?,
         );
         return Ok(IndemniteDuDepart { montant: Montant::ZERO, du: false, mois: MoisDeSalaire::ZERO, palier: None, pourquoi: Some(raison) });
