@@ -13,6 +13,7 @@ mod contexte;
 mod emplois;
 mod essai;
 mod maintien;
+mod maladie;
 mod minima;
 mod natures;
 mod pas;

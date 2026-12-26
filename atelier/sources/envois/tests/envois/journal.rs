@@ -67,16 +67,19 @@ fn noter_ajoute_a_la_fin_et_lire_filtre() {
     assert_eq!(lignes[2].fiche().unwrap().retours, [retour.clone()]);
     assert_eq!(lignes[3].fiche().unwrap().retours, [retour]);
 
-    // UNE LIGNE QUI NE SE LIT PAS STRICTEMENT arrete la lecture, sa ligne et sa cle nommees : rien ne se devine.
+    // UNE LIGNE QUI NE SE LIT PAS STRICTEMENT se met de cote, seule, et se dit ; les autres se lisent, le fichier la garde.
     let f = dossier_de_test("journal", "abime");
     std::fs::create_dir_all(f.join("journal")).unwrap();
     let mut texte = std::fs::read_to_string(journal::chemin(&d)).unwrap();
     texte.push_str(&texte.lines().next().unwrap().replace("\"flux\":", "\"fluxx\":"));
     texte.push('\n');
     std::fs::write(journal::chemin(&f), texte).unwrap();
-    let refus = journal::lu(&f).unwrap_err();
-    assert!(refus.phrase.starts_with("Le journal des envois de la compagnie ne se lit pas : sa ligne 6 est abîmée"), "{:?}", refus);
-    assert!(format!("{:?}", refus).contains("fluxx"), "{:?}", refus);
+    let lu = journal::lu(&f).unwrap();
+    assert_eq!(lu.lignes, journal::lu(&d).unwrap().lignes);
+    assert!(lu.abime_dit().is_some_and(|p| p.starts_with("La ligne 6 du journal des envois ne se lit pas")), "{:?}", lu.abime_dit());
+    journal::noter(&f, dsn(Mode::Reel), None, a("2026-10-05T10:00:00")).unwrap();
+    assert_eq!(journal::lu(&f).unwrap().lignes.len(), lu.lignes.len() + 1);
+    assert!(std::fs::read_to_string(journal::chemin(&f)).unwrap().contains("\"fluxx\":"));
 }
 
 #[test]

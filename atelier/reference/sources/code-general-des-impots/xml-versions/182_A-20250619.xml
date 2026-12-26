@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ARTICLE>
+<META>
+<META_COMMUN>
+<ID>LEGIARTI000051765171</ID>
+<ANCIEN_ID/>
+<ORIGINE>LEGI</ORIGINE>
+<URL>article/LEGI/ARTI/00/00/51/76/51/LEGIARTI000051765171.xml</URL>
+<NATURE>Article</NATURE>
+</META_COMMUN>
+<META_SPEC>
+<META_ARTICLE>
+
+<NUM>182 A</NUM>
+
+<ETAT>MODIFIE</ETAT>
+
+<DATE_DEBUT>2025-06-19</DATE_DEBUT>
+<DATE_FIN>2026-02-21</DATE_FIN>
+
+
+
+<TYPE>AUTONOME</TYPE>
+</META_ARTICLE>
+</META_SPEC>
+</META>
+<CONTEXTE>
+<TEXTE autorite="" cid="LEGITEXT000006069577" date_publi="2999-01-01" date_signature="2999-01-01" ministere="" nature="CODE" nor="" num="" num_parution_jo="">
+<TITRE_TXT c_titre_court="Code général des impôts, CGI." debut="1952-02-14" fin="2999-01-01" id_txt="LEGITEXT000006069577">Code général des impôts</TITRE_TXT>
+<TM>
+<TITRE_TM debut="1952-02-14" fin="2999-01-01" id="LEGISCTA000006084232">Livre premier : Assiette et liquidation de l'impôt</TITRE_TM>
+<TM>
+<TITRE_TM debut="1952-02-14" fin="2999-01-01" id="LEGISCTA000006114494">Première Partie : Impôts d'État</TITRE_TM>
+<TM>
+<TITRE_TM debut="1954-08-05" fin="2999-01-01" id="LEGISCTA000006133844">Titre premier : Impôts directs et taxes assimilées</TITRE_TM>
+<TM>
+<TITRE_TM debut="1954-08-05" fin="2999-01-01" id="LEGISCTA000006147017">Chapitre premier : Impôt sur le revenu</TITRE_TM>
+<TM>
+<TITRE_TM debut="1979-07-01" fin="2999-01-01" id="LEGISCTA000006162525">Section V : Calcul de l'impôt</TITRE_TM>
+<TM>
+<TITRE_TM debut="1979-07-01" fin="2999-01-01" id="LEGISCTA000006179576">I : Retenue à la source de l'impôt sur le revenu</TITRE_TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TEXTE>
+</CONTEXTE>
+
+<VERSIONS>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="1979-07-01" etat="MODIFIE" fin="1994-09-02" id="LEGIARTI000006303105" num="182 A" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="1994-09-02" etat="MODIFIE" fin="1997-04-11" id="LEGIARTI000006303106" num="182 A" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="1997-04-11" etat="MODIFIE" fin="2001-12-29" id="LEGIARTI000006303107" num="182 A" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2002-03-31" etat="MODIFIE" fin="2006-12-31" id="LEGIARTI000006303108" num="182 A" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2006-12-31" etat="MODIFIE" fin="2009-01-01" id="LEGIARTI000006303109" num="182 A" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2009-01-01" etat="MODIFIE" fin="2020-12-31" id="LEGIARTI000020051576" num="182 A" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE_MORT_NE">
+<LIEN_ART debut="2020-01-01" etat="MODIFIE_MORT_NE" fin="2019-12-30" id="LEGIARTI000037985938" num="182 A" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE_MORT_NE">
+<LIEN_ART debut="2020-12-31" etat="MODIFIE_MORT_NE" fin="2020-12-31" id="LEGIARTI000042907683" num="182 A" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2020-12-31" etat="MODIFIE" fin="2022-05-07" id="LEGIARTI000043506309" num="182 A" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2022-05-07" etat="MODIFIE" fin="2023-06-03" id="LEGIARTI000045764721" num="182 A" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2023-06-03" etat="MODIFIE" fin="2024-06-02" id="LEGIARTI000047622537" num="182 A" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2024-06-02" etat="MODIFIE" fin="2025-06-19" id="LEGIARTI000049641820" num="182 A" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2025-06-19" etat="MODIFIE" fin="2026-02-21" id="LEGIARTI000051765171" num="182 A" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2026-02-21" etat="MODIFIE" fin="2026-07-01" id="LEGIARTI000053543850" num="182 A" origine="LEGI"/>
+</VERSION>
+<VERSION etat="VIGUEUR">
+<LIEN_ART debut="2026-07-01" etat="VIGUEUR" fin="2999-01-01" id="LEGIARTI000054373628" num="182 A" origine="LEGI"/>
+</VERSION>
+</VERSIONS>
+<NOTA>
+<CONTENU>
+<p>Modifications effectuées en conséquence de l’article 4-I-1° de la loi n° 2020-1721 du 29 décembre 2020 et de l'article 2-I B 1° a de la loi n° 2025-127 du 14 février 2025.</p>
+<br/>
+</CONTENU>
+</NOTA>
+<BLOC_TEXTUEL>
+<CONTENU>
+<p>I. A l'exception des salaires entrant dans le champ d'application de l'article 182 A bis, les traitements, salaires, pensions et rentes viagères, de source française, servis à des personnes qui ne sont pas fiscalement domiciliées en France donnent lieu à l'application d'une retenue à la source.</p>
+<p>II. La base de cette retenue est constituée par le montant net des sommes versées, déterminé conformément aux règles applicables en matière d'impôt sur le revenu, à l'exclusion de celles qui prévoient la déduction des frais professionnels réels.</p>
+<p>III. - La retenue est calculée, selon un tarif correspondant à une durée d'un an, en appliquant à la fraction des sommes soumises à retenue qui excède 17 122 € le taux de :<br/>
+<br/>
+a) 12 % pour la fraction supérieure à 17 122 € et inférieure ou égale à 49 667 € ;<br/>
+<br/>
+b) 20 % pour la fraction supérieure à 49 667 €.<br/>
+<br/>
+Les taux de 12 % et 20 % mentionnés aux a et b du présent III sont ramenés, respectivement, à 8 % et 14,4 % dans les départements d'outre-mer.<br/>
+<br/>
+Lorsque les sommes soumises à retenue sont payées par trimestre, au mois, à la semaine ou à la journée, les limites des tranches du tarif annuel prévu au présent III sont divisées respectivement par 4, par 12, par 52 ou par 312.</p>
+<p>IV. - Chacune des limites des tranches du tarif prévu au III est révisée chaque année dans la même proportion que la limite supérieure de la première tranche du barème de l'impôt sur le revenu. Les montants obtenus sont arrondis à l'euro le plus proche ; la fraction d'euro égale à 0,5 est comptée pour 1.</p>
+<p>V. La retenue s'impute sur le montant de l'impôt sur le revenu établi dans les conditions prévues à l'article 197 A.</p>
+<br/>
+</CONTENU>
+</BLOC_TEXTUEL>
+<LIENS>
+<LIEN cidtexte="JORFTEXT000019996891" datesignatexte="2008-12-24" id="LEGITEXT000020013886" naturetexte="ARRETE" nortexte="ECEL0829966A" num="" numtexte="" sens="cible" typelien="CITATION">Arrêté du 24 décembre 2008 (V)</LIEN>
+
+<LIEN cidtexte="JORFTEXT000025060305" datesignatexte="2011-12-29" id="LEGITEXT000025090587" naturetexte="ARRETE" nortexte="EFIE1135418A" num="" numtexte="" sens="cible" typelien="CITATION">Arrêté du 29 décembre 2011 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000026830213" datesignatexte="2012-12-20" id="LEGITEXT000026831708" naturetexte="ARRETE" nortexte="EFIE1240533A" num="" numtexte="" sens="cible" typelien="CITATION">Arrêté du 20 décembre 2012 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000051754141" datesignatexte="2025-06-17" id="LEGIARTI000051755344" naturetexte="DECRET" nortexte="ECOE2507817D" num="2" numtexte="2025-547" sens="cible" typelien="MODIFIE">Décret n°2025-547 du 17 juin 2025 - art. 2</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000053544248" naturetexte="CODE" nortexte="" num="1417" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 1417 (M)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000053546848" naturetexte="CODE" nortexte="" num="1671 A" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 1671 A (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000042907688" naturetexte="CODE" nortexte="" num="182 A bis" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 182 A bis (VT)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000051217999" naturetexte="CODE" nortexte="" num="182 A ter" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 182 A ter (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000045765660" naturetexte="CODE" nortexte="" num="182 B" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 182 B (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000054373592" naturetexte="CODE" nortexte="" num="193" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 193 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000006303125" naturetexte="CODE" nortexte="" num="197 A" numtexte="" sens="source" typelien="CITATION">Code général des impôts, CGI. - art. 197 A</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000006303131" naturetexte="CODE" nortexte="" num="197 B" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 197 B (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000054373571" naturetexte="CODE" nortexte="" num="204 D" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 204 D (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069569" datesignatexte="2999-01-01" id="LEGIARTI000006293932" naturetexte="CODE" nortexte="" num="91 A" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, annexe 2, CGIAN2. - art. 91 A (P)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069569" datesignatexte="2999-01-01" id="LEGIARTI000006293933" naturetexte="CODE" nortexte="" num="91 B" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, annexe 2, CGIAN2. - art. 91 B (P)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069574" datesignatexte="2999-01-01" id="LEGIARTI000006296693" naturetexte="CODE" nortexte="" num="39 A" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, annexe 3, CGIAN3. - art. 39 A (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069574" datesignatexte="2999-01-01" id="LEGIARTI000053218832" naturetexte="CODE" nortexte="" num="39" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, annexe III, CGIANIII. - art. 39 (V)</LIEN>
+</LIENS>
+</ARTICLE>

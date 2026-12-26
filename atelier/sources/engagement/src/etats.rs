@@ -431,13 +431,34 @@ pub fn paie_ecrite_de(ctx: &Contexte, mois: Mois, cle: &IdSalarie, numero: &crat
 /// CE QUI PEUT PARTIR DE `mois` : sa saisie reduite aux engagements valides (dans l'ordre de l'ecran), et la paie ecrite
 /// de chacun, au meme rang. Un engagement en saisie n'y est pas : aucun document ne part de lui. `None` : aucune saisie.
 pub fn validees_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, departs: &Departs) -> R<Option<(crate::saisie::VueDuMois, Vec<Paie>)>> {
+    crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.aucun_abime(mois, None)?;
     validees_du_mois_parmi(ctx, compagnie, mois, departs, &|_| true)
 }
 
 /// `validees_du_mois`, reduite aux engagements valides que `garder` retient : la paie d'un engagement que l'appelant ne
-/// lit pas ne se relit pas.
+/// lit pas ne se relit pas, et un engagement dont rien ne se lit plus n'est pas des siens.
 pub fn validees_du_mois_parmi(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, departs: &Departs, garder: &dyn Fn(&Valide) -> bool) -> R<Option<(crate::saisie::VueDuMois, Vec<Paie>)>> {
     Ok(validees_lues(ctx, compagnie, mois, departs, garder, Lire::TouteLaPaie)?.map(|(data, paies, _)| (data, paies)))
+}
+
+/// DE QUI UN ACTE LIT LES PAIES DU MOIS : chaque acte le dit.
+#[derive(Clone, Copy)]
+pub enum DeQui<'a> {
+    /// Tous ensemble : ce qui part vaut pour tout le mois (une DSN), une seule paie qui ne se lit pas le refuse.
+    TousEnsemble,
+    /// De ces salaries seuls (un contrat, un avenant, une attestation) : la paie d'un autre ne se lit pas, et ne l'empeche pas.
+    DeCeuxCi(&'a dyn Fn(&IdSalarie) -> bool),
+}
+
+/// Les paies validees de `mois` que `de` lit (`validees_du_mois_parmi`).
+pub fn validees_de(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, departs: &Departs, de: DeQui) -> R<Option<(crate::saisie::VueDuMois, Vec<Paie>)>> {
+    match de {
+        DeQui::TousEnsemble => validees_du_mois(ctx, compagnie, mois, departs),
+        DeQui::DeCeuxCi(siens) => {
+            crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.aucun_abime(mois, Some(siens))?;
+            validees_du_mois_parmi(ctx, compagnie, mois, departs, &|v| v.objet().carte().salarie.as_ref().is_some_and(siens))
+        }
+    }
 }
 
 /// `validees_du_mois`, pour ce qui fait partir les documents de chaque salarie a part (l'apercu, l'envoi, l'impression,
@@ -486,6 +507,20 @@ fn validees_lues(
         stock.les_fichiers_se_lisent_jusqu_a(mois)?;
     }
     let mut de_cote = Vec::new();
+    // Un engagement dont rien ne se lit plus (`stock::EngagementAbime`) se dit a chaque mois ou il peut avoir sa paie : rien
+    // ne dit s'il est de ceux qu'on garde.
+    if lire == Lire::CeQuiSeLit {
+        de_cote.extend(stock.abimes_du_mois(mois).map(|(m, a)| PaieDeCote {
+            mois,
+            salarie: a.salarie(),
+            spectacle: None,
+            etablissement: None,
+            numero: None,
+            dates: None,
+            qui: a.qui(m),
+            pourquoi: PourquoiDeCote::Calcul(a.refus(m).phrase),
+        }));
+    }
     for c in stock.attendues_du_mois(mois)? {
         if Valide::de(c.objet.clone()).is_some_and(|v| garder(&v)) {
             if lire == Lire::TouteLaPaie {
@@ -2776,7 +2811,7 @@ pub(crate) fn poser_les_paies_ecrites(racine: &Path, mois: Mois, objets: &[Objet
 
 /// La saisie `data` telle que l'ecran la calcule : chaque carte validee avec les lignes de sa paie ecrite du mois, comme
 /// sa validation la refait (`poser_les_paies_ecrites`). La vue du mois (`Stock::vue_du_mois`) ne les porte pas.
-#[cfg(feature = "ecran")]
+#[cfg(feature = "saisie")]
 pub(crate) fn avec_les_paies_ecrites(lu: &droit::contexte::LuDeLaCompagnie, data: &crate::saisie::VueDuMois) -> R<crate::saisie::VueDuMois> {
     let mut data = data.clone();
     if data.engagements.iter().any(|e| e.valide.is_some()) {
@@ -2945,9 +2980,14 @@ fn contrat_fini(ctx: &Contexte, trouve: R<Option<Objet>>, salarie: &IdSalarie, n
 
 /// `contrat_fini`, en engagement valide (`Valide`) : le type porte la validation.
 fn contrat_fini_valide(ctx: &Contexte, trouve: R<Option<Objet>>, salarie: &IdSalarie, numero: &crate::numeros::NumeroContrat, mois: Mois) -> R<Valide> {
-    let v = trouve?
-        .and_then(Valide::de)
-        .ok_or_else(|| socle::refus!("{} : le contrat n° {} n'est pas un contrat validé du salarié. Rien n'est écrit.", ctx.nomme(salarie), numero))?;
+    let Some(v) = trouve?.and_then(Valide::de) else {
+        let stock = crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
+        let abime = stock.abimes().find(|(_, a)| a.salarie().as_ref() == Some(salarie) && a.numeros().contains(numero)).map(|(m, a)| a.refus(m));
+        return Err(match abime {
+            Some(e) => e,
+            None => socle::refus!("{} : le contrat n° {} n'est pas un contrat validé du salarié. Rien n'est écrit.", ctx.nomme(salarie), numero),
+        });
+    };
     if v.objet.dernier_mois()?.is_none_or(|d| d >= mois) {
         return Err(socle::refus!(
             "{} : le contrat n° {} n'est pas fini avant {} ; ses rappels de salaire se versent sur sa carte de ce mois. Rien n'est écrit.",
@@ -4240,7 +4280,7 @@ pub fn reessayer_les_refus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, s
     }
     for (s, m) in depuis {
         // Ce qui refuse encore reste refuse sur la carte de ce salarie, et n'arrete ni les autres, ni la fiche qu'on enregistre.
-        socle::echec::ou_son_refus(rouvrir(ctx, compagnie, &s, m, departs))?.ok();
+        socle::echec::ou_son_refus(stock::Brouillon::tout_ou_rien(|| rouvrir(ctx, compagnie, &s, m, departs)))?.ok();
     }
     Ok(())
 }
@@ -4339,16 +4379,13 @@ pub fn apres_une_mise_a_jour(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
     if let Err(e) = crate::proposees::RubriquesDesPaies::classer(&ctx.lu) {
         echecs.push(e.reformuler(|p| format!("Classement des rubriques : {}", p)));
     }
-    echecs.extend(rouvrir_ce_qui_n_est_pas_parti(ctx, compagnie, None, departs)?);
+    echecs.extend(rouvrir_ce_qui_n_est_pas_parti(ctx, compagnie, departs)?);
     Ok(echecs)
 }
 
-/// CE QUI N'EST PAS PARTI SE RECALCULE : chaque engagement valide de chaque salarie se rouvre (`rouvrir`) depuis le premier
-/// mois dont ni le bulletin ni la DSN ne sont partis, et pas avant `a_partir_de` s'il est dit (le mois d'effet d'un taux
-/// AT/MP qui change : tant que la DSN n'est pas partie, la paie prend le taux en vigueur). Chaque salarie dans sa
-/// marche ; rend le refus de chaque salarie qui a echoue, son nom dit.
-pub fn rouvrir_ce_qui_n_est_pas_parti(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, a_partir_de: Option<Mois>, departs: &Departs) -> R<Vec<Echec>> {
-    let mut echecs = Vec::new();
+/// CE QUI N'EST PAS PARTI SE RECALCULE : chaque engagement valide de chaque salarie se rouvre (`rouvrir_depuis`) depuis le
+/// premier mois dont ni le bulletin ni la DSN ne sont partis.
+fn rouvrir_ce_qui_n_est_pas_parti(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, departs: &Departs) -> R<Vec<Echec>> {
     let mut premiers: BTreeMap<IdSalarie, Mois> = BTreeMap::new();
     let mut partis: BTreeMap<IdSalarie, Mois> = BTreeMap::new();
     for o in crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets()? {
@@ -4359,30 +4396,81 @@ pub fn rouvrir_ce_qui_n_est_pas_parti(ctx: &Contexte, compagnie: &VariablesDeLaC
             partis.entry(s).and_modify(|p| *p = (*p).max(m)).or_insert(m);
         }
     }
-    for (s, premier) in premiers {
+    let depuis = premiers.into_iter().map(|(s, premier)| {
         let depuis = match partis.get(&s) {
             Some(p) => premier.max(p.suivant()),
             None => premier,
         };
-        let depuis = match a_partir_de {
-            Some(m) => depuis.max(m),
-            None => depuis,
-        };
-        let nom = ctx.nomme(&s).to_string();
-        let nomme = |e: Echec| match e.phrase.starts_with(&nom) {
-            true => e,
-            false => e.reformuler(|p| format!("{} : {}", nom, p)),
-        };
-        // Sous le brouillon d'un geste deja ouvert (l'enregistrement d'une fiche), un refus fait tomber tout le geste : le
-        // brouillon est a celui qui l'a ouvert.
-        match stock::Brouillon::au_besoin(&ctx.racine) {
-            Some(brouillon) => match rouvrir(ctx, compagnie, &s, depuis, departs) {
-                Ok(_) => brouillon.ecrire()?,
-                Err(e) => echecs.push(nomme(e)),
-            },
-            None => {
-                rouvrir(ctx, compagnie, &s, depuis, departs).map_err(nomme)?;
+        (s, depuis)
+    });
+    rouvrir_depuis(ctx, compagnie, depuis, departs)
+}
+
+/// UN TAUX AT/MP QUI CHANGE a partir de `a_partir_de` (`None` : de tout temps) recalcule les paies ecrites a l'ancien, parties
+/// ou non : un salarie dont une page ecrite d'un engagement valide applique un autre taux que `attendu` (celui de son
+/// etablissement ce mois-la, tel que notifie ; aucun : rien ne le dit, la page reste) se rouvre (`rouvrir_depuis`) depuis
+/// la premiere, avec tout ce qui suit (la reduction generale de l'annee compte ce taux dans son coefficient). Un mois
+/// declare suit alors le chemin de toute correction : sa DSN se refait tant qu'elle se remplace, sinon la DSN suivante la
+/// porte (fiche net-entreprises 863, l. 65-66 : les declarations deposees « avec le mauvais taux accident du travail [...]
+/// devront être régularisées »). Un mois repris d'un ancien logiciel n'est pas d'ici. Rend le refus de chaque salarie dont
+/// les paies restent a l'ancien taux, son nom dit : il n'arrete ni les autres, ni le taux qu'on inscrit.
+pub fn rouvrir_a_l_ancien_taux_atmp(
+    ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, a_partir_de: Option<Mois>, attendu: impl Fn(Mois, &droit::fiche::SalarieDuContrat) -> R<Option<socle::grandeurs::Taux>>, departs: &Departs,
+) -> R<Vec<Echec>> {
+    // Le premier mois de `o` a l'ancien taux.
+    let premier = |o: &Objet| -> R<Option<Mois>> {
+        for (m, c) in crate::paies::presentes(&ctx.racine, o)? {
+            if a_partir_de.is_some_and(|d| m < d) {
+                continue;
             }
+            let Some((f, applique)) = c.ecrite().and_then(|f| Some((f, crate::calcul::taux_atmp_des_lignes(&f.paie.lignes)?))) else { continue };
+            let fiche = &f.fiches.paie;
+            let Some(taux) = attendu(m, fiche)? else { continue };
+            if droit::bareme::taux_atmp_du_statut(taux, fiche.champs.statut).au_pair(3) != applique {
+                return Ok(Some(m));
+            }
+        }
+        Ok(None)
+    };
+    let mut depuis: BTreeMap<IdSalarie, Mois> = BTreeMap::new();
+    let mut echecs = Vec::new();
+    for o in crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets()? {
+        let Some(s) = o.carte().salarie.clone().filter(|_| o.est_valide() && !o.est_non_actif() && !o.importe_seul()) else { continue };
+        match premier(&o) {
+            Ok(None) => {}
+            Ok(Some(m)) => {
+                depuis.entry(s).and_modify(|d| *d = (*d).min(m)).or_insert(m);
+            }
+            Err(e) => echecs.push(du_salarie(ctx, &s, e)),
+        }
+    }
+    echecs.extend(rouvrir_depuis(ctx, compagnie, depuis, departs)?);
+    Ok(echecs)
+}
+
+/// Le refus `e`, le nom de son salarie `s` devant.
+fn du_salarie(ctx: &Contexte, s: &IdSalarie, e: Echec) -> Echec {
+    let nom = ctx.nomme(s).to_string();
+    match e.phrase.starts_with(&nom) {
+        true => e,
+        false => e.reformuler(|p| format!("{} : {}", nom, p)),
+    }
+}
+
+/// Rouvre chaque salarie (`rouvrir`) depuis son mois `depuis`, chacun dans sa marche, ou, sous le brouillon d'un geste deja
+/// ouvert (l'enregistrement d'une fiche), dans la sienne : celui qui refuse n'y laisse rien. Rend le refus de chacun, son
+/// nom dit.
+fn rouvrir_depuis(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, depuis: impl IntoIterator<Item = (IdSalarie, Mois)>, departs: &Departs) -> R<Vec<Echec>> {
+    let mut echecs = Vec::new();
+    for (s, depuis) in depuis {
+        let brouillon = stock::Brouillon::au_besoin(&ctx.racine);
+        match stock::Brouillon::tout_ou_rien(|| rouvrir(ctx, compagnie, &s, depuis, departs)) {
+            Ok(_) => {
+                if let Some(b) = brouillon {
+                    b.ecrire()?;
+                }
+            }
+            Err(e) => echecs.push(du_salarie(ctx, &s, e)),
         }
     }
     Ok(echecs)

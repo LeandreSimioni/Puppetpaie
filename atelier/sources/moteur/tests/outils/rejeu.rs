@@ -294,7 +294,7 @@ pub fn sorties(racine: &Path, jour: socle::date::Jour) -> Value {
     assert!(ctx.a_redire().is_empty(), "une valeur attend d'etre saisie de nouveau");
     for mois in engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues).unwrap().mois_saisis(socle::mois::Mois::du_jour(&ctx.aujourdhui)).unwrap() {
         let calcul = engagement::vue_requise(&ctx.lu, mois)
-            .and_then(|d| engagement::pour_l_ecran(&ctx, &compagnie, &d, &[]))
+            .and_then(|d| engagement::paies_de_la_saisie(&ctx, &compagnie, &d, &[]))
             .and_then(|s| s.paies.iter().map(|p| p.canon()).collect::<Result<Vec<_>, _>>())
             .map_or_else(|m| json!({"refus": m.phrase}), |v| json!({"paies": v}));
         paies.insert(mois.to_string(), masquer(calcul, &r));

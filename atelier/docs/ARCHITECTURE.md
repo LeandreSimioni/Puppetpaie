@@ -33,14 +33,14 @@ nu qu'à l'écriture ou la lecture d'un fichier ou d'une norme (`GLOSSAIRE.md`, 
   (`droit::assiette::Assiette`) : un barème la nomme (`base`, `base78`) et une assiette inconnue le refuse à sa lecture ;
   elle indexe les bases d'une paie, calculée, écrite ou importée ; ce qui est propre à une assiette (par rubrique de
   salaire, sa forme abattue) est une de ses propriétés.
-- **La porte des tiers : les réponses de Google et du fournisseur de l'assistant.** On ne lit que des clés connues ; seule une
-  réponse de Google, ou du fournisseur de l'assistant (`envois::assistant`), peut porter en plus des clés qu'on ignore à la porte. Sa forme se déclare elle-même réponse d'un tiers
+- **La porte des tiers : les réponses de Google, de Microsoft et du fournisseur de l'assistant.** On ne lit que des clés connues ; seule une
+  réponse de Google, de Microsoft (les jetons d'une boîte courriel), ou du fournisseur de l'assistant (`envois::assistant`), peut porter en plus des clés qu'on ignore à la porte. Sa forme se déclare elle-même réponse d'un tiers
   (`impl socle::forme::ReponseDUnTiers`, à côté de sa structure, sans `deny_unknown_fields`) et ne se lit que par
   `socle::forme::lire_reponse_tiers` : stricte sur les clés qu'elle déclare (une clé exigée qui manque, ou d'un autre
   type, refuse la réponse) ; une clé qu'ils ajoutent et qu'on ne lit pas n'est ni lue, ni gardée, ni transmise. Rien
   d'inconnu n'entre dans le logiciel. **Pourquoi** : ils ajoutent des clés à leurs réponses sans prévenir ; en strict, la
   connexion du compte, le Drive ou l'assistant tomberaient jusqu'à une nouvelle version. Ne l'empruntent que le jeton, l'erreur, le
-  compte et le Drive (`envois::google`, `google_autorisation`, `drive`), et la réponse d'un modèle (`envois::assistant` :
+  compte et le Drive (`envois::google`, `google_autorisation`, `drive`), les jetons de Microsoft (`envois::microsoft`), et la réponse d'un modèle (`envois::assistant` :
   la charge d'un outil reste celle de sa route, stricte). Nos propres formes et les retours de la norme
   (net-entreprises, Urssaf) restent stricts : un format de la norme ne change pas sans nouvelle version de la norme.
 - **Pourquoi** : aucun calcul ne se demande si une case est vide ou mal écrite ; le compilateur oblige chaque calcul à
@@ -818,9 +818,12 @@ version passée ; `engagement::paies` seul lit et écrit ce fichier, dans le mê
   d'après se recalculent ; le taux de PAS, depuis le mois d'avant celui où il vaut (une paie se paie parfois le mois
   suivant, et le taux qui vaut est celui du jour du paiement), et dans la même marche que le taux qu'il écrit
   (`gestes::taux_pas::enregistrer`) : si la réouverture échoue, ni le taux ni un chapitre ne s'écrit. Une ligne AT/MP
-  qui change (le siège ou un autre établissement, quelle que soit sa source) rouvre, dans le geste qui l'écrit, ce
-  qui n'est pas parti de chaque salarié, à partir du mois de la ligne (`routes::atmp::recalculer_ce_qui_n_est_pas_parti`,
-  `etats::rouvrir_ce_qui_n_est_pas_parti`) : tant que la DSN d'un mois n'est pas partie, sa paie prend le taux en vigueur.
+  qui change (le siège ou un autre établissement, quelle que soit sa source) rouvre, dans le geste qui l'écrit, chaque
+  salarié depuis sa première paie, partie ou non, qui n'applique pas le taux de son établissement
+  (`routes::atmp::recalculer_au_nouveau_taux`, `etats::rouvrir_a_l_ancien_taux_atmp`) ; celui dont la réouverture échoue
+  garde ses pages, l'enregistrement le nomme, et le taux s'inscrit pour les autres ; un mois déclaré se corrige comme
+  toute correction, et son bordereau annule l'assiette au taux déclaré puis la redéclare au nouveau
+  (`dsn::lignes_regularisees`).
 - **Modifier…** : une case changée sur la carte d'un engagement validé s'écrit dans son brouillon
   (`enregistrer-saisie`, `stock::CarteEnBrouillon`), posé par-dessus lui : l'écran le montre et le calcule à sa place,
   avec les autres cartes telles qu'elles sont validées (`routes::mois::apercu`, Léandre, 11/12/2026), et les totaux du
@@ -1264,7 +1267,13 @@ datée, vérifiable**.
   fichier de la copie (dans `atelier/reference/sources/`, versionnée dans le
   dépôt ; l'original d'un organisme privé n'y est pas, seule
   sa transcription), SHA-256, mode de vérification, et
-  quels fichiers de données elle nourrit. `moteur-atelier sources --verifier`
+  quels fichiers de données elle nourrit. Sa section `textes_cites` dit comment se surveille chaque autre
+  texte déposé que cite une donnée ou une page du site (`veille::Suivi`) : `relu` (chaque phrase citée se
+  relit à son adresse), `a_relire` (par une personne, avant un jour : la page refuse les robots, ou une
+  édition neuve la remplace), `loi`, `convention` (la phrase est dans un article en vigueur de
+  `conventions/`), `fige` (une édition passée). Un texte cité sans suivi est refusé par le test `veille`
+  de l'atelier ; `atelier/site/questions/textes.json` relie chaque réponse de la page des questions aux
+  mêmes sources. `moteur-atelier sources --verifier`
   (`atelier/src/sources.rs`) retélécharge et compare ; une source `changee` est à RELIRE
   (`--relever` pose la nouvelle version à côté). Légifrance refuse les
   robots (403) : la copie ne se revérifie pas en ligne, mais la source
@@ -1287,17 +1296,17 @@ datée, vérifiable**.
   refuse les robots. Tous les textes en un seul passage
   (`atelier/src/releve/codes/textes.rs`) : travail, sécurité sociale, collectivités
   territoriales (le versement mobilité), construction, impôts, et les arrêtés
-  et la loi que la paie lit. Trois verbes, sur le dossier des sources :
+  et la loi que la paie lit. Quatre verbes, sur le dossier des sources :
   - `moissonner` tient à jour l'entrepôt `legi-entrepot/`
     (`atelier/src/releve/entrepot_dila.rs`) : la première fois, ou avec
     `--reconstruire`, l'archive globale défile (1,1 Go, en flux, jamais
     écrite sur le disque) puis **chaque livraison quotidienne depuis sa
     date** ; ensuite seules les livraisons nouvelles se téléchargent. Il garde
-    la version *en vigueur* de chaque article — `<ETAT>` à VIGUEUR et
-    `<DATE_FIN>` à 2999-01-01, vérifié, parce que le dossier
+    chaque article et ses versions, avec leurs dates — le dossier
     `code_en_vigueur` porte aussi les versions périmées —, note au passage
     quel article a changé de version, et depuis quelle livraison, puis écrit
-    `releve.json` et `xml/` de chaque texte ;
+    `releve.json` et `xml/` de chaque texte : la version qui vaut le jour du
+    relevé, jamais une version à venir ;
   - `rapport` écrit le document lisible d'un code à partir de ce qui a été
     moissonné, chaque article cité avec l'identifiant de **sa** version ;
   - `comparer` répond à la question que `moissonner` pose. « Huit articles
@@ -1309,7 +1318,13 @@ datée, vérifiable**.
     (jamais par le numéro : l'archive porte plusieurs rédactions du même
     article), la range dans `<code>/xml-anterieur/` et écrit le diff,
     alinéa par alinéa. Il s'arrête dès qu'il les a toutes : comptez un quart
-    d'heure. Il compare le `BLOC_TEXTUEL` seul, et le dit.
+    d'heure. Il compare le `BLOC_TEXTUEL` seul, et le dit ;
+  - `verifier` fait sonner : chaque dimanche (`.github/workflows/lois.yml`), il lit les livraisons
+    parues depuis le relevé, n'écrit rien, et finit en échec si un article relevé a changé, est corrigé,
+    va changer, est abrogé ou retiré, en nommant chaque valeur des données, chaque calcul et chaque page
+    qui le cite (`codes/sonnerie.rs`). Le relevé neuf l'éteint, et la citation de chaque source se
+    vérifie alors dans le texte neuf (`moteur/tests/fichiers/sources.rs`). Il relit ensuite les autres
+    textes cités (`atelier/src/veille.rs`, ci-dessous).
 - `moteur-atelier releve-conventions` (`atelier/src/releve/conventions.rs`) — le texte
   des conventions que cite `sources.json`, tel que le logiciel l'envoie
   (`conventions/<forme>/<IDCC>.json`) : `fichier` (le fabrique depuis la base
@@ -1651,9 +1666,10 @@ qu'elle touche. Jamais son plafond imprimé. Le formulaire de l'AEM se lit de m�
 (`import::aem_lu::lire_sur_image`), chaque valeur par l'intitulé qui la porte, et entre comme une AEM lue par son texte
 (`aem_lu::Aem`) ; un PDF dont le texte ne fait lire aucune pièce (une AEM imprimée dont seules les valeurs sont du
 texte) se lit sur son image, comme un scan (Léandre, 04/12/2026). L'AER Cinéma Spectacle se lit par les cases de son
-formulaire (`import::aem_lu::lire_aer`, dont le cadre 4 est lu par `documents::aer::lire_quantites`, le lecteur qui la
+formulaire (`import::aem_lu::lire_un_formulaire`, dont le cadre 4 est lu par `documents::aer::lire_quantites`, le lecteur qui la
 vérifie avant de la signer) : chaque période entre comme une AEM lue par son texte, et son emploi, quand il nomme un
-métier du catalogue, dit artiste ou technicien (Léandre, 05/12/2026). La route dit ce qu'elle en prend, ce qui reste à vérifier, chaque valeur
+métier du catalogue, dit artiste ou technicien (Léandre, 05/12/2026). Le feuillet du GUSO, la déclaration unique d'un
+employeur occasionnel, se lit de même par ses cases et entre au même rang, pour son contrat entier. La route dit ce qu'elle en prend, ce qui reste à vérifier, chaque valeur
 avec la boîte de l'image où elle se lit (`BoutAVerifier`, que la page découpe et montre), et ce qui ne se lit pas ; la
 paie se vérifie, se corrige et se complète dans le tableau des paies (`corrections`, `CorrectionDUnePaie` : « Modifier »
 ouvre sa rangée, remplie de ce qui se lit, `socle::ecran::RangeeACorriger`), une valeur dite remplaçant la valeur lue,
@@ -1688,10 +1704,11 @@ du mois ; une année que le barème ne porte pas encore prend le dernier qu'il p
 bilan : le salaire brut de l'année plus le chômage avec ce travail, et ce total de plus que sans travailler, puis de plus que sans le chômage. L'article 30 n'est que dans `allocation-intermittents.json` : les
 conseils de saisie le lisent là.
 La route rend son écran bloc par bloc, dans l'ordre où il se lit (`ecran`, des `BlocDesDroits` ; la maquette de
-Léandre, 04/12/2026) : la réponse, la même boîte dès l'ouverture ; le tableau des paies où les lignes prévues se
-saisissent, la date anniversaire sous lui ; le dépôt ; les pièces, une ligne chacune ; les indemnités de maternité, où
-mène la ligne sous la réponse (Léandre, 05/12/2026) ; puis « Avancé » (`AvanceDit`),
-replié, qui range l'allocation visée, l'année de chômage, les dates d'embauche, le détail du calcul et ce que dit
+Léandre, 04/12/2026) : ce qu'on cherche (`CeQuOnCherche` : le chômage, ou l'indemnité d'un arrêt maladie ou d'un congé
+maternité ; Léandre, 26/12/2026), chacun son calcul et ses blocs ; la réponse, la même boîte dès l'ouverture, et le calcul
+dans son « i » ; le tableau des paies où les lignes prévues se
+saisissent, la date anniversaire sous lui ; le dépôt ; les pièces, une ligne chacune ; puis « Avancé » (`AvanceDit`),
+replié, qui range l'allocation visée, l'année de chômage, les dates d'embauche et ce que dit
 chaque pièce ; chaque case est tirée de la déclaration de son champ. La page `puppetpaie.fr/droits/`
 (`atelier/site/droits/`) les pose dans cet ordre, le moteur tournant dans l'onglet par le worker de la démo, et pose
 les pièces déposées dans `mes-pieces/`. Pendant que le moteur se charge, elle pose ce que la route rend sans charge,

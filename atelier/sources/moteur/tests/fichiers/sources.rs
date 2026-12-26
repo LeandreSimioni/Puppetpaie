@@ -1,6 +1,6 @@
 //! LE VERIFICATEUR DES SOURCES : toute valeur qu'un fichier livre fonde sur un texte le cite (`droit::source`), et la citation
 //! s'y lit (atelier/AGENTS.md, « Les sources »). Pour chaque `source` du bareme livre (`logiciel/donnees/bareme.json`), des
-//! regles des permanents (`permanents-base.json`), des natures de contrat (`contrats-base.json`), de la prevoyance de branche (`prevoyance-conventionnelle-base.json`), des organismes (`organismes-base.json`), de la CASC-SVP (`casc-svp-base.json`), des clauses conventionnelles (`clauses-conventionnelles-base.json`), de la table MNATA (`mnata-base.json`), des minima conventionnels (`minima-conventionnels.json`), de l'allocation des intermittents (`allocation-intermittents.json`), de l'indemnite de maternite d'une intermittente (`maternite-intermittents.json`), de la PCS-ESE d'un niveau dit (`emplois-base.json`), des rubriques livrees (`rubriques-base.json` : le `fondement` d'une rubrique, et les sections `hors_du_contrat`, `heures_deja_comptees`, `repetitions`, `representations`) et de la banque des conseils (`conseils.json`) : le fichier est depose dans le depot, la citation s'y lit a l'identique (a la
+//! regles des permanents (`permanents-base.json`), des natures de contrat (`contrats-base.json`), de la prevoyance de branche (`prevoyance-conventionnelle-base.json`), des organismes (`organismes-base.json`), de la CASC-SVP (`casc-svp-base.json`), des clauses conventionnelles (`clauses-conventionnelles-base.json`), de la table MNATA (`mnata-base.json`), des minima conventionnels (`minima-conventionnels.json`), de l'allocation des intermittents (`allocation-intermittents.json`), des indemnites journalieres d'un intermittent (`maternite-intermittents.json`, `maladie-intermittents.json`), de la PCS-ESE d'un niveau dit (`emplois-base.json`), des rubriques livrees (`rubriques-base.json` : le `fondement` d'une rubrique, et les sections `hors_du_contrat`, `heures_deja_comptees`, `repetitions`, `representations`) et de la banque des conseils (`conseils.json`) : le fichier est depose dans le depot, la citation s'y lit a l'identique (a la
 //! casse, aux blancs, aux apostrophes et aux guillemets pres ; « […] » separe des fragments ; l'article d'un entrepot de la
 //! DILA, toutes ses versions deposees ; une version datee d'un article de code, `xml-versions/`, en vigueur l'annee du
 //! bareme qui la cite) ; les textes d'un fondement `Texte` ont un seul emetteur, une convergence en a au
@@ -255,12 +255,13 @@ fn verifier(tous: &[(String, Fondement)]) -> Vec<String> {
                 }
             }
         }
-        // L'article de Legifrance que la source situe est celui que le texte depose nomme a son titre, dans le dossier ou
+        // L'article de Legifrance que la source situe est celui que le texte depose nomme a son titre (ou dans ses balises, un XML), dans le dossier ou
         // le releve de son code se depose.
         if let Some(l) = &s.legifrance {
             let article = l.article.texte();
             let titre = format!("{} (`{}`", article, l.id.texte());
-            if !std::fs::read_to_string(&chemin).is_ok_and(|t| t.contains(&titre)) {
+            let balises = [format!("<ID>{}</ID>", l.id.texte()), format!("<NUM>{}</NUM>", article)];
+            if !std::fs::read_to_string(&chemin).is_ok_and(|t| t.contains(&titre) || balises.iter().all(|b| t.contains(b))) {
                 fautes.push(format!("{} : {} ne porte pas l'article {} sous l'identifiant {}", ou, fichier.fichier(), article, l.id.texte()));
             }
             if !fichier.fichier().starts_with(&format!("atelier/reference/sources/{}/", l.code.dossier())) {
@@ -283,7 +284,7 @@ fn verifier(tous: &[(String, Fondement)]) -> Vec<String> {
 #[test]
 fn chaque_source_est_un_texte_depose_et_sa_citation_s_y_lit() {
     let mut tous = Vec::new();
-    for nom in ["bareme.json","permanents-base.json", "contrats-base.json", "prevoyance-conventionnelle-base.json", "organismes-base.json", "casc-svp-base.json", "clauses-conventionnelles-base.json", "mnata-base.json", "minima-conventionnels.json", "ecarts-connus-base.json", "allocation-intermittents.json", "maternite-intermittents.json", "emplois-base.json", "rubriques-base.json", "feries-base.json", "messageries-base.json", "trop-percu-base.json", "contrat-d-apprentissage-base.json", "contrat-de-professionnalisation-base.json", "stage-base.json"] {
+    for nom in ["bareme.json","permanents-base.json", "contrats-base.json", "prevoyance-conventionnelle-base.json", "organismes-base.json", "casc-svp-base.json", "clauses-conventionnelles-base.json", "mnata-base.json", "minima-conventionnels.json", "ecarts-connus-base.json", "allocation-intermittents.json", "maternite-intermittents.json", "maladie-intermittents.json", "emplois-base.json", "rubriques-base.json", "feries-base.json", "messageries-base.json", "trop-percu-base.json", "contrat-d-apprentissage-base.json", "contrat-de-professionnalisation-base.json", "stage-base.json", "service-civique-base.json"] {
         fondements(&lu(nom), nom, &mut tous);
     }
     let banque = lu("conseils.json");
@@ -379,6 +380,14 @@ fn chaque_minimum_releve_pour_un_metier_est_dans_son_passage() {
                 relevees.extend(g["rubriques"].as_array().unwrap().iter().map(|r| (format!("conventions.{}.annexes.{}.par_classement.{}", idcc, partie, classement), r)));
             }
         }
+        // Chaque grille par niveau (`techniciens` des clauses communes ou d'une annexe), dont le releve d'un technicien
+        // de ce niveau est fait.
+        let par_niveau = std::iter::once(("clauses_communes".to_string(), &c["clauses_communes"])).chain(c["annexes"].as_object().into_iter().flatten().map(|(p, a)| (format!("annexes.{}", p), a)));
+        for (partie, a) in par_niveau {
+            for (niveau, g) in a["techniciens"].as_object().into_iter().flatten().filter(|(_, g)| g["rubriques"].is_array()) {
+                relevees.extend(g["rubriques"].as_array().unwrap().iter().map(|r| (format!("conventions.{}.{}.techniciens.{}", idcc, partie, niveau), r)));
+            }
+        }
         // Le classement d'un metier au catalogue dans une convention dont une partie a une grille par classement
         // (`droit::emplois::Metier::cle_par_classement`) est une cle de cette grille : une faute de frappe lui
         // enleverait sa comparaison sans un mot.
@@ -466,7 +475,16 @@ fn chaque_minimum_releve_pour_un_metier_est_dans_son_passage() {
                             let grille = g["grilles"].as_array().into_iter().flatten().find(|x| x["nom"] == o["grille"]);
                             grille.map(|x| &x["valeurs"][o["ligne"].as_str().unwrap_or("")]).unwrap_or(&Value::Null)
                         }
-                        Value::Object(o) if o.contains_key("montants") => &g["annexes"][o["annexe"].as_str().unwrap_or("")]["montants"][o["montants"].as_str().unwrap_or("")]["montant"],
+                        Value::Object(o) if o.contains_key("montants") => {
+                            let partie = o["annexe"].as_str().unwrap_or("");
+                            let montants = if partie == "clauses_communes" { &g[partie]["montants"] } else { &g["annexes"][partie]["montants"] };
+                            let nomme = &montants[o["montants"].as_str().unwrap_or("")];
+                            // Un nombre abime dans le texte de cette grille : sa note le dit (`droit::minima::MontantDeLAnnexe`).
+                            if nomme["montant"].is_null() && nomme["note"].as_str().is_some_and(|n| !n.trim().is_empty()) {
+                                continue;
+                            }
+                            &nomme["montant"]
+                        }
                         Value::Object(o) => &g["annexes"][o["annexe"].as_str().unwrap_or("")]["repetition"][o["repetition"].as_str().unwrap_or("")],
                         ecrit => ecrit,
                     };
@@ -568,4 +586,43 @@ fn chaque_minimum_releve_pour_un_metier_est_dans_son_passage() {
     // Ce que le test parcourt n'est jamais vide : une cle renommee le ferait reussir sans rien verifier.
     assert!(vus > 0 && tarifs_vus > 0);
     assert!(fautes.is_empty(), "{} faute(s) :\n{}", fautes.len(), fautes.join("\n"));
+}
+
+/// CHAQUE MONTANT QUE DIT UNE REGLE D'UNE CONVENTION EST DANS SON TEXTE, dans chaque grille : celui de la convention et de
+/// chacun de ses accords de salaires (`droit::minima::PhraseDeRegle`), dans l'un des articles que la regle cite.
+#[test]
+fn chaque_montant_d_une_regle_est_dans_un_article_qu_elle_cite() {
+    /// Chaque regle que `v` ecrit, ou qu'elle soit : ce qu'elle dit (`dit`), et sa source.
+    fn regles(v: &Value, out: &mut Vec<(droit::minima::PhraseDeRegle, Fondement)>) {
+        if v["dit"].is_string() && v["source"].is_object() {
+            let lue = |cle: &str| format!("{} : {} illisible", v["dit"], cle);
+            out.push((socle::forme::lire(&v["dit"], &lue("dit")).unwrap(), socle::forme::lire(&v["source"], &lue("source")).unwrap()));
+        }
+        match v {
+            Value::Object(o) => o.values().for_each(|x| regles(x, out)),
+            Value::Array(a) => a.iter().for_each(|x| regles(x, out)),
+            Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {}
+        }
+    }
+    let table = droit::minima::table().unwrap();
+    let ecrits: Value = serde_json::from_str(&std::fs::read_to_string(code_livre().join("minima-conventionnels.json")).unwrap()).unwrap();
+    let (mut lus, mut vus, mut fautes) = (HashMap::new(), 0, Vec::new());
+    for (idcc, c) in &table.conventions {
+        let mut siennes = Vec::new();
+        regles(&ecrits["conventions"][idcc.to_string()], &mut siennes);
+        for (dit, source) in &siennes {
+            for grille in std::iter::once(c).chain(c.accords.iter().flatten()) {
+                for montant in dit.montants(grille).unwrap() {
+                    vus += 1;
+                    let ecrit = socle::texte::chiffres_en_euros(montant).replace(['\u{a0}', '\u{202f}'], " ");
+                    let porte = source.sources().into_iter().filter_map(|s| s.article_de_convention()).any(|(i, a)| article_de_convention(&mut lus, i, a).is_some_and(|t| t.replace(['\u{a0}', '\u{202f}'], " ").contains(&ecrit)));
+                    if !porte {
+                        fautes.push(format!("{}, « {} » ({:?}) : aucun article cité ne porte {}", idcc, dit.dite(grille).unwrap(), grille.texte, ecrit));
+                    }
+                }
+            }
+        }
+    }
+    assert!(vus > 100, "{} montants", vus);
+    assert!(fautes.is_empty(), "{}", fautes.join("\n"));
 }

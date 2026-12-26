@@ -66,6 +66,15 @@ a{color:var(--bleu);text-underline-offset:2px}
 .contrats li{display:flex;align-items:baseline;gap:.6rem;padding:.7rem 0;border-bottom:1px solid var(--filet);overflow-wrap:anywhere}
 .contrats .quoi{flex:1;min-width:0}
 .contrats .nom{font-size:1.05rem}
+/* Ce qui est dû en déplacement, sous un contrat ; sur un téléphone, le cadre prend toute la largeur de la ligne. */
+.deplacement{margin:.9rem 0 .3rem;padding:.8rem 1rem .9rem;background:var(--voile);border-radius:var(--rayon)}
+.deplacement .titre{margin:0 0 .5rem;font-weight:500}
+.deplacement dl{margin:0}
+.deplacement dl > div{display:flex;justify-content:space-between;gap:1rem;padding:.35rem 0;border-top:1px solid var(--filet);font-size:.95rem}
+.deplacement dt a{font-size:.9rem;white-space:nowrap}
+.deplacement dd{flex:none;max-width:55%;margin:0;font-weight:500;text-align:right}
+.deplacement .aide{margin:.55rem 0 0}
+@media (max-width:30rem){.deplacement{margin-left:-1.6rem;margin-right:-3.6rem}}
 .marque{flex:0 0 1rem;text-align:center;font-weight:600}
 .marque.sous,.marque.a_faire,.marque.non_lu{color:var(--orange)}
 .marque.au_minimum{color:var(--vert)}

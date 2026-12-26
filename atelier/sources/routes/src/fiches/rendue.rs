@@ -319,7 +319,7 @@ pub(crate) struct CaseDeLaFiche<K = CaseDeFiche> {
     /// la route avec sa charge et ce que les cases de l'ecran disent, et pose dessous l'ecran qu'elle rend.
     #[serde(skip_serializing_if = "Option::is_none")]
     voir: Option<LectureDeLaCase>,
-    /// LES PAGES QUE CE QUE LA CASE DIT FAIT LIRE (`dit`), en liens sous elle : la page de l'INSEE ou lire le code APE
+    /// LES PAGES QUE CE QUE LA CASE DIT OU SON AIDE FAIT LIRE (`dit`, `aide`), en liens sous elle : la page de l'INSEE ou lire le code APE
     /// en NAF 2025 (`declarations::naf::SIRENE`).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     lire: Vec<droit::source::TexteALire>,
@@ -525,6 +525,11 @@ impl<K> CaseDeLaFiche<K> {
     /// La meme case, dont l'aide (au survol) est `aide` : une phrase courte.
     pub(crate) fn aidant(self, aide: impl Into<String>) -> CaseDeLaFiche<K> {
         CaseDeLaFiche { aide: aide.into(), ..self }
+    }
+
+    /// La meme case, dont l'aide renvoie a `textes`.
+    pub(crate) fn lisant(self, textes: Vec<droit::source::TexteALire>) -> CaseDeLaFiche<K> {
+        CaseDeLaFiche { lire: textes, ..self }
     }
 
     /// La meme case, qui fait lire `voir` avec les cases de son ecran.
@@ -1525,7 +1530,8 @@ pub(super) fn reprendre_le_salarie(
 /// CE QUE LE MOTEUR SAIT DE PLUS SUR UNE CASE DE LA FICHE ENTREPRISE `e` (telle qu'on la saisit), qu'il rend avec elle :
 /// les conventions qu'il sait servir (l'IDCC se choisit dans leur liste) ; les organismes Urssaf (le code se choisit, et
 /// le vide dit celui que le code postal tape donne) ; sous le taux AT/MP et dans son « i », ce que `atmp::dit_de_la_case` dit, et la date qu'une ligne
-/// neuve propose ; sous un code APE de l'ancienne nomenclature, ce qu'il faut en faire et la page de l'INSEE ou lire le
+/// neuve propose ; sous un service de sante au travail sorti de la liste de l'Urssaf, qu'il faut le changer
+/// (`droit::spst::a_changer`) ; sous un code APE de l'ancienne nomenclature, ce qu'il faut en faire et la page de l'INSEE ou lire le
 /// nouveau (`declarations::naf::a_changer`) ; pour la taxe sur les salaires, les questions que sa conclusion ouvre,
 /// l'aide et les reponses de la franchise chiffrees au bareme de l'annee, et ce qui en decoule (`fiches::regime_de_la_taxe`, CGI art. 231, 1) ; les
 /// deux modeles du bulletin, chacun avec son bulletin d'exemple, et sans choix ecrit celui que le moteur
@@ -1557,6 +1563,11 @@ fn completer_l_entreprise(ctx: &Contexte, e: &ChampsEntreprise, case: &mut CaseD
         case.dit = d.dit;
         if let Some(p) = case.parties.iter_mut().flatten().find(|p| p.cle == DATE_D_UNE_VALEUR_DATEE) {
             p.prerempli = ValeurDeCase::de(&d.propose_depuis);
+        }
+    } else if est(CaseEntreprise::MedecineTravail) {
+        if let Some(dit) = e.medecine_travail.portee().map(droit::spst::a_changer).transpose()?.flatten() {
+            case.dit.push(dit);
+            case.lire.push(droit::source::TexteALire::page(droit::spst::PAGE_LIBELLE, &droit::spst::PAGE));
         }
     } else if est(CaseEntreprise::Naf) {
         // Le code que la fiche portera en dernier, une valeur a venir comprise : un code NAF 2025 deja saisi pour plus

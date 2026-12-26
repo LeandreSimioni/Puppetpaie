@@ -28,6 +28,16 @@ Ce dossier est dans le dépôt public de PuppetPaie. Les originaux suivants, d'u
 - `messageries/google-gmail-imap-smtp-20261214.html` : transcription `messageries/google-gmail-imap-smtp-20261214.txt`
 - `messageries/google-mots-de-passe-d-application-20261214.html` : transcription `messageries/google-mots-de-passe-d-application-20261214.txt`
 - `messageries/laposte-parametrer-logiciel-de-messagerie-20261214.html` : transcription `messageries/laposte-parametrer-logiciel-de-messagerie-20261214.txt`
+- `messageries/microsoft-365-imap-smtp-20261226.html` : transcription `messageries/microsoft-365-imap-smtp-20261226.txt`
+- `messageries/microsoft-365-smtp-authentifie-20261226.html` : transcription `messageries/microsoft-365-smtp-authentifie-20261226.txt`
+- `messageries/microsoft-adresses-de-retour-20261226.html` : transcription `messageries/microsoft-adresses-de-retour-20261226.txt`
+- `messageries/microsoft-ajouter-une-adresse-de-retour-20261226.html` : transcription `messageries/microsoft-ajouter-une-adresse-de-retour-20261226.txt`
+- `messageries/microsoft-code-d-autorisation-oauth2-20261226.html` : transcription `messageries/microsoft-code-d-autorisation-oauth2-20261226.txt`
+- `messageries/microsoft-declarer-une-application-20261226.html` : transcription `messageries/microsoft-declarer-une-application-20261226.txt`
+- `messageries/microsoft-editeur-verifie-20261226.html` : transcription `messageries/microsoft-editeur-verifie-20261226.txt`
+- `messageries/microsoft-imap-smtp-oauth2-20261226.html` : transcription `messageries/microsoft-imap-smtp-oauth2-20261226.txt`
+- `messageries/microsoft-jetons-de-rafraichissement-20261226.html` : transcription `messageries/microsoft-jetons-de-rafraichissement-20261226.txt`
+- `messageries/microsoft-permissions-oauth2-20261226.html` : transcription `messageries/microsoft-permissions-oauth2-20261226.txt`
 - `messageries/microsoft-outlook-com-pop-imap-smtp-20261214.html` : transcription `messageries/microsoft-outlook-com-pop-imap-smtp-20261214.txt`
 - `messageries/orange-mail-orange-configurer-manuellement-20261214.html` : transcription `messageries/orange-mail-orange-configurer-manuellement-20261214.txt`
 - `messageries/ovh-mx-plan-premiers-pas-20261214.md` : transcription `messageries/ovh-mx-plan-premiers-pas-20261214.txt`
@@ -57,6 +67,8 @@ Ce dossier est dans le dépôt public de PuppetPaie. Les originaux suivants, d'u
   depuis le 01/01/2026 (CCN 3090, art. 4.22 A ; « Taux de 0,50 % à compter du 1er janvier 2026 »), convergence qui
   fonde aussi la ligne `convention` de Coolpaie dans `logiciel/donnees/ecarts-connus-base.json` (le taux du texte d'un
   écart connu, `engagement::ecarts_connus`, lu par la comparaison des paies importées, `engagement::ecarts::confronter`).
+
+La notice de l’annexe 8 (`francetravail-annexe8-notice-liste-emplois-20261226.pdf`), relevée le 26/12/2026 : chaque code NAF y a son code de 2027 ; spectacle vivant, « 90.20 Y » pour « 90.01 Z ». Une compagnie qui a la licence et cotise aux Congés Spectacles y entre quel que soit son code, comme avant. Les fonctions des listes 6 et 7 ne changent pas.
 
 ## Empreintes
 
@@ -163,6 +175,7 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `francetravail-100-dsn/net-entreprises-fiche-3344-intermittents-20251113.html` : `218da797a1e0fe6e2e43fbff6e57f470236cea2ccd185880d14f71086f0771eb`
 - `francetravail-100-dsn/towr-fin-aem-20260607.txt` : `e6abf25fe03cd8f6cbff918a016b2f3833179258b24762309e92a442c0489f89`
 - `francetravail-annexe8-notice-liste-emplois.pdf` : `4060cf2b2835e7e39852a10b16c903877c1dcd7a2fff8d450a23bfa10fb39962`
+- `francetravail-annexe8-notice-liste-emplois-20261226.pdf` : `8a27840638d1c67cd26be1a60c73936a05464d2c99db8c871126f1877de37312`
 - `francetravail-nomenclature-emplois-spectacle-20161212.pdf` : `433677e797eef54a45cb0c738602c038ccacb6bffe427fd983525c4e496712f6`
 - `francetravail-nomenclature-emplois-spectacle-20161212.txt` : `7678cc8a7e5de5fdcac0ce91bfbfa3a1a3d4c6871ae66a2317dff4dd8dae1306`
 - `ghs-annexe10-artistes-categories-20211227.txt` : `a8a9243f006aca46200404d2b382bd0cfbcbdefb3633a5e8441351a05a0cc2e7`

@@ -3173,6 +3173,7 @@ impl CaseEntreprise {
             | C::Signataire
             | C::DeclarantDsn
             | C::Banque
+            | C::ServicesCiviques
             | C::ModeleBulletin => R::UnEcrit,
             // Le SIREN : la paie d'un autre etablissement (`bareme::fiche_de_l_etablissement`) ; la commune, sous ses deux formes :
             // le versement mobilite (`contexte`, `versement_mobilite_du_siege`).
@@ -4327,6 +4328,20 @@ impl Etablissement {
 }
 
 cases! {
+    /// UN VOLONTAIRE EN SERVICE CIVIQUE que la compagnie accueille : ni salarie, ni paie, ni declaration. Le registre du
+    /// personnel l'inscrit (C. trav. L. 1221-13), et l'etat des virements lui vire sa prestation (`droit::service_civique`).
+    pub struct ServiceCivique, cles CaseServiceCivique {
+        Prenom(String) = "prenom" => prenom,
+        Nom(String) = "nom" => nom,
+        Debut(Jour) = "debut" => debut,
+        Fin(Jour) = "fin" => fin,
+        Iban(Iban) = "iban" => iban,
+        /// La compagnie la lui sert en nature (repas, transport, logement) : rien ne se vire.
+        EnNature(bool) = "en_nature" => en_nature,
+    }
+}
+
+cases! {
     pub struct Signataire, cles CaseSignataire, parties separees {
         PrenomAffichage(String) = "prenom_affichage" => prenom_affichage,
         NomAffichage(String) = "nom_affichage" => nom_affichage,
@@ -4495,6 +4510,7 @@ fiche! {
         TaxeApprentissageMotifNonAssujettissement(MotifNonAssujettissement) = "taxe_apprentissage_motif_non_assujettissement" => taxe_apprentissage_motif_non_assujettissement,
         TauxAtmp(TauxAtmp) = "taux_atmp" => taux_atmp,
         Etablissements(Vec<Etablissement>) = "etablissements" => etablissements,
+        ServicesCiviques(Vec<ServiceCivique>) = "services_civiques" => services_civiques,
         Signataire(Signataire) = "signataire" => signataire,
         DeclarantDsn(DeclarantDsn) = "declarant_dsn" => declarant_dsn,
         Declarant(Declarant) = "declarant" => declarant,
@@ -4841,6 +4857,11 @@ impl ChampsEntreprise {
         self.nic.dite()
     }
 
+    /// Les volontaires en service civique que la compagnie accueille ou a accueillis.
+    pub fn services_civiques(&self) -> impl Iterator<Item = &ServiceCivique> {
+        self.services_civiques.dite().into_iter().flatten()
+    }
+
     /// Les etablissements autres que le siege.
     pub fn secondaires(&self) -> Vec<&Etablissement> {
         let nic = self.nic.dite();
@@ -5155,18 +5176,55 @@ pub struct FichierDeFiches<K: std::hash::Hash + Eq, F> {
     pub source: Option<String>,
     #[serde(flatten)]
     pub fiches: IndexMap<K, F>,
+    /// LES FICHES QUI NE SE LISENT PAS, sous leur cle, telles qu'ecrites : elles se reecrivent telles quelles, et ne ferment
+    /// aucune autre fiche (`sauver`).
+    #[serde(flatten)]
+    pub illisibles: IndexMap<String, socle::forme::ValeurIllisible>,
 }
 
 impl<K: std::hash::Hash + Eq, F> Default for FichierDeFiches<K, F> {
     fn default() -> Self {
-        FichierDeFiches { source: None, fiches: IndexMap::new() }
+        FichierDeFiches { source: None, fiches: IndexMap::new(), illisibles: IndexMap::new() }
+    }
+}
+
+/// CE QU'UN FICHIER DE FICHES D'UNE COMPAGNIE GARDE quand une de ses parties ne se lit plus (`mur::lire_fiche_posee`).
+pub trait FichePosee: DeserializeOwned + Clone + Send + Sync + 'static {
+    /// Ce qui s'en lit encore ; `None` : rien, et le fichier se refuse.
+    fn sauver(_v: &socle::forme::ValeurIllisible) -> Option<Self> {
+        None
+    }
+}
+
+impl FichePosee for FicheEntrepriseDatee {}
+
+impl<K: std::hash::Hash + Eq + DeserializeOwned + Clone + Send + Sync + 'static, F: DeserializeOwned + Clone + Send + Sync + 'static> FichePosee for FichierDeFiches<K, F> {
+    /// Chaque fiche lue a part, celles qui ne se lisent pas gardees telles qu'ecrites (`illisibles`) ; `None` : ce n'est pas
+    /// un objet de fiches.
+    fn sauver(v: &socle::forme::ValeurIllisible) -> Option<Self> {
+        let mut out = FichierDeFiches::default();
+        for (cle, fiche) in v.cases()? {
+            if cle == NOTE_DU_FICHIER {
+                out.source = fiche.lue();
+                continue;
+            }
+            match (socle::forme::lue_du_mot(&cle), fiche.lue_posee()) {
+                (Some(k), Some(f)) => {
+                    out.fiches.insert(k, f);
+                }
+                _ => {
+                    out.illisibles.insert(cle, fiche);
+                }
+            }
+        }
+        Some(out)
     }
 }
 
 impl<'de, K: std::hash::Hash + Eq + Deserialize<'de>, F: Deserialize<'de>> Deserialize<'de> for FichierDeFiches<K, F> {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let (source, fiches) = socle::forme::fiches_et_note(d, NOTE_DU_FICHIER)?;
-        Ok(FichierDeFiches { source, fiches: fiches.into_iter().collect() })
+        Ok(FichierDeFiches { source, fiches: fiches.into_iter().collect(), illisibles: IndexMap::new() })
     }
 }
 
@@ -5181,6 +5239,15 @@ impl<'de, K: std::hash::Hash + Eq + Deserialize<'de>, F: Deserialize<'de>> Deser
 /// `routes::importation::matricules`.
 pub type Salaries = FichierDeFiches<IdSalarie, FicheSalarieDatee>;
 
+impl Salaries {
+    /// CHAQUE MATRICULE QUE LE FICHIER PORTE, a toute date : il est pris. Celui d'une fiche qui ne se lit pas aussi.
+    pub fn matricules(&self) -> Vec<Matricule> {
+        let lus = self.fiches.values().flat_map(|s| s.code_salarie.iter().flatten()).filter_map(|e| e.valeur.clone());
+        let des_illisibles = self.illisibles.values().filter_map(|f| f.sous(NomDeCase::from(CaseSalarie::CodeSalarie).0)).flat_map(|v| v.textes());
+        lus.chain(des_illisibles.filter_map(|t| Matricule::lire(&t).ok())).collect()
+    }
+}
+
 /// `config/spectacles.json`.
 pub type Spectacles = FichierDeFiches<IdSpectacle, FicheSpectacleDatee>;
 
@@ -5194,6 +5261,12 @@ pub fn refus_de_fiche_posee(nom: NomDeFiche) -> String {
         NomDeFiche::Spectacle => "Les fiches des spectacles ne se lisent pas : elles n'ont",
     };
     format!("{} pas l'écriture que le logiciel connaît. Dites-le à l'éditeur par « Un problème, une idée ? ».", quelles)
+}
+
+/// Ce que dit UNE FICHE QUI NE SE LIT PAS (`FichierDeFiches::illisibles`), sous sa cle : elle seule attend.
+pub fn fiche_illisible_dite(nom: NomDeFiche, cle: &str) -> String {
+    let quelle = if nom == NomDeFiche::Spectacle { "du spectacle " } else { "de " };
+    format!("La fiche {}{} ne se lit pas : elle est gardée telle quelle, et les autres se lisent. Dites-le à l'éditeur par « Un problème, une idée ? ».", quelle, cle)
 }
 
 /// Le refus d'une fiche qui ne se lit pas : le fichier, le chemin de la valeur (la cle de la fiche d'un salarie ou d'un

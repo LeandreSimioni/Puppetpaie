@@ -128,6 +128,26 @@ fn sexe(nir: Option<&droit::fiche::Nir>) -> Option<&'static str> {
     }
 }
 
+/// LES VOLONTAIRES EN SERVICE CIVIQUE de la periode : « Les nom et prénoms des stagiaires et des personnes volontaires en
+/// service civique […] sont inscrits dans l'ordre d'arrivée, dans une partie spécifique du registre unique du personnel »
+/// (C. trav. L. 1221-13, `atelier/reference/sources/code-du-travail/xml/L1221-13.xml`).
+fn services_civiques(ctx: &Contexte, p: &Periode, avert: &mut Vec<String>) -> Vec<Ligne> {
+    let (Some(du), Some(au)) = (p.mois.iter().min(), p.mois.iter().max()) else { return Vec::new() };
+    let mut la: Vec<_> = ctx.entreprise.services_civiques().filter(|s| s.present(du.premier_jour(), au.dernier_jour())).collect();
+    la.sort_by_key(|s| s.debut);
+    if ctx.entreprise.services_civiques().any(|s| s.debut.is_none()) {
+        avert.push("Un service civique n'a pas sa date de début (Configuration › Employeur) : le registre ne l'inscrit pas.".to_string());
+    }
+    la.into_iter()
+        .map(|s| {
+            let mut l = Ligne::nouvelle();
+            l.ot(C::Nom, s.nom.portee()).ot(C::Prenom, s.prenom.portee()).t(C::ContratType, "Service civique");
+            l.ot(C::Entree, s.debut.map(|j| j.jj_mm_aaaa())).ot(C::Sortie, s.fin.map(|j| j.jj_mm_aaaa()));
+            l
+        })
+        .collect()
+}
+
 /// Une ligne par embauche, dans l'ordre des embauches, avec les mentions
 /// obligatoires. Un intermittent est embauche a chaque contrat : chaque CDDU est une entree et une sortie.
 pub fn registre_du_personnel(ctx: &Contexte, d: &Demande) -> R<Tableau> {
@@ -181,10 +201,11 @@ pub fn registre_du_personnel(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     }
     rangees.sort_by(|a, b| a.0.cmp(&b.0));
     let (stagiaires, embauches): (Vec<_>, Vec<_>) = rangees.into_iter().partition(|((stage, ..), _)| *stage);
-    let numerotees = |r: Vec<(_, Ligne)>| -> Vec<Ligne> {
+    let (stagiaires, embauches): (Vec<Ligne>, Vec<Ligne>) = (stagiaires.into_iter().map(|(_, l)| l).collect(), embauches.into_iter().map(|(_, l)| l).collect());
+    let numerotees = |r: Vec<Ligne>| -> Vec<Ligne> {
         r.into_iter()
             .enumerate()
-            .map(|(i, (_, mut l))| {
+            .map(|(i, mut l)| {
                 l.rang(C::Ordre, RangDansLEtat::de_l_indice(i));
                 l
             })
@@ -197,6 +218,10 @@ pub fn registre_du_personnel(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     if !stagiaires.is_empty() {
         sections.push(Section::nouvelle("Stagiaires", numerotees(stagiaires)));
         avert.push("Stagiaires : le registre doit aussi porter le nom du tuteur et le lieu de présence de chacun (art. D1221-23-1) — à compléter à la main.".to_string());
+    }
+    let volontaires = services_civiques(ctx, &p, &mut avert);
+    if !volontaires.is_empty() {
+        sections.push(Section::nouvelle("Volontaires en service civique", numerotees(volontaires)));
     }
     avert.push("La nationalité est le pays de nationalité de la fiche, suivi de la catégorie déclarée en DSN (française, Union européenne, EEE hors Union, reste du monde) ; une fiche sans pays n'en montre que la catégorie. Pour un salarié étranger hors UE, le registre doit aussi porter le type et le numéro du titre de travail (art. D1221-24) — à compléter à la main.".to_string());
     avert.extend(a_preciser);

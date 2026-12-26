@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ARTICLE>
+<META>
+<META_COMMUN>
+<ID>LEGIARTI000030910644</ID>
+<ANCIEN_ID/>
+<ORIGINE>LEGI</ORIGINE>
+<URL>article/LEGI/ARTI/00/00/30/91/06/LEGIARTI000030910644.xml</URL>
+<NATURE>Article</NATURE>
+</META_COMMUN>
+<META_SPEC>
+<META_ARTICLE>
+
+<NUM>D171-3</NUM>
+
+<ETAT>VIGUEUR</ETAT>
+
+<DATE_DEBUT>2015-07-19</DATE_DEBUT>
+<DATE_FIN>2999-01-01</DATE_FIN>
+
+
+
+<TYPE>AUTONOME</TYPE>
+</META_ARTICLE>
+</META_SPEC>
+</META>
+<CONTEXTE>
+<TEXTE autorite="" cid="LEGITEXT000006073189" date_publi="2999-01-01" date_signature="2999-01-01" ministere="" nature="CODE" nor="" num="" num_parution_jo="">
+<TITRE_TXT c_titre_court="Code de la sécurité sociale." debut="1958-10-16" fin="2999-01-01" id_txt="LEGITEXT000006073189">Code de la sécurité sociale</TITRE_TXT>
+<TM>
+<TITRE_TM debut="1985-12-21" fin="2999-01-01" id="LEGISCTA000006106031">Partie réglementaire - Décrets simples</TITRE_TM>
+<TM>
+<TITRE_TM debut="1985-12-21" fin="2999-01-01" id="LEGISCTA000006126846">Livre I : Généralités - Dispositions communes à tout ou partie des régimes de base</TITRE_TM>
+<TM>
+<TITRE_TM debut="1985-12-21" fin="2999-01-01" id="LEGISCTA000006141509">Titre VII : Coordination entre les régimes - Prise en charge de certaines dépenses par les régimes</TITRE_TM>
+<TM>
+<TITRE_TM debut="1985-12-21" fin="2999-01-01" id="LEGISCTA000006155772">Chapitre 1er : Dispositions générales - Dispositions communes à l'assurance vieillesse et à l'assurance invalidité</TITRE_TM>
+<TM>
+<TITRE_TM debut="1985-12-21" fin="2999-01-01" id="LEGISCTA000006172111">Section 1 : Dispositions générales.</TITRE_TM>
+<TM>
+<TITRE_TM debut="2015-07-19" fin="2999-01-01" id="LEGISCTA000030909245">Sous-section 1 : Coordination entre le régime général et les régimes spéciaux.</TITRE_TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TEXTE>
+</CONTEXTE>
+
+<VERSIONS>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="1985-12-21" etat="MODIFIE" fin="1987-10-01" id="LEGIARTI000006735611" num="D171-3" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="1987-10-01" etat="MODIFIE" fin="2015-07-19" id="LEGIARTI000006735612" num="D171-3" origine="LEGI"/>
+</VERSION>
+<VERSION etat="VIGUEUR">
+<LIEN_ART debut="2015-07-19" etat="VIGUEUR" fin="2999-01-01" id="LEGIARTI000030910644" num="D171-3" origine="LEGI"/>
+</VERSION>
+</VERSIONS>
+<NOTA>
+<CONTENU/>
+</NOTA>
+<BLOC_TEXTUEL>
+<CONTENU>
+<p>I.-Sous réserve des dispositions des articles D. 171-4 à D. 171-11, les travailleurs mentionnés à l'article D. 171-2 sont affiliés, cotisent et bénéficient des prestations simultanément auprès de chacun des régimes de sécurité sociale dont relèvent leurs activités. </p>
+<p>II.-Les employeurs des travailleurs mentionnés au I cotisent simultanément à l'ensemble des régimes de sécurité sociale auxquels sont affiliés ces travailleurs. </p>
+<p>Pour l'application des dispositions relatives au plafond des cotisations dues au régime général, il est tenu compte, dans les conditions prévues au premier alinéa de l'article L. 242-3, des rémunérations soumises à cotisations dans l'ensemble des régimes salariés.</p>
+<br/>
+</CONTENU>
+</BLOC_TEXTUEL>
+<LIENS>
+<LIEN cidtexte="JORFTEXT000000489028" datesignatexte="1950-08-17" id="LEGIARTI000006768023" naturetexte="DECRET" nortexte="" num="2" numtexte="50-1080" sens="source" typelien="CONCORDANCE">Décret n°50-1080 du 17 août 1950 - art. 2 (Ab)</LIEN>
+<LIEN cidtexte="JORFTEXT000000489028" datesignatexte="1950-08-17" id="LEGIARTI000006768023" naturetexte="DECRET" nortexte="" num="2" numtexte="50-1080" sens="cible" typelien="CONCORDE">Décret n°50-1080 du 17 août 1950 - art. 2 (Ab)</LIEN>
+<LIEN cidtexte="JORFTEXT000000507924" datesignatexte="1985-12-17" id="JORFTEXT000000507924" naturetexte="DECRET" nortexte="" num="" numtexte="85-1354" sens="source" typelien="CODIFICATION">Décret n°85-1354 du 17 décembre 1985</LIEN>
+<LIEN cidtexte="JORFTEXT000000882324" datesignatexte="1989-02-20" id="LEGIARTI000006774260" naturetexte="DECRET" nortexte="SPSS8801656D" num="20" numtexte="89-110" sens="cible" typelien="CITATION">Décret n°89-110 du 20 février 1989 - art. 20 (Ab)</LIEN>
+<LIEN cidtexte="JORFTEXT000030906593" datesignatexte="2015-07-16" id="LEGIARTI000030908465" naturetexte="DECRET" nortexte="FCPS1514716D" num="1" numtexte="2015-877" sens="cible" typelien="MODIFIE">DÉCRET n°2015-877 du 16 juillet 2015 - art. 1</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000030910553" naturetexte="CODE" nortexte="" num="D171-11" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. D171-11 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006735483" naturetexte="CODE" nortexte="" num="D171-2" numtexte="" sens="source" typelien="CITATION">Code de la sécurité sociale. - art. D171-2 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006741974" naturetexte="CODE" nortexte="" num="L242-3" numtexte="" sens="source" typelien="CITATION">Code de la sécurité sociale. - art. L242-3 (V)</LIEN>
+</LIENS>
+</ARTICLE>

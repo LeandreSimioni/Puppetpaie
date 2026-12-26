@@ -366,7 +366,8 @@ fn liste<F: SorteListee>(ctx: &Contexte, c: ListeDemandee) -> R<ListeDesFiches<F
             ..RangDeLEcran::dit(titre, dit)
         })
     };
-    let mut encarts = Vec::new();
+    // Une fiche qui ne se lit pas n'a pas de ligne : elle se dit, et les autres se montrent.
+    let mut encarts: Vec<Encart> = ctx.fiches_illisibles(F::NOM).into_iter().map(|dit| Encart::de(EtatDEcran::Refuse, "", dit)).collect();
     let mut rangs = Vec::new();
     let mut des_archives = None;
     let mut gestes = vec![GesteDeRoute::de(F::ROUTE, charge_liste(None, archives), RECHERCHER)

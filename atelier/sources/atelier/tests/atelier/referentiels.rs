@@ -102,7 +102,7 @@ fn chaque_referentiel_livre_et_chaque_table_sont_ce_que_les_textes_deposes_donne
     redonne_le_livre(r.unwrap(), "nomenclature-emplois-ft.json", "moteur-atelier extraire emplois", &[art, liste, annexe8, "emplois-base.json"]);
 
     // Les services de sante au travail : le referentiel « sst_dpae » de l'Urssaf.
-    let x = "urssaf-sst-dpae-20261121.csv";
+    let x = "urssaf-sst-dpae-20261226.csv";
     let r = extraire::spst::relever(&reference(&format!("sources/urssaf-sst-dpae/{}", x)), &jour);
     redonne_le_livre(r.unwrap(), "spst-base.json", "moteur extraire spst", &[x]);
 

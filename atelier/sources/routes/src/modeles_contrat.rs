@@ -962,7 +962,7 @@ fn apercu(ctx: &Contexte, c: ChargeApercu) -> R<Apercu> {
     };
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    let (_, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, compagnie, vise.mois, None, &departs)?;
+    let (_, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, compagnie, vise.mois, engagement::etats::DeQui::DeCeuxCi(&|s| *s == vise.salarie), &departs)?;
     let p = paies
         .into_iter()
         .find(|p| p.salarie.id == vise.salarie && p.engagement.contrat().debut() == vise.debut)

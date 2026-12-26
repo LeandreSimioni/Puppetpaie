@@ -1,0 +1,20 @@
+{
+  "quoi": "LES BORNES DE L'INDEMNITÉ JOURNALIÈRE DE MALADIE D'UN INTERMITTENT (Code de la sécurité sociale, R. 313-3 et R. 323-1). Lue par sa forme (`droit::maladie::Maladie`) ; la route `droits-des-pieces` la dit sous « Mes indemnités maladie ou maternité ».",
+  "note": "Le reste du calcul se lit là où il est déjà : l'ouverture du droit, les douze mois et le diviseur dans `maternite-intermittents.json` (R. 313-3, R. 313-7 et R. 323-4, 3°, valent pour les deux) ; la moitié, le plafond de 1,4 SMIC, le quatrième jour, la CSG et la CRDS dans `permanents-base.json` (`indemnites_journalieres`).",
+  "sans_la_longue": {
+    "mois": 6,
+    "quoi": "Au-delà du sixième mois d'arrêt sans interruption, il faut la longue période : 600 heures (36 cachets pour un artiste, arrêté du 4 mai 2017) ou 2 030 SMIC horaires sur l'année.",
+    "source": {
+      "sources": [
+        {"fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R313-3.xml", "emetteur": "loi", "legifrance": {"code": "securite-sociale", "article": "R313-3", "id": "LEGIARTI000047983348"}, "citation": "Pour avoir droit aux indemnités journalières de l'assurance maladie pendant les six premiers mois d'interruption de travail"},
+        {"fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R313-3.xml", "emetteur": "loi", "legifrance": {"code": "securite-sociale", "article": "R313-3", "id": "LEGIARTI000047983348"}, "citation": "Lorsque l'arrêt de travail se prolonge sans interruption au-delà du sixième mois, l'assuré social, pour avoir droit aux indemnités journalières après le sixième mois d'incapacité de travail"}
+      ]
+    }
+  },
+  "au_plus": {
+    "jours": 360,
+    "ans": 3,
+    "quoi": "Hors affection de longue durée, au plus 360 indemnités journalières sur une période quelconque de trois ans.",
+    "source": {"fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R323-1.xml", "emetteur": "loi", "legifrance": {"code": "securite-sociale", "article": "R323-1", "id": "LEGIARTI000054856818"}, "citation": "le nombre maximal d'indemnités journalières mentionné au 2° de l'article L. 323-1, que peut recevoir l'assuré pour une période quelconque de trois ans, est fixé à 360."}
+  }
+}

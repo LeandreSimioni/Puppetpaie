@@ -3,12 +3,221 @@
  "global": "Freemium_legi_global_20261108-140000.tar.gz",
  "texte": "Code du travail",
  "legitext": "LEGITEXT000006072050",
- "livraisons_lues": 46,
- "livraisons_totales": 46,
+ "livraisons_lues": 51,
+ "livraisons_totales": 51,
  "complet": true,
- "derniere_livraison": "20261220-212727",
- "changes_depuis_le_global": [],
- "releve_le": "2026-12-21",
+ "derniere_livraison": "20261225-201430",
+ "changes_depuis_le_global": [
+  {
+   "apres": "LEGIARTI000006903919",
+   "article": "L5427-1",
+   "avant": "LEGIARTI000054468622",
+   "depuis": "2008-05-01",
+   "livraison": "20261210-221953",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000018767172",
+   "article": "L5427-1",
+   "avant": "LEGIARTI000006903919",
+   "depuis": "2008-05-01",
+   "livraison": "20261210-221953",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000026549920",
+   "article": "L5427-1",
+   "avant": "LEGIARTI000018767172",
+   "depuis": "2013-01-01",
+   "livraison": "20261210-221953",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000037388274",
+   "article": "L5427-1",
+   "avant": "LEGIARTI000026549920",
+   "depuis": "2019-01-01",
+   "livraison": "20261210-221953",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000037391627",
+   "article": "L5427-1",
+   "avant": "LEGIARTI000037388274",
+   "depuis": "2018-09-07",
+   "livraison": "20261210-221953",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000031685025",
+   "article": "L5427-1",
+   "avant": "LEGIARTI000037391627",
+   "depuis": "2016-01-01",
+   "livraison": "20261210-221953",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000054468622",
+   "article": "L5427-1",
+   "avant": "LEGIARTI000031685025",
+   "depuis": "2028-01-01",
+   "livraison": "20261210-221953",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000022234940",
+   "article": "L5427-1",
+   "avant": "LEGIARTI000054468622",
+   "depuis": "2010-05-08",
+   "livraison": "20261210-221953",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000035902517",
+   "article": "L5427-1",
+   "avant": "LEGIARTI000022234940",
+   "depuis": "2018-01-01",
+   "livraison": "20261210-221953",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000029962219",
+   "article": "L5427-1",
+   "avant": "LEGIARTI000035902517",
+   "depuis": "2016-01-01",
+   "livraison": "20261210-221953",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000048600544",
+   "article": "L5427-1",
+   "avant": "LEGIARTI000029962219",
+   "depuis": "2024-01-01",
+   "livraison": "20261210-221953",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000024421384",
+   "article": "L5427-1",
+   "avant": "LEGIARTI000048600544",
+   "depuis": "2011-07-30",
+   "livraison": "20261210-221953",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000024039694",
+   "article": "L5427-1",
+   "avant": "LEGIARTI000024421384",
+   "depuis": "2011-05-19",
+   "livraison": "20261210-221953",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000006903919",
+   "article": "L5427-1",
+   "avant": "LEGIARTI000024039694",
+   "depuis": "2008-05-01",
+   "livraison": "20261222-213619",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000018767172",
+   "article": "L5427-1",
+   "avant": "LEGIARTI000006903919",
+   "depuis": "2008-05-01",
+   "livraison": "20261222-213619",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000026549920",
+   "article": "L5427-1",
+   "avant": "LEGIARTI000018767172",
+   "depuis": "2013-01-01",
+   "livraison": "20261222-213619",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000037388274",
+   "article": "L5427-1",
+   "avant": "LEGIARTI000026549920",
+   "depuis": "2019-01-01",
+   "livraison": "20261222-213619",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000037391627",
+   "article": "L5427-1",
+   "avant": "LEGIARTI000037388274",
+   "depuis": "2018-09-07",
+   "livraison": "20261222-213619",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000035902517",
+   "article": "L5427-1",
+   "avant": "LEGIARTI000037391627",
+   "depuis": "2018-01-01",
+   "livraison": "20261222-213619",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000029962219",
+   "article": "L5427-1",
+   "avant": "LEGIARTI000035902517",
+   "depuis": "2016-01-01",
+   "livraison": "20261222-213619",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000022234940",
+   "article": "L5427-1",
+   "avant": "LEGIARTI000029962219",
+   "depuis": "2010-05-08",
+   "livraison": "20261222-213619",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000031685025",
+   "article": "L5427-1",
+   "avant": "LEGIARTI000022234940",
+   "depuis": "2016-01-01",
+   "livraison": "20261222-213619",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000048600544",
+   "article": "L5427-1",
+   "avant": "LEGIARTI000031685025",
+   "depuis": "2024-01-01",
+   "livraison": "20261222-213619",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000054468622",
+   "article": "L5427-1",
+   "avant": "LEGIARTI000048600544",
+   "depuis": "2028-01-01",
+   "livraison": "20261222-213619",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000024421384",
+   "article": "L5427-1",
+   "avant": "LEGIARTI000054468622",
+   "depuis": "2011-07-30",
+   "livraison": "20261222-213619",
+   "texte": "travail"
+  },
+  {
+   "apres": "LEGIARTI000024039694",
+   "article": "L5427-1",
+   "avant": "LEGIARTI000024421384",
+   "depuis": "2011-05-19",
+   "livraison": "20261222-213619",
+   "texte": "travail"
+  }
+ ],
+ "releve_le": "2026-12-26",
  "articles": {
   "D1221-23": {
    "debut": "2008-05-01",
@@ -218,6 +427,31 @@
     }
    ]
   },
+  "D1242-1": {
+   "debut": "2025-06-21",
+   "en_vigueur": true,
+   "id": "LEGIARTI000051768762",
+   "versions": [
+    {
+     "debut": "2009-11-27",
+     "fichier": "D1242-1-20091127.xml",
+     "fin": "2025-03-24",
+     "id": "LEGIARTI000021336319"
+    },
+    {
+     "debut": "2025-03-24",
+     "fichier": "D1242-1-20250324.xml",
+     "fin": "2025-06-21",
+     "id": "LEGIARTI000051366676"
+    },
+    {
+     "debut": "2025-06-21",
+     "fichier": "D1242-1-20250621.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000051768762"
+    }
+   ]
+  },
   "D3142-1-1": {
    "debut": "2020-10-10",
    "en_vigueur": true,
@@ -228,6 +462,64 @@
      "fichier": "D3142-1-1-20201010.xml",
      "fin": "2999-01-01",
      "id": "LEGIARTI000042411489"
+    }
+   ]
+  },
+  "D6222-26": {
+   "debut": "2019-01-01",
+   "en_vigueur": true,
+   "id": "LEGIARTI000038033238",
+   "versions": [
+    {
+     "debut": "2019-01-01",
+     "fichier": "D6222-26-20190101.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000038033238"
+    }
+   ]
+  },
+  "D6243-5": {
+   "debut": "2025-03-31",
+   "en_vigueur": true,
+   "id": "LEGIARTI000051400212",
+   "versions": [
+    {
+     "debut": "2019-01-01",
+     "fichier": "D6243-5-20190101.xml",
+     "fin": "2025-03-31",
+     "id": "LEGIARTI000038027062"
+    },
+    {
+     "debut": "2025-03-31",
+     "fichier": "D6243-5-20250331.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000051400212"
+    }
+   ]
+  },
+  "D6325-15": {
+   "debut": "2008-05-01",
+   "en_vigueur": true,
+   "id": "LEGIARTI000018522997",
+   "versions": [
+    {
+     "debut": "2008-05-01",
+     "fichier": "D6325-15-20080501.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000018522997"
+    }
+   ]
+  },
+  "D6325-18": {
+   "debut": "2008-05-01",
+   "en_vigueur": true,
+   "id": "LEGIARTI000018522991",
+   "versions": [
+    {
+     "debut": "2008-05-01",
+     "fichier": "D6325-18-20080501.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000018522991"
     }
    ]
   },
@@ -254,6 +546,19 @@
      "fichier": "D7121-28-20170101.xml",
      "fin": "2999-01-01",
      "id": "LEGIARTI000033516042"
+    }
+   ]
+  },
+  "D7121-37": {
+   "debut": "2008-05-01",
+   "en_vigueur": true,
+   "id": "LEGIARTI000018521837",
+   "versions": [
+    {
+     "debut": "2008-05-01",
+     "fichier": "D7121-37-20080501.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000018521837"
     }
    ]
   },
@@ -345,6 +650,19 @@
      "fichier": "L1221-10-20080501.xml",
      "fin": "2999-01-01",
      "id": "LEGIARTI000006900849"
+    }
+   ]
+  },
+  "L1221-11": {
+   "debut": "2008-05-01",
+   "en_vigueur": true,
+   "id": "LEGIARTI000006900850",
+   "versions": [
+    {
+     "debut": "2008-05-01",
+     "fichier": "L1221-11-20080501.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000006900850"
     }
    ]
   },
@@ -939,6 +1257,19 @@
     }
    ]
   },
+  "L1234-7": {
+   "debut": "2008-05-01",
+   "en_vigueur": true,
+   "id": "LEGIARTI000006901120",
+   "versions": [
+    {
+     "debut": "2008-05-01",
+     "fichier": "L1234-7-20080501.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000006901120"
+    }
+   ]
+  },
   "L1234-9": {
    "debut": "2017-09-24",
    "en_vigueur": true,
@@ -1315,6 +1646,32 @@
     }
    ]
   },
+  "L1245-1": {
+   "debut": "2017-12-22",
+   "en_vigueur": true,
+   "id": "LEGIARTI000036262152",
+   "versions": [
+    {
+     "debut": "2017-12-22",
+     "fichier": "L1245-1-20171222.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000036262152"
+    }
+   ]
+  },
+  "L2254-1": {
+   "debut": "2008-05-01",
+   "en_vigueur": true,
+   "id": "LEGIARTI000006901778",
+   "versions": [
+    {
+     "debut": "2008-05-01",
+     "fichier": "L2254-1-20080501.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000006901778"
+    }
+   ]
+  },
   "L2311-2": {
    "debut": "2018-01-01",
    "en_vigueur": true,
@@ -1396,6 +1753,19 @@
      "fichier": "L3121-1-20160810.xml",
      "fin": "2999-01-01",
      "id": "LEGIARTI000033020517"
+    }
+   ]
+  },
+  "L3121-16": {
+   "debut": "2016-08-10",
+   "en_vigueur": true,
+   "id": "LEGIARTI000033020444",
+   "versions": [
+    {
+     "debut": "2016-08-10",
+     "fichier": "L3121-16-20160810.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000033020444"
     }
    ]
   },
@@ -2107,6 +2477,19 @@
     }
    ]
   },
+  "L3141-7": {
+   "debut": "2016-08-10",
+   "en_vigueur": true,
+   "id": "LEGIARTI000033020801",
+   "versions": [
+    {
+     "debut": "2016-08-10",
+     "fichier": "L3141-7-20160810.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000033020801"
+    }
+   ]
+  },
   "L3141-9": {
    "debut": "2016-08-10",
    "en_vigueur": true,
@@ -2432,6 +2815,19 @@
     }
    ]
   },
+  "L3251-3": {
+   "debut": "2008-05-01",
+   "en_vigueur": true,
+   "id": "LEGIARTI000006902875",
+   "versions": [
+    {
+     "debut": "2008-05-01",
+     "fichier": "L3251-3-20080501.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000006902875"
+    }
+   ]
+  },
   "L3253-18": {
    "debut": "2008-05-01",
    "en_vigueur": true,
@@ -2523,6 +2919,19 @@
     }
    ]
   },
+  "L4625-2": {
+   "debut": "2022-03-31",
+   "en_vigueur": true,
+   "id": "LEGIARTI000043893865",
+   "versions": [
+    {
+     "debut": "2022-03-31",
+     "fichier": "L4625-2-20220331.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000043893865"
+    }
+   ]
+  },
   "L5422-14": {
    "debut": "2019-01-01",
    "en_vigueur": true,
@@ -2559,6 +2968,31 @@
      "fichier": "L5422-9-20190823.xml",
      "fin": "2999-01-01",
      "id": "LEGIARTI000038951969"
+    }
+   ]
+  },
+  "L5427-1": {
+   "debut": "2024-01-01",
+   "en_vigueur": true,
+   "id": "LEGIARTI000048600544",
+   "versions": [
+    {
+     "debut": "2011-05-19",
+     "fichier": "L5427-1-20110519.xml",
+     "fin": "2011-07-30",
+     "id": "LEGIARTI000024039694"
+    },
+    {
+     "debut": "2024-01-01",
+     "fichier": "L5427-1-20240101.xml",
+     "fin": "2028-01-01",
+     "id": "LEGIARTI000048600544"
+    },
+    {
+     "debut": "2028-01-01",
+     "fichier": "L5427-1-20280101.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000054468622"
     }
    ]
   },
@@ -2677,6 +3111,19 @@
     }
    ]
   },
+  "L6325-9": {
+   "debut": "2008-05-01",
+   "en_vigueur": true,
+   "id": "LEGIARTI000006904261",
+   "versions": [
+    {
+     "debut": "2008-05-01",
+     "fichier": "L6325-9-20080501.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000006904261"
+    }
+   ]
+  },
   "L6331-1": {
    "debut": "2022-01-01",
    "en_vigueur": true,
@@ -2742,6 +3189,32 @@
     }
    ]
   },
+  "L7121-3": {
+   "debut": "2023-01-01",
+   "en_vigueur": true,
+   "id": "LEGIARTI000044056630",
+   "versions": [
+    {
+     "debut": "2023-01-01",
+     "fichier": "L7121-3-20230101.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000044056630"
+    }
+   ]
+  },
+  "L7121-6": {
+   "debut": "2008-05-01",
+   "en_vigueur": true,
+   "id": "LEGIARTI000006904531",
+   "versions": [
+    {
+     "debut": "2008-05-01",
+     "fichier": "L7121-6-20080501.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000006904531"
+    }
+   ]
+  },
   "L7122-1": {
    "debut": "2008-05-01",
    "en_vigueur": true,
@@ -2791,6 +3264,19 @@
      "fichier": "L7122-23-20190101.xml",
      "fin": "2999-01-01",
      "id": "LEGIARTI000033812412"
+    }
+   ]
+  },
+  "L7122-24": {
+   "debut": "2023-03-11",
+   "en_vigueur": true,
+   "id": "LEGIARTI000047293361",
+   "versions": [
+    {
+     "debut": "2023-03-11",
+     "fichier": "L7122-24-20230311.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000047293361"
     }
    ]
   },
@@ -2856,6 +3342,32 @@
      "fichier": "R1221-1-20170901.xml",
      "fin": "2999-01-01",
      "id": "LEGIARTI000035492419"
+    }
+   ]
+  },
+  "R1221-2": {
+   "debut": "2020-01-01",
+   "en_vigueur": true,
+   "id": "LEGIARTI000039809034",
+   "versions": [
+    {
+     "debut": "2020-01-01",
+     "fichier": "R1221-2-20200101.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000039809034"
+    }
+   ]
+  },
+  "R1221-26": {
+   "debut": "2015-10-29",
+   "en_vigueur": true,
+   "id": "LEGIARTI000031392972",
+   "versions": [
+    {
+     "debut": "2015-10-29",
+     "fichier": "R1221-26-20151029.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000031392972"
     }
    ]
   },
@@ -3067,6 +3579,25 @@
     }
    ]
   },
+  "R3252-2": {
+   "debut": "2026-01-01",
+   "en_vigueur": true,
+   "id": "LEGIARTI000053193584",
+   "versions": [
+    {
+     "debut": "2025-01-01",
+     "fichier": "R3252-2-20250101.xml",
+     "fin": "2026-01-01",
+     "id": "LEGIARTI000050923216"
+    },
+    {
+     "debut": "2026-01-01",
+     "fichier": "R3252-2-20260101.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000053193584"
+    }
+   ]
+  },
   "R3261-1": {
    "debut": "2009-01-01",
    "en_vigueur": true,
@@ -3259,6 +3790,84 @@
      "fichier": "R3261-9-20090101.xml",
      "fin": "2999-01-01",
      "id": "LEGIARTI000020080251"
+    }
+   ]
+  },
+  "R4624-10": {
+   "debut": "2017-01-01",
+   "en_vigueur": true,
+   "id": "LEGIARTI000033769085",
+   "versions": [
+    {
+     "debut": "2017-01-01",
+     "fichier": "R4624-10-20170101.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000033769085"
+    }
+   ]
+  },
+  "R4624-15": {
+   "debut": "2017-01-01",
+   "en_vigueur": true,
+   "id": "LEGIARTI000033769066",
+   "versions": [
+    {
+     "debut": "2017-01-01",
+     "fichier": "R4624-15-20170101.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000033769066"
+    }
+   ]
+  },
+  "R7122-12": {
+   "debut": "2019-10-01",
+   "en_vigueur": true,
+   "id": "LEGIARTI000039159554",
+   "versions": [
+    {
+     "debut": "2019-10-01",
+     "fichier": "R7122-12-20191001.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000039159554"
+    }
+   ]
+  },
+  "R7122-13": {
+   "debut": "2019-10-01",
+   "en_vigueur": true,
+   "id": "LEGIARTI000039159740",
+   "versions": [
+    {
+     "debut": "2019-10-01",
+     "fichier": "R7122-13-20191001.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000039159740"
+    }
+   ]
+  },
+  "R7122-5": {
+   "debut": "2019-10-01",
+   "en_vigueur": true,
+   "id": "LEGIARTI000039159624",
+   "versions": [
+    {
+     "debut": "2019-10-01",
+     "fichier": "R7122-5-20191001.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000039159624"
+    }
+   ]
+  },
+  "R7122-6": {
+   "debut": "2019-10-01",
+   "en_vigueur": true,
+   "id": "LEGIARTI000039159616",
+   "versions": [
+    {
+     "debut": "2019-10-01",
+     "fichier": "R7122-6-20191001.xml",
+     "fin": "2999-01-01",
+     "id": "LEGIARTI000039159616"
     }
    ]
   }

@@ -506,6 +506,29 @@ forme! {
     }
 }
 
+impl Principe {
+    /// Ce qu'un mois de paies compte au plus : `plafond_smic` SMIC, au SMIC horaire `smic`, sur la duree legale (R323-4,
+    /// al. 5).
+    pub fn plafond_du_mois(&self, smic: MontantUnitaire) -> Montant {
+        ((self.heures_du_mois * smic) * self.plafond_smic).au_centime()
+    }
+}
+
+/// UNE INDEMNITE BRUTE, nette de la CSG et de la CRDS des revenus de remplacement (L136-8, II, 1°, b ; ordonnance n° 96-50,
+/// art. 19).
+pub fn net_de_csg_crds(brute: MontantUnitaire, csg: Taux, crds: Taux) -> MontantUnitaire {
+    (brute - brute.fois_taux(csg + crds)).au_centime()
+}
+
+forme! {
+    /// Le taux forfaitaire qui rend un salaire net (R331-5, al. 2 ; arrete du 28 mars 2013) : le gain journalier net d'un
+    /// accident du travail et le gain journalier d'une maternite le lisent.
+    pub struct TauxForfaitaire {
+        #[serde(deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::deserialize")]
+        pub taux: Taux,
+    }
+}
+
 forme! {
     /// Le montant de principe d'un accident du travail (R433-1 a R433-4).
     pub struct PrincipeAccident {
@@ -519,8 +542,7 @@ forme! {
         #[serde(deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::deserialize")]
         pub plafond_pass: Taux,
         pub plafond_depuis: Jour,
-        #[serde(deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::deserialize")]
-        pub taux_forfaitaire: Taux,
+        pub taux_forfaitaire: TauxForfaitaire,
         #[serde(deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::deserialize")]
         pub csg: Taux,
         #[serde(deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::deserialize")]

@@ -1307,7 +1307,7 @@ fn taux_de_la_periode(lu: &Arc<LuDeLaCompagnie>, aujourdhui: Jour, mois: Mois) -
     let fin = mois.dernier_jour();
     let Some(mut connus) = taux_du_socle(mois)? else { return Ok(None) };
     let ctx = Contexte::de(lu.clone(), aujourdhui, fin);
-    if let Some(Some(pile)) = de_cote(ctx.entreprise_lue(&fin).and_then(|e| de_cote(ctx.bareme_lu(&fin, &e))))? {
+    if let Some(Some(pile)) = de_cote(ctx.entreprise_lue(&fin).and_then(|e| Ok(de_cote(ctx.bareme_lu(&fin, &e))?)))? {
         connus.ajouter(&pile);
     }
     Ok(Some(connus))

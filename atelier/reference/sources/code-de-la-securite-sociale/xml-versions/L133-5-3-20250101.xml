@@ -1,0 +1,382 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ARTICLE>
+<META>
+<META_COMMUN>
+<ID>LEGIARTI000048701156</ID>
+<ANCIEN_ID/>
+<ORIGINE>LEGI</ORIGINE>
+<URL>article/LEGI/ARTI/00/00/48/70/11/LEGIARTI000048701156.xml</URL>
+<NATURE>Article</NATURE>
+</META_COMMUN>
+<META_SPEC>
+<META_ARTICLE>
+
+<NUM>L133-5-3</NUM>
+
+<ETAT>MODIFIE</ETAT>
+
+<DATE_DEBUT>2025-01-01</DATE_DEBUT>
+<DATE_FIN>2025-02-28</DATE_FIN>
+
+
+
+<TYPE>AUTONOME</TYPE>
+</META_ARTICLE>
+</META_SPEC>
+</META>
+<CONTEXTE>
+<TEXTE autorite="" cid="LEGITEXT000006073189" date_publi="2999-01-01" date_signature="2999-01-01" ministere="" nature="CODE" nor="" num="" num_parution_jo="">
+<TITRE_TXT c_titre_court="Code de la sécurité sociale." debut="1958-10-16" fin="2999-01-01" id_txt="LEGITEXT000006073189">Code de la sécurité sociale</TITRE_TXT>
+<TM>
+<TITRE_TM debut="1985-12-21" fin="2999-01-01" id="LEGISCTA000006106050">Partie législative</TITRE_TM>
+<TM>
+<TITRE_TM debut="1985-12-21" fin="2999-01-01" id="LEGISCTA000006126885">Livre I : Généralités - Dispositions communes à tout ou partie des régimes de base</TITRE_TM>
+<TM>
+<TITRE_TM debut="1985-12-21" fin="2999-01-01" id="LEGISCTA000006141602">Titre III : Dispositions communes relatives au financement</TITRE_TM>
+<TM>
+<TITRE_TM debut="2001-12-26" fin="2013-01-01" id="LEGISCTA000006156013">Chapitre 3 bis : Modernisation et simplification du recouvrement des cotisations de sécurité sociale</TITRE_TM>
+<TITRE_TM debut="2013-01-01" fin="2999-01-01" id="LEGISCTA000025559998">Chapitre 3 bis : Modernisation et simplification des déclarations sociales ainsi que du recouvrement des cotisations et contributions sociales</TITRE_TM>
+<TM>
+<TITRE_TM debut="2004-01-01" fin="2015-07-01" id="LEGISCTA000006172475">Section 1 : Modernisation et simplification des formalités au regard des entreprises</TITRE_TM>
+<TITRE_TM debut="2015-07-01" fin="2021-01-01" id="LEGISCTA000030751702">Section 1 : Modernisation et simplification des formalités au regard des employeurs</TITRE_TM>
+<TITRE_TM debut="2021-01-01" fin="2999-01-01" id="LEGISCTA000042684124">Section 1 : Modernisation et simplification des formalités</TITRE_TM>
+<TM>
+<TITRE_TM debut="2015-07-01" fin="2999-01-01" id="LEGISCTA000030748321">Sous-section 1 : Dispositions générales</TITRE_TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TEXTE>
+</CONTEXTE>
+
+<VERSIONS>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2004-01-01" etat="MODIFIE" fin="2008-05-01" id="LEGIARTI000006741079" num="L133-5-3" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2008-05-01" etat="MODIFIE" fin="2008-05-01" id="LEGIARTI000006741080" num="L133-5-3" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2008-05-01" etat="MODIFIE" fin="2009-04-01" id="LEGIARTI000019290029" num="L133-5-3" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2013-01-01" etat="MODIFIE" fin="2015-01-01" id="LEGIARTI000025560000" num="L133-5-3" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2015-01-01" etat="MODIFIE" fin="2015-07-01" id="LEGIARTI000028716420" num="L133-5-3" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2015-07-01" etat="MODIFIE" fin="2016-01-01" id="LEGIARTI000030752630" num="L133-5-3" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE_MORT_NE">
+<LIEN_ART debut="2016-01-01" etat="MODIFIE_MORT_NE" fin="2014-12-25" id="LEGIARTI000026944605" num="L133-5-3" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE_MORT_NE">
+<LIEN_ART debut="2016-01-01" etat="MODIFIE_MORT_NE" fin="2015-06-19" id="LEGIARTI000029962185" num="L133-5-3" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2016-01-01" etat="MODIFIE" fin="2017-10-01" id="LEGIARTI000030752585" num="L133-5-3" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2017-10-01" etat="MODIFIE" fin="2018-01-01" id="LEGIARTI000035641751" num="L133-5-3" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2018-01-01" etat="MODIFIE" fin="2018-09-07" id="LEGIARTI000033812400" num="L133-5-3" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2018-09-07" etat="MODIFIE" fin="2019-01-01" id="LEGIARTI000037388739" num="L133-5-3" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2019-01-01" etat="MODIFIE" fin="2020-01-01" id="LEGIARTI000037951487" num="L133-5-3" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2020-01-01" etat="MODIFIE" fin="2020-01-01" id="LEGIARTI000038093774" num="L133-5-3" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2020-01-01" etat="MODIFIE" fin="2023-01-01" id="LEGIARTI000041395204" num="L133-5-3" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2023-01-01" etat="MODIFIE" fin="2024-01-01" id="LEGIARTI000046804924" num="L133-5-3" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2024-01-01" etat="MODIFIE" fin="2025-01-01" id="LEGIARTI000049399908" num="L133-5-3" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE_MORT_NE">
+<LIEN_ART debut="2024-01-01" etat="MODIFIE_MORT_NE" fin="2022-12-25" id="LEGIARTI000044981661" num="L133-5-3" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE_MORT_NE">
+<LIEN_ART debut="2024-01-01" etat="MODIFIE_MORT_NE" fin="2023-12-28" id="LEGIARTI000046816116" num="L133-5-3" origine="LEGI"/>
+</VERSION>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2025-01-01" etat="MODIFIE" fin="2025-02-28" id="LEGIARTI000048701156" num="L133-5-3" origine="LEGI"/>
+</VERSION>
+<VERSION etat="VIGUEUR">
+<LIEN_ART debut="2025-02-28" etat="VIGUEUR" fin="2999-01-01" id="LEGIARTI000051287164" num="L133-5-3" origine="LEGI"/>
+</VERSION>
+</VERSIONS>
+<NOTA>
+<CONTENU>
+<p>Conformément au 2° du X de l'article 13 de la loi n° 2023-1250 du 26 décembre 2023, ces dispositions entrent en vigueur le 1er janvier 2025.</p>
+</CONTENU>
+</NOTA>
+<BLOC_TEXTUEL>
+<CONTENU>
+<p>I.-Tout employeur de personnel salarié ou assimilé adresse à celui des organismes mentionnés aux articles L. 213-1 et L. 752-1 du présent code et à l'article L. 723-3 du code rural et de la pêche maritime dont il relève, une déclaration sociale nominative établissant pour chacun des salariés ou assimilés le lieu d'activité et les caractéristiques de l'emploi et du contrat de travail, les montants des rémunérations, des cotisations et contributions sociales et la durée de travail retenus ou établis pour la paie de chaque mois, les dates de début et de fin de contrat, de suspension et de reprise du contrat de travail intervenant au cours de ce mois. Les personnes soumises à l'obligation mentionnée au présent alinéa sont tenues, le cas échéant, de procéder à une régularisation au titre des données inexactes ou incomplètes transmises au cours des mois précédents. Cette déclaration est effectuée par voie électronique selon des modalités fixées chaque année par arrêté du ministre chargé de la sécurité sociale. </p>
+<p>Les données de cette déclaration servent au recouvrement des cotisations, des contributions sociales et de certaines impositions, à la vérification de leur montant, à l'ouverture et au calcul des droits des salariés en matière d'assurances sociales, de formation et de prévention des effets de l'exposition à certains facteurs de risques professionnels, à la détermination du taux de certaines cotisations, au versement de certains revenus de remplacement ainsi qu'à l'accomplissement par les administrations et organismes destinataires de leurs missions. </p>
+<p>II.-La transmission de la déclaration sociale nominative permet aux employeurs d'accomplir les formalités déclaratives suivantes : </p>
+<p>1° Les déclarations leur incombant auprès des organismes de sécurité sociale pour la détermination des droits aux prestations de sécurité sociale de leurs salariés ; </p>
+<p>2° Les déclarations prévues aux articles 87 et 87-0 A du code général des impôts ; </p>
+<p>3° Toute autre déclaration portant sur les mêmes données que celles transmises au titre des déclarations mentionnées aux 1° et 2°, lorsque la déclaration sociale nominative permet de s'y substituer ; </p>
+<p>4° La déclaration prévue au 3 bis de l'article L. 262 du livre des procédures fiscales. </p>
+<p>II bis.-Tout organisme qui verse, à un titre autre qu'employeur, des sommes imposables ou soumises à cotisations ou contributions sociales ou qui verse des prestations sociales figurant sur une liste fixée par arrêté des ministres chargés de la sécurité sociale et du budget adresse mensuellement aux organismes mentionnés aux articles L. 213-1 ou, s'il en relève, L. 752-1 du présent code ainsi qu'aux organismes mentionnés aux articles L. 922-1 et L. 922-4 et à l'administration fiscale une déclaration sociale nominative comportant, pour chacune des personnes attributaires de ces sommes et prestations et après information de ces personnes, les informations relatives à ces versements. Cette déclaration est effectuée par voie électronique, selon des modalités fixées chaque année par arrêté des ministres chargés de la sécurité sociale et du budget. </p>
+<p>Les données de cette déclaration servent uniquement au recouvrement des cotisations sociales, des contributions sociales et de certaines impositions, à la vérification de leur montant, à l'ouverture et au calcul des droits des assurés en matière de prestations sociales ainsi qu'à l'accomplissement, par les administrations et organismes destinataires, de leurs missions. </p>
+<p>La transmission de cette déclaration permet d'accomplir les formalités déclaratives prévues à l'article 87-0 A du code général des impôts. </p>
+<p>Les données issues de cette déclaration sont conservées pendant la durée nécessaire à l'ouverture et au calcul des prestations, dont la liste est fixée par décret, et pour la gestion desquelles ces données sont utilisées. </p>
+<p>Les employeurs qui versent des sommes ou prestations mentionnées au premier alinéa du présent II bis uniquement à leurs salariés ou assimilés ou à leurs anciens salariés ou assimilés déclarent ces versements au moyen de la déclaration mentionnée au I. </p>
+<p>II ter.-Les organismes et administrations auxquels sont destinées les données déclarées mettent à disposition des personnes tenues aux obligations mentionnées aux I et II bis en vue d'en faciliter les démarches, les informations dont les catégories sont définies par arrêté des ministres chargés de la sécurité sociale et du budget, leur permettant de renseigner leurs déclarations sociales et de s'assurer de la conformité de leur situation à la législation sociale au moyen d'un dispositif unifié. </p>
+<p>III.-Les modalités d'application du présent article, la liste des déclarations et formalités auxquelles elle se substitue ainsi que le délai à l'issue duquel l'employeur ayant rempli la déclaration sociale nominative est réputé avoir accompli ces déclarations ou ces formalités sont précisés par décret en Conseil d'Etat. </p>
+<p>Ce décret détermine les modalités particulières selon lesquelles sont remplies les obligations prévues aux I et II bis au titre des rémunérations dues à l'occasion des périodes de congés des salariés relevant des caisses mentionnées à l'article L. 3141-32 du code du travail. Il prévoit, le cas échéant, les modalités des échanges d'informations entre ces caisses et les employeurs de ces salariés permettant la transmission, par une déclaration unique, de l'ensemble des données dont la déclaration est obligatoire en application du présent article.</p>
+</CONTENU>
+</BLOC_TEXTUEL>
+<LIENS>
+<LIEN cidtexte="JORFTEXT000000796475" datesignatexte="2003-12-18" id="LEGIARTI000006660025" naturetexte="ORDONNANCE" nortexte="SOCX0300183R" num="5" numtexte="2003-1213" sens="cible" typelien="CITATION">Ordonnance n° 2003-1213 du 18 décembre 2003 - art. 5 (VT)</LIEN>
+<LIEN cidtexte="JORFTEXT000000612529" datesignatexte="2004-02-09" id="LEGIARTI000006228497" naturetexte="DECRET" nortexte="SOCS0420417D" num="2" numtexte="2004-121" sens="cible" typelien="CITATION">Décret n°2004-121 du 9 février 2004 - art. 2 (Ab)</LIEN>
+<LIEN cidtexte="JORFTEXT000000806174" datesignatexte="2005-03-24" id="LEGIARTI000044920140" naturetexte="DECRET" nortexte="SANS0520633D" num="11" numtexte="2005-278" sens="cible" typelien="CITATION">Décret n°2005-278 du 24 mars 2005 - art. 11 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000000806174" datesignatexte="2005-03-24" id="LEGIARTI000044920219" naturetexte="DECRET" nortexte="SANS0520633D" num="7" numtexte="2005-278" sens="cible" typelien="CITATION">Décret n°2005-278 du 24 mars 2005 - art. 7 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000000806174" datesignatexte="2005-03-24" id="LEGIARTI000044920209" naturetexte="DECRET" nortexte="SANS0520633D" num="8" numtexte="2005-278" sens="cible" typelien="CITATION">Décret n°2005-278 du 24 mars 2005 - art. 8 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000000813109" datesignatexte="2005-08-10" id="LEGIARTI000006243972" naturetexte="DECRET" nortexte="SANS0522876D" num="2" numtexte="2005-983" sens="cible" typelien="CITATION">Décret n°2005-983 du 10 août 2005 - art. 2 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000000815969" datesignatexte="2005-12-26" id="LEGIARTI000052292912" naturetexte="DECRET" nortexte="SANS0524636D" num="12" numtexte="2005-1637" sens="cible" typelien="CITATION">Décret n°2005-1637 du 26 décembre 2005 - art. 12 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000000467954" datesignatexte="2007-06-28" id="LEGIARTI000052041214" naturetexte="DECRET" nortexte="BCFB0755397D" num="17" numtexte="2007-1056" sens="cible" typelien="CITATION">Décret n°2007-1056 du 28 juin 2007 - art. 17 (V)</LIEN>
+
+<LIEN cidtexte="JORFTEXT000020446437" datesignatexte="2009-03-27" id="LEGIARTI000020451594" naturetexte="DECRET" nortexte="BCFS0829475D" num="5" numtexte="2009-342" sens="cible" typelien="CITATION">Décret n°2009-342 du 27 mars 2009 - art. 5 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000025553296" datesignatexte="2012-03-22" id="LEGIARTI000025555096" naturetexte="LOI" nortexte="EFIX1127393L" num="51" numtexte="2012-387" sens="cible" typelien="CITATION">LOI n°2012-387
+ du 22 mars 2012 - art. 51 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000027247328" datesignatexte="2013-03-28" id="LEGITEXT000027248796" naturetexte="DECRET" nortexte="BUDS1240161D" num="" numtexte="2013-266" sens="cible" typelien="CITATION">Décret n°2013-266
+ du 28 mars 2013 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000027247328" datesignatexte="2013-03-28" id="LEGIARTI000033476732" naturetexte="DECRET" nortexte="BUDS1240161D" num="2" numtexte="2013-266" sens="cible" typelien="CITATION">Décret n°2013-266
+ du 28 mars 2013 - art. 2 (Ab)</LIEN>
+<LIEN cidtexte="JORFTEXT000027247328" datesignatexte="2013-03-28" id="LEGIARTI000033476702" naturetexte="DECRET" nortexte="BUDS1240161D" num="6" numtexte="2013-266" sens="cible" typelien="CITATION">Décret n°2013-266
+ du 28 mars 2013 - art. 6 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000027247328" datesignatexte="2013-03-28" id="LEGIARTI000029776107" naturetexte="DECRET" nortexte="BUDS1240161D" num="7" numtexte="2013-266" sens="cible" typelien="CITATION">Décret n°2013-266
+ du 28 mars 2013 - art. 7 (M)</LIEN>
+<LIEN cidtexte="JORFTEXT000028372809" datesignatexte="2013-12-23" id="LEGIARTI000028375898" naturetexte="LOI" nortexte="EFIX1324269L" num="27" numtexte="2013-1203" sens="cible" typelien="CITATION">LOI n° 2013-1203 du 23 décembre 2013 - art. 27 (V)</LIEN>
+
+
+<LIEN cidtexte="JORFTEXT000029499622" datesignatexte="2014-09-24" id="LEGIARTI000029501617" naturetexte="DECRET" nortexte="FCPS1417642D" num="1" numtexte="2014-1082" sens="cible" typelien="CITATION">DÉCRET n°2014-1082 du 24 septembre 2014 - art. 1 (V)</LIEN>
+
+<LIEN cidtexte="JORFTEXT000029920950" datesignatexte="2014-12-11" id="LEGIARTI000029922900" naturetexte="ARRETE" nortexte="FCPS1419340A" num="1" numtexte="" sens="cible" typelien="CITATION">ARRÊTÉ du 11 décembre 2014 - art. 1 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000030746907" datesignatexte="2015-06-18" id="LEGIARTI000037313292" naturetexte="ORDONNANCE" nortexte="AFSS1510195R" num="13" numtexte="2015-682" sens="cible" typelien="CITATION">ORDONNANCE n° 2015-682 du 18 juin 2015 - art. 13 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000031663208" datesignatexte="2015-12-21" id="LEGIARTI000031666182" naturetexte="LOI" nortexte="FCPX1523191L" num="22" numtexte="2015-1702" sens="cible" typelien="CITATION">LOI n°2015-1702 du 21 décembre 2015 - art. 22 (V)</LIEN>
+
+
+<LIEN cidtexte="JORFTEXT000032542850" datesignatexte="2016-05-18" id="LEGIARTI000032583439" naturetexte="DECRET" nortexte="FCPS1608295D" num="1" numtexte="2016-611" sens="cible" typelien="CITATION">Décret n°2016-611 du 18 mai 2016 - art. 1 (V)</LIEN>
+
+
+<LIEN cidtexte="JORFTEXT000033026211" datesignatexte="2016-08-11" id="LEGIARTI000036551473" naturetexte="DECRET" nortexte="AFSS1614294D" num="3" numtexte="2016-1102" sens="cible" typelien="CITATION">Décret n°2016-1102 du 11 août 2016 - art. 3 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000033234434" datesignatexte="2016-10-12" id="LEGITEXT000033235373" naturetexte="DECRET" nortexte="ECFE1621563D" num="" numtexte="2016-1361" sens="cible" typelien="CITATION">Décret n°2016-1361 du 12 octobre 2016 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000033234434" datesignatexte="2016-10-12" id="LEGIARTI000033235387" naturetexte="DECRET" nortexte="ECFE1621563D" num="1" numtexte="2016-1361" sens="cible" typelien="CITATION">Décret n°2016-1361 du 12 octobre 2016 - art. 1</LIEN>
+<LIEN cidtexte="JORFTEXT000033451485" datesignatexte="2016-11-21" id="LEGIARTI000033464521" naturetexte="DECRET" nortexte="ECFS1621474D" num="4" numtexte="2016-1567" sens="cible" typelien="CITATION">Décret n°2016-1567 du 21 novembre 2016 - art. 4</LIEN>
+<LIEN cidtexte="JORFTEXT000033451485" datesignatexte="2016-11-21" id="LEGIARTI000033464523" naturetexte="DECRET" nortexte="ECFS1621474D" num="5" numtexte="2016-1567" sens="cible" typelien="CITATION">Décret n°2016-1567 du 21 novembre 2016 - art. 5</LIEN>
+<LIEN cidtexte="JORFTEXT000033451485" datesignatexte="2016-11-21" id="LEGIARTI000038681725" naturetexte="DECRET" nortexte="ECFS1621474D" num="8" numtexte="2016-1567" sens="cible" typelien="CITATION">Décret n°2016-1567 du 21 novembre 2016 - art. 8 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000033560895" datesignatexte="2016-11-30" id="LEGIARTI000033582850" naturetexte="ARRETE" nortexte="ECFS1631117A" num="1" numtexte="" sens="cible" typelien="CITATION">Arrêté du 30 novembre 2016 - art. 1 (Ab)</LIEN>
+<LIEN cidtexte="JORFTEXT000033625228" datesignatexte="2016-12-16" id="LEGIARTI000038589805" naturetexte="DECRET" nortexte="MCCB1633063D" num="1" numtexte="2016-1766" sens="cible" typelien="CITATION">Décret n°2016-1766 du 16 décembre 2016 - art. 1 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000034228208" datesignatexte="2017-03-20" id="LEGIARTI000055325260" naturetexte="DECRET" nortexte="AFSS1701589D" num="2" numtexte="2017-351" sens="cible" typelien="CITATION">Décret n°2017-351 du 20 mars 2017 - art. 2 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000034602367" datesignatexte="2017-05-05" id="LEGIARTI000034800287" naturetexte="DECRET" nortexte="ECFS1608656D" num="1" numtexte="2017-804" sens="cible" typelien="CITATION">Décret n°2017-804 du 5 mai 2017 - art. 1 (Ab)</LIEN>
+
+
+<LIEN cidtexte="JORFTEXT000034633192" datesignatexte="2017-05-09" id="LEGIARTI000036174598" naturetexte="DECRET" nortexte="ECFE1703975D" num="6" numtexte="2017-866" sens="cible" typelien="CITATION">Décret n°2017-866 du 9 mai 2017 - art. 6 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000034679199" datesignatexte="2017-05-10" id="LEGIARTI000053297276" naturetexte="DECRET" nortexte="MCCB1712314D" num="1" numtexte="2017-1046" sens="cible" typelien="CITATION">Décret n°2017-1046 du 10 mai 2017 - art. 1 (V)</LIEN>
+
+
+
+
+
+
+<LIEN cidtexte="JORFTEXT000037662531" datesignatexte="2018-11-28" id="LEGIARTI000038151845" naturetexte="DECRET" nortexte="CPAF1822654D" num="1" numtexte="2018-1048" sens="cible" typelien="CITATION">Décret n°2018-1048 du 28 novembre 2018 - art. 1 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000037884382" datesignatexte="2018-12-28" id="LEGIARTI000038000766" naturetexte="DECRET" nortexte="MTRD1834726D" num="1" numtexte="2018-1348" sens="cible" typelien="CITATION">Décret n°2018-1348 du 28 décembre 2018 - art. 1</LIEN>
+<LIEN cidtexte="JORFTEXT000037884677" datesignatexte="2018-12-28" id="LEGIARTI000038003869" naturetexte="DECRET" nortexte="CPAS1835120D" num="1" numtexte="2018-1357" sens="cible" typelien="CITATION">Décret n°2018-1357 du 28 décembre 2018 - art. 1</LIEN>
+<LIEN cidtexte="JORFTEXT000038396526" datesignatexte="2019-04-19" id="LEGIARTI000055230275" naturetexte="DECRET" nortexte="JUSC1835107D" num="2" numtexte="2019-341" sens="cible" typelien="CITATION">Décret n°2019-341 du 19 avril 2019 - art. 2 (V)</LIEN>
+
+<LIEN cidtexte="JORFTEXT000038821565" datesignatexte="2019-03-07" id="LEGIARTI000038823503" naturetexte="ARRETE" nortexte="SSAS1907112A" num="1" numtexte="" sens="cible" typelien="CITATION">Arrêté du 7 mars 2019 - art. 1 (Ab)</LIEN>
+<LIEN cidtexte="JORFTEXT000038829574" datesignatexte="2019-07-26" id="LEGIARTI000043314897" naturetexte="DECRET" nortexte="MTRD1919111D" num="12" numtexte="2019-797" sens="cible" typelien="CITATION">Décret n°2019-797 du 26 juillet 2019 - art. 12 (M)</LIEN>
+
+<LIEN cidtexte="JORFTEXT000038829574" datesignatexte="2019-07-26" id="LEGIARTI000038869254" naturetexte="DECRET" nortexte="MTRD1919111D" num="32" numtexte="2019-797" sens="cible" typelien="CITATION">Décret n°2019-797 du 26 juillet 2019 - art. 32 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000038829574" datesignatexte="2019-07-26" id="LEGIARTI000049820156" naturetexte="DECRET" nortexte="MTRD1919111D" num="40" numtexte="2019-797" sens="cible" typelien="CITATION">Décret n°2019-797 du 26 juillet 2019 - art. 40 (VD)</LIEN>
+<LIEN cidtexte="JORFTEXT000038829574" datesignatexte="2019-07-26" id="LEGIARTI000043314442" naturetexte="DECRET" nortexte="MTRD1919111D" num="50-12" numtexte="2019-797" sens="cible" typelien="CITATION">Décret n°2019-797 du 26 juillet 2019 - art. 50-12 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000038829574" datesignatexte="2019-07-26" id="LEGIARTI000050063874" naturetexte="DECRET" nortexte="MTRD1919111D" num="50-5" numtexte="2019-797" sens="cible" typelien="CITATION">Décret n°2019-797 du 26 juillet 2019 - art. 50-5 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000038829574" datesignatexte="2019-07-26" id="LEGIARTI000043314475" naturetexte="DECRET" nortexte="MTRD1919111D" num="50-8" numtexte="2019-797" sens="cible" typelien="CITATION">Décret n°2019-797 du 26 juillet 2019 - art. 50-8 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000039117490" datesignatexte="2019-09-18" id="LEGIARTI000050994115" naturetexte="DECRET" nortexte="SSAS1919744D" num="1" numtexte="2019-969" sens="cible" typelien="CITATION">Décret n°2019-969 du 18 septembre 2019 - art. 1 (Ab)</LIEN>
+<LIEN cidtexte="JORFTEXT000039117490" datesignatexte="2019-09-18" id="LEGIARTI000050994160" naturetexte="DECRET" nortexte="SSAS1919744D" num="2" numtexte="2019-969" sens="cible" typelien="CITATION">Décret n°2019-969 du 18 septembre 2019 - art. 2 (Ab)</LIEN>
+<LIEN cidtexte="JORFTEXT000039446772" datesignatexte="2019-11-27" id="LEGIARTI000039448275" naturetexte="ARRETE" nortexte="MTRD1932518A" num="3" numtexte="" sens="cible" typelien="CITATION">Arrêté du 27 novembre 2019 - art. 3 (VD)</LIEN>
+<LIEN cidtexte="JORFTEXT000039701752" datesignatexte="2019-12-30" id="LEGIARTI000041405081" naturetexte="DECRET" nortexte="LOGL1920187D" num="13" numtexte="2019-1574" sens="cible" typelien="CITATION">Décret n°2019-1574 du 30 décembre 2019 - art. 13</LIEN>
+<LIEN cidtexte="JORFTEXT000039701752" datesignatexte="2019-12-30" id="LEGIARTI000041405059" naturetexte="DECRET" nortexte="LOGL1920187D" num="2" numtexte="2019-1574" sens="cible" typelien="CITATION">Décret n°2019-1574 du 30 décembre 2019 - art. 2</LIEN>
+<LIEN cidtexte="JORFTEXT000039701752" datesignatexte="2019-12-30" id="LEGIARTI000043616183" naturetexte="DECRET" nortexte="LOGL1920187D" num="26" numtexte="2019-1574" sens="cible" typelien="CITATION">Décret n°2019-1574 du 30 décembre 2019 - art. 26 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000042500274" datesignatexte="2020-11-05" id="LEGIARTI000042500865" naturetexte="DECRET" nortexte="MTRD1931264D" num="3" numtexte="2020-1350" sens="cible" typelien="CITATION">Décret n°2020-1350 du 5 novembre 2020 - art. 3 (VD)</LIEN>
+<LIEN cidtexte="JORFTEXT000043189527" datesignatexte="2021-02-26" id="LEGIARTI000043193775" naturetexte="DECRET" nortexte="MTRD2105935D" num="3" numtexte="2021-224" sens="cible" typelien="CITATION">Décret n°2021-224 du 26 février 2021 - art. 3 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000043306112" datesignatexte="2021-03-30" id="LEGIARTI000043307135" naturetexte="DECRET" nortexte="MTRD2104653D" num="2" numtexte="2021-346" sens="cible" typelien="CITATION">Décret n°2021-346 du 30 mars 2021 - art. 2</LIEN>
+<LIEN cidtexte="JORFTEXT000043623639" datesignatexte="2021-06-08" id="LEGIARTI000043624963" naturetexte="DECRET" nortexte="MTRD2114716D" num="2" numtexte="2021-730" sens="cible" typelien="CITATION">Décret n°2021-730 du 8 juin 2021 - art. 2</LIEN>
+<LIEN cidtexte="JORFTEXT000043715401" datesignatexte="2021-06-28" id="LEGIARTI000043726430" naturetexte="ARRETE" nortexte="MTRD2119600A" num="2" numtexte="" sens="cible" typelien="CITATION">Arrêté du 28 juin 2021 - art. 2 (V)</LIEN>
+
+<LIEN cidtexte="JORFTEXT000044271668" datesignatexte="2021-10-29" id="LEGIARTI000044813381" naturetexte="DECRET" nortexte="MTRD2132021D" num="2" numtexte="2021-1404" sens="cible" typelien="CITATION">Décret n°2021-1404 du 29 octobre 2021 - art. 2 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000044289729" datesignatexte="2021-11-04" id="LEGIARTI000044290519" naturetexte="DECRET" nortexte="SSAS2102432D" num="1" numtexte="2021-1436" sens="cible" typelien="CITATION">Décret n°2021-1436 du 4 novembre 2021 - art. 1</LIEN>
+<LIEN cidtexte="JORFTEXT000044471405" datesignatexte="2021-12-11" id="LEGIARTI000044481397" naturetexte="DECRET" nortexte="ECOS2136781D" num="2" numtexte="2021-1623" sens="cible" typelien="CITATION">Décret n°2021-1623 du 11 décembre 2021 - art. 2 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000044525582" datesignatexte="2021-12-20" id="LEGIARTI000048241363" naturetexte="DECRET" nortexte="MERT2137687D" num="2" numtexte="2021-1713" sens="cible" typelien="CITATION">Décret n°2021-1713 du 20 décembre 2021 - art. 2 (VD)</LIEN>
+<LIEN cidtexte="JORFTEXT000044525582" datesignatexte="2021-12-20" id="LEGIARTI000048240789" naturetexte="DECRET" nortexte="MERT2137687D" num="4 bis" numtexte="2021-1713" sens="cible" typelien="CITATION">Décret n°2021-1713 du 20 décembre 2021 - art. 4 bis (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000044614287" datesignatexte="2021-12-29" id="LEGIARTI000044852875" naturetexte="DECRET" nortexte="MTRS2131704D" num="2" numtexte="2021-1877" sens="cible" typelien="CITATION">Décret n°2021-1877 du 29 décembre 2021 - art. 2</LIEN>
+<LIEN cidtexte="JORFTEXT000044637640" datesignatexte="2021-12-30" id="LEGIARTI000046873048" naturetexte="LOI" nortexte="ECOX2126830L" num="130" numtexte="2021-1900" sens="source" typelien="MODIFICATION">LOI n°2021-1900 du 30 décembre 2021 - art. 130 (M)</LIEN>
+<LIEN cidtexte="JORFTEXT000044637640" datesignatexte="2021-12-30" id="LEGIARTI000051216858" naturetexte="LOI" nortexte="ECOX2126830L" num="130" numtexte="2021-1900" sens="cible" typelien="MODIFIE">LOI n°2021-1900 du 30 décembre 2021 - art. 130 (VD)</LIEN>
+<LIEN cidtexte="JORFTEXT000044947248" datesignatexte="2022-01-12" id="LEGIARTI000044963808" naturetexte="DECRET" nortexte="SSAS2129766D" num="1" numtexte="2022-26" sens="cible" typelien="CITATION">Décret n°2022-26 du 12 janvier 2022 - art. 1 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000045198014" datesignatexte="2022-02-09" id="LEGIARTI000045201753" naturetexte="ARRETE" nortexte="SSAS2201705A" num="1" numtexte="" sens="cible" typelien="CITATION">Arrêté du 9 février 2022 - art. 1 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000045932065" datesignatexte="2022-06-17" id="LEGIARTI000045936841" naturetexte="DECRET" nortexte="TFPF2209462D" num="1" numtexte="2022-905" sens="cible" typelien="CITATION">Décret n°2022-905 du 17 juin 2022 - art. 1 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000045932065" datesignatexte="2022-06-17" id="LEGIARTI000045936851" naturetexte="DECRET" nortexte="TFPF2209462D" num="2" numtexte="2022-905" sens="cible" typelien="CITATION">Décret n°2022-905 du 17 juin 2022 - art. 2 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000045932065" datesignatexte="2022-06-17" id="LEGIARTI000045936845" naturetexte="DECRET" nortexte="TFPF2209462D" num="3" numtexte="2022-905" sens="cible" typelien="CITATION">Décret n°2022-905 du 17 juin 2022 - art. 3 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000046349842" datesignatexte="2022-09-23" id="LEGIARTI000046352493" naturetexte="ARRETE" nortexte="SPRD2224503A" num="11" numtexte="" sens="cible" typelien="CITATION">Arrêté du 23 septembre 2022 - art. 11 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000046431088" datesignatexte="2022-09-21" id="LEGIARTI000046434024" naturetexte="ARRETE" nortexte="MTRZ2227003A" num="3" numtexte="" sens="cible" typelien="CITATION">Arrêté du 21 septembre 2022 - art. 3 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000046791754" datesignatexte="2022-12-23" id="LEGIARTI000046796149" naturetexte="LOI" nortexte="ECOX2225094L" num="6" numtexte="2022-1616" sens="source" typelien="MODIFICATION">LOI n°2022-1616 du 23 décembre 2022 - art. 6 (M)</LIEN>
+<LIEN cidtexte="JORFTEXT000046837282" datesignatexte="2022-12-29" id="LEGIARTI000051239932" naturetexte="DECRET" nortexte="MTRD2237190D" num="4" numtexte="2022-1714" sens="cible" typelien="CITATION">Décret n°2022-1714 du 29 décembre 2022 - art. 4 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000047128620" datesignatexte="2023-02-11" id="LEGIARTI000047129185" naturetexte="DECRET" nortexte="AGRS2215950D" num="1" numtexte="2023-90" sens="cible" typelien="CITATION">Décret n°2023-90 du 11 février 2023 - art. 1</LIEN>
+<LIEN cidtexte="JORFTEXT000047476694" datesignatexte="2023-04-20" id="LEGIARTI000047479230" naturetexte="DECRET" nortexte="ECOS2234080D" num="2" numtexte="2023-296" sens="cible" typelien="CITATION">Décret n°2023-296 du 20 avril 2023 - art. 2</LIEN>
+<LIEN cidtexte="JORFTEXT000048234935" datesignatexte="2023-10-19" id="LEGIARTI000048237923" naturetexte="DECRET" nortexte="PRMM2319023D" num="2" numtexte="2023-961" sens="cible" typelien="CITATION">Décret n°2023-961 du 19 octobre 2023 - art. 2</LIEN>
+<LIEN cidtexte="JORFTEXT000048234935" datesignatexte="2023-10-19" id="LEGIARTI000048237925" naturetexte="DECRET" nortexte="PRMM2319023D" num="5" numtexte="2023-961" sens="cible" typelien="CITATION">Décret n°2023-961 du 19 octobre 2023 - art. 5</LIEN>
+<LIEN cidtexte="JORFTEXT000048473137" datesignatexte="2023-11-27" id="LEGIARTI000048475022" naturetexte="DECRET" nortexte="ECOE2326049D" num="2" numtexte="2023-1101" sens="cible" typelien="CITATION">Décret n°2023-1101 du 27 novembre 2023 - art. 2 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000048668665" datesignatexte="2023-12-26" id="LEGIARTI000048670450" naturetexte="LOI" nortexte="ECOX2320994L" num="13" numtexte="2023-1250" sens="cible" typelien="MODIFIE">LOI n°2023-1250 du 26 décembre 2023 - art. 13 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000048668665" datesignatexte="2023-12-26" id="LEGIARTI000048670450" naturetexte="LOI" nortexte="ECOX2320994L" num="13" numtexte="2023-1250" sens="cible" typelien="CITATION">LOI n°2023-1250 du 26 décembre 2023 - art. 13 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000049060134" datesignatexte="2024-01-29" id="LEGIARTI000049063798" naturetexte="DECRET" nortexte="TSSS2332843D" num="1" numtexte="2024-50" sens="cible" typelien="CITATION">Décret n°2024-50 du 29 janvier 2024 - art. 1</LIEN>
+<LIEN cidtexte="JORFTEXT000049101825" datesignatexte="2024-01-29" id="LEGIARTI000049102611" naturetexte="ARRETE" nortexte="ECOS2400555A" num="1" numtexte="" sens="cible" typelien="CITATION">Arrêté du 29 janvier 2024 - art. 1 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000049888897" datesignatexte="2024-07-05" id="LEGITEXT000049897012" naturetexte="DECRET" nortexte="TSSA2414423D" num="" numtexte="2024-693" sens="cible" typelien="CITATION">Décret n°2024-693 du 5 juillet 2024 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000049888897" datesignatexte="2024-07-05" id="LEGIARTI000049897025" naturetexte="DECRET" nortexte="TSSA2414423D" num="1" numtexte="2024-693" sens="cible" typelien="CITATION">Décret n°2024-693 du 5 juillet 2024 - art. 1 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000049888897" datesignatexte="2024-07-05" id="LEGIARTI000049897033" naturetexte="DECRET" nortexte="TSSA2414423D" num="3" numtexte="2024-693" sens="cible" typelien="CITATION">Décret n°2024-693 du 5 juillet 2024 - art. 3 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000049888897" datesignatexte="2024-07-05" id="LEGIARTI000049897049" naturetexte="DECRET" nortexte="TSSA2414423D" num="6" numtexte="2024-693" sens="cible" typelien="CITATION">Décret n°2024-693 du 5 juillet 2024 - art. 6 (V)</LIEN>
+
+<LIEN cidtexte="JORFTEXT000050428863" datesignatexte="2024-10-21" id="LEGITEXT000050431340" naturetexte="ARRETE" nortexte="ECOS2428290A" num="" numtexte="" sens="cible" typelien="CITATION">Arrêté du 21 octobre 2024 (Ab)</LIEN>
+<LIEN cidtexte="JORFTEXT000050733545" datesignatexte="2024-12-04" id="LEGIARTI000050738112" naturetexte="ARRETE" nortexte="BCPS2422140A" num="2" numtexte="" sens="cible" typelien="CITATION">Arrêté du 4 décembre 2024 - art. 2 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000050733357" datesignatexte="2024-12-04" id="LEGIARTI000050739396" naturetexte="DECRET" nortexte="BCPS2421582D" num="1" numtexte="2024-1161" sens="cible" typelien="CITATION">Décret n°2024-1161 du 4 décembre 2024 - art. 1</LIEN>
+<LIEN cidtexte="JORFTEXT000050797861" datesignatexte="2024-12-19" id="LEGIARTI000050849038" naturetexte="ARRETE" nortexte="PRMX2433664A" num="1" numtexte="" sens="cible" typelien="CITATION">Arrêté du 19 décembre 2024 - art. 1</LIEN>
+<LIEN cidtexte="JORFTEXT000050797861" datesignatexte="2024-12-19" id="LEGIARTI000050850387" naturetexte="ARRETE" nortexte="PRMX2433664A" num="3" numtexte="" sens="cible" typelien="CITATION">Arrêté du 19 décembre 2024 - art. 3</LIEN>
+<LIEN cidtexte="JORFTEXT000050797861" datesignatexte="2024-12-19" id="LEGIARTI000050865481" naturetexte="ARRETE" nortexte="PRMX2433664A" num="30" numtexte="" sens="cible" typelien="CITATION">Arrêté du 19 décembre 2024 - art. 30</LIEN>
+<LIEN cidtexte="JORFTEXT000050797861" datesignatexte="2024-12-19" id="LEGIARTI000050846939" naturetexte="ARRETE" nortexte="PRMX2433664A" num="32" numtexte="" sens="cible" typelien="CITATION">Arrêté du 19 décembre 2024 - art. 32</LIEN>
+<LIEN cidtexte="JORFTEXT000050797861" datesignatexte="2024-12-19" id="LEGIARTI000050847161" naturetexte="ARRETE" nortexte="PRMX2433664A" num="40" numtexte="" sens="cible" typelien="CITATION">Arrêté du 19 décembre 2024 - art. 40</LIEN>
+<LIEN cidtexte="JORFTEXT000050797861" datesignatexte="2024-12-19" id="LEGIARTI000050865579" naturetexte="ARRETE" nortexte="PRMX2433664A" num="40" numtexte="" sens="cible" typelien="CITATION">Arrêté du 19 décembre 2024 - art. 40</LIEN>
+<LIEN cidtexte="JORFTEXT000050797861" datesignatexte="2024-12-19" id="LEGIARTI000050847652" naturetexte="ARRETE" nortexte="PRMX2433664A" num="50-5" numtexte="" sens="cible" typelien="CITATION">Arrêté du 19 décembre 2024 - art. 50-5</LIEN>
+<LIEN cidtexte="JORFTEXT000050797861" datesignatexte="2024-12-19" id="LEGIARTI000050847700" naturetexte="ARRETE" nortexte="PRMX2433664A" num="50-8" numtexte="" sens="cible" typelien="CITATION">Arrêté du 19 décembre 2024 - art. 50-8</LIEN>
+<LIEN cidtexte="JORFTEXT000050797861" datesignatexte="2024-12-19" id="LEGIARTI000050837547" naturetexte="ARRETE" nortexte="PRMX2433664A" num="52" numtexte="" sens="cible" typelien="CITATION">Arrêté du 19 décembre 2024 - art. 52</LIEN>
+<LIEN cidtexte="JORFTEXT000050797861" datesignatexte="2024-12-19" id="LEGIARTI000050845583" naturetexte="ARRETE" nortexte="PRMX2433664A" num="52" numtexte="" sens="cible" typelien="CITATION">Arrêté du 19 décembre 2024 - art. 52</LIEN>
+<LIEN cidtexte="JORFTEXT000050797861" datesignatexte="2024-12-19" id="LEGIARTI000050847814" naturetexte="ARRETE" nortexte="PRMX2433664A" num="52" numtexte="" sens="cible" typelien="CITATION">Arrêté du 19 décembre 2024 - art. 52</LIEN>
+<LIEN cidtexte="JORFTEXT000050871386" datesignatexte="2024-12-30" id="LEGIARTI000050919666" naturetexte="DECRET" nortexte="TSSD2418389D" num="9" numtexte="2024-1236" sens="cible" typelien="CITATION">Décret n°2024-1236 du 30 décembre 2024 - art. 9</LIEN>
+<LIEN cidtexte="JORFTEXT000051235656" datesignatexte="2025-02-22" id="LEGITEXT000051238170" naturetexte="DECRET" nortexte="TSSD2500064D" num="" numtexte="2025-174" sens="cible" typelien="CITATION">Décret n°2025-174 du 22 février 2025 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000051235656" datesignatexte="2025-02-22" id="LEGIARTI000052476048" naturetexte="DECRET" nortexte="TSSD2500064D" num="2" numtexte="2025-174" sens="cible" typelien="CITATION">Décret n°2025-174 du 22 février 2025 - art. 2 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000051253823" datesignatexte="2025-02-26" id="LEGITEXT000051254848" naturetexte="DECRET" nortexte="TSSA2502513D" num="" numtexte="2025-185" sens="cible" typelien="CITATION">Décret n°2025-185 du 26 février 2025 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000051253823" datesignatexte="2025-02-26" id="LEGIARTI000051254858" naturetexte="DECRET" nortexte="TSSA2502513D" num="1" numtexte="2025-185" sens="cible" typelien="CITATION">Décret n°2025-185 du 26 février 2025 - art. 1</LIEN>
+
+
+
+
+<LIEN cidtexte="JORFTEXT000053158697" datesignatexte="2025-12-22" id="LEGIARTI000053162223" naturetexte="DECRET" nortexte="SFHS2534909D" num="1" numtexte="2025-1288" sens="cible" typelien="CITATION">Décret n°2025-1288 du 22 décembre 2025 - art. 1 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000053202563" datesignatexte="2025-12-22" id="LEGITEXT000053208929" naturetexte="ARRETE" nortexte="CPPS2535796A" num="" numtexte="" sens="cible" typelien="CITATION">Arrêté du 22 décembre 2025 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000053202551" datesignatexte="2025-12-22" id="LEGITEXT000053319128" naturetexte="ARRETE" nortexte="CPPS2535793A" num="" numtexte="" sens="cible" typelien="CITATION">Arrêté du 22 décembre 2025 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000053202563" datesignatexte="2025-12-22" id="LEGIARTI000053208935" naturetexte="ARRETE" nortexte="CPPS2535796A" num="1" numtexte="" sens="cible" typelien="CITATION">Arrêté du 22 décembre 2025 - art. 1 (V)</LIEN>
+
+
+<LIEN cidtexte="JORFTEXT000053634597" datesignatexte="2026-03-06" id="LEGITEXT000053636826" naturetexte="DECRET" nortexte="TRSD2535889D" num="" numtexte="2026-168" sens="cible" typelien="CITATION">Décret n°2026-168 du 6 mars 2026 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000053634597" datesignatexte="2026-03-06" id="LEGIARTI000053636837" naturetexte="DECRET" nortexte="TRSD2535889D" num="1" numtexte="2026-168" sens="cible" typelien="CITATION">Décret n°2026-168 du 6 mars 2026 - art. 1 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000054392900" datesignatexte="2026-06-25" id="LEGITEXT000054393896" naturetexte="ARRETE" nortexte="SFHA2615952A" num="" numtexte="" sens="cible" typelien="CITATION">Arrêté du 25 juin 2026 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000054392900" datesignatexte="2026-06-25" id="LEGIARTI000054393910" naturetexte="ARRETE" nortexte="SFHA2615952A" num="2" numtexte="" sens="cible" typelien="CITATION">Arrêté du 25 juin 2026 - art. 2 (V)</LIEN>
+
+<LIEN cidtexte="JORFTEXT000055309108" datesignatexte="2026-12-21" id="LEGITEXT000055310453" naturetexte="DECRET" nortexte="TRST2614523D" num="" numtexte="2026-1214" sens="cible" typelien="CITATION">Décret n°2026-1214 du 21 décembre 2026 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000055309139" datesignatexte="2026-12-21" id="LEGITEXT000055310676" naturetexte="DECRET" nortexte="TRST2619791D" num="" numtexte="2026-1215" sens="cible" typelien="CITATION">Décret n°2026-1215 du 21 décembre 2026 (V)</LIEN>
+
+<LIEN cidtexte="JORFTEXT000055333738" datesignatexte="2026-12-21" id="LEGITEXT000055343583" naturetexte="ARRETE" nortexte="CPPS2634070A" num="" numtexte="" sens="cible" typelien="CITATION">Arrêté du 21 décembre 2026 (V)</LIEN>
+
+<LIEN cidtexte="JORFTEXT000055333809" datesignatexte="2026-12-23" id="LEGITEXT000055343510" naturetexte="ARRETE" nortexte="CPPS2634046A" num="" numtexte="" sens="cible" typelien="CITATION">Arrêté du 23 décembre 2026 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000006307129" naturetexte="CODE" nortexte="" num="87" numtexte="" sens="source" typelien="CITATION">Code général des impôts, CGI. - art. 87</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000033780297" naturetexte="CODE" nortexte="" num="87-0 A" numtexte="" sens="source" typelien="CITATION">Code général des impôts, CGI. - art. 87-0 A</LIEN>
+<LIEN cidtexte="LEGITEXT000006071367" datesignatexte="2999-01-01" id="LEGIARTI000006585243" naturetexte="CODE" nortexte="" num="L723-3" numtexte="" sens="source" typelien="CITATION">Code rural et de la pêche maritime - art. L723-3</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000033008672" naturetexte="CODE" nortexte="" num="L3141-32" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L3141-32</LIEN>
+<LIEN cidtexte="LEGITEXT000006074096" datesignatexte="2999-01-01" id="LEGIARTI000041419142" naturetexte="CODE" nortexte="" num="R822-3" numtexte="" sens="cible" typelien="CITATION">Code de la construction et de l'habitation. - art. R822-3 (VD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000050740376" naturetexte="CODE" nortexte="" num="D133-21" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. D133-21 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000048864619" naturetexte="CODE" nortexte="" num="D133-5" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. D133-5 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000048864602" naturetexte="CODE" nortexte="" num="D133-7" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. D133-7 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000048864598" naturetexte="CODE" nortexte="" num="D133-8" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. D133-8 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000048864593" naturetexte="CODE" nortexte="" num="D133-9" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. D133-9 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000048864587" naturetexte="CODE" nortexte="" num="D133-9-1" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. D133-9-1 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000048864579" naturetexte="CODE" nortexte="" num="D133-9-2" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. D133-9-2 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000048864575" naturetexte="CODE" nortexte="" num="D133-9-3" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. D133-9-3 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000039222813" naturetexte="CODE" nortexte="" num="D241-5-5" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. D241-5-5 (VD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000022267162" naturetexte="CODE" nortexte="" num="L133-5-1" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L133-5-1 (VD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000030751657" naturetexte="CODE" nortexte="" num="L133-5-4" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L133-5-4 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000030748444" naturetexte="CODE" nortexte="" num="L133-5-9" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L133-5-9 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000038722172" naturetexte="CODE" nortexte="" num="L137-11-2" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L137-11-2 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006741637" naturetexte="CODE" nortexte="" num="L213-1" numtexte="" sens="source" typelien="CITATION">Code de la sécurité sociale. - art. L213-1 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000048701021" naturetexte="CODE" nortexte="" num="L243-6-7" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L243-6-7 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000053266742" naturetexte="CODE" nortexte="" num="L243-7-8" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. L243-7-8 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006744436" naturetexte="CODE" nortexte="" num="L752-1" numtexte="" sens="source" typelien="CITATION">Code de la sécurité sociale. - art. L752-1 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006745511" naturetexte="CODE" nortexte="" num="L922-1" numtexte="" sens="source" typelien="CITATION">Code de la sécurité sociale. - art. L922-1 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006745518" naturetexte="CODE" nortexte="" num="L922-4" numtexte="" sens="source" typelien="CITATION">Code de la sécurité sociale. - art. L922-4 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000025705686" naturetexte="CODE" nortexte="" num="R133-10" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. R133-10 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000054167711" naturetexte="CODE" nortexte="" num="R133-13" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. R133-13 (VD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000055315451" naturetexte="CODE" nortexte="" num="R133-14" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. R133-14 (VD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000018503503" naturetexte="CODE" nortexte="" num="R133-16" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. R133-16 (VT)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000018503498" naturetexte="CODE" nortexte="" num="R133-17" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. R133-17 (VT)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000018503490" naturetexte="CODE" nortexte="" num="R133-19" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. R133-19 (VT)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000047133119" naturetexte="CODE" nortexte="" num="R133-43" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. R133-43 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000048863824" naturetexte="CODE" nortexte="" num="R133-9-4-1" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. R133-9-4-1 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000049795138" naturetexte="CODE" nortexte="" num="R161-69-10" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. R161-69-10 (VD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000039222435" naturetexte="CODE" nortexte="" num="R243-11" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. R243-11 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000033476785" naturetexte="CODE" nortexte="" num="R243-19-1" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. R243-19-1 (VT)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000051258572" naturetexte="CODE" nortexte="" num="R843-1" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. R843-1 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006070302" datesignatexte="2999-01-01" id="LEGIARTI000037550115" naturetexte="CODE" nortexte="" num="R70" numtexte="" sens="cible" typelien="CITATION">Code des pensions civiles et militaires de retr... - art. R70 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000020908868" datesignatexte="2999-01-01" id="LEGIARTI000047159835" naturetexte="CODE" nortexte="" num="122-14" numtexte="" sens="cible" typelien="CITATION">Code du cinéma et de l'image animée - art. 122-14 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000031823401" naturetexte="CODE" nortexte="" num="D4162-24" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. D4162-24 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000031823394" naturetexte="CODE" nortexte="" num="D4162-25" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. D4162-25 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000036407873" naturetexte="CODE" nortexte="" num="D4163-31" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. D4163-31 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000038626758" naturetexte="CODE" nortexte="" num="D5212-4" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. D5212-4 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000047480910" naturetexte="CODE" nortexte="" num="D5212-5" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. D5212-5 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000047480928" naturetexte="CODE" nortexte="" num="D5212-8" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. D5212-8 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000052476041" naturetexte="CODE" nortexte="" num="D6243-2" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. D6243-2 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000031086913" naturetexte="CODE" nortexte="" num="L4161-1" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. L4161-1 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000035640669" naturetexte="CODE" nortexte="" num="L4163-1" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. L4163-1 (VD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000037064956" naturetexte="CODE" nortexte="" num="L5151-6" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. L5151-6 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000037388702" naturetexte="CODE" nortexte="" num="L5212-5" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. L5212-5 (VD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000031818155" naturetexte="CODE" nortexte="" num="R4162-1" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. R4162-1 (VT)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000031818126" naturetexte="CODE" nortexte="" num="R4162-35" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. R4162-35 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000036409881" naturetexte="CODE" nortexte="" num="R4163-8" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. R4163-8 (VD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000053484898" naturetexte="CODE" nortexte="" num="R5212-19-2" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. R5212-19-2 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000038013641" naturetexte="CODE" nortexte="" num="R6323-1" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. R6323-1 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000052141001" naturetexte="CODE" nortexte="" num="R6323-29" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. R6323-29 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000050924446" naturetexte="CODE" nortexte="" num="R6523-27" numtexte="" sens="cible" typelien="CITATION">Code du travail - art. R6523-27</LIEN>
+<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000041464241" naturetexte="CODE" nortexte="" num="87 A" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, CGI. - art. 87 A (VT)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069574" datesignatexte="2999-01-01" id="LEGIARTI000034737300" naturetexte="CODE" nortexte="" num="357 H ter" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, annexe 3, CGIAN3. - art. 357 H ter (VD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069574" datesignatexte="2999-01-01" id="LEGIARTI000034737239" naturetexte="CODE" nortexte="" num="39 B" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, annexe 3, CGIAN3. - art. 39 B (VD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069574" datesignatexte="2999-01-01" id="LEGIARTI000036174570" naturetexte="CODE" nortexte="" num="39 D" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, annexe 3, CGIAN3. - art. 39 D (VD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069574" datesignatexte="2999-01-01" id="LEGIARTI000034737284" naturetexte="CODE" nortexte="" num="47 A" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, annexe 3, CGIAN3. - art. 47 A (VD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069576" datesignatexte="2999-01-01" id="LEGIARTI000048967980" naturetexte="CODE" nortexte="" num="6 C" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, annexe 4, CGIAN4. - art. 6 C (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006069574" datesignatexte="2999-01-01" id="LEGIARTI000053218832" naturetexte="CODE" nortexte="" num="39" numtexte="" sens="cible" typelien="CITATION">Code général des impôts, annexe III, CGIANIII. - art. 39 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006071367" datesignatexte="2999-01-01" id="LEGIARTI000038026944" naturetexte="CODE" nortexte="" num="D741-63" numtexte="" sens="cible" typelien="CITATION">Code rural et de la pêche maritime - art. D741-63 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006071367" datesignatexte="2999-01-01" id="LEGIARTI000038026935" naturetexte="CODE" nortexte="" num="D741-63-5" numtexte="" sens="cible" typelien="CITATION">Code rural et de la pêche maritime - art. D741-63-5 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006071367" datesignatexte="2999-01-01" id="LEGIARTI000033476899" naturetexte="CODE" nortexte="" num="D761-19" numtexte="" sens="cible" typelien="CITATION">Code rural et de la pêche maritime - art. D761-19 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006071367" datesignatexte="2999-01-01" id="LEGIARTI000048684664" naturetexte="CODE" nortexte="" num="L712-4" numtexte="" sens="cible" typelien="CITATION">Code rural et de la pêche maritime - art. L712-4 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006071367" datesignatexte="2999-01-01" id="LEGIARTI000053266740" naturetexte="CODE" nortexte="" num="L724-7-3" numtexte="" sens="cible" typelien="CITATION">Code rural et de la pêche maritime - art. L724-7-3 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006071367" datesignatexte="2999-01-01" id="LEGIARTI000048864067" naturetexte="CODE" nortexte="" num="R725-4-1" numtexte="" sens="cible" typelien="CITATION">Code rural et de la pêche maritime - art. R725-4-1 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006071367" datesignatexte="2999-01-01" id="LEGIARTI000035918758" naturetexte="CODE" nortexte="" num="R741-25" numtexte="" sens="cible" typelien="CITATION">Code rural et de la pêche maritime - art. R741-25 (VT)</LIEN>
+<LIEN cidtexte="LEGITEXT000006071367" datesignatexte="2999-01-01" id="LEGIARTI000033476938" naturetexte="CODE" nortexte="" num="R741-86" numtexte="" sens="cible" typelien="CITATION">Code rural et de la pêche maritime - art. R741-86 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006071367" datesignatexte="2999-01-01" id="LEGIARTI000033476913" naturetexte="CODE" nortexte="" num="R741-96" numtexte="" sens="cible" typelien="CITATION">Code rural et de la pêche maritime - art. R741-96 (V)</LIEN>
+
+<LIEN cidtexte="LEGITEXT000006069583" datesignatexte="2999-01-01" id="LEGIARTI000054337967" naturetexte="CODE" nortexte="" num="L262" numtexte="" sens="cible" typelien="CITATION">Livre des procédures fiscales - art. L262</LIEN>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</LIENS>
+</ARTICLE>

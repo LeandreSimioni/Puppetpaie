@@ -19,12 +19,13 @@
     "atelier/reference/sources/chomage-intermittents/kali-1285-organisation-travail-repetitions-representations-20261020.md": "Convention des entreprises artistiques et culturelles (IDCC 1285), titre XIII",
     "atelier/reference/sources/chomage-intermittents/kali-3090-repetitions-cachets-representations-20261020.md": "Convention du spectacle vivant privé (IDCC 3090)",
     "atelier/reference/sources/code-general-des-impots/articles-20261015.md": "Code général des impôts",
-    "atelier/reference/sources/conseils/afdas-intermittents-conditions-20261021.md": "Afdas, Intermittents : quelles conditions",
+    "atelier/reference/sources/conseils/afdas-intermittents-conditions-20261226.txt": "Afdas, Intermittents : quelles conditions",
     "atelier/reference/sources/dfs/annexes-2025/legi-arrete-20250904-frais-professionnels-annexe2-frais-hors-assiette-20250907.txt": "Arrêté du 4 septembre 2025, annexe 2 (frais hors assiette)",
     "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261015.md": "Arrêté du 4 septembre 2025 (frais professionnels)",
     "atelier/reference/sources/echeances-dsn/LISEZ-MOI.md": "Échéances de la DSN (cahier technique, relevé)",
     "atelier/reference/sources/echeances-dsn/net-entreprises-fiche113-signalement-arret-de-travail-20220211.txt": "net-entreprises, fiche 113 (signalement d'arrêt de travail)",
     "atelier/reference/sources/kali-1285-x3-remuneration-artistes-20260929.md": "Convention des entreprises artistiques et culturelles (IDCC 1285), rémunération des artistes",
+    "atelier/reference/sources/kali-3090-avenant-salaires-2026/bocc-2026-42-avenant-3090-salaires-2026.txt": "Convention du spectacle vivant privé (IDCC 3090), avenant salaires du 23/07/2026",
     "atelier/reference/sources/legifrance-3090-avenant-salaires-20250721.md": "Convention du spectacle vivant privé (IDCC 3090), avenant salaires du 21/07/2025",
     "atelier/reference/sources/majoration-caisses-conges/urssaf-guide-contributions-formation-apprentissage-20260312.txt": "Urssaf, guide des contributions formation et apprentissage",
     "atelier/reference/sources/montant-net-social/boss-montant-net-social-20261001.txt": "BOSS, Montant net social",
@@ -46,7 +47,8 @@
     "atelier/reference/sources/conseils/cour-des-comptes-caisse-conges-spectacles-s2021-1136-20261021.txt": "Cour des comptes, la Caisse des Congés Spectacles (S2021-1136)",
     "atelier/reference/sources/arrete-2013-delai-evenements-dsn/articles-20261110.md": "Arrêté du 2 juillet 2013 (délai des signalements de la DSN)",
     "atelier/reference/sources/code-du-travail/articles-20261202.md": "Code du travail",
-    "atelier/reference/sources/code-de-la-securite-sociale/articles-20261110.md": "Code de la sécurité sociale"
+    "atelier/reference/sources/code-de-la-securite-sociale/articles-20261110.md": "Code de la sécurité sociale",
+    "atelier/reference/sources/code-de-la-securite-sociale/xml/R133-14.xml": "Code de la sécurité sociale"
   },
   "fenetres": {
     "quoi": "La fenêtre des droits que la phrase nomme, celle de l'affiliation (`allocation::affiliation_des_droits`) : elle finit à la dernière fin de contrat du salarié ; quand sa fiche porte la date anniversaire (`anniversaire_droits`), c'est la réadmission, pour le réexamen à cette date, et la fenêtre peut dépasser 12 mois (art. 9 §1 b) ; sinon les 12 mois qui précèdent cette fin.",
@@ -989,9 +991,9 @@
       "texte": "L'Afdas finance la formation des intermittents qui ont assez travaillé en CDD d'usage sur les 2 dernières années : 48 jours ou cachets pour un artiste, un musicien, un metteur en scène ou un réalisateur ; 88 pour un technicien du spectacle vivant ; 130 pour un technicien du cinéma et de l'audiovisuel. Vos contrats comptent pour ces seuils.",
       "source": [
         {
-          "fichier": "atelier/reference/sources/conseils/afdas-intermittents-conditions-20261021.md",
+          "fichier": "atelier/reference/sources/conseils/afdas-intermittents-conditions-20261226.txt",
           "emetteur": "afdas",
-          "citation": "Dès lors que vous justifiez d'un volume d'activité minimum en CDDU intermittent ... Artistes interprètes, Musiciens et Metteurs en scène 48 ... Techniciens du spectacle vivant 88 ... Techniciens du cinéma et de l'audiovisuel 130 ... Réalisateurs 48 au cours des 2 dernières années"
+          "citation": "Dès lors que vous justifiez d'un volume d'activité minimum en CDDU intermittent ... Artistes interprètes, Musiciens et Metteurs en scène 48 ... Techniciens du spectacle vivant 88 ... Techniciens du cinéma et de l'audiovisuel 130 ... Réalisateurs 48 au cours des 24 derniers mois"
         }
       ],
       "ciblage": "aucun (ou : l'historique chez l'employeur d'un salarié)",
@@ -1005,7 +1007,7 @@
       "texte": "Pour être financé par l'Afdas, un intermittent n'a pas besoin d'être indemnisé par France Travail : les deux sont indépendants. Un salarié qui n'a pas ses 507 heures peut quand même se former, avec assez de jours ou cachets sur 2 ans.",
       "source": [
         {
-          "fichier": "atelier/reference/sources/conseils/afdas-intermittents-conditions-20261021.md",
+          "fichier": "atelier/reference/sources/conseils/afdas-intermittents-conditions-20261226.txt",
           "emetteur": "afdas",
           "citation": "Important : l'éligibilité à un financement Afdas est indépendante de votre situation d'intermittent auprès de France Travail"
         }
@@ -1021,7 +1023,7 @@
       "texte": "Après une formation financée par l'Afdas, un intermittent doit attendre avant d'en financer une autre : 12 mois si elle a duré 40 heures ou moins, 18 mois entre 41 et 80 heures, 24 mois au-delà. Les formations à la sécurité, à la transition écologique et contre les violences sexistes et sexuelles ne déclenchent pas cette attente.",
       "source": [
         {
-          "fichier": "atelier/reference/sources/conseils/afdas-intermittents-conditions-20261021.md",
+          "fichier": "atelier/reference/sources/conseils/afdas-intermittents-conditions-20261226.txt",
           "emetteur": "afdas",
           "article": "« Délai de carence »",
           "citation": "Inférieure ou égale à 40 heures 12 mois […] Entre 41 heures et 80 heures 18 mois […] Supérieure à 80 heures 24 mois"
@@ -1359,14 +1361,14 @@
       "texte": "Dans le spectacle vivant privé, le cachet minimum d'un artiste dramatique dépend de la taille de la salle et du nombre de représentations. Le cachet de répétition (1 ou 2 services le même jour) est de {minima:conventions/3090/annexes/1/repetition/cachet} au minimum.",
       "source": [
         {
-          "fichier": "atelier/reference/sources/legifrance-3090-avenant-salaires-20250721.md",
+          "fichier": "atelier/reference/sources/kali-3090-avenant-salaires-2026/bocc-2026-42-avenant-3090-salaires-2026.txt",
           "emetteur": "convention",
           "article": "grille des cachets de répétition",
-          "citation": "Cachet de répétition (pour 1 ou 2 services de répétition dans la même journée)"
+          "citation": "Cachet de répétition (pour 1 ou 2 services de répétition […] dans la même journée)"
         }
       ],
       "ciblage": "quand la convention est la 3090 et un artiste dramatique théâtre est engagé",
-      "certitude": "sourcé (montants au 01/09/2025, à rafraîchir à chaque avenant)"
+      "certitude": "sourcé (le montant est celui que toute compagnie doit au jour où le conseil se lit)"
     },
     {
       "id": "dpae-avant-embauche",
@@ -2393,9 +2395,9 @@
       "texte": "La DSN, la déclaration sociale mensuelle, se dépose chaque mois, même si vous n'avez versé aucun salaire pendant ce mois. Elle ne s'arrête que si vous demandez la radiation de votre compte à l'Urssaf ou obtenez l'autorisation de ne plus la déposer. Une compagnie en vacances d'été dépose donc une DSN « néant ».",
       "source": [
         {
-          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261110.md",
+          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R133-14.xml",
           "emetteur": "loi",
-          "legifrance": {"code": "securite-sociale", "article": "R133-14", "id": "LEGIARTI000054167679"},
+          "legifrance": {"code": "securite-sociale", "article": "R133-14", "id": "LEGIARTI000055315251"},
           "citation": "La déclaration sociale nominative est accomplie chaque mois même si aucune rémunération n'a été versée au cours de celui-ci tant que l'employeur n'a pas demandé la radiation de son compte auprès de l'organisme de recouvrement des cotisations de sécurité sociale dont il relève, ou obtenu de ce dernier l'autorisation de ne plus l'adresser en l'absence d'emploi salarié."
         }
       ],
@@ -2427,9 +2429,9 @@
       "texte": "Si le 5 ou le 15 tombe un samedi, un dimanche ou un jour férié, l'échéance de la DSN est reportée au premier jour ouvré suivant. PuppetPaie en tient compte dans ses rappels.",
       "source": [
         {
-          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261110.md",
+          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R133-14.xml",
           "emetteur": "loi",
-          "legifrance": {"code": "securite-sociale", "article": "R133-14", "id": "LEGIARTI000054167679"},
+          "legifrance": {"code": "securite-sociale", "article": "R133-14", "id": "LEGIARTI000055315251"},
           "citation": "Si le délai imparti pour effectuer la déclaration sociale nominative expire un jour férié ou non ouvré, il est prorogé jusqu'au jour ouvrable suivant."
         }
       ],
@@ -2587,9 +2589,9 @@
       "texte": "La fin d'un contrat se signale dans la DSN dans les cinq jours ouvrés, sauf celle d'un CDD d'usage contenu dans le mois et arrivé à son terme : elle part dans la DSN mensuelle elle-même, par le circuit dérogatoire. Le retour de France Travail est l'attestation employeur rematérialisée (AER) : imprimez-la et remettez-la à la personne qui part.",
       "source": [
         {
-          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261110.md",
+          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R133-14.xml",
           "emetteur": "loi",
-          "legifrance": {"code": "securite-sociale", "article": "R133-14", "id": "LEGIARTI000054167679"},
+          "legifrance": {"code": "securite-sociale", "article": "R133-14", "id": "LEGIARTI000055315251"},
           "citation": "sont déclarés dans un délai fixé par arrêté conjoint du ministre chargé de la sécurité sociale et du ministre chargé de l'emploi, qui ne peut excéder cinq jours ouvrés, la fin du contrat de travail"
         },
         {
@@ -2615,9 +2617,9 @@
       "texte": "Sans subrogation, un arrêt de travail se signale dans la DSN dans les cinq jours ouvrés. Sans ce signalement, l'Assurance Maladie ne peut pas établir l'attestation de salaire qui permet de verser les indemnités journalières.",
       "source": [
         {
-          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261110.md",
+          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R133-14.xml",
           "emetteur": "loi",
-          "legifrance": {"code": "securite-sociale", "article": "R133-14", "id": "LEGIARTI000054167679"},
+          "legifrance": {"code": "securite-sociale", "article": "R133-14", "id": "LEGIARTI000055315251"},
           "citation": "qui ne peut excéder cinq jours ouvrés, la fin du contrat de travail ainsi que, lorsque l'employeur n'est pas subrogé dans les droits de l'assuré aux indemnités journalières, le début et la fin de l'arrêt de travail"
         },
         {
@@ -2643,9 +2645,9 @@
       "texte": "Si vous êtes subrogé (vous maintenez le salaire pendant l'arrêt et touchez vous-même les indemnités de la Sécurité sociale), l'arrêt se signale au plus tard avec la DSN mensuelle du mois. Sans subrogation, c'est dans les cinq jours ouvrés : le signalement permet à la caisse de verser les indemnités.",
       "source": [
         {
-          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261110.md",
+          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R133-14.xml",
           "emetteur": "loi",
-          "legifrance": {"code": "securite-sociale", "article": "R133-14", "id": "LEGIARTI000054167679"},
+          "legifrance": {"code": "securite-sociale", "article": "R133-14", "id": "LEGIARTI000055315251"},
           "citation": "est effectuée au plus tard en même temps que la déclaration sociale nominative relative au mois au cours duquel cet événement est survenu. […] lorsque l'employeur n'est pas subrogé dans les droits de l'assuré aux indemnités journalières"
         },
         {

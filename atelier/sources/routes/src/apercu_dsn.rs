@@ -37,7 +37,7 @@ use socle::ecran::Pastille;
 /// Les paies validees du mois, a leurs numeros declares.
 fn saisie_aux_numeros_declares(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: Mois) -> R<Vec<Paie>> {
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
-    paies_aux_numeros_declares(ctx, compagnie, mois, None, &departs).map(|t| t.1)
+    paies_aux_numeros_declares(ctx, compagnie, mois, engagement::etats::DeQui::TousEnsemble, &departs).map(|t| t.1)
 }
 
 // ------------------------------------------------------------------ recapitulatif_dsn

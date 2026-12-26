@@ -247,6 +247,15 @@ impl Serialize for GestesDeLaCarte {
 }
 
 impl GestesDeLaCarte {
+    /// Ce que « Valider » dit d'une carte validee : ses changements en attente (`EtatDeLaCarte::Modifiee`) ne sont pas
+    /// valides avec elle, « Modifier l'engagement » les ecrit.
+    fn dit_validee(&self) -> Phrase {
+        Phrase::fixe(match self.carte {
+            EtatDeLaCarte::Modifiee => "Engagement déjà validé. Vos changements ne sont pas encore pris en compte : « Modifier l'engagement » les enregistre.",
+            EtatDeLaCarte::Validee | EtatDeLaCarte::EnSaisie => "Engagement validé.",
+        })
+    }
+
     /// Les gestes d'une carte neuve de l'ecran de `mois`, jamais ecrite : la retirer de l'ecran, rien ne s'ecrit.
     pub(crate) fn neuve(mois: Mois) -> GestesDeLaCarte {
         let retirer = action(Route::Saisie, ChargeMois { mois }, None, "Retirer cet engagement".into()).faisant(CeQueFaitLAction::AnnulerLaCarte);
@@ -434,16 +443,16 @@ pub(crate) fn valider_la_carte(ctx: &Contexte, compagnie: &engagement::variables
         // Valide ; deja valide, rien n'a change, son brouillon compris.
         let modifiee = v.versement.valide.is_some() && v.versement.brouillon.as_ref().is_some_and(|b| b.mois == mois);
         let gestes = GestesDeLaCarte::du_versement(mois, &id, true, modifiee);
-        return Ok(Validation { engagement: id, phrase: Phrase::fixe("Engagement validé."), gestes });
+        return Ok(Validation { engagement: id, phrase: gestes.dit_validee(), gestes });
     }
     // Ce qui se valide est le brouillon ecrit, lu en sa forme (`engagement::carte::Brouillon`).
     crate::mois::brouillon_ecrit(ctx, mois, &id)?;
     let o = a_l_adresse(ctx, mois, &id)?;
     // VALIDER CE QUI L'EST DEJA ne change rien et n'est pas une faute : rien ne s'ecrit (AGENTS, « Enregistrer sans rien
-    // changer n'est jamais une faute »).
+    // changer n'est jamais une faute »). Des changements par-dessus lui attendent leur geste, et la phrase le nomme.
     if o.est_valide() {
         let gestes = GestesDeLaCarte::de_l_engagement(mois, &id, &o);
-        return Ok(Validation { engagement: id, phrase: Phrase::fixe("Engagement validé."), gestes });
+        return Ok(Validation { engagement: id, phrase: gestes.dit_validee(), gestes });
     }
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     // Le calcul de la validation lit le mois de la carte (ses autres paies comptent dans la sienne) : ce qui lui manque

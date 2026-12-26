@@ -13,6 +13,7 @@ texte public.
 | Fichier | Ce que c'est | URL | Où les conseils s'en servent |
 |---|---|---|---|
 | `afdas-intermittents-conditions-20261021.md` | Afdas, « Intermittents du spectacle : quelles conditions » : seuils de 48 / 88 / 130 jours ou cachets sur 2 ans, indépendance par rapport à France Travail, délais de carence (12 / 18 / 24 mois), avis sur l'arrêt des financements après le 25/10/2026 | https://www.afdas.com/particulier/connaitre-les-dispositifs-et-les-modalites-dacces-a-la-formation/intermittents-du-spectacle-et-de-laudiovisuel/quelles-conditions.html | conseils `afdas-seuils-jours-cachets`, `afdas-independant-de-france-travail`, `afdas-carence` |
+| `afdas-intermittents-conditions-20261226` (.html, .txt) | la même page relevée le 26/12/2026 : mêmes seuils, « au cours des 24 derniers mois » ; c'est elle que `conseils.json` cite | https://www.afdas.com/particulier/connaitre-les-dispositifs-et-les-modalites-dacces-a-la-formation/intermittents-du-spectacle-et-de-laudiovisuel/quelles-conditions.html |
 | `afdas-intermittents-financements-20261021.md` | Afdas, « Intermittents du spectacle : quels financements » : barèmes horaires et plafonds par type de formation, CQP, CPF, PTP | https://www.afdas.com/particulier/connaitre-les-dispositifs-et-les-modalites-dacces-a-la-formation/intermittents-du-spectacle-et-de-laudiovisuel/quels-financements.html | aucun conseil aujourd'hui (le conseil sur ses barèmes est écarté : voir plus bas) |
 | `legi-travail-D7121-28-a-41-et-L3141-3-a-5-20261021.md` | Code du travail, D. 7121-28 à 41 et L. 3141-3 à 5, texte en vigueur (transcription de `../legi-entrepot/articles.jsonl.gz`) ; D. 7121-31 en vigueur depuis le 01/01/2017 | base LEGI de la DILA (`echanges.dila.gouv.fr/OPENDATA/LEGI/`) | aucun conseil aujourd'hui : il fondait l'arbitrage sur l'ouverture du droit aux Congés Spectacles (plus bas) |
 | `audiens-vos-conges-spectacles-page-20261021.md` | Audiens, page « Vos congés spectacles » (salariés) : « vous avez droit à des congés payés dès lors que vous travaillez en CDD de moins de 12 mois » ; indemnité calculée sur les déclarations des employeurs « qui cotisent à chacun de vos cachets » ; demande à partir de la mi-avril, 15 jours avant le départ, au plus tard le 31 mars | https://www.audiens.org/solutions/vos-conges-spectacles.html?univers=p---vos-conges-spectacles | idem (pratique de la Caisse) |
@@ -115,6 +116,8 @@ abattement d'assiette CSG, taux et plafond de la DFS, cachet de répétition de 
 Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
 
 - `afdas-intermittents-conditions-20261021.md` : `db4928fff658265c01f6506a0a7444e1663cbe24fb8159a6efb907ec52815b61`
+- `afdas-intermittents-conditions-20261226.html` : `f01fa8ee8d080df7a8031523541e71387a022f53841bf4b59dbd3489527f0ce3`
+- `afdas-intermittents-conditions-20261226.txt` : `3b63d85a875c40d37fdf2c8af9d1abcbb9f2bdef7374fdf80422af96e06b6626`
 - `afdas-intermittents-financements-20261021.md` : `e24ea01f2b807907dd6b492942b58d4f7e9a83a7513aff1c5202d9c2eec7b202`
 - `audiens-vos-conges-spectacles-page-20261021.md` : `c6da988b6d2ccacf15e5dcb3176d420088cbbe7c7da19ebdb41e0437d0cb1ea8`
 - `cour-des-comptes-caisse-conges-spectacles-s2021-1136-20261021.pdf` : `7b44708e25807e5618b58eda391e4fcbe16150527e23413f360be25836b1c778`

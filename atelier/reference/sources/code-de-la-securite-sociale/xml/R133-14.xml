@@ -2,10 +2,10 @@
 <ARTICLE>
 <META>
 <META_COMMUN>
-<ID>LEGIARTI000054167679</ID>
+<ID>LEGIARTI000055315251</ID>
 <ANCIEN_ID/>
 <ORIGINE>LEGI</ORIGINE>
-<URL>article/LEGI/ARTI/00/00/54/16/76/LEGIARTI000054167679.xml</URL>
+<URL>article/LEGI/ARTI/00/00/55/31/52/LEGIARTI000055315251.xml</URL>
 <NATURE>Article</NATURE>
 </META_COMMUN>
 <META_SPEC>
@@ -13,10 +13,10 @@
 
 <NUM>R133-14</NUM>
 
-<ETAT>VIGUEUR</ETAT>
+<ETAT>ABROGE_DIFF</ETAT>
 
-<DATE_DEBUT>2026-07-01</DATE_DEBUT>
-<DATE_FIN>2999-01-01</DATE_FIN>
+<DATE_DEBUT>2026-12-23</DATE_DEBUT>
+<DATE_FIN>2027-07-01</DATE_FIN>
 
 
 
@@ -81,10 +81,10 @@
 <LIEN_ART debut="2018-01-01" etat="MODIFIE_MORT_NE" fin="2017-05-11" id="LEGIARTI000033508978" num="R133-14" origine="LEGI"/>
 </VERSION>
 <VERSION etat="MODIFIE">
-<LIEN_ART debut="2019-01-01" etat="MODIFIE" fin="2019-06-22" id="LEGIARTI000034737743" num="R133-14" origine="LEGI"/>
+<LIEN_ART debut="2019-06-22" etat="MODIFIE" fin="2020-01-01" id="LEGIARTI000038681402" num="R133-14" origine="LEGI"/>
 </VERSION>
 <VERSION etat="MODIFIE">
-<LIEN_ART debut="2019-06-22" etat="MODIFIE" fin="2020-01-01" id="LEGIARTI000038681402" num="R133-14" origine="LEGI"/>
+<LIEN_ART debut="2019-01-01" etat="MODIFIE" fin="2019-06-22" id="LEGIARTI000034737743" num="R133-14" origine="LEGI"/>
 </VERSION>
 <VERSION etat="MODIFIE">
 <LIEN_ART debut="2020-01-01" etat="MODIFIE" fin="2021-04-14" id="LEGIARTI000039222527" num="R133-14" origine="LEGI"/>
@@ -98,19 +98,21 @@
 <VERSION etat="MODIFIE">
 <LIEN_ART debut="2024-01-01" etat="MODIFIE" fin="2026-07-01" id="LEGIARTI000048863743" num="R133-14" origine="LEGI"/>
 </VERSION>
-<VERSION etat="VIGUEUR">
-<LIEN_ART debut="2026-07-01" etat="VIGUEUR" fin="2999-01-01" id="LEGIARTI000054167679" num="R133-14" origine="LEGI"/>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="2026-07-01" etat="MODIFIE" fin="2026-12-23" id="LEGIARTI000054167679" num="R133-14" origine="LEGI"/>
+</VERSION>
+<VERSION etat="ABROGE_DIFF">
+<LIEN_ART debut="2026-12-23" etat="ABROGE_DIFF" fin="2027-07-01" id="LEGIARTI000055315251" num="R133-14" origine="LEGI"/>
+</VERSION>
+<VERSION etat="VIGUEUR_DIFF">
+<LIEN_ART debut="2027-07-01" etat="VIGUEUR_DIFF" fin="2999-01-01" id="LEGIARTI000055315451" num="R133-14" origine="LEGI"/>
 </VERSION>
 </VERSIONS>
 <NOTA>
-<CONTENU>
-<p>Conformément au premier alinéa de l’article 5 du décret n°2026-425 du 30 mars 2026, ces dispositions, dans leur rédaction résultant dudit décret, entrent en vigueur le 1er juillet 2026.</p>
-<p align="justify"> </p>
-</CONTENU>
+<CONTENU/>
 </NOTA>
 <BLOC_TEXTUEL>
 <CONTENU>
-<br/>
 <p>I. – La déclaration sociale nominative mentionnée au I de l'article L. 133-5-3 est adressée chaque mois au plus tard aux dates mentionnées à l'article R. 243-6.</p>
 <p>Toutefois, lorsque l'un des événements mentionnés au deuxième alinéa du II du présent article survient pendant la période comprise entre le premier jour du mois civil et le jour précédant la date d'échéance prévue au 2° du II de l'article R. 243-6 et que le délai fixé pour la transmission de l'événement expire avant la date d'échéance prévue à ce même 2°, la déclaration sociale nominative relative aux rémunérations du mois civil précédant celui au cours duquel l'événement est intervenu doit être transmise dans le même délai que celui fixé pour la transmission de l'événement.</p>
 <p>Si le délai imparti pour effectuer la déclaration sociale nominative expire un jour férié ou non ouvré, il est prorogé jusqu'au jour ouvrable suivant.</p>
@@ -124,7 +126,7 @@
 <p>III.-Les manquements aux obligations prévues par le présent article sont sanctionnés dans les conditions mentionnées aux articles R. 243-12 à R. 243-14.</p>
 <p>IV. – La transmission de la déclaration sociale nominative permet aux employeurs de satisfaire les obligations suivantes :</p>
 <p>1° L'attestation mentionnée aux articles R. 323-10 et R. 441-4 du présent code et celle jointe à la déclaration prévue à l'article L. 751-26 du code rural et de la pêche maritime servant à déterminer les revenus d'activité antérieurs pour le calcul des prestations en espèces de l'assurance maladie, maternité et paternité ou le salaire journalier servant au calcul des indemnités journalières dues au titre du risque accident du travail et maladies professionnelles ;</p>
-<p>2° La fourniture des éléments couverts par l'attestation mentionnée au premier alinéa de l'article R. 1234-9 ainsi que le formulaire prévu à l'article L. 1251-46 du code du travail s'il a effectué pour le salarié concerné une déclaration sociale nominative au titre des salaires versés au cours de la période de référence servant à déterminer l'allocation mentionnée à l'article L. 5422-1 du même code, ainsi que la déclaration de l'événement mentionné au 2° du I de l'article R. 133-13 du présent code ;</p>
+<p>2° La fourniture des éléments couverts par le document d'assurance chômage prévu à l'article R. 1234-9 du code du travail ainsi que le formulaire prévu à l'article L. 1251-46 du même code s'il a effectué pour le salarié concerné une déclaration sociale nominative au titre des salaires versés au cours de la période de référence servant à déterminer l'allocation mentionnée à l'article L. 5422-1 du même code, ainsi que la déclaration de l'événement mentionné au 2° du I de l'article R. 133-13 du présent code ;</p>
 <p>3° La déclaration prévue à l'article L. 1221-16 du code du travail et celle prévue à l'article L. 1221-18 du même code ;</p>
 <p>4° L'enquête statistique sur les mouvements de main-d'œuvre ;</p>
 <p>5° La déclaration prévue au deuxième alinéa du I de l'article R. 133-13 ;</p>
@@ -193,12 +195,14 @@
 <LIEN cidtexte="JORFTEXT000050797861" datesignatexte="2024-12-19" id="LEGIARTI000050846939" naturetexte="ARRETE" nortexte="PRMX2433664A" num="32" numtexte="" sens="cible" typelien="CITATION">Arrêté du 19 décembre 2024 - art. 32</LIEN>
 <LIEN cidtexte="JORFTEXT000051261140" datesignatexte="2025-02-26" id="LEGITEXT000051266155" naturetexte="DECRET" nortexte="ECOE2406156D" num="" numtexte="2025-190" sens="cible" typelien="CITATION">Décret n°2025-190 du 26 février 2025 (V)</LIEN>
 <LIEN cidtexte="JORFTEXT000051261140" datesignatexte="2025-02-26" id="LEGIARTI000051266173" naturetexte="DECRET" nortexte="ECOE2406156D" num="1" numtexte="2025-190" sens="cible" typelien="CITATION">Décret n°2025-190 du 26 février 2025 - art. 1</LIEN>
-<LIEN cidtexte="JORFTEXT000054154198" datesignatexte="2026-05-30" id="LEGIARTI000054158405" naturetexte="DECRET" nortexte="SFHS2609384D" num="1" numtexte="2026-425" sens="cible" typelien="MODIFIE">Décret n°2026-425 du 30 mai 2026 - art. 1</LIEN>
+<LIEN cidtexte="JORFTEXT000055309108" datesignatexte="2026-12-21" id="LEGITEXT000055310453" naturetexte="DECRET" nortexte="TRST2614523D" num="" numtexte="2026-1214" sens="cible" typelien="CITATION">Décret n°2026-1214 du 21 décembre 2026 (V)</LIEN>
+
+<LIEN cidtexte="JORFTEXT000055309108" datesignatexte="2026-12-21" id="LEGIARTI000055310466" naturetexte="DECRET" nortexte="TRST2614523D" num="1" numtexte="2026-1214" sens="cible" typelien="MODIFIE">Décret n°2026-1214 du 21 décembre 2026 - art. 1</LIEN>
+
 <LIEN cidtexte="LEGITEXT000005634379" datesignatexte="2999-01-01" id="LEGIARTI000006258753" naturetexte="CODE" nortexte="" num="R123-221" numtexte="" sens="source" typelien="CITATION">Code de commerce - art. R123-221</LIEN>
 <LIEN cidtexte="LEGITEXT000005634379" datesignatexte="2999-01-01" id="LEGIARTI000006258809" naturetexte="CODE" nortexte="" num="R123-223" numtexte="" sens="source" typelien="CITATION">Code de commerce - art. R123-223</LIEN>
 <LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000021576945" naturetexte="CODE" nortexte="" num="1586 octies" numtexte="" sens="source" typelien="CITATION">Code général des impôts, CGI. - art. 1586 octies</LIEN>
 <LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000006307129" naturetexte="CODE" nortexte="" num="87" numtexte="" sens="source" typelien="CITATION">Code général des impôts, CGI. - art. 87</LIEN>
-<LIEN cidtexte="LEGITEXT000006069577" datesignatexte="2999-01-01" id="LEGIARTI000033780297" naturetexte="CODE" nortexte="" num="87-0 A" numtexte="" sens="source" typelien="CITATION">Code général des impôts, CGI. - art. 87-0 A</LIEN>
 <LIEN cidtexte="LEGITEXT000006071367" datesignatexte="2999-01-01" id="LEGIARTI000006585192" naturetexte="CODE" nortexte="" num="L721-1" numtexte="" sens="source" typelien="CITATION">Code rural - art. L721-1</LIEN>
 <LIEN cidtexte="LEGITEXT000006071367" datesignatexte="2999-01-01" id="LEGIARTI000006585785" naturetexte="CODE" nortexte="" num="L751-26" numtexte="" sens="source" typelien="CITATION">Code rural - art. L751-26</LIEN>
 <LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006900855" naturetexte="CODE" nortexte="" num="L1221-16" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L1221-16</LIEN>
@@ -209,22 +213,20 @@
 <LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000028495726" naturetexte="CODE" nortexte="" num="L4161-1" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L4161-1</LIEN>
 <LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006903823" naturetexte="CODE" nortexte="" num="L5422-1" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L5422-1</LIEN>
 <LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006904223" naturetexte="CODE" nortexte="" num="L6323-1" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L6323-1</LIEN>
-<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000018483212" naturetexte="CODE" nortexte="" num="R1234-9" numtexte="" sens="source" typelien="CITATION">Code du travail - art. R1234-9</LIEN>
-<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000054167831" naturetexte="CODE" nortexte="" num="D133-13-4" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. D133-13-4 (VD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000055313668" naturetexte="CODE" nortexte="" num="D133-13-4" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. D133-13-4 (V)</LIEN>
 <LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000036967457" naturetexte="CODE" nortexte="" num="D382-1" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. D382-1 (V)</LIEN>
-<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000025010980" naturetexte="CODE" nortexte="" num="L133-5-4" numtexte="" sens="source" typelien="CITATION">Code de la sécurité sociale. - art. L133-5-4</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006741079" naturetexte="CODE" nortexte="" num="L133-5-3" numtexte="" sens="source" typelien="CITATION">Code de la sécurité sociale. - art. L133-5-3</LIEN>
 <LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006741637" naturetexte="CODE" nortexte="" num="L213-1" numtexte="" sens="source" typelien="CITATION">Code de la sécurité sociale. - art. L213-1</LIEN>
 <LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006743980" naturetexte="CODE" nortexte="" num="L711-1" numtexte="" sens="source" typelien="CITATION">Code de la sécurité sociale. - art. L711-1</LIEN>
 <LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006744441" naturetexte="CODE" nortexte="" num="L752-4" numtexte="" sens="source" typelien="CITATION">Code de la sécurité sociale. - art. L752-4</LIEN>
 <LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006745462" naturetexte="CODE" nortexte="" num="L911-1" numtexte="" sens="source" typelien="CITATION">Code de la sécurité sociale. - art. L911-1</LIEN>
 <LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000021492766" naturetexte="CODE" nortexte="" num="R114-26" numtexte="" sens="source" typelien="CITATION">Code de la sécurité sociale. - art. R114-26</LIEN>
 <LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006746964" naturetexte="CODE" nortexte="" num="R130-1" numtexte="" sens="source" typelien="CITATION">Code de la sécurité sociale. - art. R130-1</LIEN>
-<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000054167711" naturetexte="CODE" nortexte="" num="R133-13" numtexte="" sens="source" typelien="CITATION">Code de la sécurité sociale. - art. R133-13 (VD)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000054167711" naturetexte="CODE" nortexte="" num="R133-13" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. R133-13 (VD)</LIEN>
 <LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000038681389" naturetexte="CODE" nortexte="" num="R133-15" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. R133-15 (VT)</LIEN>
 <LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000029775036" naturetexte="CODE" nortexte="" num="R133-18" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. R133-18 (Ab)</LIEN>
 <LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000033476851" naturetexte="CODE" nortexte="" num="R243-10" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. R243-10 (V)</LIEN>
 <LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006748795" naturetexte="CODE" nortexte="" num="R243-12" numtexte="" sens="source" typelien="CITATION">Code de la sécurité sociale. - art. R243-12</LIEN>
-<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006748453" naturetexte="CODE" nortexte="" num="R243-13" numtexte="" sens="source" typelien="CITATION">Code de la sécurité sociale. - art. R243-13</LIEN>
 <LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000039222580" naturetexte="CODE" nortexte="" num="R243-16" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. R243-16 (VD)</LIEN>
 <LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000033476805" naturetexte="CODE" nortexte="" num="R243-19" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. R243-19 (V)</LIEN>
 <LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000033476785" naturetexte="CODE" nortexte="" num="R243-19-1" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. R243-19-1 (VT)</LIEN>

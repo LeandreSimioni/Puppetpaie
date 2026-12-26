@@ -96,16 +96,16 @@ pub fn fichier_organismes(racine: &Path) -> R<Arc<FichierOrganismes>> {
 /// `config/salaries.json` en `Salaries`, `config/spectacles.json` en `Spectacles` ; `nom` dit laquelle) : le fichier
 /// d'une installation posee (`disque::forme::lire_fichier_pose_en_phrase`). Une valeur qu'une case ne lit plus est tenue
 /// pour non dite et se garde (`Datee::illisible`), une cle que la forme ne connait pas se garde et ne dit rien : ni l'une
-/// ni l'autre ne ferme la compagnie (`routes::non_lus` les dit). Un fichier qui n'est pas du JSON, ou dont la structure
-/// d'ensemble est fausse (une fiche qui n'est pas un objet, une case qui n'est pas une liste datee, un jour `depuis`
-/// illisible), se refuse en mots d'administrateur (`droit::fiche::refus_de_fiche_posee`) ; le detail technique va a part.
-pub fn lire_fiche_posee<T: serde::de::DeserializeOwned + Clone + Send + Sync + 'static>(chemin: &Path, nom: NomDeFiche) -> R<T> {
+/// ni l'autre ne ferme la compagnie (`routes::non_lus` les dit). Une fiche de salarie ou de spectacle dont la structure est
+/// fausse (elle n'est pas un objet, une case n'est pas une liste datee, un jour `depuis` est illisible) se met de cote, seule
+/// et telle qu'ecrite (`FichePosee::sauver`). Un fichier qui n'est pas du JSON, ou la fiche de l'employeur ainsi abimee, se refuse en mots d'administrateur (`droit::fiche::refus_de_fiche_posee`) ; le detail technique va a part.
+pub fn lire_fiche_posee<T: droit::fiche::FichePosee>(chemin: &Path, nom: NomDeFiche) -> R<T> {
     fiche_posee(chemin, nom).map(Arc::unwrap_or_clone)
 }
 
 /// `lire_fiche_posee`, partagee : le contexte d'un geste la prend sans la copier (`lu`).
-fn fiche_posee<T: serde::de::DeserializeOwned + Send + Sync + 'static>(chemin: &Path, nom: NomDeFiche) -> R<Arc<T>> {
-    disque::forme::lire_fichier_pose_en_phrase(chemin, |_cle, _detail| droit::fiche::refus_de_fiche_posee(nom))
+fn fiche_posee<T: droit::fiche::FichePosee>(chemin: &Path, nom: NomDeFiche) -> R<Arc<T>> {
+    disque::forme::lire_fichier_pose_en_phrase(chemin, |_cle, _detail| droit::fiche::refus_de_fiche_posee(nom), T::sauver)
 }
 
 /// LA SEULE LECTURE de `config/metiers-crees.json` sous `racine` (`droit::emplois::MetiersCrees::verifies`), une fois par

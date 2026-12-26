@@ -1,0 +1,167 @@
+Skip to main content Skip to Ask Learn chat experience
+
+This browser is no longer supported.
+
+Upgrade to Microsoft Edge to take advantage of the latest features, security updates, and technical support.
+
+Download Microsoft Edge More info about Internet Explorer and Microsoft Edge
+
+Documentation index: https://learn.microsoft.com/llms.txt
+
+Table of contents
+
+Exit editor mode
+
+Ask Learn
+
+Ask Learn
+
+Reading mode
+
+Table of contents
+
+Read in English
+
+Add
+
+Add to Plans
+
+Edit
+
+------------------------------------------------------------------------
+
+Copy Markdown
+
+Print
+
+------------------------------------------------------------------------
+
+Note
+
+Access to this page requires authorization. You can try signing in or changing directories.
+
+Access to this page requires authorization. You can try changing directories.
+
+How to add a redirect URI to your application
+
+Feedback
+
+Summarize this article for me
+
+In this article
+
+To sign in a user, your application must send a login request to the Microsoft Entra authorization endpoint, with a redirect URI specified as a parameter. The redirect URI is a critical security feature that ensures the Microsoft Entra authentication server only sends authorization codes and access tokens to the intended recipient.
+
+Prerequisites
+
+-   Quickstart: Register an app in Microsoft Entra ID.
+
+Add a redirect URI
+
+A redirect URI is where the Microsoft identity platform sends security tokens after authentication. Redirect URIs are configured on the Authentication page in the Microsoft Entra admin center. For Web and Single-page applications, you specify a redirect URI manually. For Mobile and desktop platforms, you select from generated redirect URIs.
+
+Follow these steps to configure settings based on your target platform or device:
+
+1.  In the Microsoft Entra admin center, in App registrations, select your application.
+
+2.  Under Manage, select Authentication.
+
+3.  On the Redirect URI configuration tab, select Add Redirect URI.
+
+4.  On the Select a platform to add redirect URI pane, select the tile for your application type (platform) to configure its settings.
+
+      --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+      Platform                          Configuration settings                                                                                                                                          Example
+      --------------------------------- --------------------------------------------------------------------------------------------------------------------------------------------------------------- ------------------------------------------------------------------
+      Web                               Enter the Redirect URI for a web app that runs on a server. You can also enter a Front-channel logout URL.                                                      https://contoso.com/auth-response or
+                                                                                                                                                                                                        http://localhost:3000/auth-response if you run your app locally.
+
+      Single-page application           Enter a Redirect URI for client-side apps using JavaScript, Angular, React.js, or Blazor WebAssembly. You can also enter a Front-channel logout URL.            https://contoso.com/auth-response or
+                                                                                                                                                                                                        http://localhost:3000/auth-response if you run your app locally.
+
+      iOS / macOS                       Enter the app Bundle ID, which generates a redirect URI for you. Find it in Build Settings or in Xcode in Info.plist.                                           com.microsoft.identityapp.ciam.MSALiOS.
+
+      Android                           Enter the app Package name, which generates a redirect URI for you. Find it in the AndroidManifest.xml file. Also generate and enter the Signature hash.        Package name:
+                                                                                                                                                                                                        • com.azuresamples.msalandroidapp
+                                                                                                                                                                                                        Signature has:
+                                                                                                                                                                                                        • aB1cD2eF-3gH4iJ5kL6-mN7oP8qR=.
+
+      Mobile and desktop applications   Select this platform for desktop apps or mobile apps not using MSAL or a broker. Select a suggested Redirect URI, or specify one or more Custom redirect URIs   https://login.microsoftonline.com/common/oauth2/nativeclient
+      --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+5.  Select Configure to complete the platform configuration.
+
+Redirect URI restrictions
+
+There are some restrictions on the format of the redirect URIs you add to an app registration. For details about these restrictions, see Redirect URI (reply URL) restrictions and limitations.
+
+Related content
+
+-   Redirect URI (reply URL) restrictions and limitations.
+-   Add credentials to your application
+-   Create a sign-up and sign-in user flow for an external tenant app
+
+------------------------------------------------------------------------
+
+Feedback
+
+Was this page helpful?
+
+Yes
+
+No
+
+No
+
+Need help with this topic?
+
+Want to try using Ask Learn to clarify or guide you through this topic?
+
+Ask Learn
+
+Ask Learn
+
+Suggest a fix?
+
+------------------------------------------------------------------------
+
+Additional resources
+
+------------------------------------------------------------------------
+
+-    Last updated on 2026-05-14
+
+In this article
+
+Was this page helpful?
+
+Need help with this topic?
+
+Want to try using Ask Learn to clarify or guide you through this topic?
+
+Ask Learn
+
+Ask Learn
+
+Suggest a fix?
+
+en-us
+
+[] Your Privacy Choices
+
+Theme
+
+-    [] Light
+-    [] Dark
+-    [] High contrast
+
+-   
+-   AI Disclaimer
+-   Previous Versions
+-   Blog
+-   Contribute
+-   Privacy
+-   Consumer Health Privacy
+-   Terms of Use
+-   Trademarks
+-   © Microsoft 2026

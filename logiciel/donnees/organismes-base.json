@@ -169,7 +169,7 @@
         "note": "Le complément maladie au taux abattu des ARTISTES, sur le brut des artistes, intermittents ou au mois (`brut_artiste`, sans les techniciens) : un technicien relève du 635.",
         "source": {"sources": [
           {"fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv", "emetteur": "urssaf", "citation": "'636';COMPLEMENT MALADIE ABATT. 30%;COMPLT MALADIE 30%;E;;4.2"},
-          {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "citation": "Ce CTP est à utiliser en cas de versement du complément de cotisation maladie à taux réduit pour les artistes."},
+          {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "citation": "636;COMPLEMENT MALADIE ABATT. 30%;E;2021-01-01;03;;907"},
           {"fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20260715.txt", "emetteur": "urssaf", "citation": "Seuls les artistes du spectacle sont concernés par l’application des taux réduits. Les techniciens ne sont pas concernés."}
         ]}},
       {"code": "983", "qualifiant": "920", "assiette": "brut_intermittent", "nature": "intermittent",

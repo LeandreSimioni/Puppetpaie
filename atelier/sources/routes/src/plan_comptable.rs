@@ -16,7 +16,7 @@ use crate::SansCharge;
 use compagnie::avant::sauver_avant;
 use documents::plan_comptable::{ancien_plan_non_repris, comptes_changes, lignes_du_plan, plan_livre_remis, plan_saisi, ComptesSaisis, LigneDuPlan, PlanDeLaCompagnie, PLAN_COMPTABLE};
 use droit::contexte::Contexte;
-use socle::echec::R;
+use socle::echec::{ou_son_refus, R};
 
 /// Le champ de la charge de `plan-comptable-enregistrer` ou vont les cases de l'ecran, une ligne du plan par cle.
 const COMPTES: &str = "comptes";
@@ -96,7 +96,14 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     match porte.route {
         Route::PlanComptable => {
             let SansCharge {} = charge.lire()?;
-            en_json(dire(ctx, None)?)
+            // Celui de la compagnie qui ne se lit pas se dit, avec son refus, a la place de ses comptes.
+            en_json(match ou_son_refus(dire(ctx, None))? {
+                Ok(plan) => plan,
+                Err(e) => PlanDit {
+                    phrase: socle::phrase!("{}", e.phrase).into(),
+                    ecran: EcranRendu { encarts: vec![crate::Encart::de(socle::ecran::EtatDEcran::Refuse, "", e.phrase)], ..EcranRendu::vide() },
+                },
+            })
         }
         Route::PlanComptableEnregistrer => {
             let c: ComptesAEcrire = charge.lire()?;

@@ -70,8 +70,11 @@ table.saisie button.lien{font-size:.8rem;text-align:left}
 tr.prevue{background:var(--voile)}
 /* Sous une ligne saisie, ce qui lui manque pour compter. */
 table.saisie tr.dit-de-la-ligne td{padding-top:0;font-size:.85rem;color:var(--gris)}
-/* Sur un téléphone, chaque paie est une carte : chaque cellule son libellé au-dessus (sa colonne), l'employeur sur
-   toute la largeur ; une cellule vide d'une paie lue ne se montre pas. La ligne à saisir garde toutes ses cases. */
+/* Sur un téléphone, chaque paie est une ligne (`td.court`), qu'un toucher ouvre en carte : chaque cellule son libellé
+   au-dessus (sa colonne), l'employeur sur toute la largeur ; une cellule vide d'une paie lue ne se montre pas. La ligne à
+   saisir garde toutes ses cases, et « + une paie » ouvre celle qui attend. */
+table.saisie td.court,.ajouts .une-paie{display:none}
+.ajouts{display:flex;flex-wrap:wrap;gap:.6rem 1.6rem;margin:0 0 1.3rem}
 @media (max-width:40rem){
   .tableau{overflow:visible}
   table.saisie thead{display:none}
@@ -83,7 +86,11 @@ table.saisie tr.dit-de-la-ligne td{padding-top:0;font-size:.85rem;color:var(--gr
   table.saisie tr:not(.prevue):not(.corrigee) td.vide{display:none}
   table.saisie td.discret,table.saisie td.geste{grid-column:1/-1}
   table.saisie td.geste::before{content:none}
-  table.saisie td.geste:empty{display:none}
+  table.saisie td.geste:empty,table.saisie td.discret.vide{display:none}
+  table.saisie button.croix{padding:0}
+  table.saisie button.croix::after{content:" " attr(title);font-size:.9rem}
+  .periodes .rangee{grid-template-columns:1fr 1fr}
+  .periodes .rangee > :first-child{grid-column:1/-1}
   table.saisie td.n input{text-align:left}
   table.saisie input,table.saisie td.n:last-of-type input,table.saisie td.n:nth-last-child(2) input,
   table.saisie .date,table.saisie .date input{width:100%}
@@ -98,6 +105,19 @@ table.saisie tr.dit-de-la-ligne td{padding-top:0;font-size:.85rem;color:var(--gr
   table.saisie div.grille{display:grid;grid-template-columns:1fr 1fr;gap:.45rem .9rem}
   table.saisie tr.dit-de-la-ligne{display:block;border:0;padding:0 .8rem;margin:-.4rem 0 .8rem}
   table.saisie tr.dit-de-la-ligne td::before{content:none}
+  .ajouts .une-paie{display:inline}
+  table.saisie tr.attente,table.saisie tr.pliee > td:not(.court){display:none}
+  table.saisie td.court{display:block;grid-column:1/-1}
+  table.saisie td.court::before{content:none}
+  table.saisie td.court button{display:flex;align-items:baseline;gap:.8rem;width:100%;padding:.75rem 0;border:0;border-radius:0;
+    background:none;color:var(--encre);font-size:1rem;font-weight:400;text-align:left}
+  table.saisie td.court b{font-weight:500}
+  table.saisie td.court .quoi{flex:1;min-width:0;color:var(--gris)}
+  table.saisie td.court span{white-space:nowrap}
+  table.saisie td.court .quoi{white-space:normal}
+  table.saisie tr.pliee{display:block;padding:0;margin:0;border:0;border-bottom:1px solid var(--filet);border-radius:0;background:none}
+  table.saisie tr.ouverte td.court button{padding:0 0 .3rem}
+  table.saisie tr.pliee + tr.dit-de-la-ligne{padding:0;margin:.3rem 0 .6rem}
 }
 /* La réponse, en tête, la même boîte dès l'ouverture, à sa place, assez haute pour que rien ne saute d'un état à
    l'autre : verte quand la route le dit (les heures sont là). Sous les heures, en orange, les paies qui ne comptent
@@ -109,7 +129,7 @@ table.saisie tr.dit-de-la-ligne td{padding-top:0;font-size:.85rem;color:var(--gr
 .reponse.gris .heures{font-size:1.2rem;font-weight:400}
 .reponse.vert .heures{color:var(--vert)}
 .reponse.vert .heures::before{content:"✓ "}
-.reponse .allocation{font-size:1.25rem;margin:.6rem 0 0}
+.reponse .allocation{font-size:1.4rem;margin:.4rem 0 0}
 .reponse .sous{font-size:.9rem;color:var(--gris);margin:.4rem 0 0}
 .reponse .attend{font-size:.95rem;color:#C77700;font-weight:500;margin:.6rem 0 0}
 .reponse .barre{height:.4rem;margin:.8rem 0 0;border-radius:.2rem;background:var(--filet);overflow:hidden}
@@ -133,6 +153,21 @@ table.saisie tr.dit-de-la-ligne td{padding-top:0;font-size:.85rem;color:var(--gr
 @keyframes tourne{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.reponse .lecture li.encours > i{animation:none;border-color:var(--bleu)}}
 @media (max-width:30rem){.reponse{padding:1.3rem 1.1rem}}
+/* Ce que la personne cherche, en tête : ses choix côte à côte. */
+.choix-en-tete{display:flex;margin:0 0 1.3rem;border:1px solid #C9C7C2;border-radius:var(--rayon);overflow:hidden}
+.choix-en-tete button{flex:1;padding:.75rem .5rem;border:0;border-radius:0;color:var(--bleu);font-size:1rem}
+.choix-en-tete button[aria-pressed=true]{background:var(--bleu);color:var(--papier)}
+.choix-en-tete button:focus-visible{outline-offset:-4px}
+/* Le « i », et ce qu'il ouvre dessous. */
+button.i{width:1.35rem;height:1.35rem;padding:0;border:0;border-radius:50%;background:var(--filet);color:var(--gris);
+  font:italic 600 .85rem/1.35rem "EB Garamond",Georgia,serif;vertical-align:.12em}
+button.i:hover,button.i[aria-expanded=true]{background:var(--bleu);color:var(--papier)}
+.bulle{margin:.5rem 0 .7rem;padding:.8rem 1rem;border:1px solid #C9C7C2;border-radius:6px;background:var(--papier);
+  color:var(--encre);font-size:.92rem;line-height:1.45}
+.bulle.cache{display:none}
+.bulle p{margin:0 0 .6rem}
+.bulle > :last-child{margin-bottom:0}
+.bulle .phrases{margin:0 0 .6rem;color:inherit;font-size:inherit}
 /* L'allocation visée : la case sur une ligne, la réponse dessous. */
 .visee{border:1px solid var(--filet);border-radius:8px;padding:1rem 1.4rem;margin:-1rem 0 1.8rem}
 .visee .ligne{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .6rem;font-size:1.05rem}
@@ -162,7 +197,6 @@ details.replie .tableau{margin-top:.6rem}
 .pastille.employeur{background:var(--encre)}
 .barres.glisse{touch-action:none;cursor:ew-resize}
 .dit-du-point{margin:0 0 1rem;font-variant-numeric:tabular-nums}
-.details{margin:1.4rem 0}
 /* Le dépôt des bulletins. */
 .depot{display:block;padding:1.6rem 1rem;border:1.5px dashed #C9C7C2;border-radius:var(--rayon);text-align:center;
   cursor:pointer;background:var(--papier)}
@@ -175,7 +209,6 @@ details.replie .tableau{margin-top:.6rem}
 .lacher span{color:var(--gris)}
 .depot:focus-within{border-color:var(--bleu);background:var(--voile);outline:2px solid var(--bleu);outline-offset:3px}
 .depot strong{display:block;font-weight:500;color:var(--bleu)}
-.depot span{font-size:.9rem;color:var(--gris)}
 .depot input{position:absolute;width:1px;height:1px;opacity:0}
 /* Les pièces, une ligne chacune : la marque (✓ lue, ! à faire, – non prise), le fichier, la phrase de la route,
    « Remplir à la main », et « Retirer ». */
@@ -195,18 +228,16 @@ details.replie .tableau{margin-top:.6rem}
 button.remplir{margin:.45rem 0 .1rem;padding:.35rem .7rem;border-color:var(--bleu);color:var(--bleu)}
 details.pieces-repliees summary{display:flex;align-items:baseline;gap:.6rem;color:var(--encre);font-size:1rem;list-style:none}
 details.pieces-repliees summary::-webkit-details-marker{display:none}
-details.pieces-repliees .voir{color:var(--bleu);font-size:.9rem}
+details.pieces-repliees .voir{color:var(--bleu);font-size:.9rem;white-space:nowrap}
 details.pieces-repliees .voir::before{content:"▸ "}
 details.pieces-repliees[open] .voir::before{content:"▾ "}
-/* « Avancé », replié en bas : son libellé, et dessous ce qu'il range. */
+/* « Avancé », replié en bas. */
 details.avance{margin:2rem 0 1rem;padding-top:1rem;border-top:1px solid var(--filet);font-size:1rem}
 details.avance > summary{list-style:none}
 details.avance > summary::-webkit-details-marker{display:none}
 details.avance > summary .titre{display:block;font-size:1.1rem}
 details.avance > summary .titre::before{content:"▸ "}
 details.avance[open] > summary .titre::before{content:"▾ "}
-details.avance > summary .resume{display:block;font-size:.9rem;color:var(--gris)}
-details.avance[open] > summary .resume{display:none}
 details.avance[open] > summary{margin-bottom:1.2rem}
 /* « Remplir à la main » : sur tout l'écran, la pièce en haut (un toucher l'agrandit, elle défile), en bas, fixes, ce
    que les pièces disent, les cases et les deux boutons. */
@@ -237,13 +268,22 @@ tr.corrigee{background:var(--voile)}
 .case{margin:0 0 1.3rem}
 .case > label,.case > .libelle{display:block;font-weight:500;margin:0 0 .35rem}
 .aide{margin:.3rem 0 0;font-size:.85rem;color:var(--gris)}
-.renvoi{margin:-1rem 0 1.8rem;font-size:.95rem}
+.case .tete{display:flex;align-items:center;gap:.5rem;margin:0 0 .35rem}
+.case .tete label{font-weight:500}
 input[type=text],input[type=date],select{width:100%;font:inherit;font-size:1rem;padding:.55rem .65rem;
   border:1px solid #C9C7C2;border-radius:var(--rayon);background:var(--papier);color:var(--encre)}
 input[type=text]:focus,input[type=date]:focus,select:focus{border-color:var(--encre);outline:none}
 input[type=checkbox]{width:1.15rem;height:1.15rem;margin:0;accent-color:var(--bleu)}
-.rangee{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.5rem,1fr));gap:.5rem .7rem;align-items:end;
+.rangee{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,13rem),1fr));gap:.5rem .7rem;align-items:end;
   padding:.8rem;margin:0 0 .6rem;background:var(--voile);border-radius:var(--rayon)}
+.rangee > button{justify-self:start}
+.periodes{margin:0 0 1.3rem}
+.periodes:empty{display:none}
+.arret .periodes{margin:0}
+/* Votre arrêt : ce que c'est sur toute la largeur, ses deux dates côte à côte. */
+.arret .rangee{grid-template-columns:1fr 1fr;padding:0;background:none}
+.arret .rangee > :first-child{grid-column:1/-1}
+.arret .rangee > :first-child label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .rangee label{display:block;font-size:.85rem;color:var(--gris);margin:0 0 .2rem}
 .rangee .oui-non{display:flex;align-items:center;gap:.5rem;font-size:.9rem;padding:.55rem 0}
 .rangee .oui-non label{margin:0;color:var(--encre)}
@@ -306,7 +346,7 @@ button.primaire:disabled,button.secondaire:disabled,button.lien:disabled{opacity
       <circle class="point" cx="338" cy="432" r="17"/>
       <circle class="point" cx="297" cy="618" r="17"/>
     </svg></a>Mes droits d'intermittent</h1>
-  <p class="chapeau">Tout se calcule dans votre navigateur : aucun document n'est envoyé à PuppetPaie.</p>
+  <p class="chapeau">Vos bulletins restent dans votre navigateur.</p>
 
   <div id="avis" class="avis cache" role="alert"></div>
 

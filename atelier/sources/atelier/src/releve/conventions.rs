@@ -33,7 +33,8 @@ sans IDCC, de chaque convention suivie ; il relit une fois la base entiere (180 
 chaque version des articles d'un numero, avec son etat et ses dates, ses tableaux en colonnes ; `chercher` liste les
 articles dont le texte porte le mot. `comparer` dit, pour chaque article que citent les donnees livrees, ce qui change
 entre le texte servi sous <ancien> et celui sous <neuf> (les dossiers des formes, comme conventions/) : les liens
-casses (cite, absent du neuf ; la commande finit en echec) et les articles cites qui changent, en Markdown sur la sortie.";
+casses (cite, absent du neuf), les textes de salaires en vigueur que nos minima ne nomment pas (l'un ou l'autre fait
+finir la commande en echec), les articles cites qui changent et les textes nouveaux, en Markdown sur la sortie.";
 
 /// `{conteneur KALICONT: IDCC}` -- les conventions que `sources.json` cite, et celles qu'il met de cote a relever. Dans
 /// l'ordre du manifeste.
@@ -257,19 +258,24 @@ pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
             });
             sortie(r)
         }
-        // Les deux listes vont sur la sortie dans tous les cas (le corps de la PR) ; un lien casse fait finir en echec.
+        // Les listes vont sur la sortie dans tous les cas (le corps de la PR) ; un lien casse, ou un texte de salaires
+        // que nos minima ne nomment pas, fait finir en echec.
         "comparer" if args.len() == 3 => {
             let r = compagnie::installation::fixer_le_code()
                 .and_then(|()| crate::releve::texte_kali::comparer(&disque::fichiers::dossier_du_code(), racine, Path::new(&args[2])));
             match r {
                 Ok(c) => {
                     let dite = sortie(Ok(c.en_markdown()));
-                    if c.casses.is_empty() {
-                        dite
-                    } else {
-                        eprintln!("{} lien(s) cassé(s) : un article cité par nos données manque au texte neuf de sa convention.", c.casses.len());
-                        ExitCode::FAILURE
+                    if c.casses.is_empty() && c.salaires.is_empty() {
+                        return dite;
                     }
+                    if !c.casses.is_empty() {
+                        eprintln!("{} lien(s) cassé(s) : un article cité par nos données manque au texte neuf de sa convention.", c.casses.len());
+                    }
+                    for s in &c.salaires {
+                        eprintln!("Texte de salaires à porter : {}", s);
+                    }
+                    ExitCode::FAILURE
                 }
                 Err(e) => sortie(Err(e)),
             }

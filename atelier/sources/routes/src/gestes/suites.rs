@@ -225,6 +225,7 @@ fn appliquer_taux_atmp(
             }
         }
     }
+    a_faire.extend(crate::atmp::mois_declares_a_l_ancien_taux(ctx)?);
     Ok(a_faire)
 }
 

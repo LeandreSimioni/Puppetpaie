@@ -1,7 +1,9 @@
 # Le service civique : ce que fait la structure qui accueille
 
 Relevé le 23/12/2026, pour la réponse « J'accueille un service civique » de puppetpaie.fr (`atelier/site/questions/`).
-Le moteur ne s'en sert pas : un volontaire n'est pas un salarié, le logiciel ne lui fait ni paie ni déclaration.
+Un volontaire n'est pas un salarié : le logiciel ne lui fait ni paie ni déclaration. La fiche Employeur le nomme (« Services
+civiques »), l'état des virements lui vire sa prestation (`droit::service_civique`, `service-civique-base.json`) et le
+registre du personnel l'inscrit dans une partie à part (`documents::etats_personnel`).
 
 | fichier | ce que c'est |
 |---|---|

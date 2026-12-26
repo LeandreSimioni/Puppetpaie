@@ -18,8 +18,9 @@ use socle::forme::ValeurIllisible;
 /// compagnie. Un fichier qui n'est pas du JSON, ou dont la structure d'ensemble est fausse, se refuse comme ailleurs. Les
 /// donnees livrees et les charges des routes ne passent jamais par ici : elles restent strictes.
 /// UNE FOIS PAR CONTENU, comme `partagee` : la forme qu'on en avait tiree sert tant que ses octets sont ceux d'alors.
+/// `sauver` garde ce qui se lit encore d'un fichier dont une partie n'a plus sa forme, comme `partagee_ou_sauvee`.
 #[track_caller]
-pub fn lire_fichier_pose_en_phrase<T: DeserializeOwned + Send + Sync + 'static>(fichier: &Path, phrase: impl Fn(&str, &str) -> String) -> R<Arc<T>> {
+pub fn lire_fichier_pose_en_phrase<T: DeserializeOwned + Send + Sync + 'static>(fichier: &Path, phrase: impl Fn(&str, &str) -> String, sauver: fn(&ValeurIllisible) -> Option<T>) -> R<Arc<T>> {
     let cle = (fichier.to_path_buf(), TypeId::of::<T>());
     let octets = crate::fichiers::octets(fichier).map_err(|e| socle::echec::du_disque(fichier, &e))?;
     // Les siennes, a part : une forme lue posee ne sert jamais a une lecture stricte du meme fichier (`partagee`).
@@ -30,7 +31,13 @@ pub fn lire_fichier_pose_en_phrase<T: DeserializeOwned + Send + Sync + 'static>(
         Some(f) => f,
         None => {
             let texte = std::str::from_utf8(&octets).map_err(|_| socle::echec::du_disque(fichier, &std::io::Error::new(std::io::ErrorKind::InvalidData, "stream did not contain valid UTF-8")))?;
-            let t: T = socle::forme::lire_texte_pose_en_phrase(texte, phrase)?;
+            let t: T = match socle::forme::lire_texte_pose_en_phrase(texte, phrase) {
+                Ok(t) => t,
+                Err(e) => match ValeurIllisible::des_octets(&octets).and_then(|v| sauver(&v)) {
+                    Some(t) => t,
+                    None => return Err(e),
+                },
+            };
             let f: Forme = Arc::new(t);
             socle::fichiers::ranger(cache, cle, (Arc::new(octets), f.clone()));
             f

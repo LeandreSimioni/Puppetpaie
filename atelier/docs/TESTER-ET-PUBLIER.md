@@ -36,7 +36,7 @@ celui d'`onglet/Cargo.toml` (dans
 un conteneur neuf : `rustup target add wasm32-wasip1` ; le C de `ring` passe par le `clang` du système) ; le flux
 « Tests » le fait aussi (son passage `navigateur`). **Et les articles cités**, en trois secondes, sans rien compiler :
 `PUPPETPAIE_CODE=logiciel/donnees atelier/sources/atelier/bin/linux/moteur-atelier releve-conventions comparer
-conventions conventions` (un lien cassé la fait échouer ; le flux « Articles cités » la
+conventions conventions` (un lien cassé, ou un texte de salaires que nos minima ne portent pas, la fait échouer ; le flux « Articles cités » la
 refait après chaque fusion sur `main`). **Et chaque route se clique**, en quinze secondes, avec le binaire de l'atelier
 refait : `PUPPETPAIE_ATELIER=<moteur-atelier> node atelier/outils/garde/cliquable.js <dossier neuf>` parcourt la vraie
 fenêtre comme une personne (l'accueil, le « + », chaque place d'une fictive) ; tout ce qui s'y voit doit recevoir le clic,

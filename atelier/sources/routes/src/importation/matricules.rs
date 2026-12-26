@@ -333,7 +333,7 @@ pub(crate) fn prevoir(ctx: &Contexte, ap: &crate::import::Apercu, departs: &Depa
     let accordes: Vec<(&Demande, String)> = demandes.iter().filter(|d| d.empeche.is_none()).map(|d| (d, d.nom(&porteurs))).collect();
     let mut changes: Vec<Change> = Vec::new();
     let mut cedes_par: Vec<Source> = Vec::new();
-    let mut pris: Vec<Matricule> = fichier.fiches.values().flat_map(|s| s.code_salarie.iter().flatten()).filter_map(|e| e.valeur.clone()).collect();
+    let mut pris: Vec<Matricule> = fichier.matricules();
     pris.extend(demandes.iter().map(|d| d.matricule.clone()));
     for (i, p) in porteurs.iter().enumerate() {
         if p.fixe() {

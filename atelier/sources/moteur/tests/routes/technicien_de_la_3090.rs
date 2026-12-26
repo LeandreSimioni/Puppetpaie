@@ -72,26 +72,28 @@ fn taux(v: &Value) -> Taux {
 
 /// LA VIE D'UN TECHNICIEN AU MOIS DE L'ANNEXE I, de mois en mois sur la meme compagnie. FORTUNY, regisseur lumiere en CDI a
 /// Dijon depuis le 01/01/2020 a 2 400 € pour 151,67 h, present depuis le 15/06/2015 (sa date d'anciennete).
-/// - OCTOBRE 2026, la prime d'anciennete (3090, annexe I, art. 3.11) : 11 annees pleines de presence, sa 12e annee,
+/// - SEPTEMBRE 2026, la prime d'anciennete (3090, annexe I, art. 3.11) : 11 annees pleines de presence, sa 12e annee,
 ///   12 - 3 = 9 % (« 4e année : 1 % », un point par annee, sous le plafond de 10 %). Theatre jusqu'a 200 places, agent de
 ///   maitrise : 2 185,56 x 9 % = 196,7004, soit 196,70 €, et un brut de 2 400 + 196,70 = 2 596,70 €.
-/// - OCTOBRE 2026, LE LIEU HABITUEL N'EST PAS UN DEPLACEMENT (#748 ; arrete du 4 septembre 2025, art. 3 et art. 5, I, 1° :
+/// - SEPTEMBRE 2026, LE LIEU HABITUEL N'EST PAS UN DEPLACEMENT (#748 ; arrete du 4 septembre 2025, art. 3 et art. 5, I, 1° :
 ///   le deplacement s'entend hors du « lieu habituel de travail » ; BOSS § 300, `boss-frais-professionnels-20261013.txt`,
 ///   l. 363 ; INFERENCE : le lieu ecrit au contrat d'un salarie au mois est son lieu habituel). Deux nuitees a 50 € dont la
 ///   ligne n'ecrit pas de lieu : rien ne compte sur Dijon depuis l'embauche, la limite de 56,80 € (BOSS § 1290) reste
-///   entiere, rien n'entre dans l'assiette (le bug comptait six ans et dix mois sur Dijon : les 100 € entraient).
-/// - NOVEMBRE 2026, LE MOIS SANS SALAIRE NE VERSE PAS LA PRIME (#500, #816) : la clause qui la calcule sur le salaire
+///   entiere, rien n'entre dans l'assiette (le bug comptait plus de six ans et demi sur Dijon : les 100 € entraient).
+/// - OCTOBRE 2026, LE MOIS SANS SALAIRE NE VERSE PAS LA PRIME (#500, #816) : la clause qui la calcule sur le salaire
 ///   conventionnel ne la doit pas pendant une suspension sans salaire, et la reduit en proportion (Cass. soc. 12/05/1980,
 ///   n° 79-40.306 ; 02/04/2025, n° 23-22.190 : `atelier/reference/sources/prime-anciennete-absence/` ; INFERENCE ecrite
-///   dans `conges.rs`). Absent (motif 501) du 01 au 30/11 : ni salaire ni prime. L'absence ramenee au 15/11 : la prime
+///   dans `conges.rs`). Absent (motif 501) du 01 au 31/10 : ni salaire ni prime. L'absence ramenee au 15/10 : la prime
 ///   garde la part du mois que le salaire garde (196,70 € fois le salaire paye sur 2 400 €).
-/// - DECEMBRE 2026, LE MAINTIEN EN NET D'UN ACCIDENT DU TRAVAIL (#346 ; 3090, art. 11.4, KALIARTI000028157427,
+/// - NOVEMBRE 2026, LE MAINTIEN EN NET D'UN ACCIDENT DU TRAVAIL (#346 ; 3090, art. 11.4, KALIARTI000028157427,
 ///   `conventions/`) : « 100 % de sa rémunération nette pendant 30 jours
 ///   [...] et ce sans délai de carence », « complémentaire aux indemnités journalières versées par la sécurité sociale ».
-///   Accident le mardi 01/12 apres sa journee, arret du 02 au 29/12 : 28 jours, tous dans les 30 premiers. Ce qu'il recoit
-///   (le net a payer, plus les indemnites nettes de la caisse : 28 x 27,99 €, sans subrogation) egale le net d'octobre,
+///   Accident le lundi 02/11 apres sa journee, arret du 03 au 30/11 : 28 jours, tous dans les 30 premiers. Ce qu'il recoit
+///   (le net a payer, plus les indemnites nettes de la caisse : 28 x 27,99 €, sans subrogation) egale le net de septembre,
 ///   ses nuitees remboursees mises a part, au centime pres. Avec ces indemnites, la convention fait mieux que la loi
 ///   (D1226-1 : 90 % du brut retire, moins les indemnites brutes), qui ne joue pas.
+/// - DECEMBRE 2026, LA GRILLE DE L'AVENANT DU 23/07/2026 (#1101) : etendu le 24/11/2026, il vaut pour toute compagnie des
+///   la paie de decembre. L'agent de maitrise au mois y est a 2 218,93 € : 2 218,93 x 9 % = 199,7037, soit 199,70 €.
 #[test]
 fn la_vie_d_un_technicien_au_mois_de_l_annexe_1() {
     let c = les_treteaux_et_leur_regisseur("technicien_au_mois");
@@ -101,44 +103,48 @@ fn la_vie_d_un_technicien_au_mois_de_l_annexe_1() {
     reussi(&route(&c, "enregistrer-fiche", json!({"nom": "entreprise", "cle": null, "confirme": true, "changements": changements}), "2020-01-01"));
     let sante = json!([{"case": "sante_svp", "valeur": {"niveau": "1", "conjoint": false, "enfants": 0}}]);
     reussi(&route(&c, "enregistrer-fiche", json!({"nom": "salarie", "cle": "FORTUNY", "changements": sante}), "2020-01-01"));
-    let nuitee = json!({"rubrique": "nuitee", "quantite": {"unites": 2}, "taux": 50, "territoire": null, "cases": [], "lieu": null, "dates": ["2026-10-20", "2026-10-21"], "planning": []});
+    let nuitee = json!({"rubrique": "nuitee", "quantite": {"unites": 2}, "taux": 50, "territoire": null, "cases": [], "lieu": null, "dates": ["2026-09-20", "2026-09-21"], "planning": []});
     let cdi = json!({"salarie": "FORTUNY", "nature": "cdi", "debut": "2020-01-01", "lieu": "Dijon", "salaire_mensuel": 2400, "quotite_contrat": nombre("151.67"), "lignes": [nuitee]});
-    reussi(&valider(&c, "2026-10", None, &cdi, JOUR));
+    reussi(&valider(&c, "2026-09", None, &cdi, JOUR));
 
-    let octobre = paie_ecrite(&c, "2026-10", "FORTUNY", None);
-    assert_eq!(montant(&ligne(&octobre, "remuneration", "code", "prime_anciennete")["montant"]), grandeur("196.70"), "{}", octobre);
-    assert_eq!(montant(&octobre["paie"]["brut"]), grandeur("2596.70"), "{}", octobre);
-    let au_dela = octobre["paie"]["remuneration"].as_array().unwrap().iter().any(|x| x["code"] == "nuitee_au_dela");
-    assert!(!au_dela, "{}", octobre);
+    let septembre = paie_ecrite(&c, "2026-09", "FORTUNY", None);
+    assert_eq!(montant(&ligne(&septembre, "remuneration", "code", "prime_anciennete")["montant"]), grandeur("196.70"), "{}", septembre);
+    assert_eq!(montant(&septembre["paie"]["brut"]), grandeur("2596.70"), "{}", septembre);
+    let au_dela = septembre["paie"]["remuneration"].as_array().unwrap().iter().any(|x| x["code"] == "nuitee_au_dela");
+    assert!(!au_dela, "{}", septembre);
 
-    reussi(&route(&c, "suspension-enregistrer", json!({"salarie": "FORTUNY", "debut": "2026-11-01", "fin": "2026-11-30", "motif": "501"}), JOUR));
+    reussi(&route(&c, "suspension-enregistrer", json!({"salarie": "FORTUNY", "debut": "2026-10-01", "fin": "2026-10-31", "motif": "501"}), JOUR));
     // Lire le mois refait la paie qu'un imprevu change.
-    reussi(&route(&c, "mois", json!({"mois": "2026-11"}), JOUR));
-    let novembre = paie_ecrite(&c, "2026-11", "FORTUNY", None);
-    assert!(!novembre["paie"]["remuneration"].as_array().unwrap().iter().any(|x| x["code"] == "prime_anciennete"), "{}", novembre);
-    assert_eq!(montant(&novembre["paie"]["brut"]), grandeur("0"), "{}", novembre);
+    reussi(&route(&c, "mois", json!({"mois": "2026-10"}), JOUR));
+    let octobre = paie_ecrite(&c, "2026-10", "FORTUNY", None);
+    assert!(!octobre["paie"]["remuneration"].as_array().unwrap().iter().any(|x| x["code"] == "prime_anciennete"), "{}", octobre);
+    assert_eq!(montant(&octobre["paie"]["brut"]), grandeur("0"), "{}", octobre);
     // Un mois entier sans remuneration : le plafond se reduit de tous ses jours (CSS R. 242-2, I, al. 4 ; BOSS, assiette
     // generale, § 840, 880).
-    assert_eq!(montant(&novembre["paie"]["plafond_urssaf"]), grandeur("0"), "{}", novembre);
-    // L'absence ramenee au 15/11 : la prime perd la part que perd le salaire.
-    reussi(&route(&c, "suspension-modifier", json!({"salarie": "FORTUNY", "debut": "2026-11-01", "fin": "2026-11-15"}), JOUR));
-    reussi(&route(&c, "mois", json!({"mois": "2026-11"}), JOUR));
-    let novembre = paie_ecrite(&c, "2026-11", "FORTUNY", None);
-    let prime = montant(&ligne(&novembre, "remuneration", "code", "prime_anciennete")["montant"]);
-    let salaire = montant(&novembre["paie"]["brut"]) - prime;
-    assert!(salaire > Montant::ZERO && salaire < grandeur("2400"), "{}", novembre);
+    assert_eq!(montant(&octobre["paie"]["plafond_urssaf"]), grandeur("0"), "{}", octobre);
+    // L'absence ramenee au 15/10 : la prime perd la part que perd le salaire.
+    reussi(&route(&c, "suspension-modifier", json!({"salarie": "FORTUNY", "debut": "2026-10-01", "fin": "2026-10-15"}), JOUR));
+    reussi(&route(&c, "mois", json!({"mois": "2026-10"}), JOUR));
+    let octobre = paie_ecrite(&c, "2026-10", "FORTUNY", None);
+    let prime = montant(&ligne(&octobre, "remuneration", "code", "prime_anciennete")["montant"]);
+    let salaire = montant(&octobre["paie"]["brut"]) - prime;
+    assert!(salaire > Montant::ZERO && salaire < grandeur("2400"), "{}", octobre);
     let attendue = grandeur::<Montant>("196.70").prorata(salaire, grandeur::<Montant>("2400")).au_centime();
-    assert!((prime - attendue).abs() <= Montant::UN_CENTIME, "prime {:?}, {:?} attendus : {}", prime, attendue, novembre);
+    assert!((prime - attendue).abs() <= Montant::UN_CENTIME, "prime {:?}, {:?} attendus : {}", prime, attendue, octobre);
 
-    let decembre_jour = "2026-12-30";
-    reussi(&route(&c, "arret-enregistrer", json!({"salarie": "FORTUNY", "dernier_jour": "2026-12-01", "debut": "2026-12-02", "fin": "2026-12-29",
-        "motif": "06", "date_accident": "2026-12-01"}), decembre_jour));
-    reussi(&route(&c, "arret-indemnites", json!({"salarie": "FORTUNY", "dernier_jour": "2026-12-01", "ij_brute": "30.00", "ij_nette": "27.99"}), decembre_jour));
-    reussi(&route(&c, "mois", json!({"mois": "2026-12"}), decembre_jour));
-    let decembre = paie_ecrite(&c, "2026-12", "FORTUNY", None);
-    let sans = montant(&octobre["paie"]["net_a_payer"]) - grandeur::<Montant>("100");
-    let recu = montant(&decembre["paie"]["net_a_payer"]) + grandeur::<Montant>("27.99").fois(28);
-    assert!((recu - sans).abs() <= Montant::UN_CENTIME, "reçu {:?} (net de décembre + indemnités), net d'octobre sans les nuitées {:?}", recu, sans);
+    let fin_novembre = "2026-11-30";
+    reussi(&route(&c, "arret-enregistrer", json!({"salarie": "FORTUNY", "dernier_jour": "2026-11-02", "debut": "2026-11-03", "fin": "2026-11-30",
+        "motif": "06", "date_accident": "2026-11-02"}), fin_novembre));
+    reussi(&route(&c, "arret-indemnites", json!({"salarie": "FORTUNY", "dernier_jour": "2026-11-02", "ij_brute": "30.00", "ij_nette": "27.99"}), fin_novembre));
+    reussi(&route(&c, "mois", json!({"mois": "2026-11"}), fin_novembre));
+    let novembre = paie_ecrite(&c, "2026-11", "FORTUNY", None);
+    let sans = montant(&septembre["paie"]["net_a_payer"]) - grandeur::<Montant>("100");
+    let recu = montant(&novembre["paie"]["net_a_payer"]) + grandeur::<Montant>("27.99").fois(28);
+    assert!((recu - sans).abs() <= Montant::UN_CENTIME, "reçu {:?} (net de novembre + indemnités), net de septembre sans les nuitées {:?}", recu, sans);
+
+    reussi(&route(&c, "mois", json!({"mois": "2026-12"}), "2026-12-30"));
+    let decembre = paie_calculee(&c, "2026-12", "FORTUNY", "2026-12-30");
+    assert_eq!(montant(&ligne_de_paie(&decembre, "prime_anciennete").expect("la prime")["montant"]), grandeur("199.70"), "{}", decembre);
 }
 
 /// L'AVANTAGE EN NATURE MAINTENU PENDANT UNE ABSENCE NE REDUIT PAS LE PLAFOND (#816). BOSS, assiette generale, § 830

@@ -893,7 +893,8 @@ fn saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<S
     let ecran = engagement::etats::cartes_de_l_ecran(ctx, mois)?;
     let objets: Vec<(AdresseDeLaCarte, engagement::stock::Objet)> = ecran.adresses.iter().cloned().zip(ecran.objets).collect();
     let (saisie, lues, adresses) = par_date(ctx, saisie, a_completer, ecran.adresses);
-    let mut sans_adresse: Vec<String> = ecran.versements_sans_adresse.into_iter().chain(brouillons_refuses.into_iter().map(|c| c.refus)).chain(importes_de_cote).map(|e| e.phrase).collect();
+    let abimes = stock.abimes().filter(|(m, a)| *m == mois || stock.abimes_du_mois(mois).any(|(n, b)| n == *m && b == *a)).map(|(m, a)| a.refus(m));
+    let mut sans_adresse: Vec<String> = ecran.versements_sans_adresse.into_iter().chain(brouillons_refuses.into_iter().map(|c| c.refus)).chain(importes_de_cote).chain(abimes).map(|e| e.phrase).collect();
     // CE QUE CHAQUE CARTE MONTRE, pour elle seule. Un engagement valide qu'on modifie se montre par son brouillon, sans
     // `valide` : validee, sa carte est fermee. UNE CARTE QUI NE SE LIT PAS se ferme, avec ses gestes, et sa phrase se dit
     // dans celle du mois ; les autres se lisent. Seul le disque qui refuse remonte.
@@ -2714,7 +2715,7 @@ pub(crate) fn paies_de_l_ecran(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
     }
     // Restent les cartes validees sans paie ecrite du mois.
     let calculees = if lues.iter().any(Option::is_none) {
-        engagement::pour_l_ecran(ctx, compagnie, data, &lues).map_err(|m| refus_du_calcul(ctx, compagnie, data, m))?.paies
+        engagement::paies_de_la_saisie(ctx, compagnie, data, &lues).map_err(|m| refus_du_calcul(ctx, compagnie, data, m))?.paies
     } else {
         Vec::new()
     };
@@ -5660,8 +5661,8 @@ pub(crate) struct Apercu {
     total_net_dit: &'static str,
     total_cout_dit: &'static str,
     par_salarie: Vec<ParSalarie>,
-    /// Les gestes du mois, sous ses nombres : « Préparer les virements » (`archives::geste_des_virements`), des qu'un
-    /// engagement du mois est valide ; aucun sinon.
+    /// Les gestes du mois, sous ses nombres : « Préparer les virements » (`archives::geste_des_virements`), des qu'il y a
+    /// un virement a faire ; aucun sinon.
     gestes: Vec<crate::imprevus::GesteDeRoute<crate::archives::ChargeDesVirements>>,
 }
 
@@ -5717,9 +5718,14 @@ fn apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, rendue
             return Err(c.refus.clone());
         }
     }
-    // Ce qui n'est pas valide ne se paie pas : les virements se preparent des qu'un engagement du mois l'est.
+    // Ce qui n'est pas valide ne se paie pas : les virements se preparent des qu'un engagement du mois l'est, ou qu'un
+    // service civique recoit sa prestation.
+    let mut un_service_civique = false;
+    for s in ctx.entreprise.services_civiques() {
+        un_service_civique |= matches!(s.prestation(mois)?, droit::service_civique::PrestationDuMois::AVirer(_));
+    }
     let un_valide = data.engagements.iter().any(|e| e.est_validee()) || versements.iter().any(|v| v.versement.valide.is_some());
-    let gestes = if un_valide { vec![crate::archives::geste_des_virements(mois)] } else { Vec::new() };
+    let gestes = if un_valide || un_service_civique { vec![crate::archives::geste_des_virements(mois)] } else { Vec::new() };
     // Le mois tel qu'il est valide, en un tour : chaque carte validee qu'on modifie s'y calcule et s'y montre par son
     // brouillon, les autres la comptent telle qu'elle est validee (Leandre, 11/12/2026) ; le mois additionne ce qui
     // est valide (`Calcul::sous_les_brouillons`).

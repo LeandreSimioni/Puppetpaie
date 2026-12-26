@@ -974,6 +974,31 @@
    "ecran": true
   },
   {
+   "note": "LES VOLONTAIRES EN SERVICE CIVIQUE. Le registre du personnel les inscrit dans une partie à part (C. trav. L. 1221-13, `atelier/reference/sources/code-du-travail/xml/L1221-13.xml`), lue par `documents::etats_personnel` ; la compagnie leur verse la prestation de subsistance, chaque mois à terme échu (guide des organismes, § 4.3, `atelier/reference/sources/service-civique/`), lue par `documents::etats_paie::etat_des_virements`.",
+   "cle": "services_civiques", "bloc": "Vos salariés", "largeur": "pleine",
+   "avance": "cas_particulier",
+   "ligne": "service civique",
+   "champs": [
+    {"cle": "prenom", "libelle": "Prénom", "ecran": true},
+    {"cle": "nom", "libelle": "Nom", "ecran": true},
+    {"cle": "debut", "libelle": "Du", "ecran": true},
+    {"cle": "fin", "libelle": "Au", "ecran": true},
+    {"cle": "iban", "libelle": "IBAN", "ecran": true, "aide": "Sur son RIB. Les espaces ne comptent pas."},
+    {"cle": "en_nature", "libelle": "Aidé en nature", "ecran": true, "aide": "Coché, rien ne se vire : vous lui donnez ses repas, son transport ou son logement."}
+   ],
+   "libelle": "Services civiques",   "aide": "Les volontaires que vous accueillez : ni bulletin, ni DPAE, ni DSN.", "i": "Un volontaire n'est pas un salarié : ni bulletin, ni DPAE, ni DSN. L'État lui verse son indemnité ; vous lui devez au moins 114,85 € par mois en 2026, en argent ou en nature, sans cotisation (guide de l'Agence du Service Civique, § 4.3). Elle s'ajoute aux virements du mois, au prorata le premier et le dernier mois. Le registre du personnel l'inscrit dans une partie à part (code du travail, art. L1221-13) : laissez sa ligne après son départ.",
+   "longueur": null,
+   "exemple": "",
+   "choix": [],
+   "declare": false,
+   "derive_de": null,
+   "rubrique": null,
+   "si": null,
+   "si_etablissements": false,
+   "si_entreprise": null,
+   "ecran": true
+  },
+  {
    "cle": "signataire", "bloc": "Qui signe, qui répond", "largeur": "pleine",
    "champs": [
     {"cle": "prenom_affichage", "libelle": "Prénom", "ecran": true, "exemple": "Claire"},

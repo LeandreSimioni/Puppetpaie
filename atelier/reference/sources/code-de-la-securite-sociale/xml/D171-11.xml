@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ARTICLE>
+<META>
+<META_COMMUN>
+<ID>LEGIARTI000030910553</ID>
+<ANCIEN_ID/>
+<ORIGINE>LEGI</ORIGINE>
+<URL>article/LEGI/ARTI/00/00/30/91/05/LEGIARTI000030910553.xml</URL>
+<NATURE>Article</NATURE>
+</META_COMMUN>
+<META_SPEC>
+<META_ARTICLE>
+
+<NUM>D171-11</NUM>
+
+<ETAT>VIGUEUR</ETAT>
+
+<DATE_DEBUT>2015-07-19</DATE_DEBUT>
+<DATE_FIN>2999-01-01</DATE_FIN>
+
+
+
+<TYPE>AUTONOME</TYPE>
+</META_ARTICLE>
+</META_SPEC>
+</META>
+<CONTEXTE>
+<TEXTE autorite="" cid="LEGITEXT000006073189" date_publi="2999-01-01" date_signature="2999-01-01" ministere="" nature="CODE" nor="" num="" num_parution_jo="">
+<TITRE_TXT c_titre_court="Code de la sécurité sociale." debut="1958-10-16" fin="2999-01-01" id_txt="LEGITEXT000006073189">Code de la sécurité sociale</TITRE_TXT>
+<TM>
+<TITRE_TM debut="1985-12-21" fin="2999-01-01" id="LEGISCTA000006106031">Partie réglementaire - Décrets simples</TITRE_TM>
+<TM>
+<TITRE_TM debut="1985-12-21" fin="2999-01-01" id="LEGISCTA000006126846">Livre I : Généralités - Dispositions communes à tout ou partie des régimes de base</TITRE_TM>
+<TM>
+<TITRE_TM debut="1985-12-21" fin="2999-01-01" id="LEGISCTA000006141509">Titre VII : Coordination entre les régimes - Prise en charge de certaines dépenses par les régimes</TITRE_TM>
+<TM>
+<TITRE_TM debut="1985-12-21" fin="2999-01-01" id="LEGISCTA000006155772">Chapitre 1er : Dispositions générales - Dispositions communes à l'assurance vieillesse et à l'assurance invalidité</TITRE_TM>
+<TM>
+<TITRE_TM debut="1985-12-21" fin="2999-01-01" id="LEGISCTA000006172111">Section 1 : Dispositions générales.</TITRE_TM>
+<TM>
+<TITRE_TM debut="2015-07-19" fin="2999-01-01" id="LEGISCTA000030909245">Sous-section 1 : Coordination entre le régime général et les régimes spéciaux.</TITRE_TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TEXTE>
+</CONTEXTE>
+
+<VERSIONS>
+<VERSION etat="MODIFIE">
+<LIEN_ART debut="1985-12-21" etat="MODIFIE" fin="2015-07-19" id="LEGIARTI000006735491" num="D171-11" origine="LEGI"/>
+</VERSION>
+<VERSION etat="VIGUEUR">
+<LIEN_ART debut="2015-07-19" etat="VIGUEUR" fin="2999-01-01" id="LEGIARTI000030910553" num="D171-11" origine="LEGI"/>
+</VERSION>
+</VERSIONS>
+<NOTA>
+<CONTENU>
+<br/>décret 89-110 du 20 février 1989 portant réforme du régime d'assurance vieillesse applicable à Saint-Pierre-et-Miquelon, art. 20 : dans le présent article, la référence au régime général est remplacée par la référence au régime local. <br/>
+<br/>
+</CONTENU>
+</NOTA>
+<BLOC_TEXTUEL>
+<CONTENU>
+<p>Les dispositions des articles D. 171-3 à D. 171-9 ne sont pas applicables aux fonctionnaires titulaires et stagiaires de l'Etat et aux agents permanents des collectivités locales ne relevant pas, au titre de leur activité principale, des dispositions du livre IV du présent code, lorsqu'ils exercent une activité accessoire au service de l'Etat, d'un département, d'une commune ou d'un établissement public. </p>
+<br/>
+<p>Dans ce cas, aucune cotisation n'est due, au titre de l'activité accessoire par l'administration, la collectivité ou l'établissement employeur, ni par l'intéressé. Ce dernier n'a droit qu'aux prestations prévues par le régime dont il relève du fait de son activité principale. Les accidents survenus dans l'activité accessoire sont réparés comme s'ils étaient survenus dans l'activité principale.</p>
+<br/>
+</CONTENU>
+</BLOC_TEXTUEL>
+<LIENS>
+<LIEN cidtexte="JORFTEXT000000489028" datesignatexte="1950-08-17" id="JORFTEXT000000489028" naturetexte="DECRET" nortexte="" num="" numtexte="50-1080" sens="source" typelien="CONCORDANCE">Décret 50-1080 1950-08-17 art. 7 bis</LIEN>
+<LIEN cidtexte="JORFTEXT000000489028" datesignatexte="1950-08-17" id="LEGIARTI000006768029" naturetexte="DECRET" nortexte="" num="7 bis" numtexte="50-1080" sens="cible" typelien="CONCORDE">Décret n°50-1080 du 17 août 1950 - art. 7 bis (Ab)</LIEN>
+<LIEN cidtexte="JORFTEXT000000507924" datesignatexte="1985-12-17" id="JORFTEXT000000507924" naturetexte="DECRET" nortexte="" num="" numtexte="85-1354" sens="source" typelien="CODIFICATION">Décret n°85-1354 du 17 décembre 1985</LIEN>
+<LIEN cidtexte="JORFTEXT000000882324" datesignatexte="1989-02-20" id="LEGIARTI000006774260" naturetexte="DECRET" nortexte="SPSS8801656D" num="20" numtexte="89-110" sens="cible" typelien="CITATION">Décret n°89-110 du 20 février 1989 - art. 20 (Ab)</LIEN>
+
+<LIEN cidtexte="JORFTEXT000030906593" datesignatexte="2015-07-16" id="LEGIARTI000030908465" naturetexte="DECRET" nortexte="FCPS1514716D" num="1" numtexte="2015-877" sens="cible" typelien="MODIFIE">DÉCRET n°2015-877 du 16 juillet 2015 - art. 1</LIEN>
+<LIEN cidtexte="JORFTEXT000031872907" datesignatexte="2016-01-18" id="LEGIARTI000031875591" naturetexte="DECRET" nortexte="MENS1503787D" num="25" numtexte="2016-24" sens="cible" typelien="CITATION">Décret n°2016-24 du 18 janvier 2016 - art. 25 (V)</LIEN>
+<LIEN cidtexte="JORFTEXT000044471405" datesignatexte="2021-12-11" id="LEGIARTI000044481397" naturetexte="DECRET" nortexte="ECOS2136781D" num="2" numtexte="2021-1623" sens="cible" typelien="CITATION">Décret n°2021-1623 du 11 décembre 2021 - art. 2 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072665" datesignatexte="2999-01-01" id="LEGIARTI000022927162" naturetexte="CODE" nortexte="" num="R6152-706" numtexte="" sens="cible" typelien="CITATION">Code de la santé publique - art. R6152-706 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000030910656" naturetexte="CODE" nortexte="" num="D171-2" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. D171-2 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000030910644" naturetexte="CODE" nortexte="" num="D171-3" numtexte="" sens="cible" typelien="CITATION">Code de la sécurité sociale. - art. D171-3 (V)</LIEN>
+<LIEN cidtexte="LEGITEXT000006073189" datesignatexte="2999-01-01" id="LEGIARTI000006735489" naturetexte="CODE" nortexte="" num="D171-9" numtexte="" sens="source" typelien="CITATION">Code de la sécurité sociale. - art. D171-9 (V)</LIEN>
+</LIENS>
+</ARTICLE>

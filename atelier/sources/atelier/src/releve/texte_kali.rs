@@ -19,7 +19,7 @@
 //! pas, un article dont le texte n'est pas dans le conteneur refusent la commande en les nommant. Une section sans titre
 //! n'en perd rien : elle garde sa place et ses articles, sans titre.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::io::Read;
 use std::path::Path;
 use std::sync::OnceLock;
@@ -1181,21 +1181,88 @@ fn remplacants<'t>(texte: &'t TexteDuPlan, a: &ArticleDeLaConvention) -> Vec<&'t
     texte.articles().into_iter().filter(|x| x.id != a.id && x.num.as_ref() == Some(num) && x.debut == Some(fin)).collect()
 }
 
-/// CE QUE LE PASSAGE DE LA SEMAINE A A TRAITER : les liens casses (un article cite absent du texte neuf de sa
-/// convention), puis les articles cites qui changent, chacun en une ligne.
+/// Ce texte peut-il fixer un salaire : son titre ou sa rubrique le dit, ou il ecrit un montant en euros, quel que soit son
+/// titre (« mise en conformité », « classification », « révision du titre III » changent aussi des grilles).
+fn peut_fixer_un_salaire(rubrique: &str, x: &TexteDuPlan) -> bool {
+    let titres = format!("{} {}", rubrique, x.titre).to_lowercase();
+    if ["salaire", "salarial", "rémunération"].iter().any(|m| titres.contains(m)) {
+        return true;
+    }
+    let contenu = socle::ecriture::json_en_ligne(x).replace(['\u{a0}', '\u{202f}'], " ");
+    ["€", "euros"].iter().any(|unite| contenu.match_indices(unite).any(|(i, _)| contenu[..i].trim_end().ends_with(|c: char| c.is_ascii_digit())))
+}
+
+/// LES TEXTES DE SALAIRES A PORTER : pour chaque convention de `minima-conventionnels.json` (dans `code`), chaque texte de
+/// son texte servi qui peut fixer un salaire (`peut_fixer_un_salaire`), en vigueur depuis la grille que nous portons ou
+/// apres, dont ni l'identifiant ni aucun article n'est ecrit dans ce fichier ; et chaque accord que nous portons sans son
+/// extension (`etendu_le`) quand son texte est etendu : il lie depuis toute compagnie. Un avenant neuf ne change aucun
+/// article cite : il s'ajoute, l'ancien reste « en vigueur », et rien d'autre ne le voit. On le porte (sa grille, et au
+/// bareme le repas et la nuitee), ou la note de la convention le nomme et dit pourquoi il ne se porte pas.
+pub fn textes_de_salaires_a_porter(code: &Path, servis: &[TexteDeLaConvention]) -> R<Vec<String>> {
+    const MINIMA: &str = "minima-conventionnels.json";
+    let chemin = code.join(MINIMA);
+    let texte = std::fs::read_to_string(&chemin).map_err(|e| socle::echec::du_disque(&chemin, &e))?;
+    let ecrits = socle::forme::textes_du_json(&texte, &format!("{} n'est pas du JSON.", MINIMA))?;
+    let mut out = Vec::new();
+    for t in servis {
+        let ici = format!("/conventions/{}/en_vigueur", t.idcc);
+        // Une cle s'y ecrit comme sa valeur, au meme endroit.
+        let Some(base) = ecrits.iter().find(|e| e.pointeur == ici && e.texte != "en_vigueur") else { continue };
+        let accords = format!("/conventions/{}/accords/", t.idcc);
+        let portee: Jour = socle::forme::lire(&base.texte.as_str().into(), &format!("{} : {} n'est pas un jour.", MINIMA, ici))?;
+        for (rubrique, x) in t.plan.iter().flat_map(|r| r.textes.iter().map(move |x| (r, x))) {
+            let en_vigueur = matches!(x.etat, Some(EtatDuTexteDila::Vigueur | EtatDuTexteDila::VigueurDiff | EtatDuTexteDila::VigueurEten | EtatDuTexteDila::VigueurNonEten));
+            if !en_vigueur || !x.debut.is_none_or(|d| d >= portee) || !peut_fixer_un_salaire(&rubrique.titre, x) {
+                continue;
+            }
+            let ids: Vec<&str> = std::iter::once(x.id.texte()).chain(x.articles().iter().map(|a| a.id.texte())).collect();
+            let nomme: Vec<&str> = ecrits.iter().filter(|e| ids.iter().any(|id| e.texte.contains(id))).map(|e| e.pointeur.as_str()).collect();
+            if nomme.is_empty() {
+                out.push(dire_le_texte(&t.idcc, x));
+                continue;
+            }
+            // L'accord qui le porte, s'il ne dit pas son extension : `/conventions/<IDCC>/accords/<n>`.
+            let porteurs: BTreeSet<String> = nomme.iter().filter_map(|p| p.strip_prefix(accords.as_str())).filter_map(|p| p.split('/').next()).map(|n| format!("{}{}/etendu_le", accords, n)).collect();
+            if x.extension.is_some() && porteurs.iter().any(|p| !ecrits.iter().any(|e| &e.pointeur == p)) {
+                out.push(format!("{} : étendu, et notre grille ne le dit pas (`etendu_le`)", dire_le_texte(&t.idcc, x)));
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// Un texte de la convention `idcc`, en une ligne : son identifiant, son titre, sa date d'effet, son extension.
+fn dire_le_texte(idcc: &Idcc, x: &TexteDuPlan) -> String {
+    let mut dit = format!("`{}` (convention {}) : {}", x.id, idcc, x.titre);
+    if let Some(d) = x.debut {
+        dit += &format!(", au {}", d.jj_mm_aaaa());
+    }
+    if let Some(e) = &x.extension {
+        dit += &format!(" ({})", e);
+    }
+    dit
+}
+
+/// CE QUE LE PASSAGE DE LA SEMAINE A A TRAITER, chacun en une ligne : les liens casses (un article cite absent du texte
+/// neuf de sa convention), les textes de salaires que nos minima ne nomment pas (`textes_de_salaires_a_porter`), les
+/// articles cites qui changent, et les textes que la convention gagne ou qui viennent d'etre etendus.
 pub struct ComparaisonDesArticlesCites {
     pub casses: Vec<String>,
+    pub salaires: Vec<String>,
     pub changent: Vec<String>,
+    pub neufs: Vec<String>,
 }
 
 impl ComparaisonDesArticlesCites {
-    /// Les deux listes, telles que le corps de la PR les porte.
+    /// Ses listes, telles que le corps de la PR les porte.
     pub fn en_markdown(&self) -> String {
         let liste = |v: &[String], rien: &str| if v.is_empty() { format!("{}\n", rien) } else { v.iter().map(|l| format!("- {}\n", l)).collect() };
         format!(
-            "**Liens cassés** : un article cité par nos données (`logiciel/donnees/`) absent du texte neuf de sa convention ; le flux finit en échec.\n\n{}\n**Articles cités qui changent : à traiter avant de fusionner.**\n\n{}",
+            "**Liens cassés** : un article cité par nos données (`logiciel/donnees/`) absent du texte neuf de sa convention ; le flux finit en échec.\n\n{}\n**Textes de salaires à porter** : un texte en vigueur qui écrit un salaire ou un montant et que nos minima ne nomment pas (sa grille, son repas, sa nuitée), ou un accord porté dont l'extension manque ; le flux finit en échec.\n\n{}\n**Articles cités qui changent : à traiter avant de fusionner.**\n\n{}\n**Textes nouveaux ou étendus** : à lire, ils peuvent changer une règle.\n\n{}",
             liste(&self.casses, "Aucun : chaque article cité est dans le texte neuf de sa convention."),
-            liste(&self.changent, "Aucun article cité ne change.")
+            liste(&self.salaires, "Aucun : nos minima nomment chaque texte de salaires en vigueur."),
+            liste(&self.changent, "Aucun article cité ne change."),
+            liste(&self.neufs, "Aucun.")
         )
     }
 }
@@ -1207,9 +1274,19 @@ impl ComparaisonDesArticlesCites {
 /// annee passee cite legitimement un article fini : un changement se traite avant de fusionner, il ne fait pas echouer
 /// le flux.
 pub fn comparer(code: &Path, ancien: &Path, neuf: &Path) -> R<ComparaisonDesArticlesCites> {
-    let mut c = ComparaisonDesArticlesCites { casses: Vec::new(), changent: Vec::new() };
     let anciens = textes_servis(ancien)?;
     let neufs = textes_servis(neuf)?;
+    let mut c = ComparaisonDesArticlesCites { casses: Vec::new(), salaires: textes_de_salaires_a_porter(code, &neufs)?, changent: Vec::new(), neufs: Vec::new() };
+    // Un texte que l'ancien n'avait pas, ou qui n'y etait pas etendu ; une convention neuve n'a rien a quoi se comparer.
+    for t in &neufs {
+        let Some(vieux) = anciens.iter().find(|a| a.idcc == t.idcc) else { continue };
+        for x in t.plan.iter().flat_map(|r| &r.textes) {
+            let avant = vieux.plan.iter().flat_map(|r| &r.textes).find(|v| v.id == x.id);
+            if avant.is_none_or(|v| v.extension != x.extension) {
+                c.neufs.push(dire_le_texte(&t.idcc, x));
+            }
+        }
+    }
     // La convention d'un article : celle du texte neuf qui le porte, sinon de l'ancien (un lien que le passage casse).
     let servis: Vec<&TexteDeLaConvention> = neufs.iter().chain(anciens.iter()).collect();
     for cite in articles_cites(code, &servis)? {

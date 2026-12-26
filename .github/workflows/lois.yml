@@ -1,0 +1,38 @@
+# UN TEXTE CITE QUI CHANGE FAIT SONNER CHAQUE CALCUL QUI S'EN SERT, chaque semaine (Leandre, 26/12/2026 ; ticket prive
+# 1102). `releve-codes verifier` lit les livraisons LEGI de la DILA parues depuis le releve depose
+# (`atelier/reference/sources/legi-entrepot/`) : un article releve qui a change, qui va changer, qui cesse ou qui est retire
+# finit le flux en echec, avec chaque valeur de nos donnees, chaque calcul et chaque page qui le cite. Il sonne chaque
+# semaine tant que le releve neuf (`releve-codes moissonner`) n'est pas sur `main`.
+#
+# Il relit ensuite les autres textes cites (`atelier/src/veille.rs`) : l'Unedic, Audiens, France Travail, le BOFiP a leur
+# adresse ; ceux qu'un robot ne lit pas sonnent au jour ou une personne doit les relire (`sources.json`, `textes_cites`).
+#
+# Les conventions ont le leur (`conventions.yml`). Rien de secret, rien ne s'ecrit ; le binaire de l'atelier est celui du
+# depot : rien ne se compile.
+
+name: Textes cites
+
+on:
+  schedule:
+    # Le dimanche a 4 h 23 (UTC), apres les conventions.
+    - cron: '23 4 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Les articles de loi, puis les autres textes que cite le logiciel
+        env:
+          PUPPETPAIE_CODE: ${{ github.workspace }}/logiciel/donnees
+        shell: bash
+        run: |
+          set -o pipefail
+          atelier/sources/atelier/bin/linux/moteur-atelier releve-codes verifier atelier/reference/sources 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"

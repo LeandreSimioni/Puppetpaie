@@ -1,6 +1,6 @@
 {
   "quoi": "Les services de prevention et de sante au travail (SPST) du referentiel « sst_dpae » de l'Urssaf, un par identifiant (mt_lib_court : MT et trois chiffres, ou MT01 pour la medecine interne a l'etablissement), que la DSN 2027 porte en S21.G00.11.025 et dont la DPAE tire son C_MT_DCL (MT999 pour la medecine interne), avec le nom du service et sa commune.",
-  "note": "Une source relevee et datee -- `moteur sources` : urssaf-sst-dpae (urssaf-sst-dpae-20261121.csv), deposee dans atelier/reference/sources/urssaf-sst-dpae/. Extrait par `moteur extraire spst` le 21/11/2026 ; ne pas editer a la main.",
+  "note": "Une source relevee et datee -- `moteur sources` : urssaf-sst-dpae (urssaf-sst-dpae-20261226.csv), deposee dans atelier/reference/sources/urssaf-sst-dpae/. Extrait par `moteur extraire spst` le 26/12/2026 ; ne pas editer a la main.",
   "services": [
     {
       "code": "MT002",
@@ -228,6 +228,11 @@
       "commune": "NEVERS CEDEX"
     },
     {
+      "code": "MT065",
+      "nom": "GIP FONCTION PUBLIQUE 58",
+      "commune": "NEVERS"
+    },
+    {
       "code": "MT066",
       "nom": "SST BTP 71",
       "commune": "MACON CEDEX"
@@ -344,8 +349,8 @@
     },
     {
       "code": "MT109",
-      "nom": "APST 41",
-      "commune": "BLOIS"
+      "nom": "PST41",
+      "commune": "LA CHAUSSEE SAINT VICTOR"
     },
     {
       "code": "MT110",
@@ -705,7 +710,7 @@
     {
       "code": "MT303",
       "nom": "ACIMT",
-      "commune": "GUERET CEDEX"
+      "commune": "GUERET"
     },
     {
       "code": "MT304",
@@ -778,11 +783,6 @@
       "commune": "VERNIOLLE"
     },
     {
-      "code": "MT332",
-      "nom": "MEDECINE DU TRAVAIL VILLEFRANCHE RGUE",
-      "commune": "VILLEFRANCHE DE ROUERGUE"
-    },
-    {
       "code": "MT334",
       "nom": "PRESTAL",
       "commune": "RODEZ"
@@ -826,11 +826,6 @@
       "code": "MT347",
       "nom": "CSTG 32",
       "commune": "AUCH"
-    },
-    {
-      "code": "MT348",
-      "nom": "MEDECINE DU TRAVAIL 46",
-      "commune": "CAHORS CEDEX"
     },
     {
       "code": "MT349",
@@ -911,6 +906,11 @@
       "code": "MT386",
       "nom": "SIST OUEST NORMANDIE",
       "commune": "SAINT-LO CEDEX"
+    },
+    {
+      "code": "MT387",
+      "nom": "CDGFPT 76",
+      "commune": "ISNEAUVILLE"
     },
     {
       "code": "MT388",
@@ -1013,11 +1013,6 @@
       "commune": "IVRY LA BATAILLE"
     },
     {
-      "code": "MT421",
-      "nom": "MEDECINE DU TRAVAIL BOLBEC AIHIMT",
-      "commune": "GONFREVILLE-L'ORCHER"
-    },
-    {
       "code": "MT422",
       "nom": "AMSN",
       "commune": "BOIS GUILLAUME"
@@ -1029,13 +1024,8 @@
     },
     {
       "code": "MT425",
-      "nom": "MEDECINE DU TRAVAIL DU HAVRE AIST",
-      "commune": "LE HAVRE"
-    },
-    {
-      "code": "MT426",
-      "nom": "MEDECINE DU TRAVAIL DU HAVRE CMHI",
-      "commune": "LE HAVRE"
+      "nom": "SANTRA PLUS",
+      "commune": "GONFREVILLE L ORCHER"
     },
     {
       "code": "MT428",
@@ -1066,11 +1056,6 @@
       "code": "MT433",
       "nom": "MEDECINE DU TRAVAIL PORTUAIRE",
       "commune": "LE HAVRE"
-    },
-    {
-      "code": "MT434",
-      "nom": "SANTRA PLUS",
-      "commune": "GONFREVILLE L ORCHER"
     },
     {
       "code": "MT440",
@@ -1199,8 +1184,13 @@
     },
     {
       "code": "MT481",
-      "nom": "CDG 80 FPT DE LA SOMME",
+      "nom": "CDGFPT DE LA SOMME (80)",
       "commune": "AMIENS CEDEX 1"
+    },
+    {
+      "code": "MT482",
+      "nom": "CDGFPT DE L'OISE (60)",
+      "commune": "BEAUVAIS"
     },
     {
       "code": "MT491",

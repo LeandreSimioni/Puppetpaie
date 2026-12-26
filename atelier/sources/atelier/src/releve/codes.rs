@@ -1,4 +1,4 @@
-//! `moteur-atelier releve-codes moissonner|rapport|comparer <sources> [code] [--reconstruire]` : les articles de loi dont la paie a
+//! `moteur-atelier releve-codes moissonner|rapport|comparer|verifier <sources> [code] [--reconstruire]` : les articles de loi dont la paie a
 //! besoin, releves chez la DILA. Un outil de l'atelier : `<sources>` est `atelier/reference/sources` du depot.
 //!
 //! POURQUOI. Legifrance refuse les robots (403) : un releve A LA MAIN, article par article,
@@ -67,8 +67,10 @@ use crate::EnOrdre;
 use socle::date::Jour;
 
 mod difflib;
+mod sonnerie;
 pub mod textes;
 
+pub use sonnerie::valeurs;
 pub use textes::{Domaine, Texte, TEXTES};
 
 use socle::echec::{Echec, R};
@@ -93,12 +95,14 @@ pub const ENTREPOT: &str = "legi-entrepot";
 const USAGE: &str = "usage : moteur-atelier releve-codes moissonner <sources> [--reconstruire]
        moteur-atelier releve-codes rapport <sources> [code]
        moteur-atelier releve-codes comparer <sources>
+       moteur-atelier releve-codes verifier <sources>
 
 Les articles de loi dont la paie a besoin, releves dans la base LEGI de la DILA (open data). <sources> est le dossier des
 sources du depot (atelier/reference/sources) ; chaque texte y ecrit dans le sien. `moissonner` tient `legi-entrepot/` a
 jour (seules les livraisons nouvelles se telechargent ; `--reconstruire` refait defiler l'archive globale, 1,1 Go) puis
 ecrit `releve.json` et `xml/` ; `rapport` ecrit `articles-<date>.md` ; `comparer` relit chaque article change contre sa
-version d'avant, dans l'archive globale.";
+version d'avant, dans l'archive globale ; `verifier`, chaque semaine (`.github/workflows/lois.yml`), n'ecrit rien et finit en
+echec si un article releve a change depuis, avec chaque valeur, calcul ou page qui le cite.";
 
 /// UN ARTICLE DE LOI, tel que l'entrepot le garde (une ligne de `articles.jsonl.gz`) : sa cle (texte, numero), son
 /// identifiant de version, le jour depuis lequel elle vaut (quand le XML le dit), si elle est en vigueur, et son XML ;
@@ -136,6 +140,10 @@ pub struct VersionLegi {
 fn garder_la_version(articles: &mut EnOrdre<ArticleLegi>, k: &str, v: VersionLegi, remplacer: bool) {
     let Some((_, a)) = articles.0.iter_mut().find(|(c, _)| c == k) else { return };
     if a.id == v.id {
+        // Une livraison qui l'abroge redit la version tenue, avec sa fin (`<DATE_FIN>`).
+        if remplacer {
+            a.xml = v.xml;
+        }
         return;
     }
     let versions = a.versions.get_or_insert_with(Vec::new);
@@ -303,7 +311,7 @@ fn tous() -> &'static HashMap<&'static str, HashSet<&'static str>> {
     T.get_or_init(|| TEXTES.iter().map(|t| (t.cle, t.domaines.iter().flat_map(|d| d.numeros.iter().copied()).collect())).collect())
 }
 
-fn voulu(texte: &str, num: &str) -> bool {
+pub fn voulu(texte: &str, num: &str) -> bool {
     tous().get(texte).is_some_and(|n| n.contains(num))
 }
 
@@ -351,6 +359,38 @@ fn jour_du_xml(xml: &str, re: &Regex, balise: &str, ou: &str) -> R<Option<Jour>>
 
 // ------------------------------------------------------------------ la ligne de commande
 
+/// LA VERIFICATION DE LA SEMAINE : les articles de loi (`sonnerie`), puis les autres textes cites (`veille`) ; l'une qui
+/// sonne n'arrete pas l'autre.
+fn tout_verifier(racine: &Path, aujourdhui: &Jour) -> R<()> {
+    let depot = racine.join("../../..");
+    let lois = sonnerie::verifier(racine, &dila::Reseau, aujourdhui);
+    // Un serveur qui rate une fois se relit deux fois.
+    let lire = |u: &socle::adresse::Url| {
+        let mut essai = 1;
+        loop {
+            match crate::sources::telecharger(u, 60) {
+                Err(_) if essai < 3 => essai += 1,
+                r => return r.map(|(o, _)| o),
+            }
+        }
+    };
+    let textes = crate::sources::manifeste(&depot.join("logiciel/donnees")).and_then(|m| crate::veille::verifier(&depot, &m, aujourdhui, &lire));
+    let dits: Vec<Echec> = [lois, textes]
+        .into_iter()
+        .filter_map(|r| match r {
+            Ok(dit) => {
+                dire(&dit);
+                None
+            }
+            Err(e) => Some(e),
+        })
+        .collect();
+    if dits.is_empty() {
+        return Ok(());
+    }
+    Err(refus!("{}", dits.iter().map(|e| e.en_lignes().to_string()).collect::<Vec<_>>().join("\n\n")))
+}
+
 /// `moteur-atelier releve-codes ...` : rend le code de sortie.
 pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
     use std::process::ExitCode;
@@ -371,6 +411,7 @@ pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
         "moissonner" => moissonner(racine, args.iter().any(|a| a == "--reconstruire"), &dila::Reseau, &aujourdhui),
         "rapport" => rapport(racine, args.get(2).map(String::as_str), &aujourdhui),
         "comparer" => comparer(racine, &dila::Reseau, &aujourdhui),
+        "verifier" => tout_verifier(racine, &aujourdhui),
         v => {
             eprintln!("Verbe inconnu : {}\n\n{}", v, USAGE);
             return ExitCode::from(2);
@@ -645,7 +686,12 @@ pub fn moissonner(racine: &Path, reconstruire: bool, source: &dyn Source, aujour
         .into_iter()
         .collect();
     manque.sort();
-    let mut perimes: Vec<String> = articles.iter().filter(|a| !a.en_vigueur).map(|a| a.cle.join(" ")).collect();
+    let mut perimes: Vec<String> = Vec::new();
+    for a in &articles {
+        if sonnerie::qui_vaut(&sonnerie::versions(a)?, &jour).is_none() {
+            perimes.push(a.cle.join(" "));
+        }
+    }
     perimes.sort();
     let mut vus_changes: Vec<String> = changes_voulus.iter().map(|c| format!("{} ({})", c.article, c.livraison)).collect::<HashSet<_>>().into_iter().collect();
     vus_changes.sort();
@@ -725,7 +771,15 @@ fn ecrire(
         for a in articles.iter().filter(|a| a.cle[0] == texte.cle) {
             let num = &a.cle[1];
             let f = px.join(format!("{}.xml", fichier(num)));
-            std::fs::write(&f, &a.xml).map_err(|e| refus!("{} : {}", f.display(), e))?;
+            // Celle qui vaut ce jour : l'entrepot tient pour la sienne la derniere que la base dit sans fin, qui peut etre a
+            // venir, ou une version que la base a depuis bornee. Aucune ne vaut (abroge) : la sienne, dite perimee.
+            let datees = sonnerie::versions(a)?;
+            let vaut = sonnerie::qui_vaut(&datees, &jour);
+            let (id, debut, xml) = match vaut {
+                Some(v) => (v.id, v.debut, v.xml),
+                None => (&a.id, a.debut, a.xml.as_str()),
+            };
+            std::fs::write(&f, xml).map_err(|e| refus!("{} : {}", f.display(), e))?;
             // Chaque version datee, celle-ci comprise, sous le nom du jour ou elle commence.
             let celle_ci = VersionLegi { debut: a.debut, fin: jour_du_xml(&a.xml, re_fin(), "DATE_FIN", &a.cle.join(" "))?, id: a.id.clone(), xml: a.xml.clone() };
             // Seules les versions que le bareme livre peut citer : en vigueur un jour depuis sa plus ancienne valeur (une
@@ -745,7 +799,7 @@ fn ecrire(
                 std::fs::write(&f, &v.xml).map_err(|e| refus!("{} : {}", f.display(), e))?;
                 versions.push(VersionReleve { debut: v.debut, fichier: nom, fin: v.fin, id: v.id.clone() });
             }
-            siens.poser(num.clone(), ArticleReleve { debut: a.debut, en_vigueur: a.en_vigueur, id: a.id.clone(), versions: Some(versions) });
+            siens.poser(num.clone(), ArticleReleve { debut, en_vigueur: vaut.is_some(), id: id.clone(), versions: Some(versions) });
         }
         let releve = ReleveDUnTexte {
             source: BASE.to_string(),
@@ -903,8 +957,8 @@ fn rapport_d_un_texte(dossier: &Path, cible: &Path, texte: &Texte) -> R<()> {
         "**ET LA VERSION EST VERIFIEE.** Le dossier du dump s'appelle `code_en_vigueur`, mais il porte AUSSI les versions \
          anterieures de chaque article : la premiere version du moissonneur en a garde sept sur cinquante-cinq dans une \
          version PERIMEE, dont L3141-3 du code du travail (les 2,5 jours de conges) et R1234-2 (l'indemnite de \
-         licenciement). Chaque article ci-dessous est verifie en vigueur -- `<ETAT>` a VIGUEUR et `<DATE_FIN>` a \
-         2999-01-01 --, et celui qui ne le serait pas est signale a sa ligne."
+         licenciement). Chaque article ci-dessous est verifie en vigueur le jour du releve, par ses dates, et celui qui ne \
+         le serait pas est signale a sa ligne."
             .into(),
     );
     lignes.push(String::new());

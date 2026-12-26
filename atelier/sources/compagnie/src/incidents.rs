@@ -1199,7 +1199,7 @@ pub fn lire_config(racine: &Path) -> R<ConfigDiagnostic> {
     if !p.is_file() {
         return Ok(ConfigDiagnostic::default());
     }
-    let lue = disque::forme::lire_fichier_pose_en_phrase::<ConfigLue>(&p, |_, _| "La configuration du signalement des dysfonctionnements ne se lit pas.".to_string())
+    let lue = disque::forme::lire_fichier_pose_en_phrase::<ConfigLue>(&p, |_, _| "La configuration du signalement des dysfonctionnements ne se lit pas.".to_string(), |_| None)
         .map_err(|e| if e.classe.is_none() { e.reclasser(Classe::Abime) } else { e })?;
     let mut illisibles = BTreeMap::new();
     Ok(ConfigDiagnostic {

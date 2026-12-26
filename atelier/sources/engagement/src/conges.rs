@@ -1685,7 +1685,13 @@ pub(crate) fn lignes_du_mois(
     let jauge = |cle: &droit::minima::ParLaGrille| ent.metier.ouvrir(&(*cle, *au)).jauge_annexe_1.dite().copied();
     // L'emploi que l'engagement resout (`emploi_de_la_carte`), une fois : la prime et le solde de tout compte le lisent.
     let emploi = crate::emploi_de_la_carte(ctx, e, &crate::salarie_nomme(ctx, e.salarie.as_ref()))?;
-    let pa = clauses::prime_anciennete(ent.idcc.dite(), ent.annexe_convention.dite().copied(), &fiche, &crate::solde::dit_par(&ctx.lu, e, &emploi)?, &fin_mois, jauge)?;
+    // Le salaire conventionnel de la prime : celui de la grille des minima qui lie la compagnie ce mois-la.
+    let minima = droit::minima::table()?;
+    let grille = || match ent.idcc.dite() {
+        Some(idcc) => Ok(crate::minima::grille_du_mois(ctx, &minima, idcc, ent.organisation_patronale.dite(), mois)?.map(|(grille, _, _, _)| grille)),
+        None => Ok(None),
+    };
+    let pa = clauses::prime_anciennete(ent.idcc.dite(), ent.annexe_convention.dite().copied(), &fiche, &crate::solde::dit_par(&ctx.lu, e, &emploi)?, &fin_mois, jauge, grille)?;
     if let Some(pa) = pa {
         let Some(base_conv) = pa.base else {
             return Err(socle::refus!("{} : prime d'ancienneté ({}) — {}.", qui(ctx, e), pa.article, pa.pourquoi.into_iter().collect::<String>()));

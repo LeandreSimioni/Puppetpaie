@@ -273,6 +273,11 @@ lisent au-dessus du type, dans le code.
 | numéro d'un article de code | `ArticleDeCode` | `droit/src/dila.rs` |
 | code de loi dont une source cite un article, sous le nom de l'entrepôt LEGI | `CodeDeLoi` | `droit/src/dila.rs` |
 | livraison de la DILA | `LivraisonDila` | `atelier/src/releve/entrepot_dila.rs` |
+| taux qui rend un salaire net pour une indemnité journalière (accident du travail, maternité) | `TauxForfaitaire` | `droit/src/permanents.rs` |
+| ce qui arrive à un article de loi relevé : il change, se corrige, s'abroge | `SortDUnArticle` | `atelier/src/releve/codes/sonnerie.rs` |
+| comment un texte cité se surveille : relu en ligne, à relire, figé, suivi avec la loi ou la convention | `Suivi` | `atelier/src/veille.rs` |
+| phrase d'un texte déposé, et la valeur qu'elle fonde | `Citee` | `atelier/src/veille.rs` |
+| ce qui fonde les réponses d'une page du site écrite à la main | `TextesDUnePage`, `TextesDUneQuestion` | `atelier/src/veille.rs` |
 | trou dans les livraisons de LEGI | `TrouAvantLesServies` | `atelier/src/releve/codes.rs` |
 | état d'un texte de la DILA | `EtatDuTexteDila` | `droit/src/dila.rs` |
 | type d'une capture | `TypeDeCapture` | `compagnie/src/problemes.rs` |
@@ -348,6 +353,14 @@ lisent au-dessus du type, dans le code.
 | canal des retours | `CanalDesRetours` | `envois/src/releve_retours.rs` |
 | ce que Google dit de son erreur par sa raison, lue à la porte | `RaisonDeGoogle` | `envois/src/drive.rs` |
 | sorte d'un refus de la boîte courriel | `SorteDeRefusDeLaBoite` | `envois/src/courriel.rs` |
+| comment le logiciel s'identifie à la boîte courriel : son mot de passe, ou un jeton de Microsoft | `Identification` | `envois/src/courriel.rs` |
+| ce qui ouvre la boîte courriel, tel que son client le reçoit | `CleDeLaBoite` | `envois/src/courriel.rs` |
+| ce que le coffre garde pour la boîte courriel : un mot de passe, ou l'accord donné chez Microsoft | `SecretDeLaBoite` | `compagnie/src/boite.rs` |
+| ce qu'un tiers (Google, Microsoft) demande pour autoriser le logiciel par le navigateur | `DemandeDAutorisation` | `envois/src/autorisation.rs` |
+| un tiers (Google, Microsoft) qu'un faux remplace dans l'atelier et les essais | `TiersImite` | `envois/src/redirection.rs` |
+| le code que l'accord de la personne donne, à échanger contre un jeton | `CodeRecu` | `envois/src/autorisation.rs` |
+| l'application déclarée chez Microsoft, telle qu'on l'appelle | `microsoft::Application` | `envois/src/microsoft.rs` |
+| les jetons d'une boîte chez Microsoft : l'accès, et le rafraîchissement neuf | `microsoft::Jetons` | `envois/src/microsoft.rs` |
 | serveurs d'une boîte courriel | `Serveurs` | `envois/src/courriel.rs` |
 | les serveurs qui valent pour une adresse de boîte courriel | `ServeursDeLaBoite` | `compagnie/src/boite.rs` |
 | messagerie dont la page d'aide est déposée | `Messagerie` | `compagnie/src/boite.rs` |
@@ -697,6 +710,10 @@ lisent au-dessus du type, dans le code.
 | où se déclare la correction d'un mois | `engagement::etats::OuSeCorrige` | `engagement/src/etats.rs` |
 | activité d'un mois repris | `engagement::importe::ActiviteDuMois` | `engagement/src/importe.rs` |
 | paie mise de côté | `engagement::etats::PaieDeCote` | `engagement/src/etats.rs` |
+| de qui un acte lit les paies du mois : tous ensemble, ou ces salariés seuls | `engagement::etats::DeQui` | `engagement/src/etats.rs` |
+| engagement écrit dont rien ne se lit plus, gardé tel quel | `engagement::stock::EngagementAbime` | `engagement/src/stock.rs` |
+| ce qu'un fichier de fiches garde quand une de ses fiches ne se lit plus | `droit::fiche::FichePosee`, `FichierDeFiches::illisibles` | `droit/src/fiche.rs` |
+| panne : le disque ou un fichier perdu, seule à arrêter une lecture ; un refus, lui, reste sur sa chose | `socle::echec::Panne`, `de_cote`, `ou_son_refus` | `socle/src/echec.rs` |
 | l'identité d'une paie que compare « ce qui est déjà payé ici n'est pas repris » | `engagement::etats::IdentiteDePaie` | `engagement/src/etats.rs` |
 | pourquoi une paie est mise de côté | `engagement::etats::PourquoiDeCote` | `engagement/src/etats.rs` |
 | paie d'un autre mois qu'un calcul lit | `engagement::etats::PaieAnterieure` | `engagement/src/etats.rs` |
@@ -877,6 +894,7 @@ lisent au-dessus du type, dans le code.
 | ligne qui dit un nombre et ne paie rien | `Mention` | `engagement/src/ligne.rs` |
 | ligne d'heures majorées | `MajorationDHeures` | `engagement/src/ligne.rs` |
 | ligne d'heures d'une carte, qu'une majoration d'heures peut majorer | `LigneDHeures` | `engagement/src/ligne.rs` |
+| ce que la convention doit à un salarié en déplacement, et un frais qu'elle met à la charge de l'employeur sans tarif | `EnDeplacement`, `FraisSansTarif` | `droit/src/minima.rs` |
 | ce qu'un texte fixe à tout un personnel sans nommer ses métiers | `RubriqueDUnPersonnel` | `droit/src/minima.rs` |
 | ce qu'un texte fixe à tout un personnel dont est le métier, dans l'aide d'une ligne | `ReglesDuPersonnel` | `routes/src/convention_du_metier.rs` |
 | un texte à lire, tel qu'on le montre | `TexteALire`, `TexteDesFrais` | `droit/src/source.rs`, `engagement/src/lib.rs` |
@@ -984,7 +1002,16 @@ lisent au-dessus du type, dans le code.
 | ce que coûte le travail à l'employeur, tel que l'écran de `droits-des-pieces` le dit sous « Avancé » | `CoutDuTravailDit`, `PointDuCout` | `routes/src/accueil/droits_des_pieces.rs` |
 | table livrée de l'indemnité de maternité d'une intermittente, entière | `Maternite` | `droit/src/maternite.rs` |
 | indemnité de maternité d'une intermittente, estimée pour un congé | `IndemniteDeMaternite` | `droit/src/maternite.rs` |
-| « Mes indemnités de maternité », tel que l'écran de `droits-des-pieces` le dit, toujours, avant « Avancé » | `MaterniteDite` | `routes/src/accueil/droits_des_pieces.rs` |
+| les jours qui divisent le gain d'une indemnité journalière, maladie ou maternité | `JoursDuGain` | `droit/src/maternite.rs` |
+| bornes livrées de l'indemnité de maladie d'un intermittent | `Maladie` | `droit/src/maladie.rs` |
+| indemnité de maladie d'un intermittent, estimée pour un arrêt : son gain, les jours payés et ce qui les borne | `IndemniteDeMaladie`, `GainDeMaladie`, `JoursDeLArret`, `BorneDesJours` | `droit/src/maladie.rs` |
+| ce qu'on vient chercher sur la page des droits : le chômage, ou l'indemnité d'un arrêt ou d'un congé | `CeQuOnCherche` | `routes/src/accueil/droits_des_pieces.rs` |
+| l'arrêt ou le congé dont on cherche l'indemnité, tel que l'écran de `droits-des-pieces` le demande | `ArretDit` | `routes/src/accueil/droits_des_pieces.rs` |
+| l'indemnité d'un arrêt ou d'un congé, telle que la réponse la dit | `IndemniteDite` | `routes/src/accueil/droits_des_pieces.rs` |
+| ce que dit le « i » de la réponse de la page des droits : le calcul et ses textes | `ExplicationDite` | `routes/src/accueil/droits_des_pieces.rs` |
+| les textes d'un calcul de la page des droits, sous lui | `TextesDuCalcul` | `routes/src/accueil/droits_des_pieces.rs` |
+| les paies d'un intermittent, telles que ses deux calculs les lisent | `PaiesDUnePersonne` | `routes/src/accueil/droits_des_pieces.rs` |
+| ce que le chômage range sous « Avancé » de la page des droits | `AvanceDuChomage` | `routes/src/accueil/droits_des_pieces.rs` |
 | contrat prévu d'un intermittent, saisi pour un prévisionnel | `LignePrevue` | `routes/src/accueil/droits_des_pieces.rs` |
 | fin d'une ligne prévue ou d'une paie dite par vous tapée sans année, telle que `droits-des-pieces` la complète | `DateCompletee` | `routes/src/accueil/droits_des_pieces.rs` |
 | date de début du contrat d'une paie des pièces, que `droits-des-pieces` demande quand le plafond de la paie ne se connaît pas | `DebutDUnContrat` | `routes/src/accueil/droits_des_pieces.rs` |
@@ -1039,6 +1066,7 @@ lisent au-dessus du type, dans le code.
 | texte d'une convention, tel que la base KALI de la DILA le livre et que la compagnie le garde | `droit::texte_de_convention::TexteDeLaConvention` | `droit/src/texte_de_convention.rs` |
 | d'où vient le texte d'une convention | `droit::texte_de_convention::SourceDuTexte` | `droit/src/texte_de_convention.rs` |
 | convention que le logiciel vise | `droit::conventions_visees::ConventionVisee` | `droit/src/conventions_visees.rs` |
+| la phrase d'une règle, ses montants lus dans la grille du jour | `PhraseDeRegle` | `droit/src/minima.rs` |
 | article de convention que citent nos données | `ArticleCiteParNosDonnees` | `atelier/src/releve/texte_kali.rs`, `socle/src/forme.rs` |
 | bloc du contenu d'un article d'une convention | `droit::texte_de_convention::BlocDuTexte` | `droit/src/texte_de_convention.rs` |
 | où le texte d'une convention est servi et où il se pose dans la compagnie | `routes::convention::TexteServi` | `routes/src/convention.rs` |
@@ -1101,6 +1129,9 @@ lisent au-dessus du type, dans le code.
 | salaire minimum d'un salarié en alternance | `droit::alternance::Minimum` | `droit/src/alternance.rs` |
 | alternance que dit une carte (contrat, fin de sa période dans un CDI) | `droit::alternance::Alternance` | `droit/src/alternance.rs` |
 | règles d'un stage : franchise, présence, durée | `droit::stage::ReglesDuStage` | `droit/src/stage.rs` |
+| formulaire qui atteste un emploi (AEM, AER, feuillet du GUSO) | `import::aem_lu::Formulaire` | `import/src/aem_lu.rs` |
+| volontaire en service civique : son nom, ses dates, son IBAN | `droit::fiche::ServiceCivique` | `droit/src/fiche.rs` |
+| ce que la compagnie lui verse pour un mois | `droit::service_civique::PrestationDuMois` | `droit/src/service_civique.rs` |
 | ce que dit l'attestation d'un stage : ses heures, sa gratification | `engagement::stage::TotalDuStage` | `engagement/src/stage.rs` |
 | contrat d'alternance : apprentissage ou professionnalisation | `droit::alternance::ContratDAlternance` | `droit/src/alternance.rs` |
 | mois où un employeur d'apprenti est exonéré de la taxe d'apprentissage | `engagement::taxe_apprentissage::MoisExoneresDeTaxe` | `engagement/src/taxe_apprentissage.rs` |

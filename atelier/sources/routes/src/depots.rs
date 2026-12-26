@@ -263,16 +263,20 @@ pub(crate) type GesteDuDepot = crate::imprevus::GesteDeRoute<ChargeDeposer>;
 const ENVOYER_LE_TEST: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Envoyer le test");
 const ENVOYER_LE_REEL: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Envoyer le réel");
 const SANS_TEST: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Envoyer sans test");
+const RENVOYER_LE_REEL: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Renvoyer le réel");
 
 /// LES DEPOTS OUVERTS MAINTENANT pour la declaration `d`, dans l'ordre de la fenetre (le principal par son rang), le reel
 /// sans test en dernier. Le test s'ouvre toujours ; le
 /// reel, pour un fichier code reel (`mode`), est le principal quand le test de ce contenu est revenu conforme (`testee`) ;
 /// avant, c'est le test, et le reel part sans lui. Ce qu'un reel a d'anormal, `deposer` le demande avant qu'il parte
-/// (`depot_acte::demander_si_anormal`). `demande` : le mot de passe du logiciel que le reel exige.
+/// (`depot_acte::demander_si_anormal`). `demande` : le mot de passe du logiciel que le reel exige. `partie` : ce
+/// contenu exact est deja parti en reel (`etats::deja_depose`) : le test et le reel restent ouverts, aucun n'est le
+/// principal.
 fn depots_ouverts(
     d: &Designation,
     mode: Option<Mode>,
     testee: bool,
+    partie: bool,
     demande: &Option<compagnie::demande::DemandeDuMotDePasse>,
 ) -> Vec<GesteDuDepot> {
     let test = GesteDuDepot::de(Route::Deposer, ChargeDeposer::du_mode(d.clone(), Mode::Test), ENVOYER_LE_TEST);
@@ -280,6 +284,9 @@ fn depots_ouverts(
         return vec![test.principal()];
     }
     let reel = ChargeDeposer::du_mode(d.clone(), Mode::Reel);
+    if partie {
+        return vec![test, GesteDuDepot::de(Route::Deposer, reel, RENVOYER_LE_REEL).exigeant(demande.clone())];
+    }
     if !testee {
         return vec![test.principal(), GesteDuDepot::de(Route::Deposer, reel, SANS_TEST).exigeant(demande.clone())];
     }
@@ -399,6 +406,15 @@ pub(crate) fn encart_du_test_refuse(r: &Repetition) -> Option<Encart> {
     (r.etat == etats::EtatDuTest::TestRefuse).then(|| Encart::de(socle::ecran::EtatDEcran::Refuse, r.titre.clone(), r.phrase.to_string()))
 }
 
+/// LE SERVICE DE SANTE AU TRAVAIL SORTI DE LA LISTE DE L'URSSAF (`droit::spst::a_changer`), en encart de la fenetre des
+/// DPAE, et de celle d'une DSN qui le declare : ce qu'il faut faire, la liste a lire, et sa case ; aucun : il y est, ou la fiche n'en dit pas.
+pub(crate) fn encart_du_service_de_sante(ctx: &Contexte) -> R<Option<Encart>> {
+    let Some(dit) = ctx.entreprise.medecine_travail.portee().map(droit::spst::a_changer).transpose()?.flatten() else { return Ok(None) };
+    let case = droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::MedecineTravail).refus(Classe::Refuse, dit.clone());
+    let lire = vec![droit::source::TexteALire::page(droit::spst::PAGE_LIBELLE, &droit::spst::PAGE)];
+    Encart::de(socle::ecran::EtatDEcran::AFaire, "", dit).lisant(lire).a_la_case_de(&case).map(Some)
+}
+
 /// UN TEST QUI ATTEND SON COMPTE RENDU le fait chercher (`bilan-repetition`, sur `d`), tant que son suivi n'a pas passe son
 /// delai.
 fn attente_du_test(ctx: &Contexte, d: Designation, r: &Repetition) -> R<Option<crate::ecran::AttenteDeLEcran<ChargeDuDepot>>> {
@@ -446,7 +462,7 @@ pub(crate) fn depots_des_dpae(ctx: &Contexte, mois: Mois, cochees: PartDeLaDpae,
         None => (Some(Mode::Reel), false),
     };
     let voir = ecrite.map(|e| voir_la_declaration(&e.declaration, VOIR_LA_DPAE));
-    let depots = depots_ouverts(&Designation::des_dpae(mois, cochees.engagements.clone()), mode, testee, &demande)
+    let depots = depots_ouverts(&Designation::des_dpae(mois, cochees.engagements.clone()), mode, testee, false, &demande)
         .into_iter()
         .map(|g| g.sur_les_coches(&[crate::declaration::cle!(ChargeDeposer, engagements)], &cochees).parmi(ChargeDuDepot::Deposer));
     let attendre = ecrite.map(|e| attente_du_test(ctx, Designation::des_dpae(mois, e.embauches.clone()), &e.repetition)).transpose()?.flatten();
@@ -1692,6 +1708,9 @@ fn depot_apercu(ctx: &Contexte, d: DsnDesignee) -> R<DepotApercu> {
         if let Some(e) = manque {
             encarts.push(Encart::de(EtatDEcran::AFaire, "", e.phrase.clone()).a_la_case_de(&e)?);
         }
+        if declarations::dsn::declare_le_service_de_sante(a.mois)? {
+            encarts.extend(encart_du_service_de_sante(ctx)?);
+        }
         let titre = format!("Taux AT/MP {}", a.mois.annee());
         match ou_son_refus(ctx.taux_atmp_attendus(a.mois.annee()))? {
             Ok(attendus) => {
@@ -1706,7 +1725,7 @@ fn depot_apercu(ctx: &Contexte, d: DsnDesignee) -> R<DepotApercu> {
     // Ce que « Voir la DSN » nomme : son mois et son nom, jamais le chemin resolu.
     let declaration = DeclarationEcrite::du_fichier(&ctx.racine, &fichier)?;
     let voir = voir_la_declaration(&declaration, if a.signalement { VOIR_LE_SIGNALEMENT } else { VOIR_LA_DSN });
-    let depots = depots_ouverts(&d, a.mode, a.repetition.ouvre_le_reel(), &demande).into_iter().map(|g| g.parmi(ChargeDuDepot::Deposer));
+    let depots = depots_ouverts(&d, a.mode, a.repetition.ouvre_le_reel(), a.deja_depose.is_some(), &demande).into_iter().map(|g| g.parmi(ChargeDuDepot::Deposer));
     let ecran = EcranDuDepot {
         encarts,
         rangs: a.rangs(),

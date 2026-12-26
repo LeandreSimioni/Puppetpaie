@@ -584,20 +584,19 @@ forme! {
         pub familles_costume: Option<Vec<crate::emplois::FamilleDeMetier>>,
         /// La ligne de la grille de chaque niveau 3090.
         pub niveaux: BTreeMap<CleDeGrille, CleDeGrille>,
-        /// Les grilles, dans l'ordre de leurs dates.
-        pub salaires_conventionnels: Vec<GrilleDeSalaires>,
+        pub salaires_conventionnels: SalairesConventionnels,
     }
 }
 
 forme! {
-    /// Une grille de salaires conventionnels, a partir de `depuis` : celle du costume, celle des techniques par jauge
-    /// de la salle (dans l'ordre du texte).
-    pub struct GrilleDeSalaires {
-        pub depuis: Jour,
-        pub costume: BTreeMap<CleDeGrille, Montant>,
+    /// Le salaire conventionnel de chaque niveau : la ligne des montants de l'annexe (`minima::Annexe::montants`) qui le
+    /// fixe, celle du costume, et celle des techniques par jauge de la salle (dans l'ordre du texte). Le montant se lit
+    /// dans la grille qui lie la compagnie : il n'est ecrit qu'une fois.
+    pub struct SalairesConventionnels {
+        pub costume: BTreeMap<CleDeGrille, CleDeGrille>,
         /// Par jauge de la salle, la case de la fiche Employeur (`jauge_annexe_1`).
         #[serde(deserialize_with = "en_ordre")]
-        pub technique: Vec<(JaugeAnnexe1, BTreeMap<CleDeGrille, Montant>)>,
+        pub technique: Vec<(JaugeAnnexe1, BTreeMap<CleDeGrille, CleDeGrille>)>,
     }
 }
 
@@ -1469,14 +1468,16 @@ pub fn prime_anciennete_possible(idcc: Option<&Idcc>, annexe: Option<AnnexeConve
 
 /// La prime d'anciennete d'un technicien de l'annexe de la convention qui en porte une, pour le mois qui finit `jour`,
 /// ou `None` si elle ne le concerne pas. La jauge de la salle est une case du metier (`fiche::Piece::Metier`) : `jauge`
-/// ne la lit qu'avec la cle de la grille de l'annexe, qu'un technicien de l'annexe seul donne.
-pub fn prime_anciennete(
+/// ne la lit qu'avec la cle de la grille de l'annexe, qu'un technicien de l'annexe seul donne. `grille` : celle des minima
+/// qui lie la compagnie au mois de la paie, lue seulement quand la prime est due.
+pub fn prime_anciennete<'g>(
     idcc: Option<&Idcc>,
     annexe: Option<AnnexeConvention>,
     fiche: &ChampsSalarie,
     e: &DitParLEngagement,
     jour: &Jour,
     jauge: impl FnOnce(&crate::minima::ParLaGrille) -> Option<JaugeAnnexe1>,
+    grille: impl FnOnce() -> R<Option<&'g crate::minima::Convention>>,
 ) -> R<Option<Prime>> {
     let t = table()?;
     let Some(sec) = prime_de_l_annexe(&t, idcc, annexe) else { return Ok(None) };
@@ -1514,13 +1515,15 @@ pub fn prime_anciennete(
         return Ok(None);
     }
     let prime = |base: Option<Montant>, pourquoi: Option<String>| Prime { pourcentage, base, article: article.clone(), pourquoi, annees };
-    let Some(g) = sec.salaires_conventionnels.iter().filter(|g| g.depuis <= *jour).last() else {
-        let premiere = sec.salaires_conventionnels.first().map(|g| g.depuis.iso()).ok_or_else(|| manque("prime_anciennete.salaires_conventionnels"))?;
+    let grille = grille()?.ok_or_else(|| manque("prime_anciennete.salaires_conventionnels"))?;
+    let relevee = grille.en_vigueur.ok_or_else(|| manque("prime_anciennete.salaires_conventionnels"))?;
+    if relevee > *jour {
         return Ok(Some(prime(None, Some(format!(
             "les grilles de salaire conventionnel de l'annexe I ne sont relevées qu'à partir du {}",
-            premiere
+            relevee.iso()
         )))));
-    };
+    }
+    let g = &sec.salaires_conventionnels;
     // Le salaire conventionnel est celui du niveau du metier, que le catalogue sait ou que la carte dit
     // (`Metier::niveau_paye`) : sans lui, la prime ne se calcule pas, et demande la case de la carte, qu'elle nomme.
     let case_du_niveau = |phrase: String| socle::echec::refus(phrase).reclasser(socle::echec::Classe::CaseExigee);
@@ -1550,7 +1553,7 @@ pub fn prime_anciennete(
         }
         return Ok(Some(prime(None, Some(format!("le niveau 3090 du métier {} n'est pas connu", code)))));
     };
-    let base = if famille.is_some_and(|famille| sec.familles_costume.iter().flatten().any(|f| *f == famille)) {
+    let ligne = if famille.is_some_and(|famille| sec.familles_costume.iter().flatten().any(|f| *f == famille)) {
         g.costume.get(niveau).ok_or_else(|| manque(&format!("prime_anciennete.salaires_conventionnels.costume.{}", niveau)))?
     } else {
         let jauge = jauge(&crate::minima::ParLaGrille::de_l_annexe());
@@ -1564,5 +1567,7 @@ pub fn prime_anciennete(
         };
         salaires.get(niveau).ok_or_else(|| manque(&format!("prime_anciennete.salaires_conventionnels.technique.{}", niveau)))?
     };
-    Ok(Some(prime(Some(*base), None)))
+    let salaire = grille.montant_de_la_partie(&crate::minima::MontantRepris { annexe: crate::minima::PartieDeLaConvention::de_l_annexe(sec.annexe), montants: ligne.clone(), a_l_heure: false })?;
+    let base = salaire.ok_or_else(|| manque(&format!("prime_anciennete.salaires_conventionnels : {}", ligne)))?.fois(1);
+    Ok(Some(prime(Some(base), None)))
 }

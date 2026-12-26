@@ -774,6 +774,15 @@ impl ValeurIllisible {
     /// liste ou un objet par leurs valeurs, separees d'un point median (les cles d'un objet sont des noms internes : elles
     /// ne se montrent pas) ; rien d'ecrit, un tiret.
     pub fn ecrite(&self) -> String {
+        let out = self.textes();
+        if out.is_empty() {
+            return "—".to_string();
+        }
+        out.join(" · ")
+    }
+
+    /// Chaque valeur qu'elle porte, a toute profondeur, dans l'ordre du fichier, telle qu'elle s'ecrit.
+    pub fn textes(&self) -> Vec<String> {
         fn feuilles(v: &Value, out: &mut Vec<String>) {
             match v {
                 Value::Null => {}
@@ -785,10 +794,7 @@ impl ValeurIllisible {
         }
         let mut out = Vec::new();
         feuilles(&self.0, &mut out);
-        if out.is_empty() {
-            return "—".to_string();
-        }
-        out.join(" · ")
+        out
     }
 
     /// Combien elle porte d'elements, quand c'est une liste.
@@ -809,6 +815,11 @@ impl ValeurIllisible {
         self.0.get(cle).filter(|v| !v.is_null()).cloned().map(ValeurIllisible)
     }
 
+    /// Ce qu'elle porte, cle par cle, dans l'ordre du fichier, quand c'est un objet.
+    pub fn cases(&self) -> Option<Vec<(String, ValeurIllisible)>> {
+        self.0.as_object().map(|o| o.iter().map(|(k, v)| (k.clone(), ValeurIllisible(v.clone()))).collect())
+    }
+
     /// Ses elements, quand c'est une liste.
     pub fn liste(&self) -> Option<Vec<ValeurIllisible>> {
         self.0.as_array().map(|l| l.iter().cloned().map(ValeurIllisible).collect())
@@ -822,6 +833,12 @@ impl ValeurIllisible {
     /// Elle, lue en `T` ; `None` : elle ne se lit pas. Dans son texte : un nombre n'y passe jamais par un flottant (`lire`).
     pub fn lue<T: DeserializeOwned>(&self) -> Option<T> {
         vite(self.0.to_string().as_bytes())
+    }
+
+    /// Elle, lue en `T` comme le fichier d'une installation posee (`lire_texte_pose_en_phrase`) ; `None` : elle ne se lit pas.
+    pub fn lue_posee<T: DeserializeOwned>(&self) -> Option<T> {
+        let _remise = EnFichierPose::ouvert();
+        self.lue()
     }
 
     /// CE QUI S'EN LIT ENCORE EN `T` : la valeur sans ce qui ne se lit pas, et ce qui en a ete retire (`Perdu`), chacun le
@@ -2039,6 +2056,11 @@ where
         }
     }
     d.deserialize_map(Lues(note, std::marker::PhantomData))
+}
+
+/// Un mot (la cle d'une fiche) lu en `T` ; `None` : il n'en a pas la forme.
+pub fn lue_du_mot<T: DeserializeOwned>(mot: &str) -> Option<T> {
+    vite(Value::from(mot).to_string().as_bytes())
 }
 
 /// LE TEXTE JSON D'UN FICHIER lu en `T`, le fichier deja lu (`disque::forme::lire_fichier_en_phrase`) : `phrase` compose le

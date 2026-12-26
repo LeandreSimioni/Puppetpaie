@@ -10,7 +10,8 @@ son contrat est au minimum de sa convention, par le même moteur, qui a la même
 convention collective, par la route `convention` du même moteur, qui a la sienne : `convention/LISEZ-MOI.md` ; `simulateur/` la
 simulation de la paie d'un intermittent, par la route `simuler-une-paie` du même moteur, qui a la sienne :
 `simulateur/LISEZ-MOI.md` ; `questions/` des questions de paie et leur réponse, dans le HTML, avec une recherche et une boîte qui envoie une
-question au serveur du filet (un ticket `question` du privé ; une par jour et par adresse IP) : un montant calculé y porte sa charge
+question au serveur du filet (un ticket `question` du privé ; une par jour et par adresse IP) ; `questions/textes.json` relie
+chaque réponse aux textes que cite le moteur, et un texte qui change la nomme (`moteur-atelier releve-codes verifier`) : un montant calculé y porte sa charge
 (`data-simuler`), que `moteur/tests/routes/simulation.rs` rejoue ; `premier-employeur/` les démarches d'une première embauche).
 
 **Les conditions d'utilisation sont un seul texte** : `utilisation/index.html` est aussi ce que le logiciel montre à

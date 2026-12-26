@@ -27,8 +27,17 @@ impl MotifDeVirement {
     /// Le motif du virement des paies de `mois` aux numeros `contrats`, pour la compagnie qui s'appelle `compagnie` (son
     /// nom tel que le bulletin l'imprime). Refus quand meme sa forme courte ne tient pas : le nom est trop long.
     pub fn de(compagnie: &str, mois: Mois, contrats: &[NumeroContrat]) -> R<MotifDeVirement> {
+        MotifDeVirement::suivi_de(compagnie, mois, contrats.iter().map(|c| en_un_mot(&c.to_string())).collect())
+    }
+
+    /// Le motif du virement de la prestation d'un service civique pour `mois` : « Cie du Fil de Fer dec 2026 service
+    /// civique ».
+    pub fn du_service_civique(compagnie: &str, mois: Mois) -> R<MotifDeVirement> {
+        MotifDeVirement::suivi_de(compagnie, mois, vec!["service civique".to_string()])
+    }
+
+    fn suivi_de(compagnie: &str, mois: Mois, numeros: Vec<String>) -> R<MotifDeVirement> {
         let tete = epure(&format!("{} {}", en_abrege(compagnie), mois.libelle(Graphie::TroisLettres)));
-        let numeros: Vec<String> = contrats.iter().map(|c| en_un_mot(&c.to_string())).collect();
         let long = match numeros.is_empty() {
             true => tete.clone(),
             false => format!("{} {}", tete, numeros.join(" ")),
@@ -36,7 +45,7 @@ impl MotifDeVirement {
         if long.chars().count() <= LONGUEUR_DU_MOTIF {
             return Ok(MotifDeVirement(long));
         }
-        let n = contrats.len();
+        let n = numeros.len();
         let court = format!("{}, {} {}", tete, n, if n == 1 { "contrat" } else { "contrats" });
         if court.chars().count() <= LONGUEUR_DU_MOTIF {
             return Ok(MotifDeVirement(court));

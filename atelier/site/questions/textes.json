@@ -1,0 +1,84 @@
+{
+ "quoi": "CE QUI FONDE CHAQUE RÉPONSE DE LA PAGE DES QUESTIONS (`index.html`) : `voir` renvoie aux textes que citent les données du moteur ; `source` ne porte qu'un texte qu'elles ne citent pas. Lu par la veille des textes (`atelier::veille`) : un texte qui change nomme la question.",
+ "questions": {
+  "nuitee": {
+   "voir": [
+    "bareme.json/logement_grand_deplacement/1/valeur",
+    "rubriques-base.json/rubriques/nuitee_au_dela"
+   ],
+   "source": [
+    {
+     "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+     "emetteur": "boss",
+     "article": "BOSS, Frais professionnels, § 120",
+     "citation": "Cette présomption d’utilisation conforme n’est établie que si l’indemnisation des dépenses exposées par le salarié est effectuée"
+    }
+   ]
+  },
+  "cachet-140": {},
+  "net-100": {},
+  "abattement": {
+   "voir": [
+    "bareme.json/deduction_forfaitaire/1/valeur"
+   ],
+   "source": [
+    {
+     "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+     "emetteur": "boss",
+     "article": "BOSS, Frais professionnels, § 2190",
+     "citation": "A défaut, il appartient à chaque salarié d’accepter ou non cette option."
+    }
+   ]
+  },
+  "heures-cachet": {
+   "voir": [
+    "conseils.json#cachet-12-heures",
+    "conseils.json#cachets-28-par-mois"
+   ]
+  },
+  "dpae": {
+   "voir": [
+    "conseils.json#dpae-avant-embauche",
+    "conseils.json#dpae-huit-jours"
+   ]
+  },
+  "fonctionnaire": {
+   "source": [
+    {
+     "fichier": "atelier/reference/sources/code-de-la-securite-sociale/legifrance-css-D171-2-a-D171-17-20261222.txt",
+     "emetteur": "loi",
+     "legifrance": {
+      "code": "securite-sociale",
+      "article": "D171-3",
+      "id": "LEGIARTI000030910644"
+     },
+     "citation": "cotisent simultanément à l'ensemble des régimes de sécurité sociale auxquels sont affiliés ces travailleurs"
+    },
+    {
+     "fichier": "atelier/reference/sources/code-de-la-securite-sociale/legifrance-css-D171-2-a-D171-17-20261222.txt",
+     "emetteur": "loi",
+     "legifrance": {
+      "code": "securite-sociale",
+      "article": "D171-11",
+      "id": "LEGIARTI000030910553"
+     },
+     "citation": "Dans ce cas, aucune cotisation n'est due, au titre de l'activité accessoire"
+    }
+   ]
+  },
+  "service-civique": {
+   "voir": [
+    "service-civique-base.json/prestation",
+    "conseils.json#registre-personnel"
+   ],
+   "source": [
+    {
+     "fichier": "atelier/reference/sources/service-civique/service-civique-guide-des-organismes-2019.txt",
+     "emetteur": "service_civique",
+     "article": "Agence du Service Civique, guide des organismes, 4.3",
+     "citation": "d’accueil dispose au 1er euro des justificatifs afférents"
+    }
+   ]
+  }
+ }
+}

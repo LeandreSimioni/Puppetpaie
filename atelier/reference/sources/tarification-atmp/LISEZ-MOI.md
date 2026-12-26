@@ -93,9 +93,9 @@ la sécurité sociale qu'ils appliquent (D. 242-6-2, D. 242-6-14) sont relevés 
   taux se saisit tel que la CARSAT le notifie à l'établissement.
 - **Le taux d'une année pas encore notifié** : celui de l'année d'avant continue, une année au plus
   (`droit::bareme::taux_atmp_applique`). C'est une INFÉRENCE tirée de l'exemple de la fiche 863 de net-entreprises : un
-  taux notifié en novembre avec effet au 1er janvier, les mois déclarés à l'ancien taux restant à régulariser avec
-  l'Urssaf. Le logiciel nomme ces mois et ne les corrige pas
-  (`../net-entreprises-base-connaissances/net-entreprises-fiche863-code-risque-taux-atmp-20250409.txt`).
+  taux notifié en novembre avec effet au 1er janvier, les mois déclarés à l'ancien taux restant à régulariser.
+  La DSN suivante annule ces mois et les redéclare au nouveau taux (guide Urssaf des régularisations v5.2, § 3.5 ;
+  `../net-entreprises-base-connaissances/net-entreprises-fiche863-code-risque-taux-atmp-20250409.txt`).
 
 ## Empreintes
 

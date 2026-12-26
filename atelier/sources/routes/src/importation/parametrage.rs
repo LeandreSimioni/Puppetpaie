@@ -51,7 +51,7 @@ fn poser_atmp(ctx: &Contexte, lecture: &LectureDsn, faits: &mut Vec<String>) {
         // Le code et le taux sont les rubriques S21.G00.40.040 et S21.G00.40.043 de la DSN ; la note le dit en mots.
         let source = format!("Lu dans la DSN {} reprise par l'import.", socle::texte::de(&en_clair));
         let ecrit = match droit::bareme::taux_atmp_refuse(&t) {
-            Ok(None) => crate::fiches::inscrire_taux_atmp(ctx, t, &source).map_err(|e| e.phrase),
+            Ok(None) => crate::fiches::inscrire_taux_atmp(ctx, t, &source).map(|restent| restent.into_iter().flatten().collect::<Vec<_>>()).map_err(|e| e.phrase),
             Ok(Some(m)) => Err(m),
             Err(m) => Err(m.phrase),
         };
@@ -60,13 +60,13 @@ fn poser_atmp(ctx: &Contexte, lecture: &LectureDsn, faits: &mut Vec<String>) {
             None => "sans taux (pas encore de notification)".to_string(),
         };
         faits.push(match ecrit {
-            Ok(_) => format!("Accidents du travail {} : code risque {}, {}, lus dans la DSN {}.", an, code, dit, socle::texte::de(&en_clair)),
+            Ok(restent) => std::iter::once(format!("Accidents du travail {} : code risque {}, {}, lus dans la DSN {}.", an, code, dit, socle::texte::de(&en_clair))).chain(restent).collect::<Vec<_>>().join(" "),
             Err(m) => format!("Accidents du travail {} : le code risque {} et le {} de la DSN {} ne s'inscrivent pas. {}", an, code, dit, socle::texte::de(&en_clair), m),
         });
     }
     // L'annee en cours : le taux collectif de l'arrete pour un risque « TC », comme a l'ouverture.
     match crate::atmp::inscrire_l_arrete(ctx, ctx.aujourdhui.annee()) {
-        Ok(dits) => faits.extend(dits),
+        Ok((dits, a_l_ancien)) => faits.extend(dits.into_iter().chain(a_l_ancien)),
         Err(e) => faits.push(format!("Accidents du travail {} : le taux collectif de l'arrêté ne s'inscrit pas. {}", ctx.aujourdhui.annee(), e.phrase)),
     }
 }

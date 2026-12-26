@@ -698,6 +698,15 @@ calcule la prime d'ancienneté d'un technicien de la 3090 (annexe I, art. 3.11 ;
 `prime_anciennete` de `logiciel/donnees/clauses-conventionnelles-base.json`). Les articles du forfait en jours se
 rapportent à la case `forfait_jours` de la fiche (`logiciel/donnees/champs-base.json`) ; aucun calcul ne les lit.
 
+## La convention vaut pour le contrat qui n'en parle pas : L2254-1 (relevé le 26/12/2026, #845)
+
+`code-du-travail-numerique-L2254-1-20261226.html` : la page du ministère du Travail telle que servie
+(<https://code.travail.gouv.fr/code-du-travail/l2254-1>, « Mis à jour le : 01/05/2008 », `LEGIARTI000006901778`) ; sa
+transcription, `code-du-travail-numerique-L2254-1-20261226.txt` (l'article seul).
+
+**Où le moteur s'en sert** : `logiciel/donnees/minima-conventionnels.json`, `deplacement.quand` des conventions 3090 et
+1285 (« même si votre contrat n'en parle pas »), que la route `relecture-des-contrats` dit sous chaque contrat.
+
 ## Empreintes
 
 Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
@@ -719,6 +728,8 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `articles-20261110.md` : `da26ce0e65042c9cccfac66b206ea04a07db366907647054f6aac1f43bc819c9`
 - `articles-20261202.md` : `1cccb564ba81f88c081b576c808b978bd47b7c834ab9ca3b227c78c7e479887a`
 - `articles-20261203.md` : `b13a6ec3d00c2db4ce4201b97af40d5d0b3403bdbd5865e73f1a544497846643`
+- `code-du-travail-numerique-L2254-1-20261226.html` : `71845e51354fa58c1f1a9c3d3b8eed7d8ffc5420d0db5659eb15ae859b7db0d4`
+- `code-du-travail-numerique-L2254-1-20261226.txt` : `67ebaa6fdfbc14e7b10432619df01dfda0f409dbd030b024dbec3da51c63a932`
 - `legifrance-code-du-travail-L1111-3-20261118.pdf` : `6f877dd1a86df1c3c5aefe77b97ad0509e577321d701c52e32874258db68ad88`
 - `legifrance-code-du-travail-L1111-3-20261118.txt` : `781049694678fefbeb8db30c7d356d3bf5fac544344df05bec8934b23128f8b8`
 - `legifrance-code-du-travail-l3121-20-a-26-20261202.pdf` : `0c44e9a4518a4f7066abdf3c9f833c2586bb9a5ff875f1d0f875ff7fad050da9`

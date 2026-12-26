@@ -33,7 +33,7 @@ use socle::ecran::Pastille;
 use declarations::demarrage::Manque;
 use droit::cases_des_fiches::FicheAJuger;
 use droit::fiche::{CaseARemplir, OuRemplir};
-use socle::echec::{de_cote, erreur, Classe};
+use socle::echec::{de_cote, erreur, ou_son_refus, Classe};
 use crate::catalogue::{Affiche, Ecran, Place};
 use crate::ecran::{EcranEnBoite, EcranRendu, LectureDessous, RangDeLEcran};
 use crate::etapes::ChargeDuGeste;
@@ -966,13 +966,20 @@ fn dsn_detail(modele: &ModeleDsn, echeance: &declarations::echeance_dsn::Echeanc
 /// suivante. La cloture de l'annee passee vient APRES sa DSN de decembre, et l'export compta avec elle.
 fn annuelles(st: &Etat, base: &EcheancierBase) -> R<Vec<Echeance>> {
     let ctx = st.ctx;
-    let faites = cochees(ctx)?;
+    // Ce que la compagnie a coche ne se lit pas : ses echeances cochables se montrent toutes a faire, et le disent.
+    let (faites, illisible) = match ou_son_refus(cochees(ctx))? {
+        Ok(f) => (f, None),
+        Err(e) => (Cochees::aucune(), Some(e.phrase)),
+    };
     let derniere = st.aujourdhui.mois_civil().apres(MOIS_A_VENIR)?.annee();
     let premier = premier_mois(ctx)?;
     let mut out = Vec::new();
     for annee in st.aujourdhui.annee().jusqu_a(derniere) {
         for e in annuelles_de(base, ctx.entreprise.idcc.dite()) {
-            if let Some(x) = annuelle(st, e, annee, &faites, premier)? {
+            if let Some(mut x) = annuelle(st, e, annee, &faites, premier)? {
+                if let Some(dit) = illisible.as_ref().filter(|_| x.cochable) {
+                    x.detail = format!("{} {}", x.detail, dit);
+                }
                 let export = x.quoi == GenreDEcheance::DeLAnnee(CLOTURE) && x.etat != Fait;
                 out.push(x);
                 if export {
@@ -1150,12 +1157,18 @@ struct Coche {
     qui: String,
 }
 
+impl Cochees {
+    fn aucune() -> Cochees {
+        Cochees { quoi: QUOI_COCHEES.to_string(), fait: BTreeMap::new() }
+    }
+}
+
 /// `config/echeancier.json`, lu : rien de coche s'il n'existe pas. La seule lecture du fichier ; `marquer_echeance` est
 /// la seule ecriture.
 fn cochees(ctx: &Contexte) -> socle::echec::R<Cochees> {
     let p = ECHEANCIER.dans(&ctx.racine);
     if !p.exists() {
-        return Ok(Cochees { quoi: QUOI_COCHEES.to_string(), fait: BTreeMap::new() });
+        return Ok(Cochees::aucune());
     }
     disque::forme::lire_fichier(&p, "Les échéances cochées de la compagnie ne se lisent pas.").map_err(|m| m.reclasser(Classe::Illisible))
 }

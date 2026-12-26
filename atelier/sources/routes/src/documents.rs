@@ -694,10 +694,10 @@ fn aer_manquantes(ctx: &Contexte, mois: Mois, seul: Option<&IdSalarie>) -> R<Vec
     Ok(out)
 }
 
-/// Les paies de `periode`, sous les numeros de contrat que la DSN a DECLARES (regle 4 : un numero se lit --
+/// Les paies de `salarie` pour `periode`, sous les numeros de contrat que la DSN a DECLARES (regle 4 : un numero se lit --
 /// `ecrire_documents::paies_aux_numeros_declares`) ; ce qui les empeche de se lire se refuse.
-fn paies_de_la_periode(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, periode: Mois, departs: &engagement::departs::Departs) -> R<Vec<engagement::calcul::Paie>> {
-    let (_, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, compagnie, periode, None, departs)?;
+fn paies_de_la_periode(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, periode: Mois, salarie: &IdSalarie, departs: &engagement::departs::Departs) -> R<Vec<engagement::calcul::Paie>> {
+    let (_, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, compagnie, periode, engagement::etats::DeQui::DeCeuxCi(&|s| s == salarie), departs)?;
     Ok(paies)
 }
 
@@ -705,7 +705,7 @@ fn paies_de_la_periode(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, perio
 /// saisie de la periode n'est pas dans le logiciel (un mois d'avant lui) -- rien a quoi comparer. Les paies d'un mois qui
 /// ne se lisent pas refusent la comparaison. `departs` : ce qui est parti, lu une fois par le geste.
 fn periodes_attendues(
-    ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, par_mois: &mut HashMap<Mois, Vec<engagement::calcul::Paie>>, periode: Mois, cle: &droit::contexte::IdSalarie, departs: &engagement::departs::Departs,
+    ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, par_mois: &mut HashMap<(Mois, IdSalarie), Vec<engagement::calcul::Paie>>, periode: Mois, cle: &droit::contexte::IdSalarie, departs: &engagement::departs::Departs,
 ) -> R<Option<Vec<engagement::calcul::Paie>>> {
     if !engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.a_une_saisie(periode)? {
         return Ok(None);
@@ -714,12 +714,12 @@ fn periodes_attendues(
     let mut faute: Option<Echec> = None;
     let attendues = {
         let mut du_mois = |m: Mois| -> Vec<engagement::calcul::Paie> {
-            if let Some(p) = par_mois.get(&m) {
+            if let Some(p) = par_mois.get(&(m, cle.clone())) {
                 return p.clone();
             }
-            match paies_de_la_periode(ctx, compagnie, m, departs) {
+            match paies_de_la_periode(ctx, compagnie, m, cle, departs) {
                 Ok(p) => {
-                    par_mois.insert(m, p.clone());
+                    par_mois.insert((m, cle.clone()), p.clone());
                     p
                 }
                 Err(e) => {
@@ -765,7 +765,7 @@ pub(crate) fn ranger_aer(ctx: &Contexte, mois: Option<Mois>, fichiers: Option<&[
 pub fn ranger_aer_detail(ctx: &Contexte, mois: Option<Mois>, fichiers: Option<&[std::path::PathBuf]>, forcer: bool) -> R<RangementAer> {
     use documents::aer::{authentifier, Authentification, Echec as AerEchec};
     let AttestationsArchivees { vues, illisibles } = attestations_archivees(ctx, mois, fichiers)?;
-    let mut par_mois: HashMap<Mois, Vec<engagement::calcul::Paie>> = HashMap::new();
+    let mut par_mois: HashMap<(Mois, IdSalarie), Vec<engagement::calcul::Paie>> = HashMap::new();
     // Ce qui est parti, lu une fois pour toutes les attestations.
     let departs = envois::journal::lu(&ctx.racine)?.departs;
     let compagnie = &variables_de_la_compagnie(&ctx.lu);
@@ -796,8 +796,13 @@ pub fn ranger_aer_detail(ctx: &Contexte, mois: Option<Mois>, fichiers: Option<&[
             })?;
             imprime.extend(documents::aer::lire_quantites(&champs)?);
         }
-        if let Some(attendues) = periodes_attendues(ctx, compagnie, &mut par_mois, periode, &cle, &departs)? {
-            let ecarts = documents::aer::ecarts(&imprime, &attendues)?;
+        // Chacun pour soi : une paie qui ne se lit pas retient l'attestation de son salarie, pas celles des autres.
+        let compare = periodes_attendues(ctx, compagnie, &mut par_mois, periode, &cle, &departs).and_then(|a| a.map(|a| documents::aer::ecarts(&imprime, &a)).transpose());
+        let ecarts = match socle::echec::ou_son_refus(compare)? {
+            Ok(e) => e,
+            Err(e) => Some(vec![e.phrase.trim_end_matches('.').to_string()]),
+        };
+        if let Some(ecarts) = ecarts {
             if !ecarts.is_empty() && !forcer {
                 // Une seule fausse et rien ne part.
                 fait.refusees.push((cle, periode, ecarts));

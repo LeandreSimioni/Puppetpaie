@@ -22,32 +22,32 @@
 //! Ce qui ne s'y lit pas (une autre forme, un autre moteur) n'est pas une affiche juste : la carte se calcule, et le
 //! geste suivant qui ecrit la refait.
 
-#[cfg(feature = "ecran")]
+#[cfg(feature = "saisie")]
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use serde::{Deserialize, Serialize};
 
-#[cfg(feature = "ecran")]
+#[cfg(feature = "saisie")]
 use droit::contexte::Contexte;
 use droit::contexte::IdSalarie;
-#[cfg(feature = "ecran")]
+#[cfg(feature = "saisie")]
 use socle::echec::R;
 use socle::fichiers::Empreinte;
 use socle::mois::Mois;
 
-#[cfg(feature = "ecran")]
+#[cfg(feature = "saisie")]
 use crate::calcul::Paie;
-#[cfg(feature = "ecran")]
+#[cfg(feature = "saisie")]
 use crate::paie_ecrite::FormeDePaie;
 use crate::saisie::{Carte, RangDansLeMois, VueDuMois};
-#[cfg(feature = "ecran")]
+#[cfg(feature = "saisie")]
 use crate::variables::VariablesDeLaCompagnie;
-#[cfg(feature = "ecran")]
+#[cfg(feature = "saisie")]
 use crate::Avis;
 
 /// La forme du fichier d'une affiche : une autre ne se lit pas, sa carte se calcule.
-#[cfg(feature = "ecran")]
+#[cfg(feature = "saisie")]
 const FORMAT: u64 = 5;
 
 /// Le dossier des affiches, a la racine de la compagnie : hors des dossiers dont l'etat d'un mois prend l'empreinte, pour qu'ecrire une affiche ne perime aucun etat. Le moteur les tire de la compagnie : elles
@@ -127,7 +127,7 @@ struct Tenu {
 }
 
 impl Carnet {
-    #[cfg(feature = "ecran")]
+    #[cfg(feature = "saisie")]
     pub(crate) fn neuf() -> Carnet {
         Carnet(Arc::new(Mutex::new(Tenu { notes: Vec::new(), sous_validation: Vec::new(), se_repose: true })))
     }
@@ -150,7 +150,7 @@ impl Carnet {
         }
     }
 
-    #[cfg(feature = "ecran")]
+    #[cfg(feature = "saisie")]
     /// LES NOTES DU CARNET, si toutes se reposent : celles des questions posees sous une validation, par la reponse de
     /// la compagnie seule (`reponse_du_geste`).
     fn notes(&self, ctx: &Contexte, compagnie: &VariablesDeLaCompagnie) -> R<Option<Vec<Note>>> {
@@ -173,7 +173,7 @@ impl Carnet {
 
 /// CE QUE TOUTES LES ETIQUETTES D'UN GESTE PRENNENT DE MEME : le moteur (`code`, l'empreinte de ses sources) et la
 /// configuration de la compagnie hors de ses fiches de salaries et de spectacles, que chaque etiquette prend une a une.
-#[cfg(feature = "ecran")]
+#[cfg(feature = "saisie")]
 pub struct Commun {
     code: String,
     configuration: Empreinte,
@@ -181,10 +181,10 @@ pub struct Commun {
 
 /// Les fichiers de la configuration qu'aucun calcul de paie ne lit, ou qu'une etiquette prend fiche par fiche : les
 /// fiches des salaries et des spectacles (`contexte`), les echeances cochees, les compteurs des numeros des documents.
-#[cfg(feature = "ecran")]
+#[cfg(feature = "saisie")]
 const HORS_DU_CALCUL: [&str; 4] = ["salaries.json", "spectacles.json", "echeancier.json", "compteurs.json"];
 
-#[cfg(feature = "ecran")]
+#[cfg(feature = "saisie")]
 impl Commun {
     /// Celui du moteur `code` sur la compagnie de `ctx` : le contenu de chaque fichier de sa configuration
     /// (`config/`, hors des sauvegardes, des fichiers caches et de `HORS_DU_CALCUL`), hache tel qu'il est ecrit : son
@@ -231,7 +231,7 @@ pub struct Etiquette {
 /// LA CARTE DE RANG `j` DE `data` ENTRE-T-ELLE DANS LE CALCUL DE CELLE DE RANG `i` : elle-meme, ou une carte validee du
 /// meme salarie. Une paie ne compte, des autres paies du mois, que celles de son salarie (`calcul::dfs_deja_deduite`, le
 /// plafond et la retraite de l'annee, `minima::compte_du_salarie`) ; une carte en saisie n'entre dans aucune autre.
-#[cfg(feature = "ecran")]
+#[cfg(feature = "saisie")]
 fn lue_par(data: &VueDuMois, i: usize, j: usize) -> bool {
     let salarie = data.engagements.get(i).map(|c| &c.salarie);
     j == i || data.engagements.get(j).is_some_and(|c| c.est_validee() && Some(&c.salarie) == salarie)
@@ -239,7 +239,7 @@ fn lue_par(data: &VueDuMois, i: usize, j: usize) -> bool {
 
 /// LA SAISIE QUE LA CARTE DE RANG `i` DE `data` LIT (`lue_par`) : elle et les cartes validees de son salarie, dans leur
 /// ordre, et le taux du cachet du mois ; la place de la carte dans cette saisie.
-#[cfg(feature = "ecran")]
+#[cfg(feature = "saisie")]
 pub(crate) fn seule(data: &VueDuMois, i: usize) -> (VueDuMois, usize) {
     let mut engagements = Vec::new();
     let mut place = 0;
@@ -258,7 +258,7 @@ pub(crate) fn seule(data: &VueDuMois, i: usize) -> (VueDuMois, usize) {
 /// chacune de ses cartes, dans leur ordre, par son empreinte et sa place ; `cartes` : au rang de chaque carte de `data`,
 /// son empreinte. Chaque carte prend la sienne une fois par geste (`empreintes_des_cartes`), et non une
 /// fois par carte qui la lit.
-#[cfg(feature = "ecran")]
+#[cfg(feature = "saisie")]
 fn saisie_lue(data: &VueDuMois, i: usize, cartes: &EmpreintesDesCartes) -> Empreinte {
     let lues: Vec<(Empreinte, Option<crate::stock::PlaceEcrite>)> =
         data.engagements.iter().enumerate().filter(|(j, _)| lue_par(data, i, *j)).map(|(_, c)| (cartes.de(c), c.place)).collect();
@@ -269,11 +269,11 @@ fn saisie_lue(data: &VueDuMois, i: usize, cartes: &EmpreintesDesCartes) -> Empre
 /// (`chemin`) et entre dans les saisies qui la lisent (`saisie_lue`). Prise une fois par geste pour une meme carte
 /// (`disque::forme::une_fois_par_geste`) : les lecteurs d'un geste (l'ecran, ce qui manque, l'affiche qui se refait)
 /// lisent les memes cartes. La carte est sa propre cle : une carte changee n'y est pas encore.
-#[cfg(feature = "ecran")]
+#[cfg(feature = "saisie")]
 #[derive(Default)]
 struct EmpreintesDesCartes(Mutex<Vec<(Carte, Empreinte)>>);
 
-#[cfg(feature = "ecran")]
+#[cfg(feature = "saisie")]
 impl EmpreintesDesCartes {
     fn de(&self, carte: &Carte) -> Empreinte {
         let sans = sans_place(carte);
@@ -286,13 +286,13 @@ impl EmpreintesDesCartes {
     }
 }
 
-#[cfg(feature = "ecran")]
+#[cfg(feature = "saisie")]
 fn empreintes_des_cartes(ctx: &Contexte) -> R<Arc<EmpreintesDesCartes>> {
     disque::forme::une_fois_par_geste(&ctx.racine, || Ok(EmpreintesDesCartes::default()))
 }
 
 /// L'etiquette de la carte `carte`, qui lit la saisie d'empreinte `saisie` (`saisie_lue`), sans ses notes.
-#[cfg(feature = "ecran")]
+#[cfg(feature = "saisie")]
 fn etiquette_sans_notes(ctx: &Contexte, commun: &Commun, saisie: &Empreinte, carte: &Carte) -> Etiquette {
     let fiche = carte.salarie.as_ref().map(|s| ctx.lu.salaries.fiches.get(s));
     let spectacle = carte.spectacle.as_ref().map(|s| ctx.lu.spectacles.fiches.get(s));
@@ -305,7 +305,7 @@ fn etiquette_sans_notes(ctx: &Contexte, commun: &Commun, saisie: &Empreinte, car
     }
 }
 
-#[cfg(feature = "ecran")]
+#[cfg(feature = "saisie")]
 impl Etiquette {
     /// Dit-elle vrai pour la carte `carte`, qui lit la saisie d'empreinte `saisie`, au contexte `ctx` : ses empreintes
     /// sont-elles celles d'aujourd'hui, et la porte `compagnie` rend-elle a chacune de ses questions la reponse notee ?
@@ -319,14 +319,14 @@ impl Etiquette {
 }
 
 /// Les reponses que la porte a deja donnees pendant le geste, par question (`reponse_du_geste`).
-#[cfg(feature = "ecran")]
+#[cfg(feature = "saisie")]
 #[derive(Default)]
 struct ReponsesDuGeste(Mutex<Vec<(Question, Empreinte)>>);
 
 /// LA REPONSE DE LA PORTE `compagnie` A `question`, UNE FOIS PAR GESTE (`disque::forme::une_fois_par_geste`) : les cartes
 /// d'un mois posent pour la plupart les memes questions (le mois, son salarie) ; ce que le geste ecrit sous la compagnie
 /// les defait.
-#[cfg(feature = "ecran")]
+#[cfg(feature = "saisie")]
 fn reponse_du_geste(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, question: &Question) -> R<Empreinte> {
     let deja = disque::forme::une_fois_par_geste(&ctx.racine, || Ok(ReponsesDuGeste::default()))?;
     if let Some((_, r)) = socle::memoire::tenu(&deja.0).iter().find(|(q, _)| q == question) {
@@ -340,7 +340,7 @@ fn reponse_du_geste(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, question
 /// UNE AFFICHE : la carte, son etiquette, et ce que son calcul a rendu (`RenduDeLAffiche`).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-#[cfg(feature = "ecran")]
+#[cfg(feature = "saisie")]
 struct Affiche {
     carte: Carte,
     etiquette: Etiquette,
@@ -355,7 +355,7 @@ struct Affiche {
 /// dit si elle est encore vraie ; refaite par le geste qui écrit, lue telle quelle par la lecture du mois.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-#[cfg(feature = "ecran")]
+#[cfg(feature = "saisie")]
 enum RenduDeLAffiche {
     Paie(PaieAffichee),
     Refus(crate::paies::RefusDuChapitre),
@@ -365,7 +365,7 @@ enum RenduDeLAffiche {
 /// pour l'ecran sur ses lignes de frais (`ligne::Marques`), que la forme ecrite ne garde pas.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-#[cfg(feature = "ecran")]
+#[cfg(feature = "saisie")]
 struct PaieAffichee {
     paie: FormeDePaie<Avis>,
     pas: Option<droit::pas::Versement>,
@@ -376,13 +376,13 @@ struct PaieAffichee {
 /// LES MARQUES DE LA LIGNE DE RANG `ligne` parmi celles de l'engagement de la paie.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-#[cfg(feature = "ecran")]
+#[cfg(feature = "saisie")]
 struct MarquesDUneLigne {
     ligne: usize,
     marques: crate::ligne::Marques,
 }
 
-#[cfg(feature = "ecran")]
+#[cfg(feature = "saisie")]
 impl Affiche {
     /// L'affiche est-elle celle de `carte` ? Sa place dans le fichier du mois ne s'ecrit pas (`Carte::place`) : elle ne
     /// compte pas ; la place de la carte entre dans l'etiquette (`Etiquette::saisie`).
@@ -392,7 +392,7 @@ impl Affiche {
 }
 
 /// `carte` telle qu'une affiche la garde : sans sa place dans le fichier du mois, qui ne s'ecrit pas.
-#[cfg(feature = "ecran")]
+#[cfg(feature = "saisie")]
 fn sans_place(carte: &Carte) -> Carte {
     Carte { place: None, ..carte.clone() }
 }
@@ -400,14 +400,14 @@ fn sans_place(carte: &Carte) -> Carte {
 /// LE FICHIER D'UNE AFFICHE.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-#[cfg(feature = "ecran")]
+#[cfg(feature = "saisie")]
 struct FichierDAffiche {
     format: u64,
     affiche: Affiche,
 }
 
 /// Le dossier des affiches de `mois`.
-#[cfg(feature = "ecran")]
+#[cfg(feature = "saisie")]
 fn dossier(racine: &Path, mois: Mois) -> PathBuf {
     racine.join(DOSSIER).join(mois.to_string())
 }
@@ -415,14 +415,14 @@ fn dossier(racine: &Path, mois: Mois) -> PathBuf {
 /// LE FICHIER DE L'AFFICHE D'UNE CARTE, dans le dossier de son mois : nomme par l'empreinte de la carte telle qu'une
 /// affiche la garde (`EmpreintesDesCartes`) et par sa place dans le mois, que son etiquette lit (`saisie_lue`) : deux
 /// cartes pareilles (une copie qu'on n'a pas encore changee) ont chacune la sienne. Une frappe ne refait que le sien.
-#[cfg(feature = "ecran")]
+#[cfg(feature = "saisie")]
 fn chemin(racine: &Path, mois: Mois, cartes: &EmpreintesDesCartes, carte: &Carte) -> PathBuf {
     dossier(racine, mois).join(format!("{}.json", empreinte_de(&(cartes.de(carte), carte.place)).courte()))
 }
 
 /// L'affiche de `carte` (`chemin`), lue une fois par contenu (`disque::forme::partagee`) ; aucune quand son fichier n'est
 /// pas la, ne se lit pas en sa forme, ou garde une autre carte (module).
-#[cfg(feature = "ecran")]
+#[cfg(feature = "saisie")]
 fn lue(racine: &Path, mois: Mois, cartes: &EmpreintesDesCartes, carte: &Carte) -> Option<Arc<FichierDAffiche>> {
     match disque::forme::partagee::<FichierDAffiche>(&chemin(racine, mois, cartes, carte), "affiche") {
         Ok(Some(f)) if f.format == FORMAT && f.affiche.est_de(carte) => Some(f),
@@ -434,13 +434,13 @@ fn lue(racine: &Path, mois: Mois, cartes: &EmpreintesDesCartes, carte: &Carte) -
 /// cartes se lisent sans se juger. Ce qui n'est pas valide n'existe pas : la saisie d'une carte n'entre dans le calcul
 /// d'aucune autre (module), et le geste n'a rien ecrit d'autre. `None` : chaque affiche se juge (une lecture du mois, le
 /// fond), ce qui voit aussi ce qui s'est ecrit hors du geste.
-#[cfg(feature = "ecran")]
+#[cfg(feature = "saisie")]
 fn se_juge(ecrite: Option<usize>, i: usize) -> bool {
     ecrite.is_none_or(|e| e == i)
 }
 
 /// LA PAIE QUE L'AFFICHE GARDE (`a`), relue sur la carte de rang `i` de `data` (`relire::paies`).
-#[cfg(feature = "ecran")]
+#[cfg(feature = "saisie")]
 fn paie_de(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois, i: RangDansLeMois, a: &PaieAffichee) -> R<Paie> {
     let une = crate::relire::saisie_d_un_engagement(data, i)?;
     let mut paie = crate::relire::paies(ctx, compagnie, &une, &[&a.paie])?.pop().ok_or_else(|| socle::echec::paie_illisible("paie"))?;
@@ -456,7 +456,7 @@ fn paie_de(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois,
 /// posee dans `paies` (les cartes validees y ont deja la leur) ; rendu, au rang de chacune dont l'affiche dit vrai un
 /// refus, ce refus. `ecrite` : la seule carte que le geste a ecrite (`se_juge`), qui n'y est pas posee. Rien ne se
 /// calcule ni ne s'ecrit.
-#[cfg(feature = "ecran")]
+#[cfg(feature = "saisie")]
 pub fn poser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Commun, data: &VueDuMois, ecrite: Option<usize>, paies: &mut [Option<Paie>]) -> R<Vec<Option<socle::echec::Echec>>> {
     let mut refus = vec![None; paies.len()];
     let cartes = empreintes_des_cartes(ctx)?;
@@ -482,21 +482,21 @@ pub fn poser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Commun
 /// AU RANG DE CHAQUE CARTE DE `data` EN SAISIE DONT UNE AFFICHE DIT VRAI, ce que son calcul seul avec les cartes validees
 /// du mois a rendu : une paie (`Ok`, rien ne lui manque) ou son refus ; `None` aux autres rangs. Rien ne se calcule ni ne
 /// se relit.
-#[cfg(feature = "ecran")]
+#[cfg(feature = "saisie")]
 pub fn affichees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Commun, data: &VueDuMois) -> R<Vec<Option<R<()>>>> {
     let cartes = empreintes_des_cartes(ctx)?;
     Ok((0..data.engagements.len()).map(|i| rendu_affiche(ctx, compagnie, commun, data, &cartes, i)).collect())
 }
 
 /// `affichees`, pour la seule carte de rang `i` de `data` : les autres ne se lisent pas.
-#[cfg(feature = "ecran")]
+#[cfg(feature = "saisie")]
 pub fn affichee(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Commun, data: &VueDuMois, i: usize) -> R<Option<R<()>>> {
     let cartes = empreintes_des_cartes(ctx)?;
     Ok(rendu_affiche(ctx, compagnie, commun, data, &cartes, i))
 }
 
 /// Ce que l'affiche de la carte en saisie de rang `i` de `data` dit, si elle dit vrai.
-#[cfg(feature = "ecran")]
+#[cfg(feature = "saisie")]
 fn rendu_affiche(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Commun, data: &VueDuMois, cartes: &EmpreintesDesCartes, i: usize) -> Option<R<()>> {
     let carte = data.engagements.get(i)?;
     let f = lue(&ctx.racine, data.mois, cartes, carte).filter(|f| !carte.est_validee() && f.affiche.etiquette.dit_vrai(ctx, compagnie, commun, &saisie_lue(data, i, cartes), carte))?;
@@ -508,14 +508,14 @@ fn rendu_affiche(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Co
 
 /// UNE CARTE EN SAISIE CALCULEE SEULE (`seule`) : sa paie ou son refus, et ce que son calcul a lu de la porte (`notes` ;
 /// `None` : une lecture ne se repose pas).
-#[cfg(feature = "ecran")]
+#[cfg(feature = "saisie")]
 pub struct CarteSeule {
     pub paie: R<Paie>,
     notes: Option<Vec<Note>>,
 }
 
 /// Les cartes que le geste a calculees seules, par leur cle (`la_carte_seule`).
-#[cfg(feature = "ecran")]
+#[cfg(feature = "saisie")]
 #[derive(Default)]
 struct SeulesDuGeste(Mutex<std::collections::HashMap<String, Arc<CarteSeule>>>);
 
@@ -524,7 +524,7 @@ struct SeulesDuGeste(Mutex<std::collections::HashMap<String, Arc<CarteSeule>>>);
 /// (`disque::forme::une_fois_par_geste`) : l'affiche qui se refait, la paie que l'ecran montre et ce qui manque a la carte
 /// lisent ce meme calcul. Sa cle : la carte et les cartes validees de son mois, les rangs dont la paie est relue (le
 /// geste les relit telles qu'elles sont ecrites) et ce que le contexte du mois prend au calcul.
-#[cfg(feature = "ecran")]
+#[cfg(feature = "saisie")]
 pub fn la_carte_seule(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois, i: usize, relues: &[Option<Paie>]) -> R<Arc<CarteSeule>> {
     let (lue, place) = seule(data, i);
     let rangs: Vec<usize> = (0..data.engagements.len()).filter(|j| lue_par(data, i, *j)).collect();
@@ -537,7 +537,7 @@ pub fn la_carte_seule(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: 
         return Ok(s.clone());
     }
     let (porte, carnet) = compagnie.notant();
-    let paie = crate::pour_l_ecran(ctx, &porte, &lue, &relues_lue).and_then(|s| s.paies.into_iter().nth(place).ok_or_else(|| socle::echec::refus("le calcul de la carte n'a pas sa paie")));
+    let paie = crate::paies_de_la_saisie(ctx, &porte, &lue, &relues_lue).and_then(|s| s.paies.into_iter().nth(place).ok_or_else(|| socle::echec::refus("le calcul de la carte n'a pas sa paie")));
     let s = Arc::new(CarteSeule { paie, notes: carnet.notes(ctx, compagnie)? });
     let gardee = socle::memoire::tenu(&geste.0).entry(cle).or_insert(s).clone();
     Ok(gardee)
@@ -549,7 +549,7 @@ pub fn la_carte_seule(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: 
 /// Une carte qui refuse, ou dont une lecture ne se repose pas, n'a pas d'affiche. `ecrite` : la seule carte que le geste
 /// a ecrite, dont seul le fichier se refait ; `None` : le dossier du mois ne garde ensuite que les affiches de sa
 /// saisie (`ranger`).
-#[cfg(feature = "ecran")]
+#[cfg(feature = "saisie")]
 pub fn refaire(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Commun, data: &VueDuMois, ecrite: Option<usize>, relues: &[Option<Paie>]) -> R<()> {
     let cartes = empreintes_des_cartes(ctx)?;
     let mut gardees = Vec::new();
@@ -610,7 +610,7 @@ pub fn refaire(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, commun: &Comm
 /// LE DOSSIER DES AFFICHES DE `mois` NE GARDE QUE `gardees`, celles de sa saisie : les autres sont celles de cartes qui ne
 /// sont plus (une frappe change le nom du fichier de sa carte, `chemin`), ou d'une autre forme (`affiches/AAAA-MM.json`,
 /// le fichier d'un mois entier).
-#[cfg(feature = "ecran")]
+#[cfg(feature = "saisie")]
 fn ranger(racine: &Path, mois: Mois, gardees: &[PathBuf]) -> R<()> {
     disque::fichiers::effacer(&racine.join(DOSSIER).join(format!("{}.json", mois)))?;
     let d = dossier(racine, mois);

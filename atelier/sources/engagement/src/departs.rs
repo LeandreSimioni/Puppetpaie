@@ -76,11 +76,6 @@ pub struct Departs {
 }
 
 impl Departs {
-    /// Les mois dont une DSN partie declare un engagement (sans salarie : `dsn_partie`).
-    pub fn mois_aux_engagements_declares(&self) -> std::collections::BTreeSet<Mois> {
-        self.par_engagement.values().flatten().filter(|d| d.envoi == Envoi::Dsn).filter_map(|d| d.mois).collect()
-    }
-
     /// Note que la DSN de `mois` est partie : seul `envois::journal` le fait, en lisant le journal.
     pub fn noter_dsn(&mut self, mois: Mois) {
         std::sync::Arc::make_mut(&mut self.dsn_du_mois).insert(mois);

@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ARTICLE>
+<META>
+<META_COMMUN>
+<ID>LEGIARTI000018521837</ID>
+<ANCIEN_ID/>
+<ORIGINE>LEGI</ORIGINE>
+<URL>article/LEGI/ARTI/00/00/18/52/18/LEGIARTI000018521837.xml</URL>
+<NATURE>Article</NATURE>
+</META_COMMUN>
+<META_SPEC>
+<META_ARTICLE>
+
+<NUM>D7121-37</NUM>
+
+<ETAT>VIGUEUR</ETAT>
+
+<DATE_DEBUT>2008-05-01</DATE_DEBUT>
+<DATE_FIN>2999-01-01</DATE_FIN>
+
+
+
+<TYPE>AUTONOME</TYPE>
+</META_ARTICLE>
+</META_SPEC>
+</META>
+<CONTEXTE>
+<TEXTE autorite="" cid="LEGITEXT000006072050" date_publi="2999-01-01" date_signature="2999-01-01" ministere="" nature="CODE" nor="" num="" num_parution_jo="">
+<TITRE_TXT c_titre_court="Code du travail" debut="1973-01-03" fin="2999-01-01" id_txt="LEGITEXT000006072050">Code du travail</TITRE_TXT>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000018464861">Partie réglementaire  </TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000018522052">Septième partie : Dispositions particulières à certaines professions et activités </TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2022-04-30" id="LEGISCTA000018522050">Livre Ier : Journalistes professionnels, professions du spectacle, de la publicité et de la mode </TITRE_TM>
+<TITRE_TM debut="2022-04-30" fin="2999-01-01" id="LEGISCTA000045711703">Livre Ier : Journalistes professionnels, professions du spectacle, de l'audiovisuel, de la publicité et de la mode</TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2022-04-30" id="LEGISCTA000018521931">Titre II : Professions du spectacle, de la publicité et de la mode </TITRE_TM>
+<TITRE_TM debut="2022-04-30" fin="2999-01-01" id="LEGISCTA000045711701">Titre II : Professions du spectacle, de l'audiovisuel, de la publicité et de la mode</TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000018521929">Chapitre Ier : Artistes du spectacle</TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000018521861">Section 2 : Congés payés</TITRE_TM>
+<TM>
+<TITRE_TM debut="2008-05-01" fin="2999-01-01" id="LEGISCTA000018521853">Sous-section 2 : Droit au congé</TITRE_TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TM>
+</TEXTE>
+</CONTEXTE>
+
+<VERSIONS>
+<VERSION etat="VIGUEUR">
+<LIEN_ART debut="2008-05-01" etat="VIGUEUR" fin="2999-01-01" id="LEGIARTI000018521837" num="D7121-37" origine="LEGI"/>
+</VERSION>
+</VERSIONS>
+<NOTA>
+<CONTENU/>
+</NOTA>
+<BLOC_TEXTUEL>
+<CONTENU>
+<p>
+<br/>Le montant de l'indemnité journalière de congé est égal à la rémunération journalière moyenne que l'intéressé a reçue dans les entreprises où il a été employé pendant la période prise en considération pour la détermination du droit au congé. <br/>Le montant de l'indemnité journalière ne peut excéder le chiffre maximum fixé dans les conventions collectives de travail ou par sentence arbitrale, rendue dans les conditions prévues aux articles L. 2524-1 et suivants. <br/>En cas d'absence de convention collective, le montant de l'indemnité journalière est limité au triple du montant du salaire minimum de la catégorie professionnelle, à moins qu'une sentence arbitrale n'ait fixé une limite plus élevée.</p>
+</CONTENU>
+</BLOC_TEXTUEL>
+<LIENS>
+<LIEN cidtexte="JORFTEXT000018442415" datesignatexte="2008-03-07" id="LEGIARTI000018456736" naturetexte="DECRET" nortexte="MTST0804938D" num="Annexe" numtexte="2008-244" sens="cible" typelien="CREE">Décret n°2008-244 du 7 mars 2008 - art. (V)</LIEN>
+
+
+
+
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000018518695" naturetexte="CODE" nortexte="" num="D762-8" numtexte="" sens="source" typelien="CONCORDANCE">Code du travail - art. D762-8 (Ab)</LIEN>
+<LIEN cidtexte="LEGITEXT000006072050" datesignatexte="2999-01-01" id="LEGIARTI000006902415" naturetexte="CODE" nortexte="" num="L2524-1" numtexte="" sens="source" typelien="CITATION">Code du travail - art. L2524-1 (VD)</LIEN>
+
+
+
+
+
+
+</LIENS>
+</ARTICLE>

@@ -47,13 +47,14 @@ pub(crate) struct PdfLu {
     pub(crate) sans_son_texte: Option<SansSonTexte>,
 }
 
-/// CE QUE LES LECTEURS DU CERTIFICAT, DE L'AEM ET DE L'AER LISENT D'UN PDF A TEXTE : ses pages de certificat Congés
-/// Spectacles (`certificat_lu`) ; ses pages d'AEM et la notice du formulaire (`aem_lu`), ou les periodes de l'AER Cinéma
-/// Spectacle qu'il est (`aer` : chaque periode de son cadre 4, `aem_lu::lire_aer`, et le fichier n'est rien d'autre).
+/// CE QUE LES LECTEURS DU CERTIFICAT, DE L'AEM ET DES FORMULAIRES A CASES LISENT D'UN PDF A TEXTE : ses pages de
+/// certificat Congés Spectacles (`certificat_lu`) ; ses pages d'AEM et la notice du formulaire (`aem_lu`), ou les periodes
+/// du formulaire qu'il est (`formulaire` : l'AER, le feuillet du GUSO, `aem_lu::lire_un_formulaire`, et le fichier n'est
+/// rien d'autre).
 pub(crate) struct PdfOuvert {
     pub(crate) certificats: Vec<import::certificat_lu::PageCertificat>,
     pub(crate) aem: Vec<import::aem_lu::PageAem>,
-    pub(crate) aer: bool,
+    pub(crate) formulaire: Option<import::aem_lu::Formulaire>,
 }
 
 /// UN PDF A TEXTE DONT LE TEXTE NE FAIT RECONNAITRE AUCUNE PIECE (ni certificat, ni AEM, et chaque page sans le tableau
@@ -144,18 +145,18 @@ pub(crate) fn lire(pour: PourQui, dossier: &Path, travail: &Path, mots: MotsReco
 fn pdf_a_texte(pour: PourQui, f: &Fichier, table: &Table, lecteur: &import::contrat_lu::LecteurDeContrats, mots: MotsReconnus<'_>, catalogues: R<&Catalogues>) -> R<PdfLu> {
     let bulletins = import::bulletin_lu::lire_avec(&f.disque, table);
     let octets = disque::fichiers::octets(&f.disque).map_err(|e| socle::echec::du_disque(&f.disque, &e).reclasser(Classe::Disque))?;
-    let lu = match (import::certificat_lu::lire(&f.disque), import::aem_lu::lire(&f.disque), import::aem_lu::lire_aer(&octets)) {
-        (Ok(certificats), Ok(aem), Ok(aer)) => match aer {
-            Some(colonnes) => Ok(PdfOuvert { certificats, aem: colonnes, aer: true }),
-            None => Ok(PdfOuvert { certificats, aem, aer: false }),
-        },
+    let lu = match (import::certificat_lu::lire(&f.disque), import::aem_lu::lire(&f.disque), import::aem_lu::lire_un_formulaire(&octets)) {
+        (Ok(certificats), Ok(aem), Ok(formulaire)) => Ok(match formulaire {
+            Some((quoi, periodes)) => PdfOuvert { certificats, aem: periodes, formulaire: Some(quoi) },
+            None => PdfOuvert { certificats, aem, formulaire: None },
+        }),
         (Err(e), _, _) | (_, Err(e), _) | (_, _, Err(e)) => Err(e),
     };
     let Ok(o) = &lu else { return Ok(PdfLu { lu, bulletins, sans_son_texte: None }) };
     let mut prises: std::collections::HashSet<usize> = o.certificats.iter().map(|c| c.page).collect();
-    match o.aer {
-        true => prises.extend(1..=f.pages.len()),
-        false => prises.extend(o.aem.iter().map(|a| a.page)),
+    match o.formulaire {
+        Some(_) => prises.extend(1..=f.pages.len()),
+        None => prises.extend(o.aem.iter().map(|a| a.page)),
     }
     let bulletins = bulletins.map(|l| l.into_iter().filter(|l| !prises.contains(&l.page)).collect::<Vec<_>>());
     let rien = match &bulletins {

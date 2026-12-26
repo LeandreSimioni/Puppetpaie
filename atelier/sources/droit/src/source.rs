@@ -189,6 +189,10 @@ pub enum Emetteur {
     NetEntreprises,
     /// L'Assurance maladie : ses pages d'ameli.fr (le minimum de la pension d'invalidite de l'annee).
     AssuranceMaladie,
+    /// Service Public, le site de l'administration : ses fiches pratiques.
+    ServicePublic,
+    /// L'Agence du Service Civique : ses guides.
+    ServiceCivique,
     /// Un syndicat : ses fiches pratiques (le SNAM-CGT, le diviseur du gain journalier d'une intermittente).
     Syndicat,
     /// Le mode d'emploi du logiciel : ce que PuppetPaie fait, pas une regle.
@@ -462,6 +466,27 @@ pub fn a_lire<'a>(cites: impl IntoIterator<Item = &'a Source>) -> Vec<TexteALire
         .collect()
 }
 
+/// LES ARTICLES D'UN CALCUL, A LIRE (les indemnites de la page des droits), tires des sources des donnees qu'il lit : chaque
+/// article une seule fois, ceux d'un code ensemble, le premier avec le nom de son code, les autres textes a la fin. Un
+/// article s'ouvre sur Legifrance quand sa source le situe ; une source qui n'en dit aucun ne se montre pas.
+pub fn articles_a_lire<'a>(cites: impl IntoIterator<Item = &'a Source>) -> Vec<TexteALire> {
+    let mut par_code: Vec<(crate::dila::CodeDeLoi, Vec<&crate::dila::ArticleDeLegifrance>)> = Vec::new();
+    let mut autres: Vec<String> = Vec::new();
+    for s in cites {
+        match (&s.legifrance, s.article_dit()) {
+            (Some(l), _) => match par_code.iter_mut().find(|(c, _)| *c == l.code) {
+                Some((_, deja)) if deja.iter().any(|x| x.article == l.article) => {}
+                Some((_, deja)) => deja.push(l),
+                None => par_code.push((l.code, vec![l])),
+            },
+            (None, Some(a)) if !autres.contains(&a) => autres.push(a),
+            _ => {}
+        }
+    }
+    let des_codes = par_code.iter().flat_map(|(_, articles)| articles.iter().enumerate()).map(|(i, l)| TexteALire { libelle: if i == 0 { l.nom() } else { l.article.to_string() }, adresse: Some(l.adresse()) });
+    des_codes.chain(autres.into_iter().map(|libelle| TexteALire { libelle, adresse: None })).collect()
+}
+
 /// Ce qui fonde une valeur : les textes d'un meme emetteur (`Texte`), ou des textes d'emetteurs distincts qui convergent,
 /// avec le raisonnement qui les joint. Dans un fichier, une source seule s'ecrit a plat (`{fichier, emetteur, article,
 /// citation}`), plusieurs textes d'un emetteur `{sources}`, une convergence `{sources, raisonnement}`.
@@ -550,6 +575,17 @@ impl Fondement {
         PassagesLus::DUneAutreConvention(d_autres)
     }
 
+    /// LES PASSAGES DE LA GRILLE DU JOUR, quand il cite le texte de chaque grille (l'avenant de 2025 et celui de 2026 pour
+    /// un meme minimum) : ceux qui portent l'un de ses `montants`, et ceux qui n'en portent aucun, d'aucune grille. Un
+    /// passage qui ne porte que d'autres montants est celui d'une autre grille. Tous, quand rien ne les distingue.
+    pub fn passages_de_la_grille(&self, montants: &[socle::grandeurs::MontantUnitaire]) -> Vec<&Source> {
+        let du_jour: Vec<&Source> = montants.iter().flat_map(|m| self.passages_du_montant(*m)).collect();
+        if du_jour.is_empty() {
+            return self.sources();
+        }
+        self.sources().into_iter().filter(|s| du_jour.iter().any(|x| std::ptr::eq(*x, *s)) || !porte_un_montant(&s.citation)).collect()
+    }
+
     /// LES PASSAGES QUI CITENT LE MONTANT `montant`, avec leur article : les sources dont la citation le porte entier tel
     /// que les textes l'impriment (`socle::texte::chiffres_en_euros` : « 135,54 », « 2 094,16 » ; un montant rond aussi
     /// sans ses centimes, « 135 € », et un montant aux dizaines de centimes sans son zero final, « 34,1 € », comme les
@@ -591,6 +627,16 @@ impl Fondement {
             })
             .collect()
     }
+}
+
+/// Une citation porte-t-elle un montant imprime au centime (« 135,54 ») ? Un pourcentage (« 98,25 % ») n'en est pas un.
+fn porte_un_montant(citation: &str) -> bool {
+    citation.match_indices(',').any(|(i, _)| {
+        let avant = citation[..i].chars().next_back();
+        let apres = &citation[i + 1..];
+        let centimes = apres.chars().take_while(char::is_ascii_digit).count();
+        avant.is_some_and(|c| c.is_ascii_digit()) && centimes == 2 && !apres[2..].trim_start().starts_with('%')
+    })
 }
 
 /// UN OBJET D'UN FICHIER LIVRE ET SES NOTES (atelier/AGENTS.md : `source`, `note`, `quoi`) : elles ne se lisent pas au

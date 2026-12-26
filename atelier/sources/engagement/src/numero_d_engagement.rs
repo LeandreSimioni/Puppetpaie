@@ -84,7 +84,8 @@ fn portes(racine: &Path) -> R<Portes> {
             Err(e) if e.vient_du_disque() => return Err(e),
             Err(_) => continue,
         };
-        for n in contenu.engagements.iter().filter_map(|e| e.numero_d_engagement) {
+        let des_abimes = contenu.abimes.iter().filter_map(crate::stock::EngagementAbime::numero_d_engagement);
+        for n in contenu.engagements.iter().filter_map(|e| e.numero_d_engagement).chain(des_abimes) {
             let r = out.entry(n.annee).or_insert(0);
             *r = (*r).max(n.rang);
         }

@@ -1,7 +1,7 @@
 # La page d'un contrat
 
 Le site puppetpaie.fr l'héberge sous `https://puppetpaie.fr/contrat/` : son déploiement prend ce dossier sur `main`
-(sans ce fichier). Aucun lien de l'accueil ni de la page des droits n'y mène pour l'instant. Un artiste ou un technicien
+(sans ce fichier). L'accueil y mène, dans la porte des salariés. Un artiste ou un technicien
 y dépose le contrat qu'on lui propose, ou plusieurs (un ou plusieurs, c'est le même geste), et voit, ligne par ligne, si
 le salaire atteint le minimum de sa convention collective, avec le lien vers l'article qui le fixe. Tout se calcule dans
 le navigateur ; la page ne garde rien ailleurs que dans cet onglet : recharger la page reprend ce qui est déposé et dit,
@@ -24,7 +24,9 @@ fermer l'onglet efface tout.
     que le contrat demande (`demande`), ses cases (`cases`), et « Retirer ». Une case qui se choisit (la convention, le
     métier) est une liste déroulante, son libellé dans sa première ligne ; une case qui se tape (une date, un prix) a
     son libellé au-dessus, et celui de la case avant elles. Ce qui s'y dit part dans la charge (`dits`, `prix`), sur la
-    valeur que la route donne à la case (le contrat, le travail), et la route relit. Un contrat que la route n'a pas
+    valeur que la route donne à la case (le contrat, le travail), et la route relit. En dessous, dans un cadre
+    (`deplacement`), ce que la convention doit en déplacement (ticket #845) : la chambre, chaque repas, le voyage, chacun
+    avec son montant et son article, puis quand et comment ils se paient ; rien n'y est réclamé. Un contrat que la route n'a pas
     encore lu dit « lecture… » ;
   - « Avancé » (`avance`), replié : pour chaque métier des contrats, ce que sa convention lui fixe, tel que la route
     `convention-du-metier` le dit (la même aide que la bulle « i » du logiciel), l'argent d'abord : chaque rubrique, ce
