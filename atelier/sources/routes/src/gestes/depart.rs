@@ -586,6 +586,8 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
     if let engagement::taxe_apprentissage::TaxeDuMois::PasEtablie(phrase) = engagement::taxe_apprentissage::MoisExoneresDeTaxe::nouveau(ctx).taxe(mois)? {
         avertissements.push(avertissement(phrase));
     }
+    // Un envoi que le journal ne dit plus est peut-etre celui de cette DSN.
+    avertissements.extend(envois::journal::lu(&ctx.racine)?.abime_dit().map(avertissement));
 
     // RIEN NE PART D'UN ENGAGEMENT EN SAISIE : la DSN declare les engagements valides du mois (aucun : `avis_du_depot`).
     let valides = engagement::etats::valides_du_mois(ctx, le_mois)?;

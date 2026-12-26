@@ -893,7 +893,7 @@ fn saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<S
     let ecran = engagement::etats::cartes_de_l_ecran(ctx, mois)?;
     let objets: Vec<(AdresseDeLaCarte, engagement::stock::Objet)> = ecran.adresses.iter().cloned().zip(ecran.objets).collect();
     let (saisie, lues, adresses) = par_date(ctx, saisie, a_completer, ecran.adresses);
-    let abimes = stock.abimes().filter(|(m, _)| *m == mois).map(|(m, a)| a.refus(m));
+    let abimes = stock.abimes().filter(|(m, a)| *m == mois || stock.abimes_du_mois(mois).any(|(n, b)| n == *m && b == *a)).map(|(m, a)| a.refus(m));
     let mut sans_adresse: Vec<String> = ecran.versements_sans_adresse.into_iter().chain(brouillons_refuses.into_iter().map(|c| c.refus)).chain(importes_de_cote).chain(abimes).map(|e| e.phrase).collect();
     // CE QUE CHAQUE CARTE MONTRE, pour elle seule. Un engagement valide qu'on modifie se montre par son brouillon, sans
     // `valide` : validee, sa carte est fermee. UNE CARTE QUI NE SE LIT PAS se ferme, avec ses gestes, et sa phrase se dit

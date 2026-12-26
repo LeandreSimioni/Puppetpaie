@@ -123,13 +123,18 @@ impl EngagementAbime {
         cartes.into_iter().flatten().filter_map(|s| s.sous("carte")?.sous(case.nom())?.lue()).collect()
     }
 
-    /// Son salarie, s'il se lit encore.
+    /// Son salarie, s'il se lit encore : sur une de ses cartes, ou la ou son numero de contrat dit pour qui il a ete donne.
     pub fn salarie(&self) -> Option<IdSalarie> {
-        self.dit(Champ::Salarie).into_iter().next()
+        self.dit(Champ::Salarie).into_iter().chain(self.0.sous("numero_pour").and_then(|n| n.sous("salarie")?.lue())).next()
+    }
+
+    /// Son premier jour, s'il se lit encore.
+    pub fn debut(&self) -> Option<Jour> {
+        self.dit(Champ::Debut).into_iter().next()
     }
 
     /// Les numeros de contrat qu'il porte : ils sont pris.
-    pub(crate) fn numeros(&self) -> Vec<crate::numeros::NumeroContrat> {
+    pub fn numeros(&self) -> Vec<crate::numeros::NumeroContrat> {
         self.dit(Champ::Numero)
     }
 
@@ -138,9 +143,30 @@ impl EngagementAbime {
         self.0.sous("numero_d_engagement")?.lue()
     }
 
-    /// Est-il valide ? Sinon, il n'existe pas encore pour une paie ni une declaration.
+    /// Est-il valide, ou l'etait-il avant qu'on le modifie (`Objet::carte_validee`) ? Sinon, il n'existe pas encore pour une
+    /// paie ni une declaration.
     pub fn est_valide(&self) -> bool {
-        self.0.sous("valide").is_some()
+        self.0.sous("valide").is_some() || self.0.sous("precedente").is_some()
+    }
+
+    /// Un ancien logiciel l'a-t-il paye (`Ecrit::importe`) ?
+    pub(crate) fn est_importe(&self) -> bool {
+        self.0.sous("importe").is_some()
+    }
+
+    /// Peut-il avoir sa paie en `mois`, lui que porte le fichier de `fichier` ? Jusqu'a la fin de ses chapitres, tant qu'elle
+    /// se lit.
+    fn peut_payer(&self, fichier: Mois, mois: Mois) -> bool {
+        let jusqu_a: Option<Mois> = self.0.sous("valide").and_then(|v| v.sous("chapitres_jusqu_a")?.lue());
+        self.est_valide() && fichier <= mois && jusqu_a.is_none_or(|d| mois <= d)
+    }
+
+    /// Les numeros des bulletins que l'ancien logiciel lui a imprimes, tels qu'ecrits : ils sont pris.
+    pub(crate) fn bulletins_importes(&self) -> Vec<String> {
+        let Some(pieces) = self.0.sous("importe") else { return Vec::new() };
+        let du_contrat = pieces.sous("contrat").and_then(|c| c.sous("numero_bulletin"));
+        let des_paies = pieces.sous("paies").and_then(|p| p.cases()).into_iter().flatten().filter_map(|(_, p)| p.sous("bulletin")?.sous("numero"));
+        du_contrat.into_iter().chain(des_paies).filter_map(|n| n.lue()).collect()
     }
 
     /// Lui, dans une phrase ; `mois` : celui de son fichier.
@@ -1746,6 +1772,10 @@ impl Stock {
                 out.insert(s.clone(), plus_tard);
             }
         }
+        // Un engagement dont rien ne se lit plus : ce qu'il nomme encore reste indecis.
+        for s in self.abimes().flat_map(|(_, a)| a.dit(Champ::Spectacle)) {
+            out.insert(s, DernierJourEngage::Indecis);
+        }
         Ok(out)
     }
 
@@ -1833,9 +1863,7 @@ impl Stock {
     /// abime (`abimes`) ou le fichier d'un mois jusqu'a lui qui ne se lit pas (ses engagements peuvent courir jusqu'ici). Le refus nomme la carte et dit le sien.
     pub fn toutes_les_validees_se_lisent(&self, lu: &droit::contexte::LuDeLaCompagnie, mois: Mois) -> R<()> {
         self.les_fichiers_se_lisent_jusqu_a(mois)?;
-        if let Some((m, a)) = self.abimes().find(|(m, a)| *m <= mois && a.est_valide()) {
-            return Err(a.refus(m));
-        }
+        self.aucun_abime(mois, None)?;
         match self.attendues_du_mois(mois)?.iter().find(|c| c.est_validee()) {
             Some(c) => Err(c.refus_pour(lu, mois)),
             None => Ok(()),
@@ -1846,9 +1874,7 @@ impl Stock {
     /// validee de ce salarie ne s'y lit pas ; celle d'un autre ne le regarde pas. Une carte completee, dont seules les paies
     /// restent a recalculer (`ARefaire::complete`), se lit. Le refus nomme la carte et dit le sien.
     pub fn les_validees_de_se_lisent(&self, lu: &droit::contexte::LuDeLaCompagnie, mois: Mois, salarie: Option<&IdSalarie>) -> R<()> {
-        if let Some((m, a)) = self.abimes().find(|(m, a)| *m <= mois && a.est_valide() && salarie.is_none_or(|s| a.salarie().as_ref() == Some(s))) {
-            return Err(a.refus(m));
-        }
+        self.aucun_abime(mois, salarie.map(|s| move |x: &IdSalarie| x == s).as_ref().map(|f| f as &dyn Fn(&IdSalarie) -> bool))?;
         let de_lui = |c: &&CarteRefusee| salarie.is_none_or(|s| c.objet.carte().salarie.as_ref() == Some(s));
         match self.attendues(mois, &|a| !a.complete())?.iter().filter(de_lui).find(|c| c.est_validee()) {
             Some(c) => Err(c.refus_pour(lu, mois)),
@@ -1856,9 +1882,20 @@ impl Stock {
         }
     }
 
-    /// AUCUN ENGAGEMENT VALIDE DE `salarie` N'EST ABIME (`abimes`) dans un fichier jusqu'a `jusqu_a` (`None` : dans tous).
-    fn les_siens_se_lisent(&self, salarie: &IdSalarie, jusqu_a: Option<Mois>) -> R<()> {
-        match self.abimes().find(|(m, a)| jusqu_a.is_none_or(|j| *m <= j) && a.est_valide() && a.salarie().as_ref() == Some(salarie)) {
+    /// AUCUN ENGAGEMENT ABIME NE PEUT AVOIR SA PAIE EN `mois` (`abimes_du_mois`), parmi ceux des salaries que `de` retient
+    /// (`None` : de tous) : une paie qui manque ne se tait pas. Refus : le sien.
+    pub(crate) fn aucun_abime(&self, mois: Mois, de: Option<&dyn Fn(&IdSalarie) -> bool>) -> R<()> {
+        match self.abimes_du_mois(mois).find(|(_, a)| de.is_none_or(|de| a.salarie().as_ref().is_some_and(de))) {
+            Some((m, a)) => Err(a.refus(m)),
+            None => Ok(()),
+        }
+    }
+
+    /// AUCUN ENGAGEMENT DE `salarie` QUI A PU LE PAYER N'EST ABIME (`abimes`), valide ici ou paye par un ancien logiciel, dans
+    /// un fichier jusqu'a `jusqu_a` (`None` : dans tous). Celui dont le salarie ne se lit plus n'est celui de personne :
+    /// l'ouverture et son mois le disent.
+    pub(crate) fn les_siens_se_lisent(&self, salarie: &IdSalarie, jusqu_a: Option<Mois>) -> R<()> {
+        match self.abimes().find(|(m, a)| jusqu_a.is_none_or(|j| *m <= j) && (a.est_valide() || a.est_importe()) && a.salarie().as_ref() == Some(salarie)) {
             Some((m, a)) => Err(a.refus(m)),
             None => Ok(()),
         }
@@ -1867,6 +1904,11 @@ impl Stock {
     /// Les engagements dont rien ne se lit plus (`EngagementAbime`), chacun et le mois de son fichier.
     pub fn abimes(&self) -> impl Iterator<Item = (Mois, &EngagementAbime)> {
         self.fichiers.iter().flat_map(|(m, f)| f.abimes.iter().map(|a| (*m, a)))
+    }
+
+    /// Ceux qui peuvent avoir leur paie en `mois` (`EngagementAbime::peut_payer`).
+    pub fn abimes_du_mois(&self, mois: Mois) -> impl Iterator<Item = (Mois, &EngagementAbime)> {
+        self.abimes().filter(move |(m, a)| a.peut_payer(*m, mois))
     }
 
     /// Le refus de chaque fichier d'engagements qui ne se lit pas (`illisible`), mois par mois : ce que l'ouverture dit.

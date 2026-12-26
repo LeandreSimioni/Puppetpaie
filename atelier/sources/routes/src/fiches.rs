@@ -731,6 +731,10 @@ fn ce_qui_lie(ctx: &Contexte, cle: &IdSalarie, lignes: &[journal::Ligne]) -> R<O
     if engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets()?.iter().any(|o| o.carte().salarie.as_ref() == Some(cle)) {
         return Ok(Some("un engagement le lie (une carte, validée ou non, ou un contrat repris de l'import)"));
     }
+    // Celui dont rien ne se lit plus peut etre le sien des que son salarie ne se lit pas.
+    if engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.abimes().any(|(_, a)| a.salarie().is_none_or(|s| s == *cle)) {
+        return Ok(Some("un engagement qui ne se lit plus est, ou peut être, le sien"));
+    }
     if !engagement::imprevus::du_salarie(&ctx.racine, cle)?.is_empty() {
         return Ok(Some("un arrêt ou une absence saisi le lie"));
     }

@@ -141,6 +141,12 @@ fn annexes_dites(tous: Vec<(Declare, Origine)>, non_comptees: &mut Vec<LigneNonC
 /// le metier ne se lit pas (son code, ou le metier qu'il nomme) ne se compte pas non plus, et se dit (`metier_illisible`).
 fn lire_importes(ctx: &Contexte) -> R<LignesDeclarees> {
     let mut lues = LignesDeclarees::default();
+    // Un contrat repris dont rien ne se lit plus ne se compte pas, et se dit a son salarie.
+    for (m, a) in crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.abimes().filter(|(_, a)| a.est_importe()) {
+        if let Some(salarie) = a.salarie() {
+            lues.non_comptees.push(LigneNonComptee { salarie, debut: a.debut(), fin: None, pourquoi: a.refus(m).phrase });
+        }
+    }
     for i in crate::importe::tous(&ctx.lu)? {
         if i.permanent()? {
             continue;

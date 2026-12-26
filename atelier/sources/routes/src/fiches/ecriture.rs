@@ -806,7 +806,7 @@ pub(crate) fn ecrire_fichier<F: SorteDeFiche>(ctx: &Contexte, fichier: &F::Fichi
 /// plus grand code salarie numerique que le fichier porte, plus un. Chaque valeur datee compte. Le matricule d'un
 /// salarie supprime (`supprimer-salarie` : rien n'est jamais parti sous lui) peut donc se redonner.
 fn matricule_suivant(salaries: &droit::fiche::Salaries) -> R<droit::fiche::Matricule> {
-    droit::fiche::Matricule::suivant(salaries.fiches.values().flat_map(|s| s.code_salarie.iter().flatten()).filter_map(|e| e.valeur.portee()))
+    droit::fiche::Matricule::suivant(salaries.matricules().iter().map(|m| &**m))
 }
 
 // ------------------------------------------------------------------ la saisie

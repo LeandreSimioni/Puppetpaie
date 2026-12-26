@@ -774,6 +774,15 @@ impl ValeurIllisible {
     /// liste ou un objet par leurs valeurs, separees d'un point median (les cles d'un objet sont des noms internes : elles
     /// ne se montrent pas) ; rien d'ecrit, un tiret.
     pub fn ecrite(&self) -> String {
+        let out = self.textes();
+        if out.is_empty() {
+            return "—".to_string();
+        }
+        out.join(" · ")
+    }
+
+    /// Chaque valeur qu'elle porte, a toute profondeur, dans l'ordre du fichier, telle qu'elle s'ecrit.
+    pub fn textes(&self) -> Vec<String> {
         fn feuilles(v: &Value, out: &mut Vec<String>) {
             match v {
                 Value::Null => {}
@@ -785,10 +794,7 @@ impl ValeurIllisible {
         }
         let mut out = Vec::new();
         feuilles(&self.0, &mut out);
-        if out.is_empty() {
-            return "—".to_string();
-        }
-        out.join(" · ")
+        out
     }
 
     /// Combien elle porte d'elements, quand c'est une liste.

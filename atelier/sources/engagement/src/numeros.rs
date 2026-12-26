@@ -369,7 +369,9 @@ pub fn dernier_bulletin_importe(lu: &droit::contexte::LuDeLaCompagnie, annee: An
         let des_paies = i.paies().values().filter_map(|p| de_l_annee(p.bulletin.as_ref().and_then(|b| b.numero.as_deref()))).max();
         haut = haut.into_iter().chain(du_contrat).chain(des_paies).max();
     }
-    Ok(haut)
+    let stock = crate::stock::Stock::du_dossier(&lu.racine, &lu.catalogues)?;
+    let des_abimes = stock.abimes().flat_map(|(_, a)| a.bulletins_importes()).filter_map(|n| de_l_annee(Some(&n))).max();
+    Ok(haut.max(des_abimes))
 }
 
 /// Un envoi a-t-il porte le numero `n` de l'engagement `o` (du salarie `cle`) ? Ce qui est parti sous lui (`departs`),

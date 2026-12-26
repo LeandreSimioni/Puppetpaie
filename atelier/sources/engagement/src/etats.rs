@@ -431,11 +431,12 @@ pub fn paie_ecrite_de(ctx: &Contexte, mois: Mois, cle: &IdSalarie, numero: &crat
 /// CE QUI PEUT PARTIR DE `mois` : sa saisie reduite aux engagements valides (dans l'ordre de l'ecran), et la paie ecrite
 /// de chacun, au meme rang. Un engagement en saisie n'y est pas : aucun document ne part de lui. `None` : aucune saisie.
 pub fn validees_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, departs: &Departs) -> R<Option<(crate::saisie::VueDuMois, Vec<Paie>)>> {
+    crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.aucun_abime(mois, None)?;
     validees_du_mois_parmi(ctx, compagnie, mois, departs, &|_| true)
 }
 
 /// `validees_du_mois`, reduite aux engagements valides que `garder` retient : la paie d'un engagement que l'appelant ne
-/// lit pas ne se relit pas.
+/// lit pas ne se relit pas, et un engagement dont rien ne se lit plus n'est pas des siens.
 pub fn validees_du_mois_parmi(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, departs: &Departs, garder: &dyn Fn(&Valide) -> bool) -> R<Option<(crate::saisie::VueDuMois, Vec<Paie>)>> {
     Ok(validees_lues(ctx, compagnie, mois, departs, garder, Lire::TouteLaPaie)?.map(|(data, paies, _)| (data, paies)))
 }
@@ -453,7 +454,10 @@ pub enum DeQui<'a> {
 pub fn validees_de(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, departs: &Departs, de: DeQui) -> R<Option<(crate::saisie::VueDuMois, Vec<Paie>)>> {
     match de {
         DeQui::TousEnsemble => validees_du_mois(ctx, compagnie, mois, departs),
-        DeQui::DeCeuxCi(siens) => validees_du_mois_parmi(ctx, compagnie, mois, departs, &|v| v.objet().carte().salarie.as_ref().is_some_and(siens)),
+        DeQui::DeCeuxCi(siens) => {
+            crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.aucun_abime(mois, Some(siens))?;
+            validees_du_mois_parmi(ctx, compagnie, mois, departs, &|v| v.objet().carte().salarie.as_ref().is_some_and(siens))
+        }
     }
 }
 
@@ -503,10 +507,10 @@ fn validees_lues(
         stock.les_fichiers_se_lisent_jusqu_a(mois)?;
     }
     let mut de_cote = Vec::new();
-    // Un engagement dont rien ne se lit plus (`stock::EngagementAbime`) se dit au mois de son fichier : rien ne dit s'il
-    // est de ceux qu'on garde.
+    // Un engagement dont rien ne se lit plus (`stock::EngagementAbime`) se dit a chaque mois ou il peut avoir sa paie : rien
+    // ne dit s'il est de ceux qu'on garde.
     if lire == Lire::CeQuiSeLit {
-        de_cote.extend(stock.abimes().filter(|(m, a)| *m == mois && a.est_valide()).map(|(m, a)| PaieDeCote {
+        de_cote.extend(stock.abimes_du_mois(mois).map(|(m, a)| PaieDeCote {
             mois,
             salarie: a.salarie(),
             spectacle: None,
@@ -2976,9 +2980,14 @@ fn contrat_fini(ctx: &Contexte, trouve: R<Option<Objet>>, salarie: &IdSalarie, n
 
 /// `contrat_fini`, en engagement valide (`Valide`) : le type porte la validation.
 fn contrat_fini_valide(ctx: &Contexte, trouve: R<Option<Objet>>, salarie: &IdSalarie, numero: &crate::numeros::NumeroContrat, mois: Mois) -> R<Valide> {
-    let v = trouve?
-        .and_then(Valide::de)
-        .ok_or_else(|| socle::refus!("{} : le contrat n° {} n'est pas un contrat validé du salarié. Rien n'est écrit.", ctx.nomme(salarie), numero))?;
+    let Some(v) = trouve?.and_then(Valide::de) else {
+        let stock = crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
+        let abime = stock.abimes().find(|(_, a)| a.salarie().as_ref() == Some(salarie) && a.numeros().contains(numero)).map(|(m, a)| a.refus(m));
+        return Err(match abime {
+            Some(e) => e,
+            None => socle::refus!("{} : le contrat n° {} n'est pas un contrat validé du salarié. Rien n'est écrit.", ctx.nomme(salarie), numero),
+        });
+    };
     if v.objet.dernier_mois()?.is_none_or(|d| d >= mois) {
         return Err(socle::refus!(
             "{} : le contrat n° {} n'est pas fini avant {} ; ses rappels de salaire se versent sur sa carte de ce mois. Rien n'est écrit.",

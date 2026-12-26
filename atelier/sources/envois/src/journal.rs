@@ -368,7 +368,9 @@ fn ajouter(racine: &Path, faire: impl FnOnce(&Journal, &HashMap<IdDEnvoi, usize>
     if enregistrements.is_empty() {
         return Ok(());
     }
-    let mut texte = String::new();
+    // Une derniere ligne coupee (une machine arretee en l'ecrivant) se termine d'abord : elle seule ne se lira pas.
+    let coupee = std::fs::metadata(&p).is_ok_and(|m| m.len() as usize > t.octets.len());
+    let mut texte = String::from(if coupee { "\n" } else { "" });
     for e in &enregistrements {
         texte.push_str(&socle::ecriture::json_en_ligne(e));
         texte.push('\n');

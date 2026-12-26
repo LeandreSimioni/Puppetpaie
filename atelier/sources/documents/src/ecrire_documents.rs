@@ -134,16 +134,6 @@ impl Reserves {
         self.valeurs.entry(annee).or_default().certificat_cs = Some(n);
     }
 
-    /// Les numeros de bulletin des paies, reserves ; leurs numeros de contrat, ceux qu'elles porteraient.
-    pub fn numeroter(&mut self, ctx: &Contexte, paies: &mut [Paie], annee: Annee, departs: &engagement::departs::Departs) -> R<()> {
-        let mut attente: HashMap<Annee, NumeroDeBulletin> = self.valeurs.get(&annee).and_then(|c| c.bulletin).map(|v| (annee, v)).into_iter().collect();
-        numeroter_en_attente(ctx, paies, annee, &mut attente, departs)?;
-        if let Some(n) = attente.remove(&annee) {
-            self.enregistrer_bulletin(n);
-        }
-        Ok(())
-    }
-
     /// Ecrit les numeros reserves dans `config/compteurs.json`.
     pub fn valider(&self, ctx: &Contexte) -> R<()> {
         if self.valeurs.is_empty() {

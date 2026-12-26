@@ -1547,8 +1547,10 @@ pub struct PaieReprise {
 /// eux-memes le refuse, `cle_ecrite`).
 pub fn reprises_du_salarie(lu: &LuDeLaCompagnie, mois: Mois, salarie: &IdSalarie) -> R<Vec<PaieReprise>> {
     let mut out = Vec::new();
+    let releves = releves_jusqu_a(lu, mois)?;
+    releves.stock.les_siens_se_lisent(salarie, Some(mois))?;
     // Un mois verse est un mois qu'il touche (`Importe::mois`) : sa paie suffit, sa nature ne se lit pas.
-    for i in releves_jusqu_a(lu, mois)?.importes.iter().filter(|i| i.objet.carte().salarie.as_ref() == Some(salarie)) {
+    for i in releves.importes.iter().filter(|i| i.objet.carte().salarie.as_ref() == Some(salarie)) {
         if let Some(p) = i.paies().get(&mois) {
             out.push(PaieReprise { numero: i.numero_de_la_paie(p), paie: p.clone() });
         }

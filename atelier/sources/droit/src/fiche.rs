@@ -5218,6 +5218,15 @@ impl<'de, K: std::hash::Hash + Eq + Deserialize<'de>, F: Deserialize<'de>> Deser
 /// `routes::importation::matricules`.
 pub type Salaries = FichierDeFiches<IdSalarie, FicheSalarieDatee>;
 
+impl Salaries {
+    /// CHAQUE MATRICULE QUE LE FICHIER PORTE, a toute date : il est pris. Celui d'une fiche qui ne se lit pas aussi.
+    pub fn matricules(&self) -> Vec<Matricule> {
+        let lus = self.fiches.values().flat_map(|s| s.code_salarie.iter().flatten()).filter_map(|e| e.valeur.clone());
+        let des_illisibles = self.illisibles.values().filter_map(|f| f.sous(NomDeCase::from(CaseSalarie::CodeSalarie).0)).flat_map(|v| v.textes());
+        lus.chain(des_illisibles.filter_map(|t| Matricule::lire(&t).ok())).collect()
+    }
+}
+
 /// `config/spectacles.json`.
 pub type Spectacles = FichierDeFiches<IdSpectacle, FicheSpectacleDatee>;
 

@@ -3796,6 +3796,13 @@ impl<'a> Moteur<'a> {
             for c in stock.attendues_du_mois(le_mois)?.into_iter().filter(engagement::stock::CarteRefusee::est_validee) {
                 out.refusee(self.ctx, &departs, le_mois, &c.objet, c.refus.clone());
             }
+            // Un engagement dont rien ne se lit plus, tant que son salarie et son numero se lisent.
+            for (m, a) in stock.abimes_du_mois(le_mois).filter(|(m, _)| *m == le_mois) {
+                let (Some(salarie), Some(numero)) = (a.salarie(), a.numeros().into_iter().next()) else { continue };
+                if !dpae_partie(&departs, &salarie, &numero) {
+                    out.refusees.push(EmbaucheRefusee { mois: m, salarie, numero, debut: a.debut(), refus: a.refus(m) });
+                }
+            }
             // La saisie du mois deja lue garde la paie de chaque engagement, ou son refus.
             let complete = self.saisies.get(&le_mois).cloned();
             let etats_m = engagement::etats::tels_qu_ecrits(self.ctx, le_mois, &departs)?;
