@@ -832,6 +832,7 @@ pub fn bases(p: &Paie, bar: &Pile) -> R<HashMap<Assiette, Montant>> {
     // Les assiettes plafonnees d'un intermittent (`calcul::calculer`, 7.6) : les bases 02 et 07 portent ce que le
     // bulletin a calcule, sur le meme plafond (point 22). L'assiette du forfait social, quand la paie le doit (7.6).
     out.insert(Assiette::CsgRemplacement, csg_du_remplacement(p)?);
+    out.insert(Assiette::ContributionDeRupture, base_de_la_paie(p, Assiette::ContributionDeRupture)?.into_iter().sum());
     for a in [
         Assiette::T1Mensuelle, Assiette::T2Mensuelle, Assiette::ApecMensuelle, Assiette::CetMensuelle, Assiette::PssPeriode,
         Assiette::T2Conventionnelle, Assiette::BrutPlafonne, Assiette::BrutX115Plafonne, Assiette::BrutChomage,
@@ -1142,6 +1143,17 @@ pub fn cotisations(p: &Paie, bar: &BaremeDuMois) -> R<Vec<Cotisation>> {
                 out.extend(parts_patronales_agirc_arrco(p, &bar, &du_131, &l131, &mut cet)?);
             }
         }
+    }
+    // LA CONTRIBUTION SUR L'INDEMNITE DE RUPTURE (093), sous la base 03, si et seulement si la paie en porte l'assiette ; a
+    // l'Urssaf, comme la maladie sous la meme base.
+    if let Some(assiette) = base_de_la_paie(p, Assiette::ContributionDeRupture)? {
+        let regle = bar.contribution_de_rupture.as_ref().ok_or_else(|| socle::echec::livree(&droit::contexte::BAREME, "contribution_de_rupture"))?;
+        let rang = out
+            .iter()
+            .rposition(|c| c.bloc78 == regle.bloc78 && c.code81 == Some(CodeCotisation81::AssuranceMaladie))
+            .ok_or_else(|| socle::echec::livree(&droit::contexte::BAREME, "cotisations_dsn"))?;
+        let l = Cotisation { code81: Some(regle.code81), base81: Some(assiette), taux: Some(regle.taux_pat), montant: Some(assiette.fois_taux(regle.taux_pat).au_centime()), ..out[rang].clone() };
+        out.insert(rang + 1, l);
     }
     // La part patronale de la CET, sous l'assiette deplafonnee du 131 de la tranche 2 : « En 2027, le montant de CET est
     // a declarer entierement sous l'assiette deplafonnee » (fiche net-entreprises 2556, l. 85) ; en 2026, c'est l'une des
@@ -2859,7 +2871,7 @@ pub fn remunerations(f: &mut Fichier, p: &Paie, periode: &Periode, signe: Signe)
     }
     // L'ACTIVITE PARTIELLE : « 019 », ses heures et l'indemnite versee (fiche net-entreprises 2309,
     // `atelier/reference/sources/activite-partielle/net-entreprises-fiche2309-activite-partielle-20250627.txt`).
-    let chomees = |l: &&engagement::calcul::LigneBrut| l.code == engagement::activite_partielle::INDEMNITE;
+    let chomees = |l: &&engagement::calcul::LigneBrut| engagement::activite_partielle::INDEMNITE.nomme(&l.code);
     let heures: Heures = p.remuneration.iter().filter(chomees).filter_map(|l| match l.paiement { engagement::ligne::PaiementDeLigne::Heures(q, _) => Some(q), _ => None }).sum();
     if !heures.est_nul() {
         f.add(droit::rubrique!("S21.G00.51.001"), debut.jjmmaaaa());
@@ -2966,7 +2978,7 @@ fn activites(f: &mut Fichier, p: &Paie, signe: Signe) -> R<()> {
 }
 
 /// Ce que chaque bloc 52 de la paie declare : son type, son montant, et le libelle de sa ligne. Une ligne, un bloc, sauf ce
-/// qu'une indemnite de licenciement verse au-dela du du (`RubriqueDuMois::au_dela_du_du`) : ses lignes font un seul 022
+/// qu'une indemnite de rupture verse au-dela du du (`RubriqueDuMois::au_dela_du_du`) : ses lignes font un seul 022
 /// (« doit être déclaré le total des indemnités de licenciement qui ne sont pas fondées sur un texte », et CCH-11 : un code de
 /// 001 a 025 « ne peut être présent qu'une seule fois »), et sa part exoneree d'impot se redit en 055 (fiche net-entreprises
 /// 2698, `atelier/reference/sources/net-entreprises-base-connaissances/`).
@@ -2983,7 +2995,15 @@ fn types_de_prime(p: &Paie) -> Vec<(droit::type_de_prime::TypeDePrime, Montant, 
             types.push((TypeDePrime::TransactionnelleExoneree, exoneree, l.libelle.as_str()));
         }
     }
-    types
+    // Un code de 001 a 025 ne se dit qu'une fois : les lignes qui l'ont en commun s'y somment.
+    let mut sommes: Vec<(TypeDePrime, Montant, &str)> = Vec::new();
+    for (code, montant, libelle) in types {
+        match sommes.iter_mut().find(|(c, _, _)| *c == code && code.une_fois_par_contrat()) {
+            Some(s) => s.1 += montant,
+            None => sommes.push((code, montant, libelle)),
+        }
+    }
+    sommes
 }
 
 /// Le bloc 52 : les primes et indemnites qui ont leur code.
@@ -4376,6 +4396,7 @@ fn assiette_declaree(cle: CleCtp, r: &Regularisation, part: &PartDeclaree, bar: 
         CleCtp::Assiette(A::Brut) => si(!stage, &|| Ok(brut)),
         CleCtp::Assiette(A::Csg) => si(!nr, &|| base(Assiette::Csg)),
         CleCtp::Assiette(A::CsgRemplacement) => si(!nr, &|| Ok(du_remplacement)),
+        CleCtp::Assiette(A::ContributionDeRupture) => Ok(somme_81(CodeCotisation81::IndemnitesDeMiseALaRetraite, &|x| x.base)),
         CleCtp::Montant(M::EcretementCsgRemplacement) => Ok(base_de_la_paie(p, Assiette::CsgRemplacementEcretee)?.into_iter().sum()),
         CleCtp::Assiette(A::BrutX115) => base(Assiette::BrutX115),
         CleCtp::Assiette(A::BrutX110) => base(Assiette::BrutX110),

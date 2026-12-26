@@ -119,6 +119,9 @@ pub struct Remuneration {
     pub ij_subrogees: Option<Montant>,
     /// La CSG et la CRDS s'y prennent sans abattement, qu'elle cotise ou non (`RubriqueDuMois::csg_sans_abattement`).
     pub csg_sans_abattement: bool,
+    /// L'indemnite d'une rupture conventionnelle ou d'une mise a la retraite, exclue des cotisations : l'employeur y paie sa
+    /// contribution (`rupture`).
+    pub contribution_de_rupture: bool,
 }
 
 /// CE QUE LES CONTRATS PRECEDENTS DU MEME MOIS ONT COTISE, tranche par tranche, au plafond journalier.

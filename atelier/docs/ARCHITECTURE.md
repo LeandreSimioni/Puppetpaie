@@ -2649,15 +2649,15 @@ décident. Les articles sont relevés et datés dans
   `etats::CommeLeurValidation`) ;
   un autre engagement du même salarié encore en saisie ne s'y lit pas, ni à
   l'écran ni à la validation, et ne fait rien refuser : ce qui n'est pas validé
-  n'existe pas. Un montant **supra-légal est refusé** : son régime
-  social est autre, et le moteur ne sait pas l'assujettir ;
+  n'existe pas. Un montant **supra-légal** se
+  partage (plus bas) ;
 - **les trois autres fins d'un CDI** — et c'est le
   **motif de rupture** qui choisit, jamais la ressemblance :
   - **rupture conventionnelle** (motif 043) : son indemnité spécifique ne
     peut pas être inférieure à celle du licenciement (L1237-13), et c'est
     tout ce que la loi dit — le montant est celui de la **convention
-    signée**, il se saisit. Le moteur calcule le plancher, refuse en dessous,
-    et **n'écrit rien** tant que le montant n'est pas dit. Pas de préavis :
+    signée**, il se saisit entier, dans la case « Indemnité de rupture ». Le moteur calcule le plancher, avertit en dessous,
+    partage le montant, et **n'écrit rien** tant qu'il n'est pas dit. Pas de préavis :
     la convention *fixe* la date de rupture ;
   - **mise à la retraite** (038) : au moins l'indemnité de licenciement
     (L1237-7), préavis de L1234-1 (L1237-6). La **condition d'âge n'est pas
@@ -2679,10 +2679,11 @@ décident. Les articles sont relevés et datés dans
   - l'indemnité **légale** de licenciement et celle de mise à la retraite ne
     sont **ni soumises ni imposables** (80 duodecies 3° b et 4° b, qui
     exonèrent « le montant prévu […] par la loi ») ;
-  - ce qu'une compagnie verse **au-delà** au salarié licencié s'écrit sur ses propres lignes
-    (`solde::au_dela_du_du`) : exonéré d'impôt et de cotisations jusqu'à la moitié de l'indemnité ou deux fois le
+  - ce qu'une compagnie verse **au-delà** s'écrit sur ses propres lignes
+    (`solde::partager`) : exonéré d'impôt et de cotisations jusqu'à la moitié de l'indemnité ou deux fois le
     brut de l'année d'avant (3° a), il paie la CSG et la CRDS sans abattement ; le reste cotise comme un salaire.
-    La DSN en fait un seul 022, et sa part exonérée en 055 ;
+    Au-delà de deux plafonds annuels, la part que l'impôt exonère encore cotise sans s'imposer ; au-delà de dix,
+    l'indemnité cotise entière. La DSN en fait un seul 022, et sa part exonérée d'impôt en 055 ;
   - l'indemnité de **départ volontaire** à la retraite, hors plan de
     sauvegarde de l'emploi, n'est dans aucune exonération : elle est
     **imposable, donc soumise**, et se traite comme un salaire. C'est la
@@ -2691,14 +2692,13 @@ décident. Les articles sont relevés et datés dans
     l'exonération d'impôt du 6° ne joue que s'il **n'est pas en droit de
     bénéficier d'une pension**. S'il l'est, elle est imposable — et reste
     hors cotisations (L242-1 II 7°, second alinéa, « y compris lorsqu'elles
-    sont imposables »). D'où **deux rubriques** pour une seule indemnité, et
-    un moteur qui refuse de calculer tant que le fait n'est pas dit.
+    sont imposables »). D'où **deux rubriques** pour une seule indemnité.
+    Avant huit mois d'ancienneté, aucun licenciement n'en donnerait : la moitié, ou deux fois le brut de l'année
+    d'avant, est exonérée, et le reste cotise, même dû (BOSS, Indemnités de rupture, § 1010 à 1030).
 
-  La **contribution patronale de 40 %** sur la part exonérée d'une rupture conventionnelle ou d'une mise à la
-  retraite (L137-12) n'est dans aucune section du barème : le solde de tout compte avertit, à chaque fois, de ce
-  qu'elle vaut (`engagement/src/solde.rs`). Son taux **se lit** dans `permanents-base.json`
-  (`regime_des_indemnites_de_rupture.contribution_patronale`, d'après la version de L137-12 en vigueur au
-  31/12/2025).
+  La **contribution de l'employeur** (40 %, 30 % avant 2026) sur la part d'une rupture conventionnelle ou d'une mise à la
+  retraite qui ne cotise pas (L137-12) est dans le barème (`contribution_de_rupture`) : une ligne du bulletin
+  (`calcul::rupture`), la cotisation 093 sous la base 03 et le CTP 719.
 
   Chacune a **son** code d'indemnité au bloc S21.G00.52 — 001, 003, 005 —,
   et le cahier technique interdit de les intervertir (CCH-21 à CCH-24). Le

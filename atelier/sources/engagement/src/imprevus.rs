@@ -1116,7 +1116,7 @@ nomme cette absence. Rien n'est calculé.",
                 } else if let Some(part) = crate::activite_partielle::part_travaillee(heures, chomage.heures) {
                     reduits.extend(jours_d_absence.into_iter().map(|j| (j, part)));
                 }
-                let (ligne, dits) = indemnite_d_activite_partielle(ctx, e, s, m, heures, chomage.heures, &qui)?;
+                let (ligne, dits) = indemnite_d_activite_partielle(ctx, e, s, m, chomage.heures, &qui)?;
                 lignes.extend(ligne);
                 avert.extend(dits);
                 if chomage.au_dela {
@@ -1202,14 +1202,13 @@ impl HeuresChomees {
     }
 }
 
-/// L'INDEMNITE D'ACTIVITE PARTIELLE de l'absence `s` dans `m`, dont l'horaire programme `programmees` heures et en chome
-/// `chomees` : sa ligne, et ce que la paie en dit.
-fn indemnite_d_activite_partielle(ctx: &Contexte, e: &crate::saisie::Carte, s: &SuspensionSaisie, m: &MoisDuContrat, programmees: Heures, chomees: Heures, qui: &str) -> R<(Option<crate::LignePaie>, Vec<Avis>)> {
+/// L'INDEMNITE D'ACTIVITE PARTIELLE de l'absence `s` dans `m`, dont `heures` ne se
+/// travaillent pas : sa ligne, et ce que la paie en dit.
+fn indemnite_d_activite_partielle(ctx: &Contexte, e: &crate::saisie::Carte, s: &SuspensionSaisie, m: &MoisDuContrat, heures: Heures, qui: &str) -> R<(Option<crate::LignePaie>, Vec<Avis>)> {
     use crate::activite_partielle as ap;
     let jour = s.debut.max(m.presence.debut());
     let bareme = ctx.bareme(&jour)?;
     let regle = ap::de_ce_bareme(&bareme)?;
-    let heures = m.heure.heures_indemnisees(programmees, chomees);
     let Some(h) = ap::heure_chomee(regle, ctx.smic(&jour)?, &m.heure).filter(|_| !heures.est_nul()) else { return Ok((None, Vec::new())) };
     let taux = match s.taux {
         Some(dit) => dit,
@@ -1220,7 +1219,7 @@ fn indemnite_d_activite_partielle(ctx: &Contexte, e: &crate::saisie::Carte, s: &
     let fiche = fiche_du_salarie(ctx, s)?;
     let hors_de_france = !fiche.domicile_fiscal().assujetti_a_la_csg();
     avis.extend(ap::avis_des_cotisations(qui, droit::bareme::etablissement_en_alsace_moselle(&ctx.entreprise, e.etablissement.as_ref()), hors_de_france));
-    Ok((Some(crate::LignePaie::composee(ap::INDEMNITE, paiement)), avis))
+    Ok((Some(crate::LignePaie::composee(ap::INDEMNITE.code(), paiement)), avis))
 }
 
 // ------------------------------------------------------------- les jours payes

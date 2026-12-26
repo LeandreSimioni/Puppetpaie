@@ -785,7 +785,7 @@ fn suspension_saisie(ctx: &Contexte, c: ChargeSuspensionSaisie) -> R<ReponseSais
         cases.push(
             case!(ChargeSuspensionEnregistrer, taux).chiffree(c.taux)
                 .avancee()
-                .disant(vec!["Vide : le logiciel la calcule, 60 % du salaire brut de l'heure. À remplir si vous versez plus.".to_string()]),
+                .disant(vec!["Vide : le logiciel la calcule, 60 % du salaire brut de l'heure. À remplir si des primes ou un salaire variable comptent aussi (leur moyenne sur douze mois). Ce que vous donnez en plus de l'indemnité légale est un salaire : une ligne de prime sur la carte.".to_string()]),
         );
     }
     cases.push(case_de_la_note(cle!(ChargeSuspensionEnregistrer, note), c.note.as_ref()));
@@ -1889,8 +1889,8 @@ fn gestes_d_une_absence(s: &SuspensionSaisie, parti: &CeQuiEnEstParti) -> Vec<Ge
     let mut cases = vec![case!(ChargeSuspensionModifier, fin).valant(&s.fin)];
     let partielle = s.motif == MotifDeSuspension::ChomageSansRupture;
     if partielle {
-        cases.push(case!(ChargeSuspensionModifier, heures).chiffree(s.heures));
-        cases.push(case!(ChargeSuspensionModifier, taux).chiffree(s.taux));
+        cases.push(case!(ChargeSuspensionModifier, heures).chiffree(s.heures).disant(vec!["0 : l'établissement ferme, toutes les heures de la période sont chômées.".to_string()]));
+        cases.push(case!(ChargeSuspensionModifier, taux).chiffree(s.taux).disant(vec!["0 : le logiciel la calcule.".to_string()]));
     }
     let mut g = vec![d.geste(Route::SuspensionModifier, if partielle { CHANGER } else { CHANGER_LA_FIN }).saisissant(cases)];
     if parti.rien() {

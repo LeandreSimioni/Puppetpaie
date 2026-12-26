@@ -1568,7 +1568,6 @@ pub(crate) fn lignes_du_mois(
             heure: crate::activite_partielle::TermesDeLHeure {
                 salaire: t.salaire + prime_du_mois(t).pour_une_unite(),
                 quotite: t.quotite,
-                reference,
                 partiel: partiel(t),
                 alternance: e.en_alternance_le(&nat, &t.periode.debut()),
             },

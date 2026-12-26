@@ -16,7 +16,7 @@ use crate::conges::{avertir, info};
 use crate::Avis;
 
 /// La rubrique de l'indemnite.
-pub const INDEMNITE: droit::catalogue::CodeDeRubrique = droit::catalogue::CodeDeRubrique::du_moteur("activite_partielle");
+pub const INDEMNITE: droit::catalogue::RubriqueDuMois = droit::catalogue::RubriqueDuMois::ActivitePartielle;
 
 /// La regle du jour ; un bareme livre qui ne l'a pas le dit.
 pub(crate) fn de_ce_bareme(b: &droit::forme_bareme::Pile) -> R<&ActivitePartielle> {
@@ -30,33 +30,17 @@ pub(crate) struct TermesDeLHeure {
     /// travaillant (R5122-18, al. 1 ; L3141-24, II).
     pub salaire: MontantUnitaire,
     pub quotite: Heures,
-    /// La duree legale, ou la duree collective quand elle est plus courte.
-    pub reference: Heures,
     pub partiel: bool,
     /// Un contrat d'apprentissage ou de professionnalisation en cours.
     pub alternance: bool,
 }
 
 impl TermesDeLHeure {
-    /// La duree qui s'indemnise : « la durée légale du travail applicable dans l'entreprise ou, lorsqu'elle est inférieure,
-    /// la durée collective du travail ou la durée stipulée au contrat de travail » (R5122-18, al. 1).
-    fn duree(&self) -> Heures {
-        self.quotite.min(self.reference)
-    }
-
-    /// Le salaire horaire brut.
+    /// Le salaire horaire brut, sur la duree du contrat : au-dela de la duree legale, les heures « incluent les heures
+    /// supplémentaires structurelles » (fiche net-entreprises 2309 ; Service-Public, F13898 : « dans la limite de la durée prévue
+    /// par le contrat de travail (39 heures par semaine »), `atelier/reference/sources/activite-partielle/`.
     fn salaire_horaire(&self) -> Option<MontantUnitaire> {
-        (Coefficient::UN * self.salaire).par_heure(self.duree())
-    }
-
-    /// LES HEURES INDEMNISEES d'une periode qui en programme `programmees`, dont `chomees` ne se travaillent pas : ce que la
-    /// duree qui s'indemnise a de plus que les heures travaillees (R5122-19) ; les heures chomees au-dela « n'ouvrent pas
-    /// droit [...] au versement par l'employeur au salarié de l'indemnité » (R5122-11, al. 2).
-    pub fn heures_indemnisees(&self, programmees: Heures, chomees: Heures) -> Heures {
-        if self.duree() == self.quotite || self.quotite.est_nul() {
-            return chomees;
-        }
-        (programmees.prorata(self.duree(), self.quotite) - (programmees - chomees)).max(Heures::ZERO).au_centieme()
+        (Coefficient::UN * self.salaire).par_heure(self.quotite)
     }
 }
 
@@ -91,8 +75,9 @@ pub(crate) fn heure_chomee(regle: &ActivitePartielle, smic: MontantUnitaire, t: 
     };
     let allocation = match (t.alternance, sous_le_smic) {
         (true, true) => indemnite,
-        (false, true) => au_taux(regle.allocation),
-        (_, false) => regle.allocation_minimum.into_iter().fold(au_taux(regle.allocation), Ord::max),
+        // « Ce minimum n'est pas applicable [...] aux salariés en contrat d'apprentissage ou de professionnalisation ».
+        (true, false) | (false, true) => au_taux(regle.allocation),
+        (false, false) => regle.allocation_minimum.into_iter().fold(au_taux(regle.allocation), Ord::max),
     };
     Some(HeureChomee { indemnite, allocation: allocation.min(indemnite), salaire: salaire.au_centime(), relevee: indemnite > au_taux(regle.taux), minimum_inconnu: !au_smic && regle.minimum.is_none() })
 }
@@ -118,6 +103,15 @@ salaire variable, leur moyenne des douze derniers mois compte : saisissez alors 
         qui,
         euros_du_taux(h.allocation)
     )));
+    if let Some(plus) = dit.filter(|d| *d > h.indemnite) {
+        avis.push(avertir(format!(
+            "{} : {} l'heure dépassent les {} que la loi donne sur son seul salaire. C'est juste si des primes ou un salaire variable comptent en \
+plus. Si c'est un geste de votre part, la différence est un salaire, qui cotise : payez-la sur une ligne de prime (net-entreprises, fiche 2309).",
+            qui,
+            euros_du_taux(plus),
+            euros_du_taux(h.indemnite)
+        )));
+    }
     if dit.is_none() && h.minimum_inconnu {
         avis.push(avertir(format!("{} : le minimum légal de l'indemnité d'activité partielle n'est pas connu pour ce mois. Vérifiez-le, et saisissez au besoin le taux de l'heure sur l'absence.", qui)));
     }
@@ -147,7 +141,7 @@ pub(crate) fn avis_des_cotisations(qui: &str, alsace_moselle: bool, hors_de_fran
 /// UN CONTRAT D'USAGE PAYE EN ACTIVITE PARTIELLE se dit, et se paie comme la personne l'a saisi : un spectacle annule se doit
 /// en entier. Les textes, ceux de la convention de la compagnie, ou la loi (`ActivitePartielle::contrat_d_usage`).
 pub(crate) fn avis_du_contrat_d_usage(ctx: &Contexte, lignes: &[crate::LignePaie], jour: &Jour, qui: &str) -> R<Option<Avis>> {
-    if !lignes.iter().any(|l| *l.rubrique() == INDEMNITE) {
+    if !lignes.iter().any(|l| INDEMNITE.nomme(l.rubrique())) {
         return Ok(None);
     }
     let bareme = ctx.bareme(jour)?;

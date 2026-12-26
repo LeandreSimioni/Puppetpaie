@@ -105,12 +105,13 @@ pub fn ce_qu_est_la_base(pile: &Pile, p: &Paie, r: &Rubrique) -> R<Option<String
             // L'abattement ne porte que sur la part du brut sous sa limite (CSS L. 136-2, I).
             if p.part_abattue_csg == crate::apprentissage::brut_de_la_csg(p)? { "" } else { " sur la part que la loi abat" },
             match p.remuneration.iter().any(|l| droit::catalogue::RubriqueDuMois::csg_sans_abattement(&l.code)) {
-                true => " ; l'indemnité de licenciement au-delà du dû y entre sans cet abattement",
+                true => " ; l'indemnité de rupture au-delà du dû y entre sans cet abattement",
                 false => "",
             }
         ),
         Assiette::PssPeriode => "Le plafond de la Sécurité sociale de la période".to_string(),
         Assiette::ForfaitSocial => "Ce que l'employeur paie pour la prévoyance et la santé".to_string(),
+        Assiette::ContributionDeRupture => "La part de l'indemnité de rupture qui ne cotise pas".to_string(),
         Assiette::Zero
         | Assiette::RemunerationPercueHorsEna
         | Assiette::RemunerationHabituelleHorsEna

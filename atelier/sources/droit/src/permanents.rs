@@ -241,7 +241,6 @@ forme! {
     pub struct Regime {
         pub par_indemnite: BTreeMap<String, RegimeDUneIndemnite>,
         pub plafonds: Plafonds,
-        pub contribution_patronale: ContributionPatronale,
     }
 }
 
@@ -255,22 +254,19 @@ forme! {
 }
 
 forme! {
-    /// Les deux plafonds de L242-1 II 7°, en plafonds annuels de la Securite sociale ; et les deux limites de l'exoneration
-    /// d'impot d'une indemnite de licenciement (CGI 80 duodecies, 1, 3°, a) : la part de l'indemnite, et le nombre de fois
-    /// le brut de l'annee civile d'avant.
+    /// Les plafonds de L242-1 II 7°, en plafonds annuels de la Securite sociale : ce que les cotisations exonerent au plus, et
+    /// l'indemnite au-dela de laquelle elles la prennent entiere ; et l'exoneration d'impot (CGI 80 duodecies, 1, 3°, 4° et
+    /// 6°, a) : la part de l'indemnite, le nombre de fois le brut de l'annee civile d'avant, et leur plus, en plafonds (six ; cinq pour
+    /// une mise a la retraite, 4°).
     pub struct Plafonds {
         pub impot_part_de_l_indemnite: Coefficient,
         pub impot_annees_de_brut: Coefficient,
         /// La part d'un mois de salaire que la CSG laisse a qui n'a pas l'anciennete de l'indemnite (BOSS, § 410).
         pub csg_sans_l_anciennete: Coefficient,
+        pub impot_exoneration_pass: Coefficient,
+        pub impot_exoneration_pass_mise_a_la_retraite: Coefficient,
         pub cotisations_exoneration_pass: Coefficient,
-    }
-}
-
-forme! {
-    pub struct ContributionPatronale {
-        pub taux: Taux,
-        pub motifs: Vec<MotifDeRupture>,
+        pub cotisations_au_premier_euro_pass: Coefficient,
     }
 }
 

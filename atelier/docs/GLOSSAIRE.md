@@ -960,6 +960,7 @@ lisent au-dessus du type, dans le code.
 | ce que le barème dit des salariés domiciliés hors de France | `droit::forme_bareme::NonResidents`, `RetenueDesArtistes` | `droit/src/forme_bareme.rs` |
 | ce que le barème dit du forfait social sur les contributions de l'employeur aux garanties de prévoyance et de santé | `droit::forme_bareme::ForfaitSocial` | `droit/src/forme_bareme.rs` |
 | la compagnie doit-elle le forfait social cette année | `droit::forme_bareme::ForfaitSocialDu` | `droit/src/forme_bareme.rs` |
+| contribution de l'employeur sur l'indemnité d'une rupture conventionnelle ou d'une mise à la retraite, au barème | `droit::forme_bareme::ContributionDeRupture` | `droit/src/forme_bareme.rs` |
 | la limite d'exclusion de l'assiette des contributions de l'employeur à la prévoyance et à la santé | `droit::forme_bareme::LimiteDeLaPrevoyance`, `droit::plafond::CumulDeLaPrevoyance`, `engagement::annee::ALaLimite`, `engagement::annee::EcritALaLimite` | `droit/src/forme_bareme.rs`, `droit/src/plafond.rs`, `engagement/src/annee.rs` |
 | tranches mensuelles de la retenue à la source sur les salaires d'un non-résident | `droit::forme_bareme::TranchesDeLaRetenue`, `TrancheDeLaRetenue` | `droit/src/forme_bareme.rs` |
 | véhicule personnel d'un salarié tel que le barème kilométrique le lit | `droit::kilometrique::Vehicule` | `droit/src/kilometrique.rs` |

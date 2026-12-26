@@ -231,7 +231,7 @@ pub fn base_en_nombre<B: Copy + Into<BaseDeCotisation>, S: serde::Serializer>(b:
     s.serialize_str(&(*b).into().en_nombre())
 }
 
-/// LA CSG DITE DEDUCTIBLE D'UNE SOMME NON IMPOSABLE `somme` (une indemnite de licenciement au-dela du du), que le net
+/// LA CSG DITE DEDUCTIBLE D'UNE SOMME NON IMPOSABLE `somme` (une indemnite de rupture au-dela du du), que le net
 /// imposable reintegre : la contribution est « admise en déduction du montant brut des sommes payées […] au titre desquels la
 /// contribution a été acquittée » (CGI, art. 154 quinquies, I,
 /// `atelier/reference/sources/code-general-des-impots/xml/154_quinquies.xml`), et celles-la ne s'imposent pas.

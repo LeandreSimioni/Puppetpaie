@@ -871,15 +871,17 @@ fn indemnite_de_rupture(
     let mut lue = None;
     let mut retenu = || -> R<Montant> { Ok(salaire_de_reference(&mut lue, ctx, compagnie, e, mois, absence)?.retenu) };
     let mut rubrique = rubrique_sec.clone();
-    // Le montant de ces indemnites ne se saisit pas : la carte n'a de case que pour celle du licenciement
-    // (`indemnite_licenciement`).
-    let saisi: Option<Montant> = None;
+    // Le montant verse, que la case dit : celui de la convention signee, pour une rupture conventionnelle.
+    let saisi = e.indemnite_licenciement;
+    let mut impot = Exoneration::LeDu;
+    // Ce que la CSG laisse, quand c'est plus que le du.
+    let mut csg_laisse = Montant::ZERO;
+    let mut dite_par_la_compagnie = false;
     let idcc = idcc(ctx);
     let prof = profil(ctx, e, emploi)?;
     let (mut conv_bas, mut conv_haut): (Option<Montant>, Option<Montant>) = (None, None);
     let mut conv_article: Option<String> = None;
     let mut conv_releve = false;
-    let mut ouvert = false;
     let mut supplement_rub = format!("{}_conventionnelle", rubrique_sec);
     // Le palier de la loi (en annees) et ses mois de salaire, au depart a la retraite.
     let mut palier: Option<(Anciennete, socle::grandeurs::MoisDeSalaire)> = None;
@@ -908,19 +910,16 @@ fn indemnite_de_rupture(
         let mise = clauses::indemnite_mise_a_la_retraite(idcc, anciennete, &mut retenu)?;
         let vise = prof.categorie == Some(droit::fiche::CategorieConventionnelle::CadreDeDirection) && ctx.entreprise.annexe_convention.dite() == Some(&droit::fiche::AnnexeConvention::A1) && anciennete > Anciennete::ans(10);
         if let Some(cdd) = mise.cadre_de_direction.as_ref().filter(|_| vise) {
-            if saisi.is_none() {
-                return Err(socle::echec::cle(format!(
-                    "{} : mise à la retraite d'un cadre de direction de plus \
-                     de dix ans d'ancienneté -- {} ({}) fixe l'indemnité à << 6 \
-                     mois de salaires minimum >>, et le texte ne dit pas quel \
-                     salaire. Saisir le montant retenu : le moteur \
-                     l'accepte à partir du minimum légal.",
-                    qui,
-                    clauses::nom(idcc),
-                    cdd
-                ), rubrique.as_str()));
-            }
-            ouvert = true;
+            stc.avertissements.push(avertir(format!(
+                "{} : mise à la retraite d'un cadre de direction de plus de dix ans d'ancienneté : {} ({}) fixe l'indemnité à « 6 mois de \
+                 salaires minimum », et le texte ne dit pas quel salaire. Le logiciel compte ce que la loi donne ; si la convention \
+                 donne plus, écrivez le montant dans la case « {} ».",
+                qui,
+                clauses::nom(idcc),
+                cdd,
+                crate::carte::libelle(LA_CASE)
+            )));
+            dite_par_la_compagnie = true;
         }
         c = Conventionnelle::de_la_retraite(mise);
     } else {
@@ -935,7 +934,15 @@ fn indemnite_de_rupture(
         // 3090, art. 7.6 : le plancher est l'indemnite CONVENTIONNELLE de
         // licenciement, et non celle du code du travail.
         let lic = indemnite_conventionnelle(ctx, e, emploi, anciennete, &mut retenu, motif)?;
+        let licenciement = permanents::indemnite_licenciement(anciennete, &mut retenu, motif)?;
+        let au_moins = plus_grand(if licenciement.du { licenciement.montant } else { Montant::ZERO }, if lic.du { du_ou_rien(lic.haut) } else { Montant::ZERO });
+        impot = Exoneration::DansLaLimite { au_moins, alinea: Alinea::RuptureConventionnelle };
         let rc_sec = clauses::releve(idcc)?.and_then(|r| r.rupture_conventionnelle);
+        // Une convention sans montant propre a la rupture conventionnelle : « on retient par défaut [...] le montant de l'indemnité
+        // conventionnelle de licenciement » (BOSS, Indemnites de rupture, § 990, exemple 2).
+        if rc_sec.is_none() {
+            csg_laisse = au_moins;
+        }
         let mut cc = Conventionnelle { releve: lic.releve, article: lic.article.clone(), bas: None, haut: None, pourquoi: lic.pourquoi.clone(), prevenance_mois: None };
         if let (true, Some(rc_sec)) = (lic.du, rc_sec) {
             cc.bas = lic.bas;
@@ -958,60 +965,45 @@ fn indemnite_de_rupture(
     let du_legal = legale.du;
     let m_legal = if du_legal { legale.montant } else { Montant::ZERO };
     let bas = plus_grand(m_legal, du_ou_rien(conv_bas.filter(|b| !b.est_nul())));
-    let haut = plus_grand(m_legal, du_ou_rien(conv_haut.filter(|b| !b.est_nul())));
+    let mut haut = plus_grand(m_legal, du_ou_rien(conv_haut.filter(|b| !b.est_nul())));
+    // La convention donne un montant que le logiciel ne sait pas compter : ce que la case dit est du.
+    if let (true, Some(saisi)) = (dite_par_la_compagnie, saisi) {
+        haut = plus_grand(haut, saisi);
+    }
     let du = du_legal || bas > Montant::ZERO;
     let phrase = phrase_de_la_convention(conv_releve, conv_article.as_deref(), conv_bas, conv_haut, m_legal, conv_pourquoi.as_deref(), idcc);
 
-    let montant;
-    if let Some(saisi) = saisi {
-        montant = saisi;
-        if !du {
-            return Err(socle::refus!(
-                "{} : indemnité de {} de {} saisie, et ni la loi ni la \
-                 convention ne donnent de montant à quoi la comparer -- {}. \
-                 Le moteur ne déclare pas une indemnité dont il ne sait pas \
-                 dire ce qu'elle supporte.",
-                qui,
-                quoi,
-                euros(montant),
-                pourquoi_legal()?
-            ));
-        }
+    if fin_cdi == permanents::FinDeCdi::MiseALaRetraite {
+        impot = Exoneration::DansLaLimite { au_moins: haut, alinea: Alinea::MiseALaRetraite };
+    }
+    let montant = match saisi {
+        Some(saisi) => saisi,
+        None => bas,
+    };
+    if saisi.is_some() {
         if montant < bas {
             stc.avertissements.push(avertir(format!(
                 "{} : indemnité de {} de {}, inférieure au minimum de {} (loi, {} : {} ; {}).",
                 qui, quoi, euros(montant), euros(bas), article, euros(m_legal), phrase
             )));
         }
-        if montant > haut && !ouvert {
-            return Err(socle::refus!(
-                "{} : indemnité de {} de {}, alors que le montant LÉGAL \
-                 est de {} ({}) -- {}. La part au-delà a un autre régime \
-                 social -- CSG et CRDS dues dès le premier euro qui dépasse \
-                 le montant légal ou conventionnel -- et le moteur ne sait pas \
-                 l'assujettir sur une seule ligne : il refuse plutôt que de la \
-                 déclarer de travers.",
-                qui, quoi, euros(montant), euros(m_legal), article, phrase
-            ));
-        }
     } else if let (Some(cb), Some(ch)) = (conv_bas, conv_haut) {
         if cb != ch && ch > m_legal && fin_cdi != permanents::FinDeCdi::RuptureConventionnelle {
-            return Err(socle::echec::cle(format!(
-                "{} : {} se lit de deux façons, de {} à {} ; la loi donne {}. \
-                 Saisir le montant retenu.",
+            stc.avertissements.push(avertir(format!(
+                "{} : {} se lit de deux façons, de {} à {} ; la loi donne {}. Le logiciel verse {} ; pour en verser plus, écrivez le \
+                 montant dans la case « {} ».",
                 qui,
                 l_article(conv_article.as_deref(), idcc),
                 euros(cb),
                 euros(ch),
-                euros(m_legal)
-            ), rubrique.as_str()));
+                euros(m_legal),
+                euros(bas),
+                crate::carte::libelle(LA_CASE)
+            )));
         }
-        montant = bas;
-    } else {
-        montant = bas;
     }
 
-    if !du {
+    if !du && saisi.is_none() {
         stc.avertissements.push(info(format!(
             "{} : pas d'indemnité légale de {} : {} Et {}.",
             qui,
@@ -1027,26 +1019,31 @@ fn indemnite_de_rupture(
             "{} : rupture conventionnelle : l'indemnité spécifique est due, \
              et son montant est celui de la convention \
              signée, que le logiciel n'a pas. Le plancher légal est de {} \
-             ({}) ; {}. Ajouter à la paie une ligne « {} » avec le montant \
-             convenu.",
+             ({}) ; {}. Écrivez le montant convenu dans la case « {} ».",
             qui,
             euros(m_legal),
             article,
             phrase,
-            libelle_rubrique(ctx, &rubrique)?
+            crate::carte::libelle(LA_CASE)
         )));
         return Ok(());
     }
+    let mut imposable = false;
     if fin_cdi == permanents::FinDeCdi::RuptureConventionnelle {
         // Deux rubriques pour une seule indemnite : l'impot depend d'un fait du salarie.
         // « En droit à la retraite » est une case a cocher : decochee, il ne l'est pas, et l'indemnite n'est pas
         // imposable (CGI 80 duodecies 6°) ; cochee, elle l'est.
-        if droit::fiche::cochee(e.en_droit_a_la_retraite) {
+        imposable = droit::fiche::cochee(e.en_droit_a_la_retraite);
+        if imposable {
             rubrique = const { droit::catalogue::CodeDeRubrique::du_moteur("indemnite_rupture_conventionnelle_imposable") };
             supplement_rub = "indemnite_rupture_conventionnelle_supplement_imposable".into();
         }
     }
     if montant <= Montant::ZERO {
+        // Zero, ecrit dans la case : rien n'est verse, et l'avis ci-dessus dit ce qui est du.
+        if saisi.is_some() {
+            return Ok(());
+        }
         stc.avertissements.push(info(format!(
             "{} : pas d'indemnité de {} : {} Et {}.",
             qui,
@@ -1056,35 +1053,24 @@ fn indemnite_de_rupture(
         )));
         return Ok(());
     }
-    let reference = salaire_de_reference(&mut lue, ctx, compagnie, e, mois, absence)?;
-    verifier_les_plafonds(ctx, mois, montant, quoi, &qui)?;
-    let part_legale = plus_petit(montant, m_legal);
-    let supplement = montant - part_legale;
-    if part_legale > Montant::ZERO {
-        stc.lignes.push(ligne_unique(ctx, &rubrique, part_legale)?);
-    }
-    if supplement > Montant::ZERO {
-        stc.lignes.push(ligne_unique(ctx, &droit::catalogue::CodeDeRubrique::lire(&supplement_rub)?, supplement)?);
-    }
-    // L137-12 : une contribution patronale sur la part exoneree, due et non calculee.
-    let regles = permanents::regles()?;
-    let contrib = &regles.regime_des_indemnites_de_rupture.contribution_patronale;
-    if let Some(m) = motif {
-        if contrib.motifs.contains(&m) {
-            let taux = contrib.taux;
-            stc.avertissements.push(avertir(format!(
-                "{} : l'employeur doit en plus la contribution de {} % sur la \
-                 part exonérée de cette indemnité (L137-12 du code de la \
-                 sécurité sociale, au profit de la CNAV). Le logiciel ne la \
-                 calcule pas. Sur {} \
-                 exonérés, elle vaut {}.",
-                qui,
-                socle::texte::virgule(taux),
-                euros(montant),
-                euros(montant.fois_taux(taux))
-            )));
+    let rubriques = RubriquesDuDu { legale: rubrique, supplement: droit::catalogue::CodeDeRubrique::lire(&supplement_rub)? };
+    let due = plus_petit(montant, haut);
+    let supplement = if fin_cdi == permanents::FinDeCdi::DepartALaRetraite {
+        // Une indemnite de depart cotise et s'impose entiere, comme ce que la compagnie verse au-dela.
+        let au_dela = montant - due;
+        if au_dela > Montant::ZERO {
+            stc.lignes.push(LignePaie::du_mois(au, droit::catalogue::RubriqueDuMois::IndemniteAuDelaDuDuSoumise, PaiementDeLigne::une_fois(droit::catalogue::Unite::Forfait, courte(au_dela))));
         }
+        rubriques.verser(ctx, due, m_legal, stc)?
+    } else {
+        let avis = if conv_releve { Vec::new() } else { vec![CONVENTION_INCONNUE.to_string()] };
+        partager(ctx, compagnie, au, e, mois, Versee { quoi, total: montant, m_legal, du: due, csg_laisse: plus_grand(due, plus_petit(montant, csg_laisse)), impot, imposable, avis }, &rubriques, stc)?
+    };
+    if !du {
+        // Ni la loi ni la convention n'en doivent : pas de salaire de reference a dire.
+        return Ok(());
     }
+    let reference = salaire_de_reference(&mut lue, ctx, compagnie, e, mois, absence)?;
     let detail = match palier {
         Some((ans, mois)) => format!(", palier de {} ans de la loi, {} mois de salaire", ans.ans_revolus_dits(), mois.ecrits_sans_zero()),
         None => String::new(),
@@ -1153,125 +1139,229 @@ fn phrase_de_la_convention(
     }
 }
 
-/// Les deux plafonds annuels de L242-1 II 7° : au-dela, une part cotise sans s'imposer, que le moteur ne calcule pas.
-fn verifier_les_plafonds(ctx: &Contexte, mois: Mois, montant: Montant, quoi: &str, qui: &str) -> R<()> {
-    let regles = permanents::regles()?;
-    let regles_plafonds = &regles.regime_des_indemnites_de_rupture.plafonds;
-    // Le plafond annuel : douze plafonds mensuels.
-    let annuel = ctx.plafond_securite_sociale(mois.annee())?.mensuel().fois(12);
-    let combien = regles_plafonds.cotisations_exoneration_pass;
-    let seuil = annuel * combien;
-    if montant > seuil {
-        return Err(socle::refus!(
-            "{} : indemnité de {} de {}. Au-delà de {} ({} plafonds annuels \
-             de la Sécurité sociale), une part cotise sans s'imposer (code de \
-             la sécurité sociale, art. L242-1, II, 7°), et le logiciel ne \
-             sait pas la calculer.",
-            qui,
-            quoi,
-            euros(montant),
-            euros(seuil),
-            socle::grandeurs::ecrit::sans_zero::dit(combien)
-        ));
-    }
-    Ok(())
-}
-
 /// Le motif `motif` est-il celui d'un licenciement : ceux que la norme admet avec son indemnite (CCH-24 de S21.G00.52.001),
-/// et la faute lourde, qui n'en donne pas. Vide, la carte ne dit pas le contraire de sa case « Indemnité de licenciement ».
+/// et la faute lourde, qui n'en donne pas. Vide, la carte ne dit pas le contraire de sa case « Indemnité de rupture ».
 fn est_un_licenciement(motif: Option<MotifDeRupture>) -> R<bool> {
     Ok(motif == Some(MotifDeRupture::LicenciementFauteLourde)
         || permanents::code_52_permis(Some(droit::type_de_prime::TypeDePrime::LicenciementLegal), motif)?.is_none())
 }
 
-/// CE QU'UNE INDEMNITE DE LICENCIEMENT DE `total` VERSE AU-DELA DE CE QUE LA LOI ET LA CONVENTION DONNENT (`du`), en ses
-/// deux parts. L'impot et les cotisations en exonerent ce qui tient, avec le du, sous le plus haut de trois montants : le
-/// du, la moitie de l'indemnite, deux fois le brut verse au salarie l'annee civile d'avant (CGI, art. 80 duodecies, 1, 3° ;
-/// CSS L242-1, II, 7° ; BOSS, Indemnites de rupture, § 60 a 90 et 300 a 380,
-/// `atelier/reference/sources/boss/boss-indemnites-de-rupture-20260601.txt`) : cette part ne paie que la CSG et la CRDS
-/// (CSS L136-1-1, III, 5°, a), sans abattement ni forfait social. Le reste cotise et s'impose. Quand rien
-/// n'est du, `sans_csg` ne paie pas la CSG non plus (`permanents::indemnite_que_la_csg_laisse`). Une fin de contrat qui n'est
-/// pas un licenciement n'exonere rien (la demission : BOSS, § 1790) ; une faute grave ou lourde n'en prive pas (§ 1710 à
-/// 1750). `motif` vide : la carte ne le dit pas encore, et l'indemnite est comptee comme sa case la nomme.
+/// La case de la carte ou s'ecrit l'indemnite versee, quelle que soit la fin du contrat.
+const LA_CASE: crate::saisie::Champ = crate::saisie::Champ::IndemniteLicenciement;
+
+const CONVENTION_INCONNUE: &str = "Le logiciel ne connaît pas l'indemnité de votre convention : si elle donne plus que la loi, la CSG ne porte pas sur ce qu'elle ajoute, et le logiciel la compte. Envoyez-nous son texte par « Un problème, une idée ? ».";
+
+/// CE QUE L'IMPOT EXONERE D'UNE INDEMNITE DE FIN DE CONTRAT (CGI, art. 80 duodecies, 1).
+#[derive(Clone, Copy)]
+enum Exoneration {
+    /// Une fin de contrat que la loi ne nomme pas (la demission : BOSS, Indemnites de rupture, § 1790) : le du seul.
+    LeDu,
+    /// Une indemnite que la loi nomme : le plus haut de trois montants, `au_moins` (ce que la loi ou la convention donne), la moitie
+    /// de l'indemnite, deux fois le brut de l'annee civile d'avant ; ces deux derniers dans la limite de six plafonds annuels, de
+    /// cinq pour une mise a la retraite.
+    DansLaLimite { au_moins: Montant, alinea: Alinea },
+}
+
+/// L'alinea de l'article 80 duodecies, 1, qui exonere une indemnite.
+#[derive(Clone, Copy, PartialEq)]
+enum Alinea {
+    Licenciement,
+    MiseALaRetraite,
+    RuptureConventionnelle,
+}
+
+impl Alinea {
+    fn nom(self) -> &'static str {
+        match self {
+            Alinea::Licenciement => "3°",
+            Alinea::MiseALaRetraite => "4°",
+            Alinea::RuptureConventionnelle => "6°",
+        }
+    }
+}
+
+/// Les rubriques ou se verse ce qui est du : la loi, et ce que la convention donne de plus.
+struct RubriquesDuDu {
+    legale: droit::catalogue::CodeDeRubrique,
+    supplement: droit::catalogue::CodeDeRubrique,
+}
+
+impl RubriquesDuDu {
+    /// Les lignes de `montant`, la loi jusqu'a `m_legal` puis la convention ; rend ce que celle-ci ajoute.
+    fn verser(&self, ctx: &Contexte, montant: Montant, m_legal: Montant, stc: &mut Solde) -> R<Montant> {
+        let legale = plus_petit(montant, m_legal);
+        let supplement = montant - legale;
+        for (rubrique, part) in [(&self.legale, legale), (&self.supplement, supplement)] {
+            if part > Montant::ZERO {
+                stc.lignes.push(ligne_unique(ctx, rubrique, part)?);
+            }
+        }
+        Ok(supplement)
+    }
+}
+
+/// Une indemnite de fin de contrat a partager (`partager`).
+struct Versee<'a> {
+    /// Son nom, apres « indemnité de ».
+    quoi: &'a str,
+    total: Montant,
+    m_legal: Montant,
+    /// Ce que la loi ou la convention en doivent.
+    du: Montant,
+    /// Ce que la CSG en laisse : le du, ou, quand rien n'est du, `permanents::indemnite_que_la_csg_laisse` ; pour une rupture
+    /// conventionnelle, ce qu'un licenciement aurait donne quand la convention n'a pas de montant propre a elle.
+    csg_laisse: Montant,
+    impot: Exoneration,
+    /// Imposable entiere : la rupture conventionnelle de qui a droit a une pension de retraite.
+    imposable: bool,
+    /// Ce que l'avis dit en plus, quand elle passe le du.
+    avis: Vec<String>,
+}
+
+/// CE QUE PAIE UNE INDEMNITE DE FIN DE CONTRAT, de son premier euro au dernier. Jusqu'a ce que la CSG laisse, rien ; puis la CSG
+/// et la CRDS seules, sans abattement (CSS L136-1-1, III, 5°, a), jusqu'a ce que les cotisations exonerent : ce que l'impot
+/// exonere (`Exoneration`), dans la limite de deux plafonds annuels, et rien quand elle en depasse dix (CSS L242-1, II, 7°) ;
+/// puis les cotisations sans l'impot, tant qu'il exonere ; le reste cotise et s'impose (BOSS, Indemnites de rupture,
+/// § 60 a 100, 300 a 410 et 940 a 1030, `atelier/reference/sources/boss/boss-indemnites-de-rupture-20260601.txt`). Une faute
+/// grave ou lourde n'en prive pas (§ 1710 a 1750). Rend ce que la convention ajoute a la loi dans la part qui ne paie rien.
 ///
 /// Un mois de l'annee d'avant dont la paie n'est pas connue, ou ne se lit pas, ne ferme pas la paie : la limite se compte
 /// sur ce qui est connu, et l'avis nomme ce qui manque quand elle fait cotiser quelque chose.
 #[allow(clippy::too_many_arguments)]
-fn au_dela_du_du(
-    ctx: &Contexte,
-    compagnie: &VariablesDeLaCompagnie,
-    au: &AuMois,
-    e: &Carte,
-    mois: Mois,
-    motif: Option<MotifDeRupture>,
-    total: Montant,
-    du: Montant,
-    sans_csg: Montant,
-    conv: &clauses::Indemnite,
-    stc: &mut Solde,
-) -> R<()> {
+fn partager(
+    ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, au: &AuMois, e: &Carte, mois: Mois, v: Versee, rubriques: &RubriquesDuDu, stc: &mut Solde,
+) -> R<Montant> {
     use droit::catalogue::RubriqueDuMois;
-    let au_dela = total - du;
-    if au_dela <= Montant::ZERO {
-        return Ok(());
-    }
-    let licenciement = est_un_licenciement(motif)?;
     let limites = &permanents::regles()?.regime_des_indemnites_de_rupture.plafonds;
+    let annuel = ctx.plafond_securite_sociale(mois.annee())?.mensuel().fois(12);
+    let deux_plafonds = annuel * limites.cotisations_exoneration_pass;
+    let entiere = v.total > annuel * limites.cotisations_au_premier_euro_pass;
     let avant = socle::mois::Annee::du_mois(mois).precedente()?;
-    let BrutDeLAnnee { brut, inconnus, illisibles } = brut_de_l_annee(ctx, compagnie, e, avant)?;
-    let limite = plus_grand((total * limites.impot_part_de_l_indemnite).au_centime(), (brut * limites.impot_annees_de_brut).au_centime());
-    let exoneree = if licenciement { plus_petit(au_dela, plus_grand(Montant::ZERO, limite - du)) } else { Montant::ZERO };
-    let soumise = au_dela - exoneree;
-    let sans_csg = plus_petit(exoneree, sans_csg);
-    let exoneree = exoneree - sans_csg;
-    let mut phrases = vec![format!("{} : l'indemnité de licenciement est de {}, soit {} de plus que ce qui est dû ({}).", qui(ctx, e), euros(total), euros(au_dela), euros(du))];
-    if !conv.releve {
-        phrases.push(format!(
-            "Le logiciel ne connaît pas l'indemnité de votre convention : si elle donne plus que la loi, laissez {} dans la case et mettez ce qu'elle ajoute sur une ligne « {} ».",
-            euros(du),
-            libelle_rubrique(ctx, &const { droit::catalogue::CodeDeRubrique::du_moteur("indemnite_licenciement_conventionnelle") })?
-        ));
-    }
-    if motif.is_none() {
-        phrases.push("Le motif de la fin n'est pas dit : elle est comptée comme celle d'un licenciement.".to_string());
-    }
-    for (rubrique, montant) in [(RubriqueDuMois::IndemniteSansCsg, sans_csg), (RubriqueDuMois::IndemniteAuDelaDuDu, exoneree), (RubriqueDuMois::IndemniteAuDelaDuDuSoumise, soumise)] {
+    let mut lu = None;
+    let hors_impot = match v.impot {
+        Exoneration::LeDu => v.du,
+        Exoneration::DansLaLimite { au_moins, .. } if v.total <= au_moins => v.total,
+        Exoneration::DansLaLimite { au_moins, alinea } => {
+            let annee = lu.insert(brut_de_l_annee(ctx, compagnie, e, avant)?);
+            let limite = plus_grand((v.total * limites.impot_part_de_l_indemnite).au_centime(), (annee.brut * limites.impot_annees_de_brut).au_centime());
+            let plafonds = if alinea == Alinea::MiseALaRetraite { limites.impot_exoneration_pass_mise_a_la_retraite } else { limites.impot_exoneration_pass };
+            plus_petit(v.total, plus_grand(au_moins, plus_petit(limite, annuel * plafonds)))
+        }
+    };
+    let hors_cotisations = if entiere { Montant::ZERO } else { plus_petit(hors_impot, deux_plafonds) };
+    let hors_csg = plus_petit(v.csg_laisse, hors_cotisations);
+    let csg_seule = hors_cotisations - hors_csg;
+    // Ou commence ce qui cotise et s'impose.
+    let debut = if v.imposable { hors_cotisations } else { hors_impot };
+    let cotise_sans_s_imposer = debut - hors_cotisations;
+    let soumise = v.total - debut;
+    // Avant huit mois d'anciennete, une rupture conventionnelle doit une indemnite que rien n'exonere en entier.
+    let due_et_soumise = match v.impot {
+        Exoneration::DansLaLimite { alinea: Alinea::RuptureConventionnelle, .. } => plus_grand(Montant::ZERO, v.du - debut),
+        _ => Montant::ZERO,
+    };
+    // Ce qui ne paie rien : le du sous ses rubriques, et ce que personne ne doit sous la sienne (imposable, elle n'a que celle
+    // du supplement conventionnel).
+    let du_sans_csg = if v.imposable { hors_csg } else { plus_petit(hors_csg, v.du) };
+    let sans_csg = hors_csg - du_sans_csg;
+    let supplement = rubriques.verser(ctx, du_sans_csg, v.m_legal, stc)?;
+    // Ce que la loi ou la convention doit se declare sous le code de l'indemnite due, meme quand il cotise (fiche net-entreprises
+    // 2698, exemple 2 : 97 333 € dus, entiers en 007, 008 et 021).
+    let due_et_cotise = match v.impot {
+        Exoneration::DansLaLimite { alinea: Alinea::MiseALaRetraite, .. } => Montant::ZERO,
+        _ => plus_petit(cotise_sans_s_imposer, plus_grand(Montant::ZERO, v.du - hors_cotisations)),
+    };
+    let au_dela = if v.imposable { RubriqueDuMois::IndemniteAuDelaImposable } else { RubriqueDuMois::IndemniteAuDelaDuDu };
+    for (rubrique, montant) in [
+        (RubriqueDuMois::IndemniteSansCsg, sans_csg),
+        (au_dela, csg_seule),
+        (RubriqueDuMois::IndemniteDueAuDelaDesPlafonds, due_et_cotise),
+        (RubriqueDuMois::IndemniteAuDelaDesPlafonds, cotise_sans_s_imposer - due_et_cotise),
+        (RubriqueDuMois::RuptureConventionnelleSoumise, due_et_soumise),
+        (RubriqueDuMois::IndemniteAuDelaDuDuSoumise, soumise - due_et_soumise),
+    ] {
         if montant > Montant::ZERO {
             stc.lignes.push(LignePaie::du_mois(au, rubrique, PaiementDeLigne::une_fois(droit::catalogue::Unite::Forfait, courte(montant))));
         }
     }
-    if sans_csg > Montant::ZERO {
+    if hors_csg == v.total && v.du == v.total {
+        return Ok(supplement);
+    }
+    let mut phrases = vec![match v.total - v.du {
+        plus if plus > Montant::ZERO => format!("{} : l'indemnité de {} est de {}, soit {} de plus que ce qui est dû ({}).", qui(ctx, e), v.quoi, euros(v.total), euros(plus), euros(v.du)),
+        _ => format!("{} : l'indemnité de {} est de {}.", qui(ctx, e), v.quoi, euros(v.total)),
+    }];
+    phrases.extend(v.avis);
+    if sans_csg > Montant::ZERO && v.du > Montant::ZERO {
+        phrases.push(format!(
+            "{} ne paient rien, pas même la CSG : votre convention ne fixe pas d'indemnité de rupture conventionnelle, c'est ce qu'un licenciement aurait donné (code de la sécurité sociale, art. L136-1-1, III, 5°, a ; BOSS, Indemnités de rupture, § 970).",
+            euros(sans_csg)
+        ));
+    } else if sans_csg > Montant::ZERO {
         phrases.push(format!(
             "{} ne paient rien, pas même la CSG : c'est ce qu'un licenciement ordinaire aurait donné, ou deux dixièmes d'un mois de salaire avant huit mois d'ancienneté (code de la sécurité sociale, art. L136-1-1, III, 5°, a ; BOSS, Indemnités de rupture, § 410).",
             euros(sans_csg)
         ));
     }
-    if exoneree > Montant::ZERO {
+    let alinea = match v.impot {
+        Exoneration::LeDu => None,
+        Exoneration::DansLaLimite { alinea, .. } => Some(alinea),
+    };
+    let texte = alinea.into_iter().map(|a| format!("code général des impôts, art. 80 duodecies, 1, {}", a.nom())).collect::<String>();
+    if csg_seule > Montant::ZERO && v.imposable {
         phrases.push(format!(
-            "{} ne paient ni impôt ni cotisations (code général des impôts, art. 80 duodecies, 1, 3° ; code de la sécurité sociale, art. L242-1, II, 7°), mais la CSG et la CRDS, sans abattement (même code, art. L136-1-1, III, 5°, a).",
-            euros(exoneree)
+            "{} ne paient pas de cotisations (code de la sécurité sociale, art. L242-1, II, 7°), mais s'imposent, parce que la personne a droit à une pension de retraite ({}), et paient la CSG et la CRDS, sans abattement (code de la sécurité sociale, art. L136-1-1, III, 5°, a).",
+            euros(csg_seule),
+            texte
+        ));
+    } else if csg_seule > Montant::ZERO {
+        phrases.push(format!(
+            "{} ne paient ni impôt ni cotisations ({} ; code de la sécurité sociale, art. L242-1, II, 7°), mais la CSG et la CRDS, sans abattement (même code, art. L136-1-1, III, 5°, a).",
+            euros(csg_seule),
+            texte
         ));
     }
-    if soumise > Montant::ZERO && licenciement {
+    if entiere {
         phrases.push(format!(
-            "{} cotisent et s'imposent comme un salaire : la loi exonère au plus la moitié de l'indemnité, ou deux fois le brut de {} ({}), ou ce qui est dû (code général des impôts, art. 80 duodecies, 1, 3°).",
-            euros(soumise),
-            avant,
-            euros(brut)
+            "Elle dépasse {} plafonds annuels de la Sécurité sociale ({}) : elle cotise entière (code de la sécurité sociale, art. L242-1, II, 7°).",
+            socle::grandeurs::ecrit::sans_zero::dit(limites.cotisations_au_premier_euro_pass),
+            euros(annuel * limites.cotisations_au_premier_euro_pass)
         ));
-        if !inconnus.is_empty() {
-            let noms: Vec<String> = inconnus.iter().map(|m| m.libelle(socle::mois::Graphie::Accentuee)).collect();
-            phrases.push(format!("Le logiciel ne connaît pas ses paies de {} : importez-les, ce montant peut baisser.", noms.join(", ")));
-        }
-        phrases.extend(illisibles);
-    } else if soumise > Montant::ZERO {
+    } else if hors_impot > deux_plafonds {
         phrases.push(format!(
+            "Les cotisations n'exonèrent pas plus de {} plafonds annuels de la Sécurité sociale ({}) : code de la sécurité sociale, art. L242-1, II, 7°.",
+            socle::grandeurs::ecrit::sans_zero::dit(limites.cotisations_exoneration_pass),
+            euros(deux_plafonds)
+        ));
+    }
+    if cotise_sans_s_imposer > Montant::ZERO {
+        phrases.push(format!("{} cotisent sans s'imposer.", euros(cotise_sans_s_imposer)));
+    }
+    match (alinea, lu) {
+        _ if soumise <= Montant::ZERO => {}
+        (None, _) => phrases.push(format!(
             "{} cotisent et s'imposent comme un salaire : cette fin de contrat n'est pas un licenciement (code général des impôts, art. 80 duodecies, 1).",
             euros(soumise)
-        ));
+        )),
+        (Some(a), Some(annee)) => {
+            phrases.push(format!(
+                "{} cotisent et s'imposent comme un salaire : la loi exonère au plus la moitié de l'indemnité, ou deux fois le brut de {} ({}), ou {} ({}).",
+                euros(soumise),
+                avant,
+                euros(annee.brut),
+                if a == Alinea::RuptureConventionnelle { "ce qu'un licenciement aurait donné" } else { "ce qui est dû" },
+                texte
+            ));
+            if !annee.inconnus.is_empty() {
+                let noms: Vec<String> = annee.inconnus.iter().map(|m| m.libelle(socle::mois::Graphie::Accentuee)).collect();
+                phrases.push(format!("Le logiciel ne connaît pas ses paies de {} : importez-les, ce montant peut baisser.", noms.join(", ")));
+            }
+            phrases.extend(annee.illisibles);
+        }
+        (Some(_), None) => phrases.push(format!("{} cotisent et s'imposent comme un salaire.", euros(soumise))),
     }
     stc.avertissements.push(avertir(phrases.join(" ")));
-    Ok(())
+    Ok(supplement)
 }
 
 /// Ce que le salarie a recu pendant une annee civile (`brut_de_l_annee`).
@@ -1310,7 +1400,7 @@ fn brut_de_l_annee(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &Carte
 }
 
 /// L'indemnite de licenciement (L1234-9, R1234-2) : la loi sous 007, ce que la
-/// convention donne de plus sous 021, ce que la compagnie verse au-dela sous 022 (`au_dela_du_du`).
+/// convention donne de plus sous 021, ce que la compagnie verse au-dela sous 022 (`partager`).
 fn indemnite_de_licenciement(
     ctx: &Contexte,
     compagnie: &VariablesDeLaCompagnie,
@@ -1371,17 +1461,17 @@ fn indemnite_de_licenciement(
         }
     } else {
         if conv_du && conv_bas != conv_haut && conv_haut.is_some_and(|h| h > m_legal) {
-            return Err(socle::refus!(
-                "{} : {} se lit de deux façons, qui ne donnent pas le même \
-                 montant : {}. La loi donne {}. Écrivez le montant retenu \
-                 dans la case « Indemnité de licenciement », entre {} et {}.",
+            stc.avertissements.push(avertir(format!(
+                "{} : {} se lit de deux façons, qui ne donnent pas le même montant : {}. La loi donne {}. Le logiciel verse {} ; pour en \
+                 verser plus, écrivez le montant dans la case « {} », jusqu'à {}.",
                 qui,
                 article_de(&conv)?,
                 lectures(&conv)?,
                 euros(m_legal),
                 euros(bas),
+                crate::carte::libelle(LA_CASE),
                 euros(haut)
-            ));
+            )));
         }
         montant = bas;
     }
@@ -1392,9 +1482,7 @@ fn indemnite_de_licenciement(
         }
         return Ok(());
     }
-    verifier_les_plafonds(ctx, mois, montant, "licenciement", &qui)?;
     let du = plus_petit(montant, haut);
-    let part_legale = plus_petit(du, m_legal);
     // L'indemnite speciale se declare sous son code (S21.G00.52.001 « 009 - Indemnité légale spéciale de licenciement »),
     // l'indemnite simple sous le sien ; ce que la convention donne de plus, en 021.
     let rubrique_legale = if speciale {
@@ -1402,23 +1490,27 @@ fn indemnite_de_licenciement(
     } else {
         permanents::regles()?.indemnite_licenciement.rubrique.clone()
     };
-    if part_legale > Montant::ZERO {
-        stc.lignes.push(ligne_unique(ctx, &rubrique_legale, part_legale)?);
-    }
-    let supplement = du - part_legale;
-    if supplement > Montant::ZERO {
-        stc.lignes.push(ligne_unique(ctx, &const { droit::catalogue::CodeDeRubrique::du_moteur("indemnite_licenciement_conventionnelle") }, supplement)?);
-    }
+    let rubriques = RubriquesDuDu { legale: rubrique_legale, supplement: const { droit::catalogue::CodeDeRubrique::du_moteur("indemnite_licenciement_conventionnelle") } };
     // Un contrat qui va a son terme ne dit pas son motif : sa nature le donne.
     let motif_de_la_fin = motif.or(nat.motif_rupture_par_defaut());
-    let sans_csg = if du > Montant::ZERO || !est_un_licenciement(motif_de_la_fin)? {
-        Montant::ZERO
+    let licenciement = est_un_licenciement(motif_de_la_fin)?;
+    let csg_laisse = if du > Montant::ZERO || !licenciement {
+        du
     } else {
         let loi = permanents::indemnite_que_la_csg_laisse(anciennete, crate::conges::salaire_mensuel(ctx, e)?.fois(1), &mut || reference_de_l_indemnite(speciale, &mut lue, ctx, compagnie, e, mois, absence))?;
         let sans_faute = indemnite_conventionnelle(ctx, e, emploi, anciennete, &mut || reference_de_l_indemnite(speciale, &mut lue, ctx, compagnie, e, mois, absence), None)?;
         plus_grand(loi, if sans_faute.du { du_ou_rien(sans_faute.haut) } else { Montant::ZERO })
     };
-    au_dela_du_du(ctx, compagnie, au, e, mois, motif_de_la_fin, montant, du, sans_csg, &conv, stc)?;
+    let mut avis = Vec::new();
+    if !conv.releve {
+        avis.push(CONVENTION_INCONNUE.to_string());
+    }
+    if motif_de_la_fin.is_none() {
+        avis.push("Le motif de la fin n'est pas dit : elle est comptée comme celle d'un licenciement.".to_string());
+    }
+    let impot = if licenciement { Exoneration::DansLaLimite { au_moins: du, alinea: Alinea::Licenciement } } else { Exoneration::LeDu };
+    let v = Versee { quoi: "licenciement", total: montant, m_legal, du, csg_laisse, impot, imposable: false, avis };
+    let supplement = partager(ctx, compagnie, au, e, mois, v, &rubriques, stc)?;
     // Rien n'est du : pas de salaire de reference a dire, ni a lire.
     if du <= Montant::ZERO {
         return Ok(());
@@ -1450,12 +1542,12 @@ fn indemnite_de_licenciement(
         let pris = if speciale { "le salaire reconstitué" } else { "les bruts des derniers mois" };
         stc.avertissements.push(avertir(format!(
             "{} : l'assiette de {} est le salaire de base, hors primes ; le \
-             logiciel a pris {}. Si ce salaire compte des primes, ajoutez à la \
-             paie une ligne « Indemnité de licenciement » avec le montant \
-             recalculé sans elles.",
+             logiciel a pris {}. Si ce salaire compte des primes, écrivez dans \
+             la case « {} » le montant recalculé sans elles.",
             qui,
             article_de(&conv)?,
-            pris
+            pris,
+            crate::carte::libelle(LA_CASE)
         )));
     }
     Ok(())
@@ -1464,11 +1556,6 @@ fn indemnite_de_licenciement(
 /// L'article d'une indemnite que la convention releve (`clauses::indemnite_licenciement`) : une convention relevee le dit.
 fn article_de(conv: &clauses::Indemnite) -> R<&str> {
     conv.article.as_deref().ok_or_else(|| socle::echec::livree(&droit::clauses::FICHIER, "indemnite_licenciement.article"))
-}
-
-/// Le nom qu'un administrateur voit dans la liste des rubriques.
-fn libelle_rubrique(ctx: &Contexte, code: &droit::catalogue::CodeDeRubrique) -> R<String> {
-    Ok(ctx.lu.catalogues()?.rubrique(code, &ctx.lue_au)?.libelle)
 }
 
 /// L'indemnite de licenciement de la convention de la compagnie.

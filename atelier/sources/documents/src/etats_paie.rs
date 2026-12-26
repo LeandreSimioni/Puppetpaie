@@ -1861,6 +1861,7 @@ fn titre_de_l_assiette(a: Assiette) -> &'static str {
         Assiette::BrutPlafonneDfs => "Brut plafonné après DFS",
         Assiette::BrutX115PlafonneDfs => "Brut majoré 115 % plafonné après DFS",
         Assiette::ForfaitSocial => "Assiette forfait social",
+        Assiette::ContributionDeRupture => "Assiette de la contribution de rupture",
         Assiette::Zero => "Sans assiette",
         Assiette::RemunerationPercueHorsEna => "Rémunération perçue (absence)",
         Assiette::RemunerationHabituelleHorsEna => "Rémunération habituelle (absence)",

@@ -452,10 +452,10 @@ impl Paie {
     /// destinees a financer des garanties « frais de sante » reintegrees dans la base fiscale » (norme DSN 2026.1,
     /// p. 244). Ce n'est PAS le net a payer : ni defraiement, ni acompte, ni indemnite non imposable n'y entrent. Le salaire
     /// non imposable d'un apprenti y est : « totalement non imposable, le montant net versé doit correspondre au montant brut
-    /// [...] duquel sont déduits » ses cotisations (meme rubrique). La CSG d'une indemnite de licenciement au-dela du du
+    /// [...] duquel sont déduits » ses cotisations (meme rubrique). La CSG d'une indemnite de rupture au-dela du du
     /// n'est deductible en rien (`calcul::cotisation::csg_non_admise_en_deduction`).
     pub fn net_verse(&self) -> R<Montant> {
-        let au_dela: Montant = self.remuneration.iter().filter(|l| droit::catalogue::RubriqueDuMois::IndemniteAuDelaDuDu.nomme(&l.code)).map(|l| l.montant).sum();
+        let au_dela: Montant = self.remuneration.iter().filter(|l| !l.imposable && droit::catalogue::RubriqueDuMois::csg_sans_abattement(&l.code)).map(|l| l.montant).sum();
         Ok(self.net_imposable + self.non_imposable() - reintegrations(&self.lignes) - csg_non_admise_en_deduction(&self.lignes, au_dela)?)
     }
 
@@ -1226,7 +1226,7 @@ Congés Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'e
         }
     }
     // CE QUE LE CALCUL LIT, une variable typee par fait (`Entrees`) : le contexte s'arrete ici.
-    let remuneration = remunerations(ctx, eng, &lb)?;
+    let remuneration = remunerations(ctx, eng, &lb, bar.contribution_de_rupture.as_ref())?;
     // Le plafond de la paie, le meme partout (`plafond_de_l_engagement`) : corrige a la quotite d'un temps partiel, sauf
     // renonciation de l'etablissement ou artiste (`plafond_temps_partiel`). Les assiettes plafonnees qu'il donne se
     // calculent a un seul endroit (`droit::plafond::assiettes_plafonnees`), regularisees sur l'annee civile pour une paie
@@ -1332,8 +1332,9 @@ Congés Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'e
 /// CE QUE LE CALCUL LIT DE CHAQUE LIGNE `lb` de la paie de `eng` (`Remuneration`) : son montant, ses heures, et ce que sa
 /// rubrique en fait. La nature d'une ligne hors assiette dit si elle est un revenu ; une nature qui ne le dit pas refuse
 /// (`Rubrique::hors_assiette`).
-fn remunerations(ctx: &Contexte, eng: &Engagement, lb: &[LigneBrut]) -> R<Vec<Remuneration>> {
+fn remunerations(ctx: &Contexte, eng: &Engagement, lb: &[LigneBrut], contribution: Option<&droit::forme_bareme::ContributionDeRupture>) -> R<Vec<Remuneration>> {
     let catalogues = ctx.lu.catalogues()?;
+    let rupture_qui_contribue = eng.motif_rupture.is_some_and(|m| contribution.is_some_and(|c| c.motifs.contains(&m)));
     eng.lignes
         .iter()
         .zip(lb)
@@ -1350,13 +1351,14 @@ fn remunerations(ctx: &Contexte, eng: &Engagement, lb: &[LigneBrut]) -> R<Vec<Re
                 prime_declaree: b.dsn_bloc52.is_some(),
                 en_nature: r.nature == droit::catalogue::NatureDeRubrique::AvantageNature,
                 revenu_hors_du_brut: !b.soumis && r.hors_assiette()? == HorsAssiette::Revenu,
-                revenu_de_remplacement: b.code == crate::activite_partielle::INDEMNITE,
+                revenu_de_remplacement: crate::activite_partielle::INDEMNITE.nomme(&b.code),
                 gratification: droit::catalogue::RubriqueDuMois::dans_la_franchise(&b.code),
                 ij_subrogees: match droit::catalogue::RubriqueDuMois::IjssNettes.nomme(&b.code) {
                     true => Some(l.assiette_pas().ok_or_else(|| socle::fichiers::absent("assiette_pas"))?),
                     false => None,
                 },
                 csg_sans_abattement: droit::catalogue::RubriqueDuMois::csg_sans_abattement(&b.code),
+                contribution_de_rupture: rupture_qui_contribue && !b.soumis && b.dsn_bloc52.is_some_and(droit::type_de_prime::TypeDePrime::de_la_rupture_ou_de_la_retraite),
             })
         })
         .collect()

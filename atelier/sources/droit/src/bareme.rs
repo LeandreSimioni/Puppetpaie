@@ -1813,7 +1813,7 @@ pub fn bareme_vm(mut bar: Pile, sal: &SalarieDuContrat, fin_periode: &Jour) -> R
         // circulaire Acoss 2013-019, § 1.3) -- celle du FNAL, `majoration_conges_115`, qui vaut 1 pour un permanent.
         // Le 78.004 reste le brut. Textes : atelier/reference/sources/majoration-caisses-conges/LISEZ-MOI.md.
         bar.rubriques_bulletin.push(Rubrique {
-            famille: Some(FamilleDeCotisation::du_moteur("AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR")),
+            famille: Some(crate::forme_bareme::FAMILLE_DE_L_EMPLOYEUR),
             libelle: Some(v.sorte.libelle().into()),
             base: Some(Assiette::BrutX115),
             taux_pat: Some(TauxDate(taux)),
@@ -1839,7 +1839,7 @@ pub fn bareme_forfait_social(mut bar: Pile) -> R<Pile> {
     let org = org_urssaf(&bar)?;
     if bar.forfait_social_est_du()? {
         bar.rubriques_bulletin.push(Rubrique {
-            famille: Some(FamilleDeCotisation::du_moteur("AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR")),
+            famille: Some(crate::forme_bareme::FAMILLE_DE_L_EMPLOYEUR),
             libelle: Some("Forfait social".into()),
             base: Some(Assiette::ForfaitSocial),
             taux_pat: Some(TauxDate(fs.taux_pat)),

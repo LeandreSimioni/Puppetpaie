@@ -44,6 +44,7 @@ fn chaque_rubrique_livree_hors_assiette_dit_ce_qu_elle_est_pour_le_net_social() 
         ("indemnite_licenciement_sans_csg", HorsAssiette::Revenu),
         ("indemnite_mise_a_la_retraite", HorsAssiette::Revenu),
         ("indemnite_mise_a_la_retraite_conventionnelle", HorsAssiette::Revenu),
+        ("indemnite_rupture_au_dela_imposable", HorsAssiette::Revenu),
         ("indemnite_rupture_conventionnelle", HorsAssiette::Revenu),
         ("indemnite_rupture_conventionnelle_imposable", HorsAssiette::Revenu),
         ("indemnite_rupture_conventionnelle_supplement", HorsAssiette::Revenu),

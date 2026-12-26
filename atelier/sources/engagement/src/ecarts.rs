@@ -46,7 +46,7 @@ use crate::variables::VariablesDeLaCompagnie;
 
 use crate::calcul::LigneCotisation;
 use droit::forme_bareme::{
-    IdDeCotisation, APEC_T1, APEC_T2, ATMP, AUTRES_1, AUTRES_2, AUTRES_3, AUTRES_4, CCN, CET, CONGES_SPEC, FCAP, PARITARISME, PREVOYANCE, RETRAITE_T1, THALIE, THALIE_TB, VERSEMENT_MOBILITE, VERSEMENT_MOBILITE_ADDITIONNEL, VERSEMENT_MOBILITE_REGIONAL, FORFAIT_SOCIAL,
+    IdDeCotisation, APEC_T1, APEC_T2, ATMP, AUTRES_1, AUTRES_2, AUTRES_3, AUTRES_4, CCN, CET, CONGES_SPEC, FCAP, PARITARISME, PREVOYANCE, RETRAITE_T1, THALIE, THALIE_TB, VERSEMENT_MOBILITE, VERSEMENT_MOBILITE_ADDITIONNEL, VERSEMENT_MOBILITE_REGIONAL, FORFAIT_SOCIAL, CONTRIBUTION_DE_RUPTURE,
 };
 use crate::ecarts_connus::Constat;
 use crate::lignes_imprimees::{self, LignesLues, Situation};
@@ -198,8 +198,8 @@ impl RegroupementDeComparaison {
     /// Conges Spectacles y va aussi au bulletin ; la comparaison ne l'y range que si le bulletin importe ne l'imprime pas
     /// a part (`REPLIS`). Thalie Sante, que la table de lecture des bulletins ne lit pas a part, s'y compare toujours.
     /// Le forfait social aussi, que l'arrete y nomme (« le forfait social »).
-    pub const DE_L_EMPLOYEUR_SEUL: [IdDeCotisation; 8] =
-        [AUTRES_1, AUTRES_2, AUTRES_3, AUTRES_4, VERSEMENT_MOBILITE, VERSEMENT_MOBILITE_ADDITIONNEL, VERSEMENT_MOBILITE_REGIONAL, FORFAIT_SOCIAL];
+    pub const DE_L_EMPLOYEUR_SEUL: [IdDeCotisation; 9] =
+        [AUTRES_1, AUTRES_2, AUTRES_3, AUTRES_4, VERSEMENT_MOBILITE, VERSEMENT_MOBILITE_ADDITIONNEL, VERSEMENT_MOBILITE_REGIONAL, FORFAIT_SOCIAL, CONTRIBUTION_DE_RUPTURE];
     /// Les cotisations de la convention (FNAS, FCAP, paritarisme), sur une ligne du modele : `Convention`.
     pub const DE_LA_CONVENTION: [IdDeCotisation; 3] = [CCN, FCAP, PARITARISME];
     /// Les tranches de l'Apec, sur une ligne du modele : `Apec`.

@@ -2266,7 +2266,7 @@ pub fn libelle(c: Champ) -> &'static str {
         Champ::HeuresComplementaires => "Heures complémentaires",
         Champ::HeuresEnPlusAvant => "Heures en plus d'avant le changement",
         Champ::HeuresEnPlusAvantA50 => "Dont à 50 %",
-        Champ::IndemniteLicenciement => "Indemnité de licenciement",
+        Champ::IndemniteLicenciement => "Indemnité de rupture",
         Champ::FauteGrave => "Faute grave",
         Champ::MotifRupture => "Motif de la fin",
         Champ::NotificationRupture => "Notifiée le",

@@ -35,6 +35,8 @@
     "csg_crds_nd":  {"charge": "645100", "libelle": "CSG/CRDS non déductible"},
     "csg_ded_remplacement":     {"charge": "645100", "libelle": "CSG déductible de l'activité partielle"},
     "csg_crds_nd_remplacement": {"charge": "645100", "libelle": "CSG/CRDS non déductible de l'activité partielle"},
+    "contribution_de_rupture": {"charge": "645100", "libelle": "Contribution sur les indemnités de rupture"},
+    "forfait_social": {"charge": "645100", "libelle": "Forfait social"},
     "autres_1":     {"charge": "645800", "libelle": "Autres contributions employeur (CSA, dialogue social, formation, Afdas)"},
     "autres_2":     {"charge": "645800", "libelle": "Autres contributions employeur (sur brut majoré 115)"},
     "autres_3":     {"charge": "645800", "libelle": "Autres contributions employeur (sur brut majoré 110)"},

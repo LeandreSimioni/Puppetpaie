@@ -419,6 +419,9 @@ forme! {
         /// soit du, c'est `Pile::forfait_social_est_du`.
         #[serde(deserialize_with = "datee::facultative")]
         pub forfait_social: Option<ForfaitSocial>,
+        /// La contribution de l'employeur sur les indemnites de rupture.
+        #[serde(deserialize_with = "datee::facultative")]
+        pub contribution_de_rupture: Option<ContributionDeRupture>,
         // La compagnie doit-elle le forfait social cette annee ? `contexte::EpoquesDuBareme::empiler` seul le pose
         // (`ForfaitSocialDu`) ; se lit par `Pile::forfait_social_est_du`.
         #[serde(skip)]
@@ -980,6 +983,10 @@ pub const VERSEMENT_MOBILITE_ADDITIONNEL: IdDeCotisation = IdDeCotisation::du_mo
 pub const VERSEMENT_MOBILITE_REGIONAL: IdDeCotisation = IdDeCotisation::du_moteur("versement_mobilite_regional");
 pub const REGIME_LOCAL: IdDeCotisation = IdDeCotisation::du_moteur("regime_local");
 pub const FORFAIT_SOCIAL: IdDeCotisation = IdDeCotisation::du_moteur("forfait_social");
+/// La contribution de l'employeur sur les indemnites de rupture (`calcul::rupture`).
+pub const CONTRIBUTION_DE_RUPTURE: IdDeCotisation = IdDeCotisation::du_moteur("contribution_de_rupture");
+/// La famille des contributions que l'employeur paie seul.
+pub const FAMILLE_DE_L_EMPLOYEUR: FamilleDeCotisation = FamilleDeCotisation::du_moteur("AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR");
 pub const CCN: IdDeCotisation = IdDeCotisation::du_moteur("ccn");
 pub const RETRAITE_T1: IdDeCotisation = IdDeCotisation::du_moteur("retraite_t1");
 /// Les lignes du bareme que le calcul lit par leur cle : la CSG deductible et la CSG-CRDS non deductible (le net fiscal,
@@ -1840,6 +1847,19 @@ forme! {
         pub code81: CodeCotisation81,
         pub ctp_regularisation: crate::organismes::CodeCtp,
         pub qualifiant_regularisation: crate::organismes::QualifiantDAssiette,
+    }
+}
+
+forme! {
+    /// LA CONTRIBUTION DE L'EMPLOYEUR SUR L'INDEMNITE D'UNE RUPTURE CONVENTIONNELLE OU D'UNE MISE A LA RETRAITE (CSS L137-12,
+    /// `atelier/reference/sources/code-de-la-securite-sociale/xml/L137-12.xml`) : `taux_pat` de la part de l'indemnite
+    /// exclue des cotisations, pour les fins de contrat `motifs` ; sa base et sa cotisation au nominatif.
+    pub struct ContributionDeRupture {
+        #[serde(deserialize_with = "socle::grandeurs::lu::court::deserialize")]
+        pub taux_pat: Taux,
+        pub motifs: Vec<crate::natures::MotifDeRupture>,
+        pub bloc78: BaseAssujettie,
+        pub code81: CodeCotisation81,
     }
 }
 

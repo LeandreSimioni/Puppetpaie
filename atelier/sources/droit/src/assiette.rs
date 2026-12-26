@@ -80,6 +80,9 @@ assiettes! {
     /// compagnie le doit (`Pile::forfait_social_est_du`), que le salarie va a la CSG (BOSS, assiette generale, § 430) et
     /// qu'il n'est pas nul.
     ForfaitSocial = "forfait_social",
+    /// Ce que l'indemnite d'une rupture conventionnelle ou d'une mise a la retraite n'a pas fait cotiser : l'assiette de la
+    /// contribution de l'employeur (CSS L. 137-12, `calcul::rupture`), que la paie ne porte que si elle n'est pas nulle.
+    ContributionDeRupture = "contribution_de_rupture",
     /// Une base de la DSN qui ne porte aucune assiette : elle vaut zero. Le calcul ne l'ecrit jamais dans une paie.
     Zero = "zero",
     /// Les deux termes du rapport du SMIC d'un mois d'absence (S21.G00.51, types 028 et 029).

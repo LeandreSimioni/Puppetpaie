@@ -1934,8 +1934,10 @@
               "citation": "ouvre droit pour le salarié à des dommages et intérêts d'un montant au moins égal aux rémunérations qu'il aurait perçues jusqu'au terme du contrat"
             }
           ],
-          "raisonnement": "La convention dit le contrat annulé payé en entier, et la loi donne au moins ce que le salarié aurait touché jusqu'au terme du contrat : hors force majeure ; après un sinistre, elle le doit même alors."
+          "raisonnement": "La convention dit le contrat annulé payé en entier. La loi donne au moins ce que le salarié aurait touché jusqu'au terme, hors force majeure, et le doit même après un sinistre."
         },
+        "minimum": 9.40,
+        "allocation_minimum": 8.46,
         "source": {
           "sources": [
             {
@@ -1955,9 +1957,84 @@
               "emetteur": "urssaf",
               "article": "CTP 060",
               "citation": "'060';RR CHOMAGE CSG-CRDS TAUX PLEIN;RR CHOM.TX PN;E;;6.7;;2024-01-01"
+            },
+            {
+              "fichier": "atelier/reference/sources/activite-partielle/net-entreprises-fiche2309-activite-partielle-20250627.txt",
+              "emetteur": "net_entreprises",
+              "article": "fiche 2309, à partir du 1er novembre 2024",
+              "citation": "9.40 et 8.10 pour Mayotte"
+            },
+            {
+              "fichier": "atelier/reference/sources/activite-partielle/net-entreprises-fiche2309-activite-partielle-20250627.txt",
+              "emetteur": "net_entreprises",
+              "article": "fiche 2309, à partir du 1er novembre 2024",
+              "citation": "8.46 et 7.29 pour Mayotte"
             }
           ],
-          "raisonnement": "Le décret (R. 5122-18) dit le taux et la limite ; la CSG à 6,2 % et la CRDS à 0,5 % (CSS L. 136-8, II, 1°, a) font les 6,7 % de la table de l'Urssaf, dont 3,8 points déductibles (CGI, art. 154 quinquies)."
+          "raisonnement": "Le décret (R. 5122-18) dit le taux et la limite ; la CSG à 6,2 % et la CRDS à 0,5 % (CSS L. 136-8, II, 1°, a) font les 6,7 % de la table de l'Urssaf, dont 3,8 points déductibles (CGI, art. 154 quinquies). Les minimums, 9,40 € et 8,46 €, sont ceux que net-entreprises dit à partir du 1er novembre 2024."
+        },
+        "note": "L'indemnité d'activité partielle, en pourcent du salaire horaire brut, dans la limite de `plafond_en_smic` Smic horaires ; `minimum` : le moins qu'une heure chômée donne à un temps plein, le Smic net (C. trav. L. 3232-1), absent quand aucun texte déposé ne le dit à cette date ; `allocation` et `allocation_minimum` : ce que l'État rembourse à la compagnie, pour le lui dire. La CSG (6,2 %, dont 3,8 déductibles) et la CRDS (0,5 %) des revenus de remplacement, sur l'assiette abattue de `abattement_csg`."
+      }
+    },
+    {
+      "depuis": "2026-01-01",
+      "valeur": {
+        "taux": 60,
+        "plafond_en_smic": 4.5,
+        "allocation": 36,
+        "csg_deductible": 3.8,
+        "csg_non_deductible": 2.4,
+        "crds": 0.5,
+        "contrat_d_usage": {
+          "sources": [
+            {
+              "idcc": "3090",
+              "emetteur": "convention",
+              "article": "KALIARTI000028157832",
+              "citation": "Elle s'applique même si la cause de cette inexécution réside dans l'annulation par un tiers d'une ou de plusieurs représentations qui avaient été régulièrement programmées, sauf les cas de force majeure."
+            },
+            {
+              "fichier": "atelier/reference/sources/code-du-travail/xml/L1243-4.xml",
+              "emetteur": "loi",
+              "legifrance": {
+                "code": "travail",
+                "article": "L1243-4",
+                "id": "LEGIARTI000024026880"
+              },
+              "citation": "ouvre droit pour le salarié à des dommages et intérêts d'un montant au moins égal aux rémunérations qu'il aurait perçues jusqu'au terme du contrat"
+            }
+          ],
+          "raisonnement": "La convention dit le contrat annulé payé en entier. La loi donne au moins ce que le salarié aurait touché jusqu'au terme, hors force majeure, et le doit même après un sinistre."
+        },
+        "allocation_minimum": 8.57,
+        "source": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/code-du-travail/xml/R5122-18.xml",
+              "emetteur": "loi",
+              "article": "R5122-18",
+              "citation": "Le salarié placé en activité partielle reçoit une indemnité horaire, versée par son employeur, correspondant à 60 % de sa rémunération brute servant d'assiette de l'indemnité de congés payés"
+            },
+            {
+              "fichier": "atelier/reference/sources/code-du-travail/xml/R5122-18.xml",
+              "emetteur": "loi",
+              "article": "R5122-18",
+              "citation": "La rémunération maximale prise en compte pour le calcul de l'indemnité horaire est égale à 4,5 fois le taux horaire du salaire minimum interprofessionnel de croissance."
+            },
+            {
+              "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv",
+              "emetteur": "urssaf",
+              "article": "CTP 060",
+              "citation": "'060';RR CHOMAGE CSG-CRDS TAUX PLEIN;RR CHOM.TX PN;E;;6.7;;2024-01-01"
+            },
+            {
+              "fichier": "atelier/reference/sources/code-du-travail/xml/D5122-13.xml",
+              "emetteur": "loi",
+              "article": "D5122-13",
+              "citation": "Ce taux horaire ne peut être inférieur à 8,57 euros."
+            }
+          ],
+          "raisonnement": "Le décret (R. 5122-18) dit le taux et la limite ; la CSG à 6,2 % et la CRDS à 0,5 % (CSS L. 136-8, II, 1°, a) font les 6,7 % de la table de l'Urssaf, dont 3,8 points déductibles (CGI, art. 154 quinquies). Le minimum de l'allocation est celui des heures chômées à compter du 1er janvier 2026 (décret n° 2026-35) ; aucun texte déposé ne dit celui de l'indemnité de janvier à novembre 2026."
         },
         "note": "L'indemnité d'activité partielle, en pourcent du salaire horaire brut, dans la limite de `plafond_en_smic` Smic horaires ; `minimum` : le moins qu'une heure chômée donne à un temps plein, le Smic net (C. trav. L. 3232-1), absent quand aucun texte déposé ne le dit à cette date ; `allocation` et `allocation_minimum` : ce que l'État rembourse à la compagnie, pour le lui dire. La CSG (6,2 %, dont 3,8 déductibles) et la CRDS (0,5 %) des revenus de remplacement, sur l'assiette abattue de `abattement_csg`."
       }
@@ -1990,7 +2067,7 @@
               "citation": "ouvre droit pour le salarié à des dommages et intérêts d'un montant au moins égal aux rémunérations qu'il aurait perçues jusqu'au terme du contrat"
             }
           ],
-          "raisonnement": "La convention dit le contrat annulé payé en entier, et la loi donne au moins ce que le salarié aurait touché jusqu'au terme du contrat : hors force majeure ; après un sinistre, elle le doit même alors."
+          "raisonnement": "La convention dit le contrat annulé payé en entier. La loi donne au moins ce que le salarié aurait touché jusqu'au terme, hors force majeure, et le doit même après un sinistre."
         },
         "minimum": 9.90,
         "allocation_minimum": 8.57,
@@ -12363,6 +12440,86 @@
     },
     "note": "Régime local d'Alsace-Moselle de l'ARTISTE (le corps de ce barème) : cotisation salariale de 0,91 % (1,3 % abattu de 30 %) sur les revenus déplafonnés, DSN 115 ; au bordereau, l'artiste intermittent la paie dans le CTP 313, qui remplace le 312 (`organismes-base.json`), et non sous le 381. Le technicien cotise au taux plein (`par_statut.technicien.regime_local_alsace_moselle`, 1,3 %). L'assiette est celle des cotisations de sécurité sociale (L242-1), la même que la maladie 075.\nLe salarie dont l'etablissement est dans le Bas-Rhin, le Haut-Rhin ou la Moselle (code postal 67, 68, 57 de son etablissement, `bareme::alsace_moselle`). Non porte : l'itinerant d'un etablissement hors zone dont le contrat prevoit un travail en Alsace-Moselle, le frontalier."
   }
+    }
+  ],
+  "contribution_de_rupture": [
+    {
+      "depuis": "2025-01-01",
+      "valeur": {
+        "taux_pat": 30,
+        "motifs": ["038", "043"],
+        "bloc78": "03",
+        "code81": "093",
+        "source": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml-versions/L137-12-20230901.xml",
+              "emetteur": "loi",
+              "article": "L137-12",
+              "citation": "Le taux de cette contribution est fixé à 30 %."
+            },
+            {
+              "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml-versions/L137-12-20230901.xml",
+              "emetteur": "loi",
+              "article": "L137-12",
+              "citation": "pour leur part exclue de l'assiette des cotisations de sécurité sociale en application du 7° du II de l'article L. 242-1"
+            },
+            {
+              "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv",
+              "emetteur": "urssaf",
+              "article": "CTP 719",
+              "citation": "'719';CONTRIBUTION ART.L137-12 CSS;CONTR. L137-12 CSS;E;;30.0;;2023-09-01;2026-01-01;"
+            },
+            {
+              "fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv",
+              "emetteur": "urssaf",
+              "article": "Table d'équivalence CTP / DSN, CTP 719",
+              "citation": "719;CONTRIBUTION ART.L137-12 CSS;E;2021-01-01;03;;093"
+            }
+          ],
+          "raisonnement": "La loi dit le taux, l'assiette et les deux fins de contrat (la mise à la retraite et la rupture conventionnelle) ; la table de l'Urssaf porte le même taux aux mêmes dates sous le CTP 719, et la table d'équivalence le déclare au nominatif sous la base 03 et la cotisation 093."
+        },
+        "note": "La contribution de l'employeur sur l'indemnité d'une rupture conventionnelle ou d'une mise à la retraite, pour sa part exclue des cotisations (CSS L. 137-12) ; `calcul::rupture`. Le BOSS (Indemnités de rupture, § 1000) prend 40 % pour un contrat fini en 2026, 30 % avant."
+      }
+    },
+    {
+      "depuis": "2026-01-01",
+      "valeur": {
+        "taux_pat": 40,
+        "motifs": ["038", "043"],
+        "bloc78": "03",
+        "code81": "093",
+        "source": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L137-12.xml",
+              "emetteur": "loi",
+              "article": "L137-12",
+              "citation": "Le taux de cette contribution est fixé à 40 %."
+            },
+            {
+              "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L137-12.xml",
+              "emetteur": "loi",
+              "article": "L137-12",
+              "citation": "pour leur part exclue de l'assiette des cotisations de sécurité sociale en application du 7° du II de l'article L. 242-1"
+            },
+            {
+              "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv",
+              "emetteur": "urssaf",
+              "article": "CTP 719",
+              "citation": "'719';CONTRIBUTION ART.L137-12 CSS;CONTR. L137-12 CSS;E;;40.0;;2026-01-01;;"
+            },
+            {
+              "fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv",
+              "emetteur": "urssaf",
+              "article": "Table d'équivalence CTP / DSN, CTP 719",
+              "citation": "719;CONTRIBUTION ART.L137-12 CSS;E;2021-01-01;03;;093"
+            }
+          ],
+          "raisonnement": "La loi dit le taux, l'assiette et les deux fins de contrat (la mise à la retraite et la rupture conventionnelle) ; la table de l'Urssaf porte le même taux aux mêmes dates sous le CTP 719, et la table d'équivalence le déclare au nominatif sous la base 03 et la cotisation 093."
+        },
+        "note": "La contribution de l'employeur sur l'indemnité d'une rupture conventionnelle ou d'une mise à la retraite, pour sa part exclue des cotisations (CSS L. 137-12) ; `calcul::rupture`. Le BOSS (Indemnités de rupture, § 1000) prend 40 % pour un contrat fini en 2026, 30 % avant."
+      }
     }
   ],
   "forfait_social": [

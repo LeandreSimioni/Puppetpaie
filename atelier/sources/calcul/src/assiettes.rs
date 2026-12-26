@@ -67,6 +67,7 @@ impl Assiettes {
             | Assiette::BrutPlafonneDfs
             | Assiette::BrutX115PlafonneDfs
             | Assiette::ForfaitSocial
+            | Assiette::ContributionDeRupture
             | Assiette::Zero
             | Assiette::RemunerationPercueHorsEna
             | Assiette::RemunerationHabituelleHorsEna

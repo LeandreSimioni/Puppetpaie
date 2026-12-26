@@ -30,6 +30,7 @@ mod net;
 mod plafonds;
 pub mod reduction;
 mod remplacement;
+mod rupture;
 
 use cotisation::{BaseDeCotisation, LigneCotisation};
 use deduction::DeductionForfaitaire;
@@ -87,8 +88,7 @@ pub fn calculer(e: &Entrees) -> R<Chiffres> {
     let regularisees: Regularisees = plafonnees.regularisees;
     let garanties = garanties::garanties(e, brut, &regularisees, &journalier)?;
     let mut rubriques = assiettes::rubriques(e, brut, brut_csg, regularisees.abattue_csg, &garanties);
-    // Une indemnite de licenciement au-dela du du y entre, meme sans cotiser (CSS L. 136-1-1, III, 5°, a), et son salarie
-    // n'en deduit pas la part dite deductible (`net::nets`).
+    // Une indemnite de rupture au-dela du du y entre, meme sans cotiser (CSS L. 136-1-1, III, 5°, a).
     let au_dela_du_du = e.remuneration.iter().filter(|l| !l.soumis && l.csg_sans_abattement).fold(Montant::ZERO, |a, l| a + l.montant);
     let base_csg = rubriques.somme(|r| r.csg) + au_dela_du_du;
 
@@ -161,8 +161,15 @@ pub fn calculer(e: &Entrees) -> R<Chiffres> {
         c.lignes.extend(d.lignes);
     }
 
+    // La contribution de l'employeur sur l'indemnite d'une rupture conventionnelle ou d'une mise a la retraite.
+    if let Some((ligne, assiette)) = rupture::contribution(e)? {
+        c.patronales += ligne.montant_pat;
+        bases.insert(Assiette::ContributionDeRupture, assiette);
+        c.lignes.push(ligne);
+    }
+
     // 7.10 : les nets.
-    let nets = net::nets(e, &c.lignes, brut, c.salariales, c.patronales, exonere, au_dela_du_du)?;
+    let nets = net::nets(e, &c.lignes, brut, c.salariales, c.patronales, exonere)?;
     let mut net_imposable = nets.imposable;
     if let Some(reste) = &e.reste_non_imposable {
         let part = if net_imposable <= Montant::ZERO { Montant::ZERO } else { net_imposable.min(reste.clone()?) };

@@ -136,6 +136,7 @@ mod tests {
             gratification: false,
             ij_subrogees: None,
             csg_sans_abattement: false,
+            contribution_de_rupture: false,
         }
     }
 
