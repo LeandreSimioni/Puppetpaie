@@ -1467,7 +1467,7 @@ struct CoffreDit {
 /// Ce que la boite de « Connecter une boîte Microsoft… » dit avant d'ouvrir Microsoft. L'IMAP d'Outlook.com : « L'accès POP &
 /// IMAP est désactivé par défaut. » (`microsoft-outlook-com-pop-imap-smtp-20261214.txt`).
 const OUVRIR_MICROSOFT: [&str; 3] = [
-    "Pour une boîte Outlook, Hotmail, Live ou Microsoft 365.",
+    "Pour une boîte Outlook, Hotmail, Live ou Microsoft 365 (l'administrateur d'une organisation doit parfois donner son accord à Microsoft).",
     "D'abord, dans Outlook.com, activer IMAP : Paramètres › Courrier › Transfert et IMAP.",
     "Le logiciel ouvre ensuite la fenêtre de Microsoft dans votre navigateur : choisissez le compte de cette adresse, acceptez, puis revenez ici.",
 ];

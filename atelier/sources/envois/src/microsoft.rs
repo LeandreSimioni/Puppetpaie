@@ -20,9 +20,10 @@ use crate::autorisation::{attendre_le_code, DemandeDAutorisation, ReponseJeton};
 use crate::courriel::{autorisation_perdue, injoignable_chez, RefusDeLaBoite, Serveurs};
 use crate::transport::{encoder, envoyer, panne_dite, CeQuOnFaisait, Panne, Requete};
 
-/// Le serveur IMAP de toute boite chez Microsoft, personnelle ou d'une organisation : c'est lui qui la reconnait
-/// (`chez_microsoft`). `microsoft-outlook-com-pop-imap-smtp-20261214.txt` et `microsoft-365-imap-smtp-20261226.txt`.
+/// Les serveurs d'une boite chez Microsoft, personnelle ou d'une organisation (`chez_microsoft`) :
+/// `microsoft-outlook-com-pop-imap-smtp-20261214.txt` et `microsoft-365-imap-smtp-20261226.txt`.
 const IMAP: &str = "outlook.office365.com";
+const SMTP: [&str; 2] = ["smtp-mail.outlook.com", "smtp.office365.com"];
 
 /// « common » : les comptes personnels comme ceux d'une organisation.
 const FENETRE: Url = Url::du_moteur("https://login.microsoftonline.com/common/oauth2/v2.0/authorize");
@@ -33,9 +34,9 @@ const PERMISSIONS: &str = "https://outlook.office.com/IMAP.AccessAsUser.All http
 
 const DELAI: std::time::Duration = std::time::Duration::from_secs(60);
 
-/// Ces serveurs sont-ils ceux de Microsoft ? La boite s'ouvre alors par un jeton, jamais par un mot de passe.
+/// Ces serveurs sont-ils tous deux ceux de Microsoft ? Son jeton ne part que vers eux.
 pub fn chez_microsoft(serveurs: &Serveurs) -> bool {
-    serveurs.imap.trim().eq_ignore_ascii_case(IMAP)
+    serveurs.imap.trim().eq_ignore_ascii_case(IMAP) && SMTP.iter().any(|s| serveurs.smtp.trim().eq_ignore_ascii_case(s))
 }
 
 /// L'APPLICATION DECLAREE CHEZ MICROSOFT, telle qu'on l'appelle : son identifiant, et l'adresse des jetons (celle de
@@ -127,7 +128,8 @@ fn demander(application: &Application, faisait: CeQuOnFaisait, champs: Vec<(&'st
 }
 
 /// Un refus de l'adresse des jetons. `invalid_grant`, `interaction_required` et `consent_required` (« Error codes for token
-/// endpoint errors ») demandent l'accord de la personne de nouveau ; tout le reste se dit comme la panne d'un tiers.
+/// endpoint errors ») demandent l'accord de la personne de nouveau, quand c'est la boite qu'on ouvrait ; tout le reste se dit
+/// comme la panne d'un tiers. Microsoft hors de portee, en panne ou qui demande d'attendre (5xx, 429) : la boite est injoignable.
 fn refus_des_jetons(faisait: CeQuOnFaisait, adresse: &Url, panne: Panne) -> RefusDeLaBoite {
     let panne = match panne {
         Panne::Statut { code, corps: Ok(corps) } => {
@@ -137,7 +139,7 @@ fn refus_des_jetons(faisait: CeQuOnFaisait, adresse: &Url, panne: Panne) -> Refu
             };
             let detail = format!("HTTP {} : {}", code.as_str(), crate::transport::debut_lisible(&corps, 800));
             if let Ok(e) = socle::forme::lire_reponse_tiers::<ErreurDeMicrosoft>(&String::from_utf8_lossy(&corps), &detail) {
-                if ["invalid_grant", "interaction_required", "consent_required"].contains(&e.error.as_str()) {
+                if faisait == CeQuOnFaisait::OuvrirLaBoite && ["invalid_grant", "interaction_required", "consent_required"].contains(&e.error.as_str()) {
                     return autorisation_perdue(detail);
                 }
             }
@@ -145,7 +147,11 @@ fn refus_des_jetons(faisait: CeQuOnFaisait, adresse: &Url, panne: Panne) -> Refu
         }
         autre => autre,
     };
-    let hors_ligne = matches!(panne, Panne::Reseau(_));
+    let hors_ligne = match &panne {
+        Panne::Reseau(_) => true,
+        Panne::Statut { code, .. } => code.is_server_error() || *code == ureq::http::StatusCode::TOO_MANY_REQUESTS,
+        Panne::Brute(_) => false,
+    };
     let dite = panne_dite(faisait, Classe::Courriel, adresse, panne).echec;
     if hors_ligne { injoignable_chez(dite) } else { dite.into() }
 }

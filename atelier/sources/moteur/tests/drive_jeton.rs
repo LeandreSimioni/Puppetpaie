@@ -64,9 +64,9 @@ fn jeton_revoque_au_rafraichissement_rien_ne_part_vers_drive() {
 
 // ------------------------------------------------------------ une boite chez Microsoft
 
-/// La personne accepte dans la fenetre de Microsoft (le test fait le navigateur) ; le jeton obtenu se pose au coffre comme
-/// le secret de la boite ; l'ouvrir le renouvelle (« Replace the old refresh token with this newly acquired refresh
-/// token ») ; et un accord que Microsoft ne reconnait plus se dit a la personne.
+/// La personne accepte dans la fenetre de Microsoft (le test fait le navigateur) ; l'accord se pose au coffre comme le
+/// secret de la boite ; l'ouvrir, une semaine apres, le renouvelle (« Replace the old refresh token with this newly acquired
+/// refresh token ») ; et un accord que Microsoft ne reconnait plus se dit a la personne.
 #[test]
 fn une_boite_chez_microsoft_s_autorise_se_renouvelle_et_se_reconnecte() {
     use envois::microsoft::{autoriser, Application};
@@ -98,13 +98,16 @@ fn une_boite_chez_microsoft_s_autorise_se_renouvelle_et_se_reconnecte() {
     let accorde = autoriser(&Application::nouvelle("essai", Some(&base_locale)), ADRESSE, std::time::Duration::from_secs(20), &navigateur).unwrap();
 
     let r = compagnie_liee("microsoft");
-    let coffre = Coffre::du_poste(&r);
+    // Pose il y a huit jours.
+    let mut coffre = Coffre::du_poste(&r);
+    coffre.maintenant = coffre.maintenant.moins_duree(std::time::Duration::from_secs(8 * 86_400)).unwrap();
+    let garde = |j: &str| socle::secret::Secret::nouveau(format!("accord-microsoft:{}", j));
     let serveurs = compagnie::boite::serveurs_de_microsoft(ADRESSE).unwrap();
-    compagnie::boite::poser_avec_serveurs(&r, ADRESSE, &serveurs, || coffre.poser(compagnie::boite::SERVICE, &accorde, Some(ADRESSE))).unwrap();
+    compagnie::boite::poser_avec_serveurs(&r, ADRESSE, &serveurs, || coffre.poser(compagnie::boite::SERVICE, &garde(accorde.devoiler()), Some(ADRESSE))).unwrap();
     std::env::set_var(compagnie::boite::VARIABLE_MICROSOFT_ESSAIS, &base);
     // L'IMAP de Microsoft reste ferme aux essais (`garde_reseau`) : seul l'echange du jeton est joue ici.
     assert!(!compagnie::boite::verifier(&r).unwrap().ok);
-    assert_eq!(compagnie::boite::mot_de_passe(&r).unwrap().devoiler(), "garde-2");
+    assert_eq!(compagnie::boite::mot_de_passe(&r).unwrap().devoiler(), garde("garde-2").devoiler());
     let perdu = compagnie::boite::verifier(&r).unwrap();
     assert!(!perdu.ok && perdu.message.contains("la reconnecter"), "{}", perdu.message);
     assert!(recu.lock().unwrap().iter().all(|q| !String::from_utf8_lossy(&q.corps).contains("client_secret")));

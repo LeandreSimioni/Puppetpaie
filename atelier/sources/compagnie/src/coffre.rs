@@ -1155,7 +1155,8 @@ impl Coffre {
         }
         let p = self.chemin();
         dossier_de(&p)?;
-        std::fs::write(&p, dumps(&c, Some(2), false, true).into_bytes()).map_err(|e| oserr(&e, &p))?;
+        // D'un coup : une coupure au milieu laisse l'ancien coffre entier.
+        disque::ecriture::ecrire_octets_sur_le_disque(&p, dumps(&c, Some(2), false, true).as_bytes())?;
         permissions(&p, 0o600)?;
         Ok(p)
     }
@@ -1206,16 +1207,22 @@ impl Coffre {
         self.ouvrir_ou_lever(None).map(|_| ())
     }
 
-    /// REMPLACE LE SECRET `ancien` DU SERVICE PAR `nouveau`, son compte et sa date de pose gardes (le jeton d'une boite chez
-    /// Microsoft, que chaque usage renouvelle). Un secret qui n'est plus `ancien` (la personne vient d'en poser un autre) reste.
-    pub fn renouveler(&self, service: &str, ancien: &Secret, nouveau: &Secret) -> R<()> {
+    /// REMPLACE LE SECRET `ancien` DU SERVICE PAR `nouveau`, son compte garde, quand il est pose depuis `age` au moins (le
+    /// jeton d'une boite chez Microsoft). Un secret qui n'est plus `ancien` (la personne vient d'en poser un autre) reste.
+    pub fn renouveler(&self, service: &str, ancien: &Secret, nouveau: &Secret, age: std::time::Duration) -> R<()> {
         service_connu(service)?;
-        let (maitresse, contenu) = self.ouvrir_ou_lever(None)?;
+        if !self.fiches()?.get(service).and_then(|f| self.maintenant.depuis(f.pose_le)).is_some_and(|d| d >= age) {
+            return Ok(());
+        }
+        let (maitresse, mut contenu) = self.ouvrir_ou_lever(None)?;
         let mut secrets = self.secrets(&contenu, &maitresse)?;
         if secrets.get(service).map(String::as_str) != Some(ancien.devoiler()) {
             return Ok(());
         }
         secrets.insert(service.into(), nouveau.devoiler().into());
+        if let Some(f) = contenu.fiches.get_mut(service) {
+            f.pose_le = self.pose_le();
+        }
         self.enregistrer(contenu, &maitresse, &secrets).map(|_| ())
     }
 

@@ -349,6 +349,8 @@ lisent au-dessus du type, dans le code.
 | ce que Google dit de son erreur par sa raison, lue à la porte | `RaisonDeGoogle` | `envois/src/drive.rs` |
 | sorte d'un refus de la boîte courriel | `SorteDeRefusDeLaBoite` | `envois/src/courriel.rs` |
 | comment le logiciel s'identifie à la boîte courriel : son mot de passe, ou un jeton de Microsoft | `Identification` | `envois/src/courriel.rs` |
+| ce qui ouvre la boîte courriel, tel que son client le reçoit | `CleDeLaBoite` | `envois/src/courriel.rs` |
+| ce que le coffre garde pour la boîte courriel : un mot de passe, ou l'accord donné chez Microsoft | `SecretDeLaBoite` | `compagnie/src/boite.rs` |
 | ce qu'un tiers (Google, Microsoft) demande pour autoriser le logiciel par le navigateur | `DemandeDAutorisation` | `envois/src/autorisation.rs` |
 | le code que l'accord de la personne donne, à échanger contre un jeton | `CodeRecu` | `envois/src/autorisation.rs` |
 | l'application déclarée chez Microsoft, telle qu'on l'appelle | `microsoft::Application` | `envois/src/microsoft.rs` |

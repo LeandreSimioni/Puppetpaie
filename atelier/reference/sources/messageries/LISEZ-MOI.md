@@ -92,7 +92,7 @@ markdown -t plain --wrap=none`. Les originaux, d'entreprises privées, vont au d
   et Yahoo Mail disant chacune qu'un logiciel de messagerie s'y connecte par un mot de passe d'application.
 
 - `envois::microsoft`, `envois::courriel` (`xoauth2`, `microsoft_refuse`, `microsoft_refuse_l_envoi`) et `compagnie::boite`
-  (`identification`) : la boîte chez Microsoft, son accord, son jeton et ses refus.
+  (`SecretDeLaBoite`, `jeton_d_acces`) : la boîte chez Microsoft, son accord, son jeton et ses refus.
 
 ## Empreintes
 

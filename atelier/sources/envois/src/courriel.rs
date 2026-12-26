@@ -97,6 +97,13 @@ pub enum Identification {
     Jeton(socle::secret::Secret),
 }
 
+/// CE QUI OUVRE LA BOITE, tel que le client le recoit : son mot de passe, ou, chez Microsoft, de quoi demander un jeton
+/// d'acces (`compagnie::boite`), au moment d'ouvrir la boite et pas avant : c'est un appel au reseau.
+pub enum CleDeLaBoite {
+    MotDePasse(socle::secret::Secret),
+    Microsoft(Box<dyn Fn() -> Result<socle::secret::Secret, RefusDeLaBoite> + Send>),
+}
+
 /// L'adresse et le jeton d'acces, tels que l'IMAP et le SMTP de Microsoft les prennent : « base64("user=" + userName +
 /// "^Aauth=Bearer " + accessToken + "^A^A") », ^A valant l'octet 1
 /// (`atelier/reference/sources/messageries/microsoft-imap-smtp-oauth2-20261226.txt`, « SASL XOAUTH2 »).
@@ -206,7 +213,7 @@ pub(crate) fn autorisation_perdue(detail: impl std::fmt::Display) -> RefusDeLaBo
 fn microsoft_refuse(detail: impl std::fmt::Display) -> RefusDeLaBoite {
     RefusDeLaBoite {
         echec: dite(
-            concat!("Microsoft n'ouvre pas cette boîte au logiciel. Dans Outlook.com, activer IMAP : Paramètres › Courrier › Transfert et IMAP. Puis la reconnecter dans ", droit::page!(MotsDePasse), ", en choisissant chez Microsoft le compte de cette adresse."),
+            concat!("Microsoft n'ouvre pas cette boîte au logiciel. Dans Outlook.com, activer IMAP : Paramètres › Courrier › Transfert et IMAP. Puis la reconnecter dans ", droit::page!(MotsDePasse), ", en choisissant chez Microsoft le compte de cette adresse. Si c'est déjà fait, réessayer plus tard."),
             detail,
         ),
         sorte: SorteDeRefusDeLaBoite::IdentificationRefusee,
@@ -395,7 +402,13 @@ impl<F: Read + Write> Imap<F> {
         let mut imap = Imap { flux, tampon: Vec::new(), numero: 0 };
         let accueil = imap.lire_unite()?;
         match Response::parse(&accueil) {
-            Ok((_, Response::Data { status: Status::Bye, .. })) => return Err(refus_a_l_identification(String::from_utf8_lossy(&accueil).trim())),
+            Ok((_, Response::Data { status: Status::Bye, .. })) => {
+                let texte = String::from_utf8_lossy(&accueil);
+                return Err(match identification {
+                    Identification::MotDePasse(_) => refus_a_l_identification(texte.trim()),
+                    Identification::Jeton(_) => microsoft_refuse(texte.trim()),
+                });
+            }
             Ok(_) => {}
             Err(e) => return Err(illisible(format!("L'accueil du serveur ne se lit pas : {}", e)).into()),
         }
@@ -911,22 +924,39 @@ fn adresse_d_enveloppe(adresse: &str) -> Result<(), &'static str> {
 pub struct Client {
     racine: PathBuf,
     compte: String,
-    identification: Identification,
+    cle: CleDeLaBoite,
+    /// Le jeton d'acces deja obtenu : il vaut pour tout le geste.
+    jeton: Option<socle::secret::Secret>,
     pub serveurs: Serveurs,
     imap: Option<Imap<Box<dyn Flux>>>,
 }
 
 impl Client {
-    /// `compte` : l'adresse de la boite ; `identification` : ce que l'appelant a lu au coffre, ou en a tire ; `serveurs` :
-    /// ceux que la compagnie a dits.
-    pub fn nouveau(racine: &Path, compte: &str, identification: Identification, serveurs: Serveurs) -> Client {
-        Client { racine: racine.to_path_buf(), compte: compte.trim().to_lowercase(), identification, serveurs, imap: None }
+    /// `compte` : l'adresse de la boite ; `cle` : ce que l'appelant a lu au coffre ; `serveurs` : ceux que la
+    /// compagnie a dits. Aucun appel reseau.
+    pub fn nouveau(racine: &Path, compte: &str, cle: CleDeLaBoite, serveurs: Serveurs) -> Client {
+        Client { racine: racine.to_path_buf(), compte: compte.trim().to_lowercase(), cle, jeton: None, serveurs, imap: None }
+    }
+
+    /// De quoi s'identifier maintenant : le mot de passe, ou le jeton d'acces, demande a la premiere ouverture.
+    fn identification(&mut self) -> Result<Identification, RefusDeLaBoite> {
+        let demander = match &self.cle {
+            CleDeLaBoite::MotDePasse(m) => return Ok(Identification::MotDePasse(m.clone())),
+            CleDeLaBoite::Microsoft(demander) => demander,
+        };
+        let jeton = match self.jeton.take() {
+            Some(j) => j,
+            None => demander()?,
+        };
+        self.jeton = Some(jeton.clone());
+        Ok(Identification::Jeton(jeton))
     }
 
     fn boite(&mut self) -> Result<&mut Imap<Box<dyn Flux>>, RefusDeLaBoite> {
         if self.imap.is_none() {
+            let identification = self.identification()?;
             let flux = ouvrir_tls(&self.serveurs.imap, self.serveurs.port_imap)?;
-            self.imap = Some(Imap::ouvrir(flux, &self.compte, &self.identification, DOSSIER_RECEPTION)?);
+            self.imap = Some(Imap::ouvrir(flux, &self.compte, &identification, DOSSIER_RECEPTION)?);
         }
         Ok(self.imap.as_mut().expect("boîte ouverte"))
     }
@@ -1040,7 +1070,8 @@ impl Courriel for Client {
         // En essai, le garde-fou reseau : aucun serveur d'envoi reel.
         disque::garde_reseau::directe(&hote).map_err(|e| e.reformuler(|m| format!("Serveur injoignable : {}", m)).reclasser(Classe::Courriel))?;
         // Le reseau, hors de la marche (`socle::marche`).
-        socle::marche::dehors(|| session_smtp(&hote, port, &self.compte, &self.identification, &destinataires, &donnees_du_fil(&brut))).map_err(|a| envoi_refuse(&a, &self.identification))?;
+        let identification = socle::marche::dehors(|| self.identification()).map_err(|r| r.echec.reformuler(|m| format!("{} Le message n'est pas parti.", m)))?;
+        socle::marche::dehors(|| session_smtp(&hote, port, &self.compte, &identification, &destinataires, &donnees_du_fil(&brut))).map_err(|a| envoi_refuse(&a, &identification))?;
         Ok(ident)
     }
 
