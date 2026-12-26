@@ -12,22 +12,16 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 
-use crate::catalogue::{Acte, Affiche, Forme, Fiche, Refus, OPERATION};
+use crate::catalogue::{Acte, Affiche, Forme, Fiche};
 use crate::catalogue::Route;
-use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
-use crate::etapes::Moteur;
-use compagnie::etat_dsn::Etat;
+use crate::enveloppe::{en_json, Charge, Dite, Porte, Rendu};
 use declarations::champs;
-use declarations::echeance_dsn::FenetreDeDepot;
-use socle::ecran::{couleur_de_l_etat, EtatDEcran};
 use droit::fiche::{CaseDeFiche, CaseEntreprise, CaseEtablissement, CaseSalarie, CaseSpectacle, FicheSaisie as _, MotEcrit, NomDeCase, NomDeFiche, ValeurDeCase};
 use droit::autre_revenu_brut::AutreElementDeRevenuBrut;
 use droit::catalogue::Rubrique;
 use droit::contexte::{Contexte, IdSalarie};
-use droit::natures::{self, MotifDeRupture};
 use engagement::{self};
 use socle::echec::{erreur, Classe, R};
-use socle::fichiers::NomDeFichier;
 use socle::mois::Mois;
 use crate::catalogue::{Ecran, Place};
 use crate::fiches::{anomalies_enregistrees, avec_les_illisibles, comblee, SorteDeFiche};
@@ -38,80 +32,98 @@ pub(crate) mod liste_des_fiches;
 /// Ou ces routes se voient a l'ecran (une place par module).
 const ECRAN: Ecran = Ecran::Lecture;
 
-/// CE QUE LA CARTE D'UN ENGAGEMENT DIT DE SES CASES (`aides` de la route `etat`) : l'aide de chaque case, qu'elle montre
-/// au survol ou sous la case ; la page n'en ecrit aucune ; et les phrases que des routes rendent par leur cle (`aide`).
-/// Les articles cites sont ceux du code du travail, sauf mention.
-const AIDES: &[(&str, &str)] = &[
-    ("heures_par_mois", "La durée du travail du contrat, en heures par mois (S21.G00.40.013)."),
-    ("net", "Ce que le salarié touche sur son compte."),
-    ("cout", "Le brut et les cotisations patronales : ce que l'employeur sort."),
-    ("viser", "Écrire dans une case : les taux se recalculent pour y tomber."),
-    ("metier", "Le métier de ce contrat ; une carte neuve prend celui du dernier contrat du salarié."),
-    ("niveau", "Le niveau de ce métier dans la grille de la convention : la DSN en déclare le cadre et le classement ; la prime d'ancienneté et le minimum de l'aide en dépendent."),
-    ("recours", "Pourquoi ce CDD est conclu : la DSN le déclare (motif de recours)."),
-    ("annee_d_apprentissage", "L'année de sa formation au premier jour du contrat ; elle avance seule chaque année. Pour une licence professionnelle préparée en un an, la 2e (D. 6222-32)."),
-    ("fin_d_apprentissage", "Pour un CDI qui commence par un apprentissage (L. 6222-7) : son dernier jour. Jusque-là il est payé en apprenti, ensuite comme tout CDI. Le contrat est le Cerfa FA13, à envoyer à votre Opco."),
-    ("fin_de_professionnalisation", "Pour un CDI qui commence par une professionnalisation (L. 6325-11) : son dernier jour. Le contrat est un Cerfa, à envoyer à votre Opco."),
-    ("gratification_horaire", "Obligatoire au-delà de deux mois de stage (L. 124-6 du code de l'éducation), et alors au moins 15 % du plafond horaire de la Sécurité sociale. Jusque-là elle ne cotise pas ; ce qui dépasse cotise."),
-    ("heures_de_presence", "Les heures où le stagiaire a été présent ce mois. Vide : ses jours travaillés, 7 heures par jour."),
-    ("bac_pro", "Son salaire minimum en dépend jusqu'à 26 ans (D. 6325-15) : 55 % du Smic avant 21 ans, 70 % ensuite ; 65 % et 80 % s'il a un bac pro, ou plus."),
-    ("diplome_prepare", "Le niveau du diplôme qu'il prépare : la DSN le déclare. Le contrat lui-même est le Cerfa FA13, à remplir et à envoyer à votre Opco."),
-    ("periode_essai_jours", "La durée de la période d'essai que le contrat prévoit ; vide : aucune."),
-    ("personne_remplacee", "Le contrat d'un remplacement nomme la personne remplacée et sa qualification (L. 1242-12, 1°)."),
-    ("repartition_horaire", "À temps partiel, le contrat dit la répartition des heures entre les jours de la semaine ou les semaines du mois (L. 3123-6) : par exemple, lundi, mardi et jeudi, de 9 h à 17 h."),
-    ("clauses_particulieres", "Les clauses propres à ce contrat : le paragraphe « Clauses particulières » du modèle les imprime ; vide : il se tait."),
-    ("modele_contrat", concat!("Le modèle que suit le contrat de cet engagement ; vide : le modèle par défaut de sa nature (", droit::page!(ModelesContrat), ").")),
-    ("engagement_licenciement", "La convocation à l'entretien préalable (L1232-2 ; L1332-2 pour une faute)."),
-    ("signature_convention", "La date de signature de la convention de rupture (L1237-13)."),
-    ("dernier_paye", "Le dernier jour payé au salaire habituel : la fin du contrat, sauf préavis non effectué."),
-    ("en_droit_a_la_retraite", "CGI, art. 80 duodecies, 6° : l'indemnité n'est imposable que si le salarié est en droit de bénéficier d'une pension de retraite d'un régime obligatoire."),
-    ("preavis_non_effectue", "L1234-5 : le préavis dont l'employeur dispense le salarié est payé en indemnité compensatrice."),
-    ("preavis_mois", "La durée du préavis, en mois ; vide : celle de la loi et de la convention."),
-    ("salaire_reconstitue", "L1226-16 : le salaire mensuel qu'il aurait reçu s'il avait continué à travailler à son poste, primes comprises. Vide, c'est le salaire du contrat : ajoutez-y ses primes."),
-    ("conge_parental_partiel", "Le premier jour du congé parental à temps partiel en cours au licenciement, pour un salarié engagé à temps plein : l'indemnité se calcule sur son salaire à temps complet (CJUE, 8 mai 2019, C-486/18)."),
-    ("precarite_due", "L1243-10 : deux cas ne se lisent pas dans le contrat, l'étudiant pendant ses vacances et le salarié qui refuse un CDI ; dire lequel."),
-    ("date_paiement", "Le jour du virement de ce contrat, s'il diffère de celui de la configuration."),
-    ("lieu", "Le lieu que le contrat imprime quand une ligne de paie n'en dit pas."),
-    ("jours", "Les jours travaillés que la DSN déclare : ceux que les jours cochés disent, pour un CDDU."),
-    ("quotite_reference", "La durée de référence de l'entreprise pour ce contrat (S21.G00.40.012)."),
-    ("indemnite_licenciement", "Le montant retenu, entre l'indemnité légale et la conventionnelle."),
-    ("faute_grave", "Une fin de période d'essai pour faute grave : pas d'indemnité du délai de prévenance (L1221-25)."),
-    ("bornes_au_mois", "Un contrat payé au mois n'a pas de jour coché : ses bornes se disent ici. La date de fin d'un CDD est celle qui déclenche le signalement de fin de contrat (nature 07) : son délai et sa date butoir se lisent sous « Fin de contrat »."),
-    ("bornes_au_calendrier", "Le contrat va du premier au dernier jour coché, planning compris, quand on a coché des jours dans les mois suivants depuis le calendrier d'une ligne. Ses cachets suivants se paient dans le mois suivant (le mois venu, le contrat y est repris, ses jours cochés) ; la DPAE et le contrat imprimé ne partent qu'avec ce mois-ci, le certificat Congés Spectacles à la fin du contrat."),
-    ("numero", "Le numéro sous lequel votre ancien logiciel a déjà déclaré ce contrat en DSN ; vide : le logiciel en donne un."),
-    ("debut_au_mois", "Sa date de début, celle du contrat signé."),
-    ("bornes_jouees", "Du premier au dernier jour joué."),
-    ("plusieurs_mois", "Les cachets des mois suivants se paieront dans le fichier de leur mois (« reprendre un contrat en cours » les retrouvera cochés) ; ce mois-ci partent le contrat et la DPAE pour le contrat entier."),
-    ("a_dire_avant_signaler", "À dire dans sa carte, sous « Contrat », avant de signaler :"),
-    ("jours_deja_indemnises", "Les jours d'arrêt déjà indemnisés dans les douze mois : ils réduisent la durée du maintien."),
-    ("indemnites_journalieres", "Le montant d'un jour, tel que l'écrit le relevé de la CPAM ou son bordereau de paiement : brut, avant CSG et CRDS, puis net. Le maintien de salaire s'en déduit."),
-    ("signalement_dsn", "Le logiciel écrit le fichier du signalement ; le dépôt, sur net-entreprises, est l'étape suivante. La DSN du mois le répétera : l'une ne remplace pas l'autre."),
-    ("deja_signale", "Un nouveau signalement ne remplace rien : pour corriger ce qui est parti, un annule-et-remplace vise l'identifiant rendu par le point de dépôt (sur le certificat de conformité)."),
-    ("signalement_fin", "Il va à France Travail, qui en tire l'attestation employeur : c'est elle qui ouvre les droits du salarié. La DSN du mois ne le remplace pas."),
-    ("identifiant_remplace", "JJMMAAAA suivi du rang de l'envoi, lu sur son certificat de conformité ; vide pour un signalement normal."),
-    ("reference_faite", "L'accusé de réception, le numéro du recommandé, s'il y en a un."),
-    ("hors_dsn", "Elle ne part pas avec la DSN."),
-    ("prolongation", "La nouvelle fin prescrite, celle de l'avis de prolongation."),
-    ("cloture", "Les saisies et les sorties de l'année ne se modifieront plus (rouvrir reste possible, depuis l'Historique). Tout ce qu'il faut garder (saisies, bulletins, contrats signés, DPAE, DSN, certificats, retours des organismes, journal des dépôts, fiches, export compta) est réuni dans l'archive de l'exercice."),
-    ("cloture_refus", "La clôture vient après la dernière DSN de l'année : elle est refusée si un mois avec des paies n'a pas de DSN acceptée au journal."),
-    ("cloture_forcer", "Si une DSN manque au journal (déposée ailleurs, par exemple), cochez « Clore malgré tout »."),
-    ("importes", "Engagements de l'ancien logiciel : rien ne se calcule ici."),
-    ("apercu_vide", "Ajouter un engagement, une ligne de paie et ses jours joués."),
-    ("apercu_vide_permanents", "Ajouter un engagement, une ligne de paie et ses jours joués, ou, pour un permanent, son salaire mensuel."),
-    ("net_attend", "Le net s'affiche dès que l'engagement est complet."),
-    ("qui_d_abord", "Choisir d'abord qui est payé."),
-    ("lieu_jours", "Le lieu et les jours se posent sur chaque ligne de paie."),
-    ("piece_absente", "N'est plus dans le dossier du mois."),
-    ("dpae_cochees", "Cochées d'avance : les embauches dont la DPAE peut partir (huit jours avant, au plus tôt), ou a été refusée. Une DPAE déjà passée ne se redéclare pas : l'Urssaf recevrait deux déclarations pour un seul contrat."),
-    ("dpae_heure", "Heure d'embauche déclarée : 08h00. Toutes les embauches cochées partent ensemble, dans un seul dépôt. D'abord le test, qui ne déclare rien ; puis, une fois le test revenu conforme, l'envoi réel."),
-    ("import_natures", "Un bulletin de paie ne dit pas si le contrat est un CDI ou un CDD ; la DSN déposée du même mois pourrait le dire. Sinon, dites-le pour chacun : la DSN et les documents de fin de contrat en dépendent."),
-    ("import_numero", "Le numéro du contrat : la rubrique S21.G00.40.009 de sa dernière DSN."),
-    ("import_quotite", "La durée du travail, en heures par mois : la rubrique S21.G00.40.013 de la DSN."),
-    ("import_ecarts", "Ce qui diffère entre la DSN et le bulletin d'un même mois."),
-    ("import_copies", "Les fichiers lus sont copiés dans l'historique de la compagnie ; gardez-les aussi dans le dossier d'import : une version suivante du logiciel pourra en lire davantage."),
-    ("import_rien", "Rien à reprendre : tout est déjà là."),
-    ("import_avant_clic", "Rien n'est écrit avant ce clic."),
-];
+/// L'AIDE DE CHAQUE CASE DE LA CARTE D'UN ENGAGEMENT (`aide_de_la_case`), qu'elle dit avec elle, en une phrase courte ; ce qu'il y a de plus
+/// a savoir est dans son « i » (`LES_I`). La page n'en ecrit aucune. Une aide est celle d'un champ de la carte, et de rien d'autre. Les articles cites
+/// sont ceux du code du travail, sauf mention.
+const AIDES: &[(engagement::saisie::Champ, &str)] = {
+    use engagement::saisie::Champ;
+    &[
+        (Champ::Metier, "Le métier de ce contrat ; une carte neuve prend celui du dernier contrat du salarié."),
+        (Champ::Niveau, "Le niveau de ce métier dans la grille de la convention : il fixe son salaire minimum."),
+        (Champ::AnneeDApprentissage, "L'année de sa formation au premier jour du contrat ; elle avance seule chaque année."),
+        (Champ::FinDApprentissage, "Pour un CDI qui commence par un apprentissage : le dernier jour de l'apprentissage."),
+        (Champ::FinDeProfessionnalisation, "Pour un CDI qui commence par une professionnalisation : le dernier jour de celle-ci."),
+        (Champ::GratificationHoraire, "Obligatoire au-delà de deux mois de stage, et alors au moins 15 % du plafond horaire de la Sécurité sociale."),
+        (Champ::HeuresDePresence, "Les heures où le stagiaire a été présent ce mois. Vide : ses jours travaillés, 7 heures par jour."),
+        (Champ::BacPro, "Son salaire minimum en dépend jusqu'à 26 ans."),
+        (Champ::DiplomePrepare, "Le niveau du diplôme qu'il prépare : la DSN le déclare."),
+        (Champ::PeriodeEssaiJours, "La durée de la période d'essai que le contrat prévoit ; vide : aucune."),
+        (Champ::PersonneRemplacee, "Le contrat d'un remplacement nomme la personne remplacée et sa qualification (L. 1242-12, 1°)."),
+        (Champ::RepartitionHoraire, "À temps partiel, les jours et les heures : par exemple, lundi, mardi et jeudi, de 9 h à 17 h."),
+        (Champ::ClausesParticulieres, "Les clauses propres à ce contrat, qui s'impriment sous ce titre ; vide : rien ne s'imprime."),
+        (Champ::ModeleContrat, "Le modèle que suit le contrat ; vide : le modèle par défaut de sa nature."),
+        (Champ::EngagementLicenciement, "La convocation à l'entretien préalable (L1232-2 ; L1332-2 pour une faute)."),
+        (Champ::SignatureConvention, "La date de signature de la convention de rupture (L1237-13)."),
+        (Champ::DernierJourPaye, "Le dernier jour payé au salaire habituel : la fin du contrat, sauf préavis non effectué."),
+        (Champ::EnDroitALaRetraite, "À cocher s'il peut déjà toucher une retraite d'un régime obligatoire : l'indemnité est alors imposable."),
+        (Champ::PreavisNonEffectue, "L1234-5 : le préavis dont l'employeur dispense le salarié est payé en indemnité compensatrice."),
+        (Champ::PreavisMois, "La durée du préavis, en mois ; vide : celle de la loi et de la convention."),
+        (Champ::SalaireReconstitue, "Le salaire mensuel qu'il aurait reçu à son poste, primes comprises. Vide : celui du contrat."),
+        (Champ::CongeParentalPartiel, "Le premier jour de son congé parental à temps partiel, s'il est en cours et qu'il a été engagé à temps plein."),
+        (Champ::CongesPris, "Du premier au dernier jour, dans ce mois. La suite se saisit sur le mois suivant."),
+        (Champ::PrecariteDue, "Deux cas à dire : l'étudiant pendant ses vacances, et le salarié qui refuse un CDI."),
+        (Champ::DatePaiement, "Le jour du virement de ce contrat, s'il diffère de celui de la configuration."),
+        (Champ::Lieu, "Le lieu que le contrat imprime quand une ligne de paie n'en dit pas."),
+        (Champ::Jours, "Les jours travaillés que la DSN déclare : ceux que les jours cochés disent, pour un CDDU."),
+        (Champ::QuotiteReference, "La durée de référence de l'entreprise pour ce contrat (S21.G00.40.012)."),
+        (Champ::IndemniteLicenciement, "Le montant versé ; vide : ce que la loi ou la convention donne. Au-delà, le bulletin sépare ce qui est dû de ce qui est en plus."),
+        (Champ::FauteGrave, "Une fin de période d'essai pour faute grave : pas d'indemnité du délai de prévenance (L1221-25)."),
+        (Champ::Numero, "Le numéro sous lequel votre ancien logiciel a déjà déclaré ce contrat en DSN ; vide : le logiciel en donne un."),
+    ]
+};
+
+/// LE « i » DES CASES DE LA CARTE QUI EN ONT UN : ce qu'il y a de plus a savoir que leur aide, lu a la demande
+/// (`explication`).
+const LES_I: &[(engagement::saisie::Champ, &str)] = {
+    use engagement::saisie::Champ;
+    &[
+        (Champ::GratificationHoraire, "Obligatoire au-delà de deux mois de stage (L. 124-6 du code de l'éducation), et alors au moins 15 % du plafond horaire de la Sécurité sociale. Jusque-là elle ne cotise pas ; ce qui dépasse cotise."),
+        (Champ::Niveau, "Le niveau de ce métier dans la grille de la convention : la DSN en déclare le cadre et le classement ; la prime d'ancienneté et le minimum de l'aide en dépendent."),
+        (Champ::AnneeDApprentissage, "L'année de sa formation au premier jour du contrat ; elle avance seule chaque année. Pour une licence professionnelle préparée en un an, la 2e (D. 6222-32)."),
+        (Champ::FinDApprentissage, "Pour un CDI qui commence par un apprentissage (L. 6222-7) : son dernier jour. Jusque-là il est payé en apprenti, ensuite comme tout CDI. Le contrat est le Cerfa FA13, à envoyer à votre Opco."),
+        (Champ::FinDeProfessionnalisation, "Pour un CDI qui commence par une professionnalisation (L. 6325-11) : son dernier jour. Le contrat est un Cerfa, à envoyer à votre Opco."),
+        (Champ::BacPro, "Son salaire minimum en dépend jusqu'à 26 ans (D. 6325-15) : 55 % du Smic avant 21 ans, 70 % ensuite ; 65 % et 80 % s'il a un bac pro, ou plus."),
+        (Champ::DiplomePrepare, "Le niveau du diplôme qu'il prépare : la DSN le déclare. Le contrat lui-même est le Cerfa FA13, à remplir et à envoyer à votre Opco."),
+        (Champ::RepartitionHoraire, "À temps partiel, le contrat dit la répartition des heures entre les jours de la semaine ou les semaines du mois (L. 3123-6) : par exemple, lundi, mardi et jeudi, de 9 h à 17 h."),
+        (Champ::EnDroitALaRetraite, "CGI, art. 80 duodecies, 6° : l'indemnité n'est imposable que si le salarié est en droit de bénéficier d'une pension de retraite d'un régime obligatoire."),
+        (Champ::SalaireReconstitue, "L1226-16 : le salaire mensuel qu'il aurait reçu s'il avait continué à travailler à son poste, primes comprises. Vide, c'est le salaire du contrat : ajoutez-y ses primes."),
+        (Champ::CongeParentalPartiel, "Le premier jour du congé parental à temps partiel en cours au licenciement, pour un salarié engagé à temps plein : l'indemnité se calcule sur son salaire à temps complet (CJUE, 8 mai 2019, C-486/18)."),
+        (Champ::PrecariteDue, "L1243-10 : deux cas ne se lisent pas dans le contrat, l'étudiant pendant ses vacances et le salarié qui refuse un CDI ; dire lequel."),
+    ]
+};
+
+/// Le « i » de la case `c` de la carte d'un engagement (`LES_I`) ; aucun : son aide dit tout.
+pub(crate) fn i_de_la_case(c: engagement::saisie::Champ) -> Option<&'static str> {
+    LES_I.iter().find(|(x, _)| *x == c).map(|(_, i)| *i)
+}
+
+/// L'aide de la case `c` de la carte d'un engagement (`AIDES`) ; vide : elle n'en a pas.
+pub(crate) fn aide_de_la_case(c: engagement::saisie::Champ) -> String {
+    AIDES.iter().filter(|(x, _)| *x == c).map(|(_, a)| *a).collect()
+}
+
+/// LES PHRASES QUE PLUSIEURS ROUTES RENDENT avec un geste ou un encart, chacune une fois ; celle que rien ne rend ne
+/// compile pas.
+pub(crate) mod phrases {
+    pub(crate) const PLUSIEURS_MOIS: &str = "Les cachets des mois suivants se paieront dans le fichier de leur mois (« reprendre un contrat en cours » les retrouvera cochés) ; ce mois-ci partent le contrat et la DPAE pour le contrat entier.";
+    pub(crate) const A_DIRE_AVANT_SIGNALER: &str = "À dire dans sa carte, sous « Contrat », avant de signaler :";
+    pub(crate) const SIGNALEMENT_DSN: &str = "Le logiciel écrit le fichier du signalement ; le dépôt, sur net-entreprises, est l'étape suivante. La DSN du mois le répétera : l'une ne remplace pas l'autre.";
+    pub(crate) const DEJA_SIGNALE: &str = "Pour le corriger, donner ici l'identifiant écrit sur son certificat de conformité.";
+    pub(crate) const SIGNALEMENT_FIN: &str = "Il va à France Travail, qui en tire l'attestation employeur : c'est elle qui ouvre les droits du salarié. La DSN du mois ne le remplace pas.";
+    pub(crate) const HORS_DSN: &str = "Elle ne part pas avec la DSN.";
+    pub(crate) const CLOTURE: &str = "Les saisies et les sorties de l'année ne se modifieront plus (rouvrir reste possible, depuis l'Historique). Tout ce qu'il faut garder (saisies, bulletins, contrats signés, DPAE, DSN, certificats, retours des organismes, journal des dépôts, fiches, export compta) est réuni dans l'archive de l'exercice.";
+    pub(crate) const CLOTURE_REFUS: &str = "La clôture vient après la dernière DSN de l'année : elle est refusée si un mois avec des paies n'a pas de DSN acceptée au journal.";
+    pub(crate) const CLOTURE_FORCER: &str = "Si une DSN manque au journal (déposée ailleurs, par exemple), cochez « Clore malgré tout ».";
+    pub(crate) const IMPORTES: &str = "Engagements de l'ancien logiciel : rien ne se calcule ici.";
+    pub(crate) const APERCU_VIDE: &str = "Ajouter un engagement, une ligne de paie et ses jours joués.";
+    pub(crate) const APERCU_VIDE_PERMANENTS: &str = "Ajouter un engagement, une ligne de paie et ses jours joués, ou, pour un permanent, son salaire mensuel.";
+    pub(crate) const PIECE_ABSENTE: &str = "N'est plus dans le dossier du mois.";
+    pub(crate) const IMPORT_NATURES: &str = "Un bulletin de paie ne dit pas si le contrat est un CDI ou un CDD ; la DSN déposée du même mois pourrait le dire. Sinon, dites-le pour chacun : la DSN et les documents de fin de contrat en dépendent.";
+    pub(crate) const IMPORT_NUMERO: &str = "Le numéro du contrat : la rubrique S21.G00.40.009 de sa dernière DSN.";
+    pub(crate) const IMPORT_QUOTITE: &str = "La durée du travail, en heures par mois : la rubrique S21.G00.40.013 de la DSN.";
+    pub(crate) const IMPORT_RIEN: &str = "Rien de neuf à importer";
+    pub(crate) const IMPORT_COPIES: &str = "Les fichiers lus sont copiés dans l'historique de la compagnie ; gardez-les aussi dans le dossier d'import : une version suivante du logiciel pourra en lire davantage.";
+}
 
 /// LES MOTS COMMUNS DE LA PAGE (ses boutons, ses tiroirs, ses boites : « Annuler », « Avancé », « Compris ») : la fenetre les
 /// pose dans chaque page avec sa cale (`moteur::interface`, `MOTS`), l'accueil compris, avant qu'aucune compagnie ne
@@ -126,8 +138,10 @@ const MOTS_DE_LA_PAGE: &[(&str, &str)] = &[
     ("non_enregistres_titre", "Changements non enregistrés"),
     ("garder_changements", "Enregistrer les changements"),
     ("jeter_changements", "Annuler les changements"),
-    ("taille_du_texte", "Taille du texte"),
     ("taille_dit", "Taille de tout l'écran, sur ce poste"),
+    ("menu_replier", "Réduire le menu"),
+    ("menu_rouvrir", "Rouvrir le menu"),
+    ("deplacer", "Glisser pour déplacer"),
     ("rester", "Rester"),
     ("revenir_a", "Revenir à"),
     ("revenir", "Revenir"),
@@ -140,8 +154,9 @@ const MOTS_DE_LA_PAGE: &[(&str, &str)] = &[
     ("fiche_annuler", "Annuler"),
     ("compris", "Compris"),
     ("avance", "Avancé"),
+    ("imprevu", "Imprévu…"),
     ("a_remplir", "À remplir."),
-    ("choisir", "Choisir…"),
+    ("choisir", crate::fiches::A_CHOISIR),
     ("non_enregistre", "Non enregistré :"),
     ("en_savoir_plus", "en savoir plus"),
     ("voir_la_suite", "Voir la suite"),
@@ -160,9 +175,10 @@ const MOTS_DE_LA_PAGE: &[(&str, &str)] = &[
     ("courriel_piece", "Pièce jointe"),
     ("courriel_ouvrir_piece", "L'ouvrir ici"),
     ("courriel_corps", "Le courriel"),
-    ("courriel_revenir", "← revenir au courriel"),
+    ("courriel_revenir", "Revenir au courriel"),
     ("ouvrir_le_pdf", "ouvrir le PDF"),
     ("pdf_pas_affiche", "Ce PDF ne s'affiche pas : il est peut-être abîmé, ou protégé par un mot de passe."),
+    ("impression_ratee", "L'impression ne s'est pas ouverte : voici le PDF, imprimez-le de là."),
     ("etape_suivante", "Étape suivante"),
     ("fiche_enregistrer", "Enregistrer"),
     ("fiche_modifiee", "modifications non enregistrées"),
@@ -193,30 +209,27 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire ce que la page montre en s'ouvrant : le bandeau, l'auteur.",
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "bandeau (compagnie : son nom, ou null tant que sa fiche ne le dit pas ; rien d'autre : une erreur ou une valeur à saisir de nouveau se dit sur sa case et dans la pastille de sa fiche), auteur (phrase, nom, adresse) ; ce qui dessine une carte ouverte se lit quand elle s'ouvre (trousse-des-cartes)",
-        refus: &[OPERATION],
+        rend: "bandeau (le nom de la compagnie, ou null), auteur",
         acte: Acte::Lit,
         phrase: 0,
         ecran: ECRAN,
     },
     Fiche {
         route: Route::Historique,
-        geste: "Dire les mois de la compagnie, chacun son bilan.",
+        geste: "Dire les mois de la compagnie.",
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "historique (les mois, chacun son titre, sa pastille, ses phrases, saisi_dit, son dépôt (depose_le, depose_dit), ses documents (documents_dit, sortes, fichiers), son exercice clos (clos, clos_dit), son échéance (echeance, echeance_depot), s'il se corrige (corrigeable) et, tant qu'il n'est pas fini, le geste qui l'ouvre : reprendre, comme une action des étapes ; tant qu'une valeur d'une fiche attend d'être saisie de nouveau, ce qui est écrit se lit, et ce qui se calcule (l'échéance, corrigeable, reprendre) cède la place à attend, la phrase qui dit ce qu'il attend, et à redire, le geste qui ouvre la demande : dit, route valeurs-illisibles, charge), phrase (aucun mois, quand il n'y en a pas)",
-        refus: &[OPERATION],
+        rend: "historique (les mois saisis, produits ou repris, du plus récent au plus ancien, chacun : mois, saisi_dit)",
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Lecture,
     },
     Fiche {
         route: Route::Configuration,
-        geste: "Dire la compagnie, le compte de ses fiches et leurs erreurs.",
+        geste: "Lire tout ce que la compagnie a écrit, et la nommer.",
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "phrase (la compagnie, le compte de ses fiches, ses erreurs), bandeau (comme la route etat le rend : compagnie) ; elle lit tout ce que la compagnie a écrit : la mise à jour la demande au programme neuf",
-        refus: &[OPERATION],
+        rend: "bandeau (comme la route etat le rend : compagnie) ; elle lit tout ce que la compagnie a écrit : la mise à jour la demande au programme neuf",
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::SansEcran,
@@ -226,8 +239,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire la version du logiciel.",
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "la version installée et ce que la mise à jour en sait, phrase",
-        refus: &[OPERATION],
+        rend: "la version installée et ce que la mise à jour en sait",
         acte: Acte::Lit,
         phrase: 0,
         // Aucun bouton : ce que le pied montre de la mise a jour, a l'accueil comme ici, est la route `maj-recherche`.
@@ -239,7 +251,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &crate::simulation_courriels::ChargeCourrielsFictifs::CHARGE,
         exemple: r#"{"apres":"20261201"}"#,
         rend: "les courriels joués (à qui, quoi, quand)",
-        refus: &[Refus { classe: Classe::Refuse, corriger: "rien : seulement dans une compagnie fictive" }],
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::PieceAvancee(Place::Bandeau),
@@ -261,11 +272,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         }
         Route::Historique => {
             let super::SansCharge {} = charge.lire()?;
-            let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
-            let mut m = Moteur::nouveau(ctx, compagnie);
-            let historique = historique(&mut m, ctx)?;
-            let phrase = if historique.is_empty() { Phrase::fixe(AUCUN_MOIS) } else { socle::phrase!("{} mois.", historique.len()) };
-            en_json(HistoriqueDeLaCompagnie { phrase, historique })
+            en_json(HistoriqueDeLaCompagnie { historique: mois_de_la_compagnie(ctx)? })
         }
         Route::MajEtat => {
             let super::SansCharge {} = charge.lire()?;
@@ -276,29 +283,23 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     }
 }
 
-macro_rules! dites {
-    ($($t:ty),*) => {
-        $(impl Dite for $t {
-            fn phrase(&self) -> &Phrase {
-                &self.phrase
-            }
-        })*
-    };
-}
-dites!(EtatDeLaPage, ConfigurationDite, Version, CourrielsFictifs, HistoriqueDeLaCompagnie);
+impl Dite for HistoriqueDeLaCompagnie {}
+impl Dite for CourrielsFictifs {}
+impl Dite for Version {}
+impl Dite for ConfigurationDite {}
+impl Dite for EtatDeLaPage {}
 
-/// Ce que rend la route `historique` : les mois de la compagnie, chacun son bilan.
+/// Ce que rend la route `historique` : les mois de la compagnie, que la grille des mois marque.
 #[derive(Debug, serde::Serialize)]
 pub(crate) struct HistoriqueDeLaCompagnie {
-    phrase: Phrase,
-    historique: Vec<MoisDuBilan>,
+    historique: Vec<MoisDeLaCompagnie>,
 }
 
 /// CE QUE LE BANDEAU DE LA PAGE MONTRE de la configuration : le nom de la compagnie ouverte (`compagnie`, aucun tant que
 /// sa fiche ne le dit pas : qui en gère plusieurs sait dans laquelle il valide), et rien d'autre. Le bandeau est sur
 /// tous les écrans : ce qui manque ou ce qui est faux se dit sur la chose à qui il manque. Une erreur, sur sa case et
-/// dans la pastille de sa fiche (`pastille_de_la_fiche`) ; une valeur qui ne se lit plus, sur sa case
-/// (`redire::anomalies_de`), dans la pastille de sa fiche, et sous chaque refus qu'elle cause, avec le geste qui la
+/// sur la ligne de sa fiche (`attente_de_la_fiche`) ; une valeur qui ne se lit plus, sur sa case
+/// (`redire::anomalies_de`), sur la ligne de sa fiche, et sous chaque refus qu'elle cause, avec le geste qui la
 /// redemande (`redire::demande_du_refus`) ; ce qui manque pour payer, sur sa case, et « Pour démarrer » le nomme.
 ///
 /// Bandeau de la page : ce que la page montre de la configuration en s'ouvrant : ses erreurs, ce qui manque pour payer,
@@ -306,12 +307,6 @@ pub(crate) struct HistoriqueDeLaCompagnie {
 #[derive(Debug, Clone, serde::Serialize)]
 pub(crate) struct BandeauDeLaPage {
     compagnie: Option<String>,
-}
-
-impl BandeauDeLaPage {
-    fn de(c: &ConfigurationDeLaPage) -> BandeauDeLaPage {
-        BandeauDeLaPage { compagnie: c.nom.clone() }
-    }
 }
 
 // ------------------------------------------------------------ la configuration
@@ -402,8 +397,8 @@ pub(crate) fn temps_des_etablissements(ctx: &Contexte, jour: &socle::date::Jour)
 
 /// CE QUE LA LIGNE D'UNE FICHE DIT, dans la liste de sa sorte (`liste_des_fiches`) et en tete de la fiche : la fiche
 /// COMBLEE (`montree` : une fiche d'avant ne porte que la forme declaree, et l'ecran doit proposer une forme lisible de
-/// depart ; rien n'est ecrit pour autant), si elle est archivee ou a nommer, et ce qui l'identifie (`quoi_dit`) ; sa
-/// pastille, quand elle se montre (`pastille_de_la_fiche`).
+/// depart ; rien n'est ecrit pour autant), si elle est archivee ou a nommer, et ce qui l'identifie (`quoi_dit`) ; ce
+/// qu'elle attend se lit quand elle se montre (`attente_de_la_fiche`).
 struct LigneDeLaFiche<P> {
     montree: P,
     /// La fiche telle qu'elle se verifie (`SorteDeFiche::retenue`) : sa pastille ne se juge que si sa ligne se montre.
@@ -435,22 +430,46 @@ fn ligne_de_la_fiche<F: SorteDeFiche>(plate: F::Plate) -> R<LigneDeLaFiche<F::Pl
     Ok(LigneDeLaFiche { montree, retenue, archivee, sans_titre, quoi_dit })
 }
 
-/// LA PASTILLE DE LA LIGNE `l`, quand elle se montre : archivee (une information), ses erreurs (a corriger, la compagnie
-/// le peut), ce qui est a verifier, ou complete. La fiche se verifie telle qu'elle est ; sa forme lisible comblee
-/// n'est qu'un depart pour l'ecran ; une valeur qui ne se lit plus y compte par sa seule anomalie
-/// (`fiches::avec_les_illisibles`).
-fn pastille_de_la_fiche<F: SorteDeFiche>(ctx: &Contexte, cle: &F::Cle, l: &LigneDeLaFiche<F::Plate>) -> R<socle::ecran::Pastille> {
+/// CE QU'UNE FICHE ATTEND, sur sa ligne : la pastille, a droite de son nom, dit quoi faire ; les cases a qui il manque
+/// quelque chose se nomment a cote.
+enum AttenteDeLaFiche {
+    Erreurs(usize, Vec<String>),
+    ARemplir(Vec<String>),
+    AVerifier(Vec<String>),
+}
+
+impl AttenteDeLaFiche {
+    fn pastille(&self) -> socle::ecran::Pastille {
+        use socle::ecran::{EtatDEcran, Pastille};
+        match self {
+            AttenteDeLaFiche::Erreurs(n, _) => Pastille::de(EtatDEcran::Refuse, &socle::ecran::compte(*n, "erreur", "erreurs")),
+            AttenteDeLaFiche::ARemplir(_) => Pastille::de(EtatDEcran::AFaire, "à remplir"),
+            AttenteDeLaFiche::AVerifier(_) => Pastille::de(EtatDEcran::AFaire, "à vérifier"),
+        }
+    }
+
+    /// Les cases en cause, en une ligne.
+    fn cases(&self) -> String {
+        match self {
+            AttenteDeLaFiche::Erreurs(_, cases) | AttenteDeLaFiche::ARemplir(cases) | AttenteDeLaFiche::AVerifier(cases) => cases.join(", "),
+        }
+    }
+}
+
+/// CE QU'ATTEND LA FICHE DE LA LIGNE `l` : ses erreurs, ce qu'un acte exigera, ce qui est a verifier ; rien quand rien ne
+/// lui manque, ou quand elle est archivee. La fiche se verifie telle qu'elle est ; sa forme lisible comblee n'est qu'un depart pour l'ecran ; une
+/// valeur qui ne se lit plus y compte par sa seule anomalie (`fiches::avec_les_illisibles`).
+fn attente_de_la_fiche<F: SorteDeFiche>(ctx: &Contexte, cle: &F::Cle, l: &LigneDeLaFiche<F::Plate>) -> R<Option<AttenteDeLaFiche>> {
     let nom = F::NOM;
     if l.archivee {
-        return Ok(socle::ecran::Pastille::de(socle::ecran::EtatDEcran::Information, "archivé"));
+        return Ok(None);
     }
     let anomalies = avec_les_illisibles::<F>(ctx, Some(cle), anomalies_enregistrees::<F>(&l.retenue)?);
     let grave = |a: &champs::Anomalie| a.gravite == champs::Gravite::Erreur;
     let erreurs = anomalies.iter().filter(|a| grave(a)).count();
     let a_verifier = anomalies.len() - erreurs;
-    let pluriel = |n: usize| if n > 1 { "s" } else { "" };
     // Ce qui est a corriger ou a verifier se nomme : le libelle de sa case.
-    let nommer = |erreur: bool| -> R<String> {
+    let nommer = |erreur: bool| -> R<Vec<String>> {
         let siennes: Vec<&champs::Anomalie> = anomalies.iter().filter(|a| grave(a) == erreur).collect();
         let mut cases: Vec<String> = Vec::new();
         for a in &siennes {
@@ -464,10 +483,10 @@ fn pastille_de_la_fiche<F: SorteDeFiche>(ctx: &Contexte, cle: &F::Cle, l: &Ligne
                 cases.push(libelle);
             }
         }
-        Ok(cases.join(", "))
+        Ok(cases)
     };
     // CE QU'UN ACTE EXIGERA ET QUI EST VIDE, la liste meme que « Pour demarrer » dit de la fiche
-    // (`demarrage::manquants_de_la_fiche`) : une fiche ne se dit pas complete si le contrat ou la DSN la refuseront.
+    // (`demarrage::manquants_de_la_fiche`) : une fiche n'est pas sans attente si le contrat ou la DSN la refuseront.
     let mut a_remplir: Vec<String> = Vec::new();
     for m in declarations::demarrage::manquants_de_la_fiche(F::a_juger(&l.retenue))? {
         if !matches!(m.sert, cases_des_fiches::Sert::Exigee(_)) {
@@ -480,19 +499,19 @@ fn pastille_de_la_fiche<F: SorteDeFiche>(ctx: &Contexte, cle: &F::Cle, l: &Ligne
         }
     }
     Ok(if erreurs > 0 {
-        socle::ecran::Pastille::de(socle::ecran::EtatDEcran::Refuse, &format!("{} erreur{} : {}", erreurs, pluriel(erreurs), nommer(true)?))
+        Some(AttenteDeLaFiche::Erreurs(erreurs, nommer(true)?))
     } else if !a_remplir.is_empty() {
-        socle::ecran::Pastille::de(socle::ecran::EtatDEcran::AFaire, &format!("à remplir : {}", a_remplir.join(", ")))
+        Some(AttenteDeLaFiche::ARemplir(a_remplir))
     } else if a_verifier > 0 {
-        socle::ecran::Pastille::de(socle::ecran::EtatDEcran::AFaire, &format!("à vérifier : {}", nommer(false)?))
+        Some(AttenteDeLaFiche::AVerifier(nommer(false)?))
     } else {
-        socle::ecran::Pastille::de(socle::ecran::EtatDEcran::Fait, "complet")
+        None
     })
 }
 
-/// Le geste qui archive une fiche, et celui qui la reactive.
+/// Le geste qui archive une fiche, et celui qui la sort des archives.
 pub(crate) const ARCHIVER: Affiche = Affiche::new("Archiver");
-pub(crate) const REACTIVER: Affiche = Affiche::new("Réactiver");
+pub(crate) const DESARCHIVER: Affiche = Affiche::new("Désarchiver");
 
 /// UN SPECTACLE A NOMMER : l'import n'a lu que son numero d'objet, son titre est « A COMPLETER »
 /// (`import::proposee::A_COMPLETER`).
@@ -575,19 +594,12 @@ pub fn racine_du_poste() -> PathBuf {
     compagnie::installation::dossier_reel()
 }
 
-/// `DOCUMENTS_IDENTITE` : ou va chaque image.
-fn documents_identite(quoi: documents::SorteDImage) -> &'static [&'static str] {
+/// Les documents qui portent chaque image, et ce qu'elle y vaut : l'aide de son rang.
+fn sur_quoi(quoi: documents::SorteDImage) -> &'static str {
     match quoi {
-        documents::SorteDImage::Signature => &[
-            "les contrats d'engagement", "l'AEM en PDF", "l'attestation employeur (AER)",
-            "le certificat Congés Spectacles",
-            "le certificat de travail et le reçu pour solde de tout compte",
-        ],
-        documents::SorteDImage::Cachet => &["l'attestation employeur (AER), case « Cachet de l'entreprise »"],
-        documents::SorteDImage::Logo => &[
-            "les bulletins de paie", "les contrats d'engagement",
-            "le certificat de travail et le reçu pour solde de tout compte",
-        ],
+        documents::SorteDImage::Signature => "Sur les contrats, l'AEM, l'AER, les certificats et le solde de tout compte : elle engage celui qui signe.",
+        documents::SorteDImage::Cachet => "Sur l'attestation employeur (AER), case « Cachet de l'entreprise ».",
+        documents::SorteDImage::Logo => "En haut à droite des bulletins, des contrats, du certificat de travail et du solde de tout compte.",
     }
 }
 
@@ -638,22 +650,14 @@ pub(crate) fn registre_identite(dossier: &Path) -> R<RegistreIdentite> {
     disque::forme::lire_fichier(&p, "Le registre des images de la compagnie (gabarits/identite/identite.json) ne se lit pas.")
 }
 
-/// UNE IMAGE DE L'IDENTITE (signature, cachet, logo) : posee ou non, dessinee par le logiciel (le cachet), son fichier et
-/// sa forme quand elle est posee, les documents qui la portent ; la signature dit pour qui elle est posee. La route
+/// UNE IMAGE DE L'IDENTITE (signature, cachet, logo) : posee ou non, dessinee par le logiciel (le cachet), les documents
+/// qui la portent (`sur_quoi`) ; la signature dit pour qui elle est posee. La route
 /// `identite` en fait le rang de son ecran (`identite::rang_de_l_image`).
 #[derive(Debug, Clone, serde::Serialize)]
 pub(crate) struct ImageIdentite {
     pub(crate) pose: bool,
     pub(crate) automatique: bool,
-    #[serde(skip_serializing_if = "Option::is_none", serialize_with = "socle::fichiers::ecrire_chemin")]
-    dossier: Option<PathBuf>,
-    #[serde(skip_serializing_if = "Option::is_none", serialize_with = "format_ecrit")]
-    pub(crate) format: Option<fabrique_pdf::alleger::FormatDImage>,
-    #[serde(skip_serializing_if = "Option::is_none", with = "socle::paris::ecrit::seconde::option")]
-    pub(crate) quand: Option<socle::paris::Moment>,
-    #[serde(skip_serializing_if = "Option::is_none", serialize_with = "socle::fichiers::ecrire_chemin")]
-    fichier: Option<PathBuf>,
-    pub(crate) documents: &'static [&'static str],
+    pub(crate) sur_quoi: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) signataire: Option<Signataire>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -662,15 +666,7 @@ pub(crate) struct ImageIdentite {
     pub(crate) autre_personne: Option<bool>,
 }
 
-/// Le format d'une image posee, ecrit par son nom (`png`, `jpg`, `svg`), l'extension de son fichier.
-fn format_ecrit<S: serde::Serializer>(f: &Option<fabrique_pdf::alleger::FormatDImage>, s: S) -> Result<S::Ok, S::Error> {
-    match f {
-        Some(f) => s.serialize_str(f.nom()),
-        None => s.serialize_none(),
-    }
-}
-
-/// `identite` : ce qui est pose (signature, cachet, logo), et depuis quand.
+/// `identite` : ce qui est pose (signature, cachet, logo).
 #[derive(Debug, Clone, serde::Serialize)]
 pub(crate) struct Identite {
     pub(crate) signature: ImageIdentite,
@@ -678,37 +674,22 @@ pub(crate) struct Identite {
     pub(crate) logo: ImageIdentite,
 }
 
-/// `identite` : ce qui est pose (signature, cachet, logo), et depuis quand. `gabarits` est celui du poste
+/// `identite` : ce qui est pose (signature, cachet, logo). `gabarits` est celui du poste
 /// (`contexte.GABARITS`).
 pub(crate) fn identite(ctx: &Contexte, gabarits: &Path) -> R<Identite> {
     let dossier = gabarits.join("identite");
-    let image = |quoi: documents::SorteDImage| -> R<ImageIdentite> {
-        let pose = fabrique_pdf::alleger::FormatDImage::TOUS.into_iter().map(|f| (dossier.join(format!("{}{}", quoi.nom(), f.extension())), f)).find(|(c, _)| c.exists());
-        let mut e = ImageIdentite {
-            pose: pose.is_some(),
+    let image = |quoi: documents::SorteDImage| {
+        let pose = fabrique_pdf::alleger::FormatDImage::TOUS.into_iter().any(|f| dossier.join(format!("{}{}", quoi.nom(), f.extension())).exists());
+        ImageIdentite {
+            pose,
             automatique: quoi == documents::SorteDImage::Cachet,
-            dossier: None,
-            format: None,
-            quand: None,
-            fichier: None,
-            documents: documents_identite(quoi),
+            sur_quoi: sur_quoi(quoi),
             signataire: None,
             posee_pour: None,
             autre_personne: None,
-        };
-        match pose {
-            None => e.dossier = Some(dossier.clone()),
-            Some((f, format)) => {
-                let st = std::fs::metadata(&f).map_err(|x| socle::echec::du_disque(&f, &x).reclasser(Classe::Disque))?;
-                e.format = Some(format);
-                // Datee hors du calendrier, l'image posee se dit sans sa date.
-                e.quand = disque::fichiers::mtime(&st).map(socle::paris::Moment::a_la_seconde);
-                e.fichier = Some(f);
-            }
         }
-        Ok(e)
     };
-    let mut signature = image(documents::SorteDImage::Signature)?;
+    let mut signature = image(documents::SorteDImage::Signature);
     // LA SIGNATURE EST CELLE D'UNE PERSONNE : celle que la fiche Employeur nomme sous « Qui signe ». Si l'image a ete
     // posee pour une autre, la page le dit.
     let signataire = signataire_de(&ctx.entreprise);
@@ -716,7 +697,7 @@ pub(crate) fn identite(ctx: &Contexte, gabarits: &Path) -> R<Identite> {
     signature.autre_personne = Some(matches!((&pour, &signataire.nom), (Some(p), Some(n)) if p != n));
     signature.posee_pour = pour;
     signature.signataire = Some(signataire);
-    Ok(Identite { signature, cachet: image(documents::SorteDImage::Cachet)?, logo: image(documents::SorteDImage::Logo)? })
+    Ok(Identite { signature, cachet: image(documents::SorteDImage::Cachet), logo: image(documents::SorteDImage::Logo) })
 }
 
 impl Identite {
@@ -736,21 +717,9 @@ pub(crate) fn boite_liee(ctx: &Contexte) -> R<bool> {
     compagnie::boite::disponible(&ctx.racine)
 }
 
-/// CE QUE LA CONFIGURATION DIT D'ELLE-MEME, dans la phrase et le bandeau de `etat` et de `configuration` : le nom de la
-/// compagnie, le compte de ses fiches, leurs erreurs (toutes fiches comptees). Une
-/// fiche ne se lit ici que pour ses erreurs ; ses cases se lisent quand on
-/// l'ouvre (`fiche`), les listes quand on les ouvre (`liste_des_fiches`).
-pub(crate) struct ConfigurationDeLaPage {
-    nom: Option<String>,
-    salaries: usize,
-    spectacles: usize,
-    erreurs: Option<socle::ecran::Pastille>,
-}
-
-/// La route `configuration` : sa phrase, et ce que le bandeau en montre.
+/// La route `configuration` : ce que le bandeau en montre.
 #[derive(Debug, Clone, serde::Serialize)]
 pub(crate) struct ConfigurationDite {
-    phrase: Phrase,
     /// Ce que le bandeau en montre, comme la route `etat` le rend.
     bandeau: BandeauDeLaPage,
 }
@@ -758,21 +727,25 @@ pub(crate) struct ConfigurationDite {
 /// La route `configuration`. ELLE EST AUSSI LA PREUVE D'UNE MISE A JOUR : une installation la demande au programme neuf
 /// avant de le poser (`compagnie::maj::controler` : « lit-il NOS donnees ? ») ; elle lit donc tout ce que la compagnie
 /// a ecrit : ses fiches, ses engagements, les demandes de fiche parties, sa signature et son logo.
-/// CE QU'UNE COMPAGNIE FICTIVE DIT D'UN ENVOI : rien ne part, la reponse est jouee.
-pub(crate) fn encart_fictive() -> super::Encart {
-    super::Encart::de(socle::ecran::EtatDEcran::Information, "", "Rien ne part : la réponse est là aussitôt ; en vrai, elle peut prendre quelques jours.")
-}
-
 pub(crate) fn configuration_dite(ctx: &Contexte) -> R<ConfigurationDite> {
     engagement::permanents::Permanents::de(ctx, &socle::date::Periode::du_jour(ctx.aujourdhui))?;
     crate::fiches::fiches_attendues(&ctx.racine)?;
     identite(ctx, &ctx.gabarits())?;
-    let configuration = configuration(ctx)?;
-    Ok(ConfigurationDite { phrase: dire_la_configuration(&configuration), bandeau: BandeauDeLaPage::de(&configuration) })
+    juger_chaque_fiche(ctx)?;
+    Ok(ConfigurationDite { bandeau: BandeauDeLaPage { compagnie: nom_de_la_compagnie(ctx)? } })
 }
 
-/// Ce que la configuration dit d'elle-meme, a la date du jour.
-fn configuration(ctx: &Contexte) -> R<ConfigurationDeLaPage> {
+/// La fiche de l'employeur du contexte, avec ses autres etablissements, tels que la fiche les dit en dernier.
+fn employeur_entier(ctx: &Contexte) -> droit::fiche::ChampsEntreprise {
+    let autres = ctx.etablissements_dits();
+    droit::fiche::ChampsEntreprise { etablissements: (!autres.is_empty()).then_some(autres), ..ctx.entreprise.clone() }
+}
+
+/// LE NOM DE LA COMPAGNIE a la date du jour, comme sa fiche la montre (comblee : son nom d'affichage se deduit de sa raison
+/// sociale). CE QUI MANQUE POUR PAYER (le taux AT/MP, l'effectif, la convention) se demande sur la chose a qui il manque : la
+/// case de la fiche Employeur, et « Pour démarrer », qui la nomme (`declarations::demarrage::route`) ; la paie qui en a
+/// besoin le refuse a son calcul. Le bandeau, qui est sur tous les ecrans, ne le redit pas.
+fn nom_de_la_compagnie(ctx: &Contexte) -> R<Option<String>> {
     let du_jour;
     let ctx = if ctx.lue_au == ctx.aujourdhui {
         ctx
@@ -780,34 +753,27 @@ fn configuration(ctx: &Contexte) -> R<ConfigurationDeLaPage> {
         du_jour = ctx.au(&ctx.aujourdhui)?;
         &du_jour
     };
-    // LES ERREURS DE CONFIGURATION, toutes fiches comptees, que la phrase de la configuration dit : une valeur saisie et fausse,
-    // les memes que la pastille de chaque fiche. Une case vide n'en est jamais une : ce qu'un acte exige, « Pour demarrer »
-    // le dit. La fiche de l'employeur se juge avec ses autres etablissements, tels que la fiche les dit en dernier. Une
-    // valeur qui ne se lit plus y compte par sa seule anomalie (`fiches::avec_les_illisibles`).
-    fn erreurs_de<F: SorteDeFiche>(ctx: &Contexte, cle: &F::Cle, plate: F::Plate) -> R<usize> {
-        Ok(avec_les_illisibles::<F>(ctx, Some(cle), anomalies_enregistrees::<F>(&F::retenue(plate))?).iter().filter(|a| a.gravite == champs::Gravite::Erreur).count())
+    Ok(comblee::<droit::fiche::FicheEntrepriseDatee>(&<droit::fiche::FicheEntrepriseDatee as SorteDeFiche>::retenue(employeur_entier(ctx)))?.nommee().map(str::to_string))
+}
+
+/// CHAQUE FICHE DE LA COMPAGNIE SE LIT ET SE JUGE, a la date du jour : la preuve d'une mise a jour (`configuration_dite`). Ce
+/// qu'elle y trouve se dit sur la fiche elle-meme, et sur sa ligne de la liste.
+fn juger_chaque_fiche(ctx: &Contexte) -> R<()> {
+    let du_jour;
+    let ctx = if ctx.lue_au == ctx.aujourdhui {
+        ctx
+    } else {
+        du_jour = ctx.au(&ctx.aujourdhui)?;
+        &du_jour
+    };
+    anomalies_enregistrees::<droit::fiche::FicheEntrepriseDatee>(&<droit::fiche::FicheEntrepriseDatee as SorteDeFiche>::retenue(employeur_entier(ctx)))?;
+    for v in ctx.salaries.values() {
+        anomalies_enregistrees::<droit::fiche::FicheSalarieDatee>(&<droit::fiche::FicheSalarieDatee as SorteDeFiche>::retenue(v.champs.clone()))?;
     }
-    let autres = ctx.etablissements_dits();
-    let employeur = droit::fiche::ChampsEntreprise { etablissements: (!autres.is_empty()).then_some(autres), ..ctx.entreprise.clone() };
-    // La compagnie se nomme comme sa fiche la montre (comblee : son nom d'affichage se deduit de sa raison sociale).
-    let nom = comblee::<droit::fiche::FicheEntrepriseDatee>(&<droit::fiche::FicheEntrepriseDatee as SorteDeFiche>::retenue(employeur.clone()))?.nommee().map(str::to_string);
-    let mut erreurs = erreurs_de::<droit::fiche::FicheEntrepriseDatee>(ctx, &(), employeur)?;
-    for (k, v) in ctx.salaries.iter() {
-        erreurs += erreurs_de::<droit::fiche::FicheSalarieDatee>(ctx, k, v.champs.clone())?;
+    for v in ctx.spectacles.values() {
+        anomalies_enregistrees::<droit::fiche::FicheSpectacleDatee>(&<droit::fiche::FicheSpectacleDatee as SorteDeFiche>::retenue(v.clone()))?;
     }
-    for (k, v) in ctx.spectacles.iter() {
-        erreurs += erreurs_de::<droit::fiche::FicheSpectacleDatee>(ctx, k, v.clone())?;
-    }
-    let erreurs = (erreurs > 0).then(|| socle::ecran::Pastille::de(socle::ecran::EtatDEcran::Refuse, &format!("{} erreur{} de configuration", erreurs, if erreurs > 1 { "s" } else { "" })));
-    // CE QUI MANQUE POUR PAYER (le taux AT/MP, l'effectif, la convention) se demande sur la chose a qui il manque : la
-    // case de la fiche Employeur, et « Pour démarrer », qui la nomme (`declarations::demarrage::route`) ; la paie qui en a
-    // besoin le refuse a son calcul. Le bandeau, qui est sur tous les ecrans, ne le redit pas.
-    Ok(ConfigurationDeLaPage {
-        nom,
-        salaries: ctx.salaries.len(),
-        spectacles: ctx.spectacles.len(),
-        erreurs,
-    })
+    Ok(())
 }
 
 /// LES NUMEROS D'OBJET SANS TITRE (importes des DSN, « A COMPLETER »), archives : la phrase sous laquelle la liste des
@@ -849,353 +815,25 @@ pub(crate) fn deduction_forfaitaire_dite(ctx: &Contexte) -> R<Option<String>> {
 
 // ------------------------------------------------------------- l'historique
 
-/// `SORTES` : les sortes de pieces produites d'un mois que le bilan nomme, dans son ordre, et leur mot (la sorte d'un nom :
-/// `SorteDePieceProduite::du_nom`).
-const SORTES: [(documents::SorteDePieceProduite, &str); 5] = [
-    (documents::SorteDePieceProduite::Bulletins, "bulletins"),
-    (documents::SorteDePieceProduite::Contrat, "contrats"),
-    (documents::SorteDePieceProduite::Dpae, "DPAE"),
-    (documents::SorteDePieceProduite::Dsn, "DSN"),
-    (documents::SorteDePieceProduite::CertificatsCs, "certificats CS"),
-];
-
-/// Les AEM que l'ancien logiciel a laissees dans les sorties d'un mois (`AEM_…`) : pas une piece produite ; le bilan les
-/// nomme apres les autres.
-const AEM_DE_L_ANCIEN_LOGICIEL: (&str, &str) = ("AEM_", "AEM");
-
-/// `mois_connus` : les mois saisis et les mois produits, du plus recent au plus
-/// ancien -- `(mois, fichiers du dossier de sortie)`.
-pub(crate) fn mois_connus(lu: &droit::contexte::LuDeLaCompagnie, courant: Mois) -> R<Vec<(Mois, Vec<NomDeFichier>)>> {
-    let racine = &lu.racine;
+/// LES MOIS CONNUS, du plus recent au plus ancien : les mois saisis, et ceux qui ont des documents dans les sorties.
+pub(crate) fn mois_connus(lu: &droit::contexte::LuDeLaCompagnie, courant: Mois) -> R<Vec<Mois>> {
     let mut vus: BTreeSet<Mois> = engagement::stock::Stock::du_dossier(&lu.racine, &lu.catalogues)?.mois_saisis(courant)?.into_iter().collect();
-    vus.extend(documents::sorties_du_mois::mois_des_sorties(racine)?);
-    let mut out = Vec::new();
-    for mois in vus.into_iter().rev() {
-        let fichiers = documents::sorties_du_mois::SortiesDuMois::du_mois(racine, mois)?.noms(documents::DossierDuMois::Sorties)?;
-        out.push((mois, fichiers));
-    }
-    Ok(out)
+    vus.extend(documents::sorties_du_mois::mois_des_sorties(&lu.racine)?);
+    Ok(vus.into_iter().rev().collect())
 }
 
-/// Ou en est la DSN d'un mois, telle que l'Historique la lit : l'etat lu (`compagnie::etat_dsn`), ou « en_retard » pour
-/// une DSN a deposer passee l'echeance.
-#[derive(Debug, Clone, Copy)]
-enum DsnDuBilan {
-    Lue(Etat),
-    EnRetard,
-}
-
-impl serde::Serialize for DsnDuBilan {
-    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        match self {
-            DsnDuBilan::Lue(e) => e.serialize(s),
-            DsnDuBilan::EnRetard => s.serialize_str("en_retard"),
-        }
-    }
-}
-
-/// UN MOIS DE L'HISTORIQUE : le mois et son titre, s'il a des documents (`produit`), ou en est sa DSN, sa pastille, le
-/// jour du depot, ses documents en mots, son echeance, s'il se corrige, s'il est tenu avant ce logiciel, le geste qui
-/// l'ouvre tant qu'il n'est pas fini (`reprendre`), ce qu'il reste a y faire une fois le mois passe (`reste_dit`), ses sortes et ses fichiers, et si son exercice
-/// est clos (`clos_dit` le dit en mots). Un mois dont la DSN ne se lit pas (une fiche Employeur incomplete) ne dit que
-/// ses fichiers (`MoisDuBilan::nu`).
-#[derive(Debug, Clone, serde::Serialize)]
-pub(crate) struct MoisDuBilan {
+/// Un mois de la compagnie, et ce que la grille des mois en dit.
+#[derive(Debug, serde::Serialize)]
+struct MoisDeLaCompagnie {
     mois: Mois,
-    titre: String,
-    produit: bool,
-    dsn: Option<DsnDuBilan>,
     saisi_dit: &'static str,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pastille: Option<socle::ecran::Pastille>,
-    depose_le: Option<socle::paris::InstantOuJour>,
-    depose_dit: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    documents_dit: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    echeance: Option<socle::date::Jour>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    echeance_depot: Option<declarations::echeance_dsn::EcheanceDite>,
-    /// S'il se corrige ; aucun tant que son calcul attend la demande (`redire`).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    corrigeable: Option<bool>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    importe: Option<bool>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    reprendre: Option<crate::etapes::Action>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    reste_dit: Option<&'static str>,
-    sortes: Vec<&'static str>,
-    fichiers: Vec<NomDeFichier>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    clos: Option<bool>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    clos_dit: Option<&'static str>,
-    /// Ce que son calcul (l'echeance, ce qui reste a faire) attend, dit en une phrase, tant qu'une valeur d'une fiche est
-    /// a saisir de nouveau ; aucun : rien n'attend.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    attend: Option<String>,
-    /// Le geste qui ouvre la demande, quand une valeur d'une fiche a saisir de nouveau l'empeche de se calculer ou de se
-    /// lire (`redire::la_demande`) ; aucun : rien n'attend.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    redire: Option<crate::ecran::AOuvrir<crate::SansCharge>>,
 }
 
-/// Ce que l'Historique dit d'un mois ou il reste a faire, a cote du geste qui le reprend.
-const RESTE_A_FAIRE: &str = "reste à faire";
-
-/// Ce que l'Historique dit d'un mois dont l'exercice est clos.
-const CLOS: &str = "clos";
-
-/// Ce que l'Historique dit quand aucun mois n'est connu.
-pub(crate) const AUCUN_MOIS: &str = "Aucun mois";
-
-/// LE GESTE QUI REPREND UN MOIS OU IL RESTE A FAIRE, depuis l'Historique : le mois dans la page Paie (`etat-du-mois`) ;
-/// une DSN en retard, sa boite de depot (`etapes::deposer_dsn`) : elle s'y fabrique, et part, en retard, du geste
-/// qu'on y choisit.
-fn reprendre_le_mois(mois: Mois, dsn_en_retard: bool) -> crate::etapes::Action {
-    let libelle = "Reprendre ce mois".to_string();
-    if dsn_en_retard {
-        crate::etapes::deposer_dsn(mois, None, libelle)
-    } else {
-        crate::etapes::action(Route::EtatDuMois, crate::etapes::ChargeMois { mois }, None, libelle)
-    }
-}
-
-/// Le titre d'un mois de l'Historique : son nom en clair, la premiere lettre en capitale (« Novembre 2026 »).
-fn titre_du_mois(mois: Mois) -> String {
-    socle::texte::majuscule(&mois.libelle(socle::mois::Graphie::Accentuee))
-}
-
-impl MoisDuBilan {
-    /// S'IL DEMANDE QU'ON LE VOIE : il reste a faire, ou il ne se lit pas (son geste le reprend, ou sa demande s'ouvre).
-    pub(crate) fn demande_quelque_chose(&self) -> bool {
-        self.reprendre.is_some() || self.redire.is_some()
-    }
-
-    /// Un mois qui ne se lit pas : ses fichiers, rien a corriger, et pourquoi (sa pastille le dit) ; il reste a faire.
-    fn nu(mois: Mois, fichiers: &[NomDeFichier], pourquoi: String) -> MoisDuBilan {
-        MoisDuBilan {
-            mois,
-            titre: titre_du_mois(mois),
-            produit: !fichiers.is_empty(),
-            dsn: None,
-            saisi_dit: "saisi",
-            pastille: Some(socle::ecran::Pastille { couleur: socle::ecran::couleur_de_l_etat(socle::ecran::EtatDEcran::Refuse), mots: pourquoi }),
-            depose_le: None,
-            depose_dit: None,
-            documents_dit: None,
-            echeance: None,
-            echeance_depot: None,
-            corrigeable: None,
-            importe: None,
-            reprendre: Some(reprendre_le_mois(mois, false)),
-            reste_dit: Some(RESTE_A_FAIRE),
-            sortes: Vec::new(),
-            fichiers: fichiers.to_vec(),
-            clos: None,
-            clos_dit: None,
-            attend: None,
-            redire: None,
-        }
-    }
-
-    /// Le mois qu'une valeur d'une fiche a saisir de nouveau empeche de se lire (le refus `e`, `Contexte::exiger_lisible`) : sa
-    /// pastille dit la valeur, son geste ouvre la demande ; il n'y a rien d'autre a y reprendre d'ici la.
-    fn en_attente(mois: Mois, fichiers: &[NomDeFichier], e: &socle::echec::Echec, redire: crate::ecran::AOuvrir<crate::SansCharge>) -> MoisDuBilan {
-        MoisDuBilan { reprendre: None, reste_dit: None, redire: Some(redire), ..MoisDuBilan::nu(mois, fichiers, e.phrase.clone()) }
-    }
-}
-
-/// `bilan_des_mois` : chaque mois connu, du plus recent au plus ancien, avec ou
-/// en est sa DSN (en mots), s'il se corrige, et quelles SORTES de documents il
-/// a. L'etat de la DSN : « passee » (bilan OK), « refusee », « attente »,
-/// « a_deposer », « en_retard » ; la meme lecture que les
-/// rappels : le journal des depots, et lui seul.
-///
-/// CHAQUE MOIS SE LIT SEUL (« Le logiciel est doux ») : un mois qui ne se lit pas (une paie ecrite abimee, une piece, un
-/// calcul impossible, une case qui manque) se rend nu, avec sa phrase ; les autres se rendent. Seule une panne du disque
-/// remonte.
-pub(crate) fn bilan_des_mois(m: &mut Moteur, ctx: &Contexte, mois: &[(Mois, Vec<NomDeFichier>)]) -> R<Vec<MoisDuBilan>> {
-    let mut out = Vec::new();
-    for (le_mois, noms) in mois {
-        out.push(match bilan_du_mois(m, ctx, *le_mois, noms) {
-            Ok(b) => b,
-            Err(e) if e.classe == Some(Classe::Disque) => return Err(e),
-            Err(e) => match crate::redire::demande_du_refus(&e) {
-                Some(redire) => MoisDuBilan::en_attente(*le_mois, noms, &e, redire),
-                None => MoisDuBilan::nu(*le_mois, noms, format!("Ce mois ne se lit pas : {}", e.phrase)),
-            },
-        });
-    }
-    Ok(out)
-}
-
-/// Le bilan du mois `le_mois` (`bilan_des_mois`), dont `noms` sont les fichiers.
-fn bilan_du_mois(m: &mut Moteur, ctx: &Contexte, le_mois: Mois, noms: &[NomDeFichier]) -> R<MoisDuBilan> {
-    {
-        // CE QUI EST ECRIT SE LIT TOUJOURS : l'etat de la DSN au journal (`compagnie::etat_dsn`, lu une fois), le jour de
-        // son depot, les documents du mois, l'exercice clos.
-        let importe = compagnie::etat_dsn::importe(&ctx.lu, le_mois)?;
-        let lu = compagnie::etat_dsn::du_mois(ctx, le_mois, None)?;
-        let depose = lu.deposee();
-        // CE QUI SE CALCULE (`calcul_du_mois` : l'echeance, que l'effectif de la fiche Employeur fixe ; ce qui reste a
-        // faire) peut attendre une valeur a saisir de nouveau : la demande reste sur ce calcul (`redire`), et le reste du
-        // mois se lit.
-        let calcule = match calcul_du_mois(m, ctx, le_mois, &lu, importe) {
-            Ok(c) => Ok(c),
-            Err(e) => match crate::redire::demande_du_refus(&e) {
-                Some(redire) => Err((redire, e.phrase)),
-                None => return Err(e),
-            },
-        };
-        let calcul = calcule.as_ref().ok();
-        let retard = calcul.is_some_and(|c| c.retard);
-        let trop_tard = calcul.is_some_and(|c| c.trop_tard);
-        let pas_encore = calcul.is_some_and(|c| c.fenetre == FenetreDeDepot::PasEncore);
-        let de_la_sorte = |s: documents::SorteDePieceProduite| noms.iter().any(|n| documents::SorteDePieceProduite::du_nom(n.texte()).is_some_and(|(x, _)| x == s));
-        let mut sortes: Vec<&'static str> = SORTES.iter().filter(|(s, _)| de_la_sorte(*s)).map(|(_, l)| *l).collect();
-        let (aem, mot_aem) = AEM_DE_L_ANCIEN_LOGICIEL;
-        if noms.iter().any(|n| n.texte().starts_with(aem)) {
-            sortes.push(mot_aem);
-        }
-        // Un mois tenu avant : ses bulletins sont ceux de l'ancien logiciel, que l'import garde.
-        if importe && !import::mois::bulletins_repris(&ctx.lu, le_mois)?.is_empty() {
-            sortes.insert(0, "bulletins repris");
-        }
-        // LES AER DE FRANCE TRAVAIL : rangees avec les documents des salaries (`sorties/<mois>/envoi/`), pas a la
-        // racine du mois ; elles se nomment avec les autres sortes.
-        let aer = documents::PieceDuMois::Aer;
-        let noms_de_l_envoi = documents::sorties_du_mois::SortiesDuMois::du_mois(&ctx.racine, le_mois)?.noms(aer.dossier())?;
-        if noms_de_l_envoi.iter().any(|n| n.texte().starts_with(aer.sorte().prefixe()) && n.texte().ends_with(".pdf")) {
-            // Avant les AEM, ou en dernier.
-            let rang = match sortes.iter().position(|s| *s == mot_aem) {
-                Some(r) => r,
-                None => sortes.len(),
-            };
-            sortes.insert(rang, "attestations AER");
-        }
-        let a_faire = calcul.is_some_and(|c| c.a_faire);
-        // CE QUE LA PASTILLE DIT, et sa couleur (`socle::ecran::couleur_de_l_etat`) : une DSN qui attend son bilan, ou dont
-        // l'ancien logiciel garde la trace, n'est rien que la compagnie ait a faire -- une information, en gris.
-        // Une DSN a deposer suit sa fenetre (`Echeance::fenetre`) : grise avant son premier jour, bleue jusqu'a
-        // l'echeance, orange ensuite, et grise quand elle ne se depose plus.
-        let ce_mois_ci = Mois::du_jour(&ctx.aujourdhui);
-        let (couleur, mots) = match lu.etat {
-            _ if retard => (couleur_de_l_etat(EtatDEcran::EnRetard), "DSN en retard"),
-            Etat::Refusee | Etat::ADeposer if trop_tard => ("gris", "DSN pas déclarée, trop tard pour la déposer"),
-            Etat::Passee => ("vert", "DSN passée"),
-            Etat::Attente => ("gris", "DSN partie, bilan attendu"),
-            Etat::Refusee => ("rouge", "DSN refusée"),
-            Etat::Importee => ("vert", "DSN déclarée avant PuppetPaie"),
-            Etat::SansTrace => ("gris", "tenu avant PuppetPaie — sa DSN est celle de l'ancien logiciel"),
-            Etat::ADeposer if le_mois > ce_mois_ci => ("gris", "à venir"),
-            Etat::ADeposer if pas_encore => ("gris", "mois en cours"),
-            Etat::ADeposer => (couleur_de_l_etat(EtatDEcran::AFaire), "DSN à déposer"),
-        };
-        let quand = if depose { lu.quand.clone() } else { None };
-        let clos = m.exercice_clos(le_mois.annee())?;
-        Ok(MoisDuBilan {
-            mois: le_mois,
-            titre: titre_du_mois(le_mois),
-            produit: !noms.is_empty(),
-            dsn: Some(if retard { DsnDuBilan::EnRetard } else { DsnDuBilan::Lue(lu.etat) }),
-            saisi_dit: "saisi",
-            pastille: Some(socle::ecran::Pastille { couleur, mots: mots.to_string() }),
-            depose_dit: match (depose, &quand) {
-                (true, Some(q)) => Some(format!("le {}", q.jour().jj_mm_aaaa())),
-                _ => None,
-            },
-            depose_le: quand,
-            documents_dit: Some(if sortes.is_empty() { "aucun document".to_string() } else { sortes.join(" · ") }),
-            echeance: calcul.map(|c| c.echeance.jour),
-            echeance_depot: calcul.map(|c| c.echeance.dite()).transpose()?,
-            // Deposee, passee, et l'echeance derriere : la correction part dans
-            // la DSN du mois courant.
-            corrigeable: calcul.map(|c| lu.partie() && c.en_retard && !importe),
-            importe: Some(importe),
-            reprendre: a_faire.then(|| reprendre_le_mois(le_mois, retard)),
-            reste_dit: (a_faire && !(lu.etat == Etat::ADeposer && le_mois >= ce_mois_ci)).then_some(RESTE_A_FAIRE),
-            sortes,
-            fichiers: noms.to_vec(),
-            clos: Some(clos),
-            clos_dit: clos.then_some(CLOS),
-            attend: calcule.as_ref().err().map(|(_, phrase)| phrase.clone()),
-            redire: calcule.err().map(|(redire, _)| redire),
-        })
-    }
-}
-
-/// CE QUE LE BILAN D'UN MOIS CALCULE (`calcul_du_mois`), quand rien n'attend : l'echeance de sa DSN, si elle est
-/// passee (`en_retard`), ou en est sa fenetre de depot, si la DSN a deposer est en retard (`retard`) ou ne se depose plus
-/// (`trop_tard`), et s'il reste a faire (`a_faire`).
-struct CalculDuMois {
-    echeance: declarations::echeance_dsn::Echeance,
-    en_retard: bool,
-    fenetre: FenetreDeDepot,
-    retard: bool,
-    trop_tard: bool,
-    a_faire: bool,
-}
-
-/// LE CALCUL DU BILAN DE `le_mois` (`bilan_du_mois`), sur l'etat de sa DSN `lu`. L'echeance, que l'effectif de la fiche
-/// Employeur fixe (`echeance_dsn::de_la_compagnie`) ; une DSN a deposer passee l'echeance est en retard, puis ne se
-/// depose plus. CE QUI RESTE A FAIRE DANS LA PAGE PAIE : une DSN a deposer, refusee ou en retard, ou une DSN passee dont la paie a change depuis, tant
-/// que l'annule-et-remplace est admis (`etat_remplacement`). Le reste se lit dans l'Historique : un mois fini n'a plus de
-/// chemin vers la page Paie.
-fn calcul_du_mois(m: &mut Moteur, ctx: &Contexte, le_mois: Mois, lu: &compagnie::etat_dsn::EtatDsn, importe: bool) -> R<CalculDuMois> {
-    let echeance = declarations::echeance_dsn::de_la_compagnie(ctx, le_mois)?;
-    let en_retard = echeance.passee_au(&ctx.aujourdhui);
-    let fenetre = echeance.fenetre(&ctx.aujourdhui)?;
-    let trop_tard = lu.a_faire() && fenetre == FenetreDeDepot::Fermee;
-    let a_faire = match lu.etat {
-        _ if importe => false,
-        // La DSN de l'ancien logiciel, et la saisie qui ajoute au mois : ce qui reste a declarer va dans une DSN
-        // suivante (`import::mois::dsn_de_l_ancien_logiciel`).
-        Etat::Importee => import::mois::dsn_de_l_ancien_logiciel(ctx, le_mois)?.is_some_and(|d| d.engagements > 0),
-        Etat::Passee => m.etat_remplacement(le_mois, None)?.a_envoyer,
-        Etat::Attente => false,
-        Etat::Refusee | Etat::ADeposer => !trop_tard,
-        Etat::SansTrace => true,
-    };
-    let retard = lu.etat == Etat::ADeposer && fenetre == FenetreDeDepot::EnRetard;
-    Ok(CalculDuMois { echeance, en_retard, fenetre, retard, trop_tard, a_faire })
-}
-
-impl MoisDuBilan {
-    /// SA LIGNE DANS L'HISTORIQUE : son titre, sa pastille et ou en est sa DSN, et sa
-    /// cloture ; le geste qui le reprend quand il reste a faire (`actions`), et dessous, deplie, ce qu'il a produit,
-    /// envoye et recu (`historique-mois`, sur la charge que `charge` fait du mois).
-    pub(crate) fn en_rang<C, V: Default, X: Default>(self, charge: impl FnOnce(crate::historique_mois::ChargeHistoriqueMois) -> C) -> crate::ecran::RangDeLEcran<C, V, X> {
-        let mut dit: Vec<String> = self.attend.into_iter().collect();
-        dit.extend(self.reprendre.is_some().then_some(self.reste_dit).flatten().map(String::from));
-        let etat = [self.depose_dit, self.clos_dit.map(String::from)].into_iter().flatten().collect::<Vec<_>>().join(" · ");
-        crate::ecran::RangDeLEcran {
-            pastille: self.pastille,
-            etat: (!etat.is_empty()).then_some(etat),
-            actions: self.reprendre.into_iter().collect(),
-            redire: self.redire,
-            ..crate::ecran::RangDeLEcran::qui_deplie(self.titre, dit, Route::HistoriqueMois, charge(crate::historique_mois::ChargeHistoriqueMois::du_mois(self.mois)))
-        }
-    }
-}
-
-/// Ce que l'Historique montre de chaque mois.
-pub(crate) fn historique(m: &mut Moteur, ctx: &Contexte) -> R<Vec<MoisDuBilan>> {
-    bilan_des_mois(m, ctx, &mois_de_l_historique(ctx)?)
-}
-
-/// Les mois de l'Historique, du plus recent au plus ancien, et leurs fichiers.
-pub(crate) fn mois_de_l_historique(ctx: &Contexte) -> R<Vec<(Mois, Vec<NomDeFichier>)>> {
-    let mut mois = mois_connus(&ctx.lu, Mois::du_jour(&ctx.aujourdhui))?;
-    // Les mois tenus avant ce logiciel sont des mois comme les autres : l'Historique les montre aussi.
-    for im in import::mois::mois_importes(&ctx.lu)? {
-        if !mois.iter().any(|(x, _)| *x == im) {
-            mois.push((im, Vec::new()));
-        }
-    }
-    mois.sort_by(|a, b| b.0.cmp(&a.0));
-    Ok(mois)
+/// Les mois connus, et ceux tenus avant ce logiciel.
+fn mois_de_la_compagnie(ctx: &Contexte) -> R<Vec<MoisDeLaCompagnie>> {
+    let mut mois: BTreeSet<Mois> = mois_connus(&ctx.lu, Mois::du_jour(&ctx.aujourdhui))?.into_iter().collect();
+    mois.extend(import::mois::mois_importes(&ctx.lu)?);
+    Ok(mois.into_iter().rev().map(|mois| MoisDeLaCompagnie { mois, saisi_dit: "saisi" }).collect())
 }
 
 // ----------------------------------------------------------- les referentiels
@@ -1298,8 +936,12 @@ impl<C> DocumentMontre<C> {
 }
 
 impl DocumentMontre<crate::bulletin::ChargeModele> {
-    /// Le bulletin d'exemple du modele `modele`, ouvert par le lien `libelle`.
-    pub(crate) fn du_modele(libelle: &'static str, modele: droit::fiche::ModeleBulletin) -> Self {
+    /// Le bulletin d'exemple du modele `modele`, ouvert par un lien qui le nomme.
+    pub(crate) fn du_modele(modele: droit::fiche::ModeleBulletin) -> Self {
+        let libelle = match modele {
+            droit::fiche::ModeleBulletin::Simplifie => "voir le simplifié",
+            droit::fiche::ModeleBulletin::Complet => "voir le complet",
+        };
         DocumentMontre::nomme(libelle, Route::BulletinModeleApercu, crate::bulletin::ChargeModele { modele }, crate::bulletin::adresse_apercu(modele))
     }
 }
@@ -1346,63 +988,61 @@ impl Choix {
     }
 }
 
-/// CE QUE LES CASES D'UNE CARTE QUI SE CHOISISSENT DANS LES LISTES FIXES OFFRENT (`Forme::ChoixRendu`), sous la cle de
-/// leur case : la transaction d'une fin de contrat (S21.G00.62.008), le type d'un preavis (ceux qui se saisissent,
-/// S21.G00.62.006 ; chacun ouvre les dates quand il en a). Ce qui se choisit dans les fiches (salarie, spectacle, metier,
-/// etablissement) est rendu avec l'ecran du mois, relu a chaque lecture (`choix_des_fiches`, `mois::NouvelleCarte`) ; le
-/// motif de la fin et les modeles de contrat, propres au contrat, avec la carte de chaque paie (`mois::CarteRendue`) ; les
-/// motifs de recours, avec la nature (`NatureDeLaPage::choix`).
-#[derive(Debug, Clone, serde::Serialize)]
-struct ChoixDesCases {
-    transaction: Vec<Choix>,
-    preavis: Vec<Choix>,
+/// Ce que devient une transaction a la fin d'un contrat (S21.G00.62.008), au choix.
+pub(crate) fn transactions_au_choix() -> R<Vec<Choix>> {
+    Ok(droit::preavis::base()?.transaction.codes.iter().map(|c| Choix { defaut: c.defaut, ..Choix::de(c.code, &c.libelle) }).collect())
 }
 
-/// CE QUE LES CASES D'UNE CARTE QUI SE CHOISISSENT DANS LES FICHES OFFRENT (`Forme::ChoixRendu`), sous la cle de leur
-/// case : les salaries et les spectacles courants (une archive reste dans la configuration, ou elle se relit et se
-/// reactive), les metiers du deroulant (ceux de Configuration › Métiers, la seule liste : `metiers::metiers`, chacun sous
-/// sa famille), les etablissements autres que le siege (aucun choisi : le siege ; un seul etablissement : rien). La route
-/// `saisie` les rend avec la carte neuve du mois (`mois::NouvelleCarte`).
-pub(crate) fn choix_des_fiches(ctx: &Contexte) -> R<BTreeMap<&'static str, Vec<Choix>>> {
-    use engagement::saisie::Champ;
-    let mut cles: Vec<&IdSalarie> = ctx.salaries_actifs();
-    cles.sort();
-    // Une liste sans choix dit pourquoi et ou aller, par son choix vide.
-    let ou_aller = |choix: Vec<Choix>, pourquoi: &str| match choix.is_empty() {
+/// Le type d'un preavis (S21.G00.62.006), parmi ceux qui se saisissent : un type qui a des dates ouvre les parties du
+/// preavis qui ne sont pas de toujours (`catalogue::PARTIES_DU_PREAVIS`).
+pub(crate) fn preavis_au_choix() -> R<Vec<Choix>> {
+    let dates = || crate::catalogue::PARTIES_DU_PREAVIS.iter().filter(|p| !p.toujours).map(|p| p.cle).collect();
+    Ok(droit::preavis::base()?.types_preavis.codes.iter().filter(|t| t.saisissable).map(|t| Choix { ouvre: t.dates.then(dates), ..Choix::de(t.code, &t.libelle) }).collect())
+}
+
+/// Une liste sans choix dit pourquoi et ou aller, par son choix vide.
+fn ou_aller(choix: Vec<Choix>, pourquoi: &str) -> Vec<Choix> {
+    match choix.is_empty() {
         true => vec![Choix::de("", pourquoi)],
         false => choix,
-    };
-    let salaries = ou_aller(cles.into_iter().map(|k| Choix::de(k, ctx.nomme(k))).collect(), match ctx.salaries.is_empty() {
+    }
+}
+
+/// LES SALARIES QU'UNE CARTE CHOISIT (`liste::ListeLongue::Salaries`) : les courants, une archive reste dans la
+/// configuration, ou elle se relit et se reactive.
+pub(crate) fn salaries_au_choix(ctx: &Contexte) -> Vec<Choix> {
+    let mut cles: Vec<&IdSalarie> = ctx.salaries_actifs();
+    cles.sort();
+    let pourquoi = match ctx.salaries.is_empty() {
         true => "Aucun encore : Configuration › Salariés",
         false => "Aucun actif : Configuration › Salariés",
-    });
-    let spectacles: Vec<Choix> = ctx
-        .spectacles_actifs()
-        .into_iter()
-        // Un spectacle sans titre ne s'offre pas tant que sa fiche ne le dit pas : sa case vide ne ferme pas l'ecran du
-        // mois (AGENTS, « Le logiciel est doux »), et on ne lui invente pas de nom.
-        .filter_map(|k| ctx.spectacles[k].titre.as_ref().map(|t| Choix::de(k, t)))
-        .collect();
-    let spectacles = ou_aller(spectacles, match (ctx.spectacles.is_empty(), ctx.spectacles_actifs().is_empty()) {
+    };
+    ou_aller(cles.into_iter().map(|k| Choix::de(k, ctx.nomme(k))).collect(), pourquoi)
+}
+
+/// LES SPECTACLES QU'UNE CARTE CHOISIT (`liste::ListeLongue::Spectacles`) : les courants. Un spectacle sans titre ne
+/// s'offre pas tant que sa fiche ne le dit pas : sa case vide ne ferme pas la carte (AGENTS, « Le logiciel est doux »), et
+/// on ne lui invente pas de nom.
+pub(crate) fn spectacles_au_choix(ctx: &Contexte) -> Vec<Choix> {
+    let actifs = ctx.spectacles_actifs();
+    let pourquoi = match (ctx.spectacles.is_empty(), actifs.is_empty()) {
         (true, _) => "Aucun encore : Configuration › Spectacles",
         (false, true) => "Aucun actif : Configuration › Spectacles",
         (false, false) => "Sans titre : à donner dans Configuration › Spectacles",
-    });
-    let metiers = choix_des_metiers(ctx, false)?;
-    let etablissements = choix_d_etablissement(ctx)?
+    };
+    ou_aller(actifs.into_iter().filter_map(|k| ctx.spectacles[k].titre.as_ref().map(|t| Choix::de(k, t))).collect(), pourquoi)
+}
+
+/// LES ETABLISSEMENTS QU'UNE CARTE CHOISIT, autres que le siege (aucun choisi : le siege) ; un seul etablissement : rien.
+pub(crate) fn etablissements_au_choix(ctx: &Contexte) -> R<Vec<Choix>> {
+    Ok(choix_d_etablissement(ctx)?
         .into_iter()
         .flatten()
         .filter_map(|e| {
             let libelle = [Some(e.nom.clone()), e.periode_dit.clone()].into_iter().flatten().collect::<Vec<_>>().join(" — ");
             e.nic.map(|n| Choix::de(n, libelle))
         })
-        .collect();
-    Ok(BTreeMap::from([
-        (Champ::Salarie.nom(), salaries),
-        (Champ::Spectacle.nom(), spectacles),
-        (Champ::Metier.nom(), metiers),
-        (Champ::Etablissement.nom(), etablissements),
-    ]))
+        .collect())
 }
 
 /// LES METIERS QUE LA CASE « Métier » D'UNE CARTE OFFRE, deja dans l'ordre de leurs familles (`metiers::metiers`), chacun
@@ -1413,18 +1053,6 @@ pub(crate) fn choix_des_metiers(ctx: &Contexte, feminin: bool) -> R<Vec<Choix>> 
         .iter()
         .map(|m| Choix::de(&m.code, if feminin { &m.feminin } else { &m.libelle }).sous(Some(m.famille.to_string())))
         .collect())
-}
-
-/// LES PARTIES DES CASES D'UNE CARTE FAITES DE PARTIES, sous la cle de leur case, tirees de leur forme
-/// (`catalogue::Forme::de_la_case`).
-fn parties_des_cases() -> BTreeMap<&'static str, Vec<crate::catalogue::PartieEcrite>> {
-    engagement::saisie::Champ::TOUS
-        .iter()
-        .filter_map(|c| match Forme::de_la_case(*c) {
-            Forme::Parties(p) => Some((c.nom(), p.iter().map(crate::catalogue::Partie::ecrite).collect())),
-            _ => None,
-        })
-        .collect()
 }
 
 /// UNE RUBRIQUE QUI PAIE, telle que la ligne d'une carte la saisit : son code et son libelle, et ce que la page en tire
@@ -1767,7 +1395,7 @@ pub(crate) fn rubrique_de_la_page(r: &Rubrique, idcc: Option<&droit::fiche::Idcc
         choix: offerts,
         code: r.code.clone(),
         libelle: r.libelle.clone(),
-        a_son_fondement: r.fondement.as_ref().and_then(|f| DOuVientLaRubrique::de(&f.pour_la_convention(idcc))).is_some(),
+        a_son_fondement: a_son_fondement(r, idcc),
         dit: r.dit.clone(),
         mots,
     })
@@ -1782,6 +1410,11 @@ pub(crate) fn rubriques_de_la_page<'a>(ctx: &Contexte, codes: impl IntoIterator<
     cat.iter().filter(|r| codes.contains(&r.code) && !r.saisie.is_empty()).map(|r| rubrique_de_la_page(r, ctx.entreprise.idcc.dite())).collect()
 }
 
+/// Un texte fonde-t-il la rubrique `r`, pour la convention `idcc` : a-t-elle son « i » ?
+pub(crate) fn a_son_fondement(r: &droit::catalogue::Rubrique, idcc: Option<&droit::fiche::Idcc>) -> bool {
+    r.fondement.as_ref().is_some_and(|f| !f.pour_la_convention(idcc).sources().is_empty())
+}
+
 /// D'ou vient la rubrique `code` (`DOuVientLaRubrique`), et son libelle ; `None` : son fondement n'est pas releve.
 pub(crate) fn d_ou_vient_la_rubrique(ctx: &Contexte, code: &droit::catalogue::CodeDeRubrique) -> R<(String, Option<DOuVientLaRubrique>)> {
     let cat = ctx.lu.catalogues()?.au(&ctx.lue_au)?;
@@ -1791,11 +1424,10 @@ pub(crate) fn d_ou_vient_la_rubrique(ctx: &Contexte, code: &droit::catalogue::Co
 
 /// D'OU VIENT UNE RUBRIQUE, sous le « i » de sa ligne (maquette validee par Leandre le 02/12/2026 : « on doit savoir
 /// d'où vient la rubrique et qu'est-ce qu'elle veut dire ») : les textes qui la fondent (`d_ou` : la convention et son
-/// IDCC, ou le passage d'un autre texte, chacun une fois), ce qu'en dit un article de convention (`citations`), et
+/// IDCC, ou le passage d'un autre texte, quand il n'y en a qu'un), ce qu'en dit un article de convention (`citations`), et
 /// chaque passage a lire (`lire`, `droit::source::lus` : la convention ouverte a son article, ou le passage d'un autre
-/// texte recopie avec son nom). Quand les articles de plusieurs conventions sont cites ensemble, chaque citation porte le
-/// nom de sa convention devant elle, et ces noms ne se redisent pas dans `d_ou` (absent quand il ne reste rien a y
-/// dire). Tout vient du fondement que le catalogue livre (`droit::catalogue::Rubrique::fondement`).
+/// texte recopie avec son nom). Quand il y en a plusieurs, chaque citation porte le nom de son texte, et `d_ou` est absent :
+/// un nom ne se dit qu'une fois. Tout vient du fondement que le catalogue livre (`droit::catalogue::Rubrique::fondement`).
 #[derive(Debug, Clone, serde::Serialize)]
 pub(crate) struct DOuVientLaRubrique {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1816,8 +1448,8 @@ impl DOuVientLaRubrique {
     /// source par son nom, la convention d'un article du texte d'une convention par son libelle et son numero, un
     /// autre passage par son nom (`Source::nom_du_passage`), une source qui n'en dit aucun par son fichier depose. Une
     /// convention dont le releve ne se lit pas se dit par son numero, suivi de ce qui l'empeche. Un article du
-    /// texte d'une convention dit sa citation (`citations`) ; quand ils sont de plusieurs conventions, chacune
-    /// porte le nom de la sienne devant elle (Leandre, 02/12/2026 : la personne sait laquelle est laquelle).
+    /// texte d'une convention dit sa citation (`citations`) ; quand il y a plusieurs textes, chaque citation
+    /// porte le nom du sien (Leandre, 02/12/2026 : la personne sait laquelle est laquelle).
     /// `None` : aucune source.
     fn de(lus: &droit::source::PassagesLus) -> Option<DOuVientLaRubrique> {
         let sources = lus.sources();
@@ -1827,106 +1459,29 @@ impl DOuVientLaRubrique {
         let d_une_autre_convention = matches!(lus, droit::source::PassagesLus::DUneAutreConvention(_));
         // Un article du texte d'une convention : sa citation se dit dans `citations`, et la convention l'ouvre.
         let d_une_convention = |s: &droit::source::Source| s.article_de_convention().is_some();
-        let mut conventions_citees: Vec<&droit::fiche::Idcc> = Vec::new();
-        for i in sources.iter().filter(|s| d_une_convention(s)).filter_map(|s| s.convention()) {
-            if !conventions_citees.contains(&i) {
-                conventions_citees.push(i);
-            }
-        }
-        let plusieurs = conventions_citees.len() > 1;
-        let mut d_ou: Vec<String> = Vec::new();
-        let mut citations = Vec::new();
-        let mut cites = Vec::new();
-        for s in sources {
-            // Ce qui empeche de lire son releve se dit avec elle : la bulle ne le tait pas.
-            let nom = match s.convention() {
-                Some(i) => match droit::clauses::releve(Some(i)) {
-                    Ok(Some(c)) => format!("{} (IDCC {})", c.libelle, i),
-                    Ok(None) => format!("convention collective (IDCC {})", i),
-                    Err(e) => format!("convention collective (IDCC {}) : {}", i, e.phrase),
-                },
-                None => match s.nom_du_passage() {
-                    Some(n) => n,
-                    None => s.texte.nom(),
-                },
-            };
-            let idcc = s.convention().filter(|_| d_une_convention(s));
-            match idcc {
-                Some(_) if plusieurs => citations.push(format!("{} : « {} »", nom, s.citation)),
-                Some(_) => citations.push(format!("« {} »", s.citation)),
-                None => {}
-            }
-            if !(idcc.is_some() && plusieurs) && !d_ou.contains(&nom) {
-                d_ou.push(nom);
-            }
-            cites.push((*s, idcc));
-        }
-        let lire = droit::source::lus(cites.iter().map(|(s, i)| (*s, *i)));
-        let d_ou = if d_ou.is_empty() { None } else { Some(d_ou.join(" ; ")) };
-        Some(DOuVientLaRubrique { d_ou, citations, lire, d_une_autre_convention })
+        // Ce qui empeche de lire son releve se dit avec elle : la bulle ne le tait pas.
+        let nom = |s: &droit::source::Source| match s.convention() {
+            Some(i) => match droit::clauses::releve(Some(i)) {
+                Ok(Some(c)) => format!("{} (IDCC {})", c.libelle, i),
+                Ok(None) => format!("convention collective (IDCC {})", i),
+                Err(e) => format!("convention collective (IDCC {}) : {}", i, e.phrase),
+            },
+            None => match s.nom_du_passage() {
+                Some(n) => n,
+                None => s.texte.nom(),
+            },
+        };
+        let noms: std::collections::BTreeSet<String> = sources.iter().map(|s| nom(s)).collect();
+        let seul = noms.len() == 1;
+        let citations = sources
+            .iter()
+            .filter(|s| d_une_convention(s))
+            .map(|s| if seul { format!("« {} »", s.citation) } else { format!("{} : « {} »", nom(s), s.citation) })
+            .collect();
+        let lire = droit::source::lus(sources.iter().map(|s| (*s, s.convention().filter(|_| d_une_convention(s)))));
+        let lire = lire.into_iter().zip(sources.iter()).map(|(l, s)| if seul && !d_une_convention(s) { l.sans_son_nom(s) } else { l }).collect();
+        Some(DOuVientLaRubrique { d_ou: noms.into_iter().next().filter(|_| seul), citations, lire, d_une_autre_convention })
     }
-}
-
-/// UNE NATURE DE CONTRAT telle que l'ecran la propose : ce que `contrats-base.json` en dit, et ce que la page en tire sans
-/// rien decider (les faits a demander et le signalement, motif par motif ; ses mots).
-#[derive(Debug, Clone, serde::Serialize)]
-struct NatureDeLaPage {
-    cle: droit::natures::NatureDeContrat,
-    libelle: String,
-    aide: String,
-    mensuelle: bool,
-    duree_indeterminee: bool,
-    /// Un permanent ne se rattache a AUCUN spectacle : le numero d'objet (S21.G00.40.050) est INTERDIT hors des natures 02
-    /// et 10 (CCH-11).
-    spectacle: bool,
-    motif_rupture_defaut: Option<MotifDeRupture>,
-    /// Ce qu'offrent les cases de sa carte qui se choisissent dans sa nature, sous la cle de leur case : ses motifs de
-    /// recours (`motif_recours`). Le motif de la fin, qui depend du contrat, est rendu avec la carte de chaque paie
-    /// (`mois::CarteRendue`), les faits que ce motif appelle aussi (ses cases ouvertes).
-    choix: BTreeMap<&'static str, Vec<Choix>>,
-    motif_recours_exige: bool,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-    quotite_defaut: Option<socle::grandeurs::Heures>,
-    /// Le bouton qui propose la duree d'un temps plein. Si la fin se signale, et le choix vide des motifs de fin, c'est
-    /// le contrat qui le dit, pas sa nature (`mois::Rupture`).
-    temps_plein_dit: Option<String>,
-    unite_quotite: natures::UniteDeQuotite,
-}
-
-/// Les natures de contrat, telles que l'ecran les DECRIT : toutes (celle d'un permanent engage avant que la case des
-/// permanents se decoche aussi). Tout vient de `contrats-base.json`. Ce qu'une carte neuve PROPOSE se dit au mois
-/// (`mois::NouvelleCarte`, `engagement::permanents::Permanents::natures_neuves`), et les cases d'une carte, celles de sa
-/// nature, avec lui (`mois::SaisieDuMois::cartes_des_natures`).
-fn natures() -> R<Vec<NatureDeLaPage>> {
-    let toutes = natures::natures()?;
-    // L'ordre est celui du fichier.
-    let mut sortie = Vec::new();
-    for n in toutes.iter() {
-        let mut choix = BTreeMap::new();
-        if let Some(motifs) = n.motifs_recours() {
-            choix.insert(engagement::saisie::Champ::MotifRecours.nom(), motifs.iter().map(|m| Choix::de(m.code, &m.libelle)).collect());
-        }
-        if matches!(n.cle, natures::NatureDeContrat::Apprentissage | natures::NatureDeContrat::Cdi) {
-            use droit::contrat_d_apprentissage::{AnneeDApprentissage, DiplomePrepare};
-            choix.insert(engagement::saisie::Champ::AnneeDApprentissage.nom(), crate::catalogue::ecrits::<AnneeDApprentissage>()?);
-            choix.insert(engagement::saisie::Champ::DiplomePrepare.nom(), crate::catalogue::ecrits::<DiplomePrepare>()?);
-        }
-        sortie.push(NatureDeLaPage {
-            cle: n.cle,
-            libelle: n.libelle.clone(),
-            aide: n.aide.clone(),
-            mensuelle: n.mensuelle(),
-            duree_indeterminee: n.duree_indeterminee,
-            spectacle: n.interdit(droit::rubrique!("S21.G00.40.050")).is_none_or(|s| s.is_empty()),
-            motif_rupture_defaut: n.motif_rupture_par_defaut(),
-            choix,
-            motif_recours_exige: n.motif_recours_exige(),
-            quotite_defaut: n.quotite_reference_defaut(),
-            temps_plein_dit: n.quotite_reference_defaut().map(|h| format!("temps plein {} h", socle::texte::virgule(h))),
-            unite_quotite: n.unite_quotite(),
-        });
-    }
-    Ok(sortie)
 }
 
 /// Un niveau de complementaire sante que le bareme connait : son numero, sa cotisation (en % du PMSS) pour l'assure, le
@@ -1966,7 +1521,6 @@ pub(crate) fn niveaux_sante(ctx: &Contexte) -> R<Result<Vec<NiveauDeSante>, Stri
 /// `trousse-des-cartes`) : on ne charge que ce qu'on ouvre.
 #[derive(Debug, Clone, serde::Serialize)]
 pub(crate) struct EtatDeLaPage {
-    phrase: Phrase,
     bandeau: BandeauDeLaPage,
     auteur: compagnie::auteur::Auteur,
     simulation: bool,
@@ -1979,67 +1533,41 @@ pub(crate) struct EtatDeLaPage {
     commencer_par_l_import: bool,
 }
 
-/// CE QUI DESSINE UNE CARTE OUVERTE, le meme chaque mois (route `trousse-des-cartes`) : les listes fixes de ses cases, les
-/// cles et les colonnes de ses lignes, les natures de contrat, les parties de ses cases et l'aide de chacune.
+/// CE QUI DESSINE UNE CARTE OUVERTE, le meme chaque mois (route `trousse-des-cartes`) : les cles
+/// et les colonnes de ses lignes. Ses cases viennent entieres avec elle (`mois::CasesDeLaCarte`).
 #[derive(Debug, Clone, serde::Serialize)]
 pub(crate) struct CasesDesCartes {
-    choix: ChoixDesCases,
     /// Les cles d'une ligne qui n'a pas encore de rubrique : la rubrique seule. Celles d'une ligne qui en a une viennent
     /// avec elle (`liste`, route `formes-des-rubriques`).
     cles_sans_rubrique: Vec<CleDeLaLigne>,
     /// Les colonnes fixes des lignes de paie d'une carte (`ColonneDeLigne`).
     colonnes_de_ligne: Vec<ColonneDeLigne>,
-    natures: Vec<NatureDeLaPage>,
-    /// Les parties de chaque case faite de parties (`catalogue::Forme::Parties`), sous la cle de sa case.
-    parties: BTreeMap<&'static str, Vec<crate::catalogue::PartieEcrite>>,
-    aides: Aides,
+    /// Ce que dit le calendrier d'une ligne d'un mois d'apres celui de la carte.
+    plusieurs_mois: &'static str,
 }
 
 impl CasesDesCartes {
     /// Ce qui dessine une carte ouverte, depuis le catalogue des rubriques et les referentiels livres.
     pub(crate) fn de(ctx: &Contexte) -> R<CasesDesCartes> {
-        // Les listes fixes ou l'on choisit ; celles des fiches viennent avec l'ecran du mois (`choix_des_fiches`).
-        let choix = ChoixDesCases {
-            transaction: droit::preavis::base()?.transaction.codes.iter().map(|c| Choix { defaut: c.defaut, ..Choix::de(c.code, &c.libelle) }).collect(),
-            // Le type d'un preavis, parmi ceux qui se saisissent : un type qui a des dates ouvre les parties du preavis qui
-            // ne sont pas de toujours (`catalogue::PARTIES_DU_PREAVIS`).
-            preavis: droit::preavis::base()?
-                .types_preavis
-                .codes
-                .iter()
-                .filter(|t| t.saisissable)
-                .map(|t| Choix {
-                    ouvre: t.dates.then(|| crate::catalogue::PARTIES_DU_PREAVIS.iter().filter(|p| !p.toujours).map(|p| p.cle).collect()),
-                    ..Choix::de(t.code, &t.libelle)
-                })
-                .collect(),
-        };
-    
         // La cle de la rubrique, telle qu'une ligne la saisit : la meme pour toutes, lue sur la premiere qui se saisit.
         let cat = ctx.lu.catalogues()?.au(&ctx.lue_au)?;
         let premiere = cat.iter().find(|r| !r.saisie.is_empty()).ok_or_else(|| erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Aucune rubrique ne se saisit.").to_string()))?;
         let cles_sans_rubrique = rubrique_de_la_page(premiere, ctx.entreprise.idcc.dite())?.cles.into_iter().filter(|c| c.cle == engagement::ligne::Cle::Rubrique.nom()).collect();
         Ok(CasesDesCartes {
-            choix,
             cles_sans_rubrique,
             colonnes_de_ligne: colonnes_de_ligne(),
-            // LES NATURES DE CONTRAT : celles que la compagnie engage (une carte dit toujours la sienne).
-            natures: natures()?,
-            parties: parties_des_cases(),
-            aides: Aides(AIDES),
+            plusieurs_mois: phrases::PLUSIEURS_MOIS,
         })
     }
 }
 
 /// La route `etat` : ce que la page montre en s'ouvrant.
 pub(crate) fn etat(ctx: &Contexte) -> R<EtatDeLaPage> {
-    let configuration = configuration(ctx)?;
     let branchement = compagnie::demo::branchement(&ctx.racine)?;
     let joue = branchement.joue();
 
     Ok(EtatDeLaPage {
-        phrase: dire_la_configuration(&configuration),
-        bandeau: BandeauDeLaPage::de(&configuration),
+        bandeau: BandeauDeLaPage { compagnie: nom_de_la_compagnie(ctx)? },
         // L'auteur, au pied de la page (`compagnie::auteur`).
         auteur: compagnie::auteur::auteur(),
         // UNE COMPAGNIE FICTIVE : les envois sont joues (`demo::branchement`).
@@ -2058,17 +1586,6 @@ pub(crate) fn etat(ctx: &Contexte) -> R<EtatDeLaPage> {
     })
 }
 
-/// L'aide d'une case (`AIDES`), pour une route qui la rend avec un geste ; une cle absente est un defaut du logiciel.
-pub(crate) fn aide(cle: &str) -> R<&'static str> {
-    AIDES.iter().find(|(k, _)| *k == cle).map(|(_, a)| *a).ok_or_else(|| erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("L'aide « {} » n'existe pas."), cle)))
-}
-
-/// Les aides des cases (`AIDES`), rendues comme un dictionnaire dans leur ordre.
-#[derive(Debug, Clone, Copy, serde::Serialize)]
-#[serde(transparent)]
-struct Aides(#[serde(serialize_with = "socle::ecriture::en_ordre")] &'static [(&'static str, &'static str)]);
-
-
 /// LA VERSION DU LOGICIEL (`maj-etat`) : l'installee, le depot d'ou l'on recoit, la version
 /// prete et ce qu'elle dit (`calcul`, `exigee`), la signature, la version d'avant, et la phrase.
 #[derive(Debug, Clone, serde::Serialize)]
@@ -2078,9 +1595,7 @@ pub(crate) struct Version {
     prete: Option<compagnie::maj::VersionDuLogiciel>,
     calcul: Option<String>,
     exigee: Option<String>,
-    signee: bool,
     avant: Option<compagnie::maj::VersionDuLogiciel>,
-    phrase: Phrase,
 }
 
 /// La version du logiciel, ce qui est pret, ce
@@ -2093,40 +1608,19 @@ pub(crate) fn version() -> R<Version> {
     let prete = compagnie::maj::prete(&inst).map_err(|e| e.reclasser(Classe::Illisible))?;
     let courante_v = compagnie::maj::courante(&code)?;
     let avant = if code.join(".avant").join("donnees").is_dir() { Some(compagnie::maj::courante(&code.join(".avant"))?) } else { None };
-    // Une version prete se dit dans la phrase ; sans elle, la phrase n'en dit rien.
-    let dite: String = prete.iter().map(|p| format!(" La version {} est prête.", p.version)).collect();
     let (prete, calcul, exigee) = match prete {
         Some(p) => (Some(p.version), Some(p.calcul), Some(p.exigee)),
         None => (None, None, None),
     };
     Ok(Version {
-        phrase: socle::phrase!("Version installée : {}.{}", courante_v, dite),
         courante: courante_v,
         // Le depot d'ou l'on recoit : celui qui est pose, sinon celui du moteur (`maj::DEPOT_PAR_DEFAUT`).
         depot: compagnie::maj::depot(depot),
         prete,
         calcul,
         exigee,
-        // La cle publique de l'editeur est ecrite dans le moteur (`maj::CLE_PUBLIQUE`) : toujours posee.
-        signee: true,
         avant,
     })
-}
-
-/// La configuration en une phrase : la compagnie, ses fiches, et ses erreurs s'il y en a.
-fn dire_la_configuration(c: &ConfigurationDeLaPage) -> Phrase {
-    let nom = match &c.nom {
-        Some(n) => n.clone(),
-        None => "Compagnie sans nom".to_string(),
-    };
-    let erreurs: String = c.erreurs.iter().map(|p| format!(" ; {}", p.mots)).collect();
-    socle::phrase!(
-        "{} : {}, {}{}.",
-        nom,
-        socle::ecran::compte(c.salaries, "salarié", "salariés"),
-        socle::ecran::compte(c.spectacles, "spectacle", "spectacles"),
-        erreurs
-    )
 }
 
 /// LE CIRCUIT D'UN COURRIEL JOUE PAR UNE COMPAGNIE FICTIVE, genre par genre (`circuits` de `courriels-fictifs`) : ce que
@@ -2223,7 +1717,6 @@ pub(crate) struct Coulisses {
 /// l'intro, le circuit de chaque genre et la phrase de chaque courriel.
 #[derive(Debug, Clone, serde::Serialize)]
 struct CourrielsFictifs {
-    phrase: Phrase,
     courriels: Vec<envois::simulation_courriels::CourrielJoue>,
     dernier: Option<String>,
     intro: String,
@@ -2246,7 +1739,6 @@ fn courriels_fictifs(ctx: &Contexte, charge: &crate::simulation_courriels::Charg
     let n = phrases.len();
     let s = if n > 1 { "s" } else { "" };
     Ok(CourrielsFictifs {
-        phrase: socle::phrase!("Courriels simulés : {}.", n),
         courriels: joues.courriels,
         dernier: joues.dernier,
         intro: format!("{} courriel{} joué{} — rien n'a quitté le poste.{}", n, s, s, if n > 1 { " Chacun reçoit les siens :" } else { "" }),

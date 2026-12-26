@@ -134,7 +134,7 @@ pub(crate) fn questions(ctx: &Contexte, declares: &[SalarieDeclare], a_venir: &H
             }
             let nom = nom_de(cle, fiche);
             let question = socle::phrase!(
-                "{}, déclaré dans la DSN, ressemble à la fiche de {}, qui n'a pas de numéro de sécurité sociale : est-ce la même personne ? Rien de lui n'est repris avant votre réponse.",
+                "{}, déclaré dans la DSN, ressemble à la fiche de {}, qui n'a pas de numéro de sécurité sociale : est-ce la même personne ? Rien de lui n'est repris avant votre réponse : laissez la DSN dans le dossier d'import, répondez, puis relancez l'import.",
                 qui,
                 nom
             );
@@ -228,7 +228,7 @@ impl IdentiteADire {
     fn de(question: QuestionDIdentite) -> IdentiteADire {
         let geste = |reponse: ReponseDIdentite, libelle: Affiche| {
             let charge = ChargeIdentite { nir: question.nir.clone(), salarie: question.salarie.clone(), reponse };
-            crate::imprevus::GesteDeRoute::sans_cases(Route::ImportationIdentite, charge, libelle)
+            crate::imprevus::GesteDeRoute::de(Route::ImportationIdentite, charge, libelle)
         };
         let gestes = vec![geste(ReponseDIdentite::Meme, LA_MEME), geste(ReponseDIdentite::Autre, UNE_AUTRE)];
         IdentiteADire { question, gestes }
@@ -276,8 +276,8 @@ pub(crate) struct IdentiteRepondue {
 }
 
 impl crate::enveloppe::Dite for IdentiteRepondue {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 

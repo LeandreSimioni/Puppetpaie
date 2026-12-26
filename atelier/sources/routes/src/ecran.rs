@@ -5,6 +5,7 @@
 
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
+use std::collections::BTreeMap;
 
 use crate::catalogue::{Affiche, Route};
 use crate::fiches::{CaseDeLaFiche, HistoireDUneCase};
@@ -13,8 +14,12 @@ use crate::ouverture::DocumentMontre;
 use crate::{Encart, SansCharge};
 use droit::fiche::CaseDeFiche;
 use socle::ecran::Pastille;
+use socle::ecriture::ValeurDeCase;
 
-/// CE QUE LA PAGE FAIT DE LA REPONSE D'UN GESTE, dit par la route (`apres`) : la page ne le devine pas a la forme de la
+/// Ce que dit la zone ou l'on depose des fichiers, la meme partout (`.depot`) : l'import, et les pages du site.
+pub(crate) const GLISSER_OU_CLIQUER: &str = "Glissez-les ici, ou cliquez pour les choisir.";
+
+/// CE QUE LA PAGE FAIT DE LA REPONSE D'UN GESTE, dit par la route (`page_ensuite`) : la page ne le devine pas a la forme de la
 /// reponse, elle suit ce mot ; qui lit la reponse en ligne de commande le lit de meme.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -33,18 +38,21 @@ pub(crate) enum ApresLeGeste {
     /// La reponse porte un ecran (`EcranRendu` : l'etat exporte, son tableau) : il se pose sous les gestes de l'ecran ou
     /// le geste s'est fait, qui reste tel qu'il est, ses cases comprises ; le geste suivant le remplace.
     PoserDessous,
+    /// La reponse porte un ecran (`EcranRendu` : le compte rendu de l'import) : la boite ou le geste s'est fait se ferme, et
+    /// il se pose sur la page qui l'avait ouverte.
+    PoserSurLaPage,
 }
 
 /// UN GESTE QUI N'A PAS FINI (une fictive qui se telecharge, un depot dont le retour est attendu) : il se refait, avec la
 /// meme charge, dans `relire_ms` ; ce qui suit l'avancement le montre. Il se pose a plat dans la reponse
-/// (`#[serde(flatten)]`) : `apres`, qui dit « attendre », et son delai, toujours ensemble.
+/// (`#[serde(flatten)]`) : `page_ensuite`, qui dit « attendre », et son delai, toujours ensemble.
 #[derive(Debug, Clone, Copy, Serialize)]
 pub(crate) struct Attente {
-    apres: Attendre,
+    page_ensuite: Attendre,
     relire_ms: u64,
 }
 
-/// Le mot d'une attente (`apres`).
+/// Le mot d'une attente (`page_ensuite`).
 #[derive(Debug, Clone, Copy, Serialize)]
 #[serde(rename_all = "snake_case")]
 enum Attendre {
@@ -54,7 +62,7 @@ enum Attendre {
 impl Attente {
     /// Le geste se refait dans `relire_ms`.
     pub(crate) fn dans(relire_ms: u64) -> Attente {
-        Attente { apres: Attendre::Attendre, relire_ms }
+        Attente { page_ensuite: Attendre::Attendre, relire_ms }
     }
 
     /// Dans combien de temps il se refait.
@@ -64,10 +72,11 @@ impl Attente {
 }
 
 /// UN GESTE QUI SE CONFIRME (une DSN reelle deja partie pour le mois, refusee ; un engagement dont un envoi est parti,
-/// qu'on retire ou qu'on modifie ; un message urgent) : sa boite, son titre, ce qu'elle dit (`encarts` ; un refus, sa phrase),
+/// qu'on retire ou qu'on modifie ; un message urgent) : sa boite, son titre, ce qu'elle dit (`encarts`),
 /// quand un terme vaut d'un autre jour, la case de ce jour (`jour`), le mot de passe du logiciel que « oui » demande
 /// (`mot_de_passe`, quand la compagnie le demande aux actes reels), le choix par defaut (`non`, qui refait le geste la
-/// case `cle` fausse quand `non_refait` le dit), et celui qui refait le meme geste, la case `cle` de sa charge vraie (`oui`). En ligne de commande, on rappelle la route avec cette case vraie.
+/// case `cle` fausse quand `non_refait` le dit), et celui qui refait le meme geste, la case `cle` de sa charge vraie, ou
+/// portant `valeur` (`oui`). En ligne de commande, on rappelle la route avec cette case.
 /// Porte par un refus (la DSN deja partie), il se relit dans ce qu'il porte a part (`enveloppe::APart`).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -80,6 +89,9 @@ pub(crate) struct ConfirmerLeGeste {
     pub(crate) non: Cow<'static, str>,
     pub(crate) oui: Cow<'static, str>,
     pub(crate) cle: Cow<'static, str>,
+    /// CE QUE « OUI » PORTE SOUS `cle` (les avis qu'on a lus : `depot_acte::Anormal`) ; rien : vrai.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) valeur: Vec<String>,
     /// LE MOT DE PASSE DU LOGICIEL QUE « OUI » DEMANDE (un acte reel : le courriel urgent) : la boite le fait taper sous
     /// ce libelle, et « oui » le porte dans la charge (`motdepasse`) ; aucun : « oui » part sans lui.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -111,35 +123,36 @@ pub(crate) struct AttenteDeLEcran<C> {
 
 /// UN ECRAN QU'UNE ROUTE REND : ce qu'il dit en tete (`encarts`), ses gestes de l'ecran entier, ses rangs dans l'ordre ou il les montre, ses cases
 /// (`CaseDeLaFiche`, dessinees comme celles d'une fiche), l'historique de ses cases datees en mots, et le geste qui
-/// enregistre ses cases (aucun sans cases). Ce qui est vide ne s'ecrit pas. `C` : la charge que l'ecran donne a ses
+/// enregistre ses cases ou ses coches (la page le montre avec elles). Ce qui est vide ne s'ecrit pas. `C` : la charge que l'ecran donne a ses
 /// routes (ce qui designe la chose d'un rang a ses gestes et a ce qui s'y regarde, ou la charge du geste qui
-/// enregistre) ; `K` : la cle de ses cases ; `V`, `X` : ce que les cases des gestes de ses rangs montrent d'abord et ce
-/// qu'elles offrent (`GesteDeRoute`).
+/// enregistre) ; `K` : la cle de ses cases.
 #[derive(Debug, Serialize)]
-pub(crate) struct EcranRendu<C, K = CaseDeFiche, V = SansCharge, X = SansCharge> {
+pub(crate) struct EcranRendu<C, K = CaseDeFiche> {
+    /// A QUOI SERT CETTE PAGE de la Configuration, en une phrase courte : le « i » a cote de son nom, que le menu donne
+    /// (`catalogue::PageAuMenu`) ; aucune : son nom suffit.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) aide: Option<Cow<'static, str>>,
+    /// Ce que ce « i » a de plus a dire, qui ne vient que demande (`explication::LeI`) : comment s'y prendre sur cette page.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) i: Option<crate::explication::LeI>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) encarts: Vec<Encart>,
     /// Les gestes de l'ecran entier, sous ce qu'il dit en tete (« Remettre les comptes livrés ») : ceux seulement que le
     /// moteur ouvre.
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub(crate) gestes: Vec<GesteDeRoute<C, V, X>>,
-    /// SES GESTES VIENNENT A SA FIN, sous ses tableaux, et non sous ce qu'il dit en tete (la boite du depot : on lit ce
-    /// qui partirait, puis on agit) ; non : sous ce qu'il dit en tete.
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
-    pub(crate) gestes_a_la_fin: bool,
-    /// SES RANGS VIENNENT SOUS SES GESTES (l'ecran d'un besoin des exports : l'etat ouvert, ses cases et son bouton,
-    /// puis les autres etats du besoin) ; non : au-dessus de ses cases.
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
-    pub(crate) rangs_sous_les_gestes: bool,
-    /// SES RANGS SE LISENT EN LIGNES (l'Historique : beaucoup de choses, une ligne chacune, un trait fin entre deux, ce qui se
-    /// deplie en retrait) ; non : chacun sa boite.
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
-    pub(crate) en_lignes: bool,
+    pub(crate) gestes: Vec<GesteDeRoute<C>>,
+    /// Les categories de ses faits, dans leur ordre, montrees ou non (l'Historique, `ligne_du_temps`) : sa route les prend en charge
+    /// (`ordre`, `montrees`).
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub(crate) rangs: Vec<RangDeLEcran<C, V, X>>,
+    pub(crate) categories_au_choix: Vec<crate::ligne_du_temps::CategorieAuChoix>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) rangs: Vec<RangDeLEcran<C>>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) cases: Vec<CaseDeLaFiche<K>>,
-    /// Comment ses cases se montrent : en grille, comme une fiche ; en tableau ; ou en blocs replies.
+    /// Ses coches rangees par bloc (les metiers par famille, les rubriques citees), a la place de cases.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) coches_par_bloc: Option<CochesParBloc<K>>,
+    /// Comment ses cases se montrent : en grille, comme une fiche ; ou en tableau.
     #[serde(skip_serializing_if = "DispositionDesCases::en_grille")]
     pub(crate) disposition: DispositionDesCases,
     /// Ses tableaux, sous ses rangs (le tableau de la charte, `socle::ecran::TableauRendu`) : ce qui se lit en colonnes.
@@ -148,31 +161,31 @@ pub(crate) struct EcranRendu<C, K = CaseDeFiche, V = SansCharge, X = SansCharge>
     /// Son fil, sous ses tableaux (la piece « fil » de la charte, `FilRendu`) : des messages et ce qui leur repond.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) fil: Option<FilRendu>,
-    /// LA SUITE D'UNE LISTE LONGUE, sous ses tableaux : le rang qui se deplie sur le reste (`RangDeLEcran::les_autres`) ;
-    /// aucune : la liste est toute la.
+    /// CE QUI VIENT APRES CE QU'IL MONTRE : le rang qui se deplie sur le reste d'une liste longue
+    /// (`RangDeLEcran::les_autres`) ; les autres etats d'un besoin des exports, apres celui qui est ouvert. Aucun : tout
+    /// est la.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) suite: Vec<RangDeLEcran<C>>,
+    /// SES ARCHIVES, a la fin de ses rangs ; aucune : cet ecran n'archive rien.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) suite: Option<RangDeLEcran<C, V, X>>,
+    pub(crate) archives: Option<Archives<C>>,
     /// Ce qui se lit replie, sous ses tableaux : chaque depliant son titre et ses lignes.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) replis: Vec<Depliant>,
-    /// CE QUI S'INSERE DANS LE TEXTE QU'ON ECRIT (les donnees d'un modele de contrat) : choisi, il s'ecrit la ou l'on
-    /// ecrivait en dernier ; aucun : rien ne s'insere.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) a_inserer: Option<AInserer>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) historique: Vec<HistoireDUneCase>,
     /// CE QUE L'ECRAN OUVRE A COTE DE LUI, sans rien ecrire (« + un salarié » : une fiche neuve), chacun son bouton, sous ce
     /// qu'il dit en tete ; aucun : rien.
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub(crate) ouvrir: Vec<AOuvrir<C>>,
+    pub(crate) ouvrir: Vec<Bouton<C>>,
     /// SES TUILES (l'accueil : une compagnie de ce poste chacune, et celle qui en ajoute une), sous ce qu'il dit en tete,
     /// dans l'ordre ou il les montre : celles d'un meme bloc, plus petites, viennent sous son titre. Aucune : rien.
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub(crate) tuiles: Vec<TuileDeLEcran<C, V, X>>,
-    /// CE QUI S'OUVRE AU PIED DE LA PAGE (l'accueil : le logiciel sur ce poste, les conditions d'utilisation), chacun son
-    /// lien, sa lecture en boite. Aucun : rien.
+    pub(crate) tuiles: Vec<TuileDeLEcran<C>>,
+    /// CE QUI PARLE DU LOGICIEL LUI-MEME, et non de ce que l'ecran montre (l'accueil : ou il est sur ce poste, ses
+    /// conditions d'utilisation), chacun sa lecture, qui s'ouvre en boite. Aucun : rien.
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub(crate) au_pied: Vec<AOuvrir<C>>,
+    pub(crate) sur_le_logiciel: Vec<Bouton<C>>,
     /// CE QU'IL POSE SOUS LUI, d'emblee : l'ecran que rend chaque autre lecture (le Drive, sous « D'où vient-elle ? » ; le
     /// cout de l'annee et les droits, sous l'en-tete d'une fiche), dans l'ordre, lus quand celui-ci se pose, et qui se
     /// relisent seuls apres leurs gestes. Aucune : rien.
@@ -248,60 +261,156 @@ pub(crate) struct EcranEnBoite<E> {
     pub(crate) ecran: E,
 }
 
-/// CE QU'UN ECRAN OUVRE A COTE DE LUI, sans rien ecrire (la fiche d'un salarie, que la page pose sous la liste ; une
-/// fiche neuve) : ce qui le dit, et la lecture qui le rend (sa route et sa charge). La page de cette place le pose ou elle
-/// le montre (`quandOuvre`) ; en ligne de commande, on appelle la route avec la charge. Un refus le porte a part (la
-/// demande d'une valeur a saisir de nouveau, `redire::la_demande`) : il s'y relit (`enveloppe::APart`).
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct AOuvrir<C> {
-    pub(crate) dit: String,
-    pub(crate) route: Route,
-    pub(crate) charge: C,
+/// LA FENETRE D'UNE CASE DU TABLEAU DE BORD, la piece de la charte (`interface.css`, « LA FENÊTRE D'UNE CASE DU TABLEAU DE
+/// BORD ») que rendent les quatre cases du mois : `embauches-du-mois` (DPAE), `signature-apercu` (Contrats),
+/// `depot-apercu` et `dsn-partie` (DSN), `envoi-apercu` (Documents). Son titre est celui de sa case, et son mois ; un
+/// encart n'y vient que pour un probleme ; puis une ligne par chose ; et ses boutons, en bas. Ce qu'elle est se change ici,
+/// son dessin dans la charte.
+impl<C, K> EcranEnBoite<EcranRendu<C, K>> {
+    pub(crate) fn du_tableau_de_bord(etape: crate::etapes::QuelleEtape, mois: socle::mois::Mois, ecran: EcranRendu<C, K>) -> Self {
+        EcranEnBoite {
+            titre: format!("{} — {}", etape.nom(), mois.libelle(socle::mois::Graphie::Accentuee)),
+            fermer: crate::FERMER,
+            se_ferme_apres_un_geste: false,
+            ecran,
+        }
+    }
 }
 
-/// CE QU'UN RANG OUVRE A COTE DE L'ECRAN, d'un clic sur lui (`fiche`) ; et ce qu'il ouvre aussi (`aussi` : les anciens
-/// numeros d'un spectacle), chacun son lien sous ce qu'il dit, apres le mot qui les nomme.
-#[derive(Debug, Clone, Serialize)]
-pub(crate) struct CeQueLeRangOuvre<C> {
-    pub(crate) fiche: AOuvrir<C>,
+/// UN BOUTON, CE QUE TOUT CLIC A EN COMMUN, quoi qu'il fasse : ce qu'il dit (`libelle`), la route qu'il appelle et sa
+/// charge, son rang dans son ecran, qui donne sa forme (`RangDuGeste`), et ce qu'il dit au survol (`titre`). La page le
+/// dessine d'une seule facon (`unBouton`, `js/avance.js`) ; en ligne de commande, on appelle la route avec la charge.
+///
+/// Un geste le porte avec ce que sa boite fait saisir (`imprevus::GesteDeRoute`), une etape avec ce qui la suit
+/// (`etapes::Action`). Seul, il ouvre une lecture a cote de l'ecran, sans rien ecrire (la fiche d'un salarie, que la page
+/// pose sous la liste ; une fiche neuve) : la page de cette place la pose ou elle la montre (`quandOuvre`). Un refus en
+/// porte un a part (la demande d'une valeur a saisir de nouveau, `redire::la_demande`) : il s'y relit (`enveloppe::APart`).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Bouton<C> {
+    pub(crate) libelle: Cow<'static, str>,
+    pub(crate) route: Route,
+    pub(crate) charge: C,
+    #[serde(rename = "page_rang")]
+    pub(crate) rang: RangDuGeste,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) aussi: Option<OuvrirAussi<C>>,
+    pub(crate) titre: Option<Cow<'static, str>>,
+}
+
+impl<C> Bouton<C> {
+    /// Le bouton `libelle` de `route` sur `charge`, second dans son ecran.
+    pub(crate) fn de(libelle: impl Into<Cow<'static, str>>, route: Route, charge: C) -> Bouton<C> {
+        Bouton { libelle: libelle.into(), route, charge, rang: RangDuGeste::Second, titre: None }
+    }
+
+    /// Le meme, au rang `rang`.
+    pub(crate) fn au_rang(self, rang: RangDuGeste) -> Bouton<C> {
+        Bouton { rang, ..self }
+    }
+}
+
+/// LE RANG D'UN BOUTON DANS SON ECRAN, d'ou la page tire sa forme (`classeDuGeste`) : le principal (« Importer »,
+/// « Envoyer le réel »), en bouton principal ; un second, en lien ; un secondaire, en bouton secondaire a cote du
+/// principal (« Annuler » de la carte ouverte d'un engagement).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum RangDuGeste {
+    Principal,
+    Second,
+    Secondaire,
+}
+
+impl RangDuGeste {
+    /// Le geste principal si `principal`, un geste second sinon.
+    pub(crate) fn principal_si(principal: bool) -> RangDuGeste {
+        if principal { RangDuGeste::Principal } else { RangDuGeste::Second }
+    }
+}
+
+/// CE QU'UN CLIC SUR UN RANG OUVRE, une seule chose. C'est ce qui decide de son dessin (Leandre, 24/12/2026 : « Une fiche
+/// ou un engagement, c'est une case. Et le reste, c'est une liste avec des traits ») : un rang qui ouvre une fiche est une
+/// boite, tout autre une ligne.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum CeQueLeRangOuvre<C> {
+    /// Une fiche, a cote de l'ecran (`fiche`) ; et ce que le rang ouvre aussi (`aussi` : les anciens numeros d'un
+    /// spectacle), chacun son lien sous ce qu'il dit, apres le mot qui les nomme.
+    Ouvre {
+        fiche: Bouton<C>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        aussi: Option<OuvrirAussi<C>>,
+    },
+    /// L'ecran d'une lecture (sa route et sa charge, sans case), sous le rang. Une lecture avancee (sa fiche,
+    /// `Ecran::avance()`) range le rang sous « Avance », en fin d'ecran (`poserLEcranRendu`).
+    Deplie(GesteDeRoute<C>),
+    /// Le seul papier du rang.
+    OuvreLePapier(crate::etapes::Action),
 }
 
 /// Ce qu'un rang ouvre aussi : le mot qui les nomme, et chacun.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct OuvrirAussi<C> {
     pub(crate) dit: &'static str,
-    pub(crate) liens: Vec<AOuvrir<C>>,
+    pub(crate) liens: Vec<Bouton<C>>,
 }
 
-impl<C, K, V, X> EcranRendu<C, K, V, X> {
+impl<C, K> EcranRendu<C, K> {
     /// Un ecran qui ne dit encore rien : ce qu'il montre s'y pose par son nom (`..EcranRendu::vide()`).
     pub(crate) fn vide() -> Self {
         EcranRendu {
+            aide: None,
+            i: None,
             encarts: Vec::new(),
             gestes: Vec::new(),
-            gestes_a_la_fin: false,
-            rangs_sous_les_gestes: false,
-            en_lignes: false,
+            categories_au_choix: Vec::new(),
             rangs: Vec::new(),
             cases: Vec::new(),
+            coches_par_bloc: None,
             disposition: DispositionDesCases::EnGrille,
             tableaux: Vec::new(),
             fil: None,
-            suite: None,
+            suite: Vec::new(),
+            archives: None,
             replis: Vec::new(),
-            a_inserer: None,
             historique: Vec::new(),
             ouvrir: Vec::new(),
             tuiles: Vec::new(),
-            au_pied: Vec::new(),
+            sur_le_logiciel: Vec::new(),
             dessous: Vec::new(),
             en_se_montrant: None,
             enregistrer: None,
             se_relit_a_chaque_case: false,
             attendre: None,
+        }
+    }
+}
+
+/// LES ARCHIVES D'UNE LISTE DE FICHES : une case grise sous les fiches actives (Leandre, 24/12/2026 : « une case grise avec
+/// archivés dans lesquelles on puisse glisser les cartes »), ou l'on glisse une carte qui porte le geste
+/// `IconeDuGeste::Archiver` ; un clic sur elle l'ouvre ou la ferme. Ouverte, ses fiches viennent dessous, les memes
+/// cartes que les actives ; fermee, elle n'en apporte aucune.
+#[derive(Debug, Serialize)]
+pub(crate) struct Archives<C> {
+    /// Ce qu'elle dit (« Archivés (3) »).
+    pub(crate) dit: String,
+    /// Ce qu'elle dit pendant qu'on y glisse une carte.
+    pub(crate) lacher: &'static str,
+    /// Le geste qui l'ouvre ou la ferme ; aucun : elle est vide, ou la recherche en montre ce qu'elle a trouve.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) basculer: Option<GesteDeRoute<C>>,
+    pub(crate) rangs: Vec<RangDeLEcran<C>>,
+}
+
+impl<C> Archives<C> {
+    /// Les archives d'une liste qui en a `combien` : leur nombre, ce qui les ouvre ou les ferme (la route de la liste et sa
+    /// charge), et ouvertes, leurs rangs.
+    pub(crate) fn de(combien: usize, basculer: Option<(Route, C)>, rangs: Vec<RangDeLEcran<C>>) -> Archives<C> {
+        let libelle = if rangs.is_empty() { const { Affiche::new("Voir les archives") } } else { const { Affiche::new("Refermer les archives") } };
+        Archives {
+            dit: if combien == 0 { "Archivés".to_string() } else { format!("Archivés ({})", combien) },
+            lacher: "Lâchez pour archiver",
+            basculer: basculer.map(|(route, charge)| GesteDeRoute::de(route, charge, libelle)),
+            rangs,
         }
     }
 }
@@ -314,9 +423,6 @@ pub(crate) enum DispositionDesCases {
     EnGrille,
     /// UNE LISTE DE CHOSES PAREILLES (les postes du plan comptable) : un tableau.
     EnTableau(ListeEnTableau),
-    /// DES COCHES PAREILLES, RANGEES PAR BLOC (les metiers par famille, les rubriques citees) : chacune sa case a cote de
-    /// son libelle ; plusieurs blocs se replient sous leur titre, et la case `chercher` (son mot) les filtre.
-    BlocsReplies { chercher: &'static str },
 }
 
 impl DispositionDesCases {
@@ -325,13 +431,54 @@ impl DispositionDesCases {
     }
 }
 
-/// Le mot de la case qui filtre des blocs replies.
-pub(crate) const CHERCHER: &str = "Chercher";
-
-/// CE QUI S'INSERE DANS LE TEXTE QU'ON ECRIT SUR UN ECRAN RENDU : le libelle de la liste (« Insérer une donnée »), et sa
-/// liste longue, dont chaque choix est le texte qu'il insere (`code` : `{{contrat.lieu}}`) sous ce qu'il dit ; ses
-/// choix se lisent quand on l'ouvre (la route `liste`).
+/// LES COCHES D'UN ECRAN, PAR BLOC, et le mot de la case ou l'on tape pour n'en voir que quelques-unes (`page_chercher`) : un
+/// seul bloc se voit d'un coup, et n'en a pas.
 #[derive(Debug, Serialize)]
+pub(crate) struct CochesParBloc<K> {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    page_chercher: Option<&'static str>,
+    blocs: Vec<BlocDeCoches<K>>,
+}
+
+impl<K> CochesParBloc<K> {
+    /// Les blocs `blocs`, sans ceux qui n'ont pas de coche ; aucun : l'ecran n'a pas de coches.
+    pub(crate) fn de(blocs: Vec<BlocDeCoches<K>>) -> Option<CochesParBloc<K>> {
+        let blocs: Vec<BlocDeCoches<K>> = blocs.into_iter().filter(|b| !b.coches.is_empty()).collect();
+        (!blocs.is_empty()).then(|| CochesParBloc { page_chercher: (blocs.len() > 1).then_some(CHERCHER), blocs })
+    }
+}
+
+/// DES COCHES PAREILLES SOUS UN MEME TITRE (les metiers d'une famille, les rubriques que la convention cite) : le titre se
+/// dit une fois, et chaque coche ne dit que ce qui la distingue.
+#[derive(Debug, Serialize)]
+pub(crate) struct BlocDeCoches<K> {
+    pub(crate) titre: String,
+    pub(crate) coches: Vec<CocheDUnBloc<K>>,
+}
+
+/// UNE COCHE D'UN BLOC : sa cle dans la charge du geste qui enregistre, son libelle, si elle est cochee ; sa bulle au survol
+/// (`aide`), ce que le moteur dit sous elle (`dit`), et pourquoi elle ne se coche pas pour l'instant (`fermee`), quand il y
+/// en a.
+#[derive(Debug, Serialize)]
+pub(crate) struct CocheDUnBloc<K> {
+    pub(crate) cle: K,
+    pub(crate) libelle: String,
+    pub(crate) cochee: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) aide: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) dit: Option<&'static str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) fermee: Option<&'static str>,
+}
+
+/// Le mot de la case qui filtre des blocs de coches.
+const CHERCHER: &str = "Rechercher";
+
+/// CE QUI S'INSERE DANS LES TEXTES D'UNE CASE (`CaseDeLaFiche::inserant` : les paragraphes d'un modele de contrat) : le
+/// libelle de la liste (« + une donnée »), et sa liste longue, dont chaque choix est le texte qu'il insere (`code` :
+/// `{{contrat.lieu}}`, ou `[si contrat.lieu] ` en tete de la ligne) sous son nom ; ses choix se lisent par la route `liste`.
+#[derive(Debug, Clone, Serialize)]
 pub(crate) struct AInserer {
     pub(crate) libelle: &'static str,
     pub(crate) liste: crate::liste::ListeLongue,
@@ -403,117 +550,116 @@ impl ColonneDeLaListe {
 }
 
 /// UN RANG D'UN ECRAN RENDU : le groupe ou il se range (`bloc` : le sous-titre que la page pose quand il change, comme
-/// celui des cases d'une fiche ; aucun : hors de tout groupe), son titre, ce qu'il dit (une ligne chacune), sa pastille et ce qui la suit (`etat`), le
+/// celui des cases d'une fiche ; aucun : hors de tout groupe), son titre, ce qu'il dit (une ligne chacune), sa pastille, le
 /// document qui s'y regarde (`montre`, aucun : rien a regarder) et ses gestes, ceux seulement que le moteur ouvre ; un rang
-/// qui se deplie (`deplie`) montre dessous l'ecran que rend sa lecture, lue a l'ouverture (Leandre, 13/12/2026 : « fabrique
+/// qui se deplie (`CeQueLeRangOuvre::Deplie`) montre dessous l'ecran que rend sa lecture, lue a l'ouverture (Leandre, 13/12/2026 : « fabrique
 /// sur l'existant en reprenant les bases dans la charte » ; « On ne charge que ce qu'on ouvre », `atelier/AGENTS.md`).
 #[derive(Debug, Clone, Serialize)]
-pub(crate) struct RangDeLEcran<C, V, X> {
+pub(crate) struct RangDeLEcran<C> {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) bloc: Option<String>,
     pub(crate) titre: String,
+    /// Ce qui l'explique, et n'est pas a faire, en une phrase courte, au survol de son titre ; aucun : rien a expliquer.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) aide: Option<std::borrow::Cow<'static, str>>,
     pub(crate) dit: Vec<String>,
     /// Sa pastille ; aucune : le rang n'a pas d'etat a dire.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) pastille: Option<Pastille>,
+    /// LES PAPIERS QUE LE RANG NOMME, un par ligne (`PapierDuRang`).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) papiers: Vec<PapierDuRang>,
+    /// Ce qui manque a la fiche qu'il ouvre, a cote de sa pastille ; aucun : rien n'y manque, ou il n'en ouvre pas.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) etat: Option<String>,
+    pub(crate) manque: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) montre: Option<DocumentMontre<C>>,
     /// Les dossiers que le rang dit, en tete de ce qu'il dit, chacun avec ce qui l'ouvre (aucun : rien a ouvrir).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) dossiers: Vec<DossierDuRang>,
-    pub(crate) gestes: Vec<GesteDeRoute<C, V, X>>,
-    /// La lecture dont l'ecran se pose sous le rang quand on le deplie (sa route et sa charge, sans case) ; aucune : le
-    /// rang ne se deplie pas. Une lecture avancee (sa fiche, `Ecran::avance()`) range le rang sous « Avance », en fin
-    /// d'ecran (`poserLEcranRendu`).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) deplie: Option<GesteDeRoute<C, V, X>>,
-    /// Ce que le rang ouvre a cote de l'ecran d'un clic sur lui (sa fiche) ; aucun : le clic ne l'ouvre pas.
-    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) gestes: Vec<GesteDeRoute<C>>,
+    /// Ce qu'un clic sur lui ouvre ; rien : il ne s'ouvre pas.
+    #[serde(flatten)]
     pub(crate) ouvre: Option<CeQueLeRangOuvre<C>>,
-    /// Les etapes que le rang propose (`etapes::Action`) : sur son mois, « Reprendre ce mois », elles se font dans
+    /// Les etapes que le rang propose (`etapes::Action`) : sur son mois, elles se font dans
     /// Engagements ; dans une boite ouverte depuis le mois (les gestes d'un carre, ouvrir une piece), la page de la boite
     /// les fait (`agir`, `ouvrirLEcranEnBoite`).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) actions: Vec<crate::etapes::Action>,
-    /// Sa case a cocher, quand les gestes de l'ecran prennent les rangs coches (`CocheDuRang`) ; aucune : il ne se coche pas.
+    /// Sa case a cocher, quand les gestes de l'ecran prennent les rangs coches (`Coche`) ; aucune : il ne se coche pas.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) coche: Option<CocheDuRang<V>>,
+    pub(crate) coche: Option<Coche>,
     /// Le geste qui ouvre la demande, quand ce que le rang dit est le refus d'une valeur a saisir de nouveau
     /// (`redire::la_demande`) ; aucun : rien n'attend pour lui.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) redire: Option<AOuvrir<SansCharge>>,
+    pub(crate) redire: Option<Bouton<SansCharge>>,
     /// La case a remplir ailleurs que le rang nomme, son endroit en lien, sous ce qu'il dit ; aucune : rien a remplir
     /// ailleurs.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) remplir: Option<crate::fiches::CaseARemplirVue>,
+    /// Un fait de l'Historique : son jour, son heure, sa categorie, qui il concerne (`ligne_du_temps`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) fait: Option<crate::ligne_du_temps::ReperesDuFait>,
 }
 
-/// UN RANG QUI SE COCHE (les contrats a faire signer) : ce qui le designe d'une lecture de l'ecran a la suivante (`cle`),
-/// coche a l'ouverture ou non, et ce qu'il donne, coche, aux gestes de l'ecran qui ont des cases (`part`, case par case :
-/// la cle d'une case est celle de la charge du geste) ; ces gestes partent sur les rangs coches, sans boite, chacune de
-/// leurs cases remplie de la part de chaque rang coche. Sa question (aucune : rien a demander) se pose avant qu'un geste
-/// dont une reponse remplit une case le fasse partir.
+/// UNE CASE A COCHER D'UNE LISTE, celle d'un rang (une embauche a declarer)
+/// ou d'un de ses papiers (un contrat, un bulletin) : ce qui la designe d'une lecture de l'ecran a la suivante (`cle`),
+/// cochee a l'ouverture ou non, et ce qu'elle donne, cochee, aux gestes de l'ecran qui ont des cases (`part`, case par
+/// case : la cle d'une case est celle de la charge du geste) ; ces gestes partent sur ce qui est coche, sans boite. Des
+/// papiers d'un rang qui partent ensemble ont la meme cle : cocher l'un coche les autres.
 #[derive(Debug, Clone, Serialize)]
-pub(crate) struct CocheDuRang<V> {
+pub(crate) struct Coche {
     pub(crate) cle: String,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub(crate) cochee: bool,
-    pub(crate) part: V,
+    pub(crate) part: BTreeMap<String, ValeurDeCase>,
+}
+
+impl Coche {
+    /// La case `cle`, cochee ou non, qui donne `part` (une case vide n'en est pas).
+    pub(crate) fn de<P: Serialize>(cle: String, cochee: bool, part: &P) -> Coche {
+        Coche { cle, cochee, part: ValeurDeCase::de(part).and_then(|p| p.cases()).into_iter().flatten().filter_map(|(k, v)| Some((k, v?))).collect() }
+    }
+}
+
+/// UN PAPIER QUE LE RANG NOMME, sur sa ligne : son nom, qu'un clic ouvre quand il se montre ; en pastille, ce qu'il faut en savoir que ni
+/// sa case ni le bouton ne disent (« envoyé le 27/07 », « envoyez d'abord la DSN »), et ce qu'un clic sur elle change (`change` : noter le papier signe, ou pas) ; sa case (`Coche`) ; aucune : il ne se coche pas
+/// seul.
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct PapierDuRang {
+    pub(crate) dit: String,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) question: Option<QuestionDuRang<V>>,
-}
-
-/// LA QUESTION D'UN RANG COCHE, posee par le geste qui le fait partir (un papier imprime qui se refait : a-t-il ete
-/// signe ?) : son titre, ce qui s'est passe, la question, et ses reponses.
-#[derive(Debug, Clone, Serialize)]
-pub(crate) struct QuestionDuRang<V> {
-    pub(crate) titre: String,
-    pub(crate) texte: String,
-    pub(crate) question: String,
-    pub(crate) reponses: Vec<ReponseDuRang<V>>,
-}
-
-/// Une reponse a la question d'un rang : son libelle, et ce qu'elle fait.
-#[derive(Debug, Clone, Serialize)]
-pub(crate) struct ReponseDuRang<V> {
-    pub(crate) libelle: String,
-    #[serde(flatten)]
-    pub(crate) fait: CeQueFaitLaReponse<V>,
-}
-
-/// CE QUE FAIT UNE REPONSE A LA QUESTION D'UN RANG : une etape, faite d'abord (noter le papier signe), apres quoi l'ecran
-/// se relit et le geste part sur ce qu'il dit alors ; ou une part de plus, que le geste prend avec celle du rang (le
-/// papier a refaire).
-#[derive(Debug, Clone, Serialize)]
-#[serde(untagged)]
-pub(crate) enum CeQueFaitLaReponse<V> {
-    Agir(crate::etapes::Action),
-    Ajouter { part: V },
+    pub(crate) ouvre: Option<crate::etapes::Action>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) pastille: Option<Pastille>,
+    /// Ou en est la signature d'un papier a signer, dont sa pastille vient ; aucun : il ne se signe pas.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) etat: Option<crate::contrats::EtatDuPapier>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) change: Option<crate::etapes::Action>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) coche: Option<Coche>,
 }
 
 /// Le libelle de la lecture d'un rang qui se deplie : la page ne le montre pas, le rang se deplie d'un clic.
 const DEPLIER: Affiche = Affiche::new("Déplier");
 
-impl<C, V, X> RangDeLEcran<C, V, X> {
+impl<C> RangDeLEcran<C> {
     /// Un rang `titre`, qui dit `dit`, sans pastille, sans rien a regarder ni geste : ce qui lui manque s'y pose par son
     /// nom (`..RangDeLEcran::dit`).
     pub(crate) fn dit(titre: String, dit: Vec<String>) -> Self {
-        RangDeLEcran { bloc: None, titre, dit, pastille: None, etat: None, montre: None, dossiers: Vec::new(), gestes: Vec::new(), deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None }
+        RangDeLEcran { bloc: None, titre, aide: None, dit, pastille: None, papiers: Vec::new(), manque: None, montre: None, dossiers: Vec::new(), gestes: Vec::new(), ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None, fait: None }
     }
 
     /// Le meme, dans le bloc `bloc`.
     pub(crate) fn dans(self, bloc: &str) -> Self {
         RangDeLEcran { bloc: Some(bloc.to_string()), ..self }
     }
-}
 
-impl<C, V: Default, X: Default> RangDeLEcran<C, V, X> {
     /// Le rang `titre`, qui dit `dit`, et se deplie sur l'ecran que la route `route` rend pour `charge`.
     pub(crate) fn qui_deplie(titre: String, dit: Vec<String>, route: Route, charge: C) -> Self {
         debug_assert!(crate::catalogue::catalogue().iter().any(|f| f.route == route && f.ecran.se_deplie()), "{} se déplie sous un rang : sa fiche le dit (Ecran::Deplie)", route.nom());
-        RangDeLEcran { deplie: Some(GesteDeRoute::avec_cases(route, charge, DEPLIER, Vec::new(), V::default(), X::default())), ..RangDeLEcran::dit(titre, dit) }
+        RangDeLEcran { ouvre: Some(CeQueLeRangOuvre::Deplie(GesteDeRoute::de(route, charge, DEPLIER))), ..RangDeLEcran::dit(titre, dit) }
     }
 
     /// « VOIR LES AUTRES » : sous les plus recentes d'une liste longue (`MONTRES_D_ABORD`), le rang qui se deplie sur les
@@ -594,26 +740,26 @@ pub(crate) struct EnregistrerLEcran<C> {
     #[serde(skip_serializing_if = "Option::is_none")]
     dans: Option<&'static str>,
     libelle: &'static str,
-    /// LA CASE DE L'ECRAN QUI SE POSE A COTE DU BOUTON, dans sa rangee (sa cle, parmi `cases`) : elle dit comment il part
-    /// (« Urgent », a cote de « Envoyer »).
+    /// LA CASE DE L'ECRAN QUI DIT COMMENT IL PART (sa cle, parmi `cases` : « Urgent » de « Envoyer »), que la page montre
+    /// avec lui.
     #[serde(skip_serializing_if = "Option::is_none")]
-    a_cote: Option<&'static str>,
+    precise_par: Option<&'static str>,
 }
 
 impl<C> EnregistrerLEcran<C> {
     /// Les cases vont toutes dans le champ `dans` de la charge (sa route rend l'ecran enregistre).
     pub(crate) fn de(route: Route, charge: C, dans: &'static str, libelle: Affiche) -> EnregistrerLEcran<C> {
-        EnregistrerLEcran { route, charge, dans: Some(dans), libelle: libelle.texte(), a_cote: None }
+        EnregistrerLEcran { route, charge, dans: Some(dans), libelle: libelle.texte(), precise_par: None }
     }
 
     /// Les cases vont chacune sous sa cle dans la charge meme.
     pub(crate) fn a_plat(route: Route, charge: C, libelle: Affiche) -> EnregistrerLEcran<C> {
-        EnregistrerLEcran { route, charge, dans: None, libelle: libelle.texte(), a_cote: None }
+        EnregistrerLEcran { route, charge, dans: None, libelle: libelle.texte(), precise_par: None }
     }
 
-    /// La case `cle` de l'ecran se pose a cote du bouton (`a_cote`).
-    pub(crate) fn avec_a_cote(self, cle: &'static str) -> EnregistrerLEcran<C> {
-        EnregistrerLEcran { a_cote: Some(cle), ..self }
+    /// La case `cle` de l'ecran dit comment il part (`precise_par`).
+    pub(crate) fn que_precise(self, cle: &'static str) -> EnregistrerLEcran<C> {
+        EnregistrerLEcran { precise_par: Some(cle), ..self }
     }
 }
 
@@ -622,16 +768,16 @@ impl<C> EnregistrerLEcran<C> {
 /// ne suffit pas), sa tete,
 /// ce que fait un clic sur elle, et ses gestes, ceux seulement que le moteur ouvre (sa couleur, la remettre a zero).
 #[derive(Debug, Serialize)]
-pub(crate) struct TuileDeLEcran<C, V, X> {
+pub(crate) struct TuileDeLEcran<C> {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) bloc: Option<String>,
     pub(crate) titre: String,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) dit: Vec<String>,
     pub(crate) tete: TeteDeLaTuile,
-    pub(crate) clic: ClicDeLaTuile<C, V, X>,
+    pub(crate) clic: ClicDeLaTuile<C>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub(crate) gestes: Vec<GesteDeRoute<C, V, X>>,
+    pub(crate) gestes: Vec<GesteDeRoute<C>>,
 }
 
 /// LA TETE D'UNE TUILE, un rond : celui d'une compagnie, de sa couleur (aucune : une compagnie fictive, raye),
@@ -653,9 +799,9 @@ pub(crate) enum TeteDeLaTuile {
 /// qu'elle ouvre a cote, dans sa boite (« Ajouter une compagnie »).
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "snake_case")]
-pub(crate) enum ClicDeLaTuile<C, V, X> {
-    Geste(GesteDeRoute<C, V, X>),
-    Ouvre(AOuvrir<C>),
+pub(crate) enum ClicDeLaTuile<C> {
+    Geste(GesteDeRoute<C>),
+    Ouvre(Bouton<C>),
 }
 
 /// UNE LECTURE QUI REND UNE PIECE D'UN ECRAN (les cartes d'un mois, son apercu, les imprevus d'un salarie) : sa route et
@@ -666,12 +812,12 @@ pub(crate) struct LectureDUnePiece<C> {
     pub(crate) charge: C,
 }
 
-/// LA LECTURE DONT L'ECRAN SE POSE SOUS UN AUTRE, d'emblee : sa route et sa charge, sans case ; en tete de l'autre
-/// (`en_tete` : « Pour démarrer » quand il demande quelque chose, au-dessus de ce que l'ouverture rappelle), sinon a sa fin.
+/// LA LECTURE DONT L'ECRAN SE POSE SOUS UN AUTRE, d'emblee : sa route et sa charge, sans case. Celle qui
+/// demande quelque chose (`a_faire` : « Pour démarrer » tant qu'il y reste une chose a dire) passe avant ce que l'autre montre.
 #[derive(Debug, Serialize)]
 pub(crate) struct LectureDessous<C> {
     pub(crate) route: Route,
     pub(crate) charge: C,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
-    pub(crate) en_tete: bool,
+    pub(crate) a_faire: bool,
 }

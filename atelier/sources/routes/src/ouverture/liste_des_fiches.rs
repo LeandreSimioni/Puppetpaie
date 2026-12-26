@@ -4,13 +4,13 @@
 use droit::cases_des_fiches;
 use serde::Serialize;
 
-use super::{ligne_de_la_fiche, pastille_de_la_fiche, temps_de, LigneDeLaFiche};
-use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Route, FORME, OPERATION};
-use crate::declaration::{charge, dit};
-use crate::ecran::{AOuvrir, ApresLeGeste, CeQueLeRangOuvre, EcranRendu, OuvrirAussi, RangDeLEcran};
-use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
+use super::{attente_de_la_fiche, ligne_de_la_fiche, temps_de, LigneDeLaFiche};
+use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Route};
+use crate::declaration::{case, charge, dit};
+use crate::ecran::{Bouton, ApresLeGeste, Archives, CeQueLeRangOuvre, EcranRendu, OuvrirAussi, RangDeLEcran};
+use crate::enveloppe::{en_json, Charge, Dite, Porte, Rendu};
 use crate::fiches::{ChargeActiver, SorteDeFiche};
-use crate::imprevus::GesteDeRoute;
+use crate::imprevus::{GesteDeRoute, IconeDuGeste};
 use crate::temps::TempsDeLaCase;
 use crate::{Encart, SansCharge};
 use declarations::champs;
@@ -20,12 +20,12 @@ use droit::fiche::{CaseDeFiche, CaseSalarie, CaseSpectacle, MotEcrit, NomDeFiche
 use socle::echec::R;
 use socle::ecran::EtatDEcran;
 
-const RECHERCHER: Affiche = Affiche::new("Rechercher");
+pub(crate) const RECHERCHER: Affiche = Affiche::new("Rechercher");
 const NE_PLUS_ATTENDRE: Affiche = Affiche::new("Ne plus attendre");
 const RELEVER: Affiche = Affiche::new("Relever les fiches");
-
 /// Ce que rendent les deux listes.
-const REND: &str = "phrase, apres (poser_l_ecran), l'écran de la liste : encarts (la liste vide, rien de trouvé, les numéros sans titre), gestes (la case où l'on cherche, la coche des fiches archivées ; pour les salariés, relever les fiches attendues), ouvrir (une fiche neuve, par la route fiche), rangs (une fiche chacun : son nom, ce qui l'identifie et où la recherche l'a trouvée, sa pastille, le geste qui l'archive ou la réactive, ce qu'il ouvre : sa fiche, route fiche, et les anciens numéros d'un spectacle ; les fiches attendues, chacune le geste qui ne l'attend plus ; les archivées sous leur bloc)";
+const REND: &str = "un écran : une fiche par rang (son nom, ce qui l'identifie, etat : les cases qui lui manquent, l'ouvrir, \
+    l'archiver), les fiches attendues, en créer une, chercher ; archives : combien, et leurs rangs quand on les ouvre";
 
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[
@@ -35,7 +35,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ListeDemandee::CHARGE,
         exemple: r#"{"chercher":"martin","archives":true}"#,
         rend: REND,
-        refus: &[OPERATION, FORME],
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Rendu(Place::Configuration(droit::page::PageDeLaConfiguration::Salaries)),
@@ -46,7 +45,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ListeDemandee::CHARGE,
         exemple: r#"{"chercher":"grand","archives":true}"#,
         rend: REND,
-        refus: &[OPERATION, FORME],
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Rendu(Place::Configuration(droit::page::PageDeLaConfiguration::Spectacles)),
@@ -63,15 +61,15 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
 }
 
 charge! {
-    /// La charge des deux listes : ce qu'on y cherche, et si les fiches archivees s'y montrent.
+    /// La charge des deux listes, et de celle des modeles de contrat (`modeles_contrat::modeles`) : ce qu'on y cherche, et si les archives sont ouvertes.
     #[derive(Debug)]
     pub(crate) struct ListeDemandee {
-        chercher: Option<String> = dit("Rechercher", "des mots, cherchés dans toutes les cases de chaque fiche, archivées comprises, et dans leurs valeurs d'une autre date ; chacun doit s'y trouver ; absent : toute la liste"),
-        archives: Option<bool> = dit("Afficher les archivées", "vrai : les fiches archivées aussi ; faux, absent ou null : les fiches actives seules"),
+        pub(crate) chercher: Option<String> = dit("Rechercher", "des mots, qui doivent tous se trouver dans les cases de la fiche ; absent : toute la liste"),
+        pub(crate) archives: Option<bool> = dit("Archives ouvertes", "vrai : les fiches archivées aussi, dans archives ; faux, absent ou null : les fiches actives seules"),
     }
 }
 
-/// LA CHARGE QUE LA LISTE DONNE A SES ROUTES : elle-meme (ce qu'on cherche, les archivees), archiver ou reactiver une
+/// LA CHARGE QUE LA LISTE DONNE A SES ROUTES : elle-meme (ce qu'on cherche, les archives ouvertes ou non), archiver ou desarchiver une
 /// fiche, ouvrir une fiche (aucune cle : une neuve), ne plus attendre une fiche demandee, relever les fiches.
 #[derive(Debug, Clone, Serialize)]
 #[serde(untagged)]
@@ -93,62 +91,44 @@ enum ChargeDeLaListe<K: Serialize> {
     Rien(SansCharge),
 }
 
-/// Ce que la case ou l'on cherche montre d'abord : ce qu'on y a tape.
-#[derive(Debug, Clone, Default, Serialize)]
-struct ValeursDeLaListe {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    chercher: Option<String>,
-}
-
-type GesteDeLaListe<K> = GesteDeRoute<ChargeDeLaListe<K>, ValeursDeLaListe, SansCharge>;
-type RangDeLaListe<K> = RangDeLEcran<ChargeDeLaListe<K>, ValeursDeLaListe, SansCharge>;
+type GesteDeLaListe<K> = GesteDeRoute<ChargeDeLaListe<K>>;
+type RangDeLaListe<K> = RangDeLEcran<ChargeDeLaListe<K>>;
 
 /// La reponse des deux listes.
 ///
 /// La liste des salariés ou des spectacles, telle que sa route la rend : `liste-salaries`, `liste-spectacles`) : ce
 /// qu'on y cherche, les archivées, les fiches attendues ; ce qui est propre à chaque sorte ; la charge qu'elle donne à
 /// ses gestes ; ce qu'une ligne lit de sa fiche, la même en tête de la fiche ; `SorteListee` ; `ChargeDeLaListe` ;
-/// `ListeDemandee` ; `ValeursDeLaListe` ; `LueDansLaListe` ; `LigneDeLaFiche`.
+/// `ListeDemandee` ; `LueDansLaListe` ; `LigneDeLaFiche`.
 #[derive(Debug, Serialize)]
 pub(crate) struct ListeDesFiches<K: Serialize> {
-    phrase: Phrase,
-    apres: ApresLeGeste,
+    page_ensuite: ApresLeGeste,
     #[serde(flatten)]
-    ecran: EcranRendu<ChargeDeLaListe<K>, CaseDeFiche, ValeursDeLaListe, SansCharge>,
+    ecran: EcranRendu<ChargeDeLaListe<K>, CaseDeFiche>,
 }
 
-impl<K: Serialize> Dite for ListeDesFiches<K> {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
-    }
-}
+impl<K: Serialize> Dite for ListeDesFiches<K> {}
 
 /// CE QUI EST PROPRE A LA LISTE D'UNE SORTE DE FICHE : ses mots, ses fiches, ce que sa ligne dit en titre, et la charge
-/// qui l'archive ou la reactive.
+/// qui l'archive ou l'en sort.
 trait SorteListee: SorteDeFiche {
     /// « salarié », « spectacle ».
     const UN: &'static str;
-    /// « salariés », « spectacles ».
-    const LES: &'static str;
     /// La route qui rend sa liste.
     const ROUTE: Route;
-    /// La coche qui montre ses fiches archivees.
-    const MONTRER_ARCHIVES: Affiche;
     /// Les cases que le titre de la ligne lit deja : y trouver ce qu'on cherche ne se redit pas.
     fn cases_du_titre() -> Vec<CaseDeFiche>;
     /// Ses fiches, dans l'ordre du dossier.
     fn fiches(ctx: &Contexte) -> Vec<(Self::Cle, Self::Plate)>;
     /// Le titre de sa ligne, tel que sa fiche comblee le dit ; aucun : sa cle le dit.
     fn titre(montree: &Self::Plate) -> Option<String>;
-    /// La charge qui l'archive (`actif` faux) ou la reactive.
+    /// La charge qui l'archive (`actif` faux) ou l'en sort.
     fn activer(cle: &Self::Cle, actif: bool) -> ChargeActiver;
 }
 
 impl SorteListee for droit::fiche::FicheSalarieDatee {
     const UN: &'static str = "salarié";
-    const LES: &'static str = "salariés";
     const ROUTE: Route = Route::ListeSalaries;
-    const MONTRER_ARCHIVES: Affiche = Affiche::new("Afficher les salariés archivés");
     fn cases_du_titre() -> Vec<CaseDeFiche> {
         [CaseSalarie::Nom, CaseSalarie::NomAffichage, CaseSalarie::Prenom, CaseSalarie::PrenomAffichage].into_iter().map(Into::into).collect()
     }
@@ -169,9 +149,7 @@ impl SorteListee for droit::fiche::FicheSalarieDatee {
 
 impl SorteListee for droit::fiche::FicheSpectacleDatee {
     const UN: &'static str = "spectacle";
-    const LES: &'static str = "spectacles";
     const ROUTE: Route = Route::ListeSpectacles;
-    const MONTRER_ARCHIVES: Affiche = Affiche::new("Afficher les spectacles archivés");
     fn cases_du_titre() -> Vec<CaseDeFiche> {
         vec![CaseSpectacle::Titre.into()]
     }
@@ -188,7 +166,7 @@ impl SorteListee for droit::fiche::FicheSpectacleDatee {
 
 /// Un geste de la liste : sa route, sa charge, son libelle ; sans case.
 fn geste<K: Serialize>(route: Route, charge: ChargeDeLaListe<K>, libelle: Affiche) -> GesteDeLaListe<K> {
-    GesteDeRoute::avec_cases(route, charge, libelle, Vec::new(), ValeursDeLaListe::default(), SansCharge {})
+    GesteDeRoute::de(route, charge, libelle)
 }
 
 /// Le texte de la case `k`, sans ses blancs autour ; vide, aucun.
@@ -205,7 +183,7 @@ struct LueDansLaListe<F: SorteDeFiche> {
 }
 
 /// LE MOT SOUS LEQUEL ON COMPARE CE QU'ON CHERCHE : sans accents, en minuscules.
-fn a_plat(t: &str) -> String {
+pub(crate) fn a_plat(t: &str) -> String {
     champs::sans_accents(t).to_lowercase()
 }
 
@@ -312,7 +290,7 @@ fn ordre(a: &Option<String>) -> (bool, String) {
 }
 
 /// LA LISTE DES FICHES DE LA SORTE `F` : les actives (les spectacles par titre), chacune sa ligne et ce qu'elle ouvre ;
-/// les archivees, cachees tant qu'on ne les demande pas (`archives`), en dernier, un spectacle qui ne se joue plus par
+/// les archivees, dans la case des archives (`ecran::Archives`), qui ne les montre qu'ouverte (`archives`), un spectacle qui ne se joue plus par
 /// titre, puis les numeros d'objet sans titre que l'import a lus, du plus recent au plus ancien ; un numero archive du
 /// titre d'un spectacle actif se montre sous lui (« anciens numéros »), pas dans les archives. La recherche (`chercher`)
 /// fouille toutes les fiches, archivees comprises. Les fiches de salarie demandees et pas encore revenues, sous les
@@ -347,9 +325,9 @@ fn liste<F: SorteListee>(ctx: &Contexte, c: ListeDemandee) -> R<ListeDesFiches<F
     }
     archivees.sort_by(numero_desc);
     let charge_liste = |chercher: Option<String>, archives: bool| ChargeDeLaListe::Liste { chercher, archives };
-    let ouvrir = |l: &LueDansLaListe<F>, dit: String| AOuvrir { dit, route: Route::Fiche, charge: ChargeDeLaListe::Fiche { nom: F::NOM, cle: Some(l.cle.clone()) } };
-    // UNE LIGNE PAR FICHE : son nom, ce qui l'identifie, ou la recherche l'a trouvee, sa pastille, le geste qui
-    // l'archive ou la reactive, et ce qu'elle ouvre.
+    let ouvrir = |l: &LueDansLaListe<F>, dit: String| Bouton::de(dit, Route::Fiche, ChargeDeLaListe::Fiche { nom: F::NOM, cle: Some(l.cle.clone()) });
+    // UNE LIGNE PAR FICHE : son nom, ce qui l'identifie, ou la recherche l'a trouvee, ce qu'elle attend, le geste qui
+    // l'archive ou la sort des archives, et ce qu'elle ouvre.
     let rang = |l: &LueDansLaListe<F>, trouve: Option<&Trouvable>, anciens: &[&LueDansLaListe<F>], bloc: Option<&str>| -> R<RangDeLaListe<F::Cle>> {
         let titre = match (&l.titre, l.ligne.sans_titre) {
             (_, true) => "titre à compléter".to_string(),
@@ -362,7 +340,9 @@ fn liste<F: SorteListee>(ctx: &Contexte, c: ListeDemandee) -> R<ListeDesFiches<F
                 dit.push(format!("{} : {}{}", ou, t.dit, if t.ancienne { " (valeur d'une autre date)" } else { "" }));
             }
         }
-        let activer = geste(Route::ActiverFiche, ChargeDeLaListe::Activer(F::activer(&l.cle, l.ligne.archivee)), if l.ligne.archivee { super::REACTIVER } else { super::ARCHIVER });
+        let attente = attente_de_la_fiche::<F>(ctx, &l.cle, &l.ligne)?;
+        let (libelle, icone) = if l.ligne.archivee { (super::DESARCHIVER, IconeDuGeste::Desarchiver) } else { (super::ARCHIVER, IconeDuGeste::Archiver) };
+        let activer = geste(Route::ActiverFiche, ChargeDeLaListe::Activer(F::activer(&l.cle, l.ligne.archivee)), libelle).en_icone(icone);
         let aussi = (!anciens.is_empty()).then(|| OuvrirAussi {
             dit: "anciens numéros",
             liens: anciens
@@ -379,24 +359,18 @@ fn liste<F: SorteListee>(ctx: &Contexte, c: ListeDemandee) -> R<ListeDesFiches<F
         });
         Ok(RangDeLEcran {
             bloc: bloc.map(str::to_string),
-            ouvre: Some(CeQueLeRangOuvre { fiche: ouvrir(l, "Ouvrir la fiche".to_string()), aussi }),
-            pastille: Some(pastille_de_la_fiche::<F>(ctx, &l.cle, &l.ligne)?),
+            ouvre: Some(CeQueLeRangOuvre::Ouvre { fiche: ouvrir(l, "Ouvrir la fiche".to_string()), aussi }),
+            manque: attente.as_ref().map(super::AttenteDeLaFiche::cases),
+            pastille: attente.map(|a| a.pastille()),
             gestes: vec![activer],
             ..RangDeLEcran::dit(titre, dit)
         })
     };
     let mut encarts = Vec::new();
     let mut rangs = Vec::new();
-    let mut gestes = vec![GesteDeRoute::avec_cases(
-        F::ROUTE,
-        charge_liste(None, archives),
-        RECHERCHER,
-        Vec::new(),
-        ValeursDeLaListe { chercher: tapee },
-        SansCharge {},
-    )
-    .en_recherche("chercher")];
-    let phrase;
+    let mut des_archives = None;
+    let mut gestes = vec![GesteDeRoute::de(F::ROUTE, charge_liste(None, archives), RECHERCHER)
+        .en_recherche(case!(ListeDemandee, chercher).valant(&chercher))];
     if let Some(q) = &chercher {
         // LA RECHERCHE : toutes les fiches, les actives d'abord ; chaque fiche avec ses valeurs d'une autre date.
         let mots: Vec<String> = a_plat(q).split_whitespace().map(str::to_string).collect();
@@ -410,16 +384,17 @@ fn liste<F: SorteListee>(ctx: &Contexte, c: ListeDemandee) -> R<ListeDesFiches<F
                 trouvees.push((l, t.clone()));
             }
         }
-        let n = trouvees.len();
-        // Les archivees trouvees viennent sous leur bloc, comme dans la liste.
-        let bloc = format!("Archivés ({})", trouvees.iter().filter(|(l, _)| l.ligne.archivee).count());
+        // Les archivees trouvees viennent dans leur case, comme dans la liste.
+        let mut rangees = Vec::new();
         for (l, t) in &trouvees {
-            rangs.push(rang(l, Some(t), &[], l.ligne.archivee.then_some(bloc.as_str()))?);
+            if l.ligne.archivee { &mut rangees } else { &mut rangs }.push(rang(l, Some(t), &[], None)?);
         }
-        if n == 0 {
+        if !rangees.is_empty() {
+            des_archives = Some(Archives::de(rangees.len(), None, rangees));
+        }
+        if trouvees.is_empty() {
             encarts.push(Encart::de(EtatDEcran::Information, "", "Aucune fiche trouvée."));
         }
-        phrase = socle::phrase!("{} trouvé{} sur {}.", socle::ecran::compte(n, F::UN, F::LES), if n > 1 { "s" } else { "" }, actives.len() + archivees.len());
     } else {
         // UN SPECTACLE, PAS UNE FICHE PAR NUMERO : un numero archive du titre d'un spectacle actif se montre sous lui.
         let titre_a_plat = |l: &LueDansLaListe<F>| l.titre.as_deref().map(|t| a_plat(t).split_whitespace().collect::<Vec<_>>().join(" "));
@@ -434,13 +409,10 @@ fn liste<F: SorteListee>(ctx: &Contexte, c: ListeDemandee) -> R<ListeDesFiches<F
         }
         let mut seules: Vec<&LueDansLaListe<F>> = archivees.iter().filter(|a| !sous_un_actif(a)).collect();
         seules.sort_by(|a, b| a.ligne.sans_titre.cmp(&b.ligne.sans_titre).then_with(|| ordre(&a.titre).cmp(&ordre(&b.titre))).then_with(|| numero_desc(a, b)));
-        if !seules.is_empty() {
-            gestes.push(geste(F::ROUTE, charge_liste(None, !archives), F::MONTRER_ARCHIVES).en_coche(archives));
-        }
+        let mut rangees = Vec::new();
         if archives {
-            let bloc = format!("Archivés ({})", seules.iter().filter(|a| !a.ligne.sans_titre).count());
             for l in seules.iter().filter(|a| !a.ligne.sans_titre) {
-                rangs.push(rang(l, None, &[], Some(&bloc))?);
+                rangees.push(rang(l, None, &[], None)?);
             }
             let anonymes: Vec<&&LueDansLaListe<F>> = seules.iter().filter(|a| a.ligne.sans_titre).collect();
             if !anonymes.is_empty() {
@@ -449,11 +421,13 @@ fn liste<F: SorteListee>(ctx: &Contexte, c: ListeDemandee) -> R<ListeDesFiches<F
                     encarts.push(Encart::de(EtatDEcran::Information, "", p));
                 }
                 for l in anonymes {
-                    rangs.push(rang(l, None, &[], Some(&bloc))?);
+                    rangees.push(rang(l, None, &[], Some(&bloc))?);
                 }
             }
         }
-        phrase = socle::phrase!("{} actif{}.", socle::ecran::compte(actives.len(), F::UN, F::LES), if actives.len() > 1 { "s" } else { "" });
+        if !actives.is_empty() || !seules.is_empty() {
+            des_archives = Some(Archives::de(seules.len(), (!seules.is_empty()).then(|| (F::ROUTE, charge_liste(None, !archives))), rangees));
+        }
     }
     // LES FICHES DE SALARIE DEMANDEES ET PAS ENCORE REVENUES, sous les salaries : chacune ne s'attend plus d'un geste, et
     // un geste les releve toutes.
@@ -472,7 +446,7 @@ fn liste<F: SorteListee>(ctx: &Contexte, c: ListeDemandee) -> R<ListeDesFiches<F
             gestes.push(geste(Route::FichesRelever, ChargeDeLaListe::Rien(SansCharge {}), RELEVER));
         }
     }
-    let nouvelle = AOuvrir { dit: format!("+ un {}", F::UN), route: Route::Fiche, charge: ChargeDeLaListe::Fiche { nom: F::NOM, cle: None } };
-    let ecran = EcranRendu { encarts, gestes, rangs, ouvrir: vec![nouvelle], ..EcranRendu::vide() };
-    Ok(ListeDesFiches { phrase, apres: ApresLeGeste::PoserLEcran, ecran })
+    let nouvelle = Bouton::de(format!("+ un {}", F::UN), Route::Fiche, ChargeDeLaListe::Fiche { nom: F::NOM, cle: None }).au_rang(crate::ecran::RangDuGeste::Secondaire);
+    let ecran = EcranRendu { encarts, gestes, rangs, archives: des_archives, ouvrir: vec![nouvelle], ..EcranRendu::vide() };
+    Ok(ListeDesFiches { page_ensuite: ApresLeGeste::PoserLEcran, ecran })
 }

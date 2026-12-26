@@ -139,7 +139,7 @@ fn controler_62_006(
     }
     if jour_paye < debut {
         return Err(socle::refus!(
-            "Le dernier jour travaillé et payé au salaire habituel ({}) est antérieur au début du contrat ({}) -- CCH-15 \
+            "Le dernier jour travaillé et payé au salaire habituel ({}) est antérieur au début du contrat ({}) — CCH-15 \
 de S21.G00.62.006.",
             jour_paye.iso(),
             debut.iso()
@@ -226,7 +226,7 @@ pub fn verifier(fin: &FinDeContrat, e: &Engagement, type_declaration: TypeDeLaDe
     // Le bloc 63 est (1,*) : un FCTU en porte toujours un.
     if dates && !(debut_p.is_some() && fin_p.is_some()) {
         return Err(Echec::impossible(format!(
-            "Préavis « {} » : ses deux dates sont OBLIGATOIRES (CCH-11 de S21.G00.63.002 et CCH-14 de .003 -- elles \
+            "Préavis « {} » : ses deux dates sont obligatoires (CCH-11 de S21.G00.63.002 et CCH-14 de .003 — elles \
 sont présentés si et seulement si le type n'est pas 90). Si le contrat n'a pas de préavis, le type est « 90 - pas de \
 clause de préavis applicable », et les dates sont alors interdites.",
             libelle
@@ -241,7 +241,7 @@ clause de préavis applicable », et les dates sont alors interdites.",
     if let (true, Some(pd), Some(pf)) = (dates, debut_p, fin_p) {
         if pf < pd {
             return Err(Echec::impossible(format!(
-                "Préavis : la date de fin ({}) est antérieure à la date de début ({}) -- CCH-13 de S21.G00.63.003.",
+                "Préavis : la date de fin ({}) est antérieure à la date de début ({}) — CCH-13 de S21.G00.63.003.",
                 pf.iso(),
                 pd.iso()
             )));
@@ -249,7 +249,7 @@ clause de préavis applicable », et les dates sont alors interdites.",
         // CCH-16 : le preavis commence apres le debut du contrat.
         if pd < e.contrat().debut() {
             return Err(Echec::impossible(format!(
-                "Préavis : il commence le {}, avant le début du contrat ({}) -- CCH-16 de S21.G00.63.002.",
+                "Préavis : il commence le {}, avant le début du contrat ({}) — CCH-16 de S21.G00.63.002.",
                 pd.iso(),
                 e.contrat().debut().iso()
             )));
@@ -258,7 +258,7 @@ clause de préavis applicable », et les dates sont alors interdites.",
         if let Some(n) = fin.notification {
             if pd < n {
                 return Err(Echec::impossible(format!(
-                    "Préavis : il commence le {}, avant la notification de la rupture ({}) -- CCH-13 de \
+                    "Préavis : il commence le {}, avant la notification de la rupture ({}) — CCH-13 de \
 S21.G00.63.002.",
                     pd.iso(),
                     n.iso()
@@ -295,13 +295,12 @@ préavis de L1234-1."
     // CCH-11 de S21.G00.62.003 : la notification tombe dans le contrat.
     if let Some(nt_j) = fin.notification {
         if !(e.contrat().contient(&nt_j) && nt_j <= fin.fin) {
-            return Err(Echec::impossible(format!(
-                "Notifiée le {} : la rupture se notifie pendant le contrat, entre son premier jour, le {}, et sa fin, le \
-{} -- CCH-11 de S21.G00.62.003.",
+            avertissements.push(format!(
+                "Notifiée le {} : la rupture se notifie pendant le contrat, entre son premier jour, le {}, et sa fin, le {} (norme DSN, S21.G00.62.003, CCH-11).",
                 nt_j.jj_mm_aaaa(),
                 e.contrat().debut().jj_mm_aaaa(),
                 fin.fin.jj_mm_aaaa()
-            )));
+            ));
         }
     }
 
@@ -643,7 +642,7 @@ l'accompagne (78.005) y est interdit lui aussi.",
             .collect();
         if !manquants.is_empty() {
             return Err(Echec::impossible(format!(
-                "CCH-15 : un signalement de fin de contrat porte au moins trois blocs 51 par versement -- « 001 » \
+                "CCH-15 : un signalement de fin de contrat porte au moins trois blocs 51 par versement — « 001 » \
 (rémunération brute non plafonnée), « 002 » (salaire brut soumis à contributions chômage) et « 010 » (salaire de \
 base). {}Manque{} : {}.",
                 if plusieurs { format!("Versement {} : ", i + 1) } else { String::new() },

@@ -3,7 +3,7 @@
 //! CASC-SVP ; PuppetPaie la declare lui-meme dans les DSN qu'il fait (`declarations::dsn`).
 //!
 //! Tout se lit dans les engagements importes (`engagement::importe`) : les paies versees que la DSN deposee declare
-//! (leur brut), la fiche du salarie, le contrat atteste (numero, bornes, cachets, heures et jours). N'y entre
+//! (leur brut), la fiche du salarie, le contrat atteste (bornes, cachets, heures et jours). N'y entre
 //! qu'un mois dont une DSN importee se lit (`importation::ecrite::lire_dsn_casc`) et ne porte pas la CASC-SVP : c'est
 //! elle qui dit si la cotisation est partie. Un mois sans DSN importee, ou dont la DSN ne se lit pas, n'y entre pas et
 //! rien n'en est dit ; un mois deja regularise (`config/casc-svp.json`) non plus.
@@ -16,7 +16,6 @@ use droit::fiche::Nir;
 use socle::echec::Classe;
 use std::path::Path;
 
-use serde::Serialize;
 use engagement::importe::ActiviteDuMois;
 use socle::grandeurs::{nulle, Montant, Taux};
 
@@ -38,7 +37,6 @@ fn refus(m: impl Into<String>) -> socle::echec::Echec {
 struct Versee {
     salarie: droit::fiche::FicheSalarie,
     brut: Montant,
-    numero: Option<engagement::numeros::NumeroContrat>,
     periode: Option<PeriodeOuverte>,
     /// Les cachets, heures et jours que les pieces disent du mois (`engagement::importe::activite_du_mois`), ceux qui ne
     /// sont pas nuls.
@@ -60,8 +58,8 @@ fn versees_du_mois(ctx: &Contexte, mois: Mois) -> R<Vec<Versee>> {
         // du mois ne se compte pas : la paie se nomme avec le geste qui le donne.
         let Some(brut) = p.paie.brut_lu() else {
             return Err(refus(format!(
-                "La paie reprise de {} de {} ne dit pas son salaire brut : la masse des salaires du mois ne se compte pas sans lui. Le donner : {}.",
-                mois.libelle(socle::mois::Graphie::Accentuee),
+                "La paie reprise {} de {} ne dit pas son salaire brut : la masse des salaires du mois ne se compte pas sans lui. Le donner : {}.",
+                socle::texte::de(&mois.libelle(socle::mois::Graphie::Accentuee)),
                 crate::importation::nature::nom_du_salarie(&ctx.racine, cle)?,
                 engagement::importe::OU_DONNER_LE_BRUT
             )));
@@ -70,38 +68,29 @@ fn versees_du_mois(ctx: &Contexte, mois: Mois) -> R<Vec<Versee>> {
         let periode = p.paie.periode;
         // L'activite du mois que les pieces disent, la seule regle (`Importe::activite_du_mois`).
         let activite = i.activite_du_mois(mois)?.non_nulle();
-        let numero = p.paie.contrat.numero_declare().cloned();
         // Le statut que les pieces de la paie disent (`PaieVersee::emploi_des_pieces`), jamais la fiche du salarie : le
         // metier appartient a l'engagement.
         let statut = p.paie.emploi_des_pieces().and_then(|e| e.statut);
-        out.push(Versee { salarie, brut, numero, periode, activite, statut });
+        out.push(Versee { salarie, brut, periode, activite, statut });
     }
     Ok(out)
 }
 
 /// Un mois du dossier.
-#[derive(Serialize)]
 pub struct MoisReg {
     pub mois: Mois,
     pub libelle: String,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
     pub masse: Montant,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
     pub taux: Taux,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
     pub cotisation: Montant,
     pub source: String,
 }
 
 /// Une annee du dossier : un virement, et ce que l'ecran en dit.
-#[derive(Serialize)]
 pub struct AnneeReg {
     pub annee: Annee,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
     pub masse: Montant,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
     pub taux: Taux,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
     pub cotisation: Montant,
     pub libelle_virement: String,
     pub libelle_dit: String,
@@ -109,107 +98,75 @@ pub struct AnneeReg {
 }
 
 /// Un salarie d'une annee du dossier, et la masse de ses salaires.
-#[derive(Serialize)]
 pub struct SalarieReg {
     pub annee: Annee,
     pub individu: IndividuReg,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
     pub masse: Montant,
 }
 
 /// Le salarie d'une ligne de la liste nominative, tel que sa fiche le dit : ses cases, dans leurs types.
-#[derive(Clone, Serialize)]
+#[derive(Clone)]
 pub struct IndividuReg {
     /// La liste nominative se tient par NIR : une fiche sans NIR ne s'y range pas.
     pub nir: Nir,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub nom: Option<droit::fiche::NomDeclare>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub prenom: Option<droit::fiche::PrenomDeclare>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub date_naissance: Option<Jour>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub adresse: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub code_postal: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub commune: Option<String>,
     /// A l'etranger, le code postal de son pays (« Code postal si hors France », le code de distribution de sa fiche) et
     /// son pays : les colonnes 18 et 19 du modele (`atelier/reference/sources/casc-svp-modele-liste-nominative.csv`).
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub code_postal_hors_france: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub pays: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub email: Option<droit::fiche::Courriel>,
 }
 
 /// Le contrat d'une ligne de la liste nominative, tel que l'engagement importe et la fiche le disent.
-#[derive(Serialize)]
 pub struct ContratReg {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub numero: Option<engagement::numeros::NumeroContrat>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub periode: Option<PeriodeOuverte>,
     pub statut: droit::fiche::Statut,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub emploi: Option<String>,
 }
 
-#[derive(Serialize)]
 pub struct EmploiReg {
     pub annee: Annee,
-    pub mois: Mois,
     pub individu: IndividuReg,
     pub contrat: ContratReg,
     pub activite: ActiviteDuMois,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub periode: Option<PeriodeOuverte>,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
     pub brut: Montant,
-    pub fichier: String,
 }
 
 /// Un courriel du dossier, et son en-tete tel que l'ecran le dit.
-#[derive(Serialize)]
 pub struct Courriel {
     pub a: String,
     pub objet: String,
     pub corps: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub piece_jointe: Option<&'static str>,
     pub entete_dit: String,
 }
 
 impl Courriel {
-    fn nouveau(a: String, objet: String, corps: String, piece_jointe: Option<&'static str>) -> Courriel {
+    fn nouveau(a: String, objet: String, corps: String) -> Courriel {
         let entete_dit = format!("à {}, objet {}", a, objet);
-        Courriel { a, objet, corps, piece_jointe, entete_dit }
+        Courriel { a, objet, corps, entete_dit }
     }
 }
 
-/// La regularisation CASC-SVP d'une annee : ce qui manque, par salarie et par mois, et ce qui en part. `etat` la nomme
-/// parmi les etats qu'`exporter` rend.
-#[derive(Serialize)]
+/// La regularisation CASC-SVP d'une annee : ce qui manque, par salarie et par mois, et ce qui en part.
 pub struct Regularisation {
-    pub etat: &'static str,
     pub periode: String,
     pub virements_titre: String,
     pub mois: Vec<MoisReg>,
     pub annees: Vec<AnneeReg>,
     pub salaries: Vec<SalarieReg>,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
     pub total: Montant,
     pub a_faire: Vec<String>,
     pub courriel_audiens: Courriel,
     pub courriel_casc: Courriel,
     /// Dit une fois, dans le rang du titre de son ecran (`routes::archives::ecran_de_la_casc`).
-    #[serde(skip)]
     pub avertissements: Vec<String>,
-    #[serde(serialize_with = "socle::fichiers::ecrire_chemin")]
     pub fichiers: Vec<std::path::PathBuf>,
     /// Ou les fichiers sont ecrits ; aucun tant qu'ils ne le sont pas.
-    #[serde(serialize_with = "socle::fichiers::ecrire_chemin")]
     pub dossier: Option<std::path::PathBuf>,
     pub boite_liee: bool,
     pub emplois: Vec<EmploiReg>,
@@ -335,10 +292,11 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
                 deja_faites(ctx)?
             )));
         }
-        return Ok(ARegulariser::Rien(format!(
-            "Aucun mois importé sans la CASC-SVP dans sa DSN depuis {} dans la période demandée : rien à régulariser.",
-            depuis
-        )));
+        let entier = d.mois.is_none() && d.annee.is_none() && d.jusqu_a.is_none() && d.annees.is_empty();
+        return Ok(ARegulariser::Rien(match entier {
+            true => format!("Rien à régulariser : aucun mois importé depuis {} n'oublie la CASC-SVP dans sa DSN.", depuis.libelle(socle::mois::Graphie::Accentuee)),
+            false => "Rien à régulariser : aucun des mois demandés n'oublie la CASC-SVP dans sa DSN.".to_string(),
+        }));
     }
     if !faits.is_empty() {
         let mut tries = faits.clone();
@@ -408,22 +366,20 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
                     ctx.nomme(&p.salarie.id)
                 ))
             })?;
-            let contrat = ContratReg { numero: p.numero.clone(), periode: p.periode, statut, emploi: dit(f.emploi.portee()) };
+            let contrat = ContratReg { statut, emploi: dit(f.emploi.portee()) };
             emplois.push(EmploiReg {
                 annee: an,
-                mois: *m,
                 individu,
                 activite: p.activite,
                 periode: p.periode,
                 contrat,
                 brut,
-                fichier: source.clone(),
             });
         }
         if let Some(plafond) = plafond_mensuel(*m)? {
             for (_, nom, b) in &mois_sal {
                 if *b > plafond {
-                    avert.push(format!("{}, {} : brut {} au-dessus du plafond mensuel -- la T1 n'est plus égale au brut, base à recalculer.", m, nom, euros(*b)));
+                    avert.push(format!("{}, {} : brut {} au-dessus du plafond mensuel : la T1 n'est plus égale au brut, base à recalculer.", m, nom, euros(*b)));
                 }
             }
         }
@@ -505,16 +461,15 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
         "Bonjour,\n\nNotre logiciel de paie ne déclarait pas la cotisation CASC-SVP en DSN. Nous régularisons auprès d'Audiens ({}) les cotisations de {}, et vous trouverez en pièce jointe la liste nominative de nos salariés pour cette période.\n\n{} — SIRET {} — IDCC 3090.\n\nBien cordialement,\n\n{}\n{}\n",
         a_audiens, periode, nom, siret, signe, nom
     );
-    let courriel_audiens = Courriel::nouveau(a_audiens.clone(), base.courriel_audiens.objet.replace("{siret}", &siret), corps_audiens, None);
+    let courriel_audiens = Courriel::nouveau(a_audiens.clone(), base.courriel_audiens.objet.replace("{siret}", &siret), corps_audiens);
     let courriel_casc = Courriel::nouveau(
         base.courriel_casc.a.clone(),
         base.courriel_casc.objet.replace("{siret}", &siret),
         corps_casc,
-        Some("CASC-SVP_liste-nominative.xlsx (le modèle du CASC-SVP, rempli)"),
     );
     let mut a_faire = vec![format!(
-        "Faire {} virement(s), un par année, à {} — l'IBAN se lit sur la page employeurs du CASC-SVP ({}) ou dans l'espace Audiens :",
-        annees.len(),
+        "Faire {}, un par année, à {} — l'IBAN se lit sur la page employeurs du CASC-SVP ({}) ou dans l'espace Audiens :",
+        socle::ecran::compte(annees.len(), "virement", "virements"),
         beneficiaire,
         base.page
     )];
@@ -531,7 +486,6 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
 
     let boite = d.boite_liee;
     Ok(ARegulariser::Dossier(Box::new(Regularisation {
-        etat: "regularisation-casc-svp",
         periode,
         virements_titre: if annees.len() > 1 { format!("Les {} virements", annees.len()) } else { "Le virement".to_string() },
         mois: par_mois,

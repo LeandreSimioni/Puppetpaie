@@ -86,7 +86,6 @@
         "libelle": "Lignes prévues",
         "forme": "rangees",
         "place": "base",
-        "aide": "",
         "valeur": null,
         "parties": [
           {
@@ -146,7 +145,6 @@
         "libelle": "Paies dites par vous",
         "forme": "rangees",
         "place": "base",
-        "aide": "",
         "valeur": null,
         "parties": [
           {
@@ -189,7 +187,6 @@
         "libelle": "Date anniversaire (si vous en avez une)",
         "forme": "date",
         "place": "base",
-        "aide": "",
         "valeur": null
       },
       "periodes": {
@@ -199,7 +196,6 @@
         "libelle": "Arrêts et congés",
         "forme": "rangees",
         "place": "base",
-        "aide": "",
         "valeur": null,
         "parties": [
           {
@@ -277,7 +273,6 @@
           "libelle": "Calculer au",
           "forme": "date",
           "place": "base",
-          "aide": "",
           "valeur": null
         }
       ]

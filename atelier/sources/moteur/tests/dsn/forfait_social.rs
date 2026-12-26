@@ -44,7 +44,7 @@ fn novembre_a(effectifs: [u32; 5], du: bool, test: &str) -> (PathBuf, String) {
         ecrire(&c, "config/baremes/2026.json", &bareme);
     }
     reussi(&valider_la_carte(&c, le_mois("2026-11"), "FULLER", JOUR));
-    let r = route(&c, "depot-apercu", json!({"quoi": "dsn", "mois": "2026-11"}), JOUR);
+    let r = route(&c, "depot-apercu", json!({"mois": "2026-11"}), JOUR);
     let dsn = std::fs::read_to_string(reussi(&r)["fichier"].as_str().unwrap()).unwrap();
     (c, dsn)
 }
@@ -192,7 +192,7 @@ fn la_prevoyance_au_dela_de_la_limite_entre_dans_la_base_de_la_paie_et_de_la_dsn
             Some(a) => assert_eq!(ecrit(&paie["prevoyance_reintegree"]), a, "l'excedent de {} : {}", mois, paie),
         }
         // Un jour de sa fenetre de depot (cahier technique DSN 2026.1, § 1.4.2).
-        let r = route(&c, "depot-apercu", json!({"quoi": "dsn", "mois": mois}), &format!("{}-28", mois));
+        let r = route(&c, "depot-apercu", json!({"mois": mois}), &format!("{}-28", mois));
         let dsn = std::fs::read_to_string(reussi(&r)["fichier"].as_str().unwrap()).unwrap();
         let svoboda = individu(&dsn, "SVOBODA");
         let composant_04 = sous(&svoboda, "S21.G00.79.001", "04", "S21.G00.79.004");

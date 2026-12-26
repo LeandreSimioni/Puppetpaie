@@ -42,13 +42,12 @@ zip —, sans qu'aucun logiciel ait à être nommé ; le moteur trie par le
 contenu des fichiers et reconstruit tout ce qu'il peut.
 
 ```
-route importation-apercu          # l'aperçu, en JSON (son tableau : le sort de chaque fichier, et pourquoi) : rien n'est écrit
+route importation-apercu          # ce que l'import reprendrait, en JSON (le sort de chaque fichier, et pourquoi)
 route importer                    # le reprend (import/ seul : aucun autre dossier)
 ```
 
-Ou, dans l'interface : **Configuration › Reprendre l'historique** —
-« Ouvrir le dossier d'import » pour y déposer les fichiers, « Aperçu, sans rien écrire » (le même
-compte rendu), puis « Reprendre ». Les fichiers lus sont copiés dans
+Ou, dans l'interface : **Configuration › Importer** —
+déposer ses fichiers dans la zone, lire ce qui sera importé, puis « Importer ». Les fichiers lus sont copiés dans
 l'historique de la compagnie ; le dossier `import/` les garde : une version suivante
 du logiciel les relit et en tire davantage.
 
@@ -458,13 +457,13 @@ mot de passe, ouvrir un fichier, se fermer) :
 moteur routes                     # le catalogue : le geste de chaque route, sa charge, un exemple (--avance : tout)
 moteur routes deposer             # la fiche d'une route
 echo '{"route":"etat-du-mois","charge":{"mois":"2026-10"}}' | moteur route           # la réponse en JSON
-echo '{"route":"etat-du-mois","charge":{"mois":"2026-10"}}' | moteur route --texte   # les phrases que la page affiche
+echo '{"route":"etat-du-mois","charge":{"mois":"2026-10"}}' | moteur route --texte   # ce que l'écran montre, et la commande de chaque bouton
 ```
 
-Dans ce texte, « route NOM {charge} » se lit `echo '{"route":"NOM","charge":{…}}' | moteur route`. Un acte réel
+Dans ce texte, « → Bouton : NOM {charge} » se lit `echo '{"route":"NOM","charge":{…}}' | moteur route`. Un acte réel
 (dépôt, envoi, signature) demande le mot de passe du logiciel à un humain, dans la fenêtre du moteur ou dans son
 terminal, sans écho : il n'entre jamais par l'entrée standard. Un refus reste une réponse —
-`{"ok": false, "relire": …, "refus": {"classe": "AnnuleRemplaceHorsDelai", "phrase": "…", "corriger": "…"}}` — sur
+`{"ok": false, "relire": …, "refus": {"classe": "DsnDejaDeposee", "phrase": "…"}}` — sur
 la classe de laquelle un appelant branche son comportement. Restent des commandes : `moteur coffre` (ce qui est posé, et la séance), `moteur restaurer` (un poste
 neuf : la route `drive-reprendre`, rien d'autre), `moteur interface` ; `moteur --aide` les liste. Un secret (le mot de passe du logiciel, celui d'un organisme)
 ne se lit jamais dans la charge : la route le fait taper par le moteur.
@@ -506,7 +505,7 @@ qui vaut confirmation.
 En ligne de commande, même chose :
 
 ```bash
-route depot-apercu {"quoi": "dpae", "mois": "2026-09"}
+route embauches-du-mois {"mois": "2026-09"}
 ```
 
 Sans `--reel`, rien ne part. Avec, le mois des embauches s'affiche en grand
@@ -526,40 +525,28 @@ aucune inscription, seulement un compte en ligne Urssaf.
 
 ## La répétition avant l'irréversible
 
-> **Aucun acte irréversible sans une répétition réussie du même contenu.**
+> **On essaie d'abord en test, et la personne décide.**
 
-Un dépôt réel — DSN ou DPAE — est refusé tant que **ce contenu-là** n'est pas
+Un dépôt réel — DSN ou DPAE — demande « Envoyer quand même ? » tant que **ce contenu-là** n'est pas
 passé en dépôt de test. Pas ce fichier-là : ce contenu-là. La comparaison porte
 sur les octets, parce qu'un `DSN_Septembre2026.dsn` testé lundi et regénéré
 mardi porte le même nom sans plus rien avoir de commun. Un octet qui bouge rend
-le test caduc, et le refus le dit.
+le test caduc, et la question le dit.
 
 Le fichier n'a pas à être modifié pour la répétition : c'est le moteur qui
 bascule l'envoi en test, en mémoire, juste avant de l'envoyer. On teste donc le
 fichier qu'on déposera, et le seul octet qui change entre les deux est celui
 que le logiciel pose lui-même.
 
-Trois refus, trois gestes différents — le message dit lequel : un test qui a
-**échoué** se corrige (il cite l'anomalie), un test **périmé** se refait, une
-absence de test se comble. Dans la page, le bouton du dépôt de test est dans
-la boîte du refus.
-
-**La sortie de secours existe, et elle est tracée.** Le service de test peut être
-indisponible un 5 du mois à 23 h, et bloquer une déclaration à l'échéance est
-pire qu'un dépôt imparfait :
+La question dit où en est le test : **échoué** (elle cite l'anomalie), **périmé**, ou jamais fait. « Envoyer quand même »
+est la clé `forcer` ; un motif écrit, facultatif, l'évite et se garde au journal des dépôts :
 
 ```bash
 echo '{"route":"deposer","charge":{"quoi":"dsn","mois":"2026-09","mode":"reel",
     "contournement":"le service de test répond 503 depuis ce matin"}}' | moteur route --racine <compagnie>
 ```
 
-Le motif est **écrit**, pas coché : un drapeau booléen posé par le code appelant
-ne se relit pas six mois plus tard. Il part au journal des dépôts avec la ligne,
-et la commande comme la page le redisent au moment où il sert.
-
-Ce verrou se pose **en plus** de la preuve (le mot de passe du logiciel), jamais
-à sa place : la preuve dit qu'un humain veut l'acte, la répétition dit que
-l'acte passera.
+Seul le mot de passe du logiciel ferme un acte réel : il dit qu'un humain le veut.
 
 ## Les retours DSN
 
@@ -654,7 +641,7 @@ Un taux périmé est **rendu quand même** par le moteur, marqué : il
 dit quel taux on avait et depuis quand il ne vaut plus. Mais **il ne part pas
 dans la DSN** — c'est la grille qui reprend la main (ci-dessous). Une fiche
 archivée reste hors de cette liste : son taux est périmé, et ça n'intéresse
-personne tant qu'elle n'est pas réactivée.
+personne tant qu'elle n'est pas désarchivée.
 
 ### Ce que la DSN déclare quand il n'y a pas de taux
 
@@ -1198,13 +1185,13 @@ signature.
    DSN acceptées d'une compagnie retrouvées au centime. Rien à recopier :
 
    ```
-   route depot-apercu {"quoi": "dsn", "mois": "2026-09"}
+   route depot-apercu {"mois": "2026-09"}
    ```
 2. **La DSN en dépôt de test** (`depot-dsn --test`) avant tout dépôt réel.
    C'est le validateur qui fait foi : la même brique de contrôle que DSN-Val,
    à jour, côté plate-forme (voir `atelier/reference/norme-dsn/LISEZMOI.md`).
-   C'est une **règle du moteur** : un dépôt réel dont le contenu exact n'est pas passé en test est
-   refusé, pour la DSN comme pour la DPAE — voir « La répétition avant
+   Un dépôt réel dont le contenu exact n'est pas passé en test se demande (« Envoyer quand même »),
+   pour la DSN comme pour la DPAE — voir « La répétition avant
    l'irréversible ».
 3. **Le numéro d'objet du spectacle** : France Travail en délivre un nouveau
    chaque année (`216Z…` = 2021 … `266Z…` = 2026) — voir « Chaque janvier ».
@@ -1247,8 +1234,8 @@ echo '{"route":"conseils-salarie","charge":{"salarie":"<CLE>"}}' | moteur route 
 ### La DPAE à envoyer
 
 Dès que l'engagement est validé, la boîte des rappels dit **« DPAE à envoyer —
-embauche du … »**, avec le bouton **Envoyer la DPAE** (**Préparer la DPAE** tant que son fichier n'est pas écrit), qui ouvre le dépôt de
-ce fichier (le réel, avec le mot de passe du logiciel) ; un engagement encore en
+embauche du … »**, avec le bouton **Préparer la DPAE**, qui ouvre la fenêtre des DPAE du mois : on y coche les embauches, on
+envoie le test, puis le réel (avec le mot de passe du logiciel) ; un engagement encore en
 saisie se rappelle huit jours avant l'embauche, « Engagement à valider ». Le
 rappel se tait dès que la DPAE réelle est au journal, et dit « en retard » une
 fois l'embauche commencée.

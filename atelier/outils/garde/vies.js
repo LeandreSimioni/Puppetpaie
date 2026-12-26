@@ -91,7 +91,9 @@ async function vivre(modele, g) {
   /** Ce qui est à signer ce mois : imprimé, puis noté signé. */
   const aSigner = async (mois) => {
     const b = await geste("signature-apercu", { mois });
-    return ((b && b.rangs) || []).map((x) => x.coche && x.coche.part).filter(Boolean);
+    return ((b && b.rangs) || []).flatMap((x) => x.papiers || [])
+      .map((p) => ({ ...(p.coche && p.coche.part), ...(p.change && p.change.charge) }))
+      .filter((p) => p.recus || p.contrats || p.avenants);
   };
   const signer = (mois, part) => (part.recus ? geste("contrat-recu", { mois, recus: part.recus })
     : geste("contrats-imprimer", { mois, ...(part.contrats && { contrats: part.contrats }), ...(part.avenants && { avenants: part.avenants }) }));

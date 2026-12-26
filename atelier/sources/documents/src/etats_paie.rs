@@ -33,7 +33,7 @@ use crate::plan_comptable::{EtatDExport, FormatDExport, LogicielComptable, Regro
 use engagement::etats::{PaieDuMois, RemunerationDuMois};
 use engagement::variables::{variables_de_la_compagnie, VariablesDeLaCompagnie};
 use crate::tableaux_export::{
-    ecrire as ecrire_tableau, format_possible, jj, libelle_mois, qui, refus, sans_mois, section_du_mois, sections_de, totaliser, colonne as C, ColonneDEtat, ColonneDeMontant, ColonneDeTexte, Ligne,
+    au_rang, ecrire as ecrire_tableau, format_possible, jj, libelle_mois, qui, refus, sans_mois, section_du_mois, sections_de, totaliser, colonne as C, ColonneDEtat, ColonneDeMontant, ColonneDeTexte, Ligne,
     Section, Tableau, FORMATS_TABLEAU, R, TOTAL_GENERAL,
 };
 
@@ -444,8 +444,8 @@ pub fn cumul_de<K: PartialEq>(cumuls: &[(K, CumulDuLivre)], k: &K) -> CumulDuLiv
     }
 }
 
-/// `LigneLivre` : un bulletin, vu du livre de paie, tel que la route le rend.
-#[derive(Clone, Debug, Serialize)]
+/// `LigneLivre` : un bulletin, vu du livre de paie.
+#[derive(Clone, Debug)]
 pub struct LigneLivre {
     pub mois: Mois,
     pub salarie: String,
@@ -453,48 +453,36 @@ pub struct LigneLivre {
     /// Le numero du contrat, quand il est ecrit (un mois produit l'a fige).
     pub contrat: Option<engagement::numeros::NumeroContrat>,
     /// Le libelle de sa nature de contrat.
-    #[serde(rename = "nature")]
     pub libelle_nature: String,
     /// Le titre du spectacle ; vide (`""`) sans spectacle, tant que `fiche_recapitulative` le lit en texte.
     pub spectacle: String,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
     pub brut: Option<Montant>,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
     pub cotisations_salariales: Option<Montant>,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
     pub cotisations_patronales: Option<Montant>,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
     pub net_imposable: Option<Montant>,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
     pub net_a_payer: Option<Montant>,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
     pub pas: Option<Montant>,
     /// CE QUI PART AU SALARIE : d'une paie, son net a payer, son prelevement deduit (vide quand le bulletin ne dit pas
     /// son net) ; d'un ecart, ce qu'il verse (`engagement::etats::EcartDeclare::a_verser`, le meme que le bulletin
     /// rectificatif), negatif pour un trop-verse. L'etat des virements le lit ; il ne s'ecrit pas au livre.
-    #[serde(skip)]
     pub a_verser: Option<Montant>,
     /// La ligne est un ecart qui reprend un trop-verse (`engagement::etats::EcartDeclare::indu`) : ce qu'elle verse est a
     /// recuperer sur le salarie. L'etat des virements le lit ; il ne s'ecrit pas au livre.
-    #[serde(skip)]
     pub indu: bool,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
     pub cout_employeur: Option<Montant>,
     /// Le jour du versement (`Engagement::versement_dit`) ; vide pour une paie importee dont les pieces ne le disent pas.
     pub verse_le: Option<Jour>,
     /// Le mois d'origine, quand la ligne est un ecart que la DSN de son mois porte (`engagement::etats::EcartDeclare`) :
     /// ses montants sont la difference avec ce qui a ete declare et paye dans ce mois-la.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub ecart_de: Option<Mois>,
     pub nir: Option<droit::fiche::Nir>,
     pub date_naissance: Option<Jour>,
     pub adresse: Option<String>,
 }
 
-/// LES TOTAUX D'UN GROUPE DU LIVRE, rendus dans leur forme (`TotauxRendus`) : le cumul de ses lignes, et les colonnes
+/// LES TOTAUX D'UN GROUPE DU LIVRE : le cumul de ses lignes, et les colonnes
 /// que des lignes taisent, dans l'ordre ou on l'a vu.
-#[derive(Clone, Debug, Serialize)]
-#[serde(into = "TotauxRendus")]
+#[derive(Clone, Debug)]
 pub struct Totaux {
     cumul: CumulDuLivre,
     taisent: Vec<(ColonneDeMontant, fn(&CumulDuLivre) -> SommeDuLivre)>,
@@ -530,18 +518,6 @@ impl Totaux {
     }
 }
 
-/// Les totaux tels que la route les rend : les bulletins (et leur nombre dit), la somme de chaque colonne (a plat, sous
-/// son nom), et ce que combien de lignes ne declarent pas.
-#[derive(Serialize)]
-struct TotauxRendus {
-    bulletins: usize,
-    bulletins_dit: String,
-    #[serde(flatten, serialize_with = "socle::ecriture::en_ordre")]
-    sommes: Vec<(ColonneDeMontant, String)>,
-    #[serde(serialize_with = "socle::ecriture::en_ordre")]
-    inconnus: Vec<(ColonneDEtat, usize)>,
-}
-
 impl Totaux {
     /// Le nombre de bulletins, dit (« 3 bulletins »).
     pub fn bulletins_dit(&self) -> String {
@@ -570,19 +546,8 @@ impl LigneLivre {
     }
 }
 
-impl From<Totaux> for TotauxRendus {
-    fn from(t: Totaux) -> TotauxRendus {
-        TotauxRendus {
-            bulletins: t.bulletins(),
-            bulletins_dit: t.bulletins_dit(),
-            sommes: CUMULABLES.iter().map(|(c, _, somme)| (*c, socle::grandeurs::ecrit::texte::dit(somme(&t.cumul).montant))).collect(),
-            inconnus: t.inconnus(),
-        }
-    }
-}
-
-/// Un groupe tel que la route le rend : son libelle, celui de son sous-total (`total_dit`), ses lignes, ses totaux.
-#[derive(Debug, Serialize)]
+/// Un groupe du livre : son libelle, celui de son sous-total (`total_dit`), ses lignes, ses totaux.
+#[derive(Debug)]
 pub struct Groupe {
     pub libelle: String,
     pub total_dit: String,
@@ -590,8 +555,8 @@ pub struct Groupe {
     pub totaux: Totaux,
 }
 
-/// `LivreDePaie`, tel que la route le rend : son fichier ne s'ecrit que par son nom.
-#[derive(Debug, Serialize)]
+/// LE LIVRE DE PAIE d'une periode, et le fichier ecrit.
+#[derive(Debug)]
 pub struct LivreDePaie {
     pub periode: String,
     pub mois: Vec<Mois>,
@@ -600,11 +565,9 @@ pub struct LivreDePaie {
     pub totaux: Totaux,
     pub coordonnees: bool,
     pub format: FormatDExport,
-    #[serde(serialize_with = "crate::tableaux_export::nom_du_fichier")]
     pub fichier: Option<PathBuf>,
     /// Ce que le livre dit, dont chaque paie qu'il ne compte pas (`engagement::etats::PaieDeCote::phrase`) : la route le
     /// dit une fois, dans le rang du titre de son ecran (`routes::archives::exporter`).
-    #[serde(skip)]
     pub avertissements: Vec<String>,
 }
 
@@ -653,7 +616,7 @@ fn lignes_du_mois(ctx: &Contexte, compagnie: &engagement::variables::VariablesDe
     let (mut lignes, mut sans_pas) = (Vec::new(), Vec::new());
     for (p, r) in paies.iter().zip(pas.iter()) {
         if r.is_none() && p.validee().is_some() {
-            sans_pas.push(qui(p.salarie())?);
+            sans_pas.push(ctx.nomme(&p.salarie().id));
         }
         let s = p.salarie();
         let (nir, date_naissance, adresse) = coordonnees_de(s, coordonnees);
@@ -727,16 +690,17 @@ fn grouper(lignes: &[LigneLivre], regroupement: RegroupementDEtat) -> R<Vec<Grou
     let dedans = |l: &LigneLivre| -> (String, String, Option<engagement::numeros::NumeroContrat>) {
         match regroupement {
             RegroupementDEtat::Salarie => (l.mois.to_string(), l.spectacle.clone(), l.contrat.clone()),
-            RegroupementDEtat::Mois => (l.salarie.clone(), l.spectacle.clone(), l.contrat.clone()),
-            RegroupementDEtat::Spectacle | RegroupementDEtat::Organisme => (l.mois.to_string(), l.salarie.clone(), l.contrat.clone()),
+            RegroupementDEtat::Mois => (au_rang(&l.salarie), l.spectacle.clone(), l.contrat.clone()),
+            RegroupementDEtat::Spectacle | RegroupementDEtat::Organisme => (l.mois.to_string(), au_rang(&l.salarie), l.contrat.clone()),
         }
     };
-    let mut paquets: BTreeMap<(Option<Mois>, String), Vec<LigneLivre>> = BTreeMap::new();
+    let mut paquets: BTreeMap<(Option<Mois>, String, String), Vec<LigneLivre>> = BTreeMap::new();
     for l in lignes {
-        paquets.entry(cle(l)).or_default().push(l.clone());
+        let (m, k) = cle(l);
+        paquets.entry((m, au_rang(&k), k)).or_default().push(l.clone());
     }
     let mut out = Vec::new();
-    for ((m, k), mut v) in paquets {
+    for ((m, _, k), mut v) in paquets {
         v.sort_by_cached_key(|l| dedans(l));
         let refs: Vec<&LigneLivre> = v.iter().collect();
         let totaux = Totaux::des(&refs);
@@ -804,8 +768,8 @@ fn livre_sur(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, d: &Demande, p:
     if !sans_pas.is_empty() {
         let uniques: BTreeSet<&String> = sans_pas.iter().collect();
         avert.push(format!(
-            "Prélèvement à la source inconnu pour {} bulletin(s) ({}) : aucun taux DGFiP reçu et le barème de l'année ne porte pas la grille par défaut. La colonne reste vide et le total du PAS ne les compte pas.",
-            sans_pas.len(),
+            "Prélèvement à la source inconnu pour {} ({}) : aucun taux DGFiP reçu et le barème de l'année ne porte pas la grille par défaut. La colonne reste vide et le total du PAS ne les compte pas.",
+            socle::ecran::compte(sans_pas.len(), "bulletin", "bulletins"),
             uniques.into_iter().cloned().collect::<Vec<_>>().join(", ")
         ));
     }
@@ -1118,9 +1082,9 @@ fn annee_de(m: Mois) -> String {
     format!("{:04}", m.annee())
 }
 
-/// Les cles tri : un tuple de textes.
+/// Les cles tri : un tuple de textes (`au_rang`).
 fn cle_tri(l: &Ligne, cles: &[ColonneDeTexte]) -> Vec<String> {
-    cles.iter().map(|c| l.texte(*c)).collect()
+    cles.iter().map(|c| au_rang(&l.texte(*c))).collect()
 }
 
 // =========================================================== 1. le livre de paie detaille
@@ -1138,7 +1102,7 @@ pub fn livre_detaille(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         for (i, paie) in paies.iter().enumerate() {
             ordre.push((qui(paie.salarie())?, paie.engagement().numero.clone(), i));
         }
-        ordre.sort_by(|a, b| (&a.0, &a.1).cmp(&(&b.0, &b.1)));
+        ordre.sort_by_cached_key(|x| (au_rang(&x.0), x.1.clone()));
         for (nom, numero, i) in ordre {
             let paie = &paies[i];
             let titre = titre_spectacle(paie);
@@ -1446,7 +1410,7 @@ fn virements_du_mois<'l>(lignes: &[&'l AVerser]) -> Vec<Virement<'l>> {
     for v in out.iter_mut() {
         v.paies.sort_by_key(|l| l.contrat.clone());
     }
-    out.sort_by_cached_key(|v| (v.paies[0].salarie.clone(), v.paies[0].verse_le, v.paies[0].contrat.clone()));
+    out.sort_by_cached_key(|v| (au_rang(&v.paies[0].salarie), v.paies[0].verse_le, v.paies[0].contrat.clone()));
     out
 }
 
@@ -1494,7 +1458,7 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         // et sa carte ne pose plus la question (`routes::trop_percu::deja_versee`).
         let se_demande = !matches!(d.porteurs.de(m), engagement::etats::OuSeCorrige::Ailleurs(_));
         for d in partis.iter().filter(|d| se_demande && !d.note) {
-            avert.push(format!("{} : avant de faire son virement, dites sur sa carte de {} si les {} d'avant la correction ont déjà été versés.", ctx.nomme(&d.salarie), libelle_mois(m), socle::texte::euros(d.montant)));
+            avert.push(format!("{} : avant de faire son virement, dites sur sa carte {} si les {} d'avant la correction ont déjà été versés.", ctx.nomme(&d.salarie), socle::texte::de(&m.libelle(socle::mois::Graphie::Accentuee)), socle::texte::euros(d.montant)));
         }
         let n_sans_date = paies_du_mois.iter().filter(|l| l.verse_le.is_none()).count();
         if n_sans_date > 0 {
@@ -1535,7 +1499,7 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                 match compte {
                     Some(compte) => pour_la_banque.push(crate::virement_sepa::VirementPourLaBanque { nom: premiere.salarie.clone(), compte, montant: net, le: le.max(ctx.aujourdhui), motif }),
                     None if sans_iban.iter().any(|(cle, _)| *cle == premiere.cle_salarie) => {}
-                    None => sans_iban.push((premiere.cle_salarie.clone(), premiere.salarie.clone())),
+                    None => sans_iban.push((premiere.cle_salarie.clone(), ctx.nomme(&premiere.cle_salarie))),
                 }
             }
             let motif = motif.map(|x| x.texte().to_string());
@@ -1578,7 +1542,7 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         }
     }
     if compagnie.is_none() && virements > 0 {
-        avert.push("Remplir le nom d'usage (fiche Employeur) : sans lui, les virements n'ont pas de motif, et le fichier pour la banque ne s'écrit pas.".to_string());
+        avert.push("Remplir le nom d'usage (Configuration › Employeur) : sans lui, les virements n'ont pas de motif, et le fichier pour la banque ne s'écrit pas.".to_string());
     }
     let est_retenu = retenu.is_some();
     if let Some(e) = retenu {
@@ -1601,11 +1565,10 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                     Err(e) => avert.push(e.phrase),
                 }
             }
-            ([], None) => avert.push("Le fichier pour la banque ne s'écrit pas : l'IBAN de la compagnie manque (fiche Employeur).".to_string()),
+            ([], None) => avert.push("Le fichier pour la banque ne s'écrit pas : l'IBAN de la compagnie manque (Configuration › Employeur).".to_string()),
             (manquent, _) => avert.push(format!(
-                "Le fichier pour la banque ne s'écrit pas : l'IBAN de {} manque ({}).",
-                manquent.iter().map(|(_, n)| n.as_str()).collect::<Vec<_>>().join(", "),
-                if manquent.len() == 1 { "sa fiche" } else { "leur fiche" }
+                "Le fichier pour la banque ne s'écrit pas. IBAN à remplir (Configuration › Salariés) : {}.",
+                manquent.iter().map(|(_, n)| n.as_str()).collect::<Vec<_>>().join(", ")
             )),
         },
         (_, Some(_), true) => avert.push("Le fichier pour la banque s'écrit pour un mois : choisir un seul mois.".to_string()),
@@ -1669,7 +1632,7 @@ pub fn prelevement_a_la_source(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         let paies = lecture.paies(m)?;
         for (paie, r) in paies.iter().zip(r_pas.iter()) {
             if r.is_none() && paie.validee().is_some() {
-                sans.push(qui(paie.salarie())?);
+                sans.push(ctx.nomme(&paie.salarie().id));
             }
             let mut l = Ligne::nouvelle();
             // Un ecart que la DSN du mois porte se dit avec son mois d'origine (`EcartDeclare::dit`).
@@ -1961,7 +1924,7 @@ pub fn heures_et_cachets(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         t.avertissements.push(vide);
     }
     t.mois = lignes.iter().filter_map(|l| l.mois(C::Mois)).collect::<BTreeSet<_>>().into_iter().collect();
-    t.sections = sections_de(lignes, |l| (l.texte(C::Salarie), l.texte(C::CleSalarie)), |k| Ok(k.0.clone()), Some(&|l| cle_tri(l, &[C::Mois, C::Debut, C::Contrat])))?;
+    t.sections = sections_de(lignes, |l| (au_rang(&l.texte(C::Salarie)), l.texte(C::CleSalarie), l.texte(C::Salarie)), |k| Ok(k.2.clone()), Some(&|l| cle_tri(l, &[C::Mois, C::Debut, C::Contrat])))?;
     t.colonnes = vec![
         C::Mois.colonne(),
         C::Salarie.colonne(),

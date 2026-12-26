@@ -111,11 +111,11 @@ fn refus_de_cote(annee: &[MoisDeLAnnee], an: Annee, quoi: &str) -> Option<socle:
 /// (`engagement::importe::OU_DONNER_LE_BRUT`).
 fn sans_brut(an: Annee, quoi: &str, mois: Mois, qui: &str) -> socle::echec::Echec {
     socle::refus!(
-        "DSN de décembre {}, bloc S21.G00.44 (assujettissement fiscal), {} : la paie de {} du contrat {}, reprise de l'ancien \
+        "DSN de décembre {}, bloc S21.G00.44 (assujettissement fiscal), {} : la paie {} du contrat {}, reprise de l'ancien \
 logiciel, ne dit pas son salaire brut ; l'assiette de l'année ne se compte pas sans lui. Le donner : {}. Rien n'est écrit.",
         an,
         quoi,
-        mois.libelle(socle::mois::Graphie::Accentuee),
+        socle::texte::de(&mois.libelle(socle::mois::Graphie::Accentuee)),
         qui,
         engagement::importe::OU_DONNER_LE_BRUT
     )

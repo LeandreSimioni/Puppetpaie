@@ -146,7 +146,6 @@ lisent au-dessus du type, dans le code.
 | ce que les étapes du mois lisent d'une carte en saisie, sans rien calculer | `routes::etapes::LuParLesEtapes` | `routes/src/etapes.rs` |
 | DPAE à faire | `routes::etapes::EmbauchesADeclarer` | `routes/src/etapes.rs` |
 | mois déclaré et corrigé depuis | `declarations::changements_contrat::MoisCorrige` | `declarations/src/changements_contrat.rs` |
-| engagements non actifs d'un mois tels que l'écran les lit | `routes::etapes::NonActifsDuMois` | `routes/src/etapes.rs` |
 | cartes importées d'un mois | `import::mois::CartesImportees` | `import/src/mois.rs` |
 | mois avec les brouillons de ses cartes validées | `routes::mois::BrouillonsDuMois` | `routes/src/mois.rs` |
 | ancienneté qu'une validation pose sur la fiche de son salarié | `routes::fiches::AncienneteAPoser` | `routes/src/fiches.rs` |
@@ -244,6 +243,7 @@ lisent au-dessus du type, dans le code.
 | lettre au guichet | `routes::guichet::AuGuichet`, `DeclarationAuGuichet` | `routes/src/guichet.rs` |
 | garde de l'horloge | `routes::horloge::HorlogeFictive` | `routes/src/horloge.rs` |
 | ce que la marche qui poste rend | `Preparation`, `Postee`, `Agrafee` | `routes/src/gestes/depot_acte.rs` |
+| ce qu'un dépôt réel peut avoir d'anormal, et que la personne a lu | `routes::gestes::depot_acte::Anormal` | `routes/src/gestes/depot_acte.rs` |
 | demandes de taux de PAS qui partent l'une après l'autre | `Demandes`, `routes::gestes::depot_acte::DemandeEcrite`, `Ensuite`, `TourDuDepot` | `routes/src/gestes/depot_acte.rs` |
 | lettre d'un dépôt, telle que la préparation l'a décidée | `envois::depot_acte::LettreDeDepot` | `envois/src/depot_acte.rs` |
 | ce que la ligne du journal dira d'un dépôt, accepté ou refusé | `envois::depot_acte::DetailDuDepot` | `envois/src/depot_acte.rs` |
@@ -418,17 +418,17 @@ lisent au-dessus du type, dans le code.
 | contrat déclaré ou attesté | `ContratDeclare` | — |
 | acte d'un contrat parti | `envois::ligne::ActeDuContrat` | `envois/src/ligne.rs` |
 | ce qu'est un papier parti parmi ceux de son contrat, la seule clé qui le place | `envois::ligne::PieceDuContrat` | `envois/src/ligne.rs` |
-| question d'un papier imprimé qui attend et se refait | `routes::contrats::QuestionDuPapier` | `routes/src/contrats.rs`, `routes/src/ecran.rs` |
 | contrats du mois dans la boîte des contrats | `routes::contrats::ContratASigner` | `routes/src/contrats.rs` |
 | papier noté signé ou pas signé | `routes::contrats::PapierVise` | `routes/src/contrats.rs` |
+| papier déjà parti, réimprimé ou renvoyé tel quel | `routes::contrats::PapierRessorti` | `routes/src/contrats.rs` |
+| état d'un papier à signer (à faire signer, en attente, signé) | `routes::contrats::EtatDuPapier` | `routes/src/contrats.rs` |
 | les versions d'un contrat | `routes::contrats::ChargeVersions` | `routes/src/contrats.rs` |
-| ce qui est parti pour la DPAE d'une embauche | `routes::historique_mois::ChargeDpaePartie` | `routes/src/historique_mois.rs` |
-| ce qui est parti pour la DSN d'un mois | `routes::historique_mois::DsnPartie` | `routes/src/historique_mois.rs` |
+| ce qui est parti pour la DPAE d'une embauche | `routes::partis_et_revenus::ChargeDpaePartie` | `routes/src/partis_et_revenus.rs` |
+| ce qui est parti pour la DSN d'un mois | `routes::partis_et_revenus::DsnPartie` | `routes/src/partis_et_revenus.rs` |
 | une lecture d'un salarié pour un mois | `routes::etapes::ChargeDuSalarieDuMois` | `routes/src/etapes.rs` |
-| les documents d'un salarié partis pour un mois | `routes::historique_mois::FriseDesDocuments` | `routes/src/historique_mois.rs` |
 | le journal des gestes de la compagnie | `routes::journal_des_gestes::GesteNote` | `routes/src/journal_des_gestes.rs` |
 | boîte des documents à envoyer | `routes::documents::ChargeEnvoiApercu` | `routes/src/documents.rs` |
-| bulletin d'une paie validée, regardé sans rien envoyer | `routes::documents::BulletinVu` | `routes/src/documents.rs` |
+| bulletin ou certificat d'une paie validée, regardé sans rien envoyer | `routes::documents::ApercuDUnPapier` | `routes/src/documents.rs` |
 | bulletin en clair d'une paie | `documents::bulletin::RangeeDuBulletin` | `documents/src/bulletin.rs` |
 | détail des cotisations d'une paie, celui de l'annexe du modèle complet et du bulletin en clair | `documents::bulletin::RangeeDuDetail` | `documents/src/bulletin.rs` |
 | papier qui partirait, regardé avant l'envoi | `routes::contrats::ChargePapier` | `routes/src/contrats.rs` |
@@ -439,6 +439,7 @@ lisent au-dessus du type, dans le code.
 | acte qu'une case exige | `droit::cases_des_fiches::ActeExigeant` | `droit/src/cases_des_fiches.rs` |
 | marqueur | `droit::marqueurs::Marqueur` | `droit/src/marqueurs.rs` |
 | modèle de contrat choisi | `IdDeModele` | `engagement/src/carte.rs` |
+| champ qu’un modèle de contrat peut citer | `documents::contrat_ecrit::ChampCitable` | `documents/src/contrat_ecrit.rs` |
 | carte que le calcul lit | `CarteLue`, `LectureDesCartes`, `PourLaComparaison` | `engagement/src/carte.rs`, `engagement/src/lib.rs`, `engagement/src/ecarts.rs` |
 | fait qui ouvre une case de la carte | `FaitQuiOuvre` | `engagement/src/carte.rs` |
 | fait de la fin qu'un motif appelle | `droit::permanents::FaitDeRupture` | `droit/src/permanents.rs` |
@@ -446,7 +447,7 @@ lisent au-dessus du type, dans le code.
 | carte d'un engagement telle que la route la rend | `routes::mois::CarteRendue` | `routes/src/mois.rs` |
 | carte du mois, telle que la route `saisie` la rend | `routes::mois::CarteDuMois` | `routes/src/mois.rs` |
 | ce que montre une carte ouverte du mois | `routes::mois::CarteOuverte` | `routes/src/mois.rs` |
-| ce qu'une carte montre tant que l'aperçu n'a pas rendu sa paie | `routes::mois::CasesDeLaSaisie` | `routes/src/mois.rs` |
+| les cases d'une carte, chacune entière | `routes::mois::CasesDeLaCarte` | `routes/src/mois.rs` |
 | ligne de paie d'une carte telle que la route la rend | `routes::mois::LigneRendue` | `routes/src/mois.rs` |
 | mots de la boîte du montant visé, autour de sa case et de la liste de ce qui se vise | `routes::mois::MotsDeLaVisee` | `routes/src/mois.rs` |
 | une ligne de la boîte qui date le changement d'une fiche | `routes::fiches::ecriture::LigneADater` | `routes/src/fiches/ecriture.rs` |
@@ -510,6 +511,7 @@ lisent au-dessus du type, dans le code.
 | colonne d'un tableau qu'une route rend à l'écran | `socle::ecran::ColonneRendue` | `socle/src/ecran.rs` |
 | tableau qu'une route rend à l'écran | `socle::ecran::TableauRendu` | `socle/src/ecran.rs` |
 | fichier que le logiciel vient d'écrire, tel que sa boîte le propose | `socle::ecran::FichierEcrit` | `socle/src/ecran.rs` |
+| PDF que « Imprimer » donne à l'impression du système | `socle::ecran::PdfAImprimer` | `socle/src/ecran.rs` |
 | fichier écrit avec un autre, dans le même dossier, que la boîte de l'autre propose | `socle::ecran::FichierJoint` | `socle/src/ecran.rs` |
 | ce que le dossier de salariés écrit, et donc ce qu'on en fait | `RangementDuDossier` | `routes/src/dossier_salarie.rs` |
 | un fichier pour tous | `UnFichierPourTous` | `routes/src/dossier_salarie.rs` |
@@ -542,7 +544,6 @@ lisent au-dessus du type, dans le code.
 | boîte qui saisit un imprévu, telle qu'une lecture la rend pour les faits déjà dits | `SaisieDUnImprevu` | `routes/src/imprevus.rs` |
 | contrat qu'un imprévu en saisie suspend, tel que sa boîte le traite | `ContratDeLaSaisie` | `routes/src/imprevus.rs` |
 | où renvoie un bouton d'une fiche rendue | `routes::fiches::RenvoiDeLaFiche` | `routes/src/fiches/rendue.rs` |
-| ce que les cases d'un geste de l'en-tête d'une fiche montrent d'abord | `routes::fiches::ValeursDeLaDemande` | `routes/src/fiches/rendue.rs` |
 | charge d'une route qui ne prend rien, ou d'un geste dont les cases font toute la charge | `routes::SansCharge` | `routes/src/lib.rs` |
 | ce que le moteur sait de plus sur les cases d'une fiche qu'on saisit | `routes::fiches::Completer` | `routes/src/fiches/rendue.rs` |
 | listes que la fiche d'un salarié offre, lues une fois par réponse | `routes::fiches::ListesDuSalarie` | `routes/src/fiches/rendue.rs` |
@@ -553,12 +554,16 @@ lisent au-dessus du type, dans le code.
 | case dont les choix sont une liste longue | `routes::liste::CaseALaListe` | `routes/src/liste.rs` |
 | mots communs de la page | `routes::catalogue::MotsDeLaPage` | `routes/src/catalogue.rs`, `routes/src/ouverture.rs` |
 | route au plan | `routes::catalogue::RouteAuPlan` | `routes/src/catalogue.rs` |
+| cases de la carte, dans la fiche d'une route | `routes::catalogue::CasesDeLaCarte` | `routes/src/catalogue.rs` |
 | bandeau de la page | `routes::ouverture::BandeauDeLaPage` | `routes/src/ouverture.rs` |
-| ce que la configuration dit d'elle-même | `routes::ouverture::ConfigurationDeLaPage` | `routes/src/ouverture.rs` |
 | case de texte libre qui se propose pendant qu'on tape | `routes::propositions::TexteAPropositions` | `routes/src/propositions.rs` |
 | document qu'une route nomme pour qu'on le regarde | `routes::ouverture::DocumentMontre` | `routes/src/ouverture.rs` |
 | la façon dont les cases d'un écran rendu se montrent, une seule à la fois | `routes::ecran::DispositionDesCases` | `routes/src/ecran.rs` |
 | cases d'un écran rendu qui sont une liste de choses pareilles, montrées en tableau | `routes::ecran::ListeEnTableau` | `routes/src/ecran.rs` |
+| les coches d'un écran, par bloc, et de quoi y chercher | `routes::ecran::CochesParBloc` | `routes/src/ecran.rs` |
+| des coches pareilles sous un même titre, dit une fois (les métiers d'une famille) | `routes::ecran::BlocDeCoches` | `routes/src/ecran.rs` |
+| une coche d'un de ces blocs, qui ne dit que ce qui la distingue | `routes::ecran::CocheDUnBloc` | `routes/src/ecran.rs` |
+| les archives d'une liste de fiches, une case où l'on glisse une carte | `routes::ecran::Archives` | `routes/src/ecran.rs` |
 | ce qui se lit replié sous un écran rendu | `routes::ecran::Depliant` | `routes/src/ecran.rs` |
 | lecture qui rend une pièce d'un écran | `routes::ecran::LectureDUnePiece` | `routes/src/ecran.rs` |
 | pièce de l'écran d'un mois | `routes::etat_garde::SorteDePieceDuMois` | `routes/src/etat_garde.rs` |
@@ -571,14 +576,17 @@ lisent au-dessus du type, dans le code.
 | catégorie d'une fiche rendue : ses cases, son « Avancé » | `CategorieDeLaFiche` | `routes/src/fiches/rendue.rs` |
 | ce que la page fait d'une action | `routes::etapes::CeQueFaitLAction` | `routes/src/etapes.rs` |
 | charge qui lit les imprévus d'un salarié, telle que sa fiche la rend | `routes::imprevus::ImprevusDUnSalarie` | `routes/src/imprevus.rs` |
-| ce qui s’insère dans le texte qu’on écrit sur un écran rendu | `routes::ecran::AInserer` | `routes/src/ecran.rs` |
+| ce qui s’insère dans les textes d’une case rendue | `routes::ecran::AInserer` | `routes/src/ecran.rs` |
 | rang d'un écran qu'une route rend | `routes::ecran::RangDeLEcran` | `routes/src/ecran.rs` |
+| ce qu'un clic sur un rang ouvre : une fiche (il est une boîte), un écran dessous ou un papier (il est une ligne) | `routes::ecran::CeQueLeRangOuvre` | `routes/src/ecran.rs` |
 | liste longue d'un écran | `routes::ecran::RangDeLEcran::les_autres` | `routes/src/ecran.rs` |
 | la charge de l'écran de l'Historique | `routes::historique::ChargeDeLEcran` | `routes/src/historique.rs` |
 | tuile d'un écran qu'une route rend | `routes::ecran::TuileDeLEcran` | `routes/src/ecran.rs` |
 | d'où vient une compagnie qu'on ajoute | `Provenance` | `routes/src/accueil/ajout.rs` |
 | une compagnie de l'accueil, telle que sa tuile la montre | `Tuile` | `routes/src/accueil.rs` |
-| ce qu'un écran ouvre à côté de lui sans rien écrire | `routes::ecran::AOuvrir` | `routes/src/ecran.rs` |
+| le « i » qu'une case porte : où lire, à la demande, ce que son aide ne dit pas | `routes::explication::LeI` | `routes/src/explication.rs` |
+| où vit la case dont on lit le « i » | `routes::explication::LieuDeLaCase` | `routes/src/explication.rs` |
+| bouton : ce que tout clic a en commun | `routes::ecran::Bouton` | `routes/src/ecran.rs` |
 | une valeur d'une fiche telle que la recherche la fouille | `Trouvable` | `routes/src/ouverture/liste_des_fiches.rs` |
 | la liste des salariés ou des spectacles, telle que sa route la rend | `ListeDesFiches` | `routes/src/ouverture/liste_des_fiches.rs`, `routes/src/ouverture.rs` |
 | dossier qu'un rang dit, et le bouton qui l'ouvre dans l'explorateur du poste | `routes::ecran::DossierDuRang` | `routes/src/ecran.rs` |
@@ -592,7 +600,7 @@ lisent au-dessus du type, dans le code.
 | largeur d'une case de fiche à l'écran | `droit::cases_des_fiches::Largeur` | `droit/src/cases_des_fiches.rs` |
 | case qui ne s'ouvre que si une autre est trop longue | `droit::cases_des_fiches::PlusLong` | `droit/src/cases_des_fiches.rs` |
 | case à cocher fermée pour l'instant, et pourquoi | `droit::cases_des_fiches::CaseFermee` | `droit/src/cases_des_fiches.rs` |
-| en-tête d'une fiche rendue | `routes::fiches::EnteteDeLaFiche` | `routes/src/fiches/rendue.rs` |
+| ce qu'une fiche dit d'elle, au-dessus de ses cases | `routes::fiches::EnteteDeLaFiche` | `routes/src/fiches/rendue.rs` |
 | coût d'une fiche sur une année, tel que l'en-tête de la fiche le lit | `CoutDUneFiche` | `routes/src/fiches.rs` |
 | droits d'un salarié tels que sa fiche les lit dessous | `ConseilsDuSalarie` | `routes/src/gestes/conseils.rs` |
 | ce que la suppression de la compagnie dit et demande, tel que l'en-tête de la fiche Employeur le met dans son geste | `CeQuOnSupprime` | `routes/src/accueil/suppression.rs` |
@@ -622,17 +630,19 @@ lisent au-dessus du type, dans le code.
 | sorte d'une pièce produite | `documents::SorteDePieceProduite` | `documents/src/lib.rs` |
 | pièce d'un mois | `documents::PieceDuMois` | `documents/src/lib.rs` |
 | fichier que le journal nomme | `documents::FichierDuJournal` | `documents/src/lib.rs` |
-| rangement d'une pièce produite | `documents::Rangement` | `documents/src/lib.rs` |
 | dossier hors d'un mois | `documents::DossierHorsDuMois` | `documents/src/lib.rs` |
 | dossier d'un mois | `documents::DossierDuMois` | `documents/src/lib.rs` |
 | sorties d'un mois | `documents::sorties_du_mois::SortiesDuMois` | `documents/src/sorties_du_mois.rs` |
 | fichier d'un mois clos que l'archive de son exercice ne porte pas | `documents::sorties_du_mois::PasDansLArchive` | `documents/src/sorties_du_mois.rs` |
 | exercices clos de la compagnie | `documents::sorties_du_mois::Exercices` | `documents/src/sorties_du_mois.rs` |
 | dossier de travail | `documents::DossierDeTravail` | `documents/src/lib.rs` |
-| partie d'un mois de l'Historique (une sorte de documents, ses envois, ses essais) | `PartieDuMois` | `routes/src/historique_mois.rs` |
-| papier d'un mois : un document et ses fichiers (signé, récapitulatif), sur une ligne | `Papier` | `routes/src/historique_mois.rs` |
-| ce que l'Historique garde replié sous les mois | `PartieDeLHistorique` | `routes/src/historique.rs` |
-| mandat SEPA à acquitter, dit sous son retour dans l'Historique | `MandatDit` | `routes/src/historique_mois.rs` |
+| papier du mois d'un salarié (bulletin, certificat, AER) | `PapierDuMois` | `routes/src/documents.rs` |
+| papier coché d'un salarié, dans la charge d'un départ des documents | `PapierVoulu` | `routes/src/documents.rs` |
+| papier que le rang d'un écran nomme, sur sa ligne, et sa case | `PapierDuRang`, `Coche` | `routes/src/ecran.rs` |
+| catégorie d'un fait de l'Historique (contrats, bulletins, DPAE et DSN, retours, essais) | `CategorieDeFait`, `CategorieAuChoix` | `routes/src/ligne_du_temps.rs` |
+| repères d'un fait de l'Historique : jour, heure, catégorie, qui | `ReperesDuFait` | `routes/src/ligne_du_temps.rs` |
+| ce que l'Historique garde replié sous la ligne du temps | `PartieDeLHistorique` | `routes/src/historique.rs` |
+| mandat SEPA à acquitter, dit sous son retour dans l'Historique | `MandatDit` | `routes/src/partis_et_revenus.rs` |
 | état d'export | `EtatDExport` | `documents/src/plan_comptable.rs` |
 | besoin d'export | `BesoinDExport` | `documents/src/plan_comptable.rs` |
 | libellé court d'un compte ou d'un journal, sous ce qu'il nomme et sa clé | `CleDUnLibelle` | `routes/src/libelles_courts.rs` |
@@ -737,6 +747,7 @@ lisent au-dessus du type, dans le code.
 | fiche nommée | `FicheNommee` | `droit/src/fiche.rs` |
 | case à remplir | `droit::fiche::CaseARemplir` | `droit/src/fiche.rs`, `routes/src/fiches/rendue.rs` |
 | page de la Configuration, dont le nom ne s'écrit que là | `PageDeLaConfiguration`, `page!` | `droit/src/page.rs` |
+| groupe du menu de la Configuration : son titre et ses pages, que la page pose tels quels | `GroupeDuMenu` | `droit/src/page.rs` |
 | endroit où vit une case à remplir | `droit::fiche::OuRemplir` | `droit/src/fiche.rs` |
 | ce qui manque à une carte pour se calculer | `routes::mois::ACompleter` | `routes/src/mois.rs` |
 | ce qu'une fiche de la compagnie porte et que le moteur ne lit pas | `droit::fiche::NonLu` | `droit/src/fiche.rs` |
@@ -771,13 +782,13 @@ lisent au-dessus du type, dans le code.
 | contrat repris qu'une AEM, un bulletin ou un certificat et la DSN datent autrement | `ContratDitAutrement` | `routes/src/importation/incident.rs` |
 | les réponses gardées | `ReponsesDIdentite` | `routes/src/importation/identite.rs` |
 | questions d'identité qui attendent la compagnie, leur titre, et ce qui ne s'est pas relu pour les poser | `IdentitesEnAttente` | `routes/src/importation/identite.rs` |
-| ce que `importation-apercu` et `importer` rendent | `CompteRenduDeLImport` | `routes/src/import.rs` |
+| ce que `importer` rend | `CompteRenduDeLImport` | `routes/src/import.rs` |
 | titres du compte rendu de l'import | `MotsDuCompteRenduDeLImport` | `routes/src/import.rs` |
 | geste qu'une route rend et que la page dessine en bouton | `GesteDeRoute` | `routes/src/imprevus.rs` |
-| rang d'un geste rendu dans son écran | `RangDuGeste` | `routes/src/imprevus.rs` |
+| rang d'un geste rendu dans son écran | `RangDuGeste` | `routes/src/ecran.rs` |
 | gestes de la carte ouverte d'un engagement, que sa carte rendue porte toujours | `routes::engagement::GestesDeLaCarte` | `routes/src/engagement.rs` |
-| porte « Imprévu… » d'une carte validée | `routes::engagement::PorteDeLaCarte` | `routes/src/engagement.rs` |
-| ce que la boîte d'un imprévu reçoit de la carte d'où elle s'ouvre | `routes::engagement::ChargeDeLaPorte` | `routes/src/engagement.rs` |
+| ce qu'est une carte pour ses gestes : en saisie, validée, modifiée | `routes::engagement::EtatDeLaCarte` | `routes/src/engagement.rs` |
+| ce que la boîte d'un imprévu reçoit de la carte, ou du salarié, d'où elle s'ouvre | `routes::imprevus::ChargeDeLaPorte` | `routes/src/imprevus.rs` |
 | ce que la DSN reprise déclare autrement que le logiciel | `ValeurDeclaree` | `import/src/reponse.rs` |
 | valeur d'un contrat repris que la DSN reprise déclare autrement que sa carte | `ValeurDuContrat` | `import/src/reponse.rs` |
 | matricule qu'une DSN qui arrive déclare autrement que la fiche | `ValeurDuMatricule` | `import/src/reponse.rs` |
@@ -810,7 +821,6 @@ lisent au-dessus du type, dans le code.
 | échéance de l'année | `CleDAnnuelle` | `routes/src/rappels.rs` |
 | genre d'une échéance | `GenreDEcheance` | `routes/src/rappels.rs` |
 | ce que vise l'échéance d'un salarié | `QuoiDuSalarie` | `routes/src/rappels.rs` |
-| étape d'une échéance | `EtapeDEcheance` | `routes/src/rappels.rs` |
 | tournure d'une échéance | `droit::echeances::Tournure` | `droit/src/echeances.rs` |
 | origine d'un mois des états | `documents::etats_paie::OrigineDuMois` | `documents/src/etats_paie.rs` |
 | étape du dépôt d'une déclaration écrite | `EtapeDuDepot` | `routes/src/etapes.rs` |
@@ -828,31 +838,31 @@ lisent au-dessus du type, dans le code.
 | boîte d'un carré de l'engagement dont on l'ouvre, que `pieces-parties` rend avec les pièces parties | `routes::etapes::BoiteDUnCarre` | `routes/src/etapes.rs` |
 | écran qui s'ouvre en boîte, d'un geste dont la route le dit dans sa fiche | `routes::ecran::EcranEnBoite` | `routes/src/ecran.rs` |
 | versions d'une ligne de l'état du mois, sous sa carte fermée | `routes::etapes::VersionsDeLaLigne` | `routes/src/etapes.rs` |
-| la charge d'`etat-par-engagement` | `routes::etat_garde::ChargeEtatParEngagement` | `routes/src/etat_garde.rs` |
 | ligne d'un engagement du mois telle que la page la lit | `routes::etapes::LigneLue` | `routes/src/etapes.rs` |
 | carte rendue, le seul type qui la porte | `routes::etapes::CarteRendue` | `routes/src/etapes.rs` |
-| ligne ouverte d'une carte, telle qu'`etat-par-engagement` la rend | `routes::etapes::LigneOuverte` | `routes/src/etapes.rs` |
+| ligne ouverte d'une carte, telle que l'aperçu de la carte la rend | `routes::etapes::LigneOuverte` | `routes/src/etapes.rs` |
 | quelle carte on rend | `routes::etapes::QuelleCarte` | `routes/src/etapes.rs` |
-| une carte lue | `routes::etapes::UneCarte` | `routes/src/etapes.rs` |
+| aperçu d'une carte qu'on ouvre : sa paie, son état et ses gestes, sans son mois | `routes::mois::ApercuDUneCarte` | `routes/src/mois.rs` |
 | ligne entière d'un engagement, les états de sa carte | `routes::etapes::LigneDePage` | `routes/src/etapes.rs` |
 | ligne fermée d'un engagement validé | `routes::etapes::LigneFermee` | `routes/src/etapes.rs` |
-| ce que toutes les lignes fermées du mois disent de même | `routes::etapes::DesFermees` | `routes/src/etapes.rs` |
 | ce qu'une ligne fermée dit de sa paie | `routes::mois::PaieFermee` | `routes/src/mois.rs` |
 | carré d'une ligne fermée | `routes::etapes::CarreFerme` | `routes/src/etapes.rs` |
-| boîte des DPAE du mois | `routes::etapes::EmbauchesDuMois` | `routes/src/etapes.rs` |
-| ce qu'une embauche cochée ajoute au geste de la boîte des DPAE | `routes::etapes::PartDeLaDpae` | `routes/src/etapes.rs` |
+| fenêtre d'une case du tableau de bord (DPAE, Contrats, DSN, Documents) | `routes::ecran::EcranEnBoite::du_tableau_de_bord` | `routes/src/ecran.rs` |
+| fenêtre des DPAE du mois | `routes::etapes::EmbauchesDuMois` | `routes/src/etapes.rs` |
+| ce qu'une embauche cochée ajoute aux gestes de la fenêtre des DPAE | `routes::depots::PartDeLaDpae` | `routes/src/depots.rs` |
+| DPAE écrite du mois, pas encore partie en réel | `routes::depots::DpaeDuMois` | `routes/src/depots.rs` |
+| DSN désignée, d'un mois ou d'un signalement | `routes::depots::DsnDesignee` | `routes/src/depots.rs` |
 | ce qu'un refus porte à part, tel que la route le rend et le relit, la seule forme qu'un refus des routes fabrique | `routes::enveloppe::APart` | `routes/src/enveloppe.rs` |
 | fichier ou dossier que le poste a fait ouvrir | `compagnie::poste::OuvertureAuPoste` | `compagnie/src/poste.rs` |
 | PDF qu'aucun programme du poste n'a ouvert | `compagnie::poste::PdfPasOuvert`, `moteur::interface::PdfAMontrer` (en base64, pour la page) | `compagnie/src/poste.rs`, `moteur/src/interface/mod.rs` |
 | geste qui se confirme | `routes::ecran::ConfirmerLeGeste` | `routes/src/ecran.rs` |
 | ce qu'un écran attend | `routes::ecran::AttenteDeLEcran` | `routes/src/ecran.rs` |
-| boîte du dépôt d'une DSN ou d'une DPAE, rendue par `depot-apercu` | `routes::depots::EcranDuDepot` | `routes/src/depots.rs`, `routes/src/apercu_dsn.rs` |
+| fenêtre de la DSN du mois ou d'un signalement, rendue par `depot-apercu` | `routes::depots::EcranDuDepot` | `routes/src/depots.rs`, `routes/src/apercu_dsn.rs` |
 | case où mène un geste, dans la carte d'un contrat | `routes::etapes::CaseDUneCarte` | `routes/src/etapes.rs` |
 | écran de ce qui est dû dans un mois, rendu par `fins-de-contrat` | `routes::imprevus::EcranDesDus` | `routes/src/imprevus.rs` |
 | jour payé pendant un imprévu, à retirer de sa ligne | `routes::imprevus::JourARetirer` | `routes/src/imprevus.rs` |
 | jours à retirer, vérifiés avant toute écriture | `routes::imprevus::JoursARetirer` | `routes/src/imprevus.rs` |
 | boîte qui dit un envoi refusé par la compagnie | `envois::branchement::BoiteDuRefus` | `envois/src/branchement.rs` |
-| point de départ présumé d'un délai, tel que le « pourquoi » d'une obligation le montre | `routes::obligations::PresumeDit` | `routes/src/obligations.rs` |
 | flèches d'une carte dont le contrat déborde du mois | `routes::mois::Chevrons` | `routes/src/mois.rs` |
 | case | `NomDeCase`, `CaseDePiece`, toutes deux `CaseDeFiche` | `droit/src/fiche.rs` |
 | mémoire d'une fiche datée | un champ facultatif de la fiche datée d'un salarié, du type de ce qu'il garde | `droit/src/fiche.rs` |
@@ -890,6 +900,7 @@ lisent au-dessus du type, dans le code.
 | ce qui part chez l'éditeur, que l'Avancé de « Un problème, une idée ? » déplie | `routes::filet::CeQuiPart` | `routes/src/filet.rs` |
 | ce que rend `incident-navigateur` | `routes::filet::IncidentNote` | `routes/src/filet.rs` |
 | un fichier choisi ou glissé depuis le poste, son nom et ses octets en base64 | `routes::import::FichierDuPoste` | `routes/src/import.rs` |
+| l'icône d'un geste, à la place de son libellé | `routes::imprevus::IconeDuGeste` | `routes/src/imprevus.rs` |
 | un geste dessiné en sa case, que changer fait partir sans boîte | `routes::imprevus::GesteEnCase` | `routes/src/imprevus.rs` |
 | ce qui enregistre une case d'une fiche rendue hors de sa fiche | `EnregistrerLaCase` | `routes/src/redire.rs` |
 | la case du taux qu'une majoration d'heures majore, que la route rend quand les lignes d'heures de la carte ont plusieurs taux, ou que le taux écrit n'est plus le leur | `CaseDuTauxMajore` | `routes/src/mois.rs` |
@@ -1240,7 +1251,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
   d'une reprise), ou il était là. Seul le premier, s'il ne s'ouvre pas ici, se met de côté
   (`config/coffre-de-l-ancien-poste.bin`, propre au poste : il ne monte pas au Drive) ; un coffre qui était là n'est
   jamais déplacé.
-- **après un geste** : ce que la page fait de la réponse d'un geste, que la route dit (`apres`) : poser l'écran
+- **après un geste** : ce que la page fait de la réponse d'un geste, que la route dit (`page_ensuite`) : poser l'écran
   qu'elle rend, relire l'écran, ou ouvrir la compagnie qu'elle nomme ; la page ne le devine pas à la forme de la
   réponse.
 - **marque du dossier d'une compagnie** : ses propriétés privées à l'application (`appProperties`) : l'identité, la

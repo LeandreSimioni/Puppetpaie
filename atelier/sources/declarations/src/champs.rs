@@ -1,7 +1,7 @@
 //! Ce qu'est une fiche : les champs, leur forme, et ce qui
 //! les rend valides. Seule la part que l'accueil lit est portee : la
-//! description des champs, la forme lisible comblee, la forme declaree qui en
-//! decoule (`apercu_derive`) et les anomalies d'une fiche (`verifier_fiche`).
+//! description des champs, la forme lisible comblee et les anomalies d'une
+//! fiche (`verifier_fiche`).
 //!
 //! La table des champs est `donnees/champs-base.json` : une seule source, lue dans sa forme (`Table`). Chaque champ y
 //! porte, en `note`, son commentaire. Elle juge une fiche typee (`droit::fiche::FicheSaisie`), telle que sa porte l'a lue
@@ -390,24 +390,6 @@ pub fn a_combler<F: FicheSaisie>(donnees: &F) -> R<Vec<Comble>> {
     Ok(out)
 }
 
-/// `apercu_derive` : ce qui SERAIT declare, sans rien modifier : chaque forme declaree que sa forme lisible donne.
-#[derive(Debug, Clone, Default, PartialEq, Serialize)]
-#[serde(transparent)]
-pub struct Apercu(#[serde(serialize_with = "socle::ecriture::en_ordre")] pub Vec<(CaseDeFiche, String)>);
-
-pub fn apercu_derive<F: FicheSaisie>(donnees: &F) -> R<Apercu> {
-    let mut out = Vec::new();
-    for c in table()?.de(F::NOM) {
-        let Some(source) = c.derive_de else { continue };
-        if let MotEcrit::Mot(t) = donnees.ecrite(source).clone() {
-            if !t.is_empty() {
-                out.push((c.cle, normaliser(c, &t)?));
-            }
-        }
-    }
-    Ok(Apercu(out))
-}
-
 // ------------------------------------------------------------- verification
 
 /// `MORCEAUX_NIR` : ce que vaut chaque morceau d'un NIR (cahier technique
@@ -415,7 +397,7 @@ pub fn apercu_derive<F: FicheSaisie>(donnees: &F) -> R<Apercu> {
 const MORCEAUX_NIR: [(usize, usize, &str, &str, &str); 6] = [
     (0, 1, "le sexe", "1 (homme) ou 2 (femme)", "sexe"),
     (1, 3, "l'année de naissance", "00 à 99, les deux derniers chiffres", "annee"),
-    (3, 5, "le mois de naissance", "01 à 12 -- ou 20, 30 à 42, 50 à 99 pour une immatriculation particulière", "mois"),
+    (3, 5, "le mois de naissance", "01 à 12 — ou 20, 30 à 42, 50 à 99 pour une immatriculation particulière", "mois"),
     (5, 7, "le département de naissance", "01 à 99, ou 2A ou 2B", "departement"),
     (7, 10, "la commune de naissance", "001 à 999", "commune"),
     (10, 13, "le numéro d'ordre à l'état civil", "001 à 999", "ordre à l'état civil"),
@@ -469,7 +451,7 @@ fn explication_nir(nir: &str) -> R<Option<String>> {
     }
     if v.starts_with(['7', '8']) {
         return Ok(Some(
-            "le premier chiffre dit le sexe : 1 ou 2. Un numéro provisoire commençant par 7 ou 8 ne se déclare pas -- le cahier technique demande le NIA notifié par l'organisme, qui a la forme d'un NIR ; à défaut de NIR et de NIA, laisser cette case VIDE et renseigner le sexe : le numéro technique temporaire (S21.G00.30.020) se fabrique alors tout seul".into(),
+            "le premier chiffre dit le sexe : 1 ou 2. Un numéro provisoire commençant par 7 ou 8 ne se déclare pas — le cahier technique demande le NIA notifié par l'organisme, qui a la forme d'un NIR ; à défaut de NIR et de NIA, laisser cette case VIDE et renseigner le sexe : le numéro technique temporaire (S21.G00.30.020) se fabrique alors tout seul".into(),
         ));
     }
     if v == "1999999999999" || v == "2999999999999" {
@@ -479,7 +461,7 @@ fn explication_nir(nir: &str) -> R<Option<String>> {
     }
     if v.len() >= 6 && v.chars().rev().take_while(|c| *c == '9').count() >= 6 {
         return Ok(Some(
-            "plus de cinq « 9 » à la suite en fin de numéro : la norme ne l'admet pas (CCH-16). C'est la marque d'un numéro complété au jugé -- il vaut mieux une fiche qui refuse qu'une déclaration qui identifie la mauvaise personne".into(),
+            "plus de cinq « 9 » à la suite en fin de numéro : la norme ne l'admet pas (CCH-16). C'est la marque d'un numéro complété au jugé — il vaut mieux une fiche qui refuse qu'une déclaration qui identifie la mauvaise personne".into(),
         ));
     }
     if crate::formats::mauvaise(crate::ntt::RUBRIQUE_NIR, v)?.is_none() {

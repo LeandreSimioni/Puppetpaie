@@ -426,7 +426,7 @@ impl<'c> VariablesDUnePaie<'c> {
         let passe = self.passe.get(&m).ok_or_else(|| {
             socle::echec::erreur(
                 socle::echec::Classe::DefautDuLogiciel,
-                format!(socle::du_logiciel!("Le calcul lit les paies de {} que son panier n'a pas."), m.libelle(socle::mois::Graphie::Accentuee)),
+                format!(socle::du_logiciel!("Le calcul lit les paies {} que son panier n'a pas."), socle::texte::de(&m.libelle(socle::mois::Graphie::Accentuee))),
             )
         })?;
         vue(passe.as_ref().map_err(Clone::clone)?).clone()

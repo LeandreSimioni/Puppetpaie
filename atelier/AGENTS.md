@@ -74,7 +74,7 @@ geste), puis la graisse (taux, imports, fonctions avancées).
   sans recalcul. L'engagement ne lit pas le journal ; le moteur le lit une fois par geste (`envois::journal::lu`) ; le
   numéro du contrat est la clé de ce qui est parti.
 - **Une carte écrit l'engagement de son salarié, et lui seul.** Le mois n'est jamais une unité d'écriture ; un mois importé
-  ne reçoit pas d'engagement neuf. **Le métier appartient à l'engagement, pas au salarié** : on peut être chef technicien
+  prend un engagement neuf, et dit quelle DSN le déclarera. **Le métier appartient à l'engagement, pas au salarié** : on peut être chef technicien
   un jour et technicien le lendemain ; la fiche et l'onglet « Métiers » ne font que proposer, et ne réécrivent jamais un
   engagement déjà fait.
 - **Un geste, une route, qui obéit** : ni état, ni bouton, ni refus de plus pour une règle, le droit vit dans le calcul. Un
@@ -83,10 +83,16 @@ geste), puis la graisse (taux, imports, fonctions avancées).
   avec ce qu'elle sait ; une route de lecture qui refuse en bloc est un bug bloquant. Une liste (un mois, les DPAE, les
   rappels) montre celles qui se lisent, et met de côté celle qui ne se lit pas, avec son refus, qui dit quoi corriger. Ce qui manque se demande, sur la chose à qui il manque. Seul refuse le calcul ou l'acte qui a besoin de la valeur, pour lui seul : la case d'un salarié
   ne ferme pas le mois des autres. Un effectif inconnu compte sous le seuil, et ne bloque rien (`EffectifsParAnnee::atteint`).
+- **LE LOGICIEL NE CHOISIT JAMAIS À LA PLACE DE LA PERSONNE** (Léandre, 25/12/2026 : « Il peut déclarer ses limites mais
+  jamais bloquer l'utilisateur sciemment », « même pour la DPAE, même pour les paies ») : ce qu'il voit d'anormal, il le dit
+  **avant** le clic, à côté du bouton, et le bouton agit. Aucun garde-fou ne refuse un acte que le logiciel sait faire.
+  **Chaque avertissement dit pourquoi et cite son texte** (« trop tôt », « trop tard » : « Tous les avertissements doivent
+  être sourcés ») ; sans texte, il se dit un conseil du logiciel. Ne s'arrête que ce qu'il **ne peut pas** faire (une
+  donnée manque et ne se devine pas : il la demande, pour cette seule chose), et le mot de passe d'un acte réel. Un
+  organisme peut refuser : le logiciel le prévoit, le dit, et envoie.
 - **L'ordre des réflexes, devant ce qui manque ou ne se lit pas** (Léandre, 22/12/2026 : « Pourquoi le premier réflexe
   c'est de bloquer ? ») : 1. faire la chose, avec ce qu'on sait, ce qui se lit et ce qui se recalcule sans rien deviner ;
-  2. sinon, mettre de côté cette seule chose, le dire, et continuer ; 3. ne refuser que l'acte qui serait faux, et dire
-  comment le débloquer.
+  2. sinon, mettre de côté cette seule chose, le dire, et continuer ; 3. ce qui reste douteux se dit, et la personne décide.
 - **Le code dit ce qui est** : un commentaire donne le *pourquoi* (le texte déposé), jamais l'historique ; celui qu'on
   croise s'efface.
 - **Reconstruire, c'est renommer et rebrancher**, puis supprimer l'ancien et ses tests dans le même geste. Rien sans l'aval
@@ -124,8 +130,25 @@ qui existe pour une contrainte et ajouter à côté au lieu de remplacer ; poser
 
 **Tout se décide dans la route ; la page montre.** Une personne clique dans la page, un LLM lit la réponse des routes : ce
 sont deux écrans du même logiciel, et ce que la page déciderait seule, l'autre ne le saurait pas. On ne distingue donc
-jamais un « côté écran » et un « côté LLM ». La page ne parle au moteur que par `/api/<route>` ; le
+jamais un « côté écran » et un « côté LLM ». **Ce qu'on retire de l'écran se retire de la route ; cacher n'est pas
+simplifier** (Léandre, 24/12/2026 : « si c'est pas utile pour l'humain, c'est pas utile pour l'agent »). La page ne parle au moteur que par `/api/<route>` ; le
 pont de la fenêtre ne fait que ses listes `NOMS_ACCUEIL`, `NOMS_LOGICIEL` et `NOMS_ASSISTANT` (`moteur/src/interface/mod.rs`).
+
+*La structure* (Léandre, 25/12/2026 : « Toutes les informations du moteur doivent arriver aux deux. Et si jamais il y a une
+information du moteur qui n'est pas pertinente, on l'enlève pour les deux »)
+1. **Le moteur décide de tout** : ce qui est vrai, ce qui se montre, dans quel ordre, dans quel état, ce qu'on peut faire et
+   ouvrir.
+2. **Il répond avec des pièces**, peu de sortes, toujours les mêmes (une ligne, une case, un geste, un tableau). Chacune
+   arrive complète : ce qu'elle dit, son état, la route qu'elle déclenche avec sa charge. Une seule réponse, qui que
+   demande ; un affichage n'a rien à y recoller.
+3. **L'affichage écrit les pièces** : la page les dessine, `moteur route --texte` les met en lignes. Une règle par sorte de
+   pièce, et rien d'autre : il ne trie, ne cache, ne raccourcit rien, et ne sait ni quelle route il montre, ni de quoi elle
+   parle. Une couleur est un état : elle arrive jusqu'au bout, peinte ou écrite. Seule la mise en page (une largeur, un
+   alignement) ne s'écrit pas.
+4. **Cliquer ou écrire la commande est le même geste**, la même route, et on ne reçoit que ce qu'on ouvre.
+
+**L'épreuve** : un écran neuf, fait dans le moteur, se montre aux deux sans qu'on touche à un affichage. S'il faut y écrire
+quelque chose, il manque au moteur. « Seulement pour l'agent », « seulement pour l'écran » : on se trompe d'endroit.
 
 **Trois questions jugent un écran :** qui lit la route voit-il les mêmes cases, les mêmes choix, les mêmes phrases ? Y
 voit-il les gestes permis ici (bouton, libellé, route, charge) ? La page décide-t-elle encore quelque chose ? N'est à la
@@ -190,8 +213,8 @@ quelque chose à changer ; **« compile », en tête de son message, ouvre une c
 seule** ; « Compile pendant 8 heures » la laisse à l'orchestrateur ce temps-là (12 heures au plus, une par heure), pour un lot
 fini et relu, jamais pour voir ; « Ne compile plus » referme.
 **Attendre son mot n'arrête jamais le travail** (Léandre, 24/12/2026 : « que tu continues à travailler pour faire le maximum
-avant la compilation ») : on code, relit, vérifie les types, relance un test par son nom, rejoue avec le binaire déjà fait, et on
-avance le lot suivant dans sa branche ; on ne demande « compile » que quand il ne reste rien d'autre à faire dans le lot. Le binaire et les tests du lot se font dans la même commande ; un test rouge se corrige et se relance seul, par son
+avant la compilation ») : on code, relit, vérifie les types, relance un test par son nom, rejoue avec le binaire déjà fait,
+toujours dans le lot en cours, jusqu'à ce qu'il soit fini ; on ne demande « compile » que quand il ne reste rien d'autre à faire dans le lot. Le binaire et les tests du lot se font dans la même commande ; un test rouge se corrige et se relance seul, par son
 nom, autant qu'il faut. Un balayage de l'écran ou une mesure suit la même règle : une
 fois, à la fin du lot, et seulement s'il répond à une question. On passe son temps à coder, pas à faire tourner la machine.
 Un verrou le tient (`.claude/hooks/compiler-peu.js`), sans exception, la fusion et l'urgence comprises ; une séance ouverte

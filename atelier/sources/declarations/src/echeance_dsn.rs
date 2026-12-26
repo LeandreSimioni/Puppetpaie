@@ -174,45 +174,5 @@ impl Echeance {
             _ => Err(refus(format!("Le {} à minuit n'est pas une heure de Paris.", self.jour.jj_mm_aaaa()))),
         }
     }
-
-    /// Ce que les routes rendent a cote de leur date (`echeance_depot`).
-    pub fn dite(&self) -> R<EcheanceDite> {
-        Ok(EcheanceDite {
-            limite: self.limite()?,
-            nominale: self.nominale,
-            reportee: self.reportee(),
-            pourquoi: self.pourquoi(),
-            phrase: self.phrase(),
-            veille_annule_et_remplace: Some(self.veille()?),
-        })
-    }
 }
 
-/// L'echeance telle que les routes la rendent : son instant limite (ecrit en deux champs, `jour` et `heure` `HH:MM` :
-/// `socle::paris::ecrit::jour_et_heure`), la nominale, si elle est reportee et pourquoi, sa phrase, la veille de
-/// l'annule-et-remplace. Ses textes et ses inferences restent ici (en tete du module) : la personne lit sa phrase.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct EcheanceDite {
-    pub limite: Moment,
-    pub nominale: Jour,
-    pub reportee: bool,
-    pub pourquoi: Option<String>,
-    pub phrase: String,
-    pub veille_annule_et_remplace: Option<Jour>,
-}
-
-impl serde::Serialize for EcheanceDite {
-    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        use serde::ser::SerializeStruct;
-        let (jour, heure) = jour_et_heure::champs(InstantOuJour::Instant(self.limite));
-        let mut e = s.serialize_struct("EcheanceDite", 7)?;
-        e.serialize_field("jour", &jour)?;
-        e.serialize_field("heure", &heure)?;
-        e.serialize_field("nominale", &self.nominale)?;
-        e.serialize_field("reportee", &self.reportee)?;
-        e.serialize_field("pourquoi", &self.pourquoi)?;
-        e.serialize_field("phrase", &self.phrase)?;
-        e.serialize_field("veille_annule_et_remplace", &self.veille_annule_et_remplace)?;
-        e.end()
-    }
-}

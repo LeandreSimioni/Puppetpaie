@@ -32,31 +32,20 @@ use serde::Serialize;
 use compagnie::installation as compagnies;
 use compagnie::installation::{entree, nom_de_dossier, Compagnie, CouleurDeCompagnie, Creation, IdDeCompagnie, Marqueur, Venue, FICHIER_CREATION, MARQUEUR, MARQUE_FICTIVE, PREFIXE_AJOUTEE};
 use socle::fichiers::NomDeFichier;
-use crate::catalogue::{Acte, Ecran, Fiche, Place, Refus, FORME, ILLISIBLE, MANQUE, OPERATION};
+use crate::catalogue::{Acte, Ecran, Fiche, Place};
 use crate::catalogue::Route;
 use crate::catalogue::Affiche;
 use ajout::ProvenanceChoisie;
-use crate::ecran::{AOuvrir, ApresLeGeste, Attente, ClicDeLaTuile, EcranRendu, TeteDeLaTuile, TuileDeLEcran};
+use crate::ecran::{Bouton, ApresLeGeste, Attente, ClicDeLaTuile, EcranRendu, TeteDeLaTuile, TuileDeLEcran};
 use crate::imprevus::GesteDeRoute;
 use crate::Encart;
 use socle::ecran::EtatDEcran;
-use crate::declaration::{charge, dit, Legende};
+use crate::declaration::{case, charge, dit, Legende};
 use crate::enveloppe::{en_json, Charge, Dite, Options, Phrase, Rendu};
 use socle::echec::{erreur, Classe, Echec, R};
 
 const COMPAGNIE: Legende = dit("Compagnie", "l'identifiant de la compagnie, tel que `compagnies` le rend");
 
-/// Les refus d'une fictive qui se telecharge (`compagnie::maj::fictive_au_clic`).
-const RESEAU: Refus = Refus { classe: Classe::Reseau, corriger: "la connexion, puis de nouveau ; rien n'est posé" };
-const ABSENTES: Refus = Refus { classe: Classe::FichierAbsent, corriger: "plus tard, ou le signaler ; rien n'est posé" };
-const DEFAUT: Refus = Refus { classe: Classe::DefautDuLogiciel, corriger: "de nouveau, puis le signaler ; rien n'est posé" };
-const ARCHIVE: Refus = Refus { classe: Classe::ArchiveIllisible, corriger: "de nouveau, puis le signaler : l'archive reçue n'est pas celle de l'éditeur ; rien n'est posé" };
-const ARCHIVE_NON_LUE: Refus = Refus { classe: Classe::ArchiveNonLue, corriger: "de nouveau, puis le signaler : l'archive reçue est coupée ; rien n'est posé" };
-/// Le disque refuse un fichier ou un dossier de l'installation.
-const DISQUE: Refus = Refus { classe: Classe::Disque, corriger: "le fichier ou le dossier que la phrase nomme (droits, place)" };
-const ABSENT: Refus = Refus { classe: Classe::FichierAbsent, corriger: "le fichier ou le dossier que la phrase nomme" };
-/// Les refus d'une fictive qui se telecharge ou se remet a zero.
-const DE_LA_FICTIVE: &[Refus] = &[MANQUE, FORME, OPERATION, ILLISIBLE, RESEAU, ABSENTES, ARCHIVE, ARCHIVE_NON_LUE, DISQUE, DEFAUT];
 
 /// Les routes de l'installation, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[
@@ -65,8 +54,9 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire les compagnies de cette installation, et où est chacune.",
         charge: &crate::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "tant que l'installation n'a pas accepté les conditions d'utilisation : elles seules (conditions — leur version —, phrase, et l'écran : un rang par partie, le geste J'accepte, conditions-accepter) ; acceptées : compagnies (id, nom, lieu, chemin — le --racine de ses routes —, reelle, remise_a_zero, a_telecharger — une fictive livrée pas encore là : fictives-telecharger la pose —, couleur), a_garder (les compagnies créées en démo), phrase, phrases (une par compagnie), auteur (phrase, nom, adresse), et l'écran : ses encarts (ce qui est à faire), ses tuiles (chacune son nom, son lieu quand une autre porte le même nom, sa tête, le geste de son clic, ses gestes : couleur, remettre à zéro ; le « + », qui ouvre compagnie-a-ajouter), et au_pied (les boîtes qui s'ouvrent sous les tuiles : logiciel-ou, conditions-lire)",
-        refus: &[FORME, OPERATION, ILLISIBLE, DISQUE, ABSENT],
+        rend: "compagnies (id, nom, lieu, chemin : le --racine de ses routes, reelle, a_telecharger : une fictive que \
+            fictives-telecharger pose), a_garder (celles créées en démo) ; tant que les conditions d'utilisation ne \
+            sont pas acceptées : elles seules, et le geste conditions-accepter",
         acte: Acte::Lit,
         phrase: 80,
         ecran: Ecran::Rendu(Place::Accueil),
@@ -76,8 +66,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Lire les conditions d'utilisation.",
         charge: &crate::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "phrase, et la boîte : titre, fermer, rangs (un par partie)",
-        refus: &[FORME],
+        rend: "la boîte : titre, fermer, rangs (un par partie)",
         acte: Acte::Lit,
         phrase: 80,
         ecran: Ecran::Boite(Place::AccueilConditions),
@@ -87,8 +76,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Accepter, pour cette installation, les conditions d'utilisation.",
         charge: &crate::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "phrase, apres (rouvrir : l'accueil se relit, avec ses compagnies)",
-        refus: &[DISQUE],
+        rend: "phrase, page_ensuite (rouvrir : l'accueil se relit, avec ses compagnies)",
         acte: Acte::Ecrit,
         phrase: 80,
         ecran: Ecran::Geste(Place::Accueil),
@@ -99,7 +87,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeCouleur::CHARGE,
         exemple: r##"{"compagnie":"cie:la-compagnie","couleur":"#2E5A7D"}"##,
         rend: "couleur, phrase",
-        refus: &[MANQUE, Refus { classe: Classe::Refuse, corriger: "une couleur #RRGGBB, une compagnie réelle ; rien n'est écrit" }],
         acte: Acte::Ecrit,
         phrase: 80,
         ecran: Ecran::Geste(Place::Accueil),
@@ -109,8 +96,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Remettre une fictive livrée à zéro : elle se télécharge de nouveau.",
         charge: &ChargeFictive::CHARGE,
         exemple: r#"{"compagnie":"fictive:fictive-essai"}"#,
-        rend: "phrase, fini, recus, attendus, progression ; pas finie (elle se télécharge), apres (attendre) : la refaire dans relire_ms ; moteur route attend la fin",
-        refus: DE_LA_FICTIVE,
+        rend: "phrase, fini, recus, attendus, progression ; pas finie (elle se télécharge), page_ensuite (attendre) : la refaire dans relire_ms ; moteur route attend la fin",
         acte: Acte::Ecrit,
         phrase: 140,
         ecran: Ecran::Geste(Place::Accueil),
@@ -120,8 +106,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Télécharger une fictive livrée qui manque, et la poser.",
         charge: &ChargeFictive::CHARGE,
         exemple: r#"{"compagnie":"fictive:fictive-essai"}"#,
-        rend: "phrase, fini, recus, attendus, progression ; pas finie (elle se télécharge), apres (attendre) : la refaire dans relire_ms ; moteur route attend la fin ; finie, apres (ouvrir) et ouvrir (la compagnie, que la fenêtre ouvre)",
-        refus: DE_LA_FICTIVE,
+        rend: "phrase, fini, recus, attendus, progression ; pas finie (elle se télécharge), page_ensuite (attendre) : la refaire dans relire_ms ; moteur route attend la fin ; finie, page_ensuite (ouvrir) et ouvrir (la compagnie, que la fenêtre ouvre)",
         acte: Acte::Ecrit,
         phrase: 140,
         ecran: Ecran::Geste(Place::Accueil),
@@ -132,7 +117,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeGarder::CHARGE,
         exemple: r#"{"garder":["fictive:ajoutee-demo"]}"#,
         rend: "gardees, supprimees, erreurs, phrase",
-        refus: &[Refus { classe: Classe::Refuse, corriger: "une compagnie créée en démo ; rien n'a changé" }],
         acte: Acte::Ecrit,
         phrase: 200,
         // L'accueil d'un poste la rend en geste tant qu'il reste des compagnies creees en demo.
@@ -143,8 +127,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Prévenir l'éditeur, ou non, que PuppetPaie s'est fermé tout seul.",
         charge: &ChargeFermeture::CHARGE,
         exemple: r#"{"compagnie":"cie:la-compagnie","envoyer":false}"#,
-        rend: "phrase, apres (rouvrir : l'accueil se relit)",
-        refus: &[MANQUE, ILLISIBLE, Refus { classe: Classe::Reseau, corriger: "la connexion, puis de nouveau ; rien n'est parti" }],
+        rend: "phrase, page_ensuite (rouvrir : l'accueil se relit)",
         acte: Acte::Ecrit,
         phrase: 80,
         // L'accueil la rend en deux gestes tant qu'un incident grave attend un oui.
@@ -155,8 +138,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire où en est la recherche de la mise à jour.",
         charge: &crate::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "phrase, etape, texte, detail, barre, progression, en_cours, relire_ms (la relire dans ce délai ; null : elle se tait), redemarrer (le clic est offert : le geste redemarrer de la fenêtre), version, exigee, installee ; un programme qui ne cherche pas (moteur route) n'a rien à dire",
-        refus: &[OPERATION],
+        rend: "etape, texte, detail, barre, progression, en_cours, relire_ms (la relire dans ce délai ; null : elle se tait), redemarrer (le clic est offert : le geste redemarrer de la fenêtre), version, exigee, installee ; un programme qui ne cherche pas (moteur route) n'a rien à dire",
         acte: Acte::Lit,
         phrase: 80,
         // L'indicateur du pied, a l'accueil comme dans une compagnie (`js/mise-a-jour.js`, par la porte `maj` du plan).
@@ -232,8 +214,8 @@ charge! {
 /// Une compagnie de l'accueil, telle que sa tuile la montre : la charge d'un geste de l'accueil (une compagnie, une
 /// provenance, une venue, rien) ; ce que les cases des gestes de l'accueil montrent d'abord (la couleur d'une
 /// compagnie, les compagnies de la démo à garder) et ce qu'elles offrent ; la réponse d'un téléchargement de fictive,
-/// qui attend tant qu'il n'a pas fini et l'ouvre ensuite ; `ChargeDeLAccueil` ; `ValeursDeLAccueil` ; `ChoixDeLAccueil`
-/// ; `Telechargee`.
+/// qui attend tant qu'il n'a pas fini et l'ouvre ensuite ; `ChargeDeLAccueil` ;
+/// `Telechargee`.
 #[derive(Debug, Serialize)]
 pub struct Tuile {
     pub id: IdDeCompagnie,
@@ -253,10 +235,8 @@ pub struct Tuile {
 /// Ce que rend `compagnies` : les compagnies de ce poste, et l'ecran de l'accueil qui les montre en tuiles.
 #[derive(Debug, Serialize)]
 pub struct Liste {
-    phrase: Phrase,
     pub compagnies: Vec<Tuile>,
     pub a_garder: Vec<suppression::Gardee>,
-    phrases: Vec<Phrase>,
     pub auteur: compagnie::auteur::Auteur,
     /// L.ecran de l.accueil : ses tuiles.
     #[serde(flatten)]
@@ -277,7 +257,7 @@ struct Telechargee {
 #[derive(Debug, Serialize)]
 #[serde(untagged)]
 enum SuiteDuTelechargement {
-    Ouvrir { apres: ApresLeGeste, ouvrir: IdDeCompagnie },
+    Ouvrir { page_ensuite: ApresLeGeste, ouvrir: IdDeCompagnie },
     Attendre(Attente),
 }
 
@@ -289,8 +269,8 @@ impl SuiteDuTelechargement {
 }
 
 impl Dite for Telechargee {
-    fn phrase(&self) -> &Phrase {
-        &self.avancement.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.avancement.phrase)
     }
 }
 
@@ -305,36 +285,11 @@ struct Couleur {
 /// que l'indicateur du pied la montre, et sa phrase.
 #[derive(Debug, Serialize)]
 struct RechercheDite {
-    phrase: Phrase,
     #[serde(flatten)]
     etat: compagnie::maj::EtatDeLaRecherche,
 }
 
-impl RechercheDite {
-    /// La phrase est ce que le pied montre : le texte de l'indicateur, sinon ce que la version en place vient de changer
-    /// (`installee`) ; un programme qui ne cherche pas (`Etape::Aucune`) et n'a rien a dire le dit.
-    fn de(etat: compagnie::maj::EtatDeLaRecherche) -> RechercheDite {
-        let phrase = match (etat.texte.is_empty(), &etat.installee) {
-            (false, _) => socle::phrase!("{}.", etat.texte.trim_end_matches('…')),
-            // « PuppetPaie X est en place. » : ce qu'elle change d'un calcul suit dans `installee`, entier.
-            (true, Some(installee)) => {
-                let premiere = match installee.split_once(". ") {
-                    Some((premiere, _)) => premiere,
-                    None => installee.as_str(),
-                };
-                socle::phrase!("{}.", premiere.trim_end_matches('.'))
-            }
-            (true, None) => Phrase::fixe("Ce programme ne cherche pas de mise à jour."),
-        };
-        RechercheDite { phrase, etat }
-    }
-}
-
-impl Dite for RechercheDite {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
-    }
-}
+impl Dite for RechercheDite {}
 
 /// Ce que rend `compagnies-garder`.
 #[derive(Debug, Serialize)]
@@ -344,21 +299,17 @@ struct Gardees {
     reponse: suppression::Reponse,
 }
 
-impl Dite for Liste {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
-    }
-}
+impl Dite for Liste {}
 
 impl Dite for Couleur {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 
 impl Dite for Gardees {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 
@@ -369,7 +320,12 @@ pub fn garder_ou_supprimer(inst: &Path, c: ChargeGarder, lacher: &dyn Fn(&Path) 
     let poste = crate::coffre::Poste::de_ce_poste();
     let reponse = suppression::repondre(inst, &c.garder, &poste, lacher).map_err(|e| e.reclasser(Classe::Refuse))?;
     let erreurs: String = reponse.erreurs.iter().map(|e| format!(" {}", e)).collect();
-    let phrase = socle::phrase!("{} compagnie(s) gardée(s), {} supprimée(s).{}", reponse.gardees.len(), reponse.supprimees.len(), erreurs);
+    let phrase = socle::phrase!(
+        "{}, {}.{}",
+        socle::ecran::compte(reponse.gardees.len(), "compagnie gardée", "compagnies gardées"),
+        socle::ecran::compte(reponse.supprimees.len(), "supprimée", "supprimées"),
+        erreurs
+    );
     en_json(Gardees { phrase, reponse })
 }
 
@@ -431,7 +387,7 @@ pub fn route(o: &Options, nom: Route, charge: &Charge) -> R<Rendu> {
             let (dossier, nom) = fictive_du_catalogue(&inst, &c.compagnie)?;
             let a: compagnie::maj::AvancementDesFictives = compagnie::maj::fictive_au_clic(&inst, compagnie::maj::DemandeDeFictive::Venue(dossier), &nom, compagnie::maj::cles_de_l_editeur(), o.au_terminal)?;
             // Finie, elle s'ouvre, comme une tuile.
-            let suite = if a.fini { SuiteDuTelechargement::Ouvrir { apres: ApresLeGeste::Ouvrir, ouvrir: c.compagnie.clone() } } else { SuiteDuTelechargement::en_cours() };
+            let suite = if a.fini { SuiteDuTelechargement::Ouvrir { page_ensuite: ApresLeGeste::Ouvrir, ouvrir: c.compagnie.clone() } } else { SuiteDuTelechargement::en_cours() };
             en_json(Telechargee { suite: Some(suite), avancement: a })
         }
         Route::FermetureSignaler => {
@@ -448,7 +404,7 @@ pub fn route(o: &Options, nom: Route, charge: &Charge) -> R<Rendu> {
         _ if crate::catalogue::dans(simulation::ROUTES, nom).is_some() => simulation::route(&inst, nom, charge),
         Route::MajRecherche => {
             let super::SansCharge {} = charge.lire()?;
-            en_json(RechercheDite::de(compagnie::maj::RECHERCHE.etat()))
+            en_json(RechercheDite { etat: compagnie::maj::RECHERCHE.etat() })
         }
         autre => Err(super::enveloppe::route_inconnue(autre.nom())),
     }
@@ -458,12 +414,12 @@ pub fn route(o: &Options, nom: Route, charge: &Charge) -> R<Rendu> {
 #[derive(Debug, Serialize)]
 struct FermetureSignalee {
     phrase: Phrase,
-    apres: ApresLeGeste,
+    page_ensuite: ApresLeGeste,
 }
 
 impl Dite for FermetureSignalee {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 
@@ -482,7 +438,7 @@ fn signaler_la_fermeture(inst: &Path, c: &ChargeFermeture) -> R<FermetureSignale
         compagnie::incidents::garder_les_graves(&cie.racine)?;
         Phrase::fixe("Rien n'est parti.")
     };
-    Ok(FermetureSignalee { phrase, apres: ApresLeGeste::Relire })
+    Ok(FermetureSignalee { phrase, page_ensuite: ApresLeGeste::Relire })
 }
 
 /// Les compagnies de l'installation, dans l'ordre des tuiles de l'accueil, et ce que l'accueil en dit.
@@ -538,17 +494,8 @@ pub fn liste(inst: &std::path::Path) -> R<Liste> {
         });
     }
     let a_garder: Vec<suppression::Gardee> = suppression::a_garder(inst)?.into_iter().map(|c| suppression::Gardee { id: c.id, nom: c.nom }).collect();
-    let reelles = cies.iter().filter(|c| c.reelle).count();
-    let phrase = match &sans_catalogue {
-        Some(quoi_faire) => socle::phrase!("{}", quoi_faire),
-        None => socle::phrase!("{} compagnie(s), dont {} fictive(s).", cies.len(), cies.len() - reelles),
-    };
-    let phrases: Vec<Phrase> = cies
-        .iter()
-        .map(|c| socle::phrase!("{}{}", c.nom, if c.reelle { "" } else if c.a_telecharger { ", fictive, à télécharger" } else { ", fictive" }))
-        .collect();
     let ecran = ecran_des_tuiles(&cies, compagnie::demo::dans_le_navigateur(), sans_catalogue.as_deref(), &a_garder, a_prevenir.first(), conditions::nouveautes(inst)?, deplacement::a_dire(inst));
-    Ok(Liste { phrase, compagnies: cies, a_garder, phrases, auteur: compagnie::auteur::auteur(), ecran })
+    Ok(Liste { compagnies: cies, a_garder, auteur: compagnie::auteur::auteur(), ecran })
 }
 
 /// La fictive livree `id` a telecharger : son dossier, et son nom (celui de sa tuile). Deja la, elle est prise telle
@@ -568,20 +515,20 @@ fn fictive_du_catalogue(inst: &Path, id: &IdDeCompagnie) -> R<(NomDeFichier, Str
 }
 
 impl Dite for compagnie::maj::AvancementDesFictives {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 
 impl Dite for compagnie::maj::PortableComplete {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 
 impl Dite for compagnie::maj::AutresSystemesRetires {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 
@@ -664,26 +611,9 @@ pub(crate) enum ChargeDeLAccueil {
     Rien(crate::SansCharge),
 }
 
-/// CE QUE LES CASES D'UN GESTE DE L'ACCUEIL MONTRENT D'ABORD : la couleur d'une tuile, celle de sa compagnie ; les
-/// compagnies creees en demo a garder, toutes. Ce qu'un geste n'a pas ne s'ecrit pas.
-#[derive(Debug, Clone, Default, Serialize)]
-pub(crate) struct ValeursDeLAccueil {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    couleur: Option<CouleurDeCompagnie>,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    garder: Vec<IdDeCompagnie>,
-}
-
-/// CE QUE LES CASES D'UN GESTE DE L'ACCUEIL OFFRENT : les compagnies creees en demo, a garder.
-#[derive(Debug, Clone, Default, Serialize)]
-pub(crate) struct ChoixDeLAccueil {
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    garder: Vec<crate::ouverture::Choix>,
-}
-
 /// L'ecran des tuiles, tel que `compagnies` le rend.
-type EcranDesTuiles = EcranRendu<ChargeDeLAccueil, droit::fiche::CaseDeFiche, ValeursDeLAccueil, ChoixDeLAccueil>;
-type GesteDeLaTuile = GesteDeRoute<ChargeDeLAccueil, ValeursDeLAccueil, ChoixDeLAccueil>;
+type EcranDesTuiles = EcranRendu<ChargeDeLAccueil, droit::fiche::CaseDeFiche>;
+type GesteDeLaTuile = GesteDeRoute<ChargeDeLAccueil>;
 
 const OUVRIR: Affiche = Affiche::new("Ouvrir");
 const COULEUR: Affiche = Affiche::new("Couleur");
@@ -709,13 +639,13 @@ fn initiale(nom: &str) -> String {
 /// initiale), le geste de son clic (l'ouvrir ; une fictive livree pas encore la : la telecharger, puis l'ouvrir), et ce
 /// que le moteur ouvre sur elle (la couleur d'une compagnie reelle ; remettre a zero une fictive livree), dans le bloc
 /// `bloc`.
-fn tuile_de(c: &Tuile, homonyme: bool, bloc: Option<&str>) -> TuileDeLEcran<ChargeDeLAccueil, ValeursDeLAccueil, ChoixDeLAccueil> {
+fn tuile_de(c: &Tuile, homonyme: bool, bloc: Option<&str>) -> TuileDeLEcran<ChargeDeLAccueil> {
     let designe = || ChargeDeLAccueil::Compagnie { compagnie: c.id.clone() };
-    let geste = |route: Route, libelle: Affiche| -> GesteDeLaTuile { GesteDeRoute::avec_cases(route, designe(), libelle, Vec::new(), ValeursDeLAccueil::default(), ChoixDeLAccueil::default()) };
+    let geste = |route: Route, libelle: Affiche| -> GesteDeLaTuile { GesteDeRoute::de(route, designe(), libelle) };
     let clic = geste(if c.a_telecharger { Route::FictivesTelecharger } else { Route::CompagnieOuvrir }, OUVRIR);
     let mut gestes = Vec::new();
     if c.reelle {
-        gestes.push(GesteDeRoute::avec_cases(Route::CompagnieCouleur, designe(), COULEUR, Vec::new(), ValeursDeLAccueil { couleur: Some(c.couleur.clone()), ..ValeursDeLAccueil::default() }, ChoixDeLAccueil::default()).en_couleur("couleur"));
+        gestes.push(GesteDeRoute::de(Route::CompagnieCouleur, designe(), COULEUR).en_couleur(case!(ChargeCouleur, couleur).valant(&c.couleur)));
     }
     if c.remise_a_zero {
         gestes.push(geste(Route::CompagnieRemettreAZero, REMETTRE_A_ZERO).disant(vec!["Tout ce qui a été fait dans cette compagnie fictive sera effacé : elle revient telle qu'elle est livrée.".to_string()]));
@@ -735,13 +665,13 @@ fn tuile_de(c: &Tuile, homonyme: bool, bloc: Option<&str>) -> TuileDeLEcran<Char
 }
 
 /// LA TUILE DU « + » : son clic ouvre « Ajouter une compagnie » (`compagnie-a-ajouter`).
-fn tuile_ajouter() -> TuileDeLEcran<ChargeDeLAccueil, ValeursDeLAccueil, ChoixDeLAccueil> {
+fn tuile_ajouter() -> TuileDeLEcran<ChargeDeLAccueil> {
     TuileDeLEcran {
         bloc: None,
         titre: AJOUTER.texte().to_string(),
         dit: Vec::new(),
         tete: TeteDeLaTuile::Ajouter,
-        clic: ClicDeLaTuile::Ouvre(AOuvrir { dit: AJOUTER.texte().to_string(), route: Route::CompagnieAAjouter, charge: ChargeDeLAccueil::Rien(crate::SansCharge {}) }),
+        clic: ClicDeLaTuile::Ouvre(Bouton::de(AJOUTER.texte(), Route::CompagnieAAjouter, ChargeDeLAccueil::Rien(crate::SansCharge {}))),
         gestes: Vec::new(),
     }
 }
@@ -755,9 +685,9 @@ fn garder_les_compagnies_de_demo(a_garder: &[suppression::Gardee]) -> Option<(En
         return None;
     }
     let encart = Encart::de(EtatDEcran::AFaire, "Des compagnies créées en démo", "Gardez-les comme compagnies réelles, ou supprimez-les.".to_string());
-    let valeurs = ValeursDeLAccueil { garder: a_garder.iter().map(|c| c.id.clone()).collect(), ..ValeursDeLAccueil::default() };
-    let choix = ChoixDeLAccueil { garder: a_garder.iter().map(|c| crate::ouverture::Choix::de(c.id.to_string(), c.nom.clone())).collect() };
-    let geste = GesteDeRoute::avec_cases(Route::CompagniesGarder, ChargeDeLAccueil::Rien(crate::SansCharge {}), GARDER, vec!["garder"], valeurs, choix)
+    let toutes: Vec<&IdDeCompagnie> = a_garder.iter().map(|c| &c.id).collect();
+    let choix = a_garder.iter().map(|c| crate::ouverture::Choix::de(c.id.to_string(), c.nom.clone())).collect();
+    let geste = GesteDeRoute::de(Route::CompagniesGarder, ChargeDeLAccueil::Rien(crate::SansCharge {}), GARDER).saisissant(vec![case!(ChargeGarder, garder).valant(&toutes).offrant(choix)])
         .disant(vec!["Une compagnie gardée devient une compagnie réelle : son mot de passe du logiciel se choisit à sa première ouverture. Une compagnie décochée est supprimée, avec tout son dossier.".to_string()]);
     Some((encart, geste))
 }
@@ -770,7 +700,7 @@ const NE_PAS_PREVENIR: Affiche = Affiche::new("Non merci");
 fn prevenir_l_editeur(compagnie: &IdDeCompagnie) -> (Encart, [GesteDeLaTuile; 2]) {
     let geste = |envoyer: bool, libelle: Affiche| {
         let charge = ChargeDeLAccueil::Fermeture { compagnie: compagnie.clone(), envoyer };
-        GesteDeRoute::avec_cases(Route::FermetureSignaler, charge, libelle, Vec::new(), ValeursDeLAccueil::default(), ChoixDeLAccueil::default())
+        GesteDeRoute::de(Route::FermetureSignaler, charge, libelle)
     };
     let encart = Encart::de(EtatDEcran::Refuse, "PuppetPaie a eu un problème grave", "Le signaler à l'éditeur l'aide à le corriger. Aucune donnée personnelle ne part.");
     (encart, [geste(true, PREVENIR), geste(false, NE_PAS_PREVENIR)])
@@ -804,11 +734,11 @@ fn ecran_des_tuiles(cies: &[Tuile], en_ligne: bool, sans_catalogue: Option<&str>
         encarts.push(Encart::de(EtatDEcran::Information, "Les conditions d'utilisation ont changé", ""));
         gestes.push(geste);
     }
-    let boite = |dit: &str, route: Route| AOuvrir { dit: dit.to_string(), route, charge: ChargeDeLAccueil::Rien(crate::SansCharge {}) };
+    let boite = |libelle: &'static str, route: Route| Bouton::de(libelle, route, ChargeDeLAccueil::Rien(crate::SansCharge {}));
     let logiciel = || boite(deplacement::TITRE, Route::LogicielOu);
-    let ouvrir = if du_logiciel.is_empty() { Vec::new() } else { vec![logiciel()] };
+    let ouvrir = if du_logiciel.is_empty() { Vec::new() } else { vec![logiciel().au_rang(crate::ecran::RangDuGeste::Secondaire)] };
     encarts.extend(du_logiciel);
     // Dans la demo en ligne, le logiciel n'est sur aucun poste, et il n'y a pas de conditions d'utilisation (`conditions`).
-    let au_pied = if en_ligne { Vec::new() } else { vec![logiciel(), boite(conditions::TITRE, Route::ConditionsLire)] };
-    EcranRendu { encarts, gestes, ouvrir, tuiles, au_pied, ..EcranRendu::vide() }
+    let sur_le_logiciel = if en_ligne { Vec::new() } else { vec![logiciel(), boite(conditions::TITRE, Route::ConditionsLire)] };
+    EcranRendu { encarts, gestes, ouvrir, tuiles, sur_le_logiciel, ..EcranRendu::vide() }
 }

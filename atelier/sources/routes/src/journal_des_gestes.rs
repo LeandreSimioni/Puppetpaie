@@ -8,9 +8,9 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
-use crate::catalogue::{Acte, Ecran, Fiche, Route, OPERATION};
+use crate::catalogue::{Acte, Ecran, Fiche, Route};
 use crate::declaration::{charge, dit};
-use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
+use crate::enveloppe::{en_json, Charge, Dite, Porte, Rendu};
 use socle::date::Jour;
 use socle::ecran::{ColonneRendue, EtatDEcran, Pastille, RangeeRendue, SorteDeRangee, TableauRendu};
 use socle::echec::R;
@@ -26,8 +26,8 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     geste: "Lire ce qui a été fait dans la compagnie, et par qui.",
     charge: &ChargeJournal::CHARGE,
     exemple: r#"{"depuis":"2026-12-01"}"#,
-    rend: "l'écran : un tableau, un geste par rangée (quand, qui : dans la fenêtre ou par l'agent, le geste, le refus, fait ou refusé), les plus récents d'abord, une poignée ; dessous, s'il y en a d'autres, le rang « Voir les autres » qui se déplie sur eux (autres) ; illisibles (les lignes qui ne se lisent pas)",
-    refus: &[OPERATION],
+    rend: "un tableau, les plus récents d'abord : quand, qui (dans la fenêtre ou par l'agent), le geste, son refus, son \
+        état ; autres : les suivants",
     acte: Acte::Lit,
     phrase: 0,
     ecran: Ecran::Deplie(crate::catalogue::Place::Historique),
@@ -126,21 +126,12 @@ fn ajouter(racine: &Path, ligne: &GesteNote) -> R<()> {
     f.write_all(texte.as_bytes()).map_err(|e| socle::echec::du_disque(&p, &e))
 }
 
-/// Ce que rend le journal : sa phrase, son écran (un tableau des plus récents, et le rang qui déplie les autres), et
-/// les lignes qui ne se lisent pas.
+/// Ce que rend le journal : son écran, un tableau des plus récents, le rang qui déplie les autres, et ce qui ne se lit
+/// pas en encart.
 #[derive(Debug, Serialize)]
-struct JournalDesGestes {
-    phrase: Phrase,
-    #[serde(flatten)]
-    ecran: crate::ecran::EcranRendu<ChargeJournal>,
-    illisibles: usize,
-}
+struct JournalDesGestes(crate::ecran::EcranRendu<ChargeJournal>);
 
-impl Dite for JournalDesGestes {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
-    }
-}
+impl Dite for JournalDesGestes {}
 
 /// La route du module.
 pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
@@ -195,14 +186,15 @@ fn journal(racine: &Path, c: ChargeJournal) -> R<JournalDesGestes> {
             (rangees, Some(suite))
         }
     };
-    let phrase = match (n, c.autres) {
-        (0, _) => socle::phrase!("Aucun geste{}.", depuis),
-        (1, _) => socle::phrase!("1 geste{}.", depuis),
-        (n, Some(true)) => socle::phrase!("{} gestes{} : les {} plus anciens.", n, depuis, rangees.len()),
-        (n, _) if suite.is_some() => socle::phrase!("{} gestes{} : les {} plus récents.", n, depuis, d_abord),
-        (n, _) => socle::phrase!("{} gestes{}.", n, depuis),
-    };
+    let mut encarts = Vec::new();
+    if n == 0 {
+        encarts.push(crate::Encart::de(EtatDEcran::Information, "", format!("Aucun geste{}.", depuis)));
+    }
+    // Dit une fois, en tete : la suite qu'on deplie dessous ne le redit pas.
+    if illisibles > 0 && c.autres != Some(true) {
+        encarts.push(crate::Encart::de(EtatDEcran::Refuse, "", if illisibles == 1 { "Une ligne du journal ne se lit pas.".to_string() } else { format!("{} lignes du journal ne se lisent pas.", socle::texte::compte(illisibles)) }));
+    }
     let colonnes = vec![ColonneRendue::discrete("Quand"), ColonneRendue::de_texte("Qui"), ColonneRendue::de_texte("Geste"), ColonneRendue::discrete("Refus"), ColonneRendue::de_l_etat("État")];
     let tableaux = if rangees.is_empty() { Vec::new() } else { vec![TableauRendu::de(colonnes, rangees)] };
-    Ok(JournalDesGestes { phrase, ecran: crate::ecran::EcranRendu { tableaux, suite, ..crate::ecran::EcranRendu::vide() }, illisibles })
+    Ok(JournalDesGestes(crate::ecran::EcranRendu { encarts, tableaux, suite: suite.into_iter().collect(), ..crate::ecran::EcranRendu::vide() }))
 }

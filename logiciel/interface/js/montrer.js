@@ -38,7 +38,8 @@ function pageOuverte() {
 /** Une phrase du moteur, échappée, chaque page qu'elle nomme en lien (`allerAuManque`, `js/rappels.js`), sauf celle où
  *  l'on est. */
 function enPhrase(s) {
-  let html = echapper(s);
+  // Un guillemet, un deux-points ne se séparent pas de leur mot en bout de ligne.
+  let html = echapper(s).replace(/« /g, "«\u00a0").replace(/ (?=[»:;?!])/g, "\u00a0");
   if (!html.includes("›")) return html;
   const ici = pageOuverte();
   for (const [nom, b] of nomsDesPages()) {
@@ -65,8 +66,8 @@ function occupe(bouton, texte) {
   bouton.disabled = true;
   bouton.classList.add("occupe");
   bouton.textContent = texte ?? bouton.dataset.occupe ?? bouton.textContent;
+  // Aussi quand sa boîte est mise de côté (`mettreDeCote`) : elle revient avec un bouton qui marche.
   return () => {
-    if (!bouton.isConnected) return;
     bouton.disabled = false;
     bouton.classList.remove("occupe");
     bouton.innerHTML = avant;
@@ -77,8 +78,9 @@ function occupe(bouton, texte) {
  * faire, `orange` en retard, `rouge` refusé ou en erreur, `gris` une information) et les mots ; la page
  * les dessine, sans choisir. */
 const CLASSE_DE_COULEUR = { vert: "bien", bleu: "faire", orange: "alerte", rouge: "erreur", gris: "info" };
-const pastilleDeLEtat = (p) => p && p.mots
-  ? `<span class="pastille ${CLASSE_DE_COULEUR[p.couleur]}">${echapper(p.mots)}</span>` : "";
+const pastilleDeLEtat = (p, ouvre, marque) => !p || !p.mots ? ""
+  : ouvre ? `<button class="pastille ${CLASSE_DE_COULEUR[p.couleur]}" ${marque}>${echapper(p.mots)}</button>`
+    : `<span class="pastille ${CLASSE_DE_COULEUR[p.couleur]}">${echapper(p.mots)}</span>`;
 /* Un encart de la même couleur : `.encart` a ses propres classes. */
 const ENCART_DE_COULEUR = { vert: "bien", bleu: "faire", orange: "attention", rouge: "erreur", gris: "info" };
 
@@ -89,7 +91,7 @@ const encart = (e) => e && (e.titre || e.phrase)
   ? `<div class="encart ${ENCART_DE_COULEUR[e.couleur]}">${e.titre ? `<b>${echapper(e.titre)}</b> ` : ""}${e.phrase ? enPhrase(e.phrase) : ""}${e.lire ? ` ${textesALire(e.lire)}` : ""}${e.remplir ? htmlDeLaCaseARemplir(e.remplir) : ""}</div>` : "";
 const encarts = (l) => l.map(encart).join("");
 
-/** Ce que la réponse dit à lire : sa phrase, puis ses lignes (chaque route automatique rend sa phrase). */
+/** Ce que la réponse dit à lire : sa phrase, puis ses lignes (un geste rend la sienne ; un écran n'en a pas). */
 function phrasesDe(r) {
   const p = [];
   if (r && r.phrase) p.push(r.phrase);
@@ -103,3 +105,11 @@ function motDe(k) {
   if (!(k in MOTS)) throw new Error(`motDe : aucun mot « ${k} »`);
   return MOTS[k];
 }
+
+/* LES SIGNES QUI SE CLIQUENT (Léandre, 24/12/2026 : « unifier toutes les croix, unifier tous les retours, unifier toutes les
+ * réduire ») : une croix grise ferme, une croix rouge enlève
+ * (« Ça veut pas dire la même chose, enlever et fermer »), un chevron revient, un tiret réduit. Un seul dessin chacun (`.bouton-signe`), partout ;
+ * ce qu'il fait ici se lit au survol (`mot`). */
+const SIGNES_DES_BOUTONS = { croix: "×", enlever: "×", recul: "‹", reduire: "—" };
+const boutonSigne = (nom, mot, attributs = "", classe = "") => `<button type="button" class="bouton-signe ${nom}${classe ? ` ${classe}` : ""}" title="${
+  echapper(mot)}" aria-label="${echapper(mot)}"${attributs ? ` ${attributs}` : ""}>${SIGNES_DES_BOUTONS[nom]}</button>`;

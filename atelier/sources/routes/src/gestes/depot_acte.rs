@@ -45,58 +45,109 @@ use socle::echec::Echec;
 use compagnie::preuve::{motdepasse_organisme, verifier_preuve, Preuve};
 use crate::guichet::{AuGuichet, DeclarationAuGuichet, Escalier};
 
-/// UN REFUS DE DEPOT QUI PORTE OU EN EST LE TEST DU FICHIER : sa phrase, et l'etat a part (`routes::enveloppe::APart`,
-/// case `etat`).
-#[track_caller]
-fn avec_etat(classe: Classe, message: impl Into<String>, etat: &etats::Repetition) -> Echec {
-    crate::enveloppe::APart { etat: Some(crate::enveloppe::EtatAPart::Test(Box::new(etat.clone()))), ..Default::default() }.refus(erreur(classe, message))
+/// CE QU'UN DEPOT REEL PEUT AVOIR D'ANORMAL (`demander_si_anormal`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Anormal {
+    /// Rien n'est revenu conforme d'un test de ce contenu.
+    SansTest,
+    /// Une DPAE reelle declare deja l'une de ces embauches.
+    DejaDeclaree,
+    /// Une DSN reelle de ce mois est deja partie.
+    DejaPartie,
+    /// Une declaration est deja partie a cet ordre, ou au-dessus.
+    OrdreDejaPris,
+    /// L'annule-et-remplace vient trop tard.
+    HorsDelai,
+    /// Le jour est hors de la fenetre de depot du mois.
+    HorsDeSaFenetre,
+    /// L'exercice est clos.
+    ExerciceClos,
+    /// Des paies du mois viennent de l'ancien logiciel.
+    AncienLogiciel,
+    /// Aucun engagement du mois n'est valide.
+    Personne,
+    /// Une paie du mois a change depuis que le fichier est ecrit.
+    PaieChangee,
 }
 
-/// LE REFUS D'UNE DSN REELLE DEJA PARTIE POUR LE MOIS (`DsnDejaDeposee`) : l'etat du mois, et ce qui le confirme (son
-/// titre ; ne pas renvoyer, le choix par defaut ; renvoyer quand meme, qui repart avec `forcer`).
+impl socle::liste::ListeFermee for Anormal {
+    const TOUTES: &'static [Anormal] = &[
+        Anormal::SansTest,
+        Anormal::DejaDeclaree,
+        Anormal::DejaPartie,
+        Anormal::OrdreDejaPris,
+        Anormal::HorsDelai,
+        Anormal::HorsDeSaFenetre,
+        Anormal::ExerciceClos,
+        Anormal::AncienLogiciel,
+        Anormal::Personne,
+        Anormal::PaieChangee,
+    ];
+
+    fn code(&self) -> R<String> {
+        socle::liste::code_ecrit(self)
+    }
+
+    fn libelle(&self) -> R<&'static str> {
+        Ok(match self {
+            Anormal::SansTest => "Pas de test conforme",
+            Anormal::DejaDeclaree => "Déjà déclarée",
+            Anormal::DejaPartie => "Déjà partie",
+            Anormal::OrdreDejaPris => "Ordre déjà pris",
+            Anormal::HorsDelai => "Hors délai",
+            Anormal::HorsDeSaFenetre => "Trop tôt ou trop tard",
+            Anormal::ExerciceClos => "Exercice clos",
+            Anormal::AncienLogiciel => "Paies de l'ancien logiciel",
+            Anormal::Personne => "Personne n'est déclaré",
+            Anormal::PaieChangee => "Une paie a changé",
+        })
+    }
+}
+
+/// CE QU'UN DEPOT REEL A D'ANORMAL SE DEMANDE, IL NE SE REFUSE PAS (Leandre, 25/12/2026 : « le message il peut me prevenir
+/// mais pas me bloquer ») : `avis`, chacun sa phrase, en une seule question ; « Envoyer quand même » refait le depot avec,
+/// dans `forcer`, ce qu'on a lu, et il part. UN OUI NE VAUT QUE POUR CE QU'IL A LU (`lus`) : le meme geste rejoue (sa
+/// reponse s'est perdue en route) trouve la declaration deja partie, et le demande au lieu de l'envoyer deux fois.
+/// `classe`, `etat` : ce que la ligne de commande en lit.
 #[track_caller]
-fn dsn_deja_partie(message: impl Into<String>, etat: &compagnie::etat_dsn::EtatDsn) -> Echec {
+fn demander_si_anormal(quoi: Acte, lus: &[Anormal], classe: Classe, avis: Vec<(Anormal, String)>, etat: Option<crate::enveloppe::EtatAPart>) -> R<()> {
+    if avis.iter().all(|(a, _)| lus.contains(a)) {
+        return Ok(());
+    }
     let confirmer = crate::ecran::ConfirmerLeGeste {
-        titre: "DSN déjà partie".into(),
-        encarts: Vec::new(),
+        titre: match quoi {
+            Acte::Dpae => "Envoyer cette DPAE ?".into(),
+            _ => "Envoyer cette DSN ?".into(),
+        },
+        encarts: avis.iter().map(|(_, phrase)| crate::Encart::de(socle::ecran::EtatDEcran::AFaire, "", phrase.clone())).collect(),
         jour: None,
-        non: "Ne pas renvoyer".into(),
-        oui: "Renvoyer quand même".into(),
+        non: "Ne pas envoyer".into(),
+        oui: "Envoyer quand même".into(),
         cle: crate::declaration::cle!(crate::depots::ChargeDeposer, forcer).into(),
+        valeur: avis.iter().map(|(a, _)| socle::liste::ListeFermee::code(a)).collect::<R<_>>()?,
         mot_de_passe: None,
         non_refait: false,
     };
-    let a_part = crate::enveloppe::APart { etat: Some(crate::enveloppe::EtatAPart::Dsn(etat.clone())), confirmer: Some(confirmer), ..Default::default() };
-    a_part.refus(erreur(Classe::DsnDejaDeposee, message))
+    Err(crate::enveloppe::APart { etat, confirmer: Some(confirmer), ..Default::default() }.refus(erreur(classe, avis.into_iter().map(|(_, phrase)| phrase).collect::<Vec<_>>().join(" "))))
 }
 
 // -------------------------------------------------------- la repetition avant l'irreversible
 
-/// Le refus, ecrit pour qu'on sache quoi faire dans la minute, a l'ecran comme par `moteur route` : un test qui a RATE se
-/// corrige, un test PERIME se refait, une absence de test se fait, par la route `deposer` sans `reel`.
-fn phrase_repetition(quoi: &str, etat: &etats::Repetition) -> String {
-    let acte = if quoi == "dsn" { "la DSN" } else { "la DPAE" };
+/// CE QUE DIT UN REEL DONT LE CONTENU N'EST PAS REVENU CONFORME D'UN TEST : ou en est son test, et que tester d'abord est
+/// un conseil du logiciel, aucun texte ne l'exige.
+fn phrase_repetition(etat: &etats::Repetition) -> String {
     let quand = |l: &envois::journal::Ligne| l.quand().dit();
-    let situation = if let Some(c) = &etat.conforme {
-        format!(
-            "Ce contenu est parti en test le {}, et son compte rendu n'est pas encore arrivé : l'accusé d'enregistrement dit que l'envoi est reçu, pas qu'il est conforme. Relevez les retours, puis envoyez le réel.",
-            quand(c)
-        )
+    let ou_en_est = if let Some(c) = &etat.conforme {
+        format!("Son test est parti le {} et son compte rendu n'est pas encore arrivé.", quand(c))
     } else if let Some(l) = etat.ratees.last() {
-        format!(
-            "Ce contenu a été essayé en test le {}, et l'essai a échoué : {}. C'est cela qu'il faut corriger, puis le déposer de nouveau en test.",
-            quand(l),
-            etats::pourquoi_rate(l)
-        )
+        format!("Son test du {} a échoué : {}.", quand(l), etats::pourquoi_rate(l).trim_end_matches('.'))
     } else if let Some(l) = etat.perimees.last() {
-        format!("Un fichier du même nom a été essayé en test le {}, mais son contenu a changé depuis : déposez d'abord ce fichier en test.", quand(l))
+        format!("Son contenu a changé depuis son test du {}.", quand(l))
     } else {
-        "Ce contenu n'a jamais été déposé en test : déposez d'abord ce fichier en test.".to_string()
+        "Ce contenu n'a jamais été déposé en test.".to_string()
     };
-    format!(
-        "Dépôt réel de {} refusé : rien n'est parti. {} Si le service de test est indisponible et que l'échéance ne peut pas attendre, le réel part avec un motif écrit (contournement), noté au journal des dépôts.",
-        acte, situation
-    )
+    format!("{} Conseil du logiciel, aucun texte ne l'exige : le test montre les erreurs avant l'envoi réel.", ou_en_est)
 }
 
 /// OU EN EST LE TEST DU FICHIER `chemin`, tel qu'il est sur le disque (`etats::repetition`).
@@ -105,30 +156,22 @@ pub(crate) fn repetition_du_fichier(lignes: &[Ligne], quoi: Acte, chemin: &Path)
     Ok(etats::repetition(lignes, quoi, &Empreinte::des_octets(&octets).courte(), &NomDeFichier::du(chemin)?))
 }
 
-/// Leve tant que ce contenu n'a pas ete repete ; rend ce qu'il faut noter. LA SORTIE
-/// DE SECOURS EST VOULUE, et elle est tracee : un motif ECRIT (dix caracteres au moins) passe outre ; ce
-/// qu'on refuse, c'est le contournement SILENCIEUX.
-fn exiger_repetition(lignes: &[Ligne], quoi: Acte, chemin: &Path, contournement: &str) -> R<Ouverture> {
+/// CE QUI OUVRE LE DEPOT REEL DU FICHIER `chemin`, a noter avec lui : le test conforme de ce contenu, ou, sans lui, le motif
+/// que la personne a ecrit (`contournement`, facultatif). Avec, l'etat du test quand rien n'est revenu conforme et qu'aucun
+/// motif n'en parle : le depot le demande (`demander_si_anormal`).
+fn ouverture_du_reel(lignes: &[Ligne], quoi: Acte, chemin: &Path, contournement: &str) -> R<(Ouverture, Option<etats::Repetition>)> {
     let etat = repetition_du_fichier(lignes, quoi, chemin)?;
-    // UN REEL NE PART QUE SUR LE BILAN LU DE SON TEST : l'accuse d'enregistrement dit
-    // « envoi recu », pas « conforme » (regle 5). Pour une DSN, c'est le bilan de nature 11 du test, qui arrive « en
-    // general dans les dix minutes » (la reponse du point de depot). Pour une DPAE, le bilan 11 ou le certificat 41 :
-    // celui d'un test revient bel et bien (constate sur des DPAE de test : le certificat 41 les dit enregistrees,
-    // code 99).
+    // UN TEST EST CONFORME SUR SON BILAN LU : l'accuse d'enregistrement dit « envoi recu », pas « conforme » (regle 5). Pour
+    // une DSN, c'est le bilan de nature 11 du test, qui arrive « en general dans les dix minutes » (la reponse du point de
+    // depot). Pour une DPAE, le bilan 11 ou le certificat 41 : celui d'un test revient bel et bien (constate sur des DPAE de
+    // test : le certificat 41 les dit enregistrees, code 99).
     if let Some(l) = etat.test_conforme() {
-        return Ok(Ouverture { test: Some(l.quand().to_string()), flux: etat.flux_conforme(), empreinte: etat.empreinte.clone(), compte_rendu: etat.compte_rendu, contournement: None });
+        return Ok((Ouverture { test: Some(l.quand().to_string()), flux: etat.flux_conforme(), empreinte: etat.empreinte.clone(), compte_rendu: etat.compte_rendu, contournement: None }, None));
     }
-    let raison = contournement.trim();
-    if !raison.is_empty() {
-        if raison.chars().count() < 10 {
-            return Err(erreur(
-                Classe::Refuse,
-                "Déposer sans répétition demande un motif écrit : ce qui empêchait le test, en une phrase, qu'on relira le jour où ce dépôt posera question. Rien n'est parti.",
-            ));
-        }
-        return Ok(Ouverture { test: None, flux: None, empreinte: etat.empreinte.clone(), compte_rendu: None, contournement: Some(raison.to_string()) });
-    }
-    Err(avec_etat(Classe::RepetitionManquante, phrase_repetition(quoi.nom(), &etat), &etat))
+    let motif = Some(contournement.trim().to_string()).filter(|m| !m.is_empty());
+    let a_demander = motif.is_none();
+    let ouverture = Ouverture { test: None, flux: None, empreinte: etat.empreinte.clone(), compte_rendu: None, contournement: motif };
+    Ok((ouverture, a_demander.then_some(etat)))
 }
 
 /// LES ENGAGEMENTS QU'UN SIGNALEMENT COUVRE : un signalement porte un individu, un contrat, un evenement
@@ -161,10 +204,10 @@ fn versions_du_signalement(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, t
         return Err(erreur(
             Classe::Refuse,
             format!(
-                "Le signalement cite le contrat {} du salarié de matricule {}, et aucun contrat validé de {} ne le porte : l'engagement a été retiré, ou son numéro ou le matricule a changé depuis qu'il est écrit. Refaites le signalement. Rien n'est parti.",
+                "Le signalement cite le contrat {} du salarié de matricule {}, et aucun contrat validé {} ne le porte : l'engagement a été retiré, ou son numéro ou le matricule a changé depuis qu'il est écrit. Refaites le signalement. Rien n'est parti.",
                 n,
                 m,
-                mois.libelle(socle::mois::Graphie::Accentuee)
+                socle::texte::de(&mois.libelle(socle::mois::Graphie::Accentuee))
             ),
         ));
     }
@@ -275,11 +318,9 @@ fn prochain_ordre_de_test(ctx: &Contexte, le_mois: Mois, nic: Option<&Nic>, cons
     NumeroDOrdre::suivant(du_journal.max(vues.ordre)).map(Some)
 }
 
-/// Le garde-fou du depot REEL d'une mensuelle, ecrit depuis la
-/// norme. `Ok(true)` : un annule-et-remplace en regle (rien a forcer) ; `Ok(false)` : une premiere DSN ou une
-/// normale (`DsnDejaDeposee` tranche) ; un refus sinon.
-fn verifier_depot_remplacement(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: Mois, a: &TraceDeLaDsn, nic: Option<&Nic>) -> R<bool> {
-    let mois = &le_mois.to_string();
+/// CE QU'EST UNE MENSUELLE REELLE POUR LA PLATE-FORME, ecrit depuis la norme : `true`, un annule-et-remplace, ce qu'il a
+/// d'anormal dans `avis` ; `false`, une premiere DSN ou une normale (`poster_dsn` lit si une autre est deja partie).
+fn remplace_une_partie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: Mois, a: &TraceDeLaDsn, nic: Option<&Nic>, avis: &mut Vec<(Anormal, String)>) -> R<bool> {
     let mut m = crate::etapes::Moteur::nouveau(ctx, compagnie);
     let faits = m.depots_reels(le_mois, nic)?;
     let dernier = m.dernier_ordre(le_mois, &faits)?;
@@ -299,25 +340,12 @@ fn verifier_depot_remplacement(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
         (None, Some(_)) | (None, None) => None,
     };
     // Aucune DSN reelle du mois avant elle : une premiere, rien ne se remplace.
-    let en_regle = |dernier| -> R<bool> { remplacement_en_regle(&mut m, le_mois, a, mois, dernier) };
-    Ok(remplacee.map(en_regle).transpose()?.is_some_and(|oui| oui))
-}
-
-/// L'annule-et-remplace `a` du mois `le_mois` remplace la DSN reelle d'ordre `dernier` (aucun : une mensuelle acceptee
-/// dont aucun bilan ne dit l'ordre) : dans le delai, a un ordre superieur.
-fn remplacement_en_regle(m: &mut crate::etapes::Moteur, le_mois: Mois, a: &TraceDeLaDsn, mois: &str, dernier: Option<NumeroDOrdre>) -> R<bool> {
-    m.refuser_si_hors_delai(le_mois)?;
-    let ordre = a.ordre;
-    if let Some(dernier) = dernier.filter(|d| ordre <= *d) {
-        return Err(erreur(
-            Classe::OrdreTropPetit,
-            format!(
-                "Cet annule-et-remplace porte l'ordre {}, et la dernière DSN réelle connue pour {} (journal et bilans de la plate-forme) l'ordre {} : la plate-forme n'intègre pas un rang inférieur ou égal (cahier technique DSN, p. 15 ; B1-208-11). Refaire la DSN du mois : elle partira à l'ordre {}. Rien n'est parti.",
-                ordre,
-                mois,
-                dernier,
-                NumeroDOrdre::suivant(Some(dernier))?
-            ),
+    let Some(dernier) = remplacee else { return Ok(false) };
+    avis.extend(m.hors_delai(le_mois)?.map(|phrase| (Anormal::HorsDelai, phrase)));
+    if let Some(dernier) = dernier.filter(|d| a.ordre <= *d) {
+        avis.push((
+            Anormal::OrdreDejaPris,
+            format!("Cette DSN porte l'ordre {}, et une DSN est déjà partie à l'ordre {} : la suivante doit porter un ordre plus grand (cahier technique DSN 2026.1, § 1.4.3.3).", a.ordre, dernier),
         ));
     }
     Ok(true)
@@ -327,8 +355,8 @@ fn remplacement_en_regle(m: &mut crate::etapes::Moteur, le_mois: Mois, a: &Trace
 /// rouvert s'il n'est pas alle au bout ; le fichier s'y designe par son chemin dans les sorties de son mois, relatif a la
 /// compagnie `racine` (`depots::DeclarationEcrite`) : une charge ne nomme jamais un chemin absolu.
 fn ce_qui_part(racine: &Path, chemin: &Path, sorte: crate::depots::Quoi, place: crate::envois_en_fond::PlaceDeLEnvoi, quoi: String) -> R<crate::envois_en_fond::EnvoiQuiPart> {
-    let d = crate::depots::Designation { quoi: sorte, ..crate::depots::Designation::du_fichier(crate::depots::DeclarationEcrite::du_fichier(racine, chemin)?.chemin()) };
-    Ok(crate::envois_en_fond::EnvoiQuiPart { quoi, place, refaire: Some(crate::etapes::refaire_le_depot(d)), avertissements: Vec::new() })
+    let d = crate::depots::DeclarationEcrite::du_fichier(racine, chemin)?;
+    Ok(crate::envois_en_fond::EnvoiQuiPart { quoi, place, refaire: Some(crate::etapes::refaire_le_depot(sorte, &d)), avertissements: Vec::new() })
 }
 
 /// CE QUE LA PREPARATION D'UN DEPOT REND (`poster_dsn`, `poster_dpae`), dans la marche qui poste (`deposer`) : la lettre,
@@ -523,7 +551,7 @@ fn deposer<T>(
 /// ou le chemin que le moteur vient d'ecrire) : il se lit tel quel.
 ///
 /// L'ORDRE COMPTE : 1. lire le fichier, apres ses deux controles (`depot::lire_ce_qui_part`) ; 2. verifier que le mode demande colle a la nature codee dedans ;
-/// 3. exiger la preuve (reel) ; 4. exiger la REPETITION (reel, `contournement` pour la sortie de secours) ;
+/// 3. exiger la preuve (reel) ; 4. demander ce qui est anormal (reel : `demander_si_anormal`, sauf ce que `lus` dit lu) ;
 /// 5. seulement alors chercher le secret de l'organisme ; 6. deposer ; 7. NOTER, quoi qu'il arrive.
 ///
 /// POSTER, PUIS AGRAFER, PUIS LA SUITE (`deposer`) : la preparation ecrit la lettre (`poster_dsn`) ; le transport la
@@ -543,11 +571,11 @@ pub fn deposer_dsn<T>(
     preuve: Option<&Preuve>,
     qui: &str,
     environnement: EnvironnementNetEntreprises,
-    forcer: bool,
+    lus: &[Anormal],
     contournement: &str,
     puis: impl FnOnce(Result<&Contexte, &Echec>, &Path, R<DepotFait>) -> R<T>,
 ) -> R<T> {
-    let ecrire = |ctx: &Contexte, f: &Path, preuve: Option<&Preuve>| poster_dsn(ctx, f, mode, preuve, qui, environnement, forcer, contournement, None);
+    let ecrire = |ctx: &Contexte, f: &Path, preuve: Option<&Preuve>| poster_dsn(ctx, f, mode, preuve, qui, environnement, lus, contournement, None);
     // Ce qui ferme le depot sans lire le fichier se dit avant que la designation ne fabrique les bulletins du mois.
     let designer = |ctx: &Contexte| {
         porte_du_depot_dsn(ctx, mode, environnement)?;
@@ -589,7 +617,7 @@ fn porte_du_depot_dsn(ctx: &Contexte, mode: Mode, environnement: EnvironnementNe
 /// sur les bilans de la plate-forme, en deux temps (`Preparation::ALaBoite`) : `bilans`, ceux que la marche d'apres
 /// l'aller a ranges ; aucun, ils se cherchent ici.
 #[allow(clippy::too_many_arguments)]
-fn poster_dsn(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve>, qui: &str, environnement: EnvironnementNetEntreprises, forcer: bool, contournement: &str, bilans: Option<crate::gestes::releve::RelevePosee>) -> R<Preparation> {
+fn poster_dsn(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve>, qui: &str, environnement: EnvironnementNetEntreprises, lus: &[Anormal], contournement: &str, bilans: Option<crate::gestes::releve::RelevePosee>) -> R<Preparation> {
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
     let porte = porte_du_depot_dsn(ctx, mode, environnement)?;
     let chemin = fichier.to_path_buf();
@@ -626,25 +654,6 @@ fn poster_dsn(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve
     let lignes = envois::journal::lu(&ctx.racine).map(|j| j.lignes)?;
 
     let (mut forme, mut repetition) = (String::new(), None);
-    // UN SIGNALEMENT REEL PART A UN ORDRE QUE PERSONNE N'A ENCORE PRIS : la sequence ne se remet jamais a zero
-    // (cahier technique DSN, p. 136), et la plate-forme n'accepte pas un second signalement normal au meme ordre
-    // (p. 14). Deux signalements ecrits avant que le premier parte portent le meme : le second se refait. Refuse
-    // avant la preuve : aucun mot de passe n'y change rien.
-    if mode == Mode::Reel && trace.est_signalement() {
-        let dernier = envois::journal::dernier_ordre_des_signalements(&ctx.racine)?;
-        let ordre = trace.ordre;
-        if let Some(dernier) = dernier.filter(|d| ordre <= *d) {
-            return Err(erreur(
-                Classe::Refuse,
-                format!(
-                    "Ce signalement porte l'ordre {}, et un signalement est déjà parti à l'ordre {} : le numéro d'ordre d'un signalement ne se remet jamais à zéro et ne se prend pas deux fois (cahier technique DSN, p. 136 et 14). Refaire le signalement : il partira à l'ordre {}. Rien n'est parti.",
-                    ordre,
-                    dernier,
-                    NumeroDOrdre::suivant(Some(dernier))?
-                ),
-            ));
-        }
-    }
     // UNE DSN MENSUELLE REELLE DIT CE QU'ELLE CORRIGE : sa fabrication l'a note (`pieces_ecrites::versions_portees_de`). Un fichier
     // que le moteur n'a pas ecrit ne le dit pas, et ce qu'il corrige ne se devine pas (regle 1).
     if mode == Mode::Reel && !trace.est_signalement() && compagnie::pieces_ecrites::versions_portees_de(&ctx.racine, &chemin)?.is_none() {
@@ -662,48 +671,52 @@ fn poster_dsn(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve
             return Ok(Preparation::ATaper { racine: ctx.racine.clone(), demande });
         }
         forme = verifier_preuve(ctx, preuve, &demande)?;
-        // PAS DEUX FOIS SANS LE VOULOIR. Une DSN reelle deja partie pour ce mois, et pas refusee, ne repart pas.
-        // UN SIGNALEMENT N'EST PAS CONCERNE : plusieurs peuvent partir le meme mois.
-        if !trace.est_signalement() {
+        let (mut avis, mut classe, mut etat) = (Vec::new(), Classe::RepetitionManquante, None);
+        if trace.est_signalement() {
+            // LA SEQUENCE DES SIGNALEMENTS ne se remet jamais a zero (cahier technique DSN, p. 136), et la plate-forme
+            // n'accepte pas un second signalement normal au meme ordre (p. 14) : deux signalements ecrits avant que le
+            // premier parte portent le meme.
+            let dernier = envois::journal::dernier_ordre_des_signalements(&ctx.racine)?;
+            if let Some(dernier) = dernier.filter(|d| trace.ordre <= *d) {
+                classe = Classe::OrdreTropPetit;
+                avis.push((Anormal::OrdreDejaPris, format!("Un signalement est déjà parti à l'ordre {} et celui-ci porte l'ordre {} : un ordre ne sert qu'une fois (cahier technique DSN 2026.1, § 1.4.3.2). Refait, il prend l'ordre suivant.", dernier, trace.ordre)));
+            }
+        } else if !remplace_une_partie(ctx, compagnie, le_mois, &trace, nic, &mut avis)? {
+            // UNE DSN REELLE DEJA PARTIE pour ce mois, et pas refusee : la plate-forme n'accepte pas une seconde DSN normale
+            // pour le meme mois (cahier technique DSN §1.4.3.2). UN SIGNALEMENT N'EST PAS CONCERNE : plusieurs peuvent
+            // partir le meme mois.
             let etat_mois = compagnie::etat_dsn::du_mois(ctx, le_mois, nic)?;
-            // L'ANNULE-ET-REMPLACE EN REGLE PART SANS QU'ON FORCE RIEN (ses gardes passent toujours).
-            let remplace = verifier_depot_remplacement(ctx, compagnie, le_mois, &trace, nic)?;
-            if etat_mois.partie() && !remplace && !forcer {
+            if etat_mois.partie() {
                 // Ce qui corrige le mois : sa propre DSN refaite, tant que l'annule-et-remplace est admis ; ensuite, la suivante.
                 let corriger = match crate::etapes::Moteur::nouveau(ctx, compagnie).etat_remplacement(le_mois, nic)?.admis() {
                     true => "Pour corriger, refaites la DSN du mois : elle partira en annule-et-remplace.",
-                    false => "Une paie corrigée part d'elle-même dans la DSN d'un mois suivant : il n'y a rien à renvoyer.",
+                    false => "Une paie corrigée part d'elle-même dans la DSN d'un mois suivant.",
                 };
-                return Err(dsn_deja_partie(
-                    format!(
-                        "{}{}. Rien n'est parti : la plate-forme n'accepte pas une seconde DSN normale pour le même mois (cahier technique DSN §1.4.3.2). {}",
-                        socle::texte::capitaliser(&le_mois.libelle(socle::mois::Graphie::Accentuee)),
-                        etat_mois.phrase.iter().map(|p| format!(" : {}", p)).collect::<String>(),
-                        corriger
-                    ),
-                    &etat_mois,
-                ));
+                avis.push((Anormal::DejaPartie, format!(
+                    "{}{} : net-entreprises n'accepte qu'une DSN normale par mois (cahier technique DSN 2026.1, § 1.4.3.2). {}",
+                    socle::texte::capitaliser(&le_mois.libelle(socle::mois::Graphie::Accentuee)),
+                    etat_mois.phrase.iter().map(|p| format!(", {}", p)).collect::<String>(),
+                    corriger
+                )));
+                classe = Classe::DsnDejaDeposee;
+                etat = Some(crate::enveloppe::EtatAPart::Dsn(etat_mois));
             }
         }
-        // LA PAIE A CHANGE DEPUIS L'ECRITURE : le fichier est peut-etre conforme a son test, il ne
-        // declare plus la paie.
-        let change = if trace.est_signalement() {
-            None
-        } else {
-            crate::etapes::Moteur::nouveau(ctx, compagnie).paie_changee_depuis_l_ecriture(le_mois, &chemin)?
-        };
-        if let Some(c) = change {
-            return Err(erreur(
-                Classe::Refuse,
-                format!(
-                    "{} : {}. Rien n'est parti. Refaites la DSN de ce mois, envoyez-la en test, puis pour de vrai.",
-                    NomDeFichier::du(&chemin)?,
-                    c
-                ),
-            ));
+        if !trace.est_signalement() {
+            avis.extend(crate::gestes::depart::avis_du_depot(ctx, le_mois)?);
+            // Le mot de passe se tape hors de toute marche : une paie a pu changer pendant ce temps.
+            if crate::etapes::Moteur::nouveau(ctx, compagnie).paie_changee_depuis_l_ecriture(le_mois, &chemin)? {
+                avis.push((Anormal::PaieChangee, "Une paie du mois a changé depuis que cette DSN est écrite, et elle déclare l'ancienne. Recommencez l'envoi : la DSN se refait avec la nouvelle.".to_string()));
+            }
         }
-        // Et la repetition, en DERNIER des garde-fous.
-        repetition = Some(exiger_repetition(&lignes, Acte::Dsn, &chemin, contournement)?);
+        // Et le test, en dernier.
+        let (ouverture, sans_test) = ouverture_du_reel(&lignes, Acte::Dsn, &chemin, contournement)?;
+        if let Some(r) = sans_test {
+            avis.push((Anormal::SansTest, phrase_repetition(&r)));
+            etat = etat.or_else(|| Some(crate::enveloppe::EtatAPart::Test(Box::new(r))));
+        }
+        repetition = Some(ouverture);
+        demander_si_anormal(Acte::Dsn, lus, classe, avis, etat)?;
     }
 
     let joue = porte.joue();
@@ -762,10 +775,10 @@ fn poster_dsn(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve
         (None, Some(c)) => match crate::gestes::releve::bilans_a_chercher(ctx, environnement, envois::ordre_signalements::depuis_le_mois(le_mois.min(c))?)? {
             None => None,
             Some(a_chercher) => {
-                let (fichier, preuve, qui, contournement) = (chemin, preuve.cloned(), qui.to_string(), contournement.to_string());
+                let (fichier, preuve, qui, lus, contournement) = (chemin, preuve.cloned(), qui.to_string(), lus.to_vec(), contournement.to_string());
                 let finir: PosterApresLesBilans = Box::new(move |ctx, garde, range| {
                     drop(garde);
-                    poster_dsn(ctx, &fichier, mode, preuve.as_ref(), &qui, environnement, forcer, &contournement, range)
+                    poster_dsn(ctx, &fichier, mode, preuve.as_ref(), &qui, environnement, &lus, &contournement, range)
                 });
                 return Ok(Preparation::ALaBoite(Box::new(ApresLaBoite { lu: au_guichet, a_chercher, finir })));
             }
@@ -827,10 +840,11 @@ pub(crate) fn deposer_dpae<T>(
     mode: Mode,
     preuve: Option<&Preuve>,
     qui: &str,
+    lus: &[Anormal],
     contournement: &str,
     puis: impl FnOnce(Result<&Contexte, &Echec>, &Path, DepotFait) -> R<T>,
 ) -> R<T> {
-    let ecrire = |ctx: &Contexte, f: &Path, preuve: Option<&Preuve>| poster_dpae(ctx, f, mode, preuve, qui, contournement);
+    let ecrire = |ctx: &Contexte, f: &Path, preuve: Option<&Preuve>| poster_dpae(ctx, f, mode, preuve, qui, lus, contournement);
     deposer(escalier, designer, preuve, ecrire, |escalier, fichier, postee, tapee| suivre_la_dpae(escalier, fichier, postee, tapee.as_ref().or(preuve), mode, qui, contournement, puis))
 }
 
@@ -873,7 +887,7 @@ fn suivre_la_dpae<T>(escalier: &Escalier, fichier: PathBuf, postee: Postee, preu
         let embauches = &dpae.detail.embauches;
         let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
         let paies = paies_des_embauches(ctx, compagnie, fait.mois, embauches);
-        let demandes = preparer_les_demandes(ctx, fait.mois, paies, mode, meme, qui.to_string(), contournement.to_string(), AVEC_LA_DPAE);
+        let demandes = preparer_les_demandes(ctx, fait.mois, paies, mode, meme, qui.to_string(), Vec::new(), contournement.to_string(), AVEC_LA_DPAE);
         if demandes.restantes.is_empty() {
             fait.suites.extend(demandes.fin());
             return puis(Ok(ctx), &fichier, fait).map(Ensuite::Fait);
@@ -883,7 +897,8 @@ fn suivre_la_dpae<T>(escalier: &Escalier, fichier: PathBuf, postee: Postee, preu
     match ensuite {
         Ensuite::Fait(t) => Ok(t),
         Ensuite::Demandes(mut fait, demandes, puis) => {
-            fait.suites.extend(deposer_les_demandes(escalier, demandes));
+            // Une demande qui attend son test reste a faire, et sa phrase le dit : la question se pose sur la fiche du salarie.
+            fait.suites.extend(deposer_les_demandes(escalier, demandes).0);
             escalier.marche_apres(|ctx| puis(ctx.as_ref().copied(), &fichier, fait))
         }
     }
@@ -891,7 +906,7 @@ fn suivre_la_dpae<T>(escalier: &Escalier, fichier: PathBuf, postee: Postee, preu
 
 /// POSTER UNE DPAE, dans une marche : tout ce qui se verifie, la copie ecrite, la lettre rendue au guichet, des que ses
 /// embauches sont lues (`DeclarationAuGuichet::Dpae`) (`deposer_dpae`).
-fn poster_dpae(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve>, qui: &str, contournement: &str) -> R<Preparation> {
+fn poster_dpae(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve>, qui: &str, lus: &[Anormal], contournement: &str) -> R<Preparation> {
     let branchement = compagnie::demo::branchement(&ctx.racine)?;
     let porte = branchement.ouvrir_le_depot(Acte::Dpae)?;
     let chemin = fichier.to_path_buf();
@@ -909,21 +924,6 @@ fn poster_dpae(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuv
         ));
     }
 
-    // PAS DEUX FOIS LA MEME EMBAUCHE : une embauche qu'une DPAE reelle a deja declaree, acceptee et pas refusee
-    // (`deja_declaree`), ne repart pas ; elle se declarerait deux fois a l'Urssaf. L'horloge n'ecrit la DPAE que des
-    // embauches qui restent a declarer : le fichier du mois, reecrit, ne la porte plus. Refuse avant la preuve.
-    let deja: Vec<&str> = apercu.embauches.iter().filter(|e| e.deja_declaree).map(|e| e.nom.as_str()).collect();
-    if mode == Mode::Reel && !deja.is_empty() {
-        return Err(erreur(
-            Classe::Refuse,
-            format!(
-                "Déjà déclarée{} en réel : {}. Rien n'est parti : une embauche ne se déclare qu'une fois. Pour celles qui restent à déclarer, écrivez les DPAE du mois de nouveau.",
-                if deja.len() > 1 { "s" } else { "" },
-                deja.join(", ")
-            ),
-        ));
-    }
-
     let (mut forme, mut repetition) = (String::new(), None);
     if mode == Mode::Reel {
         let demande = crate::coffre::demande(&ctx.racine, &crate::depots::geste_dpae(Some(le_mois)))?;
@@ -934,7 +934,17 @@ fn poster_dpae(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuv
         // LA REPETITION, apres la preuve : le fichier sur le disque porte toujours l'indicateur reel, et c'est
         // NOUS qui le basculons en test juste en dessous.
         let lignes = envois::journal::lu(&ctx.racine).map(|j| j.lignes)?;
-        repetition = Some(exiger_repetition(&lignes, Acte::Dpae, &chemin, contournement)?);
+        let (ouverture, sans_test) = ouverture_du_reel(&lignes, Acte::Dpae, &chemin, contournement)?;
+        let mut avis = Vec::new();
+        // LA MEME EMBAUCHE DEUX FOIS : une embauche qu'une DPAE reelle a deja declaree, acceptee et pas refusee
+        // (`deja_declaree`), se declarerait deux fois a l'Urssaf.
+        let deja: Vec<&str> = apercu.embauches.iter().filter(|e| e.deja_declaree).map(|e| e.nom.as_str()).collect();
+        if !deja.is_empty() {
+            avis.push((Anormal::DejaDeclaree, format!("Déjà déclarée{} : {}. L'Urssaf rejette un doublon (guide de l'API DPAE, code 98).", if deja.len() > 1 { "s" } else { "" }, deja.join(", "))));
+        }
+        avis.extend(sans_test.as_ref().map(|r| (Anormal::SansTest, phrase_repetition(r))));
+        repetition = Some(ouverture);
+        demander_si_anormal(Acte::Dpae, lus, Classe::RepetitionManquante, avis, sans_test.map(|r| crate::enveloppe::EtatAPart::Test(Box::new(r))))?;
     }
 
     let mut contenu = octets.clone();
@@ -1010,12 +1020,12 @@ fn poster_dpae(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuv
 /// Chaque demande poste son depot (`deposer_dsn`) ; la suivante part apres le recu de la precedente
 /// (`deposer_les_demandes`). Ici, dans la marche de qui l'appelle, les demandes s'ecrivent.
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn preparer_les_demandes(ctx: &Contexte, mois: Mois, paies: R<Vec<engagement::calcul::Paie>>, mode: Mode, preuve: Option<Preuve>, qui: String, contournement: String, avec: &'static str) -> Demandes {
+pub(crate) fn preparer_les_demandes(ctx: &Contexte, mois: Mois, paies: R<Vec<engagement::calcul::Paie>>, mode: Mode, preuve: Option<Preuve>, qui: String, lus: Vec<Anormal>, contournement: String, avec: &'static str) -> Demandes {
     use compagnie::amorcage_demande as ad;
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
     let en = en_test(mode);
     let racine = ctx.racine.clone();
-    let mut s = Demandes { racine, mois, mode, preuve, qui, contournement, avec, en, dit: Vec::new(), restantes: Vec::new(), releve: false, parties: Vec::new(), en_attente: Vec::new() };
+    let mut s = Demandes { racine, mois, mode, preuve, qui, lus, contournement, avec, en, dit: Vec::new(), restantes: Vec::new(), releve: false, parties: Vec::new(), en_attente: Vec::new(), a_demander: None };
     let (paies, lignes) = match paies.and_then(|paies| ad::a_combler(ctx, &paies, declarations::amorcage::EMBAUCHE, false).map(|l| (paies, l))) {
         Ok(x) => x,
         Err(e) => {
@@ -1092,6 +1102,8 @@ pub(crate) struct Demandes {
     mode: Mode,
     preuve: Option<Preuve>,
     qui: String,
+    /// Ce que la personne a deja lu de ce que ces depots ont d'anormal.
+    lus: Vec<Anormal>,
     contournement: String,
     avec: &'static str,
     en: &'static str,
@@ -1102,6 +1114,8 @@ pub(crate) struct Demandes {
     parties: Vec<String>,
     /// Les demandes dont le reel attend son test, par ce qu'en dit le test : une phrase par raison.
     en_attente: Vec<(&'static str, Vec<String>)>,
+    /// La question du premier reel qui attend son test (`demander_si_anormal`).
+    a_demander: Option<Echec>,
 }
 
 /// La DSN `f` a-t-elle deja sa repetition conforme ? Un fichier ou un journal qui ne se lit pas se dit.
@@ -1122,12 +1136,13 @@ pub(crate) struct DemandeEcrite {
 }
 
 /// LES DEMANDES PARTENT, L'UNE APRES L'AUTRE : chacune part et conclut (`demander`) ; puis la suivante. Rend ce qu'est
-/// devenue chaque demande, en une phrase : aucune ne reste sans conclusion.
-pub(crate) fn deposer_les_demandes(escalier: &Escalier, mut s: Demandes) -> Vec<String> {
+/// devenue chaque demande, en une phrase : aucune ne reste sans conclusion ; et la question du reel qui attend son test.
+pub(crate) fn deposer_les_demandes(escalier: &Escalier, mut s: Demandes) -> (Vec<String>, Option<Echec>) {
     for d in std::mem::take(&mut s.restantes) {
         demander(escalier, &mut s, &d);
     }
-    s.fin()
+    let question = s.a_demander.take();
+    (s.fin(), question)
 }
 
 /// LA DEMANDE `d` PART dans son mode, et conclut (`conclure`) : dans la marche de sa suite si elle est partie, sinon dans
@@ -1143,16 +1158,16 @@ fn demander(escalier: &Escalier, s: &mut Demandes, d: &DemandeEcrite) {
 /// regle 10). Un reel qui attend encore son bilan fait relever les retours de la journee, une fois : le releve qui se
 /// refuse est la raison de cette demande restee a faire ; ce qu'il a a dire se dit avec la demande, sauf la conduite apres
 /// un signalement refuse : le refus de son test se dit en une phrase (`conclure`), et la conduite se lit sous le bilan,
-/// dans l'Historique (`historique_mois`).
+/// dans l'Historique (`partis_et_revenus::retour_lu`).
 fn deposer_la_demande(escalier: &Escalier, s: &mut Demandes, d: &DemandeEcrite) -> R<()> {
-    let (mode, preuve, qui, contournement) = (s.mode, s.preuve.clone(), s.qui.clone(), s.contournement.clone());
+    let (mode, preuve, qui, lus, contournement) = (s.mode, s.preuve.clone(), s.qui.clone(), s.lus.clone(), s.contournement.clone());
     let fichier = d.fichier.as_path();
     let designer = |_: &Contexte| Ok(fichier.to_path_buf());
     let production = EnvironnementNetEntreprises::Production;
     if mode == Mode::Reel && escalier.marche(|ctx| repetition_de_la_dsn(ctx, fichier))?.conforme.is_none() {
-        deposer_dsn(escalier, designer, Mode::Test, preuve.as_ref(), &qui, production, false, &contournement, |_, _, fait| fait.map(|_| ()))?;
+        deposer_dsn(escalier, designer, Mode::Test, preuve.as_ref(), &qui, production, &lus, &contournement, |_, _, fait| fait.map(|_| ()))?;
     }
-    let part = deposer_dsn(escalier, designer, mode, preuve.as_ref(), &qui, production, false, &contournement, |ctx, _, fait| {
+    let part = deposer_dsn(escalier, designer, mode, preuve.as_ref(), &qui, production, &lus, &contournement, |ctx, _, fait| {
         conclure(ctx, s, d, fait.map(|_| ()));
         Ok(())
     });
@@ -1162,7 +1177,7 @@ fn deposer_la_demande(escalier: &Escalier, s: &mut Demandes, d: &DemandeEcrite) 
             let (_, a_dire) = crate::gestes::releve::relever(escalier, envois::releve_retours::PlageDuReleve::derniere_journee()?, false, production, envois::releve_retours::CanalDesRetours::Dsn, None)?;
             s.dit.extend(a_dire.incidents);
             s.dit.extend(a_dire.a_faire);
-            deposer_dsn(escalier, designer, mode, preuve.as_ref(), &qui, production, false, &contournement, |ctx, _, fait| {
+            deposer_dsn(escalier, designer, mode, preuve.as_ref(), &qui, production, &lus, &contournement, |ctx, _, fait| {
                 conclure(ctx, s, d, fait.map(|_| ()));
                 Ok(())
             })
@@ -1208,6 +1223,7 @@ fn conclure(ctx: Result<&Contexte, &Echec>, s: &mut Demandes, d: &DemandeEcrite,
                     Some((_, v)) => v.push(qui_demande),
                     None => s.en_attente.push((raison, vec![qui_demande])),
                 }
+                s.a_demander.get_or_insert(e);
             }
             // Le test qui ne se relit pas se dit, avec ce qui a retenu la demande.
             Err(m) => {

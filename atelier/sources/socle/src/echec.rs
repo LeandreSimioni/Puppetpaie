@@ -141,7 +141,7 @@ classes! {
     SortieAbsente,
     /// Le numero d'ordre est trop petit.
     OrdreTropPetit,
-    /// L'annule et remplace est hors delai.
+    /// L'annule et remplace est hors delai : aucun refus ne la porte, un journal des incidents ecrit avant peut la porter.
     AnnuleRemplaceHorsDelai,
     /// L'exercice est clos.
     ExerciceClos,
@@ -151,7 +151,7 @@ classes! {
     SauvegardeAbsente,
     /// Le dossier n'est pas vide.
     DossierNonVide,
-    /// Un engagement est en saisie.
+    /// Un engagement est en saisie : comme `AnnuleRemplaceHorsDelai`, lue d'un ancien journal des incidents.
     EngagementEnSaisie,
     /// Le logiciel s'est arrete sur la route : un defaut, a signaler.
     DefautDuLogiciel,
@@ -436,8 +436,7 @@ impl Echec {
 
 /// CE QUI NE SE LIT PAS NE FERME PAS UNE LECTURE (« Le logiciel est doux » : une route qui lit repond avec ce qu'elle
 /// sait) : une lecture qui refuse rend `None`, et ce qui en a besoin ne se dit pas ; seul le disque qui refuse remonte
-/// (`Echec::vient_du_disque`, que la porte pose). Le fichier qui ne se lit pas se dit avec sa phrase la ou il se regarde
-/// (le mois, `routes::ouverture::bilan_des_mois`).
+/// (`Echec::vient_du_disque`, que la porte pose). Le fichier qui ne se lit pas se dit avec sa phrase la ou il se regarde.
 pub fn de_cote<T>(r: R<T>) -> Result<Option<T>, Panne> {
     Ok(ou_son_refus(r)?.ok())
 }

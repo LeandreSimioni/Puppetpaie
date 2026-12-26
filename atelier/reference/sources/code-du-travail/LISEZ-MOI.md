@@ -458,9 +458,9 @@ quantième ; la catégorie de L1221-19 se lit dans le classement conventionnel (
 profession intermédiaire, 06 employés, 07 ouvriers ; 01 et 02 ne sont dans aucune des trois, rien ne se juge). Le
 renouvellement (L1221-21) n'est pas jugé : l'engagement ne porte que la période stipulée au contrat.
 
-**Où le moteur s'en sert** : `atelier/sources/droit/src/essai.rs` (`plafond`, `refuser_au_dela`), appelé par
-`engagement/src/calcul.rs` (`essai_dans_son_plafond`) : un engagement dont la période d'essai dépasse son plafond ne se
-calcule pas ; il s'enregistre à compléter, et sa validation refuse en citant le texte. Test :
+**Où le moteur s'en sert** : `atelier/sources/droit/src/essai.rs` (`plafond`, `au_dela`), appelé par
+`engagement/src/calcul.rs` (`essai_trop_long`) : un engagement dont la période d'essai dépasse son plafond se calcule, et
+sa paie le dit en citant le texte. Test :
 `droit/tests/droit/essai.rs`. Et `atelier/sources/declarations/src/dpae.rs` (`enregistrement`, la zone N_JJ_ESSAI) :
 la DPAE d'un CDDU porte, en jours, la période d'essai que sa carte stipule (L1242-10 le permet à tout CDD ; texte cité
 depuis `articles-20261110.md`), `000` sans essai ; la zone : `../../norme-dpae/LISEZ-MOI.md`.

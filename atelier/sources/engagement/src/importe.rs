@@ -49,9 +49,6 @@ use socle::fichiers::NomDeFichier;
 use socle::mois::Mois;
 use socle::grandeurs::{sans_zero, Cachets, Heures, Jours, Montant, Taux};
 
-/// Dans un engagement importe : ce que l'import a lu de lui (`Pieces`).
-pub const IMPORTE: &str = "importe";
-
 /// L'ecran ou se dit ce que les pieces reprises taisent (Configuration, « Reprendre l'historique »).
 macro_rules! reprendre_l_historique {
     () => {
@@ -1951,8 +1948,8 @@ pub fn dire_le_brut(lu: &LuDeLaCompagnie, salarie: &IdSalarie, mois: Mois, cle: 
         Some(b) if b == brut => return Ok(SortDuBrut::DejaDit),
         Some(b) => {
             return Err(socle::refus!(
-                "Les pièces de la paie de {} disent son salaire brut, {} € : il ne se remplace pas. Rien n'est écrit.",
-                mois.libelle(socle::mois::Graphie::Accentuee),
+                "Les pièces de la paie {} disent son salaire brut, {} € : il ne se remplace pas. Rien n'est écrit.",
+                socle::texte::de(&mois.libelle(socle::mois::Graphie::Accentuee)),
                 socle::grandeurs::ecrit::sans_zero::dit(b)
             ))
         }

@@ -75,35 +75,6 @@ fn phrase(code: u16) -> &'static str {
     }
 }
 
-/// `%xx` -> l'octet, `+` -> espace (comme `unquote_plus`). Un `%` que deux chiffres hexadecimaux ne suivent pas reste
-/// tel quel : `u8::from_str_radix` accepterait un signe (`%+1`), on ne lui donne que des chiffres.
-pub fn decoder_pourcent(s: &str) -> String {
-    let o = s.as_bytes();
-    let mut v = Vec::with_capacity(o.len());
-    let mut i = 0;
-    while i < o.len() {
-        match o[i] {
-            b'+' => v.push(b' '),
-            b'%' if i + 2 < o.len() && o[i + 1].is_ascii_hexdigit() && o[i + 2].is_ascii_hexdigit() => {
-                v.push(hexa(o[i + 1]) * 16 + hexa(o[i + 2]));
-                i += 2;
-            }
-            b => v.push(b),
-        }
-        i += 1;
-    }
-    String::from_utf8_lossy(&v).into_owned()
-}
-
-/// La valeur d'un chiffre hexadecimal (`decoder_pourcent` ne lui donne que des chiffres).
-fn hexa(c: u8) -> u8 {
-    match c {
-        b'0'..=b'9' => c - b'0',
-        b'a'..=b'f' => c - b'a' + 10,
-        _ => c - b'A' + 10,
-    }
-}
-
 /// La longueur du corps (`Content-Length`), ou le code du refus : illisible (400), trop gros (413).
 fn longueur_du_corps(v: &str) -> Result<Octets, u16> {
     let n = Octets::lue(v.trim().parse().map_err(|_| 400u16)?);
@@ -160,11 +131,11 @@ pub fn requete(methode: String, cible: &str, entetes: HashMap<String, String>, c
         .split('&')
         .filter(|p| !p.is_empty())
         .map(|p| match p.split_once('=') {
-            Some((k, v)) => (decoder_pourcent(k), decoder_pourcent(v)),
-            None => (decoder_pourcent(p), String::new()),
+            Some((k, v)) => (socle::html::sans_pourcent(k), socle::html::sans_pourcent(v)),
+            None => (socle::html::sans_pourcent(p), String::new()),
         })
         .collect();
-    Requete { methode, chemin: decoder_pourcent(chemin), params, entetes, corps }
+    Requete { methode, chemin: socle::html::sans_pourcent(chemin), params, entetes, corps }
 }
 
 /// Une requete refusee avant d'etre lue : l'enveloppe d'un refus, que la page sait lire (`d.refus.phrase`), et non un

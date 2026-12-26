@@ -80,10 +80,11 @@ impl Permanents {
             .collect())
     }
 
-    /// Les natures qu'une carte NEUVE peut prendre : celles d'un contrat d'usage, et celles payees au mois quand un
-    /// permanent neuf se propose.
-    pub fn natures_neuves(&self) -> R<Vec<Arc<Nature>>> {
-        Ok(droit::natures::natures()?.iter().filter(|n| !n.mensuelle() || self.proposes).cloned().collect())
+    /// Les natures qu'une carte NEUVE peut prendre pendant `periode` : celles d'un contrat d'usage, et celles payees au
+    /// mois quand un permanent neuf se propose (`Contexte::emploie_des_permanents_pendant`).
+    pub fn natures_neuves(ctx: &Contexte, periode: &Periode) -> R<Vec<Arc<Nature>>> {
+        let proposes = ctx.emploie_des_permanents_pendant(periode);
+        Ok(droit::natures::natures()?.iter().filter(|n| !n.mensuelle() || proposes).cloned().collect())
     }
 }
 

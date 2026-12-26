@@ -134,6 +134,7 @@ mod tests {
             revenu_hors_du_brut: false,
             gratification: false,
             ij_subrogees: None,
+            csg_sans_abattement: false,
         }
     }
 

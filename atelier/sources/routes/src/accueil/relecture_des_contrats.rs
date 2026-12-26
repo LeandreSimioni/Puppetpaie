@@ -51,7 +51,7 @@ use socle::texte::{euros, euros_du_taux};
 
 use crate::importation::lecture::est_une_image;
 use super::droits_des_pieces::{noter_les_minimums_non_compares, MinimumDit, MinimumNonCompare, PieceLueSurImage, PiecesComparees};
-use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Forme, Partie, Refus, Route, FORME};
+use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Forme, Partie, Route};
 use crate::convention_du_metier::{aide_d_un_contrat, ConventionDuMetier};
 use crate::declaration::{charge, dit as legende};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Rendu};
@@ -70,8 +70,12 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     geste: "Relire des contrats déposés : ce qui s'en lit, et le minimum de leur convention.",
     charge: &ChargeRelectureDesContrats::CHARGE,
     exemple: r#"{}"#,
-    rend: "phrase (la réponse), reponse : titre (combien de contrats sont sous le minimum, ou qu'ils l'atteignent), manque (ce qui manque sur chaque contrat sous le minimum, en euros, quand il y en a), attend (combien de contrats attendent une réponse, quand il y en a), sans_contrat (les fichiers dont la charge parle et qui ne sont pas dans mes-contrats/, quand il y en a). depot : dossier (mes-contrats/, où poser les contrats), libelle, aide. contrats : titre, contrats (par le nom du fichier) [fichier, marque (sous, au_minimum, a_faire, sans_minimum, hors_convention ou non_lu), dit (les dates, l'employeur, le métier et la convention lus), lignes [marque (sous, au_minimum ou sans_minimum), phrase (le travail et son prix ; sous le minimum : le minimum et ce qui manque ; sans minimum : pourquoi), lire (sous ou au minimum : le lien vers l'article qui fixe le minimum : libelle, adresse)], demande (ce qu'il faut dire pour relire le contrat, ou pourquoi il ne se relit pas), cases (les questions : la case dits, ses parties à saisir, contrat et dates connues préremplis ; la case prix, une par sorte de travail sans prix), sur_image (un contrat en image, une photo, un scan ou un PDF sans texte, dont les mots reconnus ne sont pas dans lu_sur_image : son nombre de pages ; ses mots reconnus y partent, et il se relit)], retirer. avance (quand un contrat dit sa convention, son métier et ses dates) : libelle, metiers [titre (le métier et sa convention), aide : ce que la route convention-du-metier rend (phrase, manque, rubriques), l'argent d'abord].",
-    refus: &[FORME, Refus { classe: Classe::Disque, corriger: "le dossier mes-contrats/ que la phrase dit illisible" }],
+    rend: "reponse : combien de contrats sont sous le minimum, ce qui manque en euros, combien attendent une réponse ; \
+        depot : le dossier où poser les contrats ; contrats, un par fichier : marque (sous, au_minimum, a_faire, \
+        sans_minimum, hors_convention, non_lu), dit (dates, employeur, métier et convention lus), lignes (chaque \
+        travail, son prix, le minimum et lire, son article), demande et cases (ce qu'il faut dire pour le relire), \
+        sur_image (ses mots reconnus partent dans lu_sur_image) ; avance : ce que la convention fixe au métier de \
+        chacun",
     acte: Acte::Lit,
     phrase: 120,
     ecran: Ecran::Lecture,
@@ -82,9 +86,11 @@ charge! {
     /// les contrats tels qu'ils se lisent), et le prix des sortes de travail qu'un contrat n'imprime pas.
     #[derive(Debug)]
     struct ChargeRelectureDesContrats {
-        dits: Option<Vec<ContratDit>> = legende("Ce que dit le contrat", "un contrat (le nom de son fichier, parmi ceux de mes-contrats/) et ce que la personne en dit quand il ne se lit pas : sa convention, son métier (parmi les choix de la case), son début et sa fin ; une valeur dite remplace la valeur lue ; absente : les contrats tels qu'ils se lisent"),
+        dits: Option<Vec<ContratDit>> = legende("Ce que dit le contrat", "ce que la personne dit d'un contrat (son fichier) qui ne se lit pas : sa convention, son métier, son \
+            début et sa fin ; une valeur dite remplace la valeur lue"),
         prix: Option<Vec<PrixDit>> = legende("Prix d'une unité", "le prix d'une unité d'une sorte de travail (sa rubrique, parmi les choix de la case) qu'un contrat n'imprime pas, en euros ; absent : le prix se demande"),
-        lu_sur_image: Option<Vec<PieceLueSurImage>> = legende("Contrats lus sur une image", "les mots reconnus (OCR) sur les contrats que la route dit en image (`sur_image` d'un contrat : une photo, un scan, ou un PDF sans texte) : le fichier, et page par page la taille de l'image en pixels et chaque mot avec sa boîte [x0, y0, x1, y1] en pixels (origine en haut à gauche) ; la route range les mots en lignes, de haut en bas puis de gauche à droite, et les lit comme le texte d'un PDF ; absente : un contrat en image ne se lit pas"),
+        lu_sur_image: Option<Vec<PieceLueSurImage>> = legende("Contrats lus sur une image", "les mots reconnus sur les contrats dits sur_image : le fichier, et par page la taille de l'image en \
+            pixels et chaque mot avec sa boîte [x0, y0, x1, y1] ; absents, ces contrats ne se lisent pas"),
     }
 }
 
@@ -174,8 +180,8 @@ struct RelectureDite {
 }
 
 impl Dite for RelectureDite {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 
@@ -545,7 +551,7 @@ fn relecture(inst: &Path, charge: ChargeRelectureDesContrats) -> R<RelectureDite
     Ok(RelectureDite {
         phrase: socle::phrase!("{}", titre),
         reponse: ReponseDesContrats { titre, manque: (!manques.is_empty()).then(|| manques.join(" ")), attend, sans_contrat },
-        depot: DepotDesContrats { dossier, libelle: "Déposer mes contrats", aide: "Glissez-les ici, ou cliquez pour les choisir." },
+        depot: DepotDesContrats { dossier, libelle: "Déposer mes contrats", aide: crate::ecran::GLISSER_OU_CLIQUER },
         contrats: ContratsDits { titre: "Vos contrats", contrats, retirer: "Retirer" },
         avance,
     })

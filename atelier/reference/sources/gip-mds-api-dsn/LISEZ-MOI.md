@@ -153,7 +153,7 @@ pièce brute.
 - `paie/src/retours.rs`, `lire_rapport` : un rapport au format DSN harmonisé (la spécification VT2.2 : type, message,
   `envoi_etat`, déclarations, anomalies avec code, catégorie, message, rubrique déclenchante, ligne, nombre et salarié,
   informations collectives) lu pour l'Historique.
-- `paie/src/historique_mois.rs` (route `historique-mois`, 20/10/2026) : l'organisme et le format de chaque nature de
+- `routes/src/partis_et_revenus.rs` (route `historique-ecran`) : l'organisme et le format de chaque nature de
   retour (guide, §1.3, tableau p. 11-13), ce que dit un statut (§3.4.4, `flux.retour.statut` : OK, KO, ANO, EN COURS).
   Les comptes rendus NEOReS (118 à 121, 124…) se lisent par `retours::lire_neores` (`../neores/`), ceux des organismes
   complémentaires (51) par `retours::lire_crm_oc` (ci-dessus) ; ceux de l'AGIRC-ARRCO (71), dont le format n'est pas

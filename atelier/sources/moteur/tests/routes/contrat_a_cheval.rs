@@ -40,10 +40,10 @@ fn le_second_mois_d_un_contrat_d_usage_n_est_pas_une_embauche() {
     // LA BOITE DES DPAE DU SECOND MOIS DIT SON EMBAUCHE ET SON CONTRAT (un bug qui a echappe : la route ne rendait plus ces
     // phrases, la boite ecrivait « FULLER — »).
     let boite = reussi(&route(&c, "embauches-du-mois", json!({"mois": "2026-12"}), jour))["rangs"].clone();
-    let l = boite.as_array().unwrap().iter().find(|l| l["dit"].as_array().unwrap().contains(&json!("contrat n° FU1.26.01"))).unwrap_or_else(|| panic!("{}", boite));
+    let l = boite.as_array().unwrap().iter().find(|l| l["aide"].as_str().unwrap().contains("contrat n° FU1.26.01")).unwrap_or_else(|| panic!("{}", boite));
     assert!(l["titre"].as_str().unwrap().ends_with("embauche le 20/11/2026"), "{}", l);
 
-    let ecrite = reussi(&route(&c, "depot-apercu", json!({"quoi": "dsn", "mois": "2026-12"}), jour)).clone();
+    let ecrite = reussi(&route(&c, "depot-apercu", json!({"mois": "2026-12"}), jour)).clone();
     let decembre = String::from_utf8_lossy(&std::fs::read(ecrite["fichier"].as_str().unwrap()).unwrap()).to_string();
     for attendu in ["S21.G00.40.001,'20112026'", "S21.G00.40.009,'FU1.26.01'", "S21.G00.40.010,'03122026'", "S21.G00.40.013,'4.00'"] {
         assert!(decembre.contains(attendu), "{} manque :\n{}", attendu, decembre);
@@ -75,7 +75,7 @@ fn la_date_de_debut_changee_se_declare_avec_l_ancienne() {
     let r = crate::outils::modifier(&c, "2026-12", &id, &json!({"debut": "2026-11-19"}), true, None, jour);
     assert_eq!(reussi(&r)["change"], json!(true), "{}", r);
 
-    let ecrite = reussi(&route(&c, "depot-apercu", json!({"quoi": "dsn", "mois": "2026-12"}), "2026-12-20")).clone();
+    let ecrite = reussi(&route(&c, "depot-apercu", json!({"mois": "2026-12"}), "2026-12-20")).clone();
     let decembre = String::from_utf8_lossy(&std::fs::read(ecrite["fichier"].as_str().unwrap()).unwrap()).to_string();
     let bloc = "S21.G00.41.001,'31122026'\r\nS21.G00.41.021,'20112026'";
     assert!(decembre.contains("S21.G00.40.001,'19112026'") && decembre.contains(bloc), "{}", decembre);
@@ -121,19 +121,18 @@ fn la_date_de_debut_changee_se_fait_signer_en_avenant() {
 
 /// LA RUPTURE SE NOTIFIE PENDANT LE CONTRAT (CCH-11 de S21.G00.62.003, `atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt` :
 /// la date de notification est « supérieure ou égale à la date de début de contrat de travail et inférieure ou égale à
-/// la date de fin ») : une date hors du contrat se refuse a la validation, en disant les bornes, et rien ne s'ecrit. Le
+/// la date de fin ») : une date hors du contrat se dit sur la paie, avec les bornes et son texte, et se valide. Le
 /// motif est un de ceux qui ont la case (037, une rupture anticipee : `permanents::faits_de_rupture`) ; sans lui (le 031
 /// d'un CDDU), la case n'existe pas et ne se controle pas.
 #[test]
-fn une_notification_hors_du_contrat_se_refuse_a_la_validation() {
+fn une_notification_hors_du_contrat_se_dit() {
     let c = fuller_a_cheval("notification");
     let jour = "2026-12-16";
-    let avant = saisie(&c, crate::outils::le_mois("2026-12"));
     let id = socle::ecriture::en_valeur(&crate::outils::adresse(&c, crate::outils::le_mois("2026-12"), "FULLER", None));
     let r = crate::outils::modifier(&c, "2026-12", &id, &json!({"motif_rupture": "037", "notification_rupture": "2026-11-14"}), true, None, jour);
-    let (_, phrase) = refus(&r);
-    assert!(phrase.contains("14/11/2026") && phrase.contains("20/11/2026") && phrase.contains("03/12/2026"), "{}", r);
-    assert_eq!(saisie(&c, crate::outils::le_mois("2026-12")), avant, "une notification refusee s'est ecrite");
+    reussi(&r);
+    let dits = crate::outils::paie_calculee(&c, "2026-12", "FULLER", jour)["avertissements"].to_string();
+    assert!(["14/11/2026", "20/11/2026", "03/12/2026", "CCH-11"].iter().all(|x| dits.contains(x)), "{}", dits);
 }
 
 /// L'ANCIEN TEXTE D'UN AVENANT EST CELUI DU DERNIER PAPIER SIGNE, TEL QU'IL EST PARTI, jamais une version enregistree sans
@@ -181,7 +180,7 @@ fn l_avenant_compare_au_papier_signe_tel_qu_il_est_parti() {
     au_taux(200);
     let a = avenant();
     let m = a["rangs"].to_string();
-    assert!(a["phrase"].as_str().is_some_and(|p| p.starts_with("Avenant 1 ")) && m.contains("150,00") && m.contains("200,00") && !m.contains("180,00"), "l'avenant refait ne part pas du contrat signé : {}", a);
+    assert!(a["encarts"].to_string().contains("L'avenant n° 1 ") && m.contains("150,00") && m.contains("200,00") && !m.contains("180,00"), "l'avenant refait ne part pas du contrat signé : {}", a);
     assert!(a["encarts"].to_string().contains("remplace celui remis le"), "{}", a);
 
     au_taux(150);

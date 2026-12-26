@@ -112,11 +112,6 @@ pub fn trop_courte(quoi: &str) -> String {
     format!("liste trop courte : {}", quoi)
 }
 
-/// Un nombre que l'on voudrait entier et qui ne tient pas : infini, ou hors de ce qu'un entier porte.
-pub fn entier_hors_limites(n: &str) -> String {
-    format!("nombre entier hors limites : {}", n)
-}
-
 /// Le refus du disque : « fichier introuvable : '<chemin>' », « accès refusé : '<chemin>' »,
 /// sinon « fichier illisible : '<chemin>' : <cause du systeme> ».
 pub fn panne_fichier(e: &std::io::Error, chemin: &Path) -> String {

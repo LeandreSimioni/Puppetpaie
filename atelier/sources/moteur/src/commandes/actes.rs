@@ -3,9 +3,9 @@
 use socle::echec::{Classe, Echec};
 
 /// Les classes d'un refus metier : le geste refuse, et ses cas nommes.
-const OPERATION: [Classe; 18] = [
+const OPERATION: [Classe; 17] = [
     Classe::Refuse, Classe::SaisieIncomplete, Classe::PreuveInsuffisante, Classe::FicheRefusee, Classe::CompteursVerrouilles,
-    Classe::VersionExigee, Classe::DsnDejaDeposee, Classe::RepetitionManquante, Classe::OrdreTropPetit, Classe::AnnuleRemplaceHorsDelai,
+    Classe::VersionExigee, Classe::DsnDejaDeposee, Classe::RepetitionManquante, Classe::OrdreTropPetit,
     Classe::MoisNonRegularisable, Classe::ExerciceClos, Classe::SortieAbsente, Classe::BoiteAbsente, Classe::AucunDocument, Classe::ActeReelRefuse,
     Classe::ModificationNonDeclarable, Classe::CaseExigee,
 ];

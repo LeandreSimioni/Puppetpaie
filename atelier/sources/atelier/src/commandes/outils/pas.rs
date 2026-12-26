@@ -42,7 +42,7 @@ fn amorcer(cadre: &Cadre) -> Result<ExitCode, Echec> {
         return Ok(ExitCode::FAILURE);
     }
     let lus = compagnie::taux_pas::derniers_taux_des_dsn(ctx, &export)?;
-    let chgts = routes::gestes::taux_pas::enregistrer(ctx, &compagnie::taux_pas::TauxDUneDsn::transmis(&lus),&format!("amorcage depuis les DSN deposees ({})", super::nom(&export)))?;
+    let chgts = routes::gestes::taux_pas::enregistrer(ctx, &compagnie::taux_pas::TauxDUneDsn::transmis(&lus),&format!("Reprise des DSN déposées ({})", super::nom(&export)))?;
     dire!("Amorcage depuis les DSN deposees ({}) :", export.display());
     for c in &chgts {
         dire!("  {}", c);

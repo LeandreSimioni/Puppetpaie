@@ -317,6 +317,8 @@ décote{}.",
 pub struct QuestionFranchise {
     /// L'aide de la question, avec les montants de l'annee : un paragraphe par ligne (`\n`).
     pub aide: String,
+    /// Son survol : les deux montants. `None` si le bareme de l'annee ne les porte pas.
+    pub survol: Option<String>,
     /// La reponse « sous les plafonds » (`sous_franchise` vrai), et « au-dessus » (faux).
     pub sous: String,
     pub dessus: String,
@@ -345,6 +347,7 @@ pub fn question_franchise(bar: Option<&droit::forme_bareme::Pile>, annee: socle:
 art. 293 B) : ils se lisent dans cet article, pour le chiffre d'affaires de {}. Sous ces plafonds, la compagnie ne doit pas la taxe sur les salaires.",
                 annee, avant
             ),
+            survol: None,
             sous: "Sous les deux plafonds".to_string(),
             dessus: "Au-dessus d'un des plafonds".to_string(),
             plafonds: None,
@@ -371,19 +374,15 @@ art. 231 et 293 B{depuis}.",
             annee = annee,
             depuis = depuis,
         ),
-        sous: format!(
-            "Sous les deux plafonds en {} : au plus {} de spectacles vendus (cessions, billetterie, ateliers…) et au plus \
-{} de recettes en tout, subventions comprises",
+        survol: Some(format!(
+            "Les deux plafonds, pour {} : {} de spectacles vendus (cessions, billetterie, ateliers…), et {} de recettes en tout, \
+subventions comprises. Sous les deux, la compagnie ne doit pas la taxe sur les salaires.",
             avant,
             euros(services),
             euros(total)
-        ),
-        dessus: format!(
-            "Au-dessus d'un plafond en {} : plus de {} de spectacles vendus, ou plus de {} de recettes en tout",
-            avant,
-            euros(services),
-            euros(total)
-        ),
+        )),
+        sous: format!("Sous les deux plafonds en {}", avant),
+        dessus: format!("Au-dessus d'un plafond en {}", avant),
         plafonds: Some((services, total)),
     })
 }

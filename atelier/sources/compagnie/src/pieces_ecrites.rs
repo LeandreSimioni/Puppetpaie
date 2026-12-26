@@ -40,6 +40,16 @@ pub fn noter_piece_ecrite(
     ecrire_le_journal(racine, &d)
 }
 
+/// LA DSN DEJA ECRITE `cle` DECLARE LA PAIE D'AUJOURD'HUI, son contenu refait a l'identique : sa note en prend les
+/// `bulletins` et les `versions_portees`, dont les numeros ont pu changer sans que rien de declare ne change, et sa trace
+/// (`dsn`), qu'une note ancienne ne porte pas. Le jour de son ecriture reste : le fichier est le meme.
+pub fn noter_la_reprise(racine: &Path, cle: &str, bulletins: Vec<engagement::numeros::NumeroDeBulletin>, versions_portees: Vec<envois::journal::Version>, dsn: TraceDeLaDsn) -> R<()> {
+    let mut d = journal_des_ecritures(racine)?;
+    let Some(n) = d.get_mut(cle) else { return Ok(()) };
+    (n.bulletins, n.versions_portees, n.dsn) = (Some(bulletins), Some(versions_portees), Some(dsn));
+    ecrire_le_journal(racine, &d)
+}
+
 fn ecrire_le_journal(racine: &Path, d: &std::collections::BTreeMap<String, PieceNotee>) -> R<()> {
     let p = DSN_ECRITES.dans(racine);
     if let Some(parent) = p.parent() {

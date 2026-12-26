@@ -32,7 +32,11 @@ pub(crate) fn brut_de_la_csg(p: &Paie) -> R<Montant> {
 }
 
 fn brut_d_une_periode(p: &Paie) -> R<Montant> {
-    let Some(base) = p.bases.get(&Assiette::ApprentiExonere) else { return Ok(p.brut) };
+    let Some(base) = p.bases.get(&Assiette::ApprentiExonere) else {
+        // Sans l'indemnite de licenciement au-dela du du, que rien n'abat (`RubriqueDuMois::csg_sans_abattement`).
+        let sans_abattement: Montant = p.remuneration.iter().filter(|l| l.soumis && droit::catalogue::RubriqueDuMois::csg_sans_abattement(&l.code)).map(|l| l.montant).sum();
+        return Ok(p.brut - sans_abattement);
+    };
     let exonere = base.en_euros(Assiette::ApprentiExonere)?;
     match exoneration(&p.engagement, p.smic)? {
         Some(e) if e.csg_au_dela => Ok(p.brut - exonere),

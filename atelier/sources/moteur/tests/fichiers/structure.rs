@@ -114,7 +114,7 @@ fn chaque_route_dit_brievement_ce_qu_elle_fait() {
         assert!(vus.insert(f.nom()), "{} est deux fois au catalogue", f.nom());
         assert!(f.route.au_catalogue() && Route::lire(f.nom()) == Some(f.route), "{} : sa fiche n'est pas une route du catalogue", f.nom());
         assert!(!f.geste.is_empty() && f.geste.chars().count() <= GESTE_MAX, "{} : le geste, en {} caracteres au plus : {}", f.nom(), GESTE_MAX, f.geste);
-        assert!(!f.rend.is_empty() && !f.refus.is_empty(), "{} : sa fiche dit ce qu'elle rend et ses refus", f.nom());
+        assert!(!f.rend.is_empty(), "{} : sa fiche dit ce qu'elle rend", f.nom());
         assert!(serde_json::from_str::<Value>(f.exemple).is_ok_and(|v| v.is_object()), "{} : l'exemple n'est pas un objet JSON", f.nom());
     }
     for r in Route::TOUTES.iter().filter(|r| r.au_catalogue()) {
@@ -150,12 +150,9 @@ fn ce_que_l_ecran_affiche_est_fait_pour_l_ecran() {
                 voir(format!("{}.{} : le choix « {} »", nom, c["nom"].as_str().unwrap(), v["code"].as_str().unwrap()), v["libelle"].as_str().unwrap(), CHOIX, false);
             }
         }
-        // Les cases de la carte, telles que la page les montre (`natures[].cases`, et celles qu'un motif de recours porte).
-        for n in f["natures"].as_array().unwrap() {
-            let motifs = n["motifs_recours"].as_array().unwrap().iter().flat_map(|m| m["cases"].as_array().unwrap());
-            for c in n["cases"].as_array().unwrap().iter().chain(motifs) {
-                voir(format!("le libellé de {}, case {} de {}", nom, c["cle"].as_str().unwrap(), n["nature"]), c["libelle"].as_str().unwrap(), COURT, true);
-            }
+        // Les cases de la carte (`carte.cases`), celles qu'un motif de recours porte comprises.
+        for c in f["carte"]["cases"].as_array().into_iter().flatten() {
+            voir(format!("le libellé de {}, case {}", nom, c["cle"].as_str().unwrap()), c["libelle"].as_str().unwrap(), COURT, true);
         }
     }
     fn cases<'a>(v: &'a Value, ou: &str, out: &mut Vec<(String, &'a Value)>) {
@@ -181,6 +178,9 @@ fn ce_que_l_ecran_affiche_est_fait_pour_l_ecran() {
         if let Some(a) = c["aide"].as_str().filter(|a| !a.is_empty()) {
             voir(format!("champs-base.json {} : aide", ou), a, AIDE, false);
         }
+        if let Some(i) = c["i"].as_str() {
+            voir(format!("champs-base.json {} : i", ou), i, LE_I, false);
+        }
         // Un choix sans libelle s'affiche tel qu'il s'ecrit.
         for v in c["choix"].as_array().into_iter().flatten().filter_map(Value::as_str).filter(|v| !v.is_empty()) {
             let l = c["libelles"][v].as_str().unwrap_or(v);
@@ -195,7 +195,9 @@ fn ce_que_l_ecran_affiche_est_fait_pour_l_ecran() {
 
 /// La place du libelle d'une case de fiche (une ligne du formulaire), de son aide et d'un choix de sa liste, en caracteres.
 const CASE: usize = 60;
-const AIDE: usize = 500;
+const AIDE: usize = 140;
+/// Celle de ce que dit son « i », lu a la demande.
+const LE_I: usize = 500;
 const CHOIX: usize = 100;
 
 /// Les Treteaux du Banc au 02/11, avant son premier jour joue : une compagnie configuree, FULLER en saisie.
@@ -217,8 +219,8 @@ fn treteaux_avec(test: &str, de_plus: impl FnOnce(&Path) -> Option<Value>) -> Pa
 }
 
 /// Les exemples des fiches, joues dans l'ordre du catalogue sur une compagnie de test (Les Treteaux du Banc, au 02/11) :
-/// chacun est accepte, rend sa phrase (ce que `moteur route --texte` imprime, jamais du JSON), et celle-ci tient dans sa
-/// place.
+/// chacun est accepte. UN GESTE dit ce qu'il a fait, d'une phrase qui tient dans sa place ; UN ECRAN n'a pas de phrase a
+/// cote de lui : personne ne la lirait, ni la page, ni `moteur route --texte`, qui imprime ce que l'ecran montre.
 #[test]
 fn l_exemple_de_chaque_fiche_est_accepte() {
     // Les bulletins d'un ancien logiciel : un artiste (janvier 2026) et un permanent (mai 2025) dont aucune pièce ne dit
@@ -287,8 +289,7 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
         // Une salariée que rien ne lie encore (aucun engagement, aucune pièce) : l'exemple de `supprimer-salarie` la
         // supprime.
         ("enregistrer-fiche", json!({"nom": "salarie", "cle": null, "changements": [{"case": "prenom_affichage", "valeur": "Isadora"}, {"case": "nom_affichage", "valeur": "Duncan"}]})),
-        // La signature de l'employeur, sans laquelle aucun contrat ne part se faire signer (l'exemple de
-        // `demander-signature`).
+        // La signature de l'employeur, que porte le contrat de l'exemple de `demander-signature`.
         ("poser-identite", json!({"quoi": "signature", "contenu": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI4MCIgaGVpZ2h0PSIyMCI+PHBhdGggZD0iTTIgMTUgQzEwIDIgMjAgMjAgNzggNSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDAwIi8+PC9zdmc+", "allegement": "garder"})),
         // Le metier cree (CIE-1) que modifie l'exemple de `metier-modifie`, qui se joue ainsi seul.
         ("metier-cree", json!({"copie_de": "MAR010", "libelle": "Marionnettiste principal", "cadre": "non_cadre"})),
@@ -330,12 +331,13 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
     // Une compagnie a son mot de passe du logiciel (la fenetre le fait poser a sa premiere ouverture) : celui que tape la
     // fausse demande des essais, qui seul ouvre son coffre ; la seance le garde, comme `moteur coffre seance`.
     let quand = socle::piece::Zone::lue("2026-11-02T00:00:00", socle::piece::format::InstantIso).valeur().unwrap();
-    let fin = socle::piece::Zone::lue("2026-11-03T12:00:00", socle::piece::format::InstantIso).valeur().unwrap();
+    let fin = socle::piece::Zone::lue("2026-12-02T12:00:00", socle::piece::format::InstantIso).valeur().unwrap();
     let coffre = compagnie::coffre::Coffre::sur(&c, c.join("pas-de-cle"), quand);
     coffre.poser_ouverture(&socle::secret::Secret::nouveau("exemple"), None).unwrap();
     coffre.garder_ouverture(&socle::secret::Secret::nouveau("exemple"), fin).unwrap();
     let mut phrases_fautives = Vec::new();
     let mut trop_lourdes = Vec::new();
+    let mut fautes: Vec<String> = Vec::new();
     for f in &fiches {
         // Un secret ne se lit jamais dans la charge : la fausse demande des essais le tape (`demande::canal_de_la_route`).
         let exemple = serde_json::from_str(f.exemple).unwrap();
@@ -344,7 +346,7 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
             // Le compte Google de l'accueil : son application et son jeton vivent sous l'installation.
             Route::DriveLier => google_autoriser(&c, &compagnie::installation::IdDeCompagnie::installation_de(&c), f.nom(), exemple),
             Route::DriveReprendre => drive_reprendre(&c, exemple),
-            Route::Importer | Route::ImportationNature | Route::ImportationBrut | Route::ImportationIdentite | Route::ImportationDeposer => {
+            Route::Importer | Route::ImportationNature | Route::ImportationBrut | Route::ImportationIdentite | Route::ImportationApercu => {
                 route(&importee, f.nom(), exemple, "2026-11-02")
             }
             // Une reprise coupee, a abandonner : un dossier de l'installation qui ne porte que sa marque (illisible : elle
@@ -464,19 +466,32 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
                 std::fs::write(&p, json!([{"numero": 1, "texte": "Un message d'essai.", "le": "2026-11-02", "lu": false}]).to_string()).unwrap();
                 route_avec(&c, f.nom(), exemple, "2026-11-02", &[(VARIABLE_ESSAIS, "exemple")])
             }
-            // Les documents d'un salarie partent des le dernier jour de son travail du mois : ceux de novembre, en
-            // decembre.
-            Route::EnvoyerDocuments | Route::DocumentsImprimer => route_avec(&c, f.nom(), exemple, "2026-12-01", &[(VARIABLE_ESSAIS, "exemple")]),
+            // Les documents d'un salarie partent des le dernier jour de son travail du mois, et sa DSN s'ouvre un mois avant
+            // son echeance : ceux de novembre, en decembre.
+            Route::EnvoyerDocuments | Route::DocumentsImprimer | Route::DepotApercu => route_avec(&c, f.nom(), exemple, "2026-12-01", &[(VARIABLE_ESSAIS, "exemple")]),
             _ => route_avec(&c, f.nom(), exemple, "2026-11-02", &[(VARIABLE_ESSAIS, "exemple")]),
         };
-        assert_eq!(r["ok"], json!(true), "{} refuse l'exemple de sa fiche : {}", f.nom(), r);
+        if r["ok"] != json!(true) {
+            fautes.push(format!("{} refuse l'exemple de sa fiche : {}", f.nom(), r));
+            continue;
+        }
         // On ne charge que ce qu'on ouvre (`AGENTS.md`) : la réponse d'une route que la page lit en chemin ne porte que ce
         // que l'écran montre ; seule une lecture avancée (le catalogue entier, pour la ligne de commande) rend tout, et
         // `liste` rend les choix de la liste qu'on ouvre. Les fictives le tiennent aussi (`rejeu.rs`).
         if f.ecran != routes::catalogue::Ecran::LectureAvancee && f.route != Route::Liste {
             trop_lourdes.extend(crate::outils::trop_lourde(f.nom(), &r));
         }
-        assert!(r["resultat"]["phrase"].as_str().is_some_and(|p| !p.trim().is_empty()), "{} : sa phrase manque (moteur route --texte ne rend que des phrases, celles que l'écran lit) : {}", f.nom(), r);
+        use routes::catalogue::{Acte, Ecran};
+        let dite = r["resultat"]["phrase"].as_str().is_some_and(|p| !p.trim().is_empty());
+        match f.ecran {
+            Ecran::Geste(_) | Ecran::GesteAvance(_) if f.acte != Acte::Lit && !dite => fautes.push(format!("{} : un geste dit ce qu'il a fait, sa phrase manque : {}", f.nom(), r)),
+            Ecran::Rendu(_) | Ecran::RenduAvance(_) | Ecran::Boite(_) | Ecran::BoitePartout | Ecran::Deplie(_) | Ecran::DeplieAvance(_) => {
+                if r["resultat"].get("phrase").is_some() || r["resultat"].get("phrases").is_some() {
+                    fautes.push(format!("{} : un écran se montre, sa phrase à côté n'est lue de personne : ce qu'elle dit d'utile va dans l'écran (un encart, un rang) : {}", f.nom(), r));
+                }
+            }
+            _ => {}
+        }
         let phrases: socle::forme::PhrasesRendues = socle::forme::lire(&r["resultat"], "les phrases que rend une route").unwrap();
         for p in phrases.toutes() {
             if let Some(d) = routes::affiche::defaut(p, usize::MAX, false) {
@@ -485,9 +500,12 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
         }
         if f.phrase > 0 {
             let n = phrases.plus_longue();
-            assert!(n <= f.phrase, "{} : une phrase qu'elle rend (la sienne, ou celle d'une de ses lignes) passe sa place ({}) : {} caractères : {}", f.nom(), f.phrase, n, r);
+            if n > f.phrase {
+                fautes.push(format!("{} : une phrase qu'elle rend (la sienne, ou celle d'une de ses lignes) passe sa place ({}) : {} caractères : {}", f.nom(), f.phrase, n, r));
+            }
         }
     }
+    assert!(fautes.is_empty(), "des fiches ne disent pas ce que leur route rend :\n{}", fautes.join("\n"));
     assert!(phrases_fautives.is_empty(), "des phrases que rendent les routes ne sont pas faites pour l'écran (un fichier, un chemin, un terme de code) : récris-les en mots, dans le moteur :\n{}", phrases_fautives.join("\n"));
     assert!(trop_lourdes.is_empty(), "des réponses que la page lit en chemin passent {} caractères, ou une liste {} choix : ce qui ne se voit pas se lit quand on l'ouvre :\n{}", crate::outils::POIDS_D_UNE_REPONSE, crate::outils::CHOIX_D_UNE_LISTE, trop_lourdes.join("\n"));
 }
@@ -2003,6 +2021,28 @@ fn le_texte_envoye_est_le_texte_servi() {
         let attendu = std::fs::read(&servi).unwrap_or_else(|e| panic!("{} : {} ; {}", servi.display(), e, refaire));
         assert!(octets == attendu, "{} n'est pas {} : {}", envoye.display(), servi.display(), refaire);
     }
+}
+
+/// UNE CONVENTION S'OUVRE SUR SES TITRES, l'article ouvert et ce qui le porte (AGENTS, « On ne charge que ce qu'on ouvre ») :
+/// chaque convention envoyee, son vrai texte pose dans la compagnie, tient le poids d'une reponse.
+#[test]
+fn une_convention_s_ouvre_sans_se_charger_entiere() {
+    use std::io::Read as _;
+    use droit::texte_de_convention::{envoye_sous, ENVOYEES};
+    let inst = crate::outils::installation(&dossier_de_test("structure", "conventions-legeres"), "2026.10.22");
+    let c = ajouter_venant(&inst, "Demo", Venue::Neuve).unwrap().racine;
+    std::fs::create_dir_all(c.join("config/conventions")).unwrap();
+    let mut trop_lourdes = Vec::new();
+    for idcc in &ENVOYEES {
+        let compresse = std::fs::read(envoye_sous(&depot().join("logiciel/donnees"), idcc)).unwrap();
+        let mut octets = Vec::new();
+        flate2::read::GzDecoder::new(compresse.as_slice()).read_to_end(&mut octets).unwrap();
+        std::fs::write(c.join(format!("config/conventions/{}.json", idcc)), &octets).unwrap();
+        let r = route(&c, "convention", json!({"idcc": idcc}), "2026-11-02");
+        assert!(r["resultat"]["convention"]["plan"].is_array(), "la convention {} ne se montre pas : {}", idcc, r);
+        trop_lourdes.extend(crate::outils::trop_lourde(&format!("convention {}", idcc), &r));
+    }
+    assert!(trop_lourdes.is_empty(), "des conventions se chargent entieres : {}", trop_lourdes.join("\n"));
 }
 
 /// LE BAREME LIVRE EST UNE SUITE DE VALEURS DATEES : chaque case de `logiciel/donnees/bareme.json` est une liste de

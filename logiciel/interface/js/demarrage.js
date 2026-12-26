@@ -48,6 +48,7 @@ async function demarrer() {
   const plan = await appelerMoteur("plan-des-routes", {});
   CATALOGUE = Object.fromEntries(plan.routes.map((f) => [f.nom, f]));
   PORTES = plan.portes;
+  poserLeMenuDeLaConfiguration(plan.menu);
   const o = await appelerMoteur(PORTES.demarrage, {});
   AUJOURDHUI = o.aujourdhui;
   poserEtat(lectureDe(o, PORTES.etat));
@@ -180,7 +181,6 @@ async function montrerLaDemande(geste) {
     ok.onclick = () => redire(saisie());
     // QUITTER SANS ENREGISTRER SE DEMANDE : la case saisie est un écran retenu ; « enregistrer » la redit.
     retenirLEcran(bloc, { enregistrer: () => redire(saisie()) });
-    CLIC_DEHORS = async () => { if (await quitterLEcran(boite)) fermerBoite(); };
   }
 }
 

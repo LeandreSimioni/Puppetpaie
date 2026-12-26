@@ -19,8 +19,8 @@ use serde::{Deserialize, Serialize};
 
 use compagnie::coffre::Coffre;
 use socle::paris::Moment;
-use crate::catalogue::{Acte, Affiche, Fiche, Refus, OPERATION};
-use crate::declaration::{charge, cle, dit, ChampDuType, ChargeDuType, Legende};
+use crate::catalogue::{Acte, Affiche, Fiche};
+use crate::declaration::{case, charge, cle, dit, ChampDuType, ChargeDuType, Legende};
 use crate::enveloppe::MotDePasseTape;
 use crate::catalogue::Route;
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
@@ -30,7 +30,7 @@ use crate::imprevus::GesteDeRoute;
 use droit::fiche::CaseDeFiche;
 use socle::ecran::Pastille;
 use droit::contexte::Contexte;
-use envois::google::{jeton_par_rafraichissement, Application, DELAI, PERMISSIONS};
+use envois::google::{jeton_par_rafraichissement, Application, DELAI};
 use socle::echec::{erreur, Classe, Echec, R};
 use socle::fichiers::MARQUEUR_COPIE;
 use crate::catalogue::{Ecran, Place};
@@ -49,9 +49,9 @@ impl crate::declaration::ValeurDeLaCharge<crate::declaration::ParSaForme> for &'
     const FORME: crate::catalogue::Forme = crate::catalogue::Forme::Choix(crate::catalogue::ListeDeChoix::de::<compagnie::coffre::Service>());
 }
 
-const PREUVE: Refus = Refus { classe: Classe::PreuveInsuffisante, corriger: "le mot de passe du logiciel, tapé par un humain ; rien n'est modifié" };
 const ETAT: &str = "l'état du coffre : ce qui est posé, depuis quand, jamais les valeurs";
-const ECRAN_REND: &str = "phrase, encarts, rangs : le mot de passe du logiciel, chaque service du coffre et le compte Google, chacun son titre, ce qu'il dit, sa pastille et son état, et ses gestes (leurs cases, ce que le moteur prend pour une case vide : preremplis, ce que leur boîte dit, la demande du mot de passe du logiciel quand il est posé) ; jamais une valeur";
+const ECRAN_REND: &str = "un écran : le mot de passe du logiciel, chaque service du coffre et le compte Google, posés ou non, et leurs \
+    gestes ; jamais une valeur";
 
 /// Ou ces routes se voient a l'ecran (une place par module) : `coffre-etat` le rend, ses rangs les rendent en gestes.
 const GESTE: Ecran = Ecran::Geste(Place::Configuration(droit::page::PageDeLaConfiguration::MotsDePasse));
@@ -65,7 +65,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: ECRAN_REND,
-        refus: &[OPERATION],
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Rendu(Place::Configuration(droit::page::PageDeLaConfiguration::MotsDePasse)),
@@ -75,8 +74,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Essayer une fois le compte Google de la sauvegarde.",
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "lie, compte, et ce que la page en montre",
-        refus: &[OPERATION],
+        rend: "sa pastille, compte_dit (le compte lié, ou ce qui empêche de le lire), bouton",
         acte: Acte::Lit,
         phrase: 0,
         ecran: GESTE,
@@ -87,7 +85,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargePoser::CHARGE,
         exemple: r#"{"service":"urssaf"}"#,
         rend: "l'état du coffre, et ce qu'une tentative de connexion en dit : phrase, couleur",
-        refus: &[PREUVE, OPERATION],
         acte: Acte::Ecrit,
         phrase: 400,
         ecran: GESTE,
@@ -98,7 +95,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeService::CHARGE,
         exemple: r#"{"service":"urssaf"}"#,
         rend: "service, ok, message (la première ligne de l'erreur), conseil, pastille",
-        refus: &[Refus { classe: Classe::Refuse, corriger: "poser d'abord le mot de passe de ce service" }],
         acte: Acte::Lit,
         phrase: 0,
         ecran: GESTE,
@@ -109,7 +105,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &CHARGE_OUBLIER,
         exemple: r#"{"service":"urssaf"}"#,
         rend: ETAT,
-        refus: &[PREUVE, OPERATION],
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: GESTE,
@@ -120,7 +115,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeChanger::CHARGE,
         exemple: r#"{}"#,
         rend: ETAT,
-        refus: &[PREUVE, OPERATION],
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: GESTE,
@@ -131,7 +125,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: ETAT,
-        refus: &[Refus { classe: Classe::Refuse, corriger: "le mot de passe du logiciel ouvre déjà la compagnie : rien n'est oublié" }, OPERATION],
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: Ecran::SansEcran,
@@ -142,7 +135,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &SeulLeMotDePasse::CHARGE,
         exemple: r#"{}"#,
         rend: ETAT,
-        refus: &[PREUVE, OPERATION],
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: GESTE_AVANCE,
@@ -153,7 +145,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeAuxActes::CHARGE,
         exemple: r#"{"demander":true}"#,
         rend: ETAT,
-        refus: &[PREUVE, OPERATION],
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: GESTE,
@@ -163,8 +154,8 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Lier le compte Google de la sauvegarde : Google s'ouvre, la personne accepte.",
         charge: &SeulLeMotDePasse::CHARGE,
         exemple: r#"{}"#,
-        rend: "compte : l'adresse du compte Google lié ; ensuite : la sauvegarde qui suit, sa route (sauvegarde-maintenant) et sa charge, à appeler ensuite, absente quand l'index de la sauvegarde ne se lit pas ; la fenêtre de Google s'ouvre dans le navigateur, son adresse est dite sur la sortie d'erreur",
-        refus: &[PREUVE, Refus { classe: Classe::Refuse, corriger: "ce que la phrase dit (Google a refusé, aucune réponse en cinq minutes, l'application absente) ; rien n'est enregistré" }],
+        rend: "compte : l'adresse liée ; ensuite : la sauvegarde à appeler ; la fenêtre de Google s'ouvre dans le \
+            navigateur, son adresse est dite sur la sortie d'erreur",
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: GESTE,
@@ -175,7 +166,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &SeulLeMotDePasse::CHARGE,
         exemple: r#"{}"#,
         rend: "l'état du compte Google",
-        refus: &[PREUVE, OPERATION],
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: GESTE_AVANCE,
@@ -278,8 +268,8 @@ pub(crate) struct ServiceDit {
 /// L'ETAT DU COFFRE : ce qui est pose, pour quel usage, depuis quand ; jamais les valeurs.
 #[derive(Debug, Serialize)]
 pub(crate) struct EtatDuCoffre {
-    phrase: Phrase,
     pub(crate) services: Vec<ServiceDit>,
+    #[serde(skip)]
     mot_de_passe_pose: bool,
     pastille_mot_de_passe: Pastille,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -287,27 +277,32 @@ pub(crate) struct EtatDuCoffre {
 }
 
 impl EtatDuCoffre {
-    /// La phrase de l'etat : `fait` (le geste fait), puis chaque service et ce que l'ecran en dit.
-    fn dit(mut self, fait: &str) -> EtatDuCoffre {
+    /// L'etat que laisse un geste, et sa phrase : `fait` (le geste fait), puis chaque service et ce que l'ecran en dit.
+    fn apres(self, fait: &str) -> CoffreApresUnGeste {
         let services: Vec<String> = self.services.iter().map(|s| format!("{} : {}", s.libelle, s.pastille.mots)).collect();
-        self.phrase = socle::phrase!("{}{}.", fait, services.join(" ; "));
-        self
+        CoffreApresUnGeste { phrase: socle::phrase!("{}{}.", fait, services.join(" ; ")), etat: self }
     }
 }
 
-/// Ce que rend `google-etat` : le compte lie, s'il repond, ce qu'il a accorde ; jamais le jeton.
+/// CE QUE REND UN GESTE DU COFFRE : sa phrase, et l'etat qu'il laisse.
+#[derive(Debug, Serialize)]
+struct CoffreApresUnGeste {
+    phrase: Phrase,
+    #[serde(flatten)]
+    etat: EtatDuCoffre,
+}
+
+impl Dite for CoffreApresUnGeste {
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
+    }
+}
+
+/// Ce que rend `google-etat` : le compte lie, et s'il repond ; jamais le jeton.
 #[derive(Debug, Serialize)]
 struct EtatGoogle {
-    phrase: Phrase,
-    application: Option<String>,
-    permissions: Vec<String>,
-    accordees: Vec<String>,
-    autorise: bool,
-    compte: Option<String>,
-    verifie: bool,
     compte_dit: Option<String>,
     bouton: &'static str,
-    probleme: Option<String>,
     pastille: Pastille,
 }
 
@@ -339,17 +334,20 @@ struct GoogleLie {
 macro_rules! dites {
     ($($t:ty),*) => {
         $(impl Dite for $t {
-            fn phrase(&self) -> &Phrase {
-                &self.phrase
+            fn phrase(&self) -> Option<&Phrase> {
+                Some(&self.phrase)
             }
         })*
     };
 }
-dites!(EtatDuCoffre, EtatGoogle, Verifie, GoogleLie, CoffreDit);
+dites!(Verifie, GoogleLie);
+impl Dite for CoffreDit {}
+impl Dite for EtatGoogle {}
+impl Dite for EtatDuCoffre {}
 
 impl Dite for GoogleOublie {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 
@@ -362,9 +360,8 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     match porte.route {
         Route::CoffreEtat => {
             let SansCharge {} = charge.lire()?;
-            let etat: EtatDuCoffre = coffre_etat(ctx)?.dit("");
-            let ecran = ecran_du_coffre(ctx, &etat)?;
-            en_json(CoffreDit { phrase: etat.phrase, ecran })
+            let etat: EtatDuCoffre = coffre_etat(ctx)?;
+            en_json(CoffreDit { ecran: ecran_du_coffre(ctx, &etat)? })
         }
         Route::GoogleEtat => {
             let SansCharge {} = charge.lire()?;
@@ -386,22 +383,22 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
             en_json(Verifie { phrase, verdict })
         }
         Route::CoffreOublier => {
-            let etat: EtatDuCoffre = coffre_oublier(ctx, charge.lire()?, mdp)?.dit("Mot de passe retiré du coffre. ");
+            let etat: CoffreApresUnGeste = coffre_oublier(ctx, charge.lire()?, mdp)?.apres("Mot de passe retiré du coffre. ");
             en_json(etat)
         }
         Route::MotDePasseChanger => {
-            let etat: EtatDuCoffre = mot_de_passe_changer(ctx, charge.lire()?, mdp)?.dit("Mot de passe du logiciel posé. ");
+            let etat: CoffreApresUnGeste = mot_de_passe_changer(ctx, charge.lire()?, mdp)?.apres("Mot de passe du logiciel posé. ");
             en_json(etat)
         }
         Route::MotDePasseOublie => {
             let SansCharge {} = charge.lire()?;
-            let etat: EtatDuCoffre = mot_de_passe_oublie(ctx)?
-                .dit("Mots de passe enregistrés effacés : choisissez un nouveau mot de passe du logiciel, puis saisissez de nouveau ceux des organismes et le lien au Drive. ");
+            let etat: CoffreApresUnGeste = mot_de_passe_oublie(ctx)?
+                .apres("Mots de passe enregistrés effacés : choisissez un nouveau mot de passe du logiciel, puis saisissez de nouveau ceux des organismes et le lien au Drive. ");
             en_json(etat)
         }
         Route::MotDePasseRetirer => {
             let SeulLeMotDePasse {} = charge.lire()?;
-            let etat: EtatDuCoffre = mot_de_passe_retirer(ctx, mdp)?.dit("Mot de passe du logiciel retiré. ");
+            let etat: CoffreApresUnGeste = mot_de_passe_retirer(ctx, mdp)?.apres("Mot de passe du logiciel retiré. ");
             en_json(etat)
         }
         Route::MotDePasseAuxActes => {
@@ -460,14 +457,6 @@ impl Poste {
     pub fn coffre(&self, racine: &Path) -> Coffre {
         Coffre::sur(racine, &self.dossier_cle, self.maintenant)
     }
-}
-
-/// Le mot de passe ouvre-t-il le coffre de la compagnie `racine` ? Vide, il n'ouvre rien.
-pub fn mot_de_passe_ouvre(poste: &Poste, racine: &Path, motdepasse: &socle::secret::Secret) -> R<bool> {
-    if motdepasse.devoiler().is_empty() {
-        return Ok(false);
-    }
-    poste.coffre(racine).verifier_ouverture(motdepasse)
 }
 
 // ------------------------------------------------------------------ outils
@@ -727,7 +716,7 @@ fn serveurs_dits(s: &envois::courriel::Serveurs) -> String {
 /// compte qui depose les DPAE (`nom`, `prenom`), ecrits dans la fiche Employeur s'ils changent. Un seul geste, une seule
 /// preuve : tout se verifie avant d'ecrire. Rend l'etat du coffre, sans valeur. Rien a poser se refuse avant la porte du
 /// mot de passe du logiciel : il n'y a rien a autoriser.
-fn coffre_poser(ctx: &Contexte, c: ChargePoser, mdp: Option<&socle::secret::Secret>) -> R<EtatDuCoffre> {
+fn coffre_poser(ctx: &Contexte, c: ChargePoser, mdp: Option<&socle::secret::Secret>) -> R<CoffreApresUnGeste> {
     let service = c.service;
     let compte = if c.nom.is_some() || c.prenom.is_some() { compte_dpae_change(ctx, c.nom.as_deref(), c.prenom.as_deref())? } else { None };
     let boite = boite_du_geste(ctx, &c)?;
@@ -793,7 +782,7 @@ fn coffre_poser(ctx: &Contexte, c: ChargePoser, mdp: Option<&socle::secret::Secr
             Err(e) => (socle::phrase!("{} ; vérification impossible : {}", quoi, e.phrase), "rouge"),
         },
     };
-    Ok(EtatDuCoffre { phrase, couleur: Some(couleur), ..etat })
+    Ok(CoffreApresUnGeste { phrase, etat: EtatDuCoffre { couleur: Some(couleur), ..etat } })
 }
 
 /// `coffre-oublier` : retire un secret du coffre.
@@ -830,7 +819,7 @@ fn compte_dpae_change(ctx: &Contexte, nom: Option<&str>, prenom: Option<&str>) -
             Some(v) => dits.push((cle, v)),
             None => {
                 return Err(refus(format!(
-                    "Le {} du compte Urssaf manque. Il est celui du compte ouvert sur urssaf.fr pour la DPAE -- pas forcément celui de la personne qui signe. Rien n'a été modifié.",
+                    "Le {} du compte Urssaf manque. Il est celui du compte ouvert sur urssaf.fr pour la DPAE : pas forcément celui de la personne qui signe. Rien n'a été modifié.",
                     cle
                 )))
             }
@@ -896,7 +885,7 @@ fn mot_de_passe_retirer(ctx: &Contexte, mdp: Option<&socle::secret::Secret>) -> 
 /// LE MOT DE PASSE DU LOGICIEL AUX ACTES REELS : le demander (`demander`), ou non. Ne plus le demander, c'est laisser
 /// partir un depot, un envoi, une signature sans lui, qui que ce soit qui clique : cela se fait avec lui
 /// (`exiger_mot_de_passe`). Le redemander se fait sans. Ce qui est deja dit ne change rien.
-fn mot_de_passe_aux_actes(ctx: &Contexte, demander: bool, mdp: Option<&socle::secret::Secret>) -> R<EtatDuCoffre> {
+fn mot_de_passe_aux_actes(ctx: &Contexte, demander: bool, mdp: Option<&socle::secret::Secret>) -> R<CoffreApresUnGeste> {
     let c = coffre(ctx);
     // Seul un changement s'ecrit : enregistrer ce qui est deja ne demande rien, et la phrase dit l'etat.
     if c.actes_sans_mot_de_passe()? == demander {
@@ -905,13 +894,12 @@ fn mot_de_passe_aux_actes(ctx: &Contexte, demander: bool, mdp: Option<&socle::se
         }
         c.demander_aux_actes(demander, actuel(mdp).as_ref())?;
     }
-    let mut etat = coffre_etat(ctx)?;
-    etat.phrase = if demander {
+    let phrase = if demander {
         socle::phrase!("Le mot de passe du logiciel est demandé à chaque dépôt réel, envoi ou signature.")
     } else {
         socle::phrase!("Les dépôts réels, les envois et les signatures partent sans le mot de passe du logiciel.")
     };
-    Ok(etat)
+    Ok(CoffreApresUnGeste { phrase, etat: coffre_etat(ctx)? })
 }
 
 /// Le geste de ne plus demander le mot de passe aux actes reels, tel que la demande le dit.
@@ -1280,14 +1268,6 @@ fn sceller_le_jeton(racine: &Path, jeton: &envois::google_autorisation::JetonGoo
     Ok(jeton.compte.clone())
 }
 
-/// Une permission, par son dernier mot (`.../drive.file` : `drive.file`).
-fn courte(p: &str) -> String {
-    match p.rsplit_once('/') {
-        Some((_, fin)) => fin.to_string(),
-        None => p.to_string(),
-    }
-}
-
 /// Une copie de developpement n'ecrit jamais dans le Drive de la vraie compagnie. Le refus a sa classe,
 /// `CopieDeDeveloppement`.
 pub(crate) fn refus_de_copie(racine: &Path) -> Option<Echec> {
@@ -1309,53 +1289,38 @@ fn google_etat(ctx: &Contexte) -> R<EtatGoogle> {
         Err(e) if config(&ctx.racine).join(FICHIER_IDENTIFIANTS).exists() => return Err(e),
         a => a,
     };
-    let origine = match &application {
-        Ok((_, o)) => Some(o.clone()),
-        Err(Echec { .. }) => None,
-    };
-    let permissions: Vec<String> = PERMISSIONS.iter().map(|p| courte(p)).collect();
-    let etat = |compte: Option<String>, verifie: bool, probleme: Option<String>, accordees: Vec<String>| -> EtatGoogle {
+    let etat = |compte: Option<String>, verifie: bool, probleme: Option<String>| -> EtatGoogle {
         // Ce que la carte dit du compte lie, son bouton et sa pastille : aucun Drive lie, a faire (la sauvegarde attend) ;
-        // lie et l'autorisation tient, fait ; lie mais l'autorisation ne repond pas, une erreur.
+        // lie et l'autorisation tient, fait ; lie mais l'autorisation ne repond pas, une erreur ; le coffre ferme, comment
+        // l'ouvrir : on ne sait pas si un Drive est lie.
         let (compte_dit, pastille) = match (&compte, verifie, &probleme) {
-            (None, _, _) => (None, Pastille::de(socle::ecran::EtatDEcran::AFaire, "aucun Drive lié")),
+            (None, _, Some(p)) => (Some(p.clone()), Pastille::de(socle::ecran::EtatDEcran::AFaire, "coffre fermé")),
+            (None, _, None) => (None, Pastille::de(socle::ecran::EtatDEcran::AFaire, "aucun Drive lié")),
             (Some(c), true, _) => (Some(c.clone()), Pastille::de(socle::ecran::EtatDEcran::Fait, "lié")),
             (Some(c), false, Some(p)) => (Some(format!("{} : {}", c, p)), Pastille::de(socle::ecran::EtatDEcran::Refuse, "lié, mais")),
             (Some(c), false, None) => (Some(format!("{} : l'autorisation ne répond pas", c)), Pastille::de(socle::ecran::EtatDEcran::Refuse, "lié, mais")),
         };
         EtatGoogle {
-            phrase: match &compte_dit {
-                Some(c) => socle::phrase!("Google Drive : {} ({}).", pastille.mots, c),
-                None => socle::phrase!("Google Drive : {}.", pastille.mots),
-            },
-            application: origine.clone(),
-            permissions: permissions.clone(),
-            accordees,
-            autorise: compte.is_some(),
             bouton: if compte.is_some() { "Relier le Drive" } else { "Lier le Drive" },
-            compte,
-            verifie,
             compte_dit,
-            probleme,
             pastille,
         }
     };
     // Un jeton illisible, c'est « pas autorise ».
     let jeton = match Jeton::de(&ctx.racine) {
         Jeton::Lu(j) => j,
-        Jeton::Absent | Jeton::Illisible(_) => return Ok(etat(None, false, None, Vec::new())),
+        Jeton::Absent | Jeton::Illisible(_) => return Ok(etat(None, false, None)),
         // Le coffre ferme : sa phrase dit comment l'ouvrir.
-        Jeton::Ferme(e) => return Ok(etat(None, false, Some(e.phrase), Vec::new())),
+        Jeton::Ferme(e) => return Ok(etat(None, false, Some(e.phrase))),
     };
-    let accordees = if jeton.permissions.is_empty() { permissions.clone() } else { jeton.permissions.iter().map(|p| courte(p)).collect() };
     // Une copie de developpement ne rafraichit pas le jeton (`client_drive` la refuse aussi).
     if let Some(refus) = refus_de_copie(&ctx.racine) {
         return Err(refus);
     }
     let (application, _) = application?;
     match jeton_par_rafraichissement(&adresses_du_poste()?.jetons, &application, &jeton.rafraichissement, DELAI)? {
-        Ok(_) => Ok(etat(Some(jeton.compte), true, None, accordees)),
-        Err(probleme) => Ok(etat(Some(jeton.compte), false, Some(probleme.echec.phrase), accordees)),
+        Ok(_) => Ok(etat(Some(jeton.compte), true, None)),
+        Err(probleme) => Ok(etat(Some(jeton.compte), false, Some(probleme.echec.phrase))),
     }
 }
 
@@ -1449,7 +1414,6 @@ pub(crate) fn coffre_etat_de_la_fiche(racine: &Path, entreprise: &droit::fiche::
     }
     let mot_de_passe_pose = coffre.ouverture_exigee()?;
     Ok(EtatDuCoffre {
-        phrase: Phrase::fixe(""),
         services,
         mot_de_passe_pose,
         // La pastille du mot de passe du logiciel.
@@ -1481,28 +1445,13 @@ enum ServiceDuRang {
     },
 }
 
-/// Ce que montrent d'abord les cases du geste qui pose un mot de passe d'organisme : le compte Urssaf que la fiche
-/// Employeur dit (son prenom, son nom), l'adresse de la boite courriel posee. Ses serveurs, eux, se montrent sans etre
-/// ecrits (`GesteDeRoute::preremplissant`).
-#[derive(Debug, Clone, Default, Serialize)]
-struct CompteMontre {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    prenom: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    nom: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    compte: Option<String>,
-}
+/// L'ecran des mots de passe : un rang par chose, que designe son service (`ServiceDuRang`).
+type EcranDuCoffre = EcranRendu<ServiceDuRang, CaseDeFiche>;
+type GesteDuCoffre = GesteDeRoute<ServiceDuRang>;
 
-/// L'ecran des mots de passe : un rang par chose, que designe son service (`ServiceDuRang`), sans case ; les cases du
-/// geste qui pose un mot de passe d'organisme montrent d'abord son compte (`CompteMontre`) et n'offrent aucun choix.
-type EcranDuCoffre = EcranRendu<ServiceDuRang, CaseDeFiche, CompteMontre>;
-type GesteDuCoffre = GesteDeRoute<ServiceDuRang, CompteMontre, SansCharge>;
-
-/// Ce que rend `coffre-etat` : la phrase de l'etat du coffre, et l'ecran des mots de passe.
+/// Ce que rend `coffre-etat` : l'ecran des mots de passe.
 #[derive(Debug, Serialize)]
 struct CoffreDit {
-    phrase: Phrase,
     #[serde(flatten)]
     ecran: EcranDuCoffre,
 }
@@ -1528,16 +1477,10 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
     let pose = e.mot_de_passe_pose;
     // La demande du mot de passe du logiciel avant un geste qui l'exige, quand il est pose.
     let exigee = |geste: &str| -> R<Option<compagnie::demande::DemandeDuMotDePasse>> { if pose { Ok(Some(demande(&ctx.racine, geste)?)) } else { Ok(None) } };
-    let geste = |route: Route, service: Option<&'static str>, libelle: Affiche, cases: Vec<&'static str>| -> GesteDuCoffre {
-        GesteDeRoute::avec_cases(route, ServiceDuRang::Service { service }, libelle, cases, CompteMontre::default(), SansCharge {})
+    let geste = |route: Route, service: Option<&'static str>, libelle: Affiche, cases: Vec<crate::imprevus::CaseDuGeste>| -> GesteDuCoffre {
+        GesteDeRoute::de(route, ServiceDuRang::Service { service }, libelle).saisissant(cases)
     };
-    let encart = if fictive {
-        Some(super::Encart::de(socle::ecran::EtatDEcran::Information, "Rien ne se pose ici", "Les dépôts de DPAE et de DSN, leurs retours, les courriels et les signatures sont simulés : aucun mot de passe n'est demandé, et rien ne quitte le poste. Dans une compagnie réelle, c'est ici que se posent les accès à net-entreprises, à l'Urssaf et à la boîte courriel."))
-    } else {
-        None
-    };
-    let mut encarts = vec![super::Encart::de(socle::ecran::EtatDEcran::Information, "", "Les mots de passe dont le logiciel a besoin pour déposer, relever et envoyer. Un mot de passe posé ne se relit plus : l'écran dit seulement s'il est posé.")];
-    encarts.extend(encart);
+    let aide = fictive.then_some("Rien ne se pose ici : dans une compagnie fictive, tout est simulé et rien ne quitte le poste.".into());
     let mut rangs = Vec::new();
 
     // LE MOT DE PASSE DU LOGICIEL : le poser, le changer (l'actuel se tape dans la boite, au-dessus du nouveau : il est ce
@@ -1553,20 +1496,22 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
     let mut gestes = Vec::new();
     if !fictive {
         let nouveau = "Le nouveau : six caractères au moins.";
-        let (neuf, confirmation) = (cle!(ChargeChanger, nouveau), cle!(ChargeChanger, confirmation));
-        let cases = if pose { vec![crate::enveloppe::MOT_DE_PASSE, neuf, confirmation] } else { vec![neuf, confirmation] };
-        gestes.push(geste(Route::MotDePasseChanger, None, if pose { CHANGER } else { POSER }, cases).disant_de(neuf, nouveau.to_string()));
+        let mut cases = vec![case!(ChargeChanger, nouveau).aidant(nouveau), case!(ChargeChanger, confirmation)];
+        if pose {
+            cases.insert(0, case!(ChargeChanger, motdepasse));
+        }
+        gestes.push(geste(Route::MotDePasseChanger, None, if pose { CHANGER } else { POSER }, cases));
         if pose {
             let retirer = "Retirer le mot de passe du logiciel ? La fenêtre s'ouvrira sans rien demander et le coffre ne sera plus protégé.";
-            gestes.push(geste(Route::MotDePasseRetirer, None, RETIRER, vec![crate::enveloppe::MOT_DE_PASSE]).disant(vec![retirer.to_string()]));
+            gestes.push(geste(Route::MotDePasseRetirer, None, RETIRER, vec![crate::fiches::CaseDeLaFiche::du_champ(SeulLeMotDePasse::CHARGE.champ(crate::enveloppe::MOT_DE_PASSE))]).disant(vec![retirer.to_string()]));
         }
         // LA CASE DES ACTES REELS : cochee, un clic la decoche, apres l'avertissement et le mot de passe ; decochee, un
         // clic la recoche, sans rien demander.
         if pose {
             let case = if sans_aux_actes {
-                GesteDeRoute::avec_cases(Route::MotDePasseAuxActes, ServiceDuRang::AuxActes { demander: true }, AUX_ACTES, Vec::new(), CompteMontre::default(), SansCharge {})
+                GesteDeRoute::de(Route::MotDePasseAuxActes, ServiceDuRang::AuxActes { demander: true }, AUX_ACTES)
             } else {
-                GesteDeRoute::avec_cases(Route::MotDePasseAuxActes, ServiceDuRang::AuxActes { demander: false }, AUX_ACTES, vec![crate::enveloppe::MOT_DE_PASSE], CompteMontre::default(), SansCharge {})
+                GesteDeRoute::de(Route::MotDePasseAuxActes, ServiceDuRang::AuxActes { demander: false }, AUX_ACTES).saisissant(vec![crate::fiches::CaseDeLaFiche::du_champ(ChargeAuxActes::CHARGE.champ(crate::enveloppe::MOT_DE_PASSE))])
                     .disant(vec![
                         "Ne plus demander le mot de passe aux actes réels ?".to_string(),
                         "Un dépôt réel de DSN ou de DPAE, un envoi, une signature partiront sans mot de passe, que ce soit vous ou un agent qui clique.".to_string(),
@@ -1577,14 +1522,14 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
             gestes.push(case.en_coche(!sans_aux_actes));
         }
     }
-    rangs.push(RangDeLEcran { bloc: None, titre: "Le mot de passe du logiciel".to_string(), dit: vec![dit], pastille: (!fictive).then(|| e.pastille_mot_de_passe.clone()), etat: None, montre: None, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None });
+    rangs.push(RangDeLEcran { pastille: (!fictive).then(|| e.pastille_mot_de_passe.clone()), gestes, ..RangDeLEcran::dit("Le mot de passe du logiciel".to_string(), vec![dit]) });
 
     // CHAQUE SERVICE DU COFFRE : a quoi il sert, le compte qu'il ouvre, l'adresse posee ; le verifier (une tentative, une
     // seule), le poser ou le changer (pour l'Urssaf avec le compte des DPAE, pour la boite avec son adresse), l'oublier.
     for s in &e.services {
         // Ce qu'il sert a faire, puis le compte qu'il ouvre : sans lui, un mot de passe juste sur un identifiant faux
         // echoue pareil. Ce qui manque au compte se dit, et ou le donner.
-        let mut dit = vec![s.sert_a.to_string()];
+        let mut dit = vec![socle::texte::majuscule(s.sert_a)];
         if !fictive {
             let id = &s.identifiant;
             let compte = match (&id.texte, &id.manque_dit, &id.incomplet_dit, id.ou) {
@@ -1624,37 +1569,41 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
             } else {
                 (None, None)
             };
-            let (cases, note) = if id.ici {
-                (vec![cle!(ChargePoser, valeur), cle!(ChargePoser, nom), cle!(ChargePoser, prenom)], Some("Le compte ouvert sur urssaf.fr pour la DPAE (service « DPAE Service plus ») : ce n'est pas celui de net-entreprises. Les accents sont retirés, la DPAE les refuse.".to_string()))
+            // Le mot de passe d'abord ; pour l'Urssaf, le compte des DPAE ; pour la boite, son adresse et ses serveurs.
+            let valeur = case!(ChargePoser, valeur);
+            let cases = if id.ici {
+                let note = "Celui du compte ouvert sur urssaf.fr pour la DPAE (service « DPAE Service plus »), pas celui de net-entreprises.";
+                vec![valeur.aidant(note), case!(ChargePoser, nom).valant(&id.nom), case!(ChargePoser, prenom).valant(&id.prenom)]
             } else if s.avec_compte {
                 // Ce que la page d'aide de la messagerie dit du mot de passe ; rien si elle n'en dit rien ; pour une
                 // messagerie dont aucune page n'est deposee, ce que la plupart demandent.
                 let note = match &messagerie {
                     Some(m) => m.mot_de_passe.as_ref().map(|p| p.dit.clone()),
-                    None => Some("Beaucoup de messageries demandent un mot de passe d'application, créé dans le compte de la messagerie : c'est celui-là, pas celui du compte.".to_string()),
+                    None => Some("Souvent un mot de passe d'application, créé dans le compte de la messagerie, et non celui du compte.".to_string()),
                 };
-                (vec![cle!(ChargePoser, valeur), cle!(ChargePoser, compte), cle!(ChargePoser, imap), cle!(ChargePoser, port_imap), cle!(ChargePoser, smtp), cle!(ChargePoser, port_smtp)], note)
+                let (imap, port_imap, smtp, port_smtp) = match serveurs {
+                    Some(envois::courriel::Serveurs { imap, port_imap, smtp, port_smtp }) => (socle::ecriture::ValeurDeCase::de(&imap), socle::ecriture::ValeurDeCase::de(&port_imap), socle::ecriture::ValeurDeCase::de(&smtp), socle::ecriture::ValeurDeCase::de(&port_smtp)),
+                    None => (None, None, None, None),
+                };
+                vec![
+                    match note {
+                        Some(n) => valeur.aidant(n),
+                        None => valeur,
+                    },
+                    case!(ChargePoser, compte).valant(&s.compte),
+                    match dit_des_serveurs {
+                        Some(d) => case!(ChargePoser, imap).aidant(d),
+                        None => case!(ChargePoser, imap),
+                    }
+                    .proposant(imap),
+                    case!(ChargePoser, port_imap).proposant(port_imap),
+                    case!(ChargePoser, smtp).proposant(smtp),
+                    case!(ChargePoser, port_smtp).proposant(port_smtp),
+                ]
             } else {
-                (vec![cle!(ChargePoser, valeur)], None)
+                vec![valeur]
             };
-            let montre = CompteMontre { prenom: id.prenom.clone(), nom: id.nom.clone(), compte: if s.avec_compte { s.compte.clone() } else { None } };
-            let poser = GesteDeRoute::avec_cases(Route::CoffrePoser, ServiceDuRang::Service { service: Some(s.service) }, if s.pose { CHANGER } else { POSER }, cases, montre, SansCharge {});
-            let poser = match serveurs {
-                Some(envois::courriel::Serveurs { imap, port_imap, smtp, port_smtp }) => poser
-                    .preremplissant(cle!(ChargePoser, imap), imap)
-                    .preremplissant(cle!(ChargePoser, port_imap), port_imap.to_string())
-                    .preremplissant(cle!(ChargePoser, smtp), smtp)
-                    .preremplissant(cle!(ChargePoser, port_smtp), port_smtp.to_string()),
-                None => poser,
-            };
-            let poser = match note {
-                Some(n) => poser.disant_de(cle!(ChargePoser, valeur), n),
-                None => poser,
-            };
-            let poser = match dit_des_serveurs {
-                Some(d) => poser.disant_de(cle!(ChargePoser, imap), d),
-                None => poser,
-            };
+            let poser = geste(Route::CoffrePoser, Some(s.service), if s.pose { CHANGER } else { POSER }, cases);
             // Une boite que les variables du poste donnent ne se pose pas ici (`boite_du_geste`) : la case le dit.
             if s.avec_compte && compagnie::boite::par_l_environnement(&ctx.racine)? {
                 dit.push("Elle vient des variables COURRIEL_COMPTE et COURRIEL_MOTDEPASSE de ce poste : les retirer pour la poser ici.".to_string());
@@ -1666,7 +1615,7 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
                 gestes.push(geste(Route::CoffreOublier, Some(s.service), OUBLIER, Vec::new()).disant(vec![oublier]).exigeant(exigee(&geste_oublier(s.libelle))?));
             }
         }
-        rangs.push(RangDeLEcran { bloc: None, titre: s.libelle.to_string(), dit, pastille: (!fictive).then(|| s.pastille.clone()), etat, montre: None, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None });
+        rangs.push(RangDeLEcran { pastille: (!fictive).then(|| s.pastille.clone()), gestes, ..RangDeLEcran::dit(s.libelle.to_string(), etat.into_iter().chain(dit).collect()) });
     }
 
     // LE COMPTE GOOGLE, dit sans reseau : le lier (le moteur ouvre Google dans le navigateur et attend qu'on y accepte),
@@ -1698,7 +1647,7 @@ fn ecran_du_coffre(ctx: &Contexte, e: &EtatDuCoffre) -> R<EcranDuCoffre> {
             gestes.push(geste(Route::GoogleOublier, None, OUBLIER, Vec::new()).disant(vec![oublier.to_string()]).exigeant(exigee(GESTE_GOOGLE_OUBLIER)?));
         }
     }
-    rangs.push(RangDeLEcran { bloc: None, titre: "Compte Google".to_string(), dit, pastille: Some(pastille), etat: lie, montre: None, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None });
+    rangs.push(RangDeLEcran { pastille: Some(pastille), gestes, ..RangDeLEcran::dit("Compte Google".to_string(), lie.into_iter().chain(dit).collect()) });
 
-    Ok(EcranRendu { encarts, rangs, ..EcranRendu::vide() })
+    Ok(EcranRendu { aide, rangs, ..EcranRendu::vide() })
 }

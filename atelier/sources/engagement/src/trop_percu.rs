@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use droit::catalogue::TROP_PERCU;
 use droit::contexte::{Contexte, IdSalarie};
 use socle::date::Jour;
-use socle::echec::{erreur, Classe, R};
+use socle::echec::{Classe, R};
 use socle::grandeurs::Montant;
 use socle::mois::Mois;
 
@@ -51,22 +51,34 @@ pub fn pourquoi_rien(p: &Paie) -> R<String> {
     Ok(format!("Rien ne peut être retenu sur cette paie : elle ne dépasse pas les {} que la loi laisse toujours à la personne, qui peut rembourser par virement.", socle::texte::euros(laisse)))
 }
 
-/// UNE PAIE NE RETIENT D'UN TROP-PERCU QUE CE QUE LA LOI PERMET : au-dela, elle se refuse en disant la limite. La carte et
-/// la validation la jugent toutes deux ici, leur prelevement connu.
-pub(crate) fn juger(ctx: &Contexte, p: &Paie, pas: Option<&droit::pas::Versement>) -> R<()> {
+/// CE QU'UNE PAIE RETIENT D'UN TROP-PERCU AU-DELA DE CE QUE LA LOI PERMET : la paie le retient comme la carte le dit, et dit
+/// la limite et son texte. La carte et la validation la jugent toutes deux ici, leur prelevement connu.
+pub(crate) fn au_dela(ctx: &Contexte, p: &Paie, pas: Option<&droit::pas::Versement>) -> R<Option<crate::Avis>> {
     let retenu = retenu_par(ctx, p)?;
     if retenu <= Montant::ZERO {
-        return Ok(());
+        return Ok(None);
     }
     let au_plus = plafond(p, pas, 0)?;
     if retenu <= au_plus {
-        return Ok(());
+        return Ok(None);
     }
-    // Le refus d'une case a corriger (`Classe::Manque`) : il reste sur cette paie, un calcul qui en refait d'autres continue.
-    Err(erreur(Classe::Manque, match au_plus.est_nul() {
-        true => format!("{} : retirez la ligne « Trop-perçu retenu ». {}", p.engagement.qui(), pourquoi_rien(p)?),
-        false => format!("{} : au plus {} peuvent être retenus d'un trop-perçu sur cette paie. Baissez le montant de la ligne.", p.engagement.qui(), socle::texte::euros(au_plus)),
-    }))
+    Ok(Some(crate::Avis::de(
+        match au_plus.est_nul() {
+            true => format!(
+                "{} : cette paie retient {} de trop-perçu, et la loi n'en permet aucun : elle ne dépasse pas les {} toujours laissés à la personne (code du travail, art. L3251-3 et L3252-3).",
+                p.engagement.qui(),
+                socle::texte::euros(retenu),
+                socle::texte::euros(droit::trop_percu::toujours_laisse(p.engagement.date_du_versement()?)?)
+            ),
+            false => format!(
+                "{} : cette paie retient {} de trop-perçu, et la loi en permet {} au plus (code du travail, art. L3251-3 et L3252-2).",
+                p.engagement.qui(),
+                socle::texte::euros(retenu),
+                socle::texte::euros(au_plus)
+            ),
+        },
+        false,
+    )))
 }
 
 /// UN REMBOURSEMENT DU SALARIE, PAR VIREMENT : ce qu'il a rendu d'un trop-percu, quand, et qui l'a note.
@@ -362,7 +374,7 @@ fn trop_de(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, stock: &Stock, de
         false => match crate::paies::chapitre(&ctx.racine, o, d.mois)? {
             Some(c) => match c.ecrite() {
                 Some(p) => Some(net_paye_ecrit(p)),
-                None => return Err(socle::refus!("sa paie de {} est à refaire.", d.mois.libelle(socle::mois::Graphie::Accentuee))),
+                None => return Err(socle::refus!("sa paie {} est à refaire.", socle::texte::de(&d.mois.libelle(socle::mois::Graphie::Accentuee)))),
             },
             None => None,
         },
@@ -440,7 +452,7 @@ struct Dus {
 fn dus(
     ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, stock: &Stock, notes: &NotesDesTropPercus, departs: &Departs, porteurs: &PorteursDesCorrections, seul: Option<&IdSalarie>, avant: Option<Mois>,
 ) -> R<Dus> {
-    let mut non_lus: Vec<String> = porteurs.inconnus().map(|(m, p)| format!("Les corrections de {} ne se lisent pas : {}", m.libelle(socle::mois::Graphie::Accentuee), p)).collect();
+    let mut non_lus: Vec<String> = porteurs.inconnus().map(|(m, p)| format!("Les corrections {} ne se lisent pas : {}", socle::texte::de(&m.libelle(socle::mois::Graphie::Accentuee)), p)).collect();
     let mut par_mois: BTreeMap<IdSalarie, BTreeMap<Mois, Montant>> = BTreeMap::new();
     for porteur in porteurs.mois_qui_portent(departs).into_iter().filter(|p| avant.is_none_or(|m| *p < m)) {
         let mut de_cote = Vec::new();
@@ -552,7 +564,7 @@ fn retenu_sur_ses_paies(
             }
             match c.ecrite() {
                 Some(p) => total += retenu(regles, &p.paie.remuneration),
-                None => non_lus.push(format!("{} : sa paie de {} est à refaire.", ctx.nomme(salarie), mois.libelle(socle::mois::Graphie::Accentuee))),
+                None => non_lus.push(format!("{} : sa paie {} est à refaire.", ctx.nomme(salarie), socle::texte::de(&mois.libelle(socle::mois::Graphie::Accentuee)))),
             }
         }
     }

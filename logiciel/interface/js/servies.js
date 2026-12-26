@@ -148,7 +148,7 @@ async function ecranDeLaPlace(place, charge) {
 }
 
 /** OUVRIR LE RANG QUI MÈNE À CETTE LECTURE, et ceux qui sont au-dessus de lui (une année, son mois, sa partie) : un rang y
- *  mène quand ce que dit sa charge, la lecture le dit aussi (le mois dit son année). Le dernier ouvert, s'il se déplie sur
+ *  mène quand ce que dit sa charge, la lecture le dit aussi (le mois dit son année), ou quand la réponse le nomme (`sous`). Le dernier ouvert, s'il se déplie sur
  *  la même route pour moins que ce qu'elle demande (une période choisie, une recherche), dit la réponse. Aucun rang n'y
  *  mène : l'écran de la place dit la réponse, si c'est lui que la route rend ; sinon, elle s'ouvre en boîte. */
 async function deplierJusquA(x) {
@@ -157,12 +157,19 @@ async function deplierJusquA(x) {
   const elle = lectureDuRang({ route: x.route });
   if (x.fiche.affichage === "rendu" && voulue === elle) return;
   const dit = (cle, v) => JSON.stringify(x.charge[cle] ?? (cle === "annee" && x.charge.mois ? Number(x.charge.mois.slice(0, 4)) : null)) === JSON.stringify(v);
+  const lue = (d) => [d.dataset.lecture.split(" ", 1)[0], JSON.parse(d.dataset.lecture.slice(d.dataset.lecture.indexOf(" ")))];
+  const leNomme = (d) => {
+    const [route, charge] = lue(d);
+    return !!x.r.sous && route === x.route && Object.entries(x.r.sous).every(([k, v]) => charge[k] === v);
+  };
   const mene = (d) => {
-    const [route, charge] = [d.dataset.lecture.split(" ", 1)[0], Object.entries(JSON.parse(d.dataset.lecture.slice(d.dataset.lecture.indexOf(" "))))];
+    if (leNomme(d)) return true;
+    const [route, charge] = [lue(d)[0], Object.entries(lue(d)[1])];
     return (charge.length > 0 || route === x.route) && charge.every(([k, v]) => dit(k, v));
   };
   const suivants = (ou) => [...ou.querySelectorAll("details.rang-deplie")].filter(mene);
-  // L'écran de la place se pose quand sa route a répondu.
+  // L'écran de la place se pose quand sa route a répondu : celui d'avant, resté sous les yeux, va s'effacer.
+  await cible.pose;
   await attendre(() => cible.querySelector(".rang, .case, .encart, table, p:not(.discret)"), 5000);
   let dernier = null;
   for (let ou = cible; ou; ou = dernier.querySelector(":scope > .rang-dedans")) {

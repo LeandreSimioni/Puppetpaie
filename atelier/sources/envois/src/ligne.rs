@@ -300,8 +300,8 @@ impl Ligne {
 
 // ------------------------------------------------------------------ la DSN et la DPAE
 
-/// CE QUI A OUVERT UN DEPOT REEL (`routes::gestes::depot_acte::exiger_repetition`) : le test conforme de ce contenu
-/// (son heure, son flux, son compte rendu), ou le motif ecrit d'un reel parti sans test.
+/// CE QUI A OUVERT UN DEPOT REEL (`routes::gestes::depot_acte::ouverture_du_reel`) : le test conforme de ce contenu
+/// (son heure, son flux, son compte rendu), ou le motif, facultatif, d'un reel parti sans test.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Ouverture {
@@ -585,7 +585,7 @@ pub struct Durees {
     pub envoi: std::time::Duration,
 }
 
-/// Un salarie que des documents ont servi : ses pieces, et si c'etait un renvoi.
+/// Un salarie que des documents ont servi : ses pieces, celles qu'on a laissees de cote (`laisses`), et si c'etait un renvoi.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Servi {
@@ -597,6 +597,10 @@ pub struct Servi {
     #[serde(default, skip_serializing, deserialize_with = "socle::forme::non_lue")]
     pub resume: socle::forme::NonLue,
     pub renvoi: bool,
+    /// Ce qui lui restait du et que l'envoi n'a pas emporte, parce qu'on n'a coche que d'autres papiers : cela reste a
+    /// envoyer. Vide, il ne s'ecrit pas : l'envoi a tout emporte.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub laisses: Vec<NomDeFichier>,
 }
 
 /// LE DETAIL D'UN ENVOI DE DOCUMENTS : les salaries servis, imprimes (`remise`) ou partis par courriel (de
@@ -866,12 +870,15 @@ pub struct DetailCasc {
     pub echec_a: Option<Courriel>,
 }
 
-/// Le dossier qu'un salarie a recu : sa piece.
+/// CE QU'UN SALARIE A RECU : la piece de son dossier ; ou, avec le `mois` ou il est range, un papier de son contrat renvoye
+/// en copie, tel qu'il etait parti.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DossierServi {
     pub cle: IdSalarie,
     pub piece: Option<NomDeFichier>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mois: Option<Mois>,
 }
 
 /// LE DETAIL DE L'ENVOI DU DOSSIER AUX SALARIES : la periode, ce qu'il porte, qui l'a recu.
@@ -886,6 +893,13 @@ pub struct DetailDossier {
     pub partis: Option<Vec<Courriel>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub echec_a: Option<Courriel>,
+}
+
+impl DetailDossier {
+    /// Des papiers de contrat renvoyes en copie, et non des dossiers : chacun dit le mois ou il est range.
+    pub fn des_papiers_en_copie(&self) -> bool {
+        !self.salaries.is_empty() && self.salaries.iter().all(|s| s.mois.is_some())
+    }
 }
 
 /// LE DETAIL D'UNE DEMANDE DE FICHE : son code, a qui, et l'identifiant du message parti.

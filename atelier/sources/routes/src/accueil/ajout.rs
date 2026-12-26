@@ -12,8 +12,8 @@ use socle::echec::{Classe, R};
 use socle::ecran::EtatDEcran;
 
 use super::{ajouter_venant, ChargeDeLAccueil};
-use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Route, FORME, MANQUE, OPERATION};
-use crate::declaration::{charge, dit};
+use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Route};
+use crate::declaration::{case, charge, dit};
 use crate::ecran::{ApresLeGeste, EcranRendu, LectureDessous};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Rendu};
 use crate::imprevus::GesteDeRoute;
@@ -26,8 +26,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire d'où vient la compagnie qu'on ajoute : son nom, ou son Drive.",
         charge: &ChargeAAjouter::CHARGE,
         exemple: r#"{"provenance":"neuve"}"#,
-        rend: "apres (poser_l_ecran), phrase, et l'écran : la liste « D'où vient-elle ? » ; neuve ou d'un logiciel précédent, la case du nom et le geste compagnie-ajouter ; de son Drive, dessous : l'écran que rend drive-compagnies",
-        refus: &[FORME, OPERATION],
+        rend: "page_ensuite (poser_l_ecran), l'écran : la liste « D'où vient-elle ? » ; neuve ou d'un logiciel précédent, la case du nom et le geste compagnie-ajouter ; de son Drive, dessous : l'écran que rend drive-compagnies",
         acte: Acte::Lit,
         phrase: 80,
         ecran: Ecran::Rendu(Place::AccueilAjouter),
@@ -37,8 +36,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Ajouter une compagnie : neuve, ou venant d'un logiciel précédent.",
         charge: &ChargeAjouter::CHARGE,
         exemple: r#"{"nom":"Les Tréteaux d'essai","venue":"neuve"}"#,
-        rend: "apres (ouvrir), ouvrir (la compagnie, que la fenêtre ouvre), nom, chemin (le --racine de ses routes), phrase ; dans la démo en ligne : une compagnie fictive ajoutée",
-        refus: &[MANQUE, OPERATION],
+        rend: "page_ensuite (ouvrir), ouvrir (la compagnie, que la fenêtre ouvre), nom, chemin (le --racine de ses routes), phrase ; dans la démo en ligne : une compagnie fictive ajoutée",
         acte: Acte::Ecrit,
         phrase: 120,
         ecran: Ecran::Geste(Place::AccueilAjouter),
@@ -61,7 +59,7 @@ charge! {
 #[serde(deny_unknown_fields)]
 pub struct CompagnieQuiSOuvre {
     pub(crate) phrase: Phrase,
-    pub(crate) apres: ApresLeGeste,
+    pub(crate) page_ensuite: ApresLeGeste,
     pub(crate) ouvrir: IdDeCompagnie,
     pub(crate) nom: String,
     #[serde(serialize_with = "socle::fichiers::ecrire_chemin")]
@@ -69,8 +67,8 @@ pub struct CompagnieQuiSOuvre {
 }
 
 impl Dite for CompagnieQuiSOuvre {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 
@@ -89,7 +87,7 @@ pub(crate) fn route(inst: &Path, nom: Route, charge: &Charge) -> R<Rendu> {
             } else {
                 socle::phrase!("{} est ajoutée, en compagnie fictive : rien n'en part.", c.nom)
             };
-            en_json(CompagnieQuiSOuvre { phrase, apres: ApresLeGeste::Ouvrir, ouvrir: c.id, nom: c.nom, chemin: c.racine })
+            en_json(CompagnieQuiSOuvre { phrase, page_ensuite: ApresLeGeste::Ouvrir, ouvrir: c.id, nom: c.nom, chemin: c.racine })
         }
         autre => Err(crate::enveloppe::route_inconnue(autre.nom())),
     }
@@ -101,7 +99,7 @@ pub(crate) fn route(inst: &Path, nom: Route, charge: &Charge) -> R<Rendu> {
 /// D'où vient une compagnie qu'on ajoute : neuve, d'un logiciel précédent, de son Drive), la liste de l'écran du « + »
 /// de l'accueil, et la charge qui la porte ; l'écran du « + » (`compagnie-a-ajouter`) et ce que ses gestes peuvent
 /// offrir ; la compagnie qui s'ouvre après un geste de l'accueil (ajoutée, ou reprise de son Drive), que la fenêtre
-/// ouvre ; `ProvenanceChoisie` ; `AAjouter` ; `ChoixDeLaProvenance` ; `CompagnieQuiSOuvre`.
+/// ouvre ; `ProvenanceChoisie` ; `AAjouter` ; `CompagnieQuiSOuvre`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Provenance {
@@ -137,13 +135,13 @@ impl Provenance {
     }
 }
 
-/// Ce que chaque provenance veut dire, dans le « i » de la liste.
+/// Ce que chaque provenance veut dire, dans l'aide de la liste.
 /// Dans la demo en ligne, ou l'import est ferme (`compagnie::demo::import_ferme`), ni le choix d'un logiciel precedent
 /// ni sa phrase.
 const PROVENANCES_DITES: [(Provenance, &str); 3] = [
-    (Provenance::Neuve, "Une compagnie neuve : elle commence ses paies ici ; vous la configurez, puis vous engagez vos salariés."),
-    (Provenance::LogicielPrecedent, "D'un logiciel précédent : vous faisiez vos paies ailleurs ; vous mettez dans un dossier ce que votre ancien logiciel vous a laissé (bulletins, déclarations), et PuppetPaie se paramètre avec."),
-    (Provenance::Drive, "De mon Drive : PuppetPaie l'a sauvegardée dans votre Drive ; elle revient sur ce poste, telle qu'elle y est."),
+    (Provenance::Neuve, "Neuve : ses paies commencent ici."),
+    (Provenance::LogicielPrecedent, "D'un logiciel précédent : PuppetPaie lit ses bulletins et ses déclarations."),
+    (Provenance::Drive, "De mon Drive : elle revient telle qu'elle y est sauvegardée."),
 ];
 
 charge! {
@@ -161,26 +159,15 @@ pub(crate) struct ProvenanceChoisie {
     provenance: Option<Provenance>,
 }
 
-/// Ce que la liste « D'où vient-elle ? » offre.
-#[derive(Debug, Clone, Serialize)]
-struct ChoixDeLaProvenance {
-    provenance: Vec<crate::ouverture::Choix>,
-}
-
 /// Ce que rend `compagnie-a-ajouter` : l'ecran « Ajouter une compagnie », qui se pose.
 #[derive(Debug, Serialize)]
 struct AAjouter {
-    phrase: Phrase,
-    apres: ApresLeGeste,
+    page_ensuite: ApresLeGeste,
     #[serde(flatten)]
-    ecran: EcranRendu<ChargeDeLAccueil, &'static str, ProvenanceChoisie, ChoixDeLaProvenance>,
+    ecran: EcranRendu<ChargeDeLAccueil, &'static str>,
 }
 
-impl Dite for AAjouter {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
-    }
-}
+impl Dite for AAjouter {}
 
 const D_OU_VIENT_ELLE: Affiche = Affiche::new("D'où vient-elle ?");
 const CREER_ET_OUVRIR: Affiche = Affiche::new("Créer et ouvrir");
@@ -195,9 +182,8 @@ fn a_ajouter(inst: &Path, provenance: Option<Provenance>) -> R<AAjouter> {
     let offertes: Vec<Provenance> = Provenance::TOUTES.iter().copied().filter(|p| !(*p == Provenance::LogicielPrecedent && en_ligne)).collect();
     let choix = offertes.iter().map(|p| Ok(crate::ouverture::Choix::de(p.code()?, p.libelle()?))).collect::<R<Vec<_>>>()?;
     let dites = PROVENANCES_DITES.iter().filter(|(p, _)| offertes.contains(p)).map(|(_, dit)| *dit).collect::<Vec<_>>().join(" ");
-    let liste = GesteDeRoute::avec_cases(Route::CompagnieAAjouter, ChargeDeLAccueil::Provenance(ProvenanceChoisie::default()), D_OU_VIENT_ELLE, Vec::new(), ProvenanceChoisie { provenance }, ChoixDeLaProvenance { provenance: choix })
-        .en_liste("provenance")
-        .disant_de("provenance", dites);
+    let liste = GesteDeRoute::de(Route::CompagnieAAjouter, ChargeDeLAccueil::Provenance(ProvenanceChoisie::default()), D_OU_VIENT_ELLE)
+        .en_liste(case!(ChargeAAjouter, provenance).valant(&provenance).offrant(choix).aidant(dites));
     let mut encarts = Vec::new();
     if compagnie::demo::le_plus_ajoute_une_fictive(inst)? {
         encarts.push(Encart::de(EtatDEcran::Information, "Logiciel en démo", "Vos vraies données s'y regardent ; rien ne part vers les organismes."));
@@ -209,12 +195,7 @@ fn a_ajouter(inst: &Path, provenance: Option<Provenance>) -> R<AAjouter> {
             ecran.cases = vec![crate::fiches::CaseDeLaFiche::de_son_libelle("nom", "Nom de la compagnie".to_string(), crate::catalogue::Forme::Texte, None)];
             ecran.enregistrer = Some(crate::ecran::EnregistrerLEcran::a_plat(Route::CompagnieAjouter, ChargeDeLAccueil::Venue { venue }, CREER_ET_OUVRIR));
         }
-        Some((_, None)) => ecran.dessous = vec![LectureDessous { route: Route::DriveCompagnies, charge: ChargeDeLAccueil::Rien(crate::SansCharge {}), en_tete: false }],
+        Some((_, None)) => ecran.dessous = vec![LectureDessous { route: Route::DriveCompagnies, charge: ChargeDeLAccueil::Rien(crate::SansCharge {}), a_faire: false }],
     }
-    let phrase = match provenance {
-        None => socle::phrase!("D'où vient la compagnie ?"),
-        Some(Provenance::Drive) => socle::phrase!("Reprendre une compagnie de votre Drive."),
-        Some(_) => socle::phrase!("Son nom, puis « Créer et ouvrir »."),
-    };
-    Ok(AAjouter { phrase, apres: ApresLeGeste::PoserLEcran, ecran })
+    Ok(AAjouter { page_ensuite: ApresLeGeste::PoserLEcran, ecran })
 }

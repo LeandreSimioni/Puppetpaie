@@ -14,7 +14,6 @@
 //! modele peut citer (`champs_des_modeles`), que l'ecran montre a qui ecrit le sien.
 
 use droit::fiche::Lue as _;
-use serde::Serialize;
 
 use crate::marqueurs::{ModeleLu, Valeurs};
 use droit::marqueurs::Marqueur;
@@ -354,7 +353,7 @@ pub fn manques(nat: &Nature, texte: &str, valeurs: Option<&Valeurs>) -> R<Vec<St
 
 /// Ce qu'imprime le champ `cle`, en mots (`CHAMPS`) : un manque le nomme ainsi, comme la liste des champs le montre.
 fn ce_qu_il_imprime(cle: Marqueur) -> R<&'static str> {
-    CHAMPS.iter().find(|(k, _, _)| *k == cle).map(|(_, quoi, _)| *quoi).ok_or_else(|| socle::refus!("Une mention que la loi exige n'est pas un champ des modèles ({}).", cle.nom()))
+    CHAMPS.iter().find(|c| c.cle == cle).map(|c| c.quoi).ok_or_else(|| socle::refus!("Une mention que la loi exige n'est pas un champ des modèles ({}).", cle.nom()))
 }
 
 /// Pourquoi tout modele de contrat cite les clauses particulieres de l'engagement : un choix de l'editeur (une seule
@@ -368,7 +367,7 @@ const CLAUSES_EXIGEES: &str = "les clauses particulières qu'un engagement dit n
 /// cite avec la condition de son alinea. Un contrat porte les champs de `CHAMPS` ; `annulation` : ceux que sa phrase
 /// d'annulation ajoute ; `partout` : ceux qu'un avenant ajoute.
 fn champs_cites(m: &fabrique_pdf::modele::Modele, annulation: &[Marqueur], partout: &[Marqueur]) -> (Vec<String>, Vec<(Marqueur, Option<Marqueur>)>) {
-    let permis = |c: &Marqueur| CHAMPS.iter().any(|(k, _, _)| k == c) || partout.contains(c);
+    let permis = |c: &Marqueur| CHAMPS.iter().any(|x| x.cle == *c) || partout.contains(c);
     let mut lieux: Vec<(String, &[String], &[Marqueur])> = vec![
         ("le titre".into(), m.titre.as_slice(), &[]),
         ("le sous-titre".into(), m.soustitre.as_slice(), &[]),
@@ -419,7 +418,7 @@ pub fn manques_de_l_avenant(texte: &str) -> Vec<String> {
         Ok(m) => m,
         Err(r) => return vec![format!("Ce modèle d'avenant ne se lit pas : {}.", r.phrase)],
     };
-    let (mut dits, _) = champs_cites(&m, &crate::marqueurs::DU_REMPLACEMENT, &CHAMPS_DE_L_AVENANT.map(|(c, _)| c));
+    let (mut dits, _) = champs_cites(&m, &crate::marqueurs::DU_REMPLACEMENT, &CHAMPS_DE_L_AVENANT.map(|c| c.cle));
     if m.modification.is_empty() {
         dits.push("L'avenant n'a pas de bloc MODIFICATION: : c'est lui qui dit, article par article, ce qui change.".into());
     } else if !m.modification.iter().any(|b| crate::marqueurs::cites(b).contains(&Ok(Marqueur::ModificationPhrase))) {
@@ -450,109 +449,112 @@ const CDD: &[NatureDeContrat] = &[NatureDeContrat::Cdd];
 const AU_TERME: &[NatureDeContrat] = &[NatureDeContrat::CdduSpectacle, NatureDeContrat::Cdd];
 const PERMANENTS: &[NatureDeContrat] = &[NatureDeContrat::Cdd, NatureDeContrat::Cdi];
 
-/// LES CHAMPS QU'UN MODELE PEUT CITER, et ce que chacun imprime : ce que l'ecran montre a qui ecrit le modele de sa
-/// compagnie. `(marqueur, ce qu'il imprime, natures ou il vaut)`.
-pub const CHAMPS: &[(Marqueur, &str, &[NatureDeContrat])] = &[
-    (Marqueur::EmployeurRaisonSociale, "la raison sociale de la compagnie", TOUS),
-    (Marqueur::EmployeurAdresse, "l'adresse de la compagnie (la rue)", TOUS),
-    (Marqueur::EmployeurCodePostal, "le code postal de la compagnie", TOUS),
-    (Marqueur::EmployeurCommune, "la commune de la compagnie", TOUS),
-    (Marqueur::EmployeurSiret, "le SIRET de la compagnie", TOUS),
-    (Marqueur::EmployeurNaf, "le code APE de la compagnie", TOUS),
-    (Marqueur::EmployeurLicence, "la licence d'entrepreneur de spectacles de la compagnie", CDDU),
-    (Marqueur::EmployeurIdcc, "le numéro (IDCC) de la convention collective de la compagnie", TOUS),
-    (Marqueur::EmployeurConvention, "l'intitulé de la convention collective de la compagnie", TOUS),
-    (Marqueur::EmployeurCongesspectacles, "le numéro d'adhérent de la compagnie aux Congés Spectacles", CDDU),
-    (Marqueur::EmployeurSignataire, "le prénom et le nom de qui signe pour la compagnie", TOUS),
-    (Marqueur::EmployeurSignataireFonction, "la fonction de qui signe pour la compagnie", TOUS),
-    (Marqueur::EmployeurQualiteDe, "« d' » ou « de », à écrire juste avant la fonction de qui signe (« en qualité d'administratrice »)", TOUS),
-    (Marqueur::SalarieNomComplet, "le prénom et le nom du salarié", TOUS),
-    (Marqueur::SalarieNom, "le nom du salarié", TOUS),
-    (Marqueur::SalariePrenom, "le prénom du salarié", TOUS),
-    (Marqueur::SalarieDateNaissance, "la date de naissance du salarié", TOUS),
-    (Marqueur::SalarieLieuNaissance, "le lieu de naissance du salarié", TOUS),
-    (Marqueur::SalarieAdresse, "l'adresse du salarié (la rue)", TOUS),
-    (Marqueur::SalarieCodePostal, "le code postal du salarié", TOUS),
-    (Marqueur::SalarieCommune, "la commune du salarié", TOUS),
-    (Marqueur::SalarieNir, "le numéro de sécurité sociale du salarié", TOUS),
-    (Marqueur::SalarieEmploi, "l'emploi du salarié (le métier de l'engagement)", TOUS),
-    (Marqueur::SalarieQualiteDe, "« d' » ou « de », à écrire juste avant l'emploi du salarié (« en qualité d'actrice »)", TOUS),
-    (Marqueur::SalarieAccord, "e pour une salariée", TOUS),
-    (Marqueur::SalarieCategorie, "la catégorie d'emploi du salarié (son classement dans la convention)", TOUS),
-    (Marqueur::ContratNumero, "le numéro du contrat", TOUS),
-    (Marqueur::ContratDebut, "la date d'embauche", TOUS),
-    (Marqueur::ContratFin, "la date du terme", AU_TERME),
-    (Marqueur::ContratMotif, "le motif du contrat à durée déterminée", AU_TERME),
-    (Marqueur::ContratPersonneRemplacee, "le nom et la qualification de la personne remplacée, pour un remplacement ; vide sinon", CDD),
-    (Marqueur::ContratDatesTravail, "les dates de travail, et le lieu de chacune", CDDU),
-    (Marqueur::ContratLieu, "le lieu de travail", TOUS),
-    (Marqueur::ContratDatePaiement, "la date du paiement", TOUS),
-    (Marqueur::ContratPaiement, "la périodicité et le mode de paiement", PERMANENTS),
-    (Marqueur::ContratDureeTravail, "la durée du travail (et, à temps partiel, sa répartition)", PERMANENTS),
-    (Marqueur::ContratPeriodeEssai, "la durée de la période d'essai, ou « aucune »", TOUS),
-    (Marqueur::ContratClausesParticulieres, "les clauses particulières que l'engagement dit ; vide sinon", TOUS),
-    (Marqueur::RemunerationDetail, "la rémunération et ses composantes", TOUS),
-    (Marqueur::RemunerationHorsBrut, "ce qui est versé en plus du brut (défraiements) ; vide sans eux", TOUS),
-    (Marqueur::RemunerationBrut, "le brut du (premier) mois", TOUS),
-    (Marqueur::RemunerationNetEstime, "le net à payer estimé du (premier) mois", TOUS),
-    (Marqueur::RemunerationPeriode, "« le mois de … » quand le contrat se poursuit après le mois ; vide sinon", CDDU),
-    (Marqueur::RemunerationCachets, "le nombre de cachets", CDDU),
-    (Marqueur::RemunerationTauxCachet, "le taux du cachet, quand le contrat paie des cachets", CDDU),
-    (Marqueur::SpectacleTitre, "le titre du spectacle", CDDU),
-    (Marqueur::SpectacleNumeroObjet, "le numéro d'objet France Travail du spectacle ; vide sans numéro", CDDU),
-    (Marqueur::SpectaclePremiere, "la date de la première représentation prévue du spectacle, quand le contrat n'a que des répétitions et que le spectacle n'a pas encore été joué ; vide sinon", CDDU),
-    (Marqueur::OrganismesRetraite, "le nom et l'adresse de la caisse de retraite complémentaire", TOUS),
-    (Marqueur::OrganismesPrevoyance, "le nom et l'adresse de l'organisme de prévoyance, ou « aucun »", TOUS),
-    (Marqueur::MentionsFormation, "le droit à la formation (un renvoi au code du travail)", TOUS),
-    (Marqueur::MentionsConges, "les congés payés", TOUS),
-    (Marqueur::MentionsRupture, "comment le contrat prend fin", TOUS),
-    (Marqueur::MentionsProtectionSociale, "les régimes obligatoires et la protection sociale complémentaire", TOUS),
+/// UN CHAMP QU'UN MODELE PEUT CITER : son marqueur, ce dont il parle (`groupe`), le nom court sous lequel l'ecran le montre
+/// (au choix, et dans le texte), ce qu'il imprime en toutes lettres (`quoi`), et les natures ou il vaut.
+pub struct ChampCitable {
+    pub cle: Marqueur,
+    pub groupe: &'static str,
+    pub nom: &'static str,
+    pub quoi: &'static str,
+    pub natures: &'static [NatureDeContrat],
+}
+
+const fn champ(cle: Marqueur, groupe: &'static str, nom: &'static str, quoi: &'static str, natures: &'static [NatureDeContrat]) -> ChampCitable {
+    ChampCitable { cle, groupe, nom, quoi, natures }
+}
+
+/// LES CHAMPS D'UN MODELE DE CONTRAT : ce que l'ecran offre a qui ecrit le modele de sa compagnie.
+pub const CHAMPS: &[ChampCitable] = &[
+    champ(Marqueur::EmployeurRaisonSociale, "La compagnie", "raison sociale de la compagnie", "la raison sociale de la compagnie", TOUS),
+    champ(Marqueur::EmployeurAdresse, "La compagnie", "rue de la compagnie", "l'adresse de la compagnie (la rue)", TOUS),
+    champ(Marqueur::EmployeurCodePostal, "La compagnie", "code postal de la compagnie", "le code postal de la compagnie", TOUS),
+    champ(Marqueur::EmployeurCommune, "La compagnie", "commune de la compagnie", "la commune de la compagnie", TOUS),
+    champ(Marqueur::EmployeurSiret, "La compagnie", "SIRET de la compagnie", "le SIRET de la compagnie", TOUS),
+    champ(Marqueur::EmployeurNaf, "La compagnie", "code APE de la compagnie", "le code APE de la compagnie", TOUS),
+    champ(Marqueur::EmployeurLicence, "La compagnie", "licence de la compagnie", "la licence d'entrepreneur de spectacles de la compagnie", CDDU),
+    champ(Marqueur::EmployeurIdcc, "La compagnie", "numéro de la convention", "le numéro (IDCC) de la convention collective de la compagnie", TOUS),
+    champ(Marqueur::EmployeurConvention, "La compagnie", "convention collective", "l'intitulé de la convention collective de la compagnie", TOUS),
+    champ(Marqueur::EmployeurCongesspectacles, "La compagnie", "numéro aux Congés Spectacles", "le numéro d'adhérent de la compagnie aux Congés Spectacles", CDDU),
+    champ(Marqueur::EmployeurSignataire, "La compagnie", "nom du signataire", "le prénom et le nom de qui signe pour la compagnie", TOUS),
+    champ(Marqueur::EmployeurSignataireFonction, "La compagnie", "fonction du signataire", "la fonction de qui signe pour la compagnie", TOUS),
+    champ(Marqueur::EmployeurQualiteDe, "La compagnie", "« de » ou « d' » avant la fonction", "« d' » ou « de », à écrire juste avant la fonction de qui signe (« en qualité d'administratrice »)", TOUS),
+    champ(Marqueur::SalarieNomComplet, "Le salarié", "prénom et nom du salarié", "le prénom et le nom du salarié", TOUS),
+    champ(Marqueur::SalarieNom, "Le salarié", "nom du salarié", "le nom du salarié", TOUS),
+    champ(Marqueur::SalariePrenom, "Le salarié", "prénom du salarié", "le prénom du salarié", TOUS),
+    champ(Marqueur::SalarieDateNaissance, "Le salarié", "date de naissance du salarié", "la date de naissance du salarié", TOUS),
+    champ(Marqueur::SalarieLieuNaissance, "Le salarié", "lieu de naissance du salarié", "le lieu de naissance du salarié", TOUS),
+    champ(Marqueur::SalarieAdresse, "Le salarié", "rue du salarié", "l'adresse du salarié (la rue)", TOUS),
+    champ(Marqueur::SalarieCodePostal, "Le salarié", "code postal du salarié", "le code postal du salarié", TOUS),
+    champ(Marqueur::SalarieCommune, "Le salarié", "commune du salarié", "la commune du salarié", TOUS),
+    champ(Marqueur::SalarieNir, "Le salarié", "numéro de sécurité sociale du salarié", "le numéro de sécurité sociale du salarié", TOUS),
+    champ(Marqueur::SalarieEmploi, "Le salarié", "emploi du salarié", "l'emploi du salarié (le métier de l'engagement)", TOUS),
+    champ(Marqueur::SalarieQualiteDe, "Le salarié", "« de » ou « d' » avant l'emploi", "« d' » ou « de », à écrire juste avant l'emploi du salarié (« en qualité d'actrice »)", TOUS),
+    champ(Marqueur::SalarieAccord, "Le salarié", "« e » pour une salariée", "e pour une salariée", TOUS),
+    champ(Marqueur::SalarieCategorie, "Le salarié", "catégorie d'emploi", "la catégorie d'emploi du salarié (son classement dans la convention)", TOUS),
+    champ(Marqueur::ContratNumero, "Le contrat", "numéro du contrat", "le numéro du contrat", TOUS),
+    champ(Marqueur::ContratDebut, "Le contrat", "date d'embauche", "la date d'embauche", TOUS),
+    champ(Marqueur::ContratFin, "Le contrat", "date de fin", "la date du terme", AU_TERME),
+    champ(Marqueur::ContratMotif, "Le contrat", "motif du contrat", "le motif du contrat à durée déterminée", AU_TERME),
+    champ(Marqueur::ContratPersonneRemplacee, "Le contrat", "personne remplacée", "le nom et la qualification de la personne remplacée, pour un remplacement ; vide sinon", CDD),
+    champ(Marqueur::ContratDatesTravail, "Le contrat", "dates de travail", "les dates de travail, et le lieu de chacune", CDDU),
+    champ(Marqueur::ContratLieu, "Le contrat", "lieu de travail", "le lieu de travail", TOUS),
+    champ(Marqueur::ContratDatePaiement, "Le contrat", "date du paiement", "la date du paiement", TOUS),
+    champ(Marqueur::ContratPaiement, "Le contrat", "mode de paiement", "la périodicité et le mode de paiement", PERMANENTS),
+    champ(Marqueur::ContratDureeTravail, "Le contrat", "durée du travail", "la durée du travail (et, à temps partiel, sa répartition)", PERMANENTS),
+    champ(Marqueur::ContratPeriodeEssai, "Le contrat", "période d'essai", "la durée de la période d'essai, ou « aucune »", TOUS),
+    champ(Marqueur::ContratClausesParticulieres, "Le contrat", "clauses particulières", "les clauses particulières que l'engagement dit ; vide sinon", TOUS),
+    champ(Marqueur::RemunerationDetail, "La rémunération", "détail de la rémunération", "la rémunération et ses composantes", TOUS),
+    champ(Marqueur::RemunerationHorsBrut, "La rémunération", "versé en plus du brut", "ce qui est versé en plus du brut (défraiements) ; vide sans eux", TOUS),
+    champ(Marqueur::RemunerationBrut, "La rémunération", "brut du premier mois", "le brut du (premier) mois", TOUS),
+    champ(Marqueur::RemunerationNetEstime, "La rémunération", "net estimé du premier mois", "le net à payer estimé du (premier) mois", TOUS),
+    champ(Marqueur::RemunerationPeriode, "La rémunération", "mois payé", "« le mois de … » quand le contrat se poursuit après le mois ; vide sinon", CDDU),
+    champ(Marqueur::RemunerationCachets, "La rémunération", "nombre de cachets", "le nombre de cachets", CDDU),
+    champ(Marqueur::RemunerationTauxCachet, "La rémunération", "montant du cachet", "le taux du cachet, quand le contrat paie des cachets", CDDU),
+    champ(Marqueur::SpectacleTitre, "Le spectacle", "titre du spectacle", "le titre du spectacle", CDDU),
+    champ(Marqueur::SpectacleNumeroObjet, "Le spectacle", "numéro d'objet", "le numéro d'objet France Travail du spectacle ; vide sans numéro", CDDU),
+    champ(Marqueur::SpectaclePremiere, "Le spectacle", "date de la première", "la date de la première représentation prévue du spectacle, quand le contrat n'a que des répétitions et que le spectacle n'a pas encore été joué ; vide sinon", CDDU),
+    champ(Marqueur::OrganismesRetraite, "Les organismes", "caisse de retraite complémentaire", "le nom et l'adresse de la caisse de retraite complémentaire", TOUS),
+    champ(Marqueur::OrganismesPrevoyance, "Les organismes", "organisme de prévoyance", "le nom et l'adresse de l'organisme de prévoyance, ou « aucun »", TOUS),
+    champ(Marqueur::MentionsFormation, "Ce que dit la loi", "droit à la formation", "le droit à la formation (un renvoi au code du travail)", TOUS),
+    champ(Marqueur::MentionsConges, "Ce que dit la loi", "congés payés", "les congés payés", TOUS),
+    champ(Marqueur::MentionsRupture, "Ce que dit la loi", "fin du contrat", "comment le contrat prend fin", TOUS),
+    champ(Marqueur::MentionsProtectionSociale, "Ce que dit la loi", "protection sociale", "les régimes obligatoires et la protection sociale complémentaire", TOUS),
 ];
 
 /// Ce que l'avenant ajoute aux champs du contrat, et ce que chacun imprime : les siens, et ceux de chaque modification
 /// (le bloc MODIFICATION: se repete pour chacune).
-pub const CHAMPS_DE_L_AVENANT: [(Marqueur, &str); 10] = [
-    (Marqueur::AvenantNumero, "le numéro de l'avenant (1, 2… par contrat)"),
-    (Marqueur::AvenantDateContrat, "le jour où le contrat modifié a été signé"),
-    (Marqueur::AvenantReference, "le contrat modifié : « n° … du … », ou « commencé le … » s'il a été signé ailleurs"),
-    (Marqueur::AvenantEffet, "la date d'effet de l'avenant"),
-    (Marqueur::AvenantDate, "le jour où l'avenant est établi"),
-    (Marqueur::ModificationNumero, "le numéro de l'article modifié"),
-    (Marqueur::ModificationArticle, "le titre de l'article modifié"),
-    (Marqueur::ModificationAvant, "un alinéa du contrat signé, tel qu'il s'y lit"),
-    (Marqueur::ModificationApres, "le même alinéa, à jour"),
-    (Marqueur::ModificationPhrase, "ce qui change en clair, pour un contrat signé ailleurs"),
+pub const CHAMPS_DE_L_AVENANT: [ChampCitable; 10] = [
+    champ(Marqueur::AvenantNumero, "L'avenant", "numéro de l'avenant", "le numéro de l'avenant (1, 2… par contrat)", TOUS),
+    champ(Marqueur::AvenantDateContrat, "L'avenant", "date du contrat modifié", "le jour où le contrat modifié a été signé", TOUS),
+    champ(Marqueur::AvenantReference, "L'avenant", "référence du contrat modifié", "le contrat modifié : « n° … du … », ou « commencé le … » s'il a été signé ailleurs", TOUS),
+    champ(Marqueur::AvenantEffet, "L'avenant", "date d'effet de l'avenant", "la date d'effet de l'avenant", TOUS),
+    champ(Marqueur::AvenantDate, "L'avenant", "date de l'avenant", "le jour où l'avenant est établi", TOUS),
+    champ(Marqueur::ModificationNumero, "Ce qui change", "numéro de l'article modifié", "le numéro de l'article modifié", TOUS),
+    champ(Marqueur::ModificationArticle, "Ce qui change", "titre de l'article modifié", "le titre de l'article modifié", TOUS),
+    champ(Marqueur::ModificationAvant, "Ce qui change", "texte d'avant", "un alinéa du contrat signé, tel qu'il s'y lit", TOUS),
+    champ(Marqueur::ModificationApres, "Ce qui change", "texte à jour", "le même alinéa, à jour", TOUS),
+    champ(Marqueur::ModificationPhrase, "Ce qui change", "ce qui change", "ce qui change en clair, pour un contrat signé ailleurs", TOUS),
 ];
 
-/// Les champs d'un modele de cette nature, chacun avec ce qu'il imprime et, s'il est obligatoire, le texte qui l'exige ;
-/// ceux d'un avenant (`avenant`) : les memes, aucun obligatoire, et les siens.
-pub fn champs_des_modeles(nat: &Nature, avenant: bool) -> R<Vec<ChampDeModele>> {
-    let mut mentions = if avenant { Vec::new() } else { mentions(nat)? };
-    if !avenant {
-        mentions.push((Marqueur::ContratClausesParticulieres, CLAUSES_EXIGEES.to_string(), true));
-    }
-    let du_contrat = CHAMPS.iter().filter(|(_, _, ou)| ou.contains(&nat.cle)).map(|(cle, quoi, _)| (*cle, *quoi));
-    let siens = CHAMPS_DE_L_AVENANT.iter().filter(|_| avenant).copied();
-    Ok(du_contrat
-        .chain(siens)
-        .map(|(cle, quoi)| {
-            let exige = mentions.iter().find(|(m, _, _)| *m == cle);
-            ChampDeModele { marqueur: cle.to_string(), condition: cle.nom(), quoi, obligatoire: exige.is_some(), texte: exige.map(|(_, t, _)| t.clone()), si_dite: exige.is_some_and(|(_, _, s)| *s) }
-        })
-        .collect())
+/// Les champs qu'un modele de cette nature peut citer ; un avenant (`avenant`), les memes et les siens.
+pub fn champs_des_modeles(nat: &Nature, avenant: bool) -> Vec<ChampDeModele> {
+    CHAMPS
+        .iter()
+        .filter(|c| c.natures.contains(&nat.cle))
+        .chain(CHAMPS_DE_L_AVENANT.iter().filter(|_| avenant))
+        .map(|c| ChampDeModele { marqueur: c.cle.to_string(), condition: c.cle.nom(), groupe: c.groupe, nom: c.nom, quoi: c.quoi })
+        .collect()
 }
 
 /// Un champ qu'un modele peut citer : son marqueur, son nom tel qu'une condition d'alinea l'ecrit (`[si nom]`,
-/// `fabrique_pdf::modele::condition`), ce qu'il imprime, s'il est obligatoire et le texte qui l'exige (nul
-/// sinon), s'il n'est du que dit.
-#[derive(Debug, Clone, Serialize)]
+/// `fabrique_pdf::modele::condition`), ce dont il parle, son nom court et ce qu'il imprime.
+#[derive(Debug, Clone)]
 pub struct ChampDeModele {
     pub marqueur: String,
     pub condition: &'static str,
+    pub groupe: &'static str,
+    pub nom: &'static str,
     pub quoi: &'static str,
-    pub obligatoire: bool,
-    pub texte: Option<String>,
-    pub si_dite: bool,
 }
 
 /// LE TITRE QUE PORTE UN CONTRAT OU UN AVENANT QUE PUPPETPAIE FABRIQUE : celui du modele de base de sa nature (`TITRE:`

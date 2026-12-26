@@ -134,7 +134,7 @@ pub fn souci_de_la_sauvegarde(racine: &std::path::Path, d: Option<&Trace>) -> so
 /// (`drive::geste_prendre_la_main`), dessine par la page comme tout geste rendu (`js/avance.js`, `faireLeGeste`).
 #[derive(Debug, Clone, Serialize)]
 #[serde(transparent)]
-pub struct PrendreLaMain(crate::imprevus::GesteDeRoute<crate::SansCharge, crate::SansCharge, crate::SansCharge>);
+pub struct PrendreLaMain(crate::imprevus::GesteDeRoute<crate::SansCharge>);
 
 /// LE GESTE QUI PREND LA MAIN, MAINTENANT : quand l'index de la sauvegarde dit la main ailleurs, et que le Drive est
 /// encore lie (`ouverture::acces_pose`) ; aucun sinon. `Err` : le coffre ou l'index ne se lit pas.

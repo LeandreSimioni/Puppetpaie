@@ -233,9 +233,9 @@ impl ApportALAnnee {
                     return Err(socle::echec::erreur(
                         socle::echec::Classe::DefautDuLogiciel,
                         format!(
-                            socle::du_logiciel!("Indemnité kilométrique de {} : la paie de {} ne dit pas les kilomètres qu'elle a payés."),
+                            socle::du_logiciel!("Indemnité kilométrique de {} : la paie {} ne dit pas les kilomètres qu'elle a payés."),
                             p.engagement.qui(),
-                            mois.libelle(socle::mois::Graphie::Accentuee)
+                            socle::texte::de(&mois.libelle(socle::mois::Graphie::Accentuee))
                         ),
                     ))
                 }

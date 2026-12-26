@@ -149,7 +149,7 @@ impl ARefaire {
     /// La case `c` en mots, avec son mois des que la carte en a perdu dans plusieurs.
     fn en_mots(&self, c: &CasePerdue) -> String {
         match c.mois {
-            Some(m) => format!("{} de {}", c.dit, m.libelle(Graphie::Accentuee)),
+            Some(m) => format!("{} {}", c.dit, socle::texte::de(&m.libelle(Graphie::Accentuee))),
             None if self.perdu.iter().any(|x| x.mois.is_some()) => format!("{} du premier mois", c.dit),
             None => c.dit.clone(),
         }
@@ -709,12 +709,6 @@ fn chemin(racine: &Path, mois: Mois) -> PathBuf {
 /// Le fichier de `mois` dans le dossier `d`.
 pub(crate) fn chemin_dans(racine: &Path, d: Dossier, mois: Mois) -> PathBuf {
     racine.join(d.nom()).join(format!("{}.json", mois))
-}
-
-/// LES DOSSIERS QUE LE STOCK TIENT, sous la racine, pour qui signe leur etat sur le disque sans les lire
-/// (`routes::etat_garde`) : on n'y lit et n'y ecrit que par le stock.
-pub fn dossiers_tenus() -> [NomDeFichier; 3] {
-    [Dossier::Engagements.nom(), Dossier::Paies.nom(), Dossier::Apports.nom()]
 }
 
 /// UN FICHIER DU STOCK TEL QU'IL EST SUR LE DISQUE, pour qui le garde sans le lire (l'archive de l'exercice) : son nom
@@ -1774,7 +1768,7 @@ impl Stock {
     pub fn les_fichiers_se_lisent_jusqu_a(&self, mois: Mois) -> R<()> {
         match self.illisibles.iter().find(|(m, _)| *m <= mois) {
             Some((m, e)) if *m == mois => Err(e.clone()),
-            Some((m, e)) => Err(e.clone().reformuler(|p| format!("{} : un engagement de {} peut y avoir sa paie. {}", mois.libelle(Graphie::Accentuee), m.libelle(Graphie::Accentuee), p))),
+            Some((m, e)) => Err(e.clone().reformuler(|p| format!("{} : un engagement {} peut y avoir sa paie. {}", mois.libelle(Graphie::Accentuee), socle::texte::de(&m.libelle(Graphie::Accentuee)), p))),
             None => Ok(()),
         }
     }
@@ -2893,11 +2887,11 @@ fn garder_les_bornes(o: &mut Objet) -> R<()> {
             };
             return Err(socle::refus!(
                 "Le contrat irait {}, et {} y porte des jours payés : un mois de paie ne tient pas un contrat \
-                 qui ne le couvre pas. Rien n'est écrit. Retirer d'abord les lignes de {}, ou garder des bornes qui le \
+                 qui ne le couvre pas. Rien n'est écrit. Retirer d'abord les lignes {}, ou garder des bornes qui le \
                  couvrent.",
                 bornes,
                 m.libelle(Graphie::Accentuee),
-                m.libelle(Graphie::Accentuee)
+                socle::texte::de(&m.libelle(Graphie::Accentuee))
             ));
         }
         o.brut_mut().saisie.faits.remove(&m);

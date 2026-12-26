@@ -239,7 +239,7 @@ fn de_la_paie(ctx: &Contexte, p: &Paie, mois: Mois, taux_pas: Option<TauxDePas>)
         declaree: Some(mois),
         net_imposable: p.net_imposable,
         non_imposable: p.non_imposable(),
-        net_verse: p.net_verse(),
+        net_verse: p.net_verse()?,
         net_social,
         rappels_net_social: Montant::ZERO,
         rappels_en_net: Default::default(),

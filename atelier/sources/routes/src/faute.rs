@@ -86,8 +86,8 @@ mod tests {
     }
 
     impl crate::enveloppe::Dite for Mois {
-        fn phrase(&self) -> &socle::texte::Phrase {
-            &self.phrase
+        fn phrase(&self) -> Option<&socle::texte::Phrase> {
+            Some(&self.phrase)
         }
     }
 

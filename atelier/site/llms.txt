@@ -6,8 +6,8 @@ PuppetPaie est pensé pour être piloté aussi par un assistant d'intelligence a
 
 ## Piloter le logiciel
 
-- `moteur routes` : le catalogue des routes (`--avance` : toutes ; `--json` : toutes, chacune dit si elle est avancée). `moteur routes NOM` : la fiche d'une route (son geste, sa charge, un exemple, ce qu'elle rend, ses refus et quoi corriger, si elle lit, écrit ou engage).
-- Jouer une route : `echo '{"route":"NOM","charge":{…}}' | moteur route [--racine <dossier de la compagnie>] [--texte]`. `--texte` donne la phrase que la fenêtre affiche. Un refus sort avec le code 1 et dit pourquoi.
+- `moteur routes` : le catalogue des routes (`--avance` : toutes ; `--json` : toutes, chacune dit si elle est avancée). `moteur routes NOM` : la fiche d'une route (sa charge, un exemple, ce qu'elle rend).
+- Jouer une route : `echo '{"route":"NOM","charge":{…}}' | moteur route [--racine <dossier de la compagnie>] [--texte]`. `--texte` : ce que l'écran montre, et la commande de chaque bouton. Un refus sort avec le code 1 et dit pourquoi.
 - Les compagnies : la route `compagnies` les liste ; `compagnie-ajouter` en crée une. Ce qui est à faire : `pour-demarrer`, `rappels`, `etat-du-mois`.
 - Le programme : `logiciel/linux/moteur` sous Linux, `logiciel/mac/moteur` sous macOS, `logiciel\puppetpaie.exe` sous Windows. La notice complète est livrée avec le logiciel : `logiciel/AGENTS.md`.
 

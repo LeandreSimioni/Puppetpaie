@@ -67,7 +67,6 @@ use std::sync::Arc;
 use droit::catalogue::{CodeDeRubrique, RegleDeRubrique, Regles};
 use crate::variables::VariablesDeLaCompagnie;
 use droit::contexte::{Contexte, IdSalarie, IdSpectacle};
-use droit::fiche::Statut;
 use droit::natures::{ModaliteDuTempsDeTravail, MotifDeRecours, MotifDeRupture, Nature, NatureDeContrat, QuotiteDuContrat};
 pub use ligne::{DateDeLigne, LignePaie};
 use socle::date::{Jour, Periode, PeriodeOuverte};
@@ -756,11 +755,11 @@ impl Engagement {
             // Un stage n'a ni signalement de fin ni solde de tout compte : l'attestation de stage (Urssaf, « Accueillir un
             // stagiaire étudiant » : « la durée effective totale du stage »), qu'ecrit le geste de sa carte.
             PlaceDuMois::Seul | PlaceDuMois::Dernier if nat.stage() => {
-                Some("remettre au stagiaire son attestation de stage, qui se fait sur sa carte (« Attestation de stage »)")
+                Some("remettre au stagiaire son attestation de stage")
             }
             PlaceDuMois::Seul | PlaceDuMois::Dernier => Some(
-                "le bulletin porte le solde de tout compte ; ensuite, signaler la fin de contrat dans les cinq jours et \
-                 remettre au salarié son certificat de travail et son reçu pour solde de tout compte (Fin de contrat)",
+                "le bulletin porte le solde de tout compte ; ensuite, signaler la fin de contrat dans les cinq jours \
+                 (l'attestation France Travail part avec) et remettre au salarié son certificat de travail et son reçu pour solde de tout compte (Fin de contrat)",
             ),
             PlaceDuMois::Premier | PlaceDuMois::Milieu => None,
         })
@@ -1704,49 +1703,56 @@ pub(crate) fn engagements(
         };
         eng.metier = carte.metier_lu(&ctx.lu)?;
         eng.niveau = carte.niveau.clone();
-        // Ce que l'ancien logiciel a verse est un fait : seul ce que la compagnie va verser se juge.
-        if carte.importe.is_none() {
-            if let Some(phrase) = versement_refuse(ctx, compagnie, &eng, &qui)? {
-                return Err(refus(phrase));
-            }
-        }
-        notifiee_pendant_le_contrat(carte, &eng)?;
         // Les lignes que la saisie ecrit disent leurs heures. Celles qu'un mois de permanent deduit, quand sa
         // saisie n'en ecrit pas (`conges::lignes_du_mois`), portent la quotite du contrat en heures : rien a controler.
         if !nat.mensuelle() || carte.lignes.is_some() {
             heures_dites(ctx, &eng, &qui)?;
-        }
-        // Ce que l'ancien logiciel a paye est un fait : seul un engagement neuf se juge.
-        if carte.importe.is_none() {
-            unites_du_statut(ctx, compagnie, &eng, &qui)?;
         }
         out.push(eng);
     }
     Ok((out, dits))
 }
 
-/// Le refus du jour du versement de `eng` que les textes interdisent (`droit::versement::refus`) ; `None` : il passe.
-fn versement_refuse(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, eng: &Engagement, qui: &str) -> R<Option<String>> {
+/// CE QU'UN TEXTE DIT CONTRE CE QUE LA CARTE DECIDE : la paie `p` se calcule comme la carte `carte` le dit, et ses
+/// avertissements disent chacun son texte ; la personne decide (`atelier/AGENTS.md`, « LE LOGICIEL NE CHOISIT JAMAIS »). Ce
+/// que l'ancien logiciel a paye est un fait : seul ce que la compagnie va verser se juge.
+fn a_verifier(ctx: &Contexte, carte: &saisie::Carte, p: &calcul::Paie) -> R<Vec<Avis>> {
+    if carte.importe.is_some() {
+        return Ok(Vec::new());
+    }
+    let (eng, qui) = (&p.engagement, qui_de(&p.salarie)?);
+    let nat = eng.nat()?;
+    let mut dits = Vec::new();
+    dits.extend(versement_trop_tard(ctx, p, &qui)?);
+    dits.extend(notifiee_hors_du_contrat(carte, eng)?);
+    dits.extend(unites_d_un_autre_statut(ctx, p, &qui)?);
+    dits.extend(calcul::essai_trop_long(ctx, eng, &nat, &p.salarie)?);
+    dits.extend(droit::caisse_conges::emploi_permanent_en_usage(&nat, &p.salarie)?.map(|x| format!("{} : {}", qui, x)));
+    dits.extend(calcul::pile_de_la_paie(ctx, p)?.sous_un_minimum.iter().cloned());
+    Ok(dits.into_iter().map(|t| Avis::de(t, false)).collect())
+}
+
+/// Ce que les textes disent du jour du versement de `p` (`droit::versement::trop_tard`) ; `None` : ils l'admettent.
+fn versement_trop_tard(ctx: &Contexte, p: &calcul::Paie, qui: &str) -> R<Option<String>> {
+    let eng = &p.engagement;
     let verse = eng.date_du_versement()?;
     // L'artiste de cirque en contrat a duree determinee de la 1285 dont le contrat finit dans ce mois : la 1285 releve son
     // metier dans la partie des artistes de cirque (X.3.5, `droit::minima::ARTISTES_DE_CIRQUE`).
     let fin_mois = eng.fin_mois();
     let fin_cirque = match eng.contrat().fin().filter(|f| *f <= fin_mois) {
-        Some(f) if !eng.nat()?.duree_indeterminee && droit::versement::au_plus_tard_cirque_1285(&f)? < verse => {
-            artiste_de_cirque_1285(ctx, compagnie, eng, &fin_mois)?.then_some(f)
-        }
+        Some(f) if !eng.nat()?.duree_indeterminee && droit::versement::au_plus_tard_cirque_1285(&f)? < verse => artiste_de_cirque_1285(ctx, p, &fin_mois)?.then_some(f),
         _ => None,
     };
-    droit::versement::refus(qui, &verse, eng.mois, fin_cirque.as_ref())
+    droit::versement::trop_tard(qui, &verse, eng.mois, fin_cirque.as_ref())
 }
 
-/// `eng` engage-t-il, dans une compagnie de la 1285 au jour `fin_mois`, un metier que la 1285 releve dans la partie des
-/// artistes de cirque ? Une 1285 absente de la table livree est une erreur de la donnee, qui remonte.
-fn artiste_de_cirque_1285(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, eng: &Engagement, fin_mois: &Jour) -> R<bool> {
+/// La paie `p` engage-t-elle, dans une compagnie de la 1285 au jour `fin_mois`, un metier que la 1285 releve dans la partie
+/// des artistes de cirque ? Une 1285 absente de la table livree est une erreur de la donnee, qui remonte.
+fn artiste_de_cirque_1285(ctx: &Contexte, p: &calcul::Paie, fin_mois: &Jour) -> R<bool> {
     if ctx.entreprise_au(fin_mois).idcc.dite() != Some(&droit::clauses::IDCC_CCNEAC) {
         return Ok(false);
     }
-    let Some(m) = crate::calcul::fiche_de_l_engagement(ctx, &compagnie.imprevus_lus(ctx.fiche_de(&eng.salarie).map(|f| f.id)), compagnie.premier_engagement(&eng.salarie), eng)?.metier_de_la_paie()? else { return Ok(false) };
+    let Some(m) = p.salarie.metier_de_la_paie()? else { return Ok(false) };
     let t = droit::minima::table()?;
     let ccneac = t.convention(&droit::clauses::IDCC_CCNEAC).ok_or_else(|| socle::echec::livree(&droit::minima::BASE, "1285"))?;
     Ok(ccneac.nomme_dans(&m.code, &droit::minima::ARTISTES_DE_CIRQUE))
@@ -1755,28 +1761,25 @@ fn artiste_de_cirque_1285(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, en
 /// La rupture se notifie pendant le contrat : « La date de notification de la rupture de contrat doit être supérieure
 /// ou égale à la date de début de contrat de travail et inférieure ou égale à la date de fin de contrat de travail »
 /// (CCH-11 de S21.G00.62.003, `atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt`). La saisie `e` qui la dit
-/// (`notification_rupture`) se refuse, en disant les bornes du contrat `eng` ; un contrat sans fin ne borne que le debut.
-fn notifiee_pendant_le_contrat(e: &saisie::Carte, eng: &Engagement) -> R<()> {
-    let Some(n) = e.notification_rupture else { return Ok(()) };
+/// (`notification_rupture`) hors de lui le dit, avec les bornes du contrat `eng` ; un contrat sans fin ne borne que le debut.
+fn notifiee_hors_du_contrat(e: &saisie::Carte, eng: &Engagement) -> R<Option<String>> {
+    let Some(n) = e.notification_rupture else { return Ok(None) };
     // Une case que le motif n'appelle pas (`droit::permanents::faits_de_rupture`, au motif de la carte ou, sans lui, au
     // defaut de la nature) ne se juge pas.
-    if !droit::permanents::faits_de_rupture(&*eng.nat()?, e.motif_rupture)?.contains(&droit::permanents::FaitDeRupture::NotificationRupture) {
-        return Ok(());
-    }
-    if eng.contrat().contient(&n) {
-        return Ok(());
+    if !droit::permanents::faits_de_rupture(&*eng.nat()?, e.motif_rupture)?.contains(&droit::permanents::FaitDeRupture::NotificationRupture) || eng.contrat().contient(&n) {
+        return Ok(None);
     }
     let debut = eng.contrat().debut().jj_mm_aaaa();
     let bornes = match eng.contrat().fin() {
         Some(f) => format!("entre son premier jour, le {}, et sa fin, le {}", debut, f.jj_mm_aaaa()),
         None => format!("au plus tôt son premier jour, le {}", debut),
     };
-    Err(socle::refus!(
-        "{} : notifiée le {}, la rupture doit l'être pendant le contrat, {}. La date se corrige dans sa carte, sous « Contrat ».",
+    Ok(Some(format!(
+        "{} : notifiée le {}, la rupture doit l'être pendant le contrat, {} (norme DSN, S21.G00.62.003, CCH-11).",
         eng.nom,
         n.jj_mm_aaaa(),
         bornes
-    ))
+    )))
 }
 
 /// Ce que disent les refus d'une saisie pas encore finie, et non un defaut du logiciel : un spectacle pas encore
@@ -3762,34 +3765,27 @@ fn heures_dites(ctx: &Contexte, eng: &Engagement, qui: &str) -> R<()> {
     Ok(())
 }
 
-/// Une ligne dont la rubrique est reservee a un statut (`Rubrique::reservee_au_statut` : le service et le cachet, unites
-/// de paie des seuls artistes) ne paie qu'un salarie de ce statut, lu comme la paie le lit
-/// (`calcul::fiche_de_l_engagement`, `calcul::statut_de`). Sinon l'engagement se refuse, en disant comment le payer.
-fn unites_du_statut(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, eng: &Engagement, qui: &str) -> R<()> {
-    let mut statut: Option<Statut> = None;
-    for (i, l) in eng.lignes.iter().enumerate() {
+/// UNE LIGNE RESERVEE A UN AUTRE STATUT (`Rubrique::reservee_au_statut` : le service et le cachet, unites de paie des seuls
+/// artistes, que l'annexe 10 compte et que l'annexe 8, elle, compte en heures) : la paie `p` la paie comme la carte le dit,
+/// et dit comment payer ce salarie ; aucune, `None`.
+fn unites_d_un_autre_statut(ctx: &Contexte, p: &calcul::Paie, qui: &str) -> R<Option<String>> {
+    for (i, l) in p.engagement.lignes.iter().enumerate() {
         let r = ctx.lu.catalogues()?.rubrique(l.rubrique(), &ctx.lue_au)?;
         let Some(voulu) = r.reservee_au_statut() else { continue };
-        if statut.is_none() {
-            let fiche = crate::calcul::fiche_de_l_engagement(ctx, &compagnie.imprevus_lus(ctx.fiche_de(&eng.salarie).map(|f| f.id)), compagnie.premier_engagement(&eng.salarie), eng)?;
-            statut = Some(crate::calcul::statut_de(&fiche)?);
-        }
-        if statut != Some(voulu) {
+        if crate::calcul::statut_de(&p.salarie)? != voulu {
             // Les heures d'un service se lisent sur lui ; celles d'un cachet sont celles du travail fait.
             let combien = if r.unite == droit::catalogue::Unite::Service { " (4 pour un service de 4 heures)" } else { "" };
-            return Err(socle::refus!(
-                "{} : la ligne {} (« {} ») paie au {}, et seul un artiste se paie au {}. Payez-la à l'heure : une ligne « Heure \
-                 de travail », ses heures pour quantité{}.",
+            return Ok(Some(format!(
+                "{} : sa ligne {} (« {} ») paie au {}, l'unité des artistes ; un technicien se compte en heures (Unédic, annexe 8). Une ligne « Heure de travail », ses heures pour quantité{}, le paie à l'heure.",
                 qui,
                 i + 1,
                 r.libelle,
                 r.unite,
-                r.unite,
                 combien
-            ));
+            )));
         }
     }
-    Ok(())
+    Ok(None)
 }
 
 // ------------------------------------------- le contrat qui deborde du mois
@@ -3942,6 +3938,7 @@ pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
         avis.extend(crate::minima::sous_le_smic(ctx, p)?);
         avis.extend(crate::minima::jours_chomes_de_droit_travailles(ctx, p)?);
         avis.extend(crate::calcul::net_negatif(ctx, p)?);
+        avis.extend(a_verifier(ctx, carte, p)?);
         p.ecrire().avertissements.extend(avis);
     }
     // Une carte ecrite avant, dont la cle gardee dit non cadre un metier habituellement cadre (`saisie::Carte.cadre`) : on
@@ -3974,7 +3971,7 @@ pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
             let msg = format!(
                 concat!("{} {}, {} : sa carte, écrite quand une case disait le cadre, le dit non cadre, alors que ce métier est \
                  habituellement cadre. Si c'est voulu, rien à faire ; sinon, choisir un autre métier, ou en créer un dans \
-                 ", droit::page!(Metiers), " -- la retraite complémentaire en dépend."),
+                 ", droit::page!(Metiers), ", la retraite complémentaire en dépend."),
                 texte(&p.salarie.nom).ok_or_else(|| droit::fiche::QuiSeRemplit::a_remplir(&p.salarie, droit::fiche::CaseSalarie::Nom).manque())?,
                 texte(&p.salarie.prenom_affichage).or_else(|| texte(&p.salarie.prenom)).ok_or_else(|| droit::fiche::QuiSeRemplit::a_remplir(&p.salarie, droit::fiche::CaseSalarie::Prenom).manque())?,
                 libelle
@@ -4097,8 +4094,10 @@ pub fn pour_l_ecran(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &s
         }
         let (avant, apres) = s.paies.split_at_mut(i);
         let pas = etats::prelevement(ctx, &apres[0], avant)?;
-        trop_percu::juger(ctx, &apres[0], pas.as_ref())?;
-        apres[0].ecrire().pas = pas;
+        let trop = trop_percu::au_dela(ctx, &apres[0], pas.as_ref())?;
+        let p = apres[0].ecrire();
+        p.avertissements.extend(trop);
+        p.pas = pas;
     }
     Ok(s)
 }

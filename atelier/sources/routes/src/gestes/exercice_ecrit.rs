@@ -70,14 +70,11 @@ fn dsn_acceptee(ctx: &Contexte, mois: Mois) -> R<bool> {
 /// L'export compta d'un exercice.
 pub(crate) struct ExportCompta {
     pub(crate) annee: Annee,
-    pub(crate) du: u32,
-    pub(crate) au: u32,
     pub(crate) mois: Vec<Mois>,
     pub(crate) ecritures: Vec<Ecriture>,
     pub(crate) total_debit: Montant,
     pub(crate) total_credit: Montant,
     pub(crate) fichier: Option<PathBuf>,
-    pub(crate) plan: String,
     pub(crate) avertissements: Vec<String>,
     /// Les avertissements qu'une case regle (le compte a ajouter au plan comptable), hors d'`avertissements`.
     pub(crate) a_completer: Vec<AvertissementSitue>,
@@ -94,24 +91,15 @@ struct FichierDeLExport {
     encarts: Vec<crate::Encart>,
 }
 
-/// Ce que rend `export-compta` : sa phrase (l'annee, le nombre d'ecritures), l'annee et ses mois (de `du` a `au`), les
-/// totaux, et le fichier ecrit tel que sa boite le propose (`FichierDeLExport`) ; en apercu, rien n'est ecrit, et ce
+/// Ce que rend `export-compta` : sa phrase (l'annee, le nombre d'ecritures), et le
+/// fichier ecrit tel que sa boite le propose (`FichierDeLExport`) ; en apercu, rien n'est ecrit, et ce
 /// qu'il faut savoir se dit a part (`avertissements`, et `encarts` pour ce qu'une case regle). Chaque avertissement se dit
 /// une fois. Les ecritures elles-memes se lisent dans l'etat « Journal de paie — écritures comptables » (`exporter`).
 #[derive(Debug, Serialize)]
 pub(crate) struct ExportComptaRendu {
     phrase: socle::texte::Phrase,
-    annee: Annee,
-    du: u32,
-    au: u32,
-    mois: Vec<Mois>,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
-    total_debit: Montant,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
-    total_credit: Montant,
     #[serde(skip_serializing_if = "Option::is_none")]
     fichier_ecrit: Option<FichierDeLExport>,
-    plan: String,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     avertissements: Vec<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -119,8 +107,8 @@ pub(crate) struct ExportComptaRendu {
 }
 
 impl crate::enveloppe::Dite for ExportComptaRendu {
-    fn phrase(&self) -> &socle::texte::Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&socle::texte::Phrase> {
+        Some(&self.phrase)
     }
 }
 
@@ -154,14 +142,7 @@ impl ExportCompta {
         };
         Ok(ExportComptaRendu {
             phrase,
-            annee: self.annee,
-            du: self.du,
-            au: self.au,
-            mois: self.mois,
-            total_debit: self.total_debit,
-            total_credit: self.total_credit,
             fichier_ecrit,
-            plan: self.plan,
             avertissements,
             encarts,
         })
@@ -180,7 +161,6 @@ pub(crate) fn export_compta(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
     let porteurs = compagnie::etat_dsn::porteurs_des_corrections(ctx, &journal, socle::mois::PeriodeDemandee::Annee(annee).dernier_mois())?;
     let departs = journal.departs;
     let propre = documents::plan_comptable::PLAN_COMPTABLE.dans(&ctx.racine);
-    let origine = documents::plan_comptable::origine(ctx)?;
     let mut mois: Vec<Mois> = Vec::new();
     let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues).map_err(|e| e.reclasser(Classe::Refuse))?;
     // Un mois dont la DSN porte des ecarts d'un mois d'avant a ses ecritures, meme sans paie a lui.
@@ -244,7 +224,7 @@ pub(crate) fn export_compta(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         compagnie::pieces_ecrites::noter_piece_ecrite(&ctx.racine, &compagnie::pieces_ecrites::cle_de_piece(&f), lues, None, None, None)?;
         fichier = Some(f);
     }
-    Ok(ExportCompta { annee, du, au, mois, ecritures, total_debit, total_credit, fichier, plan: origine, avertissements: avert, a_completer })
+    Ok(ExportCompta { annee, mois, ecritures, total_debit, total_credit, fichier, avertissements: avert, a_completer })
 }
 
 /// LES SAISIES DE L'ANNEE, PAR LEUR EMPREINTE : `{"AAAA-MM": empreinte}` pour chaque mois saisi de l'annee, l'empreinte
@@ -561,14 +541,13 @@ const CLOTURER: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Clô
 /// LE GESTE QUI CLOT L'ANNEE `annee`, ouverte : sa boite dit ce que la cloture fait et quand elle se refuse, et fait
 /// cocher `forcer` (clore malgre un mois sans DSN acceptee). L'Historique le rend sur l'annee, et le rappel de la
 /// cloture y mene.
-pub(crate) fn geste_de_cloture(annee: Annee) -> R<crate::imprevus::GesteDeRoute<ChargeCloture, crate::SansCharge, crate::SansCharge>> {
-    use crate::ouverture::aide;
+pub(crate) fn geste_de_cloture(annee: Annee) -> R<crate::imprevus::GesteDeRoute<ChargeCloture>> {
+    use crate::ouverture::phrases;
     let charge = ChargeCloture { annee, forcer: None, rouvrir: None, qui: None };
-    let cases = vec![crate::declaration::cle!(ChargeCloture, forcer)];
-    let phrases = vec![format!("L'année se fige. {}", aide("cloture")?), aide("cloture_refus")?.to_string()];
-    Ok(crate::imprevus::GesteDeRoute::avec_cases(crate::catalogue::Route::Cloture, charge, CLOTURER, cases, crate::SansCharge {}, crate::SansCharge {})
-        .disant(phrases)
-        .disant_de(crate::declaration::cle!(ChargeCloture, forcer), aide("cloture_forcer")?.to_string()))
+    let forcer = crate::declaration::case!(ChargeCloture, forcer).aidant(phrases::CLOTURE_FORCER);
+    let phrases = vec![format!("L'année se fige. {}", phrases::CLOTURE), phrases::CLOTURE_REFUS.to_string()];
+    Ok(crate::imprevus::GesteDeRoute::de(crate::catalogue::Route::Cloture, charge, CLOTURER).saisissant(vec![forcer])
+        .disant(phrases))
 }
 
 /// Le bouton qui rouvre une annee close.
@@ -576,8 +555,8 @@ const ROUVRIR: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Rouvr
 
 /// LE GESTE QUI ROUVRE L'ANNEE `annee`, close : l'Historique le rend sur l'annee, et chacun de ses mois avec ses
 /// engagements, que la cloture empeche de corriger (`mois::refuser_si_clos`).
-pub(crate) fn geste_de_reouverture(annee: Annee) -> crate::imprevus::GesteDeRoute<ChargeCloture, crate::SansCharge, crate::SansCharge> {
-    crate::imprevus::GesteDeRoute::avec_cases(crate::catalogue::Route::Cloture, ChargeCloture::rouvrir(annee), ROUVRIR, Vec::new(), crate::SansCharge {}, crate::SansCharge {})
+pub(crate) fn geste_de_reouverture(annee: Annee) -> crate::imprevus::GesteDeRoute<ChargeCloture> {
+    crate::imprevus::GesteDeRoute::de(crate::catalogue::Route::Cloture, ChargeCloture::rouvrir(annee), ROUVRIR)
 }
 
 /// Retire la cloture : les sorties de l'annee reviennent en vrac depuis son archive. L'archive reste sur le disque :

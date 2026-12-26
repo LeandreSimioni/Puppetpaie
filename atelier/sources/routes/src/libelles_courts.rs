@@ -12,13 +12,12 @@ use documents::plan_comptable::FormatDExport;
 use droit::contexte::Contexte;
 use socle::echec::{erreur, Echec, R};
 
-use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Forme, Place, Refus, Route, FORME, OPERATION};
+use crate::catalogue::{Acte, Ecran, Fiche, Forme, Place, Route};
 use crate::declaration::{charge, dit, Legende, ParSaForme, ValeurDeLaCharge};
 use crate::ecran::{ApresLeGeste, EcranRendu};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 
 const FORMAT: Legende = dit("Format", "le format des écritures, celui d'un logiciel du comptable ; absent : celui du logiciel que les écritures proposent");
-
 
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[
@@ -28,7 +27,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeLire::CHARGE,
         exemple: r#"{}"#,
         rend: "format, nom, et l'écran : une case par libellé trop long (sa clé quoi:cle, son texte long, sa zone, ce qu'elle montre : la valeur validée, sinon la proposition du moteur) ; le geste qui les enregistre",
-        refus: &[OPERATION, FORME],
         acte: Acte::Lit,
         phrase: 160,
         // Un rang de l'ecran des etats se deplie sur elle, sous les ecritures comptables.
@@ -40,10 +38,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeEnregistrer::CHARGE,
         exemple: r#"{"format":"ximport","courts":{}}"#,
         rend: "ce que rend libelles-courts, après l'enregistrement, et sa phrase ; aucun libellé : rien n'est écrit",
-        refus: &[
-            Refus { classe: socle::echec::Classe::Refuse, corriger: "la valeur que la phrase nomme : vide, trop longue, ou d'un libellé qui ne dépasse pas ; rien n'est écrit" },
-            FORME,
-        ],
         acte: Acte::Ecrit,
         phrase: 160,
         // L'ecran que rend libelles-courts l'enregistre.
@@ -61,8 +55,8 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
 }
 
 impl Dite for Libelles {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        self.phrase.as_ref()
     }
 }
 
@@ -166,7 +160,7 @@ impl ValeurDeLaCharge<ParSaForme> for BTreeMap<CleDUnLibelle, Option<String>> {
 }
 
 /// CE QUE REND L'ECRAN DES LIBELLES COURTS : le format et son nom, sa phrase, et l'ecran qui se pose a la place de celui ou
-/// l'on a choisi ou enregistre (`apres`) : une case par libelle trop long (dit sous elle : sa zone), et le geste qui les
+/// l'on a choisi ou enregistre (`page_ensuite`) : une case par libelle trop long (dit sous elle : sa zone), et le geste qui les
 /// enregistre. Le format est celui que les ecritures comptables ont choisi : l'ecran des etats se deplie ici.
 #[derive(Serialize)]
 struct Libelles {
@@ -174,8 +168,10 @@ struct Libelles {
     format: Option<FormatDExport>,
     #[serde(skip_serializing_if = "Option::is_none")]
     nom: Option<&'static str>,
-    phrase: Phrase,
-    apres: ApresLeGeste,
+    /// Ce qu'un geste vient de faire ; l'ecran qu'on lit n'en a pas.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    phrase: Option<Phrase>,
+    page_ensuite: ApresLeGeste,
     #[serde(flatten)]
     ecran: EcranRendu<FormatChoisi, CleDUnLibelle>,
 }
@@ -187,21 +183,19 @@ struct FormatChoisi {
     format: Option<FormatDExport>,
 }
 
-const ENREGISTRER: Affiche = Affiche::new("Enregistrer");
-
 impl Libelles {
-    /// L'ecran du format `format` (aucun : aucun choisi), son nom, ce qui y depasse (`lignes`, une case chacune) et sa
-    /// phrase.
-    fn de(format: Option<FormatDExport>, nom: Option<&'static str>, lignes: Vec<Ligne>, phrase: Phrase) -> Libelles {
+    /// L'ecran du format `format` (aucun : aucun choisi), son nom, ce qui y depasse (`lignes`, une case chacune) et ce
+    /// qu'il en dit.
+    fn de(format: Option<FormatDExport>, nom: Option<&'static str>, lignes: Vec<Ligne>, dit: Phrase) -> Libelles {
         use crate::fiches::CaseDeLaFiche;
         let cases: Vec<CaseDeLaFiche<CleDUnLibelle>> = lignes
             .into_iter()
             .map(|l| CaseDeLaFiche::de_son_libelle(CleDUnLibelle { quoi: l.quoi, cle: l.cle }, l.long, Forme::Texte, socle::ecriture::ValeurDeCase::de(&l.valeur)).disant(vec![l.zone]))
             .collect();
-        let enregistrer = (!cases.is_empty()).then(|| crate::ecran::EnregistrerLEcran::de(Route::LibellesCourtsEnregistrer, FormatChoisi { format }, "courts", ENREGISTRER));
-        let encart = crate::Encart::de(socle::ecran::EtatDEcran::Information, "", phrase.to_string());
+        let enregistrer = (!cases.is_empty()).then(|| crate::ecran::EnregistrerLEcran::de(Route::LibellesCourtsEnregistrer, FormatChoisi { format }, "courts", crate::ENREGISTRER));
+        let encart = crate::Encart::de(socle::ecran::EtatDEcran::Information, "", dit.to_string());
         let ecran = EcranRendu { encarts: vec![encart], cases, enregistrer, ..EcranRendu::vide() };
-        Libelles { format, nom, phrase, apres: ApresLeGeste::PoserLEcran, ecran }
+        Libelles { format, nom, phrase: None, page_ensuite: ApresLeGeste::PoserLEcran, ecran }
     }
 }
 
@@ -305,7 +299,7 @@ fn enregistrer(ctx: &Contexte, c: ChargeEnregistrer) -> R<Libelles> {
     };
     if c.courts.is_empty() {
         let phrase = socle::phrase!("Aucun libellé court à enregistrer pour {} : rien n'est écrit.", borne.nom());
-        return Ok(Libelles::de(Some(format), Some(borne.nom()), Vec::new(), phrase));
+        return Ok(Libelles { phrase: Some(phrase.clone()), ..Libelles::de(Some(format), Some(borne.nom()), Vec::new(), phrase) });
     }
     let trop: Vec<Depasse> = depasses(ctx, format)?;
     let mut fichier = lc::lire(&ctx.racine)?;
@@ -339,6 +333,6 @@ fn enregistrer(ctx: &Contexte, c: ChargeEnregistrer) -> R<Libelles> {
     let mut r = libelles_courts(ctx, ChargeLire { format: Some(format) })?;
     let reste = depasses(ctx, format)?.iter().filter(|d| d.court.is_none()).count();
     let suite = if reste == 0 { format!("chaque libellé trop long pour {} a sa valeur courte", borne.nom()) } else { format!("{} encore sans valeur courte pour {}", reste, borne.nom()) };
-    r.phrase = socle::phrase!("{} enregistré{} ; {}.", socle::ecran::compte(c.courts.len(), "libellé court", "libellés courts"), if c.courts.len() > 1 { "s" } else { "" }, suite);
+    r.phrase = Some(socle::phrase!("{} enregistré{} ; {}.", socle::ecran::compte(c.courts.len(), "libellé court", "libellés courts"), if c.courts.len() > 1 { "s" } else { "" }, suite));
     Ok(r)
 }

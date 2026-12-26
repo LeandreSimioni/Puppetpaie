@@ -151,13 +151,6 @@ impl Fichier {
         }
     }
 
-    /// Pose `rubrique` d'une valeur JSON écrite en texte ; refus sur `null`.
-    /// Une rubrique dite par un texte, exigee : sans lui, le refus la nomme.
-    pub fn add_ecrit(&mut self, rubrique: RubriqueDeLaNorme, valeur: Option<String>) -> R<()> {
-        self.add(rubrique, valeur.ok_or_else(|| absente(rubrique))?);
-        Ok(())
-    }
-
     /// LE COMPLEMENT D'ADRESSE (S10.G00.01.009, S21.G00.06.007, S21.G00.11.006 : « Complement de la localisation de la
     /// construction », facultatif, X [1,50], `atelier/reference/norme-dsn/texte/bloc-S21.G00.06.txt` l. 98-110) : la
     /// seconde ligne de l'adresse, ecrite entiere quand la fiche la dit, absente sinon.
@@ -199,7 +192,7 @@ fn ligne_ecrite(l: &str) -> (Option<RubriqueDeLaNorme>, String) {
 #[track_caller]
 fn absente(rubrique: RubriqueDeLaNorme) -> socle::echec::Echec {
     refus!(
-        "{} : valeur absente. Une rubrique DSN sans valeur ne s'écrit pas -- et surtout pas avec le mot None.",
+        "{} : valeur absente. Une rubrique DSN sans valeur ne s'écrit pas — et surtout pas avec le mot None.",
         rubrique
     )
 }
@@ -1705,17 +1698,17 @@ pub fn rattachements(p: &Paie, orgs: &Organismes, ent: &ChampsEntreprise, refs: 
                     bareme::AffiliationPrevoyance::Le(j) => debut = Some(*j),
                     bareme::AffiliationPrevoyance::AuPlusTardLe(j) => {
                         if *j > e.contrat().debut() {
-                            return Err(socle::echec::cle(format!(
-                                concat!("{} : la prévoyance de sa convention s'ouvre après une ancienneté DANS LA BRANCHE, et sa \
-fiche ne date que son ancienneté dans l'entreprise (« Dans la compagnie depuis ») : assez pour la cotisation, pas pour dire si \
-l'affiliation a commencé avec le contrat (le {}) ou plus tard, au plus tard le {}. La DSN date le début de \
-l'affiliation quand ce n'est pas celui du contrat (S21.G00.70.014, cahier technique p. 287) ; elle ne le devine pas.\n  \
-À dire sur sa fiche : ", droit::page!(Salaries), ", bloc « Salarié au mois », « Dans la branche depuis » : la date de son entrée dans la branche (s'il n'y \
-travaillait pas avant, sa date d'embauche chez nous). Rien n'est déclaré."),
-                                qui_contrat(p),
-                                e.contrat().debut().jj_mm_aaaa(),
-                                j.jj_mm_aaaa()
-                            ), "prevoyance_branche_depuis"));
+                            return Err(droit::fiche::CaseARemplir::du_salarie(&cle_salarie(p), &qui_fiche(&p.salarie, &cle_salarie(p)), droit::fiche::CasePieceSalarie::PrevoyanceBrancheDepuis).refus(
+                                socle::echec::Classe::Manque,
+                                format!(
+                                    "{} : la prévoyance de sa convention s'ouvre après une ancienneté dans la branche, et la DSN dit quand \
+elle a commencé : avec le contrat (le {}) ou plus tard, au plus tard le {}. Dire « Dans la branche depuis » sur sa fiche : s'il n'y \
+travaillait pas avant, sa date d'embauche chez nous.",
+                                    qui_contrat(p),
+                                    e.contrat().debut().jj_mm_aaaa(),
+                                    j.jj_mm_aaaa()
+                                ),
+                            ));
                         }
                     }
                 }
@@ -1769,7 +1762,7 @@ fiche de paramétrage Audiens, groupes << PERMANENT SVP SANTE >>, `organismes-ba
     );
     if bareme::alsace_moselle(ent, &p.salarie) && !options.regime_local {
         return Err(refus!(
-            "{} : ses options sont du régime général (GE), et ce salarié relève du régime local d'Alsace-Moselle -- le code \
+            "{} : ses options sont du régime général (GE), et ce salarié relève du régime local d'Alsace-Moselle — le code \
 de son option n'est dans aucune fiche de paramétrage du dépôt. Il se lit sur la fiche de paramétrage Audiens de la \
 compagnie ; rien n'est déclaré.",
             lieu
@@ -1782,7 +1775,7 @@ compagnie ; rien n'est déclaré.",
     let (Some(choix), Some(codes)) = (choix, niveau.and_then(|niveau| options.niveaux.get(niveau))) else {
         return Err(socle::echec::a_la_cle(
             &format!(
-                "{} : elle se lit sur la fiche du salarié (son niveau, son conjoint, ses enfants), d'après son bulletin d'adhésion -- la même fiche que sa cotisation. Rien n'est déclaré.",
+                "{} : elle se lit sur la fiche du salarié (son niveau, son conjoint, ses enfants), d'après son bulletin d'adhésion — la même fiche que sa cotisation. Rien n'est déclaré.",
                 lieu
             ),
             "sante_svp",
@@ -2110,26 +2103,19 @@ fn qui_contrat(p: &Paie) -> String {
 /// changer. Une fiche qui ne la porte pas ne dit pas ce jour : elle refuse. Une date apres la fin du mois donnerait zero
 /// ou moins, que la CCH-12 interdit : elle refuse aussi.
 pub fn anciennete_du_mois(s: &droit::fiche::ChampsSalarie, cle: &IdSalarie, fin_m: &Jour) -> R<Duree<EnJours>> {
+    let case = || droit::fiche::CaseARemplir::du_salarie(cle, &qui_fiche(s, cle), droit::fiche::CaseSalarie::DateAnciennete);
     let Some(depuis) = s.date_anciennete.dite().copied() else {
-        return Err(socle::echec::cle(format!(
-            "{} : la fiche ne porte pas sa date d'ancienneté (« Dans la compagnie depuis »), d'où se \
-compte l'ancienneté déclarée en S21.G00.86.003. C'est le jour de son embauche, que la validation de son premier \
-engagement pose et l'import au premier contrat lu ; cette fiche ne la dit pas, et elle ne se devine pas. La saisir sur \
-la fiche : le jour où la personne est entrée dans la compagnie.",
-            qui_fiche(s, cle)
-        ), "date_anciennete"));
+        return Err(case().manque());
     };
     let jours = Anciennete::en_jours(&depuis, fin_m);
     if jours.nulle() {
-        return Err(socle::echec::cle(format!(
-            "{} : la fiche date son ancienneté du {}, après la fin du mois déclaré ({}). \
-L'ancienneté déclarée en S21.G00.86.003 serait de {}, et la norme DSN interdit zéro (CCH-12, cahier technique \
-p. 322). Corriger la date sur la fiche : le jour où la personne est entrée dans la compagnie.",
+        return Err(case().refus(socle::echec::Classe::Manque, format!(
+            "{} : sa fiche dit « Dans la compagnie depuis » le {}, après la fin du mois déclaré ({}). La corriger : le jour où la \
+personne est entrée dans la compagnie.",
             qui_fiche(s, cle),
             depuis.jj_mm_aaaa(),
-            fin_m.jj_mm_aaaa(),
-            jours
-        ), "date_anciennete"));
+            fin_m.jj_mm_aaaa()
+        )));
     }
     Ok(jours)
 }
@@ -2159,40 +2145,40 @@ pub fn statuts_du_contrat(p: &Paie, idcc: Option<&droit::fiche::Idcc>) -> R<(dro
     let m = s.metier_de_la_paie()?.filter(|m| m.au_catalogue().is_some());
     // Ce qui manque quand le catalogue ne dit rien du metier.
     let metier_dit = || match code {
-        Some(c) => format!("son métier ({}) n'est pas au catalogue des métiers, qui les dirait", c),
+        Some(c) => format!("son métier ({}) n'est pas au catalogue des métiers", c),
         None => "la fiche n'a pas de métier (code emploi)".to_string(),
     };
     // Un stagiaire n'a pas de retraite complementaire (40.003 = 99, ecrit par sa nature) : un metier cadre au catalogue ne lui
     // demande pas « Cadre ou non cadre », il le classe en 40.002.
     let stage = p.engagement.nat()?.stage();
+    // Ce qui manque se remplit la ou le refus se lit.
+    let cle = cle_salarie(p);
+    let case_de = |case: droit::fiche::CaseSalarie| droit::fiche::CaseARemplir::du_salarie(&cle, &qui_fiche(s, &cle), case);
+    let (rc_vide, sc_vide) = (|| case_de(droit::fiche::CaseSalarie::StatutCategorielRc), || case_de(droit::fiche::CaseSalarie::StatutConventionnel));
+    const MANQUE: socle::echec::Classe = socle::echec::Classe::Manque;
     let rc = match (droit::emplois::cadre_du_contrat(&s.champs, m.as_ref(), idcc, niveau)?, &m) {
         (Some(rc), _) => rc,
         (None, Some(_)) if stage => Rc::Cadre,
         (None, Some(m)) => {
-            return Err(refus!(
-                "{} : le métier {} ({}) est cadre au catalogue, et la fiche ne dit pas cadre ou non cadre \
-(S21.G00.40.003, « Cadre ou non cadre »). La paie s'est calculée non cadre ; ni l'un ni l'autre ne se devine. Saisir \
-« Cadre ou non cadre » sur la fiche : 01 (cadre, et refaire la paie) ou 04 (non cadre).",
+            return Err(rc_vide().refus(MANQUE, format!(
+                "{} : le métier {} est cadre au catalogue, et sa paie s'est calculée non cadre. Dire « Cadre ou non cadre » sur sa \
+fiche ; cadre, refaire sa paie.",
                 qui_contrat(p),
-                m.code,
                 m.libelle()
-            ))
+            )))
         }
         (None, None) => {
-            let aussi = if s.statut_conventionnel.dite().is_none() {
-                ", ni le classement conventionnel (S21.G00.40.002, « Classement conventionnel (DSN) » : 04 cadre, 05 profession \
-intermédiaire, 06 employé, 07 ouvrier)"
+            let (cases, aussi) = if s.statut_conventionnel.dite().is_none() {
+                (rc_vide().et(sc_vide()), " et « Classement conventionnel (DSN) »")
             } else {
-                ""
+                (rc_vide(), "")
             };
-            return Err(refus!(
-                "{} : la fiche ne dit pas le statut catégoriel de retraite complémentaire (S21.G00.40.003, \
-« Cadre ou non cadre » : 01 cadre, 04 non cadre){}, et {}. Ils ne se devinent pas : choisir le métier dans la liste des \
-métiers, ou saisir « Cadre ou non cadre » et « Classement conventionnel (DSN) » sur la fiche.",
+            return Err(cases.refus(MANQUE, format!(
+                "{} : {}. Le choisir dans la liste des métiers, ou dire « Cadre ou non cadre »{} sur sa fiche.",
                 qui_contrat(p),
-                aussi,
-                metier_dit()
-            ));
+                metier_dit(),
+                aussi
+            )));
         }
     };
     let sc = match s.statut_conventionnel.dite().copied() {
@@ -2208,22 +2194,20 @@ métiers, ou saisir « Cadre ou non cadre » et « Classement conventionnel (DSN
             Some(m) => format!("le métier {} ne le dit pas pour le statut {}", m.code, rc),
             None => metier_dit(),
         };
-        return Err(refus!(
-            "{} : la fiche ne dit pas le classement conventionnel (S21.G00.40.002, « Classement conventionnel (DSN) » : 04 cadre, 05 \
-profession intermédiaire, 06 employé, 07 ouvrier), et {}. Il ne se devine pas : le saisir sur la fiche.",
+        return Err(sc_vide().refus(MANQUE, format!(
+            "{} : dire « Classement conventionnel (DSN) » sur sa fiche ({}).",
             qui_contrat(p),
             raison
-        ));
+        )));
     };
     // 08 n'est pas un classement que la fiche porte (`StatutConventionnel`) : un cadre n'y a que 03 ou 04.
     if rc == Rc::Cadre && !stage && !matches!(sc, Sc::Cadre03 | Sc::Cadre04) {
-        return Err(refus!(
-            "{} : cadre (S21.G00.40.003 = 01) et classe {} en S21.G00.40.002. La norme DSN n'admet pour un cadre que 03 \
-(cadre dirigeant), 04 (autres cadres) ou 08 (CCH-11, cahier technique p. 182) : la déclaration serait rejetée. Corriger \
-« Classement conventionnel (DSN) » (04) ou « Cadre ou non cadre » sur la fiche.",
+        return Err(sc_vide().et(rc_vide()).refus(MANQUE, format!(
+            "{} : sa fiche le dit cadre, et son classement « {} » n'est pas celui d'un cadre : la DSN serait rejetée. Corriger \
+« Classement conventionnel (DSN) » (04, cadre) ou « Cadre ou non cadre » sur sa fiche.",
             qui_contrat(p),
             sc
-        ));
+        )));
     }
     Ok((sc, rc))
 }
@@ -2940,27 +2924,44 @@ fn activites(f: &mut Fichier, p: &Paie, signe: Signe) -> R<()> {
     Ok(())
 }
 
+/// Ce que chaque bloc 52 de la paie declare : son type, son montant, et le libelle de sa ligne. Une ligne, un bloc, sauf ce
+/// qu'une indemnite de licenciement verse au-dela du du (`RubriqueDuMois::au_dela_du_du`) : ses lignes font un seul 022
+/// (« doit être déclaré le total des indemnités de licenciement qui ne sont pas fondées sur un texte », et CCH-11 : un code de
+/// 001 a 025 « ne peut être présent qu'une seule fois »), et sa part exoneree d'impot se redit en 055 (fiche net-entreprises
+/// 2698, `atelier/reference/sources/net-entreprises-base-connaissances/`).
+fn types_de_prime(p: &Paie) -> Vec<(droit::type_de_prime::TypeDePrime, Montant, &str)> {
+    use droit::catalogue::RubriqueDuMois;
+    use droit::type_de_prime::TypeDePrime;
+    let au_dela: Vec<_> = p.remuneration.iter().filter(|l| RubriqueDuMois::au_dela_du_du(&l.code)).collect();
+    let mut types: Vec<(TypeDePrime, Montant, &str)> =
+        p.remuneration.iter().filter(|l| !RubriqueDuMois::au_dela_du_du(&l.code)).filter_map(|l| Some((l.dsn_bloc52?, l.montant, l.libelle.as_str()))).collect();
+    let exoneree: Montant = au_dela.iter().filter(|l| !l.imposable).map(|l| l.montant).sum();
+    if let Some(l) = au_dela.first() {
+        types.push((TypeDePrime::Transactionnelle, au_dela.iter().map(|l| l.montant).sum(), l.libelle.as_str()));
+        if !exoneree.est_nul() {
+            types.push((TypeDePrime::TransactionnelleExoneree, exoneree, l.libelle.as_str()));
+        }
+    }
+    types
+}
+
 /// Le bloc 52 : les primes et indemnites qui ont leur code.
 pub fn primes_et_indemnites(f: &mut Fichier, p: &Paie, periode: &Periode, signe: Signe) -> R<()> {
     // La norme ecrit la periode en deux zones, son debut et sa fin.
     let (debut, fin) = (periode.debut(), periode.fin());
-    for l in &p.remuneration {
-        let code = match l.dsn_bloc52 {
-            Some(c) => c,
-            None => continue,
-        };
+    for (code, montant, libelle) in types_de_prime(p) {
         if let Some(m) = p.engagement.motif_rupture {
             if let Some(pourquoi) = droit::permanents::code_52_permis(Some(code), Some(m))? {
                 return Err(refus!(
                     "Contrat {}, ligne << {} >> : {}",
                     p.engagement.numero_declare()?,
-                    l.libelle,
+                    libelle,
                     pourquoi
                 ));
             }
         }
         f.add(droit::rubrique!("S21.G00.52.001"), code);
-        f.add(droit::rubrique!("S21.G00.52.002"), ms(l.montant, signe));
+        f.add(droit::rubrique!("S21.G00.52.002"), ms(montant, signe));
         f.add(droit::rubrique!("S21.G00.52.003"), debut.jjmmaaaa());
         f.add(droit::rubrique!("S21.G00.52.004"), fin.jjmmaaaa());
         f.add_opt(droit::rubrique!("S21.G00.52.006"), p.engagement.numero.clone())?;
@@ -3078,8 +3079,8 @@ fn dater_le_58(f: &mut Fichier, dates: Option<Periode>) {
 /// Norme 2027.1.1, S21.G00.58.003 type « 13 - Part exoneree de cotisations sociales des indemnites de rupture »
 /// (p. 268 ; la regle `part_exoneree_des_indemnites_de_rupture` de la version) : la somme des indemnites que la paie
 /// declare en bloc 52 (indemnites de rupture : 52.001 = 001, 003, 004, 007, 021...) et que le catalogue met hors de
-/// l'assiette des cotisations (`soumis` faux, `logiciel/donnees/rubriques-base.json`). Le moteur exonere la ligne
-/// entiere ou refuse (au-dela des seuils, l'indemnite n'est pas portee) : la part exoneree est le montant de la ligne.
+/// l'assiette des cotisations (`soumis` faux, `logiciel/donnees/rubriques-base.json`). Une ligne cotise ou ne cotise pas,
+/// tout entiere (le solde en ecrit deux quand l'indemnite se partage) : la part exoneree est le montant de la ligne.
 /// `None` quand la version n'a pas le type ou que la paie n'a pas d'indemnite exoneree.
 fn part_exoneree_des_indemnites_de_rupture(f: &Fichier, p: &Paie) -> R<Option<Montant>> {
     if f.norme()?.regle("part_exoneree_des_indemnites_de_rupture")?.is_none() {
@@ -3429,7 +3430,7 @@ fn bloc_versement(
     let rappels = &p.rappels;
     f.add(droit::rubrique!("S21.G00.50.002"), norme::montant(remuneration_nette_fiscale(p.net_imposable_verse(), p.non_imposable_verse())));
     f.add(droit::rubrique!("S21.G00.50.003"), numero);
-    f.add(droit::rubrique!("S21.G00.50.004"), norme::montant(p.net_verse() + rappels.iter().map(engagement::rappel::RappelCotise::net_verse).sum::<Montant>()));
+    f.add(droit::rubrique!("S21.G00.50.004"), norme::montant(p.net_verse()? + rappels.iter().map(engagement::rappel::RappelCotise::net_verse).sum::<Montant>()));
     // Le prelevement d'une paie validee est celui qu'elle a ecrit (`Paie::pas`) : la DSN ne le recalcule pas. Un mois
     // sans paie n'en a pas : son versement nul porte le taux qui vaut pour le salarie.
     let v = match &p.pas {
@@ -3848,7 +3849,7 @@ fn bloc_regularisation(
     // la DSN ne le calcule pas.
     let d_ni = remuneration_nette_fiscale(apres.net_imposable_verse(), apres.non_imposable_verse())
         - remuneration_nette_fiscale(r.declare.net_imposable, r.declare.non_imposable);
-    let d_net = apres.net_verse_avec_les_rappels() - r.declare.net_verse;
+    let d_net = apres.net_verse_avec_les_rappels()? - r.declare.net_verse;
     f.add(droit::rubrique!("S21.G00.50.001"), fin_mois.jjmmaaaa());
     f.add(droit::rubrique!("S21.G00.50.002"), norme::montant(d_ni));
     f.add(droit::rubrique!("S21.G00.50.003"), numero);
@@ -6147,9 +6148,8 @@ pub fn exiges<'a>(ent: &ChampsEntreprise, salaries: impl Iterator<Item = &'a dro
 /// (`moteur corriger`). Le moteur connait l'echeance de l'etablissement
 /// (`Contexte::echeance_dsn` : le 5 a cinquante salaries, le 15 sinon --
 /// critere infere, la norme ne le donne pas, fiche N7 § 1.4.2) et sa veille
-/// (`routes::etapes::Moteur::limite`) : passe cette veille, il refuse de produire
-/// l'annule-et-remplace (`depart::forme_a_produire`) comme de le
-/// deposer (`depot_acte`), « AnnuleRemplaceHorsDelai ». Ce n'est pas ici, dans
+/// (`routes::etapes::Moteur::limite`) : passe cette veille, il le dit
+/// (`etapes::Moteur::hors_delai`), et la personne decide de l'envoyer. Ce n'est pas ici, dans
 /// `generer`, qui ecrit ce qu'on lui donne, mais avant lui.
 ///
 /// ET EN TEST, UN ANNULE-ET-REMPLACE SE PREPARE PAR UNE REPETITION. Le meme

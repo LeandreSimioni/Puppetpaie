@@ -156,17 +156,17 @@ jour que l'avis prescrit, le dernier jour travaillé est la veille ou ce jour m�
     let dernier = engagement::imprevus::dernier_jour_declare(v)?;
     if dernier > fin_prev {
         return impossible(format!(
-            "Dernier jour travaillé ({}) postérieur à la fin prévisionnelle de l'arrêt ({}) -- CCH-12.",
+            "Dernier jour travaillé ({}) postérieur à la fin prévisionnelle de l'arrêt ({}) (CCH-12).",
             dernier.jj_mm_aaaa(),
-            v.fin_previsionnelle.iso()
+            v.fin_previsionnelle.jj_mm_aaaa()
         ));
     }
     if dernier < debut_contrat {
         return impossible(format!(
-            "Dernier jour travaillé ({}) antérieur au début du contrat ({}) -- CCH-18. Ce n'est pas ce \
-contrat-la qui est suspendu.",
+            "Dernier jour travaillé ({}) antérieur au début du contrat ({}) (CCH-18). Ce n'est pas ce \
+contrat-là qui est suspendu.",
             dernier.jj_mm_aaaa(),
-            v.contrat_debut.iso()
+            v.contrat_debut.jj_mm_aaaa()
         ));
     }
 
@@ -174,20 +174,20 @@ contrat-la qui est suspendu.",
         let Some(accident) = accident else {
             return impossible(format!(
                 "Motif {} ({}) : la date de l'accident ou de la première constatation (S21.G00.60.012) est \
-obligatoire -- CCH-11.",
+obligatoire (CCH-11).",
                 m_s, libelle
             ));
         };
         if accident < debut_contrat {
             return impossible(format!(
-                "Date de l'accident ({}) antérieure au début du contrat ({}) -- SIG-14.",
-                accident.iso(),
-                v.contrat_debut.iso()
+                "Date de l'accident ({}) antérieure au début du contrat ({}) (SIG-14).",
+                accident.jj_mm_aaaa(),
+                v.contrat_debut.jj_mm_aaaa()
             ));
         }
     } else if accident.is_some() {
         return impossible(format!(
-            "Motif {} ({}) : la date de l'accident (S21.G00.60.012) est INTERDITE -- CCH-11. Elle n'est due que \
+            "Motif {} ({}) : la date de l'accident (S21.G00.60.012) est interdite (CCH-11). Elle n'est due que \
 pour un accident de trajet, un accident du travail ou une maladie professionnelle.",
             m_s, libelle
         ));
@@ -197,7 +197,7 @@ pour un accident de trajet, un accident du travail ou une maladie professionnell
         let Some(subrogation) = subrogation else {
             return impossible(
                 "La subrogation (S21.G00.60.004) est obligatoire dans un signalement d'arrêt de travail : dire \
-oui ou non. Elle ne se devine pas -- répondre oui engage la compagnie à percevoir les indemnités journalières \
+oui ou non. Elle ne se devine pas : répondre oui engage la compagnie à percevoir les indemnités journalières \
 et à maintenir le salaire."
                     .into(),
             );
@@ -219,13 +219,13 @@ et à maintenir le salaire."
             if v.periode_de_subrogation.is_none() {
                 return impossible(
                     "Subrogation demandée : ses dates de début et de fin (S21.G00.60.005 et .006) sont \
-obligatoires -- CCH-11."
+obligatoires (CCH-11)."
                         .into(),
                 );
             }
         } else if v.periode_de_subrogation.is_some() {
             return impossible(
-                "Sans subrogation, ses dates sont INTERDITES (CCH-11 des rubriques S21.G00.60.005 et .006)."
+                "Sans subrogation, ses dates sont interdites (CCH-11 des rubriques S21.G00.60.005 et .006)."
                     .into(),
             );
         }
@@ -234,11 +234,11 @@ obligatoires -- CCH-11."
     if let Some(rep) = reprise {
         if rep < dernier || rep < debut_contrat {
             return impossible(format!(
-                "Date de reprise ({}) antérieure au dernier jour travaillé ({}) ou au début du contrat ({}) -- \
-CCH-11.",
-                rep.iso(),
+                "Date de reprise ({}) antérieure au dernier jour travaillé ({}) ou au début du contrat ({}) \
+(CCH-11).",
+                rep.jj_mm_aaaa(),
                 dernier.jj_mm_aaaa(),
-                v.contrat_debut.iso()
+                v.contrat_debut.jj_mm_aaaa()
             ));
         }
         if rep > fin_prev {
@@ -247,8 +247,8 @@ CCH-11.",
 reprise anticipée, et la rubrique ne doit alors pas être valorisée (S21.G00.60.010). Si l'arrêt s'est \
 prolongé, c'est sa fin prévisionnelle qui change (S21.G00.60.003, sans nouveau signalement : fiche net-entreprises \
 1983) : prolonger l'arrêt d'abord.",
-                rep.iso(),
-                v.fin_previsionnelle.iso()
+                rep.jj_mm_aaaa(),
+                v.fin_previsionnelle.jj_mm_aaaa()
             ));
         }
     }
@@ -256,16 +256,16 @@ prolongé, c'est sa fin prévisionnelle qui change (S21.G00.60.003, sans nouveau
         let Some(reprise) = reprise else {
             return impossible(
                 "Un signalement de reprise sans date de reprise (S21.G00.60.010, usage O). Et il ne s'émet \
-qu'en cas de reprise ANTICIPEE par rapport à la fin prévisionnelle."
+qu'en cas de reprise anticipée par rapport à la fin prévisionnelle."
                     .into(),
             );
         };
         if reprise == fin_prev {
             return impossible(format!(
                 "Reprise le {}, soit la fin prévisionnelle de l'arrêt : le signalement de reprise ne s'émet \
-qu'en cas de reprise ANTICIPEE (cahier technique §5.4). Rien n'est à déclarer ; la DSN mensuelle portera la \
+qu'en cas de reprise anticipée (cahier technique §5.4). Rien n'est à déclarer ; la DSN mensuelle portera la \
 reprise.",
-                reprise.iso()
+                reprise.jj_mm_aaaa()
             ));
         }
         if reprise_motif.is_none() {
@@ -286,8 +286,8 @@ reprise.",
         };
         if mr.temps_partiel_therapeutique == Some(true) {
             return impossible(format!(
-                "Le motif de reprise {} (temps partiel thérapeutique) est interdit dans un signalement -- \
-CCH-12.",
+                "Le motif de reprise {} (temps partiel thérapeutique) est interdit dans un signalement \
+(CCH-12).",
                 reprise_motif
             ));
         }

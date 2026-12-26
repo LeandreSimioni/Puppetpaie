@@ -811,10 +811,6 @@ l'étranger), ce que la DPAE et la DSN écrivent (norme DPAE v5.3, zone « Code 
 /// à l'étranger, renseigner 99 » ; « La valeur 20 n'est acceptée que pour les personnes nées avant 1976 », l'ancien code
 /// de la Corse (2A et 2B depuis).
 impl DepartementNaissance {
-    /// 99 : une naissance a l'etranger.
-    pub fn est_etranger(&self) -> bool {
-        self.0 == "99"
-    }
 
     /// 20 : l'ancien code de la Corse, avant 1976.
     pub fn est_l_ancienne_corse(&self) -> bool {
@@ -1761,6 +1757,12 @@ impl CaseARemplir {
     /// La meme case, visee a sa case `dans`, une case de sa structure (`CaseCumulsReprise`, `CaseSignataire`...).
     pub fn a_la_case(self, dans: impl Into<NomDeCase>) -> CaseARemplir {
         CaseARemplir { dans: Some(dans.into()), ..self }
+    }
+
+    /// La meme case, et `autre`, que la meme phrase nomme aussi.
+    pub fn et(mut self, autre: CaseARemplir) -> CaseARemplir {
+        self.autres.push(autre);
+        self
     }
 
     /// CETTE CASE EST VIDE, ET L'ACTE L'EXIGE : le refus la nomme comme la page la montre (`cases_des_fiches`), dit de qui,
@@ -2923,15 +2925,6 @@ macro_rules! fiche {
                     return j;
                 } )* )*
                 Vec::new()
-            }
-
-            /// Le `depuis` de la valeur en vigueur a `jour` de chaque champ ; un champ dont seule la valeur de tout temps
-            /// s'applique n'en donne pas.
-            pub fn dates_en_vigueur(&self, jour: &Jour) -> Vec<Jour> {
-                let mut out = Vec::new();
-                $( out.extend(self.$champ.iter().flatten().filter_map(|e| e.depuis).filter(|j| j <= jour).max()); )*
-                $( $( out.extend(self.$pchamp.iter().flatten().filter_map(|e| e.depuis).filter(|j| j <= jour).max()); )* )*
-                out
             }
 
             /// Les listes, les notes et les memoires que `autre` porte remplacent les siennes, entieres ; les autres restent.
@@ -5153,12 +5146,6 @@ impl MetierDuContrat {
 
 /// La note d'un fichier de fiches.
 pub const NOTE_DU_FICHIER: &str = "note";
-
-/// Cette cle est-elle une note d'une fiche de la configuration (`notes` de `ChampsEntreprise` et de `ChampsSpectacle`) :
-/// un texte qui n'est pas une case, que l'ecran ne montre pas et qu'une ecriture garde.
-pub fn est_une_note(cle: &str) -> bool {
-    ChampsEntreprise::NOTES.contains(&cle) || ChampsSpectacle::NOTES.contains(&cle)
-}
 
 /// UN FICHIER DE FICHES (`config/salaries.json`, `config/spectacles.json`) : sa `note`, et ses fiches par cle (`K`), dans
 /// l'ordre du fichier. Une cle repetee se refuse (`socle::forme::fiches_et_note`).

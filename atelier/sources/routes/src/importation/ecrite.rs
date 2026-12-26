@@ -111,7 +111,7 @@ fn alerte_apres_import(ctx: &Contexte) -> R<Option<String>> {
         Err(e) => return Err(e),
     };
     Ok(Some(format!(
-        "CASC-SVP : {} DSN déposée(s) depuis janvier 2025 ({}) ne portent peut-être pas la cotisation CASC-SVP -- un logiciel qui n'était pas paramétré l'a omise. Si Audiens ne l'a pas encaissée, {} sont à régulariser : Exports > « regularisation-casc-svp » fait le dossier (virements, courriels, liste nominative).",
+        "CASC-SVP : {} DSN déposée(s) depuis janvier 2025 ({}) ne portent peut-être pas la cotisation CASC-SVP : un logiciel qui n'était pas paramétré l'a omise. Si Audiens ne l'a pas encaissée, {} sont à régulariser : Exports > « regularisation-casc-svp » fait le dossier (virements, courriels, liste nominative).",
         r.mois.len(),
         r.periode,
         socle::texte::euros(r.total)
@@ -779,8 +779,8 @@ fn ecrire(ctx: &Contexte, imp: &mut crate::import::Apercu, note: &str, matricule
     let ambigues = rapprocher(&mut par_cle);
     if ambigues > 0 {
         avertissements.push(format!(
-            "{} paie(s) écrite(s) d'un bulletin seul sont du même contrat que plusieurs paies déclarées en DSN : aucune n'est rapprochée, les engagements importés restent côte à côte, à regarder.",
-            ambigues
+            "{} du même contrat que plusieurs paies déclarées en DSN : aucune n'est rapprochée, les engagements importés restent côte à côte, à regarder.",
+            socle::ecran::compte(ambigues, "paie lue sur un bulletin seul est", "paies lues sur un bulletin seul sont")
         ));
     }
     let mut neuves = avant.keys().filter(|k| !par_cle.contains_key(*k)).count();
@@ -930,8 +930,8 @@ fn rapporter_les_ecarts(frais: &Contexte) -> R<usize> {
 }
 fn avertissement_differents(differents: &[String], ou: &str) -> String {
     format!(
-        "{} fichier(s) de {} portent le nom d'un fichier déjà copié avec un autre contenu : la copie est gardée telle quelle, à comparer à la main ({}).",
-        differents.len(),
+        "{} de {} : même nom qu'un fichier déjà copié, autre contenu ; la copie est gardée telle quelle, à comparer à la main ({}).",
+        socle::ecran::compte(differents.len(), "fichier", "fichiers"),
         ou,
         differents.iter().take(5).cloned().collect::<Vec<_>>().join(", ")
     )
@@ -1096,11 +1096,12 @@ pub(crate) fn importer(ctx: &Contexte, choisie: Option<&crate::import::Entrepris
             }
         }
     }
+    let spectacles = |n: usize| socle::ecran::compte(n, "spectacle", "spectacles");
     let titres = match (proposes, sans_titre) {
         (0, 0) => String::new(),
-        (p, 0) => format!(" Titre à valider pour {} spectacle(s), proposé d'après les bulletins (Pour démarrer).", p),
-        (0, s) => format!(" Titre à dire pour {} spectacle(s) : les pièces ne portent que le numéro d'objet (Pour démarrer).", s),
-        (p, s) => format!(" Titre à dire pour {} spectacle(s), dont {} proposé(s) d'après les bulletins (Pour démarrer).", p + s, p),
+        (p, 0) => format!(" Titre à valider pour {}, proposé d'après les bulletins (Pour démarrer).", spectacles(p)),
+        (0, s) => format!(" Titre à dire pour {} : les pièces ne portent que le numéro d'objet (Pour démarrer).", spectacles(s)),
+        (p, s) => format!(" Titre à dire pour {}, dont {} d'après les bulletins (Pour démarrer).", spectacles(p + s), socle::ecran::compte(p, "proposé", "proposés")),
     };
     // LES SALARIES CREES ARCHIVES (`import::derniere_piece`) : aucune piece ne les porte dans les vingt-quatre derniers mois.
     let archives = reponse.salaries.iter().filter(|f| f.etat == EtatFiche::Creee && f.donnees.salarie().is_some_and(|s| s.actif == Some(false))).count();
@@ -1119,11 +1120,18 @@ pub(crate) fn importer(ctx: &Contexte, choisie: Option<&crate::import::Entrepris
     };
     reponse.dire();
     let b = &reponse.bulletins;
+    let repris = match reponse.rien_a_faire {
+        true => crate::ouverture::phrases::IMPORT_RIEN.to_string(),
+        false => format!(
+            "Repris : {}, {} ; fiches écrites : {}",
+            socle::ecran::compte(e.contrats, "contrat", "contrats"),
+            socle::ecran::compte(b.paies_nouvelles + b.paies_completees, "bulletin", "bulletins"),
+            if fiches.is_empty() { "aucune".to_string() } else { fiches.join(", ") }
+        ),
+    };
     reponse.phrase = socle::phrase!(
-        "Repris : {}, {} ; fiches écrites : {}.{}{}{}{}{}",
-        socle::ecran::compte(e.contrats, "contrat", "contrats"),
-        socle::ecran::compte(b.paies_nouvelles + b.paies_completees, "bulletin", "bulletins"),
-        if fiches.is_empty() { "aucune".to_string() } else { fiches.join(", ") },
+        "{}.{}{}{}{}{}",
+        repris,
         de_cote,
         archives,
         titres,

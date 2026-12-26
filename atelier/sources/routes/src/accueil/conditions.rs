@@ -24,7 +24,7 @@ use sha2::{Digest, Sha256};
 
 use socle::date::Jour;
 use socle::echec::{erreur, Classe, R};
-use super::{ChargeDeLAccueil, ChoixDeLAccueil, EcranDesTuiles, GesteDeLaTuile, ValeursDeLAccueil};
+use super::{ChargeDeLAccueil, EcranDesTuiles, GesteDeLaTuile};
 use crate::catalogue::{Affiche, Route};
 use crate::ecran::{ApresLeGeste, EcranEnBoite, EcranRendu, RangDeLEcran};
 use crate::enveloppe::{Dite, Phrase};
@@ -78,7 +78,6 @@ struct AcceptationDesConditions {
 /// le geste « J'accepte ».
 #[derive(Debug, Serialize)]
 pub(crate) struct ConditionsAAccepter {
-    phrase: Phrase,
     conditions: VersionDesConditions,
     #[serde(flatten)]
     ecran: EcranDesTuiles,
@@ -87,38 +86,29 @@ pub(crate) struct ConditionsAAccepter {
 /// Ce que rend `conditions-lire` : la boite qui les montre, sans rien a faire.
 #[derive(Debug, Serialize)]
 pub(crate) struct ConditionsALire {
-    phrase: Phrase,
     #[serde(flatten)]
     boite: EcranEnBoite<EcranDesTuiles>,
 }
 
-impl Dite for ConditionsALire {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
-    }
-}
+impl Dite for ConditionsALire {}
 
 /// Ce que rend `conditions-accepter` : la page se relit entiere (l'accueil, ses compagnies).
 #[derive(Debug, Serialize)]
 pub(crate) struct Acceptees {
     phrase: Phrase,
-    apres: ApresLeGeste,
+    page_ensuite: ApresLeGeste,
 }
 
-impl Dite for ConditionsAAccepter {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
-    }
-}
+impl Dite for ConditionsAAccepter {}
 
 impl Dite for Acceptees {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 
 /// Un rang de l'ecran des conditions.
-type RangDesConditions = RangDeLEcran<ChargeDeLAccueil, ValeursDeLAccueil, ChoixDeLAccueil>;
+type RangDesConditions = RangDeLEcran<ChargeDeLAccueil>;
 
 /// Une balise de bloc de la page : ce qui s'y lit.
 #[derive(Debug, Clone, Copy)]
@@ -299,7 +289,7 @@ pub(super) fn nouveautes(inst: &Path) -> R<Option<GesteDeLaTuile>> {
     } else {
         changees.into_iter().chain(retirees).collect()
     };
-    let geste = GesteDeRoute::avec_cases(Route::ConditionsAccepter, ChargeDeLAccueil::Rien(SansCharge {}), CE_QUI_CHANGE, Vec::new(), ValeursDeLAccueil::default(), ChoixDeLAccueil::default());
+    let geste = GesteDeRoute::de(Route::ConditionsAccepter, ChargeDeLAccueil::Rien(SansCharge {}), CE_QUI_CHANGE);
     Ok(Some(geste.disant(phrases).parti_par(C_EST_LU)))
 }
 
@@ -317,11 +307,10 @@ pub(crate) fn a_accepter(inst: &Path) -> R<Option<ConditionsAAccepter>> {
     let c = livrees()?;
     let mut rangs = vec![RangDeLEcran::dit(c.titre, c.tete)];
     rangs.extend(par_partie(c.parties));
-    let accepter = GesteDeRoute::avec_cases(Route::ConditionsAccepter, ChargeDeLAccueil::Rien(SansCharge {}), J_ACCEPTE, Vec::new(), ValeursDeLAccueil::default(), ChoixDeLAccueil::default()).principal();
+    let accepter = GesteDeRoute::de(Route::ConditionsAccepter, ChargeDeLAccueil::Rien(SansCharge {}), J_ACCEPTE).principal();
     Ok(Some(ConditionsAAccepter {
-        phrase: Phrase::fixe("Lisez et acceptez les conditions d'utilisation avant d'utiliser le logiciel."),
         conditions: c.version,
-        ecran: EcranRendu { rangs, gestes: vec![accepter], gestes_a_la_fin: true, ..EcranRendu::vide() },
+        ecran: EcranRendu { rangs, gestes: vec![accepter], ..EcranRendu::vide() },
     }))
 }
 
@@ -336,7 +325,6 @@ pub(crate) fn a_lire() -> R<ConditionsALire> {
     let mut rangs = vec![RangDeLEcran::dit(String::new(), c.tete)];
     rangs.extend(par_partie(c.parties));
     Ok(ConditionsALire {
-        phrase: Phrase::fixe("Les conditions d'utilisation de PuppetPaie."),
         boite: EcranEnBoite { titre: c.titre, fermer: crate::FERMER, se_ferme_apres_un_geste: false, ecran: EcranRendu { rangs, ..EcranRendu::vide() } },
     })
 }
@@ -347,7 +335,7 @@ pub(crate) fn accepter(inst: &Path) -> R<Acceptees> {
     let parties = c.parties.iter().map(|p| (p.0.clone(), version_de(p))).collect();
     let a = AcceptationDesConditions { version: c.version, parties, jour: crate::fiches::aujourd_hui() };
     disque::ecriture::ecrire_json(&inst.join(FICHIER), &a, 2)?;
-    Ok(Acceptees { phrase: Phrase::fixe("Conditions d'utilisation lues et acceptées."), apres: ApresLeGeste::Rouvrir })
+    Ok(Acceptees { phrase: Phrase::fixe("Conditions d'utilisation lues et acceptées."), page_ensuite: ApresLeGeste::Rouvrir })
 }
 
 #[cfg(test)]

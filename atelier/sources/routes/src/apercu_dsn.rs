@@ -17,14 +17,13 @@ use serde::Serialize;
 
 use declarations::dsn::MesureDActivite;
 use declarations::dsn_ecrite::TraceDeLaDsn;
-use declarations::dsn_lue::{ContratDeclare, DsnLue, Mesures, VersementLu};
+use declarations::dsn_lue::{ContratDeclare, DsnLue, Mesures};
 use documents::ecrire_documents::paies_aux_numeros_declares;
 use droit::contexte::Contexte;
 use droit::fiche::Lue as _;
 use droit::natures::{Fraction, IdentifiantDeDeclaration, NumeroDOrdre, TypeDActivite};
 use engagement::calcul::Paie;
 use envois::etats;
-use socle::date::{Jour, PeriodeOuverte};
 use socle::echec::{refus, Echec, R};
 use socle::mode::Mode;
 use socle::mois::Mois;
@@ -56,25 +55,6 @@ impl<'a> MesuresDuContrat<'a> {
     fn de(d: &DsnLue, c: &'a ContratDeclare) -> R<MesuresDuContrat<'a>> {
         let numero = c.numero.clone().ok_or_else(|| refus("Un contrat du fichier ne porte pas son numéro (S21.G00.40.009)."))?;
         Ok(MesuresDuContrat { mois: d.mesures(c.individu, &numero, false), rappel: d.mesures(c.individu, &numero, true), contrat: c, numero })
-    }
-}
-
-/// Un versement du fichier (S21.G00.50.001, .004, .002, .006, .009), tel qu'il l'ecrit ; ce qu'il ne dit pas est vide.
-#[derive(Debug, Serialize)]
-struct VersementDuFichier {
-    date: Option<Jour>,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
-    net_verse: Option<Montant>,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
-    net_fiscal: Option<Montant>,
-    taux_pas: Option<droit::pas::TauxDePas>,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
-    montant_pas: Option<Montant>,
-}
-
-impl VersementDuFichier {
-    fn de(v: &VersementLu) -> VersementDuFichier {
-        VersementDuFichier { date: v.verse_le, net_verse: v.nets.net_verse, net_fiscal: v.nets.net_imposable, taux_pas: v.nets.taux_pas, montant_pas: v.nets.pas }
     }
 }
 
@@ -167,73 +147,34 @@ fn recapitulatif_dsn(ctx: &Contexte, compagnie: &engagement::variables::Variable
     }
     let compare = sans_comparaison.is_none() && !liste.is_empty();
     let mut vus: HashSet<(Option<droit::fiche::Matricule>, engagement::numeros::NumeroContrat)> = HashSet::new();
-    let mut salaries = Vec::new();
-    let (mut n_contrats, mut n_ecarts, mut n_corrections) = (0usize, 0usize, 0usize);
+    let mut ecarts = Vec::new();
+    let (mut n_contrats, mut n_corrections) = (0usize, 0usize);
     for (individu, sal) in d.individus.iter().enumerate() {
-        let lus = d.contrats_de(individu).map(|c| MesuresDuContrat::de(d, c)).collect::<R<Vec<MesuresDuContrat>>>()?;
-        let mut contrats = Vec::new();
-        // Un contrat se dit par ce qu'il declare pour le mois, comparé a la paie du mois, et par ses rappels d'un mois deja
-        // declare (`dsn_lue::Remuneration::rappel`), qui ne se comparent pas a la paie du mois. Un contrat qui n'a que des rappels
-        // n'a pas de ligne du mois.
-        for (c, correction) in lus.iter().flat_map(|c| [(c, false), (c, true)]) {
-            let m = if correction { &c.rappel } else { &c.mois };
-            if (correction || c.rappel.remunere) && !m.remunere {
-                continue;
-            }
+        let nom = [sal.identite.nom.as_deref(), sal.identite.prenoms.as_deref()].into_iter().flatten().collect::<Vec<_>>().join(" ");
+        for c in d.contrats_de(individu).map(|c| MesuresDuContrat::de(d, c)).collect::<R<Vec<MesuresDuContrat>>>()? {
             let cle = (sal.code_salarie.clone(), c.numero.clone());
             let p = par_numero.get(&cle).map(|&i| &liste[i]);
             vus.insert(cle);
-            let mut ecarts: Vec<String> = Vec::new();
-            match p {
-                _ if correction => {}
-                None => {
-                    if compare {
-                        ecarts.push("aucune paie du mois ne porte ce contrat".to_string());
-                    }
-                }
-                Some(p) => ecarts.extend(ecarts_a_la_paie(p, m, c.contrat)?),
-            }
-            if correction {
+            // Ses rappels d'un mois deja declare (`dsn_lue::Remuneration::rappel`) ne se comparent pas a la paie du mois ; un
+            // contrat qui n'a que des rappels n'est pas un contrat du mois.
+            if c.rappel.remunere {
                 n_corrections += 1;
-            } else {
-                n_contrats += 1;
+                if !c.mois.remunere {
+                    continue;
+                }
             }
-            if !ecarts.is_empty() {
-                n_ecarts += 1;
-            }
-            let declare = c.contrat;
-            // Sous la colonne « Fin », la date seule : le nom de la colonne ne se redit pas.
-            let fin_dit = match (correction, declare.fin_declaree) {
-                (true, _) => "mois déjà déclaré".to_string(),
-                (false, Some(j)) => j.jj_mm_aaaa(),
-                (false, None) => "en cours".to_string(),
+            n_contrats += 1;
+            let siens = match p {
+                None if compare => vec!["aucune paie du mois ne porte ce contrat".to_string()],
+                None => Vec::new(),
+                Some(p) => ecarts_a_la_paie(p, &c.mois, c.contrat)?,
             };
-            contrats.push(ContratDuFichier {
-                activite_dit: activite_dite(m, correction),
-                dates_dit: dates_dites(&declare.periode),
-                fin_dit,
-                numero: c.numero.clone(),
-                contrat: declare.periode,
-                emploi: declare.emploi.emploi.clone(),
-                nature_dsn: declare.nature_dsn.clone(),
-                objet: declare.objet.clone(),
-                brut: m.brut.map(Montant::au_centime),
-                jours: m.jours,
-                cachets: m.cachets,
-                heures: m.heures,
-                fin_declaree: declare.fin_declaree,
-                motif_fin: declare.motif_fin,
-                remunere: m.remunere,
-                paie: p.is_some(),
-                correction,
-                // Un contrat du fichier qui ne dit pas ce que dit la paie : a corriger, la compagnie le peut.
-                pastille_ecarts: (!ecarts.is_empty()).then(|| Pastille::de(socle::ecran::EtatDEcran::AFaire, &ecarts.join(" ; "))),
-                ecarts,
-            });
+            if !siens.is_empty() {
+                ecarts.push(EcartDUnContrat { qui: format!("{} — contrat {}", nom, c.numero), dit: siens });
+            }
         }
-        let versements = d.versements_de(individu).map(VersementDuFichier::de).collect();
-        salaries.push(SalarieDuFichier { identite: sal.identite.clone(), contrats, versements });
     }
+    let n_ecarts = ecarts.len();
     let mut absents = Vec::new();
     for cle in &ordre {
         if vus.contains(cle) {
@@ -241,19 +182,11 @@ fn recapitulatif_dsn(ctx: &Contexte, compagnie: &engagement::variables::Variable
         }
         let p = &liste[par_numero[cle]];
         let n = &cle.1;
-        let nom = p.salarie.nomme();
-        let dit = match &nom {
+        let dit = match p.salarie.nomme() {
             Some(x) => format!("{} — contrat {}, du {}", x, n, p.engagement.contrat().debut().jj_mm_aaaa()),
             None => format!("Contrat {}, du {}", n, p.engagement.contrat().debut().jj_mm_aaaa()),
         };
-        absents.push(AbsentDuFichier {
-            salarie: p.salarie.id.clone(),
-            dit,
-            nom,
-            numero: n.clone(),
-            contrat: p.engagement.contrat(),
-            pastille: Pastille::de(socle::ecran::EtatDEcran::AFaire, "absent du fichier"),
-        });
+        absents.push(dit);
     }
     let conforme = compare && absents.is_empty() && n_ecarts == 0;
     let s = |n: usize| if n > 1 { "s" } else { "" };
@@ -288,105 +221,37 @@ fn recapitulatif_dsn(ctx: &Contexte, compagnie: &engagement::variables::Variable
     } else {
         socle::ecran::EtatDEcran::Information
     };
-    Ok(RecapDsn {
-        colonnes: vec![
-            socle::ecran::ColonneRendue::de_texte("Salarié"),
-            socle::ecran::ColonneRendue::de_texte("Contrat"),
-            socle::ecran::ColonneRendue::de_texte("Dates"),
-            socle::ecran::ColonneRendue::de_texte("Emploi"),
-            socle::ecran::ColonneRendue::de_nombres("Activité"),
-            socle::ecran::ColonneRendue::de_nombres("Brut"),
-            socle::ecran::ColonneRendue::de_texte("Fin"),
-        ],
-        salaries,
-        absents,
-        n_contrats,
-        n_corrections,
-        phrase,
-        compare,
-        conforme,
-        etat,
-    })
+    Ok(RecapDsn { ecarts, absents, n_contrats, n_corrections, phrase, etat })
 }
 
 // ------------------------------------------------------------------ l'apercu
 
-/// CE QUE LA DSN DECLARE, CONTRAT PAR CONTRAT, compare aux contrats saisis (`recapitulatif_dsn`) : ses salaries, les
-/// contrats de la paie absents du fichier, combien de contrats du mois et de corrections d'un mois deja declare il porte,
-/// la phrase de la comparaison et son etat.
-#[derive(Debug, Serialize)]
+/// CE QUE LA DSN DECLARE, COMPARE AUX CONTRATS SAISIS (`recapitulatif_dsn`) : ses contrats qui ne disent pas ce que dit la
+/// paie, les contrats de la paie absents du fichier, combien de contrats du mois et de corrections d'un mois deja declare
+/// il porte, la phrase de la comparaison et son etat. Ce que chaque contrat declare se lit dans « Voir la DSN »
+/// (`fichier-de-la-declaration`).
+#[derive(Debug)]
 pub(crate) struct RecapDsn {
-    /// Les colonnes de son tableau, un contrat par rangee.
-    colonnes: Vec<socle::ecran::ColonneRendue>,
-    salaries: Vec<SalarieDuFichier>,
-    absents: Vec<AbsentDuFichier>,
+    ecarts: Vec<EcartDUnContrat>,
+    absents: Vec<String>,
     n_contrats: usize,
     n_corrections: usize,
-    pub(crate) phrase: String,
-    compare: bool,
-    conforme: bool,
-    /// L'etat de la comparaison, d'ou l'encart de l'etat tire sa couleur.
-    #[serde(skip)]
+    phrase: String,
     etat: socle::ecran::EtatDEcran,
 }
 
+/// Un contrat du fichier qui ne dit pas ce que dit la paie : qui, et ses ecarts.
+#[derive(Debug)]
+struct EcartDUnContrat {
+    qui: String,
+    dit: Vec<String>,
+}
+
 /// Le recapitulatif, ou pourquoi il ne se lit pas.
-#[derive(Debug, Serialize)]
-#[serde(untagged)]
+#[derive(Debug)]
 pub(crate) enum Recapitulatif {
     Lu(RecapDsn),
     Illisible { titre: &'static str, erreur: String },
-}
-
-/// Un salarie du fichier : son identite, ses contrats, ses versements.
-#[derive(Debug, Serialize)]
-struct SalarieDuFichier {
-    #[serde(flatten)]
-    identite: declarations::identite::IdentiteDeclaree,
-    contrats: Vec<ContratDuFichier>,
-    versements: Vec<VersementDuFichier>,
-}
-
-/// Un contrat du fichier, ce qu'il declare pour le mois (ou en correction d'un mois deja declare), en clair, et ses
-/// ecarts a la paie. Ce que le fichier ne dit pas est vide.
-#[derive(Debug, Serialize)]
-struct ContratDuFichier {
-    activite_dit: String,
-    dates_dit: String,
-    fin_dit: String,
-    numero: engagement::numeros::NumeroContrat,
-    contrat: PeriodeOuverte,
-    emploi: Option<String>,
-    /// La nature du contrat telle que la DSN la code (S21.G00.40.007).
-    #[serde(rename = "nature")]
-    nature_dsn: Option<String>,
-    objet: Option<droit::fiche::NumeroObjetSpectacle>,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
-    brut: Option<Montant>,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::sans_zero::serialize")]
-    jours: Jours,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::sans_zero::serialize")]
-    cachets: Cachets,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::sans_zero::serialize")]
-    heures: Heures,
-    fin_declaree: Option<Jour>,
-    motif_fin: Option<droit::natures::MotifDeRupture>,
-    remunere: bool,
-    paie: bool,
-    correction: bool,
-    pastille_ecarts: Option<Pastille>,
-    ecarts: Vec<String>,
-}
-
-/// Un contrat de la paie du mois que le fichier ne porte pas.
-#[derive(Debug, Serialize)]
-struct AbsentDuFichier {
-    salarie: droit::contexte::IdSalarie,
-    nom: Option<String>,
-    numero: engagement::numeros::NumeroContrat,
-    contrat: PeriodeOuverte,
-    dit: String,
-    pastille: Pastille,
 }
 
 /// L'ANNULE-ET-REMPLACE DU MOIS (`Moteur::etat_remplacement`), et si ce fichier remplace la DSN reelle deja partie.
@@ -407,15 +272,13 @@ fn remplacement_du_fichier(m: &mut Moteur, trace: &TraceDeLaDsn) -> R<Remplaceme
 }
 
 /// CE QUE LE FICHIER DSN DECLARE, en clair (`apercu_depot_dsn`) : son en-tete (ce qu'il ne dit pas est vide), ce qu'il
-/// declare, ses ordres de telepaiement, s'il est deja depose (`deja_depose` : la ligne du journal), l'annule-et-remplace,
+/// declare, s'il est deja depose (`deja_depose` : la ligne du journal), l'annule-et-remplace,
 /// le recapitulatif et le test.
 #[derive(Debug, Serialize)]
 pub(crate) struct ApercuDsn {
     #[serde(serialize_with = "socle::fichiers::ecrire_chemin")]
     pub(crate) fichier: std::path::PathBuf,
     pub(crate) nom: String,
-    /// Ce qui se montre (l'encart de son etat, les ordres, le recapitulatif) est dans l'ecran de la boite
-    /// (`ce_qu_elle_declare`).
     pub(crate) mois: Mois,
     /// Le mode que le fichier dit (S10.G00.00.005).
     pub(crate) mode: Option<Mode>,
@@ -435,44 +298,15 @@ pub(crate) struct ApercuDsn {
     pub(crate) lignes: usize,
     pub(crate) pas_versements: usize,
     pub(crate) pas_bareme: usize,
-    /// SES ORDRES DE TELEPAIEMENT EN CLAIR, ceux de la DSN fabriquee depuis les paies qu'elle couvre ; aucun : le fichier
-    /// ne dit plus ce que disent les paies du mois, et ses ordres ne se montrent pas.
+    /// Il dit encore ce que disent les paies qu'il couvre (`depart::refabriquer`) ; non : il se refait.
     #[serde(skip)]
-    pub(crate) ordres: Option<Vec<declarations::ordres_paiement::OrdreEnClair>>,
+    pub(crate) a_jour: bool,
     pub(crate) deja_depose: Option<envois::ligne::Ligne>,
     pub(crate) remplacement: Option<RemplacementDuFichier>,
     #[serde(skip)]
     pub(crate) recapitulatif: Option<Recapitulatif>,
     pub(crate) repetition: etats::Repetition,
 }
-
-/// Ce qu'une DSN declare, tel que la boite du depot le montre : ses encarts, ses tableaux, et les contrats de la paie
-/// absents du fichier, chacun un rang.
-pub(crate) struct CeQuElleDeclare<C, V, X> {
-    pub(crate) encarts: Vec<crate::Encart>,
-    pub(crate) tableaux: Vec<socle::ecran::TableauRendu>,
-    pub(crate) rangs: Vec<crate::ecran::RangDeLEcran<C, V, X>>,
-}
-
-/// Une chose que l'encart de l'etat dit (`ApercuDsn::encart_d_etat`) : son etat, et sa phrase.
-struct CeQueDitLEtat {
-    etat: socle::ecran::EtatDEcran,
-    phrase: String,
-}
-
-impl CeQueDitLEtat {
-    fn de(etat: socle::ecran::EtatDEcran, phrase: impl Into<String>) -> CeQueDitLEtat {
-        CeQueDitLEtat { etat, phrase: phrase.into() }
-    }
-
-    /// Une chose qui a un titre : « titre. phrase ».
-    fn titree(etat: socle::ecran::EtatDEcran, titre: &str, phrase: &str) -> CeQueDitLEtat {
-        CeQueDitLEtat::de(etat, format!("{}. {}", titre.trim_end_matches('.'), phrase))
-    }
-}
-
-/// CE QUE DIT UNE DSN DEJA DEPOSEE, sous le titre qui dit quand : elle se corrige par sa paie, qui refait le fichier.
-pub(crate) const DSN_DEJA_DEPOSEE: &str = "La déposer de nouveau ne change rien : pour corriger, modifier la paie.";
 
 /// LE TITRE D'UN FICHIER DEJA DEPOSE EN REEL (`deja`, sa ligne du journal, `etats::deja_depose`) : `deposee` (« Déposée »,
 /// « Déposé »), et quand.
@@ -481,117 +315,89 @@ pub(crate) fn deja_depose_le(deja: &envois::ligne::Ligne, deposee: &str) -> Stri
 }
 
 impl ApercuDsn {
-    /// L'ENCART DE SON ETAT, en tete de la boite, le seul qui ait une couleur d'etat : vert, pret a envoyer (le test de ce
-    /// contenu revenu conforme, le reel ouvert, et rien a faire) ; bleu, quelque chose a faire ; rouge, bloque (le test
-    /// refuse) ; sans couleur, rien a faire et pas encore pret (un test qui attend son compte rendu, un fichier code envoi
-    /// de test). Son titre dit ce qu'elle est (le mois, ses salaries, ses contrats) ; sa phrase, chaque chose vraie, dans
-    /// l'ordre : ce que le fichier dit compare a la paie, un fichier qui ne dit plus ce que disent les paies, le
-    /// remplacement qu'il porte, le prelevement a la source sur la grille par defaut, chaque avertissement de son ecriture
-    /// (`avertissements`, avec les textes qu'il cite), ou en est son test, et ce qui ferme le reel (un fichier code envoi
-    /// de test, `self.mode` ; la raison que les depots ouverts donnent, `reel_ferme`). DEJA DEPOSE EN REEL, son titre dit
-    /// quand (« Déposée le … »), et sa phrase une seule chose : rien de ce qui precedait le depot.
-    pub(crate) fn encart_d_etat(&self, avertissements: &[crate::mois::AvisVu], reel_ferme: Option<&socle::texte::Phrase>) -> crate::Encart {
+    /// SA LIGNE : ce qu'elle est, et ou elle en est ; puis une ligne par contrat ou le fichier et la paie ne disent pas la
+    /// meme chose, ou que le fichier ne porte pas.
+    pub(crate) fn rangs<C>(&self) -> Vec<crate::ecran::RangDeLEcran<C>> {
         use socle::ecran::EtatDEcran;
-        let mut dit: Vec<CeQueDitLEtat> = Vec::new();
-        let mut lire = Vec::new();
-        // DEJA DEPOSE EN REEL : il est parti ; ce qui se disait avant le depot (le test, ce qui ferme le reel, ce qu'il faut
-        // relever, refaire ou reecrire avant) ne se dit plus. Le titre dit quand ; la phrase, une seule chose : que les paies ont
-        // change depuis, quand le fichier ne dit plus ce qu'elles disent ; ce que la comparaison a la paie trouve a faire
-        // (un ecart, un absent, un recapitulatif illisible) ; sinon, que le deposer de nouveau ne change rien. Un signalement
-        // ne se corrige pas par la paie.
-        if let Some(deja) = &self.deja_depose {
-            let (etat, phrase) = match (self.signalement, &self.recapitulatif) {
-                (true, _) => (EtatDEcran::Fait, "Le déposer de nouveau ne déclare rien de plus.".to_string()),
-                (false, _) if self.ordres.is_none() => (EtatDEcran::AFaire, "Les paies du mois ont changé depuis son dépôt.".to_string()),
-                (false, Some(Recapitulatif::Illisible { titre, erreur })) => (EtatDEcran::AFaire, format!("{}. {}", titre.trim_end_matches('.'), erreur)),
-                (false, Some(Recapitulatif::Lu(r))) if r.etat == EtatDEcran::AFaire => (EtatDEcran::AFaire, r.phrase.clone()),
-                (false, _) => (EtatDEcran::Fait, DSN_DEJA_DEPOSEE.to_string()),
-            };
-            let remplace = self.remplace.iter().map(|r| format!(" Ce fichier remplace la déclaration {}.", r)).collect::<String>();
-            let titre = format!("{} : {}", deja_depose_le(deja, if self.signalement { "Déposé" } else { "Déposée" }), self.ce_qu_elle_est());
-            return crate::Encart::de(etat, titre, format!("{}{}", phrase, remplace));
+        use crate::ecran::RangDeLEcran;
+        let pastille = match &self.deja_depose {
+            Some(deja) => Pastille::de(EtatDEcran::Fait, &deja_depose_le(deja, if self.signalement { "déposé" } else { "déposée" })),
+            None => crate::depots::pastille_du_test(self.repetition.etat),
+        };
+        let mut rangs = vec![RangDeLEcran { pastille: Some(pastille), ..RangDeLEcran::dit(self.ce_qu_elle_est(), Vec::new()) }];
+        if let Some(Recapitulatif::Lu(r)) = &self.recapitulatif {
+            let a_voir = |qui: &str, dit: Vec<String>, mots: &str| RangDeLEcran { pastille: Some(Pastille::de(EtatDEcran::AFaire, mots)), ..RangDeLEcran::dit(qui.to_string(), dit) };
+            rangs.extend(r.ecarts.iter().map(|e| a_voir(&e.qui, e.dit.clone(), "pas ce que dit la paie")));
+            rangs.extend(r.absents.iter().map(|qui| a_voir(qui, Vec::new(), "absent du fichier")));
         }
+        rangs
+    }
+
+    /// CE QUI NE VA PAS, un encart par chose, et rien quand tout va : ce que le fichier dit compare a la paie, un fichier
+    /// qui ne dit plus ce que disent les paies, la DSN deja partie qu'il remplace, le prelevement a la source sur la grille
+    /// par defaut, chaque avertissement de son ecriture (`avertissements`), un test refuse, un fichier code envoi de test.
+    /// DEJA DEPOSE EN REEL, ce qu'il fallait faire avant ne se dit plus : seulement que les paies ont change, ou ne disent
+    /// pas la meme chose.
+    pub(crate) fn encarts(&self, avertissements: &[crate::mois::AvisVu]) -> Vec<crate::Encart> {
+        use socle::ecran::EtatDEcran;
+        use crate::Encart;
+        let mut e: Vec<Encart> = Vec::new();
         match &self.recapitulatif {
-            Some(Recapitulatif::Lu(r)) => dit.push(CeQueDitLEtat::de(r.etat, r.phrase.clone())),
-            Some(Recapitulatif::Illisible { titre, erreur }) => dit.push(CeQueDitLEtat::titree(EtatDEcran::AFaire, titre, erreur)),
-            None => {}
+            Some(Recapitulatif::Lu(r)) if r.etat != EtatDEcran::Fait => e.push(Encart::de(r.etat, "", r.phrase.clone())),
+            Some(Recapitulatif::Illisible { titre, erreur }) => e.push(Encart::de(EtatDEcran::AFaire, *titre, erreur.clone())),
+            Some(Recapitulatif::Lu(_)) | None => {}
         }
-        if self.ordres.is_none() {
-            dit.push(CeQueDitLEtat::de(EtatDEcran::AFaire, "Ce fichier ne dit plus ce que disent les paies du mois : le refaire (Produire la DSN) avant de le déposer."));
+        if self.deja_depose.is_some() {
+            if !self.a_jour {
+                e.push(Encart::de(EtatDEcran::AFaire, "", "Les paies du mois ont changé depuis son dépôt."));
+            }
+            return e;
         }
-        if let Some(remplace) = &self.remplace {
-            dit.push(CeQueDitLEtat::de(EtatDEcran::Information, format!("Ce fichier remplace la déclaration {}.", remplace)));
+        if !self.a_jour {
+            e.push(Encart::de(EtatDEcran::AFaire, "", "Les paies du mois ont changé depuis que ce fichier est écrit : rouvrez cette fenêtre pour le refaire."));
         }
         // Un fichier qui remplace la DSN partie porte son ordre (`remplacement_du_fichier`).
         if let (Some(r), Some(ordre)) = (self.remplacement.as_ref().filter(|r| r.fichier_remplace), &self.ordre) {
             let partie: String = r.etat.dernier_ordre.iter().map(|o| format!(" (ordre {})", o)).collect();
-            dit.push(CeQueDitLEtat::titree(
+            e.push(Encart::de(
                 EtatDEcran::AFaire,
-                &format!("Annule-et-remplace intégral — ordre {}", ordre),
-                &format!(
+                format!("Annule-et-remplace intégral — ordre {}", ordre),
+                format!(
                     "Il remplace la DSN réelle déjà partie pour ce mois{}, ordres de télépaiement compris : c'est lui qui vaudra. Admis jusqu'au {} à minuit.",
                     partie,
                     r.etat.limite.jj_mm_aaaa()
                 ),
             ));
+        } else if let Some(remplace) = &self.remplace {
+            e.push(Encart::de(EtatDEcran::Information, "", format!("Ce fichier remplace la déclaration {}.", remplace)));
         }
         // Sans taux transmis par la DGFiP, la grille de l'article 204 H du CGI s'applique (le depot n'est pas bloque) ; un
         // taux transmis arrive par les retours, qu'on releve.
         if self.pas_bareme > 0 {
             let n = self.pas_bareme;
-            dit.push(CeQueDitLEtat::titree(
+            e.push(Encart::de(
                 EtatDEcran::AFaire,
-                &format!("Prélèvement à la source : {} versement{} sur {} sans taux transmis", n, if n > 1 { "s" } else { "" }, self.pas_versements),
+                format!("Prélèvement à la source : {} versement{} sur {} sans taux transmis", n, if n > 1 { "s" } else { "" }, self.pas_versements),
                 "Relever les retours avant de déposer ; sinon, la grille par défaut s'applique.",
             ));
         }
-        for a in avertissements {
-            let e = a.en_encart(EtatDEcran::AFaire);
-            lire.extend(e.lire);
-            dit.push(CeQueDitLEtat::de(EtatDEcran::AFaire, e.phrase));
-        }
-        // Ou en est le test (`etats::repetition`) : conforme, fait ; en test, on attend ; refuse, bloque ; a faire.
-        let test = match self.repetition.etat {
-            etats::EtatDuTest::Testee => EtatDEcran::Fait,
-            etats::EtatDuTest::EnTest => EtatDEcran::Information,
-            etats::EtatDuTest::TestRefuse => EtatDEcran::Refuse,
-            etats::EtatDuTest::Ecrite => EtatDEcran::AFaire,
-        };
-        let phrase_du_test = if test == EtatDEcran::Refuse { format!("{}. {}", self.repetition.titre, self.repetition.phrase) } else { self.repetition.phrase.to_string() };
-        dit.push(CeQueDitLEtat::de(test, phrase_du_test));
-        // Ce qui ferme le reel : un fichier code envoi de test ne part qu'en test ; sinon, la raison des depots ouverts.
-        let reel_ouvert = self.mode == Some(Mode::Reel) && reel_ferme.is_none();
+        e.extend(avertissements.iter().map(|a| a.en_encart(EtatDEcran::AFaire)));
+        e.extend(crate::depots::encart_du_test_refuse(&self.repetition));
         if self.mode != Some(Mode::Reel) {
-            dit.push(CeQueDitLEtat::titree(EtatDEcran::Information, crate::depots::ENVOI_DE_TEST.0, crate::depots::ENVOI_DE_TEST.1));
+            e.push(Encart::de(EtatDEcran::Information, crate::depots::ENVOI_DE_TEST.0, crate::depots::ENVOI_DE_TEST.1));
         }
-        dit.extend(reel_ferme.map(|p| CeQueDitLEtat::de(EtatDEcran::Information, p.to_string())));
-        let etat = if dit.iter().any(|d| d.etat == EtatDEcran::Refuse) {
-            EtatDEcran::Refuse
-        } else if dit.iter().any(|d| d.etat == EtatDEcran::AFaire) {
-            EtatDEcran::AFaire
-        } else if test == EtatDEcran::Fait && reel_ouvert {
-            EtatDEcran::Fait
-        } else {
-            EtatDEcran::Information
-        };
-        let devant = match etat {
-            EtatDEcran::Fait => "Prêt à envoyer : ",
-            EtatDEcran::AFaire => "À faire avant l'envoi : ",
-            EtatDEcran::Refuse => "Bloqué : ",
-            _ => "",
-        };
-        let titre = format!("{}{}", devant, self.ce_qu_elle_est());
-        crate::Encart::de(etat, titre, dit.into_iter().map(|d| d.phrase).collect::<Vec<_>>().join(" ")).lisant(lire)
+        e
     }
 
-    /// CE QU'ELLE EST, en mots : son mois (un signalement, sa nature et le jour de son evenement), ses salaries, et ses
-    /// contrats quand le recapitulatif se lit (« décembre 2026, 2 salariés, 4 contrats »).
+    /// CE QU'ELLE EST, en mots (un signalement, sa nature et le jour de son evenement) : ses salaries, et ses
+    /// contrats quand le recapitulatif se lit (« 2 salariés, 4 contrats »).
     fn ce_qu_elle_est(&self) -> String {
         let quoi = match (self.signalement, self.evenement) {
-            (true, Some(j)) => format!("{} du {}", self.libelle_nature, j.jj_mm_aaaa()),
-            _ => self.mois.libelle(socle::mois::Graphie::Accentuee),
+            (true, Some(j)) => Some(format!("{} du {}", self.libelle_nature, j.jj_mm_aaaa())),
+            _ => None,
         };
-        let mut l = vec![quoi, socle::ecran::compte(self.salaries, "salarié", "salariés")];
+        let mut l: Vec<String> = quoi.into_iter().collect();
+        l.push(socle::ecran::compte(self.salaries, "salarié", "salariés"));
         if let Some(Recapitulatif::Lu(r)) = &self.recapitulatif {
             l.push(socle::ecran::compte(r.n_contrats, "contrat", "contrats"));
             if r.n_corrections > 0 {
@@ -601,67 +407,6 @@ impl ApercuDsn {
         l.join(", ")
     }
 
-    /// CE QU'ELLE DECLARE, A L'ECRAN : l'encart de son etat `etat` (`encart_d_etat`), en tete ; le recapitulatif, contrat par contrat (un
-    /// nombre a la francaise, une correction signee d'un vrai moins : « −184 h » s'ajoute a ce qui a deja ete declare ; les
-    /// ecarts d'un contrat a la paie, sous lui), et chaque contrat de la paie absent du fichier ; puis les prelevements :
-    /// chaque ordre de telepaiement, son organisme (ce qu'il paie dans son « i »), son montant, la date du prelevement (ce
-    /// qui la fixe dans son « i »), son credit sous lui, et leur total.
-    pub(crate) fn ce_qu_elle_declare<C, V, X>(&self, etat: crate::Encart) -> CeQuElleDeclare<C, V, X> {
-        use socle::ecran::{ColonneRendue, EtatDEcran, RangeeRendue, SorteDeRangee, TableauRendu};
-        let signe = |s: String| match s.strip_prefix('-') {
-            Some(r) => format!("−{}", r),
-            None => s,
-        };
-        let mut encarts = vec![etat];
-        let (mut tableaux, mut rangs) = (Vec::new(), Vec::new());
-        if let Some(Recapitulatif::Lu(r)) = &self.recapitulatif {
-            let vides = r.colonnes.len().saturating_sub(2);
-            let mut rangees = Vec::new();
-            for s in &r.salaries {
-                let nom = [s.identite.nom.as_deref(), s.identite.prenoms.as_deref()].into_iter().flatten().collect::<Vec<_>>().join(" ");
-                for (i, c) in s.contrats.iter().enumerate() {
-                    let brut = match (c.remunere, c.brut) {
-                        (true, Some(b)) => signe(socle::texte::euros(b)),
-                        _ => "—".to_string(),
-                    };
-                    let cellules = vec![(i == 0).then(|| nom.clone()), Some(c.numero.to_string()), Some(c.dates_dit.clone()), c.emploi.clone(), Some(c.activite_dit.clone()), Some(brut), Some(c.fin_dit.clone())];
-                    rangees.push(RangeeRendue::de(SorteDeRangee::Ligne, cellules));
-                    if let Some(p) = c.pastille_ecarts.as_ref().filter(|_| !c.ecarts.is_empty()) {
-                        let dit = format!("{} : {}", p.mots, c.ecarts.join(" ; "));
-                        rangees.push(RangeeRendue::de(SorteDeRangee::Detail, std::iter::once(None).chain(std::iter::once(Some(dit))).chain(std::iter::repeat_n(None, vides)).collect()).en_etat(p));
-                    }
-                }
-            }
-            tableaux.push(TableauRendu { titre: Some("Contrats"), ..TableauRendu::de(r.colonnes.clone(), rangees) });
-            rangs.extend(r.absents.iter().map(|a| crate::ecran::RangDeLEcran { pastille: Some(a.pastille.clone()), ..crate::ecran::RangDeLEcran::dit(a.dit.clone(), Vec::new()) }));
-        }
-        match &self.ordres {
-            Some(ordres) if !ordres.is_empty() => {
-                let mut rangees = Vec::new();
-                for o in ordres {
-                    // Une regularisation d'un mois deja declare se dit a cote de l'organisme (`OrdreEnClair::regularisation`).
-                    let organisme = if o.regularisation { format!("{} (régularisation)", o.organisme) } else { o.organisme.clone() };
-                    rangees.push(
-                        RangeeRendue::de(SorteDeRangee::Ligne, vec![Some(organisme), Some(socle::texte::euros(o.montant)), Some(o.quand_dit.clone())])
-                            .avec_le_i(0, o.objet.clone())
-                            .avec_le_i(2, o.source.to_string()),
-                    );
-                    if let Some(c) = &o.credit {
-                        rangees.push(RangeeRendue::de(SorteDeRangee::Detail, vec![Some(format!("{} {}", c.titre, c.que_faire)), None, None]));
-                    }
-                }
-                let total = ordres.iter().fold(Montant::ZERO, |t, o| t + o.montant);
-                rangees.push(RangeeRendue::de(SorteDeRangee::TotalGeneral, vec![Some("Total".to_string()), Some(socle::texte::euros(total)), None]));
-                let colonnes = vec![ColonneRendue::de_texte("Organisme"), ColonneRendue::de_nombres("Montant"), ColonneRendue::de_texte("Prélèvement")];
-                tableaux.push(TableauRendu { titre: Some("Prélèvements"), ..TableauRendu::de(colonnes, rangees) });
-            }
-            // Aucun ordre : rien a faire, aucune couleur. Un fichier qui ne dit plus ce que disent les paies, l'encart de
-            // l'etat le dit.
-            Some(_) => encarts.push(crate::Encart::de(EtatDEcran::Information, "", "Aucun ordre de télépaiement dans ce fichier.")),
-            None => {}
-        }
-        CeQuElleDeclare { encarts, tableaux, rangs }
-    }
 }
 
 /// `apercu_depot_dsn` : ce qui partirait, en clair, sans rien envoyer ni demander. `fichier` est deja resolu
@@ -691,16 +436,8 @@ pub(crate) fn apercu_depot_dsn(ctx: &Contexte, compagnie: &engagement::variables
         })
     };
     let repetition = etats::repetition(&lignes, documents::Acte::Dsn, &empreinte, &nom);
-    // LES ORDRES DE PAIEMENT EN CLAIR : a qui, pour quoi, combien, pour quand -- ceux de la DSN fabriquee
-    // depuis les paies qu'elle couvre (`depart::refabriquer`) ; un fichier qui ne dit plus ce que disent les paies n'en
-    // montre aucun. Un signalement n'en porte pas.
-    let ordres = if signalement {
-        Some(Vec::new())
-    } else {
-        crate::gestes::depart::refabriquer(ctx, compagnie, std::path::Path::new(&chemin), mois, nic)?
-            .map(|f| -> R<_> { declarations::ordres_paiement::decrire(&f.ordres, mois, ctx.echeance_dsn()?) })
-            .transpose()?
-    };
+    // Un signalement ne se refait pas depuis les paies.
+    let a_jour = signalement || crate::gestes::depart::refabriquer(ctx, compagnie, std::path::Path::new(&chemin), mois, nic)?.is_some();
     Ok(ApercuDsn {
         fichier: std::path::PathBuf::from(&chemin),
         nom: nom.into(),
@@ -721,46 +458,10 @@ pub(crate) fn apercu_depot_dsn(ctx: &Contexte, compagnie: &engagement::variables
         lignes: a.lignes,
         pas_versements: a.pas_versements(),
         pas_bareme: a.pas_bareme(),
-        ordres,
+        a_jour,
         deja_depose: deja,
         remplacement,
         recapitulatif,
         repetition,
     })
-}
-
-/// Un nombre du fichier, a la francaise ; une correction le signe d'un vrai moins (« −184 » : ce qui s'ajoute a ce qui a
-/// deja ete declare).
-fn nombre_dit<G: socle::grandeurs::Grandeur>(g: G) -> String {
-    socle::texte::virgule(g).replacen('-', "−", 1)
-}
-
-/// L'ACTIVITE D'UN CONTRAT EN UNE COLONNE : « 4 cachets · 4 j », « 151,67 h » ; « correction : » devant celle d'un mois
-/// deja declare ; « — » sans rien.
-fn activite_dite(m: &Mesures, correction: bool) -> String {
-    let mut l = Vec::new();
-    if !m.cachets.est_nul() {
-        l.push(format!("{} {}", nombre_dit(m.cachets), if m.cachets.abs() > Cachets::UN { "cachets" } else { "cachet" }));
-    }
-    if !m.heures.est_nul() {
-        l.push(format!("{} h", nombre_dit(m.heures)));
-    }
-    if !m.jours.est_nul() {
-        l.push(format!("{} j", nombre_dit(m.jours)));
-    }
-    let a = if l.is_empty() { "—".to_string() } else { l.join(" · ") };
-    if correction { format!("correction : {}", a) } else { a }
-}
-
-/// Les dates d'un contrat sur une ligne : « 06/10 → 09/10/2026 » dans une meme annee, le jour seul s'il n'en a qu'un.
-fn dates_dites(periode: &PeriodeOuverte) -> String {
-    let debut = periode.debut();
-    match periode.fin() {
-        Some(f) if f != debut => {
-            let d = debut.jj_mm_aaaa();
-            let d = if debut.iso().get(..4) == f.iso().get(..4) { d.chars().take(5).collect() } else { d };
-            format!("{} → {}", d, f.jj_mm_aaaa())
-        }
-        _ => debut.jj_mm_aaaa(),
-    }
 }

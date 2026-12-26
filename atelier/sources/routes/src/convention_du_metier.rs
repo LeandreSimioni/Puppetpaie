@@ -18,7 +18,7 @@ use socle::grandeurs::{Cachets, MontantUnitaire};
 use socle::mois::Mois;
 use socle::texte::{euros, virgule};
 
-use crate::catalogue::{Acte, Ecran, Fiche, Place, Refus, Route, FORME};
+use crate::catalogue::{Acte, Ecran, Fiche, Place, Route};
 use crate::declaration::{charge, dit, legendes};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use droit::catalogue::CodeDeRubrique;
@@ -29,7 +29,6 @@ use droit::minima::{CompteDuMois, Convention, FicheLue, MetierDansLAnnexe, Parti
 use droit::source::{Fondement, TexteALire};
 use engagement::minima::{ce_que_fixe_la_convention, minimum_de_la_rubrique, CeQueFixeAuMetier, LuPour};
 use socle::date::Jour;
-use socle::echec::Classe;
 
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[Fiche {
@@ -37,12 +36,10 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     geste: "Dire ce que la convention fixe au métier pour une rubrique.",
     charge: &ChargeDuMetier::CHARGE,
     exemple: r#"{"mois":"2026-11","metier":"MAR010","rubrique":"cachet","carte":{"neuve":"cddu_spectacle"}}"#,
-    rend: "phrase : la convention ; manque : ce qui empêche de lire la convention de la carte ; etiquette : le nom du « i » ; rubriques : l'aide de la rubrique de la charge, quand la convention en dit quelque chose (rubrique), tete : la convention et les représentations du salarié dans le mois, quand un minimum d'une annexe montrée d'emblée en dépend, et manque : ce qui empêche de les compter (le mois ne se lit pas), l'aide dit alors le plus bas des minimums ; convention : ce que la convention fixe à tout un personnel dont est le métier, une fois, chacun son libellé (à qui) et ses lignes, chaque règle avec lire : un lien par passage que la règle cite, le premier étant la règle elle-même (libelle ; adresse : la convention ouverte au passage ; pour le passage d'un autre texte, que son libellé recopie avec son nom, l'article sur Légifrance, ou rien) ; ses annexes (tete : l'annexe et « à partir de », minimum : le plus bas, convention : le montant de la convention, smic : le SMIC horaire du jour quand il passe par-dessus, le montant de la convention se barre ; dit : ce que paie ce minimum, ou, quand il est lui-même sous le SMIC, la phrase qui le dit, et smic_du : le jour de ce SMIC ; voir_plus, detail : ce que l'annexe fixe au métier, chaque minimum, son montant de même, et chaque règle, avec lire ; personnel : ce qu'elle fixe à tout un personnel dont est le métier, chacun son libellé et ses lignes ; une rubrique que l'annexe règle sans minimum ni tarif n'a ni dit ni voir_plus, detail et personnel se lisent d'emblée), et autres : les autres annexes, à déplier (libelle ; tete et manque, comme pour celles qui viennent d'emblée, quand un minimum de l'une d'elles dépend des représentations du mois ; annexes)",
-    refus: &[
-        FORME,
-        Refus { classe: Classe::Disque, corriger: "le fichier que la phrase dit illisible" },
-        Refus { classe: Classe::FichierAbsent, corriger: "rien : le fichier que la phrase dit manquant est livré avec le logiciel" },
-    ],
+    rend: "phrase : la convention ; manque : ce qui empêche de la lire ; rubriques : le minimum de la rubrique demandée \
+        et ses règles, annexe par annexe (annexes, et autres : celles à déplier), convention : ce qu'elle fixe à tout \
+        le personnel ; chaque règle porte lire, le lien vers son article ; smic : le SMIC horaire, quand il passe \
+        par-dessus le montant de la convention",
     acte: Acte::Lit,
     phrase: 100,
     ecran: Ecran::Piece(Place::Paie),
@@ -185,8 +182,8 @@ fn sous_le_smic_dit(jour: &Jour) -> String {
 }
 
 impl Dite for ConventionDuMetier {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 
@@ -478,7 +475,7 @@ fn compte_de_la_carte(
         crate::mois::CarteVisee::Ecrite(id) => {
             let i = crate::mois::rang_a_l_adresse(ctx, mois, &ids, id)?;
             let carte = i.dans(&vue.engagements).ok_or_else(|| {
-                socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!(socle::du_logiciel!("Les cartes de {} ne s'alignent pas sur ses engagements."), mois.libelle(socle::mois::Graphie::Accentuee)))
+                socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!(socle::du_logiciel!("Les cartes {} ne s'alignent pas sur ses engagements."), socle::texte::de(&mois.libelle(socle::mois::Graphie::Accentuee))))
             })?;
             engagement::minima::CarteDuCompte::Ecrite(carte)
         }
@@ -497,7 +494,9 @@ fn compte_de_la_carte(
 /// rubrique se lit au jour ou le calcul le pose pour une ligne sans jours (`engagement::jour_du_tarif`).
 fn convention_du_metier(ctx: &Contexte, c: ChargeDuMetier) -> R<ConventionDuMetier> {
     let rien = || ConventionDuMetier { phrase: Phrase::fixe("La convention ne fixe rien de relevé pour ce métier."), manque: None, etiquette: None, rubriques: Vec::new() };
-    let Some(code) = CodeEmploi::du_texte(&c.metier)? else { return Ok(rien()) };
+    let Some(code) = CodeEmploi::du_texte(&c.metier)? else {
+        return Ok(ConventionDuMetier { phrase: socle::phrase!("{} : ce métier n'est pas dans la liste des métiers.", c.metier), ..rien() });
+    };
     // Ce qui manque à la carte (une fiche, le métier d'un contrat de télévision) se dit et ne ferme pas l'aide ; une
     // erreur technique (un refus qui porte sa classe) remonte.
     let dit_ce_qui_manque = |e: socle::echec::Echec| match e.classe {
@@ -564,7 +563,11 @@ fn convention_du_metier(ctx: &Contexte, c: ChargeDuMetier) -> R<ConventionDuMeti
         false => Vec::new(),
     };
     let rubriques = aide_des_rubriques(&lu, &f, grille, &sans_minimum, Some(&c.rubrique), compte.as_ref(), manque, fiche, salarie_lu, &jour)?;
-    Ok(ConventionDuMetier { phrase: socle::phrase!("Ce que la convention {} fixe au métier pour cette rubrique.", f.idcc), manque: None, etiquette: Some("Ce que la convention fixe".to_string()), rubriques })
+    let phrase = match rubriques.is_empty() {
+        true => socle::phrase!("La convention {} ne fixe rien à ce métier pour cette rubrique.", f.idcc),
+        false => socle::phrase!("Ce que la convention {} fixe au métier pour cette rubrique.", f.idcc),
+    };
+    Ok(ConventionDuMetier { phrase, manque: None, etiquette: Some("Ce que la convention fixe".to_string()), rubriques })
 }
 
 /// CE QUE LA CONVENTION `idcc` FIXE AU METIER `metier` D'UN CONTRAT DEPOSE dans l'installation `racine`, au `jour` du

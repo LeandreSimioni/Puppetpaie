@@ -16,7 +16,7 @@ use socle::date::Jour;
 use socle::echec::R;
 use socle::forme::TexteDit;
 
-use crate::catalogue::{Acte, Ecran, Fiche, Route, FORME};
+use crate::catalogue::{Acte, Ecran, Fiche, Route};
 use crate::declaration::{charge, cle, dit};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use droit::contexte::Contexte;
@@ -55,8 +55,10 @@ pub const ROUTES: &[Fiche] = &[Fiche {
     geste: "Lire la convention collective, un article, un passage surligné.",
     charge: &ChargeDeLaConvention::CHARGE,
     exemple: r#"{"idcc":"3090"}"#,
-    rend: "phrase (l'article ouvert, ou ce qui manque) ; phrases (l'article ou le passage introuvables) ; servi (où le texte est servi, toujours : son dossier, son nom, et son adresse quand la version se lit) ; convention : titre, source, route, plan (rubriques, textes, sections, articles : chacun son libellé, ouvert (ici, autour), la charge qui l'ouvre et l'adresse de sa page), article (texte, titre, chemin, etat, blocs, nota, surligne : les endroits du passage, nombres : les cases d'un nombre, legifrance, precedent, suivant), recherche (la case : chemin, garde, cle, libelle, valeur ; trouves, quand des mots sont cherchés : phrase, articles : libelle, dit, ouvert, charge, adresse)",
-    refus: &[FORME],
+    rend: "phrase (l'article ouvert, ou ce qui manque) ; servi : où le texte est servi ; convention : titre, source, \
+        plan (rubriques, textes, sections, articles : seul ce qui mène à l'article ouvert est déplié, tout autre titre a \
+        l'adresse qui l'ouvre), article (titre, chemin, etat, \
+        blocs, nota, legifrance, precedent, suivant), recherche (trouves : les articles où sont les mots cherchés)",
     acte: Acte::Lit,
     phrase: 90,
     // UNE PAGE A ELLE, ouverte a cote du logiciel par son adresse (`adresse`) : aucune place ne l'appelle.
@@ -131,18 +133,17 @@ struct TexteServi {
 }
 
 impl Dite for LaConvention {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 
-/// LA CONVENTION TELLE QU'ON LA LIT : son titre, d'ou vient son texte et ce qu'il garde, la route qui ouvre un autre
-/// article (chaque lien porte sa charge), le plan et l'article ouvert.
+/// LA CONVENTION TELLE QU'ON LA LIT : son titre, d'ou vient son texte et ce qu'il garde, le plan et l'article ouvert ;
+/// chaque lien porte l'adresse de la page qu'il ouvre, faite des cles de la charge.
 #[derive(Debug, Serialize)]
 struct ConventionMontree {
     titre: String,
     source: Phrase,
-    route: Route,
     plan: Vec<RubriqueMontree>,
     article: ArticleMontre,
     recherche: Recherche,
@@ -171,57 +172,63 @@ struct Trouves {
     articles: Vec<ArticleTrouve>,
 }
 
-/// Un article trouve : son libelle (celui du plan), le texte qui le porte et ses dates (`dit`), s'il est ouvert, la charge
-/// qui l'ouvre et l'adresse de sa page (la recherche y reste).
+/// Un article trouve : son libelle (celui du plan), le texte qui le porte et ses dates (`dit`), s'il est ouvert, et
+/// l'adresse de sa page (la recherche y reste).
 #[derive(Debug, Serialize)]
 struct ArticleTrouve {
     libelle: String,
     dit: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     ouvert: Option<Ouvert>,
-    charge: VersLArticle,
     adresse: String,
 }
 
-/// Ce qui ouvre un article : la charge de la route `convention`.
+/// Ce que la recherche garde de la page : la convention et l'article ouvert, sous les cles de la charge.
 #[derive(Debug, Clone, Serialize)]
 struct VersLArticle {
     idcc: Idcc,
     article: Kaliarti,
 }
 
-/// Un lien vers un article : ce qu'il montre, la charge qui l'ouvre, et l'adresse de la page qui le montre (`adresse`).
+/// Un lien vers un article : ce qu'il montre, et l'adresse de la page qui le montre (`adresse`).
 #[derive(Debug, Serialize)]
 struct LienDArticle {
     libelle: String,
-    charge: VersLArticle,
     adresse: String,
 }
 
-/// OU L'ON EST DANS LE PLAN : l'article ouvert (`ici`), ou ce qui le porte (`autour` : son texte, ses sections).
+/// OU L'ON EST DANS LE PLAN : l'article ouvert (`ici`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 enum Ouvert {
     Ici,
-    Autour,
+}
+
+/// CE QUE PORTE UN TITRE DU PLAN (une rubrique, un texte, une section). Seul ce qui mene a l'article ouvert porte son contenu ; un titre ferme ne
+/// porte que ce qui l'ouvre : son premier article (Leandre, 25/12/2026 : « J'appuie sur annexe 4, il y a l'annexe 4 qui
+/// s'ouvre »).
+#[derive(Debug, Serialize)]
+#[serde(untagged)]
+enum Dedans<T> {
+    Ouvert { contenu: Vec<T> },
+    Ferme { adresse: String },
 }
 
 #[derive(Debug, Serialize)]
 struct RubriqueMontree {
     titre: String,
-    textes: Vec<TexteMontre>,
+    #[serde(flatten)]
+    dedans: Dedans<TexteMontre>,
 }
 
-/// Un texte du plan : son titre, ce qu'il est (sa nature, sa signature, son etat), s'il porte l'article ouvert, et ce
-/// qu'il porte.
+/// Un texte du plan : son titre, ce qu'il est (sa nature, sa signature, son etat), et ce qu'il porte.
 #[derive(Debug, Serialize)]
 struct TexteMontre {
     titre: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     dit: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    ouvert: Option<Ouvert>,
-    contenu: Vec<ElementMontre>,
+    #[serde(flatten)]
+    dedans: Dedans<ElementMontre>,
 }
 
 #[derive(Debug, Serialize)]
@@ -234,9 +241,8 @@ enum ElementMontre {
 #[derive(Debug, Serialize)]
 struct SectionMontree {
     titre: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    ouvert: Option<Ouvert>,
-    contenu: Vec<ElementMontre>,
+    #[serde(flatten)]
+    dedans: Dedans<ElementMontre>,
 }
 
 #[derive(Debug, Serialize)]
@@ -244,7 +250,6 @@ struct ArticleDuPlan {
     libelle: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     ouvert: Option<Ouvert>,
-    charge: VersLArticle,
     adresse: String,
 }
 
@@ -414,20 +419,25 @@ impl Montrer<'_> {
         en_vigueur_depuis(a, self.depuis) || &a.id == self.ouvert
     }
 
-    fn vers(&self, id: &Kaliarti) -> VersLArticle {
-        VersLArticle { idcc: self.texte.idcc.clone(), article: id.clone() }
-    }
-
     fn adresse_de(&self, id: &Kaliarti) -> String {
         droit::texte_de_convention::adresse(&self.texte.idcc, Some(id), None, self.cherche)
     }
 
-    fn autour(&self, oui: bool) -> Option<Ouvert> {
-        if oui {
-            Some(Ouvert::Autour)
-        } else {
-            None
-        }
+    /// Le premier article que `contenu` montre.
+    fn premier<'e>(&self, contenu: &'e [ElementDuPlan]) -> Option<&'e ArticleDeLaConvention> {
+        contenu.iter().find_map(|e| match e {
+            ElementDuPlan::Article(a) => Some(a).filter(|a| self.montre(a)),
+            ElementDuPlan::Section(s) => self.premier(&s.contenu),
+        })
+    }
+
+    /// Ce que porte un texte ou une section, ouvert s'il porte l'article ouvert ; aucun quand il n'a rien a montrer.
+    fn dedans(&self, contenu: &[ElementDuPlan], porte_par: &str) -> Option<Dedans<ElementMontre>> {
+        let premier = self.premier(contenu)?;
+        Some(match contenu.iter().any(|e| porte(e, self.ouvert)) {
+            true => Dedans::Ouvert { contenu: self.elements(contenu, porte_par) },
+            false => Dedans::Ferme { adresse: self.adresse_de(&premier.id) },
+        })
     }
 
     /// Ce que porte un texte ou une section ; `porte_par` : son titre, qui nomme un article sans numero ni titre. Une
@@ -438,21 +448,13 @@ impl Montrer<'_> {
             .iter()
             .flat_map(|e| match e {
                 ElementDuPlan::Section(s) => match &s.titre {
-                    Some(t) => {
-                        let dedans = self.elements(&s.contenu, t);
-                        if dedans.is_empty() {
-                            Vec::new()
-                        } else {
-                            vec![ElementMontre::Section(SectionMontree { titre: t.clone(), ouvert: self.autour(porte(e, self.ouvert)), contenu: dedans })]
-                        }
-                    }
+                    Some(t) => self.dedans(&s.contenu, t).map(|dedans| ElementMontre::Section(SectionMontree { titre: t.clone(), dedans })).into_iter().collect(),
                     None => self.elements(&s.contenu, porte_par),
                 },
                 ElementDuPlan::Article(a) if !self.montre(a) => Vec::new(),
                 ElementDuPlan::Article(a) => vec![ElementMontre::Article(ArticleDuPlan {
                     libelle: libelle(a, porte_par.to_string()),
                     ouvert: if &a.id == self.ouvert { Some(Ouvert::Ici) } else { None },
-                    charge: self.vers(&a.id),
                     adresse: self.adresse_de(&a.id),
                 })],
             })
@@ -478,7 +480,6 @@ impl Montrer<'_> {
                     libelle: libelle(p.article, p.porte_par()),
                     dit: [Some(nom_du_texte(p.texte)), p.article.debut.map(|j| format!("depuis le {}", j.jj_mm_aaaa()))].into_iter().flatten().collect::<Vec<_>>().join(" · "),
                     ouvert: if &p.article.id == self.ouvert { Some(Ouvert::Ici) } else { None },
-                    charge: self.vers(&p.article.id),
                     adresse: self.adresse_de(&p.article.id),
                 })
                 .collect();
@@ -486,7 +487,7 @@ impl Montrer<'_> {
         });
         Recherche {
             chemin: CHEMIN,
-            garde: self.vers(self.ouvert),
+            garde: VersLArticle { idcc: self.texte.idcc.clone(), article: self.ouvert.clone() },
             cle: cle!(ChargeDeLaConvention, cherche),
             libelle: "Chercher dans la convention",
             valeur: self.cherche.map(|m| m.to_string()),
@@ -494,27 +495,25 @@ impl Montrer<'_> {
         }
     }
 
-    /// Le plan montre : un texte qui n'a rien a montrer n'y est pas, une rubrique sans texte non plus.
+    /// Le plan montre : un texte qui n'a rien a montrer n'y est pas, une rubrique sans texte non plus ; seule la rubrique de
+    /// l'article ouvert porte ses textes.
     fn plan(&self) -> Vec<RubriqueMontree> {
         self.texte
             .plan
             .iter()
-            .map(|r| RubriqueMontree {
-                titre: r.titre.clone(),
-                textes: r
-                    .textes
-                    .iter()
-                    .map(|t| TexteMontre {
-                        titre: t.titre.clone(),
-                        dit: texte_dit(t),
-                        ouvert: self.autour(t.contenu.iter().any(|e| porte(e, self.ouvert))),
-                        contenu: self.elements(&t.contenu, &nom_du_texte(t)),
-                    })
-                    .filter(|t| !t.contenu.is_empty())
-                    .collect(),
+            .filter_map(|r| {
+                let premier = r.textes.iter().find_map(|t| self.premier(&t.contenu))?;
+                let dedans = match r.textes.iter().flat_map(|t| t.contenu.iter()).any(|e| porte(e, self.ouvert)) {
+                    true => Dedans::Ouvert { contenu: self.textes(&r.textes) },
+                    false => Dedans::Ferme { adresse: self.adresse_de(&premier.id) },
+                };
+                Some(RubriqueMontree { titre: r.titre.clone(), dedans })
             })
-            .filter(|r| !r.textes.is_empty())
             .collect()
+    }
+
+    fn textes(&self, textes: &[TexteDuPlan]) -> Vec<TexteMontre> {
+        textes.iter().filter_map(|t| self.dedans(&t.contenu, &nom_du_texte(t)).map(|dedans| TexteMontre { titre: t.titre.clone(), dit: texte_dit(t), dedans })).collect()
     }
 }
 
@@ -768,7 +767,7 @@ fn convention(ctx: &Contexte, c: ChargeDeLaConvention) -> R<LaConvention> {
     let montres: Vec<&ALaPlace> = places.iter().filter(|p| montrer.montre(p.article)).collect();
     let ici_parmi = montres.iter().position(|p| p.article.id == a.id);
     let voisin = |i: Option<usize>, mot: &str| {
-        i.and_then(|i| montres.get(i)).map(|v| LienDArticle { libelle: mot.to_string(), charge: montrer.vers(&v.article.id), adresse: montrer.adresse_de(&v.article.id) })
+        i.and_then(|i| montres.get(i)).map(|v| LienDArticle { libelle: mot.to_string(), adresse: montrer.adresse_de(&v.article.id) })
     };
     let nom = jusqu_a(a, nom_court(a, ici.porte_par()));
     let article = ArticleMontre {
@@ -784,8 +783,8 @@ fn convention(ctx: &Contexte, c: ChargeDeLaConvention) -> R<LaConvention> {
         surligne,
         nombres: nombres(&a.blocs),
         legifrance: LienMontre { libelle: "Voir sur Légifrance ↗", adresse: format!("https://www.legifrance.gouv.fr/conv_coll/id/{}", a.id) },
-        precedent: voisin(ici_parmi.and_then(|i| i.checked_sub(1)), "← article précédent"),
-        suivant: voisin(ici_parmi.map(|i| i + 1), "article suivant →"),
+        precedent: voisin(ici_parmi.and_then(|i| i.checked_sub(1)), "‹ article précédent"),
+        suivant: voisin(ici_parmi.map(|i| i + 1), "article suivant ›"),
     };
     let phrase = socle::phrase!("{} · convention {}.", nom, texte.idcc);
     // « depuis le » dit ce que le plan montre : les articles finis dans les douze mois avant aujourd'hui (`Montrer::montre`).
@@ -795,6 +794,6 @@ fn convention(ctx: &Contexte, c: ChargeDeLaConvention) -> R<LaConvention> {
         montrer.depuis.jj_mm_aaaa(),
         texte.fabrique_le.jj_mm_aaaa()
     );
-    let montree = ConventionMontree { titre: texte.titre.clone(), source, route: Route::Convention, plan: montrer.plan(), article, recherche: montrer.recherche(&places) };
+    let montree = ConventionMontree { titre: texte.titre.clone(), source, plan: montrer.plan(), article, recherche: montrer.recherche(&places) };
     Ok(LaConvention { phrase, phrases, convention: Some(montree), servi })
 }

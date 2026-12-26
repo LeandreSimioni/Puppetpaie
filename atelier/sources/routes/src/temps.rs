@@ -41,15 +41,13 @@ pub(crate) struct TempsDUneLigne<V> {
     pub(crate) cases: Vec<TempsDeLaCase<V>>,
 }
 
-/// Une valeur d'une case datee : de quand a quand elle vaut, la phrase qui le dit, si elle est celle d'aujourd'hui, et
+/// Une valeur d'une case datee : depuis quand elle vaut, la phrase qui dit de quand a quand, si elle est celle d'aujourd'hui, et
 /// d'ou elle vient (la `note` de sa ligne datee ; sans note, rien n'est dit).
 #[derive(Debug, Clone, Serialize)]
 struct LigneDuTemps<V> {
     valeur: Option<V>,
     #[serde(skip_serializing_if = "Option::is_none")]
     depuis: Option<Jour>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    jusqu_au: Option<Jour>,
     dit: String,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     en_vigueur: bool,
@@ -82,7 +80,7 @@ impl<V> TempsDeLaCase<V> {
 
 impl<V> LigneDuTemps<V> {
     fn dite<W>(self, dire: &impl Fn(Option<V>) -> Option<W>) -> LigneDuTemps<W> {
-        LigneDuTemps { valeur: dire(self.valeur), depuis: self.depuis, jusqu_au: self.jusqu_au, dit: self.dit, en_vigueur: self.en_vigueur, note: self.note }
+        LigneDuTemps { valeur: dire(self.valeur), depuis: self.depuis, dit: self.dit, en_vigueur: self.en_vigueur, note: self.note }
     }
 }
 
@@ -105,14 +103,14 @@ pub(crate) fn d_une_case<V: Clone>(champ: CaseDatee, liste: &[droit::fiche::Date
     }
     // Sous la case, la valeur d'avant et celle à venir, chacune en une ligne : d'où elles viennent (leur note) se lit dans
     // l'historique replié, avec toutes les autres.
-    let avant = temps.avant.map(|a| LigneDuTemps { valeur: Some(a.valeur), depuis: None, jusqu_au: Some(a.jusqu_au), dit: quand_dit(None, Some(a.jusqu_au)), en_vigueur: false, note: None });
-    let a_venir = temps.a_venir.map(|a| LigneDuTemps { valeur: a.valeur, depuis: Some(a.depuis), jusqu_au: None, dit: quand_dit(Some(a.depuis), None), en_vigueur: false, note: None });
+    let avant = temps.avant.map(|a| LigneDuTemps { valeur: Some(a.valeur), depuis: None, dit: quand_dit(None, Some(a.jusqu_au)), en_vigueur: false, note: None });
+    let a_venir = temps.a_venir.map(|a| LigneDuTemps { valeur: a.valeur, depuis: Some(a.depuis), dit: quand_dit(Some(a.depuis), None), en_vigueur: false, note: None });
     // Chaque date n'y est qu'une fois : la sienne nomme la valeur en vigueur.
     let en_vigueur = temps.en_vigueur.map(|e| e.depuis);
     let mut valeurs = Vec::new();
     for (i, e) in temps.toutes.iter().enumerate() {
         let jusqu_au = temps.toutes.get(i + 1).and_then(|s| s.depuis).map(|d| d.avant(socle::date::Duree::jours(1))).transpose()?;
-        valeurs.push(LigneDuTemps { valeur: e.valeur.clone(), depuis: e.depuis, jusqu_au, dit: quand_dit(e.depuis, jusqu_au), en_vigueur: en_vigueur == Some(e.depuis), note: e.note.clone() });
+        valeurs.push(LigneDuTemps { valeur: e.valeur.clone(), depuis: e.depuis, dit: quand_dit(e.depuis, jusqu_au), en_vigueur: en_vigueur == Some(e.depuis), note: e.note.clone() });
     }
     Ok(Some(TempsDeLaCase { champ, avant, a_venir, valeurs, lignes: Vec::new() }))
 }

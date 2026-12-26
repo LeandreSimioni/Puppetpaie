@@ -10,6 +10,10 @@ const SERVIE = path.join(os.homedir(), ".puppetpaie-cle-de-compilation.json");
 const AVEC_VALEUR = new Set(["-p", "--package", "--profile", "--target", "--features", "-F", "-j", "--jobs", "--test", "--bin", "--manifest-path", "--target-dir", "--exclude",
   "--cargo-profile", "--color", "--message-format", "--test-threads", "--skip", "-E", "--filter-expr"]);
 
+/* « Compile », seul ou avec un de ces mots, jusqu'à la ponctuation ; toute autre suite (« compile ce soir ») n'ouvre rien. */
+const OUVRE = /^\W*((oui|ok|allez|vas[- ]y)\W+)*compile(\s+(maintenant|tout|le moteur|le logiciel|stp|pendant\s+\S+\s*h(eures?)?|quand\s+(tu as|tu auras|c['’]est|tout est)\s+(tout\s+)?(fini|terminé|prêt|vert|bon)))*\s*([^\p{L}\p{N}\s?'’-]|\n|$)[^?]*$/iu;
+const REFERME = /(^|[^\p{L}])(n[e']\s*(\p{L}+\s+)?compile[sz]?|compile[sz]?\s+(\p{L}+\s+)?(pas|plus|rien|jamais)|pas\s+(maintenant|encore|tout de suite)|arrête[sz]?\s+(de|la|les|tout))(?![\p{L}])/iu;
+
 /* Ce morceau de commande fait-il le binaire, ou une suite entière ? */
 function compile(morceau) {
   const mots = morceau.trim().split(/\s+/);
@@ -54,27 +58,50 @@ function lance(commande, dossier, vus = new Set()) {
   return false;
 }
 
-/* Ce que Léandre a ouvert, de sa main, « compile » en tête et sans question : son dernier mot (`cle`), et la fin (`jusqu_a`) des
- * heures qu'il a données. */
+/* Les lignes d'un fichier de la dernière à la première, lues par morceaux : une conversation de plusieurs jours pèse un gigaoctet. */
+function* depuisLaFin(fichier) {
+  const fd = fs.openSync(fichier, "r");
+  try {
+    let fin = fs.fstatSync(fd).size, reste = Buffer.alloc(0);
+    while (fin > 0) {
+      const debut = Math.max(0, fin - 4 * 1024 * 1024), morceau = Buffer.alloc(fin - debut);
+      if (fs.readSync(fd, morceau, 0, morceau.length, debut) !== morceau.length) throw new Error(`${fichier} ne se lit pas en entier`);
+      fin = debut;
+      let bloc = Buffer.concat([morceau, reste]);
+      for (let i; (i = bloc.lastIndexOf(10)) >= 0; bloc = bloc.subarray(0, i)) yield bloc.subarray(i + 1);
+      reste = bloc;
+    }
+    yield reste;
+  } finally { fs.closeSync(fd); }
+}
+
+/* LE DERNIER MOT DE LÉANDRE, écrit de sa main, sur les compilations : « compile », en tête et sans question (`cle`, ou `jusqu_a`, la fin
+ * des heures données), ou « ne compile plus ». Cherché depuis la fin (Léandre, 25/12/2026 : « Pourquoi il lit pas que la fin ? »),
+ * douze heures en arrière au plus. */
 function laCle(conversation) {
-  let cle = null, jusqu_a = 0;
-  if (!conversation || !fs.existsSync(conversation)) return { cle, jusqu_a };
-  for (const l of fs.readFileSync(conversation, "utf8").split("\n")) {
-    if (!l.includes('"human"')) continue;
+  const rien = { cle: null, jusqu_a: 0 };
+  for (const ligne of depuisLaFin(conversation)) {
+    if (!ligne.includes('"human"')) continue;
     let o;
-    try { o = JSON.parse(l); } catch { continue; } // la dernière ligne, en cours d'écriture
+    try { o = JSON.parse(ligne.toString("utf8")); } catch { continue; } // la dernière ligne, en cours d'écriture
     const m = o.type === "user" ? { de: o.origin, dit: o.message?.content } : o.type === "attachment" ? { de: o.attachment?.origin, dit: o.attachment?.prompt } : {};
     if (m.de?.kind !== "human") continue;
+    if (Date.parse(o.timestamp) < Date.now() - 12 * HEURE) return rien;
     const texte = typeof m.dit === "string" ? m.dit : (m.dit || []).map((x) => x.text || "").join(" ");
-    if (/^\W*((non|stop|attends)\W+)*(ne compile (plus|pas|rien)|compile (pas|plus|rien)|arrête (de compiler|la compil|les compil))/iu.test(texte)) { cle = null; jusqu_a = 0; }
-    if (!/^\W*((oui|ok|allez|vas[- ]y)\W+)*compile(?![\p{L}])(?!\W+(pas|plus|rien|jamais|demain|((seulement|uniquement)\W+)?(quand|lorsque|si|après|dès|une fois)\W+(qu\p{L}*\W+)?je?(?!\p{L})))[^?]*$/iu.test(texte)) continue;
+    if (REFERME.test(texte)) return rien;
+    if (!OUVRE.test(texte)) continue;
     const duree = /pendant\s+(\d+|\p{L}+)\s*h(eures?)?(?![\p{L}\d])/iu.exec(texte);
     const heures = duree && (/^\d/.test(duree[1]) ? Number(duree[1]) : NOMBRES.indexOf(duree[1].toLowerCase()));
-    if (heures > 0) jusqu_a = Date.parse(o.timestamp) + Math.min(heures, 12) * HEURE;
-    else cle = o.uuid;
+    return heures > 0 ? { cle: null, jusqu_a: Date.parse(o.timestamp) + Math.min(heures, 12) * HEURE } : { cle: o.uuid, jusqu_a: 0 };
   }
-  return { cle, jusqu_a };
+  return rien;
 }
+
+/* Un verrou en panne refuse : tout autre code de sortie que 2 laisserait passer la commande. */
+process.on("uncaughtException", (e) => {
+  console.error(`Refusé : le verrou des compilations est en panne (${e.message}). Dis-le à Léandre et répare-le (.claude/hooks/compiler-peu.js) ; ne le contourne pas.`);
+  process.exit(2);
+});
 
 const geste = JSON.parse(fs.readFileSync(0, "utf8"));
 if (lance(String(geste.tool_input?.command || ""), geste.cwd || process.cwd())) {

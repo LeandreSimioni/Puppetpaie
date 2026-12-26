@@ -20,8 +20,12 @@
  *     rang déplié, une carte), et que la même route, servie à la ligne de commande par la fenêtre, n'ouvre pas de même,
  *     avec le même texte (les heures, les blancs et ce qu'une carte ouverte porte de saisie mis à part), depuis un autre onglet (`seMontreServi`) ; une boîte ouverte sous une autre, où l'agent ne revient
  *     pas ; un refus servi que la page ne dit pas ;
+ *   - LA MÊME CHOSE LUE (Léandre, 25/12/2026 : « j'aurais bien aimé que ça soit la même chose que je vois que l'agent ») :
+ *     un mot ou un nombre de ce qu'un clic ouvre, que `moteur route --texte` ne dit pas de la même route (`ceQuiSeTait`) ;
  *   - un texte coupé dans ce qu'une ouverture (une carte, un repli) ou une boîte montre (`coupes.js`) : le garde
- *     « chaque route se clique » ne regarde que ce qui se voit sans rien ouvrir.
+ *     « chaque route se clique » ne regarde que ce qui se voit sans rien ouvrir ;
+ *   - ce qu'une route envoie et que la page n'emploie jamais (`jamais-lus.js`) : personne ne le voit, il s'ôte du
+ *     moteur.
  * Les actes réels (`acte` : `engage`) ne se cliquent jamais.
  *
  *   PUPPETPAIE_ATELIER=<moteur-atelier> node atelier/outils/garde/tout-cliquer.js <dossier de travail neuf> */
@@ -31,6 +35,7 @@ const fs = require("fs");
 const { execFileSync } = require("child_process");
 const banc = require("../banc/banc.js");
 const { coupes } = require("./coupes.js");
+const { noterCeQuiSeLit, jamaisLus, motsDeLaPage } = require("./jamais-lus.js");
 
 const JOUR = "2026-12-12";
 
@@ -66,6 +71,8 @@ async function principal() {
   if (!fs.existsSync(fil)) atelier(["scenario", "livrer", path.join(depot, "atelier", "fictives", "fictive-fil-de-fer"), fil, "--jusqu-au", JOUR]);
   const plan = JSON.parse(atelier(["route", "--racine", fil, "--date", JOUR], JSON.stringify({ route: "plan-des-routes", charge: {} }))).resultat.routes;
   const engage = new Set(plan.filter((f) => f.acte && f.acte.startsWith("engage")).map((f) => f.nom));
+  // Les routes que la page montre : toutes, sauf les lectures avancées (le catalogue), faites pour la ligne de commande.
+  const montrees = new Set(plan.filter((f) => f.ecran || !f.avance).map((f) => f.nom));
   const fautes = [];
   // Ce que le moteur dit, à l'instant, de la compagnie que la page montre : la même route, par la ligne de commande.
   const lire = (d) => JSON.parse(atelier(["route", "--racine", fil, "--date", JOUR], JSON.stringify(d)));
@@ -78,6 +85,9 @@ async function principal() {
   };
   // Ce qu'un clic a ouvert et que la ligne de commande a rouvert (`seMontreServi`), une fois par lecture.
   const servies = new Map();
+  // Ce que lit l'agent : la même route, en texte ; et les mots que la page écrit d'elle-même, qu'aucune réponse ne porte.
+  const ecrit = (d) => atelier(["route", "--racine", fil, "--date", JOUR, "--texte"], JSON.stringify(d)).toString();
+  const deLaPage = JSON.stringify(lire({ route: "mots-de-la-page", charge: {} }));
   const servir = (d) => banc.appeler(banc.lireEtat(dossier), "/ligne-de-commande", { racine: fil, entree: JSON.stringify(d) });
   let ou = "l'ouverture";
   let page, fermer;
@@ -111,6 +121,7 @@ async function principal() {
       await posee(page);
       for (let i = 0; i < 3 && await page.isVisible("#voile"); i++) await page.click("#voile", { position: { x: 5, y: 5 } });
     };
+    await page.addInitScript(noterCeQuiSeLit, [...engage]);
     await page.waitForSelector(".tuile.ajouter");
     await ouvrirLaCompagnie();
 
@@ -173,7 +184,7 @@ async function principal() {
               if (faute) fautes.push(`${ou} : ${faute}`);
               else cartesVerifiees += 1;
             }
-            const autrement = await seMontreServi(page, vue, servir, servies);
+            const autrement = await seMontreServi(page, vue, servir, servies, (d) => ecrit(d) + deLaPage);
             if (autrement) fautes.push(`${ou} : ${autrement}`);
             if (!vus) continue;
             const cle = (c) => `${c.sorte}|${c.libelle}|${c.rang}`;
@@ -183,7 +194,7 @@ async function principal() {
           }
           await posee(page);
           await chercherLesCoupes(ou);
-          const autrement = await seMontreServi(page, vue, servir, servies);
+          const autrement = await seMontreServi(page, vue, servir, servies, (d) => ecrit(d) + deLaPage);
           if (autrement) fautes.push(`${ou} : ${autrement}`);
           if (!(await suivreLaBoite(page, engage, ou, (x) => { ou = x; }))) fautes.push(`${ou} : sa boîte ne se ferme pas d'un clic à côté`);
           else if (vue === "paie") {
@@ -209,6 +220,7 @@ async function principal() {
       const dit = await page.innerText("#message").catch(() => "");
       if (refus.ok || !dit.includes(refus.refus.phrase.slice(0, 30))) fautes.push(`un refus servi à la ligne de commande ne se dit pas à l'écran (« ${dit} »)`);
     }
+    fautes.push(...jamaisLus(await page.evaluate(() => window.__garde_textes), montrees, motsDeLaPage(path.join(depot, "logiciel", "interface"))));
     // Le Fil de Fer a des engagements validés : aucune carte ouverte puis réduite d'un clic à côté, c'est que le garde ne
     // l'a pas vérifié.
     if (onglets.includes("paie") && !cartesVerifiees) fautes.push("Engagements : aucune carte validée ouverte puis réduite d'un clic à côté");
@@ -339,10 +351,21 @@ async function vientAuDessus(page, lecture) {
   return vue;
 }
 
+/** LES LIGNES DE L'ÉCRAN `vu` DONT UN MOT OU UN NOMBRE MANQUE À CE QUE LIT L'AGENT (`lu`) : un montant s'y compare au chiffre
+ *  (« 1 401,36 » et « 1401.36 »), un jour à sa date (« 29/12/2026 » ou « 29 », et « 2026-12-29 »), un titre au nom de sa case
+ *  (« Quantité » et « quantite »). Deux nombres que sépare une tabulation, deux cases d'un tableau, en restent deux. */
+function ceQuiSeTait(vu, lu) {
+  const range = (t) => t.normalize("NFD").replace(/\p{M}/gu, "").replace(/(\d{4})-(\d\d)-(\d\d)/g, "$3/$2/$1").replace(/(\d)[ \u00a0\u202f](?=\d{3}(\D|$))/g, "$1").replace(/(\d),(?=\d)/g, "$1.").toLowerCase();
+  const mots = (t) => range(t).match(/\d+(?:[./]\d+)*|\p{L}{3,}/gu) || [];
+  const connus = new Set(mots(lu));
+  const nombres = new Set([...connus].filter((m) => /^[\d./]+$/.test(m)).flatMap((m) => m.split("/")).map(Number));
+  return vu.split("\n").map((l) => l.trim()).filter((l) => mots(l).some((m) => !connus.has(m) && !(/^[\d.]+$/.test(m) && nombres.has(Number(m)))));
+}
+
 /** CE QU'UN CLIC VIENT D'OUVRIR S'OUVRE DE MÊME QUAND L'AGENT LE DEMANDE : la boîte du dessus, le dernier rang déplié, ou la
  *  carte ouverte, son texte relevé ; puis la page part sur un autre onglet, la même route se sert par la fenêtre
  *  (`servir`), et le même écran doit revenir, le même texte dedans (les heures mises à part). Rend l'écart, ou `null`. */
-async function seMontreServi(page, vue, servir, servies) {
+async function seMontreServi(page, vue, servir, servies, lu) {
   const regarder = () => page.evaluate((vue) => {
     const boite = !document.getElementById("voile").classList.contains("cachee") && BOITES_OUVERTES.findLast((b) => b.cible.isConnected);
     if (boite) return { sorte: "boite", lecture: boite.lecture, texte: document.getElementById("boite").innerText };
@@ -350,8 +373,13 @@ async function seMontreServi(page, vue, servir, servies) {
     const rang = [...document.querySelectorAll(`#vue-${vue} details.rang-deplie[open]`)].filter((d) => d.checkVisibility() && !d.querySelector("details.rang-deplie[open]")).at(-1);
     if (rang) return { sorte: "deplie", lecture: rang.dataset.lecture, texte: rang.querySelector(".rang-dedans").innerText };
     const carte = document.querySelector("#engagements .engagement.en-modification");
-    if (carte) return { sorte: "carte", lecture: lectureDuRang({ route: "apercu", charge: { mois: MOIS_AFFICHE, engagement: JSON.parse(carte.dataset.engagement) } }), texte: carte.innerText };
-    return null;
+    if (!carte) return null;
+    // La bulle d'un « ? » est la réponse d'une autre route : elle ne se compare pas à celle de la carte.
+    const bulles = [...carte.querySelectorAll(".ligne-bulle:not([hidden])")];
+    bulles.forEach((b) => { b.hidden = true; });
+    const texte = carte.innerText;
+    bulles.forEach((b) => { b.hidden = false; });
+    return { sorte: "carte", lecture: lectureDuRang({ route: "apercu", charge: { mois: MOIS_AFFICHE, engagement: JSON.parse(carte.dataset.engagement) } }), texte };
   }, vue);
   const nu = (t) => t.replace(/\d\d ?[:h] ?\d\d(:\d\d)?/g, "").replace(/\s+/g, " ").trim();
   const clique = await regarder();
@@ -367,6 +395,8 @@ async function seMontreServi(page, vue, servir, servies) {
   await posee(page);
   const r = await servir(demandeDe(clique.lecture));
   if (!r.ok) return `${clique.lecture}, demandée par la ligne de commande, refuse : ${r.refus && r.refus.phrase}`;
+  const tus = ceQuiSeTait(clique.texte, lu(demandeDe(clique.lecture)));
+  if (tus.length) return `${clique.lecture} montre ce que l'agent ne lit pas : ${tus.join(" · ")}`;
   let vu = null;
   for (let i = 0; i < 20; i++) {
     await posee(page);

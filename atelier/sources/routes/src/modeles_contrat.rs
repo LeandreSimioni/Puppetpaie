@@ -8,10 +8,11 @@
 //! (`gabarits/contrats/modeles.json`, la forme `ModelesDeContrat`). Elle choisit le modele par defaut de chaque nature
 //! (la base sinon) ; un engagement en choisit un sous « Avance » (sa case `modele_contrat`, le defaut sinon).
 //!
-//! UN SPECIAL S'ECRIT PARAGRAPHE PAR PARAGRAPHE (les `ARTICLE:` de son contrat ou de son avenant, sa `partie`) : une
-//! route par geste (ecrire, ajouter, deplacer, supprimer un paragraphe ; renommer le modele). Chaque geste se fait sur le
-//! texte, qui se verifie ensuite (`documents::contrat_ecrit::manques`, `manques_de_l_avenant`) : un geste qui laisserait
-//! le modele faux est refuse, rien n'est ecrit, et la phrase dit quelle donnee manque.
+//! UN SPECIAL EST UNE FICHE, comme un salarie ou un spectacle : elle s'ouvre (`modele-contrat`), se remplit (son nom, par
+//! defaut ou non, les paragraphes de son contrat et de son avenant) et s'enregistre d'un geste (`ecrire-modele-contrat`),
+//! s'archive et se desarchive (`archiver-modele-contrat`), se supprime. Le texte enregistre se verifie
+//! (`documents::contrat_ecrit::manques`, `manques_de_l_avenant`) : s'il laissait le modele faux, il est refuse, rien n'est
+//! ecrit, et la phrase dit quelle donnee manque. La base se lit de meme, sans se modifier.
 //!
 //! LE CONTRAT PARTI GARDE SON TEXTE, et celui de son avenant : au depart, les deux se figent sous une empreinte
 //! (`gabarits/contrats/partis/<empreinte>.modele` et `.avenant.modele`, `figer`), que la ligne du journal note
@@ -23,16 +24,17 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use crate::catalogue::Route;
-use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Forme, Place, Refus, MANQUE, OPERATION};
+use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Forme, Place};
 use crate::fiches::{CaseDeLaFiche, PartieDeLaFiche};
+use crate::ouverture::liste_des_fiches::{a_plat, ListeDemandee, RECHERCHER};
 use crate::ouverture::Choix;
 use droit::fiche::ValeurDeCase;
-use crate::declaration::{charge, cle, dit, ChargeDuType, Legende, ParSaForme, ValeurDeLaCharge};
+use crate::declaration::{case, charge, cle, dit, ChargeDuType, Legende, ParSaForme, ValeurDeLaCharge};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
-use crate::ecran::{AInserer, ApresLeGeste, Depliant, EcranRendu, EnregistrerLEcran, LigneDuDepliant, RangDeLEcran};
-use crate::imprevus::GesteDeRoute;
+use crate::ecran::{AInserer, ApresLeGeste, Archives, Bouton, CeQueLeRangOuvre, EcranRendu, EnregistrerLEcran, RangDeLEcran, RangDuGeste};
+use crate::imprevus::{GesteDeRoute, IconeDuGeste};
 use crate::Encart;
-use documents::contrat_ecrit::{ChampDeModele, ModeleDuContrat};
+use documents::contrat_ecrit::{champs_des_modeles, ChampDeModele, ModeleDuContrat};
 use documents::marqueurs::ModeleLu;
 use droit::contexte::{Contexte, IdSalarie};
 use droit::natures::{Nature, NatureDeContrat};
@@ -40,116 +42,87 @@ use engagement::calcul::Paie;
 use engagement::carte::IdDeModele;
 use socle::date::Jour;
 use socle::echec::{erreur, Classe, Echec, R};
-use socle::ecran::Pastille;
+use socle::ecran::{EtatDEcran, Pastille};
 use socle::fichiers::{Empreinte, EmpreinteCourte};
 use socle::mois::Mois;
 
 const NATURE: Legende = dit("Nature du contrat", "la nature du contrat : cddu_spectacle, cdd, cdi…");
-const ID: Legende = dit("Modèle", "l'id d'un modèle spécial (`modeles` de modeles-contrat)");
+const ID: Legende = dit("Modèle", "l'id d'un modèle spécial (celui que son rang de modeles-contrat ouvre)");
 const ID_OU_BASE: Legende = dit("Modèle", "l'id d'un modèle spécial ; absent ou null : le modèle de base de la nature");
-const PARTIE: Legende = dit("Partie", "le texte du modèle que le geste lit ou écrit");
-const NOM: Legende = dit("Nom", "le nom du modèle spécial");
-const NUMERO: Legende = dit("Paragraphe", "le numéro du paragraphe (celui de son rang dans modele-contrat), à partir de 1");
-const TITRE: Legende = dit("Titre", "le titre du paragraphe");
-const MODELE_REFUSE: Refus = Refus { classe: Classe::Refuse, corriger: "le modèle : ce que la phrase nomme, paragraphe par paragraphe ; rien n'est écrit" };
+const PARTIE: Legende = dit("Partie", "le contrat du modèle, ou son avenant");
+const NOM: Legende = dit("Nom", "le nom du modèle");
+const PARAGRAPHES: &str = "tous ses paragraphes, tels que modele-contrat les rend : [{titre, texte}, …] ; une ligne est un alinéa, \
+    {{son.champ}} une donnée qui se remplit, « [si son.champ] » en tête de ligne sa condition (parmi a_inserer) ; \
+    absent : inchangé";
 
 /// Ce que la ligne d'un modele special dit quand une base dont il est copie a change depuis (une mise a jour).
-const BASE_CHANGEE: &str = "Le modèle de base a changé depuis la copie : ouvrir ce modèle pour voir quels paragraphes.";
+const BASE_CHANGEE: &str = "Le modèle de base a changé depuis la copie.";
 
 /// Ou se voit la liste des modeles : la lecture qui rend l'ecran de sa place, sous « Avance ».
 const RENDU: Ecran = Ecran::RenduAvance(Place::Configuration(droit::page::PageDeLaConfiguration::ModelesContrat));
-/// Ou se voit l'editeur d'un modele : une lecture qui nourrit l'ecran de sa place (un geste de la liste l'ouvre) ; la place est
+/// Ou se voit la fiche d'un modele : une lecture qui nourrit l'ecran de sa place (son rang de la liste l'ouvre) ; la place est
 /// deja sous « Avance », ses gestes se voient sur elle.
 const PIECE: Ecran = Ecran::Piece(Place::Configuration(droit::page::PageDeLaConfiguration::ModelesContrat));
-/// Ou se voient ses gestes : les deux lectures les rendent (`GesteDuModele`).
+/// Ou se voient ses gestes : les deux lectures les rendent.
 const GESTE: Ecran = Ecran::Geste(Place::Configuration(droit::page::PageDeLaConfiguration::ModelesContrat));
 
 /// Une fiche de ce module.
-const fn fiche(route: Route, geste: &'static str, charge: &'static ChargeDuType, exemple: &'static str, rend: &'static str, refus: &'static [Refus], acte: Acte, ecran: Ecran) -> Fiche {
-    Fiche { route, geste, charge, exemple, rend, refus, acte, phrase: 0, ecran }
+const fn fiche(route: Route, geste: &'static str, charge: &'static ChargeDuType, exemple: &'static str, rend: &'static str, acte: Acte, ecran: Ecran) -> Fiche {
+    Fiche { route, geste, charge, exemple, rend, acte, phrase: 0, ecran }
 }
 
-/// Ce que rend un geste qui pose l'ecran des modeles.
-const REND_LA_LISTE: &str = "apres (poser_l_ecran), et l'écran des modèles, comme modeles-contrat";
-/// Ce que rend un geste qui pose l'editeur d'un modele.
-const REND_L_EDITEUR: &str = "apres (poser_l_ecran), et l'écran du modèle, comme modele-contrat";
+/// Ce que rend un geste qui ecrit les modeles.
+const REND_FAIT: &str = "phrase, page_ensuite (relire : la liste des modèles, modeles-contrat), modele (celui qui vient de s'écrire : ce qui rouvre sa fiche ; supprimé, aucun)";
 
-/// Une fiche d'un geste qui ecrit un modele et rend `rend`.
-const fn geste(route: Route, geste: &'static str, charge: &'static ChargeDuType, exemple: &'static str, rend: &'static str) -> Fiche {
-    fiche(route, geste, charge, exemple, rend, &[MODELE_REFUSE, MANQUE], Acte::Ecrit, GESTE)
-}
-
-/// Les routes de ce module, et leurs fiches, dans l'ordre ou leurs exemples se jouent : la copie fait `m1`, que les
-/// gestes suivants ecrivent, et que le dernier supprime.
+/// Les routes de ce module, et leurs fiches, dans l'ordre ou leurs exemples se jouent : `ecrire-modele-contrat` fait
+/// `m1`, que les suivants lisent, archivent, et que le dernier supprime.
 pub const ROUTES: &[Fiche] = &[
     fiche(
         Route::ModelesContrat,
-        "Lister les modèles de contrat de chaque nature, la base et les spéciaux.",
-        &super::SansCharge::CHARGE,
-        r#"{}"#,
-        "apres (poser_l_ecran), encarts (à quoi sert un modèle), rangs (un par modèle, rangés par nature : sa pastille, ce qui lui manque, si sa base a changé ; ses gestes : l'ouvrir, le choisir par défaut, le supprimer, et sur la base, la copier), replis (comment faire un modèle) : chaque geste a sa route, sa charge, son libellé, les cases que sa boîte fait saisir",
-        &[OPERATION],
+        "Lister les modèles de contrat, la base et les spéciaux, ou ceux qu'on cherche.",
+        &ListeDemandee::CHARGE,
+        r#"{"chercher":null,"archives":true}"#,
+        "un écran : un rang par modèle (nature, par défaut ou incomplet, l'ouvrir, l'archiver), en créer un, \
+            chercher, archives",
         Acte::Lit,
         RENDU,
     ),
-    geste(Route::CopierModeleContrat, "Copier en modèle spécial le modèle de base d'une nature, contrat et avenant.", &ChargeCopier::CHARGE, r#"{"nature":"cddu_spectacle","nom":"Tournée"}"#, REND_L_EDITEUR),
+    fiche(
+        Route::EcrireModeleContrat,
+        "Écrire un modèle spécial, ou en faire un neuf de la base : nom, défaut, texte.",
+        &ChargeEcrire::CHARGE,
+        r#"{"nature":"cddu_spectacle","id":null,"nom":"Tournée","defaut":true,"contrat":null,"avenant":null}"#,
+        "phrase, page_ensuite (relire : la liste des modèles, modeles-contrat), modele (la charge qui l'ouvre, route modele-contrat : sa nature et son id)",
+        Acte::Ecrit,
+        GESTE,
+    ),
     fiche(
         Route::ModeleContrat,
-        "Lire un modèle par paragraphe ; ouvrir un paragraphe d'un spécial pour l'écrire.",
+        "Lire un modèle, son contrat et son avenant ; un spécial s'y remplit.",
         &ChargeLire::CHARGE,
-        r#"{"nature":"cddu_spectacle","id":"m1","partie":"contrat","numero":null}"#,
-        "apres (poser_l_ecran), encarts (ce qui lui manque, ce qui a changé dans sa base), gestes (revenir aux modèles ou aux paragraphes, l'autre partie, renommer, ajouter un paragraphe, l'aperçu et l'engagement qu'il remplit), rangs (un par paragraphe : ses alinéas, « Si … : » devant ceux qui ont une condition ; ses gestes : l'écrire, le monter, le descendre, le supprimer) ; le paragraphe ouvert : cases (son titre, ses alinéas en rangées, chacun sa condition et son texte), a_inserer (les données qu'un alinéa insère) et enregistrer",
-        &[OPERATION, MANQUE],
+        r#"{"nature":"cddu_spectacle","id":"m1","neuf":null}"#,
+        "un écran : l'aperçu PDF, ce qui manque, ce qui a changé dans la base ; un modèle de la compagnie : cases \
+            (nom, par défaut, contrat et avenant en paragraphes, a_inserer : ce qui s'y insère) et enregistrer ; \
+            celui de base se lit seulement",
         Acte::Lit,
         PIECE,
-    ),
-    geste(Route::RenommerModeleContrat, "Renommer un modèle spécial.", &ChargeRenommer::CHARGE, r#"{"id":"m1","nom":"Tournée d'été"}"#, REND_L_EDITEUR),
-    geste(
-        Route::EcrireParagrapheContrat,
-        "Écrire un paragraphe d'un modèle spécial : titre, alinéas et leur condition.",
-        &ChargeEcrireParagraphe::CHARGE,
-        r#"{"id":"m1","partie":"contrat","numero":3,"titre":"Lieu de travail","alineas":[{"si":null,"texte":"Le travail a lieu {{contrat.lieu}}."}]}"#,
-        REND_L_EDITEUR,
-    ),
-    geste(
-        Route::AjouterParagrapheContrat,
-        "Ajouter un paragraphe à un modèle spécial, à une place.",
-        &ChargeAjouter::CHARGE,
-        r#"{"id":"m1","partie":"contrat","numero":4,"titre":"Déplacements"}"#,
-        "apres (poser_l_ecran), et l'écran du modèle, comme modele-contrat, le paragraphe ajouté ouvert",
-    ),
-    geste(
-        Route::DeplacerParagrapheContrat,
-        "Monter ou descendre un paragraphe d'un modèle spécial.",
-        &ChargeDeplacer::CHARGE,
-        r#"{"id":"m1","partie":"contrat","numero":4,"sens":"monter"}"#,
-        REND_L_EDITEUR,
-    ),
-    geste(
-        Route::SupprimerParagrapheContrat,
-        "Supprimer un paragraphe d'un modèle spécial, sauf une mention exigée seule.",
-        &ChargeParagraphe::CHARGE,
-        r#"{"id":"m1","partie":"contrat","numero":3}"#,
-        REND_L_EDITEUR,
     ),
     fiche(
         Route::ApercuModeleContrat,
         "Faire le PDF d'un modèle de contrat ou d'avenant, rempli ou à trous.",
         &ChargeApercu::CHARGE,
         r#"{"nature":"cddu_spectacle","id":"m1","partie":"avenant","engagement":null}"#,
-        "phrase, apres (garder : l'écran reste), fichier_ecrit (le PDF de l'aperçu : son chemin, et de quoi le télécharger ou ouvrir son dossier)",
-        &[MODELE_REFUSE, MANQUE],
+        "phrase, page_ensuite (garder : l'écran reste), a_regarder (le PDF de l'aperçu, son chemin relatif à la compagnie, qui s'ouvre)",
         Acte::Lit,
         GESTE,
     ),
-    fiche(Route::ModeleContratParDefaut, "Choisir le modèle par défaut d'une nature.", &ChargeDefaut::CHARGE, r#"{"nature":"cddu_spectacle","id":"m1"}"#, REND_LA_LISTE, &[OPERATION, MANQUE], Acte::Ecrit, GESTE),
+    fiche(Route::ArchiverModeleContrat, "Archiver un modèle spécial, ou le désarchiver.", &ChargeArchiver::CHARGE, r#"{"id":"m1","archive":true}"#, REND_FAIT, Acte::Ecrit, GESTE),
     fiche(
         Route::SupprimerModeleContrat,
         "Supprimer un modèle spécial ; ses engagements suivent le défaut.",
         &ChargeId::CHARGE,
         r#"{"id":"m1"}"#,
-        "apres (poser_l_ecran), et l'écran des modèles, comme modeles-contrat ; la phrase nomme les engagements qui l'avaient choisi",
-        &[OPERATION, MANQUE],
+        "phrase (elle nomme les engagements qui l'avaient choisi), page_ensuite (relire : la liste des modèles, modeles-contrat)",
         Acte::Ecrit,
         GESTE,
     ),
@@ -159,20 +132,12 @@ pub const ROUTES: &[Fiche] = &[
 pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     let ctx = porte.ctx;
     match porte.route {
-        Route::ModelesContrat => {
-            let super::SansCharge {} = charge.lire()?;
-            en_json(modeles(ctx, "")?)
-        }
-        Route::ModeleContrat => en_json(lire(ctx, charge.lire()?, "")?),
+        Route::ModelesContrat => en_json(modeles(ctx, charge.lire()?)?),
+        Route::EcrireModeleContrat => en_json(ecrire_modele(ctx, charge.lire()?)?),
+        Route::ModeleContrat => en_json(lire(ctx, charge.lire()?)?),
         Route::ApercuModeleContrat => en_json(apercu(ctx, charge.lire()?)?),
-        Route::CopierModeleContrat => en_json(copier(ctx, charge.lire()?)?),
-        Route::RenommerModeleContrat => en_json(renommer(ctx, charge.lire()?)?),
-        Route::EcrireParagrapheContrat => en_json(ecrire_paragraphe(ctx, charge.lire()?)?),
-        Route::AjouterParagrapheContrat => en_json(ajouter_paragraphe(ctx, charge.lire()?)?),
-        Route::DeplacerParagrapheContrat => en_json(deplacer_paragraphe(ctx, charge.lire()?)?),
-        Route::SupprimerParagrapheContrat => en_json(supprimer_paragraphe(ctx, charge.lire()?)?),
+        Route::ArchiverModeleContrat => en_json(archiver(ctx, charge.lire()?)?),
         Route::SupprimerModeleContrat => en_json(supprimer(ctx, charge.lire()?)?),
-        Route::ModeleContratParDefaut => en_json(par_defaut(ctx, charge.lire()?)?),
         autre => Err(super::enveloppe::route_inconnue(autre.nom())),
     }
 }
@@ -182,13 +147,15 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
 /// LES MODELES DE CONTRAT DE LA COMPAGNIE (`gabarits/contrats/modeles.json`) : ses modeles speciaux, dans l'ordre ou
 /// elle les a faits ; le modele par defaut de chaque nature qui n'est pas sa base (nature -> id d'un special) ; les ids
 /// des speciaux qu'elle a supprimes : un id ne sert qu'une fois, et l'engagement qui en nomme un suit le defaut de sa
-/// nature (`du_contrat`).
+/// nature (`du_contrat`) ; et ceux qu'elle a archives : ils ne s'offrent plus, et l'engagement qui en nomme un le garde.
 #[derive(Debug, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ModelesDeContrat {
     speciaux: Vec<Special>,
     defauts: BTreeMap<NatureDeContrat, IdDeModele>,
     supprimes: Vec<IdDeModele>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    archives: Vec<IdDeModele>,
 }
 
 /// UN MODELE SPECIAL : son id (celui que l'engagement et le defaut nomment), son nom, sa nature, son contrat et son
@@ -212,7 +179,7 @@ struct Texte {
     texte: String,
 }
 
-/// La partie d'un modele qu'un geste lit ou ecrit : le contrat, ou son avenant.
+/// Une partie d'un modele : le contrat, ou son avenant.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 enum Partie {
@@ -233,11 +200,19 @@ impl socle::liste::ListeFermee for Partie {
 }
 
 impl Partie {
-    /// Le libelle de la partie, celui du geste qui la lit (une constante : un texte fautif ne compile pas).
+    /// Le nom de la partie (une constante : un texte fautif ne compile pas).
     const fn bouton(self) -> Affiche {
         match self {
             Partie::Contrat => const { Affiche::new("Contrat") },
             Partie::Avenant => const { Affiche::new("Avenant") },
+        }
+    }
+
+    /// La case de `ecrire-modele-contrat` ou s'ecrivent ses paragraphes.
+    const fn case(self) -> &'static str {
+        match self {
+            Partie::Contrat => cle!(ChargeEcrire, contrat),
+            Partie::Avenant => cle!(ChargeEcrire, avenant),
         }
     }
 }
@@ -303,13 +278,6 @@ fn texte_de_base(nat: &Nature, partie: Partie) -> R<String> {
     };
     let nom = nom.ok_or_else(|| refus(format!("La nature {} n'a pas de contrat écrit.", nat.libelle)))?;
     lire_texte(&disque::fichiers::dossier_du_code().join("modeles").join(nom))
-}
-
-/// Un nom en tete de ligne : sa premiere lettre en capitale, le reste tel quel (« Contrat de travail à durée
-/// déterminée »).
-fn capitale(t: &str) -> String {
-    let mut c = t.chars();
-    c.next().into_iter().flat_map(char::to_uppercase).chain(c).collect()
 }
 
 fn nom_de_base(nat: &Nature) -> String {
@@ -451,25 +419,26 @@ impl Decoupe {
     fn texte(&self) -> String {
         self.tete.iter().chain(self.articles.iter().flat_map(|p| p.lignes.iter())).chain(self.queue.iter()).cloned().collect::<Vec<_>>().join("\n")
     }
-
-    /// L'indice du paragraphe `numero` (a partir de 1).
-    fn indice(&self, numero: usize) -> R<usize> {
-        (1..=self.articles.len()).contains(&numero).then(|| numero - 1).ok_or_else(|| refus(format!("Ce modèle n'a pas de paragraphe {} : il en a {}. Rien n'est écrit.", numero, self.articles.len())))
-    }
-
-    /// Le titre du paragraphe d'indice `i`.
-    fn titre(&self, i: usize) -> String {
-        self.articles[i].titre.clone()
-    }
 }
 
-/// Un alinea : sa condition (le champ qui doit avoir une valeur ; `None` : toujours) et son texte (`None` : la rangee
-/// ne dit rien, elle ne s'ecrit pas). Un geste l'ecrit, `modele-contrat` le rend.
+/// UN PARAGRAPHE DIT, tel que la fiche d'un modele le rend et que `ecrire-modele-contrat` le prend : son titre, et son
+/// texte, une ligne par alinea, chacune telle que le modele l'ecrit (`{{contrat.lieu}}`, `[si contrat.lieu]` devant).
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Alinea {
-    si: Option<String>,
+struct ParagrapheDit {
+    titre: Option<String>,
     texte: Option<String>,
+}
+
+/// Les parties d'un paragraphe : son titre, son texte.
+const PARTIES_D_UN_PARAGRAPHE: &[crate::catalogue::Partie] = &[
+    crate::catalogue::Partie { cle: "titre", libelle: Affiche::new("Titre"), forme: Forme::Texte, toujours: true },
+    crate::catalogue::Partie { cle: "texte", libelle: Affiche::new("Texte"), forme: Forme::TexteLong, toujours: true },
+];
+
+/// Dans une charge, un paragraphe est une valeur faite de parties : ceux d'un contrat, des rangees.
+impl ValeurDeLaCharge<ParSaForme> for ParagrapheDit {
+    const FORME: Forme = Forme::Parties(PARTIES_D_UN_PARAGRAPHE);
 }
 
 /// Un texte sur une ligne : un paragraphe du modele ne garde que ses mots.
@@ -477,194 +446,68 @@ fn une_ligne(t: &str) -> String {
     t.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-/// LES LIGNES D'UN PARAGRAPHE : `ARTICLE: titre`, puis chaque alinea (precede de `[si champ]` s'il en a une), une ligne
-/// vide apres chacun. Un alinea vide ne s'ecrit pas ; un alinea qui commencerait par ce que la grammaire lit autrement
-/// (une note, une condition, une cle) se refuse.
-fn paragraphe(titre: &socle::forme::TexteDit, alineas: &[Alinea]) -> R<Paragraphe> {
-    // Un titre dit n'est jamais blanc (`TexteDit`) : sur une ligne, il garde au moins un mot.
-    let titre = une_ligne(titre);
-    let mut lignes = vec![format!("ARTICLE: {}", titre), String::new()];
-    for (n, a) in alineas.iter().enumerate() {
-        let si = a.si.as_deref().map(str::trim).filter(|s| !s.is_empty());
-        let Some(t) = a.texte.as_deref().map(une_ligne).filter(|t| !t.is_empty()) else {
-            // Une condition sans texte ne dirait rien : on ne la jette pas sans le dire.
-            if si.is_some() {
-                return Err(socle::forme::refus_a_la_case(Classe::Manque, "alineas", format!("alineas[{}].texte", n), format!("l'alinéa {} a une condition et pas de texte : écrire son texte, ou retirer la ligne. Rien n'est écrit.", n + 1)));
-            }
-            continue;
+/// LES ALINEAS D'UN TEXTE DIT : une ligne chacun, sans les lignes vides.
+fn alineas(texte: Option<&str>) -> Vec<String> {
+    texte.into_iter().flat_map(str::lines).map(une_ligne).filter(|l| !l.is_empty()).collect()
+}
+
+/// LE PARAGRAPHE `n` (a partir de 0) QU'UN TEXTE DIT ECRIT dans la partie `partie` : `ARTICLE: titre`, puis chaque alinea,
+/// une ligne vide apres chacun. Aucun : il ne dit rien. Un alinea que la grammaire du modele lirait autrement (une note,
+/// une cle, un crochet qui n'est pas une condition) se refuse, comme une condition sans texte et un texte sans titre.
+fn paragraphe(partie: Partie, n: usize, dit: &ParagrapheDit) -> R<Option<Paragraphe>> {
+    let refuse = |classe, sous: &str, m: String| Err(socle::forme::refus_a_la_case(classe, partie.case(), format!("{}[{}].{}", partie.case(), n, sous), m));
+    let titre = dit.titre.as_deref().map(une_ligne).filter(|t| !t.is_empty());
+    let alineas = alineas(dit.texte.as_deref());
+    let Some(titre) = titre else {
+        return match alineas.is_empty() {
+            true => Ok(None),
+            false => refuse(Classe::Manque, "titre", format!("le paragraphe {} n'a pas de titre : l'écrire, ou retirer ce paragraphe. Rien n'est écrit.", n + 1)),
         };
-        if t.starts_with('#') || t.starts_with('[') || fabrique_pdf::modele::CLES.iter().any(|k| t.starts_with(k)) {
-            return Err(socle::forme::refus_a_la_case(Classe::Refuse, "alineas", format!("alineas[{}].texte", n), format!("l'alinéa {} commence par un signe que le modèle lit autrement (#, [ ou une clé comme ARTICLE:) : le reformuler ; sa condition se choisit à côté. Rien n'est écrit.", n + 1)));
+    };
+    let mut lignes = vec![format!("ARTICLE: {}", titre), String::new()];
+    for a in alineas {
+        let texte = match fabrique_pdf::modele::condition(&a) {
+            Some((_, t)) if t.is_empty() => return refuse(Classe::Manque, "texte", format!("dans « {} », une ligne a une condition et pas de texte : l'écrire, ou retirer la ligne. Rien n'est écrit.", titre)),
+            Some((_, t)) => t,
+            None => a.as_str(),
+        };
+        if texte.starts_with(['#', '[']) || fabrique_pdf::modele::CLES.iter().any(|k| texte.starts_with(k)) {
+            return refuse(Classe::Refuse, "texte", format!("dans « {} », une ligne commence par un signe que le modèle lit autrement (#, [ ou un mot comme ARTICLE:) : la reformuler. Rien n'est écrit.", titre));
         }
-        lignes.push(match si {
-            Some(si) => format!("[si {}] {}", si, t),
-            None => t,
-        });
+        lignes.push(a);
         lignes.push(String::new());
     }
-    Ok(Paragraphe { titre, lignes })
+    Ok(Some(Paragraphe { titre, lignes }))
 }
 
-/// UN GESTE SUR LES PARAGRAPHES D'UNE PARTIE D'UN SPECIAL : `faire` change sa decoupe et rend ce que la phrase dit du
-/// geste fait. Le texte qui en sort se verifie : s'il lui manque quelque chose que le texte d'avant avait, rien n'est
-/// ecrit, et le refus dit quoi. Un manque deja la (la base a change) ne bloque pas : il se corrige un geste a la fois.
-/// Rend l'ecran de cette partie, le paragraphe `ouvrir` ouvert (aucun : tous se lisent).
-fn sur_les_paragraphes(ctx: &Contexte, id: &IdDeModele, partie: Partie, ouvrir: Option<usize>, faire: impl FnOnce(&mut Decoupe) -> R<String>) -> R<Modeles> {
-    let mut m = lus(ctx)?;
-    let i = m.speciaux.iter().position(|s| s.id == *id).ok_or_else(|| aucun(id))?;
-    let nat = m.speciaux[i].nature.proprietes()?;
-    let avant = m.speciaux[i].partie(partie).texte.clone();
-    let mut d = Decoupe::de(&avant)?;
-    let fait = faire(&mut d)?;
-    let texte = d.texte();
-    let deja = manques(&nat, partie, &avant)?;
-    let dits: Vec<String> = manques(&nat, partie, &texte)?.into_iter().filter(|x| !deja.contains(x)).collect();
-    if !dits.is_empty() {
-        return Err(refus(format!("{} ne peut pas faire ce geste : il en sortirait faux. {} Rien n'est écrit.", m.speciaux[i].nom_dit(), dits.join(" "))));
+/// Ce qu'un paragraphe du modele dit : son titre et ses alineas, ses notes et ses blancs laisses.
+fn dit_par(p: &Paragraphe) -> R<Option<(String, Vec<String>)>> {
+    let lu = fabrique_pdf::modele::lire_modele(&p.lignes.join("\n"), &p.titre).map_err(documents::fabrique::echec)?;
+    Ok(lu.articles.into_iter().next().map(|(t, a)| (t, a.iter().map(|x| une_ligne(x)).collect())))
+}
+
+/// LE TEXTE `avant` D'UNE PARTIE, SES PARAGRAPHES REMPLACES PAR `dits` ; un paragraphe qui dit ce qu'il disait garde ses
+/// lignes telles qu'elles sont (ses notes comprises).
+fn recrire(partie: Partie, avant: &str, dits: &[ParagrapheDit]) -> R<String> {
+    let mut d = Decoupe::de(avant)?;
+    let mut anciens = std::mem::take(&mut d.articles).into_iter().map(|p| Ok((dit_par(&p)?, p))).collect::<R<Vec<_>>>()?;
+    for (n, dit) in dits.iter().enumerate() {
+        let Some(neuf) = paragraphe(partie, n, dit)? else { continue };
+        let ce_qu_il_dit = dit_par(&neuf)?;
+        d.articles.push(match anciens.iter().position(|(x, _)| *x == ce_qu_il_dit) {
+            Some(i) => anciens.remove(i).1,
+            None => neuf,
+        });
     }
-    let s = &mut m.speciaux[i];
-    s.partie_mut(partie).texte = texte;
-    let devant = format!("{}{} : {} ", s.nom, if partie == Partie::Avenant { ", avenant" } else { "" }, fait);
-    let lire_ensuite = ChargeLire { nature: s.nature.clone(), id: Some(s.id.clone()), partie, numero: ouvrir };
-    ecrire(ctx, &m)?;
-    lire(ctx, lire_ensuite, &devant)
+    Ok(d.texte())
 }
 
-/// LES PARTIES D'UN ALINEA : sa condition, au choix dans la liste des conditions (`conditions`, la route `liste`), vide :
-/// toujours ; son texte, sur plusieurs lignes.
-const PARTIES_D_UN_ALINEA: &[crate::catalogue::Partie] = &[
-    crate::catalogue::Partie { cle: "si", libelle: Affiche::new("Condition"), forme: Forme::ChoixRendu, toujours: true },
-    crate::catalogue::Partie { cle: "texte", libelle: Affiche::new("Texte"), forme: Forme::TexteLong, toujours: true },
-];
-
-/// Dans une charge, un alinea est une valeur faite de parties (`{si, texte}`) : les alineas d'un paragraphe, des rangees.
-impl ValeurDeLaCharge<ParSaForme> for Alinea {
-    const FORME: Forme = Forme::Parties(PARTIES_D_UN_ALINEA);
-}
-
-charge! {
-    #[derive(Debug)]
-    struct ChargeEcrireParagraphe {
-        #[serde(deserialize_with = "engagement::carte::id_de_la_charge::deserialize")]
-        id: IdDeModele = ID,
-        partie: Partie = PARTIE,
-        numero: usize = NUMERO,
-        titre: socle::forme::TexteDit = TITRE,
-        alineas: Option<Vec<Alinea>> = dit("Alinéas", "[{si, texte}, …] dans l'ordre : texte, l'alinéa (une donnée s'y insère par {{son.champ}}, un choix de la liste a_inserer de modele-contrat) ; si, le champ qui doit avoir une valeur pour qu'il s'écrive (un choix de la liste de sa case), null : toujours ; sans alinéa, le paragraphe n'a que son titre"),
-    }
-}
-
-/// ECRIRE UN PARAGRAPHE : `{id, partie, numero, titre, alineas}` remplace le paragraphe `numero` (sa condition comprise).
-fn ecrire_paragraphe(ctx: &Contexte, c: ChargeEcrireParagraphe) -> R<Modeles> {
-    sur_les_paragraphes(ctx, &c.id, c.partie, None, |d| {
-        let i = d.indice(c.numero)?;
-        d.articles[i] = match &c.alineas {
-            Some(alineas) => paragraphe(&c.titre, alineas)?,
-            None => paragraphe(&c.titre, &[])?,
-        };
-        Ok(format!("paragraphe {} « {} » écrit.", c.numero, d.titre(i)))
-    })
-}
-
-charge! {
-    #[derive(Debug)]
-    struct ChargeAjouter {
-        #[serde(deserialize_with = "engagement::carte::id_de_la_charge::deserialize")]
-        id: IdDeModele = ID,
-        partie: Partie = PARTIE,
-        numero: usize = dit("Place", "sa place : 1 en tête, le nombre de paragraphes plus 1 à la fin"),
-        titre: socle::forme::TexteDit = TITRE,
-    }
-}
-
-/// AJOUTER UN PARAGRAPHE : `{id, partie, numero, titre}`, un paragraphe sans alinea a la place `numero` (1 en tete,
-/// n + 1 a la fin) ; il s'ouvre, ses alineas s'ecrivent ensuite.
-fn ajouter_paragraphe(ctx: &Contexte, c: ChargeAjouter) -> R<Modeles> {
-    sur_les_paragraphes(ctx, &c.id, c.partie, Some(c.numero), |d| {
-        let n = d.articles.len();
-        if !(1..=n + 1).contains(&c.numero) {
-            return Err(refus(format!("Un paragraphe s'ajoute à une place de 1 à {}. Rien n'est écrit.", n + 1)));
-        }
-        d.articles.insert(c.numero - 1, paragraphe(&c.titre, &[])?);
-        Ok(format!("paragraphe « {} » ajouté à la place {}.", d.titre(c.numero - 1), c.numero))
-    })
-}
-
-/// Le sens d'un deplacement.
-#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-enum Sens {
-    Monter,
-    Descendre,
-}
-
-impl socle::liste::ListeFermee for Sens {
-    const TOUTES: &'static [Sens] = &[Sens::Monter, Sens::Descendre];
-
-    fn code(&self) -> R<String> {
-        socle::liste::code_ecrit(self)
-    }
-
-    fn libelle(&self) -> R<&'static str> {
-        Ok(self.bouton().texte())
-    }
-}
-
-impl Sens {
-    /// Le libelle du sens, celui du geste qui deplace un paragraphe (une constante : un texte fautif ne compile pas).
-    const fn bouton(self) -> Affiche {
-        match self {
-            Sens::Monter => const { Affiche::new("Monter") },
-            Sens::Descendre => const { Affiche::new("Descendre") },
-        }
-    }
-}
-
-charge! {
-    #[derive(Debug)]
-    struct ChargeDeplacer {
-        #[serde(deserialize_with = "engagement::carte::id_de_la_charge::deserialize")]
-        id: IdDeModele = ID,
-        partie: Partie = PARTIE,
-        numero: usize = NUMERO,
-        sens: Sens = dit("Sens", "où le paragraphe se déplace"),
-    }
-}
-
-/// DEPLACER UN PARAGRAPHE : `{id, partie, numero, sens}`, d'une place vers le haut ou vers le bas.
-fn deplacer_paragraphe(ctx: &Contexte, c: ChargeDeplacer) -> R<Modeles> {
-    sur_les_paragraphes(ctx, &c.id, c.partie, None, |d| {
-        let i = d.indice(c.numero)?;
-        let j = match c.sens {
-            Sens::Monter if i == 0 => return Err(refus("Ce paragraphe est déjà le premier. Rien n'est écrit.")),
-            Sens::Descendre if i + 1 == d.articles.len() => return Err(refus("Ce paragraphe est déjà le dernier. Rien n'est écrit.")),
-            Sens::Monter => i - 1,
-            Sens::Descendre => i + 1,
-        };
-        d.articles.swap(i, j);
-        Ok(format!("paragraphe « {} » à la place {}.", d.titre(j), j + 1))
-    })
-}
-
-charge! {
-    #[derive(Debug)]
-    struct ChargeParagraphe {
-        #[serde(deserialize_with = "engagement::carte::id_de_la_charge::deserialize")]
-        id: IdDeModele = ID,
-        partie: Partie = PARTIE,
-        numero: usize = NUMERO,
-    }
-}
-
-/// SUPPRIMER UN PARAGRAPHE : `{id, partie, numero}`. Celui qui porte une mention exigee ne se supprime pas tant qu'elle
-/// n'est pas ailleurs : le verificateur le refuse, et dit laquelle.
-fn supprimer_paragraphe(ctx: &Contexte, c: ChargeParagraphe) -> R<Modeles> {
-    sur_les_paragraphes(ctx, &c.id, c.partie, None, |d| {
-        let i = d.indice(c.numero)?;
-        let titre = d.titre(i);
-        d.articles.remove(i);
-        Ok(format!("paragraphe {} « {} » supprimé.", c.numero, titre))
-    })
+/// UN PARAGRAPHE QUI N'EST PAS DANS `Decoupe` : ce que le texte d'une partie dit, paragraphe par paragraphe.
+fn paragraphes_dits(texte: &str, nom: &str) -> R<Vec<ParagrapheDit>> {
+    // Un texte sans paragraphe ne se lit pas : aucun geste n'en laisse (chacun verifie le modele), il ne vient que d'un
+    // fichier ecrit a la main, et se refuse.
+    let lu = fabrique_pdf::modele::lire_modele(texte, nom).map_err(|r| documents::fabrique::echec(r).reformuler(|p| format!("{} : supprimer ce modèle, et en refaire un de la base.", p)))?;
+    Ok(lu.articles.into_iter().map(|(titre, alineas)| ParagrapheDit { titre: Some(titre), texte: Some(alineas.join("\n")) }).collect())
 }
 
 // ------------------------------------------------------------------ les charges et les reponses
@@ -675,34 +518,29 @@ charge! {
         nature: NatureDeContrat = NATURE,
         #[serde(default, deserialize_with = "engagement::carte::id_de_la_charge::option::deserialize")]
         id: Option<IdDeModele> = ID_OU_BASE,
-        partie: Partie = PARTIE,
-        numero: Option<usize> = dit("Paragraphe ouvert", "le paragraphe d'un spécial qui s'ouvre pour s'écrire (`numero` de ses gestes) ; absent ou null : tous se lisent"),
+        neuf: Option<bool> = dit("Neuf", "vrai, sans id : un modèle neuf, le texte de la base à adapter, que rien n'enregistre encore ; faux, absent ou null : le modèle tel qu'il est"),
     }
 }
 
 charge! {
     #[derive(Debug)]
-    struct ChargeDefaut {
+    struct ChargeEcrire {
         nature: NatureDeContrat = NATURE,
         #[serde(default, deserialize_with = "engagement::carte::id_de_la_charge::option::deserialize")]
-        id: Option<IdDeModele> = ID_OU_BASE,
-    }
-}
-
-charge! {
-    #[derive(Debug)]
-    struct ChargeCopier {
-        nature: NatureDeContrat = NATURE,
+        id: Option<IdDeModele> = dit("Modèle", "l'id du modèle spécial qu'on écrit ; absent ou null : un modèle neuf, copié de la base"),
         nom: socle::forme::TexteDit = NOM,
+        defaut: Option<bool> = dit("Par défaut", "vrai : les contrats de sa nature le suivent, sauf ceux dont l'engagement en choisit un autre ; faux : il ne l'est plus, et la base le redevient ; absent ou null : inchangé"),
+        contrat: Option<Vec<ParagrapheDit>> = dit("Contrat", PARAGRAPHES),
+        avenant: Option<Vec<ParagrapheDit>> = dit("Avenant", PARAGRAPHES),
     }
 }
 
 charge! {
     #[derive(Debug)]
-    struct ChargeRenommer {
+    struct ChargeArchiver {
         #[serde(deserialize_with = "engagement::carte::id_de_la_charge::deserialize")]
         id: IdDeModele = ID,
-        nom: socle::forme::TexteDit = NOM,
+        archive: bool = dit("Archivé", "vrai : il s'archive ; faux : il se désarchive"),
     }
 }
 
@@ -747,7 +585,7 @@ impl<'de> Deserialize<'de> for EngagementVise {
     }
 }
 
-/// Dans une charge, l'engagement d'un apercu se choisit dans la liste que le geste rend (`ChoixDuModele`).
+/// Dans une charge, l'engagement d'un apercu se choisit dans la liste que le geste rend.
 impl ValeurDeLaCharge<ParSaForme> for EngagementVise {
     const FORME: Forme = Forme::ChoixRendu;
 }
@@ -759,131 +597,110 @@ charge! {
         #[serde(default, deserialize_with = "engagement::carte::id_de_la_charge::option::deserialize")]
         id: Option<IdDeModele> = ID_OU_BASE,
         partie: Partie = PARTIE,
-        engagement: Option<EngagementVise> = dit("Engagement", "un des choix de la case engagement du geste Aperçu de modele-contrat ; absent ou null : le plus récent"),
+        engagement: Option<EngagementVise> = dit("Engagement", "un des choix de la case engagement du geste Aperçu PDF de modele-contrat ; absent ou null : le plus récent"),
     }
 }
 
-/// UN GESTE DE L'ECRAN DES MODELES DE CONTRAT (`imprevus::GesteDeRoute`) : sa charge designe le modele, sa partie ou son
-/// paragraphe (`SurLeModele`) ; ses cases montrent d'abord le nom du modele (`ValeursDuModele`) et offrent les
-/// engagements de l'apercu (`ChoixDuModele`).
-type GesteDuModele = GesteDeRoute<SurLeModele, ValeursDuModele, ChoixDuModele>;
+/// L'ECRAN DES MODELES DE CONTRAT, la liste comme la fiche d'un modele (`ecran::EcranRendu`) : ses cases, sous leur cle.
+type EcranDesModeles = EcranRendu<SurLeModele, &'static str>;
 
-/// L'ECRAN DES MODELES DE CONTRAT, la liste comme l'editeur d'une partie (`ecran::EcranRendu`) : les cases du paragraphe
-/// ouvert, sous leur cle.
-type EcranDesModeles = EcranRendu<SurLeModele, &'static str, ValeursDuModele, ChoixDuModele>;
-
-/// CE QUI DESIGNE, AUX GESTES DE L'ECRAN DES MODELES DE CONTRAT, la chose sur laquelle ils se font : la nature (copier sa
-/// base, choisir le defaut), le modele special (aucun : la base), sa partie, un paragraphe et le sens ou il se deplace.
-/// Ce qui ne la designe pas ne s'ecrit pas : chaque geste a les champs de la charge de sa route, rien d'autre.
-#[derive(Debug, Clone, Default, Serialize)]
-struct SurLeModele {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    nature: Option<NatureDeContrat>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    id: Option<IdDeModele>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    partie: Option<Partie>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    numero: Option<usize>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    sens: Option<Sens>,
-}
-
-/// Ce que montrent d'abord les cases d'un geste de l'ecran des modeles : le nom du special qu'on renomme.
-#[derive(Debug, Clone, Default, Serialize)]
-struct ValeursDuModele {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    nom: Option<String>,
-}
-
-/// Ce qu'offrent les cases d'un geste de l'ecran des modeles : les engagements que l'apercu peut remplir, le plus recent
-/// d'abord.
-#[derive(Debug, Clone, Default, Serialize)]
-struct ChoixDuModele {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    engagement: Option<Vec<Choix>>,
+/// LA CHARGE QUE LES DEUX ECRANS DONNENT A LEURS ROUTES : la liste (ce qu'on cherche, les archives ouvertes ou non), un
+/// modele (aucun id : la base) ou un neuf, l'archiver ou le desarchiver, un special par son id.
+#[derive(Debug, Clone, Serialize)]
+#[serde(untagged)]
+enum SurLeModele {
+    Liste {
+        #[serde(skip_serializing_if = "Option::is_none")]
+        chercher: Option<String>,
+        archives: bool,
+    },
+    Modele {
+        nature: NatureDeContrat,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        id: Option<IdDeModele>,
+        #[serde(skip_serializing_if = "std::ops::Not::not")]
+        neuf: bool,
+    },
+    Archiver { id: IdDeModele, archive: bool },
+    Id { id: IdDeModele },
 }
 
 // Les mots de l'ecran, en constantes : un texte fautif ne compile pas (`Affiche::new`).
-const OUVRIR: Affiche = Affiche::new("Ouvrir");
-const MODIFIER: Affiche = Affiche::new("Modifier");
-const PAR_DEFAUT: Affiche = Affiche::new("Choisir par défaut");
-const SUPPRIMER: Affiche = Affiche::new("Supprimer");
-const COPIER: Affiche = Affiche::new("Copier la base…");
-const RENOMMER: Affiche = Affiche::new("Renommer…");
-const AJOUTER: Affiche = Affiche::new("Ajouter un paragraphe…");
-const ENREGISTRER: Affiche = Affiche::new("Enregistrer");
+const PAR_DEFAUT: Affiche = Affiche::new("Par défaut");
+const SUPPRIMER: Affiche = Affiche::new("Supprimer ce modèle");
 const APERCU: Affiche = Affiche::new("Aperçu PDF…");
-const TOUS_LES_MODELES: Affiche = Affiche::new("Tous les modèles");
-const TOUS_LES_PARAGRAPHES: Affiche = Affiche::new("Tous les paragraphes");
-const TITRE_DU_PARAGRAPHE: Affiche = Affiche::new("Titre");
-const ALINEAS: Affiche = Affiche::new("Alinéas");
-const AJOUTER_UN_ALINEA: Affiche = Affiche::new("Ajouter un alinéa");
-const TOUJOURS: Affiche = Affiche::new("Toujours");
-const INSERER: &str = "Insérer une donnée";
-const COMMENT: &str = "Comment faire un modèle";
+const UN_PARAGRAPHE: Affiche = Affiche::new("+ un paragraphe");
+const UNE_DONNEE: Affiche = Affiche::new("+ une donnée");
+const UNE_CONDITION: Affiche = Affiche::new("+ une condition");
 
-/// LES CONDITIONS D'UN ALINEA d'un modele de cette nature, de son contrat ou de son avenant (`avenant`) : « Toujours »
-/// (vide), puis chaque champ, sous son nom tel que la condition l'ecrit (`ChampDeModele::condition`) et ce qu'il imprime.
+/// LES CONDITIONS D'UN ALINEA d'un modele de cette nature, de son contrat ou de son avenant (`avenant`) : chacune le texte
+/// qu'elle insere en tete de la ligne (`[si son.champ] `), sous le nom de la donnee qui doit etre remplie.
 pub(crate) fn conditions(nature: NatureDeContrat, avenant: bool) -> R<Vec<Choix>> {
-    let nat = nature.proprietes()?;
-    let champs = documents::contrat_ecrit::champs_des_modeles(&nat, avenant).map_err(|m| m.reclasser(Classe::Illisible))?;
-    Ok(std::iter::once(Choix::de("", TOUJOURS.texte())).chain(champs.iter().map(|ch| Choix::de(ch.condition, ch.quoi))).collect())
+    au_choix_par_groupe(nature, avenant, |ch| format!("[si {}] ", ch.condition))
 }
 
 /// LES DONNEES QU'UN ALINEA d'un modele de cette nature INSERE, de son contrat ou de son avenant (`avenant`) : chacune le
-/// texte qu'elle insere (`{{son.marqueur}}`) sous ce qu'elle imprime.
+/// texte qu'elle insere (`{{son.marqueur}}`), sous son nom.
 pub(crate) fn donnees(nature: NatureDeContrat, avenant: bool) -> R<Vec<Choix>> {
-    let nat = nature.proprietes()?;
-    let champs = documents::contrat_ecrit::champs_des_modeles(&nat, avenant).map_err(|m| m.reclasser(Classe::Illisible))?;
-    Ok(champs.iter().map(|ch| Choix::de(ch.marqueur.as_str(), ch.quoi)).collect())
+    au_choix_par_groupe(nature, avenant, |ch| ch.marqueur.clone())
 }
 
-/// Ce que les alineas d'un paragraphe ont choisi pour condition, chacune une fois, sous ce que son champ imprime, et
-/// « Toujours » (vide) : la case le montre sans lire la liste.
-fn conditions_choisies(champs: &[ChampDeModele], alineas: &[Alinea]) -> Vec<Choix> {
-    let choisis = champs.iter().filter(|ch| alineas.iter().any(|a| a.si.as_deref() == Some(ch.condition))).map(|ch| Choix::de(ch.condition, ch.quoi));
-    std::iter::once(Choix::de("", TOUJOURS.texte())).chain(choisis).collect()
+/// Les champs d'une partie d'un modele, au choix : le texte que chacun insere (`insere`), son nom, ce qu'il imprime en
+/// toutes lettres, sous le groupe de ce dont il parle.
+fn au_choix_par_groupe(nature: NatureDeContrat, avenant: bool, insere: impl Fn(&ChampDeModele) -> String) -> R<Vec<Choix>> {
+    Ok(champs_des_modeles(&*nature.proprietes()?, avenant).iter().map(|ch| Choix::de(insere(ch), ch.nom).disant(Some(ch.quoi.to_string())).sous(Some(ch.groupe.to_string()))).collect())
 }
 
-/// Un geste de l'ecran sans case : il part avec sa charge.
-fn sans_case(route: Route, sur: SurLeModele, libelle: Affiche) -> GesteDuModele {
-    GesteDeRoute::avec_cases(route, sur, libelle, Vec::new(), ValeursDuModele::default(), ChoixDuModele::default())
-}
-
-/// Un rang de l'ecran des modeles : son groupe, son titre, ce qu'il dit, sa pastille (aucune : une clause, qui n'a pas
-/// d'etat) et ses gestes.
-fn rang(bloc: Option<String>, titre: String, dit: Vec<String>, pastille: Option<Pastille>, gestes: Vec<GesteDuModele>) -> RangDeLEcran<SurLeModele, ValeursDuModele, ChoixDuModele> {
-    RangDeLEcran { bloc, titre, dit, pastille, etat: None, montre: None, dossiers: Vec::new(), gestes, deplie: None, ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None }
-}
-
-/// Ce que rendent `modeles-contrat`, `modele-contrat` et chaque geste qui change un modele : l'ecran a poser.
+/// Ce que rend `modeles-contrat` : la liste, a poser.
 #[derive(Debug, Serialize)]
 struct Modeles {
-    phrase: Phrase,
-    apres: ApresLeGeste,
+    page_ensuite: ApresLeGeste,
     #[serde(flatten)]
     ecran: EcranDesModeles,
 }
 
-/// Ce que rend `apercu-modele-contrat` : l'ecran reste, le PDF se propose.
+/// Ce que rend `modele-contrat` : la fiche d'un modele, son titre et ce qui le suit.
+#[derive(Debug, Serialize)]
+struct FicheDuModele {
+    titre: String,
+    sous_titre: String,
+    #[serde(flatten)]
+    ecran: EcranDesModeles,
+}
+
+/// Ce que rend un geste qui ecrit les modeles : ce qu'il a fait, le modele ecrit (la charge qui l'ouvre ; aucun : il est
+/// supprime), et la liste a relire.
+#[derive(Debug, Serialize)]
+struct Fait {
+    phrase: Phrase,
+    page_ensuite: ApresLeGeste,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    modele: Option<SurLeModele>,
+}
+
+/// Ce que rend `apercu-modele-contrat` : sa phrase, et le PDF a regarder (`a_regarder` : la page l'ouvre aussitot) ; l'ecran reste.
 #[derive(Debug, Serialize)]
 struct Apercu {
     phrase: Phrase,
-    apres: ApresLeGeste,
-    fichier_ecrit: socle::ecran::FichierEcrit,
+    page_ensuite: ApresLeGeste,
+    a_regarder: socle::fichiers::CheminRelatif,
 }
 
-macro_rules! dites {
-    ($($t:ty),*) => {$(
-        impl Dite for $t {
-            fn phrase(&self) -> &Phrase {
-                &self.phrase
-            }
-        }
-    )*};
+impl Dite for Modeles {}
+
+impl Dite for FicheDuModele {}
+
+impl Dite for Fait {
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
+    }
 }
-dites!(Modeles, Apercu);
+
+impl Dite for Apercu {
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
+    }
+}
 
 // ------------------------------------------------------------------ les gestes
 
@@ -897,61 +714,95 @@ fn natures_de(ctx: &Contexte) -> R<Vec<std::sync::Arc<Nature>>> {
 }
 
 /// Ce qui manque au contrat et a l'avenant d'un modele, l'avenant nomme.
-fn manques_des_deux(nat: &Nature, contrat: &str, avenant: &str) -> R<Vec<String>> {
-    let mut v = manques(nat, Partie::Contrat, contrat)?;
-    v.extend(manques(nat, Partie::Avenant, avenant)?.into_iter().map(|x| format!("Avenant : {}", x)));
+fn manques_des_deux(nat: &Nature, s: Option<&Special>) -> R<Vec<String>> {
+    let mut v = manques(nat, Partie::Contrat, &texte_de(nat, s, Partie::Contrat)?)?;
+    v.extend(manques(nat, Partie::Avenant, &texte_de(nat, s, Partie::Avenant)?)?.into_iter().map(|x| format!("Avenant : {}", x)));
     Ok(v)
 }
 
-/// L'ECRAN DES MODELES : ce qu'est un modele (en tete), puis pour chaque nature ses modeles, un rang chacun (la base,
-/// puis les speciaux ; le defaut marque, ce qui manque a chacun, si sa base a change depuis la copie ; l'ouvrir, le
-/// choisir par defaut, le supprimer ; copier la base), et replie, comment faire un modele. `devant` : ce que la phrase
-/// dit avant (le geste qui vient d'etre fait).
-fn modeles(ctx: &Contexte, devant: &str) -> R<Modeles> {
+/// La nature d'un modele, en mots : « Contrat d'engagement (CDDU) ».
+fn nature_dite(nat: &Nature) -> String {
+    format!("{} ({})", crate::redire::capitale(&nat.nom_du_contrat()), nat.libelle)
+}
+
+/// LA LISTE DES MODELES, faite comme celle des salaries (`ouverture::liste_des_fiches`) : pour chaque nature sa base, puis
+/// ses speciaux, un rang chacun, qui ouvre sa fiche ; en pastille, le defaut de sa nature et ce qui n'est pas complet ; le
+/// geste qui l'archive. Les archives dans leur case, et « + un modèle », un par nature que la compagnie emploie. La
+/// recherche fouille le nom, la nature et le texte de chacun, archives compris.
+fn modeles(ctx: &Contexte, c: ListeDemandee) -> R<Modeles> {
     let m = lus(ctx)?;
-    let mut rangs = Vec::new();
-    for nat in natures_de(ctx)? {
-        let (contrat, avenant) = (texte_de_base(&nat, Partie::Contrat)?, texte_de_base(&nat, Partie::Avenant)?);
-        let defaut = m.defauts.get(&nat.cle);
-        let bloc = format!("{} — {}", capitale(&nat.nom_du_contrat()), nat.libelle);
-        let rang_du = |id: Option<&IdDeModele>, nom: String, manques: Vec<String>, base_changee: bool| -> R<RangDeLEcran<SurLeModele, ValeursDuModele, ChoixDuModele>> {
-            let est_defaut = defaut == id;
-            let pastille = match (manques.is_empty(), est_defaut) {
-                (false, _) => Pastille::de(socle::ecran::EtatDEcran::Refuse, "incomplet"),
-                (true, true) => Pastille::de(socle::ecran::EtatDEcran::Fait, "par défaut"),
-                (true, false) if id.is_none() => Pastille::de(socle::ecran::EtatDEcran::Information, "le modèle du logiciel"),
-                (true, false) => Pastille::de(socle::ecran::EtatDEcran::Information, "modèle spécial"),
+    let ouvertes = c.archives == Some(true);
+    let mots: Vec<String> = c.chercher.iter().flat_map(|x| a_plat(x).split_whitespace().map(str::to_string).collect::<Vec<_>>()).collect();
+    let natures = natures_de(ctx)?;
+    let (mut rangs, mut rangees, mut archives) = (Vec::new(), Vec::new(), 0);
+    let mut ouvrir = Vec::new();
+    for nat in &natures {
+        let rang = |s: Option<&Special>, archive: bool| -> R<Option<RangDeLEcran<SurLeModele>>> {
+            let id = s.map(|s| s.id.clone());
+            let nom = match s {
+                Some(s) => s.nom.clone(),
+                None => "Le modèle de base".to_string(),
             };
-            let du_modele = || SurLeModele { nature: Some(nat.cle.clone()), id: id.cloned(), ..SurLeModele::default() };
-            let mut gestes = vec![sans_case(Route::ModeleContrat, SurLeModele { partie: Some(Partie::Contrat), ..du_modele() }, OUVRIR)];
-            if !est_defaut {
-                gestes.push(sans_case(Route::ModeleContratParDefaut, du_modele(), PAR_DEFAUT));
-            }
-            match id {
-                Some(id) => {
-                    let disparait = ce_que_supprimer_dit(ctx, &nom, id, est_defaut)?;
-                    gestes.push(sans_case(Route::SupprimerModeleContrat, SurLeModele { id: Some(id.clone()), ..SurLeModele::default() }, SUPPRIMER).disant(disparait));
+            let nature = nature_dite(nat);
+            if !mots.is_empty() {
+                let fouille = a_plat(&format!("{} {} {} {}", nom, nature, texte_de(nat, s, Partie::Contrat)?, texte_de(nat, s, Partie::Avenant)?));
+                if !mots.iter().all(|x| fouille.contains(x.as_str())) {
+                    return Ok(None);
                 }
-                // La base se copie en special.
-                None => gestes.push(GesteDeRoute::avec_cases(Route::CopierModeleContrat, SurLeModele { nature: Some(nat.cle.clone()), ..SurLeModele::default() }, COPIER, vec![cle!(ChargeCopier, nom)], ValeursDuModele::default(), ChoixDuModele::default())),
             }
-            let dit = base_changee.then(|| BASE_CHANGEE.to_string()).into_iter().chain(manques).collect();
-            Ok(rang(Some(bloc.clone()), nom, dit, Some(pastille), gestes))
+            let est_defaut = m.defauts.get(&nat.cle) == id.as_ref();
+            let pastille = match (manques_des_deux(nat, s)?.is_empty(), est_defaut) {
+                (true, true) => Some(Pastille::de(EtatDEcran::Information, "par défaut")),
+                (true, false) => None,
+                (false, true) => Some(Pastille::de(EtatDEcran::Refuse, "par défaut, incomplet")),
+                (false, false) => Some(Pastille::de(EtatDEcran::Refuse, "incomplet")),
+            };
+            let change = match s {
+                Some(s) => s.contrat.base != texte_de_base(nat, Partie::Contrat)? || s.avenant.base != texte_de_base(nat, Partie::Avenant)?,
+                None => false,
+            };
+            let (libelle, icone) = if archive { (crate::ouverture::DESARCHIVER, IconeDuGeste::Desarchiver) } else { (crate::ouverture::ARCHIVER, IconeDuGeste::Archiver) };
+            let gestes = id.iter().map(|id| GesteDeRoute::de(Route::ArchiverModeleContrat, SurLeModele::Archiver { id: id.clone(), archive: !archive }, libelle).en_icone(icone)).collect();
+            Ok(Some(RangDeLEcran {
+                ouvre: Some(CeQueLeRangOuvre::Ouvre { fiche: Bouton::de("Ouvrir la fiche", Route::ModeleContrat, SurLeModele::Modele { nature: nat.cle, id, neuf: false }), aussi: None }),
+                pastille,
+                gestes,
+                ..RangDeLEcran::dit(nom, std::iter::once(nature).chain(change.then(|| BASE_CHANGEE.to_string())).collect())
+            }))
         };
-        rangs.push(rang_du(None, nom_de_base(&nat), manques_des_deux(&nat, &contrat, &avenant)?, false)?);
+        rangs.extend(rang(None, false)?);
         for s in m.speciaux.iter().filter(|s| s.nature == nat.cle) {
-            let change = s.contrat.base != contrat || s.avenant.base != avenant;
-            rangs.push(rang_du(Some(&s.id), s.nom.clone(), manques_des_deux(&nat, &s.contrat.texte, &s.avenant.texte)?, change)?);
+            if m.archives.contains(&s.id) {
+                archives += 1;
+                if ouvertes || !mots.is_empty() {
+                    rangees.extend(rang(Some(s), true)?);
+                }
+            } else {
+                rangs.extend(rang(Some(s), false)?);
+            }
         }
+        // Une compagnie qui n'emploie qu'en une nature n'a pas a la lire.
+        let libelle = if natures.len() == 1 { "+ un modèle".to_string() } else { format!("+ un modèle de {}", nat.libelle) };
+        ouvrir.push(Bouton::de(libelle, Route::ModeleContrat, SurLeModele::Modele { nature: nat.cle, id: None, neuf: true }).au_rang(RangDuGeste::Secondaire));
     }
-    let comment = COMMENT_FAIRE.iter().chain([&documents::contrat_ecrit::EN_FRANCAIS]).map(|l| LigneDuDepliant { titre: None, dit: vec![l.to_string()] }).collect();
+    let charge = |chercher: Option<String>, archives: bool| SurLeModele::Liste { chercher, archives };
+    let chercher = GesteDeRoute::de(Route::ModelesContrat, charge(None, ouvertes), RECHERCHER).en_recherche(case!(ListeDemandee, chercher).valant(&c.chercher));
+    let des_archives = match (mots.is_empty(), m.speciaux.is_empty()) {
+        (true, false) => Some(Archives::de(archives, (archives > 0).then(|| (Route::ModelesContrat, charge(None, !ouvertes))), rangees)),
+        (false, _) if !rangees.is_empty() => Some(Archives::de(rangees.len(), None, rangees)),
+        _ => None,
+    };
+    let encarts = if rangs.is_empty() && des_archives.is_none() { vec![Encart::de(EtatDEcran::Information, "", "Aucun modèle trouvé.")] } else { Vec::new() };
     let ecran = EcranRendu {
-        encarts: vec![Encart::de(socle::ecran::EtatDEcran::Information, "", INTRO)],
+        encarts,
+        gestes: vec![chercher],
         rangs,
-        replis: vec![Depliant::de(COMMENT.to_string(), comment)],
+        archives: des_archives,
+        ouvrir,
+        i: Some(crate::explication::LeI::de_la_page(droit::page::PageDeLaConfiguration::ModelesContrat)),
         ..EcranRendu::vide()
     };
-    Ok(Modeles { phrase: socle::phrase!("{}Modèles de contrat spéciaux de la compagnie : {}.", devant, m.speciaux.len()), apres: ApresLeGeste::PoserLEcran, ecran })
+    Ok(Modeles { page_ensuite: ApresLeGeste::PoserLEcran, ecran })
 }
 
 /// CE QUI A CHANGE DANS LA BASE depuis la copie d'une partie d'un special (`avant` : la base copiee, `maintenant` :
@@ -1001,127 +852,95 @@ fn engagements_de(ctx: &Contexte, nature: NatureDeContrat) -> R<Vec<(EngagementV
     Ok(v)
 }
 
-/// Un alinea lu du modele : sa condition, s'il en a une, et son texte.
-fn alinea_lu(a: &str) -> Alinea {
-    match fabrique_pdf::modele::condition(a) {
-        Some((si, t)) => Alinea { si: Some(si.to_string()), texte: Some(t.to_string()) },
-        None => Alinea { si: None, texte: Some(a.to_string()) },
+/// UN ALINEA DE LA BASE, tel qu'il se lit : chaque donnee par son nom entre crochets, « Si … : » devant une condition.
+fn alinea_a_lire(champs: &[ChampDeModele], alinea: &str) -> String {
+    let nomme = |t: &str| champs.iter().fold(t.replace("**", ""), |t, ch| t.replace(&ch.marqueur, &format!("[{}]", ch.nom)));
+    match fabrique_pdf::modele::condition(alinea) {
+        Some((si, t)) => match champs.iter().find(|ch| ch.condition == si) {
+            Some(ch) => format!("Si {} : {}", ch.nom, nomme(t)),
+            // Une donnee que la nature n'a pas, telle que le modele l'ecrit.
+            None => format!("Si {} : {}", si, nomme(t)),
+        },
+        None => nomme(alinea),
     }
 }
 
-/// L'ECRAN D'UNE PARTIE D'UN MODELE : `{nature, id, partie, numero}` (sans id : la base). En tete, ce qui lui manque et
-/// ce qui a change dans sa base ; ses gestes (revenir, l'autre partie, renommer, ajouter un paragraphe, l'apercu) ; un
-/// rang par paragraphe, ses alineas dits, « Si … : » devant ceux qui ont une condition, et sur un special ses gestes
-/// (l'ecrire, le monter, le descendre, le supprimer). Le paragraphe `numero` d'un special s'ouvre seul : ses cases (son
-/// titre, ses alineas en rangees), les donnees qui s'y inserent, et le geste qui l'enregistre. `devant` : ce que la
-/// phrase dit avant (le geste qui vient d'etre fait).
-fn lire(ctx: &Contexte, c: ChargeLire, devant: &str) -> R<Modeles> {
+/// LA FICHE D'UN MODELE : `{nature, id, neuf}`. En tete, ce qui lui manque et ce qui a change dans sa base ; ses gestes
+/// (l'apercu, le supprimer). Un special, ou un neuf (le texte de la base, sans nom) : ses cases, et le geste qui les
+/// enregistre. La base, qui ne se modifie pas : ses paragraphes, a lire.
+fn lire(ctx: &Contexte, c: ChargeLire) -> R<FicheDuModele> {
     let nat = c.nature.proprietes()?;
     let m = lus(ctx)?;
     let (nom, s) = designe(&m, &nat, c.id.as_ref())?;
-    let texte = texte_de(&nat, s, c.partie)?;
-    // Un texte sans paragraphe ne se lit pas : aucun geste n'en laisse (chacun verifie le modele), il ne vient que d'un
-    // fichier ecrit a la main, et se refuse.
-    let lu = fabrique_pdf::modele::lire_modele(&texte, &nom).map_err(|r| documents::fabrique::echec(r).reformuler(|p| format!("{} : le supprimer et copier la base à nouveau.", p)))?;
-    let du_modele = || SurLeModele { nature: Some(nat.cle.clone()), id: c.id.clone(), ..SurLeModele::default() };
-    let de_la_partie = || SurLeModele { partie: Some(c.partie), ..du_modele() };
-    // Ce qui designe cette partie d'un special a un geste qui l'ecrit ; la base ne s'ecrit pas.
-    let ecrite = |numero: Option<usize>, sens: Option<Sens>| s.map(|s| SurLeModele { id: Some(s.id.clone()), partie: Some(c.partie), numero, sens, ..SurLeModele::default() });
-    let dernier = lu.articles.len();
-    let champs = documents::contrat_ecrit::champs_des_modeles(&nat, c.partie == Partie::Avenant).map_err(|m| m.reclasser(Classe::Illisible))?;
-    let ouvert = match (s, c.numero) {
-        (Some(_), Some(n)) => Some((1..=dernier).contains(&n).then_some(n).ok_or_else(|| refus(format!("Ce modèle n'a pas de paragraphe {} : il en a {}.", n, dernier)))?),
-        (None, Some(_)) => return Err(refus("Le modèle de base se lit seulement : copier la base pour l'écrire.")),
-        (_, None) => None,
-    };
-
-    let dits = manques(&nat, c.partie, &texte)?;
-    let mut encarts: Vec<Encart> = dits.iter().map(|x| Encart::de(socle::ecran::EtatDEcran::Refuse, "", x.clone())).collect();
+    let neuf = c.neuf == Some(true) && s.is_none();
+    let parties = <Partie as socle::liste::ListeFermee>::TOUTES;
+    let mut encarts: Vec<Encart> = manques_des_deux(&nat, s)?.into_iter().map(|x| Encart::de(EtatDEcran::Refuse, "", x)).collect();
     // La base n'est copiee de rien : rien ne se compare.
     if let Some(s) = s {
-        let base = texte_de_base(&nat, c.partie)?;
-        encarts.extend(ce_qui_a_change(&s.partie(c.partie).base, &base).into_iter().map(|x| Encart::de(socle::ecran::EtatDEcran::Information, "", x)));
+        let mut change = Vec::new();
+        for p in parties {
+            change.extend(ce_qui_a_change(&s.partie(*p).base, &texte_de_base(&nat, *p)?));
+        }
+        if !change.is_empty() {
+            encarts.push(Encart::de(EtatDEcran::Information, BASE_CHANGEE, change.join(" ")));
+        }
     }
-
     let mut gestes = Vec::new();
-    let (rangs, cases, a_inserer, enregistrer) = match ouvert {
-        // Le paragraphe ouvert, seul : ses cases et ce qui les enregistre.
-        Some(n) => {
-            gestes.push(sans_case(Route::ModeleContrat, de_la_partie(), TOUS_LES_PARAGRAPHES));
-            let (titre, alineas) = &lu.articles[n - 1];
-            let alineas: Vec<Alinea> = alineas.iter().map(|a| alinea_lu(a)).collect();
-            // La condition d'un alinea se choisit dans la liste des champs, quand on l'ouvre (`conditions`).
-            let liste = crate::liste::ListeLongue::ConditionsDUnModele { nature: c.nature, avenant: c.partie == Partie::Avenant };
-            let cases = vec![
-                CaseDeLaFiche::simple(cle!(ChargeEcrireParagraphe, titre), TITRE_DU_PARAGRAPHE, Forme::Texte, ValeurDeCase::de(titre)),
-                CaseDeLaFiche::de_rangees(
-                    cle!(ChargeEcrireParagraphe, alineas),
-                    ALINEAS,
-                    ValeurDeCase::de(&alineas),
-                    PARTIES_D_UN_ALINEA
-                        .iter()
-                        .map(|p| match p.forme {
-                            Forme::ChoixRendu => PartieDeLaFiche::a_la_liste(p, crate::liste::RangeesALaListe { liste: liste.clone(), choisis: conditions_choisies(&champs, &alineas) }),
-                            _ => PartieDeLaFiche::de(p, None),
-                        })
-                        .collect(),
-                )
-                .ajoutant(AJOUTER_UN_ALINEA),
-            ];
-            let a_inserer = AInserer { libelle: INSERER, liste: crate::liste::ListeLongue::DonneesDUnModele { nature: c.nature, avenant: c.partie == Partie::Avenant } };
-            let sur = ecrite(Some(n), None).ok_or_else(|| refus("Le modèle de base se lit seulement : copier la base pour l'écrire."))?;
-            (Vec::new(), cases, Some(a_inserer), Some(EnregistrerLEcran::a_plat(Route::EcrireParagrapheContrat, sur, ENREGISTRER)))
-        }
-        // Tous les paragraphes, chacun un rang.
-        None => {
-            gestes.push(sans_case(Route::ModelesContrat, SurLeModele::default(), TOUS_LES_MODELES));
-            for p in <Partie as socle::liste::ListeFermee>::TOUTES.iter().filter(|p| **p != c.partie) {
-                gestes.push(sans_case(Route::ModeleContrat, SurLeModele { partie: Some(*p), ..du_modele() }, p.bouton()));
-            }
-            if let Some(s) = s {
-                let renommer = SurLeModele { id: Some(s.id.clone()), ..SurLeModele::default() };
-                gestes.push(GesteDeRoute::avec_cases(Route::RenommerModeleContrat, renommer, RENOMMER, vec![cle!(ChargeRenommer, nom)], ValeursDuModele { nom: Some(s.nom.clone()) }, ChoixDuModele::default()));
-            }
-            // Un paragraphe s'ajoute a la fin ; il se deplace ensuite.
-            if let Some(sur) = ecrite(Some(dernier + 1), None) {
-                gestes.push(GesteDeRoute::avec_cases(Route::AjouterParagrapheContrat, sur, AJOUTER, vec![cle!(ChargeAjouter, titre)], ValeursDuModele::default(), ChoixDuModele::default()));
-            }
-            let choix = engagements_de(ctx, nat.cle)?.into_iter().map(|(e, nom)| Choix::de(e.code(), nom)).collect();
-            gestes.push(GesteDeRoute::avec_cases(Route::ApercuModeleContrat, de_la_partie(), APERCU, vec![cle!(ChargeApercu, engagement)], ValeursDuModele::default(), ChoixDuModele { engagement: Some(choix) }));
-            let rangs = lu
-                .articles
-                .iter()
-                .enumerate()
-                .map(|(i, (titre, alineas))| {
-                    let numero = i + 1;
-                    let dit = alineas
-                        .iter()
-                        .map(|a| alinea_lu(a))
-                        .filter_map(|a| match (a.si, a.texte) {
-                            // Une condition se dit par ce que son champ imprime ; une que la nature n'a pas, telle que
-                            // le modele l'ecrit.
-                            (Some(si), Some(t)) => Some(match champs.iter().find(|ch| ch.condition == si) {
-                                Some(ch) => format!("Si {} : {}", ch.quoi, t),
-                                None => format!("[si {}] {}", si, t),
-                            }),
-                            (None, t) => t,
-                            (Some(_), None) => None,
-                        })
-                        .collect();
-                    let modifier = ecrite(Some(numero), None).map(|sur| sans_case(Route::ModeleContrat, SurLeModele { nature: Some(nat.cle.clone()), ..sur }, MODIFIER));
-                    let monter = ecrite(Some(numero), Some(Sens::Monter)).filter(|_| numero > 1).map(|sur| sans_case(Route::DeplacerParagrapheContrat, sur, Sens::Monter.bouton()));
-                    let descendre = ecrite(Some(numero), Some(Sens::Descendre)).filter(|_| numero < dernier).map(|sur| sans_case(Route::DeplacerParagrapheContrat, sur, Sens::Descendre.bouton()));
-                    let supprimer = ecrite(Some(numero), None).map(|sur| sans_case(Route::SupprimerParagrapheContrat, sur, SUPPRIMER));
-                    rang(None, format!("{}. {}", numero, titre), dit, None, [modifier, monter, descendre, supprimer].into_iter().flatten().collect())
-                })
-                .collect();
-            (rangs, Vec::new(), None, None)
-        }
+    if !neuf {
+        let choix = engagements_de(ctx, nat.cle)?.into_iter().map(|(e, nom)| Choix::de(e.code(), nom)).collect();
+        let modele = SurLeModele::Modele { nature: nat.cle, id: c.id.clone(), neuf: false };
+        gestes.push(GesteDeRoute::de(Route::ApercuModeleContrat, modele, APERCU).saisissant(vec![case!(ChargeApercu, partie).valant(&Partie::Contrat), case!(ChargeApercu, engagement).offrant(choix)]).secondaire());
+    }
+    let est_defaut = s.is_some_and(|s| m.defauts.get(&nat.cle) == Some(&s.id));
+    if let Some(s) = s {
+        let disparait = ce_que_supprimer_dit(ctx, &s.nom, &s.id, est_defaut)?;
+        gestes.push(GesteDeRoute::de(Route::SupprimerModeleContrat, SurLeModele::Id { id: s.id.clone() }, SUPPRIMER).disant(disparait).secondaire());
+    }
+    let titre = match s {
+        Some(s) => s.nom.clone(),
+        None if neuf => "Nouveau modèle".to_string(),
+        None => "Le modèle de base".to_string(),
     };
-    let quoi = if c.partie == Partie::Avenant { format!("{}, son avenant", nom) } else { nom };
-    let phrase = if dits.is_empty() { socle::phrase!("{}{} : complet.", devant, quoi) } else { socle::phrase!("{}{} : {}", devant, quoi, dits.join(" ")) };
-    let ecran = EcranRendu { encarts, gestes, rangs, cases, a_inserer, enregistrer, ..EcranRendu::vide() };
-    Ok(Modeles { phrase, apres: ApresLeGeste::PoserLEcran, ecran })
+    let mut ecran = EcranRendu { encarts, gestes, ..EcranRendu::vide() };
+    for p in parties {
+        // Un texte qui ne se lit pas ne ferme pas la fiche : elle le dit, et garde le geste qui supprime ce modele.
+        let paragraphes = match paragraphes_dits(&texte_de(&nat, s, *p)?, &nom) {
+            Ok(paragraphes) => paragraphes,
+            Err(illisible) => {
+                ecran.encarts.push(Encart::de(EtatDEcran::Refuse, p.bouton().texte(), illisible.phrase));
+                continue;
+            }
+        };
+        let avenant = *p == Partie::Avenant;
+        if s.is_none() && !neuf {
+            let champs = champs_des_modeles(&nat, avenant);
+            ecran.rangs.extend(paragraphes.iter().enumerate().map(|(i, x)| {
+                let titre = std::iter::once(format!("{}.", i + 1)).chain(x.titre.clone()).collect::<Vec<_>>().join(" ");
+                RangDeLEcran::dit(titre, alineas(x.texte.as_deref()).iter().map(|a| alinea_a_lire(&champs, a)).collect()).dans(p.bouton().texte())
+            }));
+            continue;
+        }
+        let inserer = vec![
+            AInserer { libelle: UNE_DONNEE.texte(), liste: crate::liste::ListeLongue::DonneesDUnModele { nature: nat.cle, avenant } },
+            AInserer { libelle: UNE_CONDITION.texte(), liste: crate::liste::ListeLongue::ConditionsDUnModele { nature: nat.cle, avenant } },
+        ];
+        let rangees = PARTIES_D_UN_PARAGRAPHE.iter().map(|x| PartieDeLaFiche::de(x, None)).collect();
+        ecran.cases.push(CaseDeLaFiche::de_rangees(p.case(), p.bouton(), ValeurDeCase::de(&paragraphes), rangees).ajoutant(UN_PARAGRAPHE).inserant(inserer));
+    }
+    if (s.is_some() || neuf) && ecran.cases.len() < parties.len() {
+        ecran.cases.clear();
+    }
+    if !ecran.cases.is_empty() {
+        let nom = case!(ChargeEcrire, nom);
+        let nom = match s {
+            Some(s) => nom.valant(&s.nom),
+            None => nom,
+        };
+        let defaut = CaseDeLaFiche::coche(cle!(ChargeEcrire, defaut), PAR_DEFAUT.texte().to_string(), est_defaut);
+        ecran.cases.splice(0..0, [nom, defaut]);
+        ecran.enregistrer = Some(EnregistrerLEcran::a_plat(Route::EcrireModeleContrat, SurLeModele::Modele { nature: nat.cle, id: c.id, neuf: false }, crate::ENREGISTRER));
+    }
+    Ok(FicheDuModele { titre, sous_titre: nature_dite(&nat), ecran })
 }
 
 /// L'APERCU D'UN MODELE : `{nature, id, partie, engagement}`, le PDF du contrat de cet engagement (le plus recent sans
@@ -1174,8 +993,8 @@ fn apercu(ctx: &Contexte, c: ChargeApercu) -> R<Apercu> {
         }
     }
     let dit = format!("{}, {} de {} du {} : l'aperçu est fait, rien n'est parti.", nom, quoi, p.engagement.nom, p.engagement.contrat().debut().jj_mm_aaaa());
-    let fichier_ecrit = socle::ecran::FichierEcrit::de(&ctx.racine, &chemin, APERCU_FAIT.to_string(), dit.clone())?;
-    Ok(Apercu { phrase: socle::phrase!("{}", dit), apres: ApresLeGeste::Garder, fichier_ecrit })
+    let a_regarder = documents::sorties_du_mois::SortiesDuMois::rendu(&ctx.racine, &chemin)?;
+    Ok(Apercu { phrase: socle::phrase!("{}", dit), page_ensuite: ApresLeGeste::Garder, a_regarder })
 }
 
 /// L'APERCU D'UN MODELE SANS ENGAGEMENT A Y METTRE : le PDF de la partie `partie` du modele, chaque donnee qu'elle cite
@@ -1183,7 +1002,7 @@ fn apercu(ctx: &Contexte, c: ChargeApercu) -> R<Apercu> {
 /// s'ecrit, rien ne part. Toutes les donnees sont dites : chaque alinea a condition se montre.
 fn apercu_a_trous(ctx: &Contexte, nat: &Nature, nom: &str, s: Option<&Special>, partie: Partie, id: Option<&IdDeModele>) -> R<Apercu> {
     let avenant = partie == Partie::Avenant;
-    let champs = documents::contrat_ecrit::champs_des_modeles(nat, avenant).map_err(|m| m.reclasser(Classe::Illisible))?;
+    let champs = champs_des_modeles(nat, avenant);
     let trous: documents::marqueurs::Valeurs = champs.iter().filter_map(|ch| droit::marqueurs::Marqueur::lire(ch.condition).map(|m| (m, format!("[{}]", ch.quoi)))).collect();
     let lu = ModeleLu::lire(&texte_de(nat, s, partie)?, nom).map_err(|m| m.reclasser(Classe::ModeleIncomplet))?;
     let ent = documents::avenant::ent_du_mois(ctx, ctx.aujourdhui.mois_civil());
@@ -1220,11 +1039,11 @@ fn apercu_a_trous(ctx: &Contexte, nat: &Nature, nom: &str, s: Option<&Special>, 
     let chemin = d.join(format!("modele-{}-{}-{}.pdf", nat.cle, modele_du_fichier, sorte));
     documents::fabrique::ecrire_pdf(&description, &chemin)?;
     let dit = format!("{}, {} : l'aperçu est fait, chaque donnée entre crochets ; rien n'est parti.", nom, quoi);
-    let fichier_ecrit = socle::ecran::FichierEcrit::de(&ctx.racine, &chemin, APERCU_FAIT.to_string(), dit.clone())?;
-    Ok(Apercu { phrase: socle::phrase!("{}", dit), apres: ApresLeGeste::Garder, fichier_ecrit })
+    let a_regarder = documents::sorties_du_mois::SortiesDuMois::rendu(&ctx.racine, &chemin)?;
+    Ok(Apercu { phrase: socle::phrase!("{}", dit), page_ensuite: ApresLeGeste::Garder, a_regarder })
 }
 
-/// Le nom d'un special : dit, et qu'aucun autre special (que `sauf`) ne porte.
+/// Le nom d'un special : dit, et qu'aucun autre special (que `sauf`) ne porte, archive ou non.
 fn nom_libre(m: &ModelesDeContrat, sauf: Option<&IdDeModele>, nom: &socle::forme::TexteDit) -> R<String> {
     // Un nom dit n'est jamais blanc (`TexteDit`) : sur une ligne, il garde au moins un mot.
     let nom = une_ligne(nom);
@@ -1234,32 +1053,75 @@ fn nom_libre(m: &ModelesDeContrat, sauf: Option<&IdDeModele>, nom: &socle::forme
     Ok(nom)
 }
 
-/// COPIER LA BASE D'UNE NATURE EN UN MODELE SPECIAL : `{nature, nom}`, son contrat et son avenant ; chacun garde le texte
-/// de la base dont il part ; son contrat s'ouvre.
-fn copier(ctx: &Contexte, c: ChargeCopier) -> R<Modeles> {
+/// ECRIRE UN MODELE SPECIAL : `{nature, id, nom, defaut, contrat, avenant}` ; sans id, un neuf, copie de la base (chaque
+/// partie garde le texte de la base dont elle part). Le texte qui en sort se verifie : s'il lui manque quelque chose que le
+/// texte d'avant avait, rien n'est ecrit, et le refus dit quoi ; un manque deja la (la base a change) ne bloque pas.
+fn ecrire_modele(ctx: &Contexte, c: ChargeEcrire) -> R<Fait> {
     let nat = c.nature.proprietes()?;
     let mut m = lus(ctx)?;
-    let nom = nom_libre(&m, None, &c.nom)?;
-    let partie = |p| texte_de_base(&nat, p).map(|t| Texte { base: t.clone(), texte: t });
-    let (contrat, avenant) = (partie(Partie::Contrat)?, partie(Partie::Avenant)?);
-    // Un id ne sert qu'une fois : ni un special present, ni un supprime.
-    let n = m.speciaux.iter().map(|s| &s.id).chain(m.supprimes.iter()).fold(0, |n, id| n.max(id.numero())) + 1;
-    let id = IdDeModele::de(n);
-    m.speciaux.push(Special { id: id.clone(), nom: nom.clone(), nature: nat.cle.clone(), contrat, avenant });
+    let nom = nom_libre(&m, c.id.as_ref(), &c.nom)?;
+    let mut s = match &c.id {
+        Some(id) => {
+            designe(&m, &nat, Some(id))?;
+            special(&m, id)?.clone()
+        }
+        None => {
+            let partie = |p| texte_de_base(&nat, p).map(|t| Texte { base: t.clone(), texte: t });
+            // Un id ne sert qu'une fois : ni un special present, ni un supprime.
+            let n = m.speciaux.iter().map(|s| &s.id).chain(m.supprimes.iter()).fold(0, |n, id| n.max(id.numero())) + 1;
+            Special { id: IdDeModele::de(n), nom: nom.clone(), nature: nat.cle, contrat: partie(Partie::Contrat)?, avenant: partie(Partie::Avenant)? }
+        }
+    };
+    s.nom = nom;
+    for (partie, dits) in [(Partie::Contrat, &c.contrat), (Partie::Avenant, &c.avenant)] {
+        let Some(dits) = dits else { continue };
+        let avant = s.partie(partie).texte.clone();
+        let texte = recrire(partie, &avant, dits)?;
+        let deja = manques(&nat, partie, &avant)?;
+        let neufs: Vec<String> = manques(&nat, partie, &texte)?.into_iter().filter(|x| !deja.contains(x)).collect();
+        if !neufs.is_empty() {
+            return Err(refus(format!("{}{} serait faux ainsi. {} Rien n'est écrit.", s.nom_dit(), if partie == Partie::Avenant { ", son avenant," } else { "" }, neufs.join(" "))));
+        }
+        s.partie_mut(partie).texte = texte;
+    }
+    let mut dit = format!("{} est enregistré", s.nom_dit());
+    match c.defaut {
+        Some(true) => {
+            m.defauts.insert(nat.cle, s.id.clone());
+            // Le modele que les contrats suivent n'est pas une archive.
+            m.archives.retain(|x| *x != s.id);
+            dit.push_str(&format!(", par défaut du {}", nat.nom_du_contrat()));
+        }
+        Some(false) => m.defauts.retain(|_, x| *x != s.id),
+        None => {}
+    }
+    let modele = SurLeModele::Modele { nature: nat.cle, id: Some(s.id.clone()), neuf: false };
+    match m.speciaux.iter_mut().find(|x| x.id == s.id) {
+        Some(x) => *x = s,
+        None => m.speciaux.push(s),
+    }
     ecrire(ctx, &m)?;
-    let ouvrir = ChargeLire { nature: nat.cle.clone(), id: Some(id), partie: Partie::Contrat, numero: None };
-    lire(ctx, ouvrir, &format!("Modèle « {} » copié de la base du {}. ", nom, nat.nom_du_contrat()))
+    Ok(Fait { phrase: socle::phrase!("{}.", dit), page_ensuite: ApresLeGeste::Relire, modele: Some(modele) })
 }
 
-/// RENOMMER UN MODELE SPECIAL : `{id, nom}` ; son contrat s'ouvre.
-fn renommer(ctx: &Contexte, c: ChargeRenommer) -> R<Modeles> {
+/// ARCHIVER UN MODELE SPECIAL, OU LE DESARCHIVER : `{id, archive}`. Archive, il ne s'offre plus aux engagements ; ceux qui
+/// l'ont choisi le gardent. S'il etait le defaut de sa nature, la base le redevient, et la phrase le dit.
+fn archiver(ctx: &Contexte, c: ChargeArchiver) -> R<Fait> {
     let mut m = lus(ctx)?;
-    let nom = nom_libre(&m, Some(&c.id), &c.nom)?;
-    let i = m.speciaux.iter().position(|s| s.id == c.id).ok_or_else(|| aucun(&c.id))?;
-    let avant = std::mem::replace(&mut m.speciaux[i].nom, nom.clone());
-    let ouvrir = ChargeLire { nature: m.speciaux[i].nature.clone(), id: Some(c.id), partie: Partie::Contrat, numero: None };
+    let s = special(&m, &c.id)?;
+    let (nom, nature) = (s.nom_dit(), s.nature);
+    let etait_defaut = m.defauts.get(&nature) == Some(&c.id);
+    m.archives.retain(|x| *x != c.id);
+    let phrase = if c.archive {
+        m.defauts.retain(|_, x| *x != c.id);
+        m.archives.push(c.id.clone());
+        let suite = if etait_defaut { " Le modèle de base redevient celui par défaut." } else { "" };
+        socle::phrase!("{} est archivé.{}", nom, suite)
+    } else {
+        socle::phrase!("{} est désarchivé.", nom)
+    };
     ecrire(ctx, &m)?;
-    lire(ctx, ouvrir, &format!("Modèle « {} » renommé « {} ». ", avant, nom))
+    Ok(Fait { phrase, page_ensuite: ApresLeGeste::Relire, modele: Some(SurLeModele::Modele { nature, id: Some(c.id), neuf: false }) })
 }
 
 /// Les engagements dont une carte choisit le special `id` (sa case `modele_contrat`, au premier mois ou a un avenant).
@@ -1288,47 +1150,28 @@ fn ce_que_supprimer_dit(ctx: &Contexte, nom: &str, id: &IdDeModele, est_defaut: 
 /// SUPPRIMER UN MODELE SPECIAL : `{id}` ; s'il etait le defaut de sa nature, la base le redevient ; les engagements qui
 /// l'avaient choisi suivent le defaut de leur nature (`supprimes`, `du_contrat`), et la phrase les nomme. Un contrat
 /// deja parti garde son texte (`figer`).
-fn supprimer(ctx: &Contexte, c: ChargeId) -> R<Modeles> {
+fn supprimer(ctx: &Contexte, c: ChargeId) -> R<Fait> {
     let mut m = lus(ctx)?;
     let s = special(&m, &c.id)?;
     let (nom, id) = (s.nom.clone(), s.id.clone());
     let qui = choisi_par(ctx, &id)?;
     m.speciaux.retain(|s| s.id != id);
     m.defauts.retain(|_, d| *d != id);
+    m.archives.retain(|x| *x != id);
     m.supprimes.push(id);
     ecrire(ctx, &m)?;
     let suite = match qui.len() {
         0 => String::new(),
-        n => format!("{} engagement(s) l'avaient choisi ({}) : leur contrat suit désormais le modèle par défaut de sa nature ; un contrat déjà parti garde son texte. ", n, qui.join(", ")),
+        n => format!(" {} engagement(s) l'avaient choisi ({}) : leur contrat suit désormais le modèle par défaut de sa nature ; un contrat déjà parti garde son texte.", n, qui.join(", ")),
     };
-    modeles(ctx, &format!("Modèle « {} » supprimé. {}", nom, suite))
-}
-
-/// CHOISIR LE MODELE PAR DEFAUT D'UNE NATURE : `{nature, id}` ; sans id, la base.
-fn par_defaut(ctx: &Contexte, c: ChargeDefaut) -> R<Modeles> {
-    let nat = c.nature.proprietes()?;
-    let mut m = lus(ctx)?;
-    let devant = match &c.id {
-        Some(id) => {
-            let (nom, _) = designe(&m, &nat, Some(id))?;
-            let id = special(&m, id)?.id.clone();
-            m.defauts.insert(nat.cle.clone(), id);
-            format!("{} est le modèle par défaut du {}. ", nom, nat.nom_du_contrat())
-        }
-        None => {
-            m.defauts.remove(&nat.cle);
-            format!("La base est le modèle par défaut du {}. ", nat.nom_du_contrat())
-        }
-    };
-    ecrire(ctx, &m)?;
-    modeles(ctx, &devant)
+    Ok(Fait { phrase: socle::phrase!("Modèle « {} » supprimé.{}", nom, suite), page_ensuite: ApresLeGeste::Relire, modele: None })
 }
 
 /// LES MODELES QU'UN ENGAGEMENT DE CETTE NATURE PEUT CHOISIR (sa case `modele_contrat`) : le defaut d'abord (sans id),
-/// puis chaque special ; vide quand la compagnie n'en a fait aucun.
-pub(crate) fn au_choix(ctx: &Contexte, nature: NatureDeContrat) -> R<Vec<ModeleAuChoix>> {
+/// puis chaque special, sauf un archive que l'engagement n'a pas choisi (`choisi`) ; vide quand aucun ne s'offre.
+pub(crate) fn au_choix(ctx: &Contexte, nature: NatureDeContrat, choisi: Option<&IdDeModele>) -> R<Vec<ModeleAuChoix>> {
     let m = lus(ctx)?;
-    let siens: Vec<&Special> = m.speciaux.iter().filter(|s| s.nature == nature).collect();
+    let siens: Vec<&Special> = m.speciaux.iter().filter(|s| s.nature == nature && (choisi == Some(&s.id) || !m.archives.contains(&s.id))).collect();
     if siens.is_empty() {
         return Ok(Vec::new());
     }
@@ -1359,15 +1202,11 @@ impl ModeleAuChoix {
     }
 }
 
-/// CE QUE L'ECRAN DES MODELES DE CONTRAT DIT EN TETE : a quoi sert un modele.
-const INTRO: &str = "Chaque contrat que le logiciel fait signer suit un modèle, et ses avenants l'avenant de ce modèle. Le modèle de base de chaque sorte de contrat porte déjà ce que la loi exige, rempli de lui-même depuis l'engagement et la configuration ; il suit les mises à jour et ne se modifie pas. La compagnie le copie en modèles spéciaux, choisit celui par défaut, et un engagement peut en choisir un autre (Avancé). Un contrat parti garde son texte.";
-
-/// CE QUE L'ECRAN DES MODELES DIT REPLIE (`COMMENT`) : comment faire celui de la compagnie ; le francais suit.
-const COMMENT_FAIRE: [&str; 3] = [
-    "« Copier la base » fait un modèle spécial, contrat et avenant, qui garde la base dont il part : si elle change avec une mise à jour, le modèle dit quels paragraphes ont changé.",
-    "Un modèle spécial s'écrit paragraphe par paragraphe : un titre, des alinéas. Une donnée s'insère par la liste et se remplit d'elle-même ; un alinéa peut ne s'écrire que si une donnée est remplie (les clauses particulières d'un engagement, par exemple) ; **texte** met en gras.",
-    "Ce que la loi exige doit rester : un geste qui l'ôterait est refusé, et le refus dit quelle donnée manque. L'aperçu montre le contrat rempli avec un engagement de la compagnie.",
+/// CE QUE LE « i » DE LA PAGE DIT : comment faire le modele de la compagnie ; le francais suit.
+pub(crate) const COMMENT_FAIRE: [&str; 5] = [
+    "Le modèle de base porte ce que la loi exige et suit les mises à jour. « + un modèle » en ouvre une copie, à votre goût.",
+    "Une donnée choisie dans la liste se remplit d'elle-même. Une ligne qui a une condition ne s'écrit que si cette donnée est remplie. **texte** met en gras.",
+    "Ce que la loi exige doit rester : le logiciel dit quelle donnée manque. Si la base change avec une mise à jour, votre modèle dit quels paragraphes ont changé.",
+    "Un engagement peut prendre un autre modèle que celui par défaut (Avancé). Un contrat parti garde son texte.",
+    documents::contrat_ecrit::EN_FRANCAIS,
 ];
-
-/// Le titre de la boite qui propose le PDF d'un apercu.
-const APERCU_FAIT: &str = "Aperçu du modèle";

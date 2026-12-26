@@ -25,7 +25,7 @@ pub use droit::reduction::ReductionGenerale;
 pub use ::calcul::cotisation::{BaseDeCotisation, LigneCotisation, ALLEGEMENTS};
 pub use ::calcul::cotisations::assiette_de_la_ligne;
 pub use ::calcul::deduction::{DeductionForfaitaire, DfsDuSalarie};
-pub(crate) use ::calcul::cotisation::reintegrations;
+pub(crate) use ::calcul::cotisation::{csg_non_admise_en_deduction, reintegrations};
 pub(crate) use ::calcul::garanties::{contributions_aux_garanties, garanties_collectives};
 pub(crate) use ::calcul::reduction::ligne_de_reduction;
 use ::calcul::deduction::remuneration_de_la_retraite;
@@ -452,9 +452,11 @@ impl Paie {
     /// destinees a financer des garanties « frais de sante » reintegrees dans la base fiscale » (norme DSN 2026.1,
     /// p. 244). Ce n'est PAS le net a payer : ni defraiement, ni acompte, ni indemnite non imposable n'y entrent. Le salaire
     /// non imposable d'un apprenti y est : « totalement non imposable, le montant net versé doit correspondre au montant brut
-    /// [...] duquel sont déduits » ses cotisations (meme rubrique).
-    pub fn net_verse(&self) -> Montant {
-        self.net_imposable + self.non_imposable() - reintegrations(&self.lignes)
+    /// [...] duquel sont déduits » ses cotisations (meme rubrique). La CSG d'une indemnite de licenciement au-dela du du
+    /// n'est deductible en rien (`calcul::cotisation::csg_non_admise_en_deduction`).
+    pub fn net_verse(&self) -> R<Montant> {
+        let au_dela: Montant = self.remuneration.iter().filter(|l| droit::catalogue::RubriqueDuMois::IndemniteAuDelaDuDu.nomme(&l.code)).map(|l| l.montant).sum();
+        Ok(self.net_imposable + self.non_imposable() - reintegrations(&self.lignes) - csg_non_admise_en_deduction(&self.lignes, au_dela)?)
     }
 
     /// Le salaire non imposable d'un apprenti, de la paie seule.
@@ -474,8 +476,8 @@ impl Paie {
         self.net_imposable + crate::rappel::RappelCotise::net_imposable_de(&self.rappels)
     }
 
-    pub fn net_verse_avec_les_rappels(&self) -> Montant {
-        self.net_verse() + self.rappels.iter().map(crate::rappel::RappelCotise::net_verse).sum::<Montant>()
+    pub fn net_verse_avec_les_rappels(&self) -> R<Montant> {
+        Ok(self.net_verse()? + self.rappels.iter().map(crate::rappel::RappelCotise::net_verse).sum::<Montant>())
     }
 
     pub fn net_a_payer_verse(&self) -> Montant {
@@ -908,14 +910,11 @@ impl DebutDeLAnciennete {
         Ok(if premier?.is_some_and(|p| p < debut) { DebutDeLAnciennete::NonDite } else { DebutDeLAnciennete::Embauche(debut) })
     }
 
-    /// Le jour d'ou elle part ; non dite, le calcul qui la lit refuse en nommant la case.
-    pub fn jour(self) -> R<Jour> {
+    /// Le jour d'ou elle part ; non dite, le calcul qui la lit refuse en nommant la case de la fiche `fiche`.
+    pub fn jour(self, fiche: &droit::fiche::FicheSalarie) -> R<Jour> {
         match self {
             DebutDeLAnciennete::Dite(j) | DebutDeLAnciennete::Embauche(j) => Ok(j),
-            DebutDeLAnciennete::NonDite => Err(socle::echec::cle(
-                "La fiche du salarié ne dit pas depuis quand il est dans la compagnie, et un engagement d'avant le nomme : le dire sur sa fiche (« Dans la compagnie depuis »).",
-                "date_anciennete",
-            )),
+            DebutDeLAnciennete::NonDite => Err(droit::fiche::QuiSeRemplit::a_remplir(fiche, droit::fiche::CaseSalarie::DateAnciennete).manque()),
         }
     }
 }
@@ -1169,14 +1168,14 @@ pub(crate) fn saisie_declaree_a_la_caisse_des_conges(ctx: &Contexte, e: &crate::
     droit::caisse_conges::affilie(&nat, &fiche, &contrat)
 }
 
-/// LA PERIODE D'ESSAI QUE L'ENGAGEMENT STIPULE ne depasse pas la duree maximale de son contrat (`droit::essai` : C. trav.
+/// LA PERIODE D'ESSAI QUE L'ENGAGEMENT STIPULE, plus longue que la duree maximale de son contrat (`droit::essai::au_dela`,`droit::essai` : C. trav.
 /// L. 1242-10 pour un CDD, L. 1221-19 pour un CDI, la convention 3090 art. 7.4 pour un artiste en CDI). Sa categorie se lit
 /// sur la fiche du salarie telle que l'engagement la voit (`fiche_de_l_engagement`).
-fn essai_dans_son_plafond(ctx: &Contexte, eng: &Engagement, nat: &Nature, sal: &droit::fiche::FicheSalarie) -> R<()> {
-    let Some(jours) = eng.ecrit.periode_essai_jours else { return Ok(()) };
+pub(crate) fn essai_trop_long(ctx: &Contexte, eng: &Engagement, nat: &Nature, sal: &droit::fiche::FicheSalarie) -> R<Option<String>> {
+    let Some(jours) = eng.ecrit.periode_essai_jours else { return Ok(None) };
     let artiste = statut_de(sal)? == Statut::Artiste;
     let plafond = droit::essai::plafond(nat, &eng.contrat(), sal.statut_conventionnel.dite().copied(), artiste, ctx.entreprise.idcc.dite())?;
-    droit::essai::refuser_au_dela(jours, plafond.as_ref(), &format!("{} ({})", crate::qui_de(sal)?, nat.libelle))
+    Ok(droit::essai::au_dela(jours, plafond.as_ref(), &format!("{} ({})", crate::qui_de(sal)?, nat.libelle)))
 }
 
 /// La paie d'un engagement sur sa periode (la periode de paie, ou une periode elementaire), dans l'ordre du §7. La
@@ -1186,7 +1185,6 @@ pub(crate) fn calculer_periode(ctx: &Contexte, eng: &Engagement, v: &VariablesDU
     let fin_periode = eng.periode_payee()?.fin();
     let ctx = &ctx.au(&fin_periode)?;
     let sal = fiche_de_l_engagement(ctx, v.imprevus(), v.premier_engagement(), eng)?;
-    essai_dans_son_plafond(ctx, eng, &nat, &sal)?;
     // Un contrat paye au mois n'a pas de spectacle ; un CDDU joue le sien, sauf la paie importee que la comparaison refait
     // sans lui (`Engagement::sans_spectacle`) : elle n'en lit que la convention de la compagnie (`minima::idcc_du_contrat`).
     let spec = match (nat.mensuelle(), &eng.spectacle, eng.sans_spectacle) {
@@ -1352,6 +1350,7 @@ fn remunerations(ctx: &Contexte, eng: &Engagement, lb: &[LigneBrut]) -> R<Vec<Re
                     true => Some(l.assiette_pas().ok_or_else(|| socle::fichiers::absent("assiette_pas"))?),
                     false => None,
                 },
+                csg_sans_abattement: droit::catalogue::RubriqueDuMois::csg_sans_abattement(&b.code),
             })
         })
         .collect()

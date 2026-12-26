@@ -1733,7 +1733,7 @@ impl Contexte {
             .salaries
             .fiches
             .get_key_value(cle)
-            .ok_or_else(|| socle::echec::erreur(socle::echec::Classe::Manque, format!("Salarié inconnu : {}.", repr_texte(cle.as_str()))))?;
+            .ok_or_else(|| socle::echec::erreur(socle::echec::Classe::Manque, format!(concat!("« {} » n'a pas de fiche dans ", crate::page!(Salaries), "."), cle)))?;
         let champs = fiche_du_mois(brute, jour);
         if champs.est_vide() {
             // Ce qui manque est la date de sa fiche, qu'aucune case ne porte : le refus mene a la fiche.
@@ -2011,19 +2011,6 @@ impl Contexte {
         Ok(Ok((*empile.pile).clone()))
     }
 
-    /// LES VALEURS DATEES DE LA COMPAGNIE QUI S'APPLIQUENT A CE JOUR a l'engagement du salarie `salarie` sur le spectacle
-    /// `spectacle` : le `depuis` de la valeur en vigueur de chaque liste datee de leurs fiches et de celle de l'entreprise,
-    /// du plus ancien au plus recent, sans doublon. Une paie qui s'est calculee avant qu'une de ces valeurs s'applique le
-    /// dit a sa date (« règle du JJ/MM/AAAA »).
-    pub fn configuration_datee(&self, jour: &Jour, salarie: &IdSalarie, spectacle: Option<&str>) -> R<Vec<Jour>> {
-        let mut out = self.lu.entreprise.dates_en_vigueur(jour);
-        out.extend(self.lu.salaries.fiches.get(salarie).into_iter().flat_map(|f| f.dates_en_vigueur(jour)));
-        out.extend(spectacle.and_then(|s| self.lu.spectacles.fiches.get(s)).into_iter().flat_map(|f| f.dates_en_vigueur(jour)));
-        out.sort();
-        out.dedup();
-        Ok(out)
-    }
-
     /// LES CONTRIBUTIONS DE BRANCHE QUE LA COMPAGNIE DOIT EN DSN A CE JOUR (`bareme::contributions_dues`) : celles de la
     /// couche de la convention que la fiche Employeur nomme ce jour-la, dans le socle de l'annee (la meme liste que le
     /// bareme fondu porte), sauf celle qui n'a aucune part pour la compagnie. Un bareme que l'effectif ou le taux AT/MP
@@ -2266,7 +2253,7 @@ PSS_H_METROP).",
     /// La fiche dont la cle est `cle`, telle que le contexte la tient, pour en lire quelques cases sans la copier
     /// (`fiche_de`).
     pub fn fiche_lue(&self, cle: &IdSalarie) -> R<&FicheSalarie> {
-        self.salaries.get(cle).ok_or_else(|| socle::echec::erreur(socle::echec::Classe::Manque, format!("Salarié inconnu : {}.", repr_texte(cle.as_str()))))
+        self.salaries.get(cle).ok_or_else(|| socle::echec::erreur(socle::echec::Classe::Manque, format!(concat!("« {} » n'a pas de fiche dans ", crate::page!(Salaries), "."), cle)))
     }
 
     /// LA CLE DE LA FICHE QUE `designe` RETROUVE, la seule resolution d'un salarie designe : par cle, NIR, nom, prenom

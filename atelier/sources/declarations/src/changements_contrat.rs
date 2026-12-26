@@ -275,11 +275,11 @@ partir duquel le changement vaut, que l'avertissement demande ; l'avenant prend 
         [] => {
             if let Some((j, d)) = candidats.iter().filter(|(j, _)| *j <= fin_b).max_by_key(|(j, _)| *j) {
                 return Err(socle::refus!(
-                    "{} : {}. Le changement est daté du {} ({}), donc déjà en vigueur au mois de {}, que la DSN déposée a \
+                    "{} : {}. Le changement est daté du {} ({}), donc déjà en vigueur au mois {}, que la DSN déposée a \
 déclaré avec l'ancienne valeur. Ce n'est plus un changement du mois mais une correction de mois déjà déclarés (cahier \
 technique DSN, § 2.1.2.5.2 p. 25-26 : bloc S21.G00.41 et profondeur de recalcul), avec la régularisation de leurs paies, \
 que cette DSN ne porte pas. Refus : vérifier la date du changement.",
-                    qui(p), quoi, j.jj_mm_aaaa(), d, decl.mois.libelle(Graphie::Accentuee)
+                    qui(p), quoi, j.jj_mm_aaaa(), d, socle::texte::de(&decl.mois.libelle(Graphie::Accentuee))
                 ));
             }
             Err(socle::refus!(
@@ -292,9 +292,9 @@ se devine pas. Le dater : {}.",
         [(j, d)] => {
             if *j < debut_m {
                 return Err(socle::refus!(
-                    "{} : {}. Le changement est daté du {} ({}), avant {} : il se déclare dans la DSN de {}, qui n'est pas \
+                    "{} : {}. Le changement est daté du {} ({}), avant {} : il se déclare dans la DSN {}, qui n'est pas \
 déposée. La déposer d'abord : elle porte le changement.",
-                    qui(p), quoi, j.jj_mm_aaaa(), d, mois.libelle(Graphie::Accentuee), j.mois_civil().libelle(Graphie::Accentuee)
+                    qui(p), quoi, j.jj_mm_aaaa(), d, mois.libelle(Graphie::Accentuee), socle::texte::de(&j.mois_civil().libelle(Graphie::Accentuee))
                 ));
             }
             // En cours de mois : la paie decoupee au jour du changement le porte (; norme, § 2.1.2.5 p. 22-23 :
@@ -321,12 +321,12 @@ travail. Le"
             Ok(*j)
         }
         plusieurs => Err(socle::refus!(
-            "{} : {}, et plusieurs changements sont datés depuis la DSN déposée de {} ({}). La DSN les déclarerait en \
+            "{} : {}, et plusieurs changements sont datés depuis la DSN déposée {} ({}). La DSN les déclarerait en \
 plusieurs blocs, chacun avec la valeur d'avant lui, que la fiche ne garde pas toutes. Refus : déposer les mois \
 intermédiaires, ou ne garder qu'un changement.",
             qui(p),
             quoi,
-            decl.mois.libelle(Graphie::Accentuee),
+            socle::texte::de(&decl.mois.libelle(Graphie::Accentuee)),
             plusieurs.iter().map(|(j, d)| format!("{} par {}", j.jj_mm_aaaa(), d)).collect::<Vec<_>>().join(" ; ")
         )),
     }
@@ -380,12 +380,12 @@ p. 217).",
         let date = p.engagement.date_modification.filter(|j| *j > fin_b && *j <= fin_m);
         let Some(date) = date.as_ref() else {
             return Err(socle::refus!(
-                "{} : le contrat était déclaré par l'établissement {} (DSN de {}) et l'est maintenant par l'établissement {}. \
+                "{} : le contrat était déclaré par l'établissement {} (DSN {}) et l'est maintenant par l'établissement {}. \
 Le SIRET de l'ancien établissement se déclare dans un bloc Changements contrat (S21.G00.41.012) daté du jour de la \
 mutation (cahier technique DSN, p. 21) : ouvrir la carte de l'engagement, changer l'établissement, « Modifier l'engagement », et dire dans l'avertissement le mois et le jour où il change.",
                 qui(p),
                 decl.siret,
-                decl.mois.libelle(Graphie::Accentuee),
+                socle::texte::de(&decl.mois.libelle(Graphie::Accentuee)),
                 nics[0]
             ));
         };
@@ -493,7 +493,7 @@ fn modalites_corrigees(norme: &crate::norme::Norme, mois: &[MoisCorrige]) -> R<V
             let justes = serie(suite.iter().flat_map(|m| m.corrigees.iter()), md.r40);
             let debut = valeur(&premier.apres, DEBUT_CONTRAT)
                 .and_then(ddmmaaaa)
-                .ok_or_else(|| socle::refus!("La correction de {} : la date de début du contrat (S21.G00.40.001) ne se lit pas.", premier.mois.libelle(Graphie::Accentuee)))?;
+                .ok_or_else(|| socle::refus!("La correction {} : la date de début du contrat (S21.G00.40.001) ne se lit pas.", socle::texte::de(&premier.mois.libelle(Graphie::Accentuee))))?;
             let profondeur = premier.mois.premier_jour().max(debut);
             // Chaque changement a son jour, avec la valeur d'avant ; aucun : la seule valeur juste, du debut.
             match justes.as_slice() {

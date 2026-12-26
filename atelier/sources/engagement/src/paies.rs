@@ -453,7 +453,7 @@ pub(crate) fn apport(racine: &std::path::Path, o: &Objet, mois: Mois) -> R<Optio
     match f.apports.iter().find(|e| e.salarie == salarie && e.numero == numero).and_then(|e| e.chapitre.as_ref()) {
         None => Ok(None),
         Some(ApportDuChapitre::Page(a)) => Ok(Some(a.clone())),
-        Some(ApportDuChapitre::Refus(r)) => Err(r.echec().reformuler(|p| format!("Paie de {} : {}", mois.libelle(socle::mois::Graphie::Accentuee), p))),
+        Some(ApportDuChapitre::Refus(r)) => Err(r.echec().reformuler(|p| format!("Paie {} : {}", socle::texte::de(&mois.libelle(socle::mois::Graphie::Accentuee)), p))),
     }
 }
 
@@ -464,7 +464,7 @@ pub fn presente(racine: &std::path::Path, o: &Objet, mois: Mois) -> R<Option<Arc
     match page {
         None => Ok(None),
         Some(Ok(p)) => Ok(Some(p)),
-        Some(Err(e)) => Err(e.reformuler(|p| format!("Paie de {} : {}", mois.libelle(socle::mois::Graphie::Accentuee), p))),
+        Some(Err(e)) => Err(e.reformuler(|p| format!("Paie {} : {}", socle::texte::de(&mois.libelle(socle::mois::Graphie::Accentuee)), p))),
     }
 }
 
@@ -478,7 +478,7 @@ pub fn de_la_version(racine: &std::path::Path, o: &Objet, n: VersionDeLEngagemen
     match dans_l_entree(racine, o, mois, |e| e.de_la_version(n).map(|p| p.map(Cow::into_owned)))? {
         None => Ok(None),
         Some(Ok(p)) => Ok(p),
-        Some(Err(e)) => Err(e.reformuler(|p| format!("Paie de {} : {}", mois.libelle(socle::mois::Graphie::Accentuee), p))),
+        Some(Err(e)) => Err(e.reformuler(|p| format!("Paie {} : {}", socle::texte::de(&mois.libelle(socle::mois::Graphie::Accentuee)), p))),
     }
 }
 

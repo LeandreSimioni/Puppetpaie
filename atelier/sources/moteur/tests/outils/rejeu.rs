@@ -80,7 +80,10 @@ fn un_rejeu(sc: &Path, faire: impl FnOnce() -> socle::echec::R<routes::scenario:
     let _un = UN_A_LA_FOIS.lock().unwrap_or_else(|p| p.into_inner());
     let r = faire().unwrap_or_else(|m| panic!("le scenario {} ne se rejoue pas : {}", sc.display(), m.en_lignes()));
     tenir_le_plafond(sc, &r);
-    tenir_le_compte(sc, &r);
+    // Un rejeu dont un geste s'arrete en fait moins : ce n'est pas une meilleure fois.
+    if r.ecarts.is_empty() {
+        tenir_le_compte(sc, &r);
+    }
     r
 }
 

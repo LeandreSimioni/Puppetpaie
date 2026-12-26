@@ -1345,7 +1345,7 @@ fn blocs_un(j: &Jeu, ent: &ChampsEntreprise) -> R<Vec<Bloc>> {
             Some(ecart) => format!(" : il en porte l'écart, versé avec la paie {}.", socle::texte::de(&ecart.mois_versement.libelle(Graphie::Accentuee))),
         };
         blocs.push(para(
-            vec![m(format!("Rectifie le bulletin n° {} de {}", r.rectifie, r.mois_origine.libelle(Graphie::Accentuee)), true, None), mt(suite)],
+            vec![m(format!("Rectifie le bulletin n° {} {}", r.rectifie, socle::texte::de(&r.mois_origine.libelle(Graphie::Accentuee))), true, None), mt(suite)],
             mesure!("7"),
             Some(GRIS),
             Mesure::ZERO,

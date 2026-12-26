@@ -20,7 +20,7 @@ use socle::forme::TexteDit;
 use socle::liste::ListeFermee as _;
 use socle::secret::Secret;
 
-use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Route, FORME, ILLISIBLE, OPERATION};
+use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Route};
 use crate::declaration::{charge, cle, dit};
 use crate::ecran::{AttenteDeLEcran, EcranRendu, EnregistrerLEcran, FilRendu, MessageDuFil, ReponseDuFil};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
@@ -38,7 +38,6 @@ pub const CHEMIN: &str = "/assistant";
 
 const ICI: Place = Place::Configuration(PageDeLaConfiguration::Assistant);
 
-const ENREGISTRER: Affiche = Affiche::new("Enregistrer");
 const RETIRER_LA_CLE: Affiche = Affiche::new("Retirer la clé");
 const ENVOYER: Affiche = Affiche::new("Envoyer");
 const ARRETER: Affiche = Affiche::new("Arrêter");
@@ -51,8 +50,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Rendre les réglages de l'assistant : fournisseur, modèle, clé posée ou non.",
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "phrase, encarts, cases (actif, fournisseur, modele, cle, adresse), enregistrer, gestes (retirer la clé)",
-        refus: &[OPERATION, ILLISIBLE],
+        rend: "phrase (d'un geste : ce qu'il vient de faire), encarts, cases (actif, fournisseur, modele, cle, adresse), enregistrer, gestes (retirer la clé)",
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Rendu(ICI),
@@ -63,7 +61,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeDesReglages::CHARGE,
         exemple: r#"{"actif":true,"fournisseur":"mistral","modele":"mistral-large-latest"}"#,
         rend: "ce que assistant-reglages rend",
-        refus: &[OPERATION, FORME, ILLISIBLE],
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: Ecran::Geste(ICI),
@@ -74,7 +71,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: "ce que assistant-reglages rend",
-        refus: &[OPERATION, ILLISIBLE],
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: Ecran::Geste(ICI),
@@ -85,7 +81,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: CONVERSATION,
-        refus: &[OPERATION, ILLISIBLE],
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Piece(Place::Assistant),
@@ -96,7 +91,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeDeLaDemande::CHARGE,
         exemple: r#"{"demande":"Où en est la DSN de novembre ?"}"#,
         rend: CONVERSATION,
-        refus: &[OPERATION, FORME, ILLISIBLE],
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Geste(Place::Assistant),
@@ -107,7 +101,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: CONVERSATION,
-        refus: &[OPERATION, ILLISIBLE],
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Geste(Place::Assistant),
@@ -118,14 +111,14 @@ pub const ROUTES: &[Fiche] = &[
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: CONVERSATION,
-        refus: &[OPERATION, ILLISIBLE],
         acte: Acte::Lit,
         phrase: 0,
         ecran: Ecran::Geste(Place::Assistant),
     },
 ];
 
-const CONVERSATION: &str = "phrase, titre, modele, fermer, encarts, fil (chaque demande et sa réponse), cases (demande), enregistrer (envoyer), gestes (arrêter, nouvelle conversation), attendre (tant qu'il travaille, l'écran se relit)";
+const CONVERSATION: &str = "fil (chaque demande et sa réponse), la case de la demande et ses gestes ; attendre : tant qu'il travaille, la \
+    rappeler";
 
 charge! {
     /// La charge de `assistant-enregistrer`.
@@ -164,14 +157,16 @@ pub fn bouton(racine: &Path) -> Option<BoutonDeLAssistant> {
 /// CE QUE RENDENT LES ROUTES DES REGLAGES : la phrase et l'ecran.
 #[derive(Debug, Serialize)]
 struct ReglagesDits {
-    phrase: Phrase,
+    /// Ce qu'un geste vient de faire ; l'ecran qu'on lit n'en a pas.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    phrase: Option<Phrase>,
     #[serde(flatten)]
-    ecran: EcranRendu<SansCharge, &'static str, crate::imprevus::ValeursDeDepart, crate::imprevus::ChoixDesCases>,
+    ecran: EcranRendu<SansCharge, &'static str>,
 }
 
 impl Dite for ReglagesDits {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        self.phrase.as_ref()
     }
 }
 
@@ -179,20 +174,15 @@ impl Dite for ReglagesDits {
 /// qui la ferme.
 #[derive(Debug, Serialize)]
 struct ConversationDite {
-    phrase: Phrase,
     titre: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
     modele: Option<String>,
     fermer: &'static str,
     #[serde(flatten)]
-    ecran: EcranRendu<SansCharge, &'static str, crate::imprevus::ValeursDeDepart, crate::imprevus::ChoixDesCases>,
+    ecran: EcranRendu<SansCharge, &'static str>,
 }
 
-impl Dite for ConversationDite {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
-    }
-}
+impl Dite for ConversationDite {}
 
 /// Une route de ce module, en une marche.
 pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
@@ -282,6 +272,8 @@ pub fn enregistrer(escalier: &crate::guichet::Escalier, charge: &Charge) -> R<Re
 
 /// Ce qui manque a la compagnie pour garder une cle.
 struct SansCoffre {
+    /// A faire ici, ou, dans une compagnie fictive, rien a faire.
+    etat: EtatDEcran,
     titre: &'static str,
     phrase: &'static str,
 }
@@ -294,11 +286,12 @@ fn sans_coffre(ctx: &Contexte) -> R<Option<SansCoffre>> {
     }
     Ok(Some(if compagnie::demo::branchement(&ctx.racine)?.joue() {
         SansCoffre {
+            etat: EtatDEcran::Information,
             titre: "Il se connecte dans votre compagnie",
             phrase: "Une compagnie fictive n'a pas de mot de passe du logiciel, et c'est lui qui protège la clé. Ouvrez la vôtre, puis Configuration › Assistant.",
         }
     } else {
-        SansCoffre { titre: "Posez d'abord le mot de passe du logiciel", phrase: "C'est lui qui protège la clé. Il se pose dans Configuration › Mots de passe." }
+        SansCoffre { etat: EtatDEcran::AFaire, titre: "Posez d'abord le mot de passe du logiciel", phrase: "C'est lui qui protège la clé. Il se pose dans Configuration › Mots de passe." }
     }))
 }
 
@@ -328,7 +321,7 @@ fn dire_les_reglages(ctx: &Contexte, fait: Option<&'static str>) -> R<ReglagesDi
     let manque = sans_coffre(ctx)?;
     let pret = manque.is_none();
     let mut encarts = vec![match manque {
-        Some(m) => Encart::de(EtatDEcran::AFaire, m.titre, m.phrase),
+        Some(m) => Encart::de(m.etat, m.titre, m.phrase),
         None => Encart::de(
             EtatDEcran::AFaire,
             "Prenez un bon modèle",
@@ -344,7 +337,7 @@ fn dire_les_reglages(ctx: &Contexte, fait: Option<&'static str>) -> R<ReglagesDi
     let fournisseurs = Fournisseur::TOUTES.iter().map(|f| Ok(Choix::de(f.nom(), f.libelle()?))).collect::<R<Vec<_>>>()?;
     let modele = case(cle!(ChargeDesReglages, modele), r.modele.as_ref().and_then(ValeurDeCase::de))?;
     let modele = if r.modeles.is_empty() {
-        modele.de_forme(crate::catalogue::Forme::Texte).informant("Le nom exact du modèle chez votre fournisseur. Une fois la clé enregistrée, il se choisit dans une liste.".into())
+        modele.de_forme(crate::catalogue::Forme::Texte).aidant("Son nom exact chez votre fournisseur. La clé enregistrée, il se choisit dans une liste.")
     } else {
         modele.offrant(r.modeles.iter().map(|m| Choix::de(m, m)).collect())
     };
@@ -358,17 +351,14 @@ fn dire_les_reglages(ctx: &Contexte, fait: Option<&'static str>) -> R<ReglagesDi
             modele,
             case(cle!(ChargeDesReglages, adresse), r.adresse.as_ref().and_then(ValeurDeCase::de))?
                 .avancee()
-                .informant("Pour le fournisseur « Autre » seulement : l'adresse de son API, si elle parle comme celle d'OpenAI. Un modèle installé sur ce poste : http://localhost:11434/v1, par exemple.".into()),
+                .aidant("Pour le fournisseur « Autre » seulement. Un modèle installé sur ce poste : http://localhost:11434/v1, par exemple."),
         ] },
-        gestes: if posee { vec![GesteDeRoute::sans_cases(Route::AssistantCleRetirer, SansCharge {}, RETIRER_LA_CLE)] } else { Vec::new() },
-        enregistrer: pret.then(|| EnregistrerLEcran::a_plat(Route::AssistantEnregistrer, SansCharge {}, ENREGISTRER)),
+        gestes: if posee { vec![GesteDeRoute::de(Route::AssistantCleRetirer, SansCharge {}, RETIRER_LA_CLE)] } else { Vec::new() },
+        enregistrer: pret.then(|| EnregistrerLEcran::a_plat(Route::AssistantEnregistrer, SansCharge {}, crate::ENREGISTRER)),
         ..EcranRendu::vide()
     };
     Ok(ReglagesDits {
-        phrase: match fait {
-            Some(f) => socle::phrase!("{}", f),
-            None => socle::phrase!("{}", if r.actif { "L'assistant est connecté." } else { "L'assistant n'est pas connecté." }),
-        },
+        phrase: fait.map(Phrase::fixe),
         ecran,
     })
 }
@@ -476,9 +466,9 @@ fn dire_la_conversation(ctx: &Contexte) -> R<ConversationDite> {
     })?;
     let mut gestes = Vec::new();
     if en_cours {
-        gestes.push(GesteDeRoute::sans_cases(Route::AssistantArreter, SansCharge {}, ARRETER));
+        gestes.push(GesteDeRoute::de(Route::AssistantArreter, SansCharge {}, ARRETER));
     } else if !messages.is_empty() {
-        gestes.push(GesteDeRoute::sans_cases(Route::AssistantNouvelle, SansCharge {}, NOUVELLE));
+        gestes.push(GesteDeRoute::de(Route::AssistantNouvelle, SansCharge {}, NOUVELLE));
     }
     let ecran = EcranRendu {
         encarts: if messages.is_empty() { vec![Encart::de(EtatDEcran::Information, "", "Demandez-lui une paie, une DSN, ou où vous en êtes. Il se sert du logiciel devant vous.")] } else { Vec::new() },
@@ -486,12 +476,10 @@ fn dire_la_conversation(ctx: &Contexte) -> R<ConversationDite> {
         cases: if en_cours { Vec::new() } else { vec![case_de(&ChargeDeLaDemande::CHARGE, cle!(ChargeDeLaDemande, demande), None)?] },
         enregistrer: (!en_cours).then(|| EnregistrerLEcran::a_plat(Route::AssistantDemander, SansCharge {}, ENVOYER)),
         gestes,
-        gestes_a_la_fin: true,
         attendre: en_cours.then_some(AttenteDeLEcran { route: Route::Assistant, charge: SansCharge {}, relire_ms: RELIRE_MS }),
         ..EcranRendu::vide()
     };
     Ok(ConversationDite {
-        phrase: socle::phrase!("{}", if en_cours { "L'assistant travaille." } else { "La conversation avec l'assistant." }),
         titre: Place::Assistant.nom(),
         modele: r.modele,
         fermer: crate::FERMER,

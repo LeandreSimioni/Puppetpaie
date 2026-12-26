@@ -25,15 +25,15 @@ pub fn en_valeur<T: Serialize + ?Sized>(v: &T) -> Value {
 }
 
 /// UNE STRUCTURE SANS SES CASES VIDES, pour une reponse qui ne porte que ce qui est dit : chaque cle `null` de son premier
-/// niveau ne s'ecrit pas. Pour une forme dont absent et `null` se confondent (une carte, `engagement::saisie::Carte`) ;
+/// niveau ne s'ecrit pas, ni celles que la reponse ne montre pas (la seconde partie). Pour une forme dont absent et `null` se confondent (une carte, `engagement::saisie::Carte`) ;
 /// la forme elle-meme garde son ecriture (son fichier, son empreinte).
-pub struct SansLesVides<'a, T: ?Sized>(pub &'a T);
+pub struct SansLesVides<'a, T: ?Sized>(pub &'a T, pub &'a [&'a str]);
 
 impl<T: Serialize + ?Sized> Serialize for SansLesVides<'_, T> {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         match en_valeur(self.0) {
             Value::Object(mut o) => {
-                o.retain(|_, v| !v.is_null());
+                o.retain(|k, v| !v.is_null() && !self.1.contains(&k.as_str()));
                 o.serialize(s)
             }
             autre => autre.serialize(s),
@@ -127,7 +127,8 @@ impl ValeurDeCase {
     /// LA MEME VALEUR, LE NOMBRE AU BOUT DE `chemin` DIT PAR `dire` (les cles des structures qui y menent, dans chaque
     /// rangee d'une liste ; vide : la valeur elle-meme) : une grandeur d'une case telle que la route la montre
     /// (`texte::dans_sa_case`), et que la personne retape telle quelle (`grandeurs::lu::tapee`). Ce que le chemin
-    /// n'atteint pas, ou qui n'est pas un nombre, reste tel qu'il est ecrit.
+    /// n'atteint pas, ou qui n'est pas un nombre, reste tel qu'il est ecrit. Un nombre ecrit en texte en est un (un taux de
+    /// prelevement a la source garde la forme de la norme, « 5.50 »).
     pub fn nombre_dit_au_chemin(self, chemin: &[&str], dire: &dyn Fn(crate::num::Decimal) -> String) -> ValeurDeCase {
         fn poser(v: &mut Value, chemin: &[&str], dire: &dyn Fn(crate::num::Decimal) -> String) {
             if let Value::Array(l) = v {
@@ -136,10 +137,11 @@ impl ValeurDeCase {
             }
             match chemin.split_first() {
                 None => {
-                    // Un nombre JSON que le logiciel ecrit est un decimal (`nombre_json`) : il se lit exactement.
                     let lu = match &*v {
+                        // Un nombre JSON que le logiciel ecrit est un decimal (`nombre_json`) : il se lit exactement.
                         Value::Number(n) => crate::num::dec_texte(&nombre_ecrit(n)).ok(),
-                        Value::Null | Value::Bool(_) | Value::String(_) | Value::Array(_) | Value::Object(_) => None,
+                        Value::String(t) => crate::num::dec_texte(t).ok(),
+                        Value::Null | Value::Bool(_) | Value::Array(_) | Value::Object(_) => None,
                     };
                     if let Some(d) = lu {
                         *v = Value::String(dire(d));
@@ -225,12 +227,6 @@ impl<T> CaseEcrite<'_, T> {
     pub fn vide(&self) -> bool {
         self.0.is_none()
     }
-}
-
-/// Une case dans son ecriture, la ou une forme la porte (`#[serde(serialize_with = "socle::ecriture::case_ecrite")]`
-/// sur un `Option<T>` : la valeur d'une case datee).
-pub fn case_ecrite<T: EcritureDeCase, S: serde::Serializer>(v: &Option<T>, s: S) -> Result<S::Ok, S::Error> {
-    CaseEcrite(v).serialize(s)
 }
 
 fn mot_de_la_valeur(v: &Value) -> MotEcrit {

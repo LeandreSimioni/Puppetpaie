@@ -10,7 +10,7 @@ use droit::fiche::Lue as _;
 use std::path::Path;
 
 use compagnie::preuve::{verifier_preuve, Preuve};
-use crate::catalogue::{Acte, Forme, Fiche, Refus, FORME, ILLISIBLE, MANQUE, OPERATION};
+use crate::catalogue::{Acte, Forme, Fiche};
 use crate::declaration::{charge, dit, ChampDuType, ChargeDuType, Legende, ParSaForme, ValeurDeLaCharge};
 use crate::catalogue::Route;
 use crate::documents::client_courriel;
@@ -41,7 +41,7 @@ use socle::texte::{capitaliser, strip};
 mod ecriture;
 mod rendue;
 pub(crate) use rendue::{case_a_redire, case_a_remplir, case_de_la_neuve, CaseARemplirVue, CaseDeLaFiche, HistoireDUneCase, LectureDeLaCase, ListesDuSalarie, PartieDeLaFiche};
-pub(crate) use rendue::{valeur_en_mots, choix_de_la_case, communes_du_code_postal, metiers_d_une_fiche, pays_de_naissance, pays_de_nationalite};
+pub(crate) use rendue::{A_CHOISIR, valeur_en_mots, choix_de_la_case, communes_du_code_postal, metiers_d_une_fiche, pays_de_naissance, pays_de_nationalite};
 pub(crate) use ecriture::{anomalies_enregistrees, se_nomme, avec_les_illisibles, avec_libelles, case_vide, comblee, ecrire_fiche, ecrire_fichier, inscrire_etablissements, inscrire_taux_atmp, lire_fichier, poser, poser_au, preparer, ChangementDit, Forcer, SorteDeFiche};
 
 const NOM_FICHE: Legende = dit("Fiche", "la fiche ; seuls un salarié et un spectacle s'archivent");
@@ -62,7 +62,8 @@ const CHARGE_ENREGISTRER: ChargeDuType = ChargeDuType {
     champs: &[
         ChampDuType::du_type::<_, NomDeFiche>("nom", NOM_FICHE),
         ChampDuType::du_type::<_, Option<IdSalarie>>("cle", CLE_FICHE),
-        ChampDuType::du_type::<_, socle::forme::Liste>("changements", dit("Cases qui changent", "[{case, valeur}, …], au moins un, dans l'ordre, tout ou rien : chacun une case de la fiche (les cases que la route fiche rend : clé, forme, choix ; une case inconnue se refuse), null pour la vider (\"\" se refuse) ; une structure se donne entière ; une case non nommée garde sa valeur")),
+        ChampDuType::du_type::<_, socle::forme::Liste>("changements", dit("Cases qui changent", "[{case, valeur}, …], tout ou rien : les cases que rend la route fiche ; null vide la case, une structure \
+            se donne entière, une case non nommée garde sa valeur")),
         ChampDuType::du_type::<_, Option<bool>>("confirme", dit("Avertissement lu", "vrai : l'avertissement rendu (ce qui change) a été lu ; la fiche s'écrit")),
         ChampDuType::du_type::<_, Option<Jour>>("depuis", dit("Depuis le", "la date d'effet de ce qui change, AAAA-MM-JJ ; la date proposée sinon")),
         ChampDuType::du_type::<_, Option<String>>("note", dit("Pourquoi", "pourquoi cela change (correction, déménagement…)")),
@@ -73,13 +74,9 @@ const CHARGE_ACTIVER: ChargeDuType = ChargeDuType {
     champs: &[
         ChampDuType::du_type::<_, NomDeFiche>("nom", NOM_FICHE),
         ChampDuType::du_type::<_, IdSalarie>("cle", CLE_FICHE),
-        ChampDuType::du_type::<_, bool>("actif", dit("Active", "vrai : réactiver ; faux : archiver")),
+        ChampDuType::du_type::<_, bool>("actif", dit("Active", "vrai : désarchiver ; faux : archiver")),
     ],
 };
-const LIE: Refus = Refus { classe: Classe::Refuse, corriger: concat!("un salarié qu'un engagement, un imprévu, une pièce partie ou un contrat déposé lie ne se supprime pas : l'archiver, dans ", droit::page!(Salaries), " ; rien n'est supprimé") };
-pub(crate) const REFUSEE: Refus = Refus { classe: Classe::FicheRefusee, corriger: "les cases que les anomalies nomment ; forcer passe outre une erreur de forme seulement" };
-const PREUVE: Refus = Refus { classe: Classe::PreuveInsuffisante, corriger: "le mot de passe du logiciel, tapé par un humain ; rien n'est envoyé" };
-const BOITE: Refus = Refus { classe: Classe::BoiteAbsente, corriger: "poser la boîte courriel (Configuration, Mots de passe)" };
 const ETAT_REND: &str = "etat : ce que la page lit de la compagnie (la route etat), relu après l'écriture";
 
 /// Les routes de ce module, et leurs fiches.
@@ -89,8 +86,10 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire une fiche telle qu'on la saisit : ses cases ouvertes et leurs fautes.",
         charge: &CHARGE_FICHE,
         exemple: r#"{"nom":"spectacle","changements":[{"case":"titre","valeur":"Les Bancs publics"}],"changees":["titre"]}"#,
-        rend: "titre et sous_titre de l'en-tête, annuler (« Annuler » ramène à la liste), exporter (d'un salarié enregistré : où mènent ses documents), entete (l'écran de l'en-tête : encarts — une note ; d'un salarié neuf, la demande qui fait remplir sa fiche, ou ce qui lui manque, ou les demandes en cours d'envoi —, gestes — supprimer un salarié que rien ne lie, envoyer la demande —, dessous — le coût de l'année et de la précédente, les droits d'un salarié) ; enregistrer (la route enregistrer-fiche et sa charge) ; erreurs_titre et erreurs_note (l'encart ; erreurs_titre null sans erreur) ; cases (les cases ouvertes, dans l'ordre : cle, bloc, libelle, forme, place, aide, valeur, prerempli, choix, parties, dit, renvoi, temps, anomalie) ; categories (celles de l'employeur, une seule sans nom d'une autre fiche : nom, les clés de ses cases, avance_ouvert — une case sous « Avancé » s'écarte du cas ordinaire —, avance — les gestes de son « Avancé » : l'effectif de l'année, supprimer la compagnie, demander le taux d'un salarié) ; reecrites (les cases dont la route a récrit la saisie) ; historique (chaque case datée : libelle, valeurs en mots) ; phrase ; une valeur que la fiche porte et qui ne se lit plus est une anomalie de sa case, qui dit ce qui est écrit, et la saisir de nouveau l'enregistre",
-        refus: &[MANQUE, FORME],
+        rend: "un écran : cases (valeur, prerempli, anomalie : ce qui est écrit et ne se lit pas), encarts (ce qui \
+            manque ou est à corriger), categories (l'ordre et le rangement des cases), historique (les valeurs \
+            datées, en mots), enregistrer (la route et sa charge, à laquelle ajouter les cases), gestes, dessous (les \
+            coûts, les droits)",
         acte: Acte::Lit,
         phrase: 0,
         // Une liste de fiches l'ouvre a cote d'elle (`liste_des_fiches`, `ouvrir`) ; la page de sa place la pose.
@@ -101,8 +100,9 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Écrire une fiche (employeur, salarié, spectacle) ; ce qui change se date.",
         charge: &CHARGE_ENREGISTRER,
         exemple: r#"{"nom":"spectacle","changements":[{"case":"titre","valeur":"Les Bancs publics"},{"case":"numero_objet","valeur":"266Z00952012"}]}"#,
-        rend: "une valeur existante change, ou un choix se confirme : avertissement (changements, metier : une case que le métier décide ; depuis proposé, pourquoi ; usage, la phrase à confirmer) et ses phrases, rien n'est écrit ; sinon : cle, ecrits (les champs changés), enregistre_a (vide si rien n'a changé), enregistre_dit (la note à montrer : l'heure de l'enregistrement, ou que rien n'a changé), phrase ; pendant qu'une valeur attend d'être saisie de nouveau, un changement de sa case la redit, les autres s'enregistrent avec elle, tout ou rien, et une autre case renvoyée telle que la fiche la montre (telle qu'écrite, ou avec ce que la route fiche y propose) ne change rien",
-        refus: &[REFUSEE, OPERATION, MANQUE, FORME, ILLISIBLE],
+        rend: "une valeur existante change, ou un choix se confirme : avertissement et ses phrases, rien n'est écrit ; \
+            sinon cle, ecrits (les champs changés), enregistre_dit (la note à \
+            montrer)",
         // La reponse a la demande d'une valeur qui ne se lit plus (`crate::redire`).
         acte: Acte::Ecrit,
         phrase: 120,
@@ -111,14 +111,13 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::ActiverFiche,
-        geste: "Archiver une fiche de salarié ou de spectacle, ou la réactiver.",
+        geste: "Archiver une fiche de salarié ou de spectacle, ou la désarchiver.",
         charge: &CHARGE_ACTIVER,
         exemple: r#"{"nom":"spectacle","cle":"le-banc-des-menteurs","actif":true}"#,
         rend: ETAT_REND,
-        refus: &[OPERATION, MANQUE],
         acte: Acte::Ecrit,
         phrase: 0,
-        // Archiver ou reactiver une fiche : un geste de chaque ligne des listes de fiches (`liste_des_fiches`).
+        // Archiver ou desarchiver une fiche : un geste de chaque ligne des listes de fiches (`liste_des_fiches`).
         ecran: Ecran::Geste(Place::Fiches),
     },
     Fiche {
@@ -127,7 +126,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeSupprimerSalarie::CHARGE,
         exemple: r#"{"cle":"DUNCAN"}"#,
         rend: "phrase (le salarié supprimé, et la demande de fiche abandonnée avec lui s'il en attendait une), etat : ce que la page lit de la compagnie (la route etat), relu après l'écriture",
-        refus: &[LIE, MANQUE, FORME, ILLISIBLE],
         acte: Acte::Ecrit,
         phrase: 0,
         // La fiche d'un salarie que rien ne lie la rend en geste, dans son en-tete (`rendue::entete_du_salarie`).
@@ -139,11 +137,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeDemanderTaux::CHARGE,
         exemple: r#"{"salarie":"FULLER","mode":"test"}"#,
         rend: "phrase : ce qu'est devenue la demande (partie, en test ou en réel ; non demandée, et pourquoi ; restée à faire, et pourquoi)",
-        refus: &[
-            Refus { classe: Classe::PreuveInsuffisante, corriger: "le mot de passe du logiciel, tapé par un humain ; rien n'est parti" },
-            MANQUE,
-            FORME,
-        ],
         acte: Acte::Engage,
         // Elle reprend le refus du depot et ce que le releve a a dire, tels qu'ils sont.
         phrase: 800,
@@ -156,7 +149,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeFicheDemander::CHARGE,
         exemple: r#"{"adresse":"isadora@exemple.invalid","prenom":"Isadora"}"#,
         rend: "code (celui de la demande), adresse",
-        refus: &[PREUVE, BOITE, OPERATION],
         acte: Acte::Engage,
         phrase: 0,
         // L'en-tete de la fiche d'un salarie neuf la rend en geste (`rendue::entete_du_salarie`).
@@ -168,7 +160,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &super::SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: "attendues, recues (les fiches écrites), incidents",
-        refus: &[BOITE, OPERATION],
         acte: Acte::Ecrit,
         phrase: 0,
         // Relever les fiches attendues : un geste de la liste des salaries (`liste_des_fiches`).
@@ -180,7 +171,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeOublier::CHARGE,
         exemple: r#"{"adresse":"isadora@exemple.invalid"}"#,
         rend: "phrase, adresse",
-        refus: &[OPERATION],
         acte: Acte::Ecrit,
         phrase: 360,
         // Ne plus attendre une fiche demandee : un geste de sa ligne, dans la liste des salaries (`liste_des_fiches`).
@@ -192,7 +182,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeEffectif::CHARGE,
         exemple: r#"{"annee":2024,"valeur":6.5}"#,
         rend: "annee, valeur et d'où elle vient (l'Urssaf, la compagnie, les paies reprises, la première embauche ; sans annee, l'année connue la plus récente), a_dire (les années inconnues pour payer cette année : elles comptent sous 11 salariés), phrase",
-        refus: &[OPERATION, FORME, ILLISIBLE],
         acte: Acte::Ecrit,
         phrase: 450,
         // La fiche de l'employeur la rend en geste, dans son « Avancé », d'ou l'effectif d'une annee se dit et se corrige
@@ -204,8 +193,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire le coût de l'année, spectacle par spectacle.",
         charge: &ChargeCouts::CHARGE,
         exemple: r#"{"annee":2026}"#,
-        rend: "le coût de l'année, spectacle par spectacle et salarié par salarié, le total en tête ; pour un seul spectacle ou un seul salarié, l'écran que l'en-tête de sa fiche pose dessous : sa ligne de l'année, en encart (aucun : rien à dire)",
-        refus: &[MANQUE, OPERATION],
+        rend: "le coût de l'année, spectacle par spectacle et salarié par salarié, le total en tête ; pour un seul spectacle ou un seul salarié, l'écran que l'en-tête de sa fiche pose dessous : sa ligne de l'année, un rang (aucun : rien à dire)",
         acte: Acte::Lit,
         phrase: 0,
         // L'en-tete d'une fiche la pose dessous, pour sa seule ligne (`rendue::EnteteDeLaFiche`).
@@ -216,8 +204,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Efface de ce poste tout le dossier de la compagnie.",
         charge: &crate::accueil::suppression::ChargeSupprimer::CHARGE,
         exemple: r#"{"confirme": true}"#,
-        rend: "sans confirme : nom, genre (ajoutee ou reelle), avertissement, conservation et sauvegarde à proposer, ou la phrase qui dit pourquoi elle ne se supprime pas ; avec : supprimee, phrase, apres (rouvrir : la fenêtre revient à l'accueil)",
-        refus: &[Refus { classe: Classe::Refuse, corriger: "ce que la phrase dit (une fictive livrée se remet à zéro, le mot de passe du logiciel refusé, un dossier tenu ouvert) ; rien n'est effacé" }],
+        rend: "sans confirme : nom, genre (ajoutee ou reelle), avertissement, conservation et sauvegarde à proposer, ou la phrase qui dit pourquoi elle ne se supprime pas ; avec : supprimee, phrase, page_ensuite (rouvrir : la fenêtre revient à l'accueil)",
         acte: Acte::Ecrit,
         phrase: 0,
         // La fiche de l'employeur la rend en geste, dans son « Avancé », quand la compagnie se supprime.
@@ -235,7 +222,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         Route::Couts => {
             let c: ChargeCouts = charge.lire()?;
             match (&c.spectacle, &c.salarie) {
-                (None, None) => en_json(couts(ctx, c)?),
+                (None, None) => en_json(couts_de_tous(ctx, c.annee)?),
                 _ => en_json(cout_d_une_fiche(ctx, c)?),
             }
         }
@@ -292,8 +279,8 @@ pub(crate) enum ChargeActiver {
 macro_rules! dites {
     ($($t:ty),*) => {
         $(impl Dite for $t {
-            fn phrase(&self) -> &Phrase {
-                &self.phrase
+            fn phrase(&self) -> Option<&Phrase> {
+                Some(&self.phrase)
             }
         })*
     };
@@ -701,7 +688,7 @@ fn activer_fiche_route(ctx: &Contexte, c: ChargeActiver) -> R<FicheActivee> {
                 Some(n) => n,
                 None => cle.to_string(),
             };
-            if *actif { socle::phrase!("{} : fiche réactivée.", qui) } else { socle::phrase!("{} : fiche archivée.", qui) }
+            if *actif { socle::phrase!("{} : fiche désarchivée.", qui) } else { socle::phrase!("{} : fiche archivée.", qui) }
         }
         ChargeActiver::Spectacle { cle, actif } => {
             let fiche = ctx.spectacles.get(cle).ok_or_else(|| refus(format!("Spectacle inconnu : {}.", socle::fichiers::repr(cle.as_str()))))?;
@@ -709,7 +696,7 @@ fn activer_fiche_route(ctx: &Contexte, c: ChargeActiver) -> R<FicheActivee> {
                 Some(t) => t.to_string(),
                 None => cle.to_string(),
             };
-            if *actif { socle::phrase!("Spectacle « {} » réactivé.", qui) } else { socle::phrase!("Spectacle « {} » archivé.", qui) }
+            if *actif { socle::phrase!("Spectacle « {} » désarchivé.", qui) } else { socle::phrase!("Spectacle « {} » archivé.", qui) }
         }
     };
     Ok(FicheActivee { phrase, etat: etat_relu(ctx)? })
@@ -816,6 +803,8 @@ charge! {
     pub(crate) struct ChargeDemanderTaux {
         pub(crate) salarie: IdSalarie = dit("Salarié", "la clé du salarié dont on demande le taux"),
         pub(crate) mode: socle::mode::Mode = dit("Test ou réel", "le réel demande le mot de passe du logiciel, tapé par un humain au moment de l'acte"),
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub(crate) forcer: Option<Vec<crate::gestes::depot_acte::Anormal>> = dit("Envoyer quand même", "ce qu'on a lu d'anormal, tel que la question le rend"),
     }
 }
 
@@ -827,7 +816,7 @@ pub(crate) const GESTE_DEMANDER_TAUX: &str = "déposer en réel la demande de ta
 struct TauxDemande {
     phrase: Phrase,
     /// La fiche du salarie reste : la phrase dit ce qu'est devenue la demande.
-    apres: crate::ecran::ApresLeGeste,
+    page_ensuite: crate::ecran::ApresLeGeste,
 }
 
 /// `demander-taux` : LE CHEMIN DE LA DPAE, pour un salarie dont la demande de taux n'est pas partie avec elle (ou dont la
@@ -841,7 +830,8 @@ struct TauxDemande {
 /// s'arrete avant d'ecrire : le mot de passe se tape, hors de toute marche, puis la marche se refait avec lui. Puis les
 /// demandes partent, l'une apres l'autre.
 pub(crate) fn demander_taux(escalier: &crate::guichet::Escalier, charge: &Charge) -> R<Rendu> {
-    let ChargeDemanderTaux { salarie, mode } = charge.lire()?;
+    let ChargeDemanderTaux { salarie, mode, forcer } = charge.lire()?;
+    let lus: Vec<_> = forcer.into_iter().flatten().collect();
     let dans_la_charge = Preuve::du_mot_de_passe(charge.mot_de_passe().cloned());
     // La marche qui ecrit les demandes, sous la preuve `tapee` ; `Err` : le mot de passe d'un reel est a taper d'abord.
     let ecrire = |ctx: &Contexte, tapee: &Preuve| -> R<Result<(String, crate::gestes::depot_acte::Demandes), (std::path::PathBuf, compagnie::demande::DemandeDuMotDePasse)>> {
@@ -860,7 +850,7 @@ pub(crate) fn demander_taux(escalier: &crate::guichet::Escalier, charge: &Charge
         let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
         let paies = crate::gestes::depot_acte::paies_a_venir_du_salarie(ctx, compagnie, &salarie);
         let mois = engagement::etats::mois_present(ctx);
-        Ok(Ok((ctx.nomme(&salarie), crate::gestes::depot_acte::preparer_les_demandes(ctx, mois, paies, mode, preuve, INTERFACE.to_string(), String::new(), ""))))
+        Ok(Ok((ctx.nomme(&salarie), crate::gestes::depot_acte::preparer_les_demandes(ctx, mois, paies, mode, preuve, INTERFACE.to_string(), lus.clone(), String::new(), ""))))
     };
     let (qui, demandes) = match escalier.marche(|ctx| ecrire(ctx, &dans_la_charge))? {
         Ok(ecrites) => ecrites,
@@ -869,12 +859,16 @@ pub(crate) fn demander_taux(escalier: &crate::guichet::Escalier, charge: &Charge
             escalier.marche(|ctx| ecrire(ctx, &tapee))?.map_err(|_| erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Le mot de passe tapé ne prouve pas l'acte.")))?
         }
     };
-    let dit = crate::gestes::depot_acte::deposer_les_demandes(escalier, demandes);
+    let (dit, question) = crate::gestes::depot_acte::deposer_les_demandes(escalier, demandes);
+    // Son reel attend son test : la personne decide (« Envoyer quand même »).
+    if let Some(e) = question {
+        return Err(e);
+    }
     let phrase = match dit.is_empty() {
         true => socle::phrase!("Taux de PAS non demandé pour {} : aucune de ses paies n'attend de taux.", qui),
         false => socle::phrase!("{}", dit.join(" ")),
     };
-    en_json(TauxDemande { phrase, apres: crate::ecran::ApresLeGeste::Garder })
+    en_json(TauxDemande { phrase, page_ensuite: crate::ecran::ApresLeGeste::Garder })
 }
 
 // ----------------------------------------------------- fiche-oublier-demande
@@ -995,7 +989,7 @@ pub(crate) fn date_proposee(ctx: &Contexte, nom: NomDeFiche, cle: Option<&IdSala
                 NomDeFiche::Spectacle => String::new(),
                 NomDeFiche::Salarie | NomDeFiche::Entreprise => format!(", aucun bulletin ni aucune DSN n'étant encore parti{}", qui),
             };
-            let phrase = format!("Proposé : le premier jour de {}{}.", mois.libelle(socle::mois::Graphie::Accentuee), parti);
+            let phrase = format!("Proposé : le premier jour {}{}.", socle::texte::de(&mois.libelle(socle::mois::Graphie::Accentuee)), parti);
             (mois.premier_jour(), phrase)
         }
     })
@@ -1774,39 +1768,32 @@ charge! {
     }
 }
 
-/// Le cout d'un spectacle ou d'un salarie (`documents::fiche_recapitulative::Cout`), et sa ligne telle que sa fiche la
-/// montre.
-#[derive(Debug, serde::Serialize)]
-struct CoutDit {
-    #[serde(flatten)]
-    cout: documents::fiche_recapitulative::Cout,
-    phrase: Phrase,
-}
-
-/// Ce que rend `couts` : le cout de l'annee, spectacle par spectacle et salarie par salarie, le total en tete.
+/// Ce que rend `couts` : le total de l'annee en tete, puis un rang par spectacle et par salarie.
 #[derive(Debug, serde::Serialize)]
 struct CoutsDits {
     phrase: Phrase,
-    phrases: Vec<String>,
-    annee: socle::mois::Annee,
-    jusqu_a: String,
-    #[serde(serialize_with = "socle::ecriture::en_ordre")]
-    spectacles: Vec<(String, CoutDit)>,
-    #[serde(serialize_with = "socle::ecriture::en_ordre")]
-    salaries: Vec<(String, CoutDit)>,
+    #[serde(flatten)]
+    ecran: crate::ecran::EcranRendu<super::SansCharge>,
+}
+
+/// LE COUT DE L'ANNEE, EN PHRASES : le total, et la ligne de chaque spectacle (sous son titre) et de chaque salarie (sous
+/// sa cle), telle que sa fiche la montre.
+struct CoutsEnPhrases {
+    total: Phrase,
+    spectacles: Vec<(String, Phrase)>,
+    salaries: Vec<(String, Phrase)>,
 }
 
 /// CE QUE REND `couts` POUR UNE SEULE FICHE (son spectacle ou son salarie) : la ligne de son annee, telle que l'en-tete de
 /// la fiche la montre (un encart titre de l'annee) ; une fiche dont l'annee n'a rien a dire n'en montre rien.
 #[derive(Debug, serde::Serialize)]
 struct CoutDUneFiche {
-    phrase: Phrase,
     #[serde(flatten)]
     ecran: crate::ecran::EcranRendu<super::SansCharge>,
 }
 
 dites!(EffectifDit, CoutsDits, DemandeOubliee);
-dites!(CoutDUneFiche);
+impl Dite for CoutDUneFiche {}
 
 /// `couts` d'une seule fiche (`CoutDUneFiche`) : l'annee entiere se compte (`couts`), et seule sa ligne se dit.
 fn cout_d_une_fiche(ctx: &Contexte, c: ChargeCouts) -> R<CoutDUneFiche> {
@@ -1816,29 +1803,33 @@ fn cout_d_une_fiche(ctx: &Contexte, c: ChargeCouts) -> R<CoutDUneFiche> {
         (None, Some(s)) => (false, s.to_string()),
         (None, None) => return Err(socle::echec::erreur(Classe::MalFormee, "Un spectacle ou un salarié : la ligne de quelle fiche ?".to_string())),
     };
-    let tous = couts(ctx, ChargeCouts { spectacle: None, salarie: None, ..c })?;
+    let tous = couts(ctx, annee)?;
     let lignes = if cote { tous.spectacles } else { tous.salaries };
-    let ligne = lignes.into_iter().find(|(k, _)| *k == de).map(|(_, l)| l.phrase);
-    let phrase = match &ligne {
-        Some(p) => socle::phrase!("{} : {}", annee, p),
-        None => socle::phrase!("{} : rien à dire.", annee),
-    };
-    let encarts = ligne.map(|p| crate::Encart::de(socle::ecran::EtatDEcran::Information, &annee.to_string(), p.to_string())).into_iter().collect();
-    Ok(CoutDUneFiche { phrase, ecran: crate::ecran::EcranRendu { encarts, ..crate::ecran::EcranRendu::vide() } })
+    let ligne = lignes.into_iter().find(|(k, _)| *k == de).map(|(_, l)| l);
+    let rangs = ligne.map(|p| crate::ecran::RangDeLEcran::dit(annee.to_string(), vec![p.to_string()])).into_iter().collect();
+    Ok(CoutDUneFiche { ecran: crate::ecran::EcranRendu { rangs, ..crate::ecran::EcranRendu::vide() } })
 }
 
-/// `couts` : le cout de l'annee, au jour du contexte (`documents::fiche_recapitulative::Recapitulatifs::couts_de_l_annee`).
-fn couts(ctx: &Contexte, c: ChargeCouts) -> R<CoutsDits> {
+/// `couts` de toute l'annee : un rang par spectacle, puis un par salarie, a son nom.
+fn couts_de_tous(ctx: &Contexte, annee: Annee) -> R<CoutsDits> {
+    let c = couts(ctx, annee)?;
+    let salaries = c.salaries.into_iter().map(|(k, p)| Ok((ctx.nomme(&IdSalarie::lire(&k)?), p))).collect::<R<Vec<_>>>()?;
+    let rangs = c.spectacles.into_iter().chain(salaries).map(|(nom, p)| crate::ecran::RangDeLEcran::dit(nom, vec![p.to_string()])).collect();
+    Ok(CoutsDits { phrase: c.total, ecran: crate::ecran::EcranRendu { rangs, ..crate::ecran::EcranRendu::vide() } })
+}
+
+/// Le cout de l'annee, au jour du contexte (`documents::fiche_recapitulative::Recapitulatifs::couts_de_l_annee`).
+fn couts(ctx: &Contexte, annee: Annee) -> R<CoutsEnPhrases> {
     use socle::texte::euros;
     let journal = envois::journal::lu(&ctx.racine)?;
-    let periode = socle::mois::PeriodeDemandee::Annee(c.annee);
+    let periode = socle::mois::PeriodeDemandee::Annee(annee);
     let porteurs = compagnie::etat_dsn::porteurs_des_corrections(ctx, &journal, periode.dernier_mois())?;
     let mut r = documents::fiche_recapitulative::Recapitulatifs::nouveau(ctx, periode, journal.departs, porteurs);
     let couts = r.couts_de_l_annee()?;
     let bulletins = |x: &documents::fiche_recapitulative::Cout| socle::ecran::compte(x.bulletins, "bulletin", "bulletins");
     // La ligne de chaque spectacle et de chaque salarie, telle que sa fiche la montre.
     // Une ligne qui n'aurait rien a dire (ni bulletin, ni rien de prevu, ni paie mise de cote) n'est pas rendue.
-    let dit = |liste: Vec<(String, documents::fiche_recapitulative::Cout)>| -> R<Vec<(String, CoutDit)>> {
+    let dit = |liste: Vec<(String, documents::fiche_recapitulative::Cout)>| -> Vec<(String, Phrase)> {
         liste
             .into_iter()
             .filter(|(_, x)| x.lignes > 0 || !x.prevu.est_nul() || !x.de_cote.is_empty())
@@ -1857,15 +1848,13 @@ fn couts(ctx: &Contexte, c: ChargeCouts) -> R<CoutsDits> {
                         de_cote
                     ),
                 };
-                Ok((k, CoutDit { cout: x, phrase }))
+                (k, phrase)
             })
             .collect()
     };
     let mut total = socle::grandeurs::Montant::ZERO;
-    let mut phrases = Vec::new();
-    for (nom, x) in &couts.spectacles {
+    for (_, x) in &couts.spectacles {
         total += x.cout;
-        phrases.push(format!("{} : {} ({}, brut {})", nom, euros(x.cout), bulletins(x), euros(x.brut)));
     }
     // Ce que le cout ne compte pas (`engagement::etats::PaieDeCote`) se dit a sa suite, court : leur nombre et les
     // contrats ; la ligne de chaque salarie dit les siennes et ce qui leur manque. Une paie dont l'engagement ne dit pas
@@ -1887,7 +1876,7 @@ fn couts(ctx: &Contexte, c: ChargeCouts) -> R<CoutsDits> {
             sans_salarie
         ),
     };
-    let phrase = socle::phrase!(
+    let total = socle::phrase!(
         "Coût de {}, jusqu'à {} : {} pour {}.{}",
         couts.annee,
         couts.jusqu_a.libelle(socle::mois::Graphie::Accentuee),
@@ -1895,6 +1884,6 @@ fn couts(ctx: &Contexte, c: ChargeCouts) -> R<CoutsDits> {
         socle::ecran::compte(couts.spectacles.len(), "spectacle", "spectacles"),
         non_comptees
     );
-    Ok(CoutsDits { phrase, phrases, annee: couts.annee, jusqu_a: couts.jusqu_a.to_string(), spectacles: dit(couts.spectacles)?, salaries: dit(couts.salaries)? })
+    Ok(CoutsEnPhrases { total, spectacles: dit(couts.spectacles), salaries: dit(couts.salaries) })
 }
 

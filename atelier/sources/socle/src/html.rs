@@ -31,6 +31,35 @@ pub fn pourcent(s: &str, surs: &str) -> String {
     o
 }
 
+/// L'inverse de `pourcent` : `%xx` -> l'octet, `+` -> espace (comme `unquote_plus`). Un `%` que deux chiffres hexadecimaux ne suivent pas reste
+/// tel quel : `u8::from_str_radix` accepterait un signe (`%+1`), on ne lui donne que des chiffres.
+pub fn sans_pourcent(s: &str) -> String {
+    let o = s.as_bytes();
+    let mut v = Vec::with_capacity(o.len());
+    let mut i = 0;
+    while i < o.len() {
+        match o[i] {
+            b'+' => v.push(b' '),
+            b'%' if i + 2 < o.len() && o[i + 1].is_ascii_hexdigit() && o[i + 2].is_ascii_hexdigit() => {
+                v.push(hexa(o[i + 1]) * 16 + hexa(o[i + 2]));
+                i += 2;
+            }
+            b => v.push(b),
+        }
+        i += 1;
+    }
+    String::from_utf8_lossy(&v).into_owned()
+}
+
+/// La valeur d'un chiffre hexadecimal (`sans_pourcent` ne lui donne que des chiffres).
+fn hexa(c: u8) -> u8 {
+    match c {
+        b'0'..=b'9' => c - b'0',
+        b'a'..=b'f' => c - b'a' + 10,
+        _ => c - b'A' + 10,
+    }
+}
+
 /// Un lien `mailto:` (RFC 6068), objet et corps encodes comme une URL.
 pub fn mailto(adresse: &str, objet: &str, corps: &str) -> String {
     format!("mailto:{}?subject={}&body={}", pourcent(adresse, "@"), pourcent(objet, ""), pourcent(corps, ""))

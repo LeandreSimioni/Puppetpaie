@@ -10,12 +10,12 @@ use socle::mois::Mois;
 use compagnie::organismes::{enregistrer, lire, ChargeEnregistrer, Lus};
 use droit::organismes::{CleDeContrat, IdentifiantDOrganisme};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
-use crate::ecran::{EcranRendu, EnregistrerLEcran};
+use crate::ecran::{EcranRendu, EnregistrerLEcran, RangDeLEcran};
 use crate::fiches::{CaseDeLaFiche, HistoireDUneCase, PartieDeLaFiche};
 use crate::temps::TempsDeLaCase;
 use crate::declaration::{charge, dit, ChampDuType, ChargeDuType};
 
-use crate::catalogue::{Acte, Affiche, Fiche, Refus, ILLISIBLE, OPERATION};
+use crate::catalogue::{Acte, Affiche, Fiche};
 use crate::catalogue::Route;
 use crate::catalogue::{Ecran, Place};
 
@@ -34,7 +34,6 @@ const CHARGE_ENREGISTRER: ChargeDuType = ChargeDuType {
 /// Les parties d'un contrat que la compagnie saisit, et le bouton qui les enregistre.
 const ORGANISME: Affiche = Affiche::new("Organisme");
 const REFERENCE: Affiche = Affiche::new("Référence du contrat");
-const ENREGISTRER: Affiche = Affiche::new("Enregistrer");
 
 /// Les routes de ce module, et leurs fiches.
 pub const ROUTES: &[Fiche] = &[
@@ -43,8 +42,9 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Rendre l'écran des contrats de la DSN (prévoyance, santé…) d'un mois.",
         charge: &ChargeOrganismes::CHARGE,
         exemple: r#"{"mois":"2026-11"}"#,
-        rend: "mois, encarts, cases (un contrat par case, sa clé : ses parties à saisir, organisme et libelle ; dessous, sa période, ses bénéficiaires et ce que les textes en donnent ; ses temps), historique (les valeurs datées de chaque contrat saisi), enregistrer, quand une partie au moins se saisit (la route, la charge, le champ où vont les cases : chacune sous sa clé)",
-        refus: &[OPERATION, ILLISIBLE],
+        rend: "un écran, pour ce mois : les contrats dont les textes donnent tout, puis les autres, une case chacun \
+            (parties : organisme et libelle ; sa période, ses bénéficiaires) ; historique : leurs valeurs datées ; \
+            enregistrer",
         acte: Acte::Lit,
         phrase: 0,
         // La porte de l'écran, sous « Avancé » de la barre.
@@ -56,7 +56,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &CHARGE_ENREGISTRER,
         exemple: r#"{"mois":"2026-11","contrats":{"prevoyance_permanents":{"libelle":"PREVOYANCE","organisme":"P0983"},"sante_permanents":{"libelle":"SANTE","organisme":"P0983"}}}"#,
         rend: "ce que organismes-contrats rend",
-        refus: &[Refus { classe: socle::echec::Classe::Refuse, corriger: "la référence du contrat que la phrase nomme ; rien n'est écrit" }, ILLISIBLE],
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: Ecran::Geste(Place::Configuration(droit::page::PageDeLaConfiguration::Organismes)),
@@ -77,7 +76,9 @@ charge! {
 /// saisit.
 #[derive(Debug, Serialize)]
 pub(crate) struct OrganismesDits {
-    phrase: Phrase,
+    /// Ce qu'un geste vient de faire ; l'ecran qu'on lit n'en a pas.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    phrase: Option<Phrase>,
     mois: Mois,
     #[serde(flatten)]
     ecran: EcranRendu<ChargeOrganismes, CleDeContrat>,
@@ -139,8 +140,8 @@ fn temps_des_contrats(ctx: &droit::contexte::Contexte) -> R<Vec<TempsDeLaCase<Co
 }
 
 impl Dite for OrganismesDits {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        self.phrase.as_ref()
     }
 }
 
@@ -163,24 +164,23 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
     }
 }
 
-/// L'ecran des contrats tel qu'on le saisit : sa phrase (ce qui reste a dire a la compagnie, sinon combien de contrats la
-/// DSN declare), d'ou viennent les valeurs, les contrats de quel mois, ce qui manque ; un contrat par case, ses parties
-/// que la compagnie saisit (ce que les textes donnent se dit dessous et ne se saisit pas), sa periode, ses beneficiaires,
+/// L'ecran des contrats tel qu'on le saisit : ce qu'un enregistrement vient de faire (`enregistre`), d'ou viennent les valeurs, les contrats de quel mois, ce qui manque ; un contrat
+/// dont les textes donnent tout par rang, un autre par case, ses parties que la compagnie saisit, sa periode, ses beneficiaires,
 /// ses temps ; l'historique de chaque contrat saisi ; et, quand une partie au moins se saisit, le geste qui enregistre, a
 /// partir du mois regarde.
 fn dire(lu: Lus, enregistre: bool, mut temps: Vec<TempsDeLaCase<ContratSaisi>>) -> R<OrganismesDits> {
     let n = lu.lignes.len();
     let reste = if lu.a_saisir { "il en reste à saisir" } else { "rien à saisir" };
-    let phrase = if enregistre { socle::phrase!("Enregistré. Contrats de la DSN : {} ; {}.", n, reste) } else { socle::phrase!("Contrats de la DSN : {} ; {}.", n, reste) };
+    let phrase = enregistre.then(|| socle::phrase!("Enregistré. Contrats de la DSN : {} ; {}.", n, reste));
     let mois = lu.mois;
-    let mut encarts = vec![crate::Encart::de(socle::ecran::EtatDEcran::Information, "", "Ce que la DSN déclare de vos adhésions de prévoyance et de santé. La référence du contrat et le code de l'organisme se lisent sur le certificat d'adhésion et sur la fiche de paramétrage DSN de l'organisme. Le reste (organismes payés, Urssaf, taux AT/MP, compte France Travail) vient de la loi, de la convention et de la fiche Employeur.")];
-    encarts.push(crate::Encart::de(socle::ecran::EtatDEcran::Information, "", format!("Les contrats en vigueur en {}.", mois.libelle(socle::mois::Graphie::Accentuee))));
+    let aide = Some(format!("Vos contrats de {}.", mois.libelle(socle::mois::Graphie::Accentuee)).into());
+    let mut encarts = Vec::new();
     if lu.a_saisir {
         encarts.push(crate::Encart::de(socle::ecran::EtatDEcran::AFaire, "", "Une référence de contrat manque : la DSN refuse les salariés que ce contrat couvre tant qu'elle n'est pas enregistrée."));
     }
     let en_clair = |j: &Option<Jour>| -> Option<String> { j.map(|j| j.jj_mm_aaaa()) };
     let mut cases = Vec::new();
-    let mut se_saisit = false;
+    let mut rangs = Vec::new();
     let mut historique = Vec::new();
     for ligne in lu.lignes {
         let mut dit = Vec::new();
@@ -197,20 +197,12 @@ fn dire(lu: Lus, enregistre: bool, mut temps: Vec<TempsDeLaCase<ContratSaisi>>) 
             dit.push(demande.clone());
         }
         dit.push(format!("Bénéficiaires : {}.", ligne.beneficiaires));
-        // Ce que les textes donnent se dit sous le contrat, et ne se saisit pas ; le reste est une partie a saisir.
+        // Ce que les textes donnent ne se saisit pas ; le reste est une partie a saisir.
         let mut parties = Vec::new();
-        if ligne.organisme_fixe {
-            if let Some(o) = &ligne.organisme {
-                dit.push(format!("{} {} : déjà connu, rien à saisir.", ORGANISME.texte(), o.as_str()));
-            }
-        } else {
+        if !ligne.organisme_fixe {
             parties.push(PartieDeLaFiche::texte("organisme", ORGANISME, "De 5 à 9 caractères, sans espace : sur le certificat d'adhésion et la fiche de paramétrage DSN.".to_string(), Some("P0983".to_string())));
         }
-        if ligne.libelle_fixe {
-            if let Some(l) = &ligne.libelle {
-                dit.push(format!("{} {} : déjà connue, rien à saisir.", REFERENCE.texte(), l));
-            }
-        } else {
+        if !ligne.libelle_fixe {
             parties.push(PartieDeLaFiche::texte("libelle", REFERENCE, "De 1 à 30 caractères : sur la fiche de paramétrage DSN de l'organisme.".to_string(), None));
         }
         // La valeur de la case : ce qui se saisit, seul ; ce que les textes donnent ne repart pas.
@@ -224,10 +216,19 @@ fn dire(lu: Lus, enregistre: bool, mut temps: Vec<TempsDeLaCase<ContratSaisi>>) 
         if let Some(t) = &siens {
             historique.push(HistoireDUneCase::de(ligne.quoi.clone(), t.clone()));
         }
-        se_saisit |= !parties.is_empty();
+        // Un contrat dont les textes donnent tout se lit : un rang, comme partout.
+        if parties.is_empty() {
+            rangs.push(RangDeLEcran::dit(ligne.quoi, dit));
+            continue;
+        }
         cases.push(CaseDeLaFiche::de_parties(ligne.cle, ligne.quoi, valeur, parties, dit, siens));
     }
+    // Ce qu'on enregistre vaut a partir du mois regarde : cela se voit la ou l'on saisit.
+    let se_saisit = !cases.is_empty();
+    if se_saisit {
+        encarts.push(crate::Encart::de(socle::ecran::EtatDEcran::Information, "", format!("Ce que vous saisissez vaut à partir de {}.", mois.libelle(socle::mois::Graphie::Accentuee))));
+    }
     // Un ecran dont les textes donnent tout n'a rien a enregistrer : il n'a pas de geste.
-    let enregistrer = se_saisit.then(|| EnregistrerLEcran::de(Route::OrganismesEnregistrer, ChargeOrganismes { mois: Some(mois) }, CONTRATS, ENREGISTRER));
-    Ok(OrganismesDits { phrase, mois, ecran: EcranRendu { encarts, cases, historique, enregistrer, ..EcranRendu::vide() } })
+    let enregistrer = se_saisit.then(|| EnregistrerLEcran::de(Route::OrganismesEnregistrer, ChargeOrganismes { mois: Some(mois) }, CONTRATS, crate::ENREGISTRER));
+    Ok(OrganismesDits { phrase, mois, ecran: EcranRendu { aide, encarts, rangs, cases, historique, enregistrer, ..EcranRendu::vide() } })
 }

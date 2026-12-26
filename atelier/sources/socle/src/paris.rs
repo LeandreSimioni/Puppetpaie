@@ -881,13 +881,11 @@ impl<'de> serde::Deserialize<'de> for Moment {
 /// Instant ou jour : l'instant d'un geste, ou le jour seul (un bilan qui ne dit que sa date, un geste de scénario dit
 /// d'un jour, une obligation d'un arrêt dite faite ou une connaissance sans heure). Écrit en un champ
 /// (`AAAA-MM-JJTHH:MM:SS` ou `AAAA-MM-JJ`), ou en deux, le jour et l'heure `HH:MM`
-/// (`socle::paris::ecrit::jour_et_heure` : la fiche de suivi des obligations d'un arrêt et ce que ses routes rendent,
-/// l'instant limite de l'échéance d'une DSN, `declarations::echeance_dsn::EcheanceDite`) ; l'heure qu'une charge saisit
-/// (`H:M`, un ou deux chiffres) se lit à sa porte par `jour_et_heure::saisie` (les charges des obligations d'un arrêt).
+/// (`socle::paris::ecrit::jour_et_heure` : la fiche de suivi des obligations d'un arrêt et ce que ses routes rendent) ;
+/// l'heure qu'une charge saisit (`H:M`, un ou deux chiffres) se lit à sa porte par `jour_et_heure::saisie` (les charges des obligations d'un arrêt).
 /// Un instant à minuit est la fin du jour d'avant (« jusqu'à minuit ») : le jour qu'il dit se lit, à un seul endroit,
-/// par `jour_et_heure::jour_limite`, pour le butoir d'une obligation (`routes::obligations::Obligation.butoir`, écrit
-/// aussi en deux champs, `butoir` et `butoir_heure`, minuit écrit `24:00`) comme pour une échéance du mois
-/// (`droit::echeances::Echeance.quand` : la DPAE et la remise du contrat, un jour seul ; le dépôt d'une DSN, midi ; son
+/// par `jour_et_heure::jour_limite`, pour le butoir d'une obligation (`routes::obligations::Obligation.butoir`) comme
+/// pour une échéance du mois (`droit::echeances::Echeance.quand` : la DPAE et la remise du contrat, un jour seul ; le dépôt d'une DSN, midi ; son
 /// annule-et-remplace, le minuit qui finit la veille, « avant le 14/12/2026 à minuit »).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum InstantOuJour {

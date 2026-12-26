@@ -15,7 +15,7 @@
 //!         quoi: Quoi = QUOI,
 //!         #[serde(skip_serializing_if = "Option::is_none")]
 //!         mois: Option<Mois> = legendes::MOIS,
-//!         forcer: Option<bool> = dit("Annule et remplace", "vrai : l'annule-et-remplace …"),
+//!         contournement: Option<String> = dit("Motif d'un dépôt réel sans test", "facultatif, …"),
 //!     }
 //! }
 //! // la fiche : `charge: &ChargeDeposer::CHARGE`
@@ -322,3 +322,43 @@ macro_rules! cle {
 }
 
 pub(crate) use cle;
+
+impl ChargeDuType {
+    /// Le champ `nom` de la charge : lu a la compilation (`case!`), un nom qu'elle n'a pas ne compile pas.
+    pub const fn champ(&self, nom: &str) -> ChampDuType {
+        let mut i = 0;
+        while i < self.champs.len() {
+            if memes_octets(self.champs[i].champ.nom.as_bytes(), nom.as_bytes()) {
+                return self.champs[i];
+            }
+            i += 1;
+        }
+        panic!("la charge n'a pas ce champ")
+    }
+}
+
+const fn memes_octets(a: &[u8], b: &[u8]) -> bool {
+    if a.len() != b.len() {
+        return false;
+    }
+    let mut i = 0;
+    while i < a.len() {
+        if a[i] != b[i] {
+            return false;
+        }
+        i += 1;
+    }
+    true
+}
+
+/// LA CASE OU SE SAISIT UN CHAMP D'UNE CHARGE DECLAREE, entiere (`fiches::CaseDeLaFiche`) : `case!(ChargeArretProlonger, fin)`
+/// a sa cle, son libelle, sa forme, ses choix quand son type est une liste fermee, et si la route l'exige, tires de la
+/// declaration de la charge ; ce qu'elle montre et ce qu'elle offre d'autre s'y ajoute (`valant`, `offrant`, `aidant`).
+macro_rules! case {
+    ($t:ty, $f:ident) => {{
+        const CHAMP: $crate::declaration::ChampDuType = <$t>::CHARGE.champ(stringify!($f));
+        $crate::fiches::CaseDeLaFiche::du_champ(CHAMP)
+    }};
+}
+
+pub(crate) use case;

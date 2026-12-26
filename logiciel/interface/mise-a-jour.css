@@ -21,7 +21,7 @@ html, body, main { overscroll-behavior: none; }
   color: var(--discret, #74716B);
 }
 
-/* CE QUI S'OUVRE AU PIED DE L'ACCUEIL (`au_pied`), au milieu, entre l'indicateur et l'auteur, qui prennent autant de place
+/* CE QUI S'OUVRE AU PIED DE L'ACCUEIL (`sur_le_logiciel`), au milieu, entre l'indicateur et l'auteur, qui prennent autant de place
    l'un que l'autre. */
 .liens-du-pied { order: 1; flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 22px; padding: 2px 8px; }
 .liens-du-pied button { border: 0; background: none; padding: 0; margin: 0; font: inherit; color: inherit; text-decoration: none; cursor: pointer; }

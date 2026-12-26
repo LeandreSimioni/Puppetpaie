@@ -5,13 +5,12 @@
 
 use super::{alsace_moselle, nom_du_salarie, ChampsEntreprise, Jour, Mutuelle, SalarieDuContrat};
 use socle::date::Anciennete;
-use socle::echec::R;
+use socle::echec::{Classe, Lieu, R};
 use crate::assiette::Assiette;
-use crate::fiche::{ExtensionT2, Idcc, Lue};
+use crate::fiche::{CaseARemplir, CasePieceEntreprise, CasePieceSalarie, ExtensionT2, Idcc, Lue};
 use crate::forme_bareme::Composant79;
 use crate::natures::AuMois;
 use crate::source::Fondement;
-use socle::echec::Lieu;
 use socle::grandeurs::{Montant, Taux};
 use socle::texte::pourcent;
 use std::collections::BTreeMap;
@@ -264,18 +263,19 @@ en vigueur au {} dans le catalogue de branche.",
         ));
     };
     let part: Taux = *choix;
-    if part < minimum || part > Taux::CENT_POUR_CENT {
-        return Err(socle::refus!(
-            "Fiche Employeur, « Santé des permanents », part employeur {} % : \
-la convention {} met au moins {} % de la cotisation santé à la \
-charge de l'employeur (XII.2.1.11), et pas plus de 100.",
+    if part > Taux::CENT_POUR_CENT {
+        return Err(socle::refus!("Fiche Employeur, « Santé des permanents », part employeur {} % : pas plus de 100.", socle::texte::virgule(part)));
+    }
+    let sous_un_minimum = (part < minimum).then(|| {
+        format!(
+            "Fiche Employeur, « Santé des permanents » : l'employeur paie {} % de la complémentaire santé, et la convention {} lui en demande au moins {} % (art. XII.2.1.11).",
             socle::texte::virgule(part),
             idcc,
-            socle::grandeurs::ecrit::texte::dit(minimum)
-        ));
-    }
+            socle::texte::virgule(minimum)
+        )
+    });
     let base = sante.base.clone();
-    Ok(Some(Mutuelle::Pose { base, total, pat: part.en_coefficient(), source: sante.source.clone() }))
+    Ok(Some(Mutuelle::Pose { base, total, pat: part.en_coefficient(), source: sante.source.clone(), sous_un_minimum }))
 }
 
 /// `super::minimum_sante`.
@@ -422,7 +422,7 @@ fn ouverture(reg: &Regime, sal: &SalarieDuContrat, au_mois: &AuMois, cadre: bool
     }
     let branche = sal.permanent.ouvrir(au_mois).prevoyance_branche_depuis.dite();
     if let (Some(depuis), Some(mois)) = (branche, mois_entre(branche, fin)) {
-        return Ok((mois >= seuil, format!("{} mois dans la branche depuis le {} (seuil {})", mois.mois_dits(), depuis.iso(), seuil.mois_dits())));
+        return Ok((mois >= seuil, format!("{} mois dans la branche depuis le {} (seuil {})", mois.mois_dits(), depuis.jj_mm_aaaa(), seuil.mois_dits())));
     }
     let mois_maison = mois_entre(sal.date_anciennete.dite(), fin);
     if let Some(m) = mois_maison {
@@ -430,19 +430,17 @@ fn ouverture(reg: &Regime, sal: &SalarieDuContrat, au_mois: &AuMois, cadre: bool
             return Ok((true, format!("{} mois d'ancienneté dans l'entreprise, donc au moins autant dans la branche (seuil {})", m.mois_dits(), seuil.mois_dits())));
         }
     }
-    Err(socle::refus!(
-        concat!("{} : depuis quand travaille-t-il dans le spectacle vivant ? Sa prévoyance commence après {} mois \
-dans la branche, chez nous ou dans une autre compagnie, et {}. À dire sur sa fiche, \
-", crate::page!(Salaries), ", « Dans la branche depuis » : le jour où il y est entré ; s'il n'y travaillait pas \
-avant, son jour d'embauche chez nous. Le supposer venu de la branche le ferait cotiser pour rien, le supposer \
-nouveau le laisserait sans couverture pendant un an."),
-        nom_du_salarie(sal),
+    let nom = nom_du_salarie(sal);
+    Err(CaseARemplir::du_salarie(&sal.id, &nom, CasePieceSalarie::PrevoyanceBrancheDepuis).refus(Classe::Manque, format!(
+        "{} : sa prévoyance commence après {} mois dans le spectacle vivant, ici ou dans une autre compagnie, et {}. Dire « Dans la \
+branche depuis » sur sa fiche : s'il n'y travaillait pas avant, son jour d'embauche chez nous.",
+        nom,
         seuil.mois_dits(),
         match mois_maison {
             Some(m) => format!("il n'en a que {} ici", m.mois_dits()),
             None => "la fiche ne dit pas son ancienneté ici".to_string(),
         }
-    ))
+    )))
 }
 
 /// Le minimum de tranche 1 d'un salarie : son taux, d'ou il vient en mots, et le texte qui le fixe.
@@ -502,7 +500,8 @@ pub enum Cotisation {
     /// texte qui dit quand elle s'ouvre.
     PasDue { source: Option<Fondement> },
     /// La tranche 1, et la tranche 2 quand le regime ou son extension la porte.
-    Due { t1: Part, t2: Option<(Part, Composant79)> },
+    /// `sous_un_minimum` : ce que le contrat de la compagnie a sous la convention ou la loi.
+    Due { t1: Part, t2: Option<(Part, Composant79)>, sous_un_minimum: Vec<String> },
 }
 
 /// `part_patronale` : la part du taux a la charge de l'employeur, en pourcent du taux.
@@ -532,21 +531,12 @@ pub fn cotisation(sal: &SalarieDuContrat, au_mois: &AuMois, cadre: bool, fin: Op
         return Ok(Cotisation::SansRegime);
     }
     if reg.contrat_requis == Some(true) && !contrat {
-        return Err(socle::echec::refus_avec(
-            "La prévoyance des permanents de cette convention suit le contrat de la compagnie : poser ses taux dans la fiche Employeur, « Prévoyance des permanents ».",
-            Lieu {
-                detail: Some(format!(
-                    "Prévoyance des permanents, convention {} : {} fixe les garanties \
-et leur répartition, pas le taux -- c'est celui du contrat que \
-l'entreprise a souscrit.\n  \
-À poser : fiche Employeur, « Prévoyance des permanents », \
-régime « contrat », avec ses taux (t1_non_cadre, t1_cadre), \
-lus sur le contrat ou l'appel de cotisations. Rien n'est calculé.",
-                    idcc, reg.texte
-                )),
-                ..Lieu::default()
-            },
-        ));
+        return Err(CaseARemplir::de_l_entreprise(CasePieceEntreprise::PrevoyancePermanents).refus(Classe::Manque, format!(
+            "La convention {} ne fixe pas le taux de la prévoyance des permanents : c'est celui du contrat que la compagnie a souscrit. \
+Dans la fiche Employeur, « Prévoyance des permanents », choisir le régime « Un contrat d'entreprise » et dire ses taux, lus sur \
+le contrat ou l'appel de cotisations.",
+            idcc
+        )));
     }
     let (due, _) = ouverture(&reg, sal, au_mois, cadre, fin)?;
     if !due {
@@ -563,6 +553,7 @@ lus sur le contrat ou l'appel de cotisations. Rien n'est calculé.",
             None => catalogue()?.obligation_cadre.part_patronale,
         };
     }
+    let mut sous_un_minimum = Vec::new();
     let (taux, source) = if contrat {
         let pour = if cadre { "cadres" } else { "non-cadres" };
         let Some(t1_contrat) = ent_taux.and_then(|t| if cadre { t.t1_cadre.dite() } else { t.t1_non_cadre.dite() }) else {
@@ -577,12 +568,8 @@ minimum de la branche.",
         };
         let propose = socle::grandeurs::courte(*t1_contrat);
         if let Some(Minimum { taux: mini, origine, .. }) = minimum.as_ref().filter(|m| propose < m.taux) {
-            return Err(socle::refus!(
-                "Fiche Employeur, « Prévoyance des permanents », taux {} : \
-{} : c'est sous le minimum de la branche ({}, {}).\n  \
-Une entreprise peut souscrire mieux que la convention, \
-jamais moins : le minimum conventionnel s'impose à elle. \
-Corriger le contrat, ou revenir au régime conventionnel.",
+            sous_un_minimum.push(format!(
+                "Fiche Employeur, « Prévoyance des permanents », taux {} : {}, sous le minimum de la branche, {} ({}).",
                 pour,
                 pourcent(propose),
                 pourcent(*mini),
@@ -597,21 +584,23 @@ Corriger le contrat, ou revenir au régime conventionnel.",
         match minimum {
             Some(m) => (m.taux, m.source),
             None => {
-                return Err(socle::refus!(
+                return Err(CaseARemplir::de_l_entreprise(CasePieceEntreprise::PrevoyancePermanents).refus(Classe::Manque, format!(
                     "Prévoyance des permanents, convention {} : {} ne fixe pas de taux de tranche 1 ; celui du contrat de \
-la compagnie se pose dans la fiche Employeur, « Prévoyance des permanents ».",
+la compagnie se dit dans la fiche Employeur, « Prévoyance des permanents ».",
                     idcc, reg.texte
-                ))
+                )))
             }
         }
     };
 
-    if cadre && part_pat < catalogue()?.obligation_cadre.part_patronale {
-        return Err(socle::echec::refus(
-            "Fiche Employeur, « Prévoyance des permanents » : la part \
-patronale d'un cadre ne peut pas descendre sous 100 % -- les \
-1,50 % de la tranche A sont dus << à titre exclusif >> par \
-l'employeur (ANI du 17/11/2017, art. 1er).",
+    // L'employeur verse au moins 1,50 % de la tranche 1 pour un cadre (`obligation_cadre`, sa source).
+    let de_l_employeur = (taux * part_pat.en_coefficient()).au_pair(4);
+    let exigee = catalogue()?.obligation_cadre.taux_t1;
+    if cadre && de_l_employeur < exigee {
+        sous_un_minimum.push(format!(
+            "Fiche Employeur, « Prévoyance des permanents » : pour un cadre, l'employeur paie {} de la tranche 1, et il en doit au moins {} (accord du 17/11/2017 sur la prévoyance des cadres ; BOSS, protection sociale complémentaire).",
+            pourcent(de_l_employeur),
+            pourcent(exigee)
         ));
     }
 
@@ -649,7 +638,7 @@ convention {}.",
         };
         t2 = Some((repartir(propre, part, opt.base.clone(), false, opt.source.clone()), opt.composant_79.clone()));
     }
-    Ok(Cotisation::Due { t1, t2 })
+    Ok(Cotisation::Due { t1, t2, sous_un_minimum })
 }
 
 /// L'affiliation d'un permanent a la prevoyance de sa convention au `fin` (bloc S21.G00.70), selon la meme regle que

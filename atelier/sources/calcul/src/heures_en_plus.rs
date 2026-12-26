@@ -115,7 +115,7 @@ pub(crate) fn apres_les_cotisations(e: &Entrees, h: &HeuresEnPlus, lignes: &[Lig
     let assiette_csg = match apprenti {
         Some(e) if e.csg_due(brut) => bar.assiette_csg(e.au_dela(remuneration, brut), e.au_dela(brut, brut), abattue_csg),
         Some(_) => Montant::ZERO,
-        None => bar.assiette_csg(remuneration, brut, abattue_csg),
+        None => bar.assiette_csg(remuneration, e.brut_qui_s_abat(), abattue_csg),
     };
     let csg_deductible = assiette_csg.fois_taux(taux_csg).au_centime();
     let autres = sal(&|l| !(l.est(&CSG_DED) || l.est(&CSG_CRDS_ND) || l.est(&MUTUELLE)));

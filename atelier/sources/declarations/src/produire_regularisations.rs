@@ -59,9 +59,9 @@ impl CorrectionsDeLaDsn {
         match lu {
             Err(e) if e.classe == Some(Classe::PaiePartieIllisible) => {
                 self.de_cote.push(format!(
-                    "{} : cette DSN ne porte pas sa correction de {}, et part sans elle. La paie déjà déclarée ne se lit plus. Écrire à l'éditeur, « Un problème, une idée ? ».",
+                    "{} : cette DSN ne porte pas sa correction {}, et part sans elle. La paie déjà déclarée ne se lit plus. Écrire à l'éditeur, « Un problème, une idée ? ».",
                     engagement::etats::qui_de(ctx, o),
-                    mois.libelle(socle::mois::Graphie::Accentuee)
+                    socle::texte::de(&mois.libelle(socle::mois::Graphie::Accentuee))
                 ));
                 Ok(None)
             }
@@ -111,7 +111,7 @@ pub fn regularisations_pour(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
             let version = c.valide.version().ok_or_else(|| {
                 erreur(
                     Classe::MoisNonRegularisable,
-                    format!("Correction de {} pour {} : la validation de l'engagement ne porte pas son numéro de version, ce qu'elle déclare ne se dit pas. La revalider.", mois, documents::tableaux_export::qui_souple(&apres.salarie)),
+                    format!("Correction de {} pour {} : la validation de l'engagement ne porte pas son numéro de version, ce qu'elle déclare ne se dit pas. La revalider.", mois, ctx.nomme(&apres.salarie.id)),
                 )
             })?;
             let decidee_le = Some(c.valide.le().jour_de_paris());
@@ -126,7 +126,7 @@ pub fn regularisations_pour(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
                     format!(
                         "Correction de {} pour {} (contrat {}) : {}. Une régularisation annule ce qui a été DECLARE : elle le lit dans la version de l'engagement sur laquelle la DSN est partie, elle ne le recalcule pas. La DSN de {} ne se produit pas tant que ce n'est pas réglé.",
                         mois,
-                        documents::tableaux_export::qui_souple(&apres.salarie),
+                        ctx.nomme(&apres.salarie.id),
                         engagement::numeros::numero_dit(numero.as_ref(), "", "", "sans numéro"),
                         quoi,
                         mois_courant
@@ -170,7 +170,7 @@ fn versements_a_corriger(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, moi
                 let version = c.valide.version().ok_or_else(|| {
                     erreur(
                         Classe::MoisNonRegularisable,
-                        format!("Correction de {} pour {} : le contrat ne porte pas son numéro de version. Le revalider.", mois, documents::tableaux_export::qui_souple(&c.present.salarie)),
+                        format!("Correction de {} pour {} : le contrat ne porte pas son numéro de version. Le revalider.", mois, ctx.nomme(&c.present.salarie.id)),
                     )
                 })?;
                 let decidee_le = Some(c.le.jour_de_paris());
@@ -255,7 +255,7 @@ pub fn versions_portees(ctx: &Contexte, regs: &[Reg], nic: &droit::fiche::Nic) -
             continue;
         }
         let numero = r.apres.engagement.numero.clone().ok_or_else(|| {
-            erreur(Classe::MoisNonRegularisable, format!("{} : la correction de {} n'a pas de numéro de contrat (S21.G00.40.009).", r.mois, documents::tableaux_export::qui_souple(&r.apres.salarie)))
+            erreur(Classe::MoisNonRegularisable, format!("{} : la correction de {} n'a pas de numéro de contrat (S21.G00.40.009).", r.mois, ctx.nomme(&r.apres.salarie.id)))
         })?;
         let v = VersionPortee { salarie: r.apres.salarie.id.clone(), numero, version: r.version, mois: r.mois };
         if !out.contains(&v) {
@@ -299,7 +299,7 @@ fn ajout(mois: Mois, version: VersionDeLEngagement, decidee_le: Option<Jour>, ap
 }
 
 /// `resume_regularisations` : une ligne lisible par correction embarquee.
-pub fn resume_regularisations(regs: &[Reg]) -> R<Vec<String>> {
+pub fn resume_regularisations(ctx: &Contexte, regs: &[Reg]) -> R<Vec<String>> {
     let mut out = Vec::new();
     for r in regs {
         let s = &r.apres.salarie;
@@ -308,7 +308,7 @@ pub fn resume_regularisations(regs: &[Reg]) -> R<Vec<String>> {
         let numero = r.apres.engagement.numero.as_ref().ok_or_else(|| socle::fichiers::absent("numero"))?;
         out.push(format!(
             "{}, contrat {} ({}) : brut {} → {}, net {} → {}",
-            documents::tableaux_export::qui_souple(s),
+            ctx.nomme(&s.id),
             numero,
             r.mois.libelle(socle::mois::Graphie::Accentuee),
             euros(r.declare.brut),

@@ -830,8 +830,8 @@ impl AvertissementSitue {
     }
 }
 
-/// UN TABLEAU, tel que la route le rend : son fichier ne s'ecrit que par son nom.
-#[derive(Clone, Debug, Serialize)]
+/// UN TABLEAU : l'etat demande, ses colonnes et ses lignes, et le fichier ecrit.
+#[derive(Clone, Debug)]
 pub struct Tableau {
     pub etat: EtatDExport,
     pub titre: String,
@@ -841,30 +841,24 @@ pub struct Tableau {
     pub total: Option<Ligne>,
     /// Ce que le tableau dit : la route le dit une fois, dans le rang du titre de son ecran (`routes::archives::exporter`) ;
     /// le fichier l'ecrit sous lui (`a_dire`).
-    #[serde(skip)]
     pub avertissements: Vec<String>,
     /// Les avertissements qu'une case regle (`AvertissementSitue`), hors d'`avertissements` : la route les rend une fois,
     /// chacun avec sa case (`routes::archives::exporter`) ; le fichier les ecrit apres les autres (`a_dire`).
-    #[serde(skip)]
     pub a_completer: Vec<AvertissementSitue>,
     pub sources: Vec<String>,
     pub mois: Vec<Mois>,
     pub format: FormatDExport,
-    #[serde(serialize_with = "nom_du_fichier")]
     pub fichier: Option<PathBuf>,
     /// Le fichier de virements pour la banque que l'etat des virements ecrit a cote de son PDF
     /// (`virement_sepa::RemiseDeVirements`) ; aucun pour un autre etat, ni quand un compte manque.
-    #[serde(serialize_with = "nom_du_fichier", skip_serializing_if = "Option::is_none")]
     pub fichier_pour_la_banque: Option<PathBuf>,
     /// Ce que l'etat dit sous son titre, apres sa periode (l'etat des virements : le compte debite) ; le PDF l'ecrit dans
     /// son sous-titre, la route dans le rang de son titre.
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub sous_titre: Option<String>,
     pub sous_totaux: bool,
     pub avec_total: bool,
     pub donnees_personnelles: bool,
     /// Le sens de sa page au PDF, que l'etat choisit en se fabriquant (`OrientationDeLaPage`).
-    #[serde(skip)]
     pub orientation: OrientationDeLaPage,
 }
 
@@ -1720,15 +1714,19 @@ pub fn jj(iso: &str) -> String {
     }
 }
 
-/// « NOM Prenom ».
+/// LE SALARIE TEL QU'UN ETAT L'IMPRIME, comme l'ecran le nomme (`ChampsSalarie::nomme` : « CHAMPMESLÉ Hortense »).
 pub fn qui(fiche: &droit::fiche::FicheSalarie) -> R<String> {
     fiche.nom.exigee(fiche, droit::fiche::CaseSalarie::Nom)?;
     Ok(qui_souple(fiche))
 }
 
-/// Le « qui » d'une fiche qui n'a peut-etre pas de nom : le nom et le prenom (`prenom_affichage`, sinon `prenom`) qu'elle
-/// dit.
+/// Le « qui » d'une fiche qui n'a peut-etre pas de nom : vide si elle n'en dit aucun.
 pub fn qui_souple(fiche: &droit::fiche::ChampsSalarie) -> String {
-    [fiche.nom.portee(), fiche.prenom_affichage.portee().or(fiche.prenom.portee())].into_iter().flatten().collect::<Vec<_>>().join(" ")
+    fiche.nomme().into_iter().collect()
+}
+
+/// CE QUI RANGE DES NOMS DANS L'ORDRE ALPHABETIQUE : le nom sans ses accents (« ÉTIENNE » entre « DURAND » et « FERRAND »).
+pub fn au_rang(nom: &str) -> String {
+    socle::texte::ascii_nfkd(nom)
 }
 

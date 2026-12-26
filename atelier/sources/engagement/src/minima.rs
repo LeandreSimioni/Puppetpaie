@@ -498,7 +498,7 @@ impl<'a> Cx<'a> {
             (*s, format!("programme de {}", g))
         } else {
             let (g, s) = plus_bas(presents, |x| x.1).unwrap();
-            (s, format!("genre {}, le plus bas des genres de cette fonction -- la fiche du spectacle ne dit pas le sien (`genre_audiovisuel`)", g))
+            (s, format!("genre {}, le plus bas des genres de cette fonction, la fiche du spectacle ne dit pas le sien (`genre_audiovisuel`)", g))
         };
         let jours = jours_du_contrat(&self.paie.engagement);
         // IV.2.1 : la journee de 7 h d'un contrat de 4 jours ou moins vaut la semaine / 4,5 (31,5 h) ; un mois, la

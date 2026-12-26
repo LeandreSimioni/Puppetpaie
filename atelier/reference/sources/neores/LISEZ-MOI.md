@@ -56,8 +56,8 @@ libellé de chaque contrôle, `RO.B004.R002`).
   `SUBSTITUABLE_NEORES`, `TYPES_PARAMETRE_NEORES`.
 - `paie/src/releve_retours.rs`, `lire_crm118` : les effectifs du 118 sont les paramètres `RO.B008` de ce même lecteur
   (un seul mécanisme) ; `reconstruire_effectifs` en écrit `config/effectifs.json`.
-- `paie/src/historique_mois.rs`, `lire_neores` : le compte rendu dit en phrases pour l'Historique (route
-  `historique-mois`) ; une cible d'action à corriger se range parmi les anomalies, un paramètre se dit en phrase.
+- `routes/src/partis_et_revenus.rs`, `neores_lu` : le compte rendu dit en phrases pour l'Historique (route
+  `historique-ecran`) ; une cible d'action à corriger se range parmi les anomalies, un paramètre se dit en phrase.
 - Tests : `paie/tests/routes/historique_mois.rs`,
   `les_comptes_rendus_neores_et_des_organismes_complementaires_se_traduisent` (un 118 et un 119 fabriqués en fictif).
 

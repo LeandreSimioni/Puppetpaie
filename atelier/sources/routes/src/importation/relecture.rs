@@ -1,7 +1,7 @@
 //! APRES UNE MISE A JOUR, LE DOSSIER D'IMPORT SE RELIT (Léandre, 20/12/2026 : « il faut dire aussi qu'elles vont être
 //! reprises automatiquement […] tant qu'elles sont dans le dossier import », « avec un clic »). A la premiere ouverture
 //! d'une version neuve (`gestes::ouverture`, quand le livre se rouvre), l'apercu de l'import relit `import/` sans rien
-//! ecrire ; ce qui s'y reprendrait desormais se dit en une phrase, et « Importer » le reprend, avec son apercu.
+//! ecrire ; ce qui s'y reprendrait desormais se dit en une phrase, et « Relire » ouvre l'apercu, d'ou « Importer » le reprend.
 
 use droit::contexte::Contexte;
 use import::reponse::Sort;
@@ -33,7 +33,7 @@ pub(crate) fn a_reprendre(ctx: &Contexte) -> R<Option<usize>> {
 /// La phrase de l'ouverture qui le dit.
 pub(crate) fn phrase(n: usize) -> String {
     match n {
-        1 => "Depuis la mise à jour, un document du dossier d'import se lit : « Importer », dans l'import, le reprend.".to_string(),
-        n => format!("Depuis la mise à jour, {} documents du dossier d'import se lisent : « Importer », dans l'import, les reprend.", n),
+        1 => "Depuis la mise à jour, un document du dossier d'import se lit : « Relire », dans l'import, le propose.".to_string(),
+        n => format!("Depuis la mise à jour, {} documents du dossier d'import se lisent : « Relire », dans l'import, les propose.", n),
     }
 }

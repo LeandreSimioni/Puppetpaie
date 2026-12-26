@@ -19,8 +19,8 @@
    seul : un garde-fou posé dans un front se contourne par l'autre.
 */
 
-/** Le geste d'un groupe ou d'un carré : la boîte de la route que le moteur nomme (`route`, avec sa `charge` ; `puis` :
- *  l'acte qui suit). Un dossier à ouvrir porte son `chemin`.
+/** Le geste d'un groupe ou d'un carré : la boîte de la route que le moteur nomme (`route`, avec sa `charge`).
+ *  Un dossier à ouvrir porte son `chemin`.
  *  `sur` : le rappel dont vient le geste (la fin de contrat à compléter : sa `fin`). */
 function ouvrirGeste(action, mois, sur) {
   if (!action) return;
@@ -30,12 +30,11 @@ function ouvrirGeste(action, mois, sur) {
   // relire le mois, comme tout geste (`appelerMoteur`).
   if (CATALOGUE[action.route].affichage === "boite") return ouvrirLEcranEnBoite(action);
   const m = action.charge.mois || mois;
-  // CE QUE L'ACTION FAIT, la route qui la rend le dit (`fait`) : la page suit ce mot.
-  switch (action.fait) {
-    // La carte du contrat, sur la case où le geste mène (`case`) ; elle s'écrit par `puis`.
+  // CE QUE L'ACTION FAIT, la route qui la rend le dit (`page_fait`) : la page suit ce mot.
+  switch (action.page_fait) {
+    // La carte du contrat, sur la case où le geste mène (`case`).
     case "aller_a_la_case": return allerALaCase(action.case);
     case "aller_au_mois": return null;   // le mois, déjà ouvert
-    case "bilan_du_mois": return ouvrirMoisHistorique(action.charge);
     case "cloture": return boiteCloture(action);
     // SA ROUTE, appelée : sa phrase dite, le fichier qu'elle a écrit proposé (`fichier_ecrit`), le document qu'elle fait
     // regarder ouvert (`a_regarder`) ; une route qui écrit fait se relire le mois (`appelerMoteur`).
@@ -44,11 +43,13 @@ function ouvrirGeste(action, mois, sur) {
   }
 }
 
-/** CE QU'UN GESTE FAIT, DIT : le fichier qu'il a écrit proposé, le document qu'il fait regarder ouvert, sa phrase. */
+/** CE QU'UN GESTE FAIT, DIT : le fichier qu'il a écrit proposé dans sa boîte, qui le dit, le document qu'il fait regarder ouvert, celui qu'il
+ *  imprime imprimé, sa phrase. */
 function direCeQuiEstFait(r) {
-  if (r.fichier_ecrit) proposerLeFichier(r.fichier_ecrit);
+  if (r.fichier_ecrit) return proposerLeFichier(r.fichier_ecrit);
   if (r.a_regarder) return ouvrirEtDire(r.a_regarder, r.phrase);
   if (r.phrase) dire(r.phrase, r.couleur);
+  if (r.a_imprimer) return imprimerLePdf(r.a_imprimer);
 }
 
 /** La classe d'une case : la couleur que le moteur donne au groupe (`couleur`) ; une attente se dessine en deux moitiés,
@@ -180,7 +181,7 @@ async function rafraichirActions() {
   if (mois && toutEstEcrit()) lireLeMois(mois).then((lu) => calculerApercu(lectureDeLaPiece(lu, "apercu"))).catch((e) => dire(e, "erreur"));
 }
 
-/** L'ÉCOUTE DES RETOURS, JUSTE APRÈS UN DÉPÔT RÉEL, sans attendre la veille : tant que la route le dit (`apres` :
+/** L'ÉCOUTE DES RETOURS, JUSTE APRÈS UN DÉPÔT RÉEL, sans attendre la veille : tant que la route le dit (`page_ensuite` :
  *  attendre, relue dans `relire_ms`) ; l'écran se repeint dès que le dépôt est tranché. */
 async function suivreDepot(quoi, flux, mois) {
   if (!flux) return;
@@ -198,7 +199,7 @@ async function suivreDepot(quoi, flux, mois) {
       return;
     }
     if (phrases.length) dire(phrases.join(" "), "bleu");
-    if (r.apres !== "attendre") return;
+    if (r.page_ensuite !== "attendre") return;
     await new Promise((ok) => setTimeout(ok, r.relire_ms));
   }
 }
@@ -217,11 +218,11 @@ function dessinerOuEnEst(e, mois) {
   const envois = e.envois || [];
   if (!o.dernier && !o.prochaine && !envois.length) { cible.innerHTML = ""; return; }
   cible.innerHTML = `
-    <div class="carte" style="margin-top:20px">
+    <div class="carte">
       <h2>${echapper(o.titre)}</h2>
       ${encart(o.dernier)}
       ${envois.map((x, i) => `<div class="encart ${ENCART_DE_COULEUR[x.couleur]}">${enPhrase(x.phrase)}${x.refaire
-        ? ` <button class="lien" data-refaire-mois="${i}">${echapper(x.refaire.libelle)}</button>` : ""}${
+        ? ` ${unBouton(x.refaire, `data-refaire-mois="${i}"`)}` : ""}${
         x.avertissements.map((a) => `<div>${enPhrase(a)}</div>`).join("")}</div>`).join("")}
       ${o.prochaine ? `<p><b>${echapper(o.prochaine)}</b></p>` : ""}
     </div>`;

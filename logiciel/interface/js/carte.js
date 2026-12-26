@@ -1,46 +1,15 @@
 /* LA CARTE D'UN ENGAGEMENT, dessinée par le dessinateur seul (`js/avance.js`), depuis ce que les routes rendent.
  *
- * Ce que la carte montre et fait saisir : les cases de sa nature (`cartes_des_natures` de la route saisie), chacune sa forme et
- * son libellé, la valeur que la carte écrit (la saisie du mois, route `saisie` ; puis le brouillon que rend chaque
- * écriture, route `enregistrer-saisie`). Les cases ouvertes et leur place, la route les dit pour chaque carte (`carte`
- * de sa paie dans l'aperçu : `cases`, chacune `base`, `avance`, `imprevu` ou `rendue`) ; avant tout aperçu, celles de
- * toute carte de sa nature (`ouverte` : « toujours »). Ce qu'offrent les cases qui se choisissent : `choix` de l'état, de
- * sa nature, de l'écran du mois (`nouvelle_carte` de la route saisie, relu quand on ouvre la case) et de sa paie, sous la
- * clé de leur case ; ce que le moteur prend pour une case vide :
- * `prerempli`. Sous les lignes et « Avancé », ce que l'aperçu dit du contrat ; puis sa paie, dont les montants qui se
- * visent ouvrent la boîte du montant visé (route `ajuster`), son état (`etat-par-engagement`) et ses gestes.
+ * Ce que la carte montre et fait saisir : les cases que la route rend avec elle (`cases`), chacune entière, comme une case
+ * de fiche : son libellé, sa forme, sa place (`base`, `avance`, ou `imprevu`, la fin du contrat), son aide, ce qu'elle
+ * offre et ce que le moteur prend pour elle vide (`prerempli`). Avant sa paie, celles de la route qui l'a ouverte ou écrite
+ * (`ouvertes`) ; avec elle, celles de l'aperçu (`carte` de sa paie). Sous les lignes et « Avancé », ce que l'aperçu dit du contrat ; puis sa paie, dont les montants qui se
+ * visent ouvrent la boîte du montant visé (route `ajuster`), son état (`carte` de la route `apercu`) et ses gestes.
  *
  * Chaque case changée part seule à la route (`enregistrer-saisie`, `changements`) ; la carte se redessine de ce que la
  * route rend. Un engagement validé se montre en une ligne ; ouvert, ses changements partent à « Modifier l'engagement »
  * (`modifier-engagement`). La carte ne calcule, ne compte ni ne décide rien : la route le fait. */
 "use strict";
-
-/** La nature de clé `cle`, telle que la trousse des cartes la décrit (`natures`). */
-function natureDe(cle) {
-  return TROUSSE.natures.find((n) => n.cle === cle);
-}
-
-/** Les cases d'une carte de nature `cle`, telles que la route saisie les rend pour le mois (`cartes_des_natures`). */
-function carteDeLaNature(cle) {
-  return CARTES_DES_NATURES.find((n) => n.nature === cle);
-}
-
-/** Les cases de natures qu'une autre route rend (`cartes_des_natures` : celles d'un contrat à reprendre), avec celles
- *  du mois. */
-function connaitreLesNatures(cartes) {
-  cartes.filter((c) => !carteDeLaNature(c.nature)).forEach((c) => CARTES_DES_NATURES.push(c));
-}
-
-/** UNE CARTE QUI S'OUVRE SUR UNE NATURE QUE LE MOIS N'A PAS RENDUE (une carte validée qu'on ouvre, une carte neuve passée
- *  en CDI) : la route `cases-de-la-nature` rend les cases de sa nature, et elle se dessine. */
-async function lireLaNatureDeLaCarte(div) {
-  const mois = MOIS_AFFICHE;
-  let r;
-  try { r = await api(ROUTES_DES_CARTES.nature, { nature: div._carte.nature }); } catch (e) { dire(e, "erreur"); return; }
-  if (mois !== MOIS_AFFICHE) return;
-  connaitreLesNatures(r.cartes_des_natures);
-  if (carteDeLaNature(div._carte.nature)) dessinerCarte(div);
-}
 
 /** UNE CARTE QUI S'OUVRE AVEC DES LIGNES DONT LA PAGE N'A PAS LU LA RUBRIQUE (une carte validée : le mois ne rend que
  *  celles des cartes en saisie) : la route `formes-des-rubriques` les rend, et elle se dessine. */
@@ -58,29 +27,6 @@ function rendueDe(div) {
   return (div._paie && div._paie.carte) || null;
 }
 
-/** CE QUE LES CASES DE LA CARTE QUI SE CHOISISSENT OFFRENT, sous la clé de leur case, tel que les routes le rendent :
- *  `choix` de l'état (la transaction, le type d'un préavis), de sa nature (ses motifs de recours), de l'écran du mois
- *  (`nouvelle_carte` de la route saisie : les salariés, les spectacles, les métiers sous leur famille, les
- *  établissements ; la nature quand elle se choisit), et de sa paie (le motif de la fin, les modèles de contrat). Une
- *  liste longue (les métiers) n'y est que son nom et ce qui y est choisi : ses choix se lisent quand on l'ouvre. */
-function choixDeLaCarte(div) {
-  const n = natureDe(div._carte.nature);
-  const r = rendueDe(div);
-  return { ...TROUSSE.choix, ...(n ? n.choix : {}), ...NOUVELLE_CARTE.choix, ...(r ? r.choix : {}) };
-}
-
-/** UNE CASE QUI SE CHOISIT DANS CE QUE REND LA TROUSSE DES CARTES (`nouvelle_carte.choix`) relit cette route quand on
- *  l'ouvre, et montre la liste qu'elle rend : une fiche créée depuis s'y trouve. */
-async function relireLesChoix(div, x, cle) {
-  const mois = MOIS_AFFICHE;
-  let r;
-  try { r = await api(ROUTES_DES_CARTES.trousse, { mois }); } catch (e) { dire(e, "erreur"); return; }
-  if (mois !== MOIS_AFFICHE || !x.isConnected) return;
-  poserLaTrousse(r);
-  const rendue = rendueDe(div);
-  x.innerHTML = optionsDuChoix(div._carte[cle], NOUVELLE_CARTE.choix[cle], rendue ? rendue.prerempli[cle] : null);
-}
-
 /** La liste où chaque ligne de la carte choisit sa rubrique, telle que la route la nomme (`propose.liste`) : ses choix se
  *  lisent quand on l'ouvre (route `liste`). */
 function choixDesLignes(div) {
@@ -95,48 +41,25 @@ function proposeDe(div) {
 
 /* ------------------------------------------------ les cases, à leur place */
 
-/** Les cases d'une carte, telles que les routes les décrivent : celles qu'une carte neuve montre en plus
- *  (`nouvelle_carte.cases` : la nature, quand elle se choisit), celles de sa nature, puis celles que son motif de recours
- *  porte. */
-function casesDeLaCarte(div) {
-  const c = div._carte;
-  const n = carteDeLaNature(c.nature);
-  const m = n.motifs_recours.find((x) => x.code === c.motif_recours);
-  return [...NOUVELLE_CARTE.cases, ...n.cases, ...(m ? m.cases : [])];
-}
-
-/** CE QUE LA ROUTE DIT DES CASES DE LA CARTE (`cases`, et `ajouter_une_ligne`, le geste qui ajoute une ligne), la
- *  dernière réponse d'abord : ce que la route qui l'a ouverte ou écrite en dit (`ouvertes` de la route saisie, d'une
- *  copie, d'enregistrer-saisie), jusqu'à ce que l'aperçu rende sa paie (`poserLesPaies` l'oublie alors), puis sa carte
- *  rendue (`carte` de sa paie) ; rien pour une carte neuve jamais écrite. */
+/** CE QUE LA ROUTE DIT DES CASES DE LA CARTE (`cases`, `avance_dit`, `avance_ouvert`, `gestes_des_lignes`), la dernière
+ *  réponse d'abord : ce que la route qui l'a ouverte ou écrite en dit (`ouvertes`), jusqu'à ce que l'aperçu rende sa paie
+ *  (`poserLesPaies` l'oublie alors), puis sa carte rendue (`carte` de sa paie) ; rien pour une carte dont la première
+ *  écriture n'est pas revenue (un contrat en cours qu'on reprend). */
 function ceQueDitLaRoute(div) {
   return div._ouvertes || rendueDe(div) || null;
 }
 
-/** LA PLACE DE CHAQUE CASE, telle que la route la dit : pour une case de sa nature, celle que la route donne
- *  (`ceQueDitLaRoute` : une case qu'elle ne rend pas est fermée) ; sans elle, et pour une case qui n'est pas de sa
- *  nature (la nature, ce qu'un motif de recours porte), celle de sa description quand elle est de toute carte
- *  (`ouverte` : « toujours »). Les lignes, par leur forme, ont leur rangée. Une case `rendue` ne se dessine pas dans la
- *  grille : elle se lit au-dessus des montants, dans ce que l'aperçu dit du contrat (`peindreLeContrat`). */
+/** La case `cle` de la carte, telle que la route la rend ; rien quand elle n'est pas ouverte. */
+function caseRendue(div, cle) {
+  const dite = ceQueDitLaRoute(div);
+  return (dite && dite.cases.find((c) => c.cle === cle)) || null;
+}
+
+/** LES CASES DE LA CARTE, RANGÉES À LEUR PLACE, dans l'ordre de la route ; les lignes, par leur forme, ont leur rangée. */
 function placesDesCases(div) {
   const dite = ceQueDitLaRoute(div);
-  const dites = dite ? dite.cases : null;
-  const ouvertes = new Map((dites || []).map((x) => [x.cle, x.place]));
-  const deSaNature = new Set(carteDeLaNature(div._carte.nature).cases.map((d) => d.cle));
-  const places = { base: [], lignes: [], avance: [], imprevu: [], rendue: [] };
-  casesDeLaCarte(div).forEach((d) => {
-    const place = dites && deSaNature.has(d.cle) ? ouvertes.get(d.cle) : d.ouverte === "toujours" ? d.place : undefined;
-    if (!place) return;
-    if (d.forme === "lignes") places.lignes.push(d);
-    else places[place].push(d);
-  });
-  // Les cases de sa nature, dans chaque place, dans l'ordre que la route rend (`carte.cases`) : une case qu'elle fait
-  // passer à une autre place y vient où elle la met.
-  const rang = new Map((dites || []).map((x, i) => [x.cle, i]));
-  Object.values(places).forEach((l) => {
-    const rendues = l.filter((d) => rang.has(d.cle)).sort((a, b) => rang.get(a.cle) - rang.get(b.cle));
-    l.forEach((d, i) => { if (rang.has(d.cle)) l[i] = rendues.shift(); });
-  });
+  const places = { base: [], lignes: [], avance: [], imprevu: [] };
+  (dite ? dite.cases : []).forEach((c) => (c.forme === "lignes" ? places.lignes : places[c.place]).push(c));
   // Les cases d'une autre fiche que la route montre sur la carte (`d_une_fiche`), à la place qu'elle leur donne.
   const r = rendueDe(div);
   ((r && r.d_une_fiche) || []).forEach((x) => places[x.place].push({ cle: x.case.cle, deFiche: x }));
@@ -175,24 +98,14 @@ async function changerLaFiche(div, x, valeur) {
   relireLEtat();
 }
 
-/** LE GESTE QUI OUVRE « AVANCÉ », son libellé tel que la route le rend (`avance` de la carte rendue ; avant tout aperçu,
- *  celui de sa nature). */
+/** LE GESTE QUI OUVRE « AVANCÉ », son libellé tel que la route le rend (`avance_dit`). */
 function titreDeLAvance(div) {
-  const r = rendueDe(div);
-  return r ? r.avance : carteDeLaNature(div._carte.nature).avance;
+  return ceQueDitLaRoute(div).avance_dit;
 }
 
-/** Ce que la carte pré-remplit (`prerempli` de sa carte rendue ; avant tout aperçu, celui d'une carte neuve,
- *  `nouvelle_carte` de la route saisie). */
-function ceQuiPreremplit(div) {
-  const r = rendueDe(div);
-  return r ? r.prerempli : NOUVELLE_CARTE.prerempli;
-}
-
-/** Une case de la carte, dessinée comme toute case de route (`caseDeRoute`) de ce que la carte en sait : l'aide que la
- *  route etat en donne (`aides`, sous la clé de la case), sa valeur, ses choix, ce que le moteur prend pour elle quand
- *  elle est vide (`prerempli`) et ses parties ; ses lignes, en rangées (`lignesDePaie`). */
-function caseDeLaCarte(div, d, choix) {
+/** Une case de la carte, dessinée comme toute case de route (`caseDeRoute`), telle que la route la rend, avec la valeur
+ *  de la dernière écriture ; ses lignes, en rangées (`lignesDePaie`). */
+function caseDeLaCarte(div, d) {
   if (d.deFiche) return caseDeRoute(d.deFiche.case);
   const v = div._carte[d.cle];
   if (d.forme === "lignes") {
@@ -206,9 +119,7 @@ function caseDeLaCarte(div, d, choix) {
         ouvertes: bullesOuvertes(div), rendues: rendueDe(div) ? rendueDe(div).lignes : [],
         parJour: joursOuverts(div), ajout: gestes && gestes.ajouter, retirer: gestes ? gestes.retirer : [] })}</div>`;
   }
-  const r = rendueDe(div);
-  return caseDeRoute({ cle: d.cle, libelle: d.libelle, forme: d.forme, aide: TROUSSE.aides[d.cle], valeur: v, choix: choix[d.cle],
-    prerempli: r ? r.prerempli[d.cle] : null, parties: TROUSSE.parties[d.cle] });
+  return caseDeRoute({ ...d, valeur: v });
 }
 
 /* ------------------------------------------------ ce que la convention fixe au métier */
@@ -233,7 +144,8 @@ function carteVisee(div) {
 
 /** Le métier d'une carte : celui qu'elle écrit, sinon celui que sa case montre (`prerempli`). */
 function metierDeLaCarte(div) {
-  return div._carte.metier || ceQuiPreremplit(div).metier || null;
+  const c = caseRendue(div, "metier");
+  return div._carte.metier || (c && c.prerempli) || null;
 }
 
 /** Les rangs des lignes de la carte dont la bulle est ouverte. */
@@ -293,9 +205,9 @@ function lignesChoixDe(div) {
 }
 
 /** UNE CARTE NEUVE OU LUE : son élément, sa carte (`c`, ce qu'elle écrit), son identité (`id`, absente : jamais écrite),
- *  les cases qu'elle ouvre tant qu'elle n'a pas de paie, quand la route qui l'ouvre les dit (`ouvertes`), et ce que la
+ *  ses cases tant qu'elle n'a pas de paie (`ouvertes`), et ce que la
  *  route `saisie` dit d'elle (`dit` : fermée, à compléter, se revalide en partant), su avant qu'elle se dessine : une
- *  carte validée et fermée n'est que sa ligne, sans nature à lire. */
+ *  carte validée et fermée n'est que sa ligne. */
 function carteDEngagement(c, id, ouvertes, dit = {}) {
   const div = document.createElement("div");
   div.className = "engagement";
@@ -322,13 +234,13 @@ function refermerLaCarte(div) {
 
 /** UN ENGAGEMENT VALIDÉ QU'ON OUVRE SE LIT SEUL, avec son `engagement` : ses cases et sa paie entière
  *  (`ROUTES_DES_CARTES.paie` : `saisie`, sa carte ; `brouillon`, modifié entre-temps), sa ligne ouverte et ses gestes
- *  (`ROUTES_DES_CARTES.ligne`, qui refuse quand le mois ne la montre plus). Rend faux quand le mois affiché a changé, ou qu'il n'est plus dans le mois. */
+ *  (`carte`) ; elle se refuse quand le mois ne la montre plus. Rend faux quand le mois affiché a changé, ou qu'il n'est plus dans le mois. */
 async function lireLaCarteOuverte(div) {
   const mois = MOIS_AFFICHE;
   const engagement = JSON.parse(div.dataset.engagement);
-  let a, l;
+  let a;
   try {
-    [a, l] = await aSonTour(() => Promise.all([api(ROUTES_DES_CARTES.paie, { mois, engagement, details: [...joursOuverts(div)] }), api(ROUTES_DES_CARTES.ligne, { mois, engagement })]));
+    a = await aSonTour(() => api(ROUTES_DES_CARTES.paie, { mois, engagement, details: [...joursOuverts(div)] }));
   } catch (e) { dire(e, "erreur"); return false; }
   if (MOIS_AFFICHE !== mois) return false;
   const p = a.paies.find((x) => JSON.stringify(x.engagement) === div.dataset.engagement);
@@ -336,11 +248,12 @@ async function lireLaCarteOuverte(div) {
   if (!carte) return false;
   div._paie = p;
   div._carte = carte;
-  poserLaCarteRendue(div, l.carte);
+  poserLaCarteRendue(div, a.carte);
   return true;
 }
 
-/** UN « DÉTAIL » QU'ON OUVRE SE LIT : la carte, sa paie et ses « Détail » ouverts (`details`), puis elle se redessine. */
+/** UN « DÉTAIL » QU'ON OUVRE SE LIT : la carte, sa paie et ses « Détail » ouverts (`details`), son état et ses gestes, puis elle se
+ *  redessine. */
 async function lireLesDetails(div) {
   const mois = MOIS_AFFICHE;
   let a;
@@ -351,6 +264,7 @@ async function lireLesDetails(div) {
   const p = a.paies.find((x) => JSON.stringify(x.engagement) === div.dataset.engagement);
   if (!p) return;
   div._paie = p;
+  poserLaCarteRendue(div, a.carte);
   redessinerSousLeCurseur(div);
 }
 
@@ -371,8 +285,8 @@ function carteValidee(div) {
   return div._validee === true;
 }
 
-/** L'ÉTAT QUE LA CARTE MONTRE, tel que les routes le disent, jamais par ce qu'elles taisent. Validée (le liseré vert) :
- *  `carteValidee`. En saisie (le liseré bleu) : la carte rendue la dit non validée, ou c'est la carte neuve que la
+/** L'ÉTAT QUE LA CARTE MONTRE, tel que les routes le disent, jamais par ce qu'elles taisent. Validée (le cadre vert) :
+ *  `carteValidee`. En saisie (le cadre bleu) : la carte rendue la dit non validée, ou c'est la carte neuve que la
  *  route rend en brouillon (`nouvelle_carte.brouillon`, une copie, une reprise : `_enSaisie`). Ni l'un ni l'autre tant
  *  qu'aucune ne l'a dit. Un engagement validé qu'on modifie reste validé : son brouillon ne compte qu'écrit. */
 function poserLEtatDeLaCarte(div) {
@@ -384,29 +298,29 @@ function poserLEtatDeLaCarte(div) {
 }
 
 function dessinerLaCarte(div) {
-  poserLEtatDeLaCarte(div);
-  if (carteFermee(div)) { dessinerLaLigne(div); return; }
+  if (carteFermee(div)) { poserLEtatDeLaCarte(div); dessinerLaLigne(div); return; }
   if (!trousseDuMois()) { lireLaTrousse().then((lue) => lue && div.isConnected && dessinerCarte(div), (e) => dire(e, "erreur")); return; }
-  if (!carteDeLaNature(div._carte.nature)) { lireLaNatureDeLaCarte(div); return; }
   const sansForme = (div._carte.lignes || []).map((l) => l.rubrique).filter((c) => c && (!RUBRIQUES_DEMANDEES.has(c) || RUBRIQUES_EN_LECTURE.has(c)));
   if (sansForme.length) { lireLesRubriquesDeLaCarte(div, sansForme); return; }
-  const choix = choixDeLaCarte(div);
+  // Ce qui manquait est lu : la carte change de cadre en même temps que de contenu.
+  poserLEtatDeLaCarte(div);
   const places = placesDesCases(div);
   const r = rendueDe(div);
   const rupture = ruptureDuBloc(div);
-  const cases = (liste) => liste.map((d) => caseDeLaCarte(div, d, choix)).join("");
+  const cases = (liste) => liste.map((d) => caseDeLaCarte(div, d)).join("");
   // La fin du contrat (les cases « imprevu ») s'ouvre par la porte « Imprévu… », ou d'elle-même quand la route le dit
-  // (`fin_ouverte`) ; « Avancé » s'ouvre à la main, ou de lui-même quand la route le dit (`avance_ouverte`).
+  // (`fin_ouverte`) ; « Avancé » s'ouvre à la main, ou de lui-même quand la route le dit (`avance_ouvert`).
   const finOuverte = !!rupture && places.imprevu.length > 0 && (!!div._finOuverte || !!(r && r.fin_ouverte));
   const ditParLaRoute = ceQueDitLaRoute(div);
-  const avanceOuvert = div._avance != null ? div._avance : !!(ditParLaRoute && ditParLaRoute.avance_ouverte);
+  const avanceOuvert = div._avance != null ? div._avance : !!(ditParLaRoute && ditParLaRoute.avance_ouvert);
+  // Une rangée ajoutée et encore vide n'est écrite nulle part : elle reste quand la carte se redessine.
+  const vides = [...div.querySelectorAll(".case-rangees")].map((l) => [l.closest(".case").dataset.cle, rangeesVides(l)]);
   div.innerHTML = `
     ${r && r.faute ? `<div class="encart erreur">${echapper(r.faute)}</div>` : ""}
     <div class="e-cases">${cases(places.base)}</div>
     ${cases(places.lignes)}
-    ${finOuverte ? `<div class="branche e-fin">
+    ${finOuverte ? `<div class="e-fin">
       <h3>${echapper(rupture.porte)}</h3>
-      <p class="discret">${echapper(rupture.dit)}</p>
       <div class="e-cases">${cases(places.imprevu)}</div></div>` : ""}
     <div class="e-bas"><p class="e-montre discret"></p><div class="e-paie"></div></div>
     <div class="e-imprevus"></div>
@@ -415,14 +329,14 @@ function dessinerLaCarte(div) {
     <div class="etats"></div>`;
   poserLeTiret(div);
   brancherLesCases(div, { passes: (mois, salarie) => api(ROUTES_DES_CARTES.contrats_passes, { mois, salarie }) });
+  vides.forEach(([cle, n]) => {
+    const plus = div.querySelector(`.case[data-cle="${CSS.escape(cle)}"] [data-rangee-plus]`);
+    for (let i = 0; plus && i < n; i += 1) plus.onclick();
+  });
   brancherLesBulles(div, bullesOuvertes(div));
   // Une bulle qu'on ouvre lit ce que la convention fixe à sa rubrique.
   div.querySelectorAll(".bulle-i[data-bulle]").forEach((b) => b.addEventListener("click", () => bullesDeLaCarte(div)));
   brancherLesJoursDesLignes(div, joursOuverts(div), () => lireLesDetails(div));
-  div.querySelectorAll(".case[data-cle] > select[data-case]").forEach((x) => {
-    const cle = x.parentElement.dataset.cle;
-    if (Array.isArray(NOUVELLE_CARTE.choix[cle]) && !(r && cle in r.choix)) x.onfocus = () => relireLesChoix(div, x, cle);
-  });
   const avance = div.querySelector(".e-avance");
   if (avance) avance.ontoggle = () => {
     div._avance = avance.open;
@@ -488,7 +402,7 @@ async function caseChangee(div, x) {
 }
 
 /** LA CASE DE LA CARTE `div` QU'UN REFUS NOMME (`a_part.cle` : `changements[i].valeur`, ou `changements[i].valeur[k].cle`
- *  pour la case `cle` de la ligne `k` d'un bloc de lignes ; `avant` : le rang dans la charge du premier de
+ *  pour la case `cle` de la ligne `k` d'un bloc de lignes, ou de la rangée `k` d'une case ; `avant` : le rang dans la charge du premier de
  *  `changements`) : elle garde ce qu'on a tapé, se marque, et dit pourquoi (sous sa ligne, ou sous la case). La page ne
  *  vérifie rien : elle montre la case que le moteur a nommée. Rend faux quand le refus ne nomme aucune case de la carte. */
 function marquerLaCaseRefuseeDeLaCarte(div, changements, avant, e) {
@@ -496,7 +410,8 @@ function marquerLaCaseRefuseeDeLaCarte(div, changements, avant, e) {
   const m = a && a.cle && a.detail ? /^changements\[(\d+)\]\.valeur(?:\[(\d+)\]\.([a-z_]+))?/.exec(a.cle) : null;
   const ch = m ? changements[+m[1] - avant] : null;
   if (!ch || typeof ch.case !== "string") return false;
-  if (m[2] === undefined) {
+  const lignes = div.querySelector(`.case-lignes[data-cle="${CSS.escape(ch.case)}"]`);
+  if (!lignes) {
     const bloc = div.querySelector(`.case[data-cle="${CSS.escape(ch.case)}"]`);
     if (!bloc || !bloc.querySelector(":scope > [data-case]")) return false;
     fautesDesCases(div, [{ cle: ch.case, anomalie: { gravite: "erreur", message: a.detail } }]);
@@ -504,8 +419,7 @@ function marquerLaCaseRefuseeDeLaCarte(div, changements, avant, e) {
     if (x.focus) x.focus();
     return true;
   }
-  const lignes = div.querySelector(`.case-lignes[data-cle="${CSS.escape(ch.case)}"]`);
-  const rangee = lignes ? [...lignes.querySelectorAll(".ligne-paie[data-ligne]")][+m[2]] : null;
+  const rangee = [...lignes.querySelectorAll(".ligne-paie[data-ligne]")][+m[2]];
   const x = rangee ? [...rangee.querySelectorAll("[data-case][data-cle]")].find((c) => (c.dataset.cles || c.dataset.cle).split(" ")[0] === m[3]) : null;
   if (!x) return false;
   x.classList.add("faute");
@@ -714,13 +628,9 @@ function chevronsDe(ch) {
 /** LE TIRET « RÉDUIRE », celui de la fenêtre (son signe, son nom), en haut à droite de ce qui est ouvert : `faire` le
  *  réduit. */
 function tiret(faire) {
-  const deLaFenetre = document.getElementById("fenetre-reduire");
-  const b = document.createElement("button");
-  b.type = "button";
-  b.className = "reduire";
-  b.title = deLaFenetre.title;
-  b.setAttribute("aria-label", deLaFenetre.title);
-  b.textContent = deLaFenetre.textContent;
+  const t = document.createElement("template");
+  t.innerHTML = boutonSigne("reduire", document.getElementById("fenetre-reduire").title);
+  const b = t.content.firstChild;
   b.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); faire(); };
   return b;
 }
@@ -860,7 +770,9 @@ function poserLesPaies(a, seule = false) {
     // Ce que la carte propose, ce qui ouvre ses branches et ce qu'elle offre de choisir viennent de sa paie : la carte se
     // redessine quand ils changent, sinon seule sa paie se repeint (une case qu'on tape ne se redessine pas sous les
     // doigts).
-    const forme = (x) => JSON.stringify(x ? [x.propose, x.contrat, x.cases, x.aides_de_ligne, x.carte, x.brouillon, !x.a_completer] : null);
+    // La valeur de ses cases ne compte pas : celle que la carte montre est celle de son écriture (`_carte`).
+    const dessin = (c) => c && { ...c, cases: c.cases.map((k) => ({ ...k, valeur: null })) };
+    const forme = (x) => JSON.stringify(x ? [x.propose, x.contrat, x.cases, x.aides_de_ligne, dessin(x.carte), x.brouillon, !x.a_completer] : null);
     try {
       const change = (oubliees || forme(avant) !== forme(div._paie)) && !CALENDRIER_OUVERT;
       const pret = change && !attendreLesEcritures(div);
@@ -999,76 +911,81 @@ async function viserLeMontant(div) {
  *  validation, ses trois carrés, son net payé. Un clic l'ouvre, toutes ses cases modifiables : rien ne s'écrit avant
  *  « Modifier l'engagement ». */
 function dessinerLaLigne(div) {
-  // Sa ligne pas encore lue, la carte attend : `peindreEtats` la dessine quand elle arrive ; refusée, la carte dit le
-  // refus (`peindreLesEtats`).
+  // Sa ligne pas encore lue, la carte attend : `peindreEtats` la dessine quand elle arrive ; refusée, la carte dit qui
+  // elle est (`qui`) et le refus (`peindreLesEtats`).
   // Validée, elle s'ouvre encore d'un clic : sa carte se lit seule (`ouvrirEnModification`).
   if (!div._resume) {
-    div.innerHTML = '<div class="e-imprevus"></div><div class="etats"></div>';
+    div.innerHTML = `${div._qui ? `<div class="carte-nom"><b>${echapper(div._qui)}</b></div>` : ""}<div class="e-imprevus"></div><div class="etats"></div>`;
     peindreLesEtats(div);
     if (carteValidee(div)) rendreOuvrable(div.querySelector(".etats"), () => ouvrirEnModification(div));
     return;
   }
-  const ligne = div._resume, q = ligne.quand;
-  const copier = { ...DES_FERMEES.copier, charge: { ...DES_FERMEES.copier.charge, engagement: ligne.engagement } };
+  const ligne = div._resume;
+  const copier = ligne.copier;
   const pourquoi = [ligne.pour_quoi, ligne.paye_dit, ligne.repris_dit].filter(Boolean).join(" · ");
   const detail = [ligne.bulletin_dit, ligne.numero_dit, ligne.validee_dit].filter(Boolean).join(" · ");
   div.innerHTML = `
     <div class="e-resume">
-      <div class="carte-quand"${q && q.titre ? ` title="${echapper(q.titre)}"` : ""}>
-        ${q ? `<b class="${q.epars ? "epars" : ""}">${echapper(q.jours || "")}</b><span>${echapper(q.mois)}</span>` : ""}</div>
-      <div class="carte-qui" title="${echapper(detail)}"><span class="carte-nom"><b>${echapper(ligne.nom)}</b></span>
-        <span class="discret">${echapper(pourquoi)}</span>${pastilleDeLEtat(ligne.a_verifier)}</div>
+      ${quandDeLaCarte(ligne.quand)}
+      <div class="carte-qui" title="${echapper(detail)}"><span class="carte-nom"><b>${echapper(ligne.nom)}</b>${pastilleDeLEtat(ligne.a_verifier)}</span>
+        <span class="discret">${echapper(pourquoi)}</span></div>
       <div class="carte-actes">${bandeauEtats(ligne, false)}</div>
-      <div class="carte-net" title="${echapper(DES_FERMEES.net_paye_dit)}">${echapper(netPaye(ligne.net_paye))}</div>
+      <div class="carte-net" title="${echapper(ligne.net_paye_dit)}">${echapper(netPaye(ligne.net_paye))}</div>
       <span class="carte-modifier"><button class="lien carte-imprevu" title="${echapper(copier.libelle)}" aria-label="${echapper(copier.libelle)}">&hellip;</button></span>
     </div>
     <div class="e-imprevus"></div>`;
   poserLesChevrons(div, ligne.chevrons);
   const resume = div.querySelector(".e-resume");
-  rendreOuvrable(resume, () => ouvrirEnModification(div), DES_FERMEES.voir);
+  rendreOuvrable(resume, () => ouvrirEnModification(div), ligne.voir.libelle);
   const porte = div.querySelector(".carte-imprevu");
   porte.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); menuDeLaLigne(porte, copier); };
   peindreImprevusDesCartes();
 }
 
-/** Sous une carte ouverte : son état (`etat-par-engagement`) et ses gestes ; validée, quand (`valide_dit`), ses pièces et
+/** CE QUE LA PAGE FAIT D'UN GESTE DE LA CARTE, par ce que la route en dit (`page_fait`) ; un autre s'ouvre comme partout
+ *  (`ouvrirGeste`). */
+const LES_GESTES_D_UNE_CARTE = {
+  valider_la_carte: { classe: "v-valider", faire: (div, a) => validerLaCarte(div, a) },
+  modifier_la_carte: { classe: "v-modifier", faire: (div, a) => modifierLaCarte(div, a) },
+  annuler_la_carte: { classe: "v-annuler", faire: (div, a) => annulerLaCarte(div, a) },
+  retirer_la_carte: { classe: "retirer-engagement", faire: (div, a) => retirerLaCarte(div, a) },
+};
+/** Le geste de la carte `div` dont la page fait `fait` ; aucun : elle ne l'offre pas. */
+const gesteDeLaCarte = (div, fait) => (div._gestes || []).find((a) => a.page_fait === fait);
+
+/** Sous une carte ouverte : son état (`carte` de la route `apercu`) et ses gestes ; validée, ses pièces et
  *  ses versions. */
 function peindreLesEtats(div) {
   const cible = div.querySelector(".etats");
   if (!cible) return;
   const ligne = div._ligne;
   // LES GESTES DE LA CARTE, tels que la dernière réponse qui l'a portée les rend (`poserLaCarteRendue`), toujours ; le
-  // refus de ses états se dit à côté d'eux, à la place de ses carrés. La porte des imprévus (`imprevu` : son mot, et la
-  // charge de la boîte qu'elle ouvre) : celle d'un engagement validé.
-  const g = div._gestes;
-  const imprevu = g && g.imprevu ? `<button type="button" class="lien e-imprevu-btn">${echapper(g.imprevu.libelle)}</button>` : "";
+  // refus de ses états se dit au-dessus d'eux, à la place de ses carrés. Ceux qui saisissent un imprévu se rangent sous un
+  // seul bouton, qui les déroule (`menuImprevu`).
+  const tous = div._gestes || [];
+  const imprevus = tous.filter((a) => a.page_fait === "imprevu");
+  const imprevu = imprevus.length ? `<button type="button" class="lien e-imprevu-btn">${echapper(motDe("imprevu"))}</button>` : "";
   // « Avancé » (`titreDeLAvance`) s'ouvre par un geste de cette rangée, à côté des autres ; ses cases viennent au-dessus
   // d'elle.
   const replie = div.querySelector(":scope > .e-avance");
   const avance = replie ? `<button type="button" class="lien e-avance-btn" aria-expanded="${replie.open}">${echapper(titreDeLAvance(div))}</button>` : "";
-  const bouton = (a, classe) => (a ? `<button class="${classeDuGeste(a)} ${classe}">${echapper(a.libelle)}</button>` : "");
   // Validé et ouvert : il se réduit d'un clic à côté (`reduireLaCarte`) ;
   // avec un brouillon, « Annuler » et « Modifier l'engagement », en bas.
-  const refus = div._refusDeLaCarte ? `<span class="encart erreur">${htmlDuRefus(div._refusDeLaCarte)}</span>` : "";
-  const gestes = refus + (g
-    ? [bouton(g.attestation, "e-attestation"), bouton(g.retirer, "retirer-engagement"), bouton(g.annuler, "v-annuler"), bouton(g.modifier, "v-modifier"),
-      bouton(g.valider, "v-valider")].join("")
-    : "");
+  const refus = div._refusDeLaCarte ? `<div class="encart erreur">${htmlDuRefus(div._refusDeLaCarte)}</div>` : "";
+  const gestes = tous.map((a, k) => (a.page_fait === "imprevu" ? "" : unBouton(a, `data-geste-carte="${k}"`, LES_GESTES_D_UNE_CARTE[a.page_fait]?.classe))).join("");
   const valide = carteValidee(div);
   // Les pièces parties s'ouvrent par leur carré (`lien`, `bandeauEtats`) : la ligne de la validation ne les redit pas,
   // ni le nom et le spectacle, que les cases de la carte disent.
-  const fait = valide && ligne ? [ligne.valide_dit ? `<b>${echapper(ligne.valide_dit)}</b>` : "", versionsDe(ligne)]
-    .filter(Boolean).join(" · ") : "";
-  cible.innerHTML = `${ligne && ligne.carres ? bandeauEtats(ligne, true, valide) : ""}
+  const fait = valide && ligne ? versionsDe(ligne) || "" : "";
+  cible.innerHTML = `${refus}${ligne && ligne.carres ? bandeauEtats(ligne, true, valide) : ""}
     <div class="validation${valide ? " faite" : ""}">${fait ? `<span>${fait}</span>` : ""}<span class="boutons">${avance}${imprevu}${gestes}</span></div>`;
   brancherRecu(div);
   const sur = (s, f) => { const b = cible.querySelector(s); if (b) b.onclick = (ev) => { ev.preventDefault(); f(ev); }; };
-  sur(".v-valider", () => validerLaCarte(div, g.valider));
-  sur(".v-modifier", () => modifierLaCarte(div, g.modifier));
-  sur(".v-annuler", () => annulerLaCarte(div, g.annuler));
-  sur(".retirer-engagement", () => retirerLaCarte(div, g.retirer));
-  sur(".e-imprevu-btn", (ev) => { ev.stopPropagation(); menuImprevu(ev.currentTarget, { div, charge: g.imprevu.charge }); });
-  sur(".e-attestation", () => ouvrirGeste(g.attestation));
+  cible.querySelectorAll("[data-geste-carte]").forEach((b) => {
+    const a = tous[+b.dataset.gesteCarte], x = LES_GESTES_D_UNE_CARTE[a.page_fait];
+    b.onclick = (ev) => { ev.preventDefault(); return x ? x.faire(div, a) : ouvrirGeste(a); };
+  });
+  sur(".e-imprevu-btn", (ev) => { ev.stopPropagation(); menuImprevu(ev.currentTarget, imprevus, { div }); });
   sur(".e-avance-btn", () => { if (replie) replie.open = !replie.open; });
   sur(".carte-versions", (ev) => { ev.stopPropagation(); ouvrirGeste(ligne.versions.ouvrir); });
   cible.querySelectorAll(".v-pieces").forEach((b) => { b.onclick = () => ouvrirGeste(ligne.carres[+b.dataset.carreLien].lien); });
@@ -1076,7 +993,7 @@ function peindreLesEtats(div) {
 
 /** LA CARTE `div` TELLE QUE LA DERNIÈRE RÉPONSE QUI LA PORTE LA REND (`carte` : sa `sorte`, ses `gestes`, toujours, et
  *  ses `etats`, sa ligne entière, ou le `refus` de leur calcul, qui ne remplace que ses carrés), comme
- *  `etat-par-engagement` la rend et chaque route qui pose ou change une carte. Elle remplace ce que la carte montrait ;
+ *  `apercu` la rend quand on l'ouvre, et chaque route qui pose ou change une carte. Elle remplace ce que la carte montrait ;
  *  rien d'une réponse plus ancienne ne reste. Retirée, elle n'a plus rien ; neuve, elle est en saisie ; écrite, elle
  *  dit si elle est validée (`validee`). */
 function poserLaCarteRendue(div, carte) {
@@ -1086,12 +1003,13 @@ function poserLaCarteRendue(div, carte) {
   div._refusDeLaCarte = carte.refus ? erreurDuRefus(carte.refus) : null;
 }
 
-/** LA LIGNE OUVERTE D'UNE CARTE, telle qu'`etat-par-engagement` la rend (`validee`, et ses `etats` ou le `refus` de leur
+/** LA LIGNE OUVERTE D'UNE CARTE, telle que la carte rendue la porte (`validee`, et ses `etats` ou le `refus` de leur
  *  calcul) : la carte garde les gestes que la route `saisie` lui a rendus, et prend ceux que sa ligne porte (une carte en
  *  saisie, une carte fermée dont la ligne refuse). */
 function poserLaLigneOuverte(div, ligne) {
   if (ligne.gestes) div._gestes = ligne.gestes;
   div._validee = ligne.validee;
+  div._qui = ligne.qui || null;
   div._ligne = ligne.etats || null;
   div._refusDeLaCarte = ligne.refus ? erreurDuRefus(ligne.refus) : null;
 }
@@ -1238,7 +1156,7 @@ async function reduireLaCarte(div, sansBoite = false) {
 
 /** CE QUI S'OUVRE DEPUIS UNE CARTE MAIS VIT HORS D'ELLE dans la page : les boîtes, les menus, les listes, la bulle d'un
  *  « i », le calendrier, une ligne qu'on porte, une image en grand. Un clic là n'est pas à côté de la carte. */
-const HORS_DE_LA_CARTE_MAIS_A_ELLE = ".voile, #voile, #voile-mdp, .liste-ouverte, .menu-ligne, .menu-imprevu, .bulle-du-i, .cal, .flottante, .image-en-grand";
+const HORS_DE_LA_CARTE_MAIS_A_ELLE = ".voile, #voile, #voile-mdp, .liste-ouverte, .menu, .bulle-du-i, .cal, .flottante, .image-en-grand";
 
 /** RÉDUIT TOUTES LES CARTES OUVERTES, une après l'autre. Une modifiée qu'on quitte fait relire le mois : la suivante est
  *  alors celle de même identité qu'il a posée. « Rester » arrête là ; `sansBoite`, les modifiées restent ouvertes et les
@@ -1266,9 +1184,11 @@ function horsDesCartes(cible) {
 /** QUELQUE CHOSE EST OUVERT AU-DESSUS DES CARTES : une boîte, le mot de passe, une liste, ses propositions, le
  *  calendrier, un menu, une ligne qu'on porte, une image en grand, un montant visé, les portes « Avancé », les douze
  *  mois. Un clic à côté ou Échap le ferme, lui, et ne réduit pas la carte. */
-function quelqueChoseDessus() {
-  return !document.getElementById("voile").classList.contains("cachee")
-    || !document.getElementById("voile-mdp").classList.contains("cachee")
+function quelqueChoseDessus() { return boiteOuverte() || quelqueChoseSurLaBoite(); }
+const boiteOuverte = () => !document.getElementById("voile").classList.contains("cachee");
+/** Ce qui s'ouvre par-dessus la page ou la boîte : le mot de passe, une liste, un calendrier, un menu, une image. */
+function quelqueChoseSurLaBoite() {
+  return !!document.querySelector("#voile-mdp:not(.cachee), #voile-envoi-refuse:not(.cachee)")
     || !!(LISTE_OUVERTE || PROPOSITIONS_OUVERTES || CALENDRIER_OUVERT || MENU_DE_LIGNE || MENU_IMPREVU || LIGNE_PORTEE)
     || !!document.querySelector(".image-en-grand, .boite-viser")
     || !document.getElementById("mois-grille").hidden;
@@ -1309,11 +1229,12 @@ function quelqueChoseDessus() {
   }, true);
 }
 
-/* ÉCHAP RÉDUIT LES CARTES OUVERTES, sauf quand quelque chose est ouvert au-dessus (`quelqueChoseDessus`) : c'est lui qui
- * se ferme. */
+/* ÉCHAP FERME CE QUI EST AU-DESSUS, comme un clic à côté : ce qui s'ouvre sur la boîte se ferme lui-même, puis la boîte
+ * se quitte (`quitterLaBoite`), puis les cartes ouvertes se réduisent. */
 window.addEventListener("keydown", (ev) => {
-  if (ev.key !== "Escape" || !engagementsALEcran() || quelqueChoseDessus()) return;
-  reduireLesCartes();
+  if (ev.key !== "Escape" || quelqueChoseSurLaBoite()) return;
+  if (boiteOuverte()) quitterLaBoite();
+  else if (engagementsALEcran()) reduireLesCartes();
 }, true);
 
 /** « MODIFIER L'ENGAGEMENT » : la route écrit le brouillon de la carte à la place de l'engagement validé, dit que rien
@@ -1345,7 +1266,7 @@ async function modifierLaCarte(div, geste) {
 /* ------------------------------------------------ ce que les imprévus font sur une carte */
 
 /** LA FIN D'UN CONTRAT, OUVERTE DEPUIS UN IMPRÉVU (la porte de la rupture, ou la case d'un manque de fin) : la carte
- *  s'ouvre (rouverte à la modification si elle est validée), sa branche de fin aussi, et la case `champ` (sinon la
+ *  s'ouvre (rouverte à la modification si elle est validée), « La fin du contrat » aussi, et la case `champ` (sinon la
  *  première de la fin) vient sous le curseur ; une case que la carte n'ouvre pas ne se trouve pas (rend `false`). */
 async function ouvrirLaFin(div, champ) {
   if (carteFermee(div)) div = await ouvrirEnModification(div);
@@ -1362,9 +1283,10 @@ async function ouvrirLaFin(div, champ) {
   return true;
 }
 
-/** La case des lignes de paie de la carte : celle que sa nature décrit de forme `lignes`. */
+/** La case des lignes de paie de la carte : celle que la route rend de forme `lignes`. */
 function caseDesLignes(div) {
-  return casesDeLaCarte(div).find((d) => d.forme === "lignes");
+  const dite = ceQueDitLaRoute(div);
+  return (dite && dite.cases.find((c) => c.forme === "lignes")) || null;
 }
 
 /* ------------------------------------------------ ce que d'autres écrans lisent d'une carte */
@@ -1386,21 +1308,21 @@ function ruptureDuBloc(div) {
 /* ------------------------------------------------ les cartes du mois */
 
 /** UNE CARTE VALIDÉE MODIFIÉE SANS ÊTRE ÉCRITE (sa ligne offre « Annuler » et « Modifier l'engagement »,
- *  `GestesDuValideModifie`) SE QUITTE COMME TOUT ÉCRAN RETENU (`quitterLEcran`) : la boîte demande (enregistrer :
+ *  `GestesDeLaCarte`) SE QUITTE COMME TOUT ÉCRAN RETENU (`quitterLEcran`) : la boîte demande (enregistrer :
  *  « Modifier l'engagement » ; jeter : « Annuler » ; rester) ; celle que la route dit se revalider d'elle-même
  *  (`se_revalide_en_partant` de la route saisie : un contrat payé au mois) passe par « Modifier l'engagement » sans rien
  *  demander, et la boîte ne s'ouvre que s'il refuse. */
 function retenirLaCarte(div) {
-  const modifiee = () => (div._gestes?.modifier ? div._gestes : null);
+  const modifier = () => gesteDeLaCarte(div, "modifier_la_carte");
   retenirLEcran(div, {
-    change: () => !!modifiee(),
+    change: () => !!modifier(),
     seul: () => !!div._seRevalide,
-    enregistrer: () => { const g = modifiee(); return g ? modifierLaCarte(div, g.modifier) : false; },
+    enregistrer: () => { const g = modifier(); return g ? modifierLaCarte(div, g) : false; },
     // Jeter efface le brouillon ; l'écran qu'on rejoint se lit ensuite.
     jeter: async () => {
-      const g = modifiee();
+      const g = modifier() && gesteDeLaCarte(div, "annuler_la_carte");
       if (!g) return;
-      await aSonTour(() => api(g.annuler.route, g.annuler.charge));
+      await aSonTour(() => api(g.route, g.charge));
       refermerLaCarte(div);
     },
   });
@@ -1425,7 +1347,7 @@ function poserLesCartes(r, quitte, pose) {
   const neuves = [];
   if (quitte === pose) {
     cible.querySelectorAll(".engagement").forEach((div) => {
-      if (div.dataset.engagement && div._gestes?.modifier && !carteFermee(div)) {
+      if (div.dataset.engagement && gesteDeLaCarte(div, "modifier_la_carte") && !carteFermee(div)) {
         gardees.set(div.dataset.engagement, { _ouverte: true, ...commeElleEtaitOuverte(div) });
       } else if (div.dataset.engagement && carteValidee(div) && (div._seRouvre || !carteFermee(div))) {
         regardees.set(div.dataset.engagement, commeElleEtaitOuverte(div));
@@ -1458,7 +1380,7 @@ document.getElementById("ajouter-engagement").onclick = async () => {
   let lue;
   try { lue = await lireLaTrousse(); } catch (e) { dire(e, "erreur"); return; }
   if (!lue) return;
-  const div = carteDEngagement(NOUVELLE_CARTE.brouillon, null, undefined, { _enSaisie: true });
+  const div = carteDEngagement(NOUVELLE_CARTE.brouillon, null, NOUVELLE_CARTE.ouvertes, { _enSaisie: true });
   div._proposee = NOUVELLE_CARTE.enregistrer;
   poserLaCarteRendue(div, NOUVELLE_CARTE.carte);
   peindreLesEtats(div);
@@ -1491,19 +1413,20 @@ async function poserContratsEnCours(mois) {
   let r;
   try { r = await lirePiece(mois, "contrats_en_cours"); } catch (e) { dire(e, "erreur"); return; }
   if (MOIS_AFFICHE !== mois) return;
-  connaitreLesNatures(r.cartes_des_natures);
   const cible = document.getElementById("engagements");
   r.contrats.forEach((c) => {
     const div = document.createElement("div");
     div.className = "a-reprendre";
     div.innerHTML = `<p><b>${echapper(c.nom)}</b> <span class="discret">— ${echapper(r.reprise || "")}</span></p>
-      <p><button class="secondaire">${echapper(c.reprendre.libelle)}</button></p>`;
+      <p>${unBouton(c.reprendre)}</p>`;
     div.querySelector("button").onclick = async () => {
       // Le geste que la route rend écrit la carte neuve, ses changements d'abord (`_proposee`, comme une copie).
       const neuve = carteDEngagement({ nature: c.reprendre.charge.carte.neuve }, null, undefined, { _enSaisie: true });
       neuve._proposee = c.reprendre;
       div.replaceWith(neuve);
       await changer(neuve, []);
+      // Refusée, rien n'est écrit : le contrat se propose toujours, et le refus est dit.
+      if (!neuve.dataset.engagement) neuve.replaceWith(div);
     };
     cible.appendChild(div);
   });
@@ -1695,7 +1618,7 @@ document.addEventListener("contextmenu", (ev) => {
   if (!choix.length) return;
   ev.preventDefault();
   const menu = document.createElement("div");
-  menu.className = "menu-ligne";
+  menu.className = "menu menu-ligne";
   menu.setAttribute("role", "menu");
   choix.forEach(([libelle, faire]) => {
     const b = document.createElement("button");

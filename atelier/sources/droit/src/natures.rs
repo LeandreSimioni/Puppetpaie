@@ -301,6 +301,9 @@ macro_rules! codes_fermes {
         impl $nom {
             pub const TOUS: &'static [$nom] = &[ $( $nom::$v, )* ];
 
+            /// Leurs codes, dans l'ordre de la liste.
+            pub const CODES: &'static [&'static str] = &[ $( $code, )* ];
+
             /// Le texte depose qui dit la liste.
             pub const TEXTE: &'static str = $texte;
 
@@ -364,6 +367,9 @@ macro_rules! codes_fermes {
 
         impl $nom {
             pub const TOUS: &'static [$nom] = &[ $( $nom::$v, )* ];
+
+            /// Leurs codes, dans l'ordre de la liste.
+            pub const CODES: &'static [&'static str] = &[ $( $code, )* ];
 
             /// Son code, le seul endroit ou il s'ecrit.
             pub fn code(self) -> &'static str {

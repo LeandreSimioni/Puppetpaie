@@ -49,7 +49,7 @@ fn poser_atmp(ctx: &Contexte, lecture: &LectureDsn, faits: &mut Vec<String>) {
             notification: None,
         };
         // Le code et le taux sont les rubriques S21.G00.40.040 et S21.G00.40.043 de la DSN ; la note le dit en mots.
-        let source = format!("Lu dans la DSN de {} reprise par l'import.", en_clair);
+        let source = format!("Lu dans la DSN {} reprise par l'import.", socle::texte::de(&en_clair));
         let ecrit = match droit::bareme::taux_atmp_refuse(&t) {
             Ok(None) => crate::fiches::inscrire_taux_atmp(ctx, t, &source).map_err(|e| e.phrase),
             Ok(Some(m)) => Err(m),
@@ -60,8 +60,8 @@ fn poser_atmp(ctx: &Contexte, lecture: &LectureDsn, faits: &mut Vec<String>) {
             None => "sans taux (pas encore de notification)".to_string(),
         };
         faits.push(match ecrit {
-            Ok(_) => format!("Accidents du travail {} : code risque {}, {}, lus dans la DSN de {}.", an, code, dit, en_clair),
-            Err(m) => format!("Accidents du travail {} : le code risque {} et le {} de la DSN de {} ne s'inscrivent pas. {}", an, code, dit, en_clair, m),
+            Ok(_) => format!("Accidents du travail {} : code risque {}, {}, lus dans la DSN {}.", an, code, dit, socle::texte::de(&en_clair)),
+            Err(m) => format!("Accidents du travail {} : le code risque {} et le {} de la DSN {} ne s'inscrivent pas. {}", an, code, dit, socle::texte::de(&en_clair), m),
         });
     }
     // L'annee en cours : le taux collectif de l'arrete pour un risque « TC », comme a l'ouverture.
@@ -247,12 +247,12 @@ fn poser_taux_pas(ctx: &Contexte, faits: &mut Vec<String>) {
                 }
                 // Le taux se lit dans S21.G00.50.006 a .008. Le mois du versement qui l'applique (`mis_a_disposition`, le jour du versement) : celui que la DSN declare.
                 let mois = recu.mise_a_disposition().mois_civil().libelle(socle::mois::Graphie::Accentuee);
-                faits.push(format!("Prélèvement à la source de {} : taux {} % transmis par la DGFiP, appliqué dans la DSN de {}.", qui(salarie), socle::texte::a_virgule(recu.taux.taux()), mois));
+                faits.push(format!("Prélèvement à la source de {} : taux {} % transmis par la DGFiP, appliqué dans la DSN {}.", qui(salarie), socle::texte::a_virgule(recu.taux.taux()), socle::texte::de(&mois)));
             }
             // Le taux que S21.G00.50.006 n'ecrit pas comme la norme.
             compagnie::taux_pas::TauxDUneDsn::Illisible { salarie, verse_le } => {
                 let mois = verse_le.mois_civil().libelle(socle::mois::Graphie::Accentuee);
-                faits.push(format!("Prélèvement à la source de {} : la DSN de {} applique un taux transmis par la DGFiP qu'elle n'écrit pas comme la norme : il ne se lit pas, et sa fiche reste comme elle était.", qui(salarie), mois));
+                faits.push(format!("Prélèvement à la source de {} : la DSN {} applique un taux transmis par la DGFiP qu'elle n'écrit pas comme la norme : il ne se lit pas, et sa fiche reste comme elle était.", qui(salarie), socle::texte::de(&mois)));
             }
         }
     }

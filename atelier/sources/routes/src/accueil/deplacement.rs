@@ -38,8 +38,8 @@ use socle::echec::{erreur, refus, Classe, R};
 use socle::ecran::EtatDEcran;
 use socle::secret::Secret;
 
-use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Refus, Route, OPERATION};
-use crate::declaration::{charge, dit as legende};
+use crate::catalogue::{Acte, Affiche, Ecran, Fiche, Place, Route};
+use crate::declaration::{case, charge, dit as legende};
 use crate::ecran::{DossierDuRang, EcranEnBoite, EcranRendu, OuEstLeDossier, RangDeLEcran};
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Rendu};
 use crate::imprevus::{GesteDeRoute, QuestionDuDossier};
@@ -52,8 +52,8 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire où sont le logiciel et ses compagnies, et le geste qui les déplace.",
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "phrase, encarts (un déplacement en cours ou demandé ; le dernier ; une ancienne installation, cachée), la boîte (titre, fermer), rangs : où il est (le dossier du rang, et le bouton qui l'ouvre ; les dossiers que OneDrive synchronise), puis un par geste : le déplacer, annuler la demande, le rendre portable, lui ajouter les systèmes qui manquent",
-        refus: &[OPERATION],
+        rend: "une boîte : où est le logiciel, et ses gestes (le déplacer, annuler, le rendre portable, ajouter les \
+            systèmes qui manquent)",
         acte: Acte::Lit,
         phrase: 200,
         ecran: Ecran::Boite(Place::AccueilLogiciel),
@@ -64,10 +64,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeDeplacer::CHARGE,
         exemple: r#"{"dossier":"D:\\PuppetPaie"}"#,
         rend: "phrase, dossier (où il est), vers (où il va) ; la fenêtre ouverte se ferme, et se rouvre au nouvel endroit",
-        refus: &[
-            Refus { classe: Classe::PreuveInsuffisante, corriger: "le mot de passe du logiciel d'une compagnie de ce poste, tapé par un humain ; rien n'a changé" },
-            Refus { classe: Classe::Refuse, corriger: "un dossier neuf ou vide, dit en entier, sur le même disque, où l'on écrit, hors de OneDrive ou en le sachant ; pour une clé USB, rendre le logiciel portable puis copier son dossier soi-même ; rien n'a changé" },
-        ],
         acte: Acte::Engage,
         phrase: 400,
         ecran: Ecran::Geste(Place::AccueilLogiciel),
@@ -78,10 +74,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: "phrase (ce qu'il reste à faire : copier soi-même le dossier sur une clé USB), dossier",
-        refus: &[
-            Refus { classe: Classe::PreuveInsuffisante, corriger: "le mot de passe du logiciel d'une compagnie de ce poste, tapé par un humain ; rien n'a changé" },
-            Refus { classe: Classe::Refuse, corriger: "le dossier du logiciel ne s'écrit pas ; rien n'a changé" },
-        ],
         acte: Acte::Engage,
         phrase: 400,
         ecran: Ecran::Geste(Place::AccueilLogiciel),
@@ -92,7 +84,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &crate::SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: "ajoutes, absents (les systèmes que la version n'a pas), version, portable, phrase",
-        refus: &[Refus { classe: Classe::Refuse, corriger: "le réseau, la mise à jour en attente, ou ce que la phrase dit ; rien n'est posé" }],
         acte: Acte::Ecrit,
         phrase: 140,
         // Un geste de « Le logiciel sur ce poste », a cote de « Rendre portable » (`deplacement`, `logiciel-ou`).
@@ -104,7 +95,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &crate::SansCharge::CHARGE,
         exemple: r#"{}"#,
         rend: "retires, reste (le système de cet ordinateur), phrase",
-        refus: &[Refus { classe: Classe::Refuse, corriger: "ce dossier n'est pas une installation, le programme de cet ordinateur n'y est pas, ou une mise à jour attend : redémarrer, puis recommencer ; rien n'est retiré" }, OPERATION],
         acte: Acte::Ecrit,
         phrase: 140,
         // Un geste de « Le logiciel sur ce poste », a la place de celui qui ajoute les systemes quand aucun ne manque.
@@ -167,18 +157,17 @@ pub(crate) enum VersLeDossier {
 /// Ce que rend `logiciel-ou`.
 #[derive(Debug, Serialize)]
 struct OuEstLeLogiciel {
-    phrase: Phrase,
     #[serde(flatten)]
     boite: EcranEnBoite<EcranDuLogiciel>,
 }
 
-type EcranDuLogiciel = EcranRendu<VersLeDossier, droit::fiche::CaseDeFiche, VersLeDossier>;
-type GesteDuLogiciel = GesteDeRoute<VersLeDossier, VersLeDossier, SansCharge>;
-type RangDuLogiciel = RangDeLEcran<VersLeDossier, VersLeDossier, SansCharge>;
+type EcranDuLogiciel = EcranRendu<VersLeDossier, droit::fiche::CaseDeFiche>;
+type GesteDuLogiciel = GesteDeRoute<VersLeDossier>;
+type RangDuLogiciel = RangDeLEcran<VersLeDossier>;
 
 impl OuEstLeLogiciel {
-    fn de(phrase: Phrase, ecran: EcranDuLogiciel) -> OuEstLeLogiciel {
-        OuEstLeLogiciel { phrase, boite: EcranEnBoite { titre: TITRE.to_string(), fermer: crate::FERMER, se_ferme_apres_un_geste: false, ecran } }
+    fn de(ecran: EcranDuLogiciel) -> OuEstLeLogiciel {
+        OuEstLeLogiciel { boite: EcranEnBoite { titre: TITRE.to_string(), fermer: crate::FERMER, se_ferme_apres_un_geste: false, ecran } }
     }
 }
 
@@ -204,20 +193,16 @@ struct LogicielPortable {
 }
 
 impl Dite for LogicielPortable {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 
-impl Dite for OuEstLeLogiciel {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
-    }
-}
+impl Dite for OuEstLeLogiciel {}
 
 impl Dite for Deplacement {
-    fn phrase(&self) -> &Phrase {
-        &self.phrase
+    fn phrase(&self) -> Option<&Phrase> {
+        Some(&self.phrase)
     }
 }
 
@@ -228,7 +213,7 @@ pub fn route(inst: &Path, nom: Route, charge: &Charge) -> R<Rendu> {
             let SansCharge {} = charge.lire()?;
             // Tant que les conditions d'utilisation attendent, l'accueil ne montre qu'elles (`super::conditions`).
             if !super::conditions::acceptees(inst) {
-                return en_json(OuEstLeLogiciel::de(Phrase::fixe("Les conditions d'utilisation s'acceptent d'abord."), EcranRendu::vide()));
+                return en_json(OuEstLeLogiciel::de(EcranRendu { rangs: vec![RangDeLEcran::dit("Les conditions d'utilisation s'acceptent d'abord.".to_string(), Vec::new())], ..EcranRendu::vide() }));
             }
             en_json(ou_est(inst))
         }
@@ -320,7 +305,7 @@ fn ou_est(inst: &Path) -> OuEstLeLogiciel {
     // DANS LE NAVIGATEUR (la demo), le logiciel n'a ni dossier sur un poste, ni cle USB, ni systemes a ajouter : l'ecran
     // ne montre rien (Leandre, 17/12/2026 : « retire-les de la démo »).
     if cfg!(target_os = "wasi") {
-        return OuEstLeLogiciel::de(Phrase::fixe("Dans la démo, le logiciel vit dans le navigateur."), EcranRendu::vide());
+        return OuEstLeLogiciel::de(EcranRendu::vide());
     }
     let mut encarts = Vec::new();
     let mut dit_du_rang = Vec::new();
@@ -352,7 +337,7 @@ fn ou_est(inst: &Path) -> OuEstLeLogiciel {
         };
         encarts.push(encart_de_la_demande());
         let annuler = ChargeDeplacer { dossier: inst.to_path_buf(), onedrive: None };
-        let annuler = GesteDeRoute::avec_cases(Route::LogicielDeplacer, VersLeDossier::Dit(annuler), ANNULER, Vec::new(), VersLeDossier::ASaisir(SansCharge {}), SansCharge {}).principal();
+        let annuler = GesteDeRoute::de(Route::LogicielDeplacer, VersLeDossier::Dit(annuler), ANNULER).principal();
         rangs.push(rang("Le déplacement demandé", vers, annuler));
     }
     // LES SYSTEMES, a cote de « Rendre portable », sans mot de passe : quand il en manque, les ajouter
@@ -363,12 +348,12 @@ fn ou_est(inst: &Path) -> OuEstLeLogiciel {
         false => rang(
             "L'ouvrir aussi sous Windows, Linux et macOS",
             "Ajoute dans son dossier les systèmes qui manquent.".to_string(),
-            GesteDeRoute::avec_cases(Route::PortableCompleter, VersLeDossier::ASaisir(SansCharge {}), AJOUTER, Vec::new(), VersLeDossier::ASaisir(SansCharge {}), SansCharge {}).disant(vec![COMPLETER_DIT.to_string()]).secondaire(),
+            GesteDeRoute::de(Route::PortableCompleter, VersLeDossier::ASaisir(SansCharge {}), AJOUTER).disant(vec![COMPLETER_DIT.to_string()]).secondaire(),
         ),
         true => rang(
             "Retirer les autres systèmes",
             format!("Son dossier ne garde que {}.", compagnie::maj::Systeme::DE_CE_PROGRAMME.lu()),
-            GesteDeRoute::avec_cases(Route::PortableRetirer, VersLeDossier::ASaisir(SansCharge {}), RETIRER, Vec::new(), VersLeDossier::ASaisir(SansCharge {}), SansCharge {}).disant(vec![format!("Le logiciel retire les programmes des autres systèmes : ce dossier ne s'ouvrira plus que sous {}. Rien d'autre ne change.", compagnie::maj::Systeme::DE_CE_PROGRAMME.lu())]).secondaire(),
+            GesteDeRoute::de(Route::PortableRetirer, VersLeDossier::ASaisir(SansCharge {}), RETIRER).disant(vec![format!("Le logiciel retire les programmes des autres systèmes : ce dossier ne s'ouvrira plus que sous {}. Rien d'autre ne change.", compagnie::maj::Systeme::DE_CE_PROGRAMME.lu())]).secondaire(),
         ),
     });
     let portable = inst.join(compagnie::coffre::MARQUEUR_PORTABLE).is_file();
@@ -390,14 +375,13 @@ fn ou_est(inst: &Path) -> OuEstLeLogiciel {
                 };
                 // Ce que la boite dit avant de partir : ce qui se passe, et ce que OneDrive ferait du dossier.
                 let mut phrases = vec!["Le logiciel se ferme, s'y déplace avec ses compagnies, puis se rouvre là.".to_string()];
-                let mut cases = vec!["dossier"];
                 // La case montre d'abord le dossier ou il est : le selecteur du systeme s'y ouvre.
-                let ici = VersLeDossier::Dit(ChargeDeplacer { dossier: inst.to_path_buf(), onedrive: None });
+                let mut cases = vec![case!(ChargeDeplacer, dossier).valant(&inst.to_string_lossy())];
                 if !onedrive.is_empty() {
                     phrases.push(format!("{} Un tel dossier ne se choisit qu'en le sachant.", AVERTIR_ONEDRIVE));
-                    cases.push("onedrive");
+                    cases.push(case!(ChargeDeplacer, onedrive));
                 }
-                let changer = GesteDeRoute::avec_cases(Route::LogicielDeplacer, VersLeDossier::ASaisir(SansCharge {}), CHANGER, cases, ici, SansCharge {})
+                let changer = GesteDeRoute::de(Route::LogicielDeplacer, VersLeDossier::ASaisir(SansCharge {}), CHANGER).saisissant(cases)
                     .disant(phrases)
                     .exigeant(Some(demande.clone()))
                     .confirmant_le_dossier(DEPLACER_DANS)
@@ -412,7 +396,7 @@ fn ou_est(inst: &Path) -> OuEstLeLogiciel {
                     match crate::coffre::demande(&qui, GESTE_PORTABLE) {
                         Ok(d) => {
                             let phrases = vec![format!("Le dossier du logiciel s'ouvre alors aussi sur un autre ordinateur, chaque compagnie avec son mot de passe. Ensuite : {}", COPIER_SOI_MEME)];
-                            let geste = GesteDeRoute::avec_cases(Route::LogicielRendrePortable, VersLeDossier::ASaisir(SansCharge {}), PORTABLE, Vec::new(), VersLeDossier::ASaisir(SansCharge {}), SansCharge {}).disant(phrases).exigeant(Some(d)).secondaire();
+                            let geste = GesteDeRoute::de(Route::LogicielRendrePortable, VersLeDossier::ASaisir(SansCharge {}), PORTABLE).disant(phrases).exigeant(Some(d)).secondaire();
                             rangs.push(rang("L'emporter sur une clé USB", "Il s'ouvre alors aussi sur un autre ordinateur.".to_string(), geste));
                         }
                         Err(e) => encarts.push(Encart::de(EtatDEcran::Refuse, "Le rendre portable", e.phrase)),
@@ -432,7 +416,7 @@ fn ou_est(inst: &Path) -> OuEstLeLogiciel {
                         let charge = ChargeDeplacer { dossier: documents, onedrive: sous_onedrive.then_some(true) };
                         match demande {
                             Ok(demande) => {
-                                let ranger = GesteDeRoute::avec_cases(Route::LogicielDeplacer, VersLeDossier::Dit(charge), RANGER, Vec::new(), VersLeDossier::ASaisir(SansCharge {}), SansCharge {}).disant(phrases).exigeant(Some(demande));
+                                let ranger = GesteDeRoute::de(Route::LogicielDeplacer, VersLeDossier::Dit(charge), RANGER).disant(phrases).exigeant(Some(demande));
                                 match attend {
                                     true => rangs.push(rang(HORS_DU_DOSSIER_CACHE, ou, ranger.secondaire())),
                                     false => rangs.insert(0, rang(HORS_DU_DOSSIER_CACHE, ou, ranger.principal())),
@@ -506,7 +490,7 @@ fn rendre(inst: &Path, encarts: Vec<Encart>, dit_du_rang: Vec<String>, gestes: V
     let dossier = DossierDuRang { dit: dit(inst), ou: OuEstLeDossier::Poste { chemin: inst.to_path_buf() }, ouvrir: OUVRIR_LE_DOSSIER };
     let mut rangs = vec![RangDeLEcran { dossiers: vec![dossier], ..RangDeLEcran::dit("Où il est".to_string(), dit_du_rang) }];
     rangs.extend(gestes);
-    OuEstLeLogiciel::de(Phrase::fixe("Le logiciel et ses compagnies : leur dossier sur ce poste, et le geste qui les déplace."), EcranRendu { encarts, rangs, ..EcranRendu::vide() })
+    OuEstLeLogiciel::de(EcranRendu { encarts, rangs, ..EcranRendu::vide() })
 }
 
 /// `logiciel-deplacer` sur l'installation `inst` : verifie ; possible, un dossier sous OneDrive se refuse tant que la
