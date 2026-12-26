@@ -2680,7 +2680,7 @@ pub fn taux_atmp_de_l_annee(dit: &crate::fiche::TauxAtmp, an: Annee, socle_an: O
 /// l'a pas notifie, celui de l'annee d'avant continue. C'est l'exemple de net-entreprises (fiche 863, l. 46-66,
 /// `atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche863-code-risque-taux-atmp-20250409.txt`) :
 /// un taux declare depuis janvier, un nouveau « notifie en novembre [...] avec effet au 1er janvier », et les mois deja
-/// deposes a regulariser avec l'Urssaf (le logiciel les nomme, `routes::atmp`). INFERENCE : qu'il continue d'une annee
+/// deposes a regulariser (`routes::atmp::recalculer_au_nouveau_taux`). INFERENCE : qu'il continue d'une annee
 /// sur la suivante, et pas au-dela ; apres, le taux manque et se demande.
 pub fn taux_atmp_applique(dit: &crate::fiche::TauxAtmp, an: Annee, socle_an: Option<&Pile>, alsace_moselle: bool) -> Option<R<crate::fiche::TauxAtmp>> {
     match taux_atmp_de_l_annee(dit, an, socle_an, alsace_moselle)? {
@@ -2689,6 +2689,17 @@ pub fn taux_atmp_applique(dit: &crate::fiche::TauxAtmp, an: Annee, socle_an: Opt
             Some(if d_avant { Ok(dit.clone()) } else { Err(e) })
         }
         lu => Some(lu),
+    }
+}
+
+/// LE TAUX AT/MP DU BORDEREAU ET DE LA PAIE D'UN STATUT, du taux notifie `taux` : celui d'un artiste est abattu (« il convient
+/// de renseigner le taux abattu », fiche net-entreprises 863, `net-entreprises-base-connaissances/net-entreprises-fiche863-
+/// code-risque-taux-atmp-20250409.txt`, l. 121-133), celui des autres est le taux notifie. Sans arrondi : la paie l'ecrit a
+/// trois decimales (`bareme_atmp`), le bordereau a deux.
+pub fn taux_atmp_du_statut(taux: Taux, statut: Option<Statut>) -> Taux {
+    match statut {
+        Some(Statut::Artiste) => taux * PART_DES_TAUX_D_UN_ARTISTE.en_coefficient(),
+        _ => taux,
     }
 }
 

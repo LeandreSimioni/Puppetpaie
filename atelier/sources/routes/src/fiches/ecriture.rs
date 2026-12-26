@@ -393,7 +393,7 @@ impl SorteDeFiche for FicheEntrepriseDatee {
         for an in an.jusqu_a(an.suivante()?) {
             dit.extend(crate::atmp::inscrire_l_arrete(ctx, an)?);
         }
-        dit.extend(crate::atmp::deja_declare_a_l_ancien_taux(ctx)?);
+        dit.extend(crate::atmp::mois_declares_a_l_ancien_taux(ctx)?);
         Ok(dit)
     }
 }
@@ -444,26 +444,35 @@ pub(crate) fn inscrire_taux_atmp(ctx: &Contexte, t: droit::fiche::TauxAtmp, note
     let ecrit = ecrire_ligne_atmp(&mut contenu, t, Some(note))?;
     if ecrit {
         ecrire_fichier::<FicheEntrepriseDatee>(ctx, &contenu)?;
-        // Le taux qui manquait a un chapitre refuse : ceux de tous se reessaient ; ce qui n'est pas parti prend le taux.
-        let brouillon = engagement::stock::Brouillon::au_besoin(&ctx.racine);
-        ou_comme_avant::<FicheEntrepriseDatee>(ctx, &avant, || {
-            reessayer_les_refus(ctx, None)?;
-            crate::atmp::recalculer_ce_qui_n_est_pas_parti(ctx)
-        })?;
-        if let Some(b) = brouillon {
-            b.ecrire()?;
-        }
+        suivre_le_taux_atmp(ctx, &avant)?;
     }
     Ok(ecrit)
+}
+
+/// Apres une ligne AT/MP ecrite dans la fiche Employeur, qui etait `avant` : les chapitres que son absence refusait se
+/// reessaient, et les paies prennent le taux (`routes::atmp::recalculer_au_nouveau_taux`), dans un brouillon ; un echec
+/// remet la fiche comme avant.
+fn suivre_le_taux_atmp(ctx: &Contexte, avant: &FicheEntrepriseDatee) -> R<()> {
+    let brouillon = engagement::stock::Brouillon::au_besoin(&ctx.racine);
+    ou_comme_avant::<FicheEntrepriseDatee>(ctx, avant, || {
+        reessayer_les_refus(ctx, None)?;
+        crate::atmp::recalculer_au_nouveau_taux(ctx)
+    })?;
+    match brouillon {
+        Some(b) => b.ecrire(),
+        None => Ok(()),
+    }
 }
 
 /// LES LIGNES DES AUTRES ETABLISSEMENTS QUE LE MOTEUR CHANGE (le taux collectif de l'arrete, `routes::atmp`), ecrites
 /// comme celles de l'ecran (`routes::etablissements::ecrire`), a partir de `depuis`, l'ancien fichier sauvegarde.
 pub(crate) fn inscrire_etablissements(ctx: &Contexte, liste: &[droit::fiche::Etablissement], depuis: Jour, note: &str) -> R<()> {
     let mut contenu = lire_fichier::<FicheEntrepriseDatee>(ctx)?;
+    let avant = lire_fichier::<FicheEntrepriseDatee>(ctx)?;
     let siege = contenu.au(&depuis);
     crate::etablissements::ecrire(ctx, &mut contenu, &siege, liste, Some(depuis), Some(note))?;
-    ecrire_fichier::<FicheEntrepriseDatee>(ctx, &contenu)
+    ecrire_fichier::<FicheEntrepriseDatee>(ctx, &contenu)?;
+    suivre_le_taux_atmp(ctx, &avant)
 }
 
 impl SorteDeFiche for FicheSalarieDatee {
@@ -1805,7 +1814,7 @@ pub(crate) fn enregistrer_fiche(ctx: &Contexte, charge: ChargeEnregistrer) -> R<
             let r = enregistrer::<FicheEntrepriseDatee>(ctx, Enregistrement { cle: None, changements, depuis, note, forcer, confirme })?;
             ou_comme_avant::<FicheEntrepriseDatee>(ctx, &avant, || {
                 reessayer_les_refus(ctx, None)?;
-                crate::atmp::recalculer_ce_qui_n_est_pas_parti(ctx)
+                crate::atmp::recalculer_au_nouveau_taux(ctx)
             })?;
             en_json(r)
         }

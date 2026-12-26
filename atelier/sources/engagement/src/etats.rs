@@ -4379,16 +4379,13 @@ pub fn apres_une_mise_a_jour(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
     if let Err(e) = crate::proposees::RubriquesDesPaies::classer(&ctx.lu) {
         echecs.push(e.reformuler(|p| format!("Classement des rubriques : {}", p)));
     }
-    echecs.extend(rouvrir_ce_qui_n_est_pas_parti(ctx, compagnie, None, departs)?);
+    echecs.extend(rouvrir_ce_qui_n_est_pas_parti(ctx, compagnie, departs)?);
     Ok(echecs)
 }
 
-/// CE QUI N'EST PAS PARTI SE RECALCULE : chaque engagement valide de chaque salarie se rouvre (`rouvrir`) depuis le premier
-/// mois dont ni le bulletin ni la DSN ne sont partis, et pas avant `a_partir_de` s'il est dit (le mois d'effet d'un taux
-/// AT/MP qui change : tant que la DSN n'est pas partie, la paie prend le taux en vigueur). Chaque salarie dans sa
-/// marche ; rend le refus de chaque salarie qui a echoue, son nom dit.
-pub fn rouvrir_ce_qui_n_est_pas_parti(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, a_partir_de: Option<Mois>, departs: &Departs) -> R<Vec<Echec>> {
-    let mut echecs = Vec::new();
+/// CE QUI N'EST PAS PARTI SE RECALCULE : chaque engagement valide de chaque salarie se rouvre (`rouvrir_depuis`) depuis le
+/// premier mois dont ni le bulletin ni la DSN ne sont partis.
+fn rouvrir_ce_qui_n_est_pas_parti(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, departs: &Departs) -> R<Vec<Echec>> {
     let mut premiers: BTreeMap<IdSalarie, Mois> = BTreeMap::new();
     let mut partis: BTreeMap<IdSalarie, Mois> = BTreeMap::new();
     for o in crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets()? {
@@ -4399,15 +4396,49 @@ pub fn rouvrir_ce_qui_n_est_pas_parti(ctx: &Contexte, compagnie: &VariablesDeLaC
             partis.entry(s).and_modify(|p| *p = (*p).max(m)).or_insert(m);
         }
     }
-    for (s, premier) in premiers {
+    let depuis = premiers.into_iter().map(|(s, premier)| {
         let depuis = match partis.get(&s) {
             Some(p) => premier.max(p.suivant()),
             None => premier,
         };
-        let depuis = match a_partir_de {
-            Some(m) => depuis.max(m),
-            None => depuis,
-        };
+        (s, depuis)
+    });
+    rouvrir_depuis(ctx, compagnie, depuis, departs)
+}
+
+/// UN TAUX AT/MP QUI CHANGE a partir de `a_partir_de` (`None` : de tout temps) recalcule les paies ecrites a l'ancien, parties
+/// ou non : un salarie dont une page ecrite d'un engagement valide applique un autre taux que `attendu` (celui de son
+/// etablissement ce mois-la, tel que notifie ; aucun : rien ne le dit, la page reste) se rouvre (`rouvrir_depuis`) depuis
+/// la premiere, avec tout ce qui suit (la reduction generale de l'annee compte ce taux dans son coefficient). Un mois
+/// declare suit alors le chemin de toute correction : sa DSN se refait tant qu'elle se remplace, sinon la DSN suivante la
+/// porte (fiche net-entreprises 863, l. 65-66 : les declarations deposees « avec le mauvais taux accident du travail [...]
+/// devront être régularisées »). Un mois repris d'un ancien logiciel n'est pas d'ici.
+pub fn rouvrir_a_l_ancien_taux_atmp(
+    ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, a_partir_de: Option<Mois>, attendu: impl Fn(Mois, &droit::fiche::SalarieDuContrat) -> R<Option<socle::grandeurs::Taux>>, departs: &Departs,
+) -> R<Vec<Echec>> {
+    let mut depuis: BTreeMap<IdSalarie, Mois> = BTreeMap::new();
+    for o in crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets()? {
+        let Some(s) = o.carte().salarie.clone().filter(|_| o.est_valide() && !o.est_non_actif() && !o.importe_seul()) else { continue };
+        for (m, c) in crate::paies::presentes(&ctx.racine, &o)? {
+            if a_partir_de.is_some_and(|d| m < d) || depuis.get(&s).is_some_and(|d| *d <= m) {
+                continue;
+            }
+            let Some((f, applique)) = c.ecrite().and_then(|f| Some((f, crate::calcul::taux_atmp_des_lignes(&f.paie.lignes)?))) else { continue };
+            let fiche = &f.fiches.paie;
+            let Some(taux) = attendu(m, fiche)? else { continue };
+            if droit::bareme::taux_atmp_du_statut(taux, fiche.champs.statut).au_pair(3) != applique {
+                depuis.insert(s.clone(), m);
+            }
+        }
+    }
+    rouvrir_depuis(ctx, compagnie, depuis, departs)
+}
+
+/// Rouvre chaque salarie (`rouvrir`) depuis son mois `depuis`, chacun dans sa marche ; rend le refus de chaque salarie qui a
+/// echoue, son nom dit.
+fn rouvrir_depuis(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, depuis: impl IntoIterator<Item = (IdSalarie, Mois)>, departs: &Departs) -> R<Vec<Echec>> {
+    let mut echecs = Vec::new();
+    for (s, depuis) in depuis {
         let nom = ctx.nomme(&s).to_string();
         let nomme = |e: Echec| match e.phrase.starts_with(&nom) {
             true => e,

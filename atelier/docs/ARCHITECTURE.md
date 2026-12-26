@@ -818,9 +818,11 @@ version passée ; `engagement::paies` seul lit et écrit ce fichier, dans le mê
   d'après se recalculent ; le taux de PAS, depuis le mois d'avant celui où il vaut (une paie se paie parfois le mois
   suivant, et le taux qui vaut est celui du jour du paiement), et dans la même marche que le taux qu'il écrit
   (`gestes::taux_pas::enregistrer`) : si la réouverture échoue, ni le taux ni un chapitre ne s'écrit. Une ligne AT/MP
-  qui change (le siège ou un autre établissement, quelle que soit sa source) rouvre, dans le geste qui l'écrit, ce
-  qui n'est pas parti de chaque salarié, à partir du mois de la ligne (`routes::atmp::recalculer_ce_qui_n_est_pas_parti`,
-  `etats::rouvrir_ce_qui_n_est_pas_parti`) : tant que la DSN d'un mois n'est pas partie, sa paie prend le taux en vigueur.
+  qui change (le siège ou un autre établissement, quelle que soit sa source) rouvre, dans le geste qui l'écrit, chaque
+  salarié depuis sa première paie, partie ou non, qui n'applique pas le taux de son établissement
+  (`routes::atmp::recalculer_au_nouveau_taux`, `etats::rouvrir_a_l_ancien_taux_atmp`) ; un mois déclaré se corrige comme
+  toute correction, et son bordereau annule l'assiette au taux déclaré puis la redéclare au nouveau
+  (`dsn::lignes_regularisees`).
 - **Modifier…** : une case changée sur la carte d'un engagement validé s'écrit dans son brouillon
   (`enregistrer-saisie`, `stock::CarteEnBrouillon`), posé par-dessus lui : l'écran le montre et le calcule à sa place,
   avec les autres cartes telles qu'elles sont validées (`routes::mois::apercu`, Léandre, 11/12/2026), et les totaux du

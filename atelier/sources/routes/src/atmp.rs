@@ -31,7 +31,7 @@ use droit::bareme::{self, CodeRisqueAt, RisqueAtmp};
 use droit::contexte::Contexte;
 use droit::fiche::{Etablissement, FicheEntrepriseDatee, NotificationAtmp, ProvenanceAtmp, TauxAtmp};
 use socle::date::Jour;
-use socle::mois::Annee;
+use socle::mois::{Annee, Graphie, Mois};
 use socle::echec::{Classe, R};
 use socle::texte::pourcent;
 
@@ -435,42 +435,77 @@ pub(crate) fn info_des_etablissements(ctx: &Contexte) -> R<Option<String>> {
     Ok((!dits.is_empty()).then(|| dits.join(" ")))
 }
 
-/// CE QUI N'EST PAS PARTI PREND LE TAUX AT/MP QUI CHANGE : tant que la DSN d'un mois n'est pas partie, sa paie se
-/// recalcule au taux en vigueur, validee ou non. Apres l'ecriture de la fiche Employeur, ses lignes AT/MP (le siege et
-/// chaque autre etablissement) se comparent a celles qu'`avant` lisait ; si l'une a change, chaque salarie rouvre ce qui
-/// n'est pas parti a partir du mois de la plus ancienne (`engagement::etats::rouvrir_ce_qui_n_est_pas_parti`), dans la
-/// meme marche. Ce qui est parti ne bouge pas : l'avertissement de l'enregistrement le dit.
-pub(crate) fn recalculer_ce_qui_n_est_pas_parti(avant: &Contexte) -> R<()> {
+/// UN TAUX AT/MP QUI CHANGE RECALCULE LES PAIES ECRITES A L'ANCIEN, parties ou non. Apres l'ecriture de la fiche Employeur,
+/// ses lignes AT/MP (le siege et chaque autre etablissement) se comparent a celles qu'`avant` lisait ; si l'une a change,
+/// chaque salarie rouvre, dans la meme marche, ses paies a partir du mois de la plus ancienne qui n'appliquent pas le taux
+/// de leur etablissement (`engagement::etats::rouvrir_a_l_ancien_taux_atmp`). Ce qui est declare se corrige alors comme
+/// toute correction ; l'enregistrement le dit (`mois_declares_a_l_ancien_taux`).
+pub(crate) fn recalculer_au_nouveau_taux(avant: &Contexte) -> R<()> {
     let relu = mur::relu(avant)?;
     let Some(depuis) = premier_changement(avant.entreprise_brute(), relu.entreprise_brute()) else { return Ok(()) };
     let compagnie = engagement::variables::variables_de_la_compagnie(&relu.lu);
     let departs = envois::journal::lu(&relu.racine)?.departs;
-    let a_partir_de = depuis.map(|j| socle::mois::Mois::du_jour(&j));
-    match engagement::etats::rouvrir_ce_qui_n_est_pas_parti(&relu, &compagnie, a_partir_de, &departs)?.into_iter().next() {
+    let a_partir_de = depuis.map(|j| Mois::du_jour(&j));
+    let attendu = |mois: Mois, salarie: &droit::fiche::SalarieDuContrat| {
+        let ent = relu.entreprise_du_mois(mois);
+        let nic = bareme::etablissement_de(&ent, salarie)?;
+        let lieu = (Some(&nic) != ent.nic_principal()).then_some(nic);
+        Ok(taux_du_mois(&relu, mois)?.into_iter().find(|(l, _, _)| *l == lieu).and_then(|(_, _, taux)| taux))
+    };
+    match engagement::etats::rouvrir_a_l_ancien_taux_atmp(&relu, &compagnie, a_partir_de, attendu, &departs)?.into_iter().next() {
         Some(e) => Err(e),
         None => Ok(()),
     }
 }
 
-/// CE QUI EST DECLARE A L'ANCIEN TAUX SE DIT quand la ligne AT/MP change : les DSN parties des mois dont le taux applique
-/// n'est plus le meme (`taux_du_mois`, au siege et dans chaque etablissement) gardent l'ancien
-/// taux (`recalculer_ce_qui_n_est_pas_parti`), et doivent se regulariser (fiche 863 de net-entreprises, l. 65 :
-/// `net-entreprises-fiche863-code-risque-taux-atmp-20250409.txt`). Une premiere ligne ne change aucun taux declare.
-pub(crate) fn deja_declare_a_l_ancien_taux(avant: &Contexte) -> R<Option<String>> {
+/// CE QUI EST DECLARE A L'ANCIEN TAUX, ET QUELLE DSN LE CORRIGE, se disent quand la ligne AT/MP change : les mois declares
+/// dont le taux n'est plus le meme au siege ou dans un autre etablissement (`taux_du_mois`). Tant que la DSN d'un mois se
+/// remplace, elle se refait ; sinon la DSN suivante annule le mois et le redeclare (`dsn::lignes_regularisees`) ; celui que
+/// l'ancien logiciel a declare n'est pas d'ici (`recalculer_au_nouveau_taux`). Un code risque qui change pour un mois
+/// declare demande un bloc « Changements contrat » que la DSN d'ici n'ecrit pas (fiche 863 de net-entreprises, « Le code
+/// risque accident du travail a changé ») : il se dit aussi. Une premiere ligne ne change aucun taux declare.
+pub(crate) fn mois_declares_a_l_ancien_taux(avant: &Contexte) -> R<Vec<String>> {
     let relu = mur::relu(avant)?;
     if premier_changement(avant.entreprise_brute(), relu.entreprise_brute()).is_none() {
-        return Ok(None);
+        return Ok(Vec::new());
     }
-    let mut touches: Vec<String> = Vec::new();
-    for mois in envois::journal::lu(&relu.racine)?.departs.mois_aux_engagements_declares() {
+    let departs = envois::journal::lu(&relu.racine)?.departs;
+    let (mut a_refaire, mut a_corriger, mut d_ailleurs, mut du_code) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    for mois in engagement::stock::Stock::du_dossier(&relu.racine, &relu.lu.catalogues)?.mois_saisis(Mois::du_jour(&relu.aujourdhui))? {
+        let de_l_ancien_logiciel = engagement::importe::dsn_deposee(&relu.lu, mois)?.is_some();
+        if !de_l_ancien_logiciel && !departs.dsn_partie(mois) {
+            continue;
+        }
         let apres = taux_du_mois(&relu, mois)?;
-        if taux_du_mois(avant, mois)?.iter().any(|t| !apres.contains(t)) {
-            touches.push(mois.libelle(socle::mois::Graphie::Accentuee));
+        let change = |quoi: &dyn Fn(&TauxDUnLieu, &TauxDUnLieu) -> bool, avant: &[TauxDUnLieu]| avant.iter().any(|a| !apres.iter().any(|b| a.0 == b.0 && quoi(a, b)));
+        let avant = taux_du_mois(avant, mois)?;
+        let dit = mois.libelle(Graphie::Accentuee);
+        if change(&|a, b| a.1 == b.1, &avant) {
+            du_code.push(dit.clone());
+        }
+        if !change(&|a, b| a.2 == b.2, &avant) {
+            continue;
+        }
+        if de_l_ancien_logiciel {
+            d_ailleurs.push(dit);
+        } else if declarations::produire_regularisations::se_corrige_ailleurs(&relu, &departs, mois)? {
+            a_corriger.push(dit);
+        } else {
+            a_refaire.push(dit);
         }
     }
-    Ok((!touches.is_empty()).then(|| {
-        format!("Déjà déclaré à l'ancien taux : {}. La DSN ne le corrige pas ; voyez la régularisation avec l'Urssaf.", touches.join(", "))
-    }))
+    let phrase = |mois: Vec<String>, quoi: &str| (!mois.is_empty()).then(|| format!("{} : {}", quoi, mois.join(", ")));
+    Ok([
+        phrase(a_refaire, "DSN à refaire au nouveau taux AT/MP, elle remplace celle qui est partie").map(|p| format!("{}.", p)),
+        phrase(a_corriger, "Déclaré à l'ancien taux AT/MP").map(|p| {
+            format!("{}. La prochaine DSN annule ces montants et les redéclare au nouveau taux ; le net des salariés ne change pas (guide de l'Urssaf sur les régularisations, § 3.5).", p)
+        }),
+        phrase(d_ailleurs, "Déclaré à l'ancien taux AT/MP par votre ancien logiciel").map(|p| format!("{}. PuppetPaie ne corrige pas ces mois : voyez-les avec l'Urssaf (net-entreprises, fiche 863).", p)),
+        phrase(du_code, "Le code risque change pour des mois déjà déclarés").map(|p| format!("{}. La DSN ne le dit pas pour eux : voyez-le avec l'Urssaf (net-entreprises, fiche 863).", p)),
+    ]
+    .into_iter()
+    .flatten()
+    .collect())
 }
 
 /// Le taux d'un lieu (`taux_du_mois`) : l'etablissement (`None` : le siege), son code risque, son taux.
@@ -478,7 +513,7 @@ type TauxDUnLieu = (Option<droit::fiche::Nic>, Option<CodeRisqueAt>, Option<socl
 
 /// Le code risque et le taux AT/MP que la paie de `mois` applique (`droit::bareme::taux_atmp_applique`), au siege (`None`)
 /// et dans chaque autre etablissement (son NIC) qui en a un.
-fn taux_du_mois(ctx: &Contexte, mois: socle::mois::Mois) -> R<Vec<TauxDUnLieu>> {
+fn taux_du_mois(ctx: &Contexte, mois: Mois) -> R<Vec<TauxDUnLieu>> {
     let socle = socle_de(mois.annee())?;
     let ent = ctx.entreprise_du_mois(mois);
     let siege = ent.taux_atmp.as_ref().map(|t| (None, t, ent.code_postal.portee()));
