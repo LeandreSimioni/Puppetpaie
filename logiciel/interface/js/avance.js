@@ -1925,7 +1925,7 @@ const dessinDesCases = (g, o) => (!g.cases.length ? "" : grilleDesCases(casesOuv
 /** Ce que la boîte d'un geste dit (`phrases`), puis ses cases ouvertes (`dessinDesCases`). Quand un choix du geste ouvre des cases, elles sont dans un bloc qui se redessine quand ce choix
  *  change (`data-ouvre-geste`). */
 function casesDuGeste(g, o = {}) {
-  const phrases = g.phrases.map((p) => `<p class="note">${enPhrase(p)}</p>`).join("");
+  const phrases = g.phrases.map((p) => `<p class="note">${enPhrase(p)}</p>`).join("") + (g.avis || []).map((a) => `<p class="note">${avisAvecLien(a)}</p>`).join("");
   const cases = dessinDesCases(g, o);
   if (!clesQuiOuvrent(g).length) return `${phrases}
     ${cases}`;
@@ -2713,8 +2713,10 @@ function dessinerUnTableau(t) {
       // Le titre d'une partie (`partie`) prend toute la largeur.
       ? `<td colspan="${t.colonnes.length}">${echapper(x.cellules[0] || "")}</td>`
       : x.cellules.map((v, k) => `<td${classe(t.colonnes[k])}>${v == null ? "" : cellule(x, v, k)}${
-      // Ce qui fonde la cellule (`infos`), dans son « i ».
-      x.infos && x.infos[k] ? ` ${infoDuChamp(x.infos[k])}` : ""}${
+      // Ce qui fonde la cellule (`infos`), dans son « i » : ses textes (`lire`) s'ouvrent sous la rangée, une phrase seule se lit au survol.
+      !x.infos || !x.infos[k] ? "" : (x.lire || [])[k]?.length
+        ? ` <button type="button" class="lien bulle-i info-du-champ" data-fonde="${echapper(JSON.stringify({ libelle: x.cellules[k], citations: x.infos[k].split("\n"), lire: x.lire[k] }))}" aria-expanded="false">i</button>`
+        : ` ${infoDuChamp(x.infos[k])}`}${
       // D'où vient la rubrique de la rangée (`rubrique`) : son « i » l'ouvre sous elle (`ouvrirLeFondement`).
       x.rubrique && !k ? ` <button type="button" class="lien bulle-i info-du-champ" data-fondement-de="${echapper(x.rubrique)}" aria-expanded="false">i</button>` : ""}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
 }
@@ -2722,14 +2724,20 @@ function dessinerUnTableau(t) {
 /** D'OÙ VIENT LA RUBRIQUE D'UNE RANGÉE : la même bulle que sous une ligne de paie, dans une rangée sous elle ; un second
  *  clic la ferme. Elle se lit quand on l'ouvre (`lireLesFondements`). */
 document.addEventListener("click", (ev) => {
-  const b = ev.target.closest && ev.target.closest("[data-fondement-de]");
+  const b = ev.target.closest && ev.target.closest("[data-fondement-de], [data-fonde]");
   if (!b) return;
   const rangee = b.closest("tr");
   const ouverte = b.getAttribute("aria-expanded") === "true";
   b.setAttribute("aria-expanded", String(!ouverte));
-  if (ouverte) { rangee.nextElementSibling.remove(); return; }
+  // Une rangée n'ouvre qu'une bulle : celle d'un autre « i » se ferme.
+  const deja = rangee.nextElementSibling;
+  if (deja && deja.classList.contains("rangee-bulle")) deja.remove();
+  if (ouverte) return;
+  rangee.querySelectorAll('[aria-expanded="true"]').forEach((x) => { if (x !== b) x.setAttribute("aria-expanded", "false"); });
   const code = b.dataset.fondementDe;
-  rangee.insertAdjacentHTML("afterend", `<tr class="rangee-bulle"><td colspan="${rangee.cells.length}">${bulleDeLaLigne({ fondement: FONDEMENTS.get(code) || { code, libelle: rangee.cells[0].firstChild.textContent.trim(), a_lire: true } }, true)}</td></tr>`);
+  const fondement = b.dataset.fonde ? JSON.parse(b.dataset.fonde)
+    : FONDEMENTS.get(code) || { code, libelle: rangee.cells[0].firstChild.textContent.trim(), a_lire: true };
+  rangee.insertAdjacentHTML("afterend", `<tr class="rangee-bulle"><td colspan="${rangee.cells.length}">${bulleDeLaLigne({ fondement }, true)}</td></tr>`);
   lireLesFondements(rangee.nextElementSibling);
 });
 
@@ -3180,7 +3188,7 @@ function brancherLesArchives(cible, arch, ensuite) {
 
 /** LA TÊTE D'UNE PAGE DE LA CONFIGURATION : son nom, celui du menu, et son « i » quand sa route dit à quoi elle sert
  *  (`aide`) ou comment s'y prendre (`i`, lu à la demande) ; un écran posé ailleurs n'a pas de nom de page (`cible.nomDeLaPage`). */
-const teteDeLaPage = (nom, aide, i) => (nom ? `<h2 class="nom-de-page">${echapper(nom)}${aide || i ? ` ${infoDuChamp(aide, i)}` : ""}</h2>` : "");
+const teteDeLaPage = (nom, aide, i, lire = []) => (nom ? `<h2 class="nom-de-page">${echapper(nom)}${aide || i ? ` ${infoDuChamp(aide, i)}` : ""}${lire.length ? ` <small>${textesALire(lire)}</small>` : ""}</h2>` : "");
 
 function poserLEcranRendu(cible, r, relire) {
   // Son nom, quand il en a un : le retour le dit à qui en est parti par un lien (`poserLeRetour`, `js/rappels.js`).
@@ -3236,7 +3244,7 @@ function poserLEcranRendu(cible, r, relire) {
             : fenetreDuPoste() ? `<button class="lien" data-ouvrir-dossier="${j}">${echapper(d.ouvrir)}</button>`
             : d.telecharger_a ? `<button class="lien" data-telecharger-dossier="${j}">${echapper(d.telecharger)}</button>` : ""}</span>`).join("")}</span>`}
           ${g.fait ? lesPapiers(g) : ""}
-          <div class="rang-dit">${g.dit.map((l) => `<div class="discret">${enPhrase(l)}</div>`).join("")}${htmlDeLaCaseARemplir(g.remplir)}
+          <div class="rang-dit">${g.dit.map((l) => `<div class="discret">${enPhrase(l)}</div>`).join("")}${(g.avis || []).map((a) => `<div class="discret">${avisAvecLien(a)}</div>`).join("")}${htmlDeLaCaseARemplir(g.remplir)}
           ${ouvreAussi(g)}${htmlDeLaDemande(g.redire)}</div>
           ${g.fait || g.ouvre ? laPastille(g) : ""}
           ${g.fait && g.fait.qui ? `<span class="fait-qui">${echapper(g.fait.qui)}</span>` : ""}
@@ -3310,7 +3318,7 @@ function poserLEcranRendu(cible, r, relire) {
   const ceQuIlDit = encarts(r.encarts || []);
   const quandOnCherche = gestesEnTete && gestes.some((x) => x.en_case === "recherche");
   const dedans = `${aChoisir ? casesDesCategories(r.categories_au_choix) : ""}${zonesDessous(true)}${quandOnCherche ? dessinGestes + ceQuIlDit : ceQuIlDit + (gestesEnTete ? dessinGestes : "")}${dessinListes}${dessinDesTuiles(tuiles)}${dessinRangs}${cochables ? dessinGestes : ""}${cases}${prennent ? dessinGestes : ""}${dessinTableaux}${dessinSuite}${dessinArchives}${dessinReplis}${dessinRangsAvances}${gestesALaFin ? dessinGestes : ""}${zonesDessous(false)}`;
-  cible.innerHTML = teteDeLaPage(cible.nomDeLaPage, r.aide, r.i) + (seRemplit ? `<div class="carte">${dedans}</div>` : dedans);
+  cible.innerHTML = teteDeLaPage(cible.nomDeLaPage, r.aide, r.i, r.lire) + (seRemplit ? `<div class="carte">${dedans}</div>` : dedans);
   // Ce que la page fait chaque fois que cet écran se pose (le bouton du bandeau, la boîte du message : `quandPose`).
   if (cible.quandPose) cible.quandPose(r);
   if (aChoisir) brancherLesCategories(cible);

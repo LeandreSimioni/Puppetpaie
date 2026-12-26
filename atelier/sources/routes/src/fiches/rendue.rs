@@ -185,20 +185,22 @@ pub(super) fn entete_de_l_employeur(ctx: &Contexte) -> R<EnteteDeLaFiche> {
     let finie = ctx.aujourdhui.annee().precedente()?;
     // L'effectif que la paie de l'annee lit, et d'ou il vient, dit sous le geste. REGARDER N'EST JAMAIS REFUSE : un fichier
     // des effectifs qui ne se lit pas se dit a sa place, et la fiche s'ouvre.
-    let dit = match super::effectif(ctx, super::ChargeEffectif { annee: None, valeur: None }) {
-        Ok(d) => d.phrase.to_string(),
-        Err(m) => m.phrase,
+    let (dit, avis) = match super::effectif(ctx, super::ChargeEffectif { annee: None, valeur: None }) {
+        Ok(d) => (vec![d.phrase.to_string()], d.avis.into_iter().collect()),
+        Err(m) => (vec![m.phrase], Vec::new()),
     };
     e.avance.push((
         Some(CategorieDeLEmployeur::ConventionEtSalaries),
         GesteDeRoute::de(crate::catalogue::Route::Effectif, ChargeDeLEntete::Effectif(super::ChargeEffectif { annee: None, valeur: None }), EFFECTIF_DE_L_ANNEE).parti_par(crate::ENREGISTRER).saisissant(vec![crate::declaration::case!(super::ChargeEffectif, annee).valant(&finie), crate::declaration::case!(super::ChargeEffectif, valeur)])
-        .disant(vec![dit]),
+        .disant(dit)
+        .avisant(avis),
     ));
     // REGARDER N'EST JAMAIS REFUSE : une question qui ne se lit pas ne ferme pas la fiche ; le geste n'est pas offert.
     if let Ok(Some(q)) = crate::accueil::suppression::ce_qu_on_supprime(&ctx.racine) {
         let charge = ChargeDeLEntete::SupprimerLaCompagnie(crate::accueil::suppression::ChargeSupprimer { confirme: Some(true) });
         let geste = GesteDeRoute::de(crate::catalogue::Route::CompagnieSupprimer, charge, SUPPRIMER_LA_COMPAGNIE)
             .disant(q.dit)
+            .avisant(q.avis)
             .exigeant(q.demande)
             .parti_par(SUPPRIMER_DEFINITIVEMENT)
             ;
@@ -1454,7 +1456,8 @@ fn completer_le_salarie(ctx: &Contexte, s: &droit::fiche::ChampsSalarie, listes:
                 if let Some(p) = case.parties.iter_mut().flatten().find(|p| p.cle == "niveau") {
                     p.choix = Some(ChoixDeLaCase::Liste(niveaux.clone()));
                 }
-                case.dit.push("Obligatoire pour un salarié au mois (art. L911-7) : sans elle, le logiciel refuse de le payer plutôt que de cotiser moins que le contrat. Elle se lit sur son bulletin d'adhésion.".to_string());
+                case.dit.push("Obligatoire pour un salarié au mois, et la paie la demande. Elle se lit sur son bulletin d'adhésion.".to_string());
+                case.lire.extend(droit::avis::Selon::from(&droit::avis::textes()?.sante_obligatoire).liens());
             }
             Some(SanteDuSalarie::HorsFiche(dit) | SanteDuSalarie::PourPayer(dit)) => {
                 // Rien a y choisir ici : la valeur de la fiche se lit et se garde telle quelle.

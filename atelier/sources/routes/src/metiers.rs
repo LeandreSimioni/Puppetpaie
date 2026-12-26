@@ -326,7 +326,7 @@ const COCHES: &str = "retenus";
 const CREES: &str = "Métiers créés par la compagnie";
 
 /// A quoi sert la page.
-const CE_QUI_SE_PROPOSE: &str = "Les métiers cochés se proposent dans les fiches et les engagements. « Intermittent » : en CDD, le métier relève des annexes 8 ou 10 de l'assurance chômage ; « permanent » : il n'en relève pas (1285, art. XII.2 ; 3090, art. 12.2).";
+const CE_QUI_SE_PROPOSE: &str = "Les métiers cochés se proposent dans les fiches et les engagements. « Intermittent » : en CDD, le métier relève des annexes du spectacle de l'assurance chômage ; « permanent » : il n'en relève pas.";
 
 /// Ce que l'ecran dit d'un metier, dans les mots des conventions (« salariés intermittents », « salariés permanents » :
 /// 1285, art. XII.2, KALIARTI000054375135 ; 3090, art. 12.2, KALIARTI000028157441) : une annexe de l'assurance chomage le
@@ -419,7 +419,7 @@ fn ecran_des_metiers(ctx: &Contexte, autres: bool, fait: Option<String>) -> R<Me
     let compte = format!("Métiers : {}, dont {} créés par la compagnie.", tous, crees.len());
     let phrase = fait.map(|f| socle::phrase!("{} {}", f, compte));
     let enregistrer = Some(EnregistrerLEcran::de(Route::MetiersRetenus, ChargeDesMetiers { code: None, autres_conventions: Some(autres) }, COCHES, crate::ENREGISTRER));
-    let ecran = EcranRendu { aide: Some(CE_QUI_SE_PROPOSE.into()), encarts, gestes, rangs, coches_par_bloc: CochesParBloc::de(blocs), enregistrer, ..EcranRendu::vide() };
+    let ecran = EcranRendu { aide: Some(CE_QUI_SE_PROPOSE.into()), lire: droit::avis::Selon::from(&droit::avis::textes()?.intermittent_ou_permanent).liens(), encarts, gestes, rangs, coches_par_bloc: CochesParBloc::de(blocs), enregistrer, ..EcranRendu::vide() };
     Ok(MetiersDuCatalogue { phrase, page_ensuite: ApresLeGeste::PoserLEcran, ecran })
 }
 /// LES METIERS QU'ON PEUT COPIER (la liste longue `liste::ListeLongue::MetiersACopier`, lue quand on ouvre la case du

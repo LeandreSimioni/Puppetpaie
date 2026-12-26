@@ -21,6 +21,8 @@
 //! (`import::mois::cartes`) se composent en JSON dans leur module, et passent ici telles quelles ; le conseil de saisie
 //! est la forme de son module (`gestes::conseils::ConseilVu`).
 
+use droit::avis::Avis;
+use droit::{detail, dit};
 use droit::fiche::Lue as _;
 use droit::fiche::NumeroObjetSpectacle;
 use engagement::numeros::NumeroContrat;
@@ -341,7 +343,7 @@ struct SaisieDuMois {
     importes_dit: Option<String>,
     /// Ce qu'il faut savoir avant d'y ajouter un engagement (`avis_du_mois_importe`), sous ses cartes importees.
     #[serde(skip_serializing_if = "Option::is_none")]
-    importes_avis: Option<String>,
+    importes_avis: Option<AvisVu>,
     /// Ce que dit un mois sans aucune carte d'ici : que ses engagements viennent de l'ancien logiciel, ou l'aide d'un mois
     /// vide (`aide_du_mois_vide`) ; rien des qu'il a une carte.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1439,22 +1441,24 @@ fn exercice_clos_dit(ctx: &Contexte, mois: Mois) -> R<Option<String>> {
 /// quelle DSN le declarera. Celle du mois est de l'ancien logiciel, et ne se regenere pas (regle 4) : deposee, l'engagement
 /// part dans la DSN qui porte les corrections du mois (`import::mois::dsn_de_l_ancien_logiciel`) ; pas importee, le logiciel
 /// ne sait pas si elle est partie. `None` : le mois n'a pas de paie importee.
-fn avis_du_mois_importe(ctx: &Contexte, mois: Mois) -> R<Option<String>> {
+fn avis_du_mois_importe(ctx: &Contexte, mois: Mois) -> R<Option<AvisVu>> {
     if !engagement::importe::un_verse_en(&ctx.lu, mois)? {
         return Ok(None);
     }
     let du_mois = socle::texte::de(&mois.libelle(Graphie::Accentuee));
-    Ok(Some(match import::mois::dsn_de_l_ancien_logiciel(ctx, mois)? {
-        Some(d) => format!(
-            "La DSN {} est partie de votre ancien logiciel. Un engagement ajouté ici se déclare dans la DSN {} (cahier technique DSN 2026.1, § 2.1.2.1).",
-            du_mois,
-            socle::texte::de(&d.porteur.libelle(Graphie::Accentuee))
+    let textes = droit::avis::textes()?;
+    Ok(Some(AvisVu::de(&match import::mois::dsn_de_l_ancien_logiciel(ctx, mois)? {
+        Some(d) => Avis::info(
+            dit!(
+                "La DSN {} est partie de votre ancien logiciel. Un engagement ajouté ici se déclare dans la DSN {}.",
+                du_mois,
+                socle::texte::de(&d.porteur.libelle(Graphie::Accentuee))
+            ),
+            &textes.correction_dans_la_dsn_suivante,
         ),
-        None => format!(
-            "La DSN {} n'est pas importée. Avant d'ajouter un engagement ici, importez-la : un mois n'a qu'une DSN (cahier technique DSN 2026.1, § 1.4.3.2), et celle du logiciel ne déclarerait que lui.",
-            du_mois
-        ),
-    }))
+        None => Avis::avertir(dit!("La DSN {} n'est pas importée. Importez-la avant d'ajouter un engagement ici.", du_mois), &textes.une_dsn_par_mois)
+            .en_detail(detail!("Un mois n'a qu'une DSN, et celle du logiciel ne déclarerait que cet engagement.")),
+    })))
 }
 
 /// CE QU'IL FAUT SAVOIR D'UN MOIS D'AVANT LA PREMIERE EMBAUCHE (`premiere_embauche` de la fiche Employeur, la borne que
@@ -5006,6 +5010,11 @@ impl AvisVu {
             true => AvisVu::de(a),
             false => AvisVu { texte: format!("{} : {}", qui, a.texte()), ..AvisVu::de(a) },
         }
+    }
+
+    /// Le meme, le nom de la case qu'il regle devant.
+    pub(crate) fn sous(&self, case: &str) -> AvisVu {
+        AvisVu { texte: format!("{} : {}", case, self.texte), ..self.clone() }
     }
 
     pub(crate) fn texte(&self) -> &str {

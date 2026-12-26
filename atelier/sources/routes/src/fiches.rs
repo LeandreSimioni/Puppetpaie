@@ -4,6 +4,8 @@
 //!
 //! Les refus portent leur classe (`Manque`, `MalFormee`, `Refuse`...), que la page releve.
 
+use droit::avis::Avis;
+use droit::{detail, dit};
 use droit::fiche::QuiSeRemplit;
 use droit::cases_des_fiches;
 use droit::fiche::Lue as _;
@@ -289,10 +291,13 @@ dites!(FicheActivee, SalarieSupprime, FichesRelevees, DemandeDeFiche, TauxDemand
 
 // ------------------------------------------------------------------ l'effectif
 
-/// Ou une compagnie trouve l'effectif d'une annee : la moyenne de ses effectifs mensuels (L. 130-1, I), chaque salarie a due
-/// proportion de ses jours et de son temps partiel (R. 130-1, II), que l'Urssaf renvoie en compte rendu de nature 118.
-const OU_TROUVER_L_EFFECTIF: &str =
-    "C'est la moyenne de ses effectifs mensuels, chaque salarié compté au prorata de ses jours sous contrat et de son temps partiel (R. 130-1 CSS) ; l'Urssaf la renvoie en compte rendu « Effectifs » (nature 118).";
+/// Ou une compagnie trouve l'effectif d'une annee : la moyenne de ses effectifs mensuels, chaque salarie a due proportion
+/// de ses jours et de son temps partiel, que l'Urssaf renvoie en compte rendu de nature 118.
+fn ou_trouver_l_effectif() -> R<crate::mois::AvisVu> {
+    let avis = Avis::info(dit!("C'est la moyenne de vos effectifs mensuels ; l'Urssaf la renvoie en compte rendu « Effectifs »."), &droit::avis::textes()?.effectif_annuel)
+        .en_detail(detail!("Chaque salarié compte à proportion de ses jours sous contrat et de son temps partiel."));
+    Ok(crate::mois::AvisVu::de(&avis))
+}
 
 /// L'EFFECTIF D'UNE ANNEE (`config/effectifs.json`, A01) : le dire, et le poser quand la compagnie le donne pour une annee
 /// que l'Urssaf n'a pas renvoyee en compte rendu de nature 118 (`envois::releve_retours::poser_effectif`). L'effectif
@@ -319,14 +324,13 @@ fn effectif(ctx: &Contexte, charge: ChargeEffectif) -> R<EffectifDit> {
             socle::phrase!("{}Les seuils d'effectif de la paie de {} sont connus.", connu, an_paie)
         } else {
             socle::phrase!(
-                "{}L'effectif de {} n'est pas connu : la paie de {} compte la compagnie sous 11 salariés. {}",
+                "{}L'effectif de {} n'est pas connu : la paie de {} compte la compagnie sous 11 salariés.",
                 connu,
                 manquent.iter().map(Annee::to_string).collect::<Vec<_>>().join(", "),
-                an_paie,
-                OU_TROUVER_L_EFFECTIF
+                an_paie
             )
         };
-        return Ok(EffectifDit { phrase, annee: dernier.map(|d| d.0), valeur: dernier.map(|d| d.1), source, a_dire: manquent });
+        return Ok(EffectifDit { phrase, annee: dernier.map(|d| d.0), valeur: dernier.map(|d| d.1), source, avis: (!manquent.is_empty()).then(ou_trouver_l_effectif).transpose()?, a_dire: manquent });
     };
     let mut pose = None;
     if let Some(x) = charge.valeur {
@@ -364,9 +368,10 @@ fn effectif(ctx: &Contexte, charge: ChargeEffectif) -> R<EffectifDit> {
     let phrase = match (pose, valeur, source) {
         (Some(p), _, _) => p,
         (None, Some(v), Some(s)) => socle::phrase!("Effectif de {} : {}, d'après {}.", an, en_clair(v), s),
-        (None, _, _) => socle::phrase!("L'effectif de {} n'est pas connu. {}", an, OU_TROUVER_L_EFFECTIF),
+        (None, _, _) => socle::phrase!("L'effectif de {} n'est pas connu.", an),
     };
-    Ok(EffectifDit { phrase, annee: Some(an), valeur, source, a_dire: e.a_dire(an_paie) })
+    let avis = valeur.is_none().then(ou_trouver_l_effectif).transpose()?;
+    Ok(EffectifDit { phrase, annee: Some(an), valeur, source, avis, a_dire: e.a_dire(an_paie) })
 }
 
 /// D'ou vient l'effectif ecrit de l'annee `an` (`config/effectifs.json`, `ProvenanceDeLEffectif`), s'il l'est.
@@ -399,6 +404,9 @@ struct EffectifDit {
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
     valeur: Option<Effectif>,
     source: Option<&'static str>,
+    /// Ou se trouve celui qui manque.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    avis: Option<crate::mois::AvisVu>,
     a_dire: Vec<Annee>,
 }
 

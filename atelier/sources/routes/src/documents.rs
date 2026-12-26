@@ -502,6 +502,7 @@ pub(crate) fn bulletin_en_clair(ctx: &Contexte, p: &engagement::calcul::Paie, im
         };
         rangee.avec_le_i(0, dit).qui_ouvre(0, sources.into_iter().map(|s| droit::source::TexteALire::nomme(s).into()).collect())
     };
+    let textes = droit::avis::textes()?;
     let mut rangees: Vec<RangeeRendue> = titre.into_iter().map(|t| RangeeRendue::de(SorteDeRangee::Partie, vec![Some(t)])).collect();
     for r in documents::bulletin::en_clair(ctx, p, impot)? {
         rangees.push(match r {
@@ -565,14 +566,14 @@ pub(crate) fn bulletin_en_clair(ctx: &Contexte, p: &engagement::calcul::Paie, im
                     SorteDeRangee::Ligne,
                     vec![Some(i.libelle.to_string()), i.base.map(socle::texte::euros), i.taux.map(|t| taux(t.taux())), Some(socle::texte::euros(i.montant))],
                 );
-                // BOI-IR-PAS-30-10-20, § 10 (`atelier/reference/sources/bofip/BOI-IR-PAS-30-10-20-extrait-taux.md`).
-                rangee.avec_le_i(
+                fondee_par(
+                    rangee,
                     0,
-                    match i.taux {
-                        Some(_) => "Le taux que l'administration fiscale transmet pour ce salarié ou, à défaut, celui de la grille par défaut (BOFiP, BOI-IR-PAS-30-10-20, § 10).",
-                        None => "La retenue d'un salarié domicilié hors de France, à la place du prélèvement à la source (CGI, articles 182 A et 182 A bis).",
+                    &match i.taux {
+                        Some(_) => &textes.taux_du_prelevement,
+                        None => &textes.retenue_des_non_residents,
                     }
-                    .to_string(),
+                    .into(),
                 )
             }
         });
@@ -581,6 +582,11 @@ pub(crate) fn bulletin_en_clair(ctx: &Contexte, p: &engagement::calcul::Paie, im
 }
 
 // ------------------------------------------------------------------ les outils
+
+/// Une rangee dont la cellule `colonne` se fonde sur `selon` : son « i » en dit les mots, et chaque texte s'ouvre.
+pub(crate) fn fondee_par(rangee: socle::ecran::RangeeRendue, colonne: usize, selon: &droit::avis::Selon) -> socle::ecran::RangeeRendue {
+    rangee.avec_le_i(colonne, selon.mots()).qui_ouvre(colonne, selon.liens().into_iter().map(Into::into).collect())
+}
 
 /// Les noms d'un dossier ; un dossier absent n'en a aucun, un dossier qui ne se lit pas se refuse.
 fn noms_du_dossier(dossier: &Path) -> R<Vec<String>> {

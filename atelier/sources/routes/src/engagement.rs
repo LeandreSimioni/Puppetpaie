@@ -466,7 +466,10 @@ pub(crate) fn valider_la_carte(ctx: &Contexte, compagnie: &engagement::variables
         return Err(manque);
     }
     // Le meme engagement deja valide se dit aussi quand on valide, ou l'avis de la carte disparait avec elle.
-    let deja = i.dans(&data.engagements).and_then(|e| engagement::deja_engage(&data, e, &engagement::etats::qui_de(ctx, &o)));
+    let deja = match i.dans(&data.engagements) {
+        Some(e) => engagement::deja_engage(&data, e)?,
+        None => None,
+    };
     let v = engagement::etats::valider(ctx, compagnie, mois, o, &departs).map_err(|m| crate::mois::refus_du_calcul_de(ctx, compagnie, &data, i, m))?;
     // L'ANCIENNETE SE DECIDE DANS LE BROUILLON, avant que rien ne s'ecrive : un refus n'ecrit ni l'engagement ni la fiche.
     let anciennete = match i.dans(&data.engagements).and_then(|e| e.salarie.as_ref().map(|cle| (cle, e.debut_lu()))) {
@@ -474,7 +477,7 @@ pub(crate) fn valider_la_carte(ctx: &Contexte, compagnie: &engagement::variables
         None => None,
     };
     brouillon.ecrire()?;
-    let dit = std::iter::once("Engagement validé.".to_string()).chain(deja).collect::<Vec<_>>().join(" ");
+    let dit = std::iter::once("Engagement validé.").chain(deja.as_ref().map(engagement::Avis::texte)).collect::<Vec<_>>().join(" ");
     let phrase = avec_l_anciennete(ctx, socle::phrase!("{}", dit), anciennete)?;
     // Validee a l'instant : sans brouillon par-dessus elle.
     let gestes = GestesDeLaCarte::de(mois, &id, Some(v.objet().carte()), false);

@@ -41,6 +41,9 @@ use std::path::{Path, PathBuf};
 
 
 use compagnie::installation::{self, Compagnie};
+use droit::avis::Avis;
+use droit::dit;
+use crate::mois::AvisVu;
 use crate::coffre::Poste;
 use socle::echec::{refus, refus_avec, Lieu, R};
 use socle::mois::Mois;
@@ -50,9 +53,12 @@ use socle::texte::Phrase;
 pub(crate) const FICHIER_DEMO: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("config/demo.json");
 /// Le debut du nom d'un dossier en cours d'effacement.
 pub(crate) const PREFIXE_RESTE: &str = ".supprimee-";
-/// Ce que la boite d'une compagnie reelle rappelle avant de la supprimer (code du travail, article L3243-4, `atelier/
-/// reference/sources/code-du-travail/articles-20261021.md`).
-pub(crate) const CONSERVATION: &str = "L'employeur conserve un double des bulletins de paie pendant cinq ans (code du travail, article L3243-4).";
+
+/// Ce que la boite d'une compagnie reelle rappelle avant de la supprimer.
+fn conservation() -> R<AvisVu> {
+    let avis = Avis::info(dit!("L'employeur garde un double des bulletins de paie pendant cinq ans."), &droit::avis::textes()?.double_des_bulletins);
+    Ok(AvisVu::de(&avis))
+}
 
 /// Ce qu'est une compagnie pour sa suppression.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -131,7 +137,7 @@ pub fn question(racine: &Path) -> R<Suppression> {
         titre_dit: Some(format!("Supprimer {} ?", nom)),
         genre: Some(if g == Genre::Ajoutee { "ajoutee" } else { "reelle" }),
         demande: if g == Genre::Reelle { Some(crate::coffre::demande(racine, &geste_supprimer(&nom))?) } else { None },
-        conservation: (g == Genre::Reelle).then_some(CONSERVATION),
+        conservation: (g == Genre::Reelle).then(conservation).transpose()?,
         sauvegarde,
         avertissement: Some(format!("Tout le dossier de {} sera effacé de ce poste : fiches, paies, documents, journaux. Cela ne se défait pas.", nom)),
         ..Suppression::de(nom)
@@ -171,7 +177,7 @@ pub struct Suppression {
     #[serde(skip_serializing_if = "Option::is_none")]
     demande: Option<compagnie::demande::DemandeDuMotDePasse>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    conservation: Option<&'static str>,
+    conservation: Option<AvisVu>,
     #[serde(skip_serializing_if = "Option::is_none")]
     sauvegarde: Option<SauvegardeAProposer>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -486,6 +492,8 @@ pub(crate) fn sortir_de_la_demo(racine: &Path, mois: Mois) -> R<()> {
 /// supprime pas (une fictive livree) : rien.
 pub(crate) struct CeQuOnSupprime {
     pub(crate) dit: Vec<String>,
+    /// Ce que la loi demande avant (`conservation`).
+    pub(crate) avis: Vec<AvisVu>,
     pub(crate) demande: Option<compagnie::demande::DemandeDuMotDePasse>,
 }
 
@@ -496,7 +504,6 @@ pub(crate) fn ce_qu_on_supprime(racine: &Path) -> R<Option<CeQuOnSupprime>> {
         return Ok(None);
     }
     let mut dit: Vec<String> = q.avertissement.into_iter().collect();
-    dit.extend(q.conservation.map(str::to_string));
     dit.extend(q.sauvegarde.filter(|s| s.liee).map(|s| s.phrase));
-    Ok(Some(CeQuOnSupprime { dit, demande: q.demande }))
+    Ok(Some(CeQuOnSupprime { dit, avis: q.conservation.into_iter().collect(), demande: q.demande }))
 }

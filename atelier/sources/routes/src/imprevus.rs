@@ -37,6 +37,10 @@ use droit::type_declaration::TypeDeLaDeclaration;
 use engagement::calcul::Paie;
 use droit::arrets::{Bloc60, MotifDArret, MotifDeReprise, SubrogationDeLArret};
 use droit::permanents::MotifDeSuspension;
+use droit::avis::Selon;
+use droit::{detail, dit};
+use engagement::Avis;
+use crate::mois::AvisVu;
 use engagement::imprevus::{self, ArretSaisi, Imprevu, Prolongation, RepriseNotee, Suspend, SuspensionSaisie, GenreDImprevu};
 use engagement::numeros::{numero_dit, NumeroContrat};
 use engagement::saisie::{Carte, Preavis, RangDansLeMois, VueDuMois};
@@ -1557,6 +1561,9 @@ pub(crate) struct GesteDeRoute<C> {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     de_l_ecran: Vec<&'static str>,
     phrases: Vec<String>,
+    /// Ce que sa boite dit encore, chacun avec son « i » et ses textes a lire.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    avis: Vec<crate::mois::AvisVu>,
     #[serde(skip_serializing_if = "Option::is_none")]
     demande: Option<compagnie::demande::DemandeDuMotDePasse>,
     /// LA LECTURE QUI MONTRE CE QUE LE GESTE FERAIT, tant que ses cases se saisissent (sa fiche : `Ecran::Lecture`) :
@@ -1668,7 +1675,7 @@ pub(crate) type CaseDuGeste = crate::fiches::CaseDeLaFiche<&'static str>;
 impl<C> GesteDeRoute<C> {
     /// Le geste, sans case a saisir : il part avec sa charge.
     pub(crate) fn de(route: Route, charge: C, libelle: Affiche) -> GesteDeRoute<C> {
-        GesteDeRoute { clic: Bouton::de(libelle.texte(), route, charge), cases: Vec::new(), coches: BTreeMap::new(), de_l_ecran: Vec::new(), phrases: Vec::new(), demande: None, apercu: None, dossier: None, bouton: None, fermer: None, en_case: None, cases_de_fiche: Vec::new(), lire: None, lacher: None, courriels: None, icone: None }
+        GesteDeRoute { clic: Bouton::de(libelle.texte(), route, charge), cases: Vec::new(), coches: BTreeMap::new(), de_l_ecran: Vec::new(), phrases: Vec::new(), avis: Vec::new(), demande: None, apercu: None, dossier: None, bouton: None, fermer: None, en_case: None, cases_de_fiche: Vec::new(), lire: None, lacher: None, courriels: None, icone: None }
     }
 
     /// Le meme geste, sa boite faisant saisir aussi `cases` (`declaration::case`), chacune avec l'exemple que la fiche de sa
@@ -1682,8 +1689,8 @@ impl<C> GesteDeRoute<C> {
     /// LE MEME GESTE PARMI D'AUTRES SORTES DE GESTES (un ecran rendu dont les rangs ont des gestes de plusieurs routes) :
     /// sa charge rangee dans la sorte de l'ecran (`c`), rien d'autre ne change.
     pub(crate) fn parmi<C2>(self, c: impl FnOnce(C) -> C2) -> GesteDeRoute<C2> {
-        let GesteDeRoute { clic: Bouton { libelle, route, charge, rang, titre }, cases, coches, de_l_ecran, phrases, demande, apercu, dossier, bouton, fermer, en_case, cases_de_fiche, lire, lacher, courriels, icone } = self;
-        GesteDeRoute { clic: Bouton { libelle, route, charge: c(charge), rang, titre }, cases, coches, de_l_ecran, phrases, demande, apercu, dossier, bouton, fermer, en_case, cases_de_fiche, lire, lacher, courriels, icone }
+        let GesteDeRoute { clic: Bouton { libelle, route, charge, rang, titre }, cases, coches, de_l_ecran, phrases, avis, demande, apercu, dossier, bouton, fermer, en_case, cases_de_fiche, lire, lacher, courriels, icone } = self;
+        GesteDeRoute { clic: Bouton { libelle, route, charge: c(charge), rang, titre }, cases, coches, de_l_ecran, phrases, avis, demande, apercu, dossier, bouton, fermer, en_case, cases_de_fiche, lire, lacher, courriels, icone }
     }
 
     /// LE MEME GESTE SUR LES RANGS COCHES : les champs `cles` de sa charge recoivent ce qui est coche, `part` a l'ouverture.
@@ -1766,6 +1773,11 @@ impl<C> GesteDeRoute<C> {
     /// Le meme geste, sa boite disant `phrases` au-dessus de ses cases.
     pub(crate) fn disant(self, phrases: Vec<String>) -> GesteDeRoute<C> {
         GesteDeRoute { phrases, ..self }
+    }
+
+    /// Le meme geste, sa boite disant aussi `avis`, chacun avec son « i » et ses textes.
+    pub(crate) fn avisant(self, avis: Vec<crate::mois::AvisVu>) -> GesteDeRoute<C> {
+        GesteDeRoute { avis, ..self }
     }
 
     /// Le meme geste, qui montre ensuite, dans une compagnie fictive, les courriels qu'il a envoyes (`circuit`).
@@ -3219,18 +3231,23 @@ fn nature_de(e: &Carte) -> R<std::sync::Arc<droit::natures::Nature>> {
 }
 
 /// CE QUI MANQUE A UN SIGNALEMENT, tel que l'ecran le dit : `champ` (la donnee de l'engagement, `data-fait` de sa carte),
-/// `case` (le nom de la case, sous « Contrat »), `dire` (ce qu'on y met, en mots d'utilisateur, visible sans rien
-/// deplier) et `pourquoi` (la regle de la norme).
+/// `case` (le nom de la case, sous « Contrat ») et `dire`, ce qu'on y met, avec le texte qui l'exige.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct Manque {
     champ: &'static str,
     case: &'static str,
-    dire: String,
-    pourquoi: String,
+    dire: AvisVu,
 }
 
-fn manque(champ: &'static str, case: &'static str, dire: impl Into<String>, pourquoi: impl Into<String>) -> Manque {
-    Manque { champ, case, dire: dire.into(), pourquoi: pourquoi.into() }
+impl Manque {
+    /// Ce qu'on met dans la case, son nom devant.
+    fn dit(&self) -> AvisVu {
+        self.dire.sous(self.case)
+    }
+}
+
+fn manque(champ: &'static str, case: &'static str, dire: AvisVu) -> Manque {
+    Manque { champ, case, dire }
 }
 
 /// Le type de preavis « 90 - pas de clause de preavis applicable » (`fctu-base.json`, S21.G00.63.001).
@@ -3257,81 +3274,63 @@ fn fin_au_terme(e: &Carte) -> R<Carte> {
 
 /// La phrase d'un manque (`ce_qui_manque`) : sa case, son nom dans la saisie de la carte, et ce qu'on y met.
 pub(crate) fn phrase_du_manque(m: &Manque) -> String {
-    format!("« {} » (`{}`) : {}", m.case, m.champ, m.dire)
+    format!("« {} » (`{}`) : {}", m.case, m.champ, m.dire.texte())
 }
 
-/// Ce que dit la loi du preavis d'une rupture, et la convention a cote (`moteur preavis`), pour la case « Préavis ».
-fn preavis_dit(ctx: &Contexte, e: &Carte, contrat: &Periode) -> R<String> {
-    let anciennete = contrat.anciennete();
+/// Ce que dit la loi du preavis d'une rupture, et la convention a cote (`moteur preavis`), pour la case « Préavis », avec
+/// leurs textes.
+fn preavis_dit(ctx: &Contexte, e: &Carte, contrat: &Periode) -> R<(String, Selon)> {
     let motif = e.motif_rupture;
     let cdd = !nature_de(e)?.duree_indeterminee;
-    let duree = droit::permanents::preavis_mois(anciennete, motif, cdd)?;
-    let regle = droit::permanents::regle_du_preavis(motif, cdd)?;
-    let mut dit = match (duree, &regle) {
-        (Some(m), _) if !m.est_nul() => format!("La loi en donne {} mois (L1234-1).", socle::grandeurs::ecrit::texte::dit(m)),
-        (Some(_), _) => match droit::permanents::raison_sans_preavis(motif, cdd)? {
-            Some(r) => format!("La loi ne donne aucun préavis pour ce motif : {}", r),
-            None => "La loi ne donne aucun préavis pour ce motif.".to_string(),
-        },
-        (None, Some(r)) => format!("La loi en donne un que le moteur ne compte pas : {}", r),
-        (None, None) => "Sous six mois d'ancienneté, la loi renvoie à la convention ou aux usages (L1234-1) : elle ne dit pas de durée.".to_string(),
-    };
-    // Ce que dit la convention, a cote, par le moteur (le calcul de `moteur preavis`) ; pas pour un motif sans preavis
-    // ni pour un preavis que le moteur ne compte pas (L1243-2, L6222-18), que la convention du licenciement ne regle pas.
-    if !duree.is_some_and(|m| m.est_nul()) && regle.is_none() {
-        let tout = engagement::preavis(ctx, e, contrat, motif)?;
-        let hors_la_loi = tout.duree.as_ref().filter(|d| d.source != engagement::solde::SourceDuPreavis::Loi);
-        if let (Some(conv), Some(d)) = (tout.convention, hors_la_loi) {
-            dit.push_str(&format!(" {} en donne {} : c'est elle qui s'applique.", d.qui(), socle::grandeurs::ecrit::texte::dit(conv)));
-        } else if tout.duree.is_none() {
-            if let Some(pourquoi) = &tout.pourquoi {
-                dit.push_str(&format!(" Et {}.", pourquoi.trim_end_matches('.')));
-            }
-        }
+    let duree = droit::permanents::preavis_mois(contrat.anciennete(), motif, cdd)?;
+    if let Some(r) = droit::permanents::regle_du_preavis(motif, cdd)?.filter(|_| duree.is_none()) {
+        return Ok((format!("La loi en donne un, à compter vous-même : {}.", r.dit()), Selon::from(&r)));
     }
-    Ok(dit)
+    if let Some(r) = droit::permanents::raison_sans_preavis(motif, cdd)?.filter(|_| duree.is_some_and(|m| m.est_nul())) {
+        return Ok((format!("La loi n'en donne aucun pour ce motif : {}.", r.dit()), Selon::from(&r)));
+    }
+    // Ce que dit la convention, a cote, par le moteur (le calcul de `moteur preavis`).
+    let tout = engagement::preavis(ctx, e, contrat, motif)?;
+    let mut dit = match duree {
+        Some(m) if m.est_nul() => "La loi n'en donne aucun pour ce motif.".to_string(),
+        Some(m) => format!("La loi en donne {} mois.", socle::grandeurs::ecrit::texte::dit(m)),
+        None => "Sous six mois d'ancienneté, la loi renvoie à la convention ou aux usages.".to_string(),
+    };
+    let hors_la_loi = tout.duree.as_ref().filter(|d| d.source != engagement::solde::SourceDuPreavis::Loi);
+    if let (Some(conv), Some(d)) = (tout.convention, hors_la_loi) {
+        dit.push_str(&format!(" {} en donne {} : c'est elle qui s'applique.", socle::texte::capitaliser(d.qui()), socle::grandeurs::ecrit::texte::dit(conv)));
+    }
+    Ok((dit, tout.selon))
 }
 
 /// Ce qu'un signalement exige et que la saisie ne dit pas encore, un manque par case de la carte (`Manque`).
 fn ce_qui_manque(ctx: &Contexte, e: &Carte, contrat: &Periode) -> R<Vec<Manque>> {
     let e = &fin_au_terme(e)?;
     let mut manques = Vec::new();
+    let textes = droit::avis::textes()?;
     match e.motif_rupture {
-        None => manques.push(manque(
-            "motif_rupture",
-            "Motif de la rupture",
-            "pourquoi le contrat a pris fin.",
-            "Le motif de la rupture (S21.G00.62.002) est obligatoire, et un CDI n'en a aucun par défaut.",
-        )),
+        None => manques.push(manque("motif_rupture", "Motif de la rupture", AvisVu::de(&Avis::avertir(dit!("pourquoi le contrat a pris fin."), &textes.motif_de_la_rupture)))),
         // CCH-12 de S21.G00.62.003 : la date de notification, obligatoire pour ces motifs (`preavis::notification_exigee`).
         Some(motif) if e.notification_rupture.is_none() && droit::preavis::notification_exigee(motif)? => manques.push(manque(
             "notification_rupture",
             "Notifiée le",
-            "le jour où la rupture a été notifiée : la démission remise, la lettre de rupture ou de licenciement envoyée, la \
-fin de la période d'essai notifiée.",
-            format!(
-                "La date de notification de la rupture (S21.G00.62.003) est obligatoire pour le motif {} (CCH-12, cahier \
-technique DSN p. 275). Le signalement ne s'écrit pas sans elle.",
-                motif
-            ),
+            AvisVu::de(&Avis::avertir(
+                dit!("le jour où la démission a été remise, la lettre de rupture envoyée, ou la fin de la période d'essai annoncée."),
+                &textes.notification_de_la_rupture,
+            )),
         )),
         Some(_) => {}
     }
     match &e.preavis {
-        None => manques.push(manque(
-            "preavis",
-            "Préavis",
-            format!("le préavis de la rupture, ses dates s'il y en a un, ou « pas de clause de préavis ». {}", preavis_dit(ctx, e, contrat)?),
-            "Le bloc S21.G00.63 est obligatoire dans un signalement de fin de contrat (cardinalité 1,*) : même sans préavis, il \
-se déclare, avec le type « 90 - pas de clause de préavis applicable ».",
-        )),
+        None => {
+            let (loi, selon) = preavis_dit(ctx, e, contrat)?;
+            let avis = Avis::avertir(dit!("ses dates s'il y en a un, ou « pas de clause de préavis »."), &textes.type_de_preavis).et_selon(selon).en_detail(detail!("{}", loi));
+            manques.push(manque("preavis", "Préavis", AvisVu::de(&avis)));
+        }
         Some(p) if declarations::fctu::preavis_non_effectue(p.genre)? && e.dernier_jour_paye.is_none() => manques.push(manque(
             "dernier_jour_paye",
             "Dernier jour payé",
-            "le dernier jour travaillé et payé au salaire habituel, avant le préavis qui n'est pas effectué.",
-            "Sur un préavis non effectué, le dernier jour travaillé et payé au salaire habituel (S21.G00.62.006) n'est pas la fin \
-du contrat, il précède le début du préavis (CCH-12, cahier technique DSN p. 275). La mensuelle et le signalement le \
-déclarent tous deux.",
+            AvisVu::de(&Avis::avertir(dit!("le dernier jour travaillé et payé, avant le préavis qui n'est pas effectué."), &textes.dernier_jour_paye)),
         )),
         Some(_) => {
             // Hors preavis non effectue, aucun jour de la paie ne vient apres le dernier jour paye.
@@ -3342,14 +3341,15 @@ déclarent tous deux.",
                     manques.push(manque(
                         "dernier_jour_paye",
                         "Dernier jour payé",
-                        format!(
-                            "{} {} après le dernier jour payé, le {} : retirez-le de la paie, ou dites un autre dernier jour payé.",
-                            dits.join(", "),
-                            if apres.len() > 1 { "sont" } else { "est" },
-                            dernier.jj_mm()
-                        ),
-                        "Le dernier jour travaillé et payé (S21.G00.62.006) clôt la paie du contrat rompu : un jour payé après lui \
-contredit le signalement.",
+                        AvisVu::de(&Avis::avertir(
+                            dit!(
+                                "{} {} après le dernier jour payé, le {} : retirez-le de la paie, ou dites un autre dernier jour payé.",
+                                dits.join(", "),
+                                if apres.len() > 1 { "sont" } else { "est" },
+                                dernier.jj_mm()
+                            ),
+                            &textes.dernier_jour_paye,
+                        )),
                     ));
                 }
             }
@@ -3394,7 +3394,7 @@ impl FinLue {
             mois: self.mois,
             engagement: self.carte.clone(),
             champ: m.champ,
-            dit: format!("{} : {}", m.case, m.dire),
+            dit: m.dit().texte().to_string(),
         };
         crate::etapes::action(Route::Saisie, crate::etapes::ChargeMois { mois: self.mois }, Some(Route::ModifierEngagement), "La dire".into()).vers(case)
     }
@@ -3478,26 +3478,21 @@ pub(crate) fn fins_a_signaler(ctx: &Contexte, mois: Mois, aujourdhui: Jour) -> R
         let contrat = match contrat_fini(e) {
             Ok(c) => c,
             Err(err) if err.dit_un_manque() => {
-                out.push(fin_a_corriger(e, mois, manque("debut", "Contrat", err.phrase.clone(), "Le contrat de la carte ne se lit plus : on ne sait pas s'il finit ce mois-ci, ni si sa fin se signale.")));
+                out.push(fin_a_corriger(e, mois, manque("debut", "Contrat", AvisVu::constat(format!("{} D'ici là, on ne sait pas si sa fin se signale.", socle::texte::avec_son_point(&err.phrase))))));
                 continue;
             }
             Err(err) => return Err(err),
         };
         let Some(contrat) = contrat.filter(|c| c.fin().mois_civil() == mois) else { continue };
         let Some(salarie) = e.salarie.clone() else {
-            out.push(fin_a_corriger(e, mois, manque("salarie", "Salarié", "le salarié de cette carte.", "Une carte validée dit son salarié : sans lui, sa fin ne se signale pas.")));
+            out.push(fin_a_corriger(e, mois, manque("salarie", "Salarié", AvisVu::constat("le salarié de cette carte. Sans lui, sa fin ne se signale pas.".to_string()))));
             continue;
         };
         let Some(n) = e.nature else {
             out.push(fin_a_corriger(
                 e,
                 mois,
-                manque(
-                    "nature",
-                    "Nature",
-                    "la nature du contrat.",
-                    "La nature dit si la fin du contrat se signale (`Nature::signalement_fctu`) : sans elle, on ne sait pas.",
-                ),
+                manque("nature", "Nature", AvisVu::constat("la nature du contrat : elle dit si sa fin se signale.".to_string())),
             ));
             continue;
         };
@@ -3619,14 +3614,12 @@ fn ecran_des_dus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois,
                 let pourquoi = o.pourquoi_replie(&format!("{} — {}", o.libelle, qui));
                 let mut dit: Vec<String> = std::iter::once(qui).chain(o.butoir_dit.clone()).collect();
                 dit.extend(f.avant_signaler.map(str::to_string));
-                dit.extend(f.a_saisir.iter().map(|m| format!("{} : {}", m.case, m.dire)));
+                let avis = f.a_saisir.iter().map(Manque::dit).collect();
                 let actions = f.a_saisir.iter().map(|m| f.la_dire(m)).collect();
-                (f.rang.clone(), RangDu { pastille: Some(f.pastille.clone()), gestes: f.gestes.clone(), actions, ..RangDu::dit(o.libelle.clone(), dit) }, Some(pourquoi))
+                (f.rang.clone(), RangDu { pastille: Some(f.pastille.clone()), gestes: f.gestes.clone(), actions, avis, ..RangDu::dit(o.libelle.clone(), dit) }, Some(pourquoi))
             }
             FinASignaler::ACorriger(f) => {
-                let m = &f.a_corriger;
-                let dit = vec![format!("{} : {}", m.case, m.dire), m.pourquoi.clone()];
-                (f.rang.to_string(), RangDu { pastille: Some(f.pastille.clone()), ..RangDu::dit(qui, dit) }, None)
+                (f.rang.to_string(), RangDu { pastille: Some(f.pastille.clone()), avis: vec![f.a_corriger.dit()], ..RangDu::dit(qui, Vec::new()) }, None)
             }
         });
     }

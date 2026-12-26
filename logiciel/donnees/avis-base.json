@@ -901,5 +901,211 @@
    "article": "1302",
    "citation": "ce qui a été reçu sans être dû est sujet à restitution"
   }
+ },
+ "motif_de_la_rupture": {
+  "quoi": "Un contrat rompu déclare son motif.",
+  "source": {
+   "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt",
+   "emetteur": "gip_mds",
+   "article": "S21.G00.62.002",
+   "citation": "Motif qualifiant la rupture du contrat de travail, selon sa nature."
+  }
+ },
+ "notification_de_la_rupture": {
+  "quoi": "Une rupture déclare le jour où elle a été notifiée.",
+  "source": {
+   "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt",
+   "emetteur": "gip_mds",
+   "article": "S21.G00.62.003",
+   "citation": "Date de notification de la fin de la période d'essai par l'employeur ou le salarié."
+  }
+ },
+ "dernier_jour_paye": {
+  "quoi": "Ce que la DSN appelle le dernier jour payé.",
+  "source": {
+   "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt",
+   "emetteur": "gip_mds",
+   "article": "S21.G00.62.006",
+   "citation": "Dernier jour travaillé payé selon le salaire défini par le contrat de travail ou la convention collective."
+  }
+ },
+ "taux_du_prelevement": {
+  "quoi": "D'où vient le taux du prélèvement à la source.",
+  "source": {
+   "fichier": "atelier/reference/sources/bofip/BOI-IR-PAS-30-10-20-20181203.html",
+   "emetteur": "dgfip",
+   "article": "BOI-IR-PAS-30-10-20, § 10",
+   "citation": "le taux de prélèvement qui lui a été transmis par l’administration fiscale ou à défaut, le taux résultant de l'application d'une grille de taux par défaut"
+  }
+ },
+ "retenue_des_non_residents": {
+  "quoi": "La retenue d'un salarié domicilié hors de France.",
+  "source": {
+   "sources": [
+    {
+     "fichier": "atelier/reference/sources/code-general-des-impots/xml/182_A.xml",
+     "emetteur": "loi",
+     "legifrance": {
+      "code": "impots",
+      "article": "182 A",
+      "id": "LEGIARTI000054373628"
+     },
+     "citation": "servis à des personnes qui ne sont pas fiscalement domiciliées en France donnent lieu à l'application d'une retenue à la source"
+    },
+    {
+     "fichier": "atelier/reference/sources/code-general-des-impots/xml/182_A_bis.xml",
+     "emetteur": "loi",
+     "legifrance": {
+      "code": "impots",
+      "article": "182 A bis",
+      "id": "LEGIARTI000042907688"
+     },
+     "citation": "en contrepartie de prestations artistiques fournies ou utilisées en France"
+    }
+   ]
+  }
+ },
+ "paiement_dit_par_la_dsn": {
+  "quoi": "Le jour de paiement que la DSN écrit.",
+  "source": {
+   "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.20.txt",
+   "emetteur": "gip_mds",
+   "article": "S21.G00.20.011",
+   "citation": "Date à prendre en compte par l'organisme dans le cas d'un prélèvement SEPA."
+  }
+ },
+ "paiement_a_l_urssaf": {
+  "quoi": "Le jour où les cotisations se versent à l'Urssaf.",
+  "source": {
+   "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R243-6.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "securite-sociale",
+    "article": "R243-6",
+    "id": "LEGIARTI000034668597"
+   },
+   "citation": "Le versement prévu au I est effectué le mois suivant la période de travail au titre de laquelle les rémunérations sont dues"
+  }
+ },
+ "paiement_de_l_impot": {
+  "quoi": "Le jour où l'impôt prélevé se reverse.",
+  "source": {
+   "fichier": "atelier/reference/sources/bofip/BOI-IR-PAS-30-10-30-20-20190329.html",
+   "emetteur": "dgfip",
+   "article": "BOI-IR-PAS-30-10-30-20, § 50",
+   "citation": "le 15 du mois pour les entreprises comptant au maximum quarante-neuf salariés"
+  }
+ },
+ "paiement_a_audiens": {
+  "quoi": "Le jour où Audiens prélève.",
+  "source": {
+   "fichier": "atelier/reference/sources/audiens-dsn/audiens-dossier-dsn-20261020.md",
+   "emetteur": "audiens",
+   "article": "dossier DSN",
+   "citation": "L’échéance de paiement pour Audiens est pour un mois M, le 25 du mois M+1."
+  }
+ },
+ "paiement_a_l_agirc": {
+  "quoi": "Le jour où l'Agirc-Arrco prélève.",
+  "source": {
+   "fichier": "atelier/reference/sources/agirc-arrco/agirc-arrco-aide-codification-dsn-ct2026-v1.0-20251201.txt",
+   "emetteur": "agirc_arrco",
+   "article": "cahier d'aide à la codification, p. 47",
+   "citation": "le prélèvement sera exécuté au plus tard le dernier jour ouvré du mois d’exigibilité des cotisations"
+  }
+ },
+ "correction_dans_la_dsn_suivante": {
+  "quoi": "Ce qui change après la DSN d'un mois se déclare dans une DSN suivante.",
+  "source": {
+   "fichier": "atelier/reference/norme-dsn/texte/chapitre-2-principes-de-constitution.txt",
+   "emetteur": "gip_mds",
+   "article": "§ 2.1.2.1",
+   "citation": "Une correction est un évènement connu après la date de clôture de la paie. Il donne lieu à la déclaration d’une correction dans la DSN suivante."
+  }
+ },
+ "cdd_par_ecrit": {
+  "quoi": "Un CDD s'écrit.",
+  "source": {
+   "fichier": "atelier/reference/sources/code-du-travail/xml/L1242-12.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "travail",
+    "article": "L1242-12",
+    "id": "LEGIARTI000006901206"
+   },
+   "citation": "Le contrat de travail à durée déterminée est établi par écrit et comporte la définition précise de son motif."
+  }
+ },
+ "double_des_bulletins": {
+  "quoi": "L'employeur garde un double des bulletins.",
+  "source": {
+   "fichier": "atelier/reference/sources/code-du-travail/xml/L3243-4.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "travail",
+    "article": "L3243-4",
+    "id": "LEGIARTI000020625846"
+   },
+   "citation": "L'employeur conserve un double des bulletins de paie des salariés ou les bulletins de paie remis aux salariés sous forme électronique pendant cinq ans."
+  }
+ },
+ "effectif_annuel": {
+  "quoi": "Comment se compte l'effectif d'une année.",
+  "source": {
+   "sources": [
+    {
+     "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L130-1.xml",
+     "emetteur": "loi",
+     "legifrance": {
+      "code": "securite-sociale",
+      "article": "L130-1",
+      "id": "LEGIARTI000051287151"
+     },
+     "citation": "correspond à la moyenne du nombre de personnes employées au cours de chacun des mois de l'année civile précédente"
+    },
+    {
+     "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R130-1.xml",
+     "emetteur": "loi",
+     "legifrance": {
+      "code": "securite-sociale",
+      "article": "R130-1",
+      "id": "LEGIARTI000041455619"
+     },
+     "citation": "L'effectif salarié annuel de l'employeur est arrondi, s'il y a lieu, au centième."
+    }
+   ]
+  }
+ },
+ "sante_obligatoire": {
+  "quoi": "La complémentaire santé d'un salarié.",
+  "source": {
+   "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L911-7.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "securite-sociale",
+    "article": "L911-7",
+    "id": "LEGIARTI000031686110"
+   },
+   "citation": "sont tenues de faire bénéficier leurs salariés de cette couverture minimale par décision unilatérale de l'employeur"
+  }
+ },
+ "intermittent_ou_permanent": {
+  "quoi": "Ce qui range un métier chez les intermittents.",
+  "source": {
+   "sources": [
+    {
+     "idcc": "1285",
+     "emetteur": "convention",
+     "article": "KALIARTI000054375135",
+     "citation": "soit dans la liste des emplois des annexes VIII et X au régime d'assurance chômage"
+    },
+    {
+     "idcc": "3090",
+     "emetteur": "convention",
+     "article": "KALIARTI000028157441",
+     "citation": "non éligibles au bénéfice du régime propre aux intermittents du spectacle (annexes VIII et X du régime d'assurance chômage)"
+    }
+   ]
+  }
  }
 }

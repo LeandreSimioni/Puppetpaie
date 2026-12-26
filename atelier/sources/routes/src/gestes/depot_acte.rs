@@ -18,6 +18,8 @@
 //! le reste (repetition, journal) se deroule comme en vrai.
 
 use droit::fiche::{Lue as _, Nic};
+use droit::{detail, dit};
+use engagement::Avis;
 use engagement::variables::VariablesDeLaCompagnie;
 use socle::echec::Classe;
 use std::path::{Path, PathBuf};
@@ -320,7 +322,7 @@ fn prochain_ordre_de_test(ctx: &Contexte, le_mois: Mois, nic: Option<&Nic>, cons
 
 /// CE QU'EST UNE MENSUELLE REELLE POUR LA PLATE-FORME, ecrit depuis la norme : `true`, un annule-et-remplace, ce qu'il a
 /// d'anormal dans `avis` ; `false`, une premiere DSN ou une normale (`poster_dsn` lit si une autre est deja partie).
-fn remplace_une_partie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: Mois, a: &TraceDeLaDsn, nic: Option<&Nic>, avis: &mut Vec<(Anormal, String)>) -> R<bool> {
+fn remplace_une_partie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: Mois, a: &TraceDeLaDsn, nic: Option<&Nic>, avis: &mut Vec<(Anormal, Avis)>) -> R<bool> {
     let mut m = crate::etapes::Moteur::nouveau(ctx, compagnie);
     let faits = m.depots_reels(le_mois, nic)?;
     let dernier = m.dernier_ordre(le_mois, &faits)?;

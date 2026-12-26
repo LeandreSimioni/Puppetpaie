@@ -544,11 +544,11 @@ fn prelevements(ctx: &Contexte, d: &DeclarationEcrite, chemin: &Path) -> R<Optio
     for o in &ordres {
         // Une regularisation d'un mois deja declare se dit a cote de l'organisme (`OrdreEnClair::regularisation`).
         let organisme = if o.regularisation { format!("{} (régularisation)", o.organisme) } else { o.organisme.clone() };
-        rangees.push(
-            RangeeRendue::de(SorteDeRangee::Ligne, vec![Some(organisme), Some(socle::texte::euros(o.montant)), Some(o.quand_dit.clone())])
-                .avec_le_i(0, o.objet.clone())
-                .avec_le_i(2, o.source.to_string()),
-        );
+        let rangee = RangeeRendue::de(SorteDeRangee::Ligne, vec![Some(organisme), Some(socle::texte::euros(o.montant)), Some(o.quand_dit.clone())]).avec_le_i(0, o.objet.clone());
+        rangees.push(match &o.source {
+            Some(selon) => crate::documents::fondee_par(rangee, 2, selon),
+            None => rangee,
+        });
         if let Some(c) = &o.credit {
             rangees.push(RangeeRendue::de(SorteDeRangee::Detail, vec![Some(format!("{} {}", c.titre, c.que_faire)), None, None]));
         }

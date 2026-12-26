@@ -46,6 +46,7 @@
 //! quand la norme dit 81.002 « non concerne » (Agirc-Arrco, Conges Spectacles : `texte/bloc-S21.G00.81.txt`, l. 372 et
 //! 379). Ce qu'il en advient est dit a un seul endroit, `bordereau::credit`.
 
+use droit::avis::Selon;
 use droit::organismes::Versement;
 
 use documents::bordereau::{self, Destinataire};
@@ -53,13 +54,6 @@ use socle::date::{Jour, Periode};
 use socle::echec::R;
 use socle::grandeurs::Montant;
 use socle::mois::Mois;
-
-const SOURCE_011: &str = "Date de paiement écrite dans la DSN (S21.G00.20.011) : « date à prendre en compte par l'organisme dans le cas d'un prélèvement SEPA » (cahier technique DSN 2026.1, bloc S21.G00.20).";
-const SOURCE_URSSAF: &str = "Code de la sécurité sociale, art. R. 243-6, II : le versement est effectué le mois suivant la période de travail, au plus tard le 5 ou le 15 (sans report : seul le dépôt de la DSN se reporte un jour non ouvré, R. 133-14, I).";
-const SOURCE_DGFIP: &str = "BOFiP, BOI-IR-PAS-30-10-30-20, § 50 : pour un employeur en DSN, le reversement de la retenue à la source intervient le mois suivant, au plus tard le 15 jusqu'à quarante-neuf salariés, le 5 au-delà (art. 1671 du CGI). L'option trimestrielle sous onze salariés (§ 60) n'est pas prise en compte.";
-const SOURCE_AUDIENS: &str = "Audiens, dossier DSN : « L'échéance de paiement pour Audiens est pour un mois M, le 25 du mois M+1 », pour la retraite, les Congés Spectacles et la Santé Prévoyance.";
-const SOURCE_AGIRC: &str = "Cahier d'aide à la codification Agirc-Arrco CT2026, p. 47 : « le prélèvement sera exécuté au plus tard le dernier jour ouvré du mois d'exigibilité des cotisations », le mois qui suit la période déclarée (ou le trimestre civil).";
-const SOURCE_AUCUNE: &str = "La DSN ne porte pas de date de paiement pour cet organisme (S21.G00.20.011 absente), et aucun texte relevé par le logiciel ne dit quand il prélève : l'organisme prélève à sa propre échéance.";
 
 /// « d'août 2026 », « de septembre 2026 », ou « du 01/07/2026 au 30/09/2026 ».
 fn periode_lisible(p: &Periode) -> String {
@@ -98,6 +92,7 @@ fn est_agirc_arrco(v: Option<&Versement>) -> bool {
 /// trop-verse). `jour_echeance` : 5 ou 15 (`Contexte::echeance_dsn`).
 pub fn decrire(ordres: &[crate::dsn::OrdreDePaiement], mois: Mois, jour_echeance: u32) -> R<Vec<OrdreEnClair>> {
     let base = droit::organismes::base()?;
+    let textes = droit::avis::textes()?;
     let mut out = Vec::new();
     for o in ordres {
         let norme = base.versement(&o.organisme);
@@ -132,19 +127,19 @@ pub fn decrire(ordres: &[crate::dsn::OrdreDePaiement], mois: Mois, jour_echeance
             tete + c.as_str()
         };
         let jour_norme = norme.and_then(|v| v.jour_de_paiement);
-        let (date, quand_dit, source): (Option<Jour>, String, &str) = if let Some(j) = o.date_paiement {
-            (Some(j), format!("le {}", j.jj_mm_aaaa()), SOURCE_011)
+        let (date, quand_dit, source): (Option<Jour>, String, Option<Selon>) = if let Some(j) = o.date_paiement {
+            (Some(j), format!("le {}", j.jj_mm_aaaa()), Some((&textes.paiement_dit_par_la_dsn).into()))
         } else if est_urssaf || dgfip {
             let e = crate::echeance_dsn::du_mois(mois, jour_echeance)?;
-            (Some(e.nominale), format!("au plus tard le {}", e.nominale.jj_mm_aaaa()), if dgfip { SOURCE_DGFIP } else { SOURCE_URSSAF })
+            (Some(e.nominale), format!("au plus tard le {}", e.nominale.jj_mm_aaaa()), Some(if dgfip { &textes.paiement_de_l_impot } else { &textes.paiement_a_l_urssaf }.into()))
         } else if let Some(jour) = jour_norme {
             let j = jour_du_mois_suivant(mois, jour as u32)?;
-            (Some(j), format!("le {}", j.jj_mm_aaaa()), SOURCE_AUDIENS)
+            (Some(j), format!("le {}", j.jj_mm_aaaa()), Some((&textes.paiement_a_audiens).into()))
         } else if est_agirc_arrco(norme) {
             let j = dernier_ouvre_du_mois_suivant(&o.periode.fin())?;
-            (Some(j), format!("au plus tard le {}", j.jj_mm_aaaa()), SOURCE_AGIRC)
+            (Some(j), format!("au plus tard le {}", j.jj_mm_aaaa()), Some((&textes.paiement_a_l_agirc).into()))
         } else {
-            (None, "date non dite par la DSN".to_string(), SOURCE_AUCUNE)
+            (None, "date non dite par la DSN".to_string(), None)
         };
         out.push(OrdreEnClair {
             organisme,
@@ -163,21 +158,20 @@ pub fn decrire(ordres: &[crate::dsn::OrdreDePaiement], mois: Mois, jour_echeance
 }
 
 /// UN ORDRE DE TELEPAIEMENT EN CLAIR (`decrire`), tel que la boite du depot le montre.
-#[derive(Debug, Clone, serde::Serialize)]
+#[derive(Debug, Clone)]
 pub struct OrdreEnClair {
     pub organisme: String,
     pub identifiant: droit::organismes::IdentifiantDOrganisme,
     pub objet: String,
-    #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::serialize")]
     pub montant: Montant,
     pub periode: Periode,
     /// Vrai : l'ordre regularise un mois deja declare (sa periode commence avant le mois principal declare).
     pub regularisation: bool,
     pub date: Option<Jour>,
     /// La phrase de la page (« le 15/11/2026 », « date non dite par la DSN »).
-    #[serde(rename = "quand")]
     pub quand_dit: String,
-    pub source: &'static str,
+    /// Le texte qui fixe ce jour ; aucun : ni la DSN ni un texte ne le dit.
+    pub source: Option<Selon>,
     /// Le trop-verse de l'ordre (`dsn::OrdreDePaiement.credit`) : ce qu'il ne reprend pas, ce qu'il reprend, et ce que la compagnie
     /// en fait.
     pub credit: Option<bordereau::Credit>,

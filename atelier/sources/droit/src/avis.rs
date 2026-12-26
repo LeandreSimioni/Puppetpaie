@@ -166,6 +166,16 @@ pub struct Selon {
 }
 
 impl Selon {
+    /// Ses mots tels qu'un « i » les montre : le detail, puis ce que dit chaque texte.
+    pub fn mots(&self) -> String {
+        Some(self.detail.clone()).into_iter().filter(|d| !d.is_empty()).chain(self.sources.iter().map(Source::recopie)).collect::<Vec<_>>().join("\n")
+    }
+
+    /// Ses textes, chacun nomme et ouvert sur son passage.
+    pub fn liens(&self) -> Vec<TexteALire> {
+        self.sources.iter().map(TexteALire::nomme).collect()
+    }
+
     /// Le meme, et les passages d'un autre texte a la suite.
     pub fn avec(mut self, autre: impl Into<Selon>) -> Selon {
         self.sources.extend(autre.into().sources);
@@ -495,6 +505,38 @@ pub struct TextesDesAvis {
     pub essai_d_une_declaration: TexteDAvis,
     /// Un net versé de trop se rend.
     pub somme_versee_a_tort: TexteDAvis,
+    /// Un contrat rompu déclare son motif.
+    pub motif_de_la_rupture: TexteDAvis,
+    /// Une rupture déclare le jour où elle a été notifiée.
+    pub notification_de_la_rupture: TexteDAvis,
+    /// Ce que la DSN appelle le dernier jour payé.
+    pub dernier_jour_paye: TexteDAvis,
+    /// D'où vient le taux du prélèvement à la source.
+    pub taux_du_prelevement: TexteDAvis,
+    /// La retenue d'un salarié domicilié hors de France.
+    pub retenue_des_non_residents: TexteDAvis,
+    /// Le jour de paiement que la DSN écrit.
+    pub paiement_dit_par_la_dsn: TexteDAvis,
+    /// Le jour où les cotisations se versent à l'Urssaf.
+    pub paiement_a_l_urssaf: TexteDAvis,
+    /// Le jour où l'impôt prélevé se reverse.
+    pub paiement_de_l_impot: TexteDAvis,
+    /// Le jour où Audiens prélève.
+    pub paiement_a_audiens: TexteDAvis,
+    /// Le jour où l'Agirc-Arrco prélève.
+    pub paiement_a_l_agirc: TexteDAvis,
+    /// Ce qui change après la DSN d'un mois se déclare dans une DSN suivante.
+    pub correction_dans_la_dsn_suivante: TexteDAvis,
+    /// Un CDD s'écrit.
+    pub cdd_par_ecrit: TexteDAvis,
+    /// L'employeur garde un double des bulletins.
+    pub double_des_bulletins: TexteDAvis,
+    /// Comment se compte l'effectif d'une année.
+    pub effectif_annuel: TexteDAvis,
+    /// La complémentaire santé d'un salarié.
+    pub sante_obligatoire: TexteDAvis,
+    /// Ce qui range un métier chez les intermittents.
+    pub intermittent_ou_permanent: TexteDAvis,
 //FIN
 }
 

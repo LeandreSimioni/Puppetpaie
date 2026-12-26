@@ -132,6 +132,9 @@ pub(crate) struct EcranRendu<C, K = CaseDeFiche> {
     /// (`catalogue::PageAuMenu`) ; aucune : son nom suffit.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) aide: Option<Cow<'static, str>>,
+    /// Les textes qui fondent ce que dit ce « i », a cote de lui.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) lire: Vec<droit::source::TexteALire>,
     /// Ce que ce « i » a de plus a dire, qui ne vient que demande (`explication::LeI`) : comment s'y prendre sur cette page.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) i: Option<crate::explication::LeI>,
@@ -361,6 +364,7 @@ impl<C, K> EcranRendu<C, K> {
     pub(crate) fn vide() -> Self {
         EcranRendu {
             aide: None,
+            lire: Vec::new(),
             i: None,
             encarts: Vec::new(),
             gestes: Vec::new(),
@@ -565,6 +569,9 @@ pub(crate) struct RangDeLEcran<C> {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) aide: Option<std::borrow::Cow<'static, str>>,
     pub(crate) dit: Vec<String>,
+    /// Ce qu'il demande et qu'un texte fonde, chacun avec son « i » et ses liens, sous ce qu'il dit.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) avis: Vec<crate::mois::AvisVu>,
     /// Sa pastille ; aucune : le rang n'a pas d'etat a dire.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) pastille: Option<Pastille>,
@@ -650,7 +657,7 @@ impl<C> RangDeLEcran<C> {
     /// Un rang `titre`, qui dit `dit`, sans pastille, sans rien a regarder ni geste : ce qui lui manque s'y pose par son
     /// nom (`..RangDeLEcran::dit`).
     pub(crate) fn dit(titre: String, dit: Vec<String>) -> Self {
-        RangDeLEcran { bloc: None, titre, aide: None, dit, pastille: None, papiers: Vec::new(), manque: None, montre: None, dossiers: Vec::new(), gestes: Vec::new(), ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None, fait: None }
+        RangDeLEcran { bloc: None, titre, aide: None, dit, avis: Vec::new(), pastille: None, papiers: Vec::new(), manque: None, montre: None, dossiers: Vec::new(), gestes: Vec::new(), ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None, fait: None }
     }
 
     /// Le meme, dans le bloc `bloc`.

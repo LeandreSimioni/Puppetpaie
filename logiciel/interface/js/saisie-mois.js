@@ -229,9 +229,7 @@ function dessinerMoisImporte(r) {
   cible.innerHTML = `
     <p class="mi-tete"><b>${echapper(r.importes_titre)}</b> <span class="discret">— ${echapper(r.importes_dit)}</span></p>
     ${IMPORTES.map(carteImportee).join("")}
-    <p class="discret mi-ferme"></p>`;
-  // `textContent` est nullable : un mois sans avis ne dit rien ici.
-  cible.querySelector(".mi-ferme").textContent = r.importes_avis;
+    <p class="discret mi-ferme">${r.importes_avis ? avisAvecLien(r.importes_avis) : ""}</p>`;
   ouvrirLesCartesImportees(cible);
   cible.hidden = false;
 }

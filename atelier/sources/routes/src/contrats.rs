@@ -4,6 +4,8 @@
 //! Chaque charge et chaque reponse est une forme declaree ici, lue une fois a la porte (`enveloppe::Charge::lire`) ;
 //! l'horloge d'une compagnie fictive et la releve des signatures appellent les memes fonctions, sur les memes formes.
 
+use droit::avis::Avis;
+use droit::dit;
 use droit::fiche::Lue as _;
 use std::path::Path;
 
@@ -698,9 +700,6 @@ fn retour_signe<'a>(lignes: &'a [journal::Ligne], p: &engagement::departs::Papie
     lignes.get(p.ligne)?.signature()?.retours.iter().rev().find(|d| d.salarie == *salarie && d.numero.as_ref() == numero && d.avenant == p.avenant && d.recu)
 }
 
-/// Ce qui part se faire signer sans la signature de l'employeur : ce que dit le texte, et ou la poser.
-const SANS_SIGNATURE: &str = concat!("Elle n'est pas posée : le papier partira sans elle. Un CDD est « établi par écrit » (code du travail, art. L1242-12). Elle se pose dans ", droit::page!(Identite), ".");
-
 /// LA SIGNATURE DE L'EMPLOYEUR EST POSEE : le fichier que porte chaque contrat et chaque avenant qui part
 /// (`documents::contrat::description`, `documents::bulletin::identite_de`). Sans elle, un
 /// papier part quand meme, et `signature-apercu` et `avenant-apercu` le disent (`encart_sans_signature`). Imprime, un
@@ -710,8 +709,9 @@ pub(crate) fn signature_posee(ctx: &Contexte) -> R<bool> {
 }
 
 /// L'encart d'un envoi a la signature qui partirait sans celle de l'employeur.
-fn encart_sans_signature() -> Encart {
-    Encart::de(socle::ecran::EtatDEcran::AFaire, "Signature de l'employeur", SANS_SIGNATURE)
+fn encart_sans_signature() -> R<Encart> {
+    let avis = Avis::info(dit!("Signature de l'employeur : elle n'est pas posée, le papier partira sans elle. Elle se pose dans {}.", droit::page!(Identite)), &droit::avis::textes()?.cdd_par_ecrit);
+    Ok(crate::mois::AvisVu::de(&avis).en_encart(socle::ecran::EtatDEcran::AFaire))
 }
 
 /// UN CONTRAT DU MOIS QUI SE FAIT SIGNER ICI (`signature-apercu`) : qui, quoi, ou en est sa signature (parti, revenu,
@@ -1894,7 +1894,7 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
     // EN TETE DE LA BOITE, ce qui ne va pas : la signature de l'employeur qui manque, et ou la poser ; ce qui empeche de lire les contrats ; un avenant parti qui n'attend plus ; aucun contrat ce mois-ci.
     use socle::ecran::EtatDEcran;
     let a_signer = !tout.contrats.is_empty() || !tout.avenants.is_empty();
-    let signature = (boite_liee && a_signer && !signature_posee(ctx)?).then(encart_sans_signature);
+    let signature = (boite_liee && a_signer && !signature_posee(ctx)?).then(encart_sans_signature).transpose()?;
     let a_envoyer = contrats.iter().any(|c| c.a_envoyer);
     let mut encarts: Vec<Encart> = signature.into_iter().collect();
     encarts.extend(en_tete.into_iter().chain(plus_a_signer).map(|x| Encart::de(EtatDEcran::Information, "", x)));
@@ -1986,7 +1986,7 @@ pub(crate) fn avenant_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
             .exigeant(demande);
         (Some(principal), cases)
     };
-    Ok(brut.dit(envoyer, cases, sans_signature))
+    Ok(brut.dit(envoyer, cases, sans_signature.then(encart_sans_signature).transpose()?))
 }
 
 /// L'AVENANT D'UN CONTRAT, lu : celui du contrat parti (`avenant_d_un_contrat_parti`), sinon celui d'un contrat signe hors
@@ -2064,7 +2064,7 @@ fn avenant_remplace(etat: &engagement::etats::EtatDesPapiers) -> Option<(Jour, b
 impl AvenantLu {
     /// L'apercu dit, en ecran : les encarts, le rang du contrat, un rang par modification, la case de l'envoi et les gestes
     /// (`envoyer` : l'envoi ouvert, et `cases`, sa case ; `sans_signature` : l'encart qui dit pourquoi rien ne part).
-    fn dit(self, envoyer: Option<GesteDeLAvenant>, cases: Vec<crate::fiches::CaseDeLaFiche<&'static str>>, sans_signature: bool) -> ApercuAvenant {
+    fn dit(self, envoyer: Option<GesteDeLAvenant>, cases: Vec<crate::fiches::CaseDeLaFiche<&'static str>>, sans_signature: Option<Encart>) -> ApercuAvenant {
         let n = self.modifications.len();
         let ailleurs = self.contrat_signe.is_some();
         // « n° 12 », ou « sans numéro ».
@@ -2101,9 +2101,7 @@ impl AvenantLu {
                 le.jj_mm()
             )));
         }
-        if sans_signature {
-            encarts.push(encart_sans_signature());
-        }
+        encarts.extend(sans_signature);
         // Le contrat comme l'avenant le nomme (`{{avenant.reference}}`) : signe hors du logiciel, le papier ne porte
         // pas le numero que le logiciel lui a donne.
         let reference = if ailleurs { format!("commencé le {}", self.bornes.debut().jj_mm_aaaa()) } else { contrat };

@@ -191,6 +191,9 @@ fn avec_des_personnes_a_charge(p: &Paie, retenue: Montant) -> R<String> {
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct TropPercuDeLaCarte {
     phrase: String,
+    /// Pourquoi cette paie ne peut rien en retenir, avec son texte ; aucun : elle le peut.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    avis: Option<crate::mois::AvisVu>,
     #[serde(skip_serializing_if = "Option::is_none")]
     retenir: Option<crate::mois::GesteSurLesLignes>,
     gestes: Vec<GesteDeRoute<ChargeDeLEncart>>,
@@ -210,7 +213,7 @@ fn de_la_carte(
         let sauf = p.engagement.numero.as_ref().map(|n| (n, mois));
         engagement::trop_percu::trop_percus(ctx, compagnie, &journal.departs, &porteurs, Some(salarie), sauf).map(Some)
     })())?;
-    let ne_se_lit_pas = |phrases: &str| Some(TropPercuDeLaCarte { phrase: format!("Le trop-perçu de ce salarié ne se lit pas en entier : {}", phrases), retenir: None, gestes: Vec::new() });
+    let ne_se_lit_pas = |phrases: &str| Some(TropPercuDeLaCarte { phrase: format!("Le trop-perçu de ce salarié ne se lit pas en entier : {}", phrases), avis: None, retenir: None, gestes: Vec::new() });
     let tous = match lu {
         Ok(Some(t)) => t,
         Ok(None) => return Ok(None),
@@ -232,6 +235,7 @@ fn de_la_carte(
         let concernee = t.origines.iter().any(|o| *o <= mois);
         return Ok((concernee && reste > Montant::ZERO).then(|| TropPercuDeLaCarte {
             phrase: format!("Trop-perçu ({}) : il reste {} à rendre.", origines(&t.origines), euros(reste)),
+            avis: None,
             retenir: None,
             gestes: vec![rembourse_le(ctx, salarie, reste).parmi(ChargeDeLEncart::Rembourse)],
         }));
@@ -251,12 +255,17 @@ fn de_la_carte(
         (Ok(m), false) => Some((*m).min(avant).min(net_a_payer(p) + retenu)).filter(|m| *m > Montant::ZERO),
         _ => None,
     };
+    // Un net que la loi laisse entier : rien ne s'en retient.
+    let avis = match (&limite, au_plus) {
+        (Ok(m), None) if retenu.est_nul() && !versee && m.est_nul() => Some(crate::mois::AvisVu::de(&engagement::trop_percu::pourquoi_rien(p)?)),
+        _ => None,
+    };
     let phrase = match (retenu.est_nul(), apres < Montant::ZERO) {
         (true, _) => {
             let rien = match (&limite, versee, au_plus.is_none()) {
                 (_, true, _) => " Cette paie est déjà versée : retenez-le sur une paie suivante.".to_string(),
                 (Err(e), _, _) => format!(" {}", e.phrase),
-                (Ok(m), _, true) if m.est_nul() => format!(" {}", engagement::trop_percu::pourquoi_rien(p)?),
+                _ if avis.is_some() => String::new(),
                 // Un acompte a deja pris ce qui restait a payer.
                 (Ok(_), _, true) => " Rien ne reste à retenir sur cette paie.".to_string(),
                 _ => String::new(),
@@ -280,7 +289,7 @@ fn de_la_carte(
         None => None,
     };
     let gestes = if apres > Montant::ZERO { vec![rembourse_le(ctx, salarie, apres).parmi(ChargeDeLEncart::Rembourse)] } else { Vec::new() };
-    Ok(Some(TropPercuDeLaCarte { phrase, retenir, gestes }))
+    Ok(Some(TropPercuDeLaCarte { phrase, avis, retenir, gestes }))
 }
 
 /// LES ENCARTS DU TROP-PERCU D'UNE CARTE EN SAISIE. Celui de sa propre paie d'abord : quand elle change avant sa DSN, il
@@ -298,7 +307,7 @@ pub(crate) fn de_la_carte_en_saisie(
             std::cmp::Ordering::Equal => "",
         };
         let phrase = format!("{} déjà versés pour cette paie.{}", euros(verse), suite);
-        let note = TropPercuDeLaCarte { phrase, retenir: None, gestes: Vec::new() };
+        let note = TropPercuDeLaCarte { phrase, avis: None, retenir: None, gestes: Vec::new() };
         return Ok(std::iter::once(note).chain(des_mois_quittes(ctx, journal, mois, id, notes.as_ref())?).collect());
     }
     let demandee = socle::echec::de_cote(deja_versee(ctx, journal, mois, id, p, notes.as_ref()))?.flatten();
@@ -324,7 +333,7 @@ fn question(mois: Mois, id: &AdresseDeLaCarte, avant: Montant, phrase: String) -
         .saisissant(vec![case!(ChargeTropPercuDejaVerse, montant).chiffree(Some(avant))])
     .parti_par(NOTER);
     let non = GesteDeRoute::de(Route::TropPercuPasVerse, charge(), PAS_ENCORE_VERSE);
-    TropPercuDeLaCarte { phrase, retenir: None, gestes: vec![oui, non] }
+    TropPercuDeLaCarte { phrase, avis: None, retenir: None, gestes: vec![oui, non] }
 }
 
 /// LES PAIES QUE L'ENGAGEMENT DE LA CARTE `id` N'A PLUS (un contrat raccourci), dans d'autres mois que `mois` : sa carte
