@@ -66,6 +66,16 @@ pub enum Texte {
     Convention,
 }
 
+impl Texte {
+    /// « Maintien de salaire de la loi », « de la convention ».
+    fn dit(self) -> &'static str {
+        match self {
+            Texte::Loi => "de la loi",
+            Texte::Convention => "de la convention",
+        }
+    }
+}
+
 /// Ce que la loi et la convention donnent pour un arret.
 #[derive(Debug, Clone)]
 pub struct Droits {
@@ -542,7 +552,7 @@ pub(crate) fn ajouter(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &cr
         };
         let subrogee = if subroge { ", la compagnie subrogée" } else { "" };
         out.avis.push(
-            Avis::info(dit!("Maintien de salaire pour l'arrêt du {} au {}{}.", arret.debut().jj_mm_aaaa(), arret.fin().jj_mm_aaaa(), subrogee), &r.selon)
+            Avis::info(dit!("Maintien de salaire {} pour l'arrêt du {} au {}{}.", t.dit(), arret.debut().jj_mm_aaaa(), arret.fin().jj_mm_aaaa(), subrogee), &r.selon)
                 .en_detail(calcul),
         );
         match t {

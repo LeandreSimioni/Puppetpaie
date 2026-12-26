@@ -1,0 +1,5 @@
+DSN : Ouverture de la norme 2026.1 à compter du 21/01/2026
+Publié le 7 janvier 2026 - Modifié le 9 janvier 2026 A la une , DSN
+Les dépôts de DSN en norme NEODeS 2026.1 pourront être réalisés en production à compter du 21 janvier 2026
+La version 2026 applicable en production à compter de cette date correspond au Cahier technique 2026.1.1 complété de son JMN
+Les évolutions de la norme NEODeS entre les versions 2025.1 et 2026.1, sont détaillées dans la note différentielle

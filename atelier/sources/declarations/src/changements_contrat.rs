@@ -185,6 +185,8 @@ pub struct Declare {
 
 /// S21.G00.40.001, la date de debut du contrat : la premiere rubrique de son bloc 40.
 pub const DEBUT_CONTRAT: RubriqueDeLaNorme = droit::rubrique!("S21.G00.40.001");
+/// S21.G00.40.012, la quotite de reference de l'entreprise.
+const REFERENCE: RubriqueDeLaNorme = droit::rubrique!("S21.G00.40.012");
 /// S21.G00.41.001, la date de la modification : la premiere rubrique d'un bloc 41.
 const DATE_41: RubriqueDeLaNorme = droit::rubrique!("S21.G00.41.001");
 fn valeur(bloc: &[(RubriqueDeLaNorme, String)], r: RubriqueDeLaNorme) -> Option<&str> {
@@ -432,6 +434,13 @@ l'établissement, « Modifier l'engagement », et dites dans l'avertissement le 
             // Rien de declare : il n'y a pas d'ancienne valeur (41.048 : un statut BOETH « precedemment declare »,
             // p. 234). INFERENCE, la meme pour toutes : une rubrique qui apparait ne fait pas de bloc 41.
             continue;
+        };
+        let ramenee;
+        let avant = if md.r40 == REFERENCE {
+            ramenee = crate::dsn::reference_deja_declaree(norme, p, avant)?;
+            ramenee.as_str()
+        } else {
+            avant
         };
         let apres = valeur(ecrit, md.r40);
         // A la casse pres : « 353b » (le catalogue, la nomenclature de l'Insee) et « 353B » (une fiche) sont un meme code.

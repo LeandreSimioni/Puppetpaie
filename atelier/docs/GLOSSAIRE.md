@@ -846,6 +846,7 @@ lisent au-dessus du type, dans le code.
 | liste lue élément par élément | `socle::forme::Liste` | `socle/src/forme.rs` |
 | liste qu'un fichier ne peut pas laisser vide | `socle::forme::AuMoinsUn` | `socle/src/forme.rs` |
 | fenêtre de dépôt d'une DSN | `FenetreDeDepot` | `declarations/src/echeance_dsn.rs` |
+| contribution annuelle, payée hors DSN une fois l'an | `ContributionAnnuelle` | `declarations/src/etats_organismes.rs` |
 | clé d'échéance | `CleDEcheance` | `routes/src/rappels.rs` |
 | échéance de l'année | `CleDAnnuelle` | `routes/src/rappels.rs` |
 | genre d'une échéance | `GenreDEcheance` | `routes/src/rappels.rs` |

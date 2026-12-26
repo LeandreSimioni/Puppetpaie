@@ -19,7 +19,7 @@ fn un_technicien_paye_au_service_se_dit() {
     let heures = json!({"rubrique": "heure", "quantite": {"heures": 8}, "taux": nombre("17.5"), "lieu": null, "dates": ["2026-03-10"], "planning": []});
     let id = reussi(&saisir(&c, "2026-03", None, &carte_de(repetition), "2026-02-25"))["engagement"].clone();
     let dits = crate::outils::paie_calculee(&c, "2026-03", "CRAIG", "2026-02-25")["avertissements"].to_string();
-    assert!(dits.contains("paie au service") && dits.contains("annexe 8"), "{}", dits);
+    assert!(dits.contains("un technicien au service") && dits.contains("payez-le en heures"), "{}", dits);
     reussi(&route(&c, "valider-engagement", json!({"mois": "2026-03", "engagement": id}), "2026-02-25"));
     reussi(&route(&c, "modifier-engagement", json!({"mois": "2026-03", "engagement": id, "confirme": true}), "2026-02-25"));
     reussi(&valider(&c, "2026-03", Some(&id), &carte_de(heures), "2026-02-25"));

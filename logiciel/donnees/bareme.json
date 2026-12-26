@@ -44,7 +44,9 @@
   "heures_par_cachet": [
     {
       "depuis": "2025-01-01",
-      "valeur": 7
+      "valeur": 7,
+      "source": {"fichier": "atelier/reference/sources/boss/boss-allegements-generaux-20261123.txt", "emetteur": "boss", "article": "BOSS, allègements généraux, § 840", "citation": "Cette durée est convertie en heures sur la base de 7 heures par jour"},
+      "note": "INFERENCE : le paragraphe parle de la reduction generale ; le SMIC d'un cachet (calcul::deduction) prend la meme duree. Au plus 7 heures par jour du contrat."
     }
   ],
   "logement_grand_deplacement": [
@@ -1902,7 +1904,8 @@
   "abattement_csg": [
     {
       "depuis": "2025-01-01",
-      "valeur": 0.9825
+      "valeur": 0.9825,
+      "source": {"fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-2.xml", "emetteur": "loi", "article": "L136-2, I", "citation": "une réduction représentative de frais professionnels fixée à 1,75 %"}
     }
   ],
   "activite_partielle": [
@@ -2566,13 +2569,15 @@
   "majoration_conges_115": [
     {
       "depuis": "2025-01-01",
-      "valeur": 1.115
+      "valeur": 1.115,
+      "source": {"fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/D243-0-2.xml", "emetteur": "loi", "article": "D243-0-2, 1°", "citation": "Le taux des majorations prévues à l'article L. 243-1-3 est fixé à 11,5 %."}
     }
   ],
   "majoration_conges_110": [
     {
       "depuis": "2025-01-01",
-      "valeur": 1.1
+      "valeur": 1.1,
+      "source": {"fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/D243-0-2.xml", "emetteur": "loi", "article": "D243-0-2, 2°", "citation": "est fixé à 10 % pour les salariés intermittents du spectacle mentionnés à l'article L. 6331-55"}
     }
   ],
   "plafond_journalier": [

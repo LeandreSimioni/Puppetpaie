@@ -619,8 +619,8 @@ fn avis_commence_avant(avant: &Jour, premier: Mois) -> R<Avis> {
 
 /// L'avis des jours d'une periode de prise qui finit sans avoir ete pris.
 fn avis_perdu(perdu: Jours, p: &Periode) -> R<Avis> {
-    Ok(Avis::avertir(dit!("{} de congés non pris au {} : ils sont perdus, sauf accord ou maladie.", en_jours(perdu), p.fin().jj_mm_aaaa()), &textes()?.conges_non_pris)
-        .en_detail(detail!("Ils étaient acquis avant le {}. Si un accord ou une maladie les reporte, ajoutez-les à la main.", p.debut().jj_mm_aaaa())))
+    Ok(Avis::avertir(dit!("{} de congés non pris au {} : le compte repart sans eux.", en_jours(perdu), p.fin().jj_mm_aaaa()), &textes()?.conges_non_pris)
+        .en_detail(detail!("Ils étaient acquis avant le {}. Si une maladie ou un accord les reporte, ajoutez-les à la main.", p.debut().jj_mm_aaaa())))
 }
 
 /// LA PERIODE QUI SE CLOT FAIT SON REPORT : les jours `pris` sur elle (moins ceux que la reprise `deja` y imputait)

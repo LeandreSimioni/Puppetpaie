@@ -2462,7 +2462,7 @@ déclaré en S21.G00.40.043 ; il ne se devine pas.",
         Some(reference) => {
             let r = reference.au_centieme_au_pair();
             depasse("quotité de référence", r)?;
-            f.add(droit::rubrique!("S21.G00.40.012"), quotite_ecrite(reference_declaree(f, &nat, r.quotite())?))
+            f.add(droit::rubrique!("S21.G00.40.012"), quotite_ecrite(reference_declaree(f.norme()?, &nat, r.quotite())?))
         }
         None => return Err(socle::refus!("S21.G00.40.012 : la quotité de référence manque.")),
     }
@@ -2702,22 +2702,23 @@ fn suspension_se_declare(norme: &crate::norme::Norme, p: &Paie, s: &engagement::
     Ok(norme.regle("bloc_65_sans_maintien_de_remuneration")?.is_none() || !engagement::imprevus::proprietes_du_motif(s.motif, &qui_contrat(p))?.remunere)
 }
 
-/// Les suspensions payees de `p` que la DSN de `mois` ne declare pas (`suspension_se_declare`), dites.
-pub fn suspensions_non_declarees(p: &Paie, mois: Mois) -> R<Vec<droit::avis::Avis>> {
+/// Les suspensions payees de `p`, celles de son mois et les `reportees` (`suspensions_declarees`), que la DSN de `mois` ne
+/// declare pas (`suspension_se_declare`), dites.
+pub fn suspensions_non_declarees(p: &Paie, mois: Mois, reportees: &[engagement::imprevus::SuspensionSaisie]) -> R<Vec<droit::avis::Avis>> {
     let norme = crate::norme::de_la_mensuelle(mois)?;
     let texte = &droit::avis::textes()?.conge_paye_non_declare;
-    p.engagement
-        .suspensions
-        .iter()
-        .filter_map(|s| match suspension_se_declare(&norme, p, s) {
-            Ok(true) => None,
-            Ok(false) => Some(Ok(droit::avis::Avis::info(
-                droit::dit!("Congé payé du {} au {} : rien à déclarer, il est dans la paie du mois.", s.debut.jj_mm_aaaa(), s.fin.jj_mm_aaaa()),
-                texte,
-            ))),
-            Err(e) => Some(Err(e)),
-        })
-        .collect()
+    let mut dits = Vec::new();
+    for s in suspensions_declarees(p, reportees)? {
+        if suspension_se_declare(&norme, p, &s)? {
+            continue;
+        }
+        let motif = engagement::imprevus::proprietes_du_motif(s.motif, &qui_contrat(p))?.libelle;
+        dits.push(droit::avis::Avis::info(
+            droit::dit!("{} du {} au {} : rien à déclarer, la paie le contient.", motif, s.debut.jj_mm_aaaa(), s.fin.jj_mm_aaaa()),
+            texte,
+        ));
+    }
+    Ok(dits)
 }
 
 /// S21.G00.40.012 en norme 2027 : la quotite de reference « ne doit pas inclure les heures supplementaires
@@ -2725,13 +2726,24 @@ pub fn suspensions_non_declarees(p: &Paie, mois: Mois) -> R<Vec<droit::avis::Avi
 /// duree legale (35 heures par semaine, C. trav. L. 3121-27 : 151,67 h par mois, `quotite_reference_defaut` de la
 /// nature), une heure est une heure supplementaire (L. 3121-28) : une compagnie a 39 h declare la duree legale. Une
 /// duree collective plus courte (32 h) se declare telle quelle. Un contrat d'usage (en jours) n'est pas concerne.
-fn reference_declaree(f: &Fichier, nat: &droit::natures::Nature, reference: droit::natures::QuotiteDuContrat) -> R<droit::natures::QuotiteDuContrat> {
-    if f.norme()?.regle("quotite_reference_sans_heures_supplementaires")?.is_none() {
+fn reference_declaree(norme: &crate::norme::Norme, nat: &droit::natures::Nature, reference: droit::natures::QuotiteDuContrat) -> R<droit::natures::QuotiteDuContrat> {
+    if norme.regle("quotite_reference_sans_heures_supplementaires")?.is_none() {
         return Ok(reference);
     }
     Ok(match (nat.quotite_reference_defaut().filter(|_| nat.mensuelle()), reference) {
         (Some(legale), droit::natures::QuotiteDuContrat::Heures(h)) if h > legale => droit::natures::QuotiteDuContrat::Heures(legale),
         _ => reference,
+    })
+}
+
+/// La reference qu'une DSN partie a declaree (`avant`), telle que la norme de ce fichier-ci l'ecrit : une compagnie a 39 h
+/// a declare 169 h sous la norme 2026 et declare 151,67 h sous la norme 2027, sans que son contrat change. INFERENCE : la
+/// definition de la rubrique change, pas le contrat, et le bloc « Changements Contrat » declare une modification du contrat.
+pub(crate) fn reference_deja_declaree(norme: &crate::norme::Norme, p: &Paie, avant: &str) -> R<String> {
+    let nat = p.engagement.nat()?;
+    Ok(match droit::natures::QuotiteDuContrat::de_la_dsn(Some(nat.unite_quotite()), avant) {
+        Some(q) => quotite_ecrite(reference_declaree(norme, &nat, q)?),
+        None => avant.to_string(),
     })
 }
 
@@ -6435,9 +6447,8 @@ du mois, ou corrigez les dates de l'absence. Rien n'est écrit.",
         (_, t) => t,
     };
     if o.remplace.is_some() {
-        return Err(socle::refus!("S20.G00.05.006 est interdite sur une DSN mensuelle : la plate-forme a répondu CST-04 le \
-10/09/2026. Un annule et remplace se code par le type de déclaration 03 et un numéro d'ordre supérieur, sans \
-identifiant de déclaration remplacée."));
+        return Err(socle::refus!("Une DSN mensuelle ne dit pas quelle déclaration elle remplace (S20.G00.05.006) : elle se remplace par son type et \
+son numéro d'ordre.").selon(&droit::avis::textes()?.declaration_remplacee));
     }
     if type_declaration.remplace() && o.ordre <= NumeroDOrdre::PREMIER {
         return Err(refus!(

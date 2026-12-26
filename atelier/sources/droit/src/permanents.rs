@@ -1332,7 +1332,7 @@ pub fn droit_au_maintien(nature: Option<&Nature>, anciennete: Anciennete) -> R<O
     let section = &rg.maintien_de_salaire;
     if let Some(n) = nature {
         if !n.mensuelle() {
-            return Ok(Some(Raison::de(dit!("un {} n'en a pas", n.libelle), &crate::avis::textes()?.maintien_des_intermittents)));
+            return Ok(Some(Raison::de(dit!("un {} n'en a pas", n.libelle), Selon::from(&crate::avis::textes()?.maintien_des_intermittents).avec(&crate::avis::textes()?.anciennete_du_maintien))));
         }
     }
     let minimum = section.anciennete_mois_minimum;

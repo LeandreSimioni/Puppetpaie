@@ -42,6 +42,10 @@ fn une_semaine_d_activite_partielle_de_l_absence_a_la_dsn() {
     assert_eq!(cotisation("csg_ded_remplacement"), Some(grandeur("15.51")), "{}", paie["lignes"]);
     assert_eq!(cotisation("csg_crds_nd_remplacement"), Some(grandeur("11.84")), "{}", paie["lignes"]);
 
+    // « Voir le bulletin » s'ouvre (un bug qui a echappe : la ligne de l'indemnite le fermait), et son « i » porte le texte du calcul.
+    let bulletin = reussi(&route(&c, "apercu-du-bulletin", json!({"mois": "2026-12", "salarie": "SVOBODA"}), jour)).to_string();
+    assert!(bulletin.contains("415,45") && bulletin.contains("LEGIARTI000046824694"), "{}", bulletin);
+
     let r = route(&c, "depot-apercu", json!({"mois": "2026-12"}), jour);
     let dsn = std::fs::read_to_string(reussi(&r)["fichier"].as_str().unwrap()).unwrap();
     let svoboda = individu(&dsn, "SVOBODA");

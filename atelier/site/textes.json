@@ -371,15 +371,8 @@
    },
    "apprentissage": {
     "voir": [
+     "avis-base.json/contrat_d_apprentissage_transmis",
      "avis-base.json/taxe_d_apprentissage_et_apprenti"
-    ],
-    "source": [
-     {
-      "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
-      "emetteur": "loi",
-      "article": "D6224-1",
-      "citation": "Au plus tard dans les cinq jours ouvrables qui suivent le début de l'exécution du contrat d'apprentissage, l'employeur transmet ce contrat"
-     }
     ]
    },
    "professionnalisation": {

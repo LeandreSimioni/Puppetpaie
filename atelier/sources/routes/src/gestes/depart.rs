@@ -697,6 +697,7 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         let qui = crate::nom_a_l_ecran(&p.salarie, &p.salarie.id);
         p.avertissements.iter().for_each(|a| du_mois.avis_de(&qui, a));
     }
+    let reportees = crate::metier::imprevus::magasin(declarations::dsn::suspensions_reportees(ctx, le_mois, &departs))?;
     for p in paies {
         let qui = crate::nom_a_l_ecran(&p.salarie, &p.salarie.id);
         if p.sans_paie() {
@@ -706,7 +707,7 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
                 &Avis::info(dit!("{} en cours, aucun cachet en {} : la DSN le déclare avec un versement à zéro.", contrat, mois.libelle(Graphie::Accentuee)), &textes.contrat_sans_versement),
             );
         }
-        declarations::dsn::suspensions_non_declarees(p, mois)?.iter().for_each(|a| du_mois.avis_de(&qui, a));
+        declarations::dsn::suspensions_non_declarees(p, le_mois, &reportees)?.iter().for_each(|a| du_mois.avis_de(&qui, a));
         // Le dernier mois d'un contrat paye au mois : la fin du contrat se signale apres cette DSN, un geste a faire.
         if let Some(a_faire) = p.engagement.fin_de_contrat_a_faire()? {
             du_mois.avis_de(&qui, &a_faire);
@@ -749,7 +750,7 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         let engagement::imprevus::Imprevu::Suspension(s) = s else { continue };
         suspensions.push(s);
     }
-    suspensions.extend(crate::metier::imprevus::magasin(declarations::dsn::suspensions_reportees(ctx, le_mois, &departs))?);
+    suspensions.extend(reportees);
     let nomenclature = crate::metier::imprevus::nomenclatures()?;
 
     // UNE DSN PAR ETABLISSEMENT (`formes`) : chacun avec ses salaries, ses corrections et ses arrets. Un etablissement
@@ -1202,7 +1203,7 @@ pub(crate) fn fabriquer_documents(ctx: &Contexte, compagnie: &VariablesDeLaCompa
                 }
                 if ctx.fiche_de(cle)?.nir.is_none() {
                     faits.avertissements.push(AvisVu::constat(format!(
-                        "{} : certificat Congés Spectacles émis sans numéro de sécurité sociale : Audiens ne pourra pas le rattacher.",
+                        "{} : certificat Congés Spectacles sans numéro de sécurité sociale : à saisir dans sa fiche.",
                         crate::nom_a_l_ecran(&paies[i].salarie, cle)
                     )));
                 }

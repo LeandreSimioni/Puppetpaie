@@ -237,19 +237,6 @@
    "citation": "Une convention ou un accord d'entreprise ou d'établissement ou, à défaut, une convention ou un accord de branche étendu peut porter la limite dans laquelle peuvent être accomplies des heures complémentaires"
   }
  },
- "salaire_du_mois": {
-  "quoi": "Le salaire d'un mois et ce qui s'en retient.",
-  "source": {
-   "fichier": "atelier/reference/sources/code-du-travail/xml/L3242-1.xml",
-   "emetteur": "loi",
-   "legifrance": {
-    "code": "travail",
-    "article": "L3242-1",
-    "id": "LEGIARTI000006902858"
-   },
-   "citation": "La rémunération des salariés est mensuelle et indépendante, pour un horaire de travail effectif déterminé, du nombre de jours travaillés dans le mois."
-  }
- },
  "mois_incomplet": {
   "quoi": "Le salaire d'un mois incomplet.",
   "source": {
@@ -1036,6 +1023,33 @@
    "citation": "Le contrat de travail à durée déterminée est établi par écrit et comporte la définition précise de son motif."
   }
  },
+ "signature": {
+  "quoi": "Ce que vaut une signature.",
+  "source": {
+   "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#civil",
+   "emetteur": "loi",
+   "article": "1367",
+   "citation": "La signature nécessaire à la perfection d'un acte juridique identifie son auteur. Elle manifeste son consentement aux obligations qui découlent de cet acte."
+  }
+ },
+ "contrat_d_apprentissage_transmis": {
+  "quoi": "Le contrat d'apprentissage part à l'Opco.",
+  "source": {
+   "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+   "emetteur": "loi",
+   "article": "D6224-1",
+   "citation": "Au plus tard dans les cinq jours ouvrables qui suivent le début de l'exécution du contrat d'apprentissage, l'employeur transmet ce contrat"
+  }
+ },
+ "declaration_remplacee": {
+  "quoi": "Ce qu'une déclaration normale ne dit pas : celle qu'elle remplacerait.",
+  "source": {
+   "fichier": "atelier/reference/norme-dsn/texte/bloc-S20.G00.05.txt",
+   "emetteur": "gip_mds",
+   "article": "S20.G00.05.006, CCH-12",
+   "citation": "est renseignée avec une valeur différente de \"03 - déclaration annule et remplace intégral\" et \"04 - déclaration annule\", alors la déclaration d’une rubrique \"Identifiant de la déclaration annulée ou remplacée - S20.G00.05.006\" est interdite."
+  }
+ },
  "double_des_bulletins": {
   "quoi": "L'employeur garde un double des bulletins.",
   "source": {
@@ -1344,15 +1358,6 @@
      "citation": "permettant soit d’annuler la déclaration (dans le cas d’un signalement de Fin de contrat de travail Unique ou d'un signalement d'Amorçage des données variables uniquement)"
     }
    ]
-  }
- },
- "declaration_remplacee": {
-  "quoi": "Ce qu'une déclaration normale ne dit pas : celle qu'elle remplacerait.",
-  "source": {
-   "fichier": "atelier/reference/norme-dsn/texte/bloc-S20.G00.05.txt",
-   "emetteur": "gip_mds",
-   "article": "S20.G00.05.006, CCH-12",
-   "citation": "est renseignée avec une valeur différente de \"03 - déclaration annule et remplace intégral\" et \"04 - déclaration annule\", alors la déclaration d’une rubrique \"Identifiant de la déclaration annulée ou remplacée - S20.G00.05.006\" est interdite."
   }
  },
  "dernier_envoi_valide": {

@@ -699,7 +699,7 @@ fn modifier_le_versement(ctx: &Contexte, compagnie: &engagement::variables::Vari
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     if !confirme && engagement::etats::versement_declare(ctx, &v.salarie, &v.numero, mois, &departs)? {
         let mut m = crate::etapes::Moteur::nouveau(ctx, compagnie);
-        let touche = Touche { qui, consequences: vec![AvisVu::constat(la_dsn_qui_change(&mut m, ctx, mois)?)] };
+        let touche = Touche { qui, consequences: vec![AvisVu::fonde(la_dsn_qui_change(&mut m, ctx, mois)?, &(&droit::avis::textes()?.annule_et_remplace).into())] };
         let a = avertir(vec![touche], None);
         let phrases = avertissement_en_phrases(&a);
         return Ok(Modification::Avertie { avertissement: a, phrase: Phrase::fixe("Ce qui est parti le demande : rien n'est écrit sans confirme."), phrases });
@@ -847,12 +847,13 @@ pub(crate) fn ce_que_le_changement_entraine(ctx: &Contexte, compagnie: &engageme
         .and_then(|s| s.carte.debut_lu())
         .ok_or_else(|| erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("L'engagement revalidé n'a pas sa saisie.")))?;
 
+    let textes = droit::avis::textes()?;
     let mut m = crate::etapes::Moteur::nouveau(ctx, compagnie);
     let mut out = Vec::new();
     for a in engagement::etats::a_refaire(ctx, compagnie, v, departs)? {
         match a {
-            ARefaire::Avenant { .. } => out.push(AvisVu::constat(UN_AVENANT.to_string())),
-            ARefaire::Contrat { .. } => out.push(AvisVu::constat(LE_CONTRAT_A_REFAIRE.to_string())),
+            ARefaire::Avenant { .. } => out.push(AvisVu::fonde(UN_AVENANT.to_string(), &(&textes.avenant_a_temps).into())),
+            ARefaire::Contrat { .. } => out.push(AvisVu::fonde(LE_CONTRAT_A_REFAIRE.to_string(), &(&textes.signature).into())),
             ARefaire::Dpae { debut_declare, .. } => {
                 let avant = debut_declare.ok_or_else(|| erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("La DPAE partie n'a pas sa date d'embauche.")))?;
                 let (rien_a_refaire, avis) = crate::regularisation::dpae_d_une_date_changee(avant, presente)?;
@@ -860,14 +861,14 @@ pub(crate) fn ce_que_le_changement_entraine(ctx: &Contexte, compagnie: &engageme
                     out.push(AvisVu::de(&avis));
                 }
             }
-            ARefaire::Bulletin { mois, .. } => out.push(AvisVu::constat(un_bulletin_rectificatif(mois))),
+            ARefaire::Bulletin { mois, .. } => out.push(AvisVu::fonde(un_bulletin_rectificatif(mois), &(&textes.mentions_d_un_bulletin).into())),
             ARefaire::Dsn { mois, .. } => {
                 let sort = crate::regularisation::modification_de_l_engagement(&mut m, ctx, mois)?;
                 // Une DSN qui ne se remplace plus ne se corrige que de ce que la suivante porte : un prelevement a la source
                 // ou un libelle d'emploi qui change seul n'y est pas, et rien ne s'annonce.
                 let se_corrige = matches!(sort, Some(crate::regularisation::DsnDeposee::Corrigee { .. }));
                 if !se_corrige || engagement::etats::correction_est_due(ctx, v, departs, mois, None)? {
-                    out.push(AvisVu::constat(la_dsn_en_phrase(mois, sort)));
+                    out.push(AvisVu::fonde(la_dsn_en_phrase(mois, sort), &(&textes.annule_et_remplace).into()));
                 }
             }
         }

@@ -420,8 +420,8 @@ plate-forme rend B1-208-08.",
     }
     if type_declaration == TypeDeLaDeclaration::Normale && remplace.is_some() {
         return Err(Echec::impossible(
-            socle::refus!("S20.G00.05.006 est interdite sur un signalement normal : elle ne s'écrit que sur un annule-et-remplace \
-ou un annule.")
+            socle::refus!("Un signalement normal ne remplace aucune déclaration : seul un annule et remplace, ou un annule, dit laquelle \
+(S20.G00.05.006).").selon(&droit::avis::textes()?.declaration_remplacee)
         ));
     }
     verifier(fin, &paie.engagement, type_declaration)?;

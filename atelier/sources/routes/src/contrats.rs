@@ -710,7 +710,7 @@ pub(crate) fn signature_posee(ctx: &Contexte) -> R<bool> {
 
 /// L'encart d'un envoi a la signature qui partirait sans celle de l'employeur.
 fn encart_sans_signature() -> R<Encart> {
-    let avis = Avis::info(dit!("Signature de l'employeur : elle n'est pas posée, le papier partira sans elle. Elle se pose dans {}.", droit::page!(Identite)), &droit::avis::textes()?.cdd_par_ecrit);
+    let avis = Avis::info(dit!("Signature de l'employeur : elle n'est pas posée, le papier partira sans elle. Elle se pose dans {}.", droit::page!(Identite)), &droit::avis::textes()?.signature);
     Ok(crate::mois::AvisVu::de(&avis).en_encart(socle::ecran::EtatDEcran::AFaire))
 }
 

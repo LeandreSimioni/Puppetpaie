@@ -111,7 +111,7 @@ impl DeductionForfaitaire {
 ///   en aucun cas, au montant cumule [...] du salaire minimum de croissance >> ; BOSS, assiette generale, § 410 : le
 ///   SMIC, sans les elements conventionnels. `assiette_minimale` est le SMIC du contrat, celui que la DSN retient (SMIC
 ///   horaire x heures, `calculer` 7.5). INFERENCE pour un cachet : ses heures sont celles que le moteur lui donne pour
-///   la DSN (`heures_par_cachet`), aucun texte depose ne dit les heures travaillees d'un cachet.
+///   la DSN, sept au plus par jour (`heures_par_cachet`, BOSS, allegements generaux, § 840, ecrit pour la reduction generale).
 /// Quand l'une ou l'autre ramene la deduction, l'assiette abattue se repartit entre les rubriques au prorata de leur
 /// montant, le dernier centime sur la derniere.
 /// Les frais reintegres `reintegres` (`dfs_applicable`) entrent dans l'assiette avant l'abattement, qui porte sur

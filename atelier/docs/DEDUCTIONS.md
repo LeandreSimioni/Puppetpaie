@@ -3,22 +3,16 @@
 Une **déduction**, c'est ce que le logiciel fait là où **aucun texte ne le dit mot pour mot**. Elles sont toutes ici, pour y revenir, en
 discuter, ou les faire relire par un juriste ou par un modèle plus fort.
 
-- **Chaque point a un numéro, qui ne change plus.** On en parle ainsi : « D10, tu en penses quoi ? »
+- **Chaque point a un numéro, qui ne change plus.** On en parle ainsi : « D7, tu en penses quoi ? »
 - **Un autre logiciel donne un autre résultat ?** On cherche ici d'abord.
 - **Un avis reçu s'écrit sous son point** : de qui, quel jour, avec quel texte. Un point qu'un texte tranche garde son numéro et le dit.
 - **« On pourrait »** est une piste de discussion, pas une règle lue quelque part.
 - Une déduction neuve dans le code prend ici le numéro suivant.
 
-Le tri entre les deux parties est un jugement du 26/12/2026, pas une preuve : un point de la deuxième peut remonter dans la première.
+**La liste se réduit au fur et à mesure** : un point qu'un texte tranche passe dans « Tranchés », avec sa preuve. Le tri entre les deux
+premières parties est un jugement du 26/12/2026, pas une preuve : un point de la deuxième peut remonter dans la première.
 
 ## 1. À discuter : un vrai doute, une situation ordinaire
-
-### D1 · Un cadre intermittent a plusieurs contrats dans le mois
-- **Le texte** : les cotisations du cadre se comptent par jour, « dans la limite du plafond mensuel » ([Audiens, paramètres 2026](https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf)).
-- **On fait** : un seul plafond pour tout le mois. Deux contrats de 10 jours à 400 € : 4 005 € en tranche 1.
-- **Pourquoi** : « mensuel » parle du mois, et un mois n'a qu'un plafond.
-- **On pourrait** : un plafond par contrat, donc 4 400 € en tranche 1.
-- **Où** : `bareme.json`, `limite_du_plafond_journalier` ; `calcul/src/plafonds.rs`
 
 ### D2 · La même personne est artiste et technicienne dans l'année
 - **Le texte** : on additionne tous les contrats pour régulariser le plafond, mais on en sort l'artiste ([BOSS, assiette générale, § 1230 et 1250](https://boss.gouv.fr/portail/sites/siteboss/accueil/regles-dassujettissement/assiette-generale.html)). Il ne dit rien de quelqu'un qui est les deux.
@@ -34,20 +28,6 @@ Le tri entre les deux parties est un jugement du 26/12/2026, pas une preuve : un
 - **On pourrait** : demander ce chiffre à la compagnie.
 - **Où** : `engagement/src/conges.rs`
 
-### D4 · Combien d'heures vaut un cachet, pour les seuils au SMIC
-- **Le texte** : certains taux et la déduction pour frais se comparent au SMIC des heures travaillées. Aucun ne dit les heures d'un cachet.
-- **On fait** : 12 heures par cachet.
-- **Pourquoi** : c'est ce que la DSN déclare.
-- **On pourrait** : les heures vraiment travaillées ; le seuil serait souvent plus bas.
-- **Où** : `bareme.json`, `maladie` et `famille` ; `calcul/src/deduction.rs`
-
-### D5 · Déduction pour frais : les frais remboursés comptent-ils pour la CSG ?
-- **Le texte** : avec la déduction, les frais remboursés rentrent dans la base des cotisations ([arrêté du 4 septembre 2025, art. 9](https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte)). Il ne parle pas de la CSG.
-- **On fait** : pas de CSG sur ces frais.
-- **Pourquoi** : un remboursement n'est pas un revenu, et cette déduction ne s'applique pas à la CSG.
-- **On pourrait** : les y mettre aussi ; le salarié paierait un peu plus de CSG.
-- **Où** : `calcul/src/assiettes.rs`
-
 ### D6 · La majoration de 11,5 % (Congés Spectacles) sur ces mêmes frais
 - **Le texte** : elle porte sur la base des cotisations ([Acoss, circulaire 2013-019](https://beymedias.brightspotcdn.com/8f/e3/d29f18bcafbbfe30444cd9347d36/90718328-lettrecirculaire.pdf)).
 - **On fait** : sur toute la base, frais compris.
@@ -59,7 +39,9 @@ Le tri entre les deux parties est un jugement du 26/12/2026, pas une preuve : un
 - **Le texte** : on compte le salaire et les primes liées au travail ([BOSS, heures supplémentaires, § 310](https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exonerations-heures-supplementai.html)).
 - **On fait** : le salaire seul, divisé par les heures du mois.
 - **Pourquoi** : la carte ne dit pas quelles primes sont liées au travail.
-- **On pourrait** : le demander sur la prime. **Ici, le texte va plus loin que nous** : le salarié peut y perdre.
+- **On pourrait** : le demander sur la prime.
+- **Avis du 26/12/2026** : le texte tranche, **c'est à corriger**. Son propre exemple : 15 € de l'heure et 200 € de prime de technicité
+  donnent 20,40 € l'heure supplémentaire ; nous en paierions 18,75 €. Seules sortent les primes d'ancienneté et d'assiduité.
 - **Où** : `engagement/src/heures_en_plus.rs`
 
 ### D8 · La mutuelle quand le contrat ne couvre pas tout le mois
@@ -69,20 +51,6 @@ Le tri entre les deux parties est un jugement du 26/12/2026, pas une preuve : un
 - **On pourrait** : le forfait entier dès le premier jour.
 - **Où** : `engagement/src/calcul.rs`
 
-### D9 · Reprendre un salaire versé en trop
-- **Le texte** : une avance se reprend par dixièmes ([L. 3251-3](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006902875)) ; une somme versée par erreur, dans la limite de la [part saisissable](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006902878). Aucun ne dit ce qu'est une erreur de paie.
-- **On fait** : la plus petite des deux limites.
-- **Pourquoi** : elle respecte les deux, et protège le salarié.
-- **On pourrait** : choisir l'une des deux et reprendre plus vite.
-- **Où** : `droit/src/trop_percu.rs`
-
-### D10 · Quel jour l'avenant est-il « convenu » ?
-- **Le texte** : l'avenant s'écrit dans les 15 jours qui suivent l'accord oral ([1285, V.3](https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000026922512) ; [3090, art. 7.1](https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157363)).
-- **On fait** : l'accord date du jour où l'engagement changé est validé dans le logiciel.
-- **Pourquoi** : c'est la seule date que le logiciel connaisse.
-- **On pourrait** : demander la vraie date.
-- **Où** : `droit/src/echeances.rs`
-
 ### D11 · Un CDD ordinaire sur un métier du spectacle : qui paie les congés ?
 - **Le texte** : la compagnie affilie à la caisse son « personnel artistique et technique » ([D. 7121-40](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018521823)), sans le définir.
 - **On fait** : la caisse, si le métier est dans la liste des emplois du spectacle ; sinon la compagnie.
@@ -90,40 +58,12 @@ Le tri entre les deux parties est un jugement du 26/12/2026, pas une preuve : un
 - **On pourrait** : la caisse pour les seuls intermittents.
 - **Où** : `droit/src/caisse_conges.rs`
 
-### D12 · La DSN tombe un vendredi férié
-- **Le texte** : elle est reportée au « jour ouvrable suivant » ([R. 133-14](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054167679)). Au sens strict, le samedi est ouvrable.
-- **On fait** : lundi.
-- **Pourquoi** : le même texte reporte déjà une échéance qui tombe un samedi.
-- **On pourrait** : samedi, par prudence. **Ici, se tromper, c'est être en retard.**
-- **Où** : `declarations/src/echeance_dsn.rs`
-
-### D13 · À partir de quand la norme 2027 ?
-- **Le texte** : [le cahier 2027](https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2027.1.pdf) donne la nouvelle version, sans dire de quel jour elle vaut.
-- **On fait** : pour la DSN du mois, selon le mois déclaré (décembre 2026 reste en 2026) ; pour un signalement, selon le jour où il est fait.
-- **Pourquoi** : une déclaration suit les règles du mois dont elle parle.
-- **On pourrait** : selon le jour du dépôt. À confirmer auprès de net-entreprises.
-- **Où** : `norme-dsn-base.json`
-
-### D14 · Signaler la fin d'un contrat d'usage : quel délai ?
-- **Le texte** : [R. 133-14](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054167679) semble laisser jusqu'à la DSN du mois ; [la fiche 2062](https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/2062) dit 5 jours.
-- **On fait** : 5 jours ouvrés, quand le contrat doit se signaler.
-- **Pourquoi** : le plus court des deux ne met jamais en retard.
-- **On pourrait** : attendre la DSN du mois.
-- **Où** : `obligations-base.json`, `signalement_fin_contrat`
-
 ### D15 · Le FCAP-SVP : sur les salaires de quelle année ?
 - **Le texte** : il est payé « chaque année, en début d'année civile » ([3090, art. 5.3](https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157350)), sans dire l'année des salaires.
 - **On fait** : l'année qui vient de finir.
 - **Pourquoi** : en janvier, c'est la seule année connue.
 - **On pourrait** : lire un vrai appel du FCAP-SVP, qui tranchera.
 - **Où** : `prevoyance-conventionnelle-base.json` ; `declarations/src/etats_organismes.rs`
-
-### D16 · Un mois d'artiste et de technicien : quelles heures dépassent la limite ?
-- **Le texte** : il y a une limite d'heures par mois ([annexe 8, art. 3](https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_8_2024.pdf)), sans dire lesquelles on retire.
-- **On fait** : on retire d'abord les heures de technicien.
-- **Pourquoi** : le résultat est un minimum ; France Travail ne peut pas compter moins.
-- **On pourrait** : retirer des deux, en proportion.
-- **Où** : `droit/src/cumul.rs`
 
 ## 2. Peu de doute, ou rare
 
@@ -170,6 +110,11 @@ Le texte le dit presque, ou le cas est peu courant. « On fait » suffit ; le d�
 | D46 | Maternité, paternité, deuil | pas le maintien prévu pour la maladie | `arrets-base.json` |
 | D47 | Salarié jamais vu avant dans la compagnie | ancienneté depuis ce contrat | `engagement/src/calcul.rs` |
 | D48 | Plus de trois mois au même lieu, et repas fournis | on réduit pour la durée, puis pour les repas | `engagement/src/lib.rs` |
+| D1 | Un cadre intermittent, plusieurs contrats dans le mois | un seul plafond mensuel, pas un par contrat | `calcul/src/plafonds.rs` |
+| D4 | Combien d'heures vaut un cachet, face au SMIC | 7 par jour, comme le [BOSS, § 840](https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/allegements-generaux.html) pour la réduction générale ; ne joue qu'avec la déduction pour frais, sous 107 € le cachet | `calcul/src/deduction.rs` |
+| D9 | Reprendre un salaire versé en trop | la plus petite des deux limites, le dixième ou la part saisissable | `droit/src/trop_percu.rs` |
+| D10 | Le jour où un avenant est « convenu » | celui où l'engagement changé est validé | `droit/src/echeances.rs` |
+| D80 | Arrêt de travail en CDDU | pas le maintien de la loi, qui écarte les « intermittents » et demande un an d'ancienneté | `droit/src/permanents.rs` |
 
 ### Les conventions et les métiers
 
@@ -206,6 +151,7 @@ Le texte le dit presque, ou le cas est peu courant. « On fait » suffit ; le d�
 | D72 | Effectif : contrats aidés et de professionnalisation | pas comptés, tout le contrat | `droit/src/effectif.rs` |
 | D73 | Effectif : un mois où personne ne se compte | zéro | `droit/src/effectif.rs` |
 | D74 | Effectif : un CDDU | n'est pas un temps partiel | `engagement/src/effectif_repris.rs` |
+| D79 | Compagnie à 39 h : la référence passe de 169 à 151,67 h en norme 2027 | pas déclaré comme un changement du contrat | `declarations/src/dsn.rs` |
 
 ### Les droits des intermittents
 
@@ -215,6 +161,18 @@ Le texte le dit presque, ou le cas est peu courant. « On fait » suffit ; le d�
 | D76 | Salaires retenus jusqu'à quatre plafonds | paie par paie | `allocation-intermittents.json` |
 | D77 | Mois plafonné où tombe aussi une franchise | jours payés fois l'allocation | `droit/src/annee_de_chomage.rs` |
 | D78 | Maternité : le mois d'une paie | celui où elle finit | `droit/src/maternite.rs` |
+| D16 | Un mois d'artiste et de technicien au-delà de la limite d'heures | on retire d'abord les heures de technicien : un minimum | `droit/src/cumul.rs` |
+
+## 3. Tranchés
+
+Un texte répond : ce ne sont plus des déductions.
+
+| N° | Le cas | La réponse | La preuve |
+|---|---|---|---|
+| D5 | Déduction pour frais : CSG sur les frais remboursés ? | non | un remboursement de frais n'est pas un revenu pour la CSG ([L. 136-1-1](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000055004433)) |
+| D12 | La DSN tombe un vendredi férié | lundi | un délai qui finit un jour « non ouvré » se reporte ([R. 133-14](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054167679)) : le samedi en est un. Prochaine fois : le 15 août 2031 |
+| D13 | Un signalement de janvier 2027 | en norme 2026 jusqu'au 31 janvier. **Nous faisions faux** : corrigé le 26/12/2026 | [net-entreprises, 08/10/2026](https://www.net-entreprises.fr/nouvelle-nomenclature-naf-a-compter-de-janvier-2027/) ; la norme n'ouvre que vers le 20 janvier |
+| D14 | La fin d'un contrat d'usage qui doit se signaler | 5 jours ouvrés | [R. 133-14](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054167679) n'en dispense que selon les « modalités mises en œuvre » : celles de la [fiche 2062](https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/2062) |
 
 ## Ce qui n'y est pas
 

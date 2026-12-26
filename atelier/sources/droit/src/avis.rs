@@ -414,7 +414,6 @@ impl From<&TexteDAvis> for Selon {
 #[serde(deny_unknown_fields)]
 pub struct TextesDesAvis {
     pub quoi: String,
-//DEBUT
     /// Le dernier jour de versement que la DSN d'un mois déclare.
     pub versement_trop_tard: TexteDAvis,
     /// Quand se règle le salaire d'un artiste de cirque en CDD.
@@ -451,8 +450,6 @@ pub struct TextesDesAvis {
     pub stage_en_jours: TexteDAvis,
     /// Les heures au-delà du contrat à temps partiel.
     pub heures_a_temps_partiel: TexteDAvis,
-    /// Le salaire d'un mois et ce qui s'en retient.
-    pub salaire_du_mois: TexteDAvis,
     /// Le salaire d'un mois incomplet.
     pub mois_incomplet: TexteDAvis,
     /// Le salaire du mois incomplet d'un artiste, convention 1285.
@@ -581,6 +578,12 @@ pub struct TextesDesAvis {
     pub correction_dans_la_dsn_suivante: TexteDAvis,
     /// Un CDD s'écrit.
     pub cdd_par_ecrit: TexteDAvis,
+    /// Ce que vaut une signature.
+    pub signature: TexteDAvis,
+    /// Le contrat d'apprentissage part à l'Opco.
+    pub contrat_d_apprentissage_transmis: TexteDAvis,
+    /// Ce qu'une déclaration normale ne dit pas : celle qu'elle remplacerait.
+    pub declaration_remplacee: TexteDAvis,
     /// L'employeur garde un double des bulletins.
     pub double_des_bulletins: TexteDAvis,
     /// Comment se compte l'effectif d'une année.
@@ -627,8 +630,6 @@ pub struct TextesDesAvis {
     pub apprentissage_en_cdi: TexteDAvis,
     /// Une demande de taux s'annule, puis se refait.
     pub amorcage_sans_remplacement: TexteDAvis,
-    /// Ce qu'une déclaration normale ne dit pas : celle qu'elle remplacerait.
-    pub declaration_remplacee: TexteDAvis,
     /// Ce qu'un remplacement ou une annulation vise.
     pub dernier_envoi_valide: TexteDAvis,
     /// Un arrêt signalé à tort se remplace, il ne s'annule pas.
@@ -893,7 +894,6 @@ pub struct TextesDesAvis {
     pub registre_des_stagiaires: TexteDAvis,
     /// La CASC-SVP se calcule dans la limite du plafond.
     pub base_de_la_casc: TexteDAvis,
-//FIN
 }
 
 /// LA SEULE LECTURE DE `avis-base.json` : sa forme.

@@ -51,6 +51,17 @@ S21.G00.85. Ce que l'actualité dit d'un fichier P26V01 déposé après la mise 
 s'applique quelle que soit la version de norme ») n'est pas contrôlé : la date de la mise en production n'est pas
 publiée, et la DSN de décembre 2026 écrit le code que la fiche porte au 31/12/2026.
 
+## `net-entreprises-actualite-ouverture-norme-2026-20260107.html` et `…-2025-20250106.html` — l'ouverture d'une norme en production
+
+URL : `https://www.net-entreprises.fr/dsn-ouverture-de-la-norme-2026-1-a-compter-du-21-01-2026/` (publié le 07/01/2026) et
+`https://www.net-entreprises.fr/dsn-ouverture-de-la-norme-2025-1-a-compter-du-22-01-2025/` (publié le 06/01/2025), relevées le
+26/12/2026 ; le corps de l'article dans le `.txt`.
+
+Ce qu'elles disent : une norme ne se dépose en production que vers le **20 janvier** (« à compter du 21 janvier 2026 », « à compter
+du 22 janvier 2025 »). La page de l'année 2027 n'est pas publiée au 26/12/2026. Avec le schéma de l'actualité du 08/10/2026
+(ci-dessus : avant la « MEP P27 », la norme P26 seule ; après, P26 et P27 toutes deux, jusqu'au 31/01/2027), c'est ce qui fonde la
+version d'un signalement de janvier 2027. Où le moteur s'en sert : `logiciel/donnees/norme-dsn-base.json`, `signalements`.
+
 ## Empreintes
 
 Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
@@ -59,3 +70,7 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `net-entreprises-actualite-bareme-ras-non-residents-2026-20260311.txt` : `596e68218aa6b94a2c7f1265615858b23ed3f088014b86361300f72949f0031d`
 - `net-entreprises-actualite-naf-2025-en-dsn-janvier-2027-20261008.mht` : `edf313e615f317b4b4890f99f357fb92b99ab79a49bdd76af58b57bfcac6244c`
 - `net-entreprises-actualite-naf-2025-en-dsn-janvier-2027-20261008.txt` : `f9d2bb74cc09ed3838ddf67ed75cd0c89967234ff5d01837d6d41aaebb9518e8`
+- `net-entreprises-actualite-ouverture-norme-2025-20250106.html` : `6f2fe17d61ad21585273c30a74ead546afe2581a4a4fc95400d4537e270d3337`
+- `net-entreprises-actualite-ouverture-norme-2025-20250106.txt` : `c0b0134a577589ad8232c939f7aa7c1ceea3a5decaa402f89807ca665e444d80`
+- `net-entreprises-actualite-ouverture-norme-2026-20260107.html` : `9aaf15ae3f9711d737a45193aed6e12b3dde260ff6b1c6f1f9294d6802dc9b49`
+- `net-entreprises-actualite-ouverture-norme-2026-20260107.txt` : `c31a00ab0138d888d214216779a8446368d098dc0a0c80d00ec7a642d2bd24c3`
