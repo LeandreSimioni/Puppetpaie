@@ -105,8 +105,9 @@ pub struct ArticleDeLegifrance {
 
 impl ArticleDeLegifrance {
     /// L'adresse de l'article sur Legifrance.
-    pub fn adresse(&self) -> String {
-        format!("https://www.legifrance.gouv.fr/codes/article_lc/{}", self.id.0)
+    pub fn adresse(&self) -> socle::adresse::Url {
+        const LES_ARTICLES: socle::adresse::Url = socle::adresse::Url::du_moteur("https://www.legifrance.gouv.fr/codes/article_lc/");
+        LES_ARTICLES.joindre(self.id.texte())
     }
 
     /// Son nom, tel qu'on le lit : « Code du travail, art. L. 1243-2 ».
@@ -253,6 +254,12 @@ impl Kaliarti {
         } else {
             Err(refus(format!("« {} » n'est pas un article de KALI : KALIARTI et douze chiffres.", id)))
         }
+    }
+
+    /// L'adresse de l'article sur Legifrance.
+    pub fn adresse(&self) -> socle::adresse::Url {
+        const LES_CONVENTIONS: socle::adresse::Url = socle::adresse::Url::du_moteur("https://www.legifrance.gouv.fr/conv_coll/id/");
+        LES_CONVENTIONS.joindre(self.texte())
     }
 
     /// Son texte.

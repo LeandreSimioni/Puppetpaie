@@ -36,14 +36,14 @@ pub(crate) fn csg_du_remplacement(e: &Entrees, brut: Montant, salariales: Montan
     }
     let regle = e.bareme.activite_partielle.as_ref().ok_or_else(|| socle::fichiers::absent("activite_partielle"))?;
     let assiette = (indemnite * e.bareme.abattement_csg).au_centime();
-    let non_deductible = regle.csg_non_deductible + regle.crds;
-    let due_deductible = assiette.fois_taux(regle.csg_deductible).au_centime();
+    let non_deductible = regle.csg.non_deductible + regle.csg.crds;
+    let due_deductible = assiette.fois_taux(regle.csg.deductible).au_centime();
     let due_non_deductible = assiette.fois_taux(non_deductible).au_centime();
     let due = due_deductible + due_non_deductible;
     let au_plus = (brut - salariales + indemnite - droit::contrat_d_apprentissage::smic_mensuel(e.smic)).max(Montant::ZERO);
     let retenue = due.min(au_plus);
     let ecretee = retenue < due;
-    let de_la_non_deductible = if ecretee { retenue.prorata(non_deductible, regle.csg_deductible + non_deductible).au_centime() } else { due_non_deductible };
+    let de_la_non_deductible = if ecretee { retenue.prorata(non_deductible, regle.csg.deductible + non_deductible).au_centime() } else { due_non_deductible };
     let ligne = |id: IdDeCotisation, libelle: &str, taux: Taux, montant: Montant| LigneCotisation {
         id,
         famille: FAMILLE_CSG,
@@ -58,7 +58,7 @@ pub(crate) fn csg_du_remplacement(e: &Entrees, brut: Montant, salariales: Montan
     };
     Ok(Some(DuRemplacement {
         lignes: [
-            ligne(CSG_DED_REMPLACEMENT, "CSG déductible de l'activité partielle", regle.csg_deductible, retenue - de_la_non_deductible),
+            ligne(CSG_DED_REMPLACEMENT, "CSG déductible de l'activité partielle", regle.csg.deductible, retenue - de_la_non_deductible),
             ligne(CSG_CRDS_ND_REMPLACEMENT, "CSG/CRDS non déductible de l'activité partielle", non_deductible, de_la_non_deductible),
         ]
         .into_iter()

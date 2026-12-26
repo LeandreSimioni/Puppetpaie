@@ -1354,7 +1354,7 @@ duquel le 142 que l'Urssaf attend sous le même versement (SIG-18) se déclare. 
     // salaire minimum en retire part au bordereau seul (CTP 616), qu'aucun texte depose ne porte au nominatif : INFERENCE.
     if !du_remplacement.est_nul() {
         let regle = bar.activite_partielle.as_ref().ok_or_else(|| socle::echec::livree(&droit::contexte::BAREME, "activite_partielle"))?;
-        for (code, taux) in [(CodeCotisation81::Csg, regle.csg_deductible + regle.csg_non_deductible), (CodeCotisation81::Crds, regle.crds)] {
+        for (code, taux) in [(CodeCotisation81::Csg, regle.csg.deductible + regle.csg.non_deductible), (CodeCotisation81::Crds, regle.csg.crds)] {
             let rang = out.iter().rposition(|c| c.bloc78 == BaseAssujettie::Csg).ok_or_else(|| socle::echec::livree(&droit::contexte::BAREME, "cotisations_dsn"))?;
             let du_salaire = out.iter().find(|c| c.code81 == Some(code)).cloned().ok_or_else(|| socle::echec::livree(&droit::contexte::BAREME, "cotisations_dsn"))?;
             out.insert(rang + 1, Cotisation { base81: Some(du_remplacement), taux: Some(taux), montant: Some(du_remplacement.fois_taux(taux).au_centime()), ..du_salaire });

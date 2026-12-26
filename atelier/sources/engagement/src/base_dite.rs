@@ -1,20 +1,24 @@
 //! CE QU'EST LA BASE D'UNE LIGNE DE COTISATION, telle qu'on la dit a qui la lit au bulletin : de quoi elle part, ce qui la
-//! limite et ce qui la majore, comme le calcul la fait (`calcul`, 7.4 et 7.6) ; et le texte qui fonde un allegement, que
-//! le calcul compose hors du bareme.
+//! limite et ce qui la majore, comme le calcul la fait (`calcul`, 7.4 et 7.6) ; et le texte qui fonde une ligne que
+//! le calcul compose hors des rubriques du bareme (un allegement, la CSG de l'activite partielle).
 
 use droit::assiette::Assiette;
 use droit::fiche::Statut;
-use droit::forme_bareme::{Pile, Rubrique};
+use droit::forme_bareme::{Pile, Rubrique, CSG_CRDS_ND_REMPLACEMENT, CSG_DED_REMPLACEMENT};
 use socle::echec::R;
 use socle::grandeurs::Coefficient;
 use socle::texte::virgule;
 
 use crate::calcul::{assiette_de_la_ligne, statut_de, Paie, ALLEGEMENTS};
 
-/// LE TEXTE QUI FONDE L'ALLEGEMENT `id` de la paie `p`, calculee sur la pile `pile` : celui de la regle que le calcul a
-/// appliquee. Aucun : la ligne n'est pas un allegement (`calcul::ALLEGEMENTS`), ou sa regle ne cite rien.
-pub fn ce_qui_fonde_l_allegement(pile: &Pile, p: &Paie, id: &droit::forme_bareme::IdDeCotisation) -> R<Option<droit::source::Fondement>> {
+/// LE TEXTE QUI FONDE LA LIGNE `id` de la paie `p`, calculee sur la pile `pile`, que le calcul compose hors des rubriques
+/// du bareme (`calcul::ALLEGEMENTS`, `calcul::remplacement`) : celui de la regle qu'il a appliquee. Aucun : la ligne
+/// n'en est pas une, ou sa regle ne cite rien.
+pub fn ce_qui_fonde_la_ligne(pile: &Pile, p: &Paie, id: &droit::forme_bareme::IdDeCotisation) -> R<Option<droit::source::Fondement>> {
     let [reduction_generale, reduction, deduction, apprenti] = &ALLEGEMENTS;
+    if [&CSG_DED_REMPLACEMENT, &CSG_CRDS_ND_REMPLACEMENT].contains(&id) {
+        return Ok(pile.activite_partielle.as_ref().map(|r| r.csg.source.clone()));
+    }
     if id == reduction_generale {
         return Ok(pile.reduction_generale.as_ref().and_then(|r| r.source.clone()));
     }

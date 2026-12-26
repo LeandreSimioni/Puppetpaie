@@ -695,21 +695,36 @@ forme! {
 forme! {
     /// L'INDEMNITE D'ACTIVITE PARTIELLE, que la compagnie verse par heure chomee (C. trav. L5122-1, II) : `taux` du salaire
     /// horaire brut, dans la limite de `plafond_en_smic` Smic horaires (R5122-18) ; `minimum`, le moins qu'elle donne a un
-    /// temps plein, le Smic net (L3232-1), vide quand aucun texte depose ne le dit ; `allocation` et `allocation_minimum`,
-    /// ce que l'Etat rembourse a la compagnie (D5122-13), pour le lui dire ; la CSG et la CRDS d'un revenu de remplacement
-    /// (CSS L136-8, II, 1°).
+    /// temps plein, le Smic net (L3232-1), vide quand aucun texte depose ne le dit.
     pub struct ActivitePartielle {
         pub taux: Taux,
         pub plafond_en_smic: Coefficient,
         pub minimum: Option<MontantUnitaire>,
-        pub allocation: Taux,
-        pub allocation_minimum: Option<MontantUnitaire>,
-        pub csg_deductible: Taux,
-        pub csg_non_deductible: Taux,
-        pub crds: Taux,
+        pub remboursement: RemboursementDeLEtat,
+        pub csg: CsgDUnRevenuDeRemplacement,
         /// Ce qui se doit a la place sur un contrat d'usage dont le spectacle est annule : la remuneration entiere.
         pub contrat_d_usage: Fondement,
     }
+}
+
+/// CE QUE L'ETAT REMBOURSE A LA COMPAGNIE d'une heure chomee (D5122-13), pour le lui dire : `taux` du meme salaire, au
+/// moins `minimum`.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RemboursementDeLEtat {
+    pub taux: Taux,
+    pub minimum: MontantUnitaire,
+    pub source: Fondement,
+}
+
+/// LA CSG ET LA CRDS D'UN REVENU DE REMPLACEMENT (CSS L136-8, II, 1°).
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CsgDUnRevenuDeRemplacement {
+    pub deductible: Taux,
+    pub non_deductible: Taux,
+    pub crds: Taux,
+    pub source: Fondement,
 }
 
 forme! {

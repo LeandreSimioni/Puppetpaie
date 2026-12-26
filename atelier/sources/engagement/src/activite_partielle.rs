@@ -60,7 +60,7 @@ pub(crate) struct HeureChomee {
 /// compte dans la limite de `plafond_en_smic` Smic ; au moins le Smic net pour un temps plein (L3232-1), le Smic brut
 /// pour un temps partiel ou un alternant, et leur propre salaire horaire s'il est sous le Smic. `None` : aucune duree.
 ///
-/// L'allocation (D5122-13) : son taux du meme salaire, au moins `allocation_minimum`, sauf sous le Smic ; pour un
+/// L'allocation (D5122-13) : son taux du meme salaire, au moins `remboursement.minimum`, sauf sous le Smic ; pour un
 /// alternant sous le Smic, l'indemnite entiere (L5122-5, al. 3), et jamais plus que l'indemnite (R5122-18, al. 5).
 pub(crate) fn heure_chomee(regle: &ActivitePartielle, smic: MontantUnitaire, t: &TermesDeLHeure) -> Option<HeureChomee> {
     let salaire = t.salaire_horaire()?;
@@ -76,8 +76,8 @@ pub(crate) fn heure_chomee(regle: &ActivitePartielle, smic: MontantUnitaire, t: 
     let allocation = match (t.alternance, sous_le_smic) {
         (true, true) => indemnite,
         // « Ce minimum n'est pas applicable [...] aux salariés en contrat d'apprentissage ou de professionnalisation ».
-        (true, false) | (false, true) => au_taux(regle.allocation),
-        (false, false) => regle.allocation_minimum.into_iter().fold(au_taux(regle.allocation), Ord::max),
+        (true, false) | (false, true) => au_taux(regle.remboursement.taux),
+        (false, false) => au_taux(regle.remboursement.taux).max(regle.remboursement.minimum),
     };
     Some(HeureChomee { indemnite, allocation: allocation.min(indemnite), salaire: salaire.au_centime(), relevee: indemnite > au_taux(regle.taux), minimum_inconnu: !au_smic && regle.minimum.is_none() })
 }

@@ -50,12 +50,10 @@ function enPhrase(s) {
   return html;
 }
 
-/* LES TEXTES QU'UNE PHRASE RENVOIE À LIRE, tels que la route les rend (`lire` : chacun son `libelle`, et son `adresse`
- * quand il en a une) : un lien qui s'ouvre à côté, son libellé en texte sinon. L'aide d'une ligne et un avis de la paie
- * les montrent ainsi ; la page n'écrit ni le libellé ni l'adresse. */
-const textesALire = (lire) => lire.map((p) => (p.adresse
-  ? `<a class="lien" href="${echapper(p.adresse)}" target="_blank" rel="noopener">${echapper(p.libelle)}</a>`
-  : `<span>${echapper(p.libelle)}</span>`)).join(" ");
+/* LES TEXTES QU'UNE PHRASE RENVOIE À LIRE, tels que la route les rend (`lire` : chacun son `libelle` et son `adresse`) : un
+ * lien qui s'ouvre à côté. L'aide d'une ligne et un avis de la paie les montrent ainsi ; la page n'écrit ni le libellé
+ * ni l'adresse. */
+const textesALire = (lire) => lire.map((p) => `<a class="lien" href="${echapper(p.adresse)}" target="_blank" rel="noopener">${echapper(p.libelle)}</a>`).join(" ");
 
 /** UN ACTE EN COURS SE VOIT. Le bouton cliqué s'éteint et dit ce qui se passe, là où l'on
  *  regarde — dans la boîte, que le bandeau du bas ne traverse pas. Rend

@@ -26,9 +26,9 @@ use crate::EnOrdre;
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum Suivi {
-    /// Relu a son adresse (page ou PDF) : chaque phrase citee doit encore s'y lire ; et par une personne avant ce jour, s'il
+    /// Relu a sa page (`droit::page_du_texte`, page ou PDF) : chaque phrase citee doit encore s'y lire ; et par une personne avant ce jour, s'il
     /// est dit (une edition datee, qu'une autre remplace a une autre adresse).
-    Relu { a: Url, avant: Option<Jour> },
+    Relu { avant: Option<Jour> },
     /// Relu par une personne, avant ce jour : la page refuse les robots, ou une edition neuve le remplace.
     ARelire { avant: Jour, ou: String },
     /// Une version datee, qui ne changera plus : pourquoi.
@@ -233,6 +233,9 @@ fn lettre(nom: &str) -> &'static str {
     }
 }
 
+/// Le dossier des textes deposes : `textes_cites` les nomme depuis lui.
+const REFERENCE: &str = "atelier/reference/";
+
 /// Un fichier que `releve-codes` ecrit : ses articles sont ceux que suit la sonnerie des lois.
 fn du_releve(fichier: &str) -> bool {
     let Some(sous) = fichier.strip_prefix("sources/") else { return false };
@@ -243,7 +246,8 @@ fn du_releve(fichier: &str) -> bool {
     releves || sous.strip_prefix(ENTREPOT).is_some_and(|r| r.starts_with('/'))
 }
 
-/// CE QUI SE CITE SANS ETRE SUIVI, et ce qui se suit sans etre cite : vide, chaque texte cite sonne s'il change.
+/// CE QUI SE CITE SANS ETRE SUIVI, et ce qui se suit, ou garde sa page, sans etre cite : vide, chaque texte cite sonne s'il
+/// change.
 pub fn sans_suivi(depot: &Path, manifeste: &Manifeste) -> R<Vec<String>> {
     let cites = textes_cites(depot)?;
     let mut out = Vec::new();
@@ -269,6 +273,8 @@ pub fn sans_suivi(depot: &Path, manifeste: &Manifeste) -> R<Vec<String>> {
         }
     }
     out.extend(manifeste.textes_cites.0.iter().filter(|(f, _)| !cites.contains_key(f) && !manifeste.sources.0.iter().any(|(_, s)| copies(s).any(|c| c == *f))).map(|(f, _)| format!("{} : suivi, et rien ne le cite plus", f)));
+    let sous = |f: &String| f.strip_prefix(REFERENCE).and_then(|f| f.split('#').next()).map(str::to_string);
+    out.extend(droit::page_du_texte::pages()?.iter().filter_map(|(f, _)| sous(f)).filter(|f| !cites.contains_key(f) && manifeste.textes_cites.valeur(f).is_none()).map(|f| format!("{} : `pages-des-textes.json` dit sa page, et rien ne le cite plus", f)));
     Ok(out)
 }
 
@@ -320,6 +326,12 @@ fn perdues_de_la_convention(citees: &[Citee], texte: &TexteDeLaConvention, aujou
     perdues(citees, &en_vigueur)
 }
 
+/// La page ou se relit le texte `fichier` (son chemin sous `atelier/reference/`) : celle que son lien ouvre.
+pub fn page_relue<'a>(pages: &'a [(String, Option<Url>)], fichier: &str) -> R<&'a Url> {
+    let page = pages.iter().find(|(f, _)| f.strip_prefix(REFERENCE) == Some(fichier)).and_then(|(_, u)| u.as_ref());
+    page.ok_or_else(|| refus!("{} se relit en ligne, et `pages-des-textes.json` ne dit pas sa page.", fichier))
+}
+
 /// Le telechargement d'une adresse.
 pub type Lire<'a> = dyn Fn(&Url) -> R<Vec<u8>> + Sync + 'a;
 
@@ -356,6 +368,7 @@ pub fn verifier(depot: &Path, manifeste: &Manifeste, aujourdhui: &Jour, lire: &L
     }
     let cites = textes_cites(depot)?;
     let conventions = crate::releve::texte_kali::textes_servis(&depot.join("conventions"))?;
+    let pages = droit::page_du_texte::pages()?;
     let mut sonnent: Vec<Sonne> = Vec::new();
     let mut en_ligne: Vec<ALire> = Vec::new();
     for (nom, s) in telecharges(manifeste) {
@@ -383,7 +396,8 @@ pub fn verifier(depot: &Path, manifeste: &Manifeste, aujourdhui: &Jour, lire: &L
             }
         };
         match suivi {
-            Suivi::Relu { a, avant } => {
+            Suivi::Relu { avant } => {
+                let a = page_relue(&pages, fichier)?;
                 en_ligne.push(ALire { nom: fichier, url: a, empreinte: None, citees, nourrit: &[] });
                 if let Some(j) = avant {
                     a_la_main(j, &a.to_string());

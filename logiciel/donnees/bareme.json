@@ -1911,10 +1911,95 @@
       "valeur": {
         "taux": 60,
         "plafond_en_smic": 4.5,
-        "allocation": 36,
-        "csg_deductible": 3.8,
-        "csg_non_deductible": 2.4,
-        "crds": 0.5,
+        "minimum": 9.4,
+        "source": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/code-du-travail/xml/R5122-18.xml",
+              "emetteur": "loi",
+              "article": "R5122-18",
+              "citation": "Le salarié placé en activité partielle reçoit une indemnité horaire, versée par son employeur, correspondant à 60 % de sa rémunération brute servant d'assiette de l'indemnité de congés payés"
+            },
+            {
+              "fichier": "atelier/reference/sources/code-du-travail/xml/R5122-18.xml",
+              "emetteur": "loi",
+              "article": "R5122-18",
+              "citation": "La rémunération maximale prise en compte pour le calcul de l'indemnité horaire est égale à 4,5 fois le taux horaire du salaire minimum interprofessionnel de croissance."
+            },
+            {
+              "fichier": "atelier/reference/sources/activite-partielle/net-entreprises-fiche2309-activite-partielle-20250627.txt",
+              "emetteur": "net_entreprises",
+              "article": "fiche 2309, à partir du 1er novembre 2024",
+              "citation": "9.40 et 8.10 pour Mayotte"
+            }
+          ],
+          "raisonnement": "Le décret dit le taux et la limite, net-entreprises le moins qu'une heure donne : le Smic net."
+        },
+        "remboursement": {
+          "taux": 36,
+          "minimum": 8.46,
+          "source": {
+            "sources": [
+              {
+                "fichier": "atelier/reference/sources/code-du-travail/xml/D5122-13.xml",
+                "emetteur": "loi",
+                "legifrance": {
+                  "code": "travail",
+                  "article": "D5122-13",
+                  "id": "LEGIARTI000053419237"
+                },
+                "citation": "Le taux horaire de l'allocation d'activité partielle est égal pour chaque salarié concerné à 36 % de la rémunération horaire brute"
+              },
+              {
+                "fichier": "atelier/reference/sources/activite-partielle/net-entreprises-fiche2309-activite-partielle-20250627.txt",
+                "emetteur": "net_entreprises",
+                "article": "fiche 2309, à partir du 1er novembre 2024",
+                "citation": "8.46 et 7.29 pour Mayotte"
+              }
+            ],
+            "raisonnement": "Le décret dit le taux ; net-entreprises, le minimum d'avant 2026."
+          }
+        },
+        "csg": {
+          "deductible": 3.8,
+          "non_deductible": 2.4,
+          "crds": 0.5,
+          "source": {
+            "sources": [
+              {
+                "fichier": "atelier/reference/sources/code-du-travail/xml/L5122-4.xml",
+                "emetteur": "loi",
+                "article": "L5122-4",
+                "citation": "L'indemnité légale d'activité partielle est un revenu de remplacement […] assujettie à la contribution mentionnée à l'article L. 136-1 du même code dans les conditions définies au 1° du II de l'article L. 136-8"
+              },
+              {
+                "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-8.xml",
+                "article": "L136-8, II, 1°",
+                "emetteur": "loi",
+                "citation": "Par dérogation au I : 1° Sont assujettis à la contribution au taux de 6,2 % :"
+              },
+              {
+                "fichier": "atelier/reference/sources/code-general-des-impots/xml/154_quinquies.xml",
+                "emetteur": "loi",
+                "article": "154 quinquies, I",
+                "citation": "à hauteur de 3,8 points lorsqu'elle est prélevée au taux de 3,8 % ou 6,2 %"
+              },
+              {
+                "fichier": "atelier/reference/sources/ordonnance-96-50-crds/legifrance-ordonnance-96-50-crds-20251231.txt",
+                "emetteur": "loi",
+                "article": "ordonnance n° 96-50, art. 19",
+                "citation": "Le taux des contributions instituées par les articles 14 à 17 est fixé à 0,5 %."
+              },
+              {
+                "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv",
+                "emetteur": "urssaf",
+                "article": "CTP 060",
+                "citation": "'060';RR CHOMAGE CSG-CRDS TAUX PLEIN;RR CHOM.TX PN;E;;6.7;;2024-01-01"
+              }
+            ],
+            "raisonnement": "La CSG à 6,2 %, dont 3,8 points déductibles, et la CRDS à 0,5 % font les 6,7 % de la table de l'Urssaf."
+          }
+        },
         "contrat_d_usage": {
           "sources": [
             {
@@ -1936,44 +2021,7 @@
           ],
           "raisonnement": "La convention dit le contrat annulé payé en entier. La loi donne au moins ce que le salarié aurait touché jusqu'au terme, hors force majeure, et le doit même après un sinistre."
         },
-        "minimum": 9.40,
-        "allocation_minimum": 8.46,
-        "source": {
-          "sources": [
-            {
-              "fichier": "atelier/reference/sources/code-du-travail/xml/R5122-18.xml",
-              "emetteur": "loi",
-              "article": "R5122-18",
-              "citation": "Le salarié placé en activité partielle reçoit une indemnité horaire, versée par son employeur, correspondant à 60 % de sa rémunération brute servant d'assiette de l'indemnité de congés payés"
-            },
-            {
-              "fichier": "atelier/reference/sources/code-du-travail/xml/R5122-18.xml",
-              "emetteur": "loi",
-              "article": "R5122-18",
-              "citation": "La rémunération maximale prise en compte pour le calcul de l'indemnité horaire est égale à 4,5 fois le taux horaire du salaire minimum interprofessionnel de croissance."
-            },
-            {
-              "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv",
-              "emetteur": "urssaf",
-              "article": "CTP 060",
-              "citation": "'060';RR CHOMAGE CSG-CRDS TAUX PLEIN;RR CHOM.TX PN;E;;6.7;;2024-01-01"
-            },
-            {
-              "fichier": "atelier/reference/sources/activite-partielle/net-entreprises-fiche2309-activite-partielle-20250627.txt",
-              "emetteur": "net_entreprises",
-              "article": "fiche 2309, à partir du 1er novembre 2024",
-              "citation": "9.40 et 8.10 pour Mayotte"
-            },
-            {
-              "fichier": "atelier/reference/sources/activite-partielle/net-entreprises-fiche2309-activite-partielle-20250627.txt",
-              "emetteur": "net_entreprises",
-              "article": "fiche 2309, à partir du 1er novembre 2024",
-              "citation": "8.46 et 7.29 pour Mayotte"
-            }
-          ],
-          "raisonnement": "Le décret (R. 5122-18) dit le taux et la limite ; la CSG à 6,2 % et la CRDS à 0,5 % (CSS L. 136-8, II, 1°, a) font les 6,7 % de la table de l'Urssaf, dont 3,8 points déductibles (CGI, art. 154 quinquies). Les minimums, 9,40 € et 8,46 €, sont ceux que net-entreprises dit à partir du 1er novembre 2024."
-        },
-        "note": "L'indemnité d'activité partielle, en pourcent du salaire horaire brut, dans la limite de `plafond_en_smic` Smic horaires ; `minimum` : le moins qu'une heure chômée donne à un temps plein, le Smic net (C. trav. L. 3232-1), absent quand aucun texte déposé ne le dit à cette date ; `allocation` et `allocation_minimum` : ce que l'État rembourse à la compagnie, pour le lui dire. La CSG (6,2 %, dont 3,8 déductibles) et la CRDS (0,5 %) des revenus de remplacement, sur l'assiette abattue de `abattement_csg`."
+        "note": "L'indemnité d'activité partielle, en pourcent du salaire horaire brut, dans la limite de `plafond_en_smic` Smic horaires ; `minimum` : le moins qu'une heure chômée donne à un temps plein, le Smic net (C. trav. L. 3232-1), absent quand aucun texte déposé ne le dit à cette date ; `remboursement` : ce que l'État rembourse à la compagnie, pour le lui dire. `csg` : la CSG (6,2 %, dont 3,8 déductibles) et la CRDS (0,5 %) des revenus de remplacement, sur l'assiette abattue de `abattement_csg`."
       }
     },
     {
@@ -1981,10 +2029,90 @@
       "valeur": {
         "taux": 60,
         "plafond_en_smic": 4.5,
-        "allocation": 36,
-        "csg_deductible": 3.8,
-        "csg_non_deductible": 2.4,
-        "crds": 0.5,
+        "source": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/code-du-travail/xml/R5122-18.xml",
+              "emetteur": "loi",
+              "article": "R5122-18",
+              "citation": "Le salarié placé en activité partielle reçoit une indemnité horaire, versée par son employeur, correspondant à 60 % de sa rémunération brute servant d'assiette de l'indemnité de congés payés"
+            },
+            {
+              "fichier": "atelier/reference/sources/code-du-travail/xml/R5122-18.xml",
+              "emetteur": "loi",
+              "article": "R5122-18",
+              "citation": "La rémunération maximale prise en compte pour le calcul de l'indemnité horaire est égale à 4,5 fois le taux horaire du salaire minimum interprofessionnel de croissance."
+            }
+          ]
+        },
+        "remboursement": {
+          "taux": 36,
+          "minimum": 8.57,
+          "source": {
+            "sources": [
+              {
+                "fichier": "atelier/reference/sources/code-du-travail/xml/D5122-13.xml",
+                "emetteur": "loi",
+                "legifrance": {
+                  "code": "travail",
+                  "article": "D5122-13",
+                  "id": "LEGIARTI000053419237"
+                },
+                "citation": "Le taux horaire de l'allocation d'activité partielle est égal pour chaque salarié concerné à 36 % de la rémunération horaire brute"
+              },
+              {
+                "fichier": "atelier/reference/sources/code-du-travail/xml/D5122-13.xml",
+                "emetteur": "loi",
+                "legifrance": {
+                  "code": "travail",
+                  "article": "D5122-13",
+                  "id": "LEGIARTI000053419237"
+                },
+                "citation": "Ce taux horaire ne peut être inférieur à 8,57 euros."
+              }
+            ]
+          }
+        },
+        "csg": {
+          "deductible": 3.8,
+          "non_deductible": 2.4,
+          "crds": 0.5,
+          "source": {
+            "sources": [
+              {
+                "fichier": "atelier/reference/sources/code-du-travail/xml/L5122-4.xml",
+                "emetteur": "loi",
+                "article": "L5122-4",
+                "citation": "L'indemnité légale d'activité partielle est un revenu de remplacement […] assujettie à la contribution mentionnée à l'article L. 136-1 du même code dans les conditions définies au 1° du II de l'article L. 136-8"
+              },
+              {
+                "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-8.xml",
+                "article": "L136-8, II, 1°",
+                "emetteur": "loi",
+                "citation": "Par dérogation au I : 1° Sont assujettis à la contribution au taux de 6,2 % :"
+              },
+              {
+                "fichier": "atelier/reference/sources/code-general-des-impots/xml/154_quinquies.xml",
+                "emetteur": "loi",
+                "article": "154 quinquies, I",
+                "citation": "à hauteur de 3,8 points lorsqu'elle est prélevée au taux de 3,8 % ou 6,2 %"
+              },
+              {
+                "fichier": "atelier/reference/sources/ordonnance-96-50-crds/legifrance-ordonnance-96-50-crds-20251231.txt",
+                "emetteur": "loi",
+                "article": "ordonnance n° 96-50, art. 19",
+                "citation": "Le taux des contributions instituées par les articles 14 à 17 est fixé à 0,5 %."
+              },
+              {
+                "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv",
+                "emetteur": "urssaf",
+                "article": "CTP 060",
+                "citation": "'060';RR CHOMAGE CSG-CRDS TAUX PLEIN;RR CHOM.TX PN;E;;6.7;;2024-01-01"
+              }
+            ],
+            "raisonnement": "La CSG à 6,2 %, dont 3,8 points déductibles, et la CRDS à 0,5 % font les 6,7 % de la table de l'Urssaf."
+          }
+        },
         "contrat_d_usage": {
           "sources": [
             {
@@ -2006,37 +2134,7 @@
           ],
           "raisonnement": "La convention dit le contrat annulé payé en entier. La loi donne au moins ce que le salarié aurait touché jusqu'au terme, hors force majeure, et le doit même après un sinistre."
         },
-        "allocation_minimum": 8.57,
-        "source": {
-          "sources": [
-            {
-              "fichier": "atelier/reference/sources/code-du-travail/xml/R5122-18.xml",
-              "emetteur": "loi",
-              "article": "R5122-18",
-              "citation": "Le salarié placé en activité partielle reçoit une indemnité horaire, versée par son employeur, correspondant à 60 % de sa rémunération brute servant d'assiette de l'indemnité de congés payés"
-            },
-            {
-              "fichier": "atelier/reference/sources/code-du-travail/xml/R5122-18.xml",
-              "emetteur": "loi",
-              "article": "R5122-18",
-              "citation": "La rémunération maximale prise en compte pour le calcul de l'indemnité horaire est égale à 4,5 fois le taux horaire du salaire minimum interprofessionnel de croissance."
-            },
-            {
-              "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv",
-              "emetteur": "urssaf",
-              "article": "CTP 060",
-              "citation": "'060';RR CHOMAGE CSG-CRDS TAUX PLEIN;RR CHOM.TX PN;E;;6.7;;2024-01-01"
-            },
-            {
-              "fichier": "atelier/reference/sources/code-du-travail/xml/D5122-13.xml",
-              "emetteur": "loi",
-              "article": "D5122-13",
-              "citation": "Ce taux horaire ne peut être inférieur à 8,57 euros."
-            }
-          ],
-          "raisonnement": "Le décret (R. 5122-18) dit le taux et la limite ; la CSG à 6,2 % et la CRDS à 0,5 % (CSS L. 136-8, II, 1°, a) font les 6,7 % de la table de l'Urssaf, dont 3,8 points déductibles (CGI, art. 154 quinquies). Le minimum de l'allocation est celui des heures chômées à compter du 1er janvier 2026 (décret n° 2026-35) ; aucun texte déposé ne dit celui de l'indemnité de janvier à novembre 2026."
-        },
-        "note": "L'indemnité d'activité partielle, en pourcent du salaire horaire brut, dans la limite de `plafond_en_smic` Smic horaires ; `minimum` : le moins qu'une heure chômée donne à un temps plein, le Smic net (C. trav. L. 3232-1), absent quand aucun texte déposé ne le dit à cette date ; `allocation` et `allocation_minimum` : ce que l'État rembourse à la compagnie, pour le lui dire. La CSG (6,2 %, dont 3,8 déductibles) et la CRDS (0,5 %) des revenus de remplacement, sur l'assiette abattue de `abattement_csg`."
+        "note": "L'indemnité d'activité partielle, en pourcent du salaire horaire brut, dans la limite de `plafond_en_smic` Smic horaires ; `minimum` : le moins qu'une heure chômée donne à un temps plein, le Smic net (C. trav. L. 3232-1), absent quand aucun texte déposé ne le dit à cette date ; `remboursement` : ce que l'État rembourse à la compagnie, pour le lui dire. `csg` : la CSG (6,2 %, dont 3,8 déductibles) et la CRDS (0,5 %) des revenus de remplacement, sur l'assiette abattue de `abattement_csg`."
       }
     },
     {
@@ -2044,10 +2142,98 @@
       "valeur": {
         "taux": 60,
         "plafond_en_smic": 4.5,
-        "allocation": 36,
-        "csg_deductible": 3.8,
-        "csg_non_deductible": 2.4,
-        "crds": 0.5,
+        "minimum": 9.9,
+        "source": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/code-du-travail/xml/R5122-18.xml",
+              "emetteur": "loi",
+              "article": "R5122-18",
+              "citation": "Le salarié placé en activité partielle reçoit une indemnité horaire, versée par son employeur, correspondant à 60 % de sa rémunération brute servant d'assiette de l'indemnité de congés payés"
+            },
+            {
+              "fichier": "atelier/reference/sources/code-du-travail/xml/R5122-18.xml",
+              "emetteur": "loi",
+              "article": "R5122-18",
+              "citation": "La rémunération maximale prise en compte pour le calcul de l'indemnité horaire est égale à 4,5 fois le taux horaire du salaire minimum interprofessionnel de croissance."
+            },
+            {
+              "fichier": "atelier/reference/sources/activite-partielle/service-public-F13898-remuneration-activite-partielle-20261201.txt",
+              "emetteur": "service_public",
+              "article": "Service-Public, F13898",
+              "citation": "Cette indemnité ne peut ni être inférieure à 9,90 €, ni être supérieure à un plafond de 33,78 € par heure chômée."
+            }
+          ],
+          "raisonnement": "Le décret dit le taux et la limite, une page de l'administration le moins qu'une heure donne : le Smic net."
+        },
+        "remboursement": {
+          "taux": 36,
+          "minimum": 8.57,
+          "source": {
+            "sources": [
+              {
+                "fichier": "atelier/reference/sources/code-du-travail/xml/D5122-13.xml",
+                "emetteur": "loi",
+                "legifrance": {
+                  "code": "travail",
+                  "article": "D5122-13",
+                  "id": "LEGIARTI000053419237"
+                },
+                "citation": "Le taux horaire de l'allocation d'activité partielle est égal pour chaque salarié concerné à 36 % de la rémunération horaire brute"
+              },
+              {
+                "fichier": "atelier/reference/sources/code-du-travail/xml/D5122-13.xml",
+                "emetteur": "loi",
+                "legifrance": {
+                  "code": "travail",
+                  "article": "D5122-13",
+                  "id": "LEGIARTI000053419237"
+                },
+                "citation": "Ce taux horaire ne peut être inférieur à 8,57 euros."
+              }
+            ]
+          }
+        },
+        "csg": {
+          "deductible": 3.8,
+          "non_deductible": 2.4,
+          "crds": 0.5,
+          "source": {
+            "sources": [
+              {
+                "fichier": "atelier/reference/sources/code-du-travail/xml/L5122-4.xml",
+                "emetteur": "loi",
+                "article": "L5122-4",
+                "citation": "L'indemnité légale d'activité partielle est un revenu de remplacement […] assujettie à la contribution mentionnée à l'article L. 136-1 du même code dans les conditions définies au 1° du II de l'article L. 136-8"
+              },
+              {
+                "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-8.xml",
+                "article": "L136-8, II, 1°",
+                "emetteur": "loi",
+                "citation": "Par dérogation au I : 1° Sont assujettis à la contribution au taux de 6,2 % :"
+              },
+              {
+                "fichier": "atelier/reference/sources/code-general-des-impots/xml/154_quinquies.xml",
+                "emetteur": "loi",
+                "article": "154 quinquies, I",
+                "citation": "à hauteur de 3,8 points lorsqu'elle est prélevée au taux de 3,8 % ou 6,2 %"
+              },
+              {
+                "fichier": "atelier/reference/sources/ordonnance-96-50-crds/legifrance-ordonnance-96-50-crds-20251231.txt",
+                "emetteur": "loi",
+                "article": "ordonnance n° 96-50, art. 19",
+                "citation": "Le taux des contributions instituées par les articles 14 à 17 est fixé à 0,5 %."
+              },
+              {
+                "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv",
+                "emetteur": "urssaf",
+                "article": "CTP 060",
+                "citation": "'060';RR CHOMAGE CSG-CRDS TAUX PLEIN;RR CHOM.TX PN;E;;6.7;;2024-01-01"
+              }
+            ],
+            "raisonnement": "La CSG à 6,2 %, dont 3,8 points déductibles, et la CRDS à 0,5 % font les 6,7 % de la table de l'Urssaf."
+          }
+        },
         "contrat_d_usage": {
           "sources": [
             {
@@ -2069,44 +2255,7 @@
           ],
           "raisonnement": "La convention dit le contrat annulé payé en entier. La loi donne au moins ce que le salarié aurait touché jusqu'au terme, hors force majeure, et le doit même après un sinistre."
         },
-        "minimum": 9.90,
-        "allocation_minimum": 8.57,
-        "source": {
-          "sources": [
-            {
-              "fichier": "atelier/reference/sources/code-du-travail/xml/R5122-18.xml",
-              "emetteur": "loi",
-              "article": "R5122-18",
-              "citation": "Le salarié placé en activité partielle reçoit une indemnité horaire, versée par son employeur, correspondant à 60 % de sa rémunération brute servant d'assiette de l'indemnité de congés payés"
-            },
-            {
-              "fichier": "atelier/reference/sources/code-du-travail/xml/R5122-18.xml",
-              "emetteur": "loi",
-              "article": "R5122-18",
-              "citation": "La rémunération maximale prise en compte pour le calcul de l'indemnité horaire est égale à 4,5 fois le taux horaire du salaire minimum interprofessionnel de croissance."
-            },
-            {
-              "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv",
-              "emetteur": "urssaf",
-              "article": "CTP 060",
-              "citation": "'060';RR CHOMAGE CSG-CRDS TAUX PLEIN;RR CHOM.TX PN;E;;6.7;;2024-01-01"
-            },
-            {
-              "fichier": "atelier/reference/sources/activite-partielle/service-public-F13898-remuneration-activite-partielle-20261201.txt",
-              "emetteur": "service_public",
-              "article": "Service-Public, F13898",
-              "citation": "Cette indemnité ne peut ni être inférieure à 9,90 €, ni être supérieure à un plafond de 33,78 € par heure chômée."
-            },
-            {
-              "fichier": "atelier/reference/sources/code-du-travail/xml/D5122-13.xml",
-              "emetteur": "loi",
-              "article": "D5122-13",
-              "citation": "Ce taux horaire ne peut être inférieur à 8,57 euros."
-            }
-          ],
-          "raisonnement": "Le décret (R. 5122-18) dit le taux et la limite ; la CSG à 6,2 % et la CRDS à 0,5 % (CSS L. 136-8, II, 1°, a) font les 6,7 % de la table de l'Urssaf, dont 3,8 points déductibles (CGI, art. 154 quinquies). Le minimum, 9,90 €, est celui que Service-Public dit au 1er décembre 2026."
-        },
-        "note": "L'indemnité d'activité partielle, en pourcent du salaire horaire brut, dans la limite de `plafond_en_smic` Smic horaires ; `minimum` : le moins qu'une heure chômée donne à un temps plein, le Smic net (C. trav. L. 3232-1), absent quand aucun texte déposé ne le dit à cette date ; `allocation` et `allocation_minimum` : ce que l'État rembourse à la compagnie, pour le lui dire. La CSG (6,2 %, dont 3,8 déductibles) et la CRDS (0,5 %) des revenus de remplacement, sur l'assiette abattue de `abattement_csg`."
+        "note": "L'indemnité d'activité partielle, en pourcent du salaire horaire brut, dans la limite de `plafond_en_smic` Smic horaires ; `minimum` : le moins qu'une heure chômée donne à un temps plein, le Smic net (C. trav. L. 3232-1), absent quand aucun texte déposé ne le dit à cette date ; `remboursement` : ce que l'État rembourse à la compagnie, pour le lui dire. `csg` : la CSG (6,2 %, dont 3,8 déductibles) et la CRDS (0,5 %) des revenus de remplacement, sur l'assiette abattue de `abattement_csg`."
       }
     }
   ],

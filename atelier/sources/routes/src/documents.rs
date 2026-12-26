@@ -491,14 +491,16 @@ pub(crate) fn bulletin_en_clair(ctx: &Contexte, p: &engagement::calcul::Paie, im
         RangeeRendue::de(SorteDeRangee::Detail, vec![Some(l.libelle.clone()), base, ts, euros(l.montant_sal), tp, euros(l.montant_pat)])
     };
     // Ce qui fonde un taux l'annee de la paie, tel qu'une compagnie de sa convention le lit (`Fondement::pour_la_convention`) ; le passage d'une
-    // autre convention se dit tel.
-    let ce_qui_fonde = |f: &droit::source::Fondement| {
+    // autre convention se dit tel. Ses mots, et chaque texte a ouvrir.
+    let fondee = |rangee: RangeeRendue, f: &droit::source::Fondement| {
         let lus = f.pour_la_convention(ctx.entreprise.idcc.dite());
-        let textes = droit::source::Source::de_l_annee(lus.sources(), annee).iter().map(|s| s.recopie()).collect::<Vec<_>>().join("\n");
-        match lus {
+        let sources = droit::source::Source::de_l_annee(lus.sources(), annee);
+        let textes = sources.iter().map(|s| s.recopie()).collect::<Vec<_>>().join("\n");
+        let dit = match lus {
             droit::source::PassagesLus::SesTextes(_) => textes,
             droit::source::PassagesLus::DUneAutreConvention(_) => format!("D'une autre convention :\n{}", textes),
-        }
+        };
+        rangee.avec_le_i(0, dit).qui_ouvre(0, sources.into_iter().map(|s| droit::source::TexteALire::nomme(s).into()).collect())
     };
     let mut rangees: Vec<RangeeRendue> = titre.into_iter().map(|t| RangeeRendue::de(SorteDeRangee::Partie, vec![Some(t)])).collect();
     for r in documents::bulletin::en_clair(ctx, p, impot)? {
@@ -507,12 +509,11 @@ pub(crate) fn bulletin_en_clair(ctx: &Contexte, p: &engagement::calcul::Paie, im
             RangeeDuBulletin::Detail(RangeeDuDetail::Cotisation(l)) => {
                 let rangee = cotisation(&l);
                 // Le texte qui fonde le taux : celui de sa rubrique dans la pile de la paie. Les lignes que le calcul
-                // compose hors du bareme (les allegements) n'y sont pas ; toute autre y est, sinon la paie ne s'est pas
-                // faite sur cette pile.
+                // compose hors du bareme (un allegement, la CSG de l'activite partielle) n'y sont pas : la regle appliquee.
                 match pile.rubrique(&l.id) {
                     Some(r) => {
                         let rangee = match &r.source {
-                            Some(f) => rangee.avec_le_i(0, ce_qui_fonde(f)),
+                            Some(f) => fondee(rangee, f),
                             // Une somme : chaque ligne qui suit dit son texte.
                             None if r.composants_encaisses.is_some() => rangee.avec_le_i(0, "La somme des lignes qui suivent.".to_string()),
                             // Une garantie sans texte est celle du contrat que la compagnie a souscrit (`bareme_sante`,
@@ -526,17 +527,16 @@ pub(crate) fn bulletin_en_clair(ctx: &Contexte, p: &engagement::calcul::Paie, im
                             None => rangee,
                         }
                     }
-                    None if engagement::calcul::ALLEGEMENTS.contains(&l.id) => match engagement::base_dite::ce_qui_fonde_l_allegement(&pile, p, &l.id)? {
-                        Some(f) => rangee.avec_le_i(0, ce_qui_fonde(&f)),
+                    None => match engagement::base_dite::ce_qui_fonde_la_ligne(&pile, p, &l.id)? {
+                        Some(f) => fondee(rangee, &f),
                         None => rangee,
                     },
-                    None => return Err(socle::refus!("La ligne « {} » de la paie n'est pas dans le barème sur lequel elle s'est calculée.", l.libelle)),
                 }
             }
             RangeeDuBulletin::Detail(RangeeDuDetail::Dont(c)) => {
                 let rangee = RangeeRendue::de(SorteDeRangee::Detail, vec![Some(c.dite()), None, None, None, Some(taux(c.taux)), euros(c.montant)]);
                 match &c.source {
-                    Some(f) => rangee.avec_le_i(0, ce_qui_fonde(f)),
+                    Some(f) => fondee(rangee, f),
                     None => rangee,
                 }
             }

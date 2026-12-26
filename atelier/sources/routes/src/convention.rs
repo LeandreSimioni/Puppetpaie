@@ -782,7 +782,7 @@ fn convention(ctx: &Contexte, c: ChargeDeLaConvention) -> R<LaConvention> {
         nota: a.nota.clone(),
         surligne,
         nombres: nombres(&a.blocs),
-        legifrance: LienMontre { libelle: "Voir sur Légifrance ↗", adresse: format!("https://www.legifrance.gouv.fr/conv_coll/id/{}", a.id) },
+        legifrance: LienMontre { libelle: "Voir sur Légifrance ↗", adresse: a.id.adresse().texte().to_string() },
         precedent: voisin(ici_parmi.and_then(|i| i.checked_sub(1)), "‹ article précédent"),
         suivant: voisin(ici_parmi.map(|i| i + 1), "article suivant ›"),
     };
