@@ -1131,7 +1131,7 @@ struct GabaritDeLExemple {
 }
 
 /// L'EXEMPLE CHIFFRE DE LA DEDUCTION FORFAITAIRE (`fq::ExempleDfs`), calcule par le calcul des vrais bulletins
-/// (`engagement::pour_l_ecran`, comme le bulletin d'exemple) dans la compagnie fictive de l'apercu : un cachet de 150 EUR
+/// (`engagement::paies_de_la_saisie`, comme le bulletin d'exemple) dans la compagnie fictive de l'apercu : un cachet de 150 EUR
 /// brut, le 1er decembre de l'annee du dernier changement du bareme livre deja en vigueur (une valeur a venir n'est pas
 /// encore celle qu'on explique), d'une meme artiste sans la deduction (EXEMPLE-SANS) et avec
 /// (EXEMPLE-AVEC, artiste dramatique ; la compagnie fictive l'exerce par accord collectif). Le meme pour toutes les
@@ -1160,7 +1160,7 @@ pub fn exemple_dfs() -> R<Option<fq::ExempleDfs>> {
     }
     let saisie = engagement::saisie::VueDuMois { mois, taux_cachet: None, engagements };
     let ctx = mur::contexte(&racine, Some(jour))?;
-    let paies = engagement::pour_l_ecran(&ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), &saisie, &[])?.paies;
+    let paies = engagement::paies_de_la_saisie(&ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), &saisie, &[])?.paies;
     let (avec, sans): (Vec<_>, Vec<_>) = paies.iter().partition(|p| p.deduction_forfaitaire.is_some());
     // Deux paies du meme cachet, l'une sans la deduction, l'autre avec : le gabarit ne dit rien d'autre.
     let ([sans], [avec]) = (sans.as_slice(), avec.as_slice()) else {

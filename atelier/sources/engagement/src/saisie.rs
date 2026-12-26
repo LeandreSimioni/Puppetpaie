@@ -825,7 +825,7 @@ impl RangDansLeMois {
     }
 
     /// Sa place dans la liste.
-    #[cfg(feature = "ecran")]
+    #[cfg(feature = "saisie")]
     pub(crate) fn place(self) -> usize {
         self.0
     }

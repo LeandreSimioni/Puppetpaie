@@ -1,5 +1,5 @@
 //! LA SIMULATION D'UNE PAIE (`simuler-une-paie`) : une route de l'installation, sans compagnie. Elle fait le calcul de la
-//! carte (`engagement::pour_l_ecran`), sans rien ecrire, pour une compagnie et un salarie en memoire, sur une seule carte
+//! carte (`engagement::paies_de_la_saisie`), sans rien ecrire, pour une compagnie et un salarie en memoire, sur une seule carte
 //! d'un CDDU : ce que la personne recoit, ce que la compagnie paie, et ou va chaque euro, famille par famille de
 //! cotisations. La page publique `atelier/site/simulateur/` la montre, avec sa mise en page et ses phrases.
 //!
@@ -516,7 +516,7 @@ fn se_montre(e: &Echec) -> bool {
 }
 
 /// LA SIMULATION ELLE-MEME : la compagnie et le salarie en memoire, la carte d'une seule ligne de salaire,
-/// et le calcul de la carte (`engagement::pour_l_ecran`), ou la visee du net ou du cout (`engagement::viser::viser`).
+/// et le calcul de la carte (`engagement::paies_de_la_saisie`), ou la visee du net ou du cout (`engagement::viser::viser`).
 fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &ChargeSimulerUnePaie, l: &SaisieSimulee, aujourdhui: Jour, suppose: &mut Vec<String>, sous: &mut PhrasesSousLesCases) -> R<IssueDeLaSimulation> {
     type C = ChargeSimulerUnePaie;
     let noms = droit::emplois::noms_des_conventions()?;
@@ -712,7 +712,7 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
     let ctx = Contexte::de(lu.clone(), aujourdhui, aujourdhui);
     let compagnie = engagement::variables::variables_de_la_compagnie(&lu);
     let calcule = match l.vise {
-        Cible::Brut => engagement::pour_l_ecran(&ctx, &compagnie, &vue, &[]).map(|s| s.paies),
+        Cible::Brut => engagement::paies_de_la_saisie(&ctx, &compagnie, &vue, &[]).map(|s| s.paies),
         Cible::Net | Cible::Cout => match RangDansLeMois::du_premier(&vue.engagements, |_| true) {
             Some(i) => match engagement::viser::viser(&ctx, &compagnie, &vue, i, None, l.vise, montant) {
                 Ok(v) => Ok(vec![v.paie]),

@@ -1,6 +1,6 @@
 //! VISER UN MONTANT : le taux qu'il faudrait pour qu'un engagement de la saisie coute, verse ou paie brut un montant
 //! donne, ou pour qu'une de ses lignes y ajoute ce montant. La recherche refait le calcul de la saisie pour l'ecran
-//! (`pour_l_ecran`) a chaque essai, les salaires de l'engagement (ou le seul taux de la ligne visee) multiplies par un
+//! (`paies_de_la_saisie`) a chaque essai, les salaires de l'engagement (ou le seul taux de la ligne visee) multiplies par un
 //! meme facteur ; rien ne s'ecrit.
 //!
 //! CE QU'UNE LIGNE AJOUTE A LA CARTE : la carte entiere moins la carte dont cette ligne a un taux nul, l'une et l'autre

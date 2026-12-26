@@ -49,7 +49,7 @@ impl VariablesDeLaCompagnie {
     }
 
     /// La meme porte, qui note chaque question et sa reponse dans un carnet neuf, rendu avec elle.
-    #[cfg(feature = "ecran")]
+    #[cfg(feature = "saisie")]
     pub(crate) fn notant(&self) -> (VariablesDeLaCompagnie, crate::affiches::Carnet) {
         let carnet = crate::affiches::Carnet::neuf();
         (VariablesDeLaCompagnie { lu: self.lu.clone(), validation: self.validation.clone(), carnet: Some(carnet.clone()) }, carnet)
@@ -76,7 +76,7 @@ impl VariablesDeLaCompagnie {
 
     /// L'EMPREINTE DE LA REPONSE QUE LA COMPAGNIE DONNE AUJOURD'HUI a la question `question`, posee au contexte `ctx` :
     /// ce qu'une affiche compare a la reponse notee quand elle s'est faite (`affiches::Etiquette`). Rien ne se note.
-    #[cfg(feature = "ecran")]
+    #[cfg(feature = "saisie")]
     pub(crate) fn reponse_a(&self, ctx: &Contexte, question: &crate::affiches::Question) -> socle::fichiers::Empreinte {
         use crate::affiches::{empreinte_de, Question as Q};
         let porte = VariablesDeLaCompagnie { lu: self.lu.clone(), validation: EnValidation::aucune(), carnet: None };
@@ -257,7 +257,7 @@ impl VariablesDeLaCompagnie {
     }
 
     /// LA SAISIE `data` AVEC LES PAIES ECRITES DE SES CARTES VALIDES (`etats::avec_les_paies_ecrites`).
-    #[cfg(feature = "ecran")]
+    #[cfg(feature = "saisie")]
     pub(crate) fn avec_les_paies_ecrites(&self, data: &crate::saisie::VueDuMois) -> R<crate::saisie::VueDuMois> {
         let places = || data.engagements.iter().map(|c| c.place).collect();
         self.noter(|| Question::AvecLesPaiesEcrites { data: data.clone(), places: places() }, || crate::etats::avec_les_paies_ecrites(&self.lu, data))
