@@ -59,7 +59,7 @@ pub const ROUTES: &[Fiche] = &[
         route: Route::AssistantEnregistrer,
         geste: "Écrire les réglages de l'assistant, sa clé éprouvée chez son fournisseur.",
         charge: &ChargeDesReglages::CHARGE,
-        exemple: r#"{"actif":true,"fournisseur":"mistral","modele":"mistral-large-latest"}"#,
+        exemple: r#"{"actif":true,"confirme":true,"fournisseur":"mistral","modele":"mistral-large-latest"}"#,
         rend: "ce que assistant-reglages rend",
         acte: Acte::Ecrit,
         phrase: 0,
@@ -129,6 +129,7 @@ charge! {
         modele: Option<String> = dit("Modèle", "le modèle, tel que le fournisseur le nomme").rendue(),
         cle: Option<Secret> = dit("Clé API", "la clé d'API de la compagnie chez ce fournisseur ; absente : celle déjà posée pour lui"),
         adresse: Option<String> = dit("Adresse de l'API", "pour un autre fournisseur : l'adresse de son API, de la forme d'OpenAI (Chat Completions)"),
+        confirme: Option<bool> = dit("Connecter", "vrai : ce que la connexion envoie au fournisseur est lu"),
     }
 }
 
@@ -239,10 +240,22 @@ pub fn enregistrer(escalier: &crate::guichet::Escalier, charge: &Charge) -> R<Re
     let voulus = Reglages { actif, fournisseur: c.fournisseur, adresse: mots(c.adresse), modele: mots(c.modele), modeles: Vec::new() };
     // Dans la demo du navigateur, rien ne va au reseau : la coche montre le rond, et sa conversation dit ou il repond.
     let chez = if crate::SANS_FIL { None } else { voulus.chez()? };
-    let posee = escalier.marche(|ctx| match (&chez, sans_coffre(ctx)?) {
-        (Some(_), Some(manque)) if actif || cle_neuve.is_some() => Err(socle::refus!("{}", manque.phrase)),
-        (Some(chez), _) if actif && cle_neuve.is_none() => Coffre::du_poste(&ctx.racine).cle_de_l_assistant(chez.a_qui()),
-        (_, _) => Ok(None),
+    let confirme = c.confirme == Some(true);
+    let posee = escalier.marche(|ctx| {
+        if let (Some(_), Some(manque), true) = (&chez, sans_coffre(ctx)?, actif || cle_neuve.is_some()) {
+            return Err(socle::refus!("{}", manque.phrase));
+        }
+        if let Some(chez) = chez.as_ref().filter(|_| actif) {
+            // Un assistant deja connecte chez le meme fournisseur n'est pas une connexion.
+            let connecte = reglages(&ctx.racine).ok().filter(|r| r.actif).and_then(|r| r.chez().ok().flatten()).is_some_and(|avant| avant.a_qui() == chez.a_qui());
+            if !connecte && !confirme {
+                return Err(demander_la_connexion());
+            }
+            if cle_neuve.is_none() {
+                return Coffre::du_poste(&ctx.racine).cle_de_l_assistant(chez.a_qui());
+            }
+        }
+        Ok(None)
     })?;
     let connus = match (&chez, cle_neuve.as_ref().or(posee.as_ref())) {
         (Some(chez), Some(cle)) => modeles(chez, cle)?,
@@ -268,6 +281,25 @@ pub fn enregistrer(escalier: &crate::guichet::Escalier, charge: &Charge) -> R<Re
         };
         en_json(dire_les_reglages(ctx, Some(fait))?)
     })
+}
+
+/// CE QU'ENTRAINE LA CONNEXION D'UN ASSISTANT, avant qu'elle se fasse (`ConfirmerLeGeste`) : le contrat est entre la personne et
+/// son fournisseur, et ce que l'assistant lit part chez lui.
+fn demander_la_connexion() -> socle::echec::Echec {
+    const CONTRAT: &str = "Il appartient au fournisseur que vous choisissez, pas à PuppetPaie. Le contrat est entre vous et lui.";
+    const CE_QUI_PART: &str = "Ce qu'il lit dans le logiciel, noms et montants compris, part chez lui.";
+    let confirmer = crate::ecran::ConfirmerLeGeste {
+        titre: "Vous connectez un assistant".into(),
+        encarts: [CONTRAT, CE_QUI_PART].into_iter().map(|phrase| Encart::de(EtatDEcran::Information, "", phrase)).collect(),
+        jour: None,
+        non: "Annuler".into(),
+        oui: "Connecter".into(),
+        cle: cle!(ChargeDesReglages, confirme).into(),
+        valeur: Vec::new(),
+        mot_de_passe: None,
+        non_refait: false,
+    };
+    crate::enveloppe::APart { confirmer: Some(confirmer), ..Default::default() }.refus(socle::echec::erreur(socle::echec::Classe::Refuse, format!("{} {}", CONTRAT, CE_QUI_PART)))
 }
 
 /// Ce qui manque a la compagnie pour garder une cle.
@@ -345,7 +377,7 @@ fn dire_les_reglages(ctx: &Contexte, fait: Option<&'static str>) -> R<ReglagesDi
         encarts,
         cases: if !pret { Vec::new() } else { vec![
             case(cle!(ChargeDesReglages, actif), ValeurDeCase::de(&r.actif))?
-                .disant(vec!["Ce qu'il lit à l'écran (les noms, les montants) part chez le fournisseur, qui facture votre clé.".into()]),
+                .disant(vec!["Le fournisseur facture votre clé.".into()]),
             case(cle!(ChargeDesReglages, fournisseur), r.fournisseur.as_ref().and_then(ValeurDeCase::de))?.offrant(fournisseurs),
             case(cle!(ChargeDesReglages, cle), None)?.disant(if posee { vec!["Elle est posée. Tapez-en une autre pour la remplacer.".into()] } else { Vec::new() }),
             modele,

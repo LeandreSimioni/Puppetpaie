@@ -126,7 +126,10 @@ fn l_assistant_sert_les_routes_sans_acte_reel_ni_cle_en_clair() {
     let id = &compagnie::installation::liste_de(&inst).unwrap().into_iter().find(|c| c.racine == racine).unwrap().id.to_string();
     assert_eq!(poster("/lanceur/choisir", json!([id]))["ok"], json!(true));
 
-    let regler = |cle: &str| poster("/api/assistant-enregistrer", json!({"actif": true, "fournisseur": "autre", "adresse": base, "modele": "grand", "cle": cle}));
+    let regler = |cle: &str| poster("/api/assistant-enregistrer", json!({"actif": true, "fournisseur": "autre", "adresse": base, "modele": "grand", "cle": cle, "confirme": true}));
+    // Se connecter se demande d'abord : rien ne part chez le fournisseur.
+    let demande = poster("/api/assistant-enregistrer", json!({"actif": true, "fournisseur": "autre", "adresse": base, "modele": "grand", "cle": CLE}));
+    assert_eq!(demande["refus"]["a_part"]["confirmer"]["titre"], json!("Vous connectez un assistant"), "{}", demande);
     assert!(regler("une-autre")["refus"]["phrase"].as_str().unwrap().contains("refuse la clé"));
     let r = regler(CLE);
     assert_eq!(r["ok"], json!(true), "{}", r);
