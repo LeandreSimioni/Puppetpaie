@@ -635,13 +635,13 @@ pub(crate) fn reprendre(inst: &Path, dossier: &IdDrive) -> R<Reprise> {
     let vus = compagnie::sur_le_drive::voir(&mut client, racine_drive).map_err(|e| e.echec)?;
     let vu = compagnie::sur_le_drive::le_dossier(vus, dossier, racine_drive).map_err(|e| e.echec)?;
     if !vu.se_reprend() {
-        return Err(erreur(Classe::Refuse, format!("« {} » n'est pas la sauvegarde d'une compagnie : rien n'est repris.", vu.nom)));
+        return Err(erreur(Classe::Refuse, socle::mots!("« {} » n'est pas la sauvegarde d'une compagnie : rien n'est repris.", vu.nom)));
     }
     let (en_cours, _) = reprises_en_cours(inst)?;
     let du_poste = identites_du_poste(inst)?;
     let commencee = match ce_qu_on_en_fait(&du_poste, &en_cours, &vu) {
         CeQuOnEnFait::DejaLa { noms, douteuses } => {
-            return Err(erreur(Classe::Refuse, format!("{} Rien n'est repris.", deja_sur_ce_poste(&noms, &douteuses))));
+            return Err(erreur(Classe::Refuse, socle::mots!("{} Rien n'est repris.", deja_sur_ce_poste(&noms, &douteuses))));
         }
         CeQuOnEnFait::Continuer(c) => Some(c),
         CeQuOnEnFait::Neuve => None,
@@ -663,7 +663,7 @@ pub(crate) fn reprendre(inst: &Path, dossier: &IdDrive) -> R<Reprise> {
     // reprise continuee abandonnee entre-temps ne se recree pas.
     let verrou = compagnie::restauration::VerrouDeRestauration::prendre(&racine)?;
     if !compagnie::installation::en_reprise(&racine) {
-        return Err(erreur(Classe::Refuse, "Cette reprise vient d'être abandonnée : rien n'est repris. Relire la liste."));
+        return Err(erreur(Classe::Refuse, socle::mots!("Cette reprise vient d'être abandonnée : rien n'est repris. Relire la liste.")));
     }
     let r = match compagnie::restauration::restaurer(&racine, &vu, racine_drive, &mut client, &verrou) {
         Ok(r) => r,
@@ -673,7 +673,7 @@ pub(crate) fn reprendre(inst: &Path, dossier: &IdDrive) -> R<Reprise> {
             crate::accueil::suppression::effacer(&racine, "La reprise ne s'est pas faite, et son dossier neuf ne s'efface pas : il se voit à l'accueil, l'abandonner.")?;
             // L'autorisation perdue se dit pour l'accueil (la phrase de Google renvoie a une compagnie).
             if envois::drive::sorte(&e) == (envois::drive::SorteDErreur::Arret { autorisation: true }) {
-                return Err(erreur(Classe::Google, format!("{} Rien n'est repris.", RELIER_PUIS_REPRENDRE)));
+                return Err(erreur(Classe::Google, socle::mots!("{} Rien n'est repris.", RELIER_PUIS_REPRENDRE)));
             }
             // Le disque qui refuse en route : ce qui etait revenu part avec le dossier neuf.
             if e.echec.classe == Some(Classe::Disque) {
@@ -891,11 +891,11 @@ pub(crate) fn abandonner(inst: &Path, reprise: IdDeCompagnie) -> R<RepriseAbando
     let (_, racine) = compagnie::installation::reprises_commencees(inst)?
         .into_iter()
         .find(|(id, _)| *id == reprise)
-        .ok_or_else(|| erreur(Classe::Refuse, "Ce dossier n'est pas une reprise du Drive pas finie sur ce poste : rien n'est effacé. Relire la liste."))?;
+        .ok_or_else(|| erreur(Classe::Refuse, socle::mots!("Ce dossier n'est pas une reprise du Drive pas finie sur ce poste : rien n'est effacé. Relire la liste.")))?;
     // Pas pendant qu'une reprise de ce dossier tourne ; et il porte encore sa marque (elle a pu finir entre-temps).
     let _tenue = compagnie::restauration::VerrouDeRestauration::prendre(&racine)?;
     if !compagnie::installation::en_reprise(&racine) {
-        return Err(erreur(Classe::Refuse, "Cette reprise vient de finir : ce dossier est une compagnie, il ne s'abandonne pas. Rien n'est effacé."));
+        return Err(erreur(Classe::Refuse, socle::mots!("Cette reprise vient de finir : ce dossier est une compagnie, il ne s'abandonne pas. Rien n'est effacé.")));
     }
     let nom = match compagnie::restauration::reprise_en_cours(&racine) {
         Ok(Some(r)) => r.nom,

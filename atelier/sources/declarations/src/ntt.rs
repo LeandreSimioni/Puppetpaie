@@ -103,7 +103,7 @@ pub fn numero(siren: &str, salarie: &FicheSalarie) -> R<Ntt> {
         };
         return Err(droit::fiche::CaseARemplir::du_salarie(&salarie.id, &qui, droit::fiche::CaseSalarie::Sexe).refus(
             socle::echec::Classe::Refuse,
-            format!(
+            socle::mots!(
                 "Il manque le sexe de {} : sans numéro de sécurité sociale, la DSN prend un numéro provisoire qui commence par lui.",
                 qui
             ),

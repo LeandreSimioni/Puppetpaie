@@ -293,7 +293,7 @@ fn prouver(inst: &Path, geste: &str, mdp: Option<&Secret>) -> R<()> {
             .map_err(|e| e.reformuler(|p| format!("{} Rien n'a changé.", p)).reclasser(Classe::PreuveInsuffisante))?,
     };
     if !Coffre::du_poste(&racine).verifier_ouverture(&tape)? {
-        return Err(erreur(Classe::PreuveInsuffisante, demande.refus("Rien n'a changé.")));
+        return Err(erreur(Classe::PreuveInsuffisante, demande.refus(socle::mots!("Rien n'a changé."))));
     }
     Ok(())
 }
@@ -499,7 +499,7 @@ fn rendre(inst: &Path, encarts: Vec<Encart>, dit_du_rang: Vec<String>, gestes: V
 fn deplacer(inst: &Path, c: ChargeDeplacer, mdp: Option<&Secret>) -> R<Rendu> {
     let avant = |vers: &Path| -> R<()> {
         if synchronise_par_onedrive(vers).is_some() && c.onedrive != Some(true) {
-            return Err(refus(format!("{} Pour l'y mettre quand même, dire « Je sais que OneDrive le synchronise ». Rien n'a changé.", AVERTIR_ONEDRIVE)));
+            return Err(socle::refus!("{} Pour l'y mettre quand même, dire « Je sais que OneDrive le synchronise ». Rien n'a changé.", AVERTIR_ONEDRIVE));
         }
         prouver(inst, &geste_vers(Some(vers)), mdp)
     };

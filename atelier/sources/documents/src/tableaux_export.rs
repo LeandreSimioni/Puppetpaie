@@ -969,7 +969,7 @@ pub fn section_du_mois(m: &Option<Mois>) -> R<String> {
 
 /// Le refus d'une ligne rangee par son mois qui n'en porte pas.
 pub fn sans_mois() -> Echec {
-    erreur(Classe::Illisible, "Une ligne de l'état n'a pas de mois.")
+    erreur(Classe::Illisible, socle::mots!("Une ligne de l'état n'a pas de mois."))
 }
 
 // ------------------------------------------------------------------ totaux
@@ -1301,7 +1301,7 @@ fn ecrire_cellule(ws: &mut Feuille, ligne: u32, col: u16, v: Option<&Val>, nombr
 fn nom_de_feuille(t: &Tableau) -> R<&'static str> {
     let nom = t.etat.as_str();
     if nom.is_empty() || nom.chars().count() > 31 || nom.chars().any(|c| "[]:*?/\\'".contains(c)) {
-        return Err(refus(format!(
+        return Err(refus(socle::mots!(
             "L'état « {} » ne peut pas nommer une feuille Excel : 31 caractères au plus, sans crochet, deux-points, astérisque, point d'interrogation, barre ni apostrophe. Le renommer dans le moteur.",
             nom
         )));
@@ -1684,7 +1684,7 @@ pub fn octets(t: &Tableau, ctx: Option<&Contexte>) -> R<Vec<u8>> {
         | FormatDExport::Sage
         | FormatDExport::Quadra
         | FormatDExport::Ebp
-        | FormatDExport::Pennylane) => Err(refus(format!("Format inconnu pour cet état : « {} ».", autre))),
+        | FormatDExport::Pennylane) => Err(refus(socle::mots!("Format inconnu pour cet état : « {} ».", autre))),
     }
 }
 
@@ -1698,7 +1698,7 @@ pub fn format_possible(fmt: Option<FormatDExport>, formats: &[FormatDExport]) ->
                 Some(f) => f.as_str(),
                 None => "",
             };
-            Err(refus(format!("Format inconnu pour cet état : « {} ». Les formats possibles sont {}.", ecrit, formats.iter().map(|f| f.as_str()).collect::<Vec<_>>().join(", "))))
+            Err(refus(socle::mots!("Format inconnu pour cet état : « {} ». Les formats possibles sont {}.", ecrit, formats.iter().map(|f| f.as_str()).collect::<Vec<_>>().join(", "))))
         }
     }
 }

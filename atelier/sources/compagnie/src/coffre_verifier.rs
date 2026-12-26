@@ -73,12 +73,12 @@ pub fn verifier_secret_avec(ctx: &Contexte, service: &str, authentifier: Authent
     let nom = match [NET_ENTREPRISES, URSSAF, COURRIEL].into_iter().find(|s| *s == service) {
         Some(s) => s,
         None => {
-            return Err(erreur(Classe::Refuse, format!("Service inconnu : « {} ». Connus : {}, {}, {}.", service, NET_ENTREPRISES, URSSAF, COURRIEL)));
+            return Err(erreur(Classe::Refuse, socle::mots!("Service inconnu : « {} ». Connus : {}, {}, {}.", service, NET_ENTREPRISES, URSSAF, COURRIEL)));
         }
     };
     let coffre = Coffre::du_poste(&ctx.racine);
     if !coffre.disponible(nom)? {
-        return Err(erreur(Classe::Refuse, format!("Aucun mot de passe {} : rien à vérifier.", nom)));
+        return Err(erreur(Classe::Refuse, socle::mots!("Aucun mot de passe {} : rien à vérifier.", nom)));
     }
     if nom == COURRIEL {
         // La boite : une connexion IMAP, une seule (`courriel.verifier`).

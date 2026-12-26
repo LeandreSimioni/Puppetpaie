@@ -503,10 +503,10 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
 fn rembourser(ctx: &Contexte, c: ChargeTropPercuRembourse) -> R<Note> {
     let salarie = ctx.cle_du_salarie(&c.salarie).map_err(|m| m.reclasser(Classe::Manque))?;
     if c.montant <= Montant::ZERO {
-        return Err(socle::echec::erreur(Classe::Manque, "Le montant remboursé est plus grand que zéro."));
+        return Err(socle::echec::erreur(Classe::Manque, socle::mots!("Le montant remboursé est plus grand que zéro.")));
     }
     if c.le > ctx.aujourdhui {
-        return Err(socle::echec::erreur(Classe::Manque, format!("Le {} n'est pas encore passé : notez le remboursement quand il est reçu.", c.le.jj_mm_aaaa())));
+        return Err(socle::echec::erreur(Classe::Manque, socle::mots!("Le {} n'est pas encore passé : notez le remboursement quand il est reçu.", c.le.jj_mm_aaaa())));
     }
     let montant = c.montant.au_centime();
     let mut r = NotesDesTropPercus::lire(&ctx.racine)?;
@@ -520,7 +520,7 @@ fn oublier(ctx: &Contexte, c: ChargeTropPercuOublier) -> R<Note> {
     let salarie = ctx.cle_du_salarie(&c.salarie).map_err(|m| m.reclasser(Classe::Manque))?;
     let mut r = NotesDesTropPercus::lire(&ctx.racine)?;
     let i = r.rembourses.iter().position(|n| n.salarie == salarie && n.le == c.le && n.montant == c.montant).ok_or_else(|| {
-        socle::echec::erreur(Classe::Manque, format!("Aucun remboursement de {} n'est noté le {} pour {}.", euros(c.montant), c.le.jj_mm_aaaa(), ctx.nomme(&salarie)))
+        socle::echec::erreur(Classe::Manque, socle::mots!("Aucun remboursement de {} n'est noté le {} pour {}.", euros(c.montant), c.le.jj_mm_aaaa(), ctx.nomme(&salarie)))
     })?;
     r.rembourses.remove(i);
     r.ecrire(&ctx.racine)?;
@@ -570,17 +570,17 @@ fn pas_verse(ctx: &Contexte, c: ChargeTropPercuPasVerse) -> R<Note> {
 fn oublier_deja_verse(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeTropPercuDejaVerseOublier) -> R<Note> {
     let mut r = NotesDesTropPercus::lire(&ctx.racine)?;
     let Some(note) = r.deja_verse(&c.engagement.engagement, c.mois).cloned() else {
-        return Err(socle::echec::erreur(Classe::Manque, format!("Aucun montant déjà versé n'est noté pour cet engagement en {}.", c.mois.libelle(Graphie::Accentuee))));
+        return Err(socle::echec::erreur(Classe::Manque, socle::mots!("Aucun montant déjà versé n'est noté pour cet engagement en {}.", c.mois.libelle(Graphie::Accentuee))));
     };
     let journal = envois::journal::lu(&ctx.racine)?;
     let porteurs = compagnie::etat_dsn::porteurs_des_corrections_de(ctx, &journal, None, Some(&note.salarie))?;
     let tous = engagement::trop_percu::trop_percus(ctx, compagnie, &journal.departs, &porteurs, Some(&note.salarie), None)?;
     let jugee = tous.de_chacun.iter().find_map(|t| t.deja_verses.iter().find(|(d, _)| *d == note).and_then(|(_, trop)| trop.map(|m| t.se_retire(m))));
     let Some(se_retire) = jugee else {
-        return Err(socle::echec::erreur(Classe::Manque, format!("Ce montant ne peut pas encore se retirer. {}", tous.non_lus.join(" "))));
+        return Err(socle::echec::erreur(Classe::Manque, socle::mots!("Ce montant ne peut pas encore se retirer. {}", tous.non_lus.join(" "))));
     };
     if !se_retire {
-        return Err(socle::echec::erreur(Classe::Manque, format!("{} a déjà rendu ce trop-perçu : retirez d'abord sa retenue ou son remboursement.", ctx.nomme(&note.salarie))));
+        return Err(socle::echec::erreur(Classe::Manque, socle::mots!("{} a déjà rendu ce trop-perçu : retirez d'abord sa retenue ou son remboursement.", ctx.nomme(&note.salarie))));
     }
     r.deja_verses.retain(|d| *d != note);
     r.ecrire(&ctx.racine)?;

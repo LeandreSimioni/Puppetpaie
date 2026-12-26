@@ -280,9 +280,9 @@ fn lit_la_boite_aux_lettres(route: Route) -> bool {
 /// des siennes. Refuse hors d'une fictive ajoutee.
 pub fn rendre_simulee(racine: &Path) -> R<()> {
     if !compagnie::installation::est_ajoutee(racine)? {
-        return Err(au_chemin("Ce dossier n'est pas une compagnie ajoutée par le « + » : rien à changer.", racine));
+        return Err(au_chemin(socle::mots!("Ce dossier n'est pas une compagnie ajoutée par le « + » : rien à changer."), racine));
     }
-    let nom = racine.file_name().map(|n| n.to_string_lossy().into_owned()).ok_or_else(|| au_chemin("Un dossier est attendu.", racine))?;
+    let nom = racine.file_name().map(|n| n.to_string_lossy().into_owned()).ok_or_else(|| au_chemin(socle::mots!("Un dossier est attendu."), racine))?;
     let marqueur = compagnie::installation::Marqueur {
         copie_de: format!("{} {} sur le banc d'essai", compagnie::installation::MARQUE_FICTIVE, nom),
         fictive: None,
@@ -446,7 +446,7 @@ pub fn lire(scenario: &Path) -> R<Vec<Geste>> {
         .lines()
         .enumerate()
         .filter(|(_, l)| !l.trim().is_empty())
-        .map(|(i, l)| socle::forme::lire_texte(l, "Un geste du scénario ne se lit pas.").map_err(|e| au_chemin(format!("Ligne {} : {}", i + 1, e.phrase), &f)))
+        .map(|(i, l)| socle::forme::lire_texte(l, "Un geste du scénario ne se lit pas.").map_err(|e| au_chemin(socle::mots!("Ligne {} : {}", i + 1, e.phrase), &f)))
         .collect()
 }
 
@@ -458,7 +458,7 @@ fn instant_ecrit(g: &Geste) -> R<Option<Moment>> {
     }
     let h = match (g.heure, g.geste) {
         (Some(h), _) => h,
-        (None, Some(Genre::Jour)) => InstantOuJour::Jour(g.jour.ok_or_else(|| refus("Un geste qui change de jour ne dit pas lequel."))?),
+        (None, Some(Genre::Jour)) => InstantOuJour::Jour(g.jour.ok_or_else(|| socle::refus!("Un geste qui change de jour ne dit pas lequel."))?),
         _ => return Ok(None),
     };
     Ok(Some(instant_de_l_heure(h).ok_or_else(|| refus(socle::date::HORS_CALENDRIER))?))
@@ -516,7 +516,7 @@ fn poser_les_pieces(scenario: &Path, racine: &Path, travail: &Path, rang: usize,
                 } else if source.is_file() {
                     vec![(FichierDeLaPiece::Elle, source)]
                 } else {
-                    return Err(au_chemin(format!("Pièce {} : elle n'existe pas dans le scénario.", cle), &source));
+                    return Err(au_chemin(socle::mots!("Pièce {} : elle n'existe pas dans le scénario.", cle), &source));
                 }
             }
             (None, Some(f)) => f.iter().map(|(rel, sha)| (rel.clone(), source_de_piece(scenario, sha))).collect(),
@@ -530,7 +530,7 @@ fn poser_les_pieces(scenario: &Path, racine: &Path, travail: &Path, rang: usize,
             None => travail.join(rang.to_string()).join(cle.nom()),
         };
         if est_fichier {
-            let (_, source) = fichiers.first().ok_or_else(|| refus("pièce sans contenu"))?;
+            let (_, source) = fichiers.first().ok_or_else(|| socle::refus!("pièce sans contenu"))?;
             let dest = match (dans, &nom) {
                 (Some(_), _) => cible.clone(),
                 (None, Some(n)) => cible.join(n),
@@ -1015,7 +1015,7 @@ pub const DOSSIER_REFERENCE: &str = "atelier/fictives";
 pub fn fictives_de_reference(depot: &Path) -> R<Vec<(String, PathBuf)>> {
     let dossier = depot.join(DOSSIER_REFERENCE);
     let Some(entrees) = disque::fichiers::entrees(&dossier)? else {
-        return Err(au_chemin("Les fictives de référence manquent : leur dossier n'existe pas.", &dossier));
+        return Err(au_chemin(socle::mots!("Les fictives de référence manquent : leur dossier n'existe pas."), &dossier));
     };
     entrees.into_iter().filter(|p| p.join(GESTES).is_file()).map(|p| Ok((socle::fichiers::NomDeFichier::du(&p)?.into(), p))).collect()
 }
@@ -1035,7 +1035,7 @@ fn courriels_gardes(racine: &Path, fin: Option<Moment>) -> R<std::collections::H
     let journal = envois::journal::lu(racine)?;
     let (attendent, illisibles) = crate::etapes::papiers_qui_attendent(&ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), &journal.departs)?;
     if !illisibles.is_empty() {
-        return Err(au_chemin(format!("Les signatures attendues ne se lisent pas : {}", illisibles.join(" ; ")), racine));
+        return Err(au_chemin(socle::mots!("Les signatures attendues ne se lisent pas : {}", illisibles.join(" ; ")), racine));
     }
     let signatures = envois::etats::signatures_attendues(|_| None, &journal.lignes, &attendent, None).into_iter().flat_map(|a| a.envoyes);
     let fiches = crate::fiches::fiches_attendues(racine)?.into_iter().flat_map(|a| a.envoyes);
@@ -1050,14 +1050,14 @@ fn courriels_gardes(racine: &Path, fin: Option<Moment>) -> R<std::collections::H
 /// toute compagnie (`convention::poser_le_texte_envoye`). Un ecart du rejeu (une route qui refuse) refuse la livraison,
 /// et `dest` reste tel qu'il etait.
 pub fn livrer(scenario: &Path, dest: &Path, jusqu_au: Option<Jour>) -> R<Rejeu> {
-    let nom = dest.file_name().map(|n| n.to_string_lossy().into_owned()).ok_or_else(|| au_chemin("Un dossier est attendu.", dest))?;
+    let nom = dest.file_name().map(|n| n.to_string_lossy().into_owned()).ok_or_else(|| au_chemin(socle::mots!("Un dossier est attendu."), dest))?;
     let travail = disque::fichiers::dossier_temporaire().join(format!("puppetpaie-livrer-{}-{}", nom, socle::processus::numero()));
     disque::fichiers::effacer(&travail)?;
     let rendu = rejouer(scenario, &travail, &OptionsRejeu { lectures: false, jusqu_au }).and_then(|r| {
         if !r.ecarts.is_empty() {
-            return Err(au_chemin(format!("Le scénario s'écarte au rejeu :\n{}", r.ecarts.join("\n")), scenario));
+            return Err(au_chemin(socle::mots!("Le scénario s'écarte au rejeu :\n{}", r.ecarts.join("\n")), scenario));
         }
-        let (_, racine) = r.compagnies.first().ok_or_else(|| au_chemin("Le scénario n'ajoute aucune compagnie.", scenario))?;
+        let (_, racine) = r.compagnies.first().ok_or_else(|| au_chemin(socle::mots!("Le scénario n'ajoute aucune compagnie."), scenario))?;
         poser_livree(racine, dest, r.fin)?;
         Ok(r)
     });
@@ -1071,7 +1071,7 @@ pub fn livrer(scenario: &Path, dest: &Path, jusqu_au: Option<Jour>) -> R<Rejeu> 
 /// du nom du dossier, sans la marque `ajoutee`) : ses envois sont joues, son horloge joue ce qui vient apres `fin`, le
 /// dernier geste rejoue.
 fn poser_livree(racine: &Path, dest: &Path, fin: Option<Moment>) -> R<()> {
-    let nom = dest.file_name().map(|n| n.to_string_lossy().into_owned()).ok_or_else(|| au_chemin("Un dossier est attendu.", dest))?;
+    let nom = dest.file_name().map(|n| n.to_string_lossy().into_owned()).ok_or_else(|| au_chemin(socle::mots!("Un dossier est attendu."), dest))?;
     disque::fichiers::effacer(dest)?;
     let gardes = courriels_gardes(racine, fin)?;
     // `courriels-simules/` montre au visiteur ce que SES gestes envoient : ceux du scenario ne se livrent pas, sauf ceux
@@ -1336,7 +1336,7 @@ mod enregistreur {
             // Un scenario commence se poursuit apres son dernier rang ; un neuf n'a pas encore de gestes.
             let deja = if dossier.join(GESTES).is_file() { lire(dossier)?.iter().filter_map(|g| g.n).fold(0, u64::max) } else { 0 };
             let e = Enregistreur { dossier: dossier.to_path_buf(), inst: inst.to_path_buf(), tour: Mutex::new(deja), lectures };
-            ENREGISTREUR.set(e).map_err(|_| refus("Un enregistreur est déjà pose dans ce processus."))?;
+            ENREGISTREUR.set(e).map_err(|_| socle::refus!("Un enregistreur est déjà pose dans ce processus."))?;
             // Le banc qui enregistre est la fabrique des fictives : son « + » en ajoute une, et l'import s'y fait.
             compagnie::demo::ouvrir_le_banc(inst)?;
             Ok(ENREGISTREUR.get().expect("pose"))

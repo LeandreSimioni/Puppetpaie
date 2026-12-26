@@ -12,6 +12,7 @@
 
 use crate::source::{Fondement, PassagesLus, Source, TexteALire};
 use socle::echec::R;
+use socle::texte::nomme_un_texte;
 use std::sync::{Arc, OnceLock};
 
 /// Ce qu'une phrase ecrite dans le code compte au plus, ses valeurs non comprises.
@@ -23,36 +24,12 @@ const DITE_AU_PLUS: usize = 260;
 /// main ecrirait la ne serait relie a rien, et ne sonnerait pas le jour ou le texte change.
 #[doc(hidden)]
 pub const fn verifier_le_detail(detail: &str) {
-    if nomme_un_texte(detail.as_bytes()) {
+    if nomme_un_texte(detail) {
         panic!("{}", NOMME);
     }
 }
 
 const NOMME: &str = "un avis ne nomme pas un texte, il le lie : `Selon`";
-
-/// Un texte nomme a la main : « L. 1234-5 », « L1234-5 », « art. », « BOSS », « § »...
-const fn nomme_un_texte(b: &[u8]) -> bool {
-    article_de_code(b) || porte(b, b"art. ") || porte(b, b"article ") || porte(b, b"BOSS") || porte(b, b"BOFiP") || porte(b, b"CCH") || porte(b, b"CCN") || porte(b, b"ANI ") || porte(b, b"Cass.") || porte(b, "§".as_bytes()) || porte(b, b"ode du travail") || porte(b, b"CSS") || porte(b, b"CGI")
-}
-
-/// Un article d'un code : une lettre L, R ou D qui n'est pas dans un mot, puis « . » ou au moins trois chiffres.
-const fn article_de_code(b: &[u8]) -> bool {
-    let mut i = 0;
-    while i + 3 < b.len() {
-        let seule = i == 0 || !(b[i - 1].is_ascii_alphanumeric() || b[i - 1] >= 0x80);
-        if seule && matches!(b[i], b'L' | b'R' | b'D') {
-            let mut j = i + 1;
-            while j < b.len() && matches!(b[j], b'.' | b' ') {
-                j += 1;
-            }
-            if j + 2 < b.len() && b[j].is_ascii_digit() && b[j + 1].is_ascii_digit() && b[j + 2].is_ascii_digit() {
-                return true;
-            }
-        }
-        i += 1;
-    }
-    false
-}
 
 /// LE VERROU D'UNE PHRASE, joue par le compilateur (`dit!`) : courte, et sans le nom d'un texte (« L. 1234 », « art. »,
 /// « BOSS », « § »...), qui se lie (`Selon`) au lieu de se nommer.
@@ -83,26 +60,10 @@ const fn faute(phrase: &str) -> Option<&'static str> {
     if lettres > PHRASE_AU_PLUS {
         return Some("un avis est une phrase courte : le détail va dans le « i » (`Avis::en_detail`)");
     }
-    if nomme_un_texte(b) {
+    if nomme_un_texte(phrase) {
         return Some(NOMME);
     }
     None
-}
-
-/// `mot` est-il dans `phrase` ?
-const fn porte(phrase: &[u8], mot: &[u8]) -> bool {
-    let mut i = 0;
-    while i + mot.len() <= phrase.len() {
-        let mut j = 0;
-        while j < mot.len() && phrase[i + j] == mot[j] {
-            j += 1;
-        }
-        if j == mot.len() {
-            return true;
-        }
-        i += 1;
-    }
-    false
 }
 
 /// LA PHRASE D'UN AVIS, courte : ce qui se passe, ou ce que la personne a a faire. Seule `dit!` l'ecrit.
@@ -114,7 +75,7 @@ impl PhraseCourte {
     #[doc(hidden)]
     pub fn composee(texte: String) -> PhraseCourte {
         debug_assert!(texte.chars().count() <= DITE_AU_PLUS, "avis trop long, le détail va dans le « i » : {}", texte);
-        debug_assert!(!article_de_code(texte.as_bytes()), "{} : {}", NOMME, texte);
+        debug_assert!(!socle::texte::nomme_un_article(&texte), "{} : {}", NOMME, texte);
         PhraseCourte(texte)
     }
 }
@@ -128,7 +89,7 @@ impl Detail {
     /// Ce que `detail!` a compose. Une valeur qui nomme un article de loi fait echouer l'essai qui la joue.
     #[doc(hidden)]
     pub fn compose(texte: String) -> Detail {
-        debug_assert!(!article_de_code(texte.as_bytes()), "{} : {}", NOMME, texte);
+        debug_assert!(!socle::texte::nomme_un_article(&texte), "{} : {}", NOMME, texte);
         Detail(texte)
     }
 }
@@ -248,7 +209,7 @@ impl TryFrom<RaisonEcrite> for Raison {
         if let Some(faute) = faute(&r.dit) {
             return Err(format!("{} : {}", r.dit, faute));
         }
-        if r.detail.as_ref().is_some_and(|d| nomme_un_texte(d.as_bytes())) {
+        if r.detail.as_ref().is_some_and(|d| nomme_un_texte(d)) {
             return Err(format!("{} : {}", r.dit, NOMME));
         }
         let selon = Selon { detail: r.detail.into_iter().collect(), ..Selon::from(&r.source) };
@@ -298,7 +259,7 @@ impl TryFrom<IEcrit> for CeQueDitLeI {
             return Err(format!("{} : un taux ou un montant est une règle (`regle`), et sa `source` le dit", c));
         }
         let dits: Vec<String> = i.comment.into_iter().chain(i.regle.clone()).collect();
-        if let Some(d) = dits.iter().find(|d| nomme_un_texte(d.as_bytes())) {
+        if let Some(d) = dits.iter().find(|d| nomme_un_texte(d)) {
             return Err(format!("{} : {}", d, NOMME));
         }
         match (dits.is_empty(), i.regle, i.source) {
@@ -336,7 +297,7 @@ impl CeQueDitLeI {
 /// L'AIDE D'UNE CASE, une phrase courte sous elle ou au survol, ne nomme aucun texte : c'est son « i » qui le lie. Celle qui
 /// en nomme un rend sa faute.
 pub fn aide_sans_texte(aide: &str) -> Result<(), String> {
-    match nomme_un_texte(aide.as_bytes()) {
+    match nomme_un_texte(aide) {
         true => Err(format!("{} : {}", aide, NOMME)),
         false => Ok(()),
     }
@@ -654,6 +615,170 @@ pub struct TextesDesAvis {
     pub precarite_non_due: TexteDAvis,
     /// Un CDI qui commence par un apprentissage.
     pub apprentissage_en_cdi: TexteDAvis,
+    /// Une demande de taux s'annule, puis se refait.
+    pub amorcage_sans_remplacement: TexteDAvis,
+    /// Ce qu'une déclaration normale ne dit pas : celle qu'elle remplacerait.
+    pub declaration_remplacee: TexteDAvis,
+    /// Ce qu'un remplacement ou une annulation vise.
+    pub dernier_envoi_valide: TexteDAvis,
+    /// Un arrêt signalé à tort se remplace, il ne s'annule pas.
+    pub arret_signale_a_tort: TexteDAvis,
+    /// Un temps partiel thérapeutique ne se signale pas : la DSN du mois le déclare.
+    pub temps_partiel_therapeutique: TexteDAvis,
+    /// Une reprise à temps partiel thérapeutique ne se signale pas.
+    pub reprise_therapeutique: TexteDAvis,
+    /// Le dernier jour travaillé avant un arrêt.
+    pub debut_d_un_arret: TexteDAvis,
+    /// La fin d'un arrêt, celle que le médecin prescrit.
+    pub fin_d_un_arret: TexteDAvis,
+    /// Le dernier jour travaillé précède la fin de l'arrêt.
+    pub arret_apres_le_dernier_jour: TexteDAvis,
+    /// Le dernier jour travaillé tombe dans le contrat que l'arrêt suspend.
+    pub arret_pendant_le_contrat: TexteDAvis,
+    /// La date d'un accident du travail ou de trajet, ou d'une maladie professionnelle.
+    pub date_d_un_accident: TexteDAvis,
+    /// Un accident du travail arrive pendant le contrat.
+    pub accident_pendant_le_contrat: TexteDAvis,
+    /// Ce que la compagnie accepte en touchant les indemnités à la place du salarié.
+    pub subrogation: TexteDAvis,
+    /// Une subrogation a un début et une fin.
+    pub dates_de_la_subrogation: TexteDAvis,
+    /// Le compte où l'Assurance Maladie verse les indemnités.
+    pub compte_de_la_subrogation: TexteDAvis,
+    /// Une reprise vient après le dernier jour travaillé.
+    pub date_de_la_reprise: TexteDAvis,
+    /// Seule une reprise avant la date prévue se signale.
+    pub reprise_anticipee: TexteDAvis,
+    /// Un fait qui se signale est déjà arrivé.
+    pub fait_deja_survenu: TexteDAvis,
+    /// Le dernier jour payé tombe dans le contrat.
+    pub dernier_jour_paye_du_contrat: TexteDAvis,
+    /// Un préavis qui n'est pas travaillé commence après le dernier jour payé.
+    pub dernier_jour_avant_le_preavis: TexteDAvis,
+    /// Un préavis a un début et une fin ; sans préavis, aucune des deux.
+    pub dates_d_un_preavis: TexteDAvis,
+    /// Un préavis finit après avoir commencé.
+    pub fin_d_un_preavis: TexteDAvis,
+    /// Un préavis commence pendant le contrat.
+    pub preavis_pendant_le_contrat: TexteDAvis,
+    /// Un préavis commence quand la rupture a été notifiée.
+    pub preavis_apres_la_notification: TexteDAvis,
+    /// Une fin de période d'essai a un délai de prévenance, pas de préavis.
+    pub preavis_d_un_essai: TexteDAvis,
+    /// Une rupture conventionnelle n'a pas de préavis : sa convention fixe la date.
+    pub preavis_d_une_rupture_conventionnelle: TexteDAvis,
+    /// Les ruptures dont le jour de notification se déclare.
+    pub notification_obligatoire: TexteDAvis,
+    /// Les motifs de rupture que chaque sorte de contrat admet.
+    pub motif_selon_le_contrat: TexteDAvis,
+    /// La prévoyance ne se déclare pas dans une fin de contrat.
+    pub prevoyance_hors_du_signalement: TexteDAvis,
+    /// Les trois rémunérations qu'une fin de contrat déclare.
+    pub remunerations_du_signalement: TexteDAvis,
+    /// Le complément de code des chauffeurs et des coursiers.
+    pub chauffeurs_et_coursiers: TexteDAvis,
+    /// La plus longue durée de travail qu'un contrat déclare pour un mois.
+    pub duree_d_un_contrat_declaree: TexteDAvis,
+    /// Chaque versement d'un salarié a son numéro.
+    pub versements_d_un_salarie: TexteDAvis,
+    /// Une cotisation de prévoyance va à un contrat que la DSN déclare.
+    pub contrat_de_prevoyance_declare: TexteDAvis,
+    /// Un prélèvement demande le compte de la compagnie.
+    pub compte_preleve: TexteDAvis,
+    /// La part de l'employeur se déclare avec la cotisation de retraite.
+    pub part_patronale_de_la_retraite: TexteDAvis,
+    /// Un CDD n'est permis que pour certains motifs, et la DSN le déclare.
+    pub motif_d_un_cdd: TexteDAvis,
+    /// Un contrat à durée déterminée déclare sa fin.
+    pub fin_d_un_cdd_declaree: TexteDAvis,
+    /// La civilité de la personne que les organismes contactent.
+    pub civilite_du_contact: TexteDAvis,
+    /// Sans numéro de sécurité sociale, un numéro provisoire.
+    pub personne_sans_numero: TexteDAvis,
+    /// Ce qui compose un numéro provisoire.
+    pub numero_provisoire: TexteDAvis,
+    /// Un numéro est celui d'une seule personne.
+    pub numero_d_une_seule_personne: TexteDAvis,
+    /// Un numéro qui commence par 7 ou 8 ne se déclare pas.
+    pub numero_d_attente: TexteDAvis,
+    /// Un numéro de sécurité sociale ne se remplit pas de 9.
+    pub numero_de_remplissage: TexteDAvis,
+    /// Un numéro déjà déclaré se reporte d'une DSN à la suivante.
+    pub numero_deja_declare: TexteDAvis,
+    /// Un changement de nom ou de numéro se déclare, daté, dès la première DSN qui le porte.
+    pub changement_d_identite: TexteDAvis,
+    /// Un changement du contrat se déclare avec sa date.
+    pub changement_du_contrat: TexteDAvis,
+    /// Un changement se déclare quand il est arrivé.
+    pub changement_du_mois_declare: TexteDAvis,
+    /// Un changement d'établissement se déclare au jour exact.
+    pub changement_d_etablissement: TexteDAvis,
+    /// Comment s'écrit un nom dans la DSN.
+    pub ecriture_d_un_nom: TexteDAvis,
+    /// Un nom ne porte pas « Monsieur » ni « Madame ».
+    pub civilite_dans_un_nom: TexteDAvis,
+    /// Comment s'écrit une adresse dans la DSN.
+    pub ecriture_d_une_adresse: TexteDAvis,
+    /// Les associations doivent la taxe d'apprentissage.
+    pub associations_redevables: TexteDAvis,
+    /// Des alternants plus nombreux exonèrent de la contribution supplémentaire.
+    pub alternants_en_progression: TexteDAvis,
+    /// Ce sur quoi la contribution supplémentaire se calcule.
+    pub assiette_de_la_contribution_supplementaire: TexteDAvis,
+    /// Outre-mer, la taxe sur les salaires a son propre taux.
+    pub taxe_sur_les_salaires_outre_mer: TexteDAvis,
+    /// Les chiffres que l'Urssaf transmet chaque année.
+    pub chiffres_du_handicap: TexteDAvis,
+    /// Combien de travailleurs handicapés la compagnie doit employer.
+    pub nombre_de_beneficiaires: TexteDAvis,
+    /// Plus de trois ans sans bénéficiaire ni sous-traitance augmentent la contribution.
+    pub trois_ans_sans_action: TexteDAvis,
+    /// Une entreprise de vingt salariés a cinq ans pour se mettre en règle.
+    pub delai_de_l_obligation: TexteDAvis,
+    /// Une échéance qui tombe un jour non ouvré est reportée.
+    pub echeance_reportee: TexteDAvis,
+    /// Une embauche se déclare avant qu'elle commence.
+    pub dpae_avant_l_embauche: TexteDAvis,
+    /// Quand un contrat à durée déterminée se remet au salarié.
+    pub remise_du_contrat: TexteDAvis,
+    /// Quand une modification du contrat s'écrit.
+    pub avenant_a_temps: TexteDAvis,
+    /// Quel CDD doit la contribution au compte personnel de formation.
+    pub contribution_d_un_cdd: TexteDAvis,
+    /// Le salaire dont l'indemnité de licenciement se calcule.
+    pub salaire_de_reference: TexteDAvis,
+    /// Le plafond se retient pour chaque paie.
+    pub plafond_de_chaque_paie: TexteDAvis,
+    /// Le plafond d'un artiste engagé moins de cinq jours se compte par journée.
+    pub plafond_d_un_artiste: TexteDAvis,
+    /// Qui se déclare à la caisse des Congés Spectacles.
+    pub conges_a_la_caisse: TexteDAvis,
+    /// Ce que la DSN déclare de la nationalité.
+    pub nationalite_declaree: TexteDAvis,
+    /// Une déduction pour frais professionnels tient à une profession.
+    pub deduction_d_une_profession: TexteDAvis,
+    /// Qui choisit la déduction pour frais professionnels.
+    pub deduction_choisie: TexteDAvis,
+    /// Combien d'heures en plus échappent à l'impôt dans l'année.
+    pub heures_en_plus_sans_impot: TexteDAvis,
+    /// Combien du salaire d'un apprenti, ou de la gratification d'un stagiaire, échappe à l'impôt dans l'année.
+    pub apprenti_sans_impot: TexteDAvis,
+    /// Le plafond se régularise sur l'année.
+    pub plafond_sur_l_annee: TexteDAvis,
+    /// Le plafond d'un temps partiel compte ses heures complémentaires.
+    pub plafond_d_un_temps_partiel: TexteDAvis,
+    /// La part de l'employeur à la prévoyance échappe aux cotisations jusqu'à une limite.
+    pub limite_de_la_prevoyance: TexteDAvis,
+    /// Un salaire au mois se paie mois après mois.
+    pub salaire_mensuel: TexteDAvis,
+    /// Un bulletin dit les heures que son salaire paie.
+    pub heures_d_un_bulletin: TexteDAvis,
+    /// L'indemnité de fin d'un CDD se calcule sur tout ce qu'il a payé.
+    pub indemnite_de_fin_de_cdd: TexteDAvis,
+    /// Un contrat qui change en cours de mois se déclare par périodes.
+    pub mois_en_plusieurs_periodes: TexteDAvis,
+    /// Une indemnité entre dans l'assiette d'une déduction pour frais professionnels.
+    pub transport_dans_l_assiette: TexteDAvis,
 //FIN
 }
 

@@ -121,7 +121,7 @@ enum Bloc {
 }
 
 fn defaut(quoi: &str) -> socle::echec::Echec {
-    erreur(Classe::DefautDuLogiciel, format!("Les conditions d'utilisation livrées ne se lisent pas ({}). Le signaler.", quoi))
+    erreur(Classe::DefautDuLogiciel, socle::mots!("Les conditions d'utilisation livrées ne se lisent pas ({}). Le signaler.", quoi))
 }
 
 /// LE TEXTE D'UN BLOC : ses entites ecrites en caracteres, ses blancs (retours a la ligne du fichier compris) reduits a

@@ -20,6 +20,7 @@
 //! (`socle::date::JoursOuvrables`, sur `feries::chomes` ; L. 3141-3) ; « dans les deux jours ouvrables suivant l'embauche » se compte a partir du
 //! lendemain de l'embauche.
 
+use crate::avis::{texte_de, textes, Selon};
 use serde::Serialize;
 
 use socle::date::{Jour, JoursOuvrables};
@@ -35,7 +36,7 @@ use socle::paris::InstantOuJour;
 pub struct Echeance {
     pub quand: InstantOuJour,
     pub mots: Tournure,
-    pub source: String,
+    pub selon: Selon,
 }
 
 /// CE QUI PRECEDE LE JOUR D'UNE ECHEANCE : le jour lui-meme exclu, ou inclus.
@@ -71,8 +72,8 @@ impl Tournure {
 
 impl Echeance {
     /// Une echeance d'un jour seul, sans heure.
-    fn du_jour(jour: Jour, mots: Tournure, source: String) -> Echeance {
-        Echeance { quand: InstantOuJour::Jour(jour), mots, source }
+    fn du_jour(jour: Jour, mots: Tournure, selon: impl Into<Selon>) -> Echeance {
+        Echeance { quand: InstantOuJour::Jour(jour), mots, selon: selon.into() }
     }
 
     /// Le jour qu'elle dit : celui de son moment ; un instant a minuit est la fin du jour d'avant
@@ -116,8 +117,8 @@ impl From<Echeance> for EcheanceRendue {
 const REMISE_SELON_LA_LOI: JoursOuvrables = JoursOuvrables::de(2);
 
 /// La DPAE d'un engagement qui commence le `debut` : avant ce jour (L. 1221-10).
-pub fn dpae(debut: &Jour) -> Echeance {
-    Echeance::du_jour(*debut, Tournure::AvantLe, "Code du travail, art. L. 1221-10 (atelier/reference/sources/code-du-travail/xml/L1221-10.xml)".into())
+pub fn dpae(debut: &Jour) -> R<Echeance> {
+    Ok(Echeance::du_jour(*debut, Tournure::AvantLe, &textes()?.dpae_avant_l_embauche))
 }
 
 /// Le premier jour ou part la DPAE d'une embauche du `debut` : « au plus tôt dans les huit jours précédant la date
@@ -138,10 +139,10 @@ pub fn avenant_ecrit(accord: &Jour, effet: &Jour, duree_indeterminee: bool, idcc
     if let Some(a) = releve.filter(|a| duree_indeterminee || !a.duree_indeterminee_seulement) {
         let jour = a.jours_ouvres_apres.apres(*accord, |an| crate::feries::chomes(an, chomes))?;
         if jour < loi {
-            return Ok(Echeance::du_jour(jour, Tournure::AuPlusTardLe, format!("{}, art. {}", crate::clauses::nom(idcc), a.article)));
+            return Ok(Echeance::du_jour(jour, Tournure::AuPlusTardLe, texte_de(&a.source, &crate::clauses::FICHIER, "avenant_ecrit")?));
         }
     }
-    Ok(Echeance::du_jour(loi, Tournure::AuPlusTardLe, "Code du travail, art. R. 1221-40 (atelier/reference/sources/code-du-travail/xml/R1221-40.xml)".into()))
+    Ok(Echeance::du_jour(loi, Tournure::AuPlusTardLe, &textes()?.avenant_a_temps))
 }
 
 /// La remise du contrat a duree determinee d'un engagement qui commence le `debut` : deux jours ouvrables apres
@@ -151,12 +152,13 @@ pub fn remise_du_contrat(debut: &Jour, idcc: Option<&crate::fiche::Idcc>, code_e
     // Les feries de la compagnie (sa fiche) : ceux qu'elle chome ne sont pas ouvrables (L. 3141-3).
     let feries = |a: socle::mois::Annee| crate::feries::chomes(a, chomes);
     let loi = REMISE_SELON_LA_LOI.apres(*debut, feries)?;
-    let selon_la_loi = || Echeance::du_jour(loi, Tournure::AuPlusTardLe, "Code du travail, art. L. 1242-13 (atelier/reference/sources/code-du-travail/xml/L1242-13.xml)".into());
+    let textes = textes()?;
+    let selon_la_loi = || Echeance::du_jour(loi, Tournure::AuPlusTardLe, &textes.remise_du_contrat);
     let Some(r) = crate::clauses::releve(idcc)?.and_then(|c| c.remise_du_contrat) else { return Ok(selon_la_loi()) };
     if code_emploi.is_some_and(|c| r.metiers.iter().any(|m| m.as_str() == c.as_str())) {
         let jour = r.jours_ouvrables_avant.avant(*debut, feries)?;
         if jour < loi {
-            return Ok(Echeance::du_jour(jour, Tournure::AuPlusTardLe, format!("{}, art. {}", crate::clauses::nom(idcc), r.article)));
+            return Ok(Echeance::du_jour(jour, Tournure::AuPlusTardLe, texte_de(&r.source, &crate::clauses::FICHIER, "remise_du_contrat")?));
         }
     }
     Ok(selon_la_loi())

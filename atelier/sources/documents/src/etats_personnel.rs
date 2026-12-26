@@ -287,7 +287,7 @@ pub fn fichier_du_personnel(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         lignes.push(l);
     }
     if lignes.is_empty() {
-        return Err(refus("Aucune fiche de salarié."));
+        return Err(socle::refus!("Aucune fiche de salarié."));
     }
     let mut t = Tableau::nouveau(EtatDExport::FichierDuPersonnel, "Fichier du personnel", "fiches au jour de l'export");
     t.avec_total = false;

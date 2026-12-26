@@ -73,12 +73,12 @@ pub fn a_taper(ctx: &Contexte, preuve: Option<&Preuve>) -> R<bool> {
 #[cfg(not(feature = "atelier"))]
 fn refus_avant_la_preuve(ctx: &Contexte) -> R<()> {
     if let Some(presse) = exigee_en_attente()? {
-        return Err(erreur(Classe::VersionExigee, format!("Rien n'est parti : {}.", presse)));
+        return Err(erreur(Classe::VersionExigee, socle::mots!("Rien n'est parti : {}.", presse)));
     }
     if !crate::coffre::Coffre::du_poste(&ctx.racine).ouverture_exigee()? {
         return Err(erreur(
             Classe::PreuveInsuffisante,
-            "Aucun mot de passe du logiciel n'est posé : rien ne peut partir en réel. Le poser d'abord : la fenêtre PuppetPaie le demande à sa première ouverture. Rien n'est parti.",
+            socle::mots!("Aucun mot de passe du logiciel n'est posé : rien ne peut partir en réel. Le poser d'abord : la fenêtre PuppetPaie le demande à sa première ouverture. Rien n'est parti."),
         ));
     }
     Ok(())
@@ -139,7 +139,7 @@ fn verifier_preuve_du_logiciel(ctx: &Contexte, preuve: Option<&Preuve>, demande:
     // Aucun mot de passe tape n'ouvre rien.
     let ouvre = preuve.motdepasse.as_ref().map(|m| coffre.verifier_ouverture(m)).transpose()?;
     if ouvre != Some(true) {
-        return Err(erreur(Classe::PreuveInsuffisante, demande.refus("Rien n'est parti.")));
+        return Err(erreur(Classe::PreuveInsuffisante, demande.refus(socle::mots!("Rien n'est parti."))));
     }
     Ok("mot de passe du logiciel".into())
 }

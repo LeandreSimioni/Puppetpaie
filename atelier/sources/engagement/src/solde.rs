@@ -101,7 +101,7 @@ fn profil(ctx: &Contexte, e: &Carte, emploi: &EmploiEngagement) -> R<clauses::Pr
 fn annexe_dite(prof: &clauses::Profil) -> R<()> {
     match &prof.annexe_a_dire {
         Some(pourquoi) => Err(droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::AnnexeConvention)
-            .refus(socle::echec::Classe::Manque, format!("Le calcul de l'indemnité a besoin de l'annexe de la convention : {}.", pourquoi))),
+            .refus(socle::echec::Classe::Manque, socle::mots!("Le calcul de l'indemnité a besoin de l'annexe de la convention : {}.", pourquoi))),
         None => Ok(()),
     }
 }
@@ -204,7 +204,7 @@ pub(crate) fn duree_du_preavis(ctx: &Contexte, e: &Carte, emploi: &EmploiEngagem
     let conv = clauses::preavis_mois(idcc, categorie, anciennete, motif, age)?;
     let conv_mois = conv.mois;
     // Une convention qui ne donne pas de duree dit pourquoi ; une qui en donne une dit son article (`clauses::preavis_mois`).
-    let conv_pourquoi = || conv.pourquoi.as_ref().ok_or_else(|| socle::echec::refus("le préavis de la convention ne donne pas de durée et ne dit pas pourquoi"));
+    let conv_pourquoi = || conv.pourquoi.as_ref().ok_or_else(|| socle::refus!("le préavis de la convention ne donne pas de durée et ne dit pas pourquoi"));
     let categorie_dite: String = categorie.map(clauses::categorie_en_mots).into_iter().collect();
     let selon = Selon::from(loi(&permanents::regles()?.preavis.source, "preavis")?).avec(&conv.selon);
     let mut out = PreavisCompte { duree: None, legal, convention: conv_mois, dit: detail!(""), pourquoi: None, selon };
@@ -606,12 +606,11 @@ fn delai_de_prevenance(
     if !nat.duree_indeterminee {
         let minimum = regle.cdd_essai_minimum_jours;
         let Some(essai) = e.periode_essai_jours else {
-            return Err(socle::echec::cle(format!(
-                "{} : fin de période d'essai à l'initiative de l'employeur (034) d'un contrat à durée déterminée : L1221-25 \
-                 ne donne un délai de prévenance que si le contrat stipule une période d'essai d'au moins une semaine. \
-                 La saisie ne dit pas celle du contrat, en jours ; le moteur ne la devine pas.",
+            return Err(socle::echec::cle(socle::mots!(
+                "{} : la compagnie met fin à la période d'essai de ce CDD. Dites combien de jours elle dure : à partir d'une \
+                 semaine, la compagnie doit prévenir le salarié à l'avance.",
                 qui
-            ), "periode_essai_jours"));
+            ), "periode_essai_jours").selon(droit::avis::Selon::from(texte)));
         };
         if essai < minimum {
             stc.avertissements.push(Avis::info(dit!("Période d'essai de {}, moins d'une semaine : pas de délai de prévenance.", essai), texte));
@@ -623,12 +622,11 @@ fn delai_de_prevenance(
         return Ok(());
     }
     let Some(notification) = e.notification_rupture else {
-        return Err(socle::echec::cle(format!(
-            "{} : fin de période d'essai à l'initiative de l'employeur (034) : la date de notification de la rupture n'est \
-             pas dite (« Notifiée le »). Le délai de prévenance de L1221-25 se compte depuis elle, selon la présence \
-             du salarié ; le moteur ne la devine pas.",
+        return Err(socle::echec::cle(socle::mots!(
+            "{} : la compagnie met fin à sa période d'essai. Dites quel jour elle l'a prévenu (« Notifiée le ») : le délai \
+             de prévenance se compte depuis ce jour.",
             qui
-        ), "notification_rupture"));
+        ), "notification_rupture").selon(droit::avis::Selon::from(texte)));
     };
     let debut = debut_de(e)?;
     if notification < debut || notification > *fin {
@@ -1555,12 +1553,10 @@ fn salaire_de_reference(
 fn bruts_precedents(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &Carte, mois: Mois, arret: Option<socle::date::Jour>) -> R<Vec<permanents::BrutDuMoisDeReference>> {
     let salarie = salarie_de(e)?;
     let depuis = compagnie.debut_du_service(e)?;
+    let textes = droit::avis::textes()?;
     let refus = |pourquoi: String| {
-        socle::refus!(
-            "Le salaire de référence de l'indemnité de fin de contrat (R1234-4) se calcule sur les bruts des douze et des trois \
-             derniers mois : {}, puis refaire la fin du contrat.",
-            pourquoi
-        )
+        socle::refus!("L'indemnité de fin de contrat se calcule sur les bruts des douze derniers mois : {}, puis refaites la fin du contrat.", pourquoi)
+            .selon(&textes.salaire_de_reference)
     };
     let mut bruts = Vec::new();
     let lus = permanents::mois_du_salaire_de_reference(mois, &depuis, arret.as_ref())?;
@@ -1589,7 +1585,7 @@ fn absence_qui_deplace_la_reference(ctx: &Contexte, compagnie: &VariablesDeLaCom
     // (`permanents::mois_du_salaire_de_reference`) : une date au mois de la fin, ou apres, ne deplacerait rien.
     if let Some(c) = e.conge_parental_partiel.filter(|c| socle::mois::Mois::du_jour(c) >= socle::mois::Mois::du_jour(fin)) {
         return Err(socle::echec::cle(
-            format!(
+            socle::mots!(
                 "{} : le congé parental à temps partiel commence le {}, le mois de la fin du contrat ou après : dites le jour où il a commencé, avant le mois de la fin.",
                 qui(ctx, e),
                 c.jj_mm_aaaa()
@@ -1624,8 +1620,10 @@ fn remuneration_du_contrat(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e
     let salarie = salarie_de(e)?;
     let mut total = ce_mois;
     let debut = debut_de(e)?;
+    let textes = droit::avis::textes()?;
     let refus = |pourquoi: String| {
-        socle::refus!("L'indemnité de fin de contrat (L1243-8) se calcule sur la rémunération totale brute du contrat : {}, puis refaire la fin du contrat.", pourquoi)
+        socle::refus!("L'indemnité de fin de contrat se calcule sur la rémunération totale brute du contrat : {}, puis refaites la fin du contrat.", pourquoi)
+            .selon(&textes.indemnite_de_fin_de_cdd)
     };
     let lus: Vec<Mois> = debut.mois_civil().jusqu_a(mois).into_iter().filter(|m| *m != mois).collect();
     if !lus.is_empty() {

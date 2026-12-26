@@ -540,7 +540,7 @@ fn modifier_l_engagement(ctx: &Contexte, compagnie: &engagement::variables::Vari
     let ChargeModifier { mois, engagement: id, confirme } = charge;
     let o = a_l_adresse(ctx, mois, &id)?;
     if !o.est_valide() {
-        return Err(refus(format!(
+        return Err(refus(socle::mots!(
             "{} : cet engagement n'est pas validé ; il se saisit sur sa carte, puis « Valider l'engagement ». Rien n'est écrit.",
             engagement::etats::qui_de(ctx, &o)
         )));
@@ -625,7 +625,7 @@ fn pas_celui_d_un_autre(ctx: &Contexte, o: &engagement::stock::Objet, autre: Opt
         Some(s) => ctx.nomme(s),
         None => "l'autre salarié".to_string(),
     };
-    Err(refus(format!(
+    Err(refus(socle::mots!(
         "Cet engagement est celui de {0} : sa DPAE, son contrat ou sa DSN sont déjà partis à son nom. Rien n'est écrit. Annulez la modification, retirez l'engagement de {0} s'il n'a pas lieu, puis ajoutez un engagement pour {1}.",
         ctx.nomme(salarie),
         pour
@@ -668,7 +668,7 @@ fn annuler_modification(ctx: &Contexte, c: ChargeAnnuler) -> R<Annulation> {
 fn modifier_le_versement(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: Mois, id: AdresseDeLaCarte, v: engagement::etats::CarteDeVersement, confirme: bool) -> R<Modification> {
     let qui = crate::mois::qui_de_la_carte(ctx, &v.carte);
     if v.versement.valide.is_none() {
-        return Err(refus(format!("{} : cet engagement n'est pas validé ; il se saisit sur sa carte, puis « Valider l'engagement ». Rien n'est écrit.", qui)));
+        return Err(refus(socle::mots!("{} : cet engagement n'est pas validé ; il se saisit sur sa carte, puis « Valider l'engagement ». Rien n'est écrit.", qui)));
     }
     let rien = |id: AdresseDeLaCarte| Modification::Faite { change: false, mois, engagement: id, phrase: Phrase::fixe("Rien n'a changé : rien n'est écrit.") };
     // Ce qui s'ecrit est le brouillon de sa carte (`engagement::rappel::Versement::brouillon`) ; sans lui, rien n'a change.
@@ -680,7 +680,7 @@ fn modifier_le_versement(ctx: &Contexte, compagnie: &engagement::variables::Vari
         return Ok(rien(id));
     }
     if engagement::etats::versement_de_la_carte(ctx, mois, &apres)?.as_ref() != Some(&v.numero) {
-        return Err(refus(format!(
+        return Err(refus(socle::mots!(
             "{} : la carte ne porte que des rappels de salaire du contrat n° {} ; un autre engagement se saisit sur une carte neuve. Rien n'est écrit.",
             qui, v.numero
         )));

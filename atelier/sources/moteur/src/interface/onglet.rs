@@ -105,7 +105,7 @@ fn lire(octets: &[u8]) -> Result<Reponse, (u16, socle::echec::Echec)> {
     let d: DemandeDeLOnglet = socle::forme::lire_texte(texte, "La demande de l'onglet ne se lit pas.").map_err(illisible)?;
     let corps = socle::base64::lire(&d.corps).map_err(illisible)?;
     let Some(fenetre) = FENETRE.get() else {
-        return Err((503, socle::echec::erreur(Classe::Refuse, "Le logiciel n'est pas encore démarré dans cet onglet.")));
+        return Err((503, socle::echec::erreur(Classe::Refuse, socle::mots!("Le logiciel n'est pas encore démarré dans cet onglet."))));
     };
     let entetes: HashMap<String, String> = d.entetes.into_iter().map(|(k, v)| (k.to_ascii_lowercase(), v)).collect();
     Ok(fenetre.traiter(http::requete(d.methode, &d.adresse, entetes, corps)))

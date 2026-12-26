@@ -75,7 +75,7 @@ impl BaseDeCotisation {
         match (a.en_heures(), v) {
             (true, BaseDeCotisation::Heures(_)) | (false, BaseDeCotisation::Montant(_)) => Ok(v),
             (true, BaseDeCotisation::Montant(_)) | (false, BaseDeCotisation::Heures(_)) => {
-                Err(refus(format!(socle::du_logiciel!("L'assiette « {} » ne compte pas la grandeur que le calcul lui donne."), a.nom())))
+                Err(socle::refus!(socle::du_logiciel!("L'assiette « {} » ne compte pas la grandeur que le calcul lui donne."), a.nom()))
             }
         }
     }
@@ -140,11 +140,11 @@ impl BaseDeCotisation {
     pub fn en_heures(self, assiette: Assiette) -> R<Heures> {
         match self {
             BaseDeCotisation::Heures(h) => Ok(h),
-            BaseDeCotisation::Montant(m) => Err(refus(format!(
+            BaseDeCotisation::Montant(m) => Err(socle::refus!(
                 socle::du_logiciel!("L'assiette « {} » compte des heures, et la paie en dit des euros ({}) : elle ne se lit pas."),
                 assiette.nom(),
                 socle::texte::euros(m)
-            ))),
+            )),
         }
     }
 
@@ -153,11 +153,11 @@ impl BaseDeCotisation {
     pub fn en_euros(self, assiette: Assiette) -> R<Montant> {
         match self {
             BaseDeCotisation::Montant(m) => Ok(m),
-            BaseDeCotisation::Heures(h) => Err(refus(format!(
+            BaseDeCotisation::Heures(h) => Err(socle::refus!(
                 socle::du_logiciel!("L'assiette « {} » compte des euros, et la paie en dit des heures ({}) : elle ne se lit pas."),
                 assiette.nom(),
                 socle::grandeurs::ecrit::texte::dit(h)
-            ))),
+            )),
         }
     }
 
@@ -238,7 +238,7 @@ pub fn base_en_nombre<B: Copy + Into<BaseDeCotisation>, S: serde::Serializer>(b:
 /// Au taux de la ligne de la CSG deductible ; un salarie qui ne la paie pas n'a rien a reintegrer.
 pub fn csg_non_admise_en_deduction(lignes: &[LigneCotisation], somme: Montant) -> R<Montant> {
     match lignes.iter().find(|l| l.est(&droit::forme_bareme::CSG_DED)) {
-        Some(l) if !somme.est_nul() => Ok(somme.fois_taux(l.taux_sal.ok_or_else(|| socle::echec::refus("la ligne de CSG déductible n'a pas de taux salarial"))?).au_centime()),
+        Some(l) if !somme.est_nul() => Ok(somme.fois_taux(l.taux_sal.ok_or_else(|| socle::refus!("la ligne de CSG déductible n'a pas de taux salarial"))?).au_centime()),
         Some(_) | None => Ok(Montant::ZERO),
     }
 }

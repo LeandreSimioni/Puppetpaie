@@ -93,7 +93,7 @@ pub fn en_cours(ctx: &Contexte, cle: &IdSalarie) -> R<Option<EnCours>> {
         socle::paris::InstantOuJour::Instant(i) => Some(i),
         socle::paris::InstantOuJour::Jour(j) => socle::paris::Moment::a_paris(j, socle::paris::HeureDuJour::MINUIT),
     }
-    .ok_or_else(|| erreur(Classe::Illisible, "Le jour d'une demande de taux partie ne se lit pas au journal."))?;
+    .ok_or_else(|| erreur(Classe::Illisible, socle::mots!("Le jour d'une demande de taux partie ne se lit pas au journal.")))?;
     // Un taux recu depuis la demande y a repondu.
     let recus = droit::pas::recus(ctx, cle).map_err(|e| e.reclasser(Classe::Illisible))?;
     if recus.last().map(|r| r.mis_a_disposition).is_some_and(|d| d >= partie) {
@@ -220,7 +220,7 @@ pub fn produire(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, paies: &[Pai
             inconnus.dedup();
             return Err(erreur(
                 Classe::Refuse,
-                format!(
+                socle::mots!(
                     "Ces salariés n'ont pas de taux à demander, ou n'ont pas de contrat à déclarer dans le mois retenu : {}. Rien n'est écrit.",
                     inconnus.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(", ")
                 ),
@@ -235,7 +235,7 @@ pub fn produire(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, paies: &[Pai
     }
     if retenus.is_empty() {
         let raisons: Vec<String> = ecartes.iter().map(|l| format!("{} ({})", l.salarie, l.pourquoi_pas)).collect();
-        return Err(erreur(Classe::AmorcageImpossible, format!("Taux de PAS non demandé : {}.", raisons.join(" ; "))));
+        return Err(erreur(Classe::AmorcageImpossible, socle::mots!("Taux de PAS non demandé : {}.", raisons.join(" ; "))));
     }
     let mois = d.mois;
     // Les signalements et leur note s'ecrivent dans les sorties du mois, par leur porte (en vrac, ou dans l'archive de

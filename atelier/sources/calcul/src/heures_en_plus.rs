@@ -6,7 +6,7 @@ use alloc::vec::Vec;
 use droit::forme_bareme::{IdDeCotisation, CSG_CRDS_ND, CSG_DED, MUTUELLE, VIEIL_DEPLAF, VIEIL_PLAF};
 use droit::avis::Avis;
 use droit::{detail, dit};
-use socle::echec::{refus, R};
+use socle::echec::R;
 use socle::grandeurs::{Heures, Montant, Taux};
 use socle::texte::euros;
 
@@ -58,7 +58,7 @@ pub(crate) fn apres_les_cotisations(e: &Entrees, h: &HeuresEnPlus, lignes: &[Lig
     // La reduction salariale.
     let vieillesse = sal(&|l| l.famille == droit::forme_bareme::FAMILLE_RETRAITE);
     // Le brut n'est pas nul : une paie aux heures en plus en a un (`engagement::heures_en_plus::de_la_paie`).
-    let moyen = vieillesse.rapport(brut).ok_or_else(|| refus("le brut d'une paie aux heures en plus est nul"))?.en_taux();
+    let moyen = vieillesse.rapport(brut).ok_or_else(|| socle::refus!("le brut d'une paie aux heures en plus est nul"))?.en_taux();
     let taux = moyen.min(droit::heures_en_plus::taux_maximum_de_reduction()?).a_deux_decimales();
     let de_base = sal(&|l| l.est(&VIEIL_PLAF) || l.est(&VIEIL_DEPLAF));
     let (cotisee, de_base) = match apprenti {
@@ -111,7 +111,7 @@ pub(crate) fn apres_les_cotisations(e: &Entrees, h: &HeuresEnPlus, lignes: &[Lig
         .iter()
         .filter(|l| l.est(&CSG_DED))
         .take(1)
-        .map(|l| l.taux_sal.ok_or_else(|| refus("la ligne de CSG déductible n'a pas de taux salarial")))
+        .map(|l| l.taux_sal.ok_or_else(|| socle::refus!("la ligne de CSG déductible n'a pas de taux salarial")))
         .sum::<R<Taux>>()?;
     let assiette_csg = match apprenti {
         Some(e) if e.csg_due(brut) => bar.assiette_csg(e.au_dela(remuneration, brut), e.au_dela(brut, brut), abattue_csg),

@@ -87,7 +87,7 @@ fn se_sert_sans_ouvrir(entree: &str) -> bool {
 pub(crate) fn contexte(o: &Options) -> R<Contexte> {
     let racine = racine_de(o);
     if compagnie::installation::en_reprise(&racine) {
-        return Err(socle::echec::erreur(socle::echec::Classe::Refuse, "Cette compagnie est en cours de reprise : finir ou abandonner la reprise d'abord."));
+        return Err(socle::echec::erreur(socle::echec::Classe::Refuse, socle::mots!("Cette compagnie est en cours de reprise : finir ou abandonner la reprise d'abord.")));
     }
     mur::contexte(&racine, o.date)
 }
@@ -258,17 +258,17 @@ fn par_la_fenetre(o: &Options, entree: &str) -> R<Option<(Option<Route>, Reponse
         Ok(r) => r,
         // La fenetre s'est fermee entre-temps : la route se sert ici.
         Err(e) if e.kind() == std::io::ErrorKind::ConnectionRefused => return Ok(None),
-        Err(e) => return Err(socle::echec::erreur(Classe::DefautDuLogiciel, format!("La fenêtre ouverte ne répond pas à la ligne de commande : {}.", e))),
+        Err(e) => return Err(socle::echec::erreur(Classe::DefautDuLogiciel, socle::mots!("La fenêtre ouverte ne répond pas à la ligne de commande : {}.", e))),
     };
     match repondu.code {
         200 => {
-            let texte = String::from_utf8(repondu.corps).map_err(|e| socle::echec::erreur(Classe::DefautDuLogiciel, format!("La fenêtre ouverte a répondu autre chose que du texte : {}.", e)))?;
+            let texte = String::from_utf8(repondu.corps).map_err(|e| socle::echec::erreur(Classe::DefautDuLogiciel, socle::mots!("La fenêtre ouverte a répondu autre chose que du texte : {}.", e)))?;
             let reponse: Reponse = socle::forme::lire_texte(&texte, "La fenêtre ouverte rend la réponse d'une route.")?;
             Ok(Some((Some(route), reponse)))
         }
         // `CONFLIT` : la fenetre tient une autre compagnie, ou aucune ; la route se sert ici.
         CONFLIT => Ok(None),
-        c => Err(socle::echec::erreur(Classe::DefautDuLogiciel, format!("La fenêtre ouverte a refusé la ligne de commande (code {}).", c))),
+        c => Err(socle::echec::erreur(Classe::DefautDuLogiciel, socle::mots!("La fenêtre ouverte a refusé la ligne de commande (code {}).", c))),
     }
 }
 

@@ -205,7 +205,7 @@ fn versions_du_signalement(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, t
     if let Some((m, n)) = cites.iter().find(|(m, n)| !versions.iter().any(|v| v.numero == **n && ecrits.de(&v.salarie, &v.numero) == Some(*m))) {
         return Err(erreur(
             Classe::Refuse,
-            format!(
+            socle::mots!(
                 "Le signalement cite le contrat {} du salarié de matricule {}, et aucun contrat validé {} ne le porte : l'engagement a été retiré, ou son numéro ou le matricule a changé depuis qu'il est écrit. Refaites le signalement. Rien n'est parti.",
                 n,
                 m,
@@ -274,7 +274,7 @@ fn refuser_si_copie(ctx: &Contexte, quoi: &str) -> R<()> {
     if ctx.racine.join("COPIE-DE-DEVELOPPEMENT.json").is_file() {
         return Err(erreur(
             Classe::Refuse,
-            format!("Copie de développement : {} ne part jamais d'ici. Les essais se font en test ; pour le faire en vrai, ouvrir la vraie compagnie.", quoi),
+            socle::mots!("Copie de développement : {} ne part jamais d'ici. Les essais se font en test ; pour le faire en vrai, ouvrir la vraie compagnie.", quoi),
         ));
     }
     Ok(())
@@ -293,7 +293,7 @@ pub(crate) fn trace_a_deposer(ctx: &Contexte, chemin: &Path) -> R<TraceDeLaDsn> 
         Some(t) => Ok(t),
         None => Err(erreur(
             Classe::Illisible,
-            format!(
+            socle::mots!(
                 "{} ne dit pas, dans son en-tête, sa nature, son envoi, son type, son numéro d'ordre, ce qu'il déclare, sa date de constitution et son établissement : il ne part pas. Refaire la DSN. Rien n'est parti.",
                 NomDeFichier::du(chemin)?
             ),
@@ -608,7 +608,7 @@ fn porte_du_depot_dsn(ctx: &Contexte, mode: Mode, environnement: EnvironnementNe
     if mode == Mode::Reel && environnement != EnvironnementNetEntreprises::Production {
         return Err(erreur(
             Classe::Refuse,
-            format!("L'environnement '{}' est la plate-forme d'essai de l'éditeur : rien n'y est déclaré. Un dépôt REEL ne part que sur 'production' ; pour essayer, un dépôt de test. Rien n'est parti.", environnement),
+            socle::mots!("L'environnement '{}' est la plate-forme d'essai de l'éditeur : rien n'y est déclaré. Un dépôt REEL ne part que sur 'production' ; pour essayer, un dépôt de test. Rien n'est parti.", environnement),
         ));
     }
     Ok(porte)
@@ -649,7 +649,7 @@ fn poster_dsn(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve
     if compagnie::essai::est_essai(&ctx.racine)? && envoye.emetteur.as_deref() != ctx.entreprise.siren.portee() {
         return Err(erreur(
             Classe::Refuse,
-            "Compagnie d'essai : ce fichier ne porte pas le SIREN de la compagnie (il a été écrit sous une autre identité : celle de la compagnie fictive, avant le montage, ou une identité d'avant). Déposer ici la DSN du mois, qui s'y fabrique. Rien n'est parti.",
+            socle::mots!("Compagnie d'essai : ce fichier ne porte pas le SIREN de la compagnie (il a été écrit sous une autre identité : celle de la compagnie fictive, avant le montage, ou une identité d'avant). Déposer ici la DSN du mois, qui s'y fabrique. Rien n'est parti."),
         ));
     }
     let nic: Option<&Nic> = Some(&trace.etablissement);
@@ -661,7 +661,7 @@ fn poster_dsn(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuve
     if mode == Mode::Reel && !trace.est_signalement() && compagnie::pieces_ecrites::versions_portees_de(&ctx.racine, &chemin)?.is_none() {
         return Err(erreur(
             Classe::Refuse,
-            format!(
+            socle::mots!(
                 "{} n'a pas été écrite par le logiciel : ce qu'elle corrige des mois passés ne se lit pas. Rien n'est parti. Déposer la DSN du mois par « Déposer la DSN… » : elle s'écrit alors ici.",
                 NomDeFichier::du(&chemin)?
             ),
@@ -924,12 +924,12 @@ fn poster_dpae(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuv
     let chemin = fichier.to_path_buf();
     let apercu = crate::depots::apercu_depot_dpae(ctx, &chemin)?;
     let octets = crate::depots::lire_octets(&chemin)?;
-    let le_mois = apercu.mois.ok_or_else(|| erreur(Classe::Refuse, "Ce fichier ne déclare aucune embauche datée : il ne dit pas son mois. Rien n'est parti."))?;
+    let le_mois = apercu.mois.ok_or_else(|| erreur(Classe::Refuse, socle::mots!("Ce fichier ne déclare aucune embauche datée : il ne dit pas son mois. Rien n'est parti.")))?;
 
     if mode == Mode::Reel && apercu.mode != Some(Mode::Reel) {
         return Err(erreur(
             Classe::Refuse,
-            format!(
+            socle::mots!(
                 "Le fichier porte l'indicateur {} (envoi de test) : déposé en réel, il ne déclarerait rien. Rien n'est parti : envoyez les DPAE du mois par « Envoyer les DPAE… », qui écrit leur fichier lui-même.",
                 apercu.indicateur
             ),
@@ -974,7 +974,7 @@ fn poster_dpae(ctx: &Contexte, fichier: &Path, mode: Mode, preuve: Option<&Preuv
         let soucis = c.verifier_identifiants()?;
         client = Some(c);
         if !soucis.is_empty() {
-            return Err(erreur(Classe::Refuse, format!("Ces points feraient échouer la connexion MtoM. Rien n'est envoyé :\n  {}", soucis.join("\n  "))));
+            return Err(erreur(Classe::Refuse, socle::mots!("Ces points feraient échouer la connexion MtoM. Rien n'est envoyé :\n  {}", soucis.join("\n  "))));
         }
         if depot::mode_dpae(&contenu) == Some(Mode::Reel) {
             refuser_si_copie(ctx, "une DPAE réelle")?;

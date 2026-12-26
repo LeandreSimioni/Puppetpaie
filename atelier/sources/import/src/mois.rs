@@ -109,7 +109,7 @@ pub fn refuser_la_dsn_de_l_ancien_logiciel(ctx: &Contexte, mois: Mois) -> R<()> 
         None if compagnie::etat_dsn::importe(&ctx.lu, mois)? => concat!("mois tenu avant PuppetPaie, sa DSN est celle de l'ancien logiciel et ne se fait pas ici. Pour la garder, mettez son fichier dans le dossier d'import, puis « Importer » (", droit::page!(Import), ").").to_string(),
         None => return Ok(()),
     };
-    Err(socle::echec::erreur(socle::echec::Classe::DsnDeLAncienLogiciel, format!("{} : {} Rien n'est écrit.", mois.libelle(Graphie::Accentuee), phrase)))
+    Err(socle::echec::erreur(socle::echec::Classe::DsnDeLAncienLogiciel, socle::mots!("{} : {} Rien n'est écrit.", mois.libelle(Graphie::Accentuee), phrase)))
 }
 
 // ------------------------------------------------------------------ les cartes

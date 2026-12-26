@@ -57,14 +57,14 @@ fn versees_du_mois(ctx: &Contexte, mois: Mois) -> R<Vec<Versee>> {
         // Le brut que ses pieces disent, sinon celui que la compagnie a dit (`PaieVersee::brut_lu`) ; sans lui, la masse
         // du mois ne se compte pas : la paie se nomme avec le geste qui le donne.
         let Some(brut) = p.paie.brut_lu() else {
-            return Err(refus(format!(
+            return Err(refus(socle::mots!(
                 "La paie reprise {} de {} ne dit pas son salaire brut : la masse des salaires du mois ne se compte pas sans lui. Le donner : {}.",
                 socle::texte::de(&mois.libelle(socle::mois::Graphie::Accentuee)),
                 crate::importation::nature::nom_du_salarie(&ctx.racine, cle)?,
                 engagement::importe::OU_DONNER_LE_BRUT
             )));
         };
-        let salarie = ctx.salaries.get(cle).cloned().ok_or_else(|| refus(format!("{} : la fiche du salarié « {} » d'un engagement importé n'existe pas.", mois, cle)))?;
+        let salarie = ctx.salaries.get(cle).cloned().ok_or_else(|| refus(socle::mots!("{} : la fiche du salarié « {} » d'un engagement importé n'existe pas.", mois, cle)))?;
         let periode = p.paie.periode;
         // L'activite du mois que les pieces disent, la seule regle (`Importe::activite_du_mois`).
         let activite = i.activite_du_mois(mois)?.non_nulle();
@@ -227,7 +227,7 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
     let ent = &ctx.entreprise;
     let idcc = ent.idcc.exigee(&ent, droit::fiche::CaseEntreprise::Idcc).map_err(|e| e.reclasser(Classe::Refuse))?;
     if *idcc != base.idcc {
-        return Err(refus(format!(
+        return Err(refus(socle::mots!(
             "La CASC-SVP est une cotisation de la convention 3090 ; la fiche Employeur dit {}. Il n'y a rien à régulariser.",
             idcc
         )));
@@ -326,7 +326,7 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
             let brut = p.brut;
             let nir = f.nir.dite().cloned().ok_or_else(|| {
                 droit::fiche::CaseARemplir::du_salarie(&p.salarie.id, &ctx.nomme(&p.salarie.id), droit::fiche::CaseSalarie::Nir)
-                    .refus(Classe::Refuse, format!("{} : la fiche du salarié « {} » n'a pas de NIR ; la liste nominative de la régularisation le demande.", m, p.salarie.id))
+                    .refus(Classe::Refuse, socle::mots!("{} : la fiche du salarié « {} » n'a pas de NIR ; la liste nominative de la régularisation le demande.", m, p.salarie.id))
             })?;
             let individu = IndividuReg {
                 nir: nir.clone(),
@@ -360,7 +360,7 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
             // La colonne « A » ou « T » de la liste nominative : celle que les pieces de la paie disent ; sans elle, la
             // liste ne se fait pas.
             let statut = p.statut.ok_or_else(|| {
-                refus(format!(
+                refus(socle::mots!(
                     "{} : ni le bulletin ni la DSN de la paie de {} ne disent s'il est artiste ou technicien ; la liste nominative de la régularisation le demande.",
                     m,
                     ctx.nomme(&p.salarie.id)
@@ -385,7 +385,7 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
         }
         let taux = base.taux.de(an).ok_or_else(|| {
             socle::echec::refus_avec(
-                format!("Le taux de la CASC-SVP pour {} n'est pas relevé : l'export refuse plutôt que de prolonger celui d'une autre année.", an),
+                socle::mots!("Le taux de la CASC-SVP pour {} n'est pas relevé : l'export refuse plutôt que de prolonger celui d'une autre année.", an),
                 socle::echec::Lieu { fichier: Some(const { socle::fichiers::CheminRelatif::du_moteur("donnees/casc-svp-base.json") }), cle: Some(format!("taux.{}", an)), ..Default::default() },
             )
             .reclasser(Classe::Refuse)

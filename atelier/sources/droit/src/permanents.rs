@@ -1070,10 +1070,11 @@ pub fn mois_du_salaire_de_reference(fin: socle::mois::Mois, debut_du_service: &J
     // depose ne dit alors quel salaire prendre, et le calcul refuse en le disant.
     if let (Some(debut), true) = (absence, mois.is_empty()) {
         return Err(socle::refus!(
-            "Le salaire de référence de l'indemnité de fin de contrat (R1234-4) se prend sur les mois qui précèdent l'absence en cours à la fin du contrat (un arrêt pour sa santé, un congé parental à temps plein, ou le congé parental à temps partiel que dit la carte), et cette absence commence le {}, avant tout mois payé depuis le début du service (le {}) : aucun texte ne dit alors quel salaire prendre, et le logiciel ne le choisit pas.",
+            "Le salaire de référence de l'indemnité se prend sur les mois d'avant l'absence en cours. Elle commence le {}, avant tout mois payé depuis le début du service (le {}) : aucun texte ne dit alors quel salaire prendre.",
             debut.jj_mm_aaaa(),
             debut_du_service.jj_mm_aaaa()
-        ));
+        )
+        .selon(&crate::avis::textes()?.salaire_de_reference));
     }
     Ok(mois)
 }
@@ -1119,10 +1120,10 @@ impl BrutDuMoisDeReference {
 pub fn salaire_de_reference(mois: &[BrutDuMoisDeReference]) -> R<SalaireDeReference> {
     if mois.is_empty() {
         return Err(socle::refus!(
-            "Le salaire de référence de l'indemnité de fin de contrat (R1234-4) se calcule sur les bruts des douze et des \
-             trois derniers mois : il n'en a aucun. Produire ou importer les paies de ces mois-là, puis refaire la fin du \
-             contrat."
-        ));
+            "L'indemnité de fin de contrat se calcule sur les bruts des douze derniers mois, et il n'y en a aucun. Faites ou \
+             importez les paies de ces mois-là, puis refaites la fin du contrat."
+        )
+        .selon(&crate::avis::textes()?.salaire_de_reference));
     }
     let moyenne = mois.iter().map(|m| m.total()).sum::<Montant>().reparti_sur(mois.len()).au_centime();
     // R1234-4, 2° : « le tiers des trois derniers mois », la prime annuelle pour les trois douziemes de l'annee qu'ils

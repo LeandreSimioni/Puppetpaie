@@ -675,7 +675,7 @@ fn rendre<F: SorteDeFiche>(ctx: &Contexte, cle: Option<F::Cle>, changements: Opt
     let enregistree = match (F::montree(ctx, cle.as_ref()), &cle) {
         (Some(p), _) => p,
         (None, None) => F::retenue(F::Plate::default()),
-        (None, Some(c)) => return Err(socle::echec::erreur(Classe::Manque, format!("Aucune fiche {} « {} ».", F::NOM, F::cle_dite(c)))),
+        (None, Some(c)) => return Err(socle::echec::erreur(Classe::Manque, socle::mots!("Aucune fiche {} « {} ».", F::NOM, F::cle_dite(c)))),
     };
     let depart = comblee::<F>(&enregistree)?;
     let mut plate = depart.clone();

@@ -288,7 +288,7 @@ fn taxe_d_apprentissage(ent: &droit::fiche::ChampsEntreprise, ctp: &[CodeCtp], a
         if paye {
             return Ok(Bloc44 { code: CodeTaxe::TaxeApprentissage, montant: None, motif: None });
         }
-        return Err(socle::echec::cle(format!(
+        return Err(socle::echec::cle(socle::mots!(
             "DSN de décembre {} : la table des cotisations livrée avec le logiciel \
 ne paie pas la taxe d'apprentissage (ni CTP {} ni CTP {}), et le bloc S21.G00.44 déclare donc « 002 - Non \
 assujettissement », qui exige son motif (S21.G00.44.004, table MNATA de la norme). La fiche ne le dit pas : {}. Si la \
@@ -307,7 +307,7 @@ Rien n'est écrit.",
         ));
     }
     if paye {
-        return Err(socle::echec::cle(format!(
+        return Err(socle::echec::cle(socle::mots!(
             "DSN de décembre {} : la fiche dit la compagnie non assujettie à la taxe d'apprentissage (motif MNATA {}), et le \
 bordereau la paie (CTP {} ou {} de la table livrée). L'un des deux est faux : {}, \
 ou la table livrée. Rien n'est écrit.",

@@ -158,7 +158,7 @@ fn mois_fr(mois: Mois) -> String {
 fn a_l_heure(jour: Jour, heure: HeureDuJour) -> R<Moment> {
     let m = Moment::a_paris(jour, heure).ok_or_else(|| erreur(Classe::Illisible, socle::date::HORS_CALENDRIER))?;
     if m.jour_de_paris() != jour || m.heure_de_paris() != heure {
-        return Err(erreur(Classe::DefautDuLogiciel, format!("L'instant d'un pas de l'horloge n'existe pas à Paris : {} a {}.", jour.iso(), heure)));
+        return Err(erreur(Classe::DefautDuLogiciel, socle::mots!("L'instant d'un pas de l'horloge n'existe pas à Paris : {} a {}.", jour.iso(), heure)));
     }
     Ok(m)
 }

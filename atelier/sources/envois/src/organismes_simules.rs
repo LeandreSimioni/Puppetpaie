@@ -161,7 +161,7 @@ fn dit(v: Option<String>) -> Option<String> {
 /// Hors d'une compagnie fictive, refus : le monde ne s'annonce pas.
 pub fn annoncer(racine: &Path, branchement: Branchement, annonce: &Annonce) -> R<()> {
     if !branchement.joue() {
-        return Err(erreur(Classe::Refuse, "Seuls les organismes d'une compagnie fictive s'annoncent : ceux d'une vraie répondent d'eux-mêmes."));
+        return Err(erreur(Classe::Refuse, socle::mots!("Seuls les organismes d'une compagnie fictive s'annoncent : ceux d'une vraie répondent d'eux-mêmes.")));
     }
     let mut gardee = AnnonceGardee {
         le: socle::temps::secondes().a_la_seconde().jour_de_paris(),
@@ -192,7 +192,7 @@ pub fn annoncer(racine: &Path, branchement: Branchement, annonce: &Annonce) -> R
         }
         Annonce::Refus(r) => {
             if r.code.is_empty() || r.message.is_empty() {
-                return Err(erreur(Classe::Illisible, "refus : le code et le message de l'anomalie sont attendus."));
+                return Err(erreur(Classe::Illisible, socle::mots!("refus : le code et le message de l'anomalie sont attendus.")));
             }
             gardee.refus = Some(RefusAnnonce { code: r.code, message: r.message, rubrique: dit(r.rubrique), mois: r.mois });
         }
@@ -365,7 +365,7 @@ fn taux_de_simulation(nir: &droit::fiche::Nir) -> R<TauxDePas> {
     let h = nir.bytes().fold(0xcbf2_9ce4_8422_2325u64, |h, b| (h ^ b as u64).wrapping_mul(0x0100_0000_01b3));
     // (h % 121) dixiemes de point, en centiemes de point.
     let t = Taux::centiemes_de_point((h % 121) as u32 * 10);
-    TauxDePas::du_taux(t).ok_or_else(|| erreur(Classe::CalculImpossible,format!("taux de simulation hors de la forme d'un taux de PAS : {}", socle::grandeurs::ecrit::texte::dit(t))))
+    TauxDePas::du_taux(t).ok_or_else(|| erreur(Classe::CalculImpossible,socle::mots!("taux de simulation hors de la forme d'un taux de PAS : {}", socle::grandeurs::ecrit::texte::dit(t))))
 }
 
 /// Le compte rendu DGFiP de nature 94 d'une DSN mensuelle ou d'un signalement d'amorcage reels : le taux est « mis à

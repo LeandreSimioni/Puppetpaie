@@ -998,12 +998,12 @@ impl LigneDuPlan {
                 Some(("retenues", r)) if !r.is_empty() => {
                     use serde::de::IntoDeserializer;
                     let lue: Result<RegleDeRubrique, serde::de::value::Error> = RegleDeRubrique::deserialize(r.into_deserializer());
-                    LigneDuPlan::Retenue(lue.map_err(|e| socle::echec::refus(format!("« {} » n'est pas une ligne du plan comptable : {}.", texte, e)))?)
+                    LigneDuPlan::Retenue(lue.map_err(|e| socle::refus!("« {} » n'est pas une ligne du plan comptable : {}.", texte, e))?)
                 }
                 Some(("organismes", o)) => LigneDuPlan::Organisme(CleDOrganisme::lire(o)?),
                 Some(("lignes", c)) => LigneDuPlan::Cotisation(IdDeCotisation::lire(c)?),
                 Some(("regroupements", r)) => LigneDuPlan::Regroupement(RegroupementDeComparaison::lire(r)?),
-                _ => return Err(socle::echec::refus(format!("« {} » n'est pas une ligne du plan comptable.", texte))),
+                _ => return Err(socle::refus!("« {} » n'est pas une ligne du plan comptable.", texte)),
             },
         })
     }
@@ -1354,14 +1354,14 @@ pub fn plan_saisi(ctx: &Contexte, saisis: &ComptesSaisis) -> R<Option<PlanDeLaCo
         let compte = |dit: &Option<NumeroDeCompte>, porte: bool, nom: &str| -> R<Option<NumeroDeCompte>> {
             match (dit, porte) {
                 (Some(x), true) => Ok(Some(x.clone())),
-                (None, true) => Err(socle::echec::refus(format!("{} : le compte {} d'une ligne est vide ; écrivez-le. Rien n'est écrit.", quoi, nom))),
-                (Some(_), false) => Err(socle::echec::refus(format!("{} : une ligne n'a pas de compte {} ; retirez-le. Rien n'est écrit.", quoi, nom))),
+                (None, true) => Err(socle::refus!("{} : le compte {} d'une ligne est vide ; écrivez-le. Rien n'est écrit.", quoi, nom)),
+                (Some(_), false) => Err(socle::refus!("{} : une ligne n'a pas de compte {} ; retirez-le. Rien n'est écrit.", quoi, nom)),
                 (None, false) => Ok(None),
             }
         };
         let charge = compte(&c.charge, avec_charge, "de charge")?;
         let tiers = compte(&c.tiers, avec_tiers, "de tiers")?;
-        let manque = || socle::echec::refus(format!("« {} » n'est pas une ligne du plan comptable. Rien n'est écrit.", ligne));
+        let manque = || socle::refus!("« {} » n'est pas une ligne du plan comptable. Rien n'est écrit.", ligne);
         match (ligne, charge, tiers) {
             (LigneDuPlan::Brut, Some(ch), _) => plan.brut.compte = ch,
             (LigneDuPlan::Frais, Some(ch), _) => plan.frais.compte = ch,
@@ -1506,7 +1506,7 @@ pub fn compte_du_salarie(plan: &Plan, salarie: &droit::fiche::ChampsSalarie, cle
                     a_part: Some(socle::echec::Lieu { cle: Some("net.par_salarie".to_string()), detail: Some(message), ..socle::echec::Lieu::default() }.into()),
                     ..erreur(
                         Classe::Refuse,
-                        format!(
+                        socle::mots!(
                             "Le modèle du compte individuel « {} » emploie une forme que le logiciel ne sait pas remplir : l'écrire autrement dans le plan comptable.",
                             modele
                         ),

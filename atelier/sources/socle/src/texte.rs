@@ -575,9 +575,63 @@ const MOTS_A_ACCENTS: [&str; 30] = [
     "declaration", "cle", "donnee", "donnees",
 ];
 
-/// UNE PHRASE QUI S'AFFICHE A SES ACCENTS : `refus!` et `phrase!` l'exigent de leur texte à la compilation. Ce qui est entre
-/// accolades ou entre accents graves est un nom du code, et ne se juge pas.
-pub const fn exiger_les_accents(dit: &str) {
+/// UN TEXTE NOMME A LA MAIN : « L. 1234-5 », « L1234-5 », « art. », « BOSS », « § », « CCH-12 »... Ce qu'une main ecrirait la
+/// ne serait relie a rien, et ne sonnerait pas le jour ou le texte change.
+pub const fn nomme_un_texte(dit: &str) -> bool {
+    let b = dit.as_bytes();
+    article_de_code(b) || porte(b, b"art. ") || porte(b, b"article ") || porte(b, b"BOSS") || porte(b, b"BOFiP") || porte(b, b"CCH") || porte(b, b"CCN") || porte(b, b"ANI ") || porte(b, b"Cass.") || porte(b, "§".as_bytes()) || porte(b, b"ode du travail") || porte(b, b"CSS") || porte(b, b"CGI") || porte(b, b"ahier technique")
+}
+
+/// Un article d'un code, nomme dans une phrase deja composee : la valeur qu'elle a prise en porte un.
+pub const fn nomme_un_article(dit: &str) -> bool {
+    article_de_code(dit.as_bytes())
+}
+
+/// Un article d'un code : une lettre L, R ou D qui n'est pas dans un mot, puis « . » ou au moins trois chiffres.
+const fn article_de_code(b: &[u8]) -> bool {
+    let mut i = 0;
+    while i + 3 < b.len() {
+        let seule = i == 0 || !(b[i - 1].is_ascii_alphanumeric() || b[i - 1] >= 0x80);
+        if seule && matches!(b[i], b'L' | b'R' | b'D') {
+            let mut j = i + 1;
+            while j < b.len() && matches!(b[j], b'.' | b' ') {
+                j += 1;
+            }
+            if j + 2 < b.len() && b[j].is_ascii_digit() && b[j + 1].is_ascii_digit() && b[j + 2].is_ascii_digit() {
+                return true;
+            }
+        }
+        i += 1;
+    }
+    false
+}
+
+/// `mot` est-il dans `phrase` ?
+const fn porte(phrase: &[u8], mot: &[u8]) -> bool {
+    let mut i = 0;
+    while i + mot.len() <= phrase.len() {
+        let mut j = 0;
+        while j < mot.len() && phrase[i + j] == mot[j] {
+            j += 1;
+        }
+        if j == mot.len() {
+            return true;
+        }
+        i += 1;
+    }
+    false
+}
+
+/// CE QUI SE DIT AUX GENS (`refus!`, `phrase!`), juge a la compilation : a ses accents, et ne nomme aucun texte a la main. Un
+/// texte se lie, avec ses mots et sa page (`Echec::selon`, un avis).
+pub const fn exiger_une_phrase(dit: &str) {
+    exiger_les_accents(dit);
+    assert!(!nomme_un_texte(dit), "Une phrase ne nomme pas un texte, elle le lie : `Echec::selon`, ou un avis.");
+}
+
+/// UNE PHRASE QUI S'AFFICHE A SES ACCENTS. Ce qui est entre accolades ou entre accents graves est un nom du code, et ne se
+/// juge pas.
+const fn exiger_les_accents(dit: &str) {
     const fn du_mot(o: u8) -> bool {
         o.is_ascii_alphanumeric() || o == b'_' || o == b'-' || o == b'.' || o == b'/' || o >= 128
     }

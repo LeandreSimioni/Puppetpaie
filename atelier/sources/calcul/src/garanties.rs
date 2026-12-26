@@ -8,7 +8,7 @@ use droit::assiette::Assiette;
 use droit::bareme::somme_pct;
 use droit::forme_bareme::{Pile, Rubrique, MUTUELLE, PREVOYANCE};
 use droit::plafond::Regularisees;
-use socle::echec::{refus, R};
+use socle::echec::R;
 use socle::grandeurs::{Montant, Taux};
 
 use crate::cotisation::{BaseDeCotisation, LigneCotisation};
@@ -51,10 +51,10 @@ pub fn contributions_aux_garanties(lignes: &[LigneCotisation], garanties: &[droi
 /// CET d'un cadre) ne se pose pas ici : refus, a signaler.
 fn ligne_de_garantie(r: &Rubrique, base: Montant) -> R<LigneCotisation> {
     if r.complement.is_some() || r.cet_si_depasse.is_some() {
-        return Err(refus(format!(
+        return Err(socle::refus!(
             socle::du_logiciel!("La garantie « {} » du barème a un taux qui dépend de la rémunération : le calcul ne sait pas la poser."),
             r.id.as_str()
-        )));
+        ));
     }
     let non_vide = |c: &Option<Vec<Taux>>| c.clone().filter(|c| !c.is_empty());
     let (taux_pat, taux_sal) = (part_patronale(r), r.taux_sal);

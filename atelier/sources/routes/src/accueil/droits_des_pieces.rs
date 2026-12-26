@@ -1974,7 +1974,7 @@ fn ne_se_lit_pas_en_entier(nature: NatureDUnePiece, periode: Option<Periode>) ->
 fn aem_qui_ne_se_lit_pas(n: &import::dsn_aem::NoteDUneAem) -> R<String> {
     use import::dsn_aem::PourquoiUneAem as P;
     let contrat = match &n.pourquoi {
-        P::Fichier(e) => return Err(socle::echec::erreur(Classe::Disque, format!("La copie de l'AEM {} ne se lit pas : {}.", n.fichier, e))),
+        P::Fichier(e) => return Err(socle::echec::erreur(Classe::Disque, socle::mots!("La copie de l'AEM {} ne se lit pas : {}.", n.fichier, e))),
         P::Nir => "Le numéro de sécurité sociale d'un contrat de cette AEM ne se lit pas",
         P::Dates => "Les dates d'un contrat de cette AEM ne se lisent pas",
         P::FinAvantDebut => "Un contrat de cette AEM finit avant de commencer",

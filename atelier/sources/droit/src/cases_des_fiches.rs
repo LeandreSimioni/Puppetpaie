@@ -1101,7 +1101,7 @@ impl FicheAJuger<'_> {
 #[track_caller]
 pub fn refus_des_manques(acte: ActeExigeant, fiches: &[(FicheAJuger<'_>, crate::fiche::OuRemplir)], sauf: &[CaseDeFiche]) -> R<Option<Echec>> {
     let Some((premiere, manque)) = manques_dits(acte, fiches, sauf)? else { return Ok(None) };
-    Ok(Some(premiere.refus(socle::echec::Classe::CaseExigee, format!("Pour {}, il manque {}. Rien n'est écrit.", acte.en_clair(), manque))))
+    Ok(Some(premiere.refus(socle::echec::Classe::CaseExigee, socle::mots!("Pour {}, il manque {}. Rien n'est écrit.", acte.en_clair(), manque))))
 }
 
 /// CE QUI MANQUE AUX FICHES `fiches` POUR L'ACTE `acte` (`refus_des_manques`) : la premiere case a remplir, qui porte les autres, et ce qui

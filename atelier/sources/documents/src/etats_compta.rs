@@ -127,7 +127,7 @@ fn tenir(logiciel: &str, quoi: &str, v: &str, n: usize) -> R<String> {
     if c > n {
         let (porte, conseil) = ce_que_porte(quoi);
         return Err(socle::echec::refus_avec(
-            format!("{} : « {} » a {} caractères, {} en prend {} au plus dans ce logiciel. {}.", logiciel, t, c, porte, n, conseil),
+            socle::mots!("{} : « {} » a {} caractères, {} en prend {} au plus dans ce logiciel. {}.", logiciel, t, c, porte, n, conseil),
             socle::echec::APart::forme(Zone { zone: quoi.to_string(), fichier: crate::plan_comptable::PLAN_COMPTABLE }),
         ));
     }
@@ -378,7 +378,7 @@ impl Envoi<'_> {
             None => format.as_str(),
         };
         Err(socle::echec::refus_avec(
-            format!("{} trop long{} pour {} : les raccourcir (Exports, « Libellés courts »).", if n > 1 { format!("{} libellés", n) } else { "1 libellé".to_string() }, if n > 1 { "s" } else { "" }, nom),
+            socle::mots!("{} trop long{} pour {} : les raccourcir (Exports, « Libellés courts »).", if n > 1 { format!("{} libellés", n) } else { "1 libellé".to_string() }, if n > 1 { "s" } else { "" }, nom),
             socle::echec::APart::forme(APoser { libelles_courts: format, nombre: n }),
         ))
     }
@@ -432,19 +432,19 @@ fn codes_sections(plan: &Plan, ecritures: &[Ecriture], largeur: usize, fiches: &
             None => code_du_titre(titre),
         };
         if code.is_empty() || code.chars().count() > largeur {
-            return Err(refus(format!(
+            return Err(socle::refus!(
                 concat!("Analytique : le code « {} » du spectacle « {} » ne tient pas dans la zone de ce logiciel ({} caractères au plus). Le raccourcir dans ", droit::page!(Spectacles), ", case « Code analytique »."),
                 code, titre, largeur
-            )));
+            ));
         }
         let code = CodeAnalytique::lire(&code)?;
         if let Some(autre) = qui.get(&code) {
             let meme_choix = choisi.is_some() && propres.get(autre) == Some(&code);
             if !meme_choix {
-                return Err(refus(format!(
+                return Err(socle::refus!(
                     concat!("Analytique : « {} » et « {} » donnent le même code « {} ». En donner un à chacun dans ", droit::page!(Spectacles), ", case « Code analytique »."),
                     autre, titre, code
-                )));
+                ));
             }
         }
         out.insert(titre.clone(), code.clone());
@@ -578,12 +578,12 @@ fn virgule(v: Montant) -> String {
 
 /// Le compte et le journal tiennent dans leurs zones, ou on refuse.
 fn borne(format: FormatDExport, compte: &str, journal: &str) -> R<()> {
-    let l = crate::plan_comptable::tables().limites.get(&format).ok_or_else(|| erreur(Classe::Manque, format!("format inconnu : {}", socle::fichiers::repr(format.as_str()))))?;
+    let l = crate::plan_comptable::tables().limites.get(&format).ok_or_else(|| erreur(Classe::Manque, socle::mots!("format inconnu : {}", socle::fichiers::repr(format.as_str()))))?;
     if let Some(lc) = l.compte.filter(|lc| compte.chars().count() > *lc) {
-        return Err(refus(format!("{} : le compte « {} » dépasse sa zone ({} caractères). Choisir dans le plan comptable de la compagnie un compte qui tient.", l.nom, compte, lc)));
+        return Err(socle::refus!("{} : le compte « {} » dépasse sa zone ({} caractères). Choisir dans le plan comptable de la compagnie un compte qui tient.", l.nom, compte, lc));
     }
     if journal.chars().count() > l.journal {
-        return Err(refus(format!("{} : le journal « {} » dépasse sa zone ({} caractères). Raccourcir le code journal dans le plan comptable de la compagnie.", l.nom, journal, l.journal)));
+        return Err(socle::refus!("{} : le journal « {} » dépasse sa zone ({} caractères). Raccourcir le code journal dans le plan comptable de la compagnie.", l.nom, journal, l.journal));
     }
     Ok(())
 }
@@ -748,10 +748,10 @@ const POSITIONS_QUADRA_COMPTE: [(&str, usize); 12] = [
 /// Huit caracteres, pas un de plus ; un compte de chiffres plus court est complete de zeros.
 fn compte_quadra(compte: &str) -> R<String> {
     if compte.chars().count() > 8 {
-        return Err(refus(format!(
+        return Err(socle::refus!(
             "Quadra : le compte « {} » a plus de 8 caractères, la largeur de la zone. Choisir dans le plan comptable de la compagnie un sous-compte qui tient (par exemple 421 suivi du numéro du salarié sur trois chiffres, plutôt que 421 suivi de son nom).",
             compte
-        )));
+        ));
     }
     Ok(if tout_chiffres(compte) { caler_zeros(compte, 8) } else { compte.to_string() })
 }
@@ -879,14 +879,14 @@ fn pennylane(ecritures: &[Ecriture], env: &Envoi) -> R<Vec<u8>> {
     for e in ecritures {
         let journal = e.journal.as_str();
         if !(journal.chars().all(char::is_alphabetic) && journal.chars().count() <= 5) {
-            return Err(refus(format!("Pennylane : le code journal « {} » doit tenir en 5 lettres. Le changer dans le plan comptable de la compagnie.", journal)));
+            return Err(socle::refus!("Pennylane : le code journal « {} » doit tenir en 5 lettres. Le changer dans le plan comptable de la compagnie.", journal));
         }
         let compte = compte_de(e).to_string();
         if !tout_chiffres(&compte) && !PENNYLANE_ALPHANUMERIQUES.iter().any(|p| compte.starts_with(p)) {
-            return Err(refus(format!(
+            return Err(socle::refus!(
                 "Pennylane : le compte « {} » porte des lettres, ce que Pennylane n'accepte que pour les comptes 401, 411, 410, 421, 455 et 467. Le changer dans le plan comptable de la compagnie.",
                 compte
-            )));
+            ));
         }
         let mut champs = vec![e.date.jj_mm_aaaa(), journal.to_string(), e.piece(), compte, libelle_entier(e), virgule(e.debit), virgule(e.credit)];
         if analytique {
@@ -1063,7 +1063,7 @@ pub fn ecritures_comptables(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let analytique = d.analytique;
     if let Some(l) = logiciel {
         let Some(connu) = logiciel_connu(l) else {
-            return Err(refus(format!("Logiciel inconnu : « {} ». Les logiciels connus sont {}.", l, logiciels_dits().join(", "))));
+            return Err(socle::refus!("Logiciel inconnu : « {} ». Les logiciels connus sont {}.", l, logiciels_dits().join(", ")));
         };
         avert.push(format!("{} : format « {} » — {}.", connu.nom, connu.format, connu.pourquoi));
         format = Some(connu.format);
@@ -1375,7 +1375,7 @@ fn provision_d_une_annee_importee(
     let lendemain = fin.apres(socle::date::Duree::jours(1)).map_err(|x| x.reclasser(Classe::Illisible))?;
     let importes: Vec<Mois> = p.dispo.iter().filter(|(_, s)| **s == crate::etats_paie::OrigineDuMois::Importe).map(|(k, _)| *k).collect();
     // `m` est un mois repris : il y en a au moins un.
-    let premier_importe = importes.first().copied().ok_or_else(|| erreur(Classe::Refuse, format!("{} : aucun mois repris d'un ancien logiciel.", m)))?;
+    let premier_importe = importes.first().copied().ok_or_else(|| erreur(Classe::Refuse, socle::mots!("{} : aucun mois repris d'un ancien logiciel.", m)))?;
     let mut sans_compteur = 0;
     let cle_de = |p: &engagement::importe::PaieImportee| p.salarie.id.clone();
     // Les salaries dont un contrat repris court au-dela du dernier jour repris : il contient le lendemain (un contrat
@@ -1493,7 +1493,7 @@ fn provision_d_une_annee_importee(
 /// devrait s'ils partaient ce jour-la. Un salarie, une ligne ; les intermittents n'y sont pas.
 pub fn provision_conges(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     if d.toutes {
-        return Err(refus("La provision de congés se calcule à UNE date : demander un mois (la fin du mois) ou une année (la fin du dernier mois produit)."));
+        return Err(socle::refus!("La provision de congés se calcule à UNE date : demander un mois (la fin du mois) ou une année (la fin du dernier mois produit)."));
     }
     let p = Periode::de(ctx, d, true)?;
     let mut lecture = crate::etats_paie::Lecture::nouvelle(ctx, &d.departs, &d.porteurs);
@@ -1527,7 +1527,7 @@ pub fn provision_conges(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         }
         None => {
             let Some(m) = p.importes().last().copied() else {
-                return Err(refus(format!("Aucun mois saisi ni repris d'un ancien logiciel sur la période ({}) : il n'y a pas de congés à provisionner.", p.libelle)));
+                return Err(socle::refus!("Aucun mois saisi ni repris d'un ancien logiciel sur la période ({}) : il n'y a pas de congés à provisionner.", p.libelle));
             };
             sans_compteur = provision_d_une_annee_importee(ctx, &mut lecture, &p, m, &mut a_provisionner, &mut avert)?;
             m
@@ -1683,10 +1683,10 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let ts = match bar.taxe_sur_les_salaires.clone() {
         Some(t) => t,
         None => {
-            return Err(refus(format!(
+            return Err(socle::refus!(
                 "Le barème {} ne porte pas la taxe sur les salaires (seuils, franchise, abattement) : ils se lisent sur la notice 2501-SD de l'année.",
                 annee
-            )))
+            ))
         }
     };
     let zero = Montant::ZERO;

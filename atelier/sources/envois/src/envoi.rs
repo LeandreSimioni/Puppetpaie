@@ -45,7 +45,7 @@ use std::path::{Path, PathBuf};
 use documents::{PieceDuMois, SorteDePieceProduite};
 use engagement::calcul::Paie;
 use crate::courriel::Courriel;
-use socle::echec::{refus, Classe, Echec, R};
+use socle::echec::{Classe, Echec, R};
 
 /// Un courriel, sans le piece jointe lue : `pieces` sont des chemins. `pour` : celui a qui il s'adresse, tel que
 /// l'envoyeur le retrouve apres l'envoi, du type de ce qu'il est (un salarie : `IdSalarie`) ; l'envoi ne le lit pas.
@@ -185,7 +185,7 @@ pub fn recap_france_travail(paies: &[&Paie], m: socle::mois::Mois, employeur: &s
         if let engagement::PlaceDuMois::Premier | engagement::PlaceDuMois::Milieu = e.place_du_mois()? {
             // Septembre 2026 : France Travail n'a edite AUCUNE attestation pour le contrat du 29/09 au 16/10 -- elle
             // vient a la fin du contrat. Le salarie declare quand meme ses jours du mois.
-            let fin = e.contrat().fin().ok_or_else(|| socle::echec::refus("un contrat sans fin n'a pas de date de fin"))?;
+            let fin = e.contrat().fin().ok_or_else(|| socle::refus!("un contrat sans fin n'a pas de date de fin"))?;
             ligne.push_str(&format!(" (contrat en cours jusqu'au {} : son attestation viendra à la fin)", fin.jj_mm_aaaa()));
         }
         lignes.push(ligne);
@@ -300,7 +300,7 @@ pub fn preparer_avec(
             };
             return Err(droit::fiche::CaseARemplir::du_salarie(&cle, &nomme, droit::fiche::CaseSalarie::Email).refus(
                 socle::echec::Classe::Manque,
-                format!(
+                socle::mots!(
                     "Pas d'adresse e-mail pour {} {} : saisir son courriel, ou imprimer ses documents.",
                     s.nom.ecrite(&s, droit::fiche::CaseSalarie::Nom)?,
                     s.prenom.ecrite(&s, droit::fiche::CaseSalarie::Prenom)?
@@ -732,7 +732,7 @@ fn en_mime_complet<Pour>(message: &Message<Pour>, expediteur: &str, nom: Option<
     adresse(expediteur)?;
     adresse(&message.destinataire)?;
     if compte_lignes(&message.sujet) > 1 {
-        return Err(refus("Header values may not contain linefeed or carriage return characters"));
+        return Err(socle::refus!("Header values may not contain linefeed or carriage return characters"));
     }
     let mut racine_entetes = vec![
         match nom {
@@ -765,7 +765,7 @@ fn en_mime_complet<Pour>(message: &Message<Pour>, expediteur: &str, nom: Option<
     for piece in &message.pieces {
         let octets = disque::fichiers::octets(piece).map_err(|e| socle::echec::du_disque(&piece, &e))?;
         let nom = piece.file_name().map(|n| n.to_string_lossy().into_owned()).ok_or_else(|| {
-            socle::echec::refus_avec("Une pièce jointe n'a pas de nom.", socle::echec::Lieu { chemin: Some(piece.to_string_lossy().into_owned()), ..socle::echec::Lieu::default() })
+            socle::echec::refus_avec(socle::mots!("Une pièce jointe n'a pas de nom."), socle::echec::Lieu { chemin: Some(piece.to_string_lossy().into_owned()), ..socle::echec::Lieu::default() })
         })?;
         let genre = genre_de(&nom);
         pieces.push(Noeud {

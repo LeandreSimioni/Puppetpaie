@@ -156,7 +156,7 @@ impl Expliquee {
 
 /// `explication` : le nom de la case, et ce que son « i » en dit.
 fn explication(ctx: &Contexte, c: ChargeDeLExplication) -> R<Explication> {
-    let sans_i = || erreur(Classe::Refuse, "Cette case n'a pas de « i » : son aide dit tout.");
+    let sans_i = || erreur(Classe::Refuse, socle::mots!("Cette case n'a pas de « i » : son aide dit tout."));
     let case = c.case.trim();
     let de_la_fiche = |nom: NomDeFiche| -> R<(String, Expliquee)> {
         let table = droit::cases_des_fiches::table()?;

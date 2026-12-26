@@ -1309,7 +1309,7 @@ fn code_fixe<T: ListeDeLaNorme>(codes: &mut BTreeMap<RubriqueDeLaNorme, CodeFixe
         None => Ok(None),
         Some(c) => T::du_code_de_la_norme(&c.valeur).map(Some).ok_or_else(|| {
             let connus: Vec<&str> = T::toutes().iter().map(|m| m.code_de_la_norme()).collect();
-            socle::echec::refus(format!("{} {} : {} inconnu. Connus : {}.", T::RUBRIQUE, T::quoi(), repr(&c.valeur), connus.join(", ")))
+            socle::refus!("{} {} : {} inconnu. Connus : {}.", T::RUBRIQUE, T::quoi(), repr(&c.valeur), connus.join(", "))
         }),
     }
 }
@@ -1866,19 +1866,20 @@ impl Nature {
     /// 2026.1, p. 270-273, `norme-dsn/texte/bloc-S21.G00.62.txt`) : un motif hors de la liste serait rejete (091 et 092,
     /// l'inaptitude, ne valent que pour les natures 01, 07, 08, 09, 50, 53, 54, 82, 91 ; un CDD rompu pour inaptitude
     /// est en 033). Le CDDU, de nature 02, a la liste du CDD. Une nature sans liste n'est pas controlee.
-    pub fn motif_rupture_refuse(&self, motif: MotifDeRupture, en_apprentissage: bool, numero: impl std::fmt::Display) -> Option<String> {
+    pub fn motif_rupture_refuse(&self, motif: MotifDeRupture, en_apprentissage: bool, numero: impl std::fmt::Display) -> R<Option<socle::echec::Echec>> {
         let motifs = self.motifs_rupture(en_apprentissage);
         if motifs.is_empty() || motifs.iter().any(|m| m.code == motif) {
-            return None;
+            return Ok(None);
         }
         let connus: Vec<String> = motifs.iter().map(|m| format!("{} ({})", m.code, m.libelle)).collect();
-        Some(format!(
-            "Contrat {} ({}) : le motif de rupture {} n'est pas autorisé pour cette nature de contrat (CCH-11 de S21.G00.62.002, cahier technique DSN p. 270-273) ; la déclaration serait rejetée. Motifs : {}. Rien n'est écrit.",
+        let refus = socle::refus!(
+            "Contrat {} ({}) : la DSN n'admet pas le motif de rupture {} pour ce contrat. Elle admet : {}.",
             numero,
             self.libelle,
             motif,
             connus.join(", ")
-        ))
+        );
+        Ok(Some(refus.selon(&crate::avis::textes()?.motif_selon_le_contrat)))
     }
 
     /// Les motifs de recours (S21.G00.40.021) que cette nature accepte.
@@ -1889,19 +1890,14 @@ impl Nature {
     /// Le refus d'un motif de recours saisi (`S21.G00.40.021`) que cette nature n'accepte pas, ou `None` : la nature en
     /// propose une partie (`valeurs` de `contrats-base.json`). Une nature sans liste (le CDDU, qui fixe le sien ; le CDI)
     /// n'est pas controlee.
-    pub fn motif_recours_refuse(&self, motif: MotifDeRecours, qui: &str) -> Option<String> {
+    pub fn motif_recours_refuse(&self, motif: MotifDeRecours, qui: &str) -> R<Option<socle::echec::Echec>> {
         let motifs = match self.motifs_recours() {
             Some(m) if !m.is_empty() && !m.iter().any(|m| m.code == motif) => m,
-            _ => return None,
+            _ => return Ok(None),
         };
         let connus: Vec<String> = motifs.iter().map(|m| format!("{} ({})", m.code, m.libelle)).collect();
-        Some(format!(
-            "« {} » n'est pas un motif de recours d'un {} ({}) ; la DSN le déclare par son code (S21.G00.40.021). Choisir l'un de : {}. Rien n'est écrit.",
-            motif,
-            self.libelle,
-            qui,
-            connus.join(", ")
-        ))
+        let refus = socle::refus!("« {} » n'est pas un motif de recours d'un {} ({}). Choisissez l'un de : {}.", motif, self.libelle, qui, connus.join(", "));
+        Ok(Some(refus.selon(&crate::avis::textes()?.motif_d_un_cdd)))
     }
 
     pub fn motif_recours_exige(&self) -> bool {

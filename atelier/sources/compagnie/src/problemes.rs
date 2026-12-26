@@ -92,7 +92,7 @@ pub fn boite_de(racine: &Path) -> BoiteDuPoste {
 /// sous l'installation n'a pas de dossier : la boite ne saurait pas la relire, et rien ne s'ecrit.
 fn dossier_dans(boite: &BoiteDuPoste, racine: &Path) -> R<DossierRattache> {
     DossierRattache::de(boite.installation(), racine)?.ok_or_else(|| {
-        erreur(Classe::Illisible, format!("La compagnie {} n'est pas dans l'installation {} : la boîte des messages ne peut pas la nommer.", racine.display(), boite.installation().display()))
+        erreur(Classe::Illisible, socle::mots!("La compagnie {} n'est pas dans l'installation {} : la boîte des messages ne peut pas la nommer.", racine.display(), boite.installation().display()))
     })
 }
 
@@ -210,13 +210,13 @@ fn capture_valide(c: &CaptureDeLaPage) -> R<Capture> {
     let donnees = match c.donnees.strip_prefix("data:") {
         Some(d) => match d.split_once(',') {
             Some((_, r)) => r.to_string(),
-            None => return Err(refus("Une capture est illisible.")),
+            None => return Err(refus(socle::mots!("Une capture est illisible."))),
         },
         None => c.donnees.clone(),
     };
-    let Some(brut) = base64_strict(&donnees) else { return Err(refus("Une capture est illisible.")) };
+    let Some(brut) = base64_strict(&donnees) else { return Err(refus(socle::mots!("Une capture est illisible."))) };
     if brut.is_empty() {
-        return Err(refus("Une capture est vide."));
+        return Err(refus(socle::mots!("Une capture est vide.")));
     }
     let octets = Octets::de(&brut);
     if octets > CAPTURE_MAX {
@@ -635,7 +635,7 @@ pub fn envoyer(boite: &BoiteDuPoste, compagnie: Option<&Path>, texte: &socle::fo
     match ecrit {
         Ok(Some(Some(existant))) => Ok(Enregistre { id: existant, deja: true }),
         Ok(Some(None)) => Ok(Enregistre { id, deja: false }),
-        Ok(None) => Err(erreur(Classe::Refuse, "La boîte des messages est occupée : réessayez dans un instant. Rien n'est enregistré.")),
+        Ok(None) => Err(erreur(Classe::Refuse, socle::mots!("La boîte des messages est occupée : réessayez dans un instant. Rien n'est enregistré."))),
         Err(e) => match std::fs::remove_file(&fichier) {
             Ok(()) => Err(e),
             Err(x) if x.kind() == std::io::ErrorKind::NotFound => Err(e),
@@ -866,7 +866,7 @@ fn marquer_arrive(racine: &Path, id: &IdDeMessage, r: &Retour) -> R<()> {
     })?;
     // La boite est restee occupee dix secondes : le message est parti, mais sa ligne le dirait en attente et la veille le
     // renverrait. On le dit, sans rien effacer.
-    fait.ok_or_else(|| erreur(Classe::Refuse, format!("Le message {} est parti, mais la boîte des messages est restée occupée : il n'a pas pu être noté.", id)))
+    fait.ok_or_else(|| erreur(Classe::Refuse, socle::mots!("Le message {} est parti, mais la boîte des messages est restée occupée : il n'a pas pu être noté.", id)))
 }
 
 fn noter_raison(racine: &Path, ids: &[IdDeMessage], raison: &str) -> R<()> {
@@ -933,7 +933,7 @@ pub fn supprimer(poste: &BoiteDuPoste, id: &IdDeMessage) -> R<Suppression> {
     let boite = poste.dossier();
     // Un message qui part n'a pas encore son numero : efface d'ici, il resterait chez l'editeur.
     let Some(_envoi) = verrou_d_envoi(boite)? else {
-        return Err(erreur(Classe::Refuse, "Un message part en ce moment : supprimez celui-ci dans un instant."));
+        return Err(erreur(Classe::Refuse, socle::mots!("Un message part en ce moment : supprimez celui-ci dans un instant.")));
     };
     let Some(message) = en_ordre(boite)?.into_iter().find(|l| l.id == *id) else { return Ok(Suppression::DejaFaite) };
     let chez_l_editeur = match &message.numero {
@@ -954,7 +954,7 @@ pub fn supprimer(poste: &BoiteDuPoste, id: &IdDeMessage) -> R<Suppression> {
         Ok(((), true))
     })?;
     if efface.is_none() {
-        return Err(erreur(Classe::Refuse, "La boîte des messages est occupée : supprimez ce message dans un instant."));
+        return Err(erreur(Classe::Refuse, socle::mots!("La boîte des messages est occupée : supprimez ce message dans un instant.")));
     }
     disque::ecriture::effacer(&chemin_corps(boite, id)).map_err(|e| e.reclasser(Classe::Disque))?;
     Ok(if chez_l_editeur { Suppression::Partout } else { Suppression::IciSeulement })
@@ -1027,7 +1027,7 @@ fn noter_les_reponses(boite: &Path, recues: &[crate::editeur::ReponseDuServeur])
         }
         Ok((n, n > 0))
     })?;
-    n.ok_or_else(|| erreur(Classe::Refuse, "La boîte des messages est occupée : les réponses seront relevées au prochain passage."))
+    n.ok_or_else(|| erreur(Classe::Refuse, socle::mots!("La boîte des messages est occupée : les réponses seront relevées au prochain passage.")))
 }
 
 /// `signalements_lus` : la boite est ouverte, les reponses de l'editeur qu'elle montre sont lues. Rend le nombre marque.
@@ -1035,7 +1035,7 @@ fn noter_les_reponses(boite: &Path, recues: &[crate::editeur::ReponseDuServeur])
 pub fn signalements_lus(boite: &BoiteDuPoste) -> R<usize> {
     let racine = boite.dossier();
     let Some(_verrou) = verrouiller(racine)? else {
-        return Err(erreur(Classe::Refuse, "La boîte des messages est occupée : réessayez dans un instant."));
+        return Err(erreur(Classe::Refuse, socle::mots!("La boîte des messages est occupée : réessayez dans un instant.")));
     };
     let mut lignes = en_ordre(racine)?;
     let mut reponses = 0;
@@ -1179,13 +1179,13 @@ pub fn messages_non_lus(boite: &BoiteDuPoste) -> Vec<MessageDeLEditeur> {
 pub fn message_lu(boite: &BoiteDuPoste, numero: crate::editeur::NumeroDeMessage) -> R<()> {
     let racine = boite.dossier();
     let Some(_verrou) = verrouiller(racine)? else {
-        return Err(erreur(Classe::Refuse, "La boîte des messages est occupée : réessayez dans un instant."));
+        return Err(erreur(Classe::Refuse, socle::mots!("La boîte des messages est occupée : réessayez dans un instant.")));
     };
     let Some(mut gardes) = messages_lus(racine) else {
-        return Err(erreur(Classe::Refuse, "Les messages de l'éditeur gardés sur ce poste ne se lisent pas : ils se relèveront à la prochaine ouverture. Rien n'est écrit."));
+        return Err(erreur(Classe::Refuse, socle::mots!("Les messages de l'éditeur gardés sur ce poste ne se lisent pas : ils se relèveront à la prochaine ouverture. Rien n'est écrit.")));
     };
     let Some(m) = gardes.iter_mut().find(|m| m.numero == numero) else {
-        return Err(erreur(Classe::Refuse, format!("Aucun message de l'éditeur ne porte le numéro {}. Rien n'est écrit.", numero)));
+        return Err(erreur(Classe::Refuse, socle::mots!("Aucun message de l'éditeur ne porte le numéro {}. Rien n'est écrit.", numero)));
     };
     if !m.lu {
         m.lu = true;
@@ -1252,7 +1252,7 @@ pub fn relever_messages(poste: &BoiteDuPoste, sous: &Path) -> R<usize> {
     // La boite se relit sous son verrou apres l'appel : un message garde par un autre releve pendant ce temps ne se double pas.
     let boite = poste.dossier();
     let Some(_verrou) = verrouiller(boite)? else {
-        return Err(erreur(Classe::Refuse, "La boîte des messages est occupée : les messages de l'éditeur seront relevés au prochain passage."));
+        return Err(erreur(Classe::Refuse, socle::mots!("La boîte des messages est occupée : les messages de l'éditeur seront relevés au prochain passage.")));
     };
     let (mut gardes, a_reecrire) = match messages_lus(boite) {
         Some(g) => (g, false),

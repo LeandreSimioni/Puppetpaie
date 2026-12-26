@@ -14,7 +14,7 @@ use droit::natures::{RubriqueDeLaNorme, TypeDeRemuneration};
 use droit::pas::TauxDePas;
 use engagement::calcul::Paie;
 
-use socle::echec::{refus, refus_avec, Lieu, Echec, R};
+use socle::echec::{refus_avec, Lieu, Echec, R};
 use socle::grandeurs::{Montant, Signe};
 use socle::mois::Mois;
 
@@ -152,7 +152,7 @@ pub fn est_un_montant(rubrique: RubriqueDeLaNorme) -> Option<bool> {
 #[track_caller]
 pub(crate) fn illisible(k: RubriqueDeLaNorme, v: &str, quoi: &str) -> Echec {
     refus_avec(
-        format!("La DSN déposée porte un montant illisible en {}.", k),
+        socle::mots!("La DSN déposée porte un montant illisible en {}.", k),
         Lieu { detail: Some(format!("{} : {}", quoi, v)), ..Lieu::default() },
     )
 }
@@ -322,6 +322,6 @@ pub fn dernier_declare(
     }
     let bulletin = declarees.iter().rev().find_map(|d| d.paie.numero_bulletin.clone());
     let net_deja_verse = derniere.paie.net_a_payer_verse();
-    let avant = declarees.into_iter().next_back().map(|d| d.paie).ok_or_else(|| refus("aucune paie déclarée"))?;
+    let avant = declarees.into_iter().next_back().map(|d| d.paie).ok_or_else(|| socle::refus!("aucune paie déclarée"))?;
     Ok(Some(DernierDeclare { versement: etat, net_deja_verse, avant, bulletin }))
 }

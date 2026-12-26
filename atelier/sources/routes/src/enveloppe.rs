@@ -76,7 +76,7 @@ pub fn route_nommee(nom: &str) -> R<Route> {
 /// Le refus d'une demande qui n'est pas du JSON : ce que le lecteur a dit va a part.
 #[track_caller]
 fn illisible(detail: String) -> Echec {
-    Echec { a_part: Some(Lieu { detail: Some(detail), ..Lieu::default() }.into()), ..erreur(Classe::DemandeIllisible, "La demande ne se lit pas : ce n'est pas du JSON.") }
+    Echec { a_part: Some(Lieu { detail: Some(detail), ..Lieu::default() }.into()), ..erreur(Classe::DemandeIllisible, socle::mots!("La demande ne se lit pas : ce n'est pas du JSON.")) }
 }
 
 /// Le refus d'un nom qui n'est celui d'aucune route servie ici : le nom va a part.

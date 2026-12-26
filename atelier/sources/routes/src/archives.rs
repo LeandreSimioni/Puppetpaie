@@ -620,7 +620,7 @@ fn ecran_des_etats(ctx: &Contexte, c: &ChargeDesEtats) -> R<EcranDesEtats> {
     let etat = match (c.etat, etats.first()) {
         (Some(dit), _) => match etats.iter().find(|x| x.livre.etat == dit) {
             Some(e) => e,
-            None => return Err(refus(format!("« {} » n'offre pas l'état « {} » à cette compagnie.", besoin, dit.libelle()?))),
+            None => return Err(socle::refus!("« {} » n'offre pas l'état « {} » à cette compagnie.", besoin, dit.libelle()?)),
         },
         (None, Some(premier)) => premier,
         (None, None) => return Ok(rien("Rien de ce besoin ne sert à cette compagnie pour ses mois payés.")),
@@ -1124,7 +1124,7 @@ pub(crate) fn exporter_objet(ctx: &Contexte, c: &ChargeExporter, ecrire: bool) -
     let Some(forme) = etats.iter().find(|e| e.etat == etat) else {
         let mut noms: Vec<&str> = etats.iter().map(|e| e.etat.as_str()).collect();
         noms.sort_unstable();
-        return Err(refus(format!("État inconnu : « {} ». Les états possibles sont {}.", etat, noms.join(", "))));
+        return Err(socle::refus!("État inconnu : « {} ». Les états possibles sont {}.", etat, noms.join(", ")));
     };
     let demande = |q: &str| forme.questions.iter().any(|x| x == q);
     // Ce que l'etat ne demande pas ne lui est pas passe (`Demande` n'en porte pas) : un regroupement n'a pas de sens pour
@@ -1268,7 +1268,7 @@ fn adresses_de(ctx: &Contexte, cles: &[droit::contexte::IdSalarie]) -> R<Vec<Str
             let s = ctx.fiche_lue(cle)?;
             s.email.en_texte().ok_or_else(|| {
                 droit::fiche::CaseARemplir::du_salarie(cle, &ctx.nomme(cle), droit::fiche::CaseSalarie::Email)
-                    .refus(socle::echec::Classe::Refuse, format!("Il manque l'adresse e-mail de {}. Rien n'est parti.", ctx.nomme(cle)))
+                    .refus(socle::echec::Classe::Refuse, socle::mots!("Il manque l'adresse e-mail de {}. Rien n'est parti.", ctx.nomme(cle)))
             })
         })
         .collect()
@@ -1456,16 +1456,16 @@ fn casc_envoyer(ctx: &Contexte, c: ChargeCasc, motdepasse: Option<&socle::secret
     let mut dates: Vec<(socle::mois::Annee, Jour)> = Vec::new();
     for (a, jour) in c.vire_le.iter().filter_map(|(a, j)| j.map(|j| (a, j))) {
         if jour > aujourdhui {
-            return Err(refus(format!(
+            return Err(socle::refus!(
                 "Le virement {} est daté du {}, qui n'est pas encore arrivé : le courriel annonce un virement FAIT. Rien n'est parti.",
                 a,
                 jour.jj_mm_aaaa()
-            )));
+            ));
         }
         dates.push((*a, jour));
     }
     if dates.is_empty() {
-        return Err(refus("Aucune date de virement : les courriels annoncent des virements faits, ils partent après. Rien n'est parti."));
+        return Err(socle::refus!("Aucune date de virement : les courriels annoncent des virements faits, ils partent après. Rien n'est parti."));
     }
     let mut annees_voulues: Vec<socle::mois::Annee> = dates.iter().map(|(a, _)| *a).collect();
     annees_voulues.sort();
@@ -1474,7 +1474,7 @@ fn casc_envoyer(ctx: &Contexte, c: ChargeCasc, motdepasse: Option<&socle::secret
     let mut r = regularisation(ctx, &Demande { mois: None, annee: None, toutes_les_annees: true, jusqu_a: None, annees: annees_voulues.clone(), vire_le: dates.clone(), boite_liee: false })?.dossier()?;
     let manquent: Vec<String> = annees_voulues.iter().filter(|a| !r.annees.iter().any(|x| x.annee == **a)).map(|a| a.to_string()).collect();
     if !manquent.is_empty() {
-        return Err(refus(format!("Rien à régulariser pour {} (déjà fait, ou aucune DSN déposée). Rien n'est parti.", manquent.join(", "))));
+        return Err(socle::refus!("Rien à régulariser pour {} (déjà fait, ou aucune DSN déposée). Rien n'est parti.", manquent.join(", ")));
     }
 
     verifier_preuve(ctx, Some(&Preuve::du_mot_de_passe(motdepasse.cloned())), &crate::coffre::demande(&ctx.racine, GESTE_CASC)?)?;
@@ -1656,7 +1656,7 @@ fn droits(ctx: &Contexte, c: ChargeDroits) -> R<Droits> {
     if let Some(cle) = &c.salarie {
         // Des droits comptes sans la date que la fiche porte seraient faux : elle se redit d'abord.
         if ctx.salarie_brut(cle).is_some_and(|f| droit::fiche::porte_un_illisible(f.anniversaire_droits.as_deref())) {
-            return Err(socle::echec::erreur(socle::echec::Classe::ValeurARedire, format!("La date anniversaire des droits de {} ne se lit plus : la saisir de nouveau.", nom_de(cle))));
+            return Err(socle::echec::erreur(socle::echec::Classe::ValeurARedire, socle::mots!("La date anniversaire des droits de {} ne se lit plus : la saisir de nouveau.", nom_de(cle))));
         }
         let anniv = anniversaire_configure(ctx, cle)?;
         let a = position_droits(ctx, ctx.lu.catalogues()?, cle, &engs, anniv, None)?;

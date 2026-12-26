@@ -126,7 +126,7 @@ impl Mois {
     pub(crate) fn lire(texte: &str) -> R<Mois> {
         let b = texte.as_bytes();
         if !(b.len() == 7 && b[4] == b'-' && b[..4].iter().chain(&b[5..]).all(u8::is_ascii_digit)) {
-            return Err(refus(format!("mois illisible : {} (attendu : AAAA-MM)", repr_texte(texte))));
+            return Err(crate::refus!("mois illisible : {} (attendu : AAAA-MM)", repr_texte(texte)));
         }
         Mois::nouveau(texte[..4].parse().map_err(|_| refus(crate::date::HORS_CALENDRIER))?, texte[5..].parse().map_err(|_| refus(crate::date::HORS_CALENDRIER))?)
     }
@@ -147,7 +147,7 @@ impl Mois {
     pub(crate) fn de_la_dsn(texte: &str) -> R<Mois> {
         let b = texte.as_bytes();
         if !(b.len() == 8 && b.starts_with(b"01") && b.iter().all(u8::is_ascii_digit)) {
-            return Err(refus(format!("mois de DSN illisible : {} (attendu : 01MMAAAA)", repr_texte(texte))));
+            return Err(crate::refus!("mois de DSN illisible : {} (attendu : 01MMAAAA)", repr_texte(texte)));
         }
         Mois::nouveau(texte[4..].parse().map_err(|_| refus(crate::date::HORS_CALENDRIER))?, texte[2..4].parse().map_err(|_| refus(crate::date::HORS_CALENDRIER))?)
     }
@@ -500,7 +500,7 @@ impl PeriodeDemandee {
         } else if b.len() == 7 {
             Ok(PeriodeDemandee::Mois(Mois::lire(texte)?))
         } else {
-            Err(refus(format!("période illisible : {} (attendu : un mois AAAA-MM, une année AAAA, ou toutes)", repr_texte(texte))))
+            Err(crate::refus!("période illisible : {} (attendu : un mois AAAA-MM, une année AAAA, ou toutes)", repr_texte(texte)))
         }
     }
 

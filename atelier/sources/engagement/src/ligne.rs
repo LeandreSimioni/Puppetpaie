@@ -20,7 +20,7 @@ use socle::forme::Nombre;
 
 use socle::date::Jour;
 use socle::mois::Mois;
-use socle::echec::{refus, Echec, R};
+use socle::echec::{Echec, R};
 use socle::grandeurs::{courte, sans_zero, Coefficient, Heures, HeuresParUnite, Jours, Montant, MontantUnitaire, StrictementPositif, Taux};
 
 /// UNE DATE D'UNE LIGNE : le jour nu (`"2026-10-02"`), ou detaille quand il dit sa quantite, ou il se joue ou ce que le
@@ -3402,7 +3402,7 @@ fn ranger_au(catalogues: &droit::catalogue::Catalogues, mois: Mois, lignes: Vec<
     let mut formees = Vec::new();
     for (i, l) in lignes.into_iter().enumerate() {
         let Some(code) = l.rubrique.clone() else {
-            return Err(dans_la_ligne(i)(refus("elle dit sa rubrique (« rubrique »).")));
+            return Err(dans_la_ligne(i)(socle::refus!("elle dit sa rubrique (« rubrique »).")));
         };
         let r = catalogues.rubrique_a_saisir(&code, &l.jour(mois)).map_err(dans_la_ligne(i))?;
         formees.push(l.clone().ranger(&r).map_err(dans_la_ligne(i))?);

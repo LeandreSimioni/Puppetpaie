@@ -102,7 +102,7 @@ impl EnvironnementNetEntreprises {
         match texte {
             "production" => Ok(EnvironnementNetEntreprises::Production),
             "editeur" => Ok(EnvironnementNetEntreprises::Editeur),
-            autre => Err(erreur(Classe::Illisible, format!("environnement inconnu : '{}'", autre))),
+            autre => Err(erreur(Classe::Illisible, socle::mots!("environnement inconnu : '{}'", autre))),
         }
     }
 }
@@ -1455,7 +1455,7 @@ fn lire_crm118(contenu: &[u8]) -> R<Option<Vec<Mesure118>>> {
     let mut out = Vec::new();
     for p in crm.parametres {
         let (Some(code), Some(valeur)) = (p.type_parametre, p.valeur) else { continue };
-        let v = socle::grandeurs::lu::en_texte::<Effectif>(&valeur).map_err(|_| erreur(Classe::Illisible, format!("Le retour ne se lit pas en RO_B008_R002 (la valeur de l'effectif {}) : {} n'est pas un nombre.", code, socle::fichiers::repr(&valeur))))?;
+        let v = socle::grandeurs::lu::en_texte::<Effectif>(&valeur).map_err(|_| erreur(Classe::Illisible, socle::mots!("Le retour ne se lit pas en RO_B008_R002 (la valeur de l'effectif {}) : {} n'est pas un nombre.", code, socle::fichiers::repr(&valeur))))?;
         out.push(Mesure118 { code, valeur: v, debut: p.effet, fin: p.fin, calcule_le: p.calcule_le });
     }
     Ok(Some(out))

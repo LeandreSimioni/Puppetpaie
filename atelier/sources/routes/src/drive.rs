@@ -376,7 +376,7 @@ fn prendre_la_main(racine: &std::path::Path, mdp: Option<&socle::secret::Secret>
     let avant = compagnie::sauvegarde::LaMain::de(marque.as_ref());
     if let Some(sans) = a_recuperer(&avant, &main.poste) {
         if crate::envois_en_fond::existants(racine)?.is_some_and(|e| e.en_vol()) {
-            return Err(socle::echec::erreur(Classe::Refuse, "Un envoi de cette compagnie est en cours : attendez que le bandeau le dise parti, puis recommencez. Rien n'a changé."));
+            return Err(socle::echec::erreur(Classe::Refuse, socle::mots!("Un envoi de cette compagnie est en cours : attendez que le bandeau le dise parti, puis recommencez. Rien n'a changé.")));
         }
         return recuperer_puis_prendre(racine, &mut client, &racine_drive, &id, &main, &identite, sans, lacher);
     }

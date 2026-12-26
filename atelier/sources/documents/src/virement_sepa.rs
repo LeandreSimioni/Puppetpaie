@@ -51,10 +51,10 @@ pub struct RemiseDeVirements {
 fn nom_du_virement(nom: &str, qui: &str, fiche: &str) -> R<String> {
     let n = crate::motif_de_virement::epure(nom);
     if n.is_empty() {
-        return Err(refus(format!("Le nom de {} ne s'écrit pas en lettres latines : le fichier pour la banque ne peut pas le nommer.", qui)));
+        return Err(socle::refus!("Le nom de {} ne s'écrit pas en lettres latines : le fichier pour la banque ne peut pas le nommer.", qui));
     }
     if n.chars().count() > LONGUEUR_D_UN_NOM {
-        return Err(refus(format!("Le nom de {} passe les {} caractères qu'un virement SEPA admet : le raccourcir dans {}.", qui, LONGUEUR_D_UN_NOM, fiche)));
+        return Err(socle::refus!("Le nom de {} passe les {} caractères qu'un virement SEPA admet : le raccourcir dans {}.", qui, LONGUEUR_D_UN_NOM, fiche));
     }
     Ok(n)
 }
@@ -65,7 +65,7 @@ fn nom_du_virement(nom: &str, qui: &str, fiche: &str) -> R<String> {
 /// de la DSN), il refuse un 0 ou un 1 en septieme place et un O en huitieme.
 fn iban_et_bic(compte: &droit::fiche::Banque, qui: &str, fiche: &str) -> R<(String, Option<String>)> {
     use droit::fiche::Lue;
-    let iban = compte.iban.remplie().ok_or_else(|| refus(format!("L'IBAN de {} manque ({}) : le fichier pour la banque n'est pas écrit.", qui, fiche)))?;
+    let iban = compte.iban.remplie().ok_or_else(|| socle::refus!("L'IBAN de {} manque ({}) : le fichier pour la banque n'est pas écrit.", qui, fiche))?;
     let bic = compte.bic.remplie().map(socle::iban::iban_compact);
     if let Some(b) = &bic {
         let c: Vec<char> = b.chars().collect();
@@ -80,7 +80,7 @@ fn iban_et_bic(compte: &droit::fiche::Banque, qui: &str, fiche: &str) -> R<(Stri
             (false, _, _) => Some("il a 8 ou 11 caractères, les six premiers en lettres"),
         };
         if let Some(f) = faute {
-            return Err(refus(format!("Le BIC de {} ({}) ne passe pas dans un virement SEPA : {}. Le corriger dans {}.", qui, b, f, fiche)));
+            return Err(socle::refus!("Le BIC de {} ({}) ne passe pas dans un virement SEPA : {}. Le corriger dans {}.", qui, b, f, fiche));
         }
     }
     Ok((socle::iban::iban_compact(iban), bic))
@@ -107,7 +107,7 @@ impl RemiseDeVirements {
     /// (`MsgId`, 35 caracteres au plus) dit le mois et l'instant : « SALAIRES-202603-20260402T100000 ».
     pub fn message(&self, cree_le: Moment) -> R<String> {
         if self.virements.is_empty() {
-            return Err(refus("Aucun virement à écrire : le fichier pour la banque n'est pas écrit."));
+            return Err(socle::refus!("Aucun virement à écrire : le fichier pour la banque n'est pas écrit."));
         }
         let compagnie = nom_du_virement(&self.compagnie, "la compagnie", "la fiche Employeur (nom d'usage)")?;
         let (iban_compagnie, bic_compagnie) = iban_et_bic(&self.compte, "la compagnie", "la fiche Employeur")?;

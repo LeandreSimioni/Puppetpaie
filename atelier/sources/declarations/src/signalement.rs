@@ -81,9 +81,8 @@ pub use crate::fctu::Echec;
 
 type R<T> = Result<T, Echec>;
 
-#[track_caller]
-fn impossible<T>(m: String) -> R<T> {
-    Err(Echec::impossible(m))
+fn impossible<T>(refus: socle::echec::Echec) -> R<T> {
+    Err(Echec::impossible(refus))
 }
 
 /// L'arret est-il subroge ? Son code de subrogation est le « oui » de la norme (S21.G00.60.004).
@@ -98,7 +97,7 @@ pub fn verifier(a: &Arret, nature: NatureSignalement, constitution: Option<&Jour
     let motif = match bloc.motifs_arret.code(v.motif) {
         Some(m) => m.clone(),
         None => {
-            return impossible(format!(
+            return impossible(socle::refus!(
                 "Motif d'arrêt {} inconnu de la norme (S21.G00.60.001). Les motifs sont dans arrets-base.json.",
                 repr(v.motif.code())
             ))
@@ -116,7 +115,7 @@ l'identifiant du dernier envoi validé."
         );
     }
     if motif.temps_partiel_therapeutique == Some(true) {
-        return impossible(format!(
+        return impossible(socle::refus!(
             "Le motif {} (temps partiel thérapeutique) est interdit dans un signalement (CCH-14) : il ne se \
 déclare qu'en DSN mensuelle ou en FCTU, et impose un bloc « Temps partiel Thérapeutique - S21.G00.66 » que le \
 moteur n'écrit pas.",
@@ -124,7 +123,7 @@ moteur n'écrit pas.",
         ));
     }
     if motif.reserve == Some(true) {
-        return impossible(format!(
+        return impossible(socle::refus!(
             "Le motif {} est une valeur de réserve de la norme : elle n'a pas encore de sens déclaré.",
             m_s
         ));
@@ -139,7 +138,7 @@ moteur n'écrit pas.",
     // Le dernier jour travaille est la veille du debut prescrit, ou ce jour meme quand il a ete travaille
     // (S21.G00.60.002) : un arret ne commence pas avant un jour travaille.
     if debut < travaille {
-        return impossible(format!(
+        return impossible(socle::refus!(
             "Début de l'arrêt ({}) avant le dernier jour travaillé ({}) : corriger l'une des deux dates. L'arrêt commence le \
 jour que l'avis prescrit, le dernier jour travaillé est la veille ou ce jour même (S21.G00.60.002).",
             debut.jj_mm_aaaa(),
@@ -147,7 +146,7 @@ jour que l'avis prescrit, le dernier jour travaillé est la veille ou ce jour m�
         ));
     }
     if debut > fin_prev {
-        return impossible(format!(
+        return impossible(socle::refus!(
             "Début de l'arrêt ({}) après sa fin prescrite ({}) : corriger l'une des deux dates de l'avis.",
             debut.jj_mm_aaaa(),
             fin_prev.jj_mm_aaaa()
@@ -155,14 +154,14 @@ jour que l'avis prescrit, le dernier jour travaillé est la veille ou ce jour m�
     }
     let dernier = engagement::imprevus::dernier_jour_declare(v)?;
     if dernier > fin_prev {
-        return impossible(format!(
+        return impossible(socle::refus!(
             "Dernier jour travaillé ({}) postérieur à la fin prévisionnelle de l'arrêt ({}) (CCH-12).",
             dernier.jj_mm_aaaa(),
             v.fin_previsionnelle.jj_mm_aaaa()
         ));
     }
     if dernier < debut_contrat {
-        return impossible(format!(
+        return impossible(socle::refus!(
             "Dernier jour travaillé ({}) antérieur au début du contrat ({}) (CCH-18). Ce n'est pas ce \
 contrat-là qui est suspendu.",
             dernier.jj_mm_aaaa(),
@@ -172,21 +171,21 @@ contrat-là qui est suspendu.",
 
     if motif.date_accident == Some(true) {
         let Some(accident) = accident else {
-            return impossible(format!(
+            return impossible(socle::refus!(
                 "Motif {} ({}) : la date de l'accident ou de la première constatation (S21.G00.60.012) est \
 obligatoire (CCH-11).",
                 m_s, libelle
             ));
         };
         if accident < debut_contrat {
-            return impossible(format!(
+            return impossible(socle::refus!(
                 "Date de l'accident ({}) antérieure au début du contrat ({}) (SIG-14).",
                 accident.jj_mm_aaaa(),
                 v.contrat_debut.jj_mm_aaaa()
             ));
         }
     } else if accident.is_some() {
-        return impossible(format!(
+        return impossible(socle::refus!(
             "Motif {} ({}) : la date de l'accident (S21.G00.60.012) est interdite (CCH-11). Elle n'est due que \
 pour un accident de trajet, un accident du travail ou une maladie professionnelle.",
             m_s, libelle
@@ -208,7 +207,7 @@ et à maintenir le salaire."
                 .iter()
                 .map(|c| format!("{} ({})", c.code, c.libelle))
                 .collect();
-            return impossible(format!(
+            return impossible(socle::refus!(
                 "Subrogation {} : la norme ne connaît que {}.",
                 repr(subrogation.code()),
                 liste.join(", ")
@@ -233,7 +232,7 @@ obligatoires (CCH-11)."
 
     if let Some(rep) = reprise {
         if rep < dernier || rep < debut_contrat {
-            return impossible(format!(
+            return impossible(socle::refus!(
                 "Date de reprise ({}) antérieure au dernier jour travaillé ({}) ou au début du contrat ({}) \
 (CCH-11).",
                 rep.jj_mm_aaaa(),
@@ -242,7 +241,7 @@ obligatoires (CCH-11)."
             ));
         }
         if rep > fin_prev {
-            return impossible(format!(
+            return impossible(socle::refus!(
                 "Date de reprise ({}) postérieure à la fin prévisionnelle de l'arrêt ({}) : ce n'est pas une \
 reprise anticipée, et la rubrique ne doit alors pas être valorisée (S21.G00.60.010). Si l'arrêt s'est \
 prolongé, c'est sa fin prévisionnelle qui change (S21.G00.60.003, sans nouveau signalement : fiche net-entreprises \
@@ -261,7 +260,7 @@ qu'en cas de reprise anticipée par rapport à la fin prévisionnelle."
             );
         };
         if reprise == fin_prev {
-            return impossible(format!(
+            return impossible(socle::refus!(
                 "Reprise le {}, soit la fin prévisionnelle de l'arrêt : le signalement de reprise ne s'émet \
 qu'en cas de reprise anticipée (cahier technique §5.4). Rien n'est à déclarer ; la DSN mensuelle portera la \
 reprise.",
@@ -270,7 +269,7 @@ reprise.",
         }
         if reprise_motif.is_none() {
             return impossible(
-                "Un signalement de reprise sans motif de reprise (S21.G00.60.011, usage O).".into(),
+                socle::refus!("Un signalement de reprise sans motif de reprise (S21.G00.60.011, usage O).")
             );
         }
     }
@@ -278,14 +277,14 @@ reprise.",
         let mr = match bloc.motifs_reprise.code(reprise_motif) {
             Some(m) => m,
             None => {
-                return impossible(format!(
+                return impossible(socle::refus!(
                     "Motif de reprise {} inconnu de la norme (S21.G00.60.011).",
                     repr(reprise_motif.code())
                 ))
             }
         };
         if mr.temps_partiel_therapeutique == Some(true) {
-            return impossible(format!(
+            return impossible(socle::refus!(
                 "Le motif de reprise {} (temps partiel thérapeutique) est interdit dans un signalement \
 (CCH-12).",
                 reprise_motif
@@ -293,7 +292,7 @@ reprise.",
         }
         if reprise.is_none() {
             return impossible(
-                "Un motif de reprise sans date de reprise : les deux vont ensemble.".into(),
+                socle::refus!("Un motif de reprise sans date de reprise : les deux vont ensemble.")
             );
         }
     }
@@ -361,7 +360,7 @@ pub fn generer(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaC
     let nature = o.nature_declaration;
     let td = o.type_declaration;
     if td != TypeDeLaDeclaration::Normale && td != TypeDeLaDeclaration::AnnuleEtRemplace {
-        return impossible(format!(
+        return impossible(socle::refus!(
             "Type de déclaration {}. Un signalement d'arrêt ou de reprise est « 01 - normale » ou « 03 - annule \
 et remplace intégral » ; le « 04 - annule » n'existe que pour un FCTU et un signalement d'amorçage (cahier \
 technique §1.4.3.4).",

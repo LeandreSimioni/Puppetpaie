@@ -213,10 +213,10 @@ pub fn signature(chemin: &Path) -> R<Option<(u128, u64)>> {
         return Ok(None);
     }
     let a_part = |detail: String| socle::echec::Lieu { chemin: Some(chemin.to_string_lossy().into_owned()), detail: Some(detail), ..Default::default() };
-    let illisible = |e: std::io::Error| socle::echec::refus_avec("Un fichier ne dit pas sa date.", a_part(e.to_string()));
+    let illisible = |e: std::io::Error| socle::echec::refus_avec(socle::mots!("Un fichier ne dit pas sa date."), a_part(e.to_string()));
     let m = std::fs::metadata(chemin).map_err(illisible)?;
     let d = m.modified().map_err(illisible)?.duration_since(std::time::UNIX_EPOCH).map_err(|e| {
-        socle::echec::refus_avec("Un fichier est daté d'avant 1970 : régler la date du fichier.", a_part(format!("{} s avant 1970", e.duration().as_secs())))
+        socle::echec::refus_avec(socle::mots!("Un fichier est daté d'avant 1970 : régler la date du fichier."), a_part(format!("{} s avant 1970", e.duration().as_secs())))
     })?;
     Ok(Some((d.as_nanos(), m.len())))
 }

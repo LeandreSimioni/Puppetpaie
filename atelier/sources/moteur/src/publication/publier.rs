@@ -16,7 +16,7 @@ use compagnie::maj::{
     CleDArchive, Systeme,
 };
 
-use socle::echec::{au_chemin, du_disque, refus, R};
+use socle::echec::{au_chemin, du_disque, R};
 use socle::fichiers::{CheminRelatif, Empreinte, NomDeFichier};
 
 /// La variable d'environnement ou le flux « Publier » pose la graine (base64) : lue par `publier_depuis_l_environnement`,
@@ -31,7 +31,7 @@ const PROGRAMMES_UNIX: [&str; 2] = ["puppetpaie", "moteur"];
 
 fn signer(octets: &[u8], privee: &[u8]) -> R<String> {
     use ed25519_dalek::Signer;
-    let k = <[u8; 32]>::try_from(privee).map_err(|_| refus("clé privee illisible (32 octets attendus)"))?;
+    let k = <[u8; 32]>::try_from(privee).map_err(|_| socle::refus!("clé privee illisible (32 octets attendus)"))?;
     Ok(socle::base64::ecrire(&ed25519_dalek::SigningKey::from_bytes(&k).sign(octets).to_bytes()))
 }
 
@@ -52,7 +52,7 @@ fn est_un_dossier(e: &std::fs::DirEntry) -> R<bool> {
 
 /// Le dossier qui porte `logiciel/` (`code`) : les fictives livrees y sont, a cote de lui.
 fn base(code: &Path) -> R<&Path> {
-    code.parent().ok_or_else(|| au_chemin("Le logiciel n'a pas de dossier parent : les fictives livrées ne s'y trouvent pas.", code))
+    code.parent().ok_or_else(|| au_chemin(socle::mots!("Le logiciel n'a pas de dossier parent : les fictives livrées ne s'y trouvent pas."), code))
 }
 
 /// Les fichiers de `logiciel/` pour l'archive, dans l'ordre des noms (meme contenu, meme condensat).
@@ -91,7 +91,7 @@ fn hors_d_une_fictive_livree() -> [CheminRelatif; 4] {
 fn fictives_livrees(code: &Path) -> R<Vec<PathBuf>> {
     let dossier = base(code)?.join(compagnie::installation::DOSSIER_FICTIVES);
     if !dossier.is_dir() {
-        return Err(au_chemin("Aucune compagnie fictive : leur dossier n'existe pas, et la démo d'une archive sans elles s'ouvrirait sur un accueil vide.", &dossier));
+        return Err(au_chemin(socle::mots!("Aucune compagnie fictive : leur dossier n'existe pas, et la démo d'une archive sans elles s'ouvrirait sur un accueil vide."), &dossier));
     }
     let mut out = Vec::new();
     let mut n = 0;
@@ -119,7 +119,7 @@ fn fictives_livrees(code: &Path) -> R<Vec<PathBuf>> {
         }
     }
     if n == 0 {
-        return Err(au_chemin("Aucune compagnie fictive dans leur dossier : la démo d'une archive sans elles s'ouvrirait sur un accueil vide.", &dossier));
+        return Err(au_chemin(socle::mots!("Aucune compagnie fictive dans leur dossier : la démo d'une archive sans elles s'ouvrirait sur un accueil vide."), &dossier));
     }
     Ok(out)
 }
@@ -187,7 +187,7 @@ fn entrees_des_fictives(code: &Path) -> R<(Vec<Entree>, Vec<(String, Vec<u8>)>, 
 fn zipper(entrees: &[Entree], en_plus: &[(String, Vec<u8>)]) -> R<Vec<u8>> {
     let mut z = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
     let date = zip::DateTime::from_date_and_time(2020, 1, 1, 0, 0, 0)
-        .map_err(|e| socle::echec::refus_avec("La date fixe des entrées de l'archive ne s'écrit pas.", socle::echec::Lieu { detail: Some(format!("{:?}", e)), ..socle::echec::Lieu::default() }))?;
+        .map_err(|e| socle::echec::refus_avec(socle::mots!("La date fixe des entrées de l'archive ne s'écrit pas."), socle::echec::Lieu { detail: Some(format!("{:?}", e)), ..socle::echec::Lieu::default() }))?;
     let options = |executable: bool| {
         zip::write::SimpleFileOptions::default()
             .compression_method(zip::CompressionMethod::Deflated)
@@ -267,12 +267,12 @@ pub fn archiver_la_demo(code: &Path, sortie: &Path) -> R<Vec<NomDeFichier>> {
             }
         }
         if tar.is_empty() {
-            return Err(au_chemin("Une compagnie fictive du catalogue n'est pas livrée : son archive serait vide.", &dossier.join(&f.dossier)));
+            return Err(au_chemin(socle::mots!("Une compagnie fictive du catalogue n'est pas livrée : son archive serait vide."), &dossier.join(&f.dossier)));
         }
         tar.extend_from_slice(&[0u8; 1024]);
         // Compresser en memoire n'echoue que sur un defaut du logiciel (ou du systeme) : une erreur technique.
         let gzip_rate = |e: std::io::Error| {
-            let mut x = socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, "L'archive d'une compagnie fictive de la démo ne se compresse pas.");
+            let mut x = socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, socle::mots!("L'archive d'une compagnie fictive de la démo ne se compresse pas."));
             x.a_part = Some(socle::echec::APart::Lieu(socle::echec::Lieu { detail: Some(e.to_string()), ..Default::default() }));
             x
         };
@@ -399,7 +399,7 @@ fn publier_signe(c: &Path, d: &Path, privee: &[u8], cle_publique: &str, notes: &
     if presents.is_empty() {
         let attendues = Systeme::TOUS.map(|s| programme_de(Path::new(""), s, "puppetpaie").to_string_lossy().replace('\\', "/")).join(", ");
         return Err(socle::echec::refus_avec(
-            "Le logiciel n'a la fenêtre d'aucun système : aucune installation ne pourrait lancer cette version.",
+            socle::mots!("Le logiciel n'a la fenêtre d'aucun système : aucune installation ne pourrait lancer cette version."),
             socle::echec::Lieu { chemin: Some(c.to_string_lossy().into_owned()), detail: Some(format!("attendue : {}", attendues)), ..socle::echec::Lieu::default() },
         ));
     }
@@ -485,7 +485,7 @@ pub fn generer_cle_github(dossier: &Path) -> R<CleDeGithub> {
     let fichier_publique = dossier.join("cle-github-publique.txt");
     if fichier.exists() {
         return Err(au_chemin(
-            "La graine d'une clé précédente est encore là : la coller dans le secret GitHub si elle n'y est pas, puis l'effacer, avant d'en faire une autre.",
+            socle::mots!("La graine d'une clé précédente est encore là : la coller dans le secret GitHub si elle n'y est pas, puis l'effacer, avant d'en faire une autre."),
             &fichier,
         ));
     }
@@ -512,7 +512,7 @@ pub fn generer_cle_github(dossier: &Path) -> R<CleDeGithub> {
 fn publier_par_graine(logiciel: &Path, sortie: &Path, graine_b64: &socle::secret::Secret, cle_publique: &str, notes: &str, calcul: &str, exigee: &str) -> R<Publication> {
     if cle_publique.is_empty() {
         return Err(socle::echec::refus_avec(
-            "La clé publique de GitHub n'est pas reportée dans le logiciel : rien n'est publié.",
+            socle::mots!("La clé publique de GitHub n'est pas reportée dans le logiciel : rien n'est publié."),
             socle::echec::Lieu { cle: Some("CLE_PUBLIQUE_GITHUB".to_string()), ..socle::echec::Lieu::default() },
         ));
     }
@@ -528,7 +528,7 @@ fn publier_par_graine(logiciel: &Path, sortie: &Path, graine_b64: &socle::secret
 #[track_caller]
 fn autre_graine() -> socle::echec::Echec {
     socle::echec::refus_avec(
-        "La graine de signature n'est pas celle de la clé publique du logiciel : rien n'est publié.",
+        socle::mots!("La graine de signature n'est pas celle de la clé publique du logiciel : rien n'est publié."),
         socle::echec::Lieu { cle: Some(VARIABLE_GRAINE.to_string()), ..socle::echec::Lieu::default() },
     )
 }

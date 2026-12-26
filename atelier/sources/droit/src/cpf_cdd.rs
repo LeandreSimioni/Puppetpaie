@@ -57,14 +57,17 @@ impl OuSeDitLeMotif {
 /// Le contrat de nature `nature` ouvre-t-il la contribution CPF-CDD (`ouvre_cpf_cdd`), le motif qui manque a part
 /// (`Jugement::MotifADire`, dont le refus dit ou le motif se dit : `ou`) ?
 pub fn juger(nature: NatureDeContrat, motif_recours: Option<MotifDeRecours>, qui: &str, ou: OuSeDitLeMotif) -> R<Jugement> {
+    let textes = crate::avis::textes()?;
     let cle = nature;
     let nat = nature.proprietes()?;
-    if let Some(refus) = nat.motif_recours_fixe().is_none().then(|| motif_recours.and_then(|m| nat.motif_recours_refuse(m, qui))).flatten() {
-        return Err(socle::echec::refus(refus));
+    if let Some(m) = motif_recours.filter(|_| nat.motif_recours_fixe().is_none()) {
+        if let Some(refus) = nat.motif_recours_refuse(m, qui)? {
+            return Err(refus);
+        }
     }
     let (nature, dispositif, motif) = codes_de(&nat, motif_recours)?;
     let Some(nature) = nature else {
-        return Err(socle::refus!(socle::du_logiciel!("La nature de {} ne dit pas son code (S21.G00.40.007)."), qui));
+        return Err(socle::refus!(socle::du_logiciel!("La nature de {} ne dit pas son code."), qui));
     };
     // « titulaires d'un contrat à durée déterminée » : la nature 02 (CDD de droit prive) seule.
     if nature != NatureDuContratDsn::CddDroitPrive {
@@ -84,12 +87,12 @@ pub fn juger(nature: NatureDeContrat, motif_recours: Option<MotifDeRecours>, qui
         Some(_) if cle == NatureDeContrat::Professionnalisation => return Ok(Jugement::NOuvrePas),
         None => {
             return Ok(Jugement::MotifADire(socle::refus!(
-                "Dites pourquoi ce CDD est conclu (« Motif du CDD », {}) : {} n'en dit pas le motif.\n\
-Le motif dit si le contrat ouvre la contribution CPF-CDD (code du travail, L. 6331-6 : pas un CDD saisonnier) ; la DSN \
-le déclare (S21.G00.40.021).",
+                "Dites pourquoi ce CDD est conclu (« Motif du CDD », {}) : {} n'en dit pas le motif, \
+que la DSN déclare et dont dépend la contribution au compte personnel de formation.",
                 ou.dit(),
                 qui
-            )))
+            )
+            .selon(crate::avis::Selon::from(&textes.motif_d_un_cdd).avec(&textes.contribution_d_un_cdd))))
         }
         _ => {}
     }
@@ -97,12 +100,11 @@ le déclare (S21.G00.40.021).",
     // L. 6321-9 -- tous portent un dispositif de politique publique (40.008).
     if let Some(dispositif) = dispositif.filter(|d| *d != DispositifDePolitiquePublique::NonConcerne) {
         return Err(socle::refus!(
-            "Un CDD sous le dispositif de politique publique {1} (S21.G00.40.008), {0}. D. 6331-72 du code du travail en \
-exclut certains de la contribution CPF-CDD (contrats d'accompagnement dans l'emploi, d'apprentissage, de \
-professionnalisation, ceux de L. 6321-9) : le moteur ne sait pas lequel c'est, et ne déclare pas le bloc \
-S21.G00.44 sur une supposition.",
+            "Un CDD sous le dispositif de politique publique {1}, {0} : le logiciel ne sait pas s'il doit la contribution au \
+compte personnel de formation, et ne le calcule pas.",
             qui, dispositif
-        ));
+        )
+        .selon(&textes.contribution_d_un_cdd));
     }
     Ok(Jugement::Ouvre)
 }

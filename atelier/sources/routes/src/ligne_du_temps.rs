@@ -668,7 +668,7 @@ pub(crate) fn ouvert(ctx: &Contexte, ligne: usize, retour: Option<usize>) -> R<(
     let journal = envois::journal::lu(&ctx.racine)?;
     let origine = Origine { ligne, retour };
     let Some(f) = faits(ctx, &journal.lignes).into_iter().find(|f| f.de.contains(&origine)) else {
-        return Err(socle::echec::refus("Ce fait n'est plus au journal des envois. Rouvrez l'Historique."));
+        return Err(socle::refus!("Ce fait n'est plus au journal des envois. Rouvrez l'Historique."));
     };
     let mut out = Vec::new();
     let mut papiers: Vec<Papier> = Vec::new();

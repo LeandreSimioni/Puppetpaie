@@ -78,7 +78,7 @@ pub(crate) fn refus(message: impl Into<String>) -> Echec {
 /// `n` octets du systeme, base64 URL sans `=`.
 fn aleatoire_url(n: usize) -> Result<String, Echec> {
     let mut o = vec![0u8; n];
-    getrandom::fill(&mut o).map_err(|e| refus(format!("Le système ne donne pas d'aléas : {}.", e)))?;
+    getrandom::fill(&mut o).map_err(|e| refus(socle::mots!("Le système ne donne pas d'aléas : {}.", e)))?;
     Ok(base64_url(&o))
 }
 
@@ -291,7 +291,7 @@ pub fn attendre_le_code(demande: &DemandeDAutorisation, dire_url: &dyn Fn(&Url))
                 disque::garde_reseau::vers_cette_machine(adresse.port(), None).map_err(panne_locale)?;
             }
             rejoindre(fil)?;
-            return Err(refus(format!(
+            return Err(refus(socle::mots!(
                 "Aucune réponse de {} en {} minutes : aucune autorisation enregistrée. Recommencer, et accepter dans la fenêtre du navigateur.",
                 qui,
                 socle::temps::ecrit::minutes_entieres_dites(demande.delai.max(Duration::from_secs(60)))
@@ -302,7 +302,7 @@ pub fn attendre_le_code(demande: &DemandeDAutorisation, dire_url: &dyn Fn(&Url))
         return Err(refus_detaille(&format!("{} n'a pas donné l'autorisation : aucune autorisation enregistrée. Recommencer, et accepter dans la fenêtre du navigateur.", qui), format!("error={}", e)));
     }
     let Some(code) = recu.code else {
-        return Err(refus(format!("{} n'a renvoyé aucun code d'autorisation : aucune autorisation enregistrée. Recommencer.", qui)));
+        return Err(refus(socle::mots!("{} n'a renvoyé aucun code d'autorisation : aucune autorisation enregistrée. Recommencer.", qui)));
     };
 
     Ok(CodeRecu { code, verificateur, redirection })

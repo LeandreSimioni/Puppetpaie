@@ -1023,7 +1023,7 @@ impl Importe {
     pub fn nature_rangee(&self) -> R<NatureDeContrat> {
         self.nature().ok_or_else(|| {
             socle::echec::cle(
-                format!(
+                socle::mots!(
                     "{} (rang {}) : la nature de ce contrat repris reste à dire (Configuration, « Reprendre l'historique ») ; \
                      ce qu'il a versé ne se range pas sans elle.",
                     self.objet.place.fichier, self.objet.place.rang
@@ -1832,7 +1832,7 @@ fn mois_d_entree(carte: &Carte, pieces: &Pieces, dernier: Option<Mois>) -> R<Moi
     Ok(match (dernier, carte.debut) {
         (Some(d), _) if continue_ici(carte, pieces, d)? => d.suivant(),
         (_, Some(premier)) => premier.mois_civil(),
-        _ => pieces.paies.keys().next().copied().ok_or_else(|| socle::echec::refus("un engagement importé sans début ni paie"))?,
+        _ => pieces.paies.keys().next().copied().ok_or_else(|| socle::refus!("un engagement importé sans début ni paie"))?,
     })
 }
 

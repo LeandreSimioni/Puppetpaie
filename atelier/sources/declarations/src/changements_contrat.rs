@@ -399,7 +399,7 @@ fn blocs_41(ctx: &Contexte, p: &Paie, mois: Mois, norme: &crate::norme::Norme, n
             None => fin_m,
         };
         if date > fin_m {
-            return Err(socle::echec::cle(format!(
+            return Err(socle::echec::cle(socle::mots!(
                 "{} : l'avenant prend effet le {}, après la fin du mois déclaré ; la norme l'interdit (CCH-15 de S21.G00.41.001, \
 p. 217).",
                 qui(p),
@@ -636,7 +636,7 @@ pub fn ancienne_date_de_debut(lignes: &mut Vec<(RubriqueDeLaNorme, String)>, deb
             return Ok(());
         }
         return Err(socle::echec::refus_avec(
-            format!(
+            socle::mots!(
                 "Correction de {} (contrat {}) : la date de début passe du {} au {}, et la DSN déposée ne dit pas la date \
 déclarée (S21.G00.40.001 du contrat). Le bloc Changements contrat (S21.G00.41.021, fiche net-entreprises 1952) porte la \
 date déclarée : elle se lit, elle ne se devine pas. Rien n'est écrit.",
@@ -652,7 +652,7 @@ date déclarée : elle se lit, elle ne se devine pas. Rien n'est écrit.",
         return Ok(());
     }
     let Some(decidee) = r.decidee_le else {
-        return Err(socle::echec::cle(format!(
+        return Err(socle::echec::cle(socle::mots!(
             "Correction de {} (contrat {}) : la date de début passe du {} au {} ; le bloc Changements contrat se date du \
 jour de la correction (S21.G00.41.001, fiche net-entreprises 1952), et la correction ne le dit pas. Rien \
 n'est écrit.",

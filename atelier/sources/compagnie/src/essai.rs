@@ -150,7 +150,7 @@ fn chiffres(t: &str, n: usize) -> bool {
 #[track_caller]
 fn mal_formee(cle: &str, ce_qu_il_faut: &str) -> Echec {
     refus_avec(
-        format!("L'identité de la compagnie d'essai ({}) porte une valeur mal formée. Rien n'est écrit.", VARIABLE),
+        socle::mots!("L'identité de la compagnie d'essai ({}) porte une valeur mal formée. Rien n'est écrit.", VARIABLE),
         socle::echec::Lieu { cle: Some(cle.to_string()), detail: Some(ce_qu_il_faut.to_string()), ..Default::default() },
     )
 }
@@ -220,7 +220,7 @@ impl Variable {
         let vides: Vec<&str> = self.textes().into_iter().filter(|(cle, t)| t.is_empty() && !matches!(*cle, "api_dpae.siret" | "api_dpae.service")).map(|(cle, _)| cle).collect();
         if !vides.is_empty() {
             return Err(refus_avec(
-                format!("L'identité de la compagnie d'essai ({}) a des valeurs vides. Rien n'est écrit.", VARIABLE),
+                socle::mots!("L'identité de la compagnie d'essai ({}) a des valeurs vides. Rien n'est écrit.", VARIABLE),
                 socle::echec::Lieu { cle: Some(vides.join(", ")), ..Default::default() },
             ));
         }
@@ -365,11 +365,11 @@ fn source(fictive: &str) -> R<PathBuf> {
         crate::installation::IdDeCompagnie::Fictive(socle::fichiers::NomDeFichier::lire(fictive)?).racine(&crate::installation::base())
     };
     if !droit::contexte::ENTREPRISE.dans(&d).is_file() {
-        return Err(refus_avec("Ce dossier n'est pas une compagnie : il n'a pas de fiche Employeur. Rien n'est écrit.", a_part(&d)));
+        return Err(refus_avec(socle::mots!("Ce dossier n'est pas une compagnie : il n'a pas de fiche Employeur. Rien n'est écrit."), a_part(&d)));
     }
     // Seulement une FICTIVE : jamais `prive/` ni une autre compagnie reelle, dont les salaries partiraient sous un autre SIREN.
     if !crate::installation::est_fictive_livree(&d)? {
-        return Err(refus_avec("Ce dossier n'est pas une compagnie fictive : une compagnie d'essai ne se monte que depuis une fictive. Rien n'est écrit.", a_part(&d)));
+        return Err(refus_avec(socle::mots!("Ce dossier n'est pas une compagnie fictive : une compagnie d'essai ne se monte que depuis une fictive. Rien n'est écrit."), a_part(&d)));
     }
     Ok(d)
 }
@@ -439,14 +439,14 @@ fn retirer_les_depots_de_dsn(dossier: &Path) -> R<()> {
 pub fn monter(dossier: &Path, fictive: &str, texte: Option<&str>) -> R<Montage> {
     let texte = texte.filter(|t| !t.trim().is_empty()).ok_or_else(|| {
         refus_avec(
-            format!("{} absente : elle porte l'identité de la compagnie (un objet JSON sur une ligne). La poser dans les réglages de l'environnement, puis ouvrir une nouvelle séance. Rien n'est écrit.", VARIABLE),
+            socle::mots!("{} absente : elle porte l'identité de la compagnie (un objet JSON sur une ligne). La poser dans les réglages de l'environnement, puis ouvrir une nouvelle séance. Rien n'est écrit.", VARIABLE),
             socle::echec::Lieu { detail: Some("ses clés : moteur essai monter --aide".to_string()), ..Default::default() },
         )
     })?;
     let id = Identite::lire(texte)?;
     if let Some(d) = depot_englobant(dossier)? {
         return Err(refus_avec(
-            "Ce dossier est dans un dépôt Git ou une installation de PuppetPaie : la compagnie d'essai porte l'identité d'une vraie compagnie, elle se monte hors de tout dépôt (par exemple dans le dossier temporaire, le défaut). Rien n'est écrit.",
+            socle::mots!("Ce dossier est dans un dépôt Git ou une installation de PuppetPaie : la compagnie d'essai porte l'identité d'une vraie compagnie, elle se monte hors de tout dépôt (par exemple dans le dossier temporaire, le défaut). Rien n'est écrit."),
             socle::echec::Lieu { chemin: Some(dossier.to_string_lossy().into_owned()), detail: Some(format!("dans {}", d.to_string_lossy())), ..Default::default() },
         ));
     }
@@ -455,20 +455,20 @@ pub fn monter(dossier: &Path, fictive: &str, texte: Option<&str>) -> R<Montage> 
     if existe && !deja {
         let plein = std::fs::read_dir(dossier).map_err(|e| socle::echec::du_disque(dossier, &e))?.next().is_some();
         if plein {
-            return Err(refus_avec("Ce dossier existe et n'est pas une compagnie d'essai : choisir un dossier vide ou neuf. Rien n'est écrit.", a_part(dossier)));
+            return Err(refus_avec(socle::mots!("Ce dossier existe et n'est pas une compagnie d'essai : choisir un dossier vide ou neuf. Rien n'est écrit."), a_part(dossier)));
         }
     }
     let (src, nom) = if deja {
         // La copie dit de quelle fictive elle vient ; `--depuis` ne la change pas (il faudrait une copie neuve).
         let copiee = crate::installation::marqueur(dossier)?
             .and_then(|m| m.fictive)
-            .ok_or_else(|| refus_avec("Le marqueur de la compagnie d'essai ne dit pas de quelle fictive elle vient.", a_part(dossier)))?;
+            .ok_or_else(|| refus_avec(socle::mots!("Le marqueur de la compagnie d'essai ne dit pas de quelle fictive elle vient."), a_part(dossier)))?;
         (None, copiee)
     } else {
         let s = source(fictive)?;
         let nom = match s.file_name() {
             Some(_) => socle::fichiers::NomDeFichier::du(&s)?,
-            None => return Err(refus_avec("La fictive à copier n'a pas de nom.", a_part(&s))),
+            None => return Err(refus_avec(socle::mots!("La fictive à copier n'a pas de nom."), a_part(&s))),
         };
         (Some(s), nom)
     };

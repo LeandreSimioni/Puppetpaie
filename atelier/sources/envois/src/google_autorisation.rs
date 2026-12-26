@@ -98,12 +98,10 @@ pub fn autoriser(
     let non_vide = |t: Option<String>| t.filter(|x| !x.is_empty());
     let non_vide_secret = |t: Option<socle::secret::Secret>| t.filter(|x| !x.devoiler().is_empty());
     let Some(rafraichissement) = non_vide_secret(reponse.refresh_token) else {
-        return Err(refus(
-            "Google n'a pas renvoyé de jeton de rafraîchissement : aucune autorisation enregistrée. Retirer l'accès de l'application dans le compte Google (Sécurité › Vos connexions à des applications tierces), puis recommencer.",
-        ));
+        return Err(socle::refus!("Google n'a pas renvoyé de jeton de rafraîchissement : aucune autorisation enregistrée. Retirer l'accès de l'application dans le compte Google (Sécurité › Vos connexions à des applications tierces), puis recommencer."));
     };
     let Some(acces) = non_vide_secret(reponse.access_token) else {
-        return Err(refus("Google n'a pas renvoyé de jeton d'accès : aucune autorisation enregistrée. Recommencer."));
+        return Err(socle::refus!("Google n'a pas renvoyé de jeton d'accès : aucune autorisation enregistrée. Recommencer."));
     };
     // Sans `scope`, Google n'a accorde aucune permission.
     let mut accordees: Vec<String> = reponse.scope.iter().flat_map(|s| s.split_whitespace()).map(str::to_string).collect();
@@ -125,7 +123,7 @@ pub fn autoriser(
     let entetes = [("Authorization", autorisation.as_str())];
     let infos: ReponseCompte = appeler(&Requete { entetes: &entetes, ..Requete::get(&adresses.compte, DELAI) })?;
     let Some(compte) = non_vide(infos.email) else {
-        return Err(refus("Google n'a pas donné l'adresse du compte : aucune autorisation enregistrée. Recommencer."));
+        return Err(socle::refus!("Google n'a pas donné l'adresse du compte : aucune autorisation enregistrée. Recommencer."));
     };
 
     Ok(JetonGoogle { rafraichissement, compte, permissions: accordees })

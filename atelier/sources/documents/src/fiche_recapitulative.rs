@@ -90,7 +90,7 @@ impl<'a> Recapitulatifs<'a> {
     /// cout employeur rend le cumul `incomplet`. Sans annee, ou sans mois cette annee-la : rien.
     pub fn couts_de_l_annee(&mut self) -> R<CoutsDeLAnnee> {
         let Some(annee) = self.demande.annee else {
-            return Err(erreur(Classe::Illisible, "Le coût de l'année se demande pour une année : la dire."));
+            return Err(erreur(Classe::Illisible, socle::mots!("Le coût de l'année se demande pour une année : la dire.")));
         };
         let courant = self.ctx.aujourdhui.mois_civil();
         let mut out = CoutsDeLAnnee { annee, jusqu_a: courant, spectacles: Vec::new(), salaries: Vec::new(), non_comptees: Vec::new() };

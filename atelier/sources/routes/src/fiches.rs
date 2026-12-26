@@ -335,17 +335,17 @@ fn effectif(ctx: &Contexte, charge: ChargeEffectif) -> R<EffectifDit> {
     let mut pose = None;
     if let Some(x) = charge.valeur {
         if an >= an_paie {
-            return Err(erreur(Classe::Refuse, format!("L'effectif de {} se calcule sur l'année entière : il se dit une fois l'année finie. Rien n'est écrit.", an)));
+            return Err(erreur(Classe::Refuse, socle::mots!("L'effectif de {} se calcule sur l'année entière : il se dit une fois l'année finie. Rien n'est écrit.", an)));
         }
         if x < Effectif::ZERO {
-            return Err(erreur(Classe::Illisible, format!("Effectif illisible : {}.", socle::grandeurs::ecrit::sans_zero::dit(x))));
+            return Err(erreur(Classe::Illisible, socle::mots!("Effectif illisible : {}.", socle::grandeurs::ecrit::sans_zero::dit(x))));
         }
         // Un effectif, pas un montant : tronque au centieme, CSS R. 130-1, I
         // (`atelier/reference/sources/code-de-la-securite-sociale/xml/R130-1.xml` : « il n'est pas tenu compte de la
         // fraction d'effectif au-delà de la deuxième décimale »).
         let x = x.tronque_au_centieme();
         if !envois::releve_retours::poser_effectif(&ctx.racine, ctx.effectifs_ecrits()?, an, x, ctx.aujourdhui)? {
-            return Err(erreur(Classe::Refuse, format!("L'Urssaf a renvoyé l'effectif de {} : c'est le sien qui vaut. Rien n'est écrit.", an)));
+            return Err(erreur(Classe::Refuse, socle::mots!("L'Urssaf a renvoyé l'effectif de {} : c'est le sien qui vaut. Rien n'est écrit.", an)));
         }
         pose = Some(socle::phrase!("Effectif de {} : {}.", an, en_clair(x)));
     }
@@ -699,7 +699,7 @@ fn activer_fiche_route(ctx: &Contexte, c: ChargeActiver) -> R<FicheActivee> {
             if *actif { socle::phrase!("{} : fiche désarchivée.", qui) } else { socle::phrase!("{} : fiche archivée.", qui) }
         }
         ChargeActiver::Spectacle { cle, actif } => {
-            let fiche = ctx.spectacles.get(cle).ok_or_else(|| refus(format!("Spectacle inconnu : {}.", socle::fichiers::repr(cle.as_str()))))?;
+            let fiche = ctx.spectacles.get(cle).ok_or_else(|| refus(socle::mots!("Spectacle inconnu : {}.", socle::fichiers::repr(cle.as_str()))))?;
             let qui = match fiche.titre.portee().filter(|t| !t.trim().is_empty()) {
                 Some(t) => t.to_string(),
                 None => cle.to_string(),
@@ -895,7 +895,7 @@ fn oublier_demande(ctx: &Contexte, c: ChargeOublier) -> R<DemandeOubliee> {
     if codes.is_empty() {
         let close = lignes.iter().filter_map(journal::Ligne::fiche).filter(|e| e.accepte && *e.detail.adresse == *adresse).filter_map(|e| e.retours.last()).max_by_key(|r| r.quand);
         let phrase = match close {
-            None => return Err(refus(format!("Aucune demande de fiche n'a été envoyée à {}.", adresse))),
+            None => return Err(refus(socle::mots!("Aucune demande de fiche n'a été envoyée à {}.", adresse))),
             Some(r) if r.abandon => socle::phrase!("Plus rien n'attend de {} : la demande a déjà été abandonnée.", adresse),
             Some(r) => socle::phrase!(
                 concat!("Plus rien n'attend de {} : sa réponse est arrivée le {} ; sa fiche est dans ", droit::page!(Salaries), "."),
@@ -1245,7 +1245,7 @@ fn fiche_demander(ctx: &Contexte, c: ChargeFicheDemander, motdepasse: Option<&so
 pub(crate) fn demander_fiche(ctx: &Contexte, adresse: &droit::fiche::Courriel, prenom: Option<&str>, preuve: &Preuve, qui: &str, client: Option<&mut dyn Courriel>) -> R<FicheDemandee> {
     let adresse = adresse_de_la_demande(adresse)?;
     if !adresse_valide(&adresse) {
-        return Err(refus(format!("« {} » n'est pas une adresse de courriel.", adresse)));
+        return Err(refus(socle::mots!("« {} » n'est pas une adresse de courriel.", adresse)));
     }
     let mut ouverte: Option<Box<dyn Courriel>> = None;
     let client: &mut dyn Courriel = match client {

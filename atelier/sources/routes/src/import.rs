@@ -317,7 +317,7 @@ pub fn piece_de_l_import(racine: &Path, chemin: &str) -> R<(Vec<u8>, &'static st
     };
     let octets = disque::fichiers::octets(&disque).map_err(|e| socle::echec::du_disque(&disque, &e).reclasser(Classe::Disque))?;
     if mime == "application/pdf" && !octets.starts_with(b"%PDF") {
-        return Err(socle::echec::refus(format!("La pièce {} n'est ni un PDF ni une image : elle ne se lit pas ici.", chemin)));
+        return Err(socle::refus!("La pièce {} n'est ni un PDF ni une image : elle ne se lit pas ici.", chemin));
     }
     Ok((octets, mime))
 }
@@ -329,10 +329,10 @@ fn piece_dans_la_boite(boite: &Path, texte: &str) -> R<PathBuf> {
     let chemin = socle::fichiers::CheminRelatif::lire(texte).map_err(|e| e.reclasser(Classe::Refuse))?;
     let disque = chemin.dans(boite);
     if !disque.starts_with(boite) {
-        return Err(socle::echec::refus(format!("{} n'est pas une pièce du dossier d'import. Rien n'est lu.", texte)));
+        return Err(socle::refus!("{} n'est pas une pièce du dossier d'import. Rien n'est lu.", texte));
     }
     if !disque::fichiers::existe_lu(&disque)? {
-        return Err(socle::echec::refus(format!("La pièce {} n'est plus dans le dossier d'import : relancez l'import.", texte)));
+        return Err(socle::refus!("La pièce {} n'est plus dans le dossier d'import : relancez l'import.", texte));
     }
     Ok(disque)
 }

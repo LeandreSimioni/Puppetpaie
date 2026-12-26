@@ -1453,7 +1453,7 @@ fn decimal_ecrit(t: &str) -> crate::echec::R<crate::num::Decimal> {
         Ok(d) => d.normalize(),
         Err(e) => {
             return Err(crate::echec::refus_avec(
-                format!("nombre hors de portée : {}", t),
+                crate::mots!("nombre hors de portée : {}", t),
                 crate::echec::Lieu { detail: Some(e.to_string()), ..Default::default() },
             ))
         }

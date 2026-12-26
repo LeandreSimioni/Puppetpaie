@@ -80,7 +80,7 @@ pub fn faux_tiers(_tiers: TiersImite, essais: &str) -> socle::echec::R<Option<Ur
         }),
         // Hors essai : le vrai tiers.
         Ok(_) | Err(std::env::VarError::NotPresent) => Ok(None),
-        Err(std::env::VarError::NotUnicode(_)) => Err(socle::echec::refus(format!("La variable d'environnement {} n'est pas du texte : elle ne se lit pas.", essais))),
+        Err(std::env::VarError::NotUnicode(_)) => Err(socle::refus!("La variable d'environnement {} n'est pas du texte : elle ne se lit pas.", essais)),
     }
 }
 

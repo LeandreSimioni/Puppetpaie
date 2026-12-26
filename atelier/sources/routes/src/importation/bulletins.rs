@@ -641,17 +641,17 @@ const MOTS_ILLISIBLES: &str = "pièce scannée dont les mots lus ne se relisent 
 fn page_sur_image(dit: CeQueDitLaPage) -> Result<BulletinLu, (Sort, String)> {
     let refus = |sort: Sort, raison: &str| Err((sort, format!("lue sur l'image : {}", raison)));
     let (mut b, v) = match dit {
-        CeQueDitLaPage::Aem(..) => return refus(Sort::NonReconnu, "une AEM scannée ne se reprend pas ; déposez son fichier ou son PDF"),
-        CeQueDitLaPage::SansPlace => return refus(Sort::NonReconnu, "son texte ne se place pas sur son image"),
+        CeQueDitLaPage::Aem(..) => return refus(Sort::NonReconnu, socle::mots!("une AEM scannée ne se reprend pas ; déposez son fichier ou son PDF")),
+        CeQueDitLaPage::SansPlace => return refus(Sort::NonReconnu, socle::mots!("son texte ne se place pas sur son image")),
         CeQueDitLaPage::Refusee(r) => return refus(r.code(), &r.raison()),
         CeQueDitLaPage::Bulletin(_, Err(raison)) => return refus(Sort::Incomplet, &raison),
         CeQueDitLaPage::Bulletin(b, Ok((_, v))) => (*b, v),
     };
     if v.periode.sure().is_none() {
-        return refus(Sort::Incomplet, "la période ne se recoupe pas");
+        return refus(Sort::Incomplet, socle::mots!("la période ne se recoupe pas"));
     }
     if v.brut.sure().is_none() {
-        return refus(Sort::Incomplet, "le brut ne se recoupe pas");
+        return refus(Sort::Incomplet, socle::mots!("le brut ne se recoupe pas"));
     }
     if let Some(a) = b.avertissements.iter().find(|a| matches!(a, bulletin_lu::Avertissement::Incoherence(_))) {
         return refus(Sort::Incoherent, &a.texte());
@@ -662,7 +662,7 @@ fn page_sur_image(dit: CeQueDitLaPage) -> Result<BulletinLu, (Sort, String)> {
         return refus(Sort::Incomplet, r);
     }
     if v.cachets.sure().is_none() || v.heures.sure().is_none() {
-        return refus(Sort::Incomplet, "ses lignes ne se recoupent pas");
+        return refus(Sort::Incomplet, socle::mots!("ses lignes ne se recoupent pas"));
     }
     // LES NETS ET LES COTISATIONS : seulement quand la chaine entiere se recoupe (le brut moins les cotisations
     // salariales fait le net avant impot, moins l'impot le net a payer : `bulletin_lu::controler`) ; sinon aucun.
@@ -816,7 +816,7 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
             nom = format!("{}-{}", k, base);
             k += 1;
         }
-        std::fs::copy(&f.disque, d.join(&nom)).map_err(|e| erreur(Classe::Disque, format!("{} : {}", f.chemin, e)))?;
+        std::fs::copy(&f.disque, d.join(&nom)).map_err(|e| erreur(Classe::Disque, socle::mots!("{} : {}", f.chemin, e)))?;
         noms.insert(*i, nom);
         if *aem {
             aem_dir = Some(d);
@@ -2760,10 +2760,10 @@ pub(crate) fn contrat_du_bulletin(b: &BulletinLu, page: usize, c: &Compteurs, sa
     let (Some(cachets), Some(heures), Some(jours)) = (c.cachets, c.heures, jours) else {
         let manque: Vec<&str> =
             [("cachets", c.cachets.is_none()), ("heures", c.heures.is_none()), ("jours", c.jours.is_none())].iter().filter(|x| x.1).map(|x| x.0).collect();
-        return Err(refus(format!("{} inconnu(s), on ne les devine pas", manque.join(", "))));
+        return Err(socle::refus!("{} inconnu(s), on ne les devine pas", manque.join(", ")));
     };
     fn entier<G: socle::grandeurs::Grandeur>(x: G, quoi: &str) -> R<G> {
-        socle::grandeurs::entiere(x).ok_or_else(|| socle::echec::refus(format!("{} non entiers ({})", quoi, socle::grandeurs::ecrit::sans_zero::dit(x))))
+        socle::grandeurs::entiere(x).ok_or_else(|| socle::refus!("{} non entiers ({})", quoi, socle::grandeurs::ecrit::sans_zero::dit(x)))
     }
     let (cachets, jours) = (socle::grandeurs::sans_zero(cachets), entier(jours, "jours")?);
     let heures = heures.entieres();
@@ -3001,7 +3001,7 @@ fn statut_de(ctx: &Contexte, par_nir: &HashMap<Nir, IdSalarie>, a_creer: &[ACree
 /// contrat.
 pub(crate) fn contrat_de_l_aem(a: &import::aem_lu::Aem, salarie: Option<IdSalarie>, copie: &NomDeFichier) -> R<(ContratLu, String)> {
     let Some(periode) = a.periode else {
-        return Err(socle::echec::refus("l'AEM ne dit pas tout ce qu'un contrat demande"));
+        return Err(socle::refus!("l'AEM ne dit pas tout ce qu'un contrat demande"));
     };
     // Ce que l'AEM dit, et seulement cela : une colonne qu'elle ne porte pas reste vide (les cachets sont leur somme).
     // Une AER, un feuillet du GUSO comptent zero cachet quand leur case est vide ; une AEM dont aucune colonne de cachets ne se lit ne les dit pas.
@@ -3041,7 +3041,7 @@ pub(crate) fn contrat_de_l_aem(a: &import::aem_lu::Aem, salarie: Option<IdSalari
 /// certificat, « arrondi à l'euro le plus proche ».
 pub(crate) fn contrat_du_certificat(c: &import::certificat_lu::Certificat, statut: Option<Statut>, salarie: Option<IdSalarie>, copie: &NomDeFichier) -> R<(ContratLu, String)> {
     let (Some(periode), Some(nombre), Some(brut)) = (c.periode, c.nombre, c.brut) else {
-        return Err(socle::echec::refus("le certificat ne dit pas tout ce qu'un contrat demande"));
+        return Err(socle::refus!("le certificat ne dit pas tout ce qu'un contrat demande"));
     };
     // Le nombre du certificat prend ici son sens : les jours d'un technicien ; d'un artiste, rien ne le dit.
     let jours = match statut {

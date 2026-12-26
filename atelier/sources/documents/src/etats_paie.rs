@@ -246,7 +246,7 @@ impl RienSurLaPeriode {
 pub fn charger_mois(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: Mois, departs: &engagement::departs::Departs) -> R<(engagement::saisie::VueDuMois, Vec<Paie>)> {
     engagement::etats::validees_du_mois(ctx, compagnie, mois, departs)
         .map_err(|m| m.reclasser(Classe::Refuse))?
-        .ok_or_else(|| erreur(Classe::Refuse, format!("{} : aucun engagement ne touche ce mois.", mois)))
+        .ok_or_else(|| erreur(Classe::Refuse, socle::mots!("{} : aucun engagement ne touche ce mois.", mois)))
 }
 
 /// Les paies validees d'un mois, lues une fois par export.
@@ -582,7 +582,7 @@ fn ecrit_ou_vide<T: std::fmt::Display>(v: Option<T>) -> String {
 
 /// Le refus d'un regroupement que le livre de paie n'a pas.
 fn regroupement_inconnu(r: Option<RegroupementDEtat>) -> socle::echec::Echec {
-    refus(format!("Regroupement inconnu : « {} ». Les regroupements possibles sont mois, salarié, spectacle.", ecrit_ou_vide(r)))
+    socle::refus!("Regroupement inconnu : « {} ». Les regroupements possibles sont mois, salarié, spectacle.", ecrit_ou_vide(r))
 }
 
 fn regroupement_lisible(r: RegroupementDEtat) -> &'static str {
@@ -609,7 +609,7 @@ fn coordonnees_de(s: &droit::fiche::ChampsSalarie, coordonnees: bool) -> (Option
 /// disent pas reste vide (`PaieDuMois`) ; aucun numero n'est invente.
 fn lignes_du_mois(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: Mois, coordonnees: bool, departs: &engagement::departs::Departs, porteurs: &engagement::etats::PorteursDesCorrections) -> R<(Vec<LigneLivre>, Vec<String>, bool, Vec<engagement::etats::PaieDeCote>)> {
     if engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.vue_du_mois(mois)?.is_none() && !mois_importes(ctx)?.contains(&mois) && !porteurs.mois_qui_portent(departs).contains(&mois) {
-        return Err(erreur(Classe::Refuse, format!("{} : aucun engagement ne touche ce mois.", mois)));
+        return Err(erreur(Classe::Refuse, socle::mots!("{} : aucun engagement ne touche ce mois.", mois)));
     }
     let engagement::etats::VersesDuMois { paies, de_cote: a_dire } = engagement::etats::verses_du_mois(ctx, compagnie, mois, departs, porteurs).map_err(socle::echec::Echec::refus_du_mois)?;
     let pas = crate::prelevement::du_mois(&paies).map_err(socle::echec::Echec::refus_du_mois)?;
@@ -730,7 +730,7 @@ fn livre_lu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, d: &Demande) -> 
     )?;
     let format = match d.format {
         Some(f @ (FormatDExport::Csv | FormatDExport::Xlsx | FormatDExport::Pdf)) => f,
-        autre => return Err(refus(format!("Format inconnu : « {} ». Les formats possibles sont csv, pdf, xlsx.", ecrit_ou_vide(autre)))),
+        autre => return Err(socle::refus!("Format inconnu : « {} ». Les formats possibles sont csv, pdf, xlsx.", ecrit_ou_vide(autre))),
     };
     let regroupement = match d.regroupement {
         Some(r @ (RegroupementDEtat::Salarie | RegroupementDEtat::Mois | RegroupementDEtat::Spectacle)) => r,
@@ -825,7 +825,7 @@ fn ecrire_livre(ctx: &Contexte, livre: &LivreDePaie, quand: &PeriodeDemandee) ->
         FormatDExport::Csv => csv_livre(livre),
         FormatDExport::Xlsx => xlsx_livre(livre)?,
         FormatDExport::Pdf => pdf_livre(ctx, livre)?,
-        autre => return Err(refus(format!("Format inconnu : « {} ». Les formats possibles sont csv, pdf, xlsx.", autre))),
+        autre => return Err(socle::refus!("Format inconnu : « {} ». Les formats possibles sont csv, pdf, xlsx.", autre)),
     };
     let groupe = const { NomDeFichier::du_moteur("-") }.suivi_de(&livre.regroupement.nom());
     let groupe = match livre.coordonnees {
@@ -1197,7 +1197,7 @@ pub fn livre_detaille(ctx: &Contexte, d: &Demande) -> R<Tableau> {
 /// Le recapitulatif annuel : une ligne par salarie et par annee (pas pour un mois).
 pub fn recapitulatif_annuel(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     if d.mois.is_some() {
-        return Err(refus("Le récapitulatif annuel se demande pour une année, ou pour toutes les années — pas pour un mois."));
+        return Err(socle::refus!("Le récapitulatif annuel se demande pour une année, ou pour toutes les années — pas pour un mois."));
     }
     let p = Periode::nouvelle(ctx, d, None, d.annee, d.toutes, true)?;
     let mut avert = Vec::new();

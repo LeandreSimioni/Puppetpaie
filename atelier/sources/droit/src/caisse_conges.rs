@@ -226,12 +226,12 @@ pub fn affilie(nat: &Nature, sal: &SalarieDuContrat, contrat: &PeriodeOuverte) -
         None if !nat.mensuelle() => return Ok(true),
         None => {
             return Err(socle::refus!(
-                "{} d'un artiste ou d'un technicien du spectacle commencé le {} sans terme : la durée d'un contrat à durée déterminée dit s'il est \
-déclaré à la caisse des Congés Spectacles (moins de douze mois : code du travail D. 7121-41, fiche Audiens), et le \
-moteur ne la devine pas.",
+                "{} d'un artiste ou d'un technicien du spectacle commencé le {} : dites sa date de fin. Un contrat de moins de \
+douze mois se déclare à la caisse des Congés Spectacles.",
                 nat.libelle,
                 contrat.debut().jj_mm_aaaa()
-            ))
+            )
+            .selon(&crate::avis::textes()?.conges_a_la_caisse))
         }
     };
     Ok(!douze_mois_ou_plus(&signe)?)

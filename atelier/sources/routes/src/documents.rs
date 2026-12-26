@@ -82,7 +82,7 @@ impl crate::declaration::ValeurDeLaCharge<crate::declaration::ParSaForme> for Pa
 /// Les salaries qu'un depart choisit : ceux des papiers coches, ou ceux que `salaries` dit ; aucun : tous.
 fn salaries_choisis(salaries: Option<Vec<IdSalarie>>, papiers: Option<&[PapierVoulu]>) -> R<Option<Vec<IdSalarie>>> {
     let choisis = match (salaries, papiers) {
-        (Some(_), Some(_)) => return Err(refus("Dites les salariés, ou leurs papiers, pas les deux. Rien n'est parti.")),
+        (Some(_), Some(_)) => return Err(refus(socle::mots!("Dites les salariés, ou leurs papiers, pas les deux. Rien n'est parti."))),
         (salaries, None) => salaries,
         (None, Some(p)) => {
             let mut cles: Vec<IdSalarie> = Vec::new();
@@ -1331,7 +1331,7 @@ fn compte_de_la_boite(ctx: &Contexte) -> R<String> {
         return mail.ok_or_else(|| {
             droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::Signataire)
                 .a_la_case(droit::fiche::CaseSignataire::Email)
-                .refus(Classe::Manque, "Le courriel du signataire manque : la compagnie fictive envoie de lui.")
+                .refus(Classe::Manque, socle::mots!("Le courriel du signataire manque : la compagnie fictive envoie de lui."))
         });
     }
     compagnie::boite::adresse(&ctx.racine)?.ok_or_else(|| erreur(Classe::Manque, concat!("L'adresse de la boîte courriel n'est pas posée : la poser avec son mot de passe, dans ", droit::page!(MotsDePasse), ".")))
@@ -1408,7 +1408,7 @@ pub(crate) fn documents_imprimer(ctx: &Contexte, compagnie: &VariablesDeLaCompag
     if paies.is_empty() {
         return Err(erreur(
             Classe::AucunDocument,
-            format!("{} : aucun engagement validé, aucun document à imprimer. Rien ne part d'un engagement en saisie.", mois.libelle(Graphie::Accentuee)),
+            socle::mots!("{} : aucun engagement validé, aucun document à imprimer. Rien ne part d'un engagement en saisie.", mois.libelle(Graphie::Accentuee)),
         ));
     }
     let mut cles: Vec<IdSalarie> = Vec::new();
@@ -1422,7 +1422,7 @@ pub(crate) fn documents_imprimer(ctx: &Contexte, compagnie: &VariablesDeLaCompag
         cles.push(cle);
     }
     if cles.is_empty() {
-        return Err(refus("Aucun salarié coché. Rien n'est imprimé."));
+        return Err(refus(socle::mots!("Aucun salarié coché. Rien n'est imprimé.")));
     }
     let choix = choisir(ctx, compagnie, mois, &paies)?;
     // Un salarie empeche (ce qui a change ne se lit pas), ou pas designe et dont le travail du mois n'est pas fini
@@ -1462,7 +1462,7 @@ pub(crate) fn documents_imprimer(ctx: &Contexte, compagnie: &VariablesDeLaCompag
         pieces.extend(siennes);
     }
     if pieces.is_empty() {
-        return Err(refus(format!("Aucun document écrit pour {} : rien à imprimer.", mois.libelle(Graphie::Accentuee))));
+        return Err(refus(socle::mots!("Aucun document écrit pour {} : rien à imprimer.", mois.libelle(Graphie::Accentuee))));
     }
     let versions = journal::versions_du_mois(ctx, mois, &envois::journal::lu(&ctx.racine)?.departs, |cle, _, _| cles.contains(cle))?;
     let impression = sorties.ecrire(|s| crate::gestes::signature::reunir_pour_imprimer(s, "documents", &etiq, &pieces))?;
@@ -1594,7 +1594,7 @@ fn ce_qui_part(ctx: &Contexte, mois: Mois, paies: &[engagement::calcul::Paie], c
     for m in preparer(ctx, paies, mois)?.into_iter().filter(|m| cles.contains(&m.cle)) {
         let (coches, autres): (Vec<PapierDuMois>, Vec<PapierDuMois>) = m.papiers.iter().partition(|p| voulus.iter().any(|v| v.salarie == m.cle && v.papier == **p));
         if coches.is_empty() {
-            return Err(refus(format!("{} : le papier coché n'existe pas pour ce mois. Rien n'est parti.", nom_de_la_paie(paies, &m.cle))));
+            return Err(refus(socle::mots!("{} : le papier coché n'existe pas pour ce mois. Rien n'est parti.", nom_de_la_paie(paies, &m.cle))));
         }
         let du = |p: &PapierDuMois| match choix.restes.get(&m.cle) {
             Some(restes) => restes.contains(p),
@@ -1602,7 +1602,7 @@ fn ce_qui_part(ctx: &Contexte, mois: Mois, paies: &[engagement::calcul::Paie], c
         };
         let laisses: Vec<PapierDuMois> = autres.into_iter().filter(|p| *p != PapierDuMois::Aer && du(p)).collect();
         if choix.renvois.contains_key(&m.cle) && !laisses.is_empty() {
-            return Err(refus(format!("{} : ses documents corrigés partent ensemble. Rien n'est parti.", nom_de_la_paie(paies, &m.cle))));
+            return Err(refus(socle::mots!("{} : ses documents corrigés partent ensemble. Rien n'est parti.", nom_de_la_paie(paies, &m.cle))));
         }
         part.seuls.insert(m.cle.clone(), coches);
         part.laisses.insert(m.cle, laisses);
@@ -1842,7 +1842,7 @@ pub(crate) fn preparer_envoi(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
     if paies.is_empty() {
         return Err(erreur(
             Classe::AucunDocument,
-            format!("{} : aucun engagement validé, aucun document à envoyer. Rien ne part d'un engagement en saisie.", mois.libelle(Graphie::Accentuee)),
+            socle::mots!("{} : aucun engagement validé, aucun document à envoyer. Rien ne part d'un engagement en saisie.", mois.libelle(Graphie::Accentuee)),
         ));
     }
     let sorties = documents::sorties_du_mois::SortiesDuMois::du_mois(&ctx.racine, mois)?;
@@ -1874,7 +1874,7 @@ pub(crate) fn preparer_envoi(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
     };
     if cles.is_empty() {
         return Err(match empeches.is_empty() {
-            true => refus("Aucun salarié coché. Rien n'est parti."),
+            true => refus(socle::mots!("Aucun salarié coché. Rien n'est parti.")),
             false => personne_ne_part(&attendent, &demandes, &empeches, "Rien n'est parti."),
         });
     }
@@ -1885,7 +1885,7 @@ pub(crate) fn preparer_envoi(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
     if let ([], [premier, ..]) = (cles.as_slice(), sans.as_slice()) {
         return Err(droit::fiche::CaseARemplir::du_salarie(premier, &nom_de_la_paie(&paies, premier), droit::fiche::CaseSalarie::Email).refus(
             Classe::Refuse,
-            format!(
+            socle::mots!(
                 "Pas de courriel pour {} : ses documents ne partent pas par courriel. Imprimez-les pour les remettre en main propre, ou saisissez son courriel. Rien n'est parti.",
                 noms_sans
             ),

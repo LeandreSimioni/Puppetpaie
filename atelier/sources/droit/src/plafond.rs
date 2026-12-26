@@ -101,12 +101,13 @@ pub fn plafond_journees(dates: &[Jour], pss: &dyn Fn(Annee) -> R<Pss>) -> R<Mont
 /// Le refus d'un artiste engage moins de cinq jours dont les journees de travail ne se lisent pas : l'arrete de 1975
 /// compte son plafond par journee, et une journee ne se devine pas.
 #[track_caller]
-fn journees_illisibles(contrat: &Periode, dites: Jours, datees: usize) -> socle::echec::Echec {
-    socle::refus!(
-        "Contrat du {} au {} : le plafond d'un artiste engagé moins de cinq jours se compte par journée de travail \
-         accomplie, répétitions comprises (arrêté du 24/01/1975, art. 3, al. 2), et la saisie dit {} jour(s) \
-         travaillé(s) pour {} date(s). Dater chaque journée de travail sur les lignes de paie : elle ne se devine pas.",
-        contrat.debut().iso(), contrat.fin().iso(), dit(dites), datees)
+fn journees_illisibles(contrat: &Periode, dites: Jours, datees: usize) -> R<socle::echec::Echec> {
+    Ok(socle::refus!(
+        "Contrat du {} au {} : le plafond d'un artiste engagé moins de cinq jours se compte par journée de travail, \
+         répétitions comprises, et la saisie dit {} jour(s) \
+         travaillé(s) pour {} date(s). Datez chaque journée de travail sur les lignes de paie.",
+        contrat.debut().jj_mm_aaaa(), contrat.fin().jj_mm_aaaa(), dit(dites), datees)
+    .selon(&crate::avis::textes()?.plafond_d_un_artiste))
 }
 
 /// Le plafond d'un contrat d'intermittent entier, arrondi au centime. `artiste` : le statut (l'arrete de 1975 ne vise
@@ -119,10 +120,10 @@ pub fn plafond_urssaf(contrat: &Periode, artiste: bool, pss: &dyn Fn(Annee) -> R
         return plafond_de_la_periode(contrat, &JoursSansRemuneration::aucun(), None, pss);
     }
     if dates.is_empty() {
-        return Err(journees_illisibles(contrat, nulle(), 0));
+        return Err(journees_illisibles(contrat, nulle(), 0)?);
     }
     if let Some(j) = dates.iter().find(|j| !contrat.contient(j)) {
-        return Err(socle::refus!("journée de travail le {} hors du contrat du {} au {}", j.iso(), contrat.debut().iso(), contrat.fin().iso()));
+        return Err(socle::refus!("La journée de travail du {} est hors du contrat du {} au {}.", j.jj_mm_aaaa(), contrat.debut().jj_mm_aaaa(), contrat.fin().jj_mm_aaaa()));
     }
     Ok(plafond_journees(dates, pss)?.au_centime())
 }
@@ -659,16 +660,16 @@ pub fn pour_paie(e: &EngagementPlafond, pss: &dyn Fn(Annee) -> R<Pss>) -> R<Mont
     }
     let datees = e.dates_travail.iter().collect::<BTreeSet<_>>().len();
     if e.jours != Jours::de_dates(datees) {
-        return Err(journees_illisibles(&e.contrat, e.jours, datees));
+        return Err(journees_illisibles(&e.contrat, e.jours, datees)?);
     }
     if datees == 0 {
         return Ok(Montant::ZERO);
     }
     if let Some(j) = e.dates_travail.iter().find(|j| !e.periode.contient(j)) {
         return Err(socle::refus!(
-            "journée de travail le {} hors de la période de paie du {} au {} : le plafond se retient pour chaque paie \
-             (R. 242-2 CSS), sur les jours de cette paie",
-            j.iso(), e.periode.debut().iso(), e.periode.fin().iso()));
+            "La journée de travail du {} est hors de la période de paie du {} au {}, dont le plafond se calcule sur ses jours.",
+            j.jj_mm_aaaa(), e.periode.debut().jj_mm_aaaa(), e.periode.fin().jj_mm_aaaa())
+        .selon(&crate::avis::textes()?.plafond_de_chaque_paie));
     }
     plafond_urssaf(&e.contrat, e.artiste, pss, &e.dates_travail)
 }

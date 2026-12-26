@@ -208,7 +208,7 @@ pub fn desaccord_du_preavis(type_preavis: TypeDePreavis, versees: &[(TypeDePrime
     let types = &b.types_preavis;
     let t = types.du_code(type_preavis).ok_or_else(|| {
         socle::echec::refus_avec(
-            format!("Type de préavis {} inconnu de la norme (S21.G00.63.001).", repr(type_preavis.code())),
+            socle::mots!("Type de préavis {} inconnu de la norme (S21.G00.63.001).", repr(type_preavis.code())),
             socle::echec::Lieu { fichier: Some(FCTU), cle: Some("types_preavis".to_string()), ..Default::default() },
         )
     })?;

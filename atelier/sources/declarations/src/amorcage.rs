@@ -75,7 +75,7 @@ fn motifs_de_la_norme() -> R<std::sync::Arc<Base>> {
 pub fn libelle_motif(motif: NatureDEvenementDeclencheur) -> R<String> {
     match motifs_de_la_norme()?.motifs.codes.iter().find(|c| c.code == motif) {
         Some(c) => Ok(c.libelle.clone()),
-        None => Err(socle::echec::cle(format!("Le motif « {} » n'est pas un motif d'amorçage de la norme.", motif), "motif")),
+        None => Err(socle::echec::cle(socle::mots!("Le motif « {} » n'est pas un motif d'amorçage de la norme.", motif), "motif")),
     }
 }
 
@@ -91,13 +91,13 @@ pub struct Options {
 
 /// `verifier` : refuse ce que la norme -- ou le bon sens de la demande -- refuse.
 pub fn verifier(paie: &Paie, motif: NatureDEvenementDeclencheur, type_declaration: TypeDeLaDeclaration, remplace: Option<IdentifiantDeDeclaration>) -> Result<(), Echec> {
-    let impossible = |m: String| Err(Echec::impossible(m));
+    let impossible = |refus: socle::echec::Echec| Err(Echec::impossible(refus));
     let base = motifs_de_la_norme()?;
     let tous = &base.motifs.codes;
     let m = match tous.iter().find(|c| c.code == motif) {
         Some(m) => m,
         None => {
-            return impossible(format!(
+            return impossible(socle::refus!(
                 "Nature d'événement déclencheur {} inconnue de la norme (S20.G00.05.011). Les sept valeurs sont \
 dans amorcage-base.json.",
                 repr(motif.code())
@@ -110,7 +110,7 @@ dans amorcage-base.json.",
             .filter(|c| c.saisissable)
             .map(|c| format!("{} ({})", c.code, c.libelle))
             .collect();
-        return impossible(format!(
+        return impossible(socle::refus!(
             "Le motif {} ({}) existe dans la norme, mais ce moteur ne l'émet pas : il sert l'affiliation aux \
 organismes complémentaires, pas la demande d'un taux de PAS. Les deux portes d'un salarié sont {}.",
             motif,
@@ -127,7 +127,7 @@ annule >> qui vise le dernier envoi validé, puis un nouveau signalement << 01 -
         );
     }
     if !ADMIS.contains(&type_declaration) {
-        return impossible(format!(
+        return impossible(socle::refus!(
             "Type de déclaration {}. Un signalement d'amorçage est {}.",
             repr(type_declaration.code()),
             ADMIS.iter().map(|t| format!("<< {} - {} >>", t.code(), t.libelle())).collect::<Vec<_>>().join(", ")
@@ -135,7 +135,7 @@ annule >> qui vise le dernier envoi validé, puis un nouveau signalement << 01 -
     }
     let libelle_type = type_declaration.libelle();
     if type_declaration == TypeDeLaDeclaration::Annule && remplace.is_none() {
-        return impossible(format!(
+        return impossible(socle::refus!(
             "Un signalement << {} >> doit viser la déclaration qu'il reprend (S20.G00.05.006) : l'identifiant du \
 dernier envoi VALIDÉ par le point de dépôt, lu sur son certificat de conformité. Sans lui, la plate-forme rend \
 B1-208-08.",
@@ -154,7 +154,7 @@ annule-et-remplace ou un annule."
     // personne a qui repondre.
     if paie.salarie.nir.dite().is_none() {
         let qui = paie.salarie.id.to_string();
-        return impossible(format!(
+        return impossible(socle::refus!(
             "{} n'a pas de numéro de sécurité sociale : les impôts ne donnent pas de taux sans lui. Son prélèvement à la \
 source suit le barème jusqu'à ce que la caisse lui donne son numéro ; saisissez-le alors sur sa fiche.",
             qui

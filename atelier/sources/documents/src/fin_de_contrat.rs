@@ -63,12 +63,12 @@ l'organisme assureur, à l'ouverture et au cours de la période de maintien.",
 pub fn ecrire(ctx: &Contexte, p: &Paie, date: Jour, sortie: &Path) -> R<[PathBuf; 2]> {
     let e = &p.engagement;
     let Some(numero) = e.numero.as_ref() else {
-        return Err(erreur(Classe::Illisible, "Certificat de travail : le contrat n'a pas de numéro, il n'est pas validé. Le valider d'abord."));
+        return Err(erreur(Classe::Illisible, socle::mots!("Certificat de travail : le contrat n'a pas de numéro, il n'est pas validé. Le valider d'abord.")));
     };
     let Some(fin) = e.contrat().fin() else {
         return Err(erreur(
             Classe::Illisible,
-            format!("Certificat de travail : le contrat {} n'a pas de date de fin. Il se délivre à l'expiration du contrat (L1234-19).", numero),
+            socle::mots!("Certificat de travail : le contrat {} n'a pas de date de fin. Il se délivre à l'expiration du contrat (L1234-19).", numero),
         ));
     };
     let cle = p.salarie.id.to_string();
@@ -88,7 +88,7 @@ pub fn ecrire(ctx: &Contexte, p: &Paie, date: Jour, sortie: &Path) -> R<[PathBuf
     if maintien.is_some() && !lu_cert.cite(Marqueur::CertificatPortabilite) {
         return Err(erreur(
             Classe::ModeleIncomplet,
-            format!(
+            socle::mots!(
                 "Le modèle du certificat de travail ({}) ne cite pas {} : le maintien des garanties de {} (code de la \
 sécurité sociale, L911-8, 6°) se tairait. Ajouter {} au modèle, sur sa propre ligne avant les signatures (le modèle livré le \
 fait). Rien n'est écrit.",
@@ -118,10 +118,10 @@ fait). Rien n'est écrit.",
 pub fn ecrire_l_attestation_de_stage(ctx: &Contexte, p: &Paie, total: &engagement::stage::TotalDuStage, date: Jour, sortie: &Path) -> R<PathBuf> {
     let e = &p.engagement;
     let Some(numero) = e.numero.as_ref() else {
-        return Err(erreur(Classe::Illisible, "Attestation de stage : le stage n'est pas validé. Le valider d'abord."));
+        return Err(erreur(Classe::Illisible, socle::mots!("Attestation de stage : le stage n'est pas validé. Le valider d'abord.")));
     };
     let Some(fin) = e.contrat().fin() else {
-        return Err(erreur(Classe::Illisible, "Attestation de stage : saisissez la date de fin du stage, sous « Contrat »."));
+        return Err(erreur(Classe::Illisible, socle::mots!("Attestation de stage : saisissez la date de fin du stage, sous « Contrat ».")));
     };
     let ent = ctx.entreprise_et_gabarits();
     let mut valeurs = marqueurs_communs(&date, p, numero, fin, &ent)?;

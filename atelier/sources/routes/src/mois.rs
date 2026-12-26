@@ -1123,7 +1123,7 @@ fn contrats_en_cours(ctx: &Contexte, mois: Mois) -> R<Vec<EnCours>> {
         let b = i.objet().carte();
         // Un contrat qui continue ici porte le salarie, les bornes et le numero que la DSN deposee lui a donnes.
         let (Some(salarie), Some(contrat), Some(numero)) = (b.salarie.clone(), b.contrat()?.and_then(|c| c.fermee()), b.numero.clone()) else {
-            return Err(erreur(Classe::Illisible, "Un contrat repris d'un autre logiciel ne dit pas son salarié, ses bornes ou son numéro : le reprendre à l'import."));
+            return Err(erreur(Classe::Illisible, socle::mots!("Un contrat repris d'un autre logiciel ne dit pas son salarié, ses bornes ou son numéro : le reprendre à l'import.")));
         };
         if !vus.insert((salarie.clone(), contrat.debut(), numero.clone())) {
             continue;
@@ -1419,7 +1419,7 @@ fn contrats_passes_route(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: 
 /// bouge plus tant qu'elle ne l'a pas rouvert.
 pub(crate) fn refuser_si_clos(ctx: &Contexte, mois: Mois) -> R<()> {
     match exercice_clos_dit(ctx, mois)? {
-        Some(phrase) => Err(refus(format!("{} Pour le corriger, « Rouvrir l'exercice », sous les engagements de ce mois.", phrase))),
+        Some(phrase) => Err(socle::refus!("{} Pour le corriger, « Rouvrir l'exercice », sous les engagements de ce mois.", phrase)),
         None => Ok(()),
     }
 }
@@ -1652,7 +1652,7 @@ fn enregistrer_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: Cha
         let jour = mois.premier_jour();
         let poser = |code: &droit::catalogue::CodeDeRubrique, b: &mut Brouillon| -> R<()> {
             let r = ctx.lu.catalogues()?.rubrique_du_code(code, &jour)?
-                .ok_or_else(|| socle::echec::refus(format!(socle::du_logiciel!("La rubrique {} que la carte propose n'est pas au catalogue."), code)))?;
+                .ok_or_else(|| socle::refus!(socle::du_logiciel!("La rubrique {} que la carte propose n'est pas au catalogue."), code))?;
             engagement::carte::Changements::d_une_ligne(&r)?.appliquer(ctx, mois, ecrit.as_ref(), b, &metiers, &|c, code| ligne_neuve(ctx, mois, c, code), |b| qui_de_la_carte(ctx, &b.en_carte()))
         };
         let choisie = socle::echec::de_cote(rubrique_de_la_premiere_ligne(ctx, mois, &carte, dernier.as_ref()))?.flatten();
@@ -1783,7 +1783,7 @@ impl CarteValidee {
 /// brouillon. Refus : une carte en saisie (elle n'a pas de brouillon par-dessus elle : elle est le brouillon).
 pub(crate) fn effacer_le_brouillon(ctx: &Contexte, mois: Mois, id: &AdresseDeLaCarte) -> R<(bool, crate::engagement::GestesDeLaCarte)> {
     let Some(sur) = carte_validee(ctx, mois, id)? else {
-        return Err(refus(format!("{} : cette carte n'est pas validée ; elle se retire (« Retirer cet engagement »). Rien n'est écrit.", mois.libelle(Graphie::Accentuee))));
+        return Err(socle::refus!("{} : cette carte n'est pas validée ; elle se retire (« Retirer cet engagement »). Rien n'est écrit.", mois.libelle(Graphie::Accentuee)));
     };
     let gestes = sur.gestes(mois, id, false);
     if !sur.modifiee_en(mois) {
@@ -1828,11 +1828,11 @@ fn brouillon_d_une_carte_validee(ctx: &Contexte, compagnie: &VariablesDeLaCompag
         refus_du_mois?;
         applique.map_err(|m| m.reclasser(Classe::Refuse))?;
         if let Some(ailleurs) = sur.brouillon.as_ref().filter(|x| x.mois != mois) {
-            return Err(refus(format!(
+            return Err(socle::refus!(
                 "{} : sa carte {} est modifiée sans être écrite ; « Modifier l'engagement » ou « Annuler » d'abord sur elle. Rien n'est écrit.",
                 qui,
                 crate::regularisation::de_mois_en_clair(ailleurs.mois)
-            )));
+            ));
         }
         // La carte validee se compare dans la forme du brouillon : la vue porte en plus ce que l'ecran deduit (sa place,
         // sa validation), qu'un brouillon ne dit jamais.
@@ -2059,7 +2059,7 @@ fn enregistrer_le_versement(
 /// adresse, son brouillon, ce qui manque a son calcul. Ce que les etapes lisaient d'elle avant ne se sait pas sans
 /// calcul (elle nait, ou c'etait un versement) : les etapes se rendent avec elle.
 fn versement_ecrit(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, fichiers: engagement::stock::Brouillon, carte: &SaisieCarte, n: &engagement::numeros::NumeroContrat) -> R<CarteEcrite> {
-    let salarie = carte.salarie.clone().ok_or_else(|| refus("la carte ne nomme pas son salarié"))?;
+    let salarie = carte.salarie.clone().ok_or_else(|| socle::refus!("la carte ne nomme pas son salarié"))?;
     engagement::etats::ecrire_le_versement(ctx, &salarie, n, mois, carte.lignes().to_vec(), carte.date_paiement).map_err(|m| m.reclasser(Classe::Refuse))?;
     let ne_se_relit_pas = || erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Le versement écrit ne se relit pas."));
     let contrat = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.du_contrat(&salarie, n)?.ok_or_else(ne_se_relit_pas)?;
@@ -2367,12 +2367,12 @@ fn ajuster(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeAjuster)
             return Ok(Ajuste { phrase: socle::phrase!("{}.", socle::texte::capitaliser(&dits.join(" · "))), depart, viser: Some(MOTS_DE_LA_VISEE), trouve: None });
         }
         (Some(_), None) | (None, Some(_)) => {
-            return Err(refus("Un montant visé se dit avec ce qui se vise (cible) et combien (montant) ; sans l'un ni l'autre, la route dit d'où l'on part."));
+            return Err(socle::refus!("Un montant visé se dit avec ce qui se vise (cible) et combien (montant) ; sans l'un ni l'autre, la route dit d'où l'on part."));
         }
     };
     let vise = socle::grandeurs::courte(montant).au_centime();
     if vise <= Montant::ZERO {
-        return Err(refus(format!("Un montant visé se dit en euros et il est positif (reçu : {}).", socle::grandeurs::ecrit::texte::dit(vise))));
+        return Err(socle::refus!("Un montant visé se dit en euros et il est positif (reçu : {}).", socle::grandeurs::ecrit::texte::dit(vise)));
     }
     let v = engagement::viser::viser(ctx, compagnie, &data, i, c.ligne, cible, vise).map_err(du_moteur)?;
     let (avant, depart_de_la_visee, apres) = match (i.dans(&data.engagements), i.dans(&v.depart.engagements), i.dans(&v.saisie.engagements)) {
@@ -2728,7 +2728,7 @@ pub(crate) fn paies_de_l_ecran(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
     for (i, (l, b)) in lues.into_iter().zip(des_brouillons).enumerate() {
         let validee = match l {
             Some(l) => l,
-            None => calculees.get(i).cloned().ok_or_else(|| socle::echec::refus("le calcul du mois n'a pas cette paie"))?,
+            None => calculees.get(i).cloned().ok_or_else(|| socle::refus!("le calcul du mois n'a pas cette paie"))?,
         };
         match b {
             Some(b) => {
@@ -2802,7 +2802,7 @@ fn paies_ecrites_ou_refus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, da
                 }
             }
             if let (Some((j, x)), Some(d)) = (trouve, disque.as_ref()) {
-                let v = x.valide().ok_or_else(|| socle::echec::refus("engagement en saisie"))?;
+                let v = x.valide().ok_or_else(|| socle::refus!("engagement en saisie"))?;
                 lue = Some(match v.paie(ctx, compagnie, d, j) {
                     Err(e) if !e.reste_sur_sa_paie() => return Err(e),
                     lue => lue,
@@ -5104,7 +5104,7 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, rang: RangDansLeMois, id: &Adre
     // jours travailles (`bornes_dites`), la periode payee d'un contrat a cheval, ce que le mois paye, en total
     // (« 3 cachets + 6 h », `Paie::paye_en_bref`), son numero de contrat et son bulletin ; puis ce qu'il fait par rapport
     // au mois (en cours depuis un mois passe, se poursuit au mois suivant, son dernier mois) et ce que cela fait de ce
-    // mois, et la paie decoupee en periodes elementaires (`engagement::periodes::decoupage_dit`).
+    // mois.
     let contrat_dit = {
         let debut = e.contrat().debut();
         let mut t = bornes_dites(debut, e.contrat().fin(), nat.mensuelle(), Some(e.jours));
@@ -5146,9 +5146,6 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, rang: RangDansLeMois, id: &Adre
                     ));
                 }
             }
-        }
-        if let Some(d) = engagement::periodes::decoupage_dit(p)? {
-            t.push_str(&format!(" — {}", d));
         }
         if e.sans_paie() {
             t.push_str(&format!(" · {}", SANS_CACHET_DIT));
@@ -5206,7 +5203,14 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, rang: RangDansLeMois, id: &Adre
             .collect(),
         montants: montants_de_la_carte(net_a_payer.au_centime(), chiffres.net_paye, chiffres.brut, chiffres.cout_employeur, engagement::viser::la_carte_se_vise(ctx.lu.catalogues()?, brut, data.mois)?),
         avertissements: p.avertissements.iter().filter(|a| !a.est_une_info()).map(AvisVu::de).collect(),
-        informations: p.avertissements.iter().chain(&e.fin_de_contrat_a_faire()?).filter(|a| a.est_une_info()).map(AvisVu::de).collect(),
+        informations: p
+            .avertissements
+            .iter()
+            .chain(&engagement::periodes::decoupage_dit(p)?)
+            .chain(&e.fin_de_contrat_a_faire()?)
+            .filter(|a| a.est_une_info())
+            .map(AvisVu::de)
+            .collect(),
         conseil: None,
         a_dire: None,
         trop_percu: Vec::new(),

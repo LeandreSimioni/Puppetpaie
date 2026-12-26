@@ -510,7 +510,7 @@ pub(crate) fn exiger_mot_de_passe(racine: &Path, motdepasse: Option<&socle::secr
         };
     };
     if !coffre.verifier_ouverture(mdp)? {
-        return Err(erreur(Classe::PreuveInsuffisante, demande.refus("Rien n'a été modifié.")));
+        return Err(erreur(Classe::PreuveInsuffisante, demande.refus(socle::mots!("Rien n'a été modifié."))));
     }
     Ok(())
 }
@@ -622,14 +622,14 @@ fn boite_du_geste(ctx: &Contexte, c: &ChargePoser) -> R<Option<BoiteDuGeste>> {
     let (imap, smtp) = (hote(&c.imap), hote(&c.smtp));
     if c.service.nom != compagnie::boite::SERVICE {
         if imap.is_some() || smtp.is_some() || c.port_imap.is_some() || c.port_smtp.is_some() || c.microsoft == Some(true) {
-            return Err(refus(format!("Les serveurs ne se disent qu'avec la boîte courriel, pas avec le mot de passe {} : rien n'a été posé.", c.service.nom)));
+            return Err(refus(socle::mots!("Les serveurs ne se disent qu'avec la boîte courriel, pas avec le mot de passe {} : rien n'a été posé.", c.service.nom)));
         }
         return Ok(None);
     }
     // UNE BOITE QUE LES VARIABLES DU POSTE DONNENT (`COURRIEL_COMPTE`, `COURRIEL_MOTDEPASSE`) passe devant le coffre : ce
     // que l'on poserait ici ne servirait pas.
     if compagnie::boite::par_l_environnement(&ctx.racine)? {
-        return Err(refus("La boîte courriel de ce poste vient de ses variables COURRIEL_COMPTE et COURRIEL_MOTDEPASSE : les retirer pour la poser ici. Rien n'a été posé."));
+        return Err(refus(socle::mots!("La boîte courriel de ce poste vient de ses variables COURRIEL_COMPTE et COURRIEL_MOTDEPASSE : les retirer pour la poser ici. Rien n'a été posé.")));
     }
     let posee = compagnie::boite::adresse(&ctx.racine)?;
     let dite = hote(&c.compte).map(|a| a.to_lowercase());
@@ -642,7 +642,7 @@ fn boite_du_geste(ctx: &Contexte, c: &ChargePoser) -> R<Option<BoiteDuGeste>> {
         Some(a) => a,
         None => match &posee {
             Some(p) => p.clone(),
-            None => return Err(refus(format!("Il manque à la boîte courriel : {}. Rien n'a été posé.", libelle_de_la_charge(cle!(ChargePoser, compte))?))),
+            None => return Err(refus(socle::mots!("Il manque à la boîte courriel : {}. Rien n'a été posé.", libelle_de_la_charge(cle!(ChargePoser, compte))?))),
         },
     };
     let boite = |serveurs: envois::courriel::Serveurs, de_l_adresse: Option<envois::courriel::Serveurs>, de_la_page: Option<String>| {
@@ -694,7 +694,7 @@ fn boite_du_geste(ctx: &Contexte, c: &ChargePoser) -> R<Option<BoiteDuGeste>> {
             }
         }
         let connus = if adresse_neuve { format!(" Les serveurs de {} ne sont pas connus du logiciel : les taper.", adresse) } else { String::new() };
-        return Err(refus(format!("Il manque à la boîte courriel : {}. Rien n'a été posé.{}", cases.join(", "), connus)));
+        return Err(refus(socle::mots!("Il manque à la boîte courriel : {}. Rien n'a été posé.{}", cases.join(", "), connus)));
     };
     let serveurs = envois::courriel::Serveurs { imap, port_imap, smtp, port_smtp };
     // Les serveurs que la page d'aide de la messagerie dit (`messageries-base.json`, chacun avec sa source) : la reponse
@@ -747,7 +747,7 @@ fn coffre_poser(ctx: &Contexte, c: ChargePoser, mdp: Option<&socle::secret::Secr
     let donne = c.valeur.as_ref().is_some_and(|v| !socle::texte::strip(v.devoiler()).is_empty());
     let tape = c.valeur.is_none() && compte.is_none() && !seuls_les_serveurs;
     if !tape && !donne && compte.is_none() && !seuls_les_serveurs && chez_microsoft.is_none() {
-        return Err(refus(format!("Tapez le mot de passe {} à poser : rien n'a été posé.", service.nom)));
+        return Err(refus(socle::mots!("Tapez le mot de passe {} à poser : rien n'a été posé.", service.nom)));
     }
     let pose_un_secret = tape || donne;
     exiger_mot_de_passe(&ctx.racine, mdp, &geste_poser(service.libelle, identifiant_du_compte(&ctx.entreprise, service.nom)?.ici))?;
@@ -841,7 +841,7 @@ fn compte_dpae_change(ctx: &Contexte, nom: Option<&str>, prenom: Option<&str>) -
         match v {
             Some(v) => dits.push((cle, v)),
             None => {
-                return Err(refus(format!(
+                return Err(refus(socle::mots!(
                     "Le {} du compte Urssaf manque. Il est celui du compte ouvert sur urssaf.fr pour la DPAE : pas forcément celui de la personne qui signe. Rien n'a été modifié.",
                     cle
                 )))
@@ -876,7 +876,7 @@ fn mot_de_passe_changer(ctx: &Contexte, c: ChargeChanger, mdp: Option<&socle::se
     // La page tape le nouveau et sa confirmation dans ses cases ; par `moteur route`, l'humain le tape deux fois.
     let (nouveau, confirmation) = match (c.nouveau, c.confirmation) {
         (Some(n), Some(k)) => (n, k),
-        (Some(_), None) => return Err(refus("La confirmation du nouveau mot de passe manque. Rien n'a été modifié.")),
+        (Some(_), None) => return Err(refus(socle::mots!("La confirmation du nouveau mot de passe manque. Rien n'a été modifié."))),
         (None, _) => {
             let lignes = ["Le NOUVEAU mot de passe du logiciel (pas celui d'un organisme).".to_string(), "La frappe ne s'affiche pas.".to_string()];
             let m = secret_a_poser(None, "PuppetPaie : mot de passe du logiciel", &lignes)?;
@@ -884,7 +884,7 @@ fn mot_de_passe_changer(ctx: &Contexte, c: ChargeChanger, mdp: Option<&socle::se
         }
     };
     if !nouveau.egal_a(confirmation.devoiler()) {
-        return Err(refus("Les deux saisies du nouveau mot de passe diffèrent. Rien n'a été modifié."));
+        return Err(refus(socle::mots!("Les deux saisies du nouveau mot de passe diffèrent. Rien n'a été modifié.")));
     }
     let actuel = actuel(mdp);
     coffre(ctx).poser_ouverture(&nouveau, actuel.as_ref()).map_err(en_operation)?;
@@ -986,7 +986,7 @@ pub(crate) fn identifiants(racine: &Path) -> R<(Application, String)> {
             let lieu = socle::echec::Lieu { chemin: Some(p.to_string_lossy().into_owned()), ..socle::echec::Lieu::default() };
             return Err(Echec {
                 a_part: Some(lieu.into()),
-                ..erreur(Classe::Google, "L'application Google de la compagnie est incomplète : il y manque son identifiant ou son secret. La supprimer suffit à revenir à celle du logiciel.")
+                ..erreur(Classe::Google, socle::mots!("L'application Google de la compagnie est incomplète : il y manque son identifiant ou son secret. La supprimer suffit à revenir à celle du logiciel."))
             });
         }
         return Ok((Application { client_id: a.client_id, client_secret: a.client_secret }, p.to_string_lossy().into_owned()));
@@ -1001,7 +1001,7 @@ pub(crate) fn identifiants(racine: &Path) -> R<(Application, String)> {
         };
         return Err(Echec {
             a_part: Some(lieu.into()),
-            ..erreur(Classe::Google, "L'application Google du logiciel n'est pas renseignée : elle est livrée avec chaque version publiée ; une copie de travail du dépôt ne l'a pas. Sinon, la compagnie peut poser sa propre application Google.")
+            ..erreur(Classe::Google, socle::mots!("L'application Google du logiciel n'est pas renseignée : elle est livrée avec chaque version publiée ; une copie de travail du dépôt ne l'a pas. Sinon, la compagnie peut poser sa propre application Google."))
         });
     }
     let a: ApplicationEcrite = disque::forme::lire_fichier(&livre, socle::du_logiciel!("L'application Google livrée avec le logiciel ne se lit pas.")).map_err(|e| e.reclasser(Classe::Google))?;
@@ -1278,8 +1278,8 @@ pub(crate) fn refus_de_copie(racine: &Path) -> Option<Echec> {
     Path::new(racine).join(MARQUEUR_COPIE).is_file().then(|| {
         erreur(
             Classe::CopieDeDeveloppement,
-            "Copie de développement : la sauvegarde Drive ne part jamais d'ici. Les essais se font en \
-             test ; pour le faire en vrai, ouvrir la vraie compagnie.",
+            socle::mots!("Copie de développement : la sauvegarde Drive ne part jamais d'ici. Les essais se font en \
+             test ; pour le faire en vrai, ouvrir la vraie compagnie."),
         )
     })
 }

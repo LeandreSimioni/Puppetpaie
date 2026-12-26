@@ -250,7 +250,7 @@ pub(crate) fn relever_signatures(ctx: &Contexte, client: Option<&mut dyn Courrie
                     let papier = crate::contrats::PapierVise { salarie: c.salarie.clone(), debut: c.contrat.debut(), numero: c.numero.clone(), avenant: None };
                     crate::contrats::contrat_recu(ctx, compagnie, mois, &papier, true, qui, Some(&courriel)).map(|_| ())
                 }
-                None => Err(erreur(Classe::Refuse, "la demande de signature ne dit pas son mois")),
+                None => Err(erreur(Classe::Refuse, socle::mots!("la demande de signature ne dit pas son mois"))),
             };
             match note {
                 Ok(_) => notes += 1,

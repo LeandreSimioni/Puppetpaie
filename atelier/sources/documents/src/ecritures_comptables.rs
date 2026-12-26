@@ -367,7 +367,7 @@ fn de_la_paie(ctx: &Contexte, plan: &Plan, p: &engagement::etats::PaieDuMois, or
         // Une ecriture ne s'equilibre qu'avec chacun de ses montants : celui que les pieces d'une paie importee taisent
         // ne s'invente pas, la paie reste hors du journal en le nommant.
         let dit = |m: Option<Montant>, quoi: &str| -> R<Montant> {
-            m.map(Montant::au_centime).ok_or_else(|| refus(format!("les pièces importées ne disent pas {}.", quoi)))
+            m.map(Montant::au_centime).ok_or_else(|| refus(socle::mots!("les pièces importées ne disent pas {}.", quoi)))
         };
         let brut = dit(p.brut(), "le brut")?;
         ajouter(&mut brut_par_spectacle, titre.clone(), brut);
@@ -404,7 +404,7 @@ fn de_la_paie(ctx: &Contexte, plan: &Plan, p: &engagement::etats::PaieDuMois, or
                         Some(_) => "son montant : rien ne dit ce qu'elle retient",
                         None => "sa rubrique : rien ne dit si c'est une retenue",
                     };
-                    return Err(refus(format!("La ligne de bulletin « {} » ne dit pas {}, elle n'a pas de compte dans le plan comptable.", i.libelle, manque)));
+                    return Err(refus(socle::mots!("La ligne de bulletin « {} » ne dit pas {}, elle n'a pas de compte dans le plan comptable.", i.libelle, manque)));
                 }
                 RemunerationDuMois::Imprimee(_) => continue,
             };

@@ -84,7 +84,7 @@ impl LettreDeDepot {
             Porte::Simulateur => return reponse_fictive(quoi, mode),
             Porte::Monde(au_jour) => au_jour,
         };
-        let mut c = client.ok_or_else(|| erreur(Classe::Refuse, "client absent"))?;
+        let mut c = client.ok_or_else(|| erreur(Classe::Refuse, socle::mots!("client absent")))?;
         c.authentifier().map_err(Panne::en_echec)?;
         let contenu = contenu?;
         let url = c.adresses.depot.clone();

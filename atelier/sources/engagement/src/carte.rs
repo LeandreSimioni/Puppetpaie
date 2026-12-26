@@ -24,7 +24,7 @@ use droit::contrat_d_apprentissage::{AnneeDApprentissage, DiplomePrepare};
 use droit::natures::{ModaliteDuTempsDeTravail, MotifDeRecours, MotifDeRupture, NatureDeContrat};
 use socle::date::{Duree, EnJours, Jour};
 use socle::grandeurs::{Coefficient, Heures, Jours, Montant, MontantUnitaire};
-use socle::echec::{refus, R};
+use socle::echec::R;
 
 use crate::ligne::{LigneDonnee, LignePaie};
 use crate::saisie::{Carte, Champ, CongePris, Groupe, Preavis, Prime, Valeur};
@@ -58,7 +58,7 @@ impl IdDeModele {
     pub fn lire(texte: &str) -> R<IdDeModele> {
         match IdDeModele::numero_de(texte) {
             Some(numero) => Ok(IdDeModele { texte: texte.to_string(), numero }),
-            None => Err(refus(format!("Le modèle de contrat « {} » a un identifiant mal formé : le corriger dans le fichier des modèles.", texte))),
+            None => Err(socle::refus!("Le modèle de contrat « {} » a un identifiant mal formé : le corriger dans le fichier des modèles.", texte)),
         }
     }
 
@@ -74,7 +74,7 @@ impl IdDeModele {
     /// Le refus d'un modele `id` qu'on ne connait pas, qui dit ou le choisir : la seule phrase, que la charge et la
     /// recherche dans les modeles disent.
     pub fn aucun(id: impl std::fmt::Display) -> socle::echec::Echec {
-        refus(format!("Aucun modèle de contrat {} : en choisir un de la liste (modeles-contrat).", id))
+        socle::refus!("Aucun modèle de contrat {} : en choisir un de la liste (modeles-contrat).", id)
     }
 
     /// L'id du modele de numero `numero`.
@@ -817,8 +817,10 @@ impl CarteValide {
         let nat = nature.proprietes()?;
         let libelle_nature = nat.libelle.clone();
         // Un motif que la nature n'offre pas se refuse en disant ceux qu'elle offre (`contrats-base.json`).
-        if let Some(phrase) = c.motif_recours.and_then(|m| nat.motif_recours_refuse(m, qui)) {
-            return Err(refus(phrase));
+        if let Some(m) = c.motif_recours {
+            if let Some(refus) = nat.motif_recours_refuse(m, qui)? {
+                return Err(refus);
+            }
         }
         let de_trop: Vec<&str> = Champ::TOUS
             .iter()
@@ -1025,8 +1027,8 @@ impl Brouillon {
         }
         if let Changement::MotifRecours(Some(m)) = &ch {
             let nat = self.nature().proprietes()?;
-            if let Some(phrase) = nat.motif_recours_refuse(*m, qui) {
-                return Err(refus(phrase));
+            if let Some(refus) = nat.motif_recours_refuse(*m, qui)? {
+                return Err(refus);
             }
         }
         // L'EMPLOI QUE LA CARTE REND SANS LE FAIRE SAISIR (celui d'un contrat d'usage, `PlaceDeLaCase::Rendue`) et son
@@ -1039,7 +1041,7 @@ impl Brouillon {
             _ => None,
         };
         if change_l_emploi == Some(true) && CarteValide::ouvertures_de(self.nature()).iter().any(|(k, _, p)| *k == x && *p == PlaceDeLaCase::Rendue) {
-            return Err(refus(format!("{} : l'emploi se choisit par la case « Métier ». Rien n'est écrit.", qui)));
+            return Err(socle::refus!("{} : l'emploi se choisit par la case « Métier ». Rien n'est écrit.", qui));
         }
         ch.poser(&mut c);
         *self = Brouillon::de_la_carte(&c, qui)?;
@@ -1941,7 +1943,7 @@ impl Changements {
                 if avant.metier.as_ref() != Some(m) && !metiers.contient(m)? {
                     return Err(droit::fiche::CaseARemplir::page(droit::page::PageDeLaConfiguration::Metiers).refus(
                         socle::echec::Classe::Refuse,
-                        format!("{} : le métier {} n'est pas dans les métiers de la compagnie : ajoutez-le d'abord. Rien n'est écrit.", q, m),
+                        socle::mots!("{} : le métier {} n'est pas dans les métiers de la compagnie : ajoutez-le d'abord. Rien n'est écrit.", q, m),
                     ));
                 }
             }
@@ -2181,7 +2183,7 @@ fn sans_les_faits_que_le_motif_n_a_pas(b: &mut Brouillon, qui: &impl Fn(&Brouill
 /// que sa cle. Un nom vide ne designe personne ; aucun salarie, ou plusieurs, se refuse en disant quoi corriger.
 pub fn salarie_nomme(ctx: &droit::contexte::Contexte, nom: &str) -> R<IdSalarie> {
     if nom.trim().is_empty() {
-        return Err(refus("Le nom du salarié est vide : écrire son nom, ou vider la case. Rien n'est écrit."));
+        return Err(socle::refus!("Le nom du salarié est vide : écrire son nom, ou vider la case. Rien n'est écrit."));
     }
     ctx.cle_du_salarie(&droit::contexte::SalarieDesigne::lire(nom)?)
 }
@@ -2216,7 +2218,7 @@ pub fn libelle_de_la_case(cle: &str) -> Option<&'static str> {
 /// d'un manque de carte qui n'a pas de phrase a lui.
 #[track_caller]
 pub fn manque(c: Champ) -> socle::echec::Echec {
-    socle::echec::erreur(socle::echec::Classe::Manque, format!("Il manque « {} » à la carte de l'engagement.", libelle(c)))
+    socle::echec::erreur(socle::echec::Classe::Manque, socle::mots!("Il manque « {} » à la carte de l'engagement.", libelle(c)))
 }
 
 /// LE LIBELLE D'UNE CASE DE LA CARTE, tel que l'ecran l'ecrit.

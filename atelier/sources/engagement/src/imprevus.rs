@@ -570,7 +570,7 @@ pub fn proprietes_du_motif(code: MotifDeSuspension, qui: &str) -> R<ProprietesDe
     match motif_de_suspension(code)? {
         Some(m) => Ok(m),
         None => Err(socle::echec::cle(
-            format!(
+            socle::mots!(
                 "{} : motif de suspension inconnu ({}), que le logiciel ne connaît pas : le choisir dans la liste des motifs.",
                 qui,
                 repr(code.code())
@@ -794,7 +794,7 @@ pub fn debut_de_l_absence_qui_deplace_la_reference(
         };
         let Some(motif) = droit::arrets::motif_d_arret(a.motif)? else {
             return Err(socle::echec::cle(
-                format!(
+                socle::mots!(
                     "{} : l'arrêt du {} a pour motif {}, que la norme ne connaît pas : le salaire de référence de la fin du contrat ne se calcule pas.",
                     cle,
                     premier_jour_d_arret(&a)?.jj_mm_aaaa(),
@@ -1060,7 +1060,7 @@ pub(crate) fn lignes_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
             // Le bulletin nomme l'absence d'apres le motif de l'arret (S21.G00.60.001) : sa rubrique est celle du motif
             // (`arrets-base.json`, `rubrique`).
             let Some(rubrique) = motif.as_ref().and_then(|m| m.rubrique.clone()) else {
-                return Err(socle::echec::cle(format!(
+                return Err(socle::echec::cle(socle::mots!(
                     "{} : l'arrêt du {} au {} a pour motif {} ({}), que le logiciel ne paie pas : aucune ligne de bulletin ne \
 nomme cette absence. Rien n'est calculé.",
                     qui,

@@ -167,7 +167,7 @@ impl Lecteur {
             Some('+') => (1, usize::MAX),
             Some('{') => {
                 self.i += 1;
-                let min = self.entier()?.ok_or_else(|| refus("accolade non prise en charge"))?;
+                let min = self.entier()?.ok_or_else(|| socle::refus!("accolade non prise en charge"))?;
                 let max = if self.peek() == Some(',') {
                     self.i += 1;
                     // `{n,}` : sans borne haute.
@@ -179,7 +179,7 @@ impl Lecteur {
                     min
                 };
                 if self.peek() != Some('}') {
-                    return Err(refus("accolade non prise en charge"));
+                    return Err(socle::refus!("accolade non prise en charge"));
                 }
                 (min, max)
             }
@@ -187,13 +187,13 @@ impl Lecteur {
         };
         self.i += 1;
         if matches!(self.peek(), Some('?') | Some('+') | Some('*') | Some('{')) {
-            return Err(refus("quantificateur non prise en charge"));
+            return Err(socle::refus!("quantificateur non prise en charge"));
         }
         Ok(Noeud::Rep(Box::new(atome), min, max))
     }
 
     fn echappe(&mut self) -> R<Elt> {
-        let c = self.peek().ok_or_else(|| refus("barre oblique finale"))?;
+        let c = self.peek().ok_or_else(|| socle::refus!("barre oblique finale"))?;
         self.i += 1;
         match c {
             'd' => Ok(Elt::Chiffre),
@@ -210,13 +210,13 @@ impl Lecteur {
             '(' => {
                 if self.peek() == Some('?') {
                     if self.c.get(self.i + 1) != Some(&':') {
-                        return Err(refus("groupe spécial non pris en charge"));
+                        return Err(socle::refus!("groupe spécial non pris en charge"));
                     }
                     self.i += 2;
                 }
                 let a = self.alt()?;
                 if self.peek() != Some(')') {
-                    return Err(refus("parenthese non fermée"));
+                    return Err(socle::refus!("parenthese non fermée"));
                 }
                 self.i += 1;
                 Ok(Noeud::Groupe(a))
@@ -228,7 +228,7 @@ impl Lecteur {
                 }
                 let mut elts = Vec::new();
                 loop {
-                    let c = self.peek().ok_or_else(|| refus("crochet non fermé"))?;
+                    let c = self.peek().ok_or_else(|| socle::refus!("crochet non fermé"))?;
                     self.i += 1;
                     if c == ']' && !elts.is_empty() {
                         break;
@@ -242,7 +242,7 @@ impl Lecteur {
                             let b = if b == '\\' {
                                 match self.echappe()? {
                                     Elt::Car(b) => b,
-                                    _ => return Err(refus("plage non prise en charge")),
+                                    _ => return Err(socle::refus!("plage non prise en charge")),
                                 }
                             } else {
                                 b
@@ -264,7 +264,7 @@ impl Lecteur {
             '^' => Ok(Noeud::Debut),
             '$' => Ok(Noeud::Fin),
             '.' => Ok(Noeud::Tout),
-            '*' | '+' | '?' | '{' => Err(refus("quantificateur sans objet")),
+            '*' | '+' | '?' | '{' => Err(socle::refus!("quantificateur sans objet")),
             c => Ok(Noeud::Car(c)),
         }
     }
@@ -593,7 +593,7 @@ pub fn verifier_fichier(texte: &str) -> R<()> {
         dites.push(dire(&norme, *r, v, p, lib, saisies.iter().find(|s| s.0 == *r).copied())?);
     }
     Err(refus_avec(
-        format!("Valeur(s) qui ne suivent pas le format de la norme :\n{}\n  Formats du cahier technique NEODeS.{}", dites.join("\n"), trou),
+        socle::mots!("Valeur(s) qui ne suivent pas le format de la norme :\n{}\n  Formats du cahier technique NEODeS.{}", dites.join("\n"), trou),
         Lieu { fichier: Some(norme.table_formats()?.fichier()), ..Lieu::default() },
     ))
 }

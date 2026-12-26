@@ -144,7 +144,7 @@ impl Entree {
         // Une page qu'une version du logiciel ne lisait plus, celle-ci la lit peut-etre.
         let illisible = self.illisibles.range(dans).next().map(|(v, x)| {
             let lue = x.lue::<PaieEcrite>().ok_or_else(|| {
-                socle::echec::erreur(socle::echec::Classe::PaiePartieIllisible, "la paie d'une version déjà partie ne se lit plus. Écrire à l'éditeur, « Un problème, une idée ? » : elle est gardée telle quelle dans le fichier.")
+                socle::echec::erreur(socle::echec::Classe::PaiePartieIllisible, socle::mots!("la paie d'une version déjà partie ne se lit plus. Écrire à l'éditeur, « Un problème, une idée ? » : elle est gardée telle quelle dans le fichier."))
             });
             (*v, lue.map(|p| Some(Cow::Owned(p))))
         });
@@ -218,7 +218,7 @@ impl Entree {
 
 /// LA PAIE ECRITE QUI NE SE LIT PLUS : l'ouverture du logiciel la refait de sa carte (`etats::refaire_les_pages`).
 fn plus_lisible() -> socle::echec::Echec {
-    socle::echec::erreur(socle::echec::Classe::ChapitreARecalculer, "la paie écrite ne se lit plus. Fermer et rouvrir le logiciel : il la refait depuis la carte.")
+    socle::echec::erreur(socle::echec::Classe::ChapitreARecalculer, socle::mots!("la paie écrite ne se lit plus. Fermer et rouvrir le logiciel : il la refait depuis la carte."))
 }
 
 /// LA PAIE ECRITE QUI NE SE REFAIT PAS A L'IDENTIQUE : le calcul d'aujourd'hui ne redonne pas ce qui s'en lit encore. Elle
@@ -226,7 +226,7 @@ fn plus_lisible() -> socle::echec::Echec {
 pub(crate) fn ne_se_refait_pas() -> socle::echec::Echec {
     socle::echec::erreur(
         socle::echec::Classe::ChapitreARecalculer,
-        "la paie écrite ne se lit plus en entier, et le calcul d'aujourd'hui ne la redonne pas. « Modifier l'engagement » la recalcule, et dit ce qui se refait de ce qui est parti.",
+        socle::mots!("la paie écrite ne se lit plus en entier, et le calcul d'aujourd'hui ne la redonne pas. « Modifier l'engagement » la recalcule, et dit ce qui se refait de ce qui est parti."),
     )
 }
 

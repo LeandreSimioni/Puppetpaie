@@ -363,7 +363,7 @@ pub fn ecrire(f: &mut Fichier, fiche: &FicheSalarie, brute: Option<&FicheSalarie
         if case == CaseDIdentite::Nir && maintenant.is_none() {
             return Err(a_remplir(case).refus(
                 socle::echec::Classe::Refuse,
-                format!(
+                socle::mots!(
                     "{} a été déclaré(e) sous le NIR {} (DSN de {}, la paie déclarée), et sa fiche n'a plus de NIR : un NIR déclaré ne se \
 retire pas, il se reporte à l'identique d'une DSN à la suivante (cahier technique, § 2.1.1, p. 18). Remettre le NIR, ou le \
 remplacer par le NIR corrigé, daté. Rien n'est écrit.",
@@ -393,7 +393,7 @@ remplacer par le NIR corrigé, daté. Rien n'est écrit.",
     if let Some(case) = premiere_sans_date {
         return Err(a_remplir(case).refus(
             socle::echec::Classe::Refuse,
-            format!(
+            socle::mots!(
                 "La DSN de {} ne se fait pas : l'identité de {} a changé depuis sa dernière déclaration, et la fiche ne dit pas \
 depuis quand.\n{}\nLa DSN déclare l'ancienne valeur et la date du changement (bloc \u{ab} Changements individu \u{bb} \
 S21.G00.31, cahier technique p. 177 ; \u{ab} obligatoirement dès la première DSN mensuelle dans laquelle est utilisée \

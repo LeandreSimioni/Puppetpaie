@@ -767,7 +767,7 @@ pub const LIVREE: &str = crate::du_logiciel!("Une donnée livrée avec le logici
 /// liste »). La cle va a part.
 #[track_caller]
 pub fn charge(cle: &str, attendu: &str) -> Echec {
-    self::cle(format!("La demande est mal formée : {} est attendu.", attendu), cle)
+    self::cle(crate::mots!("La demande est mal formée : {} est attendu.", attendu), cle)
 }
 
 /// Un refus en mots, et la cle de la donnee qu'il vise, a part.
@@ -791,7 +791,7 @@ pub fn paie_illisible(cle: &str) -> Echec {
 #[track_caller]
 pub fn abime(chemin: &std::path::Path, detail: impl std::fmt::Display) -> Echec {
     refus_avec(
-        "Un fichier de la compagnie ne se lit pas : il est abîmé.",
+        crate::mots!("Un fichier de la compagnie ne se lit pas : il est abîmé."),
         Lieu { chemin: Some(chemin.to_string_lossy().into_owned()), detail: Some(detail.to_string()), ..Lieu::default() },
     )
     .reclasser(Classe::Abime)

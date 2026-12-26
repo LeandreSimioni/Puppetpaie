@@ -299,7 +299,7 @@ fn demander_la_connexion() -> socle::echec::Echec {
         mot_de_passe: None,
         non_refait: false,
     };
-    crate::enveloppe::APart { confirmer: Some(confirmer), ..Default::default() }.refus(socle::echec::erreur(socle::echec::Classe::Refuse, format!("{} {}", CONTRAT, CE_QUI_PART)))
+    crate::enveloppe::APart { confirmer: Some(confirmer), ..Default::default() }.refus(socle::echec::erreur(socle::echec::Classe::Refuse, socle::mots!("{} {}", CONTRAT, CE_QUI_PART)))
 }
 
 /// Ce qui manque a la compagnie pour garder une cle.

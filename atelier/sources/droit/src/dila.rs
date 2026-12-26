@@ -3,7 +3,7 @@
 //! d'une convention que la compagnie garde (`texte_de_convention`).
 
 use serde::Serialize;
-use socle::echec::{refus, R};
+use socle::echec::R;
 
 /// Les familles d'identifiants que nous suivons : un texte de LEGI (`LEGITEXT`), un article de LEGI (`LEGIARTI`), un texte,
 /// un article, une section et un conteneur (une convention) de KALI (`KALITEXT`, `KALIARTI`, `KALISCTA`, `KALICONT`), un
@@ -35,11 +35,11 @@ impl IdDila {
         if FAMILLES_DILA.contains(&famille) && chiffres.len() == 12 && chiffres.bytes().all(|b| b.is_ascii_digit()) {
             Ok(IdDila(std::borrow::Cow::Owned(texte.to_string())))
         } else {
-            Err(refus(format!(
+            Err(socle::refus!(
                 "« {} » n'est pas un identifiant de la DILA : {} et douze chiffres.",
                 texte,
                 FAMILLES_DILA.join(", ")
-            )))
+            ))
         }
     }
 
@@ -252,7 +252,7 @@ impl Kaliarti {
         if id.texte().starts_with("KALIARTI") {
             Ok(Kaliarti(id))
         } else {
-            Err(refus(format!("« {} » n'est pas un article de KALI : KALIARTI et douze chiffres.", id)))
+            Err(socle::refus!("« {} » n'est pas l'identifiant d'un texte de convention : KALIARTI et douze chiffres.", id))
         }
     }
 
@@ -354,7 +354,7 @@ impl EtatDuTexteDila {
     pub fn lire(texte: &str) -> R<EtatDuTexteDila> {
         match EtatDuTexteDila::TOUS.into_iter().find(|e| e.nom() == texte) {
             Some(e) => Ok(e),
-            None => Err(refus(format!("« {} » n'est pas un état d'un texte de la DILA.", texte))),
+            None => Err(socle::refus!("« {} » n'est pas un état d'un texte de la DILA.", texte)),
         }
     }
 

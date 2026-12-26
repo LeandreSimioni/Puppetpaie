@@ -313,7 +313,7 @@ impl Engagement {
     /// et le refus le dit.
     pub fn numero_declare(&self) -> R<&numeros::NumeroContrat> {
         self.numero.as_ref().ok_or_else(|| {
-            socle::echec::cle(format!("{} : le contrat n'a pas de numéro (S21.G00.40.009), il ne se déclare pas. Valider l'engagement le lui donne.", self.qui()), "numero")
+            socle::echec::cle(socle::mots!("{} : le contrat n'a pas de numéro (S21.G00.40.009), il ne se déclare pas. Valider l'engagement le lui donne.", self.qui()), "numero")
         })
     }
 
@@ -367,13 +367,13 @@ impl Engagement {
             ));
         }
         if lignes.is_empty() && mois_saisi.is_none() {
-            return Err(refus("Un engagement sans aucune ligne de paie doit dire son mois."));
+            return Err(socle::refus!("Un engagement sans aucune ligne de paie doit dire son mois."));
         }
 
         // Un contrat permanent ne se deduit pas de ses dates.
         // Une nature se dit, elle ne se devine pas (regle 6).
         let Some(nature) = v.nature else {
-            return Err(socle::echec::cle(format!("{}{}", qui, PAS_DE_NATURE), "nature").reclasser(socle::echec::Classe::SaisieIncomplete));
+            return Err(socle::echec::cle(socle::mots!("{}{}", qui, PAS_DE_NATURE), "nature").reclasser(socle::echec::Classe::SaisieIncomplete));
         };
         let nat = nature.proprietes()?;
         let mensuel = nat.mensuelle();
@@ -406,11 +406,11 @@ impl Engagement {
             }
             if !fin_saisie && !nat.duree_indeterminee {
                 return Err(socle::refus!(
-                    "{} : saisissez la date de fin de son {}, sous « Contrat ».\n\
-                     Un contrat à durée déterminée dit sa fin : la déclaration l'exige (S21.G00.40.010, CCH-12).",
+                    "{} : saisissez la date de fin de son {}, sous « Contrat ».",
                     qui,
                     nat.libelle
-                ));
+                )
+                .selon(&droit::avis::textes()?.fin_d_un_cdd_declaree));
             }
         }
 
@@ -837,7 +837,7 @@ impl Engagement {
     pub fn date_du_versement(&self) -> R<Jour> {
         self.versement_dit()?.ok_or_else(|| {
             socle::echec::cle(
-                format!("{} : la paie importée de {} ne dit pas le jour de son versement ; elle ne se refait pas ici.", self.nom, self.mois),
+                socle::mots!("{} : la paie importée de {} ne dit pas le jour de son versement ; elle ne se refait pas ici.", self.nom, self.mois),
                 "date_paiement",
             )
         })
@@ -1138,7 +1138,7 @@ fn alternance_de(v: &carte::CarteLue, qui: &str) -> R<Option<droit::alternance::
     };
     if let carte::CarteValide::Cdi(c) = valide {
         if let Some(fin) = [c.fin_d_apprentissage, c.fin_de_professionnalisation].into_iter().flatten().find(|f| *f < c.debut) {
-            return Err(refus(format!("{} : son apprentissage ou sa professionnalisation finit le {}, avant le début de son contrat, le {}. Corriger la date, sous « Avancé ».", qui, fin.jj_mm_aaaa(), c.debut.jj_mm_aaaa())));
+            return Err(socle::refus!("{} : son apprentissage ou sa professionnalisation finit le {}, avant le début de son contrat, le {}. Corriger la date, sous « Avancé ».", qui, fin.jj_mm_aaaa(), c.debut.jj_mm_aaaa()));
         }
     }
     Ok(match valide {
@@ -1149,12 +1149,12 @@ fn alternance_de(v: &carte::CarteLue, qui: &str) -> R<Option<droit::alternance::
             (None, jusqu_au) => Some(Alternance { contrat: C::Professionnalisation { bac_pro: c.bac_pro == Some(true) }, jusqu_au }),
             (jusqu_au, None) => {
                 let (Some(annee_au_debut), Some(diplome)) = (c.annee_d_apprentissage, c.diplome_prepare) else {
-                    return Err(refus(format!("{} : son CDI commence par une période d'apprentissage. Dire aussi, sous « Avancé », l'année d'apprentissage au début et le diplôme préparé.", qui)));
+                    return Err(socle::refus!("{} : son CDI commence par une période d'apprentissage. Dire aussi, sous « Avancé », l'année d'apprentissage au début et le diplôme préparé.", qui));
                 };
                 Some(Alternance { contrat: C::Apprentissage(Formation { annee_au_debut, diplome }), jusqu_au })
             }
             (Some(_), Some(_)) => {
-                return Err(refus(format!("{} : son CDI commence par un apprentissage ou par une professionnalisation, pas par les deux. Vider l'une des deux dates de fin, sous « Avancé ».", qui)));
+                return Err(socle::refus!("{} : son CDI commence par un apprentissage ou par une professionnalisation, pas par les deux. Vider l'une des deux dates de fin, sous « Avancé ».", qui));
             }
         },
         carte::CarteValide::CdduSpectacle(_) | carte::CarteValide::Cdd(_) | carte::CarteValide::Stage(_) => None,
@@ -1281,7 +1281,7 @@ pub(crate) fn emploi_de_la_carte(ctx: &Contexte, carte: &saisie::Carte, qui: &st
     if let (None, Some(affichage)) = (&carte.metier, &carte.emploi_affichage) {
         let Some(ecrit) = carte.emploi.clone() else {
             return Err(socle::echec::cle(
-                format!("{} : le métier « {} » ne dit pas l'emploi à déclarer ; le choisir sur la carte.", qui, affichage),
+                socle::mots!("{} : le métier « {} » ne dit pas l'emploi à déclarer ; le choisir sur la carte.", qui, affichage),
                 saisie::Champ::Metier.nom(),
             )
             .reclasser(socle::echec::Classe::SaisieIncomplete));
@@ -1500,14 +1500,14 @@ pub(crate) fn engagements(
                      qu'elle emploie des salariés au mois ce jour-là.\n\
                      \x20 À faire, dans cet ordre : cocher « La compagnie emploie aussi des salariés au mois » dans \
                      ", droit::page!(Employeur), " (bloc « Vos salariés »), puis remplir ce que la case ouvre : la \
-                     complémentaire santé de chaque permanent (obligatoire, art. L911-7, le logiciel ne paie pas sans \
-                     elle) et, pour un non-cadre de moins d'un an dans l'entreprise, son entrée dans la branche.\n\
+                     complémentaire santé de chaque permanent, obligatoire, et, pour un non-cadre de moins d'un an dans l'entreprise, son entrée dans la branche.\n\
                      \x20 Si ce n'était pas voulu : la nature se change sur la carte ; un intermittent au cachet est \
                      un « CDDU »."),
                     qui,
                     nat.libelle,
                     debut.jj_mm_aaaa()
-                ));
+                )
+                .selon(&droit::avis::textes()?.sante_obligatoire));
             }
         }
         let jours = if nat.mensuelle() { Vec::new() } else { carte.dates() };
@@ -2908,7 +2908,7 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
         };
         let erreur_bareme = |cle: &str, taux: MontantUnitaire| {
             socle::echec::cle(
-                format!(
+                socle::mots!(
                     "{} : le barème {} ne porte pas la limite d'exonération de la ligne à {}. Rien n'est calculé.",
                     qui,
                     jour.annee(),
@@ -3834,7 +3834,7 @@ pub struct Saisie {
 
 /// La saisie de `mois` telle que l'ecran la montre (`Stock::vue_du_mois`) ; refus quand aucun engagement ne le touche.
 pub fn vue_requise(lu: &droit::contexte::LuDeLaCompagnie, mois: Mois) -> R<saisie::VueDuMois> {
-    stock::Stock::du_dossier(&lu.racine, &lu.catalogues)?.vue_du_mois(mois)?.ok_or_else(|| socle::echec::cle(format!("Aucun engagement ne touche le mois {}.", mois), stock::DOSSIER.texte()))
+    stock::Stock::du_dossier(&lu.racine, &lu.catalogues)?.vue_du_mois(mois)?.ok_or_else(|| socle::echec::cle(socle::mots!("Aucun engagement ne touche le mois {}.", mois), stock::DOSSIER.texte()))
 }
 
 /// Les engagements de la saisie `data` lus et ses paies calculees, sans numeroter les contrats ; les minima et le SMIC

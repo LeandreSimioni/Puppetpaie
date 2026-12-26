@@ -69,7 +69,7 @@ fn limites() -> R<Arc<LimitesDuTropPercu>> {
 
 /// Le bareme livre n'a pas les limites du `jour`.
 fn inconnue(jour: Jour) -> socle::echec::Echec {
-    socle::echec::erreur(socle::echec::Classe::BaremeSansValeur, format!("La limite d'une retenue de trop-perçu au {} n'est pas encore dans le logiciel : rien ne se retient, la personne peut rembourser par virement.", jour.jj_mm_aaaa()))
+    socle::echec::erreur(socle::echec::Classe::BaremeSansValeur, socle::mots!("La limite d'une retenue de trop-perçu au {} n'est pas encore dans le logiciel : rien ne se retient, la personne peut rembourser par virement.", jour.jj_mm_aaaa()))
 }
 
 /// Le fichier des limites, que nomme ce qui lui manque.

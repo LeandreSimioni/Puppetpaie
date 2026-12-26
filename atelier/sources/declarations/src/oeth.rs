@@ -238,7 +238,7 @@ pub fn calculer(millesime: Annee, donnees: &EntreeOeth, smic: MontantUnitaire) -
     .collect();
     let (Some(effectif), Some(boeth), Some(ecap), Some(source)) = (donnees.effectif_assujettissement, donnees.boeth, donnees.ecap, source) else {
         return Err(socle::echec::cle(
-            format!(
+            socle::mots!(
                 "{} : il manque des chiffres, ceux que l'Urssaf transmet avant le 15 mars (D5212-5) — \
 effectif d'assujettissement, bénéficiaires employés, effectif ECAP, et d'où ils viennent. \
 Rien n'est écrit.",
@@ -319,7 +319,7 @@ connaît pas s'applique. Rien n'est écrit.",
     let sans_action = if d.beneficiaires.est_nul() && sous_traitance.is_none_or(|s| s.est_nul()) {
         let Some(sans_action) = donnees.aucune_action_depuis_plus_de_trois_ans else {
             return Err(refus_avec(
-                "La déclaration OETH de l'année ne dit pas depuis quand la compagnie n'a ni bénéficiaire ni sous-traitance : le dire, depuis plus de trois ans ou non.",
+                socle::mots!("La déclaration OETH de l'année ne dit pas depuis quand la compagnie n'a ni bénéficiaire ni sous-traitance : le dire, depuis plus de trois ans ou non."),
                 Lieu {
                     fichier: Some(OETH),
                     detail: Some(format!(
@@ -382,7 +382,7 @@ pub fn declaration(ctx: &Contexte, mois: socle::mois::Mois) -> R<Option<Declarat
         if !assujetti_selon_l_effectif(ctx, millesime)? {
             return Ok(None);
         }
-        return Err(refus_avec("La compagnie doit la déclaration OETH de l'année, et ses chiffres ne sont pas saisis : y écrire ceux que l'Urssaf transmet avant le 15 mars.", Lieu {
+        return Err(refus_avec(socle::mots!("La compagnie doit la déclaration OETH de l'année, et ses chiffres ne sont pas saisis : y écrire ceux que l'Urssaf transmet avant le 15 mars."), Lieu {
             fichier: Some(OETH),
             detail: Some(format!(
                 "DSN de {} : l'entreprise a atteint {} salariés cinq années de suite, elle doit la déclaration \
@@ -397,7 +397,7 @@ l'Urssaf transmet avant le 15 mars : \"{}\": {{\"effectif_assujettissement\": ..
     if donnees.assujetti == Some(false) {
         if donnees.pourquoi.as_deref().is_none_or(|p| p.trim().is_empty()) {
             return Err(refus_avec(
-                "La déclaration OETH de l'année dit la compagnie non assujettie sans dire pourquoi : dire la raison.",
+                socle::mots!("La déclaration OETH de l'année dit la compagnie non assujettie sans dire pourquoi : dire la raison."),
                 Lieu {
                     fichier: Some(OETH),
                     detail: Some(format!(

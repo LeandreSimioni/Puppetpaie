@@ -1283,7 +1283,7 @@ pub(crate) fn construire<E: RangementDuDossier>(ctx: &Contexte, demande: &Demand
     }
     if d.salaries.is_empty() {
         // `AucunDocument` : une reponse, pas un incident.
-        return Err(erreur(Classe::AucunDocument, format!(
+        return Err(erreur(Classe::AucunDocument, socle::mots!(
             "Aucun document sur la période ({}) pour {}.",
             libelle_de(&p),
             cles.iter().map(|c| ctx.nomme(c)).collect::<Vec<_>>().join(", ")

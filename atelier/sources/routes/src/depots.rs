@@ -774,7 +774,7 @@ fn code_urssaf(ent: &droit::fiche::ChampsEntreprise) -> R<declarations::urssaf::
     let territoire = ent.code_postal.portee().and_then(|cp| base.du_code_postal(cp));
     territoire.ok_or_else(|| {
         droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::CodeUrssaf)
-            .refus(Classe::SaisieIncomplete, "L'Urssaf de la compagnie ne se lit pas dans son code postal : il manque son code Urssaf.")
+            .refus(Classe::SaisieIncomplete, socle::mots!("L'Urssaf de la compagnie ne se lit pas dans son code postal : il manque son code Urssaf."))
     })
 }
 
@@ -799,7 +799,7 @@ pub(crate) fn dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: 
     // paie.
     let journal = envois::journal::lu(&ctx.racine)?;
     let mut data = engagement::etats::saisie_des_valides(ctx, le_mois, &journal.departs)?
-        .ok_or_else(|| erreur(Classe::FichierAbsent, format!("Aucune saisie pour {}.", mois)))?;
+        .ok_or_else(|| erreur(Classe::FichierAbsent, socle::mots!("Aucune saisie pour {}.", mois)))?;
     // LES DPAE A FAIRE DU MOIS (`Moteur::embauches_a_declarer`, la seule liste) : une embauche deja partie en DPAE
     // reelle, ou un contrat en cours depuis un mois precedent (sa DPAE part avec son premier mois), n'y est pas ; celle que
     // sa carte ne laisse pas lire y est a part. Seules les embauches a faire se lisent : une autre carte ne les ferme pas.
@@ -900,7 +900,7 @@ pub(crate) fn dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: 
         let mut phrases = BTreeSet::new();
         illisibles.retain(|e| phrases.insert(e.phrase.clone()));
         let manques = droit::cases_des_fiches::manques_dits(droit::cases_des_fiches::ActeExigeant::Dpae, &fiches, &[])?;
-        let manques = manques.map(|(cases, dit)| cases.refus(Classe::CaseExigee, format!("En attente, il manque {}.", dit)));
+        let manques = manques.map(|(cases, dit)| cases.refus(Classe::CaseExigee, socle::mots!("En attente, il manque {}.", dit)));
         Ok(manques.into_iter().chain(illisibles.into_iter().map(en_attente)).collect())
     };
     // Celles qu'on n'a pas designees et qui attendent se disent aussi : la DPAE deja ecrite des autres se rouvre sans elles
@@ -949,7 +949,7 @@ pub(crate) fn dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: 
             }
         }
         if !doubles.is_empty() {
-            return Err(refus(format!(
+            return Err(refus(socle::mots!(
                 "Deux lignes identiques dans la saisie de {} déclareraient deux fois la même embauche : {}. Corrigez la saisie (une seule ligne par embauche). Rien n'est écrit.",
                 mois,
                 doubles.join(", ")
@@ -1175,14 +1175,14 @@ pub fn designee(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, d: &Designat
             Some(n) => dsn.fichiers.iter().find(|(f, _)| f.file_name().is_some_and(|x| x.to_string_lossy().contains(&format!("_{}", n)))),
             None => dsn.fichiers.first(),
         };
-        let (chemin, siens) = deposee.ok_or_else(|| refus("Aucune DSN de cet etablissement ce mois-ci. Rien n'est parti."))?;
+        let (chemin, siens) = deposee.ok_or_else(|| refus(socle::mots!("Aucune DSN de cet etablissement ce mois-ci. Rien n'est parti.")))?;
         // L'avis nomme ce que la DSN de cet etablissement declare, et ce qui vaut pour le mois.
         let (avertissements, informations) = dsn.avis(siens);
         return Ok((chemin.clone(), DitALEcriture { avertissements, informations, ..Default::default() }));
     }
     // Aucune embauche cochee : rien ne part (une liste absente, elle, designe toutes celles qui restent).
     if d.engagements.as_ref().is_some_and(Vec::is_empty) {
-        return Err(refus("Cochez au moins une embauche. Rien n'est parti."));
+        return Err(refus(socle::mots!("Cochez au moins une embauche. Rien n'est parti.")));
     }
     // Ce qui peut se declarer s'ecrit, le reste attend et se dit ; quand rien ne reste, c'est la DPAE partie.
     match dpae(ctx, compagnie, le_mois, d.engagements.as_deref())? {
@@ -1476,13 +1476,13 @@ impl DeclarationEcrite {
         match SorteDePieceProduite::du_nom(nom.texte()) {
             Some((s, _)) if s.est_une_declaration() => Ok(DeclarationEcrite { mois, nom, sorte: s }),
             // Le nom à part : il porte des tirets bas, que l'écran ne montre pas.
-            _ => Err(socle::echec::au_chemin("Ce fichier n'est pas une déclaration : une DSN, une DPAE ou un signalement.", Path::new(nom.texte()))),
+            _ => Err(socle::echec::au_chemin(socle::mots!("Ce fichier n'est pas une déclaration : une DSN, une DPAE ou un signalement."), Path::new(nom.texte()))),
         }
     }
 
     /// La declaration du chemin `chemin`, relatif a la compagnie : `sorties/<mois>/<nom>`, et rien d'autre.
     pub(crate) fn du_chemin(chemin: &CheminRelatif) -> R<DeclarationEcrite> {
-        let hors = || socle::echec::au_chemin("Ce fichier n'est pas une déclaration d'un mois de la compagnie.", Path::new(&chemin.to_string()));
+        let hors = || socle::echec::au_chemin(socle::mots!("Ce fichier n'est pas une déclaration d'un mois de la compagnie."), Path::new(&chemin.to_string()));
         let dossier = chemin.parent().ok_or_else(hors)?;
         let mois = Mois::du_nom(std::ffi::OsStr::new(dossier.nom().texte())).ok_or_else(hors)?;
         if dossier != documents::DossierDuMois::Sorties.chemin(mois) {
@@ -1517,7 +1517,7 @@ impl DeclarationEcrite {
             return Ok(p);
         }
         // La phrase en mots, le chemin a part : un nom de piece porte des tirets bas, que l'ecran ne montre pas.
-        Err(socle::echec::au_chemin("Ce fichier n'est pas dans la compagnie.", &p).reclasser(Classe::FichierAbsent))
+        Err(socle::echec::au_chemin(socle::mots!("Ce fichier n'est pas dans la compagnie."), &p).reclasser(Classe::FichierAbsent))
     }
 }
 
@@ -1531,7 +1531,7 @@ fn empreinte_du_fichier(chemin: &Path) -> R<socle::fichiers::EmpreinteCourte> {
 /// Le contenu d'un fichier, en octets.
 pub(crate) fn lire_octets(chemin: &Path) -> R<Vec<u8>> {
     if chemin.as_os_str().as_encoded_bytes().contains(&0) {
-        return Err(erreur(Classe::Illisible, "embedded null byte"));
+        return Err(erreur(Classe::Illisible, socle::mots!("embedded null byte")));
     }
     disque::fichiers::octets(chemin).map_err(|e| socle::fichiers::panne(&e, chemin))
 }
@@ -1632,7 +1632,7 @@ pub(crate) fn apercu_depot_dpae(ctx: &Contexte, fichier: &Path) -> R<ApercuDpae>
         let trouve: Option<&IdSalarie> = ctx.salaries.iter().find(|(_, f)| declare_la_fiche(&e.identite, &f.champs)).map(|(k, _)| k);
         let debut = e
             .date_embauche
-            .ok_or_else(|| erreur(Classe::Illisible, "Une embauche du fichier DPAE ne porte pas sa date d'embauche (JJMMAAAA)."))?;
+            .ok_or_else(|| erreur(Classe::Illisible, socle::mots!("Une embauche du fichier DPAE ne porte pas sa date d'embauche (JJMMAAAA).")))?;
         jours.push(debut);
         let id = trouve.map(|k| (k.clone(), Some(debut)));
         let nom = match trouve.and_then(|k| ctx.salaries.get(k)).and_then(|f| f.champs.nomme()) {
@@ -1746,7 +1746,7 @@ fn sans_mois_ni_fichier() -> Echec {
 /// ici (`DeclarationEcrite`).
 fn fichier_du_test(ctx: &Contexte, d: &Designation) -> R<PathBuf> {
     match d.mois {
-        Some(m) => partie(ctx, d, m)?.ok_or_else(|| refus(format!("Rien n'est parti pour {} : le déposer d'abord en test.", m))),
+        Some(m) => partie(ctx, d, m)?.ok_or_else(|| refus(socle::mots!("Rien n'est parti pour {} : le déposer d'abord en test.", m))),
         None => DeclarationEcrite::du_chemin(d.fichier.as_ref().ok_or_else(|| sans_mois_ni_fichier())?)?.ouvrir(&ctx.racine),
     }
 }

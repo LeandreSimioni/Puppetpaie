@@ -94,7 +94,7 @@ pub fn cotisations_par_organisme(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                 Some(r) => r.as_str(),
                 None => "",
             };
-            return Err(refus(format!("Regroupement inconnu pour les cotisations : « {} » (organisme ou mois).", ecrit)));
+            return Err(socle::refus!("Regroupement inconnu pour les cotisations : « {} » (organisme ou mois).", ecrit));
         }
     };
     let par_mois = regroupement == RegroupementDEtat::Mois;
@@ -330,7 +330,7 @@ fn paies_des_mois(
         avert.push(format!("Aucune paie pour {} : ces mois ne sont pas dans l'état.", sans.join(", ")));
     }
     if out.is_empty() && non_rangees.is_empty() {
-        return Err(refus(format!("Aucune paie sur la période ({}) : il n'y a rien à lire.", p.libelle)));
+        return Err(socle::refus!("Aucune paie sur la période ({}) : il n'y a rien à lire.", p.libelle));
     }
     Ok((out, non_rangees))
 }
@@ -395,7 +395,7 @@ fn dsn_des_mois(ctx: &Contexte, p: &Periode, avert: &mut Vec<String>, dsn_du_moi
                 return Err(refus(repris));
             }
         }
-        return Err(refus(format!("Aucune DSN partie ni paie validée sur la période ({}) : il n'y a rien à lire.", p.libelle)));
+        return Err(socle::refus!("Aucune DSN partie ni paie validée sur la période ({}) : il n'y a rien à lire.", p.libelle));
     }
     Ok(out)
 }
@@ -532,10 +532,10 @@ pub fn fcap_svp(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     refuse_un_mois("Le FCAP-SVP est une contribution annuelle : il se demande pour une année, ou pour toutes les années.", d)?;
     let idcc = idcc_de(ctx)?;
     let Some(fp) = droit::bareme::prevoyance::financement(&idcc).map_err(|e| e.reclasser(Classe::Refuse))? else {
-        return Err(refus(format!(
+        return Err(socle::refus!(
             "Le FCAP-SVP est la contribution de la convention 3090 (titre V) ; la fiche Employeur dit IDCC {}. Il n'y a rien à calculer.",
             idcc
-        )));
+        ));
     };
     let p = Periode::nouvelle(ctx, d, None, d.annee, d.toutes, true)?;
     let mut avert = Vec::new();
@@ -580,11 +580,11 @@ pub fn fcap_svp(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                 }
                 engagement::etats::PaieDuMois::Importee(i) => {
                     let Some(base) = crate::dsn::base_declaree_importee(i, &bar, plafonnee).map_err(|e| e.reclasser(Classe::Refuse))? else {
-                        return Err(refus(format!(
+                        return Err(socle::refus!(
                             "{}, {} : les pièces importées ne disent pas son assiette brute plafonnée ; la tranche A de l'année ne se calcule pas sans elle.",
                             qui(q.salarie())?,
                             libelle_mois(m)
-                        )));
+                        ));
                     };
                     ta += base;
                 }
@@ -684,10 +684,10 @@ pub fn afdas_2642(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     } else if idcc == IDCC_1790 {
         "les espaces de loisirs, d'attractions et culturels (IDCC 1790)"
     } else {
-        return Err(refus(format!(
+        return Err(socle::refus!(
             "Les contributions Afdas de cet état sont celles de la production audiovisuelle (IDCC 2642), de la production cinématographique (IDCC 3097) et des espaces de loisirs (IDCC 1790) ; la fiche Employeur dit IDCC {}.",
             idcc
-        )));
+        ));
     };
     let p = Periode::de(ctx, d, true)?;
     let mut avert = Vec::new();
@@ -709,7 +709,7 @@ pub fn afdas_2642(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             }
         };
         let Some(hb) = hb else {
-            return Err(socle::echec::cle(format!("Le barème {} ne porte pas les contributions Afdas de la {}.", an, idcc), &format!("par_convention.{}.hors_bulletin", idcc))
+            return Err(socle::echec::cle(socle::mots!("Le barème {} ne porte pas les contributions Afdas de la {}.", an, idcc), &format!("par_convention.{}.hors_bulletin", idcc))
                 .reclasser(Classe::Refuse));
         };
         let mut cpnef = Montant::ZERO;
@@ -810,7 +810,7 @@ pub fn paritarisme_branche(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         };
         let Some(f) = f else {
             return Err(socle::echec::cle(
-                format!("La convention {} n'a pas de paritarisme annuel hors DSN dans le barème {}.", idcc, an),
+                socle::mots!("La convention {} n'a pas de paritarisme annuel hors DSN dans le barème {}.", idcc, an),
                 &format!("par_convention.{}.hors_bulletin.financement_paritarisme", idcc),
             )
             .reclasser(Classe::Refuse));

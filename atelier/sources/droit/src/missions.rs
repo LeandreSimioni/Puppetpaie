@@ -357,7 +357,7 @@ pub fn verifier(indemnites: &str, change: &str) -> R<(usize, usize)> {
     let t = construire_de(indemnites, change, socle::forme::lire_texte(VILLES, VILLES_ILLISIBLES)?)?;
     let taux: usize = t.change.values().map(Vec::len).sum();
     if t.indemnites.is_empty() || taux == 0 {
-        return Err(socle::echec::refus("Une table relevée n'a aucune ligne lisible : rien n'est remplacé."));
+        return Err(socle::refus!("Une table relevée n'a aucune ligne lisible : rien n'est remplacé."));
     }
     Ok((t.indemnites.len(), taux))
 }

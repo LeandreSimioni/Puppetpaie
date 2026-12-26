@@ -114,7 +114,7 @@ fn est_un_pdf(chemin: &Path) -> bool {
 fn pas_ouvert(chemin: &Path, e: &std::io::Error) -> R<OuvertureAuPoste> {
     if !chemin.exists() {
         return Err(socle::echec::refus_avec(
-            "Ce fichier n'existe pas : rien à ouvrir.",
+            socle::mots!("Ce fichier n'existe pas : rien à ouvrir."),
             socle::echec::Lieu { chemin: Some(chemin.to_string_lossy().into_owned()), detail: Some(e.to_string()), ..Default::default() },
         ));
     }
@@ -179,7 +179,7 @@ pub fn ouvrir_site(url: &socle::adresse::Url) -> R<()> {
 pub fn ouvrir_pour_la_page(racine: &Path, chemin: &str, creer: bool) -> R<OuvertureAuPoste> {
     let p = Path::new(chemin.trim());
     if chemin.trim().is_empty() || p.components().any(|c| c == Component::ParentDir) {
-        return Err(socle::echec::refus_avec("Ce chemin ne mène à rien à ouvrir.", socle::echec::Lieu { chemin: Some(chemin.to_string()), ..Default::default() }));
+        return Err(socle::echec::refus_avec(socle::mots!("Ce chemin ne mène à rien à ouvrir."), socle::echec::Lieu { chemin: Some(chemin.to_string()), ..Default::default() }));
     }
     // Un chemin relatif passe par la porte des sorties d'un mois : la piece d'une annee close s'ouvre par sa copie.
     if !p.is_absolute() {
@@ -190,7 +190,7 @@ pub fn ouvrir_pour_la_page(racine: &Path, chemin: &str, creer: bool) -> R<Ouvert
     }
     let f = if p.is_absolute() { p.to_path_buf() } else { racine.join(p) };
     if !f.starts_with(racine) {
-        return Err(socle::echec::refus_avec("Ce chemin est hors de la compagnie : rien à ouvrir.", socle::echec::Lieu { chemin: Some(f.to_string_lossy().into_owned()), ..Default::default() }));
+        return Err(socle::echec::refus_avec(socle::mots!("Ce chemin est hors de la compagnie : rien à ouvrir."), socle::echec::Lieu { chemin: Some(f.to_string_lossy().into_owned()), ..Default::default() }));
     }
     if creer && !f.exists() {
         std::fs::create_dir_all(&f).map_err(|e| socle::echec::du_disque(&f, &e))?;

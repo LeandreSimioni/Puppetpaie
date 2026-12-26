@@ -483,7 +483,7 @@ fn cle_nir(n13: &str) -> socle::echec::R<u64> {
     let chiffres: String = n13.chars().map(|c| if c.is_ascii_alphabetic() { '0' } else { c }).collect();
     let v: u64 = chiffres.parse().map_err(|e: std::num::ParseIntError| socle::echec::refus(e.to_string()))?;
     let v = match corse {
-        Some(m) => v.checked_sub(m).ok_or_else(|| socle::echec::refus("département corse hors des nombres"))?,
+        Some(m) => v.checked_sub(m).ok_or_else(|| socle::refus!("département corse hors des nombres"))?,
         None => v,
     };
     Ok(97 - v % 97)

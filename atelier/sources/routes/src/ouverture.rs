@@ -1606,7 +1606,7 @@ pub(crate) struct Version {
 pub(crate) fn version() -> R<Version> {
     let code = compagnie::maj::dossier_installe()?;
     // La mise a jour est celle de l'INSTALLATION : son reglage (`maj::reglage`), sa version prete (`maj::prete`).
-    let inst = code.parent().map(Path::to_path_buf).ok_or_else(|| socle::echec::refus("Le logiciel n'est dans aucune installation."))?;
+    let inst = code.parent().map(Path::to_path_buf).ok_or_else(|| socle::refus!("Le logiciel n'est dans aucune installation."))?;
     let depot = compagnie::maj::reglage(&inst).map_err(|e| e.reclasser(Classe::Illisible))?;
     let prete = compagnie::maj::prete(&inst).map_err(|e| e.reclasser(Classe::Illisible))?;
     let courante_v = compagnie::maj::courante(&code)?;

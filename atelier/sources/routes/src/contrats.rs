@@ -326,7 +326,7 @@ impl ChargeSignature {
     fn aucun_coche(&self) -> R<()> {
         let donne = self.contrats.is_some() || self.salaries.is_some();
         if donne && !self.contrats_choisis() && self.avenants().is_empty() && self.renvois().is_empty() {
-            return Err(refus("Aucun contrat coché. Rien n'est parti."));
+            return Err(socle::refus!("Aucun contrat coché. Rien n'est parti."));
         }
         Ok(())
     }
@@ -478,11 +478,11 @@ fn papier_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargePa
                     pdf = Some((crate::gestes::signature::avenant_a_part(ctx, compagnie, salarie, a)?, format!("{} au {}", avenant_dit(Some(a.numero)), contrat_dit(a.contrat.as_ref()))));
                 }
             }
-            let (pdf, quoi) = pdf.ok_or_else(|| refus(format!("Aucun avenant à envoyer au contrat de {} du {}.", ctx.nomme(&voulu.salarie), voulu.debut.jj_mm_aaaa())))?;
+            let (pdf, quoi) = pdf.ok_or_else(|| socle::refus!("Aucun avenant à envoyer au contrat de {} du {}.", ctx.nomme(&voulu.salarie), voulu.debut.jj_mm_aaaa()))?;
             (voulu.salarie.clone(), pdf, quoi)
         }
         ([v], []) => (v.salarie.clone(), crate::gestes::signature::contrat_a_part(ctx, compagnie, c.mois, v.cible())?, contrat_dit(v.numero.as_ref())),
-        _ => return Err(refus("Un seul papier se regarde à la fois : un contrat ou un avenant.")),
+        _ => return Err(socle::refus!("Un seul papier se regarde à la fois : un contrat ou un avenant.")),
     };
     let chemin = documents::sorties_du_mois::SortiesDuMois::rendu(&ctx.racine, &pdf)?;
     Ok(PapierVu { phrase: socle::phrase!("{} de {}, tel qu'il partirait : rien n'est parti.", socle::texte::majuscule(&quoi), ctx.nomme(&salarie)), a_regarder: chemin, page_ensuite: crate::ecran::ApresLeGeste::Garder })
@@ -675,7 +675,7 @@ fn papiers_ressortis(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, vises: 
             };
             let trouve = numero.and_then(|n| dernier_papier(lu.departs.papiers(&v.salarie, n), v.avenant)).and_then(|p| fichier_du_papier(&lu.lignes, p, &v.salarie, numero));
             let Some((mois, fichier)) = trouve else {
-                return Err(refus(format!("{}, {} : ce papier n'est jamais parti. Rien n'est sorti.", ctx.nomme(&v.salarie), dit)));
+                return Err(socle::refus!("{}, {} : ce papier n'est jamais parti. Rien n'est sorti.", ctx.nomme(&v.salarie), dit));
             };
             let chemin = crate::gestes::depart::piece_partie(ctx, compagnie, mois, &fichier)?;
             let fichier = documents::sorties_du_mois::SortiesDuMois::a_ouvrir(&ctx.racine, &chemin)?.map_err(documents::sorties_du_mois::PasDansLArchive::refus)?;
@@ -978,7 +978,7 @@ pub(crate) struct PapierDeLaVersion {
 /// L'engagement valide du contrat vise, ou le refus qui le dit.
 fn valide_du_vise(ctx: &Contexte, salarie: &IdSalarie, numero: &NumeroContrat) -> R<engagement::etats::Valide> {
     engagement::etats::valide_du_contrat(ctx, salarie, numero)?
-        .ok_or_else(|| refus(format!("Aucun engagement validé de {} sous le contrat {}. Rien n'est écrit.", ctx.nomme(salarie), numero)))
+        .ok_or_else(|| socle::refus!("Aucun engagement validé de {} sous le contrat {}. Rien n'est écrit.", ctx.nomme(salarie), numero))
 }
 
 /// `versions-du-contrat` : les versions du contrat vise, chacune avec ce qui a change et les papiers partis sur elle.
@@ -1095,13 +1095,13 @@ fn revenir_a_la_version(ctx: &Contexte, c: ChargeRevenir) -> R<Revenue> {
     crate::mois::refuser_si_clos(ctx, c.mois)?;
     let v = valide_du_vise(ctx, &c.salarie, &c.numero)?;
     let nom = ctx.nomme(&c.salarie);
-    let version = v.version_numero(c.version).ok_or_else(|| refus(format!("Le contrat {} de {} n'a pas de version {}. Rien n'est écrit.", c.numero, nom, c.version)))?;
-    let saisie = version.saisie().ok_or_else(|| refus(format!("La version {} du contrat {} ne garde pas ce qu'elle disait : elle ne se reprend pas. Rien n'est écrit.", c.version, c.numero)))?;
+    let version = v.version_numero(c.version).ok_or_else(|| socle::refus!("Le contrat {} de {} n'a pas de version {}. Rien n'est écrit.", c.numero, nom, c.version))?;
+    let saisie = version.saisie().ok_or_else(|| socle::refus!("La version {} du contrat {} ne garde pas ce qu'elle disait : elle ne se reprend pas. Rien n'est écrit.", c.version, c.numero))?;
     let carte = v
         .objet()
         .d_apres_la_saisie(saisie)
         .vue(c.mois, &ctx.lu.catalogues)?
-        .ok_or_else(|| refus(format!("La version {} du contrat {} n'a pas de carte en {}. Rien n'est écrit.", c.version, c.numero, c.mois.libelle(socle::mois::Graphie::Accentuee))))?;
+        .ok_or_else(|| socle::refus!("La version {} du contrat {} n'a pas de carte en {}. Rien n'est écrit.", c.version, c.numero, c.mois.libelle(socle::mois::Graphie::Accentuee)))?;
     let mut o = v.objet().clone();
     o.brut_mut().brouillon = Some(engagement::stock::CarteEnBrouillon { mois: c.mois, carte, pas_verse: false });
     engagement::stock::ecrire_a_sa_place(ctx, &mut o)?;
@@ -1201,13 +1201,13 @@ fn note_preparee(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois,
     // de ce salarie qui commence ce jour-la.
     let numero = c.numero.as_ref();
     let aucun = || {
-        refus(format!(
+        socle::refus!(
             "Aucun engagement de {} commençant le {}{} dans la saisie enregistrée de {}.",
             salarie,
             debut,
             numero.map(|n| format!(" (n° {})", n)).into_iter().collect::<String>(),
             mois
-        ))
+        )
     };
     // Le mois de sa paie : un contrat numerote retrouve son engagement valide par son numero, ou qu'il soit ecrit
     // maintenant (l'avenant d'un contrat passe a un autre mois revient au mois du contrat parti) ; sans numero, le mois dit.
@@ -1276,7 +1276,7 @@ fn note_preparee(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois,
     // LA LIGNE DE SON DERNIER ENVOI : sans elle, le papier n'est jamais parti, rien ne peut en revenir.
     let lignes = journal::lu(&ctx.racine)?.lignes;
     let Some(derniere) = lignes.iter().rev().find(|l| porte_le_papier(l, salarie, numero_note.as_ref(), av)) else {
-        return Err(refus(format!("Le {} de {} n'est jamais parti : rien ne peut en revenir. Rien n'est écrit.", ce, nom)));
+        return Err(socle::refus!("Le {} de {} n'est jamais parti : rien ne peut en revenir. Rien n'est écrit.", ce, nom));
     };
     // UNE NOTE A LA MAIN QUI REDIT LE DERNIER MOT DE LA PIECE, sur la ligne de son dernier envoi, n'ecrit rien : noter
     // deux fois « reçu signé » ne fait pas deux retours. Une reponse par courriel s'ecrit toujours : elle porte sa preuve.
@@ -1306,7 +1306,7 @@ fn ecrire_la_note(ctx: &Contexte, n: NotePreparee) -> R<NoteRecue> {
             let (salarie, numero, avenant) = (n.salarie.clone(), n.numero.clone(), n.avenant);
             // La ligne s'est trouvee a la preparation, et une marche ecrit seule : elle est encore la.
             if journal::rattacher(&ctx.racine, |l| porte_le_papier(l, &salarie, numero.as_ref(), avenant), journal::Revenu::Contrat(n.retour))?.is_none() {
-                return Err(refus(format!("{} : la ligne de son envoi n'est plus au journal.", n.papier)));
+                return Err(socle::refus!("{} : la ligne de son envoi n'est plus au journal.", n.papier));
             }
             (quand_note, if recu { "noté reçu signé" } else { "de nouveau en attente" })
         }
@@ -1330,10 +1330,10 @@ fn refuser_les_contrats_partis(etats: &[ContratASigner], choisis: &Choisis) -> R
         let vise = choisis.salaries.as_ref().is_some_and(|l| l.iter().any(|x| *x == *salarie))
             || choisis.contrats.as_ref().is_some_and(|l| l.iter().any(|(s, d, n)| s == salarie && *d == debut && n.as_ref().is_none_or(|n| Some(n) == numero)));
         if vise {
-            return Err(refus(format!(
+            return Err(socle::refus!(
                 "Le contrat de {} est signé et l'engagement a changé depuis : il se modifie par un avenant, que la boîte « Contrats » du mois propose. Rien n'est parti.",
                 c.nom
-            )));
+            ));
         }
     }
     Ok(())
@@ -1380,7 +1380,7 @@ fn ecarter(c: ChargeSignature, etats: &[ContratASigner], rate: &str) -> R<(Charg
     }
     let ecarte = |salarie: &IdSalarie, debut: Jour, numero: Option<&NumeroContrat>| ecartes.iter().any(|e| e.salarie == *salarie && e.debut == debut && numero.is_none_or(|n| e.numero.as_ref() == Some(n)));
     if c.renvois().is_empty() && !etats.iter().any(|x| x.a_envoyer && c.vise(x) && !ecarte(&x.salarie, x.contrat.debut(), x.numero.as_ref())) {
-        return Err(refus(format!("{} Rien n'est parti.", phrases.join(" "))));
+        return Err(socle::refus!("{} Rien n'est parti.", phrases.join(" ")));
     }
     let c = ChargeSignature {
         contrats: c.contrats.map(|l| l.into_iter().filter(|v| !ecarte(&v.salarie, v.debut, v.numero.as_ref())).collect()),
@@ -1588,11 +1588,11 @@ fn avenant_neuf(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &AvenantV
     // `numero` (celui que `signature-apercu` rend) et `mois` (celui de l'ecran) disent QUEL contrat du jour : facultatifs.
     let apercu = avenant_lu(ctx, compagnie, &ChargeAvenant { salarie: v.salarie.clone(), debut: v.debut, numero: v.numero.clone(), mois: v.mois })?;
     if apercu.modifications.is_empty() {
-        return Err(refus(format!(
+        return Err(socle::refus!(
             "{}, contrat du {} : le contrat signé dit déjà ce que dit l'engagement, pas d'avenant à faire. Rien n'est parti.",
             apercu.nom,
             v.debut.jj_mm_aaaa()
-        )));
+        ));
     }
     // La date d'effet dite, sinon celle que l'apercu propose (la premiere modification).
     let effet = match v.effet {
@@ -1621,9 +1621,9 @@ fn avenant_neuf(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &AvenantV
 fn avenant_repris(ctx: &Contexte, c: &ContratASigner) -> R<UnAvenant> {
     let qui = ctx.nomme(&c.salarie);
     let Some(a) = &c.avenant else {
-        return Err(refus(format!("Le contrat de {} du {} n'a aucun avenant en attente de signature. Rien n'est parti.", qui, c.contrat.debut().jj_mm_aaaa())));
+        return Err(socle::refus!("Le contrat de {} du {} n'a aucun avenant en attente de signature. Rien n'est parti.", qui, c.contrat.debut().jj_mm_aaaa()));
     };
-    let parti = |quoi: &str| refus(format!("L'avenant parti du contrat de {} du {} ne dit pas {} : il ne repart pas tel quel, il se refait. Rien n'est parti.", qui, c.contrat.debut().jj_mm_aaaa(), quoi));
+    let parti = |quoi: &str| socle::refus!("L'avenant parti du contrat de {} du {} ne dit pas {} : il ne repart pas tel quel, il se refait. Rien n'est parti.", qui, c.contrat.debut().jj_mm_aaaa(), quoi);
     let deja = if c.avenant_par_courriel { DejaParti::ParCourriel } else { DejaParti::Imprime { le: a.quand } };
     Ok(UnAvenant {
         salarie: c.salarie.clone(),
@@ -1654,14 +1654,14 @@ pub(crate) fn envoyer_avenants(
     ouvrir: Ouvrir,
 ) -> R<(crate::gestes::signature::Avenants, Vec<String>)> {
     if voulus.is_empty() {
-        return Err(refus("Aucun avenant coché. Rien n'est parti."));
+        return Err(socle::refus!("Aucun avenant coché. Rien n'est parti."));
     }
     // La porte du branchement, avant de rien lire.
     compagnie::demo::branchement(&ctx.racine)?.ouvrir()?;
     let (par_salarie, sans): (Vec<_>, Vec<_>) = avenants_a_envoyer(ctx, compagnie, voulus, etats)?.into_iter().partition(|(_, aa)| aa.iter().all(|a| a.destinataire.is_some()));
     let noms_sans: Vec<String> = sans.iter().map(|(k, _)| ctx.nomme(k)).collect();
     if par_salarie.is_empty() {
-        return Err(refus(format!("{} Rien n'est parti.", crate::gestes::signature::avenants_sans_courriel_dit(&noms_sans))));
+        return Err(socle::refus!("{} Rien n'est parti.", crate::gestes::signature::avenants_sans_courriel_dit(&noms_sans)));
     }
     let mut avertissements: Vec<String> = par_salarie.iter().flat_map(|(k, aa)| aa.iter().filter_map(|a| a.deja_parti(&ctx.nomme(k)))).collect();
     if !noms_sans.is_empty() {
@@ -2002,7 +2002,7 @@ fn avenant_lu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &ChargeAven
             None => {
                 return Err(erreur(
                     Classe::Refuse,
-                    format!("Aucun contrat n'est parti à la signature pour {} du {} : il n'y a rien à modifier.", c.salarie, c.debut.jj_mm_aaaa()),
+                    socle::mots!("Aucun contrat n'est parti à la signature pour {} du {} : il n'y a rien à modifier.", c.salarie, c.debut.jj_mm_aaaa()),
                 ))
             }
         },
@@ -2181,7 +2181,7 @@ impl ContratPartiLu {
         let journal = envois::journal::lu(&ctx.racine)?;
         let Some(parti) = envois::etats::contrat_parti(&journal.lignes, &journal.departs, salarie, Some(numero)) else { return Ok(None) };
         let Some(numero) = parti.numero.clone() else {
-            return Err(erreur(Classe::Refuse, format!("Le contrat parti de {} du {} ne porte pas de numéro : il ne se compare pas à l'engagement.", salarie, debut.jj_mm_aaaa())));
+            return Err(erreur(Classe::Refuse, socle::mots!("Le contrat parti de {} du {} ne porte pas de numéro : il ne se compare pas à l'engagement.", salarie, debut.jj_mm_aaaa())));
         };
         // L'ENGAGEMENT DE CE CONTRAT, par son numero, ou qu'il soit ecrit maintenant.
         let siens = engagement::etats::valide_du_contrat(ctx, salarie, &numero)?.ok_or_else(|| aucun_contrat(salarie, &debut, parti.mois))?;
@@ -2219,7 +2219,7 @@ impl ContratPartiLu {
             Some(me) => {
                 let (_d, ps) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, compagnie, me, engagement::etats::DeQui::DeCeuxCi(&|s| s == salarie), departs)?;
                 let j = etats::paie_du_contrat(&ps, salarie, numero_parti)?
-                    .ok_or_else(|| erreur(Classe::Refuse, format!("Aucune paie de {} en {} pour le contrat n° {}.", salarie, me.libelle(socle::mois::Graphie::Accentuee), numero_parti)))?;
+                    .ok_or_else(|| erreur(Classe::Refuse, socle::mots!("Aucune paie de {} en {} pour le contrat n° {}.", salarie, me.libelle(socle::mois::Graphie::Accentuee), numero_parti)))?;
                 (ps, j, me)
             }
             None => (paies, i, mois_paie),
@@ -2258,7 +2258,7 @@ impl ContratPartiLu {
                     .collect()
             }
             None => {
-                let sans_saisie = || erreur(Classe::Illisible, format!("La version validée du contrat {} ne garde pas sa saisie : l'avenant ne se compare pas.", numero_parti));
+                let sans_saisie = || erreur(Classe::Illisible, socle::mots!("La version validée du contrat {} ne garde pas sa saisie : l'avenant ne se compare pas.", numero_parti));
                 let convenue = passee.saisie().ok_or_else(sans_saisie)?;
                 let presente = o.brut.valide.as_ref().and_then(|x| x.saisie.as_ref()).ok_or_else(sans_saisie)?;
                 let changes = engagement::versions::termes_changes(convenue, presente);
@@ -2275,7 +2275,7 @@ impl ContratPartiLu {
 
 /// Refus : le contrat parti n'a plus son engagement, ou plus sa paie.
 fn aucun_contrat(salarie: &droit::contexte::IdSalarie, debut: &Jour, mois: Mois) -> socle::echec::Echec {
-    erreur(Classe::Refuse, format!("Aucun contrat de {} commençant le {} dans les engagements de {}.", salarie, debut.jj_mm_aaaa(), mois))
+    erreur(Classe::Refuse, socle::mots!("Aucun contrat de {} commençant le {} dans les engagements de {}.", salarie, debut.jj_mm_aaaa(), mois))
 }
 
 /// L'AVENANT D'UN CONTRAT PARTI D'ICI ET SIGNE : ce qu'il modifierait, article par article, compare au dernier papier
@@ -2294,10 +2294,10 @@ fn avenant_d_un_contrat_parti(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
     let depuis = match papiers.signe.as_ref() {
         Some(d) => engagement::etats::version_dite(&lu.siens, d).ok_or_else(|| engagement::etats::papier_sans_version(&lu.siens))?,
         None => {
-            return Err(refus(format!(
+            return Err(socle::refus!(
                 "Le contrat n° {} n'est pas signé : il ne se modifie pas par un avenant, il se refait (« Envoyer à la signature… »). Rien n'est écrit.",
                 numero_parti
-            )))
+            ))
         }
     };
     let ComparaisonDuContrat { paie, effet, modifications } = lu.comparer(ctx, compagnie, depuis)?;
@@ -2308,7 +2308,7 @@ fn avenant_d_un_contrat_parti(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
     let numero = papiers.avenant_suivant;
     let partis = departs.papiers(salarie, numero_parti);
     let date_contrat = engagement::etats::date_du_contrat(partis)
-        .ok_or_else(|| refus(format!("Le contrat n° {} de {} n'est pas parti : il n'a pas d'avenant.", numero_parti, ctx.nomme(salarie))))?;
+        .ok_or_else(|| socle::refus!("Le contrat n° {} de {} n'est pas parti : il n'a pas d'avenant.", numero_parti, ctx.nomme(salarie)))?;
     let nomme = ContratNomme::de(p)?;
     Ok(Some(AvenantLu {
         salarie: c.salarie.clone(),
@@ -2356,7 +2356,7 @@ fn avenant_d_un_contrat_signe_ailleurs(ctx: &Contexte, compagnie: &VariablesDeLa
     let Some(v) = engagement::etats::valide_du_contrat(ctx, salarie, numero)? else { return Ok(None) };
     // Une version qui ne garde pas sa saisie ne se compare pas : l'avenant se refuse.
     let saisie_de = |s: Option<&engagement::stock::Saisie>| {
-        s.cloned().ok_or_else(|| erreur(Classe::Illisible, format!("La version validée du contrat {} ne garde pas sa saisie : l'avenant ne se compare pas.", numero)))
+        s.cloned().ok_or_else(|| erreur(Classe::Illisible, socle::mots!("La version validée du contrat {} ne garde pas sa saisie : l'avenant ne se compare pas.", numero)))
     };
     let presente = saisie_de(v.objet().brut.valide.as_ref().and_then(|x| x.saisie.as_ref()))?;
     // Ce que disait le dernier avenant signe, tel qu'il est parti ; aucun : le contrat signe hors du logiciel, que dit le
@@ -2469,7 +2469,7 @@ const PIECES_PARTIES: &str = "Pièces parties";
 /// piece et son jour, comme la boite de l'ecran.
 fn pieces_parties(ctx: &Contexte, c: ChargePieces) -> R<PiecesParties> {
     let numero = c.numero.ok_or_else(|| {
-        erreur(Classe::Manque, "Quel contrat ? Donnez son numéro (« numero »), tel que signature-apercu le rend. Rien n'est écrit.")
+        erreur(Classe::Manque, socle::mots!("Quel contrat ? Donnez son numéro (« numero »), tel que signature-apercu le rend. Rien n'est écrit."))
     })?;
     let le_salarie = c.salarie;
     let mut qui: Option<IdSalarie> = le_salarie.clone();

@@ -714,15 +714,15 @@ impl CongePris {
             return Err(refus("Congés pris : saisissez le premier et le dernier jour.".to_string()));
         };
         if fin < debut {
-            return Err(refus(format!("Congés pris : le {} est avant le {}.", fin.jj_mm_aaaa(), debut.jj_mm_aaaa())));
+            return Err(socle::refus!("Congés pris : le {} est avant le {}.", fin.jj_mm_aaaa(), debut.jj_mm_aaaa()));
         }
         if debut.mois_civil() != mois || fin.mois_civil() != mois {
-            return Err(refus(format!(
+            return Err(socle::refus!(
                 "Congés pris du {} au {} : ne saisissez ici que les jours {}, les autres sur la carte de leur mois.",
                 debut.jj_mm_aaaa(),
                 fin.jj_mm_aaaa(),
                 socle::texte::de(&mois.libelle(socle::mois::Graphie::Accentuee))
-            )));
+            ));
         }
         socle::date::Periode::du_au(debut, fin)
     }

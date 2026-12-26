@@ -368,7 +368,7 @@ const LITTERAL_MAXIMUM: usize = 256 * 1024 * 1024;
 
 fn quoter(texte: &str) -> R<String> {
     if texte.chars().any(|c| c.is_control()) {
-        return Err(erreur("Un caractère de contrôle ne passe pas dans une commande IMAP."));
+        return Err(erreur(socle::mots!("Un caractère de contrôle ne passe pas dans une commande IMAP.")));
     }
     Ok(format!("\"{}\"", texte.replace('\\', "\\\\").replace('"', "\\\"")))
 }
@@ -540,10 +540,10 @@ impl<F: Read + Write> Imap<F> {
     /// `UID FETCH <uid> (BODY.PEEK[])` : un message entier, sans le marquer lu.
     pub fn message_brut(&mut self, uid: &str) -> R<Vec<u8>> {
         if uid.is_empty() || !uid.bytes().all(|c| c.is_ascii_digit()) {
-            return Err(erreur(format!("Message {} introuvable.", uid)));
+            return Err(erreur(socle::mots!("Message {} introuvable.", uid)));
         }
         let r = self.commande(&format!("UID FETCH {} (BODY.PEEK[])", uid))?;
-        r.corps.into_iter().next().ok_or_else(|| erreur(format!("Message {} introuvable.", uid)))
+        r.corps.into_iter().next().ok_or_else(|| erreur(socle::mots!("Message {} introuvable.", uid)))
     }
 
     /// `LOGOUT` ; un serveur qui la refuse se dit. Le `* BYE` qui la suit est la reponse attendue, pas un refus : « The
@@ -1195,7 +1195,7 @@ impl Courriel for BoiteSimulee {
 
     /// La boite simulee ne recoit rien : sa recherche ne trouve aucun message a lire.
     fn message_brut(&mut self, identifiant: &str) -> R<Vec<u8>> {
-        Err(erreur(format!("Message {} introuvable.", identifiant)))
+        Err(erreur(socle::mots!("Message {} introuvable.", identifiant)))
     }
 
     fn fermer(&mut self) -> R<()> {

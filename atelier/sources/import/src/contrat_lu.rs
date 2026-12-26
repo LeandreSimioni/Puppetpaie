@@ -532,7 +532,7 @@ impl LecteurDeContrats {
             return None;
         }
         let lus: R<Vec<Nir>> = lus.into_iter().collect();
-        Some(lus.and_then(|l| une_seule(l).ok_or_else(|| socle::echec::refus("il imprime deux numéros de sécurité sociale différents"))))
+        Some(lus.and_then(|l| une_seule(l).ok_or_else(|| socle::refus!("il imprime deux numéros de sécurité sociale différents"))))
     }
 
     /// LE SIRET DE L'EMPLOYEUR apres son libelle (`groupes_apres`), lu comme celui d'un bulletin

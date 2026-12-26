@@ -1218,7 +1218,7 @@ pub fn lire_config(racine: &Path) -> R<ConfigDiagnostic> {
 pub fn numero_du_poste(racine: &Path, c: &ConfigDiagnostic) -> R<Option<NumeroDePoste>> {
     let Some(reel) = porteur(racine, c)?.2 else { return Ok(c.poste.clone()) };
     if reel.poste_illisible() {
-        return Err(socle::echec::erreur(Classe::Abime, "Le numéro de ce poste ne se lit pas dans la configuration du signalement de la vraie compagnie du poste."));
+        return Err(socle::echec::erreur(Classe::Abime, socle::mots!("Le numéro de ce poste ne se lit pas dans la configuration du signalement de la vraie compagnie du poste.")));
     }
     Ok(reel.poste)
 }
@@ -1443,7 +1443,7 @@ pub fn configuration_de(racine: &Path, c: &ConfigDiagnostic) -> R<(Url, PathBuf)
 /// sur `EDITEUR.json` ni sur une identite neuve, qui ecraserait celle que l'editeur connait.
 fn porteur(racine: &Path, c: &ConfigDiagnostic) -> R<(Url, PathBuf, Option<ConfigDiagnostic>)> {
     if c.illisibles.contains_key(SERVEUR) {
-        return Err(socle::echec::erreur(Classe::Abime, "Le serveur de l'éditeur ne se lit pas dans la configuration du signalement de ce poste."));
+        return Err(socle::echec::erreur(Classe::Abime, socle::mots!("Le serveur de l'éditeur ne se lit pas dans la configuration du signalement de ce poste.")));
     }
     if let Some(s) = c.serveur.clone() {
         return Ok((s, racine.to_path_buf(), None));
@@ -1452,7 +1452,7 @@ fn porteur(racine: &Path, c: &ConfigDiagnostic) -> R<(Url, PathBuf, Option<Confi
     if crate::installation::est_fictive(racine)? && reel != racine && reel.join(socle::fichiers::CONFIG).is_dir() {
         let r = lire_config(&reel)?;
         if r.illisibles.contains_key(SERVEUR) {
-            return Err(socle::echec::erreur(Classe::Abime, "Le serveur de l'éditeur ne se lit pas dans la configuration du signalement de la vraie compagnie du poste."));
+            return Err(socle::echec::erreur(Classe::Abime, socle::mots!("Le serveur de l'éditeur ne se lit pas dans la configuration du signalement de la vraie compagnie du poste.")));
         }
         if let Some(s) = r.serveur.clone() {
             return Ok((s, reel, Some(r)));

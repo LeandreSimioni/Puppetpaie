@@ -629,13 +629,13 @@ fn octets_envoyes(envoye: &std::path::Path) -> R<Option<Vec<u8>>> {
 /// Le texte envoye `envoye`, ses octets `octets`, lu par sa forme stricte : il doit porter la convention `idcc` et un
 /// article.
 fn texte_envoye_lu(octets: &[u8], envoye: &std::path::Path, idcc: &Idcc) -> R<TexteDeLaConvention> {
-    let texte = std::str::from_utf8(octets).map_err(|e| socle::echec::au_chemin(format!("Ce n'est pas du texte ({}).", e), envoye))?;
+    let texte = std::str::from_utf8(octets).map_err(|e| socle::echec::au_chemin(socle::mots!("Ce n'est pas du texte ({}).", e), envoye))?;
     let lu: TexteDeLaConvention = socle::forme::lire_texte(texte, "Le texte envoyé de la convention ne se lit pas.")?;
     if lu.idcc != *idcc {
-        return Err(socle::echec::au_chemin(format!("Il porte la convention {}, pas la {}.", lu.idcc, idcc), envoye));
+        return Err(socle::echec::au_chemin(socle::mots!("Il porte la convention {}, pas la {}.", lu.idcc, idcc), envoye));
     }
     if !lu.porte_un_article() {
-        return Err(socle::echec::au_chemin("Il ne porte aucun article.", envoye));
+        return Err(socle::echec::au_chemin(socle::mots!("Il ne porte aucun article."), envoye));
     }
     Ok(lu)
 }
@@ -647,7 +647,7 @@ fn prendre_le_texte_servi(racine: &std::path::Path, idcc: &Idcc) -> R<()> {
     let url = adresse_servie(idcc)?;
     let injoignable = |pourquoi: &str| {
         compagnie::diagnostic::noter_moteur(&format!("Texte de la convention {} : {} ne répond pas ({}).", idcc, url, pourquoi));
-        socle::echec::erreur(Classe::Reseau, "réseau injoignable.")
+        socle::echec::erreur(Classe::Reseau, socle::mots!("réseau injoignable."))
     };
     let requete = Requete { total: Some(DUREE_DU_TEXTE_SERVI), ..Requete::get(&url, ATTENTE_DU_TEXTE_SERVI) };
     // CE QUI N'EST PAS LE FICHIER SERVI EST UNE PANNE DU RESEAU, jamais un incident : un statut hors 2xx (un mandataire qui

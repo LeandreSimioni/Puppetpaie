@@ -198,10 +198,10 @@ pub(crate) fn nir_imprime(texte: &str) -> R<(droit::fiche::Nir, Option<droit::fi
             let nir = Nir::lire(nir)?;
             match CleNir::du_nir(&nir).filter(|c| **c == *cle) {
                 Some(c) => Ok((nir, Some(c))),
-                None => Err(socle::echec::refus("la clé du NIR imprimé ne correspond pas à son numéro")),
+                None => Err(socle::refus!("la clé du NIR imprimé ne correspond pas à son numéro")),
             }
         }
-        None => Err(socle::echec::refus("le NIR imprimé n'a ni 13 ni 15 caractères")),
+        None => Err(socle::refus!("le NIR imprimé n'a ni 13 ni 15 caractères")),
     }
 }
 

@@ -156,7 +156,7 @@ impl PageDeLaConfiguration {
 
     /// La page que la cle d'onglet `cle` ouvre.
     pub fn de_l_onglet(cle: &str) -> R<PageDeLaConfiguration> {
-        PageDeLaConfiguration::TOUTES.iter().copied().find(|p| p.onglet() == cle).ok_or_else(|| socle::echec::refus(format!("« {} » n'est pas une page de la Configuration.", cle)))
+        PageDeLaConfiguration::TOUTES.iter().copied().find(|p| p.onglet() == cle).ok_or_else(|| socle::refus!("« {} » n'est pas une page de la Configuration.", cle))
     }
 }
 

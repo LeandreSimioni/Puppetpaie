@@ -1132,7 +1132,7 @@ fn verdict_du_retour(racine: &Path, r: &Annonce, quoi: Acte, contenu: Option<&[u
     match (lire_le_verdict(nature, &octets), archive) {
         (Ok(v), _) => Ok(LectureDeLaPiece::Lue(v)),
         (Err(e), Some(f)) => Ok(LectureDeLaPiece::Illisible(retours::PieceIllisible::de(nature, &f, e)?)),
-        (Err(e), None) => Err(socle::echec::refus(format!("Le retour de nature {} lu n'est pas archivé : {}", nature, e.phrase))),
+        (Err(e), None) => Err(socle::refus!("Le retour de nature {} lu n'est pas archivé : {}", nature, e.phrase)),
     }
 }
 

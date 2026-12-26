@@ -21,7 +21,7 @@ use socle::grandeurs::MontantUnitaire;
 use socle::date::{repr_texte, Duree, EnMois, Jour, Periode};
 use socle::fichiers::{CheminRelatif, NomDeFichier};
 use socle::mois::{Annee, Mois};
-use socle::echec::{refus, Echec, R};
+use socle::echec::{Echec, R};
 use socle::texte::cle_recherche;
 
 /// Le dossier des gabarits de la compagnie (son identite : `gabarits/identite/`), sous sa racine.
@@ -409,7 +409,7 @@ impl From<SansValeur> for Echec {
     #[track_caller]
     fn from(s: SansValeur) -> Echec {
         // La phrase est pour la personne : le chemin de la case va a part (`Lieu::cle`), pour qui corrige le bareme.
-        socle::echec::cle(format!("Le barème du logiciel n'a pas encore la valeur que ce calcul lit au {} : il ne se fait pas.", s.jour.jj_mm_aaaa()), &s.case.0)
+        socle::echec::cle(socle::mots!("Le barème du logiciel n'a pas encore la valeur que ce calcul lit au {} : il ne se fait pas.", s.jour.jj_mm_aaaa()), &s.case.0)
             .reclasser(socle::echec::Classe::BaremeSansValeur)
     }
 }
@@ -512,7 +512,7 @@ fn convention<'a>(pile: &'a Pile, idcc: &Idcc) -> Result<Option<&'a CoucheConven
 /// Une couche change ce que le bareme n'a pas : elle se corrige.
 #[track_caller]
 fn inconnue(ou: &str, quoi: &str) -> Echec {
-    socle::echec::cle(format!("{} change « {} », que le barème de l'année n'a pas : la corriger.", ou, quoi), quoi)
+    socle::echec::cle(socle::mots!("{} change « {} », que le barème de l'année n'a pas : la corriger.", ou, quoi), quoi)
 }
 
 /// Ce qu'une couche ecrit des rubriques `liste`, par leur `id`.
@@ -802,7 +802,7 @@ pub fn controler_etablissements(fiche: &ChampsEntreprise) -> R<()> {
         return Ok(());
     }
     Err(socle::echec::refus_avec(
-        "Les établissements de la fiche Employeur se mêlent : chacun se déclare dans sa propre DSN, avec ce qui est à lui.",
+        socle::mots!("Les établissements de la fiche Employeur se mêlent : chacun se déclare dans sa propre DSN, avec ce qui est à lui."),
         Lieu {
             detail: Some(format!(
                 "config/entreprise.json, établissements : chaque établissement se \
@@ -1001,7 +1001,7 @@ fn controler_l_au_dela(pile: &Pile, s: &Surcouche, eff: &EffectifsParAnnee, ou: 
         return Ok(());
     }
     Err(socle::echec::refus_avec(
-        format!(
+        socle::mots!(
             "Paies de {} : le barème de la compagnie écrit autrement des cotisations que le logiciel calcule déjà pour son \
              effectif. Le logiciel ne fait pas ces paies plutôt que de les faire fausses. Signalez-le à l'éditeur par « Un \
              problème, une idée ? ».",
@@ -1131,7 +1131,7 @@ impl IdSalarie {
     /// La cle ecrite `texte` ; vide ou faite de blancs (`socle::texte::blanc`), elle se refuse.
     pub fn lire(texte: &str) -> R<IdSalarie> {
         if texte.chars().all(socle::texte::blanc) {
-            return Err(refus("clé de salarié vide"));
+            return Err(socle::refus!("clé de salarié vide"));
         }
         Ok(IdSalarie(texte.to_string()))
     }
@@ -1171,7 +1171,7 @@ impl SalarieDesigne {
     /// Le salarie que `texte` designe ; vide ou fait de blancs, il se refuse.
     pub fn lire(texte: &str) -> R<SalarieDesigne> {
         if texte.chars().all(socle::texte::blanc) {
-            return Err(refus("Le salarié n'est pas dit : donner sa clé ou son nom."));
+            return Err(socle::refus!("Le salarié n'est pas dit : donner sa clé ou son nom."));
         }
         Ok(SalarieDesigne(texte.to_string()))
     }
@@ -1226,7 +1226,7 @@ impl IdSpectacle {
     /// La cle ecrite `texte` ; vide, elle se refuse.
     pub fn lire(texte: &str) -> R<IdSpectacle> {
         if texte.is_empty() {
-            return Err(refus("clé de spectacle vide"));
+            return Err(socle::refus!("clé de spectacle vide"));
         }
         Ok(IdSpectacle(texte.to_string()))
     }
@@ -1505,7 +1505,7 @@ impl EpoquesDuBareme {
                 None,
                 Some(crate::fiche::CaseARemplir::de_l_entreprise(crate::fiche::CaseEntreprise::TauxAtmp).refus(
                     socle::echec::Classe::TauxAtmpAbsent,
-                    format!("Le code risque et le taux AT/MP de {} ne sont pas dits. Ils se lisent sur la notification de la CARSAT (compte AT/MP sur net-entreprises).",
+                    socle::mots!("Le code risque et le taux AT/MP de {} ne sont pas dits. Ils se lisent sur la notification de la CARSAT (compte AT/MP sur net-entreprises).",
                     v.annee),
                 )),
             ),
@@ -1727,7 +1727,7 @@ impl Contexte {
             let ou = crate::fiche::OuRemplir::Salarie { cle: id.clone(), nom: self.nomme(cle) };
             return Err(crate::fiche::CaseARemplir { ou, case: None, dans: None, autres: Vec::new() }.refus(
                 socle::echec::Classe::Manque,
-                format!(
+                socle::mots!(
                     "La fiche de {} ne dit rien au {} : sa première valeur est postérieure. Dater sa fiche à partir de ce jour \
 (« à partir du »).",
                     cle,
@@ -2198,7 +2198,7 @@ PSS_H_METROP).",
         let depuis = depuis.map(|d| d.min(self.aujourdhui));
         match attend.iter().find(|v| v.arrete(quoi, depuis)) {
             None => Ok(()),
-            Some(v) => Err(socle::echec::erreur(socle::echec::Classe::ValeurARedire, format!("Une valeur de {} ne se lit plus : la saisir de nouveau.", self.fiche_dite(&v.fiche)))),
+            Some(v) => Err(socle::echec::erreur(socle::echec::Classe::ValeurARedire, socle::mots!("Une valeur de {} ne se lit plus : la saisir de nouveau.", self.fiche_dite(&v.fiche)))),
         }
     }
 

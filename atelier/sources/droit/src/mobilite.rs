@@ -111,11 +111,11 @@ fn table() -> R<Arc<Table>> {
 pub fn de_la_commune(code: &CodeInsee, jour: &Jour) -> R<TauxDeLaCommune> {
     let t = table()?;
     if *jour < t.depuis {
-        return Err(socle::echec::refus(format!(
+        return Err(socle::refus!(
             "Le versement mobilité du {} ne se calcule pas : la table de l'Urssaf livrée avec le logiciel commence le {}.",
             jour.jj_mm_aaaa(),
             t.depuis.jj_mm_aaaa()
-        )));
+        ));
     }
     let mut couvrent = t.communes.get(code.as_ref()).into_iter().flatten().filter(|p| p.debut <= *jour && p.fin.is_none_or(|f| *jour <= f));
     let Some(p) = couvrent.next() else { return Ok(TauxDeLaCommune::AUCUN) };

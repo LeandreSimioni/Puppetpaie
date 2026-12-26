@@ -89,7 +89,7 @@ pub fn autoriser(application: &Application, boite: &str, delai: std::time::Durat
     .map_err(|r| r.echec.reformuler(|m| format!("{} Aucune autorisation enregistrée.", m)).reclasser(Classe::Refuse))?;
     match rendu.rafraichissement {
         Some(r) => Ok(r),
-        None => Err(socle::echec::erreur(Classe::Refuse, "Microsoft n'a pas rendu de quoi rouvrir la boîte plus tard : aucune autorisation enregistrée. Recommencer.")),
+        None => Err(socle::echec::erreur(Classe::Refuse, socle::mots!("Microsoft n'a pas rendu de quoi rouvrir la boîte plus tard : aucune autorisation enregistrée. Recommencer."))),
     }
 }
 

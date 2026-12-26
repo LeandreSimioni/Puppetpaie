@@ -194,11 +194,11 @@ fn resolu(p: &Path) -> R<PathBuf> {
 fn resolu_ce_qui_existe(p: &Path) -> R<PathBuf> {
     for dessus in p.ancestors() {
         if disque::fichiers::existe_lu(dessus)? {
-            let reste = p.strip_prefix(dessus).map_err(|_| socle::echec::au_chemin("Ce chemin ne se lit pas.", p))?;
+            let reste = p.strip_prefix(dessus).map_err(|_| socle::echec::au_chemin(socle::mots!("Ce chemin ne se lit pas."), p))?;
             return Ok(resolu(dessus)?.join(reste));
         }
     }
-    Err(socle::echec::au_chemin("Aucun dossier de ce chemin n'existe.", p))
+    Err(socle::echec::au_chemin(socle::mots!("Aucun dossier de ce chemin n'existe."), p))
 }
 
 /// Un fichier du deplacement, dans le dossier de l'utilisateur.
@@ -271,39 +271,39 @@ fn autre_disque(inst: &Path) -> &'static str {
 /// ecrire. Un depot de travail (qui porte `.git`) ne se deplace pas.
 pub fn verifier(inst: &Path, vers: &Path) -> R<Verdict> {
     if cfg!(target_os = "wasi") {
-        return Err(refus("Dans le navigateur, le logiciel ne se déplace pas. Rien n'a changé."));
+        return Err(socle::refus!("Dans le navigateur, le logiciel ne se déplace pas. Rien n'a changé."));
     }
     if !vers.is_absolute() {
-        return Err(refus("Le dossier se dit en entier, depuis son disque. Rien n'a changé."));
+        return Err(socle::refus!("Le dossier se dit en entier, depuis son disque. Rien n'a changé."));
     }
     let inst = resolu(inst)?;
     if inst.join(".git").exists() {
-        return Err(refus("Ce logiciel est un dépôt de travail : il ne se déplace pas. Rien n'a changé."));
+        return Err(socle::refus!("Ce logiciel est un dépôt de travail : il ne se déplace pas. Rien n'a changé."));
     }
     let existe = disque::fichiers::existe_lu(vers)?;
     let (Some(parent), Some(nom)) = (vers.parent(), vers.file_name()) else {
-        return Err(refus("Le logiciel va dans un dossier, pas à la racine d'un disque. Rien n'a changé."));
+        return Err(socle::refus!("Le logiciel va dans un dossier, pas à la racine d'un disque. Rien n'a changé."));
     };
     let vers = match existe {
         true => resolu(vers)?,
         false if parent.is_dir() => resolu(parent)?.join(nom),
-        false => return Err(socle::echec::au_chemin("Le dossier qui le portera n'existe pas. Rien n'a changé.", parent)),
+        false => return Err(socle::echec::au_chemin(socle::mots!("Le dossier qui le portera n'existe pas. Rien n'a changé."), parent)),
     };
     if vers == inst {
         return Ok(Verdict::DejaLa);
     }
     if socle::fichiers::sous(&vers, &inst).is_some() {
-        return Err(refus("Le nouveau dossier ne peut pas être dans celui du logiciel. Rien n'a changé."));
+        return Err(socle::refus!("Le nouveau dossier ne peut pas être dans celui du logiciel. Rien n'a changé."));
     }
     let lieu = match existe {
         true => {
             if !vers.is_dir() {
-                return Err(socle::echec::au_chemin("Ce nom est celui d'un fichier, pas d'un dossier. Rien n'a changé.", &vers));
+                return Err(socle::echec::au_chemin(socle::mots!("Ce nom est celui d'un fichier, pas d'un dossier. Rien n'a changé."), &vers));
             }
             // La marque d'un deplacement arrete en route n'est pas un contenu : le dossier qui ne porte qu'elle est vide.
             for e in std::fs::read_dir(&vers).map_err(|e| socle::echec::du_disque(&vers, &e))? {
                 if e.map_err(|e| socle::echec::du_disque(&vers, &e))?.file_name() != MARQUE {
-                    return Err(socle::echec::au_chemin("Ce dossier n'est pas vide : choisir un dossier neuf, ou vide. Rien n'a changé.", &vers));
+                    return Err(socle::echec::au_chemin(socle::mots!("Ce dossier n'est pas vide : choisir un dossier neuf, ou vide. Rien n'a changé."), &vers));
                 }
             }
             vers.clone()
@@ -331,7 +331,7 @@ pub fn verifier(inst: &Path, vers: &Path) -> R<Verdict> {
 /// Le refus d'un dossier ou l'on n'ecrit pas : le dossier et ce que le systeme a dit, a part.
 fn pas_d_ecriture(lieu: &Path, e: &std::io::Error) -> socle::echec::Echec {
     socle::echec::refus_avec(
-        "On ne peut pas écrire dans ce dossier. Rien n'a changé.",
+        socle::mots!("On ne peut pas écrire dans ce dossier. Rien n'a changé."),
         socle::echec::Lieu { chemin: Some(lieu.to_string_lossy().into_owned()), detail: Some(e.to_string()), ..socle::echec::Lieu::default() },
     )
 }
@@ -380,7 +380,7 @@ const ILLISIBLE: &str = "Ce logiciel s'est arrêté au milieu d'un déplacement,
 /// ecrit, lisible ou non, un autre se refuse ; l'ecraser perdrait ce qui dit ou sont les dossiers du premier.
 fn sans_autre_en_cours() -> R<()> {
     match la(&chez_l_utilisateur(EN_COURS))? {
-        true => Err(refus("Un déplacement du logiciel est déjà en cours sur ce poste : un autre ne part pas avant sa fin. Rien n'a changé.")),
+        true => Err(socle::refus!("Un déplacement du logiciel est déjà en cours sur ce poste : un autre ne part pas avant sa fin. Rien n'a changé.")),
         false => Ok(()),
     }
 }
@@ -669,13 +669,13 @@ fn lancer_relais(inst: &Path) -> R<()> {
     let logiciel = inst.join(crate::maj::LOGICIEL);
     let source = crate::maj::programme(&logiciel, "puppetpaie");
     if !source.is_file() {
-        return Err(socle::echec::refus_avec("Le programme de la fenêtre manque.", socle::echec::Lieu { chemin: Some(source.to_string_lossy().into_owned()), ..socle::echec::Lieu::default() }));
+        return Err(socle::echec::refus_avec(socle::mots!("Le programme de la fenêtre manque."), socle::echec::Lieu { chemin: Some(source.to_string_lossy().into_owned()), ..socle::echec::Lieu::default() }));
     }
     let numero = socle::processus::numero();
     let ici = disque::fichiers::dossier_temporaire().join(format!("PuppetPaie-deplacement-{}", numero));
     disque::fichiers::effacer(&ici)?;
     std::fs::create_dir_all(&ici).map_err(|e| socle::echec::du_disque(&ici, &e))?;
-    let relais = ici.join(source.file_name().ok_or_else(|| refus("Le programme de la fenêtre n'a pas de nom."))?);
+    let relais = ici.join(source.file_name().ok_or_else(|| socle::refus!("Le programme de la fenêtre n'a pas de nom."))?);
     std::fs::copy(&source, &relais).map_err(|e| socle::echec::du_disque(&relais, &e))?;
     // La fenetre Windows compilee hors MSVC charge WebView2Loader.dll au demarrage : elle doit suivre le relais.
     let chargeur = crate::maj::dossier_programmes(&logiciel).join("WebView2Loader.dll");
@@ -1063,7 +1063,7 @@ fn powershell(script: &str, variables: &[(&str, &Path)]) -> R<String> {
 fn documents() -> R<Option<PathBuf>> {
     let d = powershell("[Environment]::GetFolderPath('MyDocuments')", &[])?;
     match d.is_empty() {
-        true => Err(refus("Windows ne dit pas où est le dossier Documents.")),
+        true => Err(socle::refus!("Windows ne dit pas où est le dossier Documents.")),
         false => Ok(Some(PathBuf::from(d))),
     }
 }

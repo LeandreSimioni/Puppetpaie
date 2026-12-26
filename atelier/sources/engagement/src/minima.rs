@@ -110,7 +110,7 @@ pub fn compte_du_salarie(
 /// qu'elle demande. La meme phrase pour l'aide et l'avertissement.
 fn palier_qui_ne_se_compte_pas(m: &droit::minima::MinimumDeLAnnexe) -> Echec {
     socle::echec::cle(
-        format!("Le minimum ({}) dépend des heures par semaine du contrat, que l'engagement ne dit pas : les écrire dans la case « Heures par mois ».", m.dit()),
+        socle::mots!("Le minimum ({}) dépend des heures par semaine du contrat, que l'engagement ne dit pas : les écrire dans la case « Heures par mois ».", m.dit()),
         "quotite_contrat",
     )
     .reclasser(socle::echec::Classe::CaseExigee)
@@ -246,7 +246,7 @@ impl SalarieDuMinimum<'_> {
             let Some(depuis) = a.champ.dans(self.fiche.metier.ouvrir(&self.par_la_grille)) else {
                 return Err(droit::fiche::CaseARemplir::du_salarie(&self.fiche.id, &crate::qui_de(self.fiche)?.to_string(), a.champ.cle()).refus(
                     socle::echec::Classe::CaseExigee,
-                    format!(
+                    socle::mots!(
                         "La fiche de {} ne dit pas la date d'où se compte son ancienneté, et un minimum de la convention en dépend : il change après {} ans. La dire sur sa fiche.",
                         crate::qui_de(self.fiche)?,
                         a.ans.ans_revolus_dits()
@@ -794,7 +794,7 @@ impl<'a> Cx<'a> {
         let Some(depuis) = self.fiche.metier.ouvrir(&self.par_la_grille).poste_depuis.dite() else {
             return Err(droit::fiche::CaseARemplir::du_salarie(&self.fiche.id, &crate::qui_de(self.fiche)?.to_string(), CasePieceSalarie::PosteDepuis).refus(
                     socle::echec::Classe::CaseExigee,
-                format!(
+                socle::mots!(
                     "La fiche de {} ne dit pas depuis quand ce poste est le sien, et le minimum de la grille administrative de la 3090 en dépend : un échelon de plus après 5, 10, 15 et 20 ans dans l'entreprise et la fonction. Le dire sur sa fiche (« Dans ce poste depuis »).",
                     crate::qui_de(self.fiche)?
                 ),
