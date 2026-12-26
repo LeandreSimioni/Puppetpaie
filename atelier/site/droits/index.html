@@ -195,7 +195,7 @@ details.replie .tableau{margin-top:.6rem}
 button.remplir{margin:.45rem 0 .1rem;padding:.35rem .7rem;border-color:var(--bleu);color:var(--bleu)}
 details.pieces-repliees summary{display:flex;align-items:baseline;gap:.6rem;color:var(--encre);font-size:1rem;list-style:none}
 details.pieces-repliees summary::-webkit-details-marker{display:none}
-details.pieces-repliees .voir{color:var(--bleu);font-size:.9rem}
+details.pieces-repliees .voir{color:var(--bleu);font-size:.9rem;white-space:nowrap}
 details.pieces-repliees .voir::before{content:"▸ "}
 details.pieces-repliees[open] .voir::before{content:"▾ "}
 /* « Avancé », replié en bas : son libellé, et dessous ce qu'il range. */
@@ -242,8 +242,9 @@ input[type=text],input[type=date],select{width:100%;font:inherit;font-size:1rem;
   border:1px solid #C9C7C2;border-radius:var(--rayon);background:var(--papier);color:var(--encre)}
 input[type=text]:focus,input[type=date]:focus,select:focus{border-color:var(--encre);outline:none}
 input[type=checkbox]{width:1.15rem;height:1.15rem;margin:0;accent-color:var(--bleu)}
-.rangee{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.5rem,1fr));gap:.5rem .7rem;align-items:end;
+.rangee{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,13rem),1fr));gap:.5rem .7rem;align-items:end;
   padding:.8rem;margin:0 0 .6rem;background:var(--voile);border-radius:var(--rayon)}
+.rangee > button{justify-self:start}
 .rangee label{display:block;font-size:.85rem;color:var(--gris);margin:0 0 .2rem}
 .rangee .oui-non{display:flex;align-items:center;gap:.5rem;font-size:.9rem;padding:.55rem 0}
 .rangee .oui-non label{margin:0;color:var(--encre)}
