@@ -59,7 +59,7 @@ fn un_texte_qui_change_nomme_ses_valeurs() {
     }
     let cites = textes_cites(&depot()).unwrap();
     let relus: Vec<(String, String)> = manifeste.textes_cites.0.iter().filter_map(|(f, s)| match s { Suivi::Relu { a, .. } => Some((f.clone(), a.to_string())), _ => None }).collect();
-    let page = |sauf: &str, f: &str| cites[f].iter().filter_map(|c| c.phrase.as_ref()).filter(|p| **p != sauf).map(|p| p.replace(' ', "&nbsp;").replace("é", "&eacute;")).collect::<Vec<_>>().join("</p><p>");
+    let page = |sauf: &str, f: &str| cites.get(f).into_iter().flatten().filter_map(|c| c.phrase.as_ref()).filter(|p| **p != sauf).map(|p| p.replace(' ', "&nbsp;").replace("é", "&eacute;")).collect::<Vec<_>>().join("</p><p>");
     let voir = |sauf: String, muet: String, le: &str| {
         let lire = |u: &socle::adresse::Url| {
             let sienne: Vec<String> = relus.iter().filter(|(_, a)| *a == u.to_string()).map(|(f, _)| page(&sauf, f)).collect();
