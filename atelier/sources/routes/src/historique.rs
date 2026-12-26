@@ -599,7 +599,7 @@ fn etat_exercices(ctx: &Contexte) -> R<Vec<ExerciceDit>> {
         let note = clos.get(&a);
         let clos_dit: String = note.iter().map(|c| format!(" · clos le {}", c.le.dit())).collect();
         let export_dit = match chemin.exists() {
-            true => match compagnie::pieces_ecrites::ecrit_le(&ctx.racine, &chemin)? {
+            true => match socle::echec::de_cote(compagnie::pieces_ecrites::ecrit_le(&ctx.racine, &chemin))?.flatten() {
                 Some(e) => format!(" · export compta du {}", e.dit()),
                 None => " · export compta".to_string(),
             },
