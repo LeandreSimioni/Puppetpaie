@@ -53,21 +53,16 @@ fn un_lien_de_la_page_des_questions_ouvre_un_texte_cite() {
 #[test]
 fn un_texte_qui_change_nomme_ses_valeurs() {
     let mut manifeste = atelier::sources::manifeste(&code_livre()).unwrap();
-    // En ligne, aucun telechargement n'a change (un fichier vide, a son empreinte), et la page d'un texte relu porte ce qu'on en cite, sauf une phrase.
-    for (_, s) in manifeste.sources.0.iter_mut() {
-        s.sha256 = Empreinte::des_octets(b"");
-    }
+    // En ligne, aucun telechargement n'a change, et la page d'un texte relu porte ce qu'on en cite, sauf une phrase.
     let cites = textes_cites(&depot()).unwrap();
     let relus: Vec<(String, String)> = manifeste.textes_cites.0.iter().filter_map(|(f, s)| match s { Suivi::Relu { a, .. } => Some((f.clone(), a.to_string())), _ => None }).collect();
     let page = |sauf: &str, f: &str| cites.get(f).into_iter().flatten().filter_map(|c| c.phrase.as_ref()).filter(|p| **p != sauf).map(|p| p.replace(' ', "&nbsp;").replace("é", "&eacute;")).collect::<Vec<_>>().join("</p><p>");
+    let servi = |sauf: &str, u: &str| format!("<html><p>{}</p></html>", relus.iter().filter(|(_, a)| a == u).map(|(f, _)| page(sauf, f)).collect::<Vec<_>>().join("</p><p>")).into_bytes();
+    for (_, s) in manifeste.sources.0.iter_mut() {
+        s.sha256 = Empreinte::des_octets(&servi("", &s.url.to_string()));
+    }
     let voir = |sauf: String, muet: String, le: &str| {
-        let lire = |u: &socle::adresse::Url| {
-            let sienne: Vec<String> = relus.iter().filter(|(_, a)| *a == u.to_string()).map(|(f, _)| page(&sauf, f)).collect();
-            if sienne.is_empty() {
-                return Ok(Vec::new());
-            }
-            if u.to_string() == muet { Err(refus!("404")) } else { Ok(format!("<html><p>{}</p></html>", sienne.join("</p><p>")).into_bytes()) }
-        };
+        let lire = |u: &socle::adresse::Url| if u.to_string() == muet { Err(refus!("404")) } else { Ok(servi(&sauf, &u.to_string())) };
         verifier(&depot(), &manifeste, &jour(le), &lire).map_err(|e| e.phrase)
     };
     let (fichier, adresse) = relus.iter().find(|(f, _)| f.contains("unedic-annexe10")).unwrap();
