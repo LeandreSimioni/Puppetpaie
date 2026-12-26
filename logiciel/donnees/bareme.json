@@ -12843,7 +12843,7 @@
     "SMA": {
       "libelle": "Syndicat des musiques actuelles",
       "applicable": true,
-      "note": "Le SMA n'a pas de taux de retraite propre (absent du tableau n°2 d'Audiens) ; signataire de l'accord de salaires CCNEAC du 01/07/2026."
+      "note": "Le SMA n'a pas de taux de retraite propre (absent du tableau n°2 d'Audiens) ; signataire de l'accord de salaires CCNEAC du 01/07/2026 et de l'avenant de salaires de la 3090 du 23/07/2026."
     },
     "FNAR": {
       "libelle": "Fédération nationale des arts de la rue",
@@ -12853,7 +12853,12 @@
     "FSICPA": {
       "libelle": "Fédération des structures indépendantes de création et de production artistique",
       "applicable": true,
-      "note": "La FSICPA n'a pas de taux de retraite propre ; signataire de l'accord de salaires CCNEAC du 01/07/2026."
+      "note": "La FSICPA n'a pas de taux de retraite propre ; signataire de l'accord de salaires CCNEAC du 01/07/2026 et de l'avenant de salaires de la 3090 du 23/07/2026."
+    },
+    "EKHOSCENES": {
+      "libelle": "Ekhoscènes",
+      "applicable": true,
+      "note": "Ekhoscènes n'a pas de taux de retraite propre (absente du tableau n°2 d'Audiens) ; signataire de l'avenant de salaires de la 3090 du 23/07/2026, qui lie ses adhérents dès le 01/09/2026, avant l'extension."
     },
     "LES FORCES MUSICALES": {
       "libelle": "Les Forces musicales, opéras et orchestres réunis",
@@ -13222,7 +13227,7 @@
     "SMA": {
       "libelle": "Syndicat des musiques actuelles",
       "applicable": true,
-      "note": "Le SMA n'a pas de taux de retraite propre ; signataire de l'accord de salaires CCNEAC du 01/07/2026."
+      "note": "Le SMA n'a pas de taux de retraite propre ; signataire de l'accord de salaires CCNEAC du 01/07/2026 et de l'avenant de salaires de la 3090 du 23/07/2026."
     },
     "FNAR": {
       "libelle": "Fédération nationale des arts de la rue",
@@ -13232,7 +13237,12 @@
     "FSICPA": {
       "libelle": "Fédération des structures indépendantes de création et de production artistique",
       "applicable": true,
-      "note": "La FSICPA n'a pas de taux de retraite propre ; signataire de l'accord de salaires CCNEAC du 01/07/2026."
+      "note": "La FSICPA n'a pas de taux de retraite propre ; signataire de l'accord de salaires CCNEAC du 01/07/2026 et de l'avenant de salaires de la 3090 du 23/07/2026."
+    },
+    "EKHOSCENES": {
+      "libelle": "Ekhoscènes",
+      "applicable": true,
+      "note": "Ekhoscènes n'a pas de taux de retraite propre (absente du tableau n°2 d'Audiens) ; signataire de l'avenant de salaires de la 3090 du 23/07/2026, qui lie ses adhérents dès le 01/09/2026, avant l'extension."
     },
     "LES FORCES MUSICALES": {
       "libelle": "Les Forces musicales, opéras et orchestres réunis",
@@ -14743,8 +14753,28 @@
       "applicable": true,
       "bareme": {
         "tarifs_conventionnels": {
-          "repas": 17.85,
-          "nuitee": 70.28,
+          "repas": [
+            {
+              "depuis": "2026-01-01",
+              "valeur": 17.85
+            },
+            {
+              "depuis": "2026-09-01",
+              "valeur": 18.12,
+              "accord": "kali-3090-avenant-salaires-20260723"
+            }
+          ],
+          "nuitee": [
+            {
+              "depuis": "2026-01-01",
+              "valeur": 70.28
+            },
+            {
+              "depuis": "2026-09-01",
+              "valeur": 71.33,
+              "accord": "kali-3090-avenant-salaires-20260723"
+            }
+          ],
           "indemnite_equipement": 1,
           "source": {
             "sources": [
@@ -14765,10 +14795,22 @@
                 "emetteur": "convention",
                 "article": "KALIARTI000053721755",
                 "citation": "chaque repas principal 17,85 €"
+              },
+              {
+                "idcc": "3090",
+                "emetteur": "convention",
+                "article": "KALIARTI000055221788",
+                "citation": "soit chambre et petit-déjeuner 71,33 €"
+              },
+              {
+                "idcc": "3090",
+                "emetteur": "convention",
+                "article": "KALIARTI000055221788",
+                "citation": "chaque repas principal 18,12 €"
               }
             ]
           },
-          "note": "Indemnités journalières de déplacement de la CCN 3090 depuis le 1er septembre 2025 : 70,28 € la chambre et le petit-déjeuner, 17,85 € le repas principal. L'indemnité d'équipement (art. 15.2) : 1 € par jour travaillé, qu'aucun avenant de salaires n'a revalorisée."
+          "note": "Indemnités journalières de déplacement de la CCN 3090 : 70,28 € la chambre et le petit-déjeuner, 17,85 € le repas principal depuis le 1er septembre 2025 ; 71,33 € et 18,12 € au 1er septembre 2026 (avenant du 23/07/2026, étendu le 24/11/2026). L'indemnité d'équipement (art. 15.2) : 1 € par jour travaillé, qu'aucun avenant de salaires n'a revalorisée."
         },
         "rubriques": {
           "ccn": {

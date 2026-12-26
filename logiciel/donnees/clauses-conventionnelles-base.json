@@ -340,28 +340,15 @@
           "employe_qualifie_2": "employe_qualifie",
           "employe": "employe"
         },
-        "salaires_conventionnels": [
-          {
-            "depuis": "2025-09-01",
-            "quoi": "Avenant du 21/07/2025 relatif aux salaires minimaux (KALITEXT000053721738), annexe 1 : les grilles « techniciens(nes) » (par jauge : jusqu'à 200 places, de 201 à 500, plus de 500) et « habilleurs(euses), couturiers(ières), maquillage », par mois.",
-            "source": {
-              "fichier": "atelier/reference/sources/legifrance-3090-avenant-salaires-20250721.md",
-              "emetteur": "convention",
-              "citation": "Par mois | 2 552,61 [...] Par mois | 2 369,09 [...] Par mois | 2 185,56 [...] Par mois | 1 988,39 [...] Théâtres jusqu'à 200 places | Théâtres de 201 à 500 places | Théâtres de + de 500 places [...] Par mois | 2 261,40 | 2 883,25 | 3 582,45 [...] Par mois | 2 185,56 | 2 370,60 | 2 883,25 [...] Par mois | 1 988,39 | 1 988,39 | 2 296,28 [...] Par mois | 1 856,44 | 1 856,44 | 1 942,89"
-            },
-            "costume": {
-              "cadre": 2552.61,
-              "agent_de_maitrise": 2369.09,
-              "employe_qualifie": 2185.56,
-              "employe": 1988.39
-            },
-            "technique": {
-              "<=200": { "cadre": 2261.4, "agent_de_maitrise": 2185.56, "employe_qualifie": 1988.39, "employe": 1856.44 },
-              "201-500": { "cadre": 2883.25, "agent_de_maitrise": 2370.6, "employe_qualifie": 1988.39, "employe": 1856.44 },
-              ">500": { "cadre": 3582.45, "agent_de_maitrise": 2883.25, "employe_qualifie": 2296.28, "employe": 1942.89 }
-            }
+        "salaires_conventionnels": {
+          "quoi": "Le salaire conventionnel de chaque niveau, au mois : la ligne de la grille de l'annexe 1 (minima-conventionnels.json, `montants`) qui le fixe. Le montant est celui de la grille qui lie la compagnie au mois de la paie.",
+          "costume": { "cadre": "habillage.cadre_groupe_2.mois", "agent_de_maitrise": "habillage.agent_de_maitrise.mois", "employe_qualifie": "habillage.employe_qualifie.mois", "employe": "habillage.employe.mois" },
+          "technique": {
+            "<=200": { "cadre": "technique.cadre_groupe_2.mois.200_places", "agent_de_maitrise": "habillage.employe_qualifie.mois", "employe_qualifie": "habillage.employe.mois", "employe": "technique.employe.mois.200_places" },
+            "201-500": { "cadre": "technique.cadre_groupe_2.mois.201_a_500_places", "agent_de_maitrise": "technique.agent_de_maitrise.mois.201_a_500_places", "employe_qualifie": "habillage.employe.mois", "employe": "technique.employe.mois.200_places" },
+            ">500": { "cadre": "technique.cadre_groupe_2.mois.plus_de_500_places", "agent_de_maitrise": "technique.agent_de_maitrise.mois.plus_de_500_places", "employe_qualifie": "technique.employe_qualifie.mois.plus_de_500_places", "employe": "technique.employe.mois.plus_de_500_places" }
           }
-        ]
+        }
       },
       "amplitude_journaliere": [
         {

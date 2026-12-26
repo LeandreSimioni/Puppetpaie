@@ -1882,10 +1882,15 @@ fn chaque_cle_citee_existe_dans_le_fichier_qu_elle_designe() {
                     fautes.push(format!("clauses {} : la prime d'anciennete n'a pas de ligne pour le niveau {}", idcc, n));
                     continue;
                 };
-                for g in prime["salaires_conventionnels"].as_array().unwrap() {
-                    let grilles = std::iter::once(&g["costume"]).chain(g["technique"].as_object().unwrap().values());
-                    if grilles.into_iter().any(|grille| grille.get(ligne).is_none()) {
-                        fautes.push(format!("clauses {} : la ligne {} n'a pas son salaire dans la grille du {}", idcc, ligne, g["depuis"]));
+                // Son salaire est un montant de l'annexe, dans la grille de la convention et dans celle de chaque accord.
+                let g = &prime["salaires_conventionnels"];
+                let minima = &minima["conventions"][idcc];
+                for grille in std::iter::once(&g["costume"]).chain(g["technique"].as_object().unwrap().values()) {
+                    let cle = grille[ligne].as_str().unwrap_or("");
+                    for texte in std::iter::once(minima).chain(minima["accords"].as_array().into_iter().flatten()) {
+                        if !texte["annexes"][prime["annexe"].as_str().unwrap()]["montants"][cle]["montant"].is_number() {
+                            fautes.push(format!("clauses {} : le salaire de la ligne {} ({:?}) n'est pas dans la grille du {}", idcc, ligne, cle, texte["en_vigueur"]));
+                        }
                     }
                 }
             }

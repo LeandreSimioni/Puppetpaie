@@ -455,15 +455,15 @@ fn val_euros(m: Montant) -> Valeur {
 }
 
 /// Les donnees que les gabarits lisent : le socle livre de l'annee (lu au 1er janvier, a la premiere valeur qu'un
-/// gabarit lui demande), les minima.
+/// gabarit lui demande), les minima que toute compagnie doit ce jour-la.
 struct Donnees {
-    annee: socle::mois::Annee,
+    jour: Jour,
     bareme: OnceCell<Option<std::sync::Arc<Pile>>>,
 }
 
 impl Donnees {
-    fn de_l_annee(annee: socle::mois::Annee) -> Donnees {
-        Donnees { annee, bareme: OnceCell::new() }
+    fn du_jour(jour: Jour) -> Donnees {
+        Donnees { jour, bareme: OnceCell::new() }
     }
 
     /// Le bareme livre en vigueur au 1er janvier de l'annee ; `None` : il n'a pas encore de valeur ce jour-la.
@@ -471,7 +471,7 @@ impl Donnees {
         if let Some(b) = self.bareme.get() {
             return Ok(b.as_deref());
         }
-        let lu = droit::contexte::socle_livre_au(&self.annee.premier_jour())?.ok();
+        let lu = droit::contexte::socle_livre_au(&self.jour.annee().premier_jour())?.ok();
         Ok(self.bareme.get_or_init(|| lu).as_deref())
     }
 
@@ -480,7 +480,8 @@ impl Donnees {
         let b = match l {
             Livree::CachetDeRepetition { idcc, annexe } => {
                 let t = droit::minima::table()?;
-                let a = t.conventions.get(idcc).and_then(|c| c.annexes.as_ref()).and_then(|a| a.get(annexe));
+                let grille = droit::minima::grille_au(&t, idcc, None, Some(self.jour)).map(|(g, _, _)| g);
+                let a = grille.and_then(|c| c.annexes.as_ref()).and_then(|a| a.get(annexe));
                 return Ok(a.and_then(|a| a.repetition.as_ref()).and_then(|r| r.cachet).map(ValeurLivree::MontantUnitaire));
             }
             _ => match self.bareme()? {
@@ -510,7 +511,7 @@ fn rendre(g: &Gabarit, d: &Donnees, vals: &Valeurs) -> R<Option<Phrase>> {
         morceaux.push(match m {
             Morceau::Texte(t) => socle::phrase!("{}", t),
             Morceau::Annee => match d.bareme()? {
-                Some(_) => socle::phrase!("{}", d.annee),
+                Some(_) => socle::phrase!("{}", d.jour.annee()),
                 None => return Ok(None),
             },
             Morceau::Donnee(x) => match d.valeur(&x.valeur)? {
@@ -634,7 +635,7 @@ fn du_jour(ctx: &Contexte, decalage: Option<DecalageDansUneSuite>) -> R<Option<C
     }
     let b = banque()?;
     let jour = ctx.aujourdhui;
-    let d = Donnees::de_l_annee(jour.annee());
+    let d = Donnees::du_jour(jour);
     Ok(SuiteQuiTourne::de(generaux(&b, &d)?).map(|suite| suite.du_jour(&jour, decalage)))
 }
 
@@ -818,7 +819,7 @@ pub(crate) fn de_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, paie
         return Ok(out);
     }
     let b = banque()?;
-    let d = Donnees::de_l_annee(ctx.aujourdhui.annee());
+    let d = Donnees::du_jour(ctx.aujourdhui);
     let c = Constantes::de(ctx.lu.catalogues()?, &ctx.lue_au)?;
     // Le mois de chaque salarie, chez nous : ses heures (cachets a 12 h) et ses cachets, toutes ses paies de l'ecran.
     let mut du_mois: HashMap<String, (Heures, Cachets)> = HashMap::new();
@@ -1021,7 +1022,7 @@ fn du_salarie(ctx: &Contexte, cle: &droit::contexte::IdSalarie) -> R<Vec<Conseil
 fn conseils_de(ctx: &Contexte, cle: &droit::contexte::IdSalarie, fiche: &droit::fiche::FicheSalarie) -> R<Vec<ConseilVu>> {
     let b = banque()?;
     let jour = ctx.aujourdhui;
-    let d = Donnees::de_l_annee(jour.annee());
+    let d = Donnees::du_jour(jour);
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     // Les lignes qui se comptent ; celles qui ne se comptent pas se disent, avec leur cause, dans les notes du salarie a
     // la route `droits` (rien ne change a l'ecran des conseils sans maquette).
@@ -1131,7 +1132,7 @@ fn resume(ctx: &Contexte) -> R<Vec<ConseilVu>> {
     }
     let b = banque()?;
     let jour = ctx.aujourdhui;
-    let d = Donnees::de_l_annee(jour.annee());
+    let d = Donnees::du_jour(jour);
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     // Les lignes qui se comptent (`conseils_de`).
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);

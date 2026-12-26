@@ -86,14 +86,19 @@ contenu, chaque tableau en colonnes ; la deuxième, une ligne par article dont l
 ou à la main depuis l'onglet Actions) refait le fichier de chaque convention suivie, compare pour chaque article que citent nos données le
 texte servi sur `main` et le neuf (`releve-conventions comparer`), et, si un texte a changé, pousse la branche fixe
 `conventions` (à la place de la précédente) et met à jour sa PR en brouillon vers `main`, ou l'ouvre, en nommant les
-conventions changées, puis les deux listes de la comparaison, puis ce qui a raté :
+conventions changées, puis les listes de la comparaison, puis ce qui a raté :
 
 - **les liens cassés** : un article cité, absent du texte neuf de sa convention ; le flux finit en échec ;
+- **les textes de salaires à porter** : un texte en vigueur, dont le titre parle de salaires ou qui écrit un montant en
+  euros, que `minima-conventionnels.json` ne nomme pas ; il ne change aucun article cité, il s'ajoute. Ou un accord que
+  nos grilles portent sans son extension, alors que son texte est étendu. Le flux finit en échec jusqu'à ce que sa grille soit portée (et ses tarifs au
+  barème), ou que la note de la convention le nomme et dise pourquoi il ne l'est pas ;
 - **les articles cités qui changent** (en vigueur dans l'ancien, fini ou remplacé dans le neuf, ou son contenu autre),
   chacun avec la donnée qui le cite (le fichier, l'endroit, ce que dit l'entrée : la rubrique, le métier…) et l'article
   qui le remplace quand la base le dit (le même numéro, dans le même texte, qui commence le jour où il finit) : **à
   traiter avant de fusionner** ; le flux ne finit pas en échec pour cela (une donnée d'une année passée cite
-  légitimement un article fini).
+  légitimement un article fini) ;
+- **les textes nouveaux ou étendus** : à lire, ils peuvent changer une règle.
 
 Rien de changé : pas de PR. Le flux ne sert rien par lui-même : sa PR va sur `main`, et le texte part à la publication
 suivante. Une PR ouverte par le jeton de GitHub ne lance pas « Tests » : son texte dit comment le lancer à la main, et

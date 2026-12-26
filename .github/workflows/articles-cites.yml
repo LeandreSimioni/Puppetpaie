@@ -7,7 +7,8 @@
 # le signale ; on corrige par une PR avant de publier. Il n'arrete rien.
 #
 # `releve-conventions comparer` avec le meme dossier comme ancien et neuf : chaque article cite, cherche dans le texte
-# servi de sa convention ; un lien casse fait echouer la commande, qui les nomme. Le binaire de l'atelier commite s'en
+# servi de sa convention, et chaque texte de salaires en vigueur, cherche dans nos minima ; ce qui manque fait echouer la
+# commande, qui le nomme. Le binaire de l'atelier commite s'en
 # charge : rien ne se compile, rien ne va au reseau.
 
 name: Articles cites

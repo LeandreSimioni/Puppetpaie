@@ -25,6 +25,7 @@
     "atelier/reference/sources/echeances-dsn/LISEZ-MOI.md": "Échéances de la DSN (cahier technique, relevé)",
     "atelier/reference/sources/echeances-dsn/net-entreprises-fiche113-signalement-arret-de-travail-20220211.txt": "net-entreprises, fiche 113 (signalement d'arrêt de travail)",
     "atelier/reference/sources/kali-1285-x3-remuneration-artistes-20260929.md": "Convention des entreprises artistiques et culturelles (IDCC 1285), rémunération des artistes",
+    "atelier/reference/sources/kali-3090-avenant-salaires-2026/bocc-2026-42-avenant-3090-salaires-2026.txt": "Convention du spectacle vivant privé (IDCC 3090), avenant salaires du 23/07/2026",
     "atelier/reference/sources/legifrance-3090-avenant-salaires-20250721.md": "Convention du spectacle vivant privé (IDCC 3090), avenant salaires du 21/07/2025",
     "atelier/reference/sources/majoration-caisses-conges/urssaf-guide-contributions-formation-apprentissage-20260312.txt": "Urssaf, guide des contributions formation et apprentissage",
     "atelier/reference/sources/montant-net-social/boss-montant-net-social-20261001.txt": "BOSS, Montant net social",
@@ -1359,14 +1360,14 @@
       "texte": "Dans le spectacle vivant privé, le cachet minimum d'un artiste dramatique dépend de la taille de la salle et du nombre de représentations. Le cachet de répétition (1 ou 2 services le même jour) est de {minima:conventions/3090/annexes/1/repetition/cachet} au minimum.",
       "source": [
         {
-          "fichier": "atelier/reference/sources/legifrance-3090-avenant-salaires-20250721.md",
+          "fichier": "atelier/reference/sources/kali-3090-avenant-salaires-2026/bocc-2026-42-avenant-3090-salaires-2026.txt",
           "emetteur": "convention",
           "article": "grille des cachets de répétition",
-          "citation": "Cachet de répétition (pour 1 ou 2 services de répétition dans la même journée)"
+          "citation": "Cachet de répétition (pour 1 ou 2 services de répétition […] dans la même journée)"
         }
       ],
       "ciblage": "quand la convention est la 3090 et un artiste dramatique théâtre est engagé",
-      "certitude": "sourcé (montants au 01/09/2025, à rafraîchir à chaque avenant)"
+      "certitude": "sourcé (le montant est celui que toute compagnie doit au jour où le conseil se lit)"
     },
     {
       "id": "dpae-avant-embauche",

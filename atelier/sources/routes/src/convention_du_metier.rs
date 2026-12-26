@@ -26,7 +26,7 @@ use droit::contexte::{Contexte, IdSalarie, IdSpectacle};
 use droit::emplois::CodeEmploi;
 use droit::fiche::{CaseEntreprise, Idcc, NomDeFiche};
 use droit::minima::{CompteDuMois, Convention, FicheLue, MetierDansLAnnexe, PartieDeLaConvention, RubriqueDeLAnnexe, SiSalarie};
-use droit::source::{Fondement, TexteALire};
+use droit::source::TexteALire;
 use engagement::minima::{ce_que_fixe_la_convention, minimum_de_la_rubrique, CeQueFixeAuMetier, LuPour};
 use socle::date::Jour;
 
@@ -226,10 +226,10 @@ fn qui_fixe(c: &Convention, p: &PartieDeLaConvention, majuscule: bool) -> R<Stri
     })
 }
 
-/// CHAQUE PASSAGE QUE CITE LA SOURCE `source` d'une valeur, dans son ordre, lu dans la convention `idcc`
+/// CHAQUE PASSAGE CITE (`sources`) d'une valeur, dans son ordre, lu dans la convention `idcc`
 /// (`droit::source::lus`, la seule redaction d'un passage cite).
-fn passages(idcc: &Idcc, source: &Fondement) -> R<Vec<TexteALire>> {
-    let lus = droit::source::lus(source.sources().into_iter().map(|s| (s, Some(idcc))));
+fn passages<'a>(idcc: &Idcc, sources: impl IntoIterator<Item = &'a droit::source::Source>) -> R<Vec<TexteALire>> {
+    let lus = droit::source::lus(sources.into_iter().map(|s| (s, Some(idcc))));
     if lus.is_empty() {
         return Err(socle::fichiers::absent("source"));
     }
@@ -358,8 +358,8 @@ fn aide_de_l_annexe(
     // qui reprend une ligne que la grille du mois n'a pas (`MinimumDeLAnnexe::peut_valoir`), ne se dit pas.
     for m in r.minima.iter().filter(|m| m.peut_valoir(None, fiche, convention)) {
         let ligne = match convention.montant_du(m, tarifs)? {
-            Some(x) => LigneDuDetail { dit: format!("{}, {} :", a.nom, m.dit()), minimum: Some(montant_dit(x, Some("(SMIC)"))?), lire: passages(idcc, &m.source)? },
-            None => LigneDuDetail { dit: format!("{}, {} : {}", a.nom, m.dit(), sans_montant(m)), minimum: None, lire: passages(idcc, &m.source)? },
+            Some(x) => LigneDuDetail { dit: format!("{}, {} :", a.nom, m.dit()), minimum: Some(montant_dit(x, Some("(SMIC)"))?), lire: passages(idcc, convention.passages_du_minimum(m)?)? },
+            None => LigneDuDetail { dit: format!("{}, {} : {}", a.nom, m.dit(), sans_montant(m)), minimum: None, lire: passages(idcc, convention.passages_du_minimum(m)?)? },
         };
         detail.push(ligne);
     }
@@ -376,15 +376,15 @@ fn aide_de_l_annexe(
         }
     }
     for x in abattements {
-        detail.push(LigneDuDetail { dit: format!("{} : chaque minimum ci-dessus moins {}.", socle::texte::capitaliser(&x.quoi), socle::texte::pourcent(x.taux)), minimum: None, lire: passages(idcc, &x.source)? });
+        detail.push(LigneDuDetail { dit: format!("{} : chaque minimum ci-dessus moins {}.", socle::texte::capitaliser(&x.quoi), socle::texte::pourcent(x.taux)), minimum: None, lire: passages(idcc, x.source.sources())? });
     }
     // Le tarif d'une rubrique sans minimums, avec les passages de la source des tarifs qui le portent : la lecture du
     // dessus (`minimum`) les rend.
     if let (true, Some((montant, quoi, sources))) = (r.minima.is_empty(), &minimum) {
-        detail.push(LigneDuDetail { dit: format!("{}, {} :", r.nom, quoi), minimum: Some(montant_dit(*montant, Some("(SMIC)"))?), lire: passages(idcc, &Fondement::Texte(sources.clone().into()))? });
+        detail.push(LigneDuDetail { dit: format!("{}, {} :", r.nom, quoi), minimum: Some(montant_dit(*montant, Some("(SMIC)"))?), lire: passages(idcc, sources)? });
     }
-    detail.extend(lignes_des_regles(idcc, &r.regles)?);
-    let personnel = r.du_personnel.iter().map(|p| regles_pour(idcc, p.libelle_dans_l_annexe(), &p.regles)).collect::<R<Vec<_>>>()?;
+    detail.extend(lignes_des_regles(idcc, convention, &r.regles)?);
+    let personnel = r.du_personnel.iter().map(|p| regles_pour(idcc, convention, p.libelle_dans_l_annexe(), &p.regles)).collect::<R<Vec<_>>>()?;
     // Le minimum « à partir de » lui-meme sous le SMIC : la deuxieme ligne le dit, avec le jour de ce SMIC. Un minimum du
     // detail seul sous le SMIC se lit barre dans « voir plus », et la deuxieme ligne reste ce a quoi le plus bas
     // correspond.
@@ -396,14 +396,14 @@ fn aide_de_l_annexe(
 
 /// Ce qu'un texte fixe a tout un personnel, dans l'aide : son libelle (`libelle`, a qui, « Pour tous ses artistes : »),
 /// et chaque regle de `regles`, avec ses passages (`passages`, la convention `idcc`).
-fn regles_pour(idcc: &Idcc, libelle: String, regles: &[droit::minima::RegleDeLAnnexe]) -> R<ReglesDuPersonnel> {
-    Ok(ReglesDuPersonnel { libelle, lignes: lignes_des_regles(idcc, regles)? })
+fn regles_pour(idcc: &Idcc, grille: &Convention, libelle: String, regles: &[droit::minima::RegleDeLAnnexe]) -> R<ReglesDuPersonnel> {
+    Ok(ReglesDuPersonnel { libelle, lignes: lignes_des_regles(idcc, grille, regles)? })
 }
 
-/// Les lignes de « voir plus » des regles `regles` : chacune ce qu'elle dit, et chaque passage qu'elle cite (`passages`,
-/// la convention `idcc`).
-fn lignes_des_regles<'a>(idcc: &Idcc, regles: impl IntoIterator<Item = &'a droit::minima::RegleDeLAnnexe>) -> R<Vec<LigneDuDetail>> {
-    regles.into_iter().map(|g| Ok(LigneDuDetail { dit: g.dit.clone(), minimum: None, lire: passages(idcc, &g.source)? })).collect()
+/// Les lignes de « voir plus » des regles `regles` : chacune ce qu'elle dit, ses montants lus dans `grille`, et chaque
+/// passage qui la pose dans cette grille (`passages`, la convention `idcc`).
+fn lignes_des_regles<'a>(idcc: &Idcc, grille: &Convention, regles: impl IntoIterator<Item = &'a droit::minima::RegleDeLAnnexe>) -> R<Vec<LigneDuDetail>> {
+    regles.into_iter().map(|g| Ok(LigneDuDetail { dit: g.dit.dite(grille)?, minimum: None, lire: passages(idcc, g.passages(grille)?)? })).collect()
 }
 
 /// CE QUE FIXE LA CONVENTION DU CONTRAT D'UNE CARTE pour le metier `code` (de niveau `niveau`, au mois `mois`) : celle
@@ -655,12 +655,12 @@ fn aide_des_rubriques(
         let mut annexes = Vec::new();
         let mut autres = Vec::new();
         // Ce que les clauses generales fixent a tout un personnel dont est le metier : une fois, au-dessus des annexes.
-        let mut convention = f.releve.generales_de(&code).map(|g| regles_pour(&f.idcc, g.libelle_dans_la_convention(), &g.regles)).collect::<R<Vec<_>>>()?;
+        let mut convention = f.releve.generales_de(&code).map(|g| regles_pour(&f.idcc, grille, g.libelle_dans_la_convention(), &g.regles)).collect::<R<Vec<_>>>()?;
         // Le tarif d'une rubrique que seules les clauses generales reglent (une prime d'un montant fixe) : en tete de
         // ce qu'elles en disent, avec les passages qui le portent ; aucune annexe ne le dit.
         if let (Some(g), Some(premier), false) = (f.releve.generales_de(&code).next(), convention.first_mut(), f.releve.annexes.iter().any(|a| a.rubrique(&code).is_some())) {
             let ligne = match engagement::tarif_et_passages(lu, &code, &jour)? {
-                Ok(Some((montant, sources))) => Some(LigneDuDetail { dit: format!("{}, {} :", g.nom, engagement::minima::LE_TARIF), minimum: Some(MontantDeLAide { convention: euros(montant), smic: None, apres: None }), lire: passages(&f.idcc, &Fondement::Texte(sources.into()))? }),
+                Ok(Some((montant, sources))) => Some(LigneDuDetail { dit: format!("{}, {} :", g.nom, engagement::minima::LE_TARIF), minimum: Some(MontantDeLAide { convention: euros(montant), smic: None, apres: None }), lire: passages(&f.idcc, &sources)? }),
                 Ok(None) => None,
                 Err(e) => Some(LigneDuDetail { dit: format!("{} : {}", g.nom, e.phrase), minimum: None, lire: Vec::new() }),
             };

@@ -322,11 +322,6 @@ impl<'a> Cx<'a> {
         self.m.statut()
     }
 
-    /// La convention 3090 de la table.
-    fn c3090(&self) -> R<&'a Convention> {
-        self.t.convention(&IDCC_3090).ok_or_else(|| manque("3090"))
-    }
-
     /// LE MINIMUM QUE LA CONVENTION RELEVE POUR LA LIGNE `l` d'un metier qu'elle releve (`releve`), le meme que l'aide de
     /// la ligne dit (`droit::minima::RubriqueDeLAnnexe::minimum_pour`) : dans l'annexe de la compagnie, ou le plus bas des
     /// annexes qui nomment le metier quand elle ne dit pas la sienne, pour les representations du salarie dans le mois.
@@ -813,10 +808,9 @@ impl<'a> Cx<'a> {
         let Some(niveau) = self.m.classification_3090().and_then(niveau_administratif) else {
             return Ok(None);
         };
-        let t3090 = self.c3090()?;
         // Grille mensuelle pour un temps plein, ramenee a l'heure sur 151,67 h. Le cadre du groupe 1 n'a qu'une valeur :
         // aucune anciennete a lire.
-        let Some(echelons) = echelons_administratifs(t3090, niveau)? else { return Ok(None) };
+        let Some(echelons) = echelons_administratifs(self.grille, niveau)? else { return Ok(None) };
         let (montant, d_ou) = if echelons.len() == 1 {
             (echelons[0], "sans échelon".to_string())
         } else {
@@ -824,7 +818,7 @@ impl<'a> Cx<'a> {
             let montant = *echelons.get(echelon.min(echelons.len()) - 1).ok_or_else(|| refus(socle::fichiers::trop_courte(&format!("l'échelon {} du niveau {}", echelon, niveau))))?;
             (montant, d_ou)
         };
-        let heures_du_mois = heures_mensuelles(t3090, "3090")?;
+        let heures_du_mois = heures_mensuelles(self.grille, "3090")?;
         Ok(plancher(
             horaire_du_mensuel(montant, heures_du_mois, "3090.heures_mensuelles")?,
             format!(
@@ -892,8 +886,8 @@ fn niveau_administratif(c: &droit::emplois::Classification3090) -> Option<&CleDe
     }
 }
 
-/// LES MENSUELS DU NIVEAU `niveau` DE LA GRILLE ADMINISTRATIVE DE LA 3090 (`grille`), echelon par echelon (avenant du
-/// 21/07/2025, KALIARTI000053721751) : la seule lecture de cette grille, pour l'avertissement (`Cx::plancher_horaire`)
+/// LES MENSUELS DU NIVEAU `niveau` DE LA GRILLE ADMINISTRATIVE DE LA 3090 dans `grille` (celle qui lie la compagnie),
+/// echelon par echelon (clauses communes de ses avenants de salaires) : la seule lecture de cette grille, pour l'avertissement (`Cx::plancher_horaire`)
 /// et pour l'aide (`CeQueFixeAuMetier::minimum_de_l_autre_grille`). Rien : la grille n'a pas ce niveau ; un niveau
 /// sans aucun echelon se refuse.
 fn echelons_administratifs<'g>(grille: &'g Convention, niveau: &CleDeGrille) -> R<Option<&'g [MontantUnitaire]>> {
@@ -1155,7 +1149,7 @@ pub(crate) fn cachet_de_repetition(ctx: &Contexte, paie: &Paie) -> R<Option<Mini
                 droit::minima::LePlusBas::NeSeComptePas(_) => return Ok(None),
             };
             if le_plus_haut.as_ref().is_none_or(|x| montant > x.montant) {
-                le_plus_haut = Some(Minimum { montant, quoi: format!("CCN 3090, {}, {} : {}", cx.partie_dite(&a.annexe)?, r.nom, m.quoi), par: Par::Cachet, sources: m.source.sources().into_iter().cloned().collect() });
+                le_plus_haut = Some(Minimum { montant, quoi: format!("CCN 3090, {}, {} : {}", cx.partie_dite(&a.annexe)?, r.nom, m.quoi), par: Par::Cachet, sources: cx.grille.passages_du_minimum(m)?.into_iter().cloned().collect() });
             }
         }
         Ok(le_plus_haut)
@@ -1387,7 +1381,7 @@ fn minimum_du_jour(cx: &Cx, c: &Convention, releve: &droit::minima::MetierDansLa
         }
         // Les passages qui le fixent : ceux du minimum de la journee, ou, cachet par cachet, ceux du premier.
         let (montant, ce_qui_vaut, premiere, sources) = match a.journee_pour(cachets, compte, fiche, cx.grille, Some(&est), tarifs.as_ref())? {
-            droit::minima::LePlusBas::Vaut((r, m, montant, abattement)) => (montant, format!("{} : {}", r.nom, dit_abattu(m, abattement)), r, m.source.sources().into_iter().cloned().collect()),
+            droit::minima::LePlusBas::Vaut((r, m, montant, abattement)) => (montant, format!("{} : {}", r.nom, dit_abattu(m, abattement)), r, cx.grille.passages_du_minimum(m)?.into_iter().cloned().collect()),
             droit::minima::LePlusBas::NeSeComptePas(m) => return Ok(Some(Err(palier_qui_ne_se_compte_pas(m)))),
             droit::minima::LePlusBas::Aucun => {
                 let mut somme = Montant::ZERO;
@@ -1457,7 +1451,7 @@ fn plancher_du_jour(cx: &Cx, c: &Convention, cachets: &BTreeMap<RegleDeRubrique,
             droit::minima::LePlusBas::NeSeComptePas(_) => return Ok(Some(Ok(None))),
         };
         if le_plus_bas.as_ref().is_none_or(|x| montant < x.montant) {
-            le_plus_bas = Some(Minimum { montant, quoi: format!("{} : {}, pour {}", r.nom, m.dit(), pour_le_metier(c, a)?), par: Par::Cachet, sources: m.source.sources().into_iter().cloned().collect() });
+            le_plus_bas = Some(Minimum { montant, quoi: format!("{} : {}, pour {}", r.nom, m.dit(), pour_le_metier(c, a)?), par: Par::Cachet, sources: cx.grille.passages_du_minimum(m)?.into_iter().cloned().collect() });
         }
     }
     let mut n = Cachets::ZERO;
@@ -1643,9 +1637,10 @@ pub(crate) fn jours_chomes_de_droit_travailles(ctx: &Contexte, paie: &Paie) -> R
                 let Some(releve) = &cx.releve else { return Ok(None) };
                 let mut dits = Vec::new();
                 let mut passages = Vec::new();
-                let mut dire = |dit: String, g: &droit::minima::RegleDeLAnnexe| {
-                    dits.push(dit);
-                    passages.extend(g.source.sources().into_iter().map(|s| (s.clone(), Some(cx.idcc.clone()))));
+                let mut dire = |ou: String, g: &droit::minima::RegleDeLAnnexe| -> R<()> {
+                    dits.push(format!("{} {}", ou, g.dit.dite(cx.grille)?));
+                    passages.extend(g.passages(cx.grille)?.into_iter().map(|s| (s.clone(), Some(cx.idcc.clone()))));
+                    Ok(())
                 };
                 // Ce que les clauses generales fixent a chaque personnel dont est le metier, une fois, sous son libelle ;
                 // puis chaque annexe, ce qu'elle fixe au metier, puis a chaque personnel dont il est, sous le libelle
@@ -1653,18 +1648,18 @@ pub(crate) fn jours_chomes_de_droit_travailles(ctx: &Contexte, paie: &Paie) -> R
                 let regle = rub.regle();
                 for r in releve.generales_de(&regle) {
                     for g in r.regles.iter().filter(|g| g.chome_de_droit) {
-                        dire(format!("{} {}", r.libelle_dans_la_convention(), g.dit), g);
+                        dire(r.libelle_dans_la_convention(), g)?;
                     }
                 }
                 for a in releve.annexes_de(cx.annexe.as_ref()) {
                     let partie = cx.partie_dite(&a.annexe)?;
                     for r in a.rubriques.iter().filter(|r| r.rubrique == regle) {
                         for g in r.regles.iter().filter(|g| g.chome_de_droit) {
-                            dire(format!("Convention, {} ({}) : {}", partie, a.nom, g.dit), g);
+                            dire(format!("Convention, {} ({}) :", partie, a.nom), g)?;
                         }
                         for p in &r.du_personnel {
                             for g in p.regles.iter().filter(|g| g.chome_de_droit) {
-                                dire(format!("Convention, {}. {} {}", partie, p.libelle_dans_l_annexe(), g.dit), g);
+                                dire(format!("Convention, {}. {}", partie, p.libelle_dans_l_annexe()), g)?;
                             }
                         }
                     }
@@ -1858,15 +1853,16 @@ pub fn cases_du_metier(ctx: &Contexte, m: &emplois::Metier, jour: &Jour) -> R<BT
 // ------------------------------------------------------------ ce que la convention fixe au metier
 
 /// LA GRILLE DE LA CONVENTION `idcc` QUI LIE LA COMPAGNIE POUR UNE PAIE OU UNE CARTE DU MOIS `mois`
-/// (`droit::minima::grille_au`), au premier jour du mois : le seul chemin de l'avertissement de minimum (`avec_cx`) et de
-/// l'aide d'une ligne (`CeQueFixeAuMetier::grille`), qui la lisent au meme jour. Avec elle, ce que `grille_au` rend (le
+/// (`droit::minima::grille_au`), au premier jour du mois : le seul chemin de l'avertissement de minimum (`avec_cx`), de
+/// l'aide d'une ligne (`CeQueFixeAuMetier::grille`) et de la prime d'anciennete (`clauses::prime_anciennete`), qui la
+/// lisent au meme jour. Avec elle, ce que `grille_au` rend (le
 /// jour depuis lequel elle lie la compagnie quand c'est celle d'un accord, la cle des cases du metier), et
 /// l'organisation patronale de la fiche Employeur (`organisation`), reconnue dans le bareme en vigueur au premier jour du
 /// mois ; un mois ou le bareme livre n'a pas de valeur ne la reconnait pas : le refus le dit (`Contexte::organisation_reconnue`),
 /// et ni l'aide ni l'avertissement ne supposent la compagnie hors des signataires. Seule une convention qui a des
 /// accords de salaires (`Convention::accords`) lit l'organisation : sans accord, elle ne change pas la grille. Rien :
 /// aucune grille ne lie la compagnie ce jour-la.
-fn grille_du_mois<'t>(
+pub(crate) fn grille_du_mois<'t>(
     ctx: &Contexte,
     t: &'t Table,
     idcc: &Idcc,
@@ -2183,7 +2179,7 @@ pub fn minimum_aux_tarifs(
             if !majorees.is_empty() {
                 dit += &format!(" ; {}", majorees.join(", "));
             }
-            Ok(Some((montant, dit, m.source.sources().into_iter().cloned().collect())))
+            Ok(Some((montant, dit, c.passages_du_minimum(m)?.into_iter().cloned().collect())))
         }
         droit::minima::LePlusBas::Aucun => Ok(None),
         droit::minima::LePlusBas::NeSeComptePas(m) => Err(palier_qui_ne_se_compte_pas(m)),

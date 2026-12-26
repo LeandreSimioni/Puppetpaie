@@ -252,7 +252,12 @@ pub(crate) fn bloc_retraite(g: &Grilles, f: impl Fn(&str, &str) -> R<Retraite>) 
 pub(crate) fn prime(idcc: &str, annexe: &str, fiche: &str, eng: Option<&Eng>, j: &Jour, jauge: Option<&str>) -> R<Option<Prime>> {
     // Une jauge des oracles hors de la liste de la case (`""`, `"zzz"`) ne dit aucune jauge.
     let jauge = jauge.and_then(droit::fiche::JaugeAnnexe1::du_code);
-    c::prime_anciennete(idcc_dit(idcc).as_ref(), annexe_dite(annexe), &champs(fiche)?, &dit(eng)?, j, |_| jauge)
+    c::prime_anciennete(idcc_dit(idcc).as_ref(), annexe_dite(annexe), &champs(fiche)?, &dit(eng)?, j, |_| jauge, || {
+        // La grille du premier jour du mois, comme la paie la lit ; une compagnie d'aucune organisation patronale.
+        static MINIMA: std::sync::OnceLock<std::sync::Arc<droit::minima::Table>> = std::sync::OnceLock::new();
+        let table = MINIMA.get_or_init(|| droit::minima::table().unwrap());
+        Ok(idcc_dit(idcc).and_then(|i| droit::minima::grille_au(table, &i, None, Some(socle::mois::Mois::du_jour(j).premier_jour()))).map(|(g, _, _)| g))
+    })
 }
 
 pub(crate) fn bloc_prime(g: &Grilles, idcc: &str, annexe: &str, code: &str) -> Vec<R<Option<Prime>>> {

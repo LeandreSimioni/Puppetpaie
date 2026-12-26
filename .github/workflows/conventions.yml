@@ -13,7 +13,9 @@
 # (`logiciel/donnees/`), le texte servi sur `main` (avant le passage) et le neuf. Un lien casse (cite, absent du neuf) fait
 # finir le flux en echec ; un article cite qui change (fini, remplace, son contenu autre) se nomme, avec la donnee qui le
 # cite et l'article qui le remplace : a traiter avant de fusionner, sans echec (une donnee d'une annee passee cite
-# legitimement un article fini).
+# legitimement un article fini). Un avenant neuf ne change aucun article cite : il s'ajoute. Un texte de salaires en
+# vigueur que nos minima ne nomment pas fait donc finir le flux en echec, chaque semaine jusqu'a ce qu'il soit porte ; les
+# autres textes nouveaux ou etendus se nomment.
 #
 # Un fichier ne se reecrit que si son texte change (`releve-conventions fichier` laisse tel quel celui qui dit la meme
 # chose). Rien de change dans le dossier : le flux s'arrete, sans PR. Sinon : un commit sur la branche fixe `conventions`, poussee a la place de la precedente, et la PR en
@@ -70,9 +72,9 @@ jobs:
         shell: bash
         run: '"$ATELIER" releve-conventions fichier "$DOSSIER" 2>&1 | tee "$RUNNER_TEMP/fichier.txt"'
 
-      # Les deux listes (liens casses, articles cites qui changent) vont dans le corps de la PR ; un lien casse fait finir
-      # le flux en echec (la derniere etape), comme ce que la commande n'a pas su lire.
-      - name: Les articles que citent nos donnees
+      # Les listes de la comparaison vont dans le corps de la PR ; un lien casse, ou un texte de salaires que nos minima ne
+      # nomment pas, fait finir le flux en echec (la derniere etape), comme ce que la commande n'a pas su lire.
+      - name: Les articles que citent nos donnees, et les avenants a porter
         id: cites
         continue-on-error: true
         shell: bash
@@ -105,14 +107,14 @@ jobs:
               echo "- $(jq -r '"\(.idcc) : \(.titre)"' "$F") (\`$F\`)"
             done
             echo
-            echo "### Les articles que citent nos données"
+            echo "### Ce qu'il faut traiter"
             echo
             if [ -s "$RUNNER_TEMP/cites.md" ]; then
               cat "$RUNNER_TEMP/cites.md"
               echo
             fi
             if [ "${{ steps.cites.outcome }}" = "failure" ]; then
-              echo "**La comparaison des articles cités finit en échec** (un lien cassé, ou ce qu'elle n'a pas su lire) :"
+              echo "**La comparaison finit en échec** (un lien cassé, un texte de salaires à porter, ou ce qu'elle n'a pas su lire) :"
               echo
               echo '```'
               tail -n 40 "$RUNNER_TEMP/cites-erreur.txt"
@@ -143,14 +145,14 @@ jobs:
             gh pr create --draft --base main --head "$BRANCHE" --title "$TITRE" --body-file "$RUNNER_TEMP/corps.md"
           fi
 
-      - name: Des conventions ne se sont pas refaites, ou un lien casse
+      - name: Des conventions ne se sont pas refaites, un lien casse, ou un avenant a porter
         if: steps.fichier.outcome == 'failure' || steps.cites.outcome == 'failure'
         run: |
           if [ "${{ steps.fichier.outcome }}" = "failure" ]; then
             echo "La commande « releve-conventions fichier » a refuse (voir son etape)."
           fi
           if [ "${{ steps.cites.outcome }}" = "failure" ]; then
-            echo "La commande « releve-conventions comparer » a refuse : un article cite par nos donnees manque au texte neuf de sa convention, ou elle n'a pas su lire (voir son etape)."
+            echo "La commande « releve-conventions comparer » a refuse : un article cite par nos donnees manque au texte neuf de sa convention, un texte de salaires en vigueur n'est pas dans nos minima, ou elle n'a pas su lire (voir son etape)."
           fi
           echo "Le flux finit en echec."
           exit 1

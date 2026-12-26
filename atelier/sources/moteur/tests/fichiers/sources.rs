@@ -379,6 +379,14 @@ fn chaque_minimum_releve_pour_un_metier_est_dans_son_passage() {
                 relevees.extend(g["rubriques"].as_array().unwrap().iter().map(|r| (format!("conventions.{}.annexes.{}.par_classement.{}", idcc, partie, classement), r)));
             }
         }
+        // Chaque grille par niveau (`techniciens` des clauses communes ou d'une annexe), dont le releve d'un technicien
+        // de ce niveau est fait.
+        let par_niveau = std::iter::once(("clauses_communes".to_string(), &c["clauses_communes"])).chain(c["annexes"].as_object().into_iter().flatten().map(|(p, a)| (format!("annexes.{}", p), a)));
+        for (partie, a) in par_niveau {
+            for (niveau, g) in a["techniciens"].as_object().into_iter().flatten().filter(|(_, g)| g["rubriques"].is_array()) {
+                relevees.extend(g["rubriques"].as_array().unwrap().iter().map(|r| (format!("conventions.{}.{}.techniciens.{}", idcc, partie, niveau), r)));
+            }
+        }
         // Le classement d'un metier au catalogue dans une convention dont une partie a une grille par classement
         // (`droit::emplois::Metier::cle_par_classement`) est une cle de cette grille : une faute de frappe lui
         // enleverait sa comparaison sans un mot.
@@ -466,7 +474,16 @@ fn chaque_minimum_releve_pour_un_metier_est_dans_son_passage() {
                             let grille = g["grilles"].as_array().into_iter().flatten().find(|x| x["nom"] == o["grille"]);
                             grille.map(|x| &x["valeurs"][o["ligne"].as_str().unwrap_or("")]).unwrap_or(&Value::Null)
                         }
-                        Value::Object(o) if o.contains_key("montants") => &g["annexes"][o["annexe"].as_str().unwrap_or("")]["montants"][o["montants"].as_str().unwrap_or("")]["montant"],
+                        Value::Object(o) if o.contains_key("montants") => {
+                            let partie = o["annexe"].as_str().unwrap_or("");
+                            let montants = if partie == "clauses_communes" { &g[partie]["montants"] } else { &g["annexes"][partie]["montants"] };
+                            let nomme = &montants[o["montants"].as_str().unwrap_or("")];
+                            // Un nombre abime dans le texte de cette grille : sa note le dit (`droit::minima::MontantDeLAnnexe`).
+                            if nomme["montant"].is_null() && nomme["note"].as_str().is_some_and(|n| !n.trim().is_empty()) {
+                                continue;
+                            }
+                            &nomme["montant"]
+                        }
                         Value::Object(o) => &g["annexes"][o["annexe"].as_str().unwrap_or("")]["repetition"][o["repetition"].as_str().unwrap_or("")],
                         ecrit => ecrit,
                     };
@@ -568,4 +585,43 @@ fn chaque_minimum_releve_pour_un_metier_est_dans_son_passage() {
     // Ce que le test parcourt n'est jamais vide : une cle renommee le ferait reussir sans rien verifier.
     assert!(vus > 0 && tarifs_vus > 0);
     assert!(fautes.is_empty(), "{} faute(s) :\n{}", fautes.len(), fautes.join("\n"));
+}
+
+/// CHAQUE MONTANT QUE DIT UNE REGLE D'UNE CONVENTION EST DANS SON TEXTE, dans chaque grille : celui de la convention et de
+/// chacun de ses accords de salaires (`droit::minima::PhraseDeRegle`), dans l'un des articles que la regle cite.
+#[test]
+fn chaque_montant_d_une_regle_est_dans_un_article_qu_elle_cite() {
+    /// Chaque regle que `v` ecrit, ou qu'elle soit : ce qu'elle dit (`dit`), et sa source.
+    fn regles(v: &Value, out: &mut Vec<(droit::minima::PhraseDeRegle, Fondement)>) {
+        if v["dit"].is_string() && v["source"].is_object() {
+            let lue = |cle: &str| format!("{} : {} illisible", v["dit"], cle);
+            out.push((socle::forme::lire(&v["dit"], &lue("dit")).unwrap(), socle::forme::lire(&v["source"], &lue("source")).unwrap()));
+        }
+        match v {
+            Value::Object(o) => o.values().for_each(|x| regles(x, out)),
+            Value::Array(a) => a.iter().for_each(|x| regles(x, out)),
+            Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {}
+        }
+    }
+    let table = droit::minima::table().unwrap();
+    let ecrits: Value = serde_json::from_str(&std::fs::read_to_string(code_livre().join("minima-conventionnels.json")).unwrap()).unwrap();
+    let (mut lus, mut vus, mut fautes) = (HashMap::new(), 0, Vec::new());
+    for (idcc, c) in &table.conventions {
+        let mut siennes = Vec::new();
+        regles(&ecrits["conventions"][idcc.texte()], &mut siennes);
+        for (dit, source) in &siennes {
+            for grille in std::iter::once(c).chain(c.accords.iter().flatten()) {
+                for montant in dit.montants(grille).unwrap() {
+                    vus += 1;
+                    let ecrit = socle::texte::chiffres_en_euros(montant).replace(['\u{a0}', '\u{202f}'], " ");
+                    let porte = source.sources().into_iter().filter_map(|s| s.article_de_convention()).any(|(i, a)| article_de_convention(&mut lus, i, a).is_some_and(|t| t.replace(['\u{a0}', '\u{202f}'], " ").contains(&ecrit)));
+                    if !porte {
+                        fautes.push(format!("{}, « {} » ({:?}) : aucun article cité ne porte {}", idcc, dit.dite(grille).unwrap(), grille.texte, ecrit));
+                    }
+                }
+            }
+        }
+    }
+    assert!(vus > 100, "{} montants", vus);
+    assert!(fautes.is_empty(), "{}", fautes.join("\n"));
 }

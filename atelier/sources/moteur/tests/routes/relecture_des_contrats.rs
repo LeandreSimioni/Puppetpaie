@@ -6,8 +6,10 @@
 //! il manque 3 x 0,03 = 0,09 €, et le lien ouvre cet article. Le second, l'exemple de Leandre en deux phrases (« 4
 //! cachets de représentation », « 600 euros bruts ») : 600 € pour 4 cachets, soit 150,00 € le cachet. Le troisieme, un
 //! prix « par cachet » dans une autre phrase (« Rémunération brute de 150 € par cachet. ») : le prix des 4 cachets, au
-//! minimum, et aucun partage. Le quatrieme, de la 1285, en decembre 2026. SOUS CHACUN, CE QUE SA CONVENTION DOIT EN
-//! DEPLACEMENT (ticket #845), au jour du contrat : la 3090, 70,28 € la chambre et 17,85 € le repas (KALIARTI000053721755), le
+//! minimum, et aucun partage. Le quatrieme, de la 1285, en decembre 2026. Le cinquieme, le premier
+//! rejoue en decembre 2026 a 88,00 € : la grille de l'avenant du 23/07/2026, 88,34 €, il manque 3 x 0,34 = 1,02 €. SOUS CHACUN, CE QUE SA CONVENTION DOIT EN
+//! DEPLACEMENT (ticket #845), au jour du contrat : la 3090, 70,28 € la chambre et 17,85 € le repas (KALIARTI000053721755), 71,33 €
+//! et 18,12 € en decembre 2026 (KALIARTI000055221788), le
 //! voyage aux frais de l'employeur (KALIARTI000028157849) ; la 1285, 76,60 € et 21,40 € depuis le 01/09/2026
 //! (KALIARTI000054981901), le voyage aussi (KALIARTI000020810257). Rien de reel :
 //! les employeurs, le spectacle et les montants sont inventes.
@@ -60,6 +62,16 @@ fn un_contrat_sous_le_minimum_le_dit_et_un_brut_seul_se_partage() {
     t(&mut b, m!("40"), m!("150"), "L'artiste perçoit 2 cachets de représentation à 200,00 € brut, soit une rémunération brute totale de 400,00 €.");
     std::fs::write(dossier.join("d-public.pdf"), pdf_octets(vec![b]).unwrap()).unwrap();
 
+    // Le premier contrat, en decembre 2026 : la grille de l'avenant du 23/07/2026, etendu le 24/11/2026.
+    let mut b = Vec::new();
+    t(&mut b, m!("40"), m!("40"), "CONTRAT DE TRAVAIL A DUREE DETERMINEE D'USAGE");
+    t(&mut b, m!("40"), m!("70"), "L'employeur : Compagnie de Décembre, 9 cour Imaginaire, 99994 Nullepart");
+    t(&mut b, m!("40"), m!("90"), "L'artiste est engagé(e) en qualité de Comédien pour le spectacle Essai.");
+    t(&mut b, m!("40"), m!("110"), "La convention collective applicable est la convention collective nationale « Spectacle vivant privé » (IDCC 3090).");
+    t(&mut b, m!("40"), m!("130"), "Le contrat prend effet le 04/12/2026 et prend fin le 06/12/2026.");
+    t(&mut b, m!("40"), m!("150"), "L'artiste perçoit 3 cachets de représentation à 88,00 € brut, soit une rémunération brute totale de 264,00 €.");
+    std::fs::write(dossier.join("e-decembre.pdf"), pdf_octets(vec![b]).unwrap()).unwrap();
+
     let r = reussi(&route(&c, "relecture-des-contrats", json!({}), "2026-02-01")).clone();
     let sous = &r["contrats"]["contrats"][0];
     assert_eq!(sous["marque"], json!("sous"), "le contrat est sous le minimum : {}", r);
@@ -70,6 +82,11 @@ fn un_contrat_sous_le_minimum_le_dit_et_un_brut_seul_se_partage() {
     assert!(phrase.contains("Il vous manque 0,09\u{a0}€"), "{}", r);
     assert_eq!(ligne["lire"]["libelle"], json!("Lire l'article"), "{}", r);
     assert!(ligne["lire"]["adresse"].as_str().unwrap().contains("KALIARTI000053721752"), "le lien ouvre l'article de la grille : {}", r);
+
+    let decembre = &r["contrats"]["contrats"][4]["lignes"][0];
+    let phrase = decembre["phrase"].as_str().unwrap();
+    assert!(phrase.contains("le minimum est de 88,34\u{a0}€ par cachet") && phrase.contains("Il vous manque 1,02\u{a0}€"), "{}", r);
+    assert!(decembre["lire"]["adresse"].as_str().unwrap().contains("KALIARTI0000552217"), "le lien ouvre l'article de la grille de 2026 : {}", r);
 
     let partage = &r["contrats"]["contrats"][1];
     let phrase = partage["lignes"][0]["phrase"].as_str().unwrap();
@@ -85,8 +102,9 @@ fn un_contrat_sous_le_minimum_le_dit_et_un_brut_seul_se_partage() {
         let dit = |v: &serde_json::Value| v.as_str().unwrap().replace('\u{a0}', " ");
         frais.iter().map(|f| (dit(&f["quoi"]), dit(&f["paye"]), dit(&f["lire"]["adresse"]))).collect()
     };
-    let attendus: [(usize, &[(&str, &str, &str)]); 2] = [
+    let attendus: [(usize, &[(&str, &str, &str)]); 3] = [
         (0, &[("Chambre et petit déjeuner", "70,28 €", "KALIARTI000053721755"), ("Chaque repas principal", "17,85 €", "KALIARTI000053721755"), ("Voyage", "aux frais de l'employeur", "KALIARTI000028157849")]),
+        (4, &[("Chambre et petit déjeuner", "71,33 €", "KALIARTI000055221788"), ("Chaque repas principal", "18,12 €", "KALIARTI000055221788"), ("Voyage", "aux frais de l'employeur", "KALIARTI000028157849")]),
         (3, &[("Chambre et petit déjeuner", "76,60 €", "KALIARTI000054981901"), ("Chaque repas principal", "21,40 €", "KALIARTI000054981901"), ("Voyage", "aux frais de l'employeur", "KALIARTI000020810257"), ("Votre voiture, si l'employeur le demande", "frais kilométriques", "KALIARTI000020810261")]),
     ];
     for (rang, attendu) in attendus {

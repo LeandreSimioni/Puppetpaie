@@ -1051,6 +1051,7 @@ lisent au-dessus du type, dans le code.
 | texte d'une convention, tel que la base KALI de la DILA le livre et que la compagnie le garde | `droit::texte_de_convention::TexteDeLaConvention` | `droit/src/texte_de_convention.rs` |
 | d'où vient le texte d'une convention | `droit::texte_de_convention::SourceDuTexte` | `droit/src/texte_de_convention.rs` |
 | convention que le logiciel vise | `droit::conventions_visees::ConventionVisee` | `droit/src/conventions_visees.rs` |
+| la phrase d'une règle, ses montants lus dans la grille du jour | `PhraseDeRegle` | `droit/src/minima.rs` |
 | article de convention que citent nos données | `ArticleCiteParNosDonnees` | `atelier/src/releve/texte_kali.rs`, `socle/src/forme.rs` |
 | bloc du contenu d'un article d'une convention | `droit::texte_de_convention::BlocDuTexte` | `droit/src/texte_de_convention.rs` |
 | où le texte d'une convention est servi et où il se pose dans la compagnie | `routes::convention::TexteServi` | `routes/src/convention.rs` |

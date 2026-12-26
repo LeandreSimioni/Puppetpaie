@@ -886,7 +886,8 @@ fn relire(
 /// ligne, sans montant : le frais est du quand meme. Un refus du bareme se dit dans le cadre, et ne ferme que lui.
 fn en_deplacement(lu: &LuPour, idcc: &Idcc, jour: &Jour) -> R<Option<DeplacementDit>> {
     let table = droit::minima::table()?;
-    let Some(releve) = table.convention(idcc).and_then(|c| c.deplacement.as_ref()) else { return Ok(None) };
+    let Some(convention) = table.convention(idcc) else { return Ok(None) };
+    let Some(releve) = convention.deplacement.as_ref() else { return Ok(None) };
     let mut frais = Vec::new();
     for (rubrique, quoi) in [(engagement::NUITEE, "Chambre et petit déjeuner"), (engagement::REPAS, "Chaque repas principal")] {
         let (paye, passages) = match engagement::tarif_et_passages(lu, &rubrique, jour)? {
@@ -900,7 +901,7 @@ fn en_deplacement(lu: &LuPour, idcc: &Idcc, jour: &Jour) -> R<Option<Deplacement
         let passages: Vec<_> = f.source.sources().into_iter().cloned().collect();
         frais.push(FraisDit { quoi: f.quoi.clone(), paye: f.paye.clone(), lire: TexteALire::lire_l_article(idcc, &passages) });
     }
-    let aide = vec![releve.quand.dit.clone(), releve.paiement.dit.clone()];
+    let aide = vec![releve.quand.dit.dite(convention)?, releve.paiement.dit.dite(convention)?];
     Ok(Some(DeplacementDit { titre: DEPLACEMENT, frais, aide }))
 }
 
