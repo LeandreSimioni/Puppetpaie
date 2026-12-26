@@ -8,6 +8,7 @@
 | l'import | `docs/IMPORT.md`, et « L'import » de `docs/ARCHITECTURE.md` |
 | une compilation, un test, une fusion, une publication | `docs/TESTER-ET-PUBLIER.md` |
 | une règle dont tu cherches l'origine | `docs/DECISIONS.md` (les mots de Léandre) |
+| ce qu'aucun texte ne dit mot pour mot (une « inférence ») | `docs/DEDUCTIONS.md`, l'annuaire : une déduction neuve y prend son numéro |
 | le journal, une méthode, un ticket | le dépôt privé (`journal/methodes/`) |
 
 ## Es-tu l'orchestrateur, un exécutant ou le trieur des retours ?
