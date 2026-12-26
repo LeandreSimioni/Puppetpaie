@@ -2400,6 +2400,7 @@
     },
     {
       "id": "atmp",
+      "codes81": ["045"],
       "famille": "ACCIDENTS DU TRAVAIL — MALADIES PROFESSIONNELLES",
       "libelle": "Accidents du travail",
       "base": "brut",
@@ -2427,6 +2428,7 @@
     },
     {
       "id": "vieil_plaf",
+      "codes81": ["076"],
       "famille": "RETRAITE",
       "libelle": "Sécurité sociale plafonnée",
       "base": "brut_plafonne",
@@ -2452,6 +2454,7 @@
     },
     {
       "id": "vieil_deplaf",
+      "codes81": ["076"],
       "famille": "RETRAITE",
       "libelle": "Sécurité sociale déplafonnée",
       "base": "brut",
@@ -2719,6 +2722,7 @@
     },
     {
       "id": "autres_1",
+      "codes81": ["068", "100"],
       "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
       "libelle": "Autonomie, dialogue social et formation",
       "base": "brut",
@@ -3165,6 +3169,7 @@
     },
     {
       "id": "atmp",
+      "codes81": ["045"],
       "famille": "ACCIDENTS DU TRAVAIL — MALADIES PROFESSIONNELLES",
       "libelle": "Accidents du travail",
       "base": "brut",
@@ -3192,6 +3197,7 @@
     },
     {
       "id": "vieil_plaf",
+      "codes81": ["076"],
       "famille": "RETRAITE",
       "libelle": "Sécurité sociale plafonnée",
       "base": "brut_plafonne",
@@ -3217,6 +3223,7 @@
     },
     {
       "id": "vieil_deplaf",
+      "codes81": ["076"],
       "famille": "RETRAITE",
       "libelle": "Sécurité sociale déplafonnée",
       "base": "brut",
@@ -3396,6 +3403,7 @@
     },
     {
       "id": "autres_1",
+      "codes81": ["068", "100"],
       "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
       "libelle": "Autonomie, dialogue social et formation",
       "base": "brut",
@@ -4765,6 +4773,7 @@
         },
         {
           "id": "atmp",
+          "codes81": ["045"],
           "famille": "ACCIDENTS DU TRAVAIL — MALADIES PROFESSIONNELLES",
           "libelle": "Accidents du travail",
           "base": "brut",
@@ -4782,6 +4791,7 @@
         },
         {
           "id": "vieil_plaf",
+          "codes81": ["076"],
           "famille": "RETRAITE",
           "libelle": "Sécurité sociale plafonnée",
           "base": "brut_plafonne",
@@ -4797,6 +4807,7 @@
         },
         {
           "id": "vieil_deplaf",
+          "codes81": ["076"],
           "famille": "RETRAITE",
           "libelle": "Sécurité sociale déplafonnée",
           "base": "brut",
@@ -5018,6 +5029,7 @@
         },
         {
           "id": "autres_1",
+          "codes81": ["068", "100"],
           "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
           "libelle": "Autonomie, dialogue social et formation",
           "base": "brut",
@@ -6005,6 +6017,7 @@
         },
         {
           "id": "atmp",
+          "codes81": ["045"],
           "famille": "ACCIDENTS DU TRAVAIL — MALADIES PROFESSIONNELLES",
           "libelle": "Accidents du travail",
           "base": "brut",
@@ -6022,6 +6035,7 @@
         },
         {
           "id": "vieil_plaf",
+          "codes81": ["076"],
           "famille": "RETRAITE",
           "libelle": "Sécurité sociale plafonnée",
           "base": "brut_plafonne",
@@ -6060,6 +6074,7 @@
         },
         {
           "id": "vieil_deplaf",
+          "codes81": ["076"],
           "famille": "RETRAITE",
           "libelle": "Sécurité sociale déplafonnée",
           "base": "brut",
@@ -6241,6 +6256,7 @@
         },
         {
           "id": "autres_1",
+          "codes81": ["068", "100"],
           "famille": "AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR",
           "libelle": "Autonomie, dialogue social et formation",
           "base": "brut",
@@ -8819,21 +8835,6 @@
           "note": "Cotisation Allocation de logement (FNAL), 0,10 % sur le salaire PLAFONNE pour une entreprise de moins de cinquante salaries. L'intermittent la porte sur le brut majore de 11,5 %. Le 81.003 est la tranche 1 majoree (`t1_mensuelle_x115`) : la tranche 1 elle-meme, sauf pour un CDD declare a la caisse des Conges Spectacles ; le 78.004 reste la tranche 1."
         },
         {
-          "bloc78": "02",
-          "code81": "076",
-          "org": "78861779300013",
-          "base": "t1_mensuelle",
-          "taux": 15.45,
-          "base78": "t1_mensuelle",
-          "source": {
-            "fichier": "atelier/reference/sources/legifrance-versions-datees/legifrance-css-D242-4-20231231.txt",
-            "emetteur": "loi",
-            "article": "CSS D. 242-4 (version du 31/12/2023 au 01/01/2026), plafonnée : 8,55 patronale + 6,90 salariale",
-            "citation": "A compter du 1er janvier 2024     8,55 %                         6,90 %"
-          },
-          "note": "Cotisation Assurance Vieillesse plafonnee : 8,55 patronale + 6,90 salariale (CSS D. 242-4, tableau en vigueur du 31/12/2023 au 01/01/2026), sur la tranche 1. A CONFIRMER AU DEPOT DE TEST : la liste des intermittents ne porte aucun code 076, la vieillesse y etant fondue dans les CTP agreges. Pour un permanent, la ventiler parait juste ; le bilan le dira."
-        },
-        {
           "bloc78": "03",
           "code81": "074",
           "org": "78861779300013",
@@ -9282,33 +9283,6 @@
                 "raisonnement": "Le BOSS donne le taux d'assurance maladie réduit à 7 % en 2025 ; l'artiste est à 70 % : 7 x 0,70 = 4,90."
               },
               "note": "Assurance maladie de l'artiste en CDI, part du CTP 312 (313 en Alsace-Moselle)."
-            },
-            "076": {
-              "taux": 10.82,
-              "source": {
-                "sources": [
-                  {
-                    "fichier": "atelier/reference/sources/legifrance-versions-datees/legifrance-css-D242-4-20231231.txt",
-                    "emetteur": "loi",
-                    "article": "CSS D. 242-4 (version du 31/12/2023 au 01/01/2026), plafonnée : 8,55 patronale, 6,90 salariale",
-                    "citation": "A compter du 1er janvier 2024     8,55 %                         6,90 %                2,02 %      0,40 %"
-                  },
-                  {
-                    "fichier": "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261010.md",
-                    "emetteur": "loi",
-                    "article": "arrete du 24 janvier 1975, art. (taux a 70 % des taux applicables aux salaries)",
-                    "citation": "sont fixés à raison de 70 % des taux applicables aux salariés."
-                  },
-                  {
-                    "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261029.csv",
-                    "emetteur": "urssaf",
-                    "article": "table des CTP en vigueur, 312 artistes cas général abattement 30 %, taux plafonné",
-                    "citation": "'312';ARTISTES CAS GENERAL ABATTEMENT 30%;ARTISTES 30%;A;10.82;9.31;0.00;01/01/2024;;"
-                  }
-                ],
-                "raisonnement": "La vieillesse plafonnée est à 8,55 patronale et 6,90 salariale (D. 242-4) ; l'artiste est à 70 % (arrêté du 24/01/1975) : 5,99 + 4,83 = 10,82, le taux plafonné du CTP 312 depuis le 01/01/2024."
-              },
-              "note": "Vieillesse plafonnée de l'artiste en CDI : 5,99 patronale + 4,83 salariale = 10,82, sur sa tranche 1 mensuelle."
             },
             "102": {
               "taux": 1.26,
@@ -10014,31 +9988,6 @@
           "note": "Cotisation Allocation de logement (FNAL), 0,10 % sur le salaire PLAFONNE pour une entreprise de moins de cinquante salaries. L'intermittent la porte sur le brut majore de 11,5 %. Le 81.003 est la tranche 1 majoree (`t1_mensuelle_x115`) : la tranche 1 elle-meme, sauf pour un CDD declare a la caisse des Conges Spectacles ; le 78.004 reste la tranche 1."
         },
         {
-          "bloc78": "02",
-          "code81": "076",
-          "org": "78861779300013",
-          "base": "t1_mensuelle",
-          "taux": 15.45,
-          "base78": "t1_mensuelle",
-          "source": {
-            "sources": [
-              {
-                "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/D242-4.xml",
-                "emetteur": "loi",
-                "article": "CSS D. 242-4 (depuis le 01/01/2026), part plafonnée employeur",
-                "citation": "<td align=\"center\">8,55 %</td>"
-              },
-              {
-                "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/D242-4.xml",
-                "emetteur": "loi",
-                "article": "CSS D. 242-4, part plafonnée salarié",
-                "citation": "<td align=\"center\">6,9 %</td>"
-              }
-            ]
-          },
-          "note": "Cotisation Assurance Vieillesse plafonnee : 8,55 patronale + 6,90 salariale (CSS D. 242-4, tableau en vigueur au 01/01/2026), sur la tranche 1. A CONFIRMER AU DEPOT DE TEST : la liste des intermittents ne porte aucun code 076, la vieillesse y etant fondue dans les CTP agreges. Pour un permanent, la ventiler parait juste ; le bilan le dira."
-        },
-        {
           "bloc78": "03",
           "code81": "074",
           "org": "78861779300013",
@@ -10470,32 +10419,6 @@
                 "citation": "Taux réduit : 4,90 %"
               },
               "note": "Assurance maladie de l'artiste en CDI, part du CTP 312 (313 en Alsace-Moselle)."
-            },
-            "076": {
-              "taux": 10.82,
-              "source": {
-                "sources": [
-                  {
-                    "fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20261123.txt",
-                    "emetteur": "urssaf",
-                    "article": "Urssaf, artistes du spectacle, assurance vieillesse patronale",
-                    "citation": "1,48 % sur la totalité et 5,99 % dans la limite du plafond."
-                  },
-                  {
-                    "fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20261123.txt",
-                    "emetteur": "urssaf",
-                    "article": "Urssaf, artistes du spectacle, assurance vieillesse salariale",
-                    "citation": "0,28 % sur la totalité et 4,83 % dans la limite du plafond"
-                  },
-                  {
-                    "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv",
-                    "emetteur": "urssaf",
-                    "article": "table des CTP, 312 artistes cas général abattement 30 %, taux plafonné",
-                    "citation": "'312';ARTISTES CAS GENERAL ABATTEMENT 30%;ARTISTES 30%;A;10.82;9.31;0.0;2024-01-01;;"
-                  }
-                ]
-              },
-              "note": "Vieillesse plafonnée de l'artiste en CDI : 5,99 patronale + 4,83 salariale = 10,82, le taux plafonné du CTP 312, sur sa tranche 1 mensuelle."
             },
             "102": {
               "taux": 1.26,

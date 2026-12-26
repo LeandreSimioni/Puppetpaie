@@ -4483,7 +4483,7 @@ fn taux_at_du_ctp(ctp: &Ctp, bar: &Pile) -> R<Option<TauxDeLaLigne>> {
         ));
     };
     // L'ARTISTE : au bloc 23, son taux abattu ; en 40.043, le taux notifie, « donc non abattu » (la meme fiche 863).
-    // Aucune cotisation individuelle (bloc 81) ne porte le taux AT.
+    // La cotisation individuelle 045 porte le meme taux que le bloc 23 (`bareme::bareme_du_detail_urssaf`).
     Ok(Some(TauxDeLaLigne::AtMp(bareme::taux_atmp_du_statut(valeur, ctp.statut).au_pair(2))))
 }
 

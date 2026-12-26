@@ -176,3 +176,14 @@ Transcription : `guide-urssaf-regularisation-v5.2-20261019.txt`.
   dans la table des CTP de type CSV ». Un CTP en B ou en C porte donc son **assiette** (23.004). Ce que le guide ne dit
   pas : si un taux AT s'y renseigne. Le guide renvoie à la « table des CTP de type XML » (champ `fmtco`) : à déposer.
 - **Où le moteur s'en sert** : `droit::organismes::FormatDeCtp` (et `documents::bordereau`) le cite pour B et C.
+
+## Le détail par salarié du bordereau (26/12/2026, ticket #1100)
+
+Le guide v5.2 (`guide-urssaf-regularisation-v5.2-20261019.txt`, § 1.1, l. 199-254) dit les cotisations individuelles (bloc 81)
+qu'appelle le CTP 100 : 045, 068, 074, 075 et 076 sous la base 03, et 076 sous la base 02. Le tableau d'équivalence DIDA dit
+les mêmes sous le CTP 312, et 100 sous le CTP 027.
+
+- **Où le moteur s'en sert** : `droit::bareme::bareme_du_detail_urssaf` tire 045, 068, 076 et 100 de leurs lignes du bulletin
+  (`codes81` des rubriques de `logiciel/donnees/bareme.json`) ; 074 et 075 sont des `cotisations_dsn` du barème.
+- **La preuve** : 068 + 074 + 075 + 076 font le taux déplafonné du CTP 100 et du CTP 312, et le 076 de la base 02 leur taux
+  plafonné (`le_detail_par_salarie_fait_le_taux_du_ctp`).
