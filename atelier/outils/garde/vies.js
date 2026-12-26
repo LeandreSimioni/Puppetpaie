@@ -8,7 +8,7 @@
  *     PUPPETPAIE_ATELIER=<moteur-atelier> node vies.js <dossier de travail neuf> [secondes] [graine]
  *
  * Une minute de base. La graine se dit au début : la même refait les mêmes vies. Une faute laisse les gestes qui l'ont
- * faite dans le dossier (`faute-<graine>.json`), de quoi les rejouer. */
+ * faite dans le dossier (`faute-<graine>.json`), de quoi les rejouer, et ce que le moteur en a dit (`.txt`). */
 "use strict";
 const fs = require("fs"), os = require("os"), path = require("path");
 const { spawn, execFileSync } = require("child_process");
@@ -81,7 +81,10 @@ async function vivre(modele, g) {
     if (faute) {
       tombee = true;
       fs.writeFileSync(path.join(travail, `faute-${g}.json`), JSON.stringify(recit, null, 1) + "\n");
-      bilan.fautes.push(`vie ${g}, geste ${recit.length} (${route}) : ${faute}`);
+      // Ce que le moteur en a dit : une chute qui ne revient pas ne se cherche que là.
+      const dit = [r.erreurs, notes].join("\n").trim();
+      fs.writeFileSync(path.join(travail, `faute-${g}.txt`), dit + "\n");
+      bilan.fautes.push(`vie ${g}, geste ${recit.length} (${route}) : ${faute}\n${dit.slice(0, 1500)}`);
     }
     if (!r.reponse || !r.reponse.ok) return null;
     bilan.acceptes++;
@@ -110,13 +113,14 @@ async function vivre(modele, g) {
     fs.writeFileSync(f, JSON.stringify(page));
   };
 
-  /** Les lignes de l'engagement d'adresse `a`, telles qu'il les porte (la saisie ne les rend qu'à la carte ouverte). */
+  /** Les lignes de l'engagement d'adresse `a`, telles qu'il les porte (la saisie ne les rend qu'à la carte ouverte), sans
+   *  l'étiquette de leur forme (`forme`), que le moteur écrit lui-même et que la porte ne prend pas. */
   const lignesDe = (a) => {
     const d = path.join(racine, "engagements");
     for (const f of fs.readdirSync(d).filter((x) => /^\d{4}-\d\d\.json$/.test(x))) {
       const o = lire(path.join(d, f)).engagements.find((e) => e.numero_d_engagement && a.engagement
         && e.numero_d_engagement.annee === a.engagement.annee && e.numero_d_engagement.rang === a.engagement.rang);
-      if (o) return JSON.parse(JSON.stringify((o.saisie.carte || o.saisie).lignes || []));
+      if (o) return ((o.saisie.carte || o.saisie).lignes || []).map(({ forme, ...l }) => JSON.parse(JSON.stringify(l)));
     }
     return [];
   };
