@@ -3,6 +3,7 @@
 //! Aucune lecture ne se ferme, et celle qui montrait cette autre personne la montre encore ; ses documents et son contrat
 //! s'impriment. Un fichier de reglages entier coupe ne ferme aucune lecture non plus. Les trois feuilles de la compagnie et ses mois (engagements, paies, apports) coupes en
 //! entier sont des pannes : le logiciel ne coupe jamais un fichier (`disque::ecriture`), et le refus dit de le remettre.
+//! Seule la DSN attend un engagement valide qui ne se lit plus, et le nomme : elle ne part pas sans sa paie.
 //!
 //! SEUL DANS SON FICHIER, comme `budgets.rs` : la fictive se livre par le rejeu, qui pose le temps et l'installation du
 //! processus.
@@ -103,6 +104,7 @@ fn couper(racine: &Path, rel: &str) {
 /// Les fils qui se partagent les degats, et la pile de chacun : un binaire de test n'est pas optimise, ses appels y prennent
 /// bien plus de place que dans le logiciel.
 const FILS: usize = 4;
+const VALIDE_ABIME: &str = "un engagement validé abîmé";
 const PILE: usize = 128 * 1024 * 1024;
 
 #[test]
@@ -132,6 +134,7 @@ fn abimer_une_chose_a_la_fois() {
         (Route::DocumentsImprimer, json!({"mois": MOIS, "salaries": [t.salarie]})),
         (Route::ContratsImprimer, json!({"mois": MOIS, "renvois": [{"salarie": t.salarie, "debut": t.debut, "numero": t.numero}]})),
     ];
+    let dsn = [(Route::DepotApercu, json!({"mois": MOIS}))];
     let engagement = format!("engagements/{}.json", MOIS);
     let paies = format!("paies/{}.json", MOIS);
     type Faire<'a> = Box<dyn Fn(&Path) + Send + Sync + 'a>;
@@ -142,6 +145,7 @@ fn abimer_une_chose_a_la_fois() {
         ("un spectacle d'une autre forme".into(), Box::new(|r| changer(r, "config/spectacles.json", |o| o[autre_spectacle] = json!("abîmé")))),
         ("une rubrique inconnue dans une carte".into(), Box::new(|r| changer(r, &engagement, |o| o["engagements"][0]["saisie"]["carte"]["lignes"][0]["rubrique"] = json!("xyz")))),
         ("un engagement d'une autre forme".into(), Box::new(|r| changer(r, &engagement, |o| o["engagements"][0] = json!({"abime": true})))),
+        (VALIDE_ABIME.into(), Box::new(|r| changer(r, &engagement, |o| o["engagements"][0]["saisie"] = json!("abîmée")))),
         ("une paie écrite abîmée".into(), Box::new(|r| changer(r, &paies, |o| o["paies"][0]["presente"]["paie"]["brut"] = json!("beaucoup")))),
         (
             "une ligne du journal des envois".into(),
@@ -179,13 +183,15 @@ fn abimer_une_chose_a_la_fois() {
         racine
     };
     let saine = copie("saine");
-    let (saine, saine_actes) = std::thread::scope(|s| sur_un_fil(s, "saine".into(), instant, || (jouees(&saine, &demandes), jouees(&saine, &actes))).join().unwrap());
+    let (saine, saine_actes, saine_dsn) =
+        std::thread::scope(|s| sur_un_fil(s, "saine".into(), instant, || (jouees(&saine, &demandes), jouees(&saine, &actes), jouees(&saine, &dsn))).join().unwrap());
     for ((r, _), e) in demandes.iter().zip(&saine) {
         if let Err(e) = e {
             eprintln!("saine, {} refuse déjà : {}", r.nom(), e);
         }
     }
     assert!(saine_actes.iter().all(Result::is_ok), "la compagnie saine n'imprime pas les papiers de {} : {:?}", t.salarie, saine_actes);
+    assert!(saine_dsn[0].is_ok(), "la compagnie saine ne fabrique pas sa DSN : {:?}", saine_dsn);
     let un_fil = |fil: usize| {
         let mut fautes: Vec<String> = Vec::new();
         for (k, (quoi, faire)) in degats.iter().enumerate().filter(|(k, _)| k % FILS == fil) {
@@ -204,6 +210,12 @@ fn abimer_une_chose_a_la_fois() {
                 }
             }
             fautes.extend(par_phrase.into_iter().map(|(e, l)| format!("{} ferme {} : {}\n      {}", quoi, l.len(), e, l.join(" "))));
+            if quoi == VALIDE_ABIME {
+                match &jouees(&racine, &dsn)[0] {
+                    Err(e) if e.contains("ne se lit") => {}
+                    autre => fautes.push(format!("{} : la DSN ne le dit pas ({:?})", quoi, autre)),
+                }
+            }
             std::fs::remove_dir_all(&racine).unwrap();
         }
         fautes
