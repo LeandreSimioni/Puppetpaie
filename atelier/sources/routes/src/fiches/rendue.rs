@@ -105,7 +105,7 @@ pub(crate) struct CategorieDeLaFiche {
 }
 
 /// CE QUE DESIGNE UN GESTE OU UNE LECTURE DE L'EN-TETE D'UNE FICHE : le salarie a supprimer ou dont on demande le taux,
-/// l'annee et la fiche d'un cout, le salarie dont on lit les droits ou dont on exporte le dossier, l'effectif d'une annee,
+/// l'annee et la fiche d'un cout, le salarie dont on exporte le dossier, l'effectif d'une annee,
 /// la compagnie a supprimer, ou rien.
 #[derive(Debug, Clone, Serialize)]
 #[serde(untagged)]
@@ -114,7 +114,6 @@ pub(crate) enum ChargeDeLEntete {
     Taux(super::ChargeDemanderTaux),
     Effectif(super::ChargeEffectif),
     Couts(super::ChargeCouts),
-    Conseils(crate::gestes::conseils::ChargeConseilsSalarie),
     SupprimerLaCompagnie(crate::accueil::suppression::ChargeSupprimer),
     Dossier(crate::archives::ChargeDossierFormes),
     Rien(crate::SansCharge),
@@ -244,9 +243,6 @@ pub(super) fn entete_du_salarie(ctx: &Contexte, cle: Option<&IdSalarie>, p: &dro
     let dossier = ChargeDeLEntete::Dossier(crate::archives::ChargeDossierFormes::du_salarie(cle.clone()));
     e.ecran.ouvrir.push(crate::ecran::Bouton::de("Exporter ses documents", crate::catalogue::Route::DossierFormes, dossier).au_rang(crate::ecran::RangDuGeste::Secondaire));
     e.imprevus = Some(crate::ecran::LectureDUnePiece { route: crate::catalogue::Route::Imprevus, charge: crate::imprevus::ImprevusDUnSalarie { salarie: cle.clone() } });
-    // Ses droits, sous son cout.
-    let conseils = crate::gestes::conseils::ChargeConseilsSalarie { salarie: cle.clone() };
-    e.ecran.dessous.push(LectureDessous { route: crate::catalogue::Route::ConseilsSalarie, charge: ChargeDeLEntete::Conseils(conseils), a_faire: false });
     // REGARDER N'EST JAMAIS REFUSE : un fichier que la recherche des liens ne lit pas (le stock, les imprevus, le journal)
     // ne ferme pas la fiche ; le geste n'est alors pas offert, et seule la route `supprimer-salarie`, appelee, le refuse
     // en le disant.

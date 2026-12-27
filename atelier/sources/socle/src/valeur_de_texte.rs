@@ -648,7 +648,7 @@ fn en_lettres(texte: &str) -> Option<(Decimal, &str)> {
     loop {
         let debut = if lus == 0 { reste } else { reste.trim_start_matches([' ', '-']) };
         let (mot, suite) = debut.split_at(debut.find(|c: char| !c.is_alphabetic()).unwrap_or(debut.len()));
-        if mot == "et" && lus > 0 && en_lettres(suite.trim_start_matches(' ')).is_some_and(|(n, _)| n == Decimal::ONE || n == Decimal::from(11)) {
+        if mot == "et" && lus > 0 && en_lettres(suite.trim_start_matches([' ', '-'])).is_some_and(|(n, _)| n == Decimal::ONE || n == Decimal::from(11)) {
             reste = suite;
             continue;
         }

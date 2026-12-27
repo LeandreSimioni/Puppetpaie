@@ -18,8 +18,7 @@
 //! qui porte sa phrase (`Dite`).
 //!
 //! La carte d'un engagement et la vue du mois sont `engagement::saisie::{Carte, VueDuMois}`. Les cartes importees
-//! (`import::mois::cartes`) se composent en JSON dans leur module, et passent ici telles quelles ; le conseil de saisie
-//! est la forme de son module (`gestes::conseils::ConseilVu`).
+//! (`import::mois::cartes`) se composent en JSON dans leur module, et passent ici telles quelles.
 
 use droit::avis::Avis;
 use droit::{detail, dit};
@@ -5110,9 +5109,6 @@ pub(crate) struct VuePaie {
     montants: Vec<MontantDeLaCarte>,
     avertissements: Vec<AvisVu>,
     informations: Vec<AvisVu>,
-    /// Le conseil que la saisie appelle (`gestes::conseils::de_saisie`).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    conseil: Option<crate::gestes::conseils::ConseilVu>,
     /// La ligne de « Pour démarrer » qui demande les conges acquis avant le logiciel (`declarations::demarrage::conges_a_dire`).
     #[serde(skip_serializing_if = "Option::is_none")]
     a_dire: Option<[declarations::demarrage::Manque; 1]>,
@@ -5280,7 +5276,6 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, rang: RangDansLeMois, id: &Adre
             .filter(|a| a.est_une_info())
             .map(AvisVu::de)
             .collect(),
-        conseil: None,
         a_dire: None,
         trop_percu: Vec::new(),
     })
@@ -5406,7 +5401,6 @@ fn vue_du_versement(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mo
         montants: montants_de_la_carte(net_a_payer, chiffres.net_paye, chiffres.brut, chiffres.cout_employeur, false),
         avertissements: p.avertissements.iter().filter(|a| !a.est_une_info()).map(AvisVu::de).collect(),
         informations: p.avertissements.iter().filter(|a| a.est_une_info()).map(AvisVu::de).collect(),
-        conseil: None,
         a_dire: None,
         trop_percu: Vec::new(),
     }));
@@ -5780,7 +5774,6 @@ pub(crate) fn apercu_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
 /// `apercu` : le mois tel que l'ecran le montre, rien d'ecrit -- ni fichier, ni compteur.
 ///
 /// Un engagement valide montre la paie qu'il a ecrite, avec ses numeros du moment. Un engagement en saisie se calcule,
-/// et porte ses conseils de saisie.
 /// L'APERCU D'UNE SAISIE DONT DES ENGAGEMENTS NE SE CALCULENT PAS ENCORE (`manques_de_la_saisie`) : les autres se
 /// calculent, et chacun de ceux-la tient sa place dans `paies` avec ce qui lui manque (`a_completer`), sans montant ;
 /// la carte qui en porte un n'a pas de total. Une saisie dont aucun refus ne se rapporte a un engagement refuse. Un mois
@@ -6163,15 +6156,6 @@ fn apercu_de(
         } else {
             None
         });
-    }
-    // LES CONSEILS DE SAISIE : au plus un par carte, quand l'option de la compagnie est cochee, pour un
-    // engagement en saisie seulement. Ils ne vivent qu'ici, dans la vue de l'ecran : ni dans les avertissements de la
-    // paie, ni au bulletin, ni a `produire`.
-    let conseillees: Vec<bool> = vues.iter().enumerate().map(|(i, v)| v.is_some() && !carte(i).is_ok_and(SaisieCarte::est_validee)).collect();
-    for (v, c) in vues.iter_mut().zip(crate::gestes::conseils::de_saisie(ctx, compagnie, &paies, &conseillees)?) {
-        if let Some(v) = v {
-            v.conseil = c;
-        }
     }
     for (n, ((i, p), v)) in RangDansLeMois::de_chacun(&paies).zip(vues.iter_mut()).enumerate() {
         if let Some(v) = v {

@@ -82,12 +82,7 @@ fn textes_des_pages(depot: &Path) -> R<TextesDesPages> {
 }
 
 /// Le fichier de donnees et le pointeur que nomme `voir`.
-fn endroit(depot: &Path, voir: &str) -> R<(String, String)> {
-    if let Some((fichier, id)) = voir.split_once('#') {
-        let lues = crate::releve::codes::valeurs(&lire(depot.join("logiciel/donnees").join(fichier))?, fichier)?;
-        let p = lues.iter().find_map(|(p, x)| p.strip_suffix("/id").filter(|_| x == id)).ok_or_else(|| refus!("« {} » n'est pas dans {}.", id, fichier))?;
-        return Ok((fichier.to_string(), p.to_string()));
-    }
+fn endroit(voir: &str) -> R<(String, String)> {
     let (fichier, p) = voir.split_once('/').ok_or_else(|| refus!("« {} » n'est pas l'endroit d'une donnée.", voir))?;
     Ok((fichier.to_string(), format!("/{}", p)))
 }
@@ -97,7 +92,7 @@ fn citer_par_les_pages(depot: &Path, cites: &mut BTreeMap<String, Vec<Citee>>) -
     for (page, blocs) in &textes_des_pages(depot)?.pages.0 {
         for (bloc, t) in &blocs.0 {
             for v in &t.voir {
-                let (fichier, pointeur) = endroit(depot, v)?;
+                let (fichier, pointeur) = endroit(v)?;
                 let debut = format!("`logiciel/donnees/{}` {}/", fichier, pointeur);
                 for citees in cites.values_mut() {
                     let siennes: Vec<Citee> = citees.iter().filter(|c| c.ou.starts_with(&debut)).map(|c| Citee { ou: format!("`{}/{}/index.html` #{}", SITE, page, bloc), ..c.clone() }).collect();
@@ -147,7 +142,7 @@ pub fn pages_du_site(depot: &Path) -> R<Vec<PageDuSite>> {
         for (bloc, t) in &blocs.0 {
             let mut sources = Vec::new();
             for v in &t.voir {
-                let (fichier, pointeur) = endroit(depot, v)?;
+                let (fichier, pointeur) = endroit(v)?;
                 let octets = lire(depot.join("logiciel/donnees").join(&fichier))?;
                 let mut ici = socle::forme::ValeurIllisible::des_octets(octets.as_bytes());
                 for cle in pointeur.split('/').skip(1) {

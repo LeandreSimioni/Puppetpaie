@@ -1,7 +1,7 @@
 //! Le texte : le blanc, les accents, la cle de recherche.
 
-/// UNE PHRASE DITE AUX GENS : ce que le moteur compose pour qu'une personne le lise (la phrase que rend une route, un
-/// conseil, un avis). Elle se compose par `socle::phrase!` (comme `format!`), ou d'un texte fixe (`fixe`) ; un nombre y entre par l'ecriture de sa grandeur (`euros`, `virgule`, `par_milliers`…). Elle s'ecrit en
+/// UNE PHRASE DITE AUX GENS : ce que le moteur compose pour qu'une personne le lise (la phrase que rend une route,
+/// un avis). Elle se compose par `socle::phrase!` (comme `format!`), ou d'un texte fixe (`fixe`) ; un nombre y entre par l'ecriture de sa grandeur (`euros`, `virgule`, `par_milliers`…). Elle s'ecrit en
 /// texte, telle quelle (serde, `Display`), et ne se rouvre pas : une phrase en cite une autre par `Display`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Phrase(String);
@@ -428,16 +428,18 @@ pub fn a_virgule<G: crate::grandeurs::Grandeur>(g: G) -> String {
     crate::grandeurs::ecrit::texte::dit(g).replace('.', ",")
 }
 
-/// UNE GRANDEUR CITÉE PAR UN CONSEIL (« 1 234,5 », « 15,5 ») : au centième, la moitié loin de zéro, sans zéro inutile, les
+/// UNE GRANDEUR CITÉE PAR UNE PHRASE (« 1 234,5 », « 15,5 ») : au centième, la moitié loin de zéro, sans zéro inutile, les
 /// milliers séparés par une espace insécable, la virgule décimale. Son arrondi est celui d'un affichage.
 pub fn par_milliers<G: crate::grandeurs::Grandeur>(g: G) -> String {
-    nombre_par_milliers(crate::grandeurs::decimal(g), None)
-}
-
-/// La même, `decimales` décimales écrites (« 0,90 », « 60 ») : un taux, un coefficient qu'un conseil cite (un montant
-/// s'écrit par `euros`).
-pub fn par_milliers_a<G: crate::grandeurs::Grandeur>(g: G, decimales: u32) -> String {
-    nombre_par_milliers(crate::grandeurs::decimal(g), Some(decimales))
+    let s = crate::grandeurs::decimal(g).round_dp_with_strategy(2, rust_decimal::RoundingStrategy::MidpointAwayFromZero).normalize().to_string();
+    let (signe, s) = match s.strip_prefix('-') {
+        Some(r) => ("-", r),
+        None => ("", s.as_str()),
+    };
+    match s.split_once('.') {
+        Some((e, f)) => format!("{}{},{}", signe, milliers(e, '\u{a0}'), f),
+        None => format!("{}{}", signe, milliers(s, '\u{a0}')),
+    }
 }
 
 /// La premiere lettre en capitale, le reste tel quel (« Janvier 2026 »).
@@ -452,26 +454,6 @@ pub fn compte(n: usize) -> String {
     milliers(&n.to_string(), '\u{a0}')
 }
 
-/// L'écriture de `par_milliers` et `par_milliers_a` : `decimales` fixe, sinon au centième et les zéros de queue tombent.
-fn nombre_par_milliers(x: rust_decimal::Decimal, decimales: Option<u32>) -> String {
-    let x = match decimales {
-        Some(d) => x.round_dp_with_strategy(d, rust_decimal::RoundingStrategy::MidpointAwayFromZero),
-        None => x.round_dp_with_strategy(2, rust_decimal::RoundingStrategy::MidpointAwayFromZero).normalize(),
-    };
-    let s = match decimales {
-        Some(d) => format!("{:.*}", d as usize, x),
-        None => x.to_string(),
-    };
-    let (signe, s) = match s.strip_prefix('-') {
-        Some(r) => ("-", r),
-        None => ("", s.as_str()),
-    };
-    match s.split_once('.') {
-        Some((e, f)) if !f.is_empty() => format!("{}{},{}", signe, milliers(e, '\u{a0}'), f),
-        Some((e, _)) => format!("{}{}", signe, milliers(e, '\u{a0}')),
-        None => format!("{}{}", signe, milliers(s, '\u{a0}')),
-    }
-}
 
 /// Le même, les milliers séparés par une espace insécable, dans une phrase qui cite une valeur d'un fichier (« 1 500 »,
 /// « 12,5 ») : `forme::Court::dit`.

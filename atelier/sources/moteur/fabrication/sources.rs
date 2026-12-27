@@ -2,7 +2,7 @@
 //! le programme ne se construit que si chaque `source` d'une donnee livree nomme un texte depose, si sa citation s'y lit a
 //! l'identique (a la casse, aux blancs, aux apostrophes et aux guillemets pres ; « […] » separe des fragments), si les
 //! regles de la loi se lisent (`droit::regles` : chaque valeur dans sa citation, chaque texte avec sa page), et si chaque
-//! taux du bareme porte son texte. Un conseil nomme le titre lisible de chacun de ses documents.
+//! taux du bareme porte son texte.
 
 use droit::fiche::Idcc;
 use droit::source::{Emetteur, Fondement, Source, TexteCite, DECISIONS};
@@ -49,27 +49,11 @@ pub fn fautes() -> Vec<String> {
         fautes.push(format!("maladie-intermittents.json : {}", e.en_lignes()));
     }
     let mut tous = Vec::new();
-    // Chaque fichier livre, sans liste : un fichier neuf y entre de lui-meme. La banque des conseils range ses sources par
-    // conseil, et se lit a part.
-    let mut noms: Vec<String> = std::fs::read_dir(suivi(donnees())).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).filter(|n| n.ends_with(".json") && n != "conseils.json").collect();
+    // Chaque fichier livre, sans liste : un fichier neuf y entre de lui-meme.
+    let mut noms: Vec<String> = std::fs::read_dir(suivi(donnees())).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).filter(|n| n.ends_with(".json")).collect();
     noms.sort();
     for nom in &noms {
         fondements(&lu(nom), nom, &mut tous);
-    }
-    let banque = lu("conseils.json");
-    for c in banque["conseils"].as_array().unwrap() {
-        let id = c["id"].as_str().unwrap();
-        // Un conseil sans source ne dit que ce que fait le logiciel.
-        let Some(citees) = c.get("source") else { continue };
-        let sources: Vec<Source> = socle::forme::lire(citees, "").unwrap_or_else(|e| panic!("{} : {}", id, e.en_lignes()));
-        for s in &sources {
-            if let TexteCite::Depose { fichier, .. } = &s.texte {
-                if banque["documents"].get(fichier.texte()).is_none() {
-                    fautes.push(format!("{} : le document {} n'a pas de titre lisible", id, fichier.texte()));
-                }
-            }
-        }
-        tous.extend(sources.into_iter().map(|s| (format!("conseils.json/{}", id), Fondement::Texte(std::sync::Arc::from([s])))));
     }
     fautes.extend(verifier(&tous));
     sans_texte(&lu("bareme.json"), "bareme.json", false, &mut fautes);

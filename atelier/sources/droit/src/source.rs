@@ -1,7 +1,6 @@
 //! LE FONDEMENT D'UNE VALEUR : le texte depose qui la donne (`Source`), ou plusieurs textes d'emetteurs distincts qui
 //! convergent (`Fondement::Convergence`). Toute regle vient d'un texte depose dans `atelier/reference/` (atelier/AGENTS.md,
-//! « Les sources ») ; dans un fichier, le champ s'appelle `source`. Le bareme le porte a chaque valeur qu'un texte fonde,
-//! la banque des conseils a chaque conseil.
+//! « Les sources ») ; dans un fichier, le champ s'appelle `source`. Le bareme le porte a chaque valeur qu'un texte fonde.
 //!
 //! Un seul verificateur, a la fabrication du programme (`moteur/fabrication/sources.rs`) : chaque fichier est depose, chaque
 //! citation s'y lit, une convergence a au moins deux emetteurs distincts.
@@ -453,8 +452,7 @@ impl Source {
 /// Sous une case de fiche, la page d'un organisme où lire une valeur que lui seul donne (`TexteALire::page` : le code
 /// APE en NAF 2025, sur sirene.gouv.fr) ; sous l'aide d'une case de frais, chaque texte qu'elle cite, sur la page d'où
 /// vient son texte déposé (`engagement::aide_de_case`), et sous celle du
-/// genre d'un avantage en nature, la fiche 827 de net-entreprises. Sous un conseil « Le saviez-vous ? », dont le nom
-/// des sources est déjà écrit, un « lire » par source (`droit::source::a_lire`). Un avis de la paie
+/// genre d'un avantage en nature, la fiche 827 de net-entreprises. Un avis de la paie
 /// le garde tel quel dans la paie (`engagement::Avis`, `liens`) : ce qui s'y relit est ce que la personne a vu, sans
 /// rien relire des sources.
 #[derive(Debug, Clone, PartialEq, Deserialize, serde::Serialize)]
@@ -579,25 +577,6 @@ pub fn lus<'a>(cites: impl IntoIterator<Item = (&'a Source, Option<&'a crate::fi
         }
     }
     lus
-}
-
-/// LES TEXTES QU'UNE PHRASE CITE, A LIRE, quand sa reference est deja ecrite a cote (un conseil « Le saviez-vous ? » :
-/// le nom de chaque source cite) : de chaque source, un lien « lire » (« lire (2) » quand il y en a plusieurs) : l'article
-/// de sa convention, le passage surligne, ou la page ou le texte se lit.
-pub fn a_lire<'a>(cites: impl IntoIterator<Item = &'a Source>) -> Vec<TexteALire> {
-    let adresses: Vec<String> = cites
-        .into_iter()
-        .map(|s| match s.article_de_convention() {
-            Some((idcc, article)) => crate::texte_de_convention::adresse(idcc, Some(article), Some(&s.citation), None),
-            None => s.adresse(),
-        })
-        .collect();
-    let n = adresses.len();
-    adresses
-        .into_iter()
-        .enumerate()
-        .map(|(i, adresse)| TexteALire { libelle: if n == 1 { "lire".to_string() } else { format!("lire ({})", i + 1) }, adresse })
-        .collect()
 }
 
 /// UN PASSAGE A LIRE sous un calcul (la page des droits) : ses mots, puis le texte qui les porte, ouvert ou ils se lisent.

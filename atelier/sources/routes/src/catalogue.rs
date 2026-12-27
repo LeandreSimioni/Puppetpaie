@@ -238,8 +238,6 @@ routes! {
         PourDemarrer = "pour-demarrer",
         EcheanceFaite = "echeance-faite",
         Bienvenue = "bienvenue",
-        ConseilDuJour = "conseil-du-jour",
-        ConseilsSalarie = "conseils-salarie",
         Ouverture = "ouverture",
         ArretObligations = "arret-obligations",
         ArretConnaissance = "arret-connaissance",
@@ -1085,12 +1083,11 @@ struct PortesDeLaPage {
     fiche: Route,
     fiches_relever: Route,
     /// Les écrans qu'un onglet ou un bouton du bandeau ouvre : la grille des mois, les exports, l'exercice à clore,
-    /// « Un problème, une idée ? », le conseil du jour.
+    /// « Un problème, une idée ? ».
     historique: Route,
     exports_ecran: Route,
     exercices: Route,
     signalements: Route,
-    conseil_du_jour: Route,
     /// La boîte de l'ouverture, et « Pour démarrer » dessous ou en tête de Configuration › Employeur.
     bienvenue: Route,
     rappels: Route,
@@ -1122,7 +1119,6 @@ const PORTES: PortesDeLaPage = PortesDeLaPage {
     exports_ecran: Route::ExportsEcran,
     exercices: Route::Exercices,
     signalements: Route::Signalements,
-    conseil_du_jour: Route::ConseilDuJour,
     bienvenue: Route::Bienvenue,
     rappels: Route::Rappels,
     pour_demarrer: Route::PourDemarrer,
@@ -1184,7 +1180,7 @@ fn le_catalogue(c: ChargeDuCatalogue) -> R<LeCatalogue> {
 }
 
 /// Les modules dont les routes portent leur fiche, dans l'ordre du catalogue : l'ordre ou leurs exemples se jouent.
-pub const FICHES: [&[Fiche]; 49] = [
+pub const FICHES: [&[Fiche]; 48] = [
     crate::engagement::ROUTES,
     crate::etat_garde::ROUTES,
     crate::mois::ROUTES,
@@ -1222,7 +1218,6 @@ pub const FICHES: [&[Fiche]; 49] = [
     crate::ouverture::liste_des_fiches::ROUTES,
     crate::redire::ROUTES,
     crate::rappels::ROUTES,
-    crate::gestes::conseils::ROUTES,
     crate::gestes::ouverture::ROUTES,
     crate::obligations::ROUTES,
     crate::accueil::ajout::ROUTES,

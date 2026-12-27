@@ -33,14 +33,33 @@
    },
    "heures-cachet": {
     "voir": [
-     "conseils.json#cachet-12-heures",
-     "conseils.json#cachets-28-par-mois"
+     "allocation-intermittents.json/cachet"
+    ]
+   },
+   "heures-technicien": {
+    "voir": [
+     "allocation-intermittents.json/limite_mensuelle/source/sources/0",
+     "allocation-intermittents.json/limite_mensuelle/source/sources/3"
+    ]
+   },
+   "repetition": {
+    "voir": [
+     "allocation-intermittents.json/cachet/source/sources/0",
+     "allocation-intermittents.json/activite_reprise/X/source/sources/0",
+     "allocation-intermittents.json/activite_reprise/X/source/sources/1"
+    ],
+    "source": [
+     {
+      "idcc": "3090",
+      "emetteur": "convention",
+      "article": "KALIARTI000028157829",
+      "citation": "Le cachet de répétition est un cachet journalier indivisible, fixé au même montant, qu'il y ait 1 ou 2 services de répétition de 4 heures dans la même journée."
+     }
     ]
    },
    "dpae": {
     "voir": [
-     "conseils.json#dpae-avant-embauche",
-     "conseils.json#dpae-huit-jours"
+     "avis-base.json/dpae_avant_l_embauche"
     ]
    },
    "fonctionnaire": {
@@ -69,8 +88,7 @@
    },
    "service-civique": {
     "voir": [
-     "service-civique-base.json/prestation",
-     "conseils.json#registre-personnel"
+     "service-civique-base.json/prestation"
     ],
     "source": [
      {
@@ -78,6 +96,16 @@
       "emetteur": "service_civique",
       "article": "Agence du Service Civique, guide des organismes, 4.3",
       "citation": "d’accueil dispose au 1er euro des justificatifs afférents"
+     },
+     {
+      "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
+      "emetteur": "loi",
+      "legifrance": {
+       "code": "travail",
+       "article": "L1221-13",
+       "id": "LEGIARTI000033971569"
+      },
+      "citation": "Un registre unique du personnel est tenu dans tout établissement où sont employés des salariés."
      }
     ]
    },
@@ -341,7 +369,7 @@
    },
    "taxe-sur-les-salaires": {
     "voir": [
-     "avis-base.json/taxe_sur_les_salaires"
+     "regles-base.json/taxe_sur_les_salaires"
     ],
     "source": [
      {

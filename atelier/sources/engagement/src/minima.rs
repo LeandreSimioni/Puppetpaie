@@ -1100,9 +1100,8 @@ pub(crate) fn saisies_de(paie: &Paie) -> Vec<Option<&crate::LignePaie>> {
     }
 }
 
-/// Le minimum conventionnel de la ligne `i` de la remuneration de cette paie, tel que `avertissements` le compare
-/// (les conseils de saisie s'en servent pour ne jamais proposer moins que lui ; `conseils::de_saisie`). `Ok(Err)` : ce
-/// qui lui manque et que seule la compagnie dit (`minimum_dans`), que l'avertissement de la ligne demande.
+/// Le minimum conventionnel de la ligne `i` de la remuneration de cette paie, tel que `avertissements` le compare.
+/// `Ok(Err)` : ce qui lui manque et que seule la compagnie dit (`minimum_dans`), que l'avertissement de la ligne demande.
 pub(crate) fn minimum_de_la_ligne(ctx: &Contexte, paie: &Paie, i: usize) -> R<Result<Option<Minimum>, Echec>> {
     let Some(l) = paie.remuneration.get(i) else { return Ok(Ok(None)) };
     let saisie = saisies_de(paie)[i];
@@ -1136,38 +1135,6 @@ pub(crate) fn au_plus_le_minimum(ctx: &Contexte, paie: &Paie, i: usize) -> R<boo
     }
     let Ok(Some(p)) = minimum_de_la_ligne(ctx, paie, i)? else { return Ok(false) };
     Ok(paye_de_la_ligne(&p, l, saisies_de(paie)[i]).is_some_and(|x| x <= p.montant))
-}
-
-/// LE CACHET DE REPETITION de la 3090 pour ce metier : le « Cachet de répétition » qu'elle prevoit pour lui (`metiers`),
-/// annexe par annexe ; rien quand elle ne le releve pas ou n'en prevoit pas, rien pour une autre convention. L'annexe de l'entreprise
-/// inconnue : le plus HAUT des cachets possibles, pour qu'un conseil ne propose jamais moins que le minimum de la bonne
-/// annexe.
-#[cfg(feature = "saisie")]
-pub(crate) fn cachet_de_repetition(ctx: &Contexte, paie: &Paie) -> R<Option<Minimum>> {
-    avec_cx(ctx, paie, |cx| {
-        if *cx.idcc != IDCC_3090 || cx.statut() != Statut::Artiste {
-            return Ok(None);
-        }
-        let Some(releve) = &cx.releve else { return Ok(None) };
-        let mut le_plus_haut: Option<Minimum> = None;
-        for a in releve.annexes_de(cx.annexe.as_ref()) {
-            let Some(r) = a.rubrique(&droit::catalogue::CACHET_REPETITION) else { continue };
-            // Les tarifs ne se lisent que si l'un de ses minimums en reprend un (`tarifs_repris`) ; ce qui empeche alors de
-            // les lire remonte.
-            let tarifs = tarifs_repris(&LuPour::Compagnie(cx.ctx), &r.minima, Some(&cx.mois.premier_jour()))??;
-            let (m, montant) = match r.minimum_pour(Some(&cx.compte), None, cx.grille, None, tarifs.as_ref())? {
-                droit::minima::LePlusBas::Vaut((m, montant, _)) => (m, montant),
-                droit::minima::LePlusBas::Aucun => continue,
-                // Un cachet de repetition qui ne se choisit pas : le plus haut ne se sait plus, et le conseil se tait
-                // plutot que de proposer moins que le minimum.
-                droit::minima::LePlusBas::NeSeComptePas(_) => return Ok(None),
-            };
-            if le_plus_haut.as_ref().is_none_or(|x| montant > x.montant) {
-                le_plus_haut = Some(Minimum { montant, quoi: format!("CCN 3090, {}, {} : {}", cx.partie_dite(&a.annexe)?, r.nom, m.quoi), par: Par::Cachet, sources: cx.grille.passages_du_minimum(m)?.into_iter().cloned().collect() });
-            }
-        }
-        Ok(le_plus_haut)
-    })
 }
 
 /// LE PLANCHER DES CACHETS DE LA CONVENTION, pour un cachet qu'elle ne fixe pas au metier de la ligne : le plus bas des

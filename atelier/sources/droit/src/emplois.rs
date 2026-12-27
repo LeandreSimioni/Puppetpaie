@@ -64,8 +64,7 @@ pub struct PcsDUneCategorie {
 /// `FicheDuCatalogue::annexe` vide, `Metier::emploi_permanent` ; l'annexe VIII (les ouvriers et techniciens) ou X (les
 /// artistes) dont relève un intermittent. `Viii`, `X` ; écrite par son nom (`X`, `VIII` : l'annexe d'une rubrique,
 /// celle d'une source) ou par son numéro (`8`, `10` : `emplois-base.json`, la nomenclature, un métier rendu,
-/// `emplois::annexe_en_nombre`). Que portent un métier (`Metier::annexe`), la rubrique, une source citée, les annexes
-/// en jeu d'un conseil.
+/// `emplois::annexe_en_nombre`). Que portent un métier (`Metier::annexe`), la rubrique, une source citée.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum AnnexeChomage {
     #[serde(rename = "VIII")]
@@ -75,9 +74,6 @@ pub enum AnnexeChomage {
 }
 
 impl AnnexeChomage {
-    /// Les deux annexes, dans l'ordre ou un conseil les cite : X (artistes), VIII (techniciens).
-    pub const LES_DEUX: [AnnexeChomage; 2] = [AnnexeChomage::X, AnnexeChomage::Viii];
-
     /// Son nom, tel qu'une rubrique ou une source le porte : `X`, `VIII`.
     pub fn nom(self) -> &'static str {
         match self {
@@ -1224,7 +1220,7 @@ pub fn metier(code: &CodeEmploiFt) -> R<Option<Metier>> {
 
 /// LE METIER D'UNE PAIE, le seul chemin de ce qui lit le metier d'un engagement (son minimum et les rubriques que la
 /// convention prevoit pour lui, les cases de la fiche que ce minimum lit, la liste de l'annexe 8, la prime d'anciennete,
-/// les statuts que la DSN en lit, l'annexe d'un conseil) : celui que sa carte choisit (`choisi`, lu par
+/// les statuts que la DSN en lit) : celui que sa carte choisit (`choisi`, lu par
 /// `CodeEmploi::metier`), sinon celui que nomme le code emploi declare `declare` (S21.G00.40.005 : une reprise, une
 /// paie importee, une carte sans metier). Le code declare ne dit pas le metier quand la carte le dit : celui d'un metier
 /// que la nomenclature ne nomme pas est son voisin (`FicheDuCatalogue::code_declare`), celui d'un metier cree, sa copie.

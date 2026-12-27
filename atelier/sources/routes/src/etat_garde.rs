@@ -5,7 +5,7 @@
 //! la saisie, les contrats en cours, les fins, les imprevus, l'apercu de la saisie enregistree). L'ouverture d'une
 //! compagnie (`demarrage`) porte ce que la page lit en s'ouvrant et qui n'est pas l'ecran d'un mois
 //! (`LECTURES_OUVERTURE` : la configuration et l'historique, le mois a ouvrir, les rappels, ce qui manque
-//! pour demarrer, les conseils), avec l'ecran du mois a ouvrir.
+//! pour demarrer), avec l'ecran du mois a ouvrir.
 //!
 //! LIRE NE CALCULE RIEN : chaque geste qui ecrit refait ce qui en depend avant de rendre la main (les paies ecrites, les
 //! affiches des cartes en saisie, `apres_l_ecriture`) ; une lecture montre ce qui est ecrit. Rien ne se garde donc a cote
@@ -106,10 +106,7 @@ const LECTURES: [Route; 4] = [Route::Saisie, Route::ContratsEnCours, Route::Fins
 /// n'est que dans la fenetre, la page la lit par la fenetre (`js/veille.js`).
 /// `rappels` et `pour-demarrer` y sont aussi, faites ensemble : la liste de « Pour démarrer » ne se calcule qu'une fois
 /// (`rappels::rappels_et_pour_demarrer`).
-const LECTURES_OUVERTURE: [(Route, &str); 2] = [
-    (Route::Etat, "{}"),
-    (Route::ConseilDuJour, r#"{"decalage": 0}"#),
-];
+const LECTURES_OUVERTURE: [(Route, &str); 1] = [(Route::Etat, "{}")];
 
 /// Le jour du moteur : celui d'un `Contexte` (`aujourdhui`, que `date` ne regle pas).
 fn jour() -> R<Jour> {

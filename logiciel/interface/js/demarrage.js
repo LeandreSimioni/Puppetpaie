@@ -8,7 +8,7 @@
    boîte de bienvenue devant ; elle se remplit d'un coup. UNE demande,
    `demarrage`, une route comme les autres (`etat_garde`) : tout ce que la page lit en
    s'ouvrant, juste — l'accueil, le mois à ouvrir et son écran,
-   les rappels, ce qui manque pour démarrer, les conseils, les signalements. Ce qu'elle lit est écrit : chaque geste qui écrit l'a
+   les rappels, ce qui manque pour démarrer, les signalements. Ce qu'elle lit est écrit : chaque geste qui écrit l'a
    tenu à jour avant de rendre la main. La veille se lit à la fenêtre. */
 
 /** Une lecture de l'ouverture : son résultat, ou son refus levé (comme `api`). */
@@ -56,9 +56,6 @@ async function demarrer() {
   try { dessinerVeille((await fenetre("veille")).etat); } catch (e) { direLeRefusDuSuivi("veille", e); }
   try { dessinerPastilleReponses(lireReponse(o.signalements)); } catch (e) { dire(e, "erreur"); }
   if (window.miseAJourLire) window.miseAJourLire();
-  // Le conseil du jour, quand la compagnie a coché l'option : il ne retient rien.
-  // Une lecture refusée se dit, et les conseils ne se montrent pas.
-  try { dessinerConseils(lectureDe(o, PORTES.conseil_du_jour)); } catch (e) { dire(e, "erreur"); }
 
   // LE MOIS À OUVRIR, le moteur le dit (`mois-a-ouvrir`, et le mois du jour
   // sans lui) : le mois en cours, sauf un mois passé dont une étape n'est pas

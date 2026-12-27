@@ -1,7 +1,6 @@
 # L'assurance chômage des intermittents (annexes VIII et X) : textes en vigueur au 20/10/2026
 
-Relevé du 20/10/2026 pour les **conseils « Le saviez-vous ? »** (ticket 224 : conseiller l'employeur, sur option, sur la
-façon d'engager un intermittent pour ses droits, à masse salariale égale). Où le moteur s'en sert : voir la section du même
+Relevé du 20/10/2026. Où le moteur s'en sert : voir la section du même
 nom, plus bas.
 
 Les annexes VIII et X elles-mêmes (texte du 15/11/2024, identique octet pour octet au PDF servi par l'Unédic le 20/10/2026)
@@ -102,18 +101,6 @@ Ce qu'on en lit (le détail est dans le rapport de la séance) :
 
 ## Où le moteur s'en sert (ticket 224, 21/10/2026)
 
-- `logiciel/donnees/conseils.json` (la banque des conseils) cite ces textes : le guide France Travail (les 208 heures d'un
-  technicien, les 12 heures d'un cachet, les répétitions déclarées et payées, la déclaration des artistes), les
-  « premiers pas » (l'échéance de la DSN au 15 pour France Travail), les fiches Congés Spectacles, les extraits KALI des
-  conventions 1285 et 3090 (services de répétition, cachet du musicien, répétitions annulées). Les annexes VIII et X
-  (`../plafond-intermittents/`) fondent les conditions.
-- `atelier/sources/routes/src/gestes/conseils.rs` évalue les conditions de saisie et d'historique : les heures du mois au regard du
-  seuil de l'article 30 (27 jours de 10 h en X, 26 de 8 h en VIII), les cachets et les heures d'un mois au-delà de sa
-  limite (`droit::cumul::Position::mois` : 28 cachets, 208 heures, que le guide dit l. 247-253, lues dans
-  `allocation-intermittents.json`, `limite_mensuelle`), plus de 208 heures saisies pour un technicien, le cachet de répétition de la 3090 (`minima::cachet_de_repetition`), les heures
-  qu'une même somme couvre au minimum horaire de la convention (`minima::minimum_de_la_ligne`), et les 507 heures
-  assurées par nos seuls contrats (`cumul::position_droits`). Le coût d'une heure de plus pendant l'indemnisation se dit en
-  jours (art. 30 : heures ÷ 10 × 1,3 en X, ÷ 8 × 1,4 en VIII), jamais en euros.
 - `logiciel/donnees/allocation-intermittents.json` et `droit::annee_de_chomage` (la route `droits-des-pieces`, l'année
   de chômage qui vient, 27/11/2026) citent le guide France Travail pour l'arrondi de la franchise de congés payés au
   nombre entier obtenu, les jours de l'AEM qu'elle compte et son forfait de 2 jours à 24 jours tout juste (p. 13), le

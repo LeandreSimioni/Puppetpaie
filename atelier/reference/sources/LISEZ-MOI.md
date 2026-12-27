@@ -52,7 +52,7 @@ Ce dossier est dans le dépôt public de PuppetPaie. Les originaux suivants, d'u
   `allocation-intermittents.json` (`franchise_salaires`, pour `droit::annee_de_chomage` : fiche 1, § 2.8.1.2, le SMIC
   mensuel sur 35 x 52 / 12 heures et le SMIC journalier sur 35 / 7 heures, au centime, et la franchise de salaires
   arrondie à l'entier inférieur ; la formule est celle des annexes de 2024, art. 21 §1 b), et dans `droit::cumul`
-  (`Position::mois`, `MoisCompte`, pour les routes `droits` et `droits-des-pieces` et les conseils de la compagnie) :
+  (`Position::mois`, `MoisCompte`, pour les routes `droits` et `droits-des-pieces`) :
   fiche 1, § 2.1.2.1, les 208 heures d'un mois civil complet (`allocation-intermittents.json`, `limite_mensuelle`) ;
   § 2.1.2.2, la limite d'un artiste payé en heures et en cachets, la conversion de 28 cachets par mois
   (`MoisCompte::limite_d_un_artiste`), et l'arrondi à l'entier supérieur de la limite proratisée des cachets

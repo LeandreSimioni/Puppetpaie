@@ -231,9 +231,9 @@ pub static TEXTES: &[Texte] = &[
             // facultative des frais de carburant et sa preuve (R3261-11 a R3261-13, auxquels L3261-3-1 renvoie), les
             // autres services de mobilite partagee (R3261-13-1), le meme forfait pour tous et sa preuve (R3261-13-2).
             Domaine { cle: "frais_de_transport", titre: "La prise en charge des frais de transport entre la residence et le lieu de travail", numeros: &["L3261-1", "L3261-2", "L3261-3", "L3261-3-1", "L3261-4", "L3261-5", "R3261-1", "R3261-2", "R3261-3", "R3261-4", "R3261-5", "R3261-6", "R3261-7", "R3261-8", "R3261-9", "R3261-10", "R3261-11", "R3261-12", "R3261-13", "R3261-13-1", "R3261-13-2"] },
-            // Ce que citent les conseils et les clauses livrees (`conseils.json`, `clauses-conventionnelles-base.json`) :
+            // Ce que citent les clauses livrees (`clauses-conventionnelles-base.json`) et les pages du site :
             // l'embauche, la presomption de salariat d'un artiste, le contrat requalifie, la visite medicale, la pause.
-            Domaine { cle: "embauche_et_conseils", titre: "L'embauche, le contrat d'un artiste, la visite medicale et la pause", numeros: &["L1221-11", "R1221-2", "R1221-26", "L1245-1", "L3121-16", "L4625-2", "R4624-10", "R4624-15", "L7121-3", "L7121-6", "D7121-37"] },
+            Domaine { cle: "embauche", titre: "L'embauche, le contrat d'un artiste, la visite medicale et la pause", numeros: &["L1221-11", "R1221-2", "R1221-26", "L1245-1", "L3121-16", "L4625-2", "R4624-10", "R4624-15", "L7121-3", "L7121-6", "D7121-37"] },
             Domaine { cle: "guso_et_licence", titre: "Le guichet unique et la declaration d'entrepreneur de spectacles", numeros: &["L7122-24", "R7122-5", "R7122-6", "R7122-12", "R7122-13"] },
             // Les contrats d'apprentissage et de professionnalisation (`contrat-d-apprentissage-base.json`,
             // `contrat-de-professionnalisation-base.json`), le trop-percu (`trop-percu-base.json`), et qui recouvre le
@@ -246,7 +246,7 @@ pub static TEXTES: &[Texte] = &[
             Domaine { cle: "remuneration_mensuelle_minimale", titre: "La remuneration mensuelle minimale", numeros: &["L3232-1", "L3232-3", "L3232-5"] },
             Domaine { cle: "recouvrement_du_chomage", titre: "L'usage du CDD, et qui recouvre le chomage des intermittents", numeros: &["D1242-1", "L5427-1"] },
             // CE QUE CITENT LES AVIS, LES REFUS ET LES PAGES DU SITE (`avis-base.json`, `atelier/site/textes.json`).
-            Domaine { cle: "avis", titre: "Ce que citent les avis et les pages du site", numeros: &["R5122-2", "L6222-7", "L6222-18", "D6222-32", "D5212-5", "D5212-2", "D5212-21", "L5212-4", "L5212-5", "L5212-9", "L3141-12", "L3141-13", "L3141-19-1", "L1221-3", "L3121-21", "L3121-23", "L3121-24", "R1234-9", "L3231-2", "L6325-11", "L6325-5", "D1221-23-1", "L1234-11", "L1231-1", "L1242-3", "R5122-26", "R7122-2", "R7122-3", "D7122-1", "L2261-2", "L4622-1", "D6224-1", "D6325-1"] },
+            Domaine { cle: "avis", titre: "Ce que citent les avis et les pages du site", numeros: &["R5122-2", "L6222-7", "L6222-18", "D6222-32", "L3141-12", "L3141-13", "L3141-19-1", "L1221-3", "L3121-21", "L3121-23", "L3121-24", "R1234-9", "L3231-2", "L6325-11", "L6325-5", "D1221-23-1", "L1234-11", "L1231-1", "L1242-3", "R5122-26", "R7122-2", "R7122-3", "D7122-1", "L2261-2", "L4622-1", "D6224-1", "D6325-1"] },
         ],
     },
     // ------------------------------------------------------------------
@@ -331,7 +331,7 @@ pub static TEXTES: &[Texte] = &[
             // dans l'arrete du 24 janvier 1975, plus bas.
             Domaine { cle: "plafond", titre: "Le plafond de la securite sociale et sa reduction", numeros: &["L241-3", "D242-4", "R242-2", "D242-17", "D242-18", "D242-19"] },
             // Les taux du bareme livre (`bareme.json`) : la maladie, la vieillesse, les allocations familiales, les accidents du
-            // travail, les non-residents (L131-9), et la DSN que citent les conseils.
+            // travail, les non-residents (L131-9), et la DSN.
             Domaine { cle: "taux", titre: "Les taux des cotisations", numeros: &["L241-2", "L241-2-1", "D241-1-2", "D241-3-1", "D241-3-2", "L241-6", "L241-6-1", "D242-3", "L242-5", "L242-13", "L131-9"] },
             // LE FONCTIONNAIRE ENGAGE EN PLUS DE SON EMPLOI PUBLIC (la page des questions du site).
             Domaine { cle: "pluriactivite", titre: "Un salarie de plusieurs regimes a la fois", numeros: &["D171-3", "D171-11"] },

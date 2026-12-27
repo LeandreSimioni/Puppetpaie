@@ -326,9 +326,7 @@ grandeurs! {
     // congés, `majoration_conges_115` et `_110` du barème, 1,115, le coefficient de la réduction générale, la part du
     // mois payée, la part de sa base qu'une ligne en pourcentage paie, la part reçue d'une mise à jour, la part
     // salariée d'une répartition de la tranche 1) ; montant × coefficient = montant ; la part du mois × le salaire
-    // mensuel (un montant unitaire) = montant ; une valeur livrée qu'un gabarit des conseils cite se met à l'échelle
-    // d'un coefficient, ou s'y divise (`*12`, `/31` : montant, montant unitaire, taux ou coefficient × coefficient, et
-    // ÷ un coefficient non nul, `NonNul<Coefficient>` : la grandeur gardée). Il s'arrondit par une fonction par règle
+    // mensuel (un montant unitaire) = montant. Il s'arrondit par une fonction par règle
     // (`au_dix_millieme`, la moitié vers le haut ; `a_decimales`, la moitié au pair) ; ses quatre décimales s'écrivent
     // à part (`socle::grandeurs::decimales_ecrites`).
     Coefficient, [], "un nombre", "UN COEFFICIENT : un multiplicateur sans unité, ni taux ni montant (l'abattement de la CSG `0.9825`).", fractionnable;
@@ -364,8 +362,7 @@ grandeurs! {
     // réduction générale ; un taux de PAS par `aux_centiemes`, qui refuse plus fin que le centième). Dans une phrase,
     // une grandeur s'écrit par `socle::texte`, une fonction par écriture, qui prend la grandeur : `euros` (« 1 234,50
     // € »), `pourcent` (« 1,50 % »), `virgule` (sans zéro inutile, « 151,67 »), `a_virgule` (son échelle gardée, «
-    // 12,50 » ; aussi la case d'un état ou d'un CSV à la française), `par_milliers` et `par_milliers_a` (ce qu'un
-    // conseil cite, « 4 005 », « 46,07 ») ; un compte, `compte` ; une ancienneté,
+    // 12,50 » ; aussi la case d'un état ou d'un CSV à la française), `par_milliers` (« 4 005 », « 46,07 ») ; un compte, `compte` ; une ancienneté,
     // ses mois dits (`Anciennete::mois_dits`, `mois_dits_au_dixieme`) ; la quotité d'un contrat,
     // `QuotiteDuContrat::dite`.
     MontantUnitaire, ["€"], "un montant en euros", "UN MONTANT UNITAIRE : des euros par unité (par heure, par cachet, par jour : `1.50`) ; le « taux » d'une ligne de paie, le plafond ou le SMIC horaire.", par_unite;
@@ -513,23 +510,6 @@ impl std::ops::Mul<Coefficient> for MontantUnitaire {
         MontantUnitaire(num::mul(self.0, c.0))
     }
 }
-
-/// UNE GRANDEUR DIVISEE PAR UN COEFFICIENT NON NUL : grandeur / coefficient = grandeur de meme nom (une valeur livree
-/// qu'un conseil cite sur trente et un jours, `routes::gestes::conseils`).
-macro_rules! divisee_par_un_coefficient {
-    ($($g:ident),*) => {
-        $(
-            impl std::ops::Div<NonNul<Coefficient>> for $g {
-                type Output = $g;
-                fn div(self, c: NonNul<Coefficient>) -> $g {
-                    $g(num::div(self.0, c.0 .0))
-                }
-            }
-        )*
-    };
-}
-
-divisee_par_un_coefficient!(Montant, MontantUnitaire, Taux, Coefficient);
 
 /// LE SIGNE D'UNE GRANDEUR (celui qu'une ligne de paie donne a ses grandeurs, l'annulation d'un montant declare dans
 /// la DSN) : la garder (`Plus`), ou la retirer (`Moins`, l'oppose). Un zero n'a pas
@@ -899,13 +879,6 @@ impl Jours {
 
 
 
-    /// Au demi-jour le plus proche, la moitie loin de zero (1,04 jour : 1 ; 1,3 : 1,5) : des jours qu'une phrase dit
-    /// « environ ». Aucun texte deposé ne dit cet arrondi.
-    pub fn au_demi(self) -> Jours {
-        let deux = Decimal::from(2);
-        Jours(num::div(num::mul(self.0, deux).round_dp_with_strategy(0, RoundingStrategy::MidpointAwayFromZero), deux))
-    }
-
     /// LE RAPPORT de ces jours a `o` (une quotite en jours sur sa reference) : jours / jours = coefficient ; `None` quand
     /// `o` est nul.
     pub fn rapport(self, o: Jours) -> Option<Coefficient> {
@@ -1141,11 +1114,6 @@ impl Heures {
     /// n'arrondit ces heures (la circulaire Unedic 2018-04 n'arrondit que les cachets : `Cachets::au_prorata_superieur`).
     pub fn au_prorata(self, part: Jours, tout: NonNul<Jours>) -> Heures {
         Heures(num::div(num::mul(self.0, part.0), tout.0 .0))
-    }
-
-    /// Leur partie entiere, vers le bas (`13.9` h : `13`) : les heures entieres qu'une somme couvre.
-    pub fn entieres_en_dessous(self) -> Heures {
-        Heures(self.0.floor())
     }
 
     /// LES HEURES D'UN MOIS PAYE, PAR MOIS : la quotite mensuelle d'un contrat paye au mois (`151.67`), au centieme
@@ -1629,64 +1597,6 @@ impl<const N: u8> std::fmt::Display for RangDansUneGrille<N> {
     }
 }
 
-/// UN DECALAGE DANS UNE SUITE QUI TOURNE : tant de crans apres (positif) ou avant (negatif) ; il se lit d'un nombre
-/// entier signe (`1` le suivant, `-1` le precedent : « un autre » conseil du jour, `routes::gestes::conseils`). Il decale
-/// l'element du jour d'une `SuiteQuiTourne` ; son nombre ne sort que dans la charge du geste « un autre » (`suivant`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
-#[serde(transparent)]
-pub struct DecalageDansUneSuite(i64);
-
-impl DecalageDansUneSuite {
-    /// Le cran d'apres `d` ; sans decalage, on est sur l'element du jour, et le suivant est le premier cran.
-    pub fn suivant(d: Option<DecalageDansUneSuite>) -> DecalageDansUneSuite {
-        DecalageDansUneSuite(match d {
-            Some(d) => d.0 + 1,
-            None => 1,
-        })
-    }
-}
-
-/// UNE SUITE QUI TOURNE AU FIL DES JOURS : ses elements dans leur ordre (jamais aucun), dont chaque jour montre un. Le
-/// pas de la rotation est le premier entier a partir de N x 0,618 qui est premier avec N : deux jours voisins ne tombent
-/// pas sur deux elements voisins (la banque des conseils est rangee par domaine), et N jours de suite les montrent tous ;
-/// un decalage (« un autre ») avance ou recule d'autant de crans, en tournant. Elle rend l'element (`du_jour`) : son rang
-/// ne sort pas. Les conseils « Le saviez-vous ? » du jour (`routes::gestes::conseils`).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SuiteQuiTourne<T>(Vec<T>);
-
-impl<T> SuiteQuiTourne<T> {
-    /// La suite de ces elements, dans leur ordre ; `None` s'il n'y en a aucun.
-    pub fn de(elements: Vec<T>) -> Option<SuiteQuiTourne<T>> {
-        (!elements.is_empty()).then_some(SuiteQuiTourne(elements))
-    }
-
-    /// L'ELEMENT DU JOUR `jour`, decale de `decalage` : le rang `(ordinal x pas) mod N`, puis `(rang + decalage) mod N`
-    /// (un decalage negatif recule, et passe du premier au dernier).
-    pub fn du_jour(mut self, jour: &crate::date::Jour, decalage: Option<DecalageDansUneSuite>) -> T {
-        let n = self.0.len();
-        let mut pas = (n * 618).div_ceil(1000).max(1);
-        while pgcd(pas, n) != 1 {
-            pas += 1;
-        }
-        // Un compte tient en 128 bits signes ; le reste, de 0 a `n` exclu, est un compte, que seul l'element prend.
-        let du_jour = i128::from(jour.ordinal()) * pas as i128;
-        let decale = match decalage {
-            Some(d) => du_jour.rem_euclid(n as i128) + i128::from(d.0),
-            None => du_jour,
-        };
-        self.0.swap_remove(decale.rem_euclid(n as i128) as usize)
-    }
-}
-
-/// Le plus grand diviseur commun de deux comptes.
-fn pgcd(a: usize, b: usize) -> usize {
-    if b == 0 {
-        a
-    } else {
-        pgcd(b, a % b)
-    }
-}
-
 impl crate::piece::EntierDUneZone {
     /// LA GRANDEUR QU'IL COMPTE, celle que sa place dit (des heures, des cachets, des jours), son echelle nulle : la
     /// porte de sa lecture. Un entier : des cachets aussi.
@@ -1852,7 +1762,7 @@ pub mod lu {
         crate::forme::Nombre::a_virgule(t).and_then(|n| super::lue_du(n.0).ok())
     }
 
-    /// LA GRANDEUR QU'UN FICHIER LIVRE ECRIT DANS UN TEXTE (l'operande d'un gabarit des conseils : `*12`, `/31`), le point
+    /// LA GRANDEUR QU'UN FICHIER LIVRE ECRIT DANS UN TEXTE (`12.50`), le point
     /// decimal, son echelle gardee : la porte de sa lecture ; `Err` : pourquoi le texte n'est pas un nombre de sa grandeur.
     pub fn ecrite<G: Grandeur>(t: &str) -> Result<G, String> {
         t.parse::<Decimal>().map_err(|e| e.to_string()).and_then(|d| super::lue(d, &crate::fichiers::repr(t)))

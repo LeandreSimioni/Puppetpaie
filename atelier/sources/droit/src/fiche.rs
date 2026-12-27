@@ -3156,7 +3156,7 @@ impl CaseEntreprise {
         use CaseEntreprise as C;
         use CeQueRegleUneCase as R;
         match self {
-            C::Declarant | C::ApiDpae | C::CourrielNom | C::CourrielSignature | C::Conseils => R::LEcran,
+            C::Declarant | C::ApiDpae | C::CourrielNom | C::CourrielSignature => R::LEcran,
             C::NomAffichage
             | C::RaisonSociale
             | C::Siret
@@ -4528,7 +4528,6 @@ fiche! {
         CourrielNom(String) = "courriel_nom" => courriel_nom,
         CourrielSignature(String) = "courriel_signature" => courriel_signature,
         ModeleBulletin(ModeleBulletin) = "modele_bulletin" => modele_bulletin,
-        Conseils(bool) = "conseils" => conseils,
     }
     pieces CasePieceEntreprise {
         /// LES CASES DE L'ENTREPRISE QUE SEUL LE CALCUL D'UN SALARIE AU MOIS LIT : la subrogation de son maintien, le
@@ -4576,6 +4575,8 @@ fiche! {
         affiliation_france_travail = "affiliation_france_travail",
         /// LA CAISSE DE RETRAITE COMPLEMENTAIRE, une case retiree : aucun calcul, document ni declaration ne la lisait.
         retraite_complementaire = "retraite_complementaire",
+        /// L'AFFICHAGE DES CONSEILS « LE SAVIEZ-VOUS ? », une case retiree avec eux.
+        conseils = "conseils",
     }
 }
 

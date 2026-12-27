@@ -109,8 +109,6 @@ lisent au-dessus du type, dans le code.
 | nombre écrit | la grandeur elle-même, lue tapée à la porte | `socle/src/grandeurs.rs` |
 | nombre lu | pas une notion | `socle/src/forme.rs`, `socle/src/piece.rs` |
 | rang dans une grille numérotée de 1 à N | `RangDansUneGrille<N>` | `socle/src/grandeurs.rs` |
-| suite qui tourne au fil des jours | `SuiteQuiTourne<T>` | `socle/src/grandeurs.rs` |
-| décalage dans une suite qui tourne | `DecalageDansUneSuite` | `socle/src/grandeurs.rs` |
 | entier d'un petit langage d'un fichier | `socle::texte::EntierEcrit` | `socle/src/texte.rs` |
 | rotation d'une page d'un PDF | `fabrique_pdf::inspection::Rotation` | `fabrique-pdf/src/inspection.rs` |
 
@@ -633,7 +631,6 @@ lisent au-dessus du type, dans le code.
 | case à cocher fermée pour l'instant, et pourquoi | `droit::cases_des_fiches::CaseFermee` | `droit/src/cases_des_fiches.rs` |
 | ce qu'une fiche dit d'elle, au-dessus de ses cases | `routes::fiches::EnteteDeLaFiche` | `routes/src/fiches/rendue.rs` |
 | coût d'une fiche sur une année, tel que l'en-tête de la fiche le lit | `CoutDUneFiche` | `routes/src/fiches.rs` |
-| droits d'un salarié tels que sa fiche les lit dessous | `ConseilsDuSalarie` | `routes/src/gestes/conseils.rs` |
 | ce que la suppression de la compagnie dit et demande, tel que l'en-tête de la fiche Employeur le met dans son geste | `CeQuOnSupprime` | `routes/src/accueil/suppression.rs` |
 | pré-remplissage d'une carte | `routes::mois::Prerempli` | `routes/src/mois.rs` |
 | ce qu'une ligne neuve d'une rubrique prend | `routes::mois::LignePreremplie`, `routes::mois::LignesPreremplies` | `routes/src/mois.rs` |

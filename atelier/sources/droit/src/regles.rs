@@ -6,7 +6,7 @@ use std::sync::{Arc, OnceLock};
 use crate::source::{regle, regles, Fondement};
 use socle::echec::R;
 use socle::date::{Duree, EnJours, EnMois, JoursOuvrables, JoursOuvres};
-use socle::grandeurs::{Cachets, Coefficient, Effectif, Heures, HeuresParUnite, Montant, Services, Taux};
+use socle::grandeurs::{Cachets, Coefficient, Effectif, Heures, HeuresParUnite, Montant, Taux};
 use socle::mois::{Annee, JourDUnMois, MoisDeLAnnee};
 use socle::valeur_de_texte::{Borne, FractionDeTexte, JourDUneAnnee, Rang};
 
@@ -39,8 +39,6 @@ regles! {
         pub formule_de_la_reduction: FormulesDeLaReduction,
         /// CCNEAC, X.3.
         pub mois_incomplet_d_un_artiste_1285: MoisIncompletDUnArtiste,
-        /// CCN 3090, annexe 4.
-        pub cachet_de_repetition_3090: CachetDeRepetition,
         /// CCN 2642, IV.2.
         pub cddu_audiovisuel_2642: CdduAudiovisuel,
         /// CCN 3097, titre III.
@@ -568,13 +566,6 @@ regle! {
     /// La part du salaire mensuel que vaut un jour ouvre d'un premier ou d'un dernier mois incomplet (`periodes::part_du_mois`).
     pub struct MoisIncompletDUnArtiste {
         pub par_jour: FractionDeTexte,
-    }
-}
-
-regle! {
-    /// Ce qu'un cachet de repetition paie : les services d'une meme journee, au plus.
-    pub struct CachetDeRepetition {
-        pub services_par_jour: Services,
     }
 }
 

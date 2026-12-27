@@ -1662,8 +1662,7 @@ pub(crate) fn court<'de, D: serde::Deserializer<'de>>(d: D) -> Result<crate::num
 /// `grandeurs::lu::texte` et `lu::norme` se servent ; l'entier qu'une zone écrit en chiffres,
 /// `socle::piece::EntierDUneZone`, que sa colonne lit en sa grandeur, `en` ; `socle::forme::Court`, `Nombre`,
 /// `NombreLu`, `socle::piece::EntierDUneZone` ; un nombre tel qu'un fichier l'écrit ; ce sont des écritures, lues à la
-/// porte. Un nombre lu comme `Court` se cite dans une phrase par `Court::dit` ; l'opérande d'un gabarit des conseils se
-/// lit en sa grandeur par `socle::grandeurs::lu::ecrite`.
+/// porte. Un nombre lu comme `Court` se cite dans une phrase par `Court::dit`.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Court(pub(crate) crate::num::Decimal);
 

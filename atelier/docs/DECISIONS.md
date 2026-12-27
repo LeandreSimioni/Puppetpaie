@@ -257,7 +257,7 @@ sans en refaire aucun ; sa mise en page, ses phrases et ce qu'elle montre sont l
 **Les droits d'un intermittent se comptent sur la page publique** (Léandre, 01/12/2026 : « c'est très rare que des
 intermittents aient qu'un seul employeur », « on peut un peu laisser tomber cette partie-là du logiciel et se
 concentrer sur la page droits qui est sur le site »). Une compagnie ne voit que les heures qu'elle a payées : ce que le
-logiciel dit des droits d'un salarié (la route `droits`, ses conseils, la colonne « Droits » du bulletin) reste tel
+logiciel dit des droits d'un salarié (la route `droits`, la colonne « Droits » du bulletin) reste tel
 qu'il est et ne se développe plus ; le travail sur les droits va à la page publique (`atelier/site/droits/`, la route
 `droits-des-pieces`). **Ses améliorations attendent** (Léandre, 12/12/2026) : elles portent `en-attente` ; ses
 incidents se corrigent comme les autres.
@@ -546,4 +546,9 @@ il y a une règle qui dit que c'est inférieur ou égal […] c'est une règle, 
 était écrit dans le calcul et recopié dans son test, son article en commentaire : le test comparait deux copies. Il est dans
 `regles-base.json` avec « 0,4 % lorsque le quotient […] est inférieur à 1 % », et une règle dont la citation ne dit pas le
 chiffre ou le sens ne se lit pas. « Une semaine, c'est 7 jours […] C'est juste une table d'équivalence » : elle ne se source
-pas, elle s'écrit une fois.
+pas, elle s'écrit une fois. **Une règle qui n'a pas de texte disparaît** (Léandre, 27/12/2026 : « A priori j'aimerais que toutes ces
+règles disparaissent car non sourcées ») : elle ne reste que si son texte se trouve, ou s'il la signe.
+
+**Pas de conseils dans le logiciel** (Léandre, 27/12/2026 : « Retire ça du logiciel et l'option pour les faire apparaître ») : « Le
+saviez-vous ? » et sa case sont partis. Ce qui en valait la peine se lit dans les questions de puppetpaie.fr (« certains conseils
+était bien et il se trouveront dans la FAQ »), chaque réponse avec ses textes.

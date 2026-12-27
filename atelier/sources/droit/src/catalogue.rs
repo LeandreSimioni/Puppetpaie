@@ -371,11 +371,6 @@ impl std::fmt::Display for RegleDeRubrique {
 /// l'import lit le nombre et le taux. Qu'elle paie une representation, sa place le dit (`travail_du_spectacle`).
 pub const CACHET: RegleDeRubrique = RegleDeRubrique::du_moteur("cachet");
 
-/// Le cachet d'une journee ou d'un service de repetition. Ce n'est pas une representation : sa place le dit
-/// (`repetitions` de `rubriques-base.json`, `travail_du_spectacle`), et les paliers des grilles ne comptent que les
-/// cachets de representation.
-pub const CACHET_REPETITION: RegleDeRubrique = RegleDeRubrique::du_moteur("cachet_repetition");
-
 /// La rubrique de l'heure de travail d'un intermittent.
 pub const HEURE: RegleDeRubrique = RegleDeRubrique::du_moteur("heure");
 

@@ -524,19 +524,6 @@ impl Paie {
         crate::minima::saisies_de(self)
     }
 
-    /// Le minimum conventionnel de la ligne `i` de la remuneration (`minima::minimum_de_la_ligne`) ; `Ok(Err)` : ce qui
-    /// lui manque et que seule la compagnie dit.
-    #[cfg(feature = "saisie")]
-    pub fn minimum_de_la_ligne(&self, ctx: &Contexte, i: usize) -> R<Result<Option<droit::minima::Minimum>, socle::echec::Echec>> {
-        crate::minima::minimum_de_la_ligne(ctx, self, i)
-    }
-
-    /// Le cachet de repetition de la convention pour ce metier, s'il en a un (`minima::cachet_de_repetition`).
-    #[cfg(feature = "saisie")]
-    pub fn cachet_de_repetition(&self, ctx: &Contexte) -> R<Option<droit::minima::Minimum>> {
-        crate::minima::cachet_de_repetition(ctx, self)
-    }
-
     /// Le titre du spectacle, ou pour un permanent le libelle de sa nature de contrat.
     pub fn titre(&self) -> R<String> {
         match &self.spectacle {

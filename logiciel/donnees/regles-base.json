@@ -1098,16 +1098,6 @@
    "citation": "le salaire de celui-ci est calculé en multipliant 1/21 du montant du salaire mensuel inscrit au contrat"
   }
  },
- "cachet_de_repetition_3090": {
-  "quoi": "Ce qu'un cachet de répétition paie.",
-  "services_par_jour": 2,
-  "source": {
-   "idcc": "3090",
-   "emetteur": "convention",
-   "article": "KALIARTI000055221788",
-   "citation": "pour un ou deux services de répétitions de quatre heures dans la même journée"
-  }
- },
  "cddu_audiovisuel_2642": {
   "grille": {
    "quoi": "Les heures que paie la grille des CDDU.",

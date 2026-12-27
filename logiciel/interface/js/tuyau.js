@@ -562,7 +562,6 @@ document.querySelectorAll(".onglets button").forEach((b) => {
     if (b.dataset.vue === "configuration") dessinerConfig();
     if (b.dataset.vue === "exports") dessinerExports();
     if (b.dataset.vue === "paie") {
-      dessinerConseils();
       // REVENIR SUR PAIE REPREND CE QUI N'A PAS PU S'ÉCRIRE : une saisie
       // que le moteur a refusée faute d'une fiche (le taux AT/MP, l'effectif…)
       // restait à l'écran, « PAS enregistré », jusqu'à une frappe. La fiche

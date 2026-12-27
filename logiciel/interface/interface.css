@@ -81,8 +81,8 @@ summary::-webkit-details-marker { display: none; }
 :is(summary:not(.fait), .c-ferme)::before, .detail-bouton::before, .archives:not([data-vide])::after { content: "\25B8"; display: inline-block; flex: none; color: var(--discret); transition: transform .15s; }
 :is(summary, .detail-bouton, .c-ferme)::before { margin-right: calc(var(--pas) * .75); }
 details[open] > summary::before, .detail-bouton[aria-expanded="true"]::before, .archives.ouvertes::after { transform: rotate(90deg); }
-/* Une phrase qu'on clique (« pourquoi ? », « Voir plus », les soucis du bandeau) n'en a pas. */
-:is(.conseil-pourquoi, .bulle-plus, .ennuis) > summary::before { display: none; }
+/* Une phrase qu'on clique (« Voir plus », les soucis du bandeau) n'en a pas. */
+:is(.bulle-plus, .ennuis) > summary::before { display: none; }
 
 body {
   margin: 0;
@@ -727,15 +727,6 @@ table.tableau td.fichier .blanc { color: var(--discret); opacity: 0.4; }
 /* CE QUI RENSEIGNE SANS RIEN DEMANDER (engagement.rs, Avis) : un
    contrat qui se poursuit le mois suivant n'est pas une alerte. En gris. */
 .encart.info { color: var(--discret); }
-/* LE SAVIEZ-VOUS ? : un conseil renseigne, il ne demande rien. En gris, son titre en tete, la
-   reference de son texte a la fin. */
-.encart.conseil { color: var(--discret); }
-.conseil-titre { font-weight: bold; color: var(--texte); }
-.conseil-source { font-size: var(--t-detail); font-style: italic; }
-/* Sous une carte, le detail d'un conseil se deplie derriere « pourquoi ? ». */
-.conseil-pourquoi { margin-top: 3px; }
-.conseil-pourquoi summary { display: inline; cursor: pointer; font-size: var(--t-detail); text-decoration: underline; }
-.conseil-pourquoi[open] summary { display: block; margin-bottom: 3px; }
 /* Deux gestes en lien dans la même phrase : un vrai blanc entre eux, sinon ils se lisent comme un seul. */
 .encart button.lien + button.lien { margin-left: calc(var(--pas) * 2); }
 .encart b { display: block; margin-bottom: 3px; }

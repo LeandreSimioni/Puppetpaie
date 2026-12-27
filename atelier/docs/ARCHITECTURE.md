@@ -1018,7 +1018,7 @@ datée, vérifiable**.
   `MetierFige`), ou qu'il n'en avait aucun (`aucun`) ; la relecture d'une paie écrite le prend de là, sans rien relire
   d'aujourd'hui. Une fiche écrite sans cette clé l'a été avant qu'elle s'écrive : la relecture le relit de la carte, et la
   comparaison de deux fiches (`SalarieDuContrat::lit_comme`) ne le compare pas. Le minimum, les rubriques prévues, les cases du métier, la liste de l'annexe 8
-  (`caisse_conges`), la prime d'ancienneté, les statuts de la DSN et l'annexe d'un conseil le lisent là ; le code
+  (`caisse_conges`), la prime d'ancienneté et les statuts de la DSN le lisent là ; le code
   déclaré ne se lit que pour ce qui se déclare (40.005, l'AEM, la DPAE, l'import), car celui d'un métier `CAT-` est son
   voisin et celui d'un métier créé, sa copie.
   **Une fonction qu'une convention nomme et que la nomenclature de France Travail n'a pas** (l'accordeur, le nacelliste,
@@ -1584,7 +1584,7 @@ artiste ensemble, la conversion de 28 cachets (même circulaire, fiche 1, 2.1.2.
 d'une compagnie sans métier, une paie des pièces d'un intermittent qui ne dit ni artiste ni technicien) prend la seule
 annexe que disent les autres lignes de la personne ; s'il n'y en a pas une seule, elle ne compte pas tant qu'elle
 n'est pas dite, et se demande (Léandre, 01/12/2026 : rien ne se devine ; `engagement::cumul::Passe::engagements`, ses
-phrases dans les notes du salarié à la route `droits` et à la suite de ses conseils ; `accueil::droits_des_pieces`, dans `non_lues`). Quand la
+phrases dans les notes du salarié à la route `droits` ; `accueil::droits_des_pieces`, dans `non_lues`). Quand la
 limite des heures d'un mois en retranche, elle se prend d'abord sur les heures qui ne sont pas d'artiste
 (`MoisCompte::heures_d_artiste_retenues`) : c'est une INFÉRENCE, aucun texte déposé ne disant lesquelles ; elle fait le
 compte le plus bas, un plancher. Un mois que la période de référence ne couvre qu'en partie a ses limites proratisées (divisées par 20,8,
@@ -1594,8 +1594,7 @@ Une ligne se rattache au mois de sa fin. Les employeurs d'un mois se lisent sur 
 plusieurs employeurs sûrs (une raison sociale peut nommer un Siren du mois) ; une compagnie ne connaît que ses paies,
 et ne sait pas si le mois en a eu d'autres (`EmployeursDuMois::NonDits`) : seule la limite d'un employeur est sûre, et
 se compte, la note disant la limite majorée. Ce qui dépasse se dit mois par mois dans les notes des droits
-(`archives::comptes_de_la_position`) et dans les conseils de la compagnie (`historique:cachets-perdus`,
-`historique:heures-perdues`). Ces lignes, c'est l'engagement qui les lit
+(`archives::comptes_de_la_position`). Ces lignes, c'est l'engagement qui les lit
 (`engagement/src/cumul.rs`, `Passe::engagements`, qui rend aussi celles qui ne se comptent pas, `LignesDeclarees` :
 chaque lecteur qui rend un compte à une personne dit ce qui n'y entre pas), dans **une seule source, la
 compagnie** :
@@ -1612,8 +1611,7 @@ d'octobre à décembre compte ses cachets d'octobre en octobre.
 
 Le bulletin se compte lui-même : `documents::bulletin` passe les paies qu'il
 imprime à `Passe::engagements(Some(paies))` (`engagement::cumul`), qui les substitue à celles de
-leur mois. Les conseils (`routes/src/gestes/conseils.rs`) et la position des droits
-(`routes/src/archives.rs`) lisent la même chose.
+leur mois. La position des droits (`routes/src/archives.rs`) lit la même chose.
 
 **Les droits d'un intermittent, sans compagnie** (`droits-des-pieces`, une route de l'installation,
 `routes/src/accueil/droits_des_pieces.rs`) : la personne pose les pièces de tous ses employeurs (bulletins, AEM en PDF
@@ -1627,7 +1625,7 @@ montant, dans la limite de 338 heures enseignement compris (annexes VIII et X, a
 `Declare::heures_formation`, `Position::heures_formation_retenues`, le plafond, `allocation::HeuresDeFormation`) ;
 une paie d'une compagnie n'en porte pas.
 Le compte est un seul, `droit::allocation::affiliation_des_droits` : celui de la route `droits` d'une compagnie (par
-`droit::cumul::position_droits`), de ses conseils, de la colonne « Droits » du bulletin, et de celle-ci ; il se dit par
+`droit::cumul::position_droits`), de la colonne « Droits » du bulletin, et de celle-ci ; il se dit par
 `archives::comptes_de_la_position` : à la dernière fin de contrat (sinon aujourd'hui), sur 365 jours, allongés de 30
 jours en 30 jours à la réadmission (`droit::allocation::affiliation`, art. 9 §1 b ; la date anniversaire de la fiche
 dit la réadmission : la fin de contrat précédente est douze mois avant). La page, elle, ne pose qu'une question, sur
@@ -1706,8 +1704,7 @@ en moins ce mois-là (art. 30 : les heures du mois, cachets aux heures du catalo
 travail, chacun ôtant 1,3 ou 1,4 jour de chômage) et la différence. Enfin l'année si elle ressemble à la dernière : le
 même travail aux mêmes mois, sous le plafond du cumul (1,18 fois le plafond mensuel de la Sécurité sociale de l'année
 du mois ; une année que le barème ne porte pas encore prend le dernier qu'il porte, Léandre, 28/11/2026), et son
-bilan : le salaire brut de l'année plus le chômage avec ce travail, et ce total de plus que sans travailler, puis de plus que sans le chômage. L'article 30 n'est que dans `allocation-intermittents.json` : les
-conseils de saisie le lisent là.
+bilan : le salaire brut de l'année plus le chômage avec ce travail, et ce total de plus que sans travailler, puis de plus que sans le chômage. L'article 30 n'est que dans `allocation-intermittents.json`.
 La route rend son écran bloc par bloc, dans l'ordre où il se lit (`ecran`, des `BlocDesDroits` ; la maquette de
 Léandre, 04/12/2026) : ce qu'on cherche (`CeQuOnCherche` : le chômage, ou l'indemnité d'un arrêt maladie ou d'un congé
 maternité ; Léandre, 26/12/2026), chacun son calcul et ses blocs ; la réponse, la même boîte dès l'ouverture, et le calcul
@@ -1747,33 +1744,6 @@ engagement de la compagnie (l'avenant cite le premier article du contrat sans le
 départ, son contrat et son avenant se figent sous une empreinte (`gabarits/contrats/partis/`), que la ligne du journal
 note (`ContratParti::modele`) ; le refaire ou lui faire un avenant relit ces textes-là ; l'avenant d'un contrat signé
 ailleurs suit le modèle que son engagement suit (`routes::modeles_contrat`).
-
-### Les conseils « Le saviez-vous ? »
-
-Une **option de la compagnie** (fiche Employeur, `conseils`, décochée par défaut) : sans elle, aucune route ne rend
-rien. Le texte, ses chiffres et ses sources sont des données (`logiciel/donnees/conseils.json`, chaque citation lue à
-l'identique dans un texte déposé, `moteur/fabrication/sources.rs`) ; `routes/src/gestes/conseils.rs` n'a que les conditions.
-Trois familles, qui parlent à l'employeur :
-
-| | où | ce qui décide |
-|---|---|---|
-| le conseil du jour (`conseil-du-jour`, « un autre » : `decalage`) | l'accueil (`js/conseils.js`) | `quand` = « toujours », hors `suspendu` ; rang = `jour × pas mod N`, `pas` premier avec N : N jours de suite font le tour sans répétition, rien ne s'écrit |
-| le conseil de saisie (champ `conseil` d'une paie de `apercu`) | sous la carte d'engagement, au plus un | `ordre_saisie` : plus de 208 h d'un technicien, plus de 28 cachets, mois sans allocation (art. 30), heures de l'affiliation assurées chez nous, cachet de répétition de la 3090, heures qu'une même somme couvre au minimum horaire, enseignement, suspension, cachets et heures |
-| ce que la compagnie a fait (`conseils-salarie`, le résumé de `conseil-du-jour`) | la fiche du salarié ; l'écran des conseils | `cumul::position_droits`, l'affiliation à la dernière fin de contrat (la réadmission quand la fiche porte `anniversaire_droits`, sinon les 12 mois qui précèdent cette fin) : heures comptées chez nous et part des heures exigées (507, davantage quand la fenêtre de la réadmission s'allonge), cachets et heures au-delà de la limite d'un mois, ce que les conseils de saisie auraient changé |
-
-Un conseil de saisie n'est **pas un avis** (`engagement::Avis`) : il ne passe ni dans les avertissements de la paie, ni au
-bulletin ; un engagement validé n'en a pas. Il tient en **une phrase** (`texte`) ; son
-`detail` (les deux faces, les chiffres) et sa référence se déplient derrière « pourquoi ? » : le moteur rend les deux, la
-page n'affiche que ce qu'elle reçoit. Le salarié s'y nomme **par son seul prénom** (`{prenom}`, `conseils::prenom`), jamais
-par un pronom qui le genre. Les deux conseils « plus d'heures » ne se montrent que si
-la somme couvre le minimum conventionnel (`minima::cachet_de_repetition`, `minima::minimum_de_la_ligne`) et disent leurs
-deux faces : précieux s'il manque des heures pour les 507, à éviter si elles sont assurées un mois indemnisé (le coût se
-dit en jours d'allocation, art. 30, au demi-jour le plus proche, jamais en euros ; un coût qui s'arrondit à zéro se dit
-« moins d'un demi-jour », variante `-minime` de la banque). « Heures pour la même somme » ne parle qu'à partir d'un gain
-du poids d'un cachet (12 heures, `conseils::gain_heures`, la justification y est) : hors du seuil des 507 heures, une
-heure de plus coûte plus qu'elle ne rapporte. **Le seul cas de certitude** : nos contrats font à eux seuls au moins
-507 heures sur la fenêtre ; ses droits sont ouverts, et « intense plutôt que dilué » prend la place des conseils « plus
-d'heures ».
 
 ## L'import : le passé d'une compagnie
 
@@ -3423,7 +3393,7 @@ vit dans `moteur/tests/` ; un test qui n'appelle qu'une crate sur des valeurs vi
 | déclarations | `declarations/`, `moteur/tests/dsn/` | 90 | la norme : usages, formats, blocs, ordre, échéances |
 | envois | `envois/` | 40 | la lecture des retours réels transcrits, le garde-fou réseau, aucun envoi réel sans mot de passe |
 | routes | `routes/`, `moteur/tests/routes/`, `interface_fichiers.rs`, `interface_http.rs`, `moteur/src/interface/` | 20 | une route refuse et rien n'est écrit ; l'ouverture |
-| compagnie | `moteur/tests/fichiers/` (coffre, mise à jour, sauvegarde, restauration, essai, installations, Drive, banque des conseils), `tests/routes/compagnie_supprimee.rs`, `demarrage.rs`, `tests/drive_jeton.rs`, `compagnie/` | 40 | le coffre et ses deux mots de passe, la signature des mises à jour et la forme des archives, la sauvegarde et la restauration |
+| compagnie | `moteur/tests/fichiers/` (coffre, mise à jour, sauvegarde, restauration, essai, installations, Drive), `tests/routes/compagnie_supprimee.rs`, `demarrage.rs`, `tests/drive_jeton.rs`, `compagnie/` | 40 | le coffre et ses deux mots de passe, la signature des mises à jour et la forme des archives, la sauvegarde et la restauration |
 | import | `moteur/tests/fichiers/bulletin_lu.rs`, `caviardage.rs`, `tests/routes/import_neuve.rs`, `import/` | 15 | un passé importé se relit (bulletins, DSN) ; ce qui part chez l'éditeur ne désigne personne |
 | atelier | `textes/tests/textes/` (`donnees_reelles.rs`, `verifier_avant_commit.rs`, `veille.rs`, `conventions_servies.rs`), `atelier/tests/atelier/referentiels.rs` (sa propre cible), `moteur/tests/fichiers/garde_reseau.rs`, `moteur/tests/atelier.rs`, la garde de l'horloge | 15 | les garde-fous de `atelier/AGENTS.md` ; la fidélité des référentiels livrés aux textes déposés ; le binaire livré ne porte rien de l'atelier |
 | ce qui est parti ou abîmé | `moteur/tests/rejeu.rs`, `une_chose_abimee.rs` | 10 | ce qui est parti ne repart ni ne change ; ce qui ne se lit plus se refait, sans toucher au reste |

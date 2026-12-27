@@ -157,7 +157,7 @@ regles! {
     /// les heures d'un jour de travail (aussi celles du salaire journalier moyen, art. 19), le coefficient, le seuil ;
     /// la participation de 0,93 % (art. 19) ; le délai d'attente (art. 22) ; la franchise de congés payés et celle de
     /// salaires (art. 21, 23 §2) ; la CSG et la CRDS sur l'allocation (circulaire Unédic 2026-06) : des formes de
-    /// `allocation-intermittents.json`, que lisent l'année de chômage et les conseils ; `Participation` ;
+    /// `allocation-intermittents.json`, que lit l'année de chômage ; `Participation` ;
     /// `DelaiDAttente` ; `FranchiseDeConges`, `FranchiseDeSalaires` ; `ContributionsSurLAllocation`.
     pub struct ActivitesReprises {
         pub cumul: CumulDuSalaireEtDeLAllocation,
@@ -605,7 +605,7 @@ pub struct Affiliation {
     pub precedente: Option<Jour>,
 }
 
-/// L'AFFILIATION DES DROITS D'UN INTERMITTENT, le seul compte (la route `droits` d'une compagnie, ses conseils, la colonne
+/// L'AFFILIATION DES DROITS D'UN INTERMITTENT, le seul compte (la route `droits` d'une compagnie, la colonne
 /// « Droits » du bulletin, et `droits-des-pieces`) : `affiliation` a la derniere fin des lignes `lignes` de `salarie`
 /// (art. 3 : « au cours des douze mois qui précèdent la fin du contrat de travail »), celles qui finissent au plus tard
 /// `jusqu_au` quand il est dit ; aucune ligne, a `jusqu_au`, sinon aujourd'hui. Une date anniversaire `anniversaire`

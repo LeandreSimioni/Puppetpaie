@@ -731,8 +731,7 @@ function peindreLesMontants(div) {
     ${(p.a_dire || []).map((m) => `<div class="encart info">${enPhrase(m.trouver)}
       <button type="button" class="lien" data-manque-champ="${echapper(m.champ)}" data-manque-onglet="${echapper(m.onglet)}"
         data-manque-fiche="salarie" data-manque-cle="${echapper(m.salarie)}">${echapper(m.ou)}</button></div>`).join("")}
-    ${tropPercuDuBloc(p.trop_percu)}
-    ${conseilDuBloc([p])}`;
+    ${tropPercuDuBloc(p.trop_percu)}`;
   brancherLeTropPercu(div, cible, p.trop_percu);
 }
 
