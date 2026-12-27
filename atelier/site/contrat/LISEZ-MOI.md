@@ -16,7 +16,8 @@ fermer l'onglet efface tout.
     sur chacun (`manque`), en orange ce qui attend la personne (`attend`) et les fichiers dont elle parle et qui ne sont
     pas déposés (`sans_contrat`). Dans son coin, le témoin : rien quand c'est à jour, le signe d'attente tant que
     la page attend le moteur ;
-  - le dépôt (`depot`) : glisser les contrats, ou cliquer pour les choisir ;
+  - le dépôt (`depot`) : glisser les contrats, ou cliquer pour les choisir ; une réponse qui demande seulement de les
+    déposer est dite dans sa boîte, une seule pour les deux ;
   - « Vos contrats » (`contrats`) : une ligne par contrat, dans l'ordre de la route : sa marque (! sous le minimum, à
     faire, ou un fichier qui ne se lit pas ; ✓ au minimum ; – rien ne s'y compare, ou une convention qui ne se relit
     pas), le fichier, ce qui s'en lit (`dit` : les dates, l'employeur, le métier et la convention), chaque ligne de

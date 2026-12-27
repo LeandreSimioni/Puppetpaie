@@ -196,8 +196,6 @@ var dire = null;
   // Ce que la route cherche sans qu'on le lui dise (le premier écran) : cela ne part pas dans la charge. LE MOTEUR EST CELUI DE
   // LA DERNIÈRE VERSION PUBLIÉE : celui d'avant ne connaît pas cette case, et refuserait tout.
   var chercheSansDire = null;
-  // Ce que la réponse du premier écran dit de faire (« Déposez vos bulletins… ») : tant que la route le redit, rien n'est compté.
-  var aFaire = null;
 
   // UN ZIP, CE SONT SES FICHIERS : la page l'ouvre comme la personne l'ouvrirait à la main (le format : APPNOTE de
   // PKWARE, 4.3 : le répertoire central à la fin, puis l'en-tête local de chaque entrée ; méthode 0, stockée, ou 8,
@@ -1022,11 +1020,14 @@ var dire = null;
   // calcul et ses textes. Dessous, ce qui reste à remplir
   // (`attend`), ou, pendant une lecture, la lecture en cours : rien d'orange n'arrive avant qu'elle finisse. Dans son coin,
   // le signe d'attente d'un calcul demandé.
-  // TANT QUE RIEN N'EST COMPTÉ, la réponse et le dépôt disent la même chose : une seule boîte, celle où l'on dépose
-  // (`depot`), porte la phrase de la réponse (`reuni`).
+  // UNE RÉPONSE QUI DEMANDE DE DÉPOSER SES BULLETINS, et rien d'autre, est dite dans la boîte où on les dépose (`depot`) :
+  // une seule boîte (`reuni`), jusqu'à la première pièce.
   var caseReponse = null, reuni = false;
+  function demandeLeDepot(r) {
+    return /déposez vos bulletins/i.test(r.heures) && !r.nom && !r.i && !r.attend;
+  }
   function seReunit(blocs) {
-    return !lecture && blocs.some(function (b) { return b.est === "reponse" && b.heures === aFaire; })
+    return !lecture && blocs.some(function (b) { return b.est === "reponse" && demandeLeDepot(b); })
       && blocs.some(function (b) { return b.est === "depot"; }) && !blocs.some(function (b) { return b.est === "pieces"; });
   }
   function leSigne() { return demande && !lecture ? el("span", "temoin") : null; }
@@ -1036,7 +1037,7 @@ var dire = null;
     if (p.nom) r.append(el("h2", null, p.nom));
     var heures = el("p", "heures", p.heures), montant = p.allocation ? el("p", "allocation", p.allocation) : null;
     // Les bulletins sont déposés, et rien n'est encore compté : la lecture seule, sans redire de les déposer.
-    if (!lecture || p.heures !== aFaire) {
+    if (!lecture || !demandeLeDepot(p)) {
       r.append(heures);
       if (montant) r.append(montant);
       if (p.sous) r.append(el("p", "sous", p.sous));
@@ -1919,10 +1920,7 @@ var dire = null;
   function montrer(d, envoi, premier, envoyee) {
     var meme = chercheDe(dernier) === chercheDe(d);
     dernier = d;
-    if (premier) {
-      chercheSansDire = chercheDe(d);
-      aFaire = d.ecran.filter(function (b) { return b.est === "reponse"; })[0].heures;
-    }
+    if (premier) chercheSansDire = chercheDe(d);
     envoiRendu = envoi;
     $("refus").classList.add("cache");
     annoncer(d.phrase);

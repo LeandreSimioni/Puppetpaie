@@ -535,14 +535,23 @@ var dire = null;
     return a;
   }
 
+  function leTemoin() {
+    var t = el("span", "cache");
+    t.id = "temoin";
+    t.setAttribute("aria-hidden", "true");
+    return t;
+  }
+
+  // UNE RÉPONSE QUI DEMANDE DE DÉPOSER SES CONTRATS, et rien d'autre, est dite dans la boîte où on les dépose.
+  function demandeLeDepot(r) {
+    return /^déposez vos contrats/i.test(r.titre) && !r.manque && !r.attend && !r.sans_contrat;
+  }
+
   // LA RÉPONSE, en tête : combien de contrats sont sous le minimum (ou qu'ils l'atteignent), ce qui manque, en orange ce
   // qui attend la personne, et les fichiers dont elle parle et qui ne sont pas déposés. Dans son coin, le témoin.
   function reponse(r) {
     var s = el("section", "reponse");
-    var t = el("span", "cache");
-    t.id = "temoin";
-    t.setAttribute("aria-hidden", "true");
-    s.append(t);
+    s.append(leTemoin());
     if (r) {
       s.append(el("p", "titre", r.titre));
       if (r.manque) s.append(el("p", "sous", r.manque));
@@ -553,7 +562,7 @@ var dire = null;
   }
 
   // LE DÉPÔT : glisser les contrats, ou cliquer pour les choisir ; un ou plusieurs, c'est le même geste.
-  function depot(d) {
+  function depot(d, dite) {
     var zone = el("label", "depot");
     var entree = el("input");
     entree.type = "file";
@@ -562,7 +571,8 @@ var dire = null;
       ajouterFichiers(entree.files);
       entree.value = "";
     });
-    zone.append(el("strong", null, d.libelle), el("span", null, d.aide), entree);
+    zone.append(el("strong", null, dite ? dite.titre : d.libelle), el("span", null, d.aide), entree);
+    if (dite) zone.append(leTemoin());
     ["dragenter", "dragover"].forEach(function (t) {
       zone.addEventListener(t, function (e) { e.preventDefault(); zone.classList.add("survol"); });
     });
@@ -768,9 +778,10 @@ var dire = null;
     var ecran = $("ecran");
     var x = window.scrollX, y = window.scrollY;
     ecran.style.minHeight = ecran.offsetHeight + "px";
-    var blocs = [reponse(dernier && dernier.reponse)];
+    var dite = dernier && demandeLeDepot(dernier.reponse) ? dernier.reponse : null;
+    var blocs = dite ? [] : [reponse(dernier && dernier.reponse)];
     if (dernier) {
-      blocs.push(depot(dernier.depot));
+      blocs.push(depot(dernier.depot, dite));
       var c = contrats(dernier.contrats);
       if (c) blocs.push(c);
       if (dernier.avance) blocs.push(avance(dernier.avance));
