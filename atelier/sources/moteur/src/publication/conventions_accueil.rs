@@ -51,7 +51,7 @@ pub fn ecrire(sortie: &Path, codes: socle::date::Jour) -> R<()> {
 /// sa phrase quand elle est prise, puis le jour des codes.
 #[test]
 fn le_tableau_de_l_accueil_porte_les_conventions_de_la_route() {
-    let c = conventions_prises().unwrap_or_else(|e| panic!("{}", e.en_lignes()));
+    let c = conventions_prises().unwrap();
     let b = bloc(&c, socle::forme::lire_texte("\"2026-12-27\"", "le jour").unwrap());
     assert!(b.contains(&format!("<h2 id=\"t-conventions\">{}</h2>", c.titre)), "le titre :\n{}", b);
     let lignes: Vec<&str> = b.lines().filter(|l| l.trim_start().starts_with("<li")).collect();
