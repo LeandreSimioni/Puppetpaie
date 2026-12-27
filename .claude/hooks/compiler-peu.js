@@ -30,12 +30,20 @@ function compile(morceau) {
   return true;
 }
 
-/* La commande entière : ce qu'elle lance, ce que disent ses scripts, ceux qu'elle écrit et ceux qu'elle appelle. */
-function lance(commande, dossier, vus = new Set()) {
+/* Ce qui regarde ou écrit un script sans le lancer (« cat tout.sh ») ne compile rien (Léandre, 27/12/2026 : « C'est pas normal que
+ * le verrou t'empêche de faire un script ») ; tout autre mot devant un script compte, et un texte envoyé à un shell aussi. */
+const REGARDE = new Set(["cat", "head", "tail", "sed", "grep", "less", "wc", "ls", "stat", "diff", "chmod", "rm", "touch", "tee"]);
+const VERS_UN_SHELL = /\|\s*(\S+\s+)*?(\S*\/)?(ba|z)?sh(\s|$)/;
+
+/* La commande entière : ce qu'elle lance, et ce que disent les scripts qu'elle lance, ceux qu'elle vient d'écrire compris. */
+function lance(commande, dossier, vus = new Set(), ecrits = new Map()) {
   let suite = commande.replace(/\\\n/g, " ");
-  // Un document en ligne n'est une commande que s'il s'écrit dans un script, ou se donne au shell.
-  suite = suite.replace(/^([^\n]*)<<-?\s*(['"]?)(\w+)\2([^\n]*)\n([\s\S]*?)\n\s*\3(?=\n|$)/gm, (_, avant, _g, _f, apres, corps) =>
-    /\.sh\b|\b(ba|z)?sh\s*$/.test(avant + apres) ? `${avant}${apres}\n${corps}` : `${avant}${apres}`);
+  // Un document en ligne n'est une commande que s'il se donne au shell ; écrit dans un script, il se lit si on lance ce script.
+  suite = suite.replace(/^([^\n]*)<<-?\s*(['"]?)(\w+)\2([^\n]*)\n([\s\S]*?)\n\s*\3(?=\n|$)/gm, (_, avant, _g, _f, apres, corps) => {
+    const script = />>?\s*['"]?[^\s'";|&]*?([^\s'"/;|&]+\.sh)\b|\btee\s[^;|&]*?([^\s'"/;|&]+\.sh)\b/.exec(avant + apres);
+    if (script) ecrits.set(script[1] ?? script[2], corps + "\n" + (ecrits.get(script[1] ?? script[2]) ?? ""));
+    return !script && /\b(ba|z)?sh\b/.test(avant + apres) || /\|\s*\S*(ba|z)?sh\b/.test(apres) ? `${avant}${apres}\n${corps}` : `${avant}${apres}`;
+  });
   // Un texte entre guillemets n'en est une que derrière `-c`, ou s'il commence par cargo (`T="cargo test …"`).
   suite = suite.replace(/(-\w*c\s+|eval\s+)?(?:'([^']*)'|"((?:\\.|[^"\\])*)")/g, (_, c, a, b) => {
     const texte = a ?? b;
@@ -48,11 +56,16 @@ function lance(commande, dossier, vus = new Set()) {
     const mots = ligne.split(/\s+/);
     if (mots[0] === "cd" && mots[1]) dossier = path.resolve(dossier, mots[1]);
     if (compile(ligne)) return true;
+    if (REGARDE.has(path.basename(mots[0])) && !VERS_UN_SHELL.test(suite)) continue;
     for (const mot of mots.filter((m, i) => m.endsWith(".sh") || /^(ba|z)?sh$/.test(path.basename(mots[i - 1] || "")))) {
-      const p = path.resolve(dossier, mot);
+      const p = path.resolve(dossier, mot), neuf = ecrits.get(path.basename(mot));
+      if (neuf !== undefined) {
+        ecrits.delete(path.basename(mot));
+        if (lance(neuf, dossier, vus, ecrits)) return true;
+      }
       if (vus.has(p) || !fs.existsSync(p) || !fs.statSync(p).isFile()) continue;
       vus.add(p);
-      if (lance(fs.readFileSync(p, "utf8"), dossier, vus)) return true;
+      if (lance(fs.readFileSync(p, "utf8"), dossier, vus, ecrits)) return true;
     }
   }
   return false;
