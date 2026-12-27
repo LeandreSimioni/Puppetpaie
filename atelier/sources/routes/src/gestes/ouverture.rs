@@ -224,8 +224,9 @@ pub struct Ouverture {
     pub horloge: Vec<String>,
     /// Les spectacles que le temps a ranges dans les archives (`fiches::ranger_les_spectacles_endormis`), en une phrase.
     pub spectacles_ranges: Vec<String>,
-    /// Les changements du bareme a venir que la mise a jour apporte (`droit::forme_bareme::annonces_du_bareme`), dits a la
-    /// premiere ouverture qui la suit, une phrase chacun.
+    /// Ce que la mise a jour apporte, une phrase chacun : les changements du bareme a venir
+    /// (`droit::forme_bareme::annonces_du_bareme`), et les pieces du dossier d'import qui se lisent desormais
+    /// (`importation::relecture`). Trouve a la premiere ouverture qui la suit, et dit jusqu'au soir (`decider`).
     pub annonces: Vec<String>,
     /// La duree de l'ouverture.
     pub duree: Duration,
@@ -280,7 +281,9 @@ impl Ouverture {
     fn reprendre(&mut self, p: Ouverture) {
         self.incidents.splice(0..0, p.incidents);
         self.spectacles_ranges = p.spectacles_ranges;
-        self.annonces = p.annonces;
+        if !p.annonces.is_empty() {
+            self.annonces = p.annonces;
+        }
         self.engagements_reecrits = self.engagements_reecrits || p.engagements_reecrits;
         self.version = p.version;
     }
@@ -416,7 +419,7 @@ pub struct OuvertureDite {
     pub horloge: Vec<String>,
     /// Les spectacles que le temps a ranges dans les archives, en une phrase ; vide sinon.
     pub spectacles_ranges: Vec<String>,
-    /// Les changements du bareme a venir, dits a la premiere ouverture apres la mise a jour qui les apporte ; vide sinon.
+    /// Ce que la mise a jour apporte (`Ouverture::annonces`) ; vide sinon.
     pub annonces: Vec<String>,
     pub hors_ligne: bool,
     pub injoignables: Vec<String>,
@@ -724,6 +727,9 @@ pub struct Trace {
     pub manquants: Vec<String>,
     pub a_poser: Vec<String>,
     pub horloge: Vec<String>,
+    /// Ce que la mise a jour apporte (`Ouverture::annonces`). Absente : rien.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub annonces: Vec<String>,
     /// Chaque etape du passage (`dire_l_etape`), dans l'ordre, et ce qu'elle a dure : ou le temps est passe se lit
     /// ici. Un passage qui n'est entre dans aucune etape n'en ecrit pas.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -826,6 +832,7 @@ fn noter_ouverture(ctx: &Contexte, r: &mut Ouverture) -> R<()> {
         manquants: r.manquants.iter().filter(|m| !r.phrases_coffre.contains(m)).cloned().collect(),
         a_poser: r.a_poser.clone(),
         horloge: r.horloge.clone(),
+        annonces: r.annonces.clone(),
         etapes: r.etapes.clone(),
         version: r.version.clone(),
         engagements_reecrits: r.engagements_reecrits,
@@ -1065,7 +1072,13 @@ fn decider(ctx: &Contexte, opt: &Options) -> R<DecisionDuPassage> {
         signatures = false;
     }
     // La version qui a rouvert le livre reste notee tant que la marche de ce passage ne la remplace pas.
-    r.version = precedente.and_then(|p| p.version);
+    if let Some(p) = precedente {
+        // Ce que la mise a jour apporte reste dit jusqu'au soir : le passage suivant vient vingt minutes apres.
+        if p.quand.jour_de_paris() == r.quand.jour_de_paris() {
+            r.annonces = p.annonces;
+        }
+        r.version = p.version;
+    }
     Ok(DecisionDuPassage::Entier { r, branchement, fictive, copie, sauvegarder, retours, signatures })
 }
 
@@ -1156,15 +1169,15 @@ fn apres_la_mise_a_jour(ctx: &Contexte, r: &mut Ouverture) -> R<bool> {
         }
         return Ok(false);
     }
-    // Ce que la mise a jour apporte au bareme, a venir : une phrase chacun.
-    match droit::forme_bareme::annonces_du_bareme(&ctx.aujourdhui) {
-        Ok(Ok(a)) => r.annonces = a.into_iter().map(|(j, p)| format!("À partir du {} : {}", j.jj_mm_aaaa(), p)).collect(),
-        Ok(Err(sans)) => r.incidents.push(format!("Barème livré : {}", nomme(&ctx.racine, &socle::echec::Echec::from(sans)))),
-        Err(e) => r.incidents.push(format!("Barème livré : {}", nomme(&ctx.racine, &e))),
-    }
     // L'effectif que les pieces deja reprises disent s'ecrit (`importation::ecrite::poser_l_effectif_repris`) : une
     // compagnie importee avant cette lecture l'a sans rien refaire.
     if mise_a_jour {
+        // Ce que la mise a jour apporte au bareme, a venir : une phrase chacun.
+        match droit::forme_bareme::annonces_du_bareme(&ctx.aujourdhui) {
+            Ok(Ok(a)) => r.annonces = a.into_iter().map(|(j, p)| format!("À partir du {} : {}", j.jj_mm_aaaa(), p)).collect(),
+            Ok(Err(sans)) => r.incidents.push(format!("Barème livré : {}", nomme(&ctx.racine, &socle::echec::Echec::from(sans)))),
+            Err(e) => r.incidents.push(format!("Barème livré : {}", nomme(&ctx.racine, &e))),
+        }
         if let Err(e) = crate::importation::ecrite::poser_l_effectif_repris(ctx) {
             r.incidents.push(format!("Effectif des paies reprises : {}", nomme(&ctx.racine, &e)));
         }

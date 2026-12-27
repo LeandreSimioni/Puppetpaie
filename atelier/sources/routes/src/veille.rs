@@ -147,8 +147,8 @@ pub fn main_a_prendre(racine: &std::path::Path) -> socle::echec::R<Option<Prendr
 }
 
 /// CE QUE LE BANDEAU DIT (`dit` de l'etat de la veille) : l'etat en une phrase, un service muet, ce qu'il y a a poser et
-/// ou, les retours nouveaux, ce que l'horloge d'une fictive a fait, et ce que dit un passage en cours ou fini. La page
-/// n'en ecrit rien.
+/// ou, les retours nouveaux, les nouvelles qui s'ouvrent, et ce que dit un passage en cours ou fini. La page n'en ecrit
+/// rien.
 #[derive(Debug, Clone, Serialize)]
 pub struct DitDuBandeau {
     etat: String,
@@ -169,12 +169,20 @@ pub struct DitDuBandeau {
     #[serde(skip_serializing_if = "Option::is_none")]
     fermeture: Option<&'static str>,
     retours: Option<String>,
-    horloge: Option<String>,
-    horloge_titre: &'static str,
-    horloge_intro: &'static str,
+    a_ouvrir: Vec<NouvelleAOuvrir>,
     en_cours: &'static str,
     sauvegarde: &'static str,
     termine: &'static str,
+}
+
+/// UNE NOUVELLE EN PLUSIEURS LIGNES : le bandeau en montre le lien, qui ouvre la boite ou elles se lisent.
+#[derive(Debug, Clone, Serialize)]
+struct NouvelleAOuvrir {
+    lien: String,
+    titre: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    intro: Option<&'static str>,
+    lignes: Vec<String>,
 }
 
 pub fn dit_du_bandeau(
@@ -205,7 +213,22 @@ pub fn dit_du_bandeau(
         qui.join(" · ")
     });
     let nouveaux = d.map(|t| t.nouveaux).filter(|n| *n > 0);
-    let horloge = d.map(|t| t.horloge.len()).filter(|n| fictive && *n > 0);
+    // Ce que la mise a jour apporte, puis ce que l'horloge d'une fictive a fait.
+    let apporte = d.filter(|t| !t.annonces.is_empty()).map(|t| NouvelleAOuvrir {
+        lien: "Ce que la mise à jour apporte".to_string(),
+        titre: "Ce que la mise à jour apporte",
+        intro: None,
+        lignes: t.annonces.clone(),
+    });
+    let horloge = d.filter(|t| fictive && !t.horloge.is_empty()).map(|t| NouvelleAOuvrir {
+        lien: match t.horloge.len() {
+            1 => "1 geste fait en votre absence".to_string(),
+            n => format!("{} gestes faits en votre absence", n),
+        },
+        titre: "Pendant votre absence",
+        intro: Some("Cette compagnie est un exemple : ce qui arrivait à sa date limite s'est fait tout seul (le mois, les DPAE, la DSN). Rien n'est parti pour de vrai."),
+        lignes: t.horloge.clone(),
+    });
     // CE QUI PERSISTE DE LA SAUVEGARDE, ET LE GESTE QUI PREND LA MAIN, se disent ensemble, apres un passage qui a joint
     // le reseau : sans passage, ou hors connexion, le bandeau dit la connexion, et ni l'un ni l'autre.
     let joint = d.is_some() && !hors_ligne;
@@ -219,9 +242,7 @@ pub fn dit_du_bandeau(
         envois,
         fermeture: fermeture.then_some("PuppetPaie se fermera dès que l'envoi en cours sera parti."),
         retours: nouveaux.map(|n| if n > 1 { format!("{} nouveaux retours", n) } else { "1 nouveau retour".to_string() }),
-        horloge: horloge.map(|n| if n > 1 { format!("{} gestes faits en votre absence", n) } else { "1 geste fait en votre absence".to_string() }),
-        horloge_titre: "Pendant votre absence",
-        horloge_intro: "Cette compagnie est un exemple : ce qui arrivait à sa date limite s'est fait tout seul (le mois, les DPAE, la DSN). Rien n'est parti pour de vrai.",
+        a_ouvrir: apporte.into_iter().chain(horloge).collect(),
         en_cours: "Relevé des retours…",
         sauvegarde: "Sauvegarde…",
         termine: "Relevé terminé.",
