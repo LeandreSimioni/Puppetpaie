@@ -133,7 +133,7 @@ pub fn a_combler(ctx: &Contexte, paies: &[Paie], motif: NatureDEvenementDeclench
         let Some((i, s)) = besoin else { continue };
         // SANS NIR, LA DGFiP N'A PERSONNE A QUI REPONDRE : la demande ne part pas, et cela se dit.
         if s.situation == droit::pas::SituationDuTaux::SansNir {
-            lignes.push(Ligne { salarie: cle.clone(), libelle: s.libelle.to_string(), contrat: None, pourquoi_pas: "sans NIR dans sa fiche, la DGFiP n'a personne à qui répondre".into(), indice: i });
+            lignes.push(Ligne { salarie: cle.clone(), libelle: s.libelle.to_string(), contrat: None, pourquoi_pas: concat!("sans NIR sur sa fiche (", droit::page!(Salaries), "), la DGFiP n'a personne à qui répondre").into(), indice: i });
             continue;
         }
         let p = &paies[i];
@@ -203,7 +203,7 @@ pub fn ecrire(
 /// porte, une fois ranges dans les sorties de leur mois (en vrac, ou dans l'archive de l'exercice d'une annee close).
 pub fn noter(ctx: &Contexte, fichiers: &[(PathBuf, TraceDeLaDsn)]) -> R<()> {
     for (f, trace) in fichiers {
-        crate::pieces_ecrites::noter_piece_ecrite(&ctx.racine, &crate::pieces_ecrites::cle_de_piece(f), None, None, None, Some(trace.clone()))?;
+        crate::pieces_ecrites::noter_piece_ecrite(&ctx.racine, &crate::pieces_ecrites::cle_de_piece(f), None, None, Some(trace.clone()))?;
     }
     Ok(())
 }

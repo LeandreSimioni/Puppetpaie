@@ -102,6 +102,9 @@ fn montant(m: Montant) -> R<String> {
     socle::grandeurs::ecrit::centimes::texte(m.au_centime()).map_err(refus)
 }
 
+/// Ou se corrige ce que la fiche d'un salarie dit de son virement.
+const SA_FICHE: &str = concat!("sa fiche (", droit::page!(Salaries), ")");
+
 impl RemiseDeVirements {
     /// LE MESSAGE `pain.001.001.03`, cree a l'instant `cree_le` (heure de Paris, `CreDtTm`), en UTF-8. Sa reference
     /// (`MsgId`, 35 caracteres au plus) dit le mois et l'instant : « SALAIRES-202603-20260402T100000 ».
@@ -153,8 +156,8 @@ impl RemiseDeVirements {
             x.push_str("<ChrgBr>SLEV</ChrgBr>\n");
             for v in du_jour {
                 rang += 1;
-                let nom = nom_du_virement(&v.nom, &v.nom, "sa fiche")?;
-                let (iban, bic) = iban_et_bic(&v.compte, &v.nom, "sa fiche")?;
+                let nom = nom_du_virement(&v.nom, &v.nom, SA_FICHE)?;
+                let (iban, bic) = iban_et_bic(&v.compte, &v.nom, SA_FICHE)?;
                 x.push_str(&format!("<CdtTrfTxInf>\n<PmtId>\n<EndToEndId>SALAIRE-{}-{}</EndToEndId>\n</PmtId>\n", aaaamm, rang));
                 x.push_str(&format!("<Amt>\n<InstdAmt Ccy=\"EUR\">{}</InstdAmt>\n</Amt>\n", montant(v.montant)?));
                 // Sans BIC, l'element du PSP du beneficiaire, facultatif, ne s'ecrit pas (§ 3.2.1.2).

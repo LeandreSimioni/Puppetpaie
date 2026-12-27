@@ -238,7 +238,7 @@ pub fn poser_les_mentions(ctx: &Contexte, ent: &droit::fiche::ChampsEntreprise, 
             Some(droit::fiche::StatutCategorielRc::Cadre | droit::fiche::StatutCategorielRc::Extension) => "cadre".to_string(),
             Some(droit::fiche::StatutCategorielRc::NonCadre) => "non cadre".to_string(),
             None => sal.statut.code().map(str::to_string).ok_or_else(|| {
-                socle::refus!("La fiche de {} ne dit pas sa catégorie d'emploi, que le contrat écrit porte. Choisissez son métier dans la liste, ou saisissez son classement conventionnel sur sa fiche. Rien n'est écrit.", nom).selon(&textes.emploi_dit_au_salarie)
+                socle::refus!("La fiche de {} ne dit pas sa catégorie d'emploi, que le contrat écrit porte. Choisissez son métier dans la liste, ou saisissez son classement conventionnel sur sa fiche ({}). Rien n'est écrit.", nom, droit::page!(Salaries)).selon(&textes.emploi_dit_au_salarie)
             })?,
         },
     };

@@ -407,7 +407,7 @@ impl Envoi<'_> {
             None => format.as_str(),
         };
         Err(socle::echec::refus_avec(
-            socle::mots!("{} trop long{} pour {} : les raccourcir (Exports, « Libellés courts »).", if n > 1 { format!("{} libellés", n) } else { "1 libellé".to_string() }, if n > 1 { "s" } else { "" }, nom),
+            socle::mots!("{} trop long{} pour {} : raccourcissez-les dans les Exports, « Libellés courts ».", if n > 1 { format!("{} libellés", n) } else { "1 libellé".to_string() }, if n > 1 { "s" } else { "" }, nom),
             socle::echec::APart::forme(APoser { libelles_courts: format, nombre: n }),
         ))
     }
@@ -1462,7 +1462,7 @@ fn provision_d_une_annee_importee(
         let date = ctx.salaries.get(&cle).and_then(|f| f.permanent.ouvrir(&au).conges_reprise.dite()).and_then(|r| r.date.dite()).map(|j| j.iso());
         let Some(mut cpt) = engagement::conges::compteur_a_la_reprise(ctx, lecture.compagnie(), &au, &cle).map_err(|x| x.reclasser(Classe::Refuse))?.filter(|_| date == Some(lendemain.iso())) else {
             avert.push(format!(
-                "{} : sa fiche ne dit pas ses congés payés au {} (« Congés payés à la reprise », recopiés de son dernier bulletin repris) : son compteur ne se lit pas, il n'est pas dans la provision.",
+                concat!("{} n'est pas dans la provision : ses congés payés au {} manquent. Recopiez-les de son dernier bulletin repris sur sa fiche (", droit::page!(Salaries), "), « Congés payés à la reprise »."),
                 ctx.nomme(&cle),
                 lendemain.jj_mm_aaaa()
             ));

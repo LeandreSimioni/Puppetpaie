@@ -1492,6 +1492,11 @@ impl crate::forme::Nombre {
         de_decimal::<G>(self.0)
     }
 
+    /// LA PART QU'IL EST DU NOMBRE `tout` (11,2 h sur les 128,8 h du mois) ; `None` : `tout` est nul.
+    pub fn part_de(self, tout: crate::forme::Nombre) -> Option<crate::forme::Nombre> {
+        (!tout.0.is_zero()).then(|| crate::forme::Nombre(num::div(self.0, tout.0)))
+    }
+
     /// LES CACHETS QU'IL DIT (la quantite qu'une ligne d'un bulletin imprime dans une rubrique qui compte des cachets) :
     /// la porte de leur lecture ; un nombre a virgule se refuse (`lue`), et le refus le cite tel qu'imprime.
     pub fn cachets(self) -> Result<Cachets, String> {

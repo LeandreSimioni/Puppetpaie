@@ -680,7 +680,7 @@ fn neores_lu(crm: &Neores) -> Lecture {
         }
         let qui = morceau(" : ", declare.or(reference).as_deref(), "");
         let quoi = if ecarts.is_empty() { "à vérifier".to_string() } else { ecarts.join(", ") };
-        l.phrases.push(format!("Identité en écart avec le répertoire national (SNGI){} — {}. La fiche du salarié est à corriger avec l'identité de référence.", qui, quoi));
+        l.phrases.push(format!(concat!("Identité en écart avec le répertoire national (SNGI){} — {}. Corrigez-la sur la fiche du salarié (", droit::page!(Salaries), ") avec l'identité de référence."), qui, quoi));
     }
     for i in &crm.informations {
         let qui: Vec<String> = i.individus.iter().filter_map(|x| joint([lu(&x.identite.nom), lu(&x.identite.prenoms)], " ")).collect();

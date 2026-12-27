@@ -2531,6 +2531,8 @@ pub struct BulletinsDuMois {
     /// refus), ou l'est sans numero de bulletin et paie quelque chose (`PaieEcrite::sans_paie`) ; un versement de rappels
     /// valide sans numero de bulletin.
     pub manquent: Vec<IdSalarie>,
+    /// La version de chaque engagement valide du mois : son salarie, le numero de son contrat, sa version.
+    pub versions: Vec<(IdSalarie, crate::numeros::NumeroContrat, VersionDeLEngagement)>,
 }
 
 /// Les bulletins de `mois` (`BulletinsDuMois`) : ce que la DSN du mois porte, et ce qui manque pour qu'elle se fasse.
@@ -2544,6 +2546,7 @@ pub fn bulletins_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, moi
     let mut faits = Vec::new();
     for e in tels_qu_ecrits(ctx, mois, departs)? {
         let Some(v) = e.valide() else { continue };
+        b.versions.extend(sa_version(v));
         // Un chapitre refuse n'a pas de bulletin : sa fabrication refusera en le nommant.
         match v.paie_ecrite(&ctx.racine, mois) {
             Ok(Some(p)) => match &p.bulletin {
@@ -2566,6 +2569,42 @@ pub fn bulletins_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, moi
     faits.sort();
     b.faits = faits;
     Ok(b)
+}
+
+/// La version de l'engagement valide `v`, sous son salarie et le numero de son contrat ; `None` tant qu'il n'a pas les trois.
+fn sa_version(v: &Valide) -> Option<(IdSalarie, crate::numeros::NumeroContrat, VersionDeLEngagement)> {
+    let c = v.objet.carte();
+    Some((c.salarie.clone()?, c.numero.clone()?, v.version()?))
+}
+
+/// UNE DSN DE `mois` ECRITE SUR LES VERSIONS `notees`, PAS ENCORE PARTIE, DECLARE-T-ELLE LA PAIE D'AUJOURD'HUI ? Chaque
+/// engagement valide du mois est a la version notee, ou sa paie se declare pareil (`meme_dsn`). Le bulletin ne le dit pas :
+/// un motif de recours, un preavis, un motif de rupture ne s'y impriment pas. Une version ou une page qui ne se retrouve
+/// pas ne prouve rien : la DSN est a refaire.
+pub fn declare_ces_versions(ctx: &Contexte, mois: Mois, departs: &Departs, notees: &[(IdSalarie, crate::numeros::NumeroContrat, VersionDeLEngagement)]) -> R<bool> {
+    let mut vus = 0;
+    for e in tels_qu_ecrits(ctx, mois, departs)? {
+        let Some(v) = e.valide() else { continue };
+        let Some((salarie, numero, version)) = sa_version(v) else { continue };
+        vus += 1;
+        let Some((_, _, notee)) = notees.iter().find(|(s, n, _)| *s == salarie && *n == numero) else { return Ok(false) };
+        if *notee == version {
+            continue;
+        }
+        let Some(passee) = v.version_numero(*notee) else { return Ok(false) };
+        let ecrite = match paie_ecrite_de_la_version(&ctx.racine, &v.objet, passee, mois) {
+            Ok(p) => p,
+            Err(e) if e.vient_du_disque() => return Err(e),
+            Err(_) => return Ok(false),
+        };
+        match (ecrite, v.paie_ecrite(&ctx.racine, mois)) {
+            (Some(a), Ok(Some(b))) if meme_dsn(&a, &b) => {}
+            (None, Ok(None)) => {}
+            (_, Err(e)) if e.vient_du_disque() => return Err(e),
+            _ => return Ok(false),
+        }
+    }
+    Ok(vus == notees.len())
 }
 
 /// Ce qu'une paie ecrite porte des documents partis d'elle.
@@ -3499,6 +3538,13 @@ fn meme_bulletin(a: &PaieEcrite, b: &PaieEcrite) -> bool {
     chiffres_egaux(&a.ce_que_le_bulletin_dit(), &b.ce_que_le_bulletin_dit())
 }
 
+/// Deux paies ecrites se declarent-elles PAREIL A LA DSN (`PaieEcrite::ce_que_la_dsn_lit`) ? La seule reponse, pour la DSN
+/// partie (`a_refaire_parmi`), celle qui est ecrite et pas encore partie (`declare_ces_versions`) et les numeros que la page
+/// garde (`numerotee`).
+fn meme_dsn(a: &PaieEcrite, b: &PaieEcrite) -> bool {
+    chiffres_egaux(&a.ce_que_la_dsn_lit(), &b.ce_que_la_dsn_lit())
+}
+
 /// L'EMPLOI QU'UNE PAIE ECRITE DECLARE, sur la fiche de sa paie puis sur celle de chaque periode (`FichesDuCalcul`) : la
 /// fiche du salarie sous l'emploi de l'engagement (`droit::emplois::emploi_de`). C'est lui qui se compare, et pas la forme
 /// de l'emploi de l'engagement (`FormeDEngagement::emploi`, que `egales_sans_avis` laisse de cote) : une carte qui a
@@ -4139,10 +4185,11 @@ fn paies_a_valider(
 
 /// LA PAGE `p` QUI REMPLACE LA PAGE ECRITE `f` porte ses numeros : du meme bulletin (`meme_bulletin`), elle garde ceux de
 /// `f` (le bulletin parti reste juste) ; changee alors que ses documents sont partis (`partis`), son bulletin sera un
-/// rectificatif de celui qui est parti. Rien de parti, le numero du taux de prelevement compte aussi : la DSN le porte, et
-/// celle qui est ecrite se refait quand le bulletin perd son numero (`routes::etapes`, `paie_changee_depuis_l_ecriture`).
+/// rectificatif de celui qui est parti. Rien de parti, ce que la DSN seule porte compte aussi (`meme_dsn`) : un recalcul de
+/// la meme saisie garde sa version, et la DSN deja ecrite se refait alors parce que le bulletin perd son numero
+/// (`routes::etapes`, `paie_changee_depuis_l_ecriture`).
 fn numerotee(f: &PaieEcrite, mut p: PaieEcrite, partis: bool) -> PaieEcrite {
-    if meme_bulletin(f, &p) && (partis || f.pas == p.pas) {
+    if meme_bulletin(f, &p) && (partis || meme_dsn(f, &p)) {
         garder_les_numeros(f, &mut p);
     } else if partis {
         if let Some(parti) = f.bulletin.clone().or_else(|| f.rectifie.clone()) {
@@ -4749,10 +4796,9 @@ pub fn a_refaire_parmi(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &V
                     Some(a) => paie(stock::Version::Presente(a), m)?,
                     None => None,
                 };
-                // Chacun se compare sur ce qu'il montre : la DSN (`PaieEcrite::ce_que_la_dsn_lit`), le bulletin
-                // (`meme_bulletin`).
+                // Chacun se compare sur ce qu'il montre : la DSN (`meme_dsn`), le bulletin (`meme_bulletin`).
                 let egaux = |a: &PaieEcrite, b: &PaieEcrite| match d.envoi {
-                    Envoi::Dsn => chiffres_egaux(&a.ce_que_la_dsn_lit(), &b.ce_que_la_dsn_lit()),
+                    Envoi::Dsn => meme_dsn(a, b),
                     _ => meme_bulletin(a, b),
                 };
                 // Un bulletin se refait sur une paie du mois : sans paie du mois au present (le contrat a quitte ce
@@ -5336,7 +5382,7 @@ pub fn correction_est_due(ctx: &Contexte, v: &Valide, departs: &Departs, mois: M
         Err(e) if e.refuse_un_chapitre() => return Ok(true),
         lue => lue?.flatten(),
     };
-    Ok(!ecrite.is_some_and(|e| egales_sans_avis(&e.paie.sans_les_mentions(), &presente.paie.sans_les_mentions()) && codes_d_emploi(&e) == codes_d_emploi(&presente)))
+    Ok(!ecrite.is_some_and(|e| egales_sans_avis(&e.ce_que_la_dsn_lit().paie, &presente.ce_que_la_dsn_lit().paie) && codes_d_emploi(&e) == codes_d_emploi(&presente)))
 }
 
 /// LA DERNIERE DATE DE DEBUT DECLAREE de l'engagement `o` (AAAA-MM-JJ) par une DSN d'un mois anterieur a `avant` : celle

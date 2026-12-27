@@ -386,7 +386,7 @@ impl Touche {
     /// Son encart : ses consequences sur une ligne, et derriere le « i » ce que chacune detaille et ses textes.
     fn en_encart(self) -> crate::Encart {
         let joint = |de: fn(&AvisVu) -> &str, par: &str| self.consequences.iter().map(de).filter(|x| !x.is_empty()).collect::<Vec<_>>().join(par);
-        let (phrase, detail) = (joint(AvisVu::texte, " ; "), joint(AvisVu::detail, "\n"));
+        let (phrase, detail) = (joint(AvisVu::texte, " "), joint(AvisVu::detail, "\n"));
         let lire = self.consequences.iter().flat_map(|a| a.lire().iter().cloned()).collect();
         crate::Encart { detail, lire, ..crate::Encart::de(socle::ecran::EtatDEcran::AFaire, self.qui, phrase) }
     }
@@ -502,7 +502,7 @@ fn avec_l_anciennete(ctx: &Contexte, phrase: Phrase, anciennete: Option<crate::f
     match anciennete.map(|a| a.poser(ctx)).transpose() {
         Ok(_) => Ok(phrase),
         Err(e) if e.vient_du_disque() => Err(e),
-        Err(e) => Ok(socle::phrase!("{} L'ancienneté ne s'écrit pas sur la fiche du salarié : {}", phrase, e.phrase)),
+        Err(e) => Ok(socle::phrase!("{} L'ancienneté ne s'écrit pas sur la fiche du salarié ({}) : {}", phrase, droit::page!(Salaries), e.phrase)),
     }
 }
 
@@ -829,10 +829,15 @@ fn avertissement_en_phrases(a: &Avertissement) -> Vec<String> {
 }
 
 /// Ce qu'un contrat signe que le changement modifie entraine.
-const UN_AVENANT: &str = "un avenant à faire signer";
+const UN_AVENANT: &str = "Un avenant est à faire signer.";
 
 /// Ce qu'un contrat parti pas signe que le changement modifie entraine : il se refait (`ARefaire::Contrat`).
-const LE_CONTRAT_A_REFAIRE: &str = "le contrat à refaire signer : le nouveau annule et remplace celui qui est parti";
+const LE_CONTRAT_A_REFAIRE: &str = "Le contrat est à refaire signer : le nouveau remplace celui qui est parti.";
+
+/// Ce qui se dit d'un contrat parti dont le changement ne change rien, quand autre chose se refait : un frais rembourse
+/// change la paie, pas le contrat (`engagement::convenu`).
+const RIEN_A_FAIRE_SIGNER: &str = "Le contrat ne change pas : rien à faire signer.";
+const LE_PAPIER_ATTEND: &str = "Le contrat ne change pas : le papier que vous avez envoyé reste bon, il attend sa signature.";
 
 /// CE QUE LE CHANGEMENT ENTRAINE, une ligne par consequence, pour l'engagement revalide `v` : chaque envoi parti sur une
 /// version qui n'est plus la sienne (`engagement::etats::a_refaire`). Une embauche reportee ne refait pas la DPAE
@@ -851,35 +856,43 @@ pub(crate) fn ce_que_le_changement_entraine(ctx: &Contexte, compagnie: &engageme
     let textes = droit::avis::textes()?;
     let mut m = crate::etapes::Moteur::nouveau(ctx, compagnie);
     let mut out = Vec::new();
-    for a in engagement::etats::a_refaire(ctx, compagnie, v, departs)? {
+    let a_refaire = engagement::etats::a_refaire(ctx, compagnie, v, departs)?;
+    for a in &a_refaire {
         match a {
             ARefaire::Avenant { .. } => out.push(AvisVu::fonde(UN_AVENANT.to_string(), &(&textes.avenant_a_temps).into())),
             ARefaire::Contrat { .. } => out.push(AvisVu::fonde(LE_CONTRAT_A_REFAIRE.to_string(), &(&textes.signature).into())),
             ARefaire::Dpae { debut_declare, .. } => {
-                let avant = debut_declare.ok_or_else(|| erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("La DPAE partie n'a pas sa date d'embauche.")))?;
+                let avant = debut_declare.as_ref().copied().ok_or_else(|| erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("La DPAE partie n'a pas sa date d'embauche.")))?;
                 let (rien_a_refaire, avis) = crate::regularisation::dpae_d_une_date_changee(avant, presente)?;
                 if !rien_a_refaire {
                     out.push(AvisVu::de(&avis));
                 }
             }
-            ARefaire::Bulletin { mois, .. } => out.push(AvisVu::fonde(un_bulletin_rectificatif(mois), &(&textes.mentions_d_un_bulletin).into())),
+            ARefaire::Bulletin { mois, .. } => out.push(AvisVu::fonde(un_bulletin_rectificatif(*mois), &(&textes.mentions_d_un_bulletin).into())),
             ARefaire::Dsn { mois, .. } => {
-                let sort = crate::regularisation::modification_de_l_engagement(&mut m, ctx, mois)?;
+                let sort = crate::regularisation::modification_de_l_engagement(&mut m, ctx, *mois)?;
                 // Une DSN qui ne se remplace plus ne se corrige que de ce que la suivante porte : un prelevement a la source
                 // ou un libelle d'emploi qui change seul n'y est pas, et rien ne s'annonce.
                 let se_corrige = matches!(sort, Some(crate::regularisation::DsnDeposee::Corrigee { .. }));
-                if !se_corrige || engagement::etats::correction_est_due(ctx, v, departs, mois, None)? {
-                    out.push(AvisVu::fonde(la_dsn_en_phrase(mois, sort), &(&textes.annule_et_remplace).into()));
+                if !se_corrige || engagement::etats::correction_est_due(ctx, v, departs, *mois, None)? {
+                    out.push(AvisVu::fonde(la_dsn_en_phrase(*mois, sort), &(&textes.annule_et_remplace).into()));
                 }
             }
+        }
+    }
+    if !out.is_empty() && !a_refaire.iter().any(|a| matches!(a, ARefaire::Avenant { .. } | ARefaire::Contrat)) {
+        let papiers = engagement::etats::etat_des_papiers(ctx, compagnie, v, departs)?;
+        if papiers.dernier.is_some() && matches!(papiers.a_faire, engagement::etats::AFaire::Rien) {
+            let dit = if papiers.attend.is_some() { LE_PAPIER_ATTEND } else { RIEN_A_FAIRE_SIGNER };
+            out.push(AvisVu::constat(dit.to_string()));
         }
     }
     Ok(out)
 }
 
-/// « un bulletin rectificatif de janvier 2026 » : la paie partie de `mois` se refait.
+/// « Un bulletin rectificatif de janvier 2026 est à remettre. » : la paie partie de `mois` se refait.
 fn un_bulletin_rectificatif(mois: Mois) -> String {
-    format!("un bulletin rectificatif {}", crate::regularisation::de_mois_en_clair(mois))
+    format!("Un bulletin rectificatif {} est à remettre.", crate::regularisation::de_mois_en_clair(mois))
 }
 
 /// Ce qui arrive a la DSN deposee de `mois` quand sa paie change, comme toute modification d'un mois declare
@@ -895,12 +908,12 @@ fn la_dsn_en_phrase(mois: Mois, sort: Option<crate::regularisation::DsnDeposee>)
     let de = de_mois_en_clair(mois);
     match sort {
         Some(DsnDeposee::Corrigee { porteur }) => {
-            format!("la correction dans la DSN {} (celle {}, déposée, ne se remplace plus)", de_mois_en_clair(porteur), de)
+            format!("La DSN {} ne se remplace plus : celle {} portera la correction.", de, de_mois_en_clair(porteur))
         }
         Some(DsnDeposee::Remplacee { limite }) => {
-            format!("un annule-et-remplace de la DSN {}, admis jusqu'au {} {}", de, limite.jj_mm_aaaa(), socle::paris::HeureDuJour::MINUIT.dite())
+            format!("La DSN {} est à renvoyer, au plus tard le {}.", de, limite.jj_mm_aaaa())
         }
-        None => format!("la DSN {} à corriger", de),
+        None => format!("La DSN {} est à corriger.", de),
     }
 }
 

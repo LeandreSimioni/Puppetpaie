@@ -58,7 +58,7 @@ pub fn de_la_fiche(ent: &droit::fiche::ChampsEntreprise) -> R<Option<Signature>>
     let mut corps = None;
     if let Some(brut) = brut {
         if let Some(m) = trop_lourde(brut) {
-            return Err(socle::refus!("Rien n'est parti : {}. Allegez-la dans la fiche Employeur.", m));
+            return Err(socle::refus!("Rien n'est parti : {}. Allégez-la dans la fiche Employeur.", m));
         }
         let html = nettoyer(brut);
         corps = Some(CorpsDeSignature { texte: en_texte(&html), html });

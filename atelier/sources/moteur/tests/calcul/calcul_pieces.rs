@@ -34,11 +34,11 @@ fn section(bar: &Value) -> socle::echec::R<Option<droit::forme_bareme::Parametre
 }
 
 
-/// `{"ok": canon(v)}` ou `{"refus": message}`.
+/// `{"ok": canon(v)}` ou `{"refus": true}` : l'oracle garde les montants, jamais les mots d'un refus.
 fn essai(r: socle::echec::R<Value>) -> Value {
     match r {
         Ok(v) => json!({"ok": canon_valeur(&v).unwrap()}),
-        Err(e) => json!({"refus": e.phrase}),
+        Err(_) => json!({"refus": true}),
     }
 }
 

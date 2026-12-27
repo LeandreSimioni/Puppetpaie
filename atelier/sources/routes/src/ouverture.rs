@@ -815,13 +815,17 @@ pub(crate) fn numeros_sans_titre(ctx: &Contexte) -> Option<String> {
 /// (`calcul::deduction_forfaitaire` decide). La route `fiche` le dit sous la profession du salarie. `None` : la compagnie
 /// ne l'exerce pas, et la fiche du salarie n'en a aucune case (`si_entreprise` de `champs-base.json`).
 pub(crate) fn deduction_forfaitaire_dite(ctx: &Contexte) -> R<Option<String>> {
-    let Some(option) = ctx.entreprise.deduction_forfaitaire_option.code() else { return Ok(None) };
+    let case = &ctx.entreprise.deduction_forfaitaire_option;
+    if case.dite() == Some(&droit::fiche::OptionDfs::NonAppliquee) {
+        return Ok(None);
+    }
+    let Some(option) = case.code() else { return Ok(None) };
     let nom = cases_des_fiches::champ(NomDeFiche::Entreprise, CaseEntreprise::DeductionForfaitaireOption)?.and_then(|c| c.libelles).and_then(|l| l.de(option).map(str::to_string)).filter(|n| !n.is_empty());
     let nom = match nom {
         Some(n) => n,
         None => option.to_string(),
     };
-    Ok(Some(format!("La compagnie l'applique (fiche de l'employeur) : « {} ».", nom)))
+    Ok(Some(format!("La compagnie l'applique (fiche Employeur) : « {} ».", nom)))
 }
 
 // ------------------------------------------------------------- l'historique

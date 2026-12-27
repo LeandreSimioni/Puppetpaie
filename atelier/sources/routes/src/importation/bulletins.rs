@@ -1536,7 +1536,22 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
         // ses jours sont ceux de la paie de ce mois (le contrat entier n'en garde pas : `import::ecrite`).
         let atteste = l.compteurs.as_ref().map_err(|m| m.clone().reformuler(|p| format!("ses compteurs ne se lisent pas ({})", p))).and_then(|c| contrat_du_bulletin(&l.b, l.page, c, &salarie, &copie));
         let remplace = atteste.is_ok() && !marque_d_intermittent(&l.b);
-        ecarts.extend(ecarts_d_activite(&ligne.paie, &l.b, l.compteurs.as_ref().ok(), remplace)?);
+        let mut d_activite = ecarts_d_activite(&ligne.paie, &l.b, l.compteurs.as_ref().ok(), remplace)?;
+        ligne.paie.activite_du_bulletin = match &l.compteurs {
+            Ok(c) if !remplace => {
+                // Ce que la compagnie a deja choisi pour cette paie.
+                let retenue = avant.as_ref().and_then(|a| a.paie.activite_du_bulletin).is_some_and(|a| a.retenue);
+                let compte = engagement::importe::ActiviteDuMois { cachets: c.cachets, heures: c.heures, jours: c.jours };
+                engagement::importe::ActiviteDuBulletin::qui_differe(&ligne.paie, compte, retenue)
+            }
+            _ => None,
+        };
+        let un_choix = ligne.paie.activite_du_bulletin.is_some();
+        // Ce que la compagnie a choisi se dit retenu, comme il l'est.
+        if ligne.paie.activite_du_bulletin.is_some_and(|a| a.retenue) {
+            d_activite.iter_mut().filter(|e| e.0.d_activite()).for_each(|e| e.2 = true);
+        }
+        ecarts.extend(d_activite);
         if let (Ok((compte, _)), true) = (&atteste, remplace) {
             (ligne.paie.heures, ligne.paie.cachets, ligne.paie.jours) = (Some(compte.heures), Some(compte.cachets), Some(compte.jours));
         }
@@ -1570,12 +1585,12 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
             let gagnants: Vec<&str> = ecarts.iter().filter(|e| e.2).map(|e| e.0.dit()).collect();
             let notes: Vec<&str> = ecarts.iter().filter(|e| !e.2).map(|e| e.0.dit()).collect();
             if !gagnants.is_empty() {
-                phrases.push(format!("le bulletin l'emporte sur : {}", gagnants.join(", ")));
+                phrases.push(format!("le bulletin est retenu pour : {}", gagnants.join(", ")));
             }
             if !notes.is_empty() {
-                phrases.push(format!("écart noté, non appliqué : {}", notes.join(", ")));
+                phrases.push(format!("{} est retenu{} pour : {}", source.dans_une_phrase(), if source == Attestant::Piece(Source::Dsn) || source == Attestant::Piece(Source::Aem) { "e" } else { "" }, notes.join(", ")));
             }
-            infos.ecarts = ecarts.into_iter().map(|(champ, avant, gagne, apres)| EcartPaie::new(champ, source, avant, gagne, apres)).collect();
+            infos.ecarts = ecarts.into_iter().map(|(champ, avant, gagne, apres)| EcartPaie::new(champ, source, avant, gagne, un_choix && champ.d_activite(), apres)).collect();
         }
         infos.paie = Some(etat_paie);
 
@@ -2694,10 +2709,7 @@ fn ecarts_d_activite(p: &PaieVersee, b: &BulletinLu, c: Option<&Compteurs>, remp
             }
         }
         if let (Some(a), Some(n)) = (p.heures, c.heures) {
-            // Une paie deja arrondie a l'heure (152, celle d'un contrat que l'historique compte en heures entieres) face
-            // aux heures exactes du bulletin (151,67) se compare arrondie ; sinon, exacte.
-            let arrondie = socle::grandeurs::entiere(a).is_some() && socle::grandeurs::entiere(n).is_none();
-            if if arrondie { a.entieres() != n.entieres() } else { a != n } {
+            if engagement::importe::heures_differentes(a, n) {
                 ecarts.push((ChampDEcart::Heures, dit(a), remplace, dit(n)));
             }
         }
@@ -2725,18 +2737,12 @@ fn ecarts_d_activite(p: &PaieVersee, b: &BulletinLu, c: Option<&Compteurs>, remp
 /// (des cachets a virgule) ; la page se met de cote et le dit (regle 1).
 fn lignes_imprimees(b: &BulletinLu, catalogues: R<&Catalogues>) -> R<Result<Vec<engagement::importe::LigneImprimee>, String>> {
     use engagement::importe::LigneImprimee;
-    use engagement::ligne::PaiementDeLigne;
     let mut out = Vec::new();
     for l in &b.lignes {
-        let paiement = match (&l.rubrique, l.quantite, l.taux) {
-            (Some(code), Some(q), Some(t)) => match PaiementDeLigne::imprime(catalogues.clone()?.rubrique(code, &b.periode.fin())?.unite, q, t) {
-                Ok(p) => Some(p),
+        let paiement = match (&l.rubrique, l.taux) {
+            (Some(code), Some(_)) => match l.paiement(catalogues.clone()?.rubrique(code, &b.periode.fin())?.unite) {
+                Ok(p) => p,
                 Err(e) => return Ok(Err(format!("la ligne « {} » ne se lit pas : {}", l.libelle, e))),
-            },
-            // Une ligne a l'heure qui n'imprime que ses heures (« (3 h) ») : ses heures sont sa quantite.
-            (Some(code), None, Some(t)) => match (catalogues.clone()?.rubrique(code, &b.periode.fin())?.unite, l.heures_imprimees) {
-                (droit::catalogue::Unite::Heure, Some(h)) => Some(PaiementDeLigne::Heures(h, t.grandeur())),
-                _ => None,
             },
             _ => None,
         };

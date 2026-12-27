@@ -29,6 +29,13 @@ pub const fn verifier_le_detail(detail: &str) {
     }
 }
 
+/// LE VERROU DES ENDROITS QU'UN AVIS NOMME (`dit!`, `detail!`) : chacun s'ouvre d'un clic.
+#[doc(hidden)]
+pub const fn verifier_les_liens(dit: &str) {
+    socle::texte::exiger_un_lien(dit);
+    socle::texte::exiger_ou_est_la_fiche(dit);
+}
+
 const NOMME: &str = "un avis ne nomme pas un texte, il le lie : `Selon`";
 
 /// LE VERROU D'UNE PHRASE, joue par le compilateur (`dit!`) : courte, et sans le nom d'un texte (« L. 1234 », « art. »,
@@ -105,6 +112,7 @@ impl std::fmt::Display for Detail {
 macro_rules! detail {
     ($detail:literal $($valeurs:tt)*) => {{
         const _: () = $crate::avis::verifier_le_detail($detail);
+        const _: () = $crate::avis::verifier_les_liens($detail);
         $crate::avis::Detail::compose(format!($detail $($valeurs)*))
     }};
 }
@@ -114,6 +122,7 @@ macro_rules! detail {
 macro_rules! dit {
     ($phrase:literal $($valeurs:tt)*) => {{
         const _: () = $crate::avis::verifier($phrase);
+        const _: () = $crate::avis::verifier_les_liens($phrase);
         $crate::avis::PhraseCourte::composee(format!($phrase $($valeurs)*))
     }};
 }

@@ -36,7 +36,7 @@ use droit::permanents::{duree_du_conge, jours_acquis, periode_de_reference, plaf
 use droit::catalogue::CodeDeRubrique;
 
 /// La rubrique du salaire d'un mois (ou de sa part), et celle de la retenue des conges payes pris.
-pub(crate) const MOIS_PAYE: droit::catalogue::RegleDeRubrique = droit::catalogue::RegleDeRubrique::du_moteur("mois");
+pub const MOIS_PAYE: droit::catalogue::RegleDeRubrique = droit::catalogue::RegleDeRubrique::du_moteur("mois");
 const ABSENCE_CONGES_PAYES: CodeDeRubrique = CodeDeRubrique::du_moteur("absence_conges_payes");
 
 // ------------------------------------------------------------ les aides
@@ -613,7 +613,7 @@ fn suivant(
 fn avis_commence_avant(avant: &Jour, premier: Mois) -> R<Avis> {
     let regles = droit::permanents::regles()?;
     let acquisition = texte_de(&regles.conges_payes.acquisition.source, &droit::permanents::BASE, "conges_payes.acquisition")?;
-    Ok(Avis::avertir(dit!("Ses congés gagnés avant {} ne sont pas comptés : recopiez-les sur sa fiche, « Congés payés à la reprise ».", premier), acquisition)
+    Ok(Avis::avertir(dit!("Ses congés gagnés avant {} ne sont pas comptés : recopiez-les sur sa fiche ({}), « Congés payés à la reprise ».", premier, droit::page!(Salaries)), acquisition)
         .en_detail(detail!("Son contrat a commencé le {}, avant le premier mois payé ici. Ils se lisent sur le dernier bulletin de l'ancien logiciel.", avant.jj_mm_aaaa())))
 }
 
@@ -675,7 +675,7 @@ fn report(
             let indemnisation = texte_de(&regles.conges_payes.indemnisation.source, &droit::permanents::BASE, "conges_payes.indemnisation")?;
             avert.push(
                 Avis::info(dit!("{} de congés repris sans le brut de leur période : ils se paient au maintien de salaire.", en_jours(reste)), indemnisation)
-                    .en_detail(detail!("Pour les comparer au dixième, saisissez ce brut sur sa fiche, « Congés payés à la reprise ».")),
+                    .en_detail(detail!("Pour les comparer au dixième, saisissez ce brut sur sa fiche ({}), « Congés payés à la reprise ».", droit::page!(Salaries))),
             );
         }
     } else if let Some((premier, paies)) = &premier_et_paies {
@@ -731,7 +731,7 @@ pub(crate) fn reprise_conges(ctx: &Contexte, au: &AuMois, cle_salarie: &IdSalari
     fn nombre<G: socle::grandeurs::Grandeur>(c: &Option<G>, cle: &str, date: &Jour) -> R<G> {
         c.dite().copied().ok_or_else(|| {
             socle::echec::cle(
-                socle::mots!("La reprise des congés du {} ne dit pas tous ses nombres : écrire chacun sur la fiche du salarié, 0 s'il n'y en a pas.", date.jj_mm_aaaa()),
+                socle::mots!("La reprise des congés du {} ne dit pas tous ses nombres : écrire chacun sur la fiche du salarié ({}), 0 s'il n'y en a pas.", date.jj_mm_aaaa(), droit::page!(Salaries)),
                 cle,
             )
         })

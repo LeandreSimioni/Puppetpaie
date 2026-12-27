@@ -143,13 +143,15 @@
   // ---------------------------------------------------------------- l'adresse de la page
 
   // Les clés de la charge de la route `convention`, telles que sa fiche les déclare (le catalogue du moteur, la route
-  // `routes`) : la page n'en écrit aucune.
+  // `routes`), et parmi elles celles sans lesquelles la route ne se fait pas : la page n'en écrit aucune.
   var CLES = null;
+  var EXIGEES = null;
   function lireLesCles() {
     return route("routes", { avance: true }).then(function (c) {
       var f = c.routes.filter(function (x) { return x.nom === "convention"; })[0];
       if (!f) throw new Error("Le logiciel ne porte pas la route de la convention.");
       CLES = f.charge.map(function (x) { return x.nom; });
+      EXIGEES = f.charge.filter(function (x) { return x.obligatoire; }).map(function (x) { return x.nom; });
     });
   }
 
@@ -240,6 +242,17 @@
       + '<p class="c-source">' + echapper(c.source) + "</p></article></div>";
   }
 
+  // L'ADRESSE NE DIT PAS QUELLE CONVENTION : celles que rend la route `conventions-prises`, chacune un lien
+  // vers sa page, fait des clés que la route `convention` exige.
+  function choisir(r) {
+    paraitre();
+    document.title = "Convention collective — PuppetPaie";
+    $("convention").innerHTML = "<p>Choisissez votre convention.</p><ul class=\"choix\">" + r.conventions.map(function (c) {
+      var adresse = "?" + EXIGEES.map(function (k) { return encodeURIComponent(k) + "=" + encodeURIComponent(c[k]); }).join("&");
+      return '<li><a data-route href="' + echapper(adresse) + '"><span class="gris">' + echapper(c.idcc) + "</span><span>" + echapper(c.nom) + "</span></a></li>";
+    }).join("") + "</ul>";
+  }
+
   // La réponse de la route : ses phrases, et le texte qu'elle rend ; les endroits qu'elle nomme se marquent (le passage
   // surligné, sur lequel la page s'ouvre ; les cases d'un nombre).
   function montrer(r) {
@@ -277,6 +290,7 @@
   // montre toujours le texte servi.
   function ouvrir(recherche) {
     var charge = chargeDe(recherche);
+    if (EXIGEES.some(function (k) { return !(k in charge); })) return route("conventions-prises", {}).then(choisir);
     return route("convention", charge).then(function (r) {
       var s = r.servi;
       if (posees[charge.idcc] || !s.adresse) return r;

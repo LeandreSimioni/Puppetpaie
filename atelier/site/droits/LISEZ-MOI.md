@@ -171,6 +171,22 @@ pas de cache (`cacheMethod: "none"`), pdf.js sans `eval` (`isEvalSupported: fals
 (`tessedit_pageseg_mode` 3 : sinon les en-têtes du tableau d'un bulletin se perdent). Un navigateur sans WebAssembly
 SIMD ne lit pas les images : la page le dit, et la pièce ne compte pas.
 
+**La feuille se remet droite avant d'être lue** (`redressee`, ticket #1116 : le lecteur de la route tient la largeur de
+l'image pour celle de la feuille et ses lignes pour droites, et une photo de travers, ou avec la table autour, ne se
+lisait pas). Dans l'ordre, dans l'onglet et sans fichier de plus :
+
+- les quatre bords de la feuille se repèrent par sa couleur (le papier est gris ou blanc, même à l'ombre), puis par sa
+  clarté, et elle revient à plat, en A4. Une feuille qui touche le bord de
+  l'image n'est entière que si elle a les proportions d'une feuille A4 : coupée, elle ne se remet pas à plat ;
+- l'image tourne de l'angle de ses lignes de texte, d'un quart de tour de plus si elle est couchée ;
+- l'ombre s'éclaircit, quand un coin de la feuille reçoit moins de la moitié de la lumière d'un autre, et des lignes courbes (un papier qui gondole) se déploient ;
+- une page qui se lit mal se relit retournée ; un mot coupé par le bord de l'image ne se lit pas.
+
+Une page de PDF qui porte du texte reste telle quelle : la route pose ce texte sur l'image, à sa place dans la page.
+Restent hors de portée : un reflet ou un flou qui efface des chiffres, une photo en gris ou presque noire autour de la
+feuille, une feuille prise de trop loin ou presque à l'horizontale, d'autres papiers posés contre elle. Un seul chiffre
+mal lu là où le lecteur en a besoin suffit à écarter la pièce : la page le dit, et la paie se saisit à la main.
+
 La politique de `/droits/` (ci-dessous) suffit telle quelle : les deux workers sont des fichiers du site
 (`script-src 'self'`, faute de `worker-src`), le moteur de Tesseract se compile par `'wasm-unsafe-eval'`, le modèle se
 télécharge par `connect-src 'self'`. Rien ne change sur le serveur. Le `.wasm` gagne à être servi en

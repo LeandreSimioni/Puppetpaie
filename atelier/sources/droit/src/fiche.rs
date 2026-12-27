@@ -3841,8 +3841,9 @@ impl DebutAnneeHeuresSupplementaires {
 }
 
 choix! {
-    /// Option de l'employeur pour la DFS : une case de sa fiche, une condition de la DFS d'un salarié.
-    pub enum OptionDfs { AccordCollectif = "accord_collectif", AccordCse = "accord_cse", AccordIndividuel = "accord_individuel" }
+    /// Option de l'employeur pour la DFS : une case de sa fiche, une condition de la DFS d'un salarié. « Non » est une
+    /// reponse : la compagnie ne l'applique a personne ; vide, elle ne l'a pas dit.
+    pub enum OptionDfs { NonAppliquee = "non", AccordCollectif = "accord_collectif", AccordCse = "accord_cse", AccordIndividuel = "accord_individuel" }
 }
 
 choix! {
@@ -5263,7 +5264,7 @@ pub type Spectacles = FichierDeFiches<IdSpectacle, FicheSpectacleDatee>;
 /// celui d'une case, ni le detail technique : ils vont a part.
 pub fn refus_de_fiche_posee(nom: NomDeFiche) -> String {
     let quelles = match nom {
-        NomDeFiche::Entreprise => "La fiche de l'employeur ne se lit pas : elle n'a",
+        NomDeFiche::Entreprise => "La fiche Employeur ne se lit pas : elle n'a",
         NomDeFiche::Salarie => "Les fiches des salariés ne se lisent pas : elles n'ont",
         NomDeFiche::Spectacle => "Les fiches des spectacles ne se lisent pas : elles n'ont",
     };

@@ -278,7 +278,7 @@ paies ne se fait pas."
     let association = fiche.is_some_and(|f| f.association_1679a.oui());
     let consequence = Avis::info(dit!("La compagnie doit la taxe sur les salaires, {}.", sur), due_par()).en_detail(detail!(
         "Chaque DSN déclare la base de chaque salarié au taux normal, celle de décembre les assiettes de l'année ; l'état \
-« Taxe sur les salaires » (Exports) calcule ce qui reste à payer après la franchise et la décote{}.",
+« Taxe sur les salaires », dans les Exports, calcule ce qui reste à payer après la franchise et la décote{}.",
         if association { ", puis l'abattement des associations" } else { "" }
     ));
     Ok(RegimeTaxeSalaires {

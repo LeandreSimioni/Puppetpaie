@@ -599,7 +599,7 @@ impl Client {
         let Some(rafraichissement) = self.rafraichissement.clone()?.filter(|r| !r.devoiler().is_empty()) else {
             return Err(ErreurGoogle {
                 raison: Some(RaisonDeGoogle::AutorisationPerdue),
-                ..ErreurGoogle::google("Compte Google pas encore lié : Configuration > Mots de passe > Lier le Drive.")
+                ..ErreurGoogle::google(concat!("Compte Google pas encore lié : « Lier le Drive », dans ", droit::page!(Drive), "."))
             });
         };
         let acces = jeton_par_rafraichissement(&self.adresses.jetons, &self.application, &rafraichissement, DELAI_APPEL.min(std::time::Duration::from_secs(60)))??;

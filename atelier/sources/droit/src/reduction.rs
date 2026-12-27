@@ -68,7 +68,7 @@ pub fn reduction_generale(
 ) -> R<Option<ReductionGenerale>> {
     let Some(rg) = rg else { return Ok(None) };
     let Some(statut) = statut else {
-        return Err(socle::refus!("La fiche du salarié ne dit pas son statut (artiste ou technicien), dont dépend la réduction générale : le remplir."));
+        return Err(socle::refus!("La réduction générale dépend du statut, artiste ou technicien : dites-le sur la fiche du salarié ({}).", crate::page!(Salaries)));
     };
     if !rg.statuts.iter().flatten().any(|s| *s == statut) || brut <= Montant::ZERO || heures <= Heures::ZERO {
         return Ok(None);

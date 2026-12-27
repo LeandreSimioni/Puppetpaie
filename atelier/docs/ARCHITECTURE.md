@@ -1137,7 +1137,9 @@ datée, vérifiable**.
   minimum refuse en la nommant, jamais « aucune ancienneté » : l'avertissement de la ligne le dit et la demande, le
   reste du mois se calcule (une aide ne ferme jamais le mois : `engagement::minima::minimum_dans`, un refus
   `Echec::manque_une_case` ; une panne remonte). Un salaire payé à une unité de temps (la journée, la semaine, le
-  mois : l'unité de sa rubrique) dont les heures se saisissent se compare, ramené à l'heure, au minimum horaire.
+  mois : l'unité de sa rubrique) dont les heures se saisissent se compare, ramené à l'heure, au minimum horaire ; un
+  salaire au mois d'un métier que l'annexe ne fixe qu'au mois (les artistes de la 1285), à ce minimum ramené à l'heure
+  (`Convention::au_prix_compare`).
   **Ce que la convention fixe au métier** (l'aide d'une ligne de paie, un « i » au bout de la ligne ; Léandre,
   28/11/2026) : `metiers` d'une convention de cette table relève, pour un métier (ses codes du catalogue), **chaque
   annexe dont le texte le nomme**, sous le nom qu'elle lui donne, et dans chacune chaque rubrique qu'elle prévoit pour
@@ -1440,7 +1442,8 @@ cotisé ou déclaré change (sans ses avertissements ni sa part abattue) et qui 
 partie devient un bulletin rectificatif, si ce qu'il imprime change
 (`etats::meme_bulletin`), et une correction due à la DSN suivante, si ce qu'elle
 déclare change (`etats::correction_due`), qui déclare la différence sans réécrire la DSN
-déposée ; une modalité mal déclarée (le code du métier, le statut) est corrigée au bloc 41 de cette
+déposée ; comme l'avenant, chaque envoi ne se compare que sur ce qu'il écrit (`FormeDEngagement::lu_par` : une facture
+gardée, une clause du contrat ne sont ni dans la DSN ni sur le bulletin) ; une modalité mal déclarée (le code du métier, le statut) est corrigée au bloc 41 de cette
 DSN, même quand aucun montant ne change (cahier technique, § 2.1.2.5.2 ; `declarations::changements_contrat`), et
 « Modifier l'engagement » n'annonce une correction que si la DSN la portera (`etats::correction_est_due`) ; sur un contrat parti dont elle change la rémunération (hors des lignes
 d'un arrêt), un avenant, si ce qui change se fait signer (`engagement::convenu`).
@@ -1935,7 +1938,9 @@ d'abord dans cette boîte les fichiers qu'on lui donne (`pieces`), puis dit ce q
   contrat et chaque mois, ses heures, ses cachets et ses jours de travail rémunéré (S21.G00.53 de type 01, hors rappel) ;
   l'import les garde dans la paie versée, au centième près (`PaieVersee::heures`, `cachets`, `jours`). Ce que la DSN
   déclare l'emporte ; la pièce du contrat (AEM, bulletin, certificat) et le bulletin du mois d'un intermittent n'ajoutent
-  que ce qu'elle tait (le bulletin du mois d'un permanent remplace ce qu'il imprime). Sans DSN, le contrat qu'une pièce atteste dit l'activité quand il tient dans le mois ; sinon, le bulletin du
+  que ce qu'elle tait (le bulletin du mois d'un permanent remplace ce qu'il imprime). Quand le bulletin compte autrement,
+  il est gardé à côté (`ActiviteDuBulletin`), la page dit lequel est retenu et la compagnie peut prendre l'autre
+  (`importation-activite`). Sans DSN, le contrat qu'une pièce atteste dit l'activité quand il tient dans le mois ; sinon, le bulletin du
   mois. Une seule règle (`ActiviteDuMois`), que lisent la carte du mois importé, le calendrier des mois passés, la
   comparaison, la CASC-SVP et la paie importée (`PaieImportee::activite`, que les états lisent par
   `PaieDuMois::activite`).

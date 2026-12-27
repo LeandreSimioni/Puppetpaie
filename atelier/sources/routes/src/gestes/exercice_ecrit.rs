@@ -221,7 +221,7 @@ pub(crate) fn export_compta(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
             true => Some(compagnie::pieces_ecrites::EmpreinteNotee::Annee(empreintes_des_saisies(&ctx.lu, Mois::du_jour(&ctx.aujourdhui), annee)?)),
             false => None,
         };
-        compagnie::pieces_ecrites::noter_piece_ecrite(&ctx.racine, &compagnie::pieces_ecrites::cle_de_piece(&f), lues, None, None, None)?;
+        compagnie::pieces_ecrites::noter_piece_ecrite(&ctx.racine, &compagnie::pieces_ecrites::cle_de_piece(&f), lues, None, None)?;
         fichier = Some(f);
     }
     Ok(ExportCompta { annee, mois, ecritures, total_debit, total_credit, fichier, avertissements: avert, a_completer })

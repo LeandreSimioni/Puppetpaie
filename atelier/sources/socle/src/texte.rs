@@ -639,11 +639,31 @@ const fn porte(phrase: &[u8], mot: &[u8]) -> bool {
     false
 }
 
-/// CE QUI SE DIT AUX GENS (`refus!`, `phrase!`), juge a la compilation : a ses accents, et ne nomme aucun texte a la main. Un
-/// texte se lie, avec ses mots et sa page (`Echec::selon`, un avis).
+/// CE QUI SE DIT AUX GENS (`refus!`, `phrase!`), juge a la compilation : a ses accents, ne nomme aucun texte a la main, et
+/// tout endroit qu'il nomme y mene. Un texte se lie, avec ses mots et sa page (`Echec::selon`, un avis).
 pub const fn exiger_une_phrase(dit: &str) {
     exiger_les_accents(dit);
     assert!(!nomme_un_texte(dit), "Une phrase ne nomme pas un texte, elle le lie : `Echec::selon`, ou un avis.");
+    exiger_un_lien(dit);
+}
+
+/// La fiche de l'employeur, dans une phrase : la page en fait un lien (`droit::page`).
+pub const FICHE_EMPLOYEUR: &str = "fiche Employeur";
+
+/// UN ENDROIT DU LOGICIEL QU'UNE PHRASE NOMME EST UN LIEN : elle l'ecrit par son nom (`droit::page!`), ou « la fiche
+/// Employeur », et rien d'autre ne s'ouvrirait d'un clic.
+pub const fn exiger_un_lien(dit: &str) {
+    let b = dit.as_bytes();
+    assert!(!porte(b, b"fiche de l'employeur"), "Cette fiche s'appelle « fiche Employeur » : c'est ce nom qui est un lien.");
+    assert!(!porte(b, b"Configuration >") && !porte(b, b"dans l'import,"), "Une page se nomme par `droit::page!` : c'est ce nom qui est un lien.");
+}
+
+/// CE QUE DIT UNE PHRASE SANS CASE A PART (un avis, un `refus!`) de la fiche d'un salarie : ou elle s'ouvre, entre
+/// parentheses (`droit::page!(Salaries)`). Un refus qui porte sa case (`CaseARemplir`) y mene deja.
+pub const fn exiger_ou_est_la_fiche(dit: &str) {
+    let b = dit.as_bytes();
+    assert!(!porte(b, b"sa fiche") || porte(b, b"sa fiche ({})"), "« sa fiche » dit où elle s'ouvre, entre parenthèses : `droit::page!(Salaries)`.");
+    assert!(!porte(b, "fiche du salarié".as_bytes()) || porte(b, "fiche du salarié ({})".as_bytes()), "« la fiche du salarié » dit où elle s'ouvre, entre parenthèses : `droit::page!(Salaries)`.");
 }
 
 /// UNE PHRASE QUI S'AFFICHE A SES ACCENTS. Ce qui est entre accolades ou entre accents graves est un nom du code, et ne se

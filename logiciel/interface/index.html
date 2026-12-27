@@ -29,11 +29,11 @@
   <nav class="onglets">
     <button data-vue="paie" data-place="Engagements" class="actif">Engagements</button>
     <button data-vue="configuration">Configuration</button>
-    <button data-vue="historique" data-place="Historique">Historique</button>
+    <button data-vue="historique" data-place="Historique" data-noms='["l\u0027Historique"]'>Historique</button>
     <!-- LES EXPORTS : un onglet à part, et
          non un bouton dans Historique : ce qu'on y fait ne regarde pas un
          mois mais une période, et rien n'y part nulle part — un export lit. -->
-    <button data-vue="exports" data-place="Exports">Exports</button>
+    <button data-vue="exports" data-place="Exports" data-noms='["les Exports"]'>Exports</button>
   </nav>
   <div class="etat" id="etat-global"></div>
   <!-- SIGNALER UN PROBLEME : sur tous les ecrans, discret. La boite est dans

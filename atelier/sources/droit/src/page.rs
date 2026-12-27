@@ -126,6 +126,15 @@ impl PageDeLaConfiguration {
         }
     }
 
+    /// Les noms qu'une phrase lui donne : chacun devient un lien vers elle (`enPhrase`, `js/montrer.js`). La fiche de
+    /// l'employeur est une page a elle seule : « la fiche Employeur » la nomme aussi.
+    pub fn noms(self) -> Vec<&'static str> {
+        match self {
+            PageDeLaConfiguration::Employeur => vec![self.nom(), socle::texte::FICHE_EMPLOYEUR],
+            _ => vec![self.nom()],
+        }
+    }
+
     /// Son titre, dans le menu et en tete de la page : son nom, sans l'onglet qui la porte.
     pub fn titre(self) -> &'static str {
         match self.nom().split_once(" › ") {

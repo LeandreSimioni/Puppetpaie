@@ -770,10 +770,14 @@ fn refaire<'a>(
     // Ce qui manque se nomme tel qu'il manque : l'option de l'entreprise d'abord, sans laquelle la profession ne s'ouvre
     // pas (`si_entreprise` de `champs-base.json`), puis la profession du salarie.
     if let Some(t) = p.abattement.filter(|t| *t > Taux::ZERO) {
-        let manque = if !ctx.entreprise.deduction_forfaitaire_option.est_dite() {
-            Some("la fiche de l'employeur ne dit pas si la compagnie l'applique : la paie se compare quand elle le dit")
+        let option = ctx.entreprise.deduction_forfaitaire_option.dite().copied();
+        let manque = if option.is_none() {
+            Some("la fiche Employeur ne dit pas si la compagnie l'applique : la paie se compare quand elle le dit")
+        } else if option == Some(droit::fiche::OptionDfs::NonAppliquee) {
+            // Refaite sans lui, elle differerait toujours : la compagnie dit d'aujourd'hui, le bulletin d'hier.
+            Some("la fiche Employeur dit que la compagnie ne l'applique pas : cette paie ne se compare pas")
         } else if !fiche.deduction_forfaitaire.est_dite() {
-            Some("la fiche du salarié ne dit pas sa profession : la paie se compare quand elle la dit")
+            Some(concat!("la fiche du salarié (", droit::page!(Salaries), ") ne dit pas sa profession : la paie se compare quand elle la dit"))
         } else {
             None
         };
@@ -908,6 +912,7 @@ fn refaire<'a>(
             TauxDeLigne::Majore(..) => Err(socle::refus!(socle::du_logiciel!("La ligne « {} » paie des heures majorées, que l'import ne lit pas."), libelle)),
         };
         let (base, part) = match (voulue(Cle::Base), paiement) {
+            (false, PaiementDeLigne::HeuresMajorees(_, _, part)) if voulue(Cle::TauxMajoration) => (None, Some(Some(part.en_taux()))),
             (false, _) => (None, None),
             (true, PaiementDeLigne::Base(base, part)) => (Some(Some(base)), Some(Some(part.en_taux()))),
             (true, _) => return Err(socle::refus!(socle::du_logiciel!("La ligne « {} » est d'une rubrique en pourcentage, et l'import ne lui a pas donné de base."), libelle)),

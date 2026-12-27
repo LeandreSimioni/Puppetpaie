@@ -25,7 +25,7 @@ function netPaye(v) {
 function vueApercu(a) {
   const groupes = a.par_salarie;
   // Ce que les chiffres ne comptent pas (un engagement à compléter, ou aucun), le moteur le dit (`phrase_du_mois`).
-  const phrase = a.phrase_du_mois ? `<p class="discret">${echapper(a.phrase_du_mois)}</p>` : "";
+  const phrase = a.phrase_du_mois ? `<p class="discret">${enPhrase(a.phrase_du_mois)}</p>` : "";
   const gestes = `<div class="mois-gestes">${boutonsDesGestes(a.gestes)}</div>`;
   if (!groupes.length) return phrase + gestes;
   return `
@@ -227,7 +227,7 @@ function dessinerMoisImporte(r) {
   const cible = document.getElementById("mois-importe");
   if (!IMPORTES.length) { cible.hidden = true; cible.innerHTML = ""; return; }
   cible.innerHTML = `
-    <p class="mi-tete"><b>${echapper(r.importes_titre)}</b> <span class="discret">— ${echapper(r.importes_dit)}</span></p>
+    <p class="mi-tete"><b>${echapper(r.importes_titre)}</b> <span class="discret">— ${enPhrase(r.importes_dit)}</span></p>
     ${IMPORTES.map(carteImportee).join("")}
     <p class="discret mi-ferme">${r.importes_avis ? avisAvecLien(r.importes_avis) : ""}</p>`;
   ouvrirLesCartesImportees(cible);
@@ -254,12 +254,12 @@ function carteImportee(p, i) {
   const montant = r.montant == null ? "" : r.montant_mot
     ? `<span class="discret">${echapper(r.montant_mot)}</span> ${echapper(r.montant)}` : echapper(r.montant);
   const nonLu = p.non_lu ? `
-    <div class="ci-manque"><b>${echapper(p.non_lu.titre)}</b> ${echapper(p.non_lu.quoi)}
-      <span class="discret">— ${echapper(p.non_lu.dit)}</span></div>` : "";
+    <div class="ci-manque"><b>${echapper(p.non_lu.titre)}</b> ${enPhrase(p.non_lu.quoi)}
+      <span class="discret">— ${enPhrase(p.non_lu.dit)}</span></div>` : "";
   const caseLue = (c) => `<div class="ci-case${c.valeur == null ? " vide" : ""}${c.non_lu ? " non-lu" : ""}"><span class="champ">${echapper(c.libelle)}</span>
       <span class="ci-valeur">${c.valeur != null ? echapper(c.valeur) : `<i>${echapper(c.vide_dit)}</i>`}</span>${
       c.source != null ? `<span class="ci-source">${echapper(c.source)}</span>` : ""}${
-      c.pourquoi != null ? `<span class="ci-pourquoi">${echapper(c.pourquoi)}</span>` : ""}</div>`;
+      c.pourquoi != null ? `<span class="ci-pourquoi">${enPhrase(c.pourquoi)}</span>` : ""}</div>`;
   const lignes = p.lignes ? dessinerUnTableau(p.lignes) : "";
   return `
     <div class="carte-importee${p.non_lu ? " incomplete" : ""}" data-rang="${i}">

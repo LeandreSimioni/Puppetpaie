@@ -2102,6 +2102,13 @@
         "bulletins": [
           "1/2026"
         ],
+        "versions": [
+          {
+            "salarie": "FULLER",
+            "numero": "FU1.26.01",
+            "version": 2
+          }
+        ],
         "versions_portees": [],
         "dsn": {
           "nature": "01",

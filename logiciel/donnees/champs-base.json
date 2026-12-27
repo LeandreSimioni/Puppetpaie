@@ -711,15 +711,16 @@
    "ecran": true
   },
   {
-   "note": "LA DEDUCTION FORFAITAIRE SPECIFIQUE, OPTION DE L'EMPLOYEUR. Arrete du 4 septembre 2025 relatif aux frais\nprofessionnels, art. 9, I, al. 2 et 3 : << L'employeur peut opter pour la\ndeduction forfaitaire specifique lorsqu'une convention ou un accord\ncollectif l'a explicitement prevu ou lorsque le comite d'entreprise, le\ncomite social et economique ou les delegues du personnel ont donne leur\naccord. A defaut, il appartient a chaque salarie d'accepter ou non cette\noption. >> Vide : la compagnie ne l'exerce pas (le cas ordinaire), et une\nfiche salarie qui dirait une profession refuse. La decision :\n`calcul::deduction_forfaitaire`. Textes : atelier/reference/sources/dfs/LISEZ-MOI.md.",
+   "note": "LA DEDUCTION FORFAITAIRE SPECIFIQUE, OPTION DE L'EMPLOYEUR. Arrete du 4 septembre 2025 relatif aux frais\nprofessionnels, art. 9, I, al. 2 et 3 : << L'employeur peut opter pour la\ndeduction forfaitaire specifique lorsqu'une convention ou un accord\ncollectif l'a explicitement prevu ou lorsque le comite d'entreprise, le\ncomite social et economique ou les delegues du personnel ont donne leur\naccord. A defaut, il appartient a chaque salarie d'accepter ou non cette\noption. >> `non` : la compagnie ne l'exerce pas (le cas ordinaire), aucune paie n'est abattue. Vide : elle ne l'a\npas dit, et une fiche salarie qui dirait une profession refuse. La decision :\n`calcul::deduction_forfaitaire`. Textes : atelier/reference/sources/dfs/LISEZ-MOI.md.",
    "cle": "deduction_forfaitaire_option", "bloc": "Vos salariés", "largeur": "pleine",
-   "avance": "cas_particulier",
-   "libelles": {"": "Non appliquée — le cas ordinaire", "accord_collectif": "Oui : un accord collectif l'a explicitement prévue", "accord_cse": "Oui : le CSE a donné son accord", "accord_individuel": "Oui : chaque salarié l'accepte (contrat ou lettre)"},
-   "libelle": "Déduction forfaitaire spécifique",   "aide": "Rarement appliquée : laisser vide. Elle baisse les cotisations, et les droits des salariés avec elles.", "i": {"comment": "Rarement appliquée : laisser vide. Elle vise les artistes musiciens, choristes, chefs d'orchestre, régisseurs de théâtre, artistes dramatiques, lyriques, chorégraphiques ou de cinéma.", "regle": "Une option de l'employeur, prévue par un accord collectif, acceptée par le CSE ou, sinon, par chaque salarié. La Sécurité sociale et la retraite complémentaire cotisent alors sur le salaire abattu, de 7 600 € par an au plus ; le chômage, la CSG et les Congés Spectacles, sur le brut.", "source": {"sources": [{"fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md", "emetteur": "loi", "article": "arrêté du 4 septembre 2025, art. 9, I", "citation": "L'employeur peut opter pour la déduction forfaitaire spécifique lorsqu'une convention ou un accord collectif l'a explicitement prévu ou lorsque le comité d'entreprise, le comité social et économique ou les délégués du personnel ont donné leur accord."},{"fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md", "emetteur": "loi", "article": "arrêté du 4 septembre 2025, art. 9, I", "citation": "Cette déduction est, dans la limite de 7 600 euros par année civile"}]}},
+   "avance": {"ordinaire": ["non"]},
+   "libelles": {"": "Pas encore dit", "non": "Non : la compagnie ne l'applique pas", "accord_collectif": "Oui : un accord collectif l'a explicitement prévue", "accord_cse": "Oui : le CSE a donné son accord", "accord_individuel": "Oui : chaque salarié l'accepte (contrat ou lettre)"},
+   "libelle": "Déduction forfaitaire spécifique",   "aide": "Rarement appliquée. Elle baisse les cotisations, et les droits des salariés avec elles.", "i": {"comment": "Rarement appliquée. Elle vise les artistes musiciens, choristes, chefs d'orchestre, régisseurs de théâtre, artistes dramatiques, lyriques, chorégraphiques ou de cinéma.", "regle": "Une option de l'employeur, prévue par un accord collectif, acceptée par le CSE ou, sinon, par chaque salarié. La Sécurité sociale et la retraite complémentaire cotisent alors sur le salaire abattu, de 7 600 € par an au plus ; le chômage, la CSG et les Congés Spectacles, sur le brut.", "source": {"sources": [{"fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md", "emetteur": "loi", "article": "arrêté du 4 septembre 2025, art. 9, I", "citation": "L'employeur peut opter pour la déduction forfaitaire spécifique lorsqu'une convention ou un accord collectif l'a explicitement prévu ou lorsque le comité d'entreprise, le comité social et économique ou les délégués du personnel ont donné leur accord."},{"fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md", "emetteur": "loi", "article": "arrêté du 4 septembre 2025, art. 9, I", "citation": "Cette déduction est, dans la limite de 7 600 euros par année civile"}]}},
    "longueur": null,
    "exemple": "",
    "choix": [
     "",
+    "non",
     "accord_collectif",
     "accord_cse",
     "accord_individuel"
@@ -1775,7 +1776,9 @@
    "si_etablissements": false,
    "si_entreprise": {
     "deduction_forfaitaire_option": [
-     "*"
+     "accord_collectif",
+     "accord_cse",
+     "accord_individuel"
     ]
    },
    "ecran": true

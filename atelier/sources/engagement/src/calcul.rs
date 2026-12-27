@@ -138,8 +138,7 @@ fn en_heures(libelle: &str) -> String {
 /// qui suit le libelle (« (8 h) », « (4,92 jours) », « à <taux> ») : ce que `LigneBrut::designation` ecrit, et que le
 /// lecteur des bulletins relit sur un bulletin de PuppetPaie (`import::bulletin_lu`). Son libelle ; accorde au
 /// singulier et au pluriel quand son premier mot nomme l'unite (`libelle_accorde`) ; « h de <libelle> » pour une autre
-/// rubrique a l'heure (`en_heures`). Une ligne d'heures majorees (« <libelle>, <n> h ») n'y est pas : son nombre suit
-/// le libelle sans parentheses.
+/// rubrique a l'heure (`en_heures`). Une ligne d'heures majorees suit son libelle de leur nombre (« <libelle>, <n> h »).
 pub fn libelles_au_bulletin(libelle: &str, unite: Unite) -> Vec<String> {
     let mut l = vec![libelle.to_string()];
     match (accorde(libelle, unite, false), accorde(libelle, unite, true)) {
@@ -655,15 +654,16 @@ comment elle l'a choisie : par un accord collectif, avec l'accord du comité soc
             )
             .selon(&droit::avis::textes()?.deduction_choisie))
         }
+        Some(OptionDfs::NonAppliquee) => return Ok(None),
         Some(OptionDfs::AccordCollectif | OptionDfs::AccordCse) => {}
         Some(OptionDfs::AccordIndividuel) => match cases.accord {
             Some(AccordDfs::Contrat | AccordDfs::ConsentementAnnuel) => {}
             Some(AccordDfs::Refus) => return Ok(None),
             None => {
                 return Err(socle::refus!(
-                    "Déduction forfaitaire spécifique de {} : la compagnie la choisit salarié par salarié, et sa fiche ne dit pas \
-s'il l'accepte. Dites comment ({}, {}), ou son refus ({}).",
-                    qui, AccordDfs::Contrat, AccordDfs::ConsentementAnnuel, AccordDfs::Refus
+                    "Déduction forfaitaire spécifique de {} : la compagnie la choisit salarié par salarié. Dites sur sa fiche ({}) \
+comment il l'accepte ({}, {}), ou son refus ({}).",
+                    qui, droit::page!(Salaries), AccordDfs::Contrat, AccordDfs::ConsentementAnnuel, AccordDfs::Refus
                 )
                 .selon(&droit::avis::textes()?.deduction_choisie))
             }

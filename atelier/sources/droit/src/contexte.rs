@@ -936,7 +936,7 @@ fn controler_effectif(pile: &Pile, eff: &EffectifsParAnnee, ou: &str) -> R<()> {
             .to_string(),
         Some(x) if x >= n && n >= GRAND_SEUIL => format!(
             "la compagnie compte {} salariés, mais ce seuil ne compte qu'après cinq années de suite à ce niveau, et \
-             quand la fiche de la compagnie dit qu'elle a au moins 50 salariés",
+             quand la fiche Employeur dit qu'elle a au moins 50 salariés",
             socle::texte::virgule(x.a_deux_decimales())
         ),
         Some(x) if x >= n => format!(
@@ -2202,12 +2202,12 @@ PSS_H_METROP).",
         }
     }
 
-    /// « la fiche de l'employeur », « la fiche de Solène Marchetot » (sa cle, si elle ne le nomme pas), « la fiche du
+    /// « la fiche Employeur », « la fiche de Solène Marchetot » (sa cle, si elle ne le nomme pas), « la fiche du
     /// spectacle « Titre » ».
     pub fn fiche_dite(&self, f: &crate::fiche::FicheNommee) -> String {
         use crate::fiche::FicheNommee;
         match f {
-            FicheNommee::Entreprise => "la fiche de l'employeur".to_string(),
+            FicheNommee::Entreprise => "la fiche Employeur".to_string(),
             FicheNommee::Salarie(k) => format!("la fiche de {}", self.nomme(k)),
             FicheNommee::Spectacle(k) => match self.spectacles.get(k).and_then(|s| s.titre.clone()) {
                 Some(t) => format!("la fiche du spectacle « {} »", t),

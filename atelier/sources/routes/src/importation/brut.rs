@@ -43,9 +43,9 @@ charge! {
 /// Ce qui designe la paie dont la ligne demande le brut, a la charge du geste qui l'enregistre.
 #[derive(Debug, Clone, serde::Serialize)]
 pub(crate) struct PaieDesignee {
-    salarie: IdSalarie,
-    mois: Mois,
-    paie: CleDePaieVersee,
+    pub(crate) salarie: IdSalarie,
+    pub(crate) mois: Mois,
+    pub(crate) paie: CleDePaieVersee,
 }
 
 /// LE GESTE QUI DONNE OU CHANGE LE BRUT D'UNE PAIE REPRISE (`importation-brut`) : sa charge designe la paie ; sa boite,

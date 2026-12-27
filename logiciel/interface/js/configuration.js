@@ -16,7 +16,7 @@ let CATEGORIE = null;
  * de ses catégories (`poserLesCategories`). */
 function poserLeMenuDeLaConfiguration(groupes) {
   replierLeMenu(menuReplie());
-  const porte = (p) => `<button data-fiche="${echapper(p.cle)}" data-place="${echapper(p.place)}">${echapper(p.titre)}</button>${
+  const porte = (p) => `<button data-fiche="${echapper(p.cle)}" data-place="${echapper(p.place)}" data-noms="${echapper(JSON.stringify(p.noms))}">${echapper(p.titre)}</button>${
     p.cle === "entreprise" ? `<span id="menu-categories"></span>` : ""}`;
   document.querySelector(".menu-configuration").innerHTML = groupes
     .map((g) => `<h3>${echapper(g.titre)}</h3>${g.pages.map(porte).join("")}`).join("");

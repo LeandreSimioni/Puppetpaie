@@ -755,7 +755,7 @@ pub fn anciennete_depuis(compagnie: &VariablesDeLaCompagnie, cle: &IdSalarie, de
             retranches = retranches.plus(jours);
             dit.push(
                 Avis::avertir(dit!("{} du {} au {} : {} non comptés dans l'ancienneté.", libelle, d.jj_mm_aaaa(), f.jj_mm_aaaa(), jours), &textes()?.suspension_et_anciennete)
-                    .en_detail(detail!("Si votre convention ou un accord les compte, corrigez la date d'ancienneté sur sa fiche.")),
+                    .en_detail(detail!("Si votre convention ou un accord les compte, corrigez la date d'ancienneté sur sa fiche ({}).", droit::page!(Salaries))),
             );
         }
     }

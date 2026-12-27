@@ -28,7 +28,7 @@ use std::path::{Path, PathBuf};
 use droit::contexte::{Contexte, IdSalarie};
 use droit::fiche::NomDeFiche;
 use droit::fiche::{FicheNommee, NumeroObjetSpectacle};
-use engagement::importe::{CleDePaieVersee, ContratLu, ContratRelu, PaieLue, PaieVersee};
+use engagement::importe::{ActiviteDuBulletin, CleDePaieVersee, ContratLu, ContratRelu, PaieLue, PaieVersee};
 use engagement::numeros::NumeroContrat;
 use socle::date::PeriodeOuverte;
 use socle::fichiers::NomDeFichier;
@@ -111,7 +111,7 @@ fn alerte_apres_import(ctx: &Contexte) -> R<Option<String>> {
         Err(e) => return Err(e),
     };
     Ok(Some(format!(
-        "CASC-SVP : {} DSN déposée(s) depuis janvier 2025 ({}) ne portent peut-être pas la cotisation CASC-SVP : un logiciel qui n'était pas paramétré l'a omise. Si Audiens ne l'a pas encaissée, {} sont à régulariser : Exports > « regularisation-casc-svp » fait le dossier (virements, courriels, liste nominative).",
+        "CASC-SVP : {} DSN déposée(s) depuis janvier 2025 ({}) ne portent peut-être pas la cotisation CASC-SVP : un logiciel qui n'était pas paramétré l'a omise. Si Audiens ne l'a pas encaissée, {} sont à régulariser : « regularisation-casc-svp », dans les Exports, fait le dossier (virements, courriels, liste nominative).",
         r.mois.len(),
         r.periode,
         socle::texte::euros(r.total)
@@ -150,6 +150,10 @@ fn completer_par(ligne: &mut PaieVersee, b: &PaieVersee) {
     // Le brut que la compagnie a dit d'une paie que ses pieces taisaient reste a cote d'elle (`PaieVersee::brut_lu` : une
     // piece qui le dit fait foi).
     remplit(&mut ligne.brut_dit, &b.brut_dit);
+    // Ce que le bulletin compte autrement que la DSN qui declare la paie, compare a ce qu'elle declare maintenant.
+    if let Some(x) = b.activite_du_bulletin {
+        ligne.activite_du_bulletin = ActiviteDuBulletin::qui_differe(ligne, x.mesures(), x.retenue);
+    }
     remplit(&mut ligne.numero_objet, &b.numero_objet);
     remplit(&mut ligne.verse_le, &b.verse_le);
     remplit(&mut ligne.heures, &b.heures);

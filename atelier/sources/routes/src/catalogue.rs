@@ -154,6 +154,7 @@ routes! {
         ImportationNature = "importation-nature",
         ImportationIdentite = "importation-identite",
         ImportationBrut = "importation-brut",
+        ImportationActivite = "importation-activite",
         DossierFormes = "dossier-formes",
         ExportsPeriodes = "exports-periodes",
         ExportsEcran = "exports-ecran",
@@ -1034,16 +1035,18 @@ struct GroupeAuMenu {
     pages: Vec<PageAuMenu>,
 }
 
-/// Une page du menu : la cle de son onglet, son titre, et sa place, celle (`ecran`) des routes qui s'y voient.
+/// Une page du menu : la cle de son onglet, son titre, sa place, celle (`ecran`) des routes qui s'y voient, et les noms
+/// qu'une phrase lui donne, chacun un lien.
 #[derive(serde::Serialize)]
 struct PageAuMenu {
     cle: &'static str,
     titre: &'static str,
     place: &'static str,
+    noms: Vec<&'static str>,
 }
 
 fn menu_de_la_configuration() -> Vec<GroupeAuMenu> {
-    let page = |p: PageDeLaConfiguration| PageAuMenu { cle: p.onglet(), titre: p.titre(), place: p.nom() };
+    let page = |p: PageDeLaConfiguration| PageAuMenu { cle: p.onglet(), titre: p.titre(), place: p.nom(), noms: p.noms() };
     droit::page::GroupeDuMenu::TOUS.iter().map(|g| GroupeAuMenu { titre: g.titre(), pages: g.pages().map(page).collect() }).collect()
 }
 

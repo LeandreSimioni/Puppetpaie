@@ -115,32 +115,101 @@ impl PaieEcrite {
         self.conges.clone().map(|c| crate::conges::CompteurConges { avertissements: Vec::new(), ..c })
     }
 
-    /// CE QUE LA DSN LIT DE CETTE PAIE : tout, hors des mentions de son engagement et de ses periodes, et du compteur de
-    /// conges. Une mention ne paie rien et rien de la DSN ne la porte (`Engagement::mentions`, hors des lignes payees) :
-    /// qu'elle change refait le bulletin qui la dit, jamais la DSN. L'indemnite d'un conge pris est une ligne payee, qui se
-    /// compare ; le compteur, lui, ne se declare pas.
+    /// CE QUE LA DSN LIT DE CETTE PAIE : ses chiffres, et de son engagement ce que la DSN declare
+    /// (`FormeDEngagement::ce_que_la_dsn_declare`). L'indemnite d'un conge pris est une ligne payee, qui se compare ; le
+    /// compteur, lui, ne se declare pas.
     pub fn ce_que_la_dsn_lit(&self) -> PaieEcrite {
-        PaieEcrite { paie: self.paie.sans_les_mentions(), conges: None, ..self.clone() }
+        PaieEcrite { paie: self.paie.ou_l_engagement_est(FormeDEngagement::ce_que_la_dsn_declare), conges: None, ..self.clone() }
     }
 
-    /// CE QUE LE BULLETIN DIT DE CETTE PAIE : tout, hors des remunerations de reference de son compteur de conges, que le
+    /// CE QUE LE BULLETIN DIT DE CETTE PAIE : ses chiffres, et de son engagement ce que le bulletin imprime
+    /// (`FormeDEngagement::ce_que_le_bulletin_imprime`), hors des remunerations de reference de son compteur de conges, que le
     /// bulletin n'imprime pas (`documents::bulletin` : la periode, les jours acquis, pris, reportes et le solde). Un mois
     /// corrige peut ne changer qu'elles dans un mois qui le suit : son bulletin reste juste.
     /// Ni du numero sous lequel la DGFiP a transmis le taux du prelevement (S21.G00.50.008), que seule la DSN porte.
     pub fn ce_que_le_bulletin_dit(&self) -> PaieEcrite {
         let conges = self.conges.clone().map(|c| crate::conges::CompteurConges { remuneration_periode: Montant::ZERO, remuneration_report: Montant::ZERO, ..c });
         let pas = self.pas.clone().map(|v| droit::pas::Versement { identifiant: None, ..v });
-        PaieEcrite { conges, pas, ..self.clone() }
+        PaieEcrite { paie: self.paie.ou_l_engagement_est(FormeDEngagement::ce_que_le_bulletin_imprime), conges, pas, ..self.clone() }
     }
 }
 
 impl<A: Clone> FormeDePaie<A> {
-    /// Cette paie sans les mentions de son engagement, ni celles de ses periodes (`PaieEcrite::ce_que_la_dsn_lit`).
-    pub(crate) fn sans_les_mentions(&self) -> FormeDePaie<A> {
-        FormeDePaie {
-            engagement: FormeDEngagement { mentions: Vec::new(), ..self.engagement.clone() },
-            periodes: self.periodes.iter().map(FormeDePaie::sans_les_mentions).collect(),
-            ..self.clone()
+    /// Cette paie, son engagement et celui de chacune de ses periodes reduits a ce que `lu` en garde.
+    pub(crate) fn ou_l_engagement_est(&self, lu: fn(&FormeDEngagement) -> FormeDEngagement) -> FormeDePaie<A> {
+        FormeDePaie { engagement: lu(&self.engagement), periodes: self.periodes.iter().map(|p| p.ou_l_engagement_est(lu)).collect(), ..self.clone() }
+    }
+}
+
+/// CE QUE CHAQUE ENVOI LIT D'UN ENGAGEMENT, case par case : ce qui est parti n'est a refaire que si ce qu'il porte change.
+/// Chaque case est nommee, sans `..` : une case neuve ne compile pas tant qu'on n'a pas dit qui la lit.
+///
+/// Des lignes de la carte, la DSN et le bulletin ne lisent que ce que le calcul en a tire, les montants
+/// (`FormeDePaie::remuneration`), les heures, les cachets, les jours, qui se comparent ; le bulletin imprime en plus le
+/// libelle que la compagnie a saisi (`LignePaie::libelle_saisi`). Une facture que la compagnie garde, une case cochee, le
+/// detail d'un jour ne refont rien tant qu'aucun de ces chiffres ne change.
+impl FormeDEngagement {
+    /// CE QUE LA DSN DECLARE DE CET ENGAGEMENT (`declarations::dsn`) : le nombre de ses jours, pas ses dates.
+    pub(crate) fn ce_que_la_dsn_declare(&self) -> FormeDEngagement {
+        self.lu_par(true)
+    }
+
+    /// CE QUE LE BULLETIN IMPRIME DE CET ENGAGEMENT (`documents::bulletin`), et le certificat d'emploi qui part avec lui
+    /// (`documents::conges_spectacles`).
+    pub(crate) fn ce_que_le_bulletin_imprime(&self) -> FormeDEngagement {
+        self.lu_par(false)
+    }
+
+    /// `dsn` : la DSN ; sinon le bulletin et son certificat. Une case que l'envoi ne lit pas y est vide.
+    fn lu_par(&self, dsn: bool) -> FormeDEngagement {
+        let e = self.clone();
+        let bulletin = !dsn;
+        FormeDEngagement {
+            // Ni l'un ni l'autre : le contrat ecrit les lit, ou le calcul.
+            planning: Vec::new(),
+            planning_lieux: BTreeMap::new(),
+            lieu: String::new(),
+            lieux: BTreeMap::new(),
+            contrat_ecrit: None,
+            // Le bulletin et son certificat seuls.
+            lignes: if bulletin { e.lignes.into_iter().filter(|l| l.libelle_saisi().is_some()).collect() } else { Vec::new() },
+            dates_travail: if bulletin { e.dates_travail } else { Vec::new() },
+            mentions: if bulletin { e.mentions } else { Vec::new() },
+            taux_cachet: e.taux_cachet.filter(|_| bulletin),
+            // La DSN seule.
+            jours_contrat: if dsn { e.jours_contrat } else { socle::grandeurs::Jours::ZERO },
+            modalite_temps_travail_saisie: e.modalite_temps_travail_saisie.filter(|_| dsn),
+            motif_recours: e.motif_recours.filter(|_| dsn),
+            alternance: e.alternance.filter(|_| dsn),
+            motif_rupture: e.motif_rupture.filter(|_| dsn),
+            notification_rupture: e.notification_rupture.filter(|_| dsn),
+            preavis: e.preavis.filter(|_| dsn),
+            transaction: e.transaction.filter(|_| dsn),
+            suspensions: if dsn { e.suspensions } else { Vec::new() },
+            mois_du_contrat: if dsn { e.mois_du_contrat } else { Vec::new() },
+            // Une quotite en jours est celle du contrat, que la DSN declare ; le bulletin d'un permanent imprime la sienne, en heures.
+            quotite: match e.quotite {
+                droit::natures::QuotiteDuContrat::Jours(_) if bulletin => droit::natures::QuotiteDuContrat::Jours(socle::grandeurs::Jours::ZERO),
+                q => q,
+            },
+            // Les deux.
+            salarie: e.salarie,
+            spectacle: e.spectacle,
+            contrat: e.contrat,
+            numero: e.numero,
+            mois: e.mois,
+            jours: e.jours,
+            date_paiement: e.date_paiement,
+            cachets: e.cachets,
+            heures: e.heures,
+            emploi: e.emploi,
+            etablissement: e.etablissement,
+            nature: e.nature,
+            quotite_contrat: e.quotite_contrat,
+            quotite_reference_saisie: e.quotite_reference_saisie,
+            periode: e.periode,
+            sans_paie: e.sans_paie,
+            place: e.place,
         }
     }
 }

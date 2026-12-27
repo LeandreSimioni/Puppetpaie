@@ -803,7 +803,8 @@ fn relire(
     // representations du mois.
     let jour = periode.fin();
     let lues: Vec<LigneImprimee> = travail.iter().filter(|t| t.quantite.is_ok()).filter_map(|t| prix_de(t).map(|paye| LigneImprimee { regle: t.regle.clone(), paye, unite: t.unite })).collect();
-    let compare = engagement::minima::minimum_d_une_piece(&*catalogues.clone()?, &idcc, &metier, jour, representations.ok(), &lues)?;
+    let compte = representations.ok().map(|representations| droit::minima::CompteDuMois { representations, heures_du_contrat: droit::minima::HeuresDuContrat::NonDites, population: droit::natures::Paie::Activite });
+    let compare = engagement::minima::minimum_d_une_piece(&*catalogues.clone()?, &idcc, &metier, jour, compte, &lues)?;
     for (regle, manque) in compare.manques.iter().filter(|(_, m)| m.va_a_l_editeur(jour)) {
         non_comparees.push(MinimumNonCompare { idcc: Some(idcc.clone()), emploi: c.lu.emploi.clone(), rubrique: regle.clone(), manque: *manque });
     }
@@ -921,6 +922,7 @@ fn pourquoi_sans_minimum(m: ManqueAuMinimum, non_comptees: Option<Representation
         },
         ManqueAuMinimum::MontantNonLu => "le texte de la convention ne donne pas le montant de ce minimum",
         ManqueAuMinimum::TauxNonImprime => "le prix ne se lit pas",
+        ManqueAuMinimum::HeuresNonImprimees => "les heures du mois ne se lisent pas",
         ManqueAuMinimum::CachetsAVirgule => "le nombre de cachets n'est pas entier",
     }
 }

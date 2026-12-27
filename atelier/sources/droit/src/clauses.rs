@@ -1528,7 +1528,7 @@ pub fn prime_anciennete<'g>(
     // quand ce contrat l'est (`engagement::calcul::DebutDeLAnciennete`) ; sans elle, la prime ne se calcule pas.
     let debut = *fiche.date_anciennete.dite().ok_or_else(|| {
         socle::echec::cle(
-            "La prime d'ancienneté compte les années de présence : la fiche du salarié ne dit pas depuis quand il est dans la compagnie (« Dans la compagnie depuis »).",
+            concat!("La prime d'ancienneté compte les années de présence : la fiche du salarié (", crate::page!(Salaries), ") ne dit pas depuis quand il est dans la compagnie (« Dans la compagnie depuis »)."),
             "date_anciennete",
         )
     })?;
@@ -1586,8 +1586,8 @@ pub fn prime_anciennete<'g>(
         let Some((_, salaires)) = jauge.and_then(|j| g.technique.iter().find(|(k, _)| *k == j)) else {
             let cles: Vec<String> = g.technique.iter().map(|(k, _)| format!("\"{}\"", k)).collect();
             return Ok(Some(prime(None, Some(detail!(
-                "le salaire conventionnel d'un technicien de l'annexe I dépend de la JAUGE de la \
-                 salle, et la fiche de la compagnie ne la dit pas (`jauge_annexe_1` : {})",
+                "le salaire conventionnel d'un technicien de l'annexe I dépend de la jauge de la \
+                 salle : dites-la dans la fiche Employeur ({})",
                 cles.join(", ")
             )))));
         };

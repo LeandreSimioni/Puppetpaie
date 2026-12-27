@@ -36,7 +36,7 @@ fn la_fiche_salarie_dit_une_profession_et_son_accord_la_fiche_entreprise_l_optio
         assert!(!erreur(droit::fiche::NomDeFiche::Salarie, "deduction_forfaitaire_accord", accord), "{}", accord);
     }
     assert!(erreur(droit::fiche::NomDeFiche::Salarie, "deduction_forfaitaire_accord", "oui"));
-    for option in ["accord_collectif", "accord_cse", "accord_individuel", ""] {
+    for option in ["non", "accord_collectif", "accord_cse", "accord_individuel", ""] {
         assert!(!erreur(droit::fiche::NomDeFiche::Entreprise, "deduction_forfaitaire_option", option), "{}", option);
     }
     assert!(erreur(droit::fiche::NomDeFiche::Entreprise, "deduction_forfaitaire_option", "oui"));

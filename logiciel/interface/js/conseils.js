@@ -24,7 +24,7 @@ function conseilHtml(c, replie) {
   const source = c.reference ? `<span class="conseil-source">(${echapper(c.reference)}) ${textesALire(c.lire)}</span>` : "";
   const suite = replie && (c.detail || source)
     ? `<details class="conseil-pourquoi"><summary>${echapper(c.pourquoi)}</summary>${
-        c.detail ? echapper(c.detail) + " " : ""}${source}</details>`
+        c.detail ? enPhrase(c.detail) + " " : ""}${source}</details>`
     : (source ? " " + source : "");
   return `<div class="encart conseil"><span class="conseil-titre">${echapper(c.titre)}</span> ${enPhrase(c.texte)}${suite}</div>`;
 }

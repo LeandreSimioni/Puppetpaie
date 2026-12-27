@@ -402,15 +402,27 @@ fn en_rangs<'a>(mut mots: Vec<&'a Mot>) -> Vec<Vec<&'a Mot>> {
     rangs
 }
 
-/// Une ligne de paie qui ecrit son taux dans son libelle (« Cachets à 150,00 ») : le libelle sans lui, et le taux.
+/// LE PRIX QU'UNE LIGNE DE PAIE ECRIT DANS SON LIBELLE : son taux (« à 150,00 »), et, pour des heures majorees, la part de
+/// ce taux qu'elles paient, en pourcent (« à 15,00 × 25 % »).
+struct PrixDuLibelle {
+    taux: Imprime,
+    majoration: Option<Imprime>,
+}
+
+/// Une ligne de paie qui ecrit son prix dans son libelle (« Cachets à 150,00 ») : le libelle sans lui, et le prix.
 /// Sans « à <nombre> » en fin de libelle, le libelle tel quel.
-fn taux_du_libelle(libelle: &str) -> (String, Option<Imprime>) {
+fn prix_du_libelle(libelle: &str) -> (String, Option<PrixDuLibelle>) {
     let mots: Vec<&str> = libelle.split_whitespace().collect();
     // Le dernier « à » suivi d'un nombre seul, milliers compris (« à 2 950,00 »).
     for k in (1..mots.len().saturating_sub(1)).rev() {
         if canon(mots[k]) == "a" {
-            if let Some(t) = lire_nombre(&mots[k + 1..].join(" ")) {
-                return (mots[..k].join(" "), Some(t));
+            let ecrit = mots[k + 1..].join(" ");
+            let prix = match ecrit.strip_suffix(" %").and_then(|e| e.split_once(" × ")) {
+                Some((taux, part)) => lire_nombre(taux).zip(lire_nombre(part)).map(|(taux, part)| PrixDuLibelle { taux, majoration: Some(part) }),
+                None => lire_nombre(&ecrit).map(|taux| PrixDuLibelle { taux, majoration: None }),
+            };
+            if prix.is_some() {
+                return (mots[..k].join(" "), prix);
             }
             break;
         }
@@ -418,31 +430,62 @@ fn taux_du_libelle(libelle: &str) -> (String, Option<Imprime>) {
     (libelle.to_string(), None)
 }
 
-/// LES HEURES QU'UNE LIGNE DIT APRES SON LIBELLE (« 2 services de répétition (8 h) » : les heures de
-/// travail auxquelles le salaire se rapporte, C. trav. R. 3243-1, 5°, `code-du-travail/articles-20261028.md`, l. 442),
-/// toutes ensemble, telles qu'il les imprime : le libelle sans elles, et elles. Sans « (<nombre> h) » en fin de libelle,
-/// le libelle tel quel.
-fn heures_du_libelle(libelle: &str) -> (String, Option<Heures>) {
-    let lu = libelle.trim_end().strip_suffix(" h)").and_then(|t| t.rsplit_once(" (")).and_then(|(tete, n)| Some((tete.to_string(), lire_nombre(n)?.grandeur())));
+/// CE QU'UNE LIGNE DE PAIE DIT APRES SON LIBELLE (`engagement::calcul::LigneBrut::designation` pour un
+/// bulletin de PuppetPaie), et que son libelle ne garde pas.
+#[derive(Default)]
+struct ApresLeLibelle {
+    /// LES HEURES DE TRAVAIL auxquelles le salaire se rapporte (C. trav. R. 3243-1, 5°,
+    /// `code-du-travail/articles-20261028.md`, l. 442), toutes ensemble : « 2 services de répétition (8 h) », « Heures
+    /// supplémentaires (8 h, majorées de 25 %) ».
+    heures: Option<Heures>,
+    /// LA QUANTITE, dans l'unite de la ligne : « (4,92 jours) » ; la part du mois payee, « (11,2 h sur les 128,8 h du
+    /// mois) », « (5 jour(s) ouvré(s) à 1/21 du mois) », « (40 % du mois) » ; les heures d'une majoration, « …, 1 h ».
+    quantite: Option<Imprime>,
+}
+
+/// Le libelle `libelle` sans ce qu'il dit a sa fin, et ce que cela compte (`ApresLeLibelle`) : entre parentheses, ou, pour
+/// des heures majorees (`majorees`), apres une virgule ; des parentheses qui ne comptent rien de connu restent dans le
+/// libelle, tel quel.
+fn apres_le_libelle(libelle: &str, majorees: bool) -> (String, ApresLeLibelle) {
+    if majorees {
+        let heures = libelle.strip_suffix(" h").and_then(|t| t.rsplit_once(", ")).and_then(|(tete, n)| Some((tete.to_string(), lire_nombre(n)?)));
+        if let Some((tete, n)) = heures {
+            return (tete, ApresLeLibelle { heures: None, quantite: Some(n) });
+        }
+    }
+    let lu = libelle.trim_end().strip_suffix(')').and_then(|t| t.rsplit_once(" (")).and_then(|(tete, dedans)| {
+        // La majoration des heures et le ferie non paye se disent apres une virgule : ils ne changent pas le compte.
+        let compte = match dedans.split_once(", ") {
+            Some((compte, suite)) if suite.starts_with("majorées de ") || suite.starts_with("férié du ") => compte,
+            _ => dedans,
+        };
+        Some((tete.to_string(), compte_apres_le_libelle(compte)?))
+    });
     match lu {
-        Some((tete, h)) => (tete, Some(h)),
-        None => (libelle.to_string(), None),
+        Some(x) => x,
+        None => (libelle.to_string(), ApresLeLibelle::default()),
     }
 }
 
-/// La quantite qu'un libelle dit apres lui, dans son unite (« Indemnité compensatrice de congés payés (4,92 jours) ») :
-/// le libelle sans elle, et elle. « (N h) » n'en est pas une : ce sont les heures de la ligne (`heures_du_libelle`).
-fn quantite_du_libelle(libelle: &str) -> (String, Option<Imprime>) {
-    let lu = libelle.trim_end().strip_suffix(')').and_then(|t| t.rsplit_once(" (")).and_then(|(tete, dedans)| {
-        let (n, unite) = dedans.split_once(' ')?;
-        let unite = unite.trim_end_matches('s');
-        ["jour", "semaine", "heure", "cachet", "service"].contains(&unite).then_some(())?;
-        Some((tete.to_string(), lire_nombre(n)?))
-    });
-    match lu {
-        Some((tete, q)) => (tete, Some(q)),
-        None => (libelle.to_string(), None),
+/// Ce que `compte`, entre parentheses apres un libelle, compte ; `None` : rien de connu.
+fn compte_apres_le_libelle(compte: &str) -> Option<ApresLeLibelle> {
+    let quantite = |q: Imprime| ApresLeLibelle { quantite: Some(q), heures: None };
+    if let Some(part) = compte.strip_suffix(" du mois") {
+        if let Some(pourcent) = part.strip_suffix(" %") {
+            return lire_nombre(pourcent)?.part_de(lire_nombre("100")?).map(quantite);
+        }
+        let (payees, du_mois) = match part.strip_suffix(" h").and_then(|p| p.split_once(" h sur les ")) {
+            Some(heures) => heures,
+            None => part.split_once(" jour(s) ouvré(s) à 1/")?,
+        };
+        return lire_nombre(payees)?.part_de(lire_nombre(du_mois)?).map(quantite);
     }
+    if let Some(heures) = compte.strip_suffix(" h") {
+        return Some(ApresLeLibelle { heures: Some(lire_nombre(heures)?.grandeur()), quantite: None });
+    }
+    let (n, unite) = compte.split_once(' ')?;
+    ["jour", "semaine", "heure", "cachet", "service"].contains(&unite.trim_end_matches('s')).then_some(())?;
+    lire_nombre(n).map(quantite)
 }
 
 /// Un libelle canonique est-il l'un de ces resumes, seul ou joint a un autre par « / » (« NET SOCIAL / NET A PAYER
@@ -614,6 +657,9 @@ pub struct LigneTable {
     /// La rubrique est hors de l'assiette (`soumis: false` du catalogue livre : un defraiement, un acompte) ; `false`
     /// aussi pour un code que le catalogue livre ne connait pas (les compteurs le refusent).
     pub non_soumise: bool,
+    /// LA QUANTITE QUE LA LIGNE TAIT, quand son libelle seul la dit : sur un bulletin de PuppetPaie, un salaire mensuel
+    /// sans rien apres lui paie un mois entier (`engagement::calcul::LigneBrut::designation`).
+    quantite_tue: Option<Imprime>,
 }
 
 /// La table de lecture, verifiee a la lecture.
@@ -910,7 +956,7 @@ fn lignes_du_catalogue(livrees: &[droit::catalogue::Rubrique]) -> R<Vec<LigneTab
             match lignes.iter().find(|x| x.canon == c) {
                 Some(x) if x.rubrique.as_ref() == Some(&r.code) => continue,
                 Some(x) => return Err(socle::refus!("« {} » est imprimé par deux rubriques du catalogue ({} et {}) : un bulletin ne dit pas laquelle", libelle, x.rubrique.iter().map(CodeDeRubrique::as_str).collect::<String>(), r.code)),
-                None => lignes.push(LigneTable { libelle, canon: c, rubrique: Some(r.code.clone()), heures: None, non_soumise: !r.soumis }),
+                None => lignes.push(LigneTable { libelle, canon: c, rubrique: Some(r.code.clone()), heures: None, non_soumise: !r.soumis, quantite_tue: if r.unite == droit::catalogue::Unite::Mois { lire_nombre("1") } else { None } }),
             }
         }
     }
@@ -935,7 +981,7 @@ fn lignes_de(l: &[(String, Option<LigneEcrite>)], livrees: &[droit::catalogue::R
             return Err(socle::refus!("{} : libellé en double", o));
         }
         let non_soumise = rubrique.as_ref().is_some_and(hors_assiette);
-        lignes.push(LigneTable { libelle: libelle.clone(), canon: c, rubrique, heures, non_soumise });
+        lignes.push(LigneTable { libelle: libelle.clone(), canon: c, rubrique, heures, non_soumise, quantite_tue: None });
     }
     Ok(lignes)
 }
@@ -998,6 +1044,10 @@ pub struct LignePaie {
     pub libelle: String,
     #[serde(serialize_with = "nombre_lu")]
     pub taux: Option<socle::forme::Nombre>,
+    /// DES HEURES MAJOREES : la part de leur taux horaire qu'elles paient en plus, en pourcent (« à 15,00 × 25 % » : 25 ;
+    /// `engagement::ligne::PaiementDeLigne::HeuresMajorees`).
+    #[serde(serialize_with = "nombre_lu", skip_serializing_if = "Option::is_none")]
+    pub majoration: Option<socle::forme::Nombre>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
     pub montant: Option<Montant>,
     pub soumis: bool,
@@ -1012,6 +1062,30 @@ pub struct LignePaie {
     /// (8 h) » : 8 h ; C. trav. R. 3243-1, 5°).
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize", skip_serializing_if = "Option::is_none")]
     pub heures_imprimees: Option<Heures>,
+}
+
+impl LignePaie {
+    /// CE QUE LA LIGNE PAIE, dans l'unite `unite` de sa rubrique (`engagement::ligne::PaiementDeLigne::imprime`) : sa
+    /// quantite a son taux ; une ligne a l'heure qui n'imprime que ses heures (« (3 h) ») les a pour quantite.
+    /// Des heures majorees, la part de leur taux qu'elles paient. `Ok(None)` : elle n'imprime pas l'un des deux. `Err` : des
+    /// cachets a virgule.
+    pub fn paiement(&self, unite: droit::catalogue::Unite) -> Result<Option<engagement::ligne::PaiementDeLigne>, String> {
+        use engagement::ligne::PaiementDeLigne;
+        if let Some(majorees) = self.heures_majorees() {
+            return Ok(Some(majorees));
+        }
+        match (self.quantite, self.taux, self.heures_imprimees) {
+            (Some(q), Some(t), _) => PaiementDeLigne::imprime(unite, q, t).map(Some),
+            (None, Some(t), Some(h)) if unite == droit::catalogue::Unite::Heure => Ok(Some(PaiementDeLigne::Heures(h, t.grandeur()))),
+            _ => Ok(None),
+        }
+    }
+
+    /// Ce que paient des heures majorees (`majoration`) ; `None` : une autre ligne, ou elle ne dit pas tout.
+    fn heures_majorees(&self) -> Option<engagement::ligne::PaiementDeLigne> {
+        let (heures, taux, part) = (self.quantite?, self.taux?, self.majoration?);
+        Some(engagement::ligne::PaiementDeLigne::HeuresMajorees(heures.grandeur(), taux.grandeur(), part.grandeur::<socle::grandeurs::Taux>().en_coefficient()))
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, serde::Serialize)]
@@ -1627,6 +1701,27 @@ struct RangCorps {
     quantite: Option<(Imprime, String)>,
     nombres: Vec<(Option<(Genre, Option<Part>)>, Imprime)>,
     cy: Mesure,
+}
+
+/// LES RANGS `rangs` D'UN BULLETIN DE PUPPETPAIE, chaque ligne de paie sur un seul : au-dessus du brut (`brut`), toute
+/// ligne imprime son montant (`documents::bulletin`), et un rang sans nombre est la suite du libelle qui passe a la
+/// ligne (« Salaire mensuel de base (12 jour(s) ouvré(s) à 1/21 du mois) à 2 000,00 — », puis « MONTANT BRUT »).
+fn recolles(rangs: Vec<RangCorps>, brut: &[String]) -> Vec<RangCorps> {
+    let mut sortie: Vec<RangCorps> = Vec::new();
+    let mut avant_le_brut = true;
+    for r in rangs {
+        match sortie.last_mut() {
+            Some(ligne) if avant_le_brut && r.nombres.is_empty() => {
+                ligne.libelle = format!("{} {}", ligne.libelle, r.libelle);
+                if let Some((_, reste)) = &mut ligne.quantite {
+                    *reste = format!("{} {}", reste, r.libelle);
+                }
+            }
+            _ => sortie.push(r),
+        }
+        avant_le_brut = avant_le_brut && !sortie.last().is_some_and(|l| resume(&canon(&l.libelle), brut) || brut.iter().any(|b| canon(&l.libelle).ends_with(&format!(" {}", b))));
+    }
+    sortie
 }
 
 impl RangCorps {
@@ -2422,29 +2517,34 @@ impl<'a> Lecteur<'a> {
         let mut titre_en_cours: Option<(String, String)> = None; // (canonique, tel qu'ecrit)
         let mut avertissements = Vec::new();
         let mut fin: Option<Mesure> = None;
+        let rangs = if au_catalogue { recolles(rangs, &r_.brut) } else { rangs };
         // Une ligne de paie : sa quantite en tete, son montant au dernier nombre, son taux a l'avant-dernier ou dans son
         // libelle (« Cachets à 150,00 »).
         let ligne = |libelle: &str, quantite: Option<Imprime>, r: &RangCorps, soumis: bool, avertissements: &mut Vec<Avertissement>| {
-            let (libelle, taux_ecrit) = taux_du_libelle(libelle);
-            // « (N h) » apres le libelle : les heures de la ligne, toutes ensemble ; sans quantite en tete, ce qu'il dit
-            // apres lui dans une autre unite est sa quantite (« (4,92 jours) »).
-            let (libelle, heures_imprimees) = heures_du_libelle(&libelle);
-            let (libelle, quantite) = match quantite {
-                Some(q) => (libelle, Some(q)),
-                None => quantite_du_libelle(&libelle),
+            let (libelle, prix) = prix_du_libelle(libelle);
+            let (taux_ecrit, majoration) = match prix {
+                Some(p) => (Some(p.taux), p.majoration),
+                None => (None, None),
+            };
+            // Ce qu'elle dit apres son libelle : ses heures, et sa quantite quand aucune n'est en tete. Avec une quantite
+            // en tete, une seconde quantite entre parentheses reste dans le libelle.
+            let (libelle, heures_imprimees, quantite) = match (quantite, apres_le_libelle(&libelle, majoration.is_some())) {
+                (Some(q), (_, ApresLeLibelle { quantite: Some(_), .. })) => (libelle, None, Some(q)),
+                (Some(q), (tete, dit)) => (tete, dit.heures, Some(q)),
+                (None, (tete, dit)) => (tete, dit.heures, dit.quantite),
             };
             let cl = canon(&libelle);
             // Une ligne hors de l'assiette (un defraiement) n'est pas dans le brut, ou que le bulletin l'imprime.
-            let (rubrique, heures, soumis) = match table.ligne(&cl, au_catalogue) {
-                Some(x) => (x.rubrique.clone(), x.heures, soumis && !x.non_soumise),
+            let (rubrique, heures, soumis, quantite) = match table.ligne(&cl, au_catalogue) {
+                Some(x) => (x.rubrique.clone(), x.heures, soumis && !x.non_soumise, quantite.or(x.quantite_tue)),
                 None => {
                     avertissements.push(Avertissement::LibelleInconnu(libelle.clone()));
-                    (None, None, soumis)
+                    (None, None, soumis, quantite)
                 }
             };
             let n = r.nombres.len();
             let taux = if n >= 2 { Some(r.nombres[n - 2].1) } else { taux_ecrit };
-            LignePaie { quantite, libelle, taux, montant: r.dernier(), soumis, rubrique, heures, heures_imprimees }
+            LignePaie { quantite, libelle, taux, majoration, montant: r.dernier(), soumis, rubrique, heures, heures_imprimees }
         };
         let de_ligne = |r: &RangCorps| match &r.quantite {
             Some((q, reste)) => (reste.clone(), Some(*q)),
@@ -2832,8 +2932,9 @@ fn lignes_comptees(b: &BulletinLu, catalogues: R<&Catalogues>) -> R<Lignes> {
             seules_lues.push(l.libelle.clone());
             continue;
         }
-        // Les heures d'une unite : le forfait du catalogue, sinon celles que le libelle dit ; une heure compte ses heures.
-        let par_unite = r.heures_forfait.or(l.heures);
+        // Les heures d'une unite : le forfait du catalogue, sinon celles que le libelle dit ; une heure compte ses heures ;
+        // aucune quand une autre ligne les compte deja (la majoration d'heures supplementaires).
+        let par_unite = r.heures_par_unite(l.heures);
         if !cachet && par_unite.is_none() && r.unite != droit::catalogue::Unite::Heure {
             // un defraiement, un acompte : ni cachet ni heure ; une rubrique dont les heures se saisissent : non dites
             sans_duree |= r.saisie.contains(&droit::catalogue::CaseSaisie::Heures);
@@ -3133,7 +3234,8 @@ pub struct ValeursDUneImage {
 /// - LE BRUT : sur quand la somme des lignes soumises le fait, ou le cumul de la periode ; absent quand l'un ou l'autre
 ///   dit autre chose ; a verifier quand rien ne le recoupe (une ligne sans montant, pas de cumul).
 /// - LES CACHETS ET LES HEURES viennent des lignes quand chaque ligne soumise se lit en entier (rubrique, quantite, taux
-///   et montant non nuls), que sa quantite fois son taux fait son montant et que leur somme fait le brut : alors surs,
+///   et montant non nuls), que sa quantite fois son taux fait son montant (sauf une part du mois, qui s'imprime
+///   arrondie) et que leur somme fait le brut : alors surs,
 ///   ou absents quand le cumul de la periode compte autre chose ; a verifier quand un nombre du tableau ne tombe pas dans
 ///   sa colonne, et les heures quand une ligne les dit dans son libelle (ou hors de l'assiette, `Lignes::seules_lues`)
 ///   sans cumul pour les confirmer. Sans lignes qui se lisent ainsi, le cumul de la periode, a verifier (les heures,
@@ -3158,7 +3260,16 @@ pub fn ce_qu_une_image_dit(b: &BulletinLu, catalogues: R<&Catalogues>) -> R<Vale
     for l in &soumises {
         if let (Some(q), Some(t), Some(m)) = (l.quantite, l.taux, l.montant) {
             let (q, t) = (q.grandeur::<socle::grandeurs::Unites>(), t.grandeur::<socle::grandeurs::MontantUnitaire>());
-            if !(q.est_nul() || t.est_nul() || m.est_nul()) && (q * t).au_centime() != m {
+            let fait = match l.heures_majorees() {
+                Some(majorees) => majorees.montant(),
+                None => q * t,
+            };
+            // Une part du mois s'imprime par ses heures ou ses centiemes : leur quotient ne refait pas le montant au centime.
+            let part_du_mois = match &l.rubrique {
+                Some(code) if q != socle::grandeurs::Unites::UNE => catalogues.clone()?.rubrique(code, &b.periode.fin())?.unite == droit::catalogue::Unite::Mois,
+                _ => false,
+            };
+            if !(part_du_mois || q.est_nul() || t.est_nul() || m.est_nul()) && fait.au_centime() != m {
                 contredites.get_or_insert(format!("la ligne « {} » : {} × {} ne fait pas {}", l.libelle, tel_que_lu(q), tel_que_lu(t), euros(m)));
             }
         }
