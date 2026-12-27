@@ -327,6 +327,11 @@ impl MessageVu {
         self.part() && self.attente.is_none()
     }
 
+    /// Tout ce qui lui est du est deja parti, et a jour : un depart le lui enverrait de nouveau.
+    fn deja_parti(&self) -> bool {
+        !self.tout && self.restent.is_empty()
+    }
+
     /// Ce que ses cases cochees d'avance font partir.
     fn coches(&self) -> Vec<PapierVoulu> {
         let papiers: &[PapierDuMois] = match (self.maintenant(), self.tout) {
@@ -1276,6 +1281,8 @@ fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeEnv
     let des_coches = [crate::declaration::cle!(ChargeDocumentsImprimer, papiers)];
     let coches = PartDesDocuments { papiers: messages.iter().flat_map(MessageVu::coches).collect() };
     let partants = messages.iter().filter(|x| x.part()).count();
+    // Rien de coche d'avance ne dit pas que tout est parti : un travail pas encore fini ne coche rien non plus.
+    let envoyer = if messages.iter().filter(|x| x.part()).all(MessageVu::deja_parti) { REENVOYER_PAR_COURRIEL } else { ENVOYER_PAR_COURRIEL };
     // Sa charge porte deja les papiers coches a l'ouverture : jouee telle quelle, elle fait partir exactement cela.
     let charge = ChargeDocumentsImprimer { mois, salaries: None, papiers: Some(coches.papiers.clone()) };
     let depart = |route, libelle| GesteDesDocuments::de(route, charge.clone(), libelle).sur_les_coches(&des_coches, &coches);
@@ -1284,7 +1291,7 @@ fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeEnv
         (true, false) => vec![depart(Route::DocumentsImprimer, IMPRIMER).principal()],
         (true, true) => vec![
             depart(Route::DocumentsImprimer, IMPRIMER),
-            depart(Route::EnvoyerDocuments, if coches.papiers.is_empty() { REENVOYER_PAR_COURRIEL } else { ENVOYER_PAR_COURRIEL }).principal().exigeant(demande).montrant_les_courriels(crate::imprevus::CircuitDesCourriels::Documents),
+            depart(Route::EnvoyerDocuments, envoyer).principal().exigeant(demande).montrant_les_courriels(crate::imprevus::CircuitDesCourriels::Documents),
         ],
     };
     // CE QUE LA BOITE DIT EN TETE : ce qui empeche les documents de partir ; ce qui est mis

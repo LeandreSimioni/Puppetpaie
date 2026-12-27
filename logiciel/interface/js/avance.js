@@ -1074,11 +1074,11 @@ function joursDeLaLigne(p, ouverte, unite, i, pied = "", tete = "") {
     : c.de_la_ligne ? `data-case data-cle="${echapper(c.cle)}"`
     : `data-case data-jour="${echapper(j.jour)}" data-jour-cle="${echapper(c.cle)}"`);
   // Une case qui envoie son changement (son libellé, si elle est cochée) : celle de toute une colonne (`toutes`), son texte à
-  // côté ; celle d'un jour, devant son montant (`coche`), son texte au survol.
+  // côté ; celle d'un jour, à droite de son montant (`coche`), sous celle de la colonne, son texte au survol.
   const caseQuiChange = (c, quoi) => `<input type="checkbox" ${quoi} data-changement="${echapper(JSON.stringify(c.changement))}"${c.cochee ? " checked" : ""}>`;
   const caseDeToutes = (c) => coche(caseQuiChange(c, ""), echapper(c.libelle));
-  const caseDuJour = (j, c, k) => `<span class="detail-case${c.manque ? " requise" : ""}" data-colonne="${k}">${c.coche ? caseQuiChange(c.coche, `data-jour="${echapper(j.jour)}" title="${echapper(c.coche.libelle)}" aria-label="${echapper(c.coche.libelle)}"`) : ""}${caseDeForme(c.forme, c.valeur, { unite, prerempli: c.prerempli, cle: c.cle })
-    .replace("data-case", marque(j, c))}${etoileDeLaCase(c.manque)}</span>`;
+  const caseDuJour = (j, c, k) => `<span class="detail-case${c.manque ? " requise" : ""}" data-colonne="${k}">${caseDeForme(c.forme, c.valeur, { unite, prerempli: c.prerempli, cle: c.cle })
+    .replace("data-case", marque(j, c))}${c.coche ? caseQuiChange(c.coche, `data-jour="${echapper(j.jour)}" title="${echapper(c.coche.libelle)}" aria-label="${echapper(c.coche.libelle)}"`) : ""}${etoileDeLaCase(c.manque)}</span>`;
   // Une colonne à sa largeur, sauf celle d'un texte qui se propose (le lieu) : elle prend la place qui reste.
   const forme = (k) => (p.jours.length ? p.jours[0].cases[k].forme : null);
   const souple = p.tetes.some((t, k) => forme(k) === "texte_propose");
@@ -1088,6 +1088,10 @@ function joursDeLaLigne(p, ouverte, unite, i, pied = "", tete = "") {
   // (`suivreLaCaseDeTete`, qui la pose aussi, une fois les jours dans la page).
   const caseDeTete = (k) => (p.jours.length && p.jours.every((j) => j.cases[k].code)
     ? `<input type="checkbox" class="coche-colonne" data-colonne="${k}">` : "");
+  // Le titre d'une colonne ; suivi de la case qui la remplit toute, il a la largeur des montants, pour qu'elle tombe
+  // au-dessus de celles des jours.
+  const titreDe = (t, k) => titreDeCase(t, t.aide ? porteDeLAide(t.aide, `${i}-${k}`, t.chiffre && { route: t.chiffre, ligne: i }) : "");
+  const teteDe = (t, k) => (t.toutes ? `<span class="detail-titre">${titreDe(t, k)}</span>${caseDeToutes(t.toutes)}` : titreDe(t, k));
   const aides = p.tetes.map((t, k) => (t.aide ? aideSousLaCase(t.titre, t.aide, `${i}-${k}`, t.chiffre) : "")).join("");
   // Le titre commun de colonnes voisines (`groupe`), une fois, au-dessus d'elles.
   const groupes = [];
@@ -1101,7 +1105,7 @@ function joursDeLaLigne(p, ouverte, unite, i, pied = "", tete = "") {
   return `<details class="detail-contrat"${ouverte ? " open" : ""}><summary>${echapper(p.titre)}${
     p.obligatoire ? `<span class="etoile" aria-hidden="true">*</span>` : ""}</summary>${
       tete ? `<div class="detail-tete-de-ligne">${tete}</div>` : ""}${p.jours.length ? `<div class="detail-grille" style="--jours: ${gabarit}">
-    ${rangeeDesGroupes}<div class="detail-jour tete"><span></span>${p.tetes.map((t, k) => `<span class="detail-tete">${caseDeTete(k)}${titreDeCase(t, t.aide ? porteDeLAide(t.aide, `${i}-${k}`, t.chiffre && { route: t.chiffre, ligne: i }) : "")}${t.toutes ? caseDeToutes(t.toutes) : ""}</span>`).join("")}<span></span></div>
+    ${rangeeDesGroupes}<div class="detail-jour tete"><span></span>${p.tetes.map((t, k) => `<span class="detail-tete">${caseDeTete(k)}${teteDe(t, k)}</span>`).join("")}<span></span></div>
     ${p.jours.map((j) => `<div class="detail-jour"><span class="detail-date">${echapper(j.dates)}</span>${
       j.cases.map((c, k) => caseDuJour(j, c, k)).join("")}${croix(j)}</div>`).join("")}</div>` : ""}${
       pied ? `<div class="detail-pied">${pied}</div>` : ""}</details>${aides}`;

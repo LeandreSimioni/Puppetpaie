@@ -620,7 +620,9 @@ button.montant-vise { color: inherit;
 .detail-contrat .detail-jour { display: contents; }
 .detail-contrat :is(.detail-tete, .detail-date, .detail-groupe) { color: var(--discret); }
 .detail-contrat .detail-tete { padding-left: calc(var(--pas) / 2); display: inline-flex; align-items: center; gap: calc(var(--pas) / 2); }
-.detail-contrat .detail-tete:has(> label.coche) { flex-wrap: wrap; max-width: 18rem; }
+.detail-contrat .detail-tete:has(> .detail-titre) { padding-left: 0; }
+.detail-contrat .detail-titre { width: 9rem; padding-left: calc(var(--pas) / 2); box-sizing: border-box; flex: none; }
+.detail-contrat .detail-tete > label.coche { max-width: 11rem; }
 /* Le titre commun de colonnes voisines, au-dessus d'elles, souligné sur leur largeur. */
 .detail-contrat .detail-groupe { padding-left: calc(var(--pas) / 2); border-bottom: 1px solid var(--bord); }
 .detail-contrat .detail-case { display: flex; align-items: center; gap: calc(var(--pas) / 2); min-width: 0; }
