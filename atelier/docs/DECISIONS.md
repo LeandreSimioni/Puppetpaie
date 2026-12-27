@@ -485,3 +485,7 @@ discuter, ou laisser le prochain modèle plus performant donner son avis, ou un 
 la première année après un autre logiciel, le plafond part du premier mois payé ici et la paie le dit (D3 : « Oui, ajoute la
 phrase ») ; la mutuelle d'un mois commencé suit ce que la compagnie dit de son organisme, « sans blocage » (D8) ; la
 majoration de 11,5 % reste sur les frais, « on verra ce que font les autres quand des bulletins arriveront » (D6).
+
+**Le délai des tickets a sa couleur, et leur numéro ne se montre pas** (Léandre, 27/12/2026 : « si on dépasse la semaine, on
+devrait être orange. Bleu, si on est en dessous de 3 jours. Vert, si on est entre 3 et la semaine. Et rouge, si c'est
+au-dessus du mois », « je veux pas le numéro du ticket dans l'application »). C'est le seul bleu qui ne dit pas « à faire ».

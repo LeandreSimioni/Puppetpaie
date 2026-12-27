@@ -1000,10 +1000,22 @@ fn chrono_dit(d: &compagnie::editeur::ChronoDesProblemes) -> Option<crate::Encar
         format!("{} {}", ecrit, if dixiemes < 20 { "jour" } else { "jours" })
     };
     Some(crate::Encart::de(
-        socle::ecran::EtatDEcran::Information,
+        etat_du_delai(dixiemes),
         format!("Les tickets réglés ces {} derniers jours l'ont été en {} en moyenne.", d.periode, duree),
         format!("{} tickets, du message envoyé à la mise à jour qui le règle.", d.regles),
     ))
+}
+
+/// LA COULEUR DU DELAI (Léandre, 27/12/2026), `dixiemes` de jour en moyenne : bleu sous trois jours, vert jusqu'à la
+/// semaine, orange au-delà, rouge au-delà du mois (trente jours).
+fn etat_du_delai(dixiemes: u32) -> socle::ecran::EtatDEcran {
+    use socle::ecran::EtatDEcran;
+    match dixiemes {
+        0..30 => EtatDEcran::Remarquable,
+        30..=70 => EtatDEcran::Fait,
+        71..=300 => EtatDEcran::EnRetard,
+        301.. => EtatDEcran::Refuse,
+    }
 }
 
 /// « VOS MESSAGES » (`liste`), LE FIL (`FilRendu`) : chaque message sa question (son texte et son jour : qui l'a ecrit,
@@ -1026,11 +1038,6 @@ fn fil_des_messages(liste: &[problemes::SignalementVu], en_ligne: bool) -> Optio
     let messages: Vec<MessageDuFil<ChargeDeLaBoiteRendue>> = liste
         .iter()
         .map(|vu| {
-            let question = match (&vu.garde.ticket, vu.garde.ticket_numero) {
-                (_, Some(t)) => format!("{} (ticket n° {})", vu.garde.texte, t),
-                (Some(_), None) => format!("{} (ticket)", vu.garde.texte),
-                (None, None) => vu.garde.texte.clone(),
-            };
             let reponse = match (&vu.garde.reponse, vu.etat, &vu.raison) {
                 (Some(r), _, _) => ReponseDuFil::Reponse {
                     qui: REPONSE_DE_L_EDITEUR,
@@ -1046,7 +1053,7 @@ fn fil_des_messages(liste: &[problemes::SignalementVu], en_ligne: bool) -> Optio
                 (None, EtatDuMessage::PasParti, None) if en_ligne => attente("Il n'est pas parti."),
                 (None, EtatDuMessage::PasParti, None) => attente("Pas encore parti."),
             };
-            MessageDuFil { question, le: vu.garde.quand.dit(), reponse, gestes: supprimer(vu).into_iter().collect() }
+            MessageDuFil { question: vu.garde.texte.clone(), le: vu.garde.quand.dit(), reponse, gestes: supprimer(vu).into_iter().collect() }
         })
         .collect();
     (!messages.is_empty()).then(|| FilRendu { intitule: VOS_MESSAGES.texte(), messages })
