@@ -12,8 +12,8 @@ const AVEC_VALEUR = new Set(["-p", "--package", "--profile", "--target", "--feat
   "--cargo-profile", "--color", "--message-format", "--test-threads", "--skip", "-E", "--filter-expr"]);
 
 /* « Compile », seul ou avec un de ces mots, jusqu'à la ponctuation ; toute autre suite (« compile ce soir ») n'ouvre rien. */
-const OUVRE = /^\W*((oui|ok|allez|vas[- ]y)\W+)*compile(\s+(maintenant|tout|le moteur|le logiciel|stp|pendant\s+\S+\s*h(eures?)?|quand\s+(tu as|tu auras|c['’]est|tout est)\s+(tout\s+)?(fini|terminé|prêt|vert|bon)))*\s*([^\p{L}\p{N}\s?'’-]|\n|$)[^?]*$/iu;
-const REFERME = /(^|[^\p{L}])(n[e']\s*(\p{L}+\s+)?compile[sz]?|compile[sz]?\s+(\p{L}+\s+)?(pas|plus|rien|jamais)|pas\s+(maintenant|encore|tout de suite)|arrête[sz]?\s+(de|la|les|tout))(?![\p{L}])/iu;
+const OUVRE = /^\W*((oui|ok|allez|vas[- ]y)\W+)*compile(\s+(maintenant|tout|le moteur|le logiciel|stp|pendant\s+\S+\s*h(eures?)?|si\s+(tu veux|(t['’]|tu )as envie)|quand\s+(tu as|tu auras|c['’]est|tout est)\s+(tout\s+)?(fini|terminé|prêt|vert|bon)))*\s*([^\p{L}\p{N}\s?'’-]|\n|$)[^?]*$/iu;
+const REFERME = /(^|[^\p{L}])(n[e']\s*(\p{L}+\s+)?compile[sz]?|compile[sz]?\s+(\p{L}+\s+)?(pas|plus|rien|jamais)|pas\s+(maintenant|encore|tout de suite)|arrête[sz]?\s+(de\s+(tout\s+)?compiler|la|les|tout))(?![\p{L}])/iu;
 
 /* Le petit programme des textes, et lui seul : tout autre mot (un profil, un paquet, des cibles) en fait une compilation comme les autres. */
 const LES_TEXTES = /^(?=.*-p textes( |$))((-p textes|--profile essais|--locked|--target-dir [^\s-]\S*|-j ?\d+)( |$))+(\d*[<>].*)?$/;
