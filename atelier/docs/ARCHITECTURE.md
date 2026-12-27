@@ -799,8 +799,7 @@ version passée ; `engagement::paies` seul lit et écrit ce fichier, dans le mê
   valide de chaque salarié (`etats::rouvrir`) depuis le premier mois dont ni le bulletin ni la DSN ne sont partis, et
   la version ne s'écrit qu'une fois le livre rouvert. **La compagnie se prépare avant de se montrer**
   (`gestes::ouverture::preparer`) : cette marche est la première de l'ouverture, avant tout réseau, et refait aussi les
-  affiches des mois suivis ; la page, qui demande la compagnie derrière elle, attend sous son voile, qui dit ce qui se
-  fait (`veille_etape`). Le contrat qui part n'écrit aucune paie : la
+  affiches des mois suivis ; la page, qui demande la compagnie derrière elle, attend sous son voile. Le contrat qui part n'écrit aucune paie : la
   version sur laquelle il part a écrit les pages de ses chapitres, et l'avenant suivant les relit telles qu'elles
   sont écrites (`etats::paie_ecrite_relue`) ; une version de l'ancienne forme qui n'a pas écrit la page du mois qu'il
   cite dit ce qui change en clair (`engagement::convenu`), sans rien calculer. **Un

@@ -196,15 +196,14 @@ pub fn partis_sur_la_version(v: &Valide, departs: &Departs, n: Option<crate::sto
     partis
 }
 
-/// LA LIGNE SOUS LA CARTE D'UN ENGAGEMENT VALIDE (« Modifié le 02/06, à partir de juillet 2026 »), s'il a ete valide plus
-/// d'une fois : `None` sans version passee, ou quand la paie de `mois` est restee celle de la version d'avant (un
-/// contrat au mois change a partir d'un mois suivant : ce mois-ci reste tel qu'il est parti). Ses versions se lisent
-/// quand on l'ouvre (`contrats::versions_du_contrat`).
+/// LA LIGNE SOUS LA CARTE D'UN ENGAGEMENT VALIDE (« Modifié le 02/06, à partir de juillet 2026 »), s'il a change depuis
+/// une version dont quelque chose est parti (`derniere_partie`) : `None` sans elle, ou quand la paie de `mois` est restee
+/// la sienne (un contrat au mois change a partir d'un mois suivant : ce mois-ci reste tel qu'il est parti). Ses versions
+/// se lisent quand on l'ouvre (`contrats::versions_du_contrat`).
 pub fn ligne_des_versions(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &Valide, departs: &Departs, mois: Mois) -> R<Option<String>> {
-    let passees = v.versions();
     let paie_du_mois = |x: Version| -> R<_> { Ok(crate::etats::paie_ecrite_de_la_version(&ctx.racine, v.objet(), x, mois)?.map(|p| p.paie.clone())) };
     let present = v.objet().brut.valide.as_ref().map(Version::Presente);
-    let Some((a, p)) = passees.last().map(Version::Passee).zip(present) else { return Ok(None) };
+    let Some((a, p)) = derniere_partie(v, departs).map(Version::Passee).zip(present) else { return Ok(None) };
     let avant = paie_du_mois(a)?;
     if avant.is_some() && avant == paie_du_mois(p)? {
         return Ok(None);
@@ -218,7 +217,7 @@ pub fn ligne_des_versions(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v:
 /// décembre 2025 ». Le detail, envoi par envoi, est dans la frise.
 fn phrase_de_la_frise(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &Valide, departs: &Departs, siens: &[Depart]) -> R<String> {
     let mut phrase = format!("Modifié le {}", v.le().jour_de_paris().jj_mm());
-    if let Some(m) = premier_mois_change(&ctx.racine, v)?.filter(|m| *m != v.objet().premier_mois()) {
+    if let Some(m) = premier_mois_change(&ctx.racine, v, departs)?.filter(|m| *m != v.objet().premier_mois()) {
         phrase.push_str(&format!(", à partir {}", socle::texte::de(&m.libelle(Graphie::Accentuee))));
     }
     let (mut contrat, mut dpae) = (false, false);
@@ -260,10 +259,17 @@ fn phrase_de_la_frise(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &Va
     Ok(phrase)
 }
 
-/// Le premier mois dont la paie a change au dernier changement de l'engagement valide `v` (sa derniere version passee
-/// contre son present) ; `None` si aucune ne se lit autrement, ou sans version passee.
-fn premier_mois_change(racine: &std::path::Path, v: &Valide) -> R<Option<Mois>> {
-    let (Some(passee), Some(valide)) = (v.versions().last(), v.objet().brut.valide.as_ref()) else { return Ok(None) };
+/// LA DERNIERE VERSION PASSEE DONT QUELQUE CHOSE EST PARTI : ce que l'engagement a change se dit contre elle, jamais
+/// contre une validation que personne n'a recue (l'historique, lui, les montre toutes).
+fn derniere_partie<'a>(v: &'a Valide, departs: &Departs) -> Option<&'a crate::stock::VersionPassee> {
+    let siens = ses_departs(v.objet(), departs);
+    v.versions().iter().rev().find(|x| siens.iter().any(|d| d.version == x.version))
+}
+
+/// Le premier mois dont la paie a change depuis la derniere version partie de l'engagement valide `v`
+/// (`derniere_partie`, contre son present) ; `None` si aucune ne se lit autrement, ou sans elle.
+fn premier_mois_change(racine: &std::path::Path, v: &Valide, departs: &Departs) -> R<Option<Mois>> {
+    let (Some(passee), Some(valide)) = (derniere_partie(v, departs), v.objet().brut.valide.as_ref()) else { return Ok(None) };
     let (avant, present) = (Version::Passee(passee), Version::Presente(valide));
     let paie = |x: Version, m: Mois| -> R<_> { Ok(crate::etats::paie_ecrite_de_la_version(racine, v.objet(), x, m)?.map(|p| p.paie.clone())) };
     for m in crate::paies::mois_ecrits(racine, v.objet())? {

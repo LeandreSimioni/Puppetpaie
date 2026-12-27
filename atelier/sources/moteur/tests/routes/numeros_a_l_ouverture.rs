@@ -43,8 +43,8 @@ fn l_ouverture_qui_numerote_le_dit_dans_sa_trace() {
 }
 
 /// APRES UNE MISE A JOUR, LA COMPAGNIE SE PREPARE D'ABORD, ET UNE FOIS (un bug qui a echappe, Leandre, 27/12/2026 : « il
-/// devrait préparer toutes les cases qui ont changé avec la mise à jour ») : la premiere etape du passage le dit, les
-/// affiches des mois sont la, la version est notee, et l'ouverture suivante n'a plus rien a preparer.
+/// devrait préparer toutes les cases qui ont changé avec la mise à jour ») : les affiches des cartes en saisie sont la, la
+/// version est notee, et l'ouverture suivante n'a plus rien a preparer.
 #[test]
 fn la_compagnie_se_prepare_apres_une_mise_a_jour() {
     let d = dossier_de_test("numeros_a_l_ouverture", "mise_a_jour");
@@ -54,8 +54,8 @@ fn la_compagnie_se_prepare_apres_une_mise_a_jour() {
     let debut: Vec<&str> = gestes.lines().take_while(|l| !l.contains("\"geste\":\"jour\"")).collect();
     std::fs::write(sc.join("gestes.jsonl"), debut.join("\n") + "\n").unwrap();
     let (_, c) = rejouer_dossier(&sc, &d);
-    let jour = "2026-11-20";
-    reussi(&valider_la_carte(&c, le_mois("2026-11"), "FULLER", jour));
+    // Avant l'embauche du 20/11, que l'horloge de la fictive validerait : sa carte est en saisie.
+    let jour = "2026-11-02";
     reussi(&route(&c, "ouverture", json!({}), jour));
 
     // La trace telle que la version d'avant l'a laissee, et aucune affiche.
@@ -65,12 +65,11 @@ fn la_compagnie_se_prepare_apres_une_mise_a_jour() {
     ecrire(&c, "config/.ouverture.json", &trace);
     std::fs::remove_dir_all(c.join("affiches")).unwrap();
 
-    let etapes = |c: &std::path::Path| lire(c, "config/.ouverture.json")["etapes"].as_array().unwrap().iter().map(|e| e["etape"].as_str().unwrap().to_string()).collect::<Vec<_>>();
     reussi(&route(&c, "ouverture", json!({}), jour));
-    assert_eq!(etapes(&c)[0], "La compagnie se prépare après la mise à jour…");
-    assert_eq!(lire(&c, "config/.ouverture.json")["version"], courante);
+    let trace = lire(&c, "config/.ouverture.json");
+    assert_eq!((&trace["version"], &trace["engagements_reecrits"]), (&courante, &json!(true)));
     assert!(std::fs::read_dir(c.join("affiches/2026-11")).unwrap().count() > 0);
 
     reussi(&route(&c, "ouverture", json!({}), jour));
-    assert!(etapes(&c).iter().all(|e| !e.contains("prépare")), "{:?}", etapes(&c));
+    assert_eq!(lire(&c, "config/.ouverture.json").get("engagements_reecrits"), None);
 }

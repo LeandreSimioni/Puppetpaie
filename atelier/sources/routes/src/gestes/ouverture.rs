@@ -279,7 +279,6 @@ impl Ouverture {
     /// CE QUE LA PREPARATION A DIT (`preparer`), repris en tete de ce passage.
     fn reprendre(&mut self, p: Ouverture) {
         self.incidents.splice(0..0, p.incidents);
-        self.etapes.splice(0..0, p.etapes);
         self.spectacles_ranges = p.spectacles_ranges;
         self.annonces = p.annonces;
         self.engagements_reecrits = self.engagements_reecrits || p.engagements_reecrits;
@@ -1123,16 +1122,14 @@ fn preparer(ctx: &Contexte, opt: &Options) -> R<Option<Preparee>> {
     if mise_a_jour || r.engagements_reecrits {
         crate::tenir_les_affiches(Route::Ouverture, mur::relu(ctx));
     }
-    finir_les_etapes(ctx, &mut r)?;
     Ok(Some(Preparee { dit: r, mise_a_jour }))
 }
 
 /// APRES UNE MISE A JOUR, LE LIVRE SE ROUVRE UNE FOIS (`rouvrir_le_livre`), avant que l'horloge d'une fictive ne joue :
 /// une version qui manque a la trace, ou qui differe de celle du logiciel, le demande. Le salarie qui echoue n'ecrit
 /// rien, se dit en incident, et laisse la version d'avant : le passage suivant le recommence ; les autres sont ecrits.
-/// La version se note aussitot dans la trace, s'il y en a une : une compagnie quittee avant la fin du passage ne se
-/// prepare pas deux fois. Rend vrai quand le livre s'est rouvert en entier apres une mise a jour ; la toute premiere
-/// ouverture n'en est pas une.
+/// La version se note a la fin du passage, avec ce qu'il a dit. Rend vrai quand le livre s'est rouvert en entier apres
+/// une mise a jour ; la toute premiere ouverture n'en est pas une.
 fn apres_la_mise_a_jour(ctx: &Contexte, r: &mut Ouverture) -> R<bool> {
     let courante = match compagnie::maj::dossier_installe().and_then(|d| compagnie::maj::courante(&d)) {
         Ok(v) => v,
@@ -1145,7 +1142,6 @@ fn apres_la_mise_a_jour(ctx: &Contexte, r: &mut Ouverture) -> R<bool> {
         return Ok(false);
     }
     let mise_a_jour = r.version.is_some();
-    dire_l_etape(ctx, r, if mise_a_jour { "La compagnie se prépare après la mise à jour…" } else { "La compagnie se prépare…" })?;
     let echecs = match rouvrir_le_livre(ctx) {
         Ok(echecs) => echecs,
         Err(e) => {
@@ -1174,11 +1170,6 @@ fn apres_la_mise_a_jour(ctx: &Contexte, r: &mut Ouverture) -> R<bool> {
         }
     }
     r.version = Some(courante);
-    // Une trace qui ne se lit pas se dit au passage (`decider`), et la fin du passage la remplace.
-    if let Ok(Some(mut trace)) = derniere_ouverture(&ctx.racine) {
-        trace.version = r.version.clone();
-        disque::ecriture::ecrire_json(&chemin_trace(ctx), &trace, 1)?;
-    }
     Ok(mise_a_jour)
 }
 

@@ -44,22 +44,7 @@ function peindreEtatGlobal() {
 }
 
 
-/** TANT QUE LE VOILE EST LÀ, il dit ce que fait le moteur (`veille_etape` : « La compagnie se prépare après la mise à
- *  jour… ») dès que cela dure : la page attend derrière lui. */
-async function direCeQuOnAttend() {
-  const voile = document.getElementById("chargement");
-  while (voile && voile.isConnected) {
-    await new Promise((ok) => setTimeout(ok, 500));
-    if (!voile.isConnected) return;
-    try {
-      const e = (await fenetre("veille_etape")).etat;
-      if (e.etape) voile.textContent = e.etape;
-    } catch (x) { direLeRefusDuSuivi("veille_etape", x); return; }
-  }
-}
-
 async function demarrer() {
-  direCeQuOnAttend();
   const plan = await appelerMoteur("plan-des-routes", {});
   CATALOGUE = Object.fromEntries(plan.routes.map((f) => [f.nom, f]));
   PORTES = plan.portes;

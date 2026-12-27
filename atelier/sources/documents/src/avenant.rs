@@ -587,6 +587,7 @@ pub(crate) fn terme_nomme(terme: Champ) -> (&'static str, &'static str) {
 pub(crate) fn valeur_en_clair(ctx: &Contexte, nat: &droit::natures::Nature, terme: Champ, v: &Valeur) -> R<String> {
     let texte = match v {
         Valeur::Nature(n) => return Ok(n.proprietes()?.libelle.clone()),
+        Valeur::Jour(j) => j.jj_mm_aaaa(),
         Valeur::Texte(s) => s.clone(),
         Valeur::Coefficient(c) => socle::grandeurs::ecrit::sans_zero::dit(*c),
         Valeur::Heures(h) => socle::grandeurs::ecrit::sans_zero::dit(*h),

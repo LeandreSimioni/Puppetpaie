@@ -986,10 +986,7 @@ fn valide_du_vise(ctx: &Contexte, salarie: &IdSalarie, numero: &NumeroContrat) -
 /// place, et les autres se montrent.
 pub(crate) fn etat_de_la_validation(ctx: &Contexte, saisie: Option<&engagement::stock::Saisie>) -> R<Vec<String>> {
     let Some(s) = saisie else { return Ok(vec!["Ce que disait cette validation ne se lit plus.".to_string()]) };
-    Ok(match socle::echec::ou_son_refus(documents::validation_en_clair::etat_en_clair(ctx, s))? {
-        Ok(etat) => etat,
-        Err(e) => vec![e.phrase],
-    })
+    Ok(documents::validation_en_clair::etat_en_clair(ctx, s)?)
 }
 
 /// `versions-du-contrat` : l'historique des validations du contrat vise (`stock::Ecrit::validations`), chacune avec
@@ -1492,6 +1489,9 @@ pub(crate) fn demander_signature(ctx: &Contexte, compagnie: &VariablesDeLaCompag
     }
     let quoi = crate::gestes::signature::contrats_et_avenants(n_contrats, n_avenants);
     r.avertissements.extend(ecartes_dits(&pas_partis));
+    if !r.avertissements.is_empty() {
+        crate::envois_en_fond::avertir();
+    }
     let avertissements = r.avertissements.join(" ");
     // Chaque piece dit si elle est partie en rappel (`relance`, que le journal note) : toutes, la phrase dit « relancé » ;
     // quelques-unes, elle les nomme.

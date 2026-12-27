@@ -1,60 +1,93 @@
 //! L'ETAT D'UN ENGAGEMENT A UNE VALIDATION, EN CLAIR (Leandre, 27/12/2026 : « il doit juste écrire les différentes
 //! validations et l'état à la validation », « c'est l'avenant qui compare, pas l'historique ») : ce que sa carte disait,
-//! entier, sans rien comparer. Ses mots sont ceux de l'avenant (`crate::avenant`). Le lisent les versions d'un contrat
-//! (`routes::contrats`) et la ligne du temps de l'Historique (`routes::ligne_du_temps`).
+//! entier, sans rien comparer. Le lisent les versions d'un contrat (`routes::contrats`) et la ligne du temps de
+//! l'Historique (`routes::ligne_du_temps`).
 
 use droit::contexte::Contexte;
-use droit::natures::Nature;
+use droit::natures::NatureDeContrat;
+use engagement::carte::{libelle, manque};
 use engagement::ligne::DateDeLigne;
-use engagement::saisie::{Carte, Champ};
+use engagement::saisie::{Carte, Champ, Groupe};
 use engagement::stock::Saisie;
 use engagement::LignePaie;
 use socle::date::Jour;
-use socle::echec::R;
+use socle::echec::{Panne, R};
+use socle::liste::ListeFermee;
 use socle::mois::Graphie;
 
-use crate::avenant::{compte_et_taux, et, terme_nomme, valeur_en_clair};
+use crate::avenant::{compte_et_taux, et, valeur_en_clair};
 
-/// Les clauses de la carte, apres ses dates et ses lignes, dans l'ordre ou l'etat les dit.
-const CLAUSES: [Champ; 20] = [
-    Champ::Nature, Champ::MotifRecours, Champ::Spectacle, Champ::Lieu, Champ::Emploi, Champ::Metier, Champ::Statut, Champ::SalaireMensuel,
-    Champ::GratificationHoraire, Champ::QuotiteContrat, Champ::QuotiteReference, Champ::ModaliteTempsTravail, Champ::PeriodeEssaiJours,
-    Champ::PersonneRemplacee, Champ::AnneeDApprentissage, Champ::DiplomePrepare, Champ::FinDApprentissage, Champ::FinDeProfessionnalisation,
-    Champ::BacPro, Champ::ClausesParticulieres,
-];
+/// Les codes que le moteur tire du metier de la carte : le metier les dit.
+const DITS_PAR_LE_METIER: [Champ; 4] = [Champ::PcsEse, Champ::CodeEmploiFt, Champ::StatutConventionnel, Champ::StatutCategorielRc];
 
-/// CE QUE DISAIT LA SAISIE `s` : ses dates, chaque ligne avec ses jours, chaque clause dite ; puis ce qu'un avenant y
-/// change a un jour, et ce que chaque mois suivant dit de lui seul.
-pub fn etat_en_clair(ctx: &Contexte, s: &Saisie) -> R<Vec<String>> {
-    let manque = engagement::carte::manque;
-    let nat = s.carte.nature.ok_or_else(|| manque(Champ::Nature))?.proprietes()?;
-    let debut = s.carte.debut_lu().ok_or_else(|| manque(Champ::Debut))?;
+/// CE QUE DISAIT LA SAISIE `s` : ses dates, chaque ligne avec ses jours, chaque case dite, sous le nom que la carte lui
+/// donne ; puis ce qu'un avenant y change a un jour, et ce que chaque mois suivant dit de lui seul. Ce qui ne s'en lit
+/// plus (un spectacle sans fiche) se dit a sa place, et tout le reste se montre.
+pub fn etat_en_clair(ctx: &Contexte, s: &Saisie) -> Result<Vec<String>, Panne> {
+    let Some(debut) = s.carte.debut_lu() else { return Ok(vec![manque(Champ::Debut).phrase]) };
+    let Some(nature) = s.carte.nature else { return Ok(vec![manque(Champ::Nature).phrase]) };
     let mut out = vec![match s.carte.fin_lue() {
         Some(fin) if fin == debut => format!("Le {}", debut.jj_mm_aaaa()),
         Some(fin) => format!("Du {} au {}", debut.jj_mm_aaaa(), fin.jj_mm_aaaa()),
         None => format!("À partir du {}", debut.jj_mm_aaaa()),
     }];
-    out.extend(de_la_carte(ctx, &nat, &s.carte, &debut)?);
+    out.extend(de_la_carte(ctx, nature, &s.carte, &debut)?);
     for a in &s.avenants {
         let quand = a.depuis.jj_mm_aaaa();
-        out.extend(de_la_carte(ctx, &nat, &a.termes, &a.depuis)?.into_iter().map(|d| format!("À partir du {} : {}", quand, d)));
-        out.extend(a.retires.iter().map(|k| format!("À partir du {} : {}, plus rien", quand, terme_nomme(*k).0)));
+        out.extend(de_la_carte(ctx, nature, &a.termes, &a.depuis)?.into_iter().map(|d| format!("À partir du {} : {}", quand, d)));
+        out.extend(a.retires.iter().map(|k| format!("À partir du {} : {}, plus rien", quand, libelle(*k))));
     }
     for (m, c) in &s.faits {
-        out.extend(de_la_carte(ctx, &nat, c, &m.premier_jour())?.into_iter().map(|d| format!("En {} : {}", m.libelle(Graphie::Accentuee), d)));
+        out.extend(de_la_carte(ctx, nature, c, &m.premier_jour())?.into_iter().map(|d| format!("En {} : {}", m.libelle(Graphie::Accentuee), d)));
     }
     Ok(out)
 }
 
-/// Les lignes et les clauses que dit la carte `c`, au jour `jour`.
-fn de_la_carte(ctx: &Contexte, nat: &Nature, c: &Carte, jour: &Jour) -> R<Vec<String>> {
-    let mut out = c.lignes().iter().map(|l| de_la_ligne(ctx, l, jour)).collect::<R<Vec<String>>>()?;
-    for k in CLAUSES {
-        if let Some(v) = c.valeur_du(k) {
-            out.push(format!("{} : {}", terme_nomme(k).0, valeur_en_clair(ctx, nat, k, &v)?));
+/// Les lignes et les cases que dit la carte `c`, au jour `jour`, d'un contrat de nature `nature`.
+fn de_la_carte(ctx: &Contexte, nature: NatureDeContrat, c: &Carte, jour: &Jour) -> Result<Vec<String>, Panne> {
+    let dit_ou_refus = |r: R<String>| {
+        Ok(match socle::echec::ou_son_refus(r)? {
+            Ok(dit) => dit,
+            Err(e) => e.phrase,
+        })
+    };
+    // Le metier se dit par son libelle ; son code, sur une carte qui ne porte pas de libelle.
+    let se_dit = |k: &Champ| match k {
+        Champ::Lignes => false,
+        Champ::Metier | Champ::Emploi => c.dit(*k) && !c.dit(Champ::EmploiAffichage),
+        _ => c.dit(*k) && !DITS_PAR_LE_METIER.contains(k),
+    };
+    let lignes = c.lignes().iter().map(|l| dit_ou_refus(de_la_ligne(ctx, l, jour)));
+    let cases = Champ::des(&[Groupe::Terme, Groupe::Fait, Groupe::Fin])
+        .filter(se_dit)
+        .map(|k| dit_ou_refus(de_la_case(ctx, nature, c, k).map(|dit| format!("{} : {}", libelle(k), dit))));
+    lignes.chain(cases).collect()
+}
+
+/// Ce que dit la case `k` de la carte `c`, en clair ; une valeur que le logiciel ne connait plus se refuse.
+fn de_la_case(ctx: &Contexte, nature: NatureDeContrat, c: &Carte, k: Champ) -> R<String> {
+    let inconnue = || socle::refus!("{} : ce que la carte disait ne se lit plus.", libelle(k));
+    let nat = nature.proprietes()?;
+    let du_au = |debut: Option<Jour>, fin: Option<Jour>| {
+        let bornes = [("du", debut), ("au", fin)];
+        bornes.iter().filter_map(|(mot, j)| j.map(|j| format!("{} {}", mot, j.jj_mm_aaaa()))).collect::<Vec<_>>().join(" ")
+    };
+    Ok(match k {
+        Champ::CongesPris => et(&c.conges_pris.iter().flatten().map(|x| du_au(x.debut, x.fin)).collect::<Vec<_>>()),
+        Champ::Primes => {
+            let prime = |p: &engagement::saisie::Prime| p.libelle.iter().cloned().chain([socle::texte::euros(p.montant)]).collect::<Vec<_>>().join(" : ");
+            c.primes.iter().flatten().map(prime).collect::<Vec<_>>().join(" ; ")
         }
-    }
-    Ok(out)
+        Champ::Preavis => {
+            let p = c.preavis.as_ref().ok_or_else(inconnue)?;
+            let genre = droit::preavis::base()?.types_preavis.du_code(p.genre).ok_or_else(inconnue)?.libelle.clone();
+            [genre, du_au(p.debut, p.fin)].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(", ")
+        }
+        Champ::Transaction => droit::preavis::base()?.transaction.codes.iter().find(|x| Some(x.code) == c.transaction).ok_or_else(inconnue)?.libelle.clone(),
+        Champ::MotifRupture => nat.motifs_rupture(true).into_iter().find(|m| Some(m.code) == c.motif_rupture).ok_or_else(inconnue)?.libelle.clone(),
+        Champ::DiplomePrepare => c.diplome_prepare.as_ref().ok_or_else(inconnue)?.libelle()?.to_string(),
+        _ => valeur_en_clair(ctx, &nat, k, &c.valeur_du(k).ok_or_else(inconnue)?)?,
+    })
 }
 
 /// UNE LIGNE ET SES JOURS : « 2 cachets de représentation à 150,00 € : 14/11 et 15/11 ». Les jours qui precisent la

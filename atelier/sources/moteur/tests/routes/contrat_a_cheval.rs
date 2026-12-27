@@ -235,6 +235,7 @@ fn chaque_validation_s_ecrit_dans_l_historique() {
     valider(150, None);
     let v = versions();
     assert_eq!(v.len(), au_depart + 2, "une validation manque a l'historique : {:?}", v);
+    assert!(v[au_depart].contains("Comédien"), "le métier se dit par son libellé : {:?}", v);
     assert!(v[au_depart].contains("160,00") && v[au_depart + 1].contains("150,00"), "{:?}", v);
     assert!(crate::outils::part_du_salarie(reussi(&route(&c, "signature-apercu", json!({"mois": "2026-11"}), jour)), "FULLER").is_none(), "revenu au contrat signé, un avenant se demande");
     valider(150, Some(json!("2026-12-02")));
