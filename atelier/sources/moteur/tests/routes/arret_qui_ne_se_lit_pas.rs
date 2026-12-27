@@ -48,7 +48,7 @@ fn l_arret_dont_ce_qui_est_parti_ne_se_lit_pas_le_dit_et_les_autres_se_lisent() 
 
     // La DSN mensuelle de janvier, partie en reel le lendemain de la saisie des arrets : elle reporte l'arret de janvier.
     let saisi = l_arret(&imprevus(), "2026-01-20")["saisi_le"].as_str().unwrap().to_string();
-    let lendemain = le_jour(&saisi[..10]).apres(socle::date::Duree::jours(1)).unwrap();
+    let lendemain = le_jour(&saisi[..10]).lendemain().unwrap();
     let mut detail = envois::journal::DetailDsn::nouveau(false);
     detail.nature_declaration = Some(droit::nature_declaration::NatureDeLaDeclaration::Mensuelle);
     let mut e = envois::journal::Envoi::nouveau(socle::mode::Mode::Reel, "test", true, "net-entreprises", "", detail);

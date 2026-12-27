@@ -1050,6 +1050,9 @@ impl Heures {
     /// Une heure (le singulier d'une phrase).
     pub const UNE: Heures = Heures(Decimal::ONE);
 
+    /// Un jour a vingt-quatre heures : l'equivalence du calendrier.
+    pub const D_UN_JOUR: Heures = Heures(Decimal::from_parts(24, 0, 0, false, 0));
+
     /// Des heures qu'un texte fixe, entieres (`10` : la duree quotidienne maximale de travail effectif, L. 3121-18).
     pub const fn fixes(n: u32) -> Heures {
         Heures(Decimal::from_parts(n, 0, 0, false, 0))

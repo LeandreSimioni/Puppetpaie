@@ -654,7 +654,7 @@ pub fn fenetre_annee_civile(jusqu_au: socle::mois::Mois) -> R<Fenetre> {
 /// sa colonne de gauche) : « Exemple : FCT du 10 février 2023. Période de référence : du 11 février 2022 au 10 février
 /// 2023. » (365 jours).
 fn jours_jusqu_au(fin: Jour, jours: Duree<EnJours>) -> R<Periode> {
-    Periode::du_au(fin.avant(jours)?.apres(Duree::jours(1))?, fin)
+    Periode::du_au(fin.avant(jours)?.lendemain()?, fin)
 }
 
 /// Les 12 mois (les 365 jours) qui finissent a une date.

@@ -1428,7 +1428,7 @@ impl Objet {
         if j.premier_du_mois() {
             return Ok(());
         }
-        let a = self.termes_a(&j.avant(socle::date::Duree::jours(1))?);
+        let a = self.termes_a(&j.veille()?);
         let quotite = |x: &Carte| -> R<Option<socle::grandeurs::Heures>> {
             Ok(match x.quotite_contrat {
                 Some(q) => Some(q),
@@ -3123,7 +3123,7 @@ fn dater(o: &mut Objet, terme: Champ, mois: Mois, depuis: Jour, saisie: &Carte) 
         }
         s.avenants.retain(|a| !a.vide());
     }
-    let la_veille = depuis.avant(socle::date::Duree::jours(1))?;
+    let la_veille = depuis.veille()?;
     let veille = o.termes_a(&la_veille);
     if veille.comparable_du(terme) == saisie.comparable_du(terme) {
         return Ok(());

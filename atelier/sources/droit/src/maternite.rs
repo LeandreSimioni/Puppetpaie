@@ -279,7 +279,7 @@ pub(crate) fn mois_civils_avant(debut: &Jour, n: u32) -> R<Periode> {
 
 /// Les `n` jours qui precedent `debut`, en une periode.
 fn jours_avant(debut: &Jour, n: u32) -> R<Periode> {
-    Periode::du_au(debut.avant(Duree::jours(n))?, debut.avant(Duree::jours(1))?)
+    Periode::du_au(debut.avant(Duree::jours(n))?, debut.veille()?)
 }
 
 /// Les paies dont la fin tombe dans `p` (une paie compte dans le mois de sa fin : inference).

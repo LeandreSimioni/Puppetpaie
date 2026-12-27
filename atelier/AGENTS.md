@@ -56,6 +56,14 @@ geste), puis la graisse (taux, imports, fonctions avancées).
 - **Un repli est une absence qui devient une valeur** (0, CDDU, « 12 mois ») : il est interdit. La valeur vient d'un texte
   (dans la donnée, avec sa `source`), ou de la compagnie (une case, et le calcul refuse en la nommant), ou bien l'erreur
   technique remonte.
+- **Une valeur du dehors entre par deux portes, et par elles seules** (Léandre, 27/12/2026 : « Il y a soit des données que
+  rentre l'utilisateur, soit des données que rentre le moteur. Et les données que rentre le moteur, elles doivent être
+  sourcées pour rentrer à l'intérieur ») : une case que la personne remplit, ou une règle livrée, le **petit engrenage** : la
+  valeur, le côté qu'elle retient (« inférieur à 3 % »), la citation et le lien, ensemble (`droit::regles`, `regle!`,
+  `socle::valeur_de_texte`). La règle se refuse si sa citation ne dit pas sa valeur ou son sens. Le calcul, le « i » et la
+  veille du dimanche partent d'elle. **Aucun chiffre d'un texte ne s'écrit dans le code**, même avec son article en
+  commentaire. Une division n'est pas une valeur ; une équivalence (une semaine, sept jours ; un pour cent) s'écrit une
+  fois, au socle. Un mois en jours n'en est pas une : c'est un texte qui le dit.
 - **Une notion, un type**, au glossaire (`docs/GLOSSAIRE.md`, une ligne courte) dans le lot qui le crée. **Un seul chemin pour chaque
   chose** ; un second se ferme dans le commit qui ouvre le premier.
 - **Chaque forme est déclarée une fois, en Rust** (`serde`, `deny_unknown_fields`) et lue par une seule fonction stricte.
@@ -254,7 +262,11 @@ après la fusion ne s'attend pas ici** : le robot qui clique partout y passe tou
 **Un défaut ne donne jamais un test de plus.** Il se répare là où la construction le permettait, le plus souvent une chose écrite deux
 fois : on n'en garde qu'une. Ne s'essaie que ce que le code ne peut pas garantir, parce que cela vient du dehors : la DSN et les documents
 officiels face à leur norme, les fichiers qu'une version d'avant a écrits. Un test ne retient ni une phrase, ni une somme, ni une valeur
-que le code va chercher, ni la copie d'un résultat. Aucune attente fixe : on attend un état. Une lenteur se juge au geste et se cherche à
+que le code va chercher, ni la copie d'un résultat.
+**Un test après coup arrive trop tard** : quand la valeur entre par une seule porte, qui la refuse sans son texte, ce qui
+suit est juste par construction. Le test qui recopie un chiffre du code compare deux copies : la loi change, les deux sont
+fausses, et il reste vert. Un essai ne s'enlève pas pour autant tant que son chiffre est dans le code : le chiffre passe
+d'abord la porte. Et aucun test ne dit qu'on a bien compris une phrase : la règle se relit à côté d'elle. Aucune attente fixe : on attend un état. Une lenteur se juge au geste et se cherche à
 la cause.
 
 ## Une séance, par tickets
@@ -309,8 +321,8 @@ seulement là** : le poste de Léandre est une installation ordinaire.
 une règle sans texte déposé est un souvenir.
 
 - Le texte brut tel que servi (`<émetteur>-<objet>-<AAAAMMJJ>.<ext>`), sa transcription s'il ne se lit pas, **un
-  `LISEZ-MOI.md` par dossier** (URL, date, **où le moteur s'en sert**) ; une inférence se dit telle ; le code **cite le
-  fichier déposé** ; chaque taux livré porte sa `source { fichier, article, citation }` (`{ idcc, article, citation }` pour une
+  `LISEZ-MOI.md` par dossier** (URL, date, **où le moteur s'en sert**) ; une inférence se dit telle ; chaque valeur qu'un
+  texte fixe entre avec lui (« Une valeur du dehors entre par deux portes ») ; chaque taux livré porte sa `source { fichier, article, citation }` (`{ idcc, article, citation }` pour une
   convention), qu'un test vérifie dans le
   texte. Les codes se relèvent par `textes releve-codes`, jamais à la main.
 - **Les codes d'une déclaration sont ceux des tables du cahier DSN en vigueur** (`atelier/reference/sources/

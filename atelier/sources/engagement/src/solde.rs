@@ -309,9 +309,9 @@ pub(crate) fn cdi_a_l_issue(stock: &crate::stock::Stock, e: &Carte, fin: &socle:
 /// LE DERNIER JOUR OU UN CONTRAT COMMENCE « A L'ISSUE » D'UN CDD DONT LE TERME EST `fin` (`cdi_a_l_issue`) : le premier
 /// jour de semaine (du lundi au vendredi) apres le terme.
 pub(crate) fn a_l_issue(fin: &socle::date::Jour) -> R<socle::date::Jour> {
-    let mut reprise = fin.apres(socle::date::Duree::jours(1))?;
+    let mut reprise = fin.lendemain()?;
     while !socle::date::Semaine::DuLundiAuVendredi.contient(reprise.jour_de_la_semaine()) {
-        reprise = reprise.apres(socle::date::Duree::jours(1))?;
+        reprise = reprise.lendemain()?;
     }
     Ok(reprise)
 }
@@ -652,7 +652,7 @@ fn delai_de_prevenance(
     }
     // La part non effectuee : du lendemain de la fin au dernier jour du delai, le salaire de chaque mois traverse pour ses
     // heures (`droit::periodes::part_du_mois`, l'horaire reel du mois).
-    let non_effectue = Periode::du_au(fin.apres(socle::date::Duree::jours(1))?, delai.expiration)?;
+    let non_effectue = Periode::du_au(fin.lendemain()?, delai.expiration)?;
     let (mut fraction, mut jours) = (Coefficient::ZERO, Jours::ZERO);
     for mois_de_j in non_effectue.mois() {
         let Some(dans_le_mois) = non_effectue.croise(&Periode::du_mois(mois_de_j)) else { continue };

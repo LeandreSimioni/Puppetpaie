@@ -442,7 +442,7 @@ fn au_31_mars(periode: Periode, dates_travail: &[Jour], cachets: Cachets, jours:
         // Un cachet et un jour par date travaillee (verifie plus haut).
         let nb = NombreDuCertificat::de(Cachets::de_dates(dates.len()), Jours::de_dates(dates.len()));
         periodes.push((p, dates, nb));
-        debut = borne.apres(socle::date::Duree::jours(1))?;
+        debut = borne.lendemain()?;
     }
     Ok(periodes)
 }
@@ -550,7 +550,7 @@ fn periodes_au_mois(periode: Periode, mois_payes: &[MoisPaye]) -> R<Vec<((Period
         let jours = NombreDuCertificat::Jours(couverts.iter().map(|m| m.jours).sum::<Jours>());
         let somme = |f: fn(&MoisPaye) -> Montant| couverts.iter().fold(Montant::ZERO, |a, m| a + f(m));
         out.push(((Periode::du_au(debut, borne)?, Vec::new(), jours), (somme(|m| m.brut), somme(|m| m.base_conge))));
-        debut = borne.apres(socle::date::Duree::jours(1))?;
+        debut = borne.lendemain()?;
     }
     Ok(out)
 }

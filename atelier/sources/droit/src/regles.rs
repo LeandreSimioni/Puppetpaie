@@ -5,7 +5,8 @@ use std::sync::{Arc, OnceLock};
 
 use crate::source::{regle, Fondement};
 use socle::echec::R;
-use socle::grandeurs::{Effectif, Taux};
+use socle::date::{Duree, EnJours, EnMois};
+use socle::grandeurs::{Effectif, Heures, Taux};
 use socle::mois::MoisDeLAnnee;
 use socle::valeur_de_texte::Borne;
 
@@ -14,6 +15,8 @@ use socle::valeur_de_texte::Borne;
 #[serde(deny_unknown_fields)]
 pub struct Regles {
     pub contribution_supplementaire_a_l_apprentissage: ContributionSupplementaire,
+    pub duree_maximale_du_travail: DureeMaximaleDuTravail,
+    pub periode_d_essai: PeriodeDEssai,
 }
 
 /// LA SEULE LECTURE DE `regles-base.json` : sa forme.
@@ -97,5 +100,61 @@ impl ContributionSupplementaire {
     /// Le grand effectif ne change que le taux de la premiere tranche : en est-elle, cette part d'alternants ?
     pub fn premiere_tranche(&self, alternants: Taux) -> bool {
         self.tranches.first().is_some_and(|t| t.part.retient(alternants))
+    }
+}
+
+/// LES DUREES MAXIMALES DU TRAVAIL (C. trav. L3121-18 a L3121-24), que `engagement::duree` compare aux heures saisies.
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DureeMaximaleDuTravail {
+    pub journee: HeuresAuPlus,
+    /// La journee qu'une convention ou un accord ne peut pas depasser.
+    pub journee_convenue: HeuresAuPlus,
+    pub semaine: HeuresAuPlus,
+    pub moyenne: MoyenneAuPlus,
+}
+
+regle! {
+    /// Des heures de travail au plus.
+    pub struct HeuresAuPlus {
+        pub heures: Borne<Heures>,
+    }
+}
+
+regle! {
+    /// Des heures par semaine au plus, en moyenne sur une duree.
+    pub struct MoyenneAuPlus {
+        pub heures: Borne<Heures>,
+        pub sur: Duree<EnJours>,
+    }
+}
+
+/// LA PERIODE D'ESSAI D'UN CONTRAT, au plus (C. trav. L1242-10 et L1221-19 ; 3090, art. 7.4), que `essai` calcule.
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PeriodeDEssai {
+    pub cdd: EssaiDUnCdd,
+    pub ouvriers_et_employes: EssaiDUnCdi,
+    pub maitrise_et_techniciens: EssaiDUnCdi,
+    pub cadres: EssaiDUnCdi,
+    /// Un artiste interprete de la 3090, en CDI.
+    pub artistes_3090: EssaiDUnCdi,
+}
+
+regle! {
+    /// L'essai d'un contrat a duree determinee : `par_semaine`, dans la `limite` pour un `contrat` de cette duree, et dans
+    /// la `limite_sinon` pour un autre.
+    pub struct EssaiDUnCdd {
+        pub par_semaine: Duree<EnJours>,
+        pub contrat: Borne<Duree<EnMois>>,
+        pub limite: Duree<EnJours>,
+        pub limite_sinon: Duree<EnMois>,
+    }
+}
+
+regle! {
+    /// L'essai d'un contrat a duree indeterminee.
+    pub struct EssaiDUnCdi {
+        pub duree: Duree<EnMois>,
     }
 }

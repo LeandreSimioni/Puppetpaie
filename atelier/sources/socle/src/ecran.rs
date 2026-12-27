@@ -488,7 +488,7 @@ impl QuandDeLaCarte {
         let mut plages: Vec<(crate::date::Jour, crate::date::Jour)> = Vec::new();
         for j in &jours {
             match plages.last_mut() {
-                Some((_, fin)) if fin.apres(crate::date::Duree::jours(1))? == *j => *fin = *j,
+                Some((_, fin)) if fin.lendemain()? == *j => *fin = *j,
                 _ => plages.push((*j, *j)),
             }
         }

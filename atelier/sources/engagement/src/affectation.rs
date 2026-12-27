@@ -384,7 +384,7 @@ fn debut_de_l_affectation(jours: &[Jour]) -> R<usize> {
     let mut premier = jours.len().saturating_sub(1);
     while premier > 0 {
         let (a, b) = (jours[premier - 1], jours[premier]);
-        if b > a.apres(Duree::jours(1))?.apres(Duree::mois(3))? {
+        if b > a.lendemain()?.apres(Duree::mois(3))? {
             break;
         }
         premier -= 1;

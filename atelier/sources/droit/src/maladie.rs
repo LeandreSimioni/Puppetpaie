@@ -103,7 +103,7 @@ pub struct IndemniteDeMaladie {
 pub fn arret_entier(dernier: &PeriodeIndemnisee, periodes: &[PeriodeIndemnisee]) -> R<PeriodeIndemnisee> {
     let mut entier = *dernier;
     loop {
-        let veille = entier.periode.debut().avant(Duree::jours(1))?;
+        let veille = entier.periode.debut().veille()?;
         let avant = periodes.iter().filter(|p| est_une_maladie(p.nature)).find(|p| p.periode.debut() < entier.periode.debut() && p.periode.fin() >= veille);
         match avant {
             Some(p) => entier.periode = p.periode.avec(&entier.periode),
@@ -148,7 +148,7 @@ fn jours_de_l_arret(arret: &PeriodeIndemnisee, conditions: &[ConditionDOuverture
     let longue = conditions.iter().any(|c| c.longueur == LongueurDOuverture::Longue && c.remplie());
     let apres = debut.apres(Duree::mois(t.sans_la_longue.mois))?;
     if !longue && fin >= apres {
-        fin = apres.avant(Duree::jours(1))?;
+        fin = apres.veille()?;
         borne = Some(BorneDesJours::SansLaLongue { mois: t.sans_la_longue.mois });
     }
     let mut payes = Duree::du_au(&debut.apres(carence)?, &fin);

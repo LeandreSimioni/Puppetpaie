@@ -418,10 +418,10 @@ fn prendre(j: &mut Jours, du: Jours) -> Jours {
 /// fin de contrat, ou de la date anniversaire precedente quand elle vient apres ; le delai (aucun : il ne se tire pas des
 /// textes).
 fn debut_et_delai(t: &Allocation, o: &OuvertureDesDroits) -> R<(Jour, Option<Jours>)> {
-    let lendemain_de_la_fin = o.fin.apres(Duree::jours(1))?;
+    let lendemain_de_la_fin = o.fin.lendemain()?;
     Ok(match o.anniversaire {
         None => (lendemain_de_la_fin, Some(t.delai_d_attente.jours)),
-        Some(da) if da >= o.fin => (da.apres(Duree::jours(1))?, Some(Jours::ZERO)),
+        Some(da) if da >= o.fin => (da.lendemain()?, Some(Jours::ZERO)),
         Some(da) => match da.apres(Duree::mois(12))? < lendemain_de_la_fin {
             true => (lendemain_de_la_fin, Some(t.delai_d_attente.jours)),
             false => (lendemain_de_la_fin, None),

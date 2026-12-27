@@ -531,3 +531,13 @@ mettre tout ensemble. Un défraiement, c'est pas un brut », « il y a des texte
 cirque de la convention 3090 nomme à part la rémunération et la prise en charge des frais (KALIARTI000028157878, 2.1.2).
 « 499,31 € de nuitée (7 × 71,33 €) » se lit entier, la facture n'y change rien : la part au-delà de la limite n'entre dans
 le brut que sur le bulletin.
+
+**Un chiffre de la loi entre avec son texte, et un test après coup ne sert plus à rien** (Léandre, 27/12/2026 : « tout ce qui
+est écrit pour justifier un calcul, ça doit toujours être sourcé », « C'est comme un petit engrenage, tu vois. Tout doit être
+basé sur le petit engrenage. Comme ça, si le petit engrenage tourne, on voit tout ce qui a bougé en même temps », « si jamais
+il y a une règle qui dit que c'est inférieur ou égal […] c'est une règle, elle doit elle aussi avoir son petit engrenage »,
+« On ne retire pas les essais si on n'aime pas régler le problème à la racine »). Le 0,4 % de la contribution apprentissage
+était écrit dans le calcul et recopié dans son test, son article en commentaire : le test comparait deux copies. Il est dans
+`regles-base.json` avec « 0,4 % lorsque le quotient […] est inférieur à 1 % », et une règle dont la citation ne dit pas le
+chiffre ou le sens ne se lit pas. « Une semaine, c'est 7 jours […] C'est juste une table d'équivalence » : elle ne se source
+pas, elle s'écrit une fois.

@@ -34,7 +34,7 @@ use crate::versions::TermeChange;
 use crate::LignePaie;
 use droit::catalogue::{RegleDeRubrique, Unite};
 use droit::contexte::Contexte;
-use socle::date::{Duree, Jour};
+use socle::date::Jour;
 use socle::echec::R;
 use socle::grandeurs::{Montant, MontantUnitaire};
 use socle::mois::Mois;
@@ -144,7 +144,7 @@ fn bornes_changees(avant: &Objet, apres: &Objet, rompu_le: Option<Jour>) -> R<Ve
             let ajoute = carte.dates().iter().chain(carte.planning().iter()).map(|d| d.jour()).filter(|j| *j > a).min();
             Some(match ajoute {
                 Some(jour) => jour,
-                None => a.apres(Duree::jours(1))?,
+                None => a.lendemain()?,
             })
         }
         (None, b) => b,

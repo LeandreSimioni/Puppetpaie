@@ -657,7 +657,7 @@ pub fn butoir(catalogues: &Catalogues, c: &Constantes, r: &Readmission, lignes: 
     for j in jours {
         let a = affiliation(catalogues, c, r, lignes, periodes, salarie, j, precedente, naissance)?;
         if a.manque > a_la_fin.manque {
-            return Ok(Some(Butoir { jour: j.avant(Duree::jours(1))?, lendemain: a }));
+            return Ok(Some(Butoir { jour: j.veille()?, lendemain: a }));
         }
     }
     Ok(None)

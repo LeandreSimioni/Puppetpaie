@@ -189,7 +189,7 @@ pub fn fin_possible(r: &MaintienDeSalaire, arret: &Periode) -> R<Jour> {
             None => return Ok(arret.fin()),
         }
     }
-    debut.apres(total)?.avant(Duree::jours(1))
+    debut.apres(total)?.veille()
 }
 
 /// Les jours deja indemnises, pour le texte `t`, dans les douze mois qui precedent le premier jour de `imp` : ceux des
@@ -198,7 +198,7 @@ pub fn fin_possible(r: &MaintienDeSalaire, arret: &Periode) -> R<Jour> {
 pub fn deja_indemnises(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &ArretSaisi, nat: &Nature, t: Texte) -> R<Duree<EnJours>> {
     let premier = crate::imprevus::premier_jour_d_arret(imp)?;
     // Les douze mois qui precedent son premier jour.
-    let fenetre = Periode::du_au(premier.avant(DOUZE_MOIS)?, premier.avant(Duree::jours(1))?)?;
+    let fenetre = Periode::du_au(premier.avant(DOUZE_MOIS)?, premier.veille()?)?;
     let mut total = Duree::jours(0);
     if let Some(saisis) = imp.jours_deja_indemnises {
         total = total.plus(saisis);
@@ -370,7 +370,7 @@ fn suites(taux: &[Coefficient], arret: &Periode, absence: &Periode) -> R<Vec<(Pe
             continue;
         }
         match out.last_mut() {
-            Some((s, f)) if *f == *x && s.fin().apres(Duree::jours(1))? == j => *s = Periode::du_au(s.debut(), j)?,
+            Some((s, f)) if *f == *x && s.fin().lendemain()? == j => *s = Periode::du_au(s.debut(), j)?,
             _ => out.push((Periode::du_jour(j), *x)),
         }
     }
@@ -697,7 +697,7 @@ pub fn ij_de_principe(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
     let rg = droit::permanents::regles()?;
     let regles = &rg.indemnites_journalieres;
     let premier = crate::imprevus::premier_jour_d_arret(imp)?;
-    let veille = premier.mois_civil().premier_jour().avant(Duree::jours(1))?;
+    let veille = premier.mois_civil().premier_jour().veille()?;
     let salarie = imp.salarie.clone();
     // Le brut que l'employeur a verse au salarie un mois, ses paies validees et importees (`conges::brut_verse`) ; sans
     // paie, ou d'une paie reprise qui ne dit pas son brut, rien ne se propose. Le panier de l'arret porte les mois que
@@ -724,7 +724,7 @@ pub fn ij_de_principe(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
             for _ in 0..combien {
                 let mois = jour.mois_civil();
                 lus.push(mois);
-                jour = mois.premier_jour().avant(Duree::jours(1))?;
+                jour = mois.premier_jour().veille()?;
             }
             let v = panier(lus.iter().copied().collect())?;
             let mut bruts = Vec::new();

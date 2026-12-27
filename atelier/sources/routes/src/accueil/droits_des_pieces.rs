@@ -1383,7 +1383,7 @@ fn premier_jour_qui_compte(inst: &Path, c: &ChargeDroitsDesPieces, derniere: Opt
         });
     }
     Ok(match (c.anniversaire, derniere) {
-        (Some(a), _) => Some(droit::allocation::fin_qui_a_ouvert(a)?.apres(Duree::jours(1))?),
+        (Some(a), _) => Some(droit::allocation::fin_qui_a_ouvert(a)?.lendemain()?),
         (None, Some(fin)) => {
             let constantes = Constantes::de(&*mur::catalogues(inst)?, &aujourdhui)?;
             Some(droit::cumul::fenetre_des_droits(&constantes, fin, Duree::jours(0), &c.periodes_completes(), false)?.0.debut())
@@ -1403,7 +1403,7 @@ fn arret_pris(periodes: &[droit::cumul::PeriodeIndemnisee]) -> R<Option<droit::c
 
 /// Le dernier jour dont une paie compte pour un arret commence `debut`.
 fn veille_de_l_arret(debut: &Jour) -> R<Jour> {
-    debut.avant(Duree::jours(1))
+    debut.veille()
 }
 
 /// LES JOURS DONT LES PAIES COMPTENT POUR UN ARRET COMMENCE `debut` : du premier des mois du gain

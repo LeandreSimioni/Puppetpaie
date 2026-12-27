@@ -2711,7 +2711,7 @@ fn nuits_payees(lignes: &[LignePaie], regles: &Regles) -> Vec<Jour> {
 /// repas ») : chaque jour d'une ligne de repas a la sienne, un jour sans nuitee ni la veille ni le soir garde celle du
 /// petit deplacement.
 fn repas_en_grand_deplacement_le(lim: &Limites, jour: Jour, nuits: &[Jour]) -> R<bool> {
-    Ok(lim.rubrique == REPAS && (nuits.contains(&jour) || nuits.contains(&jour.avant(socle::date::Duree::jours(1))?)))
+    Ok(lim.rubrique == REPAS && (nuits.contains(&jour) || nuits.contains(&jour.veille()?)))
 }
 
 /// Un des repas de la ligne (`dates`) est-il en grand deplacement (`repas_en_grand_deplacement_le`) ? Tous ?

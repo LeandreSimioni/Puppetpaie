@@ -429,18 +429,18 @@ pub fn jour_de_rangement(imp: &Imprevu) -> R<Jour> {
 /// net-entreprises-de-la-dsn-a-l-attestation-employeur-v3-2-20230328.txt`, l. 1683).
 pub fn dernier_jour_declare(arret: &ArretSaisi) -> R<Jour> {
     let (travaille, debut) = (arret.dernier_jour_travaille, arret.debut);
-    Ok(if debut <= travaille { travaille } else { debut.avant(socle::date::Duree::jours(1))? })
+    Ok(if debut <= travaille { travaille } else { debut.veille()? })
 }
 
 /// Le premier jour d'absence d'un arret (`premier_jour`).
 pub(crate) fn premier_jour_d_arret(arret: &ArretSaisi) -> R<Jour> {
-    dernier_jour_declare(arret)?.apres(socle::date::Duree::jours(1))
+    dernier_jour_declare(arret)?.lendemain()
 }
 
 /// Le dernier jour d'absence d'un arret : la veille de sa reprise, sinon sa fin previsionnelle (`dernier_jour`).
 pub(crate) fn dernier_jour_d_arret(arret: &ArretSaisi) -> R<Jour> {
     match arret.reprise {
-        Some(r) => r.avant(socle::date::Duree::jours(1)),
+        Some(r) => r.veille(),
         None => Ok(arret.fin_previsionnelle),
     }
 }
@@ -669,9 +669,9 @@ pub fn suspendu_sans_remuneration(
         }
     }
     let siennes = par_premier_jour(siennes)?;
-    let mut couvert_jusqu_a = periode.debut().avant(socle::date::Duree::jours(1))?;
+    let mut couvert_jusqu_a = periode.debut().veille()?;
     for imp in &siennes {
-        if premier_jour(imp)? > couvert_jusqu_a.apres(socle::date::Duree::jours(1))? {
+        if premier_jour(imp)? > couvert_jusqu_a.lendemain()? {
             return Ok(Vec::new());
         }
         couvert_jusqu_a = couvert_jusqu_a.max(dernier_jour(imp)?);
@@ -838,7 +838,7 @@ pub fn debut_de_l_absence_qui_deplace_la_reference(
 /// Aucun jour travaille entre le dernier jour d'absence `dernier` et le jour `cible`, l'un et l'autre exclus : chaque
 /// jour entre eux est un jour que l'horaire `jours` ne travaille pas, ou un ferie que l'entreprise chome (`chomes`).
 fn sans_reprise(dernier: &Jour, cible: &Jour, jours: &droit::conges::JoursTravailles, chomes: Option<droit::fiche::JoursFeriesChomes>) -> R<bool> {
-    let (premier, veille) = (dernier.apres(socle::date::Duree::jours(1))?, cible.avant(socle::date::Duree::jours(1))?);
+    let (premier, veille) = (dernier.lendemain()?, cible.veille()?);
     if premier > veille {
         return Ok(true);
     }
@@ -912,7 +912,7 @@ impl MoisDuContrat<'_> {
         let mut suites: Vec<Periode> = Vec::new();
         for j in sans_remuneration.iter().copied().filter(|j| self.presence.contient(j)) {
             match suites.last_mut() {
-                Some(s) if s.fin().apres(socle::date::Duree::jours(1))? == j => *s = Periode::du_au(s.debut(), j)?,
+                Some(s) if s.fin().lendemain()? == j => *s = Periode::du_au(s.debut(), j)?,
                 _ => suites.push(Periode::du_jour(j)),
             }
         }

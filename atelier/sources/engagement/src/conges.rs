@@ -349,7 +349,7 @@ pub(crate) fn compteur_conges(ctx: &Contexte, compagnie: &crate::variables::Vari
 pub(crate) fn avant_le_mois(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, au: &AuMois, cle_salarie: &IdSalarie, a_la_date: &Jour, mois: Mois) -> R<Avant> {
     let cle = cle_de_fiche(ctx, cle_salarie)?;
     if periode_de_reference(a_la_date)?.debut().premier_du_mois() {
-        let precedent = mois.premier_jour().avant(socle::date::Duree::jours(1))?.mois_civil();
+        let precedent = mois.premier_jour().veille()?.mois_civil();
         let v = crate::variables::panier(ctx, compagnie, &cle, std::iter::once(precedent).collect());
         if let Some(a) = suivant(ctx, &v, au, cle_salarie, a_la_date, precedent)? {
             return Ok(a);
@@ -416,7 +416,7 @@ impl Tenue {
             t.acquis += r.acquis;
             t.pris += r.pris;
             t.brut += r.remuneration_periode;
-        } else if p.fin() == periode_de_reference(&r.date)?.debut().avant(socle::date::Duree::jours(1))? {
+        } else if p.fin() == periode_de_reference(&r.date)?.debut().veille()? {
             t.brut += r.remuneration_report;
         }
         Ok(t)
@@ -577,7 +577,7 @@ fn suivant(
     if q == reference {
         return fini(tenue, c.reports, c.report, c.acquis_report, c.remuneration_report, c.pris_sur_la_periode, avis_du_report).map(Some);
     }
-    if q.fin().apres(socle::date::Duree::jours(1))? != reference.debut() {
+    if q.fin().lendemain()? != reference.debut() {
         return Ok(None);
     }
     // La periode qui finit fait son report, si `report` la parcourt : depuis la periode de la reprise, ou depuis celle
@@ -666,7 +666,7 @@ fn report(
         // N-1, et la periode N-1 elle-meme.
         p = periode_de_reference(&r.date)?;
         reste = r.report;
-        let avant_fin = p.debut().avant(socle::date::Duree::jours(1))?;
+        let avant_fin = p.debut().veille()?;
         let avant_debut = periode_de_reference(&avant_fin)?.debut();
         out.acquis = r.acquis_report;
         out.periode = Some(Periode::du_au(avant_debut, avant_fin)?);
@@ -702,7 +702,7 @@ fn report(
         reste = apres;
         out.acquis = acquis_total;
         out.periode = Some(p);
-        let suivant = p.fin().apres(socle::date::Duree::jours(1))?;
+        let suivant = p.fin().lendemain()?;
         p = periode_de_reference(&suivant)?;
     }
     out.reports = reste;

@@ -512,7 +512,7 @@ pub fn a_reporter(imp: &engagement::imprevus::Imprevu, mois: Mois, departs: &eng
         return Ok(true);
     }
     let origine = socle::annee!("1900").premier_jour();
-    if !engagement::imprevus::croise(imp, &Periode::du_au(origine, mois.premier_jour().avant(Duree::jours(1))?)?)? {
+    if !engagement::imprevus::croise(imp, &Periode::du_au(origine, mois.premier_jour().veille()?)?)? {
         return Ok(false);
     }
     // Un contrat sans numero n'a rien declare.
@@ -1761,7 +1761,7 @@ travaillait pas avant, sa date d'embauche chez nous.",
             // (`calcul::dispense_de_la_periode`) : une fin de dispense posee est passee.
             if role == Some(RoleDuContrat::Sante) {
                 if let Some(j) = p.salarie.permanent.ouvrir(&a.au_mois).sante_dispense_jusqu_au.dite() {
-                    let lendemain = j.apres(Duree::jours(1))?;
+                    let lendemain = j.lendemain()?;
                     if lendemain <= fin && debut.is_none_or(|x| lendemain > x) {
                         debut = Some(lendemain);
                     }

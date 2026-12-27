@@ -439,12 +439,6 @@ pub struct TextesDesAvis {
     pub versement_trop_tard: TexteDAvis,
     /// Quand se règle le salaire d'un artiste de cirque en CDD.
     pub salaire_du_cirque: TexteDAvis,
-    /// La période d'essai d'un CDD.
-    pub essai_d_un_cdd: TexteDAvis,
-    /// La période d'essai d'un CDI.
-    pub essai_d_un_cdi: TexteDAvis,
-    /// La période d'essai d'un artiste en CDI, convention 3090.
-    pub essai_d_un_artiste_3090: TexteDAvis,
     /// Les métiers du CDD d'usage.
     pub metiers_de_l_usage: TexteDAvis,
     /// Les congés d'un CDD que la caisse des congés ne couvre pas.
@@ -459,14 +453,6 @@ pub struct TextesDesAvis {
     pub anciennete_du_maintien: TexteDAvis,
     /// Les clauses de la convention s'appliquent, sauf mieux au contrat.
     pub clauses_de_la_convention: TexteDAvis,
-    /// La durée de travail d'une journée, au plus.
-    pub journee_de_dix_heures: TexteDAvis,
-    /// La journée qu'un accord porte jusqu'à douze heures.
-    pub journee_de_douze_heures: TexteDAvis,
-    /// La durée de travail d'une semaine, au plus, et son dépassement autorisé.
-    pub semaine_de_48_heures: TexteDAvis,
-    /// La durée moyenne sur douze semaines, au plus, et son dépassement autorisé.
-    pub douze_semaines_a_44_heures: TexteDAvis,
     /// Ce que compte la présence d'un stagiaire.
     pub stage_en_jours: TexteDAvis,
     /// Les heures au-delà du contrat à temps partiel.

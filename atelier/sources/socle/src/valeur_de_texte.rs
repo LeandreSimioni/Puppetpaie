@@ -9,7 +9,7 @@ use crate::num::Decimal;
 
 /// UNE VALEUR QU'UN TEXTE FIXE : comment une donnee livree l'ecrit, et comment son texte la dit.
 pub trait ValeurDeTexte: Sized {
-    /// La valeur telle qu'une donnee livree l'ecrit : un nombre.
+    /// La valeur telle qu'une donnee livree l'ecrit : un nombre, ou une duree avec son unite.
     fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error>;
 
     /// Ce texte la dit-il ? En chiffres (« 0,4 % », « 1 500 ») ou en lettres (« deux cent cinquante »), avec son unite.
@@ -18,8 +18,8 @@ pub trait ValeurDeTexte: Sized {
 
 /// UN NOMBRE QU'UN TEXTE FIXE, que ce texte peut poser en borne (`Borne`).
 pub trait NombreDeTexte: ValeurDeTexte + Copy + PartialOrd {
-    /// Ce texte le dit-il juste apres un de ces `mots` (aucun : ou qu'il soit) ?
-    fn se_lit_apres(self, texte: &str, mots: &[&str]) -> bool;
+    /// Ce texte le dit-il, la ou ce qui le `precede` convient ?
+    fn se_lit_apres(self, texte: &str, precede: &dyn Fn(&str) -> bool) -> bool;
 }
 
 /// UNE BORNE QU'UN TEXTE POSE : son nombre, et de quel cote elle retient (« inférieur à 3 % », « au moins deux cent
@@ -42,14 +42,30 @@ enum Sens {
 }
 
 impl Sens {
+    const TOUS: [Sens; 4] = [Sens::InferieurA, Sens::AuPlus, Sens::AuMoins, Sens::AuDela];
+
     /// Les mots par lesquels un texte le dit, juste devant le nombre (accordes : `a_plat`).
     fn mots(self) -> &'static [&'static str] {
         match self {
             Sens::InferieurA => &["inférieur à", "moins de"],
-            Sens::AuPlus => &["inférieur ou égal à", "au plus", "au plus égal à", "n'excédant pas"],
+            Sens::AuPlus => &[
+                "inférieur ou égal à",
+                "au plus",
+                "au plus égal à",
+                "ne peut excéder",
+                "ne peut dépasser",
+                "la durée maximale hebdomadaire de travail est de",
+                "n'ait pas pour effet de porter cette durée à plus de",
+            ],
             Sens::AuMoins => &["au moins", "au moins égal à", "supérieur ou égal à", "à partir de"],
             Sens::AuDela => &["supérieur à", "excède", "plus de", "au-delà de"],
         }
+    }
+
+    /// Le sens que disent les mots qui finissent `avant` : les plus longs l'emportent (« pas […] à plus de douze » n'est pas
+    /// « plus de douze »). `avant` est a plat.
+    fn lu(avant: &str) -> Option<Sens> {
+        Sens::TOUS.into_iter().filter_map(|s| s.mots().iter().filter(|m| avant.trim_end().ends_with(*m)).map(|m| m.len()).max().map(|n| (n, s))).max_by_key(|(n, _)| *n).map(|(_, s)| s)
     }
 }
 
@@ -95,7 +111,7 @@ impl<V: NombreDeTexte> ValeurDeTexte for Borne<V> {
     }
 
     fn se_lit_dans(&self, texte: &str) -> bool {
-        self.nombre.se_lit_apres(texte, self.sens.mots())
+        self.nombre.se_lit_apres(texte, &|avant| Sens::lu(avant) == Some(self.sens))
     }
 }
 
@@ -128,13 +144,13 @@ macro_rules! grandeurs_de_texte {
             }
 
             fn se_lit_dans(&self, texte: &str) -> bool {
-                self.se_lit_apres(texte, &[])
+                self.se_lit_apres(texte, &|_| true)
             }
         }
 
         impl NombreDeTexte for $nom {
-            fn se_lit_apres(self, texte: &str, mots: &[&str]) -> bool {
-                nombre_dit_dans(texte, crate::grandeurs::decimal(self), mots, $unites)
+            fn se_lit_apres(self, texte: &str, precede: &dyn Fn(&str) -> bool) -> bool {
+                nombre_dit_dans(texte, crate::grandeurs::decimal(self), precede, $unites)
             }
         }
     )+};
@@ -148,35 +164,54 @@ grandeurs_de_texte! {
     Coefficient => &[],
 }
 
+/// Une duree s'ecrit dans l'unite de son texte (`{"semaines": 2}`, `{"jours": 14}`) : la meme valeur.
 impl ValeurDeTexte for Duree<EnJours> {
     fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Duree<EnJours>, D::Error> {
-        Duree::en_jours(d)
+        #[derive(serde::Deserialize)]
+        #[serde(rename_all = "snake_case")]
+        enum Ecrite {
+            Jours(u32),
+            Semaines(u32),
+        }
+        Ok(match <Ecrite as serde::Deserialize>::deserialize(d)? {
+            Ecrite::Jours(n) => Duree::jours(n),
+            Ecrite::Semaines(n) => Duree::jours(n * JOURS_D_UNE_SEMAINE),
+        })
     }
 
     fn se_lit_dans(&self, texte: &str) -> bool {
-        self.se_lit_apres(texte, &[])
+        self.se_lit_apres(texte, &|_| true)
     }
 }
 
 impl NombreDeTexte for Duree<EnJours> {
-    fn se_lit_apres(self, texte: &str, mots: &[&str]) -> bool {
-        duree_dite_dans(texte, self.jours_a_ecrire(), mots, &[(1, "jour"), (JOURS_D_UNE_SEMAINE, "semaine")])
+    fn se_lit_apres(self, texte: &str, precede: &dyn Fn(&str) -> bool) -> bool {
+        duree_dite_dans(texte, self.jours_a_ecrire(), precede, &[(1, "jour"), (JOURS_D_UNE_SEMAINE, "semaine")])
     }
 }
 
 impl ValeurDeTexte for Duree<EnMois> {
     fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Duree<EnMois>, D::Error> {
-        <u32 as serde::Deserialize>::deserialize(d).map(Duree::mois)
+        #[derive(serde::Deserialize)]
+        #[serde(rename_all = "snake_case")]
+        enum Ecrite {
+            Mois(u32),
+            Ans(u32),
+        }
+        Ok(match <Ecrite as serde::Deserialize>::deserialize(d)? {
+            Ecrite::Mois(n) => Duree::mois(n),
+            Ecrite::Ans(n) => Duree::annees(n),
+        })
     }
 
     fn se_lit_dans(&self, texte: &str) -> bool {
-        self.se_lit_apres(texte, &[])
+        self.se_lit_apres(texte, &|_| true)
     }
 }
 
 impl NombreDeTexte for Duree<EnMois> {
-    fn se_lit_apres(self, texte: &str, mots: &[&str]) -> bool {
-        duree_dite_dans(texte, self.mois_a_ecrire(), mots, &[(1, "mois"), (MOIS_D_UNE_ANNEE, "an")])
+    fn se_lit_apres(self, texte: &str, precede: &dyn Fn(&str) -> bool) -> bool {
+        duree_dite_dans(texte, self.mois_a_ecrire(), precede, &[(1, "mois"), (MOIS_D_UNE_ANNEE, "an")])
     }
 }
 
@@ -192,16 +227,15 @@ impl ValeurDeTexte for MoisDeLAnnee {
 }
 
 /// Une duree dite dans une de ses unites (« quatorze jours » ou « deux semaines », « douze mois » ou « un an »).
-fn duree_dite_dans(texte: &str, n: u32, mots: &[&str], unites: &[(u32, &str)]) -> bool {
-    unites.iter().any(|(contient, unite)| n.is_multiple_of(*contient) && nombre_dit_dans(texte, Decimal::from(n / contient), mots, &[unite]))
+fn duree_dite_dans(texte: &str, n: u32, precede: &dyn Fn(&str) -> bool, unites: &[(u32, &str)]) -> bool {
+    unites.iter().any(|(contient, unite)| n.is_multiple_of(*contient) && nombre_dit_dans(texte, Decimal::from(n / contient), precede, &[unite]))
 }
 
 /// LE NOMBRE `n` EST-IL DIT DANS `texte`, entier (ni « 7 » dans « 17 », ni « deux cents » dans « deux cent cinquante »), et
-/// suivi d'une de ses `unites` et precede d'un de ces `mots`, quand il y en a ? En chiffres ou en lettres.
-fn nombre_dit_dans(texte: &str, n: Decimal, mots: &[&str], unites: &[&str]) -> bool {
+/// suivi d'une de ses `unites` quand il en a, et la ou ce qui le `precede` convient ? En chiffres ou en lettres.
+fn nombre_dit_dans(texte: &str, n: Decimal, precede: &dyn Fn(&str) -> bool, unites: &[&str]) -> bool {
     let texte = a_plat(texte);
     let suivi = |reste: &str| unites.is_empty() || unites.iter().any(|u| reste.trim_start().starts_with(u));
-    let precede = |avant: &str| mots.is_empty() || mots.iter().any(|m| avant.trim_end().ends_with(m));
     nombres_de(&texte).into_iter().any(|(avant, dit, reste)| dit == n && suivi(reste) && precede(avant))
 }
 

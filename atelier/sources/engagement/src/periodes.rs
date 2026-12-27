@@ -46,7 +46,7 @@ impl CeQuiCoupe<'_> {
         jours.extend(self.avenant(payee)?);
         // La fin de l'apprentissage d'un CDI (C. trav. L. 6222-7) : le lendemain, il cotise comme un autre.
         if let Some(fin) = self.fin_d_apprentissage {
-            jours.push(fin.apres(socle::date::Duree::jours(1))?);
+            jours.push(fin.lendemain()?);
         }
         droit::periodes::decouper(*payee, jours)
     }

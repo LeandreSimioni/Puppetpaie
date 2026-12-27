@@ -41,7 +41,7 @@ use engagement::calcul::Paie;
 use droit::contexte::Contexte;
 use droit::fiche::{CaseDeFiche, CaseEntreprise, CasePieceEntreprise, CaseSalarie};
 use droit::natures::RubriqueDeLaNorme;
-use socle::date::{Duree, Jour};
+use socle::date::Jour;
 use Origine::{Entreprise as E, Etablissement, PieceDeLEntreprise as PE, Salarie as S};
 use socle::mois::{Graphie, Mois};
 use socle::echec::R;
@@ -291,7 +291,7 @@ fn date_du_changement(ctx: &Contexte, p: &Paie, md: &Modalite, decl: &Declare, m
         candidats.push((payee.debut(), "la période de paie (la valeur se lit période par période, p. 199)".into()));
     }
     if let Some(fin) = p.engagement.alternance_finie_le().filter(|f| md.alternance && *f < payee.fin()) {
-        candidats = vec![(fin.apres(Duree::jours(1))?, "la fin de l'apprentissage ou de la professionnalisation que dit la carte".into())];
+        candidats = vec![(fin.lendemain()?, "la fin de l'apprentissage ou de la professionnalisation que dit la carte".into())];
     }
     candidats.retain(|(j, _)| *j <= borne);
     let mut apres_declare: Vec<&(Jour, String)> = candidats.iter().filter(|(j, _)| *j > fin_b).collect();

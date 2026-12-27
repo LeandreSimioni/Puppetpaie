@@ -18,41 +18,6 @@
    "citation": "Pour les contrats à durée déterminée, le salaire est réglé à la fin du contrat ou, au plus tard, la 1re semaine du mois suivant la fin dudit contrat."
   }
  },
- "essai_d_un_cdd": {
-  "quoi": "La période d'essai d'un CDD.",
-  "source": {
-   "fichier": "atelier/reference/sources/code-du-travail/xml/L1242-10.xml",
-   "emetteur": "loi",
-   "legifrance": {
-    "code": "travail",
-    "article": "L1242-10",
-    "id": "LEGIARTI000006901204"
-   },
-   "citation": "cette période d'essai ne peut excéder une durée calculée à raison d'un jour par semaine, dans la limite de deux semaines lorsque la durée initialement prévue au contrat est au plus égale à six mois et d'un mois dans les autres cas"
-  }
- },
- "essai_d_un_cdi": {
-  "quoi": "La période d'essai d'un CDI.",
-  "source": {
-   "fichier": "atelier/reference/sources/code-du-travail/xml/L1221-19.xml",
-   "emetteur": "loi",
-   "legifrance": {
-    "code": "travail",
-    "article": "L1221-19",
-    "id": "LEGIARTI000019071113"
-   },
-   "citation": "1° Pour les ouvriers et les employés, de deux mois ; 2° Pour les agents de maîtrise et les techniciens, de trois mois ; 3° Pour les cadres, de quatre mois."
-  }
- },
- "essai_d_un_artiste_3090": {
-  "quoi": "La période d'essai d'un artiste en CDI, convention 3090.",
-  "source": {
-   "idcc": "3090",
-   "emetteur": "convention",
-   "article": "KALIARTI000041637782",
-   "citation": "artistes interprètes : 2 mois de travail effectif"
-  }
- },
  "metiers_de_l_usage": {
   "quoi": "Les métiers du CDD d'usage.",
   "source": {
@@ -135,84 +100,6 @@
     "id": "LEGIARTI000006901778"
    },
    "citation": "Lorsqu'un employeur est lié par les clauses d'une convention ou d'un accord, ces clauses s'appliquent aux contrats de travail conclus avec lui, sauf stipulations plus favorables."
-  }
- },
- "journee_de_dix_heures": {
-  "quoi": "La durée de travail d'une journée, au plus.",
-  "source": {
-   "fichier": "atelier/reference/sources/code-du-travail/xml/L3121-18.xml",
-   "emetteur": "loi",
-   "legifrance": {
-    "code": "travail",
-    "article": "L3121-18",
-    "id": "LEGIARTI000033020428"
-   },
-   "citation": "La durée quotidienne de travail effectif par salarié ne peut excéder dix heures, sauf : […] En cas de dérogation accordée par l'inspecteur du travail dans des conditions déterminées par décret ; […] En cas d'urgence"
-  }
- },
- "journee_de_douze_heures": {
-  "quoi": "La journée qu'un accord porte jusqu'à douze heures.",
-  "source": {
-   "fichier": "atelier/reference/sources/code-du-travail/xml/L3121-19.xml",
-   "emetteur": "loi",
-   "legifrance": {
-    "code": "travail",
-    "article": "L3121-19",
-    "id": "LEGIARTI000033020422"
-   },
-   "citation": "à condition que ce dépassement n'ait pas pour effet de porter cette durée à plus de douze heures"
-  }
- },
- "semaine_de_48_heures": {
-  "quoi": "La durée de travail d'une semaine, au plus, et son dépassement autorisé.",
-  "source": {
-   "sources": [
-    {
-     "fichier": "atelier/reference/sources/code-du-travail/xml/L3121-20.xml",
-     "emetteur": "loi",
-     "legifrance": {
-      "code": "travail",
-      "article": "L3121-20",
-      "id": "LEGIARTI000033020414"
-     },
-     "citation": "Au cours d'une même semaine, la durée maximale hebdomadaire de travail est de quarante-huit heures."
-    },
-    {
-     "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
-     "emetteur": "loi",
-     "article": "L3121-21",
-     "citation": "le dépassement de la durée maximale définie à l'article L. 3121-20 peut être autorisé par l'autorité administrative […] sans toutefois que ce dépassement puisse avoir pour effet de porter la durée du travail à plus de soixante heures par semaine"
-    }
-   ]
-  }
- },
- "douze_semaines_a_44_heures": {
-  "quoi": "La durée moyenne sur douze semaines, au plus, et son dépassement autorisé.",
-  "source": {
-   "sources": [
-    {
-     "fichier": "atelier/reference/sources/code-du-travail/xml/L3121-22.xml",
-     "emetteur": "loi",
-     "legifrance": {
-      "code": "travail",
-      "article": "L3121-22",
-      "id": "LEGIARTI000033020402"
-     },
-     "citation": "douze semaines consécutives ne peut dépasser quarante-quatre heures"
-    },
-    {
-     "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
-     "emetteur": "loi",
-     "article": "L3121-23",
-     "citation": "à condition que ce dépassement n'ait pas pour effet de porter cette durée, calculée sur une période de douze semaines, à plus de quarante-six heures"
-    },
-    {
-     "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
-     "emetteur": "loi",
-     "article": "L3121-24",
-     "citation": "est autorisé par l'autorité administrative"
-    }
-   ]
   }
  },
  "stage_en_jours": {

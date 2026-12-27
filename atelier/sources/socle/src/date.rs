@@ -138,9 +138,9 @@ impl Duree<EnJours> {
         std::time::Duration::from_secs(u64::from(self.0) * 86_400)
     }
 
-    /// UN JOUR PAR SEMAINE COMMENCEE (C. trav. L. 1242-10 : « un jour par semaine »).
-    pub fn un_jour_par_semaine_commencee(self) -> Duree<EnJours> {
-        Duree::de(self.0.div_ceil(7))
+    /// Ses semaines, la derniere commencee comprise.
+    pub fn semaines_commencees(self) -> u32 {
+        self.0.div_ceil(JOURS_D_UNE_SEMAINE)
     }
 
     /// DITE EN ABREGE, « 3 j » : la case d'un tableau qui la montre (les jours avant le reexamen des droits).
@@ -151,6 +151,11 @@ impl Duree<EnJours> {
     /// SON NOMBRE DE JOURS, A L'ECRITURE D'UNE NORME qui le dit en nombre (la DSN : S21.G00.86.003).
     pub fn jours_a_ecrire(self) -> u32 {
         self.0
+    }
+
+    /// Ses semaines entieres.
+    pub fn en_semaines(self) -> u32 {
+        self.0 / JOURS_D_UNE_SEMAINE
     }
 
     /// Lue d'un nombre entier de jours : `#[serde(deserialize_with = "socle::date::Duree::en_jours")]` ; dans la charge
@@ -1160,6 +1165,28 @@ impl Jour {
 
     pub fn jours_du_mois(&self) -> u32 {
         jours_du_mois(self.an, self.mois)
+    }
+
+    /// Le jour d'avant, et celui d'apres.
+    pub fn veille(&self) -> R<Jour> {
+        self.plus_jours(-1)
+    }
+
+    pub fn lendemain(&self) -> R<Jour> {
+        self.plus_jours(1)
+    }
+
+    /// Le lundi de sa semaine, et son dimanche ; le meme jour, la semaine suivante.
+    pub fn lundi(&self) -> R<Jour> {
+        self.plus_jours(-(self.jour_de_la_semaine() as i64))
+    }
+
+    pub fn dimanche(&self) -> R<Jour> {
+        self.lundi()?.semaine_suivante()?.veille()
+    }
+
+    pub fn semaine_suivante(&self) -> R<Jour> {
+        self.plus_jours(i64::from(JOURS_D_UNE_SEMAINE))
     }
 
     /// Son jour de la semaine.

@@ -549,14 +549,15 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
         }));
     };
 
-    // Les jours : un par cachet, journee ou service ; les heures, au plus 10 par jour (L. 3121-18) ; du 1er du mois.
+    // Les jours : un par cachet, journee ou service ; les heures, autant que la loi en permet par jour ; du 1er du mois.
     let mut jours: Vec<Jour> = Vec::new();
+    let journee = droit::regles::regles()?.duree_maximale_du_travail.journee.heures;
     let suffit = |n: usize| -> R<bool> {
         Ok(match quantite {
             QuantiteDeLigne::Cachets(x) => Cachets::de_dates(n) >= *x,
             QuantiteDeLigne::Jours(x) => Jours::de_dates(n) >= *x,
             QuantiteDeLigne::Services(x) => Services::comptes(n) >= *x,
-            QuantiteDeLigne::Heures(x) => engagement::duree::MAXIMUM_QUOTIDIEN.fois(n) >= *x,
+            QuantiteDeLigne::Heures(x) => journee.reportee(|h| h.fois(n)).retient(*x),
             autre => {
                 return Err(socle::echec::erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("La simulation ne compte pas les jours d'une quantité {:?}."), autre)));
             }

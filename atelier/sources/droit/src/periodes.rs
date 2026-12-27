@@ -95,7 +95,7 @@ pub fn decouper(p: Periode, mut jours: Vec<Jour>) -> R<Vec<Periode>> {
     let mut out = Vec::new();
     let mut d = p.debut();
     for j in jours {
-        out.push(Periode::du_au(d, j.avant(socle::date::Duree::jours(1))?)?);
+        out.push(Periode::du_au(d, j.veille()?)?);
         d = j;
     }
     out.push(Periode::du_au(d, p.fin())?);
