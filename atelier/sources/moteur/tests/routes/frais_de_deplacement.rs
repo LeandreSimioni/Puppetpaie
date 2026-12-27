@@ -559,7 +559,7 @@ fn le_contrat_dit_chaque_frais_entier_a_cote_du_brut() {
         .lines()
         .map(|l| {
             let mut v: Value = serde_json::from_str(l).unwrap();
-            for x in v.pointer_mut("/detail/contrats").and_then(Value::as_array_mut).into_iter().flatten().filter(|x| x["clauses"]["remuneration.brut"] == "300,00") {
+            for x in v.pointer_mut("/ligne/detail/contrats").and_then(Value::as_array_mut).into_iter().flatten().filter(|x| x["clauses"]["remuneration.brut"] == "300,00") {
                 x["clauses"]["remuneration.brut"] = json!("314,90");
                 x.as_object_mut().unwrap().remove("empreinte");
                 change = true;
