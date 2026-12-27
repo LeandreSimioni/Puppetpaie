@@ -1090,10 +1090,10 @@ function joursDeLaLigne(p, ouverte, unite, i, pied = "", tete = "") {
   // ses coches ; et ce qui l'explique, son « ? » ou son « i ».
   const deCoches = (k) => p.jours.length > 0 && p.jours.every((j) => j.cases[k].code);
   const tout = (k, libelle, c) => coche(c ? caseQuiChange(c, `class="coche-colonne" data-colonne="${k}"`)
-    : `<input type="checkbox" class="coche-colonne" data-colonne="${k}">`, echapper(libelle));
+    : `<input type="checkbox" class="coche-colonne" data-colonne="${k}">`, libelle);
   const porte = (t, k) => (t.aide ? porteDeLAide(t.aide, `${i}-${k}`, t.chiffre && { route: t.chiffre, ligne: i }) : "");
-  const teteDe = (t, k) => (deCoches(k) ? tout(k, motDe("tout_cocher")) + porte(t, k)
-    : t.toutes ? `<span class="detail-titre">${titreDeCase(t, porte(t, k))}</span>${tout(k, t.toutes.libelle, t.toutes)}${infoDuChamp(t.toutes.info)}`
+  const teteDe = (t, k) => (deCoches(k) ? tout(k, titreDeCase({ ...t, titre: motDe("tout_cocher") })) + porte(t, k)
+    : t.toutes ? `<span class="detail-titre">${titreDeCase(t, porte(t, k))}</span>${tout(k, echapper(t.toutes.libelle), t.toutes)}${infoDuChamp(t.toutes.info)}`
     : titreDeCase(t, porte(t, k)));
   const aides = p.tetes.map((t, k) => (t.aide ? aideSousLaCase(t.titre, t.aide, `${i}-${k}`, t.chiffre) : "")).join("");
   // Le titre commun de colonnes voisines (`groupe`), une fois, au-dessus d'elles.

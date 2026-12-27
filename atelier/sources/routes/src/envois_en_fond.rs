@@ -249,6 +249,8 @@ struct EnvoiEnFond {
     avertissements: Vec<crate::mois::AvisVu>,
     suivre: Option<crate::depots::ChargeSuivre>,
     etat: EtatDUnEnvoi,
+    /// Ses contrats deja revenus signes (`revenu_signe`).
+    signes: Vec<(IdSalarie, Option<NumeroContrat>)>,
     /// Au bout, il etait deja dit quand un passage de la veille est venu (`oublier_les_partis`).
     dit_au_passage: bool,
 }
@@ -582,7 +584,7 @@ impl EnvoisEnFond {
         let mut envois = tenu(&self.envois);
         envois.retain(|e| e.route != route || matches!(e.etat, EtatDUnEnvoi::EnCours(_)) || !e.place.compris_dans(&c.place));
         let etat = EtatDUnEnvoi::EnCours(en_cours(&c.quoi).to_string());
-        envois.push(EnvoiEnFond { numero, route, quoi: c.quoi, place: c.place, refaire: c.refaire, avertissements: c.avertissements, suivre: None, etat, dit_au_passage: false });
+        envois.push(EnvoiEnFond { numero, route, quoi: c.quoi, place: c.place, refaire: c.refaire, avertissements: c.avertissements, suivre: None, etat, signes: Vec::new(), dit_au_passage: false });
         numero
     }
 
@@ -669,11 +671,17 @@ impl EnvoisEnFond {
         }
     }
 
-    /// UN PAPIER REVIENT SIGNE : l'envoi a la signature qui l'a fait partir ne se dit plus (le bandeau ne dit pas « 2 avenants
-    /// envoyes a la signature » a cote d'un avenant qui se montre signe).
+    /// UN PAPIER REVIENT SIGNE : l'envoi a la signature qui l'a fait partir ne se dit plus quand tous les siens le sont (le
+    /// bandeau ne dit pas « 2 avenants envoyes a la signature » a cote de deux avenants signes).
     fn oublier_le_papier(&self, papier: &(IdSalarie, Option<NumeroContrat>)) {
-        let l_emporte = |e: &EnvoiEnFond| matches!(&e.place, PlaceDeLEnvoi::Etape { etape: QuelleEtape::Signature, part: CeQuiPartDeLEtape::Contrats(cs), .. } if cs.contains(papier));
-        tenu(&self.envois).retain(|e| !matches!(e.etat, EtatDUnEnvoi::Parti(_)) || !l_emporte(e));
+        tenu(&self.envois).retain_mut(|e| {
+            let PlaceDeLEnvoi::Etape { etape: QuelleEtape::Signature, part: CeQuiPartDeLEtape::Contrats(cs), .. } = &e.place else { return true };
+            if !cs.contains(papier) || !matches!(e.etat, EtatDUnEnvoi::Parti(_)) {
+                return true;
+            }
+            e.signes.push(papier.clone());
+            !cs.iter().all(|c| e.signes.contains(c))
+        });
     }
 
     /// CE QUE LE BANDEAU DIT DES ENVOIS : « 2 contrats en cours d'envoi… », puis la phrase de la route au bout et ce qu'il

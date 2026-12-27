@@ -172,34 +172,6 @@ fn citee(l: &LigneBrut, regles: &droit::catalogue::Regles) -> (String, bool) {
     (format!("{} à {}", texte, l.paiement.taux().dit()), false)
 }
 
-/// LES LIGNES QU'UN CONTRAT CITE : une seule pour ce que plusieurs paient de la meme rubrique au meme taux (deux lignes de
-/// deux cachets a 130 € : « 4 cachets à 130,00 € »). Comment la carte est remplie ne change pas ce que le contrat dit.
-pub(crate) fn lignes_du_contrat(remuneration: &[LigneBrut]) -> Vec<LigneBrut> {
-    use engagement::ligne::{PaiementDeLigne, TauxDeLigne};
-    let mut out: Vec<LigneBrut> = Vec::new();
-    for l in remuneration {
-        let ensemble = out.iter_mut().find_map(|x| {
-            let TauxDeLigne::ParUnite(taux) = l.paiement.taux() else { return None };
-            let pareilles = x.paiement.taux() == l.paiement.taux() && x.precision == l.precision && x.conges_pris == l.conges_pris;
-            if x.code != l.code || x.libelle != l.libelle || !pareilles || x.salaire_de_base {
-                return None;
-            }
-            let total = x.paiement.quantite()?.plus(l.paiement.quantite()?)?;
-            let heures = match (x.heures_faites, l.heures_faites) {
-                (Some(a), Some(b)) => Some(a + b),
-                (None, None) => None,
-                (Some(_), None) | (None, Some(_)) => return None,
-            };
-            Some((x, PaiementDeLigne::de(total, taux), heures))
-        });
-        match ensemble {
-            Some((x, paiement, heures)) => (x.paiement, x.montant, x.heures_faites) = (paiement, x.montant + l.montant, heures),
-            None => out.push(l.clone()),
-        }
-    }
-    out
-}
-
 /// La ligne fait-elle le brut ? (`soumis` de la rubrique.)
 pub(crate) fn fait_le_brut(l: &LigneBrut) -> bool {
     l.soumis
@@ -348,8 +320,7 @@ fn marqueurs(lu: &droit::contexte::LuDeLaCompagnie, ent: &ChampsEntreprise, fich
     let e = &paie.engagement;
     let catalogues = lu.catalogues()?;
     let regles = &catalogues.regles();
-    let lignes = lignes_du_contrat(&paie.remuneration);
-    let remuneration: Vec<&LigneBrut> = lignes.iter().collect();
+    let remuneration: Vec<&LigneBrut> = paie.remuneration.iter().collect();
     let licence = ent.licence_spectacle.ecrite(&ent, droit::fiche::CaseEntreprise::LicenceSpectacle)?.to_string();
     let mut m = parties(ent, fiche, paie.salarie.metier_de_la_paie()?.as_ref(), Some(sp), e, numero)?;
     let mut poser = |k: Marqueur, v: String| {

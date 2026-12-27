@@ -497,7 +497,8 @@ avenant il partait alors qu'il n'y avait rien qui changeait, c'est un gros probl
 jour par jour, pas la façon de remplir la carte, et un avenant n'existe que si le texte imprimé change.
 
 **« Réenvoyer » est un curseur** (Léandre, 27/12/2026 : « soit c'est déjà envoyé, soit c'est pas envoyé ») : un papier a un
-seul fait, son dernier départ, que lisent son étiquette, sa case et le bouton. Imprimé n'est pas envoyé.
+seul fait, son départ, que lisent son étiquette, sa case et le bouton. Imprimé n'est pas envoyé : l'étiquette dit
+« imprimé », rien n'est coché d'avance (il est remis), et le bouton dit « Envoyer ».
 
 **Les cases d'une colonne de jours** (Léandre, 27/12/2026 : « on écrit la description à côté de chaque. Et après on met une
 case en haut qui fait tout », « ça devrait faire partie de la charte », « juste genre facture conservée […] une limite de

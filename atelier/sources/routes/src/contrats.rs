@@ -1849,7 +1849,8 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
                 (EtatDuPapier::PlusASigner, None, copie())
             };
             if coche.is_some() {
-                if attendu {
+                // Attendu, il se fait signer ; caduc ou pas compare, seule sa copie se renvoie.
+                if attendu && (imprime_a_refaire || (!caduc && etat.inconnu.is_none())) {
                     a_signer_envoyes.push(par_courriel && !imprime_a_refaire);
                 } else {
                     copies_envoyees.push(par_courriel);
@@ -1929,6 +1930,7 @@ pub(crate) fn signature_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
     if a_signer || !tout.renvois.is_empty() {
         let g = GesteDesContrats::de(Route::ContratsImprimer, charge_des_contrats.clone(), IMPRIMER).sur_les_coches(&des_coches, &coches);
         gestes.push(contrats_du_bas(if pret { g } else { g.principal() }));
+        // Ce que ces cases font partir : ce qui est a signer, sinon les copies de ce qui est parti.
         let envoyes = if a_signer { &a_signer_envoyes } else { &copies_envoyees };
         let envoyer = match (a_signer, envoyes.iter().all(|x| *x)) {
             (true, false) => ENVOYER_A_LA_SIGNATURE,
@@ -2167,7 +2169,9 @@ pub(crate) fn avenant_modifie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
     let numero = o.carte().numero.clone().ok_or_else(|| socle::fichiers::absent("numero"))?;
     let debut = engagement::debut_brut(&o.brut).ok_or_else(|| ::engagement::carte::manque(::engagement::saisie::Champ::Debut))?;
     if let Some(parti) = ContratPartiLu::de(ctx, &salarie, debut, &numero)? {
-        return Ok(!parti.comparer(ctx, compagnie, depuis)?.modifications.is_empty());
+        // Un ancien texte qui ne se retrouve pas ne prouve pas que rien ne change.
+        let c = parti.comparer(ctx, compagnie, depuis)?;
+        return Ok(!c.modifications.is_empty() || !c.entiere);
     }
     if !engagement::etats::signe_ailleurs(ctx, o)? {
         return Err(aucun_contrat(&salarie, &debut, debut.mois_civil()));
@@ -2190,8 +2194,10 @@ struct ContratPartiLu {
 }
 
 /// CE QUI CHANGE entre un papier parti d'un contrat et son engagement present (`ContratPartiLu::comparer`) : les articles
-/// modifies, leur date d'effet, et la paie presente comparee.
+/// modifies, leur date d'effet, et la paie presente comparee. `entiere` : l'ancien texte et le nouveau se sont lus a chaque
+/// mois qui change (jusqu'a celui que l'avenant dit).
 struct ComparaisonDuContrat {
+    entiere: bool,
     paie: engagement::calcul::Paie,
     effet: Jour,
     modifications: Vec<ArticleModifie>,
@@ -2217,12 +2223,13 @@ impl ContratPartiLu {
         // La paie presente se lit au mois de ses dates (`mois_de_sa_paie`) : le mois parti, ou celui ou un report de ses
         // dates l'a fait passer.
         let mois_paie = siens.mois_de_sa_paie(mois_parti, &ctx.lu.catalogues)?;
-        let (_data, paies) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, compagnie, mois_paie, engagement::etats::DeQui::DeCeuxCi(&|s| s == salarie), departs)?;
+        let paies_de = |mois: Mois| documents::ecrire_documents::paies_aux_numeros_declares(ctx, compagnie, mois, engagement::etats::DeQui::DeCeuxCi(&|s| s == salarie), departs).map(|(_, ps)| ps);
         // La paie de CE contrat : celle qui porte son numero.
-        let i = etats::paie_du_contrat(&paies, salarie, numero_parti)?.ok_or_else(|| aucun_contrat(salarie, debut, mois_parti))?;
-        // L'ANCIEN TEXTE : celui que disait le papier (le contrat, ou son avenant). Ce qui change se compare au mois ou le
-        // contrat change (`engagement::etats::mois_du_changement`) : un contrat au mois qui change a partir d'un mois
-        // d'apres celui de sa paie se compare ce mois-la. Le jour de l'effet : `effet_de_l_avenant`.
+        let sa_paie = |mut ps: Vec<engagement::calcul::Paie>| -> R<Option<engagement::calcul::Paie>> { Ok(etats::paie_du_contrat(&ps, salarie, numero_parti)?.map(|i| ps.swap_remove(i))) };
+        let presente = sa_paie(paies_de(mois_paie)?)?.ok_or_else(|| aucun_contrat(salarie, debut, mois_parti))?;
+        // L'ANCIEN TEXTE : celui que disait le papier (le contrat, ou son avenant). Ce qui change se compare au premier mois
+        // dont le texte change, parmi ceux ou le contrat change (`engagement::etats::mois_qui_changent`) ; aucun, au mois de
+        // sa paie. Le jour de l'effet : `effet_de_l_avenant`.
         let passee = engagement::etats::version_du_papier(siens, depuis)?;
         // Le jour ou le papier de cette version est parti (le signe d'abord ; sinon celui qui attend) : l'ancien texte cite la
         // fiche Employeur de ce jour-la (`ent_du_contrat_parti`). Une ancienne ligne qui ne disait pas sa version se retrouve
@@ -2236,43 +2243,67 @@ impl ContratPartiLu {
             .or(de_cette_version.last())
             .map(|p| p.le.jour())
             .ok_or_else(|| engagement::etats::papier_sans_version(siens))?;
-        let mois_effet = engagement::etats::mois_du_changement(ctx, compagnie, siens, passee)?.filter(|m| *m > mois_paie);
-        let (paies, i, mois_compare) = match mois_effet {
-            Some(me) => {
-                let (_d, ps) = documents::ecrire_documents::paies_aux_numeros_declares(ctx, compagnie, me, engagement::etats::DeQui::DeCeuxCi(&|s| s == salarie), departs)?;
-                let j = etats::paie_du_contrat(&ps, salarie, numero_parti)?
-                    .ok_or_else(|| erreur(Classe::Refuse, socle::mots!("Aucune paie de {} en {} pour le contrat n° {}.", salarie, me.libelle(socle::mois::Graphie::Accentuee), numero_parti)))?;
-                (ps, j, me)
-            }
-            None => (paies, i, mois_paie),
-        };
         let effet = engagement::etats::effet_de_l_avenant(ctx, compagnie, siens, Some(depuis))?;
-        let p = &paies[i];
         let ent = documents::avenant::ent_du_mois(ctx, mois_parti);
+        let au_mois = |mois: Mois, p: &engagement::calcul::Paie| self.articles(ctx, compagnie, (passee, &parti_le), &ent, mois, p);
+        let mut entiere = true;
+        let changent = engagement::etats::mois_qui_changent(ctx, compagnie, siens, passee)?;
+        for m in &changent {
+            let paie = if *m == mois_paie { Some(presente.clone()) } else { sa_paie(paies_de(*m)?)? };
+            // Un mois que l'engagement ne paie plus n'a pas de texte aujourd'hui : un autre dit ce qui change.
+            let Some(paie) = paie else {
+                entiere = false;
+                continue;
+            };
+            let (modifications, lu) = au_mois(*m, &paie)?;
+            if !modifications.is_empty() {
+                return Ok(ComparaisonDuContrat { entiere: true, paie, effet, modifications });
+            }
+            entiere &= lu;
+        }
+        let modifications = if changent.contains(&mois_paie) {
+            Vec::new()
+        } else {
+            let (modifications, lu) = au_mois(mois_paie, &presente)?;
+            entiere &= lu;
+            modifications
+        };
+        Ok(ComparaisonDuContrat { entiere, paie: presente, effet, modifications })
+    }
+
+    /// LES ARTICLES QUI CHANGENT au mois `mois_compare`, paye aujourd'hui par `p`, depuis la version `passee` partie le
+    /// `parti_le` ; et si son ancien texte s'est lu.
+    ///
+    /// L'ancien texte s'ecrit du modele avec les valeurs de la version partie, au mois compare (ou, pour un contrat sans
+    /// terme dont cette version n'avait pas encore ecrit ce mois, a son dernier mois d'avant : ses termes s'y reconduisent).
+    /// Ce que le contrat parti a dit est ecrit : la validation de la version sur laquelle il est parti a ecrit la page de
+    /// chacun de ses chapitres, et la version passee les garde (`engagement::paies::de_la_version`). Rien ne s'y recalcule.
+    /// Une version de l'ancienne forme, qui n'ecrivait ses pages que jusqu'au present, n'a pas toujours ecrit celle du
+    /// mois compare (un contrat parti avant son premier mois) : l'avenant cite alors les termes que sa saisie ecrite dit
+    /// (`stock::Validation::saisie`), en clair, sans rien calculer (`engagement::versions::termes_changes`).
+    fn articles(
+        &self, ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, (passee, parti_le): (engagement::stock::Version, &Jour), ent: &droit::fiche::ChampsEntreprise, mois_compare: Mois, p: &engagement::calcul::Paie,
+    ) -> R<(Vec<ArticleModifie>, bool)> {
+        let ContratPartiLu { numero: numero_parti, parti, siens, .. } = self;
+        let mois_parti = parti.mois;
         // Le modele avec lequel le contrat est parti : l'avenant cite ses articles.
         let modele = crate::modeles_contrat::du_contrat_parti(ctx, parti.modele.as_ref(), p)?.lu.decoupe("le modèle du contrat").map_err(|m| m.reclasser(Classe::Illisible))?;
         let numero_porte = p.engagement.numero.as_ref();
-        let vals = documents::avenant::valeurs_de_la_paie(ctx, &ent, p, numero_porte)?;
-        // L'ancien texte s'ecrit du modele avec les valeurs de la version partie, au mois compare (ou, pour un contrat sans
-        // terme dont cette version n'avait pas encore ecrit ce mois, a son dernier mois d'avant : ses termes s'y reconduisent).
-        // Ce que le contrat parti a dit est ecrit : la validation de la version sur laquelle il est parti a ecrit la page de
-        // chacun de ses chapitres, et la version passee les garde (`engagement::paies::de_la_version`). Rien ne s'y recalcule.
-        // Une version de l'ancienne forme, qui n'ecrivait ses pages que jusqu'au present, n'a pas toujours ecrit celle du
-        // mois compare (un contrat parti avant son premier mois) : l'avenant cite alors les termes que sa saisie ecrite dit
-        // (`stock::Validation::saisie`), en clair, sans rien calculer (`engagement::versions::termes_changes`).
+        let vals = documents::avenant::valeurs_de_la_paie(ctx, ent, p, numero_porte)?;
         let o = siens.objet();
-        let mut mois = engagement::paies::mois_ecrits(&ctx.racine, o)?;
-        mois.retain(|m| *m <= mois_compare);
+        let mois = engagement::paies::mois_ecrits(&ctx.racine, o)?;
         let mut trouvee = None;
-        for m in mois.iter().rev() {
+        // Un contrat avance a un mois d'avant : la version partie n'a de page qu'apres.
+        for m in mois.iter().rev().filter(|m| **m <= mois_compare).chain(mois.iter().filter(|m| **m > mois_compare)) {
             if let Some(p) = engagement::etats::paie_ecrite_relue(ctx, compagnie, o, passee, *m)? {
                 trouvee = Some(p);
                 break;
             }
         }
+        let lu = trouvee.is_some();
         let modifications = match trouvee {
             Some(ancienne) => {
-                let ent_parti = documents::avenant::ent_du_contrat_parti(ctx, &parti_le, mois_parti);
+                let ent_parti = documents::avenant::ent_du_contrat_parti(ctx, parti_le, mois_parti);
                 let avant = documents::avenant::valeurs_de_la_paie(ctx, &ent_parti, &ancienne, numero_porte)?;
                 documents::avenant::modifications(&modele, &avant, &vals)?
                     .into_iter()
@@ -2290,8 +2321,7 @@ impl ContratPartiLu {
                     .collect()
             }
         };
-        let paie = paies.into_iter().nth(i).ok_or_else(|| aucun_contrat(salarie, debut, mois_parti))?;
-        Ok(ComparaisonDuContrat { paie, effet, modifications })
+        Ok((modifications, lu))
     }
 }
 
@@ -2322,7 +2352,7 @@ fn avenant_d_un_contrat_parti(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
             ))
         }
     };
-    let ComparaisonDuContrat { paie, effet, modifications } = lu.comparer(ctx, compagnie, depuis)?;
+    let ComparaisonDuContrat { paie, effet, modifications, .. } = lu.comparer(ctx, compagnie, depuis)?;
     let p = &paie;
     let mut m = Moteur::nouveau(ctx, compagnie);
     let g = m.globales()?;

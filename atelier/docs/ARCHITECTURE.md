@@ -744,8 +744,10 @@ version passée ; `engagement::paies` seul lit et écrit ce fichier, dans le mê
 - **Un avenant seulement quand il est nécessaire** (Léandre, 23/12/2026). Une seule règle le dit,
   `engagement::etats::le_contrat_change`, entre ce que le papier signé a promis et l'engagement. Elle compare ce qui est
   convenu jour par jour (`LignePaie::chaque_jour`), jamais la façon de remplir la carte : des cachets sur une ligne ou sur
-  deux, des dates dans un autre ordre, c'est le même contrat ; et il faut toujours que le texte imprimé change
-  (`routes::contrats::avenant_modifie`). Se fait signer : le
+  deux, des dates dans un autre ordre, le lieu du contrat redit sur un jour, un taux laissé vide puis écrit tel que la
+  paie le prenait, c'est le même contrat. Il faut aussi que le texte imprimé change, à l'un des mois qui changent
+  (`etats::mois_qui_changent`, `routes::contrats::avenant_modifie`) ; un ancien texte qui ne se retrouve pas compte pour
+  changé : dans le doute, l'avenant se demande. Se fait signer : le
   métier, une date, un jour de plus ou de moins, moins d'heures, la durée du travail, le salaire ou le cachet, et ce que
   le contrat avait promis et qu'on baisse ou retire, un repas ou une prime compris (`remuneration_baissee`, le total de
   chaque rémunération ; code civil, art. 1193). Ne se signe pas : un frais ou une prime en plus (`se_signe_en_l_ajoutant`,
@@ -901,7 +903,7 @@ Ce que ça impose au moteur :
   pas besoin de refaire un contrat ») : une rubrique livrée rangée dans `hors_du_contrat` de `rubriques-base.json`, avec
   le texte qui fait de son droit un effet de la convention ou de la loi (`droit::catalogue::HorsDuContrat`). Ses lignes
   s'ajoutent, changent ou se retirent sur un engagement validé sans avenant : le contrat ne les compare pas
-  (`engagement::etats::carte_du_contrat`, que `a_refaire` et `mois_du_changement` prennent). Un contrat fabriqué après
+  (`engagement::etats::carte_du_contrat`, que `a_refaire` et `mois_qui_changent` prennent). Un contrat fabriqué après
   elles (rare : on ne refait pas un contrat après le bulletin) les imprime avec le reste de la paie, son brut et son net
   compris (Léandre, 29/11/2026 : « au pire oui y aura un nouveau montant ») ; seuls les jours du contrat, qui disent le
   travail convenu, ne les comptent pas. La paie, le bulletin (rectificatif s'il est parti) et la DSN les lisent comme

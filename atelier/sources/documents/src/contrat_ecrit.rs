@@ -18,7 +18,7 @@ use droit::fiche::Lue as _;
 use crate::marqueurs::{ModeleLu, Valeurs};
 use droit::marqueurs::Marqueur;
 
-use crate::avenant::{de_devant, et, fait_le_brut, ligne_citee, lignes_du_contrat, minuscule_initiale, remuneration_hors_brut};
+use crate::avenant::{de_devant, et, fait_le_brut, ligne_citee, minuscule_initiale, remuneration_hors_brut};
 use socle::texte::chiffres_en_euros;
 use droit::contexte::Contexte;
 use droit::natures::{self, Nature, NatureDeContrat};
@@ -101,8 +101,7 @@ pub fn marqueurs_au_mois(paie: &Paie, regles: &droit::catalogue::Regles, nat: &N
     // des jours : le contrat dit celui de la derniere, ses termes a partir de l'avenant.
     let mut morceaux = Vec::new();
     let mut base = None;
-    let lignes = lignes_du_contrat(&paie.remuneration);
-    let remuneration: Vec<&engagement::calcul::LigneBrut> = lignes.iter().collect();
+    let remuneration: Vec<&engagement::calcul::LigneBrut> = paie.remuneration.iter().collect();
     for l in remuneration.iter().copied().filter(|l| fait_le_brut(l)) {
         if l.conges_pris {
             continue;

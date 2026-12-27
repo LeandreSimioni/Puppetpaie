@@ -2457,6 +2457,33 @@ impl LignePaie {
         LignePaie::chaque_jour(&out)
     }
 
+    /// CE QUI EST CONVENU (`convenues`) d'un contrat qui se joue a `lieu` : un jour, ou une ligne, qui redit ce lieu ne dit rien
+    /// de plus.
+    pub(crate) fn convenues_au_lieu(lignes: &[LignePaie], lieu: Option<&str>) -> Vec<LignePaie> {
+        let convenues = LignePaie::convenues(lignes);
+        let Some(lieu) = lieu.filter(|l| !l.is_empty()) else { return convenues };
+        let nues: Vec<LignePaie> = convenues
+            .iter()
+            .map(|l| {
+                // Un jour qui ne dit pas son lieu prend celui de sa ligne : sous un autre lieu, il garde le sien.
+                if l.lieu().is_some_and(|x| !x.is_empty() && x != lieu) {
+                    return l.clone();
+                }
+                let sans = |x: &[DateDeLigne]| {
+                    x.iter().map(|d| if d.lieu().as_deref() == Some(lieu) { DateDeLigne::rangee(JourDeLigne { lieu: None, ..d.ce_qu_il_dit() }) } else { d.clone() }).collect::<Vec<_>>()
+                };
+                let mut nue = l.avec_les_jours(sans(l.dates()), sans(l.planning()));
+                match &mut nue {
+                    LignePaie::Unites(x) => x.lieu = None,
+                    LignePaie::UnitesEtHeures(x) => x.lieu = None,
+                    _ => {}
+                }
+                nue
+            })
+            .collect();
+        LignePaie::convenues(&nues)
+    }
+
     /// LA LIGNE RAMENEE AUX HEURES DE LA LIGNE `signee` DU PAPIER, quand elle ne fait qu'en compter plus : des heures de la
     /// meme rubrique, le meme lieu, les memes jours, chacun au moins aux heures signees. Sinon, elle-meme : moins d'heures,
     /// un jour de plus, des heures qui ne disent pas leurs jours se font signer (`etats::carte_ramenee`).

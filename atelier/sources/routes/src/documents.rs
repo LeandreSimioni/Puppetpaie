@@ -315,8 +315,8 @@ struct DepartDuPapier {
 /// Un papier d'un salarie, tel que sa ligne le dit : lequel, ce qui le montre, et ce qu'il faut en savoir.
 struct PapierDuSalarie {
     papier: PapierDuMois,
-    /// PARTI, ou pas (`None` ; un papier corrige depuis ne l'est pas) : le seul fait que lisent sa pastille, sa case et le
-    /// bouton du courriel.
+    /// PARTI, ou pas (`None` ; un papier corrige depuis ne l'est pas), le seul fait que lisent sa pastille (imprime, ou
+    /// envoye), sa case (imprime ou envoye, il n'est plus a remettre) et le bouton du courriel (envoye, il se reenvoie).
     parti: Option<DepartDuPapier>,
     ouvre: Option<crate::etapes::Action>,
     pastille: Option<Pastille>,

@@ -17,6 +17,11 @@ use crate::outils::{dossier_de_test, noms, refus, reussi, route, saisie};
 
 /// Le banc rejoue jusqu'au 16/12, FULLER engagee les 20 et 21/11 et planifiee les 02 et 03/12.
 fn fuller_a_cheval(cas: &str) -> PathBuf {
+    fuller_dite(cas, |gestes| gestes)
+}
+
+/// La meme, dont les gestes s'ecrivent autrement.
+fn fuller_dite(cas: &str, autrement: impl Fn(String) -> String) -> PathBuf {
     let d = dossier_de_test("contrat_a_cheval", cas);
     let sc = d.join("scenario");
     std::fs::create_dir_all(&sc).unwrap();
@@ -24,7 +29,7 @@ fn fuller_a_cheval(cas: &str) -> PathBuf {
     let novembre = r#""dates":["2026-11-20","2026-11-21"],"planning":[]}"#;
     assert!(gestes.contains(novembre));
     let gestes = gestes.replace(novembre, r#""dates":["2026-11-20","2026-11-21"],"planning":["2026-12-02","2026-12-03"]}"#);
-    std::fs::write(sc.join("gestes.jsonl"), gestes).unwrap();
+    std::fs::write(sc.join("gestes.jsonl"), autrement(gestes)).unwrap();
     rejouer_dossier(&sc, &d).1
 }
 
@@ -243,8 +248,7 @@ fn un_repas_ajoute_ne_demande_pas_d_avenant_un_repas_promis_et_retire_si() {
 /// LA MEME CHOSE ECRITE AUTREMENT N'EST PAS UN AVENANT (un bug qui a echappe, Leandre, 27/12/2026 : « Si un avenant il
 /// partait alors qu'il n'y avait rien qui changeait, c'est un gros problème ») : le contrat signe de FULLER dit deux
 /// cachets, les 2 et 3 decembre. Deux lignes d'un cachet, des jours dans un autre ordre, une quantite ecrite sur chaque
-/// jour, une ligne vide : rien n'est a signer. Un taux, une date, un cachet de plus : un avenant, qui dit ce qui change ;
-/// et un contrat ecrit en deux lignes au meme taux cite ses cachets une seule fois.
+/// jour, le lieu du contrat redit sur un jour : rien n'est a signer. Un taux, une date, un cachet de plus : un avenant.
 #[test]
 fn la_meme_chose_ecrite_autrement_ne_demande_pas_d_avenant() {
     let c = fuller_a_cheval("ecrite_autrement");
@@ -263,12 +267,15 @@ fn la_meme_chose_ecrite_autrement_ne_demande_pas_d_avenant() {
         crate::outils::part_du_salarie(reussi(&route(&c, "signature-apercu", json!({"mois": "2026-11"}), jour)), "FULLER")
     };
     let (deux, trois) = ("2026-12-02", "2026-12-03");
+    let lieu = &signee["lieu"];
+    assert!(lieu.is_string(), "{}", signee);
     let chacun = json!([{"jour": deux, "quantite": {"cachets": 1}}, {"jour": trois, "quantite": {"cachets": 1}}]);
     for (cas, lignes) in [
         ("deux lignes", json!([ligne(1, 150, json!([deux])), ligne(1, 150, json!([trois]))])),
         ("deux lignes a l'envers", json!([ligne(1, 150, json!([trois])), ligne(1, 150, json!([deux]))])),
         ("les jours a l'envers", json!([ligne(2, 150, json!([trois, deux]))])),
         ("la quantite sur chaque jour", json!([ligne(2, 150, chacun)])),
+        ("le lieu du contrat redit", json!([ligne(2, 150, json!([{"jour": deux, "lieu": lieu}, trois]))])),
     ] {
         let x = avenant(lignes);
         assert!(x.is_none(), "{} : rien n'a changé, un avenant se demande : {:?}", cas, x);
@@ -280,10 +287,46 @@ fn la_meme_chose_ecrite_autrement_ne_demande_pas_d_avenant() {
     ] {
         assert!(avenant(lignes).is_some_and(|x| x["avenants"].is_array()), "{} : aucun avenant ne se demande", cas);
     }
-    // Le dernier : trois cachets, en deux lignes au meme taux, se citent ensemble.
-    let charge = json!({"salarie": "FULLER", "debut": "2026-11-20", "numero": fuller["numero"], "mois": "2026-11"});
+}
+
+/// UN AVENANT NECESSAIRE NE SE TAIT JAMAIS : le cachet de decembre monte, et novembre, d'avant lui, s'ecrit autrement sans
+/// rien changer ; puis les jours de novembre passent en octobre, ou le papier signe n'a aucune page.
+#[test]
+fn un_changement_se_dit_quel_que_soit_son_mois() {
+    let salle = "Salle fictive de Rezé";
+    // Le lieu est celui de la carte : ses lignes ne le disent pas.
+    let c = fuller_dite("quel_que_soit_son_mois", |g| {
+        let sur_la_ligne = format!(r#""lieu":"{}","dates":["2026-11-20""#, salle);
+        assert!(g.contains(&sur_la_ligne));
+        let fin = r#""planning":["2026-12-02","2026-12-03"]}]}"#;
+        g.replace(&sur_la_ligne, r#""lieu":null,"dates":["2026-11-20""#).replace(fin, &format!(r#"{},{{"case":"lieu","valeur":"{}"}}"#, fin, salle))
+    });
+    let jour = "2026-12-16";
+    let fuller = |mois: &str| -> Value { saisie(&c, crate::outils::le_mois(mois))["engagements"].as_array().unwrap().iter().find(|e| e["salarie"] == "FULLER").cloned().unwrap() };
+    let (de_novembre, de_decembre) = (fuller("2026-11"), fuller("2026-12"));
+    let changer = |mois: &str, lignes: Value| {
+        let id = socle::ecriture::en_valeur(&crate::outils::adresse(&c, crate::outils::le_mois(mois), "FULLER", None));
+        let r = crate::outils::modifier(&c, mois, &id, &json!({ "lignes": lignes }), true, None, jour);
+        assert!(r["ok"] == json!(true), "{}", r);
+    };
+    let propose = |mois: &str| crate::outils::part_du_salarie(reussi(&route(&c, "signature-apercu", json!({ "mois": mois }), jour)), "FULLER").filter(|x| x["avenants"].is_array());
+    let mut novembre = de_novembre["lignes"].clone();
+    novembre[0]["dates"] = json!([{"jour": "2026-11-20", "lieu": salle}, "2026-11-21"]);
+    changer("2026-11", novembre);
+    assert!(propose("2026-11").is_none(), "le lieu du contrat redit demande un avenant");
+    let mut decembre = de_decembre["lignes"].clone();
+    decembre[0]["taux"] = json!(180);
+    changer("2026-12", decembre);
+    assert!(propose("2026-11").is_some(), "le cachet de decembre monte : aucun avenant");
+    let charge = json!({"salarie": "FULLER", "debut": "2026-11-20", "numero": de_novembre["numero"], "mois": "2026-11"});
     let a = reussi(&route(&c, "avenant-apercu", charge, jour))["rangs"].to_string();
-    assert!(a.contains("3 cachets") && !a.contains("1 cachet de représentation à") && !a.contains("2 cachets de représentation à 150,00 € et"), "{}", a);
+    assert!(a.contains("180,00"), "{}", a);
+
+    let mut octobre = de_novembre["lignes"].clone();
+    octobre[0]["dates"] = json!(["2026-10-29", "2026-10-30"]);
+    changer("2026-11", octobre);
+    changer("2026-12", de_decembre["lignes"].clone());
+    assert!(["2026-10", "2026-11", "2026-12"].iter().any(|m| propose(m).is_some()), "un contrat avance d'un mois : aucun avenant");
 }
 
 /// UN RECALCUL QUI CHANGE LA PAIE D'UN CONTRAT SIGNE NE FERME PAS LE LOGICIEL (un bug qui a echappe : apres une mise a
