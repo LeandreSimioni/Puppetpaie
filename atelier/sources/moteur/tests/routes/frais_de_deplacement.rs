@@ -501,3 +501,71 @@ fn l_abonnement_pris_en_charge_au_dela_de_la_moitie_met_la_part_facultative_a_pa
     assert_eq!(m(&moitie["brut"]), grandeur("300"), "{}", moitie);
     assert_eq!(m(&entiere["net_imposable"]) - m(&moitie["net_imposable"]), grandeur("43"), "{} {}", entiere, moitie);
 }
+
+/// LE CONTRAT DIT CHAQUE FRAIS ENTIER, A COTE DU BRUT, AVEC OU SANS FACTURE (`engagement::au_contrat` ; C. trav.
+/// L. 1242-12, 7°, « Le montant de la rémunération et de ses différentes composantes »), quand la paie en coupe la part
+/// au-dela de la limite. Un contrat deja parti sous l'ecriture d'avant, qui comptait cette part dans son brut, se refait.
+#[test]
+fn le_contrat_dit_chaque_frais_entier_a_cote_du_brut() {
+    use droit::marqueurs::Marqueur;
+    let d = dossier_de_test("frais_de_deplacement", "au_contrat");
+    let (_, c) = rejouer_dossier(&scenario("treteaux-du-banc"), &d);
+    let (mois, jour) = ("2027-01", "2026-12-20");
+    let jours = json!(["2027-01-20", "2027-01-21"]);
+    let mut carte = json!({"neuve": "cddu_spectacle"});
+    // Le brut, le detail et le hors-brut du contrat de FULLER, ses deux cachets et ses lignes de frais `frais` ; et le
+    // brut de sa paie.
+    let mut contrat = |frais: Value| -> (String, String, String, Montant) {
+        let mut lignes = vec![json!({"rubrique": "cachet", "quantite": {"cachets": 2}, "taux": 150, "lieu": null, "dates": jours, "planning": []})];
+        lignes.extend(frais.as_array().unwrap().iter().cloned());
+        let changements = json!([{"case": "salarie", "valeur": "FULLER"}, {"case": "spectacle", "valeur": "le-banc-des-menteurs"}, {"case": "lignes", "valeur": lignes}]);
+        let r = reussi(&route(&c, "enregistrer-saisie", json!({"mois": mois, "carte": carte, "changements": changements}), jour)).clone();
+        carte = json!({"ecrite": r["engagement"]});
+        let ctx = mur::contexte(&c, Some(crate::outils::le_jour(jour))).unwrap().du_mois(le_mois(mois)).unwrap();
+        let vue = engagement::vue_requise(&ctx.lu, le_mois(mois)).unwrap();
+        let paies = engagement::paies_de_la_saisie(&ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), &vue, &[]).unwrap().paies;
+        let p = paies.iter().find(|p| p.engagement.nom.contains("Loïe")).or(paies.first()).expect("la paie de la carte");
+        let v = documents::contrat::valeurs_de_paie(&ctx, &documents::avenant::ent_du_mois(&ctx, le_mois(mois)), p).unwrap();
+        let dit = |m: Marqueur| v.get(&m).cloned().expect("ce que le contrat dit").replace('\u{a0}', " ");
+        (dit(Marqueur::RemunerationBrut), dit(Marqueur::RemunerationDetail), dit(Marqueur::RemunerationHorsBrut), p.brut)
+    };
+    let nuitees = |dates: Value| json!([{"rubrique": "nuitee", "quantite": {"unites": 2}, "taux": 71.33, "dates": dates}]);
+    let entier = |hors: &str| ("300,00".to_string(), "2 cachets de représentation à 150,00 €".to_string(), hors.to_string());
+    let sans_le_brut = |(b, d, h, _): &(String, String, String, Montant)| (b.clone(), d.clone(), h.clone());
+
+    let sans_facture = contrat(nuitees(jours.clone()));
+    assert_eq!(sans_le_brut(&sans_facture), entier("142,66 € de nuitée (2 × 71,33 €)"));
+    assert!(sans_facture.3 > grandeur("300"), "la paie ne coupe plus la nuitée : {:?}", sans_facture);
+    // Un jour a sa facture, l'autre non : deux limites dans la paie, une seule phrase au contrat.
+    let une_facture = contrat(nuitees(json!([{"jour": "2027-01-20", "facture": "71.33"}, "2027-01-21"])));
+    assert_eq!(sans_le_brut(&une_facture), entier("142,66 € de nuitée (2 × 71,33 €)"));
+    // Deux lignes de repas des memes jours, une seule au-dela de sa limite : leur total.
+    let repas = |taux: u32, cases: Value| json!({"rubrique": "repas", "quantite": {"unites": 2}, "taux": taux, "dates": jours, "cases": cases});
+    let deux_repas = contrat(json!([repas(20, json!(["restaurant"])), repas(30, json!(["restaurant"]))]));
+    assert_eq!(sans_le_brut(&deux_repas), entier("100,00 € de repas"));
+
+    // LE CONTRAT SIGNE EN NOVEMBRE, tel qu'une version d'avant notait son brut, imprime (sans empreinte) : son fichier
+    // perdu se refait.
+    let journal = c.join("journal/depots.jsonl");
+    let ecrit = std::fs::read_to_string(&journal).unwrap();
+    let mut change = false;
+    let d_avant: Vec<String> = ecrit
+        .lines()
+        .map(|l| {
+            let mut v: Value = serde_json::from_str(l).unwrap();
+            for x in v.pointer_mut("/detail/contrats").and_then(Value::as_array_mut).into_iter().flatten().filter(|x| x["clauses"]["remuneration.brut"] == "300,00") {
+                x["clauses"]["remuneration.brut"] = json!("314,90");
+                x.as_object_mut().unwrap().remove("empreinte");
+                change = true;
+            }
+            v.to_string()
+        })
+        .collect();
+    assert!(change, "le contrat de novembre n'est pas au journal");
+    std::fs::write(&journal, d_avant.join("\n") + "\n").unwrap();
+    let nom = "Contrat_FULLER_FU1.26.01_Novembre2026.pdf";
+    let parti = c.join("sorties/2026-11/envoi").join(nom);
+    std::fs::remove_file(&parti).unwrap();
+    reussi(&route(&c, "piece-partie", json!({"mois": "2026-11", "fichier": nom}), jour));
+    assert!(parti.exists(), "le contrat parti ne se refait pas");
+}

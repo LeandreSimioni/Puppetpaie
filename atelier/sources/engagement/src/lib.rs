@@ -16,6 +16,7 @@ pub mod activite_partielle;
 pub mod affectation;
 pub mod affiches;
 pub mod annee;
+pub mod au_contrat;
 pub mod amplitude;
 pub mod apprentissage;
 pub mod base_dite;

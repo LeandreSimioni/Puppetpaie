@@ -1961,10 +1961,10 @@ pub(crate) fn refaire_le_contrat(ctx: &Contexte, compagnie: &VariablesDeLaCompag
         for (c, p) in contrats.iter().zip(&paies) {
             modeles.push(crate::modeles_contrat::du_contrat_parti(&ctx_j, c.modele.as_ref(), p)?);
         }
-        // Les phrases de la remuneration telles que le depart les a notees : le logiciel a pu les ecrire autrement depuis.
+        // La remuneration telle que le depart l'a notee : le logiciel a pu l'ecrire autrement depuis.
         let notees: Vec<documents::marqueurs::Valeurs> = contrats
             .iter()
-            .map(|c| c.clauses.iter().flatten().filter(|(k, _)| PHRASES_NOTEES.contains(k)).filter_map(|(k, v)| v.clone().map(|t| (*k, t))).collect())
+            .map(|c| c.clauses.iter().flatten().filter(|(k, _)| REMUNERATION_NOTEE.contains(k)).filter_map(|(k, v)| v.clone().map(|t| (*k, t))).collect())
             .collect();
         documents::fabrique::ecrire_pdf(&documents::contrat::description(&ctx_j, &paies, &modeles, &ent, &remplacements, &notees)?, vers)
     };
@@ -1972,8 +1972,8 @@ pub(crate) fn refaire_le_contrat(ctx: &Contexte, compagnie: &VariablesDeLaCompag
     let mut pareils = Ok(true);
     for (c, p) in contrats.iter().zip(&paies) {
         if let (Some(cl), Ok(true)) = (&c.clauses, &pareils) {
-            let sauf_les_phrases = |m: &std::collections::BTreeMap<droit::marqueurs::Marqueur, Option<String>>| m.iter().filter(|(k, _)| !PHRASES_NOTEES.contains(k)).map(|(k, v)| (*k, v.clone())).collect::<Vec<_>>();
-            pareils = crate::gestes::signature::clauses_du_contrat(&ctx_j, p, &ent).map(|refaites| sauf_les_phrases(&refaites) == sauf_les_phrases(cl));
+            let sauf_la_remuneration = |m: &std::collections::BTreeMap<droit::marqueurs::Marqueur, Option<String>>| m.iter().filter(|(k, _)| !REMUNERATION_NOTEE.contains(k)).map(|(k, v)| (*k, v.clone())).collect::<Vec<_>>();
+            pareils = crate::gestes::signature::clauses_du_contrat(&ctx_j, p, &ent).map(|refaites| sauf_la_remuneration(&refaites) == sauf_la_remuneration(cl));
         }
     }
     match pareils {
@@ -1986,9 +1986,11 @@ pub(crate) fn refaire_le_contrat(ctx: &Contexte, compagnie: &VariablesDeLaCompag
     }
 }
 
-/// Les clauses notees au depart d'un contrat qui sont des phrases, et non des valeurs : un contrat refait les reprend
-/// telles quelles (`documents::contrat::description`, `notees`), et ne les compare pas a celles que le logiciel ecrit aujourd'hui.
-const PHRASES_NOTEES: [droit::marqueurs::Marqueur; 2] = [droit::marqueurs::Marqueur::RemunerationDetail, droit::marqueurs::Marqueur::RemunerationHorsBrut];
+/// Les clauses notees au depart d'un contrat qui disent sa remuneration : un contrat refait les reprend telles quelles
+/// (`documents::contrat::description`, `notees`), et ne les compare pas a celles que le logiciel ecrit aujourd'hui : le
+/// partage entre le brut et les frais est une facon de l'ecrire (`engagement::au_contrat`).
+const REMUNERATION_NOTEE: [droit::marqueurs::Marqueur; 3] =
+    [droit::marqueurs::Marqueur::RemunerationDetail, droit::marqueurs::Marqueur::RemunerationBrut, droit::marqueurs::Marqueur::RemunerationHorsBrut];
 
 /// Le nom d'une archive de retour d'AER : `<instant>_nature46_…`, la nature 46 de France Travail.
 const NATURE_AER: &str = "nature46";

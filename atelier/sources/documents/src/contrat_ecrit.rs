@@ -101,8 +101,8 @@ pub fn marqueurs_au_mois(paie: &Paie, regles: &droit::catalogue::Regles, nat: &N
     // des jours : le contrat dit celui de la derniere, ses termes a partir de l'avenant.
     let mut morceaux = Vec::new();
     let mut base = None;
-    let remuneration: Vec<&engagement::calcul::LigneBrut> = paie.remuneration.iter().collect();
-    for l in remuneration.iter().copied().filter(|l| fait_le_brut(l)) {
+    let dite = engagement::au_contrat::RemunerationDuContrat::de(paie, regles);
+    for l in dite.lignes.iter().filter(|l| fait_le_brut(l)) {
         if l.conges_pris {
             continue;
         }
@@ -120,10 +120,10 @@ pub fn marqueurs_au_mois(paie: &Paie, regles: &droit::catalogue::Regles, nat: &N
         return Err(socle::refus!("Le contrat de {} ne dit aucune rémunération : la paie de son premier mois n'a pas de salaire de base. Rien n'est écrit.", nom));
     }
     m.insert(Marqueur::RemunerationDetail, et(&morceaux));
-    if let Some(h) = remuneration_hors_brut(&remuneration, regles) {
+    if let Some(h) = remuneration_hors_brut(&dite.lignes, regles) {
         m.insert(Marqueur::RemunerationHorsBrut, h);
     }
-    m.insert(Marqueur::RemunerationBrut, chiffres_en_euros(paie.brut));
+    m.insert(Marqueur::RemunerationBrut, chiffres_en_euros(dite.brut));
     m.insert(Marqueur::RemunerationNetEstime, chiffres_en_euros(paie.net_a_payer));
     // LA PERIODICITE DU PAIEMENT (R1221-34, 11°) : une fois par mois (L3242-1). INFERENCE : par virement, comme le contrat
     // d'engagement le dit.

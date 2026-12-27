@@ -523,3 +523,10 @@ changé avec la mise à jour […] Quitte à qu'on attende un peu avant d'arrive
 petit truc qui montre que ça travaille »). C'est la marque du logiciel, petite, au
 milieu de la page éclaircie, dont le rond tourne autour de la barre du P (Léandre : « la page en transparence derrière »,
 « qu'on puisse continuer à cliquer », « et plus petit pour moi ») ; aucune phrase ne l'accompagne.
+
+**Le contrat dit un défraiement entier, à côté du brut** (Léandre, 27/12/2026 : « dès le début, j'ai trouvé ça bizarre […] de
+mettre tout ensemble. Un défraiement, c'est pas un brut », « il y a des textes officiels qui règlent comment un contrat doit
+être écrit »). La loi veut au contrat la rémunération et chacune de ses composantes (C. trav. L. 1242-12, 7°) ; l'annexe du
+cirque de la convention 3090 nomme à part la rémunération et la prise en charge des frais (KALIARTI000028157878, 2.1.2).
+« 499,31 € de nuitée (7 × 71,33 €) » se lit entier, la facture n'y change rien : la part au-delà de la limite n'entre dans
+le brut que sur le bulletin.

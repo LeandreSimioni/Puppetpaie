@@ -964,6 +964,7 @@ lisent au-dessus du type, dans le code.
 | taux que le barème connaît à un jour | `TauxConnus` | `droit/src/taux_connus.rs` |
 | paie importée qui ne se refait pas entière | `NonComparee`, `SorteDeNonComparaison` | `engagement/src/ecarts.rs` |
 | logiciel d'un bulletin importé | `LogicielDUnBulletin` | `engagement/src/importe.rs` |
+| rémunération telle que le contrat la dit : le brut, et chaque frais entier à côté | `engagement::au_contrat::RemunerationDuContrat` | `engagement/src/au_contrat.rs` |
 | ce qui change d'un contrat signé, la liste que tout avenant lit | `Changements`, `Changement`, `CeQuiChange` | `engagement/src/convenu.rs` |
 | cotisation de la DSN | `CodeCotisation81` | `droit/src/code_cotisation.rs` |
 | clé de totalisation | `CleDeTotalisation` | `droit/src/code_cotisation.rs` |
