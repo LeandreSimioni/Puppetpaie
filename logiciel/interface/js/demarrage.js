@@ -8,8 +8,7 @@
    petit ni derrière une roue qui tourne sans dire pourquoi. UNE demande,
    `demarrage`, une route comme les autres (`etat_garde`) : tout ce que la page lit en
    s'ouvrant, juste — l'accueil, le mois à ouvrir et son écran,
-   les rappels, ce qui manque pour démarrer, les conseils, la
-   mise à jour, les signalements. La page se peint d'un coup avec, et le
+   les rappels, ce qui manque pour démarrer, les conseils, les signalements. La page se peint d'un coup avec, et le
    voile s'en va. Ce qu'elle lit est écrit : chaque geste qui écrit l'a
    tenu à jour avant de rendre la main. La veille se lit à la fenêtre. */
 
@@ -49,13 +48,14 @@ async function demarrer() {
   CATALOGUE = Object.fromEntries(plan.routes.map((f) => [f.nom, f]));
   PORTES = plan.portes;
   poserLeMenuDeLaConfiguration(plan.menu);
+  // Avant la compagnie, qui se prépare peut-être derrière.
+  const nouveautesLues = window.miseAJourLire().then(montrerLesNouveautes);
   const o = await appelerMoteur(PORTES.demarrage, {});
   AUJOURDHUI = o.aujourdhui;
   poserEtat(lectureDe(o, PORTES.etat));
   if (window.poserAuteur) window.poserAuteur(ETAT.auteur);
   try { dessinerVeille((await fenetre("veille")).etat); } catch (e) { direLeRefusDuSuivi("veille", e); }
   try { dessinerPastilleReponses(lireReponse(o.signalements)); } catch (e) { dire(e, "erreur"); }
-  if (window.miseAJourLire) window.miseAJourLire();
   // Le conseil du jour, quand la compagnie a coché l'option : il ne retient rien.
   // Une lecture refusée se dit, et les conseils ne se montrent pas.
   try { dessinerConseils(lectureDe(o, PORTES.conseil_du_jour)); } catch (e) { dire(e, "erreur"); }
@@ -69,6 +69,32 @@ async function demarrer() {
   await chargerMois(mois);
   finirChargement();
 
+  nouveautesLues.then(() => ouvrirCeQuiAttend(o));
+
+  // Le travail de fond : on le regarde toutes les minutes. C'est une lecture
+  // d'etat en memoire cote serveur, elle ne coute rien -- surtout pas un
+  // appel a Google ou a net-entreprises, qui n'ont lieu que dans le fil de
+  // la veille, a son rythme a lui.
+  setInterval(suivreVeille, 60000);
+  // Les routes que la ligne de commande fait servir par la fenêtre (`suivreLesRoutesServies`), à mesure qu'elle les
+  // sert ; la démo n'a pas de ligne de commande.
+  if (window.pywebview.api.servies) suivreLesRoutesServies();
+}
+
+/** LES NOUVEAUTÉS DE LA MISE À JOUR (`nouveautes` de l'indicateur `maj`), en boîte, une fois : devant le signe du
+ *  travail, et la compagnie qui se prépare derrière. Rend la promesse que la boîte est refermée (tenue tout de suite
+ *  quand il n'y a rien à montrer). */
+function montrerLesNouveautes(maj) {
+  const n = maj && maj.nouveautes;
+  if (!n || dejaMontre("nouveautes-montrees", n)) return null;
+  return new Promise((refermee) => ouvrirBoite(`
+    <h3>${echapper(n.titre)}</h3>
+    <ul>${n.lignes.map((l) => `<li>${enPhrase(l)}</li>`).join("")}</ul>
+    <div class="actions"><button class="primaire" onclick="fermerBoite()">${echapper(motDe("compris"))}</button></div>`, refermee));
+}
+
+/** Ce qui s'ouvre avec la compagnie `o` (`demarrage`), une fois les nouveautés refermées. */
+function ouvrirCeQuiAttend(o) {
   // UNE COMPAGNIE QUI COMMENCE PAR L'IMPORT (`commencer_par_l_import`, du
   // moteur) : la page s'ouvre sur lui et son guide ; ce qui manque pour
   // démarrer se dit après lui, sous ce qu'il a repris.
@@ -81,15 +107,6 @@ async function demarrer() {
     // boîte, avec la page, tant que ce n'est pas fait.
     montrerRappels((r) => lectureDe(o, r));
   }
-
-  // Le travail de fond : on le regarde toutes les minutes. C'est une lecture
-  // d'etat en memoire cote serveur, elle ne coute rien -- surtout pas un
-  // appel a Google ou a net-entreprises, qui n'ont lieu que dans le fil de
-  // la veille, a son rythme a lui.
-  setInterval(suivreVeille, 60000);
-  // Les routes que la ligne de commande fait servir par la fenêtre (`suivreLesRoutesServies`), à mesure qu'elle les
-  // sert ; la démo n'a pas de ligne de commande.
-  if (window.pywebview.api.servies) suivreLesRoutesServies();
 }
 
 /** Le voile du demarrage (index.html, #chargement) : rien que le fond tant

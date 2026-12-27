@@ -1291,6 +1291,9 @@ body.travaille, body.travaille button, body.travaille a, body.travaille summary 
 #chargement { position: fixed; inset: 0; z-index: 9999; display: flex;
   align-items: center; justify-content: center;
   background: var(--fond); color: var(--discret); }
+/* Une boîte ouverte pendant que la compagnie se prépare (les nouveautés de la mise à jour) passe devant, le signe du
+   travail derrière elle. */
+body:has(#chargement) .voile { z-index: 10001; }
 
 /* LA COPIE DE DEVELOPPEMENT (interface/compagnies.rs) : on doit la reconnaitre
    d'un coup d'oeil, pour ne jamais la prendre pour la vraie compagnie. */

@@ -237,7 +237,7 @@ pub(crate) fn commande_et_route(o: &Options, entree: &str) -> (Option<Route>, Re
 }
 
 /// La route `route` servie sur `charge`, et ce que l'ecran et le LLM en lisent (`Reponse`). TOUTE ROUTE EST UNE MARCHE
-/// (`marche`), prise ici, a la porte : tant que lire un mois calcule et range des paies, une route ne se sert qu'apres
+/// (`marche`), prise ici, a la porte, sauf celles qui ne lisent que la memoire (`sans_attendre`) : tant que lire un mois calcule et range des paies, une route ne se sert qu'apres
 /// celle d'avant. Une route en escalier (`Service::EnEscalier`) prend les siennes elle-meme, par l'escalier que la porte
 /// lui donne (`guichet::Escalier`) : entre deux, rien ne la tient, le transport porte sa lettre ou rapporte la reponse
 /// d'un organisme ; sa reponse se fait dans une derniere marche.
@@ -280,8 +280,18 @@ fn noter_les_rondes(o: &Options, route: Route, charge: &Charge) {
     }
 }
 
+/// UNE ROUTE QUI NE LIT QUE LA MEMOIRE DU PROGRAMME n'attend pas son tour : elle ne lit ni n'ecrit rien de la compagnie, et
+/// la page la demande pendant que la compagnie se prepare (`gestes::ouverture::preparer`) : le plan des routes, puis ce
+/// que la mise a jour apporte (`compagnie::maj::Nouveautes`).
+fn sans_attendre(route: Route) -> bool {
+    matches!(route, Route::PlanDesRoutes | Route::MajRecherche)
+}
+
 /// `servir_la_route`, sa réponse seule.
 fn servie(o: &Options, route: Route, charge: &Charge, journal_avant: u64) -> Reponse {
+    if sans_attendre(route) {
+        return repondre(o, route, servir(o, route, charge, None), journal_avant);
+    }
     let f = match aiguillage(route) {
         // Une route en escalier prend plusieurs marches, chacune sa lecture de la compagnie : ses compteurs la mesurent
         // entiere (`socle::compteurs::geste_entier`), comme une route servie en une marche.

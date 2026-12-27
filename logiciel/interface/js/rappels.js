@@ -8,7 +8,7 @@
 async function montrerRappels(lu = api) {
   let r;
   try { r = await lu(PORTES.rappels); } catch (e) { dire(e, "erreur"); return; }
-  if (!r.ouvrir_a_l_ouverture || dejaMontres(r)) return;
+  if (!r.ouvrir_a_l_ouverture || dejaMontre("rappels-montres", r)) return;
   // « Pour démarrer », dessous, lu avec l'ouverture ; son refus, il le redemande et le dit à sa place.
   if (lu !== api) try { LUES_D_AVANCE.set(PORTES.pour_demarrer, await lu(PORTES.pour_demarrer)); } catch (e) { /* redemandé dessous */ }
   ouvrirLEcranEnBoite({ route: PORTES.rappels, charge: {} }, { lu: r });
@@ -17,8 +17,7 @@ async function montrerRappels(lu = api) {
 /* UNE FOIS, PUIS PLUS : la boîte s'ouvre à l'ouverture du logiciel ; la page rechargée pendant qu'il tourne ne la rouvre
  * pas tant qu'elle dirait la même chose. La mémoire est celle de la fenêtre (`sessionStorage`) : le logiciel rouvert la
  * montre de nouveau. */
-function dejaMontres(r) {
-  const cle = "rappels-montres";
+function dejaMontre(cle, r) {
   const empreinte = JSON.stringify(r);
   try {
     if (sessionStorage.getItem(cle) === empreinte) return true;

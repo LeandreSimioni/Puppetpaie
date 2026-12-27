@@ -3142,7 +3142,8 @@ plusieurs compagnies entre dans chacune et y fait ses gestes, par les mêmes rou
   se retient dans le dossier de l'utilisateur, et l'accueil la redit. Le créneau retenu (`.fenetre.json`) voyage avec
   l'installation : le port de la page, donc ce que le navigateur retient, ne change pas.
 - **Une marche après l'autre** (`socle::marche`, `routes::marche`) : toute route est une marche, prise à la porte
-  (`servir_la_route`, et `garde_dans_la_fenetre` pour ce que la fenêtre fait elle-même). Aller à un organisme ne fait que lire et se fait hors de toute marche, par l'escalier de sa route
+  (`servir_la_route`, et `garde_dans_la_fenetre` pour ce que la fenêtre fait elle-même) ; seules celles qui ne lisent que la
+  mémoire du programme (`routes::sans_attendre`) n'attendent pas leur tour. Aller à un organisme ne fait que lire et se fait hors de toute marche, par l'escalier de sa route
   (`guichet::Escalier`) : la lettre d'un dépôt se porte, la boîte se relève (`releve_retours::ALaBoite::aller`, qui
   n'écrit rien), puis la marche suivante range ce qui est revenu, en jugeant sur ce qu'elle lit elle-même
   (`releve_retours::ranger`). Les autres sorties (la boîte courriel, Google, le serveur de l'éditeur, la mise
@@ -3245,10 +3246,10 @@ côté de `logiciel/`. Un dépôt est une adresse qui sert
 
 **Une version s'installe dès qu'elle est prête** : au lancement suivant, ou au clic « Redémarrer pour mettre à jour ».
 Rien ne la retient, ni une DSN à déposer ni un mois en cours. Sa phrase `calcul` (la case de « Publier ») dit à la
-compagnie ce qu'elle change d'un calcul de paie : l'indicateur la montre avec la version prête, puis, une fois, au
-lancement qui suit son installation (« PuppetPaie X est en place. Elle change un calcul de paie : … » ;
-`maj/appliquee.json`, qui passe à `vue: true`) ; une version sans phrase `calcul` ne dit rien de plus que « Logiciel à
-jour ». Une version **exigée** bloque tout dépôt réel tant qu'elle n'est pas installée
+compagnie ce qu'elle change d'un calcul de paie : l'indicateur la montre avec la version prête. **Au lancement qui suit
+son installation, une boîte dit les nouveautés, une fois** (`maj::Nouveautes`, tirées de `maj/appliquee.json`, qui passe
+à `vue: true`) : le titre de chaque PR publiée, la phrase `calcul`, et les taux à venir pas encore dits (`taux_dits`). Elle
+s'ouvre devant la compagnie qui se prépare, le signe du travail derrière elle. Une version **exigée** bloque tout dépôt réel tant qu'elle n'est pas installée
 (`compagnie::preuve::exigee_en_attente`), et l'indicateur le dit, sans survol.
 
 **Quatre archives de mise à jour par version** : une par système

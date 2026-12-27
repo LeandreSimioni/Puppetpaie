@@ -44,8 +44,7 @@ fn l_ouverture_qui_numerote_le_dit_dans_sa_trace() {
 
 /// APRES UNE MISE A JOUR, LA COMPAGNIE SE PREPARE D'ABORD, ET UNE FOIS (un bug qui a echappe, Leandre, 27/12/2026 : « il
 /// devrait préparer toutes les cases qui ont changé avec la mise à jour ») : les affiches des cartes en saisie sont la, la
-/// version est notee, et l'ouverture suivante n'a plus rien a preparer. Ce que la mise a jour apporte se lit au bandeau
-/// jusqu'au soir.
+/// version est notee, et l'ouverture suivante n'a plus rien a preparer.
 #[test]
 fn la_compagnie_se_prepare_apres_une_mise_a_jour() {
     let d = dossier_de_test("numeros_a_l_ouverture", "mise_a_jour");
@@ -70,16 +69,7 @@ fn la_compagnie_se_prepare_apres_une_mise_a_jour() {
     let trace = lire(&c, "config/.ouverture.json");
     assert_eq!((&trace["version"], &trace["engagements_reecrits"]), (&courante, &json!(true)));
     assert!(std::fs::read_dir(c.join("affiches/2026-11")).unwrap().count() > 0);
-    let apporte = || {
-        let trace = routes::gestes::ouverture::derniere_ouverture(&c).unwrap();
-        let dit = json!(routes::veille::dit_du_bandeau(trace.as_ref(), Vec::new(), None, None, Vec::new(), false, None, false));
-        dit["a_ouvrir"].to_string().contains("À partir du 01/01/2027")
-    };
-    assert!(apporte(), "le bandeau ne dit pas ce que la mise à jour apporte");
 
     reussi(&route(&c, "ouverture", json!({}), jour));
     assert_eq!(lire(&c, "config/.ouverture.json").get("engagements_reecrits"), None);
-    assert!(apporte(), "le passage suivant du même jour l'a effacé");
-    reussi(&route(&c, "ouverture", json!({}), "2026-11-03"));
-    assert!(!apporte(), "il se dit encore le lendemain");
 }

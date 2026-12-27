@@ -138,7 +138,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire où en est la recherche de la mise à jour.",
         charge: &crate::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "etape, texte, detail, barre, progression, en_cours, relire_ms (la relire dans ce délai ; null : elle se tait), redemarrer (le clic est offert : le geste redemarrer de la fenêtre), version, exigee, installee ; un programme qui ne cherche pas (moteur route) n'a rien à dire",
+        rend: "etape, texte, detail, barre, progression, en_cours, relire_ms (la relire dans ce délai ; null : elle se tait), redemarrer (le clic est offert : le geste redemarrer de la fenêtre), version, exigee, nouveautes (titre, lignes : ce que la version installée juste avant ce lancement apporte ; null : rien) ; un programme qui ne cherche pas (moteur route) n'a rien à dire",
         acte: Acte::Lit,
         phrase: 80,
         // L'indicateur du pied, a l'accueil comme dans une compagnie (`js/mise-a-jour.js`, par la porte `maj` du plan).

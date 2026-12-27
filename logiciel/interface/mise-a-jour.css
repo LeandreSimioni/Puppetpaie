@@ -46,12 +46,10 @@ html, body, main { overscroll-behavior: none; }
 .maj-redemarrer[disabled] { opacity: .6; cursor: default; }
 .maj-refus { color: var(--texte, #1D1D1B); }
 .maj-refus:empty { display: none; }
-/* Les deux phrases qui se lisent sans survol : ce que la version en place
-   change d'un calcul de paie (au lancement qui suit son installation), et
-   l'exigence d'une version prete (les depots reels l'attendent). */
-.maj-installee { color: var(--texte, #1D1D1B); }
+/* La phrase qui se lit sans survol : l'exigence d'une version prete (les
+   depots reels l'attendent). */
 .maj-exigee { color: var(--texte, #1D1D1B); }
-.maj-installee[hidden], .maj-exigee[hidden] { display: none; }
+.maj-exigee[hidden] { display: none; }
 
 /* L'AUTEUR DU LOGICIEL (js/auteur.js), a droite du pied. */
 .auteur { margin-left: auto; padding: 2px 8px; text-align: right; }

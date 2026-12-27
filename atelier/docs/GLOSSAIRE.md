@@ -212,6 +212,7 @@ lisent au-dessus du type, dans le code.
 | courriel envoyé | `envois::envoi::Message<Pour>` | `envois/src/envoi.rs` |
 | expéditeur d'un courriel lu | `envois::courriel_lecture::Expediteur` | `envois/src/courriel_lecture.rs` |
 | version du logiciel | `compagnie::maj::VersionDuLogiciel` | `compagnie/src/maj.rs` |
+| nouveautés de la mise à jour, dites une fois au lancement qui la suit | `compagnie::maj::Nouveautes` | `compagnie/src/maj.rs` |
 | version de la forme du coffre | `compagnie::coffre::VersionDuCoffre` | `compagnie/src/coffre.rs` |
 | ce qu'un fichier scellé par le coffre | `compagnie::coffre::Deprotege` | `compagnie/src/coffre.rs` |
 | paramètres de la dérivation du mot de passe du logiciel | `compagnie::coffre::ParametresDuCoffre` | `compagnie/src/coffre.rs` |

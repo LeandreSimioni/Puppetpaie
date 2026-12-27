@@ -127,10 +127,12 @@ function dessinerVeille(v) {
   if (d) d.signatures_recues.forEach((x) => nouvelles.push(x.phrase));
   envois.filter((e) => e.etat === "parti").forEach((e) => nouvelles.push(e.phrase));
   if (enCours.length) morceaux.push(...enCours);
+  // L'HORLOGE DE LA COMPAGNIE FICTIVE : ce qui s'est fait tout seul depuis la dernière
+  // ouverture, chaque geste à sa date limite.
+  const horloge = k.horloge ? ` <button class="lien" id="fictive-horloge">${echapper(k.horloge)}</button>` : "";
   if (retours) morceaux.push(retours);
   if (nouvelles.length) morceaux.push(`<b>${nouvelles.map(echapper).join(" · ")}</b>`);
-  // Celles qui tiennent en plusieurs lignes : le lien, qui les ouvre.
-  k.a_ouvrir.forEach((n, i) => morceaux.push(`<button class="lien" data-a-ouvrir="${i}">${echapper(n.lien)}</button>`));
+  if (horloge) morceaux.push(horloge);
 
   // 3. CE QUI EST À FAIRE : en mots, avec le chemin. Le premier se lit, les
   //    suivants se déplient.
@@ -170,16 +172,14 @@ function dessinerVeille(v) {
   texte.querySelectorAll("[data-refaire]").forEach((b) => {
     b.onclick = (ev) => { ev.preventDefault(); ouvrirGeste(envois[+b.dataset.refaire].refaire); };
   });
-  texte.querySelectorAll("[data-a-ouvrir]").forEach((b) => {
-    const n = k.a_ouvrir[+b.dataset.aOuvrir];
-    b.onclick = () => ouvrirBoite(`
+  const bh = texte.querySelector("#fictive-horloge");
+  if (bh) bh.onclick = () => ouvrirBoite(`
     <div class="fictive-fenetre">
-      <h3>${echapper(n.titre)}</h3>
-      ${n.intro ? `<p class="intro">${echapper(n.intro)}</p>` : ""}
-      <ul>${n.lignes.map((x) => `<li>${echapper(x)}</li>`).join("")}</ul>
+      <h3>${echapper(k.horloge_titre)}</h3>
+      <p class="intro">${echapper(k.horloge_intro)}</p>
+      <ul>${d.horloge.map((x) => `<li>${echapper(x)}</li>`).join("")}</ul>
       <div class="actions"><button class="primaire" onclick="fermerBoite()">${echapper(motDe("compris"))}</button></div>
     </div>`);
-  });
 }
 
 /** LE PASSAGE EN COURS, ÉTAPE PAR ÉTAPE : un message dans la ligne dit ce que fait la
