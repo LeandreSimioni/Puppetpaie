@@ -23,9 +23,9 @@
 //!   cumuls sous « Période » et « Cumul » (`cumuls`) ;
 //! - les deux ADRESSES (employeur, salarie) sans libelle : chacune est un bloc de rangs alignes dont un porte un code
 //!   postal ; celui de l'employeur est suivi de son Siret, de son code APE ou de sa convention.
-//! Un logiciel connu se reconnait a sa signature (`logiciels`) : le compte rendu le nomme. Sur une page du logiciel
-//! dont la table dit `catalogue` (PuppetPaie), une ligne se lit d'abord d'apres le catalogue livre des rubriques,
-//! chacune sous les libelles que son bulletin imprime (`engagement::calcul::libelles_au_bulletin`, la regle de
+//! Un logiciel connu se reconnait a sa signature (`logiciels` ; la notre, `PUPPETPAIE`, est le libelle que notre
+//! bulletin imprime) : le compte rendu le nomme. Sur une page de PuppetPaie, une ligne se lit d'abord d'apres le
+//! catalogue livre des rubriques, chacune sous les libelles que son bulletin imprime (`engagement::calcul::libelles_au_bulletin`, la regle de
 //! `LigneBrut::designation`) ; un libelle qu'aucune n'imprime se cherche ensuite dans `lignes`.
 //!
 //! RIEN NE SE DEVINE (regle 1). Une page :
@@ -59,9 +59,15 @@ use fabrique_pdf::mesure;
 use crate::releve::Mesure;
 use droit::catalogue::{Catalogues, CodeDeRubrique};
 use droit::forme_bareme::FamilleDeCotisation;
+use droit::periodes::{DU_MOIS, FERIE_DU, H_SUR_LES, JOURS_OUVRES_A_UN_SUR};
+use engagement::calcul::MAJOREES_DE;
 use engagement::ecarts::RegroupementDeComparaison;
 use engagement::importe::LogicielDUnBulletin;
 
+
+/// CE LOGICIEL, parmi ceux qu'un bulletin nomme : sa page se reconnait au libelle que son bulletin imprime
+/// (`documents::bulletin::PLAFOND_DE_LA_PERIODE`), et ses lignes se lisent d'abord au catalogue livre.
+const PUPPETPAIE: LogicielDUnBulletin = LogicielDUnBulletin::du_moteur("puppetpaie");
 
 /// La table de lecture, dans `logiciel/donnees/`.
 pub const FICHIER_TABLE: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("bulletins-lecture-base.json");
@@ -456,7 +462,7 @@ fn apres_le_libelle(libelle: &str, majorees: bool) -> (String, ApresLeLibelle) {
     let lu = libelle.trim_end().strip_suffix(')').and_then(|t| t.rsplit_once(" (")).and_then(|(tete, dedans)| {
         // La majoration des heures et le ferie non paye se disent apres une virgule : ils ne changent pas le compte.
         let compte = match dedans.split_once(", ") {
-            Some((compte, suite)) if suite.starts_with("majorées de ") || suite.starts_with("férié du ") => compte,
+            Some((compte, suite)) if suite.starts_with(MAJOREES_DE) || suite.starts_with(FERIE_DU) => compte,
             _ => dedans,
         };
         Some((tete.to_string(), compte_apres_le_libelle(compte)?))
@@ -470,13 +476,13 @@ fn apres_le_libelle(libelle: &str, majorees: bool) -> (String, ApresLeLibelle) {
 /// Ce que `compte`, entre parentheses apres un libelle, compte ; `None` : rien de connu.
 fn compte_apres_le_libelle(compte: &str) -> Option<ApresLeLibelle> {
     let quantite = |q: Imprime| ApresLeLibelle { quantite: Some(q), heures: None };
-    if let Some(part) = compte.strip_suffix(" du mois") {
+    if let Some(part) = compte.strip_suffix(DU_MOIS) {
         if let Some(pourcent) = part.strip_suffix(" %") {
             return lire_nombre(pourcent)?.part_de(lire_nombre("100")?).map(quantite);
         }
-        let (payees, du_mois) = match part.strip_suffix(" h").and_then(|p| p.split_once(" h sur les ")) {
+        let (payees, du_mois) = match part.strip_suffix(" h").and_then(|p| p.split_once(H_SUR_LES)) {
             Some(heures) => heures,
-            None => part.split_once(" jour(s) ouvré(s) à 1/")?,
+            None => part.split_once(JOURS_OUVRES_A_UN_SUR)?,
         };
         return lire_nombre(payees)?.part_de(lire_nombre(du_mois)?).map(quantite);
     }
@@ -678,8 +684,8 @@ pub struct Table {
     cotisations: Vec<(RegroupementDeComparaison, Vec<String>)>,
     /// (cumul, libelles canoniques).
     cumuls: Vec<(NomDeCumul, Vec<String>)>,
-    /// (nom, signature : les libelles qui doivent tous se trouver, ses lignes se lisent-elles d'abord au catalogue).
-    logiciels: Vec<(LogicielDUnBulletin, Vec<Vec<String>>, bool)>,
+    /// (nom, signature : les libelles qui doivent tous se trouver) : ceux de la table, et `PUPPETPAIE`.
+    logiciels: Vec<(LogicielDUnBulletin, Vec<Vec<String>>)>,
     lignes: Vec<LigneTable>,
     /// Chaque rubrique du catalogue livre, sous chaque libelle que le bulletin de PuppetPaie imprime pour elle.
     du_catalogue: Vec<LigneTable>,
@@ -705,8 +711,9 @@ struct TableEcrite {
     cotisations: Vec<(RegroupementDeComparaison, Libelles)>,
     #[serde(deserialize_with = "socle::forme::en_ordre")]
     cumuls: Vec<(NomDeCumul, Libelles)>,
+    /// La signature de chaque autre logiciel connu : les libelles qui doivent tous se trouver sur la page.
     #[serde(deserialize_with = "socle::forme::en_ordre")]
-    logiciels: Vec<(LogicielDUnBulletin, Signature)>,
+    logiciels: Vec<(LogicielDUnBulletin, Libelles)>,
     #[serde(deserialize_with = "socle::forme::en_ordre")]
     lignes: Vec<(String, Option<LigneEcrite>)>,
 }
@@ -745,15 +752,6 @@ struct ResumesEcrits {
     net_imposable: Libelles,
 }
 
-/// La signature d'un logiciel : les libelles qui doivent tous se trouver sur la page ; `catalogue` : ses lignes
-/// impriment les rubriques du catalogue livre (le bulletin de PuppetPaie) et se lisent d'abord d'apres lui.
-#[derive(serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Signature {
-    signature: Libelles,
-    catalogue: bool,
-}
-
 /// Ce que la table dit d'un libelle de ligne : sa rubrique, ou sa rubrique et les heures d'une unite (`null` : connu,
 /// sans rubrique sure).
 #[derive(serde::Deserialize)]
@@ -789,8 +787,8 @@ pub fn textes_de_la_table() -> R<Vec<String>> {
     libelles.extend(t.mentions.iter().map(|(_, l)| l));
     libelles.extend(t.familles.iter().map(|(_, l)| l));
     libelles.extend(t.cotisations.iter().map(|(_, l)| l).chain(t.cumuls.iter().map(|(_, l)| l)));
-    libelles.extend(t.logiciels.iter().map(|(_, s)| &s.signature));
-    let mut out = vec![t.quoi.clone(), t.note.clone()];
+    libelles.extend(t.logiciels.iter().map(|(_, s)| s));
+    let mut out = vec![t.quoi.clone(), t.note.clone(), documents::bulletin::PLAFOND_DE_LA_PERIODE.to_string()];
     for l in libelles {
         match l {
             Libelles::Un(x) => out.push(x.clone()),
@@ -882,7 +880,8 @@ impl Table {
             pas: r.pas.canoniques("resumes.pas")?,
             net_imposable: r.net_imposable.canoniques("resumes.net_imposable")?,
         };
-        let logiciels = t.logiciels.iter().map(|(k, x)| Ok((k.clone(), x.signature.phrases(&format!("logiciels.{}.signature", k))?, x.catalogue))).collect::<R<_>>()?;
+        let mut logiciels = t.logiciels.iter().map(|(k, x)| Ok((k.clone(), x.phrases(&format!("logiciels.{}", k))?))).collect::<R<Vec<_>>>()?;
+        logiciels.push((PUPPETPAIE, vec![jetons(documents::bulletin::PLAFOND_DE_LA_PERIODE)]));
         let livrees = droit::catalogue::livrees()?;
         Ok(Table {
             mentions,
@@ -1540,9 +1539,8 @@ fn lire_page(p: &crate::releve::PageRelevee, numero: usize, signale: &[&str], ta
     if table.annexe.iter().any(|a| page.present(a)) {
         return Err(Refus::Annexe);
     }
-    let signe = table.logiciels.iter().find(|(_, s, _)| s.iter().all(|x| page.present(x)));
-    let au_catalogue = signe.is_some_and(|(_, _, c)| *c);
-    let logiciel = signe.map(|(n, _, _)| n.clone());
+    let logiciel = table.logiciels.iter().find(|(_, s)| s.iter().all(|x| page.present(x))).map(|(n, _)| n.clone());
+    let au_catalogue = logiciel == Some(PUPPETPAIE);
     let debuts = (0..page.mots.len())
         .map(|i| table.mentions.iter().position(|m| page.libelle_en(i, &m.libelles).is_some()))
         .collect();
@@ -1690,7 +1688,7 @@ struct Lecteur<'a> {
     /// Les mots pris par la valeur d'une mention.
     pris: Vec<usize>,
     avertissements: Vec<Avertissement>,
-    /// Les lignes de la page se lisent-elles d'abord au catalogue (sa signature est celle d'un logiciel `catalogue`) ?
+    /// Les lignes de la page se lisent-elles d'abord au catalogue (elle est de `PUPPETPAIE`) ?
     au_catalogue: bool,
 }
 

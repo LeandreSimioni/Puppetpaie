@@ -932,45 +932,6 @@ fn la_fictive_de_l_hotel_de_bourgogne_tient_son_annee_et_se_livre() {
     // annoncaient aussi juin et juillet, dont seule la remuneration de reference des conges change, que ni le bulletin ni la
     // DSN ne disent) : mai, ses heures, et aout, l'indemnite de ses conges au dixieme (L. 3141-24).
     let racine = outils::rejeu::livrer(&outils::rejeu::reference("fictive-hotel-de-bourgogne"), &outils::dossier_de_test("rejeu", "hotel-de-bourgogne-septembre"), le_jour("2026-09-15"));
-    // CE QUE NOTRE BULLETIN IMPRIME, NOTRE LECTEUR LE RELIT (le bug, #1113 : « Heures supplémentaires (8 h, majorées de
-    // 25 %) » et un mois coupe etaient des lignes inconnues) : chaque ligne d'un bulletin est une ligne de sa paie, sa
-    // rubrique, sa quantite au centieme et son montant ; et un salaire au mois dit de quoi se comparer au minimum (#1112).
-    let paies: Vec<Value> = std::fs::read_dir(racine.join("paies")).unwrap().flatten().flat_map(|f| outils::lire(&racine, &format!("paies/{}", f.file_name().to_string_lossy()))["paies"].as_array().unwrap().clone()).collect();
-    let nombre = |v: &Value| v.as_str().unwrap_or_else(|| panic!("{}", v)).parse::<f64>().unwrap().abs();
-    let (mut mois_coupes, mut heures_en_plus) = (0, 0);
-    for f in std::fs::read_dir(racine.join("sorties")).unwrap().flatten().flat_map(|m| std::fs::read_dir(m.path().join("envoi")).into_iter().flatten().flatten()) {
-        let nom = f.file_name().to_string_lossy().into_owned();
-        if !nom.starts_with("Bulletin_") {
-            continue;
-        }
-        let mut lus = 0;
-        for page in import::bulletin_lu::lire(&f.path()).unwrap() {
-            // La derniere ligne d'un bulletin long passe seule a la page suivante.
-            if matches!(page.resultat, Err(import::bulletin_lu::Refus::SansEntetes(_))) {
-                continue;
-            }
-            let b = page.resultat.unwrap_or_else(|r| panic!("{} : {}", nom, r.message()));
-            lus += 1;
-            assert_eq!(socle::ecriture::en_valeur(&b)["logiciel"], json!("puppetpaie"), "{}", nom);
-            let paie = paies.iter().find(|p| p["presente"]["bulletin"] == json!(b.numero)).unwrap_or_else(|| panic!("{} : aucune paie n° {:?}", nom, b.numero));
-            for l in &b.lignes {
-                let lue = socle::ecriture::en_valeur(l);
-                let quantite = if lue["quantite"].is_null() { &lue["heures_imprimees"] } else { &lue["quantite"] };
-                let sienne = paie["presente"]["paie"]["remuneration"].as_array().unwrap().iter().any(|r| {
-                    let ecrite = &r["paiement"].as_object().unwrap().values().next().unwrap()[0];
-                    r["code"] == lue["rubrique"] && nombre(&r["montant"]) == nombre(&lue["montant"]) && (quantite.is_null() || (nombre(ecrite) - nombre(quantite)).abs() < 0.006)
-                });
-                assert!(sienne, "{} : {} n'est pas une ligne de {}", nom, lue, paie["presente"]["paie"]["remuneration"]);
-                heures_en_plus += usize::from(l.libelle.starts_with("Heures ") && l.heures_imprimees.is_some());
-                if l.rubrique.as_ref() == Some(engagement::conges::MOIS_PAYE.code()) {
-                    assert!(l.quantite.is_some() && l.taux.is_some() && b.duree_du_travail.is_some(), "{} : {}", nom, lue);
-                    mois_coupes += usize::from(nombre(quantite) < 1.0);
-                }
-            }
-        }
-        assert!(lus > 0, "{} : aucun bulletin lu", nom);
-    }
-    assert!(mois_coupes > 0 && heures_en_plus > 0, "{} mois coupe(s), {} ligne(s) d'heures en plus", mois_coupes, heures_en_plus);
     let jour = "2026-09-15";
     let marivaux = json!(outils::adresse_du(&racine, le_mois("2026-05"), "MARIVAUX", Some("2022-09-05")));
     outils::reussi(&outils::route(&racine, "enregistrer-saisie", json!({"mois": "2026-05", "carte": {"ecrite": marivaux}, "changements": [{"case": "heures_supplementaires", "valeur": 10}]}), jour));

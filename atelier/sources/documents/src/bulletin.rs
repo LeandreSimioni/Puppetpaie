@@ -22,6 +22,10 @@ use fabrique_pdf::mesure;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
+/// LE LIBELLE QUI SIGNE UN BULLETIN DE PUPPETPAIE, en tete de son pied de page : le lecteur des bulletins
+/// (`import::bulletin_lu`) reconnait la page a lui.
+pub const PLAFOND_DE_LA_PERIODE: &str = "Plafond Urssaf de la période";
+
 pub const ROUGE: &str = "#B22222";
 pub const ARDOISE: &str = "#2C3E50";
 const GRIS: &str = "#555555";
@@ -1608,7 +1612,7 @@ fn blocs_un(j: &Jeu, ent: &ChampsEntreprise) -> R<Vec<Bloc>> {
     };
     blocs.push(para(
         vec![mt(format!(
-            "Plafond Urssaf de la période : {}{}{}Règlement le {} \
+            "{PLAFOND_DE_LA_PERIODE} : {}{}{}Règlement le {} \
              par virement.\n{}, convention collective IDCC {}. Conservez ce bulletin sans limitation \
              de durée.",
             euros(p.plafond_urssaf),

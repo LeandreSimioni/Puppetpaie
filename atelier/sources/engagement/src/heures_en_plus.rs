@@ -225,12 +225,12 @@ fn d_une_periode(
             rubrique: rubrique.code().clone(),
             paiement: crate::ligne::PaiementDeLigne::Heures(courte(p.heures), courte(taux)),
             heures: None,
-            precision: Some(format!("majorées de {} %", virgule(p.majoration))),
+            precision: Some(crate::calcul::majorees_de(p.majoration)),
             libelle: None,
             dates: Vec::new(),
         }));
     }
-    let majorees = reparties.paliers.iter().map(|p| format!("{} h majorées de {} %", virgule(p.heures), virgule(p.majoration))).collect::<Vec<_>>().join(", ");
+    let majorees = reparties.paliers.iter().map(|p| format!("{} h {}", virgule(p.heures), crate::calcul::majorees_de(p.majoration))).collect::<Vec<_>>().join(", ");
     let quoi = if partiel { "complémentaires" } else { "supplémentaires" };
     let avec_les_primes = match des_primes {
         None => detail!(""),
@@ -560,7 +560,7 @@ fn majorees(regle: &RegleDeLaSemaine, sienne: PaieDeLaSemaine, apports: &[Apport
                     rubrique: MAJORATION_SUPPLEMENTAIRE.code().clone(),
                     paiement: PaiementDeLigne::HeuresMajorees(courte(*h), courte(t.0 + t.1), m.en_coefficient()),
                     heures: None,
-                    precision: Some(format!("majorées de {} %", virgule(*m))),
+                    precision: Some(crate::calcul::majorees_de(*m)),
                     libelle: None,
                     dates: Vec::new(),
                 }),

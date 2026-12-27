@@ -39,6 +39,13 @@ use socle::grandeurs::{Coefficient, HeuresParUnite, Jours};
 /// (`atelier/reference/sources/kali-1285-x3-remuneration-artistes-20260929.md`, l. 20).
 const JOURS_DU_MOIS_CCNEAC: Jours = Jours::fixes(21);
 
+/// LES MOTS D'UNE PART DU MOIS SUR LE BULLETIN (`DecompteDuMois::sur_le_bulletin`, `engagement::calcul::LigneBrut::
+/// designation`) : le lecteur des bulletins (`import::bulletin_lu`) relit une ligne avec eux.
+pub const H_SUR_LES: &str = " h sur les ";
+pub const JOURS_OUVRES_A_UN_SUR: &str = " jour(s) ouvré(s) à 1/";
+pub const DU_MOIS: &str = " du mois";
+pub const FERIE_DU: &str = "férié du ";
+
 /// Ce que `avant` (les termes du contrat avant un avenant en cours de mois) peut dire.
 pub const TERMES_D_AVANT: [&str; 2] = ["salaire_mensuel", "quotite_contrat"];
 
@@ -151,28 +158,30 @@ impl DecompteDuMois {
         if self.fraction == Coefficient::UN {
             return None;
         }
-        let part = match self.regle {
-            RegleDuMoisIncomplet::HoraireReel => format!(
-                "{} h sur les {} h du mois",
-                heures_en_mots(heures_par_jour, self.jours),
-                heures_en_mots(heures_par_jour, self.jours_du_mois)
-            ),
-            RegleDuMoisIncomplet::Ccneac1285Artiste => format!("{} jour(s) ouvré(s) à 1/21 du mois", dit(self.jours)),
-        };
+        let part = self.part_dite(heures_par_jour);
         Some(match self.feries_non_payes.as_slice() {
             [] => part,
-            f => format!("{}, férié du {} non payé", part, f.iter().map(|(j, _)| j.jj_mm_aaaa()).collect::<Vec<_>>().join(", ")),
+            f => format!("{}, {FERIE_DU}{} non payé", part, f.iter().map(|(j, _)| j.jj_mm_aaaa()).collect::<Vec<_>>().join(", ")),
         })
+    }
+
+    /// La part du mois payee, comptee par sa regle (« 56 h sur les 152 h du mois », « 5 jour(s) ouvré(s) à 1/21 du mois »).
+    fn part_dite(&self, heures_par_jour: HeuresParUnite) -> String {
+        match self.regle {
+            RegleDuMoisIncomplet::HoraireReel => {
+                format!("{}{H_SUR_LES}{} h{DU_MOIS}", heures_en_mots(heures_par_jour, self.jours), heures_en_mots(heures_par_jour, self.jours_du_mois))
+            }
+            RegleDuMoisIncomplet::Ccneac1285Artiste => format!("{}{JOURS_OUVRES_A_UN_SUR}{}{DU_MOIS}", dit(self.jours), dit(self.jours_du_mois)),
+        }
     }
 
     /// CE QUI PAIE LE MOIS EN PARTIE : quelques mots (« 56 h sur les 152 h du mois »), le decompte dans son « i », et le texte
     /// de la regle.
     pub fn methode(&self, heures_par_jour: HeuresParUnite) -> R<crate::avis::Raison> {
         let textes = crate::avis::textes()?;
-        let (payees, du_mois) = (heures_en_mots(heures_par_jour, self.jours), heures_en_mots(heures_par_jour, self.jours_du_mois));
-        let (dite, mut detail, mut selon) = match self.regle {
+        let dite = crate::dit!("{}", self.part_dite(heures_par_jour));
+        let (mut detail, mut selon) = match self.regle {
             RegleDuMoisIncomplet::HoraireReel => (
-                crate::dit!("{} h sur les {} h du mois", payees, du_mois),
                 crate::detail!(
                     "L'horaire compte {} jours travaillés dans le mois, de {} h ({}, jours fériés compris). Le salaire mensuel, divisé par les heures du mois, paie les heures travaillées.",
                     dit(self.jours_du_mois),
@@ -182,7 +191,6 @@ impl DecompteDuMois {
                 crate::avis::Selon::from(&textes.mois_incomplet),
             ),
             RegleDuMoisIncomplet::Ccneac1285Artiste => (
-                crate::dit!("{} jour(s) ouvré(s) à 1/21 du mois", dit(self.jours)),
                 crate::detail!("Les jours ouvrés du contrat dans le mois ({}), payés chacun 1/21 du salaire mensuel.", self.jours_travailles.en_mots()),
                 crate::avis::Selon::from(&textes.mois_incomplet_d_un_artiste_1285),
             ),

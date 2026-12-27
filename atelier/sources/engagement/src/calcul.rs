@@ -34,6 +34,7 @@ use ::calcul::deduction::remuneration_de_la_retraite;
 use ::calcul::entrees::{Apprenti, DeductionDuSalarie, DejaDansLeMois, Entrees, Remuneration, SalarieDeLaPaie};
 use ::calcul::refus_detaille;
 use droit::forme_bareme::{IdDeCotisation, Pile};
+use droit::periodes::DU_MOIS;
 use droit::plafond::{plafond_de_la_periode, pour_paie, EngagementPlafond};
 
 // ------------------------------------------------------ les lignes de brut
@@ -126,6 +127,15 @@ fn accorde(libelle: &str, unite: Unite, pluriel: bool) -> Option<String> {
     })
 }
 
+/// CE QUI DISTINGUE DES HEURES EN PLUS SUR LE BULLETIN, avant leur pourcentage (`majorees_de`) : le lecteur des
+/// bulletins (`import::bulletin_lu`) relit une ligne avec ces mots.
+pub const MAJOREES_DE: &str = "majorées de ";
+
+/// Ce qu'une ligne d'heures en plus dit d'elle-meme (`LigneBrut::precision`) : « majorées de 25 % ».
+pub(crate) fn majorees_de(majoration: socle::grandeurs::Taux) -> String {
+    format!("{MAJOREES_DE}{} %", socle::texte::virgule(majoration))
+}
+
 /// CE QUI SUIT LE NOMBRE D'HEURES d'une ligne a l'heure dont le libelle ne nomme pas l'unite : « h », puis le libelle,
 /// l'initiale en minuscule (« h d'enseignement (cours) »).
 fn en_heures(libelle: &str) -> String {
@@ -184,7 +194,7 @@ impl LigneBrut {
                 return format!("{} ({})", self.libelle, p);
             }
             let part = socle::texte::virgule(socle::grandeurs::au_centieme_au_pair(part.en_taux()));
-            return format!("{} ({} % du mois)", self.libelle, part);
+            return format!("{} ({} %{DU_MOIS})", self.libelle, part);
         }
         // Une base (une ligne en pourcentage) n'est pas un nombre de choses, ni un montant seul : son seul libelle.
         let Some(q) = self.paiement.quantite().map(QuantiteDeLigne::au_centieme) else { return self.libelle.clone() };

@@ -652,7 +652,7 @@ impl PaieVersee {
 
 droit::cle_opaque! {
     /// LE LOGICIEL DE PAIE D'UN BULLETIN IMPORTE, reconnu a sa signature : une cle de `logiciels` de la table de lecture
-    /// des bulletins (`bulletins-lecture-base.json`). Une cle du logiciel (`droit::cle_opaque!`) ; aucun : un autre
+    /// des bulletins (`bulletins-lecture-base.json`), ou le notre (`import::bulletin_lu::PUPPETPAIE`). Une cle du logiciel (`droit::cle_opaque!`) ; aucun : un autre
     /// logiciel.
     ///
     /// Logiciel d'un bulletin importé : le logiciel de paie qu'un bulletin importé est reconnu avoir fait, à sa
