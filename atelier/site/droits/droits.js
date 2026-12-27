@@ -1681,7 +1681,6 @@ var dire = null;
     zone.title = b.aide;
     zone.append(el("strong", null, dite ? dite.heures : b.libelle), entree);
     if (dite) {
-      if (dite.sous) zone.append(el("span", "sous", dite.sous));
       if (leSigne()) zone.append(leSigne());
       caseReponse = zone;
     }
