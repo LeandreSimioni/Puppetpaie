@@ -1560,8 +1560,15 @@ pub(crate) fn avertissements(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
         }
         Ok(Some(avis))
     })?;
-    // Sans convention ni metier au catalogue, rien a dire.
-    Ok(avis.into_iter().flatten().collect())
+    // Un frais se paie en plusieurs lignes, une par limite ou par facture de ses jours (`crate::frais_au_dela`) : la meme
+    // phrase se dit une fois. Sans convention ni metier au catalogue, rien a dire.
+    let mut dits: Vec<Avis> = Vec::new();
+    for a in avis.into_iter().flatten() {
+        if !dits.contains(&a) {
+            dits.push(a);
+        }
+    }
+    Ok(dits)
 }
 
 /// UNE LIGNE DE SALAIRE DONT UNE DATE EST UNE FETE QUE LA LOI REND CHOMEE (`droit::feries::chome_de_droit` : le 1er

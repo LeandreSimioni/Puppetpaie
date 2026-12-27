@@ -489,3 +489,7 @@ majoration de 11,5 % reste sur les frais, « on verra ce que font les autres qua
 **Le délai des tickets a sa couleur, et leur numéro ne se montre pas** (Léandre, 27/12/2026 : « si on dépasse la semaine, on
 devrait être orange. Bleu, si on est en dessous de 3 jours. Vert, si on est entre 3 et la semaine. Et rouge, si c'est
 au-dessus du mois », « je veux pas le numéro du ticket dans l'application »). C'est le seul bleu qui ne dit pas « à faire ».
+
+**Une seule règle pour l'avenant, que le papier attende ou soit signé** (Léandre, 27/12/2026 : « si on demande un avenant, on
+demande un avenant. Si on n'en demande pas, on n'en demande pas », « ça va pas qu'il y ait deux mécanismes »). La facture
+d'une nuit ou d'un repas n'en demande jamais : elle ne change que le bulletin.

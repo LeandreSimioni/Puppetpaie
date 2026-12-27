@@ -4864,17 +4864,6 @@ fn saisie_a_signer(ctx: &Contexte, s: &stock::Saisie) -> R<stock::Saisie> {
     Ok(stock::Saisie { carte: carte_a_signer(ctx, &s.carte)?, avenants: s.avenants.clone(), faits, metiers_crees: s.metiers_crees.clone() })
 }
 
-/// LA SAISIE TELLE QUE LE TEXTE DU CONTRAT LA DIT, ses frais et ses primes compris (`carte_du_contrat`) : ce qu'un papier pas
-/// encore signe doit dire (`le_texte_change`).
-fn saisie_du_contrat(ctx: &Contexte, s: &stock::Saisie) -> R<stock::Saisie> {
-    let regles = ctx.lu.regles();
-    let mut faits = BTreeMap::new();
-    for (m, f) in &s.faits {
-        faits.insert(*m, carte_du_contrat(&regles, f)?);
-    }
-    Ok(stock::Saisie { carte: carte_du_contrat(&regles, &s.carte)?, avenants: s.avenants.clone(), faits, metiers_crees: s.metiers_crees.clone() })
-}
-
 /// DEUX SAISIES DU MEME ENGAGEMENT, CHAQUE MOIS DIT DES DEUX COTES : un mois d'apres le premier, qu'une seule a ouvert, se
 /// lit dans l'autre sur le planning du premier mois (`Objet::vue`), ou ses jours etaient deja convenus. Ouvrir la carte de
 /// ce mois pour y ajouter un repas ne change ainsi que le repas. Un contrat paye au mois ne compare pas ses lignes.
@@ -5207,10 +5196,10 @@ pub fn etat_des_papiers(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &
         let mensuel = v.objet.mensuel()?;
         let change = |depuis: Option<VersionDeLEngagement>| change_depuis(ctx, compagnie, v, depuis, mensuel);
         // Le papier qui attend est-il a jour ? Parti sur une version qui ne se retrouve pas, il ne l'est pas : il se refait.
-        // Pas signe, il doit dire tout ce que dit l'engagement, un repas ajoute compris : on ne fait pas signer un texte faux.
+        // La meme regle que pour un papier signe : qu'il attende ou soit signe ne change pas ce qui demande un avenant.
         let a_jour = |p: &Papier| -> R<bool> {
             match version_dite(v, p) {
-                Some(n) => Ok(!le_texte_change(ctx, compagnie, v, n, mensuel)?),
+                Some(n) => Ok(!change(Some(n))?),
                 None => Ok(false),
             }
         };
@@ -5492,29 +5481,6 @@ fn change_depuis(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &Valide,
         return Ok(false);
     }
     le_contrat_change(ctx, compagnie, &v.objet, version_du_papier(v, depuis)?, presente, mensuel, &|| avenant_modifie(ctx, compagnie, v, depuis))
-}
-
-/// LE TEXTE D'UN PAPIER PAS ENCORE SIGNE, parti sur la version `depuis`, DIT-IL AUTRE CHOSE QUE L'ENGAGEMENT PRESENT ? Il
-/// n'engage encore personne : il se compare entier, ses frais et ses primes compris (`saisie_du_contrat`), et se refait
-/// des qu'il ne dit plus ce qui est convenu. Seule une rupture (`seule_la_rupture`) ne le refait pas.
-fn le_texte_change(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &Valide, depuis: VersionDeLEngagement, mensuel: bool) -> R<bool> {
-    let Some(presente) = v.objet.brut.valide.as_ref().map(stock::Version::Presente) else { return Ok(false) };
-    if Some(depuis) == v.version() {
-        return Ok(false);
-    }
-    let partie = version_du_papier(v, depuis)?;
-    let (a, b) = mois_a_mois(ctx, &v.objet, partie.saisie(), presente.saisie(), mensuel)?;
-    let texte = |s: Option<stock::Saisie>| s.map(|s| saisie_du_contrat(ctx, &s)).transpose();
-    let (a, b) = (texte(a)?, texte(b)?);
-    if clauses_differentes(a.as_ref(), b.as_ref(), mensuel) {
-        return Ok(!a.as_ref().zip(b.as_ref()).is_some_and(|(a, b)| seule_la_rupture(a, b)));
-    }
-    if mensuel {
-        return Ok(false);
-    }
-    let mois = crate::paies::mois_ecrits(&ctx.lu.racine, &v.objet)?;
-    let recalculee = totaux_des_remunerations(&v.objet, &ctx.lu, partie, presente, &mois)?.iter().any(|t| t.promis != t.dit);
-    Ok(recalculee && avenant_modifie(ctx, compagnie, v, depuis)?)
 }
 
 /// CE QUE DEUX VERSIONS D'UN ENGAGEMENT PAIENT D'UNE MEME REMUNERATION : ce que le papier en promettait, ce que l'autre en dit.

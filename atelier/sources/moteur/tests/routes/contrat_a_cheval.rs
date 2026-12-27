@@ -218,8 +218,20 @@ fn un_repas_ajoute_ne_demande_pas_d_avenant_un_repas_promis_et_retire_si() {
     assert!(propose().is_some_and(|x| x["avenants"].is_array()), "un cachet changé ne demande pas d'avenant");
     let charge = json!({"salarie": "FULLER", "debut": "2026-11-20", "numero": fuller["numero"], "mois": "2026-11"});
     reussi(&route(&c, "contrats-imprimer", json!({"mois": "2026-11", "avenants": [charge]}), jour));
+    // LA FACTURE D'UN REPAS arrive pendant que l'avenant attend : elle ne change que ce qui est soumis, le bulletin le dit
+    // (un bug qui a échappé : la validation annonçait un avenant, et une fois l'autre signé plus rien n'était demandé).
+    let attend = propose().expect("l'avenant imprimé attend sa signature");
+    let mut lignes = fuller["lignes"].clone();
+    lignes[0]["taux"] = json!(180);
+    lignes.as_array_mut().unwrap().push(json!({"rubrique": "repas", "quantite": {"unites": 2}, "taux": 30, "dates": [{"jour": "2026-12-02", "facture": "30", "cases": ["restaurant"]}, "2026-12-03"]}));
+    let r = crate::outils::modifier(&c, "2026-12", &id, &json!({ "lignes": lignes }), false, None, jour);
+    assert!(!r.to_string().contains("à faire signer"), "la facture d'un repas demande un avenant : {}", r);
+    let r = crate::outils::modifier(&c, "2026-12", &id, &json!({ "lignes": lignes }), true, None, jour);
+    assert!(r["ok"] == json!(true), "{}", r);
+    assert_eq!(propose().as_ref().map(|x| &x["recus"]), Some(&attend["recus"]), "la facture d'un repas refait l'avenant qui attend");
     let imprime = propose().expect("l'avenant imprimé attend sa signature");
     reussi(&route(&c, "contrat-recu", json!({"mois": "2026-11", "recus": imprime["recus"]}), jour));
+    assert!(propose().is_none(), "la facture d'un repas demande un avenant après la signature : {:?}", propose());
     engager(180, 3, 30);
     assert!(propose().is_none(), "un repas de plus que promis demande un avenant : {:?}", propose());
     for (repas, prix) in [(1, 30), (2, 25)] {

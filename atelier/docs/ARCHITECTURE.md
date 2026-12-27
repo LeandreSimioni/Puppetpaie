@@ -750,8 +750,8 @@ version passée ; `engagement::paies` seul lit et écrit ce fichier, dans le mê
   (`LignePaie::ramenee_a_ses_heures`) ; un taux ou un salaire qui monte au minimum de la convention ou au SMIC et pas
   au-delà (`au_minimum` ; code du travail R. 1221-40, second alinéa). La paie, le bulletin et la DSN suivent dans tous
   les cas. Un contrat payé au mois ne compare que ses termes : ses frais et ses primes d'un mois sont le fait de ce mois.
-  Un papier **pas encore signé** se compare, lui, entier (`le_texte_change`) : il se refait dès qu'il ne dit plus ce qui
-  est convenu, un repas ajouté compris. Un avenant qui se fait pour une vraie raison dit tout ce qui a changé ; un avenant qui attendait et qui n'est
+  Un papier **pas encore signé** suit la même règle : ce que la validation annonce ne change pas quand la signature
+  revient. Un avenant qui se fait pour une vraie raison dit tout ce qui a changé ; un avenant qui attendait et qui n'est
   plus nécessaire n'attend plus (`EtatDesPapiers::n_attend_plus`).
 - **Un contrat rompu n'a pas d'avenant** (code du travail L. 1243-1, `reference/sources/code-du-travail/`) : la rupture
   d'un CDD avant son terme met fin au contrat signé, elle ne le modifie pas. Une saisie qui ne diffère du contrat parti
