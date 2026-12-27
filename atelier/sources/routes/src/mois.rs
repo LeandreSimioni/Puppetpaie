@@ -3706,11 +3706,33 @@ pub(crate) struct TeteDuDetail {
     /// La lecture qui chiffre son aide, appelee quand elle s'ouvre (la facture de chaque jour : `la-facture`).
     #[serde(skip_serializing_if = "Option::is_none")]
     chiffre: Option<Route>,
+    /// La case qui remplit toute la colonne d'un clic (la facture de chaque jour).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    toutes: Option<CaseDeToutesLesFactures>,
+}
+
+/// LA CASE « J'AI TOUTES LES FACTURES, 71,33 € OU PLUS », en tete de la colonne « Facture » : son libelle et le changement
+/// que son clic envoie (`geste`, `engagement::carte::GesteDeLigne::Factures` : remplir les jours vides, ou tout vider quand
+/// elle est cochee), et si chaque jour a la sienne (`cochee`). Seul un jour qui a coute moins se tape.
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct CaseDeToutesLesFactures {
+    #[serde(flatten)]
+    geste: GesteSurLesLignes,
+    cochee: bool,
+}
+
+impl CaseDeToutesLesFactures {
+    /// Celle de la ligne `ligne`, qui paie `taux` par unite, pour ses jours `dates`.
+    fn de(ligne: engagement::ligne::RangDeLigne, taux: MontantUnitaire, dates: &[engagement::ligne::DateDeLigne]) -> CaseDeToutesLesFactures {
+        let cochee = dates.iter().all(|d| d.facture().is_some());
+        let geste = engagement::carte::GesteDeLigne::Factures { ligne, montant: (!cochee).then_some(taux) };
+        CaseDeToutesLesFactures { geste: GesteSurLesLignes::de(format!("J'ai toutes les factures, {} ou plus", socle::texte::euros(taux)), geste), cochee }
+    }
 }
 
 impl TeteDuDetail {
     fn de(titre: impl Into<String>, lit: crate::ouverture::CeQueLitUneCase, aide: Option<engagement::ligne::AideCitee>) -> TeteDuDetail {
-        TeteDuDetail { titre: titre.into(), survol: lit.survol(), aide, groupe: None, chiffre: None }
+        TeteDuDetail { titre: titre.into(), survol: lit.survol(), aide, groupe: None, chiffre: None, toutes: None }
     }
 }
 
@@ -4225,10 +4247,14 @@ fn lignes_ou_leur_faute(
         // LA FACTURE DE CHAQUE JOUR (`engagement::ligne::JourDeLigne::facture`) : une colonne, apres les cases, quand la
         // paie dit que la ligne l'appelle (`engagement::ligne::Marques::facture`, avec son aide) ou qu'un jour en dit une,
         // sur un frais qui la prend et qui a des jours du mois. Son aide se chiffre quand elle s'ouvre (`la-facture`).
+        // Le taux de la ligne est celui que le calcul a pris (celui de la convention quand la carte le laisse vide) : sans lui,
+        // la ligne ne paie rien, et sa colonne n'a pas la case qui la remplit.
+        let taux_paye = marques.and_then(|m| m.taux_saisi).or(paie.and_then(|p| p.engagement.lignes.iter().find(|x| x.marques().is_some_and(|m| m.rang == Some(rang)))).and_then(|x| x.frais()).and_then(|f| f.taux));
+        let toutes_les_factures = taux_paye.map(|t| CaseDeToutesLesFactures::de(rang, t, au_detail.dates()));
         let facture_du_jour: Option<TeteDuDetail> = (!au_detail.dates().is_empty()
             && engagement::ligne::prend_la_facture(&regle)
             && (marques.is_some_and(|m| m.facture.is_some()) || frais.is_some_and(|f| f.facture_un_jour())))
-        .then(|| TeteDuDetail { chiffre: Some(Route::LaFacture), ..TeteDuDetail::de(FACTURE, crate::ouverture::CeQueLitUneCase::CaseDuJour, marques.and_then(|m| m.facture.clone())) });
+        .then(|| TeteDuDetail { chiffre: Some(Route::LaFacture), toutes: toutes_les_factures, ..TeteDuDetail::de(FACTURE, crate::ouverture::CeQueLitUneCase::CaseDuJour, marques.and_then(|m| m.facture.clone())) });
         // Les heures par unite d'une ligne qui les dit jour par jour (`engagement::ligne::JourDeLigne::heures`), apres la
         // quantite de chaque jour (maquette validee par Leandre le 02/12/2026 : « Services », « Heures ») ; ailleurs, au pied
         // de son « Détail » (`pied_de_la_ligne`) : la place que leur donne l'engagement au mois ou la carte vit

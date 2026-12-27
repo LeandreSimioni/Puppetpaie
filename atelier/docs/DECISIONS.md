@@ -493,3 +493,7 @@ au-dessus du mois », « je veux pas le numéro du ticket dans l'application »)
 **Une seule règle pour l'avenant, que le papier attende ou soit signé** (Léandre, 27/12/2026 : « si on demande un avenant, on
 demande un avenant. Si on n'en demande pas, on n'en demande pas », « ça va pas qu'il y ait deux mécanismes »). La facture
 d'une nuit ou d'un repas n'en demande jamais : elle ne change que le bulletin.
+
+**« J'ai toutes les factures, 71,33 € ou plus »**, une case en tête de la colonne « Facture » (Léandre, 27/12/2026 : « je suis
+d'accord avec la case », « pour dire que c'est plus ») : elle met le taux payé aux jours vides et garde ce qui est tapé ; ne se
+tape plus que la facture d'une nuit qui a coûté moins.

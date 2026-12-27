@@ -33,6 +33,7 @@ pub(crate) const CHANGEMENTS: Legende = dit(
          {\"geste\": \"ajouter_un_jour\", \"ligne\": 0, \"jour\": \"2026-11-21\"}, et retirer_un_jour
          {\"geste\": \"quantite\", \"ligne\": 0, \"quantite\": {\"cachets\": 3}}
          {\"geste\": \"taux\", \"ligne\": 0, \"taux\": 180}
+         {\"geste\": \"factures\", \"ligne\": 1, \"montant\": 71.33} (la facture de chaque jour qui n'en dit pas ; null : plus aucune)
          {\"geste\": \"rubrique\", \"ligne\": 0, \"rubrique\": \"cachet\"} (la ligne repart de zéro)
          {\"geste\": \"retirer\", \"ligne\": 0} ; {\"geste\": \"deplacer\", \"ligne\": 0, \"vers\": 1} ; {\"geste\": \"poser\", \"ligne\": {…}, \"rang\": 0}
       Toutes les lignes d'un coup : {\"case\": \"lignes\", \"valeur\": [{rubrique, …}]}, chacune avec les clés de sa rubrique (route formes-des-rubriques), null pour une clé vide. dates : \"2026-11-20\", ou {jour, quantite, heures, lieu, cases, facture}.

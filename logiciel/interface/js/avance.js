@@ -1084,6 +1084,8 @@ function joursDeLaLigne(p, ouverte, unite, i, pied = "", tete = "") {
   // (`suivreLaCaseDeTete`, qui la pose aussi, une fois les jours dans la page).
   const caseDeTete = (k) => (p.jours.length && p.jours.every((j) => j.cases[k].code)
     ? `<input type="checkbox" class="coche-colonne" data-colonne="${k}">` : "");
+  // La case qui remplit sa colonne (`toutes` : son libellé, si elle est cochée, le changement que son clic envoie).
+  const caseDeToutes = (c) => coche(`<input type="checkbox" data-changement="${echapper(JSON.stringify(c.changement))}"${c.cochee ? " checked" : ""}>`, echapper(c.libelle));
   const aides = p.tetes.map((t, k) => (t.aide ? aideSousLaCase(t.titre, t.aide, `${i}-${k}`, t.chiffre) : "")).join("");
   // Le titre commun de colonnes voisines (`groupe`), une fois, au-dessus d'elles.
   const groupes = [];
@@ -1097,7 +1099,7 @@ function joursDeLaLigne(p, ouverte, unite, i, pied = "", tete = "") {
   return `<details class="detail-contrat"${ouverte ? " open" : ""}><summary>${echapper(p.titre)}${
     p.obligatoire ? `<span class="etoile" aria-hidden="true">*</span>` : ""}</summary>${
       tete ? `<div class="detail-tete-de-ligne">${tete}</div>` : ""}${p.jours.length ? `<div class="detail-grille" style="--jours: ${gabarit}">
-    ${rangeeDesGroupes}<div class="detail-jour tete"><span></span>${p.tetes.map((t, k) => `<span class="detail-tete">${caseDeTete(k)}${titreDeCase(t, t.aide ? porteDeLAide(t.aide, `${i}-${k}`, t.chiffre && { route: t.chiffre, ligne: i }) : "")}</span>`).join("")}<span></span></div>
+    ${rangeeDesGroupes}<div class="detail-jour tete"><span></span>${p.tetes.map((t, k) => `<span class="detail-tete">${caseDeTete(k)}${titreDeCase(t, t.aide ? porteDeLAide(t.aide, `${i}-${k}`, t.chiffre && { route: t.chiffre, ligne: i }) : "")}${t.toutes ? caseDeToutes(t.toutes) : ""}</span>`).join("")}<span></span></div>
     ${p.jours.map((j) => `<div class="detail-jour"><span class="detail-date">${echapper(j.dates)}</span>${
       j.cases.map((c, k) => caseDuJour(j, c, k)).join("")}${croix(j)}</div>`).join("")}</div>` : ""}${
       pied ? `<div class="detail-pied">${pied}</div>` : ""}</details>${aides}`;
