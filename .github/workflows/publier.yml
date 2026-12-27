@@ -191,7 +191,7 @@ jobs:
 
       # LES NOTES : le titre de chaque PR fusionnee sur `main` depuis la derniere Release (le corps de son commit de
       # fusion), une ligne chacune, dans l'ordre ou elles sont entrees ; `--first-parent` : pas les fusions faites dans une
-      # branche. La fenetre les montre a chacun a l'ouverture qui suit la mise a jour (`maj::Nouveautes`) : un titre se lit
+      # branche. La boite de bienvenue les montre a l'ouverture qui suit la mise a jour : un titre se lit
       # par la compagnie, « · » entre deux nouveautes. Aucune PR depuis : rien de neuf a publier.
       - name: Les notes (les PR fusionnees depuis la derniere Release)
         id: notes

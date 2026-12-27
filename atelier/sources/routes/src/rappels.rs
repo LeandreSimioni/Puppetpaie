@@ -35,7 +35,7 @@ use droit::cases_des_fiches::FicheAJuger;
 use droit::fiche::{CaseARemplir, OuRemplir};
 use socle::echec::{de_cote, erreur, ou_son_refus, Classe};
 use crate::catalogue::{Affiche, Ecran, Place};
-use crate::ecran::{EcranEnBoite, EcranRendu, LectureDessous, RangDeLEcran};
+use crate::ecran::{EcranRendu, LectureDessous, RangDeLEcran};
 use crate::etapes::ChargeDuGeste;
 use crate::imprevus::GesteDeRoute;
 
@@ -50,11 +50,11 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Dire ce que la compagnie a à faire ce jour : DSN, fins de contrat, DPAE…",
         charge: &SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "une boîte : les messages de l'éditeur, ce qui est dû ce mois-ci et son geste, l'année qui vient ; \
+        rend: "un écran : ce qui est dû ce mois-ci et son geste, l'année qui vient ; \
             ouvrir_a_l_ouverture : il y a quelque chose à montrer",
         acte: Acte::Lit,
         phrase: 0,
-        ecran: Ecran::Boite(Place::Paie),
+        ecran: Ecran::Piece(Place::Paie),
     },
     Fiche {
         route: Route::PourDemarrer,
@@ -73,16 +73,6 @@ pub const ROUTES: &[Fiche] = &[
         charge: &ChargeFaite::CHARGE,
         exemple: r#"{"cle":"fcap-svp:2026"}"#,
         rend: "cle, fait",
-        acte: Acte::Ecrit,
-        phrase: 0,
-        ecran: Ecran::Geste(Place::Paie),
-    },
-    Fiche {
-        route: Route::MessageLu,
-        geste: "Noter lu un message de l'éditeur : il ne revient plus à l'ouverture.",
-        charge: &crate::messages::ChargeMessageLu::CHARGE,
-        exemple: r#"{"numero":1}"#,
-        rend: "numero, phrase",
         acte: Acte::Ecrit,
         phrase: 0,
         ecran: Ecran::Geste(Place::Paie),
@@ -200,19 +190,19 @@ impl Ord for CleDEcheance {
 /// Ce que rend `rappels`.
 #[derive(Debug, Serialize)]
 pub(crate) struct Rappels {
-    /// LA BOITE DE L'OUVERTURE S'OUVRE-T-ELLE : quand il y a quelque chose a montrer, et seulement alors (un rappel du, une
-    /// echeance du mois a faire, une ligne de « Pour démarrer », ce qu'une DSN pourrait donner). « Pour démarrer » refuse :
-    /// la boite s'ouvre aussi, et son refus se dit a sa place.
+    /// LA BOITE DE BIENVENUE S'OUVRE-T-ELLE POUR LUI, quand elle n'a rien d'autre a dire (`messages`) : quand il y a
+    /// quelque chose a montrer, et seulement alors (un rappel du, une echeance du mois a faire, une ligne de « Pour
+    /// démarrer », ce qu'une DSN pourrait donner). « Pour démarrer » refuse : la boite s'ouvre aussi, et son refus se
+    /// dit a sa place.
     ouvrir_a_l_ouverture: bool,
-    /// LA BOITE DE L'OUVERTURE, telle qu'elle se montre : la bienvenue et le jour ; les messages de l'editeur, chacun son
-    /// geste « Lu » ; ce qui est du, chacun son geste ; ce qui tombe ce mois-ci ; l'annee qui vient, repliee ; et dessous,
-    /// « Pour démarrer » (sa route). Elle se ferme « Plus tard » quand il y a quelque chose a faire.
+    /// CE QU'ELLE POSE SOUS LES MESSAGES : ce qui est du, chacun son geste ; ce qui tombe ce mois-ci ; l'annee qui
+    /// vient, repliee ; et dessous, « Pour démarrer » (sa route).
     #[serde(flatten)]
-    boite: EcranEnBoite<EcranDeLOuverture>,
+    ecran: EcranDeLOuverture,
 }
 
-/// L'ecran de la boite de l'ouverture : les gestes de ses rangs sont ceux des echeances et des messages.
-type EcranDeLOuverture = EcranRendu<ChargeDuGeste, droit::fiche::CaseDeFiche>;
+/// L'ecran de la boite de bienvenue : les gestes de ses rangs sont ceux des echeances.
+pub(crate) type EcranDeLOuverture = EcranRendu<ChargeDuGeste, droit::fiche::CaseDeFiche>;
 
 /// Une echeance en rang de l'echeancier : son titre, ce qu'elle dit, sa pastille et ses gestes.
 type RangDEcheance = RangDeLEcran<ChargeDuGeste>;
@@ -269,7 +259,6 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
             en_json(rappels(ctx, &compagnie(), &pour_demarrer(ctx))?)
         }
         Route::EcheanceFaite => en_json(echeance_faite(ctx, charge.lire()?)?),
-        Route::MessageLu => en_json(crate::messages::noter_lu(ctx, charge.lire()?)?),
         Route::PourDemarrer => {
             let SansCharge {} = charge.lire()?;
             en_json(pour_demarrer_vu(ctx, pour_demarrer(ctx)?)?)
@@ -325,7 +314,7 @@ const A_REMPLIR: &str = "à remplir";
 const POUR_DEMARRER: &str = "Pour démarrer";
 const PAR_UNE_DSN: &str = "Ce qu'une DSN donnerait";
 
-/// L'ECRAN DE « POUR DÉMARRER », le meme sous la boite de l'ouverture et en tete de Configuration › Employeur : en tete,
+/// L'ECRAN DE « POUR DÉMARRER », le meme sous la boite de bienvenue et en tete de Configuration › Employeur : en tete,
 /// son titre et sa note ; une ligne par chose a remplir, rangee sous qui elle vise (un salarie, un spectacle), qui dit a
 /// quoi elle sert, et, quand elle ne se remplit pas ici, ou elle se remplit et ou trouver la valeur. Les cases des
 /// fiches qui se remplissent ici partent ensemble par « Remplir » (une ecriture par fiche, `GesteDeRoute::corrigeant`). Puis ce qu'une DSN donnerait.
@@ -616,7 +605,7 @@ impl Echeance {
     }
 
     /// A FAIRE CE MOIS-CI, SANS QU'UN RAPPEL LA DISE : elle tombe ce mois (`courant`), n'est pas due, et n'est pas faite.
-    /// L'echeancier les compte (`a_faire`) ; elles ouvrent la boite de l'ouverture (`rappels`).
+    /// L'echeancier les compte (`a_faire`) ; elles ouvrent la boite de bienvenue (`rappels`).
     fn a_faire_dans(&self, courant: Mois) -> bool {
         !self.due && self.tombe == Some(courant) && matches!(self.etat, AFaire | EnRetard)
     }
@@ -777,7 +766,7 @@ fn dues(tout: &[Echeance]) -> R<Vec<EcheanceDite>> {
 type DemarrageLu = R<declarations::demarrage::PourDemarrer>;
 
 /// `rappels` : les echeances dues maintenant (`echeances`, `due`), dans l'ordre ou elles se font, au jour de la compagnie,
-/// et si la boite de l'ouverture s'ouvre, d'apres elles, ce qui est a faire ce mois-ci et ce que « Pour démarrer » a dit
+/// et si la boite de bienvenue s'ouvre, d'apres elles, ce qui est a faire ce mois-ci et ce que « Pour démarrer » a dit
 /// (`demarrage` : son refus ne ferme rien, il ouvre la boite, ou il se dit).
 fn rappels(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, demarrage: &DemarrageLu) -> socle::echec::R<Rappels> {
     let st = Etat::de(ctx, compagnie)?;
@@ -788,15 +777,12 @@ fn rappels(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, demarrage: &Demar
         Ok(d) => !d.manques.is_empty() || d.dsn.is_some(),
         Err(_) => true,
     };
-    // LES MESSAGES DE L'EDITEUR qui ne sont pas lus : ils ouvrent la boite. Leur fichier illisible, aucun ne se montre, et
-    // rien d'autre ne se ferme (`compagnie::problemes::messages_non_lus`).
-    let messages = crate::messages::non_lus(ctx);
     // Des mois passes qui ne se lisent pas se disent a leur place, sans fermer la boite.
     let (reste, reste_illisible) = match crate::etapes::reste_des_mois_passes(ctx, compagnie) {
         Ok(r) => (r, None),
         Err(e) => (None, Some(e.phrase)),
     };
-    let ouvrir_a_l_ouverture = !rappels.is_empty() || reste.is_some() || reste_illisible.is_some() || tout.iter().any(|e| e.a_faire_dans(courant)) || demarrage_a_quelque_chose || !messages.is_empty();
+    let ouvrir_a_l_ouverture = !rappels.is_empty() || reste.is_some() || reste_illisible.is_some() || tout.iter().any(|e| e.a_faire_dans(courant)) || demarrage_a_quelque_chose;
     let pour_demarrer = demarrage_a_quelque_chose.then(|| LectureDessous { route: Route::PourDemarrer, charge: ChargeDuGeste::Sans(SansCharge {}), a_faire: true });
     let des_mois_passes = reste
         .map(|r| RangDeLEcran { actions: vec![r.ouvrir], ..RangDeLEcran::dit(r.titre, r.dit) })
@@ -804,20 +790,9 @@ fn rappels(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, demarrage: &Demar
         .chain(reste_illisible.map(|p| RangDeLEcran::dit(p, Vec::new())))
         .map(|r| r.dans(CE_MOIS))
         .collect();
-    let ecran = ecran_de_l_ouverture(courant, tout, &rappels, &messages, des_mois_passes, pour_demarrer)?;
-    Ok(Rappels {
-        boite: EcranEnBoite {
-            titre: format!("{} — {}", BIENVENUE, st.aujourdhui.en_clair()),
-            fermer: if rappels.is_empty() { "Fermer" } else { "Plus tard" },
-            se_ferme_apres_un_geste: false,
-            ecran,
-        },
-        ouvrir_a_l_ouverture,
-    })
+    let ecran = ecran_de_l_ouverture(courant, tout, &rappels, des_mois_passes, pour_demarrer)?;
+    Ok(Rappels { ecran, ouvrir_a_l_ouverture })
 }
-
-/// Ce que la boite de l'ouverture dit en titre, avant le jour.
-const BIENVENUE: &str = "Bienvenue sur PuppetPaie";
 
 /// LES ECHEANCES RANGEES : « ce mois-ci », celles qui sont dues (un rappel les dit) et celles qui tombent ce mois
 /// (`courant`), les plus pressees d'abord ; « a venir », les autres, sur douze mois, dans l'ordre ou elles tombent.
@@ -843,22 +818,21 @@ fn rangees(courant: Mois, tout: Vec<Echeance>) -> R<(Vec<Echeance>, Vec<Echeance
     Ok((ce_mois, a_venir))
 }
 
-/// L'ECRAN DE LA BOITE DE L'OUVERTURE, dans cet ordre : les messages de l'editeur qui ne sont pas lus, chacun son « Lu » ;
-/// ce qui est du (`rappels`), chacun ce qu'il demande, son geste et ceux de sa boite ; « Ce mois-ci » : ce qui y tombe
-/// sans qu'un rappel le dise, ce qui reste aux mois passes (`des_mois_passes`), ou « Aucune échéance » (aucun titre quand tout ce qui est du ce mois, un rappel le dit) ;
-/// « L'année qui vient », repliee : la DSN de chaque mois, dite une fois, puis ce qui est propre a un mois ; « Pour démarrer » (`pour_demarrer` : il demande quelque
-/// chose), en tete. CE QUI EST FAIT NE SE RAPPELLE PAS : une echeance faite se tait, sauf celle qui se coche, qui reste pour se
-/// decocher ; faite, elle ne dit plus ni quand ni quoi. UNE CHOSE SE DIT UNE FOIS : celle qu'un rappel dit n'est pas un rang
-/// du mois.
+/// L'ECRAN DE LA BOITE DE BIENVENUE, dans cet ordre : ce qui est du (`rappels`), chacun ce qu'il demande, son geste
+/// et ceux de sa boite ; « Ce mois-ci » : ce qui y tombe sans qu'un rappel le dise, ce qui reste aux mois passes
+/// (`des_mois_passes`), ou « Aucune échéance » (aucun titre quand tout ce qui est du ce mois, un rappel le dit) ; «
+/// L'année qui vient », repliee : la DSN de chaque mois, dite une fois, puis ce qui est propre a un mois ; « Pour
+/// démarrer » (`pour_demarrer` : il demande quelque chose), en tete. CE QUI EST FAIT NE SE RAPPELLE PAS : une echeance
+/// faite se tait, sauf celle qui se coche, qui reste pour se decocher ; faite, elle ne dit plus ni quand ni quoi. UNE
+/// CHOSE SE DIT UNE FOIS : celle qu'un rappel dit n'est pas un rang du mois.
 fn ecran_de_l_ouverture(
     courant: Mois,
     tout: Vec<Echeance>,
     rappels: &[EcheanceDite],
-    messages: &[crate::messages::MessageDit],
     des_mois_passes: Vec<RangDEcheance>,
     pour_demarrer: Option<LectureDessous<ChargeDuGeste>>,
 ) -> R<EcranDeLOuverture> {
-    let mut rangs: Vec<RangDEcheance> = messages.iter().map(crate::messages::MessageDit::en_rang).collect();
+    let mut rangs: Vec<RangDEcheance> = Vec::new();
     for r in rappels {
         rangs.push(RangDeLEcran {
             actions: r.action.clone().into_iter().collect(),

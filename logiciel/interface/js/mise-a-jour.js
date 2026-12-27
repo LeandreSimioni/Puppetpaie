@@ -9,8 +9,7 @@
    `maj-recherche` : la meme sur l'accueil et dans la page d'une compagnie)
    et affiche ce qu'elle rend : la phrase, la bulle, la barre, et `exigee`
    (la version prete est indispensable avant de declarer), qui se lit sans
-   survol. Ce que la version installee apporte (`nouveautes`) s'ouvre en boite
-   dans la page d'une compagnie (js/demarrage.js). Elle relit quand le
+   survol. Elle relit quand le
    moteur le dit (`relire_ms`), puis se tait. Une lecture ne fait que lire ou
    en est le moteur.
 
@@ -108,7 +107,6 @@
     montrer(r.resultat);
     relire_ms = r.resultat.relire_ms;
     if (relire_ms) relireDans(relire_ms);
-    return r.resultat;
   }
 
   async function redemarrer() {
@@ -128,8 +126,7 @@
   }
 
   /* Dans la page d'une compagnie, la page demande l'indicateur une fois son
-     plan lu (js/demarrage.js), et recoit ce qu'il a lu (rien, s'il ne se lit
-     pas) ; la relecture suit le moteur comme ailleurs. */
+     plan lu (js/demarrage.js) ; la relecture suit le moteur comme ailleurs. */
   window.miseAJourLire = () => {
     if (!boite) construire();
     return lire();

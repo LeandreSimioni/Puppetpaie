@@ -663,6 +663,9 @@ impl Fenetre {
         }
         let coffre = compagnie::coffre::Coffre::du_poste(&racine);
         let exigee = coffre.ouverture_exigee()?;
+        if exigee {
+            routes::gestes::ouverture::preparer_d_avance(&racine);
+        }
         // UNE SEANCE EST OUVERTE pour cette compagnie (par la fenetre, ou par la ligne de commande) : elle s'ouvre sans
         // redemander le mot de passe, une seule seance pour toutes les mains.
         if let (true, Some(m)) = (exigee, coffre.ouverture_gardee()?) {
@@ -692,6 +695,7 @@ impl Fenetre {
         };
         // Un envoi en fond ecrit dans ce dossier : il va au bout avant que la compagnie s'en aille, et rien de neuf ne part.
         routes::envois_en_fond::lacher(racine)?;
+        routes::gestes::ouverture::oublier_l_avance(racine);
         if let Some(v) = veille {
             v.arreter_et_attendre();
         }
@@ -722,6 +726,7 @@ impl Fenetre {
             self.ecrire(&format!("La fermeture inattendue d'avant ne se note pas : {}\n", e.phrase));
         }
         self.poser_phase(Phase::Ouverte { racine, veille });
+        compagnie::maj::nouveautes_montrees();
         Ok(())
     }
 

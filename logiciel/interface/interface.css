@@ -1287,12 +1287,10 @@ input[type="file"][data-case]::file-selector-button { border: 0; background: non
 @media (prefers-reduced-motion: reduce) { #travail .rond { animation: none; } }
 body.travaille, body.travaille button, body.travaille a, body.travaille summary { cursor: progress; }
 
-/* LE VOILE DU DEMARRAGE : la page ne se montre qu'une fois peinte, d'un coup (js/demarrage.js). */
-#chargement { position: fixed; inset: 0; z-index: 9999; display: flex;
-  align-items: center; justify-content: center;
-  background: var(--fond); color: var(--discret); }
-/* Une boîte ouverte pendant que la compagnie se prépare (les nouveautés de la mise à jour) passe devant, le signe du
-   travail derrière elle. */
+/* LA COMPAGNIE SE PRÉPARE (js/demarrage.js) : la page se voit et se remplit, éclaircie par le signe du travail, et rien ne
+   s'y touche encore. La boîte de bienvenue passe devant, le signe derrière elle. */
+#chargement { position: fixed; inset: 0; z-index: 9999; cursor: progress; }
+body:has(#chargement) button:empty { visibility: hidden; }
 body:has(#chargement) .voile { z-index: 10001; }
 
 /* LA COPIE DE DEVELOPPEMENT (interface/compagnies.rs) : on doit la reconnaitre

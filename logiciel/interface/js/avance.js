@@ -3025,17 +3025,18 @@ async function ouvrirLaCompagnie(x) {
 
 /** CE QUE L'ÉCRAN POSE SOUS LUI (`dessous` : l'écran que rend une autre lecture), lu quand il se pose ; il se relit seul
  *  après ses gestes. */
-/* UNE LECTURE DÉJÀ FAITE, que l'écran posé dessous prend une fois au lieu de la redemander (l'ouverture lit tout d'un
- * coup : « Pour démarrer », sous la boîte de l'ouverture). */
+/* UNE LECTURE DÉJÀ FAITE, ou partie (sa promesse), que l'écran posé dessous prend une fois au lieu de la redemander (l'ouverture lit
+ * tout d'un coup : ce que la compagnie a à faire et « Pour démarrer », sous la boîte de bienvenue). */
 const LUES_D_AVANCE = new Map();
 function poserLEcranDessous(zone, lecture) {
   zone.dataset.dessous = lecture.route;
   const lire = async () => {
     if (!zone.isConnected) return;
     attendreLaLecture(zone);
-    let r = LUES_D_AVANCE.get(lecture.route);
+    const partie = LUES_D_AVANCE.get(lecture.route);
     LUES_D_AVANCE.delete(lecture.route);
-    if (!r) try { r = await api(lecture.route, lecture.charge); }
+    let r;
+    try { r = await (partie || api(lecture.route, lecture.charge)); }
     catch (e) { zone.innerHTML = `<div class="encart erreur">${htmlDuRefus(e)}</div>`; return; }
     poserLEcranRendu(zone, r, lire);
   };
@@ -3054,7 +3055,7 @@ function poserLEcranDessous(zone, lecture) {
  *  `BOITES_OUVERTES` : celles qui sont posées l'une sur l'autre, la dernière dessus, chacune sa lecture et son écran. */
 const BOITES_OUVERTES = [];
 async function ouvrirLEcranEnBoite(action, { quandEnregistre, lu, aLaPlace, quandFermee, apres } = {}) {
-  // `lu` : sa première lecture, déjà faite (la boîte de l'ouverture, lue avec elle).
+  // `lu` : sa première lecture, déjà faite (la boîte de bienvenue).
   let r = lu;
   if (!r) try { r = await api(action.route, action.charge); } catch (e) { dire(e, "erreur"); return; }
   if (aLaPlace) fermerBoite();
@@ -3098,7 +3099,7 @@ async function ouvrirLEcranEnBoite(action, { quandEnregistre, lu, aLaPlace, quan
   posee.cible = cible;
   // Ce que la page de la boîte fait de ce qu'elle a enregistré (la suite d'un imprévu) ; sans elle, l'écran se repose.
   cible.quandEnregistre = quandEnregistre;
-  // Ouverte d'un mois, l'étape d'un rang s'y fait, par-dessus ; sinon (la boîte de l'ouverture), elle mène à son mois
+  // Ouverte d'un mois, l'étape d'un rang s'y fait, par-dessus ; sinon (la boîte de bienvenue), elle mène à son mois
   // (`agirSurRappel`).
   if (action.charge.mois) cible.agir = async (a) => {
     await ouvrirGeste(a, action.charge.mois);

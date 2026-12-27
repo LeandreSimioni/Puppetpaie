@@ -212,7 +212,6 @@ lisent au-dessus du type, dans le code.
 | courriel envoyé | `envois::envoi::Message<Pour>` | `envois/src/envoi.rs` |
 | expéditeur d'un courriel lu | `envois::courriel_lecture::Expediteur` | `envois/src/courriel_lecture.rs` |
 | version du logiciel | `compagnie::maj::VersionDuLogiciel` | `compagnie/src/maj.rs` |
-| nouveautés de la mise à jour, dites une fois au lancement qui la suit | `compagnie::maj::Nouveautes` | `compagnie/src/maj.rs` |
 | version de la forme du coffre | `compagnie::coffre::VersionDuCoffre` | `compagnie/src/coffre.rs` |
 | ce qu'un fichier scellé par le coffre | `compagnie::coffre::Deprotege` | `compagnie/src/coffre.rs` |
 | paramètres de la dérivation du mot de passe du logiciel | `compagnie::coffre::ParametresDuCoffre` | `compagnie/src/coffre.rs` |
@@ -265,7 +264,7 @@ lisent au-dessus du type, dans le code.
 | identifiant d'un message | `IdDeMessage` | `compagnie/src/problemes.rs` |
 | ce qu'une suppression de message a effacé : partout, ici seulement, ou déjà faite | `Suppression` | `compagnie/src/problemes.rs` |
 | numéro d'un message de l'éditeur | `NumeroDeMessage` | `compagnie/src/editeur.rs` |
-| message de l'éditeur à un poste | `MessageDeLEditeur`, `MessageDit` | `compagnie/src/problemes.rs`, `routes/src/messages.rs` |
+| message de l'éditeur à un poste, que la boîte de bienvenue montre tant qu'il le diffuse | `MessageDeLEditeur` | `compagnie/src/problemes.rs` |
 | le chrono des problèmes réglés | `ChronoDesProblemes` | `compagnie/src/editeur.rs`, `compagnie/src/problemes.rs` |
 | étiquette de caviardage | `EtiquetteDeCaviardage` | `compagnie/src/incidents.rs` |
 | identifiant de la DILA | `IdDila` | `droit/src/dila.rs` |

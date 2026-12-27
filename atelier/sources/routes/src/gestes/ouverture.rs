@@ -1080,6 +1080,9 @@ pub(crate) struct Preparee {
 /// (`Trace::engagements_reecrits`), meme quand la numerotation s'arrete en chemin (un fichier a pu etre ecrit).
 fn preparer(ctx: &Contexte, opt: &Options) -> R<Option<Preparee>> {
     let DecisionDuPassage::Entier { r: decidee, .. } = decider(ctx, opt)? else { return Ok(None) };
+    if let Some(p) = l_avance(&ctx.racine, ctx.aujourdhui) {
+        return Ok(Some(p));
+    }
     let mut r = Ouverture { version: decidee.version, ..Ouverture::commence() };
     match engagement::numero_d_engagement::numeroter_les_engagements(&ctx.racine, &ctx.aujourdhui) {
         Ok(n) => r.engagements_reecrits = n > 0,
@@ -1115,6 +1118,49 @@ fn preparer(ctx: &Contexte, opt: &Options) -> R<Option<Preparee>> {
         crate::tenir_les_affiches(Route::Ouverture, mur::relu(ctx));
     }
     Ok(Some(Preparee { dit: r, mise_a_jour }))
+}
+
+/// Ce que le clic sur la compagnie a prepare, et le jour ou il l'a fait, que son passage n'a pas encore pris.
+static D_AVANCE: std::sync::Mutex<Option<(PathBuf, socle::date::Jour, Preparee)>> = std::sync::Mutex::new(None);
+
+/// L'avance de la compagnie `racine`, prise ; un autre jour, elle est a refaire.
+fn l_avance(racine: &Path, jour: socle::date::Jour) -> Option<Preparee> {
+    socle::memoire::tenu(&D_AVANCE).take_if(|(r, _, _)| r == racine).filter(|(_, j, _)| *j == jour).map(|(_, _, p)| p)
+}
+
+/// LE CLIC SUR LA COMPAGNIE LA PREPARE DEJA, pendant que la personne tape son mot de passe (Leandre, 27/12/2026 : « elle
+/// ouvre et clique sur sa compagnie. Pendant ce temps-là, tout peut déjà se faire en arrière-plan ») : la meme preparation
+/// (`preparer`), que le passage de l'ouverture reprend, et les messages de l'editeur, que la boite de bienvenue montre.
+/// Ce qui echoue ici, le passage le refait et le dit.
+pub fn preparer_d_avance(racine: &Path) {
+    let pour_les_messages = racine.to_path_buf();
+    crate::fil_de_routes(move || relever_les_messages(&pour_les_messages));
+    let o = crate::enveloppe::Options::de_la_compagnie(racine);
+    crate::fil_de_routes(move || {
+        let prete = Escalier::Route { options: &o, mois: None }.marche(|ctx| {
+            if let Some(p) = preparer(ctx, &Options::entiere())? {
+                *socle::memoire::tenu(&D_AVANCE) = Some((ctx.racine.clone(), ctx.aujourdhui, p));
+            }
+            Ok(())
+        });
+        if let Err(e) = prete {
+            compagnie::diagnostic::noter_moteur(&format!("La préparation au clic n'a pas eu lieu : {}", e.phrase));
+        }
+    });
+}
+
+/// La fenetre lache la compagnie `racine` (supprimee, deplacee, remplacee) : ce qu'elle avait prepare ne vaut plus.
+pub fn oublier_l_avance(racine: &Path) {
+    socle::memoire::tenu(&D_AVANCE).take_if(|(r, _, _)| r == racine);
+}
+
+/// LES MESSAGES DE L'EDITEUR A CE POSTE (#1002), au clic sur la compagnie et a chaque passage : `relever_messages` decide
+/// seul, comme le signal de vie (ni fictive, ni copie de developpement, ni envoi coupe), sous l'identite que la compagnie a
+/// deja. Un releve qui echoue ne dit rien a la compagnie, il se note au journal du moteur, et le suivant le refait.
+fn relever_les_messages(racine: &Path) {
+    if let Err(e) = compagnie::problemes::relever_messages(&compagnie::problemes::boite_de(racine), racine) {
+        compagnie::diagnostic::noter_moteur(&format!("Messages de l'éditeur : {}", e.phrase));
+    }
 }
 
 /// APRES UNE MISE A JOUR, LE LIVRE SE ROUVRE UNE FOIS (`rouvrir_le_livre`), avant que l'horloge d'une fictive ne joue :
@@ -1179,8 +1225,9 @@ fn ouvrir(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, passage: Deci
         r.reprendre(p.dit);
     }
     // LE DOSSIER D'IMPORT SE RELIT APRES UNE MISE A JOUR, sans rien ecrire, hors de la marche (des pieces peuvent etre
-    // longues a lire) : ce qui s'y lit desormais est a faire, et le bandeau le dit (`importation::relecture`). Regarder n'est jamais refuse : des
-    // pieces qui ne se lisent pas ne disent rien de plus ici ; une panne se dit.
+    // longues a lire) : ce qui s'y lit desormais est a faire, et le bandeau le dit
+    // (`importation::relecture`). Regarder n'est jamais refuse : des pieces qui ne se lisent pas ne disent rien de plus
+    // ici ; une panne se dit.
     match mise_a_jour.then(|| socle::marche::dehors(|| crate::importation::relecture::a_reprendre(ctx))).transpose().map(Option::flatten) {
         Ok(Some(n)) => r.manquants.push(crate::importation::relecture::phrase(n)),
         Ok(None) => {}
@@ -1340,12 +1387,7 @@ fn ouvrir(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, passage: Deci
         if let Err(e) = compagnie::problemes::relever_reponses(&boite) {
             compagnie::diagnostic::noter_moteur(&format!("Réponses de l'éditeur : {}", nomme(&ctx.racine, &e)));
         }
-        // LES MESSAGES DE L'EDITEUR A CE POSTE (#1002) : `relever_messages` decide seul, comme le signal de vie (ni
-        // fictive, ni copie de developpement, ni envoi coupe), sous l'identite que la compagnie a deja. Un releve qui
-        // echoue ne dit rien a la compagnie, il se note au journal du moteur, et le suivant le refait.
-        if let Err(e) = compagnie::problemes::relever_messages(&boite, &ctx.racine) {
-            compagnie::diagnostic::noter_moteur(&format!("Messages de l'éditeur : {}", e.phrase));
-        }
+        relever_les_messages(&ctx.racine);
         r.finir_l_etape();
     }
 

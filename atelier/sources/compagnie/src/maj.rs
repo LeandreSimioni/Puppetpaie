@@ -62,8 +62,9 @@
 //! UNE VERSION S'INSTALLE DES QU'ELLE EST PRETE : au lancement suivant, ou au clic « Redemarrer pour mettre a jour ».
 //! Rien ne la retient. Sa phrase `calcul` (la case de « Publier ») dit a la compagnie ce qu'elle change d'un calcul de
 //! paie : l'indicateur la montre avec la version prete, et la route `maj-etat` aussi. Ce que la version installee
-//! apporte se dit une fois, au lancement qui suit (`dire_l_installation`, `Nouveautes`). Une version EXIGEE bloque tout depot reel tant qu'elle n'est pas
-//! installee (`depot_acte::exigee_en_attente`) ; l'indicateur le dit, sans survol (`Recherche::etat`, `exigee`).
+//! apporte se dit une fois, au lancement qui suit (`dire_l_installation`, `Recherche::nouveautes`). Une version EXIGEE
+//! bloque tout depot reel tant qu'elle n'est pas installee (`depot_acte::exigee_en_attente`) ; l'indicateur le dit,
+//! sans survol (`Recherche::etat`, `exigee`).
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
@@ -1969,7 +1970,7 @@ struct Point {
     exigee: String,
     /// Ce que la version en place, installee juste avant ce lancement, apporte (`dire_l_installation`). Il tient tout le
     /// lancement, quelle que soit l'etape.
-    nouveautes: Option<Nouveautes>,
+    nouveautes: Vec<String>,
     sans_ce_systeme: Option<VersionDuLogiciel>,
     /// Un echec que la recherche reprendra d'elle-meme : quand (`chercher_tant_qu_il_tourne`).
     nouvel_essai: Option<std::time::Instant>,
@@ -1985,7 +1986,7 @@ impl Point {
             mot: None,
             calcul: String::new(),
             exigee: String::new(),
-            nouveautes: None,
+            nouveautes: Vec::new(),
             sans_ce_systeme: None,
             nouvel_essai: None,
         }
@@ -2038,7 +2039,7 @@ impl Recherche {
         let mut p = self.tenu();
         if p.etape != etape {
             let garde = version.cloned().or_else(|| if etape == Etape::AJour { None } else { p.version.take() });
-            let nouveautes = p.nouveautes.take();
+            let nouveautes = std::mem::take(&mut p.nouveautes);
             *p = Point { etape, version: garde, nouveautes, ..Point::vide() };
         } else if let Some(v) = version {
             p.version = Some(v.clone());
@@ -2053,6 +2054,12 @@ impl Recherche {
             p.calcul = v.calcul.trim().to_string();
             p.exigee = v.exigee.trim().to_string();
         });
+    }
+
+    /// CE QUE LA MISE A JOUR APPORTE, une ligne par nouveaute (`dire_l_installation`), que la boite de bienvenue montre
+    /// (`routes::messages`) ; aucune : rien ne s'est installe juste avant ce lancement.
+    pub fn nouveautes(&self) -> Vec<String> {
+        self.tenu().nouveautes.clone()
     }
 
     pub fn etape(&self) -> Etape {
@@ -2082,8 +2089,7 @@ impl Recherche {
     /// `progression` (0 a 1, ou rien : pas de barre ; une barre sans fin connue est `null` avec `barre`), `en_cours`
     /// (une recherche se fait), `relire_ms` (dans combien la page relit : pendant une recherche, pendant qu'un nouvel essai
     /// est prevu, et tant que la recherche de fond tourne ; `null`, elle se tait), `redemarrer` (le clic est offert),
-    /// `exigee` (la version prete est indispensable avant de declarer : la phrase, ou `null`), `nouveautes` (ce que la
-    /// version en place, installee juste avant ce lancement, apporte, ou `null`).
+    /// `exigee` (la version prete est indispensable avant de declarer : la phrase, ou `null`).
     /// Tout se dit positivement, par ce qui est vrai (« Logiciel a jour » plutot qu'« Aucune mise a jour »).
     pub fn etat(&self) -> EtatDeLaRecherche {
         let p = self.tenu();
@@ -2161,7 +2167,6 @@ impl Recherche {
             // (`depot_acte::exigee_en_attente`, qui lit le meme `prete.json`). La phrase se lit sans survol.
             exigee: (p.etape == Etape::Prete && !p.exigee.is_empty())
                 .then(|| format!("Elle est indispensable avant de déclarer ({}) : aucun dépôt réel ne part tant qu'elle n'est pas installée.", p.exigee)),
-            nouveautes: p.nouveautes.clone(),
         }
     }
 
@@ -2185,15 +2190,6 @@ pub struct EtatDeLaRecherche {
     pub redemarrer: bool,
     pub version: Option<String>,
     pub exigee: Option<String>,
-    pub nouveautes: Option<Nouveautes>,
-}
-
-/// CE QUE LA MISE A JOUR APPORTE : son titre, et une ligne par nouveaute. La page d'une compagnie l'ouvre en boite pendant
-/// que la compagnie se prepare derriere (`js/demarrage.js`).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct Nouveautes {
-    pub titre: &'static str,
-    pub lignes: Vec<String>,
 }
 
 /// « Elle change un calcul de paie : … », la phrase `calcul` de « Publier » terminee par un point.
@@ -2204,40 +2200,52 @@ fn phrase_du_calcul(calcul: &str) -> String {
 }
 
 /// LA VERSION QUI VIENT DE S'INSTALLER se dit au lancement qui suit, une fois. La bascule (`appliquer_depuis`) ecrit
-/// `maj/appliquee.json` avec `vue: false` ; lu ici, il passe a `vue: true` et ne se redit plus. Ce qu'elle apporte
-/// (`nouveautes_de`) reste a dire tout ce lancement (`Point::nouveautes`). Si `vue` ne s'ecrit pas, cela se dit quand
-/// meme : mieux vaut le relire que ne jamais le lire.
+/// `maj/appliquee.json` avec `vue: false` ; ce qu'elle apporte (`nouveautes_de`) reste a dire tout ce lancement
+/// (`Point::nouveautes`), et ne se redit plus une fois montre (`nouveautes_montrees`).
 fn dire_l_installation(inst: &Path, suivi: &Recherche) {
     let chemin = dossier_maj(inst).join(APPLIQUEE);
-    let mut a = match lire_forme::<Appliquee>(&chemin, "La version installée ne se lit pas : elle ne se dit pas au lancement.") {
-        Ok(Some(a)) if !a.vue => a,
-        Ok(_) => return,
-        Err(e) => return noter(inst, &e.phrase),
-    };
-    let taux = match droit::forme_bareme::annonces_du_bareme(&socle::temps::jour_de_paris()).and_then(|lu| lu.map_err(socle::echec::Echec::from)) {
+    match lire_forme::<Appliquee>(&chemin, "La version installée ne se lit pas : elle ne se dit pas au lancement.") {
+        Ok(Some(a)) if !a.vue => suivi.tenu().nouveautes = nouveautes_de(&a, &taux_a_venir(inst)),
+        Ok(_) => {}
+        Err(e) => noter(inst, &e.phrase),
+    }
+}
+
+/// UNE COMPAGNIE S'OUVRE : sa page montre les nouveautes, qui ne se rediront pas (`vue`, `taux_dits`). L'accueil seul ne
+/// les montre pas : fermer sans ouvrir de compagnie les garde pour le lancement suivant. Si cela ne s'ecrit pas, elles se
+/// redisent : mieux vaut les relire que ne jamais les lire.
+pub fn nouveautes_montrees() {
+    let inst = &installation();
+    let chemin = dossier_maj(inst).join(APPLIQUEE);
+    // Celle qui ne se lit pas s'est notee au lancement.
+    let Ok(Some(a)) = lire_forme::<Appliquee>(&chemin, "La version installée ne se lit pas.") else { return };
+    if a.vue {
+        return;
+    }
+    if let Err(e) = ecrire_appliquee(&chemin, &Appliquee { vue: true, taux_dits: taux_a_venir(inst), ..a }) {
+        noter(inst, &e.phrase);
+    }
+}
+
+/// Les taux a venir du bareme livre, une phrase chacun (`droit::forme_bareme::annonces_du_bareme`).
+fn taux_a_venir(inst: &Path) -> Vec<String> {
+    match droit::forme_bareme::annonces_du_bareme(&socle::temps::jour_de_paris()).and_then(|lu| lu.map_err(socle::echec::Echec::from)) {
         Ok(taux) => taux.into_iter().map(|(jour, phrase)| format!("À partir du {} : {}", jour.jj_mm_aaaa(), phrase)).collect(),
         // Un bareme qui ne se lit pas se dit au premier calcul : ici, ses changements ne se disent pas.
         Err(e) => {
             noter(inst, &e.phrase);
             Vec::new()
         }
-    };
-    suivi.tenu().nouveautes = nouveautes_de(&a, &taux);
-    a.vue = true;
-    a.taux_dits = taux;
-    if let Err(e) = ecrire_appliquee(&chemin, &a) {
-        noter(inst, &e.phrase);
     }
 }
 
 /// CE QUE LA VERSION INSTALLEE `a` APPORTE, une ligne chacun : ses notes (les titres que « Publier » joint par « · »), ce
 /// qu'elle change d'un calcul de paie, et les taux a venir (`taux`) qu'aucune version d'avant n'a dits. Rien a dire :
-/// aucune boite.
-fn nouveautes_de(a: &Appliquee, taux: &[String]) -> Option<Nouveautes> {
+/// aucune.
+fn nouveautes_de(a: &Appliquee, taux: &[String]) -> Vec<String> {
     let notes = a.notes.split(" · ").map(str::trim).filter(|n| !n.is_empty()).map(str::to_string);
     let calcul = (!a.calcul.trim().is_empty()).then(|| phrase_du_calcul(&a.calcul));
-    let lignes: Vec<String> = notes.chain(calcul).chain(taux.iter().filter(|t| !a.taux_dits.contains(t)).cloned()).collect();
-    (!lignes.is_empty()).then_some(Nouveautes { titre: "Nouveautés de la mise à jour", lignes })
+    notes.chain(calcul).chain(taux.iter().filter(|t| !a.taux_dits.contains(t)).cloned()).collect()
 }
 
 /// `maj/appliquee.json`, que la bascule ecrit : la version installee, quand, ses notes, sa phrase `calcul`, si elle a
@@ -2718,10 +2726,10 @@ mod tests {
         let ecrite = r#"{"version":"2026.12.28","quand":"2026-12-28T09:00","notes":"Une fenêtre · Un contrat plus clair","calcul":"","vue":false}"#;
         let mut a: Appliquee = socle::forme::lire_texte(ecrite, "").unwrap();
         let taux = vec!["À partir du 01/01/2027 : le taux passe de 1 % à 2 %.".to_string()];
-        assert_eq!(nouveautes_de(&a, &taux).unwrap().lignes, ["Une fenêtre", "Un contrat plus clair", taux[0].as_str()]);
+        assert_eq!(nouveautes_de(&a, &taux), ["Une fenêtre", "Un contrat plus clair", taux[0].as_str()]);
         a.taux_dits = taux.clone();
         a.notes = String::new();
-        assert_eq!(nouveautes_de(&a, &taux), None);
+        assert_eq!(nouveautes_de(&a, &taux), [] as [&str; 0]);
     }
 
     /// La bascule casse en route, en posant la version neuve (son dossier `interface/` ne se deplace pas) : TOUT revient.

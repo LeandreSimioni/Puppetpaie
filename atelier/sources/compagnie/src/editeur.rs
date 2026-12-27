@@ -213,7 +213,7 @@ pub struct Paies {
 }
 
 /// LE NUMERO D'UN MESSAGE DE L'EDITEUR : celui du ticket `message` qui le porte chez l'editeur (`messages_du_poste` de
-/// `infra/filet/filet_serveur.py`), un entier, ecrit et lu tel quel. Le poste retient par lui ceux qu'il garde deja.
+/// `infra/filet/filet_serveur.py`), un entier, ecrit et lu tel quel.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct NumeroDeMessage(u64);
@@ -224,8 +224,8 @@ impl std::fmt::Display for NumeroDeMessage {
     }
 }
 
-/// `POST /messages` : les messages de l'editeur en diffusion pour ce poste, chaque fois tous (le poste retient ceux qu'il
-/// a deja).
+/// `POST /messages` : les messages de l'editeur en diffusion pour ce poste, chaque fois tous : le poste garde
+/// ceux-la (`problemes::relever_messages`).
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Messages {

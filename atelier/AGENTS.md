@@ -18,8 +18,9 @@
   ne le fait jamais attendre : ce qui est long tourne en arrière-plan. Il pousse, ouvre la PR, ferme les tickets,
   écrit le journal ; Léandre fusionne (`methodes/ORCHESTRATEUR.md`).
 - **Le relecteur** est un agent neuf, en lecture seule, qui lit le diff de chaque lot de code avant toute compilation : il y
-  cherche un repli ou une erreur avalée, un second chemin, une notion sans type, une phrase fausse. **Son avis se vérifie,
-  il ne s'obéit pas** : l'orchestrateur tranche contre le code, les textes et la décision de Léandre.
+  cherche un repli ou une erreur avalée, un second chemin (ce que le lot ajoute existait-il déjà ailleurs ?), une notion
+  sans type, une phrase fausse. **Son avis se vérifie, il ne s'obéit pas** : l'orchestrateur tranche contre le code, les
+  textes et la décision de Léandre.
 - **Le trieur des retours** rejoue chaque retour, le vérifie contre les textes et prépare un traitement que Léandre accepte
   ou refuse ; il ne change pas le logiciel (`methodes/TRIER-LES-RETOURS.md`).
 - **Un exécutant** (un sous-agent qui code dans un worktree) n'existe que si Léandre le demande. Il commite sur sa branche
@@ -222,7 +223,10 @@ fois, à la fin du lot, et seulement s'il répond à une question. On passe son 
 Un verrou le tient (`.claude/hooks/compiler-peu.js`), sans exception, la fusion et l'urgence comprises ; une séance ouverte
 au-dessus du dépôt le reçoit du script de l'environnement. Le contourner est une faute ; un refus de trop se dit à Léandre.
 
-1. **Coder, sans compiler** : `cargo check` pour les types, rien d'autre.
+1. **Regarder d'abord ce qui est déjà là** (Léandre, 27/12/2026 : « tu vas dans l'entrée et tu construis un porte-manteau, la
+   première chose à faire, c'est quand même de regarder s'il y a déjà un porte-manteau, non ? ») : la boîte, la route, la
+   pièce, le type de cet endroit, cherchés dans le code et nommés à Léandre en une ligne avant d'écrire. On branche dessus.
+   **Puis coder, sans compiler** : `cargo check` pour les types, rien d'autre.
 2. **Relire** : l'orchestrateur relit son diff, le relecteur neuf aussi ; on corrige, toujours sans compiler. Un lot nomme
    ce qu'il change (fonctions, clés, formats) et chaque lecteur, trouvé par `grep`.
 3. **Tester une fois**, en arrière-plan : les crates que le lot touche (`-p <crate>`), et le rejeu des fictives s'il touche

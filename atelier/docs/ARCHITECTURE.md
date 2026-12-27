@@ -3142,19 +3142,19 @@ plusieurs compagnies entre dans chacune et y fait ses gestes, par les mêmes rou
   se retient dans le dossier de l'utilisateur, et l'accueil la redit. Le créneau retenu (`.fenetre.json`) voyage avec
   l'installation : le port de la page, donc ce que le navigateur retient, ne change pas.
 - **Une marche après l'autre** (`socle::marche`, `routes::marche`) : toute route est une marche, prise à la porte
-  (`servir_la_route`, et `garde_dans_la_fenetre` pour ce que la fenêtre fait elle-même) ; seules celles qui ne lisent que la
-  mémoire du programme (`routes::sans_attendre`) n'attendent pas leur tour. Aller à un organisme ne fait que lire et se fait hors de toute marche, par l'escalier de sa route
-  (`guichet::Escalier`) : la lettre d'un dépôt se porte, la boîte se relève (`releve_retours::ALaBoite::aller`, qui
-  n'écrit rien), puis la marche suivante range ce qui est revenu, en jugeant sur ce qu'elle lit elle-même
-  (`releve_retours::ranger`). Les autres sorties (la boîte courriel, Google, le serveur de l'éditeur, la mise
-  à jour) se font hors d'elle (`marche::dehors`, que le transport prend, `transport::envoyer`). **Le Drive est en
-  arrière-plan** : la sauvegarde entière se fait hors de toute marche (`gestes::sauvegarde::sauvegarder`) ; chaque
-  fichier se lit dans une petite marche à lui, qui attend son tour derrière ce que la personne a demandé, et un envoi en
-  vol la met en pause (`EnvoisEnFond::laisser_passer`). La liste du Drive s'attend, elle aussi, hors de toute marche
-  (`drive::le_drive`). **Revenir aux compagnies
-  n'attend pas la sauvegarde** (#1003) : la veille quittée ne commence plus rien, sa relève en cours se finit, et sa
-  sauvegarde, partie sous son drapeau (`socle::laisser`), s'arrête avant son appel suivant au Drive, sans écrire d'index ;
-  le passage suivant reprend ce qui reste.
+  (`servir_la_route`, et `garde_dans_la_fenetre` pour ce que la fenêtre fait elle-même) ; seules celles qui ne lisent rien
+  de la compagnie (`routes::sans_attendre`) n'attendent pas leur tour. Aller à un organisme ne fait que lire et se fait
+  hors de toute marche, par l'escalier de sa route (`guichet::Escalier`) : la lettre d'un dépôt se porte, la boîte se
+  relève (`releve_retours::ALaBoite::aller`, qui n'écrit rien), puis la marche suivante range ce qui est revenu, en
+  jugeant sur ce qu'elle lit elle-même (`releve_retours::ranger`). Les autres sorties (la boîte courriel, Google, le
+  serveur de l'éditeur, la mise à jour) se font hors d'elle (`marche::dehors`, que le transport prend,
+  `transport::envoyer`). **Le Drive est en arrière-plan** : la sauvegarde entière se fait hors de toute marche
+  (`gestes::sauvegarde::sauvegarder`) ; chaque fichier se lit dans une petite marche à lui, qui attend son tour derrière
+  ce que la personne a demandé, et un envoi en vol la met en pause (`EnvoisEnFond::laisser_passer`). La liste du Drive
+  s'attend, elle aussi, hors de toute marche (`drive::le_drive`). **Revenir aux compagnies n'attend pas la sauvegarde**
+  (#1003) : la veille quittée ne commence plus rien, sa relève en cours se finit, et sa sauvegarde, partie sous son
+  drapeau (`socle::laisser`), s'arrête avant son appel suivant au Drive, sans écrire d'index ; le passage suivant
+  reprend ce qui reste.
 - **Ce que la page lit est écrit** (#874) : chaque geste qui écrit refait, dans sa marche, ce qui dépend de lui (`routes::apres_l_ecriture`) ; `mois` et `demarrage` sont des routes comme les autres, qui lisent sans rien calculer, servies par le même chemin à la fenêtre et en ligne de commande. Une mise à jour ne réécrit rien d'elle-même : une paie validée reste telle qu'elle est écrite. La veille (réseau, coffre, relève, sauvegarde) ne démarre qu'à l'ouverture d'une compagnie.
 - **Les envois longs partent en fond** (#683 ; `routes::envois_en_fond`). Une route qui engage (sa fiche :
   `Acte::Engage` : la signature, les documents, le dépôt, la demande de fiche, le dossier, la régularisation CASC-SVP)
@@ -3244,13 +3244,19 @@ l'instant où l'horloge le trouve, et les documents suivent. Ce qui vient après
 côté de `logiciel/`. Un dépôt est une adresse qui sert
 `derniere.json` et les archives de `logiciel/`.
 
+**La boîte de bienvenue est le seul endroit où l'éditeur parle** (route `bienvenue`, `routes/src/messages.rs`) : ses
+messages, tant que leur ticket `message` est ouvert ; les nouveautés de la mise à jour, une fois ; dessous, ce que la
+compagnie a à faire (`rappels`). Le clic sur la compagnie la prépare et relève les messages pendant que la personne tape son
+mot de passe (`gestes::ouverture::preparer_d_avance`) ; la page s'ouvre aussitôt, éclaircie, le signe du travail dessus et la
+boîte devant ; elle se remplit quand la compagnie est prête.
+
 **Une version s'installe dès qu'elle est prête** : au lancement suivant, ou au clic « Redémarrer pour mettre à jour ».
 Rien ne la retient, ni une DSN à déposer ni un mois en cours. Sa phrase `calcul` (la case de « Publier ») dit à la
 compagnie ce qu'elle change d'un calcul de paie : l'indicateur la montre avec la version prête. **Au lancement qui suit
-son installation, une boîte dit les nouveautés, une fois** (`maj::Nouveautes`, tirées de `maj/appliquee.json`, qui passe
-à `vue: true`) : le titre de chaque PR publiée, la phrase `calcul`, et les taux à venir pas encore dits (`taux_dits`). Elle
-s'ouvre devant la compagnie qui se prépare, le signe du travail derrière elle. Une version **exigée** bloque tout dépôt réel tant qu'elle n'est pas installée
-(`compagnie::preuve::exigee_en_attente`), et l'indicateur le dit, sans survol.
+son installation, la boîte de bienvenue dit les nouveautés, une fois** (`Recherche::nouveautes`, tirées de
+`maj/appliquee.json`, qui passe à `vue: true` quand une compagnie s'ouvre) : le titre de chaque PR publiée, la phrase
+`calcul`, et les taux à venir pas encore dits (`taux_dits`). Une version **exigée** bloque tout dépôt réel tant qu'elle
+n'est pas installée (`compagnie::preuve::exigee_en_attente`), et l'indicateur le dit, sans survol.
 
 **Quatre archives de mise à jour par version** : une par système
 (`windows`, `linux`, `mac` : les fichiers communs et les programmes de ce

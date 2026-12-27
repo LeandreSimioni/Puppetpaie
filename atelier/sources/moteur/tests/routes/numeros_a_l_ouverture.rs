@@ -44,7 +44,8 @@ fn l_ouverture_qui_numerote_le_dit_dans_sa_trace() {
 
 /// APRES UNE MISE A JOUR, LA COMPAGNIE SE PREPARE D'ABORD, ET UNE FOIS (un bug qui a echappe, Leandre, 27/12/2026 : « il
 /// devrait préparer toutes les cases qui ont changé avec la mise à jour ») : les affiches des cartes en saisie sont la, la
-/// version est notee, et l'ouverture suivante n'a plus rien a preparer.
+/// version est notee, et l'ouverture suivante n'a plus rien a preparer. Le clic sur la compagnie la prepare deja,
+/// sans noter la version.
 #[test]
 fn la_compagnie_se_prepare_apres_une_mise_a_jour() {
     let d = dossier_de_test("numeros_a_l_ouverture", "mise_a_jour");
@@ -58,12 +59,32 @@ fn la_compagnie_se_prepare_apres_une_mise_a_jour() {
     let jour = "2026-11-02";
     reussi(&route(&c, "ouverture", json!({}), jour));
 
+    // Un message de l'editeur, tel que la version d'avant l'a garde, deja lu : la boite de bienvenue le montre.
+    let boite = compagnie::problemes::boite_de(&c);
+    std::fs::create_dir_all(boite.dossier().join("journal")).unwrap();
+    ecrire(boite.dossier(), "journal/messages-editeur.json", &json!([{"numero": 1, "texte": "Bonne année !\nMerci à tous.\nFaire un don : https://puppetpaie.fr/", "le": "2026-11-01", "lu": true}]));
+    let r = route(&c, "bienvenue", json!({}), jour);
+    let bienvenue = reussi(&r);
+    let rang = &bienvenue["rangs"][0];
+    assert_eq!((&bienvenue["ouvrir_a_l_ouverture"], &rang["titre"], &rang["dit"]), (&json!(true), &json!("Bonne année !"), &json!(["Merci à tous."])), "{}", bienvenue);
+    assert_eq!(rang["dossiers"][0]["adresse"], json!("https://puppetpaie.fr/"));
+
     // La trace telle que la version d'avant l'a laissee, et aucune affiche.
     let mut trace = lire(&c, "config/.ouverture.json");
     let courante = trace["version"].clone();
     trace["version"] = json!("2020.01.01");
     ecrire(&c, "config/.ouverture.json", &trace);
     std::fs::remove_dir_all(c.join("affiches")).unwrap();
+
+    routes::gestes::ouverture::preparer_d_avance(&c);
+    let depuis = std::time::Instant::now();
+    while !c.join("affiches").exists() {
+        assert!(depuis.elapsed().as_secs() < 30, "le clic prepare la compagnie");
+        std::thread::yield_now();
+    }
+    // Une marche attend son tour : la sienne est finie.
+    routes::marche(|| ());
+    assert_eq!(lire(&c, "config/.ouverture.json")["version"], json!("2020.01.01"));
 
     reussi(&route(&c, "ouverture", json!({}), jour));
     let trace = lire(&c, "config/.ouverture.json");

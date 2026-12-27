@@ -1213,7 +1213,7 @@ fini les paies de septembre ? »*, avec l'état exact du mois (tant
 d'engagements, tant de validés) et un bouton **Vérifier et envoyer** qui
 ouvre le mois, puis enchaîne sur le récapitulatif de dépôt et son mot de
 passe. Rien ne part sans ce dernier geste. Passé l'échéance (le 5 ou le 15,
-reportée au jour ouvré), le rappel dit « en retard ». « Plus tard » ferme la
+reportée au jour ouvré), le rappel dit « en retard ». « Fermer » ferme la
 boîte, qui reviendra à l'ouverture suivante tant que le journal des dépôts
 n'a pas une DSN réelle passée pour ce mois — qu'elle vienne de ce logiciel ou
 d'un autre (relevée des retours, donc connue). Un mois importé ne se rappelle

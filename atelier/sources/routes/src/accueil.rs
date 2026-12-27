@@ -134,11 +134,23 @@ pub const ROUTES: &[Fiche] = &[
         ecran: Ecran::Geste(Place::Accueil),
     },
     Fiche {
+        route: Route::Bienvenue,
+        geste: "Lire la boîte de bienvenue : les messages de l'éditeur et les nouveautés.",
+        charge: &crate::SansCharge::CHARGE,
+        exemple: r#"{}"#,
+        rend: "une boîte : les messages que l'éditeur diffuse, ce que la mise à jour qui vient de s'installer apporte \
+            (la fenêtre le sait, elle qui l'a installée) ; dessous, rappels ; ouvrir_a_l_ouverture : l'éditeur ou la mise à jour a quelque chose à dire",
+        acte: Acte::Lit,
+        phrase: 0,
+        // Elle ne lit rien d'une compagnie : la page l'ouvre pendant que la compagnie se prepare (`routes::sans_attendre`).
+        ecran: Ecran::Boite(Place::Paie),
+    },
+    Fiche {
         route: Route::MajRecherche,
         geste: "Dire où en est la recherche de la mise à jour.",
         charge: &crate::SansCharge::CHARGE,
         exemple: r#"{}"#,
-        rend: "etape, texte, detail, barre, progression, en_cours, relire_ms (la relire dans ce délai ; null : elle se tait), redemarrer (le clic est offert : le geste redemarrer de la fenêtre), version, exigee, nouveautes (titre, lignes : ce que la version installée juste avant ce lancement apporte ; null : rien) ; un programme qui ne cherche pas (moteur route) n'a rien à dire",
+        rend: "etape, texte, detail, barre, progression, en_cours, relire_ms (la relire dans ce délai ; null : elle se tait), redemarrer (le clic est offert : le geste redemarrer de la fenêtre), version, exigee ; un programme qui ne cherche pas (moteur route) n'a rien à dire",
         acte: Acte::Lit,
         phrase: 80,
         // L'indicateur du pied, a l'accueil comme dans une compagnie (`js/mise-a-jour.js`, par la porte `maj` du plan).
@@ -402,6 +414,10 @@ pub fn route(o: &Options, nom: Route, charge: &Charge) -> R<Rendu> {
         _ if crate::catalogue::dans(conventions_prises::ROUTES, nom).is_some() => conventions_prises::route(&inst, nom, charge),
         _ if crate::catalogue::dans(relecture_des_contrats::ROUTES, nom).is_some() => relecture_des_contrats::route(&inst, nom, charge),
         _ if crate::catalogue::dans(simulation::ROUTES, nom).is_some() => simulation::route(&inst, nom, charge),
+        Route::Bienvenue => {
+            let super::SansCharge {} = charge.lire()?;
+            en_json(crate::messages::bienvenue(&inst)?)
+        }
         Route::MajRecherche => {
             let super::SansCharge {} = charge.lire()?;
             en_json(RechercheDite { etat: compagnie::maj::RECHERCHE.etat() })

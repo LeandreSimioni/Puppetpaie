@@ -114,8 +114,8 @@ pub struct Datee<T> {
     pub accord: Option<crate::minima::AccordDeSalaires>,
     pub source: Option<Fondement>,
     pub note: Option<String>,
-    /// Ce que le changement dit a la compagnie, en une phrase, tant que son `depuis` est a venir : le compte rendu de la
-    /// premiere ouverture apres la mise a jour qui l apporte le montre (`annonces_du_bareme`).
+    /// Ce que le changement dit a la compagnie, en une phrase, tant que son `depuis` est a venir : les nouveautes
+    /// de la mise a jour qui l'apporte le montrent (`annonces_du_bareme`, `compagnie::maj`).
     pub annonce: Option<String>,
 }
 
