@@ -80,7 +80,7 @@ fn lire(texte: &str) -> R<Table> {
     Ok(table)
 }
 
-/// CE QUE LE LOGICIEL LIT DU CODE OFFICIEL GEOGRAPHIQUE (`moteur-atelier reduire-tables`) : de chaque fichier depose
+/// CE QUE LE LOGICIEL LIT DU CODE OFFICIEL GEOGRAPHIQUE (`textes reduire-tables`) : de chaque fichier depose
 /// (`textes`, « Communes depuis 1943 » puis celui de l'outre-mer, en CSV entre guillemets), le code, le libelle avec son
 /// article et la periode de chaque couple ; par code, puis debut.
 ///

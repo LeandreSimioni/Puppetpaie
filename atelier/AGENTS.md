@@ -233,7 +233,7 @@ au-dessus du dépôt le reçoit du script de l'environnement. Le contourner est 
    au calcul ou aux déclarations. Un rouge se corrige, et **seul ce qui était rouge se relance**.
 4. **Jouer une fois** ce que le lot change, par la route, comme la personne le fera, avec un binaire refait des sources du
    lot (`docs/TESTER-ET-PUBLIER.md`) ; et dire à Léandre ce qui n'a pas été joué.
-5. **Pousser** pour sauvegarder (`git push --no-verify`).
+5. **Pousser** pour sauvegarder.
 
 **Ce qu'on ne fait pas, sauf si Léandre le demande** : relancer un test déjà vert, lancer la suite complète pendant un lot,
 mesurer des temps, comparer l'ancien et le nouveau moteur, écrire un test « pour être sûr », passer un second relecteur sur
@@ -241,9 +241,8 @@ un lot déjà relu. Un texte, une phrase, une couleur : on relit soi-même, on r
 peut fausser une paie ou fermer une compagnie : une forme écrite qui change se joue sur une compagnie qui porte l'ancienne,
 et une refonte du calcul se compare au centime (`docs/TESTER-ET-PUBLIER.md`).
 
-**Une seule fois, quand Léandre s'apprête à fusionner** : le binaire de l'atelier, les cibles Windows et navigateur, la
-suite complète et les gardes, puis le dernier push, sans `--no-verify` (`docs/TESTER-ET-PUBLIER.md`). Une PR dont la suite
-est rouge ne se fusionne pas.
+**Une seule fois, quand Léandre s'apprête à fusionner** : les cibles Windows et navigateur, la suite complète et les
+gardes, puis le dernier push (`docs/TESTER-ET-PUBLIER.md`). Une PR dont la suite est rouge ne se fusionne pas.
 
 **Le nombre de tests ne monte pas** : un test par règle d'un texte déposé, un par bug réel échappé, un rejeu par fictive,
 et des tests de structure ; jamais un test qui fige un détail, ni de plus de 30 secondes hors rejeu. Aucune attente fixe :
@@ -304,20 +303,20 @@ une règle sans texte déposé est un souvenir.
   `LISEZ-MOI.md` par dossier** (URL, date, **où le moteur s'en sert**) ; une inférence se dit telle ; le code **cite le
   fichier déposé** ; chaque taux livré porte sa `source { fichier, article, citation }` (`{ idcc, article, citation }` pour une
   convention), qu'un test vérifie dans le
-  texte. Les codes se relèvent par `moteur-atelier releve-codes`, jamais à la main.
+  texte. Les codes se relèvent par `textes releve-codes`, jamais à la main.
 - **Les codes d'une déclaration sont ceux des tables du cahier DSN en vigueur** (`atelier/reference/sources/
   dsn-nomenclatures/`), et ouverts à la date du jour : un code emploi du spectacle est une valeur de la table ART
   (CCH-18), pas seulement de la liste France Travail de 2016 ; un code qui porte une date de fin ne se déclare plus
   (Léandre, 04/12/2026, ticket #833).
 - **Le texte d'une convention collective se lit dans la version envoyée avec le logiciel**, `conventions/<forme>/<IDCC>.json`
   (Léandre, 03/12/2026 : « Toutes les références, elles doivent être faites à la nouvelle version ») : complète, tableaux
-  compris, c'est elle qu'on lit pour ranger un métier ou citer un article (`moteur-atelier releve-conventions
+  compris, c'est elle qu'on lit pour ranger un métier ou citer un article (`textes releve-conventions
   article|chercher conventions <IDCC> …`, les tableaux en colonnes), et c'est le seul texte d'une convention : une
   donnée la cite par `idcc`, `article` (le KALIARTI) et `citation`, sans fichier, et la citation se vérifie dans ce
   texte, lignes jointes comme la page les montre.
 - **Une source, un endroit, liée à tous ses calculs** (Léandre, 26/12/2026) : ce qui se montre, dans le logiciel comme sur
   puppetpaie.fr, tire son texte de la source de la donnée que le calcul lit, jamais d'une copie ; un texte qui change fait
-  sonner tout ce qui le cite (chaque dimanche : `conventions.yml` et `lois.yml`). Un texte cité dit comment il se
+  sonner tout ce qui le cite (chaque dimanche : `textes.yml`). Un texte cité dit comment il se
   surveille (`sources.json`, `textes_cites`) et où il se lit (`pages-des-textes.json`), sinon le test le refuse.
 - **Chaque explication montre les mots de son texte et son lien** (Léandre, 26/12/2026 : « il faut un verrou », « je veux pas
   que tu prennes le loisir de te donner une exception ») : un avis ou un refus se fait d'une phrase courte et d'une source
@@ -371,9 +370,11 @@ de l'éditeur, que le binaire de l'atelier porte au filet (`PUPPETPAIE_ATELIER_P
 
 Les commandes sont dans `docs/TESTER-ET-PUBLIER.md`. L'essentiel :
 
-- **Pour reproduire, on ne compile pas** : `echo '{"route":"…","charge":{…}}' | PUPPETPAIE_CODE=logiciel/donnees
-  atelier/sources/atelier/bin/linux/moteur-atelier route --racine <copie d'une fictive> --date AAAA-MM-JJ`. S'il dit
-  « ATTENTION », il date d'avant les sources : ce qu'il rejoue ne prouve rien du code du jour.
+- **Aucun programme compilé n'est dans le dépôt.** Pour reproduire un cas sans compiler, on prend celui des compagnies, dans
+  la dernière Release ; pour jouer le code du jour, celui des tests (`essais/moteur-atelier`). S'il dit « ATTENTION », il
+  date d'avant les sources : ce qu'il rejoue ne prouve rien du code du jour.
+- **Le garde avant commit est un petit programme à part** (`cargo build --profile essais -p textes`, que le verrou laisse
+  passer) ; rien ne se compile en `--release` ici : la finition des programmes livrés est à « Publier ».
 - **Avant la première compilation d'une séance** : `rustup update stable && rustup default stable`.
 - **Toute compilation et tout test part en arrière-plan** : l'orchestrateur reste disponible pour Léandre.
 
@@ -403,8 +404,8 @@ Les commandes sont dans `docs/TESTER-ET-PUBLIER.md`. L'essentiel :
    empilés à un seul endroit (`droit::contexte`) ; une convention sans couche refuse.
 9. **Trois destinations, et les données de la compagnie dans aucun dépôt.** `logiciel/`, `fictives/`, `atelier/` : le
    public. `journal/`, `reference-privee/`, les tickets : le privé. `prive/` : aucun dépôt (le poste, la clé USB, le
-   Drive). Rien de réel n'entre dans le public (`moteur-atelier verifier-avant-commit`, avant chaque commit).
-   a) **Les tests** ne lisent rien de `prive/` (gardé par `atelier/tests/atelier/donnees_reelles.rs`). D'une compagnie réelle on
+   Drive). Rien de réel n'entre dans le public (`textes verifier-avant-commit`, avant chaque commit).
+   a) **Les tests** ne lisent rien de `prive/` (gardé par `textes/tests/textes/donnees_reelles.rs`). D'une compagnie réelle on
       ne garde que ses attendus, sans nom ni NIR, dans un test fictif.
    b) Un conflit sur un journal JSON se résout enregistrement par enregistrement, sans rien perdre.
 10. **Test = réel.** Un dépôt de test accepté (`OK, 0 anomalie`) vaut un dépôt réel : même moteur, même fichier, même

@@ -12,7 +12,7 @@ simulation de la paie d'un intermittent, par la route `simuler-une-paie` du mêm
 `simulateur/LISEZ-MOI.md` ; `questions/` des questions de paie et leur réponse, dans le HTML, avec une recherche et une boîte qui envoie une
 question au serveur du filet (un ticket `question` du privé ; une par jour et par adresse IP) ; `textes.json` relie
 chaque bloc de `questions/`, `limites/` et `premier-employeur/` aux textes que cite le moteur, et un texte qui change le nomme
-(`moteur-atelier releve-codes verifier`) ; leurs mots et leur lien (`details.textes`) s'écrivent dans la page par le test
+(`textes releve-codes verifier`) ; leurs mots et leur lien (`details.textes`) s'écrivent dans la page par le test
 `une_page_du_site_montre_ses_textes`, avec `PUPPETPAIE_REECRIRE_ORACLES=1`, jamais à la main ; un montant calculé y porte sa charge
 (`data-simuler`), que `moteur/tests/routes/simulation.rs` rejoue ; `premier-employeur/` les démarches d'une première embauche).
 
@@ -32,6 +32,11 @@ les archives que la Release publie (le moteur, l'installation de démo, une arch
 lance « Run workflow ». Rien ne se pose à la main sur le serveur : le déploiement suivant l'effacerait. Si la prise
 échoue, le site déjà en ligne est gardé.
 
+**Une page paraît quand elle est prête** (Léandre, 27/12/2026 : « La page elle devrait s'afficher quand elle est prête »).
+D'ici là, elle ne montre que le signe d'attente, `/attente.svg`, celui du logiciel (`logiciel/interface/js/montrer.js`), et
+seulement si cela dure ; rien ne s'y déplace ensuite de soi-même. Tout ce qui se charge ou se calcule prend ce signe, sauf
+ce qui se télécharge avec son avancement, dont la démo : le logo animé et sa barre.
+
 **Le compteur des postes.** La ligne `<!--COMPTEUR-->` d'`index.html` est la place du nombre de postes qui se sont
 servis du logiciel dans les trente derniers jours : le déploiement le demande au serveur du filet (`GET /compte`) et
 y écrit « PuppetPaie est utilisé par N employeurs. » (Léandre, 26/11/2026 : sur trente jours, ce sont les
@@ -40,7 +45,7 @@ chiffre qu'on n'a pas lu. La politique de sécurité interdit à la page d'aller
 
 **Les conventions prises en charge.** La ligne `<!--CONVENTIONS-->` d'`index.html` est la place du tableau des
 conventions (le titre de sa section et sa liste). Personne ne l'écrit : à chaque « Publier », le logiciel publié le
-fabrique depuis sa route `conventions-prises` (`moteur-atelier conventions-accueil`) et la Release le joint sous le nom
+fabrique depuis sa route `conventions-prises` (`moteur maj --conventions-accueil`) et la Release le joint sous le nom
 `conventions-accueil.html` ; le déploiement le prend dans la dernière Release et le pose à la place de la ligne, sans
 script. L'accueil dit ainsi ce que la dernière version publiée prend en charge. Si la Release ne le porte pas, le
 déploiement reprend le tableau déjà en ligne. La liste des conventions se déclare dans

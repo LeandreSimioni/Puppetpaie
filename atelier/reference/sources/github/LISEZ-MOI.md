@@ -45,7 +45,7 @@ Ce dossier est dans le dépôt public de PuppetPaie. Les originaux suivants, d'u
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `github-blog-approbation-sur-mobile-20210401.txt` : `a7644c9b16e6cfd62c7cf33791aa9e21fab5cbfe9933773b5753c36883415c58`
 - `github-docs-approuver-un-deploiement-20261014.txt` : `31bd4419f2bbe5d5cb419ef8f9ed5a3a43e9d001ce124b5ce1bf100bda85b59f`

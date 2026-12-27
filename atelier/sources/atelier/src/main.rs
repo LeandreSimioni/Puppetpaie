@@ -11,15 +11,9 @@ fn usage() -> std::process::ExitCode {
          \x20       moteur-atelier pdf ...   (la ligne de commande de la fabrique : moteur-atelier pdf --aide)\n\
          \x20       moteur-atelier scenario ...   (les scenarios du banc d'essai : rejouer, verifier un banc, elaguer, livrer, comparer deux installations)\n\
          \x20       moteur-atelier guet [--seuil N] [--commits] [--transcript F]   (la veille du contexte d'un sous-agent)\n\
-         \x20       moteur-atelier verifier-avant-commit [--indexes]   (le garde avant commit : rien de reel dans ce que git emporterait)\n\
-         \x20       moteur-atelier empreintes   (l'empreinte de chaque texte depose, dans le LISEZ-MOI de son dossier)\n\
          \x20       moteur-atelier formulaire-fiche   (le formulaire publie de « Remplir ma fiche », dans atelier/site/fiche/formulaires)\n\
-         \x20       moteur-atelier conventions-accueil SORTIE   (le tableau des conventions de l'accueil de puppetpaie.fr, que Publier joint a la Release)\n\
          \x20       moteur-atelier generer-tables SOURCES ESPACE   (les tables Unicode du moteur, depuis atelier/reference/sources, dans atelier/sources)\n\
          \x20       moteur-atelier extraire naf|usages|formats|urssaf|spst|emplois SOURCES... SORTIE.json [--remplacer]   (les referentiels : moteur-atelier extraire --aide)\n\
-         \x20       moteur-atelier releve-codes ... | moteur-atelier releve-conventions ...   (les textes LEGI et KALI de la DILA : --aide)\n\
-         \x20       moteur-atelier releve-missions SOURCES DONNEES   (les tables des missions a l'etranger de la DGFiP, avant de publier)\n\
-         \x20       moteur-atelier reduire-tables SOURCES DONNEES   (le versement mobilite et les communes livres, depuis leurs textes deposes)\n\
          \x20       moteur-atelier fabriquer-bulletins DESCRIPTION.json DOSSIER [--gabarit coolpaie|spaiectacle]   (des bulletins fictifs)\n\
          \x20       moteur-atelier remplir-bulletins DESCRIPTION.json COMPAGNIE   (leur paie, telle que le moteur la calcule de la compagnie qui les a importes)"
     );

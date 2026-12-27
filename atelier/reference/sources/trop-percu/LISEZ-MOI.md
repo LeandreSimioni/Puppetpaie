@@ -50,7 +50,7 @@ ne connaît pas les personnes à charge, qui baissent la part saisissable « sur
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `code-du-travail-retenues-et-saisie-20261222.txt` : `62ce7afe4da286d973bd9aa6a45960f95b5bb3f7b1fbd0a185530c2b6c077b1a`
 - `dila-cass-civ2-20061109-05-14535-20261222.xml` : `45481d5cbfbd0f029a2479305021dfba51e924429ff7f6dacd789af369424f0e`

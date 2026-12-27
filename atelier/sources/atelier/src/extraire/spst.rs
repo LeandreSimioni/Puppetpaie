@@ -95,7 +95,7 @@ pub fn relever(csv: &Path, jour: &Jour) -> R<Releve> {
                 que la DSN 2027 porte en S21.G00.11.025 et dont la DPAE tire son C_MT_DCL (MT999 pour la medecine \
                 interne), avec le nom du service et sa commune.";
     let note = format!(
-        "Une source relevee et datee -- `moteur sources` : urssaf-sst-dpae ({}), deposee dans \
+        "Une source relevee et datee -- `textes sources` : urssaf-sst-dpae ({}), deposee dans \
          atelier/reference/sources/urssaf-sst-dpae/. Extrait par `moteur extraire spst` le {} ; ne pas editer a la main.",
         fichier,
         date_du_releve(jour)

@@ -86,7 +86,7 @@ pourrait employer (lignes 391-418 et 733-749 de la transcription) :
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `anc-plan-comptable-general-20260101.pdf` : `002bbc6a5eca1079b895ba6c4b670f01db9820459cf834c375cfe021ca17db18`
 - `anc-plan-comptable-general-20260101.txt` : `da090a5f264daa44c6f0a2ce410959d859e39642ddb06cfacec617eb2b539ff9`

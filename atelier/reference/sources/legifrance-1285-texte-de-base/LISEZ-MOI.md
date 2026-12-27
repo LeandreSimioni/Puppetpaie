@@ -30,7 +30,7 @@ Nulle part : il lit l'entrepôt KALI.
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `legifrance-1285-texte-de-base-p001-138-20261119.pdf` : `c2f3e8d2f2b01f6a9c200407408c093debbf72053b21efa260b98555b206320f`
 - `legifrance-1285-texte-de-base-p001-138-20261119.txt` : `bb130d34dbce8356f2e2eba911c7f670f7cbf324540ceaf1243f979730bd7eee`

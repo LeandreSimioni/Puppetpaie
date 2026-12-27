@@ -31,7 +31,7 @@ dans le barème ; et le CTP 671 / 801 du technicien intermittent (`organismes-ba
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `urssaf-reduction-generale-degressive-unique-20261123.pdf` : `ca5723e6381c51eb4fdcd19d55e8fb3af4b348ed5c4529d3cad790279462fd86`
 - `urssaf-reduction-generale-degressive-unique-20261123.txt` : `3ac8ab2c51fe19db4d850f9a7b237284026a32ffef07e47ca671c239c57a61d3`

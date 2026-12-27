@@ -372,10 +372,7 @@ select, .liste-tape { appearance: none; cursor: pointer; padding-right: calc(2.5
 .liste-trait { width: 80px; margin: calc(var(--pas) / 2) auto; border-top: 1px solid var(--discret); }
 /* Un acte en cours : le bouton reste lisible et dit ce qui se passe. */
 button.occupe:disabled { opacity: .8; cursor: progress; }
-button.occupe::before { content: ""; display: inline-block; width: .8em; height: .8em;
-  margin-right: .5em; vertical-align: -.1em; border: 2px solid currentColor;
-  border-right-color: transparent; border-radius: 50%; animation: tourne .8s linear infinite; }
-@keyframes tourne { to { transform: rotate(360deg); } }
+button.occupe .au-travail { height: 1.1em; margin-right: .4em; vertical-align: -.2em; stroke: currentColor; }
 
 .colonnes { display: grid; grid-template-columns: minmax(0, 1fr) clamp(330px, 30%, 400px); gap: calc(3 * var(--pas)); align-items: start; }
 /* UN ÉCRAN N'A PAS DE CADRE : un cadre entoure une chose dans une liste (un rang, un engagement), jamais la page qui la
@@ -1284,10 +1281,11 @@ input[type="file"][data-case]::file-selector-button { border: 0; background: non
    voile et boîtes compris. Son rond tourne autour de la barre du P, comme une pièce ; on clique au travers, et la souris attend. */
 #travail { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center; pointer-events: none;
   background: var(--eclairci); }
-#travail svg { width: 48px; overflow: visible; fill: none; stroke: var(--logo); stroke-width: 30.5; stroke-linecap: round; stroke-linejoin: round; }
-#travail .rond { transform-origin: 300px 300px; animation: autour-de-la-barre .8s cubic-bezier(.37, 0, .63, 1) infinite alternate; }
+#travail svg { height: 54px; }
+.au-travail { height: calc(3 * var(--pas)); overflow: visible; fill: none; stroke: var(--logo); stroke-width: 30.5; stroke-linecap: round; stroke-linejoin: round; }
+.au-travail .rond { transform-origin: 300px 300px; animation: autour-de-la-barre .8s cubic-bezier(.37, 0, .63, 1) infinite alternate; }
 @keyframes autour-de-la-barre { to { transform: scaleX(-1); } }
-@media (prefers-reduced-motion: reduce) { #travail .rond { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .au-travail .rond { animation: none; } }
 body.travaille, body.travaille button, body.travaille a, body.travaille summary { cursor: progress; }
 
 /* LA COMPAGNIE SE PRÉPARE (js/demarrage.js) : la page se voit et se remplit, éclaircie par le signe du travail, et rien ne

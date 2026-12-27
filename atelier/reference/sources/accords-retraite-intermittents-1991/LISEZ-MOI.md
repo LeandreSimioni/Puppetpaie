@@ -13,7 +13,7 @@ Léandre le 26/12/2026 : <https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT00
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `audiens-accord-retraite-artistes-19911224.md` : `f5447c93d928342e96f22ab723a709b65b4728043407e86f8da56d16a3f3e6a1`
 - `legifrance-accord-retraite-intermittents-techniques-19911230.md` : `b2cd66f6a398081a49a38ce03fc03f4b70f947ca8439bc330722713915fdfe57`

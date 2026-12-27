@@ -1,6 +1,6 @@
 {
-  "quoi": "Les sources officielles dont derivent les donnees livrees avec le logiciel (nomenclature des emplois, catalogue des metiers, minima conventionnels). Chaque entree dit CE QUE contient la source, de QUAND elle date, QUAND on l'a relevee, et le condensat de la copie gardee sur disque. `moteur sources` relit ce fichier, sur le poste de l'editeur seulement (maj/reglage.json de l'installation, `editeur`: true ; atelier/sources/moteur/src/atelier/sources.rs) ; `--verifier` retelecharge chaque source et compare son condensat, et lit les livraisons KALI de la DILA pour les sources qui portent un bloc `kali` ; `--relever` pose la nouvelle version a cote de l'ancienne. A lancer avant chaque publication.",
-  "note": "Regle. Une donnee du logiciel ne se recopie pas d'un editeur ni d'un blog : elle se lit dans le texte qui fait foi, la copie est gardee dans atelier/reference/sources/ (dans le depot public : elle rend le logiciel verifiable), et sa date est ecrite ici. Quand la source en ligne change, le condensat ne colle plus : c'est le signal de RELIRE, pas de recopier le nouveau fichier a l'aveugle. Les sources Legifrance portent un bloc `kali` (IDCC, conteneur, texte) : `--verifier` lit alors les livraisons open data KALI de la DILA depuis le releve, et dit si la convention ou le texte ont bouge. Dossier. atelier/reference/sources/ du depot, a cote de logiciel/. Les copies y sont versionnees, octet pour octet. Le document original d'un organisme prive (Audiens, Afdas, CASC-SVP, un syndicat...) n'y entre pas, seulement sa transcription : sa copie est alors absente, et la source se relit a son URL ; la cle << transcription >> nomme la transcription publiee (pdftotext, CSV par feuille, texte du HTML, ou une version expurgee), que les renvois citent. Conventions a relever : les conventions collectives qui emploient des intermittents (celles des listes de l'annexe 8, notice France Travail du 03/12/2025, et de l'annexe 10) que le moteur ne porte pas encore. Aucune donnee du logiciel n'en derive : elles sont ici pour que l'entrepot local des textes KALI (`moteur releve-conventions`) en garde les articles, a relire avant d'ecrire une couche. IDCC et conteneurs lus dans la base KALI de la DILA (Freemium_kali_global_20250713) le 25/09/2026.",
+  "quoi": "Les sources officielles dont derivent les donnees livrees avec le logiciel (nomenclature des emplois, catalogue des metiers, minima conventionnels). Chaque entree dit CE QUE contient la source, de QUAND elle date, QUAND on l'a relevee, et le condensat de la copie gardee sur disque. `textes sources` relit ce fichier, sur le poste de l'editeur seulement (maj/reglage.json de l'installation, `editeur`: true ; atelier/sources/moteur/src/atelier/sources.rs) ; `--verifier` retelecharge chaque source et compare son condensat, et lit les livraisons KALI de la DILA pour les sources qui portent un bloc `kali` ; `--relever` pose la nouvelle version a cote de l'ancienne. A lancer avant chaque publication.",
+  "note": "Regle. Une donnee du logiciel ne se recopie pas d'un editeur ni d'un blog : elle se lit dans le texte qui fait foi, la copie est gardee dans atelier/reference/sources/ (dans le depot public : elle rend le logiciel verifiable), et sa date est ecrite ici. Quand la source en ligne change, le condensat ne colle plus : c'est le signal de RELIRE, pas de recopier le nouveau fichier a l'aveugle. Les sources Legifrance portent un bloc `kali` (IDCC, conteneur, texte) : `--verifier` lit alors les livraisons open data KALI de la DILA depuis le releve, et dit si la convention ou le texte ont bouge. Dossier. atelier/reference/sources/ du depot, a cote de logiciel/. Les copies y sont versionnees, octet pour octet. Le document original d'un organisme prive (Audiens, Afdas, CASC-SVP, un syndicat...) n'y entre pas, seulement sa transcription : sa copie est alors absente, et la source se relit a son URL ; la cle << transcription >> nomme la transcription publiee (pdftotext, CSV par feuille, texte du HTML, ou une version expurgee), que les renvois citent. Conventions a relever : les conventions collectives qui emploient des intermittents (celles des listes de l'annexe 8, notice France Travail du 03/12/2025, et de l'annexe 10) que le moteur ne porte pas encore. Aucune donnee du logiciel n'en derive : elles sont ici pour que l'entrepot local des textes KALI (`textes releve-conventions`) en garde les articles, a relire avant d'ecrire une couche. IDCC et conteneurs lus dans la base KALI de la DILA (Freemium_kali_global_20250713) le 25/09/2026.",
   "sources": {
     "ameli-subrogation-salaire-arret": {
       "titre": "ameli.fr, Entreprise - La subrogation de salaire en cas d'arrêt de travail",
@@ -314,9 +314,9 @@
       "fichier": "versement-mobilite/urssaf-table-taux-vm-vma-vmrr-20261211.csv",
       "sha256": "c68600d8d94960ca62fa2ee59239e3b838406933e98dce40a9dd321905ca8616",
       "verification": "telechargement",
-      "verification_comment": "La table bouge à chaque délibération d'une autorité organisatrice : un condensat qui ne colle plus dit qu'elle a été republiée ; déposer la nouvelle dans atelier/reference/sources/versement-mobilite/, puis refaire la table livrée (moteur-atelier reduire-tables atelier/reference/sources logiciel/donnees).",
+      "verification_comment": "La table bouge à chaque délibération d'une autorité organisatrice : un condensat qui ne colle plus dit qu'elle a été republiée ; déposer la nouvelle dans atelier/reference/sources/versement-mobilite/, puis refaire la table livrée (textes reduire-tables atelier/reference/sources logiciel/donnees).",
       "nourrit": [
-        "droit/src/mobilite.rs (logiciel/donnees/versement-mobilite.csv, ce qu'une paie en lit, moteur-atelier reduire-tables : les taux du versement mobilité de la commune du siège ou d'un établissement)"
+        "droit/src/mobilite.rs (logiciel/donnees/versement-mobilite.csv, ce qu'une paie en lit, textes reduire-tables : les taux du versement mobilité de la commune du siège ou d'un établissement)"
       ]
     },
     "laposte-codes-postaux": {
@@ -331,9 +331,9 @@
       "fichier": "laposte-codes-postaux/laposte-hexasmal-20261221.csv",
       "sha256": "f921ac020ca3b9efebd8f0d01782555fb70d63d1ae36535109c67e4a74bd6e22",
       "verification": "telechargement",
-      "verification_comment": "La table bouge quand une commune naît, fusionne ou change de code postal : déposer la nouvelle dans atelier/reference/sources/laposte-codes-postaux/, puis refaire la table livrée (moteur-atelier reduire-tables atelier/reference/sources logiciel/donnees).",
+      "verification_comment": "La table bouge quand une commune naît, fusionne ou change de code postal : déposer la nouvelle dans atelier/reference/sources/laposte-codes-postaux/, puis refaire la table livrée (textes reduire-tables atelier/reference/sources logiciel/donnees).",
       "nourrit": [
-        "droit/src/communes.rs (logiciel/donnees/communes.csv, ce que le logiciel en lit, moteur-atelier reduire-tables : les communes d'un code postal, et leur code INSEE)"
+        "droit/src/communes.rs (logiciel/donnees/communes.csv, ce que le logiciel en lit, textes reduire-tables : les communes d'un code postal, et leur code INSEE)"
       ]
     },
     "insee-cog-communes-depuis-1943": {
@@ -348,9 +348,9 @@
       "fichier": "insee-cog-communes/insee-cog-communes-depuis-1943-20260101.csv",
       "sha256": "08c532ed8dade0a048aa4e1d72b8a25852a3aa05ce79c7911276031235d6eeee",
       "verification": "telechargement",
-      "verification_comment": "Un nouveau COG (chaque 1er janvier) : déposer le fichier dans atelier/reference/sources/insee-cog-communes/, puis refaire la table livrée (moteur-atelier reduire-tables atelier/reference/sources logiciel/donnees) et les fichiers de la page (moteur-atelier formulaire-fiche).",
+      "verification_comment": "Un nouveau COG (chaque 1er janvier) : déposer le fichier dans atelier/reference/sources/insee-cog-communes/, puis refaire la table livrée (textes reduire-tables atelier/reference/sources logiciel/donnees) et les fichiers de la page (moteur-atelier formulaire-fiche).",
       "nourrit": [
-        "droit/src/communes_de_naissance.rs (logiciel/donnees/communes-de-naissance.csv, moteur-atelier reduire-tables : la commune de naissance que dit le numéro de sécurité sociale, nommée au jour de la naissance)"
+        "droit/src/communes_de_naissance.rs (logiciel/donnees/communes-de-naissance.csv, textes reduire-tables : la commune de naissance que dit le numéro de sécurité sociale, nommée au jour de la naissance)"
       ]
     },
     "insee-cog-communes-outremer-depuis-1943": {
@@ -1075,7 +1075,7 @@
   "sources/demarches-d-un-employeur/afdas-employeurs-d-intermittents-extrait-20261226.md": {"relu": {}},
   "sources/demarches-d-un-employeur/audiens-affiliation-conges-spectacles-extrait-20261226.md": {"relu": {}},
   "sources/demarches-d-un-employeur/guso-accueil-extrait-20261226.md": {"relu": {}},
-  "sources/demarches-d-un-employeur/net-entreprises-inscription-extrait-20261226.md": {"relu": {}},
+  "sources/demarches-d-un-employeur/net-entreprises-inscription-extrait-20261227.md": {"relu": {}},
   "sources/demarches-d-un-employeur/service-public-F1926-immatriculation-d-une-association-extrait-20250827.md": {"relu": {}},
   "sources/demarches-d-un-employeur/service-public-F35934-immatriculation-d-une-societe-extrait-20261226.md": {"relu": {}},
   "sources/dfs/annexes-2025/legi-arrete-20250904-frais-professionnels-annexe2-frais-hors-assiette-20250907.txt": {"a_relire": {"avant": "2027-09-30", "ou": "l'annexe 2 de l'arrêté du 4 septembre 2025 : https://www.legifrance.gouv.fr"}},
@@ -1125,7 +1125,7 @@
   "sources/kali-2121-apep-protocole-paritarisme-avenant2-20260929.md": {"convention": "2121"},
   "sources/kali-2642-titre-ix-annexe-iii-20260925.md": {"convention": "2642"},
   "sources/kali-3090-accord-sante-permanents-20240719-20261011.md": {"convention": "3090"},
-  "sources/kali-3090-avenant-salaires-2026/bocc-2026-42-avenant-3090-salaires-2026.txt": {"fige": "L'avenant tel que publié : la grille se suit avec la convention (`conventions.yml`)."},
+  "sources/kali-3090-avenant-salaires-2026/bocc-2026-42-avenant-3090-salaires-2026.txt": {"fige": "L'avenant tel que publié : la grille se suit avec la convention (`textes.yml`)."},
   "sources/kali-3090-titres-iv-v-sante-20260923.md": {"convention": "3090"},
   "sources/kali-3097-contributions-prevoyance-20260925.md": {"convention": "3097"},
   "sources/kali-3241-paritarisme-art11-avenant5-20260929.md": {"convention": "3241"},

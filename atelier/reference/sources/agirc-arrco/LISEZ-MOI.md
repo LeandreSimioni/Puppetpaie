@@ -165,7 +165,7 @@ Ce dossier est dans le dépôt public de PuppetPaie. Les originaux suivants, d'u
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `agirc-arrco-aide-codification-dsn-ct2025-v1.3-20250301.txt` : `03f8e8c8813308a602e4ec048a4b7bd24c565960f475869ca1cb1210784a0d4e`
 - `agirc-arrco-aide-codification-dsn-ct2026-v1.0-20251201.txt` : `fa30916087f245921b7545a11b3e287588fc61d71c3cfa84c36bcf03b1e71d57`

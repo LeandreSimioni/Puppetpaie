@@ -34,7 +34,7 @@ SHA-256 :
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `service-civique-guide-des-organismes-2019.pdf` : `806950c2694637cb4966a99209aa9998890289bd26a4756279713bfc4b36b5d3`
 - `service-civique-guide-des-organismes-2019.txt` : `6f45cadad9086d4b1bf13f157b23313ae2b60f110f9e5cea47f277dbfb4ccf16`

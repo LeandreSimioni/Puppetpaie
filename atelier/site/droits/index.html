@@ -7,6 +7,7 @@
 <link rel="icon" href="/favicon.svg?v=20261103" type="image/svg+xml" sizes="any">
 <link rel="icon" href="/favicon.ico?v=20261103" sizes="32x32">
 <link rel="help" href="/llms.txt" type="text/plain">
+<link rel="preload" href="premier-ecran.json" as="fetch" crossorigin>
 <style>
 /* La page des droits d'un intermittent : elle ne décide rien, elle montre ce que la route `droits-des-pieces` du
    moteur rend (ses cases, ses phrases, ses chiffres), le moteur tournant dans l'onglet comme la démo. Les couleurs et
@@ -35,6 +36,13 @@ h2{font:400 1.45rem/1.25 "EB Garamond",Georgia,serif;margin:2.4rem 0 .8rem}
 h3{font-size:1rem;font-weight:500;margin:1.6rem 0 .5rem}
 .chapeau{margin:0 0 2rem;color:var(--gris)}
 .cache{display:none}
+/* LA PAGE PARAÎT QUAND ELLE EST PRÊTE, d'un coup : jusque-là, le signe d'attente seul (/attente.svg, celui du logiciel), et
+   seulement si cela dure. */
+#attente{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#attente.cache{display:none}
+#attente:not(.cache)~*{visibility:hidden}
+#attente img,.temoin{animation:tarde .3s step-end}
+@keyframes tarde{from{visibility:hidden}}
 /* Lue par les lecteurs d'écran seulement : la phrase du résultat, qu'ils annoncent. */
 .pour-lecteur{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 /* Les blocs de l'écran, dans l'ordre que la route leur donne. */
@@ -119,10 +127,11 @@ table.saisie td.court,.ajouts .une-paie{display:none}
   table.saisie tr.ouverte td.court button{padding:0 0 .3rem}
   table.saisie tr.pliee + tr.dit-de-la-ligne{padding:0;margin:.3rem 0 .6rem}
 }
-/* La réponse, en tête, la même boîte dès l'ouverture, à sa place, assez haute pour que rien ne saute d'un état à
-   l'autre : verte quand la route le dit (les heures sont là). Sous les heures, en orange, les paies qui ne comptent
-   pas encore ; à leur place pendant une lecture, la lecture en cours. */
-.reponse{position:relative;min-height:9.5rem;border:2px solid var(--filet);border-radius:8px;padding:1.3rem 1.4rem;margin:0 0 1.8rem}
+/* La réponse, en tête, la même boîte dès l'ouverture, haute de ce qu'elle dit : verte quand la route le dit (les heures sont là). Sous les heures, en orange, les paies qui ne comptent
+   pas encore ; à leur place pendant une lecture de pièces, la lecture en cours. Dans son coin, le signe d'attente, tant
+   qu'un calcul demandé se fait attendre. */
+.temoin{position:absolute;top:1.1rem;right:1.1rem;width:1.5rem;height:1.7rem;background:url("/attente.svg?v=20261227") center/contain no-repeat}
+.reponse{position:relative;border:2px solid var(--filet);border-radius:8px;padding:1.3rem 1.4rem;margin:0 0 1.8rem}
 .reponse.vert{background:var(--vert-fond);border-color:var(--vert)}
 .reponse h2{margin:0 0 .5rem}
 .reponse .heures{font-size:1.5rem;font-weight:500;line-height:1.3;margin:0}
@@ -134,24 +143,23 @@ table.saisie td.court,.ajouts .une-paie{display:none}
 .reponse .attend{font-size:.95rem;color:#C77700;font-weight:500;margin:.6rem 0 0}
 .reponse .barre{height:.4rem;margin:.8rem 0 0;border-radius:.2rem;background:var(--filet);overflow:hidden}
 .reponse .barre i{display:block;height:100%;background:var(--bleu)}
-/* La lecture en cours, sous un trait fin : son titre, puis ses étapes (faite : la coche verte ; en cours : le cercle
-   qui tourne, et sous lui sa barre ; à venir : un point gris). */
+/* La lecture en cours, sous un trait fin : son titre, puis ses étapes (faite : la coche verte ; en cours : le signe
+   d'attente, et sous lui sa barre ; à venir : un point gris). */
 .reponse .lecture{margin:.9rem 0 0;padding-top:.8rem;border-top:1px solid var(--filet)}
+.reponse .lecture:first-child{margin:0;padding:0;border:0}
 .reponse .lecture .titre{font-weight:500;margin:0 0 .35rem}
 .reponse .lecture ul{list-style:none;margin:0;padding:0;font-size:.95rem}
 .reponse .lecture li{display:flex;flex-wrap:wrap;align-items:center;gap:.2rem .55rem;margin:.2rem 0;overflow-wrap:anywhere}
 .reponse .lecture li > span{flex:1 1 0;min-width:0}
-.reponse .lecture li > i{flex:0 0 .85rem;width:.85rem;height:.85rem;display:inline-flex;align-items:center;justify-content:center;
+.reponse .lecture li > i{flex:0 0 1.1rem;width:1.1rem;height:1.1rem;display:inline-flex;align-items:center;justify-content:center;
   font-style:normal;font-weight:600;line-height:1}
 .reponse .lecture li.fait > i::before{content:"✓";color:var(--vert)}
 .reponse .lecture li.avenir{color:var(--gris)}
 .reponse .lecture li.avenir > i::before{content:"·";font-size:1.3rem}
-.reponse .lecture li.encours > i{border:1.5px solid var(--filet);border-top-color:var(--bleu);border-radius:50%;
-  animation:tourne 1s linear infinite}
-.reponse .lecture .avancee{flex-basis:100%;display:flex;align-items:center;gap:.7rem;padding-left:1.4rem;font-size:.85rem;color:var(--gris)}
+.reponse .lecture li.encours > i,.document > .attend{background:url("/attente.svg?v=20261227") center/contain no-repeat}
+.reponse .lecture .avancee{flex-basis:100%;display:flex;align-items:center;gap:.7rem;padding-left:1.65rem;font-size:.85rem;color:var(--gris)}
 .reponse .lecture .avancee .barre{flex:1;margin:0}
-@keyframes tourne{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.reponse .lecture li.encours > i{animation:none;border-color:var(--bleu)}}
+.document > .attend{width:48px;height:54px;margin:2rem auto}
 @media (max-width:30rem){.reponse{padding:1.3rem 1.1rem}}
 /* Ce que la personne cherche, en tête : ses choix côte à côte. */
 .choix-en-tete{display:flex;margin:0 0 1.3rem;border:1px solid #C9C7C2;border-radius:var(--rayon);overflow:hidden}
@@ -198,7 +206,7 @@ details.replie .tableau{margin-top:.6rem}
 .barres.glisse{touch-action:none;cursor:ew-resize}
 .dit-du-point{margin:0 0 1rem;font-variant-numeric:tabular-nums}
 /* Le dépôt des bulletins. */
-.depot{display:block;padding:1.6rem 1rem;border:1.5px dashed #C9C7C2;border-radius:var(--rayon);text-align:center;
+.depot{position:relative;display:block;padding:1.6rem 1rem;border:1.5px dashed #C9C7C2;border-radius:var(--rayon);text-align:center;
   cursor:pointer;background:var(--papier)}
 .depot:hover{border-color:var(--bleu);background:var(--voile)}
 /* Pendant qu'on glisse des fichiers au-dessus de la page, toute la fenêtre est la zone de dépôt. */
@@ -313,6 +321,8 @@ a{color:var(--bleu);text-underline-offset:2px}
    la page qui la porte lui donne, comme l'accueil des compagnies : le voile, la boîte, ses boutons et ses notes
    (logiciel/js/boites.js, logiciel/js/montrer.js). */
 .ecrire{margin:2rem 0 0;text-align:center}
+/* Sa place est tenue tant qu'il n'est pas prêt : son arrivée ne déplace rien. */
+.ecrire .cache{display:inline-block;visibility:hidden}
 .cachee{display:none !important}
 .voile{position:fixed;inset:0;background:rgba(20,20,19,.45);display:flex;align-items:center;justify-content:center;z-index:50}
 .boite{background:var(--papier);border-radius:var(--rayon);padding:22px;width:440px;max-width:92vw;max-height:86vh;overflow:auto}
@@ -337,6 +347,8 @@ button.primaire:disabled,button.secondaire:disabled,button.lien:disabled{opacity
 .d-pre{font-size:.75rem;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--voile);padding:.6rem}
 </style>
 <link rel="stylesheet" href="logiciel/filet.css">
+<div id="attente" role="status" aria-label="La page se prépare"><img src="/attente.svg?v=20261227" alt="" width="48" height="54"></div>
+<noscript><style>#attente{display:none}#attente~*{visibility:visible!important}</style></noscript>
 <main data-ecran="Mes droits d'intermittent">
   <h1><a class="logo" href="/" aria-label="PuppetPaie, retour à l'accueil"><svg viewBox="40 125 515 515" aria-hidden="true">
       <path class="trait" d="M262 164 C186 156 124 218 126 300 C128 382 188 446 266 438"/>

@@ -4,9 +4,7 @@
 #  Ouvre la fenetre PuppetPaie : le programme Rust de ce systeme,
 #  dans logiciel/linux/ ou logiciel/mac/ (ce que le flux « Publier »
 #  livre depuis le 15/10/2026 : `puppetpaie` et `moteur`, chaque systeme
-#  dans son dossier ; compagnie/src/maj.rs, `dossier_programmes_de`), sinon
-#  dans atelier/sources/moteur/bin/<systeme>/ (un depot de travail).
-#  Plus de Python (lot J5).
+#  dans son dossier ; compagnie/src/maj.rs, `dossier_programmes_de`).
 #  Sans la fenetre native (un Linux sans WebKitGTK), la meme page
 #  s'ouvre dans le navigateur : `moteur interface`.
 #  La premiere fois : clic droit > « Lancer comme un programme »,
@@ -17,20 +15,15 @@ case "$(uname)" in
     Darwin) SYSTEME=mac ;;
     *)      SYSTEME=linux ;;
 esac
-BIN="$ICI/sources/moteur/bin/$SYSTEME"
 LOGICIEL="$ICI/../logiciel/$SYSTEME"
-for D in "$LOGICIEL" "$BIN"; do
-    if [ -x "$D/puppetpaie" ] && "$D/puppetpaie" --peut-ouvrir >/dev/null 2>&1; then
-        exec "$D/puppetpaie" "$@"
-    fi
-done
-for D in "$LOGICIEL" "$BIN"; do
-    if [ -x "$D/moteur" ]; then
-        exec "$D/moteur" interface "$@"
-    fi
-done
+if [ -x "$LOGICIEL/puppetpaie" ] && "$LOGICIEL/puppetpaie" --peut-ouvrir >/dev/null 2>&1; then
+    exec "$LOGICIEL/puppetpaie" "$@"
+fi
+if [ -x "$LOGICIEL/moteur" ]; then
+    exec "$LOGICIEL/moteur" interface "$@"
+fi
 
-MESSAGE="Le programme PuppetPaie de ce systeme est absent ($LOGICIEL, $BIN).
+MESSAGE="Le programme PuppetPaie de ce systeme est absent ($LOGICIEL).
 Reprendre la derniere version du logiciel, puis relancer."
 echo "$MESSAGE"
 if [ "$(uname)" = "Darwin" ]; then

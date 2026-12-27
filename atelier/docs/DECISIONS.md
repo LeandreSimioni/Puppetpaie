@@ -305,11 +305,12 @@ réponses donnent et refuse un appel qu'aucune n'a donné ; seule une route `Ren
 - **La vérification se fait à l'arrivée de chaque lot**, pas à la fin : relu par l'orchestrateur puis par un agent
   neuf, corrigé, puis compilé et testé une fois (« Une seule vérification, à l'arrivée ») : une passation crue sur parole cache ses replis, et des
   lots compilés ensemble à la fin empilent les rouges. Le lot propre se fusionne sur la branche de séance, et la
-  branche se pousse aussitôt, **comme sauvegarde** (le conteneur est éphémère), sans rien recompiler : ce push passe
-  le garde (`git push --no-verify`), puisque le binaire de l'atelier n'est pas encore refait (Léandre, 04/12/2026).
-- **Une seule fois, quand Léandre s'apprête à fusionner** : le binaire de l'atelier refait, les cibles Windows et
-  navigateur, la suite complète, puis le dernier push, **qui passe le garde sans `--no-verify`** (« Faire tourner le
-  code dans le conteneur »). Jamais à chaque lot.
+  branche se pousse aussitôt, **comme sauvegarde** (le conteneur est éphémère), sans rien recompiler (Léandre, 04/12/2026).
+- **Une seule fois, quand Léandre s'apprête à fusionner** : les cibles Windows et navigateur, la suite complète, puis le
+  dernier push. Jamais à chaque lot.
+- **Aucun programme compilé dans le dépôt, et jamais la finition longue ici** (Léandre, 27/12/2026 : « Mon problème c'est une
+  question de temps », « Qu'on arrête de perdre ce temps infini », « Ça éviterait de remplir le dépôt de poubelle aussi ») :
+  ce que GitHub et le garde avant commit demandaient au gros programme de l'atelier est un petit programme à part, `textes`.
 - **Le glossaire se tient dans le lot** : le relecteur neuf de chaque lot répond aussi à « une notion neuve est-elle
   restée en texte, ou a-t-elle un type absent du glossaire ? » ; une notion neuve entre au glossaire
   (`docs/GLOSSAIRE.md`) dans le lot qui la crée, et un test de structure vérifie que chaque type

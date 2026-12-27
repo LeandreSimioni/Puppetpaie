@@ -57,7 +57,7 @@ porte, et Légifrance refuse les robots. KALI dit seulement, dans le titre du te
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `jorf-3090-arrete-extension-20130529.md` : `5faa31abdbcb3ea7684a89dcd4fcb6c28c686ee3ac5eeab936d4cd98bbc5112b`
 - `kali-3090-1285-champ-d-application-transcription-20261109.md` : `7c4b0ee3b97efa80ca83003c429ff937ee9863526ba863eabec9f0a55b8791f6`

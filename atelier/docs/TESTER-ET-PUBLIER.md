@@ -10,22 +10,31 @@ version à jour plutôt »). Le 18/12, le conteneur, resté en 1.97, n'a pas vu 
 refusée : « Publier » s'est arrêté. Avant toute compilation d'une séance : `rustup update stable && rustup default
 stable`, puis `rustup target add wasm32-wasip1 x86_64-pc-windows-gnu`.
 
-**Pour reproduire, on ne compile pas** : `echo '{"route":"…","charge":{…}}' | PUPPETPAIE_CODE=logiciel/donnees
-atelier/sources/moteur/bin/linux/moteur route --racine <copie d'une fictive>` (ce binaire est celui de la dernière
-publication : il peut retarder sur les sources). Le binaire de l'atelier (`atelier/sources/atelier/bin/linux/
-moteur-atelier`) sert les mêmes routes (`moteur-atelier route --racine R --date AAAA-MM-JJ`) et date du dernier lot qui
-l'a refait (`git log` de ce fichier le dit).
+**Aucun programme compilé n'est rangé dans le dépôt** (Léandre, 27/12/2026 : « Ça éviterait de remplir le dépôt de
+poubelle »). On se sert de deux programmes :
 
-**Rejouer une fictive sans rien compiler** : `moteur-atelier scenario rejouer <dossier de la fictive> <installation
+- **celui des tests** (`cargo build --profile essais -p atelier`, dans la cible de l'atelier : `essais/moteur-atelier`), pour
+  jouer le code du jour ;
+- **celui des compagnies**, pour reproduire un cas sans rien compiler, en quelques secondes :
+
+```bash
+V=$(gh api repos/LeandreSimioni/Puppetpaie/releases/latest --jq .tag_name)
+curl -sSLo l.zip https://github.com/LeandreSimioni/Puppetpaie/releases/latest/download/puppetpaie-${V#v}-linux.zip && unzip -q l.zip
+echo '{"route":"…","charge":{…}}' | PUPPETPAIE_ESSAIS_HORS_RESEAU=1 PUPPETPAIE_CODE=donnees linux/moteur route --racine <copie d'une fictive> --date AAAA-MM-JJ
+```
+
+**Rejouer une fictive** : `moteur-atelier scenario rejouer <dossier de la fictive> <installation
 neuve> [--jusqu-au AAAA-MM-JJ]` (le dossier, pas son `gestes.jsonl`) ; la compagnie rejouée est dans
 `<installation>/fictives/ajoutee-…`, avec son journal. `scenario livrer` rend la fictive telle qu'elle se publie : sans
 journal des incidents. `PUPPETPAIE_INCIDENTS=<dossier>` déplace le journal des incidents dans
 `<dossier>/incidents.json`.
 
-**Une PR dont la suite est rouge ne se fusionne pas.** La suite complète (`cargo test --profile essais --no-fail-fast`,
-dans `atelier/sources`) se lance **une fois, par l'orchestrateur, quand Léandre s'apprête à fusionner**, en arrière-plan ; à l'arrivée d'un
+**Une PR dont la suite est rouge ne se fusionne pas.** La suite complète (`cargo test --profile essais
+--no-fail-fast --workspace --exclude atelier --exclude onglet`, dans `atelier/sources`) se lance **une fois, par l'orchestrateur, quand Léandre s'apprête à fusionner**, en arrière-plan ; à l'arrivée d'un
 lot, il ne lance que les tests des crates que le lot touche (`-p <crate>` ; dans `moteur`, le binaire concerné :
-`-p moteur --test routes`, `--test rejeu`…). Avant, `rm -rf "${CARGO_TARGET_DIR:-target}/tmp"` (les dossiers de travail
+`-p moteur --test routes`, `--test rejeu`…). **Après la suite, un test se relance par son nom avec les mots de
+la suite** (`--workspace --exclude atelier --exclude onglet --test rejeu -- <son nom>`) : elle a déjà tout compilé. Avec
+`-p moteur`, une bibliothèque commune (`syn`) prend d'autres options et les treize crates se recompilent. Avant, `rm -rf "${CARGO_TARGET_DIR:-target}/tmp"` (les dossiers de travail
 des tests, ~3 Go). **À ce moment aussi, la cible Windows se vérifie**, celle que les compagnies reçoivent :
 `cargo check --locked --target x86_64-pc-windows-gnu --manifest-path moteur/Cargo.toml`, puis celui de
 `fenetre/Cargo.toml` (dans un conteneur neuf : `rustup target add x86_64-pc-windows-gnu` et le paquet
@@ -34,11 +43,8 @@ lancé à la main : un rouge sur `main` dit au suivant que rien n'est vert, et s
 navigateur**, celle de la démo : `cargo check --locked --target wasm32-wasip1 --manifest-path moteur/Cargo.toml`, puis
 celui d'`onglet/Cargo.toml` (dans
 un conteneur neuf : `rustup target add wasm32-wasip1` ; le C de `ring` passe par le `clang` du système) ; le flux
-« Tests » le fait aussi (son passage `navigateur`). **Et les articles cités**, en trois secondes, sans rien compiler :
-`PUPPETPAIE_CODE=logiciel/donnees atelier/sources/atelier/bin/linux/moteur-atelier releve-conventions comparer
-conventions conventions` (un lien cassé, ou un texte de salaires que nos minima ne portent pas, la fait échouer ; le flux « Articles cités » la
-refait après chaque fusion sur `main`). **Et chaque route se clique**, en quinze secondes, avec le binaire de l'atelier
-refait : `PUPPETPAIE_ATELIER=<moteur-atelier> node atelier/outils/garde/cliquable.js <dossier neuf>` parcourt la vraie
+« Tests » le fait aussi (son passage `navigateur`). **Et chaque route se clique**, en quinze secondes, avec le programme
+des tests : `PUPPETPAIE_ATELIER=<moteur-atelier> node atelier/outils/garde/cliquable.js <dossier neuf>` parcourt la vraie
 fenêtre comme une personne (l'accueil, le « + », chaque place d'une fictive) ; tout ce qui s'y voit doit recevoir le clic,
 et chaque route qui a une place doit s'y trouver (le 11/12/2026, un voile couvrait les choix du « + ») ; le flux « Tests »
 le refait (son passage `fenetre`). **Et chaque bouton va jusqu'au bout** (Léandre, 15/12/2026 : « on peut pas verifier tous
@@ -68,21 +74,21 @@ que la démo ne parte, et une démo qui ne s'ouvre pas ne remplace pas celle du 
   éprouvent des fonctionnements d'ensemble, ils ne rattrapent pas les erreurs des agents. Un test monte sa
   propre compagnie (`outils::dossier_de_test`).
 - **Aucun test ne sort de la machine** : gardé par `moteur/tests/fichiers/garde_reseau.rs`.
-- **L'atelier** (la crate `atelier`, son binaire du nuage `moteur-atelier`, jamais livré : les relevés des textes, les
-  outils, les scénarios du banc) est hors de `default-members` : la suite ci-dessus ne le construit pas. Il allume la
-  feature `atelier` de ce qu'il prend, donc il se construit et se teste dans sa propre cible (`<cible>-atelier`,
-  `-p atelier`) ; ce qui est sous `#[cfg(feature = "atelier")]` y compile sans avertissement. **Le dépôt le garde
-  compilé** (`atelier/sources/atelier/bin/linux/moteur-atelier`) : le garde avant commit et la publication s'en servent
-  sans rien compiler. Il embarque les routes et le calcul : à son lancement, il compare l'empreinte des sources qu'il
-  porte à celle des sources présentes (`atelier::fraicheur`) et dit « ATTENTION » s'il date d'avant elles ; ce qu'il
-  rejoue alors ne prouve rien. L'exécutant ne le compile jamais ; l'orchestrateur le refait une fois, avec la suite
-  complète, quand il en voit l'avertissement (`cargo build --release -p atelier`, dans la cible de l'atelier, puis copier le binaire).
+- **Les textes** (la crate `textes`, son petit programme `textes`, jamais livré : le relevé des lois et des conventions,
+  leur veille, le garde avant commit) se compilent seuls (`cargo build --profile essais -p textes`) : le garde en a besoin
+  avant le premier commit d'une séance, et GitHub les refait dans ses flux. Leurs tests passent avec la suite.
+- **L'atelier** (la crate `atelier`, son programme `moteur-atelier`, jamais livré : les outils, les scénarios du banc) est
+  hors de `default-members`. Il allume la feature `atelier` de ce qu'il prend, donc il se construit et se teste dans sa
+  propre cible (`<cible>-atelier`, `-p atelier`) ; ce qui est sous `#[cfg(feature = "atelier")]` y compile sans
+  avertissement. À son lancement, il compare l'empreinte des sources qu'il porte à celle des sources présentes
+  (`atelier::fraicheur`) et dit « ATTENTION » s'il date d'avant elles ; ce qu'il rejoue alors ne prouve rien.
 
-## Jouer un lot : quel binaire
+## L'ordre d'une compilation
 
-Celui des tests suffit : `cargo build --profile essais -p atelier`, dans la cible de l'atelier, donne `essais/moteur-atelier`,
-qui sert les routes du code du jour. Celui que le dépôt garde (`atelier/sources/atelier/bin/linux/`) ne se refait qu'une
-fois, quand Léandre s'apprête à fusionner.
+Léandre, 27/12/2026 : « Je déteste quand on est en train de compiler des trucs qui ensuite vont être faux et qu'on attend
+30 minutes ». D'abord les tests du lot, par leur nom ; verts, la suite, en même temps que les types de Windows et du
+navigateur ; puis l'atelier, dont `cargo test --profile essais -p atelier` fait aussi le programme qui joue le lot.
+**La finition des programmes livrés (`--release`) ne se fait jamais ici** : elle ne trouve pas d'erreur, et « Publier » la fait.
 
 ## Une refonte du calcul : la comparaison au centime
 

@@ -7,7 +7,7 @@ relevé est le plus récent des `articles-*.md`. Ce fichier dit, par sujet ajout
 moteur s'en sert (les sujets plus anciens sont décrits dans les commentaires de `textes.rs` et dans les LISEZ-MOI des dossiers
 qui les citent : `dfs/`, `plafond-intermittents/`, `majoration-caisses-conges/`…).
 
-`xml-versions/` est écrit par le même relevé (`moteur-atelier releve-codes moissonner`, après `--reconstruire` pour un
+`xml-versions/` est écrit par le même relevé (`textes releve-codes moissonner`, après `--reconstruire` pour un
 entrepôt construit avant qu'il les garde) : chaque version datée d'un article suivi, en vigueur ou non, sous le jour où elle
 commence (`D241-7-20260615.xml`), et `releve.json` les liste sous `versions`. `xml/` porte toujours la dernière version ; un
 barème d'une année cite celle de son année dans `xml-versions/` (le barème 2026 : `xml-versions/D241-7-20260615.xml`, la
@@ -107,7 +107,7 @@ professionnelle (par la victime) ».
 
 `articles-20261029.md`, section « La reduction generale et les deductions forfaitaires pour frais professionnels »
 (`xml/D241-10.xml`, version en vigueur depuis le 15/06/2026, issue du décret n° 2026-509 du 12/06/2026) ; domaine
-`reduction_generale` de `atelier/src/releve/codes/textes.rs`.
+`reduction_generale` de `textes/src/releve/codes/textes.rs`.
 
 - **D. 241-10, I** : pour les salariés du IV de L. 241-13, « Coefficient = (T min + (T delta × [(1/2) × (3 × a × salaire minimum
   calculé pour un an / rémunération annuelle brute - 1)] P )) × b », les autres valeurs étant celles de D. 241-7.
@@ -161,7 +161,7 @@ qu'un 118 de la même année remplace (`envois/src/releve_retours.rs`, `poser_ef
 
 ## Le mode de tarification des AT/MP : D. 242-6-2 et D. 242-6-14 (relevé du 29/10/2026)
 
-Domaine `atmp_tarification` de `atelier/src/releve/codes/textes.rs`, relevé le 29/10/2026 (`moteur-atelier releve-codes
+Domaine `atmp_tarification` de `textes/src/releve/codes/textes.rs`, relevé le 29/10/2026 (`textes releve-codes
 moissonner`, puis `rapport`) : `articles-20261029.md`, section « Le mode de tarification des accidents du travail et
 maladies professionnelles » ; `xml/D242-6-2.xml`, `xml/D242-6-14.xml`.
 
@@ -195,7 +195,7 @@ cotisations dues à compter de 2027 : `../tarification-atmp/`).
   risque que l'entreprise n'avait pas, a les taux nets collectifs l'année de sa création et les deux années civiles
   suivantes (version du décret, cotisations de 2027 et après : le moteur ne s'en sert pas). **La version applicable aux
   cotisations jusqu'à 2026** (`xml-anterieur/D242-6-17.xml`, `LEGIARTI000022446511`, en vigueur du 01/01/2012 au
-  15/10/2026, relevée le 30/10/2026 par `moteur-atelier releve-codes comparer` dans l'archive globale LEGI) : « Les taux nets
+  15/10/2026, relevée le 30/10/2026 par `textes releve-codes comparer` dans l'archive globale LEGI) : « Les taux nets
   collectifs sont applicables aux établissements nouvellement créés durant l'année de leur création et les deux années
   civiles suivantes, quel que soit leur effectif ou celui de l'entreprise dont ils relèvent », sauf le taux unique d'une
   entreprise qui l'a choisi, et sauf un établissement issu d'un précédent (même activité, mêmes moyens, la moitié du
@@ -218,7 +218,7 @@ ce taux.
 
 ## La réduction de cotisations salariales des heures supplémentaires et complémentaires, et la déduction patronale (relevé du 02/11/2026, lot LONG7)
 
-Domaine `heures_supplementaires` de `atelier/src/releve/codes/textes.rs` : L241-17 (la réduction, son taux par
+Domaine `heures_supplementaires` de `textes/src/releve/codes/textes.rs` : L241-17 (la réduction, son taux par
 décret, son imputation sur la vieillesse de L241-3 et sa limite), L241-18 et L241-18-1 (la déduction forfaitaire patronale
 par heure supplémentaire, sous vingt salariés et à partir de vingt), D241-21 (le taux : la somme des taux de vieillesse à la
 charge du salarié, au plus 11,31 %), D241-22, D241-24 (1,50 € et 0,50 €), D241-25 ; D241-23 et D241-26 n'ont plus de
@@ -293,7 +293,7 @@ L133-5-3-1, L133-5-4), comme les barèmes, citent encore `../legi-entrepot/`.
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `articles-20260919.md` : `b5e15225c72f130ae44b26bafc47756756a827793545c1290f266ea350acee01`
 - `articles-20260921.md` : `a62c1dfd90be51b251f2126afbdbe4596d652851c361d200cf5a566e21631059`

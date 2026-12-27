@@ -286,7 +286,7 @@ pub fn lire_reponse_tiers<T: ReponseDUnTiers>(texte: &str, phrase: &str) -> R<T>
 /// UN TEXTE QU'ECRIT UN JSON, A SON ENDROIT : une valeur texte ou une cle, son pointeur (RFC 6901), et ce que dit l'objet
 /// d'une liste le plus proche au-dessus (`entree` : ses valeurs simples, dans l'ordre du fichier, `(cle, valeur)`). Ce
 /// n'est pas une lecture : un balayage qui cherche un motif dans un fichier, quelle que soit sa forme
-/// (`atelier::releve::texte_kali::citations`, les articles de convention que citent nos donnees, notes comprises).
+/// (`textes::releve::texte_kali::citations`, les articles de convention que citent nos donnees, notes comprises).
 #[derive(Debug, Clone)]
 pub struct TexteDuJson {
     pub pointeur: String,

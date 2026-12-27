@@ -27,6 +27,6 @@ date prévue y est alors déclarée. La reprise plus tôt que prévu : `arret-re
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `ameli-formalites-employeur-arret-travail-20240906.md` : `e28e3773a3fc2c6eacaf203fffe0296c76b0afa16fd6fdb5c510902fe2c828af`

@@ -94,7 +94,7 @@ ligne du bulletin : `droit::bareme::bareme_du_detail_urssaf`) ; le barème 2025 
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `urssaf-taux-reduits-cas-particuliers-20260715.pdf` : `15cdbb769591210624cf50c72423022a60cbab15cf84ea1a8d30135194ae4bd9`
 - `urssaf-taux-reduits-cas-particuliers-20260715.txt` : `104c6ea66cc17f64f6f4e6837575bdcb0e53aeef976b48b04a7791ae75e4deac`

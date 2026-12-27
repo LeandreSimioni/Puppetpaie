@@ -14,8 +14,8 @@
 //!              place ; si ca casse en route, tout revient.
 //!
 //! UNE ARCHIVE PAR SYSTEME, ET UNE TOUT-SYSTEME. `logiciel/` porte les programmes des trois systemes : `puppetpaie.exe` et
-//! `WebView2Loader.dll` a la racine (Windows, le seul suivi par Git), `linux/puppetpaie` et `linux/moteur`,
-//! `mac/puppetpaie` et `mac/moteur` (poses par le flux « Publier », universels Intel et Apple pour le Mac) : Linux et Mac
+//! `WebView2Loader.dll` a la racine (Windows), `linux/puppetpaie` et `linux/moteur`,
+//! `mac/puppetpaie` et `mac/moteur` (universels Intel et Apple), tous poses par le flux « Publier » : Linux et Mac
 //! ont tous deux un `puppetpaie`, chacun son dossier (`dossier_programmes`). Une version a une archive par systeme (les
 //! fichiers communs et ceux de ce systeme, `systeme_du_fichier`) et une qui porte tout (`CleDArchive::DeTous` : un dossier
 //! portable pour plusieurs machines, et le repli), chacune signee ; `derniere.json` les nomme sous `archives`. Une
@@ -200,7 +200,7 @@ impl From<CleDArchive> for String {
     }
 }
 
-/// Ce qui, a la racine de `logiciel/`, n'est que de Windows : la fenetre (suivie par Git), le chargeur de WebView2 qu'elle
+/// Ce qui, a la racine de `logiciel/`, n'est que de Windows : la fenetre, le chargeur de WebView2 qu'elle
 /// charge au demarrage, et le moteur s'il y est pose.
 const PROPRES_A_WINDOWS: [&str; 3] = ["puppetpaie.exe", "WebView2Loader.dll", "moteur.exe"];
 

@@ -711,10 +711,10 @@ fn le_catalogue_est_range() {
     assert!(r["ok"] == json!(false) && r["refus"]["classe"] == json!("RouteInconnue") && r["refus"]["a_part"]["route"].is_string(), "{}", r);
 }
 
-/// L'ATELIER N'ENTRE JAMAIS DANS LE LOGICIEL :la crate `atelier` (le binaire `moteur-atelier`) allume la feature
+/// L'ATELIER N'ENTRE JAMAIS DANS LE LOGICIEL : la crate `atelier` (le binaire `moteur-atelier`) allume la feature
 /// `atelier` de ce qu'elle prend, et Cargo unifie les features de ce qu'il construit ensemble. Elle est donc hors de
 /// `default-members` de l'espace (la suite ne l'allume jamais), au-dessus de tout le logiciel, et aucun manifeste ne la
-/// prend, ni l'espace (toute section, essais compris) ni la fenetre.
+/// prend, ni l'espace (toute section, essais compris) ni la fenetre. Les textes (la crate `textes`) non plus.
 #[test]
 fn l_atelier_reste_hors_du_logiciel() {
     let (membres, logiciel) = (membres(), le_logiciel());
@@ -2014,13 +2014,13 @@ fn la_table_publiee_est_la_table_livree(sous: &str, fichiers: Vec<(String, Strin
 /// LE TEXTE QUE LE LOGICIEL ENVOIE EST LE TEXTE SERVI : pour chaque convention envoyee
 /// (`droit::texte_de_convention::ENVOYEES`), le fichier livre (`envoye_sous`), decompresse, est octet pour octet
 /// `conventions/<FORME_SERVIE>/<IDCC>.json`. L'ouverture pose l'un, puis prend l'autre au tag de la version
-/// (`routes::convention`) : differents, ils se remplaceraient a chaque ouverture. `moteur-atelier releve-conventions
+/// (`routes::convention`) : differents, ils se remplaceraient a chaque ouverture. `textes releve-conventions
 /// fichier` les ecrit ensemble.
 #[test]
 fn le_texte_envoye_est_le_texte_servi() {
     use std::io::Read as _;
     use droit::texte_de_convention::{envoye_sous, servi_sous, DOSSIER_DU_DEPOT, ENVOYEES};
-    let refaire = "`moteur-atelier releve-conventions fichier conventions` les refait ensemble";
+    let refaire = "`textes releve-conventions fichier conventions` les refait ensemble";
     for idcc in &ENVOYEES {
         let envoye = envoye_sous(&depot().join("logiciel/donnees"), idcc);
         let servi = depot().join(DOSSIER_DU_DEPOT).join(servi_sous(idcc));

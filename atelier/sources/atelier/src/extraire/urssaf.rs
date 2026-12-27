@@ -330,7 +330,7 @@ pub fn relever(table: &Path, sites: &Path, cog: &Path, jour: &Jour) -> R<Releve>
     let quoi = "Les organismes de recouvrement et leur code a trois chiffres, tel que la DPAE l'attend en C_URSSAF \
                 (positions 133-136, annexe II.1 de la norme), et le departement dont chacun releve.";
     let note = format!(
-            "Trois sources relevees et datees -- `moteur sources` : urssaf-table-des-urssaf (les codes, {}), \
+            "Trois sources relevees et datees -- `textes sources` : urssaf-table-des-urssaf (les codes, {}), \
              urssaf-liste-des-sites (region -> code, {}), insee-cog-2015-departements (departement -> ancienne region, {}), \
              deposees dans atelier/reference/sources/. Extrait par `moteur extraire urssaf` le {} ; ne pas editer a la main. \
              Le rattachement d'une entreprise a une Urssaf est un fait ADMINISTRATIF, \

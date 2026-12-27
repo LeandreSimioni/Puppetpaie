@@ -41,7 +41,7 @@ de Luhn (`cle_juste`, dite à la saisie sans refuser la fiche). Tests : `la_cle_
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `insee-schema-nir-20261028.html` : `60694c51166bc364c1357cac1d72718368d010d1b67e2fa04f6a5fff5e70bdbb`
 - `insee-schema-nir-20261028.txt` : `80ca7eff20603011fb4fc4b7162fc6614079443b774bd1a53eda7517ad359bd0`

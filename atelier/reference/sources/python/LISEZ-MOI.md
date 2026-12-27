@@ -82,7 +82,7 @@ tables que Python 3.11.17 avait produites.
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `python-cpython-3.11.17-encodings-aliases-20261015.txt` : `6fdcc49ba23a0203ae6cf28e608f8e6297d7c4d77d52e651db3cb49b9564c6d2`
 - `python-cpython-3.11.17-pyexpat-20261015.txt` : `a71e4173e667bc690a3df2b8b8fe434c64a589fff0160d4aabf8a92149ad2ee5`

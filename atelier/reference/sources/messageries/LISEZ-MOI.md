@@ -96,7 +96,7 @@ markdown -t plain --wrap=none`. Les originaux, d'entreprises privées, vont au d
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `apple-icloud-reglages-serveur-mail-20261214.txt` : `e4c133f953de75f54dd12124e8b2339936431f22a0e752de1d7e178f2ac42e54`
 - `free-email-application-de-messagerie-20261214.txt` : `3a3f3db8a3eed50af6964a642384c841f48d239721f2780e42ca1de797c98319`

@@ -69,8 +69,8 @@ Un refus ne laisse rien sur le disque.
 ## La suite d'une séance
 
 Toutes les commandes suivantes nomment la compagnie par `PUPPETPAIE_DONNEES`. Sans `prive/` voisin, c'est
-indispensable : le moteur prendrait sinon le logiciel lui-même pour compagnie. Dans le nuage, le moteur Linux livré
-est `atelier/sources/moteur/bin/linux/moteur` (il peut retarder sur les sources : sinon, `cargo build --release`).
+indispensable : le moteur prendrait sinon le logiciel lui-même pour compagnie. Dans le nuage, le moteur est
+celui de la dernière Release ou celui des tests (`TESTER-ET-PUBLIER.md`).
 
 ```bash
 moteur essai monter
@@ -119,7 +119,7 @@ logiciel :
    l'Hôtel de Bourgogne) : le `bic` `BDFEFRPPCCT` et l'`iban` `FR7630001000640000000000040` (banque 30001, guichet
    00064, un numéro de compte de onze zéros, clé RIB 40, clé de l'IBAN 76), si bien qu'une compagnie d'essai montée
    depuis l'une d'elles n'a rien à retoucher. Ce compte n'existe pas ; le garde avant commit le connaît (`FICTIVES`,
-   `atelier/sources/atelier/src/verifier_avant_commit.rs`). Un dépôt de test ne conserve rien et ne prélève rien.
+   `atelier/sources/textes/src/verifier_avant_commit.rs`). Un dépôt de test ne conserve rien et ne prélève rien.
 2. **Le mois ne doit pas être déjà déclaré sous ce SIRET.** La base d'essai connaît les DSN réelles de la compagnie :
    une DSN de test d'un mois déjà déposé en réel est prise pour un « annule et remplace » hors délai (« B1-207-05 »,
    « B1-208-12 »). Déposer sur le mois en cours, pas encore déclaré. Pour cela, rejouer la fictive jusqu'au mois

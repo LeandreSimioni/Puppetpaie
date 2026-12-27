@@ -61,7 +61,7 @@ médecine interne est une inférence. À trancher le jour où une DPAE de médec
 ## Thalie Santé et les intermittents : ce que disent les textes déposés
 
 Question posée le 21/11/2026 : les intermittents du spectacle relèvent-ils **obligatoirement** de Thalie Santé ?
-Ce que disent les textes de nos conventions (`conventions/2/<IDCC>.json` à la racine du dépôt, `moteur-atelier releve-conventions`) :
+Ce que disent les textes de nos conventions (`conventions/2/<IDCC>.json` à la racine du dépôt, `textes releve-conventions`) :
 
 - **3090, art. 11.8** (`KALIARTI000038665855`, en vigueur étendu depuis le 26/02/2019) : « Conformément au code du
   travail et à l'article 3.2 de l'accord collectif national interbranche relatif à la santé au travail des salariés
@@ -104,7 +104,7 @@ production cinématographique seulement.
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `datagouv-spst-liste-20261023.html` : `799e34c7923c658a71490b7052c61e0941625f55b88489a4f156429bdfb3eccb`
 - `urssaf-sst-dpae-20261023.csv` : `04dc77d8bb22cf99e64901c85ac6c520fcc2f3ae0806554503f5345e0d563ecb`

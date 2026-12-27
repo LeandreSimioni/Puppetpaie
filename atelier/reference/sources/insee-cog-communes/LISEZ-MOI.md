@@ -35,7 +35,7 @@ du NIR, `insee-nir-siret/`), et peuvent être un code extension.
 
 - `logiciel/donnees/communes-de-naissance.csv` est ce que le logiciel en lit (`sources.json`,
   `insee-cog-communes-depuis-1943`, `insee-cog-communes-outremer-depuis-1943`, `insee-cog-codes-extension`) : par code,
-  chaque nom avec son début et sa fin, les codes extension compris (`moteur-atelier reduire-tables`,
+  chaque nom avec son début et sa fin, les codes extension compris (`textes reduire-tables`,
   `droit::communes_de_naissance::pour_le_logiciel` ; les fichiers déposés restent entiers, et le test `referentiels`
   vérifie l'une par les autres).
 - `droit::communes_de_naissance` la lit : la fiche d'un salarié propose sa commune de naissance depuis son numéro de
@@ -44,7 +44,7 @@ du NIR, `insee-nir-siret/`), et peuvent être un code extension.
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `insee-cog-codes-extension-20260101.csv` : `8d9c77ffa087bde81bd066f3404724354893cc753b76f54cbdfb916ea27b965e`
 - `insee-cog-communes-depuis-1943-20260101.csv` : `08c532ed8dade0a048aa4e1d72b8a25852a3aa05ce79c7911276031235d6eeee`

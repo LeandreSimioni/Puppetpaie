@@ -26,7 +26,7 @@ cameraman » (l. 2265-2268, et l. 2288 « cameraman voir cadreur ») ; perchiste
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `cnrs-inalf-femme-j-ecris-ton-nom-1999.pdf` : `242329ac750705c000b4e5528e93924f8fbf8d50e84b25dc554ce528fe332c2d`
 - `cnrs-inalf-femme-j-ecris-ton-nom-1999.txt` : `3ca30f33d59ca8ad105a0fff9e8a749f114faef5f175592b4e6dc065bf347969`

@@ -1,8 +1,11 @@
 # L'espace Cargo du moteur : une crate par partie, chaque flèche descend.
 #
+#     textes        les textes deposes, dans le petit programme `textes`, jamais livre : leur releve (LEGI, KALI, les
+#                   missions de la DGFiP), leur veille, le garde avant commit ; ne prend rien au-dessus du mur, et seul
+#                   l'atelier le prend
 #     atelier       tout ce qui n'est pas le logiciel, dans le binaire du nuage `moteur-atelier`, jamais livre : les
-#                   releves des textes, les referentiels, les tables Unicode, le garde avant commit, le guet, les
-#                   bulletins fictifs, les outils sur une compagnie, les scenarios du banc ; rien ne le prend
+#                   referentiels, les tables Unicode, le guet, les bulletins fictifs, les outils sur une compagnie, les
+#                   scenarios du banc ; rien ne le prend
 #     moteur        la ligne de commande `moteur`, l'interface (le serveur de la fenetre, la page d'accueil, la veille
 #                   qui tourne) et la publication par GitHub (ce que le flux « Publier » appelle)
 #     routes        la porte du moteur (l'enveloppe, le catalogue) et chaque route ; ce qu'elles font : la compagnie
@@ -57,7 +60,7 @@
 # que rien ne prend, qui ne se construit que pour le navigateur (`wasm32-wasip1`, profil `navigateur`).
 
 [workspace]
-members = ["socle", "disque", "droit", "calcul", "engagement", "mur", "documents", "declarations", "envois", "compagnie", "import", "routes", "moteur", "atelier", "onglet"]
+members = ["socle", "disque", "droit", "calcul", "engagement", "mur", "documents", "declarations", "envois", "compagnie", "import", "routes", "moteur", "textes", "atelier", "onglet"]
 default-members = ["socle", "disque", "droit", "calcul", "engagement", "mur", "documents", "declarations", "envois", "compagnie", "import", "routes", "moteur"]
 exclude = ["fenetre", "fabrique-pdf"]
 resolver = "2"

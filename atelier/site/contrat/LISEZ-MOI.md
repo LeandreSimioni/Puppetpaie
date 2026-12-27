@@ -14,9 +14,10 @@ fermer l'onglet efface tout.
   - le chapeau, une phrase ;
   - la réponse (`reponse`) : combien de contrats sont sous le minimum, ou qu'ils l'atteignent (`titre`), ce qui manque
     sur chacun (`manque`), en orange ce qui attend la personne (`attend`) et les fichiers dont elle parle et qui ne sont
-    pas déposés (`sans_contrat`). Dans son coin, le témoin : rien quand c'est à jour, « recalcul… » qui tourne tant que
-    la page attend le moteur. Avant la première réponse, la boîte est là, vide, son témoin tournant ;
-  - le dépôt (`depot`) : glisser les contrats, ou cliquer pour les choisir ;
+    pas déposés (`sans_contrat`). Dans son coin, le témoin : rien quand c'est à jour, le signe d'attente tant que
+    la page attend le moteur ;
+  - le dépôt (`depot`) : glisser les contrats, ou cliquer pour les choisir ; une réponse qui demande seulement de les
+    déposer est dite dans sa boîte, une seule pour les deux ;
   - « Vos contrats » (`contrats`) : une ligne par contrat, dans l'ordre de la route : sa marque (! sous le minimum, à
     faire, ou un fichier qui ne se lit pas ; ✓ au minimum ; – rien ne s'y compare, ou une convention qui ne se relit
     pas), le fichier, ce qui s'en lit (`dit` : les dates, l'employeur, le métier et la convention), chaque ligne de
@@ -41,7 +42,7 @@ fermer l'onglet efface tout.
   droits (`/droits/reconnaissance.js`, et ses fichiers sous `/droits/ocr/` : `droits/LISEZ-MOI.md`), et les envoie
   tels quels à la route (`lu_sur_image`, le même type que celui de `droits-des-pieces`), qui les range en lignes, de haut
   en bas puis de gauche à droite, et les lit comme le texte d'un PDF. Pendant la reconnaissance, la ligne du contrat dit
-  « lecture… » et le témoin tourne. Rien ne s'en garde ailleurs que dans l'onglet.
+  « lecture… » et le témoin se voit. Rien ne s'en garde ailleurs que dans l'onglet.
 - « Un problème, une idée ? » : la boîte du logiciel, telle que la page des droits la porte (`droits/LISEZ-MOI.md`) ;
   la page prend ses fichiers là où le déploiement les pose, sous `/droits/logiciel/`.
 

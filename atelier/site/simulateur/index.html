@@ -33,6 +33,13 @@ h2{font:400 1.45rem/1.25 "EB Garamond",Georgia,serif;margin:2.4rem 0 .8rem}
 .chapeau{margin:0 0 2rem;color:var(--gris)}
 a{color:var(--bleu)}
 .cache{display:none}
+/* LA PAGE PARAÎT QUAND ELLE EST PRÊTE, d'un coup : jusque-là, le signe d'attente seul (/attente.svg, celui du logiciel), et
+   seulement si cela dure. */
+#attente{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#attente.cache{display:none}
+#attente:not(.cache)~*{visibility:hidden}
+#attente img,.temoin{animation:tarde .3s step-end}
+@keyframes tarde{from{visibility:hidden}}
 .avis{margin:1rem 0;padding:.8rem 1rem;background:var(--voile)}
 .avis p{margin:0 0 .5rem}
 /* Les cases : quatre sur une rangée, deux sur un téléphone ; une liste prend deux places. */
@@ -110,6 +117,8 @@ table.bulletin tr.partie td{font-weight:600;padding-top:.8rem;border-bottom:1px 
 .bouton{display:inline-block;font:500 .95rem/1.2 "Libre Franklin",sans-serif;padding:.6rem 1rem;border-radius:var(--rayon);border:1px solid var(--bleu);background:var(--bleu);color:#fff;text-decoration:none}
 .pied{margin:2.4rem 0 0;font-size:.85rem;color:var(--gris)}
 </style>
+<div id="attente" role="status" aria-label="La page se prépare"><img src="/attente.svg?v=20261227" alt="" width="48" height="54"></div>
+<noscript><style>#attente{display:none}#attente~*{visibility:visible!important}</style></noscript>
 <main>
   <h1><a class="logo" href="/" aria-label="PuppetPaie, retour à l'accueil"><svg viewBox="40 125 515 515" aria-hidden="true">
       <path class="trait" d="M262 164 C186 156 124 218 126 300 C128 382 188 446 266 438"/>
@@ -136,7 +145,7 @@ table.bulletin tr.partie td{font-weight:600;padding-top:.8rem;border-bottom:1px 
   </details>
 
   <!-- LE RÉSULTAT : trois chiffres, les deux barres, le détail, les droits, ce que le calcul suppose. -->
-  <div id="resultat" aria-live="polite"><p class="attente">Le calcul se prépare…</p></div>
+  <div id="resultat" aria-live="polite"></div>
 
   <div class="bas">
     <p>Pour faire cette paie pour de vrai, avec le contrat, la DPAE et la DSN :</p>

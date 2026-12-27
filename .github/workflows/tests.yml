@@ -1,8 +1,8 @@
 # TOUS LES TESTS, LANCES AILLEURS QUE SUR LE POSTE QUI DEPOSE.
 #
 # La suite du moteur : `cargo nextest run` dans l'espace `atelier/sources/` : les crates du logiciel, du socle au moteur
-# (`default-members`) ; puis la suite de la crate `atelier`, dans sa cible. Elle tourne sur des compagnies
-# de test que les tests montent eux-memes, jamais sur `prive/`.
+# (`default-members`), et le petit programme des textes ; celle de la crate `atelier` se joue la ou son binaire se fait
+# (`fenetre`). Elle tourne sur des compagnies de test que les tests montent eux-memes, jamais sur `prive/`.
 #
 # ROUGE = ON NE FUSIONNE PAS.
 
@@ -34,10 +34,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: Swatinem/rust-cache@v2
         with:
-          # Les deux cibles : celle de la suite livree et celle de la suite de l'atelier (sinon elle se recompile a froid).
-          workspaces: |
-            atelier/sources
-            atelier/sources -> target-atelier
+          workspaces: atelier/sources
       # nextest en binaire precompile : rien a compiler, aucune minute de plus.
       - uses: taiki-e/install-action@nextest
       # LES DOSSIERS DES TESTS EN MEMOIRE : chaque fichier ecrit attend que le disque l'ait vraiment pose
@@ -49,11 +46,7 @@ jobs:
           mkdir -p target/tmp
           sudo mount -t tmpfs tmpfs target/tmp
       - name: Lancer la suite du moteur
-        run: cargo nextest run --cargo-profile essais --locked --no-fail-fast
-      # La crate `atelier`, hors de `default-members`, dans sa propre cible : elle allume la feature `atelier` de ce
-      # qu'elle prend, qui se recompile donc a part (atelier/AGENTS.md, « Les tests »).
-      - name: Lancer la suite de l'atelier
-        run: cargo nextest run --cargo-profile essais --locked -p atelier --target-dir target-atelier
+        run: cargo nextest run --cargo-profile essais --locked --no-fail-fast --workspace --exclude atelier --exclude onglet
 
   # LA CIBLE WINDOWS, celle que les compagnies recoivent : le moteur et la fenetre se compilent pour elle, comme
   # l'installeur les construit (`atelier/installeur/construire.sh`), mais en verifiant seulement les types. Sans ce
@@ -108,15 +101,23 @@ jobs:
         with:
           key: fenetre
           workspaces: atelier/sources -> target-atelier
-      - name: Le binaire de l'atelier
+      - uses: taiki-e/install-action@nextest
+      # La crate `atelier`, hors de `default-members`, dans sa propre cible : elle allume la feature `atelier` de ce
+      # qu'elle prend, qui se compile donc a part. Sa suite fait le binaire que les gardes cliquent.
+      - name: Le binaire de l'atelier, et sa suite
         working-directory: atelier/sources
-        run: cargo build --profile essais --locked -p atelier --target-dir target-atelier
+        run: cargo nextest run --cargo-profile essais --locked -p atelier --target-dir target-atelier
+      # Un test rouge n'empeche pas les clics : le binaire est fait, et chaque garde dit ce qu'elle voit.
       - name: Playwright et Chromium
+        if: ${{ !cancelled() }}
         run: npm install -g playwright && playwright install --with-deps chromium
       - name: Chaque route se clique
+        if: ${{ !cancelled() }}
         run: PUPPETPAIE_ATELIER="$PWD/atelier/sources/target-atelier/essais/moteur-atelier" node atelier/outils/garde/cliquable.js "$RUNNER_TEMP/garde"
       - name: Chaque bouton va jusqu'au bout
+        if: ${{ !cancelled() }}
         run: PUPPETPAIE_ATELIER="$PWD/atelier/sources/target-atelier/essais/moteur-atelier" node atelier/outils/garde/tout-cliquer.js "$RUNNER_TEMP/tout-cliquer"
       # DES VIES AU HASARD (`atelier/outils/garde/vies.js`) : une minute de gestes tires au sort, le logiciel ne se ferme jamais.
       - name: Des vies de compagnie au hasard
+        if: ${{ !cancelled() }}
         run: PUPPETPAIE_ATELIER="$PWD/atelier/sources/target-atelier/essais/moteur-atelier" node atelier/outils/garde/vies.js "$RUNNER_TEMP/vies"

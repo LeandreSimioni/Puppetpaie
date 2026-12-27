@@ -7,8 +7,9 @@
 # machines, et le repli). Chacune porte LE CONTENU DE `logiciel/` A SA RACINE, sans fictives : c'est un CONTRAT avec toutes
 # les installations posees, dont le code la deballe telle quelle (tete de compagnie/src/maj.rs) ; elle ne change plus de forme.
 # Chaque installation prend celle de son systeme (compagnie/src/maj.rs). Dans `logiciel/`, les programmes de Windows sont a la
-# racine (`puppetpaie.exe`, `WebView2Loader.dll`, les seuls suivis par Git) ; ceux de Linux et de Mac dans `logiciel/linux/`
-# et `logiciel/mac/` (`puppetpaie`, la fenetre ; `moteur`, le moteur, qui sous Mac est la fenetre elle-meme), poses ici seulement.
+# racine (`puppetpaie.exe`, `WebView2Loader.dll`) ; ceux de Linux et de Mac dans `logiciel/linux/` et `logiciel/mac/`
+# (`puppetpaie`, la fenetre ; `moteur`, le moteur, qui sous Mac est la fenetre elle-meme). Aucun n'est compile d'avance dans
+# le depot : ils se posent ici.
 #
 # A COTE (ticket #246, 22/10/2026) : L'ARCHIVE DES FICTIVES (`puppetpaie-<v>-fictives.zip`, signee, nommee dans
 # `derniere.json` sous `fictives` avec son empreinte : un poste la telecharge au premier clic sur la tuile d'une fictive
@@ -78,8 +79,7 @@ env:
   DEPOT: LeandreSimioni/PuppetPaie
 
 jobs:
-  # LES TABLES DES MISSIONS A L'ETRANGER (`moteur-atelier releve-missions`, atelier/src/releve/missions.rs, par le binaire
-  # de l'atelier que le depot garde compile : rien de l'atelier ne se compile a la publication) : les indemnites
+  # LES TABLES DES MISSIONS A L'ETRANGER (`textes releve-missions`, textes/src/releve/missions.rs) : les indemnites
   # journalieres et les taux de chancellerie de la DGFiP du jour, relevees et relues avant de livrer. Le moteur les range
   # dans le programme (`droit::missions`, `include_str!`) : elles se relevent une fois, avant toute compilation, et les
   # memes partent dans chaque systeme. Une paie passee ne change pas : son empreinte ne retient que les valeurs de ses
@@ -87,12 +87,35 @@ jobs:
   relever:
     if: github.repository == 'LeandreSimioni/PuppetPaie' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    outputs:
+      codes_au: ${{ steps.codes.outputs.jour }}
+    env:
+      TEXTES: atelier/sources/target/essais/textes
     steps:
       - uses: actions/checkout@v4
+      # Le petit programme des textes : deux minutes, moins quand la cache le garde.
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: textes
+          workspaces: atelier/sources
+      # Rien de ce qu'il fait n'arrete une publication : sans lui, les tables du depot partent, et le site garde son tableau.
+      - name: Le programme des textes
+        working-directory: atelier/sources
+        run: cargo build --profile essais --locked -p textes || echo "::warning::Le programme des textes ne s'est pas compile."
+
+      # Le jour des codes de loi, que l'accueil de puppetpaie.fr dit sous les conventions (`fabriquer`).
+      - name: Le jour ou les codes de loi sont a jour
+        id: codes
+        run: |
+          if JOUR="$("$TEXTES" releve-codes jour atelier/reference/sources)"; then
+            echo "jour=$JOUR" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Le jour des codes de loi ne se lit pas : la version se publie sans le tableau des conventions de l'accueil."
+          fi
 
       - name: Les tables des missions a l'etranger
         run: |
-          atelier/sources/atelier/bin/linux/moteur-atelier releve-missions atelier/reference/sources logiciel/donnees \
+          "$TEXTES" releve-missions atelier/reference/sources logiciel/donnees \
             || echo "::warning::Les tables des missions n'ont pas ete relevees : celles du depot partent."
 
       - uses: actions/upload-artifact@v4
@@ -258,15 +281,16 @@ jobs:
           chmod +x "$P/linux/moteur" "$P/linux/puppetpaie"
           ls -lR "$P"
 
-      # LE TABLEAU DES CONVENTIONS DE L'ACCUEIL DE PUPPETPAIE.FR (`moteur-atelier conventions-accueil`,
-      # atelier/src/conventions_accueil.rs, par le meme binaire de l'atelier) : le titre et la liste de la section des
-      # conventions, depuis la route `conventions-prises` sur les donnees qui partent. La Release le joint sous un nom
-      # fixe, `conventions-accueil.html` ; le deploiement du site le pose a la place de `<!--CONVENTIONS-->`
+      # LE TABLEAU DES CONVENTIONS DE L'ACCUEIL DE PUPPETPAIE.FR (`moteur maj --conventions-accueil`,
+      # moteur/src/publication/conventions_accueil.rs, par le moteur qui part) : le titre et la liste de la section des
+      # conventions, depuis la route `conventions-prises` sur les donnees qui partent, et le jour des codes de loi. La Release
+      # le joint sous un nom fixe, `conventions-accueil.html` ; le deploiement du site le pose a la place de `<!--CONVENTIONS-->`
       # (atelier/site/LISEZ-MOI.md). S'il ne se fabrique pas, la version se publie sans lui et le site garde le sien.
       - name: Le tableau des conventions de l'accueil
         run: |
           mkdir -p publication
-          if atelier/sources/atelier/bin/linux/moteur-atelier conventions-accueil publication/conventions-accueil.html \
+          if PUPPETPAIE_CODE=logiciel/donnees "$P/linux/moteur" maj --conventions-accueil publication/conventions-accueil.html \
+               --codes-au "${{ needs.relever.outputs.codes_au }}" \
              && grep -q '<ul class="conventions">' publication/conventions-accueil.html; then
             cat publication/conventions-accueil.html
           else

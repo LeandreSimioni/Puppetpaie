@@ -63,7 +63,7 @@ libellé de chaque contrôle, `RO.B004.R002`).
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `gip-mds-neores-cahier-technique-2026.1.2-20251024.pdf` : `ea39d8b58ae9f0dc29d6033ba6d2d90865a41c4fe48e6b2c662eb8025928f8bd`
 - `gip-mds-neores-cahier-technique-2026.1.2-20251024.txt` : `ceacfcf9cb9aa8d140c9f74d52e292e8cdf95accb27d098ca75ffebb6c3cf060`

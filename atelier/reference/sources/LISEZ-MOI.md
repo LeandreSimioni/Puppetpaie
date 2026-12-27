@@ -72,7 +72,7 @@ La notice de l’annexe 8 (`francetravail-annexe8-notice-liste-emplois-20261226.
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `afdas-1790-plaquette-loisirs-2026-20260929.md` : `7dc1279667ce011a247b4e7e713f1cfde12c621e3d0ebcb0e8b95264466c9a57`
 - `afdas-2026-plaquette-audiovisuel-dialogue-social-20260929.md` : `b541f580bccc2ee0f2bd6a0b46ab86917c1f42931d04efa29ede2121325d8657`

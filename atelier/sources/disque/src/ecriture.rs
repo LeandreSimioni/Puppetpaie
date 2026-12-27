@@ -43,7 +43,7 @@ fn ecrire_json_ainsi<T: Serialize + ?Sized>(chemin: &Path, donnees: &T, indent: 
 }
 
 /// Comme `ecrire_json_sur_le_disque`, pour des octets tels quels : un fichier recu qui se garde octet pour octet (le
-/// texte servi d'une convention, `routes::convention::tenir_a_jour`) ou fabrique d'un trait (`moteur-atelier
+/// texte servi d'une convention, `routes::convention::tenir_a_jour`) ou fabrique d'un trait (`textes
 /// releve-conventions fichier`).
 pub fn ecrire_octets_sur_le_disque(chemin: &Path, octets: &[u8]) -> R<()> {
     if let Some(dossier) = chemin.parent() {

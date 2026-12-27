@@ -35,24 +35,25 @@ h2{font:400 1.45rem/1.25 "EB Garamond",Georgia,serif;margin:2.4rem 0 .8rem}
 h3{font-size:1rem;font-weight:500;margin:1.4rem 0 .5rem}
 .chapeau{margin:0 0 2rem;color:var(--gris)}
 .cache{display:none}
+/* LA PAGE PARAÎT QUAND ELLE EST PRÊTE, d'un coup : jusque-là, le signe d'attente seul (/attente.svg, celui du logiciel), et
+   seulement si cela dure. */
+#attente{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#attente.cache{display:none}
+#attente:not(.cache)~*{visibility:hidden}
+#attente img,.temoin{animation:tarde .3s step-end}
+@keyframes tarde{from{visibility:hidden}}
 /* Lue par les lecteurs d'écran seulement. */
 .pour-lecteur{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .bloc{margin:0 0 1.8rem}
 .aide{margin:.1rem 0 0;font-size:.9rem;color:var(--gris)}
 a{color:var(--bleu);text-underline-offset:2px}
 /* La réponse, en tête, la même boîte dès l'ouverture : combien de contrats sont sous le minimum, ce qui manque, en
-   orange ce qui attend. Dans son coin, le témoin, qui tourne pendant le calcul et ne se voit pas sinon. */
-.reponse{position:relative;min-height:8rem;border:2px solid var(--filet);border-radius:8px;padding:1.3rem 6.5rem 1.3rem 1.4rem;margin:0 0 1.8rem}
+   orange ce qui attend. Dans son coin, le témoin : le signe d'attente, tant que le calcul se fait attendre. */
+.reponse{position:relative;border:2px solid var(--filet);border-radius:8px;padding:1.3rem 3.6rem 1.3rem 1.4rem;margin:0 0 1.8rem}
 .reponse .titre{font-size:1.5rem;font-weight:500;line-height:1.3;margin:0}
 .reponse .sous{font-size:.95rem;color:var(--gris);margin:.5rem 0 0}
 .reponse .attend{font-size:.95rem;color:var(--orange);font-weight:500;margin:.6rem 0 0}
-.temoin{position:absolute;top:1rem;right:1rem;display:none;align-items:center;gap:.35rem;font-size:.8rem;color:var(--gris)}
-.temoin.tourne{display:flex}
-.temoin i{width:.85rem;height:.85rem;border:1.5px solid #C9C7C2;border-radius:50%}
-.temoin.tourne i{border-color:var(--filet);border-top-color:var(--bleu);animation:tourne 1s linear infinite}
-@keyframes tourne{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.temoin.tourne i{animation:none;border-color:var(--bleu)}}
-@media (max-width:30rem){.reponse{padding-right:1.1rem;padding-top:2.4rem}}
+.temoin{position:absolute;top:1.1rem;right:1.1rem;width:1.5rem;height:1.7rem;background:url("/attente.svg?v=20261227") center/contain no-repeat}
 /* Le dépôt des contrats. */
 .depot{position:relative;display:block;padding:1.6rem 1rem;border:1.5px dashed #C9C7C2;border-radius:var(--rayon);text-align:center;
   cursor:pointer;background:var(--papier)}
@@ -79,8 +80,7 @@ a{color:var(--bleu);text-underline-offset:2px}
 .marque.sous,.marque.a_faire,.marque.non_lu{color:var(--orange)}
 .marque.au_minimum{color:var(--vert)}
 .marque.sans_minimum,.marque.hors_convention{color:var(--gris)}
-.marque.lecture{align-self:center;width:.85rem;height:.85rem;flex:0 0 .85rem;border:1.5px solid var(--filet);
-  border-top-color:var(--bleu);border-radius:50%;animation:tourne 1s linear infinite}
+.marque.lecture{align-self:center;width:1rem;height:1.1rem;flex:0 0 1rem;background:url("/attente.svg?v=20261227") center/contain no-repeat}
 button{font:500 .95rem/1.2 "Libre Franklin",sans-serif;padding:.6rem 1rem;border-radius:var(--rayon);
   border:1px solid #C9C7C2;background:var(--papier);color:var(--encre);cursor:pointer}
 button:hover{border-color:var(--bleu);color:var(--bleu)}
@@ -118,6 +118,8 @@ details.autres > summary{cursor:pointer;color:var(--bleu)}
 /* « Un problème, une idée ? » : la boîte du logiciel (/droits/logiciel/js/filet.js, son style /droits/logiciel/filet.css).
    Ici, ce que la page qui la porte lui donne, comme la page des droits : le voile, la boîte, ses boutons et ses notes. */
 .ecrire{margin:2rem 0 0;text-align:center}
+/* Sa place est tenue tant qu'il n'est pas prêt : son arrivée ne déplace rien. */
+.ecrire .cache{display:inline-block;visibility:hidden}
 .cachee{display:none !important}
 .voile{position:fixed;inset:0;background:rgba(20,20,19,.45);display:flex;align-items:center;justify-content:center;z-index:50}
 .boite{background:var(--papier);border-radius:var(--rayon);padding:22px;width:440px;max-width:92vw;max-height:86vh;overflow:auto}
@@ -142,6 +144,8 @@ button.primaire:disabled,button.secondaire:disabled,button.lien:disabled{opacity
 .d-pre{font-size:.75rem;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--voile);padding:.6rem}
 </style>
 <link rel="stylesheet" href="/droits/logiciel/filet.css">
+<div id="attente" role="status" aria-label="La page se prépare"><img src="/attente.svg?v=20261227" alt="" width="48" height="54"></div>
+<noscript><style>#attente{display:none}#attente~*{visibility:visible!important}</style></noscript>
 <main data-ecran="Mon contrat">
   <h1><a class="logo" href="/" aria-label="PuppetPaie, retour à l'accueil"><svg viewBox="40 125 515 515" aria-hidden="true">
       <path class="trait" d="M262 164 C186 156 124 218 126 300 C128 382 188 446 266 438"/>

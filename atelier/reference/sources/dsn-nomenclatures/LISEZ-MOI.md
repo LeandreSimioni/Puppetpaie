@@ -111,7 +111,7 @@ attendaient cette table (« Reste à déposer ») : elle est ici.
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `net-entreprises-neodes-nomenclatures-P26V01-20260924.csv` : `b1753b1bb7cbe781e45b4ff6e4bd7bfc455eae39e2f4baea4e6c740e820c75e1`
 - `net-entreprises-neodes-nomenclatures-P27V01-20260924.csv` : `e6db327b2cd8341f1626ff92df98d2eeb4217650c376a233262765b27296f732`

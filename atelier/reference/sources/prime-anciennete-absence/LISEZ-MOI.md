@@ -5,7 +5,7 @@ ou réduite, un mois sans salaire (congé sans solde, absence non payée, grève
 
 ## Les conventions, lues dans le texte livré
 
-Lues par `moteur-atelier releve-conventions article|chercher conventions <IDCC> …` dans
+Lues par `textes releve-conventions article|chercher conventions <IDCC> …` dans
 `logiciel/donnees/conventions/3090.json.gz` et `1285.json.gz` (le texte envoyé avec le logiciel).
 
 - **3090, annexe I, titre III, art. 3.11** (`KALIARTI000028157577`, VIGUEUR_ETEN depuis le 01/07/2013) : « Après 3 ans de
@@ -75,7 +75,7 @@ décisions de la chambre sociale, les sommaires qui parlent de prime d'anciennet
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `cass-soc-19800512-79-40306-transcription.txt` : `9ad07b8957d82356d23a9a9b2fb30b6e3370572e0a477836b8d865a0da975f73`
 - `cass-soc-19820317-80-40167-JURITEXT000007010395.xml` : `28c70476b87a7e3497dc7b1cda6014f68da398b369c850ef72e16b3e3ba52351`

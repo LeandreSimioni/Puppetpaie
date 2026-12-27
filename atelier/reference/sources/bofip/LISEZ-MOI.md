@@ -17,7 +17,7 @@ s'en sert. Le BOFiP se laisse lire par un robot (contrairement à Légifrance) :
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `BOI-BAREME-000001-20230720.html` : `e0dc0458fe6492948a3a1e95d3d792385b9b5ffb71aff8fa21fcfa766bc24ea6`
 - `BOI-BAREME-000037-20240228.html` : `e2845c424ea192464ef6d4ffbb9e24e154cb5d6e4c879a1e58b87f5d15bde032`

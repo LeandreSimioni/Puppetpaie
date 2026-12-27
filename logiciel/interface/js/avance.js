@@ -245,7 +245,7 @@ function ouvrirLaListe(tape, filtre) {
   const commence = noms.includes(q) ? noms.indexOf(q) : noms.findIndex((n) => n.startsWith(q));
   l.actif = !l.rangs.length ? null : q ? Math.max(commence, 0) : choisi < 0 ? null : choisi;
   // Une liste longue ne répond qu'une fois lue (`lireLaListeLongue`) : elle se repeint alors.
-  if (select.dataset.liste && !select._lue) l.el.innerHTML = `<div class="liste-groupe">Lecture de la liste…</div>`;
+  if (select.dataset.liste && !select._lue) l.el.innerHTML = `<div class="liste-groupe">${MARQUE_AU_TRAVAIL}</div>`;
   else if (q && !l.rangs.length) l.el.innerHTML = `<div class="liste-groupe">Aucun choix ne correspond à « ${echapper(filtre.trim())} ».</div>`;
   const r = tape.getBoundingClientRect();
   l.el.style.left = `${r.left}px`;
@@ -2559,11 +2559,11 @@ function montrerEnGrand(src, alt) {
   document.body.appendChild(voile);
 }
 
-/** `cible` attend une réponse : ce qu'elle montre reste ; vide, elle ne dit « Lecture… » que si la réponse tarde (400 ms),
+/** `cible` attend une réponse : ce qu'elle montre reste ; vide, elle ne montre la marque au travail que si la réponse tarde (400 ms),
  *  pour qu'une lecture ordinaire ne clignote pas. */
 function attendreLaLecture(cible) {
   clearTimeout(cible.lectureTarde);
-  cible.lectureTarde = setTimeout(() => { if (!cible.childNodes.length) cible.innerHTML = `<p class="discret">Lecture…</p>`; }, 400);
+  cible.lectureTarde = setTimeout(() => { if (!cible.childNodes.length) cible.innerHTML = `<p>${MARQUE_AU_TRAVAIL}</p>`; }, 400);
 }
 
 /** DESSINE DANS `cible` L'ÉCRAN QUE LA ROUTE `f` REND (`routeQuiRend`). Sa charge : le mois de l'écran quand sa fiche le

@@ -75,7 +75,7 @@ code imprimé), `amorcage.rs` (`11.002` en P26V01) ; et la page de l'actualité 
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `insee-naf-2025-correspondances-divisions-59-60-90-91-20260107.txt` : `36e0f728e3bdb4f303647a318b3978cc97be6151ea28742cf8e2369c5acd070a`
 - `insee-naf-2025-correspondances-naf-rev2-vers-naf-2025-20260107.xlsx` : `8746ed6b5ec70dca426a158a9b43b91e97fd71cf34bc0d8094b982b7260397ab`

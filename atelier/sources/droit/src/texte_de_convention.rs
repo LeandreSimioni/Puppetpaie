@@ -1,6 +1,6 @@
 //! LE TEXTE D'UNE CONVENTION COLLECTIVE, TEL QUE LA DILA LE LIVRE (la base KALI), que la compagnie garde dans son dossier
-//! pour le lire sans Internet (`config/conventions/<IDCC>.json`). L'atelier le fabrique (`moteur-atelier
-//! releve-conventions fichier`) ; le depot public le sert, tel quel, au tag de chaque version publiee
+//! pour le lire sans Internet (`config/conventions/<IDCC>.json`). Le programme `textes` le fabrique
+//! (`textes releve-conventions fichier`) ; le depot public le sert, tel quel, au tag de chaque version publiee
 //! (`routes::convention::adresse_servie`), au logiciel qui le prend dans le dossier de la compagnie et a la page de
 //! puppetpaie.fr qui le montre ; le logiciel envoie celui de la 1285 et de la 3090 avec ses donnees (`ENVOYEES`) ; la
 //! route `convention` le montre. Il porte le
@@ -28,7 +28,7 @@ use crate::fiche::Idcc;
 pub const CONVENTIONS: CheminRelatif = CheminRelatif::du_moteur("config/conventions");
 
 /// LE DOSSIER DES TEXTES SERVIS DANS LE DEPOT PUBLIC, relatif a sa racine : celui que GitHub sert au tag de chaque
-/// version publiee (`routes::convention::adresse_servie`). L'atelier y ecrit (`moteur-atelier releve-conventions
+/// version publiee (`routes::convention::adresse_servie`). L'atelier y ecrit (`textes releve-conventions
 /// fichier`).
 pub const DOSSIER_DU_DEPOT: &str = "conventions";
 
@@ -40,7 +40,7 @@ pub const ENVOYEES: [Idcc; 2] = [crate::clauses::IDCC_CCNEAC, crate::fiche::IDCC
 
 /// LE TEXTE ENVOYE DE LA CONVENTION `idcc` dans le dossier des donnees livrees `code` (`logiciel/donnees/`) :
 /// `conventions/<IDCC>.json.gz`, le fichier servi (`servi_sous`) tel quel, compresse. L'atelier l'ecrit avec lui
-/// (`moteur-atelier releve-conventions fichier`) : a une meme version, le texte envoye et le texte servi sont le meme.
+/// (`textes releve-conventions fichier`) : a une meme version, le texte envoye et le texte servi sont le meme.
 pub fn envoye_sous(code: &std::path::Path, idcc: &Idcc) -> std::path::PathBuf {
     code.join(DOSSIER_DU_DEPOT).join(format!("{}.json.gz", idcc))
 }
@@ -54,7 +54,7 @@ pub const FORME_SERVIE: u32 = 2;
 
 /// LE CHEMIN DU TEXTE DE LA CONVENTION `idcc` SOUS `DOSSIER_DU_DEPOT` (`<FORME_SERVIE>/<IDCC>.json`) : celui que l'adresse
 /// porte (`routes::convention::adresse_servie`) et celui ou l'atelier l'ecrit dans le dossier `conventions/`
-/// (`moteur-atelier releve-conventions fichier`).
+/// (`textes releve-conventions fichier`).
 pub fn servi_sous(idcc: &Idcc) -> String {
     format!("{}/{}.json", FORME_SERVIE, idcc)
 }
@@ -102,7 +102,7 @@ pub fn nom_du_fichier(idcc: &Idcc) -> socle::echec::R<NomDeFichier> {
 /// articles.
 ///
 /// Texte d'une convention, tel que la base KALI de la DILA le livre et que la compagnie le garde :
-/// `config/conventions/<IDCC>.json`, que `moteur-atelier releve-conventions fichier` fabrique et que la route
+/// `config/conventions/<IDCC>.json`, que `textes releve-conventions fichier` fabrique et que la route
 /// `convention` montre) : son plan dans l'ordre du texte reçu (les rubriques du conteneur, `RubriqueDuPlan` ; leurs
 /// textes, `TexteDuPlan` ; ce qu'ils portent, `ElementDuPlan` : une section, `SectionDuPlan`, ou un article), qui porte
 /// chacun de ses articles, toutes leurs versions, finies comprises, à sa place (le plan de la route `convention` montre

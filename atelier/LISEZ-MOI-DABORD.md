@@ -16,7 +16,7 @@ PuppetPaie/  (ce dépôt, public)
 ├── prive/              (poste seulement, jamais dans Git) la compagnie du poste : config, engagements, paies, sorties, retours, journal
 └── atelier/            tout le reste :
     ├── sources/        l'espace Cargo : socle/, droit/, engagement/, documents/, declarations/, envois/, moteur/
-    │                   (le programme moteur ; exécutables livrés dans moteur/bin/<système>/) ; fenetre/ (Tauri),
+    │                   (le programme moteur) ; textes/ (les textes et le garde) ; fenetre/ (Tauri),
     │                   fabrique-pdf/
     ├── reference/      les textes qui fondent chaque règle (un LISEZ-MOI par dossier)
     ├── docs/           ARCHITECTURE, RUBRIQUES, COMPAGNIE-D-ESSAI, COOLPAIE-SORTIR-SES-DOCUMENTS

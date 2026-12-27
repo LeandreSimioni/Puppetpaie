@@ -529,7 +529,7 @@ const DUREE_DU_TEXTE_SERVI: std::time::Duration = std::time::Duration::from_secs
 
 /// LE TEXTE DE LA CONVENTION `idcc`, TENU A JOUR dans le dossier de la compagnie de racine `racine` depuis l'adresse ou il
 /// est servi (`adresse_servie` : au tag de la version installee). Il ne change donc qu'avec la version : le passage de la
-/// semaine (`.github/workflows/conventions.yml`) propose le texte neuf en PR sur `main`, qui part a la publication
+/// semaine (`.github/workflows/textes.yml`) propose le texte neuf en PR sur `main`, qui part a la publication
 /// suivante ; une installation a jour le prend a son ouverture suivante. Le fichier servi se telecharge en entier, compresse en route (`Accept-Encoding: gzip`,
 /// que `envois::transport::envoyer` demande et que GitHub honore), une fois par ouverture du logiciel : le comparer sans
 /// le telecharger demanderait de garder a cote ce que le serveur en dit (son `ETag`), un fichier de plus dans la

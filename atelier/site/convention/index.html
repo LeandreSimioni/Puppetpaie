@@ -26,9 +26,15 @@ main{max-width:1240px;margin:0 auto;padding:2rem 16px 4rem}
 h1{font:400 clamp(1.6rem,5vw,2.1rem)/1.2 "EB Garamond",Georgia,serif;margin:0 0 .4rem}
 .chapeau{margin:0 0 1rem;color:var(--gris)}
 .cache{display:none}
+/* LA PAGE PARAÎT QUAND ELLE EST PRÊTE, d'un coup : jusque-là, le signe d'attente seul (/attente.svg, celui du logiciel), et
+   seulement si cela dure. */
+#attente{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#attente.cache{display:none}
+#attente:not(.cache)~*{visibility:hidden}
+#attente img,.temoin{animation:tarde .3s step-end}
+@keyframes tarde{from{visibility:hidden}}
 .avis{border:1px solid #B22222;border-radius:6px;padding:.8rem 1rem;margin:1rem 0}
 .avis p{margin:.2rem 0}
-#attente{color:var(--gris)}
 /* Le texte, tel que la route le rend : le plan à gauche, l'article au centre ; sous 760 px, le plan au-dessus. */
 .convention a{color:var(--bleu)}
 .convention{display:grid;grid-template-columns:minmax(200px,280px) minmax(0,1fr);gap:24px;align-items:start;margin-top:10px}
@@ -75,10 +81,11 @@ footer.site{max-width:1240px;margin:0 auto;padding:0 16px 2rem;font-size:.85rem;
 footer.site a{color:inherit}
 </style>
 <body>
+<div id="attente" role="status" aria-label="La page se prépare"><img src="/attente.svg?v=20261227" alt="" width="48" height="54"></div>
+<noscript><style>#attente{display:none}#attente~*{visibility:visible!important}</style></noscript>
 <main>
   <h1>Convention collective</h1>
   <p class="chapeau">Le texte publié par la DILA (base KALI), article par article.</p>
-  <p id="attente">Le texte se charge…</p>
   <div id="avis" class="avis cache"></div>
   <div id="convention"></div>
 </main>

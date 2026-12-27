@@ -23,7 +23,7 @@ que D. 241-7 dans sa version du 31/12/2023 (T = 0,3194) est celle du décret de 
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `legifrance-decret-2023-1329-20231231.pdf` : `08d32b59a419041a256de256d9cb0b6bcb4f1f1920c057437142eae80164243e`
 - `legifrance-decret-2023-1329-20231231.txt` : `eec5ae9b9953cd769787dbb1dc22fc9bf64ed50605406d0286b154de81de09dc`

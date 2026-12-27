@@ -27,7 +27,7 @@ arrêts de 2024 et 2025 portent sur le temps partiel thérapeutique.
 Les articles du code cités ci-dessous sont dans l'entrepôt LEGI (`../legi-entrepot/`) : R1234-4 et L3123-5 sont relevés
 (`../code-du-travail/articles-20261203.md`, `xml/`) ; **L1132-1** (`LEGIARTI000045391841`, depuis le 01/09/2022) et
 **L1226-16** (`LEGIARTI000006900983`, depuis le 01/05/2008) n'y sont pas encore relevés (lus dans l'entrepôt le
-03/12/2026 ; leur relevé se fait par `moteur-atelier releve-codes` quand le moteur s'en servira).
+03/12/2026 ; leur relevé se fait par `textes releve-codes` quand le moteur s'en servira).
 
 ## Ce qu'on en lit
 
@@ -88,7 +88,7 @@ n'est pas une suspension), la carte d'un licenciement le dit, case « Congé par
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `cass-soc-20170523-15-22223-JURITEXT000034813531.xml` : `ec1a123ab195de10f9d9fc2d7b762ac69e18643d30d83500a8b7e0524a9eb47d`
 - `cass-soc-20180711-16-27825-JURITEXT000037384075.xml` : `ccaf7fd47afa1dd0dc391b0b574f3082821928bb866cd0d581a2f4abf496d020`

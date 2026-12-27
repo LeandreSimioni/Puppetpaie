@@ -31,7 +31,7 @@ citent l'article 1 dans `articles-20261110.md`.
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `articles-20261015.md` : `bf8d5c323f4eb0861550b9bc69f37a157b258bae2c38866c03f522d9005412ff`
 - `articles-20261103.md` : `2cbf3ac99b66e3b72ae80a6f55a09754885a2c34a1b9fd69a650b8a9ff046191`

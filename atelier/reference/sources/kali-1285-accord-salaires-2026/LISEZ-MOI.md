@@ -39,7 +39,7 @@ de l'arrêté, et ce qu'on en lit). Les grilles des articles 1.x sont transcrite
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `jorf-1285-arrete-extension-JORFTEXT000054860820-20261102.xml` : `0d8bf14f32ecf9e31c86cbd2059ff16ff3d009518aa5fb30884b57326df3a330`
 - `jorf-1285-arrete-extension-art1-JORFARTI000054860824-20261102.xml` : `23ad85864cf35e6c9cf985918f1ccba88a9dcc39c25759afa68b89533fa074fe`

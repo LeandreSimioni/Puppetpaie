@@ -42,7 +42,7 @@ leurs condensats SHA-256 sont donnés ici.
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `apple-macos-library-directory-details-20180409.txt` : `7b617c8046f50c6710c439c67169af72fb124309015ab7219cbe266c235f7e61`
 - `freedesktop-basedir-spec-20210508.txt` : `b377df12ebe6f17bf3a3f09fd794d7d521f20b4419a186cd9713c30a4b384742`

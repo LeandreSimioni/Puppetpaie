@@ -36,6 +36,12 @@
     }
     a.insertBefore(el("p", null, texte), b);
     a.classList.remove("cache");
+    paraitre();
+  }
+
+  // LA PAGE PARAÎT, d'un coup : son premier écran dessiné et ses polices là, ou l'avis qui dit pourquoi elle n'en a pas.
+  function paraitre() {
+    document.fonts.ready.then(function () { $("attente").classList.add("cache"); });
   }
 
   function texteDErreur(e) {
@@ -127,6 +133,7 @@
       if (n !== derniere) return;
       if (!r.ok) { avis(r.refus.phrase); return; }
       montrer(r.resultat);
+      paraitre();
     }, function (e) { avis(texteDErreur(e)); });
   }
 

@@ -50,7 +50,7 @@ spécification fonde ce que porte le composant « 11 - Tranche A » d'une base 3
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `fpoc-presentation-versions-139-140-20260720.pptx` : `9a7814b81278951fc462f1e33a91da28d6ae9e76211f844f2f58ac70e4503c3d`
 - `fpoc-presentation-versions-139-140-20260720.txt` : `cbb1dbcfae1da577cf30f39c997447e3089d07bdd2a04f2a4182167b32f3fdf6`

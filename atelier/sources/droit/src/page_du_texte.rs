@@ -57,7 +57,7 @@ pub fn ou_lire(fichier: &CheminDepose, article: Option<&str>) -> R<Option<OuLire
 }
 
 /// Chaque texte de la table, et sa page quand il en a une a lui seul : ce que la veille relit
-/// (`atelier::veille`).
+/// (`textes::veille`).
 pub fn pages() -> R<Vec<(String, Option<Url>)>> {
     Ok(table()?.iter().map(|(f, p)| (f.clone(), match p { PageDuTexte::Page(u) => Some(u.clone()), PageDuTexte::Articles(_) | PageDuTexte::Copie { .. } => None })).collect())
 }

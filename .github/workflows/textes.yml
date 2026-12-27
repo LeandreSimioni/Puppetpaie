@@ -1,0 +1,185 @@
+# LES TEXTES, CHAQUE SEMAINE : ceux que cite le logiciel se relisent, et celui des conventions collectives se refait. Un seul
+# flux, un seul petit programme (`textes`, atelier/sources/textes/), qui se compile ici en deux minutes.
+#
+# UN TEXTE CITE QUI CHANGE FAIT SONNER CHAQUE CALCUL QUI S'EN SERT (Leandre, 26/12/2026). `releve-codes verifier` lit les
+# livraisons LEGI de la DILA parues depuis le releve depose (`atelier/reference/sources/legi-entrepot/`) : un article releve
+# qui a change, qui va changer, qui cesse ou qui est retire finit le flux en echec, avec chaque valeur de nos donnees,
+# chaque calcul et chaque page qui le cite. Il sonne chaque semaine tant que le releve neuf (`releve-codes moissonner`)
+# n'est pas sur `main`. Il relit ensuite les autres textes cites (`textes/src/veille.rs`) : l'Unedic, Audiens, France
+# Travail, le BOFiP a leur adresse ; ceux qu'un robot ne lit pas sonnent au jour ou une personne doit les relire
+# (`sources.json`, `textes_cites`). Rien ne s'y ecrit.
+#
+# LE TEXTE DES CONVENTIONS (conventions/LISEZ-MOI.md). Le fichier de chaque convention suivie se refait depuis la base KALI
+# de la DILA (`<DOSSIER>/<forme>/<IDCC>.json`) : c'est le seul texte d'une convention, celui que le logiciel envoie.
+#
+# CE FLUX NE SERT RIEN PAR LUI-MEME : GitHub sert le texte au tag de chaque version publiee (`v<VERSION>`,
+# `routes::convention::adresse_servie`), jamais `main`. Le texte neuf va en PR sur `main`, se traite, et part a la
+# publication suivante, avec les donnees de calcul qui le citent (Leandre, 02/12/2026 : « il faut qu'on décide nous
+# quand la version à jour part en production, après traitement »).
+#
+# CE QU'IL FAUT TRAITER, la PR le dit (`releve-conventions comparer`) : pour chaque article que citent nos donnees
+# (`logiciel/donnees/`), le texte servi sur `main` (avant le passage) et le neuf. Un lien casse (cite, absent du neuf) fait
+# finir le flux en echec ; un article cite qui change (fini, remplace, son contenu autre) se nomme, avec la donnee qui le
+# cite et l'article qui le remplace : a traiter avant de fusionner, sans echec (une donnee d'une annee passee cite
+# legitimement un article fini). Un avenant neuf ne change aucun article cite : il s'ajoute. Un texte de salaires en
+# vigueur que nos minima ne nomment pas fait donc finir le flux en echec, chaque semaine jusqu'a ce qu'il soit porte ; les
+# autres textes nouveaux ou etendus se nomment.
+#
+# Un fichier ne se reecrit que si son texte change (`releve-conventions fichier` laisse tel quel celui qui dit la meme
+# chose). Rien de change dans le dossier : le flux s'arrete, sans PR. Sinon : un commit sur la branche fixe `conventions`,
+# poussee a la place de la precedente, et la PR en brouillon vers `main` mise a jour si elle est ouverte, ouverte sinon ; Leandre fusionne. Un second passage le meme
+# jour refait la meme branche.
+#
+# Rien de secret : le jeton du flux, qui ne pousse que sa branche et n'ouvre que sa PR.
+
+name: Textes
+
+on:
+  schedule:
+    # Le dimanche a 3 h 17 (UTC) : la DILA ne livre pas le week-end, personne ne travaille sur le depot.
+    - cron: '17 3 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: textes
+  cancel-in-progress: false
+
+env:
+  # Le dossier des textes servis, relatif a la racine du depot (`droit::texte_de_convention::DOSSIER_DU_DEPOT`).
+  DOSSIER: conventions
+  # Le texte que le logiciel envoie, compresse, des conventions qu'il envoie (`droit::texte_de_convention::envoye_sous`) :
+  # `releve-conventions fichier` le recrit avec le texte servi.
+  ENVOYES: logiciel/donnees/conventions
+
+jobs:
+  textes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      TEXTES: atelier/sources/target/essais/textes
+      PUPPETPAIE_CODE: ${{ github.workspace }}/logiciel/donnees
+      BRANCHE: conventions
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: textes
+          workspaces: atelier/sources
+      - name: Le programme des textes
+        working-directory: atelier/sources
+        run: cargo build --profile essais --locked -p textes
+
+      # Un texte cite a revoir n'arrete pas les conventions : le flux finit en echec apres elles (la derniere etape).
+      - name: Les articles de loi, puis les autres textes que cite le logiciel
+        id: cites_ailleurs
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -o pipefail
+          "$TEXTES" releve-codes verifier atelier/reference/sources 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Le texte servi sur `main`, avant le passage : celui auquel le neuf se compare.
+      - name: L'ancien texte
+        run: cp -r "$DOSSIER" "$RUNNER_TEMP/ancien"
+
+      # Une convention qui ne s'assemble pas n'arrete pas les autres : la commande les ecrit, puis refuse en la nommant.
+      # Ce qui s'est ecrit part quand meme en PR, qui dit ce qui a rate ; le flux finit en echec (la derniere etape).
+      - name: Le fichier de chaque convention suivie
+        id: fichier
+        continue-on-error: true
+        shell: bash
+        run: '"$TEXTES" releve-conventions fichier "$DOSSIER" 2>&1 | tee "$RUNNER_TEMP/fichier.txt"'
+
+      # Les listes de la comparaison vont dans le corps de la PR ; un lien casse, ou un texte de salaires que nos minima ne
+      # nomment pas, fait finir le flux en echec (la derniere etape), comme ce que la commande n'a pas su lire.
+      - name: Les articles que citent nos donnees, et les avenants a porter
+        id: cites
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -o pipefail
+          "$TEXTES" releve-conventions comparer "$RUNNER_TEMP/ancien" "$DOSSIER" \
+            2>"$RUNNER_TEMP/cites-erreur.txt" | tee "$RUNNER_TEMP/cites.md" || { S=$?; cat "$RUNNER_TEMP/cites-erreur.txt" >&2; exit $S; }
+          cat "$RUNNER_TEMP/cites-erreur.txt" >&2
+
+      - name: Ce qui a change
+        id: change
+        run: |
+          git status --porcelain --untracked-files=all -- "$DOSSIER" "$ENVOYES" >"$RUNNER_TEMP/changes.txt"
+          cat "$RUNNER_TEMP/changes.txt"
+          if [ -s "$RUNNER_TEMP/changes.txt" ]; then echo "oui=1" >> "$GITHUB_OUTPUT"; else echo "Rien n'a change : pas de PR."; fi
+
+      - name: La branche, le commit et la PR
+        if: steps.change.outputs.oui == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          JOUR="$(date -u +%Y%m%d)"
+          TITRE="Conventions : le texte de la semaine ($JOUR)"
+          {
+            echo "Le passage de la semaine a refait le texte des conventions qui ont change (\`.github/workflows/textes.yml\`)."
+            echo
+            echo "Conventions dont le texte servi change :"
+            echo
+            for F in $(git status --porcelain --untracked-files=all -- "$DOSSIER" | cut -c4- | grep -E '\.json$' || true); do
+              echo "- $(jq -r '"\(.idcc) : \(.titre)"' "$F") (\`$F\`)"
+            done
+            echo
+            echo "### Ce qu'il faut traiter"
+            echo
+            if [ -s "$RUNNER_TEMP/cites.md" ]; then
+              cat "$RUNNER_TEMP/cites.md"
+              echo
+            fi
+            if [ "${{ steps.cites.outcome }}" = "failure" ]; then
+              echo "**La comparaison finit en échec** (un lien cassé, un texte de salaires à porter, ou ce qu'elle n'a pas su lire) :"
+              echo
+              echo '```'
+              tail -n 40 "$RUNNER_TEMP/cites-erreur.txt"
+              echo '```'
+              echo
+            fi
+            if [ "${{ steps.fichier.outcome }}" = "failure" ]; then
+              echo "**Des conventions ne se sont pas refaites** (leur fichier reste celui de \`main\`) :"
+              echo
+              echo '```'
+              tail -n 40 "$RUNNER_TEMP/fichier.txt"
+              echo '```'
+              echo
+            fi
+            echo "**Cette PR n'a pas lance « Tests »** : une PR ouverte ou mise a jour par le jeton de GitHub ne declenche aucun flux."
+            echo "Pour le lancer : onglet Actions, « Tests », « Run workflow », branche \`$BRANCHE\` (ou \`gh workflow run tests.yml --ref $BRANCHE\`)."
+          } > "$RUNNER_TEMP/corps.md"
+          git switch -C "$BRANCHE"
+          git add -A -- "$DOSSIER" "$ENVOYES"
+          "$TEXTES" verifier-avant-commit
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "$TITRE"
+          git push --force origin "HEAD:refs/heads/$BRANCHE"
+          PR="$(gh pr list --head "$BRANCHE" --base main --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$PR" ]; then
+            gh pr edit "$PR" --title "$TITRE" --body-file "$RUNNER_TEMP/corps.md"
+          else
+            gh pr create --draft --base main --head "$BRANCHE" --title "$TITRE" --body-file "$RUNNER_TEMP/corps.md"
+          fi
+
+      - name: Un texte a revoir, une convention qui ne s'est pas refaite, un lien casse, ou un avenant a porter
+        if: steps.cites_ailleurs.outcome == 'failure' || steps.fichier.outcome == 'failure' || steps.cites.outcome == 'failure'
+        run: |
+          if [ "${{ steps.cites_ailleurs.outcome }}" = "failure" ]; then
+            echo "Un texte que cite le logiciel a change, ou ne se lit plus (voir le resume du passage)."
+          fi
+          if [ "${{ steps.fichier.outcome }}" = "failure" ]; then
+            echo "La commande « releve-conventions fichier » a refuse (voir son etape)."
+          fi
+          if [ "${{ steps.cites.outcome }}" = "failure" ]; then
+            echo "La commande « releve-conventions comparer » a refuse : un article cite par nos donnees manque au texte neuf de sa convention, un texte de salaires en vigueur n'est pas dans nos minima, ou elle n'a pas su lire (voir son etape)."
+          fi
+          echo "Le flux finit en echec."
+          exit 1

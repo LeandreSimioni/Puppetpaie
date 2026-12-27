@@ -48,7 +48,7 @@ Type 1 font's built-in encoding shall be defined by an Encoding array that is pa
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `adobe-afm-extraits-20261111.md` : `d6188a06d7555615a108d8eb6548c25813fac4eeafdf3dd8e9f43bf6ab4c0a9c`
 - `adobe-agl-specification-20261111.md` : `eb14692b0ff134fd44dd2dae014b7a0ea81fccb893982f950e6bf163eb6827a3`

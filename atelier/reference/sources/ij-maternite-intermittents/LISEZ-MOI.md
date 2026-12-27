@@ -93,7 +93,7 @@ L'arrêté du 4 mai 2017, réimprimé de Légifrance le 04/12/2026, n'y a toujou
 - La circulaire date de 2017 et cite le Code de la sécurité sociale (L. 313-1, R. 313-1 et suivants, R. 313-3, R. 313-7,
   R. 323-1 et suivants, R. 331-5 et suivants) et des arrêtés (4 mai 2017 pour les cachets ; 28 mars 2013 pour
   l'abattement de 21 %). **Avant tout code, ces articles se relèvent dans leur version en vigueur**
-  (`moteur-atelier releve-codes`, l'entrepôt `../legi-entrepot/`) : un seuil ou un taux a pu changer depuis. **Fait le
+  (`textes releve-codes`, l'entrepôt `../legi-entrepot/`) : un seuil ou un taux a pu changer depuis. **Fait le
   04/12/2026** : section suivante.
 - La page du SNAM-CGT parle encore de « Pôle Emploi » : elle n'est pas datée, et ne fonde rien seule ; elle converge
   avec la circulaire (deux émetteurs distincts) sur les 9 et 36 cachets et l'abattement de 21 %.
@@ -109,7 +109,7 @@ L'arrêté du 4 mai 2017, réimprimé de Légifrance le 04/12/2026, n'y a toujou
 depuis le 01/07/2026) et `xml/R323-4.xml` (`LEGIARTI000051226486`, depuis le 22/02/2025), texte dans
 `../code-de-la-securite-sociale/articles-20261203.md`, l. 960-966 et 1024-1029 ; ce sont encore les versions en vigueur.
 
-**`releve-codes` les suit depuis le 04/12/2026** (ticket 728 : `atelier/sources/atelier/src/releve/codes/textes.rs`, le
+**`releve-codes` les suit depuis le 04/12/2026** (ticket 728 : `atelier/sources/textes/src/releve/codes/textes.rs`, le
 domaine `maternite_intermittents` du Code de la sécurité sociale ; L. 241-3, R. 323-4 et R. 331-5 sont dans d'autres
 domaines) : `moissonner` les écrit dans `../code-de-la-securite-sociale/xml/`, une fois le binaire de l'atelier refait.
 Le moteur cite ici les copies de ce dossier (`legi-css-20261204.md`).
@@ -220,7 +220,7 @@ Les citations renvoient aux lignes de `legi-css-20261204.md` (« css »), de `..
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `ameli-conge-paternite-accueil-enfant-ij-20260601.pdf` : `8c1441dbe4c0d1f88d907c4b751466bb251a9695d4d837fa049964fd52403a63`
 - `ameli-conge-paternite-accueil-enfant-ij-20260601.txt` : `1ee27c24556c2ff42df7b9eead6655052b9b2c3ab45c3b7754084592dd8b5287`

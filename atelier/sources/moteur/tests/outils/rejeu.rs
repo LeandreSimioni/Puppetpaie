@@ -24,8 +24,8 @@
 //! - les fichiers caches (`.ouverture.json`, la
 //!   trace du dernier passage de la veille) : ce ne sont pas des sorties ;
 //! - les copies d'avant une ecriture (`avant/`) : seulement leur nom ;
-//! - le texte d'une convention (`config/conventions/`) : son empreinte seulement ; c'est le texte envoye, pose tel
-//!   quel, que `le_texte_envoye_est_le_texte_servi` (`structure.rs`) compare deja au texte servi.
+//! - le texte d'une convention (`config/conventions/`) : s'il est, a l'octet, le texte servi ; ce texte change quand la
+//!   convention change, et l'oracle n'a pas a le suivre.
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -272,7 +272,12 @@ pub fn sorties(racine: &Path, jour: socle::date::Jour) -> Value {
         let octets = std::fs::read(&p).unwrap();
         let texte_de_convention = rel.starts_with(&format!("{}/", droit::texte_de_convention::CONVENTIONS));
         let v = match ext.as_str() {
-            _ if texte_de_convention => json!({"empreinte": socle::fichiers::Empreinte::des_octets(&octets).texte()}),
+            _ if texte_de_convention => {
+                use droit::texte_de_convention::{DOSSIER_DU_DEPOT, FORME_SERVIE};
+                let servis = super::code_livre().join("../..").join(DOSSIER_DU_DEPOT).join(FORME_SERVIE.to_string());
+                let servi = std::fs::read(servis.join(p.file_name().unwrap())).unwrap();
+                json!({"est_le_texte_servi": octets == servi})
+            }
             // Le journal des envois : ce qu'il dit, ses lignes telles que le moteur les lit.
             "jsonl" if p == envois::journal::chemin(racine) => masquer(super::journal(racine), &r),
             "json" => masquer(serde_json::from_slice(&octets).unwrap_or_else(|e| panic!("{} illisible : {}", rel, e)), &r),

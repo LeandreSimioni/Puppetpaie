@@ -29,7 +29,7 @@ Cinq pages relevées par Léandre le 22/12/2026 (ticket #804), en PDF tel que se
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `boss-exoneration-contrat-d-apprentissage-20261201.pdf` : `6367edb161276d914fc175dcd6fc91e02fade49c89345e1b5f50d531db5b5fc4`
 - `boss-exoneration-contrat-d-apprentissage-20261201.txt` : `22aa38d13c24f94a0193be832a470c912626083e87b54aca994a213bbac7c3b3`

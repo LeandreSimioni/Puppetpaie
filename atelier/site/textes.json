@@ -1,5 +1,5 @@
 {
- "quoi": "CE QUI FONDE CHAQUE EXPLICATION DES PAGES ÉCRITES À LA MAIN, par page, puis par bloc (son `id`) : `voir` renvoie aux textes que citent les données du moteur ; `source` ne porte qu'un texte qu'elles ne citent pas. Un bloc sans texte ne dit que ce que fait le logiciel, ou un calcul du moteur. `atelier::veille` en écrit les textes dans la page, et un texte qui change nomme le bloc.",
+ "quoi": "CE QUI FONDE CHAQUE EXPLICATION DES PAGES ÉCRITES À LA MAIN, par page, puis par bloc (son `id`) : `voir` renvoie aux textes que citent les données du moteur ; `source` ne porte qu'un texte qu'elles ne citent pas. Un bloc sans texte ne dit que ce que fait le logiciel, ou un calcul du moteur. `textes::veille` en écrit les textes dans la page, et un texte qui change nomme le bloc.",
  "pages": {
   "questions": {
    "nuitee": {
@@ -219,10 +219,10 @@
    "net-entreprises": {
     "source": [
      {
-      "fichier": "atelier/reference/sources/demarches-d-un-employeur/net-entreprises-inscription-extrait-20261226.md",
+      "fichier": "atelier/reference/sources/demarches-d-un-employeur/net-entreprises-inscription-extrait-20261227.md",
       "emetteur": "net_entreprises",
       "article": "inscription à net-entreprises",
-      "citation": "Toutes les entreprises et les indépendants ainsi que leurs mandataires peuvent grâce à ce point d'entrée unique déclarer et télérégler l'ensemble des cotisations sociales"
+      "citation": "Toutes les entreprises ainsi que leurs mandataires, peuvent grâce à ce point d'entrée unique déclarer et télépayer l'ensemble des cotisations sociales"
      }
     ]
    },

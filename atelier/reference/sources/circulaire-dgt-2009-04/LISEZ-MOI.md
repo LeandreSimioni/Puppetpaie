@@ -12,7 +12,7 @@ due au prorata du nombre de mois de présence » (`.txt` l. 212) ; le salaire de
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `travail-circulaire-dgt-2009-04-20090317.pdf` : `4eba314cc2e6eeb442878b71698f4200800ab683caaec940ba4a737a82c894c6`
 - `travail-circulaire-dgt-2009-04-20090317.txt` : `8a2f97b53437855eb2fd4bb59a4391c006a3f0d2b99cbf5054f7de49f8f60bf9`

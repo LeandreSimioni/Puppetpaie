@@ -22,7 +22,7 @@ datée ne porte pas de `source` (la forme `Datee` n'en accepte pas) : le texte e
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `legifrance-arrete-20260522-smic-20260601.pdf` : `07670acbb6a03b29bac94ae6cc6713fa0dd544c343b22c01461977566a9fea01`
 - `legifrance-arrete-20260522-smic-20260601.txt` : `e6896885696b78229abd3fa6b07135ca0e772d03bfbb13541614f07f6455dfdd`

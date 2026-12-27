@@ -39,6 +39,6 @@ et `logement_grand_deplacement` (`engagement::frais_au_dela`).
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `legisocial-allocations-forfaitaires-frais-professionnels-2025-20241224.txt` : `bbca6250a18f498d378bd46485191173c96ffe2f5c2030212e1fef08dec288ef`

@@ -31,7 +31,7 @@ sociales » dont le salarié doit être informé (`boss/boss-frais-professionnel
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `culture-guide-obligations-sociales-spectacle-20130701.pdf` : `e770c3799baa6dea53438826ddb01815c431c408e318d269f9d3f2b5d53787c0`
 - `culture-guide-obligations-sociales-spectacle-20130701.txt` : `dfaa5b1132fd6fb0d4b2a55021b6da116804b5e7c22d9ecc977ffcad5528ee33`

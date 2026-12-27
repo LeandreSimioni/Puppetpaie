@@ -126,7 +126,7 @@ Ce que chaque motif connu du moteur (`contrats-base.json`, natures `cdi` et `cdd
 
 **L'indemnité spéciale de licenciement (092, inaptitude professionnelle)** : **L1226-14**, al. 1, « une indemnité spéciale de
 licenciement qui, sauf dispositions conventionnelles plus favorables, est égale au double de l'indemnité prévue par
-l'article L. 1234-9 », et **L1226-16** (`xml/L1226-16.xml`, domaine `indemnite_speciale` de `moteur-atelier releve-codes`) :
+l'article L. 1234-9 », et **L1226-16** (`xml/L1226-16.xml`, domaine `indemnite_speciale` de `textes releve-codes`) :
 « calculées sur la base du salaire moyen qui aurait été perçu par l'intéressé au cours des trois derniers mois s'il avait
 continué à travailler au poste qu'il occupait avant la suspension ». Le moteur (`engagement::solde::indemnite_de_licenciement`)
 compte le double de L1234-9 sur ce salaire, la case « Salaire reconstitué » de la fin du contrat ; vide, il prend le salaire
@@ -363,7 +363,7 @@ porter la ligne ; la date d'entrée en vigueur du 14° (le décret de 2016 qui l
 ## Le contrat écrit : L1242-12 (CDD), L1221-5-1 et R1221-34 à R1221-40 (tout salarié), L3123-6 (temps partiel) (relevé du 29/10/2026, #285)
 
 Le domaine `information_ecrite` (L1221-5-1, R1221-34, R1221-35, R1221-38, R1221-39, R1221-40) et L3123-6 (domaine
-`temps_partiel`) ajoutés à `atelier/src/releve/codes/textes.rs`, relevés le 29/10/2026 (`moteur-atelier releve-codes
+`temps_partiel`) ajoutés à `textes/src/releve/codes/textes.rs`, relevés le 29/10/2026 (`textes releve-codes
 moissonner`, une livraison nouvelle, puis `rapport`) : `articles-20261029.md`, l. 203-218 (L1242-12, L1242-13), l. 697
 (L3123-6), l. 813-858 (L1221-5-1 à R1221-40) ; XML : `xml/L1242-12.xml`, `xml/L1221-5-1.xml`, `xml/R1221-34.xml`,
 `xml/R1221-35.xml`, `xml/R1221-38.xml`, `xml/R1221-39.xml`, `xml/R1221-40.xml`, `xml/L3123-6.xml`. Ce sont les articles qui
@@ -408,13 +408,13 @@ la route `relecture-des-contrats`, ticket #844) ; test : `moteur/tests/routes/re
 
 ## La modification du contrat : L1221-1, L1222-6, et l'avenant d'un contrat signé hors du logiciel (relevé du 02/11/2026, #338)
 
-Le domaine `modification_du_contrat` (L1221-1, L1222-6) ajouté à `atelier/src/releve/codes/textes.rs`, relevé le
-02/11/2026 (`moteur-atelier releve-codes moissonner`, aucune livraison nouvelle : les articles étaient dans l'entrepôt ; puis
+Le domaine `modification_du_contrat` (L1221-1, L1222-6) ajouté à `textes/src/releve/codes/textes.rs`, relevé le
+02/11/2026 (`textes releve-codes moissonner`, aucune livraison nouvelle : les articles étaient dans l'entrepôt ; puis
 `rapport`) : `articles-20261102.md`, l. 972-980 ; XML : `xml/L1221-1.xml`, `xml/L1222-6.xml`.
 
 - **L1221-1** (`LEGIARTI000006900839`) : « Le contrat de travail est soumis aux règles du droit commun. » Le droit commun
   (code civil, article 1193 : « Les contrats ne peuvent être modifiés ou révoqués que du consentement mutuel des parties », relevé
-  dans `../code-civil/` par `moteur-atelier releve-codes`, `xml/1193.xml`) : un
+  dans `../code-civil/` par `textes releve-codes`, `xml/1193.xml`) : un
   terme du contrat (salaire, durée du travail, emploi) qui change se fait signer
   par le salarié, d'où l'avenant envoyé à la signature.
 - **L1222-6** (`LEGIARTI000028724382`) : la modification d'un élément essentiel pour motif économique se propose par lettre
@@ -434,7 +434,7 @@ Le domaine `modification_du_contrat` (L1221-1, L1222-6) ajouté à `atelier/src/
 
 ## La période d'essai et sa durée maximale : L1242-10 (CDD), L1221-19 à L1221-24 (CDI) (relevé du 29/10/2026)
 
-Le domaine `periode_essai` ajouté à `atelier/src/releve/codes/textes.rs`, relevé le 29/10/2026 (`moteur-atelier
+Le domaine `periode_essai` ajouté à `textes/src/releve/codes/textes.rs`, relevé le 29/10/2026 (`moteur-atelier
 releve-codes moissonner`, aucune livraison nouvelle : les articles étaient dans l'entrepôt ; puis `rapport`) :
 `articles-20261029.md`, l. 869-912 ; XML : `xml/L1242-10.xml`, `xml/L1221-19.xml` à `xml/L1221-24.xml`.
 
@@ -468,8 +468,8 @@ depuis `articles-20261110.md`), `000` sans essai ; la zone : `../../norme-dpae/L
 ## La durée maximale du travail et le repos quotidien (relevé du 30/10/2026, séance 8, lot P2)
 
 `articles-20261030.md`, section « La duree maximale du travail et le repos quotidien » (XML : `xml/L3121-18.xml`,
-`xml/L3121-19.xml`, `xml/L3121-20.xml`, `xml/L3131-1.xml`, `xml/L3131-2.xml`), relevés par `moteur-atelier releve-codes moissonner`
-depuis l'entrepôt LEGI (domaine `duree_maximale` de `atelier/src/releve/codes/textes.rs`).
+`xml/L3121-19.xml`, `xml/L3121-20.xml`, `xml/L3131-1.xml`, `xml/L3131-2.xml`), relevés par `textes releve-codes moissonner`
+depuis l'entrepôt LEGI (domaine `duree_maximale` de `textes/src/releve/codes/textes.rs`).
 
 - **L3121-18** (`LEGIARTI000033020428`, depuis le 10/08/2016) : « La durée quotidienne de travail effectif par salarié ne
   peut excéder dix heures, sauf : 1° En cas de dérogation accordée par l'inspecteur du travail […] ; 2° En cas d'urgence […] ;
@@ -481,7 +481,7 @@ depuis l'entrepôt LEGI (domaine `duree_maximale` de `atelier/src/releve/codes/t
   consécutives de repos quotidien, sauf dérogation par convention ou accord.
 
 **La convention 3090** (spectacle vivant privé), lue dans son texte envoyé avec le logiciel (`conventions/2/3090.json` à la racine du dépôt, par
-`moteur-atelier releve-conventions chercher conventions 3090 "durée quotidienne"`) : la durée quotidienne dépend de
+`textes releve-conventions chercher conventions 3090 "durée quotidienne"`) : la durée quotidienne dépend de
 l'annexe et de la filière. Par exemple : 10 heures, portées à 12 « dans les cas suivants » pour le personnel technique
 (`KALIARTI000028157685`, titre III, III.3, art. 2) ; 10 heures, portées à 12 « selon les nécessités et spécificités des
 tournées », dans une amplitude de 15 heures (`KALIARTI000028157839`, titre III, 3.2.6) ; 10 heures pour l'artiste-interprète
@@ -522,7 +522,7 @@ repos de 11 heures) n'est pas contrôlé : la saisie ne dit pas les heures de d�
 
 ## Les jours fériés chômés d'un permanent : L3133-3, L3133-5 (relevé LEGI du 29/10/2026, séance 8, lot Q2)
 
-Relevés par `moteur-atelier releve-codes` : `articles-20261029.md`, l. 111-124 ; XML : `xml/L3133-3.xml`, `xml/L3133-5.xml`.
+Relevés par `textes releve-codes` : `articles-20261029.md`, l. 111-124 ; XML : `xml/L3133-3.xml`, `xml/L3133-5.xml`.
 
 - **L3133-3** (`LEGIARTI000033020893`) : « Le chômage des jours fériés ne peut entraîner aucune perte de salaire pour les
   salariés totalisant au moins trois mois d'ancienneté dans l'entreprise ou l'établissement » ; les saisonniers cumulent
@@ -540,7 +540,7 @@ qui tombent un jour travaillé du salarié, avant ses trois mois comptés depuis
 
 ## Les heures supplémentaires et complémentaires d'un salarié au mois (relevé du 02/11/2026, séance 8, lot LONG7)
 
-Domaine `heures_supplementaires` de `atelier/src/releve/codes/textes.rs` : L3121-29 (le décompte par semaine),
+Domaine `heures_supplementaires` de `textes/src/releve/codes/textes.rs` : L3121-29 (le décompte par semaine),
 L3121-30 (le contingent annuel), L3121-33 (l'accord fixe le taux, au moins 10 %, et le contingent), L3121-34, L3121-35,
 L3121-36 (à défaut d'accord : 25 % pour les huit premières heures de la semaine, 50 % au-delà), L3123-22 (le complément
 d'heures par avenant, qui n'est pas une heure complémentaire), L3123-29 (à défaut d'accord : 10 % dans le dixième des heures
@@ -548,7 +548,7 @@ du contrat, 25 % jusqu'au tiers) ; avec, déjà relevés, L3121-28, L3123-20, L3
 `articles-20261102.md`. **Où le moteur s'en sert** : `logiciel/donnees/permanents-base.json` (`heures_en_plus`), lu par
 `atelier/sources/droit/src/heures_en_plus.rs` ; la convention l'emporte quand elle fixe un taux
 (`clauses-conventionnelles-base.json` : 1285, VI.9, VI.12 et VI.13 bis ; 3090, 8.6), `kali-1285-titre-vi-duree-du-travail-
-20261102.md` et `kali-3090-titre-viii-duree-du-travail-20261102.md`, relevés le même jour par `moteur-atelier releve-conventions`.
+20261102.md` et `kali-3090-titre-viii-duree-du-travail-20261102.md`, relevés le même jour par `textes releve-conventions`.
 Les heures supplémentaires déjà payées dans l'année par un ancien logiciel, que le contingent annuel compte : la case
 `cumuls_reprise.heures_supplementaires` de la fiche du salarié (`droit::fiche::CumulsReprise`, lue par
 `engagement::conges::heures_supplementaires_des_mois_anterieurs`). L3121-30 dit le contingent « annuel » sans dire
@@ -567,7 +567,7 @@ décret n° 2008-1281) : elle ne fonde rien.
 (`LEGIARTI000031565369`, en vigueur depuis le 01/01/2016, ordonnance n° 2015-1578 ; l'URL de la page n'est pas dans le
 PDF) ; sa transcription, `legifrance-code-du-travail-L1111-3-20261118.txt` (`pdftotext -layout`). L'article est aussi
 dans l'entrepôt LEGI (`../legi-entrepot/`, même identifiant, depuis le 2016-01-01) et dans la liste des articles voulus
-(domaine `effectif_cse` de `atelier/src/releve/codes/textes.rs`) : `moissonner` puis `rapport` l'écrivent dans
+(domaine `effectif_cse` de `textes/src/releve/codes/textes.rs`) : `moissonner` puis `rapport` l'écrivent dans
 `articles-*.md` et `xml/L1111-3.xml` ; tant qu'un relevé d'après le 18/11/2026 ne l'y a pas mis, ce PDF est le dépôt.
 
 « Ne sont pas pris en compte dans le calcul des effectifs de l'entreprise : 1° Les apprentis ; 2° Les titulaires d'un
@@ -594,8 +594,8 @@ d'après les paies reprises (`engagement/src/effectif_repris.rs`) ne peut pas l'
 
 ## La prise en charge de l'abonnement de transport : L3261-1 à L3261-5, R3261-1 à R3261-10 (01/12/2026, #349)
 
-Ajoutés à `TEXTES` (domaine `frais_de_transport`, `atelier/src/releve/codes/textes.rs`) et relevés le 02/12/2026
-(`moteur-atelier releve-codes moissonner`, puis `rapport travail`) : `articles-20261202.md`, `xml/L3261-1.xml` à
+Ajoutés à `TEXTES` (domaine `frais_de_transport`, `textes/src/releve/codes/textes.rs`) et relevés le 02/12/2026
+(`textes releve-codes moissonner`, puis `rapport travail`) : `articles-20261202.md`, `xml/L3261-1.xml` à
 `xml/L3261-5.xml`, `xml/R3261-1.xml` à `xml/R3261-10.xml`. La rubrique cite L3261-2 (`LEGIARTI000019950566`), R3261-1
 (`LEGIARTI000020080272`) et R3261-9 (`LEGIARTI000020080251`) dans ce relevé.
 
@@ -659,7 +659,7 @@ son article de Legifrance) : `heure_supplementaire` et `majoration` (L3121-28), 
 `indemnite_preavis_inaptitude` (L1226-14), `indemnite_delai_prevenance` (L1221-25), `indemnite_licenciement` (L1234-9),
 `indemnite_rupture_conventionnelle` et sa jumelle imposable (L1237-13), `indemnite_mise_a_la_retraite` (L1237-7),
 `indemnite_depart_retraite` (L1237-9). Du relevé `articles-20261202.md`, section « Ce que paie une rubrique » (le
-domaine `rubriques` de `atelier/src/releve/codes/textes.rs` ; `xml/`), cités de même avec leur article de Legifrance :
+domaine `rubriques` de `textes/src/releve/codes/textes.rs` ; `xml/`), cités de même avec leur article de Legifrance :
 `heure` (L3121-1, `LEGIARTI000033020517`), `prime` (L3221-3, `LEGIARTI000006902819`), `absence_maternite` (L1225-17,
 `LEGIARTI000018764596`), `absence_paternite` (L1225-35, `LEGIARTI000042685498`), `absence_adoption` (L1225-37,
 `LEGIARTI000045205243`), `absence_dispense_grossesse` (L1225-14, `LEGIARTI000006900893` : la suspension du contrat et
@@ -681,8 +681,8 @@ Ceux dont l'article n'est pas relevé citent encore `../legi-entrepot/`.
 
 ## Le temps partiel et le forfait en jours : L3123-5, L3121-53 à L3121-66 (relevé du 03/12/2026, #421, #327)
 
-Relevés par `moteur-atelier releve-codes moissonner --reconstruire` dans la base LEGI de la DILA (domaines
-`temps_partiel` et `forfait_jours` de `atelier/src/releve/codes/textes.rs`) ; XML : `xml/L3123-5.xml`,
+Relevés par `textes releve-codes moissonner --reconstruire` dans la base LEGI de la DILA (domaines
+`temps_partiel` et `forfait_jours` de `textes/src/releve/codes/textes.rs`) ; XML : `xml/L3123-5.xml`,
 `xml/L3121-53.xml` à `xml/L3121-66.xml`, versions dans `xml-versions/`.
 
 - **L3123-5** (`LEGIARTI000033020084`, en vigueur depuis le 10/08/2016) : « la rémunération du salarié à temps partiel est
@@ -717,7 +717,7 @@ sont dans `../activite-partielle/`.
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `articles-20260919.md` : `27e08f8e4dc71e9627e2223a0b89bbad3d95386d700516398b6c1f1168b3ba70`
 - `articles-20260921.md` : `b012dbe94513122c5b001780193ff7868026cc714b29abd034ca6d6e7b37a5d7`

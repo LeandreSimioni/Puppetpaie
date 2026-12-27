@@ -113,7 +113,7 @@ abattement d'assiette CSG, taux et plafond de la DFS, cachet de répétition de 
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `afdas-intermittents-conditions-20261021.md` : `db4928fff658265c01f6506a0a7444e1663cbe24fb8159a6efb907ec52815b61`
 - `afdas-intermittents-conditions-20261226.html` : `f01fa8ee8d080df7a8031523541e71387a022f53841bf4b59dbd3489527f0ce3`

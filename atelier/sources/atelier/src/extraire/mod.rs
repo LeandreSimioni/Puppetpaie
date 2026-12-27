@@ -158,7 +158,7 @@ fn verifier_la_sortie(sources: &[PathBuf], sortie: &Path, remplacer: bool) -> R<
     for s in sources {
         if !s.is_file() {
             return Err(refus!(
-                "{} absent : `moteur-atelier sources` dit d'ou chaque texte se releve. Rien n'est ecrit.",
+                "{} absent : `textes sources` dit d'ou chaque texte se releve. Rien n'est ecrit.",
                 s.display()
             ));
         }
@@ -291,7 +291,7 @@ fn transcrire(args: &[&str], remplacer: bool) -> ExitCode {
 
 // ------------------------------------------------------------------ les aides communes
 
-pub(crate) use crate::EnOrdre;
+pub(crate) use textes::EnOrdre;
 
 /// Une ligne d'un tableau releve, case par case : `None` pour une case vide.
 pub(crate) type Rang = Vec<Option<String>>;

@@ -436,7 +436,7 @@
       }
     },
     "config/conventions/3090.json": {
-      "empreinte": "11ee078e6347b67ee2d2fdd3e226131f1bfcf968723a102e0ef2b6e77603e578"
+      "est_le_texte_servi": true
     },
     "config/creation.json": {
       "le": "2026-11-02",

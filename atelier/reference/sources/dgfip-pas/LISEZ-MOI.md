@@ -14,6 +14,6 @@
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `dgfip-comptes-rendus-metier-pas-20261111.pdf` : `ce2b60a63ad889b3c92a8a6de6a14a6105e92ee48c33e0732505869d23d2bf9f`

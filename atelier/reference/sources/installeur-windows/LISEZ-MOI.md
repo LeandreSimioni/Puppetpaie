@@ -30,7 +30,7 @@ Ce dossier est dans le dépôt public de PuppetPaie. Les originaux suivants, d'u
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `microsoft-msi-uninstall-registry-key-20261014.txt` : `72ef2488d0dec03c29cc90ccdebb95445e87b9ff282cd0d6faec678581a5d810`
 - `microsoft-webview2-distribution-20261014.txt` : `a9f6a478830414106ee5c823c1f310db4d69314cbdbfece94501c5361dc9d01d`

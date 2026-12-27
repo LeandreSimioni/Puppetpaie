@@ -164,7 +164,7 @@ que par la structure :
     ne les abaisse ;
   - `le_catalogue_est_range` : une lecture n'écrit pas, une route sous « Avancé » n'a pas de champ objet, un module a
     une place, une route inconnue se refuse ;
-  - `l_atelier_reste_hors_du_logiciel` : aucun manifeste du logiciel ne prend l'atelier ;
+  - `l_atelier_reste_hors_du_logiciel` : aucun manifeste du logiciel ne prend l'atelier ni les textes ;
   - `chaque_route_dit_brievement_ce_qu_elle_fait` : chaque route du catalogue a sa fiche, une seule ;
   - `l_exemple_de_chaque_fiche_est_accepte` : l'exemple de chaque fiche, joué par `moteur route`, est accepté et rend sa
     phrase ;
@@ -307,7 +307,7 @@ L'espace Cargo `atelier/sources/` a une crate par partie ; chaque flèche descen
 
 ```
                  atelier   onglet  le binaire du nuage `moteur-atelier`, jamais livré ; le module du navigateur ;
-                       │   │       rien ne les prend
+                       │   │       rien ne les prend. À côté, `textes`, le petit programme des textes déposés
                          moteur   la ligne de commande et la page ; la publication par GitHub
                            │
                          routes   la porte, une route par geste, ce qu'elles font
@@ -351,7 +351,8 @@ L'espace Cargo `atelier/sources/` a une crate par partie ; chaque flèche descen
 | `routes` | `moteur route` : la porte (`lib.rs` : l'aiguillage ; `enveloppe`, `catalogue`), une route par geste de l'écran, et ce qu'elles font ; seules à décider, la ligne de commande et la page ne font que les appeler (règle 2) | ne prend rien à l'interface, aux commandes ni à l'atelier |
 | `moteur` | la ligne de commande (`moteur`), la page, la publication par GitHub, en dossiers (ci-dessous) | ne touche pas le JSON brut (la porte est aux routes) ; ne connaît aucune commande de l'atelier |
 | `fabrique-pdf` | la fabrique des PDF : les modèles, la mise en page, le marquage, la lecture ; hors de l'espace Cargo (`exclude`), prise par `documents` et ce qui est au-dessus | ne prend aucune crate de l'espace |
-| `atelier` | tout ce qui n'est pas le logiciel, dans le binaire du nuage `moteur-atelier` (la ligne de commande du moteur, plus la sienne) : le relevé des textes (`releve/` : LEGI, KALI, les missions de la DGFiP), les référentiels extraits (`extraire/`), les tables Unicode (`generer_tables`), la vérification avant commit, le guet, la veille des sources (`sources`), la fabrique des bulletins fictifs, les outils sur une compagnie (`commandes/outils/`), la redirection vers de faux serveurs, et les commandes `scenario` du banc | n'est jamais livré ; rien ne le prend, et il est hors de `default-members` (il allume la feature `atelier` de ce qu'il prend) |
+| `textes` | les textes déposés, dans un petit programme à part, `textes` : leur relevé (`releve/` : LEGI, KALI, les missions de la DGFiP), leur veille (`sources`, `veille`), leurs empreintes, et le garde avant commit (`verifier_avant_commit`) | n'est jamais livré ; ne prend rien au-dessus du mur (il se compile seul, et GitHub le refait dans ses flux) ; seul l'atelier le prend |
+| `atelier` | tout ce qui n'est pas le logiciel, dans le binaire du nuage `moteur-atelier` (la ligne de commande du moteur, plus la sienne) : les référentiels extraits (`extraire/`), les tables Unicode (`generer_tables`), le guet, la fabrique des bulletins fictifs, les outils sur une compagnie (`commandes/outils/`), la redirection vers de faux serveurs, et les commandes `scenario` du banc | n'est jamais livré ; rien ne le prend, et il est hors de `default-members` (il allume la feature `atelier` de ce qu'il prend) |
 | `onglet` | la porte du moteur vers l'hôte JavaScript d'un onglet du navigateur (la démo) : un module WebAssembly (`cdylib`) de quatre exports qui passent des octets (`onglet_entree`, `onglet_demarrer`, `onglet_traiter`, `onglet_sortie`) ; la logique est dans `moteur::interface::onglet` | ne décide rien, ne lit rien de ce qu'il passe ; hors de `default-members`, rien ne le prend, il ne se construit que pour le navigateur |
 
 À part : `fenetre/` (la fenêtre Tauri, programme `puppetpaie`, qui affiche la page et porte la ligne de commande du moteur : sous Windows et sous Mac, c'est le seul programme).
@@ -390,7 +391,7 @@ des fictives), et ce que l'écran lit d'un mois : `apercu_dsn.rs`, `ligne_du_tem
 | dossier | ce qu'il porte |
 |---|---|
 | `interface/` | le serveur local de la page (127.0.0.1, un jeton par appel), l'accueil et ses compagnies, une fenêtre par installation, la veille qui tourne ; dans le navigateur (la cible WASI), la même fenêtre sert les demandes de l'onglet sans serveur (`onglet.rs`) |
-| `publication/` | ce que le flux « Publier » appelle sur le `moteur` qu'il vient de compiler (`moteur maj --publier-github`, `--cle-github`, `--marquer-fictives`, qui écrit aussi le catalogue des fictives) : les archives, la signature par la graine de GitHub, les fictives livrées |
+| `publication/` | ce que le flux « Publier » appelle sur le `moteur` qu'il vient de compiler (`moteur maj --publier-github`, `--cle-github`, `--marquer-fictives`, qui écrit aussi le catalogue des fictives, `--conventions-accueil`) : les archives, la signature par la graine de GitHub, les fictives livrées, le tableau des conventions de l'accueil de puppetpaie.fr |
 | `commandes/` | ce qui n'est pas un geste de l'écran : le coffre, la restauration, la mise à jour ; l'aiguillage de la ligne de commande (`ligne_de_commande`), que `moteur-atelier` reprend avec ses commandes ; les gestes passent par `moteur route` |
 
 À la racine : `lib.rs`, `main.rs`.
@@ -1287,12 +1288,12 @@ datée, vérifiable**.
   relit à son adresse), `a_relire` (par une personne, avant un jour : la page refuse les robots, ou une
   édition neuve la remplace), `loi`, `convention` (la phrase est dans un article en vigueur de
   `conventions/`), `fige` (une édition passée). Un texte cité sans suivi est refusé par le test `veille`
-  de l'atelier ; `atelier/site/textes.json` relie chaque bloc des pages du site écrites à la main aux mêmes
-  sources, et `veille::pages_du_site` pose leurs mots et leur lien dans la page. `moteur-atelier sources --verifier`
-  (`atelier/src/sources.rs`) retélécharge et compare ; une source `changee` est à RELIRE
+  de la crate `textes` ; `atelier/site/textes.json` relie chaque bloc des pages du site écrites à la main aux mêmes
+  sources, et `veille::pages_du_site` pose leurs mots et leur lien dans la page. `textes sources --verifier`
+  (`textes/src/sources.rs`) retélécharge et compare ; une source `changee` est à RELIRE
   (`--relever` pose la nouvelle version à côté). Légifrance refuse les
   robots (403) : la copie ne se revérifie pas en ligne, mais la source
-  porte un bloc `kali` (IDCC, conteneur, texte) et `atelier/src/releve/kali.rs` lit
+  porte un bloc `kali` (IDCC, conteneur, texte) et `textes/src/releve/kali.rs` lit
   les **livraisons open data KALI** de la DILA
   (`echanges.dila.gouv.fr/OPENDATA/KALI/`, une archive par soir) depuis
   le relevé : fiche de la convention relivrée avec des textes nouveaux,
@@ -1305,15 +1306,15 @@ datée, vérifiable**.
   L'ouverture d'une compagnie ne fait pas cette vérification
   (`routes/src/gestes/ouverture.rs`) : elle se lance dans le nuage,
   avant chaque publication.
-- `moteur-atelier releve-codes` (`atelier/src/releve/codes.rs`)
+- `textes releve-codes` (`textes/src/releve/codes.rs`)
   — **les articles de loi eux-mêmes**, lus dans la base **LEGI**
   de la DILA (même voie que KALI) plutôt qu'à la main sur Légifrance, qui
   refuse les robots. Tous les textes en un seul passage
-  (`atelier/src/releve/codes/textes.rs`) : travail, sécurité sociale, collectivités
+  (`textes/src/releve/codes/textes.rs`) : travail, sécurité sociale, collectivités
   territoriales (le versement mobilité), construction, impôts, et les arrêtés
   et la loi que la paie lit. Quatre verbes, sur le dossier des sources :
   - `moissonner` tient à jour l'entrepôt `legi-entrepot/`
-    (`atelier/src/releve/entrepot_dila.rs`) : la première fois, ou avec
+    (`textes/src/releve/entrepot_dila.rs`) : la première fois, ou avec
     `--reconstruire`, l'archive globale défile (1,1 Go, en flux, jamais
     écrite sur le disque) puis **chaque livraison quotidienne depuis sa
     date** ; ensuite seules les livraisons nouvelles se téléchargent. Il garde
@@ -1334,13 +1335,13 @@ datée, vérifiable**.
     article), la range dans `<code>/xml-anterieur/` et écrit le diff,
     alinéa par alinéa. Il s'arrête dès qu'il les a toutes : comptez un quart
     d'heure. Il compare le `BLOC_TEXTUEL` seul, et le dit ;
-  - `verifier` fait sonner : chaque dimanche (`.github/workflows/lois.yml`), il lit les livraisons
+  - `verifier` fait sonner : chaque dimanche (`.github/workflows/textes.yml`), il lit les livraisons
     parues depuis le relevé, n'écrit rien, et finit en échec si un article relevé a changé, est corrigé,
     va changer, est abrogé ou retiré, en nommant chaque valeur des données, chaque calcul et chaque page
     qui le cite (`codes/sonnerie.rs`). Le relevé neuf l'éteint, et la citation de chaque source se
     vérifie alors dans le texte neuf (`moteur/tests/fichiers/sources.rs`). Il relit ensuite les autres
-    textes cités (`atelier/src/veille.rs`, ci-dessous).
-- `moteur-atelier releve-conventions` (`atelier/src/releve/conventions.rs`) — le texte
+    textes cités (`textes/src/veille.rs`, ci-dessous).
+- `textes releve-conventions` (`textes/src/releve/conventions.rs`) — le texte
   des conventions que cite `sources.json`, tel que le logiciel l'envoie
   (`conventions/<forme>/<IDCC>.json`) : `fichier` (le fabrique depuis la base
   KALI, 180 Mo), `article conventions <IDCC> <numéro>…`, `chercher conventions
@@ -2690,7 +2691,7 @@ décident. Les articles sont relevés et datés dans
   sécurité sociale**, et lui-même renvoie au régime fiscal de **l'article 80
   duodecies du code général des impôts** — est exclu des cotisations, dans la
   limite de deux plafonds annuels, ce qui n'est pas imposable. Les deux
-  articles se relèvent avec le code du travail (`moteur-atelier releve-codes`). Il en sort trois choses :
+  articles se relèvent avec le code du travail (`textes releve-codes`). Il en sort trois choses :
   - l'indemnité **légale** de licenciement et celle de mise à la retraite ne
     sont **ni soumises ni imposables** (80 duodecies 3° b et 4° b, qui
     exonèrent « le montant prévu […] par la loi ») ;
@@ -3436,7 +3437,7 @@ vit dans `moteur/tests/` ; un test qui n'appelle qu'une crate sur des valeurs vi
 | routes | `routes/`, `moteur/tests/routes/`, `interface_fichiers.rs`, `interface_http.rs`, `moteur/src/interface/` | 20 | une route refuse et rien n'est écrit ; l'ouverture |
 | compagnie | `moteur/tests/fichiers/` (coffre, mise à jour, sauvegarde, restauration, essai, installations, Drive, banque des conseils), `tests/routes/compagnie_supprimee.rs`, `demarrage.rs`, `tests/drive_jeton.rs`, `compagnie/` | 40 | le coffre et ses deux mots de passe, la signature des mises à jour et la forme des archives, la sauvegarde et la restauration |
 | import | `moteur/tests/fichiers/bulletin_lu.rs`, `caviardage.rs`, `tests/routes/import_neuve.rs`, `import/` | 15 | un passé importé se relit (bulletins, DSN) ; ce qui part chez l'éditeur ne désigne personne |
-| atelier | `atelier/tests/atelier/` (`donnees_reelles.rs`, `verifier_avant_commit.rs`, `referentiels.rs` : sa propre cible), `moteur/tests/fichiers/garde_reseau.rs`, `moteur/tests/atelier.rs`, la garde de l'horloge | 15 | les garde-fous de `atelier/AGENTS.md` ; la fidélité des référentiels livrés aux textes déposés ; le binaire livré ne porte rien de l'atelier |
+| atelier | `textes/tests/textes/` (`donnees_reelles.rs`, `verifier_avant_commit.rs`, `veille.rs`, `conventions_servies.rs`), `atelier/tests/atelier/referentiels.rs` (sa propre cible), `moteur/tests/fichiers/garde_reseau.rs`, `moteur/tests/atelier.rs`, la garde de l'horloge | 15 | les garde-fous de `atelier/AGENTS.md` ; la fidélité des référentiels livrés aux textes déposés ; le binaire livré ne porte rien de l'atelier |
 | parcours | `moteur/tests/rejeu.rs` | 4 | un scénario joué de bout en bout à l'horloge, ses sorties comparées à un oracle |
 
 Total visé : environ 350, plafond 400. La commande : `atelier/docs/TESTER-ET-PUBLIER.md`.

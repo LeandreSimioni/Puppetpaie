@@ -21,7 +21,7 @@ la suspension de motif 602 (`permanents-base.json`, fiche 2315) ; le minimum d'u
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `net-entreprises-fiche2309-activite-partielle-20250627.html` : `e614618bece9b79d3ab855b2d76670ef5be95f33579d118c10d787cbf2819f1d`
 - `net-entreprises-fiche2309-activite-partielle-20250627.txt` : `f53fadccf4a1f3ea6990e66a294c0681842781b7200c2c7d55ac1cf7ef5eb298`

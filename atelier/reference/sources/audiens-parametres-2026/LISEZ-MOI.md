@@ -97,6 +97,6 @@ Ce dossier est dans le dépôt public de PuppetPaie. Les originaux suivants, d'u
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `Audiens-Parametres-2026.txt` : `13460a98d6e06fb85bcf7d4d6a523ae8a937db5d95e00eeada6bed2cd8ffeb79`

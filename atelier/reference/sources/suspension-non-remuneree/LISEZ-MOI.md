@@ -79,7 +79,7 @@ Voir le rapport. En une phrase par texte :
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `RAPPORT-20261015.md` : `bea433d3975a8e43b45f5e5ac92a2a29ef6a0cf3d2fec64776a23978e0de357f`
 - `bofip-boi-ir-pas-20-10-10-20200728.html` : `65353696f44b9475ae8fc02c4735aa5dda7fccf3c2f173c7d93e3b7f035d6b0a`

@@ -126,7 +126,7 @@ qui la dit imposable.
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `articles-20260919.md` : `5bad43a30b1bb1f1033b6da303f0a4f96cb33e639a36d7f58ef3c9c10c2cadd1`
 - `articles-20260921.md` : `69bbd44b93fdfa6609561e040bb8be35845882ff646243b25245e192dc36f916`

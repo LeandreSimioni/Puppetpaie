@@ -125,7 +125,7 @@ pub fn de_la_commune(code: &CodeInsee, jour: &Jour) -> R<TauxDeLaCommune> {
     Ok(p.taux)
 }
 
-/// CE QU'UNE PAIE PEUT LIRE DE LA TABLE DE L'URSSAF (`moteur-atelier reduire-tables`) : les periodes encore en vigueur le
+/// CE QU'UNE PAIE PEUT LIRE DE LA TABLE DE L'URSSAF (`textes reduire-tables`) : les periodes encore en vigueur le
 /// jour `depuis` ou apres (sans fin, ou finies ce jour-la ou plus tard), et les seules colonnes que `lire` prend, apres une
 /// ligne qui dit `depuis`. La table entiere, depuis 1991 et avec le nom, la region et les codes des organismes de chaque
 /// commune, reste deposee dans `atelier/reference/sources/versement-mobilite/`. L'ordre des lignes reste.

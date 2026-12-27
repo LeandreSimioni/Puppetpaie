@@ -83,7 +83,7 @@ La charge entière de `codes.droit.org` (1,8 Mo, non déposée) avait pour SHA-2
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `RAPPORT-20261015.md` : `699d857db4441d6ce8c9d7650e9adf4a46e5fe58f8431023f5d4bd165017eacb`
 - `droit-org-code-de-procedure-civile-articles-640-a-642-1-20261015.xml` : `96c1aba215d85b76ccc2ee6a53ecacc9bde35af551d7db5dae550ae2dba96302`

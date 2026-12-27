@@ -1,0 +1,71 @@
+//! UN TEXTE CITE SONNE S'IL CHANGE (Léandre, 26/12/2026 : « Un calcul doit toujours être sourcé pour pouvoir périmer ») :
+//! aucun ne se cite sans qu'on sache comment il se surveille, et une phrase qui n'y est plus nomme la valeur qu'elle fonde.
+
+use std::path::Path;
+
+use textes::veille::{page_relue, pages_du_site, sans_suivi, textes_cites, verifier, Suivi};
+use socle::date::Jour;
+use socle::fichiers::Empreinte;
+use socle::refus;
+
+use crate::outils::code_livre;
+
+fn depot() -> std::path::PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..")
+}
+
+fn jour(t: &str) -> Jour {
+    socle::forme::lire_texte(&format!("\"{}\"", t), "le jour").unwrap()
+}
+
+#[test]
+fn chaque_texte_cite_est_suivi() {
+    let sans = sans_suivi(&depot(), &textes::sources::manifeste(&code_livre()).unwrap()).unwrap();
+    assert!(sans.is_empty(), "sources.json, `textes_cites` :\n{}", sans.join("\n"));
+}
+
+/// Chaque texte relu en ligne, et la page ou il se relit.
+fn relus(manifeste: &textes::sources::Manifeste) -> Vec<(String, String)> {
+    let pages = droit::page_du_texte::pages().unwrap();
+    manifeste.textes_cites.0.iter().filter(|(_, s)| matches!(s, Suivi::Relu { .. })).map(|(f, _)| (f.clone(), page_relue(&pages, f).unwrap().to_string())).collect()
+}
+
+/// Chaque explication d'une page du site ecrite a la main montre les mots de ses textes et leur lien, ceux que cite le
+/// moteur ; `PUPPETPAIE_REECRIRE_ORACLES=1` les y ecrit.
+#[test]
+fn une_page_du_site_montre_ses_textes() {
+    for p in pages_du_site(&depot()).unwrap() {
+        if std::env::var("PUPPETPAIE_REECRIRE_ORACLES").is_ok_and(|v| v == "1") {
+            std::fs::write(&p.chemin, &p.attendue).unwrap();
+        } else {
+            assert!(p.ecrite == p.attendue, "{} ne montre pas les textes de textes.json (PUPPETPAIE_REECRIRE_ORACLES=1 les y écrit)", p.chemin.display());
+        }
+    }
+}
+
+#[test]
+fn un_texte_qui_change_nomme_ses_valeurs() {
+    let mut manifeste = textes::sources::manifeste(&code_livre()).unwrap();
+    // En ligne, aucun telechargement n'a change, et la page d'un texte relu porte ce qu'on en cite, sauf une phrase.
+    let cites = textes_cites(&depot()).unwrap();
+    let relus = relus(&manifeste);
+    let page = |sauf: &str, f: &str| cites.get(f).into_iter().flatten().filter_map(|c| c.phrase.as_ref()).filter(|p| **p != sauf).map(|p| p.replace(' ', "&nbsp;").replace("é", "&eacute;")).collect::<Vec<_>>().join("</p><p>");
+    let servi = |sauf: &str, u: &str| format!("<html><p>{}</p></html>", relus.iter().filter(|(_, a)| a == u).map(|(f, _)| page(sauf, f)).collect::<Vec<_>>().join("</p><p>")).into_bytes();
+    for (_, s) in manifeste.sources.0.iter_mut() {
+        s.sha256 = Empreinte::des_octets(&servi("", &s.url.to_string()));
+    }
+    let voir = |sauf: String, muet: String, le: &str| {
+        let lire = |u: &socle::adresse::Url| if u.to_string() == muet { Err(refus!("404")) } else { Ok(servi(&sauf, &u.to_string())) };
+        verifier(&depot(), &manifeste, &jour(le), &lire).map_err(|e| e.phrase)
+    };
+    let (fichier, adresse) = relus.iter().find(|(f, _)| f.contains("unedic-annexe10")).unwrap();
+    let phrase = &cites[fichier][0];
+    let rien = String::new;
+    voir(rien(), rien(), "2026-12-26").unwrap();
+    let dit = voir(phrase.phrase.clone().unwrap(), rien(), "2026-12-26").unwrap_err();
+    assert!(dit.contains(&phrase.ou) && dit.contains("1 à revoir"), "{}", dit);
+    let dit = voir(rien(), adresse.clone(), "2026-12-26").unwrap_err();
+    assert!(dit.contains(&phrase.ou) && dit.contains("404"), "{}", dit);
+    // Un texte qui ne se relit qu'a la main sonne le jour venu.
+    assert!(voir(rien(), rien(), "2027-01-10").unwrap_err().contains("à relire à la main depuis le 10/01/2027"));
+}

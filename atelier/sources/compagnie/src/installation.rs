@@ -39,9 +39,8 @@ pub fn dessus(p: &Path) -> PathBuf {
 }
 
 /// Le dossier `donnees/` (le code livre : baremes, echeancier...) : `PUPPETPAIE_CODE` si elle est posee, sinon celui que
-/// l'on trouve a cote du programme (`logiciel/puppetpaie.exe` -> `logiciel/donnees` ; `atelier/sources/moteur/bin/<systeme>/moteur`
-/// -> `logiciel/donnees` en remontant), a defaut celui du depot qui a compile le programme : c'est le cas d'un programme
-/// que `cargo` construit dans sa cible, hors du depot (les tests qui lancent `moteur`, `cargo run`).
+/// l'on trouve a cote du programme (`logiciel/puppetpaie.exe` ou `logiciel/linux/moteur` -> `logiciel/donnees`),
+/// a defaut celui du depot qui a compile le programme : c'est le cas d'un programme que `cargo` construit dans sa cible, hors du depot (les tests qui lancent `moteur`, `cargo run`).
 /// Le chemin est rendu absolu et sans `..` : le moteur remonte de `moteur/` a `logiciel/` puis au depot par `parent()`.
 /// Un programme qui ne sait pas ou il est, un dossier du code qui ne se resout pas, ou aucun dossier `donnees/` trouve,
 /// refuse : le refus nomme `PUPPETPAIE_CODE`.

@@ -99,7 +99,7 @@ la sécurité sociale qu'ils appliquent (D. 242-6-2, D. 242-6-14) sont relevés 
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `legifrance-arrete-tarification-atmp-1995-20261029.pdf` : `21a84c1e93833b1e3c5bce2e7b68c41a29026456953a33f0cdaa36b51ea20499`
 - `legifrance-arrete-tarification-atmp-1995-20261029.txt` : `8820081a262013f106344733cc535b537db5bc9bfeb15459f2fce349c9c57e33`

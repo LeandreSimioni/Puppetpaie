@@ -73,7 +73,7 @@ clé absente, une valeur par défaut ou une forme exigée vient de la norme, don
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `adobe-iso32000-1-annexe-d-20261111.txt` : `dc72e137722f92772c3c305ee12cf94e183db6c795c860a0292b089c0a868c78`
 - `adobe-iso32000-1-pdf17-extraits-20261111.md` : `6e408f69ea31879f02eeffd775bdf61f728061637867e12de9eb58b52ad5a6ee`

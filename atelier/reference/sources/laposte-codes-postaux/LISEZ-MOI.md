@@ -20,7 +20,7 @@ Données sous Licence Ouverte (Etalab 2.0) : republiées ici telles quelles, ave
 ## Où le moteur s'en sert
 
 - `logiciel/donnees/communes.csv` est ce que le logiciel en lit (`sources.json`, `laposte-codes-postaux`) : chaque commune d'un code
-  postal une fois, sans ses lieux-dits, son acheminement écrit vide quand c'est son nom (`moteur-atelier reduire-tables`,
+  postal une fois, sans ses lieux-dits, son acheminement écrit vide quand c'est son nom (`textes reduire-tables`,
   `droit::communes::pour_le_logiciel` ; la base déposée reste entière, et le test `referentiels` vérifie l'une par l'autre). Elle est lue par
   `droit::communes` : après un code postal, la commune d'une adresse se choisit dans la liste de ses communes (les
   fiches Employeur et Salarié, le simulateur, la page « Remplir ma fiche », `atelier/site/fiche/communes/`), et son code
@@ -29,6 +29,6 @@ Données sous Licence Ouverte (Etalab 2.0) : republiées ici telles quelles, ave
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `laposte-hexasmal-20261221.csv` : `f921ac020ca3b9efebd8f0d01782555fb70d63d1ae36535109c67e4a74bd6e22`

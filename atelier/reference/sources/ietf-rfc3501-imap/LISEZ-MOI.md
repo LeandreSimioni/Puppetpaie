@@ -19,6 +19,6 @@
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `ietf-rfc3501-imap4rev1-20261121.txt` : `4437974dde85859f2391f32215295e7b20ce157c3bd2adbe7e5b443e990f15cf`
