@@ -52,7 +52,7 @@ use droit::marqueurs::Marqueur;
 /// LES CLAUSES QUE LE JOURNAL NOTE D'UN PAPIER PARTI (`ContratParti::clauses`), en texte, tel que le PDF les a ecrites :
 /// ce que L1242-12 et les conventions mettent au contrat et qui bouge d'une paie a l'autre -- l'emploi, les dates, le
 /// lieu, la remuneration. Le texte, pas l'engagement : le papier se refait a l'identique depuis elles
-/// (`depart::refaire_le_contrat`, `REMUNERATION_NOTEE`). Ce qui decide d'un avenant compare les champs de l'engagement
+/// (`depart::refaire_le_contrat`, `documents::contrat::remuneration_du_papier`). Ce qui decide d'un avenant compare les champs de l'engagement
 /// (`engagement::convenu`), qui ne se deduisent pas de ces marqueurs (les lignes font trois marqueurs ; le
 /// numero, la nature, le motif n'en font aucun qui bouge).
 const CLAUSES_MODIFIABLES: [Marqueur; 8] = [

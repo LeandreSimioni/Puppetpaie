@@ -2197,12 +2197,11 @@ impl ContratPartiLu {
         // comme `version_dite` la retrouve.
         let de_cette_version: Vec<&engagement::departs::Papier> =
             departs.papiers(salarie, numero_parti).iter().filter(|p| engagement::etats::version_dite(siens, p) == Some(depuis)).collect();
-        let parti_le = de_cette_version
+        let papier = de_cette_version
             .iter()
             .rev()
             .find(|p| p.signe.is_some())
             .or(de_cette_version.last())
-            .map(|p| p.le.jour())
             .ok_or_else(|| engagement::etats::papier_sans_version(siens))?;
         let changements = engagement::etats::changements_depuis(ctx, compagnie, siens, Some(depuis))?;
         let effet = effet_propose(&changements, *debut);
@@ -2211,7 +2210,7 @@ impl ContratPartiLu {
         for m in changements.mois() {
             // Un mois que l'engagement ne paie plus n'a pas de texte aujourd'hui.
             let Some(paie) = (if m == mois_paie { Some(presente.clone()) } else { sa_paie(paies_de(m)?)? }) else { continue };
-            let articles = self.articles(ctx, compagnie, (passee, &parti_le), &ent, m, &paie)?;
+            let articles = self.articles(ctx, compagnie, (passee, papier), &ent, m, &paie)?;
             if !articles.is_empty() {
                 cite = Some((m, paie, articles));
                 break;
@@ -2230,16 +2229,17 @@ impl ContratPartiLu {
         Ok(ComparaisonDuContrat { paie, effet, modifications })
     }
 
-    /// LES ARTICLES QUI CHANGENT au mois `mois_compare`, paye aujourd'hui par `p`, depuis la version `passee` partie le
-    /// `parti_le`. Aucun, aussi, quand la version partie n'a ecrit aucune paie : son ancien texte ne se lit pas.
+    /// LES ARTICLES QUI CHANGENT au mois `mois_compare`, paye aujourd'hui par `p`, depuis la version `passee` partie sur
+    /// `papier`. Aucun, aussi, quand la version partie n'a ecrit aucune paie : son ancien texte ne se lit pas.
     ///
     /// L'ancien texte s'ecrit du modele avec les valeurs de la version partie, au mois compare (ou, pour un contrat sans
     /// terme dont cette version n'avait pas encore ecrit ce mois, a son dernier mois d'avant : ses termes s'y
     /// reconduisent). Ce que le contrat parti a dit est ecrit : la validation de la version sur laquelle il est parti a
     /// ecrit la page de chacun de ses chapitres, et la version passee les garde (`engagement::paies::de_la_version`).
-    /// Rien ne s'y recalcule.
+    /// Rien ne s'y recalcule. La remuneration qui change se cite telle que le contrat parti l'a ecrite, au mois ou il est
+    /// parti (`documents::contrat::remuneration_du_papier`).
     fn articles(
-        &self, ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, (passee, parti_le): (engagement::stock::Version, &Jour), ent: &droit::fiche::ChampsEntreprise, mois_compare: Mois, p: &engagement::calcul::Paie,
+        &self, ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, (passee, papier): (engagement::stock::Version, &engagement::departs::Papier), ent: &droit::fiche::ChampsEntreprise, mois_compare: Mois, p: &engagement::calcul::Paie,
     ) -> R<Vec<documents::avenant::Modification>> {
         let ContratPartiLu { parti, siens, .. } = self;
         let mois_parti = parti.mois;
@@ -2258,8 +2258,13 @@ impl ContratPartiLu {
             }
         }
         let Some(ancienne) = trouvee else { return Ok(Vec::new()) };
-        let ent_parti = documents::avenant::ent_du_contrat_parti(ctx, parti_le, mois_parti);
-        let avant = documents::avenant::valeurs_de_la_paie(ctx, &ent_parti, &ancienne, numero_porte)?;
+        let ent_parti = documents::avenant::ent_du_contrat_parti(ctx, &papier.le.jour(), mois_parti);
+        let mut avant = documents::avenant::valeurs_de_la_paie(ctx, &ent_parti, &ancienne, numero_porte)?;
+        let change = documents::contrat::REMUNERATION_NOTEE.iter().any(|k| avant.get(k) != vals.get(k));
+        let du_contrat_parti = papier.le == parti.quand && ancienne.engagement.mois == mois_parti;
+        if let (true, true, Some(clauses)) = (change, du_contrat_parti, parti.clauses.as_ref()) {
+            documents::contrat::remuneration_du_papier(&mut avant, clauses);
+        }
         documents::avenant::modifications(&modele, &avant, &vals)
     }
 }

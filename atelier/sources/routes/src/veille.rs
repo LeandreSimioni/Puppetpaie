@@ -221,7 +221,7 @@ pub fn dit_du_bandeau(
         retours: nouveaux.map(|n| if n > 1 { format!("{} nouveaux retours", n) } else { "1 nouveau retour".to_string() }),
         horloge: horloge.map(|n| if n > 1 { format!("{} gestes faits en votre absence", n) } else { "1 geste fait en votre absence".to_string() }),
         horloge_titre: "Pendant votre absence",
-        horloge_intro: "L'administrateur fictif a fait ce qui tombait, chacun à sa date limite : le 1er du mois, le mois s'écrit ; le jour d'une embauche, sa DPAE part ; à l'échéance, la DSN. Tout est joué, rien n'a quitté le poste, et le journal de chaque mois le montre.",
+        horloge_intro: "Cette compagnie est un exemple : ce qui arrivait à sa date limite s'est fait tout seul (le mois, les DPAE, la DSN). Rien n'est parti pour de vrai.",
         en_cours: "Relevé des retours…",
         sauvegarde: "Sauvegarde…",
         termine: "Relevé terminé.",

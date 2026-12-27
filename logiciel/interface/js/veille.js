@@ -127,8 +127,8 @@ function dessinerVeille(v) {
   if (d) d.signatures_recues.forEach((x) => nouvelles.push(x.phrase));
   envois.filter((e) => e.etat === "parti").forEach((e) => nouvelles.push(e.phrase));
   if (enCours.length) morceaux.push(...enCours);
-  // L'HORLOGE DE LA COMPAGNIE FICTIVE : ce que l'administrateur fictif a fait
-  // pendant l'absence du visiteur, chaque geste à sa date limite.
+  // L'HORLOGE DE LA COMPAGNIE FICTIVE : ce qui s'est fait tout seul depuis la dernière
+  // ouverture, chaque geste à sa date limite.
   const horloge = k.horloge ? ` <button class="lien" id="fictive-horloge">${echapper(k.horloge)}</button>` : "";
   if (retours) morceaux.push(retours);
   if (nouvelles.length) morceaux.push(`<b>${nouvelles.map(echapper).join(" · ")}</b>`);

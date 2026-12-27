@@ -524,8 +524,10 @@ fn le_contrat_dit_chaque_frais_entier_a_cote_du_brut() {
         let ctx = mur::contexte(&c, Some(crate::outils::le_jour(jour))).unwrap().du_mois(le_mois(mois)).unwrap();
         let vue = engagement::vue_requise(&ctx.lu, le_mois(mois)).unwrap();
         let paies = engagement::paies_de_la_saisie(&ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), &vue, &[]).unwrap().paies;
-        let p = paies.iter().find(|p| p.engagement.nom.contains("Loïe")).or(paies.first()).expect("la paie de la carte");
-        let v = documents::contrat::valeurs_de_paie(&ctx, &documents::avenant::ent_du_mois(&ctx, le_mois(mois)), p).unwrap();
+        let p = paies.iter().find(|p| p.engagement.salarie.as_str() == "FULLER").expect("la paie de la carte");
+        // La carte n'est pas validée : son numéro se donne.
+        let numero = socle::forme::lire_texte("\"FU1.27.01\"", "le numéro du test").unwrap();
+        let v = documents::avenant::valeurs_de_la_paie(&ctx, &documents::avenant::ent_du_mois(&ctx, le_mois(mois)), p, Some(&numero)).unwrap();
         let dit = |m: Marqueur| v.get(&m).cloned().expect("ce que le contrat dit").replace('\u{a0}', " ");
         (dit(Marqueur::RemunerationBrut), dit(Marqueur::RemunerationDetail), dit(Marqueur::RemunerationHorsBrut), p.brut)
     };
@@ -543,9 +545,13 @@ fn le_contrat_dit_chaque_frais_entier_a_cote_du_brut() {
     let repas = |taux: u32, cases: Value| json!({"rubrique": "repas", "quantite": {"unites": 2}, "taux": taux, "dates": jours, "cases": cases});
     let deux_repas = contrat(json!([repas(20, json!(["restaurant"])), repas(30, json!(["restaurant"]))]));
     assert_eq!(sans_le_brut(&deux_repas), entier("100,00 € de repas"));
+    // Toutes deux au-dela, la premiere d'un seul des jours de l'autre : rien n'en reste dans le brut.
+    let un_jour = json!({"rubrique": "repas", "quantite": {"unites": 1}, "taux": 30, "dates": ["2027-01-20"], "cases": ["restaurant"]});
+    let inegaux = contrat(json!([un_jour, repas(30, json!(["restaurant"]))]));
+    assert_eq!(sans_le_brut(&inegaux), entier("90,00 € de repas"));
 
     // LE CONTRAT SIGNE EN NOVEMBRE, tel qu'une version d'avant notait son brut, imprime (sans empreinte) : son fichier
-    // perdu se refait.
+    // perdu se refait, et l'avenant cite le brut signe.
     let journal = c.join("journal/depots.jsonl");
     let ecrit = std::fs::read_to_string(&journal).unwrap();
     let mut change = false;
@@ -568,4 +574,10 @@ fn le_contrat_dit_chaque_frais_entier_a_cote_du_brut() {
     std::fs::remove_file(&parti).unwrap();
     reussi(&route(&c, "piece-partie", json!({"mois": "2026-11", "fichier": nom}), jour));
     assert!(parti.exists(), "le contrat parti ne se refait pas");
+    let mut lignes = crate::outils::saisie(&c, le_mois("2026-11"))["engagements"].as_array().unwrap().iter().find(|e| e["salarie"] == "FULLER").expect("sa carte")["lignes"].clone();
+    lignes[0]["taux"] = json!(170);
+    let id = socle::ecriture::en_valeur(&adresse(&c, le_mois("2026-11"), "FULLER", None));
+    reussi(&crate::outils::modifier(&c, "2026-11", &id, &json!({ "lignes": lignes }), true, None, jour));
+    let avenant = reussi(&route(&c, "avenant-apercu", json!({"salarie": "FULLER", "debut": "2026-11-20", "numero": "FU1.26.01", "mois": "2026-11"}), jour)).to_string();
+    assert!(avenant.contains("314,90") && avenant.contains("340,00"), "l'avenant ne cite pas le brut signé : {}", avenant);
 }

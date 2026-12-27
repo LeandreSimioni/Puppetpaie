@@ -4,9 +4,9 @@
 //! apres coup. Ce qui est convenu est la nuit entiere, a son prix, avec ou sans facture.
 //!
 //! Les textes : C. trav. L. 1242-12, 7° (« Le montant de la rémunération et de ses différentes composantes, y compris les
-//! primes et accessoires de salaire s'il en existe », `atelier/reference/sources/code-du-travail/xml/L1242-12.xml`) ; la
-//! convention 3090, KALIARTI000028157878, 2.1.2, nomme a part « le montant de la rémunération » et « les modalités
-//! d'attribution de l'indemnité journalière de déplacement ou de prise en charge des frais professionnels ».
+//! primes et accessoires de salaire s'il en existe », `atelier/reference/sources/code-du-travail/xml/L1242-12.xml`) ; l'annexe
+//! du cirque de la convention 3090, KALIARTI000028157878, 2.1.2, nomme a part « le montant de la rémunération » et « les
+//! modalités d'attribution de l'indemnité journalière de déplacement ou de prise en charge des frais professionnels ».
 
 use crate::calcul::{LigneBrut, Paie};
 use crate::ligne::PaiementDeLigne;
@@ -52,6 +52,7 @@ impl RemunerationDuContrat {
                 for i in autres.iter().rev() {
                     let c = citees.remove(*i);
                     en_un_total(&mut citees[premier].ligne, c.ligne.montant);
+                    citees[premier].jours.extend(c.jours);
                 }
                 en_un_total(&mut citees[premier].ligne, b.montant);
             }
