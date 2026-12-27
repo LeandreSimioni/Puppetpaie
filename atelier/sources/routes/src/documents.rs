@@ -293,10 +293,6 @@ struct MessageVu {
     papiers: Vec<PapierDuSalarie>,
     /// Ceux qui peuvent partir, chacun sa case ; corriges, ils se cochent ensemble.
     choisissables: Vec<PapierDuMois>,
-    /// Ce qui reste a lui envoyer d'un envoi deja fait (`Choix::restes`) : coches d'avance.
-    restent: Vec<PapierDuMois>,
-    /// Tout est a envoyer : rien n'est parti, ou tout est corrige.
-    tout: bool,
     /// Ses documents sont corriges : ceux qu'ils remplacent, et ce qui a change, pour le « i » de son nom.
     corrige: Option<String>,
     /// Ce que ni ses cases ni le bouton ne disent : en attente, ne repartent pas ; rien d'autre.
@@ -309,9 +305,19 @@ struct MessageVu {
     attente: Option<AttenteDesDocuments>,
 }
 
+/// LE DEPART D'UN PAPIER tel qu'il est aujourd'hui, au journal : quand, et s'il est parti par courriel ou imprime.
+#[derive(Clone, Copy)]
+struct DepartDuPapier {
+    quand: socle::paris::InstantOuJour,
+    remise: documents::ModeDeRemise,
+}
+
 /// Un papier d'un salarie, tel que sa ligne le dit : lequel, ce qui le montre, et ce qu'il faut en savoir.
 struct PapierDuSalarie {
     papier: PapierDuMois,
+    /// PARTI, ou pas (`None` ; un papier corrige depuis ne l'est pas), le seul fait que lisent sa pastille (imprime, ou
+    /// envoye), sa case (imprime ou envoye, il n'est plus a remettre) et le bouton du courriel (envoye, il se reenvoie).
+    parti: Option<DepartDuPapier>,
     ouvre: Option<crate::etapes::Action>,
     pastille: Option<Pastille>,
 }
@@ -327,14 +333,24 @@ impl MessageVu {
         self.part() && self.attente.is_none()
     }
 
+    /// Ses papiers qui ont une case.
+    fn a_cocher(&self) -> impl Iterator<Item = &PapierDuSalarie> {
+        self.papiers.iter().filter(|p| self.part() && self.choisissables.contains(&p.papier))
+    }
+
+    /// Le courriel les lui a tous portes.
+    fn envoye(&self) -> bool {
+        self.a_cocher().all(|p| p.parti.is_some_and(|d| d.remise == documents::ModeDeRemise::Courriel))
+    }
+
+    /// La case de `p` est cochee d'avance : il n'est pas parti, et rien n'attend.
+    fn coche(&self, p: &PapierDuSalarie) -> bool {
+        self.maintenant() && p.parti.is_none()
+    }
+
     /// Ce que ses cases cochees d'avance font partir.
     fn coches(&self) -> Vec<PapierVoulu> {
-        let papiers: &[PapierDuMois] = match (self.maintenant(), self.tout) {
-            (false, _) => &[],
-            (true, true) => &self.choisissables,
-            (true, false) => &self.restent,
-        };
-        papiers.iter().map(|p| self.voulu(*p)).collect()
+        self.a_cocher().filter(|p| self.coche(p)).map(|p| self.voulu(p.papier)).collect()
     }
 
     fn voulu(&self, papier: PapierDuMois) -> PapierVoulu {
@@ -354,7 +370,7 @@ struct PartDesDocuments {
 }
 
 const IMPRIMER: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Imprimer");
-/// Le bouton du courriel : « Envoyer » tant qu'il reste a envoyer, « Réenvoyer » quand tout est parti et a jour.
+/// Le bouton du courriel : « Réenvoyer » quand le courriel a deja porte tous les papiers a cocher, « Envoyer » sinon.
 const ENVOYER_PAR_COURRIEL: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Envoyer par courriel");
 const REENVOYER_PAR_COURRIEL: crate::catalogue::Affiche = crate::catalogue::Affiche::new("Réenvoyer par courriel");
 
@@ -386,8 +402,7 @@ impl MessageVu {
                     pastille: p.pastille.clone(),
                     etat: None,
                     change: None,
-                    coche: (self.part() && self.choisissables.contains(&p.papier))
-                        .then(|| crate::ecran::Coche::de(cle, self.maintenant() && (self.tout || self.restent.contains(&p.papier)), &PartDesDocuments { papiers: vec![self.voulu(p.papier)] })),
+                    coche: self.a_cocher().any(|x| x.papier == p.papier).then(|| crate::ecran::Coche::de(cle, self.coche(p), &PartDesDocuments { papiers: vec![self.voulu(p.papier)] })),
                 })
             })
             .collect::<R<Vec<_>>>()?;
@@ -1236,13 +1251,13 @@ fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeEnv
             for papier in PapierDuMois::TOUTES.iter().copied() {
                 let fichier = papier.fichier(&x.cle, mois)?;
                 // Parti et a jour, il dit son jour et s'ouvre tel qu'il est parti ; corrige ou laisse, il est a envoyer.
-                let envoye = parti.filter(|_| renvoi.is_none() && !restent.contains(&papier)).and_then(|p| parti_le(&du_mois, &x.cle, &fichier, x.papiers.contains(&papier).then_some(p.quand)));
+                let parti = parti.filter(|_| renvoi.is_none() && !restent.contains(&papier)).and_then(|p| depart_du_papier(&du_mois, &x.cle, &fichier, x.papiers.contains(&papier).then_some(p.quand)));
                 let la = x.papiers.contains(&papier);
                 let attendue = papier == PapierDuMois::Aer && !la && attendues.get(&x.cle).is_some_and(|d| d.contains(&"aer"));
-                if envoye.is_none() && !la && !attendue {
+                if parti.is_none() && !la && !attendue {
                     continue;
                 }
-                let ouvre = match (envoye, papier) {
+                let ouvre = match (parti, papier) {
                     (Some(_), _) => Some(crate::etapes::action(Route::PiecePartie, ChargePiecePartie { mois, fichier }, None, "Ouvrir".into())),
                     (None, PapierDuMois::Aer) if la => Some(crate::etapes::action(Route::PiecePartie, ChargePiecePartie { mois, fichier }, None, "Ouvrir".into())),
                     // Un papier a fabriquer qui attend une case ne se montre pas encore ; l'AER pas encore la non plus.
@@ -1250,17 +1265,18 @@ fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeEnv
                     (None, PapierDuMois::Certificat) if !matches!(attente, Some(AttenteDesDocuments::Retenus(_))) => Some(crate::etapes::action(Route::ApercuDuCertificat, charge(), None, "Ouvrir".into())),
                     (None, _) => None,
                 };
-                let pastille = match (envoye, attendue) {
-                    (Some(quand), _) => Some(Pastille::de(socle::ecran::EtatDEcran::Fait, &format!("envoyé{} le {}", if papier == PapierDuMois::Aer { "e" } else { "" }, quand.jour().jj_mm()))),
+                let pastille = match (parti, attendue) {
+                    (Some(d), _) => {
+                        let mot = envois::etats::mot_de_la_remise(Some(d.remise), envois::etats::PlaceDeLaRemise::Phrase);
+                        Some(Pastille::de(socle::ecran::EtatDEcran::Fait, &format!("{}{} le {}", mot, if papier == PapierDuMois::Aer { "e" } else { "" }, d.quand.jour().jj_mm())))
+                    }
                     (None, true) => a_venir.map(|dit| Pastille::de(socle::ecran::EtatDEcran::Information, dit)),
                     (None, false) => (renvoi.is_some() && la).then(|| Pastille::de(socle::ecran::EtatDEcran::AFaire, "corrigé")),
                 };
-                papiers.push(PapierDuSalarie { papier, ouvre, pastille });
+                papiers.push(PapierDuSalarie { papier, parti, ouvre, pastille });
             }
             Ok(MessageVu {
                 papiers,
-                tout: !choix.a_jour.contains(&x.cle) && restent.is_empty(),
-                restent,
                 corrige: renvoi.map(|r| format!("Remplacent ceux du {}. Ce qui a changé : {}.", r.envoye_le.jj_mm_aaaa(), changements_dits(r).join(" ; ").trim_end_matches('.'))),
                 pastille,
                 empeche,
@@ -1276,6 +1292,7 @@ fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeEnv
     let des_coches = [crate::declaration::cle!(ChargeDocumentsImprimer, papiers)];
     let coches = PartDesDocuments { papiers: messages.iter().flat_map(MessageVu::coches).collect() };
     let partants = messages.iter().filter(|x| x.part()).count();
+    let envoyer = if messages.iter().all(MessageVu::envoye) { REENVOYER_PAR_COURRIEL } else { ENVOYER_PAR_COURRIEL };
     // Sa charge porte deja les papiers coches a l'ouverture : jouee telle quelle, elle fait partir exactement cela.
     let charge = ChargeDocumentsImprimer { mois, salaries: None, papiers: Some(coches.papiers.clone()) };
     let depart = |route, libelle| GesteDesDocuments::de(route, charge.clone(), libelle).sur_les_coches(&des_coches, &coches);
@@ -1284,7 +1301,7 @@ fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeEnv
         (true, false) => vec![depart(Route::DocumentsImprimer, IMPRIMER).principal()],
         (true, true) => vec![
             depart(Route::DocumentsImprimer, IMPRIMER),
-            depart(Route::EnvoyerDocuments, if coches.papiers.is_empty() { REENVOYER_PAR_COURRIEL } else { ENVOYER_PAR_COURRIEL }).principal().exigeant(demande).montrant_les_courriels(crate::imprevus::CircuitDesCourriels::Documents),
+            depart(Route::EnvoyerDocuments, envoyer).principal().exigeant(demande).montrant_les_courriels(crate::imprevus::CircuitDesCourriels::Documents),
         ],
     };
     // CE QUE LA BOITE DIT EN TETE : ce qui empeche les documents de partir ; ce qui est mis
@@ -1299,12 +1316,24 @@ fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeEnv
     Ok(ApercuEnvoi { boite: crate::ecran::EcranEnBoite::du_tableau_de_bord(crate::etapes::QuelleEtape::Documents, mois, ecran) })
 }
 
-/// Le dernier envoi du mois (`lignes`) qui a porte le papier `fichier` a `cle` ; `sinon`, pour un envoi qui ne nomme pas ses
-/// pieces : il les portait toutes.
-fn parti_le(lignes: &[journal::Ligne], cle: &IdSalarie, fichier: &NomDeFichier, sinon: Option<socle::paris::InstantOuJour>) -> Option<socle::paris::InstantOuJour> {
-    let siens: Vec<(&journal::Ligne, &journal::Servi)> = lignes.iter().flat_map(|l| l.documents().into_iter().flat_map(move |e| e.detail.salaries.iter().map(move |s| (l, s)))).filter(|(_, s)| s.cle == *cle).collect();
-    let nomme = siens.iter().filter(|(_, s)| s.pieces.contains(fichier)).map(|(l, _)| l.quand()).max();
-    nomme.or_else(|| sinon.filter(|_| siens.iter().any(|(_, s)| s.pieces.is_empty())))
+/// Le depart du papier `fichier` de `cle` au mois (`lignes`), depuis ses derniers documents corriges : le dernier courriel
+/// qui l'a porte, sinon la derniere impression ; `sinon`, pour un envoi qui ne nomme pas ses pieces : il les portait
+/// toutes.
+fn depart_du_papier(lignes: &[journal::Ligne], cle: &IdSalarie, fichier: &NomDeFichier, sinon: Option<socle::paris::InstantOuJour>) -> Option<DepartDuPapier> {
+    let mut siens: Vec<(DepartDuPapier, &journal::Servi)> = Vec::new();
+    for l in lignes {
+        let Some(e) = l.documents() else { continue };
+        siens.extend(e.detail.salaries.iter().filter(|s| s.cle == *cle).map(|s| (DepartDuPapier { quand: l.quand(), remise: e.detail.remise }, s)));
+    }
+    siens.sort_by_key(|(d, _)| d.quand);
+    let siens = match siens.iter().rposition(|(_, s)| s.renvoi) {
+        Some(corriges) => &siens[corriges..],
+        None => &siens[..],
+    };
+    let nommes: Vec<DepartDuPapier> = siens.iter().filter(|(_, s)| s.pieces.contains(fichier)).map(|(d, _)| *d).collect();
+    let courriel = nommes.iter().rfind(|d| d.remise == documents::ModeDeRemise::Courriel);
+    let sans_nommer = || siens.iter().rfind(|(_, s)| s.pieces.is_empty()).and_then(|(d, _)| Some(DepartDuPapier { quand: sinon?, ..*d }));
+    courriel.or(nommes.last()).copied().or_else(sans_nommer)
 }
 
 /// LA DEMANDE DU MOT DE PASSE avant d'envoyer les documents de `mois` : l'apercu la rend a la page, l'envoi la pose

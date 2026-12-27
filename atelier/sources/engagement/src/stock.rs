@@ -512,7 +512,7 @@ impl From<SaisieEcrite> for Saisie {
 }
 
 impl Saisie {
-    /// Deux saisies du meme engagement comparent-elles leur emploi (`etats::CLAUSES`, `versions::termes_changes`) :
+    /// Deux saisies du meme engagement comparent-elles leur emploi (`versions::termes_changes`) :
     /// toutes deux l'ont ecrit tel que la case « Métier » le montrait (`saisie::Carte::emploi_fige`, un contrat d'usage,
     /// d'un seul tenant), ou aucune. Sinon l'emploi ecrit de l'une est la fiche que l'autre lisait : il ne se compare
     /// pas, et chacune se lit sans lui (`sans_l_emploi`).
@@ -744,6 +744,10 @@ pub struct VersionPassee {
     /// Absente : `saisie` dit tout.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub illisible: Option<ValeurIllisible>,
+    /// RIEN N'ETAIT PARTI SUR ELLE quand la suivante l'a remplacee : l'historique la montre, et elle n'engage personne.
+    /// Absent : quelque chose l'etait ; un fichier ecrit sans lui ne gardait une version que pour cela.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub rien_n_est_parti: bool,
 }
 
 /// UNE VERSION DE L'ENGAGEMENT, telle qu'il l'ecrit : la presente (sa validation, ou celle qu'une modification va
@@ -789,6 +793,25 @@ impl Ecrit {
     /// Toutes ses versions ecrites : la validation, celle qu'une modification va remplacer, puis les passees.
     pub fn toutes_les_versions(&self) -> impl Iterator<Item = Version<'_>> {
         self.valide.iter().chain(self.precedente.iter()).map(Version::Presente).chain(self.versions.iter().map(Version::Passee))
+    }
+
+    /// L'HISTORIQUE DE SES VALIDATIONS (Leandre, 27/12/2026 : « c'est quand il a validé »), de la plus ancienne a la
+    /// presente. Un recalcul qui refait les paies d'une version partie sans toucher a la carte n'est pas une validation :
+    /// sa saisie est celle d'avant.
+    pub fn validations(&self) -> Vec<Version<'_>> {
+        let mut out: Vec<Version> = Vec::new();
+        for v in self.versions.iter().map(Version::Passee).chain(self.precedente.iter().chain(self.valide.iter()).map(Version::Presente)) {
+            let recalcul = out.last().is_some_and(|x| x.saisie().is_some() && x.saisie() == v.saisie());
+            if !recalcul {
+                out.push(v);
+            }
+        }
+        out
+    }
+
+    /// Une de ses versions passees est-elle partie, dans un envoi (`VersionPassee::rien_n_est_parti`) ?
+    pub fn une_version_est_partie(&self) -> bool {
+        self.versions.iter().any(|v| !v.rien_n_est_parti)
     }
 
     /// La version `n`, presente ou passee.
@@ -1734,8 +1757,9 @@ impl Stock {
     }
 
     /// Les engagements des fichiers qui se lisent, pour qui juge lui-meme son horizon : le releve des importes
-    /// (`importe::releves`), dont chaque lecture refuse quand un fichier de son horizon ne se lit pas.
-    pub(crate) fn objets_des_fichiers_lus(&self) -> &[Objet] {
+    /// (`importe::releves`), dont chaque lecture refuse quand un fichier de son horizon ne se lit pas ; la ligne du
+    /// temps de l'Historique, qui montre ce qui se lit.
+    pub fn objets_des_fichiers_lus(&self) -> &[Objet] {
         &self.objets
     }
 

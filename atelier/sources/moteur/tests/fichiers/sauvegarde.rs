@@ -184,3 +184,25 @@ fn copie_de_developpement_refus_avant_tout() {
     assert_eq!(e.echec.classe, Some(socle::echec::Classe::CopieDeDeveloppement));
     assert!(!r.join("config/.sauvegarde.json").exists());
 }
+
+/// LE DRIVE N'EMPECHE RIEN (Leandre, 27/12/2026 : « Il doit jamais empêcher autre chose de se faire ») : la sauvegarde
+/// demandee dans une marche (une route, la veille) la rend ; a chaque dossier, un autre geste prend la sienne et la
+/// finit, sans attendre la fin de la sauvegarde.
+#[test]
+fn la_sauvegarde_laisse_passer_les_autres_gestes() {
+    let r = monde("laisse-passer");
+    let mut d = FauxDrive::nouveau();
+    let mut passes = 0;
+    let s = routes::marche(|| {
+        sauvegarder(&r, RD, false, &faux_drive::ce_poste("sauvegarde"), Some(&mut d as &mut dyn Drive), &mut |_, _, _| {
+            let (dire, ecouter) = std::sync::mpsc::channel();
+            std::thread::spawn(move || routes::marche(|| dire.send(()).unwrap()));
+            ecouter.recv_timeout(std::time::Duration::from_secs(20)).expect("un geste attend la fin de la sauvegarde");
+            passes += 1;
+            Ok(())
+        })
+    })
+    .unwrap();
+    assert!(passes >= DOSSIERS.len(), "{} passages", passes);
+    assert_eq!(s.deposes.len(), 9);
+}

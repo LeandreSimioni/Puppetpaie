@@ -25,7 +25,7 @@ Nommage : `<émetteur>-<objet>-<AAAAMMJJ>.<ext>`, la date étant celle du dépô
   pas d'avenant ; une prime écrite au contrat signé, elle, est promise : la baisser ou la retirer en demande un (code
   civil, art. 1193).
 
-Le moteur : `engagement::etats::se_signe_en_l_ajoutant` et `remuneration_baissee`.
+Le moteur : `engagement::convenu` (`Part::EnPlus`, `remunerations_baissees`).
 
 ## Empreintes
 

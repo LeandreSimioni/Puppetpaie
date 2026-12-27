@@ -7,10 +7,9 @@
    jour, il recherche toutes les 5 minutes tant qu'il tourne. Cette page le
    lui demande par la route que le plan lui donne (`PORTES.maj`, la route
    `maj-recherche` : la meme sur l'accueil et dans la page d'une compagnie)
-   et affiche ce qu'elle rend : la phrase, la bulle, la barre, et deux phrases
-   qui se lisent sans survol : `exigee` (la version prete est indispensable
-   avant de declarer) et `installee` (ce que la version en place, installee
-   juste avant ce lancement, change d'un calcul de paie). Elle relit quand le
+   et affiche ce qu'elle rend : la phrase, la bulle, la barre, et `exigee`
+   (la version prete est indispensable avant de declarer), qui se lit sans
+   survol. Elle relit quand le
    moteur le dit (`relire_ms`), puis se tait. Une lecture ne fait que lire ou
    en est le moteur.
 
@@ -29,8 +28,7 @@
     boite.id = "mise-a-jour";
     boite.hidden = true;
     boite.setAttribute("aria-live", "polite");
-    boite.innerHTML = '<span class="maj-installee" hidden></span>'
-      + '<span class="maj-texte"></span>'
+    boite.innerHTML = '<span class="maj-texte"></span>'
       + '<button type="button" class="maj-redemarrer" hidden></button>'
       + '<span class="maj-exigee" hidden></span>'
       + '<span class="maj-barre" hidden><span></span></span>'
@@ -50,15 +48,14 @@
   }
 
   function montrer(e) {
-    if (!e || (!e.texte && !e.installee)) { boite.hidden = true; return; }
+    if (!e || !e.texte) { boite.hidden = true; return; }
     boite.hidden = false;
     if (e.detail) boite.title = e.detail;
     else boite.removeAttribute("title");
-    phrase(".maj-installee", e.installee);
     phrase(".maj-exigee", e.exigee);
     const texte = boite.querySelector(".maj-texte");
     const bouton = boite.querySelector(".maj-redemarrer");
-    texte.hidden = !!e.redemarrer || !e.texte;
+    texte.hidden = !!e.redemarrer;
     bouton.hidden = !e.redemarrer;
     texte.textContent = e.texte;
     bouton.textContent = e.texte;
@@ -72,7 +69,7 @@
   function montrerLeRefus(texte) {
     boite.hidden = false;
     boite.removeAttribute("title");
-    for (const c of [".maj-installee", ".maj-texte", ".maj-redemarrer", ".maj-exigee", ".maj-barre"]) boite.querySelector(c).hidden = true;
+    for (const c of [".maj-texte", ".maj-redemarrer", ".maj-exigee", ".maj-barre"]) boite.querySelector(c).hidden = true;
     boite.querySelector(".maj-refus").textContent = texte;
   }
 

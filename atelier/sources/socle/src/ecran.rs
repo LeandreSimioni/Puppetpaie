@@ -7,7 +7,7 @@
 pub fn couleur_de_l_etat(etat: EtatDEcran) -> &'static str {
     match etat {
         EtatDEcran::Fait => "vert",
-        EtatDEcran::AFaire | EtatDEcran::EnAttente => "bleu",
+        EtatDEcran::AFaire | EtatDEcran::EnAttente | EtatDEcran::Remarquable => "bleu",
         EtatDEcran::EnRetard => "orange",
         EtatDEcran::Refuse => "rouge",
         EtatDEcran::Information | EtatDEcran::Rien => "gris",
@@ -18,6 +18,8 @@ pub fn couleur_de_l_etat(etat: EtatDEcran) -> &'static str {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EtatDEcran {
     Fait,
+    /// Mieux que fait : le délai des tickets réglés, sous trois jours (`routes::filet::etat_du_delai`).
+    Remarquable,
     AFaire,
     EnAttente,
     EnRetard,

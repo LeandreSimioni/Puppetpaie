@@ -470,14 +470,6 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
                 }
                 route(&reelle, f.nom(), exemple, "2026-11-02")
             }
-            // Le message de l'exemple, garde dans la boite du poste comme le releve l'y pose (`problemes::relever_messages`).
-            Route::MessageLu => {
-                let boite = compagnie::problemes::boite_de(&c);
-                let p = compagnie::incidents::INCIDENTS.dans(boite.dossier()).with_file_name("messages-editeur.json");
-                std::fs::create_dir_all(p.parent().unwrap()).unwrap();
-                std::fs::write(&p, json!([{"numero": 1, "texte": "Un message d'essai.", "le": "2026-11-02", "lu": false}]).to_string()).unwrap();
-                route_avec(&c, f.nom(), exemple, "2026-11-02", &[(VARIABLE_ESSAIS, "exemple")])
-            }
             // Les documents d'un salarie partent des le dernier jour de son travail du mois, et sa DSN s'ouvre un mois avant
             // son echeance : ceux de novembre, en decembre.
             Route::EnvoyerDocuments | Route::DocumentsImprimer | Route::DepotApercu => route_avec(&c, f.nom(), exemple, "2026-12-01", &[(VARIABLE_ESSAIS, "exemple")]),

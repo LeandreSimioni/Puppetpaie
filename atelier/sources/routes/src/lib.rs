@@ -161,12 +161,6 @@ pub fn en_fond<F: FnOnce() + Send + 'static>(f: F) {
     }
 }
 
-/// BRANCHE L'ENGAGEMENT SUR CE QUI L'ENTOURE, a l'entree de toute commande du moteur et de toute route servie : ce qui
-/// dit si l'avenant d'un contrat parti modifie un article (`contrats::avenant_modifie`, `engagement::etats::poser_l_avenant`).
-pub fn brancher() {
-    ::engagement::etats::poser_l_avenant(contrats::avenant_modifie);
-}
-
 /// Le fil remis propre apres une route servie dans la fenetre (`dans_la_fenetre`) : plus de mot de passe tape.
 pub(crate) fn remettre_le_fil() {
     compagnie::coffre::oublier_mot_de_passe_tape();
@@ -243,13 +237,13 @@ pub(crate) fn commande_et_route(o: &Options, entree: &str) -> (Option<Route>, Re
 }
 
 /// La route `route` servie sur `charge`, et ce que l'ecran et le LLM en lisent (`Reponse`). TOUTE ROUTE EST UNE MARCHE
-/// (`marche`), prise ici, a la porte : tant que lire un mois calcule et range des paies, une route ne se sert qu'apres
-/// celle d'avant. Une route en escalier (`Service::EnEscalier`) prend les siennes elle-meme, par l'escalier que la porte
-/// lui donne (`guichet::Escalier`) : entre deux, rien ne la tient, le transport porte sa lettre ou rapporte la reponse
+/// (`marche`), prise ici, a la porte, sauf celles qui ne lisent rien de la compagnie (`sans_attendre`) : tant que lire un mois
+/// calcule et range des paies, une route ne se sert qu'apres celle d'avant. Une route en escalier
+/// (`Service::EnEscalier`) prend les siennes elle-meme, par l'escalier que la porte lui donne (`guichet::Escalier`) : entre
+/// deux, rien ne la tient, le transport porte sa lettre ou rapporte la reponse
 /// d'un organisme ; sa reponse se fait dans une derniere marche.
 pub(crate) fn servir_la_route(o: &Options, route: Route, charge: &Charge) -> Reponse {
     let journal_avant = envois::journal::ecritures_du_fil();
-    brancher();
     // Le mot de passe du logiciel tape pour cette route ouvre aussi le coffre (`coffre::retenir_mot_de_passe_tape`) ;
     // dans la fenetre, le temps de cette route seulement (`dans_la_fenetre`).
     if let Some(m) = charge.mot_de_passe() {
@@ -287,8 +281,17 @@ fn noter_les_rondes(o: &Options, route: Route, charge: &Charge) {
     }
 }
 
+/// UNE ROUTE QUI NE LIT NI N'ECRIT RIEN DE LA COMPAGNIE n'attend pas son tour, et la page la demande pendant que la compagnie
+/// se prepare (`gestes::ouverture::preparer`) : le plan des routes, puis la boite de bienvenue (`messages`).
+fn sans_attendre(route: Route) -> bool {
+    matches!(route, Route::PlanDesRoutes | Route::Bienvenue)
+}
+
 /// `servir_la_route`, sa réponse seule.
 fn servie(o: &Options, route: Route, charge: &Charge, journal_avant: u64) -> Reponse {
+    if sans_attendre(route) {
+        return repondre(o, route, servir(o, route, charge, None), journal_avant);
+    }
     let f = match aiguillage(route) {
         // Une route en escalier prend plusieurs marches, chacune sa lecture de la compagnie : ses compteurs la mesurent
         // entiere (`socle::compteurs::geste_entier`), comme une route servie en une marche.
@@ -323,14 +326,19 @@ fn apres_l_ecriture(o: &Options, route: Route, rendu: R<Rendu>) -> R<Rendu> {
     }
     let rendu = rendu?;
     let _geste = disque::forme::geste();
+    tenir_les_affiches(route, ouvrir(o, None));
+    Ok(rendu)
+}
+
+/// LES AFFICHES DES MOIS SUIVIS QUI NE DISENT PLUS VRAI SE REFONT, sur la compagnie `ctx` telle qu'elle vient d'etre
+/// ecrite (`apres_l_ecriture`, `gestes::ouverture::preparer`) ; ce qui l'empeche se note (`affiches_qui_ne_se_refont_pas`).
+pub(crate) fn tenir_les_affiches(route: Route, ctx: R<droit::contexte::Contexte>) {
     let noter = |e| affiches_qui_ne_se_refont_pas(route, e);
-    let suivis = ouvrir(o, None).and_then(|ctx| Ok((etat_garde::mois_suivis(&ctx.racine)?, ctx)));
-    match suivis {
+    match ctx.and_then(|ctx| Ok((etat_garde::mois_suivis(&ctx.racine)?, ctx))) {
         // Chaque mois se refait seul : celui qui ne se refait pas ne retient pas les autres.
         Ok((mois_suivis, ctx)) => mois_suivis.into_iter().filter_map(|m| mois::refaire_les_affiches(&ctx, m, None).err()).for_each(noter),
         Err(e) => noter(e),
     }
-    Ok(rendu)
 }
 
 /// DES AFFICHES QUI NE SE REFONT PAS APRES LA ROUTE `route`, qui a ecrit (`apres_l_ecriture`) : un refus de metier reste
@@ -342,7 +350,7 @@ pub(crate) fn affiches_qui_ne_se_refont_pas(route: Route, e: socle::echec::Echec
 }
 
 /// `f`, EN UNE MARCHE (`socle::marche`) : une route (`servir_la_route`), ce que la fenetre fait elle-meme d'une compagnie (la supprimer, la garder) ou range
-/// pour elle (le Drive lu a l'ouverture, les reponses de l'editeur).
+/// pour elle (les reponses de l'editeur).
 pub fn marche<T>(f: impl FnOnce() -> T) -> T {
     socle::marche::faire(f)
 }

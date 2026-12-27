@@ -146,6 +146,8 @@ struct Attente {
     dire: mpsc::Sender<Nouvelle>,
     numero: Option<NumeroDEnvoi>,
     suivre: Option<crate::depots::ChargeSuivre>,
+    /// La phrase de la route avertit (`avertir`).
+    avertit: bool,
 }
 
 thread_local! {
@@ -196,6 +198,16 @@ pub(crate) fn a_suivre(charge: crate::depots::ChargeSuivre) {
     ATTENTE.with(|a| {
         if let Some(x) = a.borrow_mut().as_mut().filter(|x| x.numero.is_some()) {
             x.suivre = Some(charge);
+        }
+    });
+}
+
+/// LA PHRASE DE LA ROUTE AVERTIT (un contrat qui ne part pas, un salarie sans courriel) : parti, l'envoi se dit encore au
+/// bandeau (`EnvoisEnFond::finir`). Hors d'un fil que la fenetre sert en fond, rien.
+pub(crate) fn avertir() {
+    ATTENTE.with(|a| {
+        if let Some(x) = a.borrow_mut().as_mut() {
+            x.avertit = true;
         }
     });
 }
@@ -540,15 +552,15 @@ impl EnvoisEnFond {
                 }
                 return;
             }
-            ATTENTE.with(|a| *a.borrow_mut() = Some(Attente { registre: moi.clone(), route, dire: dire.clone(), numero: None, suivre: None }));
+            ATTENTE.with(|a| *a.borrow_mut() = Some(Attente { registre: moi.clone(), route, dire: dire.clone(), numero: None, suivre: None, avertit: false }));
             let fait = std::panic::catch_unwind(std::panic::AssertUnwindSafe(faire));
             let attente = ATTENTE.with(|a| a.borrow_mut().take());
             let reponse = match fait {
                 Ok(r) => r,
                 Err(panique) => Reponse::de(route, Err(crate::route_tombee(route, panique.as_ref()))),
             };
-            match attente.and_then(|a| a.numero.map(|n| (n, a.suivre))) {
-                Some((numero, suivre)) => moi.finir(numero, &reponse, suivre),
+            match attente.and_then(|a| a.numero.map(|n| (n, a.suivre, a.avertit))) {
+                Some((numero, suivre, avertit)) => moi.finir(numero, &reponse, suivre, avertit),
                 None => {
                     if dire.send(Nouvelle::Fini(reponse)).is_err() {
                         compagnie::diagnostic::noter_moteur("Une route servie en fond a fini sans personne pour lire sa réponse.");
@@ -585,12 +597,14 @@ impl EnvoisEnFond {
         }
     }
 
-    /// L'envoi `numero` est au bout : la phrase de sa route, ou son refus. Une demande de fiche partie sans refus ne se
-    /// dit plus : elle a sa place dans les fiches en attente, ou elle attend sa reponse des jours durant.
-    fn finir(&self, numero: NumeroDEnvoi, r: &Reponse, suivre: Option<crate::depots::ChargeSuivre>) {
+    /// L'envoi `numero` est au bout : la phrase de sa route, ou son refus. PARTI, IL NE SE DIT PLUS LA OU SA PLACE LE DIT
+    /// (Leandre, 27/12/2026 : « dès qu'ils sont envoyés, il est écrit sur le truc à droite ») : un contrat, des documents
+    /// ont leur etape, une fiche demandee attend parmi les fiches. Se dit encore, jusqu'au passage de la veille
+    /// (`oublier_les_partis`), celui qui n'a pas de place, qui avertit, ou qui se suit (un depot).
+    fn finir(&self, numero: NumeroDEnvoi, r: &Reponse, suivre: Option<crate::depots::ChargeSuivre>, avertit: bool) {
         let mut envois = tenu(&self.envois);
-        if r.issue_dite().is_ok() {
-            envois.retain(|e| e.numero != numero || !matches!(e.place, PlaceDeLEnvoi::Fiche { .. }));
+        if r.issue_dite().is_ok() && suivre.is_none() && !avertit {
+            envois.retain(|e| e.numero != numero || matches!(e.place, PlaceDeLEnvoi::Ailleurs) || !e.avertissements.is_empty());
         }
         if let Some(e) = envois.iter_mut().find(|e| e.numero == numero) {
             e.etat = match r.issue_dite() {
@@ -648,6 +662,16 @@ impl EnvoisEnFond {
                 v = repris(self.au_bout.wait(v));
             }
         });
+    }
+
+    /// LA SAUVEGARDE DU DRIVE LAISSE PASSER LES ENVOIS (`gestes::sauvegarde`), entre deux fichiers, hors de toute marche :
+    /// elle attend qu'aucun ne soit en vol, puis reprend ou elle en etait. La compagnie qu'on quitte (`socle::laisser`,
+    /// que rien n'annonce ici : il se regarde quatre fois par seconde) n'attend pas l'envoi.
+    pub(crate) fn laisser_passer(&self) {
+        let mut v = tenu(&self.vol);
+        while v.en_vol > 0 && !socle::laisser::demande() {
+            v = repris(self.au_bout.wait_timeout(v, std::time::Duration::from_millis(250))).0;
+        }
     }
 
     /// UN PASSAGE DE LA VEILLE (`Veille::tour`) : un envoi parti sans refus se dit jusqu'au passage qui suit celui-ci (un

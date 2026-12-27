@@ -10,9 +10,9 @@
 # le titre « Modification de l'article … » ; un paragraphe qui porte
 # {{modification.avant}} ou {{modification.apres}} se répète pour chaque
 # paragraphe cité. Les articles ARTICLE: suivent, numérotés à la suite.
-# Un contrat signé hors du logiciel, dont le logiciel ne connaît pas le
-# texte, ne voit que le paragraphe qui porte {{modification.phrase}} : ce
-# qui change en clair, sans citer d'article.
+# Ce qu'aucun article cité ne dit (un jour d'un autre mois, un contrat signé
+# hors du logiciel, dont le texte n'est pas connu) s'écrit avec le seul
+# paragraphe qui porte {{modification.phrase}} : ce qui change en clair.
 #
 # Formulations d'usage, pas un texte de loi : aucune source officielle ne
 # fixe la forme d'un avenant. L'écrit est ce qui prouve
@@ -81,6 +81,6 @@ Fait en double exemplaire à {{employeur.commune}}, le {{avenant.date}}.
 #   modification.article    son titre
 #   modification.avant      un paragraphe du contrat signé, tel qu'il s'y lit
 #   modification.apres      le même paragraphe, à jour
-#   modification.phrase     ce qui change en clair, pour un contrat signé
-#                           hors du logiciel (seul ce paragraphe s'écrit)
+#   modification.phrase     ce qui change en clair, quand aucun article
+#                           cité ne le dit (seul ce paragraphe s'écrit)
 # ---------------------------------------------------------------------------

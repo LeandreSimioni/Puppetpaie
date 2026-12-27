@@ -4,13 +4,11 @@
 /* =======================================================================
    DEMARRAGE
    =======================================================================
-   L'OUVERTURE D'UN COUP : la page entière d'un seul geste, jamais petit à
-   petit ni derrière une roue qui tourne sans dire pourquoi. UNE demande,
+   LA PAGE SE VOIT TOUT DE SUITE, éclaircie, le signe du travail dessus et la
+   boîte de bienvenue devant ; elle se remplit d'un coup. UNE demande,
    `demarrage`, une route comme les autres (`etat_garde`) : tout ce que la page lit en
    s'ouvrant, juste — l'accueil, le mois à ouvrir et son écran,
-   les rappels, ce qui manque pour démarrer, les conseils, la
-   mise à jour, les signalements. La page se peint d'un coup avec, et le
-   voile s'en va. Ce qu'elle lit est écrit : chaque geste qui écrit l'a
+   les rappels, ce qui manque pour démarrer, les conseils, les signalements. Ce qu'elle lit est écrit : chaque geste qui écrit l'a
    tenu à jour avant de rendre la main. La veille se lit à la fenêtre. */
 
 /** Une lecture de l'ouverture : son résultat, ou son refus levé (comme `api`). */
@@ -49,7 +47,9 @@ async function demarrer() {
   CATALOGUE = Object.fromEntries(plan.routes.map((f) => [f.nom, f]));
   PORTES = plan.portes;
   poserLeMenuDeLaConfiguration(plan.menu);
-  const o = await appelerMoteur(PORTES.demarrage, {});
+  const compagnie = appelerMoteur(PORTES.demarrage, {});
+  const bienvenue = await souhaiterLaBienvenue(compagnie);
+  const o = await compagnie;
   AUJOURDHUI = o.aujourdhui;
   poserEtat(lectureDe(o, PORTES.etat));
   if (window.poserAuteur) window.poserAuteur(ETAT.auteur);
@@ -69,18 +69,7 @@ async function demarrer() {
   await chargerMois(mois);
   finirChargement();
 
-  // UNE COMPAGNIE QUI COMMENCE PAR L'IMPORT (`commencer_par_l_import`, du
-  // moteur) : la page s'ouvre sur lui et son guide ; ce qui manque pour
-  // démarrer se dit après lui, sous ce qu'il a repris.
-  if (ETAT.commencer_par_l_import) {
-    document.querySelector('.onglets button[data-vue="configuration"]').click();
-    const sous = document.querySelector('.menu-configuration button[data-fiche="importer"]');
-    if (sous) sous.click();
-  } else {
-    // Ce qui attend : la DSN du mois d'avant, la clôture en janvier. Une
-    // boîte, avec la page, tant que ce n'est pas fait.
-    montrerRappels((r) => lectureDe(o, r));
-  }
+  ouvrirCeQuiAttend(o, bienvenue);
 
   // Le travail de fond : on le regarde toutes les minutes. C'est une lecture
   // d'etat en memoire cote serveur, elle ne coute rien -- surtout pas un
@@ -92,10 +81,46 @@ async function demarrer() {
   if (window.pywebview.api.servies) suivreLesRoutesServies();
 }
 
-/** Le voile du demarrage (index.html, #chargement) : rien que le fond tant
- *  que la page n'est pas peinte, et la phrase du moteur s'il faut attendre ;
- *  puis la page, d'un coup. Retire aussi en cas d'echec : un voile qui
- *  resterait cacherait le message qui dit pourquoi. */
+/** LA BOÎTE DE BIENVENUE (la route `bienvenue`), le seul endroit où l'éditeur parle : elle s'ouvre tout de suite quand il a
+ *  quelque chose à dire, devant la page qui se remplit et le signe du travail ; ce que la compagnie a à faire se pose
+ *  dessous quand elle est prête (`compagnie`, la promesse de `demarrage`). Rend ce qui l'ouvre ensuite ; rien, elle s'est
+ *  ouverte. */
+async function souhaiterLaBienvenue(compagnie) {
+  let r;
+  try { r = await appelerMoteur(PORTES.bienvenue, {}); } catch (e) { dire(e, "erreur"); }
+  const ouvrir = () => {
+    LUES_D_AVANCE.set(PORTES.rappels, compagnie.then((o) => {
+      const rappels = lectureDe(o, PORTES.rappels);
+      // Ce que l'écran pose sous lui, lu avec lui ; un refus, il le redemande et le dit à sa place.
+      for (const { route } of rappels.dessous || []) if (o.lectures[route]) try { LUES_D_AVANCE.set(route, lectureDe(o, route)); } catch (e) { /* redemandé dessous */ }
+      return rappels;
+    }));
+    ouvrirLEcranEnBoite({ route: PORTES.bienvenue, charge: {} }, { lu: r });
+  };
+  if (!r || !r.ouvrir_a_l_ouverture || dejaMontre("bienvenue-montree", r)) return ouvrir;
+  ouvrir();
+  return null;
+}
+
+/** Ce qui s'ouvre avec la compagnie `o` (`demarrage`) ; `bienvenue` : ce qui ouvre la boîte de bienvenue, si elle ne s'est
+ *  pas déjà ouverte. */
+function ouvrirCeQuiAttend(o, bienvenue) {
+  // UNE COMPAGNIE QUI COMMENCE PAR L'IMPORT (`commencer_par_l_import`, du
+  // moteur) : la page s'ouvre sur lui et son guide ; ce qui manque pour
+  // démarrer n'ouvre pas la boîte : cela se dit après lui, sous ce qu'il a repris.
+  if (ETAT.commencer_par_l_import) {
+    document.querySelector('.onglets button[data-vue="configuration"]').click();
+    const sous = document.querySelector('.menu-configuration button[data-fiche="importer"]');
+    if (sous) sous.click();
+    return;
+  }
+  // Ce que la compagnie a à faire ouvre la boîte : la DSN du mois d'avant, la clôture en janvier.
+  let r;
+  try { r = lectureDe(o, PORTES.rappels); } catch (e) { dire(e, "erreur"); return; }
+  if (r.ouvrir_a_l_ouverture && !dejaMontre("rappels-montres", r) && bienvenue) bienvenue();
+}
+
+/** La page est prête : on la touche (index.html, #chargement). En cas d'échec aussi : elle dit pourquoi. */
 function finirChargement() {
   const v = document.getElementById("chargement");
   if (v) v.remove();

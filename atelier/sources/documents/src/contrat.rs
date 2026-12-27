@@ -78,16 +78,36 @@ pub struct MarqueurAPart {
 /// Les contrats qui en annulent un autre : `{(salarie, premier jour, numero du contrat): (numero remplace, date)}`.
 pub type Remplacements = [((droit::contexte::IdSalarie, Jour, engagement::numeros::NumeroContrat), (String, Jour))];
 
+/// CE QU'UN CONTRAT PARTI DIT DE SA REMUNERATION, tel que son depart l'a note (`clauses`), a la place de ce que le logiciel
+/// ecrirait aujourd'hui dans `valeurs` : le partage entre le brut et les frais est une facon de l'ecrire
+/// (`engagement::au_contrat`), et le papier garde la sienne. Une clause notee vide n'y etait pas.
+pub fn remuneration_du_papier(valeurs: &mut Valeurs, clauses: &std::collections::BTreeMap<Marqueur, Option<String>>) {
+    for cle in REMUNERATION_NOTEE {
+        match clauses.get(&cle) {
+            Some(Some(dit)) => {
+                valeurs.insert(cle, dit.clone());
+            }
+            Some(None) => {
+                valeurs.remove(&cle);
+            }
+            None => {}
+        }
+    }
+}
+
+/// Les clauses notees au depart d'un contrat qui disent sa remuneration (`remuneration_du_papier`).
+pub const REMUNERATION_NOTEE: [Marqueur; 3] = [Marqueur::RemunerationDetail, Marqueur::RemunerationBrut, Marqueur::RemunerationHorsBrut];
+
 /// `contrat.description` puis `fabrique.figer` : la description de ces contrats, un document par
 /// paie, son modele (`modeles`, un par paie, dans leur ordre) en texte. `remplacements` : ces contrats-la annulent et
-/// remplacent celui qui est parti avant eux, et le disent en tete. `notees` : les phrases que le depart de chaque contrat
+/// remplacent celui qui est parti avant eux, et le disent en tete. `notees` : les clauses que le depart de chaque contrat
 /// a notees (une par paie, dans leur ordre ; vides pour un contrat parti sans elles) : un contrat parti se refait avec
-/// elles, et une phrase que le logiciel ecrit autrement depuis ne le change pas. Le contrat s'ecrit en PDF par
+/// sa remuneration telle qu'elles la disent (`remuneration_du_papier`). Le contrat s'ecrit en PDF par
 /// `fabrique::ecrire_pdf` ; son exemplaire contresigne est ce PDF-la, plus la mention de l'artiste
 /// (`fabrique_pdf::marquage::contresigner`).
 pub fn description(
     ctx: &Contexte, paies: &[Paie], modeles: &[ModeleDuContrat], ent: &EntrepriseDuDocument, remplacements: &Remplacements,
-    notees: &[Valeurs],
+    notees: &[std::collections::BTreeMap<Marqueur, Option<String>>],
 ) -> R<Description> {
     if paies.len() != modeles.len() {
         return Err(socle::refus!("description illisible : chaque contrat a son modèle"));
@@ -98,9 +118,8 @@ pub fn description(
         let nat = p.engagement.nat()?;
         let lu = &modele.lu;
         let mut v = valeurs_de_paie(ctx, ent, p)?;
-        // Un contrat qui se refait tel qu'il est parti garde les phrases notees a son depart.
         if let Some(n) = notees.get(i) {
-            v.extend(n.clone());
+            remuneration_du_papier(&mut v, n);
         }
         let mut un = document_modele(lu, &v);
         let (salarie, debut) = (&p.salarie.id, p.engagement.contrat().debut());
@@ -211,7 +230,7 @@ fn reference_du_contrat(p: &Paie, date_contrat: Jour, ailleurs: bool) -> String 
 /// L'avenant en PDF, a l'identite de la compagnie, la signature de l'employeur posee comme sur
 /// le contrat. Les dates en JJ/MM/AAAA. `modifs` : ce que `avenant-apercu` rend ; `modele` : le modele du contrat, dont
 /// l'avenant suit le sien -- celui avec lequel le contrat est parti, ou, signe hors du logiciel (`ailleurs`), celui que
-/// son engagement suit : ses modifications se disent alors en clair (`avenant::changements_en_clair`), par le paragraphe
+/// son engagement suit. Ce qui ne cite aucun article se dit en clair (`avenant::changements_en_clair`), par le paragraphe
 /// `{{modification.phrase}}` du bloc MODIFICATION:. `remplace` : le jour ou l'avenant du meme numero est parti, pas
 /// signe, quand celui-ci le refait ; il l'annule et le remplace, et le dit en tete (bloc `ANNULE:`).
 pub fn ecrire_avenant(

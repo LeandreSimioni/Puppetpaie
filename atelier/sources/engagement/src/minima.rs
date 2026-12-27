@@ -1474,7 +1474,7 @@ pub(crate) fn avertissements(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
             p.ecrire().compte_du_mois = paie.compte_du_mois.clone();
             avis.extend(avertissements(ctx, &p)?);
         }
-        return Ok(avis);
+        return Ok(dits_une_fois(avis));
     }
     let avis = avec_cx(ctx, paie, |cx| {
         let texte_source = cx.texte_de_la_grille()?;
@@ -1561,7 +1561,19 @@ pub(crate) fn avertissements(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
         Ok(Some(avis))
     })?;
     // Sans convention ni metier au catalogue, rien a dire.
-    Ok(avis.into_iter().flatten().collect())
+    Ok(dits_une_fois(avis.into_iter().flatten()))
+}
+
+/// LA MEME PHRASE SE DIT UNE FOIS : un frais se paie en plusieurs lignes, une par limite ou par facture de ses jours
+/// (`crate::frais_au_dela`), et un mois d'apprenti en plusieurs periodes.
+fn dits_une_fois(avis: impl IntoIterator<Item = Avis>) -> Vec<Avis> {
+    let mut dits: Vec<Avis> = Vec::new();
+    for a in avis {
+        if !dits.contains(&a) {
+            dits.push(a);
+        }
+    }
+    dits
 }
 
 /// UNE LIGNE DE SALAIRE DONT UNE DATE EST UNE FETE QUE LA LOI REND CHOMEE (`droit::feries::chome_de_droit` : le 1er

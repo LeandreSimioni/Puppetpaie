@@ -16,12 +16,14 @@ pub mod activite_partielle;
 pub mod affectation;
 pub mod affiches;
 pub mod annee;
+pub mod au_contrat;
 pub mod amplitude;
 pub mod apprentissage;
 pub mod base_dite;
 pub mod calcul;
 pub mod carte;
 pub mod conges;
+pub mod convenu;
 pub mod cumul;
 pub mod duree;
 pub mod departs;
@@ -2071,7 +2073,7 @@ static FRAIS_LIMITES: [Limites; 5] = [
 
 /// LA REMUNERATION DONT CETTE RUBRIQUE EST UNE PART : un frais que sa limite coupe en deux (un repas, sa part au-dela)
 /// et sa part n'en font qu'une, nommee par la part ; tout le reste est la sienne. Baisser la limite ou changer de case ne
-/// change que le partage, pas ce qui est paye (`etats::remuneration_baissee`).
+/// change que le partage, pas ce qui est paye (`convenu::remunerations_baissees`).
 pub(crate) fn remuneration_ensemble(regle: &RegleDeRubrique) -> RegleDeRubrique {
     let part = match FRAIS_LIMITES.iter().find(|x| x.rubrique == *regle) {
         Some(x) => x.au_dela.clone(),
@@ -2081,12 +2083,6 @@ pub(crate) fn remuneration_ensemble(regle: &RegleDeRubrique) -> RegleDeRubrique 
         None => return regle.clone(),
     };
     droit::catalogue::Regles::d_avant_les_copies().de(&part)
-}
-
-/// Cette rubrique est-elle la part d'un frais au-dela de sa limite (`remuneration_ensemble`) ?
-pub(crate) fn est_une_part_au_dela(regle: &RegleDeRubrique) -> bool {
-    let code = regle.code();
-    FRAIS_LIMITES.iter().any(|x| x.au_dela == *code) || [JOURNEE_A_L_ETRANGER_AU_DELA, FORFAIT_MOBILITES_AU_DELA, ABONNEMENT_TRANSPORT_AU_DELA].contains(code)
 }
 
 /// Une limite d'exoneration (`FRAIS_LIMITES`, la journee a l'etranger) est-elle attachee a cette rubrique ? Ses lignes se
@@ -4118,8 +4114,9 @@ pub fn preavis(ctx: &Contexte, e: &saisie::Carte, contrat: &Periode, motif: Opti
 }
 
 /// LES LIGNES `presentes` SONT-ELLES CELLES DE `partie` ARRETEES A LA `fin` (AAAA-MM-JJ) d'un contrat rompu
-/// (`etats::seule_la_rupture`) : une ligne garde ses jours et son planning jusqu'a la fin (`carte::Changements::appliquer`
-/// retire le planning d'apres), celle qui n'en a plus disparait, et la quantite d'une ligne coupee ne croit pas.
+/// (`convenu::coupes_par_la_rupture`) : une ligne garde ses jours et son planning jusqu'a la fin
+/// (`carte::Changements::appliquer` retire le planning d'apres), celle qui n'en a plus disparait, et la quantite d'une
+/// ligne coupee ne croit pas.
 pub(crate) fn lignes_coupees_a_la_fin(partie: &[LignePaie], presentes: &[LignePaie], fin: Jour) -> bool {
     let mut attendues: Vec<(LignePaie, bool)> = Vec::new();
     for l in partie {

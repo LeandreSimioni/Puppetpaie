@@ -237,7 +237,7 @@ lisent au-dessus du type, dans le code.
 | la relève en deux temps, la seule forme d'un geste qui va chercher la réponse d'un organisme | `routes::guichet::AChercher`, `ApresLaBoite` | `routes/src/guichet.rs` |
 | ce que l'aller a lu de la liste d'une plate-forme | `PlageListee`, `PieceRatee` | `envois/src/releve_retours.rs` |
 | numéro d'ordre d'un signalement tel qu'il arrive à la marche qui l'écrit | `OrdreDuSignalement` | `routes/src/imprevus.rs` |
-| ce que le passage de l'ouverture fait, décidé sur ce que sa marche lit | `DecisionDuPassage`, `LesCanaux`, `RetoursAChercher`, `RetoursDesCanaux` | `routes/src/gestes/ouverture.rs` |
+| ce que l'ouverture prépare avant de montrer la compagnie, puis ce que son passage fait, décidé sur ce que sa marche lit | `Preparee`, `DecisionDuPassage`, `LesCanaux`, `RetoursAChercher`, `RetoursDesCanaux` | `routes/src/gestes/ouverture.rs` |
 | un dépôt parti que sa phrase attend | `Parti` | `routes/src/depots.rs` |
 | marque qu'une marche pose sur ce qu'elle décide et que les marches d'après finissent | `routes::guichet::Marque`, `Marquable`, `Registre`, `EnCours` | `routes/src/guichet.rs` |
 | lettre au guichet | `routes::guichet::AuGuichet`, `DeclarationAuGuichet` | `routes/src/guichet.rs` |
@@ -264,7 +264,7 @@ lisent au-dessus du type, dans le code.
 | identifiant d'un message | `IdDeMessage` | `compagnie/src/problemes.rs` |
 | ce qu'une suppression de message a effacé : partout, ici seulement, ou déjà faite | `Suppression` | `compagnie/src/problemes.rs` |
 | numéro d'un message de l'éditeur | `NumeroDeMessage` | `compagnie/src/editeur.rs` |
-| message de l'éditeur à un poste | `MessageDeLEditeur`, `MessageDit` | `compagnie/src/problemes.rs`, `routes/src/messages.rs` |
+| message de l'éditeur à un poste, que la boîte de bienvenue montre tant qu'il le diffuse | `MessageDeLEditeur` | `compagnie/src/problemes.rs` |
 | le chrono des problèmes réglés | `ChronoDesProblemes` | `compagnie/src/editeur.rs`, `compagnie/src/problemes.rs` |
 | étiquette de caviardage | `EtiquetteDeCaviardage` | `compagnie/src/incidents.rs` |
 | identifiant de la DILA | `IdDila` | `droit/src/dila.rs` |
@@ -473,6 +473,8 @@ lisent au-dessus du type, dans le code.
 | détail des jours du mois d'une ligne | `routes::mois::ParJour` | `routes/src/mois.rs` |
 | clé d'une ligne au pied de son détail, la case telle que la route la rend | `routes::mois::CleAuPied` | `routes/src/mois.rs` |
 | titre d'une colonne du détail des jours | `routes::mois::TeteDuDetail` | `routes/src/mois.rs` |
+| case « Facture conservée » d'un jour, ou de tous (« Tout ») | `routes::mois::CaseDeLaFacture` | `routes/src/mois.rs` |
+| facture d'un jour, son montant et sa case | `routes::mois::FactureDuJour` | `routes/src/mois.rs` |
 | d'où vient une rubrique, sous le « i » de sa ligne | `routes::ouverture::DOuVientLaRubrique` | `routes/src/ouverture.rs` |
 | ce qu'une compagnie lit du fondement d'une valeur | `droit::source::PassagesLus` | `droit/src/source.rs` |
 | où un texte se lit : sa page en ligne, ou notre copie | `droit::page_du_texte::OuLire` | `droit/src/page_du_texte.rs` |
@@ -962,7 +964,8 @@ lisent au-dessus du type, dans le code.
 | taux que le barème connaît à un jour | `TauxConnus` | `droit/src/taux_connus.rs` |
 | paie importée qui ne se refait pas entière | `NonComparee`, `SorteDeNonComparaison` | `engagement/src/ecarts.rs` |
 | logiciel d'un bulletin importé | `LogicielDUnBulletin` | `engagement/src/importe.rs` |
-| ce qui dit si le contrat écrit sur une version passée de l'engagement dit autre chose qu'aujourd'hui, article par article | `AvenantModifie` | `engagement/src/etats.rs` |
+| rémunération telle que le contrat la dit : le brut, et chaque frais entier à côté | `engagement::au_contrat::RemunerationDuContrat` | `engagement/src/au_contrat.rs` |
+| ce qui change d'un contrat signé, la liste que tout avenant lit | `Changements`, `Changement`, `CeQuiChange` | `engagement/src/convenu.rs` |
 | cotisation de la DSN | `CodeCotisation81` | `droit/src/code_cotisation.rs` |
 | clé de totalisation | `CleDeTotalisation` | `droit/src/code_cotisation.rs` |
 | assiette | `droit::assiette::Assiette` | `droit/src/assiette.rs` |

@@ -179,7 +179,7 @@ charge! {
         #[serde(skip_serializing_if = "Option::is_none")]
         pub(crate) ordre: Option<Vec<CategorieDeFait>> = dit("Ordre", "l'ordre des catégories ; celles qui n'y sont pas viennent après"),
         #[serde(skip_serializing_if = "Option::is_none")]
-        pub(crate) montrees: Option<Vec<CategorieDeFait>> = dit("Montrées", "les catégories à montrer, elles seules ; sans elles, toutes sauf les essais"),
+        pub(crate) montrees: Option<Vec<CategorieDeFait>> = dit("Montrées", "les catégories à montrer, elles seules ; sans elles, toutes sauf les validations et les essais"),
         #[serde(skip_serializing_if = "Option::is_none")]
         pub(crate) ligne: Option<usize> = dit("Fait", "le fait à ouvrir, seul : le rang de sa ligne au journal, tel que l'écran le rend"),
         #[serde(skip_serializing_if = "Option::is_none")]

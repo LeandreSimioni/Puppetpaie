@@ -371,6 +371,7 @@ impl Champ {
 #[serde(untagged)]
 pub enum Valeur {
     Nature(droit::natures::NatureDeContrat),
+    Jour(Jour),
     Texte(String),
     /// Un coefficient (les mois de salaire d'un preavis).
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::serialize")]
@@ -406,7 +407,7 @@ impl Simple for String {
 
 impl Simple for Jour {
     fn simple(&self) -> Option<Valeur> {
-        Some(Valeur::Texte(self.iso()))
+        Some(Valeur::Jour(*self))
     }
 }
 
@@ -599,7 +600,7 @@ impl Carte {
     }
 
     /// La carte sans les cases de son emploi (`CHAMPS_DE_L_EMPLOI`) : ce que deux formes de la meme carte, l'une qui lit
-    /// la fiche de son salarie, l'autre qui a ecrit l'emploi que sa case montrait, comparent (`etats::CLAUSES`).
+    /// la fiche de son salarie, l'autre qui a ecrit l'emploi que sa case montrait, comparent (`versions::termes_changes`).
     pub fn sans_l_emploi(&self) -> Carte {
         let mut out = self.clone();
         for k in Self::CHAMPS_DE_L_EMPLOI {

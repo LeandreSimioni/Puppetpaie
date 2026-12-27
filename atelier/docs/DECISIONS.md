@@ -485,3 +485,48 @@ discuter, ou laisser le prochain modèle plus performant donner son avis, ou un 
 la première année après un autre logiciel, le plafond part du premier mois payé ici et la paie le dit (D3 : « Oui, ajoute la
 phrase ») ; la mutuelle d'un mois commencé suit ce que la compagnie dit de son organisme, « sans blocage » (D8) ; la
 majoration de 11,5 % reste sur les frais, « on verra ce que font les autres quand des bulletins arriveront » (D6).
+
+**Le délai des tickets a sa couleur, et leur numéro ne se montre pas** (Léandre, 27/12/2026 : « si on dépasse la semaine, on
+devrait être orange. Bleu, si on est en dessous de 3 jours. Vert, si on est entre 3 et la semaine. Et rouge, si c'est
+au-dessus du mois », « je veux pas le numéro du ticket dans l'application »). C'est le seul bleu qui ne dit pas « à faire ».
+
+**Une seule règle pour l'avenant, que le papier attende ou soit signé** (Léandre, 27/12/2026 : « si on demande un avenant, on
+demande un avenant. Si on n'en demande pas, on n'en demande pas », « ça va pas qu'il y ait deux mécanismes »). La facture
+d'une nuit ou d'un repas n'en demande jamais : elle ne change que le bulletin. **Et jamais un avenant pour rien** (« si un
+avenant il partait alors qu'il n'y avait rien qui changeait, c'est un gros problème ») : une seule liste de ce qui change,
+que tout lit. Rien à signer dedans, pas d'avenant ; sinon l'avenant dit cette liste. Elle se lit dans les deux versions que la
+validation a écrites (« Le mécanisme, il est quand on valide l'engagement. Et c'est tout »).
+
+**« Réenvoyer » est un curseur** (Léandre, 27/12/2026 : « soit c'est déjà envoyé, soit c'est pas envoyé ») : un papier a un
+seul fait, son départ, que lisent son étiquette, sa case et le bouton. Imprimé n'est pas envoyé : l'étiquette dit
+« imprimé », rien n'est coché d'avance (il est remis), et le bouton dit « Envoyer ».
+
+**Les cases d'une colonne de jours** (Léandre, 27/12/2026 : « on écrit la description à côté de chaque. Et après on met une
+case en haut qui fait tout », « ça devrait faire partie de la charte », « juste genre facture conservée […] une limite de
+taille dans la colonne et après il y a un petit i ») : chaque jour a sa case, son nom court à côté ; « Tout » en tête ; ce qui
+s'explique va dans le « i ». La même pièce partout : la facture (à droite de son montant), Paris, le restaurant, l'étranger,
+l'amplitude. « Facture conservée » écrit le taux payé et garde ce qui est tapé.
+
+**L'historique écrit, l'avenant compare** (Léandre, 27/12/2026 : « L'historique, il doit rien comparer du tout. L'historique,
+il doit juste écrire les différentes validations et l'état à la validation », « c'est l'avenant qui compare, pas
+l'historique »). Un cachet signé à 120 €, validé à 150 €, puis revalidé à 120 € : trois validations à l'historique, et rien à
+signer (« il y a le minimum d'avenants possible »). La page Historique les montre toutes sous leur case, « décochée par
+défaut », « comme la case test ».
+
+**Le bandeau ne redit pas un envoi parti** (Léandre, 27/12/2026 : « dès qu'ils sont envoyés, il est écrit sur le truc à
+droite ») : il dit l'envoi en cours, un échec, un avertissement, et ce qui n'a pas de place à soi.
+
+**Le Drive ne passe jamais devant, la compagnie se prépare avant de se montrer, et le travail se voit** (Léandre,
+27/12/2026 : « Le drive pour moi il doit toujours être en arrière-plan. Il doit jamais empêcher autre chose de se faire »,
+« un truc en arrière-plan qui peut se mettre sur pause, qui peut reprendre » ; « il devrait préparer toutes les cases qui ont
+changé avec la mise à jour […] Quitte à qu'on attende un peu avant d'arriver sur la compagnie » ; « il faudrait qu'il y ait un
+petit truc qui montre que ça travaille »). C'est la marque du logiciel, petite, au
+milieu de la page éclaircie, dont le rond tourne autour de la barre du P (Léandre : « la page en transparence derrière »,
+« qu'on puisse continuer à cliquer », « et plus petit pour moi ») ; aucune phrase ne l'accompagne.
+
+**Le contrat dit un défraiement entier, à côté du brut** (Léandre, 27/12/2026 : « dès le début, j'ai trouvé ça bizarre […] de
+mettre tout ensemble. Un défraiement, c'est pas un brut », « il y a des textes officiels qui règlent comment un contrat doit
+être écrit »). La loi veut au contrat la rémunération et chacune de ses composantes (C. trav. L. 1242-12, 7°) ; l'annexe du
+cirque de la convention 3090 nomme à part la rémunération et la prise en charge des frais (KALIARTI000028157878, 2.1.2).
+« 499,31 € de nuitée (7 × 71,33 €) » se lit entier, la facture n'y change rien : la part au-delà de la limite n'entre dans
+le brut que sur le bulletin.

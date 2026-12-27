@@ -1381,6 +1381,16 @@ pub enum GesteDeLigne {
     AjouterUnJour { ligne: crate::ligne::RangDeLigne, jour: Jour },
     /// Le jour `jour` quitte la ligne `ligne`, avec tout ce qu'il y dit (sa quantite, ses heures, son lieu).
     RetirerUnJour { ligne: crate::ligne::RangDeLigne, jour: Jour },
+    /// LE JOUR `jour` DE LA LIGNE `ligne` (sans jour : chacun) QUI NE DIT PAS SA FACTURE PREND CELLE DE `montant`, le taux
+    /// qu'elle paie : la compagnie a la facture, d'au moins ce montant (Leandre, 27/12/2026 : « une date où j'ai la
+    /// facture, une date où j'ai pas ») ; un montant deja tape reste. `null` : il n'en dit plus.
+    Factures {
+        ligne: crate::ligne::RangDeLigne,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        jour: Option<Jour>,
+        #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize", deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::option::deserialize")]
+        montant: Option<MontantUnitaire>,
+    },
     /// La ligne `ligne` passe au rang `vers` (compte sans elle).
     Deplacer { ligne: crate::ligne::RangDeLigne, vers: crate::ligne::RangDeLigne },
     /// La ligne `ligne`, telle qu'elle se donne (une ligne copiee d'une carte), se pose au rang `rang` ; sans rang, au
@@ -1534,6 +1544,15 @@ impl GesteDeLigne {
                 if let Some(l) = lignes[i].as_mut() {
                     let jours: Vec<Jour> = ses_jours(l).filter(|j| *j != jour).collect();
                     poser_les_jours(ctx, mois, l, &jours, qui)?;
+                }
+            }
+            GesteDeLigne::Factures { ligne, jour, montant } => {
+                let i = rang(ligne, lignes.len())?;
+                for d in lignes[i].iter_mut().flat_map(|l| l.dates.iter_mut().flatten()).filter(|d| jour.is_none_or(|j| d.jour() == j)) {
+                    *d = d.avec_la_facture(montant.map(|m| match d.facture() {
+                        Some(tapee) => tapee,
+                        None => m,
+                    }));
                 }
             }
             GesteDeLigne::Deplacer { ligne, vers } => {

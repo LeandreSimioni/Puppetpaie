@@ -45,8 +45,8 @@ async function rafraichirApresVeille(v) {
    à la signature, des documents, un dépôt réel partent sur un fil du moteur une fois
    vérifiés ; la page reçoit « en cours d'envoi » (`en_fond`), et le bandeau dit la
    suite. Les numéros déjà vus au bout, pour ne repeindre et ne suivre qu'une fois ; ceux
-   vus en cours, car un envoi au bout que le bandeau ne dit pas (une demande de fiche
-   partie) n'est plus dans la liste : sa place se repeint quand même. */
+   vus en cours, car un envoi parti que sa place dit déjà (un contrat, une
+   demande de fiche) n'est plus dans la liste : sa place se repeint quand même. */
 const ENVOIS_VUS_AU_BOUT = new Set();
 let ENVOIS_VUS_EN_COURS = new Set();
 
@@ -127,8 +127,8 @@ function dessinerVeille(v) {
   if (d) d.signatures_recues.forEach((x) => nouvelles.push(x.phrase));
   envois.filter((e) => e.etat === "parti").forEach((e) => nouvelles.push(e.phrase));
   if (enCours.length) morceaux.push(...enCours);
-  // L'HORLOGE DE LA COMPAGNIE FICTIVE : ce que l'administrateur fictif a fait
-  // pendant l'absence du visiteur, chaque geste à sa date limite.
+  // L'HORLOGE DE LA COMPAGNIE FICTIVE : ce qui s'est fait tout seul depuis la dernière
+  // ouverture, chaque geste à sa date limite.
   const horloge = k.horloge ? ` <button class="lien" id="fictive-horloge">${echapper(k.horloge)}</button>` : "";
   if (retours) morceaux.push(retours);
   if (nouvelles.length) morceaux.push(`<b>${nouvelles.map(echapper).join(" · ")}</b>`);
@@ -225,7 +225,7 @@ function suivreLesEtapes() {
 }
 
 /** LA PART FAITE DE L'ÉTAPE (`progression`, de 0 à 1, dite par le moteur : la sauvegarde du Drive), en barre juste
- *  après l'étape : la barre de la mise à jour (`.maj-barre`, mise-a-jour.css). Aucune part dite, pas de barre. */
+ *  après l'étape : la barre de ce qui avance (`.maj-barre`, interface.css). Aucune part dite, pas de barre. */
 function poserLaBarre(etape, progression) {
   let barre = etape.nextElementSibling?.classList.contains("veille-barre") ? etape.nextElementSibling : null;
   if (progression == null) { if (barre) barre.remove(); return; }

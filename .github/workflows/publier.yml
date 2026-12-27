@@ -190,7 +190,9 @@ jobs:
           fetch-depth: 0
 
       # LES NOTES : le titre de chaque PR fusionnee sur `main` depuis la derniere Release (le corps de son commit de
-      # fusion), une ligne chacune, dans l'ordre ou elles sont entrees. Aucune PR depuis : rien de neuf a publier.
+      # fusion), une ligne chacune, dans l'ordre ou elles sont entrees ; `--first-parent` : pas les fusions faites dans une
+      # branche. La boite de bienvenue les montre a l'ouverture qui suit la mise a jour : un titre se lit
+      # par la compagnie, « · » entre deux nouveautes. Aucune PR depuis : rien de neuf a publier.
       - name: Les notes (les PR fusionnees depuis la derniere Release)
         id: notes
         env:
@@ -198,7 +200,7 @@ jobs:
         run: |
           D="$(gh release list -R "$DEPOT" --limit 1 --exclude-drafts --exclude-pre-releases --json tagName --jq '.[0].tagName // ""')"
           if [ -n "$D" ]; then PLAGE="$D..HEAD"; else PLAGE="HEAD"; fi
-          TITRES="$(git log --merges --reverse --format='%b%x1e' "$PLAGE" | tr -d '\r' | tr '\036' '\n' | sed '/^$/d')"
+          TITRES="$(git log --first-parent --merges --reverse --format='%b%x1e' "$PLAGE" | tr -d '\r' | tr '\036' '\n' | sed '/^$/d')"
           if [ -z "$TITRES" ]; then echo "::error::Aucune PR fusionnee depuis ${D:-le debut} : rien de neuf a publier."; exit 1; fi
           printf '%s\n' "$TITRES"
           NOTES=""

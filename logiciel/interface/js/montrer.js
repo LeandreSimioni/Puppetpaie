@@ -55,6 +55,38 @@ function enPhrase(s) {
  * ni l'adresse. */
 const textesALire = (lire) => lire.map((p) => `<a class="lien" href="${echapper(p.adresse)}" target="_blank" rel="noopener">${echapper(p.libelle)}</a>`).join(" ");
 
+/* LE MOTEUR TRAVAILLE : une demande qui dure se voit, la marque du logiciel au milieu de la page éclaircie, dont le rond
+ * tourne autour de la barre du P, jusqu'à la réponse ; on clique au travers. Une demande courte ne montre rien. Chaque page passe ses demandes par ici, à sa seule
+ * porte (`appelerMoteur`, js/tuyau.js ; `api`, la page d'accueil). */
+const TRAVAIL_VISIBLE_MS = 200;
+let DEMANDES_EN_COURS = 0;
+let TRAVAIL_BIENTOT = null;
+let SIGNE_DU_TRAVAIL = null;
+
+function montrerLeTravail() {
+  SIGNE_DU_TRAVAIL = document.createElement("div");
+  SIGNE_DU_TRAVAIL.id = "travail";
+  SIGNE_DU_TRAVAIL.setAttribute("role", "progressbar");
+  SIGNE_DU_TRAVAIL.innerHTML = '<svg viewBox="70 125 455 515"><g class="rond"><path d="M262 164C186 156 124 218 126 300C128 382 188 446 266 438"/><path d="M92 268C130 264 176 265 214 269"/><path d="M98 332C134 329 172 331 208 334"/><path d="M340 170C420 132 504 196 504 298C504 398 424 466 338 432"/></g><path d="M301 146C298 280 305 450 297 618"/></svg>';
+  document.body.appendChild(SIGNE_DU_TRAVAIL);
+  document.body.classList.add("travaille");
+}
+
+/** Ce que rend la demande `faire`, le travail montré tant qu'une demande au moins attend sa réponse. */
+async function auTravail(faire) {
+  DEMANDES_EN_COURS += 1;
+  if (DEMANDES_EN_COURS === 1) TRAVAIL_BIENTOT = setTimeout(montrerLeTravail, TRAVAIL_VISIBLE_MS);
+  try { return await faire(); } finally {
+    DEMANDES_EN_COURS -= 1;
+    if (!DEMANDES_EN_COURS) {
+      clearTimeout(TRAVAIL_BIENTOT);
+      document.body.classList.remove("travaille");
+      if (SIGNE_DU_TRAVAIL) SIGNE_DU_TRAVAIL.remove();
+      SIGNE_DU_TRAVAIL = null;
+    }
+  }
+}
+
 /** UN ACTE EN COURS SE VOIT. Le bouton cliqué s'éteint et dit ce qui se passe, là où l'on
  *  regarde — dans la boîte, que le bandeau du bas ne traverse pas. Rend
  *  la fonction qui le rallume (une erreur : on peut réessayer). */

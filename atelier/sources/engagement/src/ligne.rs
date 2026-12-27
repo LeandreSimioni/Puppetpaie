@@ -147,7 +147,7 @@ impl DateDeLigne {
     }
 
     /// Ce que le jour dit, tout entier (une date nue ne dit que son jour).
-    fn ce_qu_il_dit(&self) -> JourDeLigne {
+    pub fn ce_qu_il_dit(&self) -> JourDeLigne {
         match self {
             DateDeLigne::Detaillee(d) => d.clone(),
             DateDeLigne::Nue(jour) => JourDeLigne { jour: *jour, quantite: None, heures: None, lieu: None, detail: None, cases: Vec::new(), facture: None, affectation: None },
@@ -211,11 +211,6 @@ impl DateDeLigne {
         DateDeLigne::rangee(JourDeLigne { quantite: q, ..self.ce_qu_il_dit() })
     }
 
-    /// La meme date sans sa quantite.
-    fn sans_la_quantite(&self) -> DateDeLigne {
-        DateDeLigne::rangee(JourDeLigne { quantite: None, ..self.ce_qu_il_dit() })
-    }
-
     /// La meme date sans son detail : ce que la paie et les declarations en voient (`LignePaie::sans_le_detail`). Ses
     /// cases restent : la paie les lit (`crate::amplitude`).
     fn sans_le_detail(&self) -> DateDeLigne {
@@ -253,6 +248,18 @@ impl CaseCochee {
             CaseCochee::MidiOffert => "midi_offert",
             CaseCochee::SoirOffert => "soir_offert",
             CaseCochee::Amplitude => "amplitude",
+        }
+    }
+
+    /// Ce que l'ecran en dit. La colonne de l'amplitude prend, elle, le titre que la convention lui donne.
+    pub fn libelle(self) -> &'static str {
+        match self {
+            CaseCochee::Paris => "Paris ou petite couronne",
+            CaseCochee::Restaurant => "contraint d'aller au restaurant",
+            CaseCochee::Loge => "hôtel payé par la compagnie",
+            CaseCochee::MidiOffert => "repas de midi payé par la compagnie",
+            CaseCochee::SoirOffert => "repas du soir payé par la compagnie",
+            CaseCochee::Amplitude => "amplitude dépassée",
         }
     }
 }
@@ -611,6 +618,13 @@ impl From<FraisEcrit> for Frais {
 }
 
 impl Frais {
+    /// LE TAUX QUE LE CALCUL A PRIS pour elle : celui de la carte, ou de la convention quand la carte le laisse vide,
+    /// avant ce qu'une limite en a separe (`Marques::taux_saisi`). La facture qui le couvre justifie tout ce que la
+    /// ligne paie.
+    pub fn taux_pris(&self) -> Option<MontantUnitaire> {
+        self.marques.taux_saisi.or(self.taux)
+    }
+
     /// La case `case` est-elle cochee sur la ligne ?
     pub fn cochee(&self, case: CaseCochee) -> bool {
         self.cases.contains(&case)
@@ -1074,29 +1088,6 @@ impl Mention {
             autre => format!("{} {}", autre.dit(), autre.unite_dite()),
         };
         format!("{} : {}", libelle, dite)
-    }
-}
-
-/// Ce qu'une ligne dit d'un de ses jours (`LignePaie::du_jour`).
-#[derive(Debug, PartialEq)]
-pub(crate) struct JourPaye<'a> {
-    rubrique: &'a droit::catalogue::CodeDeRubrique,
-    taux: Option<Option<MontantUnitaire>>,
-    lieu: Option<&'a str>,
-    quantite: Option<QuantiteDeLigne>,
-    heures: Option<HeuresParUnite>,
-    date: &'a DateDeLigne,
-}
-
-impl JourPaye<'_> {
-    /// Ce jour tient-il ce que `promis` disait : la meme rubrique, un taux et une quantite au moins egaux ?
-    pub(crate) fn tient(&self, promis: &JourPaye<'_>) -> bool {
-        let quantite = match (self.quantite, promis.quantite) {
-            (_, None) => true,
-            (None, Some(_)) => false,
-            (Some(a), Some(b)) => a.au_moins(b),
-        };
-        self.rubrique == promis.rubrique && self.taux >= promis.taux && quantite
     }
 }
 
@@ -2386,26 +2377,125 @@ impl LignePaie {
         self.avec_les_jours(sans(self.dates()), sans(self.planning()))
     }
 
-    /// LA LIGNE RAMENEE AUX HEURES DE LA LIGNE `signee` DU PAPIER, quand elle ne fait qu'en compter plus : des heures de la
-    /// meme rubrique, le meme lieu, les memes jours, chacun au moins aux heures signees. Sinon, elle-meme : moins d'heures,
-    /// un jour de plus, des heures qui ne disent pas leurs jours se font signer (`etats::carte_ramenee`).
-    pub(crate) fn ramenee_a_ses_heures(&self, signee: &LignePaie) -> LignePaie {
-        let (LignePaie::Unites(l), LignePaie::Unites(s)) = (self, signee) else { return self.clone() };
-        let (Some(QuantiteDeLigne::Heures(a)), Some(QuantiteDeLigne::Heures(b))) = (l.quantite, s.quantite) else { return self.clone() };
-        let sans = |x: &[DateDeLigne]| x.iter().map(DateDeLigne::sans_la_quantite).collect::<Vec<_>>();
-        let memes = l.rubrique == s.rubrique && l.lieu == s.lieu && sans(&l.dates) == sans(&s.dates) && sans(&l.planning) == sans(&s.planning);
-        let par_jour = match (self.quantites_des_jours(Unite::Heure), signee.quantites_des_jours(Unite::Heure)) {
-            (Some(a), Some(b)) => a.iter().zip(&b).all(|(a, b)| match (a, b) {
-                (Some(QuantiteDeLigne::Heures(a)), Some(QuantiteDeLigne::Heures(b))) => a >= b,
-                (a, b) => a == b,
-            }),
-            _ => false,
+    /// CE QUE LA LIGNE CONVIENT, JOUR PAR JOUR : une ligne par jour du mois, qui dit elle-meme sa quantite, ses heures
+    /// et son lieu, ou qu'ils soient ecrits (sur le jour ou sur la ligne) ; le lieu du contrat (`lieu`) redit n'ajoute
+    /// rien, et ne s'y dit pas. Rien de ce que le contrat ne dit pas : une case cochee, une facture, le palier d'une
+    /// affectation. Une ligne qui ne se compte pas jour par jour (`unite`, celle de sa rubrique : une semaine, un
+    /// montant) reste une, ses jours dans l'ordre.
+    fn jour_par_jour(&self, unite: Unite, lieu: Option<&str>) -> Vec<LignePaie> {
+        let mut nue = self.clone();
+        let par_jour = !self.dates().is_empty() && QuantiteDeLigne::se_compte_par_jour(unite);
+        let mut heures = None;
+        let ici = match &mut nue {
+            LignePaie::Unites(l) => l.lieu.take(),
+            LignePaie::UnitesEtHeures(l) => {
+                if par_jour {
+                    heures = l.heures_ecrites();
+                    l.heures = None;
+                }
+                l.lieu.take()
+            }
+            LignePaie::Frais(l) => {
+                (l.cases, l.affectation, l.marques) = (Vec::new(), None, Marques::default());
+                l.lieu.take()
+            }
+            _ => None,
         };
-        let sans_jour = l.dates.is_empty() && l.planning.is_empty();
-        if sans_jour || !memes || !par_jour || a < b {
-            return self.clone();
+        let ailleurs = |x: &String| !x.is_empty() && Some(x.as_str()) != lieu;
+        let dit = |d: &DateDeLigne, quantite: Option<QuantiteDeLigne>| {
+            let j = d.ce_qu_il_dit();
+            let lieu = d.lieu().or_else(|| ici.clone()).filter(ailleurs);
+            DateDeLigne::rangee(JourDeLigne { quantite, heures: j.heures.or(heures), lieu, cases: Vec::new(), facture: None, affectation: None, ..j })
+        };
+        if par_jour {
+            let quantites = quantites_de_ses_jours(self.quantite_dite().flatten(), self.dates());
+            return self.dates().iter().zip(quantites).map(|(d, q)| nue.avec_les_jours(vec![dit(d, None)], Vec::new()).avec_la_quantite(q)).collect();
         }
-        LignePaie::Unites(Unites { quantite: s.quantite, dates: s.dates.clone(), planning: s.planning.clone(), ..l.clone() })
+        let mut jours: Vec<DateDeLigne> = self.dates().iter().map(|d| dit(d, d.quantite())).collect();
+        jours.sort_by_key(DateDeLigne::jour);
+        if jours.is_empty() {
+            match &mut nue {
+                LignePaie::Unites(l) => l.lieu = ici.filter(ailleurs),
+                LignePaie::UnitesEtHeures(l) => l.lieu = ici.filter(ailleurs),
+                LignePaie::Frais(l) => l.lieu = ici.filter(ailleurs),
+                _ => {}
+            }
+        }
+        vec![nue.avec_les_jours(jours, Vec::new())]
+    }
+
+    /// CE QUE LES LIGNES D'UN MOIS CONVIENNENT, tel que deux versions d'un contrat se comparent (`convenu`) : chaque jour
+    /// (`jour_par_jour`), et une seule fois ce que deux lignes disent d'un meme jour au meme taux (un cachet et un cachet :
+    /// deux cachets). Ni le nombre des lignes, ni leur ordre n'y comptent. Le planning est a ses mois. Chaque ligne vient
+    /// avec l'unite de sa rubrique ; `lieu` : celui du contrat. Le taux vient en dernier dans l'ordre rendu : une ligne
+    /// dont lui seul change garde sa place.
+    pub(crate) fn convenues<'a>(lignes: impl IntoIterator<Item = (&'a LignePaie, Unite)>, lieu: Option<&str>) -> Vec<LignePaie> {
+        let mut out: Vec<LignePaie> = Vec::new();
+        let du_mois = lignes.into_iter().filter(|(l, _)| l.planning().is_empty() || !l.dates().is_empty());
+        for l in du_mois.flat_map(|(l, unite)| l.jour_par_jour(unite, lieu)) {
+            let ensemble = out.iter_mut().find(|x| x.premier_jour().is_some() && x.sans_quantite() == l.sans_quantite()).and_then(|x| {
+                let total = x.quantite_dite().flatten()?.plus(l.quantite_dite().flatten()?)?;
+                Some((x, total))
+            });
+            match ensemble {
+                Some((x, total)) => *x = x.clone().avec_la_quantite(Some(total)),
+                None => out.push(l),
+            }
+        }
+        out.sort_by_cached_key(|l| {
+            let mut sans_taux = l.clone();
+            if let Some(taux) = sans_taux.taux_saisi_mut() {
+                *taux = None;
+            }
+            (l.premier_jour(), l.rubrique().to_string(), socle::ecriture::comparable(&sans_taux), socle::ecriture::comparable(l))
+        });
+        out
+    }
+
+    /// Ou une ligne de frais se passe hors de la metropole : le lieu de sa mission (`Frais::pays`), ou son territoire.
+    pub fn hors_de_la_metropole(&self) -> Option<&str> {
+        match self {
+            LignePaie::Frais(f) => f.pays.as_ref().map(|p| p.texte()).or(f.territoire.map(TerritoireHorsMetropole::dit)),
+            _ => None,
+        }
+    }
+
+    /// Tient-elle ce que `promis` disait : la meme rubrique, un taux et une quantite au moins egaux ? Une ligne qui n'a pas
+    /// de case du taux, ou l'a vide, ne tient que ce qu'elle redit.
+    pub(crate) fn tient(&self, promis: &LignePaie) -> bool {
+        match (self.taux_saisi().flatten(), promis.taux_saisi().flatten()) {
+            (Some(taux), Some(ancien)) => {
+                let quantite = match (self.quantite_dite().flatten(), promis.quantite_dite().flatten()) {
+                    (_, None) => true,
+                    (None, Some(_)) => false,
+                    (Some(a), Some(b)) => a.au_moins(b),
+                };
+                self.rubrique() == promis.rubrique() && taux >= ancien && quantite
+            }
+            _ => self == promis,
+        }
+    }
+
+    /// La ligne, la case de son taux a `taux` ; une ligne qui n'a pas cette case reste telle.
+    pub(crate) fn au_taux(mut self, taux: MontantUnitaire) -> LignePaie {
+        if let Some(case) = self.taux_saisi_mut() {
+            *case = Some(taux);
+        }
+        self
+    }
+
+    /// LA LIGNE D'UN JOUR CONVENU (`convenues`) RAMENEE A CE QUE LE PAPIER DISAIT DE CE JOUR (`signee`), quand elle ne fait
+    /// que le remplir : ce qu'il laissait a dire (la quantite, les heures par unite d'un jour du planning), et des
+    /// heures en plus. Le reste demeure, et se compare : moins d'heures, un taux, un lieu.
+    pub(crate) fn ramenee_au_jour(&self, signee: &LignePaie) -> LignePaie {
+        let quantite = match (self.quantite_dite().flatten(), signee.quantite_dite().flatten()) {
+            (_, None) => None,
+            (Some(QuantiteDeLigne::Heures(a)), Some(QuantiteDeLigne::Heures(b))) if a > b && !self.dates().is_empty() => Some(QuantiteDeLigne::Heures(b)),
+            (q, _) => q,
+        };
+        let laisse = |d: &DateDeLigne| signee.dates().iter().any(|s| s.jour() == d.jour() && s.heures().is_none());
+        let jours = self.dates().iter().map(|d| if laisse(d) { DateDeLigne::rangee(JourDeLigne { heures: None, ..d.ce_qu_il_dit() }) } else { d.clone() }).collect();
+        self.avec_les_jours(jours, self.planning().to_vec()).avec_la_quantite(quantite)
     }
 
     /// CHANGE-T-ELLE LE CONTRAT ? Non pour une ligne d'une rubrique que la livraison range hors du contrat
@@ -2535,19 +2625,6 @@ impl LignePaie {
     /// Ses jours du mois.
     pub fn jours(&self) -> Vec<Jour> {
         self.dates().iter().map(DateDeLigne::jour).collect()
-    }
-
-    /// CE QUE LA LIGNE DIT DU JOUR `j` (ses dates, puis son planning) : de quoi savoir si deux versions le paient pareil.
-    /// `None` : elle n'a pas ce jour.
-    pub(crate) fn du_jour(&self, j: Jour) -> Option<JourPaye<'_>> {
-        let rang = self.dates().iter().position(|d| d.jour() == j);
-        let date = self.dates().iter().chain(self.planning()).find(|d| d.jour() == j)?;
-        let quantites = self.quantite_dite().map(|q| quantites_de_ses_jours(q, self.dates()));
-        let heures = match self {
-            LignePaie::UnitesEtHeures(l) => l.heures_ecrites(),
-            _ => None,
-        };
-        Some(JourPaye { rubrique: self.rubrique(), taux: self.taux_saisi(), lieu: self.lieu(), quantite: rang.zip(quantites).and_then(|(i, q)| q[i]), heures, date })
     }
 
     /// Le premier jour de la ligne (ses dates, puis son planning) ; `None` : elle n'en a pas.

@@ -688,9 +688,14 @@ version passée ; `engagement::paies` seul lit et écrit ce fichier, dans le mê
     correction l'écrit ; mais seul un engagement non actif voit annulé ce qu'une DSN a déclaré pour un mois.
     « Modifier l'engagement » refuse donc d'en changer le salarié ou de le sortir d'un tel mois, et dit quoi faire
     (`routes::regularisation::refus_non_declarable`).
-- **Les versions datées** : tant que rien n'est parti d'un engagement, il se modifie librement, sans historique. Dès
-  qu'un envoi est parti sur sa version, une revalidation qui le change garde la version d'avant dans l'engagement
-  (`versions`, sa saisie), datée, ses paies sous son numéro dans le fichier de leur mois ; le présent prend le numéro suivant. Ce qui est à refaire (`etats::a_refaire` : avenant, DPAE,
+- **Les versions datées sont l'historique des validations** (Léandre, 27/12/2026) : chaque validation qui change la carte
+  garde celle d'avant dans l'engagement (`versions`, sa saisie), datée, ses paies sous son numéro dans le fichier de leur
+  mois ; le présent prend le numéro suivant. Une version sur laquelle rien n'était parti le dit (`rien_n_est_parti`) :
+  elle n'engage personne, et l'engagement se supprime encore. Un brouillon n'y entre pas ; un recalcul de la même carte
+  n'est pas une validation (`stock::Ecrit::validations`). **L'historique montre l'état de la carte à chaque validation et
+  ne compare rien** (`documents::validation_en_clair` : les versions d'un contrat, et la catégorie « Validations » de la
+  ligne du temps, cachée tant qu'on ne la coche pas) ; seul l'avenant compare (`engagement::convenu`), le papier signé et la
+  carte validée aujourd'hui, jamais ce qu'il y a eu entre les deux. Ce qui est à refaire (`etats::a_refaire` : avenant, DPAE,
   bulletin rectificatif, DSN) se tire de la comparaison entre le présent et la version sur laquelle chaque envoi est
   parti. L'engagement ne lit jamais le journal : le moteur lui passe ce qui est parti (`engagement/src/departs.rs`).
 - **Chaque document se fabrique à son départ** (`routes/src/gestes/depart.rs`) : la DSN à son dépôt (`fabriquer_dsn`, route
@@ -741,29 +746,37 @@ version passée ; `engagement::paies` seul lit et écrit ce fichier, dans le mê
   se garde et ressort tel quel, signé ou non, imprimé ou renvoyé (`renvois`, `routes::contrats::PapierRessorti`) : rien ne
   se refait et le journal n'y voit aucun départ à signer. Un avenant parti sans numéro ne se
   place pas (`envois::ligne::PieceDuContrat`) : la décision dit sur ce contrat ce qui ne se compare pas (`AFaire::Inconnu`).
-- **Un avenant seulement quand il est nécessaire** (Léandre, 23/12/2026). Une seule règle le dit,
-  `engagement::etats::le_contrat_change`, entre ce que le papier signé a promis et l'engagement. Se fait signer : le
-  métier, une date, un jour de plus ou de moins, moins d'heures, la durée du travail, le salaire ou le cachet, et ce que
-  le contrat avait promis et qu'on baisse ou retire, un repas ou une prime compris (`remuneration_baissee`, le total de
-  chaque rémunération ; code civil, art. 1193). Ne se signe pas : un frais ou une prime en plus (`se_signe_en_l_ajoutant`,
-  `reference/sources/cassation-avenant/`) ; des heures en plus un jour déjà convenu, au même taux
-  (`LignePaie::ramenee_a_ses_heures`) ; un taux ou un salaire qui monte au minimum de la convention ou au SMIC et pas
-  au-delà (`au_minimum` ; code du travail R. 1221-40, second alinéa). La paie, le bulletin et la DSN suivent dans tous
-  les cas. Un contrat payé au mois ne compare que ses termes : ses frais et ses primes d'un mois sont le fait de ce mois.
-  Un papier **pas encore signé** se compare, lui, entier (`le_texte_change`) : il se refait dès qu'il ne dit plus ce qui
-  est convenu, un repas ajouté compris. Un avenant qui se fait pour une vraie raison dit tout ce qui a changé ; un avenant qui attendait et qui n'est
-  plus nécessaire n'attend plus (`EtatDesPapiers::n_attend_plus`).
+- **Un avenant seulement quand il est nécessaire** (Léandre, 23/12/2026). Une seule liste le dit, `engagement::convenu` :
+  ce qui change entre la version sur laquelle le papier signé est parti et l'engagement validé (`etats::changements_depuis`).
+  Rien ne se fait signer : pas d'avenant. Sinon, l'avenant dit cette liste. La demande, la date d'effet, l'accord des
+  parties, le texte de l'avenant la lisent tous ; rien d'autre ne compare un contrat. Les deux versions sont écrites
+  entières à leur validation : la liste les lit, elle ne s'écrit pas à part, car ce qu'elle compare change le jour où un
+  avenant est signé. Elle compare ce qui est convenu, jamais la façon de remplir la carte : le début et la fin, les
+  termes, chacun à sa date, et chaque jour de travail (`LignePaie::convenues`). Des cachets sur une ligne ou sur deux,
+  des dates dans un autre ordre, le lieu du contrat redit sur un jour, c'est le même contrat ; une case cochée, une
+  facture, le contrat n'en dit rien, la liste non plus. Chaque changement dit s'il
+  se fait signer (`Changement::se_signe`) : le métier, une date, un jour de plus ou de moins, moins d'heures, la durée du
+  travail, le salaire ou le cachet, et ce que le contrat avait promis et qu'on baisse ou retire, un repas ou une prime
+  compris (code civil, art. 1193). Ne se signe pas : un frais ou une prime en plus, la facture d'un frais
+  (`reference/sources/cassation-avenant/`) ; des heures en plus un jour déjà convenu, au même taux, et celles qu'un jour
+  du planning laissait à dire ; un taux ou un
+  salaire qui monte au minimum de la convention ou au SMIC et pas au-delà (code du travail R. 1221-40, second alinéa).
+  La paie, le bulletin et la DSN suivent dans tous les cas. Un contrat payé au mois ne compare que ses dates et ses
+  termes : ses lignes sont le fait de chaque mois. L'avenant cite les articles du contrat, l'ancien texte et le nouveau,
+  au premier mois dont le texte change ; ce qu'aucun article cité ne dit (`documents::avenant::dit_par_un_article` : un
+  autre mois, un terme que le modèle n'écrit pas) s'y dit en clair (`changements_en_clair`). Un papier **pas encore
+  signé** suit la même règle : ce que la validation annonce ne change pas quand la signature revient ; un avenant qui attendait et qui n'est plus nécessaire n'attend plus
+  (`EtatDesPapiers::n_attend_plus`).
 - **Un contrat rompu n'a pas d'avenant** (code du travail L. 1243-1, `reference/sources/code-du-travail/`) : la rupture
   d'un CDD avant son terme met fin au contrat signé, elle ne le modifie pas. Une saisie qui ne diffère du contrat parti
   que par sa rupture (le motif, la fin et le préavis qu'il appelle, les jours d'après la fin retirés) ne le rend pas à
-  refaire signer (`engagement::etats::seule_la_rupture`, lu par `routes::etapes::a_refaire_du_mois`) ; ce qui change en
-  même temps (un taux) en fait un avenant.
+  refaire signer (`engagement::convenu`) ; ce qui change en même temps (un taux) en fait un avenant.
 - **Un contrat signé hors du logiciel a ses avenants** (`engagement::signe_ailleurs` : commencé avant le logiciel, ou
   repris d'un ancien logiciel ; code du travail R. 1221-40). Il ne se fait pas signer ici ; ce qu'il disait est ce que dit
   le premier mois de l'engagement, puis la version de son dernier avenant parti. Un terme daté depuis (`termes` de la
   saisie) en fait un avenant à signer (`etats::a_refaire`, `ARefaire::Avenant { depuis: None }`), qui ne cite aucun
   article : chaque terme qui change se dit en clair, l'ancienne valeur, la nouvelle, à partir de quand
-  (`versions::termes_changes`, `documents::avenant::changements_en_clair`, le paragraphe `{{modification.phrase}}` du
+  (`documents::avenant::changements_en_clair`, le paragraphe `{{modification.phrase}}` du
   modèle d'avenant, `{{avenant.reference}}` : « commencé le 01/03/2022 »). Le PDF du contrat signé, déposé par la
   compagnie dans `salaries/<clé>/contrat-du-<début>/` (le chemin que rendent `avenant-apercu` et
   `etat-par-engagement`, la fenêtre l'ouvre), part joint à chaque avenant envoyé ; le logiciel ne le lit pas.
@@ -784,10 +797,12 @@ version passée ; `engagement::paies` seul lit et écrit ce fichier, dans le mê
   l'ouverture note la version du logiciel qui l'a rouvert (`gestes::ouverture::Trace::version`, absente d'une trace
   d'avant) ; une version qui manque ou qui diffère de `logiciel/VERSION` rouvre, dans une marche, chaque engagement
   valide de chaque salarié (`etats::rouvrir`) depuis le premier mois dont ni le bulletin ni la DSN ne sont partis, et
-  la version ne s'écrit qu'une fois la marche finie. Le contrat qui part n'écrit aucune paie : la
+  la version ne s'écrit qu'une fois le livre rouvert. **La compagnie se prépare avant de se montrer**
+  (`gestes::ouverture::preparer`) : cette marche est la première de l'ouverture, avant tout réseau, et refait aussi les
+  affiches des mois suivis ; la page, qui demande la compagnie derrière elle, attend sous son voile. Le contrat qui part n'écrit aucune paie : la
   version sur laquelle il part a écrit les pages de ses chapitres, et l'avenant suivant les relit telles qu'elles
   sont écrites (`etats::paie_ecrite_relue`) ; une version de l'ancienne forme qui n'a pas écrit la page du mois qu'il
-  cite dit, en clair, les termes que sa saisie écrite date (`versions::termes_changes`), sans rien calculer. **Un
+  cite dit ce qui change en clair (`engagement::convenu`), sans rien calculer. **Un
   chapitre qui ne se calcule pas s'écrit refusé**, à la place de sa page (`paies::Chapitre`, `paies::RefusDuChapitre`) :
   la validation et la prolongation écrivent chaque chapitre, page ou refus ; la lecture du mois le dit sur la carte de
   ce chapitre, et la fabrication d'un document de ce mois pour son salarié refuse en le nommant ; les bulletins des
@@ -898,7 +913,7 @@ Ce que ça impose au moteur :
   pas besoin de refaire un contrat ») : une rubrique livrée rangée dans `hors_du_contrat` de `rubriques-base.json`, avec
   le texte qui fait de son droit un effet de la convention ou de la loi (`droit::catalogue::HorsDuContrat`). Ses lignes
   s'ajoutent, changent ou se retirent sur un engagement validé sans avenant : le contrat ne les compare pas
-  (`engagement::etats::carte_du_contrat`, que `a_refaire` et `mois_du_changement` prennent). Un contrat fabriqué après
+  (`engagement::convenu`). Un contrat fabriqué après
   elles (rare : on ne refait pas un contrat après le bulletin) les imprime avec le reste de la paie, son brut et son net
   compris (Léandre, 29/11/2026 : « au pire oui y aura un nouveau montant ») ; seuls les jours du contrat, qui disent le
   travail convenu, ne les comptent pas. La paie, le bulletin (rectificatif s'il est parti) et la DSN les lisent comme
@@ -1427,7 +1442,7 @@ déclare change (`etats::correction_due`), qui déclare la différence sans ré�
 déposée ; une modalité mal déclarée (le code du métier, le statut) est corrigée au bloc 41 de cette
 DSN, même quand aucun montant ne change (cahier technique, § 2.1.2.5.2 ; `declarations::changements_contrat`), et
 « Modifier l'engagement » n'annonce une correction que si la DSN la portera (`etats::correction_est_due`) ; sur un contrat parti dont elle change la rémunération (hors des lignes
-d'un arrêt), un avenant, s'il modifie un article (`etats::AvenantModifie`).
+d'un arrêt), un avenant, si ce qui change se fait signer (`engagement::convenu`).
 Une paie dont aucun montant ne change garde ses numéros et s'écrit avec sa part
 abattue, sans rectificatif ni correction.
 
@@ -3127,14 +3142,19 @@ plusieurs compagnies entre dans chacune et y fait ses gestes, par les mêmes rou
   se retient dans le dossier de l'utilisateur, et l'accueil la redit. Le créneau retenu (`.fenetre.json`) voyage avec
   l'installation : le port de la page, donc ce que le navigateur retient, ne change pas.
 - **Une marche après l'autre** (`socle::marche`, `routes::marche`) : toute route est une marche, prise à la porte
-  (`servir_la_route`, et `garde_dans_la_fenetre` pour ce que la fenêtre fait elle-même). Aller à un organisme ne fait que lire et se fait hors de toute marche, par l'escalier de sa route
-  (`guichet::Escalier`) : la lettre d'un dépôt se porte, la boîte se relève (`releve_retours::ALaBoite::aller`, qui
-  n'écrit rien), puis la marche suivante range ce qui est revenu, en jugeant sur ce qu'elle lit elle-même
-  (`releve_retours::ranger`). Les autres sorties (la boîte courriel, le Drive, Google, le serveur de l'éditeur, la mise
-  à jour) se font hors d'elle (`marche::dehors`, que le transport prend, `transport::envoyer`). **Revenir aux compagnies
-  n'attend pas la sauvegarde** (#1003) : la veille quittée ne commence plus rien, sa relève en cours se finit, et sa
-  sauvegarde, partie sous son drapeau (`socle::laisser`), s'arrête avant son appel suivant au Drive, sans écrire d'index ;
-  le passage suivant reprend ce qui reste.
+  (`servir_la_route`, et `garde_dans_la_fenetre` pour ce que la fenêtre fait elle-même) ; seules celles qui ne lisent rien
+  de la compagnie (`routes::sans_attendre`) n'attendent pas leur tour. Aller à un organisme ne fait que lire et se fait
+  hors de toute marche, par l'escalier de sa route (`guichet::Escalier`) : la lettre d'un dépôt se porte, la boîte se
+  relève (`releve_retours::ALaBoite::aller`, qui n'écrit rien), puis la marche suivante range ce qui est revenu, en
+  jugeant sur ce qu'elle lit elle-même (`releve_retours::ranger`). Les autres sorties (la boîte courriel, Google, le
+  serveur de l'éditeur, la mise à jour) se font hors d'elle (`marche::dehors`, que le transport prend,
+  `transport::envoyer`). **Le Drive est en arrière-plan** : la sauvegarde entière se fait hors de toute marche
+  (`gestes::sauvegarde::sauvegarder`) ; chaque fichier se lit dans une petite marche à lui, qui attend son tour derrière
+  ce que la personne a demandé, et un envoi en vol la met en pause (`EnvoisEnFond::laisser_passer`). La liste du Drive
+  s'attend, elle aussi, hors de toute marche (`drive::le_drive`). **Revenir aux compagnies n'attend pas la sauvegarde**
+  (#1003) : la veille quittée ne commence plus rien, sa relève en cours se finit, et sa sauvegarde, partie sous son
+  drapeau (`socle::laisser`), s'arrête avant son appel suivant au Drive, sans écrire d'index ; le passage suivant
+  reprend ce qui reste.
 - **Ce que la page lit est écrit** (#874) : chaque geste qui écrit refait, dans sa marche, ce qui dépend de lui (`routes::apres_l_ecriture`) ; `mois` et `demarrage` sont des routes comme les autres, qui lisent sans rien calculer, servies par le même chemin à la fenêtre et en ligne de commande. Une mise à jour ne réécrit rien d'elle-même : une paie validée reste telle qu'elle est écrite. La veille (réseau, coffre, relève, sauvegarde) ne démarre qu'à l'ouverture d'une compagnie.
 - **Les envois longs partent en fond** (#683 ; `routes::envois_en_fond`). Une route qui engage (sa fiche :
   `Acte::Engage` : la signature, les documents, le dépôt, la demande de fiche, le dossier, la régularisation CASC-SVP)
@@ -3143,8 +3163,9 @@ plusieurs compagnies entre dans chacune et y fait ses gestes, par les mêmes rou
   route arrive au point où tout est vérifié, le mot de passe compris, et où seul le transport reste (`partir`, juste
   avant le premier courriel ou le dépôt réel ; un essai se suit dans sa boîte et n'y va pas), la page reçoit « en cours
   d'envoi » (`en_fond`, le numéro de l'envoi) et la route continue. Son issue se dit dans le bandeau
-  (`DitDuBandeau::envois` : en cours, partie avec la phrase de la route, ou échouée avec le geste qui rouvre la boîte d'où
-  elle est partie ; un dépôt réel parti se suit ensuite par `suivre-depot`) ; un refus en fond se note en incident comme
+  (`DitDuBandeau::envois` : en cours, ou échouée avec le geste qui rouvre la boîte d'où elle est partie ; partie, sa place
+  le dit, et le bandeau ne le répète pas, sauf un envoi qui n'a pas de place ou qui avertit ; un dépôt réel parti se suit
+  ensuite par `suivre-depot`) ; un refus en fond se note en incident comme
   celui d'une route attendue. En ligne de commande, dans la veille, dans l'horloge d'une fictive, pour une compagnie aux
   envois simulés et dans le navigateur, `partir` ne fait rien : la route va au bout avant de rendre. **Un envoi à la fois
   par compagnie**, dans l'ordre des clics : le second attend que le premier soit au bout avant même de se vérifier, et lit
@@ -3223,13 +3244,19 @@ l'instant où l'horloge le trouve, et les documents suivent. Ce qui vient après
 côté de `logiciel/`. Un dépôt est une adresse qui sert
 `derniere.json` et les archives de `logiciel/`.
 
+**La boîte de bienvenue est le seul endroit où l'éditeur parle** (route `bienvenue`, `routes/src/messages.rs`) : ses
+messages, tant que leur ticket `message` est ouvert ; les nouveautés de la mise à jour, une fois ; dessous, ce que la
+compagnie a à faire (`rappels`). Le clic sur la compagnie la prépare et relève les messages pendant que la personne tape son
+mot de passe (`gestes::ouverture::preparer_d_avance`) ; la page s'ouvre aussitôt, éclaircie, le signe du travail dessus et la
+boîte devant ; elle se remplit quand la compagnie est prête.
+
 **Une version s'installe dès qu'elle est prête** : au lancement suivant, ou au clic « Redémarrer pour mettre à jour ».
 Rien ne la retient, ni une DSN à déposer ni un mois en cours. Sa phrase `calcul` (la case de « Publier ») dit à la
-compagnie ce qu'elle change d'un calcul de paie : l'indicateur la montre avec la version prête, puis, une fois, au
-lancement qui suit son installation (« PuppetPaie X est en place. Elle change un calcul de paie : … » ;
-`maj/appliquee.json`, qui passe à `vue: true`) ; une version sans phrase `calcul` ne dit rien de plus que « Logiciel à
-jour ». Une version **exigée** bloque tout dépôt réel tant qu'elle n'est pas installée
-(`compagnie::preuve::exigee_en_attente`), et l'indicateur le dit, sans survol.
+compagnie ce qu'elle change d'un calcul de paie : l'indicateur la montre avec la version prête. **Au lancement qui suit
+son installation, la boîte de bienvenue dit les nouveautés, une fois** (`Recherche::nouveautes`, tirées de
+`maj/appliquee.json`, qui passe à `vue: true` quand une compagnie s'ouvre) : le titre de chaque PR publiée, la phrase
+`calcul`, et les taux à venir pas encore dits (`taux_dits`). Une version **exigée** bloque tout dépôt réel tant qu'elle
+n'est pas installée (`compagnie::preuve::exigee_en_attente`), et l'indicateur le dit, sans survol.
 
 **Quatre archives de mise à jour par version** : une par système
 (`windows`, `linux`, `mac` : les fichiers communs et les programmes de ce

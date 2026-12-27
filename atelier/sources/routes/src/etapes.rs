@@ -324,7 +324,6 @@ pub(crate) enum ChargeDuGeste {
     Modifier(crate::engagement::ChargeModifier),
     Annuler(crate::engagement::ChargeAnnuler),
     Retirer(crate::engagement::ChargeRetirer),
-    Lu(crate::messages::ChargeMessageLu),
     Imprevu(crate::imprevus::ChargeDeLaPorte),
     Sans(crate::SansCharge),
 }

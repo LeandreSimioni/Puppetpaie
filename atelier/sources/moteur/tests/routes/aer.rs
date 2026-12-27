@@ -116,6 +116,33 @@ fn l_aer_arrivee_apres_l_envoi_des_documents_se_rappelle() {
     assert_eq!(partis[1], serde_json::json!(["AER_FULLER_Novembre2026.pdf"]));
 }
 
+/// LE BOUTON DIT « RÉENVOYER » QUAND TOUT EST PARTI, ET SEULEMENT LA (un bug qui a echappe : Leandre, 27/12/2026, « il y a
+/// marqué réenvoyer alors que j'ai pas envoyé ») : la veille du dernier jour de FULLER, rien n'est coche d'avance et rien
+/// n'est parti. Un papier imprime n'est pas parti par courriel : il se dit imprime, et le bouton l'envoie.
+#[test]
+fn le_courriel_se_reenvoie_quand_tout_est_parti() {
+    let d = crate::outils::dossier_de_test("aer", "le_bouton");
+    let sc = d.join("scenario");
+    std::fs::create_dir_all(&sc).unwrap();
+    let gestes = std::fs::read_to_string(crate::outils::rejeu::scenario("treteaux-du-banc").join("gestes.jsonl")).unwrap();
+    let avant: String = gestes.lines().take_while(|l| !l.contains("\"geste\":\"jour\",\"jour\":\"2026-12-01\"")).map(|l| format!("{}\n", l)).collect();
+    std::fs::write(sc.join("gestes.jsonl"), avant).unwrap();
+    let (_, c) = crate::outils::rejeu::rejouer_dossier(&sc, &d);
+    let bouton = |c: &std::path::Path, jour: &str| -> String {
+        let r = crate::outils::reussi(&crate::outils::route(c, "envoi-apercu", serde_json::json!({"mois": "2026-11"}), jour)).clone();
+        let gestes = r["gestes"].as_array().unwrap_or_else(|| panic!("{}", r)).clone();
+        gestes.iter().find(|g| g["route"] == "envoyer-documents").unwrap_or_else(|| panic!("{:?}", gestes))["libelle"].as_str().unwrap().to_string()
+    };
+    assert_eq!(bouton(&c, "2026-11-20"), "Envoyer par courriel");
+    crate::outils::reussi(&crate::outils::route(&c, "documents-imprimer", serde_json::json!({"mois": "2026-11"}), "2026-11-30"));
+    assert_eq!(bouton(&c, "2026-11-30"), "Envoyer par courriel", "imprimer n'est pas envoyer");
+    let apercu = crate::outils::reussi(&crate::outils::route(&c, "envoi-apercu", serde_json::json!({"mois": "2026-11"}), "2026-11-30")).to_string();
+    assert!(apercu.contains("imprimé le") && !apercu.contains("envoyé le"), "{}", apercu);
+
+    let (r, c) = rejouer("treteaux-du-banc", &d.join("apres"));
+    assert_eq!(bouton(&c, &r.fin.expect("un scenario sans geste").jour_de_paris().iso()), "Réenvoyer par courriel");
+}
+
 /// Les pieces de chaque envoi de documents du banc, ou `envoyer-documents` part le 01/12/2026 avec `charge`, avant la DSN.
 fn pieces_parties(nom: &str, charge: serde_json::Value) -> Vec<serde_json::Value> {
     let d = crate::outils::dossier_de_test("aer", nom);

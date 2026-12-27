@@ -790,15 +790,7 @@ fn ce_qui_manque_a_chacun(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, sa
 /// Ce que dit, a l'ecran, la case d'une ligne de frais (`engagement::ligne::Marques::cases`) ; `None` pour l'amplitude,
 /// qui n'est pas une case de frais : sa colonne prend le titre que la convention lui donne (`tete_de_l_amplitude`).
 fn libelle_de_case(case: engagement::CaseCochee) -> Option<&'static str> {
-    use engagement::CaseCochee as K;
-    Some(match case {
-        K::Paris => "Paris ou petite couronne",
-        K::Restaurant => "contraint d'aller au restaurant",
-        K::Loge => "hôtel payé par la compagnie",
-        K::MidiOffert => "repas de midi payé par la compagnie",
-        K::SoirOffert => "repas du soir payé par la compagnie",
-        K::Amplitude => return None,
-    })
+    (case != engagement::CaseCochee::Amplitude).then(|| case.libelle())
 }
 
 /// LE TITRE DE LA COLONNE D'UNE CASE QU'UN JOUR D'UN FRAIS COCHE, dans son « Détail » (maquettes validees par Leandre le
@@ -3706,11 +3698,56 @@ pub(crate) struct TeteDuDetail {
     /// La lecture qui chiffre son aide, appelee quand elle s'ouvre (la facture de chaque jour : `la-facture`).
     #[serde(skip_serializing_if = "Option::is_none")]
     chiffre: Option<Route>,
+    /// La case qui remplit toute la colonne d'un clic (la facture de chaque jour).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    toutes: Option<CaseDeLaFacture>,
+}
+
+/// LA CASE QUI DIT LA FACTURE GARDEE : a droite du montant de chaque jour (« Facture conservée »), et en tete de la
+/// colonne, pour tous (« Tout ») : son libelle et le changement que son clic envoie (`geste`,
+/// `engagement::carte::GesteDeLigne::Factures` : ecrire ce que la ligne paie dans ce qui est vide, ou vider quand elle
+/// est cochee), et si ce qu'elle tient est rempli (`cochee`). `info` : le « i » de celle de tous, ce que son clic
+/// ecrit.
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct CaseDeLaFacture {
+    #[serde(flatten)]
+    geste: GesteSurLesLignes,
+    cochee: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    info: Option<String>,
+}
+
+impl CaseDeLaFacture {
+    /// Celle de tous les jours `dates` de la ligne `ligne`, qui paie `taux` par unite.
+    fn de_tous(ligne: engagement::ligne::RangDeLigne, taux: MontantUnitaire, dates: &[engagement::ligne::DateDeLigne]) -> CaseDeLaFacture {
+        let info = format!("La compagnie garde la facture. La case écrit ce que la ligne paie, {} ; une facture d'un autre montant se tape.", socle::texte::euros(taux));
+        CaseDeLaFacture { info: Some(info), ..CaseDeLaFacture::de("Tout", ligne, None, taux, dates.iter().all(|d| d.facture().is_some())) }
+    }
+
+    /// Celle du jour `d`.
+    fn du_jour(ligne: engagement::ligne::RangDeLigne, taux: MontantUnitaire, d: &engagement::ligne::DateDeLigne) -> CaseDeLaFacture {
+        CaseDeLaFacture::de("Facture conservée", ligne, Some(d.jour()), taux, d.facture().is_some())
+    }
+
+    fn de(quoi: &'static str, ligne: engagement::ligne::RangDeLigne, jour: Option<Jour>, taux: MontantUnitaire, cochee: bool) -> CaseDeLaFacture {
+        let geste = engagement::carte::GesteDeLigne::Factures { ligne, jour, montant: (!cochee).then_some(taux) };
+        CaseDeLaFacture { geste: GesteSurLesLignes::de(quoi, geste), cochee, info: None }
+    }
+}
+
+/// LA FACTURE D'UN JOUR : son montant, a taper, et la case qui le met d'un clic (`coche` ; aucune quand le taux que la
+/// ligne paie n'est pas connu).
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct FactureDuJour {
+    #[serde(flatten)]
+    montant: CaseDuJour<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    coche: Option<CaseDeLaFacture>,
 }
 
 impl TeteDuDetail {
     fn de(titre: impl Into<String>, lit: crate::ouverture::CeQueLitUneCase, aide: Option<engagement::ligne::AideCitee>) -> TeteDuDetail {
-        TeteDuDetail { titre: titre.into(), survol: lit.survol(), aide, groupe: None, chiffre: None }
+        TeteDuDetail { titre: titre.into(), survol: lit.survol(), aide, groupe: None, chiffre: None, toutes: None }
     }
 }
 
@@ -3766,13 +3803,15 @@ impl GesteSurLesLignes {
 /// jour par jour), son detail (un texte que seul le contrat lit), son lieu (celui de la ligne
 /// pour le premier jour qui n'en dit pas d'autre, que les jours suivants qui n'en disent pas prennent, pre-remplis ;
 /// Leandre, 29/11/2026 : « quand on écrit le lieu pour la première date, ça s'écrit automatiquement dans toute celle
-/// d'après »), ou une case qu'il coche (`CaseCocheeRendue`). Chacune se lit a sa forme.
+/// d'après »), une case qu'il coche (`CaseCocheeRendue`), ou sa facture
+/// (`FactureDuJour`). Chacune se lit a sa forme.
 #[derive(Debug, Clone, Serialize)]
 #[serde(untagged)]
 pub(crate) enum CaseDuDetail {
     Quantite(CaseDuJour<engagement::ligne::QuantiteDeLigne>),
     Texte(CaseDuJour<String>),
     Cochee(CaseCocheeRendue),
+    Facture(FactureDuJour),
 }
 
 /// UNE CASE QU'UN JOUR COCHE (`engagement::ligne::CaseCochee`), dans la zone des cases du jour : la cle du jour ou
@@ -3781,12 +3820,13 @@ pub(crate) enum CaseDuDetail {
 /// vide (`prerempli` : oui quand les heures du jour, sur toutes les lignes d'heures de la carte, passent forcement
 /// l'amplitude, `engagement::amplitude::jours_au_dela`), si elle est obligatoire (`obligatoire` : ce jour-la seulement)
 /// et si elle manque (`manque` : obligatoire, ni cochee ni pre-remplie ; son etoile se pose a cote d'elle).
-/// Son titre, son survol et son aide sont ceux de sa colonne (`TeteDuDetail`) : aucun mot ne la suit (Leandre,
-/// 02/12/2026 : le nom d'une case n'est que sur sa colonne).
+/// Son survol et son aide sont ceux de sa colonne (`TeteDuDetail`) ; son nom (`libelle`) est a cote d'elle, chaque jour
+/// (Leandre, 27/12/2026 : « on écrit la description à côté de chaque. Et après on met une case en haut qui fait tout »).
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct CaseCocheeRendue {
     cle: &'static str,
     code: engagement::ligne::CaseCochee,
+    libelle: String,
     forme: Forme,
     valeur: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -3808,6 +3848,8 @@ impl CaseDuDetail {
             CaseDuDetail::Quantite(c) => CaseDuDetail::Quantite(CaseDuJour { manque: manque(c.obligatoire, &c.valeur, &c.prerempli), ..c }),
             CaseDuDetail::Texte(c) => CaseDuDetail::Texte(CaseDuJour { manque: manque(c.obligatoire, &c.valeur, &c.prerempli), ..c }),
             CaseDuDetail::Cochee(c) => CaseDuDetail::Cochee(CaseCocheeRendue { manque: manque(c.obligatoire, &c.valeur, &c.prerempli), ..c }),
+            // Une facture n'est jamais obligatoire : la ligne se paie sans elle.
+            CaseDuDetail::Facture(c) => CaseDuDetail::Facture(c),
         }
     }
 
@@ -3817,6 +3859,7 @@ impl CaseDuDetail {
             CaseDuDetail::Quantite(c) => c.manque,
             CaseDuDetail::Texte(c) => c.manque,
             CaseDuDetail::Cochee(c) => c.manque,
+            CaseDuDetail::Facture(c) => c.montant.manque,
         }
     }
 }
@@ -4225,10 +4268,13 @@ fn lignes_ou_leur_faute(
         // LA FACTURE DE CHAQUE JOUR (`engagement::ligne::JourDeLigne::facture`) : une colonne, apres les cases, quand la
         // paie dit que la ligne l'appelle (`engagement::ligne::Marques::facture`, avec son aide) ou qu'un jour en dit une,
         // sur un frais qui la prend et qui a des jours du mois. Son aide se chiffre quand elle s'ouvre (`la-facture`).
+        // Tant que le taux de la ligne n'est pas connu, la colonne n'a pas les cases qui l'ecrivent.
+        let taux_paye = paie.and_then(|p| p.engagement.lignes.iter().find(|x| x.marques().is_some_and(|m| m.rang == Some(rang)))).and_then(|x| x.frais()).and_then(|f| f.taux_pris());
+        let toutes_les_factures = taux_paye.map(|t| CaseDeLaFacture::de_tous(rang, t, au_detail.dates()));
         let facture_du_jour: Option<TeteDuDetail> = (!au_detail.dates().is_empty()
             && engagement::ligne::prend_la_facture(&regle)
             && (marques.is_some_and(|m| m.facture.is_some()) || frais.is_some_and(|f| f.facture_un_jour())))
-        .then(|| TeteDuDetail { chiffre: Some(Route::LaFacture), ..TeteDuDetail::de(FACTURE, crate::ouverture::CeQueLitUneCase::CaseDuJour, marques.and_then(|m| m.facture.clone())) });
+        .then(|| TeteDuDetail { chiffre: Some(Route::LaFacture), toutes: toutes_les_factures, ..TeteDuDetail::de(FACTURE, crate::ouverture::CeQueLitUneCase::CaseDuJour, marques.and_then(|m| m.facture.clone())) });
         // Les heures par unite d'une ligne qui les dit jour par jour (`engagement::ligne::JourDeLigne::heures`), apres la
         // quantite de chaque jour (maquette validee par Leandre le 02/12/2026 : « Services », « Heures ») ; ailleurs, au pied
         // de son « Détail » (`pied_de_la_ligne`) : la place que leur donne l'engagement au mois ou la carte vit
@@ -4273,7 +4319,7 @@ fn lignes_ou_leur_faute(
             if avec_lieu {
                 tetes.push(TeteDuDetail::de(crate::ouverture::libelle_de_la_cle(Cle::Lieu), Lit::de_la_cle(&r, Cle::Lieu), None));
             }
-            let avec_l_amplitude = amplitude_du_jour.is_some();
+            let nom_de_l_amplitude = amplitude_du_jour.as_ref().map(|t| t.titre.clone());
             tetes.extend(amplitude_du_jour);
             tetes.extend(frais_du_jour.iter().map(|(_, t)| t.clone()));
             let avec_la_facture = facture_du_jour.is_some();
@@ -4306,11 +4352,12 @@ fn lignes_ou_leur_faute(
                     if avec_lieu {
                         cases.push(CaseDuDetail::Texte(case_du_lieu(k, d)));
                     }
-                    if avec_l_amplitude {
+                    if let Some(libelle) = nom_de_l_amplitude.clone() {
                         let de_base = au_dela.contains(&d.jour());
                         cases.push(CaseDuDetail::Cochee(CaseCocheeRendue {
                             cle: CLE_DES_CASES,
                             code: engagement::ligne::CaseCochee::Amplitude,
+                            libelle,
                             forme: Forme::OuiNon,
                             valeur: d.coche(engagement::ligne::CaseCochee::Amplitude).then_some(true),
                             prerempli: de_base.then_some(true),
@@ -4318,10 +4365,11 @@ fn lignes_ou_leur_faute(
                             manque: false,
                         }));
                     }
-                    for (k, _) in &frais_du_jour {
+                    for (k, tete) in &frais_du_jour {
                         cases.push(CaseDuDetail::Cochee(CaseCocheeRendue {
                             cle: CLE_DES_CASES,
                             code: *k,
+                            libelle: tete.titre.clone(),
                             forme: Forme::OuiNon,
                             valeur: frais.is_some_and(|f| f.cochee_le(*k, d)).then_some(true),
                             prerempli: None,
@@ -4330,7 +4378,7 @@ fn lignes_ou_leur_faute(
                         }));
                     }
                     if avec_la_facture {
-                        cases.push(CaseDuDetail::Texte(CaseDuJour {
+                        let montant = CaseDuJour {
                             cle: CLE_DE_LA_FACTURE,
                             de_la_ligne: false,
                             libelle: FACTURE,
@@ -4339,7 +4387,8 @@ fn lignes_ou_leur_faute(
                             prerempli: None,
                             obligatoire: false,
                             manque: false,
-                        }));
+                        };
+                        cases.push(CaseDuDetail::Facture(FactureDuJour { montant, coche: taux_paye.map(|t| CaseDeLaFacture::du_jour(rang, t, d)) }));
                     }
                     let cases = cases.into_iter().map(CaseDuDetail::avec_son_manque).collect();
                     JourRendu { jour: d.jour(), dates: d.jour().en_bref(), cases, retirer: GesteSurLesLignes::retirer_le_jour(rang, d.jour()) }

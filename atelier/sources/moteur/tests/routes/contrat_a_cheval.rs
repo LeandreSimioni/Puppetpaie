@@ -135,6 +135,23 @@ fn une_notification_hors_du_contrat_se_dit() {
     assert!(["14/11/2026", "20/11/2026", "03/12/2026"].iter().all(|x| dits.contains(x)), "{}", dits);
 }
 
+/// UNE RUPTURE DITE SUR LA CARTE DU SECOND MOIS NE SE FAIT PAS SIGNER EN AVENANT (code du travail L. 1243-1,
+/// `atelier/reference/sources/code-du-travail/articles-20261028.md` ; `engagement::convenu`) : le contrat de FULLER, signe
+/// jusqu'au 3 decembre, est rompu le 2.
+#[test]
+fn une_rupture_du_second_mois_ne_demande_pas_d_avenant() {
+    let c = fuller_a_cheval("rupture");
+    let jour = "2026-12-16";
+    let fuller: Value = saisie(&c, crate::outils::le_mois("2026-12"))["engagements"].as_array().unwrap().iter().find(|e| e["salarie"] == "FULLER").cloned().unwrap();
+    let id = socle::ecriture::en_valeur(&crate::outils::adresse(&c, crate::outils::le_mois("2026-12"), "FULLER", None));
+    let mut lignes = fuller["lignes"].clone();
+    (lignes[0]["quantite"], lignes[0]["dates"]) = (json!({"cachets": 1}), json!(["2026-12-02"]));
+    let rompre = json!({"lignes": lignes, "fin": "2026-12-02", "motif_rupture": "037", "notification_rupture": "2026-12-01"});
+    reussi(&crate::outils::modifier(&c, "2026-12", &id, &rompre, true, None, jour));
+    let propose = crate::outils::part_du_salarie(reussi(&route(&c, "signature-apercu", json!({"mois": "2026-11"}), jour)), "FULLER");
+    assert!(propose.is_none(), "la rupture demande un avenant : {:?}", propose);
+}
+
 /// L'ANCIEN TEXTE D'UN AVENANT EST CELUI DU DERNIER PAPIER SIGNE, TEL QU'IL EST PARTI, jamais une version enregistree sans
 /// envoi (un bug qui a echappe, Leandre, 06/12/2026 : « je change 2 ou 3 fois le contrat et après je fais envoyer un
 /// avenant. Et pour l'instant, il me proposait un avenant par rapport à ma dernière modification dans le logiciel »).
@@ -191,6 +208,64 @@ fn l_avenant_compare_au_papier_signe_tel_qu_il_est_parti() {
     assert!(boite["encarts"].to_string().contains("n'est plus à signer"), "la boîte ne dit pas que l'avenant n'attend plus : {}", boite);
 }
 
+/// L'HISTORIQUE ECRIT CHAQUE VALIDATION ET NE COMPARE RIEN (un bug qui a echappe, Leandre, 27/12/2026 : « il doit juste
+/// écrire les différentes validations et l'état à la validation ») : un cachet signe monte, puis revient. Rien n'est a
+/// signer, et l'historique dit les trois validations ; une facture seule en fait une de plus. La ligne du temps de
+/// l'Historique les montre aussi, quand on coche leur case.
+#[test]
+fn chaque_validation_s_ecrit_dans_l_historique() {
+    let c = fuller_a_cheval("chaque_validation");
+    let jour = "2026-12-16";
+    let fuller: Value = saisie(&c, crate::outils::le_mois("2026-12"))["engagements"].as_array().unwrap().iter().find(|e| e["salarie"] == "FULLER").cloned().unwrap();
+    let id = socle::ecriture::en_valeur(&crate::outils::adresse(&c, crate::outils::le_mois("2026-12"), "FULLER", None));
+    let valider = |taux: u32, nuitee: Option<Value>| {
+        let mut lignes = fuller["lignes"].clone();
+        lignes[0]["taux"] = json!(taux);
+        lignes.as_array_mut().unwrap().extend(nuitee.map(|jour| json!({"rubrique": "repas", "quantite": {"unites": 1}, "taux": 30, "dates": [jour]})));
+        let r = crate::outils::modifier(&c, "2026-12", &id, &json!({ "lignes": lignes }), true, None, jour);
+        assert!(r["ok"] == json!(true), "{}", r);
+    };
+    let versions = || -> Vec<String> {
+        let charge = json!({"salarie": "FULLER", "debut": "2026-11-20", "numero": fuller["numero"], "mois": "2026-12"});
+        let r = reussi(&route(&c, "versions-du-contrat", charge, jour)).clone();
+        r["rangs"].as_array().unwrap().iter().filter(|x| x["titre"].as_str().is_some_and(|t| t.starts_with("Version"))).map(Value::to_string).collect()
+    };
+    let au_depart = versions().len();
+    valider(160, None);
+    valider(150, None);
+    let v = versions();
+    assert_eq!(v.len(), au_depart + 2, "une validation manque a l'historique : {:?}", v);
+    assert!(v[au_depart].contains("Comédien"), "le métier se dit par son libellé : {:?}", v);
+    assert!(v[au_depart].contains("160,00") && v[au_depart + 1].contains("150,00"), "{:?}", v);
+    assert!(crate::outils::part_du_salarie(reussi(&route(&c, "signature-apercu", json!({"mois": "2026-11"}), jour)), "FULLER").is_none(), "revenu au contrat signé, un avenant se demande");
+    valider(150, Some(json!("2026-12-02")));
+    valider(150, Some(json!({"jour": "2026-12-02", "facture": "27.5"})));
+    let v = versions();
+    assert!(v.len() == au_depart + 4 && v[au_depart + 3].contains("facture 27,50"), "la facture n'est pas à l'historique : {:?}", v);
+    let ligne_du_temps = |charge: Value| reussi(&route(&c, "historique-ecran", charge, jour))["rangs"].to_string();
+    assert!(!ligne_du_temps(json!({})).contains("160,00"), "les validations se montrent sans qu'on le demande");
+    let dites = ligne_du_temps(json!({"montrees": ["validations"]}));
+    assert!(dites.contains("160,00") && dites.contains("facture 27,50"), "{}", dites);
+}
+
+/// UN ENGAGEMENT VALIDE PLUSIEURS FOIS DONT RIEN N'EST PARTI SE SUPPRIME ENCORE : ses validations passees sont a
+/// l'historique, aucune n'a engage personne (`stock::VersionPassee::rien_n_est_parti`).
+#[test]
+fn un_engagement_revalide_sans_envoi_se_supprime() {
+    let c = fuller_a_cheval("revalide_sans_envoi");
+    let jour = "2026-12-16";
+    let fuller: Value = saisie(&c, crate::outils::le_mois("2026-12"))["engagements"].as_array().unwrap().iter().find(|e| e["salarie"] == "FULLER").cloned().unwrap();
+    let carte = json!({"salarie": "FULLER", "nature": fuller["nature"], "spectacle": fuller["spectacle"], "lignes": [{"rubrique": fuller["lignes"][0]["rubrique"], "quantite": {"cachets": 1}, "taux": 150, "lieu": null, "dates": ["2026-12-22"], "planning": []}]});
+    let neuf = reussi(&crate::outils::valider(&c, "2026-12", None, &carte, jour)).clone();
+    let id = neuf["engagement"].clone();
+    let mut lignes = carte["lignes"].clone();
+    lignes[0]["taux"] = json!(170);
+    let r = crate::outils::modifier(&c, "2026-12", &id, &json!({ "lignes": lignes }), true, None, jour);
+    assert!(r["ok"] == json!(true), "{}", r);
+    let r = reussi(&route(&c, "retirer-engagement", json!({"mois": "2026-12", "engagement": id, "confirme": false}), jour)).to_string();
+    assert!(r.contains("Engagement retiré.") && !r.contains("avertissement"), "un engagement dont rien n'est parti ne se supprime plus : {}", r);
+}
+
 /// UN AVENANT SEULEMENT QUAND IL EST NECESSAIRE (Leandre, 23/12/2026 ; Cass. soc., 11 janvier 2017, n° 15-23.341, un
 /// remboursement de frais n'est pas un complement de salaire ; code civil, art. 1193, ce qui est signe ne se retire qu'a
 /// deux : `atelier/reference/sources/cassation-avenant/` et `code-civil/`). Des repas ajoutes au contrat signe de FULLER ne
@@ -218,14 +293,101 @@ fn un_repas_ajoute_ne_demande_pas_d_avenant_un_repas_promis_et_retire_si() {
     assert!(propose().is_some_and(|x| x["avenants"].is_array()), "un cachet changé ne demande pas d'avenant");
     let charge = json!({"salarie": "FULLER", "debut": "2026-11-20", "numero": fuller["numero"], "mois": "2026-11"});
     reussi(&route(&c, "contrats-imprimer", json!({"mois": "2026-11", "avenants": [charge]}), jour));
+    // LA FACTURE D'UN REPAS arrive pendant que l'avenant attend : elle ne change que ce qui est soumis, le bulletin le dit
+    // (un bug qui a échappé : la validation annonçait un avenant, et une fois l'autre signé plus rien n'était demandé).
+    let attend = propose().expect("l'avenant imprimé attend sa signature");
+    let mut lignes = fuller["lignes"].clone();
+    lignes[0]["taux"] = json!(180);
+    lignes.as_array_mut().unwrap().push(json!({"rubrique": "repas", "quantite": {"unites": 2}, "taux": 30, "dates": [{"jour": "2026-12-02", "facture": "30", "cases": ["restaurant"]}, "2026-12-03"]}));
+    let r = crate::outils::modifier(&c, "2026-12", &id, &json!({ "lignes": lignes }), false, None, jour);
+    assert!(!r.to_string().contains("à faire signer"), "la facture d'un repas demande un avenant : {}", r);
+    let r = crate::outils::modifier(&c, "2026-12", &id, &json!({ "lignes": lignes }), true, None, jour);
+    assert!(r["ok"] == json!(true), "{}", r);
+    assert_eq!(propose().as_ref().map(|x| &x["recus"]), Some(&attend["recus"]), "la facture d'un repas refait l'avenant qui attend");
     let imprime = propose().expect("l'avenant imprimé attend sa signature");
     reussi(&route(&c, "contrat-recu", json!({"mois": "2026-11", "recus": imprime["recus"]}), jour));
+    assert!(propose().is_none(), "la facture d'un repas demande un avenant après la signature : {:?}", propose());
     engager(180, 3, 30);
     assert!(propose().is_none(), "un repas de plus que promis demande un avenant : {:?}", propose());
     for (repas, prix) in [(1, 30), (2, 25)] {
         engager(180, repas, prix);
         assert!(propose().is_some_and(|x| x["avenants"].is_array()), "un repas promis se retire ou baisse sans avenant ({} à {} €)", repas, prix);
     }
+}
+
+/// LA MEME CHOSE ECRITE AUTREMENT N'EST PAS UN AVENANT (un bug qui a echappe, Leandre, 27/12/2026 : « Si un avenant il
+/// partait alors qu'il n'y avait rien qui changeait, c'est un gros problème ») : le contrat signe de FULLER dit deux
+/// cachets, les 2 et 3 decembre. Deux lignes d'un cachet, des jours dans un autre ordre, une quantite ecrite sur chaque
+/// jour, le lieu du contrat redit sur un jour : rien n'est a signer. Un taux, une date, un cachet de plus : un avenant.
+#[test]
+fn la_meme_chose_ecrite_autrement_ne_demande_pas_d_avenant() {
+    let c = fuller_a_cheval("ecrite_autrement");
+    let jour = "2026-12-16";
+    let fuller: Value = saisie(&c, crate::outils::le_mois("2026-12"))["engagements"].as_array().unwrap().iter().find(|e| e["salarie"] == "FULLER").cloned().unwrap();
+    let id = socle::ecriture::en_valeur(&crate::outils::adresse(&c, crate::outils::le_mois("2026-12"), "FULLER", None));
+    let signee = fuller["lignes"][0].clone();
+    let ligne = |cachets: u32, taux: u32, dates: Value| {
+        let mut l = signee.clone();
+        (l["quantite"], l["taux"], l["dates"]) = (json!({ "cachets": cachets }), json!(taux), dates);
+        l
+    };
+    let avenant = |lignes: Value| -> Option<Value> {
+        let r = crate::outils::modifier(&c, "2026-12", &id, &json!({ "lignes": lignes }), true, None, jour);
+        assert!(r["ok"] == json!(true), "{}", r);
+        crate::outils::part_du_salarie(reussi(&route(&c, "signature-apercu", json!({"mois": "2026-11"}), jour)), "FULLER")
+    };
+    let (deux, trois) = ("2026-12-02", "2026-12-03");
+    let lieu = &signee["lieu"];
+    assert!(lieu.is_string(), "{}", signee);
+    let chacun = json!([{"jour": deux, "quantite": {"cachets": 1}}, {"jour": trois, "quantite": {"cachets": 1}}]);
+    for (cas, lignes) in [
+        ("deux lignes", json!([ligne(1, 150, json!([deux])), ligne(1, 150, json!([trois]))])),
+        ("deux lignes a l'envers", json!([ligne(1, 150, json!([trois])), ligne(1, 150, json!([deux]))])),
+        ("les jours a l'envers", json!([ligne(2, 150, json!([trois, deux]))])),
+        ("la quantite sur chaque jour", json!([ligne(2, 150, chacun)])),
+        ("le lieu du contrat redit", json!([ligne(2, 150, json!([{"jour": deux, "lieu": lieu}, trois]))])),
+    ] {
+        let x = avenant(lignes);
+        assert!(x.is_none(), "{} : rien n'a changé, un avenant se demande : {:?}", cas, x);
+    }
+    for (cas, lignes) in [
+        ("un taux", json!([ligne(1, 150, json!([deux])), ligne(1, 180, json!([trois]))])),
+        ("une date", json!([ligne(2, 150, json!([deux, "2026-12-04"]))])),
+        ("un cachet de plus", json!([ligne(1, 150, json!([deux])), ligne(2, 150, json!([trois]))])),
+    ] {
+        assert!(avenant(lignes).is_some_and(|x| x["avenants"].is_array()), "{} : aucun avenant ne se demande", cas);
+    }
+}
+
+/// UN AVENANT NECESSAIRE NE SE TAIT JAMAIS, ET DIT TOUT CE QUI CHANGE : le cachet de decembre monte, celui de novembre
+/// aussi, et l'avenant dit les deux.
+#[test]
+fn un_changement_se_dit_quel_que_soit_son_mois() {
+    let c = fuller_a_cheval("quel_que_soit_son_mois");
+    let jour = "2026-12-16";
+    let fuller = |mois: &str| -> Value { saisie(&c, crate::outils::le_mois(mois))["engagements"].as_array().unwrap().iter().find(|e| e["salarie"] == "FULLER").cloned().unwrap() };
+    let (de_novembre, de_decembre) = (fuller("2026-11"), fuller("2026-12"));
+    let changer = |mois: &str, lignes: &Value| {
+        let id = socle::ecriture::en_valeur(&crate::outils::adresse(&c, crate::outils::le_mois(mois), "FULLER", None));
+        let r = crate::outils::modifier(&c, mois, &id, &json!({ "lignes": lignes }), true, None, jour);
+        assert!(r["ok"] == json!(true), "{}", r);
+    };
+    let propose = |mois: &str| crate::outils::part_du_salarie(reussi(&route(&c, "signature-apercu", json!({ "mois": mois }), jour)), "FULLER").filter(|x| x["avenants"].is_array());
+    let avenant = || {
+        let charge = json!({"salarie": "FULLER", "debut": "2026-11-20", "numero": de_novembre["numero"], "mois": "2026-11"});
+        reussi(&route(&c, "avenant-apercu", charge, jour))["rangs"].to_string()
+    };
+    let au_taux = |de: &Value, taux: u32| {
+        let mut l = de["lignes"].clone();
+        l[0]["taux"] = json!(taux);
+        l
+    };
+    changer("2026-12", &au_taux(&de_decembre, 180));
+    assert!(propose("2026-11").is_some(), "le cachet de decembre monte : aucun avenant");
+    assert!(avenant().contains("180,00"), "{}", avenant());
+    changer("2026-11", &au_taux(&de_novembre, 170));
+    let a = avenant();
+    assert!(a.contains("170,00") && a.contains("180,00"), "l'avenant ne dit qu'un des deux mois qui changent : {}", a);
 }
 
 /// UN RECALCUL QUI CHANGE LA PAIE D'UN CONTRAT SIGNE NE FERME PAS LE LOGICIEL (un bug qui a echappe : apres une mise a

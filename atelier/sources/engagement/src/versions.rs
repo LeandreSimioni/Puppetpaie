@@ -1,206 +1,31 @@
-//! LES VERSIONS D'UN ENGAGEMENT, DITES EN MOTS. Un engagement modifie apres un envoi garde la version sur laquelle l'envoi
-//! est parti (`etats`) ; l'ecran de l'engagement montre alors une ligne (« Modifié le 12/11, après l'envoi du contrat »)
-//! qui ouvre la frise : par version, sa date, ce qui a change depuis la precedente (« Cachets : 4 → 5 ») et ce qui est
-//! parti sur elle. Un engagement jamais modifie apres un envoi n'a pas de frise.
-
-use crate::LignePaie;
-use crate::ligne::TauxDeLigne;
+//! LES VERSIONS D'UN ENGAGEMENT, DITES EN MOTS. Chaque validation d'un engagement est une version (`etats`) ; l'ecran de
+//! l'engagement modifie montre une ligne (« Modifié le 12/11, après l'envoi du contrat ») qui ouvre ses versions : par
+//! version, sa date, l'etat de la carte et ce qui est parti sur elle (`routes::contrats`). Ce qui change de l'une a l'autre
+//! ne se cherche que pour l'avenant (`convenu`) et le bulletin refait (`depuis`).
 
 use crate::departs::{Depart, Departs, Envoi};
 use crate::etats::{ses_departs, ARefaire, Valide};
-use crate::saisie::{Carte, Champ, Groupe, Valeur};
+use crate::saisie::{Carte, Champ, Valeur};
 use crate::stock::{Saisie, Version};
 use crate::variables::VariablesDeLaCompagnie;
-use droit::catalogue::Unite;
 use droit::contexte::Contexte;
 use socle::date::{Jour, PeriodeOuverte};
 use socle::mois::{Graphie, Mois};
 use socle::echec::R;
-use socle::texte::euros;
-
-
-/// Ce qui change dans les jours d'une ligne, et seulement cela : « Jours : + 16/11 », « Jours : − 14/11 »,
-/// « Jours : + 16/11 · − 14/11 ». `None` si la ligne a les memes jours.
-fn jours_changes(x: &LignePaie, y: &LignePaie) -> Option<String> {
-    let js = |l: &LignePaie| {
-        let mut j: Vec<Jour> = l.dates().iter().map(|d| d.jour()).collect();
-        j.sort();
-        j.dedup();
-        j
-    };
-    let (a, b) = (js(x), js(y));
-    let dire = |signe: &str, xs: Vec<&Jour>| (!xs.is_empty()).then(|| format!("{} {}", signe, xs.iter().map(|d| d.jj_mm()).collect::<Vec<_>>().join(", ")));
-    let parts: Vec<String> = [dire("+", b.iter().filter(|d| !a.contains(d)).collect()), dire("−", a.iter().filter(|d| !b.contains(d)).collect())]
-        .into_iter()
-        .flatten()
-        .collect();
-    (!parts.is_empty()).then(|| format!("Jours : {}", parts.join(" · ")))
-}
 
 /// « 14/11 » d'une borne ; rien si elle n'est pas dite.
 fn borne_courte(j: Option<Jour>) -> String {
     j.map(|j| j.jj_mm()).into_iter().collect()
 }
 
-/// Le libelle d'une rubrique au catalogue, et son unite.
-fn libelle(ctx: &Contexte, code: &droit::catalogue::CodeDeRubrique) -> R<(String, Unite)> {
-    let r = ctx.lu.catalogues()?.rubrique(code, &ctx.lue_au)?;
-    Ok((r.libelle, r.unite))
-}
-
-/// « Cachets », « Heures de travail », « Services de répétition » : le premier mot du libelle au pluriel.
-fn au_pluriel(libelle: &str) -> String {
-    let (premier, reste) = match libelle.split_once(' ') {
-        Some(p_r) => p_r,
-        None => (libelle, ""),
-    };
-    let pluriel = if premier.ends_with(['s', 'x', 'z']) { premier.to_string() } else { format!("{}s", premier) };
-    if reste.is_empty() { pluriel } else { format!("{} {}", pluriel, reste) }
-}
-
-/// Ce que dit le taux d'une rubrique : « Salaire du cachet », « Salaire de l'heure » ; le libelle pour un forfait.
-fn nom_du_taux(libelle: &str, unite: Unite) -> String {
-    match unite {
-        Unite::Cachet => "Salaire du cachet".into(),
-        Unite::Heure => "Salaire de l'heure".into(),
-        Unite::Jour => "Salaire de la journée".into(),
-        Unite::Semaine => "Salaire de la semaine".into(),
-        Unite::Service => "Salaire du service".into(),
-        Unite::Mois | Unite::Forfait | Unite::Pourcentage => format!("{}, montant", libelle),
-    }
-}
-
-/// Les clauses de l'engagement hors lignes et bornes : leur nom a l'ecran.
-const CLAUSES: [(Champ, &str); 21] = [
-    (Champ::Salarie, "Salarié"),
-    (Champ::Spectacle, "Spectacle"),
-    (Champ::Lieu, "Lieu"),
-    (Champ::Etablissement, "Établissement"),
-    (Champ::Nature, "Nature du contrat"),
-    (Champ::MotifRecours, "Motif de recours"),
-    (Champ::AnneeDApprentissage, "Année d'apprentissage"),
-    (Champ::DiplomePrepare, "Diplôme préparé"),
-    (Champ::FinDApprentissage, "Fin de la période d'apprentissage"),
-    (Champ::FinDeProfessionnalisation, "Fin de la professionnalisation"),
-    (Champ::BacPro, "Bac pro, ou plus"),
-    (Champ::SalaireMensuel, "Salaire mensuel"),
-    (Champ::GratificationHoraire, "Gratification par heure"),
-    (Champ::QuotiteContrat, "Quotité du contrat"),
-    (Champ::ModaliteTempsTravail, "Temps de travail"),
-    (Champ::Metier, "Métier"),
-    (Champ::Emploi, "Emploi"),
-    (Champ::Numero, "Numéro du contrat"),
-    (Champ::PeriodeEssaiJours, "Période d'essai (jours)"),
-    (Champ::PersonneRemplacee, "Personne remplacée"),
-    (Champ::ClausesParticulieres, "Clauses particulières"),
-];
-
-/// Une valeur en mots : en euros (`euros`), un nombre a la virgule, un oui-non, un texte ; « — » sans valeur.
-fn en_mots(v: Option<&Valeur>, en_euros: bool) -> String {
-    match v {
-        None => "—".into(),
-        Some(Valeur::Oui(b)) => if *b { "oui" } else { "non" }.into(),
-        Some(Valeur::Coefficient(c)) => socle::texte::virgule(*c),
-        Some(Valeur::Heures(h)) => socle::texte::virgule(*h),
-        Some(Valeur::Montant(m)) => euros(*m),
-        Some(Valeur::MontantUnitaire(m)) if en_euros => euros(*m),
-        Some(Valeur::MontantUnitaire(m)) => socle::texte::virgule(*m),
-        Some(Valeur::Jours(j)) => socle::texte::virgule(*j),
-        Some(Valeur::Duree(d)) => d.jours_a_ecrire().to_string(),
-        Some(Valeur::Texte(t)) => t.clone(),
-        Some(Valeur::Nature(n)) => n.to_string(),
-    }
-}
-
-/// La quantite d'une ligne de paie (`unite` : celle de sa rubrique), ou la base d'une ligne en pourcentage, en mots, a
-/// la virgule et sans son unite (« 151,67 ») ; « — » quand elle n'est pas dite.
-fn quantite_en_mots(l: &LignePaie, unite: droit::catalogue::Unite) -> String {
-    use socle::texte::virgule;
-    match (l.quantite(unite), l.base(unite)) {
-        (Some(q), _) => q.dit(),
-        (None, Some(b)) => virgule(b),
-        (None, None) => "—".into(),
-    }
-}
-
-/// Le taux d'une ligne de paie, en mots (`TauxDeLigne::dit` : « 120,00 € », « 10,00 % ») ; « — » quand il n'est pas dit.
-fn taux_en_mots(t: Option<TauxDeLigne>) -> String {
-    match t {
-        None => "—".into(),
-        Some(t) => t.dit(),
-    }
-}
-
-/// Une version, ou un mois d'une version, que l'autre n'a pas (avant la premiere, un mois de plus) ne dit rien : `rien`.
 /// Deux saisies du meme engagement telles qu'elles se comparent : sans leur emploi quand l'emploi ecrit de l'une est la
 /// fiche que l'autre lisait (`Saisie::emploi_comparable`).
-fn comparables(a: &Saisie, b: &Saisie) -> (Saisie, Saisie) {
+pub(crate) fn comparables(a: &Saisie, b: &Saisie) -> (Saisie, Saisie) {
     if Saisie::emploi_comparable(a, b) {
         (a.clone(), b.clone())
     } else {
         (a.sans_l_emploi(), b.sans_l_emploi())
     }
-}
-
-fn ou_rien<'a, T>(x: Option<&'a T>, rien: &'a T) -> &'a T {
-    match x {
-        Some(x) => x,
-        None => rien,
-    }
-}
-
-/// CE QUI A CHANGE d'une saisie a l'autre, en mots, dans l'ordre ou l'on lit un engagement : les bornes, chaque ligne
-/// (son nombre, son taux, ses jours, son lieu), puis les autres clauses ; chaque terme qui change a une date (« À partir
-/// du 01/09 : Salaire mensuel : … → … ») ; et les faits de chaque mois suivant d'un contrat qui deborde.
-pub fn changements(ctx: &Contexte, avant: Option<&Saisie>, apres: Option<&Saisie>) -> R<Vec<String>> {
-    let vide = Saisie::default();
-    let (a, b) = (ou_rien(avant, &vide), ou_rien(apres, &vide));
-    let (a, b) = &comparables(a, b);
-    let mut out = changements_du_mois(ctx, &a.carte, &b.carte)?;
-    // Les termes au `jour` : ceux du premier mois, et chaque avenant venu jusqu'a lui.
-    let au = |s: &Saisie, jour: &Jour| {
-        let mut c = s.carte.du_groupe(&[Groupe::Terme]);
-        for x in s.avenants.iter().filter(|x| x.depuis <= *jour) {
-            c.recouvrir(&x.termes);
-            for k in &x.retires {
-                c.ote(*k);
-            }
-        }
-        c
-    };
-    let mut jours: Vec<Jour> = a.avenants.iter().chain(&b.avenants).map(|x| x.depuis).collect();
-    jours.sort();
-    jours.dedup();
-    for jour in jours {
-        // Les termes que l'un ou l'autre change ce jour-la, tels qu'ils sont ce jour-la.
-        let termes: Vec<Champ> = a
-            .avenants
-            .iter()
-            .chain(&b.avenants)
-            .filter(|x| x.depuis == jour)
-            .flat_map(|x| Champ::des(&[Groupe::Terme]).filter(|k| x.termes.dit(*k)).chain(x.retires.iter().copied()).collect::<Vec<_>>())
-            .collect();
-        let tels = |s: &Saisie| {
-            let (tous, mut c) = (au(s, &jour), Carte::default());
-            for k in &termes {
-                c.prendre(&tous, *k);
-            }
-            c
-        };
-        for c in changements_du_mois(ctx, &tels(a), &tels(b))? {
-            out.push(format!("À partir du {} : {}", jour.jj_mm(), c));
-        }
-    }
-    let mut mois: Vec<&socle::mois::Mois> = a.faits.keys().chain(b.faits.keys()).collect();
-    mois.sort();
-    mois.dedup();
-    let rien = Carte::default();
-    for m in mois {
-        for c in changements_du_mois(ctx, ou_rien(a.faits.get(m), &rien), ou_rien(b.faits.get(m), &rien))? {
-            out.push(format!("En {} : {}", m.libelle(Graphie::Accentuee), c));
-        }
-    }
-    Ok(out)
 }
 
 /// Un terme du contrat qui change a un jour : sa valeur convenue jusque-la (`avant`) et la nouvelle (`apres`) ; `None` :
@@ -213,12 +38,23 @@ pub struct TermeChange {
     pub apres: Option<Valeur>,
 }
 
-/// LES TERMES QUI CHANGENT entre la saisie sur laquelle le contrat a ete convenu (`convenue`) et celle d'aujourd'hui
-/// (`presente`), jour par jour : chaque jour ou un terme du contrat (`etats::CLAUSES` qu'un avenant peut dater) ne
-/// vaut pas ce qui etait convenu. L'ancienne valeur est celle que le contrat disait ce jour-la, ou celle qu'un changement
-/// plus tot du meme terme vient de poser ; un changement qui ne change rien ne se dit pas.
-pub fn termes_changes(convenue: &Saisie, presente: &Saisie) -> Vec<TermeChange> {
-    let (convenue, presente) = &comparables(convenue, presente);
+/// CE QUE DIT LE CONTRAT, dans les termes d'un engagement : son objet, sa remuneration, sa nature et son emploi, sa periode
+/// d'essai, la personne qu'il remplace et ses clauses particulieres. INFERENCE : la liste suit les marqueurs du modele de
+/// contrat (`donnees/modeles/` : `contrat.periode_essai`, `contrat.personne_remplacee`, `contrat.clauses_particulieres`
+/// compris). Son debut, sa fin et ses lignes se comparent a part (`convenu`) ; son salarie et son numero sont ce qui le
+/// designe : ils ne changent pas.
+const TERMES_DU_CONTRAT: [Champ; 20] = [
+    Champ::Spectacle, Champ::Lieu, Champ::Nature, Champ::MotifRecours, Champ::AnneeDApprentissage, Champ::DiplomePrepare,
+    Champ::FinDApprentissage, Champ::FinDeProfessionnalisation, Champ::BacPro, Champ::QuotiteContrat, Champ::QuotiteReference,
+    Champ::ModaliteTempsTravail, Champ::SalaireMensuel, Champ::GratificationHoraire, Champ::Emploi, Champ::Metier, Champ::Statut,
+    Champ::PeriodeEssaiJours, Champ::PersonneRemplacee, Champ::ClausesParticulieres,
+];
+
+/// LES TERMES QUI CHANGENT entre la saisie sur laquelle le contrat a ete convenu (`convenue`) et une autre (`presente`),
+/// jour par jour : le jour `debut` ou le contrat commence a les dire, puis chaque jour ou un terme date
+/// (`TERMES_DU_CONTRAT`) ne vaut pas ce qui etait convenu. L'ancienne valeur est celle que le contrat disait ce jour-la, ou
+/// celle qu'un changement plus tot du meme terme vient de poser ; un changement qui ne change rien ne se dit pas.
+pub(crate) fn termes_changes(convenue: &Saisie, presente: &Saisie, debut: Jour) -> Vec<TermeChange> {
     // Les jours ou un avenant de `s` change le terme `k`, et la valeur qu'il lui donne.
     let datees = |s: &Saisie, k: Champ| -> Vec<(Jour, Option<Valeur>)> {
         s.avenants.iter().filter(|x| x.termes.dit(k) || x.retires.contains(&k)).map(|x| (x.depuis, x.termes.valeur_du(k))).collect()
@@ -231,8 +67,8 @@ pub fn termes_changes(convenue: &Saisie, presente: &Saisie) -> Vec<TermeChange> 
     };
     let pareil = |a: &Option<Valeur>, b: &Option<Valeur>| socle::ecriture::canonique(a) == socle::ecriture::canonique(b);
     let mut out = Vec::new();
-    for k in crate::etats::CLAUSES.iter().copied().filter(|k| k.groupe() == Groupe::Terme) {
-        let mut jours: Vec<Jour> = datees(convenue, k).into_iter().chain(datees(presente, k)).map(|(d, _)| d).collect();
+    for k in TERMES_DU_CONTRAT {
+        let mut jours: Vec<Jour> = datees(convenue, k).into_iter().chain(datees(presente, k)).map(|(d, _)| d).filter(|d| *d > debut).chain([debut]).collect();
         jours.sort();
         jours.dedup();
         let mut dernier: Option<(Jour, Option<Valeur>)> = None;
@@ -289,72 +125,6 @@ fn bornes_changees(a: &Carte, b: &Carte) -> R<Vec<String>> {
     }
     if fin(ca) != fin(cb) {
         out.push(format!("Fin : {} → {}", borne_courte(fin(ca)), borne_courte(fin(cb))));
-    }
-    Ok(out)
-}
-
-fn changements_du_mois(ctx: &Contexte, a: &Carte, b: &Carte) -> R<Vec<String>> {
-    let mut out = bornes_changees(a, b)?;
-    let (la, lb) = (a.lignes(), b.lignes());
-    let code = |l: &LignePaie| l.rubrique().clone();
-    // Les lignes se rapprochent par leur rubrique, dans l'ordre : la deuxieme ligne de cachets de l'une va avec la
-    // deuxieme de l'autre.
-    let mut vues: Vec<droit::catalogue::CodeDeRubrique> = Vec::new();
-    for l in la.iter().chain(lb.iter()) {
-        if !vues.contains(&code(l)) {
-            vues.push(code(l));
-        }
-    }
-    for c in vues {
-        let (lib, unite) = libelle(ctx, &c)?;
-        let xs: Vec<&LignePaie> = la.iter().filter(|l| code(l) == c).collect();
-        let ys: Vec<&LignePaie> = lb.iter().filter(|l| code(l) == c).collect();
-        for k in 0..xs.len().max(ys.len()) {
-            match (xs.get(k), ys.get(k)) {
-                (Some(_), None) => out.push(format!("{} : retiré", lib)),
-                (None, Some(y)) => out.push(format!("{} : ajouté ({})", lib, quantite_en_mots(y, unite))),
-                (Some(x), Some(y)) => {
-                    if (x.quantite(unite), x.base(unite)) != (y.quantite(unite), y.base(unite)) {
-                        out.push(format!("{} : {} → {}", au_pluriel(&lib), quantite_en_mots(x, unite), quantite_en_mots(y, unite)));
-                    }
-                    let (tx, ty) = (taux_en_mots(x.taux()), taux_en_mots(y.taux()));
-                    if tx != ty {
-                        out.push(format!("{} : {} → {}", nom_du_taux(&lib, unite), tx, ty));
-                    }
-                    if let Some(j) = jours_changes(x, y) {
-                        out.push(j);
-                    }
-                    let lieu = |l: &LignePaie| en_mots(l.lieu().map(|t| Valeur::Texte(t.to_string())).as_ref(), false);
-                    let (lx, ly) = (lieu(x), lieu(y));
-                    if lx != ly {
-                        out.push(format!("Lieu : {} → {}", lx, ly));
-                    }
-                    // Ce que chaque jour inscrit au contrat, jour par jour : son lieu (`ligne::DateDeLigne::lieu`), que l'avenant
-                    // reprend, et son detail (`ligne::DateDeLigne::detail`).
-                    let par_jour: [(&str, fn(&crate::ligne::DateDeLigne) -> Option<String>); 2] = [("Lieu", crate::ligne::DateDeLigne::lieu), ("Détail", crate::ligne::DateDeLigne::detail)];
-                    for (nom, de_la_date) in par_jour {
-                        let jour_a_jour = |l: &LignePaie| -> std::collections::BTreeMap<socle::date::Jour, String> { l.dates().iter().filter_map(|d| de_la_date(d).map(|t| (d.jour(), t))).collect() };
-                        let (dx, dy) = (jour_a_jour(x), jour_a_jour(y));
-                        let jours: std::collections::BTreeSet<&socle::date::Jour> = dx.keys().chain(dy.keys()).collect();
-                        for j in jours {
-                            let dit = |t: Option<&String>| en_mots(t.map(|t| Valeur::Texte(t.clone())).as_ref(), false);
-                            let (a, b) = (dit(dx.get(j)), dit(dy.get(j)));
-                            if a != b {
-                                out.push(format!("{} du {} : {} → {}", nom, j.jj_mm_aaaa(), a, b));
-                            }
-                        }
-                    }
-                }
-                (None, None) => {}
-            }
-        }
-    }
-    for (cle, nom) in CLAUSES {
-        let en_euros = cle == Champ::SalaireMensuel;
-        let (x, y) = (en_mots(a.valeur_du(cle).as_ref(), en_euros), en_mots(b.valeur_du(cle).as_ref(), en_euros));
-        if x != y {
-            out.push(format!("{} : {} → {}", nom, x, y));
-        }
     }
     Ok(out)
 }
@@ -426,15 +196,14 @@ pub fn partis_sur_la_version(v: &Valide, departs: &Departs, n: Option<crate::sto
     partis
 }
 
-/// LA LIGNE SOUS LA CARTE D'UN ENGAGEMENT VALIDE (« Modifié le 02/06, à partir de juillet 2026 »), s'il a ete modifie
-/// apres un envoi : `None` sans version passee, ou quand la paie de `mois` est restee celle de la version d'avant (un
-/// contrat au mois change a partir d'un mois suivant : ce mois-ci reste tel qu'il est parti). Ses versions se lisent
-/// quand on l'ouvre (`contrats::versions_du_contrat`).
+/// LA LIGNE SOUS LA CARTE D'UN ENGAGEMENT VALIDE (« Modifié le 02/06, à partir de juillet 2026 »), s'il a change depuis
+/// une version dont quelque chose est parti (`derniere_partie`) : `None` sans elle, ou quand la paie de `mois` est restee
+/// la sienne (un contrat au mois change a partir d'un mois suivant : ce mois-ci reste tel qu'il est parti). Ses versions
+/// se lisent quand on l'ouvre (`contrats::versions_du_contrat`).
 pub fn ligne_des_versions(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &Valide, departs: &Departs, mois: Mois) -> R<Option<String>> {
-    let passees = v.versions();
     let paie_du_mois = |x: Version| -> R<_> { Ok(crate::etats::paie_ecrite_de_la_version(&ctx.racine, v.objet(), x, mois)?.map(|p| p.paie.clone())) };
     let present = v.objet().brut.valide.as_ref().map(Version::Presente);
-    let Some((a, p)) = passees.last().map(Version::Passee).zip(present) else { return Ok(None) };
+    let Some((a, p)) = derniere_partie(v, departs).map(Version::Passee).zip(present) else { return Ok(None) };
     let avant = paie_du_mois(a)?;
     if avant.is_some() && avant == paie_du_mois(p)? {
         return Ok(None);
@@ -448,7 +217,7 @@ pub fn ligne_des_versions(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v:
 /// décembre 2025 ». Le detail, envoi par envoi, est dans la frise.
 fn phrase_de_la_frise(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &Valide, departs: &Departs, siens: &[Depart]) -> R<String> {
     let mut phrase = format!("Modifié le {}", v.le().jour_de_paris().jj_mm());
-    if let Some(m) = premier_mois_change(&ctx.racine, v)?.filter(|m| *m != v.objet().premier_mois()) {
+    if let Some(m) = premier_mois_change(&ctx.racine, v, departs)?.filter(|m| *m != v.objet().premier_mois()) {
         phrase.push_str(&format!(", à partir {}", socle::texte::de(&m.libelle(Graphie::Accentuee))));
     }
     let (mut contrat, mut dpae) = (false, false);
@@ -490,10 +259,17 @@ fn phrase_de_la_frise(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &Va
     Ok(phrase)
 }
 
-/// Le premier mois dont la paie a change au dernier changement de l'engagement valide `v` (sa derniere version passee
-/// contre son present) ; `None` si aucune ne se lit autrement, ou sans version passee.
-fn premier_mois_change(racine: &std::path::Path, v: &Valide) -> R<Option<Mois>> {
-    let (Some(passee), Some(valide)) = (v.versions().last(), v.objet().brut.valide.as_ref()) else { return Ok(None) };
+/// LA DERNIERE VERSION PASSEE DONT QUELQUE CHOSE EST PARTI : ce que l'engagement a change se dit contre elle, jamais
+/// contre une validation que personne n'a recue (l'historique, lui, les montre toutes).
+fn derniere_partie<'a>(v: &'a Valide, departs: &Departs) -> Option<&'a crate::stock::VersionPassee> {
+    let siens = ses_departs(v.objet(), departs);
+    v.versions().iter().rev().find(|x| siens.iter().any(|d| d.version == x.version))
+}
+
+/// Le premier mois dont la paie a change depuis la derniere version partie de l'engagement valide `v`
+/// (`derniere_partie`, contre son present) ; `None` si aucune ne se lit autrement, ou sans elle.
+fn premier_mois_change(racine: &std::path::Path, v: &Valide, departs: &Departs) -> R<Option<Mois>> {
+    let (Some(passee), Some(valide)) = (derniere_partie(v, departs), v.objet().brut.valide.as_ref()) else { return Ok(None) };
     let (avant, present) = (Version::Passee(passee), Version::Presente(valide));
     let paie = |x: Version, m: Mois| -> R<_> { Ok(crate::etats::paie_ecrite_de_la_version(racine, v.objet(), x, m)?.map(|p| p.paie.clone())) };
     for m in crate::paies::mois_ecrits(racine, v.objet())? {

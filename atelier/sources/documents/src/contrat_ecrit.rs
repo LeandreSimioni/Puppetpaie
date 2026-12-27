@@ -101,8 +101,8 @@ pub fn marqueurs_au_mois(paie: &Paie, regles: &droit::catalogue::Regles, nat: &N
     // des jours : le contrat dit celui de la derniere, ses termes a partir de l'avenant.
     let mut morceaux = Vec::new();
     let mut base = None;
-    let remuneration: Vec<&engagement::calcul::LigneBrut> = paie.remuneration.iter().collect();
-    for l in remuneration.iter().copied().filter(|l| fait_le_brut(l)) {
+    let dite = engagement::au_contrat::RemunerationDuContrat::de(paie, regles);
+    for l in dite.lignes.iter().filter(|l| fait_le_brut(l)) {
         if l.conges_pris {
             continue;
         }
@@ -120,10 +120,10 @@ pub fn marqueurs_au_mois(paie: &Paie, regles: &droit::catalogue::Regles, nat: &N
         return Err(socle::refus!("Le contrat de {} ne dit aucune rémunération : la paie de son premier mois n'a pas de salaire de base. Rien n'est écrit.", nom));
     }
     m.insert(Marqueur::RemunerationDetail, et(&morceaux));
-    if let Some(h) = remuneration_hors_brut(&remuneration, regles) {
+    if let Some(h) = remuneration_hors_brut(&dite.lignes, regles) {
         m.insert(Marqueur::RemunerationHorsBrut, h);
     }
-    m.insert(Marqueur::RemunerationBrut, chiffres_en_euros(paie.brut));
+    m.insert(Marqueur::RemunerationBrut, chiffres_en_euros(dite.brut));
     m.insert(Marqueur::RemunerationNetEstime, chiffres_en_euros(paie.net_a_payer));
     // LA PERIODICITE DU PAIEMENT (R1221-34, 11°) : une fois par mois (L3242-1). INFERENCE : par virement, comme le contrat
     // d'engagement le dit.
@@ -423,7 +423,8 @@ fn champs_cites(m: &fabrique_pdf::modele::Modele, annulation: &[Marqueur], parto
 /// LE VERIFICATEUR D'UN MODELE D'AVENANT, le meme que celui du contrat (`champs_cites`), ses champs en plus
 /// (`CHAMPS_DE_L_AVENANT`) : il a un bloc MODIFICATION:, qui dit ce qui change (R. 1221-40 pour un permanent :
 /// `atelier/reference/sources/code-du-travail/xml/R1221-40.xml`), et ce bloc porte `modification.phrase`, seul a s'ecrire
-/// pour un contrat signe hors du logiciel, dont aucun article ne se cite. Rend les manques ; vide : le modele est bon.
+/// pour ce qu'aucun article cite ne dit (`crate::avenant::dit_par_un_article`). Rend les manques ; vide : le modele est
+/// bon.
 pub fn manques_de_l_avenant(texte: &str) -> Vec<String> {
     let m = match fabrique_pdf::modele::lire_modele(texte, "le modèle d'avenant") {
         Ok(m) => m,
@@ -433,7 +434,7 @@ pub fn manques_de_l_avenant(texte: &str) -> Vec<String> {
     if m.modification.is_empty() {
         dits.push("L'avenant n'a pas de bloc MODIFICATION: : c'est lui qui dit, article par article, ce qui change.".into());
     } else if !m.modification.iter().any(|b| crate::marqueurs::cites(b).contains(&Ok(Marqueur::ModificationPhrase))) {
-        dits.push(format!("Le bloc de modification de l'avenant ne cite pas {} : un contrat signé hors du logiciel n'a pas d'article à citer, l'avenant y dit ce qui change en clair.", Marqueur::ModificationPhrase));
+        dits.push(format!("Le bloc de modification de l'avenant ne cite pas {} : ce qu'aucun article du contrat ne dit s'y écrit en clair.", Marqueur::ModificationPhrase));
     }
     dits
 }
@@ -544,7 +545,7 @@ pub const CHAMPS_DE_L_AVENANT: [ChampCitable; 10] = [
     champ(Marqueur::ModificationArticle, "Ce qui change", "titre de l'article modifié", "le titre de l'article modifié", TOUS),
     champ(Marqueur::ModificationAvant, "Ce qui change", "texte d'avant", "un alinéa du contrat signé, tel qu'il s'y lit", TOUS),
     champ(Marqueur::ModificationApres, "Ce qui change", "texte à jour", "le même alinéa, à jour", TOUS),
-    champ(Marqueur::ModificationPhrase, "Ce qui change", "ce qui change", "ce qui change en clair, pour un contrat signé ailleurs", TOUS),
+    champ(Marqueur::ModificationPhrase, "Ce qui change", "ce qui change", "ce qui change en clair, quand aucun article cité ne le dit", TOUS),
 ];
 
 /// Les champs qu'un modele de cette nature peut citer ; un avenant (`avenant`), les memes et les siens.

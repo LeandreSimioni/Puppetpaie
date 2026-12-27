@@ -242,7 +242,12 @@ for (const niveau of ["error", "warn"]) {
   };
 }
 
-async function appelerMoteur(route, charge = {}) {
+/** UNE DEMANDE AU MOTEUR : la réponse de la route, lue (`demander`), et le travail montré pendant qu'elle se fait. */
+function appelerMoteur(route, charge = {}) {
+  return auTravail(() => demander(route, charge));
+}
+
+async function demander(route, charge) {
   let r;
   try {
     const entetes = { "Content-Type": "application/json", "X-Jeton": JETON };

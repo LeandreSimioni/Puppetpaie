@@ -379,6 +379,8 @@ function dessinerLaCarte(div) {
  *  repart à neuf dans sa rubrique, ses jours compris) ; ses jours, par le geste `jours` (sa quantité les suit). Une case qui n'est pas de la carte (le
  *  montant visé) n'écrit rien. */
 async function caseChangee(div, x) {
+  // Une case qui porte son changement, tel que la route l'a rendu (« Facture conservée ») : le moteur le fait.
+  if (x.dataset.changement) { changer(div, [JSON.parse(x.dataset.changement)]); return; }
   const bloc = x.closest(".case-lignes");
   if (bloc) {
     if (x.dataset.cle === "rubrique") {

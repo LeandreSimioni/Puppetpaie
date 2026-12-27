@@ -236,7 +236,7 @@ routes! {
         Rappels = "rappels",
         PourDemarrer = "pour-demarrer",
         EcheanceFaite = "echeance-faite",
-        MessageLu = "message-lu",
+        Bienvenue = "bienvenue",
         ConseilDuJour = "conseil-du-jour",
         ConseilsSalarie = "conseils-salarie",
         Ouverture = "ouverture",
@@ -1081,6 +1081,7 @@ struct PortesDeLaPage {
     signalements: Route,
     conseil_du_jour: Route,
     /// La boîte de l'ouverture, et « Pour démarrer » dessous ou en tête de Configuration › Employeur.
+    bienvenue: Route,
     rappels: Route,
     pour_demarrer: Route,
     /// Le suivi d'un dépôt réel qui vient de partir, et les courriels d'une compagnie fictive.
@@ -1111,6 +1112,7 @@ const PORTES: PortesDeLaPage = PortesDeLaPage {
     exercices: Route::Exercices,
     signalements: Route::Signalements,
     conseil_du_jour: Route::ConseilDuJour,
+    bienvenue: Route::Bienvenue,
     rappels: Route::Rappels,
     pour_demarrer: Route::PourDemarrer,
     suivre_depot: Route::SuivreDepot,

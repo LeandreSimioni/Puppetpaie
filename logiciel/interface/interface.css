@@ -48,6 +48,8 @@
   /* UN ARRONDI, UN PAS (les écarts en sont des multiples : ½, 1, 1½, 2, 3, 4). */
   --rayon: 2px;
   --pas: calc(9px * var(--taille));
+  /* LA PAGE ÉCLAIRCIE pendant que le moteur travaille : le fond, à demi. */
+  --eclairci: rgba(255, 255, 255, .55);
   /* LE VOILE derrière une boîte : l’encre, à demi. */
   --voile: rgba(29, 29, 27, .4);
   /* L'OMBRE de ce qui flotte au-dessus de la page (une boîte, un menu, une liste ouverte, une ligne qu'on déplace) : l'encre, une seule. */
@@ -239,7 +241,21 @@ body.fenetre .fenetre-boutons { display: flex; gap: 2px; position: absolute; top
 /* L'étape du passage en cours, dite par le moteur. */
 .veille-etape { font-style: italic; }
 .veille-etape::before { content: "⟳ "; font-style: normal; }
-/* La barre de la mise à jour (mise-a-jour.css), posée après l'étape qui se compte. */
+/* LA BARRE DE CE QUI AVANCE, une pièce : la mise à jour (js/mise-a-jour.js), la sauvegarde (js/veille.js). */
+.maj-barre {
+  width: 140px; height: 3px; border-radius: var(--rayon, 2px);
+  background: var(--bord, #E8E6E2);
+}
+.maj-barre[hidden] { display: none; }
+.maj-barre > span {
+  display: block; height: 100%; width: 0; border-radius: inherit;
+  background: var(--action, #2a61ef); transition: width .3s;
+}
+/* Une barre dont la fin n'est pas connue (le depot n'a pas dit la taille) :
+   un trait qui va et vient. */
+.maj-barre.sans-fin > span { width: 30%; animation: maj-va-et-vient 1.2s ease-in-out infinite alternate; }
+@keyframes maj-va-et-vient { from { margin-left: 0; } to { margin-left: 70%; } }
+/* Posée après l'étape qui se compte. */
 .veille-barre { display: inline-block; vertical-align: middle; margin-left: var(--pas); }
 /* Ce qui dure dans la sauvegarde : lisible, sans l'alarme des choses à faire. */
 .veille-sauvegarde { color: var(--texte); }
@@ -620,6 +636,12 @@ button.montant-vise { color: inherit;
 .detail-contrat .detail-jour { display: contents; }
 .detail-contrat :is(.detail-tete, .detail-date, .detail-groupe) { color: var(--discret); }
 .detail-contrat .detail-tete { padding-left: calc(var(--pas) / 2); display: inline-flex; align-items: center; gap: calc(var(--pas) / 2); }
+/* LES COCHES D'UNE COLONNE DE JOURS : chaque jour a la sienne, son nom à côté, dans une largeur qui ne pousse rien (un nom
+   long passe à la ligne) ; « Tout », en tête, tombe au-dessus d'elles. À droite d'un montant, le montant se serre. */
+.detail-contrat :is(.detail-tete, .detail-case) > label.coche { max-width: 11rem; line-height: 1.25; margin-right: var(--pas); }
+.detail-contrat .detail-tete:has(> label.coche) { padding-left: 0; }
+.detail-contrat .detail-titre { padding-left: calc(var(--pas) / 2); flex: none; display: inline-flex; align-items: center; gap: calc(var(--pas) / 2); }
+.detail-contrat .detail-titre, .detail-contrat .detail-case:has(> label.coche) > input[type="text"] { width: 5.5rem; box-sizing: border-box; }
 /* Le titre commun de colonnes voisines, au-dessus d'elles, souligné sur leur largeur. */
 .detail-contrat .detail-groupe { padding-left: calc(var(--pas) / 2); border-bottom: 1px solid var(--bord); }
 .detail-contrat .detail-case { display: flex; align-items: center; gap: calc(var(--pas) / 2); min-width: 0; }
@@ -807,7 +829,8 @@ details.historique-fiche[open] > summary { margin-bottom: var(--pas); }
 /* La main passe, ou la ligne est ouverte : le fond déborde d'un rien, le texte reste au bord de la page. */
 .rang.ouvrable:hover, summary.rang:hover, details.rang-deplie[open] > summary.rang { background: var(--gris-leger); }
 .rang.ouvrable:not([data-ouvre]):hover, summary.rang:hover, details.rang-deplie[open] > summary.rang { box-shadow: -8px 0 var(--gris-leger), 8px 0 var(--gris-leger); }
-.rang-nom { font-weight: bold; }
+/* Un nom long se coupe sans laisser un mot, ni un « ! », seul à la ligne. */
+.rang-nom { font-weight: bold; text-wrap: pretty; }
 /* LA TUILE (l'accueil, `dessinDesTuiles`) : un rond de la couleur de la compagnie, son logo ou son initiale dedans, son nom dessous ; ses gestes au survol.
    Les tuiles d'un bloc (les fictives, rayées) sont petites, leur nom à côté. */
 .tuiles { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(3 * var(--pas)) calc(5 * var(--pas)); }
@@ -1257,10 +1280,21 @@ input[type="file"][data-case]::file-selector-button { border: 0; background: non
 .ennuis summary { display: inline; cursor: pointer; }
 .ennuis[open] div { margin: 2px 0 0 calc(1.5 * var(--pas)); }
 
-/* LE VOILE DU DEMARRAGE : la page ne se montre qu'une fois peinte, d'un coup. */
-#chargement { position: fixed; inset: 0; z-index: 9999; display: flex;
-  align-items: center; justify-content: center;
-  background: var(--fond); color: var(--discret); }
+/* LE MOTEUR TRAVAILLE (`auTravail`, js/montrer.js) : la marque du logiciel au milieu de la page, qui s'éclaircit derrière elle,
+   voile et boîtes compris. Son rond tourne autour de la barre du P, comme une pièce ; on clique au travers, et la souris attend. */
+#travail { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center; pointer-events: none;
+  background: var(--eclairci); }
+#travail svg { width: 48px; overflow: visible; fill: none; stroke: var(--logo); stroke-width: 30.5; stroke-linecap: round; stroke-linejoin: round; }
+#travail .rond { transform-origin: 300px 300px; animation: autour-de-la-barre .8s cubic-bezier(.37, 0, .63, 1) infinite alternate; }
+@keyframes autour-de-la-barre { to { transform: scaleX(-1); } }
+@media (prefers-reduced-motion: reduce) { #travail .rond { animation: none; } }
+body.travaille, body.travaille button, body.travaille a, body.travaille summary { cursor: progress; }
+
+/* LA COMPAGNIE SE PRÉPARE (js/demarrage.js) : la page se voit et se remplit, éclaircie par le signe du travail, et rien ne
+   s'y touche encore. La boîte de bienvenue passe devant, le signe derrière elle. */
+#chargement { position: fixed; inset: 0; z-index: 9999; cursor: progress; }
+body:has(#chargement) button:empty { visibility: hidden; }
+body:has(#chargement) .voile { z-index: 10001; }
 
 /* LA COPIE DE DEVELOPPEMENT (interface/compagnies.rs) : on doit la reconnaitre
    d'un coup d'oeil, pour ne jamais la prendre pour la vraie compagnie. */

@@ -161,6 +161,29 @@ fn le_repas_et_la_nuitee_au_dela_de_leur_limite_entrent_dans_l_assiette() {
     let justifie = nuits("70.28");
     assert!(ligne(&justifie, "nuitee_au_dela").is_none());
     assert_eq!(n(&justifie["brut"]), n(&sans["brut"]));
+    // « TOUT », en tête des « Facture conservée » : la case de la colonne remplit les nuits vides au taux payé, garde
+    // celle qu'on a tapée, et les vide toutes une fois cochée.
+    let toutes = |p: &Value| p["ouverte"]["carte"]["lignes"][1]["par_jour"]["tetes"].as_array().unwrap().iter().find(|x| x["titre"] == "Facture").expect("la colonne des factures")["toutes"].clone();
+    let cliquer = |case: &Value| -> Value {
+        let r = reussi(&route(&c, "enregistrer-saisie", json!({"mois": "2026-11", "carte": carte.borrow().clone(), "changements": [case["changement"]]}), "2026-11-02")).clone();
+        *carte.borrow_mut() = json!({"ecrite": r["engagement"]});
+        lue()
+    };
+    let une_tapee = json!([{"jour": "2026-11-20", "facture": "62"}, "2026-11-21"]);
+    let avant = apercu_de(vec![cachets.clone(), json!({"rubrique": "nuitee", "quantite": {"unites": 2}, "taux": null, "dates": une_tapee, "planning": []})]);
+    assert_eq!((&toutes(&avant)["libelle"], &toutes(&avant)["cochee"]), (&json!("Tout"), &json!(false)));
+    let cochee = cliquer(&toutes(&avant));
+    assert_eq!(n(&ligne(&cochee, "nuitee_au_dela").expect("la nuit à 62 €")["montant"]), grandeur("8.28"));
+    assert_eq!(toutes(&cochee)["cochee"], true);
+    // À droite de chaque montant, la sienne : on n'a pas la facture du 21.
+    let du_21 = |p: &Value| p["ouverte"]["carte"]["lignes"][1]["par_jour"]["jours"][1]["cases"].as_array().unwrap().iter().find(|x| x["cle"] == "facture").expect("la facture du 21")["coche"].clone();
+    let sans_le_21 = cliquer(&du_21(&cochee));
+    assert_eq!((&du_21(&sans_le_21)["cochee"], &toutes(&sans_le_21)["cochee"]), (&json!(false), &json!(false)));
+    // 8,28 € de la nuit à 62 €, 13,48 € de celle du 21, sans facture.
+    assert_eq!(n(&sans_le_21["brut"]), n(&sans["brut"]) + grandeur::<Montant>("21.76"));
+    let cochee = cliquer(&du_21(&sans_le_21));
+    let videe = cliquer(&toutes(&cochee));
+    assert_eq!((n(&ligne(&videe, "nuitee_au_dela").expect("plus aucune facture")["montant"]), &toutes(&videe)["cochee"]), (grandeur("26.96"), &json!(false)));
     // L'ANCIEN « JUSTIFICATIF CONSERVÉ » qu'une compagnie a écrit se lit et ne dit rien : il ne disait pas la facture.
     let mut ecrit: Value = serde_json::from_slice(&std::fs::read(&fichier).unwrap()).unwrap();
     fn coche_d_avant(v: &mut Value) {
@@ -477,4 +500,84 @@ fn l_abonnement_pris_en_charge_au_dela_de_la_moitie_met_la_part_facultative_a_pa
     assert!(ligne(&moitie, "abonnement_transport_au_dela").is_none(), "{}", moitie);
     assert_eq!(m(&moitie["brut"]), grandeur("300"), "{}", moitie);
     assert_eq!(m(&entiere["net_imposable"]) - m(&moitie["net_imposable"]), grandeur("43"), "{} {}", entiere, moitie);
+}
+
+/// LE CONTRAT DIT CHAQUE FRAIS ENTIER, A COTE DU BRUT, AVEC OU SANS FACTURE (`engagement::au_contrat` ; C. trav.
+/// L. 1242-12, 7°, « Le montant de la rémunération et de ses différentes composantes »), quand la paie en coupe la part
+/// au-dela de la limite. Un contrat deja parti sous l'ecriture d'avant, qui comptait cette part dans son brut, se refait.
+#[test]
+fn le_contrat_dit_chaque_frais_entier_a_cote_du_brut() {
+    use droit::marqueurs::Marqueur;
+    let d = dossier_de_test("frais_de_deplacement", "au_contrat");
+    let (_, c) = rejouer_dossier(&scenario("treteaux-du-banc"), &d);
+    let (mois, jour) = ("2027-01", "2026-12-20");
+    let jours = json!(["2027-01-20", "2027-01-21"]);
+    let mut carte = json!({"neuve": "cddu_spectacle"});
+    // Le brut, le detail et le hors-brut du contrat de FULLER, ses deux cachets et ses lignes de frais `frais` ; et le
+    // brut de sa paie.
+    let mut contrat = |frais: Value| -> (String, String, String, Montant) {
+        let mut lignes = vec![json!({"rubrique": "cachet", "quantite": {"cachets": 2}, "taux": 150, "lieu": null, "dates": jours, "planning": []})];
+        lignes.extend(frais.as_array().unwrap().iter().cloned());
+        let changements = json!([{"case": "salarie", "valeur": "FULLER"}, {"case": "spectacle", "valeur": "le-banc-des-menteurs"}, {"case": "lignes", "valeur": lignes}]);
+        let r = reussi(&route(&c, "enregistrer-saisie", json!({"mois": mois, "carte": carte, "changements": changements}), jour)).clone();
+        carte = json!({"ecrite": r["engagement"]});
+        let ctx = mur::contexte(&c, Some(crate::outils::le_jour(jour))).unwrap().du_mois(le_mois(mois)).unwrap();
+        let vue = engagement::vue_requise(&ctx.lu, le_mois(mois)).unwrap();
+        let paies = engagement::paies_de_la_saisie(&ctx, &engagement::variables::variables_de_la_compagnie(&ctx.lu), &vue, &[]).unwrap().paies;
+        let p = paies.iter().find(|p| p.engagement.salarie.as_str() == "FULLER").expect("la paie de la carte");
+        // La carte n'est pas validée : son numéro se donne.
+        let numero = socle::forme::lire_texte("\"FU1.27.01\"", "le numéro du test").unwrap();
+        let v = documents::avenant::valeurs_de_la_paie(&ctx, &documents::avenant::ent_du_mois(&ctx, le_mois(mois)), p, Some(&numero)).unwrap();
+        let dit = |m: Marqueur| v.get(&m).cloned().expect("ce que le contrat dit").replace('\u{a0}', " ");
+        (dit(Marqueur::RemunerationBrut), dit(Marqueur::RemunerationDetail), dit(Marqueur::RemunerationHorsBrut), p.brut)
+    };
+    let nuitees = |dates: Value| json!([{"rubrique": "nuitee", "quantite": {"unites": 2}, "taux": 71.33, "dates": dates}]);
+    let entier = |hors: &str| ("300,00".to_string(), "2 cachets de représentation à 150,00 €".to_string(), hors.to_string());
+    let sans_le_brut = |(b, d, h, _): &(String, String, String, Montant)| (b.clone(), d.clone(), h.clone());
+
+    let sans_facture = contrat(nuitees(jours.clone()));
+    assert_eq!(sans_le_brut(&sans_facture), entier("142,66 € de nuitée (2 × 71,33 €)"));
+    assert!(sans_facture.3 > grandeur("300"), "la paie ne coupe plus la nuitée : {:?}", sans_facture);
+    // Un jour a sa facture, l'autre non : deux limites dans la paie, une seule phrase au contrat.
+    let une_facture = contrat(nuitees(json!([{"jour": "2027-01-20", "facture": "71.33"}, "2027-01-21"])));
+    assert_eq!(sans_le_brut(&une_facture), entier("142,66 € de nuitée (2 × 71,33 €)"));
+    // Deux lignes de repas des memes jours, une seule au-dela de sa limite : leur total.
+    let repas = |taux: u32, cases: Value| json!({"rubrique": "repas", "quantite": {"unites": 2}, "taux": taux, "dates": jours, "cases": cases});
+    let deux_repas = contrat(json!([repas(20, json!(["restaurant"])), repas(30, json!(["restaurant"]))]));
+    assert_eq!(sans_le_brut(&deux_repas), entier("100,00 € de repas"));
+    // Toutes deux au-dela, la premiere d'un seul des jours de l'autre : rien n'en reste dans le brut.
+    let un_jour = json!({"rubrique": "repas", "quantite": {"unites": 1}, "taux": 30, "dates": ["2027-01-20"], "cases": ["restaurant"]});
+    let inegaux = contrat(json!([un_jour, repas(30, json!(["restaurant"]))]));
+    assert_eq!(sans_le_brut(&inegaux), entier("90,00 € de repas"));
+
+    // LE CONTRAT SIGNE EN NOVEMBRE, tel qu'une version d'avant notait son brut, imprime (sans empreinte) : son fichier
+    // perdu se refait, et l'avenant cite le brut signe.
+    let journal = c.join("journal/depots.jsonl");
+    let ecrit = std::fs::read_to_string(&journal).unwrap();
+    let mut change = false;
+    let d_avant: Vec<String> = ecrit
+        .lines()
+        .map(|l| {
+            let mut v: Value = serde_json::from_str(l).unwrap();
+            for x in v.pointer_mut("/ligne/detail/contrats").and_then(Value::as_array_mut).into_iter().flatten().filter(|x| x["clauses"]["remuneration.brut"] == "300,00") {
+                x["clauses"]["remuneration.brut"] = json!("314,90");
+                x.as_object_mut().unwrap().remove("empreinte");
+                change = true;
+            }
+            v.to_string()
+        })
+        .collect();
+    assert!(change, "le contrat de novembre n'est pas au journal");
+    std::fs::write(&journal, d_avant.join("\n") + "\n").unwrap();
+    let nom = "Contrat_FULLER_FU1.26.01_Novembre2026.pdf";
+    let parti = c.join("sorties/2026-11/envoi").join(nom);
+    std::fs::remove_file(&parti).unwrap();
+    reussi(&route(&c, "piece-partie", json!({"mois": "2026-11", "fichier": nom}), jour));
+    assert!(parti.exists(), "le contrat parti ne se refait pas");
+    let mut lignes = crate::outils::saisie(&c, le_mois("2026-11"))["engagements"].as_array().unwrap().iter().find(|e| e["salarie"] == "FULLER").expect("sa carte")["lignes"].clone();
+    lignes[0]["taux"] = json!(170);
+    let id = socle::ecriture::en_valeur(&adresse(&c, le_mois("2026-11"), "FULLER", None));
+    reussi(&crate::outils::modifier(&c, "2026-11", &id, &json!({ "lignes": lignes }), true, None, jour));
+    let avenant = reussi(&route(&c, "avenant-apercu", json!({"salarie": "FULLER", "debut": "2026-11-20", "numero": "FU1.26.01", "mois": "2026-11"}), jour)).to_string();
+    assert!(avenant.contains("314,90") && avenant.contains("340,00"), "l'avenant ne cite pas le brut signé : {}", avenant);
 }

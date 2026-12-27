@@ -1527,10 +1527,10 @@
         "2026": 1
       }
     },
-    "gabarits/contrats/partis/e0c425404848d06e.avenant.modele": {
-      "empreinte": "45b6287ae6c011b7a1b12c2a1072464871f1bc6fe2805769fed8049d5ae1ba1d"
+    "gabarits/contrats/partis/a8074cd50785fa2d.avenant.modele": {
+      "empreinte": "e11cb6f687e5be72a3f61815ad5650298ce315a169f24ed8c8cc14890ec9a53a"
     },
-    "gabarits/contrats/partis/e0c425404848d06e.modele": {
+    "gabarits/contrats/partis/a8074cd50785fa2d.modele": {
       "empreinte": "9d26449761bfcef7f13e01ab39ec34a29bae74c140a62457c41987907673100c"
     },
     "gabarits/identite/identite.json": {
@@ -1607,7 +1607,7 @@
               "empreinte": "e5f2227cbaed5fdc",
               "message": "<d852419153486c50@fictive.puppetpaie>",
               "ailleurs": false,
-              "modele": "e0c425404848d06e"
+              "modele": "a8074cd50785fa2d"
             }
           ],
           "remise": "courriel",

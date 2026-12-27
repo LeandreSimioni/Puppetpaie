@@ -1,8 +1,8 @@
 //! Le bouton « Un probleme, une idee ? » : l'apercu de ce qui partira, l'envoi chez
 //! l'editeur, la boite des signalements faits depuis ce poste, la releve des
 //! reponses de l'editeur et leur lecture ; et les messages que l'editeur ecrit au poste (`relever_messages`,
-//! `MessageDeLEditeur`), gardes dans la meme boite, montres par la boite de l'ouverture d'une compagnie
-//! (`routes::messages`) et notes lus un par un (`message_lu`).
+//! `MessageDeLEditeur`), gardes dans la meme boite et montres par la boite de bienvenue
+//! (`routes::messages`).
 //!
 //! Ce qui part (`Corps`, la forme que le serveur lit, `retourner` de `infra/filet/`) : le texte (caviarde, mis en forme
 //! par `diagnostic`), la version, l'ecran, la machine (en entier, `diagnostic::machine`), le fil des trois minutes
@@ -1057,21 +1057,18 @@ const MESSAGES_DE_L_EDITEUR: &str = "messages-editeur.json";
 /// UN MESSAGE DE L'EDITEUR GARDE DANS LA BOITE DU POSTE (`journal/messages-editeur.json`) : l'editeur ecrit a un poste, a
 /// tous, ou aux postes restes sur une vieille version (Leandre, 17/12/2026 : « de maniere generale j'aimerais pouvoir
 /// envoyer des messages », #1002). Son numero (celui du ticket qui le porte chez l'editeur), son texte tel que l'editeur
-/// l'a ecrit, entier, son jour, et s'il est lu. Garde une fois : le serveur le rend a chaque releve tant qu'il le diffuse,
-/// et son numero le retient.
-///
-/// Message de l'éditeur à un poste : à tous, à ce poste, ou aux postes restés sur une vieille version), gardé dans la
-/// boîte du poste : son numéro, son texte entier, son jour, s'il est lu ; relevé à l'ouverture d'une compagnie, sous
-/// son interrupteur, jamais au lancement (`problemes::relever_messages`) ; montré, tant qu'il n'est pas lu, dans la
-/// boîte de l'ouverture d'une compagnie (`rappels`, un rang chacun : `routes::messages::MessageDit`), avec son geste «
-/// Lu » (`message-lu`), qui le note lu dans la boîte du poste (`problemes::message_lu`.
+/// l'a ecrit, entier, et son jour. LA BOITE GARDE CEUX QUE LE SERVEUR DIFFUSE, et eux seuls : tant que l'editeur laisse son
+/// ticket ouvert, la boite de bienvenue le montre a chaque ouverture (Leandre, 27/12/2026 : « pendant tout le mois de
+/// janvier, je fais une campagne de dons, par exemple. Ça sera toujours là ») ; ferme, il s'en va au releve suivant.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MessageDeLEditeur {
     pub numero: crate::editeur::NumeroDeMessage,
     pub texte: String,
     pub le: socle::date::Jour,
-    pub lu: bool,
+    /// Une boite d'avant dit si le message est lu : cela ne se lit plus.
+    #[serde(default, skip_serializing, deserialize_with = "socle::forme::non_lue")]
+    lu: socle::forme::NonLue,
 }
 
 fn chemin_messages(racine: &Path) -> PathBuf {
@@ -1083,115 +1080,48 @@ fn chemin_messages(racine: &Path) -> PathBuf {
 /// pousser à résoudre »).
 const CHRONO_DE_L_EDITEUR: &str = "chrono-editeur.json";
 
-/// UN CHRONO SE MONTRE SEPT JOURS APRES SON RELEVE, pas plus : il dit « ces 90 derniers jours », et un poste qui ne le
-/// releve plus (l'envoi coupe depuis, le filet qui ne le rend plus) ne montre pas un chiffre d'il y a des mois.
-const CHRONO_VALABLE: std::time::Duration = std::time::Duration::from_secs(7 * 86_400);
+/// CE QUE LE SERVEUR A RENDU SE MONTRE SEPT JOURS APRES SON RELEVE, pas plus : le chrono dit « ces 90 derniers jours », un
+/// message dure tant que son ticket est ouvert, et un poste qui ne les releve plus (l'envoi coupe depuis, le filet qui ne
+/// repond plus) ne montre pas ce qui valait il y a des mois.
+const RELEVE_VALABLE: std::time::Duration = std::time::Duration::from_secs(7 * 86_400);
 
 fn chemin_chrono(racine: &Path) -> PathBuf {
     chemin_signalements(racine).with_file_name(CHRONO_DE_L_EDITEUR)
 }
 
-/// `chrono` : le chrono que garde la boite `boite`, releve ces sept derniers jours (`CHRONO_VALABLE`, la date du
-/// fichier, que seul le releve ecrit) ; aucun tant qu'aucun releve ne l'a rendu, ni plus tard. Un fichier qui ne se lit
-/// pas ne montre rien et ne ferme rien : la panne se note au journal du moteur une fois par lancement, et le releve
-/// suivant le reecrit.
-pub fn chrono(boite: &BoiteDuPoste) -> Option<crate::editeur::ChronoDesProblemes> {
-    let p = chemin_chrono(boite.dossier());
+/// Ce que le dernier releve a ecrit dans `p`, s'il date de ces sept derniers jours (`RELEVE_VALABLE`, la date du fichier,
+/// que seul le releve ecrit) ; rien tant qu'aucun releve ne l'a rendu, ni plus tard. Un fichier qui ne se lit pas ne montre
+/// rien et ne ferme rien : la panne se note au journal du moteur, et le releve suivant le reecrit.
+fn du_dernier_releve<T: serde::de::DeserializeOwned>(p: &Path, illisible: &'static str) -> Option<T> {
     if !p.is_file() {
         return None;
     }
-    static DIT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-    let lu = std::fs::metadata(&p).map_err(|e| socle::echec::du_disque(&p, &e)).and_then(|m| {
+    let lu = std::fs::metadata(p).map_err(|e| socle::echec::du_disque(p, &e)).and_then(|m| {
         // Un fichier que le systeme date hors du calendrier (`mtime` : `None`) ne se dit pas recent.
-        let releve = disque::fichiers::mtime(&m);
-        let depuis = socle::temps::secondes().moins_duree(CHRONO_VALABLE);
-        match (releve, depuis) {
-            (Some(r), Some(d)) if r >= d => {
-                disque::forme::lire_fichier(&p, "Le chrono des problèmes réglés gardé sur ce poste ne se lit pas.").map(Some)
-            }
+        match (disque::fichiers::mtime(&m), socle::temps::secondes().moins_duree(RELEVE_VALABLE)) {
+            (Some(r), Some(d)) if r >= d => disque::forme::lire_fichier(p, illisible).map(Some),
             _ => Ok(None),
         }
     });
     match lu {
-        Ok(c) => c,
+        Ok(v) => v,
         Err(e) => {
-            if !DIT.swap(true, std::sync::atomic::Ordering::Relaxed) {
-                crate::diagnostic::noter_moteur(&format!("Chrono de l'éditeur ({}) : {} Le prochain relevé le réécrit.", p.display(), e.phrase));
-            }
+            crate::diagnostic::noter_moteur(&format!("{} : {} Le prochain relevé le réécrit.", p.display(), e.phrase));
             None
         }
     }
 }
 
-/// LES MESSAGES DE L'EDITEUR QUE GARDE LA BOITE, dans l'ordre ou ils sont arrives : aucun sans fichier. Un fichier qui ne
-/// se lit pas ne ferme rien (`None`) : les messages ne se montrent pas, rien d'autre ne s'arrete, la panne se note au
-/// journal du moteur une fois par lancement (chaque pose du bandeau le relit), et le releve suivant le met de cote puis
-/// le refait depuis ce que le serveur rend (`relever_messages`).
-fn messages_lus(racine: &Path) -> Option<Vec<MessageDeLEditeur>> {
-    static DIT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-    let p = chemin_messages(racine);
-    if !p.is_file() {
-        return Some(Vec::new());
-    }
-    match disque::forme::lire_fichier(&p, "Les messages de l'éditeur gardés sur ce poste ne se lisent pas.") {
-        Ok(m) => Some(m),
-        Err(e) => {
-            if !DIT.swap(true, std::sync::atomic::Ordering::Relaxed) {
-                crate::diagnostic::noter_moteur(&format!("Messages de l'éditeur ({}) : {} Le prochain relevé le met de côté.", p.display(), e.phrase));
-            }
-            None
-        }
-    }
+/// `chrono` : le chrono que garde la boite `boite` (`du_dernier_releve`).
+pub fn chrono(boite: &BoiteDuPoste) -> Option<crate::editeur::ChronoDesProblemes> {
+    du_dernier_releve(&chemin_chrono(boite.dossier()), "Le chrono des problèmes réglés gardé sur ce poste ne se lit pas.")
 }
 
-/// LE FICHIER DES MESSAGES QUI NE SE LIT PAS, MIS DE COTE a cote de lui (`messages-editeur-illisible.json`, `-2`… s'il y
-/// en a deja un), sans rien effacer, comme le coffre revenu qu'un poste n'ouvre pas (`restauration::ranger_le_coffre`) :
-/// le releve ecrit le neuf a sa place. Se note au journal du moteur.
-fn mettre_les_messages_de_cote(racine: &Path) -> R<()> {
-    let chemin = chemin_messages(racine);
-    let mut n = 1;
-    let de_cote = loop {
-        let nom = if n == 1 { "messages-editeur-illisible.json".to_string() } else { format!("messages-editeur-illisible-{}.json", n) };
-        let p = chemin.with_file_name(nom);
-        if !disque::fichiers::present(&p)? {
-            break p;
-        }
-        n += 1;
-    };
-    std::fs::rename(&chemin, &de_cote).map_err(|e| socle::echec::du_disque(&chemin, &e))?;
-    crate::diagnostic::noter_moteur(&format!("Messages de l'éditeur : le fichier qui ne se lisait pas est mis de côté ({}).", de_cote.display()));
-    Ok(())
-}
-
-/// `messages_non_lus` : ceux que garde la boite `boite` et qu'aucun « Lu » n'a notes (`message_lu`), du plus ancien au
-/// plus recent, que montre la boite de l'ouverture (`routes::messages`) ; aucun quand leur fichier ne se lit pas
-/// (`messages_lus`).
-pub fn messages_non_lus(boite: &BoiteDuPoste) -> Vec<MessageDeLEditeur> {
-    match messages_lus(boite.dossier()) {
-        Some(m) => m.into_iter().filter(|m| !m.lu).collect(),
-        None => Vec::new(),
-    }
-}
-
-/// `message_lu` : le message `numero` que garde la boite `boite` se note lu, sous le verrou de la boite ; il ne se montre
-/// plus. Deja lu, rien ne change. Un numero que la boite ne garde pas, ou un fichier qui ne se lit pas (le releve suivant
-/// le met de cote), se refuse : rien n'est ecrit.
-pub fn message_lu(boite: &BoiteDuPoste, numero: crate::editeur::NumeroDeMessage) -> R<()> {
-    let racine = boite.dossier();
-    let Some(_verrou) = verrouiller(racine)? else {
-        return Err(erreur(Classe::Refuse, socle::mots!("La boîte des messages est occupée : réessayez dans un instant.")));
-    };
-    let Some(mut gardes) = messages_lus(racine) else {
-        return Err(erreur(Classe::Refuse, socle::mots!("Les messages de l'éditeur gardés sur ce poste ne se lisent pas : ils se relèveront à la prochaine ouverture. Rien n'est écrit.")));
-    };
-    let Some(m) = gardes.iter_mut().find(|m| m.numero == numero) else {
-        return Err(erreur(Classe::Refuse, socle::mots!("Aucun message de l'éditeur ne porte le numéro {}. Rien n'est écrit.", numero)));
-    };
-    if !m.lu {
-        m.lu = true;
-        ecrire_entier(&chemin_messages(racine), &gardes)?;
-    }
-    Ok(())
+/// Les messages que garde la boite `boite` (`du_dernier_releve`), du plus ancien au plus recent, que montre la boite de
+/// bienvenue (`routes::messages`).
+pub fn messages_de_l_editeur(boite: &BoiteDuPoste) -> Vec<MessageDeLEditeur> {
+    let gardes: Option<Vec<MessageDeLEditeur>> = du_dernier_releve(&chemin_messages(boite.dossier()), "Les messages de l'éditeur gardés sur ce poste ne se lisent pas.");
+    gardes.into_iter().flatten().collect()
 }
 
 /// Ce que l'ecran « Ce qui part chez l'éditeur » de `racine` dit de la demande des messages de l'editeur
@@ -1214,28 +1144,27 @@ pub fn ce_qui_part_pour_les_messages(racine: &Path, envoi: Option<bool>) -> R<Op
     })
 }
 
-/// `relever_messages` : demande a l'editeur ses messages pour ce poste et les garde dans la boite `poste`, non lus, ceux
-/// qu'elle n'a pas encore. `sous` : la compagnie ouverte (et elle seule : au lancement, rien ne se demande) ; son interrupteur et ses
-/// empechements decident, les memes que pour le signal de vie (`nombre_de_paies::empechement_de` : l'envoi coupe ou
-/// illisible, une compagnie fictive, la copie de developpement, le binaire de l'atelier), et son identite de poste, deja
-/// posee, porte la demande (partent le
-/// numero du poste et sa version, `editeur::Client::messages`) : aucune identite ne se demande pour cela. Rend le nombre
-/// garde. Au meme passage, le chrono des problemes regles (`chrono`), qui ne porte rien. Le serveur injoignable ou qui
-/// refuse : rien ne change, et le releve suivant le refait. Un fichier des messages
-/// qui ne se lisait pas se met de cote (`mettre_les_messages_de_cote`) et se reecrit depuis ce que le serveur rend.
-pub fn relever_messages(poste: &BoiteDuPoste, sous: &Path) -> R<usize> {
+/// `relever_messages` : demande a l'editeur ses messages pour ce poste ; la boite `poste` garde ceux qu'il diffuse, a
+/// la place de ceux d'avant. `sous` : la compagnie ouverte (et elle seule : au lancement, rien ne se demande) ; son
+/// interrupteur et ses empechements decident, les memes que pour le signal de vie (`nombre_de_paies::empechement_de` :
+/// l'envoi coupe ou illisible, une compagnie fictive, la copie de developpement, le binaire de l'atelier), et son
+/// identite de poste, deja posee, porte la demande (partent le numero du poste et sa version,
+/// `editeur::Client::messages`) : aucune identite ne se demande pour cela. Au meme passage, le chrono des problemes
+/// regles (`chrono`), qui ne porte rien. Le serveur injoignable ou qui refuse : rien ne change, et le releve suivant le
+/// refait.
+pub fn relever_messages(poste: &BoiteDuPoste, sous: &Path) -> R<()> {
     // La démo en ligne n'a pas cette action (`editeur::ACTIONS_DU_NAVIGATEUR`) : le serveur ne la lui sert pas.
     if crate::demo::dans_le_navigateur() {
-        return Ok(0);
+        return Ok(());
     }
     let c = incidents::lire_config(sous)?;
     if crate::nombre_de_paies::empechement_de(sous, c.envoi_lu())?.is_some() {
-        return Ok(0);
+        return Ok(());
     }
-    let Some(client) = incidents::client_connu(sous, &c)? else { return Ok(0) };
+    let Some(client) = incidents::client_connu(sous, &c)? else { return Ok(()) };
     let recus = match client.messages(incidents::version().as_ref()) {
         Ok(m) => m,
-        Err(e) if e.est_filet() => return Ok(0), // le releve suivant le refait
+        Err(e) if e.est_filet() => return Ok(()), // le releve suivant le refait
         Err(e) => return Err(e.en_echec()),
     };
     // LE CHRONO DES PROBLEMES REGLES, demande au meme passage, sans rien envoyer (`editeur::Client::delais`). Un filet
@@ -1249,33 +1178,16 @@ pub fn relever_messages(poste: &BoiteDuPoste, sous: &Path) -> R<usize> {
             None
         }
     };
-    // La boite se relit sous son verrou apres l'appel : un message garde par un autre releve pendant ce temps ne se double pas.
     let boite = poste.dossier();
     let Some(_verrou) = verrouiller(boite)? else {
         return Err(erreur(Classe::Refuse, socle::mots!("La boîte des messages est occupée : les messages de l'éditeur seront relevés au prochain passage.")));
     };
-    let (mut gardes, a_reecrire) = match messages_lus(boite) {
-        Some(g) => (g, false),
-        None => {
-            mettre_les_messages_de_cote(boite)?;
-            (Vec::new(), true)
-        }
-    };
-    let mut n = 0;
-    for m in recus.messages {
-        if gardes.iter().any(|g| g.numero == m.numero) {
-            continue;
-        }
-        gardes.push(MessageDeLEditeur { numero: m.numero, texte: m.texte, le: m.le, lu: false });
-        n += 1;
-    }
-    if n > 0 || a_reecrire {
-        ecrire_entier(&chemin_messages(boite), &gardes)?;
-    }
+    let recus: Vec<MessageDeLEditeur> = recus.messages.into_iter().map(|m| MessageDeLEditeur { numero: m.numero, texte: m.texte, le: m.le, lu: std::marker::PhantomData }).collect();
+    ecrire_entier(&chemin_messages(boite), &recus)?;
     if let Some(d) = &chrono {
         if let Err(e) = ecrire_entier(&chemin_chrono(boite), d) {
             crate::diagnostic::noter_moteur(&format!("Chrono de l'éditeur : {}", e.phrase));
         }
     }
-    Ok(n)
+    Ok(())
 }

@@ -169,16 +169,10 @@ impl From<NumeroDeRetour> for String {
 }
 
 /// LE NUMERO DU TICKET qui suit un retour chez l'editeur, que le serveur du filet rend avec son adresse (`ticket_numero`) :
-/// un entier, ecrit et lu tel quel, dit « ticket n° 12 ».
+/// un entier, ecrit et lu tel quel ; il ne se montre pas a la personne (Léandre, 27/12/2026).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct NumeroDeTicket(u64);
-
-impl std::fmt::Display for NumeroDeTicket {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}", self.0)
-    }
-}
 
 /// `POST /retour` : le numero que l'utilisateur lit, et l'adresse ou l'editeur le suit si elle est deja ouverte (le
 /// serveur ecrit `""` sinon : aucune ; son numero absent).
@@ -219,7 +213,7 @@ pub struct Paies {
 }
 
 /// LE NUMERO D'UN MESSAGE DE L'EDITEUR : celui du ticket `message` qui le porte chez l'editeur (`messages_du_poste` de
-/// `infra/filet/filet_serveur.py`), un entier, ecrit et lu tel quel. Le poste retient par lui ceux qu'il garde deja.
+/// `infra/filet/filet_serveur.py`), un entier, ecrit et lu tel quel.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct NumeroDeMessage(u64);
@@ -230,8 +224,8 @@ impl std::fmt::Display for NumeroDeMessage {
     }
 }
 
-/// `POST /messages` : les messages de l'editeur en diffusion pour ce poste, chaque fois tous (le poste retient ceux qu'il
-/// a deja).
+/// `POST /messages` : les messages de l'editeur en diffusion pour ce poste, chaque fois tous : le poste garde
+/// ceux-la (`problemes::relever_messages`).
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Messages {
