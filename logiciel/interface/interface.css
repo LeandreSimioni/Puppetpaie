@@ -829,7 +829,8 @@ details.historique-fiche[open] > summary { margin-bottom: var(--pas); }
 /* La main passe, ou la ligne est ouverte : le fond déborde d'un rien, le texte reste au bord de la page. */
 .rang.ouvrable:hover, summary.rang:hover, details.rang-deplie[open] > summary.rang { background: var(--gris-leger); }
 .rang.ouvrable:not([data-ouvre]):hover, summary.rang:hover, details.rang-deplie[open] > summary.rang { box-shadow: -8px 0 var(--gris-leger), 8px 0 var(--gris-leger); }
-.rang-nom { font-weight: bold; }
+/* Un nom long se coupe sans laisser un mot, ni un « ! », seul à la ligne. */
+.rang-nom { font-weight: bold; text-wrap: pretty; }
 /* LA TUILE (l'accueil, `dessinDesTuiles`) : un rond de la couleur de la compagnie, son logo ou son initiale dedans, son nom dessous ; ses gestes au survol.
    Les tuiles d'un bloc (les fictives, rayées) sont petites, leur nom à côté. */
 .tuiles { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(3 * var(--pas)) calc(5 * var(--pas)); }
