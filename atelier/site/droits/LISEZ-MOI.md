@@ -15,8 +15,8 @@ recharger la page reprend ce qui est saisi et déposé, fermer l'onglet efface t
   - ce qu'on cherche (`cherche`, une case de la charge, dessinée en deux boutons ; Léandre, 26/12/2026 : « ça devrait être un
     choix au début ») : « Chômage », où la page s'ouvre, ou « Maladie, maternité ». Chacun a sa réponse et ses blocs ; les
     paies et les arrêts sont les mêmes, et ce qui est saisi pour l'un se garde pendant qu'on lit l'autre ;
-  - la réponse (`reponse`), la même boîte dès l'ouverture, haute de ce qu'elle dit : sans calcul,
-    ce qu'il y a à faire et le seuil ; il manque des heures, combien, en petit les heures faites sur le seuil et
+  - la réponse (`reponse`), haute de ce qu'elle dit : tant que rien n'est compté, sa phrase (ce qu'il y a à faire et le
+    seuil) est dans la boîte pointillée du dépôt, une seule boîte pour les deux ; ensuite la sienne, en tête : il manque des heures, combien, en petit les heures faites sur le seuil et
     jusqu'à quand, et la barre de la part faite (`part`) ; les heures sont là, en vert, avec l'annexe et l'allocation.
     Avec une date anniversaire, la période remonte de 30 jours en 30 jours (42 h de plus chaque fois) quand les 12
     mois ne suffisent pas, et la réponse dit ses jours et les heures exigées, ou qu'en remontant il en manque encore ;

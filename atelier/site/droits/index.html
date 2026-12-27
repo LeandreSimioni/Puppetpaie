@@ -146,6 +146,7 @@ table.saisie td.court,.ajouts .une-paie{display:none}
 /* La lecture en cours, sous un trait fin : son titre, puis ses étapes (faite : la coche verte ; en cours : le signe
    d'attente, et sous lui sa barre ; à venir : un point gris). */
 .reponse .lecture{margin:.9rem 0 0;padding-top:.8rem;border-top:1px solid var(--filet)}
+.reponse .lecture:first-child{margin:0;padding:0;border:0}
 .reponse .lecture .titre{font-weight:500;margin:0 0 .35rem}
 .reponse .lecture ul{list-style:none;margin:0;padding:0;font-size:.95rem}
 .reponse .lecture li{display:flex;flex-wrap:wrap;align-items:center;gap:.2rem .55rem;margin:.2rem 0;overflow-wrap:anywhere}
@@ -205,7 +206,7 @@ details.replie .tableau{margin-top:.6rem}
 .barres.glisse{touch-action:none;cursor:ew-resize}
 .dit-du-point{margin:0 0 1rem;font-variant-numeric:tabular-nums}
 /* Le dépôt des bulletins. */
-.depot{display:block;padding:1.6rem 1rem;border:1.5px dashed #C9C7C2;border-radius:var(--rayon);text-align:center;
+.depot{position:relative;display:block;padding:1.6rem 1rem;border:1.5px dashed #C9C7C2;border-radius:var(--rayon);text-align:center;
   cursor:pointer;background:var(--papier)}
 .depot:hover{border-color:var(--bleu);background:var(--voile)}
 /* Pendant qu'on glisse des fichiers au-dessus de la page, toute la fenêtre est la zone de dépôt. */
@@ -216,6 +217,7 @@ details.replie .tableau{margin-top:.6rem}
 .lacher span{color:var(--gris)}
 .depot:focus-within{border-color:var(--bleu);background:var(--voile);outline:2px solid var(--bleu);outline-offset:3px}
 .depot strong{display:block;font-weight:500;color:var(--bleu)}
+.depot .sous{display:block;font-size:.9rem;color:var(--gris);margin:.4rem 0 0}
 .depot input{position:absolute;width:1px;height:1px;opacity:0}
 /* Les pièces, une ligne chacune : la marque (✓ lue, ! à faire, – non prise), le fichier, la phrase de la route,
    « Remplir à la main », et « Retirer ». */

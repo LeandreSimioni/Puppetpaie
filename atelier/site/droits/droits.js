@@ -196,6 +196,8 @@ var dire = null;
   // Ce que la route cherche sans qu'on le lui dise (le premier écran) : cela ne part pas dans la charge. LE MOTEUR EST CELUI DE
   // LA DERNIÈRE VERSION PUBLIÉE : celui d'avant ne connaît pas cette case, et refuserait tout.
   var chercheSansDire = null;
+  // Ce que la réponse du premier écran dit de faire (« Déposez vos bulletins… ») : tant que la route le redit, rien n'est compté.
+  var aFaire = null;
 
   // UN ZIP, CE SONT SES FICHIERS : la page l'ouvre comme la personne l'ouvrirait à la main (le format : APPNOTE de
   // PKWARE, 4.3 : le répertoire central à la fin, puis l'en-tête local de chaque entrée ; méthode 0, stockée, ou 8,
@@ -1020,15 +1022,25 @@ var dire = null;
   // calcul et ses textes. Dessous, ce qui reste à remplir
   // (`attend`), ou, pendant une lecture, la lecture en cours : rien d'orange n'arrive avant qu'elle finisse. Dans son coin,
   // le signe d'attente d'un calcul demandé.
-  var caseReponse = null;
+  // TANT QUE RIEN N'EST COMPTÉ, la réponse et le dépôt disent la même chose : une seule boîte, celle où l'on dépose
+  // (`depot`), porte la phrase de la réponse (`reuni`).
+  var caseReponse = null, reuni = false;
+  function seReunit(blocs) {
+    return !lecture && blocs.some(function (b) { return b.est === "reponse" && b.heures === aFaire; })
+      && blocs.some(function (b) { return b.est === "depot"; }) && !blocs.some(function (b) { return b.est === "pieces"; });
+  }
+  function leSigne() { return demande && !lecture ? el("span", "temoin") : null; }
   function reponse(p) {
     var r = el("section", "reponse " + p.couleur);
     caseReponse = r;
     if (p.nom) r.append(el("h2", null, p.nom));
     var heures = el("p", "heures", p.heures), montant = p.allocation ? el("p", "allocation", p.allocation) : null;
-    r.append(heures);
-    if (montant) r.append(montant);
-    if (p.sous) r.append(el("p", "sous", p.sous));
+    // Les bulletins sont déposés, et rien n'est encore compté : la lecture seule, sans redire de les déposer.
+    if (!lecture || p.heures !== aFaire) {
+      r.append(heures);
+      if (montant) r.append(montant);
+      if (p.sous) r.append(el("p", "sous", p.sous));
+    }
     if (p.part !== undefined && p.part !== null) {
       var b = el("div", "barre");
       var f = el("i");
@@ -1041,7 +1053,7 @@ var dire = null;
       (montant || heures).append(" ", i.bouton);
       r.append(i.boite);
     }
-    if (demande && !lecture) r.append(el("span", "temoin"));
+    if (leSigne()) r.append(leSigne());
     if (lecture) r.append(laLecture(lecture));
     else if (p.attend) r.append(el("p", "attend", p.attend));
     return r;
@@ -1076,6 +1088,13 @@ var dire = null;
     if (!dernier || !caseReponse || !caseReponse.isConnected) return;
     var b = dernier.ecran.filter(function (x) { return x.est === "reponse"; })[0];
     if (!b) return;
+    if (reuni !== seReunit(blocsMontres())) { redessiner(); return; }
+    if (reuni) {
+      var signe = caseReponse.querySelector(".temoin");
+      if (!signe && leSigne()) caseReponse.append(leSigne());
+      if (signe && !leSigne()) signe.remove();
+      return;
+    }
     var avant = caseReponse;
     avant.replaceWith(bloc(b));
   }
@@ -1647,7 +1666,7 @@ var dire = null;
 
   // LE DÉPÔT : la zone où l'on choisit ses pièces (son libellé et son aide, ceux de la route) ; les glisser se fait
   // n'importe où dans la page (`#lacher`).
-  function depot(b) {
+  function depot(b, dite) {
     dossier = b.dossier;
     var s = el("section", "bloc");
     var zone = el("label", "depot");
@@ -1660,7 +1679,12 @@ var dire = null;
       entree.value = "";
     });
     zone.title = b.aide;
-    zone.append(el("strong", null, b.libelle), entree);
+    zone.append(el("strong", null, dite ? dite.heures : b.libelle), entree);
+    if (dite) {
+      if (dite.sous) zone.append(el("span", "sous", dite.sous));
+      if (leSigne()) zone.append(leSigne());
+      caseReponse = zone;
+    }
     s.append(zone);
     if (gardeRatee) s.append(el("p", "aide", gardeRatee));
     return s;
@@ -1896,7 +1920,10 @@ var dire = null;
   function montrer(d, envoi, premier, envoyee) {
     var meme = chercheDe(dernier) === chercheDe(d);
     dernier = d;
-    if (premier) chercheSansDire = chercheDe(d);
+    if (premier) {
+      chercheSansDire = chercheDe(d);
+      aFaire = d.ecran.filter(function (b) { return b.est === "reponse"; })[0].heures;
+    }
     envoiRendu = envoi;
     $("refus").classList.add("cache");
     annoncer(d.phrase);
@@ -1933,7 +1960,6 @@ var dire = null;
     if (b.est === "annee") return annee(b);
     if (b.est === "cout") return cout(b);
     if (b.est === "paies") return paies(b);
-    if (b.est === "depot") return depot(b);
     if (b.est === "pieces") return pieces(b);
     if (b.est === "lu_des_pieces") return luDesPieces(b);
     if (b.est === "avance") return avance(b);
@@ -1942,9 +1968,17 @@ var dire = null;
     return null;
   }
 
+  // Les blocs qui se montrent. Quand le moteur se charge encore et que le premier écran est celui de l'autre recherche : le
+  // choix et la réponse seuls.
+  function blocsMontres() {
+    var autre = !pret && saisie.cherche !== chercheDe(dernier);
+    return dernier.ecran.filter(function (b) { return !autre || b.cle === "cherche" || b.est === "reponse"; });
+  }
+
   // Redessine le dernier écran rendu, en gardant la case où l'on était, ce qu'on y tapait sans l'avoir quittée, et
   // l'endroit de la page qu'on regardait : l'écran garde sa hauteur le temps d'être refait, et rien ne fait défiler,
-  // pour qu'on lise les heures monter sans que chaque calcul déplace la page.
+  // pour qu'on lise les heures monter sans que chaque calcul déplace la page. Quand la réponse prend sa boîte, ou la rend,
+  // la page suit la case où l'on est, pour qu'elle reste sous le doigt.
   function redessiner() {
     if (!dernier) return;
     var actif = document.activeElement;
@@ -1953,15 +1987,15 @@ var dire = null;
     var ecran = $("ecran");
     var x = window.scrollX, y = window.scrollY;
     ecran.style.minHeight = ecran.offsetHeight + "px";
-    // Le moteur se charge encore, et le premier écran est celui de l'autre recherche : seuls le choix et la réponse se montrent.
-    var autre = !pret && saisie.cherche !== chercheDe(dernier);
-    var blocs = dernier.ecran.filter(function (b) { return !autre || b.cle === "cherche" || b.est === "reponse"; });
+    var blocs = blocsMontres(), avant = reuni, haut = ici ? actif.getBoundingClientRect().top : 0;
+    reuni = seReunit(blocs);
+    var dite = reuni ? blocs.filter(function (b) { return b.est === "reponse"; })[0] : null;
     // La date anniversaire, que la route rend avec les paies, se pose juste au-dessus du dépôt.
     var paiesDites = blocs.filter(function (b) { return b.est === "paies" && b.anniversaire; })[0];
     var poses = [];
     blocs.forEach(function (b) {
       if (b.est === "depot" && paiesDites) poses.push(dessinerCase(paiesDites.anniversaire));
-      poses.push(bloc(b));
+      if (b !== dite) poses.push(b.est === "depot" ? depot(b, dite) : bloc(b));
     });
     ecran.replaceChildren.apply(ecran, poses.filter(Boolean));
     if (ici && $(ici)) {
@@ -1970,6 +2004,7 @@ var dire = null;
     }
     window.scrollTo(x, y);
     ecran.style.minHeight = "";
+    if (avant !== reuni && ici && $(ici)) window.scrollBy(0, $(ici).getBoundingClientRect().top - haut);
     paraitre();
   }
 
