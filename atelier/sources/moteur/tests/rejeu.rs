@@ -993,8 +993,7 @@ fn la_fictive_de_l_hotel_de_bourgogne_tient_son_annee_et_se_livre() {
     let mut lignes = carte["lignes"].clone();
     let repas = lignes.as_array_mut().unwrap().iter_mut().find(|l| l["rubrique"] == "repas").expect("son repas du 13 mai");
     repas["dates"] = json!([{"jour": "2026-05-13", "facture": "17.85"}]);
-    outils::reussi(&outils::route(&racine, "enregistrer-saisie", json!({"mois": "2026-05", "carte": {"ecrite": lekain}, "changements": [{"case": "lignes", "valeur": lignes}]}), jour));
-    let dit = outils::reussi(&outils::route(&racine, "modifier-engagement", json!({"mois": "2026-05", "engagement": lekain, "confirme": false, "jour": null}), jour))["avertissement"].to_string();
+    let dit = outils::reussi(&outils::modifier(&racine, "2026-05", &lekain, &json!({"lignes": lignes}), false, None, jour))["avertissement"].to_string();
     assert!(!dit.contains("DSN") && !dit.contains("rectificatif") && !dit.contains("avenant"), "{}", dit);
     // UN METIER DECLARE A TORT SE CORRIGE SANS QU'UN MONTANT CHANGE (le bug, #1062 : la boite annoncait la correction, que la
     // DSN ne portait pas) : le bloc Changements Contrat redit la valeur juste, datee du premier jour declare a tort, et sa
