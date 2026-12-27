@@ -467,7 +467,6 @@ colonnes_des_etats! {
         Taux = "taux", "Taux %";
         TauxAt = "taux_at", "Taux AT";
         TauxPat = "taux_pat", "Taux patronal";
-        TauxPatronal = "taux_patronal", "Taux patronal réel";
         TauxPermanents = "taux_permanents", "Taux %";
         TauxSal = "taux_sal", "Taux sal. %";
     }
@@ -480,7 +479,6 @@ colonnes_des_etats! {
         BaseDeLaTaxe = "base", "Base (assiette CSG sans réduction)";
         Brut = "brut", "Brut";
         Calcule = "calcule", "0,1 % de la tranche A";
-        Charges = "charges", "Charges patronales";
         Chomage = "chomage", "dont chômage";
         /// La contribution due d'une annee : la meme cle que `Du`, un montant.
         ContributionDue = "du", "Contribution due";
@@ -547,9 +545,6 @@ colonnes_des_etats! {
     }
     /// UNE COLONNE DE COMPTES SANS TOTAL : ce qui ne s'additionne pas d'une ligne a l'autre.
     ColonneDeCompteSansTotal, [usize], None, Nombre {
-        /// Les bulletins des douze derniers mois d'un salarie, qui font son taux patronal (la provision des conges) : la
-        /// meme cle que `Bulletins`.
-        BulletinsDuTaux = "bulletins", "Bulletins";
         /// Un nombre de mois : la meme cle que `Mois`.
         NombreDeMois = "mois", "Mois";
         /// Les salaries d'un mois : des salaries distincts ne s'additionnent pas d'un mois a l'autre.

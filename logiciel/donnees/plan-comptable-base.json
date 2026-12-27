@@ -66,5 +66,5 @@
     "convention":   {"charge": "645800", "libelle": "Cotisations conventionnelles, ensemble (un bulletin importé qui ne les ventile pas)"},
     "apec":         {"charge": "645300", "libelle": "APEC, ensemble des tranches (un bulletin importé qui ne les ventile pas)"}
   },
-  "provision_conges": {"conges": {"compte": "641200", "libelle": "Congés payés"}, "dette": {"compte": "428200", "libelle": "Dettes provisionnées pour congés à payer"}, "charges": {"compte": "645100", "libelle": "Charges sociales sur congés payés"}, "dette_charges": {"compte": "438200", "libelle": "Charges sociales sur congés à payer"}}
+  "provision_conges": {"conges": {"compte": "641200", "libelle": "Congés payés"}, "dette": {"compte": "428200", "libelle": "Dettes provisionnées pour congés à payer"}}
 }

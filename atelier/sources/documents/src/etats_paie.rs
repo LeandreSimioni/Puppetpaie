@@ -170,14 +170,6 @@ impl Periode {
         Periode::nouvelle(ctx, d, d.mois, d.annee, d.toutes, obligatoire)
     }
 
-    /// Les mois disponibles de `du` a `au`, bornes comprises, en une periode (le taux d'un salarie sur ses douze derniers
-    /// mois) : ses mois sont ceux qu'un livre lira (`livre_des_etats`), et aucun autre.
-    pub fn entre(&self, du: Mois, au: Mois) -> Periode {
-        let mois: Vec<Mois> = self.dispo.keys().copied().filter(|m| du <= *m && *m <= au).collect();
-        let libelle = format!("{} à {}", crate::tableaux_export::libelle_mois(du), crate::tableaux_export::libelle_mois(au));
-        Periode { dispo: self.dispo.clone(), quand: PeriodeDemandee::Toutes, mois, libelle }
-    }
-
     pub fn saisis(&self) -> Vec<Mois> {
         self.mois.iter().copied().filter(|m| self.dispo.get(m) == Some(&OrigineDuMois::Saisie)).collect()
     }
@@ -366,7 +358,7 @@ impl SommeDuLivre {
 /// ce que chaque somme compte, et ce qu'elle tait), combien de bulletins (`bulletins` : les paies seules, un ecart n'est
 /// pas un bulletin), et la somme de chacun de ses montants (`CUMULABLES`). Le
 /// seul cumul des etats : le livre, le recapitulatif annuel, la masse salariale, le cout par spectacle, le cout de
-/// l'annee d'une fiche, la masse des contributions de branche, le taux patronal reel ; ce qui les distingue (la cle,
+/// l'annee d'une fiche, la masse des contributions de branche ; ce qui les distingue (la cle,
 /// les lignes retenues) se dit a leur porte.
 #[derive(Clone, Debug)]
 pub struct CumulDuLivre {

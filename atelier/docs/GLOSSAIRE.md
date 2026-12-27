@@ -859,6 +859,7 @@ lisent au-dessus du type, dans le code.
 | échéance de l'année | `CleDAnnuelle` | `routes/src/rappels.rs` |
 | genre d'une échéance | `GenreDEcheance` | `routes/src/rappels.rs` |
 | ce que vise l'échéance d'un salarié | `QuoiDuSalarie` | `routes/src/rappels.rs` |
+| fins de contrat dites déjà déclarées ailleurs | `routes::rappels::FinsDitesDeclarees` ; l'une d'elles : `routes::obligations::DiteDeclaree` | `routes/src/rappels.rs`, `routes/src/obligations.rs` |
 | tournure d'une échéance | `droit::echeances::Tournure` | `droit/src/echeances.rs` |
 | origine d'un mois des états | `documents::etats_paie::OrigineDuMois` | `documents/src/etats_paie.rs` |
 | étape du dépôt d'une déclaration écrite | `EtapeDuDepot` | `routes/src/etapes.rs` |

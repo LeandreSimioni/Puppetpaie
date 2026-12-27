@@ -798,6 +798,10 @@ pub struct TextesDesAvis {
     pub mentions_d_un_bulletin: TexteDAvis,
     /// Combien valent les congés.
     pub indemnite_de_conges: TexteDAvis,
+    /// Ce que l'employeur transmet a France Travail a la fin d'un contrat.
+    pub signalement_d_une_fin: TexteDAvis,
+    /// Qui estime ce qu'un compte ne sait pas encore.
+    pub estimation_comptable: TexteDAvis,
     /// Les recettes sous lesquelles la TVA, et la taxe sur les salaires, ne sont pas dues.
     pub franchise_de_tva: TexteDAvis,
     /// Ce qu'une association retire de sa taxe sur les salaires.

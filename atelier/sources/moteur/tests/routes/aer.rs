@@ -6,7 +6,6 @@
 
 use documents::aer::{self, Ligne};
 use engagement::numeros::NumeroContrat;
-use socle::grandeurs::Cachets;
 
 use crate::outils::le_jour as j;
 use crate::outils::rejeu::rejouer;

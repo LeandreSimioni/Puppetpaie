@@ -485,6 +485,13 @@ struct Fait {
 pub enum FaitDit {
     Depose(DepotFait),
     Dit(ObligationFaite),
+    Ailleurs(DiteDeclaree),
+}
+
+/// UNE FIN DE CONTRAT DEJA DECLAREE AILLEURS, dite par la compagnie (`echeance-faite`) : le jour ou elle l'a dit.
+#[derive(Debug, Clone, Serialize)]
+pub struct DiteDeclaree {
+    dite_le: Jour,
 }
 
 /// Un depot du journal qui fait une obligation : quand, son fichier, son ordre ou son flux, et le jour.
@@ -506,6 +513,7 @@ impl FaitDit {
         match self {
             FaitDit::Depose(d) => d.le,
             FaitDit::Dit(o) => o.quand.jour(),
+            FaitDit::Ailleurs(d) => d.dite_le,
         }
     }
 }
@@ -1242,19 +1250,26 @@ fn obligations_de(ctx: &Contexte, a: &ArretLu, parti: Result<&[EnvoiDeLArret], &
 /// Le signalement de fin de contrat (07) d'un contrat qui finit le `fin`. `cle` : la cle de la fiche du salarie (le nom
 /// du fichier que `fin-contrat-signaler` ecrit) ; `journal` : les lignes du journal des depots. Le delai est le meme pour
 /// toute fin qui se signale, celle d'un contrat d'usage comprise : cinq jours ouvres (`delai`, et l'inference que la
-/// donnee dit dans `inferences`).
-pub fn de_la_fin(ctx: &Contexte, cle: Option<&IdSalarie>, fin: Jour, journal: &[envois::journal::Ligne], aujourdhui: Jour) -> R<Obligation> {
+/// donnee dit dans `inferences`). `ailleurs` : le jour ou la compagnie a dit l'avoir declaree sans ce logiciel, qui ne
+/// compte que si aucun depot d'ici ne la porte.
+pub fn de_la_fin(ctx: &Contexte, cle: &IdSalarie, fin: Jour, journal: &[envois::journal::Ligne], ailleurs: Option<Jour>, aujourdhui: Jour) -> R<Obligation> {
     let n = base()?.obligations;
     let o = &n.signalement_fin_contrat;
     let mut m = Obligation::squelette(CleDObligation::SignalementFinContrat, o);
     let d = o.delai_de(&o.delai, "delai")?;
     let butoir = fin_du_delai(ctx, d, InstantOuJour::Jour(fin))?;
-    let fait = match cle {
-        Some(c) => fctu_depose(journal, c, &fin)?,
-        None => None,
+    let depose = fctu_depose(journal, cle, &fin)?;
+    let ailleurs = ailleurs.filter(|_| depose.is_none());
+    let fait = match ailleurs {
+        Some(le) => Some(Fait { le, comment: "dit par la compagnie".into(), dit: FaitDit::Ailleurs(DiteDeclaree { dite_le: le }) }),
+        None => depose,
     };
     let depart = Depart::du_jour(fin, "la fin du contrat", None);
     m.conclure(aujourdhui, Some(&depart), butoir, d.dit(), fait)?;
+    // Le jour ou elle a ete declaree ailleurs ne se sait pas : la phrase ne dit que le jour ou la compagnie l'a dit.
+    if let Some(le) = ailleurs {
+        m.phrase = format!("Déclarée ailleurs, a dit la compagnie le {}.", le.jj_mm_aaaa());
+    }
     m.dire_le_butoir()
 }
 
@@ -1536,7 +1551,7 @@ fn accident_recapitulatif(ctx: &Contexte, c: ChargeRecapitulatif) -> R<Recapitul
             let reference: String = f.reference.iter().map(|r| format!(", référence {}", r)).collect();
             Some(format!("Déclaration notée faite le {}{}{}{}.", jour.jj_mm_aaaa(), a_l_heure, ou, reference))
         }
-        Some(FaitDit::Depose(d)) => Some(format!("Déclaration notée faite le {}.", d.le.jj_mm_aaaa())),
+        Some(autre @ (FaitDit::Depose(_) | FaitDit::Ailleurs(_))) => Some(format!("Déclaration notée faite le {}.", autre.le().jj_mm_aaaa())),
         None => None,
     };
     // LE JOUR OU LA COMPAGNIE A CONNU L'ACCIDENT ne s'ecrit au recapitulatif que si elle l'a saisi : celui que le delai

@@ -629,7 +629,7 @@
  "au_mois": [
   {
    "etat": "provision-conges",
-   "quoi": "la dette de congés payés des salariés au mois : jours non pris, indemnité, charges",
+   "quoi": "la dette de congés payés des salariés au mois : jours non pris et indemnité",
    "besoin": "comptable",
    "questions": [
     "periode",

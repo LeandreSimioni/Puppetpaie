@@ -515,14 +515,17 @@ impl RegleLigne {
     }
 }
 
-/// L'ecriture de la provision pour conges payes.
+/// L'ecriture de la provision pour conges payes. Un plan qu'une compagnie a ecrit peut porter les comptes de ses charges
+/// sociales : ils se lisent et ne disent rien, c'est le comptable qui les estime.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ProvisionConges {
     pub conges: Compte,
     pub dette: Compte,
-    pub charges: Compte,
-    pub dette_charges: Compte,
+    #[serde(default, deserialize_with = "socle::forme::non_lue", skip_serializing)]
+    charges: socle::forme::NonLue,
+    #[serde(default, deserialize_with = "socle::forme::non_lue", skip_serializing)]
+    dette_charges: socle::forme::NonLue,
 }
 
 /// LE PLAN COMPTABLE de la compagnie : le plan livre (`plan-comptable-base.json`), recouvert par le sien. Les codes
@@ -921,8 +924,7 @@ fn plan_propre(ctx: &Contexte) -> R<Option<PlanPropre>> {
 /// UNE LIGNE DE LA PAGE « PLAN COMPTABLE » (Configuration › Plan comptable, Leandre, 21/11/2026, #520 : « une page de la
 /// configuration qui puisse tout changer ») : un compte du plan que l'export comptable ecrit, et ce qu'il recoit. Elle
 /// s'ecrit par sa place dans le plan : `brut`, `frais`, `avantages_en_nature`, `net`, `pas`, `retenues.<rubrique>`,
-/// `organismes.<organisme>`, `lignes.<cotisation>`, `regroupements.<regroupement>`, `provision_conges.conges`,
-/// `provision_conges.charges`.
+/// `organismes.<organisme>`, `lignes.<cotisation>`, `regroupements.<regroupement>`, `provision_conges.conges`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LigneDuPlan {
     Brut,
@@ -937,7 +939,6 @@ pub enum LigneDuPlan {
     Cotisation(IdDeCotisation),
     Regroupement(RegroupementDeComparaison),
     Conges,
-    ChargesConges,
 }
 
 /// LA SECTION D'UNE LIGNE DE LA PAGE, dans l'ordre ou elle les montre.
@@ -977,7 +978,6 @@ impl LigneDuPlan {
             LigneDuPlan::Cotisation(c) => format!("lignes.{}", c),
             LigneDuPlan::Regroupement(r) => format!("regroupements.{}", r),
             LigneDuPlan::Conges => "provision_conges.conges".into(),
-            LigneDuPlan::ChargesConges => "provision_conges.charges".into(),
         }
     }
 
@@ -992,7 +992,6 @@ impl LigneDuPlan {
             "a_repartir" => LigneDuPlan::ARepartir,
             "a_recuperer" => LigneDuPlan::ARecuperer,
             "provision_conges.conges" => LigneDuPlan::Conges,
-            "provision_conges.charges" => LigneDuPlan::ChargesConges,
             _ => match texte.split_once('.') {
                 // La rubrique qu'une ligne du plan cite est une regle, lue comme le plan la lit.
                 Some(("retenues", r)) if !r.is_empty() => {
@@ -1015,7 +1014,7 @@ impl LigneDuPlan {
         match self {
             LigneDuPlan::Brut | LigneDuPlan::Frais | LigneDuPlan::Cotisation(_) | LigneDuPlan::Regroupement(_) => (true, false),
             LigneDuPlan::AvantagesEnNature | LigneDuPlan::Net | LigneDuPlan::Pas | LigneDuPlan::Retenue(_) | LigneDuPlan::ARecuperer | LigneDuPlan::Organisme(_) | LigneDuPlan::ARepartir => (false, true),
-            LigneDuPlan::Conges | LigneDuPlan::ChargesConges => (true, true),
+            LigneDuPlan::Conges => (true, true),
         }
     }
 
@@ -1025,7 +1024,7 @@ impl LigneDuPlan {
             LigneDuPlan::Brut | LigneDuPlan::Frais | LigneDuPlan::AvantagesEnNature | LigneDuPlan::Net | LigneDuPlan::Pas | LigneDuPlan::Retenue(_) | LigneDuPlan::ARecuperer => SectionDuPlan::Salaires,
             LigneDuPlan::Cotisation(_) | LigneDuPlan::Regroupement(_) => SectionDuPlan::Cotisations,
             LigneDuPlan::Organisme(_) | LigneDuPlan::ARepartir => SectionDuPlan::Organismes,
-            LigneDuPlan::Conges | LigneDuPlan::ChargesConges => SectionDuPlan::Conges,
+            LigneDuPlan::Conges => SectionDuPlan::Conges,
         }
     }
 }
@@ -1146,7 +1145,6 @@ pub fn lignes_du_plan(ctx: &Contexte) -> R<(Vec<LigneMontree>, Vec<String>)> {
     out.push(LigneMontree { ligne: LigneDuPlan::ARepartir, libelle: plan.a_repartir.libelle.clone(), comptes: tiers(&plan.a_repartir.compte) });
     let pc = &plan.provision_conges;
     out.push(LigneMontree { ligne: LigneDuPlan::Conges, libelle: pc.conges.libelle.clone(), comptes: deux(&pc.conges.compte, &pc.dette.compte) });
-    out.push(LigneMontree { ligne: LigneDuPlan::ChargesConges, libelle: pc.charges.libelle.clone(), comptes: deux(&pc.charges.compte, &pc.dette_charges.compte) });
     Ok((out, a_faire))
 }
 
@@ -1237,14 +1235,14 @@ impl SesComptes for RegleLigne {
 
 impl SesComptes for ProvisionConges {
     fn numeros(&self) -> Vec<&NumeroDeCompte> {
-        vec![&self.conges.compte, &self.dette.compte, &self.charges.compte, &self.dette_charges.compte]
+        vec![&self.conges.compte, &self.dette.compte]
     }
     fn aux_comptes_de(&self, livre: &Self) -> Self {
         ProvisionConges {
             conges: self.conges.aux_comptes_de(&livre.conges),
             dette: self.dette.aux_comptes_de(&livre.dette),
-            charges: self.charges.aux_comptes_de(&livre.charges),
-            dette_charges: self.dette_charges.aux_comptes_de(&livre.dette_charges),
+            charges: self.charges,
+            dette_charges: self.dette_charges,
         }
     }
 }
@@ -1377,10 +1375,6 @@ pub fn plan_saisi(ctx: &Contexte, saisis: &ComptesSaisis) -> R<Option<PlanDeLaCo
             (LigneDuPlan::Conges, Some(ch), Some(t)) => {
                 plan.provision_conges.conges.compte = ch;
                 plan.provision_conges.dette.compte = t;
-            }
-            (LigneDuPlan::ChargesConges, Some(ch), Some(t)) => {
-                plan.provision_conges.charges.compte = ch;
-                plan.provision_conges.dette_charges.compte = t;
             }
             _ => return Err(manque()),
         }

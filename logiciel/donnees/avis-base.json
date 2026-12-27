@@ -641,6 +641,31 @@
    ]
   }
  },
+ "signalement_d_une_fin": {
+  "quoi": "Ce que l'employeur transmet à France Travail à la fin d'un contrat.",
+  "source": {
+   "sources": [
+    {
+     "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+     "emetteur": "loi",
+     "article": "R1234-9",
+     "citation": "les attestations et justifications qui lui permettent d'exercer ses droits aux prestations mentionnées à l'article L. 5421-2 et transmet sans délai ces mêmes attestations à l'opérateur France Travail"
+    },
+    {
+     "fichier": "atelier/reference/sources/arrete-2013-delai-evenements-dsn/articles-20261110.md",
+     "emetteur": "loi",
+     "article": "arrêté du 2 juillet 2013, art. 1",
+     "citation": "est fixé à cinq jours ouvrés"
+    },
+    {
+     "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+     "emetteur": "loi",
+     "article": "R1238-7",
+     "citation": "Le fait pour l'employeur de méconnaître les dispositions des articles R. 1234-9 à R. 1234-12, relatives au document d'assurance chômage, est puni de l'amende prévue pour les contraventions de la cinquième classe."
+    }
+   ]
+  }
+ },
  "delai_d_un_signalement": {
   "quoi": "Le délai d'un signalement.",
   "source": {
@@ -2134,6 +2159,15 @@
     "id": "LEGIARTI000049461568"
    },
    "citation": "Le congé annuel prévu à l'article L. 3141-3 ouvre droit à une indemnité égale au dixième de la rémunération brute totale perçue par le salarié au cours de la période de référence."
+  }
+ },
+ "estimation_comptable": {
+  "quoi": "Qui estime ce qu'un compte ne sait pas encore.",
+  "source": {
+   "fichier": "atelier/reference/sources/plan-comptable-general/anc-plan-comptable-general-20260101.txt",
+   "emetteur": "loi",
+   "article": "plan comptable général, art. 122-4",
+   "citation": "Les estimations comptables sont le résultat de l’exercice du jugement et de la mise en œuvre d’hypothèses dans l’application d’une méthode comptable."
   }
  },
  "franchise_de_tva": {

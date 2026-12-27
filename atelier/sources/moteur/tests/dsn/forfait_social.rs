@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 use serde_json::{json, Value};
 
 use crate::outils::rejeu::{rejouer_dossier, scenario};
-use socle::grandeurs::{Montant, Taux};
+use socle::grandeurs::Montant;
 
 use crate::outils::{dossier_de_test, adresse, ecrire, grandeur, individu, le_mois, nombre, paie_ecrite, paires, reussi, route, sous, valider, valider_la_carte};
 

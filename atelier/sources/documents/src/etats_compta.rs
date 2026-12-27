@@ -19,7 +19,7 @@ use droit::fiche::CodeAnalytique;
 use socle::echec::{erreur, Classe};
 use socle::fichiers::NomDeFichier;
 use socle::mois::Mois;
-use crate::etats_paie::{ecrire_fini, finir, lignes_livre, charger_mois, Demande, NomDExport, Periode};
+use crate::etats_paie::{ecrire_fini, finir, charger_mois, Demande, NomDExport, Periode};
 use crate::ecritures_comptables::{ecritures_du_mois, Ecriture, NumeroDeCompte};
 use crate::libelles_courts::{Courts, Depasse, FormatBorne, Quoi};
 use crate::plan_comptable::{EtatDExport, FormatDExport, Logiciel, LogicielComptable, Plan};
@@ -1358,19 +1358,6 @@ pub fn balance(ctx: &Contexte, d: &Demande) -> R<Tableau> {
 
 // ------------------------------------------------------------------ la provision de conges payes
 
-/// Le taux REEL des cotisations patronales d'un salarie -- ses cotisations patronales sur son
-/// brut, sur les douze mois qui finissent a `jusqu_a`. Rend (taux en %, nombre de bulletins lus).
-fn taux_patronal(lignes: &[crate::etats_paie::LigneLivre], cle: &droit::contexte::IdSalarie, jusqu_a: Mois) -> R<(Option<Taux>, usize)> {
-    let depart = jusqu_a.avant(droit::regles::regles()?.decisions.taux_des_conges.sur).map_err(|x| x.reclasser(Classe::Illisible))?;
-    // Les bulletins du salarie sur les douze mois qui disent leur brut et leurs cotisations patronales.
-    let c = crate::etats_paie::CumulDuLivre::des(
-        lignes.iter().filter(|l| l.brut.is_some() && l.cotisations_patronales.is_some() && l.cle_salarie == *cle && depart < l.mois && l.mois <= jusqu_a),
-    );
-    // Montant / montant = coefficient ; sans brut, pas de taux, et les bulletins lus restent ceux qu'ils sont.
-    let Some(part) = c.cotisations_patronales.montant.rapport(c.brut.montant) else { return Ok((None, c.bulletins)) };
-    Ok((Some(part.en_taux().a_deux_decimales()), c.bulletins))
-}
-
 /// LA PROVISION D'UNE ANNEE REPRISE D'UN ANCIEN LOGICIEL, au dernier jour du dernier mois repris `m` : celle de chaque
 /// salarie au mois dont le contrat repris court au-dela. Ses jours sont ceux que la personne a recopies du dernier bulletin
 /// de l'ancien logiciel dans sa fiche (`conges_reprise`, dates du premier jour paye ici, que « Pour démarrer » demande :
@@ -1552,19 +1539,10 @@ pub fn provision_conges(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         }
     };
     let fin = m.dernier_jour();
-    let depart_du_taux = m.avant(droit::regles::regles()?.decisions.taux_des_conges.sur).map_err(|x| x.reclasser(Classe::Illisible))?.suivant();
-    // Le livre des douze mois qui finissent a `m`, pour le taux de chaque salarie, et rien d'autre : ce qu'il dit de ces
-    // mois hors de la periode n'est pas de cet etat ; ce qui manque au taux d'un salarie se dit sur lui (`a_dire_de`).
-    let douze = p.entre(depart_du_taux, m);
-    // Personne a provisionner : aucun taux a lire, le livre ne s'ouvre pas.
-    let livre = match a_provisionner.is_empty() {
-        true => Vec::new(),
-        false => lignes_livre(ctx, lecture.compagnie(), &douze, &mut Vec::new(), d)?,
-    };
     let mut a_part: Vec<AvertissementSitue> = Vec::new();
     let mut lignes: Vec<Ligne> = Vec::new();
-    // Ce que l'ecriture de la provision porte : les indemnites, et les charges que le taux reel permet de calculer.
-    let (mut indemnites, mut charges_dites) = (zero, zero);
+    // Ce que l'ecriture de la provision porte.
+    let mut indemnites = zero;
     for (cle, contrat, nature, cpt) in a_provisionner {
         // Le salarie, tel que l'ecran le nomme.
         let qui = ctx.nomme(&cle);
@@ -1580,28 +1558,7 @@ pub fn provision_conges(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                 (zero, zero, zero, String::new())
             }
         };
-        // Une paie reprise des douze mois dont la nature reste a dire n'est pas au livre : le taux de ce salarie ne se lit
-        // pas sans elle, et se dit sur lui.
-        let manquent = lecture.a_dire_de(&cle, depart_du_taux, m)?;
-        let (taux, n) = match manquent.is_empty() {
-            true => taux_patronal(&livre, &cle, m)?,
-            false => (None, 0),
-        };
-        match (taux, n) {
-            _ if !manquent.is_empty() => avert.push(format!(
-                "{} : {} — le taux des charges patronales ne se lit pas sans elle, la colonne reste vide.",
-                qui,
-                engagement::etats::PaieDeCote::non_comptees(&manquent)
-            )),
-            (Some(_), _) => {}
-            (None, 0) => avert.push(format!("{} : aucun bulletin de PuppetPaie sur les douze derniers mois — le taux des charges patronales ne se lit pas, la colonne reste vide.", qui)),
-            (None, _) => avert.push(format!("{} : ses bulletins des douze derniers mois ne portent aucun brut — le taux des charges patronales ne se lit pas, la colonne reste vide.", qui)),
-        }
-        let charges = taux.map(|t| retenu.fois_taux(t).au_centime());
         indemnites += retenu;
-        if let Some(c) = charges {
-            charges_dites += c;
-        }
         let fiche = ctx.fiche_lue(&cle)?;
         let mut l = Ligne::nouvelle();
         l.t(C::Salarie, crate::tableaux_export::qui(fiche)?);
@@ -1609,9 +1566,6 @@ pub fn provision_conges(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         l.grandeur(C::Report, cpt.report_restant.au_demi_superieur()).grandeur(C::Acquis, cpt.acquis.au_demi_superieur());
         l.grandeur(C::Pris, cpt.pris.au_demi_superieur()).grandeur(C::Solde, cpt.solde.au_demi_superieur());
         l.montant(C::Dixieme, dixieme).montant(C::Maintien, maintien).montant(C::Indemnite, retenu).t(C::Regle, regle);
-        // Le taux s'ecrit a deux decimales (`12.50`).
-        l.taux(C::TauxPatronal, taux.map(|t| socle::grandeurs::decimales_ecrites(t, 2))).compte(C::BulletinsDuTaux, n).om(C::Charges, charges);
-        l.om(C::Total, charges.map(|c| retenu + c));
         lignes.push(l);
     }
     if lignes.is_empty() && sans_compteur == 0 {
@@ -1624,19 +1578,17 @@ pub fn provision_conges(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let (plan, _origine) = crate::plan_comptable::plan(ctx)?;
     let pc = &plan.provision_conges;
     avert.push(format!(
-        "Écriture au {} (journal OD) : {} {} au débit, {} {} au crédit, {} ; {} {} au débit, {} {} au crédit, {}. À extourner le premier jour de l'exercice suivant — la dette se paie au fil des congés pris, ou au solde de tout compte.",
+        "Écriture au {} (journal OD) : {} {} au débit, {} {} au crédit, {}. À extourner le premier jour de l'exercice suivant — la dette se paie au fil des congés pris, ou au solde de tout compte.",
         jj(&fin.iso()),
         pc.conges.compte,
         pc.conges.libelle,
         pc.dette.compte,
         pc.dette.libelle,
-        euros(indemnites),
-        pc.charges.compte,
-        pc.charges.libelle,
-        pc.dette_charges.compte,
-        pc.dette_charges.libelle,
-        euros(charges_dites)
+        euros(indemnites)
     ));
+    if !lignes.is_empty() {
+        avert.push("Les cotisations de la compagnie sur ces congés sont à estimer par le comptable : le livre de paie lui donne les bruts et les cotisations.".into());
+    }
     let mut t = Tableau::nouveau(EtatDExport::ProvisionConges, format!("Provision pour congés payés au {}", jj(&fin.iso())), p.libelle.clone());
     t.mois = vec![m];
     t.avertissements = avert;
@@ -1654,15 +1606,13 @@ pub fn provision_conges(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         C::Maintien.colonne(),
         C::Indemnite.colonne(),
         C::Regle.colonne(),
-        C::TauxPatronal.colonne(),
-        C::Charges.colonne(),
-        C::Total.titree("Provision"),
     ];
     t.sources = SourcesDeLEtat::de(detail!(
-        "Les congés sont ceux que compte la paie validée du mois ; leur indemnité se calcule comme au solde de tout compte. Le taux patronal est la part des cotisations patronales dans le brut des douze derniers mois."
+        "Les congés sont ceux que compte la paie validée du mois ; leur indemnité se calcule comme au solde de tout compte."
     ))
-    .selon(&droit::avis::textes()?.indemnite_de_conges);
-    // Les jours, le taux et le nombre de bulletins d'un salarie ne s'additionnent pas : leurs colonnes n'ont pas de total.
+    .selon(&droit::avis::textes()?.indemnite_de_conges)
+    .selon(&droit::avis::textes()?.estimation_comptable);
+    // Les jours d'un salarie ne s'additionnent pas a ceux d'un autre : leurs colonnes n'ont pas de total.
     finir(ctx, &mut t, Some(&p), "provision-conges", d.format,false)?;
     if d.ecrire {
         ecrire_fini(ctx, &mut t, Some(&p), "provision-conges")?;

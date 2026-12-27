@@ -6,7 +6,7 @@
 use serde_json::{json, Value};
 
 use crate::outils::rejeu::{rejouer_dossier, scenario};
-use socle::grandeurs::{Montant, Taux};
+use socle::grandeurs::Montant;
 
 use crate::outils::{dossier_de_test, ecrire, grandeur, lire, paie_calculee, reussi, route};
 

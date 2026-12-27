@@ -69,7 +69,7 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::EcheanceFaite,
-        geste: "Cocher une échéance annuelle que seule la compagnie peut dire faite.",
+        geste: "Cocher une échéance que seule la compagnie peut dire faite.",
         charge: &ChargeFaite::CHARGE,
         exemple: r#"{"cle":"fcap-svp:2026"}"#,
         rend: "cle, fait",
@@ -82,11 +82,12 @@ pub const ROUTES: &[Fiche] = &[
 // ------------------------------------------------------------------ les charges
 
 charge! {
-    /// La charge de `echeance-faite` : l'echeance « quoi:AAAA », cochee sauf `fait: false`. Le geste « C'est fait » d'une
+    /// La charge de `echeance-faite` : l'echeance « quoi:AAAA », ou la fin d'un contrat deja declaree ailleurs
+    /// « fin-contrat:<salarie>:<jour> », cochee sauf `fait: false`. Le geste « C'est fait » d'une
     /// echeance l'ecrit aussi (`Echeance::gestes`).
     #[derive(Debug, Clone, Serialize)]
     pub(crate) struct ChargeFaite {
-        cle: CleDEcheance = dit("Échéance", "l'échéance et son année, « quoi:AAAA » (celle que rappels rend)"),
+        cle: CleDEcheance = dit("Échéance", "l'échéance et son année, « quoi:AAAA », ou la fin d'un contrat, « fin-contrat:<salarié>:AAAA-MM-JJ »"),
         fait: Option<bool> = dit("Faite", "faux : la décocher"),
     }
 }
@@ -221,6 +222,8 @@ const LA_DSN_DE_CHAQUE_MOIS: &str = "Déposer la DSN du mois précédent";
 /// Les libelles du geste « C'est fait » d'une echeance que seule la compagnie peut dire faite, et de celui qui le defait.
 const C_EST_FAIT: Affiche = Affiche::new("C'est fait");
 const PAS_ENCORE_FAIT: Affiche = Affiche::new("Pas encore fait");
+const DEJA_DECLAREE: Affiche = Affiche::new("Déjà déclarée ailleurs");
+const PAS_DECLAREE: Affiche = Affiche::new("Pas encore déclarée");
 
 /// Ce que rend `echeance-faite`.
 #[derive(Debug, Serialize)]
@@ -705,11 +708,13 @@ impl Echeance {
     fn gestes(&self) -> R<Vec<GesteDEcheance>> {
         let mut gestes = Vec::new();
         if let (true, Some(o), Some(objet)) = (self.due, self.obligation.as_ref(), self.objet.as_ref()) {
-            let geste = match objet {
-                Objet::Arret(a) => crate::imprevus::geste_qui_fait(a, o)?,
-                Objet::Fin(f) => crate::imprevus::geste_du_signalement_de_fin(f)?,
-            };
-            gestes.extend(geste);
+            match objet {
+                Objet::Arret(a) => gestes.extend(crate::imprevus::geste_qui_fait(a, o)?),
+                Objet::Fin(f) => {
+                    gestes.extend(crate::imprevus::geste_du_signalement_de_fin(f)?);
+                    gestes.push(geste_deja_declaree(f)?);
+                }
+            }
         }
         if self.cochable {
             let fait = self.etat != Fait;
@@ -1133,7 +1138,8 @@ fn echeancier_base() -> socle::echec::R<std::sync::Arc<EcheancierBase>> {
 /// Ce que l'utilisateur a coche dans l'echeancier, sous la racine de la compagnie.
 pub(crate) const ECHEANCIER: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("config/echeancier.json");
 
-/// `config/echeancier.json` : les echeances que la compagnie a dites faites (« quoi:AAAA »), quand et par qui.
+/// `config/echeancier.json` : les echeances que la compagnie a dites faites (« quoi:AAAA »), et les fins de contrat qu'elle
+/// a dites deja declarees ailleurs (« fin-contrat:<salarie>:<jour> »), quand et par qui.
 #[derive(Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct Cochees {
@@ -1167,18 +1173,67 @@ fn cochees(ctx: &Contexte) -> socle::echec::R<Cochees> {
     disque::forme::lire_fichier(&p, "Les échéances cochées de la compagnie ne se lisent pas.").map_err(|m| m.reclasser(Classe::Illisible))
 }
 
+/// LES FINS DE CONTRAT QUE LA COMPAGNIE A DITES DEJA DECLAREES AILLEURS, lues une fois par geste.
+pub(crate) struct FinsDitesDeclarees(Cochees);
+
+impl FinsDitesDeclarees {
+    /// Celles que `config/echeancier.json` porte. Un fichier qui ne se lit pas n'en dit aucune : les fins restent dues, et
+    /// l'echeancier dit pourquoi (`annuelles`).
+    pub(crate) fn de(ctx: &Contexte) -> R<FinsDitesDeclarees> {
+        Ok(FinsDitesDeclarees(match ou_son_refus(cochees(ctx))? {
+            Ok(c) => c,
+            Err(_) => Cochees::aucune(),
+        }))
+    }
+
+    /// Le jour ou la compagnie a dit declaree la fin, au `fin`, du contrat de `salarie`.
+    pub(crate) fn le(&self, salarie: &droit::contexte::IdSalarie, fin: Jour) -> Option<Jour> {
+        self.0.fait.get(&cle_d_une_fin(salarie, fin)).map(|c| c.le)
+    }
+}
+
+/// La cle de la fin, au `fin`, du contrat de `salarie`.
+fn cle_d_une_fin(salarie: &droit::contexte::IdSalarie, fin: Jour) -> CleDEcheance {
+    CleDEcheance::DuSalarie { quoi: QuoiDuSalarie::FinContrat, salarie: salarie.clone(), jour: fin }
+}
+
+/// LE GESTE QUI DIT UNE FIN DEJA DECLAREE AILLEURS, son avertissement et ses textes dans sa boite ; ou, une fois dite, celui
+/// qui revient dessus.
+pub(crate) fn geste_deja_declaree(f: &FinLue) -> R<GesteDEcheance> {
+    let deja = f.dite_ailleurs;
+    let charge = ChargeFaite { cle: cle_d_une_fin(&f.salarie, f.contrat.fin()), fait: Some(!deja) };
+    if deja {
+        return Ok(GesteDeRoute::de(Route::EcheanceFaite, charge.into(), PAS_DECLAREE));
+    }
+    let avis = engagement::Avis::avertir(
+        droit::dit!("À dire seulement si elle est vraiment déclarée : le rappel s'arrête, et le salarié en a besoin pour son chômage."),
+        &droit::avis::textes()?.signalement_d_une_fin,
+    );
+    Ok(GesteDeRoute::de(Route::EcheanceFaite, charge.into(), DEJA_DECLAREE).avisant(vec![crate::mois::AvisVu::de(&avis)]))
+}
+
 /// Coche (ou decoche) une echeance que seule la compagnie peut dire faite : « quoi:AAAA », `quoi` une echeance annuelle
-/// cochable de l'echeancier livre.
+/// cochable de l'echeancier livre ; ou la fin d'un contrat qui se signale, deja declaree ailleurs.
 fn marquer_echeance(ctx: &Contexte, cle: &CleDEcheance, fait: bool, qui: &str) -> socle::echec::R<()> {
     let inconnue = || erreur(Classe::Refuse, socle::mots!("Échéance inconnue : {}.", socle::fichiers::repr(&cle.to_string())));
-    let CleDEcheance::DeLAnnee { quoi, annee } = cle else { return Err(inconnue()) };
-    let base = echeancier_base()?;
-    let Some(e) = base.annuelles.iter().find(|x| x.cle == *quoi) else {
-        return Err(inconnue());
-    };
-    if e.fait_par != FaitPar::Coche {
-        let titre = formater(&e.titre, &[("annee", annee.to_string()), ("annee_precedente", annee.precedente()?.to_string()), ("jour_dsn", String::new())])?;
-        return Err(erreur(Classe::Refuse, socle::mots!("« {} » ne se coche pas : le logiciel le voit fait quand c'est fait.", titre)));
+    match cle {
+        CleDEcheance::DeLAnnee { quoi, annee } => {
+            let base = echeancier_base()?;
+            let Some(e) = base.annuelles.iter().find(|x| x.cle == *quoi) else {
+                return Err(inconnue());
+            };
+            if e.fait_par != FaitPar::Coche {
+                let titre = formater(&e.titre, &[("annee", annee.to_string()), ("annee_precedente", annee.precedente()?.to_string()), ("jour_dsn", String::new())])?;
+                return Err(erreur(Classe::Refuse, socle::mots!("« {} » ne se coche pas : le logiciel le voit fait quand c'est fait.", titre)));
+            }
+        }
+        CleDEcheance::DuSalarie { quoi: QuoiDuSalarie::FinContrat, salarie, jour } => {
+            let fins = crate::imprevus::fins_a_signaler(ctx, jour.mois_civil(), ctx.aujourdhui)?;
+            if !fins.into_iter().filter_map(FinASignaler::lue).any(|f| f.salarie == *salarie && f.contrat.fin() == *jour) {
+                return Err(inconnue());
+            }
+        }
+        CleDEcheance::Dsn(_) | CleDEcheance::Dpae(_) | CleDEcheance::DpaeRetenue { .. } | CleDEcheance::DuSalarie { .. } => return Err(inconnue()),
     }
     let mut c = cochees(ctx)?;
     if fait {
@@ -1451,7 +1506,7 @@ fn rappels_obligations(st: &Etat) -> R<Vec<Echeance>> {
         let a_saisir: Vec<String> = f.a_saisir.iter().map(crate::imprevus::phrase_du_manque).collect();
         let mut r = rappel_d_obligation(
             &f.obligation,
-            CleDEcheance::DuSalarie { quoi: QuoiDuSalarie::FinContrat, salarie: f.salarie.clone(), jour: f.contrat.fin() },
+            cle_d_une_fin(&f.salarie, f.contrat.fin()),
             format!("Signaler la fin du contrat de {}", salarie),
             format!("{} s'est terminé le {}.", numero, f.contrat.fin().jj_mm_aaaa()),
             Objet::Fin(Box::new(f.clone())),

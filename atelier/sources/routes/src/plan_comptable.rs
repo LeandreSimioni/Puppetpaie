@@ -29,7 +29,7 @@ const CREDITE: ColonneDeLaListe = ColonneDeLaListe::de("tiers", Affiche::new("Co
 
 const REND: &str = "un écran : une case par ligne du plan, sous sa clé (brut, frais, avantages_en_nature, net, pas, \
     retenues.<rubrique>, lignes.<cotisation>, regroupements.<regroupement>, organismes.<organisme>, \
-    provision_conges.conges, provision_conges.charges), ses parties charge et tiers ; remettre les comptes livrés ; \
+    provision_conges.conges), ses parties charge et tiers ; remettre les comptes livrés ; \
     enregistrer";
 
 /// Les routes de ce module, et leurs fiches.

@@ -580,13 +580,14 @@ pub(crate) fn geste_du_signalement_de_fin(f: &FinLue) -> R<Option<GesteDEcheance
     Ok(Some(GesteDeRoute::de(Route::FinContratSignaler, charge.into(), SIGNALER_LA_FIN).saisissant(vec![case!(ChargeFinContratSignaler, remplace)]).disant(phrases)))
 }
 
-/// LES GESTES D'UNE FIN DUE : la signaler (`geste_du_signalement_de_fin`), et ecrire les deux papiers qu'on remet au
-/// salarie qui part (sa boite dit d'abord ce qu'il faut savoir en les remettant).
+/// LES GESTES D'UNE FIN DUE : la signaler (`geste_du_signalement_de_fin`), ecrire les deux papiers qu'on remet au
+/// salarie qui part (sa boite dit d'abord ce qu'il faut savoir en les remettant), et la dire deja declaree ailleurs.
 fn gestes_d_une_fin(f: &FinLue) -> R<Vec<GesteDEcheance>> {
     let mut gestes: Vec<GesteDEcheance> = geste_du_signalement_de_fin(f)?.into_iter().collect();
     let papiers = ChargeFinContratDocuments::de(f.mois, f.salarie.clone(), f.numero.clone());
     let avis = documents::fin_de_contrat::avis_de_remise()?.iter().map(crate::mois::AvisVu::de).collect();
     gestes.push(GesteDeRoute::de(Route::FinContratDocuments, papiers.into(), PAPIERS_DE_FIN).avisant(avis));
+    gestes.push(crate::rappels::geste_deja_declaree(f)?);
     Ok(gestes)
 }
 
@@ -3384,6 +3385,8 @@ pub(crate) struct FinLue {
     libelle_nature: String,
     pub a_saisir: Vec<Manque>,
     pub du: bool,
+    /// La compagnie l'a dite deja declaree ailleurs (`rappels::FinsDitesDeclarees`), et aucun depot d'ici ne la porte.
+    pub dite_ailleurs: bool,
     pastille: Pastille,
     pub obligation: crate::obligations::Obligation,
     qui_dit: Option<String>,
@@ -3444,10 +3447,11 @@ impl FinASignaler {
         }
     }
 
-    /// Est-elle due (la colonne « Ce qui est dû » la montre) : une carte a corriger, ou une fin due.
-    fn due(&self) -> bool {
+    /// La colonne « Ce qui est dû » la montre-t-elle : une carte a corriger, une fin due, ou une fin dite declaree ailleurs,
+    /// sur qui l'on peut revenir.
+    fn se_montre(&self) -> bool {
         match self {
-            FinASignaler::Lue(f) => f.du,
+            FinASignaler::Lue(f) => f.du || f.dite_ailleurs,
             FinASignaler::ACorriger(_) => true,
         }
     }
@@ -3472,6 +3476,7 @@ pub(crate) fn fins_a_signaler(ctx: &Contexte, mois: Mois, aujourdhui: Jour) -> R
     }
     let journal = envois::journal::lu(&ctx.racine)?;
     let etats = engagement::etats::tels_qu_ecrits(ctx, mois, &journal.departs)?;
+    let dites = crate::rappels::FinsDitesDeclarees::de(ctx)?;
     let mut out = Vec::new();
     for (i, carte) in cartes.into_iter().enumerate() {
         if etats.get(i).and_then(|x| x.valide()).is_none() {
@@ -3504,24 +3509,22 @@ pub(crate) fn fins_a_signaler(ctx: &Contexte, mois: Mois, aujourdhui: Jour) -> R
             continue;
         };
         let nat = n.proprietes()?;
-        // La regle est celle de la nature, du motif et de ce que la DSN sait du contrat, au calendrier
-        // (`Nature::signalement_fctu`, `ConnuDeLaDsn::du_contrat`) : un CDDU rompu avant son terme, ou deja declare par la
-        // DSN d'un mois precedent, se signale.
-        if !nat.signalement_fctu(e.motif_rupture, droit::natures::ConnuDeLaDsn::du_contrat(contrat.debut(), mois)) {
+        if !se_signale(e, &contrat, &nat) {
             continue;
         }
         let a_saisir = ce_qui_manque(ctx, e, &contrat)?;
         // LE DELAI ET OU ON EN EST (`obligations::de_la_fin`).
-        let obligation = crate::obligations::de_la_fin(ctx, Some(&salarie), contrat.fin(), &journal.lignes, aujourdhui)?;
+        let obligation = crate::obligations::de_la_fin(ctx, &salarie, contrat.fin(), &journal.lignes, dites.le(&salarie, contrat.fin()), aujourdhui)?;
+        let dite_ailleurs = matches!(obligation.fait, Some(crate::obligations::FaitDit::Ailleurs(_)));
         // Due : il manque de quoi signaler, ou le delai court. Sa pastille : celle du delai passe
         // (« en retard » l'emporte : la date butoir ne se tait pas parce qu'une case manque), sinon ce qui manque, sinon
         // celle du delai.
         let incomplet = !a_saisir.is_empty();
-        let du = incomplet || obligation.du;
+        let du = !dite_ailleurs && (incomplet || obligation.du);
         let en_retard = obligation.etat == crate::obligations::EtatDObligation::EnRetard;
-        let pastille = if incomplet && !en_retard { Pastille::de(socle::ecran::EtatDEcran::AFaire, "à compléter") } else { obligation.pastille.clone() };
+        let pastille = if incomplet && !en_retard && !dite_ailleurs { Pastille::de(socle::ecran::EtatDEcran::AFaire, "à compléter") } else { obligation.pastille.clone() };
         let contrat_dit = format!("contrat {}, fin le {}", numero_dit(e.numero.as_ref(), "", "", SANS_NUMERO), contrat.fin().jj_mm_aaaa());
-        let avant_signaler = if incomplet { Some(crate::ouverture::phrases::A_DIRE_AVANT_SIGNALER) } else { None };
+        let avant_signaler = if incomplet && du { Some(crate::ouverture::phrases::A_DIRE_AVANT_SIGNALER) } else { None };
         let mut fin = FinLue {
             carte: adresses[i].clone(),
             salarie,
@@ -3532,6 +3535,7 @@ pub(crate) fn fins_a_signaler(ctx: &Contexte, mois: Mois, aujourdhui: Jour) -> R
             libelle_nature: nat.libelle.clone(),
             a_saisir,
             du,
+            dite_ailleurs,
             pastille,
             rang: obligation.rang(),
             obligation,
@@ -3540,9 +3544,11 @@ pub(crate) fn fins_a_signaler(ctx: &Contexte, mois: Mois, aujourdhui: Jour) -> R
             avant_signaler,
             gestes: Vec::new(),
         };
-        // Une fin qui n'est pas due n'offre aucun geste.
+        // Une fin dite declaree ailleurs n'offre que d'y revenir ; une autre qui n'est pas due, aucun geste.
         if du {
             fin.gestes = gestes_d_une_fin(&fin)?;
+        } else if dite_ailleurs {
+            fin.gestes = vec![crate::rappels::geste_deja_declaree(&fin)?];
         }
         out.push(FinASignaler::Lue(fin));
     }
@@ -3613,16 +3619,18 @@ fn ecran_des_dus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois,
             dus.push((o.rang(), rang, Some(pourquoi)));
         }
     }
-    for f in fins.iter().filter(|f| f.due()) {
+    for f in fins.iter().filter(|f| f.se_montre()) {
         let qui = qui_dit(ctx, f, mois);
         dus.push(match f {
             FinASignaler::Lue(f) => {
                 let o = &f.obligation;
                 let pourquoi = o.pourquoi_replie(&format!("{} — {}", o.libelle, qui));
-                let mut dit: Vec<String> = std::iter::once(qui).chain(o.butoir_dit.clone()).collect();
+                let quand = if f.dite_ailleurs { Some(o.phrase.clone()) } else { o.butoir_dit.clone() };
+                let mut dit: Vec<String> = std::iter::once(qui).chain(quand).collect();
                 dit.extend(f.avant_signaler.map(str::to_string));
-                let avis = f.a_saisir.iter().map(Manque::dit).collect();
-                let actions = f.a_saisir.iter().map(|m| f.la_dire(m)).collect();
+                let manques = || f.a_saisir.iter().filter(|_| f.du);
+                let avis = manques().map(Manque::dit).collect();
+                let actions = manques().map(|m| f.la_dire(m)).collect();
                 (f.rang.clone(), RangDu { pastille: Some(f.pastille.clone()), gestes: f.gestes.clone(), actions, avis, ..RangDu::dit(o.libelle.clone(), dit) }, Some(pourquoi))
             }
             FinASignaler::ACorriger(f) => {
@@ -3640,19 +3648,49 @@ fn ecran_des_dus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois,
     Ok(ecran)
 }
 
-/// Combien de mois en arriere un signalement de fin en retard se rappelle : une annee de paies.
-fn mois_en_arriere() -> R<socle::date::Duree<socle::date::EnMois>> {
-    Ok(droit::regles::regles()?.decisions.fin_non_signalee.rappelee)
+/// La fin de la carte `e`, de nature `nat`, dont le contrat court sur `contrat`, se signale-t-elle ? La regle est celle de la
+/// nature, du motif et de ce que la DSN sait du contrat, au calendrier (`Nature::signalement_fctu`,
+/// `ConnuDeLaDsn::du_contrat`) : un CDDU rompu avant son terme, ou deja declare par la DSN d'un mois precedent, se signale.
+fn se_signale(e: &Carte, contrat: &Periode, nat: &droit::natures::Nature) -> bool {
+    nat.signalement_fctu(e.motif_rupture, droit::natures::ConnuDeLaDsn::du_contrat(contrat.debut(), contrat.fin().mois_civil()))
 }
 
-/// LES FINS D'AVANT, EN RETARD : celles des mois qui precedent `mois` (sur `mois_en_arriere`) dont le signalement est du
-/// et sa date butoir passee. Une echeance manquee reste due -- le signalement se fait « dans les cinq jours ouvres qui
+/// LES MOIS D'AVANT `mois` OU LA FIN D'UN CONTRAT VALIDE RESTE A SIGNALER : les seuls que `fins_en_retard_avant` ouvre. Une
+/// fin deposee ici, ou dite declaree ailleurs, n'en ouvre aucun. Une carte qui ne se lit pas non plus :
+/// elle se corrige dans son mois (`fins_a_signaler`).
+fn mois_des_fins_avant(ctx: &Contexte, mois: Mois) -> R<BTreeSet<Mois>> {
+    let stock = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
+    let journal = envois::journal::lu(&ctx.racine)?;
+    let dites = crate::rappels::FinsDitesDeclarees::de(ctx)?;
+    let mut out = BTreeSet::new();
+    for o in stock.objets_des_fichiers_lus().iter().filter(|o| o.est_valide() && !o.est_non_actif()) {
+        let e = o.carte();
+        let contrat = match contrat_fini(e) {
+            Ok(c) => c,
+            Err(err) if err.dit_un_manque() => continue,
+            Err(err) => return Err(err),
+        };
+        let (Some(contrat), Some(n)) = (contrat.filter(|c| c.fin().mois_civil() < mois), e.nature) else { continue };
+        let faite = match &e.salarie {
+            Some(s) => dites.le(s, contrat.fin()).is_some() || crate::obligations::fin_signalee_le(&journal.lignes, s, &contrat.fin())?.is_some(),
+            None => false,
+        };
+        if !faite && se_signale(e, &contrat, n.proprietes()?.as_ref()) {
+            out.insert(contrat.fin().mois_civil());
+        }
+    }
+    Ok(out)
+}
+
+/// LES FINS D'AVANT, EN RETARD : celles de tous les mois qui precedent `mois` (Leandre, 27/12/2026 : « il faut que ça soit
+/// sans fin »), dont le signalement est du et sa date butoir passee. Une echeance manquee reste due -- le
+/// signalement se fait « dans les cinq jours ouvres qui
 /// suivent la survenance de la fin du contrat » (`obligations::de_la_fin`, `obligations-base.json`) -- et elle se dit sur
 /// le mois qu'on regarde, pas seulement sur celui ou le contrat a fini.
 pub(crate) fn fins_en_retard_avant(ctx: &Contexte, mois: Mois, aujourdhui: Jour) -> R<Vec<FinASignaler>> {
     let mut out = Vec::new();
-    // Du plus ancien au mois d'avant.
-    for m in mois.avant(mois_en_arriere()?)?.jusqu_a(mois.precedent()) {
+    // Du plus ancien au plus recent.
+    for m in mois_des_fins_avant(ctx, mois)? {
         out.extend(fins_a_signaler(ctx, m, aujourdhui)?.into_iter().filter(|f| matches!(f, FinASignaler::Lue(l) if l.du && l.en_retard)));
     }
     Ok(out)
