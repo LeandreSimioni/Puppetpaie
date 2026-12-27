@@ -93,8 +93,7 @@ async function demarrer() {
 }
 
 /** Le voile du demarrage (index.html, #chargement) : rien que le fond tant
- *  que la page n'est pas peinte, et la phrase du moteur s'il faut attendre ;
- *  puis la page, d'un coup. Retire aussi en cas d'echec : un voile qui
+ *  que la page n'est pas peinte, puis la page, d'un coup. Retire aussi en cas d'echec : un voile qui
  *  resterait cacherait le message qui dit pourquoi. */
 function finirChargement() {
   const v = document.getElementById("chargement");

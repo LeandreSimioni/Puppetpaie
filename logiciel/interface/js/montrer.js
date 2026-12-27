@@ -55,21 +55,20 @@ function enPhrase(s) {
  * ni l'adresse. */
 const textesALire = (lire) => lire.map((p) => `<a class="lien" href="${echapper(p.adresse)}" target="_blank" rel="noopener">${echapper(p.libelle)}</a>`).join(" ");
 
-/* LE MOTEUR TRAVAILLE : une demande qui dure se voit, un trait qui va et vient en haut de la page et la souris qui
- * attend, jusqu'à la réponse. Une demande courte ne montre rien. Chaque page passe ses demandes par ici, à sa seule
+/* LE MOTEUR TRAVAILLE : une demande qui dure se voit, la marque du logiciel au milieu de la page éclaircie, dont le rond
+ * tourne autour de la barre du P, jusqu'à la réponse ; on clique au travers. Une demande courte ne montre rien. Chaque page passe ses demandes par ici, à sa seule
  * porte (`appelerMoteur`, js/tuyau.js ; `api`, la page d'accueil). */
 const TRAVAIL_VISIBLE_MS = 200;
 let DEMANDES_EN_COURS = 0;
 let TRAVAIL_BIENTOT = null;
-let TRAIT_DU_TRAVAIL = null;
+let SIGNE_DU_TRAVAIL = null;
 
 function montrerLeTravail() {
-  TRAIT_DU_TRAVAIL = document.createElement("div");
-  TRAIT_DU_TRAVAIL.id = "travail";
-  TRAIT_DU_TRAVAIL.className = "maj-barre sans-fin";
-  TRAIT_DU_TRAVAIL.setAttribute("role", "progressbar");
-  TRAIT_DU_TRAVAIL.appendChild(document.createElement("span"));
-  document.body.appendChild(TRAIT_DU_TRAVAIL);
+  SIGNE_DU_TRAVAIL = document.createElement("div");
+  SIGNE_DU_TRAVAIL.id = "travail";
+  SIGNE_DU_TRAVAIL.setAttribute("role", "progressbar");
+  SIGNE_DU_TRAVAIL.innerHTML = '<svg viewBox="70 125 455 515"><g class="rond"><path d="M262 164C186 156 124 218 126 300C128 382 188 446 266 438"/><path d="M92 268C130 264 176 265 214 269"/><path d="M98 332C134 329 172 331 208 334"/><path d="M340 170C420 132 504 196 504 298C504 398 424 466 338 432"/></g><path d="M301 146C298 280 305 450 297 618"/></svg>';
+  document.body.appendChild(SIGNE_DU_TRAVAIL);
   document.body.classList.add("travaille");
 }
 
@@ -82,8 +81,8 @@ async function auTravail(faire) {
     if (!DEMANDES_EN_COURS) {
       clearTimeout(TRAVAIL_BIENTOT);
       document.body.classList.remove("travaille");
-      if (TRAIT_DU_TRAVAIL) TRAIT_DU_TRAVAIL.remove();
-      TRAIT_DU_TRAVAIL = null;
+      if (SIGNE_DU_TRAVAIL) SIGNE_DU_TRAVAIL.remove();
+      SIGNE_DU_TRAVAIL = null;
     }
   }
 }

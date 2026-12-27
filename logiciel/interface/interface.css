@@ -239,8 +239,7 @@ body.fenetre .fenetre-boutons { display: flex; gap: 2px; position: absolute; top
 /* L'étape du passage en cours, dite par le moteur. */
 .veille-etape { font-style: italic; }
 .veille-etape::before { content: "⟳ "; font-style: normal; }
-/* LA BARRE DE CE QUI AVANCE, une pièce : la mise à jour (js/mise-a-jour.js), la sauvegarde (js/veille.js), et le moteur
-   qui travaille (`#travail`, js/montrer.js). */
+/* LA BARRE DE CE QUI AVANCE, une pièce : la mise à jour (js/mise-a-jour.js), la sauvegarde (js/veille.js). */
 .maj-barre {
   width: 140px; height: 3px; border-radius: var(--rayon, 2px);
   background: var(--bord, #E8E6E2);
@@ -1278,13 +1277,17 @@ input[type="file"][data-case]::file-selector-button { border: 0; background: non
 .ennuis summary { display: inline; cursor: pointer; }
 .ennuis[open] div { margin: 2px 0 0 calc(1.5 * var(--pas)); }
 
-/* LE MOTEUR TRAVAILLE (`auTravail`, js/montrer.js) : le trait de la mise a jour, sur toute la largeur, au-dessus de tout, voile et
-   boites compris ; et la souris qui attend, la ou l'on vient de cliquer. */
-#travail { position: fixed; top: 0; left: 0; width: 100%; z-index: 10000; border-radius: 0; pointer-events: none; }
+/* LE MOTEUR TRAVAILLE (`auTravail`, js/montrer.js) : la marque du logiciel au milieu de la page, qui s'éclaircit derrière elle,
+   voile et boîtes compris. Son rond tourne autour de la barre du P, comme une pièce ; on clique au travers, et la souris attend. */
+#travail { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center; pointer-events: none;
+  background: color-mix(in srgb, var(--fond) 55%, transparent); }
+#travail svg { width: 48px; overflow: visible; fill: none; stroke: var(--logo); stroke-width: 30.5; stroke-linecap: round; stroke-linejoin: round; }
+#travail .rond { transform-origin: 300px 300px; animation: autour-de-la-barre .8s cubic-bezier(.37, 0, .63, 1) infinite alternate; }
+@keyframes autour-de-la-barre { to { transform: scaleX(-1); } }
+@media (prefers-reduced-motion: reduce) { #travail .rond { animation: none; } }
 body.travaille, body.travaille button, body.travaille a, body.travaille summary { cursor: progress; }
 
-/* LE VOILE DU DEMARRAGE : la page ne se montre qu'une fois peinte, d'un coup ; si cela dure, il dit ce que fait le
-   moteur (js/demarrage.js). */
+/* LE VOILE DU DEMARRAGE : la page ne se montre qu'une fois peinte, d'un coup (js/demarrage.js). */
 #chargement { position: fixed; inset: 0; z-index: 9999; display: flex;
   align-items: center; justify-content: center;
   background: var(--fond); color: var(--discret); }

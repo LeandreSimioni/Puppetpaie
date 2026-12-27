@@ -520,4 +520,6 @@ droite ») : il dit l'envoi en cours, un échec, un avertissement, et ce qui n'a
 27/12/2026 : « Le drive pour moi il doit toujours être en arrière-plan. Il doit jamais empêcher autre chose de se faire »,
 « un truc en arrière-plan qui peut se mettre sur pause, qui peut reprendre » ; « il devrait préparer toutes les cases qui ont
 changé avec la mise à jour […] Quitte à qu'on attende un peu avant d'arriver sur la compagnie » ; « il faudrait qu'il y ait un
-petit truc qui montre que ça travaille »). Le trait est la barre de la charte, celle de la mise à jour, en haut de la page.
+petit truc qui montre que ça travaille »). C'est la marque du logiciel, petite, au
+milieu de la page éclaircie, dont le rond tourne autour de la barre du P (Léandre : « la page en transparence derrière »,
+« qu'on puisse continuer à cliquer », « et plus petit pour moi ») ; aucune phrase ne l'accompagne.
