@@ -242,7 +242,7 @@
       + '<p class="c-source">' + echapper(c.source) + "</p></article></div>";
   }
 
-  // L'ADRESSE NE DIT PAS QUELLE CONVENTION : celles dont le texte est servi (la route `conventions-prises`), chacune un lien
+  // L'ADRESSE NE DIT PAS QUELLE CONVENTION : celles que rend la route `conventions-prises`, chacune un lien
   // vers sa page, fait des clés que la route `convention` exige.
   function choisir(r) {
     paraitre();

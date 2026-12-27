@@ -2898,25 +2898,40 @@ fn minimum_du_bulletin(
     };
     // Les lignes de salaire, chacune au prix d'une unite qu'elle imprime (et son unite).
     let mut lignes: Vec<engagement::minima::LigneImprimee> = Vec::new();
+    let mut mensuels: Vec<socle::grandeurs::MontantUnitaire> = Vec::new();
     let catalogues = mur::catalogues(inst);
     for l in b.lignes.iter().filter(|l| l.soumis) {
         let Some(code) = &l.rubrique else { continue };
         let r = catalogues.clone()?.rubrique(code, &jour)?;
-        if r.declaree_en().is_none() {
+        // Ce qui s'ajoute au prix d'heures qu'une autre ligne paie (leur majoration, leurs primes) n'est pas un salaire a
+        // comparer.
+        if r.declaree_en().is_none() || r.heures_deja_comptees {
             continue;
         }
         // Le prix d'une unite que la ligne imprime ; une quantite ou un taux absent, ou des cachets a virgule (qui ne sont
         // pas un nombre de cachets, la seule erreur de `imprime`), et la ligne ne se compare pas : l'editeur le recoit.
-        let paye = match (l.quantite.clone(), l.taux.clone()) {
-            (Some(q), Some(t)) => match engagement::ligne::PaiementDeLigne::imprime(r.unite, q, t) {
-                Ok(p) => p.taux().par_unite().ok_or(Manque::TauxNonImprime),
-                Err(_) => Err(Manque::CachetsAVirgule),
-            },
-            _ => Err(Manque::TauxNonImprime),
+        let paye = match l.paiement(r.unite) {
+            Ok(p) => p.and_then(|p| p.taux().par_unite()).ok_or(Manque::TauxNonImprime),
+            Err(_) => Err(Manque::CachetsAVirgule),
         };
         match paye {
+            Ok(mensuel) if r.unite == droit::catalogue::Unite::Mois => {
+                if !mensuels.contains(&mensuel) {
+                    mensuels.push(mensuel);
+                }
+            }
             Ok(paye) => lignes.push(engagement::minima::LigneImprimee { regle: r.regle(), paye, unite: r.unite }),
             Err(m) => manque(Some(r.regle()), m),
+        }
+    }
+    // UN SALAIRE MENSUEL se compare a l'heure, comme sur une carte (`engagement::minima`, « le mensuel ramené à l'heure ») :
+    // un temps partiel paie moins que le mensuel d'un temps plein, pas moins que l'heure. Ses heures sont la duree du
+    // travail que le bulletin imprime ; un mois coupe par un avenant paie deux mensuels, et n'imprime que la duree du
+    // dernier : aucun des deux ne se compare.
+    if let [mensuel] = mensuels[..] {
+        match b.duree_du_travail.and_then(|h| droit::minima::horaire_du_mensuel(mensuel, h)) {
+            Some(paye) => lignes.push(engagement::minima::LigneImprimee { regle: droit::catalogue::HEURE, paye, unite: droit::catalogue::Unite::Heure }),
+            None => manque(Some(engagement::conges::MOIS_PAYE), Manque::HeuresNonImprimees),
         }
     }
     if lignes.is_empty() {
@@ -2954,7 +2969,12 @@ fn minimum_du_bulletin(
             };
         }
     }
-    let dit = engagement::minima::minimum_d_une_piece(&*catalogues.clone()?, &idcc, &metier, jour, representations, &lignes)?;
+    let (population, heures_du_contrat) = match b.duree_du_travail.filter(|_| !mensuels.is_empty()) {
+        Some(par_mois) => (droit::natures::Paie::Mensuelle, droit::minima::HeuresDuContrat::ParSemaine(droit::natures::heures_par_semaine(par_mois))),
+        None => (droit::natures::Paie::Activite, droit::minima::HeuresDuContrat::NonDites),
+    };
+    let compte = representations.map(|representations| droit::minima::CompteDuMois { representations, heures_du_contrat, population });
+    let dit = engagement::minima::minimum_d_une_piece(&*catalogues.clone()?, &idcc, &metier, jour, compte, &lignes)?;
     for (rubrique, m) in dit.manques {
         manque(rubrique, m);
     }

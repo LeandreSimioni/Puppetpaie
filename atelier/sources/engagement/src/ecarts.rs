@@ -912,6 +912,7 @@ fn refaire<'a>(
             TauxDeLigne::Majore(..) => Err(socle::refus!(socle::du_logiciel!("La ligne « {} » paie des heures majorées, que l'import ne lit pas."), libelle)),
         };
         let (base, part) = match (voulue(Cle::Base), paiement) {
+            (false, PaiementDeLigne::HeuresMajorees(_, _, part)) if voulue(Cle::TauxMajoration) => (None, Some(Some(part.en_taux()))),
             (false, _) => (None, None),
             (true, PaiementDeLigne::Base(base, part)) => (Some(Some(base)), Some(Some(part.en_taux()))),
             (true, _) => return Err(socle::refus!(socle::du_logiciel!("La ligne « {} » est d'une rubrique en pourcentage, et l'import ne lui a pas donné de base."), libelle)),

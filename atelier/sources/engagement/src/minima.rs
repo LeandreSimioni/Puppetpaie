@@ -2284,6 +2284,8 @@ pub enum ManqueAuMinimum {
     MontantNonLu,
     /// La ligne de salaire n'imprime pas sa quantite ou son taux.
     TauxNonImprime,
+    /// La ligne paie un salaire mensuel, et la piece n'imprime pas les heures du mois : il ne se ramene pas a l'heure.
+    HeuresNonImprimees,
     /// La ligne de cachets imprime un nombre a virgule, qui n'est pas un nombre de cachets.
     CachetsAVirgule,
 }
@@ -2314,6 +2316,7 @@ impl ManqueAuMinimum {
             ManqueAuMinimum::PalierNonCompte => "un palier dépend d'un fait que la pièce ne dit pas",
             ManqueAuMinimum::MontantNonLu => "un minimum n'a pas de montant qui se lise",
             ManqueAuMinimum::TauxNonImprime => "une ligne de salaire n'imprime pas sa quantité ou son taux",
+            ManqueAuMinimum::HeuresNonImprimees => "un salaire mensuel n'imprime pas ses heures du mois",
             ManqueAuMinimum::CachetsAVirgule => "une ligne de cachets imprime un nombre à virgule",
         }
     }
@@ -2348,20 +2351,16 @@ pub struct MinimumDUnePiece {
 /// celui de ses services de repetition (annexe 1, art. 1.33.1, « Les répétitions peuvent être rémunérées en cachet et/ou
 /// en heures »), quel que soit le mot que la piece imprime ; l'unite de chaque rubrique est celle du catalogue au `jour`
 /// (`catalogues`) ; une annexe qui
-/// ne fixe aucun minimum pour ce compte laisse la ligne sans minimum. Ce que le salarie compte dans le mois :
-/// `representations` (aucune : une ligne de representation ne dit pas ses cachets), les heures du contrat non dites
-/// (un palier qui les compte ne se choisit pas), et la paie a l'activite (INFERENCE : une ligne payee au cachet ou a
-/// l'heure, comme une paie d'intermittent, `droit::natures::Paie::Activite`).
+/// ne fixe aucun minimum pour ce compte laisse la ligne sans minimum. Ce que le salarie compte dans le mois (`compte`) :
+/// ses representations, les heures du contrat quand la piece les dit (sinon un palier qui les compte ne se choisit pas),
+/// et sa population (INFERENCE : une piece payee au cachet ou a l'heure, comme une paie d'intermittent,
+/// `droit::natures::Paie::Activite` ; un salaire mensuel, comme celle d'un permanent, `Mensuelle`, sa ligne donnee a
+/// l'heure). Aucun compte quand une ligne de representation ne dit pas ses cachets : une rubrique dont un palier les
+/// compte ne se compare pas.
 pub fn minimum_d_une_piece(
-    catalogues: &droit::catalogue::Catalogues, idcc: &Idcc, metier: &emplois::Metier, jour: Jour, representations: Option<Cachets>, lignes: &[LigneImprimee],
+    catalogues: &droit::catalogue::Catalogues, idcc: &Idcc, metier: &emplois::Metier, jour: Jour,
+    compte: Option<droit::minima::CompteDuMois>, lignes: &[LigneImprimee],
 ) -> R<MinimumDUnePiece> {
-    // Sans representations comptees, aucun compte : une rubrique dont un palier les compte ne se compare pas (plus bas),
-    // et un palier aux heures du contrat ne se compte pas plus qu'avec lui.
-    let compte = representations.map(|representations| droit::minima::CompteDuMois {
-        representations,
-        heures_du_contrat: droit::minima::HeuresDuContrat::NonDites,
-        population: droit::natures::Paie::Activite,
-    });
     let mut dit = MinimumDUnePiece { comparees: Vec::new(), manques: Vec::new(), compte };
     let t = table()?;
     let (Some(base), Some((grille, depuis, _))) = (t.convention(idcc), grille_au(&t, idcc, None, Some(jour))) else {
@@ -2391,7 +2390,7 @@ pub fn minimum_d_une_piece(
         for a in releve.annexes_de(None) {
             for r in a.rubriques_d_une_ligne(&l.regle, &catalogue) {
                 regles += 1;
-                if representations.is_none() && r.compte_les_representations() {
+                if compte.is_none() && r.compte_les_representations() {
                     dit.manques.push((Some(l.regle.clone()), ManqueAuMinimum::PalierNonCompte));
                     continue 'lignes;
                 }

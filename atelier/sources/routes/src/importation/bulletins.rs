@@ -2737,18 +2737,12 @@ fn ecarts_d_activite(p: &PaieVersee, b: &BulletinLu, c: Option<&Compteurs>, remp
 /// (des cachets a virgule) ; la page se met de cote et le dit (regle 1).
 fn lignes_imprimees(b: &BulletinLu, catalogues: R<&Catalogues>) -> R<Result<Vec<engagement::importe::LigneImprimee>, String>> {
     use engagement::importe::LigneImprimee;
-    use engagement::ligne::PaiementDeLigne;
     let mut out = Vec::new();
     for l in &b.lignes {
-        let paiement = match (&l.rubrique, l.quantite, l.taux) {
-            (Some(code), Some(q), Some(t)) => match PaiementDeLigne::imprime(catalogues.clone()?.rubrique(code, &b.periode.fin())?.unite, q, t) {
-                Ok(p) => Some(p),
+        let paiement = match (&l.rubrique, l.taux) {
+            (Some(code), Some(_)) => match l.paiement(catalogues.clone()?.rubrique(code, &b.periode.fin())?.unite) {
+                Ok(p) => p,
                 Err(e) => return Ok(Err(format!("la ligne « {} » ne se lit pas : {}", l.libelle, e))),
-            },
-            // Une ligne a l'heure qui n'imprime que ses heures (« (3 h) ») : ses heures sont sa quantite.
-            (Some(code), None, Some(t)) => match (catalogues.clone()?.rubrique(code, &b.periode.fin())?.unite, l.heures_imprimees) {
-                (droit::catalogue::Unite::Heure, Some(h)) => Some(PaiementDeLigne::Heures(h, t.grandeur())),
-                _ => None,
             },
             _ => None,
         };

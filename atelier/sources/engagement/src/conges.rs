@@ -36,7 +36,7 @@ use droit::permanents::{duree_du_conge, jours_acquis, periode_de_reference, plaf
 use droit::catalogue::CodeDeRubrique;
 
 /// La rubrique du salaire d'un mois (ou de sa part), et celle de la retenue des conges payes pris.
-pub(crate) const MOIS_PAYE: droit::catalogue::RegleDeRubrique = droit::catalogue::RegleDeRubrique::du_moteur("mois");
+pub const MOIS_PAYE: droit::catalogue::RegleDeRubrique = droit::catalogue::RegleDeRubrique::du_moteur("mois");
 const ABSENCE_CONGES_PAYES: CodeDeRubrique = CodeDeRubrique::du_moteur("absence_conges_payes");
 
 // ------------------------------------------------------------ les aides

@@ -138,8 +138,7 @@ fn en_heures(libelle: &str) -> String {
 /// qui suit le libelle (« (8 h) », « (4,92 jours) », « à <taux> ») : ce que `LigneBrut::designation` ecrit, et que le
 /// lecteur des bulletins relit sur un bulletin de PuppetPaie (`import::bulletin_lu`). Son libelle ; accorde au
 /// singulier et au pluriel quand son premier mot nomme l'unite (`libelle_accorde`) ; « h de <libelle> » pour une autre
-/// rubrique a l'heure (`en_heures`). Une ligne d'heures majorees (« <libelle>, <n> h ») n'y est pas : son nombre suit
-/// le libelle sans parentheses.
+/// rubrique a l'heure (`en_heures`). Une ligne d'heures majorees suit son libelle de leur nombre (« <libelle>, <n> h »).
 pub fn libelles_au_bulletin(libelle: &str, unite: Unite) -> Vec<String> {
     let mut l = vec![libelle.to_string()];
     match (accorde(libelle, unite, false), accorde(libelle, unite, true)) {
