@@ -945,6 +945,7 @@ fn la_fictive_de_l_hotel_de_bourgogne_tient_son_annee_et_se_livre() {
         }
         for page in import::bulletin_lu::lire(&f.path()).unwrap() {
             let b = page.resultat.unwrap_or_else(|r| panic!("{} : {}", nom, r.message()));
+            assert_eq!(socle::ecriture::en_valeur(&b)["logiciel"], json!("puppetpaie"), "{}", nom);
             let paie = paies.iter().find(|p| p["presente"]["bulletin"] == json!(b.numero)).unwrap_or_else(|| panic!("{} : aucune paie n° {:?}", nom, b.numero));
             for l in &b.lignes {
                 let lue = socle::ecriture::en_valeur(l);

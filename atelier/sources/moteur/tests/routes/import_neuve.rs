@@ -396,7 +396,7 @@ fn le_contrat_d_usage_reimporte_de_puppetpaie_continue_au_mois_suivant() {
         assert!(rang["dit"][0].as_str().unwrap().contains("3 cachets") && rang["dit"][0].as_str().unwrap().contains("2 cachets"), "{}", rang);
         reussi(&route(geste["route"].as_str().unwrap(), geste["charge"].clone()));
     }
-    let (dsn_retenue, bulletin_retenu) = (("3", "DSN retenue", "Prendre le bulletin"), ("2", "bulletin retenu", "Prendre la DSN"));
+    let (dsn_retenue, bulletin_retenu) = (("3.00", "DSN retenue", "Prendre le bulletin"), ("2", "bulletin retenu", "Prendre la DSN"));
     let attendus: Vec<_> = [dsn_retenue, bulletin_retenu, dsn_retenue].map(|(n, p, g)| (Some(n.to_string()), json!(p), json!(g))).into();
     assert_eq!(lus, attendus);
     // Un import de plus garde ce qu'elle a choisi : le bulletin.

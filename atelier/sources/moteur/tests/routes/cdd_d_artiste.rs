@@ -109,6 +109,8 @@ fn un_artiste_au_mois_se_compare_au_minimum_de_son_mois() {
     let d = crate::outils::dossier_de_test("cdd_d_artiste", "au_mois_1285");
     let (_, c) = rejouer_dossier(&scenario("faisceaux-sans-civilite"), &d);
     reussi(&route(&c, "enregistrer-fiche", json!({"nom": "entreprise", "confirme": true, "changements": [{"case": "idcc", "valeur": "1285"}]}), "2026-02-25"));
+    let ses_jours = json!([{"case": "poste_depuis", "valeur": "2026-03-02"}, {"case": "jours_travailles", "valeur": ["lundi", "mardi", "mercredi", "jeudi", "vendredi"]}]);
+    reussi(&route(&c, "enregistrer-fiche", json!({"nom": "salarie", "cle": "FULLER", "confirme": true, "changements": ses_jours}), "2026-02-25"));
     for (salaire, dessous) in [(1000, true), (1100, false)] {
         let saisie = json!({"salarie": "FULLER", "nature": "cdi", "debut": "2026-03-02", "salaire_mensuel": salaire, "quotite_contrat": nombre("75.83"), "metier": "ART040"});
         let r = crate::outils::saisir(&c, "2026-03", None, &saisie, "2026-02-25");

@@ -103,7 +103,7 @@ pub const ROUTES: &[Fiche] = &[
     },
     Fiche {
         route: Route::ImportationActivite,
-        geste: "Retenir, pour une paie reprise, les heures du bulletin ou celles de la DSN, quand les deux diffèrent.",
+        geste: "Choisir, pour une paie reprise, les heures du bulletin ou de la DSN.",
         charge: &crate::importation::activite::ChargeActivite::CHARGE,
         exemple: r#"{"salarie":"TARTEMPION","mois":"2025-05","paie":{"bulletin":"15/2025"},"bulletin":true}"#,
         rend: "phrase ; la DSN est retenue tant que rien n'est choisi, et ce qui n'est pas retenu reste à côté : le choix se reprend",
