@@ -1123,7 +1123,7 @@ pub fn completer_le_portable(inst: &Path, cles: &[&str]) -> R<PortableComplete> 
             let dit = std::cell::Cell::new(None);
             let suivre = |recus: Octets, attendus: Option<Octets>| {
                 // Le quart recu (0 a 4) : la ligne se dit a chaque quart.
-                let quart = attendus.and_then(|a| recus.rapport(a)).map(|c| (c * Coefficient::entier_fixe(4)).entier());
+                let quart = attendus.and_then(|a| recus.quarts_de(a));
                 if quart.is_some() && quart != dit.get() {
                     dit.set(quart);
                     if let Some(a) = attendus {

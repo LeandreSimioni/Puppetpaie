@@ -178,7 +178,7 @@ pub fn annoncer(racine: &Path, branchement: Branchement, annonce: &Annonce) -> R
         Annonce::TauxAtmp(t) => {
             let code = t.code_risque;
             let n = t.taux;
-            if code.as_str().len() != 5 || n <= Taux::ZERO || n >= Taux::points(20) {
+            if code.as_str().len() != 5 || n <= Taux::ZERO || n >= socle::grandeurs::Coefficient::UN.en_taux() {
                 return Err(socle::echec::cle("Le taux AT/MP annoncé dit un code risque de 5 caractères, un taux en pourcentage et une date d'effet AAAA-MM-JJ.", "taux_atmp").reclasser(Classe::Illisible));
             }
             gardee.taux_atmp = Some(TauxAtmpAnnonce {
@@ -363,8 +363,9 @@ fn bilans_refuses(flux: &IdDeFlux, publication: Moment, l: &Ligne, nature: Natur
 /// nombre tire du NIR (FNV-1a), stable d'un compte rendu a l'autre, de 0,00 % a 12,00 % par dixieme.
 fn taux_de_simulation(nir: &droit::fiche::Nir) -> R<TauxDePas> {
     let h = nir.bytes().fold(0xcbf2_9ce4_8422_2325u64, |h, b| (h ^ b as u64).wrapping_mul(0x0100_0000_01b3));
-    // (h % 121) dixiemes de point, en centiemes de point.
-    let t = Taux::centiemes_de_point((h % 121) as u32 * 10);
+    // (h % 121) dixiemes de point.
+    let dixiemes = h % 121;
+    let t: Taux = socle::grandeurs::lu::en_texte(&format!("{}.{}0", dixiemes / 10, dixiemes % 10))?;
     TauxDePas::du_taux(t).ok_or_else(|| erreur(Classe::CalculImpossible,socle::mots!("taux de simulation hors de la forme d'un taux de PAS : {}", socle::grandeurs::ecrit::texte::dit(t))))
 }
 

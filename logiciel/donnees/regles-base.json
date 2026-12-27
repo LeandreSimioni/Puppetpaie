@@ -1218,5 +1218,113 @@
    "article": "KALIARTI000055221784",
    "citation": "Échelon 2 = Salariés présents dans l'entreprise et dans la fonction depuis plus de 5 ans. Échelon 3 = Salariés présents dans l'entreprise et dans la fonction depuis plus de 10 ans. Échelon 4 = Salariés présents dans l'entreprise et dans la fonction depuis plus de 15 ans. Échelon 5 = Salariés présents dans l'entreprise et dans la fonction depuis plus de 20 ans."
   }
+ },
+ "ferie_chome": {
+  "quoi": "Le férié chômé payé.",
+  "anciennete": {
+   "au_moins": {
+    "mois": 3
+   }
+  },
+  "source": {
+   "fichier": "atelier/reference/sources/code-du-travail/xml/L3133-3.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "travail",
+    "article": "L3133-3",
+    "id": "LEGIARTI000033020893"
+   },
+   "citation": "Le chômage des jours fériés ne peut entraîner aucune perte de salaire pour les salariés totalisant au moins trois mois d'ancienneté dans l'entreprise ou l'établissement."
+  }
+ },
+ "exoneration_de_la_taxe_d_apprentissage": {
+  "quoi": "Le petit employeur d'un apprenti ne doit pas la taxe d'apprentissage.",
+  "smic_mensuels": {
+   "au_plus": 6
+  },
+  "source": {
+   "fichier": "atelier/reference/sources/code-du-travail/xml/L6241-1.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "travail",
+    "article": "L6241-1",
+    "id": "LEGIARTI000053564455"
+   },
+   "citation": "n'excèdent pas six fois le montant du salaire minimum de croissance mensuel"
+  }
+ },
+ "reponse_de_la_dgfip": {
+  "quoi": "Le temps que les impôts prennent pour rendre un taux.",
+  "delai": 5,
+  "source": {
+   "fichier": "atelier/reference/sources/bofip/BOI-IR-PAS-30-10-20-20181203.html",
+   "emetteur": "dgfip",
+   "article": "BOI-IR-PAS-30-10-20, § 30",
+   "citation": "dans un délai qui ne devrait pas excéder 5 jours ouvrés après réception de la déclaration"
+  }
+ },
+ "decisions": {
+  "fiche_archivee": {
+   "quoi": "Quand une fiche se range aux archives.",
+   "apres": {
+    "mois": 24
+   },
+   "source": {
+    "fichier": "atelier/docs/DEDUCTIONS.md",
+    "emetteur": "decision",
+    "article": "D85",
+    "citation": "aucune pièce depuis 24 mois : la fiche se range aux archives"
+   }
+  },
+  "absence_du_lieu": {
+   "quoi": "Quand le compte de l'affectation repart.",
+   "absence": {
+    "au_dela": {
+     "mois": 3
+    }
+   },
+   "source": {
+    "fichier": "atelier/docs/DEDUCTIONS.md",
+    "emetteur": "decision",
+    "article": "D86",
+    "citation": "plus de 3 mois sans y revenir : le compte repart à zéro"
+   }
+  },
+  "chapitres_d_avance": {
+   "quoi": "Les mois écrits d'avance.",
+   "mois": {
+    "mois": 12
+   },
+   "source": {
+    "fichier": "atelier/docs/DEDUCTIONS.md",
+    "emetteur": "decision",
+    "article": "D87",
+    "citation": "les 12 mois suivants s'écrivent d'avance"
+   }
+  },
+  "agenda": {
+   "quoi": "Jusqu'où va l'agenda.",
+   "a_venir": {
+    "mois": 12
+   },
+   "source": {
+    "fichier": "atelier/docs/DEDUCTIONS.md",
+    "emetteur": "decision",
+    "article": "D88",
+    "citation": "l'agenda va jusqu'à 12 mois devant"
+   }
+  },
+  "article_abroge": {
+   "quoi": "Un article de convention qui n'est plus en vigueur.",
+   "montre": {
+    "mois": 12
+   },
+   "source": {
+    "fichier": "atelier/docs/DEDUCTIONS.md",
+    "emetteur": "decision",
+    "article": "D89",
+    "citation": "il se montre encore 12 mois"
+   }
+  }
  }
 }

@@ -536,7 +536,9 @@ impl EtatEcheance {
 }
 
 /// L'echeancier va jusqu'a douze mois devant.
-const MOIS_A_VENIR: socle::date::Duree<socle::date::EnMois> =socle::date::Duree::mois(12);
+fn mois_a_venir() -> R<socle::date::Duree<socle::date::EnMois>> {
+    Ok(droit::regles::regles()?.decisions.agenda.a_venir)
+}
 
 /// UNE ECHEANCE est une DONNEE : quoi, quand, ou en est-on, et ce qu'il y a a faire. Elle ne fait rien : « verifier et
 /// envoyer » passe par les operations existantes, avec leurs garde-fous et leur mot de passe.
@@ -803,7 +805,7 @@ fn rappels(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, demarrage: &Demar
 /// LES ECHEANCES RANGEES : « ce mois-ci », celles qui sont dues (un rappel les dit) et celles qui tombent ce mois
 /// (`courant`), les plus pressees d'abord ; « a venir », les autres, sur douze mois, dans l'ordre ou elles tombent.
 fn rangees(courant: Mois, tout: Vec<Echeance>) -> R<(Vec<Echeance>, Vec<Echeance>)> {
-    let fin = courant.apres(MOIS_A_VENIR)?;
+    let fin = courant.apres(mois_a_venir()?)?;
     let (mut ce_mois, mut a_venir) = (Vec::new(), Vec::new());
     for e in tout {
         if e.due || e.tombe == Some(courant) {
@@ -906,7 +908,7 @@ pub(crate) fn echeances(st: &Etat) -> R<Vec<Echeance>> {
     // La DSN du mois passe (quand elle n'est plus reclamee) et des douze qui viennent ; rien avant la premiere embauche.
     let premier = premier_mois(st.ctx)?;
     let courant = st.aujourdhui.mois_civil();
-    for m in courant.precedent().jusqu_a(courant.apres(MOIS_A_VENIR)?.precedent()) {
+    for m in courant.precedent().jusqu_a(courant.apres(mois_a_venir()?)?.precedent()) {
         if reclames.contains(&m) || premier.is_some_and(|p| m < p) {
             continue;
         }
@@ -956,7 +958,7 @@ fn annuelles(st: &Etat, base: &EcheancierBase) -> R<Vec<Echeance>> {
         Ok(f) => (f, None),
         Err(e) => (Cochees::aucune(), Some(e.phrase)),
     };
-    let derniere = st.aujourdhui.mois_civil().apres(MOIS_A_VENIR)?.annee();
+    let derniere = st.aujourdhui.mois_civil().apres(mois_a_venir()?)?.annee();
     let premier = premier_mois(ctx)?;
     let mut out = Vec::new();
     for annee in st.aujourdhui.annee().jusqu_a(derniere) {

@@ -72,7 +72,7 @@ impl ContratDAlternance {
                 let m = regles
                     .minimums
                     .iter()
-                    .find(|m| m.moins_de.is_none_or(|ans| age < Anciennete::ans(ans)))
+                    .find(|m| m.moins_de.is_none_or(|limite| age < limite))
                     .ok_or_else(|| socle::fichiers::absent("minimums"))?;
                 Ok(Minimum {
                     part_du_smic: match bac_pro {
@@ -108,7 +108,8 @@ forme_notee! {
     /// Le salaire minimum d'un salarie en professionnalisation qui a moins de `moins_de` ans (`None` : la derniere tranche
     /// d'age).
     pub struct MinimumDeProfessionnalisation {
-        pub moins_de: Option<u32>,
+        #[serde(deserialize_with = "Anciennete::en_annees_entieres_opt")]
+        pub moins_de: Option<Anciennete>,
         pub part_du_smic: Taux,
         /// Celle du titulaire d'un baccalaureat professionnel, ou plus.
         pub part_du_smic_au_bac_pro: Taux,

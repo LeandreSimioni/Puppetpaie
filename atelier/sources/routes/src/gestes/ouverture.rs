@@ -663,8 +663,7 @@ fn sauvegarde_qui_avance(verifies: usize, envoyes: usize, total: usize) -> R<(St
     if envoyes > 0 {
         dit.push_str(&format!(", {} envoyé{}", socle::texte::compte(envoyes), s(envoyes)));
     }
-    let en_u32 = |n: usize| u32::try_from(n).map_err(|_| socle::refus!("{} fichiers à sauvegarder : trop pour se compter.", n));
-    let progression = std::num::NonZeroU32::new(en_u32(total)?).map(|t| en_u32(verifies).map(|v| Coefficient::fraction(v, t).a_decimales(3))).transpose()?;
+    let progression = Coefficient::avancement(verifies, total).map(|c| c.a_decimales(3));
     Ok((dit, progression))
 }
 

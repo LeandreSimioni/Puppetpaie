@@ -1386,7 +1386,7 @@ fn premier_jour_qui_compte(inst: &Path, c: &ChargeDroitsDesPieces, derniere: Opt
         (Some(a), _) => Some(droit::allocation::fin_qui_a_ouvert(a)?.lendemain()?),
         (None, Some(fin)) => {
             let constantes = Constantes::de(&*mur::catalogues(inst)?, &aujourdhui)?;
-            Some(droit::cumul::fenetre_des_droits(&constantes, fin, Duree::jours(0), &c.periodes_completes(), false)?.0.debut())
+            Some(droit::cumul::fenetre_des_droits(&constantes, fin, Duree::NULLE, &c.periodes_completes(), false)?.0.debut())
         }
         (None, None) => None,
     })
@@ -2888,7 +2888,7 @@ fn minimum_du_bulletin(
     let emploi = b.salarie.emploi.as_deref().map(str::trim).filter(|e| !e.is_empty()).map(str::to_string);
     let idcc = crate::importation::bulletins::idcc_du_bulletin(b)?;
     let mut manque = |rubrique: Option<droit::catalogue::RegleDeRubrique>, m: Manque| {
-        if !m.va_a_l_editeur(jour) {
+        if !m.va_a_l_editeur() {
             return;
         }
         let n =MinimumNonCompare { idcc: idcc.clone(), emploi: emploi.clone(), rubrique, manque: m };
@@ -4130,7 +4130,7 @@ fn fenetre_dite(c: &droit::maternite::ConditionDOuverture, avant: &str) -> Strin
 fn condition_dite(c: &droit::maternite::ConditionDOuverture, avant: &str) -> String {
     use droit::maternite::CompteDOuverture;
     let (fait, exige) = match c.compte {
-        CompteDOuverture::Cachets { fait, exige } => (format!("{} cachet{}", socle::texte::virgule(fait), if fait > Cachets::fixes(1) { "s" } else { "" }), socle::texte::virgule(exige)),
+        CompteDOuverture::Cachets { fait, exige } => (format!("{} cachet{}", socle::texte::virgule(fait), if socle::texte::au_pluriel(fait) { "s" } else { "" }), socle::texte::virgule(exige)),
         CompteDOuverture::Heures { fait, exige } => (format!("{} heures", socle::texte::virgule(fait)), socle::texte::virgule(exige)),
         CompteDOuverture::Salaire { fait, exige } => (format!("{} de salaire brut", euros(fait)), euros(exige)),
     };
@@ -4331,7 +4331,7 @@ fn maladie_dite(arret: &droit::cumul::PeriodeIndemnisee, lignes: &[Declare], per
     };
     // Ce qui borne les jours se dit sous la reponse, pas seulement dans son « i ».
     match j.borne {
-        Some(BorneDesJours::SansLaLongue { mois }) => sous.push(format!("après {} mois d'arrêt, il faut remplir une des conditions de l'année : les jours d'après ne se comptent pas", mois)),
+        Some(BorneDesJours::SansLaLongue { mois }) => sous.push(format!("après {} d'arrêt, il faut remplir une des conditions de l'année : les jours d'après ne se comptent pas", mois)),
         Some(BorneDesJours::AuPlus { jours, ans }) => sous.push(format!("au plus {} d'indemnités en {} ans, tous arrêts compris", jours, ans)),
         None => {}
     }
@@ -4968,7 +4968,7 @@ fn plafond_de(s: &SourceDuPlafond, artiste: bool) -> Result<Montant, PlafondInco
     };
     let r = match (court, contrat) {
         (false, _) => plafond_de_la_periode(paie, &JoursSansRemuneration::aucun(), None, &pss),
-        (true, Some(c)) if c.duree() == Duree::jours(1) => plafond_urssaf(c, true, &pss, &[c.debut()]),
+        (true, Some(c)) if c.duree() == Duree::UN_JOUR => plafond_urssaf(c, true, &pss, &[c.debut()]),
         (true, _) => return Err(inconnu("un artiste engagé moins de cinq jours a le plafond de ses journées de travail, que la pièce ne date pas", false)),
     };
     r.map_err(|e| PlafondInconnu { raison: e.phrase.to_string(), le_debut_le_dit: false })
@@ -5395,21 +5395,19 @@ fn chomage_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>
             // considère que 1 mois, ça va », « à partir d'1 mois, on rajoute la phrase »).
             let sous = match anniversaire.filter(|da| fin <= *da) {
                 Some(da) => {
-                    let suivante = Anciennete::ans(1).atteinte(&fin).ok_or_else(|| {
-                        socle::echec::erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("La date anniversaire qui suit le {} ne se compte pas."), fin.jj_mm_aaaa()))
-                    })?;
-                    let mois = Anciennete::revolue(&fin, &da).fois_entieres(Anciennete::mois_fixes(1))?;
+                    let suivante = droit::annee_de_chomage::date_anniversaire(fin)?;
+                    let mois = Anciennete::revolue(&fin, &da).mois_entiers()?;
                     let prochaine = format!("{} · votre prochaine date anniversaire sera le {}", sous, suivante.jj_mm_aaaa());
-                    match mois {
-                        0 => prochaine,
-                        m => {
-                            let atteint = Anciennete::mois_fixes(m).atteinte(&fin).ok_or_else(|| {
-                                socle::echec::erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("{} mois après le {} ne se comptent pas."), m, fin.jj_mm_aaaa()))
+                    match mois.nulle() {
+                        true => prochaine,
+                        false => {
+                            let atteint = Anciennete::from(mois).atteinte(&fin).ok_or_else(|| {
+                                socle::echec::erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("{} après le {} ne se comptent pas."), mois, fin.jj_mm_aaaa()))
                             })?;
                             let jours = Duree::ecoulee(&atteint, &da);
                             let ecart = match jours.nulle() {
-                                true => format!("{} mois", m),
-                                false => format!("{} mois et {}", m, jours),
+                                true => mois.to_string(),
+                                false => format!("{} et {}", mois, jours),
                             };
                             format!("{} : vous aurez {} de moins pour faire vos {} h", prochaine, ecart, exigees)
                         }
@@ -5533,7 +5531,7 @@ fn chomage_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>
     })];
     // Pourquoi la periode remonte plus loin que douze mois.
     if a_partir.periodes_en_plus > 0 {
-        calcul.push(format!("Votre date anniversaire permet de remonter {} de plus, {}.", Duree::jours(r.jours_par_periode).fois(a_partir.periodes_en_plus), par_periode(r)));
+        calcul.push(format!("Votre date anniversaire permet de remonter {} de plus, {}.", r.jours_par_periode.fois(a_partir.periodes_en_plus), par_periode(r)));
     }
     let arrets = pos.jours_qui_allongent();
     if !arrets.nulle() {
@@ -5677,7 +5675,7 @@ fn periode_allongee(a: &Affiliation, faites: Heures) -> Option<String> {
 
 /// Ce que chaque periode de plus demande, en mots (art. 9 §1 b : « majorée de 42 heures par période de 30 jours »).
 fn par_periode(r: &droit::allocation::Readmission) -> String {
-    format!("{} h de plus par période de {}", dit(r.heures_par_periode), Duree::jours(r.jours_par_periode))
+    format!("{} h de plus par période de {}", dit(r.heures_par_periode), r.jours_par_periode)
 }
 
 /// L'ALLOCATION DE L'ANNEXE `annexe` sur la fenetre de `aff`, et ce que demande l'allocation `visee` ; `Err` quand elle
@@ -5887,7 +5885,7 @@ fn estimer(
         resume.push(format!(
             "Ramené à l'année : {} sur les {} hors congé, pour {}, soit {}.",
             euros(sr),
-            Duree::jours(periode.jours_a_ecrire() - conges.jours_a_ecrire()),
+            periode.sans(conges),
             periode,
             euros(de_la_partie_a)
         ));
@@ -6384,7 +6382,7 @@ fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>
             continue;
         }
         (cachets, heures) = (cachets + cs, heures + hs);
-        travail.push(TravailDuMois { mois: p.fin.apres(Duree::mois(12))?.mois_civil(), heures: h, salaire: p.brut });
+        travail.push(TravailDuMois { mois: droit::annee_de_chomage::date_anniversaire(p.fin)?.mois_civil(), heures: h, salaire: p.brut });
     }
     let comme = match travail.is_empty() {
         true => None,
@@ -6502,7 +6500,8 @@ fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>
     };
     // CE QUE RAPPORTE UN JOUR DE TRAVAIL (art. 30), et ses exemples : un cachet et une journee de repetition pour un
     // artiste ; une journee pour un technicien, qui n'a pas de cachets.
-    let huit = Heures::fixes(8);
+    let journee_type = t.activite(AnnexeChomage::Viii).heures_par_jour;
+    let journee = Jours::UN * journee_type;
     let mut regle_du_jour = format!(
         "Le chômage se compte en heures : toutes celles du mois, cachets et répétitions ensemble ; {} heures font un jour de travail, et chaque jour de travail fait {} jour de chômage en moins le même mois. À {} jours de travail dans le mois, rien n'est versé.",
         socle::texte::virgule(a.heures_par_jour),
@@ -6522,10 +6521,10 @@ fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>
     }
     if let Some((prix, brut, h)) = heure_moyenne {
         let titre = match annexe {
-            AnnexeChomage::X => "Une journée de répétition de 8 heures",
-            AnnexeChomage::Viii => "Une journée de 8 heures",
+            AnnexeChomage::X => format!("Une journée de répétition de {} heures", socle::texte::virgule(journee_type)),
+            AnnexeChomage::Viii => format!("Une journée de {} heures", socle::texte::virgule(journee_type)),
         };
-        exemples.push(exemple_de_jours(t, annexe, jour, format!("{} (votre salaire moyen de l'heure, {})", titre, euros(prix)), "Une journée".to_string(), huit, huit * prix)?);
+        exemples.push(exemple_de_jours(t, annexe, jour, format!("{} (votre salaire moyen de l'heure, {})", titre, euros(prix)), "Une journée".to_string(), journee, journee * prix)?);
         moyennes.push(format!("{} de l'heure ({} de brut pour {})", euros(prix), euros(brut), socle::texte::heures(h)));
     }
     let rapporte = match exemples.is_empty() {
@@ -6815,7 +6814,7 @@ fn cout_du_travail(
     };
     let k_haut = haut.rapport(brut).ok_or_else(|| socle::fichiers::absent("le salaire brut des bulletins"))?;
     let n = std::num::NonZeroU32::new(POINTS_DU_COUT).ok_or_else(|| socle::fichiers::absent("les points du coût"))?;
-    let mut ks: Vec<Coefficient> = (1..=POINTS_DU_COUT).map(|i| k_haut * Coefficient::fraction(i, n)).collect();
+    let mut ks: Vec<Coefficient> = Coefficient::pas_egaux(n).map(|part| k_haut * part).collect();
     ks.push(Coefficient::UN);
     ks.sort();
     ks.dedup();
@@ -6854,8 +6853,8 @@ fn cout_du_travail(
         // L'allocation d'un jour telle que le haut la dit : apres la participation retraite.
         calcules.push((au(brut), au(verse), au(net), au(conges), a.versee, a.jour.apres_participation(), mur));
     }
-    let par_100 = euros(Montant::euros(100));
-    let verse_pour_100 = verse.rapport(brut).map(|r| (Montant::euros(100) * r).au_centime());
+    let par_100 = euros(Montant::CENT_EUROS);
+    let verse_pour_100 = verse.rapport(brut).map(|r| (Montant::CENT_EUROS * r).au_centime());
     let mut points = Vec::new();
     for (i, &(b, v, nt, cg, ch, aj, _)) in calcules.iter().enumerate() {
         let recu = nt + cg + ch;
@@ -6863,7 +6862,7 @@ fn cout_du_travail(
         let (avant, apres) = (i.saturating_sub(1), (i + 1).min(calcules.len() - 1));
         let recu_de = |j: usize| calcules[j].2 + calcules[j].3 + calcules[j].4;
         let pente = |de: Montant, a: Montant| -> Option<Montant> {
-            (avant != apres).then(|| Montant::euros(100).rapport(a - de)).flatten().map(|r| ((recu_de(apres) - recu_de(avant)) * r).au_centime())
+            (avant != apres).then(|| Montant::CENT_EUROS.rapport(a - de)).flatten().map(|r| ((recu_de(apres) - recu_de(avant)) * r).au_centime())
         };
         let pour_100_de_brut = pente(calcules[avant].0, calcules[apres].0);
         let pour_100_verses = pente(calcules[avant].1, calcules[apres].1);
@@ -6914,7 +6913,7 @@ fn cout_du_travail(
     // LES REPERES.
     let mut reperes = Vec::new();
     if let Some(c) = coude {
-        let par_mille = |part: Coefficient| Montant::euros(1000).rapport(f.diviseur_du_salaire).map(|m| (t.aj_minimale.montant * (m * part)).au_centime());
+        let par_mille = |part: Coefficient| Montant::MILLE_EUROS.rapport(f.diviseur_du_salaire).map(|m| (t.aj_minimale.montant * (m * part)).au_centime());
         if let (Some(avant), Some(apres)) = (par_mille(f.part_du_salaire), par_mille(f.part_du_salaire_au_dela)) {
             reperes.push(RepereDit {
                 est: SorteDeRepere::Coude,

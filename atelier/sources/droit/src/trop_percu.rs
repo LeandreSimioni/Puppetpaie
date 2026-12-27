@@ -4,14 +4,14 @@
 //! `atelier/reference/sources/trop-percu/LISEZ-MOI.md`). Les valeurs sont dans `trop-percu-base.json` ; ce module n'a que
 //! la formule.
 
-use std::num::NonZeroU32;
 use std::sync::{Arc, OnceLock};
 
 use crate::avis::texte_de;
 use crate::source::forme_notee;
 use socle::date::Jour;
 use socle::echec::R;
-use socle::grandeurs::{Coefficient, Montant};
+use socle::grandeurs::Montant;
+use socle::valeur_de_texte::{FractionDeTexte, Lue};
 
 forme_notee! {
     /// `trop-percu-base.json`, entier.
@@ -25,8 +25,7 @@ forme_notee! {
 forme_notee! {
     /// La part du net qu'une avance laisse retenir (L3251-3).
     pub struct PartDuNet {
-        pub numerateur: u32,
-        pub denominateur: NonZeroU32,
+        pub part: Lue<FractionDeTexte>,
     }
 }
 
@@ -47,8 +46,7 @@ forme_notee! {
 #[serde(deny_unknown_fields)]
 pub struct TrancheSaisissable {
     pub jusqu_a: Option<Montant>,
-    pub numerateur: u32,
-    pub denominateur: NonZeroU32,
+    pub part: Lue<FractionDeTexte>,
 }
 
 forme_notee! {
@@ -101,8 +99,8 @@ pub fn plafond(net: Montant, jour: Jour, a_charge: usize) -> R<Montant> {
     if net <= laisse {
         return Ok(Montant::ZERO);
     }
-    let dixieme = net * Coefficient::fraction(l.dixieme.numerateur, l.dixieme.denominateur);
-    let annuel = net.fois(MOIS_DE_L_ANNEE);
+    let dixieme = l.dixieme.part.0.de(net);
+    let annuel = net.sur_l_annee();
     let mut saisissable = Montant::ZERO;
     let mut bas = Montant::ZERO;
     for t in &bareme.tranches {
@@ -111,15 +109,12 @@ pub fn plafond(net: Montant, jour: Jour, a_charge: usize) -> R<Montant> {
             None => annuel,
         };
         if haut > bas {
-            saisissable += (haut - bas) * Coefficient::fraction(t.numerateur, t.denominateur);
+            saisissable += t.part.0.de(haut - bas);
             bas = haut;
         }
     }
-    Ok(dixieme.min(saisissable.reparti_sur(MOIS_DE_L_ANNEE)).min(net - laisse).au_centime_vers_zero())
+    Ok(dixieme.min(saisissable.par_mois()).min(net - laisse).au_centime_vers_zero())
 }
-
-/// Les tranches de R3252-2 sont annuelles, une paie est mensuelle.
-const MOIS_DE_L_ANNEE: usize = 12;
 
 #[cfg(test)]
 mod essais {

@@ -179,7 +179,7 @@ pub fn taux_des_jours(r: &MaintienDeSalaire, arret: &Periode, deja: Duree<EnJour
 /// tant que la caisse indemnise.
 pub fn fin_possible(r: &MaintienDeSalaire, arret: &Periode) -> R<Jour> {
     let debut = arret.debut().apres(r.carence)?;
-    let mut total = Duree::jours(0);
+    let mut total = Duree::NULLE;
     for c in capacites(r, &debut)? {
         match c {
             Some(x) => total = total.plus(x),
@@ -196,7 +196,7 @@ pub fn deja_indemnises(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: 
     let premier = crate::imprevus::premier_jour_d_arret(imp)?;
     // Les mois qui precedent son premier jour (D1226-4).
     let fenetre = Periode::du_au(premier.avant(droit::regles::regles()?.indemnites_deja_percues.durant)?, premier.veille()?)?;
-    let mut total = Duree::jours(0);
+    let mut total = Duree::NULLE;
     if let Some(saisis) = imp.jours_deja_indemnises {
         total = total.plus(saisis);
     }
@@ -216,7 +216,7 @@ pub fn deja_indemnises(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: 
         let taux = taux_des_jours(r, &arret, deja_indemnises(ctx, compagnie, &autre, nat, t)?)?;
         for (j, x) in arret.jours().zip(&taux) {
             if *x > Coefficient::ZERO && fenetre.contient(&j) {
-                total = total.plus(Duree::jours(1));
+                total = total.plus(Duree::UN_JOUR);
             }
         }
     }
@@ -348,7 +348,7 @@ fn jours_de_la_caisse(origine: Origine) -> R<(Duree<EnJours>, Option<Duree<EnJou
     let rg = droit::permanents::regles()?;
     let ij = &rg.indemnites_journalieres;
     Ok(if origine.professionnelle() || origine == Origine::Trajet {
-        (Duree::jours(1), Some(ij.majoree_des_le_jour))
+        (Duree::UN_JOUR, Some(ij.majoree_des_le_jour))
     } else {
         (ij.debut_maladie, None)
     })
@@ -533,7 +533,7 @@ pub(crate) fn ajouter(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &cr
         heures_max = heures_max.max(heures);
         let deja_dit = match deja {
             d if d.nulle() => String::new(),
-            d if d > Duree::jours(1) => format!(" ({} déjà indemnisés dans les douze mois)", d),
+            d if d > Duree::UN_JOUR => format!(" ({} déjà indemnisés dans les douze mois)", d),
             d => format!(" ({} déjà indemnisé dans les douze mois)", d),
         };
         let calcul = if r.base == Base::Net {
@@ -941,18 +941,19 @@ pub fn au_net(
         if flo >= -Montant::UN_CENTIME {
             return Ok(Some(plancher));
         }
-        let mut hi = plancher + (cible - (flo + cible)).max(Montant::euros(1)).fois(2);
+        let mut hi = plancher + (cible - (flo + cible)).max(Montant::UN_EURO);
+        hi += hi - plancher;
         let mut fhi = recu(hi, calculs)? - cible;
         while fhi < nulle() && *calculs < ESSAIS {
             lo = hi;
             flo = fhi;
-            hi = hi.fois(2);
+            hi += hi;
             fhi = recu(hi, calculs)? - cible;
         }
         while *calculs < ESSAIS {
             // La secante entre les deux bornes, au centime ; hors d'elles, leur milieu.
-            let a = if fhi != flo { (lo - flo.prorata(hi - lo, fhi - flo)).au_centime() } else { (lo + hi).reparti_sur(2).au_centime() };
-            let a = if a <= lo || a >= hi { (lo + hi).reparti_sur(2).au_centime() } else { a };
+            let a = if fhi != flo { (lo - flo.prorata(hi - lo, fhi - flo)).au_centime() } else { lo.milieu(hi).au_centime() };
+            let a = if a <= lo || a >= hi { lo.milieu(hi).au_centime() } else { a };
             let fa = recu(a, calculs)? - cible;
             if fa.abs() <= Montant::UN_CENTIME {
                 return Ok(Some(a));
@@ -1045,24 +1046,25 @@ mod tests {
         let sous = montant_de_principe(&[m("2487.39"); 3], smic, p).unwrap();
         assert_eq!((sous, net_de_csg_crds(sous, p.csg, p.crds)), (j("40.89"), j("38.15")));
         // 4 000 par mois : chaque paie retenue au plafond.
-        assert_eq!(montant_de_principe(&[Montant::euros(4000); 3], smic, p).unwrap(), j("41.96"));
+        assert_eq!(montant_de_principe(&[m("4000"); 3], smic, p).unwrap(), j("41.96"));
         let a = &regles.indemnites_journalieres.principe_accident;
-        let pass = Montant::euros(48060);
+        let pass = m("48060");
         // 2 487,39 : 81,77 par jour ; 60 % = 49,06 ; 80 % = 65,41, ramené au gain net de 79 % = 64,60.
         assert_eq!(montants_d_accident(m("2487.39"), pass, a).unwrap(), (j("49.06"), j("64.60")));
         // 5 000 : le salaire journalier pris au plafond, 108,62.
-        assert_eq!(montants_d_accident(Montant::euros(5000), pass, a).unwrap(), (j("65.17"), j("86.90")));
+        assert_eq!(montants_d_accident(m("5000"), pass, a).unwrap(), (j("65.17"), j("86.90")));
     }
 
     /// « le plus favorable » : la loi (L1226-1, D1226-1) et la convention s'appliquent ensemble, le mois paie le plus haut
     /// des deux complements ; subrogee, la compagnie y ajoute les indemnites brutes qu'elle avance et les retire aussitot.
     #[test]
     fn le_mois_paie_le_plus_favorable_de_la_loi_et_de_la_convention() {
+        let j = |t: &str| socle::grandeurs::lu::en_texte::<Montant>(t).unwrap();
         let montant = |loi: u32, conv: u32, ij: u32| {
             let m = DuMois {
-                loi: Montant::euros(loi),
-                convention_brut: Some(Montant::euros(conv)),
-                ij_subrogees_brutes: Montant::euros(ij),
+                loi: j(&loi.to_string()),
+                convention_brut: Some(j(&conv.to_string())),
+                ij_subrogees_brutes: j(&ij.to_string()),
                 ij_subrogees_jours: if ij > 0 { Jours::de_dates(10) } else { Jours::ZERO },
                 ..DuMois::vide()
             };
@@ -1070,7 +1072,7 @@ mod tests {
             let l = lignes(&m, &std::collections::BTreeSet::new(), socle::forme::lire_texte("\"2026-03\"", "le mois du test").unwrap(), &au);
             l[0].taux().unwrap()
         };
-        let par_unite = |euros: u32| crate::ligne::TauxDeLigne::ParUnite(Montant::euros(euros).pour_une_unite());
+        let par_unite = |euros: u32| crate::ligne::TauxDeLigne::ParUnite(j(&euros.to_string()).pour_une_unite());
         assert_eq!(montant(500, 300, 0), par_unite(500));
         assert_eq!(montant(300, 500, 0), par_unite(500));
         assert_eq!(montant(300, 500, 200), par_unite(700));

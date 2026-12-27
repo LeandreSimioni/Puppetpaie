@@ -24,8 +24,7 @@ fn l_exemple_6_du_guide_donne_64_78_euros() {
 #[test]
 fn l_exemple_7_du_guide_ramene_8000_euros_a_11918_36() {
     use droit::allocation::SalaireAnnuel;
-    use socle::date::Duree;
-    let sar = SalaireAnnuel::de(Duree::jours(365), Duree::jours(120)).unwrap();
+    let sar = SalaireAnnuel::de(crate::outils::jours(365), crate::outils::jours(120)).unwrap();
     let sr: Montant = en_texte("8000").unwrap();
     assert_eq!(sar.du_salaire(sr), en_texte::<Montant>("11918.36").unwrap());
 }

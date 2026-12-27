@@ -26,7 +26,9 @@ impl From<CheminDepose> for String {
     }
 }
 
-/// Le mode d'emploi, la seule source hors de `atelier/reference/`.
+/// La page ou l'editeur ecrit ce qu'il a decide, un numero par point.
+pub const DECISIONS: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("atelier/docs/DEDUCTIONS.md");
+/// Le mode d'emploi : avec la page des decisions, les seules sources hors de `atelier/reference/`.
 pub const MODE_D_EMPLOI: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("atelier/README.md");
 /// La reference de l'atelier, ou se deposent les textes.
 const REFERENCE: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("atelier/reference");
@@ -54,7 +56,7 @@ fn sans_code(s: &str) -> &str {
 /// CE QU'UNE SOURCE ECRITE A DE FAUX, a sa lecture.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FauteDeSource {
-    /// Le chemin n'est pas un chemin relatif, n'est pas sous `atelier/reference/` (ni le mode d'emploi), ou remonte (`..`).
+    /// Le chemin n'est pas un chemin relatif, n'est pas sous `atelier/reference/` (ni le mode d'emploi, ni la page des decisions), ou remonte (`..`).
     HorsDeLaReference,
     /// Un `#` hors d'un entrepot de la DILA, ou un entrepot sans son code.
     CodeDEntrepot,
@@ -109,7 +111,7 @@ impl TryFrom<String> for CheminDepose {
             Err(_) => return Err(FauteDeSource::HorsDeLaReference),
         };
         // Un chemin relatif ne remonte pas (`CheminRelatif::lire` refuse `..`) : sous la reference, il y reste.
-        if !(sous_la_reference(&lu) || lu == MODE_D_EMPLOI) {
+        if !(sous_la_reference(&lu) || lu == MODE_D_EMPLOI || lu == DECISIONS) {
             return Err(FauteDeSource::HorsDeLaReference);
         }
         if s.contains('#') != fichier.ends_with(".jsonl.gz") {
@@ -208,6 +210,8 @@ pub enum Emetteur {
     Syndicat,
     /// Le mode d'emploi du logiciel : ce que PuppetPaie fait, pas une regle.
     Puppetpaie,
+    /// CE QUE L'EDITEUR A DECIDE LA OU AUCUN TEXTE NE LE DIT : sa page (`atelier/docs/DEDUCTIONS.md`), un numero par point.
+    Decision,
     /// Une messagerie (Google, Orange, Free...) : la page d'aide ou elle dit ses serveurs IMAP et SMTP et le mot de passe
     /// qu'un logiciel de messagerie y prend (`messageries-base.json`).
     Messagerie,
@@ -240,6 +244,7 @@ impl Emetteur {
             Emetteur::ServicePublic => "Service Public",
             Emetteur::ServiceCivique => "Agence du Service Civique",
             Emetteur::Puppetpaie => "Mode d'emploi de PuppetPaie",
+            Emetteur::Decision => "Décision de PuppetPaie",
         })
     }
 }

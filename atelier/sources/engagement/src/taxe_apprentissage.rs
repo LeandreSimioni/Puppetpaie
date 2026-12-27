@@ -26,9 +26,6 @@ use crate::calcul::Paie;
 use crate::etats::RepriseDeLAnnee;
 use crate::variables::{variables_de_la_compagnie, VariablesDeLaCompagnie};
 
-/// « six fois le montant du salaire minimum de croissance mensuel » (C. trav. L. 6241-1, IV).
-const SMIC_MENSUELS: usize = 6;
-
 /// L'EXONERATION DE LA TAXE D'APPRENTISSAGE, mois par mois, chacun decide une fois par geste (`exoneree`).
 pub struct MoisExoneresDeTaxe<'c> {
     ctx: &'c Contexte,
@@ -134,8 +131,8 @@ impl<'c> MoisExoneresDeTaxe<'c> {
         if !occupe {
             return Ok(Decision::Due);
         }
-        let smic = droit::contrat_d_apprentissage::smic_mensuel(ctx.smic(&avant.dernier_jour())?);
-        Ok(match masse <= smic.fois(SMIC_MENSUELS) {
+        let smic = droit::contrat_d_apprentissage::smic_mensuel(ctx.smic(&avant.dernier_jour())?)?;
+        Ok(match droit::regles::regles()?.exoneration_de_la_taxe_d_apprentissage.smic_mensuels.reportee(|fois| smic * fois).retient(masse) {
             true => Decision::Exoneree,
             false => Decision::Due,
         })

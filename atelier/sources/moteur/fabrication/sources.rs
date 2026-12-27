@@ -5,7 +5,7 @@
 //! taux du bareme porte son texte. Un conseil nomme le titre lisible de chacun de ses documents.
 
 use droit::fiche::Idcc;
-use droit::source::{Fondement, Source, TexteCite};
+use droit::source::{Emetteur, Fondement, Source, TexteCite, DECISIONS};
 use droit::texte_de_convention::TexteDeLaConvention;
 use serde_json::Value;
 use std::collections::{BTreeSet, HashMap, HashSet};
@@ -311,6 +311,9 @@ fn verifier(tous: &[(String, Fondement)]) -> Vec<String> {
                 fautes.push(format!("{} : l'article {} du {} se lit dans son dossier, {}", ou, article, l.code.nom(), l.code.dossier()));
             }
         }
+        if s.emetteur == Emetteur::Decision || fichier.fichier() == DECISIONS.to_string() {
+            fautes.extend(decision_a_redire(&std::fs::read_to_string(&chemin).unwrap(), s).map(|f| format!("{} : {}", ou, f)));
+        }
         let fr = fragments(&s.citation);
         if fr.is_empty() {
             fautes.push(format!("{} : une citation trop courte ne prouve rien : {}", ou, s.citation));
@@ -322,6 +325,32 @@ fn verifier(tous: &[(String, Fondement)]) -> Vec<String> {
         }
     }
     fautes
+}
+
+/// CE QU'UNE DECISION DE L'EDITEUR A DE FAUX : elle se cite de sa page, sur la ligne de son numero ; la ligne porte la phrase
+/// citee (« On fait »), les mots de Léandre et leur date, et le jour ou il a confirme la phrase. Sans eux, ce n'est pas sa
+/// decision.
+fn decision_a_redire(page: &str, s: &Source) -> Option<String> {
+    let Some(numero) = s.texte.article() else {
+        return Some("une décision se cite par le numéro de son point".to_string());
+    };
+    let Some(ligne) = page.lines().find(|l| l.starts_with(&format!("| {} |", numero))) else {
+        return Some(format!("la page des décisions n'a pas de point {}", numero));
+    };
+    let une_date = |t: &str| t.len() == 10 && t.split('/').map(str::len).eq([2, 2, 4]) && t.bytes().all(|b| b == b'/' || b.is_ascii_digit());
+    let cases: Vec<&str> = ligne.trim_matches('|').split('|').map(str::trim).collect();
+    let [_, _, on_fait, mots, confirmee] = cases[..] else {
+        return Some(format!("le point {} n'est pas une décision confirmée de Léandre", numero));
+    };
+    let datee = mots.strip_prefix("Léandre, ").and_then(|r| r.split_once(" : « ")).is_some_and(|(jour, dits)| une_date(jour) && dits.contains('»'));
+    let redire = match () {
+        _ if s.emetteur != Emetteur::Decision => "ne se cite que comme une décision",
+        _ if !fragments(&s.citation).iter().all(|f| normaliser(on_fait, false).contains(f)) => "ne dit pas cette phrase dans « On fait »",
+        _ if !datee => "ne porte pas les mots de Léandre avec leur date",
+        _ if !une_date(confirmee) => "attend la confirmation de Léandre",
+        _ => return None,
+    };
+    Some(format!("le point {} de la page des décisions {}", numero, redire))
 }
 
 /// UN TAUX VIENT AVEC SON TEXTE : chaque rubrique du bareme livre qui pose un taux, dans le socle ou dans une couche (un

@@ -230,8 +230,7 @@ impl CompteurConges {
 /// Des jours de conges avec leur mot (« 2,5 jours », « 1 jour »).
 pub(crate) fn en_jours(j: Jours) -> String {
     let j = j.au_demi_superieur();
-    let deux = Jours::de_dates(2);
-    format!("{} {}", jours_dits(j), if j >= deux || j <= Jours::ZERO - deux { "jours" } else { "jour" })
+    format!("{} {}", jours_dits(j), if socle::texte::au_pluriel(j) || socle::texte::au_pluriel(Jours::ZERO - j) { "jours" } else { "jour" })
 }
 
 /// Des jours de conges tels qu'une phrase les dit : au demi-jour superieur (`Jours::au_demi_superieur`).

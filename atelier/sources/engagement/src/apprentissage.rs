@@ -59,7 +59,7 @@ pub(crate) fn non_imposable_de(bases: &std::collections::BTreeMap<Assiette, Base
 pub(crate) fn reste_non_imposable(ctx: &Contexte, mois: Mois, deja: impl FnOnce() -> R<Montant>) -> R<Montant> {
     let mut annuel = Montant::ZERO;
     for m in mois.annee().les_mois() {
-        annuel += regles::smic_mensuel(ctx.smic(&m.dernier_jour())?);
+        annuel += regles::smic_mensuel(ctx.smic(&m.dernier_jour())?)?;
     }
     Ok((annuel - deja()?).max(Montant::ZERO))
 }

@@ -14,7 +14,7 @@ fn lue<G: socle::grandeurs::Grandeur>(t: &str) -> G {
 
 /// `a` sur `b` : la part d'un mois.
 fn sur(a: u32, b: u32) -> Coefficient {
-    Coefficient::fraction(a, std::num::NonZeroU32::new(b).unwrap())
+    socle::valeur_de_texte::FractionDeTexte::ecrite(&format!("{}/{}", a, b)).unwrap().de(Coefficient::UN)
 }
 
 /// Du `d` au `f`, que le test ecrit (`AAAA-MM-JJ`).

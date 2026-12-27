@@ -279,8 +279,8 @@ fn depuis_quand(depuis: Moment, maintenant: Moment) -> String {
     // Les jours ecoules d'un jour qui n'est pas apres aujourd'hui.
     let ecoules = (jour <= aujourdhui).then(|| socle::date::Duree::ecoulee(&jour, &aujourdhui));
     match ecoules {
-        Some(d) if d == socle::date::Duree::jours(0) => format!("depuis {}", depuis.heure_de_paris()),
-        Some(d) if d == socle::date::Duree::jours(1) => "depuis hier".to_string(),
+        Some(d) if d == socle::date::Duree::NULLE => format!("depuis {}", depuis.heure_de_paris()),
+        Some(d) if d == socle::date::Duree::UN_JOUR => "depuis hier".to_string(),
         Some(_) | None => format!("depuis le {}", jour.jj_mm()),
     }
 }

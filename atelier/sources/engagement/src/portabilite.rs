@@ -25,9 +25,6 @@ use socle::echec::R;
 use crate::calcul::Paie;
 use crate::stock::Objet;
 
-/// « arrondie au nombre supérieur de mois » (L. 911-8, 1°) : mois par mois.
-const UN_MOIS: Duree<EnMois> = Duree::mois(1);
-
 /// Ce que le certificat signale.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Portabilite {
@@ -101,9 +98,9 @@ fn debut_des_contrats_consecutifs(siens: &[&Objet], debut: Jour) -> R<Jour> {
 fn mois_arrondis(periode: &Periode) -> R<Duree<EnMois>> {
     let debut = periode.debut();
     let garde = droit::regles::regles()?.portabilite.duree;
-    let mut n = Duree::mois(0);
-    while garde.retient(n.plus(UN_MOIS)) {
-        n = n.plus(UN_MOIS);
+    let mut n = Duree::NULLE;
+    while garde.retient(n.plus(Duree::UN_MOIS)) {
+        n = n.plus(Duree::UN_MOIS);
         let meme_quantieme = debut.apres(n)?;
         let fin_du_mois = if meme_quantieme.meme_quantieme(&debut) { meme_quantieme.veille()? } else { meme_quantieme };
         // Le `n`-ieme mois atteint la fin de la periode : il n'en reste aucun jour apres lui.

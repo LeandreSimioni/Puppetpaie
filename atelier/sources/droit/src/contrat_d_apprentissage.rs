@@ -79,7 +79,8 @@ forme_notee! {
 forme_notee! {
     /// Le salaire minimum d'un apprenti qui a moins de `moins_de` ans (`None` : la derniere tranche d'age).
     pub struct MinimumDeLApprenti {
-        pub moins_de: Option<u32>,
+        #[serde(deserialize_with = "Anciennete::en_annees_entieres_opt")]
+        pub moins_de: Option<Anciennete>,
         /// Sa part du SMIC, la premiere, la deuxieme et la troisieme annee.
         pub part_du_smic: [Taux; 3],
         /// La meme part du salaire minimum conventionnel vaut s'il est superieur.
@@ -105,15 +106,13 @@ fn regles() -> R<Arc<ReglesDeLApprentissage>> {
     )
 }
 
-/// LE SMIC MENSUEL au SMIC horaire `horaire` : la duree legale, trente-cinq heures sur cinquante-deux semaines, par
-/// douzieme (12,51 EUR font 1 897,35 EUR : `atelier/reference/sources/decret-2026-smic-20261201/`).
-pub fn smic_mensuel(horaire: MontantUnitaire) -> Montant {
-    horaire.fois(HEURES_PAR_SEMAINE * SEMAINES).reparti_sur(MOIS).au_centime()
+/// LE SMIC MENSUEL au SMIC horaire `horaire` : celui de la duree legale d'une semaine
+/// (`permanents::HeuresSupplementaires`), porte au mois (`regles::Mensualisation`). 12,51 EUR font 1 897,35 EUR
+/// (`atelier/reference/sources/decret-2026-smic-20261201/`).
+pub fn smic_mensuel(horaire: MontantUnitaire) -> R<Montant> {
+    let semaine = crate::permanents::regles()?.heures_en_plus.heures_supplementaires.duree_legale_hebdomadaire * horaire;
+    Ok(crate::regles::regles()?.mensualisation.semaines_par_mois.de(semaine).au_centime())
 }
-
-const HEURES_PAR_SEMAINE: usize = 35;
-const SEMAINES: usize = 52;
-const MOIS: usize = 12;
 
 /// CE QUE LA CARTE DIT DE LA FORMATION D'UN APPRENTI : l'annee du premier jour, et le diplome prepare.
 #[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -188,7 +187,7 @@ impl Exoneration {
 pub fn exoneration(debut: Jour, periode: &Periode, smic: MontantUnitaire) -> R<Exoneration> {
     let e = regle_de_l_exoneration(debut)?;
     let mois = periode.fin().mois_civil();
-    let entier = smic_mensuel(smic).fois_taux(e.part_du_smic);
+    let entier = smic_mensuel(smic)?.fois_taux(e.part_du_smic);
     let plafond = entier.prorata(Jours::de_dates(periode.jours().count()), Jours::de_dates(mois.jours() as usize)).au_centime();
     Ok(Exoneration { plafond, csg_au_dela: e.csg_au_dela })
 }
@@ -234,7 +233,7 @@ pub(crate) fn minimum(age: Anciennete, annee: AnneeDApprentissage) -> R<Minimum>
     let m = regles
         .minimums
         .iter()
-        .find(|m| m.moins_de.is_none_or(|ans| age < Anciennete::ans(ans)))
+        .find(|m| m.moins_de.is_none_or(|limite| age < limite))
         .ok_or_else(|| socle::fichiers::absent("minimums"))?;
     let [premiere, deuxieme, troisieme] = m.part_du_smic;
     let part_du_smic = match annee {

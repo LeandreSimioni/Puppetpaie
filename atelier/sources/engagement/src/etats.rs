@@ -97,10 +97,12 @@ pub fn mois_present(ctx: &Contexte) -> Mois {
 
 /// JUSQU'OU VONT LES CHAPITRES D'UN ENGAGEMENT, devant le geste qui les donne (Leandre, 08/12/2026 : « quand on fabrique
 /// un bulletin, on écrit les 12 mois suivants s'ils ne sont pas écrits ») : `stock::Validation::chapitres_jusqu_a`.
-const DOUZE_MOIS: Duree<EnMois> = Duree::mois(12);
+fn chapitres_d_avance() -> R<Duree<EnMois>> {
+    Ok(droit::regles::regles()?.decisions.chapitres_d_avance.mois)
+}
 
 /// LES CHAPITRES SE PROLONGENT A LA FABRICATION DES BULLETINS DE `mois` : chaque engagement valide en cours ce mois-la
-/// recoit ceux qui lui manquent jusqu'a douze mois apres lui (`DOUZE_MOIS`), et chacun sa page, calculee une fois et
+/// recoit ceux qui lui manquent jusqu'a douze mois apres lui (`chapitres_d_avance`), et chacun sa page, calculee une fois et
 /// ecrite, ou le refus de son calcul (`paies::Chapitre`), du plus ancien au plus recent ; ses chapitres ne reculent
 /// jamais. Une validation de l'ancienne forme (`chapitres_jusqu_a` absent) s'y ecrit dans la neuve : sa limite se pose,
 /// et chacun de ses chapitres sans page recoit la sienne (AGENTS, regle de travail 2). Chaque page se calcule comme la
@@ -109,7 +111,7 @@ const DOUZE_MOIS: Duree<EnMois> = Duree::mois(12);
 /// brouillon du geste qui l'appelle (`gestes::depart::fabriquer_documents`), ou chaque page ecrite se lit pour la
 /// suivante. Refus : une panne ; rien n'est ecrit.
 pub fn prolonger_les_chapitres(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois) -> R<()> {
-    let jusqu_a = mois.apres(DOUZE_MOIS)?;
+    let jusqu_a = mois.apres(chapitres_d_avance()?)?;
     let brouillon = stock::Brouillon::au_besoin(&ctx.racine);
     for mut o in stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.du_mois(mois)? {
         let Some(v) = o.brut_mut().valide.as_mut() else { continue };
@@ -3923,7 +3925,7 @@ fn valider_celui_ci(
     }
     // SES CHAPITRES vont jusqu'a douze mois apres le mois valide, et au moins jusqu'au present ; ceux qu'il avait deja, et
     // les mois dont la paie est ecrite, restent les siens.
-    let ses_chapitres = deja.as_ref().and_then(|v| v.chapitres_jusqu_a).into_iter().chain(anciennes.keys().last().copied()).chain([mois_present(ctx)]).fold(mois.apres(DOUZE_MOIS)?, Mois::max);
+    let ses_chapitres = deja.as_ref().and_then(|v| v.chapitres_jusqu_a).into_iter().chain(anciennes.keys().last().copied()).chain([mois_present(ctx)]).fold(mois.apres(chapitres_d_avance()?)?, Mois::max);
     // Revalide sans etre rouvert (un imprevu), il touche des maintenant ses chapitres neufs : leur calcul le trouve dans
     // leur mois (`rang_dans`). Une validation ecrite sans limite les touche tous deja.
     if let Some(v) = o.brut_mut().valide.as_mut().filter(|v| v.chapitres_jusqu_a.is_some_and(|d| d < ses_chapitres)) {

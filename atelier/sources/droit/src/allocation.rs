@@ -197,7 +197,8 @@ forme_notee! {
     /// La readmission (art. 9 §1 b) : les heures de plus par periode de jours au-dela de la fenetre.
     pub struct Readmission {
         pub heures_par_periode: Heures,
-        pub jours_par_periode: u32,
+        #[serde(deserialize_with = "Duree::en_jours")]
+        pub jours_par_periode: Duree<EnJours>,
     }
 }
 
@@ -570,7 +571,7 @@ pub fn affiliation(catalogues: &Catalogues, c: &Constantes, r: &Readmission, lig
     let mut meilleure: Option<Affiliation> = None;
     let mut k = 0u32;
     loop {
-        let fenetre = fenetre_des_droits(c, fin, Duree::jours(r.jours_par_periode).fois(k), periodes, droit_ouvert)?;
+        let fenetre = fenetre_des_droits(c, fin, r.jours_par_periode.fois(k), periodes, droit_ouvert)?;
         if k > 0 && !precedente.is_some_and(|p| fenetre.0.debut() > p) {
             break;
         }
@@ -629,13 +630,13 @@ pub fn butoir(catalogues: &Catalogues, c: &Constantes, r: &Readmission, lignes: 
         let en_plus = match precedente {
             Some(p) => Duree::ecoulee(&p, &premier)
                 .jours_a_ecrire()
-                .checked_div(r.jours_par_periode)
+                .checked_div(r.jours_par_periode.jours_a_ecrire())
                 .ok_or_else(|| socle::refus!("la période de la réadmission est de 0 jour"))?
                 + 1,
             None => 0,
         };
         for k in 0..=en_plus {
-            let fenetre = c.fenetre_jours.plus(Duree::jours(r.jours_par_periode).fois(k));
+            let fenetre = c.fenetre_jours.plus(r.jours_par_periode.fois(k));
             let sortie = premier.apres(fenetre)?;
             jours.push(sortie);
             // Allongee par les arrets (art. 3 §4) : le jour ou elle sort de la fenetre allongee a ce jour-la, jusqu'a

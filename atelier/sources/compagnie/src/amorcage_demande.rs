@@ -71,7 +71,9 @@ fn gauche(t: &str, n: usize) -> String {
 
 /// Le delai de la reponse de la DGFiP : « un délai qui ne devrait pas excéder 5 jours ouvrés » (BOI-IR-PAS-30-10-20, § 30),
 /// ni samedi, ni dimanche, ni fete legale.
-const DELAI_DE_LA_REPONSE: socle::date::JoursOuvres = socle::date::JoursOuvres::de(5);
+fn delai_de_la_reponse() -> R<socle::date::JoursOuvres> {
+    Ok(droit::regles::regles()?.reponse_de_la_dgfip.delai)
+}
 
 /// LA DEMANDE DE TAUX DU SALARIE `cle` QUI ATTEND SA REPONSE : le dernier signalement d'amorcage reel parti pour lui
 /// (accepte, et pas refuse au bilan : regle 5), s'il est parti apres le dernier taux recu pour lui, et tant que le delai
@@ -100,7 +102,8 @@ pub fn en_cours(ctx: &Contexte, cle: &IdSalarie) -> R<Option<EnCours>> {
         return Ok(None);
     }
     let jour = l.quand().jour();
-    let avant = socle::feries::compte_du_calendrier(droit::feries::feries, |f| DELAI_DE_LA_REPONSE.apres(jour, f))?;
+    let delai = delai_de_la_reponse()?;
+    let avant = socle::feries::compte_du_calendrier(droit::feries::feries, |f| delai.apres(jour, f))?;
     Ok((ctx.aujourdhui <= avant).then_some(EnCours { quand: jour, avant }))
 }
 

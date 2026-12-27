@@ -87,7 +87,7 @@ fn onze_salaries_cinq_annees_de_suite_le_forfait_social_est_du() {
     let base = grandeur::<Montant>(ligne["base"].as_str().unwrap());
     assert!(base > Montant::ZERO, "l'assiette du forfait social, la prevoyance patronale : {}", ligne);
     // CSS L. 137-16 : 8 %, au centime.
-    let forfait = base.fois_taux(Taux::points(8)).au_centime();
+    let forfait = base.fois_taux(socle::grandeurs::lu::en_texte("8").unwrap()).au_centime();
     assert_eq!(grandeur::<Montant>(ligne["montant_pat"].as_str().unwrap()), forfait, "le forfait social du bulletin, 8 % de sa base : {}", ligne);
 
     let fuller = individu(&dsn, "FULLER");

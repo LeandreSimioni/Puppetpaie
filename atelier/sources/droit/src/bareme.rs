@@ -23,7 +23,7 @@ use socle::mois::Annee;
 use socle::echec::{Lieu, Echec, R};
 use socle::grandeurs::{courte, Coefficient, Taux};
 use std::collections::BTreeMap;
-use std::num::NonZeroU32;
+use socle::valeur_de_texte::FractionDeTexte;
 
 // ------------------------------------------------------------ les petits outils
 
@@ -975,8 +975,8 @@ pub fn bareme_prevoyance(mut bar: Pile, ent: &ChampsEntreprise, sal: &SalarieDuC
             // Pas encore due : la ligne reste, a taux nul, sur l'assiette du bareme.
             prevoyance::Cotisation::PasDue { source } => {
                 rr.source = source.clone();
-                rr.taux_pat = Some(TauxDate(Taux::points(0)));
-                rr.taux_sal = Some(Taux::points(0));
+                rr.taux_pat = Some(TauxDate(Taux::ZERO));
+                rr.taux_sal = Some(Taux::ZERO);
                 rubriques.push(rr);
             }
             prevoyance::Cotisation::Due { t1, t2, sous_un_minimum } => {
@@ -1967,29 +1967,18 @@ pub fn bareme_non_resident(mut bar: Pile, sal: &SalarieDuContrat) -> R<Pile> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RepartitionDeLaTrancheUne {
     /// « 60/40 » : les deux parts en pourcentages.
-    EnPourcentages { employeur: u32, salarie: u32 },
+    EnPourcentages { employeur: Taux, salarie: Taux },
     /// « 2/3-1/3 » : les deux parts en fractions (numerateur, denominateur), telles qu'ecrites.
-    EnFractions { employeur: (u32, NonZeroU32), salarie: (u32, NonZeroU32) },
+    EnFractions { employeur: FractionDeTexte, salarie: FractionDeTexte },
 }
 
 impl RepartitionDeLaTrancheUne {
     /// La repartition ecrite `texte` : « a/b » (des pourcentages) ou « a/b-c/d » (des fractions), en nombres entiers.
     pub fn lire(texte: &str) -> R<RepartitionDeLaTrancheUne> {
         let faute = || socle::refus!("répartition de la tranche 1 illisible : {}", socle::fichiers::repr(texte));
-        let entier = |s: &str| -> R<u32> {
-            if s.is_empty() || !s.bytes().all(|b| b.is_ascii_digit()) {
-                return Err(faute());
-            }
-            s.parse::<u32>().map_err(|_| faute())
-        };
-        let fraction = |s: &str| -> R<(u32, NonZeroU32)> {
-            let (n, d) = s.split_once('/').ok_or_else(faute)?;
-            let n = entier(n)?;
-            let Some(d) = NonZeroU32::new(entier(d)?) else {
-                return Err(socle::refus!("fraction de dénominateur nul : {}", socle::fichiers::repr(s)));
-            };
-            Ok((n, d))
-        };
+        // Des pourcentages entiers, sans signe ni decimale.
+        let entier = |s: &str| -> R<Taux> { if s.bytes().all(|b| b.is_ascii_digit()) { socle::grandeurs::lu::en_texte(s).map_err(|_| faute()) } else { Err(faute()) } };
+        let fraction = |s: &str| FractionDeTexte::ecrite(s).ok_or_else(faute);
         match texte.split_once('-') {
             Some((a, b)) => Ok(RepartitionDeLaTrancheUne::EnFractions { employeur: fraction(a)?, salarie: fraction(b)? }),
             None => {
@@ -2003,8 +1992,8 @@ impl RepartitionDeLaTrancheUne {
     /// « 2/3-1/3 » : deux tiers et un tiers).
     pub fn parts(self) -> (Coefficient, Coefficient) {
         match self {
-            RepartitionDeLaTrancheUne::EnPourcentages { employeur, salarie } => (Coefficient::centiemes(employeur), Coefficient::centiemes(salarie)),
-            RepartitionDeLaTrancheUne::EnFractions { employeur: (a, b), salarie: (c, d) } => (Coefficient::fraction(a, b), Coefficient::fraction(c, d)),
+            RepartitionDeLaTrancheUne::EnPourcentages { employeur, salarie } => (employeur.en_coefficient(), salarie.en_coefficient()),
+            RepartitionDeLaTrancheUne::EnFractions { employeur, salarie } => (employeur.de(Coefficient::UN), salarie.de(Coefficient::UN)),
         }
     }
 }
@@ -2012,8 +2001,8 @@ impl RepartitionDeLaTrancheUne {
 impl std::fmt::Display for RepartitionDeLaTrancheUne {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            RepartitionDeLaTrancheUne::EnPourcentages { employeur, salarie } => write!(f, "{}/{}", employeur, salarie),
-            RepartitionDeLaTrancheUne::EnFractions { employeur: (a, b), salarie: (c, d) } => write!(f, "{}/{}-{}/{}", a, b, c, d),
+            RepartitionDeLaTrancheUne::EnPourcentages { employeur, salarie } => write!(f, "{}/{}", socle::texte::virgule(*employeur), socle::texte::virgule(*salarie)),
+            RepartitionDeLaTrancheUne::EnFractions { employeur, salarie } => write!(f, "{}-{}", employeur, salarie),
         }
     }
 }
@@ -2686,7 +2675,7 @@ mod tests_detail_urssaf {
                     let pile = bareme_du_detail_urssaf(pile).unwrap();
                     let somme = |bloc: BaseAssujettie, codes: &[C]| {
                         let siennes = pile.cotisations_dsn.iter().filter(|c| c.bloc78 == bloc && c.code81.is_some_and(|x| codes.contains(&x)));
-                        siennes.fold(Taux::points(0), |s, c| s + c.taux.unwrap().0)
+                        siennes.fold(Taux::ZERO, |s, c| s + c.taux.unwrap().0)
                     };
                     assert_eq!(somme(BaseAssujettie::BruteDeplafonnee, &[C::SolidariteAutonomie, C::AllocationsFamiliales, C::AssuranceMaladie, C::AssuranceVieillesse]), taux(5), "{} {} deplafonne", ctp, debut);
                     assert_eq!(somme(BaseAssujettie::BrutePlafonnee, &[C::AssuranceVieillesse]), taux(4), "{} {} plafonne", ctp, debut);
@@ -2773,14 +2762,14 @@ fn code_risque_valide(code: &str) -> bool {
 }
 
 /// CE QUE LA CASE DU TAUX AT/MP REFUSE, quoi qu'on force (un code risque hors de sa forme se refuse a sa lecture,
-/// `CodeRisqueAt`) : un taux avec 999ZZ (la DSN n'en declare aucun, S21.G00.40.043, SIG-11), un taux hors de (0 ; 20) %,
+/// `CodeRisqueAt`) : un taux avec 999ZZ (la DSN n'en declare aucun, S21.G00.40.043, SIG-11), un taux nul, ou qui prendrait tout le salaire,
 /// un taux sans la date a partir de laquelle il vaut (celle de la notification). `None` : rien a redire.
 pub fn taux_atmp_refuse(t: &crate::fiche::TauxAtmp) -> R<Option<String>> {
     let code = t.code_risque.as_ref();
     Ok(match (code, t.valeur) {
         (None, Some(_)) => Some("Le taux AT/MP se dit avec son code risque, tel que la notification de la CARSAT les écrit.".to_string()),
         (Some(c), Some(_)) if *c == SANS_NOTIFICATION => Some("999ZZ dit que la CARSAT n'a pas encore notifié le taux. Avec un taux, saisissez le code risque écrit à côté de lui, 923AD par exemple (compte AT/MP sur net-entreprises).".to_string()),
-        (_, Some(v)) if v <= Taux::ZERO || v >= Taux::points(20) => Some(format!("Taux AT/MP de {} % : il se donne en pourcentage, par exemple 1,50 pour 1,50 %.", socle::texte::virgule(v))),
+        (_, Some(v)) if v <= Taux::ZERO || v >= Coefficient::UN.en_taux() => Some(format!("Taux AT/MP de {} % : il se donne en pourcentage, par exemple 1,50 pour 1,50 %.", socle::texte::virgule(v))),
         (_, Some(_)) if t.depuis.is_none() => Some("Le taux AT/MP se dit avec la date à partir de laquelle il vaut, celle de la notification de la CARSAT.".to_string()),
         _ => None,
     })

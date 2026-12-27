@@ -728,7 +728,7 @@ fn convention(ctx: &Contexte, c: ChargeDeLaConvention) -> R<LaConvention> {
         });
     };
     let places = a_leur_place(&texte);
-    let depuis = ctx.aujourdhui.avant(socle::date::Duree::mois(12))?;
+    let depuis = ctx.aujourdhui.avant(droit::regles::regles()?.decisions.article_abroge.montre)?;
     // Le premier article que le plan montre (`Montrer::montre`) ; un texte dont aucun article n'est en vigueur ni fini
     // depuis douze mois ouvre son premier article.
     let premier = match places.iter().position(|p| en_vigueur_depuis(p.article, depuis)) {

@@ -727,7 +727,7 @@ pub fn jours_de_conges_non_acquis(
 ///
 /// Tous les contrats du salarie comptent : l'anciennete est celle de l'entreprise (`date_anciennete`).
 pub fn anciennete_depuis(compagnie: &VariablesDeLaCompagnie, cle: &IdSalarie, depuis: &Jour, a: &Jour) -> R<(Jour, Vec<Avis>)> {
-    let mut retranches = socle::date::Duree::jours(0);
+    let mut retranches = socle::date::Duree::NULLE;
     let mut dit = Vec::new();
     // Avant `depuis`, l'anciennete ne court pas : aucune suspension ne s'en retranche.
     if a < depuis {

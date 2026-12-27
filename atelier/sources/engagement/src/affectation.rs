@@ -384,10 +384,9 @@ fn palier_du_jour(par_lieu: &BTreeMap<String, BTreeSet<Jour>>, lieu: &str, jour:
     }
     let premier = debut_de_l_affectation(&jours)?;
     let depuis = jours[premier];
-    let presents = u32::try_from(jours.len() - premier - 1).map_err(|_| refus(socle::du_logiciel!("Un compte de jours d'affectation trop grand.")))?;
-    let comme_suivis = depuis.apres(Duree::jours(presents))?;
-    let mois = Anciennete::revolue(&depuis, &comme_suivis).fois_entieres(Anciennete::mois_fixes(1))? + 1;
-    Ok(Some(PalierDAffectation::du_mois(Duree::mois(mois))?).filter(|p| *p != PalierDAffectation::TroisPremiersMois))
+    let comme_suivis = depuis.apres(Duree::des_jours(jours[premier..].iter().skip(1).copied()))?;
+    let mois = Anciennete::revolue(&depuis, &comme_suivis).mois_entiers()?.plus(Duree::UN_MOIS);
+    Ok(Some(PalierDAffectation::du_mois(mois)?).filter(|p| *p != PalierDAffectation::TroisPremiersMois))
 }
 
 /// LE RANG DU PREMIER JOUR DE L'AFFECTATION QUI FINIT AU DERNIER DE `jours` (tries, sur un meme lieu) : en remontant, la
@@ -395,10 +394,11 @@ fn palier_du_jour(par_lieu: &BTreeMap<String, BTreeSet<Jour>>, lieu: &str, jour:
 /// `a` puis `b` sont separes de plus de trois mois quand l'absence, du lendemain de `a` a la veille de `b`, depasse trois
 /// mois de date a date : `b` vient apres le jour qui est trois mois apres le lendemain de `a`.
 fn debut_de_l_affectation(jours: &[Jour]) -> R<usize> {
+    let absence = droit::regles::regles()?.decisions.absence_du_lieu.absence;
     let mut premier = jours.len().saturating_sub(1);
     while premier > 0 {
         let (a, b) = (jours[premier - 1], jours[premier]);
-        if b > a.lendemain()?.apres(Duree::mois(3))? {
+        if b > a.lendemain()?.apres(absence.nombre())? {
             break;
         }
         premier -= 1;

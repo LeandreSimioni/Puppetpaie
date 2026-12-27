@@ -10,7 +10,7 @@
 
 use socle::grandeurs::Montant;
 use droit::plafond::{plafond_urssaf, Pss};
-use socle::date::{Duree, Jour, Periode};
+use socle::date::{Jour, Periode};
 use socle::mois::{Annee, Mois};
 use socle::echec::R;
 use std::collections::HashMap;
@@ -45,7 +45,7 @@ fn table() -> HashMap<Annee, Pss> {
 
 /// Le jour `n` jours apres `depuis`.
 fn ajouter(depuis: Jour, n: u32) -> Jour {
-    depuis.apres(Duree::jours(n)).unwrap()
+    depuis.apres(crate::outils::jours(n)).unwrap()
 }
 
 /// Les `duree` premiers jours du contrat.
@@ -129,7 +129,7 @@ fn bornes_incluses_et_exemples_des_bulletins() {
     let pss = pss_depuis_table(&t);
     // FAVART 24/05/2026 : un jour, une journee -> 30 x 12 = 360.
     let r = plafond_urssaf(&Periode::du_jour(j("2026-05-24")), true, &pss, &[j("2026-05-24")]).unwrap();
-    assert_eq!(r, Montant::euros(360));
+    assert_eq!(r, montant("360"));
     // FAVART 13-22/05/2026 : dix jours, un jour travaille, 4005 x 10 / 31 (R. 242-2, I, al. 3).
     let r = plafond_urssaf(&du_au(j("2026-05-13"), j("2026-05-22")), true, &pss, &[j("2026-05-15")]).unwrap();
     assert_eq!(r, montant("1291.94"));
@@ -144,9 +144,9 @@ fn bornes_incluses_et_exemples_des_bulletins() {
 #[test]
 fn la_regularisation_cumule_chaque_assiette_sur_sa_base_et_ses_paies() {
     use droit::plafond::{assiettes_plafonnees, AnneeAnterieure, Plafonnement, PorteesParLaPaie, Regularisees, RemunerationsRegularisees};
-    let quatre = socle::grandeurs::Coefficient::entier_fixe(4);
+    let quatre = socle::grandeurs::lu::en_texte("4").unwrap();
     let tranches = droit::forme_bareme::TranchesDuPlafond {
-        t2: socle::grandeurs::Coefficient::entier_fixe(8),
+        t2: socle::grandeurs::lu::en_texte("8").unwrap(),
         t2_conventionnelle: quatre,
         chomage: quatre,
         apec: quatre,

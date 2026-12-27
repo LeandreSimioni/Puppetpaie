@@ -160,10 +160,10 @@ pub fn plafond_de_la_periode(
     for mois in periode.mois() {
         let Some(commun) = periode.croise(&Periode::du_mois(mois)) else { continue };
         let entiers = commun.jours().filter(|j| !sans_remuneration.jours.contains(j) && !sans_remuneration.reduits.contains_key(j)).count();
-        let (mensuel, du_mois) = (pss(mois.annee())?.mensuel, Jours::fixes(mois.jours()));
+        let (mensuel, du_mois) = (pss(mois.annee())?.mensuel, Jours::du_mois(mois));
         prorata += mensuel.prorata(Jours::de_dates(entiers), du_mois);
         for (_, part) in sans_remuneration.reduits.iter().filter(|(j, _)| commun.contient(j) && !sans_remuneration.jours.contains(j)) {
-            prorata += mensuel.prorata(Jours::de_dates(1), du_mois) * *part;
+            prorata += mensuel.prorata(Jours::UN, du_mois) * *part;
         }
     }
     match temps_partiel {

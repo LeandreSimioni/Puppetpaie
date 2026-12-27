@@ -25,9 +25,8 @@
 //! dans une raison (un refus du calcul) devient `<MONTANT>`.
 //!
 //! UNE PAIE SE COMPARE UNE FOIS, sauf quand le calcul l'a refusee (une configuration a completer) ou que le logiciel ne
-//! livre pas de quoi la calculer : elle se compare de nouveau a l'ouverture suivante. Une paie d'avant
-//! `engagement::ecarts::COMPAREE_TOUJOURS_DES` que le logiciel ne sait pas calculer n'est pas une comparaison : ni
-//! incident, ni registre. UN RAPPORT DEJA NOTE NE SE NOTE PAS DEUX FOIS (meme resume, meme detail : sa
+//! livre pas de quoi la calculer : elle se compare de nouveau a l'ouverture suivante. Une paie d'avant ce
+//! que le logiciel livre (`SorteDeNonComparaison::AvantNosDonnees`) n'est pas une comparaison : ni incident, ni registre. UN RAPPORT DEJA NOTE NE SE NOTE PAS DEUX FOIS (meme resume, meme detail : sa
 //! signature, que garde `journal/ecarts-import-notes.json`) : un import rejoue ne renvoie rien.
 
 use droit::fiche::Lue as _;

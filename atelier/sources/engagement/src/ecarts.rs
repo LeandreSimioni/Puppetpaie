@@ -31,7 +31,7 @@
 //! quand elle se refait, pour ce qu'une ligne seule ne dit pas. Chaque difference part une fois (`une_fois`).
 //!
 //! CE QUI EMPECHE DE REFAIRE TOUTE LA PAIE (regle 1) : une periode dont le logiciel ne livre pas le bareme, ou la couche de la
-//! convention (`droit::contexte::RienDeLivre` ; avant `COMPAREE_TOUJOURS_DES`, cela ne se dit pas), une ligne de remuneration soumise sans rubrique, une saisie que le calcul refuse (une fiche incomplete). Une
+//! convention (`droit::contexte::RienDeLivre`), une ligne de remuneration soumise sans rubrique, une saisie que le calcul refuse (une fiche incomplete). Une
 //! paie sans bulletin (la DSN seule ne porte pas ses lignes) n'est pas une comparaison.
 //!
 //! CE QUI SE REND NE DESIGNE PERSONNE : la cotisation, les libelles, la grandeur, les deux taux et l'ecart RELATIF d'une
@@ -349,10 +349,9 @@ pub struct Comparaison {
 }
 
 impl Comparaison {
-    /// Ce qui l'a empechee, quand l'editeur doit le savoir (`SorteDeNonComparaison::dite_a_l_editeur`) ; ce qui n'est pas
-    /// livre d'une periode d'avant `COMPAREE_TOUJOURS_DES` ne se reproche pas.
+    /// Ce qui l'a empechee, quand l'editeur doit le savoir (`SorteDeNonComparaison::dite_a_l_editeur`).
     pub fn refus_pour_l_editeur(&self) -> Option<&NonComparee> {
-        self.pas_refaite.as_ref().filter(|n| n.sorte.dite_a_l_editeur() && (n.sorte != SorteDeNonComparaison::RienDeLivre || self.mois.annee() >= COMPAREE_TOUJOURS_DES))
+        self.pas_refaite.as_ref().filter(|n| n.sorte.dite_a_l_editeur())
     }
 
     /// LA PAIE NE S'EST PAS COMPAREE ET SE COMPARE DE NOUVEAU quand la compagnie s'ouvre : ce que sa sorte dit
@@ -381,6 +380,9 @@ pub enum SorteDeNonComparaison {
     /// Le logiciel ne livre pas de quoi la calculer (`droit::contexte::RienDeLivre` : le bareme de son annee, la couche
     /// de sa convention).
     RienDeLivre,
+    /// La paie est d'avant ce que le logiciel livre (`RienDeLivre::avant_nos_donnees`) : il n'a pas les valeurs de ce
+    /// jour-la, et ne compare pas.
+    AvantNosDonnees,
     /// Le spectacle de la paie ne se reconnait pas : aucune fiche de spectacle ne le porte, ou son titre en designe
     /// plusieurs (`Contexte::spectacle`) ; la paie se compare quand une seule fiche le porte.
     SpectacleNonReconnu,
@@ -409,6 +411,7 @@ impl SorteDeNonComparaison {
         match self {
             SorteDeNonComparaison::PiecesInsuffisantes => false,
             SorteDeNonComparaison::RienDeLivre
+            | SorteDeNonComparaison::AvantNosDonnees
             | SorteDeNonComparaison::SpectacleNonReconnu
             | SorteDeNonComparaison::EffectifAbsent
             | SorteDeNonComparaison::TauxAtmpAbsent
@@ -431,6 +434,7 @@ impl SorteDeNonComparaison {
             | SorteDeNonComparaison::TauxAtmpAbsent
             | SorteDeNonComparaison::CaseDeLaCompagnie
             | SorteDeNonComparaison::SpectacleNonReconnu
+            | SorteDeNonComparaison::AvantNosDonnees
             | SorteDeNonComparaison::PiecesInsuffisantes => false,
             SorteDeNonComparaison::RienDeLivre | SorteDeNonComparaison::SaisieRefusee | SorteDeNonComparaison::Panne => true,
         }
@@ -440,6 +444,7 @@ impl SorteDeNonComparaison {
     pub fn code(self) -> &'static str {
         match self {
             SorteDeNonComparaison::RienDeLivre => "rien_de_livre",
+            SorteDeNonComparaison::AvantNosDonnees => "avant_nos_donnees",
             SorteDeNonComparaison::SpectacleNonReconnu => "spectacle_non_reconnu",
             SorteDeNonComparaison::EffectifAbsent => "effectif_absent",
             SorteDeNonComparaison::TauxAtmpAbsent => "taux_atmp_absent",
@@ -466,9 +471,9 @@ impl SorteDeNonComparaison {
     /// verification refuse, une valeur illisible a redire : AGENTS, « Vide et illisible ») est de son cote, comme un
     /// manque ; puis une panne ; un manque, sa sorte : celle de sa classe quand elle nomme l'effectif ou le taux AT/MP,
     /// sinon celle de l'endroit qui l'a note.
-    fn du_refus(raison: &Echec, rien_de_livre: bool, vient: Option<SorteDeNonComparaison>) -> SorteDeNonComparaison {
-        if rien_de_livre {
-            return SorteDeNonComparaison::RienDeLivre;
+    fn du_refus(raison: &Echec, rien_de_livre: Option<SorteDeNonComparaison>, vient: Option<SorteDeNonComparaison>) -> SorteDeNonComparaison {
+        if let Some(sorte) = rien_de_livre {
+            return sorte;
         }
         if matches!(raison.classe, Some(socle::echec::Classe::FicheRefusee | socle::echec::Classe::ValeurARedire)) {
             return SorteDeNonComparaison::CaseDeLaCompagnie;
@@ -537,21 +542,13 @@ pub(crate) const ECART_DE_TAUX_TOLERE: Taux = Taux::CINQ_DIX_MILLIEMES;
 
 /// Le taux AT/MP notifie d'un pour cent auquel la paie importee se calcule d'abord : sa ligne AT/MP y porte le facteur
 /// que le bareme applique au contrat, d'ou se lit le taux notifie que le bulletin a applique.
-const TAUX_ATMP_D_ESSAI: Taux = Taux::points(1);
-
-/// LA PREMIERE ANNEE DONT CHAQUE PAIE IMPORTEE SE COMPARE TOUJOURS : une decision de l'editeur, pas un texte (Leandre,
-/// 23/11/2026 : « Si ça arrive avant 2026, on compare pas d'après moi. » « On aura toujours les barèmes pour comparer. »
-/// « On n'a pas les barèmes de toutes les conventions »). Avant, une paie dont le logiciel ne livre pas de quoi la
-/// calculer (`RienDeLivre`) entre dans l'historique sans comparaison ni incident ; a partir d'elle, ce manque fait un
-/// incident.
-pub const COMPAREE_TOUJOURS_DES: socle::mois::Annee = socle::annee!("2026");
+const TAUX_ATMP_D_ESSAI: Taux = Taux::UN_POUR_CENT;
 
 /// Les comparaisons de chaque paie de l'engagement importe `imp`, mois par mois. `deja` : la paie de cette empreinte (`empreinte`) est
 /// deja comparee, elle ne se compare pas deux fois. UNE PAIE QUE LA SEULE DSN DECLARE n'a pas de lignes de cotisation a
 /// comparer (`PaieVersee::cotisations`, vide sans bulletin) : elle n'est pas une comparaison, ni faite ni manquee, et ne
-/// fait aucun incident ; le bulletin du meme mois, repris ensuite, la rend comparable. UNE PAIE D'AVANT
-/// `COMPAREE_TOUJOURS_DES` DONT LE LOGICIEL NE LIVRE PAS DE QUOI LA CALCULER (le bareme de son annee, la couche de sa
-/// convention : `droit::contexte::RienDeLivre`) non plus : elle n'entre pas au registre, et la version qui livrera ce qui
+/// fait aucun incident ; le bulletin du meme mois, repris ensuite, la rend comparable. UNE PAIE D'AVANT CE QUE LE LOGICIEL
+/// LIVRE (`SorteDeNonComparaison::AvantNosDonnees`) non plus : elle n'entre pas au registre, et la version qui livrera ce qui
 /// manque la comparera a l'ouverture. Chaque paie se calcule sur `lu`, le jour qu'on est `aujourdhui`, datee de la fin
 /// de son mois.
 pub fn comparer(lu: &Arc<LuDeLaCompagnie>, aujourdhui: Jour, compagnie: &VariablesDeLaCompagnie, imp: &Importe, deja: &dyn Fn(&EmpreinteCourte) -> bool) -> Vec<Comparaison> {
@@ -697,7 +694,7 @@ struct Suivi {
     cadre: Option<bool>,
     taux_atmp: Option<OrigineDuTauxAtmp>,
     /// Le logiciel ne livre pas de quoi la calculer (`droit::contexte::RienDeLivre`).
-    rien_de_livre: bool,
+    rien_de_livre: Option<SorteDeNonComparaison>,
     /// La sorte de raison que l'endroit d'un refus dit (`a_refaire`, `refusee`, `non_reconnu`) ; aucune : un refus que
     /// les pieces font (`SorteDeNonComparaison::du_refus`).
     sorte: Option<SorteDeNonComparaison>,
@@ -743,10 +740,13 @@ fn refaire<'a>(
     let annee = mois.annee();
     let mut ctx = Contexte::de(lu.clone(), aujourdhui, fin).avec_les_taux_appliques(appliques.to_vec());
     // CE QUE LE LOGICIEL NE LIVRE PAS (le bareme de l'annee, la couche de la convention), avant toute autre raison : une
-    // version suivante peut l'apporter, la paie se compare de nouveau a l'ouverture suivante (sa sorte, `RienDeLivre`),
-    // et `comparer` dit si elle compte.
+    // version suivante peut l'apporter, la paie se compare de nouveau a l'ouverture suivante (sa sorte,
+    // `RienDeLivre` ou `AvantNosDonnees`).
     if let Err(rien) = ctx.de_quoi_calculer(&fin).map_err(|m| a_refaire(c, m))? {
-        c.rien_de_livre = true;
+        c.rien_de_livre = Some(match rien.avant_nos_donnees(&aujourdhui)? {
+            true => SorteDeNonComparaison::AvantNosDonnees,
+            false => SorteDeNonComparaison::RienDeLivre,
+        });
         return Err(rien.into());
     }
     let jours_comptes = match jours_comptes.map(socle::grandeurs::entiere) {

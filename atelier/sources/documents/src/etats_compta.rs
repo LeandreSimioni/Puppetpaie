@@ -1361,7 +1361,7 @@ pub fn balance(ctx: &Contexte, d: &Demande) -> R<Tableau> {
 /// Le taux REEL des cotisations patronales d'un salarie -- ses cotisations patronales sur son
 /// brut, sur les douze mois qui finissent a `jusqu_a`. Rend (taux en %, nombre de bulletins lus).
 fn taux_patronal(lignes: &[crate::etats_paie::LigneLivre], cle: &droit::contexte::IdSalarie, jusqu_a: Mois) -> R<(Option<Taux>, usize)> {
-    let depart = jusqu_a.avant(socle::date::Duree::mois(12)).map_err(|x| x.reclasser(Classe::Illisible))?;
+    let depart = jusqu_a.avant(droit::regles::regles()?.decisions.taux_des_conges.sur).map_err(|x| x.reclasser(Classe::Illisible))?;
     // Les bulletins du salarie sur les douze mois qui disent leur brut et leurs cotisations patronales.
     let c = crate::etats_paie::CumulDuLivre::des(
         lignes.iter().filter(|l| l.brut.is_some() && l.cotisations_patronales.is_some() && l.cle_salarie == *cle && depart < l.mois && l.mois <= jusqu_a),
@@ -1552,7 +1552,7 @@ pub fn provision_conges(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         }
     };
     let fin = m.dernier_jour();
-    let depart_du_taux = m.avant(socle::date::Duree::mois(12)).map_err(|x| x.reclasser(Classe::Illisible))?.suivant();
+    let depart_du_taux = m.avant(droit::regles::regles()?.decisions.taux_des_conges.sur).map_err(|x| x.reclasser(Classe::Illisible))?.suivant();
     // Le livre des douze mois qui finissent a `m`, pour le taux de chaque salarie, et rien d'autre : ce qu'il dit de ces
     // mois hors de la periode n'est pas de cet etat ; ce qui manque au taux d'un salarie se dit sur lui (`a_dire_de`).
     let douze = p.entre(depart_du_taux, m);

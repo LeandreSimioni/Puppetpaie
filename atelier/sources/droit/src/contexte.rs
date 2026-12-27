@@ -296,7 +296,7 @@ impl EffectifsParAnnee {
     pub fn valeur(&self, annee_paie: Annee) -> Option<socle::grandeurs::Effectif> {
         match self.annees.range(..annee_paie).next_back() {
             Some((_, v)) => Some(*v),
-            None => annee_paie.les_precedentes(Duree::annees(1)).into_iter().find_map(|a| self.annee(a)),
+            None => annee_paie.les_precedentes(Duree::UNE_ANNEE).into_iter().find_map(|a| self.annee(a)),
         }
     }
 
@@ -444,6 +444,18 @@ pub enum RienDeLivre {
     Bareme(SansValeur),
     SansCouche { an: Annee, idcc: Idcc, couvertes: Vec<Idcc> },
     NonConfirmee { an: Annee, idcc: Idcc, libelle: String, a_confirmer: Option<String> },
+}
+
+impl RienDeLivre {
+    /// LA PAIE EST-ELLE D'AVANT CE QUE LE LOGICIEL LIVRE : ce qui manque ce jour-la est livre a `aujourdhui`, ses valeurs
+    /// commencent plus tard. On n'a pas les donnees d'avant : il n'y a rien a comparer, ni a corriger.
+    pub fn avant_nos_donnees(&self, aujourdhui: &Jour) -> R<bool> {
+        let Ok(socle) = socle_livre_au(aujourdhui)? else { return Ok(false) };
+        Ok(match self {
+            RienDeLivre::Bareme(_) => true,
+            RienDeLivre::SansCouche { idcc, .. } | RienDeLivre::NonConfirmee { idcc, .. } => convention(&socle, idcc).is_ok(),
+        })
+    }
 }
 
 impl From<RienDeLivre> for Echec {

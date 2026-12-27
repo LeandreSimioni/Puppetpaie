@@ -200,7 +200,7 @@ fn lire_un_contrat_sur_deux_mois_colonne_par_colonne() {
     let q = aer::lire_quantites(&aer::champs(&deux_mois(10)).unwrap()).unwrap();
     assert_eq!(q.iter().map(|l| l.numero.as_ref().map(engagement::numeros::NumeroContrat::as_str)).collect::<Vec<_>>(), [Some("SI2.26.19"), Some("SI2.26.19")], "la suite du contrat garde son numero");
     assert_eq!(q.iter().map(|l| (l.debut, l.fin)).collect::<Vec<_>>(), [(Some(jour("2026-09-29")), Some(jour("2026-09-30"))), (Some(jour("2026-10-01")), Some(jour("2026-10-16")))]);
-    assert_eq!(q.iter().map(|l| l.heures).collect::<Vec<_>>(), [Some(socle::grandeurs::Heures::fixes(8)), Some(socle::grandeurs::Heures::fixes(10))]);
+    assert_eq!(q.iter().map(|l| l.heures).collect::<Vec<_>>(), [Some(socle::grandeurs::lu::en_texte("8").unwrap()), Some(socle::grandeurs::lu::en_texte("10").unwrap())]);
 }
 
 // ------------------------------------------------------------------ authentifier

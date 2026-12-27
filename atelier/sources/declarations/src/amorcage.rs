@@ -289,7 +289,7 @@ pub fn generer(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaC
         let depuis = *s.date_anciennete.exigee(&s, droit::fiche::CaseSalarie::DateAnciennete)?;
         // La norme interdit zero (CCH-12) : un debut avant la date d'anciennete en declare un jour.
         let jours = Anciennete::en_jours(&depuis, &e.contrat().debut());
-        bloc_anciennete(&mut f, paie, if jours.nulle() { Duree::jours(1) } else { jours })?;
+        bloc_anciennete(&mut f, paie, if jours.nulle() { Duree::UN_JOUR } else { jours })?;
     }
 
     let n = f.lignes.len() + 2;

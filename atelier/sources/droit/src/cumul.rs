@@ -389,14 +389,14 @@ fn jours_couverts(dans: &Periode, periodes: &[PeriodeIndemnisee], droit_ouvert: 
 
 /// Les jours `jours`, comptes en duree (ceux d'une fenetre de quelques centaines de jours).
 fn en_duree(jours: &std::collections::BTreeSet<Jour>) -> Duree<EnJours> {
-    Duree::jours(jours.iter().fold(0u32, |n, _| n + 1))
+    Duree::des_jours(jours.iter().copied())
 }
 
 /// LES JOURS QUI ALLONGENT LA PERIODE de `jours` jours qui finit a `fin` (art. 3 §4 : elles « allongent d'autant la
 /// période au cours de laquelle est recherchée la condition d'affiliation ») : ceux des periodes qui l'allongent, dans la
 /// periode allongee d'autant, jusqu'a ce qu'elle ne s'allonge plus (une periode plus ancienne y entre a son tour).
 pub fn jours_qui_allongent(fin: Jour, jours: Duree<EnJours>, periodes: &[PeriodeIndemnisee], droit_ouvert: bool) -> R<Duree<EnJours>> {
-    let mut n = Duree::jours(0);
+    let mut n = Duree::NULLE;
     loop {
         let p = jours_jusqu_au(fin, jours.plus(n))?;
         let m = en_duree(&jours_couverts(&p, periodes, droit_ouvert, |r| r == RegleDeLaPeriode::AllongeLaPeriode));

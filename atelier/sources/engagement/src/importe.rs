@@ -1452,8 +1452,7 @@ impl Importe {
 
         // Le bareme de la paie range les bases ; ses taux se lisent sur les pieces (`calcul::bareme_pour_ranger`). Une paie
         // d'une annee dont le logiciel ne livre pas le bareme (ou la couche de la convention, `RienDeLivre`) entre dans
-        // l'historique telle que le bulletin la dit : seules ses bases restent sans assiette (atelier/docs/IMPORT.md, « L'import » :
-        // avant 2026, on ne compare que ce que le logiciel sait calculer).
+        // l'historique telle que le bulletin la dit : seules ses bases restent sans assiette (atelier/docs/IMPORT.md, « L'import »).
         let bar = pile_de_la_paie_importee(&ctx, &engagement, &sal, &nat)?;
         // Un regroupement n'est pas une rubrique du bareme : sa base ne se range pas.
         fn de_cotisation(l: &CotisationImprimee) -> Option<&droit::forme_bareme::IdDeCotisation> {

@@ -551,6 +551,21 @@ impl Montant {
     /// Un centime (`0.01`) : l'ecart de montant qu'un arrondi fait sur une ligne.
     pub const UN_CENTIME: Montant = Montant(Decimal::from_parts(1, 0, 0, false, 2));
 
+    /// L'UNITE, ET LES DEUX ECHELLES OU UNE EXPLICATION SE LIT (« pour 100 € de brut », « tous les 1 000 € »).
+    pub const UN_EURO: Montant = Montant(Decimal::ONE);
+    pub const CENT_EUROS: Montant = Montant(Decimal::ONE_HUNDRED);
+    pub const MILLE_EUROS: Montant = Montant(Decimal::ONE_THOUSAND);
+
+    /// LE MILIEU de deux montants.
+    pub fn milieu(self, autre: Montant) -> Montant {
+        Montant(num::div(self.0 + autre.0, Decimal::TWO))
+    }
+
+    /// CE MONTANT D'UNE ANNEE, POUR UN DE SES MOIS : le douzieme.
+    pub fn par_mois(self) -> Montant {
+        Montant(num::div(self.0, Decimal::from(crate::date::MOIS_D_UNE_ANNEE)))
+    }
+
     /// CE MONTANT D'UN MOIS, SUR UNE ANNEE : douze mois.
     pub fn sur_l_annee(self) -> Montant {
         Montant(num::mul(self.0, Decimal::from(crate::date::MOIS_D_UNE_ANNEE)))
@@ -667,10 +682,6 @@ impl Montant {
         Montant(e)
     }
 
-    /// Un montant qu'un texte fixe, en euros entiers (`4000` : le seuil d'un versement unique de la taxe sur les salaires).
-    pub const fn euros(n: u32) -> Montant {
-        Montant(Decimal::from_parts(n, 0, 0, false, 0))
-    }
 }
 
 impl std::ops::Mul<Coefficient> for Montant {
@@ -695,30 +706,23 @@ impl Coefficient {
     /// Un.
     pub const UN: Coefficient = Coefficient(Decimal::ONE);
 
-    /// Un coefficient qu'un texte fixe, entier (`400` : 400 fois le SMIC horaire, D5212-20).
-    pub const fn entier_fixe(n: u32) -> Coefficient {
-        Coefficient(Decimal::from_parts(n, 0, 0, false, 0))
+    /// LES `n` PAS EGAUX DE ZERO A UN, le dernier compris (les points d'une courbe).
+    pub fn pas_egaux(n: std::num::NonZeroU32) -> impl Iterator<Item = Coefficient> {
+        (1..=n.get()).map(move |i| Coefficient::fraction(i, n))
     }
 
-    /// Un coefficient qu'un texte fixe, en dixiemes (`6` : 0,6, le diviseur du parametre T de la reduction generale).
-    pub const fn dixiemes(n: u32) -> Coefficient {
-        Coefficient(Decimal::from_parts(n, 0, 0, false, 1))
+    /// OU EN EST UN TRAVAIL dont `faits` elements sur `tous` le sont ; `None` : il n'y en a aucun, ou trop pour se compter.
+    pub fn avancement(faits: usize, tous: usize) -> Option<Coefficient> {
+        let tous = std::num::NonZeroU32::new(u32::try_from(tous).ok()?)?;
+        Some(Coefficient::fraction(u32::try_from(faits).ok()?, tous))
     }
 
-    /// Un coefficient qu'un texte fixe, en dix-milliemes (`9825` : 0,9825, la part du brut soumise a la CSG apres
-    /// l'abattement de 1,75 % pour frais professionnels).
-    pub const fn dix_milliemes(n: u32) -> Coefficient {
-        Coefficient(Decimal::from_parts(n, 0, 0, false, 4))
-    }
 
-    /// Un coefficient qu'un texte fixe, en centiemes (`65` : 65 %).
-    pub const fn centiemes(n: u32) -> Coefficient {
-        Coefficient(Decimal::from_parts(n, 0, 0, false, 2))
-    }
 
-    /// Une fraction qu'un texte fixe (`2` sur `3` : les deux tiers de D1226-1, 2°), exacte a vingt-huit chiffres
-    /// (`num::div`).
-    pub fn fraction(numerateur: u32, denominateur: std::num::NonZeroU32) -> Coefficient {
+
+
+    /// `numerateur` sur `denominateur`, exact a vingt-huit chiffres (`num::div`).
+    pub(crate) fn fraction(numerateur: u32, denominateur: std::num::NonZeroU32) -> Coefficient {
         Coefficient(num::div(Decimal::from(numerateur), Decimal::from(denominateur.get())))
     }
 
@@ -782,6 +786,9 @@ impl Taux {
     pub const ZERO: Taux = Taux(Decimal::from_parts(0, 0, 0, false, 2));
 
     /// Cinq dix-milliemes de point (`0.0005`) : l'ecart qu'un arrondi fait sur un taux imprime.
+    /// UN POUR CENT.
+    pub const UN_POUR_CENT: Taux = Taux(Decimal::ONE);
+
     pub const CINQ_DIX_MILLIEMES: Taux = Taux(Decimal::from_parts(5, 0, 0, false, 4));
 
     /// Cent pour cent (`100`) : le tout, qu'une part ne depasse pas.
@@ -809,20 +816,8 @@ impl Taux {
         Taux(num::court(self.0.round_dp_with_strategy(decimales, RoundingStrategy::MidpointAwayFromZero)))
     }
 
-    /// Un taux qu'un texte fixe, en points entiers (`20` : 20 %).
-    pub const fn points(n: u32) -> Taux {
-        Taux(Decimal::from_parts(n, 0, 0, false, 0))
-    }
 
-    /// Un taux qu'un texte fixe, en centiemes de point (`40` : 0,40 %).
-    pub const fn centiemes_de_point(n: u32) -> Taux {
-        Taux(Decimal::from_parts(n, 0, 0, false, 2))
-    }
 
-    /// Un taux ecrit en milliemes de point (`2836` : 2,836 %), ses trois decimales ecrites.
-    pub const fn milliemes_de_point(n: u32) -> Taux {
-        Taux(Decimal::from_parts(n, 0, 0, false, 3))
-    }
 
     /// Au centieme de point, la moitie vers zero (sans zero ajoute : `3.9` reste `3.9`) : la part salariale de la
     /// retraite complementaire en tranche 1 (`droit::bareme::parts_t1`).
@@ -863,10 +858,6 @@ impl Cachets {
         Cachets(Decimal::from(n))
     }
 
-    /// Des cachets qu'un texte fixe, entiers (`5` : l'engagement a la semaine d'un artiste de la 3097).
-    pub const fn fixes(n: u32) -> Cachets {
-        Cachets(Decimal::from_parts(n, 0, 0, false, 0))
-    }
 
     /// CES CACHETS AU PRORATA DE `part` SUR `tout`, A L'ENTIER SUPERIEUR : la limite mensuelle d'un mois que la periode
     /// de reference des droits ne couvre qu'en partie (annexe X, art. 3 §1 : « [28 ÷ 20,8] x nombre de jours calendaires
@@ -885,6 +876,11 @@ impl Jours {
     /// Un jour (le singulier d'une phrase).
     pub const UN: Jours = Jours(Decimal::ONE);
 
+    /// Les jours du `mois`.
+    pub fn du_mois(mois: crate::mois::Mois) -> Jours {
+        Jours(Decimal::from(mois.jours()))
+    }
+
     /// Les jours que `n` dates comptent, une par jour : un compte devient des jours.
     pub fn de_dates(n: usize) -> Jours {
         Jours(Decimal::from(n))
@@ -893,16 +889,7 @@ impl Jours {
     /// Un demi-jour.
     pub const DEMI: Jours = Jours(Decimal::from_parts(5, 0, 0, false, 1));
 
-    /// Des jours qu'un texte fixe, entiers (`21` : les jours d'un mois incomplet d'un artiste, CCN 1285, art. X.3).
-    pub const fn fixes(n: u32) -> Jours {
-        Jours(Decimal::from_parts(n, 0, 0, false, 0))
-    }
 
-    /// Des jours qu'un texte fixe, entiers et jamais nuls (la semaine de 5 jours d'un artiste de la 3097, titre III) :
-    /// un diviseur.
-    pub const fn non_nuls(n: std::num::NonZeroU32) -> NonNul<Jours> {
-        NonNul(Jours::fixes(n.get()))
-    }
 
     /// Au demi-jour le plus proche, la moitie loin de zero (1,04 jour : 1 ; 1,3 : 1,5) : des jours qu'une phrase dit
     /// « environ ». Aucun texte deposé ne dit cet arrondi.
@@ -1036,15 +1023,7 @@ impl HeuresParUnite {
     /// Zero heure par unite (une indemnite, le maintien : ce n'est pas du travail).
     pub const ZERO: HeuresParUnite = HeuresParUnite(Decimal::ZERO);
 
-    /// Des heures par unite qu'un texte fixe, entieres (`35` : la semaine de 35 h).
-    pub const fn fixes(n: u32) -> HeuresParUnite {
-        HeuresParUnite(Decimal::from_parts(n, 0, 0, false, 0))
-    }
 
-    /// Des heures par unite qu'un texte fixe, en dixiemes d'heure (`315` : 31,5 h, la semaine de 4,5 journees de 7 h).
-    pub const fn dixiemes(n: u32) -> HeuresParUnite {
-        HeuresParUnite(Decimal::from_parts(n, 0, 0, false, 1))
-    }
 }
 
 /// Une quantite fois ses heures par unite : des heures (14 services de 4 h : 56 h).
@@ -1077,15 +1056,7 @@ impl Heures {
     /// Un jour a vingt-quatre heures : l'equivalence du calendrier.
     pub const D_UN_JOUR: Heures = Heures(Decimal::from_parts(24, 0, 0, false, 0));
 
-    /// Des heures qu'un texte fixe, entieres (`10` : la duree quotidienne maximale de travail effectif, L. 3121-18).
-    pub const fn fixes(n: u32) -> Heures {
-        Heures(Decimal::from_parts(n, 0, 0, false, 0))
-    }
 
-    /// Des heures qu'un texte fixe, en centiemes d'heure (`15167` : 151,67 h, la duree legale d'un mois, L. 3121-27).
-    pub const fn centiemes(n: u32) -> Heures {
-        Heures(Decimal::from_parts(n, 0, 0, false, 2))
-    }
 
     /// Ces heures en minutes, exactes (`9.75` h : `585` minutes) : heures x 60 = minutes.
     pub fn en_minutes(self) -> Minutes {
@@ -1205,10 +1176,6 @@ impl Effectif {
         Effectif(num::div(self.0, Decimal::from(n)))
     }
 
-    /// Un effectif qu'un texte fixe, en personnes (`250` : le seuil de la contribution supplementaire a l'apprentissage).
-    pub const fn personnes(n: u32) -> Effectif {
-        Effectif(Decimal::from_parts(n, 0, 0, false, 0))
-    }
 
     /// Cet effectif `n` fois : effectif x compte = effectif. Un compte n'est pas une grandeur (« Le glossaire »).
     pub fn fois(self, n: usize) -> Effectif {
@@ -1348,6 +1315,11 @@ const MILLE_KO: Octets = Octets::en_ko(1000);
 impl Octets {
     /// Rien.
     pub const ZERO: Octets = Octets(0);
+
+    /// LES QUARTS DE `tout` DEJA LA, de 0 a 4 ; `None` quand `tout` est vide.
+    pub fn quarts_de(self, tout: Octets) -> Option<u64> {
+        self.0.saturating_mul(4).checked_div(tout.0)
+    }
 
     /// `ko` Ko.
     pub const fn en_ko(ko: u64) -> Octets {

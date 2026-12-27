@@ -800,7 +800,7 @@ fn ce_que_dit_la_paie(ctx: &Contexte, p: &Paie, taux_impot: Option<droit::pas::T
 
     let droits = engagement::cumul::ce_que_compte_la_paie(ctx, p)?.map(|d| {
         let phrase = match (d.cachets.est_nul(), d.heures.est_nul()) {
-            (false, _) if d.cachets == Cachets::de_dates(1) => "Ce cachet compte pour les droits au chômage des intermittents.".to_string(),
+            (false, _) if d.cachets == Cachets::UN => "Ce cachet compte pour les droits au chômage des intermittents.".to_string(),
             (false, _) => format!("Ces {} cachets comptent pour les droits au chômage des intermittents.", socle::texte::virgule(d.cachets)),
             (true, false) => format!("Ces {} heures comptent pour les droits au chômage des intermittents.", socle::texte::virgule(d.heures)),
             (true, true) => "Cette paie ne compte ni cachet ni heure pour les droits au chômage des intermittents.".to_string(),

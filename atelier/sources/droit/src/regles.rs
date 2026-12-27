@@ -5,7 +5,7 @@ use std::sync::{Arc, OnceLock};
 
 use crate::source::{regle, Fondement};
 use socle::echec::R;
-use socle::date::{Duree, EnJours, EnMois, JoursOuvrables};
+use socle::date::{Duree, EnJours, EnMois, JoursOuvrables, JoursOuvres};
 use socle::grandeurs::{Cachets, Coefficient, Effectif, Heures, HeuresParUnite, Montant, Taux};
 use socle::mois::{Annee, JourDUnMois, MoisDeLAnnee};
 use socle::valeur_de_texte::{Borne, FractionDeTexte, JourDUneAnnee, Rang};
@@ -47,6 +47,10 @@ pub struct Regles {
     pub artiste_a_la_semaine_3097: ArtisteALaSemaine,
     /// CCN 3090, la grille administrative.
     pub echelons_3090: EchelonsDAnciennete,
+    pub ferie_chome: FerieChome,
+    pub exoneration_de_la_taxe_d_apprentissage: ExonerationDeLaTaxeDApprentissage,
+    pub reponse_de_la_dgfip: ReponseDeLaDgfip,
+    pub decisions: Decisions,
 }
 
 /// LA SEULE LECTURE DE `regles-base.json` : sa forme.
@@ -635,5 +639,74 @@ regle! {
     /// Un echelon de plus a chacun de ces temps passes dans l'entreprise et dans la fonction.
     pub struct EchelonsDAnciennete {
         pub depuis: Vec<Borne<Duree<EnMois>>>,
+    }
+}
+
+regle! {
+    /// L'anciennete qu'il faut pour qu'un ferie chome soit paye (`conges::feries_non_payes`).
+    pub struct FerieChome {
+        pub anciennete: Borne<Duree<EnMois>>,
+    }
+}
+
+regle! {
+    /// Ce que les remunerations d'un mois font au plus, en SMIC mensuels, pour que l'employeur d'un apprenti ne doive pas la
+    /// taxe d'apprentissage (`engagement::taxe_apprentissage`).
+    pub struct ExonerationDeLaTaxeDApprentissage {
+        pub smic_mensuels: Borne<Coefficient>,
+    }
+}
+
+regle! {
+    /// Le temps que la DGFiP prend pour rendre un taux (`compagnie::amorcage_demande`).
+    pub struct ReponseDeLaDgfip {
+        pub delai: JoursOuvres,
+    }
+}
+
+/// CE QUE L'EDITEUR A DECIDE, la ou aucun texte ne fixe rien : chaque valeur cite son point de la page des decisions
+/// (`atelier/docs/DEDUCTIONS.md`), comme une regle de la loi cite son article.
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Decisions {
+    pub fiche_archivee: FicheArchivee,
+    pub absence_du_lieu: AbsenceDuLieu,
+    pub chapitres_d_avance: ChapitresDAvance,
+    pub agenda: Agenda,
+    pub article_abroge: ArticleAbroge,
+}
+
+regle! {
+    /// Ce qu'aucune piece ne nomme depuis ce temps se range parmi les archives (`import::derniere_piece`).
+    pub struct FicheArchivee {
+        pub apres: Duree<EnMois>,
+    }
+}
+
+regle! {
+    /// L'absence d'un lieu qui y fait repartir le compte de l'affectation (`engagement::affectation`).
+    pub struct AbsenceDuLieu {
+        pub absence: Borne<Duree<EnMois>>,
+    }
+}
+
+regle! {
+    /// Les mois d'un engagement ecrits d'avance (`engagement::etats`).
+    pub struct ChapitresDAvance {
+        pub mois: Duree<EnMois>,
+    }
+}
+
+regle! {
+    /// Jusqu'ou va l'agenda des echeances (`routes::rappels`).
+    pub struct Agenda {
+        pub a_venir: Duree<EnMois>,
+    }
+}
+
+regle! {
+    /// Le temps qu'un article de convention qui n'est plus en vigueur se montre encore (`routes::convention`).
+    pub struct ArticleAbroge {
+        pub montre: Duree<EnMois>,
     }
 }

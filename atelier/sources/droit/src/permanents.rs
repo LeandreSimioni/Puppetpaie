@@ -1346,7 +1346,7 @@ pub fn droit_au_maintien(nature: Option<&Nature>, anciennete: Anciennete) -> R<O
 /// garde la sienne).
 pub fn jours_de_carence(accident_du_travail: bool, accident_de_trajet: bool) -> R<Duree<EnJours>> {
     if accident_du_travail && !accident_de_trajet {
-        return Ok(Duree::jours(0));
+        return Ok(Duree::NULLE);
     }
     Ok(regles()?.maintien_de_salaire.carence_jours)
 }

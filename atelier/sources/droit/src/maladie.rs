@@ -20,7 +20,7 @@ use std::sync::{Arc, OnceLock};
 use crate::cumul::{Declare, NatureDeLaPeriode, PeriodeIndemnisee};
 use crate::maternite::{ConditionDOuverture, JoursDuGain, LongueurDOuverture, ManqueDuGain};
 use crate::source::{forme_notee, Fondement};
-use socle::date::{Duree, EnJours, Jour, Periode};
+use socle::date::{Duree, EnJours, EnMois, Jour, Periode};
 use socle::echec::R;
 use socle::grandeurs::{Coefficient, Jours, Montant, MontantUnitaire, Taux};
 use socle::mois::Mois;
@@ -36,7 +36,8 @@ forme_notee! {
 forme_notee! {
     /// Les mois d'arret payes quand seule la courte periode d'ouverture est remplie (R. 313-3, 1° et 2°).
     pub struct ArretSansLaLongue {
-        pub mois: u32,
+        #[serde(deserialize_with = "Duree::en_mois")]
+        pub mois: Duree<EnMois>,
     }
 }
 
@@ -59,7 +60,7 @@ pub fn maladie() -> R<Arc<Maladie>> {
 /// d'indemnites.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BorneDesJours {
-    SansLaLongue { mois: u32 },
+    SansLaLongue { mois: Duree<EnMois> },
     AuPlus { jours: Duree<EnJours>, ans: u32 },
 }
 
@@ -143,10 +144,10 @@ fn jours_de_l_arret(arret: &PeriodeIndemnisee, conditions: &[ConditionDOuverture
     let t = maladie()?;
     let debut = arret.periode.debut();
     let premier_paye = crate::permanents::regles()?.indemnites_journalieres.debut_maladie;
-    let carence = Duree::jours(premier_paye.jours_a_ecrire() - 1);
+    let carence = premier_paye.avant_ce_rang();
     let (mut fin, mut borne) = (arret.periode.fin(), None);
     let longue = conditions.iter().any(|c| c.longueur == LongueurDOuverture::Longue && c.remplie());
-    let apres = debut.apres(Duree::mois(t.sans_la_longue.mois))?;
+    let apres = debut.apres(t.sans_la_longue.mois)?;
     if !longue && fin >= apres {
         fin = apres.veille()?;
         borne = Some(BorneDesJours::SansLaLongue { mois: t.sans_la_longue.mois });

@@ -40,7 +40,7 @@ pub(crate) fn csg_du_remplacement(e: &Entrees, brut: Montant, salariales: Montan
     let due_deductible = assiette.fois_taux(regle.csg.deductible).au_centime();
     let due_non_deductible = assiette.fois_taux(non_deductible).au_centime();
     let due = due_deductible + due_non_deductible;
-    let au_plus = (brut - salariales + indemnite - droit::contrat_d_apprentissage::smic_mensuel(e.smic)).max(Montant::ZERO);
+    let au_plus = (brut - salariales + indemnite - droit::contrat_d_apprentissage::smic_mensuel(e.smic)?).max(Montant::ZERO);
     let retenue = due.min(au_plus);
     let ecretee = retenue < due;
     let de_la_non_deductible = if ecretee { retenue.prorata(non_deductible, regle.csg.deductible + non_deductible).au_centime() } else { due_non_deductible };

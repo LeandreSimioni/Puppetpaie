@@ -21,7 +21,7 @@ use std::sync::{Arc, OnceLock};
 
 use crate::cumul::{Declare, NatureDeLaPeriode, PeriodeIndemnisee};
 use crate::source::{forme_notee, Fondement};
-use socle::date::{Duree, Jour, Periode};
+use socle::date::{Duree, EnJours, EnMois, Jour, Periode};
 use socle::echec::R;
 use socle::grandeurs::{Cachets, Heures, HeuresParUnite, Jours, Montant, MontantUnitaire, Taux};
 use socle::mois::{Annee, Mois};
@@ -51,11 +51,14 @@ forme_notee! {
     /// Les conditions d'ouverture d'une periode (R. 313-3, 1° ; R. 313-7) : ses mois civils, ou ses jours ; les heures
     /// et les cachets qu'il y faut ; les mois civils du salaire et le nombre de SMIC horaires qu'il doit atteindre.
     pub struct SeuilsDOuverture {
-        pub mois_civils: u32,
-        pub jours: u32,
+        #[serde(deserialize_with = "Duree::en_mois")]
+        pub mois_civils: Duree<EnMois>,
+        #[serde(deserialize_with = "Duree::en_jours")]
+        pub jours: Duree<EnJours>,
         pub heures: Heures,
         pub cachets: Cachets,
-        pub mois_du_salaire: u32,
+        #[serde(deserialize_with = "Duree::en_mois")]
+        pub mois_du_salaire: Duree<EnMois>,
         pub fois_le_smic: Heures,
     }
 }
@@ -70,7 +73,8 @@ forme_notee! {
 forme_notee! {
     /// Les mois civils dont les paies font le gain journalier (R. 323-4, 3°).
     pub struct PeriodeDuGain {
-        pub mois_civils: u32,
+        #[serde(deserialize_with = "Duree::en_mois")]
+        pub mois_civils: Duree<EnMois>,
     }
 }
 
@@ -108,7 +112,8 @@ forme_notee! {
 forme_notee! {
     /// La duree du conge pour un enfant, en semaines (L. 331-3).
     pub struct DureeDuConge {
-        pub semaines: u32,
+        #[serde(deserialize_with = "Duree::en_semaines_lues")]
+        pub semaines: Duree<EnJours>,
     }
 }
 
@@ -272,14 +277,14 @@ pub fn textes() -> R<Vec<crate::source::PassageALire>> {
 }
 
 /// Les mois civils `n` qui precedent le mois du jour `debut`, en une periode.
-pub(crate) fn mois_civils_avant(debut: &Jour, n: u32) -> R<Periode> {
+pub(crate) fn mois_civils_avant(debut: &Jour, n: Duree<EnMois>) -> R<Periode> {
     let m = Mois::du_jour(debut);
-    Periode::du_au(m.avant(Duree::mois(n))?.premier_jour(), m.precedent().dernier_jour())
+    Periode::du_au(m.avant(n)?.premier_jour(), m.precedent().dernier_jour())
 }
 
 /// Les `n` jours qui precedent `debut`, en une periode.
-fn jours_avant(debut: &Jour, n: u32) -> R<Periode> {
-    Periode::du_au(debut.avant(Duree::jours(n))?, debut.veille()?)
+fn jours_avant(debut: &Jour, n: Duree<EnJours>) -> R<Periode> {
+    Periode::du_au(debut.avant(n)?, debut.veille()?)
 }
 
 /// Les paies dont la fin tombe dans `p` (une paie compte dans le mois de sa fin : inference).
@@ -346,12 +351,12 @@ pub(crate) fn jours_du_gain(t: &Maternite, periodes: &[PeriodeIndemnisee], refer
 pub fn indemnite(debut: &Jour, paies: &[Declare], periodes: &[PeriodeIndemnisee], jours_france_travail: Option<Jours>) -> R<IndemniteDeMaternite> {
     let t = maternite()?;
     let conditions = conditions(debut, paies)?;
-    let duree = Jours::fixes(t.duree.semaines * 7);
+    let duree = t.duree.semaines.en_jours_comptes();
     let gain = match jours_france_travail {
         None => Err(ManqueDuGain::JoursFranceTravail),
         Some(jft) => gain(&t, debut, paies, periodes, jft)?,
     };
-    Ok(IndemniteDeMaternite { conditions, gain, duree, semaines: t.duree.semaines })
+    Ok(IndemniteDeMaternite { conditions, gain, duree, semaines: t.duree.semaines.en_semaines() })
 }
 
 /// LE GAIN JOURNALIER (voir `GainJournalier`) ; `Err` : le plafond de l'annee n'est pas livre.

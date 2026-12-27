@@ -4598,7 +4598,7 @@ fn bornes_dites(debut: Jour, fin: Option<Jour>, sans_terme: bool, jours: Option<
         None => format!("Du {}", debut.jj_mm_aaaa()),
     };
     if let Some(j) = jours {
-        let mot = if j > Jours::de_dates(1) { "jours travaillés" } else { "jour travaillé" };
+        let mot = if socle::texte::au_pluriel(j) { "jours travaillés" } else { "jour travaillé" };
         t.push_str(&format!(" · {} {}", socle::texte::virgule(j), mot));
     }
     t

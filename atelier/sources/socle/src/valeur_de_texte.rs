@@ -2,7 +2,7 @@
 //! n'entre dans le moteur que de deux facons, une personne la tape (`grandeurs::lu`), ou un texte depose la dit. Celle-ci
 //! se lit dans une donnee livree, avec sa source, et sa citation doit la porter (`ValeurDeTexte::se_lit_dans`).
 
-use crate::date::{Duree, EnJours, EnMois, JOURS_D_UNE_SEMAINE, Jour, JoursOuvrables, MOIS_D_UNE_ANNEE, Unite};
+use crate::date::{Duree, EnJours, EnMois, JOURS_D_UNE_SEMAINE, Jour, JoursOuvrables, JoursOuvres, MOIS_D_UNE_ANNEE, Unite};
 use crate::echec::R;
 use crate::grandeurs::{Cachets, Coefficient, Effectif, Heures, HeuresParUnite, Jours, Montant, Taux};
 use crate::mois::{Annee, Graphie, JourDUnMois, MoisDeLAnnee};
@@ -56,6 +56,7 @@ impl Sens {
                 "au plus égal à",
                 "ne peut excéder",
                 "n'excède pas",
+                "n'excèdent pas",
                 "n'excédant pas",
                 "sans pouvoir excéder",
                 "ne peut dépasser",
@@ -159,6 +160,7 @@ impl<V: ValeurDeTexte> ValeurDeTexte for Option<V> {
 }
 
 /// Une valeur lue par sa porte, la ou serde demande un type.
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Lue<V>(pub V);
 
 impl<'de, V: ValeurDeTexte> serde::Deserialize<'de> for Lue<V> {
@@ -261,6 +263,26 @@ impl ValeurDeTexte for JoursOuvrables {
     }
 }
 
+/// Des jours ouvres : leur nombre.
+impl ValeurDeTexte for JoursOuvres {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<JoursOuvres, D::Error> {
+        <u32 as serde::Deserialize>::deserialize(d).map(JoursOuvres::de)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        nombre_dit_dans(texte, Decimal::from(self.nombre()), &|_, _| true, &["jours ouvrés"])
+    }
+}
+
+/// « 2/3 », ecrite ainsi dans une donnee ; `None` : ce n'est pas une fraction.
+impl FractionDeTexte {
+    pub fn ecrite(texte: &str) -> Option<FractionDeTexte> {
+        let entier = |s: &str| (!s.is_empty() && s.bytes().all(|b| b.is_ascii_digit())).then(|| s.parse::<u32>().ok()).flatten();
+        let (n, d) = texte.split_once('/')?;
+        Some(FractionDeTexte { numerateur: entier(n)?, denominateur: std::num::NonZeroU32::new(entier(d)?)? })
+    }
+}
+
 /// UNE FRACTION QU'UN TEXTE POSE (« trois quarts », « 52/12 ») : ses deux nombres, tels qu'il les ecrit, que rien n'arrondit
 /// avant la fin du calcul.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
@@ -349,7 +371,7 @@ impl Rang<EnMois> {
 
     /// Le mois qui suit `duree` : le vingt-cinquieme apres vingt-quatre mois.
     pub fn apres(duree: Duree<EnMois>) -> Rang<EnMois> {
-        Rang(duree.plus(Duree::mois(1)))
+        Rang(duree.plus(Duree::UN_MOIS))
     }
 }
 

@@ -11,7 +11,7 @@
 //! `declarations::champs` lit du mois de naissance d'un NIR : jamais au mois d'une paie. Un mois nomme aussi un fichier ou
 //! un dossier : `../config` ou `2026-06/envoi` n'en sont pas.
 
-use crate::date::{jours_du_mois, repr_texte, Duree, EnMois, Jour};
+use crate::date::{jours_du_mois, repr_texte, Duree, EnMois, Jour, JourDeLaSemaine};
 use crate::echec::{refus, R};
 
 /// Un mois civil, de 0001-01 a 9999-12. L'ordre est celui du calendrier.
@@ -365,6 +365,14 @@ impl Annee {
         }
         // De 1 a 9999, l'annee tient sur 32 bits.
         Ok(Annee(an as i32))
+    }
+
+    /// LE JOUR `jour` (1, le lundi) DE SA SEMAINE `semaine`, comptees comme l'ISO 8601 : la premiere est celle du 4 janvier.
+    pub fn jour_de_la_semaine_iso(self, semaine: u32, jour: u32) -> Option<Jour> {
+        let quatre = self.janvier().jour(4)?;
+        let lundi = (0..7).filter_map(|k| quatre.avant(Duree::jours(k)).ok()).find(|j| j.jour_de_la_semaine() == JourDeLaSemaine::Lundi)?;
+        let jours = semaine.checked_sub(1)?.checked_mul(7)?.checked_add(jour.checked_sub(1)?)?;
+        lundi.apres(Duree::jours(jours)).ok()
     }
 
     /// L'annee du mois `m`.

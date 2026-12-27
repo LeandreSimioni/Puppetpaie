@@ -3641,16 +3641,18 @@ fn ecran_des_dus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois,
 }
 
 /// Combien de mois en arriere un signalement de fin en retard se rappelle : une annee de paies.
-const MOIS_EN_ARRIERE: socle::date::Duree<socle::date::EnMois> =socle::date::Duree::mois(12);
+fn mois_en_arriere() -> R<socle::date::Duree<socle::date::EnMois>> {
+    Ok(droit::regles::regles()?.decisions.fin_non_signalee.rappelee)
+}
 
-/// LES FINS D'AVANT, EN RETARD : celles des mois qui precedent `mois` (sur `MOIS_EN_ARRIERE`) dont le signalement est du
+/// LES FINS D'AVANT, EN RETARD : celles des mois qui precedent `mois` (sur `mois_en_arriere`) dont le signalement est du
 /// et sa date butoir passee. Une echeance manquee reste due -- le signalement se fait « dans les cinq jours ouvres qui
 /// suivent la survenance de la fin du contrat » (`obligations::de_la_fin`, `obligations-base.json`) -- et elle se dit sur
 /// le mois qu'on regarde, pas seulement sur celui ou le contrat a fini.
 pub(crate) fn fins_en_retard_avant(ctx: &Contexte, mois: Mois, aujourdhui: Jour) -> R<Vec<FinASignaler>> {
     let mut out = Vec::new();
     // Du plus ancien au mois d'avant.
-    for m in mois.avant(MOIS_EN_ARRIERE)?.jusqu_a(mois.precedent()) {
+    for m in mois.avant(mois_en_arriere()?)?.jusqu_a(mois.precedent()) {
         out.extend(fins_a_signaler(ctx, m, aujourdhui)?.into_iter().filter(|f| matches!(f, FinASignaler::Lue(l) if l.du && l.en_retard)));
     }
     Ok(out)

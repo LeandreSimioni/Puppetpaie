@@ -58,10 +58,9 @@ pub fn ce_qu_est_la_base(pile: &Pile, p: &Paie, r: &Rubrique) -> R<Option<String
         dite
     };
     let le_brut = remuneration(abattue && frais);
-    let cent = Coefficient::entier_fixe(100);
     let majore = |dite: String, c: Coefficient| match c == Coefficient::UN {
         true => dite,
-        false => format!("{}, majoré de {} % pour les congés payés par la caisse", dite, virgule((c - Coefficient::UN) * cent)),
+        false => format!("{}, majoré de {} % pour les congés payés par la caisse", dite, virgule((c - Coefficient::UN).en_taux())),
     };
     let artiste = statut_de(&p.salarie)? == Statut::Artiste;
     // Une paie qui se regularise compte son plafond sur l'annee civile ; la forme non abattue d'une paie sous deduction ne
@@ -97,7 +96,7 @@ pub fn ce_qu_est_la_base(pile: &Pile, p: &Paie, r: &Rubrique) -> R<Option<String
         // Les frais que la deduction reintegre y entrent, avant l'abattement (`calcul`, 7.6).
         Assiette::BrutChomage => jusqu_a(&remuneration(frais), t.chomage, ""),
         Assiette::BrutCs => "Le brut que compte la caisse des Congés Spectacles".to_string(),
-        Assiette::CsgRemplacement => format!("L'indemnité d'activité partielle, moins {} %", virgule((Coefficient::UN - pile.abattement_csg) * cent)),
+        Assiette::CsgRemplacement => format!("L'indemnité d'activité partielle, moins {} %", virgule((Coefficient::UN - pile.abattement_csg).en_taux())),
         Assiette::Csg => format!(
             "{} moins {} % pour frais professionnels{}, plus ce que l'employeur paie pour la prévoyance et la santé{}",
             // La CSG d'un apprenti ne porte que sur ce qui depasse son exoneration.
@@ -105,7 +104,7 @@ pub fn ce_qu_est_la_base(pile: &Pile, p: &Paie, r: &Rubrique) -> R<Option<String
                 true => "Le brut au-delà de l'exonération de l'apprenti,",
                 false => "Le brut",
             },
-            virgule((Coefficient::UN - pile.abattement_csg) * cent),
+            virgule((Coefficient::UN - pile.abattement_csg).en_taux()),
             // L'abattement ne porte que sur la part du brut sous sa limite (CSS L. 136-2, I).
             if p.part_abattue_csg == crate::apprentissage::brut_de_la_csg(p)? { "" } else { " sur la part que la loi abat" },
             match p.remuneration.iter().any(|l| droit::catalogue::RubriqueDuMois::csg_sans_abattement(&l.code)) {

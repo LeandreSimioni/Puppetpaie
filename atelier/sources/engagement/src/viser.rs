@@ -214,7 +214,7 @@ fn provisoires(catalogues: &Catalogues, data: &mut VueDuMois, i: RangDansLeMois)
     }
     // Une ligne sans taux a sa case du taux (`taux_saisi`).
     if let Some(case) = sans_taux.first().and_then(|(k, _)| e.lignes.as_mut().and_then(|ls| ls.get_mut(*k))).and_then(LignePaie::taux_saisi_mut) {
-        *case = Some(Montant::euros(1).pour_une_unite());
+        *case = Some(Montant::UN_EURO.pour_une_unite());
     }
     Ok(())
 }

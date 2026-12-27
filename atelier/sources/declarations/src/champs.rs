@@ -158,10 +158,6 @@ fn date_iso(s: &str) -> Option<Jour> {
         if p != b.len() || semaine < 1 || !(1..=7).contains(&jour) {
             return None;
         }
-        // Le lundi de la semaine 1 est celui de la semaine du 4 janvier.
-        use socle::date::Duree;
-        let quatre = annee.janvier().jour(4)?;
-        let lundi1 = (0..7).filter_map(|k| quatre.avant(Duree::jours(k)).ok()).find(|j| j.jour_de_la_semaine() == JourDeLaSemaine::Lundi)?;
         // Une annee compte 53 semaines si elle commence un jeudi, ou un
         // mercredi quand elle est bissextile ; 52 sinon.
         let premier = annee.premier_jour().jour_de_la_semaine();
@@ -169,7 +165,7 @@ fn date_iso(s: &str) -> Option<Jour> {
         if semaine > semaines {
             return None;
         }
-        return lundi1.apres(Duree::jours((semaine - 1) * 7 + jour - 1)).ok();
+        return annee.jour_de_la_semaine_iso(semaine, jour);
     }
     let mois = Zone::lue(zone(p)?, format::MoisEnChiffres).valeur()?;
     p += 2;
