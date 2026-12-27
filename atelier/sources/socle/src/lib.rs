@@ -5,6 +5,7 @@
 
 pub mod adresse;
 pub mod base64;
+pub mod compte;
 pub mod compteurs;
 pub mod csv;
 pub(crate) mod d28;

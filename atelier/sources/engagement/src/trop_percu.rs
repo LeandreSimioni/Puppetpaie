@@ -37,7 +37,7 @@ pub fn retenu_par(ctx: &Contexte, p: &Paie) -> R<Montant> {
 /// seule, sur son brut et ses rappels, moins les cotisations et le prelevement. Ses lignes hors assiette (un
 /// remboursement de frais, L3252-3, alinea 3 ; une indemnite) n'y comptent pas. `a_charge` : ses personnes a charge, que le
 /// logiciel ne connait pas ; la carte dit ce qu'elles changent.
-pub fn plafond(p: &Paie, pas: Option<&droit::pas::Versement>, a_charge: usize) -> R<Montant> {
+pub fn plafond(p: &Paie, pas: Option<&droit::pas::Versement>, a_charge: socle::compte::Compte) -> R<Montant> {
     let preleve = match pas {
         Some(v) => v.impot_retenu(),
         None => Montant::ZERO,
@@ -61,7 +61,7 @@ pub(crate) fn au_dela(ctx: &Contexte, p: &Paie, pas: Option<&droit::pas::Verseme
     if retenu <= Montant::ZERO {
         return Ok(None);
     }
-    let au_plus = plafond(p, pas, 0)?;
+    let au_plus = plafond(p, pas, socle::compte::Compte::AUCUN)?;
     if retenu <= au_plus {
         return Ok(None);
     }

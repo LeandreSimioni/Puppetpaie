@@ -2288,6 +2288,9 @@ impl FormeDeCase for Mois {
 impl FormeDeCase for usize {
     const SORTE: SorteDeCase = SorteDeCase::Nombre;
 }
+impl FormeDeCase for socle::compte::Compte {
+    const SORTE: SorteDeCase = SorteDeCase::Nombre;
+}
 // Une grandeur s'ecrit en nombre (`ecrit::nombre_json` : l'attribut de sa case dans une structure, son
 // `socle::ecriture::EcritureDeCase` en case d'une fiche) ; tapee, elle se lit a la porte de la route qui ecrit la fiche
 // (`socle::grandeurs::lu::tapee`).
@@ -4082,8 +4085,7 @@ cases! {
     pub struct SanteSvp, cles CaseSanteSvp {
         Niveau(crate::forme_bareme::NiveauDeGarantie) = "niveau" => niveau,
         Conjoint(bool) = "conjoint" => conjoint,
-        #[serde(default, deserialize_with = "socle::grandeurs::lu::compte::option::deserialize")]
-        Enfants(usize) = "enfants" => enfants,
+        Enfants(socle::compte::Compte) = "enfants" => enfants,
     }
 }
 

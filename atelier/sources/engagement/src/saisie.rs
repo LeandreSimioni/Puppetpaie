@@ -670,7 +670,7 @@ impl Carte {
     }
 
     /// Les jours du contrat entier que la carte connait.
-    pub fn jours_du_contrat(&self) -> usize {
+    pub fn jours_du_contrat(&self) -> socle::compte::Compte {
         crate::jours_de_lignes(self.lignes())
     }
 

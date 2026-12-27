@@ -74,8 +74,8 @@ impl ServiceCivique {
             return Ok(PrestationDuMois::SansDebut);
         }
         let du_mois = Periode::du_mois(mois);
-        let presents = du_mois.jours().filter(|j| self.present(*j, *j)).count();
-        if presents == 0 {
+        let presents = socle::compte::Compte::de(du_mois.jours().filter(|j| self.present(*j, *j)));
+        if presents.est_nul() {
             return Ok(PrestationDuMois::Rien);
         }
         let regles = regles()?;
@@ -85,7 +85,7 @@ impl ServiceCivique {
         let debute_le_15 = self.debut == quinze && self.present(du_mois.fin(), du_mois.fin());
         let (part, tout) = match finit_le_15 || debute_le_15 {
             true => (Jours::DEMI, Jours::UN),
-            false => (Jours::de_dates(presents), Jours::de_dates(du_mois.jours().count())),
+            false => (Jours::de_dates(presents), Jours::de_dates(socle::compte::Compte::de(du_mois.jours()))),
         };
         Ok(PrestationDuMois::AVirer(p.montant.prorata(part, tout).au_centime()))
     }

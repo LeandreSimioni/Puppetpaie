@@ -440,7 +440,7 @@ impl Engagement {
         // Les jours travailles : un fait qui se saisit, sinon les dates distinctes.
         let jours = match v.jours {
             Some(j) => j,
-            None => Jours::de_dates(presents.len()),
+            None => Jours::de_dates(socle::compte::Compte::de(presents.iter())),
         };
         if jours < Jours::ZERO || (!lignes.is_empty() && !mensuel && jours.est_nul()) {
             return Err(socle::refus!(
@@ -522,7 +522,7 @@ impl Engagement {
         dates_contrat.extend(&planning);
         let jours_contrat = match v.jours_contrat {
             Some(n) => n,
-            None => Jours::de_dates(dates_contrat.iter().collect::<BTreeSet<_>>().len()),
+            None => Jours::de_dates(socle::compte::Compte::de(dates_contrat.iter().collect::<BTreeSet<_>>())),
         };
         if let Some(j) = hors.first() {
             return Err(socle::refus!(
@@ -1068,7 +1068,7 @@ pub(crate) fn lignes_du_planning(catalogues: &R<std::sync::Arc<droit::catalogue:
         // Vide n'est pas zero : des heures ne se deduisent pas d'un nombre de jours, la ligne arrive sans quantite, et la
         // carte de ce mois la dit a completer tant qu'on ne l'a pas tapee ; un engagement deja valide la lit nulle, telle
         // qu'il l'a ecrite.
-        let quantite = match ligne::QuantiteDeLigne::par_dates(&r, dedans.len()) {
+        let quantite = match ligne::QuantiteDeLigne::par_dates(&r, socle::compte::Compte::de(dedans.iter())) {
             None if nulles => ligne::QuantiteDeLigne::nulle(unite),
             dite => dite,
         };
@@ -1112,10 +1112,10 @@ pub(crate) fn cachets_et_heures(lignes: impl IntoIterator<Item = (Option<ligne::
 }
 
 /// Les jours, sans doublon, que des lignes jouent ou planifient.
-pub(crate) fn jours_de_lignes(lignes: &[LignePaie]) -> usize {
+pub(crate) fn jours_de_lignes(lignes: &[LignePaie]) -> socle::compte::Compte {
     let mut vus: BTreeSet<Jour> = jours_des_lignes(lignes, false).iter().map(DateDeLigne::jour).collect();
     vus.extend(jours_des_lignes(lignes, true).iter().map(DateDeLigne::jour));
-    vus.len()
+    socle::compte::Compte::de(vus)
 }
 
 /// Le salarie qu'un refus nomme en tete, tel que l'ecran le nomme partout (`Contexte::nomme` : « NOM Prénom ») ;
@@ -3272,7 +3272,7 @@ fn unites_des_jours(quantite: Option<ligne::QuantiteDeLigne>, dates: &[DateDeLig
         // Un jour qui ne dit pas la sienne n'en a aucune.
         return dates.iter().map(|d| d.quantite().map(au_forfait).transpose()).collect();
     }
-    ligne.repartie(dates.len()).into_iter().map(|q| au_forfait(q).map(Some)).collect()
+    ligne.repartie(socle::compte::Compte::de(dates.iter())).into_iter().map(|q| au_forfait(q).map(Some)).collect()
 }
 
 /// Pose sur la ligne `l` les cases qui ont lieu d'etre et leurs aides (`ligne::Marques`).
@@ -3389,7 +3389,7 @@ fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[usize], qui: &str
             return Err(socle::refus!("{} : cochez les jours de la ligne « Journée à l'étranger » : sa limite est celle d'un jour. Rien n'est calculé.", qui));
         }
         let jours: Vec<(Jour, DateDeLigne)> = f.dates.iter().map(|x| (x.jour(), x.clone())).collect();
-        let unites = unites.reparties_sur(jours.len());
+        let unites = unites.reparties_sur(socle::compte::Compte::de(jours.iter()));
         // Le palier de chaque jour : celui que la ligne choisit (« Durée sur ce lieu »), sinon celui du jour.
         let paliers: Vec<Option<PalierDAffectation>> = jours.iter().map(|(_, d)| f.affectation.or(d.affectation())).collect();
         // Chaque jour dit ce que la compagnie a paye ce jour-la (maquette validee par Leandre le 02/12/2026 : une case par
@@ -3463,7 +3463,7 @@ fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[usize], qui: &str
         }
         let soumis: Montant = ecarts[k].iter().copied().sum();
         if soumis > Montant::ZERO {
-            let soumis_par_unite = soumis.par_unite(e.unites.fois(e.jours.len())).ok_or_else(|| refus(SANS_UNITES))?;
+            let soumis_par_unite = soumis.par_unite(e.unites.fois(socle::compte::Compte::de(e.jours.iter()))).ok_or_else(|| refus(SANS_UNITES))?;
             let l = frais(&mut lignes[e.rang])?;
             l.marques.taux_saisi = Some(sans_zero(e.taux));
             l.taux = Some(sans_zero(e.taux - soumis_par_unite));
@@ -3471,7 +3471,7 @@ fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[usize], qui: &str
         }
         let mut aides: Vec<String> = Vec::new();
         for (ecart, dates) in groupes.into_iter().filter(|(g, _)| *g > Montant::ZERO) {
-            let quantite = e.unites.fois(dates.len());
+            let quantite = e.unites.fois(socle::compte::Compte::de(dates.iter()));
             let premier = dates.first().map(DateDeLigne::jour);
             let ecart_par_unite = ecart.par_unite(e.unites).ok_or_else(|| refus(SANS_UNITES))?;
             parts.push(LignePaie::Composee(ligne::Composee {

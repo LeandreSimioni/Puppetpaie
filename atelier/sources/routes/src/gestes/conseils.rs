@@ -47,7 +47,7 @@ use droit::emplois;
 use droit::emplois::AnnexeChomage as Annexe;
 use droit::minima::Par;
 
-use socle::grandeurs::{Cachets, Coefficient, Grandeur, Heures, HeuresParUnite, Jours, Montant, MontantUnitaire, NonNul, Services, Taux};
+use socle::grandeurs::{Cachets, Coefficient, Grandeur, Heures, HeuresParUnite, Jours, Montant, MontantUnitaire, NonNul, Taux};
 use socle::echec::R;
 use socle::texte::Phrase;
 
@@ -694,6 +694,7 @@ fn gain_repetition(ctx: &Contexte, p: &Paie, heures_cachet: HeuresParUnite) -> R
     let saisies = p.saisies();
     let (mut heures_avant, mut gain, mut jours, mut montant) = (Heures::ZERO, Heures::ZERO, Jours::ZERO, Montant::ZERO);
     let regles = ctx.lu.regles()?;
+    let par_jour = droit::regles::regles()?.cachet_de_repetition_3090.services_par_jour;
     for (l, s) in p.remuneration.iter().zip(saisies) {
         if regles.de(&l.code) != droit::catalogue::REPETITION || l.heures_annexes.est_nul() {
             continue;
@@ -705,9 +706,10 @@ fn gain_repetition(ctx: &Contexte, p: &Paie, heures_cachet: HeuresParUnite) -> R
         if dates.is_empty() {
             continue;
         }
-        // Par jour : au plus deux services, moins que les heures d'un cachet, au moins le minimum.
-        let n = Jours::de_dates(dates.len());
-        if services > Services::comptes(2 * dates.len()) || l.heures_annexes >= n * heures_cachet || l.montant < n * minimum_du_jour {
+        // Par jour : au plus les services d'un cachet de repetition, moins que les heures d'un cachet, au moins le minimum.
+        let combien = socle::compte::Compte::de(&dates);
+        let n = Jours::de_dates(combien);
+        if services > par_jour.fois(combien) || l.heures_annexes >= n * heures_cachet || l.montant < n * minimum_du_jour {
             continue;
         }
         heures_avant += l.heures_annexes;

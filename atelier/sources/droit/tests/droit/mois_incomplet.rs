@@ -24,7 +24,7 @@ fn du_au(d: &str, f: &str) -> Periode {
 
 /// `n` jours (un compte).
 fn n(x: usize) -> Jours {
-    Jours::de_dates(x)
+    Jours::de_dates(socle::compte::Compte::de(0..x))
 }
 
 /// Les jours travailles qu'une fiche ecrit `v`, lus par leur forme comme la fiche les lit.

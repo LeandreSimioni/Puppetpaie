@@ -355,35 +355,9 @@ pub struct PalierHebdomadaire {
     pub majoration: Taux,
 }
 
-/// Une part des heures prevues au contrat (L3123-28, L3123-29).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum PartDuContrat {
-    Dixieme,
-    Tiers,
-}
-
-impl PartDuContrat {
-    /// La part, en mots (« dixième », « tiers »).
-    pub fn en_mots(self) -> &'static str {
-        match self {
-            PartDuContrat::Dixieme => "dixième",
-            PartDuContrat::Tiers => "tiers",
-        }
-    }
-
-    /// Les heures de cette part d'un contrat de `contrat` heures.
-    pub fn de(self, contrat: Heures) -> Heures {
-        match self {
-            PartDuContrat::Dixieme => contrat.reparties_sur(10),
-            PartDuContrat::Tiers => contrat.reparties_sur(3),
-        }
-    }
-}
-
 forme! {
     pub struct HeuresComplementaires {
-        pub plafond_sans_accord: PartDuContrat,
+        pub plafond_sans_accord: FractionDeTexte,
         /// Au moins un : le dernier vaut au-dela de sa part du contrat.
         pub paliers: socle::forme::AuMoinsUn<PalierComplementaire>,
     }
@@ -393,7 +367,7 @@ forme! {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PalierComplementaire {
-    pub jusqu_au: PartDuContrat,
+    pub jusqu_au: FractionDeTexte,
     pub majoration: Taux,
 }
 
@@ -704,7 +678,7 @@ pub fn jours_acquis(presence: &Periode) -> R<Jours> {
     for mois in presence.mois() {
         let du_mois = Periode::du_mois(mois);
         let Some(commun) = presence.croise(&du_mois) else { continue };
-        total += par_mois.fois(commun.jours().count()).reparties_sur(du_mois.jours().count());
+        total += par_mois.fois(socle::compte::Compte::de(commun.jours())).reparties_sur(socle::compte::Compte::de(du_mois.jours()));
     }
     Ok(total)
 }
@@ -1102,11 +1076,11 @@ pub fn salaire_de_reference(mois: &[BrutDuMoisDeReference]) -> R<SalaireDeRefere
         )
         .selon(&regles()?.indemnite_licenciement.salaire_de_reference.source));
     }
-    let moyenne = mois.iter().map(|m| m.total()).sum::<Montant>().reparti_sur(mois.len()).au_centime();
+    let moyenne = mois.iter().map(|m| m.total()).sum::<Montant>().reparti_sur(socle::compte::Compte::de(mois.iter())).au_centime();
     // R1234-4, 2° : « le tiers des trois derniers mois », la prime annuelle pour les trois douziemes de l'annee qu'ils
     // couvrent.
     let regle = &regles()?.indemnite_licenciement.salaire_de_reference;
-    let trois = &mois[..mois.len().min(regle.mois_proches.combien())];
+    let trois = &mois[..mois.len().min(regle.mois_proches.compte().combien())];
     let ordinaire: Montant = trois.iter().map(|m| m.ordinaire).sum();
     let primes: Montant = trois.iter().map(|m| m.primes_annuelles).sum();
     let tiers = regle.part.de(ordinaire + regle.mois_proches.part_de_l_annee(primes)).au_centime();

@@ -1399,8 +1399,8 @@ pub fn lire_sur_image(largeur: u32, mots: &[crate::bulletin_lu::MotSurImage<'_>]
     let heures = colonne("heures", "Nombre d'heures", Heures::ZERO, &en_tetes, &par_colonne);
     let cachets = colonne("cachets", "Nombre de cachets", Cachets::ZERO, &en_tetes, &par_colonne);
     let jours = match (colonne("jours", "Nombre de jours", Jours::ZERO, &en_tetes, &par_colonne), periode.valeur()) {
-        (AVerifier(j, _, _), Some(p)) if j == Jours::de_dates(p.jours().count()) => Sure(j),
-        (AVerifier(j, _, _), Some(p)) if j > Jours::de_dates(p.jours().count()) => {
+        (AVerifier(j, _, _), Some(p)) if j == Jours::de_dates(socle::compte::Compte::de(p.jours())) => Sure(j),
+        (AVerifier(j, _, _), Some(p)) if j > Jours::de_dates(socle::compte::Compte::de(p.jours())) => {
             Absente(format!("{} jour(s) se lisent, plus que les {} jour(s) de la période", socle::grandeurs::ecrit::sans_zero::dit(j), p.jours().count()))
         }
         (v, _) => v,

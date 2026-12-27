@@ -509,7 +509,7 @@ fn verse_par_l_ancien_logiciel(i: &engagement::importe::Importe, regles: &droit:
     if dates.is_empty() {
         return None;
     }
-    let jours = socle::grandeurs::Jours::de_dates(dates.len());
+    let jours = socle::grandeurs::Jours::de_dates(socle::compte::Compte::de(dates.iter()));
     // Sa base conge : celle que sa DSN a declaree (base 27, S21.G00.78). Sans elle, le brut quand aucun plafond ne
     // s'applique au contrat : c'est alors la regle (Audiens, fiche « Plafonds conventionnels » : « À défaut, il convient
     // d'appliquer la règle générale ») ; sous un plafond, la base ne se lit pas : le mois reste parmi les manquants.

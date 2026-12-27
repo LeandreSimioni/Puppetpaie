@@ -269,7 +269,7 @@ impl AnneeDeChomage {
 
     /// Les jours de l'annee.
     pub fn jours(&self) -> Jours {
-        Jours::de_dates(self.periode.jours().count())
+        Jours::de_dates(socle::compte::Compte::de(self.periode.jours()))
     }
 
     /// Le salaire brut de ses mois, quand chaque mois travaille le dit.
@@ -389,17 +389,17 @@ fn franchise_de_conges(t: &Allocation, jours_travailles: Jours) -> R<FranchiseCo
 /// moyen `sjm`, le SMIC horaire `smic` du dernier jour de la periode, sur `mois` mois civils d'indemnisation (le guide,
 /// p. 15 : « Franchise salaires totale / nombre de mois civils de la période d'indemnisation, limité à 8 mois ») ; une
 /// annee sans mois civil ne se reparti pas : l'absence remonte.
-fn franchise_de_salaires(t: &Allocation, salaires: Montant, sjm: MontantUnitaire, smic: MontantUnitaire, mois: usize) -> R<FranchiseDeSalairesComptee> {
+fn franchise_de_salaires(t: &Allocation, salaires: Montant, sjm: MontantUnitaire, smic: MontantUnitaire, mois: socle::compte::Compte) -> R<FranchiseDeSalairesComptee> {
     let f = &t.franchise_salaires;
     let semaine = f.heures_par_semaine * smic;
-    let smic_mensuel = semaine.fois(f.semaines_par_an as usize).reparti_sur(f.mois_par_an as usize).au_centime();
-    let smic_journalier = semaine.reparti_sur(f.jours_par_semaine as usize).au_centime();
+    let smic_mensuel = crate::regles::regles()?.mensualisation.semaines_par_mois.de(semaine).au_centime();
+    let smic_journalier = semaine.par_jour_de_la_semaine().au_centime();
     let absent = || socle::fichiers::absent("le SMIC de la franchise de salaires");
     let des_salaires = salaires.rapport(smic_mensuel).ok_or_else(absent)?;
     let du_sjm = sjm.d_une_unite().rapport(smic_journalier * f.smic_journaliers).ok_or_else(absent)?;
     let jours = entiers((Jours::UN * (des_salaires * du_sjm) - f.jours_deduits).max(Jours::ZERO))?;
-    let sur = mois.min(f.mois_de_repartition as usize);
-    if sur == 0 {
+    let sur = mois.min(f.mois_de_repartition.compte());
+    if sur.est_nul() {
         return Err(socle::fichiers::absent("les mois civils de l'indemnisation"));
     }
     let par_mois = jours.reparties_sur(sur).a_l_entier_superieur();
@@ -459,7 +459,7 @@ pub fn annee(t: &Allocation, o: &OuvertureDesDroits, travail: &[TravailDuMois], 
         }
     };
     let salaires = match (o.salaires_de_la_periode, o.smic_horaire) {
-        (Some(s), Some(smic)) => Some(franchise_de_salaires(t, s, jour.salaire_journalier_moyen, smic, mois.len())?),
+        (Some(s), Some(smic)) => Some(franchise_de_salaires(t, s, jour.salaire_journalier_moyen, smic, socle::compte::Compte::de(mois.iter()))?),
         (None, _) => {
             manques.push(ManqueDeLAnnee::SalairesDeLaPeriode);
             None
@@ -483,7 +483,7 @@ pub fn annee(t: &Allocation, o: &OuvertureDesDroits, travail: &[TravailDuMois], 
         let heures: Heures = du_mois.iter().map(|x| x.heures).sum();
         let salaire = du_mois.iter().try_fold(Montant::ZERO, |total, x| x.salaire.map(|s| total + s));
         // Etapes 2 a 4 : l'activite, et l'allocation a verser.
-        let activite = activite_du_mois(t, o.annexe, Jours::de_dates(dans.jours().count()), heures)?;
+        let activite = activite_du_mois(t, o.annexe, Jours::de_dates(socle::compte::Compte::de(dans.jours())), heures)?;
         let mut jours = activite.indemnisables;
         let mut a_verser = pour(jours, jour.brute).au_centime();
         // Etape 5 : le plafond du cumul.
@@ -531,7 +531,7 @@ pub fn annee(t: &Allocation, o: &OuvertureDesDroits, travail: &[TravailDuMois], 
         };
         // Apres les premiers mois de la repartition, ce qui reste de la franchise de salaires est du entier.
         let part_fs = match (&fs, salaires) {
-            (Some((reste, reliquat)), Some(f)) => match k < t.franchise_salaires.mois_de_repartition as usize {
+            (Some((reste, reliquat)), Some(f)) => match k < t.franchise_salaires.mois_de_repartition.compte().combien() {
                 true => f.franchise.par_mois.min(*reste - *reliquat),
                 false => *reste - *reliquat,
             },

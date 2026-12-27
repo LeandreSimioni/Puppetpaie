@@ -1065,7 +1065,7 @@ mod tests {
                 loi: j(&loi.to_string()),
                 convention_brut: Some(j(&conv.to_string())),
                 ij_subrogees_brutes: j(&ij.to_string()),
-                ij_subrogees_jours: if ij > 0 { Jours::de_dates(10) } else { Jours::ZERO },
+                ij_subrogees_jours: if ij > 0 { socle::grandeurs::lu::en_texte::<Jours>("10").unwrap() } else { Jours::ZERO },
                 ..DuMois::vide()
             };
             let au = droit::natures::NatureDeContrat::Cdi.proprietes().unwrap().au_mois().unwrap();

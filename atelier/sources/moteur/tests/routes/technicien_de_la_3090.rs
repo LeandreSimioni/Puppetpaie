@@ -139,7 +139,7 @@ fn la_vie_d_un_technicien_au_mois_de_l_annexe_1() {
     reussi(&route(&c, "mois", json!({"mois": "2026-11"}), fin_novembre));
     let novembre = paie_ecrite(&c, "2026-11", "FORTUNY", None);
     let sans = montant(&septembre["paie"]["net_a_payer"]) - grandeur::<Montant>("100");
-    let recu = montant(&novembre["paie"]["net_a_payer"]) + grandeur::<Montant>("27.99").fois(28);
+    let recu = montant(&novembre["paie"]["net_a_payer"]) + grandeur::<Montant>("27.99").fois(socle::compte::Compte::de(0..28));
     assert!((recu - sans).abs() <= Montant::UN_CENTIME, "reçu {:?} (net de novembre + indemnités), net de septembre sans les nuitées {:?}", recu, sans);
 
     reussi(&route(&c, "mois", json!({"mois": "2026-12"}), "2026-12-30"));
@@ -368,7 +368,7 @@ fn la_mutuelle_d_un_mois_commence_se_compte_aux_jours_ou_en_entier() {
     let entier = json!([{"case": "sante_permanents", "valeur": {"mois_commence": "mois_entier"}}]);
     reussi(&route(&c, "enregistrer-fiche", json!({"nom": "entreprise", "cle": null, "confirme": true, "changements": entier}), "2026-11-01"));
     let (le_mois, meme_plafond) = la_paie("le mois entier");
-    assert!((le_mois - aux_jours.fois(2)).abs() <= Montant::UN_CENTIME.fois(2), "aux jours {:?}, le mois entier {:?}", aux_jours, le_mois);
+    assert!((le_mois - aux_jours - aux_jours).abs() <= Montant::UN_CENTIME + Montant::UN_CENTIME, "aux jours {:?}, le mois entier {:?}", aux_jours, le_mois);
     assert_eq!(plafond, meme_plafond);
 }
 

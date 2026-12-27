@@ -3308,7 +3308,7 @@ fn jours_d_apres(l: &LignePaie, r: &droit::catalogue::Rubrique) -> Option<String
     if quand.is_empty() {
         return None;
     }
-    let une_par_jour = engagement::ligne::QuantiteDeLigne::par_dates(r, 1).is_some();
+    let une_par_jour = engagement::ligne::QuantiteDeLigne::par_dates(r, socle::compte::Compte::UN).is_some();
     let heures = r.unite == droit::catalogue::Unite::Heure;
     let un_jour = jours == 1;
     let ce_qui_se_tape = match (une_par_jour, heures, un_jour) {

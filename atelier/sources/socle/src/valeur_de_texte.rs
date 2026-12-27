@@ -4,7 +4,7 @@
 
 use crate::date::{Duree, EnJours, EnMois, JOURS_D_UNE_SEMAINE, Jour, JoursOuvrables, JoursOuvres, MOIS_D_UNE_ANNEE, Unite};
 use crate::echec::R;
-use crate::grandeurs::{Cachets, Coefficient, Effectif, Heures, HeuresParUnite, Jours, Montant, Taux};
+use crate::grandeurs::{Cachets, Coefficient, Effectif, Heures, HeuresParUnite, Jours, Montant, Services, Taux};
 use crate::mois::{Annee, Graphie, JourDUnMois, MoisDeLAnnee};
 use crate::num::Decimal;
 
@@ -197,6 +197,7 @@ grandeurs_de_texte! {
     HeuresParUnite => &["heure", "h"],
     Jours => &["jour"],
     Cachets => &["cachet"],
+    Services => &["service"],
     Effectif => &[],
     Coefficient => &[],
 }
@@ -324,10 +325,12 @@ impl ValeurDeTexte for FractionDeTexte {
             2 => &["demi"],
             3 => &["tiers"],
             4 => &["quart"],
+            10 => &["dixieme"],
             _ => &[],
         };
-        // « le tiers » : un seul, que l'article dit.
-        if self.numerateur == 1 && nom.iter().any(|u| a_plat(texte).contains(&format!("le {} ", u))) {
+        // « le tiers », « au dixième » : un seul, que l'article dit.
+        let plat = a_plat(texte);
+        if self.numerateur == 1 && nom.iter().any(|u| ["le", "du", "au"].iter().any(|a| plat.contains(&format!("{} {} ", a, u)))) {
             return true;
         }
         // « 66,66 % » : les deux tiers, que le texte coupe au centième.

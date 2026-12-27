@@ -43,7 +43,7 @@ pub struct Situation<'a> {
     pub statut: Option<droit::fiche::Statut>,
     pub au_mois: Option<bool>,
     /// Le nombre de ses lignes de remuneration soumises : chacune cotise, et s'arrondit.
-    pub remunerations: usize,
+    pub remunerations: socle::compte::Compte,
 }
 
 /// Les lignes `cotisations` d'un bulletin, lues une a une. `connus` : les taux que le bareme connait a sa periode ;
@@ -102,11 +102,14 @@ pub fn lire(cotisations: &[CotisationImprimee], s: Situation, connus: Option<&Ta
     Ok(lues)
 }
 
+/// Les composants d'un taux compose, au plus : chacun s'arrondit (`calcul::cotisations`).
+const COMPOSANTS: [&str; 3] = ["la retraite", "la CEG", "la CET"];
+
 /// La base `b` au taux `t` fait-elle le montant `m` ? A l'arrondi pres : celui de chaque composant d'un taux compose
-/// (trois au plus) sur chaque ligne de remuneration (`calcul::cotisations`), et celui du taux imprime a trois decimales,
+/// (`COMPOSANTS`) sur chaque ligne de remuneration (`calcul::cotisations`), et celui du taux imprime a trois decimales,
 /// qui compte sur une grosse base.
 fn se_tient(b: Montant, t: Taux, m: Montant, s: Situation) -> bool {
-    let tolerance = Montant::UN_CENTIME.fois((2 * s.remunerations).max(3)) + b.abs().fois_taux(Taux::CINQ_DIX_MILLIEMES);
+    let tolerance = Montant::UN_CENTIME.fois(s.remunerations.et(s.remunerations).max(socle::compte::Compte::de(COMPOSANTS))) + b.abs().fois_taux(Taux::CINQ_DIX_MILLIEMES);
     (b.abs().fois_taux(t.abs()) - m.abs()).abs() <= tolerance
 }
 

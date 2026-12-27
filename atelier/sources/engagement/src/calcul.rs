@@ -1695,7 +1695,7 @@ pub(crate) fn plafond_de_la_sante(ctx: &Contexte, e: &Engagement, v: &VariablesD
         deja += p.bases.get(&Assiette::PssPeriode).map(|b| b.en_euros(Assiette::PssPeriode)).transpose()?.into_iter().sum::<Montant>();
     }
     let reste = (des_jours(&Periode::du_mois(e.mois))? - deja).max(Montant::ZERO);
-    let jours = |p: &Periode| socle::grandeurs::Jours::de_dates(p.jours().count());
+    let jours = |p: &Periode| socle::grandeurs::Jours::de_dates(socle::compte::Compte::de(p.jours()));
     Ok(reste.prorata(jours(&payee), jours(&e.contrat_du_mois()?)).au_centime())
 }
 

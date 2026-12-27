@@ -1425,7 +1425,7 @@ fn par_jour(ctx: &droit::contexte::Contexte, mois: socle::mois::Mois, l: &LigneD
 fn jours_dits(l: &mut LigneDonnee) {
     let Some(q) = l.quantite.flatten() else { return };
     if let Some(dates) = l.dates.as_mut().filter(|d| !d.is_empty() && d.iter().all(|x| x.quantite().is_none())) {
-        let parts = q.repartie(dates.len());
+        let parts = q.repartie(socle::compte::Compte::de(dates.iter()));
         *dates = dates.iter().zip(parts).map(|(d, p)| d.portant(Some(p))).collect();
     }
 }
@@ -1460,7 +1460,7 @@ fn poser_les_jours(ctx: &droit::contexte::Contexte, mois: socle::mois::Mois, l: 
         jours_dits(l);
         let reste = l.dates.iter().flatten().any(|d| voulus.contains(&d.jour()));
         let au_mois = voulus.iter().any(|j| j.mois_civil() <= mois);
-        if reste || !au_mois || QuantiteDeLigne::par_dates(&r, 1).is_some() {
+        if reste || !au_mois || QuantiteDeLigne::par_dates(&r, socle::compte::Compte::UN).is_some() {
             l.quantite = None;
         }
     }

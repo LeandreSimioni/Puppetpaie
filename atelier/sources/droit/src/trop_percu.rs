@@ -92,7 +92,7 @@ pub fn toujours_laisse(jour: Jour) -> R<Montant> {
 /// cotisations et le prelevement a la source, sans les remboursements de frais (L3252-3). Les tranches de R3252-2 sont
 /// annuelles : douze fois le net les parcourt, et le douzieme se retient. Le bareme et la somme sont ceux du `jour`. `a_charge` : les personnes a charge que le salarie justifie (R3252-3). Refus
 /// (`Classe::BaremeSansValeur`) : le bareme livre n'a pas ceux de ce jour-la.
-pub fn plafond(net: Montant, jour: Jour, a_charge: usize) -> R<Montant> {
+pub fn plafond(net: Montant, jour: Jour, a_charge: socle::compte::Compte) -> R<Montant> {
     let l = limites()?;
     let bareme = l.baremes.iter().find(|b| b.depuis <= jour && jour <= b.jusqu_au).ok_or_else(|| inconnue(jour))?;
     let laisse = toujours_laisse(jour)?;
@@ -122,7 +122,7 @@ mod essais {
 
     fn au_plus(net: &str, a_charge: usize) -> String {
         let net = socle::grandeurs::lu::texte::<Montant>(net).unwrap();
-        socle::texte::chiffres_en_euros(plafond(net, socle::forme::lire_texte("\"2026-12-22\"", "le jour du test").unwrap(), a_charge).unwrap())
+        socle::texte::chiffres_en_euros(plafond(net, socle::forme::lire_texte("\"2026-12-22\"", "le jour du test").unwrap(), socle::compte::Compte::de(0..a_charge)).unwrap())
     }
 
     /// La plus petite des deux limites (L3251-3, L3252-2) : 1 500 €, le dixieme ; 800 €, la part saisissable ; 700 €, le

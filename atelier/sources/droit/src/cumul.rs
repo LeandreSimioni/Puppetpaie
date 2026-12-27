@@ -458,7 +458,7 @@ impl Position {
                 None => (siens.into_iter().collect(), std::collections::BTreeSet::new()),
             };
             let heures = match regle {
-                RegleDeLaPeriode::CinqHeuresParJour { .. } => Jours::de_dates(neufs.len()) * self.constantes.heures_par_jour_indemnise,
+                RegleDeLaPeriode::CinqHeuresParJour { .. } => Jours::de_dates(socle::compte::Compte::de(neufs.iter())) * self.constantes.heures_par_jour_indemnise,
                 RegleDeLaPeriode::AllongeLaPeriode | RegleDeLaPeriode::SansDroitOuvert => Heures::ZERO,
             };
             out.push(CompteDeLaPeriode { regle, jours: en_duree(&neufs), deja: en_duree(&deja), heures });
@@ -469,7 +469,7 @@ impl Position {
     /// LES HEURES DES PERIODES INDEMNISEES, a cinq heures par jour de la fenetre (art. 3 §3), chaque jour une fois.
     pub fn heures_indemnisees(&self) -> Heures {
         let jours = jours_couverts(&self.periode, &self.periodes, self.droit_ouvert, |r| matches!(r, RegleDeLaPeriode::CinqHeuresParJour { .. }));
-        Jours::de_dates(jours.len()) * self.constantes.heures_par_jour_indemnise
+        Jours::de_dates(socle::compte::Compte::de(jours.iter())) * self.constantes.heures_par_jour_indemnise
     }
 
     /// LES JOURS DE LA FENETRE QUI RAMENENT LE SALAIRE DE REFERENCE A L'ANNEE (art. 11 §2 : le conge maternite,
@@ -524,7 +524,7 @@ impl Position {
                 // La part du mois dans la periode, quand elle n'est pas le mois entier.
                 let partie = self.periode.croise(&entier).filter(|p| *p != entier);
                 let jours_dans_la_periode = partie.map(|p| p.duree());
-                let jours = partie.map(|p| Jours::de_dates(p.jours().count()));
+                let jours = partie.map(|p| Jours::de_dates(socle::compte::Compte::de(p.jours())));
                 let au_prorata_h = |h: Heures| match jours {
                     Some(j) => h.au_prorata(j, c.jours_du_prorata),
                     None => h,

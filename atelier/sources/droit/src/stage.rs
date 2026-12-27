@@ -5,6 +5,7 @@ use std::sync::{Arc, OnceLock};
 
 use crate::avis::texte_de;
 use crate::source::{forme_notee, Fondement};
+use socle::date::{Duree, EnMois};
 use socle::echec::R;
 use socle::grandeurs::{Heures, HeuresParUnite, Jours, MontantUnitaire, Taux};
 
@@ -29,14 +30,16 @@ forme_notee! {
 forme_notee! {
     /// La gratification est obligatoire au-dela de ce nombre de mois de stage.
     pub struct Obligatoire {
-        au_dela_de_mois: usize,
+        #[serde(deserialize_with = "Duree::en_mois")]
+        au_dela_de_mois: Duree<EnMois>,
     }
 }
 
 forme_notee! {
     /// La duree d'un stage, au plus, par annee d'enseignement.
     pub struct DureeDuStage {
-        mois_au_plus: usize,
+        #[serde(deserialize_with = "Duree::en_mois")]
+        mois_au_plus: Duree<EnMois>,
     }
 }
 
@@ -75,12 +78,12 @@ impl ReglesDuStage {
 
     /// La gratification est-elle obligatoire pour un stage de `heures` heures : « à partir de la 309ème heure » ?
     pub fn gratification_obligatoire(&self, heures: Heures) -> bool {
-        heures > self.heures_de(self.presence.jours_par_mois.fois(self.obligatoire.au_dela_de_mois))
+        heures > self.heures_de(self.presence.jours_par_mois.fois(self.obligatoire.au_dela_de_mois.compte()))
     }
 
     /// La duree d'un stage, au plus.
     pub fn duree_au_plus(&self) -> Heures {
-        self.heures_de(self.presence.jours_par_mois.fois(self.duree.mois_au_plus))
+        self.heures_de(self.presence.jours_par_mois.fois(self.duree.mois_au_plus.compte()))
     }
 
     /// Un stage de `heures` heures depasse-t-il sa duree au plus ?

@@ -87,7 +87,7 @@ pub(crate) fn gratification_minimale(ctx: &Contexte, jour: &Jour) -> R<MontantUn
 /// chome (« le nombre d'heures de présence effective de votre stagiaire », l. 113).
 fn jours_de_presence(ctx: &Contexte, jours: &droit::conges::JoursTravailles, periode: &Periode) -> R<Jours> {
     let chomes = droit::feries::chomes_entre(periode, ctx.entreprise.feries_chomes())?;
-    Ok(jours.jours_entre(periode) - Jours::de_dates(chomes.iter().filter(|(j, _)| jours.travaille(j)).count()))
+    Ok(jours.jours_entre(periode) - Jours::de_dates(socle::compte::Compte::de(chomes.iter().filter(|(j, _)| jours.travaille(j)))))
 }
 
 /// LES LIGNES `lignes`, LEURS AVANTAGES EN NATURE DANS LA FRANCHISE a hauteur de ce qu'elle laisse (`reste`), dans l'ordre de la

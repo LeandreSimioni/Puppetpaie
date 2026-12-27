@@ -791,13 +791,13 @@ pub fn sante_hors_fiche(ent: &ChampsEntreprise) -> R<Option<String>> {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct AyantsDroit {
     pub conjoint: bool,
-    pub enfants: usize,
+    pub enfants: socle::compte::Compte,
 }
 
 impl AyantsDroit {
     /// Le niveau couvre-t-il quelqu'un avec le salarie : son conjoint, ou un enfant au moins ?
     pub fn famille(&self) -> bool {
-        self.conjoint || self.enfants > 0
+        self.conjoint || !self.enfants.est_nul()
     }
 }
 

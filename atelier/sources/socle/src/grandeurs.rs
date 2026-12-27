@@ -477,17 +477,17 @@ pub(crate) fn fraction_de<G: Grandeur>(g: G, n: u32, d: u32) -> G {
 /// 4 · 3 · 3 ; 4 cachets sur 3 jours, 2 · 1 · 1) : chaque part a la partie entiere du quotient, les premieres une unite
 /// de plus tant qu'il en reste une, et ce qui reste de moins d'une unite va a la suivante. Les parts, sans zero inutile,
 /// font la grandeur ; une grandeur negative se repartit de meme, sous son signe. Aucune part pour `n` nul.
-pub fn repartie<G: Grandeur>(g: G, n: usize) -> Vec<G> {
-    if n == 0 {
+pub fn repartie<G: Grandeur>(g: G, n: crate::compte::Compte) -> Vec<G> {
+    if n.est_nul() {
         return Vec::new();
     }
     let d = decimal(g);
     let a = d.abs();
-    let parts = Decimal::from(n);
+    let parts = n.en_decimal();
     let base = num::div(a, parts).trunc();
     let mut reste = num::sub(a, num::mul(base, parts));
-    let mut out = Vec::with_capacity(n);
-    for _ in 0..n {
+    let mut out = Vec::with_capacity(n.combien());
+    for _ in 0..n.combien() {
         let plus = reste.min(Decimal::ONE);
         reste = num::sub(reste, plus);
         let part = num::add(base, plus).normalize();
@@ -571,10 +571,9 @@ impl Montant {
         Montant(num::mul(self.0, Decimal::from(crate::date::MOIS_D_UNE_ANNEE)))
     }
 
-    /// Ce montant `n` fois (un centime par ligne, un multiple du plafond) : montant x compte = montant. Un compte n'est
-    /// pas une grandeur (« Le glossaire »).
-    pub fn fois(self, n: usize) -> Montant {
-        Montant(num::mul(self.0, Decimal::from(n)))
+    /// Ce montant `n` fois (un centime par ligne, un multiple du plafond) : montant x compte = montant.
+    pub fn fois(self, n: crate::compte::Compte) -> Montant {
+        Montant(num::mul(self.0, n.en_decimal()))
     }
 
     /// LE RAPPORT de ce montant a `o` : montant / montant = coefficient ; `None` quand `o` est nul.
@@ -654,11 +653,16 @@ impl Montant {
         MontantUnitaire(self.0)
     }
 
+    /// CE MONTANT PAR SEMAINE, POUR UN DE SES JOURS : le septieme, exact.
+    pub fn par_jour_de_la_semaine(self) -> Montant {
+        Montant(num::div(self.0, Decimal::from(crate::date::JOURS_D_UNE_SEMAINE)))
+    }
+
     /// Ce montant reparti egalement sur `n` (la moyenne des bruts de douze mois, le tiers de trois) : montant / compte =
     /// montant, exact (`au_centime` le fixe). Un compte n'est pas une grandeur (« Le glossaire ») : il vient d'un
     /// `len()`, jamais nul (l'appelant le refuse).
-    pub fn reparti_sur(self, n: usize) -> Montant {
-        Montant(num::div(self.0, Decimal::from(n)))
+    pub fn reparti_sur(self, n: crate::compte::Compte) -> Montant {
+        Montant(num::div(self.0, n.en_decimal()))
     }
 
     /// Sa partie entiere, sans arrondi (le plafond de la Securite sociale, que le bareme lit en euros entiers).
@@ -707,24 +711,18 @@ impl Coefficient {
     pub const UN: Coefficient = Coefficient(Decimal::ONE);
 
     /// LES `n` PAS EGAUX DE ZERO A UN, le dernier compris (les points d'une courbe).
-    pub fn pas_egaux(n: std::num::NonZeroU32) -> impl Iterator<Item = Coefficient> {
-        (1..=n.get()).map(move |i| Coefficient::fraction(i, n))
+    pub fn pas_egaux(n: crate::compte::Compte) -> impl Iterator<Item = Coefficient> {
+        (1..=n.combien()).map(move |i| Coefficient(num::div(Decimal::from(i), n.en_decimal())))
     }
 
-    /// OU EN EST UN TRAVAIL dont `faits` elements sur `tous` le sont ; `None` : il n'y en a aucun, ou trop pour se compter.
-    pub fn avancement(faits: usize, tous: usize) -> Option<Coefficient> {
-        let tous = std::num::NonZeroU32::new(u32::try_from(tous).ok()?)?;
-        Some(Coefficient::fraction(u32::try_from(faits).ok()?, tous))
+    /// OU EN EST UN TRAVAIL dont `faits` elements sur `tous` le sont ; `None` : il n'y en a aucun.
+    pub fn avancement(faits: crate::compte::Compte, tous: crate::compte::Compte) -> Option<Coefficient> {
+        (!tous.est_nul()).then(|| Coefficient(num::div(faits.en_decimal(), tous.en_decimal())))
     }
 
 
 
 
-
-    /// `numerateur` sur `denominateur`, exact a vingt-huit chiffres (`num::div`).
-    pub(crate) fn fraction(numerateur: u32, denominateur: std::num::NonZeroU32) -> Coefficient {
-        Coefficient(num::div(Decimal::from(numerateur), Decimal::from(denominateur.get())))
-    }
 
     /// Ce coefficient divise par `c` : coefficient / coefficient = coefficient ; `None` quand `c` est nul.
     pub fn sur(self, c: Coefficient) -> Option<Coefficient> {
@@ -827,8 +825,8 @@ impl Taux {
 
     /// Ce taux `n` fois (le taux d'un enfant couvert, pour chacun) : taux x compte = taux. Un compte n'est pas une
     /// grandeur (« Le glossaire »).
-    pub fn fois(self, n: usize) -> Taux {
-        Taux(num::mul(self.0, Decimal::from(n)))
+    pub fn fois(self, n: crate::compte::Compte) -> Taux {
+        Taux(num::mul(self.0, n.en_decimal()))
     }
 
     /// LE RAPPORT de ce taux a `o` : taux / taux = coefficient ; `None` quand `o` est nul.
@@ -854,8 +852,8 @@ impl Cachets {
     pub const UN: Cachets = Cachets(Decimal::ONE);
 
     /// Les cachets que `n` dates comptent, un par date : un compte devient des cachets.
-    pub fn de_dates(n: usize) -> Cachets {
-        Cachets(Decimal::from(n))
+    pub fn de_dates(n: crate::compte::Compte) -> Cachets {
+        Cachets(n.en_decimal())
     }
 
 
@@ -882,8 +880,8 @@ impl Jours {
     }
 
     /// Les jours que `n` dates comptent, une par jour : un compte devient des jours.
-    pub fn de_dates(n: usize) -> Jours {
-        Jours(Decimal::from(n))
+    pub fn de_dates(n: crate::compte::Compte) -> Jours {
+        Jours(n.en_decimal())
     }
 
     /// Un demi-jour.
@@ -906,14 +904,14 @@ impl Jours {
 
     /// Ces jours `n` fois (les jours acquis par mois fois les jours de presence du mois) : jours x compte = jours. Un
     /// compte n'est pas une grandeur (« Le glossaire »).
-    pub fn fois(self, n: usize) -> Jours {
-        Jours(num::mul(self.0, Decimal::from(n)))
+    pub fn fois(self, n: crate::compte::Compte) -> Jours {
+        Jours(num::mul(self.0, n.en_decimal()))
     }
 
     /// Ces jours repartis egalement sur `n` (les jours du mois) : jours / compte = jours. Un compte n'est pas une
     /// grandeur (« Le glossaire ») : il vient d'un `count()`, jamais nul (l'appelant le garde).
-    pub fn reparties_sur(self, n: usize) -> Jours {
-        Jours(num::div(self.0, Decimal::from(n)))
+    pub fn reparties_sur(self, n: crate::compte::Compte) -> Jours {
+        Jours(num::div(self.0, n.en_decimal()))
     }
 
     /// A L'ENTIER SUPERIEUR (une duree de conge, C. trav. L3141-7 : un nombre de jours qui n'est pas entier « est porté
@@ -951,8 +949,13 @@ impl std::ops::Mul<Coefficient> for Jours {
 
 impl Services {
     /// Les services que `n` compte, un par un : un compte devient des services.
-    pub fn comptes(n: usize) -> Services {
-        Services(Decimal::from(n))
+    pub fn comptes(n: crate::compte::Compte) -> Services {
+        Services(n.en_decimal())
+    }
+
+    /// Ces services `n` fois (ceux qu'un jour peut compter, pour chacun de ses jours).
+    pub fn fois(self, n: crate::compte::Compte) -> Services {
+        Services(num::mul(self.0, n.en_decimal()))
     }
 }
 
@@ -980,14 +983,13 @@ impl Unites {
     /// Ces unites reparties egalement sur `n` jours (la quantite d'une ligne de frais a l'etranger : celle d'un jour) :
     /// unites / compte = unites. Un compte n'est pas une grandeur (« Le glossaire ») : il vient d'un `len()`, jamais nul
     /// (l'appelant le refuse).
-    pub fn reparties_sur(self, n: usize) -> Unites {
-        Unites(num::div(self.0, Decimal::from(n)))
+    pub fn reparties_sur(self, n: crate::compte::Compte) -> Unites {
+        Unites(num::div(self.0, n.en_decimal()))
     }
 
-    /// Ces unites `n` fois (la quantite d'un jour fois les jours d'une ligne) : unites x compte = unites. Un compte n'est
-    /// pas une grandeur (« Le glossaire »).
-    pub fn fois(self, n: usize) -> Unites {
-        Unites(num::mul(self.0, Decimal::from(n)))
+    /// Ces unites `n` fois (la quantite d'un jour fois les jours d'une ligne) : unites x compte = unites.
+    pub fn fois(self, n: crate::compte::Compte) -> Unites {
+        Unites(num::mul(self.0, n.en_decimal()))
     }
 }
 
@@ -1079,14 +1081,14 @@ impl Heures {
 
     /// Ces heures `n` fois (les heures d'un cachet fois les jours d'un contrat) : heures x compte = heures. Un compte
     /// n'est pas une grandeur (« Le glossaire »), comme pour `Montant::fois`.
-    pub fn fois(self, n: usize) -> Heures {
-        Heures(num::mul(self.0, Decimal::from(n)))
+    pub fn fois(self, n: crate::compte::Compte) -> Heures {
+        Heures(num::mul(self.0, n.en_decimal()))
     }
 
     /// Ces heures reparties egalement sur `n` jours (les heures d'une ligne sur ses dates) : heures / compte = heures. Un
     /// compte n'est pas une grandeur (« Le glossaire ») : il vient d'un `len()`, jamais nul (l'appelant le refuse).
-    pub fn reparties_sur(self, n: usize) -> Heures {
-        Heures(num::div(self.0, Decimal::from(n)))
+    pub fn reparties_sur(self, n: crate::compte::Compte) -> Heures {
+        Heures(num::div(self.0, n.en_decimal()))
     }
 
     /// En heures entieres, la moitie au pair : les heures d'un contrat que le cumul des annexes 8 et 10 compte en entiers
@@ -1110,9 +1112,9 @@ impl Heures {
     }
 
     /// Ces heures reparties egalement sur `n` jours, en heures par jour (35 h sur cinq jours : 7 h le jour) : heures /
-    /// compte = heures par unite, l'unite etant le jour. Un compte n'est pas une grandeur (« Le glossaire »).
-    pub fn par_jour(self, n: usize) -> HeuresParUnite {
-        HeuresParUnite(num::div(self.0, Decimal::from(n)))
+    /// compte = heures par unite, l'unite etant le jour.
+    pub fn par_jour(self, n: crate::compte::Compte) -> HeuresParUnite {
+        HeuresParUnite(num::div(self.0, n.en_decimal()))
     }
 
     /// CES HEURES POUR CHACUNE DES `u` UNITES d'une quantite (des services, des journees, des semaines), qui peut etre
@@ -1172,14 +1174,14 @@ impl Effectif {
     /// Cet effectif reparti egalement sur `n` (les jours d'un mois, les mois d'une annee : une moyenne) : effectif / compte
     /// = effectif. Un compte n'est pas une grandeur (« Le glossaire ») : il vient d'un `len()`, jamais nul (l'appelant le
     /// refuse).
-    pub fn reparti_sur(self, n: usize) -> Effectif {
-        Effectif(num::div(self.0, Decimal::from(n)))
+    pub fn reparti_sur(self, n: crate::compte::Compte) -> Effectif {
+        Effectif(num::div(self.0, n.en_decimal()))
     }
 
 
-    /// Cet effectif `n` fois : effectif x compte = effectif. Un compte n'est pas une grandeur (« Le glossaire »).
-    pub fn fois(self, n: usize) -> Effectif {
-        Effectif(num::mul(self.0, Decimal::from(n)))
+    /// Cet effectif `n` fois : effectif x compte = effectif.
+    pub fn fois(self, n: crate::compte::Compte) -> Effectif {
+        Effectif(num::mul(self.0, n.en_decimal()))
     }
 
     /// La part de cet effectif que le taux `t` en prend, exacte (6 % de l'effectif d'assujettissement : l'obligation
@@ -1231,8 +1233,8 @@ impl MontantUnitaire {
 
     /// Ce montant unitaire pour `n` unites comptees (le taux d'un cachet fois les cachets d'une periode) : montant
     /// unitaire x compte = montant. Un compte n'est pas une grandeur (« Le glossaire ») : il vient d'un `len()`.
-    pub fn fois(self, n: usize) -> Montant {
-        Montant(num::mul(self.0, Decimal::from(n)))
+    pub fn fois(self, n: crate::compte::Compte) -> Montant {
+        Montant(num::mul(self.0, n.en_decimal()))
     }
 
     /// Au centime, par l'arrondi de la paie (`Montant::au_centime`) : l'indemnite d'un jour.

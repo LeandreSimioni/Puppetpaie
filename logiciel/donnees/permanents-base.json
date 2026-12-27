@@ -321,10 +321,10 @@
       "note": "Elles se decomptent par semaine : les heures au-dela de la huitieme d'une semaine se disent (`heures_supplementaires_a_50`), le mois ne les distingue pas."
     },
     "heures_complementaires": {
-      "plafond_sans_accord": "dixieme",
+      "plafond_sans_accord": {"numerateur": 1, "denominateur": 10},
       "paliers": [
-        {"jusqu_au": "dixieme", "majoration": 10},
-        {"jusqu_au": "tiers", "majoration": 25}
+        {"jusqu_au": {"numerateur": 1, "denominateur": 10}, "majoration": 10},
+        {"jusqu_au": {"numerateur": 1, "denominateur": 3}, "majoration": 25}
       ],
       "source": {"sources": [
         {"fichier": "atelier/reference/sources/code-du-travail/xml/L3123-29.xml", "emetteur": "loi", "article": "L3123-29", "citation": "A défaut de stipulation conventionnelle prévues à l'article L. 3123-21, le taux de majoration des heures complémentaires est de 10 % pour chacune des heures complémentaires accomplies dans la limite du dixième des heures prévues au contrat de travail et de 25 % pour chacune des heures accomplies entre le dixième et le tiers des heures prévues au contrat de travail."},

@@ -188,7 +188,7 @@ pub fn exoneration(debut: Jour, periode: &Periode, smic: MontantUnitaire) -> R<E
     let e = regle_de_l_exoneration(debut)?;
     let mois = periode.fin().mois_civil();
     let entier = smic_mensuel(smic)?.fois_taux(e.part_du_smic);
-    let plafond = entier.prorata(Jours::de_dates(periode.jours().count()), Jours::de_dates(mois.jours() as usize)).au_centime();
+    let plafond = entier.prorata(Jours::de_dates(socle::compte::Compte::de(periode.jours())), Jours::du_mois(mois)).au_centime();
     Ok(Exoneration { plafond, csg_au_dela: e.csg_au_dela })
 }
 
@@ -214,7 +214,7 @@ pub fn annee_au(au_debut: AnneeDApprentissage, debut: &Jour, jour: &Jour) -> R<A
         Deuxieme | Troisieme => Troisieme,
     };
     // Au-dela du deuxieme anniversaire, chaque annee est deja la troisieme.
-    Ok(match revolues.annees_entieres()? {
+    Ok(match revolues.annees_entieres()?.combien() {
         0 => au_debut,
         1 => suivante(au_debut),
         _ => suivante(suivante(au_debut)),

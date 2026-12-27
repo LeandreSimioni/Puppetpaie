@@ -156,7 +156,7 @@ pub(crate) fn au_dela_des_maximums(ctx: &Contexte, compagnie: &crate::variables:
     }
 
     // Les periodes de la moyenne qui touchent la carte : la premiere dont elle fait passer le seuil.
-    let seuil = maximums.moyenne.heures.reportee(|h| h.fois(semaines as usize));
+    let seuil = maximums.moyenne.heures.reportee(|h| h.fois(semaines));
     let mut s = depuis;
     while s <= dernier {
         let fin = s.apres(sur)?.veille()?;
@@ -164,7 +164,7 @@ pub(crate) fn au_dela_des_maximums(ctx: &Contexte, compagnie: &crate::variables:
         if passe.is_some_and(|j| siens.contains_key(&j)) {
             dits.push(
                 Avis::avertir(dit!("Plus de {} heures par semaine en moyenne sur {} semaines : vérifiez que votre accord le permet.", virgule(maximums.moyenne.heures.nombre()), semaines), &maximums.moyenne.source)
-                    .en_detail(detail!("{} par semaine en moyenne, du {} au {}.", socle::texte::heures(total.reparties_sur(semaines as usize)), s.jj_mm(), fin.jj_mm())),
+                    .en_detail(detail!("{} par semaine en moyenne, du {} au {}.", socle::texte::heures(total.reparties_sur(semaines)), s.jj_mm(), fin.jj_mm())),
             );
             break;
         }

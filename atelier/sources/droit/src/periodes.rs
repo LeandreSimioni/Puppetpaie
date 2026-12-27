@@ -242,7 +242,7 @@ pub fn part_du_mois(periode: &Periode, mois: Mois, regle: RegleDuMoisIncomplet, 
     let le_mois = Periode::du_mois(mois);
     let feries_non_payes: Vec<(Jour, String)> =
         horaire.feries_non_payes.iter().filter(|(j, _)| periode.contient(j) && horaire.jours.travaille(j)).cloned().collect();
-    let jours = horaire.jours.jours_entre(periode) - Jours::de_dates(feries_non_payes.len());
+    let jours = horaire.jours.jours_entre(periode) - Jours::de_dates(socle::compte::Compte::de(feries_non_payes.iter()));
     let du_mois = horaire.jours.jours_entre(&le_mois);
     let entier = periode.croise(&le_mois) == Some(le_mois) && feries_non_payes.is_empty();
     let jours_du_mois = match regle {

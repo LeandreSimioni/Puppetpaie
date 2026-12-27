@@ -63,7 +63,7 @@ fn oracle(t: &HashMap<Annee, Pss>, debut: Jour, duree: u32, artiste: bool, journ
         // Arrete du 24/01/1975, art. 3, al. 2 : 12 x le plafond horaire par journee de travail accomplie.
         let mut total = Montant::ZERO;
         for x in journees {
-            total += pss(x.annee())?.horaire().fois(12);
+            total += pss(x.annee())?.horaire().fois(socle::compte::Compte::de(0..12));
         }
         return Ok(total.au_centime());
     }
@@ -83,7 +83,7 @@ fn oracle(t: &HashMap<Annee, Pss>, debut: Jour, duree: u32, artiste: bool, journ
             2 => 28,
             _ => 31,
         };
-        total += pss(a)?.mensuel().fois(n).reparti_sur(dim);
+        total += pss(a)?.mensuel().fois(socle::compte::Compte::de(0..n)).reparti_sur(socle::compte::Compte::de(0..dim));
     }
     Ok(total.au_centime())
 }

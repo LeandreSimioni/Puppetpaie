@@ -1206,7 +1206,7 @@ pub(crate) fn geste_deja_declaree(f: &FinLue) -> R<GesteDEcheance> {
         return Ok(GesteDeRoute::de(Route::EcheanceFaite, charge.into(), PAS_DECLAREE));
     }
     let avis = engagement::Avis::avertir(
-        droit::dit!("À dire seulement si elle est vraiment déclarée : le rappel s'arrête, et le salarié en a besoin pour son chômage."),
+        droit::dit!("Seulement si elle est déjà déclarée. Sinon, « Signaler la fin » l'envoie d'ici : le salarié en a besoin pour son chômage."),
         &droit::avis::textes()?.signalement_d_une_fin,
     );
     Ok(GesteDeRoute::de(Route::EcheanceFaite, charge.into(), DEJA_DECLAREE).avisant(vec![crate::mois::AvisVu::de(&avis)]))

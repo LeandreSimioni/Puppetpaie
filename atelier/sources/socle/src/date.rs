@@ -106,8 +106,13 @@ impl<U: Unite> Duree<U> {
     }
 
     /// `n` fois elle, bout a bout (`n` : un compte).
-    pub fn fois(self, n: u32) -> Duree<U> {
-        Duree::de(self.0 * n)
+    pub fn fois(self, n: crate::compte::Compte) -> Duree<U> {
+        Duree::de(self.0 * n.combien() as u32)
+    }
+
+    /// COMBIEN DE JOURS, OU DE MOIS, elle compte.
+    pub fn compte(self) -> crate::compte::Compte {
+        crate::compte::Compte::d_unites(self.0)
     }
 
     /// Est-elle nulle ?
@@ -167,8 +172,8 @@ impl Duree<EnJours> {
     }
 
     /// Ses semaines, la derniere commencee comprise.
-    pub fn semaines_commencees(self) -> u32 {
-        self.0.div_ceil(JOURS_D_UNE_SEMAINE)
+    pub fn semaines_commencees(self) -> crate::compte::Compte {
+        crate::compte::Compte::d_unites(self.0.div_ceil(JOURS_D_UNE_SEMAINE))
     }
 
     /// DITE EN ABREGE, « 3 j » : la case d'un tableau qui la montre (les jours avant le reexamen des droits).
@@ -183,12 +188,12 @@ impl Duree<EnJours> {
 
     /// Ses jours, en grandeur (ce que la caisse paie, jour par jour).
     pub fn en_jours_comptes(self) -> crate::grandeurs::Jours {
-        crate::grandeurs::Jours::de_dates(self.0 as usize)
+        crate::grandeurs::Jours::de_dates(self.compte())
     }
 
     /// Ses semaines entieres.
-    pub fn en_semaines(self) -> u32 {
-        self.0 / JOURS_D_UNE_SEMAINE
+    pub fn en_semaines(self) -> crate::compte::Compte {
+        crate::compte::Compte::d_unites(self.0 / JOURS_D_UNE_SEMAINE)
     }
 
     /// Lue d'un nombre entier de jours : `#[serde(deserialize_with = "socle::date::Duree::en_jours")]` ; dans la charge
@@ -253,11 +258,6 @@ impl Duree<EnMois> {
     /// Ce qui s'est ecoule du trimestre civil avant le mois de numero `m` (mai : un mois).
     pub(crate) fn rang_dans_le_trimestre(m: u32) -> Duree<EnMois> {
         Duree::de((m - 1) % MOIS_D_UN_TRIMESTRE)
-    }
-
-    /// Combien de mois elle compte, pour en prendre autant dans une liste.
-    pub fn combien(self) -> usize {
-        self.0 as usize
     }
 
     /// Chacun de ses mois avant `fin`, du plus proche au plus lointain.
@@ -842,12 +842,12 @@ impl Anciennete {
     /// COMBIEN DE FOIS ENTIERES `pas` Y TIENT (un compte : « dix jours par période entière de cinq ans ») ; refus d'un
     /// `pas` nul.
     #[track_caller]
-    pub fn fois_entieres(self, pas: Anciennete) -> R<u32> {
+    pub fn fois_entieres(self, pas: Anciennete) -> R<crate::compte::Compte> {
         if pas.0 <= Fraction::ZERO {
             return Err(crate::refus!("une ancienneté de {} mois ne se compte pas par périodes", pas.mois_ecrits()));
         }
         match (self.0 / pas.0).plancher().en_entier().and_then(|n| u32::try_from(n).ok()) {
-            Some(n) => Ok(n),
+            Some(n) => Ok(crate::compte::Compte::d_unites(n)),
             None => Err(refus(crate::forme::illisible(&self.mois_ecrits()))),
         }
     }
@@ -859,13 +859,13 @@ impl Anciennete {
 
 
     /// SES ANNEES ENTIERES, comptees (« un pourcentage par année de presence », les anniversaires d'un contrat).
-    pub fn annees_entieres(self) -> R<u32> {
+    pub fn annees_entieres(self) -> R<crate::compte::Compte> {
         self.fois_entieres(Duree::UNE_ANNEE.into())
     }
 
     /// SES MOIS ENTIERS, comptes.
     pub fn mois_entiers(self) -> R<Duree<EnMois>> {
-        self.fois_entieres(Duree::UN_MOIS.into()).map(Duree::mois)
+        self.fois_entieres(Duree::UN_MOIS.into()).map(|n| Duree::UN_MOIS.fois(n))
     }
 
     /// `d` annees (un seuil d'un texte, un oracle) : la porte d'un nombre d'annees, douze mois chacune.

@@ -12,10 +12,10 @@ use crate::emplois;
 use crate::fiche::{AnnexeConvention, CategorieConventionnelle, ChampsSalarie, CodeEmploiFt, Idcc, JaugeAnnexe1, Lue, Statut, StatutCategorielRc};
 use crate::minima::CleDeGrille;
 use crate::natures::MotifDeRupture;
-use crate::permanents::PartDuContrat;
 use crate::source::forme_notee as forme;
 use serde::Deserialize;
 use socle::date::{Anciennete, Duree, EnJours, EnMois, Jour};
+use socle::valeur_de_texte::FractionDeTexte;
 use socle::valeur_de_texte::Borne;
 use socle::forme::en_ordre;
 use socle::echec::R;
@@ -628,7 +628,7 @@ pub struct PalierDHeures {
 forme! {
     /// Les heures complementaires : la part du contrat qu'elles peuvent atteindre.
     pub struct HeuresComplementaires {
-        pub plafond: PartDuContrat,
+        pub plafond: FractionDeTexte,
     }
 }
 
@@ -1538,8 +1538,8 @@ pub fn prime_anciennete<'g>(
     })?;
     let annees = Anciennete::revolue(&debut, jour).ans_revolus();
     // Un pourcentage par annee de presence a partir de la `apres_annees`-ieme, comprise.
-    let presence_comptee = if annees >= sec.apres_annees { annees.au_dela_de(sec.apres_annees).annees_entieres()? + 1 } else { 0 };
-    let pourcentage = sec.plafond_pourcentage.min(sec.pourcentage_par_annee.fois(presence_comptee as usize));
+    let presence_comptee = annees.au_dela_de(sec.apres_annees.au_dela_de(Duree::UNE_ANNEE.into())).annees_entieres()?;
+    let pourcentage = sec.plafond_pourcentage.min(sec.pourcentage_par_annee.fois(presence_comptee));
     if pourcentage <= Taux::ZERO {
         return Ok(None);
     }

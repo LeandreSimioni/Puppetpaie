@@ -61,7 +61,6 @@
     }
   },
   "maximum": {
-    "plafonds_mensuels": 12,
     "quoi": "Le maximum de l'indemnité journalière : douze plafonds mensuels de la Sécurité sociale, diminués du taux forfaitaire, sur 365 jours (4 005 × 12 × 0,79 / 365 = 104,02 € en 2026).",
     "source": {
       "sources": [

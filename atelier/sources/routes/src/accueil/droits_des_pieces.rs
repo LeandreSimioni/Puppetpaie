@@ -3014,7 +3014,7 @@ fn minimum_du_bulletin(
 fn bulletin_ligne_par_ligne(b: &import::bulletin_lu::BulletinLu) -> R<(Option<droit::fiche::Idcc>, engagement::ecarts::Comparaison)> {
     let statut = crate::importation::bulletins::statut_et_metier(b.salarie.statut.as_deref(), b.salarie.emploi.as_deref(), false, None)?.ecrit.statut;
     let inconnues: Vec<String> = b.lignes.iter().filter(|l| l.soumis && l.rubrique.is_none()).map(|l| l.libelle.clone()).collect();
-    let situation = engagement::lignes_imprimees::Situation { logiciel: b.logiciel.as_ref(), mois: b.periode.fin().mois_civil(), statut, au_mois: None, remunerations: b.lignes.iter().filter(|l| l.soumis).count() };
+    let situation = engagement::lignes_imprimees::Situation { logiciel: b.logiciel.as_ref(), mois: b.periode.fin().mois_civil(), statut, au_mois: None, remunerations: socle::compte::Compte::de(b.lignes.iter().filter(|l| l.soumis)) };
     Ok((crate::importation::bulletins::idcc_du_bulletin(b)?, engagement::ecarts::d_un_bulletin(&crate::importation::bulletins::cotisations_imprimees(b), &inconnues, situation)?))
 }
 
@@ -5530,7 +5530,7 @@ fn chomage_d_une_personne(inst: &Path, attestees: &[Attestee], nir: Option<&Nir>
         (false, _) => format!("{}. Il en faut {} : il en manque {}.", somme, exigees, dit(a_partir.manque.au_centieme())),
     })];
     // Pourquoi la periode remonte plus loin que douze mois.
-    if a_partir.periodes_en_plus > 0 {
+    if !a_partir.periodes_en_plus.est_nul() {
         calcul.push(format!("Votre date anniversaire permet de remonter {} de plus, {}.", r.jours_par_periode.fois(a_partir.periodes_en_plus), par_periode(r)));
     }
     let arrets = pos.jours_qui_allongent();
@@ -5670,7 +5670,7 @@ fn pourquoi_le_butoir(b: &droit::allocation::Butoir, veille: &Affiliation) -> St
 /// les heures exigees (la maquette de Leandre, 04/12/2026 : « 560 h sur 395 jours (549 h exigées) ») ; aucune : elle est
 /// des 12 mois.
 fn periode_allongee(a: &Affiliation, faites: Heures) -> Option<String> {
-    (a.periodes_en_plus > 0 || !a.position.jours_qui_allongent().nulle()).then(|| format!("{} h sur {} ({} h exigées)", dit(faites), a.position.periode.duree(), dit(a.heures_exigees)))
+    (!a.periodes_en_plus.est_nul() || !a.position.jours_qui_allongent().nulle()).then(|| format!("{} h sur {} ({} h exigées)", dit(faites), a.position.periode.duree(), dit(a.heures_exigees)))
 }
 
 /// Ce que chaque periode de plus demande, en mots (art. 9 §1 b : « majorée de 42 heures par période de 30 jours »).
@@ -6813,8 +6813,7 @@ fn cout_du_travail(
         None => brut + brut,
     };
     let k_haut = haut.rapport(brut).ok_or_else(|| socle::fichiers::absent("le salaire brut des bulletins"))?;
-    let n = std::num::NonZeroU32::new(POINTS_DU_COUT).ok_or_else(|| socle::fichiers::absent("les points du coût"))?;
-    let mut ks: Vec<Coefficient> = Coefficient::pas_egaux(n).map(|part| k_haut * part).collect();
+    let mut ks: Vec<Coefficient> = Coefficient::pas_egaux(socle::compte::Compte::de(0..POINTS_DU_COUT)).map(|part| k_haut * part).collect();
     ks.push(Coefficient::UN);
     ks.sort();
     ks.dedup();

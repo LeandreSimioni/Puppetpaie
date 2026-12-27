@@ -3051,7 +3051,7 @@ pub fn compteurs(b: &BulletinLu, freres: &[&BulletinLu], catalogues: R<&Catalogu
             _ => None,
         }
     };
-    let jours_de = |l: &Lignes| (!l.dates.is_empty()).then(|| Jours::de_dates(l.dates.len()));
+    let jours_de = |l: &Lignes| (!l.dates.is_empty()).then(|| Jours::de_dates(socle::compte::Compte::de(l.dates.iter())));
     // La colonne « Période » d'un cumul de quantite que la page imprime, lue en sa grandeur (`Cumul::lu`).
     let cachets_imprimes = |b: &BulletinLu| b.cumuls.iter().find_map(|(_, c)| if let Cumul::Cachets(c) = c { c.periode } else { None });
     let jours_imprimes = |b: &BulletinLu| b.cumuls.iter().find_map(|(_, c)| if let Cumul::Jours(c) = c { c.periode } else { None });
@@ -3384,8 +3384,8 @@ pub fn ce_qu_une_image_dit(b: &BulletinLu, catalogues: R<&Catalogues>) -> R<Vale
     let mut dates = b.jours_travailles.clone();
     dates.sort();
     dates.dedup();
-    let de_la_periode = Jours::de_dates(b.periode.jours().count());
-    let des_dates = (!dates.is_empty()).then(|| Jours::de_dates(dates.len()));
+    let de_la_periode = Jours::de_dates(socle::compte::Compte::de(b.periode.jours()));
+    let des_dates = (!dates.is_empty()).then(|| Jours::de_dates(socle::compte::Compte::de(dates.iter())));
     let jours = match (des_dates, jours_du_cumul) {
         (_, Some(i)) if socle::grandeurs::entiere(i).is_none() || i > de_la_periode => Absente(format!("le cumul « Jours » ({}) n'est pas un nombre de jours de la période", nombre_ecrit(Some(i)))),
         (Some(d), Some(i)) if d == i => Sure(d),

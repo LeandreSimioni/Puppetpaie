@@ -569,7 +569,8 @@ pub(crate) fn geste_qui_fait(a: &ResumeDArret, o: &crate::obligations::Obligatio
     }))
 }
 
-/// LE SIGNALEMENT D'UNE FIN DUE, qui s'ecrit puis se depose (sa reponse dit la `suite`) ; aucun tant qu'il lui manque une
+/// LE SIGNALEMENT D'UNE FIN DUE, qui s'ecrit puis se depose (sa reponse dit la `suite`), en bouton : c'est le chemin de
+/// tous, avant celui de la dire declaree ailleurs, en lien (`rappels::geste_deja_declaree`) ; aucun tant qu'il lui manque une
 /// case (`a_saisir`) : elle se dit d'abord dans la carte.
 pub(crate) fn geste_du_signalement_de_fin(f: &FinLue) -> R<Option<GesteDEcheance>> {
     if !f.a_saisir.is_empty() {
@@ -577,7 +578,7 @@ pub(crate) fn geste_du_signalement_de_fin(f: &FinLue) -> R<Option<GesteDEcheance
     }
     let charge = ChargeFinContratSignaler::de(f.mois, f.salarie.clone());
     let phrases = vec![format!("{} — {}", f.libelle_nature, f.contrat_dit), crate::ouverture::phrases::SIGNALEMENT_FIN.to_string()];
-    Ok(Some(GesteDeRoute::de(Route::FinContratSignaler, charge.into(), SIGNALER_LA_FIN).saisissant(vec![case!(ChargeFinContratSignaler, remplace)]).disant(phrases)))
+    Ok(Some(GesteDeRoute::de(Route::FinContratSignaler, charge.into(), SIGNALER_LA_FIN).saisissant(vec![case!(ChargeFinContratSignaler, remplace)]).disant(phrases).secondaire()))
 }
 
 /// LES GESTES D'UNE FIN DUE : la signaler (`geste_du_signalement_de_fin`), ecrire les deux papiers qu'on remet au

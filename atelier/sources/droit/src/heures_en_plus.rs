@@ -183,7 +183,7 @@ pub fn complementaires(idcc: Option<&crate::fiche::Idcc>, heures: Heures, contra
     if heures > limite {
         r.avis.push(
             Avis::avertir(
-                dit!("{} heures complémentaires pour {} au contrat : plus que le {} permis. Revoyez la durée du contrat.", virgule(heures), virgule(contrat.a_deux_decimales()), plafond.en_mots()),
+                dit!("{} heures complémentaires pour {} au contrat : plus que la limite, {} du contrat. Revoyez la durée du contrat.", virgule(heures), virgule(contrat.a_deux_decimales()), plafond),
                 &source,
             )
             .en_detail(crate::detail!("Le logiciel les paie toutes.")),

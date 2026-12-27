@@ -419,7 +419,7 @@ fn au_31_mars(periode: Periode, dates_travail: &[Jour], cachets: Cachets, jours:
             ),
         ));
     }
-    let n = dates_travail.len();
+    let n = socle::compte::Compte::de(dates_travail);
     if cachets != Cachets::de_dates(n) || jours != Jours::de_dates(n) {
         return Err(erreur(
             Classe::Illisible,
@@ -440,7 +440,7 @@ fn au_31_mars(periode: Periode, dates_travail: &[Jour], cachets: Cachets, jours:
         let p = Periode::du_au(debut, borne)?;
         let dates: Vec<Jour> = dates_travail.iter().copied().filter(|x| p.contient(x)).collect();
         // Un cachet et un jour par date travaillee (verifie plus haut).
-        let nb = NombreDuCertificat::de(Cachets::de_dates(dates.len()), Jours::de_dates(dates.len()));
+        let nb = NombreDuCertificat::de(Cachets::de_dates(socle::compte::Compte::de(dates.iter())), Jours::de_dates(socle::compte::Compte::de(dates.iter())));
         periodes.push((p, dates, nb));
         debut = borne.lendemain()?;
     }
@@ -488,7 +488,7 @@ pub fn certificats(paie: &ContratDuCertificat, premier_numero: Option<NumeroDeCe
         } else {
             match e.taux_cachet {
                 // Un contrat a cheval sur le 31 mars : un cachet par date travaillee de la periode (`decouper`).
-                Some(t) => courte(t).fois(dates.len()),
+                Some(t) => courte(t).fois(socle::compte::Compte::de(dates.iter())),
                 // Aucun cachet ni jour dans la periode : rien a repartir, quel que soit le taux.
                 None if nb.est_nul() => Montant::ZERO,
                 None => {
@@ -794,8 +794,12 @@ mod tests {
         socle::forme::lire_texte(&format!("\"{}\"", ecrit), "le jour du test").unwrap()
     }
 
-    fn decouper(periode: Periode, dates: Vec<Jour>, cachets: usize, jours: usize, heures: Option<Heures>) -> R<Vec<(Periode, Vec<Jour>, NombreDuCertificat)>> {
-        au_31_mars(periode, &dates, Cachets::de_dates(cachets), Jours::de_dates(jours), heures, engagement::numeros::NumeroContrat::lire("FA1.26.01").ok().as_ref())
+    fn lu<G: socle::grandeurs::Grandeur>(ecrit: &str) -> G {
+        socle::grandeurs::lu::en_texte(ecrit).unwrap()
+    }
+
+    fn decouper(periode: Periode, dates: Vec<Jour>, cachets: &str, jours: &str, heures: Option<Heures>) -> R<Vec<(Periode, Vec<Jour>, NombreDuCertificat)>> {
+        au_31_mars(periode, &dates, lu(cachets), lu(jours), heures, engagement::numeros::NumeroContrat::lire("FA1.26.01").ok().as_ref())
     }
 
     /// L'exercice des conges va du 1er avril au 31 mars
@@ -803,9 +807,9 @@ mod tests {
     #[test]
     fn un_contrat_a_cheval_se_coupe_au_31_mars() {
         let dates = vec![j("2026-03-30"), j("2026-03-31"), j("2026-04-01")];
-        let p = decouper(Periode::du_au(j("2026-03-30"), j("2026-04-01")).unwrap(), dates, 3, 3, None).unwrap();
+        let p = decouper(Periode::du_au(j("2026-03-30"), j("2026-04-01")).unwrap(), dates, "3", "3", None).unwrap();
         assert_eq!(p.len(), 2);
         assert_eq!((p[0].0.fin(), p[1].0.debut()), (j("2026-03-31"), j("2026-04-01")));
-        assert_eq!((p[0].2, p[1].2), (NombreDuCertificat::Cachets(Cachets::de_dates(2)), NombreDuCertificat::Cachets(Cachets::de_dates(1))));
+        assert_eq!((p[0].2, p[1].2), (NombreDuCertificat::Cachets(lu("2")), NombreDuCertificat::Cachets(lu("1"))));
     }
 }

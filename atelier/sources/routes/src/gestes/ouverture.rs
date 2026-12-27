@@ -663,7 +663,7 @@ fn sauvegarde_qui_avance(verifies: usize, envoyes: usize, total: usize) -> R<(St
     if envoyes > 0 {
         dit.push_str(&format!(", {} envoyé{}", socle::texte::compte(envoyes), s(envoyes)));
     }
-    let progression = Coefficient::avancement(verifies, total).map(|c| c.a_decimales(3));
+    let progression = Coefficient::avancement(socle::compte::Compte::de(0..verifies), socle::compte::Compte::de(0..total)).map(|c| c.a_decimales(3));
     Ok((dit, progression))
 }
 

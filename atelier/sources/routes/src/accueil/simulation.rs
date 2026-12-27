@@ -552,7 +552,7 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
     // Les jours : un par cachet, journee ou service ; les heures, autant que la loi en permet par jour ; du 1er du mois.
     let mut jours: Vec<Jour> = Vec::new();
     let journee = droit::regles::regles()?.duree_maximale_du_travail.journee.heures;
-    let suffit = |n: usize| -> R<bool> {
+    let suffit = |n: socle::compte::Compte| -> R<bool> {
         Ok(match quantite {
             QuantiteDeLigne::Cachets(x) => Cachets::de_dates(n) >= *x,
             QuantiteDeLigne::Jours(x) => Jours::de_dates(n) >= *x,
@@ -564,12 +564,12 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
         })
     };
     for k in 1..=l.mois.jours() {
-        if suffit(jours.len())? {
+        if suffit(socle::compte::Compte::de(&jours))? {
             break;
         }
         jours.push(l.mois.jour_exige(k)?);
     }
-    if !suffit(jours.len())? {
+    if !suffit(socle::compte::Compte::de(&jours))? {
         sous.dire(cle!(C, quantite), socle::forme::case_refusee(champ(cle!(C, quantite))?.libelle.texte(), "plus qu'un mois n'en compte."));
         return Ok(IssueDeLaSimulation::Attend("Une quantité qui tient dans le mois."));
     }

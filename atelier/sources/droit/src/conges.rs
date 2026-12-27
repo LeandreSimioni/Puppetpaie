@@ -13,7 +13,7 @@ use socle::grandeurs::{Heures, HeuresParUnite, Jours, Montant};
 /// au samedi, moins les feries que l'entreprise chome (`chomes` : ce que sa fiche en dit, `ChampsEntreprise::feries_chomes`).
 pub fn jours_ouvrables(periode: &Periode, chomes: Option<crate::fiche::JoursFeriesChomes>) -> R<Jours> {
     let chomes = feries::chomes_entre(periode, chomes)?;
-    Ok(Jours::de_dates(periode.jours().filter(|jour| Semaine::DuLundiAuSamedi.contient(jour.jour_de_la_semaine()) && !chomes.iter().any(|(j, _)| j == jour)).count()))
+    Ok(Jours::de_dates(socle::compte::Compte::de(periode.jours().filter(|jour| Semaine::DuLundiAuSamedi.contient(jour.jour_de_la_semaine()) && !chomes.iter().any(|(j, _)| j == jour)))))
 }
 
 /// LES JOURS TRAVAILLES D'UN PERMANENT : les jours de la semaine que son horaire programme, lus sur sa fiche
@@ -79,7 +79,7 @@ impl JoursTravailles {
     /// net-entreprises-fiche2693-volumes-activite-exemples-20260929.txt`, l. 509) : janvier 2024 entier, « nombre de jours
     /// ouvres du mois [...] 161 heures (23 jours x 7 heures) », le lundi 1er janvier compte parmi les 23.
     pub fn jours_entre(&self, periode: &Periode) -> socle::grandeurs::Jours {
-        socle::grandeurs::Jours::de_dates(periode.jours().filter(|j| self.travaille(j)).count())
+        socle::grandeurs::Jours::de_dates(socle::compte::Compte::de(periode.jours().filter(|j| self.travaille(j))))
     }
 
     /// Les jours, en mots : « du lundi au vendredi » pour une suite, « le lundi, le mardi et le jeudi » sinon.
@@ -132,7 +132,7 @@ pub fn feries_non_payes(
 /// -- 7 h pour un temps plein sur cinq jours. Fiche DSN 2640, « Nb d'heures travaillees/jours oeuvres ». INFERENCE
 /// NOMMEE : la duree se repartit egalement entre les jours travailles (la fiche ne dit pas les heures de chaque jour).
 pub fn heures_par_jour(quotite: Heures, jours: &JoursTravailles) -> R<HeuresParUnite> {
-    Ok(crate::natures::heures_par_semaine(quotite)?.par_jour(jours.jours.len()))
+    Ok(crate::natures::heures_par_semaine(quotite)?.par_jour(socle::compte::Compte::de(jours.jours.iter())))
 }
 
 /// L'indemnite de conges : le dixieme, le maintien, et celui qui gagne.

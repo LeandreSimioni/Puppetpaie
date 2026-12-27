@@ -588,7 +588,7 @@ pub fn comparer(lu: &Arc<LuDeLaCompagnie>, aujourdhui: Jour, compagnie: &Variabl
                 mois,
                 statut: statut.or(emploi.and_then(|e| e.statut)),
                 au_mois: nature.proprietes().ok().map(|n| n.mensuelle()),
-                remunerations: p.lignes.iter().filter(|l| l.soumis).count(),
+                remunerations: socle::compte::Compte::de(p.lignes.iter().filter(|l| l.soumis)),
             };
             let cotisations = p.cotisations.as_deref()?;
             let lignes = taux_de_la_periode(lu, aujourdhui, mois).and_then(|t| lignes_imprimees::lire(cotisations, situation, t.as_ref()));
@@ -844,7 +844,7 @@ fn refaire<'a>(
         if let Some(contrat) = p.periode.and_then(|o| o.fermee()) {
             // Les jours de la periode, du premier au dernier.
             let de_la_periode: Vec<socle::date::Jour> = contrat.jours().collect();
-            let periode = socle::grandeurs::Jours::de_dates(de_la_periode.len());
+            let periode = socle::grandeurs::Jours::de_dates(socle::compte::Compte::de(de_la_periode.iter()));
             let un = socle::grandeurs::Jours::UN;
             let un_mois = contrat.mois().len() == 1;
             let n = if periode == un { Some(un) } else { jours_comptes.filter(|n| *n >= un && *n <= periode && (*n == periode || un_mois)) };
@@ -856,8 +856,10 @@ fn refaire<'a>(
                 }));
             };
             // Ses `n` premiers jours en tiennent lieu.
-            for (k, j) in de_la_periode.into_iter().enumerate() {
-                if socle::grandeurs::Jours::de_dates(k + 1) > n {
+            let mut pris = socle::grandeurs::Jours::ZERO;
+            for j in de_la_periode {
+                pris += un;
+                if pris > n {
                     break;
                 }
                 jours.push(crate::DateDeLigne::Nue(j));
@@ -1211,7 +1213,7 @@ fn confronter(r: &Refaite, p: &PaieVersee, mois: Mois, c: &mut Suivi) -> R<Vec<E
             continue;
         }
         // Un centime par ligne, du cote qui en a le plus.
-        let tolerance = UN_CENTIME.fois(eux.len().max(nous.len()));
+        let tolerance = UN_CENTIME.fois(socle::compte::Compte::de(eux.iter()).max(socle::compte::Compte::de(nous.iter())));
         // Les ecarts de cette cotisation, avant les ecarts connus.
         let mut ici: Vec<Ecart> = Vec::new();
         let montants: [(fn(Option<Coefficient>) -> MesureDeLEcart, Montant, Montant); 2] =

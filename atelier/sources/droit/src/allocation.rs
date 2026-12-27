@@ -28,8 +28,9 @@ use crate::contexte::IdSalarie;
 use crate::cumul::{derniere_fin, fenetre_des_droits, jours_qui_allongent, position, Constantes, Declare, PeriodeIndemnisee, Position};
 use crate::emplois::AnnexeChomage;
 use crate::source::forme_notee;
-use socle::date::{Duree, EnJours, Jour};
+use socle::date::{Duree, EnJours, EnMois, Jour};
 use socle::echec::R;
+use socle::valeur_de_texte::FractionDeTexte;
 use socle::grandeurs::{Coefficient, Heures, HeuresParUnite, Jours, Montant, Taux};
 
 forme_notee! {
@@ -136,17 +137,15 @@ forme_notee! {
 }
 
 forme_notee! {
-    /// La franchise de salaires (art. 21 §1 b, art. 23 §2) : les jours deduits, le SMIC mensuel et journalier sur
-    /// `heures_par_semaine` (mensuel : x `semaines_par_an` / `mois_par_an` ; journalier : / `jours_par_semaine`), les
-    /// SMIC journaliers du diviseur, et les premiers mois sur lesquels elle se repartit.
+    /// La franchise de salaires (art. 21 §1 b, art. 23 §2) : les jours deduits, les heures par semaine du SMIC
+    /// (mensuel : `Regles::mensualisation`), les SMIC journaliers du diviseur, et les premiers mois sur lesquels elle se
+    /// repartit.
     pub struct FranchiseDeSalaires {
         pub jours_deduits: Jours,
         pub heures_par_semaine: Heures,
-        pub semaines_par_an: u32,
-        pub mois_par_an: u32,
-        pub jours_par_semaine: u32,
         pub smic_journaliers: Coefficient,
-        pub mois_de_repartition: u32,
+        #[serde(deserialize_with = "Duree::en_mois")]
+        pub mois_de_repartition: Duree<EnMois>,
     }
 }
 
@@ -210,11 +209,11 @@ forme_notee! {
 }
 
 forme_notee! {
-    /// Le plafond de l'allocation (art. 16) : `part` de 1/`jours` de `plafonds_de_la_securite_sociale` plafonds annuels.
+    /// Le plafond de l'allocation (art. 16) : `part` d'un jour (`par_jour`) de `plafonds_de_la_securite_sociale` plafonds annuels.
     pub struct PlafondDeLAllocation {
         pub part: Taux,
         pub plafonds_de_la_securite_sociale: Coefficient,
-        pub jours: u32,
+        pub par_jour: FractionDeTexte,
     }
 }
 
@@ -272,7 +271,7 @@ impl Allocation {
     /// Le plafond de l'allocation (art. 16), sous le plafond annuel de la Securite sociale `pss_annuel`, au centime.
     pub fn plafond(&self, pss_annuel: Montant) -> Montant {
         let p = &self.plafond;
-        (pss_annuel * p.plafonds_de_la_securite_sociale).fois_taux(p.part).reparti_sur(p.jours as usize).au_centime()
+        p.par_jour.de((pss_annuel * p.plafonds_de_la_securite_sociale).fois_taux(p.part)).au_centime()
     }
 
     /// LA PARTIE A : l'allocation minimale fois la part du salaire de reference `sr`, jusqu'au seuil puis au-dela, sur le
@@ -473,16 +472,16 @@ impl SalaireAnnuel {
     /// Celui d'une periode de reference de `periode` jours dont `conges` sont de ces conges ; aucun quand il n'y en a pas
     /// (le salaire de reference reste le sien), ou qu'ils prennent toute la periode (rien ne se ramene).
     pub fn de(periode: Duree<EnJours>, conges: Duree<EnJours>) -> Option<SalaireAnnuel> {
-        (!conges.nulle() && conges.jours_a_ecrire() < periode.jours_a_ecrire()).then_some(SalaireAnnuel { jours_de_la_periode: periode, jours_des_conges: conges })
+        (!conges.nulle() && conges < periode).then_some(SalaireAnnuel { jours_de_la_periode: periode, jours_des_conges: conges })
     }
 
     /// Les jours de la periode hors de ces conges.
     fn jours_hors_conges(&self) -> Jours {
-        Jours::de_dates((self.jours_de_la_periode.jours_a_ecrire() - self.jours_des_conges.jours_a_ecrire()) as usize)
+        self.jours_de_la_periode.sans(self.jours_des_conges).en_jours_comptes()
     }
 
     fn jours_de_la_periode(&self) -> Jours {
-        Jours::de_dates(self.jours_de_la_periode.jours_a_ecrire() as usize)
+        self.jours_de_la_periode.en_jours_comptes()
     }
 
     /// Le salaire de reference `sr` ramene a l'annee.
@@ -514,7 +513,7 @@ impl SalaireAnnuel {
 #[derive(Debug, Clone)]
 pub struct Affiliation {
     pub position: Position,
-    pub periodes_en_plus: u32,
+    pub periodes_en_plus: socle::compte::Compte,
     pub heures_exigees: Heures,
     pub manque: Heures,
     /// A la readmission, la fin de contrat qui a ouvert le droit precedent ; aucune : une premiere ouverture.
@@ -569,13 +568,13 @@ pub fn affiliation(catalogues: &Catalogues, c: &Constantes, r: &Readmission, lig
     };
     let droit_ouvert = precedente.is_some();
     let mut meilleure: Option<Affiliation> = None;
-    let mut k = 0u32;
+    let mut k = socle::compte::Compte::AUCUN;
     loop {
         let fenetre = fenetre_des_droits(c, fin, r.jours_par_periode.fois(k), periodes, droit_ouvert)?;
-        if k > 0 && !precedente.is_some_and(|p| fenetre.0.debut() > p) {
+        if !k.est_nul() && !precedente.is_some_and(|p| fenetre.0.debut() > p) {
             break;
         }
-        let exigees = c.seuil_heures + r.heures_par_periode.fois(k as usize);
+        let exigees = c.seuil_heures + r.heures_par_periode.fois(k);
         let p = position(catalogues, c, &siennes, salarie, &fenetre, naissance).avec_les_periodes(periodes, droit_ouvert);
         let manque = (exigees - p.heures_ouverture()?).max(Heures::ZERO);
         let atteinte = manque.est_nul();
@@ -585,7 +584,7 @@ pub fn affiliation(catalogues: &Catalogues, c: &Constantes, r: &Readmission, lig
         if atteinte {
             break;
         }
-        k += 1;
+        k = k.et(socle::compte::Compte::UN);
     }
     meilleure.ok_or_else(|| socle::fichiers::absent("la fenêtre des 365 jours"))
 }
@@ -627,16 +626,13 @@ pub fn butoir(catalogues: &Catalogues, c: &Constantes, r: &Readmission, lignes: 
     let premiers = premiers.filter(|j| precedente.is_none_or(|p| *j > p));
     let mut jours: Vec<Jour> = Vec::new();
     for premier in premiers.collect::<Vec<_>>() {
-        let en_plus = match precedente {
-            Some(p) => Duree::ecoulee(&p, &premier)
-                .jours_a_ecrire()
-                .checked_div(r.jours_par_periode.jours_a_ecrire())
-                .ok_or_else(|| socle::refus!("la période de la réadmission est de 0 jour"))?
-                + 1,
-            None => 0,
-        };
-        for k in 0..=en_plus {
-            let fenetre = c.fenetre_jours.plus(r.jours_par_periode.fois(k));
+        // A la readmission, la fenetre s'allonge periode apres periode, jusqu'a la premiere qui passe la fin de contrat
+        // precedente.
+        let depuis = precedente.map(|p| Duree::ecoulee(&p, &premier));
+        let mut allonge = Some(Duree::NULLE);
+        while let Some(en_plus) = allonge {
+            allonge = depuis.filter(|d| en_plus <= *d).map(|_| en_plus.plus(r.jours_par_periode));
+            let fenetre = c.fenetre_jours.plus(en_plus);
             let sortie = premier.apres(fenetre)?;
             jours.push(sortie);
             // Allongee par les arrets (art. 3 §4) : le jour ou elle sort de la fenetre allongee a ce jour-la, jusqu'a

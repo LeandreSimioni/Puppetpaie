@@ -86,10 +86,9 @@ forme_notee! {
 }
 
 forme_notee! {
-    /// Le maximum : tant de plafonds mensuels, diminues du taux forfaitaire, sur les jours du diviseur.
-    pub struct MaximumDuGain {
-        pub plafonds_mensuels: usize,
-    }
+    /// Le maximum : le plafond de chacun des mois du gain (`PeriodeDuGain`), diminue du taux forfaitaire, sur les jours du
+    /// diviseur.
+    pub struct MaximumDuGain {}
 }
 
 forme_notee! {
@@ -194,7 +193,7 @@ pub struct GainJournalier {
     pub diminue: Montant,
     pub jours: JoursDuGain,
     /// Les plafonds mensuels du maximum (douze).
-    pub plafonds_du_maximum: usize,
+    pub plafonds_du_maximum: socle::compte::Compte,
     pub par_jour: Option<MontantUnitaire>,
     pub maximum: MontantUnitaire,
     pub minimum: Option<MinimumRetenu>,
@@ -231,7 +230,7 @@ pub struct IndemniteDeMaternite {
     pub conditions: Vec<ConditionDOuverture>,
     pub gain: Result<GainJournalier, ManqueDuGain>,
     pub duree: Jours,
-    pub semaines: u32,
+    pub semaines: socle::compte::Compte,
 }
 
 impl IndemniteDeMaternite {
@@ -338,7 +337,7 @@ pub(crate) fn jours_du_gain(t: &Maternite, periodes: &[PeriodeIndemnisee], refer
     for p in periodes {
         let Some(commun) = p.periode.croise(reference) else { continue };
         match p.nature {
-            NatureDeLaPeriode::Maternite | NatureDeLaPeriode::Paternite | NatureDeLaPeriode::Adoption => securite_sociale += Jours::de_dates(commun.duree().jours_a_ecrire() as usize),
+            NatureDeLaPeriode::Maternite | NatureDeLaPeriode::Paternite | NatureDeLaPeriode::Adoption => securite_sociale += commun.duree().en_jours_comptes(),
             NatureDeLaPeriode::Maladie | NatureDeLaPeriode::AffectionDeLongueDuree | NatureDeLaPeriode::AccidentDuTravail | NatureDeLaPeriode::ArretPendantUnContrat => periodes_non_comptees += 1,
         }
     }
@@ -385,7 +384,8 @@ fn gain(t: &Maternite, debut: &Jour, paies: &[Declare], periodes: &[PeriodeIndem
         true => diminue.par_jour(jours.diviseur),
         false => None,
     };
-    let douze = plafond.fois(t.maximum.plafonds_mensuels);
+    let plafonds = t.gain.mois_civils.compte();
+    let douze = plafond.fois(plafonds);
     let maximum = (douze - douze.fois_taux(abattement)).par_jour(t.diviseur.jours).ok_or_else(|| socle::refus!(socle::du_logiciel!("La table livrée de l'indemnité de maternité dit un diviseur nul.")))?;
     let minimum = minimum(t, debut, paies)?;
     let indemnite = par_jour.map(|g| {
@@ -405,7 +405,7 @@ fn gain(t: &Maternite, debut: &Jour, paies: &[Declare], periodes: &[PeriodeIndem
         abattement,
         diminue,
         jours,
-        plafonds_du_maximum: t.maximum.plafonds_mensuels,
+        plafonds_du_maximum: plafonds,
         par_jour,
         maximum,
         minimum,
@@ -423,6 +423,6 @@ fn minimum(t: &Maternite, debut: &Jour, paies: &[Declare]) -> R<Option<MinimumRe
     let premier_du_trimestre = m.debut_du_trimestre()?;
     let trimestre = Periode::du_au(premier_du_trimestre.avant(Duree::TRIMESTRE)?.premier_jour(), premier_du_trimestre.precedent().dernier_jour())?;
     let brut: Montant = dans(paies, &trimestre).filter_map(|d| d.brut).sum();
-    let Some(moyen_du_trimestre) = brut.par_jour(Jours::de_dates(trimestre.duree().jours_a_ecrire() as usize)) else { return Ok(None) };
+    let Some(moyen_du_trimestre) = brut.par_jour(trimestre.duree().en_jours_comptes()) else { return Ok(None) };
     Ok(Some(MinimumRetenu { pension_mensuelle: pension.mensuelle, par_jour, trimestre, moyen_du_trimestre, retenu: par_jour.min(moyen_du_trimestre) }))
 }

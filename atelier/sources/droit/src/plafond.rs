@@ -101,7 +101,7 @@ pub fn plafond_journees(dates: &[Jour], pss: &dyn Fn(Annee) -> R<Pss>) -> R<Mont
 /// Le refus d'un artiste engage moins de cinq jours dont les journees de travail ne se lisent pas : l'arrete de 1975
 /// compte son plafond par journee, et une journee ne se devine pas.
 #[track_caller]
-fn journees_illisibles(contrat: &Periode, dites: Jours, datees: usize) -> R<socle::echec::Echec> {
+fn journees_illisibles(contrat: &Periode, dites: Jours, datees: socle::compte::Compte) -> R<socle::echec::Echec> {
     let regles = crate::regles::regles()?;
     let regle = &regles.plafond_d_un_artiste;
     Ok(socle::refus!(
@@ -122,7 +122,7 @@ pub fn plafond_urssaf(contrat: &Periode, artiste: bool, pss: &dyn Fn(Annee) -> R
         return plafond_de_la_periode(contrat, &JoursSansRemuneration::aucun(), None, pss);
     }
     if dates.is_empty() {
-        return Err(journees_illisibles(contrat, nulle(), 0)?);
+        return Err(journees_illisibles(contrat, nulle(), socle::compte::Compte::AUCUN)?);
     }
     if let Some(j) = dates.iter().find(|j| !contrat.contient(j)) {
         return Err(socle::refus!("La journée de travail du {} est hors du contrat du {} au {}.", j.jj_mm_aaaa(), contrat.debut().jj_mm_aaaa(), contrat.fin().jj_mm_aaaa()));
@@ -159,9 +159,9 @@ pub fn plafond_de_la_periode(
     let mut prorata: Montant = nulle();
     for mois in periode.mois() {
         let Some(commun) = periode.croise(&Periode::du_mois(mois)) else { continue };
-        let entiers = commun.jours().filter(|j| !sans_remuneration.jours.contains(j) && !sans_remuneration.reduits.contains_key(j)).count();
+        let entiers = commun.jours().filter(|j| !sans_remuneration.jours.contains(j) && !sans_remuneration.reduits.contains_key(j));
         let (mensuel, du_mois) = (pss(mois.annee())?.mensuel, Jours::du_mois(mois));
-        prorata += mensuel.prorata(Jours::de_dates(entiers), du_mois);
+        prorata += mensuel.prorata(Jours::de_dates(socle::compte::Compte::de(entiers)), du_mois);
         for (_, part) in sans_remuneration.reduits.iter().filter(|(j, _)| commun.contient(j) && !sans_remuneration.jours.contains(j)) {
             prorata += mensuel.prorata(Jours::UN, du_mois) * *part;
         }
@@ -660,11 +660,11 @@ pub fn pour_paie(e: &EngagementPlafond, pss: &dyn Fn(Annee) -> R<Pss>) -> R<Mont
         })?;
         return plafond_de_la_periode(&couverte, &JoursSansRemuneration::aucun(), None, pss);
     }
-    let datees = e.dates_travail.iter().collect::<BTreeSet<_>>().len();
+    let datees = socle::compte::Compte::de(e.dates_travail.iter().collect::<BTreeSet<_>>());
     if e.jours != Jours::de_dates(datees) {
         return Err(journees_illisibles(&e.contrat, e.jours, datees)?);
     }
-    if datees == 0 {
+    if datees.est_nul() {
         return Ok(Montant::ZERO);
     }
     if let Some(j) = e.dates_travail.iter().find(|j| !e.periode.contient(j)) {

@@ -115,7 +115,7 @@ fn par_personne<K: Ord + Clone>(periode: &Periode, contrats: &[ContratDansLEffec
 /// lettres. Les exclus de L. 1111-3 comptent pour la tarification AT/MP (son dernier alinea), que cette regle ne sert pas.
 pub fn effectif_du_mois<K: Ord + Clone>(mois: Mois, contrats: &[ContratDansLEffectif<K>]) -> Option<Effectif> {
     let le_mois = Periode::du_mois(mois);
-    let n = le_mois.jours().count();
+    let n = socle::compte::Compte::de(le_mois.jours());
     let (par_jour, employe) = par_personne(&le_mois, contrats);
     let une_personne = Effectif::UNE_PERSONNE;
     employe.then(|| par_jour.values().map(|jours| (une_personne * jours.values().copied().sum::<Coefficient>()).reparti_sur(n)).sum())
@@ -140,7 +140,7 @@ pub fn effectif_annuel(mois: impl IntoIterator<Item = Option<Effectif>>) -> Opti
     if mois.is_empty() {
         return None;
     }
-    let moyenne = mois.iter().copied().sum::<Effectif>().reparti_sur(mois.len());
+    let moyenne = mois.iter().copied().sum::<Effectif>().reparti_sur(socle::compte::Compte::de(mois.iter()));
     // Le milliardieme ajoute avant de tronquer : un quotient qui tombe juste sur un centieme (un tiers fois trois)
     // s'ecrit en decimal une unite du dernier chiffre en dessous, et ne doit pas perdre ce centieme.
     Some((moyenne + Effectif::UN_MILLIARDIEME).tronque_au_centieme())

@@ -119,7 +119,7 @@
   "plafond": {
     "part": 34.4,
     "plafonds_de_la_securite_sociale": 4,
-    "jours": 365,
+    "par_jour": {"numerateur": 1, "denominateur": 365},
     "quoi": "Le plafond de l'allocation (art. 16) : 34,4 % de 1/365e du plafond annuel des contributions, qui est quatre fois le plafond annuel de la Sécurité sociale (art. 49). Le plafond de l'année où la fenêtre finit (`plafond_securite_sociale.annuel` du barème livré).",
     "source": {
       "sources": [
@@ -218,9 +218,6 @@
   "franchise_salaires": {
     "jours_deduits": 27,
     "heures_par_semaine": 35,
-    "semaines_par_an": 52,
-    "mois_par_an": 12,
-    "jours_par_semaine": 7,
     "smic_journaliers": 3,
     "mois_de_repartition": 8,
     "quoi": "La franchise de salaires (art. 21 §1 b, art. 23 §2) : [salaires de la période de référence ÷ SMIC mensuel] x [salaire journalier moyen ÷ 3 x SMIC journalier] - 27 jours, arrondie à l'entier inférieur ; le SMIC est celui du dernier jour de la période de référence, sur 35 heures par semaine : le mensuel, SMIC horaire x 35 x 52 / 12, le journalier, SMIC horaire x 35 / 7, l'un et l'autre au centime. Elle se répartit sur les huit premiers mois, chaque mois un huitième arrondi à l'entier supérieur, ce qu'un mois n'a pas pris s'ajoutant au suivant ; ce qui reste au bout des huit mois passe aux suivants.",

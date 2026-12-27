@@ -1840,14 +1840,14 @@ impl Importe {
     /// ici, `propres` etant ceux que la saisie lui donne : les jours que les bulletins importes impriment, plus les siens ;
     /// a defaut d'un bulletin pour chaque mois verse, la quotite que la DSN deposee a declaree pour ce contrat (elle le
     /// dit pour le contrat entier, `norme-dsn/texte/bloc-S21.G00.40.txt`). `None` quand aucune piece ne les donne.
-    pub fn jours_du_contrat_continue(&self, propres: usize) -> Option<Jours> {
-        let jours = |p: &PaieVersee| -> Option<usize> {
-            let n: usize = p.dates.iter().map(|d| d.jours().count()).sum();
-            (n > 0).then_some(n)
+    pub fn jours_du_contrat_continue(&self, propres: socle::compte::Compte) -> Option<Jours> {
+        let jours = |p: &PaieVersee| -> Option<socle::compte::Compte> {
+            let n: socle::compte::Compte = p.dates.iter().map(|d| socle::compte::Compte::de(d.jours())).sum();
+            (!n.est_nul()).then_some(n)
         };
-        let lus: Option<Vec<usize>> = self.paies().values().map(jours).collect();
+        let lus: Option<Vec<socle::compte::Compte>> = self.paies().values().map(jours).collect();
         if let Some(l) = lus.filter(|l| !l.is_empty()) {
-            return Some(Jours::de_dates(l.iter().sum::<usize>() + propres));
+            return Some(Jours::de_dates(l.into_iter().sum::<socle::compte::Compte>().et(propres)));
         }
         // La quotite que la DSN deposee declare (S21.G00.40.013) en journees : des jours entiers.
         let dernier = self.paies().values().last()?;

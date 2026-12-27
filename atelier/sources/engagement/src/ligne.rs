@@ -519,7 +519,7 @@ fn quantites_de_ses_jours(quantite: Option<QuantiteDeLigne>, dates: &[DateDeLign
         return des_jours;
     }
     match quantite {
-        Some(q) => q.repartie(dates.len()).into_iter().map(Some).collect(),
+        Some(q) => q.repartie(socle::compte::Compte::de(dates.iter())).into_iter().map(Some).collect(),
         None => vec![None; dates.len()],
     }
 }
@@ -1462,7 +1462,7 @@ impl QuantiteDeLigne {
     /// comptent ainsi, et un frais dont chaque unite est une nuit ou un jour (la nuitee, la double residence, l'installation, la journee a
     /// l'etranger : `crate::UniteDUnFrais::une_par_jour`) ; `None` pour une autre (des heures ne se deduisent pas d'un
     /// nombre de jours, ni des repas : un jour en compte un ou deux).
-    pub fn par_dates(r: &droit::catalogue::Rubrique, n: usize) -> Option<QuantiteDeLigne> {
+    pub fn par_dates(r: &droit::catalogue::Rubrique, n: socle::compte::Compte) -> Option<QuantiteDeLigne> {
         match r.unite {
             Unite::Cachet => Some(QuantiteDeLigne::Cachets(socle::grandeurs::Cachets::de_dates(n))),
             Unite::Jour => Some(QuantiteDeLigne::Jours(Jours::de_dates(n))),
@@ -1483,7 +1483,7 @@ impl QuantiteDeLigne {
 
     /// ELLE, REPARTIE SUR `n` JOURS, le reste sur les premiers (`socle::grandeurs::repartie`, la regle « A » : 10 h sur
     /// 3 jours, 4 · 3 · 3).
-    pub fn repartie(self, n: usize) -> Vec<QuantiteDeLigne> {
+    pub fn repartie(self, n: socle::compte::Compte) -> Vec<QuantiteDeLigne> {
         use socle::grandeurs::repartie;
         use QuantiteDeLigne as Q;
         match self {
@@ -2244,19 +2244,19 @@ impl LignePaie {
             let dates: Vec<DateDeLigne> = self.dates().iter().map(|d| d.portant(None)).collect();
             return Ok(self.avec_les_jours(dates, planning));
         }
-        let n = self.dates().len();
+        let n = socle::compte::Compte::de(self.dates());
         // Une par jour coche, quand l'unite se compte ainsi (`par_dates`) ; `None` : des heures, des repas, un autre forfait.
-        let une_par_jour = QuantiteDeLigne::par_dates(r, 1);
+        let une_par_jour = QuantiteDeLigne::par_dates(r, socle::compte::Compte::UN);
         let (quantite, parts): (Option<QuantiteDeLigne>, Vec<Option<QuantiteDeLigne>>) = if tapee || dits.is_empty() {
             let q = match self.quantite_dite().flatten() {
                 Some(q) => Some(q),
                 // Personne ne l'a dite (une quantite videe a la main, `tapee`, reste vide) : une par jour coche.
-                None if !tapee && n > 0 => QuantiteDeLigne::par_dates(r, n),
+                None if !tapee && !n.est_nul() => QuantiteDeLigne::par_dates(r, n),
                 None => None,
             };
             let parts = match q {
                 Some(q) => q.repartie(n).into_iter().map(Some).collect(),
-                None => vec![None; n],
+                None => vec![None; n.combien()],
             };
             (q, parts)
         } else {
@@ -2272,7 +2272,7 @@ impl LignePaie {
             (somme, parts)
         };
         let repartie: Option<Vec<Option<QuantiteDeLigne>>> = quantite.map(|q| q.repartie(n).into_iter().map(Some).collect());
-        let parts = if repartie.as_ref() == Some(&parts) { vec![None; n] } else { parts };
+        let parts = if repartie.as_ref() == Some(&parts) { vec![None; n.combien()] } else { parts };
         let dates: Vec<DateDeLigne> = self.dates().iter().zip(parts).map(|(d, q)| d.portant(q)).collect();
         Ok(self.avec_les_jours(dates, planning).avec_la_quantite(quantite))
     }
