@@ -63,6 +63,9 @@ pub fn fautes() -> Vec<String> {
     if let Err(e) = droit::service_civique::regles() {
         fautes.push(format!("service-civique-base.json : {}", e.en_lignes()));
     }
+    if let Err(e) = droit::adhesions::casc_svp_base() {
+        fautes.push(format!("casc-svp-base.json : {}", e.en_lignes()));
+    }
     let mut tous = Vec::new();
     // Chaque fichier livre, sans liste : un fichier neuf y entre de lui-meme.
     let mut noms: Vec<String> = std::fs::read_dir(suivi(donnees())).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).filter(|n| n.ends_with(".json")).collect();

@@ -5,7 +5,7 @@
 use crate::date::{Anciennete, Duree, EnJours, EnMois, JOURS_D_UNE_SEMAINE, Jour, JoursOuvrables, JoursOuvres, MOIS_D_UNE_ANNEE, Unite};
 use crate::echec::R;
 use crate::grandeurs::{Cachets, Coefficient, Effectif, Grandeur, Heures, HeuresParUnite, Jours, Montant, NonNul, Services, Taux};
-use crate::mois::{Annee, Graphie, JourDUnMois, MoisDeLAnnee};
+use crate::mois::{Annee, Graphie, JourDUnMois, Mois, MoisDeLAnnee};
 use crate::num::Decimal;
 
 /// UNE VALEUR QU'UN TEXTE FIXE : comment une donnee livree l'ecrit, et comment son texte la dit.
@@ -492,6 +492,18 @@ impl ValeurDeTexte for JourDUneAnnee {
     fn se_lit_dans(&self, texte: &str) -> bool {
         let mois = self.mois.nom(Graphie::Accentuee).to_lowercase();
         nombre_dit_dans(texte, Decimal::from(self.jour), &|_, _| true, &[&mois])
+    }
+}
+
+/// Un mois d'une annee (« mars 2026 »).
+impl ValeurDeTexte for Mois {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Mois, D::Error> {
+        <Mois as serde::Deserialize>::deserialize(d)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        let dit = self.libelle(Graphie::Accentuee).to_lowercase();
+        a_plat(texte).split(&dit).skip(1).any(|suite| !suite.starts_with(|c: char| c.is_ascii_digit()))
     }
 }
 

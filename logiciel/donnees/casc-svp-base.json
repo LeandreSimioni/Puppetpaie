@@ -3,15 +3,29 @@
   "note": "La page employeurs du CASC-SVP (https://casc-svp.portailce.com/Article/Article/9, « Déclaration des salaires à partir du 1er janvier 2025 - via la DSN », « Déclarations en retard pour cause de paramétrage DSN en retard ») n'est pas déposée : le premier mois en DSN (`depuis`), le règlement par virement et les adresses des courriels en viennent, non relevés dans un texte déposé.",
   "idcc": "3090",
   "depuis": "2025-01",
-  "taux": {
-    "par_annee": {"2025": 0.40, "2026": 0.50},
-    "quoi": "Le taux de la cotisation, en pourcentage, par année de salaires. Une année absente fait REFUSER l'export : le taux se relève, il ne se prolonge pas.",
-    "note": "L'assiette est la tranche A. Pour un intermittent non cadre, elle se calcule sur une base annuelle ; pour un intermittent cadre, plafond journalier fois jours travaillés. L'export prend le BRUT et le dit : il est égal à la tranche A tant que le brut reste sous le plafond, et l'export signale le salarié dont le brut d'un mois dépasse le plafond mensuel -- celui-là, la base se recalcule à la main.",
-    "source": {"sources": [
-      {"fichier": "atelier/reference/sources/kali-3090-titres-iv-v-sante-20260923.md", "emetteur": "convention", "citation": "à 0,40 % de la masse salariale dans la limite de la tranche A de la sécurité sociale pour les salaires de 2024 et de 2025 ; – à 0,50 % de la masse salariale dans la limite de la tranche A de la sécurité sociale pour les salaires à compter du 1er janvier 2026"},
-      {"fichier": "atelier/reference/sources/casc-svp-fiche-codification-dsn-202606.txt", "emetteur": "casc_svp", "citation": "Taux de 0,40 % jusqu’au 31 12 2025 Taux de 0,50 % à compter du 1er janvier 2026"}
-    ], "raisonnement": "La convention fixe les taux par année de salaires ; la fiche de codification du CASC-SVP les donne aux mêmes dates."}
-  },
+  "taux": [
+    {
+      "depuis": 2024,
+      "taux": 0.4,
+      "source": {
+        "idcc": "3090",
+        "emetteur": "convention",
+        "article": "KALIARTI000050800194",
+        "citation": "à 0,40 % de la masse salariale dans la limite de la tranche A de la sécurité sociale pour les salaires de 2024 et de 2025"
+      }
+    },
+    {
+      "depuis": 2026,
+      "taux": 0.5,
+      "note": "L'assiette est la tranche A. Pour un intermittent non cadre, elle se calcule sur une base annuelle ; pour un intermittent cadre, plafond journalier fois jours travaillés. L'export prend le BRUT et le dit : il est égal à la tranche A tant que le brut reste sous le plafond, et l'export signale le salarié dont le brut d'un mois dépasse le plafond mensuel -- celui-là, la base se recalcule à la main.",
+      "source": {
+        "idcc": "3090",
+        "emetteur": "convention",
+        "article": "KALIARTI000050800194",
+        "citation": "à 0,50 % de la masse salariale dans la limite de la tranche A de la sécurité sociale pour les salaires à compter du 1er janvier 2026"
+      }
+    }
+  ],
   "reglement": {
     "beneficiaire": "Audiens Sante Prevoyance - Encaist",
     "libelle": "CASC SVP {siret} {annee}",

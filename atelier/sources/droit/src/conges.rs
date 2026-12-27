@@ -48,11 +48,6 @@ impl JoursTravailles {
         format!("Fiche de {} : cocher les « Jours travaillés » de sa semaine, ceux de son contrat.", qui)
     }
 
-    /// Le refus d'une case `jours_travailles` qui ne se lit pas par sa forme (`qui` : le nom du salarie).
-    pub fn case_illisible(qui: &str) -> String {
-        format!("Fiche de {} : « Jours travaillés » est une liste de jours de la semaine (lundi, mardi...).", qui)
-    }
-
     /// Les jours que dit la case `jours_travailles` d'une fiche (`qui` : le nom du salarie). Refus : une case que la fiche
     /// ne dit pas, une liste vide.
     pub fn de_la_case(case: &Option<Vec<JourDeLaSemaine>>, qui: &str) -> R<Self> {

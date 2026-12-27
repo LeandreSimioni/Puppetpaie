@@ -29,7 +29,7 @@ fn n(x: usize) -> Jours {
 
 /// Les jours travailles qu'une fiche ecrit `v`, lus par leur forme comme la fiche les lit.
 fn jours_ecrits(texte: &str) -> socle::echec::R<JoursTravailles> {
-    socle::forme::lire_texte::<Option<Vec<socle::date::JourDeLaSemaine>>>(texte, &JoursTravailles::case_illisible("le salarié"))
+    socle::forme::lire_texte::<Option<Vec<socle::date::JourDeLaSemaine>>>(texte, "Les jours travaillés ne se lisent pas.")
         .and_then(|c| JoursTravailles::de_la_case(&c, "le salarié"))
 }
 

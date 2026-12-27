@@ -1207,6 +1207,16 @@
    "citation": "Le chômage des jours fériés ne peut entraîner aucune perte de salaire pour les salariés totalisant au moins trois mois d'ancienneté dans l'entreprise ou l'établissement."
   }
  },
+ "taxe_d_apprentissage_des_associations": {
+  "quoi": "Une association à activités non lucratives doit la taxe d'apprentissage depuis cette période d'emploi.",
+  "depuis": "2026-03",
+  "source": {
+   "fichier": "atelier/reference/sources/majoration-caisses-conges/urssaf-guide-contributions-formation-apprentissage-20260312.txt",
+   "emetteur": "urssaf",
+   "article": "La taxe d'apprentissage",
+   "citation": "À compter de la période d’emploi de mars 2026, les associations, organismes, fondations, fonds de dotation, congrégations et syndicats à activités non lucratives"
+  }
+ },
  "exoneration_de_la_taxe_d_apprentissage": {
   "quoi": "Le petit employeur d'un apprenti ne doit pas la taxe d'apprentissage.",
   "smic_mensuels": {

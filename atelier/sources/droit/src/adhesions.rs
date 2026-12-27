@@ -18,7 +18,7 @@ use socle::echec::R;
 use socle::grandeurs::{Montant, Taux};
 
 use crate::organismes::Adhesion;
-use crate::source::forme_notee;
+use crate::source::{forme_notee, regle};
 
 /// Le contrat qui court de `depuis` a `jusqu_a` (l'un ou l'autre absent : sans borne) couvre-t-il au moins un jour de
 /// la periode `p` ?
@@ -32,7 +32,8 @@ forme_notee! {
         pub idcc: crate::fiche::Idcc,
         /// Le premier mois declare en DSN.
         pub depuis: socle::mois::Mois,
-        pub taux: TauxCasc,
+        /// Le taux de la cotisation, du plus ancien au plus recent.
+        pub taux: Vec<TauxCasc>,
         pub reglement: Reglement,
         pub courriel_audiens: CourrielCasc,
         pub courriel_casc: CourrielCasc,
@@ -42,18 +43,18 @@ forme_notee! {
     }
 }
 
-forme_notee! {
-    /// Le taux de la cotisation, en pourcentage, par annee de salaires (`AAAA`).
+regle! {
+    /// Le taux des salaires de l'annee `depuis` et des suivantes, jusqu'au taux qui le remplace.
     pub struct TauxCasc {
-        #[serde(deserialize_with = "socle::forme::en_ordre")]
-        pub par_annee: Vec<(socle::mois::Annee, Taux)>,
+        pub depuis: socle::mois::Annee,
+        pub taux: Taux,
     }
 }
 
 impl TauxCasc {
-    /// Le taux de l'annee `an`, s'il est releve.
-    pub fn de(&self, an: socle::mois::Annee) -> Option<Taux> {
-        self.par_annee.iter().find(|(a, _)| *a == an).map(|(_, t)| *t)
+    /// Celui des salaires de l'annee `an`, parmi `taux` ; aucun avant le premier.
+    pub fn de(taux: &[TauxCasc], an: socle::mois::Annee) -> Option<Taux> {
+        taux.iter().filter(|t| t.depuis <= an).max_by_key(|t| t.depuis).map(|t| t.taux)
     }
 
     /// LA COTISATION D'UN MOIS sur sa masse `masse`, au taux `taux` de son annee (`de`) : au centime

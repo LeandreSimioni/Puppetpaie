@@ -384,9 +384,9 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
                 }
             }
         }
-        let taux = base.taux.de(an).ok_or_else(|| {
+        let taux = droit::adhesions::TauxCasc::de(&base.taux, an).ok_or_else(|| {
             socle::echec::refus_avec(
-                socle::mots!("Le taux de la CASC-SVP pour {} n'est pas relevé : l'export refuse plutôt que de prolonger celui d'une autre année.", an),
+                socle::mots!("Aucun texte ne dit le taux de la CASC-SVP pour {}.", an),
                 socle::echec::Lieu { fichier: Some(const { socle::fichiers::CheminRelatif::du_moteur("donnees/casc-svp-base.json") }), cle: Some(format!("taux.{}", an)), ..Default::default() },
             )
             .reclasser(Classe::Refuse)

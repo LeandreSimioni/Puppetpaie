@@ -145,11 +145,6 @@ impl Duree<EnJours> {
         Duree::de(self.0.saturating_sub(autres.0))
     }
 
-    /// Lue d'un nombre entier de semaines : `#[serde(deserialize_with = "socle::date::Duree::en_semaines_lues")]`.
-    pub fn en_semaines_lues<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Duree<EnJours>, D::Error> {
-        <u32 as serde::Deserialize>::deserialize(d).map(|n| Duree::de(n * JOURS_D_UNE_SEMAINE))
-    }
-
     /// LES JOURS DU `debut` AU `fin`, l'un et l'autre compris ; aucun quand `fin` precede `debut`.
     pub fn du_au(debut: &Jour, fin: &Jour) -> Duree<EnJours> {
         Duree::de_l_ecart(fin.moins(debut) + 1)
@@ -297,23 +292,9 @@ impl Duree<EnMois> {
         i64::from(self.0)
     }
 
-    /// Lue d'un nombre entier de mois : `#[serde(deserialize_with = "socle::date::Duree::en_mois")]`.
-    pub fn en_mois<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Duree<EnMois>, D::Error> {
-        <u32 as serde::Deserialize>::deserialize(d).map(Duree::mois)
-    }
-
     /// Un nombre de mois, facultatif : `#[serde(default, deserialize_with = "socle::date::Duree::en_mois_opt")]`.
     pub fn en_mois_opt<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Duree<EnMois>>, D::Error> {
         <Option<u32> as serde::Deserialize>::deserialize(d).map(|n| n.map(Duree::mois))
-    }
-
-    /// Ecrite en son nombre de mois, facultative (un champ `…mois` d'un fichier) : `#[serde(serialize_with =
-    /// "socle::date::Duree::ecrite_en_mois_opt")]`.
-    pub fn ecrite_en_mois_opt<S: serde::Serializer>(d: &Option<Duree<EnMois>>, s: S) -> Result<S::Ok, S::Error> {
-        match d {
-            None => s.serialize_none(),
-            Some(d) => s.serialize_some(&d.0),
-        }
     }
 }
 
@@ -899,14 +880,6 @@ impl Anciennete {
         }
     }
 
-    /// `ecrite_en_annees_entieres`, facultative : `None` s'ecrit `null`.
-    pub fn ecrite_en_annees_entieres_opt<S: serde::Serializer>(a: &Option<Anciennete>, s: S) -> Result<S::Ok, S::Error> {
-        match a {
-            Some(a) => Anciennete::ecrite_en_annees_entieres(a, s),
-            None => s.serialize_none(),
-        }
-    }
-
     /// Au demi-mois superieur, sans zero inutile (3,1 mois : 3,5) : l'anciennete qu'une phrase dit en mois (un affichage,
     /// pas une regle).
     pub fn au_demi_mois_superieur(self) -> Anciennete {
@@ -958,12 +931,6 @@ impl Anciennete {
         self.annees().en_decimal().to_string()
     }
 
-    /// Ecrite en mois, en texte, son echelle gardee (`mois_ecrits`), comme sa lecture la relit (`Deserialize`) :
-    /// `#[serde(serialize_with = "socle::date::Anciennete::ecrite_en_mois")]`.
-    pub fn ecrite_en_mois<S: serde::Serializer>(a: &Anciennete, s: S) -> Result<S::Ok, S::Error> {
-        s.serialize_str(&a.mois_ecrits())
-    }
-
     /// SES MOIS DITS DANS UNE PHRASE, tels qu'ils sont, la virgule decimale, sans zero inutile (« 6 », « 3,5 »).
     pub fn mois_dits(self) -> String {
         crate::texte::nombre_dit(self.ecrite())
@@ -1006,11 +973,6 @@ impl Anciennete {
     /// `n` annees entieres lues : douze mois chacune.
     fn ans_lus(n: i64) -> Anciennete {
         Anciennete(Fraction::entier(i128::from(n)) * douze())
-    }
-
-    /// `en_annees_entieres`, facultatif : `#[serde(default, deserialize_with = "socle::date::Anciennete::en_annees_entieres_opt")]`.
-    pub fn en_annees_entieres_opt<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Anciennete>, D::Error> {
-        <Option<i64> as serde::Deserialize>::deserialize(d).map(|a| a.map(Anciennete::ans_lus))
     }
 
     /// Lue d'un nombre entier de mois.

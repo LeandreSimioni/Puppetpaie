@@ -7,7 +7,7 @@ use crate::source::{regle, regles, Fondement};
 use socle::echec::R;
 use socle::date::{Duree, EnJours, EnMois, JoursOuvrables, JoursOuvres};
 use socle::grandeurs::{Cachets, Coefficient, Effectif, Heures, HeuresParUnite, Montant, Taux};
-use socle::mois::{Annee, JourDUnMois, MoisDeLAnnee};
+use socle::mois::{Annee, JourDUnMois, Mois, MoisDeLAnnee};
 use socle::valeur_de_texte::{Borne, FractionDeTexte, JourDUneAnnee, Rang};
 
 regles! {
@@ -47,6 +47,7 @@ regles! {
         pub echelons_3090: EchelonsDAnciennete,
         pub ferie_chome: FerieChome,
         pub exoneration_de_la_taxe_d_apprentissage: ExonerationDeLaTaxeDApprentissage,
+        pub taxe_d_apprentissage_des_associations: TaxeDApprentissageDesAssociations,
         pub reponse_de_la_dgfip: ReponseDeLaDgfip,
         pub decisions: Decisions,
     }
@@ -631,6 +632,14 @@ regle! {
     /// taxe d'apprentissage (`engagement::taxe_apprentissage`).
     pub struct ExonerationDeLaTaxeDApprentissage {
         pub smic_mensuels: Borne<Coefficient>,
+    }
+}
+
+regle! {
+    /// La premiere periode d'emploi ou une association a activites non lucratives doit la taxe d'apprentissage. Elle la doit
+    /// donc pour l'annee de ce mois, qui se declare due (`apprentissage::taxe_apprentissage_non_due`).
+    pub struct TaxeDApprentissageDesAssociations {
+        pub depuis: Mois,
     }
 }
 
