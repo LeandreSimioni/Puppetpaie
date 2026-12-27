@@ -208,6 +208,12 @@ page que le confort de la main (le curseur, un calendrier où l'on coche).
 
 ## La preuve d'un lot
 
+**Le logiciel est juste parce qu'il est bien construit, pas parce que des essais le surveillent** (Léandre, 27/12/2026 : « si c'est
+écrit bien une fois, ça sera écrit bien partout », « si jamais il y a un problème, c'est un problème de conception initiale. Et c'est
+pas un test qui va vérifier que la conception initiale, elle est bien faite »). Une chose est écrite à un seul endroit, tout le reste la
+prend là, et le compilateur tient la chaîne. **Avant de lancer la machine, on nomme ce qu'elle apprendra et que la lecture du code ne
+dit pas** ; si l'on ne trouve rien, on ne la lance pas. Se rassurer n'est pas une raison.
+
 **Une seule vérification, à l'arrivée.** Opus vérifie beaucoup de lui-même : ici, il vérifie une fois, au bon moment.
 
 **On compile une fois, quand le lot est fini, et c'est Léandre qui le dit** (24/12/2026 : « Moi, je choisis ») : plus rien à
@@ -242,11 +248,14 @@ peut fausser une paie ou fermer une compagnie : une forme écrite qui change se 
 et une refonte du calcul se compare au centime (`docs/TESTER-ET-PUBLIER.md`).
 
 **Une seule fois, quand Léandre s'apprête à fusionner** : les cibles Windows et navigateur, la suite complète et les
-gardes, puis le dernier push (`docs/TESTER-ET-PUBLIER.md`). Une PR dont la suite est rouge ne se fusionne pas.
+gardes, puis le dernier push (`docs/TESTER-ET-PUBLIER.md`). Une PR dont la suite est rouge ne se fusionne pas. **Ce que GitHub refait
+après la fusion ne s'attend pas ici** : le robot qui clique partout y passe tout seul, et Léandre fusionne sans lui.
 
-**Le nombre de tests ne monte pas** : un test par règle d'un texte déposé, un par bug réel échappé, un rejeu par fictive,
-et des tests de structure ; jamais un test qui fige un détail, ni de plus de 30 secondes hors rejeu. Aucune attente fixe :
-on attend un état. Une lenteur se juge au geste et se cherche à la cause.
+**Un défaut ne donne jamais un test de plus.** Il se répare là où la construction le permettait, le plus souvent une chose écrite deux
+fois : on n'en garde qu'une. Ne s'essaie que ce que le code ne peut pas garantir, parce que cela vient du dehors : la DSN et les documents
+officiels face à leur norme, les fichiers qu'une version d'avant a écrits. Un test ne retient ni une phrase, ni une somme, ni une valeur
+que le code va chercher, ni la copie d'un résultat. Aucune attente fixe : on attend un état. Une lenteur se juge au geste et se cherche à
+la cause.
 
 ## Une séance, par tickets
 
@@ -259,8 +268,8 @@ on attend un état. Une lenteur se juge au geste et se cherche à la cause.
   ses enjeux, et rien ne part sans son « oui ».
 - **Un incident se lit par sa machine** : `moteur` (l'empreinte des sources) distingue deux moteurs, `version` non ;
   `installation`, `chemin` et `compagnie` disent d'où il vient. Ceux de nos essais restent au filet, sans ticket.
-  Un incident se ferme en disant ce qui empêche son retour (le texte ajouté, le cas maintenant lu, ou le test) ; s'il revient,
-  un ticket neuf s'ouvre.
+  Il se lit en entier avant le code : la cause y est souvent écrite. Il se ferme en disant ce qui, dans la construction, empêche son
+  retour (l'endroit devenu unique, le texte ajouté, le cas maintenant lu) ; s'il revient, un ticket neuf s'ouvre.
 - **Aucun sujet nouveau sans l'accord de Léandre** : ce qu'on découvre va dans un ticket du privé, jamais dans le lot, un plan
   ou une consigne.
 - **Avant toute question à Léandre, les textes** : ce qu'un texte déposé ou le calcul tranche ne se demande pas. Un texte

@@ -69,10 +69,8 @@ que la démo ne parte, et une démo qui ne s'ouvre pas ne remplace pas celle du 
 - **On compile peu** (Léandre : « on code et après on compile », pas « tout le temps parce qu'on peut ») : pendant le lot,
   `cargo check` seulement ; le lot relu, une fois, ce qu'il touche ; après une correction, seul ce
   qui était rouge se relance. Une référence déjà fabriquée ne se refait pas.
-- **Le nombre de tests ne monte pas** : un test par règle d'un texte déposé, un par bug réel échappé, un rejeu par
-  fictive ; **les tests de structure sont les bienvenus** ; un test qui fige un détail ne s'écrit pas. Les tests
-  éprouvent des fonctionnements d'ensemble, ils ne rattrapent pas les erreurs des agents. Un test monte sa
-  propre compagnie (`outils::dossier_de_test`).
+- **Ce qui mérite un test** : `atelier/AGENTS.md`, « La preuve d'un lot ». Un test monte sa propre compagnie
+  (`outils::dossier_de_test`).
 - **Aucun test ne sort de la machine** : gardé par `moteur/tests/fichiers/garde_reseau.rs`.
 - **Les textes** (la crate `textes`, son petit programme `textes`, jamais livré : le relevé des lois et des conventions,
   leur veille, le garde avant commit) se compilent seuls (`cargo build --profile essais -p textes`) : le garde en a besoin

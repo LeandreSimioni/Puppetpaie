@@ -3426,9 +3426,7 @@ prélèvement réel se rapproche ensuite du compte de tiers.
 
 ## Les tests, par partie
 
-Chaque partie a ses tests et une cible qu'elle ne dépasse pas : pour en ajouter un, on en retire un. Un test s'écrit
-pour une règle tirée d'un texte déposé (il le cite), pour un bug réel qui a échappé, ou pour un parcours ; jamais pour
-une forme, ni pour comparer le moteur à ce qu'il faisait. Un test qui monte une compagnie passe par le moteur entier et
+Ce qui mérite un test est dit dans `atelier/AGENTS.md` (« La preuve d'un lot »). Un test qui monte une compagnie passe par le moteur entier et
 vit dans `moteur/tests/` ; un test qui n'appelle qu'une crate sur des valeurs vit dans cette crate.
 
 | partie | où | cible | ce qu'ils prouvent |
