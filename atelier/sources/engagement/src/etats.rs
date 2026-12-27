@@ -3609,13 +3609,19 @@ fn memes_chiffres(a: &BTreeMap<Mois, crate::paies::Chapitre>, b: &BTreeMap<Mois,
     })
 }
 
-/// LA VERSION QUE PREND LE PRESENT quand la validation `actuelle` de `o` est remplacee le `le` : si un envoi est parti
-/// sur elle (`siens`), elle se garde, datee, dans les versions de l'engagement, ses paies des mois que les chapitres
-/// `nouveaux` changent sous son numero (`paies::garder_la_version`), et le present prend le numero suivant ; sinon le present garde son numero
-/// `n`, sans historique : la derniere version passee, qui lisait sa paie dans la sienne la ou `n` ne l'avait pas changee,
-/// garde alors la sienne avant qu'elle change. Sans quoi ce qu'une DSN a declare se perdrait, et sa correction avec.
-fn nouvelle_version(racine: &Path, o: &mut Objet, actuelle: &stock::Validation, n: VersionDeLEngagement, siens: &[Depart], le: Moment, nouveaux: &BTreeMap<Mois, crate::paies::Chapitre>) -> R<VersionDeLEngagement> {
-    if !siens.iter().any(|d| d.version == n) {
+/// LA VERSION QUE PREND LE PRESENT quand la validation `actuelle` de `o` est remplacee le `le` par la saisie `saisie` : elle
+/// se garde, datee, dans les versions de l'engagement, ses paies des mois que les chapitres `nouveaux` changent sous son
+/// numero (`paies::garder_la_version`), et le present prend le numero suivant. CHAQUE VALIDATION EST UNE VERSION, partie ou
+/// non : l'historique les montre toutes (`stock::Ecrit::validations`).
+/// Un recalcul de la meme saisie sur laquelle rien n'est parti (`siens`) garde son numero : la derniere version passee, qui
+/// lisait sa paie dans la sienne la ou `n` ne l'avait pas changee, garde alors la sienne avant qu'elle change. Sans quoi ce
+/// qu'une DSN a declare se perdrait, et sa correction avec.
+#[allow(clippy::too_many_arguments)]
+fn nouvelle_version(
+    racine: &Path, o: &mut Objet, actuelle: &stock::Validation, n: VersionDeLEngagement, saisie: &stock::Saisie, siens: &[Depart], le: Moment, nouveaux: &BTreeMap<Mois, crate::paies::Chapitre>,
+) -> R<VersionDeLEngagement> {
+    let rien_n_est_parti = !siens.iter().any(|d| d.version == n);
+    if rien_n_est_parti && actuelle.saisie.as_ref() == Some(saisie) {
         if let Some(passee) = o.brut.versions.iter().map(|v| v.version).max() {
             crate::paies::garder_la_version(racine, o, passee, nouveaux)?;
         }
@@ -3623,7 +3629,7 @@ fn nouvelle_version(racine: &Path, o: &mut Objet, actuelle: &stock::Validation, 
     }
     crate::paies::garder_la_version(racine, o, n, nouveaux)?;
     let (saisie, illisible) = sa_saisie_gardee(o, actuelle);
-    let passee = stock::VersionPassee { version: n, valide_le: actuelle.le, remplacee_le: le, saisie, illisible };
+    let passee = stock::VersionPassee { version: n, valide_le: actuelle.le, remplacee_le: le, saisie, illisible, rien_n_est_parti };
     o.brut_mut().versions.push(passee);
     Ok(n.suivante())
 }
@@ -3894,7 +3900,7 @@ fn valider_celui_ci(
     // Une validation qui ne change rien garde sa version et la date de celle-ci : la version est la meme.
     let (version, le) = match precedente.as_ref().and_then(|p| Some((p, p.version?))) {
         // Ce que la validation d'avant garde d'une carte a refaire n'est pas ce qu'elle disait : ses chiffres seuls le disent.
-        Some((p, n)) if refaite.is_none() && p.saisie.as_ref() != Some(&saisie) || !memes_chiffres(&gardees, &paies) => (nouvelle_version(racine, &mut o, p, n, &siens, le, &paies)?, le),
+        Some((p, n)) if refaite.is_none() && p.saisie.as_ref() != Some(&saisie) || !memes_chiffres(&gardees, &paies) => (nouvelle_version(racine, &mut o, p, n, &saisie, &siens, le, &paies)?, le),
         Some((p, n)) => (n, p.le),
         None => (VersionDeLEngagement::premiere(), le),
     };
@@ -4498,7 +4504,7 @@ pub fn modifier(ctx: &Contexte, mut o: Objet) -> R<EnSaisie> {
 // ------------------------------------------------------------------ supprimer, ou ne plus etre actif
 
 /// CE QUI EST PARTI de l'engagement `o`, dit par sorte (« le contrat », « la DPAE », « la DSN »), chaque sorte une fois,
-/// sans son mois : ce que la couche des envois dit (`departs`), et une version gardee parce qu'un envoi l'avait emportee.
+/// sans son mois : ce que la couche des envois dit (`departs`), et une version qu'un envoi avait emportee.
 /// Vide : rien n'est parti, il se supprime.
 pub fn ce_qui_est_parti(o: &Objet, departs: &Departs) -> Vec<&'static str> {
     let mut out: Vec<&'static str> = Vec::new();
@@ -4507,7 +4513,7 @@ pub fn ce_qui_est_parti(o: &Objet, departs: &Departs) -> Vec<&'static str> {
             out.push(sorte);
         }
     }
-    if out.is_empty() && !o.brut.versions.is_empty() {
+    if out.is_empty() && o.brut.une_version_est_partie() {
         out.push("une version qu'un envoi a emportée");
     }
     out
@@ -4626,7 +4632,8 @@ pub fn desactiver(ctx: &Contexte, mut o: Objet, departs: &Departs) -> R<NonActif
     if let Some((v, n)) = derniere.and_then(|v| Some((v.clone(), v.version?))) {
         crate::paies::garder_la_version(racine, &o, n, &BTreeMap::new())?;
         let (saisie, illisible) = sa_saisie_gardee(&o, &v);
-        o.brut_mut().versions.push(stock::VersionPassee { version: n, valide_le: v.le, remplacee_le: le.clone(), saisie, illisible });
+        let rien_n_est_parti = !ses_departs(&o, departs).iter().any(|d| d.version == n);
+        o.brut_mut().versions.push(stock::VersionPassee { version: n, valide_le: v.le, remplacee_le: le.clone(), saisie, illisible, rien_n_est_parti });
     }
     o.brut_mut().a_refaire = None;
     // Rien de paye : il n'a plus de paie presente.
@@ -4923,18 +4930,23 @@ pub fn papier_qui_peut_attendre(papiers: &[Papier], signe_ailleurs: bool) -> Opt
 
 /// L'ACCORD DES PARTIES sur ce qu'un avenant fait signer (3090, art. 7.1 ; 1285, V.3 : « avenant écrit au plus tard 15
 /// jours ouvrés après l'accord verbal des parties ») : la premiere validation, apres la version `du_signe` du papier
-/// signe, qui change ce qu'il a promis (`changements_jusqu_a`) ; les versions passees d'abord, puis la presente.
-/// INFERENCE : la validation date l'accord.
+/// signe, qui change ce qu'il a promis (`changements_jusqu_a`) ; les versions passees d'abord, puis la presente. Une
+/// validation revenue a ce qui est signe efface l'accord d'avant elle. INFERENCE : la validation date l'accord.
 fn accord_des_parties(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &Valide, du_signe: Option<VersionDeLEngagement>) -> R<Moment> {
     let suivantes = v.versions().iter().skip_while(|x| du_signe.is_some_and(|n| x.version != n)).skip(usize::from(du_signe.is_some()));
+    let mut accord: Option<Moment> = None;
     for x in suivantes {
         // Une version dont une page ne se lit plus ne date rien : la suivante date l'accord, et l'avenant se propose.
-        let changements = socle::echec::de_cote(changements_jusqu_a(ctx, compagnie, v, du_signe, stock::Version::Passee(x)))?;
-        if changements.is_some_and(|c| c.effet().is_some()) {
-            return Ok(x.valide_le);
+        match socle::echec::de_cote(changements_jusqu_a(ctx, compagnie, v, du_signe, stock::Version::Passee(x)))? {
+            Some(c) if c.effet().is_none() => accord = None,
+            Some(_) => accord = accord.or(Some(x.valide_le)),
+            None => {}
         }
     }
-    Ok(v.le)
+    Ok(match accord {
+        Some(le) => le,
+        None => v.le,
+    })
 }
 
 /// CE QUI CHANGE DU CONTRAT DE `v` DANS SA VERSION `dite`, depuis le papier signe sur la version `signe`

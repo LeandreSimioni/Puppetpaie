@@ -8,10 +8,11 @@
 //! Chaque fait est d'une categorie (`CategorieDeFait`). Qui lit l'ecran choisit celles qu'il montre et leur ordre : la
 //! charge de la route le dit, la page comme la ligne de commande.
 //!
-//! La liste se fait du seul journal, lu une fois. La piece d'un retour, le numero d'un depot, les papiers de chacun se lisent
+//! La liste se fait du journal, lu une fois, et, quand on les montre, des validations que chaque engagement garde. La piece d'un retour, le numero d'un depot, les papiers de chacun se lisent
 //! quand on ouvre le fait (`ouvert`).
 
 use documents::{ModeDeRemise, SorteDePieceProduite};
+use engagement::stock::{Objet, Stock, Version};
 use droit::contexte::Contexte;
 use droit::nature_declaration::NatureDeLaDeclaration;
 use droit::type_declaration::TypeDeLaDeclaration;
@@ -40,6 +41,9 @@ socle::noms_fermes! {
         Bulletins = "bulletins" : "Bulletins",
         DpaeEtDsn = "dpae-et-dsn" : "DPAE et DSN",
         Retours = "retours" : "Retours des organismes",
+        /// Chaque engagement valide, tel qu'il l'etait (Leandre, 27/12/2026 : « c'est bien que les gens puissent voir tout ce qui a
+        /// été fait »).
+        Validations = "validations" : "Validations",
         /// Un depot de test et ce qui en est revenu : il n'a rien declare.
         Essais = "essais" : "Essais",
     }
@@ -53,8 +57,9 @@ pub(crate) struct CategorieAuChoix {
     pub(crate) montree: bool,
 }
 
-/// Les categories dans l'ordre `ordre`, celles qu'il ne nomme pas apres ; montrees : celles de `montrees`, toutes sauf les
-/// essais quand rien n'est choisi.
+/// Les categories dans l'ordre `ordre`, celles qu'il ne nomme pas apres ; montrees : celles de `montrees` ; quand rien n'est
+/// choisi, toutes sauf les validations (Leandre, 27/12/2026 : « c'est comme la case test, elle est décochée par défaut ») et les
+/// essais.
 pub(crate) fn au_choix(ordre: Option<&[CategorieDeFait]>, montrees: Option<&[CategorieDeFait]>) -> R<Vec<CategorieAuChoix>> {
     let mut rangees: Vec<CategorieDeFait> = Vec::new();
     for c in ordre.into_iter().flatten().chain(CategorieDeFait::TOUTES) {
@@ -67,7 +72,7 @@ pub(crate) fn au_choix(ordre: Option<&[CategorieDeFait]>, montrees: Option<&[Cat
         .map(|categorie| {
             let montree = match montrees {
                 Some(m) => m.contains(&categorie),
-                None => categorie != CategorieDeFait::Essais,
+                None => !matches!(categorie, CategorieDeFait::Validations | CategorieDeFait::Essais),
             };
             Ok(CategorieAuChoix { categorie, libelle: categorie.libelle()?, montree })
         })
@@ -130,8 +135,9 @@ impl Mots {
 }
 
 /// UN FAIT : quand, sa categorie, ce qui est parti ou revenu (au singulier et au pluriel), ce qui lui est arrive, qui il
-/// concerne, et d'ou il vient. Les faits pareils d'une meme minute n'en font qu'un (`reunir`).
-struct Fait {
+/// concerne, et d'ou il vient. Les faits pareils d'une meme minute n'en font qu'un (`reunir`) ; une validation (`validee` : ce
+/// qu'elle a valide, que son rang dit) reste seule. Elle ne vient pas du journal des envois : `de` est vide.
+struct Fait<'a> {
     quand: InstantOuJour,
     categorie: CategorieDeFait,
     un: String,
@@ -141,6 +147,7 @@ struct Fait {
     mots: Mots,
     qui: Vec<String>,
     de: Vec<Origine>,
+    validee: Option<Version<'a>>,
 }
 
 /// Ce qu'une ligne ou un retour dit de lui-meme, avant sa date et sa categorie.
@@ -168,7 +175,7 @@ impl Dit {
     }
 }
 
-impl Fait {
+impl Fait<'_> {
     fn jour(&self) -> Jour {
         self.quand.jour()
     }
@@ -186,7 +193,7 @@ impl Fait {
 
     /// Le meme fait que `autre`, a la meme minute, pour quelqu'un d'autre.
     fn pareil(&self, autre: &Fait) -> bool {
-        self.categorie == autre.categorie && self.un == autre.un && self.mots == autre.mots && self.etat == autre.etat && self.jour() == autre.jour() && self.heure() == autre.heure()
+        self.validee.is_none() && self.categorie == autre.categorie && self.un == autre.un && self.mots == autre.mots && self.etat == autre.etat && self.jour() == autre.jour() && self.heure() == autre.heure()
     }
 
     fn plusieurs(&self) -> bool {
@@ -437,14 +444,14 @@ fn retour_dit(l: &Ligne, r: &RetourOrganisme) -> Dit {
     }
 }
 
-/// TOUS LES FAITS DU JOURNAL, du plus recent au plus ancien : le depart de chaque ligne, puis ce qui en est revenu. Un retour
+/// TOUS LES FAITS DU JOURNAL : le depart de chaque ligne, puis ce qui en est revenu. Un retour
 /// dont l'organisme n'a pas dit quand il l'a publie n'a pas de jour : il se lit sous son depart (`ouvert`).
-fn faits(ctx: &Contexte, lignes: &[Ligne]) -> Vec<Fait> {
-    let mut tous: Vec<Fait> = Vec::new();
+fn faits(ctx: &Contexte, lignes: &[Ligne]) -> Vec<Fait<'static>> {
+    let mut tous: Vec<Fait<'static>> = Vec::new();
     for (i, l) in lignes.iter().enumerate() {
         let mut noter = |quand: InstantOuJour, categorie: CategorieDeFait, d: Dit, retour: Option<usize>| {
             let categorie = if l.mode() == Mode::Test { CategorieDeFait::Essais } else { categorie };
-            tous.push(Fait { quand, categorie, un: d.un, plusieurs: d.plusieurs, genre: d.genre, etat: d.etat, mots: d.mots, qui: d.qui, de: vec![Origine { ligne: i, retour }] });
+            tous.push(Fait { quand, categorie, un: d.un, plusieurs: d.plusieurs, genre: d.genre, etat: d.etat, mots: d.mots, qui: d.qui, de: vec![Origine { ligne: i, retour }], validee: None });
         };
         let (categorie, d) = depart(ctx, l);
         noter(l.quand(), categorie, d, None);
@@ -477,14 +484,34 @@ fn faits(ctx: &Contexte, lignes: &[Ligne]) -> Vec<Fait> {
             Ligne::Documents(_) | Ligne::ContratContresigne(_) | Ligne::RegularisationCasc(_) | Ligne::DossierSalarie(_) => {}
         }
     }
+    tous
+}
+
+/// CHAQUE VALIDATION DE CHAQUE ENGAGEMENT (`stock::Ecrit::validations`), ceux qui se lisent.
+fn validations<'a>(ctx: &Contexte, objets: &'a [Objet]) -> Vec<Fait<'a>> {
+    let mut out = Vec::new();
+    for o in objets.iter().filter(|o| !o.est_importe()) {
+        for v in o.brut.validations() {
+            let Some(le) = v.valide_le() else { continue };
+            let qui = o.carte().salarie.iter().map(|cle| ctx.nomme(cle)).collect();
+            let d = Dit::seul("Engagement".to_string(), Genre::Masculin, EtatDEcran::Fait, Mots::Accorde("validé", ""));
+            let categorie = CategorieDeFait::Validations;
+            out.push(Fait { quand: le.into(), categorie, un: d.un, plusieurs: d.plusieurs, genre: d.genre, etat: d.etat, mots: d.mots, qui, de: Vec::new(), validee: Some(v) });
+        }
+    }
+    out
+}
+
+/// Les faits du plus recent au plus ancien, les pareils reunis.
+fn ranges(mut tous: Vec<Fait<'_>>) -> Vec<Fait<'_>> {
     tous.sort_by(|a, b| (b.quand, &b.de).cmp(&(a.quand, &a.de)));
     reunir(tous)
 }
 
 /// LES FAITS PAREILS D'UNE MEME MINUTE N'EN FONT QU'UN, avec les noms de tous : trois contrats signes ensemble se disent sur
 /// une ligne.
-fn reunir(tous: Vec<Fait>) -> Vec<Fait> {
-    let mut out: Vec<Fait> = Vec::new();
+fn reunir(tous: Vec<Fait<'_>>) -> Vec<Fait<'_>> {
+    let mut out: Vec<Fait<'_>> = Vec::new();
     for f in tous {
         let voisin = out.iter_mut().rev().take_while(|x| x.jour() == f.jour() && x.heure() == f.heure()).find(|x| x.pareil(&f));
         match voisin {
@@ -513,11 +540,15 @@ const RIEN_A_MONTRER: &str = "Rien à montrer";
 /// ligne par annee qui se deplie sur eux. Avec `annee` : ces mois-la, seuls.
 pub(crate) fn rangs(ctx: &Contexte, c: &ChargeDeLEcran, categories: &[CategorieAuChoix]) -> R<Vec<RangDeLHistorique>> {
     let journal = envois::journal::lu(&ctx.racine)?;
-    let tous = faits(ctx, &journal.lignes);
+    let montree = |c: CategorieDeFait| categories.iter().any(|x| x.montree && x.categorie == c);
+    // Les engagements ne se lisent que si leurs validations se montrent.
+    let stock = montree(CategorieDeFait::Validations).then(|| Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)).transpose()?;
+    let des_engagements = stock.iter().flat_map(|s| validations(ctx, s.objets_des_fichiers_lus()));
+    let tous = ranges(faits(ctx, &journal.lignes).into_iter().chain(des_engagements).collect());
     if tous.is_empty() {
         return Ok(vec![RangDeLEcran::dit(RIEN_N_EST_PARTI.to_string(), Vec::new())]);
     }
-    let montres: Vec<&Fait> = tous.iter().filter(|f| categories.iter().any(|x| x.montree && x.categorie == f.categorie)).collect();
+    let montres: Vec<&Fait> = tous.iter().filter(|f| montree(f.categorie)).collect();
     if montres.is_empty() {
         return Ok(vec![RangDeLEcran::dit(RIEN_A_MONTRER.to_string(), Vec::new())]);
     }
@@ -567,8 +598,12 @@ fn des_mois(ctx: &Contexte, lignes: &[Ligne], montres: &[&Fait], mois: &[Mois]) 
 fn en_rang(ctx: &Contexte, lignes: &[Ligne], f: &Fait, meme_jour: bool) -> R<RangDeLHistorique> {
     let titre = if f.plusieurs() { &f.plusieurs } else { &f.un }.clone();
     let papiers = papiers_du_fait(ctx, lignes, f);
+    let etat = match &f.validee {
+        Some(v) => crate::contrats::etat_de_la_validation(ctx, v.saisie())?,
+        None => Vec::new(),
+    };
     let nu = match (&papiers, f.de.first()) {
-        (Papiers::Aucun, _) | (_, None) => RangDeLEcran::dit(titre, Vec::new()),
+        (Papiers::Aucun, _) | (_, None) => RangDeLEcran::dit(titre, etat),
         (Papiers::Un(p), _) => RangDeLEcran { ouvre: ouvrir(ctx, p)?.map(CeQueLeRangOuvre::OuvreLePapier), ..RangDeLEcran::dit(titre, Vec::new()) },
         (Papiers::Dessous, Some(o)) => {
             let charge = ChargeDeLEcran { ligne: Some(o.ligne), retour: o.retour, ..ChargeDeLEcran::default() };
@@ -667,7 +702,7 @@ fn ouvrir(ctx: &Contexte, p: &Papier) -> R<Option<Action>> {
 pub(crate) fn ouvert(ctx: &Contexte, ligne: usize, retour: Option<usize>) -> R<(Annee, Vec<RangDeLHistorique>)> {
     let journal = envois::journal::lu(&ctx.racine)?;
     let origine = Origine { ligne, retour };
-    let Some(f) = faits(ctx, &journal.lignes).into_iter().find(|f| f.de.contains(&origine)) else {
+    let Some(f) = ranges(faits(ctx, &journal.lignes)).into_iter().find(|f| f.de.contains(&origine)) else {
         return Err(socle::refus!("Ce fait n'est plus au journal des envois. Rouvrez l'Historique."));
     };
     let mut out = Vec::new();

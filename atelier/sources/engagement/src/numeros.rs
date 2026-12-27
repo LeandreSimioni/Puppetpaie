@@ -375,9 +375,9 @@ pub fn dernier_bulletin_importe(lu: &droit::contexte::LuDeLaCompagnie, annee: An
 }
 
 /// Un envoi a-t-il porte le numero `n` de l'engagement `o` (du salarie `cle`) ? Ce qui est parti sous lui (`departs`),
-/// ou une version de lui gardee parce qu'un envoi l'avait emportee.
+/// ou une version de lui qu'un envoi avait emportee.
 fn porte_par_un_envoi(o: &Objet, cle: &IdSalarie, n: &NumeroContrat, departs: &Departs) -> bool {
-    if !o.brut.versions.is_empty() {
+    if o.brut.une_version_est_partie() {
         return true;
     }
     !departs.de(cle, n).is_empty()

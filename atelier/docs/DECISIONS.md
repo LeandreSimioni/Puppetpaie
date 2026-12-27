@@ -506,3 +506,12 @@ case en haut qui fait tout », « ça devrait faire partie de la charte », « j
 taille dans la colonne et après il y a un petit i ») : chaque jour a sa case, son nom court à côté ; « Tout » en tête ; ce qui
 s'explique va dans le « i ». La même pièce partout : la facture (à droite de son montant), Paris, le restaurant, l'étranger,
 l'amplitude. « Facture conservée » écrit le taux payé et garde ce qui est tapé.
+
+**L'historique écrit, l'avenant compare** (Léandre, 27/12/2026 : « L'historique, il doit rien comparer du tout. L'historique,
+il doit juste écrire les différentes validations et l'état à la validation », « c'est l'avenant qui compare, pas
+l'historique »). Un cachet signé à 120 €, validé à 150 €, puis revalidé à 120 € : trois validations à l'historique, et rien à
+signer (« il y a le minimum d'avenants possible »). La page Historique les montre toutes sous leur case, « décochée par
+défaut », « comme la case test ».
+
+**Le bandeau ne redit pas un envoi parti** (Léandre, 27/12/2026 : « dès qu'ils sont envoyés, il est écrit sur le truc à
+droite ») : il dit l'envoi en cours, un échec, un avertissement, et ce qui n'a pas de place à soi.

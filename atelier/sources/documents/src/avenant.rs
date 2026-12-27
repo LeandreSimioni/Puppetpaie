@@ -555,7 +555,7 @@ pub fn valeurs_de_la_paie(ctx: &Contexte, ent: &ChampsEntreprise, paie: &Paie, n
 // ------------------------------------------- ce qui change, dit en clair
 
 /// Un terme du contrat, tel que l'avenant le dit en clair : son titre, et son nom dans une phrase.
-fn terme_nomme(terme: Champ) -> (&'static str, &'static str) {
+pub(crate) fn terme_nomme(terme: Champ) -> (&'static str, &'static str) {
     match terme {
         Champ::SalaireMensuel => ("Rémunération mensuelle brute", "la rémunération mensuelle brute"),
         Champ::GratificationHoraire => ("Gratification par heure", "la gratification par heure"),
@@ -576,13 +576,14 @@ fn terme_nomme(terme: Champ) -> (&'static str, &'static str) {
         Champ::Spectacle => ("Spectacle", "le spectacle"),
         Champ::PeriodeEssaiJours => ("Période d'essai", "la durée de la période d'essai, en jours,"),
         Champ::PersonneRemplacee => ("Personne remplacée", "la personne remplacée"),
+        Champ::ClausesParticulieres => ("Clauses particulières", "les clauses particulières"),
         _ => ("Clause du contrat", "une clause du contrat"),
     }
 }
 
 /// La valeur d'un terme en clair : un montant en euros, une duree en heures par mois (S21.G00.40.013), une nature, un
 /// motif ou un spectacle par son nom.
-fn valeur_en_clair(ctx: &Contexte, nat: &droit::natures::Nature, terme: Champ, v: &Valeur) -> R<String> {
+pub(crate) fn valeur_en_clair(ctx: &Contexte, nat: &droit::natures::Nature, terme: Champ, v: &Valeur) -> R<String> {
     let texte = match v {
         Valeur::Nature(n) => return Ok(n.proprietes()?.libelle.clone()),
         Valeur::Texte(s) => s.clone(),
@@ -592,11 +593,11 @@ fn valeur_en_clair(ctx: &Contexte, nat: &droit::natures::Nature, terme: Champ, v
         Valeur::MontantUnitaire(m) => socle::grandeurs::ecrit::sans_zero::dit(*m),
         Valeur::Jours(j) => socle::grandeurs::ecrit::sans_zero::dit(*j),
         Valeur::Duree(d) => d.jours_a_ecrire().to_string(),
-        Valeur::Oui(true) => "True".into(),
-        Valeur::Oui(false) => "False".into(),
+        Valeur::Oui(true) => "oui".into(),
+        Valeur::Oui(false) => "non".into(),
     };
     Ok(match terme {
-        Champ::SalaireMensuel => match v {
+        Champ::SalaireMensuel | Champ::GratificationHoraire => match v {
             // Le taux de la ligne du salaire de base, tel que le contrat le dit (`TauxDeLigne::dit`).
             Valeur::MontantUnitaire(m) => socle::texte::euros_du_taux(*m),
             _ => return Err(socle::refus!("{} : un montant est attendu, lu {}", terme.nom(), texte)),
@@ -726,10 +727,10 @@ fn changement_en_clair(ctx: &Contexte, nat: &droit::natures::Nature, c: &Changem
     Ok(Some(ChangementEnClair { article: titre.to_string(), phrase, jour: c.depuis, avant: avant.into_iter().collect(), apres: apres.into_iter().collect() }))
 }
 
-/// UNE LIGNE CONVENUE DU CONTRAT DANS UNE PHRASE, au jour `jour` : ce qui se compte, par sa quantite (« 1 cachet de
-/// représentation à 150,00 € », « 1 service (3 h) à 90,00 € ») ; le reste, par son nom (« repas à 20,00 € », « 2 × repas à
-/// 20,00 € ») ; puis ou il se joue et le detail du jour, quand elle les dit.
-fn ligne_en_clair(ctx: &Contexte, l: &LignePaie, jour: &Jour) -> R<String> {
+/// CE QU'UNE LIGNE COMPTE ET CE QU'ELLE PAIE, dans une phrase, au jour `jour` : ce qui se compte, par sa quantite (« 1
+/// cachet de représentation à 150,00 € », « 1 service (3 h) à 90,00 € », `heures` : celles de chacun) ; le reste, par son nom
+/// (« repas à 20,00 € », « 2 × repas à 20,00 € »).
+pub(crate) fn compte_et_taux(ctx: &Contexte, l: &LignePaie, jour: &Jour, heures: Option<socle::grandeurs::HeuresParUnite>) -> R<String> {
     use droit::catalogue::Unite;
     let r = ctx.lu.catalogues()?.rubrique(l.rubrique(), jour)?;
     let nom = minuscule_initiale(&r.libelle);
@@ -738,8 +739,7 @@ fn ligne_en_clair(ctx: &Contexte, l: &LignePaie, jour: &Jour) -> R<String> {
         Some(q) if q != engagement::ligne::QuantiteDeLigne::Unites(socle::grandeurs::une()) => format!("{} × {}", q.dit(), nom),
         _ => nom,
     };
-    let jours: Vec<engagement::ligne::JourDeLigne> = l.dates().iter().map(engagement::ligne::DateDeLigne::ce_qu_il_dit).collect();
-    if let Some(heures) = jours.iter().find_map(|j| j.heures) {
+    if let Some(heures) = heures {
         dite += &format!(" ({} h)", socle::texte::virgule(heures));
     }
     match (l.base(r.unite), l.taux()) {
@@ -747,6 +747,14 @@ fn ligne_en_clair(ctx: &Contexte, l: &LignePaie, jour: &Jour) -> R<String> {
         (None, Some(taux)) => dite += &format!(" à {}", taux.dit()),
         (_, None) => {}
     }
+    Ok(dite)
+}
+
+/// UNE LIGNE CONVENUE DU CONTRAT DANS UNE PHRASE, au jour `jour` (`compte_et_taux`), puis ou elle se joue et le detail du
+/// jour, quand elle les dit.
+fn ligne_en_clair(ctx: &Contexte, l: &LignePaie, jour: &Jour) -> R<String> {
+    let jours: Vec<engagement::ligne::JourDeLigne> = l.dates().iter().map(engagement::ligne::DateDeLigne::ce_qu_il_dit).collect();
+    let mut dite = compte_et_taux(ctx, l, jour, jours.iter().find_map(|j| j.heures))?;
     let ou: Vec<&str> = [jours.iter().find_map(|j| j.lieu.as_deref()), l.hors_de_la_metropole(), jours.iter().find_map(|j| j.detail.as_deref())].into_iter().flatten().collect();
     if !ou.is_empty() {
         dite += &format!(" ({})", ou.join(", "));

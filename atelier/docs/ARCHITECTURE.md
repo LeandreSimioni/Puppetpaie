@@ -688,9 +688,14 @@ version passée ; `engagement::paies` seul lit et écrit ce fichier, dans le mê
     correction l'écrit ; mais seul un engagement non actif voit annulé ce qu'une DSN a déclaré pour un mois.
     « Modifier l'engagement » refuse donc d'en changer le salarié ou de le sortir d'un tel mois, et dit quoi faire
     (`routes::regularisation::refus_non_declarable`).
-- **Les versions datées** : tant que rien n'est parti d'un engagement, il se modifie librement, sans historique. Dès
-  qu'un envoi est parti sur sa version, une revalidation qui le change garde la version d'avant dans l'engagement
-  (`versions`, sa saisie), datée, ses paies sous son numéro dans le fichier de leur mois ; le présent prend le numéro suivant. Ce qui est à refaire (`etats::a_refaire` : avenant, DPAE,
+- **Les versions datées sont l'historique des validations** (Léandre, 27/12/2026) : chaque validation qui change la carte
+  garde celle d'avant dans l'engagement (`versions`, sa saisie), datée, ses paies sous son numéro dans le fichier de leur
+  mois ; le présent prend le numéro suivant. Une version sur laquelle rien n'était parti le dit (`rien_n_est_parti`) :
+  elle n'engage personne, et l'engagement se supprime encore. Un brouillon n'y entre pas ; un recalcul de la même carte
+  n'est pas une validation (`stock::Ecrit::validations`). **L'historique montre l'état de la carte à chaque validation et
+  ne compare rien** (`documents::validation_en_clair` : les versions d'un contrat, et la catégorie « Validations » de la
+  ligne du temps, cachée tant qu'on ne la coche pas) ; seul l'avenant compare (`engagement::convenu`), le papier signé et la
+  carte validée aujourd'hui, jamais ce qu'il y a eu entre les deux. Ce qui est à refaire (`etats::a_refaire` : avenant, DPAE,
   bulletin rectificatif, DSN) se tire de la comparaison entre le présent et la version sur laquelle chaque envoi est
   parti. L'engagement ne lit jamais le journal : le moteur lui passe ce qui est parti (`engagement/src/departs.rs`).
 - **Chaque document se fabrique à son départ** (`routes/src/gestes/depart.rs`) : la DSN à son dépôt (`fabriquer_dsn`, route

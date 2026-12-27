@@ -9,6 +9,7 @@ const SIGNES = {
   "bulletins": '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M14.6 11.2a3 3 0 1 0 0 5M8.6 12.9h4M8.6 14.6h4"/>',
   "dpae-et-dsn": '<path d="M12 13V3M8 7l4-4 4 4"/><path d="M4 14v6h16v-6"/>',
   "retours": '<path d="M12 3v10M8 9.5l4 4 4-4"/><path d="M4 14v6h16v-6"/>',
+  "validations": '<path d="M4 4h16v16H4z"/><path d="M8 12.2l2.8 2.8L16 9.4"/>',
   "essais": '<path d="M9.5 3h5M10.5 3v6L5 19a1.4 1.4 0 0 0 1.3 2h11.4A1.4 1.4 0 0 0 19 19l-5.5-10V3M7.6 15h8.8"/>',
 };
 const signe = (categorie) => `<svg class="signe" viewBox="0 0 24 24" aria-hidden="true">${SIGNES[categorie]}</svg>`;

@@ -30,6 +30,7 @@ pub mod recapitulatif_accident;
 pub mod tableaux_export;
 pub mod sorties_du_mois;
 pub mod taxe_sur_les_salaires;
+pub mod validation_en_clair;
 
 /// UNE IMAGE DE L'IDENTITE DE LA COMPAGNIE : sa signature, son cachet (le tampon), son logo. Une liste du logiciel,
 /// dans l'ordre ou l'ecran les montre (`TOUTES`) ; elle s'ecrit par son nom (`signature`, `cachet`, `logo`), celui du

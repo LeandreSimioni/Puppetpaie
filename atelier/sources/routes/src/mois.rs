@@ -790,15 +790,7 @@ fn ce_qui_manque_a_chacun(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, sa
 /// Ce que dit, a l'ecran, la case d'une ligne de frais (`engagement::ligne::Marques::cases`) ; `None` pour l'amplitude,
 /// qui n'est pas une case de frais : sa colonne prend le titre que la convention lui donne (`tete_de_l_amplitude`).
 fn libelle_de_case(case: engagement::CaseCochee) -> Option<&'static str> {
-    use engagement::CaseCochee as K;
-    Some(match case {
-        K::Paris => "Paris ou petite couronne",
-        K::Restaurant => "contraint d'aller au restaurant",
-        K::Loge => "hôtel payé par la compagnie",
-        K::MidiOffert => "repas de midi payé par la compagnie",
-        K::SoirOffert => "repas du soir payé par la compagnie",
-        K::Amplitude => return None,
-    })
+    (case != engagement::CaseCochee::Amplitude).then(|| case.libelle())
 }
 
 /// LE TITRE DE LA COLONNE D'UNE CASE QU'UN JOUR D'UN FRAIS COCHE, dans son « Détail » (maquettes validees par Leandre le

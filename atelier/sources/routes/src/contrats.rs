@@ -145,7 +145,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Montrer les versions d'un contrat et les papiers partis sur chacune.",
         charge: &ChargeVersions::CHARGE,
         exemple: r#"{"mois":"2026-11","salarie":"FULLER","debut":"2026-11-27","numero":"FU1.26.01"}"#,
-        rend: "une boîte : les versions de la carte, de la plus ancienne à la présente (jour, changements, ce qui est \
+        rend: "une boîte : les versions de la carte, de la plus ancienne à la présente (quand, l'état de la carte, ce qui est \
             parti sur elle, et le geste qui y revient), et sous chacune ses papiers partis (réimprimer, noter signé)",
         acte: Acte::Lit,
         phrase: 600,
@@ -905,7 +905,7 @@ struct PiecesParties {
 charge! {
     /// La charge de `versions-du-contrat` : le mois de la boite, et le contrat (son salarie, son premier jour, son numero).
     ///
-    /// Les versions d'un contrat : `versions-du-contrat`) : celles où un terme change, chacune avec les papiers partis
+    /// Les versions d'un contrat : `versions-du-contrat`) : chaque validation, l'état de sa carte et les papiers partis
     /// sur elle et leurs gestes ; et la carte qui reprend une version (`revenir-a-la-version` ; `VersionsDuContrat` ;
     /// `VersionDuContrat` ; `PapierDeLaVersion` ; `ChargeRevenir` ; `Revenue`.
     #[derive(Debug, Clone, Serialize)]
@@ -940,17 +940,16 @@ pub(crate) struct VersionsDuContrat {
 /// Un rang de la frise des versions : une version, ou un papier parti sur elle.
 type RangDesVersions = crate::ecran::RangDeLEcran<crate::SansCharge>;
 
-/// UNE VERSION DU CONTRAT, telle que la frise la montre : son titre (« Version 1 — le 14/11 »), ce qui a change depuis
-/// la precedente, les papiers partis sur elle, et le geste qui y fait revenir la carte (aucun sur celle qui vaut).
+/// UNE VERSION DU CONTRAT, telle que la frise la montre : une validation, son titre (« Version 1, validée le 14/11/2026 à
+/// 10:05 »), l'etat de la carte ce jour-la (`documents::validation_en_clair`), les papiers partis sur elle, et le geste qui y
+/// fait revenir la carte (aucun sur celle qui vaut).
 #[derive(Debug)]
 pub(crate) struct VersionDuContrat {
     titre: String,
-    /// Le jour de sa validation (« le 14/11 »).
-    jour: String,
-    changements: Vec<String>,
+    etat: Vec<String>,
     papiers: Vec<PapierDeLaVersion>,
     /// Ce qui est parti d'autre sur elle (la DPAE, les documents, une DSN, un signalement : `versions::partis_sur_la_version`),
-    /// et sur les versions qui ne se montrent pas apres elle.
+    /// et sur le recalcul de ses paies qui la suit.
     partis: Vec<String>,
     revenir: Option<crate::etapes::Action>,
     /// Sur celle qui vaut, au lieu de « revenir » : « C'est la version d'aujourd'hui. »
@@ -958,12 +957,11 @@ pub(crate) struct VersionDuContrat {
 }
 
 impl VersionDuContrat {
-    /// SES RANGS, dans la frise : la version (son titre ; son jour, ce qui a change, ou qu'elle vaut aujourd'hui ; le
-    /// geste qui y fait revenir la carte, ce qui est parti d'autre sur elle), puis chaque papier parti sur elle (sa
-    /// pastille, ses gestes).
+    /// SES RANGS, dans la frise : la version (son titre ; l'etat de la carte, ce qui est parti d'autre sur elle, ou qu'elle
+    /// vaut aujourd'hui ; le geste qui y fait revenir la carte), puis chaque papier parti sur elle (sa pastille, ses gestes).
     fn en_rangs(self) -> impl Iterator<Item = RangDesVersions> {
         let partis = (!self.partis.is_empty()).then(|| format!("Parti : {}", self.partis.join(" ; ")));
-        let dit = std::iter::once(self.jour).chain(self.changements).chain(partis).chain(self.aujourd_hui.map(String::from)).collect();
+        let dit = self.etat.into_iter().chain(partis).chain(self.aujourd_hui.map(String::from)).collect();
         let version = RangDesVersions { actions: self.revenir.into_iter().collect(), ..RangDesVersions::dit(self.titre, dit) };
         std::iter::once(version).chain(self.papiers.into_iter().map(|p| RangDesVersions { pastille: Some(p.pastille), actions: p.gestes, ..RangDesVersions::dit(String::new(), Vec::new()) }))
     }
@@ -983,69 +981,56 @@ fn valide_du_vise(ctx: &Contexte, salarie: &IdSalarie, numero: &NumeroContrat) -
         .ok_or_else(|| socle::refus!("Aucun engagement validé de {} sous le contrat {}. Rien n'est écrit.", ctx.nomme(salarie), numero))
 }
 
-/// `versions-du-contrat` : les versions du contrat vise, chacune avec ce qui a change et les papiers partis sur elle.
-/// Une version ou aucun terme ne change (la meme, revalidee) ne se montre pas : ses papiers vont a celle qui la precede.
-/// Lu au journal ; rien n'est ecrit.
+/// CE QUE DISAIT LA VALIDATION `v`, en clair (`documents::validation_en_clair`) ; ce qui ne s'en lit plus se dit a sa place, et
+/// les autres se montrent.
+pub(crate) fn etat_de_la_validation(ctx: &Contexte, saisie: Option<&engagement::stock::Saisie>) -> R<Vec<String>> {
+    let Some(s) = saisie else { return Ok(vec!["Ce que disait cette validation ne se lit plus.".to_string()]) };
+    Ok(match socle::echec::ou_son_refus(documents::validation_en_clair::etat_en_clair(ctx, s))? {
+        Ok(etat) => etat,
+        Err(e) => vec![e.phrase],
+    })
+}
+
+/// `versions-du-contrat` : l'historique des validations du contrat vise (`stock::Ecrit::validations`), chacune avec l'etat de
+/// sa carte et les papiers partis sur elle. Rien ne s'y compare. Lu au journal ; rien n'est ecrit.
 fn versions_du_contrat(ctx: &Contexte, c: ChargeVersions) -> R<VersionsDuContrat> {
     use socle::ecran::EtatDEcran;
     let v = valide_du_vise(ctx, &c.salarie, &c.numero)?;
-    let present = v.objet().brut.valide.as_ref();
-    // Toutes les versions, de la plus ancienne a la presente : (son numero, quand elle a ete validee, sa saisie).
-    let toutes: Vec<(Option<engagement::stock::VersionDeLEngagement>, Moment, Option<&engagement::stock::Saisie>)> = v
-        .versions()
-        .iter()
-        .map(|x| (Some(x.version), x.valide_le, x.saisie.as_ref()))
-        .chain(present.map(|p| (p.version, v.le(), p.saisie.as_ref())))
-        .collect();
-    // Celles qui se montrent : la premiere, puis chacune ou un terme change ; (son rang dans `toutes`, ses changements).
-    let mut montrees: Vec<(usize, Vec<String>)> = Vec::new();
-    for (i, (_, _, saisie)) in toutes.iter().enumerate() {
-        let changements = match i {
-            0 => Vec::new(),
-            _ => engagement::versions::changements(ctx, toutes[i - 1].2, *saisie)?,
-        };
-        if i == 0 || !changements.is_empty() {
-            montrees.push((i, changements));
-        }
-    }
-    // Le papier va a la version montree qui vaut quand il part : celle de son numero, ou la derniere montree avant elle.
-    // Une ancienne ligne qui ne dit pas sa version : celle qui valait quand il est parti. Un papier part d'un engagement
-    // valide : il a toujours une version avant lui, et la premiere est toujours montree.
+    let validations = v.objet().brut.validations();
     let journal = envois::journal::lu(&ctx.racine)?;
-    let rang_de = |p: &engagement::departs::Papier| -> Option<usize> {
-        let i = match p.version {
-            Some(n) => toutes.iter().position(|(x, _, _)| *x == Some(n)),
-            None => toutes.iter().rposition(|(_, le, _)| socle::paris::InstantOuJour::from(*le) <= p.le),
-        }?;
-        montrees.iter().rposition(|(m, _)| *m <= i)
+    // Ce qui part va a la validation qui vaut quand il part : celle de son numero, ou la derniere avant lui (un recalcul prend
+    // un numero sans etre une validation). Une ancienne ligne qui ne dit pas sa version : celle qui valait ce jour-la.
+    let rang_du_numero = |n: engagement::stock::VersionDeLEngagement| validations.iter().rposition(|x| x.numero().is_some_and(|m| m <= n));
+    let rang_de = |p: &engagement::departs::Papier| match p.version {
+        Some(n) => rang_du_numero(n),
+        None => validations.iter().rposition(|x| x.valide_le().is_some_and(|le| InstantOuJour::from(le) <= p.le)),
     };
-    let derniere = montrees.len().saturating_sub(1);
-    let mut versions: Vec<VersionDuContrat> = montrees
-        .iter()
-        .enumerate()
-        .map(|(k, (i, changements))| {
-            let (n, le, _) = toutes[*i];
-            let titre = match n {
-                Some(n) => format!("Version {}", n),
-                None => "Version".to_string(),
-            };
-            let jour = format!("le {}", le.jour_de_paris().jj_mm());
-            let aujourd_hui = (k == derniere).then_some("C'est la version d'aujourd'hui.");
-            let revenir = n.filter(|_| k != derniere).map(|version| {
-                crate::etapes::action(
-                    Route::RevenirALaVersion,
-                    ChargeRevenir { mois: c.mois, salarie: c.salarie.clone(), debut: c.debut, numero: c.numero.clone(), version },
-                    None,
-                    "Revenir à cette version".into(),
-                )
-            });
-            VersionDuContrat { titre, jour, changements: changements.clone(), papiers: Vec::new(), partis: Vec::new(), revenir, aujourd_hui }
-        })
-        .collect();
-    // Ce qui est parti d'autre sur chaque version va a la version montree qui vaut alors, comme ses papiers.
-    for (i, (n, _, _)) in toutes.iter().enumerate() {
-        if let Some(x) = montrees.iter().rposition(|(m, _)| *m <= i).and_then(|k| versions.get_mut(k)) {
-            x.partis.extend(engagement::versions::partis_sur_la_version(&v, &journal.departs, *n));
+    let mut versions: Vec<VersionDuContrat> = Vec::new();
+    for (k, x) in validations.iter().enumerate() {
+        let presente = k + 1 == validations.len();
+        let titre = match (x.numero(), x.valide_le()) {
+            (Some(n), Some(le)) => format!("Version {}, validée le {}", n, le.dit()),
+            (None, Some(le)) => format!("Validée le {}", le.dit()),
+            (Some(n), None) => format!("Version {}", n),
+            (None, None) => "Version".to_string(),
+        };
+        let revenir = x.numero().filter(|_| !presente && x.saisie().is_some()).map(|version| {
+            crate::etapes::action(
+                Route::RevenirALaVersion,
+                ChargeRevenir { mois: c.mois, salarie: c.salarie.clone(), debut: c.debut, numero: c.numero.clone(), version },
+                None,
+                "Revenir à cette version".into(),
+            )
+        });
+        let aujourd_hui = presente.then_some("C'est la version d'aujourd'hui.");
+        versions.push(VersionDuContrat { titre, etat: etat_de_la_validation(ctx, x.saisie())?, papiers: Vec::new(), partis: Vec::new(), revenir, aujourd_hui });
+    }
+    // Ce qui est parti d'autre sur chaque version, recalculs compris.
+    let mut numeros: Vec<engagement::stock::VersionDeLEngagement> = v.objet().brut.toutes_les_versions().filter_map(|x| x.numero()).collect();
+    numeros.sort();
+    for n in numeros {
+        if let Some(x) = rang_du_numero(n).and_then(|k| versions.get_mut(k)) {
+            x.partis.extend(engagement::versions::partis_sur_la_version(&v, &journal.departs, Some(n)));
         }
     }
     let papiers = journal.departs.papiers(&c.salarie, &c.numero);

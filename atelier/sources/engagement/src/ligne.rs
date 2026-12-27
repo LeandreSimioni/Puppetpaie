@@ -250,6 +250,18 @@ impl CaseCochee {
             CaseCochee::Amplitude => "amplitude",
         }
     }
+
+    /// Ce que l'ecran en dit. La colonne de l'amplitude prend, elle, le titre que la convention lui donne.
+    pub fn libelle(self) -> &'static str {
+        match self {
+            CaseCochee::Paris => "Paris ou petite couronne",
+            CaseCochee::Restaurant => "contraint d'aller au restaurant",
+            CaseCochee::Loge => "hôtel payé par la compagnie",
+            CaseCochee::MidiOffert => "repas de midi payé par la compagnie",
+            CaseCochee::SoirOffert => "repas du soir payé par la compagnie",
+            CaseCochee::Amplitude => "amplitude dépassée",
+        }
+    }
 }
 
 /// UNE CASE COCHEE TELLE QU'ELLE S'ECRIVAIT : les cases d'aujourd'hui (`CaseCochee`), et le « justificatif conservé »
