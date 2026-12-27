@@ -4,7 +4,8 @@
 collective tel que le logiciel le montre : le plan à gauche, l'article ouvert au centre, le passage surligné. Les
 paramètres de l'adresse sont la charge de la route `convention` : la page passe ceux que la fiche de la route déclare
 (lus au catalogue du moteur, la route `routes` ; la page n'en écrit aucun), un autre (`?fbclid=…`, qu'un réseau social
-ajoute) ne part pas. L'adresse qu'un lien du logiciel porte (`/convention?…`) ouvre ici la même page.
+ajoute) ne part pas. Une adresse sans convention (`/convention/`, le lien de la page « Premier employeur ») montre celles que
+le logiciel vise (la route `conventions-prises`), et on choisit la sienne. L'adresse qu'un lien du logiciel porte (`/convention?…`) ouvre ici la même page.
 
 La page ne décide rien et n'écrit aucune adresse : elle démarre le moteur de la démo dans un worker (`/demo/moteur.js`,
 comme `/droits/`), ouvre la compagnie fictive de la démo (la route `compagnies` ; si sa tuile dit `a_telecharger`, la route
