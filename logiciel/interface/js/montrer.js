@@ -26,26 +26,26 @@ function garderLaTaille(t) {
 }
 poserLaTaille(tailleDuTexte());
 
-/* UNE PAGE DE LA CONFIGURATION QU'UNE PHRASE NOMME EST UN LIEN vers elle. Les noms sont ceux de ses onglets (`data-place`),
- * que le moteur prend au même endroit (`droit::page`) ; une page sans onglets (l'accueil) n'en a aucun. */
-const nomsDesPages = () => new Map([...document.querySelectorAll(".menu-configuration [data-fiche][data-place]")].map((b) => [b.dataset.place, b]));
+/* UN ENDROIT QU'UNE PHRASE NOMME EST UN LIEN vers lui : une page de la Configuration, l'Historique, les Exports. Chaque porte
+ * dit les noms qu'une phrase lui donne (`data-noms` ; ceux de la Configuration viennent du moteur, `droit::page`) ; une
+ * page sans onglets (l'accueil) n'en a aucun. */
+const nomsDesPages = () => [...document.querySelectorAll("[data-noms]")].flatMap((b) => JSON.parse(b.dataset.noms).map((nom) => [nom, b]));
+const porteOuverte = (b) => (b.dataset.fiche ? b.dataset.place === pageOuverte() : b.classList.contains("actif"));
 /** La page de la Configuration ouverte à l'écran, par son nom ; aucune ailleurs. */
 function pageOuverte() {
   const vue = document.getElementById("vue-configuration");
   const b = vue && !vue.classList.contains("cachee") && document.querySelector(".menu-configuration button[data-fiche].actif");
   return b ? b.dataset.place : null;
 }
-/** Une phrase du moteur, échappée, chaque page qu'elle nomme en lien (`allerAuManque`, `js/rappels.js`), sauf celle où
- *  l'on est. */
+/** Une phrase du moteur, échappée, chaque endroit qu'elle nomme en lien (`js/rappels.js`), sauf celui où l'on est. */
 function enPhrase(s) {
   // Un guillemet, un deux-points ne se séparent pas de leur mot en bout de ligne.
   let html = echapper(s).replace(/« /g, "«\u00a0").replace(/ (?=[»:;?!])/g, "\u00a0");
-  if (!html.includes("›")) return html;
-  const ici = pageOuverte();
   for (const [nom, b] of nomsDesPages()) {
-    if (nom === ici) continue;
     const ecrit = echapper(nom);
-    html = html.split(ecrit).join(`<a href="#" class="lien" data-manque-onglet="${b.dataset.fiche}">${ecrit}</a>`);
+    if (!html.includes(ecrit) || porteOuverte(b)) continue;
+    const vers = b.dataset.fiche ? `data-manque-onglet="${b.dataset.fiche}"` : `data-aller-a="${echapper(b.dataset.place)}"`;
+    html = html.split(ecrit).join(`<a href="#" class="lien" ${vers}>${ecrit}</a>`);
   }
   return html;
 }

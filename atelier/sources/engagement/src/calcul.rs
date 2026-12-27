@@ -655,15 +655,16 @@ comment elle l'a choisie : par un accord collectif, avec l'accord du comité soc
             )
             .selon(&droit::avis::textes()?.deduction_choisie))
         }
+        Some(OptionDfs::NonAppliquee) => return Ok(None),
         Some(OptionDfs::AccordCollectif | OptionDfs::AccordCse) => {}
         Some(OptionDfs::AccordIndividuel) => match cases.accord {
             Some(AccordDfs::Contrat | AccordDfs::ConsentementAnnuel) => {}
             Some(AccordDfs::Refus) => return Ok(None),
             None => {
                 return Err(socle::refus!(
-                    "Déduction forfaitaire spécifique de {} : la compagnie la choisit salarié par salarié, et sa fiche ne dit pas \
-s'il l'accepte. Dites comment ({}, {}), ou son refus ({}).",
-                    qui, AccordDfs::Contrat, AccordDfs::ConsentementAnnuel, AccordDfs::Refus
+                    "Déduction forfaitaire spécifique de {} : la compagnie la choisit salarié par salarié. Dites sur sa fiche ({}) \
+comment il l'accepte ({}, {}), ou son refus ({}).",
+                    qui, droit::page!(Salaries), AccordDfs::Contrat, AccordDfs::ConsentementAnnuel, AccordDfs::Refus
                 )
                 .selon(&droit::avis::textes()?.deduction_choisie))
             }

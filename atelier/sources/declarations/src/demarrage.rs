@@ -548,11 +548,15 @@ fn abattements_a_dire(ctx: &Contexte) -> R<Vec<Manque>> {
             "les paies se calculent sans abattement",
             CaseARemplir::de_l_entreprise(cle),
             format!(
-                "Vos bulletins importés appliquent la déduction forfaitaire spécifique ({}) : dites si la compagnie l'applique, et sur quel accord ; les bulletins ne le disent pas. Laissée vide, aucune paie n'est abattue.",
+                "Vos bulletins importés appliquent la déduction forfaitaire spécifique ({}) : dites si la compagnie l'applique, et sur quel accord ; les bulletins ne le disent pas. Si elle ne l'applique pas, choisissez « Non ».",
                 noms.join(", ")
             ),
         );
         return Ok(vec![l]);
+    }
+    // La compagnie a dit non : la fiche d'aucun salarie n'a sa profession a dire.
+    if ctx.entreprise.deduction_forfaitaire_option.dite() == Some(&droit::fiche::OptionDfs::NonAppliquee) {
+        return Ok(Vec::new());
     }
     let mut out = Vec::new();
     for (cle, s, mois, taux) in imprimes.into_iter().filter(|(_, s, _, _)| !s.deduction_forfaitaire.est_dite()) {

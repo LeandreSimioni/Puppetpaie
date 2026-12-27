@@ -197,6 +197,17 @@ impl Attestant {
             Attestant::Historique => "historique",
         }
     }
+
+    /// Lui, dans une phrase : « la DSN », « l'historique ».
+    pub fn dans_une_phrase(self) -> &'static str {
+        match self {
+            Attestant::Piece(Source::Dsn) => "la DSN",
+            Attestant::Piece(Source::Bulletin) => "l'autre bulletin",
+            Attestant::Piece(Source::Certificat) => "le certificat Congés Spectacles",
+            Attestant::Piece(Source::Aem) => "l'AEM",
+            Attestant::Historique => "l'historique",
+        }
+    }
 }
 
 /// D'ou vient une valeur reprise : la DSN d'un mois, un bulletin (fichier, page), un certificat Congés Spectacles ou une
@@ -541,7 +552,7 @@ pub enum EtatContrat {
     Nouveau,
 }
 
-/// UN ECART ENTRE UN BULLETIN ET LA PAIE QU'IL COMPLETE : le bulletin l'emporte (a voir), ou l'ecart est note. Les
+/// UN ECART ENTRE UN BULLETIN ET LA PAIE QU'IL COMPLETE : le bulletin est retenu (a voir), ou la paie l'est (`source`). Les
 /// montants (brut, nets, impot), le numero d'objet, l'activite du mois (cachets, heures, jours) et les dates du contrat ;
 /// dit dans le compte rendu de l'import, et nulle part ailleurs.
 #[derive(Debug, Clone, Serialize)]
@@ -552,6 +563,10 @@ pub struct EcartPaie {
     pub valeur: String,
     pub bulletin: String,
     pub le_bulletin_l_emporte: bool,
+    /// La compagnie choisit entre les deux (`engagement::importe::ActiviteDuBulletin`) : l'ecran de l'import en porte le
+    /// geste, une fois la paie ecrite.
+    #[serde(skip)]
+    pub se_choisit: bool,
     pub champ_dit: &'static str,
     pub pastille: Pastille,
 }
@@ -573,6 +588,11 @@ pub enum ChampDEcart {
 }
 
 impl ChampDEcart {
+    /// Une mesure de l'activite du mois.
+    pub fn d_activite(self) -> bool {
+        matches!(self, ChampDEcart::Cachets | ChampDEcart::Heures | ChampDEcart::Jours)
+    }
+
     /// Le champ en mots.
     pub fn dit(self) -> &'static str {
         match self {
@@ -590,10 +610,10 @@ impl ChampDEcart {
 }
 
 impl EcartPaie {
-    pub fn new(champ: ChampDEcart, source: Attestant, valeur: String, gagne: bool, bulletin: String) -> EcartPaie {
+    pub fn new(champ: ChampDEcart, source: Attestant, valeur: String, gagne: bool, se_choisit: bool, bulletin: String) -> EcartPaie {
         let champ_dit = champ.dit();
-        let pastille = if gagne { Pastille::de(EtatDEcran::AFaire, "le bulletin l'emporte") } else { Pastille::de(EtatDEcran::Information, "noté") };
-        EcartPaie { champ, source, valeur, bulletin, le_bulletin_l_emporte: gagne, champ_dit, pastille }
+        let pastille = if gagne { Pastille::de(EtatDEcran::AFaire, "le bulletin") } else { Pastille::de(EtatDEcran::Information, source.dans_une_phrase()) };
+        EcartPaie { champ, source, valeur, bulletin, le_bulletin_l_emporte: gagne, se_choisit, champ_dit, pastille }
     }
 }
 
@@ -1080,7 +1100,7 @@ impl Importation {
         let np = self.bulletins.paies_nouvelles + self.bulletins.paies_completees;
         let compte = |l: &[FicheImportee]| l.iter().filter(|f| f.a_ecrire()).count();
         let quoi: Vec<String> = [
-            if self.entreprise.as_ref().is_some_and(FicheImportee::a_ecrire) { "la fiche de la compagnie".to_string() } else { String::new() },
+            if self.entreprise.as_ref().is_some_and(FicheImportee::a_ecrire) { "la fiche Employeur".to_string() } else { String::new() },
             n_mots(compte(&self.salaries), "salarié"),
             n_mots(compte(&self.spectacles), "spectacle"),
             n_mots(nc, "contrat"),

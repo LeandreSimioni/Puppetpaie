@@ -232,7 +232,7 @@ function demanderDateDEffet({ lignes = [], depuis: propose, pourquoi, usage }) {
       <label class="champ-boite">${echapper(motDe("dater_depuis"))}
         <span id="b-depuis">${CASES.date.html(propose, {})}</span>
       </label>
-      <p class="note">${pourquoi ? echapper(pourquoi) : ""} ${echapper(motDe("dater_avant"))}</p>
+      <p class="note">${pourquoi ? enPhrase(pourquoi) : ""} ${echapper(motDe("dater_avant"))}</p>
       <details class="b-note-bloc"><summary class="discret">${echapper(motDe("dater_note"))}</summary>
         <input type="text" id="b-note" placeholder="${echapper(motDe("dater_motif"))}">
       </details>` : ""}

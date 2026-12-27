@@ -1436,7 +1436,7 @@ function lignesDePaie(lignes, choixDe, o) {
     const sous = [
       ...coches.map((c) => `<span class="colonne">${caseDeForme(c.forme, l[c.cle], { choix: choix[c.cle] })
         .replace("data-case", `data-case data-cle="${c.cle}"`)}</span>`),
-      r && r.dit ? `<span class="discret">${echapper(r.dit)}</span>` : "",
+      r && r.dit ? `<span class="discret">${enPhrase(r.dit)}</span>` : "",
     ].filter(Boolean);
     return `<div class="ligne-paie" data-ligne="${i}" data-valeur="${echapper(JSON.stringify(l))}">
       ${o.poignees ? `<span class="poignee" tabindex="0" title="${echapper(motDe("poignee_dit"))}" aria-label="${echapper(motDe("poignee_dit"))}"></span>` : ""}
@@ -1446,8 +1446,8 @@ function lignesDePaie(lignes, choixDe, o) {
       ${pj ? joursDeLaLigne(pj, ouvert, r ? r.quantite : null, i, pied, tete) : ""}
       ${sous.length ? `<div class="ligne-sous">${sous.join("")}</div>` : ""}
       ${rendue && rendue.posees ? rendue.posees.map((p) => `<div class="ligne-posee"><span>${echapper(p.dit)}</span><span class="montant-rendu">${echapper(euros(p.montant))}</span></div>`).join("") : ""}
-      ${rendue && rendue.avis ? `<div class="ligne-sous"><span class="avis-ligne">${echapper(rendue.avis)}</span></div>` : ""}
-      ${rendue && rendue.ailleurs ? `<div class="ligne-sous"><span class="avis-ligne">${echapper(rendue.ailleurs)}</span></div>` : ""}
+      ${rendue && rendue.avis ? `<div class="ligne-sous"><span class="avis-ligne">${enPhrase(rendue.avis)}</span></div>` : ""}
+      ${rendue && rendue.ailleurs ? `<div class="ligne-sous"><span class="avis-ligne">${enPhrase(rendue.ailleurs)}</span></div>` : ""}
       ${bulle ? bulleDeLaLigne(bulle, ouverte) : ""}
     </div>`;
   }).join("")}${ajout}</div>`;
@@ -1501,7 +1501,7 @@ function montantDeLAide(m, gras = false) {
 /** UNE LIGNE DE L'AIDE QUI CITE SES TEXTES : ce qu'elle dit (`dit`), son `minimum` quand elle en a un, et chaque passage
  *  qu'elle cite (`lire`, `textesALire`). */
 function ligneDeLAide(d) {
-  return `${echapper(d.dit)}${montantDeLAide(d.minimum)} ${textesALire(d.lire)}`;
+  return `${enPhrase(d.dit)}${montantDeLAide(d.minimum)} ${textesALire(d.lire)}`;
 }
 
 /** CE QU'UN TEXTE FIXE À TOUT UN PERSONNEL, tel que la route le rend : son `libelle` (à qui), puis ses `lignes`. */
@@ -1514,7 +1514,7 @@ function reglesDuPersonnel(p) {
  *  puis ce qu'elle fixe à tout un personnel (`personnel`) ; sans `voir_plus`, ces lignes se lisent d'emblée. */
 function aideDeLAnnexe(a) {
   const lignes = (a.detail || []).map((d) => `<li>${ligneDeLAide(d)}</li>`).join("") + (a.personnel || []).map(reglesDuPersonnel).join("");
-  const dit = a.dit ? echapper(a.dit) : "";
+  const dit = a.dit ? enPhrase(a.dit) : "";
   return `<div class="bulle-annexe"><div class="bulle-tete">${echapper(a.tete)}${montantDeLAide(a.minimum, true)}</div>${a.voir_plus
     ? `<details class="bulle-plus"><summary>${dit} <span class="lien">${echapper(a.voir_plus)}</span></summary><ul>${lignes}</ul></details>`
     : `${dit ? `<div>${dit}</div>` : ""}${lignes ? `<ul>${lignes}</ul>` : ""}`}</div>`;
@@ -1556,12 +1556,12 @@ function bulleDeLaLigne(b, ouverte) {
   const f = b.fondement;
   return `<div class="ligne-bulle"${ouverte ? "" : " hidden"}>
     ${f ? fondementDansLaBulle(f) : ""}
-    ${b.aide ? `<div>${echapper(b.aide.aide)}</div>${b.aide.reference || b.aide.lire.length ? `<div>${b.aide.reference ? echapper(b.aide.reference) + " " : ""}${textesALire(b.aide.lire)}</div>` : ""}` : ""}
+    ${b.aide ? `<div>${enPhrase(b.aide.aide)}</div>${b.aide.reference || b.aide.lire.length ? `<div>${b.aide.reference ? echapper(b.aide.reference) + " " : ""}${textesALire(b.aide.lire)}</div>` : ""}` : ""}
     ${c ? `${c.tete ? `<div><b>${echapper(c.tete)}</b></div>` : ""}
-    ${c.manque ? `<div>${echapper(c.manque)}</div>` : ""}
+    ${c.manque ? `<div>${enPhrase(c.manque)}</div>` : ""}
     ${c.convention && c.convention.length ? `<ul>${c.convention.map(reglesDuPersonnel).join("")}</ul>` : ""}
     ${c.annexes.map(aideDeLAnnexe).join("")}
-    ${c.autres ? `<details class="bulle-autres"><summary>${echapper(c.autres.libelle)}</summary>${c.autres.tete ? `<div><b>${echapper(c.autres.tete)}</b></div>` : ""}${c.autres.manque ? `<div>${echapper(c.autres.manque)}</div>` : ""}${c.autres.annexes.map(aideDeLAnnexe).join("")}</details>` : ""}` : ""}
+    ${c.autres ? `<details class="bulle-autres"><summary>${echapper(c.autres.libelle)}</summary>${c.autres.tete ? `<div><b>${echapper(c.autres.tete)}</b></div>` : ""}${c.autres.manque ? `<div>${enPhrase(c.autres.manque)}</div>` : ""}${c.autres.annexes.map(aideDeLAnnexe).join("")}</details>` : ""}` : ""}
   </div>`;
 }
 
@@ -2247,7 +2247,7 @@ async function faireLeGeste(g, entete, apres, bouton) {
   ouvrirBoite(`
     <h3>${titreDuGeste(g, entete)}</h3>
     ${entete.dit ? `<p class="discret">${enPhrase(entete.dit)}</p>` : ""}
-    ${question ? `<p>${echapper(question)}</p>` : ""}
+    ${question ? `<p>${enPhrase(question)}</p>` : ""}
     <div id="geste-cases">${casesDuGeste(g, { modifie: entete.modifie, lignes: true })}</div>
     ${g.apercu ? `<div id="geste-apercu" class="geste-apercu"></div>` : ""}
     <div class="actions">
@@ -2710,7 +2710,7 @@ function dessinerUnTableau(t) {
   const blancs = (m) => `<span class="blanc">${"·".repeat(m.length)}</span>`;
   const duFichier = (v) => echapper(v).replace(/^ +| +$/g, blancs);
   // Un mot trop long pour une colonne (un chemin, une empreinte) peut passer à la ligne ; les autres restent entiers.
-  const mots = (v) => String(v).split(/(\S{17,})/).map((m, i) => (i % 2 ? m.match(/.{1,16}/gu).map(echapper).join("<wbr>") : echapper(m))).join("");
+  const mots = (v) => String(v).split(/(\S{17,})/).map((m, i) => (i % 2 ? m.match(/.{1,16}/gu).map(echapper).join("<wbr>") : m.includes(" ") ? enPhrase(m) : echapper(m))).join("");
   // Ce que dit la cellule (`legendes`) la précède, la cellule en gras.
   const cellule = (x, v, k) => (t.colonnes[k].pastille && x.couleur ? pastilleDeLEtat({ couleur: x.couleur, mots: v })
     : t.colonnes[k].fichier ? duFichier(v)
@@ -2761,7 +2761,7 @@ function dessinerLeFil(f) {
   if (!f) return "";
   const le = (x) => (x ? `<span class="fil-le">${echapper(x)}</span>` : "");
   const reponse = (r) => r.sorte === "reponse"
-    ? `<div class="fil-reponse${r.nouvelle ? " neuve" : ""}"><div class="fil-qui">${echapper(r.qui)}${pastilleDeLEtat(r.nouvelle)}${le(r.le)}</div><div>${echapper(r.texte)}</div></div>`
+    ? `<div class="fil-reponse${r.nouvelle ? " neuve" : ""}"><div class="fil-qui">${echapper(r.qui)}${pastilleDeLEtat(r.nouvelle)}${le(r.le)}</div><div>${enPhrase(r.texte)}</div></div>`
     : `<div class="fil-reponse attente">${echapper(r.texte)}</div>`;
   return `<div class="fil"><h3 class="bloc-titre">${echapper(f.intitule)}</h3>${f.messages.map((m, k) =>
     `<div class="fil-message" data-message="${k}"><div class="fil-question"><span>${echapper(m.question)}</span>${le(m.le)}${boutonsDesGestes(m.gestes || [])}</div>${reponse(m.reponse)}</div>`).join("")}</div>`;
@@ -3226,7 +3226,7 @@ function poserLEcranRendu(cible, r, relire) {
   const titreDuBloc = (g, i) => (g.bloc && (i === 0 || tousLesRangs[i - 1].bloc !== g.bloc) ? `<h3 class="bloc-titre">${echapper(g.bloc)}</h3>` : "");
   // UN RANG QUI OUVRE CE QU'IL DÉSIGNE À CÔTÉ (`ouvre` : sa fiche) d'un clic sur lui : sa lecture le désigne
   // (`data-ouvre`) ; ce qu'il ouvre aussi (les anciens numéros d'un spectacle), chacun son lien.
-  const ouvreAussi = (g) => (!g.ouvre || !g.ouvre.aussi ? "" : `<div class="discret">${echapper(g.ouvre.aussi.dit)} ${g.ouvre.aussi.liens
+  const ouvreAussi = (g) => (!g.ouvre || !g.ouvre.aussi ? "" : `<div class="discret">${enPhrase(g.ouvre.aussi.dit)} ${g.ouvre.aussi.liens
     .map((o, j) => unBouton(o, `data-ouvrir-aussi="${j}"`)).join(" · ")}</div>`);
   // UN RANG QUI SE DÉPLIE (`deplie`) : le même rang, dans un dépliant ; dessous, l'écran que rend sa lecture, lue à
   // l'ouverture (`brancherLeDepliant`). Sa lecture le désigne (`data-lecture` : sa route et sa charge), pour qu'on
@@ -3240,7 +3240,7 @@ function poserLEcranRendu(cible, r, relire) {
   const replisSous = (i) => (r.replis || []).filter((d) => d.sous === i).map(unDepliant).join("");
   // LA PASTILLE D'UN RANG : au bord droit de sa ligne, les unes sous les autres ; dans la boîte d'une fiche et sur un fait de
   // l'Historique, à droite du nom. Ce qui manque à une fiche la suit (`manque`).
-  const laPastille = (g) => (!g.pastille ? "" : `<div class="rang-ou">${pastilleDeLEtat(g.pastille)}${g.manque ? ` <span class="discret">${echapper(g.manque)}</span>` : ""}</div>`);
+  const laPastille = (g) => (!g.pastille ? "" : `<div class="rang-ou">${pastilleDeLEtat(g.pastille)}${g.manque ? ` <span class="discret">${enPhrase(g.manque)}</span>` : ""}</div>`);
   // SES PAPIERS, un par ligne : sa case, son nom, sa pastille au bord droit.
   const lesPapiers = (g) => (!(g.papiers || []).length ? "" : `<div class="rang-papiers">${g.papiers.map((p, k) => `<div class="rang-papier">${p.coche ? `<input type="checkbox" data-coche-papier="${k}" data-cle="${echapper(p.coche.cle)}" aria-label="${echapper(p.dit)}"${p.coche.cochee ? " checked" : ""}>` : ""}${p.ouvre
     ? `<button class="lien" data-papier="${k}">${echapper(p.dit)}</button>` : `<span>${echapper(p.dit)}</span>`}${pastilleDeLEtat(p.pastille, p.change, `data-papier-change="${k}" title="${echapper(p.change ? p.change.libelle : "")}"`)}</div>`).join("")}</div>`);

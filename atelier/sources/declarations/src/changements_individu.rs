@@ -176,8 +176,9 @@ fn datees<T>(liste: &Option<Vec<Datee<T>>>, ecrite: fn(&Option<T>) -> Option<Val
 pub fn identite_du_mois(salarie: &FicheSalarie, brute: Option<&FicheSalarieDatee>, fin: &Jour) -> R<FicheSalarie> {
     let Some(brute) = brute else {
         return Err(socle::refus!(
-            "{} : sa fiche n'est pas dans les fiches salariés de la compagnie, ses identifiants du mois ne se lisent pas. Rien n'est écrit.",
-            qui(&salarie.champs)
+            "{} n'a pas de fiche dans {} : son identité du mois ne se lit pas. Rien n'est écrit.",
+            qui(&salarie.champs),
+            droit::page!(Salaries)
         ));
     };
     let au: ChampsSalarie = brute.au(fin);

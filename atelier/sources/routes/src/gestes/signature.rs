@@ -760,12 +760,12 @@ pub(crate) fn demander_signature(ctx: &Contexte, compagnie: &VariablesDeLaCompag
 pub(crate) fn sans_courriel_dit(noms: &[String]) -> String {
     if noms.len() == 1 {
         format!(
-            "Pas de courriel dans la fiche de {} : son contrat ne part pas à la signature par courriel. Imprimez-le pour le faire signer en main propre, ou saisissez son courriel dans sa fiche.",
+            concat!("Pas de courriel dans la fiche de {} : son contrat ne part pas à la signature par courriel. Imprimez-le pour le faire signer en main propre, ou saisissez son courriel sur sa fiche (", droit::page!(Salaries), ")."),
             noms[0]
         )
     } else {
         format!(
-            "Pas de courriel dans les fiches de {} : leurs contrats ne partent pas à la signature par courriel. Imprimez-les pour les faire signer en main propre, ou saisissez leur courriel dans leur fiche.",
+            concat!("Pas de courriel dans les fiches de {} : leurs contrats ne partent pas à la signature par courriel. Imprimez-les pour les faire signer en main propre, ou saisissez leur courriel dans leur fiche (", droit::page!(Salaries), ")."),
             noms.join(", ")
         )
     }
@@ -776,12 +776,12 @@ pub(crate) fn sans_courriel_dit(noms: &[String]) -> String {
 pub(crate) fn avenants_sans_courriel_dit(noms: &[String]) -> String {
     if noms.len() == 1 {
         format!(
-            "Pas de courriel dans la fiche de {} : son avenant ne part pas à la signature par courriel. Imprimez-le pour le faire signer en main propre, ou saisissez son courriel dans sa fiche.",
+            concat!("Pas de courriel dans la fiche de {} : son avenant ne part pas à la signature par courriel. Imprimez-le pour le faire signer en main propre, ou saisissez son courriel sur sa fiche (", droit::page!(Salaries), ")."),
             noms[0]
         )
     } else {
         format!(
-            "Pas de courriel dans les fiches de {} : leurs avenants ne partent pas à la signature par courriel. Imprimez-les pour les faire signer en main propre, ou saisissez leur courriel dans leur fiche.",
+            concat!("Pas de courriel dans les fiches de {} : leurs avenants ne partent pas à la signature par courriel. Imprimez-les pour les faire signer en main propre, ou saisissez leur courriel dans leur fiche (", droit::page!(Salaries), ")."),
             noms.join(", ")
         )
     }

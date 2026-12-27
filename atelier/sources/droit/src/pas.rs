@@ -717,7 +717,7 @@ pub fn avertissements(ctx: &Contexte, cles: Option<&[IdSalarie]>, le: Option<Jou
                     None => format!("le dernier taux transmis par la DGFiP{} n'est plus valable", taux),
                 }
             }
-            SituationDuTaux::SansNir => "sans NIR dans sa fiche, la DGFiP ne peut transmettre aucun taux".into(),
+            SituationDuTaux::SansNir => concat!("sans NIR sur sa fiche (", crate::page!(Salaries), "), la DGFiP ne peut transmettre aucun taux").into(),
             SituationDuTaux::Bareme | SituationDuTaux::Inconnu => "aucun taux transmis par la DGFiP".into(),
         };
         lignes.push(ligne);

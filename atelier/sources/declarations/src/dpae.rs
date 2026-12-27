@@ -555,7 +555,7 @@ pub fn enregistrement(e: &Embauche, p: &Parametres, gabarit: &[char]) -> R<Strin
     let sexe = match s.sexe() {
         Some(droit::fiche::Sexe::Masculin) => "M",
         Some(droit::fiche::Sexe::Feminin) => "F",
-        None => return Err(socle::refus!("La DPAE écrit le sexe du salarié (zone SEXE) : ni son NIR ni sa fiche ne le disent.")),
+        None => return Err(socle::refus!("La DPAE dit le sexe du salarié, et son NIR manque : dites l'un ou l'autre sur sa fiche ({}).", droit::page!(Salaries))),
     };
     poser(&mut buf, "horodatage", &horodatage_dpae(p.horodatage))?;
     // Les zones du salarie, chacune dans le jeu que la norme lui admet (`Jeu`), entiere : la fiche les tient a leur longueur,

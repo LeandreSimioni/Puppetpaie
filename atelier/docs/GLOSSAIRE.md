@@ -753,6 +753,7 @@ lisent au-dessus du type, dans le code.
 | chiffres d'une paie reprise que lisent les montants de l'année | `engagement::etats::ChiffresDUneReprise` | `engagement/src/etats.rs` |
 | paie reprise telle que la lisent les montants de l'année d'un établissement | `engagement::etats::RepriseDeLAnnee` | `engagement/src/etats.rs` |
 | un mois des paies de l'année d'un établissement | `declarations::dsn::MoisDeLAnnee` | `declarations/src/dsn.rs` |
+| ce qu'un bulletin compte autrement que la DSN de la même paie, et lequel la compagnie retient | `engagement::importe::ActiviteDuBulletin` | `engagement/src/importe.rs` |
 | sort du salaire brut qu'une compagnie dit d'une paie reprise | `engagement::importe::SortDuBrut` | `engagement/src/importe.rs` |
 | graine d'une paie versée | `engagement::importe::GraineDUnePaie` | `engagement/src/importe.rs` |
 | paie reprise qu'un calcul d'un autre mois lit | `engagement::importe::PaieReprise` | `engagement/src/importe.rs` |

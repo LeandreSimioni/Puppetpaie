@@ -97,7 +97,7 @@ fn boite_de_la_releve(ctx: &Contexte) -> R<BoiteDeLaReleve> {
     if !compagnie::boite::disponible(&ctx.racine)? {
         return Ok(BoiteDeLaReleve::Aucune(compagnie::boite::pourquoi_fermee(
             &ctx.racine,
-            "Aucune boîte courriel : les signatures ne peuvent pas être relevées. Poser l'adresse, le mot de passe et les serveurs de la boîte (Configuration > Mots de passe).",
+            concat!("Aucune boîte courriel : les signatures ne peuvent pas être relevées. Poser l'adresse, le mot de passe et les serveurs de la boîte (", droit::page!(MotsDePasse), ")."),
         )?));
     }
     let vrai_client = compagnie::boite::client_du_contexte(ctx)?;
@@ -207,7 +207,7 @@ pub(crate) fn relever_signatures(ctx: &Contexte, client: Option<&mut dyn Courrie
                     // dans sa case.
                     match &mention {
                         Some(m) => crate::gestes::depart::contresigner(ctx, compagnie, &lignes, &code, &envoye, &signe, m).map(|()| signe),
-                        None => Err(socle::refus!("la fiche du salarié ne dit pas son nom")),
+                        None => Err(socle::refus!("la fiche du salarié ({}) ne dit pas son nom", droit::page!(Salaries))),
                     }
                 })
             });

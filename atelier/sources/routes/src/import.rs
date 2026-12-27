@@ -102,6 +102,17 @@ pub const ROUTES: &[Fiche] = &[
         ecran: Ecran::Geste(Place::Configuration(droit::page::PageDeLaConfiguration::Import)),
     },
     Fiche {
+        route: Route::ImportationActivite,
+        geste: "Retenir, pour une paie reprise, les heures du bulletin ou celles de la DSN, quand les deux diffèrent.",
+        charge: &crate::importation::activite::ChargeActivite::CHARGE,
+        exemple: r#"{"salarie":"TARTEMPION","mois":"2025-05","paie":{"bulletin":"15/2025"},"bulletin":true}"#,
+        rend: "phrase ; la DSN est retenue tant que rien n'est choisi, et ce qui n'est pas retenu reste à côté : le choix se reprend",
+        acte: Acte::Ecrit,
+        phrase: 0,
+        // importation-etat la rend en geste (`ActiviteAChoisir::prendre`).
+        ecran: Ecran::Geste(Place::Configuration(droit::page::PageDeLaConfiguration::Import)),
+    },
+    Fiche {
         route: Route::ImportationIdentite,
         geste: "Dire si la personne d'une DSN est le salarié d'une fiche sans numéro (NIR).",
         charge: &crate::importation::identite::ChargeIdentite::CHARGE,
@@ -183,6 +194,11 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         Route::ImportationBrut => {
             import_ouvert(ctx)?;
             en_json(crate::importation::brut::dire(ctx, &charge.lire()?)?)
+        }
+        // La DSN ou le bulletin, quand ils comptent autrement les heures d'une paie reprise.
+        Route::ImportationActivite => {
+            import_ouvert(ctx)?;
+            en_json(crate::importation::activite::retenir(ctx, &charge.lire()?)?)
         }
         // La reponse a une question d'identite (`importation::identite`).
         Route::ImportationIdentite => {
@@ -1035,6 +1051,13 @@ fn etat_importation(ctx: &Contexte) -> R<EtatImportation> {
         };
         rangs.push(rang(Some(NATURES), nom, dit, a_dire_pastille(), vec![geste]));
     }
+    // LA DSN ET LE BULLETIN D'UNE MEME PAIE COMPTENT AUTREMENT : lequel est retenu, pourquoi, et le geste qui prend l'autre.
+    if ferme.is_none() {
+        for a in crate::importation::activite::a_choisir(ctx)? {
+            let retenu = Pastille::de(EtatDEcran::Information, a.retenu);
+            rangs.push(rang(Some(DSN_ET_BULLETIN), a.nom, a.dit, retenu, vec![a.prendre.parmi(ChargeDUnGesteDeLImport::Activite)]));
+        }
+    }
     // POUR DÉMARRER, UNE FOIS L'HISTORIQUE REPRIS : ce qui reste a remplir pour faire des paies. Les cases d'une fiche se
     // remplissent ici, dans la boite de « Remplir » ; une autre ligne dit ou elle se remplit.
     if repris {
@@ -1073,6 +1096,9 @@ const OUVRIR: &str = "Ouvrir";
 /// Le titre des choses que l'historique repris ne dit pas.
 const NATURES: &str = "Nature de ces contrats";
 
+/// Le titre des paies dont la DSN et le bulletin comptent autrement.
+const DSN_ET_BULLETIN: &str = "La DSN et le bulletin ne comptent pas pareil";
+
 /// Un rang de l'ecran de l'import, dans le groupe `bloc` : rien ne s'y regarde, aucun dossier.
 fn rang(bloc: Option<&str>, titre: String, dit: Vec<String>, pastille: impl Into<Option<Pastille>>, gestes: Vec<GesteDeLEcranDeLImport>) -> RangDeLEcran<ChargeDUnGesteDeLImport> {
     RangDeLEcran { bloc: bloc.map(String::from), pastille: pastille.into(), gestes, ..RangDeLEcran::dit(titre, dit) }
@@ -1087,6 +1113,7 @@ enum ChargeDUnGesteDeLImport {
     Sans(crate::SansCharge),
     Nature(crate::importation::nature::NatureDuSalarie),
     Brut(crate::importation::brut::PaieDesignee),
+    Activite(crate::importation::activite::ChargeActivite),
     Identite(crate::importation::identite::ChargeIdentite),
 }
 
@@ -1456,7 +1483,7 @@ fn le_compte_rendu(ctx: &Contexte, mut ecran: EcranDeLImport, mut lu: Importatio
     fiches(std::mem::take(&mut lu.salaries), mots.salaries)?;
     fiches(std::mem::take(&mut lu.spectacles), mots.spectacles)?;
     // LES TABLEAUX : le tri, fichier par fichier (les pages d'un PDF en detail) ; les ecarts des bulletins.
-    ecran.tableaux = tableaux_du_tri(&lu.tri, &mots)?;
+    ecran.tableaux = tableaux_du_tri(&lu.tri, &mots, lu.ecrit)?;
     encarts.extend(std::mem::take(&mut ecran.encarts));
     ecran.encarts = encarts;
     Ok(CompteRenduDeLImport { phrase: lu.phrase, couleur: lu.couleur, page_ensuite: ApresLeGeste::PoserSurLaPage, ecran })
@@ -1532,8 +1559,9 @@ const POUR_DEMARRER: &str = "Pour démarrer";
 
 /// Le tableau du tri, fichier par fichier, replie : les fichiers qui ont le meme sort pour la meme raison s'y disent
 /// ensemble, a la place du premier ; un PDF de plusieurs pages a sa rangee, et ses pages en detail. Puis celui des
-/// ecarts entre un bulletin et ce que la DSN ou l'historique disait de la meme paie (le bulletin fait foi sur les montants).
-fn tableaux_du_tri(tri: &import::reponse::TriVu, mots: &MotsDuCompteRenduDeLImport) -> R<Vec<socle::ecran::TableauRendu>> {
+/// ecarts entre un bulletin et ce que la DSN ou l'historique disait de la meme paie (le bulletin fait foi sur les montants) ;
+/// une fois l'import `ecrit`, ceux que la compagnie departage sont au-dessus, chacun avec son geste (`activite`).
+fn tableaux_du_tri(tri: &import::reponse::TriVu, mots: &MotsDuCompteRenduDeLImport, ecrit: bool) -> R<Vec<socle::ecran::TableauRendu>> {
     use socle::ecran::{ColonneRendue, Pastille, RangeeRendue, SorteDeRangee, TableauRendu};
     // Le sort d'un fichier ou d'une page : ses mots dans la colonne de l'etat, sa couleur sur la rangee.
     let rangee = |sorte, quoi: String, s: import::reponse::Sort, raison: &str| {
@@ -1555,7 +1583,7 @@ fn tableaux_du_tri(tri: &import::reponse::TriVu, mots: &MotsDuCompteRenduDeLImpo
             fichiers.push(rangee(SorteDeRangee::Ligne, String::new(), f.sort, &f.raison));
         }
         for p in &f.pages {
-            for e in &p.infos.ecarts {
+            for e in p.infos.ecarts.iter().filter(|e| !(ecrit && e.se_choisit)) {
                 let mois = p.infos.mois.map(|m| m.libelle(socle::mois::Graphie::Accentuee));
                 ecarts.push(RangeeRendue::de(SorteDeRangee::Ligne, vec![Some(p.ou_dit.clone()), mois, Some(e.champ_dit.to_string()), Some(e.valeur.clone()), Some(e.bulletin.clone()), Some(e.pastille.mots.clone())]).en_etat(&e.pastille));
             }
@@ -1573,21 +1601,64 @@ fn tableaux_du_tri(tri: &import::reponse::TriVu, mots: &MotsDuCompteRenduDeLImpo
     }];
     if !ecarts.is_empty() {
         out.push(TableauRendu {
-            titre: Some(mots.ecarts),
+            titre: None,
             colonnes: vec![
                 ColonneRendue::de_texte(mots.ecart_bulletin),
                 ColonneRendue::de_texte(mots.ecart_mois),
                 ColonneRendue::de_texte(mots.ecart_champ),
                 ColonneRendue::de_nombres(mots.ecart_dsn),
                 ColonneRendue::de_nombres(mots.ecart_imprime),
-                ColonneRendue::de_l_etat(mots.sort),
+                ColonneRendue::de_l_etat(mots.ecart_retenu),
             ],
             rangees: ecarts,
             saisie: None,
-            replie: None,
+            replie: Some(ecarts_en_phrases(tri, ecrit)),
         });
     }
     Ok(out)
+}
+
+/// LES ECARTS DES BULLETINS EN PHRASES, une par piece retenue : « 2 bulletins ne disent pas la même chose que la DSN (heures,
+/// jours). La DSN est retenue : c'est ce que vous avez déclaré. » Le tableau, replie dessous, en dit les valeurs.
+fn ecarts_en_phrases(tri: &import::reponse::TriVu, ecrit: bool) -> String {
+    use import::reponse::{Attestant, Source};
+    // Par piece comparee, et selon qui est retenu : les bulletins, et ce qui differe, chacun une fois.
+    let mut parts: Vec<((Attestant, bool, bool), usize, Vec<&str>)> = Vec::new();
+    let mut a_choisir = false;
+    for p in tri.fichiers.iter().flat_map(|f| &f.pages) {
+        let mut du_bulletin = Vec::new();
+        for e in p.infos.ecarts.iter().filter(|e| !(ecrit && e.se_choisit)) {
+            a_choisir |= e.se_choisit && !e.le_bulletin_l_emporte;
+            let cle = (e.source, e.le_bulletin_l_emporte, e.se_choisit);
+            if !parts.iter().any(|(c, _, _)| *c == cle) {
+                parts.push((cle, 0, Vec::new()));
+            }
+            for (_, n, champs) in parts.iter_mut().filter(|(c, _, _)| *c == cle) {
+                if !du_bulletin.contains(&cle) {
+                    *n += 1;
+                    du_bulletin.push(cle);
+                }
+                if !champs.contains(&e.champ_dit) {
+                    champs.push(e.champ_dit);
+                }
+            }
+        }
+    }
+    let phrases = parts
+        .into_iter()
+        .map(|((source, gagne, se_choisit), n, champs)| {
+            let retenu = match (gagne, se_choisit, source) {
+                (true, true, _) => "Le bulletin est retenu : vous l'avez choisi.",
+                (true, false, _) => "Le bulletin est retenu : c'est la pièce de la paie.",
+                (false, true, _) | (false, false, Attestant::Piece(Source::Dsn)) => "La DSN est retenue : c'est ce que vous avez déclaré.",
+                (false, false, Attestant::Historique) => "L'historique est retenu : il est déjà repris.",
+                (false, false, Attestant::Piece(Source::Aem)) => "L'AEM est retenue : c'est ce que vous avez déclaré.",
+                (false, false, Attestant::Piece(Source::Bulletin | Source::Certificat)) => "Rien ne change.",
+            };
+            format!("{} la même chose que {} ({}). {}", socle::ecran::compte(n, "bulletin ne dit pas", "bulletins ne disent pas"), source.dans_une_phrase(), champs.join(", "), retenu)
+        })
+        .chain(a_choisir.then(|| "Une fois l'import fait, vous pourrez choisir le bulletin.".to_string()));
+    phrases.collect::<Vec<_>>().join(" ")
 }
 
 /// LES TITRES DU COMPTE RENDU DE L'IMPORT, tels que la page les montre : chaque partie, chaque colonne de ses tableaux.
@@ -1610,12 +1681,12 @@ struct MotsDuCompteRenduDeLImport {
     salaries: &'static str,
     spectacles: &'static str,
     /// Le tableau des ecarts entre un bulletin et ce que la DSN ou l'historique disait, et ses colonnes.
-    ecarts: &'static str,
     ecart_bulletin: &'static str,
     ecart_mois: &'static str,
     ecart_champ: &'static str,
     ecart_dsn: &'static str,
     ecart_imprime: &'static str,
+    ecart_retenu: &'static str,
     /// Ce que les DSN ont pose dans la configuration (`parametrage`), ce qu'elles declarent autrement (`dsn_fait_foi`),
     /// et les personnes mises de cote (`cloture.questions`).
     pose: &'static str,
@@ -1636,12 +1707,12 @@ const MOTS_DU_COMPTE_RENDU: MotsDuCompteRenduDeLImport = MotsDuCompteRenduDeLImp
     entreprise: "Employeur",
     salaries: "Salariés",
     spectacles: "Spectacles",
-    ecarts: "Écarts des bulletins",
-    ecart_bulletin: "Bulletin",
+    ecart_bulletin: "Page",
     ecart_mois: "Mois",
-    ecart_champ: "Champ",
+    ecart_champ: "Ce qui diffère",
     ecart_dsn: "DSN ou historique",
     ecart_imprime: "Bulletin",
+    ecart_retenu: "Retenu",
     pose: "Posé dans la configuration",
     dsn_fait_foi: "La DSN fait foi",
     identites: crate::importation::identite::LA_MEME_PERSONNE,

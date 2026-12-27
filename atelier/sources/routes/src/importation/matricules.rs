@@ -282,8 +282,8 @@ pub(crate) fn prevoir(ctx: &Contexte, ap: &crate::import::Apercu, departs: &Depa
                 p.nom, declare, avant, p.pourquoi()
             ))),
             Etat::PasDOffice => dits.push(dit(p, valeur, SortDeLaValeur::PasDOffice, socle::phrase!(
-                "{} : la DSN reprise déclare le matricule {}, la fiche porte le {}, {} : il reste. Changez-le dans sa fiche si c'est celui de la DSN.",
-                p.nom, declare, avant, p.pourquoi()
+                "{} : la DSN reprise déclare le matricule {}, la fiche porte le {}, {} : il reste. Changez-le dans sa fiche ({}) si c'est celui de la DSN.",
+                p.nom, declare, avant, p.pourquoi(), droit::page!(Salaries)
             ))),
         }
     }
@@ -391,7 +391,7 @@ pub(crate) fn prevoir(ctx: &Contexte, ap: &crate::import::Apercu, departs: &Depa
         let p = &porteurs[*i];
         restent_sans.push(p.cle.clone());
         avertissements.push(format!(
-            "{} : {} le matricule {}, {} ; la fiche reste sans matricule. Donnez-lui le sien dans sa fiche.",
+            concat!("{} : {} le matricule {}, {} ; la fiche reste sans matricule. Donnez-lui le sien dans sa fiche (", droit::page!(Salaries), ")."),
             p.nom, declare(d.piece), d.matricule, e.dit(&porteurs)
         ));
     }
@@ -429,7 +429,7 @@ pub(crate) fn prevoir(ctx: &Contexte, ap: &crate::import::Apercu, departs: &Depa
                 };
                 if let Some(Demande { qui: Qui::Neuve(_, nom), matricule, piece, empeche: Some(e) }) = demande {
                     ecartees.push(format!(
-                        "{} : {} le matricule {}, {} ; sa fiche reçoit le {}, d'office. Changez-le dans sa fiche si vous savez lequel est le sien.",
+                        concat!("{} : {} le matricule {}, {} ; sa fiche reçoit le {}, d'office. Changez-le (", droit::page!(Salaries), ") si vous savez lequel est le sien."),
                         nom, declare(*piece), matricule, e.dit(&porteurs), donne
                     ));
                 }

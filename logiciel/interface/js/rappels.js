@@ -81,6 +81,13 @@ document.addEventListener("click", (e) => {
   e.preventDefault();
   allerAuManque(b.dataset.manqueChamp, b.dataset.manqueOnglet, b.dataset.manqueFiche, b.dataset.manqueCle, b.dataset.manquePartie, b);
 });
+/* Un onglet qu'une phrase nomme (l'Historique, les Exports) s'ouvre comme d'un clic sur lui. */
+document.addEventListener("click", (e) => {
+  const b = e.target.closest && e.target.closest("[data-aller-a]");
+  if (!b) return;
+  e.preventDefault();
+  allerALaPlace(b.dataset.allerA, {});
+});
 
 /* LE RETOUR : parti par un lien remplir une case ailleurs, on revient d'un clic là d'où l'on vient, tel qu'on l'a laissé
  * (l'onglet, la fiche, la boîte ouverte et ce qu'on y avait saisi, l'endroit de la page). La barre prend la place du bandeau
@@ -143,7 +150,7 @@ SUIVEURS_DES_ECRANS.push(poserLeRetour);
 
 /** Une route de la Configuration a écrit : la barre le dit. */
 function direEnregistreAuRetour(route) {
-  if (!RETOUR || !CATALOGUE[route] || ![...nomsDesPages().keys()].some((nom) => (CATALOGUE[route].ecran || "").startsWith(nom))) return;
+  if (!RETOUR || !CATALOGUE[route] || !nomsDesPages().some(([nom]) => (CATALOGUE[route].ecran || "").startsWith(nom))) return;
   RETOUR.fait = true;
   for (let r = RETOUR; r; r = r.avant) r.ecrit = true;
   poserLeRetour();

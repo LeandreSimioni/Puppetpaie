@@ -1440,7 +1440,8 @@ cotisé ou déclaré change (sans ses avertissements ni sa part abattue) et qui 
 partie devient un bulletin rectificatif, si ce qu'il imprime change
 (`etats::meme_bulletin`), et une correction due à la DSN suivante, si ce qu'elle
 déclare change (`etats::correction_due`), qui déclare la différence sans réécrire la DSN
-déposée ; une modalité mal déclarée (le code du métier, le statut) est corrigée au bloc 41 de cette
+déposée ; comme l'avenant, chaque envoi ne se compare que sur ce qu'il écrit (`FormeDEngagement::lu_par` : une facture
+gardée, une clause du contrat ne sont ni dans la DSN ni sur le bulletin) ; une modalité mal déclarée (le code du métier, le statut) est corrigée au bloc 41 de cette
 DSN, même quand aucun montant ne change (cahier technique, § 2.1.2.5.2 ; `declarations::changements_contrat`), et
 « Modifier l'engagement » n'annonce une correction que si la DSN la portera (`etats::correction_est_due`) ; sur un contrat parti dont elle change la rémunération (hors des lignes
 d'un arrêt), un avenant, si ce qui change se fait signer (`engagement::convenu`).
@@ -1935,7 +1936,9 @@ d'abord dans cette boîte les fichiers qu'on lui donne (`pieces`), puis dit ce q
   contrat et chaque mois, ses heures, ses cachets et ses jours de travail rémunéré (S21.G00.53 de type 01, hors rappel) ;
   l'import les garde dans la paie versée, au centième près (`PaieVersee::heures`, `cachets`, `jours`). Ce que la DSN
   déclare l'emporte ; la pièce du contrat (AEM, bulletin, certificat) et le bulletin du mois d'un intermittent n'ajoutent
-  que ce qu'elle tait (le bulletin du mois d'un permanent remplace ce qu'il imprime). Sans DSN, le contrat qu'une pièce atteste dit l'activité quand il tient dans le mois ; sinon, le bulletin du
+  que ce qu'elle tait (le bulletin du mois d'un permanent remplace ce qu'il imprime). Quand le bulletin compte autrement,
+  il est gardé à côté (`ActiviteDuBulletin`), la page dit lequel est retenu et la compagnie peut prendre l'autre
+  (`importation-activite`). Sans DSN, le contrat qu'une pièce atteste dit l'activité quand il tient dans le mois ; sinon, le bulletin du
   mois. Une seule règle (`ActiviteDuMois`), que lisent la carte du mois importé, le calendrier des mois passés, la
   comparaison, la CASC-SVP et la paie importée (`PaieImportee::activite`, que les états lisent par
   `PaieDuMois::activite`).

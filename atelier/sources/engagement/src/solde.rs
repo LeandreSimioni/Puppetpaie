@@ -388,7 +388,7 @@ pub(crate) fn solde_de_tout_compte(
         if let Some((debut, premier)) = crate::conges::compte_sans_la_reprise(ctx, compagnie, au, &salarie, &depuis, mois, avant.premier, la_sienne)? {
             stc.avertissements.push(
                 Avis::avertir(
-                    dit!("Ses congés gagnés avant {} manquent à l'indemnité : recopiez-les sur sa fiche, « Congés payés à la reprise ».", premier.libelle(socle::mois::Graphie::Accentuee)),
+                    dit!("Ses congés gagnés avant {} manquent à l'indemnité : recopiez-les sur sa fiche ({}), « Congés payés à la reprise ».", premier.libelle(socle::mois::Graphie::Accentuee), droit::page!(Salaries)),
                     loi(&permanents::regles()?.conges_payes.indemnite_compensatrice.source, "conges_payes.indemnite_compensatrice")?,
                 )
                 .en_detail(detail!("Son contrat a commencé le {}, avant le premier mois payé ici. Ils se lisent sur le dernier bulletin de l'ancien logiciel.", debut.jj_mm_aaaa())),

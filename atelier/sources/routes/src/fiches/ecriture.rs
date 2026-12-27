@@ -1823,7 +1823,7 @@ pub(crate) fn enregistrer_fiche(ctx: &Contexte, charge: ChargeEnregistrer) -> R<
     let rendu = match nom {
         NomDeFiche::Entreprise => {
             if cle.is_some() {
-                return Err(erreur(Classe::MalFormee, socle::mots!("La fiche de l'employeur n'a pas de clé : retirez `cle`.")));
+                return Err(erreur(Classe::MalFormee, socle::mots!("La fiche Employeur n'a pas de clé : retirez `cle`.")));
             }
             let avant = lire_fichier::<FicheEntrepriseDatee>(ctx)?;
             let r = enregistrer::<FicheEntrepriseDatee>(ctx, Enregistrement { cle: None, changements, depuis, note, forcer, confirme })?;

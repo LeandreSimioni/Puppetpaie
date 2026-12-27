@@ -8,6 +8,7 @@
 //! dossier apres une mise a jour (`relecture`). La reponse de
 //! l'import (`import::reponse::Importation`) se dit dans celle des routes (`routes::import`, `CompteRenduDeLImport`).
 
+pub mod activite;
 pub mod brut;
 pub mod bulletins;
 pub mod casc;

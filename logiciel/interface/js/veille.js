@@ -83,7 +83,7 @@ function dessinerVeille(v) {
   zone.classList.remove("souci", "neuf");
   // LES ENVOIS EN COURS, dits par le moteur, comme l'étape d'un relevé ; le bandeau les suit jusqu'au bout.
   const enCours = envois.filter((e) => e.etat === "en_cours")
-    .map((e) => `<span class="veille-etape">${echapper(e.phrase)}</span>`);
+    .map((e) => `<span class="veille-etape">${enPhrase(e.phrase)}</span>`);
   // LE LOGICIEL SE FERME dès que l'envoi est parti (la croix, le bouton, la mise à jour) : le moteur le dit.
   if (v?.dit?.fermeture) enCours.push(`<b>${echapper(v.dit.fermeture)}</b>`);
   if (enCours.length) suivreLesEtapes();
@@ -138,7 +138,7 @@ function dessinerVeille(v) {
   //    suivants se déplient.
   // Ce qui manque est celui du coffre AU MOMENT où la fenêtre répond (`dit.a_poser`), pas celui du dernier relevé.
   const afaire = k.a_poser.map((a) =>
-    `${echapper(a.phrase)} <button class="lien" data-aller>${echapper(a.geste)}</button>`);
+    `${enPhrase(a.phrase)} <button class="lien" data-aller>${echapper(a.geste)}</button>`);
   // UN ENVOI QUI N'EST PAS ALLÉ AU BOUT : ce qui a échoué, et le geste qui le refait (la boîte d'où il est parti).
   envois.forEach((e, i) => {
     if (e.etat === "echoue") {

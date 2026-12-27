@@ -23,7 +23,9 @@ const DSN_ECRITES: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelat
 /// decompressee chez le visiteur, un banc simule le temps). `cle` : `<mois>/<fichier>`, ou `exercices/<fichier>` ;
 /// `empreinte_saisie` : pour l'export compta de l'annee, les saisies qu'il declare
 /// (`exercice_ecrit::empreintes_des_saisies`) ; `bulletins` : pour une DSN mensuelle, les bulletins du mois qu'elle porte
-/// (`engagement::etats::BulletinsDuMois::faits`) ; `versions_portees` : pour une DSN mensuelle, la version de chaque
+/// (`engagement::etats::BulletinsDuMois::faits`) ; `versions` : pour une DSN mensuelle, la version de
+/// chaque engagement du mois sur laquelle elle s'est ecrite (`engagement::etats::declare_ces_versions`) ;
+/// `versions_portees` : pour une DSN mensuelle, la version de chaque
 /// engagement d'un mois passe dont elle porte la correction (`produire_regularisations::versions_portees`), que la ligne
 /// du journal de son depot emporte (`versions_portees_de`) ; `dsn` : pour une DSN, ce que sa fabrication a mis dans son
 /// en-tete (`declarations::dsn_ecrite::TraceDeLaDsn`).
@@ -31,22 +33,34 @@ pub fn noter_piece_ecrite(
     racine: &Path,
     cle: &str,
     empreinte_saisie: Option<EmpreinteNotee>,
-    bulletins: Option<Vec<engagement::numeros::NumeroDeBulletin>>,
-    versions_portees: Option<Vec<envois::journal::Version>>,
+    du_mois: Option<CeQuElleDeclare>,
     dsn: Option<TraceDeLaDsn>,
 ) -> R<()> {
+    let (bulletins, versions, versions_portees) = match du_mois {
+        Some(x) => (Some(x.bulletins), Some(x.versions), Some(x.versions_portees)),
+        None => (None, None, None),
+    };
     let mut d = journal_des_ecritures(racine)?;
-    d.insert(cle.to_string(), PieceNotee { quand: socle::temps::secondes().a_la_seconde(), empreinte_saisie, bulletins, versions_portees, dsn });
+    d.insert(cle.to_string(), PieceNotee { quand: socle::temps::secondes().a_la_seconde(), empreinte_saisie, bulletins, versions, versions_portees, dsn });
     ecrire_le_journal(racine, &d)
 }
 
+/// CE QU'UNE DSN MENSUELLE DECLARE, tel que sa note le garde (`PieceNotee`, ses trois cles) : les bulletins du mois, la
+/// version de chacun de ses engagements, et celle de chaque engagement d'un mois passe qu'elle corrige.
+#[derive(Debug, Clone)]
+pub struct CeQuElleDeclare {
+    pub bulletins: Vec<engagement::numeros::NumeroDeBulletin>,
+    pub versions: Vec<envois::journal::Version>,
+    pub versions_portees: Vec<envois::journal::Version>,
+}
+
 /// LA DSN DEJA ECRITE `cle` DECLARE LA PAIE D'AUJOURD'HUI, son contenu refait a l'identique : sa note en prend les
-/// `bulletins` et les `versions_portees`, dont les numeros ont pu changer sans que rien de declare ne change, et sa trace
+/// bulletins et les versions (`du_mois`), dont les numeros ont pu changer sans que rien de declare ne change, et sa trace
 /// (`dsn`), qu'une note ancienne ne porte pas. Le jour de son ecriture reste : le fichier est le meme.
-pub fn noter_la_reprise(racine: &Path, cle: &str, bulletins: Vec<engagement::numeros::NumeroDeBulletin>, versions_portees: Vec<envois::journal::Version>, dsn: TraceDeLaDsn) -> R<()> {
+pub fn noter_la_reprise(racine: &Path, cle: &str, du_mois: CeQuElleDeclare, dsn: TraceDeLaDsn) -> R<()> {
     let mut d = journal_des_ecritures(racine)?;
     let Some(n) = d.get_mut(cle) else { return Ok(()) };
-    (n.bulletins, n.versions_portees, n.dsn) = (Some(bulletins), Some(versions_portees), Some(dsn));
+    (n.bulletins, n.versions, n.versions_portees, n.dsn) = (Some(du_mois.bulletins), Some(du_mois.versions), Some(du_mois.versions_portees), Some(dsn));
     ecrire_le_journal(racine, &d)
 }
 
@@ -157,6 +171,10 @@ pub struct PieceNotee {
     /// avant qu'elle les note : cette DSN est a refaire.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub bulletins: Option<Vec<engagement::numeros::NumeroDeBulletin>>,
+    /// Pour une DSN mensuelle : la version de chaque engagement du mois sur laquelle elle s'est ecrite. Absente d'une note
+    /// ecrite avant qu'elle les note : cette DSN est a refaire.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub versions: Option<Vec<envois::journal::Version>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub versions_portees: Option<Vec<envois::journal::Version>>,
     /// Pour une DSN : ce que sa fabrication a mis dans son en-tete (`trace_de_la_dsn`). Absente d'une note ecrite avant

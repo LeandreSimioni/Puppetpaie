@@ -803,9 +803,9 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         fichiers.push((f_dsn, siens));
     }
     if !reprises.is_empty() {
-        let bulletins = engagement::etats::bulletins_du_mois(ctx, compagnie, le_mois, &departs)?.faits;
+        let du_mois = engagement::etats::bulletins_du_mois(ctx, compagnie, le_mois, &departs)?;
         for (f, portees, trace) in reprises {
-            compagnie::pieces_ecrites::noter_la_reprise(&ctx.racine, &cle_de_piece(&f), bulletins.clone(), portees, trace)?;
+            compagnie::pieces_ecrites::noter_la_reprise(&ctx.racine, &cle_de_piece(&f), ce_qu_elle_declare(&du_mois, portees), trace)?;
         }
     }
     if !a_ecrire.is_empty() {
@@ -817,9 +817,9 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         // en-tete porte. L'apercu ne note que le fichier deja note qu'il refait : un mois qu'aucune DSN n'a ecrit ne l'est
         // pas par lui.
         if a_ecrire.iter().any(|(_, _, _, a_noter)| *a_noter) {
-            let bulletins = engagement::etats::bulletins_du_mois(ctx, compagnie, le_mois, &departs)?.faits;
+            let du_mois = engagement::etats::bulletins_du_mois(ctx, compagnie, le_mois, &departs)?;
             for (f, fabriquee, portees, _) in a_ecrire.into_iter().filter(|(_, _, _, a_noter)| *a_noter) {
-                noter_piece_ecrite(&ctx.racine, &cle_de_piece(&f), None, Some(bulletins.clone()), Some(portees), Some(fabriquee.trace))?;
+                noter_piece_ecrite(&ctx.racine, &cle_de_piece(&f), None, Some(ce_qu_elle_declare(&du_mois, portees)), Some(fabriquee.trace))?;
             }
         }
     }
@@ -835,6 +835,12 @@ pub(crate) fn fabriquer_dsn(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         b.ecrire()?;
     }
     Ok(fabriquee)
+}
+
+/// Ce qu'une DSN mensuelle declare, tel que sa note le garde : le mois `m`, et les corrections `versions_portees`.
+fn ce_qu_elle_declare(m: &engagement::etats::BulletinsDuMois, versions_portees: Vec<envois::journal::Version>) -> compagnie::pieces_ecrites::CeQuElleDeclare {
+    let versions = m.versions.iter().map(|(salarie, numero, version)| envois::journal::Version { salarie: salarie.clone(), numero: numero.clone(), version: *version, mois: None }).collect();
+    compagnie::pieces_ecrites::CeQuElleDeclare { bulletins: m.faits.clone(), versions, versions_portees }
 }
 
 /// POUR QUOI LA DSN D'UN MOIS SE FABRIQUE (`fabriquer_dsn`) : son depot (la route `deposer` en test, l'horloge), ou les
@@ -1203,7 +1209,7 @@ pub(crate) fn fabriquer_documents(ctx: &Contexte, compagnie: &VariablesDeLaCompa
                 }
                 if ctx.fiche_de(cle)?.nir.is_none() {
                     faits.avertissements.push(AvisVu::constat(format!(
-                        "{} : certificat Congés Spectacles sans numéro de sécurité sociale : à saisir dans sa fiche.",
+                        concat!("{} : certificat Congés Spectacles sans numéro de sécurité sociale : à saisir dans sa fiche (", droit::page!(Salaries), ")."),
                         crate::nom_a_l_ecran(&paies[i].salarie, cle)
                     )));
                 }

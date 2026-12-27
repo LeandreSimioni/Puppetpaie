@@ -1815,8 +1815,9 @@ compagnie ; rien n'est déclaré.",
     let (Some(choix), Some(codes)) = (choix, niveau.and_then(|niveau| options.niveaux.get(niveau))) else {
         return Err(socle::echec::a_la_cle(
             &format!(
-                "{} : elle se lit sur la fiche du salarié (son niveau, son conjoint, ses enfants), d'après son bulletin d'adhésion — la même fiche que sa cotisation. Rien n'est déclaré.",
-                lieu
+                "{} : elle se lit sur la fiche du salarié ({}) (son niveau, son conjoint, ses enfants), d'après son bulletin d'adhésion — la même fiche que sa cotisation. Rien n'est déclaré.",
+                lieu,
+                droit::page!(Salaries)
             ),
             "sante_svp",
             match niveau {
@@ -2398,9 +2399,10 @@ déclaré en S21.G00.40.043 ; il ne se devine pas.",
     let complement = match s.pcs_ese.as_ref().and_then(|pcs| pcs.complements_de_la_norme().map(|permis| (pcs, permis))) {
         None if complement.reserve_par_la_norme() => {
             return Err(refus!(
-                "Contrat {} : le complément PCS-ESE {} ne se déclare qu'avec la PCS-ESE 643a, et la fiche du salarié dit {}. Corrigez le code emploi déclaré ou la PCS-ESE de la fiche du salarié.",
+                "Contrat {} : le complément PCS-ESE {} ne se déclare qu'avec la PCS-ESE 643a, et la fiche du salarié ({}) dit {}. Corrigez le code emploi déclaré ou cette PCS-ESE.",
                 e.numero_declare()?,
                 complement.as_str(),
+                droit::page!(Salaries),
                 match s.pcs_ese.as_ref() {
                     Some(p) => p.to_string(),
                     None => "aucune PCS-ESE".to_string(),
@@ -2413,11 +2415,12 @@ déclaré en S21.G00.40.043 ; il ne se devine pas.",
             Some(c) => c.clone(),
             None => {
                 return Err(refus!(
-                    "Contrat {} : la PCS-ESE {} se déclare avec le complément {}, pas {}, et le métier de l'engagement ne dit pas lequel. Choisissez ce métier dans le catalogue (Chauffeur-coursier, Distributeur tracteur, afficheur), ou corrigez la PCS-ESE de la fiche du salarié.",
+                    "Contrat {} : la PCS-ESE {} se déclare avec le complément {}, pas {}, et le métier de l'engagement ne dit pas lequel. Choisissez ce métier dans le catalogue (Chauffeur-coursier, Distributeur tracteur, afficheur), ou corrigez la PCS-ESE de la fiche du salarié ({}).",
                     e.numero_declare()?,
                     pcs,
                     permis.iter().map(|c| c.as_str()).collect::<Vec<_>>().join(" ou "),
-                    complement.as_str()
+                    complement.as_str(),
+                    droit::page!(Salaries)
                 ).selon(&droit::avis::textes()?.chauffeurs_et_coursiers))
             }
         },

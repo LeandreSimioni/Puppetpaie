@@ -936,7 +936,7 @@ fn la_fictive_de_l_hotel_de_bourgogne_tient_son_annee_et_se_livre() {
     let marivaux = json!(outils::adresse_du(&racine, le_mois("2026-05"), "MARIVAUX", Some("2022-09-05")));
     outils::reussi(&outils::route(&racine, "enregistrer-saisie", json!({"mois": "2026-05", "carte": {"ecrite": marivaux}, "changements": [{"case": "heures_supplementaires", "valeur": 10}]}), jour));
     let avis = outils::reussi(&outils::route(&racine, "modifier-engagement", json!({"mois": "2026-05", "engagement": marivaux, "confirme": false, "jour": null}), jour))["avertissement"]["encarts"][0]["phrase"].to_string();
-    assert!(avis.contains("bulletin rectificatif de mai 2026") && avis.contains("bulletin rectificatif d'août 2026") && avis.contains("celle de mai 2026"), "{}", avis);
+    assert!(avis.contains("bulletin rectificatif de mai 2026") && avis.contains("bulletin rectificatif d'août 2026") && avis.contains("La DSN de mai 2026 ne se remplace plus"), "{}", avis);
     assert!(!avis.contains("juin") && !avis.contains("juillet"), "{}", avis);
     // Et confirmee, elle ne refait pas juin : ses bulletins gardent leurs numeros, aucun n'est rectificatif.
     let juin = |racine: &std::path::Path| -> Vec<(serde_json::Value, serde_json::Value)> {
@@ -946,13 +946,24 @@ fn la_fictive_de_l_hotel_de_bourgogne_tient_son_annee_et_se_livre() {
     outils::reussi(&outils::route(&racine, "modifier-engagement", json!({"mois": "2026-05", "engagement": marivaux, "confirme": true, "jour": null}), jour));
     assert_eq!(juin(&racine), avant);
     assert!(avant.iter().all(|(numero, rectifie)| numero.is_string() && rectifie.is_null()), "{:?}", avant);
+    // UNE FACTURE AJOUTEE A UNE PAIE DEJA DECLAREE NE REDEMANDE RIEN (le bug : la boite redemandait la DSN) : ni la DSN ni le
+    // bulletin ne l'ecrivent, et sous la limite de l'arrete elle ne change aucun montant.
+    let lekain = json!(outils::adresse_du(&racine, le_mois("2026-05"), "LEKAIN", Some("2026-05-13")));
+    let ecrits = outils::lire(&racine, "engagements/2026-05.json");
+    let carte = ecrits["engagements"].as_array().unwrap().iter().map(|e| &e["saisie"]["carte"]).find(|c| c["salarie"] == "LEKAIN").expect("la carte de Lekain");
+    let mut lignes = carte["lignes"].clone();
+    let repas = lignes.as_array_mut().unwrap().iter_mut().find(|l| l["rubrique"] == "repas").expect("son repas du 13 mai");
+    repas["dates"] = json!([{"jour": "2026-05-13", "facture": "17.85"}]);
+    outils::reussi(&outils::route(&racine, "enregistrer-saisie", json!({"mois": "2026-05", "carte": {"ecrite": lekain}, "changements": [{"case": "lignes", "valeur": lignes}]}), jour));
+    let dit = outils::reussi(&outils::route(&racine, "modifier-engagement", json!({"mois": "2026-05", "engagement": lekain, "confirme": false, "jour": null}), jour))["avertissement"].to_string();
+    assert!(!dit.contains("DSN") && !dit.contains("rectificatif") && !dit.contains("avenant"), "{}", dit);
     // UN METIER DECLARE A TORT SE CORRIGE SANS QU'UN MONTANT CHANGE (le bug, #1062 : la boite annoncait la correction, que la
     // DSN ne portait pas) : le bloc Changements Contrat redit la valeur juste, datee du premier jour declare a tort, et sa
     // profondeur de recalcul (cahier technique DSN 2026.1, § 2.1.2.5.2, p. 25).
     let moliere = json!(outils::adresse_du(&racine, le_mois("2026-05"), "MOLIERE", Some("2026-05-13")));
     outils::reussi(&outils::route(&racine, "enregistrer-saisie", json!({"mois": "2026-05", "carte": {"ecrite": moliere}, "changements": [{"case": "metier", "valeur": "MUS010"}]}), jour));
     let avis = outils::reussi(&outils::route(&racine, "modifier-engagement", json!({"mois": "2026-05", "engagement": moliere, "confirme": false, "jour": null}), jour))["avertissement"]["encarts"][0]["phrase"].to_string();
-    assert!(avis.contains("la correction dans la DSN de septembre 2026"), "{}", avis);
+    assert!(avis.contains("celle de septembre 2026 portera la correction"), "{}", avis);
     outils::reussi(&outils::route(&racine, "modifier-engagement", json!({"mois": "2026-05", "engagement": moliere, "confirme": true, "jour": null}), jour));
     outils::reussi(&outils::route(&racine, "depot-apercu", json!({"mois": "2026-09"}), jour));
     let bloc = outils::rejeu::Soir { jour: jour.to_string(), racine: &racine }.bloc_dsn(le_mois("2026-09"), "MOLIERE");

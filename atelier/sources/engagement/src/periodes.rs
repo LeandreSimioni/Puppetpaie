@@ -301,10 +301,11 @@ pub(crate) fn assembler(ctx: &Contexte, eng: &Engagement, mut parts: Vec<Paie>) 
     if let Some(p) = parts.iter().find(|p| statut(p) != statut_du_mois) {
         return Err(socle::refus!(
             "{} : son statut passe de « {} » à « {} » en cours de mois, et un artiste ne cotise pas comme un technicien. Datez ce \
-changement du premier jour d'un mois, sur sa fiche.",
+changement du premier jour d'un mois, sur sa fiche ({}).",
             eng.qui(),
             statut_dit(statut(p)),
-            statut_dit(statut_du_mois)
+            statut_dit(statut_du_mois),
+            droit::page!(Salaries)
         )
         .selon(&droit::avis::textes()?.plafond_d_un_artiste));
     }

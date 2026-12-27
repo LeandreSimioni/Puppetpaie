@@ -503,7 +503,7 @@ impl<'a> Cx<'a> {
             (*s, format!("programme de {}", g))
         } else {
             let (g, s) = plus_bas(presents, |x| x.1).unwrap();
-            (s, format!("genre {}, le plus bas des genres de cette fonction, la fiche du spectacle ne dit pas le sien (`genre_audiovisuel`)", g))
+            (s, format!(concat!("genre {}, le plus bas des genres de cette fonction : la fiche du spectacle (", droit::page!(Spectacles), ") ne dit pas le sien"), g))
         };
         let jours = jours_du_contrat(&self.paie.engagement);
         // IV.2.1 : la journee de 7 h d'un contrat de 4 jours ou moins vaut la semaine / 4,5 (31,5 h) ; un mois, la
@@ -597,7 +597,7 @@ impl<'a> Cx<'a> {
                 let sous = if fmt.is_some() {
                     String::new()
                 } else {
-                    " (le plus bas : la fiche du spectacle ne dit pas le format, `format_cinema`)".into()
+                    concat!(" (le plus bas : la fiche du spectacle, dans ", droit::page!(Spectacles), ", ne dit pas le format)").into()
                 };
                 let artistes = c.artistes.as_ref().ok_or_else(|| manque("3097.artistes"))?;
                 (if long { &artistes.long } else { &artistes.court }, format!("artiste-interprète, {}-métrage{}", cl, sous))

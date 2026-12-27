@@ -64,7 +64,7 @@ pub fn adherent(ent: &ChampsEntreprise) -> R<String> {
         }
     };
     match faute_adherent(&v) {
-        Some(faute) => Err(socle::refus!("fiche de l'employeur : {}", faute)),
+        Some(faute) => Err(socle::refus!("fiche Employeur : {}", faute)),
         None => Ok(v),
     }
 }

@@ -210,8 +210,8 @@ fn refuser_les_doublons(individus: &[crate::dsn_lue::IndividuDeclare]) -> R<()> 
             let Some(cle) = cle else { continue };
             if let Some((_, autre)) = vus.iter().find(|(c, _)| *c == cle) {
                 return Err(socle::refus!(
-                    "Le même {} ({}) est celui de deux personnes de cette DSN, {} et {} : corrigez-le sur la fiche de l'une des deux.",
-                    cle.quoi(), cle, autre, nom
+                    "Le même {} ({}) est celui de deux personnes de cette DSN, {} et {} : corrigez-le sur la fiche de l'une des deux ({}).",
+                    cle.quoi(), cle, autre, nom, droit::page!(Salaries)
                 ).selon(&droit::avis::textes()?.numero_d_une_seule_personne));
             }
             vus.push((cle, nom));

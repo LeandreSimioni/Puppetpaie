@@ -45,6 +45,7 @@ pub mod texte;
 macro_rules! phrase {
     ($dit:literal $($arg:tt)*) => {{
         const _: () = $crate::texte::exiger_une_phrase($dit);
+        const _: () = $crate::texte::exiger_ou_est_la_fiche($dit);
         $crate::texte::Phrase::de_format(format_args!($dit $($arg)*))
     }};
     ($($arg:tt)*) => {
@@ -57,6 +58,7 @@ macro_rules! phrase {
 macro_rules! refus {
     ($dit:literal $($arg:tt)*) => {{
         const _: () = $crate::texte::exiger_une_phrase($dit);
+        const _: () = $crate::texte::exiger_ou_est_la_fiche($dit);
         $crate::echec::refus(format!($dit $($arg)*))
     }};
     ($($arg:tt)*) => {

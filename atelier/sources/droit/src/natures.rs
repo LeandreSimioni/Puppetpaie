@@ -2093,7 +2093,7 @@ pub fn categorie_d_emploi(classement: crate::fiche::StatutConventionnel, statut:
             Some(crate::fiche::Statut::Technicien) => {}
             None => {
                 return Err(socle::echec::cle(
-                    "La fiche du salarié ne dit pas son statut, artiste ou technicien : la catégorie d'emploi que le contrat écrit porte en dépend. Le dire sur sa fiche.",
+                    concat!("La fiche du salarié (", crate::page!(Salaries), ") ne dit pas son statut, artiste ou technicien : la catégorie d'emploi que le contrat écrit porte en dépend. Le dire sur sa fiche."),
                     "statut",
                 ))
             }

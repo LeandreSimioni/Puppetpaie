@@ -2050,7 +2050,7 @@ fn nom_de_la_paie(paies: &[engagement::calcul::Paie], cle: &IdSalarie) -> String
 /// Ce que l'envoi dit de ceux qui n'ont pas de courriel : leurs documents ne sont pas partis, ils s'impriment.
 fn sans_courriel_dit(noms: &str) -> String {
     format!(
-        "Pas de courriel dans la fiche de {} : ses documents ne partent pas par courriel. Imprimez-les pour les remettre en main propre, ou saisissez son courriel dans sa fiche.",
+        concat!("Pas de courriel dans la fiche de {} : ses documents ne partent pas par courriel. Imprimez-les pour les remettre en main propre, ou saisissez son courriel dans sa fiche (", droit::page!(Salaries), ")."),
         noms
     )
 }

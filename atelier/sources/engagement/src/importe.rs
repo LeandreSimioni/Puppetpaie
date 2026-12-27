@@ -35,7 +35,7 @@ use droit::assiette::Assiette;
 use droit::base_assujettie::BaseAssujettie;
 use droit::fiche::{Lue, NumeroObjetSpectacle};
 use droit::natures::NatureDeContrat;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
@@ -264,6 +264,10 @@ pub struct PaieVersee {
         deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::option::deserialize"
     )]
     pub brut_dit: Option<Montant>,
+    /// CE QUE LE BULLETIN COMPTE AUTREMENT QUE LA PIECE QUI DECLARE LA PAIE, a cote d'elle, et si la compagnie l'a retenu
+    /// (`ActiviteDuBulletin`). Vide : les deux comptent pareil, aucun bulletin, ou une paie rangee avant que la cle existe.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub activite_du_bulletin: Option<ActiviteDuBulletin>,
     /// L'ACTIVITE DU MOIS (heures, cachets, jours) : ce que la DSN deposee declare du travail remunere du contrat pour le
     /// mois (S21.G00.53 de type 01, `bloc-S21.G00.53.txt` : le « temps alloue par le salarie a un type d'activite »,
     /// « valorise par periode de paie » et « rattache a un et un seul contrat » ; lu par `declarations::dsn_lue::Mesures`,
@@ -586,6 +590,7 @@ impl PaieVersee {
             bases,
             assiette_taxe_apprentissage: _,
             brut_dit: _,
+            activite_du_bulletin: _,
             heures,
             duree_du_travail,
             abattement: _,
@@ -756,6 +761,16 @@ impl PaieVersee {
         self.brut.or(self.brut_dit)
     }
 
+    /// SON ACTIVITE : celle de la piece qui la declare, ou, mesure par mesure, celle du bulletin que la compagnie a retenu a
+    /// sa place (`ActiviteDuBulletin`).
+    pub fn activite_lue(&self) -> ActiviteDuMois {
+        let declaree = ActiviteDuMois { cachets: self.cachets, heures: self.heures, jours: self.jours };
+        match self.activite_du_bulletin {
+            Some(b) if b.retenue => ActiviteDuMois { cachets: b.cachets.or(declaree.cachets), heures: b.heures.or(declaree.heures), jours: b.jours.or(declaree.jours) },
+            _ => declaree,
+        }
+    }
+
     /// SES CHIFFRES, tels que ses pieces et la compagnie les disent (`etats::ChiffresDUneReprise`) : le brut
     /// (`brut_lu`), l'abattement que son bulletin imprime, l'assiette de la CSG (`base_csg`), la base 03 (brute
     /// deplafonnee) que sa DSN deposee declare (bloc 78), l'assiette de sa taxe d'apprentissage (bloc 81). Ce que les
@@ -810,6 +825,7 @@ impl PaieVersee {
             bases: BTreeMap::new(),
             assiette_taxe_apprentissage: None,
             brut_dit: None,
+            activite_du_bulletin: None,
             heures: None,
             duree_du_travail: None,
             abattement: None,
@@ -826,6 +842,51 @@ impl PaieVersee {
             importe_le: None,
         }
     }
+}
+
+/// CE QU'UN BULLETIN COMPTE AUTREMENT QUE LA DSN DE LA MEME PAIE : les seules mesures qui different (une mesure vide est la
+/// meme des deux cotes), et si la compagnie les retient. La DSN est retenue tant qu'elle n'a pas choisi : c'est ce qui est
+/// declare (`activite_du_mois`). Les mesures de la DSN restent dans la paie, telles qu'elle les declare : le choix se
+/// reprend.
+///
+/// Ce qu'un bulletin compte autrement que la DSN de la même paie, et si la compagnie le retient ; la DSN reste à côté.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ActiviteDuBulletin {
+    #[serde(default, skip_serializing_if = "Option::is_none", serialize_with = "socle::grandeurs::ecrit::texte::option::serialize", deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::option::deserialize")]
+    pub cachets: Option<Cachets>,
+    #[serde(default, skip_serializing_if = "Option::is_none", serialize_with = "socle::grandeurs::ecrit::texte::option::serialize", deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::option::deserialize")]
+    pub heures: Option<Heures>,
+    #[serde(default, skip_serializing_if = "Option::is_none", serialize_with = "socle::grandeurs::ecrit::texte::option::serialize", deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::option::deserialize")]
+    pub jours: Option<Jours>,
+    pub retenue: bool,
+}
+
+impl ActiviteDuBulletin {
+    /// CE QUE LE BULLETIN COMPTE (`du_bulletin`) AUTREMENT QUE LA DSN QUI DECLARE LA PAIE `p` ; `None` : les deux comptent
+    /// pareil, ou aucune DSN ne la declare. Le choix de la compagnie (`retenue`) ne vaut que tant qu'ils different.
+    pub fn qui_differe(p: &PaieVersee, du_bulletin: ActiviteDuMois, retenue: bool) -> Option<ActiviteDuBulletin> {
+        let b = ActiviteDuBulletin {
+            cachets: du_bulletin.cachets.filter(|n| p.cachets.is_some_and(|a| a != *n)),
+            heures: du_bulletin.heures.filter(|n| p.heures.is_some_and(|a| heures_differentes(a, *n))),
+            jours: du_bulletin.jours.filter(|n| p.jours.is_some_and(|a| a != *n)),
+            retenue,
+        };
+        (!p.contrat.d_un_bulletin() && !b.mesures().est_muette()).then_some(b)
+    }
+
+    /// Ses mesures, sans le choix.
+    pub fn mesures(&self) -> ActiviteDuMois {
+        ActiviteDuMois { cachets: self.cachets, heures: self.heures, jours: self.jours }
+    }
+}
+
+/// Les heures `paie` d'une paie et celles, `bulletin`, de son bulletin different-elles ? Une paie deja arrondie a l'heure
+/// (152, celle d'un contrat que l'historique compte en heures entieres) face aux heures exactes du bulletin (151,67) se
+/// compare arrondie ; sinon, exacte.
+pub fn heures_differentes(paie: Heures, bulletin: Heures) -> bool {
+    let arrondie = socle::grandeurs::entiere(paie).is_some() && socle::grandeurs::entiere(bulletin).is_none();
+    if arrondie { paie.entieres() != bulletin.entieres() } else { paie != bulletin }
 }
 
 /// L'ACTIVITE D'UN MOIS REPRIS (`activite_du_mois`) : ses cachets, ses heures et ses jours de travail remunere, chacun
@@ -863,7 +924,7 @@ impl ActiviteDuMois {
 /// - ce que la DSN declare pour le mois (`PaieVersee::heures`, `cachets`, `jours`) : quand deux pieces disent le meme
 ///   contrat, la DSN vaut (Léandre, 19/11/2026 : « ce qu'on déclare, c'est ce qui est valable pour France Travail ») ;
 ///   la piece du contrat n'y ajoute que ce qu'elle tait. La DSN valorise l'activite « par periode de paie »
-///   (`bloc-S21.G00.53.txt`) ;
+///   (`bloc-S21.G00.53.txt`) ; ce que la compagnie prend au bulletin a sa place (`ActiviteDuBulletin::retenue`) l'emporte ;
 /// - sans DSN, le contrat qu'une AEM, un bulletin ou un certificat atteste (`contrat`), quand il tient dans `mois` et en
 ///   dit quelque chose : la piece du contrat compte le contrat entier, qui est ici celui du mois ;
 /// - sinon, le bulletin du mois (`paie`). Un contrat qui deborde du mois ne dit pas ce qui est de ce mois : la paie le
@@ -875,10 +936,10 @@ pub fn activite_du_mois(
 ) -> ActiviteDuMois {
     let tient = [debut, fin].iter().all(|j| j.is_some_and(|j| j.mois_civil() == mois));
     let atteste = contrat.filter(|_| tient).map(|c| ActiviteDuMois { cachets: c.cachets, heures: c.heures, jours: c.jours }).filter(|a| !a.est_muette());
-    let a = match (paie, atteste) {
-        (Some(p), Some(a)) if !p.contrat.d_un_bulletin() => ActiviteDuMois { cachets: p.cachets.or(a.cachets), heures: p.heures.or(a.heures), jours: p.jours.or(a.jours) },
+    let a = match (paie.map(|p| (p, p.activite_lue())), atteste) {
+        (Some((p, lue)), Some(a)) if !p.contrat.d_un_bulletin() => ActiviteDuMois { cachets: lue.cachets.or(a.cachets), heures: lue.heures.or(a.heures), jours: lue.jours.or(a.jours) },
         (_, Some(a)) => a,
-        (Some(p), None) => ActiviteDuMois { cachets: p.cachets, heures: p.heures, jours: p.jours },
+        (Some((_, lue)), None) => lue,
         (None, None) => ActiviteDuMois::default(),
     };
     ActiviteDuMois { cachets: a.cachets.map(sans_zero), heures: a.heures.map(sans_zero), jours: a.jours.map(sans_zero) }
@@ -1024,9 +1085,9 @@ impl Importe {
         self.nature().ok_or_else(|| {
             socle::echec::cle(
                 socle::mots!(
-                    "{} (rang {}) : la nature de ce contrat repris reste à dire (Configuration, « Reprendre l'historique ») ; \
+                    "{} (rang {}) : la nature de ce contrat repris reste à dire ({}) ; \
                      ce qu'il a versé ne se range pas sans elle.",
-                    self.objet.place.fichier, self.objet.place.rang
+                    self.objet.place.fichier, self.objet.place.rang, droit::page!(Import)
                 ),
                 "nature",
             )
@@ -1936,15 +1997,7 @@ pub fn dire_le_brut(lu: &LuDeLaCompagnie, salarie: &IdSalarie, mois: Mois, cle: 
     if brut <= Montant::ZERO {
         return Err(socle::refus!("« {} » n'est pas un salaire brut : rien n'est écrit.", socle::texte::virgule(brut)));
     }
-    let de_la_paie = |i: &Importe| i.carte().salarie.as_ref() == Some(salarie) && i.paies().get(&mois).is_some_and(|p| p.contrat == *cle);
-    let Some(i) = du_mois(lu, mois)?.into_iter().find(de_la_paie) else {
-        return Err(socle::refus!(
-            "Aucune paie reprise de {} en {} n'est reconnue par « {} » : rien n'est écrit.",
-            salarie,
-            mois.libelle(socle::mois::Graphie::Accentuee),
-            cle.dite()
-        ));
-    };
+    let i = la_reprise(lu, salarie, mois, cle)?;
     let p = i.paies().get(&mois).ok_or_else(|| socle::fichiers::absent("paies"))?;
     match p.brut {
         Some(b) if b == brut => return Ok(SortDuBrut::DejaDit),
@@ -1958,6 +2011,25 @@ pub fn dire_le_brut(lu: &LuDeLaCompagnie, salarie: &IdSalarie, mois: Mois, cle: 
         None if p.brut_dit == Some(brut) => return Ok(SortDuBrut::DejaDit),
         None => {}
     }
+    ecrire_sur_la_paie(racine, &i, mois, cle, |p| p.brut_dit = Some(brut))?;
+    Ok(SortDuBrut::Ecrit)
+}
+
+/// L'engagement importe de `salarie` qui porte en `mois` la paie que `cle` reconnait.
+fn la_reprise(lu: &LuDeLaCompagnie, salarie: &IdSalarie, mois: Mois, cle: &CleDePaieVersee) -> R<Importe> {
+    let de_la_paie = |i: &Importe| i.carte().salarie.as_ref() == Some(salarie) && i.paies().get(&mois).is_some_and(|p| p.contrat == *cle);
+    du_mois(lu, mois)?.into_iter().find(de_la_paie).ok_or_else(|| {
+        socle::refus!(
+            "Aucune paie reprise de {} en {} n'est reconnue par « {} » : rien n'est écrit.",
+            salarie,
+            mois.libelle(socle::mois::Graphie::Accentuee),
+            cle.dite()
+        )
+    })
+}
+
+/// CE QUE LA COMPAGNIE DIT D'UNE PAIE REPRISE s'ecrit a cote de ses pieces (`dire`), dans le fichier de son engagement.
+fn ecrire_sur_la_paie(racine: &Path, i: &Importe, mois: Mois, cle: &CleDePaieVersee, dire: impl FnOnce(&mut PaieVersee)) -> R<()> {
     let stock::PlaceEcrite { fichier, rang } = i.objet.place;
     let mut contenu = stock::lire_fichier(racine, fichier)?.ok_or_else(|| socle::fichiers::absent("engagements"))?;
     let paie = contenu
@@ -1967,9 +2039,23 @@ pub fn dire_le_brut(lu: &LuDeLaCompagnie, salarie: &IdSalarie, mois: Mois, cle: 
         .and_then(|pieces| pieces.paies.get_mut(&mois))
         .filter(|p| p.contrat == *cle)
         .ok_or_else(|| socle::refus!("{} : l'engagement {} a changé pendant l'écriture ; rien n'est écrit.", fichier, rang + 1))?;
-    paie.brut_dit = Some(brut);
+    dire(paie);
     stock::poser(racine, &contenu)?;
-    Ok(SortDuBrut::Ecrit)
+    Ok(())
+}
+
+/// LA COMPAGNIE CHOISIT, DE LA DSN ET DU BULLETIN, CELUI DONT ELLE RETIENT L'ACTIVITE pour la paie reprise de `salarie` en
+/// `mois` que `cle` reconnait : `bulletin`, le sien ; sinon la DSN. Rend la paie telle qu'elle est ensuite. Une paie dont les
+/// pieces comptent pareil, ou qui le retient deja, ne change pas.
+pub fn retenir_l_activite(lu: &LuDeLaCompagnie, salarie: &IdSalarie, mois: Mois, cle: &CleDePaieVersee, bulletin: bool) -> R<PaieVersee> {
+    let i = la_reprise(lu, salarie, mois, cle)?;
+    let mut p = i.paies().get(&mois).cloned().ok_or_else(|| socle::fichiers::absent("paies"))?;
+    if let Some(b) = p.activite_du_bulletin.as_mut().filter(|b| b.retenue != bulletin) {
+        b.retenue = bulletin;
+        let choisie = *b;
+        ecrire_sur_la_paie(&lu.racine, &i, mois, cle, |p| p.activite_du_bulletin = Some(choisie))?;
+    }
+    Ok(p)
 }
 
 /// CE QUE L'IMPORT COMPLETE DE LUI-MEME : ce que les pieces ne disaient pas et que la personne dit apres l'import (la

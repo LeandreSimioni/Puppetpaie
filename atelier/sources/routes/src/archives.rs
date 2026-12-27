@@ -504,7 +504,7 @@ const REGROUPEMENT: &str = "Le total ne bouge pas : seule la répartition des li
 /// Ce que disent les coordonnees des salaries.
 const COORDONNEES: &str = "Le NIR, la naissance et l'adresse des salariés : à cocher seulement si le destinataire en a besoin.";
 /// Ce que dit l'analytique d'un logiciel qui la porte.
-const ANALYTIQUE_DITE: &str = "Par spectacle : les salaires bruts sous le « Code analytique » de chaque spectacle, dit sur sa fiche.";
+const ANALYTIQUE_DITE: &str = concat!("Par spectacle : les salaires bruts sous le « Code analytique » de chaque spectacle, dit sur sa fiche (", droit::page!(Spectacles), ").");
 
 /// L'etat `e`, tel que l'ecran le propose (`EtatPropose`), aux mois `mois` qu'il y a matiere a exporter, dans l'ordre :
 /// sa periode proposee est la plus recente qu'il admet (le dernier mois, sinon la derniere annee, sinon toutes).
@@ -1688,7 +1688,7 @@ fn droits(ctx: &Contexte, c: ChargeDroits) -> R<Droits> {
                 .map(|ch| ch.libelle)
                 .filter(|l| !l.is_empty())
                 .ok_or_else(|| socle::fichiers::absent("anniversaire_droits (champs-base.json)"))?;
-            notes.push(format!("Sans « {} » dans sa fiche, on compte une première ouverture ; la date que France Travail lui notifie dit la réadmission.", case));
+            notes.push(format!(concat!("Sans « {} » sur sa fiche (", droit::page!(Salaries), "), on compte une première ouverture ; la date que France Travail lui notifie dit la réadmission."), case));
         }
         let colonnes = tableau_cumul(ctx, ctx.lu.catalogues()?, cle, mois, &engs)?;
         let rangee = |quoi: &'static str, valeur: &dyn Fn(&droit::cumul::Colonne) -> String| std::iter::once(Some(quoi.to_string())).chain(colonnes.iter().map(|x| Some(valeur(x)))).collect::<Vec<_>>();

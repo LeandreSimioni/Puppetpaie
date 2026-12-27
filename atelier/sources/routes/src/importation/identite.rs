@@ -322,8 +322,9 @@ pub(crate) fn repondre(ctx: &Contexte, charge: &ChargeIdentite) -> R<IdentiteRep
                 let ecrit = crate::importation::fiches::completer_fiche(ctx, &FicheNommee::Salarie(cle.clone()), &FicheProposee::Salarie(champs))?;
                 if !matches!(&ecrit, FicheProposee::Salarie(c) if c.nir.is_some()) {
                     return Err(refus(socle::mots!(
-                        "La case du numéro de sécurité sociale de la fiche de {} n'est pas vide : rien n'a été écrit. Dites son numéro dans sa fiche, puis relancez l'import.",
-                        qui
+                        "La case du numéro de sécurité sociale de la fiche de {} n'est pas vide : rien n'a été écrit. Dites son numéro dans sa fiche ({}), puis relancez l'import.",
+                        qui,
+                        droit::page!(Salaries)
                     )));
                 }
                 if repondues.contains(&paire) {
@@ -341,7 +342,7 @@ pub(crate) fn repondre(ctx: &Contexte, charge: &ChargeIdentite) -> R<IdentiteRep
                 repondues.push(paire);
                 garder(&ctx.racine, &repondues)?;
             }
-            socle::phrase!("Noté : la personne que la DSN déclare n'est pas {}. Relancez l'import : il lui crée sa fiche.", qui)
+            socle::phrase!("Noté : la personne que la DSN déclare n'est pas {}. Relancez l'import : il lui crée une fiche.", qui)
         }
     };
     Ok(IdentiteRepondue { phrase })

@@ -154,8 +154,9 @@ B1-208-08.",
         let qui = paie.salarie.id.to_string();
         return impossible(socle::refus!(
             "{} n'a pas de numéro de sécurité sociale : les impôts ne donnent pas de taux sans lui. Son prélèvement à la \
-source suit le barème jusqu'à ce que la caisse lui donne son numéro ; saisissez-le alors sur sa fiche.",
-            qui
+source suit le barème jusqu'à ce que la caisse lui donne son numéro ; saisissez-le alors sur sa fiche ({}).",
+            qui,
+            droit::page!(Salaries)
         ));
     }
     Ok(())

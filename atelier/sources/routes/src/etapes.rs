@@ -3187,9 +3187,10 @@ impl<'a> Moteur<'a> {
 
     /// LA PAIE A-T-ELLE CHANGE depuis que la DSN mensuelle `fichier` de `le_mois` s'est ecrite ? Elle declare celle d'aujourd'hui tant que les bulletins du mois sont ceux qu'elle porte, compares par
     /// valeur, sans qu'aucun ne manque (`engagement::etats::bulletins_du_mois`) : une paie qui change perd son bulletin, et
-    /// le suivant est un autre ; et tant qu'elle corrige des mois passes les memes versions (`depart::versions_portees`) :
+    /// le suivant est un autre ; tant que ce que la DSN seule porte n'a pas change (`engagement::etats::declare_ces_versions`) ;
+    /// et tant qu'elle corrige des mois passes les memes versions (`depart::versions_portees`) :
     /// une correction validee apres l'ecriture du fichier le rend perime comme une paie du mois qui change. Une note qui ne
-    /// dit pas ses bulletins ou son etablissement (ecrite avant de les noter) est a refaire. Le journal des ecritures
+    /// dit pas ses bulletins, ses versions ou son etablissement (ecrite avant de les noter) est a refaire. Le journal des ecritures
     /// (`compagnie::pieces_ecrites`) se lit tel qu'il est.
     pub(crate) fn paie_changee_depuis_l_ecriture(&self, le_mois: Mois, fichier: &Path) -> R<bool> {
         // SANS NOTE, LE MOTEUR NE SAIT PAS : il ne compare pas les dates des fichiers. Une fictive livree, decompressee
@@ -3200,10 +3201,14 @@ impl<'a> Moteur<'a> {
             Some(None) => return Ok(false),
             None => return Ok(true),
         };
-        let (Some(portes), Some(trace)) = (n.bulletins.as_ref(), n.dsn.as_ref()) else { return Ok(true) };
+        let (Some(portes), Some(versions), Some(trace)) = (n.bulletins.as_ref(), n.versions.as_ref(), n.dsn.as_ref()) else { return Ok(true) };
         let departs = self.departs()?;
         let du_mois = engagement::etats::bulletins_du_mois(self.ctx, self.compagnie, le_mois, &departs)?;
         if !du_mois.manquent.is_empty() || du_mois.faits != *portes {
+            return Ok(true);
+        }
+        let versions: Vec<_> = versions.iter().map(|v| (v.salarie.clone(), v.numero.clone(), v.version)).collect();
+        if !engagement::etats::declare_ces_versions(self.ctx, le_mois, &departs, &versions)? {
             return Ok(true);
         }
         let regs = declarations::produire_regularisations::regularisations_pour(self.ctx, self.compagnie, le_mois, &departs)?.portees;

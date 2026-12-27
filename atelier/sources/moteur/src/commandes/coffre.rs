@@ -68,7 +68,7 @@ fn faire(cadre: &Cadre) -> Result<ExitCode, Echec> {
     if !c.ouverture_exigee().map_err(vers)? {
         dire!("  Mot de passe du logiciel : AUCUN. Rien ne part en réel tant");
         dire!("  qu'il n'est pas posé.");
-        dire!("  En poser un :  la route mot-de-passe-changer (Configuration > Mots de passe).");
+        dire!("  En poser un :  la route mot-de-passe-changer (Configuration › Mots de passe).");
     } else {
         dire!("  Mot de passe du logiciel : posé. Il est demandé à l'ouverture");
         dire!("  de la fenêtre et à chaque dépôt réel, envoi ou signature.");

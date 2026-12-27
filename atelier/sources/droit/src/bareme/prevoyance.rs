@@ -672,10 +672,11 @@ pub fn affiliation(sal: &SalarieDuContrat, au_mois: &AuMois, cadre: bool, fin: &
     match sal.date_anciennete.dite().copied().and_then(|d| seuil.atteinte(&d)) {
         Some(j) => Ok(A::AuPlusTardLe(j)),
         None => Err(socle::refus!(
-            "{} : la prévoyance s'ouvre après {} mois d'ancienneté dans la branche, et sa fiche ne date ni son \
-entrée dans la branche (« Dans la branche depuis ») ni son ancienneté (« Dans la compagnie depuis »).",
+            "{} : la prévoyance s'ouvre après {} mois d'ancienneté dans la branche. Dites sur sa fiche ({}) \
+son entrée dans la branche (« Dans la branche depuis ») ou son ancienneté (« Dans la compagnie depuis »).",
             nom_du_salarie(sal),
-            seuil.mois_dits()
+            seuil.mois_dits(),
+            crate::page!(Salaries)
         )),
     }
 }

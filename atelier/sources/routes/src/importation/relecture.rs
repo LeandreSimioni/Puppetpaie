@@ -30,10 +30,11 @@ pub(crate) fn a_reprendre(ctx: &Contexte) -> R<Option<usize>> {
     Ok((n > 0).then_some(n))
 }
 
-/// La phrase de l'ouverture qui le dit : ce que la mise a jour a trouve, vrai encore une fois les documents importes.
+/// La phrase de l'ouverture qui le dit : ce que la mise a jour a trouve, vrai encore une fois les documents importes. Elle
+/// nomme sa page (`droit::page`), que le bandeau montre en lien.
 pub(crate) fn phrase(n: usize) -> String {
     match n {
-        1 => "La mise à jour a trouvé un document à reprendre dans le dossier d'import : « Relire », dans l'import, le propose s'il y est encore.".to_string(),
-        n => format!("La mise à jour a trouvé {} documents à reprendre dans le dossier d'import : « Relire », dans l'import, propose ceux qui y sont encore.", n),
+        1 => concat!("La mise à jour a trouvé un document à reprendre : « Relire », dans ", droit::page!(Import), ".").to_string(),
+        n => format!(concat!("La mise à jour a trouvé {} documents à reprendre : « Relire », dans ", droit::page!(Import), "."), n),
     }
 }

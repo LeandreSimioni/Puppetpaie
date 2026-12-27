@@ -92,6 +92,20 @@ fn une_dsn_reelle_previent_et_ne_bloque_pas() {
     assert_eq!(question["ok"], json!(false), "une paie jamais testee part sans rien dire : {}", question);
     assert!(question.to_string().contains("Envoyer quand même"), "{}", question);
     payer(200);
+    // CE QUE LA DSN SEULE PORTE LA REND PERIMEE (le bug : le motif de fin ne s'imprime pas au bulletin, qui garde son numero
+    // une fois parti, et la DSN testee partait avec l'ancien) : le bulletin remis, un autre motif demande un autre test.
+    reussi(&route(&c, "envoyer-documents", json!({"mois": "2026-11"}), jour));
+    let finir = |motif: Value| {
+        let a = serde_json::to_value(adresse(&c, le_mois("2026-11"), "FULLER", None)).unwrap();
+        reussi(&route(&c, "enregistrer-saisie", json!({"mois": "2026-11", "carte": {"ecrite": a}, "changements": [{"case": "motif_rupture", "valeur": motif}]}), jour));
+        reussi(&route(&c, "modifier-engagement", json!({"mois": "2026-11", "engagement": a, "confirme": true}), jour));
+    };
+    let bulletin = || crate::outils::paie_ecrite(&c, "2026-11", "FULLER", None)["bulletin"].clone();
+    let remis = bulletin();
+    finir(json!("034"));
+    assert!(remis.is_string() && bulletin() == remis, "le bulletin remis reste juste : {}", bulletin());
+    assert_eq!(deposer("reel", json!(null))["ok"], json!(false), "la DSN testee part avec l'ancien motif");
+    finir(json!(null));
     reussi(&deposer("reel", json!(null)));
     payer(230);
     let question = deposer("reel", json!(null));

@@ -669,9 +669,9 @@ function peindreLeContrat(div) {
   const cible = div.querySelector(".e-montre");
   if (!cible) return;
   const p = div._paie;
-  if (p && p.a_completer) { cible.innerHTML = p.contrat_dit ? echapper(p.contrat_dit) : ""; return; }
+  if (p && p.a_completer) { cible.innerHTML = p.contrat_dit ? enPhrase(p.contrat_dit) : ""; return; }
   if (!p) { cible.innerHTML = ""; return; }
-  cible.innerHTML = `<span${p.contrat_survol ? ` title="${echapper(p.contrat_survol)}"` : ""}>${echapper(p.contrat_dit)}</span>`;
+  cible.innerHTML = `<span${p.contrat_survol ? ` title="${echapper(p.contrat_survol)}"` : ""}>${enPhrase(p.contrat_dit)}</span>`;
 }
 
 /** Sous les cases : ce que l'aperçu dit du contrat, puis ce qui manque à l'engagement, ou son net, son brut et son coût,
@@ -728,7 +728,7 @@ function peindreLesMontants(div) {
       ${autres.map((m) => `<span class="e-cout">${echapper(m.libelle)} ${montant(m)}</span>`).join("")}</p>
     ${p.avertissements.map((a) => `<div class="encart faire">${avisAvecLien(a)}</div>`).join("")}
     ${p.informations.map((a) => `<div class="encart info">${avisAvecLien(a)}</div>`).join("")}
-    ${(p.a_dire || []).map((m) => `<div class="encart info">${echapper(m.trouver)}
+    ${(p.a_dire || []).map((m) => `<div class="encart info">${enPhrase(m.trouver)}
       <button type="button" class="lien" data-manque-champ="${echapper(m.champ)}" data-manque-onglet="${echapper(m.onglet)}"
         data-manque-fiche="salarie" data-manque-cle="${echapper(m.salarie)}">${echapper(m.ou)}</button></div>`).join("")}
     ${tropPercuDuBloc(p.trop_percu)}
@@ -849,7 +849,7 @@ function poserLaVisee(div) {
   if (!boite) {
     boite = document.createElement("div");
     boite.className = "boite-viser";
-    boite.innerHTML = `<p class="visee-depart">${echapper(v.phrase)}</p>
+    boite.innerHTML = `<p class="visee-depart">${enPhrase(v.phrase)}</p>
       <p class="visee-cases">${echapper(v.mots.avant)}
         <input type="text" inputmode="decimal" class="visee-montant" value="${echapper(v.valeur)}"> ${echapper(v.mots.entre)}
         <select class="visee-cible">${v.depart.map((d) => `<option value="${echapper(d.cible)}"${d.cible === v.cible ? " selected" : ""}>${
@@ -930,7 +930,7 @@ function dessinerLaLigne(div) {
     <div class="e-resume">
       ${quandDeLaCarte(ligne.quand)}
       <div class="carte-qui" title="${echapper(detail)}"><span class="carte-nom"><b>${echapper(ligne.nom)}</b>${pastilleDeLEtat(ligne.a_verifier)}</span>
-        <span class="discret">${echapper(pourquoi)}</span></div>
+        <span class="discret">${enPhrase(pourquoi)}</span></div>
       <div class="carte-actes">${bandeauEtats(ligne, false)}</div>
       <div class="carte-net" title="${echapper(ligne.net_paye_dit)}">${echapper(netPaye(ligne.net_paye))}</div>
       <span class="carte-modifier"><button class="lien carte-imprevu" title="${echapper(copier.libelle)}" aria-label="${echapper(copier.libelle)}">&hellip;</button></span>

@@ -357,6 +357,8 @@ fn le_contrat_d_usage_reimporte_de_puppetpaie_continue_au_mois_suivant() {
     let dsn = std::fs::read(novembre.join("DSN_Novembre2026.dsn")).unwrap();
     // Le taux que la DGFiP a transmis a l'ancien logiciel (S21.G00.50.007 = 01, son identifiant en .008).
     let dsn = String::from_utf8_lossy(&dsn).replace("S21.G00.40.010,'21112026'", "S21.G00.40.010,'03122026'");
+    // Elle declare trois cachets (S21.G00.53.002), son bulletin en compte deux.
+    let dsn = dsn.replace("S21.G00.53.002,'2.00'", "S21.G00.53.002,'3.00'");
     assert!(dsn.contains("S21.G00.50.007,'01'"), "{}", dsn);
     let identifiant = dsn.lines().find_map(|l| l.trim().strip_prefix("S21.G00.50.008,")).unwrap().to_string();
     std::fs::write(import.join("DSN_Novembre2026.dsn"), dsn.as_bytes()).unwrap();
@@ -375,6 +377,31 @@ fn le_contrat_d_usage_reimporte_de_puppetpaie_continue_au_mois_suivant() {
     let paie = i.paies()[&crate::outils::le_mois("2026-11")].clone();
     assert_eq!((paie.contrat.d_un_bulletin(), paie.net_a_payer.map(socle::grandeurs::ecrit::texte::dit)), (false, Some("212.30".to_string())), "{:?}", paie);
     assert!(paie.bulletin.is_some(), "le bulletin ne complete pas la paie de la DSN : {:?}", paie);
+
+    // LA DSN ET LE BULLETIN COMPTENT AUTREMENT : la DSN est retenue, et le geste que la page montre prend le bulletin, puis
+    // la DSN de nouveau.
+    let retenus = || {
+        let importes = engagement::importe::tous(&mur::lu(&racine).unwrap()).unwrap();
+        importes[0].paies()[&crate::outils::le_mois("2026-11")].activite_lue().cachets.map(socle::grandeurs::ecrit::texte::dit)
+    };
+    let a_choisir = || {
+        let etat = reussi(&route("importation-etat", json!({}))).clone();
+        etat["rangs"].as_array().unwrap().iter().find(|r| r["bloc"] == json!("La DSN et le bulletin ne comptent pas pareil")).cloned().unwrap_or_else(|| panic!("{}", etat))
+    };
+    let mut lus = Vec::new();
+    for _ in 0..3 {
+        let rang = a_choisir();
+        let geste = &rang["gestes"][0];
+        lus.push((retenus(), rang["pastille"]["mots"].clone(), geste["libelle"].clone()));
+        assert!(rang["dit"][0].as_str().unwrap().contains("3 cachets") && rang["dit"][0].as_str().unwrap().contains("2 cachets"), "{}", rang);
+        reussi(&route(geste["route"].as_str().unwrap(), geste["charge"].clone()));
+    }
+    let (dsn_retenue, bulletin_retenu) = (("3", "DSN retenue", "Prendre le bulletin"), ("2", "bulletin retenu", "Prendre la DSN"));
+    let attendus: Vec<_> = [dsn_retenue, bulletin_retenu, dsn_retenue].map(|(n, p, g)| (Some(n.to_string()), json!(p), json!(g))).into();
+    assert_eq!(lus, attendus);
+    // Un import de plus garde ce qu'elle a choisi : le bulletin.
+    reussi(&route("importer", json!({})));
+    assert_eq!(retenus(), Some("2".to_string()));
 
     let avant = engagements_ecrits(&racine);
     // L'adresse du contrat importe a l'ecran de novembre : chaque geste d'une carte y est refuse, rien ne s'ecrit.
