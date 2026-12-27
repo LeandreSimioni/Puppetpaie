@@ -49,6 +49,7 @@
   --rayon: 2px;
   --pas: calc(9px * var(--taille));
   /* LE VOILE derrière une boîte : l’encre, à demi. */
+  --eclairci: rgba(255, 255, 255, .55);  /* le fond, à demi : la page pendant que le moteur travaille */
   --voile: rgba(29, 29, 27, .4);
   /* L'OMBRE de ce qui flotte au-dessus de la page (une boîte, un menu, une liste ouverte, une ligne qu'on déplace) : l'encre, une seule. */
   --ombre: 0 6px 20px rgba(29, 29, 27, .15);
@@ -1280,7 +1281,7 @@ input[type="file"][data-case]::file-selector-button { border: 0; background: non
 /* LE MOTEUR TRAVAILLE (`auTravail`, js/montrer.js) : la marque du logiciel au milieu de la page, qui s'éclaircit derrière elle,
    voile et boîtes compris. Son rond tourne autour de la barre du P, comme une pièce ; on clique au travers, et la souris attend. */
 #travail { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center; pointer-events: none;
-  background: color-mix(in srgb, var(--fond) 55%, transparent); }
+  background: var(--eclairci); }
 #travail svg { width: 48px; overflow: visible; fill: none; stroke: var(--logo); stroke-width: 30.5; stroke-linecap: round; stroke-linejoin: round; }
 #travail .rond { transform-origin: 300px 300px; animation: autour-de-la-barre .8s cubic-bezier(.37, 0, .63, 1) infinite alternate; }
 @keyframes autour-de-la-barre { to { transform: scaleX(-1); } }
