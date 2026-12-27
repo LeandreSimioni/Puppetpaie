@@ -73,6 +73,22 @@ codes_fermes! {
     }
 }
 
+impl TypeDePrime {
+    /// Une indemnite qu'une rupture conventionnelle ou une mise a la retraite verse, du ou au-dela.
+    pub fn de_la_rupture_ou_de_la_retraite(self) -> bool {
+        matches!(
+            self,
+            TypeDePrime::RuptureConventionnelle | TypeDePrime::MiseALaRetraiteLegale | TypeDePrime::MiseALaRetraiteConventionnelle | TypeDePrime::Conventionnelle | TypeDePrime::Transactionnelle
+        )
+    }
+
+    /// « Les codes compris entre 001 et 025 ne peuvent être présents qu'une seule fois » pour un contrat (CCH-11 de
+    /// S21.G00.52.001, `atelier/reference/norme-dsn/texte/bloc-S21.G00.52.txt`).
+    pub fn une_fois_par_contrat(self) -> bool {
+        self.code() <= "025"
+    }
+}
+
 impl crate::fiche::FormeDeCase for TypeDePrime {
     const SORTE: crate::fiche::SorteDeCase = crate::fiche::SorteDeCase::Choix;
 }

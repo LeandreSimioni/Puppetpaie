@@ -171,7 +171,7 @@ fn taux_vide(l: &LignePaie) -> bool {
 
 /// L'engagement de rang `i` de la saisie.
 fn engagement_de(data: &mut VueDuMois, i: RangDansLeMois) -> R<&mut Carte> {
-    i.dans_mut(&mut data.engagements).ok_or_else(|| refus(format!("La saisie n'a pas d'engagement de rang {}.", i)))
+    i.dans_mut(&mut data.engagements).ok_or_else(|| refus(socle::mots!("La saisie n'a pas d'engagement de rang {}.", i)))
 }
 
 /// La ligne de rang `k` de l'engagement `e` de l'ecran de `mois`.
@@ -204,7 +204,7 @@ fn provisoires(catalogues: &Catalogues, data: &mut VueDuMois, i: RangDansLeMois)
             None => "cet engagement".to_string(),
         };
         let noms: Vec<&str> = sans_taux.iter().map(|(_, l)| l.as_str()).collect();
-        return Err(refus(format!(
+        return Err(refus(socle::mots!(
             "{} : {} lignes de salaire sans taux ({}). Le montant visé ne dit pas comment le partager entre elles : saisir un taux \
              sur chacune, même approximatif, et l'ajustement gardera leurs proportions.",
             qui,
@@ -253,17 +253,17 @@ fn paie_de(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, d: &VueDuMois, i:
     let (siennes, place) = crate::affiches::seule(d, i.place());
     let d = crate::etats::avec_les_paies_ecrites(&ctx.lu, &siennes).map_err(RefusVisee::Calcul)?;
     let paies = crate::charger_donnees(ctx, compagnie, &d, crate::LectureDesCartes::Saisie, &[]).map_err(RefusVisee::Calcul)?.paies;
-    paies.into_iter().nth(place).ok_or_else(|| refus("le calcul du mois n'a pas cette paie"))
+    paies.into_iter().nth(place).ok_or_else(|| refus(socle::mots!("le calcul du mois n'a pas cette paie")))
 }
 
 /// La ligne `k` de l'engagement `i` de la saisie `data` (telle que la carte l'ecrit) se vise (`lignes_qui_se_visent`) ;
 /// une autre se refuse, nommee.
 fn la_ligne_se_vise(ctx: &Contexte, data: &VueDuMois, i: RangDansLeMois, k: RangDeLigne) -> R<()> {
-    let e = i.dans(&data.engagements).ok_or_else(|| refus(format!("La saisie n'a pas d'engagement de rang {}.", i)))?;
+    let e = i.dans(&data.engagements).ok_or_else(|| refus(socle::mots!("La saisie n'a pas d'engagement de rang {}.", i)))?;
     if lignes_qui_se_visent(ctx, e, data.mois).map_err(RefusVisee::Refus)?.contains(&k) {
         return Ok(());
     }
-    Err(refus(format!(
+    Err(refus(socle::mots!(
         "La ligne {} ne se vise pas : seule une ligne de salaire qui a une quantité et un taux se vise. Un défraiement, une prime ou un acompte est un montant, pas un taux.",
         nom_de_la_ligne(ctx.lu.catalogues().map_err(RefusVisee::Refus)?, e, k, data.mois).map_err(RefusVisee::Refus)?
     )))
@@ -331,7 +331,7 @@ pub fn la_facture(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &Vue
     let facture = |f: Option<MontantUnitaire>| -> R<Paie> {
         let mut d = data.clone();
         let mois = d.mois;
-        let frais = ligne_de(engagement_de(&mut d, i)?, k, mois)?.frais_mut().ok_or_else(|| refus("Seule une ligne de frais garde une facture."))?;
+        let frais = ligne_de(engagement_de(&mut d, i)?, k, mois)?.frais_mut().ok_or_else(|| refus(socle::mots!("Seule une ligne de frais garde une facture.")))?;
         frais.facture_partout(f);
         paie_de(ctx, compagnie, &d, i)
     };
@@ -407,13 +407,13 @@ pub fn viser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMoi
         for c in self::offertes(ligne) {
             offertes.push(format!("{} ({})", socle::liste::ListeFermee::libelle(c).map_err(RefusVisee::Refus)?, socle::liste::ListeFermee::code(c).map_err(RefusVisee::Refus)?));
         }
-        return Err(refus(format!("Une ligne se vise par ce qu'elle ajoute à la carte : choisir {}.", offertes.join(" ou "))));
+        return Err(refus(socle::mots!("Une ligne se vise par ce qu'elle ajoute à la carte : choisir {}.", offertes.join(" ou "))));
     }
     // Le nom de la ligne visee, pour les phrases ; une ligne qui ne se vise pas se refuse.
     let nom = match ligne {
         Some(k) => {
             la_ligne_se_vise(ctx, data, i, k)?;
-            let e = i.dans(&data.engagements).ok_or_else(|| refus(format!("La saisie n'a pas d'engagement de rang {}.", i)))?;
+            let e = i.dans(&data.engagements).ok_or_else(|| refus(socle::mots!("La saisie n'a pas d'engagement de rang {}.", i)))?;
             Some(nom_de_la_ligne(ctx.lu.catalogues().map_err(RefusVisee::Refus)?, e, k, data.mois).map_err(RefusVisee::Refus)?)
         }
         None => None,
@@ -428,9 +428,9 @@ pub fn viser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMoi
         let mut d = data.clone();
         if !a_l_echelle(ctx.lu.catalogues().map_err(RefusVisee::Refus)?, engagement_de(&mut d, i)?, mois, ligne, facteur, fin)? {
             return Err(refus(
-                "Rien à ajuster : cet engagement ne porte aucune ligne de salaire avec une quantité. Un défraiement, une prime ou un \
+                socle::mots!("Rien à ajuster : cet engagement ne porte aucune ligne de salaire avec une quantité. Un défraiement, une prime ou un \
                  acompte ne se recalcule pas depuis une enveloppe -- c'est un montant, pas un taux. Poser d'abord une ligne de paie \
-                 (cachet, service, heure, journée...) avec sa quantité ; le taux, lui, peut rester vide.",
+                 (cachet, service, heure, journée...) avec sa quantité ; le taux, lui, peut rester vide."),
             ));
         }
         let paie = paie_de(ctx, compagnie, &d, i)?;
@@ -444,14 +444,14 @@ pub fn viser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMoi
             Some(n) => format!("La ligne {} ajoute", n),
             None => "Cet engagement paie".to_string(),
         };
-        return Err(refus(format!(
+        return Err(refus(socle::mots!(
             "{} {} : il n'y a pas de taux à faire varier. Poser d'abord une quantité et un taux, puis viser le total.",
             quoi,
             socle::texte::euros(depart)
         )));
     }
     let rang_essai = |atteint: Montant| ((atteint - vise).abs(), atteint > vise);
-    let mut facteur = vise.rapport(depart).ok_or_else(|| refus("Ajustement impossible : le départ est nul."))?.a_decimales(20);
+    let mut facteur = vise.rapport(depart).ok_or_else(|| refus(socle::mots!("Ajustement impossible : le départ est nul.")))?.a_decimales(20);
     let mut vus = vec![facteur];
     let mut meilleur: Option<Visee> = None;
     for tour in 1..=TOURS {
@@ -462,14 +462,14 @@ pub fn viser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMoi
         if atteint == vise || atteint <= Montant::ZERO {
             break;
         }
-        let suivant = (vise * facteur).rapport(atteint).ok_or_else(|| refus("Ajustement impossible : montants trop grands."))?.a_decimales(20);
+        let suivant = (vise * facteur).rapport(atteint).ok_or_else(|| refus(socle::mots!("Ajustement impossible : montants trop grands.")))?.a_decimales(20);
         if vus.contains(&suivant) {
             break;
         }
         vus.push(suivant);
         facteur = suivant;
     }
-    let fin = meilleur.ok_or_else(|| refus("aucun essai"))?;
+    let fin = meilleur.ok_or_else(|| refus(socle::mots!("aucun essai")))?;
     // Les memes taux au centime, s'ils atteignent le montant aussi bien : 170 € plutot que 169,9992 €.
     let (saisie, paie, atteint) = essai(fin.facteur, Finesse::AuCentime)?;
     Ok(match rang_essai(atteint) <= rang_essai(fin.atteint) {

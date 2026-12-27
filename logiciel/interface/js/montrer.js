@@ -50,12 +50,10 @@ function enPhrase(s) {
   return html;
 }
 
-/* LES TEXTES QU'UNE PHRASE RENVOIE À LIRE, tels que la route les rend (`lire` : chacun son `libelle`, et son `adresse`
- * quand il en a une) : un lien qui s'ouvre à côté, son libellé en texte sinon. L'aide d'une ligne et un avis de la paie
- * les montrent ainsi ; la page n'écrit ni le libellé ni l'adresse. */
-const textesALire = (lire) => lire.map((p) => (p.adresse
-  ? `<a class="lien" href="${echapper(p.adresse)}" target="_blank" rel="noopener">${echapper(p.libelle)}</a>`
-  : `<span>${echapper(p.libelle)}</span>`)).join(" ");
+/* LES TEXTES QU'UNE PHRASE RENVOIE À LIRE, tels que la route les rend (`lire` : chacun son `libelle` et son `adresse`) : un
+ * lien qui s'ouvre à côté. L'aide d'une ligne et un avis de la paie les montrent ainsi ; la page n'écrit ni le libellé
+ * ni l'adresse. */
+const textesALire = (lire) => lire.map((p) => `<a class="lien" href="${echapper(p.adresse)}" target="_blank" rel="noopener">${echapper(p.libelle)}</a>`).join(" ");
 
 /** UN ACTE EN COURS SE VOIT. Le bouton cliqué s'éteint et dit ce qui se passe, là où l'on
  *  regarde — dans la boîte, que le bandeau du bas ne traverse pas. Rend
@@ -84,11 +82,11 @@ const pastilleDeLEtat = (p, ouvre, marque) => !p || !p.mots ? ""
 /* Un encart de la même couleur : `.encart` a ses propres classes. */
 const ENCART_DE_COULEUR = { vert: "bien", bleu: "faire", orange: "attention", rouge: "erreur", gris: "info" };
 
-/* Un encart que le moteur rend (`routes::encart` : titre, phrase, couleur, les textes qu'il cite, `lire`, et la case
+/* Un encart que le moteur rend (`routes::encart` : titre, phrase, son « i », `detail`, couleur, les textes qu'il cite, `lire`, et la case
  * qui règle ce qu'il dit, `remplir`, dessinée comme sous un refus, `htmlDeLaCaseARemplir`) ; rien s'il n'y en a pas. La
  * page n'écrit aucune phrase : ce qu'une boîte dit d'un cas lui vient ainsi de la route. */
 const encart = (e) => e && (e.titre || e.phrase)
-  ? `<div class="encart ${ENCART_DE_COULEUR[e.couleur]}">${e.titre ? `<b>${echapper(e.titre)}</b> ` : ""}${e.phrase ? enPhrase(e.phrase) : ""}${e.lire ? ` ${textesALire(e.lire)}` : ""}${e.remplir ? htmlDeLaCaseARemplir(e.remplir) : ""}</div>` : "";
+  ? `<div class="encart ${ENCART_DE_COULEUR[e.couleur]}">${e.titre ? `<b>${echapper(e.titre)}</b> ` : ""}${e.phrase ? enPhrase(e.phrase) : ""}${e.detail ? ` ${infoDuChamp(e.detail)}` : ""}${e.lire ? ` ${textesALire(e.lire)}` : ""}${e.remplir ? htmlDeLaCaseARemplir(e.remplir) : ""}</div>` : "";
 const encarts = (l) => l.map(encart).join("");
 
 /** Ce que la réponse dit à lire : sa phrase, puis ses lignes (un geste rend la sienne ; un écran n'en a pas). */

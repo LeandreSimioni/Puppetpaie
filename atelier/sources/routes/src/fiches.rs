@@ -4,6 +4,8 @@
 //!
 //! Les refus portent leur classe (`Manque`, `MalFormee`, `Refuse`...), que la page releve.
 
+use droit::avis::Avis;
+use droit::{detail, dit};
 use droit::fiche::QuiSeRemplit;
 use droit::cases_des_fiches;
 use droit::fiche::Lue as _;
@@ -289,10 +291,13 @@ dites!(FicheActivee, SalarieSupprime, FichesRelevees, DemandeDeFiche, TauxDemand
 
 // ------------------------------------------------------------------ l'effectif
 
-/// Ou une compagnie trouve l'effectif d'une annee : la moyenne de ses effectifs mensuels (L. 130-1, I), chaque salarie a due
-/// proportion de ses jours et de son temps partiel (R. 130-1, II), que l'Urssaf renvoie en compte rendu de nature 118.
-const OU_TROUVER_L_EFFECTIF: &str =
-    "C'est la moyenne de ses effectifs mensuels, chaque salarié compté au prorata de ses jours sous contrat et de son temps partiel (R. 130-1 CSS) ; l'Urssaf la renvoie en compte rendu « Effectifs » (nature 118).";
+/// Ou une compagnie trouve l'effectif d'une annee : la moyenne de ses effectifs mensuels, chaque salarie a due proportion
+/// de ses jours et de son temps partiel, que l'Urssaf renvoie en compte rendu de nature 118.
+fn ou_trouver_l_effectif() -> R<crate::mois::AvisVu> {
+    let avis = Avis::info(dit!("C'est la moyenne de vos effectifs mensuels ; l'Urssaf la renvoie en compte rendu « Effectifs »."), &droit::avis::textes()?.effectif_annuel)
+        .en_detail(detail!("Chaque salarié compte à proportion de ses jours sous contrat et de son temps partiel."));
+    Ok(crate::mois::AvisVu::de(&avis))
+}
 
 /// L'EFFECTIF D'UNE ANNEE (`config/effectifs.json`, A01) : le dire, et le poser quand la compagnie le donne pour une annee
 /// que l'Urssaf n'a pas renvoyee en compte rendu de nature 118 (`envois::releve_retours::poser_effectif`). L'effectif
@@ -319,29 +324,28 @@ fn effectif(ctx: &Contexte, charge: ChargeEffectif) -> R<EffectifDit> {
             socle::phrase!("{}Les seuils d'effectif de la paie de {} sont connus.", connu, an_paie)
         } else {
             socle::phrase!(
-                "{}L'effectif de {} n'est pas connu : la paie de {} compte la compagnie sous 11 salariés. {}",
+                "{}L'effectif de {} n'est pas connu : la paie de {} compte la compagnie sous 11 salariés.",
                 connu,
                 manquent.iter().map(Annee::to_string).collect::<Vec<_>>().join(", "),
-                an_paie,
-                OU_TROUVER_L_EFFECTIF
+                an_paie
             )
         };
-        return Ok(EffectifDit { phrase, annee: dernier.map(|d| d.0), valeur: dernier.map(|d| d.1), source, a_dire: manquent });
+        return Ok(EffectifDit { phrase, annee: dernier.map(|d| d.0), valeur: dernier.map(|d| d.1), source, avis: (!manquent.is_empty()).then(ou_trouver_l_effectif).transpose()?, a_dire: manquent });
     };
     let mut pose = None;
     if let Some(x) = charge.valeur {
         if an >= an_paie {
-            return Err(erreur(Classe::Refuse, format!("L'effectif de {} se calcule sur l'année entière : il se dit une fois l'année finie. Rien n'est écrit.", an)));
+            return Err(erreur(Classe::Refuse, socle::mots!("L'effectif de {} se calcule sur l'année entière : il se dit une fois l'année finie. Rien n'est écrit.", an)));
         }
         if x < Effectif::ZERO {
-            return Err(erreur(Classe::Illisible, format!("Effectif illisible : {}.", socle::grandeurs::ecrit::sans_zero::dit(x))));
+            return Err(erreur(Classe::Illisible, socle::mots!("Effectif illisible : {}.", socle::grandeurs::ecrit::sans_zero::dit(x))));
         }
         // Un effectif, pas un montant : tronque au centieme, CSS R. 130-1, I
         // (`atelier/reference/sources/code-de-la-securite-sociale/xml/R130-1.xml` : « il n'est pas tenu compte de la
         // fraction d'effectif au-delà de la deuxième décimale »).
         let x = x.tronque_au_centieme();
         if !envois::releve_retours::poser_effectif(&ctx.racine, ctx.effectifs_ecrits()?, an, x, ctx.aujourdhui)? {
-            return Err(erreur(Classe::Refuse, format!("L'Urssaf a renvoyé l'effectif de {} : c'est le sien qui vaut. Rien n'est écrit.", an)));
+            return Err(erreur(Classe::Refuse, socle::mots!("L'Urssaf a renvoyé l'effectif de {} : c'est le sien qui vaut. Rien n'est écrit.", an)));
         }
         pose = Some(socle::phrase!("Effectif de {} : {}.", an, en_clair(x)));
     }
@@ -364,9 +368,10 @@ fn effectif(ctx: &Contexte, charge: ChargeEffectif) -> R<EffectifDit> {
     let phrase = match (pose, valeur, source) {
         (Some(p), _, _) => p,
         (None, Some(v), Some(s)) => socle::phrase!("Effectif de {} : {}, d'après {}.", an, en_clair(v), s),
-        (None, _, _) => socle::phrase!("L'effectif de {} n'est pas connu. {}", an, OU_TROUVER_L_EFFECTIF),
+        (None, _, _) => socle::phrase!("L'effectif de {} n'est pas connu.", an),
     };
-    Ok(EffectifDit { phrase, annee: Some(an), valeur, source, a_dire: e.a_dire(an_paie) })
+    let avis = valeur.is_none().then(ou_trouver_l_effectif).transpose()?;
+    Ok(EffectifDit { phrase, annee: Some(an), valeur, source, avis, a_dire: e.a_dire(an_paie) })
 }
 
 /// D'ou vient l'effectif ecrit de l'annee `an` (`config/effectifs.json`, `ProvenanceDeLEffectif`), s'il l'est.
@@ -399,6 +404,9 @@ struct EffectifDit {
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
     valeur: Option<Effectif>,
     source: Option<&'static str>,
+    /// Ou se trouve celui qui manque.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    avis: Option<crate::mois::AvisVu>,
     a_dire: Vec<Annee>,
 }
 
@@ -574,7 +582,7 @@ pub(crate) fn regime_de_la_taxe(ctx: &Contexte, ent: &ChampsEntreprise, annee: A
     };
     let q = documents::taxe_sur_les_salaires::question_franchise(bar.as_ref(), annee).map_err(|m| m.reclasser(Classe::Illisible))?;
     // La conclusion nomme les deux plafonds.
-    let r = documents::taxe_sur_les_salaires::regime_taxe_sur_les_salaires(ent, q.plafonds);
+    let r = documents::taxe_sur_les_salaires::regime_taxe_sur_les_salaires(ent, q.plafonds)?;
     Ok((q, r))
 }
 
@@ -691,7 +699,7 @@ fn activer_fiche_route(ctx: &Contexte, c: ChargeActiver) -> R<FicheActivee> {
             if *actif { socle::phrase!("{} : fiche désarchivée.", qui) } else { socle::phrase!("{} : fiche archivée.", qui) }
         }
         ChargeActiver::Spectacle { cle, actif } => {
-            let fiche = ctx.spectacles.get(cle).ok_or_else(|| refus(format!("Spectacle inconnu : {}.", socle::fichiers::repr(cle.as_str()))))?;
+            let fiche = ctx.spectacles.get(cle).ok_or_else(|| refus(socle::mots!("Spectacle inconnu : {}.", socle::fichiers::repr(cle.as_str()))))?;
             let qui = match fiche.titre.portee().filter(|t| !t.trim().is_empty()) {
                 Some(t) => t.to_string(),
                 None => cle.to_string(),
@@ -887,7 +895,7 @@ fn oublier_demande(ctx: &Contexte, c: ChargeOublier) -> R<DemandeOubliee> {
     if codes.is_empty() {
         let close = lignes.iter().filter_map(journal::Ligne::fiche).filter(|e| e.accepte && *e.detail.adresse == *adresse).filter_map(|e| e.retours.last()).max_by_key(|r| r.quand);
         let phrase = match close {
-            None => return Err(refus(format!("Aucune demande de fiche n'a été envoyée à {}.", adresse))),
+            None => return Err(refus(socle::mots!("Aucune demande de fiche n'a été envoyée à {}.", adresse))),
             Some(r) if r.abandon => socle::phrase!("Plus rien n'attend de {} : la demande a déjà été abandonnée.", adresse),
             Some(r) => socle::phrase!(
                 concat!("Plus rien n'attend de {} : sa réponse est arrivée le {} ; sa fiche est dans ", droit::page!(Salaries), "."),
@@ -1237,7 +1245,7 @@ fn fiche_demander(ctx: &Contexte, c: ChargeFicheDemander, motdepasse: Option<&so
 pub(crate) fn demander_fiche(ctx: &Contexte, adresse: &droit::fiche::Courriel, prenom: Option<&str>, preuve: &Preuve, qui: &str, client: Option<&mut dyn Courriel>) -> R<FicheDemandee> {
     let adresse = adresse_de_la_demande(adresse)?;
     if !adresse_valide(&adresse) {
-        return Err(refus(format!("« {} » n'est pas une adresse de courriel.", adresse)));
+        return Err(refus(socle::mots!("« {} » n'est pas une adresse de courriel.", adresse)));
     }
     let mut ouverte: Option<Box<dyn Courriel>> = None;
     let client: &mut dyn Courriel = match client {
@@ -1626,7 +1634,7 @@ pub(crate) fn relever_fiches(ctx: &Contexte, client: Option<&mut dyn Courriel>, 
         }
         if par_silence {
             note.push_str(&format!(
-                " Accord à la déduction forfaitaire par son silence : la question et son information lui ont été envoyées par le courriel du {}, et sa réponse n'en dit rien (BOSS, § 2190).",
+                " Accord à la déduction forfaitaire par son silence : la question et son information lui ont été envoyées par le courriel du {}, et sa réponse n'en dit rien.",
                 a.quand.jour().jj_mm_aaaa()
             ));
         }

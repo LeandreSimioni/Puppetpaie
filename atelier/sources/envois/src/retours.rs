@@ -1363,7 +1363,7 @@ impl Serialize for Reception {
 fn reception_du_rapport(get: &dyn Fn(&str) -> Option<String>) -> R<Option<Reception>> {
     let Some(d) = get("date_reception") else { return Ok(None) };
     let illisible = |element: &str, quoi: &str, t: &str| {
-        socle::echec::cle(format!("La {} de réception d'un bilan ne se lit pas : {} n'est pas une {} de XML Schema.", quoi, socle::date::repr_texte(t), quoi), element).reclasser(Classe::Illisible)
+        socle::echec::cle(socle::mots!("La {} de réception d'un bilan ne se lit pas : {} n'est pas une {} de XML Schema.", quoi, socle::date::repr_texte(t), quoi), element).reclasser(Classe::Illisible)
     };
     let date = Zone::lue(&d, format::DateXsd).valeur().ok_or_else(|| illisible("date_reception", "date", &d))?;
     let (heure, ecrite) = match get("heure_reception") {
@@ -1528,7 +1528,7 @@ fn compte_du_retour(texte: &str) -> R<usize> {
 /// une fraction, un numero d'ordre), `None` s'il ne le porte pas : hors de sa forme, le retour ne se lit pas ; la phrase
 /// dit la valeur (celle de `lire`), et la zone, un nom de la norme (`envoi_etat`, `RO_B001_R001`), va a part.
 fn forme_du_retour<T>(zone: &str, texte: Option<&str>, lire: fn(&str) -> R<T>) -> R<Option<T>> {
-    texte.map(|t| lire(t).map_err(|e| socle::echec::cle(format!("Le retour ne se lit pas : {}", e.phrase), zone).reclasser(Classe::Illisible))).transpose()
+    texte.map(|t| lire(t).map_err(|e| socle::echec::cle(socle::mots!("Le retour ne se lit pas : {}", e.phrase), zone).reclasser(Classe::Illisible))).transpose()
 }
 
 fn code_du_retour<T: ListeDeLaNorme>(code: Option<&str>, quoi: &str) -> R<Option<T>> {
@@ -3218,7 +3218,7 @@ pub struct IdentiteNeores {
 /// Une date de naissance d'un compte rendu NEOReS (RO.B009.R008, R009), `AAAA-MM-JJ` (`NaissanceDeclaree::lire_iso`) :
 /// un retour de la norme se lit strictement, une autre forme le refuse.
 fn naissance_du_retour(t: &str) -> R<NaissanceDeclaree> {
-    NaissanceDeclaree::lire_iso(t).ok_or_else(|| socle::refus!("« {} » n'est pas une date de naissance AAAA-MM-JJ (RO.B009.R008, R009).", t))
+    NaissanceDeclaree::lire_iso(t).ok_or_else(|| socle::refus!("« {} » n'est pas une date de naissance AAAA-MM-JJ.", t))
 }
 
 /// La date de naissance de reference (RO.B009.R009), celle que le SNGI enregistre ; aucune quand il ne la connait pas :
@@ -3514,7 +3514,7 @@ fn jour_jjmmaaaa(t: &str) -> Option<socle::date::Jour> {
 /// Un attribut d'un CRM OC qui n'a pas la forme du schema : le CRM ne se lit pas.
 #[track_caller]
 fn illisible_crm_oc(attribut: &str, valeur: &str) -> Echec {
-    socle::echec::cle(format!("Le compte rendu d'un organisme complémentaire ne se lit pas : {} vaut {}, pas JJMMAAAA.", attribut, socle::date::repr_texte(valeur)), attribut).reclasser(Classe::Illisible)
+    socle::echec::cle(socle::mots!("Le compte rendu d'un organisme complémentaire ne se lit pas : {} vaut {}, pas JJMMAAAA.", attribut, socle::date::repr_texte(valeur)), attribut).reclasser(Classe::Illisible)
 }
 
 /// Le BIC d'un mandat SEPA a creer ; aucun quand l'organisme ne le connait pas : le schema admet onze soulignes « pour
@@ -3530,7 +3530,7 @@ fn bic_du_mandat(t: &str) -> R<Option<droit::fiche::Bic>> {
 /// Un attribut d'un CRM OC lu dans sa forme (`lire`) ; hors d'elle, le CRM ne se lit pas.
 fn attribut_du_crm<T>(texte: Option<String>, attribut: &str, lire: fn(&str) -> R<T>) -> R<Option<T>> {
     texte
-        .map(|t| lire(&t).map_err(|e| socle::echec::cle(format!("Le compte rendu d'un organisme complémentaire ne se lit pas : {}", e.phrase), attribut).reclasser(Classe::Illisible)))
+        .map(|t| lire(&t).map_err(|e| socle::echec::cle(socle::mots!("Le compte rendu d'un organisme complémentaire ne se lit pas : {}", e.phrase), attribut).reclasser(Classe::Illisible)))
         .transpose()
 }
 
@@ -3543,7 +3543,7 @@ pub fn lire_crm_oc(o: &[u8]) -> R<Option<CrmOc>> {
     let at = |n: &Noeud, k: &str| n.attribut(k).map(nettoye).filter(|t| !t.is_empty()).map(str::to_string);
     // Un code d'organisme ou de delegataire du CRM ; hors de sa forme, le CRM ne se lit pas.
     let organisme_crm_oc = |n: &Noeud, k: &str| -> R<Option<IdentifiantDOrganisme>> {
-        at(n, k).map(|t| IdentifiantDOrganisme::lire(&t).map_err(|e| socle::echec::cle(format!("Le compte rendu d'un organisme complémentaire ne se lit pas : {}", e.phrase), k).reclasser(Classe::Illisible))).transpose()
+        at(n, k).map(|t| IdentifiantDOrganisme::lire(&t).map_err(|e| socle::echec::cle(socle::mots!("Le compte rendu d'un organisme complémentaire ne se lit pas : {}", e.phrase), k).reclasser(Classe::Illisible))).transpose()
     };
     let mut declarations = Vec::new();
     for d in a.enfants(racine).filter(|x| local(&x.tag) == "Declaration") {

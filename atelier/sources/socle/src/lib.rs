@@ -44,7 +44,7 @@ pub mod texte;
 #[macro_export]
 macro_rules! phrase {
     ($dit:literal $($arg:tt)*) => {{
-        const _: () = $crate::texte::exiger_les_accents($dit);
+        const _: () = $crate::texte::exiger_une_phrase($dit);
         $crate::texte::Phrase::de_format(format_args!($dit $($arg)*))
     }};
     ($($arg:tt)*) => {
@@ -56,12 +56,22 @@ macro_rules! phrase {
 #[macro_export]
 macro_rules! refus {
     ($dit:literal $($arg:tt)*) => {{
-        const _: () = $crate::texte::exiger_les_accents($dit);
+        const _: () = $crate::texte::exiger_une_phrase($dit);
         $crate::echec::refus(format!($dit $($arg)*))
     }};
     ($($arg:tt)*) => {
         $crate::echec::refus(format!($($arg)*))
     };
+}
+
+/// LES MOTS D'UN REFUS QUI PORTE AUTRE CHOSE qu'eux (sa classe, sa case, son lieu : `echec::refus_avec`, `erreur`…) : ils se
+/// composent comme ceux de `refus!`, et se jugent comme eux.
+#[macro_export]
+macro_rules! mots {
+    ($dit:literal $($arg:tt)*) => {{
+        const _: () = $crate::texte::exiger_une_phrase($dit);
+        format!($dit $($arg)*)
+    }};
 }
 
 /// CE QUE DIT UNE FAUTE DU LOGICIEL a la personne, apres ce qui est arrive : la seule fin d'une telle phrase

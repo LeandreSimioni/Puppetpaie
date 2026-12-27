@@ -459,6 +459,20 @@ pub fn valeur(v: &[(String, String)], rubrique: &str) -> Option<String> {
     v.iter().find(|(k, _)| k == rubrique).map(|(_, x)| x.clone())
 }
 
+/// Les valeurs de `rubrique` qui suivent chaque `apres` = `code` dans `v`, jusqu'au bloc suivant de la meme rubrique.
+pub fn sous(v: &[(String, String)], apres: &str, code: &str, rubrique: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut dedans = false;
+    for (k, x) in v {
+        if k == apres {
+            dedans = x == code;
+        } else if dedans && k == rubrique {
+            out.push(x.clone());
+        }
+    }
+    out
+}
+
 pub fn porte(dsn: &str, rubrique: &str) -> bool {
     dsn.lines().any(|l| l.trim().starts_with(&format!("{},", rubrique)))
 }

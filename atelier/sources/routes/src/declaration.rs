@@ -118,6 +118,7 @@ formes! {
         socle::fichiers::NomDeFichier,
         socle::fichiers::CheminRelatif,
         compagnie::incidents::CleDIncident,
+        compagnie::problemes::IdDeMessage,
         socle::paris::HeureDuJour,
         droit::contexte::SalarieDesigne,
         droit::contexte::IdSalarie,

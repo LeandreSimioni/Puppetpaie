@@ -76,7 +76,7 @@ pub fn route_nommee(nom: &str) -> R<Route> {
 /// Le refus d'une demande qui n'est pas du JSON : ce que le lecteur a dit va a part.
 #[track_caller]
 fn illisible(detail: String) -> Echec {
-    Echec { a_part: Some(Lieu { detail: Some(detail), ..Lieu::default() }.into()), ..erreur(Classe::DemandeIllisible, "La demande ne se lit pas : ce n'est pas du JSON.") }
+    Echec { a_part: Some(Lieu { detail: Some(detail), ..Lieu::default() }.into()), ..erreur(Classe::DemandeIllisible, socle::mots!("La demande ne se lit pas : ce n'est pas du JSON.")) }
 }
 
 /// Le refus d'un nom qui n'est celui d'aucune route servie ici : le nom va a part.
@@ -426,6 +426,9 @@ pub struct Refus {
     /// Absent quand le refus ne porte rien a part.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub a_part: Option<APart>,
+    /// Le texte qui le fonde, quand une regle le fait (`Echec::selon`) : ses mots dans un « i », et ou il se lit.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub selon: Option<Box<socle::echec::TexteDuRefus>>,
     /// LE REFUS D'UN GESTE QUI EN DEMANDE UN AUTRE (une case a remplir, une valeur a redire, un mois a relire) : la page lui
     /// ouvre sa boite, qui attend qu'on la ferme. Une lecture, un brouillon ou un releve que personne n'a demande n'en
     /// ouvre pas : leur refus se dit a sa place.
@@ -578,6 +581,7 @@ impl Refus {
             Some(d) if e.a_part.is_none() => APart { redire: Some(d), ..APart::default() }.refus(e),
             _ => e,
         };
+        let selon = e.selon.clone();
         let (classe, phrase, a_part) = match e.a_part.as_ref().map(|a| APart::de(&e, a)) {
             None => (e.classe, e.phrase, None),
             Some(Ok(a)) => (e.classe, e.phrase, Some(a).filter(|a| !a.est_vide())),
@@ -589,12 +593,12 @@ impl Refus {
         };
         let un_geste = route.is_some_and(|r| catalogue::catalogue().iter().any(|f| f.route == r && matches!(f.acte, catalogue::Acte::Ecrit | catalogue::Acte::Engage)));
         let en_boite = un_geste && a_part.as_ref().is_some_and(|a| a.remplir.is_some() || a.redire.is_some() || a.relire.is_some());
-        Refus { classe, phrase, a_part, en_boite }
+        Refus { classe, phrase, a_part, selon, en_boite }
     }
 
     /// Un refus de classe `classe`, en une phrase, sans rien a part : celui de la fenetre, avant ou autour d'une route.
     pub fn nouveau(classe: Classe, phrase: impl Into<String>) -> Refus {
-        Refus { classe: Some(classe), phrase: phrase.into(), a_part: None, en_boite: false }
+        Refus { classe: Some(classe), phrase: phrase.into(), a_part: None, selon: None, en_boite: false }
     }
 }
 

@@ -1,10 +1,11 @@
 //! LA DEDUCTION FORFAITAIRE SPECIFIQUE d'une paie : ce qu'elle abat, et ce qu'elle laisse a chaque rubrique de salaire.
 
 use alloc::format;
-use alloc::string::String;
 use alloc::vec::Vec;
 use droit::assiette::Assiette;
 use droit::forme_bareme::IdDeCotisation;
+use droit::avis::{textes, Avis};
+use droit::{detail, dit};
 use socle::echec::R;
 use socle::grandeurs::{Coefficient, Montant, Taux};
 use socle::texte::euros;
@@ -110,7 +111,7 @@ impl DeductionForfaitaire {
 ///   en aucun cas, au montant cumule [...] du salaire minimum de croissance >> ; BOSS, assiette generale, § 410 : le
 ///   SMIC, sans les elements conventionnels. `assiette_minimale` est le SMIC du contrat, celui que la DSN retient (SMIC
 ///   horaire x heures, `calculer` 7.5). INFERENCE pour un cachet : ses heures sont celles que le moteur lui donne pour
-///   la DSN (`heures_par_cachet`), aucun texte depose ne dit les heures travaillees d'un cachet.
+///   la DSN, sept au plus par jour (`heures_par_cachet`, BOSS, allegements generaux, § 840, ecrit pour la reduction generale).
 /// Quand l'une ou l'autre ramene la deduction, l'assiette abattue se repartit entre les rubriques au prorata de leur
 /// montant, le dernier centime sur la derniere.
 /// Les frais reintegres `reintegres` (`dfs_applicable`) entrent dans l'assiette avant l'abattement, qui porte sur
@@ -122,8 +123,8 @@ impl DeductionForfaitaire {
 /// (`abattre`).
 pub fn abattement_dfs(
     o: &DfsDuSalarie, montants: &[Montant], brut: Montant, reintegres: Montant, deja: Montant, assiette_minimale: Montant,
-    avis: &mut Vec<String>,
-) -> (DeductionForfaitaire, Vec<Montant>) {
+    avis: &mut Vec<Avis>,
+) -> R<(DeductionForfaitaire, Vec<Montant>)> {
     let zero = Montant::ZERO;
     let mut avant: Vec<Montant> = montants.to_vec();
     let mut reparti = zero;
@@ -147,24 +148,17 @@ pub fn abattement_dfs(
     let reste = zero.max(o.plafond_annuel - deja);
     let mut retenue = pleine.min(reste);
     if retenue < pleine {
-        avis.push(format!(
-            "Déduction forfaitaire spécifique ramenée de {} à {} : le plafond de {} par année civile (arrêté du \
-4 septembre 2025, art. 9) est atteint, {} déjà déduits cette année.",
-            euros(pleine),
-            euros(retenue),
-            euros(o.plafond_annuel),
-            euros(deja)
-        ));
+        avis.push(
+            Avis::info(dit!("Déduction pour frais : {} au lieu de {}, le plafond de l'année est atteint.", euros(retenue), euros(pleine)), &textes()?.deduction_par_annee)
+                .en_detail(detail!("{} au plus par année civile, {} déjà déduits cette année.", euros(o.plafond_annuel), euros(deja))),
+        );
     }
     if brut - retenue < assiette_minimale {
         let plancher = zero.max(brut - assiette_minimale).min(retenue);
-        avis.push(format!(
-            "Déduction forfaitaire spécifique ramenée de {} à {} : l'assiette abattue ne descend pas sous le SMIC du \
-contrat, {} (CSS R. 242-1, al. 6 ; arrêté du 4 septembre 2025, art. 9, I, dernier alinéa).",
-            euros(retenue),
-            euros(plancher),
-            euros(assiette_minimale)
-        ));
+        avis.push(
+            Avis::info(dit!("Déduction pour frais : {} au lieu de {}, les cotisations portent au moins sur le SMIC.", euros(plancher), euros(retenue)), &textes()?.deduction_et_smic)
+                .en_detail(detail!("Le SMIC de ce contrat : {}.", euros(assiette_minimale))),
+        );
         retenue = plancher;
     }
     let assiettes = if retenue == pleine || brut <= zero {
@@ -189,7 +183,7 @@ contrat, {} (CSS R. 242-1, al. 6 ; arrêté du 4 septembre 2025, art. 9, I, dern
         frais_reintegres: (!reintegres.est_nul()).then_some(reintegres),
         deja,
     };
-    (deduction, assiettes)
+    Ok((deduction, assiettes))
 }
 
 /// LA DEDUCTION FORFAITAIRE SPECIFIQUE `dfs` ABAT-ELLE LA RETRAITE COMPLEMENTAIRE ? Quand elle abat sa ligne de tranche 1
@@ -214,15 +208,15 @@ pub(crate) struct Abattue {
     pub deduction: DeductionForfaitaire,
     /// Le brut abattu (la somme des assiettes abattues), sur lequel se calcule la reduction generale.
     pub brut: Montant,
-    pub avis: Vec<String>,
+    pub avis: Vec<Avis>,
 }
 
 /// 7.5 bis : la deduction forfaitaire specifique (arrete du 4 septembre 2025, art. 9 ; `abattement_dfs`). Elle abat
 /// l'assiette des lignes que le bareme nomme, rubrique de salaire par rubrique de salaire, apres le plafond annuel
 /// et sans descendre sous l'assiette minimum (`plancher`, le SMIC du contrat), les frais reintegres repartis entre elles ;
 /// les assiettes majorees partent du brut abattu (Acoss 2013-019, R6). `None` : le salarie n'a pas la deduction.
-pub(crate) fn abattre(e: &Entrees, rubriques: &mut Rubriques, plancher: Montant) -> Option<Abattue> {
-    let d = e.deduction.as_ref()?;
+pub(crate) fn abattre(e: &Entrees, rubriques: &mut Rubriques, plancher: Montant) -> R<Option<Abattue>> {
+    let Some(d) = e.deduction.as_ref() else { return Ok(None) };
     let (maj115, maj110) = (e.bareme.majoration_conges_115, e.bareme.majoration_conges_110);
     let mut avis = Vec::new();
     // Une paie sans ligne de salaire qui rembourse des frais reintegres : les frais sont toute l'assiette avant
@@ -233,7 +227,7 @@ pub(crate) fn abattre(e: &Entrees, rubriques: &mut Rubriques, plancher: Montant)
         montants.push(Montant::ZERO);
         rubriques.ajouter_une_part_sans_salaire(e);
     }
-    let (deduction, assiettes_abattues) = abattement_dfs(&d.dfs, &montants, rubriques.brut, d.reintegres, d.deja, plancher, &mut avis);
+    let (deduction, assiettes_abattues) = abattement_dfs(&d.dfs, &montants, rubriques.brut, d.reintegres, d.deja, plancher, &mut avis)?;
     let mut somme_abattue = Montant::ZERO;
     for (r, abattu) in rubriques.parts.iter_mut().zip(assiettes_abattues) {
         somme_abattue += abattu;
@@ -246,7 +240,7 @@ pub(crate) fn abattre(e: &Entrees, rubriques: &mut Rubriques, plancher: Montant)
         r.x115_dfs = Some((abattu * maj115).au_centime());
         r.x110_dfs = Some((abattu * maj110).au_centime());
     }
-    Some(Abattue { deduction, brut: somme_abattue, avis })
+    Ok(Some(Abattue { deduction, brut: somme_abattue, avis }))
 }
 
 /// Le brut abattu, si la deduction abat la retraite, est la remuneration qu'elle compte : la part de chaque rubrique.

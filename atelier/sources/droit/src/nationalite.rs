@@ -148,31 +148,31 @@ pub fn codification_ue(fiche: &Nationalite) -> R<Option<CodeNationalite>> {
     }
     if let Some(hors) = fiche.hors.clone() {
         return match code {
-            None => Err(refus(format!(
-                "Le pays de nationalité de {} (« {} ») n'est pas dans la liste du logiciel : la nationalité que la DSN \
-                 déclare ne s'en déduit pas. Dans sa fiche, la choisir (S21.G00.30.013, cahier technique DSN p. 173 : \
-                 02 Union européenne, 03 Espace économique européen hors Union, 04 reste du monde).",
+            None => Err(socle::refus!(
+                "Le pays de nationalité de {} (« {} ») n'est pas dans la liste du logiciel. Choisissez dans sa \
+                 fiche ce que la DSN en déclare : Union européenne, Espace économique européen hors Union, ou reste du monde.",
                 fiche.qui,
                 hors
-            ))),
-            Some(Francaise) => Err(refus(format!(
+            )
+            .selon(&crate::avis::textes()?.nationalite_declaree)),
+            Some(Francaise) => Err(socle::refus!(
                 "La fiche de {} dit la nationalité française (01) et un pays de nationalité hors de la liste (« {} ») : \
                  la France est dans la liste. Choisir 02, 03 ou 04, ou la France dans « Nationalité ».",
                 fiche.qui,
                 hors
-            ))),
+            )),
             Some(c) => Ok(Some(c)),
         };
     }
     let Some(pays) = fiche.pays.clone() else {
         return match code {
             None => Ok(None),
-            Some(HorsUnionEuropeenne) => Err(refus(format!(
-                "La nationalité de {} est codée 03 sans pays de nationalité : la norme DSN fait du 03 l'Espace \
-                 économique européen hors Union (Islande, Liechtenstein, Norvège), et le reste du monde est 04 \
-                 (S21.G00.30.013, cahier technique p. 173). Dans sa fiche, choisir sa nationalité.",
+            Some(HorsUnionEuropeenne) => Err(socle::refus!(
+                "La nationalité de {} est « Espace économique européen hors Union » (Islande, Liechtenstein, \
+                 Norvège) sans pays de nationalité. Choisissez sa nationalité dans sa fiche.",
                 fiche.qui
-            ))),
+            )
+            .selon(&crate::avis::textes()?.nationalite_declaree)),
             Some(c) => Ok(Some(c)),
         };
     };
@@ -186,14 +186,14 @@ pub fn codification_ue(fiche: &Nationalite) -> R<Option<CodeNationalite>> {
     match code {
         // Un code 03 ou 02 que le pays contredit d'un cran (03 pour un pays hors EEE, 02 pour l'Islande, le
         // Liechtenstein ou la Norvege) se recode depuis le pays : le pays tranche.
-        Some(c) if c != attendu && !(c == HorsUnionEuropeenne && attendu == Inconnue) && !(c == UnionEuropeenne && attendu == HorsUnionEuropeenne) => Err(refus(format!(
+        Some(c) if c != attendu && !(c == HorsUnionEuropeenne && attendu == Inconnue) && !(c == UnionEuropeenne && attendu == HorsUnionEuropeenne) => Err(socle::refus!(
             "La fiche de {} porte le code de nationalité {}, et le pays {}, qui se déclare {} : choisissez sa nationalité \
              et enregistrez sa fiche.",
             fiche.qui,
             c,
             iso,
             attendu
-        ))),
+        )),
         _ => Ok(Some(attendu)),
     }
 }

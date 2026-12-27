@@ -124,7 +124,7 @@ pub(crate) struct EnvoiQuiPart {
     pub(crate) quoi: String,
     pub(crate) place: PlaceDeLEnvoi,
     pub(crate) refaire: Option<crate::etapes::Action>,
-    pub(crate) avertissements: Vec<String>,
+    pub(crate) avertissements: Vec<crate::mois::AvisVu>,
 }
 
 /// LE NUMERO D'UN ENVOI PARTI EN FOND, dans la fenetre : le premier est 1 ; la page suit l'envoi par lui.
@@ -246,7 +246,7 @@ struct EnvoiEnFond {
     quoi: String,
     place: PlaceDeLEnvoi,
     refaire: Option<crate::etapes::Action>,
-    avertissements: Vec<String>,
+    avertissements: Vec<crate::mois::AvisVu>,
     suivre: Option<crate::depots::ChargeSuivre>,
     etat: EtatDUnEnvoi,
     /// Au bout, il etait deja dit quand un passage de la veille est venu (`oublier_les_partis`).
@@ -275,7 +275,7 @@ pub struct EnvoiDit {
     couleur: &'static str,
     #[serde(flatten)]
     etat: EtatDUnEnvoi,
-    avertissements: Vec<String>,
+    avertissements: Vec<crate::mois::AvisVu>,
     #[serde(skip_serializing_if = "Option::is_none")]
     refaire: Option<crate::etapes::Action>,
     #[serde(skip_serializing_if = "Option::is_none")]

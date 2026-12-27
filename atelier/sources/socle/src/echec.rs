@@ -295,6 +295,17 @@ pub struct Echec {
     pub classe: Option<Classe>,
     pub phrase: String,
     pub a_part: Option<APart>,
+    /// LE TEXTE QUI FONDE CE REFUS, quand une regle le fait : ses mots et ou il se lit. La phrase, elle, n'en nomme aucun.
+    pub selon: Option<Box<TexteDuRefus>>,
+}
+
+/// LE TEXTE QUI FONDE UN REFUS : ses mots, que son « i » montre, et la page ou il se lit. Il ne se compose que des
+/// passages verifies d'un texte depose (`droit::avis::Selon`).
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TexteDuRefus {
+    pub detail: String,
+    pub lire: Vec<crate::ecran::LienRendu>,
 }
 
 /// Le resultat d'une fonction qui peut refuser.
@@ -382,6 +393,11 @@ impl Echec {
     /// part restent, l'endroit ou il est ne aussi.
     pub fn reformuler(self, f: impl FnOnce(&str) -> String) -> Echec {
         Echec { phrase: f(&self.phrase), ..self }
+    }
+
+    /// Le meme refus, fonde par le texte `t`.
+    pub fn selon(self, t: impl Into<TexteDuRefus>) -> Echec {
+        Echec { selon: Some(Box::new(t.into())), ..self }
     }
 
     /// Le meme refus, rendu dans la classe `classe` : sa phrase, ce qu'il porte a part et l'endroit ou il est ne restent. Une
@@ -502,8 +518,10 @@ pub fn erreur(classe: Classe, phrase: impl Into<String>) -> Echec {
 #[track_caller]
 pub fn noter_et(classe: Option<Classe>, phrase: impl Into<String>) -> Echec {
     let phrase = phrase.into();
+    // Une phrase composee ailleurs que par `refus!` ou `mots!` se juge ici, par les tests : elle ne nomme aucun article.
+    debug_assert!(!crate::texte::nomme_un_article(&phrase), "{} : un refus lie son texte (`Echec::selon`), il ne le nomme pas.", phrase);
     noter_echec(classe, &phrase);
-    Echec { classe, phrase, a_part: None }
+    Echec { classe, phrase, a_part: None, selon: None }
 }
 
 // ===================================================================================================== la memoire
@@ -751,7 +769,7 @@ pub const LIVREE: &str = crate::du_logiciel!("Une donnée livrée avec le logici
 /// liste »). La cle va a part.
 #[track_caller]
 pub fn charge(cle: &str, attendu: &str) -> Echec {
-    self::cle(format!("La demande est mal formée : {} est attendu.", attendu), cle)
+    self::cle(crate::mots!("La demande est mal formée : {} est attendu.", attendu), cle)
 }
 
 /// Un refus en mots, et la cle de la donnee qu'il vise, a part.
@@ -775,7 +793,7 @@ pub fn paie_illisible(cle: &str) -> Echec {
 #[track_caller]
 pub fn abime(chemin: &std::path::Path, detail: impl std::fmt::Display) -> Echec {
     refus_avec(
-        "Un fichier de la compagnie ne se lit pas : il est abîmé.",
+        crate::mots!("Un fichier de la compagnie ne se lit pas : il est abîmé."),
         Lieu { chemin: Some(chemin.to_string_lossy().into_owned()), detail: Some(detail.to_string()), ..Lieu::default() },
     )
     .reclasser(Classe::Abime)

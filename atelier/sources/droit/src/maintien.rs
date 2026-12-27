@@ -14,6 +14,8 @@
 //!   `plafond_net`, que « les sommes de toutes provenances » ne depassent pas le net qu'il aurait percu ; `subrogation`
 //!   (`tout_salarie`), que la convention la donne a tout salarie qui a droit au maintien.
 
+use crate::avis::{texte_de, Raison, Selon};
+use crate::dit;
 use crate::natures::Nature;
 use crate::clauses;
 use socle::date::{Anciennete, Duree, EnJours, EnMois};
@@ -73,7 +75,7 @@ pub enum Base {
 /// LE MAINTIEN DE SALAIRE : ce qu'un texte garantit pour un arret, a l'anciennete du salarie.
 #[derive(Debug, Clone, PartialEq)]
 pub struct MaintienDeSalaire {
-    /// Le texte, pour les phrases : « la loi (L1226-1) », « la convention 1285 (art. X.4.6) ».
+    /// Le texte, pour les phrases : « la loi », « la convention 1285 » ; ses articles sont dans `selon`.
     pub texte: String,
     pub base: Base,
     pub carence: Duree<EnJours>,
@@ -82,13 +84,14 @@ pub struct MaintienDeSalaire {
     pub plafond_net: bool,
     /// La subrogation que la convention donne ; la loi n'en donne pas (`None`).
     pub subrogation: Option<clauses::Subrogation>,
+    pub selon: Selon,
 }
 
 /// Le droit d'un salarie a un maintien, ou pourquoi il n'en a pas.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Droit {
     Du(MaintienDeSalaire),
-    PasDu(String),
+    PasDu(Raison),
 }
 
 /// Le pourcentage en fraction : deux tiers exacts pour 66,66 (D1226-1, 2°, « deux tiers ») et 66,66 de la 3090 et de la
@@ -116,15 +119,19 @@ pub fn legal(nature: &Nature, anciennete: Anciennete, origine: Origine) -> R<Dro
     if let Some(refus) = crate::permanents::droit_au_maintien(Some(nature), anciennete)? {
         return Ok(Droit::PasDu(refus));
     }
+    let rg = crate::permanents::regles()?;
+    let section = &rg.maintien_de_salaire;
+    let selon = Selon::from(texte_de(&section.source, &crate::permanents::BASE, "maintien_de_salaire")?);
     let carence = crate::permanents::jours_de_carence(origine.professionnelle(), origine == Origine::Trajet)?;
     let tranches = crate::permanents::duree_du_maintien(anciennete)?;
     Ok(Droit::Du(MaintienDeSalaire {
-        texte: "la loi (L1226-1)".into(),
+        texte: "la loi".into(),
         base: Base::Brut,
         carence,
         tranches,
         plafond_net: false,
         subrogation: None,
+        selon,
     }))
 }
 
@@ -159,8 +166,8 @@ pub fn conventionnel(idcc: Option<&crate::fiche::Idcc>, anciennete: Anciennete, 
         at.couvre.contains(&origine) &&at.comme_maladie_apres_mois.is_none_or(|apres| anciennete < apres)
     });
     let nom = clauses::nom(idcc);
-    // (article, minimum d'anciennete, base, carence, plafond net, subrogation, tranches)
-    let (article, minimum, base, carence, plafond_net, subrogation, liste) = match (accident, sec.maladie) {
+    // (minimum d'anciennete, base, carence, plafond net, subrogation, texte, tranches ; aucune a cette anciennete)
+    let (minimum, base, carence, plafond_net, subrogation, source, liste) = match (accident, sec.maladie) {
         (Some(at), _) => {
             let ou = format!("{}, art. {}", nom, at.article);
             let mut tr = at.tranches.as_slice();
@@ -172,53 +179,49 @@ pub fn conventionnel(idcc: Option<&crate::fiche::Idcc>, anciennete: Anciennete, 
             }
             let liste = tranches(tr, &ou)?;
             let minimum = at.anciennete_mois_minimum;
-            (at.article, minimum, at.base, at.carence_jours, at.plafond_net == Some(true), at.subrogation, Ok(liste))
+            (minimum, at.base, at.carence_jours, at.plafond_net == Some(true), at.subrogation, at.source, Some(liste))
         }
         (None, Some(m)) => {
             let ou = format!("{}, art. {}", nom, m.article);
             let mut lignes: Vec<&clauses::LigneDeMaintien> = m.par_anciennete.iter().collect();
             lignes.sort_by_key(|l| l.anciennete_annees_min);
             let liste = match lignes.into_iter().filter(|l| anciennete >= l.anciennete_annees_min).last() {
-                None => Err(format!("{} (art. {}) : aucune tranche à cette ancienneté.", nom, m.article)),
+                None => None,
                 Some(l) => match l.tranches.as_deref() {
-                    Some(t) if !t.is_empty() => Ok(tranches(t, &ou)?),
-                    _ => Ok(vec![
+                    Some(t) if !t.is_empty() => Some(tranches(t, &ou)?),
+                    _ => Some(vec![
                         Tranche { duree: DureeDUneTranche::Jours(l.jours_90.ok_or_else(|| manque(&ou, "jours_90"))?), taux: QUATRE_VINGT_DIX },
                         Tranche { duree: DureeDUneTranche::Jours(l.jours_66.ok_or_else(|| manque(&ou, "jours_66"))?), taux: DEUX_TIERS_AU_CENTIEME },
                     ]),
                 },
             };
             let minimum = m.anciennete_mois_minimum;
-            (m.article, minimum, m.base, m.carence_jours, m.plafond_net == Some(true), m.subrogation, liste)
+            (minimum, m.base, m.carence_jours, m.plafond_net == Some(true), m.subrogation, m.source, liste)
         }
         (None, None) => return Ok(None),
     };
+    let selon = Selon::from(texte_de(&source, &clauses::FICHIER, "maintien_de_salaire")?);
     if anciennete < minimum {
-        return Ok(Some(Droit::PasDu(format!(
-            "{} (art. {}) demande {} mois d'ancienneté ; il y en a {}.",
-            nom,
-            article,
-            minimum.mois_dits(),
-            anciennete.mois_dits_au_dixieme()
-        ))));
+        let dit = dit!("{} mois d'ancienneté, votre convention en demande {}", anciennete.mois_dits_au_dixieme(), minimum.mois_dits());
+        return Ok(Some(Droit::PasDu(Raison::de(dit, selon))));
     }
-    let tranches = match liste {
-        Ok(t) => t,
-        Err(pas_du) => return Ok(Some(Droit::PasDu(pas_du))),
+    let Some(tranches) = liste else {
+        return Ok(Some(Droit::PasDu(Raison::de(dit!("votre convention ne dit rien pour cette ancienneté"), selon))));
     };
     Ok(Some(Droit::Du(MaintienDeSalaire {
-        texte: format!("{} (art. {})", nom, article),
+        texte: nom,
         base,
         carence,
         tranches,
         plafond_net,
         subrogation,
+        selon,
     })))
 }
 
 // ------------------------------------------------------------------ la phrase
 
-/// Le regime en une phrase : « la convention 1285 (art. X.4.6) : 3 mois à 100 % puis 3 mois à 75 % du salaire brut,
+/// Le regime en une phrase : « la convention 1285 : 3 mois à 100 % puis 3 mois à 75 % du salaire brut,
 /// sans carence ».
 pub fn phrase(r: &MaintienDeSalaire) -> String {
     let tr: Vec<String> = r

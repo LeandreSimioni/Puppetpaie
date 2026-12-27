@@ -71,6 +71,10 @@ pub enum FauteDeSource {
     EmetteurDUnArticleDeConvention,
     /// Un `idcc` sur une source qui n'est pas un texte de convention.
     IdccHorsDeSaPlace,
+    /// Un texte dont la table des pages ne dit pas ou il se lit (`page_du_texte`).
+    SansPage,
+    /// La table des pages elle-meme ne se lit pas.
+    TableDesPages,
 }
 
 impl std::fmt::Display for FauteDeSource {
@@ -86,6 +90,8 @@ impl std::fmt::Display for FauteDeSource {
             }
             FauteDeSource::EmetteurDUnArticleDeConvention => "un article du texte d'une convention a pour émetteur `convention`",
             FauteDeSource::IdccHorsDeSaPlace => "`idcc` ne se dit que d'un texte de convention",
+            FauteDeSource::SansPage => "`pages-des-textes.json` ne dit pas la page où ce texte, ou cet article, se lit",
+            FauteDeSource::TableDesPages => "`pages-des-textes.json` ne se lit pas",
         })
     }
 }
@@ -164,6 +170,8 @@ impl TexteCite {
 pub enum Emetteur {
     /// Codes, lois, decrets, arretes, ordonnances (Legifrance).
     Loi,
+    /// La Cour de cassation : ses arrets (Legifrance).
+    CourDeCassation,
     /// La convention collective et ses accords (les partenaires sociaux ; KALI, BOCC).
     Convention,
     /// Le Bulletin officiel de la securite sociale.
@@ -200,6 +208,48 @@ pub enum Emetteur {
     /// Une messagerie (Google, Orange, Free...) : la page d'aide ou elle dit ses serveurs IMAP et SMTP et le mot de passe
     /// qu'un logiciel de messagerie y prend (`messageries-base.json`).
     Messagerie,
+    /// L'editeur d'un logiciel de comptabilite : la notice du fichier d'ecritures que son logiciel importe.
+    EditeurDeLogiciel,
+}
+
+impl Emetteur {
+    /// Son nom, devant le passage qu'il a ecrit ; aucun quand le texte se nomme lui-meme (un code, un arrete, une
+    /// convention, la page d'aide d'une messagerie, la notice d'un logiciel).
+    fn nom(self) -> Option<&'static str> {
+        Some(match self {
+            Emetteur::Loi | Emetteur::CourDeCassation | Emetteur::Convention | Emetteur::Syndicat | Emetteur::Messagerie | Emetteur::EditeurDeLogiciel => return None,
+            Emetteur::Boss => "BOSS",
+            Emetteur::Ministere => "Ministère du travail",
+            Emetteur::Dgfip => "Impôts",
+            Emetteur::Urssaf => "Urssaf",
+            Emetteur::Unedic => "Unédic",
+            Emetteur::FranceTravail => "France Travail",
+            Emetteur::CourDesComptes => "Cour des comptes",
+            Emetteur::RegimeLocal => "Régime local d'Alsace-Moselle",
+            Emetteur::AgircArrco => "Agirc-Arrco",
+            Emetteur::Audiens => "Audiens",
+            Emetteur::Afdas => "Afdas",
+            Emetteur::CascSvp => "CASC-SVP",
+            Emetteur::GipMds => "Norme DSN",
+            Emetteur::Insee => "Insee",
+            Emetteur::NetEntreprises => "Net-entreprises",
+            Emetteur::AssuranceMaladie => "Assurance maladie",
+            Emetteur::ServicePublic => "Service Public",
+            Emetteur::ServiceCivique => "Agence du Service Civique",
+            Emetteur::Puppetpaie => "Mode d'emploi de PuppetPaie",
+        })
+    }
+}
+
+/// Le code de loi dont le fichier `f` porte les articles : celui de l'entrepot de la DILA, ou le dossier de son releve ;
+/// aucun pour un autre texte.
+fn code_de(f: &CheminDepose) -> Option<&'static str> {
+    use crate::dila::CodeDeLoi;
+    const CODES: [(CodeDeLoi, &str); 3] = [(CodeDeLoi::Travail, "travail"), (CodeDeLoi::SecuriteSociale, "securite-sociale"), (CodeDeLoi::Impots, "impots")];
+    if f.code() == Some("education") {
+        return Some("Code de l'éducation");
+    }
+    CODES.iter().find(|(c, cle)| f.code() == Some(*cle) || (f.code().is_none() && f.fichier().contains(&format!("/{}/", c.dossier())))).map(|(c, _)| c.nom())
 }
 
 /// Un texte depose, l'endroit, et ce qu'on y lit a l'identique. Son article se dit une fois : dans `legifrance` pour un
@@ -217,6 +267,8 @@ pub struct Source {
     pub legifrance: Option<crate::dila::ArticleDeLegifrance>,
     /// L'annee dont le texte dit les taux, quand un autre en dit ceux d'une annee suivante (`Source::de_l_annee`).
     pub annee: Option<socle::mois::Annee>,
+    /// La page ou le texte se lit : aucune source ne se lit sans elle.
+    ou_lire: crate::page_du_texte::OuLire,
 }
 
 /// UNE SOURCE TELLE QU'ELLE S'ECRIT, avant que son texte et son article ne soient dits une seule fois (`Source`) : un
@@ -270,7 +322,17 @@ impl Source {
             },
             (None, None) => return Err(FauteDeSource::SourceIncomplete),
         };
-        Ok(Source { texte, emetteur, citation, annexe, legifrance, annee: None })
+        use crate::page_du_texte::OuLire;
+        let ou_lire = match (&legifrance, &texte) {
+            (Some(l), _) => OuLire::EnLigne(l.adresse()),
+            (None, TexteCite::Convention { article, .. }) => OuLire::EnLigne(article.adresse()),
+            (None, TexteCite::Depose { fichier, article, .. }) => match crate::page_du_texte::ou_lire(fichier, article.as_deref()) {
+                Ok(Some(ou)) => ou,
+                Ok(None) => return Err(FauteDeSource::SansPage),
+                Err(_) => return Err(FauteDeSource::TableDesPages),
+            },
+        };
+        Ok(Source { texte, emetteur, citation, annexe, legifrance, annee: None, ou_lire })
     }
 
     /// CELLES QUI DISENT LE TAUX DE L'ANNEE `annee` : les textes sans annee, et, de ceux qui en ont une, les derniers
@@ -315,22 +377,57 @@ impl Source {
         match (&self.legifrance, &self.texte) {
             (Some(l), _) => Some(l.nom()),
             (None, TexteCite::Convention { .. }) => Some(self.texte.nom()),
-            (None, TexteCite::Depose { article, .. }) => article.as_deref().map(str::to_string),
+            (None, TexteCite::Depose { fichier, article, .. }) => article.as_deref().map(|a| match (code_de(fichier), a.chars().next()) {
+                (Some(code), Some(p)) if p.is_ascii_digit() => format!("{}, art. {}", code, a),
+                (Some(code), Some(p @ ('L' | 'R' | 'D'))) => format!("{}, art. {}. {}", code, p, a[1..].trim_start_matches(['.', ' '])),
+                _ => a.to_string(),
+            }),
         }
     }
 
-    /// LE PASSAGE CITE, RECOPIE : « sa citation » (son nom, `nom_du_passage`). La seule redaction d'un passage recopie :
-    /// l'aide d'une ligne et l'information d'un jour chome la prennent ici.
-    pub fn recopie(&self) -> String {
-        match self.nom_du_passage() {
-            Some(nom) => format!("« {} » ({})", self.citation, nom),
-            None => format!("« {} »", self.citation),
+    /// LE NOM DU TEXTE A LIRE : celui du passage (`nom_du_passage`), avec qui l'ecrit quand il ne le dit pas (« BOSS,
+    /// Indemnités de rupture, § 410 ») ; sans article, qui l'ecrit.
+    pub fn nom_a_lire(&self) -> String {
+        match (self.nom_du_passage(), self.emetteur.nom()) {
+            (Some(p), Some(e)) if !p.to_lowercase().replace('-', " ").contains(&e.to_lowercase().replace('-', " ")) && self.article_de_convention().is_none() => format!("{}, {}", e, p),
+            (Some(p), _) => p,
+            (None, Some(e)) => e.to_string(),
+            (None, None) => self.texte.nom(),
         }
+    }
+
+    /// LE PASSAGE CITE, RECOPIE : « sa citation » (son nom, `nom_a_lire` ; et que le lien ouvre notre copie, quand le
+    /// texte n'a pas de page publique connue). La seule redaction d'un passage recopie : l'aide d'une ligne et
+    /// l'information d'un jour chome la prennent ici.
+    pub fn recopie(&self) -> String {
+        let copie = match self.ou_lire {
+            crate::page_du_texte::OuLire::NotreCopie(_) => Some("notre copie".to_string()),
+            crate::page_du_texte::OuLire::EnLigne(_) => None,
+        };
+        let nom: Vec<String> = std::iter::once(self.nom_a_lire()).chain(copie).collect();
+        format!("« {} » ({})", self.citation, nom.join(", "))
+    }
+
+    /// LE PASSAGE CITE, IMPRIME : lui (`recopie`), puis l'adresse ou le lire hors du logiciel ; un article de convention se
+    /// lit sur Legifrance.
+    pub fn imprimee(&self) -> String {
+        let adresse = match self.article_de_convention() {
+            Some((_, article)) => article.adresse().texte().to_string(),
+            None => self.adresse(),
+        };
+        format!("{} : {}", self.recopie(), adresse)
+    }
+
+    /// L'ADRESSE OU LE PASSAGE SE LIT, ouverte sur lui (`page_du_texte::au_passage`) : la page officielle du texte, celle de
+    /// l'article sur Legifrance, ou la copie du depot.
+    pub fn adresse(&self) -> String {
+        let (crate::page_du_texte::OuLire::EnLigne(u) | crate::page_du_texte::OuLire::NotreCopie(u)) = &self.ou_lire;
+        crate::page_du_texte::au_passage(u, &self.citation)
     }
 }
 
 /// UN TEXTE A LIRE, TEL QU'ON LE MONTRE : son libelle et son adresse, resolus une fois (`lus`, ou le texte entier d'une
-/// convention, `la_convention`) ; sans adresse, il ne se dessine pas en lien. L'aide d'une ligne en rend un par passage
+/// convention, `la_convention`) : aucun ne se montre sans son lien. L'aide d'une ligne en rend un par passage
 /// cite ; un avis de la paie les garde tels quels dans la paie (`engagement::Avis`) : ce qu'on y relit est ce que la
 /// personne a vu, sans rien relire des sources.
 ///
@@ -339,23 +436,28 @@ impl Source {
 /// source, le premier étant la règle elle-même ; ou le texte entier d'une convention, que l'avis renvoie à vérifier («
 /// Voir la convention », `TexteALire::la_convention`) : un passage de la convention, « lire dans la convention » et
 /// l'adresse de la convention ouverte à son article, le passage surligné (`droit::texte_de_convention::adresse`) ; un
-/// passage d'un autre texte, recopié avec son nom (`droit::source::Source::recopie`), et l'adresse de son article sur
-/// Légifrance quand sa source la dit (`ArticleDeLegifrance`) ; sans adresse, il ne se dessine pas en lien. Sous une
+/// passage d'un autre texte, recopié avec son nom (`droit::source::Source::recopie`), et l'adresse où il se lit
+/// (`droit::source::Source::adresse`). Sous une
 /// ligne d'une pièce déposée comparée au minimum, l'article qui le fixe : « l'article » sur la page des droits
 /// (`TexteALire::l_article`), « Lire l'article » au bout de la phrase d'un contrat relu (`TexteALire::lire_l_article`).
 /// Sous une case de fiche, la page d'un organisme où lire une valeur que lui seul donne (`TexteALire::page` : le code
 /// APE en NAF 2025, sur sirene.gouv.fr) ; sous l'aide d'une case de frais, chaque texte qu'elle cite, sur la page d'où
-/// vient son texte déposé (`engagement::TexteDesFrais` : l'arrêté de 2025, celui de 2006, le BOSS), et sous celle du
+/// vient son texte déposé (`engagement::aide_de_case`), et sous celle du
 /// genre d'un avantage en nature, la fiche 827 de net-entreprises. Sous un conseil « Le saviez-vous ? », dont le nom
-/// des sources est déjà écrit, un « lire » par source qui a une adresse (`droit::source::a_lire`). Un avis de la paie
+/// des sources est déjà écrit, un « lire » par source (`droit::source::a_lire`). Un avis de la paie
 /// le garde tel quel dans la paie (`engagement::Avis`, `liens`) : ce qui s'y relit est ce que la personne a vu, sans
 /// rien relire des sources.
 #[derive(Debug, Clone, PartialEq, Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct TexteALire {
     libelle: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    adresse: Option<String>,
+    adresse: String,
+}
+
+impl From<TexteALire> for socle::ecran::LienRendu {
+    fn from(t: TexteALire) -> socle::ecran::LienRendu {
+        socle::ecran::LienRendu { libelle: t.libelle, adresse: t.adresse }
+    }
 }
 
 impl TexteALire {
@@ -374,7 +476,7 @@ impl TexteALire {
     /// salaires d'un minimum, sa ligne de la grille surlignee) ; sans un tel passage, au texte entier.
     pub fn la_convention(idcc: &crate::fiche::Idcc, cites: &[Source]) -> TexteALire {
         let (adresse, _) = Self::ouverte(idcc, cites);
-        TexteALire { libelle: VOIR_LA_CONVENTION.to_string(), adresse: Some(adresse) }
+        TexteALire { libelle: VOIR_LA_CONVENTION.to_string(), adresse }
     }
 
     /// « L'ARTICLE » : la meme adresse que `la_convention`, dite par ce qu'elle ouvre (la page des droits, sous une paie
@@ -382,7 +484,7 @@ impl TexteALire {
     /// texte, « la convention » sinon.
     pub fn l_article(idcc: &crate::fiche::Idcc, cites: &[Source]) -> TexteALire {
         let (adresse, a_l_article) = Self::ouverte(idcc, cites);
-        TexteALire { libelle: if a_l_article { "l'article" } else { "la convention" }.to_string(), adresse: Some(adresse) }
+        TexteALire { libelle: if a_l_article { "l'article" } else { "la convention" }.to_string(), adresse }
     }
 
     /// « LIRE L'ARTICLE » : la meme adresse que `l_article`, dite au bout de la phrase d'une ligne d'un contrat depose
@@ -390,7 +492,7 @@ impl TexteALire {
     /// est un article de son texte, « Lire la convention » sinon.
     pub fn lire_l_article(idcc: &crate::fiche::Idcc, cites: &[Source]) -> TexteALire {
         let (adresse, a_l_article) = Self::ouverte(idcc, cites);
-        TexteALire { libelle: if a_l_article { "Lire l'article" } else { "Lire la convention" }.to_string(), adresse: Some(adresse) }
+        TexteALire { libelle: if a_l_article { "Lire l'article" } else { "Lire la convention" }.to_string(), adresse }
     }
 
     /// L'adresse du texte de la convention `idcc`, ouvert a l'article et au passage que cite le premier des passages
@@ -406,21 +508,44 @@ impl TexteALire {
     /// « Voir la convention » tel qu'un avis ecrit avant l'a garde : l'adresse qu'il porte (`engagement::Avis`), relue
     /// telle qu'elle etait.
     pub fn la_convention_gardee(adresse: &socle::adresse::Url) -> TexteALire {
-        TexteALire { libelle: VOIR_LA_CONVENTION.to_string(), adresse: Some(adresse.texte().to_string()) }
+        TexteALire { libelle: VOIR_LA_CONVENTION.to_string(), adresse: adresse.texte().to_string() }
+    }
+
+    /// UN TEXTE PAR SON NOM (« Code du travail, art. L. 1243-8 »), ouvert sur le passage cite : ses mots se lisent dans le
+    /// « i » a cote (un avis, `crate::avis::Avis` ; une ligne du bulletin en clair).
+    pub fn nomme(s: &Source) -> TexteALire {
+        let adresse = match s.article_de_convention() {
+            Some((idcc, article)) => crate::texte_de_convention::adresse(idcc, Some(article), Some(&s.citation), None),
+            None => s.adresse(),
+        };
+        let nom = s.nom_a_lire();
+        let mut lettres = nom.chars();
+        TexteALire { libelle: lettres.next().into_iter().flat_map(char::to_uppercase).chain(lettres).collect(), adresse }
+    }
+
+    /// LE MEME TEXTE, OUVERT SUR LA MEME PAGE (deux phrases d'un article) : son nom ne se lit qu'une fois a cote d'un avis ;
+    /// les mots des deux passages sont dans son « i ».
+    pub fn meme_page(&self, autre: &TexteALire) -> bool {
+        let page = |t: &TexteALire| t.adresse.split('#').next().map(str::to_string);
+        self.libelle == autre.libelle && page(self) == page(autre)
+    }
+
+    /// Un lien tel qu'un avis ecrit l'a garde.
+    pub(crate) fn garde(libelle: String, adresse: String) -> TexteALire {
+        TexteALire { libelle, adresse }
     }
 
     /// UNE PAGE D'UN ORGANISME, par son libelle et son adresse (la page de l'INSEE ou lire son code APE en NAF 2025,
     /// `declarations::naf::SIRENE`).
     pub fn page(libelle: &str, adresse: &socle::adresse::Url) -> TexteALire {
-        TexteALire { libelle: libelle.to_string(), adresse: Some(adresse.texte().to_string()) }
+        TexteALire { libelle: libelle.to_string(), adresse: adresse.texte().to_string() }
     }
 }
 
 /// LES PASSAGES CITES `cites`, dans leur ordre, chacun avec la convention qui le lit (aucune : la loi seule), tels qu'on
 /// les montre : la seule redaction d'un passage cite (l'aide d'une ligne, un avis de la paie). Un article du texte de sa
 /// convention ouvre la convention a cet article, le passage surligne (`texte_de_convention::adresse`) ; un passage
-/// d'un autre texte se recopie avec son nom (`Source::recopie`), et ouvre son article sur Legifrance quand sa source le
-/// situe. Plusieurs passages d'une convention se distinguent par leur rang. Ce qu'elle lit d'une source l'a ete a sa porte.
+/// d'un autre texte se recopie avec son nom (`Source::recopie`), et s'ouvre ou il se lit (`Source::adresse`). Plusieurs passages d'une convention se distinguent par leur rang. Ce qu'elle lit d'une source l'a ete a sa porte.
 pub fn lus<'a>(cites: impl IntoIterator<Item = (&'a Source, Option<&'a crate::fiche::Idcc>)>) -> Vec<TexteALire> {
     let cites: Vec<_> = cites.into_iter().collect();
     // La convention dont le passage est, quand il est un article de son texte, et cet article.
@@ -438,53 +563,52 @@ pub fn lus<'a>(cites: impl IntoIterator<Item = (&'a Source, Option<&'a crate::fi
             Some((idcc, article)) => {
                 rang += 1;
                 let libelle = if combien == 1 { "lire dans la convention".to_string() } else { format!("lire dans la convention ({})", rang) };
-                lus.push(TexteALire { libelle, adresse: Some(crate::texte_de_convention::adresse(idcc, Some(article), Some(&s.citation), None)) });
+                lus.push(TexteALire { libelle, adresse: crate::texte_de_convention::adresse(idcc, Some(article), Some(&s.citation), None) });
             }
-            None => lus.push(TexteALire { libelle: s.recopie(), adresse: s.legifrance.as_ref().map(crate::dila::ArticleDeLegifrance::adresse) }),
+            None => lus.push(TexteALire { libelle: s.recopie(), adresse: s.adresse() }),
         }
     }
     lus
 }
 
 /// LES TEXTES QU'UNE PHRASE CITE, A LIRE, quand sa reference est deja ecrite a cote (un conseil « Le saviez-vous ? » :
-/// le nom de chaque source cite) : de chaque source qui a une adresse, un lien « lire » (« lire (2) » quand il y en a
-/// plusieurs) : l'article de sa convention, le passage surligne, ou son article sur Legifrance ; une source sans adresse
-/// n'en donne pas (son nom est deja dit).
+/// le nom de chaque source cite) : de chaque source, un lien « lire » (« lire (2) » quand il y en a plusieurs) : l'article
+/// de sa convention, le passage surligne, ou la page ou le texte se lit.
 pub fn a_lire<'a>(cites: impl IntoIterator<Item = &'a Source>) -> Vec<TexteALire> {
     let adresses: Vec<String> = cites
         .into_iter()
-        .filter_map(|s| match s.article_de_convention() {
-            Some((idcc, article)) => Some(crate::texte_de_convention::adresse(idcc, Some(article), Some(&s.citation), None)),
-            None => s.legifrance.as_ref().map(crate::dila::ArticleDeLegifrance::adresse),
+        .map(|s| match s.article_de_convention() {
+            Some((idcc, article)) => crate::texte_de_convention::adresse(idcc, Some(article), Some(&s.citation), None),
+            None => s.adresse(),
         })
         .collect();
     let n = adresses.len();
     adresses
         .into_iter()
         .enumerate()
-        .map(|(i, adresse)| TexteALire { libelle: if n == 1 { "lire".to_string() } else { format!("lire ({})", i + 1) }, adresse: Some(adresse) })
+        .map(|(i, adresse)| TexteALire { libelle: if n == 1 { "lire".to_string() } else { format!("lire ({})", i + 1) }, adresse })
         .collect()
 }
 
-/// LES ARTICLES D'UN CALCUL, A LIRE (les indemnites de la page des droits), tires des sources des donnees qu'il lit : chaque
-/// article une seule fois, ceux d'un code ensemble, le premier avec le nom de son code, les autres textes a la fin. Un
-/// article s'ouvre sur Legifrance quand sa source le situe ; une source qui n'en dit aucun ne se montre pas.
-pub fn articles_a_lire<'a>(cites: impl IntoIterator<Item = &'a Source>) -> Vec<TexteALire> {
-    let mut par_code: Vec<(crate::dila::CodeDeLoi, Vec<&crate::dila::ArticleDeLegifrance>)> = Vec::new();
-    let mut autres: Vec<String> = Vec::new();
+/// UN PASSAGE A LIRE sous un calcul (la page des droits) : ses mots, puis le texte qui les porte, ouvert ou ils se lisent.
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+pub struct PassageALire {
+    mots: String,
+    libelle: String,
+    adresse: String,
+}
+
+/// LES PASSAGES QUI FONDENT UN CALCUL, tires des sources des donnees qu'il lit, dans leur ordre, chacun une fois.
+pub fn passages_a_lire<'a>(cites: impl IntoIterator<Item = &'a Source>) -> Vec<PassageALire> {
+    let mut lus: Vec<PassageALire> = Vec::new();
     for s in cites {
-        match (&s.legifrance, s.article_dit()) {
-            (Some(l), _) => match par_code.iter_mut().find(|(c, _)| *c == l.code) {
-                Some((_, deja)) if deja.iter().any(|x| x.article == l.article) => {}
-                Some((_, deja)) => deja.push(l),
-                None => par_code.push((l.code, vec![l])),
-            },
-            (None, Some(a)) if !autres.contains(&a) => autres.push(a),
-            _ => {}
+        let TexteALire { libelle, adresse } = TexteALire::nomme(s);
+        let p = PassageALire { mots: format!("« {} »", s.citation), libelle, adresse };
+        if !lus.contains(&p) {
+            lus.push(p);
         }
     }
-    let des_codes = par_code.iter().flat_map(|(_, articles)| articles.iter().enumerate()).map(|(i, l)| TexteALire { libelle: if i == 0 { l.nom() } else { l.article.to_string() }, adresse: Some(l.adresse()) });
-    des_codes.chain(autres.into_iter().map(|libelle| TexteALire { libelle, adresse: None })).collect()
+    lus
 }
 
 /// Ce qui fonde une valeur : les textes d'un meme emetteur (`Texte`), ou des textes d'emetteurs distincts qui convergent,
@@ -517,7 +641,7 @@ impl TryFrom<FondementLu> for Fondement {
     fn try_from(l: FondementLu) -> Result<Self, FauteDeSource> {
         let a_plat = l.fichier.is_some() || l.emetteur.is_some() || l.article.is_some() || l.citation.is_some() || l.legifrance.is_some() || l.idcc.is_some();
         match (l.sources, l.raisonnement) {
-            (Some(sources), Some(raisonnement)) if !a_plat => Ok(Fondement::Convergence { sources: sources.into(), raisonnement: raisonnement.into() }),
+            (Some(sources), Some(raisonnement)) if !a_plat && !sources.is_empty() => Ok(Fondement::Convergence { sources: sources.into(), raisonnement: raisonnement.into() }),
             (Some(sources), None) if !a_plat && !sources.is_empty() => Ok(Fondement::Texte(sources.into())),
             (None, None) => match (l.emetteur, l.citation) {
                 (Some(emetteur), Some(citation)) => Ok(Fondement::Texte(std::sync::Arc::from([Source::de(l.fichier, emetteur, l.article, citation, l.annexe, l.legifrance, l.idcc)?]))),

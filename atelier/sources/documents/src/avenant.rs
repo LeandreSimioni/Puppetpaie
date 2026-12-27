@@ -31,7 +31,7 @@ use socle::grandeurs::Montant;
 use socle::mois::Mois;
 use droit::emplois::emploi_de;
 use socle::nfkc::nfkc;
-use socle::echec::{refus, R};
+use socle::echec::R;
 
 
 // ------------------------------------------------------ le texte qu'on compare
@@ -297,7 +297,7 @@ fn dates_travail(catalogues: &droit::catalogue::Catalogues, regles: &droit::cata
         groupes.join(", ")
     };
     if let (PlaceDuMois::Premier | PlaceDuMois::Milieu, true) = (e.place_du_mois()?, e.planning.is_empty()) {
-        let fin = e.contrat().fin().ok_or_else(|| refus("contrat sans fin"))?;
+        let fin = e.contrat().fin().ok_or_else(|| socle::refus!("contrat sans fin"))?;
         texte += &format!(", puis les dates du planning jusqu'au {}", fin.jj_mm_aaaa());
     }
     Ok(texte)
@@ -329,7 +329,7 @@ fn marqueurs(lu: &droit::contexte::LuDeLaCompagnie, ent: &ChampsEntreprise, fich
     poser(Marqueur::EmployeurLicence, licence);
     // Le numero sous lequel la compagnie est affiliee a la Caisse : son numero d'adherent (`conges_spectacles::adherent`).
     poser(Marqueur::EmployeurCongesspectacles, crate::conges_spectacles::adherent(ent)?);
-    poser(Marqueur::ContratFin, e.contrat().fin().ok_or_else(|| refus("contrat sans fin"))?.jj_mm_aaaa());
+    poser(Marqueur::ContratFin, e.contrat().fin().ok_or_else(|| socle::refus!("contrat sans fin"))?.jj_mm_aaaa());
     poser(Marqueur::ContratDatesTravail, dates_travail(catalogues, regles, e)?);
     poser(Marqueur::ContratLieu, lieu_du_contrat(e));
     // Le jour du versement que la paie dit (`engagement::Engagement::versement_dit`, que sa forme ecrite porte).
@@ -491,7 +491,7 @@ pub fn modifications(m: &Modele, avant: &Valeurs, apres: &Valeurs) -> R<Vec<Modi
 /// de l'avenant, rien ne change.
 pub fn modification_d_apercu(m: &Modele, v: &Valeurs) -> R<Modification> {
     let v = &pour_la_fabrique(v);
-    let i = m.articles.iter().position(|(_, a)| modele::s_imprime(a, v)).ok_or_else(|| refus("Le modèle du contrat n'imprime aucun article : l'avenant n'a rien à citer."))?;
+    let i = m.articles.iter().position(|(_, a)| modele::s_imprime(a, v)).ok_or_else(|| socle::refus!("Le modèle du contrat est vide : l'avenant n'a rien à citer."))?;
     let (titre, corps) = &m.articles[i];
     let mut textes = Vec::new();
     for bloc in corps {

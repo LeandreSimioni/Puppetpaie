@@ -46,10 +46,10 @@
     "types_permis_par_motif": {
       "quoi": "Les motifs de rupture qui LIMITENT le type de preavis declarable. Un motif absent de cette table n'est pas limite. Sans elle, un FCTU de rupture conventionnelle portant un preavis de deux mois partirait, et CCH-12 le ferait rejeter.",
       "motifs": {
-        "034": {"types": ["60", "90"], "controle": "CCH-11"},
-        "035": {"types": ["60", "90"], "controle": "CCH-11"},
-        "043": {"types": ["90"], "controle": "CCH-12"},
-        "110": {"types": ["90"], "controle": "CCH-12"}
+        "034": {"types": ["60", "90"]},
+        "035": {"types": ["60", "90"]},
+        "043": {"types": ["90"]},
+        "110": {"types": ["90"]}
       },
       "note": "Pourquoi 90 pour une rupture conventionnelle. Il n'y a pas de preavis dans une rupture conventionnelle : la convention FIXE la date de rupture (L1237-13), elle ne la fait pas courir. « 90 - pas de clause de preavis applicable » n'est donc pas un pis-aller, c'est la verite du contrat."
     }

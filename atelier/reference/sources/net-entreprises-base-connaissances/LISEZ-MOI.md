@@ -420,6 +420,15 @@ d'absence (`TypeDeRemuneration::PercueHorsEna` et `HabituelleHorsEna`, depuis le
   `csa::tests`. Inférences (passation D2) : l'Alsace-Moselle par l'assiette de son CTP 993 ; la progression de 10 % comme
   le guide la calcule (A05 de N contre A05 de N-1) ; « excède deux mille » sous la règle des cinq ans.
 
+## Le compte et le mandat du prélèvement à la source (fiche 1798)
+
+- **1798, « Modalités de prélèvement en PASRAU »** : URL https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/1798 ;
+  « Date de modification : 22/03/2025 » ; relevée le 26/12/2026 par `curl`. Brut et texte (le corps de la réponse) :
+  `net-entreprises-fiche1798-modalites-prelevement-20250322` (.html, .txt). Ce qu'on en lit : le collecteur déclare son compte
+  bancaire dans son espace professionnel, puis « il faudra éditer le mandat, le signer, et à l'envoyer à la banque » avant toute
+  utilisation. La fiche est rangée sous PASRAU ; le compte de la DSN se déclare au même endroit (BOFiP, BOI-IR-PAS-30-10-30-20).
+  Où le site s'en sert : `atelier/site/premier-employeur/`, étape « Les impôts ».
+
 ## Le trop-versé : fiches 1931 et 1328 (21/10/2026)
 
 Une correction à la baisse (« Corriger ce mois ») peut faire ressortir négative la somme qu'un mois doit à un organisme
@@ -714,6 +723,8 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `net-entreprises-fiche1722-annulation-fin-de-contrat-transmise-a-tort-20250326.txt` : `e788bf1d949315bb68ea5cba914988bea56861e134904921377de7c0a77beab2`
 - `net-entreprises-fiche1741-contrat-infra-dsn-mensuelle-20250707.html` : `d40fd7a71195cfdf0fa46a0a1b974de3cb8d78dd19d1bde5b8c3a3f80bcfba42`
 - `net-entreprises-fiche1741-contrat-infra-dsn-mensuelle-20250707.txt` : `2f738406e23e61d2fe951393d034428598f4f34fb7799f630e18d6a32a40da88`
+- `net-entreprises-fiche1798-modalites-prelevement-20250322.html` : `544fe894222014719d769542ead71cbddac771a19ead627baaa2bb4da4d2a488`
+- `net-entreprises-fiche1798-modalites-prelevement-20250322.txt` : `4a22491e0666a252dc971d6b93a88b0667f9bd622b551aa85d0f9e4c96abb79d`
 - `net-entreprises-fiche1821-rectification-assiette-fiscale-20260811.pdf` : `63a7c9a05ee53f340435cf565e2a48e6aca7b325d8cd782ecc07a6993211d2bb`
 - `net-entreprises-fiche1821-rectification-assiette-fiscale-20260811.txt` : `2d7d62a1b26ceefba1c97811807087ecc3798f5fc50b656999d348f285bb4d15`
 - `net-entreprises-fiche1902-circuit-derogatoire-cddu-d-20250512.html` : `5ebe95cba9e94aa105a870a5b7e1b3a6799ed6b4b3afba786240967a4dbdae2e`

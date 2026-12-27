@@ -12,6 +12,7 @@
 //! ne lit que les paies ecrites d'un engagement valide.
 #![forbid(unsafe_code)]
 
+pub mod activite_partielle;
 pub mod affectation;
 pub mod affiches;
 pub mod annee;
@@ -71,7 +72,10 @@ use droit::natures::{ModaliteDuTempsDeTravail, MotifDeRecours, MotifDeRupture, N
 pub use ligne::{DateDeLigne, LignePaie};
 use socle::date::{Jour, Periode, PeriodeOuverte};
 use socle::mois::Mois;
+pub use droit::avis::Avis;
 use droit::emplois;
+use droit::avis::{Selon, TextesDesAvis};
+use droit::{detail, dit};
 
 use socle::echec::{refus, Echec, R};
 use socle::grandeurs::{courte, sans_zero, Cachets, Heures, Jours, Montant, MontantUnitaire, Unites};
@@ -309,7 +313,7 @@ impl Engagement {
     /// et le refus le dit.
     pub fn numero_declare(&self) -> R<&numeros::NumeroContrat> {
         self.numero.as_ref().ok_or_else(|| {
-            socle::echec::cle(format!("{} : le contrat n'a pas de numéro (S21.G00.40.009), il ne se déclare pas. Valider l'engagement le lui donne.", self.qui()), "numero")
+            socle::echec::cle(socle::mots!("{} : le contrat n'a pas de numéro (S21.G00.40.009), il ne se déclare pas. Valider l'engagement le lui donne.", self.qui()), "numero")
         })
     }
 
@@ -363,13 +367,13 @@ impl Engagement {
             ));
         }
         if lignes.is_empty() && mois_saisi.is_none() {
-            return Err(refus("Un engagement sans aucune ligne de paie doit dire son mois."));
+            return Err(socle::refus!("Un engagement sans aucune ligne de paie doit dire son mois."));
         }
 
         // Un contrat permanent ne se deduit pas de ses dates.
         // Une nature se dit, elle ne se devine pas (regle 6).
         let Some(nature) = v.nature else {
-            return Err(socle::echec::cle(format!("{}{}", qui, PAS_DE_NATURE), "nature").reclasser(socle::echec::Classe::SaisieIncomplete));
+            return Err(socle::echec::cle(socle::mots!("{}{}", qui, PAS_DE_NATURE), "nature").reclasser(socle::echec::Classe::SaisieIncomplete));
         };
         let nat = nature.proprietes()?;
         let mensuel = nat.mensuelle();
@@ -402,11 +406,11 @@ impl Engagement {
             }
             if !fin_saisie && !nat.duree_indeterminee {
                 return Err(socle::refus!(
-                    "{} : saisissez la date de fin de son {}, sous « Contrat ».\n\
-                     Un contrat à durée déterminée dit sa fin : la déclaration l'exige (S21.G00.40.010, CCH-12).",
+                    "{} : saisissez la date de fin de son {}, sous « Contrat ».",
                     qui,
                     nat.libelle
-                ));
+                )
+                .selon(&droit::avis::textes()?.fin_d_un_cdd_declaree));
             }
         }
 
@@ -443,7 +447,7 @@ impl Engagement {
                  Les jours partent dans la déclaration (bloc 53, unité 12) et dans l'AEM, et ce sont eux qui ouvrent \
                  les droits : un mois payé en compte au moins un.",
                 qui,
-                socle::grandeurs::ecrit::sans_zero::dit(jours),
+                socle::texte::virgule(jours),
                 lignes.len()
             ));
         }
@@ -743,23 +747,22 @@ impl Engagement {
     }
 
     /// CE QUE LE DERNIER MOIS D'UN CONTRAT PAYE AU MOIS LAISSE A FAIRE : le bulletin porte le solde de tout compte, et la
-    /// fin du contrat se signale ensuite. La ligne du contrat le dit sous ses lignes de paie, et la DSN du mois le
-    /// rappelle avant son depot. `None` : un contrat d'usage, un contrat sans fin dite, ou un mois qui n'est pas le
+    /// fin du contrat se signale ensuite. La carte le dit, et la DSN du mois le rappelle avant son depot. `None` : un contrat d'usage, un contrat sans fin dite, ou un mois qui n'est pas le
     /// dernier.
-    pub fn fin_de_contrat_a_faire(&self) -> R<Option<&'static str>> {
+    pub fn fin_de_contrat_a_faire(&self) -> R<Option<Avis>> {
         let nat = self.nat()?;
-        if !nat.mensuelle() || self.contrat().fin().is_none() {
-            return Ok(None);
-        }
+        let Some(fin) = self.contrat().fin().filter(|_| nat.mensuelle()) else { return Ok(None) };
+        let textes = droit::avis::textes()?;
         Ok(match self.place_du_mois()? {
             // Un stage n'a ni signalement de fin ni solde de tout compte : l'attestation de stage (Urssaf, « Accueillir un
             // stagiaire étudiant » : « la durée effective totale du stage »), qu'ecrit le geste de sa carte.
             PlaceDuMois::Seul | PlaceDuMois::Dernier if nat.stage() => {
-                Some("remettre au stagiaire son attestation de stage")
+                Some(Avis::info(dit!("Le stage finit le {} : remettez au stagiaire son attestation.", fin.jj_mm_aaaa()), &textes.fin_d_un_stage))
             }
             PlaceDuMois::Seul | PlaceDuMois::Dernier => Some(
-                "le bulletin porte le solde de tout compte ; ensuite, signaler la fin de contrat dans les cinq jours \
-                 (l'attestation France Travail part avec) et remettre au salarié son certificat de travail et son reçu pour solde de tout compte (Fin de contrat)",
+                Avis::info(dit!("Le contrat finit le {} : après cette paie, signalez sa fin (« Fin de contrat »).", fin.jj_mm_aaaa()), &textes.fin_d_un_contrat).en_detail(detail!(
+                    "Le bulletin porte le solde de tout compte. La fin se signale dans les cinq jours ouvrés, et l'attestation France Travail part avec. Le salarié reçoit aussi son certificat de travail et son reçu pour solde de tout compte."
+                )),
             ),
             PlaceDuMois::Premier | PlaceDuMois::Milieu => None,
         })
@@ -834,7 +837,7 @@ impl Engagement {
     pub fn date_du_versement(&self) -> R<Jour> {
         self.versement_dit()?.ok_or_else(|| {
             socle::echec::cle(
-                format!("{} : la paie importée de {} ne dit pas le jour de son versement ; elle ne se refait pas ici.", self.nom, self.mois),
+                socle::mots!("{} : la paie importée de {} ne dit pas le jour de son versement ; elle ne se refait pas ici.", self.nom, self.mois),
                 "date_paiement",
             )
         })
@@ -1007,69 +1010,6 @@ impl Engagement {
 
 // ------------------------------------------------------- depuis un fichier
 
-/// Un avertissement pose sur la paie ; `info` : renseigne sans rien demander, ou vient de la convention (un minimum
-/// conventionnel, `minima::avertissements`), en gris sur la carte ; sans lui, ce qui vient de la loi (le SMIC). Il s'ecrit `{texte, info}` dans la paie
-/// ecrite et son compteur de conges, et `liens` quand il renvoie a des textes : chacun a part de la phrase, son libelle
-/// et son adresse resolus quand l'avis se fabrique (`droit::source::TexteALire`), qui s'affichent tels quels
-/// (`routes::mois::AvisVu`).
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(try_from = "AvisEcrit")]
-pub struct Avis {
-    pub texte: String,
-    pub info: bool,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub liens: Vec<droit::source::TexteALire>,
-}
-
-impl Avis {
-    /// Un avis sans texte a voir a part.
-    pub fn de(texte: String, info: bool) -> Avis {
-        Avis { texte, info, liens: Vec::new() }
-    }
-}
-
-/// UN AVIS TEL QU'IL S'ECRIT dans une paie ou un compteur : `liens` ; ou, ecrit avant, `convention`, l'adresse de sa
-/// seule convention (un lien, `TexteALire::la_convention_gardee`, telle qu'elle etait), que le premier enregistrement
-/// reecrit en `liens`. L'avis du
-/// minimum conventionnel (`minima::a_verifier`) s'est ecrit d'abord avec cette adresse collee au bout de sa phrase
-/// (« … vérifiez-le sur le texte de la convention : https://… . ») : il se lit en sa forme d'aujourd'hui, la phrase en
-/// mots et l'adresse a part. Les deux cles ensemble se refusent : aucune ecriture ne les a jamais portees ensemble.
-#[derive(serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-struct AvisEcrit {
-    texte: String,
-    info: bool,
-    convention: Option<socle::adresse::Url>,
-    liens: Option<Vec<droit::source::TexteALire>>,
-}
-
-impl TryFrom<AvisEcrit> for Avis {
-    type Error = String;
-    fn try_from(a: AvisEcrit) -> Result<Avis, String> {
-        const AVANT: &str = " vérifiez-le sur le texte de la convention : ";
-        let (texte, info) = (a.texte, a.info);
-        match (a.convention, a.liens) {
-            (None, Some(liens)) => Ok(Avis { texte, info, liens }),
-            (Some(adresse), None) => Ok(Avis { texte, info, liens: vec![droit::source::TexteALire::la_convention_gardee(&adresse)] }),
-            (Some(_), Some(_)) => Err("un avis dit ses liens (`liens`) ou l'adresse de sa convention (`convention`), pas les deux".to_string()),
-            (None, None) => {
-                // L'ancienne phrase ecrivait « {phrase}{AVANT}{adresse}. » : seul ce dernier point se retire, et une
-                // adresse qui finit elle-meme par un point le garde. Une adresse qui ne se lit pas laisse l'avis tel qu'il
-                // s'ecrivait, la phrase entiere : le meme texte qu'avant, rien de perdu.
-                let ancienne = || {
-                    let (phrase, adresse) = texte.rsplit_once(AVANT)?;
-                    let adresse = socle::adresse::Url::lire(adresse.strip_suffix('.')?).ok()?;
-                    Some((format!("{} vérifiez-le sur le texte de la convention.", phrase), adresse))
-                };
-                Ok(match ancienne() {
-                    Some((phrase, adresse)) => Avis { texte: phrase, info, liens: vec![droit::source::TexteALire::la_convention_gardee(&adresse)] },
-                    None => Avis { texte, info, liens: Vec::new() },
-                })
-            }
-        }
-    }
-}
-
 /// UNE LIGNE DE FRAIS NE FAIT PAS LES JOURS DE L'ENGAGEMENT (`ligne::Frais`, rangee comme telle a la porte : sa rubrique
 /// est de nature `frais`). Un remboursement de frais professionnels n'est pas un revenu d'activite
 /// (CSS L136-1-1, `atelier/reference/sources/code-de-la-securite-sociale/articles-20260923.md`, l. 47) : ce qui fait le
@@ -1198,7 +1138,7 @@ fn alternance_de(v: &carte::CarteLue, qui: &str) -> R<Option<droit::alternance::
     };
     if let carte::CarteValide::Cdi(c) = valide {
         if let Some(fin) = [c.fin_d_apprentissage, c.fin_de_professionnalisation].into_iter().flatten().find(|f| *f < c.debut) {
-            return Err(refus(format!("{} : son apprentissage ou sa professionnalisation finit le {}, avant le début de son contrat, le {}. Corriger la date, sous « Avancé ».", qui, fin.jj_mm_aaaa(), c.debut.jj_mm_aaaa())));
+            return Err(socle::refus!("{} : son apprentissage ou sa professionnalisation finit le {}, avant le début de son contrat, le {}. Corriger la date, sous « Avancé ».", qui, fin.jj_mm_aaaa(), c.debut.jj_mm_aaaa()));
         }
     }
     Ok(match valide {
@@ -1209,12 +1149,12 @@ fn alternance_de(v: &carte::CarteLue, qui: &str) -> R<Option<droit::alternance::
             (None, jusqu_au) => Some(Alternance { contrat: C::Professionnalisation { bac_pro: c.bac_pro == Some(true) }, jusqu_au }),
             (jusqu_au, None) => {
                 let (Some(annee_au_debut), Some(diplome)) = (c.annee_d_apprentissage, c.diplome_prepare) else {
-                    return Err(refus(format!("{} : son CDI commence par une période d'apprentissage. Dire aussi, sous « Avancé », l'année d'apprentissage au début et le diplôme préparé.", qui)));
+                    return Err(socle::refus!("{} : son CDI commence par une période d'apprentissage. Dire aussi, sous « Avancé », l'année d'apprentissage au début et le diplôme préparé.", qui));
                 };
                 Some(Alternance { contrat: C::Apprentissage(Formation { annee_au_debut, diplome }), jusqu_au })
             }
             (Some(_), Some(_)) => {
-                return Err(refus(format!("{} : son CDI commence par un apprentissage ou par une professionnalisation, pas par les deux. Vider l'une des deux dates de fin, sous « Avancé ».", qui)));
+                return Err(socle::refus!("{} : son CDI commence par un apprentissage ou par une professionnalisation, pas par les deux. Vider l'une des deux dates de fin, sous « Avancé ».", qui));
             }
         },
         carte::CarteValide::CdduSpectacle(_) | carte::CarteValide::Cdd(_) | carte::CarteValide::Stage(_) => None,
@@ -1341,7 +1281,7 @@ pub(crate) fn emploi_de_la_carte(ctx: &Contexte, carte: &saisie::Carte, qui: &st
     if let (None, Some(affichage)) = (&carte.metier, &carte.emploi_affichage) {
         let Some(ecrit) = carte.emploi.clone() else {
             return Err(socle::echec::cle(
-                format!("{} : le métier « {} » ne dit pas l'emploi à déclarer ; le choisir sur la carte.", qui, affichage),
+                socle::mots!("{} : le métier « {} » ne dit pas l'emploi à déclarer ; le choisir sur la carte.", qui, affichage),
                 saisie::Champ::Metier.nom(),
             )
             .reclasser(socle::echec::Classe::SaisieIncomplete));
@@ -1560,14 +1500,14 @@ pub(crate) fn engagements(
                      qu'elle emploie des salariés au mois ce jour-là.\n\
                      \x20 À faire, dans cet ordre : cocher « La compagnie emploie aussi des salariés au mois » dans \
                      ", droit::page!(Employeur), " (bloc « Vos salariés »), puis remplir ce que la case ouvre : la \
-                     complémentaire santé de chaque permanent (obligatoire, art. L911-7, le logiciel ne paie pas sans \
-                     elle) et, pour un non-cadre de moins d'un an dans l'entreprise, son entrée dans la branche.\n\
+                     complémentaire santé de chaque permanent, obligatoire, et, pour un non-cadre de moins d'un an dans l'entreprise, son entrée dans la branche.\n\
                      \x20 Si ce n'était pas voulu : la nature se change sur la carte ; un intermittent au cachet est \
                      un « CDDU »."),
                     qui,
                     nat.libelle,
                     debut.jj_mm_aaaa()
-                ));
+                )
+                .selon(&droit::avis::textes()?.sante_obligatoire));
             }
         }
         let jours = if nat.mensuelle() { Vec::new() } else { carte.dates() };
@@ -1615,7 +1555,7 @@ pub(crate) fn engagements(
                 lignes_des_periodes = m.des_periodes;
                 Some(m.lignes)
             } else {
-                dits.push(Vec::new());
+                dits.push(activite_partielle::avis_du_contrat_d_usage(ctx, carte.lignes(), &mois_dit.dernier_jour())?.into_iter().collect());
                 match &carte.lignes {
                     Some(l) => {
                         let l = frais_au_dela(entrees_des_frais(ctx, carte, l.clone(), mois_dit, &qui)?)?;
@@ -1720,20 +1660,21 @@ fn a_verifier(ctx: &Contexte, carte: &saisie::Carte, p: &calcul::Paie) -> R<Vec<
     if carte.importe.is_some() {
         return Ok(Vec::new());
     }
-    let (eng, qui) = (&p.engagement, qui_de(&p.salarie)?);
+    let eng = &p.engagement;
     let nat = eng.nat()?;
     let mut dits = Vec::new();
-    dits.extend(versement_trop_tard(ctx, p, &qui)?);
+    dits.extend(versement_trop_tard(ctx, p)?);
     dits.extend(notifiee_hors_du_contrat(carte, eng)?);
-    dits.extend(unites_d_un_autre_statut(ctx, p, &qui)?);
+    dits.extend(unites_d_un_autre_statut(ctx, p)?);
     dits.extend(calcul::essai_trop_long(ctx, eng, &nat, &p.salarie)?);
-    dits.extend(droit::caisse_conges::emploi_permanent_en_usage(&nat, &p.salarie)?.map(|x| format!("{} : {}", qui, x)));
+    dits.extend(calcul::mutuelle_d_un_mois_commence(ctx, p)?);
+    dits.extend(droit::caisse_conges::emploi_permanent_en_usage(&nat, &p.salarie)?);
     dits.extend(calcul::pile_de_la_paie(ctx, p)?.sous_un_minimum.iter().cloned());
-    Ok(dits.into_iter().map(|t| Avis::de(t, false)).collect())
+    Ok(dits)
 }
 
 /// Ce que les textes disent du jour du versement de `p` (`droit::versement::trop_tard`) ; `None` : ils l'admettent.
-fn versement_trop_tard(ctx: &Contexte, p: &calcul::Paie, qui: &str) -> R<Option<String>> {
+fn versement_trop_tard(ctx: &Contexte, p: &calcul::Paie) -> R<Option<Avis>> {
     let eng = &p.engagement;
     let verse = eng.date_du_versement()?;
     // L'artiste de cirque en contrat a duree determinee de la 1285 dont le contrat finit dans ce mois : la 1285 releve son
@@ -1743,7 +1684,7 @@ fn versement_trop_tard(ctx: &Contexte, p: &calcul::Paie, qui: &str) -> R<Option<
         Some(f) if !eng.nat()?.duree_indeterminee && droit::versement::au_plus_tard_cirque_1285(&f)? < verse => artiste_de_cirque_1285(ctx, p, &fin_mois)?.then_some(f),
         _ => None,
     };
-    droit::versement::trop_tard(qui, &verse, eng.mois, fin_cirque.as_ref())
+    droit::versement::trop_tard(&verse, eng.mois, fin_cirque.as_ref())
 }
 
 /// La paie `p` engage-t-elle, dans une compagnie de la 1285 au jour `fin_mois`, un metier que la 1285 releve dans la partie
@@ -1762,7 +1703,7 @@ fn artiste_de_cirque_1285(ctx: &Contexte, p: &calcul::Paie, fin_mois: &Jour) -> 
 /// ou égale à la date de début de contrat de travail et inférieure ou égale à la date de fin de contrat de travail »
 /// (CCH-11 de S21.G00.62.003, `atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt`). La saisie `e` qui la dit
 /// (`notification_rupture`) hors de lui le dit, avec les bornes du contrat `eng` ; un contrat sans fin ne borne que le debut.
-fn notifiee_hors_du_contrat(e: &saisie::Carte, eng: &Engagement) -> R<Option<String>> {
+fn notifiee_hors_du_contrat(e: &saisie::Carte, eng: &Engagement) -> R<Option<Avis>> {
     let Some(n) = e.notification_rupture else { return Ok(None) };
     // Une case que le motif n'appelle pas (`droit::permanents::faits_de_rupture`, au motif de la carte ou, sans lui, au
     // defaut de la nature) ne se juge pas.
@@ -1771,14 +1712,12 @@ fn notifiee_hors_du_contrat(e: &saisie::Carte, eng: &Engagement) -> R<Option<Str
     }
     let debut = eng.contrat().debut().jj_mm_aaaa();
     let bornes = match eng.contrat().fin() {
-        Some(f) => format!("entre son premier jour, le {}, et sa fin, le {}", debut, f.jj_mm_aaaa()),
-        None => format!("au plus tôt son premier jour, le {}", debut),
+        Some(f) => format!("entre le {} et le {}", debut, f.jj_mm_aaaa()),
+        None => format!("à partir du {}", debut),
     };
-    Ok(Some(format!(
-        "{} : notifiée le {}, la rupture doit l'être pendant le contrat, {} (norme DSN, S21.G00.62.003, CCH-11).",
-        eng.nom,
-        n.jj_mm_aaaa(),
-        bornes
+    Ok(Some(Avis::avertir(
+        dit!("La rupture est notifiée le {}, hors du contrat : corrigez la date, {}.", n.jj_mm_aaaa(), bornes),
+        &droit::avis::textes()?.rupture_notifiee_pendant_le_contrat,
     )))
 }
 
@@ -1909,7 +1848,7 @@ pub fn avec_ses_marques(ctx: &Contexte, p: &calcul::Paie, carte: &saisie::Carte,
         let Some(f) = l.frais().filter(|f| regles.de(&f.rubrique) == INDEMNITE_KILOMETRIQUE) else { continue };
         if let Some(x) = refaites.iter_mut().filter_map(LignePaie::frais_mut).find(|x| x.marques.rang.is_none() && x.rubrique == f.rubrique && x.dates == f.dates && x.quantite == f.quantite) {
             x.marques.rang = Some(rang);
-            x.marques.aide = Some(ligne::Aide::de(AIDE_KILOMETRIQUE));
+            x.marques.aide = Some(aide_kilometrique()?);
         }
     }
     for x in refaites.iter().filter_map(LignePaie::frais).filter(|x| x.marques.rang.is_some()) {
@@ -1977,20 +1916,24 @@ struct Limites {
     /// Ce que la ligne paie, et son unite, tels que l'aide d'une ligne coupee les dit.
     quoi: &'static str,
     unite: UniteDUnFrais,
+    /// Le texte de la limite en metropole, celui que le bareme porte avec elle.
+    source: fn(&LimitesDuBareme) -> Option<&droit::source::Fondement>,
     sorte: SorteDeLimite,
     /// Ce que la ligne paie est le logement du jour (la nuitee, la double residence) : un repas du jour ou du lendemain
     /// est en grand deplacement (`frais_au_dela`).
     logement: bool,
     /// Une regle de son texte qui depend d'un fait que la ligne ne dit pas : le calcul ne la tranche pas a la place de
     /// la compagnie, l'aide de la ligne l'explique (`frais_au_dela`).
-    regle_a_dire: Option<&'static str>,
+    regle_a_dire: Option<fn(&TextesDesAvis) -> RegleADire>,
 }
 
 /// LE NON-CUMUL DES INDEMNITES DE NOURRITURE (arrete du 4 septembre 2025, art. 3, dernier alinea,
 /// `atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md` l. 146 ; BOSS, Frais
 /// professionnels, § 170, `atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt` l. 250-252) : le texte
 /// dit « une même période de travail », et le logiciel ne sait pas si deux indemnites d'un meme jour en sont une.
-const NON_CUMUL_DE_LA_NOURRITURE: &str = "Une seule indemnité de repas ou de restauration s'exonère pour une même période de travail : quand le salarié est « placé simultanément au cours d'une même période de travail » dans plusieurs de ces situations, « seule l'une des indemnités mentionnées aux mêmes 1°, 2° et 3° peut ouvrir droit à déduction » (arrêté du 4 septembre 2025, art. 3) ; « seule l'indemnité dont le montant est le plus élevé doit être prise en compte » (BOSS, frais professionnels, § 170). Si c'est le cas, à la compagnie de payer l'autre en salaire.";
+fn non_cumul_de_la_nourriture(textes: &TextesDesAvis) -> RegleADire {
+    (detail!("Une seule indemnité de repas ou de restauration s'exonère pour une même période de travail. S'il y en a deux, à la compagnie de payer la moins élevée en salaire."), (&textes.un_seul_repas_exonere).into())
+}
 
 /// LA LIMITE D'UNE INDEMNITE DE DOUBLE RESIDENCE (CCNEAC, VII.5 : le salarie a l'essai qui justifie « la nécessité
 /// d'une double résidence ») : un grand deplacement, dont l'employeur justifie que le salarie « engage des frais de double
@@ -1998,7 +1941,9 @@ const NON_CUMUL_DE_LA_NOURRITURE: &str = "Une seule indemnité de repas ou de re
 /// l. 1515-1516) ; l'arrete fixe sa limite a chaque objet, et la double residence est un logement : celle du logement et
 /// du petit dejeuner (arrete du 4 septembre 2025, art. 5, I, 1°,
 /// `atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md`), au jour, comme la nuitee.
-const DOUBLE_RESIDENCE_AU_LOGEMENT: &str = "La double résidence est un grand déplacement : l'employeur justifie que le salarié ne peut regagner chaque jour sa résidence et qu'il « engage des frais de double résidence » (BOSS, frais professionnels, § 1270). Son indemnité s'exonère dans la limite par jour du logement et du petit déjeuner (arrêté du 4 septembre 2025, art. 5, I, 1°) ; les repas ont la leur (art. 3, 1°).";
+fn double_residence_au_logement(textes: &TextesDesAvis) -> RegleADire {
+    (detail!("La double résidence est un grand déplacement : son indemnité s'exonère dans la limite par jour du logement et du petit déjeuner ; les repas ont la leur."), (&textes.double_residence_au_logement).into())
+}
 
 /// LA LIMITE D'UNE INDEMNITE D'INSTALLATION (CCNEAC, XIII.2.8, XIV.3.3 : le salarie qui ne justifie pas d'une double
 /// residence, ou qui « élisant domicile » au lieu de son activite pour un contrat de plus de 9 mois, la recoit les 30
@@ -2007,7 +1952,15 @@ const DOUBLE_RESIDENCE_AU_LOGEMENT: &str = "La double résidence est un grand d�
 /// et la nourriture des premiers jours, a la place de l'indemnite de deplacement : la limite par jour de l'hebergement
 /// provisoire (arrete du 4 septembre 2025, art. 8 ; BOSS § 1580, l. 1843-1845 ; bareme `hebergement_provisoire`), non
 /// celle de l'installation dans le nouveau logement (§ 1610 : les frais de sa remise en service et en etat).
-const INSTALLATION_EN_MOBILITE: &str = "Sans double résidence, ce n'est pas un grand déplacement (BOSS, frais professionnels, § 1270) mais une mobilité professionnelle (§ 1550) : l'indemnité d'installation s'exonère dans la limite par jour de l'hébergement provisoire et de la nourriture dans l'attente d'un logement définitif, pendant 9 mois au plus, quand l'ancien logement est à 50 km au moins du nouvel emploi et à 1 h 30 au moins de trajet (arrêté du 4 septembre 2025, art. 8 ; BOSS § 1580).";
+fn installation_en_mobilite(textes: &TextesDesAvis) -> RegleADire {
+    (
+        detail!("Sans double résidence, c'est une mobilité professionnelle : l'indemnité s'exonère dans la limite par jour de l'hébergement provisoire, pendant 9 mois au plus, quand l'ancien logement est à 50 km au moins du nouvel emploi et à 1 h 30 au moins de trajet."),
+        Selon::from(&textes.installation_en_mobilite),
+    )
+}
+
+/// Ce que dit une regle que le calcul ne tranche pas, et les textes qui la fondent.
+type RegleADire = (droit::avis::Detail, Selon);
 
 /// CE QUE COMPTE UNE UNITE D'UN FRAIS A LIMITE, celle que sa limite compte : une nuit (la nuitee, arrete du 4 septembre
 /// 2025, art. 5, I, 1° : le logement « par jour »), un jour (la double residence, au logement comme la nuitee ;
@@ -2066,6 +2019,7 @@ enum SorteDeLimite {
 static FRAIS_LIMITES: [Limites; 5] = [
     Limites {
         rubrique: NUITEE, au_dela: NUITEE_AU_DELA, cle: "logement_grand_deplacement", quoi: "Nuitée", unite: UniteDUnFrais::Nuit,
+        source: |b| b.logement_grand_deplacement.as_ref().and_then(|f| f.source.as_ref()),
         sorte: SorteDeLimite::Deplacement {
             case: PARIS,
             metropole: |b| b.logement_grand_deplacement.as_ref().map(|f| (f.paris, f.autres)),
@@ -2077,6 +2031,7 @@ static FRAIS_LIMITES: [Limites; 5] = [
     },
     Limites {
         rubrique: REPAS, au_dela: REPAS_AU_DELA, cle: "repas_deplacement", quoi: "Repas", unite: UniteDUnFrais::Repas,
+        source: |b| b.repas_deplacement.as_ref().and_then(|f| f.source.as_ref()),
         sorte: SorteDeLimite::Deplacement {
             case: RESTAURANT,
             metropole: |b| b.repas_deplacement.as_ref().map(|f| (f.restaurant, f.hors_restaurant)),
@@ -2084,16 +2039,18 @@ static FRAIS_LIMITES: [Limites; 5] = [
             nom_hors_metropole: "repas",
         },
         logement: false,
-        regle_a_dire: Some(NON_CUMUL_DE_LA_NOURRITURE),
+        regle_a_dire: Some(non_cumul_de_la_nourriture),
     },
     Limites {
         rubrique: RESTAURATION, au_dela: REPAS_AU_DELA, cle: "restauration_sur_le_lieu_de_travail", quoi: "Restauration", unite: UniteDUnFrais::Repas,
+        source: |b| b.restauration_sur_le_lieu_de_travail.as_ref().and_then(|f| f.source.as_ref()),
         sorte: SorteDeLimite::Seule(|b| b.restauration_sur_le_lieu_de_travail.as_ref().map(|f| f.par_repas)),
         logement: false,
-        regle_a_dire: Some(NON_CUMUL_DE_LA_NOURRITURE),
+        regle_a_dire: Some(non_cumul_de_la_nourriture),
     },
     Limites {
         rubrique: DOUBLE_RESIDENCE, au_dela: DOUBLE_RESIDENCE_AU_DELA, cle: "logement_grand_deplacement", quoi: "Indemnité de double résidence", unite: UniteDUnFrais::Jour,
+        source: |b| b.logement_grand_deplacement.as_ref().and_then(|f| f.source.as_ref()),
         sorte: SorteDeLimite::Deplacement {
             case: PARIS,
             metropole: |b| b.logement_grand_deplacement.as_ref().map(|f| (f.paris, f.autres)),
@@ -2101,13 +2058,14 @@ static FRAIS_LIMITES: [Limites; 5] = [
             nom_hors_metropole: "logement",
         },
         logement: true,
-        regle_a_dire: Some(DOUBLE_RESIDENCE_AU_LOGEMENT),
+        regle_a_dire: Some(double_residence_au_logement),
     },
     Limites {
         rubrique: INSTALLATION, au_dela: INSTALLATION_AU_DELA, cle: "hebergement_provisoire", quoi: "Indemnité d'installation", unite: UniteDUnFrais::Jour,
+        source: |b| b.hebergement_provisoire.as_ref().and_then(|f| f.source.as_ref()),
         sorte: SorteDeLimite::Seule(|b| b.hebergement_provisoire.as_ref().map(|f| f.par_jour)),
         logement: false,
-        regle_a_dire: Some(INSTALLATION_EN_MOBILITE),
+        regle_a_dire: Some(installation_en_mobilite),
     },
 ];
 
@@ -2471,7 +2429,7 @@ pub(crate) fn kilometres_au_bareme(
             continue;
         }
         x.marques.rang = Some(rang);
-        x.marques.aide = Some(ligne::Aide::de(AIDE_KILOMETRIQUE));
+        x.marques.aide = Some(aide_kilometrique()?);
         let km = match x.quantite {
             Some(ligne::QuantiteDeLigne::Unites(u)) => u,
             Some(_) => return Err(socle::refus!(socle::du_logiciel!("{} : la ligne « Indemnité kilométrique » ne dit pas ses kilomètres."), qui)),
@@ -2566,71 +2524,31 @@ impl Engagement {
 /// l'etranger reduite quand le salarie est loge ou nourri (arrete du 3 juillet 2006, art. 2,
 /// `atelier/reference/sources/arrete-2006-indemnites-de-mission/` ; art. 5, I, 4° de l'arrete de 2025), l'exoneration de
 /// ce qui la depasse quand la compagnie le justifie se dit par la facture (`aide_de_la_facture`).
-fn reference_de_case(case: CaseCochee) -> Option<&'static str> {
+fn textes_de_case(textes: &TextesDesAvis, case: CaseCochee) -> Option<Selon> {
     match case {
-        RESTAURANT => Some("Arrêté du 4 septembre 2025, art. 3, 1° ; BOSS, frais professionnels, § 240 à 260."),
-        PARIS => Some("Arrêté du 4 septembre 2025, art. 5, I, 1°."),
-        LOGE => Some(
-            "BOSS, frais professionnels, § 1390 : « logé gratuitement, c'est-à-dire lorsque l'employeur fournit le logement ou prend en charge directement les frais d'hébergement en réglant directement l'hôtelier ».",
-        ),
-        MIDI_OFFERT | SOIR_OFFERT => Some("Arrêté du 3 juillet 2006, art. 2 : « lorsqu'il est nourri à l'un des repas du midi ou du soir »."),
+        RESTAURANT => Some((&textes.repas_au_restaurant).into()),
+        PARIS => Some((&textes.nuit_a_paris).into()),
+        LOGE => Some((&textes.loge_a_l_etranger).into()),
+        MIDI_OFFERT | SOIR_OFFERT => Some((&textes.nourri_a_l_etranger).into()),
         _ => None,
     }
 }
 
-/// L'AIDE D'UNE CASE QU'UN FRAIS COCHE, et dessous le texte qui la fonde (`reference_de_case`), avec les limites de
+/// L'AIDE D'UNE CASE QU'UN FRAIS COCHE, et dessous le texte qui la fonde (`textes_de_case`), avec les limites de
 /// l'annee (`haute`, `basse`) ; le repas au restaurant, sans elles, se dit sans ses nombres.
-pub fn aide_de_case(case: CaseCochee, limites: Option<(MontantUnitaire, MontantUnitaire)>) -> Option<ligne::AideCitee> {
-    let reference = reference_de_case(case)?;
-    let aide = texte_de_l_aide_de_case(case, limites)?;
-    // Chaque texte que la reference cite se lit en un clic (#1052).
-    let lire = match case {
-        RESTAURANT => vec![TexteDesFrais::Arrete2025.a_lire(), TexteDesFrais::Boss.a_lire()],
-        PARIS => vec![TexteDesFrais::Arrete2025.a_lire()],
-        LOGE => vec![TexteDesFrais::Boss.a_lire()],
-        MIDI_OFFERT | SOIR_OFFERT => vec![TexteDesFrais::Arrete2006.a_lire()],
-        _ => Vec::new(),
-    };
-    Some(ligne::AideCitee { lire, ..ligne::AideCitee::de(aide, reference) })
+pub fn aide_de_case(case: CaseCochee, limites: Option<(MontantUnitaire, MontantUnitaire)>) -> R<Option<ligne::AideCitee>> {
+    let textes = droit::avis::textes()?;
+    Ok(textes_de_case(&textes, case).zip(texte_de_l_aide_de_case(case, limites)).map(|(selon, aide)| ligne::AideCitee::de(aide, selon)))
 }
 
-/// LES TEXTES QUE CITENT LES AIDES DES FRAIS (`reference_de_case`, `REFERENCE_JOURNEE_A_L_ETRANGER`), chacun avec la page
-/// d'ou vient son texte depose, que l'aide ouvre en un clic (#1052, Léandre, 21/12/2026 : « C'est dommage de l'avoir et
-/// de pas le donner »).
-#[derive(Debug, Clone, Copy)]
-enum TexteDesFrais {
-    /// L'arrete du 4 septembre 2025 : son ELI, ecrit en tete du texte depose
-    /// (`atelier/reference/sources/dfs/arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.txt`).
-    Arrete2025,
-    /// L'arrete du 3 juillet 2006 : son ELI, fait de son NOR comme celui de 2025 (inference : le texte depose ne porte
-    /// que le NOR, `atelier/reference/sources/arrete-2006-indemnites-de-mission/LISEZ-MOI.md`).
-    Arrete2006,
-    /// Le BOSS, frais professionnels : la page d'ou vient le texte depose (`atelier/reference/sources/boss/LISEZ-MOI.md`).
-    Boss,
-}
-
-impl TexteDesFrais {
-    /// Le lien vers lui : son libelle et sa page.
-    fn a_lire(self) -> droit::source::TexteALire {
-        use socle::adresse::Url;
-        const ARRETE_2025: Url = Url::du_moteur("https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte");
-        const ARRETE_2006: Url = Url::du_moteur("https://www.legifrance.gouv.fr/eli/arrete/2006/7/3/BUDB0620004A/jo/texte");
-        const BOSS: Url = Url::du_moteur("https://boss.gouv.fr/portail/accueil/autres-elements-de-remuneration/frais-professionnels.html");
-        match self {
-            TexteDesFrais::Arrete2025 => droit::source::TexteALire::page("Lire l'arrêté de 2025", &ARRETE_2025),
-            TexteDesFrais::Arrete2006 => droit::source::TexteALire::page("Lire l'arrêté de 2006", &ARRETE_2006),
-            TexteDesFrais::Boss => droit::source::TexteALire::page("Lire le BOSS", &BOSS),
-        }
-    }
+/// L'aide d'une indemnite kilometrique, et le texte qui la fonde.
+fn aide_kilometrique() -> R<ligne::Aide> {
+    Ok(ligne::AideCitee::de(AIDE_KILOMETRIQUE, &droit::avis::textes()?.indemnite_kilometrique).into())
 }
 
 /// L'AIDE D'UNE JOURNEE A L'ETRANGER, et les textes qu'elle cite, a lire.
-fn aide_journee_a_l_etranger() -> ligne::Aide {
-    ligne::AideCitee {
-        lire: vec![TexteDesFrais::Arrete2025.a_lire(), TexteDesFrais::Boss.a_lire()],
-        ..ligne::AideCitee::de(AIDE_JOURNEE_A_L_ETRANGER, REFERENCE_JOURNEE_A_L_ETRANGER)
-    }
-    .into()
+fn aide_journee_a_l_etranger() -> R<ligne::Aide> {
+    Ok(ligne::AideCitee::de(AIDE_JOURNEE_A_L_ETRANGER, &droit::avis::textes()?.journee_a_l_etranger).into())
 }
 
 /// Ce que dit l'aide d'une case (`aide_de_case`).
@@ -2655,9 +2573,6 @@ fn texte_de_l_aide_de_case(case: CaseCochee, limites: Option<(MontantUnitaire, M
     }
 }
 
-/// Le texte qui fonde la facture de chaque jour (`aide_de_la_facture`).
-const REFERENCE_DE_LA_FACTURE: &str = "BOSS, frais professionnels, § 120 et § 270.";
-
 /// LES LIMITES D'EXONERATION DES FRAIS QUE LE BAREME PORTE A UN JOUR, et elles seules (`du_bareme`) : ce qu'une ligne de
 /// frais a limite lit du bareme (`FRAIS_LIMITES`). `None` : le bareme ne porte pas la limite, et la ligne qui en a besoin
 /// refuse en la nommant (`frais_au_dela`).
@@ -2671,6 +2586,38 @@ pub(crate) struct LimitesDuBareme {
     restauration_sur_le_lieu_de_travail: Option<droit::forme_bareme::FraisDeRestauration>,
     hebergement_provisoire: Option<droit::forme_bareme::HebergementProvisoire>,
     frais_hors_metropole: Option<droit::forme_bareme::FraisHorsMetropole>,
+}
+
+/// Le texte qui dit la limite `lim` : celui que le bareme porte avec elle, en metropole ou hors d'elle.
+fn texte_de_la_limite<'a>(lim: &Limites, limites: &'a LimitesDuBareme, hors_metropole: bool) -> R<&'a droit::source::Fondement> {
+    let (source, cle) = if hors_metropole {
+        (limites.frais_hors_metropole.as_ref().and_then(|f| f.source.as_ref()), "frais_hors_metropole")
+    } else {
+        ((lim.source)(limites), lim.cle)
+    };
+    source.ok_or_else(|| socle::echec::livree_dite(&droit::contexte::BAREME, "source", cle))
+}
+
+/// CE QUI FONDE L'AIDE D'UNE LIGNE, a mesure que ses phrases s'ecrivent : rien tant qu'aucune ne dit une regle.
+#[derive(Default)]
+struct Fondee(Option<Selon>);
+
+impl Fondee {
+    /// Une phrase de plus tient de ce texte.
+    fn sur(&mut self, texte: impl Into<Selon>) {
+        self.0 = Some(match self.0.take() {
+            Some(s) => s.avec(texte),
+            None => texte.into(),
+        });
+    }
+
+    /// L'aide qui dit `aide`, avec ce qui la fonde.
+    fn aide(self, aide: String) -> ligne::Aide {
+        match self.0 {
+            Some(selon) => ligne::AideCitee::de(aide, selon).into(),
+            None => ligne::Aide::constat(aide),
+        }
+    }
 }
 
 impl LimitesDuBareme {
@@ -2696,8 +2643,11 @@ pub(crate) struct AuJourDesFrais {
     limites: LimitesDuBareme,
     hors_assiette: Vec<RegleDeRubrique>,
     idcc: Option<droit::fiche::Idcc>,
-    tarifs: Vec<(RegleDeRubrique, Result<Option<MontantUnitaire>, Echec>)>,
+    tarifs: Vec<TarifDUnFrais>,
 }
+
+/// Le tarif que la convention fixe a une rubrique de frais, et les passages qui le disent (`tarif_et_passages`).
+type TarifDUnFrais = (RegleDeRubrique, Result<Option<(MontantUnitaire, Vec<droit::source::Source>)>, Echec>);
 
 /// LES ENTREES DE LA LIMITE DES FRAIS (`frais_au_dela`), et rien d'autre : les lignes de la carte (le montant, les jours,
 /// les cases cochees, le lieu de chacune ; ses nuitees disent le grand deplacement d'un repas), la regle que suit chaque
@@ -2741,12 +2691,12 @@ pub(crate) fn entrees_des_frais<'a>(ctx: &Contexte, carte: &saisie::Carte, ligne
             None => Vec::new(),
         };
         let idcc = ent.idcc.dite().cloned();
-        let mut tarifs: Vec<(RegleDeRubrique, Result<Option<MontantUnitaire>, Echec>)> = Vec::new();
+        let mut tarifs: Vec<TarifDUnFrais> = Vec::new();
         if idcc.is_some() {
             for (regle, taux) in du_jour {
                 let limitee = FRAIS_LIMITES.iter().any(|x| x.rubrique == regle);
                 if limitee && taux.is_some() && !tarifs.iter().any(|(r, _)| *r == regle) {
-                    let lu = tarif_lu(ctx, &regle, &jour)?;
+                    let lu = tarif_et_passages(&minima::LuPour::Compagnie(ctx), &regle, &jour)?;
                     tarifs.push((regle, lu));
                 }
             }
@@ -2865,9 +2815,9 @@ pub(crate) fn proposer_les_paliers(stock: &stock::Stock, regles: &Regles, carte:
 ///     ligne dit le fait ; elle n'a lieu d'etre qu'au-dessus de la plus basse ;
 ///   - la nuitee (art. 5, I, 1°) : le logement et le petit-dejeuner, par jour, a Paris et dans les Hauts-de-Seine, la
 ///     Seine-Saint-Denis et le Val-de-Marne, ou dans les autres departements de metropole (BOSS § 1310) : la case `PARIS` ;
-///     l'indemnite de double residence, le logement d'un grand deplacement, a la meme limite (`DOUBLE_RESIDENCE_AU_LOGEMENT`) ;
+///     l'indemnite de double residence, le logement d'un grand deplacement, a la meme limite (`double_residence_au_logement`) ;
 ///   - l'indemnite d'installation, sans double residence : une mobilite, a la limite par jour de l'hebergement provisoire
-///     (art. 8, bareme `hebergement_provisoire`, `INSTALLATION_EN_MOBILITE`), une limite seule ;
+///     (art. 8, bareme `hebergement_provisoire`, `installation_en_mobilite`), une limite seule ;
 /// - EN OUTRE-MER ET A MONACO : les taux des indemnites de mission de l'Etat (arrete du 3 juillet 2006, art. 1, a) ;
 ///   BOSS § 1340-1360 et 1400 ; bareme `frais_hors_metropole`), par nuit et par repas ; dans les Terres australes, aucun
 ///   forfait (§ 1370) : seule la depense justifiee s'exonere.
@@ -2905,9 +2855,9 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
                     journees.push(out.len());
                 } else {
                     let cases = cases_d_une_journee();
-                    marquer_les_cases(&mut f, &cases, None)
+                    marquer_les_cases(&mut f, &cases, None)?
                 }
-                f.marques.aide = Some(aide_journee_a_l_etranger());
+                f.marques.aide = Some(aide_journee_a_l_etranger()?);
                 out.push(LignePaie::Frais(f));
                 continue;
             }
@@ -2937,12 +2887,16 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
         // LE TAUX AU TARIF DE LA CONVENTION SE DIT, dans l'aide de la ligne : d'ou vient son montant (le tarif lu au jour
         // ou le calcul le pose).
         let mut aides: Vec<String> = Vec::new();
+        let mut fondee = Fondee::default();
         if let (Some(t), Some(idcc)) = (taux, au.idcc.as_ref()) {
             // Une aide ne refuse pas le calcul : ce qui empeche de lire les tarifs, elle le dit (`tarif_lu`, comme
             // `minimum_de_la_rubrique`).
             let lu = au.tarifs.iter().find(|(r, _)| *r == lim.rubrique).map(|(_, lu)| lu);
             match lu.ok_or_else(|| refus(socle::du_logiciel!("Le tarif d'une ligne de frais n'est pas lu.")))? {
-                Ok(Some(lu)) if *lu == t => aides.push(format!("{} à {}, le tarif de la convention collective {}.", quoi, socle::texte::euros(t), idcc)),
+                Ok(Some((lu, passages))) if *lu == t => {
+                    aides.push(format!("{} à {}, le tarif de la convention collective {}.", quoi, socle::texte::euros(t), idcc));
+                    passages.iter().for_each(|p| fondee.sur(p));
+                }
                 Ok(_) => {}
                 Err(e) => aides.push(e.phrase.clone()),
             }
@@ -2955,7 +2909,7 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
         };
         let erreur_bareme = |cle: &str, taux: MontantUnitaire| {
             socle::echec::cle(
-                format!(
+                socle::mots!(
                     "{} : le barème {} ne porte pas la limite d'exonération de la ligne à {}. Rien n'est calculé.",
                     qui,
                     jour.annee(),
@@ -2985,6 +2939,7 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
         // pas : l'aide le dit.
         if let Some(p) = choisi.filter(|_| !suit && lim.rubrique == REPAS) {
             aides.push(affectation::aide_hors_grand_deplacement(p)?);
+            fondee.sur(&droit::avis::textes()?.trois_mois_sur_un_lieu);
         }
         // Les paliers qui baissent la limite, chacun depuis son premier jour : l'aide de la ligne les dit.
         let mut paliers: Vec<(Option<Jour>, PalierDAffectation)> = Vec::new();
@@ -3092,6 +3047,7 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
                         }
                         _ => "",
                     };
+                    fondee.sur(texte_de_la_limite(lim, bar, ou.is_some())?);
                     aides.push(format!(
                         "{} de {} au-dessus des limites de ses jours : {} entrent dans le brut. {}",
                         quoi,
@@ -3139,6 +3095,7 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
         // ses jours.
         if !paliers.is_empty() {
             aides.push(affectation::aide(&paliers, choisi.is_some(), limite_du_i));
+            fondee.sur(&droit::avis::textes()?.trois_mois_sur_un_lieu);
         }
         // Au-dela de la limite, la part entre dans le brut, sauf ce que la facture du jour justifie (`plafond`, ci-dessus) :
         // une limite seule comme les autres.
@@ -3154,7 +3111,7 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
                 cases.push(k);
             }
         }
-        marquer_les_cases(&mut l, &cases, metropole);
+        marquer_les_cases(&mut l, &cases, metropole)?;
         if let Some((taux, plafond, limite, coche, limite_du_i)) = part {
             let quantite = l.quantite.ok_or_else(|| socle::fichiers::absent("quantite"))?;
             let paiement = ligne::PaiementDeLigne::de(quantite, socle::grandeurs::sans_zero(taux - plafond));
@@ -3183,6 +3140,7 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
             } else {
                 format!("de la limite de {}", socle::texte::euros(limite))
             };
+            fondee.sur(texte_de_la_limite(lim, bar, ou.is_some())?);
             aides.push(format!(
                 "{} de {} au-dessus {} : {} par {} entrent dans le brut. {}",
                 quoi,
@@ -3201,7 +3159,7 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
             // Un palier d'affectation baisse la limite, jour par jour : l'aide de la facture ne redit pas la limite, que
             // l'aide du palier dit (`affectation::aide`).
             let jusqu_a = if paliers.is_empty() { jusqu_a_la_limite(unite, limite_du_i, metropole.filter(|_| ou.is_none()), case_de_la_ligne) } else { None };
-            l.marques.facture = Some(aide_de_la_facture(quoi, unite, jusqu_a));
+            l.marques.facture = Some(aide_de_la_facture(quoi, unite, jusqu_a)?);
         }
         if soumis_de_la_ligne > Montant::ZERO {
             l.marques.dans_le_brut = Some(part_dans_le_brut(soumis_de_la_ligne, une_facture));
@@ -3209,10 +3167,12 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
         // LA REGLE QUE LE CALCUL NE TRANCHE PAS SE DIT, dans l'aide de la ligne, la ou le texte qui la porte vaut : en
         // metropole, hors de la deduction forfaitaire qui met la ligne hors assiette.
         if let Some(regle) = lim.regle_a_dire.filter(|_| ou.is_none() && !de_l_annexe) {
-            aides.push(regle.to_string());
+            let (dit, selon) = regle(&*droit::avis::textes()?);
+            aides.push(dit.to_string());
+            fondee.sur(selon);
         }
         if !aides.is_empty() {
-            l.marques.aide = Some(ligne::Aide::de(aides.join(" ")));
+            l.marques.aide = Some(fondee.aide(aides.join(" ")));
         }
         out.push(LignePaie::Frais(l));
     }
@@ -3274,7 +3234,7 @@ fn jusqu_a_la_limite(unite: &str, limite: Option<MontantUnitaire>, metropole: Op
 /// carte se chiffre a l'ouverture (`viser::la_facture`). BOSS, frais professionnels, § 120 et § 270 : sous la limite,
 /// l'allocation est presumee utilisee conformement a son objet ; au-dessus, la fraction excedentaire ne s'exonere que
 /// justifiee.
-fn aide_de_la_facture(quoi: &str, unite: &str, jusqu_a: Option<String>) -> ligne::AideCitee {
+fn aide_de_la_facture(quoi: &str, unite: &str, jusqu_a: Option<String>) -> R<ligne::AideCitee> {
     let dessous = match jusqu_a {
         Some(j) => format!("{}, la ligne « {} » est sans cotisations, sans rien prouver. Au-dessus, elle", j, quoi),
         None => format!("Au-dessus de sa limite, la ligne « {} »", quoi),
@@ -3283,7 +3243,7 @@ fn aide_de_la_facture(quoi: &str, unite: &str, jusqu_a: Option<String>) -> ligne
         "{} n'est sans cotisations que jusqu'au montant de la facture que la compagnie garde, à taper ici, par {}. Le salarié touche toujours le montant de la ligne.",
         dessous, unite
     );
-    ligne::AideCitee { lire: vec![TexteDesFrais::Boss.a_lire()], ..ligne::AideCitee::de(aide, REFERENCE_DE_LA_FACTURE) }
+    Ok(ligne::AideCitee::de(aide, &droit::avis::textes()?.facture_au_dela))
 }
 
 /// LA PART AU-DELA D'UN GROUPE DE JOURS COUPE A SA LIMITE (`frais_au_dela`) : `q` unites a ce qui depasse la limite
@@ -3317,12 +3277,17 @@ fn unites_des_jours(quantite: Option<ligne::QuantiteDeLigne>, dates: &[DateDeLig
 }
 
 /// Pose sur la ligne `l` les cases qui ont lieu d'etre et leurs aides (`ligne::Marques`).
-fn marquer_les_cases(l: &mut ligne::Frais, cases: &[CaseCochee], metropole: Option<(MontantUnitaire, MontantUnitaire)>) {
+fn marquer_les_cases(l: &mut ligne::Frais, cases: &[CaseCochee], metropole: Option<(MontantUnitaire, MontantUnitaire)>) -> R<()> {
     if cases.is_empty() {
-        return;
+        return Ok(());
     }
     l.marques.cases = cases.to_vec();
-    l.marques.aides = cases.iter().filter_map(|k| aide_de_case(*k, metropole).map(|a| (*k, a))).collect();
+    for k in cases {
+        if let Some(a) = aide_de_case(*k, metropole)? {
+            l.marques.aides.insert(*k, a);
+        }
+    }
+    Ok(())
 }
 
 /// LES CASES D'UNE JOURNEE A L'ETRANGER, toujours : ce que la compagnie a paye elle-meme, jour par jour (l'hotel, le
@@ -3338,32 +3303,28 @@ fn cases_d_une_journee() -> Vec<CaseCochee> {
 /// LES CASES QU'UNE LIGNE APPELLE AVANT QUE SA PAIE SE CALCULE (une carte a completer : une journee sans pays, une fiche
 /// incomplete), et leurs aides : celles que sa forme declare sans calcul, les cases d'une journee a l'etranger, comme
 /// une carte qui se calcule les pose (`frais_au_dela`). `regle` : celle que suit la rubrique de `l`.
-pub fn cases_avant_le_calcul(l: &LignePaie, regle: &RegleDeRubrique) -> Vec<(CaseCochee, Option<ligne::AideCitee>)> {
+pub fn cases_avant_le_calcul(l: &LignePaie, regle: &RegleDeRubrique) -> R<Vec<(CaseCochee, Option<ligne::AideCitee>)>> {
     match l.frais() {
-        Some(_) if *regle == JOURNEE_A_L_ETRANGER => cases_d_une_journee().into_iter().map(|k| (k, aide_de_case(k, None))).collect(),
-        _ => Vec::new(),
+        Some(_) if *regle == JOURNEE_A_L_ETRANGER => cases_d_une_journee().into_iter().map(|k| Ok((k, aide_de_case(k, None)?))).collect(),
+        _ => Ok(Vec::new()),
     }
 }
 
 /// CE QUE DIT UNE JOURNEE A L'ETRANGER, son aide (`ligne::Marques::aide`) : ce que la personne a a faire, et, dessous,
-/// sa reference (`REFERENCE_JOURNEE_A_L_ETRANGER`, `ligne::Aide::reference`). La ligne d'une carte qui se calcule
+/// ses textes (`journee_a_l_etranger`, `avis-base.json`). La ligne d'une carte qui se calcule
 /// (`frais_au_dela`) comme celle d'une carte a completer (`aide_de_la_rubrique`) la portent.
 pub const AIDE_JOURNEE_A_L_ETRANGER: &str = "L'indemnité journalière versée au salarié en déplacement à l'étranger, pour compenser ses dépenses supplémentaires de repas et de logement.";
 
-/// LA REFERENCE DE L'AIDE D'UNE JOURNEE A L'ETRANGER, les textes qui la fondent, cites
-/// (`atelier/reference/sources/dfs/`).
-pub const REFERENCE_JOURNEE_A_L_ETRANGER: &str = "Arrêté du 4 septembre 2025, art. 5, I, 4° : « les indemnités destinées à compenser les dépenses supplémentaires de repas et de logement » ; BOSS, frais professionnels, § 1380 : « l'indemnité journalière pour les déplacements temporaires à l'étranger ».";
-
 /// L'AIDE QU'UNE LIGNE DE LA RUBRIQUE `code` PORTE TOUJOURS, avant meme que sa paie se calcule (une carte a completer),
 /// et sa reference quand elle en a une : l'indemnite kilometrique, la journee a l'etranger.
-pub fn aide_de_la_rubrique(code: &RegleDeRubrique) -> Option<ligne::Aide> {
-    if *code == INDEMNITE_KILOMETRIQUE {
-        Some(ligne::Aide::de(AIDE_KILOMETRIQUE))
+pub fn aide_de_la_rubrique(code: &RegleDeRubrique) -> R<Option<ligne::Aide>> {
+    Ok(if *code == INDEMNITE_KILOMETRIQUE {
+        Some(aide_kilometrique()?)
     } else if *code == JOURNEE_A_L_ETRANGER {
-        Some(aide_journee_a_l_etranger())
+        Some(aide_journee_a_l_etranger()?)
     } else {
         None
-    }
+    })
 }
 
 /// Un ecart d'une journee a l'etranger sur des unites nulles : une ligne qui ne compte aucune unite ne paie rien, et
@@ -3414,7 +3375,7 @@ fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[usize], qui: &str
         let i = *i;
         let f = frais(&mut lignes[i])?;
         let cases = cases_d_une_journee();
-        marquer_les_cases(f, &cases, None);
+        marquer_les_cases(f, &cases, None)?;
         let Some(taux) = f.taux else { continue };
         // Le pays fait la limite : une journee qui ne le dit pas ne se calcule pas.
         let pays = f.pays.clone().ok_or_else(|| socle::refus!("{} : choisissez le pays de la ligne « Journée à l'étranger ». Rien n'est calculé.", qui))?;
@@ -3490,7 +3451,7 @@ fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[usize], qui: &str
         // Une ligne dont un jour depasse, ou qui dit une facture, appelle la facture de chaque jour, comme une ligne de
         // frais au-dela de sa limite.
         if depassent[k] || e.factures.iter().any(Option::is_some) {
-            frais(&mut lignes[e.rang])?.marques.facture = Some(aide_de_la_facture("Journée à l'étranger", "jour", Some(JUSQU_A_L_INDEMNITE.to_string())));
+            frais(&mut lignes[e.rang])?.marques.facture = Some(aide_de_la_facture("Journée à l'étranger", "jour", Some(JUSQU_A_L_INDEMNITE.to_string()))?);
         }
         // Les jours groupes par ecart : une part soumise par groupe ; la ligne garde ce qui reste exonere, sur toute sa
         // quantite.
@@ -3542,7 +3503,7 @@ fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[usize], qui: &str
                     aides.insert(0, deja.texte().to_string());
                     deja.disant(aides.join(" "))
                 }
-                None => ligne::Aide::de(aides.join(" ")),
+                None => ligne::AideCitee::de(aides.join(" "), &droit::avis::textes()?.journee_a_l_etranger).into(),
             });
         }
     }
@@ -3768,21 +3729,17 @@ fn heures_dites(ctx: &Contexte, eng: &Engagement, qui: &str) -> R<()> {
 /// UNE LIGNE RESERVEE A UN AUTRE STATUT (`Rubrique::reservee_au_statut` : le service et le cachet, unites de paie des seuls
 /// artistes, que l'annexe 10 compte et que l'annexe 8, elle, compte en heures) : la paie `p` la paie comme la carte le dit,
 /// et dit comment payer ce salarie ; aucune, `None`.
-fn unites_d_un_autre_statut(ctx: &Contexte, p: &calcul::Paie, qui: &str) -> R<Option<String>> {
+fn unites_d_un_autre_statut(ctx: &Contexte, p: &calcul::Paie) -> R<Option<Avis>> {
     for (i, l) in p.engagement.lignes.iter().enumerate() {
         let r = ctx.lu.catalogues()?.rubrique(l.rubrique(), &ctx.lue_au)?;
         let Some(voulu) = r.reservee_au_statut() else { continue };
         if crate::calcul::statut_de(&p.salarie)? != voulu {
             // Les heures d'un service se lisent sur lui ; celles d'un cachet sont celles du travail fait.
             let combien = if r.unite == droit::catalogue::Unite::Service { " (4 pour un service de 4 heures)" } else { "" };
-            return Ok(Some(format!(
-                "{} : sa ligne {} (« {} ») paie au {}, l'unité des artistes ; un technicien se compte en heures (Unédic, annexe 8). Une ligne « Heure de travail », ses heures pour quantité{}, le paie à l'heure.",
-                qui,
-                i + 1,
-                r.libelle,
-                r.unite,
-                combien
-            )));
+            return Ok(Some(
+                Avis::avertir(dit!("La ligne {} paie un technicien au {}, comme un artiste : payez-le en heures.", i + 1, r.unite), &droit::avis::textes()?.heures_d_un_technicien)
+                    .en_detail(detail!("Sa ligne est « {} ». Une ligne « Heure de travail », ses heures pour quantité{}, le paie à l'heure.", r.libelle, combien)),
+            ));
         }
     }
     Ok(None)
@@ -3878,7 +3835,7 @@ pub struct Saisie {
 
 /// La saisie de `mois` telle que l'ecran la montre (`Stock::vue_du_mois`) ; refus quand aucun engagement ne le touche.
 pub fn vue_requise(lu: &droit::contexte::LuDeLaCompagnie, mois: Mois) -> R<saisie::VueDuMois> {
-    stock::Stock::du_dossier(&lu.racine, &lu.catalogues)?.vue_du_mois(mois)?.ok_or_else(|| socle::echec::cle(format!("Aucun engagement ne touche le mois {}.", mois), stock::DOSSIER.texte()))
+    stock::Stock::du_dossier(&lu.racine, &lu.catalogues)?.vue_du_mois(mois)?.ok_or_else(|| socle::echec::cle(socle::mots!("Aucun engagement ne touche le mois {}.", mois), stock::DOSSIER.texte()))
 }
 
 /// Les engagements de la saisie `data` lus et ses paies calculees, sans numeroter les contrats ; les minima et le SMIC
@@ -3901,13 +3858,20 @@ pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
     // sous la validation de sa carte (`etats::CommeLeurValidation::pour_la_carte`) : ce sont ceux que sa validation calculera.
     let mut paies = Vec::new();
     let mut valides: Vec<crate::calcul::Paie> = Vec::new();
+    let mut de_l_annee: Vec<Option<Avis>> = Vec::new();
     for (i, (e, carte)) in engs.iter().zip(&data.engagements).enumerate() {
         let p = match relue(i) {
-            Some(p) => p.clone(),
+            Some(p) => {
+                de_l_annee.push(None);
+                p.clone()
+            }
             None => {
                 let de_la_carte = en_saisie.pour_la_carte(compagnie, carte)?;
                 let panier = crate::variables::panier_de_l_annee(ctx, &de_la_carte, &e.salarie, mois).apres(&valides);
-                crate::calcul::calculer_apres(ctx, e, &panier)?
+                let p = crate::calcul::calculer_apres(ctx, e, &panier)?;
+                // Ce que l'ancien logiciel a paye est un fait (`a_verifier`).
+                de_l_annee.push(if carte.importe.is_none() { crate::calcul::plafond_compte_depuis_l_arrivee(ctx, &p, &panier)? } else { None });
+                p
             }
         };
         if carte.valide.is_some() {
@@ -3931,7 +3895,7 @@ pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
     // Les minima conventionnels, puis le SMIC : des avertissements, jamais un refus. Leurs paliers comptent les
     // representations du salarie dans le mois, sur ses cartes validees et la carte de la paie, comme sa validation, et
     // les heures par semaine du contrat de cette carte (`minima::compte_du_salarie`).
-    for (i, (p, carte)) in paies.iter_mut().zip(&data.engagements).enumerate() {
+    for (i, ((p, carte), dit)) in paies.iter_mut().zip(&data.engagements).zip(de_l_annee).enumerate() {
         if relue(i).is_some() {
             continue;
         }
@@ -3942,6 +3906,7 @@ pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
         avis.extend(crate::minima::jours_chomes_de_droit_travailles(ctx, p)?);
         avis.extend(crate::calcul::net_negatif(ctx, p)?);
         avis.extend(a_verifier(ctx, carte, p)?);
+        avis.extend(dit);
         p.ecrire().avertissements.extend(avis);
     }
     // Une carte ecrite avant, dont la cle gardee dit non cadre un metier habituellement cadre (`saisie::Carte.cadre`) : on
@@ -3963,23 +3928,14 @@ pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
             None => false,
         };
         if let Some((metier, m)) = m.filter(|_| habituellement_cadre) {
-            fn texte<T: AsRef<str>>(c: &Option<T>) -> Option<String> {
-                c.remplie().map(str::to_string)
-            }
             // Le metier se nomme par son libelle, ou par son code quand il n'en a pas.
             let libelle = match Some(m.libelle()).filter(|l| !l.is_empty()) {
                 Some(l) => l,
                 None => metier.to_string(),
             };
-            let msg = format!(
-                concat!("{} {}, {} : sa carte, écrite quand une case disait le cadre, le dit non cadre, alors que ce métier est \
-                 habituellement cadre. Si c'est voulu, rien à faire ; sinon, choisir un autre métier, ou en créer un dans \
-                 ", droit::page!(Metiers), ", la retraite complémentaire en dépend."),
-                texte(&p.salarie.nom).ok_or_else(|| droit::fiche::QuiSeRemplit::a_remplir(&p.salarie, droit::fiche::CaseSalarie::Nom).manque())?,
-                texte(&p.salarie.prenom_affichage).or_else(|| texte(&p.salarie.prenom)).ok_or_else(|| droit::fiche::QuiSeRemplit::a_remplir(&p.salarie, droit::fiche::CaseSalarie::Prenom).manque())?,
-                libelle
-            );
-            p.ecrire().avertissements.push(Avis::de(msg, false));
+            let avis = Avis::avertir(dit!("{} est habituellement cadre, et cette carte le dit non cadre : vérifiez.", libelle), &droit::avis::textes()?.cadre_ou_non_cadre)
+                .en_detail(detail!("Si c'est voulu, rien à faire. Sinon, choisissez un autre métier, ou créez-en un dans {}.", droit::page!(Metiers)));
+            p.ecrire().avertissements.push(avis);
         }
         // Un technicien que la liste de l'annexe 8 de la convention ne nomme pas (CDD ou CDDU) : on dit ce qui en suit
         // (`caisse_conges::hors_de_l_annexe8`, `cddu_hors_des_annexes`).
@@ -3993,32 +3949,26 @@ pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
             None => None,
         };
         if let Some((metier, idcc)) = hors_liste {
-            let aer = if nat.mensuelle() { ", sans AER spectacle" } else { "" };
-            let texte = format!(
-                "{} : {} n'est pas sur la liste de l'annexe 8 de la convention {} ; son chômage est celui du droit \
-                 commun (4 %, à l'Urssaf){}.",
-                qui_de(&p.salarie)?,
-                metier,
-                idcc,
-                aer
-            );
-            p.ecrire().avertissements.push(Avis::de(texte, true));
+            let aer = if nat.mensuelle() { detail!(" Il n'a pas d'AER spectacle.") } else { detail!("") };
+            let avis = Avis::info(dit!("{} n'est pas un métier de l'annexe 8 : son chômage est celui de tous les salariés.", metier), &droit::avis::textes()?.liste_de_l_annexe_8)
+                .en_detail(detail!("La liste de la convention {} ne le nomme pas. L'employeur paie sa cotisation chômage à l'Urssaf.{}", idcc, aer));
+            p.ecrire().avertissements.push(avis);
         }
         // Un metier du catalogue que la nomenclature de France Travail ne nomme pas se declare sous le code voisin que
         // l'editeur a choisi : la carte le dit, en gris, avec la phrase du catalogue (`emplois::CodeVoisin`).
         if let Some(m) = e.metier_lu(&ctx.lu)? {
             if let Some(v) = m.code_voisin() {
-                p.ecrire().avertissements.push(Avis::de(v.dit.clone(), true));
+                let avis = Avis::info(dit!("Son métier se déclare sous le code {}, le plus proche.", v.code), &droit::avis::textes()?.code_emploi_du_spectacle);
+                p.ecrire().avertissements.push(avis.en_detail(detail!("{}", v.dit)));
             }
         }
-        if let Some(texte) = deja_engage(data, e, &qui_de(&p.salarie)?) {
-            p.ecrire().avertissements.push(Avis::de(texte, false));
+        if let Some(avis) = deja_engage(data, e)? {
+            p.ecrire().avertissements.push(avis);
         }
         // Un jour, une semaine ou douze semaines au-dela de la duree maximale du travail, toutes les cartes du salarie
         // comprises : on le dit, l'employeur en repond.
-        for texte in duree::au_dela_des_maximums(ctx, compagnie, data, e, &p.salarie.id, &qui_de(&p.salarie)?)? {
-            p.ecrire().avertissements.push(Avis::de(texte, false));
-        }
+        let longs = duree::au_dela_des_maximums(ctx, compagnie, data, e, &p.salarie.id)?;
+        p.ecrire().avertissements.extend(longs);
     }
     Ok(Saisie { mois, paies })
 }
@@ -4026,13 +3976,14 @@ pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
 /// LE MEME ENGAGEMENT SAISI DEUX FOIS SE DIT : une autre carte validee du mois engage le meme salarie, pour le meme
 /// spectacle, sous le meme metier, un meme jour. Deux engagements ce jour-la peuvent etre voulus : la carte le dit, et ne
 /// refuse rien.
-pub fn deja_engage(vue: &saisie::VueDuMois, carte: &saisie::Carte, qui: &str) -> Option<String> {
+pub fn deja_engage(vue: &saisie::VueDuMois, carte: &saisie::Carte) -> R<Option<Avis>> {
     let jours = |c: &saisie::Carte| c.lignes().iter().flat_map(|l| l.dates().iter().map(|d| d.jour())).collect::<std::collections::BTreeSet<_>>();
     let siens = jours(carte);
     let autre = vue.engagements.iter().filter(|c| !std::ptr::eq(*c, carte) && c.est_validee());
     let communs = autre
         .filter(|c| c.salarie == carte.salarie && c.spectacle.is_some() && c.spectacle == carte.spectacle && c.metier == carte.metier)
-        .find_map(|c| Some((c, jours(c).intersection(&siens).copied().collect::<Vec<_>>())).filter(|(_, j)| !j.is_empty()))?;
+        .find_map(|c| Some((c, jours(c).intersection(&siens).copied().collect::<Vec<_>>())).filter(|(_, j)| !j.is_empty()));
+    let Some(communs) = communs else { return Ok(None) };
     // Les premiers jours suffisent a le reconnaitre.
     const JOURS_DITS: usize = 5;
     let dits = communs.1.iter().take(JOURS_DITS).map(|j| j.jj_mm()).collect::<Vec<_>>().join(", le ");
@@ -4041,12 +3992,9 @@ pub fn deja_engage(vue: &saisie::VueDuMois, carte: &saisie::Carte, qui: &str) ->
         1 => " et un autre jour".to_string(),
         n => format!(" et {} autres jours", n),
     };
-    Some(format!(
-        "{} a déjà un engagement pour ce spectacle le {}{} (contrat{}). Si c'est le même, supprimez l'un des deux.",
-        qui,
-        dits,
-        suite,
-        crate::numeros::numero_dit(communs.0.numero.as_ref(), " n° ", "", " validé")
+    Ok(Some(
+        Avis::avertir(dit!("Déjà un engagement pour ce spectacle le {}{} : si c'est le même, supprimez l'un des deux.", dits, suite), &droit::avis::textes()?.un_contrat_un_numero)
+            .en_detail(detail!("L'autre est le contrat{}.", crate::numeros::numero_dit(communs.0.numero.as_ref(), " n° ", "", " validé"))),
     ))
 }
 

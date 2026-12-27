@@ -342,7 +342,7 @@ fn installation_nommee(o: &Options) -> R<PathBuf> {
             };
             return Err(Echec {
                 a_part: Some(lieu.into()),
-                ..erreur(Classe::Refuse, "Ce dossier n'est pas celui d'une compagnie. Les routes de l'installation se servent sans lui. Rien n'est écrit.")
+                ..erreur(Classe::Refuse, socle::mots!("Ce dossier n'est pas celui d'une compagnie. Les routes de l'installation se servent sans lui. Rien n'est écrit."))
             });
         }
     }
@@ -427,11 +427,11 @@ impl Dite for FermetureSignalee {
 /// proposent plus. Un envoi qui échoue le dit : l'accueil les propose encore.
 fn signaler_la_fermeture(inst: &Path, c: &ChargeFermeture) -> R<FermetureSignalee> {
     let Some(cie) = compagnies::liste_de(inst)?.into_iter().find(|x| x.id == c.compagnie) else {
-        return Err(erreur(Classe::Manque, "Cette compagnie n'est pas sur ce poste. Rien n'est parti."));
+        return Err(erreur(Classe::Manque, socle::mots!("Cette compagnie n'est pas sur ce poste. Rien n'est parti.")));
     };
     let phrase = if c.envoyer {
         if let Some(e) = compagnie::incidents::envoyer_les_graves(&cie.racine).erreur {
-            return Err(erreur(Classe::Reseau, format!("L'éditeur n'est pas prévenu : {}", e)));
+            return Err(erreur(Classe::Reseau, socle::mots!("L'éditeur n'est pas prévenu : {}", e)));
         }
         Phrase::fixe("Merci, l'éditeur est prévenu.")
     } else {
@@ -502,7 +502,7 @@ pub fn liste(inst: &std::path::Path) -> R<Liste> {
 /// quelle ; sinon, le catalogue de la version la nomme.
 fn fictive_du_catalogue(inst: &Path, id: &IdDeCompagnie) -> R<(NomDeFichier, String)> {
     let IdDeCompagnie::Fictive(d) = id else {
-        return Err(socle::echec::refus("Seule une compagnie fictive livrée se télécharge : choisissez l'une de leurs tuiles."));
+        return Err(socle::refus!("Seule une compagnie fictive livrée se télécharge : choisissez l'une de leurs tuiles."));
     };
     let racine = inst.join(compagnies::DOSSIER_FICTIVES).join(d);
     if compagnies::fictive_posee(&racine) {
@@ -510,7 +510,7 @@ fn fictive_du_catalogue(inst: &Path, id: &IdDeCompagnie) -> R<(NomDeFichier, Str
     }
     match compagnies::fictives_du_catalogue()?.into_iter().find(|f| f.dossier == *d) {
         Some(f) => Ok((f.dossier, f.nom)),
-        None => Err(socle::echec::refus("Cette compagnie fictive ne vient pas avec cette version : choisissez l'une des tuiles de l'accueil.")),
+        None => Err(socle::refus!("Cette compagnie fictive ne vient pas avec cette version : choisissez l'une des tuiles de l'accueil.")),
     }
 }
 
@@ -541,7 +541,7 @@ impl Dite for compagnie::maj::AutresSystemesRetires {
 pub fn ajouter_venant(inst: &Path, nom: &str, venue: Venue) -> R<Compagnie> {
     let nom = nom.split_whitespace().collect::<Vec<_>>().join(" ");
     if nom.chars().count() < 2 {
-        return Err(socle::echec::refus("Le nom de la compagnie, s'il vous plait."));
+        return Err(socle::refus!("Le nom de la compagnie, s'il vous plait."));
     }
     // DANS LA DEMO EN LIGNE, l'import est ferme (`compagnie::demo::import_ferme`) : une compagnie n'y vient pas d'un
     // logiciel precedent.
@@ -561,7 +561,7 @@ pub fn ajouter_venant(inst: &Path, nom: &str, venue: Venue) -> R<Compagnie> {
     let mut plate = droit::fiche::ChampsEntreprise { nom_affichage: Some(nom.clone()), ..Default::default() };
     let fautes = <droit::fiche::FicheEntrepriseDatee as crate::fiches::SorteDeFiche>::deriver(&mut plate, false, &|_| true)?;
     if let Some(f) = fautes.first() {
-        return Err(socle::echec::refus(format!("{} : {}", droit::contexte::ENTREPRISE, f.phrase)));
+        return Err(socle::refus!("{} : {}", droit::contexte::ENTREPRISE, f.phrase));
     }
     // Toute la configuration est datee (`droit::fiche::dater`) : la premiere valeur vaut de tout temps.
     // Le jour d'ajout : le plus tot des deux jours (Paris, et celui du moteur, en UTC).

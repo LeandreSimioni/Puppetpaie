@@ -294,10 +294,10 @@ impl DeclareParLaDsn {
             dit.push(format!("numéro {}", n));
         }
         if let Some(h) = self.quotite() {
-            dit.push(format!("{} heures par mois", socle::grandeurs::ecrit::sans_zero::dit(h)));
+            dit.push(format!("{} heures par mois", socle::texte::virgule(h)));
         }
         if let Some(s) = self.salaire() {
-            dit.push(format!("salaire mensuel de {} €", socle::grandeurs::ecrit::sans_zero::dit(s)));
+            dit.push(format!("salaire mensuel de {}", socle::texte::euros(s)));
         }
         dit.join(", ")
     }
@@ -637,7 +637,7 @@ fn dire_lu(ctx: &Contexte, charge: &ChargeNature, dsn: &DsnReprises) -> R<Nature
     let importes = importes(&ctx.lu)?;
     let qui = nom_du_salarie(&ctx.racine, salarie)?;
     let Some(c) = a_dire_par_salarie(&importes)?.remove(salarie) else {
-        return Err(refus(format!("Aucun contrat repris de {} n'attend sa nature : rien n'a été écrit.", qui)));
+        return Err(refus(socle::mots!("Aucun contrat repris de {} n'attend sa nature : rien n'a été écrit.", qui)));
     };
     let permises = natures_permises(ctx, &importes, salarie, dsn)?;
     let Some(nat) = permises.iter().find(|n| n.cle == nature) else {
@@ -650,7 +650,7 @@ fn dire_lu(ctx: &Contexte, charge: &ChargeNature, dsn: &DsnReprises) -> R<Nature
     let en_cours = c.en_cours;
     // Les jours que ses paies reprises paient : un contrat a dire en a toujours (un bulletin, ou sa DSN, l'a repris).
     let Some(payes) = c.payes else {
-        return Err(refus(format!("Aucune paie reprise de {} ne dit quand ses contrats ont été payés : rien n'a été écrit.", qui)));
+        return Err(refus(socle::mots!("Aucune paie reprise de {} ne dit quand ses contrats ont été payés : rien n'a été écrit.", qui)));
     };
     let (du, au) = (payes.debut(), payes.fin());
     let dernier = dernier_mois(&importes);
@@ -670,7 +670,7 @@ fn dire_lu(ctx: &Contexte, charge: &ChargeNature, dsn: &DsnReprises) -> R<Nature
         Demande::Motif => charge.motif.is_some(),
     };
     if let Some(champ) = TOUTES.into_iter().find(|c| dit(*c) && !champs.contains(c)) {
-        return Err(refus(format!(
+        return Err(refus(socle::mots!(
             "{} ne se dit pas pour un {} : cette nature n'ouvre pas sa case. Rien n'a été écrit.",
             match champ {
                 Demande::Debut => "La date de début",
@@ -717,7 +717,7 @@ fn dire_lu(ctx: &Contexte, charge: &ChargeNature, dsn: &DsnReprises) -> R<Nature
     let pourquoi: String = non_relue.iter().map(|p| format!(" {}", p)).collect();
     for champ in champs {
         let manque = || {
-            refus(format!("{}{}", match champ {
+            refus(socle::mots!("{}{}", match champ {
                 Demande::Debut => format!("La date de début du contrat de {} manque (celle que la DSN déclare) : rien n'a été écrit.", qui),
                 Demande::Fin => format!("La date de fin prévue du contrat de {} manque : rien n'a été écrit.", qui),
                 Demande::Salaire => format!("Le salaire mensuel brut du contrat de {} manque (celui du contrat signé) : rien n'a été écrit.", qui),
@@ -733,7 +733,7 @@ fn dire_lu(ctx: &Contexte, charge: &ChargeNature, dsn: &DsnReprises) -> R<Nature
             Demande::Debut | Demande::Fin => {
                 let jour = (if champ == Demande::Debut { charge.debut } else { charge.fin }).ok_or_else(manque)?;
                 if champ == Demande::Debut && jour > du {
-                    return Err(refus(format!(
+                    return Err(refus(socle::mots!(
                         "Le contrat de {} ne peut pas commencer le {} : ses paies reprises le paient dès le {}. Rien n'a été écrit.",
                         qui,
                         jour.iso(),
@@ -741,7 +741,7 @@ fn dire_lu(ctx: &Contexte, charge: &ChargeNature, dsn: &DsnReprises) -> R<Nature
                     )));
                 }
                 if champ == Demande::Fin && jour < au {
-                    return Err(refus(format!("Le contrat de {} ne peut pas finir le {} : ses paies reprises le paient jusqu'au {}. Rien n'a été écrit.", qui, jour.iso(), au.iso())));
+                    return Err(refus(socle::mots!("Le contrat de {} ne peut pas finir le {} : ses paies reprises le paient jusqu'au {}. Rien n'a été écrit.", qui, jour.iso(), au.iso())));
                 }
                 if champ == Demande::Debut {
                     debut_dit = Some(jour);
@@ -751,16 +751,16 @@ fn dire_lu(ctx: &Contexte, charge: &ChargeNature, dsn: &DsnReprises) -> R<Nature
             Demande::Salaire => {
                 let salaire = charge.salaire.ok_or_else(manque)?;
                 if salaire <= socle::grandeurs::MontantUnitaire::ZERO {
-                    return Err(refus(format!("« {} » n'est pas un salaire mensuel brut : rien n'a été écrit.", socle::grandeurs::ecrit::sans_zero::dit(salaire))));
+                    return Err(refus(socle::mots!("« {} » n'est pas un salaire mensuel brut : rien n'a été écrit.", socle::texte::virgule(salaire))));
                 }
                 contrat.salaire_mensuel = Some(socle::grandeurs::courte(salaire));
             }
             Demande::Quotite => {
                 let h = charge.quotite.ok_or_else(manque)?;
                 if h <= socle::grandeurs::Heures::ZERO {
-                    return Err(refus(format!(
+                    return Err(refus(socle::mots!(
                         "« {} » n'est pas une durée du travail en heures par mois : rien n'a été écrit.",
-                        socle::grandeurs::ecrit::sans_zero::dit(h)
+                        socle::texte::virgule(h)
                     )));
                 }
                 contrat.quotite_contrat = Some(socle::grandeurs::courte(h));
@@ -769,8 +769,8 @@ fn dire_lu(ctx: &Contexte, charge: &ChargeNature, dsn: &DsnReprises) -> R<Nature
             Demande::Motif => {
                 let m = charge.motif.ok_or_else(manque)?;
                 // Un motif que cette nature n'admet pas (`Nature::motif_recours_refuse`) se refuse en disant ceux qu'elle admet.
-                if let Some(r) = nat.motif_recours_refuse(m, &qui) {
-                    return Err(refus(r));
+                if let Some(r) = nat.motif_recours_refuse(m, &qui)? {
+                    return Err(r);
                 }
                 motif_dit = Some(m);
             }

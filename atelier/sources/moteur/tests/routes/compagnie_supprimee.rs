@@ -44,7 +44,7 @@ fn une_compagnie_reelle_ne_se_supprime_que_sur_le_mot_de_passe_du_logiciel() {
     assert_eq!(q["genre"], json!("reelle"), "{}", q);
     // La demande dit de qui est le mot de passe : la compagnie.
     assert!(q["demande"]["de_qui"].as_str().unwrap().contains("Compagnie B"), "{}", q);
-    assert!(q["conservation"].as_str().unwrap().contains("L3243-4"));
+    assert!(q["conservation"]["lire"][0]["libelle"].as_str().unwrap().contains("L. 3243-4"), "{}", q);
     // La sauvegarde ne se propose que si un Drive est lie (son jeton est la).
     assert_eq!(q["sauvegarde"]["liee"], json!(false));
     std::fs::write(b.join("config/google-jeton.bin"), b"jeton-invente").unwrap();

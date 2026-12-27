@@ -568,7 +568,7 @@ impl IdentiteSurLeDrive {
     pub fn lire(texte: &str) -> socle::echec::R<IdentiteSurLeDrive> {
         if !texte.strip_prefix(PREFIXE_IDENTITE).is_some_and(|c| socle::fichiers::est_hexa(c, 32)) {
             return Err(socle::echec::refus_avec(
-                "Ce n'est pas la marque qu'écrit PuppetPaie : le dossier a peut-être été changé à la main, ou par une autre application.",
+                socle::mots!("Ce n'est pas la marque qu'écrit PuppetPaie : le dossier a peut-être été changé à la main, ou par une autre application."),
                 socle::echec::Lieu { detail: Some(format!("{} : attendu cie:<32 caractères hexadécimaux>", socle::fichiers::repr(texte))), ..socle::echec::Lieu::default() },
             ));
         }
@@ -685,7 +685,7 @@ impl PosteSurLeDrive {
     pub fn lire(texte: &str) -> socle::echec::R<PosteSurLeDrive> {
         if !texte.strip_prefix(PREFIXE_POSTE).is_some_and(|c| socle::fichiers::est_hexa(c, 32)) {
             return Err(socle::echec::refus_avec(
-                "Le poste noté sur le Drive ne se lit pas : ce n'est pas ce qu'écrit PuppetPaie.",
+                socle::mots!("Le poste noté sur le Drive ne se lit pas : ce n'est pas ce qu'écrit PuppetPaie."),
                 socle::echec::Lieu { detail: Some(format!("{} : attendu poste:<32 caractères hexadécimaux>", socle::fichiers::repr(texte))), ..socle::echec::Lieu::default() },
             ));
         }
@@ -733,10 +733,10 @@ impl LaMain {
             (None, None) => Ok(None),
             (Some(p), Some(d)) => {
                 let lu: Result<Moment, serde::de::value::Error> = socle::paris::ecrit::minute::deserialize(d.as_str().into_deserializer());
-                let depuis = lu.map_err(|e| socle::echec::refus_avec("La date de la main, notée sur le Drive, ne se lit pas.", socle::echec::Lieu { detail: Some(format!("{} : {}", socle::fichiers::repr(d), e)), ..socle::echec::Lieu::default() }))?;
+                let depuis = lu.map_err(|e| socle::echec::refus_avec(socle::mots!("La date de la main, notée sur le Drive, ne se lit pas."), socle::echec::Lieu { detail: Some(format!("{} : {}", socle::fichiers::repr(d), e)), ..socle::echec::Lieu::default() }))?;
                 Ok(Some(LaMain { poste: PosteSurLeDrive::lire(p)?, depuis }))
             }
-            _ => Err(socle::echec::refus("La main notée sur le Drive est incomplète : le poste sans la date, ou la date sans le poste.")),
+            _ => Err(socle::refus!("La main notée sur le Drive est incomplète : le poste sans la date, ou la date sans le poste.")),
         }
     }
 

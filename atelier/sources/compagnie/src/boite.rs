@@ -238,8 +238,7 @@ struct BaseDesMessageries {
 #[serde(deny_unknown_fields)]
 pub struct MotDePasseDeLaMessagerie {
     pub dit: String,
-    #[serde(rename = "source")]
-    _source: droit::source::Fondement,
+    pub source: droit::source::Fondement,
 }
 
 /// LA SEULE LECTURE de `messageries-base.json`, rangé dans le programme, une fois par processus.
@@ -293,7 +292,7 @@ pub fn adresse(racine: &Path) -> R<Option<String>> {
         Ok(_) | Err(std::env::VarError::NotPresent) => {}
         Err(std::env::VarError::NotUnicode(_)) => {
             return Err(socle::echec::refus_avec(
-                "La variable qui pose l'adresse du compte de courriel ne se lit pas : ce n'est pas du texte. Corrigez-la, ou retirez-la.",
+                socle::mots!("La variable qui pose l'adresse du compte de courriel ne se lit pas : ce n'est pas du texte. Corrigez-la, ou retirez-la."),
                 socle::echec::Lieu { cle: Some("COURRIEL_COMPTE".to_string()), ..socle::echec::Lieu::default() },
             ))
         }

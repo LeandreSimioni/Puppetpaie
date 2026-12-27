@@ -465,7 +465,7 @@ fn lu(langue: Langue, texte: &str) -> R<Tour> {
         Langue::Responses => {
             let r: ReponseDeResponses = lire_reponse_tiers(texte, ILLISIBLE)?;
             let mut fin = match r.status.as_deref() {
-                Some("failed" | "cancelled") => return Err(erreur(Classe::Refuse, "Le fournisseur s'est arrêté avant de répondre : recommencez dans un moment.")),
+                Some("failed" | "cancelled") => return Err(erreur(Classe::Refuse, socle::mots!("Le fournisseur s'est arrêté avant de répondre : recommencez dans un moment."))),
                 Some("incomplete") => Fin::Coupe,
                 Some(_) | None => Fin::Rendu,
             };

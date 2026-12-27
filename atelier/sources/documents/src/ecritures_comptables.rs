@@ -116,8 +116,8 @@ pub fn ecritures_du_mois(ctx: &Contexte, compagnie: &engagement::variables::Vari
     let orgs = mur::organismes(ctx).map_err(socle::echec::Echec::refus_du_mois)?;
     let mut notes: Vec<AvertissementSitue> = a_dire.iter().map(|p| AvertissementSitue::sans_case(p.phrase())).collect();
     let exoneres = engagement::taxe_apprentissage::MoisExoneresDeTaxe::nouveau(ctx);
-    if let engagement::taxe_apprentissage::TaxeDuMois::PasEtablie(phrase) = exoneres.taxe(mois)? {
-        notes.push(AvertissementSitue::sans_case(phrase));
+    if let engagement::taxe_apprentissage::TaxeDuMois::PasEtablie(a) = exoneres.taxe(mois)? {
+        notes.push(AvertissementSitue::de_l_avis(&a));
     }
     // Les paies du mois ensemble, puis chaque ecart a part, avec ce que ses lignes disent de lui.
     let mut du_mois = PartsDuJournal::vides();
@@ -140,7 +140,7 @@ pub fn ecritures_du_mois(ctx: &Contexte, compagnie: &engagement::variables::Vari
                     None => format!("{}, {}", lib_mois, nom),
                 };
                 let remplir = e.forme_a_part::<droit::fiche::CaseARemplir>().cloned();
-                notes.push(AvertissementSitue { phrase: format!("{} : {} Ses écritures restent hors du journal.", qui, socle::texte::avec_son_point(&e.phrase)), remplir });
+                notes.push(AvertissementSitue { remplir, ..AvertissementSitue::sans_case(format!("{} : {} Ses écritures restent hors du journal.", qui, socle::texte::avec_son_point(&e.phrase))) });
             }
             Err(e) => return Err(e),
         }
@@ -367,7 +367,7 @@ fn de_la_paie(ctx: &Contexte, plan: &Plan, p: &engagement::etats::PaieDuMois, or
         // Une ecriture ne s'equilibre qu'avec chacun de ses montants : celui que les pieces d'une paie importee taisent
         // ne s'invente pas, la paie reste hors du journal en le nommant.
         let dit = |m: Option<Montant>, quoi: &str| -> R<Montant> {
-            m.map(Montant::au_centime).ok_or_else(|| refus(format!("les pièces importées ne disent pas {}.", quoi)))
+            m.map(Montant::au_centime).ok_or_else(|| refus(socle::mots!("les pièces importées ne disent pas {}.", quoi)))
         };
         let brut = dit(p.brut(), "le brut")?;
         ajouter(&mut brut_par_spectacle, titre.clone(), brut);
@@ -404,7 +404,7 @@ fn de_la_paie(ctx: &Contexte, plan: &Plan, p: &engagement::etats::PaieDuMois, or
                         Some(_) => "son montant : rien ne dit ce qu'elle retient",
                         None => "sa rubrique : rien ne dit si c'est une retenue",
                     };
-                    return Err(refus(format!("La ligne de bulletin « {} » ne dit pas {}, elle n'a pas de compte dans le plan comptable.", i.libelle, manque)));
+                    return Err(refus(socle::mots!("La ligne de bulletin « {} » ne dit pas {}, elle n'a pas de compte dans le plan comptable.", i.libelle, manque)));
                 }
                 RemunerationDuMois::Imprimee(_) => continue,
             };

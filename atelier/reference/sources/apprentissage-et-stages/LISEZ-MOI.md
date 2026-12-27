@@ -26,3 +26,19 @@ Cinq pages relevées par Léandre le 22/12/2026 (ticket #804), en PDF tel que se
   formation, ni à la taxe sur les salaires (`bareme::bareme_apprenti`, `Assiette::ApprentiSansTaxes`).
 - L'exonération mensuelle de toute la taxe d'apprentissage (L. 6241-1, IV ; D. 6241-8) se décide sur les paies du mois d'avant
   (`engagement::taxe_apprentissage`) ; la DSN, l'export comptable et l'état des organismes la lisent.
+
+## Empreintes
+
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+
+- `boss-exoneration-contrat-d-apprentissage-20261201.pdf` : `6367edb161276d914fc175dcd6fc91e02fade49c89345e1b5f50d531db5b5fc4`
+- `boss-exoneration-contrat-d-apprentissage-20261201.txt` : `22aa38d13c24f94a0193be832a470c912626083e87b54aca994a213bbac7c3b3`
+- `legi-apprentissage-et-professionnalisation-20261222.txt` : `13f0e85e36aaa8e1cce661384f02e9f412aefa3ed024d853eaae10bb23603949`
+- `legifrance-code-de-l-education-l124-1-a-l124-20-20261222.pdf` : `ef1a1b61907cc34802df064a7d2415288f1f157de0f384c65c3a5741ad4b71f1`
+- `legifrance-code-de-l-education-l124-1-a-l124-20-20261222.txt` : `61c1fb7355febc6a5408dc881c1faf2e5a8154803b12223397d83cc5f0eb4c1a`
+- `net-entreprises-fiche1332-declarer-un-stagiaire-20250322.pdf` : `52ef7910736ec50af36708df6506f9d8aec103a90c1a99bb35b9634167520c9a`
+- `net-entreprises-fiche1332-declarer-un-stagiaire-20250322.txt` : `52063ec738d1017ba7e2fd9d19bb7d3748dad0cfcc41295e4977d155029c2148`
+- `urssaf-accueillir-un-stagiaire-etudiant-20260612.pdf` : `f4034e6049f03f650bcd9e7d795a7a11a552a26eea2331ae300cc080851b658f`
+- `urssaf-accueillir-un-stagiaire-etudiant-20260612.txt` : `7b6868b6fc6e56e011021c768b6c39989d520f9db705807f8e6d8460e00de92d`
+- `urssaf-embaucher-en-contrat-d-apprentissage-20260703.pdf` : `f10ed77e48e015a913e756465906fd79eb19e6e2371d0ad7b3c61a28d2b721dd`
+- `urssaf-embaucher-en-contrat-d-apprentissage-20260703.txt` : `e7bef220ad576246ab2a8bd03be751cabf6f96ab65476ed6b5b7708914ba42dd`

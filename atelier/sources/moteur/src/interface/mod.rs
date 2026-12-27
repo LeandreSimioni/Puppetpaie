@@ -807,7 +807,7 @@ impl Fenetre {
             }),
             "jour" => {
                 if !socle::temps::simule() {
-                    return Err(socle::echec::refus("Le temps n'est pas simulé : relancer la fenêtre en lui donnant un jour."));
+                    return Err(socle::refus!("Le temps n'est pas simulé : relancer la fenêtre en lui donnant un jour."));
                 }
                 let texte = std::str::from_utf8(corps).map_err(|e| socle::echec::refus(e.to_string()))?;
                 let ChargeJour { jour } = socle::forme::lire_texte(texte, "Il faut {\"jour\": \"AAAA-MM-JJ\"}.")?;
@@ -830,7 +830,7 @@ impl Fenetre {
                 Ok(Atelier::Jour { ok: true, jour, veille })
             }
             "simuler" => {
-                let racine = ouverte.ok_or_else(|| socle::echec::refus("Aucune compagnie n'est ouverte."))?;
+                let racine = ouverte.ok_or_else(|| socle::refus!("Aucune compagnie n'est ouverte."))?;
                 use routes::scenario::{Genre, Geste};
                 // Rendre la compagnie simulee ecrit dans son dossier : une marche, prise sous le tour de l'enregistreur,
                 // dans le meme ordre que ses routes et son fond (`routes::scenario::Enregistreur`).
@@ -931,7 +931,7 @@ impl Fenetre {
                 // sauvegardent sans redemander le mot de passe (un acte reel le redemande toujours).
                 let coffre = compagnie::coffre::Coffre::du_poste(&racine);
                 if !coffre.verifier_ouverture(motdepasse)? {
-                    return Err(socle::echec::refus("Mot de passe refusé."));
+                    return Err(socle::refus!("Mot de passe refusé."));
                 }
                 coffre.tenir_ouvert(motdepasse)?;
                 compagnie::demande::garder_la_seance(&racine, motdepasse)?;
@@ -968,11 +968,11 @@ impl Fenetre {
             ("ouvrir", Phase::Accueil) => {
                 let base = installation::base();
                 let [Argument::Texte(chemin), Argument::OuiNon(false)] = args else {
-                    return Err(socle::echec::refus("À l'accueil, ce geste de la fenêtre n'ouvre que le dossier du logiciel."));
+                    return Err(socle::refus!("À l'accueil, ce geste de la fenêtre n'ouvre que le dossier du logiciel."));
                 };
                 if Path::new(chemin.trim()) != base {
                     return Err(socle::echec::refus_avec(
-                        "À l'accueil, seul le dossier du logiciel s'ouvre.",
+                        socle::mots!("À l'accueil, seul le dossier du logiciel s'ouvre."),
                         socle::echec::Lieu { chemin: Some(chemin.clone()), ..Default::default() },
                     ));
                 }
@@ -989,7 +989,7 @@ impl Fenetre {
                 // Le selecteur se prend hors du verrou : la page se sert pendant qu'il est ouvert.
                 let choisir = tenu(&self.choisir_un_dossier).clone();
                 let Some(choisir) = choisir else {
-                    return Err(socle::echec::refus("Cette fenêtre ne sait pas faire choisir un dossier : tapez-le dans sa case."));
+                    return Err(socle::refus!("Cette fenêtre ne sait pas faire choisir un dossier : tapez-le dans sa case."));
                 };
                 let depuis = depuis.filter(|d| d.is_dir());
                 Ok(Geste::Dossier { ok: true, chemin: choisir(depuis.as_deref())?.map(|d| d.to_string_lossy().into_owned()) })
@@ -1000,15 +1000,15 @@ impl Fenetre {
                 let chemin = socle::fichiers::CheminRelatif::lire(texte(args, 0)?)?;
                 let vrai = match fichier_ecrit_sous(&racine, &chemin) {
                     Ok(v) => v,
-                    Err(PasPris::Interdit) => return Err(socle::echec::refus("Ce fichier ne s'enregistre pas d'ici.")),
-                    Err(PasPris::Introuvable) => return Err(socle::echec::refus("Ce fichier n'est plus dans son dossier : écrivez-le de nouveau.")),
+                    Err(PasPris::Interdit) => return Err(socle::refus!("Ce fichier ne s'enregistre pas d'ici.")),
+                    Err(PasPris::Introuvable) => return Err(socle::refus!("Ce fichier n'est plus dans son dossier : écrivez-le de nouveau.")),
                     Err(PasPris::Panne(e)) => return Err(socle::echec::refus(socle::fichiers::panne_fichier(&e, Path::new(chemin.texte())))),
                     Err(PasPris::PanneDeLaPorte(e)) => return Err(e),
                     Err(PasPris::PasDansLArchive(pas_la)) => return Err(pas_la.refus()),
                 };
                 let enregistrer = tenu(&self.enregistrer_sous).clone();
                 let Some(enregistrer) = enregistrer else {
-                    return Err(socle::echec::refus("Cette fenêtre ne sait pas ouvrir « Enregistrer sous » : téléchargez le fichier."));
+                    return Err(socle::refus!("Cette fenêtre ne sait pas ouvrir « Enregistrer sous » : téléchargez le fichier."));
                 };
                 let Some(vers) = enregistrer(chemin.nom().texte())? else { return Ok(Geste::Enregistre { ok: true, phrase: None }) };
                 // Le fichier lui-meme, choisi dans son dossier : rien a copier (une copie sur soi-meme le viderait).
@@ -1036,7 +1036,7 @@ impl Fenetre {
                 let vu: u64 = vu.parse().map_err(|_| socle::refus!("Le numéro vu se lit en chiffres : {}.", vu))?;
                 loop {
                     if e.page != page {
-                        return Err(socle::echec::refus("Une autre page suit les routes servies."));
+                        return Err(socle::refus!("Une autre page suit les routes servies."));
                     }
                     if e.dernier > vu {
                         let servies = e.liste.iter().filter(|x| x.numero > vu).cloned().collect();
@@ -1245,7 +1245,7 @@ impl Fenetre {
             if let Some(nom) = r.chemin.strip_prefix("/lanceur/") {
                 let texte = match std::str::from_utf8(&r.corps) {
                     Ok(t) => t,
-                    Err(e) => return refus(400, Classe::DemandeIllisible, format!("La demande ne se lit pas : ce n'est pas du texte ({}).", e)),
+                    Err(e) => return refus(400, Classe::DemandeIllisible, socle::mots!("La demande ne se lit pas : ce n'est pas du texte ({}).", e)),
                 };
                 return match socle::forme::lire_texte::<Vec<Argument>>(texte, "Les arguments d'un geste de la fenêtre sont une liste de textes et de oui-non.") {
                     Ok(args) => Reponse::json(200, &self.lanceur(nom, &args)),
@@ -1547,7 +1547,7 @@ impl Fenetre {
         let Phase::Ouverte { racine, .. } = self.phase() else { return Reponse::nouvelle(404, "text/plain", Vec::new()) };
         // La route, comme la page l'appellerait : sa charge et sa reponse lues par leur forme.
         let lire = || -> R<(String, Vec<u8>)> {
-            let quoi = documents::SorteDImage::du_nom(quoi).ok_or_else(|| socle::echec::refus("Cette image n'existe pas."))?;
+            let quoi = documents::SorteDImage::du_nom(quoi).ok_or_else(|| socle::refus!("Cette image n'existe pas."))?;
             let charge = Charge::de_forme(&routes::identite::ChargeQuoi { quoi })?;
             let i: routes::identite::ImageDeLIdentite = api::route(&racine, Route::IdentiteImage, &charge).lire().map_err(|x| socle::echec::refus(x.phrase))?;
             let octets = socle::base64::lire(&i.image).map_err(|e| e.reformuler(|p| format!("L'image ne se lit pas : {}.", p)))?;
@@ -1790,7 +1790,7 @@ fn poser_le_banc(args: &[socle::ligne::Argument]) -> R<Vec<socle::ligne::Argumen
             let neuf_heures = socle::paris::Moment::a_paris(j, const { socle::paris::HeureDuJour::a(9, 0) }).ok_or_else(hors_calendrier)?;
             if let Some(t) = dernier.filter(|t| neuf_heures <= *t) {
                 return Err(socle::echec::refus_avec(
-                    format!("Le scénario va déjà jusqu'au {} : ce jour le ferait reculer.", socle::paris::ecrit::seconde::texte(t)),
+                    socle::mots!("Le scénario va déjà jusqu'au {} : ce jour le ferait reculer.", socle::paris::ecrit::seconde::texte(t)),
                     socle::echec::Lieu { detail: Some(j.iso()), ..Default::default() },
                 ));
             }

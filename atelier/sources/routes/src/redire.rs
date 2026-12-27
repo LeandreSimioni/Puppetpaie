@@ -135,6 +135,7 @@ pub(crate) fn anomalies_de<F: droit::fiche::FicheDatee>(brute: &F, fiche: &Fiche
             champ: v.case,
             gravite: declarations::champs::Gravite::Erreur,
             message: format!("« {} » ne se lit plus : la saisir de nouveau, ou dire qu'elle est vide.", ecrite_dite(v.case, &v.valeur)),
+            lire: Vec::new(),
             forcable: false,
             pourquoi: ce_qui_l_attend(&v).to_string(),
             libelle: None,

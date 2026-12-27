@@ -1,20 +1,24 @@
 //! CE QU'EST LA BASE D'UNE LIGNE DE COTISATION, telle qu'on la dit a qui la lit au bulletin : de quoi elle part, ce qui la
-//! limite et ce qui la majore, comme le calcul la fait (`calcul`, 7.4 et 7.6) ; et le texte qui fonde un allegement, que
-//! le calcul compose hors du bareme.
+//! limite et ce qui la majore, comme le calcul la fait (`calcul`, 7.4 et 7.6) ; et le texte qui fonde une ligne que
+//! le calcul compose hors des rubriques du bareme (un allegement, la CSG de l'activite partielle).
 
 use droit::assiette::Assiette;
 use droit::fiche::Statut;
-use droit::forme_bareme::{Pile, Rubrique};
+use droit::forme_bareme::{Pile, Rubrique, CSG_CRDS_ND_REMPLACEMENT, CSG_DED_REMPLACEMENT};
 use socle::echec::R;
 use socle::grandeurs::Coefficient;
 use socle::texte::virgule;
 
 use crate::calcul::{assiette_de_la_ligne, statut_de, Paie, ALLEGEMENTS};
 
-/// LE TEXTE QUI FONDE L'ALLEGEMENT `id` de la paie `p`, calculee sur la pile `pile` : celui de la regle que le calcul a
-/// appliquee. Aucun : la ligne n'est pas un allegement (`calcul::ALLEGEMENTS`), ou sa regle ne cite rien.
-pub fn ce_qui_fonde_l_allegement(pile: &Pile, p: &Paie, id: &droit::forme_bareme::IdDeCotisation) -> R<Option<droit::source::Fondement>> {
+/// LE TEXTE QUI FONDE LA LIGNE `id` de la paie `p`, calculee sur la pile `pile`, que le calcul compose hors des rubriques
+/// du bareme (`calcul::ALLEGEMENTS`, `calcul::remplacement`) : celui de la regle qu'il a appliquee. Aucun : la ligne
+/// n'en est pas une, ou sa regle ne cite rien.
+pub fn ce_qui_fonde_la_ligne(pile: &Pile, p: &Paie, id: &droit::forme_bareme::IdDeCotisation) -> R<Option<droit::source::Fondement>> {
     let [reduction_generale, reduction, deduction, apprenti] = &ALLEGEMENTS;
+    if [&CSG_DED_REMPLACEMENT, &CSG_CRDS_ND_REMPLACEMENT].contains(&id) {
+        return Ok(pile.activite_partielle.as_ref().map(|r| r.csg.source.clone()));
+    }
     if id == reduction_generale {
         return Ok(pile.reduction_generale.as_ref().and_then(|r| r.source.clone()));
     }
@@ -93,6 +97,7 @@ pub fn ce_qu_est_la_base(pile: &Pile, p: &Paie, r: &Rubrique) -> R<Option<String
         // Les frais que la deduction reintegre y entrent, avant l'abattement (`calcul`, 7.6).
         Assiette::BrutChomage => jusqu_a(&remuneration(frais), t.chomage, ""),
         Assiette::BrutCs => "Le brut que compte la caisse des Congés Spectacles".to_string(),
+        Assiette::CsgRemplacement => format!("L'indemnité d'activité partielle, moins {} %", virgule((Coefficient::UN - pile.abattement_csg) * cent)),
         Assiette::Csg => format!(
             "{} moins {} % pour frais professionnels{}, plus ce que l'employeur paie pour la prévoyance et la santé{}",
             // La CSG d'un apprenti ne porte que sur ce qui depasse son exoneration.
@@ -104,12 +109,13 @@ pub fn ce_qu_est_la_base(pile: &Pile, p: &Paie, r: &Rubrique) -> R<Option<String
             // L'abattement ne porte que sur la part du brut sous sa limite (CSS L. 136-2, I).
             if p.part_abattue_csg == crate::apprentissage::brut_de_la_csg(p)? { "" } else { " sur la part que la loi abat" },
             match p.remuneration.iter().any(|l| droit::catalogue::RubriqueDuMois::csg_sans_abattement(&l.code)) {
-                true => " ; l'indemnité de licenciement au-delà du dû y entre sans cet abattement",
+                true => " ; l'indemnité de rupture au-delà du dû y entre sans cet abattement",
                 false => "",
             }
         ),
         Assiette::PssPeriode => "Le plafond de la Sécurité sociale de la période".to_string(),
         Assiette::ForfaitSocial => "Ce que l'employeur paie pour la prévoyance et la santé".to_string(),
+        Assiette::ContributionDeRupture => "La part de l'indemnité de rupture qui ne cotise pas".to_string(),
         Assiette::Zero
         | Assiette::RemunerationPercueHorsEna
         | Assiette::RemunerationHabituelleHorsEna
@@ -120,6 +126,7 @@ pub fn ce_qu_est_la_base(pile: &Pile, p: &Paie, r: &Rubrique) -> R<Option<String
         | Assiette::ApprentiNonImposable
         | Assiette::ApprentiSansTaxes
         | Assiette::IjSubrogeesNettes
+        | Assiette::CsgRemplacementEcretee
         | Assiette::IjSubrogeesAssiettePas => return Ok(None),
     };
     Ok((dite != "Le brut").then_some(dite))

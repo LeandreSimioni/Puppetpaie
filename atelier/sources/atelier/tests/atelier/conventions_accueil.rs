@@ -36,8 +36,8 @@ fn le_tableau_de_l_accueil_porte_les_conventions_de_la_route() {
         let prise = c["prise"].as_bool().unwrap();
         assert_eq!(ligne.contains("class=\"prise\"") && ligne.contains('☑'), prise, "{} n'est pas cochée comme la route le dit :\n{}", idcc, ligne);
         match c.get("phrase").and_then(Value::as_str) {
-            Some(p) => assert!(ligne.contains(&format!("title=\"{}\"", p)), "{} n'a pas sa phrase :\n{}", idcc, ligne),
-            None => assert!(!ligne.contains("title="), "{} a une phrase que la route ne dit pas :\n{}", idcc, ligne),
+            Some(p) => assert!(ligne.contains(&format!("<span class=\"jour\">{}</span>", p)), "{} n'a pas sa phrase :\n{}", idcc, ligne),
+            None => assert!(!ligne.contains("class=\"jour\""), "{} a une phrase que la route ne dit pas :\n{}", idcc, ligne),
         }
     }
     assert!(bloc.contains(&format!("<h2 id=\"t-conventions\">{}</h2>", rendu["titre"].as_str().unwrap())), "le titre :\n{}", bloc);

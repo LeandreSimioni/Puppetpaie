@@ -75,7 +75,7 @@ impl BaseDeCotisation {
         match (a.en_heures(), v) {
             (true, BaseDeCotisation::Heures(_)) | (false, BaseDeCotisation::Montant(_)) => Ok(v),
             (true, BaseDeCotisation::Montant(_)) | (false, BaseDeCotisation::Heures(_)) => {
-                Err(refus(format!(socle::du_logiciel!("L'assiette « {} » ne compte pas la grandeur que le calcul lui donne."), a.nom())))
+                Err(socle::refus!(socle::du_logiciel!("L'assiette « {} » ne compte pas la grandeur que le calcul lui donne."), a.nom()))
             }
         }
     }
@@ -140,11 +140,11 @@ impl BaseDeCotisation {
     pub fn en_heures(self, assiette: Assiette) -> R<Heures> {
         match self {
             BaseDeCotisation::Heures(h) => Ok(h),
-            BaseDeCotisation::Montant(m) => Err(refus(format!(
+            BaseDeCotisation::Montant(m) => Err(socle::refus!(
                 socle::du_logiciel!("L'assiette « {} » compte des heures, et la paie en dit des euros ({}) : elle ne se lit pas."),
                 assiette.nom(),
                 socle::texte::euros(m)
-            ))),
+            )),
         }
     }
 
@@ -153,11 +153,11 @@ impl BaseDeCotisation {
     pub fn en_euros(self, assiette: Assiette) -> R<Montant> {
         match self {
             BaseDeCotisation::Montant(m) => Ok(m),
-            BaseDeCotisation::Heures(h) => Err(refus(format!(
+            BaseDeCotisation::Heures(h) => Err(socle::refus!(
                 socle::du_logiciel!("L'assiette « {} » compte des euros, et la paie en dit des heures ({}) : elle ne se lit pas."),
                 assiette.nom(),
                 socle::grandeurs::ecrit::texte::dit(h)
-            ))),
+            )),
         }
     }
 
@@ -231,22 +231,23 @@ pub fn base_en_nombre<B: Copy + Into<BaseDeCotisation>, S: serde::Serializer>(b:
     s.serialize_str(&(*b).into().en_nombre())
 }
 
-/// LA CSG DITE DEDUCTIBLE D'UNE SOMME NON IMPOSABLE `somme` (une indemnite de licenciement au-dela du du), que le net
+/// LA CSG DITE DEDUCTIBLE D'UNE SOMME NON IMPOSABLE `somme` (une indemnite de rupture au-dela du du), que le net
 /// imposable reintegre : la contribution est « admise en déduction du montant brut des sommes payées […] au titre desquels la
 /// contribution a été acquittée » (CGI, art. 154 quinquies, I,
 /// `atelier/reference/sources/code-general-des-impots/xml/154_quinquies.xml`), et celles-la ne s'imposent pas.
 /// Au taux de la ligne de la CSG deductible ; un salarie qui ne la paie pas n'a rien a reintegrer.
 pub fn csg_non_admise_en_deduction(lignes: &[LigneCotisation], somme: Montant) -> R<Montant> {
     match lignes.iter().find(|l| l.est(&droit::forme_bareme::CSG_DED)) {
-        Some(l) if !somme.est_nul() => Ok(somme.fois_taux(l.taux_sal.ok_or_else(|| socle::echec::refus("la ligne de CSG déductible n'a pas de taux salarial"))?).au_centime()),
+        Some(l) if !somme.est_nul() => Ok(somme.fois_taux(l.taux_sal.ok_or_else(|| socle::refus!("la ligne de CSG déductible n'a pas de taux salarial"))?).au_centime()),
         Some(_) | None => Ok(Montant::ZERO),
     }
 }
 
 /// Ce que la remuneration nette fiscale reintegre au net des cotisations : la CSG et la CRDS non deductibles (part
-/// salariale de `csg_crds_nd`) et la part patronale des garanties frais de sante (`mutuelle`) ; norme DSN 2026.1,
+/// salariale de `csg_crds_nd`, et celle de l'activite partielle) et la part patronale des garanties frais de sante (`mutuelle`) ; norme DSN 2026.1,
 /// p. 60-61 (« AJOUTER ») et p. 244 (50.004). Un seul endroit : `calculer` en tire 50.002, `Paie::net_verse` 50.004.
 pub fn reintegrations(lignes: &[LigneCotisation]) -> Montant {
     let csg_nd = lignes.iter().filter(|l| l.est(&droit::forme_bareme::CSG_CRDS_ND)).take(1).fold(Montant::ZERO, |a, l| a + l.montant_sal);
-    csg_nd + lignes.iter().filter(|l| l.est(&droit::forme_bareme::MUTUELLE)).fold(Montant::ZERO, |a, l| a + l.montant_pat)
+    let du_remplacement: Montant = lignes.iter().filter(|l| l.est(&droit::forme_bareme::CSG_CRDS_ND_REMPLACEMENT)).map(|l| l.montant_sal).sum();
+    csg_nd + du_remplacement + lignes.iter().filter(|l| l.est(&droit::forme_bareme::MUTUELLE)).fold(Montant::ZERO, |a, l| a + l.montant_pat)
 }

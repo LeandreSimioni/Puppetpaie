@@ -7,7 +7,7 @@ use droit::assiette::Assiette;
 use droit::bareme::somme_pct;
 use droit::forme_bareme::Rubrique;
 use droit::reduction::au_dela_du_seuil;
-use socle::echec::{refus, R};
+use socle::echec::R;
 use socle::grandeurs::{courte, Heures, Montant, Taux};
 
 use crate::assiettes::{retraite_sur_l_annee, Rubriques};
@@ -66,11 +66,11 @@ pub(crate) fn cotisations(e: &Entrees, rubriques: &Rubriques, bases: &Bases, mut
         // la ligne (bareme livre, prevoyance conventionnelle, surcouche de la compagnie), ne se cotise pas, et une paie
         // validee relit la base de chacune de ses lignes en euros (`BaseDeCotisation::relue`).
         if cle_base.en_heures() {
-            return Err(refus(format!(
+            return Err(socle::refus!(
                 "La cotisation « {} » du barème a pour assiette « {} », qui compte des heures : une cotisation se paie sur des euros. Corriger le barème.",
                 id.as_str(),
                 cle_base.nom()
-            )));
+            ));
         }
         let base = *bases.get(&cle_base).ok_or_else(|| socle::fichiers::absent(cle_base.nom()))?;
         let assiettes_r: Vec<Montant> = if cle_base.par_rubrique() {

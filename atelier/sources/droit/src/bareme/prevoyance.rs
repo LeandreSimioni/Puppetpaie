@@ -10,6 +10,8 @@ use crate::assiette::Assiette;
 use crate::fiche::{CaseARemplir, CasePieceEntreprise, CasePieceSalarie, ExtensionT2, Idcc, Lue};
 use crate::forme_bareme::Composant79;
 use crate::natures::AuMois;
+use crate::avis::{texte_de, Avis};
+use crate::dit;
 use crate::source::Fondement;
 use socle::grandeurs::{Montant, Taux};
 use socle::texte::pourcent;
@@ -196,6 +198,9 @@ forme! {
     }
 }
 
+/// Le catalogue livre, sous `donnees/`.
+pub const CATALOGUE: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("prevoyance-conventionnelle-base.json");
+
 /// Le catalogue livre.
 pub fn catalogue() -> R<Arc<Catalogue>> {
     static CACHE: OnceLock<Arc<Catalogue>> = OnceLock::new();
@@ -266,20 +271,27 @@ en vigueur au {} dans le catalogue de branche.",
     if part > Taux::CENT_POUR_CENT {
         return Err(socle::refus!("Fiche Employeur, « Santé des permanents », part employeur {} % : pas plus de 100.", socle::texte::virgule(part)));
     }
-    let sous_un_minimum = (part < minimum).then(|| {
-        format!(
-            "Fiche Employeur, « Santé des permanents » : l'employeur paie {} % de la complémentaire santé, et la convention {} lui en demande au moins {} % (art. XII.2.1.11).",
-            socle::texte::virgule(part),
-            idcc,
-            socle::texte::virgule(minimum)
-        )
-    });
+    let sous_un_minimum = match part < minimum {
+        true => Some(Avis::avertir(
+            dit!("La compagnie paie {} % de la complémentaire santé, votre convention lui en demande au moins {} % (fiche Employeur).", socle::texte::virgule(part), socle::texte::virgule(minimum)),
+            &crate::avis::textes()?.sante_part_de_l_employeur_1285,
+        )),
+        false => None,
+    };
     let base = sante.base.clone();
     Ok(Some(Mutuelle::Pose { base, total, pat: part.en_coefficient(), source: sante.source.clone(), sous_un_minimum }))
 }
 
+/// LE MINIMUM DE LA COMPLEMENTAIRE SANTE que la convention exige : son taux du plafond, d'ou il vient, et son texte.
+#[derive(Debug, Clone)]
+pub struct MinimumDeSante {
+    pub taux: Taux,
+    pub origine: String,
+    pub source: Fondement,
+}
+
 /// `super::minimum_sante`.
-pub fn minimum_sante(ent: &ChampsEntreprise, jour: Option<&Jour>) -> R<Option<(Taux, String)>> {
+pub fn minimum_sante(ent: &ChampsEntreprise, jour: Option<&Jour>) -> R<Option<MinimumDeSante>> {
     let c = catalogue()?;
     let Some(m) = ent.idcc.dite().and_then(|i| c.regime(i)).and_then(|r| r.sante_minimum.as_ref()) else { return Ok(None) };
     let annexe = ent.annexe_convention.dite();
@@ -287,7 +299,8 @@ pub fn minimum_sante(ent: &ChampsEntreprise, jour: Option<&Jour>) -> R<Option<(T
         Some((n, t)) => (t, format!("annexe {}", n)),
         None => (&m.socle, "socle".to_string()),
     };
-    Ok(derniere(table, jour).map(|(depuis, taux)| (taux, format!("{}, depuis le {}", qui, depuis.jj_mm_aaaa()))))
+    let source = texte_de(&m.source, &CATALOGUE, "sante_minimum")?;
+    Ok(derniere(table, jour).map(|(depuis, taux)| MinimumDeSante { taux, origine: format!("{}, depuis le {}", qui, depuis.jj_mm_aaaa()), source: source.clone() }))
 }
 
 /// Le regime conventionnel de cette convention collective ; refuse quand la convention n'est pas relevee ou pas
@@ -431,7 +444,7 @@ fn ouverture(reg: &Regime, sal: &SalarieDuContrat, au_mois: &AuMois, cadre: bool
         }
     }
     let nom = nom_du_salarie(sal);
-    Err(CaseARemplir::du_salarie(&sal.id, &nom, CasePieceSalarie::PrevoyanceBrancheDepuis).refus(Classe::Manque, format!(
+    Err(CaseARemplir::du_salarie(&sal.id, &nom, CasePieceSalarie::PrevoyanceBrancheDepuis).refus(Classe::Manque, socle::mots!(
         "{} : sa prévoyance commence après {} mois dans le spectacle vivant, ici ou dans une autre compagnie, et {}. Dire « Dans la \
 branche depuis » sur sa fiche : s'il n'y travaillait pas avant, son jour d'embauche chez nous.",
         nom,
@@ -470,8 +483,8 @@ fn minimum_t1(reg: &Regime, annexe: Option<&crate::fiche::AnnexeConvention>, cad
         let plancher = obligation.taux_t1;
         if retenu.as_ref().is_none_or(|m| plancher > m.taux) {
             let origine = match &retenu {
-                Some(m) => format!("{}, porté à {} par l'obligation cadre (ANI du 17/11/2017)", m.origine, pourcent(plancher)),
-                None => format!("l'obligation cadre (ANI du 17/11/2017) : {}", pourcent(plancher)),
+                Some(m) => format!("{}, porté à {} par l'obligation cadre", m.origine, pourcent(plancher)),
+                None => format!("l'obligation cadre : {}", pourcent(plancher)),
             };
             retenu = Some(Minimum { taux: plancher, origine, source: obligation.source.clone() });
         }
@@ -501,7 +514,7 @@ pub enum Cotisation {
     PasDue { source: Option<Fondement> },
     /// La tranche 1, et la tranche 2 quand le regime ou son extension la porte.
     /// `sous_un_minimum` : ce que le contrat de la compagnie a sous la convention ou la loi.
-    Due { t1: Part, t2: Option<(Part, Composant79)>, sous_un_minimum: Vec<String> },
+    Due { t1: Part, t2: Option<(Part, Composant79)>, sous_un_minimum: Vec<Avis> },
 }
 
 /// `part_patronale` : la part du taux a la charge de l'employeur, en pourcent du taux.
@@ -531,7 +544,7 @@ pub fn cotisation(sal: &SalarieDuContrat, au_mois: &AuMois, cadre: bool, fin: Op
         return Ok(Cotisation::SansRegime);
     }
     if reg.contrat_requis == Some(true) && !contrat {
-        return Err(CaseARemplir::de_l_entreprise(CasePieceEntreprise::PrevoyancePermanents).refus(Classe::Manque, format!(
+        return Err(CaseARemplir::de_l_entreprise(CasePieceEntreprise::PrevoyancePermanents).refus(Classe::Manque, socle::mots!(
             "La convention {} ne fixe pas le taux de la prévoyance des permanents : c'est celui du contrat que la compagnie a souscrit. \
 Dans la fiche Employeur, « Prévoyance des permanents », choisir le régime « Un contrat d'entreprise » et dire ses taux, lus sur \
 le contrat ou l'appel de cotisations.",
@@ -567,14 +580,14 @@ minimum de la branche.",
             ));
         };
         let propose = socle::grandeurs::courte(*t1_contrat);
-        if let Some(Minimum { taux: mini, origine, .. }) = minimum.as_ref().filter(|m| propose < m.taux) {
-            sous_un_minimum.push(format!(
-                "Fiche Employeur, « Prévoyance des permanents », taux {} : {}, sous le minimum de la branche, {} ({}).",
-                pour,
-                pourcent(propose),
-                pourcent(*mini),
-                origine
-            ));
+        if let Some(Minimum { taux: mini, origine, source }) = minimum.as_ref().filter(|m| propose < m.taux) {
+            sous_un_minimum.push(
+                Avis::avertir(
+                    dit!("La prévoyance des {} est à {}, votre convention demande au moins {} (fiche Employeur).", pour, pourcent(propose), pourcent(*mini)),
+                    texte_de(source, &CATALOGUE, "obligatoire")?,
+                )
+                .en_detail(crate::detail!("Ce minimum : {}.", origine)),
+            );
         }
         if let Some(p) = part_du_contrat {
             part_pat = socle::grandeurs::courte(*p);
@@ -584,7 +597,7 @@ minimum de la branche.",
         match minimum {
             Some(m) => (m.taux, m.source),
             None => {
-                return Err(CaseARemplir::de_l_entreprise(CasePieceEntreprise::PrevoyancePermanents).refus(Classe::Manque, format!(
+                return Err(CaseARemplir::de_l_entreprise(CasePieceEntreprise::PrevoyancePermanents).refus(Classe::Manque, socle::mots!(
                     "Prévoyance des permanents, convention {} : {} ne fixe pas de taux de tranche 1 ; celui du contrat de \
 la compagnie se dit dans la fiche Employeur, « Prévoyance des permanents ».",
                     idcc, reg.texte
@@ -597,10 +610,9 @@ la compagnie se dit dans la fiche Employeur, « Prévoyance des permanents ».",
     let de_l_employeur = (taux * part_pat.en_coefficient()).au_pair(4);
     let exigee = catalogue()?.obligation_cadre.taux_t1;
     if cadre && de_l_employeur < exigee {
-        sous_un_minimum.push(format!(
-            "Fiche Employeur, « Prévoyance des permanents » : pour un cadre, l'employeur paie {} de la tranche 1, et il en doit au moins {} (accord du 17/11/2017 sur la prévoyance des cadres ; BOSS, protection sociale complémentaire).",
-            pourcent(de_l_employeur),
-            pourcent(exigee)
+        sous_un_minimum.push(Avis::avertir(
+            dit!("Pour un cadre, la compagnie paie {} de prévoyance sur la tranche 1, elle en doit au moins {} (fiche Employeur).", pourcent(de_l_employeur), pourcent(exigee)),
+            texte_de(&catalogue()?.obligation_cadre.source, &CATALOGUE, "obligation_cadre")?,
         ));
     }
 

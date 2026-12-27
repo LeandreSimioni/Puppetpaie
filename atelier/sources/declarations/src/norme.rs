@@ -173,7 +173,7 @@ fn liste_des_versions() -> R<String> {
 /// Le refus d'une version que le logiciel ne livre pas, ecrite `version`.
 fn inconnue(version: &str) -> R<socle::echec::Echec> {
     Ok(refus_avec(
-        format!("Version de la norme DSN « {} » inconnue du logiciel (versions livrées : {}). Rien n'est écrit.", version, liste_des_versions()?),
+        socle::mots!("Version de la norme DSN « {} » inconnue du logiciel (versions livrées : {}). Rien n'est écrit.", version, liste_des_versions()?),
         Lieu { fichier: Some(BASE), ..Lieu::default() },
     ))
 }
@@ -261,7 +261,7 @@ impl Norme {
         self.entree(|e| match e.cotisation_cet_patronale {
             Some(code) => Ok(code),
             None => Err(refus_avec(
-                format!(
+                socle::mots!(
                     "Contribution d'équilibre technique (CET) patronale dans un fichier en norme {} : le code de cotisation \
 (S21.G00.81.001) sous lequel elle se déclare n'est pas tranché. {} Rien n'est écrit.",
                     self.version, e.note
@@ -300,7 +300,7 @@ pub fn de_la_mensuelle(mois: Mois) -> R<Norme> {
     match choisir(|e| &e.mensuelle, &mois)? {
         Some(n) => Ok(n),
         None => Err(refus_avec(
-            format!(
+            socle::mots!(
                 "DSN de {} : aucune version de la norme DSN livrée avec le logiciel ne couvre ce mois principal déclaré. \
 La norme d'une année se livre avec une mise à jour du logiciel. Rien n'est écrit.",
                 mois
@@ -316,7 +316,7 @@ pub fn du_signalement(constitution: &Jour) -> R<Norme> {
     match choisir(|e| &e.signalements, constitution)? {
         Some(n) => Ok(n),
         None => Err(refus_avec(
-            format!(
+            socle::mots!(
                 "Signalement constitué le {} : aucune version de la norme DSN livrée avec le logiciel ne couvre ce jour. \
 La norme d'une année se livre avec une mise à jour du logiciel. Rien n'est écrit.",
                 constitution.jj_mm_aaaa()
@@ -394,7 +394,7 @@ pub fn verifier_les_valeurs(texte: &str, norme: &Norme) -> R<()> {
     }
     if !a_ne_pas.is_empty() {
         return Err(refus_avec(
-            format!("Rubrique(s) que la norme {} dit « à ne pas renseigner » :\n{}\n  Rien n'est écrit.", norme.version, a_ne_pas.join("\n")),
+            socle::mots!("Rubrique(s) que la norme {} dit « à ne pas renseigner » :\n{}\n  Rien n'est écrit.", norme.version, a_ne_pas.join("\n")),
             Lieu { fichier: Some(BASE), cle: Some("rubriques_a_ne_pas_renseigner".to_string()), ..Lieu::default() },
         ));
     }
@@ -402,7 +402,7 @@ pub fn verifier_les_valeurs(texte: &str, norme: &Norme) -> R<()> {
         return Ok(());
     }
     Err(refus_avec(
-        format!(
+        socle::mots!(
             "Valeur(s) que la norme {} n'admet plus dans leur liste — la plate-forme refuserait le fichier :\n{}\n  Rien n'est écrit.",
             norme.version,
             refus.join("\n")

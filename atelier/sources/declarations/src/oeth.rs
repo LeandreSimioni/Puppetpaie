@@ -3,9 +3,11 @@
 //! Les chiffres viennent de `config/oeth.json`, par
 //! millesime ; le calcul applique D5212-2, -20 a -24.
 
+use droit::avis::Avis;
 use droit::contexte::Contexte;
 use droit::cotisation_etablissement::{CotisationDEtablissement, TypeDeBoethExterne};
 use droit::organismes::CodeCtp;
+use droit::{detail, dit};
 use serde::Deserialize;
 use socle::echec::{refus_avec, Lieu, R};
 use socle::mois::Annee;
@@ -86,23 +88,28 @@ impl Declaration {
     }
 
     /// `Declaration.resume` : la phrase que `produire` dit au mois d'avril.
-    pub fn resume(&self) -> String {
-        if let Some(accord) = &self.accord {
-            let non: String = self.non_realisees().iter().map(|m| format!(", {} de dépenses non réalisées (CTP 740)", euros(*m))).collect();
-            return format!("OETH {} : accord agréé {}{}.", self.millesime, accord, non);
-        }
-        format!(
-            "OETH {} : effectif {}, {} bénéficiaire(s) dû(s), {} employé(s), {} manquant(s) x {} x SMIC {} = {} brute, {} nette (CTP 730).",
-            self.millesime,
-            virgule(self.effectif),
-            virgule(self.obligation),
-            virgule(self.beneficiaires),
-            virgule(self.manquants),
-            socle::grandeurs::ecrit::sans_zero::dit(self.coefficient),
-            euros(self.smic),
-            euros(self.brute),
-            euros(self.nette)
-        )
+    pub fn avis(&self) -> R<Avis> {
+        let textes = droit::avis::textes()?;
+        let phrase = dit!("Emploi des travailleurs handicapés {} : {} au bordereau Urssaf du mois.", self.millesime, euros(self.a_verser()));
+        let detail = match &self.accord {
+            Some(accord) => detail!(
+                "Accord agréé {}{}.",
+                accord,
+                self.non_realisees().iter().map(|m| format!(", {} de dépenses non réalisées (CTP 740)", euros(*m))).collect::<String>()
+            ),
+            None => detail!(
+                "Effectif {}, {} bénéficiaire(s) dû(s), {} employé(s), {} manquant(s) x {} x SMIC {} = {} brute, {} nette (CTP 730).",
+                virgule(self.effectif),
+                virgule(self.obligation),
+                virgule(self.beneficiaires),
+                virgule(self.manquants),
+                virgule(self.coefficient),
+                euros(self.smic),
+                euros(self.brute),
+                euros(self.nette)
+            ),
+        };
+        Ok(Avis::info(phrase, &textes.emploi_des_travailleurs_handicapes).en_detail(detail))
     }
 
     /// [(ctp, montant)] a ajouter au bordereau Urssaf.
@@ -231,14 +238,14 @@ pub fn calculer(millesime: Annee, donnees: &EntreeOeth, smic: MontantUnitaire) -
     .collect();
     let (Some(effectif), Some(boeth), Some(ecap), Some(source)) = (donnees.effectif_assujettissement, donnees.boeth, donnees.ecap, source) else {
         return Err(socle::echec::cle(
-            format!(
-                "{} : il manque des chiffres, ceux que l'Urssaf transmet avant le 15 mars (D5212-5) — \
+            socle::mots!(
+                "{} : il manque des chiffres, ceux que l'Urssaf transmet avant le 15 mars : \
 effectif d'assujettissement, bénéficiaires employés, effectif ECAP, et d'où ils viennent. \
 Rien n'est écrit.",
                 ou
             ),
             &manque.join(", "),
-        ));
+        ).selon(&droit::avis::textes()?.chiffres_du_handicap));
     };
     let eff = positif(effectif, "effectif_assujettissement", millesime)?;
     let mut d = Declaration {
@@ -286,13 +293,13 @@ Rien n'est écrit.",
         if x != d.obligation {
             return Err(socle::refus!(
                 "{} : l'Urssaf transmet {} bénéficiaire(s) dû(s), et 6 % de {} arrondi à l'entier \
-inférieur (D5212-2) en donne {}. L'un des deux est mal recopié -- ou une règle que le moteur ne \
+inférieur en donne {}. L'un des deux est mal recopié -- ou une règle que le logiciel ne \
 connaît pas s'applique. Rien n'est écrit.",
                 ou,
-                sans_zero::dit(x),
-                sans_zero::dit(eff),
-                sans_zero::dit(d.obligation)
-            ));
+                virgule(x),
+                virgule(eff),
+                virgule(d.obligation)
+            ).selon(&droit::avis::textes()?.nombre_de_beneficiaires));
         }
     }
     let ext_total: Effectif = d.externes.iter().map(|(_, n)| *n).sum();
@@ -312,7 +319,7 @@ connaît pas s'applique. Rien n'est écrit.",
     let sans_action = if d.beneficiaires.est_nul() && sous_traitance.is_none_or(|s| s.est_nul()) {
         let Some(sans_action) = donnees.aucune_action_depuis_plus_de_trois_ans else {
             return Err(refus_avec(
-                "La déclaration OETH de l'année ne dit pas depuis quand la compagnie n'a ni bénéficiaire ni sous-traitance : le dire, depuis plus de trois ans ou non.",
+                socle::mots!("La déclaration OETH de l'année ne dit pas depuis quand la compagnie n'a ni bénéficiaire ni sous-traitance : le dire, depuis plus de trois ans ou non."),
                 Lieu {
                     fichier: Some(OETH),
                     detail: Some(format!(
@@ -324,7 +331,7 @@ pour le dire. Rien n'est écrit.",
                     )),
                     ..Default::default()
                 },
-            ));
+            ).selon(&droit::avis::textes()?.trois_ans_sans_action));
         };
         sans_action
     } else {
@@ -375,7 +382,7 @@ pub fn declaration(ctx: &Contexte, mois: socle::mois::Mois) -> R<Option<Declarat
         if !assujetti_selon_l_effectif(ctx, millesime)? {
             return Ok(None);
         }
-        return Err(refus_avec("La compagnie doit la déclaration OETH de l'année, et ses chiffres ne sont pas saisis : y écrire ceux que l'Urssaf transmet avant le 15 mars.", Lieu {
+        return Err(refus_avec(socle::mots!("La compagnie doit la déclaration OETH de l'année, et ses chiffres ne sont pas saisis : y écrire ceux que l'Urssaf transmet avant le 15 mars."), Lieu {
             fichier: Some(OETH),
             detail: Some(format!(
                 "DSN de {} : l'entreprise a atteint {} salariés cinq années de suite, elle doit la déclaration \
@@ -385,12 +392,12 @@ l'Urssaf transmet avant le 15 mars : \"{}\": {{\"effectif_assujettissement\": ..
                 mois, sans_zero::dit(SEUIL), millesime, millesime, millesime
             )),
             ..Default::default()
-        }));
+        }).selon(&droit::avis::textes()?.chiffres_du_handicap));
     };
     if donnees.assujetti == Some(false) {
         if donnees.pourquoi.as_deref().is_none_or(|p| p.trim().is_empty()) {
             return Err(refus_avec(
-                "La déclaration OETH de l'année dit la compagnie non assujettie sans dire pourquoi : dire la raison.",
+                socle::mots!("La déclaration OETH de l'année dit la compagnie non assujettie sans dire pourquoi : dire la raison."),
                 Lieu {
                     fichier: Some(OETH),
                     detail: Some(format!(
@@ -400,7 +407,7 @@ ans d'une entreprise créée à vingt salariés, L5212-4 ; seuil pas encore fran
                     )),
                     ..Default::default()
                 },
-            ));
+            ).selon(&droit::avis::textes()?.delai_de_l_obligation));
         }
         return Ok(None);
     }

@@ -46,7 +46,7 @@ use crate::variables::VariablesDeLaCompagnie;
 
 use crate::calcul::LigneCotisation;
 use droit::forme_bareme::{
-    IdDeCotisation, APEC_T1, APEC_T2, ATMP, AUTRES_1, AUTRES_2, AUTRES_3, AUTRES_4, CCN, CET, CONGES_SPEC, FCAP, PARITARISME, PREVOYANCE, RETRAITE_T1, THALIE, THALIE_TB, VERSEMENT_MOBILITE, VERSEMENT_MOBILITE_ADDITIONNEL, VERSEMENT_MOBILITE_REGIONAL, FORFAIT_SOCIAL,
+    IdDeCotisation, APEC_T1, APEC_T2, ATMP, AUTRES_1, AUTRES_2, AUTRES_3, AUTRES_4, CCN, CET, CONGES_SPEC, FCAP, PARITARISME, PREVOYANCE, RETRAITE_T1, THALIE, THALIE_TB, VERSEMENT_MOBILITE, VERSEMENT_MOBILITE_ADDITIONNEL, VERSEMENT_MOBILITE_REGIONAL, FORFAIT_SOCIAL, CONTRIBUTION_DE_RUPTURE,
 };
 use crate::ecarts_connus::Constat;
 use crate::lignes_imprimees::{self, LignesLues, Situation};
@@ -198,8 +198,8 @@ impl RegroupementDeComparaison {
     /// Conges Spectacles y va aussi au bulletin ; la comparaison ne l'y range que si le bulletin importe ne l'imprime pas
     /// a part (`REPLIS`). Thalie Sante, que la table de lecture des bulletins ne lit pas a part, s'y compare toujours.
     /// Le forfait social aussi, que l'arrete y nomme (« le forfait social »).
-    pub const DE_L_EMPLOYEUR_SEUL: [IdDeCotisation; 8] =
-        [AUTRES_1, AUTRES_2, AUTRES_3, AUTRES_4, VERSEMENT_MOBILITE, VERSEMENT_MOBILITE_ADDITIONNEL, VERSEMENT_MOBILITE_REGIONAL, FORFAIT_SOCIAL];
+    pub const DE_L_EMPLOYEUR_SEUL: [IdDeCotisation; 9] =
+        [AUTRES_1, AUTRES_2, AUTRES_3, AUTRES_4, VERSEMENT_MOBILITE, VERSEMENT_MOBILITE_ADDITIONNEL, VERSEMENT_MOBILITE_REGIONAL, FORFAIT_SOCIAL, CONTRIBUTION_DE_RUPTURE];
     /// Les cotisations de la convention (FNAS, FCAP, paritarisme), sur une ligne du modele : `Convention`.
     pub const DE_LA_CONVENTION: [IdDeCotisation; 3] = [CCN, FCAP, PARITARISME];
     /// Les tranches de l'Apec, sur une ligne du modele : `Apec`.
@@ -621,7 +621,7 @@ pub fn comparer(lu: &Arc<LuDeLaCompagnie>, aujourdhui: Jour, compagnie: &Variabl
 pub fn calculee(lu: &Arc<LuDeLaCompagnie>, aujourdhui: Jour, compagnie: &VariablesDeLaCompagnie, imp: &Importe, mois: Mois, rappels: Option<Vec<crate::LignePaie>>) -> R<crate::calcul::Paie> {
     let Some((_, p, nature, jours_comptes)) = saisies_refaites(imp).into_iter().find(|(m, ..)| *m == mois) else {
         return Err(match imp.paies().contains_key(&mois) {
-            true => refus("la nature de son contrat reste à dire : la paie ne se refait pas avant (règle 6)"),
+            true => socle::refus!("la nature de son contrat reste à dire : la paie ne se refait pas avant (règle 6)"),
             false => socle::refus!("l'engagement importé n'a pas de paie en {}", mois),
         });
     };
@@ -752,14 +752,14 @@ fn refaire<'a>(
     let jours_comptes = match jours_comptes.map(socle::grandeurs::entiere) {
         None => None,
         Some(Some(n)) => Some(n),
-        Some(None) => return Err(refus("le bulletin compte des jours travaillés qui ne sont pas un nombre entier")),
+        Some(None) => return Err(socle::refus!("le bulletin compte des jours travaillés qui ne sont pas un nombre entier")),
     };
     // La convention fait la couche du bareme (regle 8) : sans elle, le calcul n'est pas celui de la compagnie.
     if !ctx.entreprise.idcc.est_dite() {
-        return Err(a_refaire(c, refus("la convention collective de l'employeur n'est pas renseignée : le calcul n'aurait pas sa couche").reclasser(socle::echec::Classe::Manque)));
+        return Err(a_refaire(c, socle::refus!("la convention collective de l'employeur n'est pas renseignée : le calcul n'aurait pas sa couche").reclasser(socle::echec::Classe::Manque)));
     }
     let brut = imp.objet().carte();
-    let salarie = brut.salarie.as_ref().ok_or_else(|| refus("l'engagement importé ne nomme pas son salarié"))?;
+    let salarie = brut.salarie.as_ref().ok_or_else(|| socle::refus!("l'engagement importé ne nomme pas son salarié"))?;
     // Une paie importee dont la fiche du salarie manque est un defaut de l'import (il ecrit la fiche avec la paie), que la
     // compagnie ne peut pas reparer : elle va a l'editeur, pas dans ce qu'on demande a la compagnie.
     let fiche = ctx.fiche_de(salarie).map_err(|m| refusee(c, m))?;
@@ -793,7 +793,7 @@ fn refaire<'a>(
     c.statut = emploi.as_ref().and_then(|e| e.statut);
     c.cadre = emploi.as_ref().and_then(|e| e.statut_categoriel_rc).map(|s| s == droit::fiche::StatutCategorielRc::Cadre);
     let Some(cotisations) = &p.cotisations else {
-        return Err(refus("la paie importée n'a pas de bulletin : la DSN seule ne porte pas ses lignes de cotisation"));
+        return Err(socle::refus!("la paie importée n'a pas de bulletin : la DSN seule ne porte pas ses lignes de cotisation"));
     };
     // Ce qu'aucune piece de la paie ne dit, la paie ne se refait pas sans lui ; elle se compare quand une piece neuve le
     // dit (`taits_des_pieces`).
@@ -937,7 +937,7 @@ fn refaire<'a>(
     };
     let idcc = ctx.entreprise.idcc.dite();
     if !mensuelle && spectacle.is_none() && (idcc == Some(&droit::fiche::IDCC_2642) || idcc == Some(&droit::fiche::IDCC_3241)) {
-        return Err(a_refaire(c, refus("les pièces ne disent pas le spectacle de ce contrat, et dans cette convention il dit si l'artiste relève de la convention des émissions de télévision : sa paie ne se refait pas")));
+        return Err(a_refaire(c, socle::refus!("les pièces ne disent pas le spectacle de ce contrat, et dans cette convention il dit si l'artiste relève de la convention des émissions de télévision : sa paie ne se refait pas")));
     }
     // LE CONTRAT : celui d'un contrat d'usage, la periode de la paie ; celui d'un contrat paye au mois, ses dates
     // (`Importe::contrat_de_la_paie` : sa fin, dite ou declaree, n'est jamais celle du mois que paie un bulletin), son
@@ -1008,7 +1008,7 @@ fn refaire<'a>(
             saisie = crate::charger_donnees(&ctx, compagnie, &data, lecture, &[]).map_err(|m| a_refaire(c, m))?;
         }
     }
-    let paie = saisie.paies.into_iter().next().ok_or_else(|| refusee(c, refus("le calcul ne rend aucune paie")))?;
+    let paie = saisie.paies.into_iter().next().ok_or_else(|| refusee(c, socle::refus!("le calcul ne rend aucune paie")))?;
     let garanties = crate::calcul::garanties_de_prevoyance(&ctx, &paie).map_err(|m| refusee(c, m))?;
     Ok(Refaite { paie, garanties, atmp_lu, cotisations })
 }
@@ -1053,12 +1053,16 @@ fn salaire_et_heures(l: &crate::importe::LigneImprimee, p: &PaieVersee) -> R<(Mo
             return Err(socle::refus!("le bulletin imprime « {} » avec une quantité qui n'est pas un mois entier : le salaire mensuel du contrat ne s'y lit pas", libelle));
         }
         (Some(PaiementDeLigne::PartDuMois(..)) | None, Some(contrat)) => contrat,
-        (Some(PaiementDeLigne::PartDuMois(..)) | None, None) => p.duree_du_travail.ok_or_else(|| {
-            socle::refus!(
-                "le bulletin imprime « {} » sans le nombre d'heures de travail auquel le salaire se rapporte (C. trav. R. 3243-1, 5°), ni sur la ligne ni en en-tête (« Durée du travail »), et aucune DSN ne déclare la quotité du contrat : les heures par mois du contrat ne se lisent pas",
-                libelle
-            )
-        })?,
+        (Some(PaiementDeLigne::PartDuMois(..)) | None, None) => match p.duree_du_travail {
+            Some(d) => d,
+            None => {
+                return Err(socle::refus!(
+                    "le bulletin imprime « {} » sans les heures que ce salaire paie, ni sur la ligne ni en en-tête (« Durée du travail »), et aucune DSN ne déclare la durée du contrat",
+                    libelle
+                )
+                .selon(&droit::avis::textes()?.heures_d_un_bulletin))
+            }
+        },
         (Some(_), _) => return Err(socle::refus!("le bulletin imprime « {} » dans une autre unité que des heures ou le mois : le salaire mensuel du contrat ne s'y lit pas", libelle)),
     };
     Ok((montant.pour_une_unite(), heures))
@@ -1082,20 +1086,20 @@ pub(crate) fn couvre_le_mois(o: Option<socle::date::PeriodeOuverte>, mois: Mois)
 /// heures que la DSN declare pour le contrat, ou le mois (`salaire_et_heures`).
 fn contrat_au_mois(imp: &Importe, p: &PaieVersee, mois: Mois, ligne: Option<&crate::importe::LigneImprimee>) -> R<(socle::date::PeriodeOuverte, MontantUnitaire, Heures)> {
     let Some(l) = ligne else {
-        return Err(refus("le bulletin d'un contrat payé au mois n'imprime pas la ligne de son salaire mensuel"));
+        return Err(socle::refus!("le bulletin d'un contrat payé au mois n'imprime pas la ligne de son salaire mensuel"));
     };
     let Some(contrat) = imp.contrat_de_la_paie(p)? else {
-        return Err(refus("ni l'engagement importé ni le bulletin ne disent le début du contrat"));
+        return Err(socle::refus!("ni l'engagement importé ni le bulletin ne disent le début du contrat"));
     };
     let du_mois = socle::date::Periode::du_mois(mois);
     if contrat.fin().is_some_and(|f| du_mois.contient(&f)) {
-        return Err(refus("le contrat payé au mois finit ce mois-ci : son solde de tout compte se dit en cases (le motif de la rupture, le préavis) qu'un bulletin n'imprime pas"));
+        return Err(socle::refus!("le contrat payé au mois finit ce mois-ci : son solde de tout compte se dit en cases (le motif de la rupture, le préavis) qu'un bulletin n'imprime pas"));
     }
     if !couvre_le_mois(Some(contrat), mois) {
-        return Err(refus("le contrat ne couvre qu'une partie du mois : le salaire mensuel du contrat ne s'y lit pas"));
+        return Err(socle::refus!("le contrat ne couvre qu'une partie du mois : le salaire mensuel du contrat ne s'y lit pas"));
     }
     if p.contrat.d_un_bulletin() && !couvre_le_mois(p.periode, mois) {
-        return Err(refus("le bulletin paie une partie du mois : le salaire mensuel du contrat ne s'y lit pas"));
+        return Err(socle::refus!("le bulletin paie une partie du mois : le salaire mensuel du contrat ne s'y lit pas"));
     }
     let (salaire, heures) = salaire_et_heures(l, p)?;
     Ok((contrat, socle::grandeurs::courte(salaire), socle::grandeurs::courte(heures)))

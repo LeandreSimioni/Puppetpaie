@@ -529,9 +529,9 @@ function suiviRepris(suivi) {
 
 /* L'aide d'une case, telle que le moteur la dit (`aides` de la route `etat`), échappée pour un attribut. */
 
-/* UN AVIS DE LA PAIE que le moteur rend (`AvisVu` : `texte`, et `lire` à part) : la phrase, puis ses textes à lire
+/* UN AVIS DE LA PAIE que le moteur rend (`AvisVu` : `texte`, `detail`, `lire`) : la phrase, son « i », puis ses textes à lire
  * (`textesALire`, `js/montrer.js`). */
-const avisAvecLien = (a) => `${enPhrase(a.texte)}${a.lire ? ` ${textesALire(a.lire)}` : ""}`;
+const avisAvecLien = (a) => `${enPhrase(a.texte)}${a.detail ? ` ${infoDuChamp(a.detail)}` : ""}${a.lire ? ` ${textesALire(a.lire)}` : ""}`;
 
 /* ------------------------------------------------------------ navigation */
 document.querySelectorAll(".onglets button").forEach((b) => {

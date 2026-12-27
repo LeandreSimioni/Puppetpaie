@@ -121,7 +121,7 @@ pub(crate) fn dire(ctx: &Contexte, charge: &ChargeBrut) -> R<BrutDonne> {
     let nom = super::nature::nom_du_salarie(&ctx.racine, &charge.salarie)?;
     let mois = charge.mois.libelle(Graphie::Accentuee);
     let phrase = match sort {
-        SortDuBrut::Ecrit => socle::phrase!("Salaire brut de la paie {} de {} enregistré : {} €.", socle::texte::de(&mois), nom, socle::grandeurs::ecrit::sans_zero::dit(charge.brut)),
+        SortDuBrut::Ecrit => socle::phrase!("Salaire brut de la paie {} de {} enregistré : {}.", socle::texte::de(&mois), nom, socle::texte::euros(charge.brut)),
         SortDuBrut::DejaDit => socle::phrase!("Rien ne change : la paie {} de {} dit déjà ce salaire brut.", socle::texte::de(&mois), nom),
     };
     Ok(BrutDonne { phrase, a_dire: a_dire(ctx)?, couleur: socle::ecran::couleur_de_l_etat(socle::ecran::EtatDEcran::Fait) })

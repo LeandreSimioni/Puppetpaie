@@ -6,7 +6,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::bareme::parts_t1;
-use crate::forme_bareme::{Cet, Contribution, IdDeCotisation, Part, Pile, Rubrique, RubriqueModifiee, TauxParPopulation, CET, FORFAIT_SOCIAL, MALADIE, REGIME_LOCAL, RETRAITE_T1, RETRAITE_T2};
+use crate::forme_bareme::{Cet, Contribution, IdDeCotisation, Part, Pile, Rubrique, RubriqueModifiee, TauxParPopulation, CET, CONTRIBUTION_DE_RUPTURE, FORFAIT_SOCIAL, MALADIE, REGIME_LOCAL, RETRAITE_T1, RETRAITE_T2};
 use socle::grandeurs::{courte, Taux};
 
 /// Les taux connus, par cotisation et par part.
@@ -126,6 +126,9 @@ impl TauxConnus {
         }
         if let Some(f) = &pile.forfait_social {
             self.note(&FORFAIT_SOCIAL, Part::TauxPat, Some(f.taux_pat));
+        }
+        if let Some(c) = &pile.contribution_de_rupture {
+            self.note(&CONTRIBUTION_DE_RUPTURE, Part::TauxPat, Some(c.taux_pat));
         }
         for t in pile.non_residents.iter().flat_map(|n| n.maladie.values()) {
             self.note(&MALADIE, Part::TauxSal, Some(*t));

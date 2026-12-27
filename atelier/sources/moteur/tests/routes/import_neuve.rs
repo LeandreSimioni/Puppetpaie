@@ -383,7 +383,7 @@ fn le_contrat_d_usage_reimporte_de_puppetpaie_continue_au_mois_suivant() {
     assert_eq!(route("modifier-engagement", json!({"mois": "2026-11", "engagement": fuller, "confirme": false, "jour": null}))["ok"], json!(false));
     assert_eq!(route("retirer-engagement", json!({"mois": "2026-11", "engagement": fuller, "confirme": false}))["ok"], json!(false));
     // Le mois importe dit ce qu'il faut savoir avant d'y ajouter un engagement, et le prend.
-    assert!(reussi(&route("saisie", json!({"mois": "2026-11"})))["importes_avis"].is_string());
+    assert!(reussi(&route("saisie", json!({"mois": "2026-11"})))["importes_avis"]["texte"].is_string());
     let neuve = json!({"mois": "2026-11", "carte": {"neuve": "cddu_spectacle"}, "changements": [{"case": "salarie", "valeur": "FULLER"}, {"case": "lignes", "valeur": [{"rubrique": "cachet", "quantite": {"cachets": 1}, "taux": 150, "lieu": null, "dates": ["2026-11-25"], "planning": []}]}]});
     assert_eq!(engagements_ecrits(&racine), avant);
     let ecrite = reussi(&route("enregistrer-saisie", neuve)).clone();

@@ -185,7 +185,7 @@ impl<C: ChangementDeFiche> Changements<C> {
             }
         }
         for (case, lu) in liste.chacun::<CaseSeule>("valeur").into_iter().zip(liste.chacun::<C>("valeur")) {
-            let case = case.map_err(|(_, detail)| socle::echec::refus(format!("`changements` : {}", detail)))?.case;
+            let case = case.map_err(|(_, detail)| socle::refus!("`changements` : {}", detail))?.case;
             match lu {
                 Ok(ch) => lus.push(ch),
                 Err((chemin, phrase)) => fautes.push(FauteDeCase::de(case, chemin, phrase)),
@@ -350,7 +350,7 @@ macro_rules! texte_borne {
             /// Le texte `texte`, ou ce qui le refuse ; vide, il n'est pas une valeur (la case vide s'ecrit nulle).
             pub fn lire(texte: &str) -> R<$nom> {
                 if texte.is_empty() {
-                    return Err(socle::echec::refus("Texte vide : une case vide s'écrit nulle (absente), jamais en texte vide."));
+                    return Err(socle::refus!("Texte vide : une case vide s'écrit nulle (absente), jamais en texte vide."));
                 }
                 match Self::faute(texte) {
                     Some(f) => Err(socle::echec::refus(f)),
@@ -1016,7 +1016,7 @@ macro_rules! identifiant_de_chiffres {
                 if de_chiffres(texte, Self::LONGUEUR) {
                     Ok($nom(texte.to_string()))
                 } else {
-                    Err(socle::echec::refus(format!($phrase, texte = texte, max = Self::LONGUEUR)))
+                    Err(socle::refus!($phrase, texte = texte, max = Self::LONGUEUR))
                 }
             }
         }
@@ -1107,12 +1107,12 @@ impl Idcc {
         if de_chiffres(texte, Self::LONGUEUR) {
             Ok(Idcc(std::borrow::Cow::Owned(texte.to_string())))
         } else {
-            Err(socle::echec::refus(format!(
+            Err(socle::refus!(
                 "« {texte} » n'est pas un IDCC : une convention collective se dit en {max} chiffres, 3090 par exemple \
 (DSN, S21.G00.40.017). Corrigez-le",
                 texte = texte,
                 max = Self::LONGUEUR
-            )))
+            ))
         }
     }
 
@@ -1453,7 +1453,7 @@ const UN_ECHELON: &str = "un échelon, de 1 à 12";
 
 /// La phrase d'un nombre `ecrit` hors de 1 a 12.
 fn hors_des_echelons(ecrit: &str) -> String {
-    format!("« {} » n'est pas un échelon de la CCNEAC : la convention en compte douze, de 1 à 12 (art. X.4.1). Écrivez celui que l'employeur a attribué", ecrit)
+    format!("« {} » n'est pas un échelon de la convention : elle en compte douze, de 1 à 12. Écrivez celui que l'employeur a attribué", ecrit)
 }
 
 impl EchelonCcneac {
@@ -1666,7 +1666,7 @@ impl TryFrom<OuRemplirEcrit> for OuRemplir {
             (PageDeLaConfiguration::Spectacles, Some(cle), Some(nom)) => OuRemplir::Spectacle { cle: IdSpectacle::try_from(cle)?, nom },
             (PageDeLaConfiguration::Employeur, None, None) => OuRemplir::Entreprise,
             (p, None, None) => OuRemplir::Page(p),
-            (p, _, _) => return Err(socle::echec::refus(format!("{} ne se dit pas avec la clé d'une fiche.", p))),
+            (p, _, _) => return Err(socle::refus!("{} ne se dit pas avec la clé d'une fiche.", p)),
         })
     }
 }
@@ -1781,7 +1781,7 @@ impl CaseARemplir {
             OuRemplir::Page(_) => format!("dans {}", self.ou.endroit()),
             fiche => format!("à la fiche {}", fiche.de_qui()),
         };
-        CaseARemplir { ou: self.ou, case: Some(case), dans, autres: self.autres }.refus(socle::echec::Classe::Manque, format!("Il manque « {} » {}.", libelle, ou))
+        CaseARemplir { ou: self.ou, case: Some(case), dans, autres: self.autres }.refus(socle::echec::Classe::Manque, socle::mots!("Il manque « {} » {}.", libelle, ou))
     }
 
     /// LE REFUS QUI MANQUE DE CETTE CASE : sa classe, sa phrase (ce qui manque, et seulement cela), et la case a part
@@ -2801,7 +2801,7 @@ macro_rules! fiche {
                 for (k, lu) in o.chacune::<$ch>(lue, "case", "valeur") {
                     let Some(d) = cases.iter().find(|d| d.cle.nom() == k) else {
                         let connues: Vec<&str> = cases.iter().map(|d| d.cle.nom()).collect();
-                        return Err(socle::echec::refus(format!("la case « {} » n'existe pas dans la fiche {} ; ses cases sont : {}", k, fiche, connues.join(", "))));
+                        return Err(socle::refus!("la case « {} » n'existe pas dans la fiche {} ; ses cases sont : {}", k, fiche, connues.join(", ")));
                     };
                     match lu {
                         Ok(ch) => <$datee as FicheDatee>::appliquer(&mut plate, ch),
@@ -4189,12 +4189,19 @@ cases! {
     pub struct PrevoyancePermanents { regime: RegimePrevoyance, taux: TauxPrevoyance, extension_t2: ExtensionT2, adhesion: String }
 }
 
+choix! {
+    /// CE QU'UN MOIS COMMENCE COUTE DE MUTUELLE A UN SALARIE AU MOIS arrive ou parti en cours de mois : sa part des jours du
+    /// contrat, ou le mois entier. L'organisme le dit dans le contrat de la compagnie ; aucun accord de branche ne le dit.
+    pub enum MutuelleDUnMoisCommence { AuxJours = "aux_jours", MoisEntier = "mois_entier" }
+}
+
 cases! {
     pub struct SantePermanents {
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
         taux_contrat: Taux,
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
         part_patronale: Taux,
+        mois_commence: MutuelleDUnMoisCommence,
     }
 }
 

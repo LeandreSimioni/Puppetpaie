@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use atelier::veille::{sans_suivi, textes_cites, verifier, Suivi};
+use atelier::veille::{page_relue, pages_du_site, sans_suivi, textes_cites, verifier, Suivi};
 use socle::date::Jour;
 use socle::fichiers::Empreinte;
 use socle::refus;
@@ -24,29 +24,22 @@ fn chaque_texte_cite_est_suivi() {
     assert!(sans.is_empty(), "sources.json, `textes_cites` :\n{}", sans.join("\n"));
 }
 
-/// Un texte entier que la page des droits ouvre est un de ceux qui se relisent, a la meme adresse.
-#[test]
-fn un_texte_a_lire_est_un_texte_relu() {
-    let manifeste = atelier::sources::manifeste(&code_livre()).unwrap();
-    let livre = std::fs::read_to_string(depot().join("logiciel/donnees/allocation-intermittents.json")).unwrap();
-    let adresses: Vec<String> = atelier::releve::codes::valeurs(&livre, "allocation").unwrap().into_iter().filter(|(p, _)| p.starts_with("/textes/") && p.ends_with("/adresse")).map(|(_, a)| a).collect();
-    assert!(!adresses.is_empty());
-    for a in adresses {
-        assert!(manifeste.textes_cites.0.iter().any(|(_, s)| matches!(s, Suivi::Relu { a: lu, .. } if lu.to_string() == a)), "{} n'est pas relu", a);
-    }
+/// Chaque texte relu en ligne, et la page ou il se relit.
+fn relus(manifeste: &atelier::sources::Manifeste) -> Vec<(String, String)> {
+    let pages = droit::page_du_texte::pages().unwrap();
+    manifeste.textes_cites.0.iter().filter(|(_, s)| matches!(s, Suivi::Relu { .. })).map(|(f, _)| (f.clone(), page_relue(&pages, f).unwrap().to_string())).collect()
 }
 
-/// Un lien de la page des questions ouvre un texte que le logiciel cite, a l'adresse ou il se surveille.
+/// Chaque explication d'une page du site ecrite a la main montre les mots de ses textes et leur lien, ceux que cite le
+/// moteur ; `PUPPETPAIE_REECRIRE_ORACLES=1` les y ecrit.
 #[test]
-fn un_lien_de_la_page_des_questions_ouvre_un_texte_cite() {
-    let lire = |f: &str| std::fs::read_to_string(depot().join(f)).unwrap();
-    let connus = ["logiciel/donnees/sources.json", "logiciel/donnees/conseils.json", "atelier/site/questions/textes.json", "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.txt"].map(lire).concat();
-    let page = lire("atelier/site/questions/index.html");
-    let liens: Vec<&str> = page.split("<p class=\"textes\">").skip(1).filter_map(|p| p.split("</p>").next()).flat_map(|p| p.split("href=\"").skip(1)).filter_map(|l| l.split('"').next()).collect();
-    assert!(!liens.is_empty());
-    for l in liens {
-        let cherche = l.strip_prefix("https://www.legifrance.gouv.fr/codes/article_lc/").into_iter().chain([l]).next().unwrap();
-        assert!(connus.contains(cherche), "{} n'est pas l'adresse d'un texte cité", l);
+fn une_page_du_site_montre_ses_textes() {
+    for p in pages_du_site(&depot()).unwrap() {
+        if std::env::var("PUPPETPAIE_REECRIRE_ORACLES").is_ok_and(|v| v == "1") {
+            std::fs::write(&p.chemin, &p.attendue).unwrap();
+        } else {
+            assert!(p.ecrite == p.attendue, "{} ne montre pas les textes de textes.json (PUPPETPAIE_REECRIRE_ORACLES=1 les y écrit)", p.chemin.display());
+        }
     }
 }
 
@@ -55,7 +48,7 @@ fn un_texte_qui_change_nomme_ses_valeurs() {
     let mut manifeste = atelier::sources::manifeste(&code_livre()).unwrap();
     // En ligne, aucun telechargement n'a change, et la page d'un texte relu porte ce qu'on en cite, sauf une phrase.
     let cites = textes_cites(&depot()).unwrap();
-    let relus: Vec<(String, String)> = manifeste.textes_cites.0.iter().filter_map(|(f, s)| match s { Suivi::Relu { a, .. } => Some((f.clone(), a.to_string())), _ => None }).collect();
+    let relus = relus(&manifeste);
     let page = |sauf: &str, f: &str| cites.get(f).into_iter().flatten().filter_map(|c| c.phrase.as_ref()).filter(|p| **p != sauf).map(|p| p.replace(' ', "&nbsp;").replace("é", "&eacute;")).collect::<Vec<_>>().join("</p><p>");
     let servi = |sauf: &str, u: &str| format!("<html><p>{}</p></html>", relus.iter().filter(|(_, a)| a == u).map(|(f, _)| page(sauf, f)).collect::<Vec<_>>().join("</p><p>")).into_bytes();
     for (_, s) in manifeste.sources.0.iter_mut() {

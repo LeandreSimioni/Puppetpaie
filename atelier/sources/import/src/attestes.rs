@@ -118,7 +118,7 @@ impl Atteste {
 /// Un compteur en mots : ce qu'il dit, ou qu'il ne dit rien.
 fn compteur<G: socle::grandeurs::Grandeur>(x: Option<G>, mot: &str) -> String {
     match x {
-        Some(n) => format!("{} {}(s)", socle::grandeurs::ecrit::sans_zero::dit(n), mot),
+        Some(n) => format!("{} {}(s)", socle::texte::virgule(n), mot),
         None => format!("{}s non dit(e)s", mot),
     }
 }

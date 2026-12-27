@@ -239,7 +239,7 @@ pub fn manquants_de_la_fiche(f: droit::cases_des_fiches::FicheAJuger<'_>) -> R<V
     })
 }
 
-/// Une suspension saisie (un imprevu du bloc 65) dont le motif n'est pas remunere, d'un salarie dont un engagement est
+/// Une suspension saisie (un imprevu du bloc 65) dont le salarie n'est pas indemnise, et dont un engagement est
 /// paye au mois : la cle de cet engagement (seul son calcul lit la sante d'une suspension,
 /// `calcul::sante_de_la_suspension`).
 fn une_suspension_non_remuneree(ctx: &Contexte) -> R<Option<droit::natures::AuMois>> {
@@ -247,7 +247,7 @@ fn une_suspension_non_remuneree(ctx: &Contexte) -> R<Option<droit::natures::AuMo
     let Some(imprevus) = de_cote(engagement::imprevus::tous(&ctx.racine))? else { return Ok(None) };
     for imp in imprevus {
         let Some(code) = imp.suspension().map(|s| s.motif) else { continue };
-        if !engagement::imprevus::proprietes_du_motif(code, &imp.salarie().to_string())?.remunere {
+        if !engagement::imprevus::indemnisee(code, &imp.salarie().to_string())? {
             if let Some(cle) = de_cote(engagement::permanents::cle_du_salarie(ctx, imp.salarie()))?.flatten() {
                 return Ok(Some(cle));
             }
@@ -459,7 +459,7 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
     // LA TVA ET LA TAXE SUR LES SALAIRES : chaque DSN mensuelle declare la base de chaque salarie au taux normal quand la
     // compagnie la doit (S21.G00.79 de type 91), celle de decembre si elle la doit (bloc S21.G00.44) ; sans reponse, la DSN
     // d'un mois qui a des paies ne se fait pas (`taxe_sur_les_salaires::regime_taxe_sur_les_salaires`).
-    if let documents::taxe_sur_les_salaires::Decision::ADire(m) = documents::taxe_sur_les_salaires::regime_taxe_sur_les_salaires(ent, None).decision {
+    if let documents::taxe_sur_les_salaires::Decision::ADire(m) = documents::taxe_sur_les_salaires::regime_taxe_sur_les_salaires(ent, None)?.decision {
         let cle = documents::taxe_sur_les_salaires::CHAMP_TAXE_SUR_LES_SALAIRES;
         let (libelle, _) = champ(cle)?;
         out.push(manque_de_la_case(cle, libelle, "la DSN du mois", m)?);

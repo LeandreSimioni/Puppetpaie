@@ -228,9 +228,11 @@ Ce que le moteur en lit, pour une indemnité de licenciement plus haute que ce q
 - § 360, 410 et 1750 : quand rien n'est dû, la CSG laisse ce qu'un licenciement sans faute aurait donné, ou, faute
   d'ancienneté, 2/10 d'un mois de salaire.
 
-Ce que le moteur ne calcule pas, et dit : une indemnité de plus de deux plafonds annuels (96 120 € en 2026).
+- § 80 et 100 : au-delà de deux plafonds annuels (96 120 € en 2026), les cotisations n'exonèrent plus ; au-delà de dix,
+  l'indemnité cotise entière.
+- § 940 à 1030 : la rupture conventionnelle, sa contribution de 40 %, et ses exemples avant huit mois d'ancienneté.
 
-**Où le moteur s'en sert** : `engagement::solde::au_dela_du_du`, `droit::permanents::indemnite_que_la_csg_laisse`, `droit::catalogue::RubriqueDuMois::au_dela_du_du`.
+**Où le moteur s'en sert** : `engagement::solde::partager`, `calcul::rupture`, `droit::permanents::indemnite_que_la_csg_laisse`, `droit::catalogue::RubriqueDuMois::au_dela_du_du`.
 
 ## Empreintes
 

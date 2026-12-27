@@ -679,7 +679,7 @@ pub fn fenetre_des_droits(c: &Constantes, fin: Jour, en_plus: Duree<EnJours>, pe
         (sans_readmission, false) => {
             let jours = c.fenetre_jours.plus(en_plus).plus(allongee);
             let quoi = if sans_readmission { "" } else { ", réadmission" };
-            Ok((jours_jusqu_au(fin, jours)?, format!("{} jours au {}{}, dont {} d'arrêt (art. 3 §4)", jours.jours_a_ecrire(), fin.jj_mm_aaaa(), quoi, allongee)))
+            Ok((jours_jusqu_au(fin, jours)?, format!("{} jours au {}{}, dont {} d'arrêt", jours.jours_a_ecrire(), fin.jj_mm_aaaa(), quoi, allongee)))
         }
     }
 }

@@ -24,7 +24,7 @@ use droit::fiche::Lue as _;
 use droit::natures::{Fraction, IdentifiantDeDeclaration, NumeroDOrdre, TypeDActivite};
 use engagement::calcul::Paie;
 use envois::etats;
-use socle::echec::{refus, Echec, R};
+use socle::echec::{Echec, R};
 use socle::mode::Mode;
 use socle::mois::Mois;
 use socle::grandeurs::{Cachets, Heures, Jours, Montant};
@@ -53,7 +53,7 @@ struct MesuresDuContrat<'a> {
 
 impl<'a> MesuresDuContrat<'a> {
     fn de(d: &DsnLue, c: &'a ContratDeclare) -> R<MesuresDuContrat<'a>> {
-        let numero = c.numero.clone().ok_or_else(|| refus("Un contrat du fichier ne porte pas son numéro (S21.G00.40.009)."))?;
+        let numero = c.numero.clone().ok_or_else(|| socle::refus!("Un contrat du fichier ne porte pas son numéro (S21.G00.40.009)."))?;
         Ok(MesuresDuContrat { mois: d.mesures(c.individu, &numero, false), rappel: d.mesures(c.individu, &numero, true), contrat: c, numero })
     }
 }

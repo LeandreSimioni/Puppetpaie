@@ -364,7 +364,7 @@ fn medecine_de(ent: &ChampsEntreprise) -> R<String> {
         Some(mt) => Ok(strip(mt).to_string()),
         None => Err(droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::MedecineTravail).refus(
             socle::echec::Classe::Refuse,
-            "Il manque le service de santé au travail, dont la DPAE exige le code : le choisir par son nom.",
+            socle::mots!("Il manque le service de santé au travail, dont la DPAE exige le code : le choisir par son nom."),
         )),
     }
 }
@@ -555,7 +555,7 @@ pub fn enregistrement(e: &Embauche, p: &Parametres, gabarit: &[char]) -> R<Strin
     let sexe = match s.sexe() {
         Some(droit::fiche::Sexe::Masculin) => "M",
         Some(droit::fiche::Sexe::Feminin) => "F",
-        None => return Err(refus("La DPAE écrit le sexe du salarié (zone SEXE) : ni son NIR ni sa fiche ne le disent.")),
+        None => return Err(socle::refus!("La DPAE écrit le sexe du salarié (zone SEXE) : ni son NIR ni sa fiche ne le disent.")),
     };
     poser(&mut buf, "horodatage", &horodatage_dpae(p.horodatage))?;
     // Les zones du salarie, chacune dans le jeu que la norme lui admet (`Jeu`), entiere : la fiche les tient a leur longueur,
@@ -598,7 +598,7 @@ pub fn enregistrement(e: &Embauche, p: &Parametres, gabarit: &[char]) -> R<Strin
     if nat.date_fin_dpae() {
         let Some(fin) = e.contrat.fin() else {
             return Err(socle::echec::cle(
-                format!(
+                socle::mots!(
                     "{} : un contrat {} dit sa date de fin ; la DPAE d'un CDD la porte, et l'Urssaf la refuse sans (code retour 46).",
                     s.nom.ecrite(&s, droit::fiche::CaseSalarie::Nom)?,
                     nat.libelle
@@ -1148,7 +1148,7 @@ impl std::fmt::Display for DossierDpae {
 impl TryFrom<String> for DossierDpae {
     type Error = socle::echec::Echec;
     fn try_from(s: String) -> R<DossierDpae> {
-        DossierDpae::de_la_zone(s).ok_or_else(|| refus("Le dossier d'une DPAE (R_DOSSIER) n'est jamais vide."))
+        DossierDpae::de_la_zone(s).ok_or_else(|| socle::refus!("Le dossier d'une DPAE (R_DOSSIER) n'est jamais vide."))
     }
 }
 
@@ -1247,24 +1247,24 @@ pub fn lire_certificat(contenu: &str) -> R<Vec<LigneDuCertificat>> {
         // Une DPAE correcte porte le code 0 (Format 120, onglet « Codes retour ») : a blanc, le certificat ne dit pas ce
         // qu'il en est, et rien ne le devine (regle 1).
         let code = match z("retour_ar").as_str() {
-            "" => return Err(refus(format!("Certificat de conformité des DPAE : il ne dit pas le code retour de la DPAE de {} (C_RETOUR_AR, positions 430-431, à blanc).", repr(&c("nom"))))),
+            "" => return Err(socle::refus!("Certificat de conformité des DPAE : il ne dit pas le code retour de la DPAE de {} (C_RETOUR_AR, positions 430-431, à blanc).", repr(&c("nom")))),
             k => match CodeRetourDpae::du_code(k) {
                 Some(code) => code,
-                None => return Err(refus(format!("Certificat de conformité des DPAE : le code retour {} de la DPAE de {} n'est pas un code du Format 120 (C_RETOUR_AR, positions 430-431).", repr(k), repr(&c("nom"))))),
+                None => return Err(socle::refus!("Certificat de conformité des DPAE : le code retour {} de la DPAE de {} n'est pas un code du Format 120 (C_RETOUR_AR, positions 430-431).", repr(k), repr(&c("nom")))),
             },
         };
         let lot = match z("ret_ar_lot").as_str() {
             "" => None,
             k => match CodeRetourDuLot::du_code(k) {
                 Some(lot) => Some(lot),
-                None => return Err(refus(format!("Certificat de conformité des DPAE : le code retour du lot {} n'est pas un code du Format 120 (C_RET_AR_LOT, positions 76-77).", repr(k)))),
+                None => return Err(socle::refus!("Certificat de conformité des DPAE : le code retour du lot {} n'est pas un code du Format 120 (C_RET_AR_LOT, positions 76-77).", repr(k))),
             },
         };
         let embauche = match emb.as_str() {
             "" => None,
             jjmmaaaa => match socle::piece::Zone::lue(jjmmaaaa, socle::piece::format::Jjmmaaaa).valeur() {
                 Some(j) => Some(j),
-                None => return Err(refus(format!("Certificat de conformité des DPAE : la date d'embauche {} n'est pas un jour (JJMMAAAA).", repr(jjmmaaaa)))),
+                None => return Err(socle::refus!("Certificat de conformité des DPAE : la date d'embauche {} n'est pas un jour (JJMMAAAA).", repr(jjmmaaaa))),
             },
         };
         let nir = match c("nir").as_str() {

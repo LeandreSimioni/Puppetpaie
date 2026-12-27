@@ -36,7 +36,7 @@
 
 
 use socle::date::Jour;
-use socle::echec::{refus, R};
+use socle::echec::R;
 use socle::mois::Mois;
 use socle::paris::{ecrit::jour_et_heure, HeureDuJour, InstantOuJour, Moment};
 
@@ -144,13 +144,20 @@ impl Echeance {
         // « Le 15/11/2026 (dimanche) », « Le 05/04/2026 (dimanche), le 06/04/2026 (Lundi de Pâques, fête légale) ».
         let jours: Vec<String> = self.sautes.iter().map(|(j, p)| format!("le {} ({})", j.jj_mm_aaaa(), p)).collect();
         Some(format!(
-            "L{} {} pas ouvré{} : l'échéance du {} est reportée au {} (CSS R. 133-14, I).",
+            "L{} {} pas ouvré{} : l'échéance du {} est reportée au {}.",
             &jours.join(", ")[1..],
             if jours.len() > 1 { "ne sont" } else { "n'est" },
             if jours.len() > 1 { "s" } else { "" },
             self.nominale.jj_mm_aaaa(),
             lisible(&self.jour)
         ))
+    }
+
+    /// Les textes qui fondent son jour et son heure, et son report quand il y en a un.
+    pub fn selon(&self) -> R<droit::avis::Selon> {
+        let textes = droit::avis::textes()?;
+        let jour = droit::avis::Selon::from(&textes.jour_de_la_dsn);
+        Ok(if self.reportee() { jour.avec(&textes.echeance_reportee) } else { jour })
     }
 
     /// « lundi 16/11/2026 à midi ».
@@ -162,7 +169,7 @@ impl Echeance {
     pub fn limite(&self) -> R<Moment> {
         match jour_et_heure::a_la_minute(self.jour, HEURE_LIMITE) {
             Some(InstantOuJour::Instant(m)) => Ok(m),
-            _ => Err(refus(format!("L'échéance du {} {} n'est pas une heure de Paris.", self.jour.jj_mm_aaaa(), HEURE_LIMITE.dite()))),
+            _ => Err(socle::refus!("L'échéance du {} {} n'est pas une heure de Paris.", self.jour.jj_mm_aaaa(), HEURE_LIMITE.dite())),
         }
     }
 
@@ -171,7 +178,7 @@ impl Echeance {
     pub fn limite_de_l_annule_et_remplace(&self) -> R<Moment> {
         match jour_et_heure::a_la_minute(self.jour, HeureDuJour::MINUIT) {
             Some(InstantOuJour::Instant(m)) => Ok(m),
-            _ => Err(refus(format!("Le {} à minuit n'est pas une heure de Paris.", self.jour.jj_mm_aaaa()))),
+            _ => Err(socle::refus!("Le {} à minuit n'est pas une heure de Paris.", self.jour.jj_mm_aaaa())),
         }
     }
 }

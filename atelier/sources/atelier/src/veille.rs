@@ -26,9 +26,9 @@ use crate::EnOrdre;
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum Suivi {
-    /// Relu a son adresse (page ou PDF) : chaque phrase citee doit encore s'y lire ; et par une personne avant ce jour, s'il
+    /// Relu a sa page (`droit::page_du_texte`, page ou PDF) : chaque phrase citee doit encore s'y lire ; et par une personne avant ce jour, s'il
     /// est dit (une edition datee, qu'une autre remplace a une autre adresse).
-    Relu { a: Url, avant: Option<Jour> },
+    Relu { avant: Option<Jour> },
     /// Relu par une personne, avant ce jour : la page refuse les robots, ou une edition neuve le remplace.
     ARelire { avant: Jour, ou: String },
     /// Une version datee, qui ne changera plus : pourquoi.
@@ -50,62 +50,141 @@ pub struct Citee {
     pub code: Option<String>,
 }
 
-/// CE QUI FONDE LES REPONSES D'UNE PAGE DU SITE ecrite a la main (`atelier/site/questions/textes.json`), par question.
+/// CE QUI FONDE LES PAGES DU SITE ecrites a la main (`atelier/site/textes.json`) : par page, puis par bloc.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct TextesDUnePage {
+struct TextesDesPages {
     #[serde(rename = "quoi")]
     _quoi: String,
-    questions: EnOrdre<TextesDUneQuestion>,
+    pages: EnOrdre<EnOrdre<TextesDUnBloc>>,
 }
 
-/// Ce qui fonde une reponse : les donnees du moteur dont elle dit la regle (`fichier.json/endroit`, ou
-/// `fichier.json#identifiant`), et les textes qu'elles ne citent pas.
+/// CE QUI FONDE UN BLOC D'UNE PAGE (une question, une etape, une limite) : les donnees du moteur dont il dit la regle
+/// (`fichier.json/endroit`, ou `fichier.json#identifiant`), et les textes qu'elles ne citent pas. Ni l'un ni l'autre : il ne
+/// dit que ce que fait le logiciel.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct TextesDUneQuestion {
+struct TextesDUnBloc {
     #[serde(default)]
     voir: Vec<String>,
-    #[serde(default, rename = "source")]
-    _source: Vec<droit::source::Source>,
+    #[serde(default)]
+    source: Vec<droit::source::Source>,
 }
 
-const PAGE_DES_QUESTIONS: &str = "atelier/site/questions";
+const SITE: &str = "atelier/site";
 
-/// Chaque texte que cite une donnee dont une reponse de la page dit la regle se cite aussi par cette reponse.
-fn citer_par_la_page(depot: &Path, cites: &mut BTreeMap<String, Vec<Citee>>) -> R<()> {
-    let lire = |p: PathBuf| std::fs::read_to_string(&p).map_err(|e| socle::echec::du_disque(&p, &e));
-    let page = lire(depot.join(PAGE_DES_QUESTIONS).join("index.html"))?;
-    let textes: TextesDUnePage = socle::forme::lire_texte(&lire(depot.join(PAGE_DES_QUESTIONS).join("textes.json"))?, "Les textes de la page des questions ne se lisent pas.")?;
-    for question in page.split("<details id=\"").skip(1).filter_map(|q| q.split('"').next()) {
-        if textes.questions.valeur(question).is_none() {
-            return Err(refus!("{}/textes.json ne dit pas ce qui fonde la réponse « {} ».", PAGE_DES_QUESTIONS, question));
-        }
+fn lire(p: PathBuf) -> R<String> {
+    std::fs::read_to_string(&p).map_err(|e| socle::echec::du_disque(&p, &e))
+}
+
+fn textes_des_pages(depot: &Path) -> R<TextesDesPages> {
+    socle::forme::lire_texte(&lire(depot.join(SITE).join("textes.json"))?, "Les textes des pages du site ne se lisent pas.")
+}
+
+/// Le fichier de donnees et le pointeur que nomme `voir`.
+fn endroit(depot: &Path, voir: &str) -> R<(String, String)> {
+    if let Some((fichier, id)) = voir.split_once('#') {
+        let lues = crate::releve::codes::valeurs(&lire(depot.join("logiciel/donnees").join(fichier))?, fichier)?;
+        let p = lues.iter().find_map(|(p, x)| p.strip_suffix("/id").filter(|_| x == id)).ok_or_else(|| refus!("« {} » n'est pas dans {}.", id, fichier))?;
+        return Ok((fichier.to_string(), p.to_string()));
     }
-    for (question, t) in &textes.questions.0 {
-        for v in &t.voir {
-            let endroit = match v.split_once('#') {
-                None => v.clone(),
-                Some((fichier, id)) => {
-                    let lues = crate::releve::codes::valeurs(&lire(depot.join("logiciel/donnees").join(fichier))?, fichier)?;
-                    let p = lues.iter().find_map(|(p, x)| p.strip_suffix("/id").filter(|_| x == id)).ok_or_else(|| refus!("{} : « {} » n'est pas dans {}.", question, id, fichier))?;
-                    format!("{}{}", fichier, p)
+    let (fichier, p) = voir.split_once('/').ok_or_else(|| refus!("« {} » n'est pas l'endroit d'une donnée.", voir))?;
+    Ok((fichier.to_string(), format!("/{}", p)))
+}
+
+/// Chaque texte que cite une donnee dont un bloc d'une page dit la regle se cite aussi par ce bloc.
+fn citer_par_les_pages(depot: &Path, cites: &mut BTreeMap<String, Vec<Citee>>) -> R<()> {
+    for (page, blocs) in &textes_des_pages(depot)?.pages.0 {
+        for (bloc, t) in &blocs.0 {
+            for v in &t.voir {
+                let (fichier, pointeur) = endroit(depot, v)?;
+                let debut = format!("`logiciel/donnees/{}` {}/", fichier, pointeur);
+                for citees in cites.values_mut() {
+                    let siennes: Vec<Citee> = citees.iter().filter(|c| c.ou.starts_with(&debut)).map(|c| Citee { ou: format!("`{}/{}/index.html` #{}", SITE, page, bloc), ..c.clone() }).collect();
+                    citees.extend(siennes);
                 }
-            };
-            let (fichier, pointeur) = endroit.split_once('/').ok_or_else(|| refus!("{} : « {} » n'est pas l'endroit d'une donnée.", question, v))?;
-            let debut = format!("`logiciel/donnees/{}` /{}/", fichier, pointeur);
-            let mut trouves = 0;
-            for citees in cites.values_mut() {
-                let siennes: Vec<Citee> = citees.iter().filter(|c| c.ou.starts_with(&debut)).map(|c| Citee { ou: format!("`{}/index.html` #{}", PAGE_DES_QUESTIONS, question), ..c.clone() }).collect();
-                trouves += siennes.len();
-                citees.extend(siennes);
-            }
-            if trouves == 0 {
-                return Err(refus!("{} : « {} » ne cite aucun texte.", question, v));
             }
         }
     }
     Ok(())
+}
+
+/// Les sources que porte une donnee, dans leur ordre.
+fn sources_de(v: &socle::forme::ValeurIllisible, out: &mut Vec<droit::source::Source>) {
+    if let Some(s) = v.lue::<droit::source::Source>() {
+        out.push(s);
+        return;
+    }
+    v.cases().into_iter().flatten().map(|(_, x)| x).chain(v.liste().into_iter().flatten()).for_each(|x| sources_de(&x, out));
+}
+
+/// UNE PAGE DU SITE ecrite a la main : telle qu'elle est, et telle que la font ses textes.
+pub struct PageDuSite {
+    pub chemin: PathBuf,
+    pub ecrite: String,
+    pub attendue: String,
+}
+
+/// CHAQUE PAGE DU SITE ecrite a la main, SES TEXTES POSES : sous chaque bloc, les mots de chaque texte et le lien qui l'ouvre, a
+/// la place que la page leur garde (`<details class="textes" data-de="bloc">`). Refuse un bloc dont rien ne dit ce qui le
+/// fonde, un texte sans place, et un texte nomme a la main dans la page.
+pub fn pages_du_site(depot: &Path) -> R<Vec<PageDuSite>> {
+    const DEBUT: &str = "<details class=\"textes\" data-de=\"";
+    const FIN: &str = "</details>";
+    let echapper = socle::html::html_echapper;
+    let mut out = Vec::new();
+    for (page, blocs) in &textes_des_pages(depot)?.pages.0 {
+        let chemin = depot.join(SITE).join(page).join("index.html");
+        let ecrite = lire(chemin.clone())?;
+        let corps = ecrite.split_once("<main>").map(|(_, x)| x).ok_or_else(|| refus!("{} n'a pas de <main>.", chemin.display()))?;
+        for debut in corps.split("<h2").skip(1).chain(corps.split("<details").skip(1)).filter(|x| !x.starts_with(" class=\"textes\"")) {
+            let bloc = debut.split('>').next().and_then(|x| x.strip_prefix(" id=\"")).and_then(|x| x.split('"').next());
+            if bloc.is_none_or(|b| blocs.valeur(b).is_none()) {
+                return Err(refus!("{}/textes.json ne dit pas ce qui fonde ce bloc de « {} » : {}", SITE, page, debut.chars().take(80).collect::<String>()));
+            }
+        }
+        let (mut attendue, mut hors) = (ecrite.clone(), ecrite.clone());
+        for (bloc, t) in &blocs.0 {
+            let mut sources = Vec::new();
+            for v in &t.voir {
+                let (fichier, pointeur) = endroit(depot, v)?;
+                let octets = lire(depot.join("logiciel/donnees").join(&fichier))?;
+                let mut ici = socle::forme::ValeurIllisible::des_octets(octets.as_bytes());
+                for cle in pointeur.split('/').skip(1) {
+                    ici = ici.and_then(|x| x.sous(cle).or_else(|| cle.parse::<usize>().ok().and_then(|i| x.liste()?.into_iter().nth(i))));
+                }
+                let avant = sources.len();
+                sources_de(&ici.ok_or_else(|| refus!("{} : « {} » n'est pas une donnée.", bloc, v))?, &mut sources);
+                if sources.len() == avant {
+                    return Err(refus!("{} : « {} » ne cite aucun texte.", bloc, v));
+                }
+            }
+            let mut lignes: Vec<String> = Vec::new();
+            for s in t.source.iter().chain(&sources) {
+                let lien = socle::ecran::LienRendu::from(droit::source::TexteALire::nomme(s));
+                let ligne = format!("<p>«&nbsp;{}&nbsp;» <a href=\"{}\">{}</a></p>", echapper(&s.citation), echapper(&lien.adresse), echapper(&lien.libelle));
+                if !lignes.contains(&ligne) {
+                    lignes.push(ligne);
+                }
+            }
+            let place = format!("{}{}\">", DEBUT, bloc);
+            let Some((avant, reste)) = attendue.split_once(&place) else {
+                if lignes.is_empty() {
+                    continue;
+                }
+                return Err(refus!("{} n'a pas de place pour les textes de « {} ».", chemin.display(), bloc));
+            };
+            let (dedans, apres) = reste.split_once(FIN).ok_or_else(|| refus!("Les textes de « {} » ne se ferment pas.", bloc))?;
+            hors = hors.replace(dedans, "");
+            attendue = format!("{}{}<summary>Textes</summary>{}{}{}", avant, place, lignes.concat(), FIN, apres);
+        }
+        let nus: String = hors.split_once("<main>").into_iter().flat_map(|(_, x)| x.split('<')).filter_map(|x| x.split_once('>')).map(|(_, t)| t).collect::<Vec<_>>().join(" ");
+        if socle::texte::nomme_un_texte(&nus.replace("&nbsp;", " ")) {
+            return Err(refus!("{} nomme un texte à la main : il se cite dans {}/textes.json.", chemin.display(), SITE));
+        }
+        out.push(PageDuSite { chemin, ecrite, attendue });
+    }
+    Ok(out)
 }
 
 /// Ou se citent les textes : les donnees livrees, et les pages du site.
@@ -147,7 +226,7 @@ pub fn textes_cites(depot: &Path) -> R<BTreeMap<String, Vec<Citee>>> {
             out.entry(chemin.to_string()).or_default().push(Citee { ou: format!("`{}` {}", nom, source), phrase: champ("citation"), article, code });
         }
     }
-    citer_par_la_page(depot, &mut out)?;
+    citer_par_les_pages(depot, &mut out)?;
     Ok(out)
 }
 
@@ -233,6 +312,9 @@ fn lettre(nom: &str) -> &'static str {
     }
 }
 
+/// Le dossier des textes deposes : `textes_cites` les nomme depuis lui.
+const REFERENCE: &str = "atelier/reference/";
+
 /// Un fichier que `releve-codes` ecrit : ses articles sont ceux que suit la sonnerie des lois.
 fn du_releve(fichier: &str) -> bool {
     let Some(sous) = fichier.strip_prefix("sources/") else { return false };
@@ -243,7 +325,8 @@ fn du_releve(fichier: &str) -> bool {
     releves || sous.strip_prefix(ENTREPOT).is_some_and(|r| r.starts_with('/'))
 }
 
-/// CE QUI SE CITE SANS ETRE SUIVI, et ce qui se suit sans etre cite : vide, chaque texte cite sonne s'il change.
+/// CE QUI SE CITE SANS ETRE SUIVI, et ce qui se suit, ou garde sa page, sans etre cite : vide, chaque texte cite sonne s'il
+/// change.
 pub fn sans_suivi(depot: &Path, manifeste: &Manifeste) -> R<Vec<String>> {
     let cites = textes_cites(depot)?;
     let mut out = Vec::new();
@@ -269,6 +352,8 @@ pub fn sans_suivi(depot: &Path, manifeste: &Manifeste) -> R<Vec<String>> {
         }
     }
     out.extend(manifeste.textes_cites.0.iter().filter(|(f, _)| !cites.contains_key(f) && !manifeste.sources.0.iter().any(|(_, s)| copies(s).any(|c| c == *f))).map(|(f, _)| format!("{} : suivi, et rien ne le cite plus", f)));
+    let sous = |f: &String| f.strip_prefix(REFERENCE).and_then(|f| f.split('#').next()).map(str::to_string);
+    out.extend(droit::page_du_texte::pages()?.iter().filter_map(|(f, _)| sous(f)).filter(|f| !cites.contains_key(f) && manifeste.textes_cites.valeur(f).is_none()).map(|f| format!("{} : `pages-des-textes.json` dit sa page, et rien ne le cite plus", f)));
     Ok(out)
 }
 
@@ -320,6 +405,12 @@ fn perdues_de_la_convention(citees: &[Citee], texte: &TexteDeLaConvention, aujou
     perdues(citees, &en_vigueur)
 }
 
+/// La page ou se relit le texte `fichier` (son chemin sous `atelier/reference/`) : celle que son lien ouvre.
+pub fn page_relue<'a>(pages: &'a [(String, Option<Url>)], fichier: &str) -> R<&'a Url> {
+    let page = pages.iter().find(|(f, _)| f.strip_prefix(REFERENCE) == Some(fichier)).and_then(|(_, u)| u.as_ref());
+    page.ok_or_else(|| refus!("{} se relit en ligne, et `pages-des-textes.json` ne dit pas sa page.", fichier))
+}
+
 /// Le telechargement d'une adresse.
 pub type Lire<'a> = dyn Fn(&Url) -> R<Vec<u8>> + Sync + 'a;
 
@@ -356,6 +447,7 @@ pub fn verifier(depot: &Path, manifeste: &Manifeste, aujourdhui: &Jour, lire: &L
     }
     let cites = textes_cites(depot)?;
     let conventions = crate::releve::texte_kali::textes_servis(&depot.join("conventions"))?;
+    let pages = droit::page_du_texte::pages()?;
     let mut sonnent: Vec<Sonne> = Vec::new();
     let mut en_ligne: Vec<ALire> = Vec::new();
     for (nom, s) in telecharges(manifeste) {
@@ -383,7 +475,8 @@ pub fn verifier(depot: &Path, manifeste: &Manifeste, aujourdhui: &Jour, lire: &L
             }
         };
         match suivi {
-            Suivi::Relu { a, avant } => {
+            Suivi::Relu { avant } => {
+                let a = page_relue(&pages, fichier)?;
                 en_ligne.push(ALire { nom: fichier, url: a, empreinte: None, citees, nourrit: &[] });
                 if let Some(j) = avant {
                     a_la_main(j, &a.to_string());

@@ -41,6 +41,9 @@ use std::path::{Path, PathBuf};
 
 
 use compagnie::installation::{self, Compagnie};
+use droit::avis::Avis;
+use droit::dit;
+use crate::mois::AvisVu;
 use crate::coffre::Poste;
 use socle::echec::{refus, refus_avec, Lieu, R};
 use socle::mois::Mois;
@@ -50,9 +53,12 @@ use socle::texte::Phrase;
 pub(crate) const FICHIER_DEMO: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("config/demo.json");
 /// Le debut du nom d'un dossier en cours d'effacement.
 pub(crate) const PREFIXE_RESTE: &str = ".supprimee-";
-/// Ce que la boite d'une compagnie reelle rappelle avant de la supprimer (code du travail, article L3243-4, `atelier/
-/// reference/sources/code-du-travail/articles-20261021.md`).
-pub(crate) const CONSERVATION: &str = "L'employeur conserve un double des bulletins de paie pendant cinq ans (code du travail, article L3243-4).";
+
+/// Ce que la boite d'une compagnie reelle rappelle avant de la supprimer.
+fn conservation() -> R<AvisVu> {
+    let avis = Avis::info(dit!("L'employeur garde un double des bulletins de paie pendant cinq ans."), &droit::avis::textes()?.double_des_bulletins);
+    Ok(AvisVu::de(&avis))
+}
 
 /// Ce qu'est une compagnie pour sa suppression.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -83,7 +89,7 @@ fn de_l_installation(inst: &Path, racine: &Path) -> R<bool> {
 pub fn sorte(inst: &Path, racine: &Path) -> R<R<Genre>> {
     if !de_l_installation(inst, racine)? {
         return Ok(Err(refus_avec(
-            "Ce dossier n'est pas une compagnie de ce logiciel : rien n'a été supprimé.",
+            socle::mots!("Ce dossier n'est pas une compagnie de ce logiciel : rien n'a été supprimé."),
             Lieu { chemin: Some(racine.to_string_lossy().into_owned()), ..Default::default() },
         )));
     }
@@ -91,10 +97,10 @@ pub fn sorte(inst: &Path, racine: &Path) -> R<R<Genre>> {
         return Ok(Ok(Genre::Ajoutee));
     }
     if installation::est_fictive(racine)? {
-        return Ok(Err(refus("Une compagnie fictive livrée ne se supprime pas : elle se remet à zéro, depuis sa tuile de l'accueil.")));
+        return Ok(Err(socle::refus!("Une compagnie fictive livrée ne se supprime pas : elle se remet à zéro, depuis sa tuile de l'accueil.")));
     }
     if installation::est_copie(racine) {
-        return Ok(Err(refus("Une copie de test ne se supprime pas depuis le logiciel.")));
+        return Ok(Err(socle::refus!("Une copie de test ne se supprime pas depuis le logiciel.")));
     }
     Ok(Ok(Genre::Reelle))
 }
@@ -131,7 +137,7 @@ pub fn question(racine: &Path) -> R<Suppression> {
         titre_dit: Some(format!("Supprimer {} ?", nom)),
         genre: Some(if g == Genre::Ajoutee { "ajoutee" } else { "reelle" }),
         demande: if g == Genre::Reelle { Some(crate::coffre::demande(racine, &geste_supprimer(&nom))?) } else { None },
-        conservation: (g == Genre::Reelle).then_some(CONSERVATION),
+        conservation: (g == Genre::Reelle).then(conservation).transpose()?,
         sauvegarde,
         avertissement: Some(format!("Tout le dossier de {} sera effacé de ce poste : fiches, paies, documents, journaux. Cela ne se défait pas.", nom)),
         ..Suppression::de(nom)
@@ -171,7 +177,7 @@ pub struct Suppression {
     #[serde(skip_serializing_if = "Option::is_none")]
     demande: Option<compagnie::demande::DemandeDuMotDePasse>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    conservation: Option<&'static str>,
+    conservation: Option<AvisVu>,
     #[serde(skip_serializing_if = "Option::is_none")]
     sauvegarde: Option<SauvegardeAProposer>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -213,7 +219,7 @@ pub fn route(racine: &Path, charge: ChargeSupprimer, motdepasse: Option<&socle::
 fn prouver(racine: &Path, nom: &str, motdepasse: Option<&socle::secret::Secret>, poste: &Poste) -> R<()> {
     let coffre = poste.coffre(racine);
     if !coffre.ouverture_exigee()? {
-        return Err(refus("Aucun mot de passe du logiciel n'est posé pour cette compagnie : rien ne prouve qui la supprime. Rien n'a été supprimé."));
+        return Err(socle::refus!("Aucun mot de passe du logiciel n'est posé pour cette compagnie : rien ne prouve qui la supprime. Rien n'a été supprimé."));
     }
     let demande = crate::coffre::demande(racine, &geste_supprimer(nom))?;
     let tape = match motdepasse.filter(|m| !m.devoiler().is_empty()) {
@@ -221,7 +227,7 @@ fn prouver(racine: &Path, nom: &str, motdepasse: Option<&socle::secret::Secret>,
         None => compagnie::demande::mot_de_passe_de_l_acte(racine, &demande).map_err(|m| m.reformuler(|p| format!("{} Rien n'a été supprimé.", p)))?,
     };
     if !coffre.verifier_ouverture(&tape)? {
-        return Err(refus(demande.refus("Rien n'a été supprimé.")));
+        return Err(refus(demande.refus(&socle::mots!("Rien n'a été supprimé."))));
     }
     Ok(())
 }
@@ -262,8 +268,8 @@ pub(crate) enum Efface {
 /// dit `si_rien`) : alors rien n'a bouge. Le seul effacement d'un dossier de compagnie : la suppression d'une compagnie,
 /// l'abandon d'une reprise du Drive et la sortie d'une reprise neuve refusee (`accueil::drive`) le prennent.
 pub(crate) fn effacer(racine: &Path, si_rien: &str) -> R<Efface> {
-    let parent = racine.parent().ok_or_else(|| refus("Un dossier sans parent ne se supprime pas."))?;
-    let nom = racine.file_name().ok_or_else(|| refus("Un dossier sans nom ne se supprime pas."))?.to_string_lossy().into_owned();
+    let parent = racine.parent().ok_or_else(|| socle::refus!("Un dossier sans parent ne se supprime pas."))?;
+    let nom = racine.file_name().ok_or_else(|| socle::refus!("Un dossier sans nom ne se supprime pas."))?.to_string_lossy().into_owned();
     let instant = socle::temps::maintenant_ms();
     let cache = parent.join(format!("{}{}-{}", PREFIXE_RESTE, nom, instant));
     std::fs::rename(racine, &cache).map_err(|e| refus_avec(si_rien, Lieu { chemin: Some(racine.to_string_lossy().into_owned()), detail: Some(e.to_string()), ..Default::default() }))?;
@@ -335,7 +341,7 @@ fn garder(inst: &Path, racine: &Path) -> R<Compagnie> {
     let nom = installation::nom_de(racine)?;
     let creee_le = installation::marqueur(racine)?
         .and_then(|m| m.quand)
-        .ok_or_else(|| refus("Le marqueur de la compagnie créée en démo ne dit pas quand elle a été créée : rien n'a changé."))?;
+        .ok_or_else(|| socle::refus!("Le marqueur de la compagnie créée en démo ne dit pas quand elle a été créée : rien n'a changé."))?;
     let (id, cible) = installation::IdDeCompagnie::libre(inst, installation::IdDeCompagnie::Cie, &socle::fichiers::NomDeFichier::lire(&installation::nom_de_dossier(&nom))?)?;
     let parent = installation::dessus(&cible);
     std::fs::create_dir_all(&parent).map_err(|e| socle::echec::du_disque(&parent, &e))?;
@@ -353,13 +359,13 @@ fn garder(inst: &Path, racine: &Path) -> R<Compagnie> {
     // le dire, plutot que la laisser envoyer sans le savoir... ou ne jamais envoyer.
     let a_part = || Lieu { chemin: Some(cible.to_string_lossy().into_owned()), ..Default::default() };
     std::fs::remove_file(cible.join(installation::MARQUEUR))
-        .map_err(|e| refus_avec("Le marqueur de la fictive ne s'efface pas.", Lieu { detail: Some(e.to_string()), ..a_part() }))?;
+        .map_err(|e| refus_avec(socle::mots!("Le marqueur de la fictive ne s'efface pas."), Lieu { detail: Some(e.to_string()), ..a_part() }))?;
     for c in installation::liste_de(inst)? {
         if c.id == id {
             return Ok(c);
         }
     }
-    Err(refus_avec(format!("{} a été gardée, mais l'accueil ne la trouve pas.", nom), a_part()))
+    Err(refus_avec(socle::mots!("{} a été gardée, mais l'accueil ne la trouve pas.", nom), a_part()))
 }
 
 /// LA REPONSE A LA QUESTION DU DEBLOCAGE : `garder`, des identifiants de tuile (`fictive:<dossier>`) parmi `a_garder`.
@@ -367,7 +373,7 @@ fn garder(inst: &Path, racine: &Path) -> R<Compagnie> {
 /// bouge. Rend ce qui est garde, supprime, et chaque echec : un echec sur l'une n'arrete pas les autres.
 pub fn repondre(inst: &Path, garder_ids: &[installation::IdDeCompagnie], poste: &Poste, lacher: &dyn Fn(&Path) -> R<()>) -> R<Reponse> {
     if compagnie::demo::lieu_de(inst)? != compagnie::demo::LieuDuLogiciel::Poste {
-        return Err(refus("Une compagnie ajoutée ici reste une compagnie fictive."));
+        return Err(socle::refus!("Une compagnie ajoutée ici reste une compagnie fictive."));
     }
     let proposees = a_garder(inst)?;
     let inconnue = garder_ids.iter().find(|id| !proposees.iter().any(|c| &c.id == *id));
@@ -486,6 +492,8 @@ pub(crate) fn sortir_de_la_demo(racine: &Path, mois: Mois) -> R<()> {
 /// supprime pas (une fictive livree) : rien.
 pub(crate) struct CeQuOnSupprime {
     pub(crate) dit: Vec<String>,
+    /// Ce que la loi demande avant (`conservation`).
+    pub(crate) avis: Vec<AvisVu>,
     pub(crate) demande: Option<compagnie::demande::DemandeDuMotDePasse>,
 }
 
@@ -496,7 +504,6 @@ pub(crate) fn ce_qu_on_supprime(racine: &Path) -> R<Option<CeQuOnSupprime>> {
         return Ok(None);
     }
     let mut dit: Vec<String> = q.avertissement.into_iter().collect();
-    dit.extend(q.conservation.map(str::to_string));
     dit.extend(q.sauvegarde.filter(|s| s.liee).map(|s| s.phrase));
-    Ok(Some(CeQuOnSupprime { dit, demande: q.demande }))
+    Ok(Some(CeQuOnSupprime { dit, avis: q.conservation.into_iter().collect(), demande: q.demande }))
 }

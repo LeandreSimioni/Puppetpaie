@@ -33,7 +33,7 @@ pub(crate) fn brut_de_la_csg(p: &Paie) -> R<Montant> {
 
 fn brut_d_une_periode(p: &Paie) -> R<Montant> {
     let Some(base) = p.bases.get(&Assiette::ApprentiExonere) else {
-        // Sans l'indemnite de licenciement au-dela du du, que rien n'abat (`RubriqueDuMois::csg_sans_abattement`).
+        // Sans l'indemnite de rupture au-dela du du, que rien n'abat (`RubriqueDuMois::csg_sans_abattement`).
         let sans_abattement: Montant = p.remuneration.iter().filter(|l| l.soumis && droit::catalogue::RubriqueDuMois::csg_sans_abattement(&l.code)).map(|l| l.montant).sum();
         return Ok(p.brut - sans_abattement);
     };
@@ -70,7 +70,7 @@ pub(crate) enum MinimumDuContrat {
     /// L'apprentissage finit dans ce mois : chaque periode se juge pour elle (`Paie::elementaires`), le mois entier non.
     FinDansLeMois,
     /// Son minimum depend de son age, et sa fiche ne dit pas sa naissance.
-    NaissanceInconnue,
+    NaissanceInconnue(droit::avis::Selon),
     DeLAlternance(droit::alternance::Minimum),
 }
 
@@ -87,7 +87,7 @@ pub(crate) fn minimum(eng: &Engagement, naissance: Option<&Jour>) -> R<MinimumDu
         None => eng.alternance_en_cours()?,
     };
     let Some(contrat) = contrat else { return Ok(MinimumDuContrat::SansAlternance) };
-    let Some(naissance) = naissance else { return Ok(MinimumDuContrat::NaissanceInconnue) };
+    let Some(naissance) = naissance else { return Ok(MinimumDuContrat::NaissanceInconnue(contrat.textes_des_minimums()?)) };
     contrat.minimum(naissance, &eng.contrat().debut(), &payee.debut()).map(MinimumDuContrat::DeLAlternance)
 }
 

@@ -38,7 +38,7 @@ use fabrique_pdf::mesure as m;
 use declarations::dsn_lue::{ContratDeclare, DsnLue, Mesures};
 use droit::contexte::Contexte;
 use socle::date::{Jour, Periode};
-use socle::echec::{refus, R};
+use socle::echec::R;
 use socle::grandeurs::{Cachets, Heures, Jours};
 
 /// Le « code » du nom d'archive (`AER_<siret>__<MMAAAA>_<code>_<JJMMAAAA>_<NOM>_<rang>_<id>.pdf`) : celui d'une fictive.
@@ -57,7 +57,7 @@ const BLANC: &str = "#FFFFFF";
 
 /// Une rubrique que la DSN doit porter (`quoi` la dit en mots, `rubrique` va a part).
 fn exigee<'a, T>(v: &'a Option<T>, quoi: &str, rubrique: droit::natures::RubriqueDeLaNorme) -> R<&'a T> {
-    v.as_ref().ok_or_else(|| socle::echec::cle(format!("La DSN ne dit pas {}.", quoi), &rubrique.to_string()))
+    v.as_ref().ok_or_else(|| socle::echec::cle(socle::mots!("La DSN ne dit pas {}.", quoi), &rubrique.to_string()))
 }
 
 /// Le contrat releve-t-il de l'attestation Cinema Spectacle ? Ce que France Travail lit de la DSN : un CDD (40.007 = 02)
@@ -97,7 +97,10 @@ fn nature_declaree(c: &ContratDeclare) -> R<droit::natures::NatureDeContrat> {
         let p = n.proprietes()?;
         let motif = match p.motif_recours_fixe() {
             Some(fixe) => c.motif_recours == Some(fixe),
-            None => c.motif_recours.is_none_or(|m| p.motif_recours_refuse(m, "").is_none()),
+            None => match c.motif_recours {
+                Some(m) => p.motif_recours_refuse(m, "")?.is_none(),
+                None => true,
+            },
         };
         if dite.is_some() && p.nature_dsn()? == dite && motif && p.du_dispositif(c.dispositif) {
             lues.push(n);
@@ -584,7 +587,7 @@ fn nom_dans_l_archive(siret: &str, mois: socle::mois::Mois, edite_le: Jour, nom:
 /// reelles deposees). `None` : aucune AER Cinema Spectacle n'est due ce mois-ci, France Travail ne publie rien.
 pub fn archive(ctx: &Contexte, dsn: &[u8], mois: socle::mois::Mois, edite_le: Jour) -> R<Option<Vec<u8>>> {
     let d = declarations::dsn_lue::lire(dsn, None)?;
-    let le_mois = d.mois.ok_or_else(|| refus("la DSN ne dit pas le mois qu'elle déclare (S20.G00.05.005)"))?;
+    let le_mois = d.mois.ok_or_else(|| socle::refus!("la DSN ne dit pas le mois qu'elle déclare (S20.G00.05.005)"))?;
     // Le type et l'ordre de la declaration (S20.G00.05.002 et .004) : 03 et 05 annulent et remplacent.
     let remplace = match d.type_declaration {
         Some(t) if t.remplace() => Some(*exigee(&d.ordre, "l'ordre de la déclaration qu'elle remplace", droit::rubrique!("S20.G00.05.004"))?),
@@ -624,9 +627,9 @@ pub fn archive(ctx: &Contexte, dsn: &[u8], mois: socle::mois::Mois, edite_le: Jo
     let mut z = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
     let options = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
     for (nom, octets) in &pdfs {
-        z.start_file(nom.as_str(), options).map_err(|e| refus(e.to_string()))?;
-        z.write_all(octets).map_err(|e| refus(e.to_string()))?;
+        z.start_file(nom.as_str(), options).map_err(|e| socle::echec::refus(e.to_string()))?;
+        z.write_all(octets).map_err(|e| socle::echec::refus(e.to_string()))?;
     }
-    Ok(Some(z.finish().map_err(|e| refus(e.to_string()))?.into_inner()))
+    Ok(Some(z.finish().map_err(|e| socle::echec::refus(e.to_string()))?.into_inner()))
 }
 

@@ -293,7 +293,7 @@ pub fn prendre_de(inst: &Path, plage: Plage, devant: impl Fn() + Send + 'static)
         return Ok(Instance::Tenue(Prise { verrou: Some(verrou), page, port: plage.page(k), creneau: Some(k) }));
     }
     // Aucun creneau : la fenetre s'ouvre quand meme, sans verrou, a un port du systeme.
-    let page = ecouter(0)?.ok_or_else(|| socle::echec::refus("Le système ne donne aucun port à la fenêtre."))?;
+    let page = ecouter(0)?.ok_or_else(|| socle::refus!("Le système ne donne aucun port à la fenêtre."))?;
     let port = page.local_addr().map_err(|e| socle::refus!("Le port de la fenêtre ne se lit pas : {}", e))?.port();
     Ok(Instance::Tenue(Prise { verrou: None, page, port, creneau: None }))
 }

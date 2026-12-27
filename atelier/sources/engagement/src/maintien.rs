@@ -32,7 +32,7 @@
 //! l'arret (ameli, « La subrogation de salaire en cas d'arret de travail » ; net-entreprises, fiche 3028 :
 //! `atelier/reference/sources/subrogation-indemnites-journalieres/`).
 
-use crate::conges::info;
+use droit::{detail, dit};
 use droit::fiche::Lue;
 use crate::imprevus::{ArretSaisi, Imprevu};
 use crate::ligne::{IndemniteJournaliere, LignePaie, Maintien, PaiementDeLigne};
@@ -64,6 +64,16 @@ pub(crate) const MAINTIEN_SALAIRE: CodeDeRubrique = CodeDeRubrique::du_moteur("m
 pub enum Texte {
     Loi,
     Convention,
+}
+
+impl Texte {
+    /// « Maintien de salaire de la loi », « de la convention ».
+    fn dit(self) -> &'static str {
+        match self {
+            Texte::Loi => "de la loi",
+            Texte::Convention => "de la convention",
+        }
+    }
 }
 
 /// Ce que la loi et la convention donnent pour un arret.
@@ -311,6 +321,7 @@ impl DuMois {
 #[derive(Debug, Clone, PartialEq)]
 pub struct AuNet {
     pub texte: String,
+    pub selon: droit::avis::Selon,
     pub net: bool,
     pub plafond_net: bool,
     pub parts: Vec<(Montant, Coefficient)>,
@@ -397,19 +408,16 @@ fn retenues_de_la_suite(m: &crate::imprevus::MoisDuContrat, periodes: &[crate::i
 /// jours s'y deduisent alors de la garantie de toute la suite, chaque periode en portant la part de sa garantie : un
 /// samedi et un dimanche sans salaire a garantir n'effacent pas les leurs.
 #[allow(clippy::too_many_arguments)]
-pub fn ajouter(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &crate::saisie::Carte, imp: &ArretSaisi, nat: &Nature, mois: Mois, m: &crate::imprevus::MoisDuContrat, periodes: &[crate::imprevus::MoisDuContrat], out: &mut DuMois) -> R<()> {
+pub(crate) fn ajouter(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &crate::saisie::Carte, imp: &ArretSaisi, nat: &Nature, mois: Mois, m: &crate::imprevus::MoisDuContrat, periodes: &[crate::imprevus::MoisDuContrat], out: &mut DuMois) -> R<()> {
     let qui = crate::conges::qui(ctx, e);
     let Some(dr) = droits(ctx, compagnie, imp, nat)? else { return Ok(()) };
     out.avis.extend(dr.sur_l_anciennete.iter().cloned());
     if !dr.du() {
-        let mut raisons = Vec::new();
-        if let Droit::PasDu(r) = &dr.loi {
-            raisons.push(r.clone());
+        for d in std::iter::once(&dr.loi).chain(&dr.convention) {
+            if let Droit::PasDu(r) = d {
+                out.avis.push(Avis::info(dit!("Pas de maintien de salaire pour cet arrêt : {}.", r.dit()), r));
+            }
         }
-        if let Some(Droit::PasDu(r)) = &dr.convention {
-            raisons.push(r.clone());
-        }
-        out.avis.push(info(format!("{} : pas de maintien de salaire pour cet arrêt : {}", qui, raisons.join(" "))));
         return Ok(());
     }
     let Some(arret) = crate::imprevus::absence_d_arret(imp)? else { return Ok(()) };
@@ -467,7 +475,6 @@ pub fn ajouter(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &crate::sa
     out.ij_subrogees_nettes += sn;
 
     // Chaque texte, suite par suite : la garantie, et le complement apres deduction des indemnites.
-    let mut dit = Vec::new();
     let mut heures_max = Heures::ZERO;
     for t in [Texte::Loi, Texte::Convention] {
         let Some(r) = dr.regime(t) else { continue };
@@ -532,23 +539,29 @@ pub fn ajouter(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &crate::sa
             d if d > Duree::jours(1) => format!(" ({} déjà indemnisés dans les douze mois)", d),
             d => format!(" ({} déjà indemnisé dans les douze mois)", d),
         };
-        dit.push(if r.base == Base::Net {
-            format!("{}{} — le net garanti se reconstitue à la paie", dm::phrase(r), deja_dit)
+        let calcul = if r.base == Base::Net {
+            detail!("{}{}. Le net garanti se reconstitue à la paie.", dm::phrase(r), deja_dit)
         } else {
-            format!(
-                "{}{} — garantie ce mois {}, moins {} d'indemnités journalières",
+            detail!(
+                "{}{}. Garanti ce mois : {}, moins {} d'indemnités journalières.",
                 dm::phrase(r),
                 deja_dit,
                 socle::texte::euros(garantie),
                 socle::texte::euros(deduit)
             )
-        });
+        };
+        let subrogee = if subroge { ", la compagnie subrogée" } else { "" };
+        out.avis.push(
+            Avis::info(dit!("Maintien de salaire {} pour l'arrêt du {} au {}{}.", t.dit(), arret.debut().jj_mm_aaaa(), arret.fin().jj_mm_aaaa(), subrogee), &r.selon)
+                .en_detail(calcul),
+        );
         match t {
             Texte::Loi => out.loi += complement,
             Texte::Convention if r.base == Base::Net || r.plafond_net => {
                 // Les sommes de la garantie nette, a zero avant sa premiere suite de jours.
                 let a = out.au_net.get_or_insert_with(|| AuNet {
                     texte: r.texte.clone(),
+                    selon: r.selon.clone(),
                     net: false,
                     plafond_net: false,
                     parts: Vec::new(),
@@ -574,14 +587,6 @@ pub fn ajouter(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &crate::sa
         let (_, toutes) = ij_de(&absence);
         a.ij_nettes_hors_bulletin += toutes - sn;
     }
-    out.avis.push(info(format!(
-        "{} : maintien de salaire de l'arrêt du {} au {}{} ; {}.",
-        qui,
-        arret.debut().jj_mm_aaaa(),
-        arret.fin().jj_mm_aaaa(),
-        if subroge { ", la compagnie subrogée" } else { "" },
-        dit.join(" ; ")
-    )));
     Ok(())
 }
 
@@ -999,14 +1004,9 @@ atteinte. Rien n'est calculé."),
     let retenu = convention.max(loi);
     // Les jours d'un texte en net sont maintenus quand il verse plus que les indemnites subrogees qu'il avance.
     let maintenus = if spec.au_net.net && convention > plancher { spec.au_net.jours.clone() } else { std::collections::BTreeSet::new() };
-    let avis = info(format!(
-        "Maintien de {} : {} {} ; reconstitué en {} calculs de la paie, au centime{}.",
-        mois,
-        texte,
-        phrase,
-        calculs,
-        if retenu > convention { " ; la loi donne plus, c'est elle qui est payée" } else { "" }
-    ));
+    let plus = if retenu > convention { " La loi donne plus : c'est elle qui est payée." } else { "" };
+    let avis = Avis::info(dit!("Maintien de {} : {} {}.", mois, texte, phrase), &spec.au_net.selon)
+        .en_detail(detail!("Reconstitué au centime en {} calculs de la paie.{}", calculs, plus));
     Ok(Some(Reconstitue { montant: retenu, avis, maintenus }))
 }
 

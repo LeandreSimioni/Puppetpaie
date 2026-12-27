@@ -20,7 +20,7 @@ use crate::catalogue::{Acte, Affiche, Forme, Fiche};
 use crate::declaration::{case, charge, cle, dit, Legende, ParSaForme, ValeurDeLaCharge};
 use crate::imprevus::GesteDeRoute;
 use crate::catalogue::Route;
-use crate::documents::{client_courriel, expediteur_de, refus, Ouvrir};
+use crate::documents::{client_courriel, expediteur_de, Ouvrir};
 
 use documents::etats_compta::ChoixCompta;
 use documents::plan_comptable::{controler_plan, tables, BesoinDExport, EtatDExport, FormatDExport, LogicielComptable, RegroupementDEtat};
@@ -567,7 +567,7 @@ fn etat_concerne(ctx: &Contexte, etat: EtatDExport, piece: Option<droit::fiche::
 fn taxe_due_une_annee(ctx: &Contexte, annees: &[Annee]) -> R<bool> {
     for a in annees {
         let fin = a.dernier_jour();
-        let regime = documents::taxe_sur_les_salaires::regime_taxe_sur_les_salaires(&ctx.entreprise_au(&fin), None);
+        let regime = documents::taxe_sur_les_salaires::regime_taxe_sur_les_salaires(&ctx.entreprise_au(&fin), None)?;
         if regime.decision != documents::taxe_sur_les_salaires::Decision::NonDue {
             return Ok(true);
         }
@@ -620,7 +620,7 @@ fn ecran_des_etats(ctx: &Contexte, c: &ChargeDesEtats) -> R<EcranDesEtats> {
     let etat = match (c.etat, etats.first()) {
         (Some(dit), _) => match etats.iter().find(|x| x.livre.etat == dit) {
             Some(e) => e,
-            None => return Err(refus(format!("« {} » n'offre pas l'état « {} » à cette compagnie.", besoin, dit.libelle()?))),
+            None => return Err(socle::refus!("« {} » n'offre pas l'état « {} » à cette compagnie.", besoin, dit.libelle()?)),
         },
         (None, Some(premier)) => premier,
         (None, None) => return Ok(rien("Rien de ce besoin ne sert à cette compagnie pour ses mois payés.")),
@@ -950,7 +950,10 @@ const OUVRIR_LES_FICHIERS: &str = "Ouvrir les fichiers";
 /// posee) ou a la main (les fichiers a ouvrir, quand ils sont ecrits) ; leur texte, replie ; le detail par mois.
 fn ecran_de_la_casc(ctx: &Contexte, r: &crate::importation::casc::Regularisation) -> R<(Vec<RangDeLEcran<GesteDesEtats>>, Vec<crate::ecran::Depliant>, TableauRendu)> {
     use crate::ecran::{Depliant, LigneDuDepliant};
-    let mut rangs = vec![RangDeLEcran::dit(format!("Régularisation CASC-SVP — {} — {}", r.periode, socle::texte::euros(r.total)), r.avertissements.clone())];
+    let mut rangs = vec![RangDeLEcran {
+        avis: r.avertissements.clone(),
+        ..RangDeLEcran::dit(format!("Régularisation CASC-SVP — {} — {}", r.periode, socle::texte::euros(r.total)), Vec::new())
+    }];
     for a in &r.annees {
         let noter = GesteDeRoute::de(Route::CascRegularise, crate::etapes::ChargeAnnee { annee: a.annee }, NOTER_REGULARISEE).saisissant(vec![case!(ChargeCascRegularise, vire_le), case!(ChargeCascRegularise, montant).valant(&socle::grandeurs::ecrit::texte::dit(a.cotisation))])
             .disant(vec![format!("CASC-SVP {} : {}, {}.", a.annee, socle::texte::euros(a.cotisation), a.libelle_dit)])
@@ -978,7 +981,7 @@ fn ecran_de_la_casc(ctx: &Contexte, r: &crate::importation::casc::Regularisation
     let a_la_main = RangDeLEcran::dit("À la main".to_string(), vec!["Joindre la liste nominative au courriel du CASC-SVP, recopier les deux courriels ci-dessous, puis noter chaque année régularisée.".to_string()]).dans(COURRIELS);
     let dossiers = r.dossier.iter().map(|d| crate::ecran::DossierDuRang { dit: String::new(), ou: crate::ecran::OuEstLeDossier::Poste { chemin: d.clone() }, ouvrir: OUVRIR_LES_FICHIERS }).collect();
     rangs.push(RangDeLEcran { dossiers, ..a_la_main });
-    let courriel = |titre: &str, c: &crate::importation::casc::Courriel| Depliant::de(format!("{} — {}", titre, c.entete_dit), vec![LigneDuDepliant { titre: None, dit: c.corps.lines().map(str::to_string).collect() }]);
+    let courriel = |titre: &str, c: &crate::importation::casc::Courriel| Depliant::de(format!("{} — {}", titre, c.entete_dit), vec![LigneDuDepliant::de(None, c.corps.lines().map(str::to_string).collect())]);
     let replis = vec![courriel("Courriel à Audiens", &r.courriel_audiens), courriel("Courriel au CASC-SVP", &r.courriel_casc)];
     let mut rangees: Vec<RangeeRendue> = r.mois.iter().map(|m| RangeeRendue::de(SorteDeRangee::Ligne, vec![Some(m.libelle.clone()), Some(socle::texte::chiffres_en_euros(m.masse)), Some(socle::texte::pourcent(m.taux)), Some(socle::texte::chiffres_en_euros(m.cotisation))])).collect();
     rangees.extend(r.annees.iter().map(|a| RangeeRendue::de(SorteDeRangee::SousTotal, vec![Some(a.annee.to_string()), Some(socle::texte::chiffres_en_euros(a.masse)), None, Some(socle::texte::chiffres_en_euros(a.cotisation))])));
@@ -1080,9 +1083,9 @@ fn exporter(ctx: &Contexte, c: &ChargeExporter, ecrire: bool) -> R<EtatExporte> 
             };
             ecran.rangs.push(RangDeLEcran::dit(titre_de_l_etat, dit));
             ecran.tableaux.extend(documents::tableaux_export::ecran(&t));
-            if !t.sources.is_empty() {
-                let lignes = t.sources.iter().map(|x| crate::ecran::LigneDuDepliant { titre: None, dit: vec![x.clone()] }).collect();
-                ecran.replis.push(crate::ecran::Depliant::de("Sources".to_string(), lignes));
+            if !t.sources.montrees().is_empty() {
+                let ligne = crate::ecran::LigneDuDepliant { titre: None, dit: t.sources.montrees(), lire: t.sources.liens() };
+                ecran.replis.push(crate::ecran::Depliant::de("Sources".to_string(), vec![ligne]));
             }
             // Le fichier pour la banque, ecrit a cote de l'etat des virements, se propose dans la meme boite.
             fichier_ecrit = match (propose(&t.fichier, &t.titre)?, t.fichier_pour_la_banque.as_deref()) {
@@ -1124,7 +1127,7 @@ pub(crate) fn exporter_objet(ctx: &Contexte, c: &ChargeExporter, ecrire: bool) -
     let Some(forme) = etats.iter().find(|e| e.etat == etat) else {
         let mut noms: Vec<&str> = etats.iter().map(|e| e.etat.as_str()).collect();
         noms.sort_unstable();
-        return Err(refus(format!("État inconnu : « {} ». Les états possibles sont {}.", etat, noms.join(", "))));
+        return Err(socle::refus!("État inconnu : « {} ». Les états possibles sont {}.", etat, noms.join(", ")));
     };
     let demande = |q: &str| forme.questions.iter().any(|x| x == q);
     // Ce que l'etat ne demande pas ne lui est pas passe (`Demande` n'en porte pas) : un regroupement n'a pas de sens pour
@@ -1268,7 +1271,7 @@ fn adresses_de(ctx: &Contexte, cles: &[droit::contexte::IdSalarie]) -> R<Vec<Str
             let s = ctx.fiche_lue(cle)?;
             s.email.en_texte().ok_or_else(|| {
                 droit::fiche::CaseARemplir::du_salarie(cle, &ctx.nomme(cle), droit::fiche::CaseSalarie::Email)
-                    .refus(socle::echec::Classe::Refuse, format!("Il manque l'adresse e-mail de {}. Rien n'est parti.", ctx.nomme(cle)))
+                    .refus(socle::echec::Classe::Refuse, socle::mots!("Il manque l'adresse e-mail de {}. Rien n'est parti.", ctx.nomme(cle)))
             })
         })
         .collect()
@@ -1456,16 +1459,16 @@ fn casc_envoyer(ctx: &Contexte, c: ChargeCasc, motdepasse: Option<&socle::secret
     let mut dates: Vec<(socle::mois::Annee, Jour)> = Vec::new();
     for (a, jour) in c.vire_le.iter().filter_map(|(a, j)| j.map(|j| (a, j))) {
         if jour > aujourdhui {
-            return Err(refus(format!(
+            return Err(socle::refus!(
                 "Le virement {} est daté du {}, qui n'est pas encore arrivé : le courriel annonce un virement FAIT. Rien n'est parti.",
                 a,
                 jour.jj_mm_aaaa()
-            )));
+            ));
         }
         dates.push((*a, jour));
     }
     if dates.is_empty() {
-        return Err(refus("Aucune date de virement : les courriels annoncent des virements faits, ils partent après. Rien n'est parti."));
+        return Err(socle::refus!("Aucune date de virement : les courriels annoncent des virements faits, ils partent après. Rien n'est parti."));
     }
     let mut annees_voulues: Vec<socle::mois::Annee> = dates.iter().map(|(a, _)| *a).collect();
     annees_voulues.sort();
@@ -1474,7 +1477,7 @@ fn casc_envoyer(ctx: &Contexte, c: ChargeCasc, motdepasse: Option<&socle::secret
     let mut r = regularisation(ctx, &Demande { mois: None, annee: None, toutes_les_annees: true, jusqu_a: None, annees: annees_voulues.clone(), vire_le: dates.clone(), boite_liee: false })?.dossier()?;
     let manquent: Vec<String> = annees_voulues.iter().filter(|a| !r.annees.iter().any(|x| x.annee == **a)).map(|a| a.to_string()).collect();
     if !manquent.is_empty() {
-        return Err(refus(format!("Rien à régulariser pour {} (déjà fait, ou aucune DSN déposée). Rien n'est parti.", manquent.join(", "))));
+        return Err(socle::refus!("Rien à régulariser pour {} (déjà fait, ou aucune DSN déposée). Rien n'est parti.", manquent.join(", ")));
     }
 
     verifier_preuve(ctx, Some(&Preuve::du_mot_de_passe(motdepasse.cloned())), &crate::coffre::demande(&ctx.racine, GESTE_CASC)?)?;
@@ -1656,7 +1659,7 @@ fn droits(ctx: &Contexte, c: ChargeDroits) -> R<Droits> {
     if let Some(cle) = &c.salarie {
         // Des droits comptes sans la date que la fiche porte seraient faux : elle se redit d'abord.
         if ctx.salarie_brut(cle).is_some_and(|f| droit::fiche::porte_un_illisible(f.anniversaire_droits.as_deref())) {
-            return Err(socle::echec::erreur(socle::echec::Classe::ValeurARedire, format!("La date anniversaire des droits de {} ne se lit plus : la saisir de nouveau.", nom_de(cle))));
+            return Err(socle::echec::erreur(socle::echec::Classe::ValeurARedire, socle::mots!("La date anniversaire des droits de {} ne se lit plus : la saisir de nouveau.", nom_de(cle))));
         }
         let anniv = anniversaire_configure(ctx, cle)?;
         let a = position_droits(ctx, ctx.lu.catalogues()?, cle, &engs, anniv, None)?;

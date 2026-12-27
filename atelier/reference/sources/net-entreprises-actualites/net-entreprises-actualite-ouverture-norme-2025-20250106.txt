@@ -1,0 +1,5 @@
+DSN : Ouverture de la norme 2025.1 à compter du 22/01/2025
+Publié le 6 janvier 2025 - Modifié le 20 janvier 2025 A la une , DSN
+Les dépôts de DSN en norme NEODeS 2025.1 pourront être réalisés en production à compter du 22 janvier 2025
+La version 2025.1 applicable en production à compter de cette date correspond au Cahier Technique 2025.1 complété de son JMN
+Les évolutions de la norme NEODeS entre les versions 2024.1 et 2025.1, sont détaillées dans la note différentielle

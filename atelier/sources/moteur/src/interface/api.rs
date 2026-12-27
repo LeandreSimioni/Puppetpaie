@@ -96,7 +96,7 @@ pub(super) fn incidents_en_fond(racine: &Path) {
 fn traiter(racine: &Path, nom: Route, charge: &Charge, lacher: Option<LacherLaCompagnie>) -> Reponse {
     // Dans la page, la route ne se note pas une a une dans le fil (`route`) : `repondre` la note.
     let r = route_seule(racine, nom, charge, lacher);
-    if nom == Route::SignalementEnvoyer && r.est_rendue() {
+    if routes::filet::les_messages_partent_apres(nom) && r.est_rendue() {
         signalements_en_fond(racine);
     }
     r
@@ -245,7 +245,7 @@ pub fn route_de_l_installation(nom: Route, charge: &Charge) -> Reponse {
     }
     let r = routes::dans_la_fenetre(&o, nom, charge);
     // Un message ecrit a l'accueil part en fond, comme celui d'une compagnie (`signalements_en_fond`).
-    if nom == Route::SignalementEnvoyer && r.est_rendue() {
+    if routes::filet::les_messages_partent_apres(nom) && r.est_rendue() {
         routes::en_fond(move || routes::filet::faire_partir_les_messages(&o));
     }
     // Sans compagnie, aucun incident ne se note.

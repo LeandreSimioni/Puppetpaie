@@ -17,6 +17,8 @@ use crate::catalogue::Route;
 use crate::enveloppe::{en_json, Charge, Dite, Porte, Rendu};
 use declarations::champs;
 use droit::fiche::{CaseDeFiche, CaseEntreprise, CaseEtablissement, CaseSalarie, CaseSpectacle, FicheSaisie as _, MotEcrit, NomDeCase, NomDeFiche, ValeurDeCase};
+use droit::avis::{CeQueDitLeI, TextesDesAvis};
+use droit::detail;
 use droit::autre_revenu_brut::AutreElementDeRevenuBrut;
 use droit::catalogue::Rubrique;
 use droit::contexte::{Contexte, IdSalarie};
@@ -33,8 +35,7 @@ pub(crate) mod liste_des_fiches;
 const ECRAN: Ecran = Ecran::Lecture;
 
 /// L'AIDE DE CHAQUE CASE DE LA CARTE D'UN ENGAGEMENT (`aide_de_la_case`), qu'elle dit avec elle, en une phrase courte ; ce qu'il y a de plus
-/// a savoir est dans son « i » (`LES_I`). La page n'en ecrit aucune. Une aide est celle d'un champ de la carte, et de rien d'autre. Les articles cites
-/// sont ceux du code du travail, sauf mention.
+/// a savoir est dans son « i » (`LES_I`). La page n'en ecrit aucune. Une aide est celle d'un champ de la carte, et de rien d'autre.
 const AIDES: &[(engagement::saisie::Champ, &str)] = {
     use engagement::saisie::Champ;
     &[
@@ -48,15 +49,15 @@ const AIDES: &[(engagement::saisie::Champ, &str)] = {
         (Champ::BacPro, "Son salaire minimum en dépend jusqu'à 26 ans."),
         (Champ::DiplomePrepare, "Le niveau du diplôme qu'il prépare : la DSN le déclare."),
         (Champ::PeriodeEssaiJours, "La durée de la période d'essai que le contrat prévoit ; vide : aucune."),
-        (Champ::PersonneRemplacee, "Le contrat d'un remplacement nomme la personne remplacée et sa qualification (L. 1242-12, 1°)."),
+        (Champ::PersonneRemplacee, "Le contrat d'un remplacement nomme la personne remplacée et sa qualification."),
         (Champ::RepartitionHoraire, "À temps partiel, les jours et les heures : par exemple, lundi, mardi et jeudi, de 9 h à 17 h."),
         (Champ::ClausesParticulieres, "Les clauses propres à ce contrat, qui s'impriment sous ce titre ; vide : rien ne s'imprime."),
         (Champ::ModeleContrat, "Le modèle que suit le contrat ; vide : le modèle par défaut de sa nature."),
-        (Champ::EngagementLicenciement, "La convocation à l'entretien préalable (L1232-2 ; L1332-2 pour une faute)."),
-        (Champ::SignatureConvention, "La date de signature de la convention de rupture (L1237-13)."),
+        (Champ::EngagementLicenciement, "La convocation à l'entretien préalable."),
+        (Champ::SignatureConvention, "La date de signature de la convention de rupture."),
         (Champ::DernierJourPaye, "Le dernier jour payé au salaire habituel : la fin du contrat, sauf préavis non effectué."),
         (Champ::EnDroitALaRetraite, "À cocher s'il peut déjà toucher une retraite d'un régime obligatoire : l'indemnité est alors imposable."),
-        (Champ::PreavisNonEffectue, "L1234-5 : le préavis dont l'employeur dispense le salarié est payé en indemnité compensatrice."),
+        (Champ::PreavisNonEffectue, "Le préavis dont l'employeur dispense le salarié est payé en indemnité compensatrice."),
         (Champ::PreavisMois, "La durée du préavis, en mois ; vide : celle de la loi et de la convention."),
         (Champ::SalaireReconstitue, "Le salaire mensuel qu'il aurait reçu à son poste, primes comprises. Vide : celui du contrat."),
         (Champ::CongeParentalPartiel, "Le premier jour de son congé parental à temps partiel, s'il est en cours et qu'il a été engagé à temps plein."),
@@ -65,35 +66,45 @@ const AIDES: &[(engagement::saisie::Champ, &str)] = {
         (Champ::DatePaiement, "Le jour du virement de ce contrat, s'il diffère de celui de la configuration."),
         (Champ::Lieu, "Le lieu que le contrat imprime quand une ligne de paie n'en dit pas."),
         (Champ::Jours, "Les jours travaillés que la DSN déclare : ceux que les jours cochés disent, pour un CDDU."),
-        (Champ::QuotiteReference, "La durée de référence de l'entreprise pour ce contrat (S21.G00.40.012)."),
-        (Champ::IndemniteLicenciement, "Le montant versé ; vide : ce que la loi ou la convention donne. Au-delà, le bulletin sépare ce qui est dû de ce qui est en plus."),
-        (Champ::FauteGrave, "Une fin de période d'essai pour faute grave : pas d'indemnité du délai de prévenance (L1221-25)."),
+        (Champ::QuotiteReference, "La durée de référence de l'entreprise pour ce contrat."),
+        (Champ::IndemniteLicenciement, "Le montant versé : pour une rupture conventionnelle, le montant convenu ; sinon, vide : ce que la loi ou la convention donne. Au-delà, le bulletin sépare ce qui est dû de ce qui est en plus."),
+        (Champ::FauteGrave, "Une fin de période d'essai pour faute grave : pas d'indemnité du délai de prévenance."),
         (Champ::Numero, "Le numéro sous lequel votre ancien logiciel a déjà déclaré ce contrat en DSN ; vide : le logiciel en donne un."),
     ]
 };
 
-/// LE « i » DES CASES DE LA CARTE QUI EN ONT UN : ce qu'il y a de plus a savoir que leur aide, lu a la demande
-/// (`explication`).
-const LES_I: &[(engagement::saisie::Champ, &str)] = {
+/// Aucune aide ne nomme un texte : le « i » de la case le lie.
+const _: () = {
+    let mut i = 0;
+    while i < AIDES.len() {
+        droit::avis::verifier_le_detail(AIDES[i].1);
+        i += 1;
+    }
+};
+
+/// LE « i » DES CASES DE LA CARTE QUI EN ONT UN : ce qu'il y a de plus a savoir que leur aide, et le texte qui le dit, lu a la
+/// demande (`explication`).
+const LES_I: &[(engagement::saisie::Champ, fn(&TextesDesAvis) -> R<CeQueDitLeI>)] = {
     use engagement::saisie::Champ;
     &[
-        (Champ::GratificationHoraire, "Obligatoire au-delà de deux mois de stage (L. 124-6 du code de l'éducation), et alors au moins 15 % du plafond horaire de la Sécurité sociale. Jusque-là elle ne cotise pas ; ce qui dépasse cotise."),
-        (Champ::Niveau, "Le niveau de ce métier dans la grille de la convention : la DSN en déclare le cadre et le classement ; la prime d'ancienneté et le minimum de l'aide en dépendent."),
-        (Champ::AnneeDApprentissage, "L'année de sa formation au premier jour du contrat ; elle avance seule chaque année. Pour une licence professionnelle préparée en un an, la 2e (D. 6222-32)."),
-        (Champ::FinDApprentissage, "Pour un CDI qui commence par un apprentissage (L. 6222-7) : son dernier jour. Jusque-là il est payé en apprenti, ensuite comme tout CDI. Le contrat est le Cerfa FA13, à envoyer à votre Opco."),
-        (Champ::FinDeProfessionnalisation, "Pour un CDI qui commence par une professionnalisation (L. 6325-11) : son dernier jour. Le contrat est un Cerfa, à envoyer à votre Opco."),
-        (Champ::BacPro, "Son salaire minimum en dépend jusqu'à 26 ans (D. 6325-15) : 55 % du Smic avant 21 ans, 70 % ensuite ; 65 % et 80 % s'il a un bac pro, ou plus."),
-        (Champ::DiplomePrepare, "Le niveau du diplôme qu'il prépare : la DSN le déclare. Le contrat lui-même est le Cerfa FA13, à remplir et à envoyer à votre Opco."),
-        (Champ::RepartitionHoraire, "À temps partiel, le contrat dit la répartition des heures entre les jours de la semaine ou les semaines du mois (L. 3123-6) : par exemple, lundi, mardi et jeudi, de 9 h à 17 h."),
-        (Champ::EnDroitALaRetraite, "CGI, art. 80 duodecies, 6° : l'indemnité n'est imposable que si le salarié est en droit de bénéficier d'une pension de retraite d'un régime obligatoire."),
-        (Champ::SalaireReconstitue, "L1226-16 : le salaire mensuel qu'il aurait reçu s'il avait continué à travailler à son poste, primes comprises. Vide, c'est le salaire du contrat : ajoutez-y ses primes."),
-        (Champ::CongeParentalPartiel, "Le premier jour du congé parental à temps partiel en cours au licenciement, pour un salarié engagé à temps plein : l'indemnité se calcule sur son salaire à temps complet (CJUE, 8 mai 2019, C-486/18)."),
-        (Champ::PrecariteDue, "L1243-10 : deux cas ne se lisent pas dans le contrat, l'étudiant pendant ses vacances et le salarié qui refuse un CDI ; dire lequel."),
+        (Champ::GratificationHoraire, |_| Ok(CeQueDitLeI::regle(detail!("Obligatoire au-delà de deux mois de stage, et alors au moins 15 % du plafond horaire de la Sécurité sociale. Jusque-là elle ne cotise pas ; ce qui dépasse cotise."), droit::stage::regles()?.textes_de_la_gratification()?))),
+        (Champ::Niveau, |_| Ok(CeQueDitLeI::comment(detail!("Le niveau de ce métier dans la grille de la convention : la DSN en déclare le cadre et le classement ; la prime d'ancienneté et le minimum de l'aide en dépendent.")))),
+        (Champ::AnneeDApprentissage, |t| Ok(CeQueDitLeI::regle(detail!("L'année de sa formation au premier jour du contrat ; elle avance seule chaque année. Pour une licence professionnelle préparée en un an, choisir la 2e."), &t.apprentissage_en_un_an))),
+        (Champ::FinDApprentissage, |t| Ok(CeQueDitLeI::regle(detail!("Pour un CDI qui commence par un apprentissage : son dernier jour. Jusque-là il est payé en apprenti, ensuite comme tout CDI. Le contrat est le Cerfa FA13, à envoyer à votre Opco."), &t.apprentissage_en_cdi))),
+        (Champ::FinDeProfessionnalisation, |t| Ok(CeQueDitLeI::regle(detail!("Pour un CDI qui commence par une professionnalisation : son dernier jour. Le contrat est un Cerfa, à envoyer à votre Opco."), &t.professionnalisation_en_cdi))),
+        (Champ::BacPro, |_| Ok(CeQueDitLeI::regle(detail!("Son salaire minimum en dépend jusqu'à 26 ans : 55 % du Smic avant 21 ans, 70 % ensuite ; 65 % et 80 % s'il a un bac pro, ou plus."), droit::alternance::ContratDAlternance::Professionnalisation { bac_pro: false }.textes_des_minimums()?))),
+        (Champ::DiplomePrepare, |t| Ok(CeQueDitLeI::regle(detail!("Le niveau du diplôme qu'il prépare : la DSN le déclare. Le contrat lui-même est le Cerfa FA13, à remplir et à envoyer à votre Opco."), &t.contrat_d_apprentissage_transmis))),
+        (Champ::RepartitionHoraire, |t| Ok(CeQueDitLeI::regle(detail!("À temps partiel, le contrat dit la répartition des heures entre les jours de la semaine ou les semaines du mois : par exemple, lundi, mardi et jeudi, de 9 h à 17 h."), &t.contrat_a_temps_partiel))),
+        (Champ::EnDroitALaRetraite, |_| Ok(CeQueDitLeI::regle(detail!("L'indemnité d'une rupture conventionnelle n'est exonérée d'impôt, dans ses limites, que si le salarié n'est pas encore en droit de toucher une retraite d'un régime obligatoire."), engagement::solde::regime("rupture_conventionnelle")?))),
+        (Champ::SalaireReconstitue, |t| Ok(CeQueDitLeI::regle(detail!("Le salaire mensuel qu'il aurait reçu s'il avait continué à travailler à son poste, primes comprises. Vide, c'est le salaire du contrat : ajoutez-y ses primes."), &t.indemnite_speciale_d_inaptitude))),
+        (Champ::CongeParentalPartiel, |t| Ok(CeQueDitLeI::regle(detail!("Le premier jour du congé parental à temps partiel en cours au licenciement, pour un salarié engagé à temps plein : l'indemnité se calcule sur son salaire à temps complet."), &t.conge_parental_a_temps_partiel))),
+        (Champ::MotifRupture, |t| Ok(CeQueDitLeI::regle(detail!("Un contrat à durée déterminée que l'employeur rompt avant son terme, hors faute grave, force majeure ou inaptitude, ouvre droit pour le salarié à des dommages et intérêts : au moins ce qu'il aurait gagné jusqu'au terme."), &t.cdd_rompu_avant_terme))),
+        (Champ::PrecariteDue, |t| Ok(CeQueDitLeI::regle(detail!("Deux cas ne se lisent pas dans le contrat, et l'indemnité n'y est pas due : l'étudiant pendant ses vacances, et le salarié qui refuse un CDI. Dire lequel."), &t.precarite_non_due))),
     ]
 };
 
 /// Le « i » de la case `c` de la carte d'un engagement (`LES_I`) ; aucun : son aide dit tout.
-pub(crate) fn i_de_la_case(c: engagement::saisie::Champ) -> Option<&'static str> {
+pub(crate) fn i_de_la_case(c: engagement::saisie::Champ) -> Option<fn(&TextesDesAvis) -> R<CeQueDitLeI>> {
     LES_I.iter().find(|(x, _)| *x == c).map(|(_, i)| *i)
 }
 
@@ -1103,23 +1114,16 @@ pub(crate) struct CleDeLaLigne {
     aide: Option<engagement::ligne::AideCitee>,
 }
 
-/// La fiche 827 de net-entreprises, que l'aide du genre d'un avantage en nature cite (`aide_de_la_cle`).
-const FICHE_827: socle::adresse::Url = socle::adresse::Url::du_moteur("https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/827/");
-
 /// L'AIDE D'UNE CLE D'UNE LIGNE, sous son « i », et sa reference (`engagement::ligne::AideCitee`) : le genre d'un avantage
 /// en nature, que la DSN declare (type d'autre element de revenu brut, S21.G00.54.001, `droit::autre_revenu_brut`) ;
 /// aucune ailleurs.
-fn aide_de_la_cle(c: engagement::ligne::Cle) -> Option<engagement::ligne::AideCitee> {
+fn aide_de_la_cle(c: engagement::ligne::Cle) -> R<Option<engagement::ligne::AideCitee>> {
     match c {
-        engagement::ligne::Cle::Genre => Some(engagement::ligne::AideCitee {
-            // La fiche, en un clic : son adresse est deposee (`atelier/reference/sources/net-entreprises-base-connaissances/LISEZ-MOI.md`).
-            lire: vec![droit::source::TexteALire::page("Lire la fiche 827", &FICHE_827)],
-            ..engagement::ligne::AideCitee::de(
-                "Un bien ou un service que la compagnie met à disposition du salarié ou lui fournit, gratuitement ou à un prix inférieur à sa valeur réelle : des repas, un logement, un véhicule, un téléphone ou un ordinateur, ou un autre avantage.",
-                "Net-entreprises, fiche 827 : « Les avantages en nature sont constitués par la mise à disposition ou la fourniture par l'employeur à ses salariés d'un bien ou d'un service à titre gratuit ou à un prix inférieur à leur valeur réelle. Les différents types d'avantages en nature sont la fourniture de repas, de logement, de véhicule, d'outils issus des nouvelles technologies de l'information et de la communication (NTIC - téléphone mobile, micro-ordinateur, etc.) ou de tout autre avantage. »",
-            )
-        }),
-        _ => None,
+        engagement::ligne::Cle::Genre => Ok(Some(engagement::ligne::AideCitee::de(
+            "Un bien ou un service que la compagnie met à disposition du salarié ou lui fournit, gratuitement ou à un prix inférieur à sa valeur réelle : des repas, un logement, un véhicule, un téléphone ou un ordinateur, ou un autre avantage.",
+            &droit::avis::textes()?.avantage_en_nature,
+        ))),
+        _ => Ok(None),
     }
 }
 
@@ -1326,7 +1330,7 @@ pub(crate) fn rubrique_de_la_page(r: &Rubrique, idcc: Option<&droit::fiche::Idcc
         .iter()
         .map(|c| {
             let lit = CeQueLitUneCase::de_la_cle(r, *c);
-            CleDeLaLigne {
+            Ok(CleDeLaLigne {
                 cle: c.nom(),
                 libelle: libelle_dans(forme, *c),
                 forme: Forme::de_la_cle(*c),
@@ -1335,10 +1339,10 @@ pub(crate) fn rubrique_de_la_page(r: &Rubrique, idcc: Option<&droit::fiche::Idcc
                 // Une ligne a toujours sa rubrique (`engagement::ligne::LignePaie::rubrique`) : sa case n'attend jamais.
                 obligatoire: *c != engagement::ligne::Cle::Rubrique && cle_obligatoire(r, forme, *c),
                 survol: lit.survol(),
-                aide: aide_de_la_cle(*c),
-            }
+                aide: aide_de_la_cle(*c)?,
+            })
         })
-        .collect();
+        .collect::<R<_>>()?;
     // Les valeurs de `genre`, quand la rubrique le demande : les cinq avantages en nature du bloc 54.
     let avec_genre = r.saisie.contains(&droit::catalogue::CaseSaisie::Genre) &&r.dsn_autres_bruts.is_some_and(AutreElementDeRevenuBrut::avantage_en_nature);
     let genres: Vec<Choix> = if avec_genre {
@@ -1603,7 +1607,7 @@ pub(crate) struct Version {
 pub(crate) fn version() -> R<Version> {
     let code = compagnie::maj::dossier_installe()?;
     // La mise a jour est celle de l'INSTALLATION : son reglage (`maj::reglage`), sa version prete (`maj::prete`).
-    let inst = code.parent().map(Path::to_path_buf).ok_or_else(|| socle::echec::refus("Le logiciel n'est dans aucune installation."))?;
+    let inst = code.parent().map(Path::to_path_buf).ok_or_else(|| socle::refus!("Le logiciel n'est dans aucune installation."))?;
     let depot = compagnie::maj::reglage(&inst).map_err(|e| e.reclasser(Classe::Illisible))?;
     let prete = compagnie::maj::prete(&inst).map_err(|e| e.reclasser(Classe::Illisible))?;
     let courante_v = compagnie::maj::courante(&code)?;

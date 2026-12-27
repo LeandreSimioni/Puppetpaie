@@ -10,7 +10,9 @@
 #[path = "../outils/mod.rs"]
 pub mod outils;
 
+mod activite_partielle;
 mod brouillon;
 mod forfait_social;
 mod indemnite_au_dela;
+mod norme_2027;
 mod preavis;

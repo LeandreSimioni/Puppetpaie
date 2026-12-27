@@ -13,7 +13,7 @@ use crate::type_taux_pas::TypeDeTauxPas;
 use socle::date::{Duree, EnMois, Jour};
 use socle::mois::Mois;
 use socle::fichiers::repr;
-use socle::echec::{refus, Echec, R};
+use socle::echec::{Echec, R};
 use socle::grandeurs::{Montant, Taux};
 
 /// Un refus du module. `SansGrille` : un bareme sans la grille de l'article 204 H (le prelevement ne se devine pas, le
@@ -316,12 +316,10 @@ pub const ZONE_DEFAUT: &str = "metropole";
 /// La section des taux par defaut du bareme (`pas_taux_par_defaut`).
 fn section(bareme: &Pile) -> RPas<&PasParDefaut> {
     bareme.pas_taux_par_defaut.as_ref().ok_or_else(|| {
-        ErreurPas::SansGrille(refus(
-            "Le barème ne donne pas les taux par défaut du prélèvement à la \
+        ErreurPas::SansGrille(socle::refus!("Le barème ne donne pas les taux par défaut du prélèvement à la \
              source : sans eux, le moteur ne sait pas quel taux appliquer à qui \
              n'a pas de taux de la DGFiP. Le barème livré de l'année en cours \
-             les donne : mettre le logiciel à jour.",
-        ))
+             les donne : mettre le logiciel à jour."))
     })
 }
 

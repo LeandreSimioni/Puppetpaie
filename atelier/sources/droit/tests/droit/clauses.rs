@@ -373,9 +373,14 @@ pub(crate) fn profil_ecrit(p: Profil) -> ProfilLu {
     ProfilLu { categorie: p.categorie.map(|c| c.as_str().to_string()), grille: p.grille.map(String::from), source: p.source }
 }
 
+/// Ce qu'une clause dit de son calcul : son texte, le type le porte a part.
+fn dite(d: Option<droit::avis::Detail>) -> Option<String> {
+    d.map(|d| d.to_string())
+}
+
 pub(crate) fn preavis_ecrit(p: PreavisDit) -> PreavisLu {
     use socle::grandeurs::ecrit::texte::dit;
-    PreavisLu { mois: p.mois.map(dit), article: p.article, jours: p.jours.map(dit), pourquoi: p.pourquoi }
+    PreavisLu { mois: p.mois.map(dit), article: p.article, jours: p.jours.map(dit), pourquoi: dite(p.pourquoi) }
 }
 
 pub(crate) fn indemnite_ecrite(i: Indemnite) -> IndemniteLue {
@@ -387,7 +392,7 @@ pub(crate) fn indemnite_ecrite(i: Indemnite) -> IndemniteLue {
         lectures: i.lectures.into_iter().map(|(k, v)| (k, montant_ecrit(v))).collect(),
         hors_primes: i.hors_primes,
         article: i.article,
-        pourquoi: i.pourquoi,
+        pourquoi: dite(i.pourquoi),
     }
 }
 
@@ -401,12 +406,12 @@ pub(crate) fn retraite_ecrite(r: Retraite) -> RetraiteLue {
         hors_primes: r.hors_primes,
         prevenance_mois: r.prevenance_mois,
         cadre_de_direction: r.cadre_de_direction,
-        pourquoi: r.pourquoi,
+        pourquoi: dite(r.pourquoi),
     }
 }
 
 pub(crate) fn prime_ecrite(p: Option<Prime>) -> Option<PrimeLue> {
-    p.map(|p| PrimeLue { pourcentage: p.pourcentage, base: p.base.map(socle::grandeurs::ecrit::texte::dit), article: p.article, pourquoi: p.pourquoi, annees: p.annees.ans_revolus() })
+    p.map(|p| PrimeLue { pourcentage: p.pourcentage, base: p.base.map(socle::grandeurs::ecrit::texte::dit), article: p.article, pourquoi: dite(p.pourquoi), annees: p.annees.ans_revolus() })
 }
 
 pub(crate) fn annexe_ecrite(a: Option<c::ClauseDAnnexe>) -> Option<AnnexeLue> {
@@ -622,6 +627,11 @@ fn prime_d_anciennete() {
     jouer("clauses/prime_anciennete.json", cas_de("clauses/prime_anciennete.json"), cas_prime);
 }
 
+/// Les textes d'une echeance, leurs mots et leurs noms.
+fn textes(e: &droit::echeances::Echeance) -> String {
+    e.selon.ecrits().join("\n")
+}
+
 /// LA REMISE DU CONTRAT A DUREE DETERMINEE : « au plus tard, dans les deux jours ouvrables suivant l'embauche »
 /// (code du travail, L. 1242-13, `atelier/reference/sources/code-du-travail/xml/L1242-13.xml`) ; pour l'artiste
 /// musicien de la 1285, « au plus tard 15 jours ouvrables précédant l'engagement » (titre XV, `remise_du_contrat` de sa
@@ -634,15 +644,15 @@ fn la_remise_du_contrat_suit_l1242_13_et_la_1285_pour_ses_musiciens() {
     // Un vendredi : le samedi, puis le lundi (le dimanche n'est pas ouvrable).
     let loi = droit::echeances::remise_du_contrat(&j("2026-11-20"), Some(&droit::fiche::IDCC_3090), Some(&code("ART170")), None).unwrap();
     assert_eq!(loi.jour(), j("2026-11-23"));
-    assert!(loi.source.contains("L. 1242-13"), "{}", loi.source);
+    assert!(textes(&loi).contains("1242-13"), "{}", textes(&loi));
     // Le meme musicien sous la 1285 : quinze jours ouvrables avant le jeudi 10/12, sans compter les dimanches.
     let musicien = droit::echeances::remise_du_contrat(&j("2026-12-10"), Some(&c::IDCC_CCNEAC), Some(&code("ART170")), None).unwrap();
     assert_eq!(musicien.jour(), j("2026-11-23"));
-    assert!(musicien.source.contains("1285") && musicien.source.contains("XV"), "{}", musicien.source);
+    assert!(textes(&musicien).contains("1285") && textes(&musicien).contains("15 jours ouvrables"), "{}", textes(&musicien));
     // Un metier hors du titre XV, sous la 1285 : la loi seule.
     let autre = droit::echeances::remise_du_contrat(&j("2026-12-10"), Some(&c::IDCC_CCNEAC), Some(&code("ZZZ999")), None).unwrap();
     assert_eq!(autre.jour(), j("2026-12-12"));
-    assert!(autre.source.contains("L. 1242-13"), "{}", autre.source);
+    assert!(textes(&autre).contains("1242-13"), "{}", textes(&autre));
 }
 
 /// L'AVENANT ECRIT : « au plus tard 15 jours ouvrés après l'accord verbal des parties » (3090, art. 7.1 ; 1285, V.3,
@@ -654,7 +664,7 @@ fn l_avenant_s_ecrit_avant_son_effet_et_15_jours_ouvres_apres_l_accord() {
     // Un accord le mardi 01/12 : trois semaines de cinq jours, le mardi 22/12.
     for idcc in [&droit::fiche::IDCC_3090, &c::IDCC_CCNEAC] {
         let e = droit::echeances::avenant_ecrit(&j("2026-12-01"), &j("2027-02-01"), true, Some(idcc), None).unwrap();
-        assert_eq!(e.jour(), j("2026-12-22"), "{}", e.source);
+        assert_eq!(e.jour(), j("2026-12-22"), "{}", textes(&e));
     }
     // Un CDD : la 3090 ne fixe le délai que pour un contrat à durée indéterminée ; la 1285, pour tout contrat.
     let cdd = |effet: &str, idcc: &droit::fiche::Idcc| droit::echeances::avenant_ecrit(&j("2026-12-01"), &j(effet), false, Some(idcc), None).unwrap();
@@ -663,5 +673,5 @@ fn l_avenant_s_ecrit_avant_son_effet_et_15_jours_ouvres_apres_l_accord() {
     // Un jour ajouté le 10, convenu le 1er : le 10. Convenu après son premier jour : le jour de l'accord.
     assert_eq!(cdd("2026-12-10", &c::IDCC_CCNEAC).jour(), j("2026-12-10"));
     assert_eq!(cdd("2026-11-20", &c::IDCC_CCNEAC).jour(), j("2026-12-01"));
-    assert!(cdd("2026-12-10", &c::IDCC_CCNEAC).source.contains("R. 1221-40"));
+    assert!(textes(&cdd("2026-12-10", &c::IDCC_CCNEAC)).contains("1221-40"));
 }

@@ -23,7 +23,7 @@ use droit::fiche::{ChampsEntreprise, Datee, Etablissement, FicheEntrepriseDatee,
 use socle::date::Jour;
 use socle::echec::{Classe, R};
 
-use crate::fiches::{refus, ChangementDit};
+use crate::fiches::ChangementDit;
 
 fn nic(e: &Etablissement) -> Option<Nic> {
     e.nic.dite().cloned()
@@ -211,7 +211,7 @@ pub(crate) fn ecrire(ctx: &Contexte, contenu: &mut FicheEntrepriseDatee, siege: 
         nouvelles.push((ouverture, o));
     }
     if !griefs.is_empty() {
-        return Err(refus(format!("Autres établissements : il manque {}. Rien n'a été enregistré.", griefs.join(" ; "))));
+        return Err(socle::refus!("Autres établissements : il manque {}. Rien n'a été enregistré.", griefs.join(" ; ")));
     }
 
     // L'histoire telle que la fiche la dit : une frise par etablissement. Une version illisible ne dit rien (ni ouvert, ni
@@ -251,11 +251,11 @@ pub(crate) fn ecrire(ctx: &Contexte, contenu: &mut FicheEntrepriseDatee, siege: 
     let lignes: Vec<Etablissement> = nouvelles.iter().map(|(_, e)| e.clone()).collect();
     for c in &a_dater(&ouverts, &lignes) {
         let d = depuis.ok_or_else(|| {
-            refus(format!(
+            socle::refus!(
                 "Changer l'établissement « {} » demande sa date d'effet (« à partir du ») : ce qui précède garde l'ancienne \
 valeur, et la date ne se devine pas. Rien n'a été enregistré.",
                 c.nom
-            ))
+            )
         })?;
         let n = nic(&c.avant);
         let f = frises.entry(n.clone()).or_default();
@@ -286,7 +286,7 @@ valeur, et la date ne se devine pas. Rien n'a été enregistré.",
         }
         if !deja {
             // Ferme, il rouvre a la date d'effet.
-            let d = depuis.ok_or_else(|| refus(format!("Rouvrir l'établissement « {} » demande sa date (« à partir du »). Rien n'a été enregistré.", nom(ligne))))?;
+            let d = depuis.ok_or_else(|| socle::refus!("Rouvrir l'établissement « {} » demande sa date (« à partir du »). Rien n'a été enregistré.", nom(ligne)))?;
             f.retain(|j, _| *j < d);
             f.insert(d, Some(ligne.clone()));
             continue;

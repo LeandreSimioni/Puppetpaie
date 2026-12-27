@@ -272,7 +272,7 @@ impl CodeEmploi {
         }
         let Some(m) = lu.metiers_crees()?.iter().find(|m| m.code == *self) else {
             return Err(crate::fiche::CaseARemplir::page(crate::page::PageDeLaConfiguration::Metiers)
-                .refus(socle::echec::Classe::Manque, format!("Le métier {} n'est pas dans les métiers de la compagnie : créez-le d'abord.", self)));
+                .refus(socle::echec::Classe::Manque, socle::mots!("Le métier {} n'est pas dans les métiers de la compagnie : créez-le d'abord.", self)));
         };
         Ok(m.metier())
     }
@@ -295,7 +295,7 @@ impl CodeEmploi {
     pub fn du_catalogue_ou_de_la_nomenclature(&self) -> R<Metier> {
         if self.numero_cree().is_some() {
             return Err(crate::fiche::CaseARemplir::page(crate::page::PageDeLaConfiguration::Metiers)
-                .refus(socle::echec::Classe::Manque, format!("Le métier {} n'est pas dans les métiers de la compagnie : créez-le d'abord.", self)));
+                .refus(socle::echec::Classe::Manque, socle::mots!("Le métier {} n'est pas dans les métiers de la compagnie : créez-le d'abord.", self)));
         }
         if let Some((_, f)) = base()?.emplois.iter().find(|(c, _)| c == self) {
             return Ok(Metier::du_catalogue(self, f));
@@ -1873,16 +1873,16 @@ fn rangement_hors_des_artistes(m: &Metier) -> String {
     let mut dits = Vec::new();
     if let Some(c) = m.classification_3090() {
         dits.push(if c.grille == crate::minima::ADMINISTRATIF {
-            "la CCN 3090 le range dans sa grille des emplois administratifs et commerciaux".to_string()
+            "la convention du théâtre privé le range dans sa grille des emplois administratifs et commerciaux".to_string()
         } else {
-            "la CCN 3090 le range dans sa grille des emplois techniques".to_string()
+            "la convention du théâtre privé le range dans sa grille des emplois techniques".to_string()
         });
     }
     if let Some(groupe) = m.au_catalogue().and_then(|f| f.classement.as_ref()).and_then(|c| c.get(&crate::clauses::IDCC_CCNEAC)) {
-        dits.push(format!("la CCNEAC le range dans ses emplois autres qu'artistiques ({})", groupe.replace('_', " ")));
+        dits.push(format!("la convention des entreprises artistiques et culturelles le range dans ses emplois autres qu'artistiques ({})", groupe.replace('_', " ")));
     }
     if dits.is_empty() {
-        dits.push("la CCN 3090 le range dans sa filière salle et restauration des cabarets".to_string());
+        dits.push("la convention du théâtre privé le range dans sa filière salle et restauration des cabarets".to_string());
     }
     dits.join(", et ")
 }

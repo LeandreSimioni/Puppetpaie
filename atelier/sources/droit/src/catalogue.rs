@@ -717,10 +717,10 @@ pub struct PaieUneRepetition {
 }
 
 /// UNE RUBRIQUE DONT LES HEURES SONT DEJA COMPTEES (`heures_deja_comptees` de `rubriques-base.json`) : ce que ses lignes
-/// disent en heures, ce sont des heures deja travaillees, que la ligne de travail qui les paie compte deja. Elles
-/// n'entrent dans aucun compte d'heures (les heures declarees, celles des annexes VIII et X, celles du mois, les heures
+/// disent en heures, ce sont des heures deja travaillees, que la ligne de travail qui les paie compte deja, ou des heures
+/// chomees (l'activite partielle), qui ne sont pas du travail. Elles n'entrent dans aucun compte d'heures (les heures declarees, celles des annexes VIII et X, celles du mois, les heures
 /// de travail du bulletin, la duree quotidienne) : `Rubrique::heures_par_unite` leur donne zero heure par unite.
-/// `source` : le texte qui dit que ces heures sont des heures de travail deja faites.
+/// `source` : le texte qui dit que ces heures ne s'ajoutent pas au travail.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct HeuresDejaComptees {
@@ -982,8 +982,8 @@ pub fn travail_du_spectacle(code: &RegleDeRubrique) -> R<Option<TravailDuSpectac
 }
 
 /// LES RUBRIQUES DE LA PIECE D'UN SALARIE AU MOIS (`au_mois` de `rubriques-base.json`) : seul le calcul d'un contrat
-/// paye au mois les compose, avec sa cle (`engagement::LignePaie::du_mois`, qui exige `natures::AuMois`) ; une carte ne
-/// les saisit pas (`rubrique_a_saisir`). Leur code ne s'ecrit en Rust qu'ici.
+/// paye au mois les compose, avec sa cle (`engagement::LignePaie::du_mois`, qui exige `natures::AuMois`), hors l'activite
+/// partielle, qu'un contrat d'usage peut porter ; une carte ne les saisit pas (`rubrique_a_saisir`). Leur code ne s'ecrit en Rust qu'ici.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RubriqueDuMois {
     /// L'indemnite des conges payes pris (L3141-24 ; la caisse des Conges Spectacles paie ceux d'un intermittent,
@@ -997,18 +997,28 @@ pub enum RubriqueDuMois {
     GratificationDeStageAuDela,
     /// La part d'un avantage en nature d'un stagiaire dans cette franchise, qui ne cotise pas.
     AvantageDansLaFranchise,
-    /// La part d'une indemnite de licenciement versee quand rien n'est du (une faute grave), qui ne paie rien, pas meme la
+    /// La part d'une indemnite de rupture versee quand rien n'est du (une faute grave), qui ne paie rien, pas meme la
     /// CSG : ce qu'un licenciement sans faute aurait donne.
     IndemniteSansCsg,
-    /// Ce qu'une indemnite de licenciement verse au-dela de ce que la loi et la convention donnent, dans la limite que
+    /// Ce qu'une indemnite de rupture verse au-dela de ce que la loi et la convention donnent, dans la limite que
     /// l'impot et les cotisations exonerent : elle ne paie que la CSG et la CRDS.
     IndemniteAuDelaDuDu,
     /// Sa part au-dela de cette limite, qui cotise et s'impose comme un salaire.
     IndemniteAuDelaDuDuSoumise,
+    /// Sa part que l'impot exonere encore au-dela de ce que les cotisations exonerent (deux plafonds annuels).
+    IndemniteAuDelaDesPlafonds,
+    /// La part de ces deux dernieres que la loi ou la convention doit : elle se declare en 021, comme le reste du du.
+    IndemniteDueAuDelaDesPlafonds,
+    /// Ce qu'une rupture conventionnelle verse au-dela du du a qui a droit a une pension : imposable, sans cotiser.
+    IndemniteAuDelaImposable,
+    /// Avant huit mois d'anciennete, la part de l'indemnite de rupture conventionnelle due que rien n'exonere.
+    RuptureConventionnelleSoumise,
+    /// L'indemnite d'activite partielle, que la compagnie verse par heure chomee (C. trav. L5122-1, II).
+    ActivitePartielle,
 }
 
 impl RubriqueDuMois {
-    pub const TOUTES: [RubriqueDuMois; 8] = [
+    pub const TOUTES: [RubriqueDuMois; 13] = [
         RubriqueDuMois::IndemniteCongesPayes,
         RubriqueDuMois::IjssNettes,
         RubriqueDuMois::GratificationDeStage,
@@ -1017,6 +1027,11 @@ impl RubriqueDuMois {
         RubriqueDuMois::IndemniteSansCsg,
         RubriqueDuMois::IndemniteAuDelaDuDu,
         RubriqueDuMois::IndemniteAuDelaDuDuSoumise,
+        RubriqueDuMois::IndemniteAuDelaDesPlafonds,
+        RubriqueDuMois::IndemniteDueAuDelaDesPlafonds,
+        RubriqueDuMois::IndemniteAuDelaImposable,
+        RubriqueDuMois::RuptureConventionnelleSoumise,
+        RubriqueDuMois::ActivitePartielle,
     ];
 
     /// Le code `code` d'une ligne ecrite est-il le sien ? (Lire une ligne ne la compose pas.)
@@ -1029,9 +1044,10 @@ impl RubriqueDuMois {
         RubriqueDuMois::GratificationDeStage.nomme(code) || RubriqueDuMois::AvantageDansLaFranchise.nomme(code)
     }
 
-    /// Le code `code` est-il celui de ce qu'une indemnite de licenciement verse sans qu'un texte le doive ?
+    /// Le code `code` est-il celui de ce qu'une indemnite de rupture verse sans qu'un texte le doive ?
     pub fn au_dela_du_du(code: &CodeDeRubrique) -> bool {
-        RubriqueDuMois::IndemniteSansCsg.nomme(code) || RubriqueDuMois::csg_sans_abattement(code)
+        RubriqueDuMois::IndemniteSansCsg.nomme(code) || (RubriqueDuMois::csg_sans_abattement(code)
+                && ![RubriqueDuMois::RuptureConventionnelleSoumise, RubriqueDuMois::IndemniteDueAuDelaDesPlafonds].iter().any(|r| r.nomme(code)))
     }
 
     /// Le code `code` est-il celui de la part de cette indemnite qui paie la CSG, exoneree de cotisations ou soumise ? La CSG
@@ -1039,7 +1055,16 @@ impl RubriqueDuMois {
     /// bénéficient pas de l'abattement forfaitaire pour frais professionnels » (BOSS, Indemnites de rupture, § 80,
     /// `atelier/reference/sources/boss/boss-indemnites-de-rupture-20260601.txt`).
     pub fn csg_sans_abattement(code: &CodeDeRubrique) -> bool {
-        RubriqueDuMois::IndemniteAuDelaDuDu.nomme(code) || RubriqueDuMois::IndemniteAuDelaDuDuSoumise.nomme(code)
+        [
+            RubriqueDuMois::IndemniteAuDelaDuDu,
+            RubriqueDuMois::IndemniteAuDelaDuDuSoumise,
+            RubriqueDuMois::IndemniteAuDelaDesPlafonds,
+            RubriqueDuMois::IndemniteDueAuDelaDesPlafonds,
+            RubriqueDuMois::IndemniteAuDelaImposable,
+            RubriqueDuMois::RuptureConventionnelleSoumise,
+        ]
+        .iter()
+        .any(|r| r.nomme(code))
     }
 
     /// Son code au catalogue : ne le prennent que les lignes qui la composent, avec la cle (`engagement::LignePaie`).
@@ -1053,6 +1078,11 @@ impl RubriqueDuMois {
             RubriqueDuMois::IndemniteSansCsg => const { CodeDeRubrique::du_moteur("indemnite_licenciement_sans_csg") },
             RubriqueDuMois::IndemniteAuDelaDuDu => const { CodeDeRubrique::du_moteur("indemnite_licenciement_au_dela") },
             RubriqueDuMois::IndemniteAuDelaDuDuSoumise => const { CodeDeRubrique::du_moteur("indemnite_licenciement_au_dela_soumise") },
+            RubriqueDuMois::IndemniteAuDelaDesPlafonds => const { CodeDeRubrique::du_moteur("indemnite_rupture_au_dela_des_plafonds") },
+            RubriqueDuMois::IndemniteDueAuDelaDesPlafonds => const { CodeDeRubrique::du_moteur("indemnite_rupture_due_au_dela_des_plafonds") },
+            RubriqueDuMois::IndemniteAuDelaImposable => const { CodeDeRubrique::du_moteur("indemnite_rupture_au_dela_imposable") },
+            RubriqueDuMois::RuptureConventionnelleSoumise => const { CodeDeRubrique::du_moteur("indemnite_rupture_conventionnelle_soumise") },
+            RubriqueDuMois::ActivitePartielle => const { CodeDeRubrique::du_moteur("activite_partielle") },
         }
     }
 }

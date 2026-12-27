@@ -147,7 +147,7 @@ pub fn ouvrir(dossier: &Path, port: u16) -> R<Option<PathBuf>> {
     std::fs::create_dir_all(dossier).map_err(|e| socle::echec::du_disque(dossier, &e))?;
     ecrire(&chemin, &temoin)?;
     if SEANCE.set(Seance { chemin, temoin: Mutex::new(temoin), precedente: Mutex::new(precedente), ecrit: Mutex::new(true) }).is_err() {
-        return Err(socle::echec::refus("Une seconde fenêtre s'ouvre dans le même processus : son témoin ne se pose pas."));
+        return Err(socle::refus!("Une seconde fenêtre s'ouvre dans le même processus : son témoin ne se pose pas."));
     }
     match ouverte {
         Some(racine) => noter_la_precedente(&racine).map(|()| Some(racine)),

@@ -292,7 +292,7 @@ fn faute(phrase: String, cle: &str) -> Echec {
 /// rien ne s'ecrit.
 fn enregistrer(ctx: &Contexte, c: ChargeEnregistrer) -> R<Libelles> {
     let Some(format) = format_de(ctx, c.format)? else {
-        return Err(erreur(socle::echec::Classe::Refuse, "Aucun logiciel du comptable retenu : aucun libellé court ne s'enregistre. Le choisir dans les Exports."));
+        return Err(erreur(socle::echec::Classe::Refuse, socle::mots!("Aucun logiciel du comptable retenu : aucun libellé court ne s'enregistre. Le choisir dans les Exports.")));
     };
     let Some(borne) = FormatBorne::de(format) else {
         return Err(faute(format!("Le format « {} » ne borne pas ses libellés : il n'a pas de libellé court.", format), format.as_str()));

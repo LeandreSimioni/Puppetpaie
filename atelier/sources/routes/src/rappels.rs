@@ -155,7 +155,7 @@ impl TryFrom<String> for CleDEcheance {
     /// `quoi` va jusqu'au premier deux-points, le jour d'une obligation apres le dernier ; le salarie est entre les deux.
     fn try_from(texte: String) -> R<CleDEcheance> {
         use serde::de::IntoDeserializer;
-        let inconnue = || erreur(Classe::Refuse, format!("Échéance inconnue : {}.", socle::fichiers::repr(&texte)));
+        let inconnue = || erreur(Classe::Refuse, socle::mots!("Échéance inconnue : {}.", socle::fichiers::repr(&texte)));
         let (quoi, reste) = texte.split_once(':').ok_or_else(inconnue)?;
         fn lu<'de, T: Deserialize<'de>>(t: &'de str) -> Option<T> {
             T::deserialize(IntoDeserializer::<serde::de::value::Error>::into_deserializer(t)).ok()
@@ -400,7 +400,7 @@ impl CleDAnnuelle {
     /// La cle ecrite `texte` ; vide, ou avec un deux-points, elle se refuse.
     fn lire(texte: &str) -> R<CleDAnnuelle> {
         if texte.is_empty() || texte.contains(':') {
-            return Err(erreur(Classe::Refuse, format!("Échéance inconnue : {}.", socle::fichiers::repr(texte))));
+            return Err(erreur(Classe::Refuse, socle::mots!("Échéance inconnue : {}.", socle::fichiers::repr(texte))));
         }
         Ok(CleDAnnuelle(std::borrow::Cow::Owned(texte.to_string())))
     }
@@ -551,6 +551,8 @@ pub(crate) struct Echeance {
     titre: String,
     question: String,
     detail: String,
+    /// Les textes qui fondent son jour, ou, sans jour, ce qu'elle dit (`paroles`).
+    selon: Option<droit::avis::Selon>,
     /// Le mois ou elle tombe : l'echeancier la range sous ce mois (aucun : une obligation sans date butoir).
     tombe: Option<Mois>,
     /// Son dernier jour, quand elle en a un.
@@ -590,6 +592,7 @@ impl Echeance {
             titre,
             question,
             detail: String::new(),
+            selon: None,
             tombe,
             date: None,
             quand_dit: String::new(),
@@ -677,13 +680,21 @@ impl Echeance {
         }))
     }
 
+    /// CE QU'ELLE DIT : quand, sa question, son detail ; ce que ses textes fondent (`selon`) porte son « i » : son jour, ou
+    /// son detail quand elle n'en a pas.
+    fn paroles(&self) -> (Vec<String>, Vec<crate::mois::AvisVu>) {
+        let fonde = self.selon.as_ref().map(|s| (if self.quand_dit.is_empty() { &self.detail } else { &self.quand_dit }, s));
+        let dit = [&self.quand_dit, &self.question, &self.detail].into_iter().filter(|l| !l.is_empty() && fonde.is_none_or(|(f, _)| f != *l)).cloned().collect();
+        (dit, fonde.map(|(f, s)| crate::mois::AvisVu::fonde(f.clone(), s)).into_iter().collect())
+    }
+
     /// L'échéance telle que l'écran des rappels la dit.
     fn dite(&self) -> R<EcheanceDite> {
+        let (dit, avis) = self.paroles();
         Ok(EcheanceDite {
             titre: self.titre.clone(),
-            question: self.question.clone(),
-            detail: self.detail.clone(),
-            quand_dit: self.quand_dit.clone(),
+            dit,
+            avis,
             pastille: self.pastille(),
             // Le geste qui fait l'echeance est le principal de sa boite.
             action: self.action()?.map(crate::etapes::Action::principale),
@@ -717,9 +728,10 @@ impl Echeance {
         Pastille::de(self.etat.a_l_ecran(), self.etat.mots())
     }
 
-    /// L'echeance en rang de l'echeancier, disant `dit`.
-    fn en_rang(&self, dit: Vec<String>) -> R<RangDEcheance> {
-        Ok(RangDeLEcran { pastille: Some(self.pastille()), gestes: self.gestes()?, ..RangDeLEcran::dit(self.titre.clone(), dit) })
+    /// L'echeance en rang de l'echeancier ; faite, elle ne dit plus ni quand ni quoi.
+    fn en_rang(&self) -> R<RangDEcheance> {
+        let (dit, avis) = if self.etat == Fait { (Vec::new(), Vec::new()) } else { self.paroles() };
+        Ok(RangDeLEcran { pastille: Some(self.pastille()), gestes: self.gestes()?, avis, ..RangDeLEcran::dit(self.titre.clone(), dit) })
     }
 }
 
@@ -727,10 +739,9 @@ impl Echeance {
 #[derive(Debug)]
 pub(crate) struct EcheanceDite {
     pub(crate) titre: String,
-    pub(crate) question: String,
-    pub(crate) detail: String,
-    /// Quand, en clair.
-    pub(crate) quand_dit: String,
+    /// Ce qu'elle dit, et ce que ses textes fondent (`Echeance::paroles`).
+    pub(crate) dit: Vec<String>,
+    pub(crate) avis: Vec<crate::mois::AvisVu>,
     /// Sa pastille : la couleur et les mots de son etat.
     pub(crate) pastille: Pastille,
     /// Le geste qui la fait (`etapes::action` : une route du catalogue et son bouton).
@@ -849,17 +860,19 @@ fn ecran_de_l_ouverture(
 ) -> R<EcranDeLOuverture> {
     let mut rangs: Vec<RangDEcheance> = messages.iter().map(crate::messages::MessageDit::en_rang).collect();
     for r in rappels {
-        let dit = [&r.quand_dit, &r.question, &r.detail].into_iter().filter(|l| !l.is_empty()).cloned().collect();
-        rangs.push(RangDeLEcran { actions: r.action.clone().into_iter().collect(), gestes: r.gestes.clone(), pastille: Some(r.pastille.clone()), ..RangDeLEcran::dit(r.titre.clone(), dit) });
+        rangs.push(RangDeLEcran {
+            actions: r.action.clone().into_iter().collect(),
+            gestes: r.gestes.clone(),
+            pastille: Some(r.pastille.clone()),
+            avis: r.avis.clone(),
+            ..RangDeLEcran::dit(r.titre.clone(), r.dit.clone())
+        });
     }
     let (ce_mois, a_venir) = rangees(courant, tout)?;
     let du_mois: Vec<RangDEcheance> = ce_mois
         .iter()
         .filter(|e| (e.etat != Fait || e.cochable) && !e.due)
-        .map(|e| {
-            let dit = if e.etat == Fait { Vec::new() } else { [&e.quand_dit, &e.detail].into_iter().filter(|l| !l.is_empty()).cloned().collect() };
-            Ok(e.en_rang(dit)?.dans(CE_MOIS))
-        })
+        .map(|e| Ok(e.en_rang()?.dans(CE_MOIS)))
         .collect::<R<_>>()?;
     let rien_ne_reste = des_mois_passes.is_empty();
     rangs.extend(des_mois_passes);
@@ -870,7 +883,9 @@ fn ecran_de_l_ouverture(
     // L'annee qui vient : les DSN, qui reviennent chaque mois, se disent une fois ; puis mois par mois, dans l'ordre ou
     // ils viennent, ce qui tombe d'autre dans chacun (« ✓ » apres une faite).
     let (dsn, autres): (Vec<&Echeance>, Vec<&Echeance>) = a_venir.iter().partition(|e| e.quoi == GenreDEcheance::Dsn);
-    let chaque_mois = dsn.iter().any(|e| e.etat != Fait).then(|| crate::ecran::LigneDuDepliant { titre: Some(CHAQUE_MOIS.to_string()), dit: vec![LA_DSN_DE_CHAQUE_MOIS.to_string()] });
+    let lire = droit::avis::Selon::from(&droit::avis::textes()?.jour_de_la_dsn).liens();
+    let chaque_mois =
+        dsn.iter().any(|e| e.etat != Fait).then(|| crate::ecran::LigneDuDepliant { lire, ..crate::ecran::LigneDuDepliant::de(Some(CHAQUE_MOIS.to_string()), vec![LA_DSN_DE_CHAQUE_MOIS.to_string()]) });
     let mut annee: Vec<(Option<Mois>, Vec<String>)> = Vec::new();
     for e in autres {
         let titre = if e.etat == Fait { format!("{} ✓", e.titre) } else { e.titre.clone() };
@@ -882,7 +897,7 @@ fn ecran_de_l_ouverture(
     annee.sort_by_key(|(m, _)| *m);
     let lignes: Vec<crate::ecran::LigneDuDepliant> = chaque_mois
         .into_iter()
-        .chain(annee.into_iter().map(|(m, dit)| crate::ecran::LigneDuDepliant { titre: m.map(|m| m.libelle(Graphie::Accentuee)), dit }))
+        .chain(annee.into_iter().map(|(m, dit)| crate::ecran::LigneDuDepliant::de(m.map(|m| m.libelle(Graphie::Accentuee)), dit)))
         .collect();
     let replis = (!lignes.is_empty())
         .then(|| crate::ecran::Depliant::de(L_ANNEE_QUI_VIENT.to_string(), lignes))
@@ -944,22 +959,12 @@ fn dsn_a_venir(st: &Etat, mois: Mois, modele: &ModeleDsn) -> R<Echeance> {
     };
     e.due = false;
     e.mois = Some(mois);
-    e.detail = dsn_detail(modele, &echeance)?;
+    // Une echeance qui n'est pas reportee n'a rien a dire de son report.
+    e.detail = formater(&modele.detail, &[("report", echeance.pourquoi().map(|p| format!("{} ", p)).into_iter().collect())])?;
+    e.selon = Some(echeance.selon()?);
     e.date = Some(echeance.limite()?.jour_de_paris());
     e.quand_dit = echeance.phrase();
     Ok(e)
-}
-
-fn dsn_detail(modele: &ModeleDsn, echeance: &declarations::echeance_dsn::Echeance) -> R<String> {
-    formater(
-        &modele.detail,
-        &[
-            ("jour", echeance.jour.quantieme_ecrit()),
-            ("mois_suivant", echeance.jour.mois_civil().libelle(Graphie::Accentuee)),
-            // Une echeance qui n'est pas reportee n'a rien a dire de son report.
-            ("report", echeance.pourquoi().map(|p| format!(" {}", p)).into_iter().collect()),
-        ],
-    )
 }
 
 /// LES ECHEANCES ANNUELLES (`echeancier-base.json`, celles de la convention de la fiche), de l'annee en cours et de la
@@ -1033,6 +1038,12 @@ fn annuelle(st: &Etat, e: &Annuelle, annee: Annee, faites: &Cochees, premier: Op
     x.detail = formater(&e.detail, &valeurs)?;
     x.cochable = e.fait_par == FaitPar::Coche;
     x.annee = Some(annee);
+    // Ce qu'elle fait payer porte sur l'annee ecoulee.
+    let du_montant = match (e.montant, ctx.entreprise.idcc.dite()) {
+        (Some(m), Some(idcc)) => m.textes(precedente, idcc)?,
+        _ => None,
+    };
+    x.selon = e.source.iter().map(droit::avis::Selon::from).chain(du_montant).reduce(droit::avis::Selon::avec);
     // Due a partir de son premier mois, en retard apres son dernier ; avant son premier mois, a venir.
     x.etat = if fait_annuel(ctx, e, annee, faites)? {
         Fait
@@ -1050,6 +1061,7 @@ fn annuelle(st: &Etat, e: &Annuelle, annee: Annee, faites: &Cochees, premier: Op
         // LA CLOTURE VIENT APRES LA DSN DE DECEMBRE : tant qu'elle se depose encore, c'est son rappel qui parle, et la
         // cloture est a venir. Partie, ou trop tard pour la deposer : l'annee se fige.
         x.quand_dit = format!("après la DSN de décembre, due {}", dsn_decembre.phrase());
+        x.selon = Some(dsn_decembre.selon()?);
         let partie = etat_dsn::du_mois(ctx, decembre, None)?.partie();
         x.due = x.due && (partie || etat_dsn::trop_tard(ctx, decembre)?);
         x.etat = if x.etat != Fait && !x.due { AVenir } else { x.etat };
@@ -1090,15 +1102,12 @@ struct EcheancierBase {
     annuelles: Vec<Annuelle>,
 }
 
-/// La DSN mensuelle : son titre (`{de_mois}`), son detail (`{jour}`, `{mois_suivant}`, `{report}`), ses textes.
+/// La DSN mensuelle : son titre (`{de_mois}`), son detail (`{report}`). Ses textes : `echeance_dsn::Echeance::selon`.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ModeleDsn {
     titre: String,
     detail: String,
-    /// Le texte qui la fonde : une note du fichier.
-    #[serde(deserialize_with = "socle::forme::non_lue")]
-    source: socle::forme::NonLue,
 }
 
 /// Une echeance de calendrier : ses mois (le premier ou elle est due, le dernier apres lequel elle est en retard), son
@@ -1112,9 +1121,10 @@ struct Annuelle {
     mois: Vec<socle::mois::MoisDeLAnnee>,
     titre: String,
     detail: String,
-    /// Le texte qui la fonde : une note du fichier.
-    #[serde(deserialize_with = "socle::forme::non_lue")]
-    source: socle::forme::NonLue,
+    /// La contribution qu'elle fait payer, dont la donnee porte les textes.
+    montant: Option<declarations::etats_organismes::ContributionAnnuelle>,
+    /// Le texte de sa date, quand la donnee du montant ne la dit pas.
+    source: Option<droit::source::Fondement>,
     fait_par: FaitPar,
 }
 
@@ -1176,7 +1186,7 @@ fn cochees(ctx: &Contexte) -> socle::echec::R<Cochees> {
 /// Coche (ou decoche) une echeance que seule la compagnie peut dire faite : « quoi:AAAA », `quoi` une echeance annuelle
 /// cochable de l'echeancier livre.
 fn marquer_echeance(ctx: &Contexte, cle: &CleDEcheance, fait: bool, qui: &str) -> socle::echec::R<()> {
-    let inconnue = || erreur(Classe::Refuse, format!("Échéance inconnue : {}.", socle::fichiers::repr(&cle.to_string())));
+    let inconnue = || erreur(Classe::Refuse, socle::mots!("Échéance inconnue : {}.", socle::fichiers::repr(&cle.to_string())));
     let CleDEcheance::DeLAnnee { quoi, annee } = cle else { return Err(inconnue()) };
     let base = echeancier_base()?;
     let Some(e) = base.annuelles.iter().find(|x| x.cle == *quoi) else {
@@ -1184,7 +1194,7 @@ fn marquer_echeance(ctx: &Contexte, cle: &CleDEcheance, fait: bool, qui: &str) -
     };
     if e.fait_par != FaitPar::Coche {
         let titre = formater(&e.titre, &[("annee", annee.to_string()), ("annee_precedente", annee.precedente()?.to_string()), ("jour_dsn", String::new())])?;
-        return Err(erreur(Classe::Refuse, format!("« {} » ne se coche pas : le logiciel le voit fait quand c'est fait.", titre)));
+        return Err(erreur(Classe::Refuse, socle::mots!("« {} » ne se coche pas : le logiciel le voit fait quand c'est fait.", titre)));
     }
     let mut c = cochees(ctx)?;
     if fait {
@@ -1220,13 +1230,13 @@ fn formater(modele: &str, valeurs: &[(&str, String)]) -> R<String> {
                     match it.next() {
                         Some('}') => break,
                         Some(x) => nom.push(x),
-                        None => return Err(erreur(Classe::Illisible, "une accolade ouverte n'est pas fermée avant la fin du texte")),
+                        None => return Err(erreur(Classe::Illisible, socle::mots!("une accolade ouverte n'est pas fermée avant la fin du texte"))),
                     }
                 }
                 let v = valeurs.iter().find(|(k, _)| *k == nom).ok_or_else(|| socle::fichiers::absent(&nom))?;
                 out.push_str(&v.1);
             }
-            '}' => return Err(erreur(Classe::Illisible, "une accolade fermée n'a pas été ouverte")),
+            '}' => return Err(erreur(Classe::Illisible, socle::mots!("une accolade fermée n'a pas été ouverte"))),
             c => out.push(c),
         }
     }
@@ -1350,12 +1360,14 @@ fn rappel_dsn(st: &Etat, le_mois: Mois) -> R<Echeance> {
     r.etat = if echeance.passee_au(&st.aujourdhui) { EnRetard } else { AFaire };
     r.date = Some(echeance.limite()?.jour_de_paris());
     r.quand_dit = echeance.phrase();
+    r.selon = Some(echeance.selon()?);
 
     if !engagement::stock::Stock::du_dossier(&st.ctx.racine, &st.ctx.lu.catalogues)?.a_une_saisie(mois)? {
         r.detail = format!(
             "Aucun engagement saisi pour {}. S'il n'y a eu aucun cachet, une DSN « néant » se dépose quand même : le mois s'écrit vide, puis se dépose.",
             lib
         );
+        r.selon = Some(echeance.selon()?.avec(&droit::avis::textes()?.dsn_sans_salarie));
         return Ok(r);
     }
     let (engagements, validees) = engagements_valides(st.ctx, mois)?;
@@ -1538,6 +1550,7 @@ fn rappel_d_obligation(o: &crate::obligations::Obligation, cle: CleDEcheance, ti
         Some(delai) if !delai.is_empty() => format!("Délai : {}. {}", delai, o.phrase),
         _ => o.phrase.clone(),
     };
+    r.selon = Some(o.selon.clone());
     r.obligation = Some(o.clone());
     r.objet = Some(objet);
     Ok(r)
@@ -1601,6 +1614,7 @@ fn quand_part_la_dpae(r: &mut Echeance, jour: &Jour, aujourdhui: &Jour) -> R<()>
     let au_plus_tot = droit::echeances::dpae_au_plus_tot(jour)?;
     r.le(jour);
     r.quand_dit = format!("avant la première heure de travail, le {}", jour.jj_mm_aaaa());
+    r.selon = Some(droit::avis::Selon::from(&droit::avis::textes()?.dpae_avant_l_embauche));
     (r.etat, r.detail) = if jour < aujourdhui {
         (EnRetard, format!("L'embauche a commencé le {} : la DPAE est EN RETARD, à envoyer tout de suite.", jour.jj_mm_aaaa()))
     } else if jour == aujourdhui {

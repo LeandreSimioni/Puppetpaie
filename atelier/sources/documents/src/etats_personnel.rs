@@ -8,13 +8,14 @@ use droit::fiche::Lue as _;
 use std::collections::BTreeSet;
 
 use droit::contexte::Contexte;
+use droit::detail;
 use socle::echec::Classe;
 use socle::date::Jour;
 use socle::mois::Mois;
 use crate::etats_paie::{finir, titre_spectacle, Demande, Lecture, Periode};
 use crate::plan_comptable::EtatDExport;
 use socle::grandeurs::Montant;
-use crate::tableaux_export::{au_rang, jj, qui, refus, section_du_mois, sections_de, colonne as C, Ligne, RangDansLEtat, Section, Tableau, R};
+use crate::tableaux_export::{au_rang, jj, qui, refus, section_du_mois, sections_de, colonne as C, Ligne, RangDansLEtat, Section, SourcesDeLEtat, Tableau, R};
 
 // ============================================================ 13. les contrats
 
@@ -103,7 +104,7 @@ pub fn liste_des_contrats(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         C::Fin.colonne(),
         C::Brut.titree("Brut du mois"),
     ];
-    t.sources = vec!["paies écrites des engagements validés ; paies des engagements importés, telles que l'import les a lues".to_string()];
+    t.sources = SourcesDeLEtat::de(detail!("Les paies des engagements validés ; celles des engagements importés, telles que l'import les a lues."));
     finir(ctx, &mut t, Some(&p), "contrats", d.format,d.ecrire)?;
     Ok(t)
 }
@@ -217,13 +218,13 @@ pub fn registre_du_personnel(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     }
     if !stagiaires.is_empty() {
         sections.push(Section::nouvelle("Stagiaires", numerotees(stagiaires)));
-        avert.push("Stagiaires : le registre doit aussi porter le nom du tuteur et le lieu de présence de chacun (art. D1221-23-1) — à compléter à la main.".to_string());
+        avert.push("Stagiaires : le registre doit aussi porter le nom du tuteur et le lieu de présence de chacun — à compléter à la main.".to_string());
     }
     let volontaires = services_civiques(ctx, &p, &mut avert);
     if !volontaires.is_empty() {
         sections.push(Section::nouvelle("Volontaires en service civique", numerotees(volontaires)));
     }
-    avert.push("La nationalité est le pays de nationalité de la fiche, suivi de la catégorie déclarée en DSN (française, Union européenne, EEE hors Union, reste du monde) ; une fiche sans pays n'en montre que la catégorie. Pour un salarié étranger hors UE, le registre doit aussi porter le type et le numéro du titre de travail (art. D1221-24) — à compléter à la main.".to_string());
+    avert.push("La nationalité est le pays de nationalité de la fiche, suivi de la catégorie déclarée en DSN (française, Union européenne, EEE hors Union, reste du monde) ; une fiche sans pays n'en montre que la catégorie. Pour un salarié étranger hors UE, le registre doit aussi porter le type et le numéro du titre de travail — à compléter à la main.".to_string());
     avert.extend(a_preciser);
     avert.extend(lecture.avertissements());
     avert.push("Registre unique du personnel : il porte des données personnelles et se conserve cinq ans après le départ de chaque salarié. Il se présente à l'inspection du travail sur demande.".to_string());
@@ -247,7 +248,7 @@ pub fn registre_du_personnel(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         C::Entree.colonne(),
         C::Sortie.colonne(),
     ];
-    t.sources = vec!["Code du travail, art. L1221-13 (registre, ordre des embauches), D1221-23 (mentions : nationalité, date de naissance, sexe, emploi, qualification, dates d'entrée et de sortie), D1221-24 (type de contrat, titre de travail), Légifrance, relevé le 23/09/2026".to_string()];
+    t.sources = SourcesDeLEtat::de(detail!("Les fiches des salariés et leurs contrats.")).selon(droit::avis::Selon::from(&droit::avis::textes()?.registre_du_personnel).avec(&droit::avis::textes()?.registre_des_stagiaires));
     finir(ctx, &mut t, Some(&p), "registre-du-personnel", d.format,d.ecrire)?;
     Ok(t)
 }
@@ -287,7 +288,7 @@ pub fn fichier_du_personnel(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         lignes.push(l);
     }
     if lignes.is_empty() {
-        return Err(refus("Aucune fiche de salarié."));
+        return Err(socle::refus!("Aucune fiche de salarié."));
     }
     let mut t = Tableau::nouveau(EtatDExport::FichierDuPersonnel, "Fichier du personnel", "fiches au jour de l'export");
     t.avec_total = false;
@@ -310,7 +311,7 @@ pub fn fichier_du_personnel(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         C::Cs.colonne(),
         C::Actif.colonne(),
     ];
-    t.sources = vec![droit::contexte::SALARIES.to_string()];
+    t.sources = SourcesDeLEtat::de(detail!("Les fiches de « {} ».", droit::page!(Salaries)));
     finir(ctx, &mut t, None, "fichier-du-personnel", d.format,d.ecrire)?;
     Ok(t)
 }
@@ -407,7 +408,7 @@ pub fn journal_des_declarations(ctx: &Contexte, d: &Demande, journal: &[ActeDuJo
         C::Reponse.colonne(),
         C::Origine.colonne(),
     ];
-    t.sources = vec!["journal des actes de PuppetPaie : une ligne écrite après chaque acte, jamais avant".to_string()];
+    t.sources = SourcesDeLEtat::de(detail!("Le journal des actes : une ligne écrite après chaque acte, jamais avant."));
     finir(ctx, &mut t, Some(&p), "journal-des-declarations", d.format,d.ecrire)?;
     Ok(t)
 }

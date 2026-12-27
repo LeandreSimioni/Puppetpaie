@@ -225,7 +225,7 @@ impl VerrouDeRestauration {
         let qui = disque::verrou::marque("restauration du Drive", socle::processus::numero(), &socle::paris::ecrit::seconde::texte(socle::temps::secondes()));
         match disque::verrou::Verrou::prendre(&p, &qui, disque::verrou::DELAI_VERROU).map_err(|m| m.reclasser(socle::echec::Classe::Disque))? {
             Ok(verrou) => Ok(VerrouDeRestauration { cible: cible.to_path_buf(), verrou }),
-            Err(_) => Err(socle::echec::erreur(socle::echec::Classe::Refuse, "Un autre geste tient déjà ce dossier sur ce poste (une reprise, un abandon) : réessayer quand il aura fini. Rien n'est fait.")),
+            Err(_) => Err(socle::echec::erreur(socle::echec::Classe::Refuse, socle::mots!("Un autre geste tient déjà ce dossier sur ce poste (une reprise, un abandon) : réessayer quand il aura fini. Rien n'est fait."))),
         }
     }
 
@@ -257,7 +257,7 @@ pub fn restaurer(cible: &Path, depuis: &DossierVu, racine_drive: &str, client: &
         return Err(ErreurGoogle::from(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, socle::du_logiciel!("La restauration tient le verrou d'un autre dossier. Rien n'est fait."))));
     }
     if !cible.is_dir() {
-        return Err(ErreurGoogle::from(socle::echec::erreur(socle::echec::Classe::Refuse, "Le dossier où la compagnie doit revenir n'existe pas (abandonné, ou supprimé) : rien n'est redescendu.")));
+        return Err(ErreurGoogle::from(socle::echec::erreur(socle::echec::Classe::Refuse, socle::mots!("Le dossier où la compagnie doit revenir n'existe pas (abandonné, ou supprimé) : rien n'est redescendu."))));
     }
     let mut resultat = Restauration {
         cible: cible.to_path_buf(),
@@ -487,7 +487,7 @@ pub fn restaurer(cible: &Path, depuis: &DossierVu, racine_drive: &str, client: &
 
 /// Le refus d'une restauration dont le dossier cible a disparu en route.
 fn disparu() -> ErreurGoogle {
-    ErreurGoogle::from(socle::echec::erreur(socle::echec::Classe::Refuse, "Le dossier où la compagnie revenait a disparu en route (une reprise abandonnée ?) : rien de plus n'est écrit."))
+    ErreurGoogle::from(socle::echec::erreur(socle::echec::Classe::Refuse, socle::mots!("Le dossier où la compagnie revenait a disparu en route (une reprise abandonnée ?) : rien de plus n'est écrit.")))
 }
 
 /// Ecrit `contenu` a `chemin` (sous le dossier `cible`) par un `.part` renomme, SANS JAMAIS REMPLACER : `Ok(false)` si

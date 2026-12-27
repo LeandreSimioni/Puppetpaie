@@ -132,7 +132,7 @@ fn la_grille_depuis_le_texte() {
                             match (&voulu, &lu) {
                                 (Ok(v), Ok(l)) => assert_eq!(l, v, "{:?}->{:?} {} cachets, artiste {}", debut, fin, c, artiste),
                                 (Err(()), Err(m)) if journees.is_empty() && artiste && duree < 5 => {
-                                    assert!(m.phrase.contains("arrêté du 24/01/1975"), "{}", m.phrase)
+                                    assert!(m.phrase.contains("par journée de travail") && m.selon.is_some(), "{}", m.phrase)
                                 }
                                 (Err(()), Err(m)) => assert!(m.phrase.contains("2027"), "pas de plafond pour 2027 : {}", m.phrase),
                                 _ => panic!("{:?}->{:?} {} cachets, artiste {} : texte {:?}, moteur {:?}", debut, fin, c, artiste, voulu, lu),

@@ -8,7 +8,7 @@ function erreurEnClair(e) {
   const tete = lignes.shift() || "Erreur";
   // Le refus d'une route (`refusDe`) dit dessous la case à remplir qu'il porte.
   const refus = e !== null && typeof e === "object" ? refusDe(e) : null;
-  return `${enPhrase(tete)}${lignes.length ? `<details class="discret"><summary>${echapper(motDe("en_savoir_plus"))}</summary>
+  return `${avisAvecLien({ texte: tete, ...(refus && refus.selon) })}${lignes.length ? `<details class="discret"><summary>${echapper(motDe("en_savoir_plus"))}</summary>
     ${lignes.map((l) => `<div>${enPhrase(l)}</div>`).join("")}</details>` : ""}${
     htmlDeLaCaseARemplir(refus && refus.a_part ? refus.a_part.remplir : null)}${
     htmlDeLaDemande(refus && refus.a_part ? refus.a_part.redire : null)}${
@@ -229,9 +229,7 @@ function dessinerMoisImporte(r) {
   cible.innerHTML = `
     <p class="mi-tete"><b>${echapper(r.importes_titre)}</b> <span class="discret">— ${echapper(r.importes_dit)}</span></p>
     ${IMPORTES.map(carteImportee).join("")}
-    <p class="discret mi-ferme"></p>`;
-  // `textContent` est nullable : un mois sans avis ne dit rien ici.
-  cible.querySelector(".mi-ferme").textContent = r.importes_avis;
+    <p class="discret mi-ferme">${r.importes_avis ? avisAvecLien(r.importes_avis) : ""}</p>`;
   ouvrirLesCartesImportees(cible);
   cible.hidden = false;
 }

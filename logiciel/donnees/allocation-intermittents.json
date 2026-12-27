@@ -1,10 +1,43 @@
 {
   "quoi": "L'ALLOCATION JOURNALIÈRE D'UN INTERMITTENT, ESTIMÉE (annexes VIII et X au règlement d'assurance chômage, art. 14 et 16) : AJ = A + B + C, où A tient du salaire de référence (SR), B des heures travaillées (NHT), C de l'allocation journalière minimale ; un plancher par annexe ; un plafond commun. Lue par sa forme (`droit::allocation::Allocation`) ; la route `droits-des-pieces` l'estime et dit le salaire de référence qu'une allocation visée demande.",
   "note": "Hors de l'estimation, et la route le dit : le salaire annuel de référence (art. 11 §2 : maternité, adoption, ALD), la participation de 0,93 % (art. 19), la clause de rattrapage (art. 9 §1 e), les franchises et le différé. Deux INFÉRENCES, qu'aucun texte déposé ne dit en toutes lettres : (1) à la réadmission, la fin de contrat qui a ouvert le droit précédent est la date anniversaire moins douze mois (art. 9 §1 c : « la date anniversaire correspondant au terme des douze mois suivant la fin du contrat de travail retenue pour l'ouverture ») ; (2) le plafond de l'allocation (art. 16) se lit sur le plafond annuel de la Sécurité sociale de l'année de cette fin de contrat. Chaque partie de l'allocation se tronque au centime, comme l'écrit l'exemple 6 du guide de France Travail (39,80 + 12,20 + 12,78 = 64,78 €). La route droits-des-pieces compte sur les 365 jours, sans réadmission : l'estimation y garde les diviseurs de l'annexe.",
-  "textes": [
-    {"libelle": "règlement d'assurance chômage, annexe 8 (techniciens)", "adresse": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_8_2024.pdf"},
-    {"libelle": "annexe 10 (artistes)", "adresse": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_10_2024.pdf"}
-  ],
+  "affiliation": {
+    "quoi": "Les heures qui ouvrent le droit (`rubriques-base.json`, `annexes.seuil_heures`).",
+    "source": {
+      "sources": [
+        {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt", "emetteur": "unedic", "article": "3", "annexe": "VIII", "citation": "Les salariés privés d'emploi doivent justifier d'une période d'affiliation d'au moins 507 heures de travail au cours"},
+        {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt", "emetteur": "unedic", "article": "3", "annexe": "X", "citation": "Les salariés privés d'emploi doivent justifier d'une période d'affiliation d'au moins 507 heures de travail au cours"}
+      ]
+    }
+  },
+  "arrets_qui_allongent": {
+    "quoi": "Les arrêts hors contrat allongent d'autant la période où se cherchent les heures (`droit::cumul::jours_qui_allongent`).",
+    "source": {
+      "sources": [
+        {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt", "emetteur": "unedic", "article": "3", "annexe": "VIII", "citation": "Les périodes de prise en charge par l'assurance maladie, autres que celles mentionnées au §3 du présent article, situées en dehors du contrat de travail, allongent d'autant la période au cours de laquelle est recherchée la condition d'affiliation"},
+        {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt", "emetteur": "unedic", "article": "3", "annexe": "X", "citation": "Les périodes de prise en charge par l'assurance maladie, autres que celles mentionnées au §3 du présent article, situées en dehors du contrat de travail, allongent d'autant la période au cours de laquelle est recherchée la condition d'affiliation"}
+      ]
+    }
+  },
+  "annexe_appliquee": {
+    "quoi": "L'annexe qui s'applique à qui a travaillé sous les deux.",
+    "source": {
+      "sources": [
+        {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt", "emetteur": "unedic", "article": "65", "annexe": "VIII", "citation": "La réglementation applicable est celle de l'annexe qui correspond aux activités ayant permis de constater l'affiliation la plus importante au cours des périodes de référence précédant la fin de contrat de travail."},
+        {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt", "emetteur": "unedic", "article": "65", "annexe": "X", "citation": "La réglementation applicable est celle de l'annexe qui correspond aux activités ayant permis de constater l'affiliation la plus importante au cours des périodes de référence précédant la fin de contrat de travail."}
+      ]
+    }
+  },
+  "au_dela_des_limites": {
+    "quoi": "La paie des heures et des cachets au-delà des limites d'un mois sort du salaire de référence.",
+    "source": {
+      "sources": [
+        {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt", "emetteur": "unedic", "article": "12", "annexe": "VIII", "citation": "Sont également exclues les rémunérations correspondant aux heures de travail effectuées au-delà des limites prévues à l'article L. 3121-21 du code du travail"},
+        {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt", "emetteur": "unedic", "article": "12", "annexe": "X", "citation": "Sont également exclues les rémunérations correspondant aux heures de travail effectuées au-delà des limites prévues à l'article L. 3121-21 du code du travail"},
+        {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt", "emetteur": "unedic", "article": "12", "annexe": "X", "citation": "Il en est de même des rémunérations correspondant aux cachets effectués au-delà de 28 par mois."}
+      ]
+    }
+  },
   "aj_minimale": {
     "montant": 31.96,
     "quoi": "L'allocation journalière minimale des annexes (art. 14), qui entre dans les parties A, B et C. Au 27/11/2026, aucune revalorisation ne la touche : celle du 01/07/2025 fixe l'allocation minimale « hors annexes VIII et X », et il n'y a pas de revalorisation au 01/07/2026.",

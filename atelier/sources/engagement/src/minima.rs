@@ -18,7 +18,9 @@ use droit::catalogue::{RegleDeRubrique, Regles, Unite};
 use droit::contexte::Contexte;
 use socle::date::{repr_texte, Duree, EnJours, Jour};
 use droit::emplois;
-use crate::{Avis, Engagement};
+use crate::Engagement;
+use droit::avis::{texte_de, Avis, PhraseCourte, Selon};
+use droit::{detail, dit};
 use droit::minima::{grille_au, plancher, plus_bas, signataire, table, Conditions, Convention, Grille, Minimum, Par, Plancher, SpectacleDuContrat, Table};
 use socle::texte::{euros, virgule};
 use socle::grandeurs::{Cachets, Coefficient, Heures, HeuresParUnite, Jours, Montant, MontantUnitaire, NonNul, Taux};
@@ -108,7 +110,7 @@ pub fn compte_du_salarie(
 /// qu'elle demande. La meme phrase pour l'aide et l'avertissement.
 fn palier_qui_ne_se_compte_pas(m: &droit::minima::MinimumDeLAnnexe) -> Echec {
     socle::echec::cle(
-        format!("Le minimum ({}) dépend des heures par semaine du contrat, que l'engagement ne dit pas : les écrire dans la case « Heures par mois ».", m.dit()),
+        socle::mots!("Le minimum ({}) dépend des heures par semaine du contrat, que l'engagement ne dit pas : les écrire dans la case « Heures par mois ».", m.dit()),
         "quotite_contrat",
     )
     .reclasser(socle::echec::Classe::CaseExigee)
@@ -244,7 +246,7 @@ impl SalarieDuMinimum<'_> {
             let Some(depuis) = a.champ.dans(self.fiche.metier.ouvrir(&self.par_la_grille)) else {
                 return Err(droit::fiche::CaseARemplir::du_salarie(&self.fiche.id, &crate::qui_de(self.fiche)?.to_string(), a.champ.cle()).refus(
                     socle::echec::Classe::CaseExigee,
-                    format!(
+                    socle::mots!(
                         "La fiche de {} ne dit pas la date d'où se compte son ancienneté, et un minimum de la convention en dépend : il change après {} ans. La dire sur sa fiche.",
                         crate::qui_de(self.fiche)?,
                         a.ans.ans_revolus_dits()
@@ -445,6 +447,14 @@ impl<'a> Cx<'a> {
             Some(o) => format!("{}, que la compagnie doit depuis le {} comme adhérente de {}", texte, le, o),
             None => format!("{}, dû par toute compagnie depuis le {}", texte, le),
         })
+    }
+
+    /// Les textes d'un minimum : ses passages `sources` quand il en a a lui, celui de la grille entiere sinon.
+    fn selon(&self, sources: &[droit::source::Source]) -> R<Selon> {
+        match sources.split_first() {
+            Some((premiere, autres)) => Ok(autres.iter().fold(Selon::from(premiere), |s, x| s.avec(x))),
+            None => Ok(Selon::from(texte_de(&self.grille.source, &droit::minima::BASE, &self.idcc.to_string())?)),
+        }
     }
 
     /// La fonction d'un metier dans la grille de la 2642 ou de la 3097 : celle de
@@ -784,7 +794,7 @@ impl<'a> Cx<'a> {
         let Some(depuis) = self.fiche.metier.ouvrir(&self.par_la_grille).poste_depuis.dite() else {
             return Err(droit::fiche::CaseARemplir::du_salarie(&self.fiche.id, &crate::qui_de(self.fiche)?.to_string(), CasePieceSalarie::PosteDepuis).refus(
                     socle::echec::Classe::CaseExigee,
-                format!(
+                socle::mots!(
                     "La fiche de {} ne dit pas depuis quand ce poste est le sien, et le minimum de la grille administrative de la 3090 en dépend : un échelon de plus après 5, 10, 15 et 20 ans dans l'entreprise et la fonction. Le dire sur sa fiche (« Dans ce poste depuis »).",
                     crate::qui_de(self.fiche)?
                 ),
@@ -920,21 +930,11 @@ fn ligne_de_l_unite(unite: Unite) -> Option<RegleDeRubrique> {
 // ------------------------------------------------------------------ les deux lectures
 
 /// Une lecture, pas un verdict : la phrase renvoie au texte qu'elle nomme pour qu'on verifie. Elle s'affiche : elle le
-/// nomme en mots ; le lien vers le texte de la convention va a part (`lien_de_la_convention`). Ce qui vient de la
+/// nomme en mots dans le « i » (`d_ou`), ou sont aussi les passages du minimum (`Cx::selon`). Ce qui vient de la
 /// convention se dit au niveau d'une information (`Avis::info`, en gris sur la carte : la route le rend dans
 /// `informations`) ; seul ce qui vient de la loi, sous le SMIC (`sous_le_smic`), est un avertissement.
-fn a_verifier(idcc: &Idcc, minimum: &Minimum, phrase: String) -> Avis {
-    Avis {
-        info: true,
-        texte: format!("{} Nous avons pu passer à côté d'un cas qui change ce minimum : vérifiez-le sur le texte de la convention.", phrase),
-        liens: lien_de_la_convention(idcc, &minimum.sources),
-    }
-}
-
-/// Le lien d'un avis vers le texte de la convention `idcc` dans le logiciel, au passage du minimum que `sources` situent,
-/// sinon au texte entier (`droit::source::TexteALire::la_convention`).
-fn lien_de_la_convention(idcc: &Idcc, sources: &[droit::source::Source]) -> Vec<droit::source::TexteALire> {
-    vec![droit::source::TexteALire::la_convention(idcc, sources)]
+fn a_verifier(cx: &Cx, minimum: &Minimum, phrase: PhraseCourte, d_ou: &str) -> R<Avis> {
+    Ok(Avis::info(phrase, cx.selon(&minimum.sources)?).en_detail(detail!("Le minimum lu : {}. Un cas de la convention peut le changer : vérifiez-le sur son texte.", d_ou)))
 }
 
 
@@ -1043,7 +1043,7 @@ fn minimum_dans(cx: &Cx, l: &LigneBrut, saisie: Option<&crate::LignePaie>) -> R<
     use crate::apprentissage::MinimumDuContrat;
     match crate::apprentissage::minimum(&cx.paie.engagement, cx.fiche.date_naissance.dite())? {
         // `sous_le_smic` demande la naissance ; un salaire coupe en deux se compare periode par periode (`avertissements`).
-        MinimumDuContrat::NaissanceInconnue | MinimumDuContrat::FinDansLeMois => Ok(Ok(None)),
+        MinimumDuContrat::NaissanceInconnue(_) | MinimumDuContrat::FinDansLeMois => Ok(Ok(None)),
         MinimumDuContrat::DeLAlternance(a) => match a.part_du_conventionnel {
             None => Ok(Ok(None)),
             Some(part) => Ok(minimum_du_metier(cx, l, saisie)?.map(|m| {
@@ -1221,7 +1221,7 @@ fn pour_le_metier(c: &Convention, a: &droit::minima::MetierDansLAnnexe) -> R<Str
 /// declaree en cachets (`droit::catalogue::Rubrique::declaree_en`) a laquelle la convention ne fixe aucun minimum : il
 /// dit d'ou vient le plancher, et demande, sans refuser, au niveau de ce qui vient de la convention (`a_verifier`).
 /// Rien pour une autre ligne, ou au-dessus du plancher.
-fn sous_le_plancher_des_cachets(cx: &Cx, qui: &str, l: &LigneBrut, designation: &str, saisie: Option<&crate::LignePaie>) -> R<Option<Avis>> {
+fn sous_le_plancher_des_cachets(cx: &Cx, l: &LigneBrut, designation: &str, saisie: Option<&crate::LignePaie>) -> R<Option<Avis>> {
     if cx.ctx.lu.catalogues()?.rubrique(&l.code, &cx.ctx.lue_au)?.declaree_en() != Some(droit::catalogue::DeclareeEn::Cachets) {
         return Ok(None);
     }
@@ -1230,34 +1230,22 @@ fn sous_le_plancher_des_cachets(cx: &Cx, qui: &str, l: &LigneBrut, designation: 
     let (montant, pour) = match plancher_des_cachets(cx)? {
         Ok(Some(p)) => p,
         Ok(None) => return Ok(None),
-        Err(manque) => return Ok(Some(ne_se_compare_pas(cx, qui, designation, &manque))),
+        Err(manque) => return Ok(Some(ne_se_compare_pas(cx, designation, &manque)?)),
     };
     if paye >= montant {
         return Ok(None);
     }
-    Ok(Some(Avis {
-        info: true,
-        texte: format!(
-            "{}, {} : {} le cachet. Dans la convention, le cachet minimum est fixé à {} (pour {}). Êtes-vous sûr de vouloir payer un cachet inférieur au cachet minimal de cette convention ?",
-            qui,
-            designation,
-            euros(paye),
-            euros(montant),
-            pour
-        ),
-        liens: lien_de_la_convention(cx.idcc, &[]),
-    }))
+    Ok(Some(
+        Avis::info(dit!("{} : {} le cachet, sous le plus petit cachet de votre convention, {}.", designation, euros(paye), euros(montant)), cx.selon(&[])?)
+            .en_detail(detail!("Votre convention ne fixe pas de cachet à ce métier. Le plus petit qu'elle fixe est pour {}.", pour)),
+    ))
 }
 
 /// L'AVIS D'UNE LIGNE DONT LE MINIMUM NE SE COMPARE PAS (`designation` : la ligne, et ses jours quand il ne vaut que
 /// pour eux) : il lui manque ce que seule la compagnie dit (`manque`) ; la ligne le demande, et elle seule : une aide ne
 /// ferme pas le mois.
-fn ne_se_compare_pas(cx: &Cx, qui: &str, designation: &str, manque: &Echec) -> Avis {
-    Avis {
-        info: true,
-        texte: format!("{}, {} : le minimum conventionnel ne se compare pas. {}", qui, designation, manque.phrase),
-        liens: lien_de_la_convention(cx.idcc, &[]),
-    }
+fn ne_se_compare_pas(cx: &Cx, designation: &str, manque: &Echec) -> R<Avis> {
+    Ok(Avis::info(dit!("{} : son minimum conventionnel attend une précision. {}", designation, manque.phrase), cx.selon(&[])?))
 }
 
 /// Des jours tels qu'une phrase les dit (`avant`, puis `dernier`) : « le 11/10/2026 », « les 11/10/2026, 12/10/2026 et
@@ -1489,8 +1477,6 @@ pub(crate) fn avertissements(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
         return Ok(avis);
     }
     let avis = avec_cx(ctx, paie, |cx| {
-        let idcc = cx.idcc;
-        let qui = crate::qui_de(cx.fiche)?;
         let texte_source = cx.texte_de_la_grille()?;
         let mut avis = Vec::new();
         let journees = journees_de_la_carte(cx, paie)?;
@@ -1499,37 +1485,22 @@ pub(crate) fn avertissements(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
             match &j.minimum {
                 Ok(Some(minimum)) if j.paye < minimum.montant => avis.push(match cx.releve {
                     Some(_) => a_verifier(
-                        idcc,
+                        cx,
                         minimum,
-                        format!(
-                            "{}, journée du {} : {} les {} cachets. Notre lecture de la convention donne un minimum conventionnel de {} ({}).",
-                            qui,
-                            jour,
-                            euros(j.paye),
-                            virgule(j.cachets),
-                            euros(minimum.montant),
-                            minimum.quoi
-                        ),
-                    ),
+                        dit!("Le {} : {} les {} cachets, sous le minimum de votre convention, {}.", jour, euros(j.paye), virgule(j.cachets), euros(minimum.montant)),
+                        &minimum.quoi,
+                    )?,
                     // Un metier que la convention ne releve pas : le plancher des cachets, qui demande sans refuser.
-                    None => Avis {
-                        info: true,
-                        texte: format!(
-                            "{}, journée du {} : {} les {} cachets. Dans la convention, le minimum de ces cachets ce jour-là est fixé à {} ({}). Êtes-vous sûr de vouloir payer moins que le minimum de cette convention ?",
-                            qui,
-                            jour,
-                            euros(j.paye),
-                            virgule(j.cachets),
-                            euros(minimum.montant),
-                            minimum.quoi
-                        ),
-                        liens: lien_de_la_convention(idcc, &minimum.sources),
-                    },
+                    None => Avis::info(
+                        dit!("Le {} : {} les {} cachets, sous le plus petit que fixe votre convention, {}.", jour, euros(j.paye), virgule(j.cachets), euros(minimum.montant)),
+                        cx.selon(&minimum.sources)?,
+                    )
+                    .en_detail(detail!("Votre convention ne fixe pas de cachet à ce métier. Le montant lu : {}.", minimum.quoi)),
                 }),
                 Ok(_) => {}
                 Err(manque) => {
                     let lignes: Vec<String> = j.lignes.iter().filter_map(|i| paie.remuneration.get(*i)).map(|l| l.designation()).collect();
-                    avis.push(ne_se_compare_pas(cx, &qui, &format!("{}, journée du {}", lignes.join(", "), jour), manque));
+                    avis.push(ne_se_compare_pas(cx, &format!("{}, le {}", lignes.join(", "), jour), manque)?);
                 }
             }
         }
@@ -1548,11 +1519,11 @@ pub(crate) fn avertissements(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
             let p = match minimum_dans(cx, l, saisie)? {
                 Ok(Some(p)) => p,
                 Ok(None) => {
-                    avis.extend(sous_le_plancher_des_cachets(cx, &qui, l, &designation, saisie)?);
+                    avis.extend(sous_le_plancher_des_cachets(cx, l, &designation, saisie)?);
                     continue;
                 }
                 Err(manque) => {
-                    avis.push(ne_se_compare_pas(cx, &qui, &designation, &manque));
+                    avis.push(ne_se_compare_pas(cx, &designation, &manque)?);
                     continue;
                 }
             };
@@ -1580,18 +1551,11 @@ pub(crate) fn avertissements(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
             };
             if paye < p.montant {
                 avis.push(a_verifier(
-                    idcc,
+                    cx,
                     &p,
-                    format!(
-                        "{}, {} : {} {}. Notre lecture de la convention donne un minimum conventionnel de {} ({}).",
-                        qui,
-                        designation,
-                        euros(paye),
-                        unite,
-                        euros(p.montant),
-                        cite
-                    ),
-                ));
+                    dit!("{} : {} {}, sous le minimum de votre convention, {}.", designation, euros(paye), unite, euros(p.montant)),
+                    &cite,
+                )?);
             }
         }
         Ok(Some(avis))
@@ -1611,7 +1575,6 @@ pub(crate) fn avertissements(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
 /// regle.
 /// Une ligne qu'on ne rattache pas a sa saisie (`saisies_de`) n'a pas ses dates : rien.
 pub(crate) fn jours_chomes_de_droit_travailles(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
-    let qui = crate::qui_de(&paie.salarie)?;
     let mut avis = Vec::new();
     for (l, saisie) in paie.remuneration.iter().zip(saisies_de(paie)) {
         let Some(saisie) = saisie else { continue };
@@ -1624,13 +1587,10 @@ pub(crate) fn jours_chomes_de_droit_travailles(ctx: &Contexte, paie: &Paie) -> R
         jours.dedup();
         for jour in jours {
             let Some(chome) = droit::feries::chome_de_droit(&jour)? else { continue };
-            let mut texte = format!("{}, {} : le {} ({}).", qui, l.designation(), jour.jj_mm_aaaa(), chome.nom);
+            let mut plus = Vec::new();
             // Chaque passage cite est un lien a part de la phrase, comme dans l'aide d'une ligne : d'abord ce que la loi
             // dit de ce jour et du salarie qui y travaille, lu au chargement des feries (`droit::source::Fondement`).
-            let mut cites: Vec<(droit::source::Source, Option<Idcc>)> = Vec::new();
-            for loi in std::iter::once(&chome.dit).chain(chome.si_travaille.as_ref()) {
-                cites.extend(loi.sources().into_iter().map(|s| (s.clone(), None)));
-            }
+            let mut selon = chome.si_travaille.iter().fold(Selon::from(&chome.dit), |s, f| s.avec(f));
             // Ce que la convention du contrat releve pour ce metier et cette rubrique, ce jour-la : chaque regle dans la
             // phrase, chacun de ses passages en lien.
             let de_la_convention = avec_cx(ctx, paie, |cx| {
@@ -1639,7 +1599,7 @@ pub(crate) fn jours_chomes_de_droit_travailles(ctx: &Contexte, paie: &Paie) -> R
                 let mut passages = Vec::new();
                 let mut dire = |ou: String, g: &droit::minima::RegleDeLAnnexe| -> R<()> {
                     dits.push(format!("{} {}", ou, g.dit.dite(cx.grille)?));
-                    passages.extend(g.passages(cx.grille)?.into_iter().map(|s| (s.clone(), Some(cx.idcc.clone()))));
+                    passages.extend(g.passages(cx.grille)?.into_iter().cloned());
                     Ok(())
                 };
                 // Ce que les clauses generales fixent a chaque personnel dont est le metier, une fois, sous son libelle ;
@@ -1667,22 +1627,18 @@ pub(crate) fn jours_chomes_de_droit_travailles(ctx: &Contexte, paie: &Paie) -> R
                 Ok((!dits.is_empty()).then_some((dits, passages)))
             })?;
             if let Some((dits, passages)) = de_la_convention {
-                for d in dits {
-                    texte.push(' ');
-                    texte.push_str(&d);
-                }
-                cites.extend(passages);
+                plus.extend(dits);
+                selon = passages.iter().fold(selon, |s, x| s.avec(x));
             }
-            let liens = droit::source::lus(cites.iter().map(|(s, i)| (s, i.as_ref())));
             // Le salaire d'une unite de ce jour : un cachet, une heure, une journee, un service ; une semaine ou un mois
             // n'est pas le salaire d'un jour.
             let unite = rub.unite;
             let du_jour = matches!(unite, droit::catalogue::Unite::Cachet | droit::catalogue::Unite::Heure | droit::catalogue::Unite::Jour | droit::catalogue::Unite::Service);
             let saisi = saisie.marques().and_then(|m| m.taux_saisi);
             if let (true, Some(prix)) = (du_jour, saisi.or(l.paiement.taux().par_unite())) {
-                texte.push_str(&format!(" Pour cette ligne, payée {} par {} : l'indemnité égale à ce salaire est de {} par {} de ce jour.", euros(prix), unite, euros(prix), unite));
+                plus.push(format!("Pour cette ligne, l'indemnité égale au salaire de ce jour est de {} par {}.", euros(prix), unite));
             }
-            avis.push(Avis { info: true, texte, liens });
+            avis.push(Avis::info(dit!("{} : le {} ({}) est chômé, et son travail se paie en plus.", l.designation(), jour.jj_mm_aaaa(), chome.nom), selon).en_detail(detail!("{}", plus.join("\n"))));
         }
     }
     Ok(avis)
@@ -1705,15 +1661,15 @@ pub(crate) fn sous_le_smic(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
         }
         return Ok(avis);
     }
-    let qui = crate::qui_de(&paie.salarie)?;
     let jour = paie.engagement.periode_payee()?.fin();
+    let loi = &droit::avis::textes()?.le_smic_vaut_pour_tous;
     let smic = ctx.smic(&jour)?;
     use crate::apprentissage::MinimumDuContrat;
     let alternance = match crate::apprentissage::minimum(&paie.engagement, paie.salarie.date_naissance.dite())? {
         MinimumDuContrat::DeLAlternance(a) => Some(a),
         MinimumDuContrat::SansAlternance | MinimumDuContrat::FinDansLeMois => None,
-        MinimumDuContrat::NaissanceInconnue => {
-            return Ok(vec![Avis { info: false, liens: Vec::new(), texte: format!("{} : renseigner sa date de naissance, son salaire minimum en dépend.", qui) }]);
+        MinimumDuContrat::NaissanceInconnue(selon) => {
+            return Ok(vec![Avis::avertir(dit!("Renseignez sa date de naissance : son salaire minimum en dépend."), selon)]);
         }
     };
     let mut avis = Vec::new();
@@ -1734,39 +1690,21 @@ pub(crate) fn sous_le_smic(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
             continue;
         }
         if let Some(a) = &alternance {
-            avis.push(Avis {
-                info: false,
-                liens: Vec::new(),
-                texte: format!(
-                    "{}, {} : {} pour {} h. {} est de {} du SMIC, soit {} : il manque {}. À corriger avant de déclarer (C. trav. {}).",
-                    qui,
-                    l.designation(),
-                    euros(paye),
-                    virgule(heures.a_deux_decimales()),
-                    a.pourquoi,
-                    socle::texte::pourcent(a.part_du_smic),
-                    euros(du),
-                    euros(du - paye),
-                    a.texte
-                ),
-            });
+            avis.push(
+                Avis::avertir(dit!("{} : {}, sous le minimum d'un contrat en alternance. Il manque {}.", l.designation(), euros(paye), euros(du - paye)), &a.pourquoi)
+                    .en_detail(detail!("Pour {} h, {}, son minimum est de {} du SMIC, soit {}.", virgule(heures.a_deux_decimales()), a.pourquoi.dit(), socle::texte::pourcent(a.part_du_smic), euros(du))),
+            );
             continue;
         }
-        avis.push(Avis {
-            info: false,
-            liens: Vec::new(),
-            texte: format!(
-                "{}, {} : {} pour {} h. Le SMIC est de {} de l'heure au {} : il fallait {}, il manque {}. À corriger avant de déclarer (le SMIC vaut pour tous, art. L. 3231-2).",
-                qui,
-                l.designation(),
-                euros(paye),
-                virgule(heures.a_deux_decimales()),
-                euros(smic),
+        avis.push(
+            Avis::avertir(dit!("{} : {}, sous le SMIC. Il manque {}.", l.designation(), euros(paye), euros(du - paye)), loi).en_detail(detail!(
+                "Au {}, le SMIC est de {} de l'heure : pour {} h, il faut {}.",
                 jour.jj_mm_aaaa(),
-                euros(du),
-                euros(du - paye)
-            ),
-        });
+                euros(smic),
+                virgule(heures.a_deux_decimales()),
+                euros(du)
+            )),
+        );
     }
     Ok(avis)
 }

@@ -44,7 +44,7 @@ fn qui_est_declare_a_la_caisse() {
     assert!(!hors("ADM020", "2026-12-06") && hors("ADM020", "2026-12-07"));
     assert!(!affilie(&cdd, &sans_metier, &trois_mois).unwrap(), "un metier hors de la nomenclature");
     assert!(!affilie(&cdi, &comedien, &sans_terme).unwrap(), "un CDI");
-    assert!(affilie(&cdd, &comedien, &sans_terme).unwrap_err().phrase.contains("sans terme"));
+    assert!(affilie(&cdd, &comedien, &sans_terme).unwrap_err().phrase.contains("dites sa date de fin"));
 }
 
 /// La fiche telle que la paie la lit : ses champs, et la convention de l'employeur.

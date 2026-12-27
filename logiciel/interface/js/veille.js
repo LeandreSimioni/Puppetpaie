@@ -146,7 +146,7 @@ function dessinerVeille(v) {
         ? ` ${unBouton(e.refaire, `data-refaire="${i}"`)}` : ""}`);
     }
     // CE QUE L'ENVOI AVERTIT (un salarié sans courriel, la boîte qui envoie), que le moteur dit avec lui, au bout.
-    e.avertissements.forEach((a) => afaire.push(enPhrase(a)));
+    e.avertissements.forEach((a) => afaire.push(avisAvecLien(a)));
   });
   if (d) [...d.manquants, ...d.incidents].forEach((x) => afaire.push(enPhrase(x)));
   if (v.erreur) afaire.push(echapper(v.erreur));

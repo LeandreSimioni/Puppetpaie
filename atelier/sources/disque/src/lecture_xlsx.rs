@@ -14,7 +14,7 @@
 use std::io::Read;
 use std::path::Path;
 
-use socle::echec::{refus, refus_avec, Lieu, R};
+use socle::echec::{refus_avec, Lieu, R};
 use socle::forme::NombreLu;
 
 const NS_M: &str = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
@@ -65,7 +65,7 @@ impl Classeur {
     fn ouvrir(chemin: &Path) -> R<Classeur> {
         let f = crate::fichiers::ouvrir(chemin).map_err(|e| socle::echec::du_disque(chemin, &e))?;
         let archive = zip::ZipArchive::new(f)
-            .map_err(|e| refus_avec("Ce fichier n'est pas un classeur Excel lisible.", Lieu { chemin: Some(chemin.to_string_lossy().into_owned()), detail: Some(e.to_string()), ..Lieu::default() }))?;
+            .map_err(|e| refus_avec(socle::mots!("Ce fichier n'est pas un classeur Excel lisible."), Lieu { chemin: Some(chemin.to_string_lossy().into_owned()), detail: Some(e.to_string()), ..Lieu::default() }))?;
         Ok(Classeur { archive, nom: chemin.display().to_string() })
     }
 
@@ -77,17 +77,17 @@ impl Classeur {
         let mut f = self
             .archive
             .by_name(membre)
-            .map_err(|e| refus(format!("{} : {} absent du classeur ({})", self.nom, membre, e)))?;
+            .map_err(|e| socle::refus!("{} : {} absent du classeur ({})", self.nom, membre, e))?;
         let mut octets = Vec::new();
-        f.read_to_end(&mut octets).map_err(|e| refus(format!("{} : {} illisible ({})", self.nom, membre, e)))?;
-        String::from_utf8(octets).map_err(|_| refus(format!("{} : {} n'est pas en UTF-8", self.nom, membre)))
+        f.read_to_end(&mut octets).map_err(|e| socle::refus!("{} : {} illisible ({})", self.nom, membre, e))?;
+        String::from_utf8(octets).map_err(|_| socle::refus!("{} : {} n'est pas en UTF-8", self.nom, membre))
     }
 }
 
 fn analyser<'a>(nom: &str, membre: &str, texte: &'a str) -> R<roxmltree::Document<'a>> {
     let options = roxmltree::ParsingOptions { allow_dtd: true, ..Default::default() };
     roxmltree::Document::parse_with_options(texte, options)
-        .map_err(|e| refus(format!("{} : {} illisible ({})", nom, membre, e)))
+        .map_err(|e| socle::refus!("{} : {} illisible ({})", nom, membre, e))
 }
 
 fn est(n: &roxmltree::Node, ns: &str, nom: &str) -> bool {
@@ -114,26 +114,26 @@ fn texte_de(n: roxmltree::Node) -> String {
 fn colonne(reference: &str) -> R<usize> {
     let lettres: Vec<char> = reference.chars().take_while(|c| c.is_ascii_uppercase()).collect();
     if lettres.is_empty() {
-        return Err(refus(format!("référence de case illisible : {}", socle::fichiers::repr(reference))));
+        return Err(socle::refus!("référence de case illisible : {}", socle::fichiers::repr(reference)));
     }
     let mut n: usize = 0;
     for c in lettres {
         n = n
             .checked_mul(26)
             .and_then(|n| n.checked_add(c as usize - 64))
-            .ok_or_else(|| refus(format!("colonne hors d'atteinte : {}", reference)))?;
+            .ok_or_else(|| socle::refus!("colonne hors d'atteinte : {}", reference))?;
     }
     Ok(n - 1)
 }
 
 /// Un entier ecrit en texte (blancs autour admis).
 fn entier(texte: &str, quoi: &str) -> R<NombreLu> {
-    NombreLu::en_chiffres(texte.trim_matches(socle::texte::blanc)).ok_or_else(|| refus(format!("{} illisible : {}", quoi, socle::fichiers::repr(texte))))
+    NombreLu::en_chiffres(texte.trim_matches(socle::texte::blanc)).ok_or_else(|| socle::refus!("{} illisible : {}", quoi, socle::fichiers::repr(texte)))
 }
 
 /// Un numero de ligne, un indice : un entier sans signe.
 fn compte(texte: &str, quoi: &str) -> R<usize> {
-    entier(texte, quoi)?.as_u64().and_then(|n| usize::try_from(n).ok()).ok_or_else(|| refus(format!("{} hors d'atteinte : {}", quoi, socle::fichiers::repr(texte))))
+    entier(texte, quoi)?.as_u64().and_then(|n| usize::try_from(n).ok()).ok_or_else(|| socle::refus!("{} hors d'atteinte : {}", quoi, socle::fichiers::repr(texte)))
 }
 
 /// Les noms des feuilles du classeur, dans l'ordre.
@@ -147,13 +147,13 @@ pub fn feuilles(chemin: &Path) -> R<Vec<String>> {
 fn noms_des_feuilles(nom: &str, texte: &str) -> R<Vec<(String, Option<String>)>> {
     let doc = analyser(nom, "xl/workbook.xml", texte)?;
     let sheets = enfant(doc.root_element(), "sheets")
-        .ok_or_else(|| refus_avec("Ce classeur Excel n'a aucune feuille lisible.", Lieu { chemin: Some(nom.to_string()), ..Lieu::default() }))?;
+        .ok_or_else(|| refus_avec(socle::mots!("Ce classeur Excel n'a aucune feuille lisible."), Lieu { chemin: Some(nom.to_string()), ..Lieu::default() }))?;
     sheets
         .children()
         .filter(|n| n.is_element())
         .map(|f| match f.attribute("name") {
             Some(n) => Ok((n.to_string(), f.attribute((NS_R, "id")).map(str::to_string))),
-            None => Err(refus_avec("Une feuille de ce classeur Excel n'a pas de nom.", Lieu { chemin: Some(nom.to_string()), ..Lieu::default() })),
+            None => Err(refus_avec(socle::mots!("Une feuille de ce classeur Excel n'a pas de nom."), Lieu { chemin: Some(nom.to_string()), ..Lieu::default() })),
         })
         .collect()
 }
@@ -173,7 +173,7 @@ pub fn lignes(chemin: &Path, feuille: &str) -> R<Vec<Ligne>> {
     }
     let Some(rid) = rid else {
         let liste: Vec<&str> = noms.iter().map(|(n, _)| n.as_str()).collect();
-        return Err(refus(format!("feuille « {} » absente de {} (feuilles : {})", feuille, c.nom, liste.join(", "))));
+        return Err(socle::refus!("feuille « {} » absente de {} (feuilles : {})", feuille, c.nom, liste.join(", ")));
     };
     let doc_liens = analyser(&c.nom, "xl/_rels/workbook.xml.rels", &liens)?;
     let mut cible = None;
@@ -182,7 +182,7 @@ pub fn lignes(chemin: &Path, feuille: &str) -> R<Vec<Ligne>> {
             cible = l.attribute("Target").map(str::to_string);
         }
     }
-    let cible = cible.ok_or_else(|| refus(format!("{} : la feuille « {} » ({}) n'a pas de cible", c.nom, feuille, rid)))?;
+    let cible = cible.ok_or_else(|| socle::refus!("{} : la feuille « {} » ({}) n'a pas de cible", c.nom, feuille, rid))?;
     let mut chemin_feuille = cible.trim_start_matches('/').to_string();
     if !chemin_feuille.starts_with("xl/") {
         chemin_feuille = format!("xl/{}", chemin_feuille);
@@ -196,11 +196,11 @@ pub fn lignes(chemin: &Path, feuille: &str) -> R<Vec<Ligne>> {
     let texte = c.lire(&chemin_feuille)?;
     let doc = analyser(&c.nom, &chemin_feuille, &texte)?;
     let donnees = enfant(doc.root_element(), "sheetData")
-        .ok_or_else(|| refus(format!("{} : {} sans sheetData", c.nom, chemin_feuille)))?;
+        .ok_or_else(|| socle::refus!("{} : {} sans sheetData", c.nom, chemin_feuille))?;
     let mut rangs: Vec<Ligne> = Vec::new();
     for rang in enfants(donnees, "row") {
         let numero = compte(
-            rang.attribute("r").ok_or_else(|| refus(format!("{} : une ligne sans numéro", c.nom)))?,
+            rang.attribute("r").ok_or_else(|| socle::refus!("{} : une ligne sans numéro", c.nom))?,
             "numéro de ligne",
         )?;
         let mut cellules: std::collections::BTreeMap<usize, Cellule> = std::collections::BTreeMap::new();
@@ -208,7 +208,7 @@ pub fn lignes(chemin: &Path, feuille: &str) -> R<Vec<Ligne>> {
             let genre = case.attribute("t");
             let v = enfant(case, "v").and_then(|v| v.text());
             let valeur = if genre == Some("inlineStr") {
-                let is = enfant(case, "is").ok_or_else(|| refus(format!("{} : texte en ligne sans <is>", c.nom)))?;
+                let is = enfant(case, "is").ok_or_else(|| socle::refus!("{} : texte en ligne sans <is>", c.nom))?;
                 Cellule::Texte(texte_de(is))
             } else if let Some(v) = v {
                 match genre {
@@ -218,21 +218,21 @@ pub fn lignes(chemin: &Path, feuille: &str) -> R<Vec<Ligne>> {
                             partages
                                 .get(i)
                                 .cloned()
-                                .ok_or_else(|| refus(format!("{} : indice de texte partage {} hors de la table", c.nom, i)))?,
+                                .ok_or_else(|| socle::refus!("{} : indice de texte partage {} hors de la table", c.nom, i))?,
                         )
                     }
                     Some("str") | Some("e") => Cellule::Texte(v.to_string()),
                     Some("b") => Cellule::Booleen(v == "1"),
                     _ if v.contains(['.', 'e', 'E']) => Cellule::Nombre(
                         NombreLu::du_texte(v.trim_matches(socle::texte::blanc))
-                            .map_err(|e| refus(format!("{} : nombre illisible {} ({})", c.nom, socle::fichiers::repr(v), e)))?,
+                            .map_err(|e| socle::refus!("{} : nombre illisible {} ({})", c.nom, socle::fichiers::repr(v), e))?,
                     ),
                     _ => Cellule::Nombre(entier(v, "nombre")?),
                 }
             } else {
                 continue;
             };
-            let r = case.attribute("r").ok_or_else(|| refus(format!("{} : une case sans référence", c.nom)))?;
+            let r = case.attribute("r").ok_or_else(|| socle::refus!("{} : une case sans référence", c.nom))?;
             cellules.insert(colonne(r)?, valeur);
         }
         while rangs.len() + 1 < numero {

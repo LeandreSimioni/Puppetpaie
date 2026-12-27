@@ -35,8 +35,13 @@ use socle::grandeurs::{Coefficient, Heures, HeuresParUnite, Jours, Montant, Taux
 forme_notee! {
     /// `allocation-intermittents.json`, entier.
     pub struct Allocation {
-        /// Les deux annexes que citent ses sources, ou les lire.
-        pub textes: Vec<crate::source::TexteALire>,
+        /// Les heures qui ouvrent le droit (art. 3 §1), les arrets qui en allongent la periode (art. 3 §4), l'annexe qui
+        /// s'applique (art. 65 §9), et la paie au-dela des limites d'un mois (art. 12 §2) : leurs valeurs sont a
+        /// `cumul::Constantes`, leurs textes ici.
+        pub affiliation: RegleDesAnnexes,
+        pub arrets_qui_allongent: RegleDesAnnexes,
+        pub annexe_appliquee: RegleDesAnnexes,
+        pub au_dela_des_limites: RegleDesAnnexes,
         pub aj_minimale: AjMinimale,
         #[serde(rename = "VIII")]
         pub viii: Formule,
@@ -53,6 +58,11 @@ forme_notee! {
         pub contributions: ContributionsSurLAllocation,
         pub indemnite_conges: IndemniteDeConges,
     }
+}
+
+forme_notee! {
+    /// Une regle des annexes VIII et X que le calcul suit sans y lire de valeur : son texte (`source`).
+    pub struct RegleDesAnnexes {}
 }
 
 forme_notee! {
@@ -214,6 +224,34 @@ pub fn allocation() -> R<Arc<Allocation>> {
 }
 
 impl Allocation {
+    /// LES PASSAGES QUI FONDENT LE CALCUL d'une personne : ceux de ses heures, puis, `montant`, ceux de son allocation ; de
+    /// deux annexes qui disent la meme regle, celle qui s'applique (`annexe`).
+    pub fn passages(&self, annexe: Option<AnnexeChomage>, montant: bool) -> Vec<crate::source::PassageALire> {
+        let des_heures = [&self.affiliation.source, &self.arrets_qui_allongent.source, &self.readmission.source, &self.annexe_appliquee.source];
+        let de_l_annexe = annexe.filter(|_| montant).map(|a| [&self.formule(a).source, &self.activite(a).source]);
+        let du_montant = montant.then(|| {
+            [
+                &self.aj_minimale.source,
+                &self.limite_du_salaire.source,
+                &self.au_dela_des_limites.source,
+                &self.plafond.source,
+                &self.participation.source,
+                &self.activite_reprise.source,
+                &self.delai_d_attente.source,
+                &self.franchise_conges.source,
+                &self.franchise_salaires.source,
+                &self.contributions.source,
+                &self.indemnite_conges.source,
+            ]
+        });
+        let fondements = des_heures.into_iter().chain(de_l_annexe.into_iter().flatten()).chain(du_montant.into_iter().flatten()).flatten();
+        crate::source::passages_a_lire(fondements.flat_map(|f| {
+            let passages = f.sources();
+            let dite = annexe.is_some() && passages.iter().any(|s| s.annexe == annexe);
+            passages.into_iter().filter(move |s| !dite || s.annexe.is_none() || s.annexe == annexe)
+        }))
+    }
+
     /// La formule de l'annexe `annexe`.
     pub fn formule(&self, annexe: AnnexeChomage) -> &Formule {
         match annexe {

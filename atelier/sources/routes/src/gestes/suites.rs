@@ -143,7 +143,7 @@ fn appliquer_taux_pas(ctx: &Contexte, crm: &[(envois::retours::Annonce, std::pat
         let r = envois::retours::releves_vers_salaries(&lus.releves, &nirs);
         for x in &r.rattaches {
             // La mise a disposition est celle du compte rendu ; sans elle, le taux ne se date pas.
-            let mis_a_disposition = retour.publication.ok_or_else(|| socle::echec::erreur(Classe::Illisible, format!("Un compte rendu de taux de PAS ne dit pas sa date de mise à disposition ({}).", nom)))?;
+            let mis_a_disposition = retour.publication.ok_or_else(|| socle::echec::erreur(Classe::Illisible, socle::mots!("Un compte rendu de taux de PAS ne dit pas sa date de mise à disposition ({}).", nom)))?;
             let Some(taux) = x.releve.taux else {
                 let qui = match ctx.salaries.get(&x.salarie).and_then(|s| s.nomme()).filter(|q| !q.is_empty()) {
                     Some(q) => q,

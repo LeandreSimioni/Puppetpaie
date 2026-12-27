@@ -111,12 +111,17 @@ pub struct Remuneration {
     pub en_nature: bool,
     /// Un revenu qui ne cotise pas (une indemnite), que le montant net social compte ; ni frais, ni tresorerie.
     pub revenu_hors_du_brut: bool,
+    /// L'indemnite d'activite partielle : elle a sa CSG et sa CRDS (`remplacement`).
+    pub revenu_de_remplacement: bool,
     /// La gratification d'un stagiaire dans la franchise, en argent ou en nature.
     pub gratification: bool,
     /// L'assiette du prelevement a la source des indemnites journalieres que la compagnie subrogee reverse par cette ligne.
     pub ij_subrogees: Option<Montant>,
     /// La CSG et la CRDS s'y prennent sans abattement, qu'elle cotise ou non (`RubriqueDuMois::csg_sans_abattement`).
     pub csg_sans_abattement: bool,
+    /// L'indemnite d'une rupture conventionnelle ou d'une mise a la retraite, exclue des cotisations : l'employeur y paie sa
+    /// contribution (`rupture`).
+    pub contribution_de_rupture: bool,
 }
 
 /// CE QUE LES CONTRATS PRECEDENTS DU MEME MOIS ONT COTISE, tranche par tranche, au plafond journalier.

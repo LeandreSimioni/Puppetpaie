@@ -5,7 +5,9 @@
 //! obligatoires, ni bordereau ni ordre de telepaiement. Les controles qui lui
 //! sont propres (CCH-14, CCH-15, CCH-11) sont tenus ici ; `Echec::Impossible` est la regle de la norme qui s'oppose.
 
+use droit::avis::Avis;
 use droit::fiche::Lue as _;
+use droit::{detail, dit};
 
 use droit::base_assujettie::BaseAssujettie;
 use droit::contexte::{aujourdhui, Contexte};
@@ -47,10 +49,9 @@ impl From<socle::echec::Echec> for Echec {
 }
 
 impl Echec {
-    /// La regle de la norme qui s'oppose, en une phrase, son endroit note.
-    #[track_caller]
-    pub fn impossible(phrase: impl Into<String>) -> Echec {
-        Echec::Impossible(socle::echec::erreur(Classe::Refuse, phrase))
+    /// La regle de la norme qui s'oppose : `refus`, sa phrase et le texte qu'elle applique.
+    pub fn impossible(refus: socle::echec::Echec) -> Echec {
+        Echec::Impossible(refus.reclasser(Classe::Refuse))
     }
 
     /// Le refus, de la classe `classe` que son lecteur lui donne ; il garde ce qu'il porte a part.
@@ -71,7 +72,7 @@ fn nomenclatures() -> R<std::sync::Arc<droit::preavis::BaseFctu>> {
 pub fn libelle_preavis(type_preavis: TypeDePreavis) -> R<String> {
     match nomenclatures()?.types_preavis.du_code(type_preavis) {
         Some(c) => Ok(c.libelle.clone()),
-        None => Err(socle::echec::cle(format!("Le type de préavis « {} » n'est pas dans la nomenclature de la DSN.", type_preavis), "type_preavis")),
+        None => Err(socle::echec::cle(socle::mots!("Le type de préavis « {} » n'est pas dans la nomenclature de la DSN.", type_preavis), "type_preavis")),
     }
 }
 
@@ -106,7 +107,7 @@ pub fn preavis_non_effectue(type_preavis: TypeDePreavis) -> R<bool> {
     match nomenclatures()?.types_preavis.du_code(type_preavis) {
         Some(c) => Ok(c.non_effectue == Some(true)),
         None => Err(socle::refus!(
-            "Type de préavis {} inconnu de la norme (S21.G00.63.001) : le choisir dans la liste.",
+            "Type de préavis {} inconnu de la norme : choisissez-le dans la liste.",
             repr(type_preavis.code())
         )),
     }
@@ -130,30 +131,30 @@ pub fn indemnites_de_preavis_versees(paie: &engagement::calcul::Paie) -> R<Vec<(
 fn controler_62_006(
     jour_paye: &Jour, debut: &Jour, fin: &Jour, type_preavis: Option<TypeDePreavis>, debut_preavis: Option<&Jour>,
 ) -> R<()> {
+    let textes = droit::avis::textes()?;
     if jour_paye > fin {
         return Err(socle::refus!(
             "Le dernier jour travaillé et payé au salaire habituel ({}) est postérieur à la fin du contrat ({}).",
             jour_paye.iso(),
             fin.iso()
-        ));
+        ).selon(&textes.dernier_jour_paye_du_contrat));
     }
     if jour_paye < debut {
         return Err(socle::refus!(
-            "Le dernier jour travaillé et payé au salaire habituel ({}) est antérieur au début du contrat ({}) — CCH-15 \
-de S21.G00.62.006.",
+            "Le dernier jour travaillé et payé au salaire habituel ({}) est antérieur au début du contrat ({}).",
             jour_paye.iso(),
             debut.iso()
-        ));
+        ).selon(&textes.dernier_jour_paye_du_contrat));
     }
     if let (Some(t), Some(dp)) = (type_preavis, debut_preavis) {
         if preavis_non_effectue(t)? && jour_paye >= dp {
             return Err(socle::refus!(
                 "Préavis « {} » : le dernier jour travaillé et payé au salaire habituel ({}) doit précéder le début du \
-préavis ({}) -- CCH-12 de S21.G00.62.006.",
+préavis ({}).",
                 libelle_preavis(t)?,
                 jour_paye.iso(),
                 dp.iso()
-            ));
+            ).selon(&textes.dernier_jour_avant_le_preavis));
         }
     }
     Ok(())
@@ -169,7 +170,7 @@ préavis ({}) -- CCH-12 de S21.G00.62.006.",
 /// salaire habituel precede le debut du preavis (CCH-12) : sans saisie, le moteur refuse plutot que de le deviner.
 pub fn dernier_jour_paye(e: &Engagement) -> R<Jour> {
     let numero = e.numero_declare()?;
-    let fin = e.contrat().fin().ok_or_else(|| socle::refus!("S21.G00.62.006 : le contrat {} n'a pas de fin.", numero))?;
+    let fin = e.contrat().fin().ok_or_else(|| socle::refus!("Le contrat {} n'a pas de fin.", numero))?;
     let preavis = e.preavis.as_ref();
     let type_preavis = preavis.map(|p| p.genre);
     let debut_preavis = preavis.and_then(|p| p.debut);
@@ -180,12 +181,12 @@ pub fn dernier_jour_paye(e: &Engagement) -> R<Jour> {
                 if preavis_non_effectue(t)? {
                     return Err(socle::refus!(
                         "Contrat {} : préavis « {} », et la saisie ne dit pas le dernier jour travaillé et payé au salaire \
-habituel (« Dernier jour payé », S21.G00.62.006). Sur un préavis non effectué, ce n'est pas la fin du contrat ({}) : il \
-précède le début du préavis (CCH-12, cahier technique DSN p. 275). Il se saisit ; le moteur ne le devine pas.",
+habituel (« Dernier jour payé »). Sur un préavis non effectué, ce n'est pas la fin du contrat ({}) : il \
+précède le début du préavis. Saisissez-le.",
                         numero,
                         libelle_preavis(t)?,
                         fin.iso()
-                    ));
+                    ).selon(&droit::avis::textes()?.dernier_jour_avant_le_preavis));
                 }
             }
             fin
@@ -199,10 +200,11 @@ précède le début du préavis (CCH-12, cahier technique DSN p. 275). Il se sai
 // ------------------------------------------------------------- les controles
 
 /// `verifier` : refuse ce que la norme refuse ; rend les avertissements.
-pub fn verifier(fin: &FinDeContrat, e: &Engagement, type_declaration: TypeDeLaDeclaration) -> Result<Vec<String>, Echec> {
+pub fn verifier(fin: &FinDeContrat, e: &Engagement, type_declaration: TypeDeLaDeclaration) -> Result<Vec<Avis>, Echec> {
+    let textes = droit::avis::textes()?;
     let mut avertissements = Vec::new();
     if !ADMIS.contains(&type_declaration) {
-        return Err(Echec::impossible(format!(
+        return Err(Echec::impossible(socle::refus!(
             "Type de déclaration {}. Un FCTU est {}.",
             repr(type_declaration.code()),
             ADMIS.iter().map(|t| format!("{} - {}", t.code(), t.libelle())).collect::<Vec<_>>().join(", ")
@@ -213,8 +215,8 @@ pub fn verifier(fin: &FinDeContrat, e: &Engagement, type_declaration: TypeDeLaDe
     let preavis = match types.du_code(fin.type_preavis) {
         Some(p) => p,
         None => {
-            return Err(Echec::impossible(format!(
-                "Type de préavis {} inconnu de la norme (S21.G00.63.001). Les types sont dans fctu-base.json.",
+            return Err(Echec::impossible(socle::refus!(
+                "Type de préavis {} inconnu de la norme : choisissez-le dans la liste.",
                 repr(fin.type_preavis.code())
             )))
         }
@@ -225,44 +227,42 @@ pub fn verifier(fin: &FinDeContrat, e: &Engagement, type_declaration: TypeDeLaDe
 
     // Le bloc 63 est (1,*) : un FCTU en porte toujours un.
     if dates && !(debut_p.is_some() && fin_p.is_some()) {
-        return Err(Echec::impossible(format!(
-            "Préavis « {} » : ses deux dates sont obligatoires (CCH-11 de S21.G00.63.002 et CCH-14 de .003 — elles \
-sont présentés si et seulement si le type n'est pas 90). Si le contrat n'a pas de préavis, le type est « 90 - pas de \
-clause de préavis applicable », et les dates sont alors interdites.",
+        return Err(Echec::impossible(socle::refus!(
+            "Préavis « {} » : dites son début et sa fin. Si le contrat n'a pas de préavis, choisissez « pas de clause de \
+préavis applicable », sans dates.",
             libelle
-        )));
+        ).selon(&textes.dates_d_un_preavis)));
     }
     if !dates && (debut_p.is_some() || fin_p.is_some()) {
-        return Err(Echec::impossible(format!(
-            "Préavis « {} » : les dates de préavis y sont INTERDITES (CCH-11 de S21.G00.63.002).",
+        return Err(Echec::impossible(socle::refus!(
+            "Préavis « {} » : il n'a ni début ni fin. Effacez ses dates.",
             libelle
-        )));
+        ).selon(&textes.dates_d_un_preavis)));
     }
     if let (true, Some(pd), Some(pf)) = (dates, debut_p, fin_p) {
         if pf < pd {
-            return Err(Echec::impossible(format!(
-                "Préavis : la date de fin ({}) est antérieure à la date de début ({}) — CCH-13 de S21.G00.63.003.",
+            return Err(Echec::impossible(socle::refus!(
+                "Préavis : la date de fin ({}) est antérieure à la date de début ({}).",
                 pf.iso(),
                 pd.iso()
-            )));
+            ).selon(&textes.fin_d_un_preavis)));
         }
         // CCH-16 : le preavis commence apres le debut du contrat.
         if pd < e.contrat().debut() {
-            return Err(Echec::impossible(format!(
-                "Préavis : il commence le {}, avant le début du contrat ({}) — CCH-16 de S21.G00.63.002.",
+            return Err(Echec::impossible(socle::refus!(
+                "Préavis : il commence le {}, avant le début du contrat ({}).",
                 pd.iso(),
                 e.contrat().debut().iso()
-            )));
+            ).selon(&textes.preavis_pendant_le_contrat)));
         }
         // CCH-13 : le preavis commence apres la notification de la rupture.
         if let Some(n) = fin.notification {
             if pd < n {
-                return Err(Echec::impossible(format!(
-                    "Préavis : il commence le {}, avant la notification de la rupture ({}) — CCH-13 de \
-S21.G00.63.002.",
+                return Err(Echec::impossible(socle::refus!(
+                    "Préavis : il commence le {}, avant la notification de la rupture ({}).",
                     pd.iso(),
                     n.iso()
-                )));
+                ).selon(&textes.preavis_apres_la_notification)));
             }
         }
     }
@@ -271,47 +271,45 @@ S21.G00.63.002.",
     if let Some(limite) = types.permis_au_motif(fin.motif) {
         let permis = &limite.types;
         if !permis.contains(&fin.type_preavis) {
+            let conventionnelle = fin.motif == droit::natures::MotifDeRupture::RuptureConventionnelle;
             let mut noms = Vec::new();
             for c in permis {
                 let lib = types.du_code(*c).map(|x| x.libelle.clone());
                 noms.push(format!("« {} - {} »", c, lib.ok_or_else(|| socle::fichiers::absent(c.code()))?));
             }
-            return Err(Echec::impossible(format!(
-                "Préavis « {} » avec le motif de rupture {} : {} n'y permet que {}. {}",
+            return Err(Echec::impossible(socle::refus!(
+                "Préavis « {} » avec le motif de rupture {} : il n'y va que {}. {}",
                 libelle,
                 fin.motif,
-                limite.controle,
                 noms.join(", "),
-                if fin.motif == droit::natures::MotifDeRupture::RuptureConventionnelle {
-                    "Une rupture conventionnelle n'a pas de préavis : sa convention FIXE la date de rupture (L1237-13)."
+                if conventionnelle {
+                    "Une rupture conventionnelle n'a pas de préavis : sa convention fixe la date de rupture."
                 } else {
-                    "Une rupture en période d'essai relève du délai de prévenance (L1221-25 et L1221-26), pas du \
-préavis de L1234-1."
+                    "Une rupture en période d'essai a un délai de prévenance, pas un préavis."
                 }
-            )));
+            ).selon(if conventionnelle { &textes.preavis_d_une_rupture_conventionnelle } else { &textes.preavis_d_un_essai })));
         }
     }
 
     // CCH-11 de S21.G00.62.003 : la notification tombe dans le contrat.
     if let Some(nt_j) = fin.notification {
         if !(e.contrat().contient(&nt_j) && nt_j <= fin.fin) {
-            avertissements.push(format!(
-                "Notifiée le {} : la rupture se notifie pendant le contrat, entre son premier jour, le {}, et sa fin, le {} (norme DSN, S21.G00.62.003, CCH-11).",
-                nt_j.jj_mm_aaaa(),
-                e.contrat().debut().jj_mm_aaaa(),
-                fin.fin.jj_mm_aaaa()
-            ));
+            avertissements.push(
+                Avis::avertir(dit!("La rupture est notifiée le {}, hors du contrat.", nt_j.jj_mm_aaaa()), &textes.rupture_notifiee_pendant_le_contrat).en_detail(detail!(
+                    "Elle se notifie entre le premier jour du contrat, le {}, et sa fin, le {}.",
+                    e.contrat().debut().jj_mm_aaaa(),
+                    fin.fin.jj_mm_aaaa()
+                )),
+            );
         }
     }
 
     // CCH-12 de S21.G00.62.003 : pour ces motifs, la date de notification est obligatoire.
     if fin.notification.is_none() && droit::preavis::notification_exigee(fin.motif)? {
-        return Err(Echec::impossible(format!(
-            "Motif de rupture {} : la date de notification de la rupture (S21.G00.62.003, `notification_rupture` dans la \
-saisie) est OBLIGATOIRE -- CCH-12 de S21.G00.62.003, cahier technique DSN p. 275. Le point de dépôt refuserait le \
-signalement sans elle. Rien n'est écrit.",
+        return Err(Echec::impossible(socle::refus!(
+            "Motif de rupture {} : dites le jour où la rupture a été notifiée. Sans lui, le signalement serait refusé. Rien n'est écrit.",
             fin.motif
-        )));
+        ).selon(&textes.notification_obligatoire)));
     }
 
     // S21.G00.62.006 se lit sur le contrat, comme dans la mensuelle ; ses controles valent aussi contre la fin et le
@@ -322,12 +320,12 @@ signalement sans elle. Rien n'est écrit.",
 
     // CCH-11 de S21.G00.62.002 : le motif doit etre autorise pour la nature du contrat (091/092 pas pour un CDD).
     let nat = e.nat()?;
-    if let Some(refus) = nat.motif_rupture_refuse(fin.motif, e.en_apprentissage()?, e.numero_declare()?) {
+    if let Some(refus) = nat.motif_rupture_refuse(fin.motif, e.en_apprentissage()?, e.numero_declare()?)? {
         return Err(Echec::impossible(refus));
     }
 
     if nat.stage() {
-        return Err(Echec::impossible("Un stage n'a pas de signalement de fin de contrat : sa fin part dans la DSN du mois."));
+        return Err(Echec::impossible(socle::refus!("Un stage n'a pas de signalement de fin de contrat : sa fin part dans la DSN du mois.")));
     }
 
     // La derogation du CDDU (circuit derogatoire, motif 031 d'un contrat infra DSN mensuelle, au calendrier :
@@ -336,22 +334,17 @@ signalement sans elle. Rien n'est écrit.",
     // connaissances/net-entreprises-fiche2062-derogations-fin-de-contrat-fctu-20250905.txt`, l. 14). Rompu avant son
     // terme, ou deja declare par une DSN precedente, le CDDU se signale.
     if !nat.signalement_fctu(Some(fin.motif), ConnuDeLaDsn::du_contrat(e.contrat().debut(), e.mois)) {
-        avertissements.push(format!(
-            "Contrat {} : sa fin part dans la DSN du mois, par le circuit dérogatoire ; aucun signalement de fin de contrat \
-n'est attendu, sauf demande expresse du salarié (fiche net-entreprises 2062).",
-            e.numero_declare()?
-        ));
+        avertissements.push(
+            Avis::info(dit!("Contrat {} : aucun signalement n'est attendu, sauf si le salarié le demande.", e.numero_declare()?), &textes.fin_dite_par_la_dsn_du_mois)
+                .en_detail(detail!("Sa fin part dans la DSN du mois.")),
+        );
     }
     // LE DELAI ET SON TEXTE : le § 5.2 du cahier technique (p. 107) dit cinq jours ouvres, mais en ecarte les artistes et
     // techniciens du spectacle ; pour un contrat d'usage qui se signale, les cinq jours sont ceux de la fiche 2062 (« dans
     // les 5 jours suivant la survenance de la fin de contrat de travail », l. 4) et l'inference de `obligations-base.json`
     // (`signalement_fin_contrat.inferences`).
-    let texte = if nat.circuit_ouvert_au_motif(None) { "fiche net-entreprises 2062 : « dans les 5 jours »" } else { "cahier technique p. 107" };
-    avertissements.push(format!(
-        "Fin du contrat le {} : le signalement est dû dans les cinq jours ouvrés qui suivent ({}).",
-        fin.fin.jj_mm_aaaa(),
-        texte
-    ));
+    let texte = if nat.circuit_ouvert_au_motif(None) { &textes.fin_signalee_en_cinq_jours } else { &textes.delai_d_un_signalement };
+    avertissements.push(Avis::info(dit!("Fin du contrat le {} : le signalement est dû dans les cinq jours ouvrés qui suivent.", fin.fin.jj_mm_aaaa()), texte));
     Ok(avertissements)
 }
 
@@ -419,7 +412,7 @@ pub fn generer(
     let type_declaration = o.type_declaration;
     let remplace = o.remplace;
     if matches!(type_declaration, TypeDeLaDeclaration::AnnuleEtRemplace | TypeDeLaDeclaration::Annule) && remplace.is_none() {
-        return Err(Echec::impossible(format!(
+        return Err(Echec::impossible(socle::refus!(
             "Un signalement « {} » doit viser la déclaration qu'il reprend (S20.G00.05.006) : sans elle, la \
 plate-forme rend B1-208-08.",
             type_declaration.libelle()
@@ -427,17 +420,17 @@ plate-forme rend B1-208-08.",
     }
     if type_declaration == TypeDeLaDeclaration::Normale && remplace.is_some() {
         return Err(Echec::impossible(
-            "S20.G00.05.006 est interdite sur un signalement normal : elle ne s'écrit que sur un annule-et-remplace \
-ou un annule.",
+            socle::refus!("Un signalement normal ne remplace aucune déclaration : seul un annule et remplace, ou un annule, dit laquelle \
+(S20.G00.05.006).").selon(&droit::avis::textes()?.declaration_remplacee)
         ));
     }
     verifier(fin, &paie.engagement, type_declaration)?;
     // Le type de preavis (63.001) et l'indemnite que la paie du solde verse (52.001) disent la meme chose.
     if let Some(pourquoi) = droit::preavis::desaccord_du_preavis(fin.type_preavis,&indemnites_de_preavis_versees(paie)?)? {
-        return Err(Echec::impossible(format!(
+        return Err(Echec::impossible(socle::refus!(
             "Contrat {} : {}",
             paie.engagement.numero_declare()?,
-            pourquoi
+            pourquoi.dit()
         )));
     }
 
@@ -602,15 +595,14 @@ ou un annule.",
 /// de type « 002 » [...] et un de type « 010 » ». Les blocs 51 se comptent donc versement par versement : chaque bloc
 /// 50 s'ouvre par sa rubrique 50.001, et ses blocs 51 sont ceux qui le suivent jusqu'au bloc 50 suivant.
 pub fn verifier_controles_07(texte: &str) -> Result<(), Echec> {
+    let textes = droit::avis::textes()?;
     // Chaque ligne qui ecrit une rubrique, sa rubrique et sa valeur.
     let lignes: Vec<(RubriqueDeLaNorme, &str)> = texte.lines().filter_map(|l| crate::usages::rubrique_valeur(l.trim())).collect();
     let de = |r: RubriqueDeLaNorme| lignes.iter().filter(move |(k, _)| *k == r).map(|(_, v)| *v);
     let mut bases = de(droit::rubrique!("S21.G00.78.001")).map(BaseAssujettie::du_code);
     if bases.any(|b| b == Some(BaseAssujettie::PrevoyanceSanteRetraite)) {
         return Err(Echec::impossible(
-            "CCH-14 : la valeur « 31 » est interdite en S21.G00.78.001 dans un signalement de fin de contrat. Le \
-barème déclare une base assujettie de prévoyance, qui n'a pas sa place ici -- l'identifiant d'affiliation qui \
-l'accompagne (78.005) y est interdit lui aussi.",
+            socle::refus!("Un signalement de fin de contrat ne déclare pas de base de prévoyance (code 31), et celui-ci en porte une.").selon(&textes.prevoyance_hors_du_signalement)
         ));
     }
     // Les types des blocs 51 de chaque versement, dans l'ordre du fichier : un bloc 51 est toujours enfant d'un bloc 50.
@@ -641,14 +633,14 @@ l'accompagne (78.005) y est interdit lui aussi.",
             .map(TypeDeRemuneration::code)
             .collect();
         if !manquants.is_empty() {
-            return Err(Echec::impossible(format!(
-                "CCH-15 : un signalement de fin de contrat porte au moins trois blocs 51 par versement — « 001 » \
+            return Err(Echec::impossible(socle::refus!(
+                "Un signalement de fin de contrat déclare trois rémunérations par versement — « 001 » \
 (rémunération brute non plafonnée), « 002 » (salaire brut soumis à contributions chômage) et « 010 » (salaire de \
 base). {}Manque{} : {}.",
                 if plusieurs { format!("Versement {} : ", i + 1) } else { String::new() },
                 if manquants.len() > 1 { "nt" } else { "" },
                 manquants.join(", ")
-            )));
+            ).selon(&textes.remunerations_du_signalement)));
         }
     }
     Ok(())

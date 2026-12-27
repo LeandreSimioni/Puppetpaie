@@ -21,6 +21,8 @@
 //! (`import::mois::cartes`) se composent en JSON dans leur module, et passent ici telles quelles ; le conseil de saisie
 //! est la forme de son module (`gestes::conseils::ConseilVu`).
 
+use droit::avis::Avis;
+use droit::{detail, dit};
 use droit::fiche::Lue as _;
 use droit::fiche::NumeroObjetSpectacle;
 use engagement::numeros::NumeroContrat;
@@ -28,7 +30,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 use serde::{Deserialize, Serialize};
 
-use crate::fiches::{refus, CaseDeLaFiche, PartieDeLaFiche};
+use crate::fiches::{CaseDeLaFiche, PartieDeLaFiche};
 use socle::ecriture::ValeurDeCase;
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use crate::etapes::ChargeMois;
@@ -341,7 +343,7 @@ struct SaisieDuMois {
     importes_dit: Option<String>,
     /// Ce qu'il faut savoir avant d'y ajouter un engagement (`avis_du_mois_importe`), sous ses cartes importees.
     #[serde(skip_serializing_if = "Option::is_none")]
-    importes_avis: Option<String>,
+    importes_avis: Option<AvisVu>,
     /// Ce que dit un mois sans aucune carte d'ici : que ses engagements viennent de l'ancien logiciel, ou l'aide d'un mois
     /// vide (`aide_du_mois_vide`) ; rien des qu'il a une carte.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1121,7 +1123,7 @@ fn contrats_en_cours(ctx: &Contexte, mois: Mois) -> R<Vec<EnCours>> {
         let b = i.objet().carte();
         // Un contrat qui continue ici porte le salarie, les bornes et le numero que la DSN deposee lui a donnes.
         let (Some(salarie), Some(contrat), Some(numero)) = (b.salarie.clone(), b.contrat()?.and_then(|c| c.fermee()), b.numero.clone()) else {
-            return Err(erreur(Classe::Illisible, "Un contrat repris d'un autre logiciel ne dit pas son salarié, ses bornes ou son numéro : le reprendre à l'import."));
+            return Err(erreur(Classe::Illisible, socle::mots!("Un contrat repris d'un autre logiciel ne dit pas son salarié, ses bornes ou son numéro : le reprendre à l'import.")));
         };
         if !vus.insert((salarie.clone(), contrat.debut(), numero.clone())) {
             continue;
@@ -1417,7 +1419,7 @@ fn contrats_passes_route(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: 
 /// bouge plus tant qu'elle ne l'a pas rouvert.
 pub(crate) fn refuser_si_clos(ctx: &Contexte, mois: Mois) -> R<()> {
     match exercice_clos_dit(ctx, mois)? {
-        Some(phrase) => Err(refus(format!("{} Pour le corriger, « Rouvrir l'exercice », sous les engagements de ce mois.", phrase))),
+        Some(phrase) => Err(socle::refus!("{} Pour le corriger, « Rouvrir l'exercice », sous les engagements de ce mois.", phrase)),
         None => Ok(()),
     }
 }
@@ -1439,22 +1441,24 @@ fn exercice_clos_dit(ctx: &Contexte, mois: Mois) -> R<Option<String>> {
 /// quelle DSN le declarera. Celle du mois est de l'ancien logiciel, et ne se regenere pas (regle 4) : deposee, l'engagement
 /// part dans la DSN qui porte les corrections du mois (`import::mois::dsn_de_l_ancien_logiciel`) ; pas importee, le logiciel
 /// ne sait pas si elle est partie. `None` : le mois n'a pas de paie importee.
-fn avis_du_mois_importe(ctx: &Contexte, mois: Mois) -> R<Option<String>> {
+fn avis_du_mois_importe(ctx: &Contexte, mois: Mois) -> R<Option<AvisVu>> {
     if !engagement::importe::un_verse_en(&ctx.lu, mois)? {
         return Ok(None);
     }
     let du_mois = socle::texte::de(&mois.libelle(Graphie::Accentuee));
-    Ok(Some(match import::mois::dsn_de_l_ancien_logiciel(ctx, mois)? {
-        Some(d) => format!(
-            "La DSN {} est partie de votre ancien logiciel. Un engagement ajouté ici se déclare dans la DSN {} (cahier technique DSN 2026.1, § 2.1.2.1).",
-            du_mois,
-            socle::texte::de(&d.porteur.libelle(Graphie::Accentuee))
+    let textes = droit::avis::textes()?;
+    Ok(Some(AvisVu::de(&match import::mois::dsn_de_l_ancien_logiciel(ctx, mois)? {
+        Some(d) => Avis::info(
+            dit!(
+                "La DSN {} est partie de votre ancien logiciel. Un engagement ajouté ici se déclare dans la DSN {}.",
+                du_mois,
+                socle::texte::de(&d.porteur.libelle(Graphie::Accentuee))
+            ),
+            &textes.correction_dans_la_dsn_suivante,
         ),
-        None => format!(
-            "La DSN {} n'est pas importée. Avant d'ajouter un engagement ici, importez-la : un mois n'a qu'une DSN (cahier technique DSN 2026.1, § 1.4.3.2), et celle du logiciel ne déclarerait que lui.",
-            du_mois
-        ),
-    }))
+        None => Avis::avertir(dit!("La DSN {} n'est pas importée. Importez-la avant d'ajouter un engagement ici.", du_mois), &textes.une_dsn_par_mois)
+            .en_detail(detail!("Un mois n'a qu'une DSN, et celle du logiciel ne déclarerait que cet engagement.")),
+    })))
 }
 
 /// CE QU'IL FAUT SAVOIR D'UN MOIS D'AVANT LA PREMIERE EMBAUCHE (`premiere_embauche` de la fiche Employeur, la borne que
@@ -1648,7 +1652,7 @@ fn enregistrer_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: Cha
         let jour = mois.premier_jour();
         let poser = |code: &droit::catalogue::CodeDeRubrique, b: &mut Brouillon| -> R<()> {
             let r = ctx.lu.catalogues()?.rubrique_du_code(code, &jour)?
-                .ok_or_else(|| socle::echec::refus(format!(socle::du_logiciel!("La rubrique {} que la carte propose n'est pas au catalogue."), code)))?;
+                .ok_or_else(|| socle::refus!(socle::du_logiciel!("La rubrique {} que la carte propose n'est pas au catalogue."), code))?;
             engagement::carte::Changements::d_une_ligne(&r)?.appliquer(ctx, mois, ecrit.as_ref(), b, &metiers, &|c, code| ligne_neuve(ctx, mois, c, code), |b| qui_de_la_carte(ctx, &b.en_carte()))
         };
         let choisie = socle::echec::de_cote(rubrique_de_la_premiere_ligne(ctx, mois, &carte, dernier.as_ref()))?.flatten();
@@ -1779,7 +1783,7 @@ impl CarteValidee {
 /// brouillon. Refus : une carte en saisie (elle n'a pas de brouillon par-dessus elle : elle est le brouillon).
 pub(crate) fn effacer_le_brouillon(ctx: &Contexte, mois: Mois, id: &AdresseDeLaCarte) -> R<(bool, crate::engagement::GestesDeLaCarte)> {
     let Some(sur) = carte_validee(ctx, mois, id)? else {
-        return Err(refus(format!("{} : cette carte n'est pas validée ; elle se retire (« Retirer cet engagement »). Rien n'est écrit.", mois.libelle(Graphie::Accentuee))));
+        return Err(socle::refus!("{} : cette carte n'est pas validée ; elle se retire (« Retirer cet engagement »). Rien n'est écrit.", mois.libelle(Graphie::Accentuee)));
     };
     let gestes = sur.gestes(mois, id, false);
     if !sur.modifiee_en(mois) {
@@ -1824,11 +1828,11 @@ fn brouillon_d_une_carte_validee(ctx: &Contexte, compagnie: &VariablesDeLaCompag
         refus_du_mois?;
         applique.map_err(|m| m.reclasser(Classe::Refuse))?;
         if let Some(ailleurs) = sur.brouillon.as_ref().filter(|x| x.mois != mois) {
-            return Err(refus(format!(
+            return Err(socle::refus!(
                 "{} : sa carte {} est modifiée sans être écrite ; « Modifier l'engagement » ou « Annuler » d'abord sur elle. Rien n'est écrit.",
                 qui,
                 crate::regularisation::de_mois_en_clair(ailleurs.mois)
-            )));
+            ));
         }
         // La carte validee se compare dans la forme du brouillon : la vue porte en plus ce que l'ecran deduit (sa place,
         // sa validation), qu'un brouillon ne dit jamais.
@@ -2055,7 +2059,7 @@ fn enregistrer_le_versement(
 /// adresse, son brouillon, ce qui manque a son calcul. Ce que les etapes lisaient d'elle avant ne se sait pas sans
 /// calcul (elle nait, ou c'etait un versement) : les etapes se rendent avec elle.
 fn versement_ecrit(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, fichiers: engagement::stock::Brouillon, carte: &SaisieCarte, n: &engagement::numeros::NumeroContrat) -> R<CarteEcrite> {
-    let salarie = carte.salarie.clone().ok_or_else(|| refus("la carte ne nomme pas son salarié"))?;
+    let salarie = carte.salarie.clone().ok_or_else(|| socle::refus!("la carte ne nomme pas son salarié"))?;
     engagement::etats::ecrire_le_versement(ctx, &salarie, n, mois, carte.lignes().to_vec(), carte.date_paiement).map_err(|m| m.reclasser(Classe::Refuse))?;
     let ne_se_relit_pas = || erreur(Classe::DefautDuLogiciel, socle::du_logiciel!("Le versement écrit ne se relit pas."));
     let contrat = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.du_contrat(&salarie, n)?.ok_or_else(ne_se_relit_pas)?;
@@ -2363,12 +2367,12 @@ fn ajuster(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeAjuster)
             return Ok(Ajuste { phrase: socle::phrase!("{}.", socle::texte::capitaliser(&dits.join(" · "))), depart, viser: Some(MOTS_DE_LA_VISEE), trouve: None });
         }
         (Some(_), None) | (None, Some(_)) => {
-            return Err(refus("Un montant visé se dit avec ce qui se vise (cible) et combien (montant) ; sans l'un ni l'autre, la route dit d'où l'on part."));
+            return Err(socle::refus!("Un montant visé se dit avec ce qui se vise (cible) et combien (montant) ; sans l'un ni l'autre, la route dit d'où l'on part."));
         }
     };
     let vise = socle::grandeurs::courte(montant).au_centime();
     if vise <= Montant::ZERO {
-        return Err(refus(format!("Un montant visé se dit en euros et il est positif (reçu : {}).", socle::grandeurs::ecrit::texte::dit(vise))));
+        return Err(socle::refus!("Un montant visé se dit en euros et il est positif (reçu : {}).", socle::grandeurs::ecrit::texte::dit(vise)));
     }
     let v = engagement::viser::viser(ctx, compagnie, &data, i, c.ligne, cible, vise).map_err(du_moteur)?;
     let (avant, depart_de_la_visee, apres) = match (i.dans(&data.engagements), i.dans(&v.depart.engagements), i.dans(&v.saisie.engagements)) {
@@ -2724,7 +2728,7 @@ pub(crate) fn paies_de_l_ecran(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
     for (i, (l, b)) in lues.into_iter().zip(des_brouillons).enumerate() {
         let validee = match l {
             Some(l) => l,
-            None => calculees.get(i).cloned().ok_or_else(|| socle::echec::refus("le calcul du mois n'a pas cette paie"))?,
+            None => calculees.get(i).cloned().ok_or_else(|| socle::refus!("le calcul du mois n'a pas cette paie"))?,
         };
         match b {
             Some(b) => {
@@ -2798,7 +2802,7 @@ fn paies_ecrites_ou_refus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, da
                 }
             }
             if let (Some((j, x)), Some(d)) = (trouve, disque.as_ref()) {
-                let v = x.valide().ok_or_else(|| socle::echec::refus("engagement en saisie"))?;
+                let v = x.valide().ok_or_else(|| socle::refus!("engagement en saisie"))?;
                 lue = Some(match v.paie(ctx, compagnie, d, j) {
                     Err(e) if !e.reste_sur_sa_paie() => return Err(e),
                     lue => lue,
@@ -3880,31 +3884,19 @@ fn titre_de_la_quantite(r: &droit::catalogue::Rubrique) -> String {
 /// LE TITRE DE LA CASE DU JOUR « Amplitude de plus de 10 heures » (la regle `a`, `droit::clauses::AmplitudeJournaliere`) :
 /// la paie la lit (`CeQueLitUneCase::CaseDuJour`) ; il n'est obligatoire que sur une ligne dont un jour passe forcement
 /// l'amplitude (`lignes_rendues`) ; son aide dit ce qu'on coche et ce que le moteur en fait,
-/// avec les nombres de la regle, et sa reference, la convention, son annexe et son article, et le passage a lire.
-fn tete_de_l_amplitude(ctx: &Contexte, a: &droit::clauses::AmplitudeJournaliere) -> R<TeteDuDetail> {
+/// avec les nombres de la regle, et le texte de la convention qui la fonde.
+fn tete_de_l_amplitude(a: &droit::clauses::AmplitudeJournaliere) -> R<TeteDuDetail> {
     let h = |x: socle::grandeurs::Heures| socle::texte::virgule(socle::grandeurs::sans_zero(x));
-    let idcc = ctx.entreprise.idcc.dite();
-    let Some(convention) = droit::clauses::releve(idcc)?.map(|c| c.libelle) else {
-        return Err(socle::refus!(socle::du_logiciel!("La convention de la majoration d'amplitude n'a pas de relevé.")));
-    };
-    let reference = match idcc {
-        Some(i) => format!("{} (IDCC {}), {}.", convention, i, a.article),
-        None => format!("{}.", a.article),
-    };
-    let lire = match &a.source {
-        Some(f) => droit::source::lus(f.sources().into_iter().map(|s| (s, idcc))),
-        None => Vec::new(),
-    };
-    let aide = engagement::ligne::AideCitee {
-        aide: format!(
+    let selon = droit::avis::texte_de(&a.source, &droit::clauses::FICHIER, "amplitude_journaliere")?;
+    let aide = engagement::ligne::AideCitee::de(
+        format!(
             "Cochez le jour où la journée a duré plus de {} heures, pauses comprises (de l'arrivée au départ). Les heures travaillées ce jour-là au-delà de {} heures sont alors payées {} % de plus.",
             h(a.amplitude),
             h(a.au_dela),
             socle::texte::virgule(socle::grandeurs::sans_zero(a.majoration))
         ),
-        reference,
-        lire,
-    };
+        selon,
+    );
     Ok(TeteDuDetail::de(format!("Amplitude de plus de {} heures", h(a.amplitude)), crate::ouverture::CeQueLitUneCase::CaseDuJour, Some(aide)))
 }
 
@@ -3936,23 +3928,29 @@ fn ligne_posee(m: &LignePaie, a: &droit::clauses::AmplitudeJournaliere) -> R<Lig
 }
 
 /// CE QUE LE MOTEUR POSE SOUS UNE LIGNE D'HEURES DES HEURES SUPPLEMENTAIRES DE LA SEMAINE (`LignePosee`), au-dela de la
-/// duree legale `seuil` : une ligne `l` de leur majoration, a un palier, ou la majoration d'amplitude qui s'en deduit
+/// duree legale `seuil` : une ligne `l` de leur majoration, a un palier, la part des primes dans leur prix, ou la majoration
+/// d'amplitude qui s'en deduit
 /// (`engagement::heures_en_plus::de_la_semaine`) ; ce qu'elle dit et son montant, au centime comme la paie le pose, ote
 /// du brut pour la majoration deduite.
 fn ligne_posee_de_la_semaine(l: &engagement::heures_en_plus::LigneDeLaSemaine, seuil: socle::grandeurs::Heures) -> R<LignePosee> {
+    use engagement::heures_en_plus::CeQuAjouteLaSemaine;
     use engagement::ligne::PaiementDeLigne;
     let LignePaie::Composee(c) = &l.ligne else {
         return Err(socle::refus!(socle::du_logiciel!("Une ligne des heures supplémentaires n'est pas une ligne composée.")));
     };
     let montant = c.paiement.montant().au_centime();
-    let Some(majoration) = l.majoration else {
-        return Ok(LignePosee { dit: "Majoration d'amplitude déduite des heures supplémentaires".into(), montant: -montant });
-    };
-    let PaiementDeLigne::HeuresMajorees(heures, taux, _) = c.paiement else {
-        return Err(socle::refus!(socle::du_logiciel!("Une ligne des heures supplémentaires ne paie pas des heures majorées.")));
+    let h = |x: socle::grandeurs::Heures| socle::texte::virgule(socle::grandeurs::sans_zero(x));
+    let (majoration, heures, taux) = match (l.quoi, c.paiement) {
+        (CeQuAjouteLaSemaine::AmplitudeDeduite, _) => {
+            return Ok(LignePosee { dit: "Majoration d'amplitude déduite des heures supplémentaires".into(), montant: -montant });
+        }
+        (CeQuAjouteLaSemaine::Primes, PaiementDeLigne::Heures(heures, part)) => {
+            return Ok(LignePosee { dit: format!("Primes dans le prix des heures supplémentaires : {} h × {}", h(heures), socle::texte::euros_du_taux(part)), montant });
+        }
+        (CeQuAjouteLaSemaine::Majoration(m), PaiementDeLigne::HeuresMajorees(heures, taux, _)) => (m, heures, taux),
+        _ => return Err(socle::refus!(socle::du_logiciel!("Une ligne des heures supplémentaires ne paie pas des heures."))),
     };
     let pourcentage = socle::texte::virgule(socle::grandeurs::sans_zero(majoration));
-    let h = |x: socle::grandeurs::Heures| socle::texte::virgule(socle::grandeurs::sans_zero(x));
     Ok(LignePosee {
         dit: format!(
             "Heures supplémentaires majorées de {} % (au-delà de {} h dans la semaine) : {} h × {} × {} %",
@@ -4094,7 +4092,7 @@ fn lignes_ou_leur_faute(
     let d_heures = rubriques.iter().any(engagement::ligne::paie_des_heures_de_travail);
     let amplitude = if d_heures { engagement::amplitude::regle(ctx, e).map_err(de_la_carte)? } else { None };
     let tete_de_l_amplitude = match &amplitude {
-        Some(a) => Some(tete_de_l_amplitude(ctx, a).map_err(de_la_carte)?),
+        Some(a) => Some(tete_de_l_amplitude(a).map_err(de_la_carte)?),
         None => None,
     };
     // Ce que les majorations lisent, sur toutes les lignes d'heures de la carte comme le calcul : chacune a son taux, ou au
@@ -4203,7 +4201,7 @@ fn lignes_ou_leur_faute(
         // case.
         let marques = paie.and_then(|p| p.engagement.lignes.iter().find_map(|x| x.marques().filter(|m| m.rang == Some(rang))));
         let regle = r.regle();
-        let avant_le_calcul: Vec<engagement::CaseCochee> = engagement::cases_avant_le_calcul(l, &regle).into_iter().map(|(k, _)| k).collect();
+        let avant_le_calcul: Vec<engagement::CaseCochee> = engagement::cases_avant_le_calcul(l, &regle).map_err(de_la_ligne)?.into_iter().map(|(k, _)| k).collect();
         let frais = l.frais();
         // Un frais sans jour du mois n'a pas de colonne : ses cases sont sous sa ligne (`VuePaie::cases`).
         let par_jour_du_mois = if au_detail.dates().is_empty() { &[][..] } else { engagement::ligne::frais_coches_par_jour(&regle) };
@@ -4213,12 +4211,17 @@ fn lignes_ou_leur_faute(
                 Some(m) => m.cases.contains(k),
                 None => avant_le_calcul.contains(k),
             } || frais.is_some_and(|f| f.cochee_un_jour(**k)))
-            .filter_map(|k| {
-                let aide = marques.and_then(|m| m.aides.get(k).cloned()).or_else(|| engagement::aide_de_case(*k, None));
-                let tete = TeteDuDetail::de(titre_de_la_case_du_jour(*k)?, crate::ouverture::CeQueLitUneCase::CaseDuJour, aide);
-                Some((*k, TeteDuDetail { groupe: groupe_de_la_case_du_jour(*k), ..tete }))
+            .filter_map(|k| titre_de_la_case_du_jour(*k).map(|titre| (*k, titre)))
+            .map(|(k, titre)| {
+                let aide = match marques.and_then(|m| m.aides.get(&k)) {
+                    Some(a) => Some(a.clone()),
+                    None => engagement::aide_de_case(k, None)?,
+                };
+                let tete = TeteDuDetail::de(titre, crate::ouverture::CeQueLitUneCase::CaseDuJour, aide);
+                Ok((k, TeteDuDetail { groupe: groupe_de_la_case_du_jour(k), ..tete }))
             })
-            .collect();
+            .collect::<R<_>>()
+            .map_err(de_la_ligne)?;
         // LA FACTURE DE CHAQUE JOUR (`engagement::ligne::JourDeLigne::facture`) : une colonne, apres les cases, quand la
         // paie dit que la ligne l'appelle (`engagement::ligne::Marques::facture`, avec son aide) ou qu'un jour en dit une,
         // sur un frais qui la prend et qui a des jours du mois. Son aide se chiffre quand elle s'ouvre (`la-facture`).
@@ -4871,10 +4874,10 @@ fn carte_lue(
     Ok((cases, choix))
 }
 
-/// LES MOTIFS DE RUPTURE QU'UNE CARTE DE NATURE `nat` OFFRE (`ListeLongue::MotifsDeRupture`), chacun avec ce qu'il dit une
-/// fois choisi ; `en_apprentissage` : le contrat est rompu pendant l'apprentissage par lequel il commence.
+/// LES MOTIFS DE RUPTURE QU'UNE CARTE DE NATURE `nat` OFFRE (`ListeLongue::MotifsDeRupture`) ;
+/// `en_apprentissage` : le contrat est rompu pendant l'apprentissage par lequel il commence.
 pub(crate) fn motifs_de_rupture(nat: &droit::natures::Nature, en_apprentissage: bool) -> Vec<crate::ouverture::Choix> {
-    nat.motifs_rupture(en_apprentissage).into_iter().map(|m| crate::ouverture::Choix::de(m.code, &m.libelle).disant(m.dit.clone())).collect()
+    nat.motifs_rupture(en_apprentissage).into_iter().map(|m| crate::ouverture::Choix::de(m.code, &m.libelle)).collect()
 }
 
 /// Le salarie d'une paie a l'ecran : sa cle ; son nom et son prenom (celui d'usage s'il en a un), pour les phrases du
@@ -4963,7 +4966,7 @@ fn aides_des_mentions_et_des_majorations(catalogues: &droit::catalogue::Catalogu
             }
             _ => continue,
         };
-        out.push(AideDeLigne { ligne: rang, aide: engagement::ligne::Aide::de(aide) });
+        out.push(AideDeLigne { ligne: rang, aide: engagement::ligne::Aide::constat(aide) });
     }
     Ok(out)
 }
@@ -4977,29 +4980,62 @@ pub(crate) struct AideDeLigne {
     aide: engagement::ligne::Aide,
 }
 
-/// UN AVIS DE LA PAIE TEL QUE LA CARTE LE MONTRE (`engagement::Avis`) : sa phrase, en mots, et a cote d'elle chaque
-/// texte qu'elle renvoie a lire (`lire`), tel que l'avis l'a garde quand il s'est fabrique
+/// UN AVIS DE LA PAIE TEL QUE LA CARTE LE MONTRE (`engagement::Avis`) : sa phrase, courte, son detail (le « i »), et a
+/// cote d'elle chaque texte qu'elle renvoie a lire (`lire`), tel que l'avis l'a garde quand il s'est fabrique
 /// (`droit::source::TexteALire`, comme l'aide d'une ligne montre ses passages) : le texte d'une convention, ou chaque
 /// passage qu'elle cite. Rien ne se relit : la vue d'un avis ne refuse jamais.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub(crate) struct AvisVu {
     texte: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    detail: String,
     lire: Vec<droit::source::TexteALire>,
 }
 
 impl AvisVu {
-    /// Une phrase que la vue ajoute, sans lien.
-    pub(crate) fn phrase(texte: String) -> AvisVu {
-        AvisVu { texte, lire: Vec::new() }
+    /// UN CONSTAT : ce qu'un fichier de la compagnie dit (une fiche archivee, une paie qui ne se lit pas), un fait qu'aucun
+    /// texte ne fonde. Une regle ne se dit jamais ainsi : elle a son `Avis`.
+    pub(crate) fn constat(texte: String) -> AvisVu {
+        AvisVu { texte, detail: String::new(), lire: Vec::new() }
+    }
+
+    /// Une phrase que les textes de `selon` fondent : le jour d'une echeance.
+    pub(crate) fn fonde(texte: String, selon: &droit::avis::Selon) -> AvisVu {
+        AvisVu { texte, detail: selon.mots(), lire: selon.liens() }
     }
 
     pub(crate) fn de(a: &engagement::Avis) -> AvisVu {
-        AvisVu { texte: a.texte.clone(), lire: a.liens.clone() }
+        AvisVu { texte: a.texte().to_string(), detail: a.detail().to_string(), lire: a.liens().to_vec() }
+    }
+
+    /// Le meme, parmi les avis d'autres salaries : il nomme le sien. Un avis garde d'une paie deja ecrite le nomme deja.
+    pub(crate) fn de_qui(qui: &str, a: &engagement::Avis) -> AvisVu {
+        match a.texte().starts_with(qui) {
+            true => AvisVu::de(a),
+            false => AvisVu { texte: format!("{} : {}", qui, a.texte()), ..AvisVu::de(a) },
+        }
+    }
+
+    /// Le meme, le nom de la case qu'il regle devant.
+    pub(crate) fn sous(&self, case: &str) -> AvisVu {
+        AvisVu { texte: format!("{} : {}", case, self.texte), ..self.clone() }
+    }
+
+    pub(crate) fn texte(&self) -> &str {
+        &self.texte
+    }
+
+    pub(crate) fn detail(&self) -> &str {
+        &self.detail
+    }
+
+    pub(crate) fn lire(&self) -> &[droit::source::TexteALire] {
+        &self.lire
     }
 
     /// L'avis en encart de cet etat, ses textes a lire avec lui.
     pub(crate) fn en_encart(&self, etat: socle::ecran::EtatDEcran) -> crate::Encart {
-        crate::Encart::de(etat, "", self.texte.clone()).lisant(self.lire.clone())
+        crate::Encart { detail: self.detail.clone(), ..crate::Encart::de(etat, "", self.texte.clone()) }.lisant(self.lire.clone())
     }
 }
 
@@ -5087,7 +5123,7 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, rang: RangDansLeMois, id: &Adre
     // jours travailles (`bornes_dites`), la periode payee d'un contrat a cheval, ce que le mois paye, en total
     // (« 3 cachets + 6 h », `Paie::paye_en_bref`), son numero de contrat et son bulletin ; puis ce qu'il fait par rapport
     // au mois (en cours depuis un mois passe, se poursuit au mois suivant, son dernier mois) et ce que cela fait de ce
-    // mois, et la paie decoupee en periodes elementaires (`engagement::periodes::decoupage_dit`).
+    // mois.
     let contrat_dit = {
         let debut = e.contrat().debut();
         let mut t = bornes_dites(debut, e.contrat().fin(), nat.mensuelle(), Some(e.jours));
@@ -5104,9 +5140,6 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, rang: RangDansLeMois, id: &Adre
         }
         if let (Some(n), false) = (&p.numero_bulletin, e.sans_paie()) {
             t.push_str(&format!(" · bulletin {}", n));
-        }
-        if let Some(a_faire) = e.fin_de_contrat_a_faire()? {
-            t.push_str(&format!(" — dernier mois : {}", a_faire));
         }
         if e.contrat().fin().is_some() {
             let place = e.place_du_mois()?;
@@ -5132,9 +5165,6 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, rang: RangDansLeMois, id: &Adre
                     ));
                 }
             }
-        }
-        if let Some(d) = engagement::periodes::decoupage_dit(p)? {
-            t.push_str(&format!(" — {}", d));
         }
         if e.sans_paie() {
             t.push_str(&format!(" · {}", SANS_CACHET_DIT));
@@ -5191,8 +5221,15 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, rang: RangDansLeMois, id: &Adre
             .chain(aides_des_mentions_et_des_majorations(ctx.lu.catalogues()?, brut, data.mois)?)
             .collect(),
         montants: montants_de_la_carte(net_a_payer.au_centime(), chiffres.net_paye, chiffres.brut, chiffres.cout_employeur, engagement::viser::la_carte_se_vise(ctx.lu.catalogues()?, brut, data.mois)?),
-        avertissements: p.avertissements.iter().filter(|a| !a.info).map(AvisVu::de).collect(),
-        informations: p.avertissements.iter().filter(|a| a.info).map(AvisVu::de).collect(),
+        avertissements: p.avertissements.iter().filter(|a| !a.est_une_info()).map(AvisVu::de).collect(),
+        informations: p
+            .avertissements
+            .iter()
+            .chain(&engagement::periodes::decoupage_dit(p)?)
+            .chain(&e.fin_de_contrat_a_faire()?)
+            .filter(|a| a.est_une_info())
+            .map(AvisVu::de)
+            .collect(),
         conseil: None,
         a_dire: None,
         trop_percu: Vec::new(),
@@ -5317,8 +5354,8 @@ fn vue_du_versement(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mo
         cases: Vec::new(),
         aides_de_ligne: Vec::new(),
         montants: montants_de_la_carte(net_a_payer, chiffres.net_paye, chiffres.brut, chiffres.cout_employeur, false),
-        avertissements: p.avertissements.iter().filter(|a| !a.info).map(AvisVu::de).collect(),
-        informations: p.avertissements.iter().filter(|a| a.info).map(AvisVu::de).collect(),
+        avertissements: p.avertissements.iter().filter(|a| !a.est_une_info()).map(AvisVu::de).collect(),
+        informations: p.avertissements.iter().filter(|a| a.est_une_info()).map(AvisVu::de).collect(),
         conseil: None,
         a_dire: None,
         trop_percu: Vec::new(),
@@ -5588,7 +5625,7 @@ impl PaieFermee {
             bulletin_dit: p.numero_bulletin.as_ref().map(|n| format!("bulletin {}", n)),
             net_paye: Chiffres::de(p)?.net_paye,
             chevrons: chevrons_dits(e)?,
-            a_verifier: p.avertissements.iter().any(|a| !a.info).then(|| socle::ecran::Pastille::de(socle::ecran::EtatDEcran::AFaire, "à vérifier")),
+            a_verifier: p.avertissements.iter().any(|a| !a.est_une_info()).then(|| socle::ecran::Pastille::de(socle::ecran::EtatDEcran::AFaire, "à vérifier")),
         })
     }
 }
@@ -5877,7 +5914,7 @@ fn dire_l_entree(ctx: &Contexte, mois: Mois, brut: &SaisieCarte, p: &Paie, v: &m
             qui, le, numero
         )
     };
-    v.informations.insert(0, AvisVu::phrase(phrase));
+    v.informations.insert(0, AvisVu::constat(phrase));
     let au_mois = p.engagement.nat()?.au_mois();
     if au_mois.is_some_and(|au| !declarations::demarrage::conges_repris(ctx, &au, &v.salarie.cle)) {
         let depuis = mois.premier_jour();
@@ -5987,19 +6024,23 @@ fn apercu_des_paies(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &V
                     contrat_dit: e.debut_lu().map(|d| bornes_dites(d, e.fin_lue(), false, None)),
                     propose: Propose::de(engagement::proposees::de_la_carte(ctx, e, &data.mois.premier_jour())?, &data.mois.premier_jour()),
                     aides_de_ligne: engagement::ligne::RangDeLigne::de_chacun(e.lignes())
-                        .filter_map(|(ligne, l)| engagement::aide_de_la_rubrique(&regles.de(l.rubrique())).map(|aide| AideDeLigne { ligne, aide }))
-                        .collect(),
+                        .filter_map(|(ligne, l)| engagement::aide_de_la_rubrique(&regles.de(l.rubrique())).transpose().map(|aide| Ok(AideDeLigne { ligne, aide: aide? })))
+                        .collect::<R<_>>()?,
                     // Celles qu'un frais coche jour par jour sont dans son « Détail », quand il a des jours du mois
                     // (`lignes_rendues`).
                     cases: engagement::ligne::RangDeLigne::de_chacun(e.lignes())
-                        .flat_map(|(ligne, l)| {
+                        .map(|(ligne, l)| {
                             let regle = regles.de(l.rubrique());
                             let du_jour = if l.dates().is_empty() { &[][..] } else { engagement::ligne::frais_coches_par_jour(&regle) };
-                            engagement::cases_avant_le_calcul(l, &regle)
+                            Ok(engagement::cases_avant_le_calcul(l, &regle)?
                                 .into_iter()
                                 .filter(move |(case, _)| !du_jour.contains(case))
                                 .filter_map(move |(case, aide)| Some(CaseDeFrais { ligne, case, libelle: libelle_de_case(case)?, aide }))
+                                .collect::<Vec<_>>())
                         })
+                        .collect::<R<Vec<_>>>()?
+                        .into_iter()
+                        .flatten()
                         .collect(),
                 })));
             }
@@ -6066,7 +6107,7 @@ fn apercu_de(
             };
             let mut v = vue_paie(ctx, montree, i, id, vu(n), lignes)?;
             if let Some(Err(refus)) = &relue {
-                v.informations.push(AvisVu::phrase(refus.phrase.clone()));
+                v.informations.push(AvisVu::constat(refus.phrase.clone()));
             }
             Some(v)
         } else {
@@ -6086,13 +6127,13 @@ fn apercu_de(
         if let Some(v) = v {
             if !carte(n)?.est_validee() {
                 v.trop_percu = crate::trop_percu::de_la_carte_en_saisie(ctx, compagnie, &journal, mois, id(i)?, p)?;
-                v.avertissements.splice(0..0, archives_employees(std::slice::from_ref(p))?.into_iter().map(AvisVu::phrase));
+                v.avertissements.splice(0..0, archives_employees(std::slice::from_ref(p))?.into_iter().map(AvisVu::constat));
             } else {
                 v.trop_percu = crate::trop_percu::de_la_carte_validee(ctx, compagnie, &journal, mois, id(i)?, p)?;
             }
             dire_l_entree(ctx, mois, carte(n)?, p, v)?;
             if let Some(a) = a_refaire_dit(ctx, mois, id(i)?)? {
-                v.avertissements.insert(0, AvisVu::phrase(a));
+                v.avertissements.insert(0, AvisVu::constat(a));
             }
         }
     }

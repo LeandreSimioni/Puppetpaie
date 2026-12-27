@@ -57,6 +57,12 @@ main p.date{margin:0 0 3rem;text-align:center;font:500 .72rem/1.5 "Libre Frankli
             letter-spacing:.22em;text-transform:uppercase;color:var(--gris)}
 a{color:var(--encre);text-decoration-color:var(--carmin);text-underline-offset:.2em}
 a:hover{color:var(--carmin)}
+/* Les textes d'une explication, repliés : leurs mots et leur lien, posés depuis textes.json (atelier::veille). */
+main details.textes{margin:0 0 .9rem;border:0}
+main .textes summary{display:list-item;padding:0;cursor:pointer;list-style:disclosure-closed inside;font:500 .85rem/1.7 "Libre Franklin",sans-serif;color:#6E6B66}
+main .textes[open] summary{list-style-type:disclosure-open}
+main .textes summary:hover{color:var(--logo)}
+main .textes p{margin:.3rem 0 .5rem;font:400 .85rem/1.5 "Libre Franklin",sans-serif;color:#6E6B66}
 main p.pied{margin:4.5rem 0 0;text-align:center;font:400 .75rem/1.5 "Libre Franklin",sans-serif;color:var(--gris)}
 .pied a{color:var(--gris);text-decoration-color:var(--filet)}
 .pied a:hover{color:var(--carmin)}
@@ -85,7 +91,7 @@ main p.pied{margin:4.5rem 0 0;text-align:center;font:400 .75rem/1.5 "Libre Frank
   <p>PuppetPaie fait le contrat, la DPAE, le bulletin, la DSN et les
      Congés Spectacles. Voici ce qu'il ne fait pas, et où cela se fait.</p>
 
-  <h2>La déclaration d'un accident du travail</h2>
+  <h2 id="accident">La déclaration d'un accident du travail</h2>
   <p>Pour un accident du travail ou de trajet, le logiciel fait le
      signalement d'arrêt dans la DSN et prépare un récapitulatif de ce qu'il
      sait&nbsp;: la compagnie, le salarié, l'accident. La déclaration
@@ -93,56 +99,65 @@ main p.pied{margin:4.5rem 0 0;text-align:center;font:400 .75rem/1.5 "Libre Frank
      «&nbsp;DAT&nbsp;»), dans les 48&nbsp;heures, ou se fait sur papier
      (cerfa 14463*03). Le dépôt d'un fichier n'est accepté que d'un logiciel
      certifié par l'Assurance Maladie, et PuppetPaie ne l'est pas.</p>
+  <details class="textes" data-de="accident"><summary>Textes</summary><p>«&nbsp;doit déclarer tout accident dont il a eu connaissance à la caisse primaire d&#x27;assurance maladie&nbsp;» <a href="https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006743085#:~:text=doit%20d%C3%A9clarer%20tout%20accident%20dont,la%20caisse%20primaire%20d%27assurance%20maladie">Code de la sécurité sociale, art. L. 441-2</a></p><p>«&nbsp;dans les quarante-huit heures&nbsp;» <a href="https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038423383#:~:text=dans%20les%20quarante%2Dhuit%20heures">Code de la sécurité sociale, art. R. 441-3</a></p></details>
 
-  <h2>L'attestation de salaire d'un congé de deuil</h2>
+  <h2 id="deuil">L'attestation de salaire d'un congé de deuil</h2>
   <p>Pour un congé de deuil, l'Assurance Maladie ne se sert pas de la DSN.
      L'attestation de salaire pour les indemnités journalières se saisit sur
      net-entreprises.fr (service «&nbsp;Attestation de salaire&nbsp;»). Le
      logiciel la rappelle, et vous la notez faite.</p>
+  <details class="textes" data-de="deuil"><summary>Textes</summary><p>«&nbsp;sauf pour les cas spécifiques des temps partiels thérapeutiques et des congés pour deuil qui ne sont pas à ce jour couverts par la DSN&nbsp;» <a href="https://www.net-entreprises.fr/declaration/compte-entreprise-service-de-depot-de-pj/#:~:text=sauf%20pour%20les%20cas%20sp%C3%A9cifiques,jour%20couverts%20par%20la%20DSN">Net-entreprises, compte entreprise (31/03/2026)</a></p></details>
 
-  <h2>Les virements</h2>
+  <h2 id="virements">Les virements</h2>
   <p>PuppetPaie ne vire pas l'argent lui-même. Il prépare l'état des virements
      du mois, le net à verser à chaque salarié, et un fichier à déposer sur le
      site de votre banque, qui lit tous les virements d'un coup&nbsp;: c'est vous
      qui les validez, là-bas. Les cotisations sont prélevées par les
      organismes, sur l'ordre de paiement que porte la DSN.</p>
+  <details class="textes" data-de="virements"><summary>Textes</summary><p>«&nbsp;Le bloc Versement permet à l&#x27;établissement de déclarer les informations relatives au paiement de ses cotisations.&nbsp;» <a href="https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf">Norme DSN, S21.G00.20</a></p></details>
 
-  <h2>La taxe sur les salaires</h2>
+  <h2 id="taxe-sur-les-salaires">La taxe sur les salaires</h2>
   <p>Si la compagnie la doit, le logiciel la calcule et dit quoi déposer.
      Le relevé et la déclaration (2501-SD, 2502-SD) se déposent aux impôts,
      hors du logiciel.</p>
+  <details class="textes" data-de="taxe-sur-les-salaires"><summary>Textes</summary><p>«&nbsp;doivent être remises au comptable public compétent&nbsp;» <a href="https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000026950015#:~:text=doivent%20%C3%AAtre%20remises%20au%20comptable%20public%20comp%C3%A9tent">Code général des impôts, art. 1679</a></p><p>«&nbsp;qui paient ces rémunérations lorsqu&#x27;ils ne sont pas assujettis à la taxe sur la valeur ajoutée ou ne l&#x27;ont pas été sur 90 % au moins de leur chiffre d&#x27;affaires au titre de l&#x27;année civile précédant celle du paiement desdites rémunérations.&nbsp;» <a href="https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054370158#:~:text=qui%20paient%20ces%20r%C3%A9mun%C3%A9rations%20lorsqu%27ils,celle%20du%20paiement%20desdites%20r%C3%A9mun%C3%A9rations">Code général des impôts, art. 231</a></p></details>
 
-  <h2>L'activité partielle</h2>
-  <p>Si la compagnie met des salariés en activité partielle (le «&nbsp;chômage
-     partiel&nbsp;»), PuppetPaie ne calcule pas leur indemnité et ne la déclare
-     pas dans la DSN.</p>
+  <h2 id="activite-partielle">L'activité partielle</h2>
+  <p>PuppetPaie calcule l'indemnité d'un permanent en activité partielle (le
+     «&nbsp;chômage partiel&nbsp;»), l'écrit sur son bulletin et la déclare dans
+     la DSN. La demande d'autorisation, puis la demande de remboursement à
+     l'État, se font en ligne, hors du logiciel.</p>
+  <details class="textes" data-de="activite-partielle"><summary>Textes</summary><p>«&nbsp;adressée par voie dématérialisée est établie sur un site accessible en ligne&nbsp;» <a href="https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029172353#:~:text=adress%C3%A9e%20par%20voie%20d%C3%A9mat%C3%A9rialis%C3%A9e%20est,un%20site%20accessible%20en%20ligne">Code du travail, art. R. 5122-26</a></p><p>«&nbsp;après autorisation expresse ou implicite de l&#x27;autorité administrative&nbsp;» <a href="https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000046873593#:~:text=apr%C3%A8s%20autorisation%20expresse%20ou%20implicite%20de%20l%27autorit%C3%A9%20administrative">Code du travail, art. L. 5122-1</a></p><p>«&nbsp;adresse au préfet du département où est implanté l&#x27;établissement concerné une demande préalable d&#x27;autorisation d&#x27;activité partielle&nbsp;» <a href="https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042487814#:~:text=adresse%20au%20pr%C3%A9fet%20du%20d%C3%A9partement,demande%20pr%C3%A9alable%20d%27autorisation%20d%27activit%C3%A9%20partielle">Code du travail, art. R. 5122-2</a></p><p>«&nbsp;n&#x27;a pas déposé de demande de versement auprès de l&#x27;autorité administrative dans un délai de six mois à compter du terme de la période couverte par l&#x27;autorisation&nbsp;» <a href="https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000046873593#:~:text=n%27a%20pas%20d%C3%A9pos%C3%A9%20de%20demande,la%20p%C3%A9riode%20couverte%20par%20l%27autorisation">Code du travail, art. L. 5122-1</a></p></details>
 
-  <h2>L'apprentissage</h2>
+  <h2 id="apprentissage">L'apprentissage</h2>
   <p>PuppetPaie fait la paie, la DPAE et la DSN d'un apprenti, en contrat à
      durée déterminée ou en CDI. Le contrat lui-même est un formulaire de l'État (le
      Cerfa FA13)&nbsp;: vous le remplissez et l'envoyez à votre Opco. Le
      logiciel ne demande pas l'aide à l'embauche, et ne fait pas la paie d'un
      apprenti artiste.</p>
-  <p>Une compagnie qui emploie un apprenti ne doit pas la taxe
+  <p data-smic-mensuels="6" data-mois="2026-12">Une compagnie qui emploie un apprenti ne doit pas la taxe
      d'apprentissage (0,59&nbsp;%) quand les salaires du mois d'avant ne
      dépassent pas six fois le Smic (11&nbsp;384&nbsp;€ en décembre 2026).
      PuppetPaie applique cette exonération dans la DSN et dans l'export
      comptable&nbsp;; le bulletin, lui, montre toujours la ligne de la taxe.</p>
+  <details class="textes" data-de="apprentissage"><summary>Textes</summary><p>«&nbsp;Au plus tard dans les cinq jours ouvrables qui suivent le début de l&#x27;exécution du contrat d&#x27;apprentissage, l&#x27;employeur transmet ce contrat&nbsp;» <a href="https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000039789635#:~:text=Au%20plus%20tard%20dans%20les,d%27apprentissage%2C%20l%27employeur%20transmet%20ce%20contrat">Code du travail, art. D. 6224-1</a></p><p>«&nbsp;Sont exonérés mensuellement de la taxe d&#x27;apprentissage […] n&#x27;excèdent pas six fois le montant du salaire minimum de croissance mensuel&nbsp;» <a href="https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053564455#:~:text=Sont%20exon%C3%A9r%C3%A9s%20mensuellement%20de%20la%20taxe%20d%27apprentissage">Code du travail, art. L. 6241-1</a></p></details>
 
-  <h2>Le contrat de professionnalisation</h2>
+  <h2 id="professionnalisation">Le contrat de professionnalisation</h2>
   <p>PuppetPaie en fait la paie, la DPAE et la DSN, en contrat à durée
      déterminée ou en CDI. Le contrat lui-même est un formulaire de l'État
      (Cerfa)&nbsp;: vous le remplissez et l'envoyez à votre Opco.</p>
+  <details class="textes" data-de="professionnalisation"><summary>Textes</summary><p>«&nbsp;L&#x27;employeur adresse le contrat de professionnalisation […] à l&#x27;opérateur de compétences, au plus tard dans les cinq jours qui suivent le début du contrat.&nbsp;» <a href="https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000049854565#:~:text=L%27employeur%20adresse%20le%20contrat%20de%20professionnalisation">Code du travail, art. D. 6325-1</a></p></details>
 
-  <h2>Les conventions de stage et les contrats aidés</h2>
+  <h2 id="stages">Les conventions de stage et les contrats aidés</h2>
   <p>PuppetPaie fait la gratification d’un stagiaire, sa DSN et son attestation de stage, pas la convention de stage, que signe l’école. Il ne fait pas les contrats aidés.</p>
+  <details class="textes" data-de="stages"><summary>Textes</summary><p>«&nbsp;La convention de stage est signée par l&#x27;établissement d&#x27;enseignement, l&#x27;organisme d&#x27;accueil, le stagiaire&nbsp;» <a href="https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029814152#:~:text=La%20convention%20de%20stage%20est,d%27enseignement%2C%20l%27organisme%20d%27accueil%2C%20le%20stagiaire">Code de l&#x27;éducation, art. D. 124-4</a></p></details>
 
-  <h2>Les mois faits avec un autre logiciel</h2>
+  <h2 id="autre-logiciel">Les mois faits avec un autre logiciel</h2>
   <p>Les mois faits avec votre ancien logiciel entrent dans l'historique,
      avec leurs bulletins et leurs DSN. Leur DSN reste celle de l'ancien
      logiciel&nbsp;: elle ne se refait pas ici.</p>
 
-  <h2>Changer de logiciel</h2>
+  <h2 id="changer-de-logiciel">Changer de logiciel</h2>
   <p>Vos données sont à vous, et rien n'est fermé&nbsp;:</p>
   <ul>
     <li>dans l'onglet Exports, la liste des contrats (numéro, salarié, début,
@@ -160,7 +175,7 @@ main p.pied{margin:4.5rem 0 0;text-align:center;font:400 .75rem/1.5 "Libre Frank
      une DSN dans son dossier d'import, et l'historique de vos salariés
      reprend là où l'ancien logiciel l'a laissé.</p>
 
-  <h2>Contact</h2>
+  <h2 id="contact">Contact</h2>
   <p><a href="mailto:puppetpaie@gmail.com">puppetpaie@gmail.com</a></p>
 
   <p class="pied"><a href="/">Accueil</a> · <a href="/utilisation/">Conditions d’utilisation</a> · <a href="/confidentialite/">Confidentialité</a></p>

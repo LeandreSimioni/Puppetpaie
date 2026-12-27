@@ -31,6 +31,9 @@
 
 use std::collections::BTreeMap;
 
+use droit::avis::{textes, Avis};
+use droit::{detail, dit};
+
 use crate::saisie::{Carte, VueDuMois};
 use crate::LignePaie;
 
@@ -121,11 +124,11 @@ fn cumul(jours: &BTreeMap<Jour, Heures>, debut: Jour, fin: Jour, seuil: Heures) 
     (total, passe)
 }
 
-/// CE QUI SE DIT SANS SE REFUSER sur la carte `carte` de la saisie `vue`, celle du salarie `salarie` (nomme `qui`) : ses
+/// CE QUI SE DIT SANS SE REFUSER sur la carte `carte` de la saisie `vue`, celle du salarie `salarie` : ses
 /// jours au-dela de 10 heures, puis de 12, ses semaines au-dela de 48 heures, et la premiere periode de douze semaines
 /// au-dela de 44 heures en moyenne, dont elle fait passer le seuil. Les heures sont les siennes et celles de ses autres
 /// engagements valides : ceux de `vue`, et ceux des mois voisins (`Stock::mois_valides`).
-pub(crate) fn au_dela_des_maximums(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, vue: &VueDuMois, carte: &Carte, salarie: &IdSalarie, qui: &str) -> R<Vec<String>> {
+pub(crate) fn au_dela_des_maximums(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, vue: &VueDuMois, carte: &Carte, salarie: &IdSalarie) -> R<Vec<Avis>> {
     let siens: BTreeMap<Jour, Heures> = heures_par_jour(ctx, carte.lignes())?.into_iter().filter(|(_, h)| *h > Heures::ZERO).collect();
     let (Some(premier), Some(dernier)) = (siens.keys().next().copied(), siens.keys().next_back().copied()) else {
         return Ok(Vec::new());
@@ -146,6 +149,7 @@ pub(crate) fn au_dela_des_maximums(ctx: &Contexte, compagnie: &crate::variables:
         }
     }
 
+    let textes = textes()?;
     let mut dits = Vec::new();
     // Les jours : un jour que la carte seule porte au-dela de 24 heures se refuse (`plus_d_une_journee`), il ne se dit
     // pas.
@@ -153,21 +157,18 @@ pub(crate) fn au_dela_des_maximums(ctx: &Contexte, compagnie: &crate::variables:
     let (tres_longs, longs): (Vec<(Jour, Heures)>, Vec<(Jour, Heures)>) = longs.into_iter().partition(|(_, h)| *h > MAXIMUM_QUOTIDIEN_CONVENU);
     let jours = |l: &[(Jour, Heures)]| l.iter().map(|(j, h)| format!("{} le {}", socle::texte::heures(*h), j.jj_mm())).collect::<Vec<String>>().join(", ");
     if !longs.is_empty() {
-        dits.push(format!(
-            "{} : {}. La durée quotidienne de travail effectif ne peut dépasser 10 heures (code du travail, L. 3121-18), \
-             sauf une convention ou un accord qui la porte jusqu'à 12 heures (L. 3121-19), une dérogation de l'inspecteur \
-             du travail ou l'urgence (L. 3121-18, 1° et 2°).",
-            qui,
-            jours(&longs)
-        ));
+        dits.push(
+            Avis::avertir(dit!("Plus de 10 heures dans une journée : vérifiez que votre accord le permet."), &textes.journee_de_dix_heures)
+                .et_selon(&textes.journee_de_douze_heures)
+                .en_detail(detail!("{}.", jours(&longs))),
+        );
     }
     if !tres_longs.is_empty() {
-        dits.push(format!(
-            "{} : {}. Au-delà de 12 heures dans une journée, il faut une dérogation de l'inspection du travail, sauf \
-             urgence (code du travail, L. 3121-18).",
-            qui,
-            jours(&tres_longs)
-        ));
+        dits.push(
+            Avis::avertir(dit!("Plus de 12 heures dans une journée : il faut l'accord de l'inspection du travail, sauf urgence."), &textes.journee_de_douze_heures)
+                .et_selon(&textes.journee_de_dix_heures)
+                .en_detail(detail!("{}.", jours(&tres_longs))),
+        );
     }
 
     // Les semaines civiles qui touchent la carte.
@@ -181,12 +182,10 @@ pub(crate) fn au_dela_des_maximums(ctx: &Contexte, compagnie: &crate::variables:
         s = s.apres(Duree::jours(7))?;
     }
     if !hebdomadaires.is_empty() {
-        dits.push(format!(
-            "{} : {}. Une semaine ne peut dépasser 48 heures de travail, sauf circonstances exceptionnelles autorisées \
-             par l'administration, jusqu'à 60 heures (code du travail, L. 3121-20 et L. 3121-21).",
-            qui,
-            hebdomadaires.join(", ")
-        ));
+        dits.push(
+            Avis::avertir(dit!("Plus de 48 heures dans une semaine : il faut l'autorisation de l'administration."), &textes.semaine_de_48_heures)
+                .en_detail(detail!("{}.", hebdomadaires.join(", "))),
+        );
     }
 
     // Les periodes de douze semaines qui touchent la carte : la premiere dont elle fait passer le seuil.
@@ -196,15 +195,10 @@ pub(crate) fn au_dela_des_maximums(ctx: &Contexte, compagnie: &crate::variables:
         let fin = s.apres(Duree::jours(7 * semaines - 1))?;
         let (total, passe) = cumul(&tous, s, fin, seuil);
         if passe.is_some_and(|j| siens.contains_key(&j)) {
-            dits.push(format!(
-                "{} : {} par semaine en moyenne du {} au {}. Sur 12 semaines de suite, la moyenne ne peut dépasser 44 \
-                 heures ; un accord collectif ou l'administration peut la porter jusqu'à 46 heures (code du travail, \
-                 L. 3121-22 à L. 3121-24).",
-                qui,
-                socle::texte::heures(total.reparties_sur(semaines as usize)),
-                s.jj_mm(),
-                fin.jj_mm()
-            ));
+            dits.push(
+                Avis::avertir(dit!("Plus de 44 heures par semaine en moyenne sur douze semaines : vérifiez que votre accord le permet."), &textes.douze_semaines_a_44_heures)
+                    .en_detail(detail!("{} par semaine en moyenne, du {} au {}.", socle::texte::heures(total.reparties_sur(semaines as usize)), s.jj_mm(), fin.jj_mm())),
+            );
             break;
         }
         s = s.apres(Duree::jours(7))?;

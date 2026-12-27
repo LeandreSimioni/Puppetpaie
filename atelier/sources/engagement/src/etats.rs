@@ -720,13 +720,13 @@ impl RepriseDeLAnnee {
         if !droit::caisse_conges::personnel_du_spectacle(nat, &sal)? {
             return Ok(false);
         }
-        let p = self.importe.paies().get(&self.mois).ok_or_else(|| refus(format!("{} : aucune paie reprise en {}", self.qui, self.mois)))?;
+        let p = self.importe.paies().get(&self.mois).ok_or_else(|| socle::refus!("{} : aucune paie reprise en {}", self.qui, self.mois))?;
         let Some(contrat) = self.importe.contrat_de_la_paie(p)? else {
-            return Err(refus(format!(
+            return Err(socle::refus!(
                 "{} : ni l'engagement ni sa paie {} ne disent le début du contrat, dont la durée dit s'il est déclaré à la caisse des Congés Spectacles",
                 self.qui,
                 socle::texte::de(&self.mois.libelle(Graphie::Accentuee))
-            )));
+            ));
         };
         droit::caisse_conges::affilie(nat, &sal, &contrat)
     }
@@ -931,7 +931,7 @@ impl PorteursDesCorrections {
             .iter()
             .filter(|(m, p)| **p == porteur && **m < porteur)
             .map(|(m, _)| {
-                self.attentes.get(m).ok_or_else(|| socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!("les corrections de {} que la DSN de {} porte n'ont pas été calculées", m, porteur)))
+                self.attentes.get(m).ok_or_else(|| socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, socle::mots!("les corrections de {} que la DSN de {} porte n'ont pas été calculées", m, porteur)))
             })
             .collect()
     }
@@ -1253,7 +1253,7 @@ fn ecart_d_un_versement_porte(
 ) -> R<EcartDeclare> {
     let siens: Vec<&Depart> = departs.de(salarie, numero).iter().filter(|d| d.envoi == Envoi::Dsn && d.mois == Some(mois)).collect();
     // L'appel ne se fait que pour un contrat qu'un depart par `porteur` porte (`ecarts_portes`) : sans lui, un defaut.
-    let defaut = || socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!("{} : aucune DSN de {} n'a porté le versement de rappels de {}", ctx.nomme(salarie), porteur, mois));
+    let defaut = || socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, socle::mots!("{} : aucune DSN de {} n'a porté le versement de rappels de {}", ctx.nomme(salarie), porteur, mois));
     let premier = siens.iter().position(|d| d.par == Some(porteur)).ok_or_else(defaut)?;
     let dernier = siens.iter().rposition(|d| d.par == Some(porteur)).ok_or_else(defaut)?;
     let illisible = || socle::refus!("{} : ce que la DSN a déclaré du versement des rappels de salaire {} ne se relit pas dans son entrée.", ctx.nomme(salarie), socle::texte::de(&mois.libelle(Graphie::Accentuee)));
@@ -1289,7 +1289,7 @@ pub(crate) fn ecarts_portes(
     for (cle, numero) in departs.engagements().filter(|(cle, _)| seul.is_none_or(|s| s == *cle)) {
         for d in departs.de(cle, numero).iter().filter(|d| d.envoi == Envoi::Dsn && d.par == Some(porteur)) {
             // Un depart de DSN dit toujours son mois (`Depart::mois`) : sans lui, un defaut.
-            let mois = d.mois.ok_or_else(|| socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!("{} : un départ de DSN porté par {} ne dit pas son mois", ctx.nomme(cle), porteur)))?;
+            let mois = d.mois.ok_or_else(|| socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, socle::mots!("{} : un départ de DSN porté par {} ne dit pas son mois", ctx.nomme(cle), porteur)))?;
             let porte = (mois, cle.clone(), numero.clone());
             if !portes.contains(&porte) {
                 portes.push(porte);
@@ -1349,7 +1349,7 @@ pub(crate) fn ecarts_portes(
 pub fn verses_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, departs: &Departs, porteurs: &PorteursDesCorrections) -> R<VersesDuMois> {
     // Les porteurs ne savent que les mois jusqu'au dernier lu : un mois d'apres, un defaut de l'appelant.
     if let Some(dernier) = porteurs.dernier_lu().filter(|d| mois > *d) {
-        return Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, format!("{} se lit avec des corrections lues jusqu'à {} seulement", mois, dernier)));
+        return Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, socle::mots!("{} se lit avec des corrections lues jusqu'à {} seulement", mois, dernier)));
     }
     let ou = porteurs.de(mois);
     let mut de_cote_ici: Vec<PaieDeCote> = Vec::new();
@@ -2042,7 +2042,7 @@ fn lire_les_apports(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaC
         let mut out = Vec::new();
         for (v, a) in &lus.as_ref().map_err(Clone::clone)?.0 {
             if contrat_intermittent(v.objet())? {
-                out.push(a.clone()?.retraite.ok_or_else(|| refus(format!(socle::du_logiciel!("{} : la paie d'intermittent de {} ne dit pas ce qu'elle apporte à l'année de sa retraite."), qui_de(ctx, v.objet()), mois)))?);
+                out.push(a.clone()?.retraite.ok_or_else(|| socle::refus!(socle::du_logiciel!("{} : la paie d'intermittent de {} ne dit pas ce qu'elle apporte à l'année de sa retraite."), qui_de(ctx, v.objet()), mois))?);
             }
         }
         out.extend(versements(&contrat_intermittent, &|_| Ok(true), &crate::calcul::ajouter_a_la_retraite_de_l_annee)?);
@@ -2075,7 +2075,7 @@ fn lire_les_apports(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaC
 fn page_a_recalculer(mois: Mois) -> Echec {
     socle::echec::erreur(
         socle::echec::Classe::ChapitreARecalculer,
-        format!("Paie {} : pas encore recalculée depuis la mise à jour du logiciel. Ouvrez le logiciel pour la recalculer.", socle::texte::de(&mois.libelle(socle::mois::Graphie::Accentuee))),
+        socle::mots!("Paie {} : pas encore recalculée depuis la mise à jour du logiciel. Ouvrez le logiciel pour la recalculer.", socle::texte::de(&mois.libelle(socle::mois::Graphie::Accentuee))),
     )
 }
 
@@ -2136,7 +2136,7 @@ impl LuDUnMois {
         let mut paies = Vec::new();
         for (i, _, e) in &self.engagements.as_ref().map_err(Clone::clone)?.1 {
             e.clone()?;
-            paies.push(relues.get(i).cloned().ok_or_else(|| refus("la relecture du mois n'a pas cette paie"))??);
+            paies.push(relues.get(i).cloned().ok_or_else(|| socle::refus!("la relecture du mois n'a pas cette paie"))??);
         }
         Ok(paies)
     }
@@ -2188,7 +2188,7 @@ impl LuDUnMois {
     fn relue_de(&self, passe: &crate::variables::PasseDUnMois, o: &Objet) -> R<Option<Paie>> {
         let (_, valides) = self.engagements.as_ref().map_err(Clone::clone)?;
         let Some((i, _, _)) = valides.iter().find(|(_, v, _)| v.objet().place == o.place) else { return Ok(None) };
-        Ok(Some(passe.relues.get(i).cloned().ok_or_else(|| refus("la relecture du mois n'a pas cette paie"))??))
+        Ok(Some(passe.relues.get(i).cloned().ok_or_else(|| socle::refus!("la relecture du mois n'a pas cette paie"))??))
     }
 }
 
@@ -2781,7 +2781,7 @@ impl EcartDeNet {
 /// La paie de l'engagement `o` pour `mois`, calculee maintenant : `{"paie", "fiches", "pas"}`.
 pub(crate) fn calculer(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Objet, mois: Mois) -> R<PaieEcrite> {
     let i = rang_dans(ctx, o, mois)?;
-    calculer_les_rangs(ctx, compagnie, mois, &[i])?.pop().ok_or_else(|| refus("le calcul du mois n'a pas cette paie"))
+    calculer_les_rangs(ctx, compagnie, mois, &[i])?.pop().ok_or_else(|| socle::refus!("le calcul du mois n'a pas cette paie"))
 }
 
 /// UNE PAIE VALIDEE GARDE CE QU'ELLE A PAYE D'INDEMNITE KILOMETRIQUE (`crate::kilometres_au_bareme`) : le calcul qui la
@@ -2800,7 +2800,7 @@ pub(crate) fn poser_les_paies_ecrites(racine: &Path, mois: Mois, objets: &[Objet
         let o = objets
             .iter()
             .find(|o| o.carte().salarie == e.salarie && o.carte().numero.as_ref() == Some(&numero))
-            .ok_or_else(|| refus(format!("{} : l'engagement validé {} n'est pas parmi ceux du mois.", mois, numero)))?;
+            .ok_or_else(|| socle::refus!("{} : l'engagement validé {} n'est pas parmi ceux du mois.", mois, numero))?;
         let paie = crate::paies::chapitre(racine, o, mois)?.and_then(|c| c.ecrite().map(|p| p.paie.engagement.lignes.clone()));
         if let Some(v) = e.valide.as_mut() {
             v.paie_ecrite = paie;
@@ -2841,10 +2841,10 @@ fn calculer_les_rangs(ctx: &Contexte, compagnie: &crate::variables::VariablesDeL
     rangs
         .iter()
         .map(|i| {
-            let j = *places.get(i).ok_or_else(|| refus("le calcul du mois n'a pas cette paie"))?;
-            let mut p = s.paies.get(j).cloned().ok_or_else(|| refus("le calcul du mois n'a pas cette paie"))?;
-            let o = i.dans(&objets).ok_or_else(|| refus("le calcul du mois n'a pas cette paie"))?;
-            let carte = data.engagements.get(j).ok_or_else(|| refus("le calcul du mois n'a pas cette paie"))?;
+            let j = *places.get(i).ok_or_else(|| socle::refus!("le calcul du mois n'a pas cette paie"))?;
+            let mut p = s.paies.get(j).cloned().ok_or_else(|| socle::refus!("le calcul du mois n'a pas cette paie"))?;
+            let o = i.dans(&objets).ok_or_else(|| socle::refus!("le calcul du mois n'a pas cette paie"))?;
+            let carte = data.engagements.get(j).ok_or_else(|| socle::refus!("le calcul du mois n'a pas cette paie"))?;
             p.ecrire().rappels = rappels_verses(ctx, compagnie, o, mois, carte)?;
             let pas = prelevement(ctx, &p, &s.paies[..j])?;
             let trop = crate::trop_percu::au_dela(ctx, &p, pas.as_ref())?;
@@ -3024,7 +3024,7 @@ fn jour_du_versement_de_rappels(ctx: &Contexte, contrat: &Paie, mois: Mois, dit:
     }
     match droit::versement::Versement::de_la_fiche(&ctx.entreprise_au(&mois.dernier_jour()), &*contrat.engagement.nat()?)? {
         droit::versement::Versement::FinDuContrat => Err(socle::echec::cle(
-            format!(
+            socle::mots!(
                 "{} : la compagnie verse les salaires à la fin du contrat, et ce contrat est fini : dire le jour du versement \
                  des rappels de salaire, case « Date de paiement » de la carte.",
                 ctx.nomme(&contrat.salarie.id)
@@ -3046,7 +3046,7 @@ fn calculer_le_versement(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: 
     // Une ligne de rappel dont le mois n'est pas dit ne se calcule pas : la carte se complete.
     if v.lignes.iter().any(|l| l.rappel().is_some_and(|r| r.mois_rappele.is_none())) {
         return Err(socle::echec::cle(
-            format!("{} : dire le mois que rappelle chaque rappel de salaire, case « Mois rappelé ».", ctx.nomme(&salarie)),
+            socle::mots!("{} : dire le mois que rappelle chaque rappel de salaire, case « Mois rappelé ».", ctx.nomme(&salarie)),
             "lignes",
         ));
     }
@@ -3437,12 +3437,12 @@ fn paie_rappelee(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaComp
     if o.couvre(r)? {
         let i = RangDansLeMois::du_premier(&compagnie.du_mois(r)?, |x| x.place == o.place).ok_or_else(|| socle::refus!("{} ne touche pas {}", qui_de(ctx, o), r))?;
         let (mut data, places, _) = compagnie.saisie_des_rangs(r, &[i])?;
-        let j = *places.get(&i).ok_or_else(|| refus("le calcul du mois n'a pas cette paie"))?;
+        let j = *places.get(&i).ok_or_else(|| socle::refus!("le calcul du mois n'a pas cette paie"))?;
         if let Some(e) = data.engagements.get_mut(j) {
             e.rappels_recus = rappels;
         }
         let s = crate::charger_donnees(ctx, compagnie, &data, crate::LectureDesCartes::Saisie, &[])?;
-        return s.paies.into_iter().nth(j).ok_or_else(|| refus("le calcul du mois n'a pas cette paie"));
+        return s.paies.into_iter().nth(j).ok_or_else(|| socle::refus!("le calcul du mois n'a pas cette paie"));
     }
     match crate::importe::Importe::de(o.clone()) {
         Some(imp) if imp.paies().contains_key(&r) => crate::ecarts::calculee(&ctx.lu, ctx.aujourdhui, compagnie, &imp, r, rappels),
@@ -3665,16 +3665,16 @@ pub fn valides_maintenant(ctx: &Contexte, voulus: &[Objet]) -> R<Vec<Valide>> {
 fn completee_sans_calcul(ctx: &Contexte, mut o: Objet, a: stock::ARefaire) -> R<Valide> {
     let saisie = saisie_de(&o);
     let e = o.brut_mut();
-    let mut v = e.valide.take().or_else(|| e.precedente.take()).ok_or_else(|| refus("validation illisible"))?;
+    let mut v = e.valide.take().or_else(|| e.precedente.take()).ok_or_else(|| socle::refus!("validation illisible"))?;
     if v.saisie.as_ref().is_some_and(|s| s.carte.salarie != saisie.carte.salarie || s.carte.numero != saisie.carte.numero) {
-        return Err(refus(format!("{} : compléter d'abord les cartes à compléter ; le salarié se change ensuite. Rien n'est écrit.", qui_de(ctx, &o))));
+        return Err(socle::refus!("{} : compléter d'abord les cartes à compléter ; le salarié se change ensuite. Rien n'est écrit.", qui_de(ctx, &o)));
     }
     v.saisie = Some(saisie);
     e.valide = Some(v);
     e.precedente = None;
     e.a_refaire = Some(a);
     stock::ecrire_a_sa_place(ctx, &mut o)?;
-    Valide::de(o).ok_or_else(|| refus("validation illisible"))
+    Valide::de(o).ok_or_else(|| socle::refus!("validation illisible"))
 }
 
 /// « VALIDER L'ENGAGEMENT » : l'engagement `o` de l'ecran de `mois` ecrit sa saisie telle qu'elle est, et
@@ -3736,14 +3736,14 @@ fn pas_avant_un_solde_valide(ctx: &Contexte, o: &Objet) -> R<()> {
         if fin > o.premier_mois() && crate::paies::presentes(&ctx.racine, &x)?.contains_key(&fin) {
             return Err(socle::refus!(
                 "{} : sa paie {}, qui solde son contrat payé au mois, est déjà validée ; une paie au mois {} ne se valide \
-                 pas après elle (L3242-1). Pour la faire, retirez d'abord l'engagement {}, validez celui-ci, puis refaites \
-                 {}. Rien n'est écrit.",
+                 pas après elle. Pour la faire, retirez d'abord l'engagement {}, validez celui-ci, puis refaites {}.",
                 qui_de(ctx, &o),
                 socle::texte::de(&fin.libelle(Graphie::Accentuee)),
                 socle::texte::de(&o.premier_mois().libelle(Graphie::Accentuee)),
                 socle::texte::de(&fin.libelle(Graphie::Accentuee)),
                 fin.libelle(Graphie::Accentuee),
-            ));
+            )
+            .selon(&droit::avis::textes()?.salaire_mensuel));
         }
     }
     Ok(())
@@ -3846,7 +3846,7 @@ fn valider_celui_ci(
     let refaite = o.brut.a_refaire.as_ref().filter(|a| a.validee).cloned();
     if let Some(a) = &refaite {
         if o.est_valide() && !a.complete() {
-            return Err(refus(format!("{} : {}", qui_de(ctx, &o), a.dit())));
+            return Err(socle::refus!("{} : {}", qui_de(ctx, &o), a.dit()));
         }
         let reste = a.sans_le_mois(&o, mois)?;
         if !reste.complete() || !autres_a_refaire(ctx, &o, false)?.is_empty() {
@@ -3926,7 +3926,7 @@ fn valider_celui_ci(
             suites.ajouter(Suite { engagement: x, compteur: None });
         }
     }
-    Valide::de(o).ok_or_else(|| refus("validation illisible"))
+    Valide::de(o).ok_or_else(|| socle::refus!("validation illisible"))
 }
 
 /// L'EMPLOI QUE LA CASE « Métier » MONTRE S'ECRIT A LA VALIDATION (Leandre, 16/12/2026 : « ce qu'on voit dans la case est
@@ -4782,7 +4782,7 @@ pub fn desactiver(ctx: &Contexte, mut o: Objet, departs: &Departs) -> R<NonActif
     }
     o.brut_mut().non_actif = Some(stock::NonActif { le, version });
     stock::ecrire_a_sa_place(ctx, &mut o)?;
-    NonActif::de(o).ok_or_else(|| refus("désactivation illisible"))
+    NonActif::de(o).ok_or_else(|| socle::refus!("désactivation illisible"))
 }
 
 /// LES ENGAGEMENTS NON ACTIFS QUE `mois` MONTRERAIT, tels qu'ils sont ecrits, chacun lu ou refuse pour lui seul
@@ -5237,7 +5237,7 @@ pub fn etat_des_papiers(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, v: &
         // UN PAPIER EST SIGNE : on ne compare qu'a lui. L'engagement dit ce qu'il dit : rien a signer, et l'avenant qui
         // attendait n'attend plus.
         // Le papier signe parti sur une version qui ne se retrouve pas : l'avenant n'a pas d'ancien texte ici.
-        let du_signe = version_dite(v, s).ok_or_else(|| { let e = papier_sans_version(v); refus(format!("{} L'avenant qui dit ce qui a changé depuis s'écrit hors du logiciel.", e.phrase)) })?;
+        let du_signe = version_dite(v, s).ok_or_else(|| { let e = papier_sans_version(v); socle::refus!("{} L'avenant qui dit ce qui a changé depuis s'écrit hors du logiciel.", e.phrase) })?;
         if !change(Some(du_signe))? {
             return Ok((AFaire::Rien, None));
         }
@@ -5415,10 +5415,10 @@ pub fn version_dite(v: &Valide, p: &Papier) -> Option<VersionDeLEngagement> {
 /// Le refus d'un papier dont la version ne se retrouve pas (`version_dite`), qui nomme le contrat.
 pub fn papier_sans_version(v: &Valide) -> socle::echec::Echec {
     let numero = crate::numeros::numero_dit(v.objet.brut.saisie.carte.numero.as_ref(), "n° ", "", "sans numéro");
-    refus(format!(
+    socle::refus!(
         "Un papier du contrat {} est parti sans dire la version de l'engagement qu'il portait, et l'engagement a été validé de nouveau depuis : ce qu'il a dit ne se retrouve pas.",
         numero
-    ))
+    )
 }
 
 /// L'ETAT DES PAPIERS A SIGNER D'UN ENGAGEMENT (`etat_des_papiers`) : le dernier papier signe, le papier qui attend sa
@@ -5655,11 +5655,11 @@ pub fn version_du_papier(v: &Valide, depuis: VersionDeLEngagement) -> R<stock::V
     let numero = || crate::numeros::numero_dit(v.objet.brut.saisie.carte.numero.as_ref(), "n° ", "", "sans numéro");
     let version = v.version_numero(depuis);
     if version.is_some_and(|x| x.est_illisible()) {
-        return Err(refus(format!("Ce que disait le papier parti du contrat {} ne se lit plus dans le logiciel : le relire, et faire signer un avenant s'il dit autre chose que la carte.", numero())));
+        return Err(socle::refus!("Ce que disait le papier parti du contrat {} ne se lit plus dans le logiciel : le relire, et faire signer un avenant s'il dit autre chose que la carte.", numero()));
     }
     version.ok_or_else(|| {
         let numero = numero();
-        refus(format!("La version de l'engagement sur laquelle un papier du contrat {} est parti ne se retrouve pas : ce qu'il a dit ne se compare pas à l'engagement.", numero))
+        socle::refus!("La version de l'engagement sur laquelle un papier du contrat {} est parti ne se retrouve pas : ce qu'il a dit ne se compare pas à l'engagement.", numero)
     })
 }
 

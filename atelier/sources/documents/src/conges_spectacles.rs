@@ -58,8 +58,8 @@ pub fn adherent(ent: &ChampsEntreprise) -> R<String> {
         _ => {
             return Err(droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::CongesspectaclesAdherent).refus(
                 socle::echec::Classe::Refuse,
-                "le numéro d'adhérent Congés Spectacles manque : dix chiffres suivis d'une lettre, tel qu'il figure sur \
-                 les courriers d'Audiens",
+                socle::mots!("le numéro d'adhérent Congés Spectacles manque : dix chiffres suivis d'une lettre, tel qu'il figure sur \
+                 les courriers d'Audiens"),
             ))
         }
     };
@@ -305,7 +305,7 @@ impl MoisPaye {
 impl ContratDuCertificat {
     /// Ses dates, du debut a la fin : un contrat sans fin n'a pas de certificat.
     fn periode(&self) -> R<Periode> {
-        self.engagement.contrat().fermee().ok_or_else(|| socle::echec::refus("un contrat sans fin n'a pas de certificat"))
+        self.engagement.contrat().fermee().ok_or_else(|| socle::refus!("un contrat sans fin n'a pas de certificat"))
     }
 
     /// Le brut du contrat entier : la somme du brut de ses mois.
@@ -412,7 +412,7 @@ fn au_31_mars(periode: Periode, dates_travail: &[Jour], cachets: Cachets, jours:
     if let Some(h) = heures.filter(|h| !h.est_nul()) {
         return Err(erreur(
             Classe::Illisible,
-            format!(
+            socle::mots!(
                 "Contrat {} à cheval sur le 31 mars ET porteur d'heures ({} h) : les heures ne sont pas datées, le moteur ne sait pas les répartir entre les deux périodes de congés. Scinder le contrat en deux engagements dans le fichier de paie.",
                 nomme(numero),
                 socle::grandeurs::ecrit::texte::dit(courte(h))
@@ -423,7 +423,7 @@ fn au_31_mars(periode: Periode, dates_travail: &[Jour], cachets: Cachets, jours:
     if cachets != Cachets::de_dates(n) || jours != Jours::de_dates(n) {
         return Err(erreur(
             Classe::Illisible,
-            format!(
+            socle::mots!(
                 "Contrat {} à cheval sur le 31 mars : cachets déclarés {}, jours déclarés {}, dates travaillées {}. La répartition entre les deux périodes de congés serait arbitraire. Scinder le contrat en deux engagements dans le fichier de paie.",
                 nomme(numero),
                 dit(cachets),
@@ -494,7 +494,7 @@ pub fn certificats(paie: &ContratDuCertificat, premier_numero: Option<NumeroDeCe
                 None => {
                     return Err(erreur(
                         Classe::Illisible,
-                        format!(
+                        socle::mots!(
                             "Contrat {0} à cheval sur le 31 mars : du {2} au {3}, il compte des cachets ({1}), et aucun taux de cachet n'est écrit : le brut de chaque période de congés ne se répartit pas sans lui, et le logiciel ne l'invente pas. Écrire le taux sur la ligne de cachet de l'engagement.",
                             nomme(e.numero.as_ref()),
                             nb.dit(),
@@ -523,7 +523,7 @@ pub fn certificats(paie: &ContratDuCertificat, premier_numero: Option<NumeroDeCe
             };
             return Err(erreur(
                 Classe::Illisible,
-                format!(
+                socle::mots!(
                     "Découpage au 31 mars incohérent pour {} : {} répartis pour un brut de {}.",
                     qui, socle::texte::euros(total), socle::texte::euros(brut_du_contrat)
                 ),
@@ -744,7 +744,7 @@ pub fn description(certs: &[(Certificat, &ContratDuCertificat)], ent: &Entrepris
 pub fn description_des_contrats(paires: &[(&ContratDuCertificat, Option<NumeroDeCertificat>)], ent: &EntrepriseDuDocument) -> R<pdf::Description> {
     if ent.congesspectacles_adherent.remplie().is_none() {
         return Err(droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::CongesspectaclesAdherent)
-            .refus(Classe::Manque, "Il manque le numéro d'adhérent Congés Spectacles de la compagnie."));
+            .refus(Classe::Manque, socle::mots!("Il manque le numéro d'adhérent Congés Spectacles de la compagnie.")));
     }
     let mut tous: Vec<(Certificat, &ContratDuCertificat)> = Vec::new();
     for (p, premier) in paires {

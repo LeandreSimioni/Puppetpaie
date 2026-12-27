@@ -12,7 +12,7 @@ use engagement::numeros::NumeroDeBulletin;
 use socle::date::Jour;
 use socle::mois::{Graphie, Mois};
 use socle::texte::{chiffres_en_euros, euros};
-use socle::echec::{refus, R};
+use socle::echec::R;
 use socle::grandeurs::{Montant, Taux};
 use droit::pas::Versement;
 use droit::forme_bareme::{self as cot, IdDeCotisation, Pile};
@@ -332,7 +332,7 @@ pub(crate) fn emploi_imprime(e: &engagement::Engagement, sal: &FicheSalarie) -> 
 pub fn convention_du_contrat(ent: &ChampsEntreprise, sp: Option<&droit::fiche::Spectacle>, sal: &ChampsSalarie, metier: Option<&droit::emplois::Metier>, jour: &Jour) -> R<(droit::fiche::Idcc, String)> {
     let Some(idcc_compagnie) = &ent.idcc else {
         return Err(droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::Idcc)
-            .refus(socle::echec::Classe::Refuse, "Il manque la convention collective de la compagnie."));
+            .refus(socle::echec::Classe::Refuse, socle::mots!("Il manque la convention collective de la compagnie.")));
     };
     let idcc = engagement::minima::idcc_du_contrat(idcc_compagnie, sp, sal, metier)?;
     let libelle = if idcc == droit::fiche::IDCC_1734 {
@@ -678,6 +678,8 @@ const AUTRES: &str = "Autres charges dues par l'employeur";
 const CONVENTION: &str = "Cotisations statutaires ou prévues par la convention collective";
 const CSG_DEDUCTIBLE: &str = "CSG déductible de l'impôt sur le revenu";
 const CSG_NON_DEDUCTIBLE: &str = "CSG/CRDS non déductible de l'impôt sur le revenu";
+const CSG_DEDUCTIBLE_REMPLACEMENT: &str = "CSG déductible de l'activité partielle";
+const CSG_NON_DEDUCTIBLE_REMPLACEMENT: &str = "CSG/CRDS non déductible de l'activité partielle";
 const PREVOYANCE: &str = "Prévoyance, Incapacité, Invalidité, Décès, Autres";
 const OBLIGATOIRES: &str = "COTISATIONS ET CONTRIBUTIONS SOCIALES OBLIGATOIRES";
 const TOTAL_OBLIGATOIRES: &str = "TOTAL DES COTISATIONS ET CONTRIBUTIONS OBLIGATOIRES";
@@ -730,6 +732,10 @@ fn rang(l: &engagement::calcul::LigneCotisation, garanties: &[IdDeCotisation]) -
         Rang::Ligne(9, CSG_DEDUCTIBLE)
     } else if *id == cot::CSG_CRDS_ND {
         Rang::Ligne(10, CSG_NON_DEDUCTIBLE)
+    } else if *id == cot::CSG_DED_REMPLACEMENT {
+        Rang::Ligne(9, CSG_DEDUCTIBLE_REMPLACEMENT)
+    } else if *id == cot::CSG_CRDS_ND_REMPLACEMENT {
+        Rang::Ligne(10, CSG_NON_DEDUCTIBLE_REMPLACEMENT)
     } else if engagement::calcul::ALLEGEMENTS.contains(id) {
         Rang::Allegement
     } else {
@@ -1367,7 +1373,7 @@ fn blocs_un(j: &Jeu, ent: &ChampsEntreprise) -> R<Vec<Bloc>> {
             tiret,
             match e.quotite_reference()? {
                 Some(q) => q.dite(),
-                None => return Err(refus("nombre de jours absent")),
+                None => return Err(socle::refus!("nombre de jours absent")),
             }
         );
         ligne_caisse = Vec::new();
@@ -1801,7 +1807,7 @@ pub fn jeux_et_description(
         });
     }
     if jeux.is_empty() {
-        return Err(refus("Aucun bulletin à écrire : toutes les paies sont des mois sans paie."));
+        return Err(socle::refus!("Aucun bulletin à écrire : toutes les paies sont des mois sans paie."));
     }
     description(&jeux, ent)
 }

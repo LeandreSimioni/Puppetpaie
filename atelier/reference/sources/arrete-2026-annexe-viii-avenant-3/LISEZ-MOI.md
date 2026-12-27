@@ -30,6 +30,8 @@ logiciel ouvre leur convention.
 
 ## Empreintes
 
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+
 - `dila-jorf-agrement-avenant-3-annexe-viii-20261206-article-1.xml` : `8d9cc7763f0549cf9f1487d664abfb2f72132f734c7aac3a888e6851a02d9298`
 - `dila-jorf-agrement-avenant-3-annexe-viii-20261206-article-2.xml` : `cfb8994c5974af6fe30c690264c2bdd3bf60908de61e4acec7e5b2e2c7392669`
 - `dila-jorf-agrement-avenant-3-annexe-viii-20261206-texte.xml` : `53c01cedc6f17c5ce297e63a3ab3b7a4d2b864025391db5e4f3ea5fd470e885e`

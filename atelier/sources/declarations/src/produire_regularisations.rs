@@ -111,7 +111,7 @@ pub fn regularisations_pour(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
             let version = c.valide.version().ok_or_else(|| {
                 erreur(
                     Classe::MoisNonRegularisable,
-                    format!("Correction de {} pour {} : la validation de l'engagement ne porte pas son numéro de version, ce qu'elle déclare ne se dit pas. La revalider.", mois, ctx.nomme(&apres.salarie.id)),
+                    socle::mots!("Correction de {} pour {} : la validation de l'engagement ne porte pas son numéro de version, ce qu'elle déclare ne se dit pas. La revalider.", mois, ctx.nomme(&apres.salarie.id)),
                 )
             })?;
             let decidee_le = Some(c.valide.le().jour_de_paris());
@@ -123,8 +123,8 @@ pub fn regularisations_pour(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
             let refus = |quoi: &str| {
                 erreur(
                     Classe::MoisNonRegularisable,
-                    format!(
-                        "Correction de {} pour {} (contrat {}) : {}. Une régularisation annule ce qui a été DECLARE : elle le lit dans la version de l'engagement sur laquelle la DSN est partie, elle ne le recalcule pas. La DSN de {} ne se produit pas tant que ce n'est pas réglé.",
+                    socle::mots!(
+                        "Correction de {} pour {} (contrat {}) : {}. Une régularisation annule ce qui a été déclaré : elle le lit dans la version de l'engagement sur laquelle la DSN est partie, elle ne le recalcule pas. La DSN de {} ne se produit pas tant que ce n'est pas réglé.",
                         mois,
                         ctx.nomme(&apres.salarie.id),
                         engagement::numeros::numero_dit(numero.as_ref(), "", "", "sans numéro"),
@@ -134,7 +134,7 @@ pub fn regularisations_pour(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
                 )
             };
             if numero.is_none() {
-                return Err(refus("le numéro sous lequel le contrat a été déclaré (S21.G00.40.009) n'est pas connu"));
+                return Err(refus("le numéro sous lequel le contrat a été déclaré n'est pas connu"));
             }
             let lu = versement_declare::dernier_declare(ctx, compagnie, c.valide.objet(), departs, mois, mois_courant)
                 .map_err(|e| Echec { a_part: e.a_part, ..refus(&e.phrase) })?
@@ -170,7 +170,7 @@ fn versements_a_corriger(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, moi
                 let version = c.valide.version().ok_or_else(|| {
                     erreur(
                         Classe::MoisNonRegularisable,
-                        format!("Correction de {} pour {} : le contrat ne porte pas son numéro de version. Le revalider.", mois, ctx.nomme(&c.present.salarie.id)),
+                        socle::mots!("Correction de {} pour {} : le contrat ne porte pas son numéro de version. Le revalider.", mois, ctx.nomme(&c.present.salarie.id)),
                     )
                 })?;
                 let decidee_le = Some(c.le.jour_de_paris());
@@ -217,7 +217,7 @@ fn annulations(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, departs: &eng
         let lu = versement_declare::dernier_declare(ctx, compagnie, n.objet(), departs, mois, mois_courant)?
             .ok_or_else(|| {
                 let numero = engagement::numeros::numero_dit(n.objet().carte().numero.as_ref(), "le contrat ", "", "un contrat sans numéro");
-                erreur(Classe::Illisible, format!("{} : aucune DSN partie n'a déclaré {} de ce mois", mois, numero))
+                erreur(Classe::Illisible, socle::mots!("{} : aucune DSN partie n'a déclaré {} de ce mois", mois, numero))
             })?;
         let apres = lu.avant.annulee();
         out.portees.push(Reg {
@@ -255,7 +255,7 @@ pub fn versions_portees(ctx: &Contexte, regs: &[Reg], nic: &droit::fiche::Nic) -
             continue;
         }
         let numero = r.apres.engagement.numero.clone().ok_or_else(|| {
-            erreur(Classe::MoisNonRegularisable, format!("{} : la correction de {} n'a pas de numéro de contrat (S21.G00.40.009).", r.mois, ctx.nomme(&r.apres.salarie.id)))
+            erreur(Classe::MoisNonRegularisable, socle::mots!("{} : la correction de {} n'a pas de numéro de contrat (S21.G00.40.009).", r.mois, ctx.nomme(&r.apres.salarie.id)))
         })?;
         let v = VersionPortee { salarie: r.apres.salarie.id.clone(), numero, version: r.version, mois: r.mois };
         if !out.contains(&v) {
@@ -277,7 +277,7 @@ fn ajout(mois: Mois, version: VersionDeLEngagement, decidee_le: Option<Jour>, ap
     if apres.engagement.numero.is_none() {
         return Err(erreur(
             Classe::MoisNonRegularisable,
-            format!("{} : le contrat ajouté après la DSN de ce mois n'a pas de numéro (S21.G00.40.009). Le revalider.", mois),
+            socle::mots!("{} : le contrat ajouté après la DSN de ce mois n'a pas de numéro (S21.G00.40.009). Le revalider.", mois),
         ));
     }
     let declare = VersementDeclare {

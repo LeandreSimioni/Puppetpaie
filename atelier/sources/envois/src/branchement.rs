@@ -110,11 +110,11 @@ impl AuJourDuJour {
         let acte = match quoi {
             crate::ligne::Acte::Dsn => "Une DSN qui part chez net-entreprises",
             crate::ligne::Acte::Dpae => "Une DPAE qui part chez l'Urssaf",
-            autre => return Err(erreur(Classe::Refuse, format!("Un dépôt chez un organisme est une DSN ou une DPAE, pas « {} ». Rien n'est parti.", autre.nom()))),
+            autre => return Err(erreur(Classe::Refuse, socle::mots!("Un dépôt chez un organisme est une DSN ou une DPAE, pas « {} ». Rien n'est parti.", autre.nom()))),
         };
         Err(erreur(
             Classe::Refuse,
-            format!("{} se dépose à la date du jour : cette commande joue le {}, nous sommes le {}. Rien n'est parti.", acte, route.jj_mm_aaaa(), machine.jj_mm_aaaa()),
+            socle::mots!("{} se dépose à la date du jour : cette commande joue le {}, nous sommes le {}. Rien n'est parti.", acte, route.jj_mm_aaaa(), machine.jj_mm_aaaa()),
         ))
     }
 }
@@ -131,7 +131,7 @@ pub fn reponse_fictive(quoi: crate::ligne::Acte, mode: socle::mode::Mode) -> R<S
     let acte = match quoi {
         crate::ligne::Acte::Dsn => "DSN",
         crate::ligne::Acte::Dpae => "DPAE",
-        autre => return Err(erreur(Classe::Refuse, format!("Un dépôt joué est une DSN ou une DPAE, pas « {} ».", autre.nom()))),
+        autre => return Err(erreur(Classe::Refuse, socle::mots!("Un dépôt joué est une DSN ou une DPAE, pas « {} ».", autre.nom()))),
     };
     let mut o = [0u8; 6];
     socle::temps::aleas(&mut o).map_err(|e| e.reformuler(|m| format!("pas d'aléa du système : {}", m)).reclasser(Classe::Disque))?;

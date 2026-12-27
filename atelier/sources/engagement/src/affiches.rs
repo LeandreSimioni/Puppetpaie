@@ -537,7 +537,7 @@ pub fn la_carte_seule(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: 
         return Ok(s.clone());
     }
     let (porte, carnet) = compagnie.notant();
-    let paie = crate::paies_de_la_saisie(ctx, &porte, &lue, &relues_lue).and_then(|s| s.paies.into_iter().nth(place).ok_or_else(|| socle::echec::refus("le calcul de la carte n'a pas sa paie")));
+    let paie = crate::paies_de_la_saisie(ctx, &porte, &lue, &relues_lue).and_then(|s| s.paies.into_iter().nth(place).ok_or_else(|| socle::refus!("le calcul de la carte n'a pas sa paie")));
     let s = Arc::new(CarteSeule { paie, notes: carnet.notes(ctx, compagnie)? });
     let gardee = socle::memoire::tenu(&geste.0).entry(cle).or_insert(s).clone();
     Ok(gardee)

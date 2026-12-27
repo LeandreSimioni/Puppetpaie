@@ -113,7 +113,7 @@ pub fn lire_ce_qui_part(octets: &[u8]) -> R<DsnLue> {
     let texte = socle::texte::texte_latin1(octets);
     let abimee = |e: Echec| {
         socle::echec::refus_avec(
-            "Cette DSN ne suit plus la norme : elle a changé depuis que le logiciel l'a écrite. Refaites-la. Rien n'est parti.",
+            socle::mots!("Cette DSN ne suit plus la norme : elle a changé depuis que le logiciel l'a écrite. Refaites-la. Rien n'est parti."),
             socle::echec::Lieu { detail: Some(e.en_lignes()), ..socle::echec::Lieu::default() },
         )
         .reclasser(Classe::DepotRefuse)
@@ -174,11 +174,11 @@ pub fn mode_dpae(octets: &[u8]) -> Option<Mode> {
 /// flux s'ajoute a la fin).
 pub fn basculer_dpae(octets: &[u8], longueur: usize) -> R<Vec<u8>> {
     if longueur == 0 {
-        return Err(refus(Classe::CalculImpossible,"integer modulo by zéro"));
+        return Err(refus(Classe::CalculImpossible,socle::mots!("integer modulo by zéro")));
     }
     let n = octets.len();
     if n % longueur != 0 {
-        return Err(refus(Classe::Illisible,"flux DPAE de longueur inattendue"));
+        return Err(refus(Classe::Illisible,socle::mots!("flux DPAE de longueur inattendue")));
     }
     let mut sortie = octets.to_vec();
     let (a, b) = zone_de_la_version();

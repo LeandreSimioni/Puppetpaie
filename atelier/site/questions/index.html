@@ -74,7 +74,14 @@ summary::after{content:"+";position:absolute;right:.3rem;top:1rem;font:300 1.5re
 details[open] summary::after{content:"–"}
 summary:hover{color:var(--logo)}
 .reponse{padding:0 0 1rem}
-main .reponse p.textes{margin:0;font:400 .8rem/1.5 "Libre Franklin",sans-serif;color:#6E6B66}
+/* Les textes d'une explication, repliés : leurs mots et leur lien, posés depuis textes.json (atelier::veille). */
+main details.textes{margin:0 0 .9rem;border:0}
+main .textes summary{display:list-item;padding:0;cursor:pointer;list-style:disclosure-closed inside;font:500 .85rem/1.7 "Libre Franklin",sans-serif;color:#6E6B66}
+main .textes[open] summary{list-style-type:disclosure-open}
+main .textes summary:hover{color:var(--logo)}
+main .textes p{margin:.3rem 0 .5rem;font:400 .85rem/1.5 "Libre Franklin",sans-serif;color:#6E6B66}
+main .textes summary::after{content:none}
+main .textes summary::-webkit-details-marker{display:inline}
 button{margin-top:.9rem;padding:.95rem 1.4rem;border:1px solid var(--logo);border-radius:var(--rayon);background:var(--logo);color:#fff;
   font:500 1rem/1.2 "Libre Franklin",sans-serif;cursor:pointer}
 button:hover{background:var(--encre);border-color:var(--encre)}
@@ -118,7 +125,7 @@ main p.issue{margin:.9rem 0 0;min-height:1.5em}
         <p>Si vous gardez la facture de l'hôtel, c'est elle qui compte dès qu'elle dépasse 56,80&nbsp;€&nbsp;:</p>
         <ul><li>facture de 56&nbsp;€&nbsp;: 14,53&nbsp;€ cotisent&nbsp;;</li><li>facture de 62&nbsp;€&nbsp;: 9,33&nbsp;€ cotisent&nbsp;;</li><li>facture de 71,33&nbsp;€ ou plus&nbsp;: rien ne cotise.</li></ul>
         <p>À Paris et en petite couronne, la limite est de 76,60&nbsp;€&nbsp;: les 71,33&nbsp;€ passent en entier.</p>
-        <p class="textes">Textes&nbsp;: <a href="https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html">BOSS, frais professionnels</a>, § 120, § 270 et § 1290&nbsp;; <a href="https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte">arrêté du 4 septembre 2025</a>.</p>
+        <details class="textes" data-de="nuitee"><summary>Textes</summary><p>«&nbsp;Cette présomption d’utilisation conforme n’est établie que si l’indemnisation des dépenses exposées par le salarié est effectuée&nbsp;» <a href="https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html#:~:text=Cette%20pr%C3%A9somption%20d%E2%80%99utilisation%20conforme%20n%E2%80%99est,par%20le%20salari%C3%A9%20est%20effectu%C3%A9e">BOSS, Frais professionnels, § 120</a></p><p>«&nbsp;Pour les 3 premiers mois 76,60 €&nbsp;» <a href="https://www.urssaf.fr/accueil/outils-documentation/taux-baremes/frais-professionnels.html#:~:text=Pour%20les%203%20premiers%20mois%2076%2C60%20%E2%82%AC">Urssaf, frais professionnels 2026, logement Paris et 92-93-94</a></p><p>«&nbsp;Pour les 3 premiers mois 56,80 €&nbsp;» <a href="https://www.urssaf.fr/accueil/outils-documentation/taux-baremes/frais-professionnels.html#:~:text=Pour%20les%203%20premiers%20mois%2056%2C80%20%E2%82%AC">Urssaf, frais professionnels 2026, logement autres départements</a></p><p>«&nbsp;autorisé à déduire ces indemnités dans la limite de 76,60 euros (valeur au 1er janvier 2026) par jour pour le salarié en&nbsp;» <a href="https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html#:~:text=autoris%C3%A9%20%C3%A0%20d%C3%A9duire%20ces%20indemnit%C3%A9s,jour%20pour%20le%20salari%C3%A9%20en">BOSS, Frais professionnels, grand déplacement</a></p><p>«&nbsp;et de 56,80 euros&nbsp;» <a href="https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html#:~:text=et%20de%2056%2C80%20euros">BOSS, Frais professionnels, grand déplacement</a></p><p>«&nbsp;Lorsque l&#x27;indemnité versée dépasse les limites d&#x27;exonération, la fraction excédentaire est exclue de l&#x27;assiette des cotisations si l&#x27;employeur prouve qu&#x27;elle a été utilisée conformément à son objet.&nbsp;» <a href="https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html#:~:text=Lorsque%20l%27indemnit%C3%A9%20vers%C3%A9e%20d%C3%A9passe%20les,utilis%C3%A9e%20conform%C3%A9ment%20%C3%A0%20son%20objet">BOSS, Frais professionnels, § 270</a></p></details>
       </div>
     </details>
     <details id="cachet-140" data-mots="net brut coût salaire prix cotisations charges">
@@ -126,7 +133,7 @@ main p.issue{margin:.9rem 0 0;min-height:1.5em}
       <div class="reponse">
         <p data-simuler="{&quot;rubrique&quot;:&quot;cachet&quot;,&quot;quantite&quot;:1,&quot;mois&quot;:&quot;2026-12&quot;,&quot;en_clair&quot;:false,&quot;montant&quot;:140}">L'artiste reçoit <strong>108,41&nbsp;€</strong> avant impôt, et la compagnie paie <strong>220,59&nbsp;€</strong> en tout, pour 140,00&nbsp;€ brut.</p>
         <p>C'est le calcul de décembre 2026 pour une compagnie de moins de 11 salariés, hors Alsace-Moselle, sans abattement. Pour un autre montant ou un autre métier&nbsp;: <a href="/simulateur/">simuler une paie</a>.</p>
-        <p class="textes">Textes&nbsp;: Calcul du moteur de PuppetPaie, convention 3090.</p>
+        <p>Le <a href="/simulateur/">simulateur</a> refait ce calcul, et donne le texte de chaque ligne.</p>
       </div>
     </details>
     <details id="net-100" data-mots="net brut minimum contrat">
@@ -134,7 +141,7 @@ main p.issue{margin:.9rem 0 0;min-height:1.5em}
       <div class="reponse">
         <p data-simuler="{&quot;rubrique&quot;:&quot;cachet&quot;,&quot;quantite&quot;:1,&quot;mois&quot;:&quot;2026-12&quot;,&quot;en_clair&quot;:false,&quot;montant&quot;:100,&quot;vise&quot;:&quot;net&quot;}">Un cachet de <strong>129,13&nbsp;€</strong> brut donne 100,00&nbsp;€ net avant impôt, et coûte 203,46&nbsp;€ à la compagnie.</p>
         <p>Vérifiez ensuite que ce brut atteint le minimum de votre convention&nbsp;: si le minimum est plus haut, c'est lui qui s'applique. Même situation que la question précédente, en décembre 2026.</p>
-        <p class="textes">Textes&nbsp;: Calcul du moteur de PuppetPaie, convention 3090.</p>
+        <p>Le <a href="/simulateur/">simulateur</a> refait ce calcul, et donne le texte de chaque ligne.</p>
       </div>
     </details>
     <details id="abattement" data-mots="dfs déduction forfaitaire spécifique 25 % 20 % retraite">
@@ -145,7 +152,7 @@ main p.issue{margin:.9rem 0 0;min-height:1.5em}
         <li data-simuler="{&quot;rubrique&quot;:&quot;cachet&quot;,&quot;quantite&quot;:1,&quot;mois&quot;:&quot;2026-12&quot;,&quot;en_clair&quot;:false,&quot;montant&quot;:140,&quot;abattement&quot;:&quot;artiste_dramatique&quot;}">avec, l'artiste reçoit <strong>111,04&nbsp;€</strong> et la compagnie paie <strong>212,96&nbsp;€</strong>.</li></ul>
         <p>L'artiste gagne 2,63&nbsp;€ tout de suite, la compagnie 7,63&nbsp;€. En échange, l'artiste cotise moins pour sa retraite et pour ses indemnités en cas de maladie ou de maternité. Ses droits au chômage ne changent pas.</p>
         <p>La compagnie le propose, l'artiste peut le refuser. Le taux baisse chaque année et l'abattement disparaît en 2032.</p>
-        <p class="textes">Textes&nbsp;: <a href="https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte">arrêté du 4 septembre 2025</a>&nbsp;; <a href="https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html">BOSS, frais professionnels</a>, § 2180-2210&nbsp;; calcul du moteur de PuppetPaie, convention 3090, décembre 2026.</p>
+        <details class="textes" data-de="abattement"><summary>Textes</summary><p>«&nbsp;A défaut, il appartient à chaque salarié d’accepter ou non cette option.&nbsp;» <a href="https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html#:~:text=A%20d%C3%A9faut%2C%20il%20appartient%20%C3%A0,d%E2%80%99accepter%20ou%20non%20cette%20option">BOSS, Frais professionnels, § 2190</a></p><p>«&nbsp;d&#x27;une valeur équivalant à 15 % du taux applicable en 2025. Les pourcentages résultant de ce calcul sont arrondis à l&#x27;unité la plus proche. Une fraction de 0,5 est comptée pour 1.&nbsp;» <a href="https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte#:~:text=d%27une%20valeur%20%C3%A9quivalant%20%C3%A0%2015,0%2C5%20est%20compt%C3%A9e%20pour%201">Arrêté du 4 septembre 2025, art. 9, III (25 % de 2025 réduit de 15 % de sa valeur : 21,25, arrondi à 21)</a></p><p>«&nbsp;ne peut excéder, pour ces rémunérations, 130 % du montant la réduction calculé sans application du même abattement&nbsp;» <a href="https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000052209695#:~:text=ne%20peut%20exc%C3%A9der%2C%20pour%20ces,sans%20application%20du%20m%C3%AAme%20abattement">Arrêté du 4 décembre 2019, art. 1er, limite de la réduction générale sous abattement</a></p><p>«&nbsp;Cette déduction est, dans la limite de 7 600 euros par année civile&nbsp;» <a href="https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte#:~:text=Cette%20d%C3%A9duction%20est%2C%20dans%20la,600%20euros%20par%20ann%C3%A9e%20civile">Arrêté du 4 septembre 2025, art. 9, I, plafond annuel</a></p><p>«&nbsp;pour les professions relevant du spectacle vivant qui bénéficient d&#x27;un taux de déduction forfaitaire spécifique au 31 décembre 2023 de 25 %, à compter du 1 […] le taux de déduction forfaitaire spécifique est réduit de 2 points au […] janvier 2026, de 3 points au&nbsp;» <a href="https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte#:~:text=pour%20les%20professions%20relevant%20du,%25%2C%20%C3%A0%20compter%20du%201">Arrêté du 4 septembre 2025, art. 9, II, spectacle vivant à 25 % au 31/12/2023</a></p><p>«&nbsp;pour les professions relevant du spectacle vivant qui bénéficient d&#x27;un taux de déduction forfaitaire spécifique au 31 décembre 2023 de 20 %, à compter du 1 […] le taux de déduction forfaitaire spécifique est réduit de 1 point au […] janvier 2026, de 2 points au&nbsp;» <a href="https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte#:~:text=pour%20les%20professions%20relevant%20du,%25%2C%20%C3%A0%20compter%20du%201">Arrêté du 4 septembre 2025, art. 9, II, spectacle vivant à 20 % au 31/12/2023</a></p><p>«&nbsp;2026 16 % 18 %&nbsp;» <a href="https://www.audiens.org/files/live/sites/siteAudiens/files/06_medias/entreprise/Webconferences/Web-conf-Audiens-Nouveautes-reglementaires-2026.pdf">Web-conférence Audiens 2026, p. 22, tableau de la déduction forfaitaire spécifique</a></p><p>«&nbsp;La prise en charge obligatoire de 50 % du coût des titres de transport des salariés ou la prime de transport de 4 euros&nbsp;» <a href="https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte#:~:text=La%20prise%20en%20charge%20obligatoire,de%20transport%20de%204%20euros">Arrêté du 4 septembre 2025, annexe 2, II, 1°, titres de transport</a></p><p>«&nbsp;La part contributive de l&#x27;employeur dans les titres-restaurant dans les limites prévues au 19° de l&#x27;article 81 du code général des impôts&nbsp;» <a href="https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte#:~:text=La%20part%20contributive%20de%20l%27employeur,du%20code%20g%C3%A9n%C3%A9ral%20des%20imp%C3%B4ts">Arrêté du 4 septembre 2025, annexe 2, II, 2°, titres-restaurant</a></p></details>
       </div>
     </details>
     <details id="heures-cachet" data-mots="507 heures intermittent droits france travail annexe 10">
@@ -153,7 +160,7 @@ main p.issue{margin:.9rem 0 0;min-height:1.5em}
       <div class="reponse">
         <p><strong>12 heures</strong> par cachet, dans la limite de 28 cachets par mois, quelle que soit la durée réelle du travail ce jour-là.</p>
         <p>Exemple&nbsp;: 10 cachets dans le mois comptent pour 120 heures, sur les 507 qu'il faut. Pour compter les vôtres&nbsp;: <a href="/droits/">mes droits au chômage</a>.</p>
-        <p class="textes">Textes&nbsp;: <a href="https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_10_2024.pdf">annexe X à la convention d'assurance chômage</a>, art. 3.</p>
+        <details class="textes" data-de="heures-cachet"><summary>Textes</summary><p>«&nbsp;Lorsque l&#x27;activité des artistes est déclarée sous la forme de cachets, chaque cachet est converti en heures sur la base de 1 cachet égal 12 heures.&nbsp;» <a href="https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_10_2024.pdf">Unédic, art. 3 §1</a></p><p>«&nbsp;Le nombre maximum de cachets pris en compte pour la recherche de la durée d&#x27;affiliation requise est de 28 par mois.&nbsp;» <a href="https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_10_2024.pdf">Unédic, art. 3 §1</a></p></details>
       </div>
     </details>
     <details id="dpae" data-mots="due déclaration préalable embauche délai urssaf">
@@ -161,7 +168,7 @@ main p.issue{margin:.9rem 0 0;min-height:1.5em}
       <div class="reponse">
         <p>Avant que le salarié commence, et <strong>au plus tôt huit jours</strong> avant l'embauche.</p>
         <p>Exemple&nbsp;: pour un contrat qui commence le 20 janvier, elle peut partir à partir du 12, et doit être partie avant le début du travail le 20.</p>
-        <p class="textes">Textes&nbsp;: Code du travail, art. <a href="https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006900849">L1221-10</a> et <a href="https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000024214323">R1221-4</a>.</p>
+        <details class="textes" data-de="dpae"><summary>Textes</summary><p>«&nbsp;L&#x27;embauche d&#x27;un salarié ne peut intervenir qu&#x27;après déclaration nominative accomplie par l&#x27;employeur auprès des organismes de protection sociale désignés à cet effet.&nbsp;» <a href="https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006900849#:~:text=L%27embauche%20d%27un%20salari%C3%A9%20ne%20peut,sociale%20d%C3%A9sign%C3%A9s%20%C3%A0%20cet%20effet">Code du travail, art. L. 1221-10</a></p><p>«&nbsp;La déclaration préalable à l&#x27;embauche est adressée au plus tôt dans les huit jours précédant la date prévisible de l&#x27;embauche.&nbsp;» <a href="https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000024214323#:~:text=La%20d%C3%A9claration%20pr%C3%A9alable%20%C3%A0%20l%27embauche,la%20date%20pr%C3%A9visible%20de%20l%27embauche">Code du travail, art. R. 1221-4</a></p></details>
       </div>
     </details>
     <details id="fonctionnaire" data-mots="agent public professeur cumul activité accessoire">
@@ -169,7 +176,7 @@ main p.issue{margin:.9rem 0 0;min-height:1.5em}
       <div class="reponse">
         <p><strong>Non.</strong> Une compagnie privée et son salarié paient les mêmes cotisations que pour n'importe qui, retraite comprise, même s'il cotise déjà dans la fonction publique.</p>
         <p>Cette réponse ne parle que des cotisations&nbsp;: l'autorisation de cumuler, il la demande à son administration.</p>
-        <p class="textes">Textes&nbsp;: Code de la sécurité sociale, art. <a href="https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000030910644">D171-3</a> et <a href="https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000030910553">D171-11</a>.</p>
+        <details class="textes" data-de="fonctionnaire"><summary>Textes</summary><p>«&nbsp;cotisent simultanément à l&#x27;ensemble des régimes de sécurité sociale auxquels sont affiliés ces travailleurs&nbsp;» <a href="https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000030910644#:~:text=cotisent%20simultan%C3%A9ment%20%C3%A0%20l%27ensemble%20des,auxquels%20sont%20affili%C3%A9s%20ces%20travailleurs">Code de la sécurité sociale, art. D. 171-3</a></p><p>«&nbsp;Dans ce cas, aucune cotisation n&#x27;est due, au titre de l&#x27;activité accessoire&nbsp;» <a href="https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000030910553#:~:text=Dans%20ce%20cas%2C%20aucune%20cotisation,au%20titre%20de%20l%27activit%C3%A9%20accessoire">Code de la sécurité sociale, art. D. 171-11</a></p></details>
       </div>
     </details>
     <details id="service-civique" data-mots="volontaire volontariat jeune mission elisa asp agrément indemnité 114,85 registre">
@@ -184,7 +191,7 @@ main p.issue{margin:.9rem 0 0;min-height:1.5em}
         </ul>
         <p>Au-delà de 114,85&nbsp;€, ne remboursez que des dépenses réelles, avec leurs justificatifs&nbsp;; sinon, cela peut cotiser comme un salaire.</p>
         <p>Inscrivez-le au registre du personnel, dans une partie à part. Et il ne peut pas remplacer un salarié&nbsp;: un artiste qui joue dans le spectacle s'engage avec un contrat.</p>
-        <p class="textes">Textes&nbsp;: Agence du Service Civique, guide des organismes, parties 4.1 à 4.3&nbsp;; <a href="https://www.service-public.fr/particuliers/vosdroits/F31706">Service Public, «&nbsp;Engagement de service civique&nbsp;»</a>&nbsp;; Code du travail, art. <a href="https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033971569">L1221-13</a>.</p>
+        <details class="textes" data-de="service-civique"><summary>Textes</summary><p>«&nbsp;d’accueil dispose au 1er euro des justificatifs afférents&nbsp;» <a href="https://www.service-civique.gouv.fr/api/media/assets/document/asc-guide-organisme-2019-web1-1-.pdf">Agence du Service Civique, guide des organismes, 4.3</a></p><p>«&nbsp;Prestation d&#x27;un montant minimum de 114,85 € net en nature ou en espèces correspondant aux frais d&#x27;alimentation ou de transport.&nbsp;» <a href="https://www.service-public.fr/particuliers/vosdroits/F31706#:~:text=Prestation%20d%27un%20montant%20minimum%20de,frais%20d%27alimentation%20ou%20de%20transport">Service Public, Engagement de service civique (F31706)</a></p><p>«&nbsp;Un registre unique du personnel est tenu dans tout établissement où sont employés des salariés.&nbsp;» <a href="https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033971569#:~:text=Un%20registre%20unique%20du%20personnel,o%C3%B9%20sont%20employ%C3%A9s%20des%20salari%C3%A9s">Code du travail, art. L. 1221-13</a></p></details>
       </div>
     </details>
   </div>
@@ -202,5 +209,5 @@ main p.issue{margin:.9rem 0 0;min-height:1.5em}
 
   <p class="pied"><a href="/">Accueil</a> · <a href="/utilisation/">Conditions d’utilisation</a> · <a href="/confidentialite/">Confidentialité</a></p>
 </main>
-<script src="/questions/questions.js?v=20261222"></script>
+<script src="/questions/questions.js?v=20261226"></script>
 </html>

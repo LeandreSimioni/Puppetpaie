@@ -262,6 +262,7 @@ lisent au-dessus du type, dans le code.
 | secret | `Secret` | `socle/src/secret.rs` |
 | numéro de retour | `NumeroDeRetour` | `compagnie/src/editeur.rs` |
 | identifiant d'un message | `IdDeMessage` | `compagnie/src/problemes.rs` |
+| ce qu'une suppression de message a effacé : partout, ici seulement, ou déjà faite | `Suppression` | `compagnie/src/problemes.rs` |
 | numéro d'un message de l'éditeur | `NumeroDeMessage` | `compagnie/src/editeur.rs` |
 | message de l'éditeur à un poste | `MessageDeLEditeur`, `MessageDit` | `compagnie/src/problemes.rs`, `routes/src/messages.rs` |
 | le chrono des problèmes réglés | `ChronoDesProblemes` | `compagnie/src/editeur.rs`, `compagnie/src/problemes.rs` |
@@ -277,7 +278,7 @@ lisent au-dessus du type, dans le code.
 | ce qui arrive à un article de loi relevé : il change, se corrige, s'abroge | `SortDUnArticle` | `atelier/src/releve/codes/sonnerie.rs` |
 | comment un texte cité se surveille : relu en ligne, à relire, figé, suivi avec la loi ou la convention | `Suivi` | `atelier/src/veille.rs` |
 | phrase d'un texte déposé, et la valeur qu'elle fonde | `Citee` | `atelier/src/veille.rs` |
-| ce qui fonde les réponses d'une page du site écrite à la main | `TextesDUnePage`, `TextesDUneQuestion` | `atelier/src/veille.rs` |
+| ce qui fonde les blocs des pages du site écrites à la main, et une page avec ses textes posés | `TextesDesPages`, `TextesDUnBloc`, `PageDuSite` | `atelier/src/veille.rs` |
 | trou dans les livraisons de LEGI | `TrouAvantLesServies` | `atelier/src/releve/codes.rs` |
 | état d'un texte de la DILA | `EtatDuTexteDila` | `droit/src/dila.rs` |
 | type d'une capture | `TypeDeCapture` | `compagnie/src/problemes.rs` |
@@ -474,6 +475,17 @@ lisent au-dessus du type, dans le code.
 | titre d'une colonne du détail des jours | `routes::mois::TeteDuDetail` | `routes/src/mois.rs` |
 | d'où vient une rubrique, sous le « i » de sa ligne | `routes::ouverture::DOuVientLaRubrique` | `routes/src/ouverture.rs` |
 | ce qu'une compagnie lit du fondement d'une valeur | `droit::source::PassagesLus` | `droit/src/source.rs` |
+| où un texte se lit : sa page en ligne, ou notre copie | `droit::page_du_texte::OuLire` | `droit/src/page_du_texte.rs` |
+| avis : une phrase courte, et le texte qui la fonde | `droit::avis::Avis`, `PhraseCourte` | `droit/src/avis.rs` |
+| ce qu'ouvre le « i » d'un avis : le détail, les mots du texte et son lien | `Selon`, `Detail`, `CeQueDitLeI` | `droit/src/avis.rs` |
+| pourquoi une chose ne se fait pas, avec son texte | `droit::avis::Raison` | `droit/src/avis.rs` |
+| les textes que seuls citent les avis et les refus | `TextesDesAvis`, `TexteDAvis` | `droit/src/avis.rs` |
+| lien montré à côté d'une phrase | `socle::ecran::LienRendu` | `socle/src/ecran.rs` |
+| le texte qui fonde un refus | `socle::echec::TexteDuRefus` | `socle/src/echec.rs` |
+| faute d'une case saisie, avec son texte s'il y en a un | `declarations::champs::Faute` | `declarations/src/champs.rs` |
+| d'où viennent les chiffres d'un état exporté | `SourcesDeLEtat` | `documents/src/tableaux_export.rs` |
+| ce que l'État rembourse d'une heure d'activité partielle ; la CSG de son indemnité | `RemboursementDeLEtat`, `CsgDUnRevenuDeRemplacement` | `droit/src/forme_bareme.rs` |
+| ce qu'une convention demande au moins pour la santé d'un salarié | `MinimumDeSante` | `droit/src/bareme/prevoyance.rs` |
 | une aide et sa référence, sous un « i » | `engagement::ligne::AideCitee` | `engagement/src/ligne.rs` |
 | l'aide d'une ligne, sous son « i » | `engagement::ligne::Aide` | `engagement/src/ligne.rs` |
 | aide d'une ligne d'une carte, à son rang | `routes::mois::AideDeLigne` | `routes/src/mois.rs` |
@@ -490,6 +502,7 @@ lisent au-dessus du type, dans le code.
 | pause qu'une journée de travail impose | `droit::clauses::PauseDuJour` | `droit/src/clauses.rs` |
 | heures supplémentaires de la semaine civile qu'une annexe fixe à ses techniciens, quel que soit leur contrat, une par annexe avec son texte | `droit::clauses::HeuresSupplementairesDeLaSemaine` | `droit/src/clauses.rs` |
 | délai de l'avenant écrit qu'une convention fixe après l'accord des parties | `droit::clauses::AvenantEcrit` | `droit/src/clauses.rs` |
+| taux horaire des heures en plus, primes du travail comprises | `droit::permanents::TauxHoraire` | `droit/src/permanents.rs` |
 | heures supplémentaires de la loi | `droit::permanents::HeuresSupplementaires` | `droit/src/permanents.rs` |
 | ce qui peut couper le mois d'un contrat payé au mois | `engagement::periodes::CeQuiCoupe` | `engagement/src/periodes.rs` |
 | ce que paie une période d'un mois coupé : ses jours, son salaire, sa durée du travail | `engagement::periodes::TermesDUnePeriode` | `engagement/src/periodes.rs` |
@@ -497,7 +510,10 @@ lisent au-dessus du type, dans le code.
 | heures en plus qu'une carte dit d'une période | `engagement::heures_en_plus::HeuresFaites` | `engagement/src/heures_en_plus.rs` |
 | règle des heures supplémentaires d'un salarié payé par ses lignes d'heures : la durée légale, les paliers de la convention ou de la loi | `droit::heures_en_plus::RegleDeLaSemaine` | `droit/src/heures_en_plus.rs` |
 | heures supplémentaires de la semaine d'une carte, telles que le moteur les pose | `engagement::heures_en_plus::DeLaSemaine`, `engagement::heures_en_plus::LigneDeLaSemaine` | `engagement/src/heures_en_plus.rs` |
+| ce qu'un mois commencé coûte de mutuelle à un salarié au mois : sa part des jours du contrat, ou le mois entier, comme l'organisme le demande | `droit::fiche::MutuelleDUnMoisCommence` | `droit/src/fiche.rs` |
+| ce qu'une ligne des heures supplémentaires de la semaine paie : leur majoration, les primes dans leur prix, l'amplitude déduite | `engagement::heures_en_plus::CeQuAjouteLaSemaine` | `engagement/src/heures_en_plus.rs` |
 | paie de la semaine d'un salarié, telle que le décompte de ses heures supplémentaires la désigne et range ses heures un même jour | `engagement::heures_en_plus::PaieDeLaSemaine`, `engagement::heures_en_plus::Apport` | `engagement/src/heures_en_plus.rs` |
+| règle de l'activité partielle (indemnité, allocation, CSG et CRDS d'une heure chômée) | `ActivitePartielle` | `droit/src/forme_bareme.rs` |
 | jour des lignes d'une carte | `engagement::amplitude::JourDeTravail` | `engagement/src/amplitude.rs` |
 | case d'un jour d'une ligne | `routes::mois::CaseDuJour` | `routes/src/mois.rs` |
 | carte proposée à un autre salarié | `routes::mois::CarteProposee` | `routes/src/mois.rs` |
@@ -627,7 +643,6 @@ lisent au-dessus du type, dans le code.
 | clé gardée d'une carte ou d'une ligne | aucun type | `engagement/src/saisie.rs`, `engagement/src/ligne.rs` |
 | clé portée d'une carte | aucun type | `engagement/src/saisie.rs` |
 | saisie d'un engagement telle qu'une installation l'a écrite | `SaisieEcrite` | `engagement/src/stock.rs` |
-| avis de la paie | `engagement::Avis` | `engagement/src/lib.rs` |
 | avenant d'un engagement | `engagement::stock::Avenant` | `engagement/src/stock.rs` |
 | dernier jour engagé d'un spectacle | `engagement::stock::DernierJourEngage` | `engagement/src/stock.rs` |
 | stock des engagements d'une compagnie | `engagement::stock::Stock` | `engagement/src/stock.rs` |
@@ -834,6 +849,7 @@ lisent au-dessus du type, dans le code.
 | liste lue élément par élément | `socle::forme::Liste` | `socle/src/forme.rs` |
 | liste qu'un fichier ne peut pas laisser vide | `socle::forme::AuMoinsUn` | `socle/src/forme.rs` |
 | fenêtre de dépôt d'une DSN | `FenetreDeDepot` | `declarations/src/echeance_dsn.rs` |
+| contribution annuelle, payée hors DSN une fois l'an | `ContributionAnnuelle` | `declarations/src/etats_organismes.rs` |
 | clé d'échéance | `CleDEcheance` | `routes/src/rappels.rs` |
 | échéance de l'année | `CleDAnnuelle` | `routes/src/rappels.rs` |
 | genre d'une échéance | `GenreDEcheance` | `routes/src/rappels.rs` |
@@ -897,7 +913,8 @@ lisent au-dessus du type, dans le code.
 | ce que la convention doit à un salarié en déplacement, et un frais qu'elle met à la charge de l'employeur sans tarif | `EnDeplacement`, `FraisSansTarif` | `droit/src/minima.rs` |
 | ce qu'un texte fixe à tout un personnel sans nommer ses métiers | `RubriqueDUnPersonnel` | `droit/src/minima.rs` |
 | ce qu'un texte fixe à tout un personnel dont est le métier, dans l'aide d'une ligne | `ReglesDuPersonnel` | `routes/src/convention_du_metier.rs` |
-| un texte à lire, tel qu'on le montre | `TexteALire`, `TexteDesFrais` | `droit/src/source.rs`, `engagement/src/lib.rs` |
+| un texte à lire, tel qu'on le montre | `TexteALire` | `droit/src/source.rs` |
+| un passage à lire sous un calcul : ses mots et son lien | `PassageALire` | `droit/src/source.rs` |
 | personnel qu'un texte vise en entier | `Personnel` | `droit/src/minima.rs` |
 | à qui un texte fixe ce qu'il fixe à tout un personnel | `APersonnel` | `droit/src/minima.rs` |
 | les personnels qu'un texte nomme, un au moins, chacun une fois | `PersonnelsNommes` | `droit/src/minima.rs` |
@@ -959,6 +976,7 @@ lisent au-dessus du type, dans le code.
 | ce que le barème dit des salariés domiciliés hors de France | `droit::forme_bareme::NonResidents`, `RetenueDesArtistes` | `droit/src/forme_bareme.rs` |
 | ce que le barème dit du forfait social sur les contributions de l'employeur aux garanties de prévoyance et de santé | `droit::forme_bareme::ForfaitSocial` | `droit/src/forme_bareme.rs` |
 | la compagnie doit-elle le forfait social cette année | `droit::forme_bareme::ForfaitSocialDu` | `droit/src/forme_bareme.rs` |
+| contribution de l'employeur sur l'indemnité d'une rupture conventionnelle ou d'une mise à la retraite, au barème | `droit::forme_bareme::ContributionDeRupture` | `droit/src/forme_bareme.rs` |
 | la limite d'exclusion de l'assiette des contributions de l'employeur à la prévoyance et à la santé | `droit::forme_bareme::LimiteDeLaPrevoyance`, `droit::plafond::CumulDeLaPrevoyance`, `engagement::annee::ALaLimite`, `engagement::annee::EcritALaLimite` | `droit/src/forme_bareme.rs`, `droit/src/plafond.rs`, `engagement/src/annee.rs` |
 | tranches mensuelles de la retenue à la source sur les salaires d'un non-résident | `droit::forme_bareme::TranchesDeLaRetenue`, `TrancheDeLaRetenue` | `droit/src/forme_bareme.rs` |
 | véhicule personnel d'un salarié tel que le barème kilométrique le lit | `droit::kilometrique::Vehicule` | `droit/src/kilometrique.rs` |
@@ -1141,7 +1159,7 @@ lisent au-dessus du type, dans le code.
 | régularisation du plafond | `droit::forme_bareme::RegularisationDuPlafond` | `droit/src/forme_bareme.rs` |
 | tranches du plafond | `droit::forme_bareme::TranchesDuPlafond` | `droit/src/forme_bareme.rs` |
 | limite des tranches journalières d'un intermittent | `droit::forme_bareme::LimiteDuPlafondJournalier`, `droit::forme_bareme::PlafondQuiLimite` | `droit/src/forme_bareme.rs` |
-| jours sans rémunération d'une paie | `droit::plafond::JoursSansRemuneration` | `droit/src/plafond.rs` |
+| jours sans rémunération d'une paie, ou réduits par l'activité partielle | `droit::plafond::JoursSansRemuneration` | `droit/src/plafond.rs` |
 | assiettes plafonnées d'une paie | `droit::plafond::AssiettesPlafonnees`, `droit::plafond::Regularisees` | `droit/src/plafond.rs` |
 | bascule de la contribution d'équilibre technique | `droit::plafond::BasculeDeLaCet`, `engagement::calcul::AnneeDeLaPeriode` | `droit/src/plafond.rs`, `engagement/src/calcul.rs` |
 | ce qui précède une paie dans l'année | `droit::plafond::AnneeAnterieure`, `droit::plafond::CumulDeLAssiette`, `droit::plafond::RemunerationsRegularisees`, `droit::plafond::PorteesParLaPaie`, `droit::plafond::Plafonnement` | `droit/src/plafond.rs` |

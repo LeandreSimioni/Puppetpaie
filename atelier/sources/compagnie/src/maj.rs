@@ -175,7 +175,7 @@ impl CleDArchive {
         match Systeme::TOUS.into_iter().find(|s| s.texte() == t) {
             Some(s) => Ok(CleDArchive::Du(s)),
             None if t == CleDArchive::DeTous.texte() => Ok(CleDArchive::DeTous),
-            None => Err(refus_avec("Une clé d'archive ne se lit pas : un système (windows, linux, mac) ou tout-systeme.", Lieu { detail: Some(t.to_string()), ..Default::default() })),
+            None => Err(refus_avec(socle::mots!("Une clé d'archive ne se lit pas : un système (windows, linux, mac) ou tout-systeme."), Lieu { detail: Some(t.to_string()), ..Default::default() })),
         }
     }
 }
@@ -271,7 +271,7 @@ pub fn courante(code: &Path) -> R<VersionDuLogiciel> {
 /// Le dossier du logiciel (`logiciel/`) qui porte ce programme : le parent du dossier du code.
 pub fn dossier_installe() -> R<PathBuf> {
     let code = disque::fichiers::dossier_du_code();
-    code.parent().map(Path::to_path_buf).ok_or_else(|| refus_avec("Le dossier du logiciel ne se trouve pas.", a_part_chemin(&code)))
+    code.parent().map(Path::to_path_buf).ok_or_else(|| refus_avec(socle::mots!("Le dossier du logiciel ne se trouve pas."), a_part_chemin(&code)))
 }
 
 /// UNE VERSION DU LOGICIEL : des nombres separes de points (`AAAA.MM.JJ`, `AAAA.MM.JJ.N`). Elle GARDE LE TEXTE LU (sans
@@ -292,7 +292,7 @@ impl VersionDuLogiciel {
         let texte = v.trim();
         let nombres = texte
             .split('.')
-            .map(|x| x.parse::<u64>().map_err(|_| refus_avec("Une version ne se lit pas : elle s'écrit en nombres séparés de points.", Lieu { detail: Some(v.to_string()), ..Default::default() })))
+            .map(|x| x.parse::<u64>().map_err(|_| refus_avec(socle::mots!("Une version ne se lit pas : elle s'écrit en nombres séparés de points."), Lieu { detail: Some(v.to_string()), ..Default::default() })))
             .collect::<R<Vec<u64>>>()?;
         Ok(VersionDuLogiciel { texte: texte.to_string(), nombres })
     }
@@ -852,7 +852,7 @@ pub fn deballer(octets: &[u8], neuf: &Path) -> R<()> {
 fn deballer_ce_qui(octets: &[u8], neuf: &Path, garder: &dyn Fn(&str) -> bool) -> R<()> {
     let mut z = zip::ZipArchive::new(std::io::Cursor::new(octets)).map_err(|e| socle::refus!("archive illisible : {}", e))?;
     if z.file_names().any(|n| n == format!("{}/VERSION", LOGICIEL) || n.starts_with(&format!("{}/", crate::installation::DOSSIER_FICTIVES))) {
-        return Err(refus("C'est une archive d'installation, pas une archive de mise à jour."));
+        return Err(socle::refus!("C'est une archive d'installation, pas une archive de mise à jour."));
     }
     for i in 0..z.len() {
         let mut f = z.by_index(i).map_err(|e| refus(e.to_string()))?;
@@ -891,7 +891,7 @@ fn controler(neuf: &Path, racine: &Path) -> R<()> {
     // La fenetre sert aussi les routes (`puppetpaie route`) : c'est elle qu'on livre, pas la ligne de commande.
     let exe = programme(neuf, "puppetpaie");
     if !exe.is_file() {
-        return Err(refus_avec("Le programme de ce système manque dans l'archive.", a_part_chemin(&exe)));
+        return Err(refus_avec(socle::mots!("Le programme de ce système manque dans l'archive."), a_part_chemin(&exe)));
     }
     let mut c = std::process::Command::new(&exe);
     c.args(["route", "--racine"])
@@ -940,7 +940,7 @@ fn archive_verifiee(depot: &DepotDesMisesAJour, (nom, attendu, signature): (&Nom
     let octets = lire_depot_suivi(depot, nom, suivre)?;
     let sha = Empreinte::des_octets(&octets);
     if sha != *attendu {
-        return Err((EchecDeMiseAJour::ArchiveAlteree, refus_avec("Une archive téléchargée est altérée : elle se télécharge de nouveau à la prochaine mise à jour.", APart::forme(Alteree { fichier: nom.to_string(), condensat: sha.to_string(), attendu: attendu.to_string() }))));
+        return Err((EchecDeMiseAJour::ArchiveAlteree, refus_avec(socle::mots!("Une archive téléchargée est altérée : elle se télécharge de nouveau à la prochaine mise à jour."), APart::forme(Alteree { fichier: nom.to_string(), condensat: sha.to_string(), attendu: attendu.to_string() }))));
     }
     if !signee_par_l_une(&octets, signature, cles) {
         return Err((EchecDeMiseAJour::SignatureRefusee, socle::refus!("la signature de {} n'est pas celle de l'éditeur", nom)));
@@ -1035,7 +1035,7 @@ fn telecharger(inst: &Path, depot: &DepotDesMisesAJour, d: &Publiee, cles: &[&st
     if let Some(s) = systemes.iter().copied().find(|s| !programme_de(&neuf, *s, "puppetpaie").is_file()) {
         return Err(au_controle(disque::fichiers::effacer_apres(
             socle::echec::refus_avec(
-                format!("le programme de {} manque dans l'archive", s),
+                socle::mots!("le programme de {} manque dans l'archive", s),
                 socle::echec::Lieu { chemin: Some(programme_de(Path::new(""), s, "puppetpaie").to_string_lossy().into_owned()), ..Default::default() },
             ),
             &cible,
@@ -1090,7 +1090,7 @@ pub fn completer_le_portable(inst: &Path, cles: &[&str]) -> R<PortableComplete> 
     let rien = "Rien n'est posé.";
     let code = logiciel_de(inst);
     if !code.join("VERSION").is_file() {
-        return Err(refus_avec(format!("Ce dossier n'est pas une installation de PuppetPaie. {}", rien), a_part_chemin(inst)));
+        return Err(refus_avec(socle::mots!("Ce dossier n'est pas une installation de PuppetPaie. {}", rien), a_part_chemin(inst)));
     }
     let version = courante(&code)?;
     if a_installer(inst)?.is_some() {
@@ -1185,7 +1185,7 @@ pub fn retirer_les_autres_systemes(inst: &Path) -> R<AutresSystemesRetires> {
     let code = logiciel_de(inst);
     let reste = Systeme::DE_CE_PROGRAMME;
     if !code.join("VERSION").is_file() {
-        return Err(refus_avec(format!("Ce dossier n'est pas une installation de PuppetPaie. {}", rien), a_part_chemin(inst)));
+        return Err(refus_avec(socle::mots!("Ce dossier n'est pas une installation de PuppetPaie. {}", rien), a_part_chemin(inst)));
     }
     if !programme(&code, "puppetpaie").is_file() {
         return Err(socle::refus!("Le programme de cet ordinateur ({}) n'est pas dans ce dossier. {}", reste.lu(), rien));
@@ -1353,7 +1353,7 @@ const RECUES_ILLISIBLES: &str = "Les compagnies fictives reçues ne se lisent pa
 fn pas_de_l_editeur() -> Echec {
     socle::echec::erreur(
         socle::echec::Classe::ArchiveIllisible,
-        "Les compagnies fictives reçues ne sont pas celles de l'éditeur : rien n'est posé. Cliquez de nouveau ; si cela revient, signalez-le.",
+        socle::mots!("Les compagnies fictives reçues ne sont pas celles de l'éditeur : rien n'est posé. Cliquez de nouveau ; si cela revient, signalez-le."),
     )
 }
 
@@ -1428,9 +1428,9 @@ fn dit_au_clic((mot, e): Rate) -> Echec {
     use socle::echec::{erreur, Classe};
     let detail = e.phrase.clone();
     let dite = match mot {
-        EchecDeMiseAJour::HorsLigne => erreur(Classe::Reseau, "Le téléchargement n'a pas abouti : vérifiez la connexion, puis cliquez de nouveau."),
-        EchecDeMiseAJour::Introuvable => erreur(Classe::FichierAbsent, "Les compagnies fictives de cette version ne sont pas en ligne : réessayez plus tard ; si cela dure, signalez-le."),
-        EchecDeMiseAJour::DepotIllisible => erreur(Classe::Illisible, "La version publiée ne se lit pas : réessayez plus tard ; si cela dure, signalez-le."),
+        EchecDeMiseAJour::HorsLigne => erreur(Classe::Reseau, socle::mots!("Le téléchargement n'a pas abouti : vérifiez la connexion, puis cliquez de nouveau.")),
+        EchecDeMiseAJour::Introuvable => erreur(Classe::FichierAbsent, socle::mots!("Les compagnies fictives de cette version ne sont pas en ligne : réessayez plus tard ; si cela dure, signalez-le.")),
+        EchecDeMiseAJour::DepotIllisible => erreur(Classe::Illisible, socle::mots!("La version publiée ne se lit pas : réessayez plus tard ; si cela dure, signalez-le.")),
         EchecDeMiseAJour::SignatureRefusee | EchecDeMiseAJour::ArchiveAlteree => pas_de_l_editeur(),
         EchecDeMiseAJour::RefuseeAuControle | EchecDeMiseAJour::ReglageIllisible => return e,
     };
@@ -1459,7 +1459,7 @@ pub fn fictive_au_clic(inst: &Path, demande: DemandeDeFictive, nom: &str, cles: 
         }
     }
     if inst.join(".git").exists() {
-        return Err(refus("Dans le dépôt de travail de PuppetPaie, les compagnies fictives ne se téléchargent pas : refaites-les depuis leur scénario."));
+        return Err(socle::refus!("Dans le dépôt de travail de PuppetPaie, les compagnies fictives ne se téléchargent pas : refaites-les depuis leur scénario."));
     }
     au_clic(inst, demande, nom, cles, attendre_la_fin)
 }
@@ -1483,7 +1483,7 @@ fn recevoir_garde(inst: &Path, demande: &DemandeDeFictive, cles: &[&str]) -> R<(
         Ok(r) => r,
         Err(_) => Err(socle::echec::erreur(
             socle::echec::Classe::DefautDuLogiciel,
-            "Le téléchargement s'est arrêté sur un défaut du logiciel : cliquez de nouveau ; si cela revient, signalez-le.",
+            socle::mots!("Le téléchargement s'est arrêté sur un défaut du logiciel : cliquez de nouveau ; si cela revient, signalez-le."),
         )),
     }
 }
@@ -1506,7 +1506,7 @@ fn au_clic(inst: &Path, demande: DemandeDeFictive, nom: &str, cles: Vec<&'static
     match g.as_ref() {
         Some(e) if e.demande == demande => {}
         Some(e) if e.issue.is_none() => {
-            return Err(refus("Une autre compagnie fictive se télécharge : attendez qu'elle s'ouvre, puis cliquez de nouveau."));
+            return Err(socle::refus!("Une autre compagnie fictive se télécharge : attendez qu'elle s'ouvre, puis cliquez de nouveau."));
         }
         _ => {
             *g = Some(EnCours { demande: demande.clone(), recus: Octets::ZERO, attendus: None, issue: None });
@@ -1529,7 +1529,7 @@ fn au_clic(inst: &Path, demande: DemandeDeFictive, nom: &str, cles: Vec<&'static
                 });
                 if let Err(e) = fil {
                     *g = None;
-                    return Err(avec_le_detail(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, "Le téléchargement ne démarre pas : cliquez de nouveau ; si cela revient, signalez-le."), e.to_string()));
+                    return Err(avec_le_detail(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, socle::mots!("Le téléchargement ne démarre pas : cliquez de nouveau ; si cela revient, signalez-le.")), e.to_string()));
                 }
             }
         }
@@ -1544,7 +1544,7 @@ fn au_clic(inst: &Path, demande: DemandeDeFictive, nom: &str, cles: Vec<&'static
                 _ => Ok(AvancementDesFictives::fini(&demande, nom)),
             }
         }
-        _ => Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, "Le téléchargement s'est perdu : cliquez de nouveau ; si cela revient, signalez-le.")),
+        _ => Err(socle::echec::erreur(socle::echec::Classe::DefautDuLogiciel, socle::mots!("Le téléchargement s'est perdu : cliquez de nouveau ; si cela revient, signalez-le."))),
     }
 }
 
@@ -1618,7 +1618,7 @@ enum PanneDeLHote {
 #[cfg(target_os = "wasi")]
 fn au_clic(inst: &Path, demande: DemandeDeFictive, nom: &str, _: Vec<&'static str>, attendre_la_fin: bool) -> R<AvancementDesFictives> {
     if attendre_la_fin {
-        return Err(refus("Dans le navigateur, le téléchargement ne s'attend pas : relisez la route jusqu'à ce qu'elle dise fini."));
+        return Err(socle::refus!("Dans le navigateur, le téléchargement ne s'attend pas : relisez la route jusqu'à ce qu'elle dise fini."));
     }
     let recues = dossier_maj(inst).join(FICTIVES_RECUES).join(crate::installation::DOSSIER_FICTIVES);
     let dossier = recues.join(demande.dossier());
@@ -1680,13 +1680,13 @@ fn poser_les_recues(inst: &Path, recues: &Path, demande: &DemandeDeFictive) -> R
                 retenir(&n);
             }
             if !crate::installation::fictive_posee(&poste.join(demandee)) {
-                return Err(refus("Cette compagnie fictive ne vient pas avec cette version : mettez PuppetPaie à jour, puis cliquez de nouveau."));
+                return Err(socle::refus!("Cette compagnie fictive ne vient pas avec cette version : mettez PuppetPaie à jour, puis cliquez de nouveau."));
             }
         }
         DemandeDeFictive::RemiseAZero(demandee) => {
             let neuve = recues.join(demandee);
             if !neuve.is_dir() {
-                return Err(refus("Cette compagnie fictive ne vient plus avec cette version : gardez-la telle quelle, ou supprimez-la."));
+                return Err(socle::refus!("Cette compagnie fictive ne vient plus avec cette version : gardez-la telle quelle, ou supprimez-la."));
             }
             crate::installation::remplacer_la_fictive(&poste.join(demandee), &neuve)?;
             retenir(demandee);
@@ -2249,7 +2249,7 @@ fn ecrire_appliquee(chemin: &Path, a: &Appliquee) -> R<()> {
 pub fn redemarrer_pour_mettre_a_jour(inst: &Path, suivi: &Recherche) -> R<VersionDuLogiciel> {
     let v = match a_installer(inst)? {
         Some(v) if suivi.etape() == Etape::Prete => v,
-        _ => return Err(refus("Cette version reste en service jusqu'à ce qu'une nouvelle soit prête.")),
+        _ => return Err(socle::refus!("Cette version reste en service jusqu'à ce qu'une nouvelle soit prête.")),
     };
     lancer_relais(inst, &v).map_err(|e| {
         noter(inst, &format!("Mise à jour {} non appliquée : {}", v.lue(), e.phrase));
@@ -2293,8 +2293,8 @@ pub struct Basculee {
 /// `appliquer`, le dossier de la version prete et le logiciel donnes : `<installation>/maj/`, ou, pour le relais lance avec
 /// `--racine`, le `maj/` de la compagnie ou la version prete est rangee.
 fn appliquer_depuis(maj: &Path, code: &Path) -> R<Basculee> {
-    let inst = code.parent().map(Path::to_path_buf).ok_or_else(|| refus_avec("Le logiciel n'est dans aucune installation.", a_part_chemin(code)))?;
-    let d = prete_dans(maj)?.ok_or_else(|| refus("aucune version prête à appliquer"))?;
+    let inst = code.parent().map(Path::to_path_buf).ok_or_else(|| refus_avec(socle::mots!("Le logiciel n'est dans aucune installation."), a_part_chemin(code)))?;
+    let d = prete_dans(maj)?.ok_or_else(|| socle::refus!("aucune version prête à appliquer"))?;
     let version = d.version.clone();
     let neuf = maj.join(version.texte()).join(LOGICIEL);
     let avant = code.join(".avant");
@@ -2369,7 +2369,7 @@ pub fn revenir(inst: &Path) -> R<VersionDuLogiciel> {
     let code = &logiciel_de(inst);
     let avant = code.join(".avant");
     if !avant.join("donnees").is_dir() {
-        return Err(refus_avec("Cette installation n'a pas de version d'avant où revenir.", a_part_chemin(&avant)));
+        return Err(refus_avec(socle::mots!("Cette installation n'a pas de version d'avant où revenir."), a_part_chemin(&avant)));
     }
     let version_avant = courante(&avant)?;
     // Ce qui part est DEPLACE dans `.apres/`, puis efface si possible : sous Windows, le programme qui lance `maj
@@ -2544,7 +2544,7 @@ pub fn lancer_relais(inst: &Path, version: &VersionDuLogiciel) -> R<bool> {
     let neuf = maj.join(version.texte()).join(LOGICIEL);
     let source = programme(&neuf, "puppetpaie");
     if !source.is_file() {
-        return Err(refus_avec(format!("Le programme de la fenêtre manque dans la version {}.", version), a_part_chemin(&source)));
+        return Err(refus_avec(socle::mots!("Le programme de la fenêtre manque dans la version {}.", version), a_part_chemin(&source)));
     }
     // Le nom dit ce qu'est le programme a qui le voit passer (un antivirus, le gestionnaire des taches).
     let relais = maj.join(format!("PuppetPaie-mise-a-jour-{}{}", version, if cfg!(windows) { ".exe" } else { "" }));

@@ -191,6 +191,9 @@ fn avec_des_personnes_a_charge(p: &Paie, retenue: Montant) -> R<String> {
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct TropPercuDeLaCarte {
     phrase: String,
+    /// Pourquoi cette paie ne peut rien en retenir, avec son texte ; aucun : elle le peut.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    avis: Option<crate::mois::AvisVu>,
     #[serde(skip_serializing_if = "Option::is_none")]
     retenir: Option<crate::mois::GesteSurLesLignes>,
     gestes: Vec<GesteDeRoute<ChargeDeLEncart>>,
@@ -210,7 +213,7 @@ fn de_la_carte(
         let sauf = p.engagement.numero.as_ref().map(|n| (n, mois));
         engagement::trop_percu::trop_percus(ctx, compagnie, &journal.departs, &porteurs, Some(salarie), sauf).map(Some)
     })())?;
-    let ne_se_lit_pas = |phrases: &str| Some(TropPercuDeLaCarte { phrase: format!("Le trop-perçu de ce salarié ne se lit pas en entier : {}", phrases), retenir: None, gestes: Vec::new() });
+    let ne_se_lit_pas = |phrases: &str| Some(TropPercuDeLaCarte { phrase: format!("Le trop-perçu de ce salarié ne se lit pas en entier : {}", phrases), avis: None, retenir: None, gestes: Vec::new() });
     let tous = match lu {
         Ok(Some(t)) => t,
         Ok(None) => return Ok(None),
@@ -232,6 +235,7 @@ fn de_la_carte(
         let concernee = t.origines.iter().any(|o| *o <= mois);
         return Ok((concernee && reste > Montant::ZERO).then(|| TropPercuDeLaCarte {
             phrase: format!("Trop-perçu ({}) : il reste {} à rendre.", origines(&t.origines), euros(reste)),
+            avis: None,
             retenir: None,
             gestes: vec![rembourse_le(ctx, salarie, reste).parmi(ChargeDeLEncart::Rembourse)],
         }));
@@ -251,12 +255,17 @@ fn de_la_carte(
         (Ok(m), false) => Some((*m).min(avant).min(net_a_payer(p) + retenu)).filter(|m| *m > Montant::ZERO),
         _ => None,
     };
+    // Un net que la loi laisse entier : rien ne s'en retient.
+    let avis = match (&limite, au_plus) {
+        (Ok(m), None) if retenu.est_nul() && !versee && m.est_nul() => Some(crate::mois::AvisVu::de(&engagement::trop_percu::pourquoi_rien(p)?)),
+        _ => None,
+    };
     let phrase = match (retenu.est_nul(), apres < Montant::ZERO) {
         (true, _) => {
             let rien = match (&limite, versee, au_plus.is_none()) {
                 (_, true, _) => " Cette paie est déjà versée : retenez-le sur une paie suivante.".to_string(),
                 (Err(e), _, _) => format!(" {}", e.phrase),
-                (Ok(m), _, true) if m.est_nul() => format!(" {}", engagement::trop_percu::pourquoi_rien(p)?),
+                _ if avis.is_some() => String::new(),
                 // Un acompte a deja pris ce qui restait a payer.
                 (Ok(_), _, true) => " Rien ne reste à retenir sur cette paie.".to_string(),
                 _ => String::new(),
@@ -280,7 +289,7 @@ fn de_la_carte(
         None => None,
     };
     let gestes = if apres > Montant::ZERO { vec![rembourse_le(ctx, salarie, apres).parmi(ChargeDeLEncart::Rembourse)] } else { Vec::new() };
-    Ok(Some(TropPercuDeLaCarte { phrase, retenir, gestes }))
+    Ok(Some(TropPercuDeLaCarte { phrase, avis, retenir, gestes }))
 }
 
 /// LES ENCARTS DU TROP-PERCU D'UNE CARTE EN SAISIE. Celui de sa propre paie d'abord : quand elle change avant sa DSN, il
@@ -298,7 +307,7 @@ pub(crate) fn de_la_carte_en_saisie(
             std::cmp::Ordering::Equal => "",
         };
         let phrase = format!("{} déjà versés pour cette paie.{}", euros(verse), suite);
-        let note = TropPercuDeLaCarte { phrase, retenir: None, gestes: Vec::new() };
+        let note = TropPercuDeLaCarte { phrase, avis: None, retenir: None, gestes: Vec::new() };
         return Ok(std::iter::once(note).chain(des_mois_quittes(ctx, journal, mois, id, notes.as_ref())?).collect());
     }
     let demandee = socle::echec::de_cote(deja_versee(ctx, journal, mois, id, p, notes.as_ref()))?.flatten();
@@ -324,7 +333,7 @@ fn question(mois: Mois, id: &AdresseDeLaCarte, avant: Montant, phrase: String) -
         .saisissant(vec![case!(ChargeTropPercuDejaVerse, montant).chiffree(Some(avant))])
     .parti_par(NOTER);
     let non = GesteDeRoute::de(Route::TropPercuPasVerse, charge(), PAS_ENCORE_VERSE);
-    TropPercuDeLaCarte { phrase, retenir: None, gestes: vec![oui, non] }
+    TropPercuDeLaCarte { phrase, avis: None, retenir: None, gestes: vec![oui, non] }
 }
 
 /// LES PAIES QUE L'ENGAGEMENT DE LA CARTE `id` N'A PLUS (un contrat raccourci), dans d'autres mois que `mois` : sa carte
@@ -494,10 +503,10 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
 fn rembourser(ctx: &Contexte, c: ChargeTropPercuRembourse) -> R<Note> {
     let salarie = ctx.cle_du_salarie(&c.salarie).map_err(|m| m.reclasser(Classe::Manque))?;
     if c.montant <= Montant::ZERO {
-        return Err(socle::echec::erreur(Classe::Manque, "Le montant remboursé est plus grand que zéro."));
+        return Err(socle::echec::erreur(Classe::Manque, socle::mots!("Le montant remboursé est plus grand que zéro.")));
     }
     if c.le > ctx.aujourdhui {
-        return Err(socle::echec::erreur(Classe::Manque, format!("Le {} n'est pas encore passé : notez le remboursement quand il est reçu.", c.le.jj_mm_aaaa())));
+        return Err(socle::echec::erreur(Classe::Manque, socle::mots!("Le {} n'est pas encore passé : notez le remboursement quand il est reçu.", c.le.jj_mm_aaaa())));
     }
     let montant = c.montant.au_centime();
     let mut r = NotesDesTropPercus::lire(&ctx.racine)?;
@@ -511,7 +520,7 @@ fn oublier(ctx: &Contexte, c: ChargeTropPercuOublier) -> R<Note> {
     let salarie = ctx.cle_du_salarie(&c.salarie).map_err(|m| m.reclasser(Classe::Manque))?;
     let mut r = NotesDesTropPercus::lire(&ctx.racine)?;
     let i = r.rembourses.iter().position(|n| n.salarie == salarie && n.le == c.le && n.montant == c.montant).ok_or_else(|| {
-        socle::echec::erreur(Classe::Manque, format!("Aucun remboursement de {} n'est noté le {} pour {}.", euros(c.montant), c.le.jj_mm_aaaa(), ctx.nomme(&salarie)))
+        socle::echec::erreur(Classe::Manque, socle::mots!("Aucun remboursement de {} n'est noté le {} pour {}.", euros(c.montant), c.le.jj_mm_aaaa(), ctx.nomme(&salarie)))
     })?;
     r.rembourses.remove(i);
     r.ecrire(&ctx.racine)?;
@@ -561,17 +570,17 @@ fn pas_verse(ctx: &Contexte, c: ChargeTropPercuPasVerse) -> R<Note> {
 fn oublier_deja_verse(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeTropPercuDejaVerseOublier) -> R<Note> {
     let mut r = NotesDesTropPercus::lire(&ctx.racine)?;
     let Some(note) = r.deja_verse(&c.engagement.engagement, c.mois).cloned() else {
-        return Err(socle::echec::erreur(Classe::Manque, format!("Aucun montant déjà versé n'est noté pour cet engagement en {}.", c.mois.libelle(Graphie::Accentuee))));
+        return Err(socle::echec::erreur(Classe::Manque, socle::mots!("Aucun montant déjà versé n'est noté pour cet engagement en {}.", c.mois.libelle(Graphie::Accentuee))));
     };
     let journal = envois::journal::lu(&ctx.racine)?;
     let porteurs = compagnie::etat_dsn::porteurs_des_corrections_de(ctx, &journal, None, Some(&note.salarie))?;
     let tous = engagement::trop_percu::trop_percus(ctx, compagnie, &journal.departs, &porteurs, Some(&note.salarie), None)?;
     let jugee = tous.de_chacun.iter().find_map(|t| t.deja_verses.iter().find(|(d, _)| *d == note).and_then(|(_, trop)| trop.map(|m| t.se_retire(m))));
     let Some(se_retire) = jugee else {
-        return Err(socle::echec::erreur(Classe::Manque, format!("Ce montant ne peut pas encore se retirer. {}", tous.non_lus.join(" "))));
+        return Err(socle::echec::erreur(Classe::Manque, socle::mots!("Ce montant ne peut pas encore se retirer. {}", tous.non_lus.join(" "))));
     };
     if !se_retire {
-        return Err(socle::echec::erreur(Classe::Manque, format!("{} a déjà rendu ce trop-perçu : retirez d'abord sa retenue ou son remboursement.", ctx.nomme(&note.salarie))));
+        return Err(socle::echec::erreur(Classe::Manque, socle::mots!("{} a déjà rendu ce trop-perçu : retirez d'abord sa retenue ou son remboursement.", ctx.nomme(&note.salarie))));
     }
     r.deja_verses.retain(|d| *d != note);
     r.ecrire(&ctx.racine)?;

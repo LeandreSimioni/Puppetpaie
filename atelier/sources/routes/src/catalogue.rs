@@ -222,6 +222,7 @@ routes! {
         SignalementEnvoyer = "signalement-envoyer",
         Signalements = "signalements",
         SignalementsLus = "signalements-lus",
+        SignalementSupprimer = "signalement-supprimer",
         IncidentNavigateur = "incident-navigateur",
         DiagnosticEtat = "diagnostic-etat",
         DiagnosticRegler = "diagnostic-regler",

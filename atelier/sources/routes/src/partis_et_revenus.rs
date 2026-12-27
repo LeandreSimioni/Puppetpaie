@@ -295,7 +295,7 @@ pub(crate) fn nom_lisible(ctx: &Contexte, nom: &str) -> String {
 #[track_caller]
 fn retours_illisibles(dossier: &Path, e: std::io::Error) -> Echec {
     socle::echec::refus_avec(
-        "Le dossier des retours ne se lit pas.",
+        socle::mots!("Le dossier des retours ne se lit pas."),
         socle::echec::Lieu { chemin: Some(dossier.to_string_lossy().into_owned()), detail: Some(e.to_string()), ..Default::default() },
     )
 }

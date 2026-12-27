@@ -227,7 +227,7 @@ impl Usage {
         match usage {
             CONSULTATION => Ok(Usage::Consultation),
             DEPOT => Ok(Usage::Depot),
-            _ => Err(refus(format!(
+            _ => Err(refus(socle::mots!(
                 "usage doit valoir {} ou {}. Lire un secret sans dire pourquoi n'est pas permis.",
                 repr_chaine(CONSULTATION),
                 repr_chaine(DEPOT)
@@ -497,12 +497,12 @@ pub fn sceller(cle: &[u8], clair: &[u8], aad: &[u8]) -> R<Vec<u8>> {
 pub fn desceller(cle: &[u8], scelle: &[u8], aad: &[u8]) -> R<Vec<u8>> {
     let b = boite(cle)?;
     if scelle.len() < 13 {
-        return Err(refus(format!("Scellé tronqué : {} octets.", scelle.len())));
+        return Err(refus(socle::mots!("Scellé tronqué : {} octets.", scelle.len())));
     }
     b.decrypt(Nonce::from_slice(&scelle[..12]), Payload { msg: &scelle[12..], aad }).map_err(|_| {
         refus(
-            "Le scellé refuse de s'ouvrir : ce n'est pas la bonne clé, ou le \
-             contenu a été modifié.",
+            socle::mots!("Le scellé refuse de s'ouvrir : ce n'est pas la bonne clé, ou le \
+             contenu a été modifié."),
         )
     })
 }
@@ -517,7 +517,7 @@ fn aad_fiches(fiches: &BTreeMap<String, FichePosee>) -> Vec<u8> {
 /// verifies avant la derivation, memoire comprise (`SCRYPT_MAXMEM`).
 pub fn deriver(motdepasse: &Secret, kdf: &Kdf) -> R<Vec<u8>> {
     if kdf.algo != "scrypt" {
-        return Err(refus(format!("Ce coffre dit avoir été fermé par {}, que cette version ne sait pas ouvrir.", repr_chaine(&kdf.algo))));
+        return Err(refus(socle::mots!("Ce coffre dit avoir été fermé par {}, que cette version ne sait pas ouvrir.", repr_chaine(&kdf.algo))));
     }
     let sel = d64(&kdf.sel)?;
     let parametres = ParametresDuCoffre::lus(kdf)?;
@@ -653,7 +653,7 @@ pub fn rendre_portable(inst: &Path) -> R<bool> {
         return Ok(false);
     }
     if cfg!(target_os = "wasi") {
-        return Err(refus("Dans le navigateur, le logiciel ne se rend pas portable. Rien n'a changé."));
+        return Err(refus(socle::mots!("Dans le navigateur, le logiciel ne se rend pas portable. Rien n'a changé.")));
     }
     marquer_portable(inst)?;
     Ok(true)
@@ -918,7 +918,7 @@ impl Coffre {
     /// d'avant se recrit au passage sans l'enveloppe de l'ancienne cle du poste : seul le mot de passe l'ouvre ensuite.
     pub fn tenir_ouvert(&self, motdepasse: &Secret) -> R<()> {
         if !self.verifier_ouverture(motdepasse)? {
-            return Err(refus("Mot de passe refusé."));
+            return Err(refus(socle::mots!("Mot de passe refusé.")));
         }
         tenus().insert(affiche(&resoudre(&self.chemin())?), motdepasse.clone());
         if let Some(contenu) = self.lire_fichier()?.filter(|c| c.enveloppes.poste.is_some()) {
@@ -955,7 +955,7 @@ fn cle_dans(p: &Path, creer: bool) -> R<Option<Vec<u8>>> {
         if existe(&p)? {
             let cle = lire_cle_posee(&p)?;
             if cle.len() != 32 {
-                return Err(refus(format!(
+                return Err(refus(socle::mots!(
                     "La clé {} fait {} octets au lieu de 32 : elle est abîmée. La \
                      supprimer, puis retaper le mot de passe du logiciel.",
                     affiche(&p),
@@ -1188,7 +1188,7 @@ impl Coffre {
                 Some(_) => None,
             };
             if let Some(manque) = manque {
-                return Err(refus(format!(
+                return Err(refus(socle::mots!(
                     "La boîte courriel se pose avec son adresse (compte@domaine) : {}. Rien n'a été posé.",
                     manque
                 )));
@@ -1393,7 +1393,7 @@ impl Coffre {
     /// seance ne le tiennent ouvert ; sans coffre, le mot de passe le cree.
     pub fn poser_ouverture(&self, motdepasse: &Secret, ancien: Option<&Secret>) -> R<PathBuf> {
         if strip(motdepasse.devoiler()).chars().count() < LONGUEUR_MINIMALE_LOGICIEL {
-            return Err(refus(format!(
+            return Err(refus(socle::mots!(
                 "Mot de passe du logiciel trop court : {} caractères au moins. \
                  Il n'est plus seulement un oui ou non depuis le 20/09/2026 -- il \
                  ouvre le coffre sur une machine qui n'a pas sa clé, donc qui \
@@ -1429,7 +1429,7 @@ impl Coffre {
         let (_, c) = self.ouvrir_ou_lever(ancien)?;
         if c.fiches.keys().any(|nom| encore_lu(nom)) || existe(&socle::fichiers::JETON_GOOGLE.dans(&self.racine))? {
             return Err(refus(
-                "Le mot de passe du logiciel ferme le coffre, qui garde les mots de passe des organismes, le lien au Drive ou la clé de l'assistant : il se change, il ne se retire pas. Rien n'a été modifié.",
+                socle::mots!("Le mot de passe du logiciel ferme le coffre, qui garde les mots de passe des organismes, le lien au Drive ou la clé de l'assistant : il se change, il ne se retire pas. Rien n'a été modifié."),
             ));
         }
         effacer(&self.chemin())?;
@@ -1465,7 +1465,7 @@ impl Coffre {
     /// Refuse un mot de passe qui n'ouvre pas le coffre.
     pub fn garder_ouverture(&self, motdepasse: &Secret, fin: Moment) -> R<Moment> {
         if !self.verifier_ouverture(motdepasse)? {
-            return Err(refus("Mot de passe du logiciel refusé : rien n'est gardé."));
+            return Err(refus(socle::mots!("Mot de passe du logiciel refusé : rien n'est gardé.")));
         }
         let d = Gardee { motdepasse: motdepasse.clone(), fin, coffre: affiche(&resoudre(&self.chemin())?) };
         let clair = dumps(&d, None, false, false);
@@ -1576,5 +1576,5 @@ pub fn service_connu(service: &str) -> R<&'static Service> {
     }
     let mut noms: Vec<&str> = SERVICES.iter().map(|s| s.nom).collect();
     noms.sort_unstable();
-    Err(refus(format!("Service inconnu : {}. Connus : {}.", repr_chaine(service), noms.join(", "))))
+    Err(refus(socle::mots!("Service inconnu : {}. Connus : {}.", repr_chaine(service), noms.join(", "))))
 }

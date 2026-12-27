@@ -44,7 +44,9 @@
   "heures_par_cachet": [
     {
       "depuis": "2025-01-01",
-      "valeur": 7
+      "valeur": 7,
+      "source": {"fichier": "atelier/reference/sources/boss/boss-allegements-generaux-20261123.txt", "emetteur": "boss", "article": "BOSS, allègements généraux, § 840", "citation": "Cette durée est convertie en heures sur la base de 7 heures par jour"},
+      "note": "INFERENCE : le paragraphe parle de la reduction generale ; le SMIC d'un cachet (calcul::deduction) prend la meme duree. Au plus 7 heures par jour du contrat."
     }
   ],
   "logement_grand_deplacement": [
@@ -1902,7 +1904,362 @@
   "abattement_csg": [
     {
       "depuis": "2025-01-01",
-      "valeur": 0.9825
+      "valeur": 0.9825,
+      "source": {"fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-2.xml", "emetteur": "loi", "article": "L136-2, I", "citation": "une réduction représentative de frais professionnels fixée à 1,75 %"}
+    }
+  ],
+  "activite_partielle": [
+    {
+      "depuis": "2025-01-01",
+      "valeur": {
+        "taux": 60,
+        "plafond_en_smic": 4.5,
+        "minimum": 9.4,
+        "source": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/code-du-travail/xml/R5122-18.xml",
+              "emetteur": "loi",
+              "article": "R5122-18",
+              "citation": "Le salarié placé en activité partielle reçoit une indemnité horaire, versée par son employeur, correspondant à 60 % de sa rémunération brute servant d'assiette de l'indemnité de congés payés"
+            },
+            {
+              "fichier": "atelier/reference/sources/code-du-travail/xml/R5122-18.xml",
+              "emetteur": "loi",
+              "article": "R5122-18",
+              "citation": "La rémunération maximale prise en compte pour le calcul de l'indemnité horaire est égale à 4,5 fois le taux horaire du salaire minimum interprofessionnel de croissance."
+            },
+            {
+              "fichier": "atelier/reference/sources/activite-partielle/net-entreprises-fiche2309-activite-partielle-20250627.txt",
+              "emetteur": "net_entreprises",
+              "article": "fiche 2309, à partir du 1er novembre 2024",
+              "citation": "9.40 et 8.10 pour Mayotte"
+            }
+          ],
+          "raisonnement": "Le décret dit le taux et la limite, net-entreprises le moins qu'une heure donne : le Smic net."
+        },
+        "remboursement": {
+          "taux": 36,
+          "minimum": 8.46,
+          "source": {
+            "sources": [
+              {
+                "fichier": "atelier/reference/sources/code-du-travail/xml/D5122-13.xml",
+                "emetteur": "loi",
+                "legifrance": {
+                  "code": "travail",
+                  "article": "D5122-13",
+                  "id": "LEGIARTI000053419237"
+                },
+                "citation": "Le taux horaire de l'allocation d'activité partielle est égal pour chaque salarié concerné à 36 % de la rémunération horaire brute"
+              },
+              {
+                "fichier": "atelier/reference/sources/activite-partielle/net-entreprises-fiche2309-activite-partielle-20250627.txt",
+                "emetteur": "net_entreprises",
+                "article": "fiche 2309, à partir du 1er novembre 2024",
+                "citation": "8.46 et 7.29 pour Mayotte"
+              }
+            ],
+            "raisonnement": "Le décret dit le taux ; net-entreprises, le minimum d'avant 2026."
+          }
+        },
+        "csg": {
+          "deductible": 3.8,
+          "non_deductible": 2.4,
+          "crds": 0.5,
+          "source": {
+            "sources": [
+              {
+                "fichier": "atelier/reference/sources/code-du-travail/xml/L5122-4.xml",
+                "emetteur": "loi",
+                "article": "L5122-4",
+                "citation": "L'indemnité légale d'activité partielle est un revenu de remplacement […] assujettie à la contribution mentionnée à l'article L. 136-1 du même code dans les conditions définies au 1° du II de l'article L. 136-8"
+              },
+              {
+                "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-8.xml",
+                "article": "L136-8, II, 1°",
+                "emetteur": "loi",
+                "citation": "Par dérogation au I : 1° Sont assujettis à la contribution au taux de 6,2 % :"
+              },
+              {
+                "fichier": "atelier/reference/sources/code-general-des-impots/xml/154_quinquies.xml",
+                "emetteur": "loi",
+                "article": "154 quinquies, I",
+                "citation": "à hauteur de 3,8 points lorsqu'elle est prélevée au taux de 3,8 % ou 6,2 %"
+              },
+              {
+                "fichier": "atelier/reference/sources/ordonnance-96-50-crds/legifrance-ordonnance-96-50-crds-20251231.txt",
+                "emetteur": "loi",
+                "article": "ordonnance n° 96-50, art. 19",
+                "citation": "Le taux des contributions instituées par les articles 14 à 17 est fixé à 0,5 %."
+              },
+              {
+                "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv",
+                "emetteur": "urssaf",
+                "article": "CTP 060",
+                "citation": "'060';RR CHOMAGE CSG-CRDS TAUX PLEIN;RR CHOM.TX PN;E;;6.7;;2024-01-01"
+              }
+            ],
+            "raisonnement": "La CSG à 6,2 %, dont 3,8 points déductibles, et la CRDS à 0,5 % font les 6,7 % de la table de l'Urssaf."
+          }
+        },
+        "contrat_d_usage": {
+          "sources": [
+            {
+              "idcc": "3090",
+              "emetteur": "convention",
+              "article": "KALIARTI000028157832",
+              "citation": "Elle s'applique même si la cause de cette inexécution réside dans l'annulation par un tiers d'une ou de plusieurs représentations qui avaient été régulièrement programmées, sauf les cas de force majeure."
+            },
+            {
+              "fichier": "atelier/reference/sources/code-du-travail/xml/L1243-4.xml",
+              "emetteur": "loi",
+              "legifrance": {
+                "code": "travail",
+                "article": "L1243-4",
+                "id": "LEGIARTI000024026880"
+              },
+              "citation": "ouvre droit pour le salarié à des dommages et intérêts d'un montant au moins égal aux rémunérations qu'il aurait perçues jusqu'au terme du contrat"
+            }
+          ],
+          "raisonnement": "La convention dit le contrat annulé payé en entier. La loi donne au moins ce que le salarié aurait touché jusqu'au terme, hors force majeure, et le doit même après un sinistre."
+        },
+        "note": "L'indemnité d'activité partielle, en pourcent du salaire horaire brut, dans la limite de `plafond_en_smic` Smic horaires ; `minimum` : le moins qu'une heure chômée donne à un temps plein, le Smic net (C. trav. L. 3232-1), absent quand aucun texte déposé ne le dit à cette date ; `remboursement` : ce que l'État rembourse à la compagnie, pour le lui dire. `csg` : la CSG (6,2 %, dont 3,8 déductibles) et la CRDS (0,5 %) des revenus de remplacement, sur l'assiette abattue de `abattement_csg`."
+      }
+    },
+    {
+      "depuis": "2026-01-01",
+      "valeur": {
+        "taux": 60,
+        "plafond_en_smic": 4.5,
+        "source": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/code-du-travail/xml/R5122-18.xml",
+              "emetteur": "loi",
+              "article": "R5122-18",
+              "citation": "Le salarié placé en activité partielle reçoit une indemnité horaire, versée par son employeur, correspondant à 60 % de sa rémunération brute servant d'assiette de l'indemnité de congés payés"
+            },
+            {
+              "fichier": "atelier/reference/sources/code-du-travail/xml/R5122-18.xml",
+              "emetteur": "loi",
+              "article": "R5122-18",
+              "citation": "La rémunération maximale prise en compte pour le calcul de l'indemnité horaire est égale à 4,5 fois le taux horaire du salaire minimum interprofessionnel de croissance."
+            }
+          ]
+        },
+        "remboursement": {
+          "taux": 36,
+          "minimum": 8.57,
+          "source": {
+            "sources": [
+              {
+                "fichier": "atelier/reference/sources/code-du-travail/xml/D5122-13.xml",
+                "emetteur": "loi",
+                "legifrance": {
+                  "code": "travail",
+                  "article": "D5122-13",
+                  "id": "LEGIARTI000053419237"
+                },
+                "citation": "Le taux horaire de l'allocation d'activité partielle est égal pour chaque salarié concerné à 36 % de la rémunération horaire brute"
+              },
+              {
+                "fichier": "atelier/reference/sources/code-du-travail/xml/D5122-13.xml",
+                "emetteur": "loi",
+                "legifrance": {
+                  "code": "travail",
+                  "article": "D5122-13",
+                  "id": "LEGIARTI000053419237"
+                },
+                "citation": "Ce taux horaire ne peut être inférieur à 8,57 euros."
+              }
+            ]
+          }
+        },
+        "csg": {
+          "deductible": 3.8,
+          "non_deductible": 2.4,
+          "crds": 0.5,
+          "source": {
+            "sources": [
+              {
+                "fichier": "atelier/reference/sources/code-du-travail/xml/L5122-4.xml",
+                "emetteur": "loi",
+                "article": "L5122-4",
+                "citation": "L'indemnité légale d'activité partielle est un revenu de remplacement […] assujettie à la contribution mentionnée à l'article L. 136-1 du même code dans les conditions définies au 1° du II de l'article L. 136-8"
+              },
+              {
+                "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-8.xml",
+                "article": "L136-8, II, 1°",
+                "emetteur": "loi",
+                "citation": "Par dérogation au I : 1° Sont assujettis à la contribution au taux de 6,2 % :"
+              },
+              {
+                "fichier": "atelier/reference/sources/code-general-des-impots/xml/154_quinquies.xml",
+                "emetteur": "loi",
+                "article": "154 quinquies, I",
+                "citation": "à hauteur de 3,8 points lorsqu'elle est prélevée au taux de 3,8 % ou 6,2 %"
+              },
+              {
+                "fichier": "atelier/reference/sources/ordonnance-96-50-crds/legifrance-ordonnance-96-50-crds-20251231.txt",
+                "emetteur": "loi",
+                "article": "ordonnance n° 96-50, art. 19",
+                "citation": "Le taux des contributions instituées par les articles 14 à 17 est fixé à 0,5 %."
+              },
+              {
+                "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv",
+                "emetteur": "urssaf",
+                "article": "CTP 060",
+                "citation": "'060';RR CHOMAGE CSG-CRDS TAUX PLEIN;RR CHOM.TX PN;E;;6.7;;2024-01-01"
+              }
+            ],
+            "raisonnement": "La CSG à 6,2 %, dont 3,8 points déductibles, et la CRDS à 0,5 % font les 6,7 % de la table de l'Urssaf."
+          }
+        },
+        "contrat_d_usage": {
+          "sources": [
+            {
+              "idcc": "3090",
+              "emetteur": "convention",
+              "article": "KALIARTI000028157832",
+              "citation": "Elle s'applique même si la cause de cette inexécution réside dans l'annulation par un tiers d'une ou de plusieurs représentations qui avaient été régulièrement programmées, sauf les cas de force majeure."
+            },
+            {
+              "fichier": "atelier/reference/sources/code-du-travail/xml/L1243-4.xml",
+              "emetteur": "loi",
+              "legifrance": {
+                "code": "travail",
+                "article": "L1243-4",
+                "id": "LEGIARTI000024026880"
+              },
+              "citation": "ouvre droit pour le salarié à des dommages et intérêts d'un montant au moins égal aux rémunérations qu'il aurait perçues jusqu'au terme du contrat"
+            }
+          ],
+          "raisonnement": "La convention dit le contrat annulé payé en entier. La loi donne au moins ce que le salarié aurait touché jusqu'au terme, hors force majeure, et le doit même après un sinistre."
+        },
+        "note": "L'indemnité d'activité partielle, en pourcent du salaire horaire brut, dans la limite de `plafond_en_smic` Smic horaires ; `minimum` : le moins qu'une heure chômée donne à un temps plein, le Smic net (C. trav. L. 3232-1), absent quand aucun texte déposé ne le dit à cette date ; `remboursement` : ce que l'État rembourse à la compagnie, pour le lui dire. `csg` : la CSG (6,2 %, dont 3,8 déductibles) et la CRDS (0,5 %) des revenus de remplacement, sur l'assiette abattue de `abattement_csg`."
+      }
+    },
+    {
+      "depuis": "2026-12-01",
+      "valeur": {
+        "taux": 60,
+        "plafond_en_smic": 4.5,
+        "minimum": 9.9,
+        "source": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/code-du-travail/xml/R5122-18.xml",
+              "emetteur": "loi",
+              "article": "R5122-18",
+              "citation": "Le salarié placé en activité partielle reçoit une indemnité horaire, versée par son employeur, correspondant à 60 % de sa rémunération brute servant d'assiette de l'indemnité de congés payés"
+            },
+            {
+              "fichier": "atelier/reference/sources/code-du-travail/xml/R5122-18.xml",
+              "emetteur": "loi",
+              "article": "R5122-18",
+              "citation": "La rémunération maximale prise en compte pour le calcul de l'indemnité horaire est égale à 4,5 fois le taux horaire du salaire minimum interprofessionnel de croissance."
+            },
+            {
+              "fichier": "atelier/reference/sources/activite-partielle/service-public-F13898-remuneration-activite-partielle-20261201.txt",
+              "emetteur": "service_public",
+              "article": "Service-Public, F13898",
+              "citation": "Cette indemnité ne peut ni être inférieure à 9,90 €, ni être supérieure à un plafond de 33,78 € par heure chômée."
+            }
+          ],
+          "raisonnement": "Le décret dit le taux et la limite, une page de l'administration le moins qu'une heure donne : le Smic net."
+        },
+        "remboursement": {
+          "taux": 36,
+          "minimum": 8.57,
+          "source": {
+            "sources": [
+              {
+                "fichier": "atelier/reference/sources/code-du-travail/xml/D5122-13.xml",
+                "emetteur": "loi",
+                "legifrance": {
+                  "code": "travail",
+                  "article": "D5122-13",
+                  "id": "LEGIARTI000053419237"
+                },
+                "citation": "Le taux horaire de l'allocation d'activité partielle est égal pour chaque salarié concerné à 36 % de la rémunération horaire brute"
+              },
+              {
+                "fichier": "atelier/reference/sources/code-du-travail/xml/D5122-13.xml",
+                "emetteur": "loi",
+                "legifrance": {
+                  "code": "travail",
+                  "article": "D5122-13",
+                  "id": "LEGIARTI000053419237"
+                },
+                "citation": "Ce taux horaire ne peut être inférieur à 8,57 euros."
+              }
+            ]
+          }
+        },
+        "csg": {
+          "deductible": 3.8,
+          "non_deductible": 2.4,
+          "crds": 0.5,
+          "source": {
+            "sources": [
+              {
+                "fichier": "atelier/reference/sources/code-du-travail/xml/L5122-4.xml",
+                "emetteur": "loi",
+                "article": "L5122-4",
+                "citation": "L'indemnité légale d'activité partielle est un revenu de remplacement […] assujettie à la contribution mentionnée à l'article L. 136-1 du même code dans les conditions définies au 1° du II de l'article L. 136-8"
+              },
+              {
+                "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-8.xml",
+                "article": "L136-8, II, 1°",
+                "emetteur": "loi",
+                "citation": "Par dérogation au I : 1° Sont assujettis à la contribution au taux de 6,2 % :"
+              },
+              {
+                "fichier": "atelier/reference/sources/code-general-des-impots/xml/154_quinquies.xml",
+                "emetteur": "loi",
+                "article": "154 quinquies, I",
+                "citation": "à hauteur de 3,8 points lorsqu'elle est prélevée au taux de 3,8 % ou 6,2 %"
+              },
+              {
+                "fichier": "atelier/reference/sources/ordonnance-96-50-crds/legifrance-ordonnance-96-50-crds-20251231.txt",
+                "emetteur": "loi",
+                "article": "ordonnance n° 96-50, art. 19",
+                "citation": "Le taux des contributions instituées par les articles 14 à 17 est fixé à 0,5 %."
+              },
+              {
+                "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv",
+                "emetteur": "urssaf",
+                "article": "CTP 060",
+                "citation": "'060';RR CHOMAGE CSG-CRDS TAUX PLEIN;RR CHOM.TX PN;E;;6.7;;2024-01-01"
+              }
+            ],
+            "raisonnement": "La CSG à 6,2 %, dont 3,8 points déductibles, et la CRDS à 0,5 % font les 6,7 % de la table de l'Urssaf."
+          }
+        },
+        "contrat_d_usage": {
+          "sources": [
+            {
+              "idcc": "3090",
+              "emetteur": "convention",
+              "article": "KALIARTI000028157832",
+              "citation": "Elle s'applique même si la cause de cette inexécution réside dans l'annulation par un tiers d'une ou de plusieurs représentations qui avaient été régulièrement programmées, sauf les cas de force majeure."
+            },
+            {
+              "fichier": "atelier/reference/sources/code-du-travail/xml/L1243-4.xml",
+              "emetteur": "loi",
+              "legifrance": {
+                "code": "travail",
+                "article": "L1243-4",
+                "id": "LEGIARTI000024026880"
+              },
+              "citation": "ouvre droit pour le salarié à des dommages et intérêts d'un montant au moins égal aux rémunérations qu'il aurait perçues jusqu'au terme du contrat"
+            }
+          ],
+          "raisonnement": "La convention dit le contrat annulé payé en entier. La loi donne au moins ce que le salarié aurait touché jusqu'au terme, hors force majeure, et le doit même après un sinistre."
+        },
+        "note": "L'indemnité d'activité partielle, en pourcent du salaire horaire brut, dans la limite de `plafond_en_smic` Smic horaires ; `minimum` : le moins qu'une heure chômée donne à un temps plein, le Smic net (C. trav. L. 3232-1), absent quand aucun texte déposé ne le dit à cette date ; `remboursement` : ce que l'État rembourse à la compagnie, pour le lui dire. `csg` : la CSG (6,2 %, dont 3,8 déductibles) et la CRDS (0,5 %) des revenus de remplacement, sur l'assiette abattue de `abattement_csg`."
+      }
     }
   ],
   "limite_abattement_csg": [
@@ -2212,13 +2569,15 @@
   "majoration_conges_115": [
     {
       "depuis": "2025-01-01",
-      "valeur": 1.115
+      "valeur": 1.115,
+      "source": {"fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/D243-0-2.xml", "emetteur": "loi", "article": "D243-0-2, 1°", "citation": "Le taux des majorations prévues à l'article L. 243-1-3 est fixé à 11,5 %."}
     }
   ],
   "majoration_conges_110": [
     {
       "depuis": "2025-01-01",
-      "valeur": 1.1
+      "valeur": 1.1,
+      "source": {"fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/D243-0-2.xml", "emetteur": "loi", "article": "D243-0-2, 2°", "citation": "est fixé à 10 % pour les salariés intermittents du spectacle mentionnés à l'article L. 6331-55"}
     }
   ],
   "plafond_journalier": [
@@ -12237,6 +12596,86 @@
   }
     }
   ],
+  "contribution_de_rupture": [
+    {
+      "depuis": "2025-01-01",
+      "valeur": {
+        "taux_pat": 30,
+        "motifs": ["038", "043"],
+        "bloc78": "03",
+        "code81": "093",
+        "source": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml-versions/L137-12-20230901.xml",
+              "emetteur": "loi",
+              "article": "L137-12",
+              "citation": "Le taux de cette contribution est fixé à 30 %."
+            },
+            {
+              "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml-versions/L137-12-20230901.xml",
+              "emetteur": "loi",
+              "article": "L137-12",
+              "citation": "pour leur part exclue de l'assiette des cotisations de sécurité sociale en application du 7° du II de l'article L. 242-1"
+            },
+            {
+              "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv",
+              "emetteur": "urssaf",
+              "article": "CTP 719",
+              "citation": "'719';CONTRIBUTION ART.L137-12 CSS;CONTR. L137-12 CSS;E;;30.0;;2023-09-01;2026-01-01;"
+            },
+            {
+              "fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv",
+              "emetteur": "urssaf",
+              "article": "Table d'équivalence CTP / DSN, CTP 719",
+              "citation": "719;CONTRIBUTION ART.L137-12 CSS;E;2021-01-01;03;;093"
+            }
+          ],
+          "raisonnement": "La loi dit le taux, l'assiette et les deux fins de contrat (la mise à la retraite et la rupture conventionnelle) ; la table de l'Urssaf porte le même taux aux mêmes dates sous le CTP 719, et la table d'équivalence le déclare au nominatif sous la base 03 et la cotisation 093."
+        },
+        "note": "La contribution de l'employeur sur l'indemnité d'une rupture conventionnelle ou d'une mise à la retraite, pour sa part exclue des cotisations (CSS L. 137-12) ; `calcul::rupture`. Le BOSS (Indemnités de rupture, § 1000) prend 40 % pour un contrat fini en 2026, 30 % avant."
+      }
+    },
+    {
+      "depuis": "2026-01-01",
+      "valeur": {
+        "taux_pat": 40,
+        "motifs": ["038", "043"],
+        "bloc78": "03",
+        "code81": "093",
+        "source": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L137-12.xml",
+              "emetteur": "loi",
+              "article": "L137-12",
+              "citation": "Le taux de cette contribution est fixé à 40 %."
+            },
+            {
+              "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L137-12.xml",
+              "emetteur": "loi",
+              "article": "L137-12",
+              "citation": "pour leur part exclue de l'assiette des cotisations de sécurité sociale en application du 7° du II de l'article L. 242-1"
+            },
+            {
+              "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv",
+              "emetteur": "urssaf",
+              "article": "CTP 719",
+              "citation": "'719';CONTRIBUTION ART.L137-12 CSS;CONTR. L137-12 CSS;E;;40.0;;2026-01-01;;"
+            },
+            {
+              "fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv",
+              "emetteur": "urssaf",
+              "article": "Table d'équivalence CTP / DSN, CTP 719",
+              "citation": "719;CONTRIBUTION ART.L137-12 CSS;E;2021-01-01;03;;093"
+            }
+          ],
+          "raisonnement": "La loi dit le taux, l'assiette et les deux fins de contrat (la mise à la retraite et la rupture conventionnelle) ; la table de l'Urssaf porte le même taux aux mêmes dates sous le CTP 719, et la table d'équivalence le déclare au nominatif sous la base 03 et la cotisation 093."
+        },
+        "note": "La contribution de l'employeur sur l'indemnité d'une rupture conventionnelle ou d'une mise à la retraite, pour sa part exclue des cotisations (CSS L. 137-12) ; `calcul::rupture`. Le BOSS (Indemnités de rupture, § 1000) prend 40 % pour un contrat fini en 2026, 30 % avant."
+      }
+    }
+  ],
   "forfait_social": [
     {
       "depuis": "2025-01-01",
@@ -14364,12 +14803,22 @@
           "plancher": 40,
           "assiette": "la masse salariale brute totale de l'annee civile",
           "collecteur": "l'organisme collecteur de la branche, sur son appel, avant le 1er mars",
-          "avertissement": "L'appel de l'organisme (APELAC, portail AGEPRO) porte 0,07 %, le taux d'avenants expires ; le texte en vigueur (avenant n° 14) dit 0,05 %, 40 EUR au moins : c'est lui que l'etat calcule. Payer ce que l'appel demande, et le signaler a la branche si l'ecart persiste.",
+          "avertissement": "L'appel de l'organisme porte encore 0,07 %, un taux expiré ; le texte en vigueur dit 0,05 %, et 40 € au moins : c'est lui que l'état calcule. Payez ce que l'appel demande, et signalez-le à la branche si l'écart persiste.",
           "source": {
-            "fichier": "atelier/reference/sources/kali-1790-paritarisme-avenant14-et-dialogue-social-20260929.md",
-            "emetteur": "convention",
-            "article": "Avenant n° 14 du 27/04/2001 (etendu 13/12/2001), art. 3 et 5 (KALI)",
-            "citation": "0,05 % de la masse salariale brute totale"
+            "sources": [
+              {
+                "fichier": "atelier/reference/sources/kali-1790-paritarisme-avenant14-et-dialogue-social-20260929.md",
+                "emetteur": "convention",
+                "article": "Avenant n° 14 du 27/04/2001 (etendu 13/12/2001), art. 3 (KALI)",
+                "citation": "0,05 % de la masse salariale brute totale"
+              },
+              {
+                "fichier": "atelier/reference/sources/kali-1790-paritarisme-avenant14-et-dialogue-social-20260929.md",
+                "emetteur": "convention",
+                "article": "Avenant n° 14 du 27/04/2001 (etendu 13/12/2001), art. 5 (KALI)",
+                "citation": "La contribution est acquittée annuellement sur la masse salariale brute totale de l'année civile (1er janvier - 31 décembre) et exigible au plus tard le 1er mars de l'année suivante."
+              }
+            ]
           },
           "note": "Financement du paritarisme de la 1790 (avenant 14, art. 3 et 5) : 0,05 % de la masse salariale brute totale de l'année civile, au moins 40 €, acquitté annuellement, exigible au plus tard le 1er mars ; l'appel de l'organisme porte encore 0,07 %, taux d'avenants expirés.\n`plancher` : 40 EUR est la valeur de 2001 ; le texte l'indexe << sur l'indice du cout de la vie connu au 31 decembre de chaque annee >>. Le montant indexe n'est pas publie dans KALI : 40 EUR est un minimum certain, l'appel de l'organisme fait foi.\nLe texte en vigueur est l'avenant n° 14 (0,05 %, 40 EUR au moins, 1er mars). Les 0,07 % (0,03 paritarisme + 0,04 syndicalisme) viennent des avenants dialogue social n° 57 (2018), 58 (2019) et 65 (2020), a duree determinee et expires (le dernier au 31/12/2023) ; aucun avenant posterieur dans KALI ni dans les BOCC 2023 a 2026 (relu le 29/09/2026). Mais c'est 0,07 % que l'organisme appelle : web-conference Audiens 2024 (APELAC 0,07 %, plancher 40 EUR) et 2026 (0,07 %, << plafonne a T2 Agirc-Arrco >>, portail AGEPRO) ; la branche lance l'appel en mars (echeance au 15/04 en 2026). L'etat calcule le texte, et dit l'appel."
         },
@@ -14488,7 +14937,7 @@
           "portes": [
             "phonographique"
           ],
-          "refus": "la convention de l'édition réunit trois secteurs qui gardent leurs règles jusqu'en 2028 (accord du 12/04/2024, art. 6) ; seule l'édition phonographique (annexe IX) est portée. L'édition de livres et l'édition musicale ne le sont pas : le logiciel ne paie pas avec les règles du disque une entreprise qui n'en relève pas.",
+          "refus": "la convention de l'édition réunit trois secteurs qui gardent leurs règles jusqu'en 2028 ; seule l'édition phonographique (annexe IX) est portée. L'édition de livres et l'édition musicale ne le sont pas : le logiciel ne paie pas avec les règles du disque une entreprise qui n'en relève pas.",
           "source": {
             "fichier": "atelier/reference/sources/kali-2121-apep-protocole-paritarisme-avenant2-20260929.md",
             "emetteur": "convention",

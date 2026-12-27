@@ -132,7 +132,7 @@ fn une_notification_hors_du_contrat_se_dit() {
     let r = crate::outils::modifier(&c, "2026-12", &id, &json!({"motif_rupture": "037", "notification_rupture": "2026-11-14"}), true, None, jour);
     reussi(&r);
     let dits = crate::outils::paie_calculee(&c, "2026-12", "FULLER", jour)["avertissements"].to_string();
-    assert!(["14/11/2026", "20/11/2026", "03/12/2026", "CCH-11"].iter().all(|x| dits.contains(x)), "{}", dits);
+    assert!(["14/11/2026", "20/11/2026", "03/12/2026"].iter().all(|x| dits.contains(x)), "{}", dits);
 }
 
 /// L'ANCIEN TEXTE D'UN AVENANT EST CELUI DU DERNIER PAPIER SIGNE, TEL QU'IL EST PARTI, jamais une version enregistree sans

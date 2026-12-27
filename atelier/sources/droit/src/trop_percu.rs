@@ -7,6 +7,7 @@
 use std::num::NonZeroU32;
 use std::sync::{Arc, OnceLock};
 
+use crate::avis::texte_de;
 use crate::source::forme_notee;
 use socle::date::Jour;
 use socle::echec::R;
@@ -68,7 +69,19 @@ fn limites() -> R<Arc<LimitesDuTropPercu>> {
 
 /// Le bareme livre n'a pas les limites du `jour`.
 fn inconnue(jour: Jour) -> socle::echec::Echec {
-    socle::echec::erreur(socle::echec::Classe::BaremeSansValeur, format!("La limite d'une retenue de trop-perçu au {} n'est pas encore dans le logiciel : rien ne se retient, la personne peut rembourser par virement.", jour.jj_mm_aaaa()))
+    socle::echec::erreur(socle::echec::Classe::BaremeSansValeur, socle::mots!("La limite d'une retenue de trop-perçu au {} n'est pas encore dans le logiciel : rien ne se retient, la personne peut rembourser par virement.", jour.jj_mm_aaaa()))
+}
+
+/// Le fichier des limites, que nomme ce qui lui manque.
+const FICHIER: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("trop-percu-base.json");
+
+/// CE QUI FONDE LES LIMITES DU `jour` : le dixieme, la part saisissable, et ce qui reste toujours a la personne.
+pub fn textes(jour: Jour) -> R<crate::avis::Selon> {
+    let l = limites()?;
+    let bareme = l.baremes.iter().find(|b| b.depuis <= jour && jour <= b.jusqu_au).ok_or_else(|| inconnue(jour))?;
+    let laissee = l.toujours_laisse.iter().find(|s| s.depuis <= jour && jour <= s.jusqu_au).ok_or_else(|| inconnue(jour))?;
+    let dixieme = crate::avis::Selon::from(texte_de(&l.dixieme.source, &FICHIER, "dixieme")?);
+    Ok(dixieme.avec(texte_de(&bareme.source, &FICHIER, "baremes")?).avec(texte_de(&laissee.source, &FICHIER, "toujours_laisse")?))
 }
 
 /// LA SOMME QUE LA LOI LAISSE TOUJOURS A LA PERSONNE, au `jour` (`SommeLaissee`) : une paie qui ne la depasse pas ne retient rien.

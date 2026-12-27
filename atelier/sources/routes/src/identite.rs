@@ -11,7 +11,7 @@ use crate::catalogue::Route;
 use crate::ecran::{EcranRendu, RangDeLEcran};
 use droit::fiche::CaseDeFiche;
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
-use crate::fiches::{aujourd_hui, creer_dossier, ecrire, refus};
+use crate::fiches::{aujourd_hui, creer_dossier, ecrire};
 use crate::imprevus::{CaseDuGeste, GesteDeRoute};
 use crate::ouverture::{DocumentMontre, Identite, ImageIdentite};
 use droit::contexte::Contexte;
@@ -228,8 +228,8 @@ fn image(ctx: &Contexte, c: ChargeQuoi) -> R<ImageDeLIdentite> {
         (SorteDImage::Cachet, Some(d)) => {
             Ok(ImageDeLIdentite { phrase: socle::phrase!("Le tampon que le logiciel dessine depuis la fiche Employeur, en SVG."), media: FormatDImage::Svg.mime().to_string(), image: socle::base64::ecrire(d.as_bytes()) })
         }
-        (SorteDImage::Cachet, None) => Err(refus("Aucun tampon n'est posé, et la fiche Employeur ne dit rien que le logiciel puisse y dessiner.")),
-        (SorteDImage::Signature | SorteDImage::Logo, _) => Err(refus(format!("{} : rien n'est posé.", nom))),
+        (SorteDImage::Cachet, None) => Err(socle::refus!("Aucun tampon n'est posé, et la fiche Employeur ne dit rien que le logiciel puisse y dessiner.")),
+        (SorteDImage::Signature | SorteDImage::Logo, _) => Err(socle::refus!("{} : rien n'est posé.", nom)),
     }
 }
 
@@ -259,27 +259,27 @@ fn a_poser(charge: &ChargePoser) -> R<ImageAPoser> {
         Some((_, b)) => b,
         None => &charge.contenu,
     };
-    let octets = compagnie::problemes::base64_strict(utile).ok_or_else(|| refus("Le fichier n'est pas lisible : base64 invalide."))?;
+    let octets = compagnie::problemes::base64_strict(utile).ok_or_else(|| socle::refus!("Le fichier n'est pas lisible : base64 invalide."))?;
     if octets.is_empty() {
-        return Err(refus("Le fichier est vide."));
+        return Err(socle::refus!("Le fichier est vide."));
     }
     let recu = Octets::de(&octets);
     if recu > OCTETS_MAX {
-        return Err(refus(format!("Le fichier fait {} ; la limite est de {}.", recu, OCTETS_MAX)));
+        return Err(socle::refus!("Le fichier fait {} ; la limite est de {}.", recu, OCTETS_MAX));
     }
     let format = FormatDImage::des_octets(&octets).ok_or_else(|| {
-        refus("Ce fichier n'est ni un PNG, ni un JPEG, ni un SVG (ses premiers octets ne sont ceux d'aucun des trois).")
+        socle::refus!("Ce fichier n'est ni un PNG, ni un JPEG, ni un SVG (ses premiers octets ne sont ceux d'aucun des trois).")
     })?;
     let illisible = |r| documents::fabrique::echec(r).reformuler(|p| format!("Le fichier n'est pas lisible : {}.", p));
     let largeur = quoi.largeur_imprimee();
     let tel_quel = dans_un_document(&octets, quoi).map_err(illisible)?;
     match (charge.allegement, charge.poids) {
         (Allegement::Garder, None) => Ok(ImageAPoser { dit: dire_le_poids(recu, tel_quel, None), octets, format }),
-        (Allegement::Garder, Some(_)) => Err(refus("Le poids visé ne vaut que pour alléger l'image : gardée telle quelle, elle n'en a pas.")),
-        (Allegement::Alleger, None) => Err(refus("Alléger l'image demande le poids visé, en Ko.")),
+        (Allegement::Garder, Some(_)) => Err(socle::refus!("Le poids visé ne vaut que pour alléger l'image : gardée telle quelle, elle n'en a pas.")),
+        (Allegement::Alleger, None) => Err(socle::refus!("Alléger l'image demande le poids visé, en Ko.")),
         (Allegement::Alleger, Some(objectif)) => {
             if objectif < Octets::en_ko(1) || objectif > OCTETS_MAX {
-                return Err(refus(format!("Le poids visé est un nombre de Ko, de 1 Ko à {} : {} ne l'est pas.", OCTETS_MAX, objectif)));
+                return Err(socle::refus!("Le poids visé est un nombre de Ko, de 1 Ko à {} : {} ne l'est pas.", OCTETS_MAX, objectif));
             }
             let a = fabrique_pdf::alleger::alleger(&octets, largeur, objectif.en_usize()).map_err(illisible)?;
             let allegee = Allege { poids: dans_un_document(&a.octets, quoi).map_err(illisible)?, largeur: (!a.telle_quelle).then_some(a.largeur), objectif };

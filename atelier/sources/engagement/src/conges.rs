@@ -28,9 +28,10 @@ use crate::{Avis, LignePaie};
 use droit::feries;
 use socle::texte::{euros, virgule};
 use socle::echec::R;
-use socle::grandeurs::ecrit::sans_zero;
 use socle::grandeurs::{courte, Coefficient, Heures, Jours, Montant, MontantUnitaire};
+use droit::avis::{texte_de, textes};
 use droit::conges::{jours_ouvrables, IndemniteDesJours};
+use droit::{detail, dit};
 use droit::permanents::{duree_du_conge, jours_acquis, periode_de_reference, plafonner, Acquisition};
 use droit::catalogue::CodeDeRubrique;
 
@@ -88,14 +89,6 @@ pub(crate) fn horaire_du_mois(
 /// garde toute sa precision, et le produit retombe sur le montant.
 pub(crate) fn taux_au_montant(montant: Montant, jours: Jours) -> R<MontantUnitaire> {
     montant.par_jour(jours).ok_or_else(|| socle::refus!(socle::du_logiciel!("Une indemnité de {} se paie pour aucun jour."), euros(montant)))
-}
-
-pub(crate) fn info(texte: String) -> Avis {
-    Avis::de(texte, true)
-}
-
-pub(crate) fn avertir(texte: String) -> Avis {
-    Avis::de(texte, false)
 }
 
 
@@ -243,7 +236,7 @@ pub(crate) fn en_jours(j: Jours) -> String {
 
 /// Des jours de conges tels qu'une phrase les dit : au demi-jour superieur (`Jours::au_demi_superieur`).
 pub(crate) fn jours_dits(j: Jours) -> String {
-    socle::grandeurs::ecrit::sans_zero::dit(j.au_demi_superieur())
+    socle::texte::virgule(j.au_demi_superieur())
 }
 
 /// Ce qu'une paie validee apporte au compteur de conges : pas une copie de la paie, ce que le compteur en garde (`lue`),
@@ -433,7 +426,7 @@ impl Tenue {
     /// `periode` : sa presence, ses jours pris, et, avec `remuneration`, son brut d'un mois ou il est present. Les
     /// suspensions se lisent dans ses imprevus (`imprevus`).
     fn ajouter(
-        &mut self, imprevus: &crate::imprevus::ImprevusLus, cle_salarie: &IdSalarie, cle: &IdSalarie, rep: Option<&Reprise>, periode: &Periode, mois: Mois,
+        &mut self, imprevus: &crate::imprevus::ImprevusLus, cle: &IdSalarie, rep: Option<&Reprise>, periode: &Periode, mois: Mois,
         paies: &[ApportDUnePaie], remuneration: bool,
     ) -> R<()> {
         let mut present = false;
@@ -451,13 +444,10 @@ impl Tenue {
             self.acquis += (jours_acquis(&presence)? - non_acquis).max(Jours::ZERO);
             self.pris += m.pris;
             if m.arret {
-                self.avis.push(avertir(format!(
-                    "{} : un arrêt de travail en {}. Le compteur de congés compte \
-                     le TEMPS DE PRESENCE d'un arrêt ; les périodes assimilées à \
-                     du travail effectif pendant un arrêt (L3141-5) ne sont pas \
-                     appliquées. À vérifier à la main.",
-                    cle_salarie, mois
-                )));
+                self.avis.push(
+                    Avis::avertir(dit!("Un arrêt de travail en {} : vérifiez les congés qu'il lui fait gagner.", mois), &textes()?.conges_pendant_un_arret)
+                        .en_detail(detail!("Le compteur compte l'arrêt comme du temps de présence.")),
+                );
             }
         }
         let fin_du_mois = mois.dernier_jour();
@@ -485,7 +475,7 @@ fn periode(
     let mut t = Tenue::ouvrir(rep.as_ref(), p)?;
     let cle = cle_de_fiche(ctx, cle_salarie)?;
     for (mois, paies) in mois_de_la_periode(ctx, v, p)? {
-        t.ajouter(v.imprevus(), cle_salarie, &cle, rep.as_ref(), p, mois, &paies, remuneration)?;
+        t.ajouter(v.imprevus(), &cle, rep.as_ref(), p, mois, &paies, remuneration)?;
     }
     Ok((plafonner(t.acquis)?, t.pris, t.brut, t.avis))
 }
@@ -552,13 +542,13 @@ fn suivant(
     }
     let q = c.periode;
     let mut tenue = Tenue { acquis: c.acquis, pris: c.pris, brut: c.remuneration_periode, avis: c.avertissements[a.avis_du_report..].to_vec() };
-    tenue.ajouter(v.imprevus(), cle_salarie, &cle, rep.as_ref(), &q, precedent, &paies, true)?;
+    tenue.ajouter(v.imprevus(), &cle, rep.as_ref(), &q, precedent, &paies, true)?;
     let mut avis_du_report = c.avertissements[..a.avis_du_report].to_vec();
     let mensuel_au_precedent = paies.iter().any(|p| p.mensuel.is_some());
     let premier = a.premier.or_else(|| mensuel_au_precedent.then_some(precedent));
     if rep.is_none() && a.premier.is_none() {
         if let Some(avant) = commence_avant(&paies, precedent) {
-            avis_du_report.push(avis_commence_avant(cle_salarie, &avant, precedent));
+            avis_du_report.push(avis_commence_avant(&avant, precedent)?);
         }
     }
     let fini = |tenue: Tenue, reports, report: Option<Periode>, acquis_report, remuneration_report, pris_sur_la_periode, avis_du_report: Vec<Avis>| -> R<Avant> {
@@ -602,7 +592,7 @@ fn suivant(
         let acquis_total = duree_du_conge(plafonner(tenue.acquis)?)?;
         let (apres, perdu) = clore(reste, acquis_total, tenue.pris, c.pris_sur_la_periode);
         if perdu > Jours::ZERO {
-            avis_du_report.push(avis_perdu(cle_salarie, perdu, &q));
+            avis_du_report.push(avis_perdu(perdu, &q)?);
         }
         reste = apres;
         acquis_report = acquis_total;
@@ -620,31 +610,17 @@ fn suivant(
 }
 
 /// L'avis d'un contrat commence avant le premier mois que ce logiciel a paye.
-fn avis_commence_avant(cle_salarie: &IdSalarie, avant: &Jour, premier: Mois) -> Avis {
-    avertir(format!(
-        "{} : le contrat a commencé le {}, avant le premier mois \
-         produit par PuppetPaie ({}). Les congés acquis avant ne \
-         sont pas comptés : les recopier du dernier bulletin de \
-         l'ancien logiciel (fiche salarié, congés payés à la reprise).",
-        cle_salarie,
-        avant.jj_mm_aaaa(),
-        premier
-    ))
+fn avis_commence_avant(avant: &Jour, premier: Mois) -> R<Avis> {
+    let regles = droit::permanents::regles()?;
+    let acquisition = texte_de(&regles.conges_payes.acquisition.source, &droit::permanents::BASE, "conges_payes.acquisition")?;
+    Ok(Avis::avertir(dit!("Ses congés gagnés avant {} ne sont pas comptés : recopiez-les sur sa fiche, « Congés payés à la reprise ».", premier), acquisition)
+        .en_detail(detail!("Son contrat a commencé le {}, avant le premier mois payé ici. Ils se lisent sur le dernier bulletin de l'ancien logiciel.", avant.jj_mm_aaaa())))
 }
 
 /// L'avis des jours d'une periode de prise qui finit sans avoir ete pris.
-fn avis_perdu(cle_salarie: &IdSalarie, perdu: Jours, p: &Periode) -> Avis {
-    avertir(format!(
-        "{} : des congés acquis avant le {}, {}, n'ont pas été \
-         pris au {}. Ils ne sont pas reportés une seconde fois : un \
-         congé non pris à la fin de la période de prise est perdu, \
-         sauf accord de report ou empêchement (maladie : L3141-19-1). \
-         Si c'est le cas, à reprendre à la main.",
-        cle_salarie,
-        p.debut().jj_mm_aaaa(),
-        en_jours(perdu),
-        p.fin().jj_mm_aaaa()
-    ))
+fn avis_perdu(perdu: Jours, p: &Periode) -> R<Avis> {
+    Ok(Avis::avertir(dit!("{} de congés non pris au {} : le compte repart sans eux.", en_jours(perdu), p.fin().jj_mm_aaaa()), &textes()?.conges_non_pris)
+        .en_detail(detail!("Ils étaient acquis avant le {}. Si une maladie ou un accord les reporte, ajoutez-les à la main.", p.debut().jj_mm_aaaa())))
 }
 
 /// LA PERIODE QUI SE CLOT FAIT SON REPORT : les jours `pris` sur elle (moins ceux que la reprise `deja` y imputait)
@@ -695,21 +671,19 @@ fn report(
         out.acquis = r.acquis_report;
         out.periode = Some(Periode::du_au(avant_debut, avant_fin)?);
         if reste > Jours::ZERO && r.remuneration_report.est_nul() {
-            avert.push(info(format!(
-                "{} : congés repris de l'ancien logiciel, {}, sans le brut de \
-                 leur période (fiche salarié, congés à la reprise) : ils se \
-                 paient au maintien de salaire, sans comparaison au dixième \
-                 (L3141-24).",
-                cle_salarie,
-                en_jours(reste)
-            )));
+            let regles = droit::permanents::regles()?;
+            let indemnisation = texte_de(&regles.conges_payes.indemnisation.source, &droit::permanents::BASE, "conges_payes.indemnisation")?;
+            avert.push(
+                Avis::info(dit!("{} de congés repris sans le brut de leur période : ils se paient au maintien de salaire.", en_jours(reste)), indemnisation)
+                    .en_detail(detail!("Pour les comparer au dixième, saisissez ce brut sur sa fiche, « Congés payés à la reprise ».")),
+            );
         }
     } else if let Some((premier, paies)) = &premier_et_paies {
         let premier = *premier;
         p = periode_de_reference(&premier.premier_jour())?;
         reste = Jours::ZERO;
         if let Some(avant) = commence_avant(paies, premier) {
-            avert.push(avis_commence_avant(cle_salarie, &avant, premier));
+            avert.push(avis_commence_avant(&avant, premier)?);
         }
     } else {
         return Ok(Report { avertissements: vec![], premier, ..out });
@@ -723,7 +697,7 @@ fn report(
         let acquis_total = duree_du_conge(acquis)?;
         let (apres, perdu) = clore(reste, acquis_total, pris, deja);
         if perdu > Jours::ZERO {
-            avert.push(avis_perdu(cle_salarie, perdu, &p));
+            avert.push(avis_perdu(perdu, &p)?);
         }
         reste = apres;
         out.acquis = acquis_total;
@@ -757,7 +731,7 @@ pub(crate) fn reprise_conges(ctx: &Contexte, au: &AuMois, cle_salarie: &IdSalari
     fn nombre<G: socle::grandeurs::Grandeur>(c: &Option<G>, cle: &str, date: &Jour) -> R<G> {
         c.dite().copied().ok_or_else(|| {
             socle::echec::cle(
-                format!("La reprise des congés du {} ne dit pas tous ses nombres : écrire chacun sur la fiche du salarié, 0 s'il n'y en a pas.", date.jj_mm_aaaa()),
+                socle::mots!("La reprise des congés du {} ne dit pas tous ses nombres : écrire chacun sur la fiche du salarié, 0 s'il n'y en a pas.", date.jj_mm_aaaa()),
                 cle,
             )
         })
@@ -840,6 +814,7 @@ pub(crate) fn brut_non_dit(mois: Mois) -> String {
 /// porte pas (l'import n'en garde rien, `importe::PaieVersee`) : la reprise des cumuls de la fiche la dit
 /// (`CumulsReprise::deduction_forfaitaire`), sinon le cumul refuse.
 pub(crate) fn dfs_des_mois_anterieurs(ctx: &Contexte, v: &VariablesDUnePaie, mois: Mois) -> R<Montant> {
+    let textes = droit::avis::textes()?;
     let de = |p: &VerseeDansLAnnee| -> R<Option<Montant>> {
         Ok(match p {
             VerseeDansLAnnee::Validee(a) => Some(a.deduction_forfaitaire),
@@ -848,7 +823,8 @@ pub(crate) fn dfs_des_mois_anterieurs(ctx: &Contexte, v: &VariablesDUnePaie, moi
     };
     let cumul = Cumul {
         qui: "Déduction forfaitaire spécifique",
-        regle: "Le plafond de 7 600 € par année civile (arrêté du 4 septembre 2025, art. 9)",
+        regle: "Le plafond de 7 600 € par année civile",
+        texte: &textes.deduction_par_annee,
         manque: "la déduction forfaitaire spécifique qu'elle a retenue",
         cumule: "la déduction forfaitaire spécifique déjà pratiquée",
         case: droit::fiche::CaseCumulsReprise::DeductionForfaitaire,
@@ -1005,6 +981,7 @@ pub(crate) fn vehicule_d_une_ligne_payee(ctx: &Contexte, cle: &IdSalarie, qui: &
 /// logiciel a applique ni ses tranches de retraite et de prevoyance (`importe::PaieVersee`), et rien ne se reconstruit
 /// (regle 1) ; aucune paie ne se refuse parce que l'annee a commence ailleurs.
 pub(crate) fn plafonds_des_mois_anterieurs(ctx: &Contexte, v: &VariablesDUnePaie, mois: Mois) -> R<droit::plafond::AnneeAnterieure> {
+    let textes = droit::avis::textes()?;
     let mut annee = droit::plafond::AnneeAnterieure::debut();
     let cle = cle_de_fiche(ctx, v.salarie())?;
     for m in mois.annee().les_mois().into_iter().filter(|m| *m < mois) {
@@ -1015,9 +992,10 @@ pub(crate) fn plafonds_des_mois_anterieurs(ctx: &Contexte, v: &VariablesDUnePaie
         let paies = v.masse_du_plafond(m).map_err(|e| {
             e.reformuler(|e| format!(
                 "Régularisation du plafond de {} : les paies de {} ne se lisent pas ({}). Le plafond se régularise sur \
-toute l'année (CSS R. 242-2, II) : sans ce mois, rien n'est calculé.",
+toute l'année.",
                 cle, m, e
             ))
+            .selon(&textes.plafond_sur_l_annee)
         })?;
         for apport in &paies {
             annee.joindre(apport);
@@ -1041,15 +1019,16 @@ toute l'année (CSS R. 242-2, II) : sans ce mois, rien n'est calculé.",
 pub(crate) fn prevoyance_des_mois_anterieurs(
     ctx: &Contexte, v: &VariablesDUnePaie, mois: Mois, garanties: &[droit::forme_bareme::IdDeCotisation],
 ) -> R<droit::plafond::CumulDeLaPrevoyance> {
+    let textes = droit::avis::textes()?;
     let mut cumul = droit::plafond::CumulDeLaPrevoyance::RIEN;
     let cle = cle_de_fiche(ctx, v.salarie())?;
     for m in mois.annee().les_mois().into_iter().filter(|m| *m < mois) {
         let refus = |e: &socle::echec::Echec| {
             e.clone().reformuler(|e| format!(
-                "Limite de la prévoyance de {} : les paies de {} ne se lisent pas ({}). La limite se compte sur toute l'année \
-(CSS D. 242-1) : sans elles, rien n'est calculé.",
+                "Limite de la prévoyance de {} : les paies de {} ne se lisent pas ({}). La limite se compte sur toute l'année.",
                 cle, m, e
             ))
+            .selon(&textes.limite_de_la_prevoyance)
         };
         for e in v.a_la_limite(m).map_err(|e| refus(&e))? {
             cumul.joindre(&e.map_err(|e| refus(&e))?.dans_le_cumul(garanties));
@@ -1120,6 +1099,7 @@ pub(crate) fn heures_supplementaires_des_mois_anterieurs(ctx: &Contexte, v: &Var
     let cumul = Cumul {
         qui: "Heures supplémentaires",
         regle: "Le contingent annuel et ses paliers",
+        texte: &droit::avis::textes()?.au_dela_du_contingent,
         manque: "les heures supplémentaires qu'elle a payées",
         cumule: "les heures supplémentaires déjà payées",
         case: droit::fiche::CaseCumulsReprise::HeuresSupplementaires,
@@ -1145,6 +1125,7 @@ fn lignes_rattachees(lignes: &[crate::importe::LigneImprimee]) -> Option<Vec<(&d
 /// majoration d'un forfait en jours comprise, que le catalogue ne range pas a part) : la reprise des cumuls de la fiche
 /// le dit (`CumulsReprise::heures_en_plus_exonerees`), sinon le cumul refuse.
 pub(crate) fn exonere_des_mois_anterieurs(ctx: &Contexte, v: &VariablesDUnePaie, mois: Mois) -> R<Montant> {
+    let textes = droit::avis::textes()?;
     let de = |p: &VerseeDansLAnnee| -> R<Option<Montant>> {
         Ok(match p {
             VerseeDansLAnnee::Validee(a) => Some(a.heures_en_plus_exonerees),
@@ -1153,7 +1134,8 @@ pub(crate) fn exonere_des_mois_anterieurs(ctx: &Contexte, v: &VariablesDUnePaie,
     };
     let cumul = Cumul {
         qui: "Exonération d'impôt des heures en plus",
-        regle: "La limite annuelle de 7 500 € (CGI 81 quater)",
+        regle: "La limite annuelle de 7 500 €",
+        texte: &textes.heures_en_plus_sans_impot,
         manque: "le montant net des heures en plus exonéré d'impôt",
         cumule: "le montant net des heures en plus déjà exonéré d'impôt",
         case: droit::fiche::CaseCumulsReprise::HeuresEnPlusExonerees,
@@ -1165,6 +1147,7 @@ pub(crate) fn exonere_des_mois_anterieurs(ctx: &Contexte, v: &VariablesDUnePaie,
 /// de CGI 81 bis le compte (`apprentissage::non_imposable`). Une paie qui ne le porte pas n'est pas celle d'un
 /// apprentissage : rien. Une paie reprise ne le dit pas : la reprise des cumuls de la fiche le dit.
 pub(crate) fn non_imposable_des_mois_anterieurs(ctx: &Contexte, v: &VariablesDUnePaie, mois: Mois) -> R<Montant> {
+    let textes = droit::avis::textes()?;
     let de = |p: &VerseeDansLAnnee| -> R<Option<Montant>> {
         Ok(match p {
             VerseeDansLAnnee::Validee(a) => Some(a.apprenti_non_imposable.into_iter().fold(Montant::ZERO, |x, y| x + y)),
@@ -1173,7 +1156,8 @@ pub(crate) fn non_imposable_des_mois_anterieurs(ctx: &Contexte, v: &VariablesDUn
     };
     let cumul = Cumul {
         qui: "Salaire d'apprenti ou gratification de stage non imposable",
-        regle: "La limite annuelle d'un SMIC (CGI 81 bis)",
+        regle: "La limite annuelle d'un SMIC",
+        texte: &textes.apprenti_sans_impot,
         manque: "le salaire d'apprenti ou la gratification de stage laissés non imposables",
         cumule: "le salaire d'apprenti ou la gratification de stage déjà laissés non imposables",
         case: droit::fiche::CaseCumulsReprise::ApprentiNonImposable,
@@ -1181,12 +1165,13 @@ pub(crate) fn non_imposable_des_mois_anterieurs(ctx: &Contexte, v: &VariablesDUn
     cumul_de_l_annee(ctx, mois, &civils(mois), v, Montant::ZERO, de, |r| r.apprenti_non_imposable, &cumul)
 }
 
-/// CE QU'UN CUMUL DE L'ANNEE DIT DE LUI DANS SES REFUS : ce qu'il compte (`qui`), sa regle (`regle`), ce qu'une paie
+/// CE QU'UN CUMUL DE L'ANNEE DIT DE LUI DANS SES REFUS : ce qu'il compte (`qui`), sa regle (`regle`) et le texte qui la dit (`texte`), ce qu'une paie
 /// reprise ne dit pas de lui (`manque`), ce que la reprise des cumuls de la fiche en dit (`cumule`), et sa case dans
 /// cette reprise (`case`).
-struct Cumul {
+struct Cumul<'a> {
     qui: &'static str,
     regle: &'static str,
+    texte: &'a droit::avis::TexteDAvis,
     manque: &'static str,
     cumule: &'static str,
     case: droit::fiche::CaseCumulsReprise,
@@ -1216,16 +1201,17 @@ fn cumul_de_l_annee<T: Copy + std::ops::Add<Output = T>>(
     de_la_reprise: impl Fn(&droit::fiche::CumulsReprise) -> Option<T>,
     cumul: &Cumul,
 ) -> R<T> {
-    let Cumul { qui, regle, manque, cumule, case } = cumul;
+    let Cumul { qui, regle, texte, manque, cumule, case } = cumul;
     let cle = &cle_de_fiche(ctx, v.salarie())?;
     // Une paie d'un mois de l'annee qui ne se lit pas, ou dont ce cumul ne se lit pas : sans ce mois, le cumul ne se
     // connait pas.
     let illisible = |m: Mois, e: socle::echec::Echec| {
         e.reformuler(|e| format!(
             "{} de {} : les paies de {} ne se lisent pas ({}). {} se suit sur toute l'année : sans ce mois, le cumul \
-ne se connaît pas. Rien n'est calculé.",
+ne se connaît pas.",
             qui, cle, m, e, regle
         ))
+        .selon(*texte)
     };
     let mut lues = Vec::new();
     for &m in avant {
@@ -1324,7 +1310,7 @@ ne se connaît pas. Rien n'est calculé.",
                 (None, None) if !civile => {
                     return Err(droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CasePieceEntreprise::DebutAnneeHeuresSupplementaires).refus(
                         socle::echec::Classe::Manque,
-                        format!(
+                        socle::mots!(
                             "{} de {} : la paie reprise de l'ancien logiciel en {} ne dit pas {}, et l'année des heures \
                              supplémentaires de la compagnie ne commence pas en janvier : ce mois ne se compte pas. \
                              Rien n'est calculé.",
@@ -1495,21 +1481,60 @@ pub(crate) fn lignes_du_mois(
     let heures_par_jour = droit::conges::heures_par_jour(quotite, &horaire.jours);
     let mut avert = Vec::new();
     if fraction != Coefficient::UN {
-        let quoi = if presence != du_mois { "mois incomplet" } else { "mois payé en partie" };
-        avert.push(info(format!(
-            "{} : {}, du {} au {} : {}.",
-            qui(ctx, e),
-            quoi,
-            presence.debut().jj_mm_aaaa(),
-            presence.fin().jj_mm_aaaa(),
-            part.methode(heures_par_jour)
-        )));
+        let quoi = if presence != du_mois { "Mois incomplet" } else { "Mois payé en partie" };
+        let methode = part.methode(heures_par_jour)?;
+        avert.push(Avis::info(dit!("{}, du {} au {} : {}.", quoi, presence.debut().jj_mm_aaaa(), presence.fin().jj_mm_aaaa(), methode.dit()), &methode));
     }
 
     // La ligne du salaire : la part du mois entier au salaire de la carte ; un mois coupe la refait dans chaque periode
     // (`periodes::engagements_des_periodes`).
     let mois_paye = crate::periodes::TermesDUnePeriode { periode: presence, salaire, quotite, part: part.clone(), heures_par_jour };
     let mut lignes = vec![mois_paye.ligne_du_mois()];
+    // Le temps partiel comme la DSN le declare (`Engagement::modalite_temps_travail`) : une duree du contrat inferieure a
+    // la plus courte de la duree legale et de la quotite de reference (C. trav. L3123-1).
+    let legale = duree_legale(&nat)?;
+    let reference = temps_plein(ctx, e, &nat)?;
+    // Ce que la carte dit du temps de travail vaut des termes de la saisie ; ceux d'avant un avenant se lisent a leur duree.
+    let partiel = |t: &crate::periodes::TermesDUnePeriode| match e.modalite_temps_travail {
+        Some(m) if avenant.is_none_or(|a| t.periode.debut() >= a) => m == droit::natures::ModaliteDuTempsDeTravail::TempsPartiel,
+        _ => t.quotite < reference,
+    };
+    // --- la prime d'anciennete de l'annexe I de la 3090, d'un mois entier : l'heure chomee et le mois la lisent
+    let mut fiche = crate::fiche_du_salarie(ctx, salarie_de(e)?)?.champs;
+    let cle = salarie.clone();
+    // Les annees de presence que les suspensions laissent (L1225-54 : `imprevus::anciennete_depuis`).
+    let mut sur_l_anciennete = Vec::new();
+    // L'anciennete dite, ou l'embauche que ce contrat est (`calcul::DebutDeLAnciennete`) ; ni l'une ni l'autre, la prime
+    // qui la lit refuse en nommant la case (`clauses::prime_anciennete`).
+    let depuis = match crate::calcul::DebutDeLAnciennete::de(&fiche, debut_saisi, compagnie.premier_engagement(&cle))? {
+        crate::calcul::DebutDeLAnciennete::Dite(j) | crate::calcul::DebutDeLAnciennete::Embauche(j) => Some(j),
+        crate::calcul::DebutDeLAnciennete::NonDite => None,
+    };
+    if let Some(depuis) = depuis {
+        let (retenu, dit) = crate::imprevus::anciennete_depuis(compagnie, &cle, &depuis, &fin_mois)?;
+        fiche.date_anciennete = Some(retenu);
+        if retenu != depuis {
+            sur_l_anciennete = dit;
+        }
+    }
+    let ent = &ctx.entreprise;
+    let jauge = |cle: &droit::minima::ParLaGrille| ent.metier.ouvrir(&(*cle, *au)).jauge_annexe_1.dite().copied();
+    // L'emploi que l'engagement resout (`emploi_de_la_carte`), une fois : la prime et le solde de tout compte le lisent.
+    let emploi = crate::emploi_de_la_carte(ctx, e, &crate::salarie_nomme(ctx, e.salarie.as_ref()))?;
+    // Le salaire conventionnel de la prime : celui de la grille des minima qui lie la compagnie ce mois-la.
+    let minima = droit::minima::table()?;
+    let grille = || match ent.idcc.dite() {
+        Some(idcc) => Ok(crate::minima::grille_du_mois(ctx, &minima, idcc, ent.organisation_patronale.dite(), mois)?.map(|(grille, _, _, _)| grille)),
+        None => Ok(None),
+    };
+    let pa = clauses::prime_anciennete(ent.idcc.dite(), ent.annexe_convention.dite().copied(), &fiche, &crate::solde::dit_par(&ctx.lu, e, &emploi)?, &fin_mois, jauge, grille)?;
+    // Le salaire conventionnel est celui d'un temps plein : L3123-5, la remuneration d'un temps partiel « est
+    // proportionnelle a celle du salarie qui [...] occupe a temps complet un emploi equivalent »
+    // (`atelier/reference/sources/code-du-travail/xml/L3123-5.xml`).
+    let prime_du_mois = |t: &crate::periodes::TermesDUnePeriode| match &pa {
+        Some(clauses::Prime { base: Some(base), pourcentage, .. }) => base.prorata(t.quotite, legale).au_centime().fois_taux(*pourcentage).au_centime(),
+        _ => Montant::ZERO,
+    };
     // Chaque periode, telle que ses absences se mesurent.
     let mois_des_periodes: Vec<crate::imprevus::MoisDuContrat> = termes
         .iter()
@@ -1520,6 +1545,12 @@ pub(crate) fn lignes_du_mois(
             heures_par_jour: t.heures_par_jour,
             jours_payes: t.part.jours,
             horaire: &horaire,
+            heure: crate::activite_partielle::TermesDeLHeure {
+                salaire: t.salaire + prime_du_mois(t).pour_une_unite(),
+                quotite: t.quotite,
+                partiel: partiel(t),
+                alternance: e.en_alternance_le(&nat, &t.periode.debut()),
+            },
             une_periode: en_periodes,
         })
         .collect();
@@ -1572,44 +1603,38 @@ pub(crate) fn lignes_du_mois(
             datees.push((*p, LignePaie::composee(ABSENCE_CONGES_PAYES, PaiementDeLigne::Jours(quantite, courte(*taux)))));
             datees.push((*p, LignePaie::du_mois(au, droit::catalogue::RubriqueDuMois::IndemniteCongesPayes, PaiementDeLigne::Jours(quantite, courte(taux_au_montant(sienne, *siens)?)))));
         }
-        avert.push(info(format!(
-            "{} : congés pris, {} (en jours ouvrables), payés {} (le dixième donnait {}, le maintien {} ; L3141-24). \
-             Solde après ce mois : {}.",
-            qui(ctx, e),
-            en_jours(pris),
-            euros(ind.retenu),
-            euros(ind.dixieme),
-            euros(ind.maintien),
-            en_jours(cpt.solde() - pris)
-        )));
+        let regles = droit::permanents::regles()?;
+        let indemnisation = texte_de(&regles.conges_payes.indemnisation.source, &droit::permanents::BASE, "conges_payes.indemnisation")?;
+        avert.push(
+            Avis::info(dit!("{} de congés pris, payés {}. Il lui reste {}.", en_jours(pris), euros(ind.retenu), en_jours(cpt.solde() - pris)), indemnisation)
+                .en_detail(detail!("En jours ouvrables. Le dixième de sa rémunération donne {}, le maintien de son salaire {} : le plus haut se paie.", euros(ind.dixieme), euros(ind.maintien))),
+        );
         if cpt.solde() < pris {
-            avert.push(avertir(format!(
-                "{} : {} jours de congés pris pour un solde de {}. Le \
-                 logiciel ne refuse pas, une avance sur congés se décide, \
-                 mais le compteur passera en négatif.",
-                qui(ctx, e),
-                sans_zero::dit(pris),
-                jours_dits(cpt.solde())
-            )));
+            avert.push(Avis::avertir(
+                dit!("{} de congés pris pour {} acquis : c'est une avance, son compteur passe en négatif.", en_jours(pris), jours_dits(cpt.solde())),
+                &textes()?.conges_par_anticipation,
+            ));
         }
         avert.extend(cpt.avertissements.iter().cloned());
-        avert.extend(avertir_feries(ctx, e, &presence)?);
+        avert.extend(avertir_feries(ctx, &presence)?);
     }
 
     // --- les imprevus : un arret de travail, une suspension, saisis une fois sur le salarie (`imprevus`)
     let mut absents = Jours::ZERO;
     let mut sans_remuneration = std::collections::BTreeSet::new();
+    let mut reduits = std::collections::BTreeMap::new();
     for m in &mois_des_periodes {
-        let (l, a, siens, sans) = crate::imprevus::lignes_du_mois(ctx, compagnie, e, mois, m, &mois_des_periodes, au)?;
-        datees.extend(l.into_iter().map(|l| (m.presence, l)));
+        let x = crate::imprevus::lignes_du_mois(ctx, compagnie, e, mois, m, &mois_des_periodes, au)?;
+        datees.extend(x.lignes.into_iter().map(|l| (m.presence, l)));
         // Un avis de l'arret entier se dit une fois, meme quand l'arret traverse deux periodes.
-        for x in a {
-            if !en_periodes || !avert.contains(&x) {
-                avert.push(x);
+        for a in x.avis {
+            if !en_periodes || !avert.contains(&a) {
+                avert.push(a);
             }
         }
-        absents += siens;
-        sans_remuneration.extend(sans);
+        absents += x.absents;
+        sans_remuneration.extend(x.sans_remuneration);
+        reduits.extend(x.reduits);
     }
     let mut des_periodes: Vec<(Periode, LignePaie)> = Vec::new();
     let mut ranger = |datees: Vec<(Periode, LignePaie)>, lignes: &mut Vec<LignePaie>| match en_periodes {
@@ -1650,63 +1675,23 @@ pub(crate) fn lignes_du_mois(
     }
 
     // --- les heures supplementaires d'un temps plein, complementaires d'un temps partiel
-    // Le temps partiel comme la DSN le declare (`Engagement::modalite_temps_travail`) : une duree du contrat inferieure a
-    // la plus courte de la duree legale et de la quotite de reference (C. trav. L3123-1).
-    let legale = duree_legale(&nat)?;
-    let reference = temps_plein(ctx, e, &nat)?;
-    // Ce que la carte dit du temps de travail vaut des termes de la saisie ; ceux d'avant un avenant se lisent a leur duree.
-    let partiel = |t: &crate::periodes::TermesDUnePeriode| match e.modalite_temps_travail {
-        Some(m) if avenant.is_none_or(|a| t.periode.debut() >= a) => m == droit::natures::ModaliteDuTempsDeTravail::TempsPartiel,
-        _ => t.quotite < reference,
-    };
     let (l, a) = crate::heures_en_plus::lignes(ctx, compagnie, au, e, mois, &termes, &partiel)?;
     ranger(l, &mut lignes);
     avert.extend(a);
 
-    // --- la prime d'anciennete de l'annexe I de la 3090
-    let mut fiche = crate::fiche_du_salarie(ctx, salarie_de(e)?)?.champs;
-    let cle = salarie.clone();
-    // Les annees de presence que les suspensions laissent (L1225-54 : `imprevus::anciennete_depuis`).
-    let mut sur_l_anciennete = Vec::new();
-    // L'anciennete dite, ou l'embauche que ce contrat est (`calcul::DebutDeLAnciennete`) ; ni l'une ni l'autre, la prime
-    // qui la lit refuse en nommant la case (`clauses::prime_anciennete`).
-    let depuis = match crate::calcul::DebutDeLAnciennete::de(&fiche, debut_saisi, compagnie.premier_engagement(&cle))? {
-        crate::calcul::DebutDeLAnciennete::Dite(j) | crate::calcul::DebutDeLAnciennete::Embauche(j) => Some(j),
-        crate::calcul::DebutDeLAnciennete::NonDite => None,
-    };
-    if let Some(depuis) = depuis {
-        let (retenu, dit) = crate::imprevus::anciennete_depuis(compagnie, &cle, &depuis, &fin_mois)?;
-        fiche.date_anciennete = Some(retenu);
-        if retenu != depuis {
-            sur_l_anciennete = dit;
-        }
-    }
-    let ent = &ctx.entreprise;
-    let jauge = |cle: &droit::minima::ParLaGrille| ent.metier.ouvrir(&(*cle, *au)).jauge_annexe_1.dite().copied();
-    // L'emploi que l'engagement resout (`emploi_de_la_carte`), une fois : la prime et le solde de tout compte le lisent.
-    let emploi = crate::emploi_de_la_carte(ctx, e, &crate::salarie_nomme(ctx, e.salarie.as_ref()))?;
-    // Le salaire conventionnel de la prime : celui de la grille des minima qui lie la compagnie ce mois-la.
-    let minima = droit::minima::table()?;
-    let grille = || match ent.idcc.dite() {
-        Some(idcc) => Ok(crate::minima::grille_du_mois(ctx, &minima, idcc, ent.organisation_patronale.dite(), mois)?.map(|(grille, _, _, _)| grille)),
-        None => Ok(None),
-    };
-    let pa = clauses::prime_anciennete(ent.idcc.dite(), ent.annexe_convention.dite().copied(), &fiche, &crate::solde::dit_par(&ctx.lu, e, &emploi)?, &fin_mois, jauge, grille)?;
-    if let Some(pa) = pa {
+    // --- ce que le mois verse de la prime d'anciennete
+    if let Some(pa) = &pa {
         let Some(base_conv) = pa.base else {
-            return Err(socle::refus!("{} : prime d'ancienneté ({}) — {}.", qui(ctx, e), pa.article, pa.pourquoi.into_iter().collect::<String>()));
+            return Err(socle::refus!("{} : prime d'ancienneté ({}) — {}.", qui(ctx, e), pa.article, pa.pourquoi.iter().map(ToString::to_string).collect::<String>()));
         };
         let pourcentage = pa.pourcentage;
         let reference = legale;
-        // Le salaire conventionnel est celui d'un temps plein : L3123-5, la remuneration d'un temps partiel « est
-        // proportionnelle a celle du salarie qui [...] occupe a temps complet un emploi equivalent »
-        // (`atelier/reference/sources/code-du-travail/xml/L3123-5.xml`).
         // Un mois que le contrat coupe la paie a la duree du travail de chaque periode, pour ses jours travailles.
         let jours_du_contrat: Jours = termes.iter().map(|t| t.part.jours).sum();
         // Le cumul s'arrondit, pas chaque part : le mois entier se retrouve au centime.
         let (mut exacte, mut entiere, mut montant) = (Montant::ZERO, Montant::ZERO, Montant::ZERO);
         for (t, m) in termes.iter().zip(&mois_des_periodes) {
-            let au_mois = base_conv.prorata(t.quotite, reference).au_centime().fois_taux(pourcentage).au_centime();
+            let au_mois = prime_du_mois(t);
             exacte += if en_periodes && !jours_du_contrat.est_nul() { au_mois.prorata(t.part.jours, jours_du_contrat) } else { au_mois };
             let sienne = exacte.au_centime() - entiere;
             entiere += sienne;
@@ -1735,17 +1720,15 @@ pub(crate) fn lignes_du_mois(
         }
         let durees = termes.iter().map(|t| format!("{} h", virgule(t.quotite))).collect::<Vec<_>>();
         let proratise = if termes.iter().any(|t| t.quotite != reference) { format!(" proratisé à {}", durees.join(" puis ")) } else { String::new() };
-        avert.push(info(format!(
-            "{} : prime d'ancienneté {} % (années de présence : {}) du salaire \
-             conventionnel de {}{} = {}{} ({}).",
-            qui(ctx, e),
-            virgule(pourcentage),
+        let versee = if montant == entiere { detail!("") } else { detail!(", {} pour les jours rémunérés du mois", euros(montant)) };
+        avert.push(Avis::info(dit!("Prime d'ancienneté : {}, {} % de son salaire conventionnel.", euros(montant), virgule(pourcentage)), &pa.selon).en_detail(detail!(
+            "{} de présence. {} % de {}{} : {}{}.",
             pa.annees.ans_revolus_dits(),
+            virgule(pourcentage),
             euros(base_conv),
             proratise,
             euros(entiere),
-            if montant == entiere { String::new() } else { format!(", {} pour les jours rémunérés du mois", euros(montant)) },
-            pa.article
+            versee
         )));
         // Ce que les suspensions ont retire des annees de presence se dit avec la prime.
         avert.extend(sur_l_anciennete);
@@ -1782,7 +1765,7 @@ pub(crate) fn lignes_du_mois(
         let qui = qui(ctx, e);
         lignes.extend(crate::frais_au_dela(crate::entrees_des_frais(ctx, e, l.clone(), mois, &qui)?)?);
     }
-    let sans_remuneration = plafond_du_mois(sans_remuneration, &presence, prime_versee, avantage_maintenu);
+    let sans_remuneration = plafond_du_mois(sans_remuneration, &presence, prime_versee, avantage_maintenu).avec_les_reduits(reduits);
     Ok(LignesDUnMois { lignes, des_periodes, avis: avert, jours_travailles, sans_remuneration })
 }
 
@@ -1831,9 +1814,8 @@ fn plafond_du_mois(
 
 /// Ce que le moteur a retire du decompte des jours ouvrables, et ce qu'il n'a
 /// pas pu retirer : a chaque mois qui porte un ferie.
-fn avertir_feries(ctx: &Contexte, e: &Carte, presence: &Periode) -> R<Vec<Avis>> {
+fn avertir_feries(ctx: &Contexte, presence: &Periode) -> R<Vec<Avis>> {
     let dits = ctx.entreprise.feries_chomes();
-    let qui = qui(ctx, e);
     let tous = feries::chomes_entre(presence, Some(droit::fiche::JoursFeriesChomes::Tous))?;
     if tous.is_empty() {
         return Ok(vec![]);
@@ -1846,22 +1828,17 @@ fn avertir_feries(ctx: &Contexte, e: &Carte, presence: &Periode) -> R<Vec<Avis>>
     };
     let mut out = Vec::new();
     if !chomes.is_empty() {
-        out.push(info(format!(
-            "{} : {} dans ce mois, hors du décompte des jours ouvrables : {}.",
-            qui,
-            socle::ecran::compte(chomes.len(), "jour férié chômé", "jours fériés chômés"),
-            liste(&chomes).iter().map(|(j, n)| format!("{} le {}", n, j)).collect::<Vec<_>>().join(", ")
-        )));
+        out.push(
+            Avis::info(dit!("{} : pas de congé décompté ce jour-là.", socle::ecran::compte(chomes.len(), "jour férié chômé", "jours fériés chômés")), &textes()?.jours_feries)
+                .en_detail(detail!("{}.", liste(&chomes).iter().map(|(j, n)| format!("{} le {}", n, j)).collect::<Vec<_>>().join(", "))),
+        );
     }
     let restants: socle::feries::Jours = tous.iter().filter(|(j, _)| !chomes.iter().any(|(c, _)| c == j)).cloned().collect();
     if !restants.is_empty() && dits.is_none() {
-        out.push(avertir(format!(
-            concat!("{} : {} est férié, et il a été compté comme un jour travaillé : \
-             la fiche Employeur ne dit pas quels jours fériés la compagnie \
-             chôme. À régler une fois pour toutes : ", droit::page!(Employeur), ", « Jours fériés chômés »."),
-            qui,
-            liste(&restants).iter().map(|(j, n)| format!("{} ({})", n, j)).collect::<Vec<_>>().join(", ")
-        )));
+        out.push(
+            Avis::avertir(dit!("Un jour férié est compté comme travaillé : dites lesquels la compagnie chôme, dans {}.", droit::page!(Employeur)), &textes()?.jours_feries)
+                .en_detail(detail!("{}. La case est « Jours fériés chômés », une fois pour toutes.", liste(&restants).iter().map(|(j, n)| format!("{} ({})", n, j)).collect::<Vec<_>>().join(", "))),
+        );
     }
     Ok(out)
 }

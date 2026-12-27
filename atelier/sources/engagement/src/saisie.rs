@@ -534,6 +534,14 @@ impl Carte {
         self.fin_d_apprentissage.is_some() || self.fin_de_professionnalisation.is_some()
     }
 
+    /// Est-elle en apprentissage ou en professionnalisation le `jour` : sa nature `nat`, ou l'alternance par laquelle son CDI
+    /// commence ?
+    pub fn en_alternance_le(&self, nat: &droit::natures::Nature, jour: &Jour) -> bool {
+        use droit::natures::NatureDeContrat as N;
+        matches!(nat.cle, N::Apprentissage | N::Professionnalisation)
+            || [self.fin_d_apprentissage, self.fin_de_professionnalisation].into_iter().flatten().any(|fin| *jour <= fin)
+    }
+
     /// Le contrat de cette carte, un CDI, finit-il pendant l'apprentissage par lequel il commence ?
     pub fn finit_en_apprentissage(&self) -> bool {
         matches!((self.fin, self.fin_d_apprentissage), (Some(fin), Some(a)) if fin <= a)
@@ -706,15 +714,15 @@ impl CongePris {
             return Err(refus("Congés pris : saisissez le premier et le dernier jour.".to_string()));
         };
         if fin < debut {
-            return Err(refus(format!("Congés pris : le {} est avant le {}.", fin.jj_mm_aaaa(), debut.jj_mm_aaaa())));
+            return Err(socle::refus!("Congés pris : le {} est avant le {}.", fin.jj_mm_aaaa(), debut.jj_mm_aaaa()));
         }
         if debut.mois_civil() != mois || fin.mois_civil() != mois {
-            return Err(refus(format!(
+            return Err(socle::refus!(
                 "Congés pris du {} au {} : ne saisissez ici que les jours {}, les autres sur la carte de leur mois.",
                 debut.jj_mm_aaaa(),
                 fin.jj_mm_aaaa(),
                 socle::texte::de(&mois.libelle(socle::mois::Graphie::Accentuee))
-            )));
+            ));
         }
         socle::date::Periode::du_au(debut, fin)
     }

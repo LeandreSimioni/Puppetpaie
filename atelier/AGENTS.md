@@ -8,6 +8,7 @@
 | l'import | `docs/IMPORT.md`, et « L'import » de `docs/ARCHITECTURE.md` |
 | une compilation, un test, une fusion, une publication | `docs/TESTER-ET-PUBLIER.md` |
 | une règle dont tu cherches l'origine | `docs/DECISIONS.md` (les mots de Léandre) |
+| ce qu'aucun texte ne dit mot pour mot (une « inférence ») | `docs/DEDUCTIONS.md`, l'annuaire : une déduction neuve y prend son numéro |
 | le journal, une méthode, un ticket | le dépôt privé (`journal/methodes/`) |
 
 ## Es-tu l'orchestrateur, un exécutant ou le trieur des retours ?
@@ -88,7 +89,7 @@ geste), puis la graisse (taux, imports, fonctions avancées).
   jamais bloquer l'utilisateur sciemment », « même pour la DPAE, même pour les paies ») : ce qu'il voit d'anormal, il le dit
   **avant** le clic, à côté du bouton, et le bouton agit. Aucun garde-fou ne refuse un acte que le logiciel sait faire.
   **Chaque avertissement dit pourquoi et cite son texte** (« trop tôt », « trop tard » : « Tous les avertissements doivent
-  être sourcés ») ; sans texte, il se dit un conseil du logiciel. Ne s'arrête que ce qu'il **ne peut pas** faire (une
+  être sourcés »). Ne s'arrête que ce qu'il **ne peut pas** faire (une
   donnée manque et ne se devine pas : il la demande, pour cette seule chose), et le mot de passe d'un acte réel. Un
   organisme peut refuser : le logiciel le prévoit, le dit, et envoie.
 - **L'ordre des réflexes, devant ce qui manque ou ne se lit pas** (Léandre, 22/12/2026 : « Pourquoi le premier réflexe
@@ -313,7 +314,12 @@ une règle sans texte déposé est un souvenir.
 - **Une source, un endroit, liée à tous ses calculs** (Léandre, 26/12/2026) : ce qui se montre, dans le logiciel comme sur
   puppetpaie.fr, tire son texte de la source de la donnée que le calcul lit, jamais d'une copie ; un texte qui change fait
   sonner tout ce qui le cite (chaque dimanche : `conventions.yml` et `lois.yml`). Un texte cité dit comment il se
-  surveille (`sources.json`, `textes_cites`), sinon le test le refuse.
+  surveille (`sources.json`, `textes_cites`) et où il se lit (`pages-des-textes.json`), sinon le test le refuse.
+- **Chaque explication montre les mots de son texte et son lien** (Léandre, 26/12/2026 : « il faut un verrou », « je veux pas
+  que tu prennes le loisir de te donner une exception ») : un avis ou un refus se fait d'une phrase courte et d'une source
+  (`droit::avis::{Avis, Selon, Raison}`, `refus!(…).selon(…)`), que son « i » ouvre ; une explication du site, de
+  `atelier/site/textes.json`. Aucune phrase ne nomme un texte à la main : le compilateur la refuse (`socle::texte`). Ce
+  qu'aucun texte ne fonde ne s'explique pas : on l'apporte à Léandre.
 - **Un fondement** : un texte déposé qui dit la valeur, ou la convergence d'au moins deux textes d'émetteurs distincts,
   raisonnement écrit (`methodes/FONDER-UN-TAUX.md` du privé). L'usage du secteur ou la pratique d'un autre logiciel ne
   fondent rien. Un texte que le nuage n'atteint pas se demande à Léandre, qui le relève.

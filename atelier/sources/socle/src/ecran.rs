@@ -343,6 +343,9 @@ pub struct RangeeRendue {
     /// prelevement), que la page pose dans la bulle « i » de la case ; aucun : rien a dire.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub infos: Vec<Option<String>>,
+    /// LES TEXTES QUE CITE LE « i » d'une cellule, une liste par colonne : chacun s'ouvre depuis la bulle.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub lire: Vec<Vec<LienRendu>>,
     /// Le code de la rubrique que la rangee dit, quand un texte la fonde : le « i » de sa premiere cellule ouvre sous elle
     /// d'ou elle vient (`d-ou-vient-la-rubrique`), lu a ce moment-la.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -353,20 +356,28 @@ pub struct RangeeRendue {
     pub legendes: Vec<Option<String>>,
 }
 
+/// UN LIEN QUI S'OUVRE A COTE, tel que l'affichage l'ecrit : ses mots et son adresse (`droit::source::TexteALire`).
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LienRendu {
+    pub libelle: String,
+    pub adresse: String,
+}
+
 impl RangeeRendue {
     /// Une rangee qui ne se saisit pas.
     pub fn de(sorte: SorteDeRangee, cellules: Vec<Option<String>>) -> RangeeRendue {
-        RangeeRendue { sorte, cellules, saisie: None, corrige: None, couleur: None, infos: Vec::new(), rubrique: None, legendes: Vec::new() }
+        RangeeRendue { sorte, cellules, saisie: None, corrige: None, couleur: None, infos: Vec::new(), lire: Vec::new(), rubrique: None, legendes: Vec::new() }
     }
 
     /// Une ligne, la rangee `rang` de la case du tableau.
     pub fn saisie(cellules: Vec<Option<String>>, rang: usize) -> RangeeRendue {
-        RangeeRendue { sorte: SorteDeRangee::Ligne, cellules, saisie: Some(rang), corrige: None, couleur: None, infos: Vec::new(), rubrique: None, legendes: Vec::new() }
+        RangeeRendue { sorte: SorteDeRangee::Ligne, cellules, saisie: Some(rang), corrige: None, couleur: None, infos: Vec::new(), lire: Vec::new(), rubrique: None, legendes: Vec::new() }
     }
 
     /// Une ligne deja lue, qui se corrige (`corrige`).
     pub fn a_corriger(cellules: Vec<Option<String>>, corrige: RangeeACorriger) -> RangeeRendue {
-        RangeeRendue { sorte: SorteDeRangee::Ligne, cellules, saisie: None, corrige: Some(corrige), couleur: None, infos: Vec::new(), rubrique: None, legendes: Vec::new() }
+        RangeeRendue { sorte: SorteDeRangee::Ligne, cellules, saisie: None, corrige: Some(corrige), couleur: None, infos: Vec::new(), lire: Vec::new(), rubrique: None, legendes: Vec::new() }
     }
 
     /// La meme, dans l'etat que dit la pastille `p` : sa couleur ; ses mots sont la cellule de la colonne de l'etat.
@@ -380,6 +391,15 @@ impl RangeeRendue {
             self.infos.resize(colonne + 1, None);
         }
         self.infos[colonne] = Some(dit);
+        self
+    }
+
+    /// La meme, le « i » de la colonne `colonne` ouvrant les textes `lire`.
+    pub fn qui_ouvre(mut self, colonne: usize, lire: Vec<LienRendu>) -> RangeeRendue {
+        if self.lire.len() <= colonne {
+            self.lire.resize(colonne + 1, Vec::new());
+        }
+        self.lire[colonne] = lire;
         self
     }
 

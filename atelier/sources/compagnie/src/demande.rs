@@ -163,7 +163,7 @@ fn obtenir(racine: &Path, canal: &dyn Canal, demande: &DemandeDuMotDePasse, sean
             Reponse::Refus(e) => return Err(e),
             Reponse::Mot(m) => {
                 if m.devoiler().is_empty() {
-                    return Err(refus("Rien n'a été tapé : refusé."));
+                    return Err(socle::refus!("Rien n'a été tapé : refusé."));
                 }
                 // Un coffre illisible ne dit rien du mot de passe : son refus est celui du coffre.
                 if coffre.verifier_ouverture(&m)? {
@@ -173,15 +173,13 @@ fn obtenir(racine: &Path, canal: &dyn Canal, demande: &DemandeDuMotDePasse, sean
             }
         }
     }
-    Err(refus(demande.refus("Rien n'est parti.")))
+    Err(refus(demande.refus(&socle::mots!("Rien n'est parti."))))
 }
 
 fn sans_mot_de_passe_pose(racine: &Path) -> Option<Echec> {
     match Coffre::du_poste(racine).ouverture_exigee() {
         Ok(true) => None,
-        Ok(false) => Some(refus(
-            "Aucun mot de passe du logiciel n'est posé : rien ne peut partir en réel. Le poser d'abord (la fenêtre PuppetPaie le demande à sa première ouverture). Rien n'est parti.",
-        )),
+        Ok(false) => Some(socle::refus!("Aucun mot de passe du logiciel n'est posé : rien ne peut partir en réel. Le poser d'abord (la fenêtre PuppetPaie le demande à sa première ouverture). Rien n'est parti.")),
         Err(e) => Some(e),
     }
 }
@@ -257,7 +255,7 @@ pub fn saisir_secret(titre: &str, lignes: &[String], invite: &str) -> R<Secret> 
     let Some(canal) = canal_installe() else { return Err(refus(SANS_HUMAIN_SAISIE)) };
     let question = Question { titre: titre.into(), lignes: lignes.to_vec(), essai: 1, precedent_refuse: false, seance: false, invite: Some(invite.into()) };
     match canal.demander(&question) {
-        Reponse::Mot(m) if m.devoiler().is_empty() => Err(refus("Rien n'a été tapé : rien n'est posé.")),
+        Reponse::Mot(m) if m.devoiler().is_empty() => Err(socle::refus!("Rien n'a été tapé : rien n'est posé.")),
         Reponse::Mot(m) => Ok(m),
         Reponse::Refus(e) if e.phrase == SANS_HUMAIN && e.a_part.is_none() => Err(refus(SANS_HUMAIN_SAISIE)),
         Reponse::Refus(e) => Err(e),
@@ -270,7 +268,7 @@ pub fn saisir_deux_fois(titre: &str, lignes: &[String], invite: &str) -> R<Secre
     let mot = saisir_secret(titre, lignes, invite)?;
     let bis = saisir_secret("PuppetPaie : le retaper", &[], "le retaper (rien ne s'affiche) : ")?;
     if !bis.egal_a(mot.devoiler()) {
-        return Err(refus("Les deux saisies diffèrent. Rien n'a été posé."));
+        return Err(socle::refus!("Les deux saisies diffèrent. Rien n'a été posé."));
     }
     Ok(mot)
 }
@@ -317,7 +315,7 @@ impl Canal for Fausse {
         *rang += 1;
         match prochaine {
             Some(m) => Reponse::Mot(Secret::nouveau(m)),
-            None => Reponse::Refus(refus("Fenêtre fermée : refusé. Rien n'est parti.")),
+            None => Reponse::Refus(socle::refus!("Fenêtre fermée : refusé. Rien n'est parti.")),
         }
     }
 }
@@ -403,7 +401,7 @@ fn variable(nom: &str) -> R<Option<String>> {
     match std::env::var(nom) {
         Ok(v) => Ok(Some(v)),
         Err(std::env::VarError::NotPresent) => Ok(None),
-        Err(std::env::VarError::NotUnicode(_)) => Err(refus(format!("La variable d'environnement {} n'est pas du texte : elle ne se lit pas.", nom))),
+        Err(std::env::VarError::NotUnicode(_)) => Err(socle::refus!("La variable d'environnement {} n'est pas du texte : elle ne se lit pas.", nom)),
     }
 }
 
@@ -480,7 +478,7 @@ mod terminal_windows {
             match recu.recv_timeout(ATTENTE) {
                 Ok(Ok(m)) => Reponse::Mot(socle::secret::Secret::nouveau(m.trim_end_matches(['\r', '\n']).to_string())),
                 Ok(Err(e)) => Reponse::Refus(socle::refus!("La console ne se lit pas ({}) : refusé. Rien n'est parti.", e)),
-                Err(mpsc::RecvTimeoutError::Timeout | mpsc::RecvTimeoutError::Disconnected) => Reponse::Refus(socle::echec::refus("Rien n'a été tapé (délai dépassé, ou pas de console) : refusé. Rien n'est parti.")),
+                Err(mpsc::RecvTimeoutError::Timeout | mpsc::RecvTimeoutError::Disconnected) => Reponse::Refus(socle::refus!("Rien n'a été tapé (délai dépassé, ou pas de console) : refusé. Rien n'est parti.")),
             }
         }
     }
@@ -587,7 +585,7 @@ mod terminal_unix {
             match ligne {
                 Ok(Ok(l)) => Reponse::Mot(socle::secret::Secret::nouveau(l.trim_end_matches(['\r', '\n']).to_string())),
                 Ok(Err(e)) => refus_du_terminal("Le terminal ne se lit pas : refusé. Rien n'est parti.", e),
-                Err(mpsc::RecvTimeoutError::Timeout | mpsc::RecvTimeoutError::Disconnected) => Reponse::Refus(socle::echec::refus("Rien n'a été tapé (délai dépassé ou terminal fermé) : refusé. Rien n'est parti.")),
+                Err(mpsc::RecvTimeoutError::Timeout | mpsc::RecvTimeoutError::Disconnected) => Reponse::Refus(socle::refus!("Rien n'a été tapé (délai dépassé ou terminal fermé) : refusé. Rien n'est parti.")),
             }
         }
     }

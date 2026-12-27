@@ -180,7 +180,7 @@ impl EngagementAbime {
 
     /// Le refus de ce qui l'attend ; `mois` : celui de son fichier.
     pub fn refus(&self, mois: Mois) -> socle::echec::Echec {
-        socle::echec::erreur(socle::echec::Classe::Abime, format!("{} ne se lit pas : il est gardé tel quel, et les autres se lisent. Dites-le à l'éditeur par « Un problème, une idée ? ».", self.qui(mois)))
+        socle::echec::erreur(socle::echec::Classe::Abime, socle::mots!("{} ne se lit pas : il est gardé tel quel, et les autres se lisent. Dites-le à l'éditeur par « Un problème, une idée ? ».", self.qui(mois)))
     }
 }
 
@@ -2323,7 +2323,7 @@ pub struct MoisARelire {
 /// (`MoisARelire`).
 #[track_caller]
 pub fn a_relire(mois: Mois, phrase: impl std::fmt::Display) -> socle::echec::Echec {
-    socle::echec::refus_avec(format!("{}. Rien n'est écrit.", phrase), socle::echec::APart::forme(MoisARelire { mois }))
+    socle::echec::refus_avec(socle::mots!("{}. Rien n'est écrit.", phrase), socle::echec::APart::forme(MoisARelire { mois }))
 }
 
 /// LE REFUS D'UNE CARTE DONT L'ADRESSE NE DESIGNE PLUS RIEN A L'ECRAN DE `mois` (son engagement a ete efface, ou ne
@@ -2391,7 +2391,7 @@ impl AdresseDeLaCarte {
 
 /// Le numero d'engagement que porte `o`, a l'ecran de `mois` ; refus : il n'en a pas encore (`AVANT_LES_NUMEROS`).
 fn numero_porte(o: &Objet, mois: Mois) -> R<NumeroDEngagement> {
-    o.brut.numero_d_engagement.ok_or_else(|| socle::echec::refus_avec(format!("{} : {}", mois.libelle(Graphie::Accentuee), AVANT_LES_NUMEROS), socle::echec::APart::forme(MoisARelire { mois })))
+    o.brut.numero_d_engagement.ok_or_else(|| socle::echec::refus_avec(socle::mots!("{} : {}", mois.libelle(Graphie::Accentuee), AVANT_LES_NUMEROS), socle::echec::APart::forme(MoisARelire { mois })))
 }
 
 /// LE REFUS D'UN NUMERO D'ENGAGEMENT QUE DEUX ENGAGEMENTS PORTENT, a l'ecran de `mois` (un dossier recopie a la main,

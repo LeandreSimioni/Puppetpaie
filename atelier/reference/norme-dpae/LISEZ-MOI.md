@@ -10,6 +10,7 @@ URL de téléchargement n'ont pas été notées au dépôt : chacun se retrouve 
 | `v5.3_FormatDPAE_EMAIL.txt` | Sa transcription en texte, une cellule par ligne : c'est elle que le code cite, par ses lignes. | `43faaccb646142bd` |
 | `5491-API-DPAE-Fonctionnement.pdf` | Guide de l'API DPAE, principes de fonctionnement (codes retour, dont 99). | `41ba99cb60fa59c7` |
 | `5492-DPAE-Guide-ImplementationAPI-Oct2021.pdf` | Guide d'implémentation de l'API (octobre 2021). | `61f89c908c4b3124` |
+| `5492-DPAE-Guide-ImplementationAPI-Oct2021.txt` | Sa transcription (`pdftotext -layout`), que citent les avis de la DPAE (`avis-base.json`). | `c97c28193b1d0288` |
 | `API-DPAE-Guide-Implementation-NAT5492.pdf` | Le même guide, version servie sous le n° 5492. | `c2867ccb8495a2bc` |
 | `5493-API-DPAE-FAQ.pdf` | Foire aux questions de l'API (retour 41). | `ae28b7b1b50cad42` |
 | `Protocole d'échanges DPAE V4.pdf` | Protocole d'échanges de la **MSA**, version 4 (son préambule : « Ce protocole est relatif à un Web service proposé par les caisses de MSA ») : il ne vaut pas pour la DPAE que le logiciel dépose à l'Urssaf, et le moteur ne s'en sert pas. | `2bc889d1bbaeae21` |

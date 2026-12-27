@@ -477,3 +477,11 @@ Cela remplace le bouton grisé d'une DSN passée (23/12/2026) et la carte neuve 
 **Un métier dit s'il ouvre à l'intermittence, dans les mots des conventions** (Léandre, 25/12/2026, ticket #1097 : « on
 pourrait voir si c'est des métiers ouverts à l'intermittence ou non ? », « on peut pas utiliser les mots de la
 convention ? ») : « Intermittent ou permanent », ou « Permanent » (1285, art. XII.2 ; 3090, art. 12.2).
+
+**Une source, un verrou, et l'annuaire de ce qu'aucun texte ne dit** (Léandre, 26/12/2026 : « Chaque calcul, chaque
+explication doit sourcer », « Et pour moi, il faut un verrou », « Tout doit être prouvé, vérifié, vérifiable. Et contestable
+aussi »). Ce qui reste une déduction a son numéro dans `docs/DEDUCTIONS.md` (« Il faut un annuaire »), « pour pouvoir en
+discuter, ou laisser le prochain modèle plus performant donner son avis, ou un juriste ». Le même soir, point par point :
+la première année après un autre logiciel, le plafond part du premier mois payé ici et la paie le dit (D3 : « Oui, ajoute la
+phrase ») ; la mutuelle d'un mois commencé suit ce que la compagnie dit de son organisme, « sans blocage » (D8) ; la
+majoration de 11,5 % reste sur les frais, « on verra ce que font les autres quand des bulletins arriveront » (D6).

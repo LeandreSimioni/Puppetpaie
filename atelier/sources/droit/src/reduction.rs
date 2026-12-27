@@ -68,7 +68,7 @@ pub fn reduction_generale(
 ) -> R<Option<ReductionGenerale>> {
     let Some(rg) = rg else { return Ok(None) };
     let Some(statut) = statut else {
-        return Err(socle::echec::refus("La fiche du salarié ne dit pas son statut (artiste ou technicien), dont dépend la réduction générale : le remplir."));
+        return Err(socle::refus!("La fiche du salarié ne dit pas son statut (artiste ou technicien), dont dépend la réduction générale : le remplir."));
     };
     if !rg.statuts.iter().flatten().any(|s| *s == statut) || brut <= Montant::ZERO || heures <= Heures::ZERO {
         return Ok(None);
@@ -193,7 +193,7 @@ pub fn au_dela_du_seuil(
 ) -> R<bool> {
     let smic = requis(smic_horaire_de_reference(rg), "reduction_generale.smic_horaire_reference")?;
     if heures <= Heures::ZERO {
-        return Err(socle::echec::refus("Un seuil de SMIC se compare à des heures rémunérées : la paie n'en porte aucune."));
+        return Err(socle::refus!("Un seuil de SMIC se compare à des heures rémunérées : la paie n'en porte aucune."));
     }
     let revenus = match deduction_forfaitaire {
         Some(d) => remuneration - d,

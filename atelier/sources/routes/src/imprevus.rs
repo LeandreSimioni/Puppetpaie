@@ -37,6 +37,10 @@ use droit::type_declaration::TypeDeLaDeclaration;
 use engagement::calcul::Paie;
 use droit::arrets::{Bloc60, MotifDArret, MotifDeReprise, SubrogationDeLArret};
 use droit::permanents::MotifDeSuspension;
+use droit::avis::Selon;
+use droit::{detail, dit};
+use engagement::Avis;
+use crate::mois::AvisVu;
 use engagement::imprevus::{self, ArretSaisi, Imprevu, Prolongation, RepriseNotee, Suspend, SuspensionSaisie, GenreDImprevu};
 use engagement::numeros::{numero_dit, NumeroContrat};
 use engagement::saisie::{Carte, Preavis, RangDansLeMois, VueDuMois};
@@ -45,7 +49,7 @@ use socle::date::{Duree, EnJours, Jour, Periode};
 use socle::echec::{erreur, Classe, Echec, R};
 use socle::fichiers::NomDeFichier;
 use socle::mode::Mode;
-use socle::grandeurs::MontantUnitaire;
+use socle::grandeurs::{Heures, MontantUnitaire};
 use socle::mois::{Graphie, Mois};
 
 use crate::catalogue::{Acte, Affiche, Fiche};
@@ -273,6 +277,8 @@ charge! {
         fin: Jour = dit("Dernier jour", "son dernier jour"),
         motif: MotifDeSuspension = dit("Motif", "le code du motif"),
         contrat: Option<NumeroContrat> = dit("Contrat", "le contrat, quand plusieurs couvrent le jour"),
+        heures: Option<Heures> = HEURES_CHOMEES,
+        taux: Option<MontantUnitaire> = TAUX_DE_L_HEURE,
         note: Option<String> = dit("Note", "une note libre"),
     }
 }
@@ -288,10 +294,16 @@ charge! {
         fin: Option<Jour> = dit("Dernier jour", "son dernier jour"),
         motif: Option<MotifDeSuspension> = dit("Motif", "le code du motif"),
         contrat: Option<NumeroContrat> = dit("Contrat", "le contrat, quand plusieurs couvrent le jour"),
+        heures: Option<Heures> = HEURES_CHOMEES,
+        taux: Option<MontantUnitaire> = TAUX_DE_L_HEURE,
         note: Option<String> = dit("Note", "une note libre"),
         carte_numero: Option<NumeroContrat> = CARTE_NUMERO,
     }
 }
+
+/// Ce qu'une activite partielle dit de plus (`SuspensionSaisie::heures`, `taux`).
+const HEURES_CHOMEES: Legende = dit("Heures chômées", "activité partielle : les heures non travaillées de la période, quand l'horaire baisse ; absentes, l'établissement ferme et toutes le sont");
+const TAUX_DE_L_HEURE: Legende = dit("Indemnité de l'heure", "activité partielle : ce que la compagnie verse par heure ; absente, le logiciel la calcule");
 
 /// La carte d'ou l'on vient, quand une boite de saisie s'ouvre depuis elle : le numero de son contrat.
 pub(crate) const CARTE_NUMERO: Legende = dit("Contrat de la carte", "le numéro du contrat de la carte d'où l'on vient");
@@ -304,6 +316,8 @@ charge! {
         debut: Jour = DEBUT,
         fin: Option<Jour> = dit("Nouvelle fin", "sa nouvelle fin"),
         motif: Option<MotifDeSuspension> = dit("Nouveau motif", "son nouveau motif"),
+        heures: Option<Heures> = HEURES_CHOMEES,
+        taux: Option<MontantUnitaire> = TAUX_DE_L_HEURE,
         retirer: Option<Vec<JourARetirer>> = JOURS_A_RETIRER,
     }
 }
@@ -402,12 +416,12 @@ pub(crate) enum OrdreDuSignalement {
 /// ceux que la compagnie a deja envoyes, arrets, reprises, fins de contrat et amorcages confondus (cahier technique DSN,
 /// p. 136 : « Pour un signalement, ce numero ne doit pas etre remis a zero afin qu'il soit unique quel que soit le mois
 /// d'emission ») ; LA PLATE-FORME FAIT FOI, et ce qu'il faut en dire part avec les avertissements.
-fn ordre_du_signalement(ctx: &Contexte, ordre: OrdreDuSignalement) -> R<(NumeroDOrdre, Vec<String>)> {
+fn ordre_du_signalement(ctx: &Contexte, ordre: OrdreDuSignalement) -> R<(NumeroDOrdre, Vec<crate::mois::AvisVu>)> {
     match ordre {
         OrdreDuSignalement::Dit(n) => Ok((n, Vec::new())),
         OrdreDuSignalement::Prochain { pas_lue, dit } => {
             let connu = envois::ordre_signalements::dernier_ordre_connu(ctx, pas_lue)?;
-            Ok((NumeroDOrdre::suivant(connu.dernier)?, connu.avertissements.into_iter().chain(dit).collect()))
+            Ok((NumeroDOrdre::suivant(connu.dernier)?, connu.avertissements.iter().map(crate::mois::AvisVu::de).chain(dit.into_iter().map(crate::mois::AvisVu::constat)).collect()))
         }
     }
 }
@@ -571,8 +585,8 @@ pub(crate) fn geste_du_signalement_de_fin(f: &FinLue) -> R<Option<GesteDEcheance
 fn gestes_d_une_fin(f: &FinLue) -> R<Vec<GesteDEcheance>> {
     let mut gestes: Vec<GesteDEcheance> = geste_du_signalement_de_fin(f)?.into_iter().collect();
     let papiers = ChargeFinContratDocuments::de(f.mois, f.salarie.clone(), f.numero.clone());
-    let avis = documents::fin_de_contrat::AVIS.iter().map(|a| a.to_string()).collect();
-    gestes.push(GesteDeRoute::de(Route::FinContratDocuments, papiers.into(), PAPIERS_DE_FIN).disant(avis));
+    let avis = documents::fin_de_contrat::avis_de_remise()?.iter().map(crate::mois::AvisVu::de).collect();
+    gestes.push(GesteDeRoute::de(Route::FinContratDocuments, papiers.into(), PAPIERS_DE_FIN).avisant(avis));
     Ok(gestes)
 }
 
@@ -751,7 +765,7 @@ struct ReponseSaisieDUneAbsence {
 
 /// `suspension-saisie` : la boite qui saisit une absence, pour ce qui est deja dit. Ses cases : du, au, le contrat quand
 /// plusieurs couvrent le premier jour (`contrat_de_la_saisie`), le motif (ceux qui se declarent, `motifs_de_suspension`),
-/// la note ; ce qu'elle dit : qu'aucun contrat ne couvre le jour, et ce que fait une absence saisie. Rien n'est ecrit,
+/// les heures et l'indemnite d'une activite partielle, la note ; ce qu'elle dit : qu'aucun contrat ne couvre le jour, et ce que fait une absence saisie. Rien n'est ecrit,
 /// rien ne se refuse de l'absence elle-meme (c'est `suspension-enregistrer` qui refuse).
 fn suspension_saisie(ctx: &Contexte, c: ChargeSuspensionSaisie) -> R<ReponseSaisieDUneAbsence> {
     let (cle, illisible) = salarie_de_la_saisie(ctx, c.salarie.as_ref());
@@ -767,6 +781,17 @@ fn suspension_saisie(ctx: &Contexte, c: ChargeSuspensionSaisie) -> R<ReponseSais
         CaseDeLaFiche::de_la_boite(cle!(ChargeSuspensionEnregistrer, motif), Affiche::new("Motif"), forme_du_type::<_, MotifDeSuspension>(), "", c.motif.as_ref().and_then(ValeurDeCase::de))
             .offrant(motifs),
     );
+    if c.motif == Some(MotifDeSuspension::ChomageSansRupture) {
+        cases.push(
+            case!(ChargeSuspensionEnregistrer, heures).chiffree(c.heures)
+                .disant(vec!["Vide : l'établissement ferme, toutes les heures de la période sont chômées. Si l'horaire baisse seulement, les heures non travaillées ; une absence par mois.".to_string()]),
+        );
+        cases.push(
+            case!(ChargeSuspensionEnregistrer, taux).chiffree(c.taux)
+                .avancee()
+                .disant(vec!["Vide : le logiciel la calcule, 60 % du salaire brut de l'heure. À remplir si des primes ou un salaire variable comptent aussi (leur moyenne sur douze mois). Ce que vous donnez en plus de l'indemnité légale est un salaire : une ligne de prime sur la carte.".to_string()]),
+        );
+    }
     cases.push(case_de_la_note(cle!(ChargeSuspensionEnregistrer, note), c.note.as_ref()));
     let salarie_illisible = illisible.is_some();
     let dit: Vec<String> = illisible.into_iter().chain(contrat.dit()).collect();
@@ -861,7 +886,7 @@ fn jours_a_retirer(ctx: &Contexte, imp: &Imprevu, jours: Option<&[JourARetirer]>
                 true => MODIFIEE_DIT,
                 false => "Ce jour n'est pas payé pendant l'imprévu.",
             };
-            return Err(refus(format!("Le {} ne se retire pas d'ici. {} Rien n'est changé.", j.jj_mm_aaaa(), pourquoi)));
+            return Err(refus(socle::mots!("Le {} ne se retire pas d'ici. {} Rien n'est changé.", j.jj_mm_aaaa(), pourquoi)));
         }
         for (c, id) in ou {
             match par_carte.iter_mut().find(|(m, i, _)| *m == c.mois && i == id) {
@@ -917,7 +942,7 @@ pub(crate) struct ReponseSignalement {
     type_declaration: TypeDeLaDeclaration,
     #[serde(with = "droit::natures::en_nombre")]
     ordre: NumeroDOrdre,
-    avertissements: Vec<String>,
+    avertissements: Vec<crate::mois::AvisVu>,
     suite: crate::etapes::Action,
 }
 
@@ -940,7 +965,7 @@ pub(crate) struct ReponseSignalementFin {
     #[serde(with = "droit::natures::en_nombre")]
     ordre: NumeroDOrdre,
     preavis: String,
-    avertissements: Vec<String>,
+    avertissements: Vec<crate::mois::AvisVu>,
 }
 
 /// `fin-contrat-documents` : les papiers ecrits.
@@ -951,7 +976,7 @@ struct ReponsePapiers {
     papiers: Vec<socle::fichiers::CheminRelatif>,
     /// Leur dossier, qui s'ouvre aussitot : ils se remettent en main propre.
     a_regarder: socle::fichiers::CheminRelatif,
-    avertissements: &'static [&'static str],
+    avertissements: Vec<crate::mois::AvisVu>,
 }
 
 /// Ce que chaque route de ce module rend porte sa phrase.
@@ -1048,7 +1073,7 @@ fn regulariser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, salarie: &Sal
     for v in engagement::etats::rouvrir(ctx, compagnie, &cle, Mois::du_jour(&range_le), &departs)? {
         let lignes = crate::engagement::ce_que_le_changement_entraine(ctx, compagnie, &v, &departs)?;
         if !lignes.is_empty() {
-            dit.push(format!("La paie partie change : {}.", lignes.join(", ")));
+            dit.push(format!("La paie partie change : {}.", lignes.iter().map(|a| a.texte().trim_end_matches('.')).collect::<Vec<_>>().join(", ")));
         }
         let presentes = engagement::paies::presentes(&ctx.racine, v.objet())?;
         if let Some(refus) = presentes.range(Mois::du_jour(&range_le)..).find_map(|(_, c)| c.page().err()) {
@@ -1090,7 +1115,7 @@ pub(crate) fn contrat_suspendu(ctx: &Contexte, cle: &IdSalarie, jour: &Jour, vou
             Some(f) => format!("du {} au {}", c.periode.debut().jj_mm_aaaa(), f.jj_mm_aaaa()),
             None => format!("depuis le {}", c.periode.debut().jj_mm_aaaa()),
         };
-        return Err(refus(format!("L'engagement {} n'est pas validé : validez-le d'abord.", quand)));
+        return Err(refus(socle::mots!("L'engagement {} n'est pas validé : validez-le d'abord.", quand)));
     }
     Ok(c)
 }
@@ -1103,7 +1128,7 @@ fn contrat_du_jour(ctx: &Contexte, cle: &IdSalarie, jour: &Jour, voulu: Option<&
             Some(c) => Ok(c.clone()),
             None => {
                 let liste: Vec<String> = candidats.iter().map(|c| numero_dit(c.numero.as_ref(), "", "", SANS_NUMERO)).collect();
-                Err(refus(format!(
+                Err(refus(socle::mots!(
                     "Contrat {} introuvable parmi ceux de {} qui couvrent le {} : {}",
                     voulu,
                     cle,
@@ -1115,7 +1140,7 @@ fn contrat_du_jour(ctx: &Contexte, cle: &IdSalarie, jour: &Jour, voulu: Option<&
     }
     match candidats.len() {
         1 => Ok(candidats[0].clone()),
-        0 => Err(refus(format!(
+        0 => Err(refus(socle::mots!(
             "Aucun contrat de {} ne couvre le {} : il n'y a rien à suspendre. Vérifier la date, ou saisir le contrat. L'absence d'un \
 stagiaire se dit dans « Heures de présence ce mois », sur sa carte.",
             cle,
@@ -1129,12 +1154,13 @@ stagiaire se dit dans « Heures de présence ce mois », sur sa carte.",
                     None => format!("{} depuis le {}", numero_dit(c.numero.as_ref(), "", "", SANS_NUMERO), c.periode.debut().iso()),
                 })
                 .collect();
-            Err(refus(format!(
-                "Deux contrats de {} couvrent le {} ({}). Le cahier technique laisse le choix au déclarant : dire lequel.",
+            Err(refus(socle::mots!(
+                "Deux contrats de {} couvrent le {} ({}). Le choix est à vous : dire lequel.",
                 cle,
                 jour.jj_mm_aaaa(),
                 liste.join(", ")
-            )))
+            ))
+            .selon(&droit::avis::textes()?.deux_contrats_pendant_un_arret))
         }
     }
 }
@@ -1158,7 +1184,7 @@ fn sans_chevauchement(ctx: &Contexte, nouveau: &Imprevu, sauf: Option<&Imprevu>)
         }
         let Some(l_autre) = magasin(imprevus::absence(&autre))? else { continue };
         if le_sien.croise(&l_autre).is_some() {
-            return Err(refus(format!(
+            return Err(refus(socle::mots!(
                 "{} : du {} au {}, cet imprévu chevauche {} du {} au {} sur le même contrat ({}). Un jour d'absence ne se \
 déclare et ne se retire qu'une fois : corrigez les dates, ou reprenez l'autre imprévu.",
                 cle,
@@ -1221,13 +1247,13 @@ fn trouver_suspension(ctx: &Contexte, cle: &IdSalarie, debut: &Jour) -> R<Option
 /// L'arret de ce salarie a ce dernier jour travaille, ou le refus qui dit ou les lire.
 fn l_arret(ctx: &Contexte, cle: &IdSalarie, dernier: &Jour) -> R<(usize, Vec<Imprevu>, ArretSaisi)> {
     trouver_arret(ctx, cle, dernier)?.ok_or_else(|| {
-        refus(format!("Aucun arrêt de {} dont le dernier jour travaillé soit le {} : choisissez un arrêt de la liste.", cle, dernier.jj_mm_aaaa()))
+        refus(socle::mots!("Aucun arrêt de {} dont le dernier jour travaillé soit le {} : choisissez un arrêt de la liste.", cle, dernier.jj_mm_aaaa()))
     })
 }
 
 /// La suspension de ce salarie qui commence ce jour, ou le refus.
 fn la_suspension(ctx: &Contexte, cle: &IdSalarie, debut: &Jour) -> R<(usize, Vec<Imprevu>, SuspensionSaisie)> {
-    trouver_suspension(ctx, cle, debut)?.ok_or_else(|| refus(format!("Aucune suspension de {} qui commence le {}.", cle, debut.jj_mm_aaaa())))
+    trouver_suspension(ctx, cle, debut)?.ok_or_else(|| refus(socle::mots!("Aucune suspension de {} qui commence le {}.", cle, debut.jj_mm_aaaa())))
 }
 
 /// Ecrit le fichier du mois de `jour` du magasin des imprevus (`imprevus/AAAA-MM.json`) : les arrets ET les suspensions
@@ -1483,7 +1509,7 @@ impl ResumeDArret {
 }
 
 /// UNE ABSENCE TELLE QUE LA PAGE LA LIT : `genre`, `salarie` et son nom (`qui`), `contrat`, `contrat_debut`, `motif`,
-/// `motif_libelle`, `remunere`, `debut`, `fin`, `premier_jour`, `dernier_jour`, `note`, `saisi_le`, ce qui en est
+/// `motif_libelle`, `remunere`, `debut`, `fin`, `premier_jour`, `dernier_jour`, `note`, `heures` et `taux` d'une activite partielle, `saisi_le`, ce qui en est
 /// parti (`CeQuiEnEstParti`), `cachets`, et le rang qui la montre, comme celui d'un arret.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct ResumeDeSuspension {
@@ -1500,6 +1526,10 @@ pub(crate) struct ResumeDeSuspension {
     premier_jour: Jour,
     dernier_jour: Jour,
     note: Option<String>,
+    #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize", skip_serializing_if = "Option::is_none")]
+    heures: Option<Heures>,
+    #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize", skip_serializing_if = "Option::is_none")]
+    taux: Option<MontantUnitaire>,
     #[serde(with = "socle::paris::ecrit::saisie")]
     saisi_le: socle::paris::Moment,
     #[serde(flatten)]
@@ -1532,6 +1562,9 @@ pub(crate) struct GesteDeRoute<C> {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     de_l_ecran: Vec<&'static str>,
     phrases: Vec<String>,
+    /// Ce que sa boite dit encore, chacun avec son « i » et ses textes a lire.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    avis: Vec<crate::mois::AvisVu>,
     #[serde(skip_serializing_if = "Option::is_none")]
     demande: Option<compagnie::demande::DemandeDuMotDePasse>,
     /// LA LECTURE QUI MONTRE CE QUE LE GESTE FERAIT, tant que ses cases se saisissent (sa fiche : `Ecran::Lecture`) :
@@ -1643,7 +1676,7 @@ pub(crate) type CaseDuGeste = crate::fiches::CaseDeLaFiche<&'static str>;
 impl<C> GesteDeRoute<C> {
     /// Le geste, sans case a saisir : il part avec sa charge.
     pub(crate) fn de(route: Route, charge: C, libelle: Affiche) -> GesteDeRoute<C> {
-        GesteDeRoute { clic: Bouton::de(libelle.texte(), route, charge), cases: Vec::new(), coches: BTreeMap::new(), de_l_ecran: Vec::new(), phrases: Vec::new(), demande: None, apercu: None, dossier: None, bouton: None, fermer: None, en_case: None, cases_de_fiche: Vec::new(), lire: None, lacher: None, courriels: None, icone: None }
+        GesteDeRoute { clic: Bouton::de(libelle.texte(), route, charge), cases: Vec::new(), coches: BTreeMap::new(), de_l_ecran: Vec::new(), phrases: Vec::new(), avis: Vec::new(), demande: None, apercu: None, dossier: None, bouton: None, fermer: None, en_case: None, cases_de_fiche: Vec::new(), lire: None, lacher: None, courriels: None, icone: None }
     }
 
     /// Le meme geste, sa boite faisant saisir aussi `cases` (`declaration::case`), chacune avec l'exemple que la fiche de sa
@@ -1657,8 +1690,8 @@ impl<C> GesteDeRoute<C> {
     /// LE MEME GESTE PARMI D'AUTRES SORTES DE GESTES (un ecran rendu dont les rangs ont des gestes de plusieurs routes) :
     /// sa charge rangee dans la sorte de l'ecran (`c`), rien d'autre ne change.
     pub(crate) fn parmi<C2>(self, c: impl FnOnce(C) -> C2) -> GesteDeRoute<C2> {
-        let GesteDeRoute { clic: Bouton { libelle, route, charge, rang, titre }, cases, coches, de_l_ecran, phrases, demande, apercu, dossier, bouton, fermer, en_case, cases_de_fiche, lire, lacher, courriels, icone } = self;
-        GesteDeRoute { clic: Bouton { libelle, route, charge: c(charge), rang, titre }, cases, coches, de_l_ecran, phrases, demande, apercu, dossier, bouton, fermer, en_case, cases_de_fiche, lire, lacher, courriels, icone }
+        let GesteDeRoute { clic: Bouton { libelle, route, charge, rang, titre }, cases, coches, de_l_ecran, phrases, avis, demande, apercu, dossier, bouton, fermer, en_case, cases_de_fiche, lire, lacher, courriels, icone } = self;
+        GesteDeRoute { clic: Bouton { libelle, route, charge: c(charge), rang, titre }, cases, coches, de_l_ecran, phrases, avis, demande, apercu, dossier, bouton, fermer, en_case, cases_de_fiche, lire, lacher, courriels, icone }
     }
 
     /// LE MEME GESTE SUR LES RANGS COCHES : les champs `cles` de sa charge recoivent ce qui est coche, `part` a l'ouverture.
@@ -1743,6 +1776,11 @@ impl<C> GesteDeRoute<C> {
         GesteDeRoute { phrases, ..self }
     }
 
+    /// Le meme geste, sa boite disant aussi `avis`, chacun avec son « i » et ses textes.
+    pub(crate) fn avisant(self, avis: Vec<crate::mois::AvisVu>) -> GesteDeRoute<C> {
+        GesteDeRoute { avis, ..self }
+    }
+
     /// Le meme geste, qui montre ensuite, dans une compagnie fictive, les courriels qu'il a envoyes (`circuit`).
     pub(crate) fn montrant_les_courriels(self, circuit: CircuitDesCourriels) -> GesteDeRoute<C> {
         GesteDeRoute { courriels: Some(circuit), ..self }
@@ -1778,6 +1816,7 @@ const CORRIGER_LA_REPRISE: Affiche = Affiche::new("Corriger la reprise");
 const INDEMNITES_DITES: Affiche = Affiche::new("Indemnités journalières");
 const INDEMNITES_A_DIRE: Affiche = Affiche::new("Indemnités journalières…");
 const CHANGER_LA_FIN: Affiche = Affiche::new("Changer la fin");
+const CHANGER: Affiche = Affiche::new("Changer");
 const RETIRER: Affiche = Affiche::new("Retirer");
 const RECAPITULATIF: Affiche = Affiche::new("Récapitulatif de l'accident");
 
@@ -1856,11 +1895,17 @@ fn gestes_d_un_arret(n: &Bloc60, a: &ArretSaisi, base: &ArretResume, cours: bool
     Ok(g)
 }
 
-/// Ce qu'une absence ouvre : sa fin change ; elle se retire tant qu'aucune DSN ne l'a reportee (et pas quand ce qui en
+/// Ce qu'une absence ouvre : sa fin change (et les heures et l'indemnite d'une activite partielle) ; elle se retire tant qu'aucune DSN ne l'a reportee (et pas quand ce qui en
 /// est parti ne se lit pas : son retrait le lit, et refuserait).
 fn gestes_d_une_absence(s: &SuspensionSaisie, parti: &CeQuiEnEstParti) -> Vec<GesteDeRoute<Designe>> {
     let d = Designe::Absence { salarie: s.salarie.clone(), debut: s.debut.clone() };
-    let mut g = vec![d.geste(Route::SuspensionModifier, CHANGER_LA_FIN).saisissant(vec![case!(ChargeSuspensionModifier, fin).valant(&s.fin)])];
+    let mut cases = vec![case!(ChargeSuspensionModifier, fin).valant(&s.fin)];
+    let partielle = s.motif == MotifDeSuspension::ChomageSansRupture;
+    if partielle {
+        cases.push(case!(ChargeSuspensionModifier, heures).chiffree(s.heures).disant(vec!["0 : l'établissement ferme, toutes les heures de la période sont chômées.".to_string()]));
+        cases.push(case!(ChargeSuspensionModifier, taux).chiffree(s.taux).disant(vec!["0 : le logiciel la calcule.".to_string()]));
+    }
+    let mut g = vec![d.geste(Route::SuspensionModifier, if partielle { CHANGER } else { CHANGER_LA_FIN }).saisissant(cases)];
     if parti.rien() {
         g.push(d.geste(Route::SuspensionOublier, RETIRER));
     }
@@ -2127,11 +2172,15 @@ fn resume_d_arret(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, n: &Bloc60
 fn resume_de_suspension(ctx: &Contexte, s: &SuspensionSaisie, cachets: Vec<Cachet>, premier: Jour, dernier: Jour) -> R<ResumeDeSuspension> {
     let parti = CeQuiEnEstParti::de(crate::obligations::ce_qui_est_parti(ctx, &Imprevu::Suspension(s.clone()))?, |_| None);
     let motif = magasin(imprevus::motif_de_suspension(s.motif))?.ok_or_else(|| {
-        erreur(Classe::Illisible, format!("La suspension de {} du {} a un motif que la norme ne connaît pas ({}) : la corriger.", s.salarie, s.debut.iso(), s.motif))
+        erreur(Classe::Illisible, socle::mots!("La suspension de {} du {} a un motif que la norme ne connaît pas ({}) : la corriger.", s.salarie, s.debut.iso(), s.motif))
     })?;
+    let libelle = match s.heures {
+        Some(h) => format!("{} ({})", motif.libelle, socle::texte::heures(h)),
+        None => motif.libelle.clone(),
+    };
     let dit = Dit::de(ADire {
         arret: false,
-        libelle: &motif.libelle,
+        libelle: &libelle,
         reprise: None,
         premier,
         dernier,
@@ -2151,6 +2200,8 @@ fn resume_de_suspension(ctx: &Contexte, s: &SuspensionSaisie, cachets: Vec<Cache
         premier_jour: premier,
         dernier_jour: dernier,
         note: s.note.clone(),
+        heures: s.heures,
+        taux: s.taux,
         saisi_le: s.saisi_le,
         rang: dit.rang(gestes_d_une_absence(s, &parti)),
         ce_qui_en_est_parti: parti,
@@ -2280,7 +2331,7 @@ fn arret_indemnites(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Char
     let montant = |t: Option<MontantUnitaire>| -> R<Option<MontantUnitaire>> {
         let Some(x) = t else { return Ok(None) };
         if x <= MontantUnitaire::ZERO {
-            return Err(refus("Une indemnité journalière est un montant par jour, positif : rien n'est changé."));
+            return Err(refus(socle::mots!("Une indemnité journalière est un montant par jour, positif : rien n'est changé.")));
         }
         Ok(Some(x.au_centime()))
     };
@@ -2330,7 +2381,7 @@ fn nature_du_contrat(ctx: &Contexte, a: &ArretSaisi) -> R<Option<std::sync::Arc<
     let Some(c) = contrat_de(ctx, a)? else { return Ok(None) };
     // Une nature se dit, elle ne se devine pas (regle 6) : celle d'un contrat repris se dit apres l'import (`import::nature`).
     let Some(n) = c.nature else {
-        return Err(refus(format!("{} : la nature de son contrat du {} n'est pas encore dite.", c.nom, c.periode.debut().iso())));
+        return Err(refus(socle::mots!("{} : la nature de son contrat du {} n'est pas encore dite.", c.nom, c.periode.debut().iso())));
     };
     Ok(Some(n.proprietes().map_err(|e| e.reclasser(Classe::Refuse))?))
 }
@@ -2401,7 +2452,7 @@ fn arret_prolonger(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Charg
     let dernier = c.dernier_jour;
     let (i, mut liste, avant) = l_arret(ctx, &cle, &dernier)?;
     if let Some(reprise) = &avant.reprise {
-        return Err(refus(format!(
+        return Err(refus(socle::mots!(
             "L'arrêt de {} a pris fin : le salarié a repris le {}. Une prolongation continue un arrêt en cours, sans \
 interruption ; un arrêt qui commence après la reprise est un nouvel arrêt, qui se saisit et se signale comme tel. Rien \
 n'est changé.",
@@ -2412,7 +2463,7 @@ n'est changé.",
     let f = c.fin;
     let fin_avant = avant.fin_previsionnelle;
     if f < fin_avant {
-        return Err(refus(format!(
+        return Err(refus(socle::mots!(
             "Le {} est avant la fin prescrite de l'arrêt (le {}) : ce n'est pas une prolongation. Si le salarié a repris \
 plus tôt, c'est une reprise anticipée, qui se saisit comme telle et se signale (nature 05). Rien n'est changé.",
             f.jj_mm_aaaa(),
@@ -2420,7 +2471,7 @@ plus tôt, c'est une reprise anticipée, qui se saisit comme telle et se signale
         )));
     }
     if f == fin_avant {
-        return Err(refus(format!("L'arrêt est déjà prescrit jusqu'au {} : rien n'est changé.", f.jj_mm_aaaa())));
+        return Err(refus(socle::mots!("L'arrêt est déjà prescrit jusqu'au {} : rien n'est changé.", f.jj_mm_aaaa())));
     }
     let mut a = avant.clone();
     a.fin_previsionnelle = f;
@@ -2449,7 +2500,7 @@ plus tôt, c'est une reprise anticipée, qui se saisit comme telle et se signale
     let mut avertissements: Vec<Phrase> = Vec::new();
     avertissements.push(socle::phrase!(
         "Prolongé jusqu'au {}. Rien ne part : pas de nouveau signalement d'arrêt ; la DSN mensuelle de chaque mois que \
-l'arrêt traverse porte la nouvelle fin prévisionnelle (S21.G00.60.003, fiche net-entreprises 1983).",
+l'arrêt traverse porte la nouvelle fin.",
         f.jj_mm_aaaa()
     ));
     // Les jours ajoutes qui tombent dans un mois dont la DSN reelle est deja partie : elle portait l'ancienne fin.
@@ -2469,7 +2520,7 @@ tombent, est à corriger.",
     if (a.subrogation, a.periode_de_subrogation) != (avant.subrogation, avant.periode_de_subrogation) && partis(&envois, NatureSignalement::Arret).next().is_some() {
         avertissements.push(Phrase::fixe(
             "Le signalement d'arrêt est déjà parti avec l'ancienne subrogation : un signalement d'arrêt annule et \
-remplace porte la nouvelle, le plus vite possible (fiche net-entreprises 1983). Il paraît dans ce qui est dû.",
+remplace porte la nouvelle, le plus vite possible. Il paraît dans ce qui est dû.",
         ));
     }
     reponse_arret(ctx, compagnie, &a, Phrase::jointes(avertissements, "  ·  "))
@@ -2483,18 +2534,28 @@ fn verifier_suspension(s: &SuspensionSaisie, contrat_fin: Option<Jour>) -> R<()>
     imprevus::verifier_motif_de_suspension(s.motif, s.salarie.as_str()).map_err(|e| e.reclasser(Classe::Refuse))?;
     let (debut, fin) = (s.debut, s.fin);
     if fin < debut {
-        return Err(refus(format!(
+        return Err(refus(socle::mots!(
             "Suspension du {} au {} : elle finit avant de commencer (S21.G00.65.002 et .003).",
             debut.jj_mm_aaaa(),
             fin.jj_mm_aaaa()
         )));
     }
     if let Some(contrat_fin) = contrat_fin.filter(|f| fin > *f) {
-        return Err(refus(format!(
+        return Err(refus(socle::mots!(
             "Suspension jusqu'au {}, mais le contrat {} finit le {} : une suspension ne survit pas à son contrat.",
             fin.jj_mm_aaaa(),
             numero_dit(s.contrat_numero.as_ref(), "", "", SANS_NUMERO),
             contrat_fin.jj_mm_aaaa()
+        )));
+    }
+    if (s.heures.is_some() || s.taux.is_some()) && s.motif != MotifDeSuspension::ChomageSansRupture {
+        return Err(refus("Les heures chômées et l'indemnité de l'heure ne se disent que d'une activité partielle.".to_string()));
+    }
+    if s.heures.is_some() && Mois::du_jour(&debut) != Mois::du_jour(&fin) {
+        return Err(refus(socle::mots!(
+            "Activité partielle du {} au {} : ses heures chômées se paient mois par mois. Enregistrer une absence par mois, chacune avec ses heures.",
+            debut.jj_mm_aaaa(),
+            fin.jj_mm_aaaa()
         )));
     }
     Ok(())
@@ -2515,6 +2576,8 @@ fn suspension_enregistrer(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c:
         saisi_le: maintenant(),
         qui: INTERFACE.to_string(),
         note: c.note.clone(),
+        heures: c.heures.filter(|h| !h.est_nul()),
+        taux: c.taux.filter(|t| !t.est_nul()),
     };
     verifier_suspension(&s, contrat.periode.fin())?;
     if let Some((_, _, deja)) = trouver_suspension(ctx, &cle, &debut)? {
@@ -2522,7 +2585,7 @@ fn suspension_enregistrer(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c:
         if (SuspensionSaisie { saisi_le: deja.saisi_le, qui: deja.qui.clone(), ..s }) == deja {
             return reponse_suspension(ctx, compagnie, &deja, Phrase::fixe("Absence enregistrée."));
         }
-        return Err(refus(format!(
+        return Err(refus(socle::mots!(
             "Une absence de {} qui commence le {} est déjà enregistrée : ouvrez-la dans les imprévus du mois pour la changer.",
             cle,
             debut.jj_mm_aaaa()
@@ -2549,6 +2612,12 @@ fn suspension_modifier(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &C
     }
     if let Some(m) = c.motif {
         s.motif = m;
+    }
+    if c.heures.is_some() {
+        s.heures = c.heures.filter(|h| !h.est_nul());
+    }
+    if c.taux.is_some() {
+        s.taux = c.taux.filter(|t| !t.est_nul());
     }
     // Enregistrer sans rien changer n'ecrit rien, et ne se refuse pas ; ce qui refuse se dit avant que rien ne s'ecrive.
     let change = s != avant;
@@ -2579,7 +2648,7 @@ fn suspension_oublier(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Ch
     let (i, mut liste, s) = la_suspension(ctx, &cle, &debut)?;
     let envois = ses_envois(ctx, &liste[i])?.len();
     if envois > 0 {
-        return Err(refus(format!(
+        return Err(refus(socle::mots!(
             "Cette absence est déjà déclarée ({} DSN) : la retirer ici n'annulerait rien auprès des organismes. Changez sa \
 fin, ou corrigez les DSN déposées. Rien n'est écrit.",
             envois
@@ -2641,8 +2710,9 @@ fn arret_enregistrer(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Cha
     // Les jours deja indemnises (D1226-4) ne se disent que pour un arret qui ouvre le maintien de salaire.
     if c.jours_deja_indemnises.is_some() && !ouvre_le_maintien(ctx, compagnie, &arret)? {
         return Err(refus(
-            "Les jours déjà indemnisés (D1226-4) ne servent qu'au maintien de salaire, que cet arrêt n'ouvre pas. Rien n'est écrit.",
-        ));
+            socle::mots!("Les jours déjà indemnisés ne servent qu'au maintien de salaire, que cet arrêt n'ouvre pas. Rien n'est écrit."),
+        )
+        .selon(&droit::avis::textes()?.jours_deja_indemnises));
     }
     // LA SUBROGATION SE TIRE DU DROIT : la convention qui la donne, ou le choix de la compagnie, et la duree maximale du
     // maintien pour ses dates (`engagement::maintien::subrogation`).
@@ -2663,7 +2733,7 @@ fn arret_enregistrer(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Cha
             }
             return reponse_arret(ctx, compagnie, &deja, Phrase::fixe("Arrêt enregistré."));
         }
-        return Err(refus(format!(
+        return Err(refus(socle::mots!(
             "Un arrêt de {} dont le dernier jour travaillé est le {} est déjà enregistré : ouvrez-le dans les imprévus du mois pour le prolonger ou le retirer.",
             cle,
             dernier.jj_mm_aaaa()
@@ -2712,7 +2782,7 @@ fn arret_oublier(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &ChargeA
     let (i, mut liste, a) = l_arret(ctx, &cle, &c.dernier_jour)?;
     let envois = ses_envois(ctx, &Imprevu::Arret(a.clone()))?.len();
     if envois > 0 {
-        return Err(refus(format!(
+        return Err(refus(socle::mots!(
             "Cet arrêt a déjà été déclaré ({}) : le retirer ici n'annulerait rien auprès des organismes et ferait disparaître la trace de ce qui est parti. Envoyez un annule-et-remplace.",
             socle::ecran::compte(envois, "envoi", "envois")
         )));
@@ -2730,7 +2800,7 @@ fn arret_oublier(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &ChargeA
 fn validees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, cle: &IdSalarie) -> R<(VueDuMois, Vec<Paie>)> {
     let departs = envois::journal::lu(&ctx.racine).map(|j| j.departs)?;
     engagement::etats::validees_du_mois_parmi(ctx, compagnie, mois, &departs, &|v| v.objet().carte().salarie.as_ref() == Some(cle))?
-        .ok_or_else(|| refus(format!("Aucune saisie pour {}.", mois)))
+        .ok_or_else(|| refus(socle::mots!("Aucune saisie pour {}.", mois)))
 }
 
 /// La periode du contrat d'une carte quand sa fin se lit (`Carte::contrat` : un contrat aux cachets ne l'ecrit pas, il
@@ -2747,7 +2817,7 @@ fn engagement_qui_finit(saisie: &VueDuMois, cle: &IdSalarie, nom: &str, mois: Mo
         .filter(|(_, x)| x.salarie.as_ref() == Some(cle) && numero.is_none_or(|n| x.numero.as_ref() == Some(n)))
         .collect();
     if siens.is_empty() {
-        return Err(refus(format!("{} n'a aucun engagement en {} : aucun contrat ne s'y termine.", nom, mois.libelle(Graphie::Accentuee))));
+        return Err(refus(socle::mots!("{} n'a aucun engagement en {} : aucun contrat ne s'y termine.", nom, mois.libelle(Graphie::Accentuee))));
     }
     let mut finissent: Vec<(RangDansLeMois, Carte, Periode)> = Vec::new();
     for (i, x) in siens {
@@ -2757,7 +2827,7 @@ fn engagement_qui_finit(saisie: &VueDuMois, cle: &IdSalarie, nom: &str, mois: Mo
     }
     // Un tri stable : les rompus d'abord, chacun a son rang.
     finissent.sort_by_key(|(_, x, _)| x.motif_rupture.is_none());
-    finissent.into_iter().next().ok_or_else(|| refus(format!("{} n'a aucun contrat qui se termine en {}.", nom, mois.libelle(Graphie::Accentuee))))
+    finissent.into_iter().next().ok_or_else(|| refus(socle::mots!("{} n'a aucun contrat qui se termine en {}.", nom, mois.libelle(Graphie::Accentuee))))
 }
 
 /// La paie validee de l'engagement de rang `rang` (`paies` : celles de `validees`, au meme rang que sa saisie).
@@ -2765,7 +2835,7 @@ fn paie_de_l_engagement(paies: &[Paie], rang: RangDansLeMois, cle: &IdSalarie, n
     rang.dans(paies)
         .filter(|p| p.salarie.id == *cle)
         .cloned()
-        .ok_or_else(|| refus(format!("{} n'a aucune paie validée en {} pour ce contrat.", nom, mois.libelle(Graphie::Accentuee))))
+        .ok_or_else(|| refus(socle::mots!("{} n'a aucune paie validée en {} pour ce contrat.", nom, mois.libelle(Graphie::Accentuee))))
 }
 
 /// `fin-contrat-documents` : le certificat de travail et le recu pour solde de tout compte (`documents::fin_de_contrat`)
@@ -2800,7 +2870,7 @@ fn fin_contrat_documents(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: 
         },
         papiers: papiers.iter().map(|f| rendu(f)).collect::<R<_>>()?,
         a_regarder: rendu(&dossier)?,
-        avertissements: if stage.is_some() { &[] } else { documents::fin_de_contrat::AVIS },
+        avertissements: if stage.is_some() { Vec::new() } else { documents::fin_de_contrat::avis_de_remise()?.iter().map(crate::mois::AvisVu::de).collect() },
     })
 }
 
@@ -2810,7 +2880,7 @@ fn fin_de_contrat_declaree(ctx: &Contexte, e: &Carte, contrat: &Periode, mois: M
     let e = &fin_au_terme(e)?;
     if !manque.is_empty() {
         let liste: Vec<String> = manque.iter().map(phrase_du_manque).collect();
-        return Err(refus(format!(
+        return Err(refus(socle::mots!(
             "Contrat {} : le signalement de fin de contrat ne s'écrit pas encore ; il manque, dans la carte de l'engagement, sous « Contrat » :\n  {}",
             numero_dit(e.numero.as_ref(), "", "", SANS_NUMERO),
             liste.join("\n  ")
@@ -2860,7 +2930,8 @@ pub(crate) fn signaler_la_fin(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
     }
     let paie = paie_de_l_engagement(&paies, rang, &cle, salarie, mois)?;
     let type_declaration = if remplace.is_some() { TypeDeLaDeclaration::AnnuleEtRemplace } else { TypeDeLaDeclaration::Normale };
-    let mut avertissements = declarations::fctu::verifier(&fin, &paie.engagement, type_declaration).map_err(echec_fctu)?;
+    let mut avertissements: Vec<crate::mois::AvisVu> =
+        declarations::fctu::verifier(&fin, &paie.engagement, type_declaration).map_err(echec_fctu)?.iter().map(crate::mois::AvisVu::de).collect();
     // LE NUMERO D'ORDRE : celui qu'on donne, sinon le suivant de tous les signalements deja partis (p. 136), sur les
     // bilans deja ranges (`ordre`), lu une fois la saisie verifiee.
     let (ordre, plate_forme) = ordre_du_signalement(ctx, ordre)?;
@@ -2910,7 +2981,7 @@ pub(crate) fn signaler_la_fin(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
 /// Un signalement normal de fin de contrat deja parti pour cette fin ne se refait pas (`signaler_la_fin`).
 fn refuser_si_fin_signalee(lignes: &[envois::journal::Ligne], cle: &IdSalarie, fin: &Jour) -> R<()> {
     match crate::obligations::fin_signalee_le(lignes, cle, fin)? {
-        Some(le) => Err(refus(format!("Le signalement de fin de contrat de {} est parti le {} : il ne se refait pas. Le corriger : un annule et remplace (champ « remplace »). Rien n'est écrit.", cle, le.jj_mm_aaaa()))),
+        Some(le) => Err(refus(socle::mots!("Le signalement de fin de contrat de {} est parti le {} : il ne se refait pas. Le corriger : un annule et remplace (champ « remplace »). Rien n'est écrit.", cle, le.jj_mm_aaaa()))),
         None => Ok(()),
     }
 }
@@ -2921,7 +2992,7 @@ fn refuser_si_fin_signalee(lignes: &[envois::journal::Ligne], cle: &IdSalarie, f
 fn fin_a_signaler(ctx: &Contexte, c: &ChargeFinContratSignaler) -> R<()> {
     let journal = envois::journal::lu(&ctx.racine)?;
     let etats = engagement::etats::tels_qu_ecrits(ctx, c.mois, &journal.departs)?;
-    let saisie = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.vue_du_mois(c.mois)?.ok_or_else(|| refus(format!("Aucune saisie pour {}.", c.mois)))?;
+    let saisie = engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.vue_du_mois(c.mois)?.ok_or_else(|| refus(socle::mots!("Aucune saisie pour {}.", c.mois)))?;
     let valides = RangDansLeMois::de_chacun(&etats)
         .filter(|(_, e)| e.valide().is_some())
         .map(|(i, _)| i.dans(&saisie.engagements).cloned().ok_or_else(|| socle::echec::paie_illisible("engagements")))
@@ -2934,8 +3005,8 @@ fn fin_a_signaler(ctx: &Contexte, c: &ChargeFinContratSignaler) -> R<()> {
 }
 
 /// Ce qui se lit d'un signalement écrit : ce qui est fait, puis ses avis, sur la même ligne.
-fn phrase_du_signalement(fait: &str, avertissements: &[String]) -> Phrase {
-    socle::phrase!("{}", std::iter::once(fait.to_string()).chain(avertissements.iter().cloned()).collect::<Vec<_>>().join("  ·  "))
+fn phrase_du_signalement(fait: &str, avertissements: &[crate::mois::AvisVu]) -> Phrase {
+    socle::phrase!("{}", std::iter::once(fait.to_string()).chain(avertissements.iter().map(|a| a.texte().to_string())).collect::<Vec<_>>().join("  ·  "))
 }
 
 /// Une saisie d'un arret qui se defait : un avis de prolongation, ou une reprise notee.
@@ -3058,7 +3129,7 @@ pub(crate) fn signaler_l_arret(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
 
 /// LA SAISIE D'UN ARRET A SIGNALER, verifiee : l'arret, dont le signalement normal n'est pas deja parti, constitue le
 /// jour dit, et ses avis.
-fn arret_a_signaler(ctx: &Contexte, c: &ChargeArretSignaler, alors: Option<&ArretSaisi>) -> R<(declarations::dsn::Arret, Jour, Vec<String>)> {
+fn arret_a_signaler(ctx: &Contexte, c: &ChargeArretSignaler, alors: Option<&ArretSaisi>) -> R<(declarations::dsn::Arret, Jour, Vec<crate::mois::AvisVu>)> {
     let nature = c.nature;
     let arret = match alors {
         Some(a) => a.clone(),
@@ -3074,11 +3145,11 @@ fn arret_a_signaler(ctx: &Contexte, c: &ChargeArretSignaler, alors: Option<&Arre
                 NatureSignalement::Arret => ("d'arrêt", " ; une prolongation ne se signale pas, la DSN mensuelle porte la nouvelle fin"),
                 NatureSignalement::Reprise => ("de reprise", ""),
             };
-            return Err(refus(format!("Le signalement {} de {} est parti le {} : il ne se refait pas{}. Le corriger : un annule et remplace (champ « remplace »). Rien n'est écrit.", quoi.0, arret.salarie, le.jj_mm_aaaa(), quoi.1)));
+            return Err(refus(socle::mots!("Le signalement {} de {} est parti le {} : il ne se refait pas{}. Le corriger : un annule et remplace (champ « remplace »). Rien n'est écrit.", quoi.0, arret.salarie, le.jj_mm_aaaa(), quoi.1)));
         }
     }
     let (dsn_arret, constitution) = (declarations::dsn::Arret { saisi: arret }, constitue_le(ctx, c.le));
-    let avertissements = signalement::verifier(&dsn_arret, nature, Some(&constitution)).map_err(echec_fctu)?;
+    let avertissements = signalement::verifier(&dsn_arret, nature, Some(&constitution)).map_err(echec_fctu)?.iter().map(crate::mois::AvisVu::de).collect();
     Ok((dsn_arret, constitution, avertissements))
 }
 
@@ -3091,7 +3162,7 @@ pub(crate) fn libelle_motif(n: &Bloc60, a: &ArretSaisi) -> R<String> {
         Some(c) => Ok(c.libelle.clone()),
         None => Err(erreur(
             Classe::Illisible,
-            format!("L'arrêt de {} au {} a un motif que la norme ne connaît pas ({}) : le corriger.", a.salarie, a.dernier_jour_travaille.iso(), a.motif),
+            socle::mots!("L'arrêt de {} au {} a un motif que la norme ne connaît pas ({}) : le corriger.", a.salarie, a.dernier_jour_travaille.iso(), a.motif),
         )),
     }
 }
@@ -3156,25 +3227,30 @@ fn arret_complet(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, n: &Bloc60,
 /// La nature d'un engagement : dite (regle 6) ; sinon `Manque`.
 fn nature_de(e: &Carte) -> R<std::sync::Arc<droit::natures::Nature>> {
     let Some(n) = e.nature else {
-        return Err(socle::echec::erreur(socle::echec::Classe::Manque, format!("Il manque la nature du contrat {} : dites-la sur sa carte.", numero_dit(e.numero.as_ref(), "", "", SANS_NUMERO))));
+        return Err(socle::echec::erreur(socle::echec::Classe::Manque, socle::mots!("Il manque la nature du contrat {} : dites-la sur sa carte.", numero_dit(e.numero.as_ref(), "", "", SANS_NUMERO))));
     };
     // Une nature dite qui ne se lit pas (les donnees livrees) est une panne : elle remonte telle quelle.
     n.proprietes()
 }
 
 /// CE QUI MANQUE A UN SIGNALEMENT, tel que l'ecran le dit : `champ` (la donnee de l'engagement, `data-fait` de sa carte),
-/// `case` (le nom de la case, sous « Contrat »), `dire` (ce qu'on y met, en mots d'utilisateur, visible sans rien
-/// deplier) et `pourquoi` (la regle de la norme).
+/// `case` (le nom de la case, sous « Contrat ») et `dire`, ce qu'on y met, avec le texte qui l'exige.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct Manque {
     champ: &'static str,
     case: &'static str,
-    dire: String,
-    pourquoi: String,
+    dire: AvisVu,
 }
 
-fn manque(champ: &'static str, case: &'static str, dire: impl Into<String>, pourquoi: impl Into<String>) -> Manque {
-    Manque { champ, case, dire: dire.into(), pourquoi: pourquoi.into() }
+impl Manque {
+    /// Ce qu'on met dans la case, son nom devant.
+    fn dit(&self) -> AvisVu {
+        self.dire.sous(self.case)
+    }
+}
+
+fn manque(champ: &'static str, case: &'static str, dire: AvisVu) -> Manque {
+    Manque { champ, case, dire }
 }
 
 /// Le type de preavis « 90 - pas de clause de preavis applicable » (`fctu-base.json`, S21.G00.63.001).
@@ -3201,81 +3277,67 @@ fn fin_au_terme(e: &Carte) -> R<Carte> {
 
 /// La phrase d'un manque (`ce_qui_manque`) : sa case, son nom dans la saisie de la carte, et ce qu'on y met.
 pub(crate) fn phrase_du_manque(m: &Manque) -> String {
-    format!("« {} » (`{}`) : {}", m.case, m.champ, m.dire)
+    format!("« {} » (`{}`) : {}", m.case, m.champ, m.dire.texte())
 }
 
-/// Ce que dit la loi du preavis d'une rupture, et la convention a cote (`moteur preavis`), pour la case « Préavis ».
-fn preavis_dit(ctx: &Contexte, e: &Carte, contrat: &Periode) -> R<String> {
-    let anciennete = contrat.anciennete();
+/// Ce que dit la loi du preavis d'une rupture, et la convention a cote (`moteur preavis`), pour la case « Préavis », avec
+/// leurs textes.
+fn preavis_dit(ctx: &Contexte, e: &Carte, contrat: &Periode) -> R<(String, Selon)> {
     let motif = e.motif_rupture;
     let cdd = !nature_de(e)?.duree_indeterminee;
-    let duree = droit::permanents::preavis_mois(anciennete, motif, cdd)?;
-    let regle = droit::permanents::regle_du_preavis(motif, cdd)?;
-    let mut dit = match (duree, &regle) {
-        (Some(m), _) if !m.est_nul() => format!("La loi en donne {} mois (L1234-1).", socle::grandeurs::ecrit::texte::dit(m)),
-        (Some(_), _) => match droit::permanents::raison_sans_preavis(motif, cdd)? {
-            Some(r) => format!("La loi ne donne aucun préavis pour ce motif : {}", r),
-            None => "La loi ne donne aucun préavis pour ce motif.".to_string(),
-        },
-        (None, Some(r)) => format!("La loi en donne un que le moteur ne compte pas : {}", r),
-        (None, None) => "Sous six mois d'ancienneté, la loi renvoie à la convention ou aux usages (L1234-1) : elle ne dit pas de durée.".to_string(),
-    };
-    // Ce que dit la convention, a cote, par le moteur (le calcul de `moteur preavis`) ; pas pour un motif sans preavis
-    // ni pour un preavis que le moteur ne compte pas (L1243-2, L6222-18), que la convention du licenciement ne regle pas.
-    if !duree.is_some_and(|m| m.est_nul()) && regle.is_none() {
-        let tout = engagement::preavis(ctx, e, contrat, motif)?;
-        let hors_la_loi = tout.duree.as_ref().filter(|d| d.source != engagement::solde::SourceDuPreavis::Loi);
-        if let (Some(conv), Some(d)) = (tout.convention, hors_la_loi) {
-            dit.push_str(&format!(" {} en donne {} : c'est elle qui s'applique.", d.qui(), socle::grandeurs::ecrit::texte::dit(conv)));
-        } else if tout.duree.is_none() {
-            if let Some(pourquoi) = &tout.pourquoi {
-                dit.push_str(&format!(" Et {}.", pourquoi.trim_end_matches('.')));
-            }
-        }
+    let duree = droit::permanents::preavis_mois(contrat.anciennete(), motif, cdd)?;
+    if let Some(r) = droit::permanents::regle_du_preavis(motif, cdd)?.filter(|_| duree.is_none()) {
+        return Ok((format!("La loi en donne un, à compter vous-même : {}.", r.dit()), Selon::from(&r)));
     }
-    Ok(dit)
+    if let Some(r) = droit::permanents::raison_sans_preavis(motif, cdd)?.filter(|_| duree.is_some_and(|m| m.est_nul())) {
+        return Ok((format!("La loi n'en donne aucun pour ce motif : {}.", r.dit()), Selon::from(&r)));
+    }
+    // Ce que dit la convention, a cote, par le moteur (le calcul de `moteur preavis`).
+    let tout = engagement::preavis(ctx, e, contrat, motif)?;
+    let mut dit = match duree {
+        Some(m) if m.est_nul() => "La loi n'en donne aucun pour ce motif.".to_string(),
+        Some(m) => format!("La loi en donne {} mois.", socle::grandeurs::ecrit::texte::dit(m)),
+        None => "Sous six mois d'ancienneté, la loi renvoie à la convention ou aux usages.".to_string(),
+    };
+    let hors_la_loi = tout.duree.as_ref().filter(|d| d.source != engagement::solde::SourceDuPreavis::Loi);
+    if let (Some(conv), Some(d)) = (tout.convention, hors_la_loi) {
+        dit.push_str(&format!(" {} en donne {} : c'est elle qui s'applique.", socle::texte::capitaliser(d.qui()), socle::grandeurs::ecrit::texte::dit(conv)));
+    }
+    // Une duree que la convention ne laisse pas compter : ce qu'il faut regarder, a cote de ce que dit la loi.
+    if let Some(pourquoi) = tout.pourquoi.filter(|_| tout.duree.is_none()) {
+        dit.push_str(&format!(" Votre convention peut en donner plus : {}", pourquoi));
+    }
+    Ok((dit, tout.selon))
 }
 
 /// Ce qu'un signalement exige et que la saisie ne dit pas encore, un manque par case de la carte (`Manque`).
 fn ce_qui_manque(ctx: &Contexte, e: &Carte, contrat: &Periode) -> R<Vec<Manque>> {
     let e = &fin_au_terme(e)?;
     let mut manques = Vec::new();
+    let textes = droit::avis::textes()?;
     match e.motif_rupture {
-        None => manques.push(manque(
-            "motif_rupture",
-            "Motif de la rupture",
-            "pourquoi le contrat a pris fin.",
-            "Le motif de la rupture (S21.G00.62.002) est obligatoire, et un CDI n'en a aucun par défaut.",
-        )),
+        None => manques.push(manque("motif_rupture", "Motif de la rupture", AvisVu::de(&Avis::avertir(dit!("pourquoi le contrat a pris fin."), &textes.motif_de_la_rupture)))),
         // CCH-12 de S21.G00.62.003 : la date de notification, obligatoire pour ces motifs (`preavis::notification_exigee`).
         Some(motif) if e.notification_rupture.is_none() && droit::preavis::notification_exigee(motif)? => manques.push(manque(
             "notification_rupture",
             "Notifiée le",
-            "le jour où la rupture a été notifiée : la démission remise, la lettre de rupture ou de licenciement envoyée, la \
-fin de la période d'essai notifiée.",
-            format!(
-                "La date de notification de la rupture (S21.G00.62.003) est obligatoire pour le motif {} (CCH-12, cahier \
-technique DSN p. 275). Le signalement ne s'écrit pas sans elle.",
-                motif
-            ),
+            AvisVu::de(&Avis::avertir(
+                dit!("le jour où la démission a été remise, la lettre de rupture envoyée, ou la fin de la période d'essai annoncée."),
+                &textes.notification_de_la_rupture,
+            )),
         )),
         Some(_) => {}
     }
     match &e.preavis {
-        None => manques.push(manque(
-            "preavis",
-            "Préavis",
-            format!("le préavis de la rupture, ses dates s'il y en a un, ou « pas de clause de préavis ». {}", preavis_dit(ctx, e, contrat)?),
-            "Le bloc S21.G00.63 est obligatoire dans un signalement de fin de contrat (cardinalité 1,*) : même sans préavis, il \
-se déclare, avec le type « 90 - pas de clause de préavis applicable ».",
-        )),
+        None => {
+            let (loi, selon) = preavis_dit(ctx, e, contrat)?;
+            let avis = Avis::avertir(dit!("ses dates s'il y en a un, ou « pas de clause de préavis »."), &textes.type_de_preavis).et_selon(selon).en_detail(detail!("{}", loi));
+            manques.push(manque("preavis", "Préavis", AvisVu::de(&avis)));
+        }
         Some(p) if declarations::fctu::preavis_non_effectue(p.genre)? && e.dernier_jour_paye.is_none() => manques.push(manque(
             "dernier_jour_paye",
             "Dernier jour payé",
-            "le dernier jour travaillé et payé au salaire habituel, avant le préavis qui n'est pas effectué.",
-            "Sur un préavis non effectué, le dernier jour travaillé et payé au salaire habituel (S21.G00.62.006) n'est pas la fin \
-du contrat, il précède le début du préavis (CCH-12, cahier technique DSN p. 275). La mensuelle et le signalement le \
-déclarent tous deux.",
+            AvisVu::de(&Avis::avertir(dit!("le dernier jour travaillé et payé, avant le préavis qui n'est pas effectué."), &textes.dernier_jour_paye)),
         )),
         Some(_) => {
             // Hors preavis non effectue, aucun jour de la paie ne vient apres le dernier jour paye.
@@ -3286,14 +3348,15 @@ déclarent tous deux.",
                     manques.push(manque(
                         "dernier_jour_paye",
                         "Dernier jour payé",
-                        format!(
-                            "{} {} après le dernier jour payé, le {} : retirez-le de la paie, ou dites un autre dernier jour payé.",
-                            dits.join(", "),
-                            if apres.len() > 1 { "sont" } else { "est" },
-                            dernier.jj_mm()
-                        ),
-                        "Le dernier jour travaillé et payé (S21.G00.62.006) clôt la paie du contrat rompu : un jour payé après lui \
-contredit le signalement.",
+                        AvisVu::de(&Avis::avertir(
+                            dit!(
+                                "{} {} après le dernier jour payé, le {} : retirez-le de la paie, ou dites un autre dernier jour payé.",
+                                dits.join(", "),
+                                if apres.len() > 1 { "sont" } else { "est" },
+                                dernier.jj_mm()
+                            ),
+                            &textes.dernier_jour_paye,
+                        )),
                     ));
                 }
             }
@@ -3338,7 +3401,7 @@ impl FinLue {
             mois: self.mois,
             engagement: self.carte.clone(),
             champ: m.champ,
-            dit: format!("{} : {}", m.case, m.dire),
+            dit: m.dit().texte().to_string(),
         };
         crate::etapes::action(Route::Saisie, crate::etapes::ChargeMois { mois: self.mois }, Some(Route::ModifierEngagement), "La dire".into()).vers(case)
     }
@@ -3422,26 +3485,21 @@ pub(crate) fn fins_a_signaler(ctx: &Contexte, mois: Mois, aujourdhui: Jour) -> R
         let contrat = match contrat_fini(e) {
             Ok(c) => c,
             Err(err) if err.dit_un_manque() => {
-                out.push(fin_a_corriger(e, mois, manque("debut", "Contrat", err.phrase.clone(), "Le contrat de la carte ne se lit plus : on ne sait pas s'il finit ce mois-ci, ni si sa fin se signale.")));
+                out.push(fin_a_corriger(e, mois, manque("debut", "Contrat", AvisVu::constat(format!("{} D'ici là, on ne sait pas si sa fin se signale.", socle::texte::avec_son_point(&err.phrase))))));
                 continue;
             }
             Err(err) => return Err(err),
         };
         let Some(contrat) = contrat.filter(|c| c.fin().mois_civil() == mois) else { continue };
         let Some(salarie) = e.salarie.clone() else {
-            out.push(fin_a_corriger(e, mois, manque("salarie", "Salarié", "le salarié de cette carte.", "Une carte validée dit son salarié : sans lui, sa fin ne se signale pas.")));
+            out.push(fin_a_corriger(e, mois, manque("salarie", "Salarié", AvisVu::constat("le salarié de cette carte. Sans lui, sa fin ne se signale pas.".to_string()))));
             continue;
         };
         let Some(n) = e.nature else {
             out.push(fin_a_corriger(
                 e,
                 mois,
-                manque(
-                    "nature",
-                    "Nature",
-                    "la nature du contrat.",
-                    "La nature dit si la fin du contrat se signale (`Nature::signalement_fctu`) : sans elle, on ne sait pas.",
-                ),
+                manque("nature", "Nature", AvisVu::constat("la nature du contrat : elle dit si sa fin se signale.".to_string())),
             ));
             continue;
         };
@@ -3563,14 +3621,12 @@ fn ecran_des_dus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois,
                 let pourquoi = o.pourquoi_replie(&format!("{} — {}", o.libelle, qui));
                 let mut dit: Vec<String> = std::iter::once(qui).chain(o.butoir_dit.clone()).collect();
                 dit.extend(f.avant_signaler.map(str::to_string));
-                dit.extend(f.a_saisir.iter().map(|m| format!("{} : {}", m.case, m.dire)));
+                let avis = f.a_saisir.iter().map(Manque::dit).collect();
                 let actions = f.a_saisir.iter().map(|m| f.la_dire(m)).collect();
-                (f.rang.clone(), RangDu { pastille: Some(f.pastille.clone()), gestes: f.gestes.clone(), actions, ..RangDu::dit(o.libelle.clone(), dit) }, Some(pourquoi))
+                (f.rang.clone(), RangDu { pastille: Some(f.pastille.clone()), gestes: f.gestes.clone(), actions, avis, ..RangDu::dit(o.libelle.clone(), dit) }, Some(pourquoi))
             }
             FinASignaler::ACorriger(f) => {
-                let m = &f.a_corriger;
-                let dit = vec![format!("{} : {}", m.case, m.dire), m.pourquoi.clone()];
-                (f.rang.to_string(), RangDu { pastille: Some(f.pastille.clone()), ..RangDu::dit(qui, dit) }, None)
+                (f.rang.to_string(), RangDu { pastille: Some(f.pastille.clone()), avis: vec![f.a_corriger.dit()], ..RangDu::dit(qui, Vec::new()) }, None)
             }
         });
     }

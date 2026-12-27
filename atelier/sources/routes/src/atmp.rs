@@ -506,10 +506,10 @@ pub(crate) fn mois_declares_a_l_ancien_taux(avant: &Contexte) -> R<Vec<String>> 
     Ok([
         phrase(a_refaire, "DSN à refaire au nouveau taux AT/MP, elle remplace celle qui est partie").map(|p| format!("{}.", p)),
         phrase(a_corriger, "Déclaré à l'ancien taux AT/MP").map(|p| {
-            format!("{}. La prochaine DSN annule ces montants et les redéclare au nouveau taux ; ce taux ne change pas le net des salariés (guide de l'Urssaf sur les régularisations, § 3.5).", p)
+            format!("{}. La prochaine DSN les corrige ; le net des salariés ne change pas.", p)
         }),
-        phrase(d_ailleurs, "Déclaré à l'ancien taux AT/MP par votre ancien logiciel").map(|p| format!("{}. PuppetPaie ne corrige pas ce que cet ancien logiciel a déclaré : voyez-le avec l'Urssaf (net-entreprises, fiche 863).", p)),
-        phrase(du_code, "Le code risque change pour des mois déjà déclarés").map(|p| format!("{}. La DSN ne le dit pas pour eux : voyez-le avec l'Urssaf (net-entreprises, fiche 863).", p)),
+        phrase(d_ailleurs, "Déclaré à l'ancien taux AT/MP par votre ancien logiciel").map(|p| format!("{}. PuppetPaie ne corrige pas ce que cet ancien logiciel a déclaré : voyez-le avec l'Urssaf.", p)),
+        phrase(du_code, "Le code risque change pour des mois déjà déclarés").map(|p| format!("{}. La DSN ne le dit pas pour eux : voyez-le avec l'Urssaf.", p)),
     ]
     .into_iter()
     .flatten()

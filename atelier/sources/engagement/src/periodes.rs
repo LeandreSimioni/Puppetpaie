@@ -6,6 +6,8 @@
 
 use std::collections::BTreeMap;
 
+use droit::avis::Avis;
+use droit::{detail, dit};
 use droit::assiette::Assiette;
 use droit::fiche::Lue;
 
@@ -15,7 +17,7 @@ use droit::reduction::{reduction_au_coefficient, reduction_generale};
 use droit::contexte::Contexte;
 use socle::date::{Jour, Periode};
 use crate::{Engagement, LignePaie};
-use socle::echec::{refus, R};
+use socle::echec::R;
 use socle::grandeurs::{courte, Heures, Montant, MontantUnitaire};
 
 
@@ -294,17 +296,17 @@ fn statut_dit(s: Option<droit::fiche::Statut>) -> &'static str {
 /// Refus : un statut artiste / technicien qui change en cours de mois (deux regimes d'assiette, L. 242-10 ; pas un cas
 /// que le lot porte).
 pub(crate) fn assembler(ctx: &Contexte, eng: &Engagement, mut parts: Vec<Paie>) -> R<Paie> {
-    let derniere = parts.last().ok_or_else(|| refus("assembler : aucune période"))?;
+    let derniere = parts.last().ok_or_else(|| socle::refus!("assembler : aucune période"))?;
     let statut_du_mois = statut(derniere);
     if let Some(p) = parts.iter().find(|p| statut(p) != statut_du_mois) {
         return Err(socle::refus!(
-            "{} : le statut du salarié passe de << {} >> à << {} >> en cours de mois. Artiste et technicien n'ont pas les \
-mêmes assiettes (taux réduits, plafond, CSS L. 242-10) : la paie d'un tel mois n'est pas découpée par le logiciel. \
-Dater le changement au premier jour d'un mois sur la fiche.",
+            "{} : son statut passe de « {} » à « {} » en cours de mois, et un artiste ne cotise pas comme un technicien. Datez ce \
+changement du premier jour d'un mois, sur sa fiche.",
             eng.qui(),
             statut_dit(statut(p)),
             statut_dit(statut_du_mois)
-        ));
+        )
+        .selon(&droit::avis::textes()?.plafond_d_un_artiste));
     }
     // Sous deduction forfaitaire specifique, la reduction se calcule sur le brut abattu et se borne a 130 % de
     // celle du brut entier, et le plafond de 7 600 EUR se suit contrat par contrat : le partage d'un tel mois entre
@@ -350,7 +352,7 @@ partagent entre périodes d'après un texte déposé. Rien n'est calculé.",
         poser_reduction(p, rg);
     }
 
-    let derniere = parts.last().ok_or_else(|| refus("assembler : aucune période"))?;
+    let derniere = parts.last().ok_or_else(|| socle::refus!("assembler : aucune période"))?;
     let mut e = eng.clone();
     e.lignes = parts.iter().flat_map(|p| p.engagement.lignes.iter().cloned()).collect();
     // Les heures du mois, celles de ses periodes (`cachets_et_heures`).
@@ -445,11 +447,11 @@ partagent entre périodes d'après un texte déposé. Rien n'est calculé.",
     Ok(paie)
 }
 
-/// CE QUE LA LIGNE DU CONTRAT DIT D'UNE PAIE DECOUPEE (`Paie::periodes`) : le contrat change en cours de mois, et chaque
+/// CE QUE LA CARTE DIT D'UNE PAIE DECOUPEE (`Paie::periodes`) : le contrat change en cours de mois, et chaque
 /// periode elementaire est payee pour ses heures (Cass. soc., 20/01/1999, n° 96-45.042), sur ses cotisations et sa part
 /// du plafond ; la DSN declare les remunerations et les bases de chacune (norme DSN, § 2.1.3.2). `None` pour un mois
 /// d'un seul tenant.
-pub fn decoupage_dit(paie: &Paie) -> R<Option<String>> {
+pub fn decoupage_dit(paie: &Paie) -> R<Option<Avis>> {
     if paie.periodes.is_empty() {
         return Ok(None);
     }
@@ -464,16 +466,15 @@ pub fn decoupage_dit(paie: &Paie) -> R<Option<String>> {
                 b.debut().jj_mm_aaaa(),
                 b.fin().jj_mm_aaaa(),
                 cadre,
-                socle::grandeurs::ecrit::sans_zero::dit(p.engagement.quotite()?.heures("La durée d'une période élémentaire")?),
-                socle::grandeurs::ecrit::texte::dit(p.brut)
+                socle::texte::virgule(p.engagement.quotite()?.heures("La durée d'une période élémentaire")?),
+                socle::texte::euros(p.brut)
             ))
         })
         .collect::<R<_>>()?;
-    Ok(Some(format!(
-        "le contrat (statut, catégorie, durée du travail, salaire) change en cours de mois : la paie se découpe en {} périodes \
-         élémentaires, chacune payée pour ses heures (Cass. soc., 20/01/1999, n° 96-45.042), sur ses cotisations et sa part \
-         du plafond : {} ; la DSN déclare les rémunérations et les bases de chacune (norme DSN, § 2.1.3.2)",
-        paie.periodes.len(),
-        decrites.join(" ; ")
-    )))
+    let textes = droit::avis::textes()?;
+    Ok(Some(
+        Avis::info(dit!("Le contrat change en cours de mois : sa paie se calcule en {} périodes.", paie.periodes.len()), &textes.mois_en_plusieurs_periodes)
+            .et_selon(&textes.mois_incomplet)
+            .en_detail(detail!("Chacune est payée pour ses heures, avec ses cotisations et sa part du plafond : {}.", decrites.join(" ; "))),
+    ))
 }

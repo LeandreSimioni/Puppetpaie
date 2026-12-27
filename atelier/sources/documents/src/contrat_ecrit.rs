@@ -59,22 +59,26 @@ fn posee(m: &Valeurs, k: Marqueur) -> R<String> {
 pub fn marqueurs_au_mois(paie: &Paie, regles: &droit::catalogue::Regles, nat: &Nature, m: &mut Valeurs) -> R<()> {
     let eng = &paie.engagement;
     let nom = qui(m)?;
+    let textes = droit::avis::textes()?;
     // LE TERME (L1242-12, 2°) : un contrat a duree determinee le dit ; un CDI n'en a pas.
     match eng.contrat().fin() {
         Some(f) => {
             m.insert(Marqueur::ContratFin, f.jj_mm_aaaa());
         }
-        None if !nat.duree_indeterminee => return Err(socle::refus!("Le contrat de {} ({}) n'a pas de date de fin : un contrat à durée déterminée dit son terme (L. 1242-12, 2°). Rien n'est écrit.", nom, nat.libelle)),
+        None if !nat.duree_indeterminee => {
+            return Err(socle::refus!("Le contrat de {} ({}) n'a pas de date de fin : un contrat à durée déterminée dit son terme. Rien n'est écrit.", nom, nat.libelle)
+                .selon(&textes.terme_d_un_cdd))
+        }
         None => {}
     }
     // LE MOTIF (L1242-12, premier alinea) et, pour un remplacement, la personne remplacee (1°).
     if nat.motif_recours_exige() {
-        let code = eng.motif_recours.ok_or_else(|| socle::refus!("Le contrat de {} ne dit pas son motif de recours : un CDD « comporte la définition précise de son motif » (L. 1242-12). Le choisir dans l'engagement (Plus d'options › Motif de recours). Rien n'est écrit.", nom))?;
+        let code = eng.motif_recours.ok_or_else(|| socle::refus!("Le contrat de {} ne dit pas son motif de recours. Choisissez-le dans l'engagement (Plus d'options › Motif de recours). Rien n'est écrit.", nom).selon(&textes.cdd_par_ecrit))?;
         let libelle = nat.libelle_motif_recours(code).ok_or_else(|| socle::refus!("Motif de recours {} inconnu pour un {}.", code, nat.libelle))?;
         m.insert(Marqueur::ContratMotif, minuscule_initiale(&libelle));
         if nat.motif_de_remplacement(code) {
             let qui_remplace = ecrit(eng, |c| c.personne_remplacee.as_deref()).ok_or_else(|| {
-                socle::refus!("Le contrat de {} est conclu pour un remplacement : il comporte « le nom et la qualification professionnelle de la personne remplacée » (L. 1242-12, 1°). L'écrire dans l'engagement (Plus d'options › Personne remplacée). Rien n'est écrit.", nom)
+                socle::refus!("Le contrat de {} est conclu pour un remplacement et ne dit pas qui est remplacé. Écrivez-le dans l'engagement (Plus d'options › Personne remplacée). Rien n'est écrit.", nom).selon(&textes.personne_remplacee)
             })?;
             m.insert(Marqueur::ContratPersonneRemplacee, qui_remplace);
         }
@@ -154,11 +158,12 @@ pub fn marqueurs_au_mois(paie: &Paie, regles: &droit::catalogue::Regles, nat: &N
         let plein = if let Some(r) = reference { format!(", pour {} à temps plein", dites(r)) } else { String::new() };
         let repartition = ecrit(eng, |c| c.repartition_horaire.as_deref()).ok_or_else(|| {
             socle::refus!(
-                "Le contrat de {} est à temps partiel ({} heures par mois{}) : il dit « la répartition de la durée du travail entre les jours de la semaine ou les semaines du mois » (L. 3123-6, 1°). L'écrire dans l'engagement (Plus d'options › Répartition des horaires). Rien n'est écrit.",
+                "Le contrat de {} est à temps partiel ({} heures par mois{}) et ne dit pas comment ses heures se répartissent. Écrivez-le dans l'engagement (Plus d'options › Répartition des horaires). Rien n'est écrit.",
                 nom,
                 dites(q),
                 plein
             )
+            .selon(&textes.contrat_a_temps_partiel)
         })?;
         duree = format!("{}, à temps partiel, réparties ainsi : {}", duree, repartition);
     } else if legale.is_some_and(|l| q.a_deux_decimales() == l) {
@@ -224,6 +229,7 @@ impl Organismes {
 /// par un alinea `[si contrat.clauses_particulieres]`).
 pub fn poser_les_mentions(ctx: &Contexte, ent: &droit::fiche::ChampsEntreprise, sal: &droit::fiche::ChampsSalarie, eng: &Engagement, nat: &Nature, m: &mut Valeurs) -> R<()> {
     let nom = qui(m)?;
+    let textes = droit::avis::textes()?;
     // LA CATEGORIE D'EMPLOI : le classement conventionnel (S21.G00.40.002), sinon le statut cadre ou non cadre de la
     // retraite complementaire (S21.G00.40.003), sinon le statut du spectacle (artiste, technicien).
     let categorie = match sal.statut_conventionnel.dite().map(|c| natures::categorie_d_emploi(*c, sal.statut.dite().copied())).transpose()?.flatten() {
@@ -232,7 +238,7 @@ pub fn poser_les_mentions(ctx: &Contexte, ent: &droit::fiche::ChampsEntreprise, 
             Some(droit::fiche::StatutCategorielRc::Cadre | droit::fiche::StatutCategorielRc::Extension) => "cadre".to_string(),
             Some(droit::fiche::StatutCategorielRc::NonCadre) => "non cadre".to_string(),
             None => sal.statut.code().map(str::to_string).ok_or_else(|| {
-                socle::refus!("La fiche de {} ne dit pas sa catégorie d'emploi, que le contrat écrit porte (R. 1221-34, 3°) : choisir son métier dans la liste, ou saisir son classement conventionnel sur sa fiche. Rien n'est écrit.", nom)
+                socle::refus!("La fiche de {} ne dit pas sa catégorie d'emploi, que le contrat écrit porte. Choisissez son métier dans la liste, ou saisissez son classement conventionnel sur sa fiche. Rien n'est écrit.", nom).selon(&textes.emploi_dit_au_salarie)
             })?,
         },
     };
@@ -251,8 +257,8 @@ pub fn poser_les_mentions(ctx: &Contexte, ent: &droit::fiche::ChampsEntreprise, 
     );
     // LES ORGANISMES : le nom ET l'adresse (L1242-12, 8°) ; une adresse que la donnee ne porte pas ne se devine pas.
     let org = Organismes::lire(ctx, ent)?;
-    let retraite = org.retraite().ok_or_else(|| socle::echec::refus_avec(format!(socle::du_logiciel!("Le contrat de {} nomme sa caisse de retraite complémentaire (L. 1242-12, 8°), et la table livrée des versements n'en nomme aucune. Rien n'est écrit."), nom), socle::echec::Lieu { fichier: Some(droit::organismes::BASE), cle: Some("131".into()), ..Default::default() }))?;
-    let manque_adresse = |o: &Organisme| socle::refus!("Le contrat de {} donne « le nom et l'adresse » de {} (L. 1242-12, 8°), et cette adresse n'est pas connue du logiciel. Rien n'est écrit.", nom, o.nom);
+    let retraite = org.retraite().ok_or_else(|| socle::echec::refus_avec(format!(socle::du_logiciel!("Le contrat de {} nomme sa caisse de retraite complémentaire, et la table livrée des versements n'en nomme aucune. Rien n'est écrit."), nom), socle::echec::Lieu { fichier: Some(droit::organismes::BASE), cle: Some("131".into()), ..Default::default() }))?;
+    let manque_adresse = |o: &Organisme| socle::refus!("Le contrat de {} donne le nom et l'adresse de {}, et cette adresse n'est pas connue du logiciel. Rien n'est écrit.", nom, o.nom).selon(&textes.caisses_dites_au_contrat);
     m.insert(Marqueur::OrganismesRetraite, retraite.nom_et_adresse().ok_or_else(|| manque_adresse(&retraite))?);
     use droit::organismes::{INTERBRANCHE, PREVOYANCE_PERMANENTS, SANTE_PERMANENTS};
     // L'INTERMITTENT n'est affilie par son contrat qu'a la prevoyance de l'accord interbranche : la Garantie Sante
@@ -311,7 +317,12 @@ pub struct ModeleDuContrat {
 
 /// La phrase de L. 1221-3 que le verificateur rappelle : il ne detecte aucune langue, il dit la regle
 /// (`atelier/reference/sources/legifrance-versions-datees/legifrance-ct-L1221-3-20080501.txt`).
-pub const EN_FRANCAIS: &str = "Le contrat de travail écrit est rédigé en français (code du travail, L. 1221-3) : une traduction peut s'ajouter au texte français, jamais le remplacer.";
+pub fn en_francais() -> R<droit::avis::Avis> {
+    Ok(droit::avis::Avis::info(
+        droit::dit!("Un contrat de travail s'écrit en français : une traduction s'y ajoute, elle ne le remplace pas."),
+        &droit::avis::textes()?.contrat_en_francais,
+    ))
+}
 
 /// Les valeurs qui peuvent etre vides : un modele ne les cite que dans un alinea qui commence par `[si ce.marqueur]`.
 const PEUVENT_ETRE_VIDES: [Marqueur; 6] = [Marqueur::SpectacleNumeroObjet, Marqueur::SpectaclePremiere, Marqueur::RemunerationPeriode, Marqueur::RemunerationHorsBrut, Marqueur::ContratPersonneRemplacee, Marqueur::ContratClausesParticulieres];

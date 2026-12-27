@@ -62,8 +62,8 @@ pub fn fixer_le_code() -> R<()> {
     }
     let Some(c) = candidats.into_iter().find(|c| valide(c)) else {
         return Err(socle::echec::refus_avec(
-            "Le dossier des données du logiciel (donnees/, celui qui porte echeancier-base.json) ne se trouve ni à côté du \
-             programme ni dans le dépôt qui l'a compilé : poser PUPPETPAIE_CODE sur ce dossier.",
+            socle::mots!("Le dossier des données du logiciel (donnees/, celui qui porte echeancier-base.json) ne se trouve ni à côté du \
+             programme ni dans le dépôt qui l'a compilé : poser PUPPETPAIE_CODE sur ce dossier."),
             socle::echec::Lieu { cle: Some("PUPPETPAIE_CODE".to_string()), ..socle::echec::Lieu::default() },
         ));
     };
@@ -450,7 +450,7 @@ impl IdDeCompagnie {
             ("reelle", _, _) => Ok(IdDeCompagnie::Reelle),
             (_, Some(d), _) => NomDeFichier::lire(d).map(IdDeCompagnie::Cie).map_err(|e| refus(&e.phrase)),
             (_, None, Some(d)) => NomDeFichier::lire(d).map(IdDeCompagnie::Fictive).map_err(|e| refus(&e.phrase)),
-            (_, None, None) => Err(refus("reelle, cie:<dossier> ou fictive:<dossier>.")),
+            (_, None, None) => Err(socle::refus!("reelle, cie:<dossier> ou fictive:<dossier>.")),
         }
     }
 }
@@ -759,7 +759,7 @@ pub fn reprises_commencees(inst: &Path) -> R<Vec<(IdDeCompagnie, PathBuf)>> {
 pub fn nom_dossier(p: &Path) -> R<NomDeFichier> {
     match p.file_name() {
         Some(_) => NomDeFichier::du(p),
-        None => Err(socle::echec::refus_avec("Ce n'est pas le dossier d'une compagnie.", socle::echec::Lieu { chemin: Some(p.to_string_lossy().into_owned()), ..Default::default() })),
+        None => Err(socle::echec::refus_avec(socle::mots!("Ce n'est pas le dossier d'une compagnie."), socle::echec::Lieu { chemin: Some(p.to_string_lossy().into_owned()), ..Default::default() })),
     }
 }
 
@@ -814,7 +814,7 @@ pub fn racine_choisie(inst: &Path, id: &IdDeCompagnie) -> R<PathBuf> {
 }
 
 pub fn poser_couleur(inst: &Path, id: &IdDeCompagnie, valeur: &CouleurDeCompagnie) -> R<CouleurDeCompagnie> {
-    let c = liste_de(inst)?.into_iter().find(|c| c.id == *id && c.reelle).ok_or_else(|| socle::echec::refus("Seule une compagnie réelle a une couleur à choisir."))?;
+    let c = liste_de(inst)?.into_iter().find(|c| c.id == *id && c.reelle).ok_or_else(|| socle::refus!("Seule une compagnie réelle a une couleur à choisir."))?;
     let v = valeur.en_majuscules();
     disque::ecriture::ecrire_json(&AFFICHAGE.dans(&c.racine), &Affichage { couleur: v.clone() }, 2)?;
     Ok(v)
@@ -938,7 +938,7 @@ pub fn fictive_livree(inst: &Path, id: &IdDeCompagnie) -> R<Compagnie> {
             return Ok(c);
         }
     }
-    Err(socle::echec::refus("Seule une compagnie fictive livrée se remet à zéro : choisissez l'une de leurs tuiles."))
+    Err(socle::refus!("Seule une compagnie fictive livrée se remet à zéro : choisissez l'une de leurs tuiles."))
 }
 
 /// La fictive `racine` remplacee par `neuve`, telle que la version installee la livre ; ce qui appartient au poste
@@ -1030,7 +1030,7 @@ pub fn fictives_du_catalogue() -> R<Vec<FictiveDuCatalogue>> {
     match lire_s_il_est_la::<CatalogueDesFictives>(&p, "La liste des compagnies fictives ne se lit pas : réinstallez PuppetPaie.")? {
         Some(c) => Ok(c.fictives),
         None if est_le_depot_de_travail() => Ok(Vec::new()),
-        None => Err(socle::echec::erreur(socle::echec::Classe::FichierAbsent, "La liste des compagnies fictives manque : réinstallez PuppetPaie.").au_fichier(&p)),
+        None => Err(socle::echec::erreur(socle::echec::Classe::FichierAbsent, socle::mots!("La liste des compagnies fictives manque : réinstallez PuppetPaie.")).au_fichier(&p)),
     }
 }
 

@@ -51,7 +51,8 @@ use socle::paris::ecrit::jour_et_heure;
 use socle::paris::{HeureDuJour, InstantOuJour, Moment};
 use crate::enveloppe::{en_json, route_inconnue, Charge, Dite, Phrase, Porte, Rendu};
 use socle::echec::R;
-pub use declarations::obligations::{CleDObligation, Ou, TexteDepose};
+pub use declarations::obligations::{CleDObligation, Ou};
+use droit::avis::Selon;
 use declarations::obligations::{BaseDesObligations, DeBase, Delai, LieuHorsDsn};
 use socle::echec::erreur;
 use socle::fichiers::{repr, CheminRelatif, NomDeFichier};
@@ -548,15 +549,10 @@ impl From<ConnaissanceDemandee> for ConnaissanceDemandeeEcrite {
 
 /// Une suite de la declaration d'accident (les reserves, la feuille d'accident) : ce qu'elle est, son texte, jusqu'a
 /// quand, et sa phrase.
-#[derive(Debug, Clone, Serialize)]
-pub struct Suite {
-    cle: &'static str,
+#[derive(Debug, Clone)]
+struct Suite {
     libelle: String,
-    texte: TexteDepose,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    inference: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    jusqu_au: Option<Jour>,
+    selon: Selon,
     phrase: String,
 }
 
@@ -570,10 +566,10 @@ pub struct Obligation {
     pub libelle: String,
     pub ou: Option<Ou>,
     destinataire: String,
-    textes: Vec<TexteDepose>,
+    pub(crate) selon: Selon,
     a_avoir: Vec<String>,
     subrogation: Option<bool>,
-    suites: Option<Vec<Suite>>,
+    suites: Vec<Suite>,
     pub delai: Option<String>,
     depart: Option<DepartDit>,
     /// L'instant ou le delai expire, ou le jour butoir seul.
@@ -594,16 +590,15 @@ impl Obligation {
     /// de depart presume, a qui, les textes qui la fondent.
     pub(crate) fn pourquoi_replie(&self, de: &str) -> crate::ecran::Depliant {
         use crate::ecran::{Depliant, LigneDuDepliant};
-        let mut lignes = vec![LigneDuDepliant { titre: None, dit: std::iter::once(self.phrase.clone()).chain(self.delai_dit.clone()).collect() }];
+        let mut lignes = vec![LigneDuDepliant::de(None, std::iter::once(self.phrase.clone()).chain(self.delai_dit.clone()).collect())];
         if let Some(presume) = self.depart.as_ref().and_then(|d| d.presume.clone()) {
-            lignes.push(LigneDuDepliant { titre: Some("Point de départ présumé".to_string()), dit: vec![presume] });
+            lignes.push(LigneDuDepliant::de(Some("Point de départ présumé".to_string()), vec![presume]));
         }
         if !self.destinataire.is_empty() {
-            lignes.push(LigneDuDepliant { titre: None, dit: vec![self.destinataire.clone()] });
+            lignes.push(LigneDuDepliant::de(None, vec![self.destinataire.clone()]));
         }
-        if !self.textes.is_empty() {
-            lignes.push(LigneDuDepliant { titre: None, dit: self.textes.iter().map(|t| t.en_ligne()).collect() });
-        }
+        lignes.push(LigneDuDepliant::des_textes(&self.selon));
+        lignes.extend(self.suites.iter().map(|s| LigneDuDepliant { titre: Some(s.libelle.clone()), dit: vec![s.phrase.clone()], lire: s.selon.liens() }));
         Depliant::de(format!("Pourquoi : {}", de), lignes)
     }
 
@@ -614,10 +609,10 @@ impl Obligation {
             libelle: o.libelle.clone(),
             ou: o.ou.clone(),
             destinataire: o.destinataire.clone(),
-            textes: o.textes.clone(),
+            selon: Selon::from(&o.source),
             a_avoir: o.a_avoir.clone(),
             subrogation: None,
-            suites: None,
+            suites: Vec::new(),
             delai: None,
             depart: None,
             butoir: None,
@@ -935,7 +930,7 @@ fn signalement_dsn(
     let mut m = Obligation::squelette(cle, o);
     let Some(subrogation) = subrogation else {
         return Ok(m.indeterminee(
-            "La subrogation de cet arrêt n'est pas dite : c'est elle qui fixe le délai (cinq jours ouvrés sans subrogation, avec la DSN du mois avec ; CSS R. 133-14, II).",
+            "La subrogation de cet arrêt n'est pas dite : c'est elle qui fixe le délai (cinq jours ouvrés sans subrogation, avec la DSN du mois avec).",
         ));
     };
     m.subrogation = Some(subrogation == droit::arrets::SubrogationDeLArret::Oui);
@@ -1187,20 +1182,19 @@ fn obligations_de(ctx: &Contexte, a: &ArretLu, parti: Result<&[EnvoiDeLArret], &
                 // LES SUITES : une fois declaree, les reserves motivees (R. 441-6) ; la feuille d'accident (L. 441-5).
                 let mut suites = Vec::new();
                 if let Some(r) = o.suites.as_ref().and_then(|s| s.reserves.as_ref()) {
-                    let (jusqu_au, phrase) = match &fait {
+                    let phrase = match &fait {
                         Some(f) => {
                             let jusqu = plus(f.le, r.jours_francs)?;
-                            let phrase = if jusqu >= aujourdhui { format!("possibles jusqu'au {}.", lisible(&jusqu)) } else { format!("le délai est passé (le {}).", jusqu.jj_mm_aaaa()) };
-                            (Some(jusqu), phrase)
+                            if jusqu >= aujourdhui { format!("Possibles jusqu'au {}.", lisible(&jusqu)) } else { format!("Le délai est passé (le {}).", jusqu.jj_mm_aaaa()) }
                         }
-                        None => (None, format!("dans les {} francs qui suivent la déclaration.", r.jours_francs)),
+                        None => format!("Dans les {} francs qui suivent la déclaration.", r.jours_francs),
                     };
-                    suites.push(Suite { cle: "reserves", libelle: r.libelle.clone(), texte: r.texte.clone(), inference: Some(r.inference.clone()), jusqu_au, phrase });
+                    suites.push(Suite { libelle: r.libelle.clone(), selon: Selon::from(&r.source), phrase });
                 }
                 if let Some(f) = o.suites.as_ref().and_then(|s| s.feuille_accident.as_ref()) {
-                    suites.push(Suite { cle: "feuille_accident", libelle: f.libelle.clone(), texte: f.texte.clone(), inference: None, jusqu_au: None, phrase: f.libelle.clone() });
+                    suites.push(Suite { libelle: f.libelle.clone(), selon: Selon::from(&f.source), phrase: "Dès la déclaration.".to_string() });
                 }
-                m.suites = Some(suites);
+                m.suites = suites;
                 m.conclure(aujourdhui, Some(&depart), fin, d.dit(), fait)?;
                 out.push(m);
             }
@@ -1223,7 +1217,7 @@ fn obligations_de(ctx: &Contexte, a: &ArretLu, parti: Result<&[EnvoiDeLArret], &
                 m.butoir = Some(fin);
                 m.poser_l_etat(EtatDObligation::ALaChargeDuSalarie);
                 m.phrase = format!(
-                    "La maladie professionnelle se déclare par le salarié lui-même à sa caisse, au plus tard le {} (CSS L. 461-5 et R. 461-5) : la compagnie n'a pas de déclaration d'accident à faire.",
+                    "La maladie professionnelle se déclare par le salarié lui-même à sa caisse, au plus tard le {} : la compagnie n'a pas de déclaration d'accident à faire.",
                     lisible(&butoir)
                 );
                 out.push(m);
@@ -1334,14 +1328,14 @@ fn l_arret_de(ctx: &Contexte, salarie: &SalarieDesigne, dernier: &Jour) -> R<(Id
             }
         }
     }
-    Err(refus(format!("Aucun arrêt de {} dont le dernier jour travaillé soit le {}. Rien n'est écrit.", cle, dernier.jj_mm_aaaa())))
+    Err(refus(socle::mots!("Aucun arrêt de {} dont le dernier jour travaillé soit le {}. Rien n'est écrit.", cle, dernier.jj_mm_aaaa())))
 }
 
 /// Un jour saisi : vide pour effacer, sinon une date qui n'est pas dans le futur.
 fn jour_saisi(ctx: &Contexte, j: Option<Jour>, quoi: &str) -> R<Option<Jour>> {
     let Some(j) = j else { return Ok(None) };
     if j > ctx.aujourdhui {
-        return Err(refus(format!(
+        return Err(refus(socle::mots!(
             "{} au {} : c'est après aujourd'hui ({}). Un fait déjà survenu ne se date pas dans le futur. Rien n'est écrit.",
             quoi,
             j.jj_mm_aaaa(),
@@ -1356,7 +1350,7 @@ fn jour_saisi(ctx: &Contexte, j: Option<Jour>, quoi: &str) -> R<Option<Jour>> {
 fn quand_saisi(jour: Jour, heure: Option<HeureDuJour>) -> R<InstantOuJour> {
     jour_et_heure::quand(jour, heure).ok_or_else(|| {
         let h: String = heure.iter().map(HeureDuJour::to_string).collect();
-        refus(format!("Le {} à {}, cette heure n'existe pas à Paris (le passage à l'heure d'été la saute). Rien n'est écrit.", jour.jj_mm_aaaa(), h))
+        refus(socle::mots!("Le {} à {}, cette heure n'existe pas à Paris (le passage à l'heure d'été la saute). Rien n'est écrit.", jour.jj_mm_aaaa(), h))
     })
 }
 
@@ -1412,7 +1406,7 @@ fn arret_connaissance(ctx: &Contexte, c: ChargeConnaissance) -> R<ObligationsDeL
 /// ecrire dans la fiche de suivi, controlee sans rien ecrire (`None` : un jour vide efface).
 pub(crate) fn connaissance_saisie(ctx: &Contexte, a: &ArretSaisi, de: DeQuoi, dite: &ConnaissanceDite) -> R<Option<ConnaissanceSaisie>> {
     if de == DeQuoi::Accident && !motif_appelle_la_declaration(a.motif)? {
-        return Err(refus(format!(
+        return Err(refus(socle::mots!(
             "L'arrêt de {} (motif {}) n'est pas un accident du travail ou de trajet : il n'y a pas de déclaration d'accident, ni de connaissance de l'accident à dire. Rien n'est écrit.",
             a.salarie, a.motif
         )));
@@ -1425,7 +1419,7 @@ pub(crate) fn connaissance_saisie(ctx: &Contexte, a: &ArretSaisi, de: DeQuoi, di
     };
     if let (Some(j), DeQuoi::Accident, Some(acc)) = (j, de, a.date_accident) {
         if j < acc {
-            return Err(refus(format!(
+            return Err(refus(socle::mots!(
                 "Connu le {}, avant l'accident lui-même (le {}) : ce n'est pas possible. Rien n'est écrit.",
                 j.jj_mm_aaaa(),
                 acc.jj_mm_aaaa()
@@ -1509,7 +1503,7 @@ impl Dite for RecapitulatifEcrit {
 fn accident_recapitulatif(ctx: &Contexte, c: ChargeRecapitulatif) -> R<RecapitulatifEcrit> {
     let (cle, a) = l_arret_de(ctx, &c.salarie, &c.dernier_jour)?;
     if !motif_appelle_la_declaration(a.motif)? {
-        return Err(refus(format!("L'arrêt de {} (motif {}) n'est pas un accident du travail ou de trajet : il n'a pas de récapitulatif d'accident. Rien n'est écrit.", ctx.nomme(&cle), a.motif)));
+        return Err(refus(socle::mots!("L'arrêt de {} (motif {}) n'est pas un accident du travail ou de trajet : il n'a pas de récapitulatif d'accident. Rien n'est écrit.", ctx.nomme(&cle), a.motif)));
     }
     let mois = a.dernier_jour_travaille.mois_civil();
     let departs = envois::journal::lu(&ctx.racine)?.departs;
@@ -1525,7 +1519,7 @@ fn accident_recapitulatif(ctx: &Contexte, c: ChargeRecapitulatif) -> R<Recapitul
         None => p.engagement.contrat().debut() == a.contrat_debut,
     };
     let Some(p) = paies.iter().filter(|p| p.salarie.id == cle).find(du_contrat) else {
-        return Err(refus(format!(
+        return Err(refus(socle::mots!(
             "Aucune paie validée de {} en {} pour le contrat que l'arrêt suspend : valider son engagement de ce mois. Rien n'est écrit.",
             ctx.nomme(&cle),
             mois.libelle(socle::mois::Graphie::Accentuee)
@@ -1639,7 +1633,7 @@ impl From<ObligationFaite> for ObligationFaiteEcrite {
 fn dire_faite(ctx: &Contexte, charge: &ChargeFaite, f: &Faite) -> R<ObligationsDeLArret> {
     let (cle, a) = l_arret_de(ctx, &charge.salarie, &charge.dernier_jour)?;
     if !motif_appelle(f.obligation, a.motif)? {
-        return Err(refus(format!("L'arrêt de {} (motif {}) {}. Rien n'est écrit.", cle, a.motif, f.hors_motif)));
+        return Err(refus(socle::mots!("L'arrêt de {} (motif {}) {}. Rien n'est écrit.", cle, a.motif, f.hors_motif)));
     }
     let dernier = a.dernier_jour_travaille;
     let le = jour_saisi(ctx, charge.le, f.quoi)?;
@@ -1650,12 +1644,12 @@ fn dire_faite(ctx: &Contexte, charge: &ChargeFaite, f: &Faite) -> R<ObligationsD
             let codes: Vec<LieuHorsDsn> = base()?.obligations.de(f.obligation).lieux().iter().map(|x| x.code).collect();
             if !codes.contains(&depot) {
                 let dits: Vec<&str> = codes.iter().map(|c| c.texte()).collect();
-                return Err(refus(format!("Où {} a-t-elle été faite ? {} n'est pas connu ; les lieux sont : {}. Rien n'est écrit.", f.quoi.to_lowercase(), repr(depot.texte()), dits.join(", "))));
+                return Err(refus(socle::mots!("Où {} a-t-elle été faite ? {} n'est pas connu ; les lieux sont : {}. Rien n'est écrit.", f.quoi.to_lowercase(), repr(depot.texte()), dits.join(", "))));
             }
             let suivi = Suivi::lire(ctx)?;
             if let Some(c) = connaissance(suivi.de(&cle, dernier), f.connaissance, "") {
                 if le < c.jour() {
-                    return Err(refus(format!(
+                    return Err(refus(socle::mots!(
                         "{} faite le {}, avant {} (le {}, saisi) : ce n'est pas possible. Rien n'est écrit.",
                         f.quoi,
                         le.jj_mm_aaaa(),
@@ -1667,7 +1661,7 @@ fn dire_faite(ctx: &Contexte, charge: &ChargeFaite, f: &Faite) -> R<ObligationsD
             if f.accident {
                 if let Some(acc) = a.date_accident {
                     if le < acc {
-                        return Err(refus(format!(
+                        return Err(refus(socle::mots!(
                             "Déclarée le {}, avant l'accident lui-même (le {}) : ce n'est pas possible. Rien n'est écrit.",
                             le.jj_mm_aaaa(),
                             acc.jj_mm_aaaa()

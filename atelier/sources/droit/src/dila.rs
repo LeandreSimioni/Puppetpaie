@@ -3,7 +3,7 @@
 //! d'une convention que la compagnie garde (`texte_de_convention`).
 
 use serde::Serialize;
-use socle::echec::{refus, R};
+use socle::echec::R;
 
 /// Les familles d'identifiants que nous suivons : un texte de LEGI (`LEGITEXT`), un article de LEGI (`LEGIARTI`), un texte,
 /// un article, une section et un conteneur (une convention) de KALI (`KALITEXT`, `KALIARTI`, `KALISCTA`, `KALICONT`), un
@@ -35,11 +35,11 @@ impl IdDila {
         if FAMILLES_DILA.contains(&famille) && chiffres.len() == 12 && chiffres.bytes().all(|b| b.is_ascii_digit()) {
             Ok(IdDila(std::borrow::Cow::Owned(texte.to_string())))
         } else {
-            Err(refus(format!(
+            Err(socle::refus!(
                 "« {} » n'est pas un identifiant de la DILA : {} et douze chiffres.",
                 texte,
                 FAMILLES_DILA.join(", ")
-            )))
+            ))
         }
     }
 
@@ -105,8 +105,9 @@ pub struct ArticleDeLegifrance {
 
 impl ArticleDeLegifrance {
     /// L'adresse de l'article sur Legifrance.
-    pub fn adresse(&self) -> String {
-        format!("https://www.legifrance.gouv.fr/codes/article_lc/{}", self.id.0)
+    pub fn adresse(&self) -> socle::adresse::Url {
+        const LES_ARTICLES: socle::adresse::Url = socle::adresse::Url::du_moteur("https://www.legifrance.gouv.fr/codes/article_lc/");
+        LES_ARTICLES.joindre(self.id.texte())
     }
 
     /// Son nom, tel qu'on le lit : « Code du travail, art. L. 1243-2 ».
@@ -116,8 +117,8 @@ impl ArticleDeLegifrance {
 }
 
 /// LE NUMERO D'UN ARTICLE DE CODE (« L1243-2 ») : la lettre de sa partie (L, R, D...), quand son code en a une (le code
-/// general des impots n'en a pas : « 81 »), et son numero, des chiffres que des tirets separent, tel que le releve des
-/// codes l'ecrit ; un autre texte se refuse a sa lecture. Il se lit « L. 1243-2 » (`Display`) et s'ecrit comme le
+/// general des impots n'en a pas : « 81 »), et son numero, des chiffres que des tirets separent, puis, au code general des
+/// impots, sa lettre et son rang (« 204 H », « 182 A bis », « 81 quater »), tel que le releve des codes l'ecrit ; un autre texte se refuse a sa lecture. Il se lit « L. 1243-2 » (`Display`) et s'ecrit comme le
 /// releve (`texte`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ArticleDeCode {
@@ -151,15 +152,15 @@ impl<'de> serde::Deserialize<'de> for ArticleDeCode {
             Some(p) if p.is_ascii_uppercase() => (Some(p), t[p.len_utf8()..].to_string()),
             _ => (None, t.clone()),
         };
-        let lu = numero.starts_with(|x: char| x.is_ascii_digit())
-            && !numero.ends_with('-')
-            && !numero.contains("--")
-            && numero.chars().all(|x| x.is_ascii_digit() || x == '-');
+        const RANGS: [&str; 9] = ["bis", "ter", "quater", "quinquies", "sexies", "septies", "octies", "nonies", "duodecies"];
+        let mut mots = numero.split(' ');
+        let lu = mots.next().is_some_and(|n| n.starts_with(|x: char| x.is_ascii_digit()) && !n.ends_with('-') && !n.contains("--") && n.chars().all(|x| x.is_ascii_digit() || x == '-'))
+            && mots.all(|m| RANGS.contains(&m) || (m.len() == 1 && m.chars().all(|x| x.is_ascii_uppercase())));
         if lu {
             Ok(ArticleDeCode { partie, numero })
         } else {
             Err(serde::de::Error::custom(format!(
-                "« {} » n'est pas un article de code : la lettre de sa partie s'il en a une, puis des chiffres que des tirets séparent (L1243-2, 81).",
+                "« {} » n'est pas un article de code : la lettre de sa partie s'il en a une, puis des chiffres que des tirets séparent, et au code des impôts sa lettre et son rang (L1243-2, 81, 182 A bis).",
                 t
             )))
         }
@@ -251,8 +252,14 @@ impl Kaliarti {
         if id.texte().starts_with("KALIARTI") {
             Ok(Kaliarti(id))
         } else {
-            Err(refus(format!("« {} » n'est pas un article de KALI : KALIARTI et douze chiffres.", id)))
+            Err(socle::refus!("« {} » n'est pas l'identifiant d'un texte de convention : KALIARTI et douze chiffres.", id))
         }
+    }
+
+    /// L'adresse de l'article sur Legifrance.
+    pub fn adresse(&self) -> socle::adresse::Url {
+        const LES_CONVENTIONS: socle::adresse::Url = socle::adresse::Url::du_moteur("https://www.legifrance.gouv.fr/conv_coll/id/");
+        LES_CONVENTIONS.joindre(self.texte())
     }
 
     /// Son texte.
@@ -347,7 +354,7 @@ impl EtatDuTexteDila {
     pub fn lire(texte: &str) -> R<EtatDuTexteDila> {
         match EtatDuTexteDila::TOUS.into_iter().find(|e| e.nom() == texte) {
             Some(e) => Ok(e),
-            None => Err(refus(format!("« {} » n'est pas un état d'un texte de la DILA.", texte))),
+            None => Err(socle::refus!("« {} » n'est pas un état d'un texte de la DILA.", texte)),
         }
     }
 

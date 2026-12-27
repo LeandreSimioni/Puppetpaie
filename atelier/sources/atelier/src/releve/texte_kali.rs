@@ -605,7 +605,7 @@ impl Assemblage<'_> {
             return Ok(None);
         }
         let Some(xml) = self.fichiers.articles.get(id) else {
-            return Err(refus!("{} : l'article {} que la structure range n'est pas dans la base lue", ou, id));
+            return Err(refus!("{} : la structure range {}, qui n'est pas dans la base lue", ou, id));
         };
         let (a, _) = article(xml, id)?;
         self.vus.insert(id.to_string());

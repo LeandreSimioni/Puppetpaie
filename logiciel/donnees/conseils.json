@@ -1562,7 +1562,7 @@
       "domaine": "contrats",
       "public": "employeur",
       "quand": "toujours",
-      "texte": "Le « CDD d'usage » (CDDU) n'est pas un contrat à part : c'est un CDD autorisé pour les emplois où il est d'usage constant de ne pas faire de CDI, ce que le code du travail reconnaît expressément pour « les spectacles, l'action culturelle, l'audiovisuel, la production cinématographique, l'édition phonographique ». Dans ces secteurs, l'enchaînement de contrats courts est le cadre normal de l'emploi.",
+      "texte": "Le « CDD d'usage » (CDDU) n'est pas un contrat à part : c'est un CDD autorisé pour les emplois où il est d'usage constant de ne pas faire de CDI, ce que la loi reconnaît expressément pour « les spectacles, l'action culturelle, l'audiovisuel, la production cinématographique, l'édition phonographique ». Dans ces secteurs, l'enchaînement de contrats courts est le cadre normal de l'emploi.",
       "source": [
         {
           "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",

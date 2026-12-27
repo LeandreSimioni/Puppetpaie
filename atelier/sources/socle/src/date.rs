@@ -446,7 +446,7 @@ impl Periode {
     pub fn du_au(debut: Jour, fin: Jour) -> R<Periode> {
         match debut <= fin {
             true => Ok(Periode { debut, fin }),
-            false => Err(refus(format!("période impossible : le {} est après le {}", debut.jj_mm_aaaa(), fin.jj_mm_aaaa()))),
+            false => Err(crate::refus!("période impossible : le {} est après le {}", debut.jj_mm_aaaa(), fin.jj_mm_aaaa())),
         }
     }
 
@@ -580,7 +580,7 @@ impl PeriodeOuverte {
     #[track_caller]
     pub fn du(debut: Jour, fin: Option<Jour>) -> R<PeriodeOuverte> {
         match fin {
-            Some(f) if f < debut => Err(refus(format!("période impossible : le {} est après le {}", debut.jj_mm_aaaa(), f.jj_mm_aaaa()))),
+            Some(f) if f < debut => Err(crate::refus!("période impossible : le {} est après le {}", debut.jj_mm_aaaa(), f.jj_mm_aaaa())),
             _ => Ok(PeriodeOuverte { debut, fin }),
         }
     }
@@ -744,7 +744,7 @@ impl Anciennete {
     #[track_caller]
     pub fn fois_entieres(self, pas: Anciennete) -> R<u32> {
         if pas.0 <= Fraction::ZERO {
-            return Err(refus(format!("une ancienneté de {} mois ne se compte pas par périodes", pas.mois_ecrits())));
+            return Err(crate::refus!("une ancienneté de {} mois ne se compte pas par périodes", pas.mois_ecrits()));
         }
         match (self.0 / pas.0).plancher().en_entier().and_then(|n| u32::try_from(n).ok()) {
             Some(n) => Ok(n),
@@ -816,14 +816,6 @@ impl Anciennete {
     /// SES MOIS COMPLETS : le mois entame ne compte pas (R1234-1).
     pub fn mois_complets(self) -> Anciennete {
         Anciennete(self.0.plancher())
-    }
-
-    /// SES ANNEES DITES DANS UNE PHRASE, au dixieme, la moitie au pair, une decimale ecrite (`12.5`, `3.0`).
-    pub fn annees_au_dixieme(self) -> String {
-        match self.annees().arrondi(1, Moitie::AuPair) {
-            Some(a) => a.to_string(),
-            None => crate::fraction::deborde(),
-        }
     }
 
     /// LES SEMAINES CALENDAIRES ENTIERES qu'elle compte, cinquante-deux par annee : un preavis dit en jours par semaine
@@ -971,7 +963,7 @@ impl Jour {
     /// Une date ecrite dans l'un des cinq formats.
     #[track_caller]
     pub(crate) fn lire(texte: &str) -> R<Jour> {
-        match Jour::du_texte(texte) { Some(j) => Ok(j), None => Err(refus(format!("date illisible : {}", repr_texte(texte.trim())))) }
+        match Jour::du_texte(texte) { Some(j) => Ok(j), None => Err(crate::refus!("date illisible : {}", repr_texte(texte.trim()))) }
     }
 
     /// Le jour que `texte` ecrit, s'il en ecrit un (`lire` dit pourquoi il n'en ecrit pas) : une phrase qui cite un jour

@@ -102,8 +102,13 @@ struct Fin {
     rubrique: String,
 }
 
+/// Ce qu'une raison dit : ses textes, le type les porte.
+fn dite(r: Option<droit::avis::Raison>) -> Option<String> {
+    r.map(|r| r.dit().to_string())
+}
+
 fn legale(i: p::IndemniteLegale) -> IndemniteLegale {
-    IndemniteLegale { montant: M(i.montant), du: i.du, pourquoi: i.pourquoi, annees: i.annees.map(Anciennete::annees_ecrites) }
+    IndemniteLegale { montant: M(i.montant), du: i.du, pourquoi: dite(i.pourquoi), annees: i.annees.map(Anciennete::annees_ecrites) }
 }
 
 // Les entrees de chaque fonction : ses arguments, dans l'ordre.
@@ -144,7 +149,7 @@ fn les_conges() {
 }
 
 fn precarite_due(a: &(Nature, Motif)) -> Rendu<Option<String>> {
-    p::precarite_due(&a.0.proprietes().unwrap(), motif(&a.1)).into()
+    p::precarite_due(&a.0.proprietes().unwrap(), motif(&a.1)).map(dite).into()
 }
 fn indemnite_precarite(a: &(M,)) -> Rendu<M> {
     p::indemnite_precarite(a.0 .0).map(M).into()
@@ -177,16 +182,16 @@ fn indemnite_mise_a_la_retraite(a: &(A, M)) -> Rendu<IndemniteLegale> {
     p::indemnite_mise_a_la_retraite(a.0 .0, &mut || Ok(a.1 .0)).map(legale).into()
 }
 fn indemnite_rupture_conventionnelle(a: &(A, M)) -> Rendu<PlancherDeLaRupture> {
-    p::indemnite_rupture_conventionnelle(a.0 .0, &mut || Ok(a.1 .0)).map(|i| PlancherDeLaRupture { plancher: i.plancher.map(M), annees: i.annees.annees_ecrites(), pourquoi: i.pourquoi }).into()
+    p::indemnite_rupture_conventionnelle(a.0 .0, &mut || Ok(a.1 .0)).map(|i| PlancherDeLaRupture { plancher: i.plancher.map(M), annees: i.annees.annees_ecrites(), pourquoi: dite(i.pourquoi) }).into()
 }
 fn indemnite_depart_retraite(a: &(A, M)) -> Rendu<IndemniteDuDepart> {
-    p::indemnite_depart_retraite(a.0 .0, &mut || Ok(a.1 .0)).map(|i| IndemniteDuDepart { montant: M(i.montant), du: i.du, mois: i.mois.ecrits(), palier: i.palier.map(Anciennete::ans_revolus), pourquoi: i.pourquoi }).into()
+    p::indemnite_depart_retraite(a.0 .0, &mut || Ok(a.1 .0)).map(|i| IndemniteDuDepart { montant: M(i.montant), du: i.du, mois: i.mois.ecrits(), palier: i.palier.map(Anciennete::ans_revolus), pourquoi: dite(i.pourquoi) }).into()
 }
 fn rupture(a: &(Motif,)) -> Rendu<Option<Fin>> {
     p::rupture(motif(&a.0)).map(|o| o.map(|(fin, rubrique)| Fin { cle: fin.cle().to_string(), rubrique: rubrique.into() })).into()
 }
 fn code_52_permis(a: &(Option<droit::type_de_prime::TypeDePrime>, Motif)) -> Rendu<Option<String>> {
-    p::code_52_permis(a.0, motif(&a.1)).into()
+    p::code_52_permis(a.0, motif(&a.1)).map(dite).into()
 }
 
 #[test]
@@ -207,7 +212,7 @@ fn la_fin_du_contrat() {
 
 fn droit_au_maintien(a: &(Option<Nature>, A)) -> Rendu<Option<String>> {
     let n = a.0.map(|n| n.proprietes().unwrap());
-    p::droit_au_maintien(n.as_deref(), a.1 .0).into()
+    p::droit_au_maintien(n.as_deref(), a.1 .0).map(dite).into()
 }
 fn jours_de_carence(a: &(bool, bool)) -> Rendu<EnJours> {
     p::jours_de_carence(a.0, a.1).map(EnJours).into()

@@ -47,3 +47,15 @@ le nouveau texte n'est pas déposé.
 même mois retiennent donc moins que ne le permettrait leur total (inférence, au profit du salarié). Le logiciel
 ne connaît pas les personnes à charge, qui baissent la part saisissable « sur justification présentée par l'intéressé »
 (R3252-3) : la carte dit le montant à ne pas dépasser selon leur nombre.
+
+## Empreintes
+
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+
+- `code-du-travail-retenues-et-saisie-20261222.txt` : `62ce7afe4da286d973bd9aa6a45960f95b5bb3f7b1fbd0a185530c2b6c077b1a`
+- `dila-cass-civ2-20061109-05-14535-20261222.xml` : `45481d5cbfbd0f029a2479305021dfba51e924429ff7f6dacd789af369424f0e`
+- `dila-cass-soc-20000321-99-40003-20261222.xml` : `df8caeed283a57c99d6e67214fa034b2572fc465ccd24f3e51dc00875c44769c`
+- `dila-cass-soc-20111103-10-16660-20261222.xml` : `3477d4c3039c21487cf8d7a93b80571276870a5e84ebcf999ce1bcadd7fecd7f`
+- `dila-cass-soc-20171019-16-11617-20261222.xml` : `a189e68ffa7f87d6f4f45dbf6ec5e067ddf60f04de9ccf644ff819b50eb63537`
+- `jorf-decret-2026-220-rsa-20260331.pdf` : `78dddd967556f5a5d101305ecd1f3f520f0509cb732391f06d5a38e49be073d6`
+- `jorf-decret-2026-220-rsa-20260331.txt` : `b6a3ae1013301d0f1a6f2abf6c67e6c09008904ad11e736b27a82231f1aa5bc7`

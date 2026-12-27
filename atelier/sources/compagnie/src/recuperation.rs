@@ -59,7 +59,7 @@ pub enum Recuperation {
 /// Le dossier `prefixe<nom>` a cote de la compagnie `racine`.
 fn a_cote(racine: &Path, prefixe: &str) -> R<PathBuf> {
     let nom = crate::installation::nom_dossier(racine)?;
-    let parent = racine.parent().ok_or_else(|| socle::echec::refus("Le dossier de la compagnie n'a pas de parent."))?;
+    let parent = racine.parent().ok_or_else(|| socle::refus!("Le dossier de la compagnie n'a pas de parent."))?;
     Ok(parent.join(format!("{}{}", prefixe, nom)))
 }
 
@@ -132,7 +132,7 @@ fn passer_ce_qui_est_au_poste(depuis: &Path, vers: &Path) -> R<()> {
 pub fn recuperer(racine: &Path, vu: &DossierVu, racine_drive: &str, client: &mut dyn Drive, sans: SansLaMain, lacher: &dyn Fn(&Path) -> R<()>) -> Result<Recuperation, ErreurGoogle> {
     // L'echange renomme le dossier de la compagnie : celui du logiciel ne se renomme pas (le programme y est).
     if crate::installation::est_le_logiciel(racine)? {
-        return Err(ErreurGoogle::from(socle::echec::refus("Cette compagnie est le dossier du logiciel lui-même : elle ne se remplace pas par ce qu'il y a sur le Drive. Rien n'a changé.")));
+        return Err(ErreurGoogle::from(socle::refus!("Cette compagnie est le dossier du logiciel lui-même : elle ne se remplace pas par ce qu'il y a sur le Drive. Rien n'a changé.")));
     }
     let cache = a_cote(racine, PREFIXE_RECUPEREE)?;
     std::fs::create_dir_all(&cache).map_err(|e| ErreurGoogle::from(socle::echec::du_disque(&cache, &e)))?;
@@ -174,7 +174,7 @@ fn echanger(racine: &Path, cache: &Path, incidents: Vec<String>) -> Recuperation
     let pas_echangee = |e: std::io::Error, p: &Path| {
         Recuperation::PasEchangee(socle::echec::erreur(
             Classe::Disque,
-            format!("Le dossier de la compagnie ne s'échange pas avec ce qui est revenu du Drive ({}) : la compagnie n'a pas changé. « Prendre la main » de nouveau le refait, quand rien ne le tient plus.", socle::fichiers::panne_fichier(&e, p)),
+            socle::mots!("Le dossier de la compagnie ne s'échange pas avec ce qui est revenu du Drive ({}) : la compagnie n'a pas changé. « Prendre la main » de nouveau le refait, quand rien ne le tient plus.", socle::fichiers::panne_fichier(&e, p)),
         ))
     };
     if let Err(e) = std::fs::rename(racine, &ancienne) {
@@ -185,7 +185,7 @@ fn echanger(racine: &Path, cache: &Path, incidents: Vec<String>) -> Recuperation
         if let Err(retour) = std::fs::rename(&ancienne, racine) {
             return Recuperation::PasEchangee(socle::echec::erreur(
                 Classe::Disque,
-                format!("Le dossier de la compagnie ne s'échange pas, et ne revient pas à sa place ({}) : relancer le logiciel l'y remet.", socle::fichiers::panne_fichier(&retour, &ancienne)),
+                socle::mots!("Le dossier de la compagnie ne s'échange pas, et ne revient pas à sa place ({}) : relancer le logiciel l'y remet.", socle::fichiers::panne_fichier(&retour, &ancienne)),
             ));
         }
         return pas_echangee(e, cache);

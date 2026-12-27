@@ -209,8 +209,7 @@ pub fn du_code(code: &str) -> R<Option<Pays>> {
 /// La phrase d'un code qui n'est pas dans la liste. `quoi` : « Le pays de naissance de X ».
 pub fn inconnu(quoi: &str, code: &str) -> String {
     format!(
-        "{} (« {} ») n'est pas un pays de la liste du logiciel (Code officiel géographique de l'INSEE, codes ISO 3166 à \
-         deux lettres) : le choisir dans la liste de la fiche.",
+        "{} (« {} ») n'est pas dans la liste des pays : choisissez-le dans la liste de la fiche.",
         quoi,
         code.trim()
     )
@@ -220,8 +219,8 @@ pub fn inconnu(quoi: &str, code: &str) -> String {
 /// (`droit::nationalite::codification_ue`).
 pub fn inconnu_nationalite(quoi: &str, code: &str) -> String {
     format!(
-        "{} S'il n'y est pas, laisser « Nationalité » vide, l'écrire sous « Avancé » dans « Pays de nationalité absent de \
-         la liste », et choisir la nationalité que la DSN déclare.",
+        "{} S'il n'y est pas, laissez « Nationalité » vide, écrivez-le sous « Avancé » dans « Pays de nationalité absent de \
+         la liste », et choisissez la nationalité que la DSN déclare.",
         inconnu(quoi, code)
     )
 }
@@ -232,9 +231,7 @@ pub fn inconnu_nationalite(quoi: &str, code: &str) -> String {
 /// serait invente (regle 1).
 pub fn inconnu_naissance(quoi: &str, code: &str) -> String {
     format!(
-        "{} (« {} ») n'est pas dans la table « Pays » de la DSN, où se lit S21.G00.30.015 (cahier technique DSN 2026.1 \
-         p. 174 ; nomenclature de net-entreprises, 274 pays, le Kosovo et les États disparus compris) : le choisir dans \
-         la liste de la fiche.",
+        "{} (« {} ») n'est pas dans la liste des pays de la DSN : choisissez-le dans la liste de la fiche.",
         quoi,
         code.trim()
     )

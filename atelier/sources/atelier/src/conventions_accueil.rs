@@ -12,7 +12,7 @@ use socle::echec::R;
 use socle::html::html_echapper;
 
 /// Le bloc HTML du tableau, tel que la page le montre : le titre de la section (`t-conventions`, que nomme son
-/// `aria-labelledby`), puis la liste ; une convention prise porte la phrase de la route en `title` de son nom. Sous la
+/// `aria-labelledby`), puis la liste ; une convention prise porte, sous son nom, la phrase de la route. Sous la
 /// liste, le jour ou les codes sont a jour (`codes`, `releve::codes::mis_a_jour_le`) : Léandre, 12/12/2026, « comme les
 /// conventions, qu'il y ait une date où on puisse voir quand est-ce qu'elle a été faite la dernière mise à jour des
 /// textes ».
@@ -20,18 +20,18 @@ pub fn bloc(c: &ConventionsPrises, codes: socle::date::Jour) -> String {
     let mut b = format!("    <h2 id=\"t-conventions\">{}</h2>\n    <ul class=\"conventions\">\n", html_echapper(c.titre));
     for l in &c.conventions {
         let (classe, aria, case) = if l.prise { (" class=\"prise\"", "prise en charge", "☑") } else { ("", "pas encore", "☐") };
-        let titre = match &l.phrase {
-            Some(p) => format!(" title=\"{}\"", html_echapper(&p.to_string())),
+        let jour = match &l.phrase {
+            Some(p) => format!("<span class=\"jour\">{}</span>", html_echapper(&p.to_string())),
             None => String::new(),
         };
         b.push_str(&format!(
-            "      <li{}><span class=\"case\" aria-label=\"{}\">{}</span><span class=\"idcc\">{}</span><span class=\"nom\"{}>{}</span></li>\n",
+            "      <li{}><span class=\"case\" aria-label=\"{}\">{}</span><span class=\"idcc\">{}</span><span class=\"nom\">{}{}</span></li>\n",
             classe,
             aria,
             case,
             html_echapper(&l.idcc.to_string()),
-            titre,
-            html_echapper(&l.nom)
+            html_echapper(&l.nom),
+            jour
         ));
     }
     b.push_str("    </ul>\n");

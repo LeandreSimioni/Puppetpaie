@@ -1023,7 +1023,7 @@ impl Importe {
     pub fn nature_rangee(&self) -> R<NatureDeContrat> {
         self.nature().ok_or_else(|| {
             socle::echec::cle(
-                format!(
+                socle::mots!(
                     "{} (rang {}) : la nature de ce contrat repris reste à dire (Configuration, « Reprendre l'historique ») ; \
                      ce qu'il a versé ne se range pas sans elle.",
                     self.objet.place.fichier, self.objet.place.rang
@@ -1832,7 +1832,7 @@ fn mois_d_entree(carte: &Carte, pieces: &Pieces, dernier: Option<Mois>) -> R<Moi
     Ok(match (dernier, carte.debut) {
         (Some(d), _) if continue_ici(carte, pieces, d)? => d.suivant(),
         (_, Some(premier)) => premier.mois_civil(),
-        _ => pieces.paies.keys().next().copied().ok_or_else(|| socle::echec::refus("un engagement importé sans début ni paie"))?,
+        _ => pieces.paies.keys().next().copied().ok_or_else(|| socle::refus!("un engagement importé sans début ni paie"))?,
     })
 }
 
@@ -1934,7 +1934,7 @@ pub enum SortDuBrut {
 pub fn dire_le_brut(lu: &LuDeLaCompagnie, salarie: &IdSalarie, mois: Mois, cle: &CleDePaieVersee, brut: Montant) -> R<SortDuBrut> {
     let racine = &lu.racine;
     if brut <= Montant::ZERO {
-        return Err(socle::refus!("« {} » n'est pas un salaire brut : rien n'est écrit.", socle::grandeurs::ecrit::sans_zero::dit(brut)));
+        return Err(socle::refus!("« {} » n'est pas un salaire brut : rien n'est écrit.", socle::texte::virgule(brut)));
     }
     let de_la_paie = |i: &Importe| i.carte().salarie.as_ref() == Some(salarie) && i.paies().get(&mois).is_some_and(|p| p.contrat == *cle);
     let Some(i) = du_mois(lu, mois)?.into_iter().find(de_la_paie) else {
@@ -1950,9 +1950,9 @@ pub fn dire_le_brut(lu: &LuDeLaCompagnie, salarie: &IdSalarie, mois: Mois, cle: 
         Some(b) if b == brut => return Ok(SortDuBrut::DejaDit),
         Some(b) => {
             return Err(socle::refus!(
-                "Les pièces de la paie {} disent son salaire brut, {} € : il ne se remplace pas. Rien n'est écrit.",
+                "Les pièces de la paie {} disent son salaire brut, {} : il ne se remplace pas. Rien n'est écrit.",
                 socle::texte::de(&mois.libelle(socle::mois::Graphie::Accentuee)),
-                socle::grandeurs::ecrit::sans_zero::dit(b)
+                socle::texte::euros(b)
             ))
         }
         None if p.brut_dit == Some(brut) => return Ok(SortDuBrut::DejaDit),

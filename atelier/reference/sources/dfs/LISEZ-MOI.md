@@ -302,7 +302,7 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `arrete-2019-reduction-generale/articles-20261110.md` : `23081ab095968c590073f43bfb1fea75323dd63e2d78fc39f9cacacb33c8e0a6`
 - `arrete-2019-reduction-generale/articles-20261202.md` : `68c95cb053b2b4909882d13bb8eeff7cc28433163e1dbdf83561f33836256e80`
 - `arrete-2019-reduction-generale/articles-20261203.md` : `a12bceae03b7df03e62593440f2662eb9380dcfce897cca47b29af4b4e5d83f9`
-- `arrete-2019-reduction-generale/releve.json` : `9cdb96ab8f92080ef6ebc8fb3308197f9866be7893ccdcfa45242c3222ade7aa`
+- `arrete-2019-reduction-generale/releve.json` : `3f927ab133b4b4483abccf1c5f5365b255d1bd96d35fa9e2692ad171c5bfed44`
 - `arrete-2019-reduction-generale/xml/1.xml` : `91b8ea4c353f6d123c49c6509a5a73a7a7ee7f33ca73fefff6194193efd2aeca`
 - `arrete-2019-reduction-generale/xml/2.xml` : `723738266d111f18a4bccadc2f80c8dde7e9deef7a7c951bd7f74549274f240b`
 - `arrete-2019-reduction-generale/xml-versions/1-20191218.xml` : `b9e11c54d2b9530aa18e6c6512e302f75594916b940270784e396446113cbda6`
@@ -316,13 +316,14 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `arrete-2025-frais-professionnels/articles-20261203.md` : `09ab5bea4aa4f44656e46823635c532d619ee4a1433186ab0715ed15b96f9add`
 - `arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.pdf` : `1cb95366e1ff9e90bad41f74b920dd0cd4e5f80d9182853bca92d9f53ad48c29`
 - `arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.txt` : `30ca9067a9ee1adc3f2b71f2cf7c9348afc7e7ab609868db78efcc0d17d965a2`
-- `arrete-2025-frais-professionnels/releve.json` : `f3fc8a0125f6075eb68d04612c11abefe6d24eb7d1c6e45094d9430bd96672d7`
+- `arrete-2025-frais-professionnels/releve.json` : `f7de2521872dbf8f59de20be31780304cf9bd56343a540d9501126ef2b28d369`
 - `arrete-2025-frais-professionnels/xml/1.xml` : `a2bfabe8e3dda6bebb4fbae9ad7e3556dab529ed022062e8580fa79db62f4a75`
 - `arrete-2025-frais-professionnels/xml/10.xml` : `e326fd7bbe34531f9abef66101949bb065b40c871d75d9d85b640ddfdb1987c4`
 - `arrete-2025-frais-professionnels/xml/2.xml` : `b6305eae2039634b05ee16ef3ca3f53191c3c589dc920890904eae3e2acee250`
 - `arrete-2025-frais-professionnels/xml/3.xml` : `206ec30866ace071c8a7cfa4da963d969768bf39015bbfc0be57a62c707b35ef`
 - `arrete-2025-frais-professionnels/xml/4.xml` : `4a96822e027f52059fbf05b4d5f6bdbcca216750967ccce534708369c56100e7`
 - `arrete-2025-frais-professionnels/xml/5.xml` : `150a95725bf392b9e663ec3369cb8a284505807c19a64f4c8e9a182048537940`
+- `arrete-2025-frais-professionnels/xml/8.xml` : `90307a7e834088b0bea2496d70d50d11b0a3a97ec78daf8464d324d5521ca579`
 - `arrete-2025-frais-professionnels/xml/9.xml` : `60230694b3558a17634c0897b51f4b778d0581f31ab656d31768d72a9bfa5441`
 - `arrete-2025-frais-professionnels/xml-versions/1-20250907.xml` : `a2bfabe8e3dda6bebb4fbae9ad7e3556dab529ed022062e8580fa79db62f4a75`
 - `arrete-2025-frais-professionnels/xml-versions/10-20250907.xml` : `e326fd7bbe34531f9abef66101949bb065b40c871d75d9d85b640ddfdb1987c4`
@@ -330,6 +331,7 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier em
 - `arrete-2025-frais-professionnels/xml-versions/3-20250907.xml` : `206ec30866ace071c8a7cfa4da963d969768bf39015bbfc0be57a62c707b35ef`
 - `arrete-2025-frais-professionnels/xml-versions/4-20250907.xml` : `4a96822e027f52059fbf05b4d5f6bdbcca216750967ccce534708369c56100e7`
 - `arrete-2025-frais-professionnels/xml-versions/5-20250907.xml` : `150a95725bf392b9e663ec3369cb8a284505807c19a64f4c8e9a182048537940`
+- `arrete-2025-frais-professionnels/xml-versions/8-20250907.xml` : `90307a7e834088b0bea2496d70d50d11b0a3a97ec78daf8464d324d5521ca579`
 - `arrete-2025-frais-professionnels/xml-versions/9-20250907.xml` : `60230694b3558a17634c0897b51f4b778d0581f31ab656d31768d72a9bfa5441`
 - `autres/legi-arrete-20241219-agrement-convention-chomage-annexes-20241219.txt` : `eff1a43441529ea199b2462120603e87899a3727d5f6ab4b07e3e5960318decb`
 - `autres/legi-arrete-20241219-agrement-convention-chomage-annexes-20241219.xml` : `e22f80fef3f834d9af14325325b91c7b5d034c90c49658ae2a51c670e5a3c0ce`

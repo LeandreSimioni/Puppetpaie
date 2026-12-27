@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 use std::sync::{Arc, OnceLock};
 
 use droit::arrets::MotifDArret;
+use droit::source::Fondement;
 use socle::fichiers::CheminRelatif;
 use socle::echec::{Echec, R};
 
@@ -59,7 +60,8 @@ pub struct DeBase {
     pub a_avoir: Vec<String>,
     pub note: Option<String>,
     pub suites: Option<Suites>,
-    pub textes: Vec<TexteDepose>,
+    /// Les textes qui la fondent.
+    pub source: Fondement,
 }
 
 /// Ou une obligation se fait : une phrase (un signalement, que le logiciel ecrit), ou les lieux ou la faire soi-meme
@@ -132,32 +134,14 @@ impl<'de> Deserialize<'de> for LieuHorsDsn {
     }
 }
 
-/// Un texte depose qui fonde une obligation : sa reference, son fichier, ce qu'il dit.
-#[derive(Debug, Clone, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct TexteDepose {
-    reference: String,
-    fichier: droit::source::CheminDepose,
-    dit: String,
-}
-
-impl TexteDepose {
-    /// Lui, en une ligne : sa reference, puis ce qu'il dit.
-    pub fn en_ligne(&self) -> String {
-        if self.dit.is_empty() { self.reference.clone() } else { format!("{} — {}", self.reference, self.dit) }
-    }
-}
-
-/// Les motifs d'arret que la DSN ne couvre pas, pourquoi, et l'avertissement que le signalement en donne.
+/// Les motifs d'arret que la DSN ne couvre pas, et pourquoi.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SaufMotifs {
     pub codes: Vec<MotifDArret>,
     #[serde(rename = "pourquoi")]
     _pourquoi: String,
-    pub avertissement: String,
-    #[serde(rename = "texte")]
-    _texte: TexteDepose,
+    pub source: Fondement,
 }
 
 /// LE DELAI D'UNE OBLIGATION QUI COURT D'UN FAIT (« Le glossaire »), l'un de ses trois cas, et la phrase qui le dit
@@ -227,7 +211,7 @@ pub struct Reserves {
     /// Ce d'ou courent les jours francs, en mots (« la déclaration »).
     #[serde(rename = "depuis")]
     _point_de_depart: String,
-    pub texte: TexteDepose,
+    pub source: Fondement,
     pub inference: String,
 }
 
@@ -236,7 +220,7 @@ pub struct Reserves {
 #[serde(deny_unknown_fields)]
 pub struct FeuilleDAccident {
     pub libelle: String,
-    pub texte: TexteDepose,
+    pub source: Fondement,
 }
 
 /// Une obligation que le moteur sait compter : chacune est un champ de `LesObligations`, et son nom (`nom`) est la cle du

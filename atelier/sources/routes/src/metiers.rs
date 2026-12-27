@@ -326,7 +326,7 @@ const COCHES: &str = "retenus";
 const CREES: &str = "Métiers créés par la compagnie";
 
 /// A quoi sert la page.
-const CE_QUI_SE_PROPOSE: &str = "Les métiers cochés se proposent dans les fiches et les engagements. « Intermittent » : en CDD, le métier relève des annexes 8 ou 10 de l'assurance chômage ; « permanent » : il n'en relève pas (1285, art. XII.2 ; 3090, art. 12.2).";
+const CE_QUI_SE_PROPOSE: &str = "Les métiers cochés se proposent dans les fiches et les engagements. « Intermittent » : en CDD, le métier relève des annexes du spectacle de l'assurance chômage ; « permanent » : il n'en relève pas.";
 
 /// Ce que l'ecran dit d'un metier, dans les mots des conventions (« salariés intermittents », « salariés permanents » :
 /// 1285, art. XII.2, KALIARTI000054375135 ; 3090, art. 12.2, KALIARTI000028157441) : une annexe de l'assurance chomage le
@@ -419,7 +419,7 @@ fn ecran_des_metiers(ctx: &Contexte, autres: bool, fait: Option<String>) -> R<Me
     let compte = format!("Métiers : {}, dont {} créés par la compagnie.", tous, crees.len());
     let phrase = fait.map(|f| socle::phrase!("{} {}", f, compte));
     let enregistrer = Some(EnregistrerLEcran::de(Route::MetiersRetenus, ChargeDesMetiers { code: None, autres_conventions: Some(autres) }, COCHES, crate::ENREGISTRER));
-    let ecran = EcranRendu { aide: Some(CE_QUI_SE_PROPOSE.into()), encarts, gestes, rangs, coches_par_bloc: CochesParBloc::de(blocs), enregistrer, ..EcranRendu::vide() };
+    let ecran = EcranRendu { aide: Some(CE_QUI_SE_PROPOSE.into()), lire: droit::avis::Selon::from(&droit::avis::textes()?.intermittent_ou_permanent).liens(), encarts, gestes, rangs, coches_par_bloc: CochesParBloc::de(blocs), enregistrer, ..EcranRendu::vide() };
     Ok(MetiersDuCatalogue { phrase, page_ensuite: ApresLeGeste::PoserLEcran, ecran })
 }
 /// LES METIERS QU'ON PEUT COPIER (la liste longue `liste::ListeLongue::MetiersACopier`, lue quand on ouvre la case du
@@ -500,7 +500,7 @@ fn metiers_retenus(ctx: &Contexte, c: MetiersARetenir) -> R<MetiersDuCatalogue> 
     let mut changes = 0;
     for (code, retenu) in &c.retenus {
         let Some(m) = catalogue.iter().find(|m| m.code == *code) else {
-            return Err(refus(format!("Métier hors catalogue : {}.", code)));
+            return Err(socle::refus!("Métier hors catalogue : {}.", code));
         };
         let conv = de_la_convention(m, idcc);
         // Une coche qui dit ce qui est deja ecrit ne change rien : enregistrer sans rien changer n'ecrit rien.
@@ -562,7 +562,7 @@ fn metier_cree(ctx: &Contexte, c: MetierACreer) -> R<MetierCreeRendu> {
     let mut neuf = emplois::MetierCree::copie(emplois::CodeEmploi::cree(numero), &de, c.libelle.to_string(), cadre)?;
     match c.statut_conventionnel {
         // Un metier cadre se declare cadre (04) : une categorie ne se dit que d'un metier non cadre.
-        Some(_) if cadre => return Err(refus(format!("La catégorie ne se dit que d'un métier non cadre : retirez-la, ou choisissez « {} ». Rien n'est écrit.", socle::liste::ListeFermee::libelle(&emplois::Encadrement::NonCadre)?))),
+        Some(_) if cadre => return Err(socle::refus!("La catégorie ne se dit que d'un métier non cadre : retirez-la, ou choisissez « {} ». Rien n'est écrit.", socle::liste::ListeFermee::libelle(&emplois::Encadrement::NonCadre)?)),
         Some(v) => neuf.classer(v),
         None => {}
     }
@@ -604,7 +604,7 @@ fn nom_libre(ctx: &Contexte, crees: &[emplois::MetierCree], sauf: Option<&emploi
     let cherche = libelle.to_string().trim().to_lowercase();
     let idcc = ctx.entreprise.idcc.dite();
     match emplois::catalogue(idcc, crees)?.into_iter().find(|m| Some(&m.code) != sauf && m.libelle.trim().to_lowercase() == cherche) {
-        Some(pris) => Err(refus(format!("Le nom « {} » est déjà celui du métier {} ({}) : choisissez-en un autre. Rien n'est écrit.", libelle, pris.libelle, pris.code))),
+        Some(pris) => Err(socle::refus!("Le nom « {} » est déjà celui du métier {} ({}) : choisissez-en un autre. Rien n'est écrit.", libelle, pris.libelle, pris.code)),
         None => Ok(()),
     }
 }

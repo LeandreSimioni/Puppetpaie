@@ -25,7 +25,9 @@
 //! en silence. Une compagnie fictive n'a pas de plate-forme : ses envois sont joues, son journal est la seule
 //! memoire, rien n'est a dire.
 
+use droit::avis::Avis;
 use droit::fiche::Lue as _;
+use droit::{detail, dit};
 use std::path::Path;
 
 use crate::retours::IdDeFlux;
@@ -54,7 +56,7 @@ pub struct OrdreConnu {
     pub dernier: Option<NumeroDOrdre>,
     /// Ce que l'appelant affiche avec le fichier ecrit : la plate-forme qui n'a pas repondu, ou un ordre qu'elle
     /// connaissait et que le journal ignorait.
-    pub avertissements: Vec<String>,
+    pub avertissements: Vec<Avis>,
 }
 
 /// Le SIREN de l'entreprise : `siren`, sinon les neuf premiers chiffres du `siret` ; sans l'un ni l'autre, le refus
@@ -159,6 +161,7 @@ pub fn dernier_ordre_connu(ctx: &Contexte, pas_lue: Option<String>) -> Result<Or
     let reels = crate::journal::dernier_ordre_des_signalements(&ctx.racine).map_err(|m| m.reclasser(Classe::Refuse))?;
     let journal = reels.max(dernier_ordre_des_essais(&ctx.racine)?);
     let mut avertissements = Vec::new();
+    let textes = droit::avis::textes()?;
 
     let bilans = dernier_ordre_des_bilans(&ctx.racine, &siren(&ctx.entreprise)?)?;
     let dernier = match &bilans {
@@ -166,11 +169,13 @@ pub fn dernier_ordre_connu(ctx: &Contexte, pas_lue: Option<String>) -> Result<Or
         None => journal,
     };
     if let Some(pourquoi) = pas_lue {
-        avertissements.push(format!(
-            "La plate-forme n'a pas pu être consultée ({}) : l'ordre {} suit le journal de ce dossier et les retours déjà archivés, qui ne savent que ce que ce dossier a déposé et relevé. Un signalement déposé d'ailleurs sous le même SIREN (un autre poste, une copie, un essai) peut avoir pris cet ordre : la plate-forme le refuserait (B1-208-10). Pour en être sûr : relever les retours, puis refaire le signalement.",
-            pourquoi.trim_end_matches('.'),
-            NumeroDOrdre::suivant(dernier)?
-        ));
+        avertissements.push(
+            Avis::avertir(dit!("La plate-forme n'a pas répondu : l'ordre {} suit ce que ce dossier a envoyé.", NumeroDOrdre::suivant(dernier)?), &textes.ordre_d_un_signalement).en_detail(detail!(
+                "Elle a dit : {}. Un signalement déposé d'ailleurs sous le même SIREN (un autre poste, une copie, un essai) peut avoir \
+pris cet ordre, et celui-ci serait refusé. Pour en être sûr : relevez les retours, puis refaites le signalement.",
+                pourquoi.trim_end_matches('.')
+            )),
+        );
     }
     if let Some((plateforme, flux)) = bilans.filter(|(p, _)| Some(*p) > journal) {
         // Le journal qui n'en connait aucun s'arretait avant le premier : la phrase le dit « 0 », comme le compteur.
@@ -178,16 +183,17 @@ pub fn dernier_ordre_connu(ctx: &Contexte, pas_lue: Option<String>) -> Result<Or
             Some(o) => o.to_string(),
             None => "0".to_string(),
         };
-        avertissements.push(format!(
-            "Ordre {} : la plate-forme connaît un signalement à l'ordre {} (flux {}) que le journal de ce dossier ne connaît pas (il s'arrêtait à {}). Elle fait foi : le numéro d'ordre d'un signalement ne se prend pas deux fois (cahier technique DSN 2026.1, §1.4.3.2, p. 14).",
-            NumeroDOrdre::suivant(dernier)?,
-            plateforme,
-            match flux {
-                Some(f) => f.to_string(),
-                None => "non dit".to_string(),
-            },
-            arret
-        ));
+        avertissements.push(
+            Avis::info(dit!("Ordre {} : la plate-forme connaît un signalement que ce dossier n'a pas.", NumeroDOrdre::suivant(dernier)?), &textes.ordre_d_un_signalement).en_detail(detail!(
+                "Il porte l'ordre {} (flux {}) ; le journal de ce dossier s'arrêtait à {}. La plate-forme fait foi.",
+                plateforme,
+                match flux {
+                    Some(f) => f.to_string(),
+                    None => "non dit".to_string(),
+                },
+                arret
+            )),
+        );
     }
     Ok(OrdreConnu { dernier, avertissements })
 }

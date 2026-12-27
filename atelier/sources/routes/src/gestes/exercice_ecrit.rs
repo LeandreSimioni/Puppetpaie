@@ -172,7 +172,7 @@ pub(crate) fn export_compta(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         }
     }
     if mois.is_empty() {
-        return Err(refus(format!(
+        return Err(refus(socle::mots!(
             "Aucune paie saisie en {}{}.",
             annee,
             if (du, au) == (1, 12) { String::new() } else { format!(" entre les mois {} et {}", du, au) }
@@ -193,11 +193,11 @@ pub(crate) fn export_compta(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         ecritures.extend(du_mois);
         a_repartir.joindre(a_repartir_du_mois);
         for n in non_portees {
-            match n.remplir {
-                Some(_) => a_completer.push(n),
+            match n.a_part() {
+                true => a_completer.push(n),
                 // Une phrase que plusieurs mois disent (un organisme sans compte de tiers) ne se dit qu'une fois.
-                None if avert.contains(&n.phrase) => {}
-                None => avert.push(n.phrase),
+                false if avert.contains(&n.phrase) => {}
+                false => avert.push(n.phrase),
             }
         }
     }
@@ -326,10 +326,10 @@ fn fichiers_sous(d: &Path, out: &mut Vec<PathBuf>) -> R<()> {
 pub(crate) fn cloturer(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, annee: Annee, forcer: bool, qui: &str) -> R<ExerciceClos> {
     let mut tous = lire_exercices(&ctx.racine)?;
     if let Some(clos) = tous.de(annee) {
-        return Err(refus(format!("L'exercice {} est déjà clos (le {}).", annee, clos.le.jour_de_paris().iso())));
+        return Err(refus(socle::mots!("L'exercice {} est déjà clos (le {}).", annee, clos.le.jour_de_paris().iso())));
     }
     if annee >= ctx.aujourdhui.annee() {
-        return Err(refus(format!("L'exercice {} n'est pas fini : on clôture une année passée.", annee)));
+        return Err(refus(socle::mots!("L'exercice {} n'est pas fini : on clôture une année passée.", annee)));
     }
     let mois = mois_de_l_annee(ctx, annee)?;
     let mut sans_dsn: Vec<Mois> = Vec::new();
@@ -340,7 +340,7 @@ pub(crate) fn cloturer(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, annee
         }
     }
     if !sans_dsn.is_empty() && !forcer {
-        return Err(refus(format!(
+        return Err(refus(socle::mots!(
             "Pas de DSN réelle acceptée pour {}. La clôture vient APRÈS la dernière DSN ; déposer d'abord, ou forcer en le sachant.",
             sans_dsn.iter().map(Mois::to_string).collect::<Vec<_>>().join(", ")
         )));
@@ -430,7 +430,7 @@ pub(crate) fn cloturer(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, annee
         entrees.push(entree_fichier(&bar, surcouche.texte().to_string())?);
     }
     if let Some(f) = &fichier_export {
-        let nom = f.file_name().ok_or_else(|| refus("L'export compta n'a pas de nom de fichier."))?;
+        let nom = f.file_name().ok_or_else(|| refus(socle::mots!("L'export compta n'a pas de nom de fichier.")))?;
         entrees.push(entree_fichier(f, format!("compta/{}", nom.to_string_lossy()))?);
     }
     let aujourd_hui = ctx.aujourdhui;
@@ -564,7 +564,7 @@ pub(crate) fn geste_de_reouverture(annee: Annee) -> crate::imprevus::GesteDeRout
 fn rouvrir_exercice(ctx: &Contexte, annee: Annee, qui: &str) -> R<ExerciceRouvert> {
     let mut tous = lire_exercices(&ctx.racine)?;
     let Some(clos) = tous.clos.remove(&annee) else {
-        return Err(refus(format!("L'exercice {} n'est pas clos.", annee)));
+        return Err(refus(socle::mots!("L'exercice {} n'est pas clos.", annee)));
     };
     // LES SORTIES DE L'ANNEE REVIENNENT EN VRAC, a l'octet pres, depuis son archive, avant que `exercices.json` ne la
     // dise ouverte (il la dit encore close : `du_mois` les lit dans l'archive) ; une reouverture qui echoue en route la

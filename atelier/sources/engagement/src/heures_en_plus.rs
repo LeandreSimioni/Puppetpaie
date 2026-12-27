@@ -18,11 +18,12 @@ pub use ::calcul::heures_en_plus::{DEDUCTION, REDUCTION};
 use ::calcul::entrees::HeuresEnPlus;
 
 use crate::calcul::LigneBrut;
-use crate::conges::{avertir, info, qui};
+use crate::conges::qui;
 use crate::ligne::QuantiteDeLigne;
 use crate::amplitude::JourDeTravail;
 use crate::saisie::{Carte, RangDansLeMois};
-use crate::Avis;
+use droit::avis::{textes, Avis};
+use droit::{detail, dit};
 use droit::heures_en_plus::RegleDeLaSemaine;
 use droit::contexte::IdSalarie;
 use socle::date::Jour;
@@ -44,6 +45,9 @@ pub const HEURE_COMPLEMENTAIRE: RegleDeRubrique = RegleDeRubrique::du_moteur("he
 pub const MAJORATION_SUPPLEMENTAIRE: RegleDeRubrique = RegleDeRubrique::du_moteur("majoration_heures_supplementaires");
 pub const AMPLITUDE_DEDUITE: CodeDeRubrique = CodeDeRubrique::du_moteur("majoration_amplitude_deduite");
 
+/// Ce que les primes du travail de la semaine ajoutent a l'heure supplementaire elle-meme (`de_la_semaine`).
+pub const PRIMES_DES_HEURES: CodeDeRubrique = CodeDeRubrique::du_moteur("primes_des_heures_supplementaires");
+
 /// LES HEURES SUPPLEMENTAIRES SE DECOMPTENT-ELLES PAR SEMAINE pour la compagnie : quand sa convention ne fixe pas leurs
 /// paliers, la loi les decompte par semaine (C. trav. L3121-29 et L3121-36), et celles qui passent la huitieme d'une
 /// semaine se disent a part (`carte::FaitQuiOuvre::HeuresDecompteesParSemaine`).
@@ -52,9 +56,8 @@ pub fn decomptees_par_semaine(ctx: &Contexte) -> R<bool> {
 }
 
 /// LES LIGNES DES HEURES EN PLUS DU MOIS de la saisie `e` d'un contrat paye au mois, aux termes `termes` de ses periodes,
-/// a temps `partiel` ou non : une ligne par majoration, au taux horaire du contrat majore. INFERENCE, ecrite
-/// comme telle : le taux horaire est le salaire mensuel du contrat sur ses heures par mois ; le BOSS (§ 310) y ajoute les
-/// primes qui sont la contrepartie du travail, que la carte ne distingue pas des autres.
+/// a temps `partiel` ou non : une ligne par majoration, au taux horaire du mois majore : le salaire mensuel sur ses heures
+/// par mois, et les primes du mois qui paient le travail sur les heures du contrat dans le mois (`primes_du_travail`).
 ///
 /// UN MOIS QUE LE CONTRAT COUPE en a de deux sortes (`termes`, ses periodes) : celles d'avant le changement
 /// (`Carte::heures_en_plus_avant`, supplementaires ou complementaires selon le contrat d'alors), et celles d'apres, dans
@@ -72,6 +75,7 @@ pub(crate) fn lignes(
         comp: heures(&e.heures_complementaires, "Heures complémentaires")?,
     };
     let Some((dernier, d_avant)) = termes.split_last() else { return Ok((Vec::new(), Vec::new())) };
+    let primes = primes_du_travail(ctx, e, mois, termes)?;
     // La part des heures du contrat que la periode porte : tout le mois, quand rien ne le coupe.
     let jours: socle::grandeurs::Jours = termes.iter().map(|t| t.part.jours).sum();
     let du_contrat = |t: &crate::periodes::TermesDUnePeriode| match d_avant.is_empty() || jours.est_nul() {
@@ -105,12 +109,12 @@ pub(crate) fn lignes(
             ));
         }
         let siennes = if partiel(avant) { HeuresFaites { sup: Heures::ZERO, a_50, comp: en_plus } } else { HeuresFaites { sup: en_plus, a_50, comp: Heures::ZERO } };
-        let (l, a) = d_une_periode(ctx, compagnie, au, e, mois, &siennes, avant, du_contrat(avant), partiel(avant), deja_ce_mois)?;
+        let (l, a) = d_une_periode(ctx, compagnie, au, e, mois, &siennes, avant, &primes, du_contrat(avant), partiel(avant), deja_ce_mois)?;
         out.extend(l.into_iter().map(|l| (avant.periode, l)));
         avis.extend(a);
         deja_ce_mois += siennes.sup;
     }
-    let (l, a) = d_une_periode(ctx, compagnie, au, e, mois, &faites, dernier, du_contrat(dernier), partiel(dernier), deja_ce_mois)?;
+    let (l, a) = d_une_periode(ctx, compagnie, au, e, mois, &faites, dernier, &primes, du_contrat(dernier), partiel(dernier), deja_ce_mois)?;
     out.extend(l.into_iter().map(|l| (dernier.periode, l)));
     avis.extend(a);
     Ok((out, avis))
@@ -130,13 +134,46 @@ impl HeuresFaites {
     }
 }
 
-/// Les lignes des heures en plus `faites` d'une periode, aux termes `t` de son contrat, a temps `partiel` ou non :
+/// CE QUE LE TRAVAIL DU MOIS PAIE EN PLUS DU SALAIRE, qui entre dans le taux horaire des heures en plus : `montant`, sur
+/// `heures`, celles du contrat dans le mois.
+///
+/// Primes du travail du mois : ce qu'elles font, et les heures du contrat sur lesquelles elles se partagent.
+struct PrimesDuTravail {
+    montant: Montant,
+    heures: Heures,
+}
+
+/// Les primes du travail de la carte `e` (`PrimesDuTravail`) : ses lignes (`ligne::primes_du_travail`), et les primes qu'elle ecrivait avant d'en avoir,
+/// d'une rubrique qui entre dans le taux horaire (`droit::heures_en_plus::dans_le_taux_horaire`). Un mois que le contrat
+/// coupe, commence ou finit n'a que les heures de ses periodes (`TermesDUnePeriode::part`), et une carte ne dit pas de
+/// laquelle est une prime : elle se partage sur toutes (INFERENCE).
+fn primes_du_travail(ctx: &Contexte, e: &Carte, mois: Mois, termes: &[crate::periodes::TermesDUnePeriode]) -> R<PrimesDuTravail> {
+    let catalogues = ctx.lu.catalogues()?;
+    let fin = mois.dernier_jour();
+    let mut rubriques = Vec::with_capacity(e.lignes().len());
+    for l in e.lignes() {
+        rubriques.push(catalogues.rubrique(l.rubrique(), &fin)?);
+    }
+    let mut montant = crate::ligne::primes_du_travail(&e.lignes().iter().zip(&rubriques).collect::<Vec<_>>())?;
+    for p in e.primes.iter().flatten() {
+        // Une prime sans rubrique refuse la paie avant d'arriver ici (`conges::lignes_du_mois`).
+        if let Some(code) = &p.rubrique {
+            if droit::heures_en_plus::dans_le_taux_horaire(&catalogues.rubrique(code, &fin)?)? {
+                montant += p.montant;
+            }
+        }
+    }
+    Ok(PrimesDuTravail { montant, heures: termes.iter().map(|t| t.part.fraction * t.quotite.par_mois()).sum() })
+}
+
+/// Les lignes des heures en plus `faites` d'une periode, aux termes `t` de son contrat et avec les `primes` du travail du
+/// mois, a temps `partiel` ou non :
 /// `du_contrat`, les heures de son contrat sur la periode (les paliers des complementaires s'y comptent) ; `deja_ce_mois`,
 /// les supplementaires des periodes d'avant dans le mois.
 #[allow(clippy::too_many_arguments)]
 fn d_une_periode(
     ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, au: &droit::natures::AuMois, e: &Carte, mois: Mois, faites: &HeuresFaites,
-    t: &crate::periodes::TermesDUnePeriode, du_contrat: Heures, partiel: bool, deja_ce_mois: Heures,
+    t: &crate::periodes::TermesDUnePeriode, primes: &PrimesDuTravail, du_contrat: Heures, partiel: bool, deja_ce_mois: Heures,
 ) -> R<(Vec<crate::LignePaie>, Vec<Avis>)> {
     if faites.rien() {
         return Ok((Vec::new(), Vec::new()));
@@ -148,18 +185,24 @@ fn d_une_periode(
     let mut ailleurs = None;
     let (sup, a_50, comp) = match partiel {
         true if !(faites.sup.est_nul() && faites.a_50.est_nul()) => {
-            ailleurs = Some("à temps partiel, ses heures au-delà du contrat sont payées en heures complémentaires (code du travail, art. L3123-20)");
+            ailleurs = Some(Avis::avertir(dit!("À temps partiel, ses heures au-delà du contrat sont payées en heures complémentaires."), &textes()?.heures_a_temps_partiel));
             (Heures::ZERO, Heures::ZERO, en_tout)
         }
         false if !faites.comp.est_nul() => {
-            ailleurs = Some("à temps plein, ses heures au-delà de la durée légale sont payées en heures supplémentaires (code du travail, art. L3121-28)");
+            ailleurs = Some(Avis::avertir(dit!("À temps plein, ses heures au-delà de la durée légale sont payées en heures supplémentaires."), droit::heures_en_plus::textes(None, false)?));
             (faites.sup + faites.comp, faites.a_50, Heures::ZERO)
         }
         _ => (faites.sup, faites.a_50, faites.comp),
     };
     let (salaire, quotite) = (t.salaire, t.quotite);
-    let Some(horaire) = salaire.par_heure(quotite) else {
+    let Some(du_salaire) = salaire.par_heure(quotite) else {
         return Err(socle::refus!("{} : ses heures par mois sont nulles ; le taux horaire de ses heures en plus ne se calcule pas.", qui(ctx, e)));
+    };
+    // Un mois sans aucune heure du contrat n'a pas de prime qui en soit la contrepartie.
+    let des_primes = primes.montant.par_heure(primes.heures).filter(|p| !p.est_nul());
+    let horaire = match des_primes {
+        Some(p) => du_salaire + p,
+        None => du_salaire,
     };
     let idcc = ctx.entreprise.idcc.dite();
     let (rubrique, reparties) = if partiel {
@@ -187,22 +230,17 @@ fn d_une_periode(
             dates: Vec::new(),
         }));
     }
-    let mut avis = vec![info(format!(
-        "{} : {} heures {} au taux horaire de son contrat ({}, le salaire mensuel sur ses {} h), {}.",
-        qui(ctx, e),
-        virgule(reparties.paliers.iter().map(|p| p.heures).sum::<Heures>()),
-        if partiel { "complémentaires" } else { "supplémentaires" },
-        euros(horaire),
-        virgule(quotite.a_deux_decimales()),
-        reparties
-            .paliers
-            .iter()
-            .map(|p| format!("{} h majorées de {} %", virgule(p.heures), virgule(p.majoration)))
-            .collect::<Vec<_>>()
-            .join(", ")
-    ))];
-    avis.extend(reparties.avis.into_iter().map(avertir));
-    avis.extend(ailleurs.map(|x| avertir(format!("{} : {}.", qui(ctx, e), x))));
+    let majorees = reparties.paliers.iter().map(|p| format!("{} h majorées de {} %", virgule(p.heures), virgule(p.majoration))).collect::<Vec<_>>().join(", ");
+    let quoi = if partiel { "complémentaires" } else { "supplémentaires" };
+    let avec_les_primes = match des_primes {
+        None => detail!(""),
+        Some(_) => detail!(", et {} de primes liées au travail sur les {} h du mois", euros(primes.montant), virgule(primes.heures.a_deux_decimales())),
+    };
+    let mut avis = vec![Avis::info(dit!("Heures {} : {}.", quoi, majorees), droit::heures_en_plus::textes(idcc, partiel)?)
+        .et_selon(droit::heures_en_plus::texte_du_taux_horaire()?)
+        .en_detail(detail!("Une heure vaut {} : le salaire mensuel sur ses {} h{}.", euros(horaire), virgule(quotite.a_deux_decimales()), avec_les_primes))];
+    avis.extend(reparties.avis);
+    avis.extend(ailleurs);
     Ok((out, avis))
 }
 
@@ -232,15 +270,23 @@ pub struct DeLaSemaine {
     pub lignes: Vec<LigneDeLaSemaine>,
 }
 
-/// Une ligne que les heures supplementaires de la semaine posent sous la ligne de rang `sous` : leur majoration, de
-/// `majoration`, ou l'amplitude qui s'en deduit (sans majoration a elle).
+/// Une ligne que les heures supplementaires de la semaine posent sous la ligne de rang `sous`.
 ///
-/// Ligne des heures supplémentaires de la semaine : le rang de la ligne d'heures sous laquelle elle se pose, son taux de
-/// majoration, et la ligne de paie.
+/// Ligne des heures supplémentaires de la semaine : le rang de la ligne d'heures sous laquelle elle se pose, ce qu'elle
+/// paie, et la ligne de paie.
 pub struct LigneDeLaSemaine {
     pub sous: usize,
-    pub majoration: Option<Taux>,
+    pub quoi: CeQuAjouteLaSemaine,
     pub ligne: crate::LignePaie,
+}
+
+/// CE QU'UNE LIGNE DES HEURES SUPPLEMENTAIRES DE LA SEMAINE PAIE : leur majoration, d'un palier ; la part des primes du
+/// travail dans leur prix ; la majoration d'amplitude qui s'en deduit.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum CeQuAjouteLaSemaine {
+    Majoration(Taux),
+    Primes,
+    AmplitudeDeduite,
 }
 
 /// LES HEURES SUPPLEMENTAIRES DE LA SEMAINE de la carte de rang `rang` parmi les cartes `cartes` de l'ecran de `mois`,
@@ -273,6 +319,12 @@ pub struct LigneDeLaSemaine {
 ///   heures (le rang de leur premiere heure) : chacune au plus la majoration de ses propres heures supplementaires, moins
 ///   ce qu'une paie d'avant a deja deduit (`majorees`). La semaine paie ainsi la plus grande des deux majorations, jamais
 ///   les deux. Une ligne `AMPLITUDE_DEDUITE`, sous la premiere ligne des heures supplementaires.
+/// - LES PRIMES DU TRAVAIL ENTRENT DANS LEUR PRIX (`ligne::primes_du_travail` ; BOSS, heures supplementaires, § 310) : celles
+///   de la semaine sur ses heures legales, « sans tenir compte des heures supplémentaires ». L'heure supplementaire vaut son
+///   taux et cette part, majores : la ligne de majoration les prend tous deux, et une ligne `PRIMES_DES_HEURES` paie la
+///   part elle-meme, que la ligne d'heures ne paie pas. INFERENCE : une carte ne dit pas toujours le jour d'une prime ; elle
+///   se partage sur les heures legales de la carte (celles de chaque semaine jusqu'a la duree legale), et la semaine en
+///   prend la part des siennes.
 ///
 /// `validation` : celle sous laquelle la carte se calcule (`etats::EnValidation`) ; son engagement compte valide dans les
 /// autres mois (`etats::cartes_validees`).
@@ -287,7 +339,7 @@ pub fn de_la_semaine(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLa
     let deduite = s.amplitude_deduite;
     let sienne = PaieDeLaSemaine { debut: carte.debut, mois, rang };
     let a = if deduite { crate::amplitude::regle(ctx, carte)? } else { None };
-    let mut apports = apports_des_jours(sienne, &siens, a.as_ref())?;
+    let mut apports = apports_des_jours(&s, sienne, &siens, a.as_ref(), crate::ligne::primes_du_travail(lignes)?)?;
     let mut lundis: std::collections::BTreeSet<Jour> = apports.iter().map(|x| x.lundi).collect();
     // Les paliers de l'annee rangent une heure apres toutes celles du mois : ses semaines d'avant comptent aussi.
     if let Some(dernier) = lundis.last().copied().filter(|_| s.par_annee()) {
@@ -298,7 +350,7 @@ pub fn de_la_semaine(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLa
             }
         }
     }
-    for x in des_autres(ctx, compagnie, cartes, rang, salarie, mois, &lundis, deduite)? {
+    for x in des_autres(ctx, compagnie, cartes, rang, salarie, mois, &lundis, &s)? {
         if lundis.contains(&x.lundi) {
             apports.push(x);
         }
@@ -329,22 +381,36 @@ struct PaieDeLaSemaine {
 }
 
 /// CE QU'UN JOUR D'UNE PAIE APPORTE A LA SEMAINE : la paie, le lundi de sa semaine, le jour, ce qu'il a saisi
-/// (`amplitude::JourDeTravail`), et la majoration d'amplitude qu'il paie.
+/// (`amplitude::JourDeTravail`), la majoration d'amplitude qu'il paie, et sa part des primes du travail de la paie.
 struct Apport {
     paie: PaieDeLaSemaine,
     lundi: Jour,
     jour: Jour,
     travail: JourDeTravail,
     amplitude: Montant,
+    primes: Montant,
 }
 
 /// Les apports des jours `jours` de la paie `paie`, sous la majoration d'amplitude `a` qui la vise (`None` : aucune, ou
-/// elle ne se deduit pas). Un jour sans majoration d'amplitude n'en paie aucune ; un jour dont aucune ligne ne dit son
+/// elle ne se deduit pas), et avec ses `primes` du travail, partagees sur celles de ses heures que la semaine compte dans la
+/// duree legale (`regle`). Un jour sans majoration d'amplitude n'en paie aucune ; un jour dont aucune ligne ne dit son
 /// taux n'en paie pas encore (sa ligne le demande, et sa paie ne se calcule pas sans lui).
-fn apports_des_jours(paie: PaieDeLaSemaine, jours: &BTreeMap<Jour, JourDeTravail>, a: Option<&droit::clauses::AmplitudeJournaliere>) -> R<Vec<Apport>> {
+fn apports_des_jours(regle: &RegleDeLaSemaine, paie: PaieDeLaSemaine, jours: &BTreeMap<Jour, JourDeTravail>, a: Option<&droit::clauses::AmplitudeJournaliere>, primes: Montant) -> R<Vec<Apport>> {
     use crate::ligne::PaiementDeLigne;
     let mut out = Vec::with_capacity(jours.len());
+    // Le lundi de chaque jour, et ses heures dans la duree legale, apres celles des jours d'avant de sa semaine.
+    let mut legales: Vec<(Jour, Heures)> = Vec::with_capacity(jours.len());
+    let mut faites = Heures::ZERO;
     for (d, j) in jours {
+        let lundi = socle::date::Periode::semaine_civile(*d)?.debut();
+        if legales.last().is_none_or(|(l, _)| *l != lundi) {
+            faites = Heures::ZERO;
+        }
+        legales.push((lundi, j.heures - regle.au_dela(faites, j.heures)));
+        faites += j.heures;
+    }
+    let en_tout: Heures = legales.iter().map(|(_, h)| *h).sum();
+    for ((d, j), (lundi, h)) in jours.iter().zip(legales) {
         let amplitude = match (a, j.taux) {
             // Un jour sans heure au-dela du seuil n'a pas de majoration d'amplitude.
             (Some(a), Some((t, _))) => match j.majorees(a) {
@@ -353,7 +419,9 @@ fn apports_des_jours(paie: PaieDeLaSemaine, jours: &BTreeMap<Jour, JourDeTravail
             },
             _ => Montant::ZERO,
         };
-        out.push(Apport { paie, lundi: socle::date::Periode::semaine_civile(*d)?.debut(), jour: *d, travail: *j, amplitude });
+        // Des jours sans aucune heure n'ont pas d'heure supplementaire que les primes rencheriraient.
+        let primes = if en_tout.est_nul() { Montant::ZERO } else { primes.prorata(h, en_tout) };
+        out.push(Apport { paie, lundi, jour: *d, travail: *j, amplitude, primes });
     }
     Ok(out)
 }
@@ -362,16 +430,16 @@ fn apports_des_jours(paie: PaieDeLaSemaine, jours: &BTreeMap<Jour, JourDeTravail
 /// de rang `rang` parmi `cartes` (de `mois`). Ils se lisent dans ce que chaque autre carte a SAISI, ses lignes d'heures
 /// jour par jour, au tarif que son calcul leur donne (`lignes_au_tarif`), sans calculer aucune paie : les autres cartes
 /// de son mois dans `cartes` (le calcul du mois les tient, et l'empreinte de sa paie note leur saisie), et celles des
-/// autres mois que ces semaines touchent (`etats::cartes_validees`, qui note la lecture). `deduite` : la majoration
-/// d'amplitude de la semaine se deduit, et chaque carte apporte la sienne (`amplitude::regle`). Ce qui n'est pas valide
+/// autres mois que ces semaines touchent (`etats::cartes_validees`, qui note la lecture). Quand la majoration
+/// d'amplitude de la semaine se deduit (`regle`), chaque carte apporte la sienne (`amplitude::regle`). Ce qui n'est pas valide
 /// n'est pas compte.
-fn des_autres(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, cartes: &[Carte], rang: RangDansLeMois, salarie: &IdSalarie, mois: Mois, lundis: &std::collections::BTreeSet<Jour>, deduite: bool) -> R<Vec<Apport>> {
+fn des_autres(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, cartes: &[Carte], rang: RangDansLeMois, salarie: &IdSalarie, mois: Mois, lundis: &std::collections::BTreeSet<Jour>, regle: &RegleDeLaSemaine) -> R<Vec<Apport>> {
     let mut out = Vec::new();
     for (i, c) in RangDansLeMois::de_chacun(cartes) {
         if i == rang || c.valide.is_none() || c.salarie.as_ref() != Some(salarie) {
             continue;
         }
-        out.extend(apports_saisis(ctx, c, PaieDeLaSemaine { debut: c.debut, mois, rang: i }, deduite)?);
+        out.extend(apports_saisis(ctx, c, PaieDeLaSemaine { debut: c.debut, mois, rang: i }, regle)?);
     }
     let mut les_mois = std::collections::BTreeSet::new();
     for l in lundis {
@@ -380,7 +448,7 @@ fn des_autres(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagn
     les_mois.remove(&mois);
     for m in les_mois {
         for (i, c) in RangDansLeMois::de_chacun(compagnie.cartes_validees(m, salarie)?) {
-            out.extend(apports_saisis(ctx, &c, PaieDeLaSemaine { debut: c.debut, mois: m, rang: i }, deduite)?);
+            out.extend(apports_saisis(ctx, &c, PaieDeLaSemaine { debut: c.debut, mois: m, rang: i }, regle)?);
         }
     }
     Ok(out)
@@ -388,7 +456,7 @@ fn des_autres(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagn
 
 /// Les apports de la carte `c`, celle de la paie `paie`, de ses lignes telles qu'elle les saisit, au tarif que son calcul
 /// leur donne (`lignes_au_tarif`), chacune a sa rubrique du jour ou elle l'ecrit (`amplitude::par_jour`).
-fn apports_saisis(ctx: &Contexte, c: &Carte, paie: PaieDeLaSemaine, deduite: bool) -> R<Vec<Apport>> {
+fn apports_saisis(ctx: &Contexte, c: &Carte, paie: PaieDeLaSemaine, regle: &RegleDeLaSemaine) -> R<Vec<Apport>> {
     let au_tarif = crate::lignes_au_tarif(ctx, c.lignes(), paie.mois)?;
     // Aucune ligne qui prenne le tarif de la convention : les lignes telles que la carte les saisit.
     let lignes = match au_tarif.as_deref() {
@@ -400,8 +468,8 @@ fn apports_saisis(ctx: &Contexte, c: &Carte, paie: PaieDeLaSemaine, deduite: boo
         rubriques.push(ctx.lu.catalogues()?.rubrique(l.rubrique(), &l.jour_de_sa_rubrique(paie.mois))?);
     }
     let avec: Vec<(&crate::LignePaie, &droit::catalogue::Rubrique)> = lignes.iter().zip(&rubriques).collect();
-    let a = if deduite { crate::amplitude::regle(ctx, c)? } else { None };
-    apports_des_jours(paie, &crate::amplitude::par_jour(&avec), a.as_ref())
+    let a = if regle.amplitude_deduite { crate::amplitude::regle(ctx, c)? } else { None };
+    apports_des_jours(regle, paie, &crate::amplitude::par_jour(&avec), a.as_ref(), crate::ligne::primes_du_travail(&avec)?)
 }
 
 /// LES LIGNES DES HEURES SUPPLEMENTAIRES DE LA PAIE `sienne` sous la regle `regle`, des apports `apports` de ses semaines
@@ -416,8 +484,9 @@ fn majorees(regle: &RegleDeLaSemaine, sienne: PaieDeLaSemaine, apports: &[Apport
     for x in apports {
         semaines.entry(x.lundi).or_default().push(x);
     }
-    // Par taux et par majoration : leurs heures, et le rang de la premiere ligne qui porte le taux.
-    let mut par_palier: Vec<(MontantUnitaire, Taux, Heures, usize)> = Vec::new();
+    // Par taux (celui des lignes, la part des primes) et par majoration : leurs heures, et le rang de la premiere ligne qui
+    // porte le taux.
+    let mut par_palier: Vec<((MontantUnitaire, MontantUnitaire), Taux, Heures, usize)> = Vec::new();
     let mut deduite = Montant::ZERO;
     let mut avant_le_mois: Option<Heures> = None;
     let mut du_mois = Heures::ZERO;
@@ -425,6 +494,8 @@ fn majorees(regle: &RegleDeLaSemaine, sienne: PaieDeLaSemaine, apports: &[Apport
         jours.sort_by_key(|x| (x.jour, x.paie));
         let mut faites = Heures::ZERO;
         let mut amplitude = Montant::ZERO;
+        let primes: Montant = jours.iter().map(|x| x.primes).sum();
+        let des_primes = primes.par_heure(regle.seuil).ok_or_else(|| socle::echec::livree(&droit::permanents::BASE, "heures_en_plus.heures_supplementaires.duree_legale_hebdomadaire"))?.a_quatre_decimales();
         // Les paies dans l'ordre de leur premiere heure, et la majoration des heures supplementaires de chacune.
         let mut paies: Vec<(PaieDeLaSemaine, Montant)> = Vec::new();
         for x in jours.iter() {
@@ -451,8 +522,10 @@ fn majorees(regle: &RegleDeLaSemaine, sienne: PaieDeLaSemaine, apports: &[Apport
             }
             // Un jour dont aucune ligne ne dit encore son taux : ses heures comptent, sa ligne demande son taux.
             let Some((t, k)) = x.travail.taux else { continue };
+            let t = (t, des_primes);
             for p in paliers {
-                let m = PaiementDeLigne::HeuresMajorees(p.heures, t, p.majoration.en_coefficient()).montant();
+                // L'amplitude, une part du taux des lignes, se deduit de la majoration de ce taux.
+                let m = PaiementDeLigne::HeuresMajorees(p.heures, t.0, p.majoration.en_coefficient()).montant();
                 if let Some(s) = paies.iter_mut().find(|(q, _)| *q == x.paie) {
                     s.1 += m;
                 }
@@ -482,10 +555,10 @@ fn majorees(regle: &RegleDeLaSemaine, sienne: PaieDeLaSemaine, apports: &[Apport
         .map(|(t, m, h, k)| {
             LigneDeLaSemaine {
                 sous: *k,
-                majoration: Some(*m),
+                quoi: CeQuAjouteLaSemaine::Majoration(*m),
                 ligne: crate::LignePaie::Composee(crate::ligne::Composee {
                     rubrique: MAJORATION_SUPPLEMENTAIRE.code().clone(),
-                    paiement: PaiementDeLigne::HeuresMajorees(courte(*h), courte(*t), m.en_coefficient()),
+                    paiement: PaiementDeLigne::HeuresMajorees(courte(*h), courte(t.0 + t.1), m.en_coefficient()),
                     heures: None,
                     precision: Some(format!("majorées de {} %", virgule(*m))),
                     libelle: None,
@@ -494,11 +567,27 @@ fn majorees(regle: &RegleDeLaSemaine, sienne: PaieDeLaSemaine, apports: &[Apport
             }
         })
         .collect();
+    // La part des primes, une ligne par part, sous la premiere ligne des heures supplementaires qui la prend.
+    let mut des_primes: Vec<(MontantUnitaire, Heures, usize)> = Vec::new();
+    for ((_, part), _, h, k) in par_palier.iter().filter(|x| !x.0 .1.est_nul()) {
+        match des_primes.iter_mut().find(|x| x.0 == *part) {
+            Some(x) => {
+                x.1 += *h;
+                x.2 = x.2.min(*k);
+            }
+            None => des_primes.push((*part, *h, *k)),
+        }
+    }
+    out.extend(des_primes.into_iter().map(|(part, h, sous)| LigneDeLaSemaine {
+        sous,
+        quoi: CeQuAjouteLaSemaine::Primes,
+        ligne: crate::LignePaie::composee(PRIMES_DES_HEURES, PaiementDeLigne::Heures(courte(h), courte(part))),
+    }));
     let deduite = deduite.au_centime();
     if let Some(k) = par_palier.iter().map(|x| x.3).min().filter(|_| deduite > Montant::ZERO) {
         out.push(LigneDeLaSemaine {
             sous: k,
-            majoration: None,
+            quoi: CeQuAjouteLaSemaine::AmplitudeDeduite,
             ligne: crate::LignePaie::composee(AMPLITUDE_DEDUITE, PaiementDeLigne::une_fois(droit::catalogue::Unite::Forfait, deduite)),
         });
     }
@@ -526,8 +615,8 @@ pub(crate) fn supplementaires_payees(lb: &[LigneBrut], regles: &Regles) -> R<Heu
 }
 
 /// LA REMUNERATION DES HEURES EN PLUS QUE PAIE LA LIGNE `l`, de regle `regle` : son montant ; pour la majoration des heures
-/// de la semaine (`MAJORATION_SUPPLEMENTAIRE`), ses heures a leur taux horaire, que les lignes d'heures paient deja, plus
-/// sa majoration (BOSS § 280 : « La rémunération des heures supplémentaires est égale au nombre de ces heures multiplié
+/// de la semaine (`MAJORATION_SUPPLEMENTAIRE`), ses heures a leur taux horaire, que les lignes d'heures et celle de leurs
+/// primes (`PRIMES_DES_HEURES`) paient deja, plus sa majoration (BOSS § 280 : « La rémunération des heures supplémentaires est égale au nombre de ces heures multiplié
 /// par leur rémunération horaire, tenant compte de la majoration à laquelle elles donnent lieu »). La majoration
 /// d'amplitude qui s'en deduit en est payee par sa propre ligne : elle en reste une part.
 fn remuneration_de(l: &LigneBrut, regle: RegleDeRubrique) -> R<Montant> {

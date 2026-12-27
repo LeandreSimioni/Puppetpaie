@@ -1242,7 +1242,7 @@ pub fn composer(
             }
             return Err(crate::fiche::CaseARemplir::page(crate::page::PageDeLaConfiguration::Organismes).refus(
                 socle::echec::Classe::Refuse,
-                format!(
+                socle::mots!(
                     "{} : la référence du contrat manque. Elle se lit sur la fiche de paramétrage DSN de l'organisme \
 (« référence contrat »).",
                     quoi

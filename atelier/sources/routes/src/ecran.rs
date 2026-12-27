@@ -132,6 +132,9 @@ pub(crate) struct EcranRendu<C, K = CaseDeFiche> {
     /// (`catalogue::PageAuMenu`) ; aucune : son nom suffit.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) aide: Option<Cow<'static, str>>,
+    /// Les textes qui fondent ce que dit ce « i », a cote de lui.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) lire: Vec<droit::source::TexteALire>,
     /// Ce que ce « i » a de plus a dire, qui ne vient que demande (`explication::LeI`) : comment s'y prendre sur cette page.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) i: Option<crate::explication::LeI>,
@@ -160,7 +163,7 @@ pub(crate) struct EcranRendu<C, K = CaseDeFiche> {
     pub(crate) tableaux: Vec<socle::ecran::TableauRendu>,
     /// Son fil, sous ses tableaux (la piece « fil » de la charte, `FilRendu`) : des messages et ce qui leur repond.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) fil: Option<FilRendu>,
+    pub(crate) fil: Option<FilRendu<C>>,
     /// CE QUI VIENT APRES CE QU'IL MONTRE : le rang qui se deplie sur le reste d'une liste longue
     /// (`RangDeLEcran::les_autres`) ; les autres etats d'un besoin des exports, apres celui qui est ouvert. Aucun : tout
     /// est la.
@@ -212,21 +215,23 @@ pub(crate) struct EcranRendu<C, K = CaseDeFiche> {
 /// n'y decide rien : ce qui est neuf, c'est la route qui le dit.
 ///
 /// Le fil d'un écran, la pièce « fil » de la charte : « Vos messages » de « Un problème, une idée ? ») : son intitulé,
-/// chaque message sa question et son jour (`MessageDuFil`), et ce qui lui répond (`ReponseDuFil` : la réponse de
+/// chaque message sa question, son jour et ses gestes (`MessageDuFil`), et ce qui lui répond (`ReponseDuFil` : la réponse de
 /// l'éditeur, son libellé, son jour, la pastille « Nouvelle » tant qu'elle n'est pas lue ; ou ce qui en tient lieu, «
 /// Pas encore de réponse. » ; `routes::ecran::MessageDuFil` ; `routes::ecran::ReponseDuFil`.
 #[derive(Debug, Clone, Serialize)]
-pub(crate) struct FilRendu {
+pub(crate) struct FilRendu<C> {
     pub(crate) intitule: &'static str,
-    pub(crate) messages: Vec<MessageDuFil>,
+    pub(crate) messages: Vec<MessageDuFil<C>>,
 }
 
-/// UN MESSAGE DU FIL : la question (son texte) et son jour, et ce qui y repond.
+/// UN MESSAGE DU FIL : la question (son texte) et son jour, ce qui y repond, et ce qu'on peut faire de lui (« Supprimer »).
 #[derive(Debug, Clone, Serialize)]
-pub(crate) struct MessageDuFil {
+pub(crate) struct MessageDuFil<C> {
     pub(crate) question: String,
     pub(crate) le: String,
     pub(crate) reponse: ReponseDuFil,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) gestes: Vec<GesteDeRoute<C>>,
 }
 
 /// CE QUI REPOND A UN MESSAGE DU FIL : la reponse, son libelle, son texte, son jour quand on le sait, et la pastille
@@ -359,6 +364,7 @@ impl<C, K> EcranRendu<C, K> {
     pub(crate) fn vide() -> Self {
         EcranRendu {
             aide: None,
+            lire: Vec::new(),
             i: None,
             encarts: Vec::new(),
             gestes: Vec::new(),
@@ -507,12 +513,27 @@ impl Depliant {
     }
 }
 
-/// UNE LIGNE D'UN DEPLIANT : son titre (aucun : elle ne dit que ses phrases) et ses phrases, une par ligne.
-#[derive(Debug, Serialize)]
+/// UNE LIGNE D'UN DEPLIANT : son titre (aucun : elle ne dit que ses phrases), ses phrases, une par ligne, et les textes
+/// qui les fondent, chacun son lien.
+#[derive(Debug, Default, Serialize)]
 pub(crate) struct LigneDuDepliant {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) titre: Option<String>,
     pub(crate) dit: Vec<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) lire: Vec<droit::source::TexteALire>,
+}
+
+impl LigneDuDepliant {
+    /// Des phrases, sans texte a lire.
+    pub(crate) fn de(titre: Option<String>, dit: Vec<String>) -> LigneDuDepliant {
+        LigneDuDepliant { titre, dit, lire: Vec::new() }
+    }
+
+    /// Les mots des textes de `selon`, chacun son lien.
+    pub(crate) fn des_textes(selon: &droit::avis::Selon) -> LigneDuDepliant {
+        LigneDuDepliant { titre: None, dit: selon.mots().lines().map(str::to_string).collect(), lire: selon.liens() }
+    }
 }
 
 /// DES CASES QUI SONT UNE LISTE DE CHOSES PAREILLES (Léandre, 13/12/2026 : « des choses différentes, une grille ; des
@@ -563,6 +584,9 @@ pub(crate) struct RangDeLEcran<C> {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) aide: Option<std::borrow::Cow<'static, str>>,
     pub(crate) dit: Vec<String>,
+    /// Ce qu'il demande et qu'un texte fonde, chacun avec son « i » et ses liens, sous ce qu'il dit.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) avis: Vec<crate::mois::AvisVu>,
     /// Sa pastille ; aucune : le rang n'a pas d'etat a dire.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) pastille: Option<Pastille>,
@@ -648,7 +672,7 @@ impl<C> RangDeLEcran<C> {
     /// Un rang `titre`, qui dit `dit`, sans pastille, sans rien a regarder ni geste : ce qui lui manque s'y pose par son
     /// nom (`..RangDeLEcran::dit`).
     pub(crate) fn dit(titre: String, dit: Vec<String>) -> Self {
-        RangDeLEcran { bloc: None, titre, aide: None, dit, pastille: None, papiers: Vec::new(), manque: None, montre: None, dossiers: Vec::new(), gestes: Vec::new(), ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None, fait: None }
+        RangDeLEcran { bloc: None, titre, aide: None, dit, avis: Vec::new(), pastille: None, papiers: Vec::new(), manque: None, montre: None, dossiers: Vec::new(), gestes: Vec::new(), ouvre: None, actions: Vec::new(), coche: None, redire: None, remplir: None, fait: None }
     }
 
     /// Le meme, dans le bloc `bloc`.

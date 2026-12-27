@@ -119,7 +119,7 @@ fn un_taux_notifie_apres_la_declaration_annule_et_redeclare_le_mois() {
         "2026-02-20",
     );
     let dit = reussi(&r).to_string();
-    assert!(dit.contains("Déclaré à l'ancien taux AT/MP : janvier 2026. La prochaine DSN annule"), "{}", dit);
+    assert!(dit.contains("Déclaré à l'ancien taux AT/MP : janvier 2026. La prochaine DSN les corrige"), "{}", dit);
     horloge("2026-03-16");
     // Chaque ligne 23 du CTP 100 deplafonne : son taux et son assiette, sous la periode de son bordereau (22.003).
     let dsn = std::fs::read(c.join("sorties/2026-02/DSN_Fevrier2026.dsn")).unwrap();

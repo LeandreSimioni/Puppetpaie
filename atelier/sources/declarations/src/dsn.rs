@@ -30,7 +30,7 @@ use droit::natures::{contrat_court, Fraction, IdentifiantDeDeclaration, ListeDeL
 use socle::date::{Anciennete, Duree, EnJours, Jour, Periode};
 use socle::mode::Mode;
 use socle::mois::{Annee, Mois};
-use socle::echec::{refus, refus_avec, Lieu, R};
+use socle::echec::{refus_avec, Lieu, R};
 use socle::grandeurs::{ecrit::norme, Cachets, Heures, Jours, Montant, Signe, Taux, Unites};
 use socle::refus;
 use droit::organismes::{AdhesionDeLaCotisation, CodeCtp, Ctp, IdentifiantDOrganisme, Organismes, QualifiantDAssiette, ReferenceDAdhesion, RoleDuContrat, Versement};
@@ -58,7 +58,7 @@ pub(crate) fn code_admis<T: droit::natures::ListeDeLaNorme>(norme: &crate::norme
     };
     Err(socle::echec::erreur(
         socle::echec::Classe::HorsDeLaVersion,
-        format!(
+        socle::mots!(
             "{} « {} » ({}) : la liste de la norme {} ne l'a pas ({}) ; la déclaration serait rejetée. Rien n'est écrit.",
             T::quoi(),
             v.code_de_la_norme(),
@@ -209,20 +209,20 @@ pub fn contact_emetteur(f: &mut Fichier, ent: &ChampsEntreprise) -> R<()> {
     let civilite = match decl.civilite.code() {
         Some(c @ ("01" | "02")) => c,
         autre => {
-            return Err(droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::DeclarantDsn).a_la_case(droit::fiche::CaseDeclarantDsn::Civilite).refus(socle::echec::Classe::Refuse, format!(
-                "La civilité de la personne que les organismes contactent {} : Monsieur ou Madame. Elle s'écrit en S10.G00.02.001 (cahier technique DSN, p. 132). Rien n'est écrit.",
+            return Err(droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::DeclarantDsn).a_la_case(droit::fiche::CaseDeclarantDsn::Civilite).refus(socle::echec::Classe::Refuse, socle::mots!(
+                "La civilité de la personne que les organismes contactent {} : Monsieur ou Madame. Rien n'est écrit.",
                 match autre {
                     Some(c) => format!("vaut « {} », ni 01 ni 02", c),
                     None => "manque".to_string(),
                 }
-            )))
+            )).selon(&droit::avis::textes()?.civilite_du_contact))
         }
     };
     f.add(droit::rubrique!("S10.G00.02.001"), civilite);
     if decl.nom_prenom.remplie().is_none() {
         return Err(droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::DeclarantDsn).a_la_case(droit::fiche::CaseDeclarantDsn::NomPrenom).refus(
             socle::echec::Classe::Refuse,
-            "Il manque le nom de la personne que les organismes contactent. Il s'écrit en S10.G00.02.002 et S20.G00.07.001. Rien n'est écrit.",
+            socle::mots!("Il manque le nom de la personne que les organismes contactent. Il s'écrit en S10.G00.02.002 et S20.G00.07.001. Rien n'est écrit."),
         ));
     }
     f.add_case(droit::rubrique!("S10.G00.02.002"), &decl.nom_prenom, &droit::fiche::LeContactDsn, droit::fiche::CaseDeclarantDsn::NomPrenom)?;
@@ -319,7 +319,7 @@ fn contact_sante_travail(f: &mut Fichier, ent_e: &ChampsEntreprise) -> R<()> {
             .collect();
         return Err(droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::ContactSanteTravail).refus(
             socle::echec::Classe::Refuse,
-            format!(
+            socle::mots!(
                 "La médecine du travail de la compagnie est interne (code MT999) : la DSN déclare qui y répond, le médecin du travail ou une personne sous sa responsabilité (S20.G00.07, type 17). Manque : {}. Rien n'est écrit.",
                 manque.join(", ")
             ),
@@ -605,8 +605,7 @@ pub fn bloc_60(f: &mut Fichier, a: &Arret, nature: NatureDeLaDeclaration, banque
         f.add(droit::rubrique!("S21.G00.60.004"), subrogation);
         if crate::signalement::avec_subrogation(a)? {
             let Some((iban, bic)) = banque.and_then(|b| b.iban.remplie().zip(b.bic.remplie())) else {
-                return Err(refus("Subrogation demandée : l'IBAN et le BIC de la compagnie (S21.G00.60.007 et .008) sont \
-obligatoires -- CCH-11. Ils se lisent dans la fiche Employeur, ils ne se saisissent pas dans l'arrêt."));
+                return Err(socle::refus!("Subrogation demandée : l'IBAN et le BIC de la compagnie manquent. Saisissez-les dans la fiche Employeur, pas dans l'arrêt.").selon(&droit::avis::textes()?.compte_de_la_subrogation));
             };
             let sub = v.periode_de_subrogation.ok_or_else(|| socle::fichiers::absent("periode_de_subrogation"))?;
             f.add(droit::rubrique!("S21.G00.60.005"), sub.debut().jjmmaaaa());
@@ -831,6 +830,8 @@ pub fn bases(p: &Paie, bar: &Pile) -> R<HashMap<Assiette, Montant>> {
     }
     // Les assiettes plafonnees d'un intermittent (`calcul::calculer`, 7.6) : les bases 02 et 07 portent ce que le
     // bulletin a calcule, sur le meme plafond (point 22). L'assiette du forfait social, quand la paie le doit (7.6).
+    out.insert(Assiette::CsgRemplacement, csg_du_remplacement(p)?);
+    out.insert(Assiette::ContributionDeRupture, base_de_la_paie(p, Assiette::ContributionDeRupture)?.into_iter().sum());
     for a in [
         Assiette::T1Mensuelle, Assiette::T2Mensuelle, Assiette::ApecMensuelle, Assiette::CetMensuelle, Assiette::PssPeriode,
         Assiette::T2Conventionnelle, Assiette::BrutPlafonne, Assiette::BrutX115Plafonne, Assiette::BrutChomage,
@@ -867,7 +868,7 @@ pub fn cle_abattue(p: &Paie, bloc78: BaseAssujettie, a: Assiette) -> R<Assiette>
     if let Some(abattue) = a.abattue().filter(|ab| p.bases.contains_key(ab)) {
         return Ok(abattue);
     }
-    Err(socle::echec::cle(format!(
+    Err(socle::echec::cle(socle::mots!(
         "{} : la déduction forfaitaire spécifique abat la base {}, mais le calcul n'a pas sa forme abattue \
 (aucun texte déposé ne la dit). Rien n'est écrit.",
         qui_contrat(p),
@@ -897,6 +898,11 @@ pub fn brut_du_51(p: &Paie) -> R<Montant> {
 /// base en heures se refuse en nommant son assiette (`BaseDeCotisation::en_euros`).
 fn base_de_la_paie(p: &Paie, a: Assiette) -> R<Option<Montant>> {
     p.bases.get(&a).map(|b| b.en_euros(a)).transpose()
+}
+
+/// L'indemnite d'activite partielle abattue de la paie, zero sans elle (`calcul::remplacement`).
+fn csg_du_remplacement(p: &Paie) -> R<Montant> {
+    Ok(base_de_la_paie(p, Assiette::CsgRemplacement)?.into_iter().sum())
 }
 
 fn somme_lignes(p: &Paie, ids: &[IdDeCotisation], patronale_seule: bool) -> Montant {
@@ -995,7 +1001,7 @@ pub fn base_declaree(p: &Paie, bar: &BaremeDuMois, bloc78: BaseAssujettie) -> R<
     };
     Ok(match cle_abattue(p, bloc78, cle)? {
         Assiette::Brut => p.base_des_cotisations()?,
-        Assiette::Csg => p.base_csg,
+        Assiette::Csg => p.base_csg + csg_du_remplacement(p)?,
         // Une base en euros ; une base en heures n'est pas un montant que la DSN declare, et se refuse en nommant son assiette.
         k => match p.bases.get(&k) {
             Some(b) => b.en_euros(k)?,
@@ -1044,6 +1050,7 @@ pub fn cotisations(p: &Paie, bar: &BaremeDuMois) -> R<Vec<Cotisation>> {
         Some(d) => d.avant_abattement(cotise),
         None => cotise,
     };
+    let du_remplacement = csg_du_remplacement(p)?;
     for c in &bar.cotisations_dsn {
         // « En cas d'exonération de la part principale de la taxe d'apprentissage, les cotisations en valeur 130 du bloc 81 ne
         // doivent pas être renseignées » (guide Urssaf du 12/03/2026, l. 1693).
@@ -1064,7 +1071,8 @@ pub fn cotisations(p: &Paie, bar: &BaremeDuMois) -> R<Vec<Cotisation>> {
         let abattue = |a: Assiette| -> R<Montant> { base(&bases, cle_abattue(p, bloc78, a)?) };
         let mut l = Cotisation {
             bloc78,
-            base78: abattue(c.base78)?,
+            // La base de la CSG porte le salaire et l'indemnite d'activite partielle, chacun sous ses cotisations.
+            base78: if c.base78 == Assiette::Csg { abattue(c.base78)? + du_remplacement } else { abattue(c.base78)? },
             code81: c.code81,
             org: c.org.clone(),
             adhesion: c.adhesion.clone(),
@@ -1134,6 +1142,17 @@ pub fn cotisations(p: &Paie, bar: &BaremeDuMois) -> R<Vec<Cotisation>> {
                 out.extend(parts_patronales_agirc_arrco(p, &bar, &du_131, &l131, &mut cet)?);
             }
         }
+    }
+    // LA CONTRIBUTION SUR L'INDEMNITE DE RUPTURE (093), sous la base 03, si et seulement si la paie en porte l'assiette ; a
+    // l'Urssaf, comme la maladie sous la meme base.
+    if let Some(assiette) = base_de_la_paie(p, Assiette::ContributionDeRupture)? {
+        let regle = bar.contribution_de_rupture.as_ref().ok_or_else(|| socle::echec::livree(&droit::contexte::BAREME, "contribution_de_rupture"))?;
+        let rang = out
+            .iter()
+            .rposition(|c| c.bloc78 == regle.bloc78 && c.code81 == Some(CodeCotisation81::AssuranceMaladie))
+            .ok_or_else(|| socle::echec::livree(&droit::contexte::BAREME, "cotisations_dsn"))?;
+        let l = Cotisation { code81: Some(regle.code81), base81: Some(assiette), taux: Some(regle.taux_pat), montant: Some(assiette.fois_taux(regle.taux_pat).au_centime()), ..out[rang].clone() };
+        out.insert(rang + 1, l);
     }
     // La part patronale de la CET, sous l'assiette deplafonnee du 131 de la tranche 2 : « En 2027, le montant de CET est
     // a declarer entierement sous l'assiette deplafonnee » (fiche net-entreprises 2556, l. 85) ; en 2026, c'est l'une des
@@ -1329,6 +1348,17 @@ duquel le 142 que l'Urssaf attend sous le même versement (SIG-18) se déclare. 
             });
         }
     }
+    // L'INDEMNITE D'ACTIVITE PARTIELLE : sa CSG et sa CRDS, sous la base 04 de la paie, aux taux des revenus de remplacement et
+    // sur son assiette entiere, comme le CTP 060 la porte au bordereau (« ASSUJ/CHOMAGE PARTIEL », 6,70 %) ; ce que le
+    // salaire minimum en retire part au bordereau seul (CTP 616), qu'aucun texte depose ne porte au nominatif : INFERENCE.
+    if !du_remplacement.est_nul() {
+        let regle = bar.activite_partielle.as_ref().ok_or_else(|| socle::echec::livree(&droit::contexte::BAREME, "activite_partielle"))?;
+        for (code, taux) in [(CodeCotisation81::Csg, regle.csg.deductible + regle.csg.non_deductible), (CodeCotisation81::Crds, regle.csg.crds)] {
+            let rang = out.iter().rposition(|c| c.bloc78 == BaseAssujettie::Csg).ok_or_else(|| socle::echec::livree(&droit::contexte::BAREME, "cotisations_dsn"))?;
+            let du_salaire = out.iter().find(|c| c.code81 == Some(code)).cloned().ok_or_else(|| socle::echec::livree(&droit::contexte::BAREME, "cotisations_dsn"))?;
+            out.insert(rang + 1, Cotisation { base81: Some(du_remplacement), taux: Some(taux), montant: Some(du_remplacement.fois_taux(taux).au_centime()), ..du_salaire });
+        }
+    }
     // La base 31 d'une affiliation que le salarie n'a pas ce mois-la (`rattachements`) ne se declare pas : elle citerait
     // (78.005) un bloc 70 absent. Sa cotisation est nulle -- sinon la paie et l'affiliation se contredisent.
     let mut gardees = Vec::with_capacity(out.len());
@@ -1519,11 +1549,11 @@ fn lignes_du_131(c: &CotisationDsn) -> R<Vec<IdDeCotisation>> {
     };
     Err(refus!(
         "Le barème déclare un 131 (Agirc-Arrco) fait {} : sa part patronale (142, 146), que l'Urssaf attend sous le \
-même versement (cahier technique 2026.1, SIG-18 p. 303), ne se lit que sur les lignes de retraite du bulletin \
+même versement, ne se lit que sur les lignes de retraite du bulletin \
 ({}). Rien n'est écrit.",
         fait,
         dites(&LIGNES_AGIRC_ARRCO)
-    ))
+    ).selon(&droit::avis::textes()?.part_patronale_de_la_retraite))
 }
 
 /// Une part patronale Agirc-Arrco (142, 146) a l'Urssaf `org`, sous la base 78 du 131 `l131` : sa base, son taux, son
@@ -1582,7 +1612,7 @@ pub fn affiliations(orgs: &Organismes, nat: &Nature, contributions: &[Contributi
         };
         return Err(droit::fiche::CaseARemplir::page(droit::page::PageDeLaConfiguration::Organismes).refus(
             socle::echec::Classe::CaseExigee,
-            format!(
+            socle::mots!(
                 "Contrat {} : la DSN rattache chaque salarié à ses contrats de prévoyance et de santé (S21.G00.70.013), et ceux \
 d'un salarié « {} » ne sont pas connus.\n  {}\n  Déclarer quand même le rattacherait aux contrats d'une autre \
 population, ce que la plate-forme accepte sans rien dire. Rien n'est écrit.",
@@ -1650,7 +1680,7 @@ fn affiliations_du_permanent(p: &Paie, ent: &ChampsEntreprise) -> R<Option<Affil
     }
     if let Some(motif) = dispense.filter(|_| p.lignes.iter().any(|l| l.est(&droit::forme_bareme::MUTUELLE))) {
         return Err(socle::echec::cle(
-            format!(
+            socle::mots!(
                 "{} : la fiche porte une dispense de complémentaire santé (« {} ») et le bulletin cotise à \
 la mutuelle{} : il a été calculé sans elle. La DSN ne choisit pas entre l'affiliation et la dispense : \
 recalculer le bulletin si le salarié est dispensé, retirer la dispense de la fiche s'il est affilié. Rien n'est \
@@ -1710,7 +1740,7 @@ pub fn rattachements(p: &Paie, orgs: &Organismes, ent: &ChampsEntreprise, refs: 
                         if *j > e.contrat().debut() {
                             return Err(droit::fiche::CaseARemplir::du_salarie(&cle_salarie(p), &qui_fiche(&p.salarie, &cle_salarie(p)), droit::fiche::CasePieceSalarie::PrevoyanceBrancheDepuis).refus(
                                 socle::echec::Classe::Manque,
-                                format!(
+                                socle::mots!(
                                     "{} : la prévoyance de sa convention s'ouvre après une ancienneté dans la branche, et la DSN dit quand \
 elle a commencé : avec le contrat (le {}) ou plus tard, au plus tard le {}. Dire « Dans la branche depuis » sur sa fiche : s'il n'y \
 travaillait pas avant, sa date d'embauche chez nous.",
@@ -2023,7 +2053,7 @@ fn licence_du_contrat(f: &mut Fichier, nature_dsn: NatureDeLaDeclaration, ent: &
     if crate::demarrage::licence_exigee(ent, spectacle)? && usage_admet(f, droit::rubrique!("S21.G00.40.049"), nature_dsn)? {
         return Err(droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::LicenceSpectacle).refus(
             socle::echec::Classe::CaseExigee,
-            "Il manque la licence d'entrepreneur de spectacles (le numéro attribué par la DRAC, ou la référence du récépissé de déclaration). L'entrepreneur de spectacles vivants la déclare dans chaque contrat (S21.G00.40.049). Rien n'est écrit.",
+            socle::mots!("Il manque la licence d'entrepreneur de spectacles (le numéro attribué par la DRAC, ou la référence du récépissé de déclaration). L'entrepreneur de spectacles vivants la déclare dans chaque contrat (S21.G00.40.049). Rien n'est écrit."),
         ));
     }
     Ok(())
@@ -2042,11 +2072,11 @@ fn motif_recours(p: &Paie, nat: &Nature) -> R<droit::natures::MotifDeRecours> {
         Some(m) => Ok(m),
         None => Err(refus!(
             "Dites pourquoi ce CDD est conclu (« Motif du CDD », sur la carte de l'engagement) : {} ({}) n'en dit pas le motif.\n\
-C'est le motif qui rend le contrat licite (code du travail, L. 1242-2 : remplacement d'un salarié, accroissement \
-temporaire d'activité, emploi saisonnier…) ; la DSN le déclare, il y est obligatoire (S21.G00.40.021, SIG-11).",
+C'est le motif qui rend le contrat licite (remplacement d'un salarié, accroissement \
+temporaire d'activité, emploi saisonnier…), et la DSN le déclare.",
             engagement::numeros::le_contrat(e.numero.as_ref(), &e.salarie),
             nat.libelle
-        )),
+        ).selon(&droit::avis::textes()?.motif_d_un_cdd)),
     }
 }
 
@@ -2054,8 +2084,8 @@ fn motif_rupture(p: &Paie, nat: &Nature) -> R<MotifDeRupture> {
     let e = &p.engagement;
     if let Some(m) = e.motif_rupture {
         // CCH-11 de S21.G00.62.002 : un motif que la nature n'admet pas ne s'ecrit pas.
-        if let Some(phrase) = nat.motif_rupture_refuse(m, e.en_apprentissage()?, e.numero_declare()?) {
-            return Err(refus(phrase));
+        if let Some(refus) = nat.motif_rupture_refuse(m, e.en_apprentissage()?, e.numero_declare()?)? {
+            return Err(refus);
         }
         return Ok(m);
     }
@@ -2067,7 +2097,7 @@ fn motif_rupture(p: &Paie, nat: &Nature) -> R<MotifDeRupture> {
         .iter()
         .map(|m| format!("{} ({})", m.code, m.libelle))
         .collect();
-    Err(socle::echec::cle(format!(
+    Err(socle::echec::cle(socle::mots!(
         "Contrat {} ({}) : il se termine le {}, et le motif de la rupture (S21.G00.62.002) n'est pas dit. Un {} ne \
 finit pas tout seul, et le motif commande les droits du salarié à l'assurance chômage : il se saisit. Motifs : {}.",
         e.numero_declare()?,
@@ -2119,7 +2149,7 @@ pub fn anciennete_du_mois(s: &droit::fiche::ChampsSalarie, cle: &IdSalarie, fin_
     };
     let jours = Anciennete::en_jours(&depuis, fin_m);
     if jours.nulle() {
-        return Err(case().refus(socle::echec::Classe::Manque, format!(
+        return Err(case().refus(socle::echec::Classe::Manque, socle::mots!(
             "{} : sa fiche dit « Dans la compagnie depuis » le {}, après la fin du mois déclaré ({}). La corriger : le jour où la \
 personne est entrée dans la compagnie.",
             qui_fiche(s, cle),
@@ -2170,7 +2200,7 @@ pub fn statuts_du_contrat(p: &Paie, idcc: Option<&droit::fiche::Idcc>) -> R<(dro
         (Some(rc), _) => rc,
         (None, Some(_)) if stage => Rc::Cadre,
         (None, Some(m)) => {
-            return Err(rc_vide().refus(MANQUE, format!(
+            return Err(rc_vide().refus(MANQUE, socle::mots!(
                 "{} : le métier {} est cadre au catalogue, et sa paie s'est calculée non cadre. Dire « Cadre ou non cadre » sur sa \
 fiche ; cadre, refaire sa paie.",
                 qui_contrat(p),
@@ -2183,7 +2213,7 @@ fiche ; cadre, refaire sa paie.",
             } else {
                 (rc_vide(), "")
             };
-            return Err(cases.refus(MANQUE, format!(
+            return Err(cases.refus(MANQUE, socle::mots!(
                 "{} : {}. Le choisir dans la liste des métiers, ou dire « Cadre ou non cadre »{} sur sa fiche.",
                 qui_contrat(p),
                 metier_dit(),
@@ -2204,7 +2234,7 @@ fiche ; cadre, refaire sa paie.",
             Some(m) => format!("le métier {} ne le dit pas pour le statut {}", m.code, rc),
             None => metier_dit(),
         };
-        return Err(sc_vide().refus(MANQUE, format!(
+        return Err(sc_vide().refus(MANQUE, socle::mots!(
             "{} : dire « Classement conventionnel (DSN) » sur sa fiche ({}).",
             qui_contrat(p),
             raison
@@ -2212,7 +2242,7 @@ fiche ; cadre, refaire sa paie.",
     };
     // 08 n'est pas un classement que la fiche porte (`StatutConventionnel`) : un cadre n'y a que 03 ou 04.
     if rc == Rc::Cadre && !stage && !matches!(sc, Sc::Cadre03 | Sc::Cadre04) {
-        return Err(sc_vide().et(rc_vide()).refus(MANQUE, format!(
+        return Err(sc_vide().et(rc_vide()).refus(MANQUE, socle::mots!(
             "{} : sa fiche le dit cadre, et son classement « {} » n'est pas celui d'un cadre : la DSN serait rejetée. Corriger \
 « Classement conventionnel (DSN) » (04, cadre) ou « Cadre ou non cadre » sur sa fiche.",
             qui_contrat(p),
@@ -2329,7 +2359,7 @@ fn blocs_du_contrat(
         (Some(_), Some(c), _) if sans_notification => Some((c.to_string(), None)),
         (Some(_), Some(c), Some(v)) => Some((c.to_string(), Some(v))),
         (Some(bar), _, _) => {
-            return Err(socle::echec::cle(format!(
+            return Err(socle::echec::cle(socle::mots!(
                 "Barème {} : le taux AT/MP manque (sa valeur et son code risque). C'est le taux AT/MP notifié à l'établissement, \
 déclaré en S21.G00.40.043 ; il ne se devine pas.",
                 bar.annee
@@ -2368,14 +2398,14 @@ déclaré en S21.G00.40.043 ; il ne se devine pas.",
     let complement = match s.pcs_ese.as_ref().and_then(|pcs| pcs.complements_de_la_norme().map(|permis| (pcs, permis))) {
         None if complement.reserve_par_la_norme() => {
             return Err(refus!(
-                "Contrat {} : le complément PCS-ESE {} (S21.G00.40.005) ne se déclare qu'avec la PCS-ESE 643a (CCH-14), et la fiche du salarié dit {}. Corriger le code emploi déclaré ou la PCS-ESE de la fiche du salarié.",
+                "Contrat {} : le complément PCS-ESE {} ne se déclare qu'avec la PCS-ESE 643a, et la fiche du salarié dit {}. Corrigez le code emploi déclaré ou la PCS-ESE de la fiche du salarié.",
                 e.numero_declare()?,
                 complement.as_str(),
                 match s.pcs_ese.as_ref() {
                     Some(p) => p.to_string(),
                     None => "aucune PCS-ESE".to_string(),
                 }
-            ))
+            ).selon(&droit::avis::textes()?.chauffeurs_et_coursiers))
         }
         None => complement,
         Some((_, permis)) if permis.contains(&complement) => complement,
@@ -2383,12 +2413,12 @@ déclaré en S21.G00.40.043 ; il ne se devine pas.",
             Some(c) => c.clone(),
             None => {
                 return Err(refus!(
-                    "Contrat {} : la PCS-ESE {} se déclare avec le complément {} (S21.G00.40.005, CCH-14), pas {}, et le métier de l'engagement ne dit pas lequel. Choisir ce métier dans le catalogue (Chauffeur-coursier, Distributeur tracteur, afficheur), ou corriger la PCS-ESE de la fiche du salarié.",
+                    "Contrat {} : la PCS-ESE {} se déclare avec le complément {}, pas {}, et le métier de l'engagement ne dit pas lequel. Choisissez ce métier dans le catalogue (Chauffeur-coursier, Distributeur tracteur, afficheur), ou corrigez la PCS-ESE de la fiche du salarié.",
                     e.numero_declare()?,
                     pcs,
                     permis.iter().map(|c| c.as_str()).collect::<Vec<_>>().join(" ou "),
                     complement.as_str()
-                ))
+                ).selon(&droit::avis::textes()?.chauffeurs_et_coursiers))
             }
         },
     };
@@ -2408,18 +2438,13 @@ déclaré en S21.G00.40.043 ; il ne se devine pas.",
     // `unite_quotite.plafond`), qui vaut pour 40.012 comme pour 40.013 : CCH-12 du bloc 40 (journee, 31.00), CCH-13
     // (heure, 250.00) ; cahier technique 2026.1, p. 189.
     let quotite = e.quotite_plafonnee()?.au_centieme_au_pair();
-    let depasse = |rubrique: RubriqueDeLaNorme, quoi: &str, q: droit::natures::QuotitePlafonnee| -> R<()> {
+    let depasse = |quoi: &str, q: droit::natures::QuotitePlafonnee| -> R<()> {
         // Ce que la DSN ecrit : la quotite a deux decimales, comparee au plafond de la nature, dans son unite.
         if !q.depasse() {
             return Ok(());
         }
-        let cch = match q.plafond() {
-            droit::natures::QuotiteDuContrat::Jours(_) => " CCH-12",
-            droit::natures::QuotiteDuContrat::Heures(_) => " CCH-13",
-        };
         Err(refus!(
-            "Contrat {} {} : {} de {}, et la norme DSN la plafonne à {} en unité << {} >> \
-({}, bloc 40{}). À trancher avant de le déclarer.",
+            "Contrat {} {} : {} de {}, et la DSN n'admet pas plus de {} en unité « {} ». À trancher avant de le déclarer.",
             e.numero_declare()?,
             match e.contrat().fin() {
                 Some(j) => format!("du {} au {}", e.contrat().debut().jjmmaaaa(), j.jjmmaaaa()),
@@ -2428,20 +2453,18 @@ déclaré en S21.G00.40.043 ; il ne se devine pas.",
             quoi,
             quotite_ecrite(q.quotite()),
             quotite_ecrite(q.plafond()),
-            nat.unite_quotite(),
-            rubrique,
-            cch
-        ))
+            nat.unite_quotite()
+        )
+        .selon(&droit::avis::textes()?.quotite_plafonnee))
     };
-    depasse(droit::rubrique!("S21.G00.40.013"), "quotite", quotite)?;
+    depasse("quotité", quotite)?;
     match e.reference_plafonnee()? {
         Some(reference) => {
             let r = reference.au_centieme_au_pair();
-            depasse(droit::rubrique!("S21.G00.40.012"), "quotité de référence", r)?;
-            quotite_de_reference_sans_heures_supplementaires(f, p, &nat, reference.quotite())?;
-            f.add(droit::rubrique!("S21.G00.40.012"), quotite_ecrite(r.quotite()))
+            depasse("quotité de référence", r)?;
+            f.add(droit::rubrique!("S21.G00.40.012"), quotite_ecrite(reference_declaree(f.norme()?, &nat, r.quotite())?))
         }
-        None => return Err(refus("S21.G00.40.012 : la quotité de référence manque.")),
+        None => return Err(socle::refus!("S21.G00.40.012 : la quotité de référence manque.")),
     }
     f.add(droit::rubrique!("S21.G00.40.013"), quotite_ecrite(quotite.quotite()));
     // La modalite que la nature fixe, sinon celle de l'engagement (`Engagement::modalite_temps_travail`).
@@ -2522,7 +2545,7 @@ déclaré en S21.G00.40.043 ; il ne se devine pas.",
         // `net-entreprises-base-connaissances/net-entreprises-fiche3381-indemnites-fin-de-contrat-20260603.txt` l. 915).
         && (e.fini_avant_son_mois() || matches!(e.place_du_mois()?, engagement::PlaceDuMois::Seul | engagement::PlaceDuMois::Dernier))
     {
-        let fin = e.contrat().fin().ok_or_else(|| refus("S21.G00.62.001 : le contrat n'a pas de fin."))?;
+        let fin = e.contrat().fin().ok_or_else(|| socle::refus!("S21.G00.62.001 : le contrat n'a pas de fin."))?;
         f.add(droit::rubrique!("S21.G00.62.001"), fin.jjmmaaaa());
         let motif = motif_rupture(p, &nat)?;
         f.ecrire_code(motif)?;
@@ -2538,7 +2561,9 @@ déclaré en S21.G00.40.043 ; il ne se devine pas.",
         }
     }
     for s in suspensions {
-        suspension_sans_maintien(f, p, s)?;
+        if !suspension_se_declare(f.norme()?, p, s)? {
+            continue;
+        }
         f.add(droit::rubrique!("S21.G00.65.001"), s.motif.clone());
         f.add(droit::rubrique!("S21.G00.65.002"), s.debut.jjmmaaaa());
         f.add(droit::rubrique!("S21.G00.65.003"), s.fin.jjmmaaaa());
@@ -2668,61 +2693,58 @@ fn affilier_aux_mois_regularises(
     Ok(())
 }
 
-/// Bloc S21.G00.65 en norme 2027 : « absence a temps plein du salarie sans maintien de sa remuneration normale par son
-/// employeur » (la regle `bloc_65_sans_maintien_de_remuneration` de la version, texte dans `norme-dsn-base.json`). Le
-/// moteur tire le bloc d'une suspension saisie comme imprevu (`imprevus::suspensions_du_mois`) ; un motif que
-/// `permanents-base.json` dit remunere (637, conge pour evenement familial : C. trav. L. 3142-2) ne retire rien du salaire,
-/// et la norme 2027 en fait une suspension qui ne se declare pas : refus, plutot que de taire un imprevu saisi. Ni le bloc 75
-/// (liste p. 297) ni un autre ne recoit un conge paye : il est dans la remuneration du mois.
-fn suspension_sans_maintien(f: &Fichier, p: &Paie, s: &engagement::imprevus::Suspension) -> R<()> {
-    let Some(texte) = f.norme()?.regle("bloc_65_sans_maintien_de_remuneration")? else { return Ok(()) };
-    let motif = s.motif;
-    let m = engagement::imprevus::proprietes_du_motif(motif, &qui_contrat(p))?;
-    if !m.remunere {
-        return Ok(());
+/// UNE SUSPENSION SE DECLARE-T-ELLE (bloc S21.G00.65) dans la version `norme` ? La norme 2027 n'y met que « l'absence a
+/// temps plein du salarie sans maintien de sa remuneration normale par son employeur » (la regle
+/// `bloc_65_sans_maintien_de_remuneration` de la version, `norme-dsn-base.json`) : un motif que `permanents-base.json` dit
+/// remunere (637, conge pour evenement familial : C. trav. L. 3142-2) ne s'y ecrit plus, il est dans la remuneration du
+/// mois. La DSN part sans lui, et le dit (`suspensions_non_declarees`).
+fn suspension_se_declare(norme: &crate::norme::Norme, p: &Paie, s: &engagement::imprevus::Suspension) -> R<bool> {
+    Ok(norme.regle("bloc_65_sans_maintien_de_remuneration")?.is_none() || !engagement::imprevus::proprietes_du_motif(s.motif, &qui_contrat(p))?.remunere)
+}
+
+/// Les suspensions payees de `p`, celles de son mois et les `reportees` (`suspensions_declarees`), que la DSN de `mois` ne
+/// declare pas (`suspension_se_declare`), dites.
+pub fn suspensions_non_declarees(p: &Paie, mois: Mois, reportees: &[engagement::imprevus::SuspensionSaisie]) -> R<Vec<droit::avis::Avis>> {
+    let norme = crate::norme::de_la_mensuelle(mois)?;
+    let texte = &droit::avis::textes()?.conge_paye_non_declare;
+    let mut dits = Vec::new();
+    for s in suspensions_declarees(p, reportees)? {
+        if suspension_se_declare(&norme, p, &s)? {
+            continue;
+        }
+        let motif = engagement::imprevus::proprietes_du_motif(s.motif, &qui_contrat(p))?.libelle;
+        dits.push(droit::avis::Avis::info(
+            droit::dit!("{} du {} au {} : rien à déclarer, la paie le contient.", motif, s.debut.jj_mm_aaaa(), s.fin.jj_mm_aaaa()),
+            texte,
+        ));
     }
-    Err(refus!(
-        "{} : suspension au motif {} ({}), du {} au {}, saisie comme imprévu. Ce motif est un congé rémunéré \
-({}). En norme {}, le bloc S21.G00.65 ne déclare qu'une << absence à temps plein du \
-salarié sans maintien de sa rémunération normale par son employeur >> : {} Un congé pour évènement familial se paie (le moteur \
-ne retire rien du salaire) et ne se déclare pas en suspension : retirer l'imprévu ; s'il n'est vraiment pas payé, le motif est à revoir. \
-Rien n'est écrit.",
-        qui_contrat(p),
-        motif,
-        m.libelle,
-        s.debut.iso(),
-        s.fin.iso(),
-        m.texte(),
-        f.norme()?.version,
-        texte
-    ))
+    Ok(dits)
 }
 
 /// S21.G00.40.012 en norme 2027 : la quotite de reference « ne doit pas inclure les heures supplementaires
 /// structurelles » (la regle de la version, `Norme::regle`, texte dans `norme-dsn-base.json`). En heures, au-dela de la
 /// duree legale (35 heures par semaine, C. trav. L. 3121-27 : 151,67 h par mois, `quotite_reference_defaut` de la
-/// nature), une heure est une heure supplementaire (L. 3121-28) : une quotite de reference plus haute en inclut, et
-/// refuse. Une duree collective plus courte (32 h) passe. Un contrat d'usage (en jours) n'est pas concerne.
-fn quotite_de_reference_sans_heures_supplementaires(f: &Fichier, p: &Paie, nat: &droit::natures::Nature, reference: droit::natures::QuotiteDuContrat) -> R<()> {
-    let Some(texte) = f.norme()?.regle("quotite_reference_sans_heures_supplementaires")? else { return Ok(()) };
-    let Some(legale) = nat.quotite_reference_defaut().filter(|_| nat.mensuelle()) else { return Ok(()) };
-    let reference = reference.heures("La quotité de référence d'un contrat au mois")?;
-    if reference <= legale {
-        return Ok(());
+/// nature), une heure est une heure supplementaire (L. 3121-28) : une compagnie a 39 h declare la duree legale. Une
+/// duree collective plus courte (32 h) se declare telle quelle. Un contrat d'usage (en jours) n'est pas concerne.
+fn reference_declaree(norme: &crate::norme::Norme, nat: &droit::natures::Nature, reference: droit::natures::QuotiteDuContrat) -> R<droit::natures::QuotiteDuContrat> {
+    if norme.regle("quotite_reference_sans_heures_supplementaires")?.is_none() {
+        return Ok(reference);
     }
-    let (reference, legale) = (socle::grandeurs::ecrit::sans_zero::dit(reference), socle::grandeurs::ecrit::sans_zero::dit(legale));
-    Err(refus!(
-        "{} : quotité de référence de {} h (S21.G00.40.012, la durée de référence de la fiche Employeur ou de l'engagement), \
-au-dessus de la durée légale ({} h par mois, 35 heures par semaine). En norme {}, elle << ne doit pas inclure les heures \
-supplémentaires structurelles >> : {} Déclarez la durée collective sans les heures supplémentaires (une compagnie à 39 h \
-déclare {} h ; ses quatre heures sont des heures supplémentaires, payées comme telles). Rien n'est écrit.",
-        qui_contrat(p),
-        reference,
-        legale,
-        f.norme()?.version,
-        texte,
-        legale
-    ))
+    Ok(match (nat.quotite_reference_defaut().filter(|_| nat.mensuelle()), reference) {
+        (Some(legale), droit::natures::QuotiteDuContrat::Heures(h)) if h > legale => droit::natures::QuotiteDuContrat::Heures(legale),
+        _ => reference,
+    })
+}
+
+/// La reference qu'une DSN partie a declaree (`avant`), telle que la norme de ce fichier-ci l'ecrit : une compagnie a 39 h
+/// a declare 169 h sous la norme 2026 et declare 151,67 h sous la norme 2027, sans que son contrat change. INFERENCE : la
+/// definition de la rubrique change, pas le contrat, et le bloc « Changements Contrat » declare une modification du contrat.
+pub(crate) fn reference_deja_declaree(norme: &crate::norme::Norme, p: &Paie, avant: &str) -> R<String> {
+    let nat = p.engagement.nat()?;
+    Ok(match droit::natures::QuotiteDuContrat::de_la_dsn(Some(nat.unite_quotite()), avant) {
+        Some(q) => quotite_ecrite(reference_declaree(norme, &nat, q)?),
+        None => avant.to_string(),
+    })
 }
 
 /// S21.G00.40.084, « Application de la proratisation du Plafond de Securite Sociale a hauteur de la quotite de
@@ -2838,6 +2860,18 @@ pub fn remunerations(f: &mut Fichier, p: &Paie, periode: &Periode, signe: Signe)
         f.add(droit::rubrique!("S21.G00.51.012"), norme::quantite(signe.de(heures)));
         f.add(droit::rubrique!("S21.G00.51.013"), ms(montant, signe));
     }
+    // L'ACTIVITE PARTIELLE : « 019 », ses heures et l'indemnite versee (fiche net-entreprises 2309,
+    // `atelier/reference/sources/activite-partielle/net-entreprises-fiche2309-activite-partielle-20250627.txt`).
+    let chomees = |l: &&engagement::calcul::LigneBrut| engagement::activite_partielle::INDEMNITE.nomme(&l.code);
+    let heures: Heures = p.remuneration.iter().filter(chomees).filter_map(|l| match l.paiement { engagement::ligne::PaiementDeLigne::Heures(q, _) => Some(q), _ => None }).sum();
+    if !heures.est_nul() {
+        f.add(droit::rubrique!("S21.G00.51.001"), debut.jjmmaaaa());
+        f.add(droit::rubrique!("S21.G00.51.002"), fin.jjmmaaaa());
+        f.add_opt(droit::rubrique!("S21.G00.51.010"), e.numero.clone())?;
+        f.add(droit::rubrique!("S21.G00.51.011"), TypeDeRemuneration::ActivitePartielle.code());
+        f.add(droit::rubrique!("S21.G00.51.012"), norme::quantite(signe.de(heures)));
+        f.add(droit::rubrique!("S21.G00.51.013"), ms(p.remuneration.iter().filter(chomees).map(|l| l.montant).sum(), signe));
+    }
     Ok(())
 }
 
@@ -2935,7 +2969,7 @@ fn activites(f: &mut Fichier, p: &Paie, signe: Signe) -> R<()> {
 }
 
 /// Ce que chaque bloc 52 de la paie declare : son type, son montant, et le libelle de sa ligne. Une ligne, un bloc, sauf ce
-/// qu'une indemnite de licenciement verse au-dela du du (`RubriqueDuMois::au_dela_du_du`) : ses lignes font un seul 022
+/// qu'une indemnite de rupture verse au-dela du du (`RubriqueDuMois::au_dela_du_du`) : ses lignes font un seul 022
 /// (« doit être déclaré le total des indemnités de licenciement qui ne sont pas fondées sur un texte », et CCH-11 : un code de
 /// 001 a 025 « ne peut être présent qu'une seule fois »), et sa part exoneree d'impot se redit en 055 (fiche net-entreprises
 /// 2698, `atelier/reference/sources/net-entreprises-base-connaissances/`).
@@ -2952,7 +2986,15 @@ fn types_de_prime(p: &Paie) -> Vec<(droit::type_de_prime::TypeDePrime, Montant, 
             types.push((TypeDePrime::TransactionnelleExoneree, exoneree, l.libelle.as_str()));
         }
     }
-    types
+    // Un code de 001 a 025 ne se dit qu'une fois : les lignes qui l'ont en commun s'y somment.
+    let mut sommes: Vec<(TypeDePrime, Montant, &str)> = Vec::new();
+    for (code, montant, libelle) in types {
+        match sommes.iter_mut().find(|(c, _, _)| *c == code && code.une_fois_par_contrat()) {
+            Some(s) => s.1 += montant,
+            None => sommes.push((code, montant, libelle)),
+        }
+    }
+    sommes
 }
 
 /// Le bloc 52 : les primes et indemnites qui ont leur code.
@@ -2963,11 +3005,12 @@ pub fn primes_et_indemnites(f: &mut Fichier, p: &Paie, periode: &Periode, signe:
         if let Some(m) = p.engagement.motif_rupture {
             if let Some(pourquoi) = droit::permanents::code_52_permis(Some(code), Some(m))? {
                 return Err(refus!(
-                    "Contrat {}, ligne << {} >> : {}",
+                    "Contrat {}, ligne « {} » : {}",
                     p.engagement.numero_declare()?,
                     libelle,
-                    pourquoi
-                ));
+                    pourquoi.dit()
+                )
+                .selon(pourquoi.selon().clone()));
             }
         }
         f.add(droit::rubrique!("S21.G00.52.001"), code);
@@ -3406,11 +3449,10 @@ impl NumeroDeVersement {
     pub fn suivant(self) -> R<NumeroDeVersement> {
         if self.0 >= Self::DERNIER {
             return Err(refus!(
-                "Un individu porte un {}e versement dans cette DSN : le numéro de versement (S21.G00.50.003) s'écrit sur deux \
-chiffres, de 01 à 99 (norme DSN 2026.1, p. 244), et deux versements du même individu n'ont jamais le même numéro (CCH-11, \
-p. 243). Porter une partie des corrections sur une DSN suivante. Rien n'est écrit.",
+                "Un individu porte un {}e versement dans cette DSN : un numéro de versement s'écrit sur deux \
+chiffres, de 01 à 99, et ne sert qu'une fois. Portez une partie des corrections sur une DSN suivante. Rien n'est écrit.",
                 u16::from(self.0) + 1
-            ));
+            ).selon(&droit::avis::textes()?.versements_d_un_salarie));
         }
         Ok(NumeroDeVersement(self.0 + 1))
     }
@@ -3447,7 +3489,7 @@ fn bloc_versement(
         Some(v) => v.clone(),
         None if p.sans_paie() => pas_du_versement(taux_pas, bar, p.net_imposable, fin, court(p, fin)?)?,
         None => {
-            return Err(socle::echec::cle(format!(
+            return Err(socle::echec::cle(socle::mots!(
                 "La paie de {} pour {} ne porte pas de prélèvement à la source. Revalider l'engagement.",
                 p.salarie.id.to_string(),
                 e.mois
@@ -4314,7 +4356,13 @@ fn assiette_declaree(cle: CleCtp, r: &Regularisation, part: &PartDeclaree, bar: 
     }
     let si = |oui: bool, v: &dyn Fn() -> R<Montant>| if oui { v() } else { Ok(Montant::ZERO) };
     let somme_81 = |code: CodeCotisation81, de: &dyn Fn(&Ligne81) -> Option<Montant>| -> Montant { l81.iter().filter(|x| x.code == code).filter_map(de).fold(Montant::ZERO, |a, m| a + m) };
-    let base = |a: Assiette| l.base(a, &b78, &l81);
+    // Sous l'activite partielle, la base 04 deposee porte aussi l'indemnite, et deux cotisations de chaque code : le salaire
+    // est ce qui n'est pas elle (`cotisations`).
+    let du_remplacement = csg_du_remplacement(p)?;
+    let base = |a: Assiette| match a {
+        Assiette::Csg if !du_remplacement.est_nul() => Ok(b78.iter().filter(|(b, _)| *b == BaseAssujettie::Csg).map(|(_, m)| *m).sum::<Montant>() - du_remplacement),
+        a => l.base(a, &b78, &l81),
+    };
     let t1_ou_majoree = if caisse { Assiette::T1MensuelleX115 } else { Assiette::T1Mensuelle };
     // L'assiette plafonnee d'un permanent est sa tranche 1, majoree pour son FNAL (`assiettes_ctp`).
     let plafonnee = |a: Assiette| match (mensuelle, a) {
@@ -4327,7 +4375,7 @@ fn assiette_declaree(cle: CleCtp, r: &Regularisation, part: &PartDeclaree, bar: 
         match v.first() {
             None => Ok(Montant::ZERO),
             Some(x) if v.iter().all(|y| y == x) => Ok(*x),
-            Some(_) => Err(refus("la DSN déposée porte deux bases 07 différentes")),
+            Some(_) => Err(socle::refus!("la DSN déposée porte deux bases 07 différentes")),
         }
     };
     // Ce que la DSN deposee a declare exonere : le 81.003 du 109, une fois par versement.
@@ -4338,6 +4386,9 @@ fn assiette_declaree(cle: CleCtp, r: &Regularisation, part: &PartDeclaree, bar: 
     Ok(match cle {
         CleCtp::Assiette(A::Brut) => si(!stage, &|| Ok(brut)),
         CleCtp::Assiette(A::Csg) => si(!nr, &|| base(Assiette::Csg)),
+        CleCtp::Assiette(A::CsgRemplacement) => si(!nr, &|| Ok(du_remplacement)),
+        CleCtp::Assiette(A::ContributionDeRupture) => Ok(somme_81(CodeCotisation81::IndemnitesDeMiseALaRetraite, &|x| x.base)),
+        CleCtp::Montant(M::EcretementCsgRemplacement) => Ok(base_de_la_paie(p, Assiette::CsgRemplacementEcretee)?.into_iter().sum()),
         CleCtp::Assiette(A::BrutX115) => base(Assiette::BrutX115),
         CleCtp::Assiette(A::BrutX110) => base(Assiette::BrutX110),
         CleCtp::Assiette(A::BrutPermanent) => si(plein, &|| Ok(brut)),
@@ -4421,7 +4472,7 @@ fn cumuler_le_declare(
     let (_, l81) = lignes_declarees(d, part)?;
     // L'exoneration d'un apprenti ou d'un stagiaire n'a pas de montant, et aucun versement ne la lit.
     for x in l81.iter().filter(|x| !x.code.exoneration_sans_montant()) {
-        let montant = x.montant.ok_or_else(|| refus(format!("la cotisation {} de {} n'a pas de S21.G00.81.004", x.code, d.dit())))?;
+        let montant = x.montant.ok_or_else(|| refus(socle::mots!("la cotisation {} de {} n'a pas de montant", x.code, d.dit())))?;
         let mut cles: Vec<CleDeTotalisation> = l.roles_de(x.code, &x.org).iter().map(|r| r.cle()).collect();
         cles.sort();
         cles.dedup();
@@ -4429,7 +4480,7 @@ fn cumuler_le_declare(
             [une] => *une,
             _ if !sert_a_un_versement(orgs, x.code) => continue,
             _ => {
-                return Err(refus(format!(
+                return Err(refus(socle::mots!(
                     "{} déclare la cotisation {}{}, que le barème de {} {} ; à quel versement elle revient ne se lit pas",
                     d.dit(),
                     x.code,
@@ -4441,8 +4492,8 @@ fn cumuler_le_declare(
         };
         ajouter(totaux, cle, signe.de(montant));
         if x.code == CodeCotisation81::PrevoyanceAssuranceMutuelle && !x.affiliee {
-            return Err(refus(format!(
-                "une cotisation 059 de {} n'est rattachée à aucune affiliation (S21.G00.78.005) : son composant de versement (S21.G00.55) ne se lit pas",
+            return Err(refus(socle::mots!(
+                "une cotisation 059 de {} n'est rattachée à aucune affiliation : son versement ne se lit pas",
                 d.dit()
             )));
         }
@@ -4489,7 +4540,7 @@ fn taux_at_du_ctp(ctp: &Ctp, bar: &Pile) -> R<Option<TauxDeLaLigne>> {
     let Some(valeur) = bar.taux_atmp.as_ref().and_then(|t| t.valeur).filter(|v| !v.est_nul()) else {
         return Err(droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::TauxAtmp).refus(
             socle::echec::Classe::Refuse,
-            "Il manque le taux AT/MP du mois, qu'un CTP de la DSN porte : celui que notifie l'Assurance Maladie. Rien n'est écrit.",
+            socle::mots!("Il manque le taux AT/MP du mois, qu'un CTP de la DSN porte : celui que notifie l'Assurance Maladie. Rien n'est écrit."),
         ));
     };
     // L'ARTISTE : au bloc 23, son taux abattu ; en 40.043, le taux notifie, « donc non abattu » (la meme fiche 863).
@@ -4773,6 +4824,10 @@ fn assiettes_ctp(paies: &[&Paie], bar: &BaremeDuMois) -> R<HashMap<CleCtp, Monta
     out.insert(CleCtp::Plafonnee(A::BrutArtisteAlsaceMoselle), plaf(&art_zone, Assiette::BrutPlafonne)?);
     out.insert(CleCtp::Plafonnee(A::BrutTechnicien), plaf(&tech, Assiette::BrutPlafonne)?);
     out.insert(CleCtp::Plafonnee(A::BrutX115Technicien), plaf(&tech, Assiette::BrutX115Plafonne)?);
+    out.insert(CleCtp::Montant(MontantDuBordereau::EcretementCsgRemplacement), {
+        let retires: Vec<Option<Montant>> = paies.iter().map(|p| base_de_la_paie(p, Assiette::CsgRemplacementEcretee)).collect::<R<_>>()?;
+        retires.into_iter().flatten().sum()
+    });
     // Les heures en plus : la reduction salariale (CTP 003) et la deduction patronale (CTP 004, 005), en montant, comme
     // le nominatif les declare (114 et 021, `cotisations`).
     for (cle, id) in [
@@ -4928,7 +4983,8 @@ contrairement à celle d'un intermittent. Aucune saisie de la compagnie ne le co
             continue;
         }
         let (valeur, par_montant) = valeur_ctp(&somme, ctp)?;
-        let seulement_non_nulle = ctp.statut.is_some() || ctp.population.is_some() || ctp.assiette.is_some_and(AssietteDuBordereau::ne_s_ecrit_que_non_nulle);
+        // Une reduction ou une deduction que personne n'a n'est pas a declarer : une ligne en montant ne s'ecrit pas a zero.
+        let seulement_non_nulle = par_montant || ctp.statut.is_some() || ctp.population.is_some() || ctp.assiette.is_some_and(AssietteDuBordereau::ne_s_ecrit_que_non_nulle);
         if seulement_non_nulle && valeur.est_nul() {
             continue;
         }
@@ -5076,8 +5132,8 @@ fn lignes_regularisees(
                 let qualifiant = ctp.qualifiant;
                 let regularisation = ctp_de_regularisation(&code, &siens, rappels, bar_o)?.ok_or_else(|| {
                     socle::echec::cle(
-                        format!(
-                            "Correction de {} : la ligne {} ({}) du bordereau Urssaf baisse de {}, et le barème du mois ne dit pas sous quel CTP se régularise cette réduction : un montant de réduction ne s'écrit pas négatif (guide déclaratif Urssaf, § 8.2). Rien n'est écrit.",
+                        socle::mots!(
+                            "Correction de {} : la ligne {} ({}) du bordereau Urssaf baisse de {}, et le barème du mois ne dit pas sous quel CTP se régularise cette réduction : un montant de réduction ne s'écrit pas négatif. Rien n'est écrit.",
                             mois_o,
                             code,
                             qualifiant,
@@ -5102,7 +5158,7 @@ fn lignes_regularisees(
                 // le montant ne l'est pas non plus, et l'ecart s'ecrit toujours.
                 let fs = forfait_social_du_mois(&siens, rappels, bar_o)?.ok_or_else(|| {
                     socle::echec::cle(
-                        format!(
+                        socle::mots!(
                             "Correction de {} : l'assiette du forfait social (CTP {}) baisse de {}, et le barème du mois ne dit pas le forfait social : son taux et son CTP de régularisation manquent. Rien n'est écrit.",
                             mois_o,
                             code,
@@ -5317,21 +5373,19 @@ pub fn composants_de_versement(lignes: &[(RubriqueDeLaNorme, String)]) -> R<Vec<
                     Some((d, f, Some(a))) => (d, f, a),
                     _ => continue,
                 };
+                let textes = droit::avis::textes()?;
                 let reference = ids.get(aff).ok_or_else(|| {
                     refus!(
-                        "Salarié {} : la cotisation {} est rattachée à l'affiliation {} (S21.G00.78.005), qu'aucun bloc 70 \
-du contrat ne déclare. Le code d'affectation de son composant de versement (S21.G00.55.003) ne se lit nulle part. Rien \
-n'est écrit.",
+                        "Salarié {} : la cotisation {} est rattachée à l'affiliation {}, que son contrat ne déclare pas : l'adhésion à qui elle se verse ne se lit nulle part. Rien n'est écrit.",
                         nom, code81, aff
-                    )
+                    ).selon(&textes.contrat_de_prevoyance_declare)
                 })?;
                 let (code, organisme) = adhesions.get(reference).cloned().ok_or_else(|| {
                     refus!(
-                        concat!("Salarié {} : le contrat se rattache à l'adhésion {} (S21.G00.70.013), que la déclaration ne déclare \
-pas en bloc S21.G00.15. Le code d'affectation (S21.G00.55.003) doit être un contrat déclaré en bloc 15 (norme p. 260, \
-CCH-11) : il ne se devine pas. Ce contrat doit figurer, avec sa référence, dans ", droit::page!(Organismes), " ouvert sur le mois déclaré. Rien n'est écrit."),
+                        concat!("Salarié {} : le contrat se rattache à l'adhésion {}, que la DSN ne déclare \
+pas. Ce contrat doit figurer, avec sa référence, dans ", droit::page!(Organismes), " ouvert sur le mois déclaré. Rien n'est écrit."),
                         nom, reference
-                    )
+                    ).selon(&textes.contrat_de_prevoyance_declare)
                 })?;
                 let montant: Montant = socle::grandeurs::lu::norme(&v)
                     .ok_or_else(|| socle::echec::a_la_cle(&format!("Le montant de la cotisation {} ne se lit pas (S21.G00.81.004).", code81), "S21.G00.81.004", v))?;
@@ -5411,12 +5465,11 @@ fn banque_du_prelevement(ent: &ChampsEntreprise) -> R<&droit::fiche::Banque> {
         .map(|(_, l)| *l)
         .collect();
     if !manque.is_empty() {
-        return Err(droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::Banque).refus(socle::echec::Classe::Refuse, format!(
+        return Err(droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::Banque).refus(socle::echec::Classe::Refuse, socle::mots!(
             "Coordonnées bancaires absentes de la fiche Employeur : {}. Chaque versement de la DSN (Urssaf, DGFiP, \
-caisses) se paie par prélèvement SEPA sur ce compte, et la norme exige les deux (S21.G00.20.010 = 05 : CCH-12 et \
-SIG-13). Le compte et son BIC sont sur le RIB de la compagnie. Rien n'est écrit.",
+caisses) se paie par prélèvement SEPA sur ce compte. Le compte et son BIC sont sur le RIB de la compagnie. Rien n'est écrit.",
             manque.join(" et ")
-        )));
+        )).selon(&droit::avis::textes()?.compte_preleve));
     }
     ent.banque.exigee(&ent, droit::fiche::CaseEntreprise::Banque)
 }
@@ -5467,7 +5520,7 @@ fn versement_dgfip(
         match remplacee_versait_pas {
             Some(v) => v,
             None => {
-                return Err(refus_avec(format!(
+                return Err(refus_avec(socle::mots!(
                     "Annule et remplace de {} sans prélèvement à la source à reverser : si la déclaration remplacée \
 portait un versement DGFiP, celle-ci doit en porter un à 0.00 (S21.G00.20.005, norme p. 157). La DSN remplacée n'a \
 pas pu être relue (le fichier du dernier dépôt accepté) : on ne devine pas. Rien n'est écrit.",
@@ -5664,7 +5717,7 @@ fn assiette_ta_d_une_reprise(
     }
     let mois = r.mois.libelle(socle::mois::Graphie::Accentuee);
     let Some(assiette) = r.chiffres.assiette_securite_sociale() else {
-        return Err(refus(format!(
+        return Err(socle::refus!(
             "Taxe d'apprentissage de {} : la paie de {} de {}, reprise de l'ancien logiciel, ne dit ni l'assiette de sa \
 taxe d'apprentissage ni son salaire brut ; l'assiette de l'année ne se compte pas sans elle. Donner son salaire brut : {}. \
 Rien n'est écrit.",
@@ -5672,17 +5725,17 @@ Rien n'est écrit.",
             mois,
             r.qui,
             engagement::importe::OU_DONNER_LE_BRUT
-        )));
+        ));
     };
     let Some(nature) = r.nature else {
-        return Err(refus(format!(
+        return Err(socle::refus!(
             "Taxe d'apprentissage de {} : la paie reprise de {} de {} attend la nature de son contrat. Dire la nature de son \
 contrat : {}. Rien n'est écrit.",
             r.mois.annee(),
             mois,
             r.qui,
             engagement::importe::OU_DIRE_LE_CONTRAT
-        )));
+        ));
     };
     let nat = nature.proprietes()?;
     let caisse = r.caisse_conges(ctx, &nat)?;
@@ -5726,7 +5779,7 @@ fn solde_taxe_apprentissage(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         .cotisations_dsn
         .iter()
         .find_map(|c| c.org.clone().filter(|_| c.code81 == Some(CodeCotisation81::AssuranceMaladie)))
-        .ok_or_else(|| refus("Le solde de la taxe d'apprentissage se déclare à l'Urssaf (81.002), et le barème ne nomme l'Urssaf sur aucune cotisation 075. Rien n'est écrit."))?;
+        .ok_or_else(|| socle::refus!("Le solde de la taxe d'apprentissage se déclare à l'Urssaf (81.002), et le barème ne nomme l'Urssaf sur aucune cotisation 075. Rien n'est écrit."))?;
     let montant = assiette.fois_taux(taux).au_centime();
     Ok(Some(SoldeTa { annee, assiette, montant, org }))
 }
@@ -6230,7 +6283,7 @@ pub fn fabriquer(
     }
     if !egares.is_empty() {
         let n = egares.len();
-        return Err(socle::echec::cle(format!(
+        return Err(socle::echec::cle(socle::mots!(
             "DSN de l'établissement {} : {} n'y appartien{} pas (l'établissement de sa fiche). Une DSN par \
 établissement, chacun avec ses salariés. Rien n'est écrit.",
             nic,
@@ -6394,9 +6447,8 @@ du mois, ou corrigez les dates de l'absence. Rien n'est écrit.",
         (_, t) => t,
     };
     if o.remplace.is_some() {
-        return Err(refus("S20.G00.05.006 est interdite sur une DSN mensuelle : la plate-forme a répondu CST-04 le \
-10/09/2026. Un annule et remplace se code par le type de déclaration 03 et un numéro d'ordre supérieur, sans \
-identifiant de déclaration remplacée."));
+        return Err(socle::refus!("Une DSN mensuelle ne dit pas quelle déclaration elle remplace (S20.G00.05.006) : elle se remplace par son type et \
+son numéro d'ordre.").selon(&droit::avis::textes()?.declaration_remplacee));
     }
     if type_declaration.remplace() && o.ordre <= NumeroDOrdre::PREMIER {
         return Err(refus!(
@@ -6680,7 +6732,7 @@ certificat de conformité du dépôt précédent.",
             periode: periode_du_mois,
             date_paiement: echeances.get(&siret).copied(),
             destinataire,
-            credit: bordereau::credit(destinataire, reste, deduit),
+            credit: bordereau::credit(destinataire, reste, deduit)?,
         }));
         f.add(droit::rubrique!("S21.G00.20.001"), &siret);
         if let Some(r) = reference_versement(v, &ent) {
@@ -6976,7 +7028,7 @@ bloc S21.G00.20 qui les paie ne se devine pas. Si ce code d'organisme a été sa
                     periode: periode_du_mois,
                     date_paiement: echeances.get(&siret).copied(),
                     destinataire: Destinataire::Complementaire,
-                    credit: bordereau::credit(Destinataire::Complementaire, a.credit, Montant::ZERO),
+                    credit: bordereau::credit(Destinataire::Complementaire, a.credit, Montant::ZERO)?,
                 });
             }
         }
@@ -6989,7 +7041,7 @@ bloc S21.G00.20 qui les paie ne se devine pas. Si ce code d'organisme a été sa
     if !dgfip.is_empty() {
         let montant = a_verser_a_la_dgfip(du);
         let reste = if montant.est_nul() { (-du).max(Montant::ZERO) } else { Montant::ZERO };
-        let credit = bordereau::credit(Destinataire::Dgfip, reste, Montant::ZERO);
+        let credit = bordereau::credit(Destinataire::Dgfip, reste, Montant::ZERO)?;
         ordres.insert(0, Some(OrdreDePaiement { organisme: DGFIP, reference: Some(DGFIP_PAS.to_string()), montant, periode: periode_du_mois, date_paiement: None, destinataire: Destinataire::Dgfip, credit }));
     }
     f.lignes.splice(place_dgfip..place_dgfip, dgfip);
@@ -7212,7 +7264,7 @@ mod tests {
         let e = composants_de_versement(&fichier_55("01042026", "30042026", "203", true)).unwrap_err().phrase;
         assert!(e.contains("MARTIN") && e.contains("203") && e.contains("ne se lit nulle part"), "{}", e);
         let e = composants_de_versement(&fichier_55("01042026", "30042026", "202", false)).unwrap_err().phrase;
-        assert!(e.contains("100") && e.contains("S21.G00.15"), "{}", e);
+        assert!(e.contains("l'adhésion 100, que la DSN ne déclare pas"), "{}", e);
     }
 
     // ------------------------------------------------------------ l'arret de travail

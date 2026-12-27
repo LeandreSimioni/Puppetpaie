@@ -26,7 +26,9 @@ use crate::classeur::{Feuille, Style, Vertical, CORPS_DU_CLASSEUR};
 use serde::{Serialize, Serializer};
 use socle::ecran::SorteDeRangee;
 
+use droit::avis::{Detail, Selon};
 use droit::contexte::Contexte;
+use droit::source::TexteALire;
 use socle::echec::{erreur, Classe};
 use socle::grandeurs::{Cachets, Coefficient, Heures, Jours, Montant, Taux};
 use engagement::ligne::{QuantiteDeLigne, TauxDeLigne};
@@ -817,16 +819,34 @@ impl Section {
 /// reprend la portait a part, la case a remplir (`droit::fiche::CaseARemplir` : la page du plan comptable ou ajouter un
 /// compte, la case d'une fiche). Le journal comptable du mois les rend (`ecritures_comptables::ecritures_du_mois`) ; la
 /// route dit chacun une fois : sa phrase seule, ou, avec sa case, comme un refus qui mene a sa case.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct AvertissementSitue {
     pub phrase: String,
+    pub detail: String,
+    /// Les textes qui le fondent, a lire a cote de lui ; aucun : il constate un fichier de la compagnie.
+    pub lire: Vec<droit::source::TexteALire>,
     pub remplir: Option<droit::fiche::CaseARemplir>,
 }
 
 impl AvertissementSitue {
-    /// Un avertissement qu'aucune case ne regle.
+    /// Un constat qu'aucune case ne regle.
     pub fn sans_case(phrase: String) -> AvertissementSitue {
-        AvertissementSitue { phrase, remplir: None }
+        AvertissementSitue { phrase, detail: String::new(), lire: Vec::new(), remplir: None }
+    }
+
+    /// Un avis, avec les textes qui le fondent.
+    pub fn de_l_avis(a: &droit::avis::Avis) -> AvertissementSitue {
+        AvertissementSitue { detail: a.detail().to_string(), lire: a.liens().to_vec(), ..AvertissementSitue::sans_case(a.texte().to_string()) }
+    }
+
+    /// Le meme, parmi ceux d'autres salaries : il nomme le sien.
+    pub fn de_qui(self, qui: &str) -> AvertissementSitue {
+        AvertissementSitue { phrase: format!("{} : {}", qui, self.phrase), ..self }
+    }
+
+    /// Se dit-il a part, dans son encart : il a une case a remplir, ou un texte a lire ?
+    pub fn a_part(&self) -> bool {
+        self.remplir.is_some() || !self.lire.is_empty()
     }
 }
 
@@ -842,10 +862,10 @@ pub struct Tableau {
     /// Ce que le tableau dit : la route le dit une fois, dans le rang du titre de son ecran (`routes::archives::exporter`) ;
     /// le fichier l'ecrit sous lui (`a_dire`).
     pub avertissements: Vec<String>,
-    /// Les avertissements qu'une case regle (`AvertissementSitue`), hors d'`avertissements` : la route les rend une fois,
+    /// Les avertissements qu'une case regle ou qu'un texte fonde (`AvertissementSitue::a_part`), hors d'`avertissements` : la route les rend une fois,
     /// chacun avec sa case (`routes::archives::exporter`) ; le fichier les ecrit apres les autres (`a_dire`).
     pub a_completer: Vec<AvertissementSitue>,
-    pub sources: Vec<String>,
+    pub sources: SourcesDeLEtat,
     pub mois: Vec<Mois>,
     pub format: FormatDExport,
     pub fichier: Option<PathBuf>,
@@ -888,6 +908,52 @@ pub fn nom_du_fichier<S: Serializer>(f: &Option<PathBuf>, s: S) -> Result<S::Ok,
     }
 }
 
+/// D'OU VIENNENT LES CHIFFRES D'UN ETAT, ET LES TEXTES QUI LES FONDENT. La provenance est un fait de la compagnie
+/// (`droit::detail!` : elle ne nomme aucun texte) ; un texte vient par `Selon`, avec ses mots et son adresse. Le fichier
+/// les ecrit sous le tableau (`ecrites`) ; l'ecran les range dans son depliant « Sources » (`montrees`, `liens`).
+#[derive(Clone, Debug, Default)]
+pub struct SourcesDeLEtat {
+    provenances: Vec<Detail>,
+    textes: Vec<Selon>,
+}
+
+impl SourcesDeLEtat {
+    /// D'ou viennent ses chiffres.
+    pub fn de(provenance: Detail) -> SourcesDeLEtat {
+        SourcesDeLEtat { provenances: vec![provenance], textes: Vec::new() }
+    }
+
+    /// Une autre provenance, a la suite.
+    pub fn et_de(mut self, provenance: Detail) -> SourcesDeLEtat {
+        self.provenances.push(provenance);
+        self
+    }
+
+    /// Un texte qui le fonde ; le meme passage ne s'y ecrit qu'une fois.
+    pub fn selon(mut self, texte: impl Into<Selon>) -> SourcesDeLEtat {
+        let texte = texte.into();
+        if !self.textes.contains(&texte) {
+            self.textes.push(texte);
+        }
+        self
+    }
+
+    /// Elles telles que le fichier les ecrit, une par ligne : un texte avec ses mots, son nom et l'adresse ou il se lit.
+    pub fn ecrites(&self) -> Vec<String> {
+        self.provenances.iter().map(Detail::to_string).chain(self.textes.iter().flat_map(Selon::ecrits)).collect()
+    }
+
+    /// Elles telles que l'ecran les montre, les liens a cote (`liens`).
+    pub fn montrees(&self) -> Vec<String> {
+        self.provenances.iter().map(Detail::to_string).chain(self.textes.iter().flat_map(|s| s.mots().lines().map(str::to_string).collect::<Vec<_>>())).collect()
+    }
+
+    /// Les textes, chacun ouvert sur son passage.
+    pub fn liens(&self) -> Vec<TexteALire> {
+        self.textes.iter().flat_map(Selon::liens).collect()
+    }
+}
+
 impl Tableau {
     /// Ce que le fichier du tableau dit sous lui : ses avertissements, puis ceux qu'une case regle.
     fn a_dire(&self) -> impl Iterator<Item = &str> {
@@ -904,7 +970,7 @@ impl Tableau {
             total: None,
             avertissements: Vec::new(),
             a_completer: Vec::new(),
-            sources: Vec::new(),
+            sources: SourcesDeLEtat::default(),
             mois: Vec::new(),
             format: FormatDExport::Csv,
             fichier: None,
@@ -951,7 +1017,7 @@ pub fn section_du_mois(m: &Option<Mois>) -> R<String> {
 
 /// Le refus d'une ligne rangee par son mois qui n'en porte pas.
 pub fn sans_mois() -> Echec {
-    erreur(Classe::Illisible, "Une ligne de l'état n'a pas de mois.")
+    erreur(Classe::Illisible, socle::mots!("Une ligne de l'état n'a pas de mois."))
 }
 
 // ------------------------------------------------------------------ totaux
@@ -1191,9 +1257,10 @@ pub fn csv_tableau(t: &Tableau, ctx: Option<&Contexte>) -> R<Vec<u8>> {
         ligne(&mut s, &[]);
         ligne(&mut s, &[format!("! {}", a)]);
     }
-    if !t.sources.is_empty() {
+    let sources = t.sources.ecrites();
+    if !sources.is_empty() {
         ligne(&mut s, &[]);
-        for src in &t.sources {
+        for src in &sources {
             ligne(&mut s, &[format!("Source : {}", src)]);
         }
     }
@@ -1235,7 +1302,7 @@ struct FichierTableau<'a> {
     sections: &'a [Section],
     total: Option<&'a Ligne>,
     avertissements: Vec<&'a str>,
-    sources: &'a [String],
+    sources: Vec<String>,
     donnees_personnelles: bool,
     format: FormatDExport,
     fichier: Option<&'a socle::fichiers::NomDeFichier>,
@@ -1252,7 +1319,7 @@ pub fn json_tableau(t: &Tableau, _ctx: Option<&Contexte>) -> R<Vec<u8>> {
         sections: &t.sections,
         total: t.total.as_ref(),
         avertissements: t.a_dire().collect(),
-        sources: &t.sources,
+        sources: t.sources.ecrites(),
         donnees_personnelles: t.donnees_personnelles,
         format: t.format,
         fichier: None,
@@ -1283,7 +1350,7 @@ fn ecrire_cellule(ws: &mut Feuille, ligne: u32, col: u16, v: Option<&Val>, nombr
 fn nom_de_feuille(t: &Tableau) -> R<&'static str> {
     let nom = t.etat.as_str();
     if nom.is_empty() || nom.chars().count() > 31 || nom.chars().any(|c| "[]:*?/\\'".contains(c)) {
-        return Err(refus(format!(
+        return Err(refus(socle::mots!(
             "L'état « {} » ne peut pas nommer une feuille Excel : 31 caractères au plus, sans crochet, deux-points, astérisque, point d'interrogation, barre ni apostrophe. Le renommer dans le moteur.",
             nom
         )));
@@ -1336,7 +1403,7 @@ pub fn xlsx_tableau(t: &Tableau, ctx: Option<&Contexte>) -> R<Vec<u8>> {
         ws.texte(ligne, 0, format!("! {}", a), &simple);
         ligne += 1;
     }
-    for s in &t.sources {
+    for s in &t.sources.ecrites() {
         ws.texte(ligne, 0, format!("Source : {}", s), &simple);
         ligne += 1;
     }
@@ -1383,7 +1450,7 @@ pub fn html_tableau(t: &Tableau, ctx: Option<&Contexte>) -> R<Vec<u8>> {
         if t.donnees_personnelles { " &mdash; porte des données personnelles" } else { "" }
     );
     let pied: String = t.a_dire().map(|a| format!("<p class='note'>! {}</p>", echapper(a))).collect::<String>()
-        + &t.sources.iter().map(|s| format!("<p class='source'>Source : {}</p>", echapper(s))).collect::<String>();
+        + &t.sources.ecrites().iter().map(|s| format!("<p class='source'>Source : {}</p>", echapper(s))).collect::<String>();
     let page = format!(
         "<!DOCTYPE html><html lang='fr'><head><meta charset='utf-8'><title>{} — {}</title><style>{} body{{font-size:10pt;margin:24px}}td,th{{font-size:9pt}}</style></head><body>{}<table><tr>{}</tr>{}</table>{}</body></html>",
         echapper(&t.titre),
@@ -1645,7 +1712,7 @@ pub fn pdf_tableau(t: &Tableau, ctx: Option<&Contexte>) -> R<Vec<u8>> {
     let rangs: Vec<(Vec<String>, SorteDeRangee)> = rangees(t).into_iter().map(|(d, genre)| (t.colonnes.iter().map(|c| cellule_lisible(d, c, genre)).collect(), genre)).collect();
     let rangs: Vec<(Vec<String>, SorteDeRangee)> = rangs.into_iter().map(|(cellules, genre)| (en_retrait(cellules, genre), genre)).collect();
     let entetes: Vec<(String, bool)> = t.colonnes.iter().map(|c| (c.libelle.clone(), c.a_droite())).collect();
-    let d = description_pdf(&t.titre, &t.periode, lire_nom(ctx), &sous, &format!("{} — {}", t.titre, t.periode), &entetes, &rangs, &t.a_dire().map(str::to_string).collect::<Vec<_>>(), &t.sources, t.orientation);
+    let d = description_pdf(&t.titre, &t.periode, lire_nom(ctx), &sous, &format!("{} — {}", t.titre, t.periode), &entetes, &rangs, &t.a_dire().map(str::to_string).collect::<Vec<_>>(), &t.sources.ecrites(), t.orientation);
     pdf_fabrique(&d)
 }
 
@@ -1666,7 +1733,7 @@ pub fn octets(t: &Tableau, ctx: Option<&Contexte>) -> R<Vec<u8>> {
         | FormatDExport::Sage
         | FormatDExport::Quadra
         | FormatDExport::Ebp
-        | FormatDExport::Pennylane) => Err(refus(format!("Format inconnu pour cet état : « {} ».", autre))),
+        | FormatDExport::Pennylane) => Err(refus(socle::mots!("Format inconnu pour cet état : « {} ».", autre))),
     }
 }
 
@@ -1680,7 +1747,7 @@ pub fn format_possible(fmt: Option<FormatDExport>, formats: &[FormatDExport]) ->
                 Some(f) => f.as_str(),
                 None => "",
             };
-            Err(refus(format!("Format inconnu pour cet état : « {} ». Les formats possibles sont {}.", ecrit, formats.iter().map(|f| f.as_str()).collect::<Vec<_>>().join(", "))))
+            Err(refus(socle::mots!("Format inconnu pour cet état : « {} ». Les formats possibles sont {}.", ecrit, formats.iter().map(|f| f.as_str()).collect::<Vec<_>>().join(", "))))
         }
     }
 }

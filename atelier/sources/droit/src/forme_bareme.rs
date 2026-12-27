@@ -355,6 +355,9 @@ forme! {
         pub sante_obligatoire: Option<SanteObligatoire>,
         #[serde(deserialize_with = "datee::suite")]
         pub abattement_csg: Coefficient,
+        /// L'indemnite d'activite partielle, et la CSG et la CRDS qu'elle supporte.
+        #[serde(deserialize_with = "datee::facultative")]
+        pub activite_partielle: Option<ActivitePartielle>,
         /// La part du brut que l'abattement de la CSG abat : sous un multiple du plafond de la paie (CSS L. 136-2, I).
         #[serde(deserialize_with = "datee::suite")]
         pub limite_abattement_csg: LimiteDeLAbattementCsg,
@@ -416,6 +419,9 @@ forme! {
         /// soit du, c'est `Pile::forfait_social_est_du`.
         #[serde(deserialize_with = "datee::facultative")]
         pub forfait_social: Option<ForfaitSocial>,
+        /// La contribution de l'employeur sur les indemnites de rupture.
+        #[serde(deserialize_with = "datee::facultative")]
+        pub contribution_de_rupture: Option<ContributionDeRupture>,
         // La compagnie doit-elle le forfait social cette annee ? `contexte::EpoquesDuBareme::empiler` seul le pose
         // (`ForfaitSocialDu`) ; se lit par `Pile::forfait_social_est_du`.
         #[serde(skip)]
@@ -448,7 +454,7 @@ forme! {
         // Ce que la sante et la prevoyance dites ont sous le minimum de la loi ou de la convention (`bareme::bareme_sante`,
         // `bareme::bareme_prevoyance`) : la paie se calcule aux taux dits, et le dit avec son texte (`engagement::a_verifier`).
         #[serde(skip)]
-        pub sous_un_minimum: Vec<String>,
+        pub sous_un_minimum: Vec<crate::avis::Avis>,
         // Ce que le moteur pose sur la pile : l'etablissement du salarie (`bareme::surcharger`). La compagnie, la pile la
         // recoit typee (`bareme::EntrepriseLue`), elle ne la porte pas.
         #[serde(skip)]
@@ -684,6 +690,41 @@ forme! {
         pub total: Montant,
         pub en_vigueur_depuis: socle::date::Jour,
     }
+}
+
+forme! {
+    /// L'INDEMNITE D'ACTIVITE PARTIELLE, que la compagnie verse par heure chomee (C. trav. L5122-1, II) : `taux` du salaire
+    /// horaire brut, dans la limite de `plafond_en_smic` Smic horaires (R5122-18) ; `minimum`, le moins qu'elle donne a un
+    /// temps plein, le Smic net (L3232-1), vide quand aucun texte depose ne le dit.
+    pub struct ActivitePartielle {
+        pub taux: Taux,
+        pub plafond_en_smic: Coefficient,
+        pub minimum: Option<MontantUnitaire>,
+        pub remboursement: RemboursementDeLEtat,
+        pub csg: CsgDUnRevenuDeRemplacement,
+        /// Ce qui se doit a la place sur un contrat d'usage dont le spectacle est annule : la remuneration entiere.
+        pub contrat_d_usage: Fondement,
+    }
+}
+
+/// CE QUE L'ETAT REMBOURSE A LA COMPAGNIE d'une heure chomee (D5122-13), pour le lui dire : `taux` du meme salaire, au
+/// moins `minimum`.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RemboursementDeLEtat {
+    pub taux: Taux,
+    pub minimum: MontantUnitaire,
+    pub source: Fondement,
+}
+
+/// LA CSG ET LA CRDS D'UN REVENU DE REMPLACEMENT (CSS L136-8, II, 1°).
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CsgDUnRevenuDeRemplacement {
+    pub deductible: Taux,
+    pub non_deductible: Taux,
+    pub crds: Taux,
+    pub source: Fondement,
 }
 
 forme! {
@@ -930,7 +971,7 @@ crate::cle_opaque! {
     /// que le bareme n'a pas, comme l'arrete la nomme : `atelier/reference/sources/montant-net-social/
     /// legi-arrete-20160225-bulletin/LEGIARTI000049854119.xml`). Gardee telle que lue (`cle_opaque!`) : l'AT/MP s'y ecrit
     /// avec un tiret court ou un tiret long (la table de lecture prend le tiret long, celui du corps du socle) ; celles que
-    /// le moteur lit ou pose sont des constantes (`FAMILLE_RETRAITE`, `FAMILLE_ALLEGEMENTS`, `FAMILLE_CONGES_SPECTACLES`).
+    /// le moteur lit ou pose sont des constantes (`FAMILLE_RETRAITE`, `FAMILLE_ALLEGEMENTS`, `FAMILLE_CSG`, `FAMILLE_CONGES_SPECTACLES`).
     pub struct FamilleDeCotisation, "famille d'une cotisation";
 }
 
@@ -938,6 +979,8 @@ crate::cle_opaque! {
 pub const FAMILLE_RETRAITE: FamilleDeCotisation = FamilleDeCotisation::du_moteur("RETRAITE");
 /// La famille des lignes que le calcul compose pour les reductions et exonerations de cotisations.
 pub const FAMILLE_ALLEGEMENTS: FamilleDeCotisation = FamilleDeCotisation::du_moteur("EXONÉRATIONS ET ALLÈGEMENTS DE COTISATIONS");
+/// La famille des lignes de la CSG et de la CRDS.
+pub const FAMILLE_CSG: FamilleDeCotisation = FamilleDeCotisation::du_moteur("CSG / CRDS");
 /// La famille de la cotisation a la caisse des Congés Spectacles, que l'import d'un bulletin lit
 /// (`routes::importation::bulletins`, la marque d'un intermittent).
 pub const FAMILLE_CONGES_SPECTACLES: FamilleDeCotisation = FamilleDeCotisation::du_moteur("CONGÉS SPECTACLES");
@@ -955,6 +998,10 @@ pub const VERSEMENT_MOBILITE_ADDITIONNEL: IdDeCotisation = IdDeCotisation::du_mo
 pub const VERSEMENT_MOBILITE_REGIONAL: IdDeCotisation = IdDeCotisation::du_moteur("versement_mobilite_regional");
 pub const REGIME_LOCAL: IdDeCotisation = IdDeCotisation::du_moteur("regime_local");
 pub const FORFAIT_SOCIAL: IdDeCotisation = IdDeCotisation::du_moteur("forfait_social");
+/// La contribution de l'employeur sur les indemnites de rupture (`calcul::rupture`).
+pub const CONTRIBUTION_DE_RUPTURE: IdDeCotisation = IdDeCotisation::du_moteur("contribution_de_rupture");
+/// La famille des contributions que l'employeur paie seul.
+pub const FAMILLE_DE_L_EMPLOYEUR: FamilleDeCotisation = FamilleDeCotisation::du_moteur("AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR");
 pub const CCN: IdDeCotisation = IdDeCotisation::du_moteur("ccn");
 pub const RETRAITE_T1: IdDeCotisation = IdDeCotisation::du_moteur("retraite_t1");
 /// Les lignes du bareme que le calcul lit par leur cle : la CSG deductible et la CSG-CRDS non deductible (le net fiscal,
@@ -962,6 +1009,9 @@ pub const RETRAITE_T1: IdDeCotisation = IdDeCotisation::du_moteur("retraite_t1")
 /// bulletin et les ecarts groupent), l'AT/MP.
 pub const CSG_DED: IdDeCotisation = IdDeCotisation::du_moteur("csg_ded");
 pub const CSG_CRDS_ND: IdDeCotisation = IdDeCotisation::du_moteur("csg_crds_nd");
+/// Les memes, de l'indemnite d'activite partielle (`calcul::remplacement`).
+pub const CSG_DED_REMPLACEMENT: IdDeCotisation = IdDeCotisation::du_moteur("csg_ded_remplacement");
+pub const CSG_CRDS_ND_REMPLACEMENT: IdDeCotisation = IdDeCotisation::du_moteur("csg_crds_nd_remplacement");
 pub const VIEIL_PLAF: IdDeCotisation = IdDeCotisation::du_moteur("vieil_plaf");
 pub const VIEIL_DEPLAF: IdDeCotisation = IdDeCotisation::du_moteur("vieil_deplaf");
 pub const APEC_T1: IdDeCotisation = IdDeCotisation::du_moteur("apec_t1");
@@ -1812,6 +1862,19 @@ forme! {
         pub code81: CodeCotisation81,
         pub ctp_regularisation: crate::organismes::CodeCtp,
         pub qualifiant_regularisation: crate::organismes::QualifiantDAssiette,
+    }
+}
+
+forme! {
+    /// LA CONTRIBUTION DE L'EMPLOYEUR SUR L'INDEMNITE D'UNE RUPTURE CONVENTIONNELLE OU D'UNE MISE A LA RETRAITE (CSS L137-12,
+    /// `atelier/reference/sources/code-de-la-securite-sociale/xml/L137-12.xml`) : `taux_pat` de la part de l'indemnite
+    /// exclue des cotisations, pour les fins de contrat `motifs` ; sa base et sa cotisation au nominatif.
+    pub struct ContributionDeRupture {
+        #[serde(deserialize_with = "socle::grandeurs::lu::court::deserialize")]
+        pub taux_pat: Taux,
+        pub motifs: Vec<crate::natures::MotifDeRupture>,
+        pub bloc78: BaseAssujettie,
+        pub code81: CodeCotisation81,
     }
 }
 

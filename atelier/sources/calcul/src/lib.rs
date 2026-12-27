@@ -29,6 +29,8 @@ pub mod heures_en_plus;
 mod net;
 mod plafonds;
 pub mod reduction;
+mod remplacement;
+mod rupture;
 
 use cotisation::{BaseDeCotisation, LigneCotisation};
 use deduction::DeductionForfaitaire;
@@ -63,8 +65,8 @@ pub struct Chiffres {
     pub assiette_chomage: Montant,
     pub prevoyance_reintegree: Montant,
     /// Ce que la deduction forfaitaire specifique a a dire de cette paie, puis ce qu'en disent ses heures en plus.
-    pub avis_de_la_deduction: Vec<String>,
-    pub avis_des_heures: Vec<String>,
+    pub avis_de_la_deduction: Vec<droit::avis::Avis>,
+    pub avis_des_heures: Vec<droit::avis::Avis>,
 }
 
 /// LE CALCUL D'UNE PAIE, etape par etape.
@@ -86,8 +88,7 @@ pub fn calculer(e: &Entrees) -> R<Chiffres> {
     let regularisees: Regularisees = plafonnees.regularisees;
     let garanties = garanties::garanties(e, brut, &regularisees, &journalier)?;
     let mut rubriques = assiettes::rubriques(e, brut, brut_csg, regularisees.abattue_csg, &garanties);
-    // Une indemnite de licenciement au-dela du du y entre, meme sans cotiser (CSS L. 136-1-1, III, 5°, a), et son salarie
-    // n'en deduit pas la part dite deductible (`net::nets`).
+    // Une indemnite de rupture au-dela du du y entre, meme sans cotiser (CSS L. 136-1-1, III, 5°, a).
     let au_dela_du_du = e.remuneration.iter().filter(|l| !l.soumis && l.csg_sans_abattement).fold(Montant::ZERO, |a, l| a + l.montant);
     let base_csg = rubriques.somme(|r| r.csg) + au_dela_du_du;
 
@@ -99,7 +100,7 @@ pub fn calculer(e: &Entrees) -> R<Chiffres> {
 
     // 7.5 bis a 7.5 ter : la deduction forfaitaire specifique, la limite de la prevoyance, la retraite de l'annee, la limite
     // des conges. Chacune change les assiettes des rubriques.
-    let mut abattue = deduction::abattre(e, &mut rubriques, plafond);
+    let mut abattue = deduction::abattre(e, &mut rubriques, plafond)?;
     let reintegree = assiettes::reintegrer_la_prevoyance(e, &mut rubriques, &mut abattue, plafonnees, garanties.contributions)?;
     let retraite = assiettes::retraite(e, &mut rubriques, reintegree.cotise, abattue.as_ref())?;
     assiettes::limiter_les_conges(e, &mut rubriques);
@@ -153,8 +154,22 @@ pub fn calculer(e: &Entrees) -> R<Chiffres> {
         *bases.entry(Assiette::IjSubrogeesAssiettePas).or_insert(Montant::ZERO) += assiette_pas;
     }
 
+    // La CSG et la CRDS de l'indemnite d'activite partielle, une fois connu ce que le salaire laisse.
+    if let Some(d) = remplacement::csg_du_remplacement(e, brut, c.salariales)? {
+        c.salariales += d.lignes.iter().map(|l| l.montant_sal).sum();
+        bases.extend(remplacement::assiettes(&d));
+        c.lignes.extend(d.lignes);
+    }
+
+    // La contribution de l'employeur sur l'indemnite d'une rupture conventionnelle ou d'une mise a la retraite.
+    if let Some((ligne, assiette)) = rupture::contribution(e)? {
+        c.patronales += ligne.montant_pat;
+        bases.insert(Assiette::ContributionDeRupture, assiette);
+        c.lignes.push(ligne);
+    }
+
     // 7.10 : les nets.
-    let nets = net::nets(e, &c.lignes, brut, c.salariales, c.patronales, exonere, au_dela_du_du)?;
+    let nets = net::nets(e, &c.lignes, brut, c.salariales, c.patronales, exonere)?;
     let mut net_imposable = nets.imposable;
     if let Some(reste) = &e.reste_non_imposable {
         let part = if net_imposable <= Montant::ZERO { Montant::ZERO } else { net_imposable.min(reste.clone()?) };

@@ -276,7 +276,7 @@ fn texte_de_base(nat: &Nature, partie: Partie) -> R<String> {
         Partie::Contrat => nat.modele_contrat(),
         Partie::Avenant => nat.modele_avenant(),
     };
-    let nom = nom.ok_or_else(|| refus(format!("La nature {} n'a pas de contrat écrit.", nat.libelle)))?;
+    let nom = nom.ok_or_else(|| refus(socle::mots!("La nature {} n'a pas de contrat écrit.", nat.libelle)))?;
     lire_texte(&disque::fichiers::dossier_du_code().join("modeles").join(nom))
 }
 
@@ -313,7 +313,7 @@ fn designe<'a>(m: &'a ModelesDeContrat, nat: &Nature, id: Option<&IdDeModele>) -
         Some(id) => {
             let s = special(m, id)?;
             if s.nature != nat.cle {
-                return Err(refus(format!("{} n'est pas un modèle de {}. Rien n'est écrit.", s.nom_dit(), nat.nom_du_contrat())));
+                return Err(refus(socle::mots!("{} n'est pas un modèle de {}. Rien n'est écrit.", s.nom_dit(), nat.nom_du_contrat())));
             }
             Ok((s.nom_dit(), Some(s)))
         }
@@ -340,12 +340,12 @@ pub(crate) fn du_contrat(ctx: &Contexte, p: &Paie) -> R<ModeleDuContrat> {
     let choix = p.engagement.ecrit.modele_contrat.as_ref().filter(|id| !m.supprimes.contains(id));
     let choisi = match choix {
         Some(id) => Some(m.speciaux.iter().find(|s| s.id == *id).ok_or_else(|| {
-            refus(format!("Le contrat de {} suit le modèle {}, que la compagnie n'a pas : en choisir un autre dans son engagement (Avancé › Modèle de contrat). Rien n'est écrit.", p.salarie.id, id))
+            refus(socle::mots!("Le contrat de {} suit le modèle {}, que la compagnie n'a pas : en choisir un autre dans son engagement (Avancé › Modèle de contrat). Rien n'est écrit.", p.salarie.id, id))
         })?),
         None => m.defauts.get(&nat.cle).map(|id| special(&m, id)).transpose()?,
     };
     match choisi {
-        Some(s) if s.nature != nat.cle => Err(refus(format!("{} est un modèle de {}, pas de {} : en choisir un autre. Rien n'est écrit.", s.nom_dit(), s.nature.proprietes()?.nom_du_contrat(), nat.nom_du_contrat()))),
+        Some(s) if s.nature != nat.cle => Err(refus(socle::mots!("{} est un modèle de {}, pas de {} : en choisir un autre. Rien n'est écrit.", s.nom_dit(), s.nature.proprietes()?.nom_du_contrat(), nat.nom_du_contrat()))),
         Some(s) => modele_lu(s.nom_dit(), false, &s.contrat.texte, &s.avenant.texte),
         None => modele_lu(nom_de_base(&nat), true, &texte_de_base(&nat, Partie::Contrat)?, &texte_de_base(&nat, Partie::Avenant)?),
     }
@@ -406,7 +406,7 @@ impl Decoupe {
             let cle = fabrique_pdf::modele::CLES.iter().find(|k| l.starts_with(**k)).copied();
             match cle {
                 Some(k @ "ARTICLE:") if d.queue.is_empty() => d.articles.push(Paragraphe { titre: l[k.len()..].trim().to_string(), lignes: vec![l.to_string()] }),
-                Some("ARTICLE:") => return Err(refus("Ce modèle a un paragraphe après ses signatures : il ne se découpe pas en paragraphes. Rien n'est écrit.")),
+                Some("ARTICLE:") => return Err(refus(socle::mots!("Ce modèle a un paragraphe après ses signatures : il ne se découpe pas en paragraphes. Rien n'est écrit."))),
                 _ if d.articles.is_empty() => d.tete.push(l.to_string()),
                 Some(_) => d.queue.push(l.to_string()),
                 None if d.queue.is_empty() => d.articles.last_mut().into_iter().for_each(|a| a.lignes.push(l.to_string())),
@@ -966,7 +966,7 @@ fn apercu(ctx: &Contexte, c: ChargeApercu) -> R<Apercu> {
     let p = paies
         .into_iter()
         .find(|p| p.salarie.id == vise.salarie && p.engagement.contrat().debut() == vise.debut)
-        .ok_or_else(|| refus(format!("Aucun engagement validé de {} du {} en {} : en choisir un de la liste.", vise.salarie, vise.debut.jj_mm_aaaa(), vise.mois.etiquette())))?;
+        .ok_or_else(|| refus(socle::mots!("Aucun engagement validé de {} du {} en {} : en choisir un de la liste.", vise.salarie, vise.debut.jj_mm_aaaa(), vise.mois.etiquette())))?;
     let modele = modele_lu(nom.clone(), s.is_none(), &texte_de(&nat, s, Partie::Contrat)?, &texte_de(&nat, s, Partie::Avenant)?)?;
     let ent = documents::avenant::ent_du_mois(ctx, vise.mois);
     let d = documents::DossierDeTravail::Apercus.sous(&ctx.racine);
@@ -1048,7 +1048,7 @@ fn nom_libre(m: &ModelesDeContrat, sauf: Option<&IdDeModele>, nom: &socle::forme
     // Un nom dit n'est jamais blanc (`TexteDit`) : sur une ligne, il garde au moins un mot.
     let nom = une_ligne(nom);
     if m.speciaux.iter().any(|s| s.nom == nom && Some(&s.id) != sauf) {
-        return Err(refus(format!("La compagnie a déjà un modèle « {} » : lui donner un autre nom. Rien n'est écrit.", nom)));
+        return Err(refus(socle::mots!("La compagnie a déjà un modèle « {} » : lui donner un autre nom. Rien n'est écrit.", nom)));
     }
     Ok(nom)
 }
@@ -1080,7 +1080,7 @@ fn ecrire_modele(ctx: &Contexte, c: ChargeEcrire) -> R<Fait> {
         let deja = manques(&nat, partie, &avant)?;
         let neufs: Vec<String> = manques(&nat, partie, &texte)?.into_iter().filter(|x| !deja.contains(x)).collect();
         if !neufs.is_empty() {
-            return Err(refus(format!("{}{} serait faux ainsi. {} Rien n'est écrit.", s.nom_dit(), if partie == Partie::Avenant { ", son avenant," } else { "" }, neufs.join(" "))));
+            return Err(refus(socle::mots!("{}{} serait faux ainsi. {} Rien n'est écrit.", s.nom_dit(), if partie == Partie::Avenant { ", son avenant," } else { "" }, neufs.join(" "))));
         }
         s.partie_mut(partie).texte = texte;
     }
@@ -1203,10 +1203,9 @@ impl ModeleAuChoix {
 }
 
 /// CE QUE LE « i » DE LA PAGE DIT : comment faire le modele de la compagnie ; le francais suit.
-pub(crate) const COMMENT_FAIRE: [&str; 5] = [
+pub(crate) const COMMENT_FAIRE: [&str; 4] = [
     "Le modèle de base porte ce que la loi exige et suit les mises à jour. « + un modèle » en ouvre une copie, à votre goût.",
     "Une donnée choisie dans la liste se remplit d'elle-même. Une ligne qui a une condition ne s'écrit que si cette donnée est remplie. **texte** met en gras.",
     "Ce que la loi exige doit rester : le logiciel dit quelle donnée manque. Si la base change avec une mise à jour, votre modèle dit quels paragraphes ont changé.",
     "Un engagement peut prendre un autre modèle que celui par défaut (Avancé). Un contrat parti garde son texte.",
-    documents::contrat_ecrit::EN_FRANCAIS,
 ];

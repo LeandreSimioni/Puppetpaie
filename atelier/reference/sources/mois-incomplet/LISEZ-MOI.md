@@ -2,7 +2,7 @@
 
 | fichier | ce que c'est | relevé |
 |---|---|---|
-| `legifrance-cass-soc-19990120-96-45042-20261030.pdf` (et sa transcription `.md`) | Cass. soc., 20/01/1999, n° 96-45.042, inédit | par Léandre, sur Légifrance, le 30/10/2026 |
+| `legifrance-cass-soc-19990120-96-45042-20261030.pdf` (et sa transcription `.md`) | Cass. soc., 20/01/1999, n° 96-45.042, inédit, <https://www.legifrance.gouv.fr/juri/id/JURITEXT000007619572/> | par Léandre, sur Légifrance, le 30/10/2026 |
 
 Lu aussi, sans le republier : l'article des Éditions Lamy Liaisons « Jurisprudence : calcul par rapport à l'horaire réel »
 (publié le 21/02/2025, mis à jour le 26/03/2025). L'original, d'un éditeur privé, est dans le dépôt privé,

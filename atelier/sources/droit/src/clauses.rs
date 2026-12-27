@@ -6,6 +6,8 @@
 //! Le module rend ce que dit la convention, ou ce qui manque pour le dire ; il ne choisit pas entre la convention et la
 //! loi (l'appelant : `engagement::solde`).
 
+use crate::avis::{texte_de, Detail, Selon};
+use crate::detail;
 use crate::emplois;
 use crate::fiche::{AnnexeConvention, CategorieConventionnelle, ChampsSalarie, CodeEmploiFt, Idcc, JaugeAnnexe1, Lue, Statut, StatutCategorielRc};
 use crate::minima::CleDeGrille;
@@ -780,8 +782,8 @@ pub fn categorie_imprimee(idcc: Option<&Idcc>, c: &CategorieConventionnelle) -> 
     Ok(dite.map(|(_, l)| premiere_phrase(l)))
 }
 
-fn non_relevees(idcc: Option<&Idcc>) -> String {
-    format!("les clauses de {} ne sont pas relevées", nom(idcc))
+fn non_relevees(idcc: Option<&Idcc>) -> Detail {
+    detail!("les clauses de {} ne sont pas relevées", nom(idcc))
 }
 
 // ------------------------------------------------------------ la categorie
@@ -982,6 +984,12 @@ fn categorie_du_classement(s: crate::fiche::StatutConventionnel) -> Option<Categ
     }
 }
 
+/// Ce qui fonde la loi seule, quand la convention ne dit rien ou n'est pas relevee : ses clauses ne s'appliquent que
+/// plus favorables, et la personne les verifie.
+fn par_la_loi() -> R<Selon> {
+    Ok((&crate::avis::textes()?.clauses_de_la_convention).into())
+}
+
 // --------------------------------------------------------------- le preavis
 /// Le preavis de la convention, en mois de salaire. `mois` vaut `None` quand la convention ne dit rien -- pas relevee, ou
 /// pas de categorie -- et `pourquoi` le dit ; 0 quand le motif n'ouvre pas de preavis ; `jours` pour un preavis dit en
@@ -996,31 +1004,34 @@ pub struct PreavisDit {
     pub mois: Option<Coefficient>,
     pub article: Option<String>,
     pub jours: Option<Jours>,
-    pub pourquoi: Option<String>,
+    pub pourquoi: Option<Detail>,
+    /// Le texte qui le dit.
+    pub selon: Selon,
 }
 
 /// Le motif est un code de la norme (S21.G00.62.002) : les listes d'une convention suivent son texte, plus large que les
 /// motifs qu'une nature permet (089).
 pub fn preavis_mois(idcc: Option<&Idcc>, categorie: Option<&CategorieConventionnelle>, anciennete: Anciennete, motif: Option<MotifDeRupture>, age: Option<Anciennete>) -> R<PreavisDit> {
-    let rien = |article: Option<String>, pourquoi: String| PreavisDit { mois: None, article, jours: None, pourquoi: Some(pourquoi) };
+    let rien = |article: Option<String>, pourquoi: Detail, selon: Selon| PreavisDit { mois: None, article, jours: None, pourquoi: Some(pourquoi), selon };
     let t = table()?;
     let conv = t.convention(idcc);
     if let Some(loi) = conv.and_then(|c| c.loi_seule(Section::Preavis)) {
-        return Ok(rien(None, loi.to_string()));
+        return Ok(rien(None, detail!("{}", loi), par_la_loi()?));
     }
     let Some(sec) = conv.and_then(|c| c.preavis.as_ref()) else {
-        return Ok(rien(None, non_relevees(idcc)));
+        return Ok(rien(None, non_relevees(idcc), par_la_loi()?));
     };
+    let selon = Selon::from(texte_de(&sec.source, &FICHIER, "preavis")?);
     let article = format!("{}, art. {}", nom(idcc), sec.article);
     if let Some(hors) = motif.and_then(|m| sec.motifs_hors_preavis.as_ref().and_then(|h| h.get(&m))).filter(|h| !h.is_empty()) {
-        return Ok(PreavisDit { mois: Some(Coefficient::ZERO), article: Some(article), jours: None, pourquoi: Some(hors.clone()) });
+        return Ok(PreavisDit { mois: Some(Coefficient::ZERO), article: Some(article), jours: None, pourquoi: Some(detail!("{}", hors)), selon });
     }
     let demission = motif == Some(MotifDeRupture::Demission);
     let tranches: Vec<&TranchePreavis> = match &sec.toutes_categories {
         Some(t) => t.iter().collect(),
         None => {
             let Some(c) = categorie else {
-                return Ok(rien(Some(article), "la catégorie du salarié dans la convention n'est pas connue".into()));
+                return Ok(rien(Some(article), detail!("la catégorie du salarié dans la convention n'est pas connue"), selon));
             };
             match sec.par_categorie.as_ref().and_then(|m| m.get(c)) {
                 Some(pc) if demission => match &pc.demission {
@@ -1034,10 +1045,10 @@ pub fn preavis_mois(idcc: Option<&Idcc>, categorie: Option<&CategorieConventionn
     };
     if tranches.is_empty() {
         let pourquoi = match categorie {
-            Some(c) => format!("{} ne fixe pas de préavis pour la catégorie {}", nom(idcc), categorie_en_mots(c)),
-            None => format!("{} ne fixe pas de préavis", nom(idcc)),
+            Some(c) => detail!("{} ne fixe pas de préavis pour la catégorie {}", nom(idcc), categorie_en_mots(c)),
+            None => detail!("{} ne fixe pas de préavis", nom(idcc)),
         };
-        return Ok(rien(Some(article), pourquoi));
+        return Ok(rien(Some(article), pourquoi, selon));
     }
     for t in tranches {
         if anciennete >= t.anciennete_mois_min && t.anciennete_mois_max.is_none_or(|h| anciennete < h) {
@@ -1047,14 +1058,14 @@ pub fn preavis_mois(idcc: Option<&Idcc>, categorie: Option<&CategorieConventionn
                 let produit = anciennete.semaines_entieres() * par_semaine;
                 let jours = if produit < plafond { produit } else { plafond };
                 let mois = socle::grandeurs::decimales_ecrites(jours.en_mois_de_trente_jours().a_decimales(4), 4);
-                return Ok(PreavisDit { mois: Some(mois), article: Some(article), jours: Some(jours), pourquoi: None });
+                return Ok(PreavisDit { mois: Some(mois), article: Some(article), jours: Some(jours), pourquoi: None, selon });
             }
             let mut mois = t.mois.ok_or_else(|| manque("mois"))?;
             if let Some(supplements) = sec.supplement_age.as_ref().filter(|_| !demission || sec.supplement_age_demission == Some(true)) {
                 let Some(age) = age else {
-                    let pourquoi = format!("le préavis de {} dépend de l'âge du salarié, et sa \
+                    let pourquoi = detail!("le préavis de {} dépend de l'âge du salarié, et sa \
                             date de naissance manque", article);
-                    return Ok(rien(Some(article), pourquoi));
+                    return Ok(rien(Some(article), pourquoi, selon));
                 };
                 for sup in supplements.iter() {
                     if sup.age_min <= age && age < sup.age_max {
@@ -1062,11 +1073,11 @@ pub fn preavis_mois(idcc: Option<&Idcc>, categorie: Option<&CategorieConventionn
                     }
                 }
             }
-            return Ok(PreavisDit { mois: Some(mois), article: Some(article), jours: None, pourquoi: None });
+            return Ok(PreavisDit { mois: Some(mois), article: Some(article), jours: None, pourquoi: None, selon });
         }
     }
-    let pourquoi = format!("aucune tranche de {} ne couvre {} mois d'ancienneté", article, anciennete.mois_ecrits());
-    Ok(rien(Some(article), pourquoi))
+    let pourquoi = detail!("aucune tranche de {} ne couvre {} mois d'ancienneté", article, anciennete.mois_ecrits());
+    Ok(rien(Some(article), pourquoi, selon))
 }
 
 // ------------------------------------------------------------- les baremes
@@ -1152,7 +1163,9 @@ pub struct Indemnite {
     pub lectures: Vec<(String, Montant)>,
     pub hors_primes: bool,
     pub article: Option<String>,
-    pub pourquoi: Option<String>,
+    pub pourquoi: Option<Detail>,
+    /// Le texte qui la dit : la clause commune, ou celle de l'annexe qui la remplace.
+    pub selon: Selon,
 }
 
 pub fn indemnite_licenciement(
@@ -1164,27 +1177,28 @@ pub fn indemnite_licenciement(
     motif: Option<MotifDeRupture>,
     age: Option<Anciennete>,
 ) -> R<Indemnite> {
-    let pas_releve = |pourquoi: String| Indemnite { releve: false, du: false, bas: None, haut: None, lectures: Vec::new(), hors_primes: false, article: None, pourquoi: Some(pourquoi) };
+    let pas_releve = |pourquoi: Detail| -> R<Indemnite> { Ok(Indemnite { releve: false, du: false, bas: None, haut: None, lectures: Vec::new(), hors_primes: false, article: None, pourquoi: Some(pourquoi), selon: par_la_loi()? }) };
     let t = table()?;
     let conv = t.convention(idcc);
     if let Some(loi) = conv.and_then(|c| c.loi_seule(Section::IndemniteLicenciement)) {
-        return Ok(pas_releve(loi.to_string()));
+        return pas_releve(detail!("{}", loi));
     }
     let Some(sec) = conv.and_then(|c| c.indemnite_licenciement.as_ref()) else {
-        return Ok(pas_releve(non_relevees(idcc)));
+        return pas_releve(non_relevees(idcc));
     };
     let dans = |l: &[MotifDeRupture]| motif.is_some_and(|m| l.contains(&m));
     let mut lectures: Vec<(String, Montant)> = Vec::new();
     let mut article = format!("{}, art. {}", nom(idcc), sec.article);
+    let mut selon = Selon::from(texte_de(&sec.source, &FICHIER, "indemnite_licenciement")?);
     let mut hors_primes = false;
     let mut pourquoi = None;
-    let sortie = |lectures: Vec<(String, Montant)>, article: String, hors_primes: bool, pourquoi: Option<String>, du: bool| -> R<Indemnite> {
+    let sortie = |lectures: Vec<(String, Montant)>, article: String, hors_primes: bool, pourquoi: Option<Detail>, selon: Selon, du: bool| -> R<Indemnite> {
         let (bas, haut) = if du { (lectures.iter().map(|x| x.1).min(), lectures.iter().map(|x| x.1).max()) } else { (None, None) };
-        Ok(Indemnite { releve: true, du, bas, haut, lectures, hors_primes, article: Some(article), pourquoi })
+        Ok(Indemnite { releve: true, du, bas, haut, lectures, hors_primes, article: Some(article), pourquoi, selon })
     };
     if let Some(m) = motif.filter(|_| sec.motifs_sans_indemnite.as_deref().is_some_and(dans)) {
-        let p = format!("le motif {} n'ouvre pas d'indemnité de licenciement", m);
-        return sortie(lectures, article, hors_primes, Some(p), false);
+        let p = detail!("le motif {} n'ouvre pas d'indemnité de licenciement", m);
+        return sortie(lectures, article, hors_primes, Some(p), selon, false);
     }
 
     // La convention commune d'abord ; ou, pour une convention qui distingue le motif, le bareme du motif.
@@ -1217,7 +1231,7 @@ pub fn indemnite_licenciement(
             match age {
                 None if !vises.is_empty() => {
                     set(&mut lectures, "sans_majoration_age", commun);
-                    pourquoi = Some(format!("l'indemnité de {} dépend de l'âge du salarié, et sa date de naissance manque", article));
+                    pourquoi = Some(detail!("l'indemnité de {} dépend de l'âge du salarié, et sa date de naissance manque", article));
                     vises = vises.split_off(vises.len() - 1);
                 }
                 Some(age) => vises.retain(|m| m.age_min <= age && m.age_max.is_none_or(|h| age < h)),
@@ -1244,7 +1258,7 @@ pub fn indemnite_licenciement(
                 None => {
                     set(&mut lectures, "sans_majoration_age", commun);
                     commun = majore;
-                    pourquoi = Some(format!(
+                    pourquoi = Some(detail!(
                         "la majoration de {} % dépend de l'âge du salarié, et sa date de \
                          naissance manque",
                         socle::grandeurs::ecrit::texte::dit(maj.pourcentage)
@@ -1260,10 +1274,11 @@ pub fn indemnite_licenciement(
     // le plancher (l'appelant).
     if let Some(c) = clause_d_annexe(idcc, annexe, prof, motif)? {
         article = format!("{}, {}", nom(idcc), c.article);
+        selon = texte_de(&c.source, &FICHIER, "indemnite_licenciement.par_annexe")?.into();
         hors_primes = c.hors_primes == Some(true);
         if anciennete < c.anciennete_minimale_mois {
-            let p = format!("{} demande {} mois d'ancienneté", article, c.anciennete_minimale_mois.mois_dits());
-            return sortie(Vec::new(), article, hors_primes, Some(p), false);
+            let p = detail!("{} demande {} mois d'ancienneté", article, c.anciennete_minimale_mois.mois_dits());
+            return sortie(Vec::new(), article, hors_primes, Some(p), selon, false);
         }
         let ref_ = reference()?;
         lectures = Vec::new();
@@ -1276,10 +1291,10 @@ pub fn indemnite_licenciement(
         }
     }
     if lectures.is_empty() {
-        let p = format!("{} mois d'ancienneté, et {} en demande {}", anciennete.mois_complets().mois_ecrits(), article, sec.anciennete_minimale_mois.mois_dits());
-        return sortie(lectures, article, hors_primes, Some(p), false);
+        let p = detail!("{} mois d'ancienneté, et {} en demande {}", anciennete.mois_complets().mois_ecrits(), article, sec.anciennete_minimale_mois.mois_dits());
+        return sortie(lectures, article, hors_primes, Some(p), selon, false);
     }
-    sortie(lectures, article, hors_primes, pourquoi, true)
+    sortie(lectures, article, hors_primes, pourquoi, selon, true)
 }
 
 /// Pose `k` a `v` dans une liste ordonnee de paires : une cle existante garde sa place.
@@ -1320,12 +1335,14 @@ pub struct Retraite {
     pub prevenance_mois: Option<Duree<EnMois>>,
     /// L'article de la clause du cadre de direction (mise a la retraite).
     pub cadre_de_direction: Option<String>,
-    pub pourquoi: Option<String>,
+    pub pourquoi: Option<Detail>,
+    /// Les textes qui la disent, celui du cadre de direction a la suite.
+    pub selon: Selon,
 }
 
 impl Retraite {
-    fn sans_montant(releve: bool, pourquoi: String) -> Retraite {
-        Retraite { releve, montant: None, mois: None, palier: None, article: None, hors_primes: false, prevenance_mois: None, cadre_de_direction: None, pourquoi: Some(pourquoi) }
+    fn sans_montant(releve: bool, pourquoi: Detail) -> R<Retraite> {
+        Ok(Retraite { releve, montant: None, mois: None, palier: None, article: None, hors_primes: false, prevenance_mois: None, cadre_de_direction: None, pourquoi: Some(pourquoi), selon: par_la_loi()? })
     }
 }
 
@@ -1343,10 +1360,10 @@ pub fn indemnite_mise_a_la_retraite(idcc: Option<&Idcc>, anciennete: Anciennete,
     let t = table()?;
     let conv = t.convention(idcc);
     if let Some(loi) = conv.and_then(|c| c.loi_seule(Section::MiseALaRetraite)) {
-        return Ok(Retraite::sans_montant(true, loi.to_string()));
+        return Retraite::sans_montant(true, detail!("{}", loi));
     }
     let Some(sec) = conv.and_then(|c| c.mise_a_la_retraite.as_ref()) else {
-        return Ok(Retraite::sans_montant(false, non_relevees(idcc)));
+        return Retraite::sans_montant(false, non_relevees(idcc));
     };
     let (a_des_paliers, a_des_taux) = (sec.paliers.is_some(), sec.taux.is_some());
     let mois = if let Some(pal) = &sec.paliers {
@@ -1368,6 +1385,11 @@ pub fn indemnite_mise_a_la_retraite(idcc: Option<&Idcc>, anciennete: Anciennete,
         }
         mois
     };
+    let cadre_de_direction = sec.cadre_de_direction.as_ref().filter(|_| !a_des_paliers && !a_des_taux);
+    let mut selon = Selon::from(texte_de(&sec.source, &FICHIER, "mise_a_la_retraite")?);
+    if let Some(c) = cadre_de_direction {
+        selon = selon.avec(texte_de(&c.source, &FICHIER, "mise_a_la_retraite.cadre_de_direction")?);
+    }
     Ok(Retraite {
         releve: true,
         montant: Some(fois_la_reference(mois, reference)?),
@@ -1377,8 +1399,9 @@ pub fn indemnite_mise_a_la_retraite(idcc: Option<&Idcc>, anciennete: Anciennete,
         // Un bareme par paliers ne dit pas de salaire hors primes.
         hors_primes: !a_des_paliers && sec.hors_primes == Some(true),
         prevenance_mois: sec.prevenance_mois,
-        cadre_de_direction: sec.cadre_de_direction.as_ref().filter(|_| !a_des_paliers && !a_des_taux).map(|c| c.article.clone()),
+        cadre_de_direction: cadre_de_direction.map(|c| c.article.clone()),
         pourquoi: None,
+        selon,
     })
 }
 
@@ -1387,10 +1410,10 @@ pub fn indemnite_depart_retraite(idcc: Option<&Idcc>, anciennete: Anciennete, re
     let t = table()?;
     let conv = t.convention(idcc);
     if let Some(loi) = conv.and_then(|c| c.loi_seule(Section::DepartALaRetraite)) {
-        return Ok(Retraite::sans_montant(true, loi.to_string()));
+        return Retraite::sans_montant(true, detail!("{}", loi));
     }
     let Some(sec) = conv.and_then(|c| c.depart_a_la_retraite.as_ref()) else {
-        return Ok(Retraite::sans_montant(false, non_relevees(idcc)));
+        return Retraite::sans_montant(false, non_relevees(idcc));
     };
     let (mois, palier) = if let Some(taux) = &sec.taux {
         // Le bareme d'un licenciement, par tranches.
@@ -1411,6 +1434,7 @@ pub fn indemnite_depart_retraite(idcc: Option<&Idcc>, anciennete: Anciennete, re
         prevenance_mois: sec.prevenance_mois,
         cadre_de_direction: None,
         pourquoi: None,
+        selon: texte_de(&sec.source, &FICHIER, "depart_a_la_retraite")?.into(),
     })
 }
 
@@ -1424,7 +1448,8 @@ pub struct Prime {
     /// Le salaire conventionnel mensuel de la grille, a la duree legale (151,67 h).
     pub base: Option<Montant>,
     pub article: String,
-    pub pourquoi: Option<String>,
+    pub pourquoi: Option<Detail>,
+    pub selon: Selon,
     /// Les ans de presence, revolus.
     pub annees: Anciennete,
 }
@@ -1514,11 +1539,12 @@ pub fn prime_anciennete<'g>(
     if pourcentage <= Taux::ZERO {
         return Ok(None);
     }
-    let prime = |base: Option<Montant>, pourquoi: Option<String>| Prime { pourcentage, base, article: article.clone(), pourquoi, annees };
+    let selon = Selon::from(texte_de(&sec.source, &FICHIER, "prime_anciennete")?);
+    let prime = |base: Option<Montant>, pourquoi: Option<Detail>| Prime { pourcentage, base, article: article.clone(), pourquoi, selon: selon.clone(), annees };
     let grille = grille()?.ok_or_else(|| manque("prime_anciennete.salaires_conventionnels"))?;
     let relevee = grille.en_vigueur.ok_or_else(|| manque("prime_anciennete.salaires_conventionnels"))?;
     if relevee > *jour {
-        return Ok(Some(prime(None, Some(format!(
+        return Ok(Some(prime(None, Some(detail!(
             "les grilles de salaire conventionnel de l'annexe I ne sont relevées qu'à partir du {}",
             relevee.iso()
         )))));
@@ -1551,7 +1577,7 @@ pub fn prime_anciennete<'g>(
                 code
             )));
         }
-        return Ok(Some(prime(None, Some(format!("le niveau 3090 du métier {} n'est pas connu", code)))));
+        return Ok(Some(prime(None, Some(detail!("le niveau 3090 du métier {} n'est pas connu", code)))));
     };
     let ligne = if famille.is_some_and(|famille| sec.familles_costume.iter().flatten().any(|f| *f == famille)) {
         g.costume.get(niveau).ok_or_else(|| manque(&format!("prime_anciennete.salaires_conventionnels.costume.{}", niveau)))?
@@ -1559,7 +1585,7 @@ pub fn prime_anciennete<'g>(
         let jauge = jauge(&crate::minima::ParLaGrille::de_l_annexe());
         let Some((_, salaires)) = jauge.and_then(|j| g.technique.iter().find(|(k, _)| *k == j)) else {
             let cles: Vec<String> = g.technique.iter().map(|(k, _)| format!("\"{}\"", k)).collect();
-            return Ok(Some(prime(None, Some(format!(
+            return Ok(Some(prime(None, Some(detail!(
                 "le salaire conventionnel d'un technicien de l'annexe I dépend de la JAUGE de la \
                  salle, et la fiche de la compagnie ne la dit pas (`jauge_annexe_1` : {})",
                 cles.join(", ")
