@@ -42,6 +42,12 @@ pub fn fautes() -> Vec<String> {
     if let Err(e) = droit::allocation::allocation() {
         fautes.push(format!("allocation-intermittents.json : {}", e.en_lignes()));
     }
+    if let Err(e) = droit::maternite::maternite() {
+        fautes.push(format!("maternite-intermittents.json : {}", e.en_lignes()));
+    }
+    if let Err(e) = droit::maladie::maladie() {
+        fautes.push(format!("maladie-intermittents.json : {}", e.en_lignes()));
+    }
     let mut tous = Vec::new();
     // Chaque fichier livre, sans liste : un fichier neuf y entre de lui-meme. La banque des conseils range ses sources par
     // conseil, et se lit a part.

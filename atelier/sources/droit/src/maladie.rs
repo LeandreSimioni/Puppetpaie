@@ -19,13 +19,14 @@ use std::sync::{Arc, OnceLock};
 
 use crate::cumul::{Declare, NatureDeLaPeriode, PeriodeIndemnisee};
 use crate::maternite::{ConditionDOuverture, JoursDuGain, LongueurDOuverture, ManqueDuGain};
-use crate::source::{forme_notee, Fondement};
+use crate::source::{regle, regles, Fondement};
 use socle::date::{Duree, EnJours, EnMois, Jour, Periode};
 use socle::echec::R;
 use socle::grandeurs::{Coefficient, Jours, Montant, MontantUnitaire, Taux};
 use socle::mois::Mois;
+use socle::valeur_de_texte::{Borne, IndemnitesJournalieres};
 
-forme_notee! {
+regles! {
     /// `maladie-intermittents.json`, entier.
     pub struct Maladie {
         pub sans_la_longue: ArretSansLaLongue,
@@ -33,20 +34,18 @@ forme_notee! {
     }
 }
 
-forme_notee! {
+regle! {
     /// Les mois d'arret payes quand seule la courte periode d'ouverture est remplie (R. 313-3, 1° et 2°).
     pub struct ArretSansLaLongue {
-        #[serde(deserialize_with = "Duree::en_mois")]
-        pub mois: Duree<EnMois>,
+        pub pendant: Duree<EnMois>,
     }
 }
 
-forme_notee! {
-    /// Les indemnites qu'une maladie, hors affection de longue duree, donne au plus sur `ans` annees (R. 323-1, 3°).
+regle! {
+    /// Les indemnites qu'une maladie, hors affection de longue duree, donne au plus `sur` cette duree (R. 323-1, 3°).
     pub struct IndemnitesAuPlus {
-        #[serde(deserialize_with = "Duree::en_jours")]
-        pub jours: Duree<EnJours>,
-        pub ans: u32,
+        pub indemnites: Borne<IndemnitesJournalieres>,
+        pub sur: Duree<EnMois>,
     }
 }
 
@@ -61,7 +60,7 @@ pub fn maladie() -> R<Arc<Maladie>> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BorneDesJours {
     SansLaLongue { mois: Duree<EnMois> },
-    AuPlus { jours: Duree<EnJours>, ans: u32 },
+    AuPlus { jours: Duree<EnJours>, sur: Duree<EnMois> },
 }
 
 /// LES JOURS D'UN ARRET : ceux de carence, ceux que la caisse paie, et ce qui les borne.
@@ -122,7 +121,7 @@ pub fn est_une_maladie(n: NatureDeLaPeriode) -> bool {
 pub fn textes() -> R<Vec<crate::source::PassageALire>> {
     let (o, t) = (crate::maternite::maternite()?, maladie()?);
     let regles = crate::permanents::regles()?;
-    let du_montant = [&regles.indemnites_journalieres.principe.source, &t.sans_la_longue.source, &t.au_plus.source];
+    let du_montant = [regles.indemnites_journalieres.principe.source.as_ref(), Some(&t.sans_la_longue.source), Some(&t.au_plus.source)];
     Ok(crate::source::passages_a_lire(crate::maternite::textes_de_l_ouverture(&o).chain(du_montant.into_iter().flatten().flat_map(Fondement::sources))))
 }
 
@@ -147,15 +146,16 @@ fn jours_de_l_arret(arret: &PeriodeIndemnisee, conditions: &[ConditionDOuverture
     let carence = premier_paye.avant_ce_rang();
     let (mut fin, mut borne) = (arret.periode.fin(), None);
     let longue = conditions.iter().any(|c| c.longueur == LongueurDOuverture::Longue && c.remplie());
-    let apres = debut.apres(t.sans_la_longue.mois)?;
+    let apres = debut.apres(t.sans_la_longue.pendant)?;
     if !longue && fin >= apres {
         fin = apres.veille()?;
-        borne = Some(BorneDesJours::SansLaLongue { mois: t.sans_la_longue.mois });
+        borne = Some(BorneDesJours::SansLaLongue { mois: t.sans_la_longue.pendant });
     }
     let mut payes = Duree::du_au(&debut.apres(carence)?, &fin);
-    if arret.nature != NatureDeLaPeriode::AffectionDeLongueDuree && payes > t.au_plus.jours {
-        payes = t.au_plus.jours;
-        borne = Some(BorneDesJours::AuPlus { jours: t.au_plus.jours, ans: t.au_plus.ans });
+    let au_plus = t.au_plus.indemnites.reportee(IndemnitesJournalieres::en_jours);
+    if arret.nature != NatureDeLaPeriode::AffectionDeLongueDuree && !au_plus.retient(payes) {
+        payes = au_plus.nombre();
+        borne = Some(BorneDesJours::AuPlus { jours: payes, sur: t.au_plus.sur });
     }
     Ok(JoursDeLArret { carence, payes, borne })
 }
@@ -188,7 +188,7 @@ fn gain(debut: &Jour, paies: &[Declare], periodes: &[PeriodeIndemnisee], jft: Jo
         true => total.par_jour(jours.diviseur),
         false => None,
     };
-    let annuel = plafond.sur_l_annee().par_jour(jours.annee).ok_or_else(|| socle::refus!(socle::du_logiciel!("La table livrée de l'indemnité de maternité dit un diviseur nul.")))?;
+    let annuel = plafond.sur_l_annee().pour_une_unite().par_jour(t.diviseur.jours.nombre());
     let maximum = (annuel * p.fraction).au_centime();
     let retenue = p.csg + p.crds;
     let indemnite = par_jour.map(|g| {

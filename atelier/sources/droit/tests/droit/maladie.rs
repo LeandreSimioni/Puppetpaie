@@ -58,7 +58,7 @@ fn les_jours_payes_s_arretent_a_six_mois_sans_l_annee_et_a_360_hors_longue_duree
     let (jours, borne) = payes(arret(NatureDeLaPeriode::Maladie, "2027-07-31", &paies(&ANNEE[9..], 1, "1000")));
     assert!(jours == 179 && matches!(borne, Some(BorneDesJours::SansLaLongue { mois }) if mois.to_string() == "6 mois"), "{} {:?}", jours, borne);
     let (jours, borne) = payes(arret(NatureDeLaPeriode::Maladie, "2028-06-30", &annee));
-    assert!(jours == 360 && matches!(borne, Some(BorneDesJours::AuPlus { ans: 3, .. })), "{} {:?}", jours, borne);
+    assert!(jours == 360 && matches!(borne, Some(BorneDesJours::AuPlus { sur, .. }) if sur.to_string() == "36 mois"), "{} {:?}", jours, borne);
     assert_eq!(payes(arret(NatureDeLaPeriode::AffectionDeLongueDuree, "2028-06-30", &annee)).1, None);
 }
 

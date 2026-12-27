@@ -4130,9 +4130,9 @@ fn fenetre_dite(c: &droit::maternite::ConditionDOuverture, avant: &str) -> Strin
 fn condition_dite(c: &droit::maternite::ConditionDOuverture, avant: &str) -> String {
     use droit::maternite::CompteDOuverture;
     let (fait, exige) = match c.compte {
-        CompteDOuverture::Cachets { fait, exige } => (format!("{} cachet{}", socle::texte::virgule(fait), if socle::texte::au_pluriel(fait) { "s" } else { "" }), socle::texte::virgule(exige)),
-        CompteDOuverture::Heures { fait, exige } => (format!("{} heures", socle::texte::virgule(fait)), socle::texte::virgule(exige)),
-        CompteDOuverture::Salaire { fait, exige } => (format!("{} de salaire brut", euros(fait)), euros(exige)),
+        CompteDOuverture::Cachets { fait, exige } => (format!("{} cachet{}", socle::texte::virgule(fait), if socle::texte::au_pluriel(fait) { "s" } else { "" }), socle::texte::virgule(exige.nombre())),
+        CompteDOuverture::Heures { fait, exige } => (format!("{} heures", socle::texte::virgule(fait)), socle::texte::virgule(exige.nombre())),
+        CompteDOuverture::Salaire { fait, exige } => (format!("{} de salaire brut", euros(fait)), euros(exige.nombre())),
     };
     format!("{} {} (il en faut {})", fait, fenetre_dite(c, avant), exige)
 }
@@ -4332,7 +4332,7 @@ fn maladie_dite(arret: &droit::cumul::PeriodeIndemnisee, lignes: &[Declare], per
     // Ce qui borne les jours se dit sous la reponse, pas seulement dans son « i ».
     match j.borne {
         Some(BorneDesJours::SansLaLongue { mois }) => sous.push(format!("après {} d'arrêt, il faut remplir une des conditions de l'année : les jours d'après ne se comptent pas", mois)),
-        Some(BorneDesJours::AuPlus { jours, ans }) => sous.push(format!("au plus {} d'indemnités en {} ans, tous arrêts compris", jours, ans)),
+        Some(BorneDesJours::AuPlus { jours, sur }) => sous.push(format!("au plus {} d'indemnités sur {}, tous arrêts compris", jours, sur)),
         None => {}
     }
     if arret.nature == NatureDeLaPeriode::ArretPendantUnContrat {
@@ -4349,7 +4349,7 @@ fn maternite_dite(conge: &Jour, lignes: &[Declare], periodes: &[droit::cumul::Pe
     let jours = dit(x.duree);
     let mut calcul = conditions_du_calcul(&x.conditions, AVANT);
     let mut attend = Vec::new();
-    calcul.push("Il faut aussi six mois d'affiliation à la Sécurité sociale à la date prévue de l'accouchement : vos paies ne le disent pas.".to_string());
+    calcul.push(format!("Il faut aussi {} d'affiliation à la Sécurité sociale à la date prévue de l'accouchement : vos paies ne le disent pas.", x.affiliation));
     if let Ok(g) = &x.gain {
         let bruts: Montant = g.paies.iter().map(|p| p.brut).sum();
         calcul.push(format!(
@@ -4378,7 +4378,7 @@ fn maternite_dite(conge: &Jour, lignes: &[Declare], periodes: &[droit::cumul::Pe
             Some(m) => calcul.push(format!(
                 "Au moins {} par jour : 1/{} du minimum annuel de la pension d'invalidité ({} par mois), sans dépasser votre salaire moyen par jour du {} au {} ({}) ; plus avec trois enfants ou plus à charge.",
                 euros(m.retenu),
-                dit(g.jours.annee),
+                dit(m.sur),
                 euros(m.pension_mensuelle),
                 m.trimestre.debut().jj_mm_aaaa(),
                 m.trimestre.fin().jj_mm_aaaa(),
@@ -4391,7 +4391,7 @@ fn maternite_dite(conge: &Jour, lignes: &[Declare], periodes: &[droit::cumul::Pe
     calcul.push(format!("{} jours : {} semaines, pour un premier ou un deuxième enfant ; plus pour des jumeaux, un troisième enfant ou une grossesse pathologique.", jours, x.semaines));
     let textes = droit::maternite::textes()?;
     if x.ouvre().is_none() {
-        calcul.push("Les conditions se regardent aussi au début du 9e mois avant la date prévue de l'accouchement.".to_string());
+        calcul.push(format!("Les conditions se regardent aussi au début du {} mois avant la date prévue de l'accouchement.", x.examen));
         return Ok(IndemniteDite { droit: Err("D'après vos paies, vous n'y avez pas encore droit.".to_string()), sous: vec![ce_qui_manque_au_droit(&x.conditions, AVANT)], attend, calcul, textes });
     }
     let montant = match &x.gain {

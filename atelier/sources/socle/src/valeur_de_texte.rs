@@ -71,8 +71,9 @@ impl Sens {
                 "ne peut dépasser",
                 "la durée maximale hebdomadaire de travail est de",
                 "n'ait pas pour effet de porter cette durée à plus de",
+                "que peut recevoir l'assuré pour une période quelconque de trois ans, est fixé à",
             ],
-            Sens::AuMoins => &["au moins", "au moins égal à", "supérieur ou égal à", "égal ou supérieur à", "à partir de"],
+            Sens::AuMoins => &["au moins", "au moins égal à", "supérieur ou égal à", "égal ou supérieur à", "à partir de", "au moins égal au montant des mêmes cotisations dues pour un salaire égal à", "s'ils justifient de"],
             Sens::AuDela => &["supérieur à", "excède", "plus de", "au-delà de"],
         }
     }
@@ -279,7 +280,7 @@ impl ValeurDeTexte for Duree<EnMois> {
 
 impl NombreDeTexte for Duree<EnMois> {
     fn se_lit_entre(self, texte: &str, entoure: &dyn Fn(&str, &str) -> bool) -> bool {
-        duree_dite_dans(texte, self.mois_a_ecrire(), entoure, &[(1, "mois"), (1, "derniers mois"), (MOIS_D_UNE_ANNEE, "an")])
+        duree_dite_dans(texte, self.mois_a_ecrire(), entoure, &[(1, "mois"), (1, "derniers mois"), (1, "premiers mois"), (MOIS_D_UNE_ANNEE, "an")])
     }
 }
 
@@ -442,11 +443,12 @@ impl ValeurDeTexte for Rang<EnMois> {
 /// Le rang `n` est-il dit dans `texte`, juste devant son `unite` ? En chiffres ou en lettres ; un rang que `RANGS` n'a pas
 /// n'est pas dit.
 fn rang_dit_dans(texte: &str, n: u32, unite: &str) -> bool {
-    const RANGS: [(u32, &[&str]); 5] = [
+    const RANGS: [(u32, &[&str]); 6] = [
         (1, &["premier", "première", "1er", "1re", "1ère"]),
         (2, &["deuxième", "second", "seconde", "2e", "2ème"]),
         (3, &["troisième", "3e", "3ème"]),
         (4, &["quatrième", "4e", "4ème"]),
+        (9, &["neuvième", "9e", "9ème"]),
         (60, &["soixantième", "60e", "60ème"]),
     ];
     let texte = a_plat(texte);
@@ -497,6 +499,46 @@ impl ValeurDeTexte for Annee {
 
     fn se_lit_dans(&self, texte: &str) -> bool {
         texte.split(|c: char| !c.is_alphanumeric()).any(|m| m == self.to_string())
+    }
+}
+
+/// DES INDEMNITES JOURNALIERES, comptees par un texte (« le nombre maximal d'indemnités journalières […] est fixé à 360 ») :
+/// chacune paie un jour.
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+pub struct IndemnitesJournalieres(u32);
+
+impl IndemnitesJournalieres {
+    /// Les jours qu'elles paient.
+    pub fn en_jours(self) -> Duree<EnJours> {
+        Duree::jours(self.0)
+    }
+}
+
+impl ValeurDeTexte for IndemnitesJournalieres {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<IndemnitesJournalieres, D::Error> {
+        <u32 as serde::Deserialize>::deserialize(d).map(IndemnitesJournalieres)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        self.se_lit_entre(texte, &|_, _| true)
+    }
+}
+
+impl NombreDeTexte for IndemnitesJournalieres {
+    fn se_lit_entre(self, texte: &str, entoure: &dyn Fn(&str, &str) -> bool) -> bool {
+        nombre_dit_dans(texte, Decimal::from(self.0), entoure, &[])
+    }
+}
+
+/// Un jour d'un calendrier (« 1er janvier 2026 »).
+impl ValeurDeTexte for Jour {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Jour, D::Error> {
+        <Jour as serde::Deserialize>::deserialize(d)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        let dit = self.dit().to_lowercase();
+        a_plat(texte).split(&dit).collect::<Vec<_>>().windows(2).any(|w| !w[0].ends_with(|c: char| c.is_ascii_digit()) && !w[1].starts_with(|c: char| c.is_ascii_digit()))
     }
 }
 
