@@ -131,10 +131,9 @@ fn taux_en_mots(t: Option<TauxDeLigne>) -> String {
     }
 }
 
-/// Une version, ou un mois d'une version, que l'autre n'a pas (avant la premiere, un mois de plus) ne dit rien : `rien`.
 /// Deux saisies du meme engagement telles qu'elles se comparent : sans leur emploi quand l'emploi ecrit de l'une est la
 /// fiche que l'autre lisait (`Saisie::emploi_comparable`).
-fn comparables(a: &Saisie, b: &Saisie) -> (Saisie, Saisie) {
+pub(crate) fn comparables(a: &Saisie, b: &Saisie) -> (Saisie, Saisie) {
     if Saisie::emploi_comparable(a, b) {
         (a.clone(), b.clone())
     } else {
@@ -142,6 +141,7 @@ fn comparables(a: &Saisie, b: &Saisie) -> (Saisie, Saisie) {
     }
 }
 
+/// Une version, ou un mois d'une version, que l'autre n'a pas (avant la premiere, un mois de plus) ne dit rien : `rien`.
 fn ou_rien<'a, T>(x: Option<&'a T>, rien: &'a T) -> &'a T {
     match x {
         Some(x) => x,
@@ -213,12 +213,23 @@ pub struct TermeChange {
     pub apres: Option<Valeur>,
 }
 
-/// LES TERMES QUI CHANGENT entre la saisie sur laquelle le contrat a ete convenu (`convenue`) et celle d'aujourd'hui
-/// (`presente`), jour par jour : chaque jour ou un terme du contrat (`etats::CLAUSES` qu'un avenant peut dater) ne
-/// vaut pas ce qui etait convenu. L'ancienne valeur est celle que le contrat disait ce jour-la, ou celle qu'un changement
+/// CE QUE DIT LE CONTRAT, dans les termes d'un engagement : son objet, sa remuneration, sa nature et son emploi, sa periode
+/// d'essai, la personne qu'il remplace et ses clauses particulieres. INFERENCE : la liste suit les marqueurs du modele de
+/// contrat (`donnees/modeles/` : `contrat.periode_essai`, `contrat.personne_remplacee`, `contrat.clauses_particulieres`
+/// compris). Son debut, sa fin et ses lignes se comparent a part (`convenu`) ; son salarie et son numero sont ce qui le
+/// designe : ils ne changent pas.
+const TERMES_DU_CONTRAT: [Champ; 20] = [
+    Champ::Spectacle, Champ::Lieu, Champ::Nature, Champ::MotifRecours, Champ::AnneeDApprentissage, Champ::DiplomePrepare,
+    Champ::FinDApprentissage, Champ::FinDeProfessionnalisation, Champ::BacPro, Champ::QuotiteContrat, Champ::QuotiteReference,
+    Champ::ModaliteTempsTravail, Champ::SalaireMensuel, Champ::GratificationHoraire, Champ::Emploi, Champ::Metier, Champ::Statut,
+    Champ::PeriodeEssaiJours, Champ::PersonneRemplacee, Champ::ClausesParticulieres,
+];
+
+/// LES TERMES QUI CHANGENT entre la saisie sur laquelle le contrat a ete convenu (`convenue`) et une autre (`presente`),
+/// jour par jour : le jour `debut` ou le contrat commence a les dire, puis chaque jour ou un terme date
+/// (`TERMES_DU_CONTRAT`) ne vaut pas ce qui etait convenu. L'ancienne valeur est celle que le contrat disait ce jour-la, ou celle qu'un changement
 /// plus tot du meme terme vient de poser ; un changement qui ne change rien ne se dit pas.
-pub fn termes_changes(convenue: &Saisie, presente: &Saisie) -> Vec<TermeChange> {
-    let (convenue, presente) = &comparables(convenue, presente);
+pub(crate) fn termes_changes(convenue: &Saisie, presente: &Saisie, debut: Jour) -> Vec<TermeChange> {
     // Les jours ou un avenant de `s` change le terme `k`, et la valeur qu'il lui donne.
     let datees = |s: &Saisie, k: Champ| -> Vec<(Jour, Option<Valeur>)> {
         s.avenants.iter().filter(|x| x.termes.dit(k) || x.retires.contains(&k)).map(|x| (x.depuis, x.termes.valeur_du(k))).collect()
@@ -231,8 +242,8 @@ pub fn termes_changes(convenue: &Saisie, presente: &Saisie) -> Vec<TermeChange> 
     };
     let pareil = |a: &Option<Valeur>, b: &Option<Valeur>| socle::ecriture::canonique(a) == socle::ecriture::canonique(b);
     let mut out = Vec::new();
-    for k in crate::etats::CLAUSES.iter().copied().filter(|k| k.groupe() == Groupe::Terme) {
-        let mut jours: Vec<Jour> = datees(convenue, k).into_iter().chain(datees(presente, k)).map(|(d, _)| d).collect();
+    for k in TERMES_DU_CONTRAT {
+        let mut jours: Vec<Jour> = datees(convenue, k).into_iter().chain(datees(presente, k)).map(|(d, _)| d).filter(|d| *d > debut).chain([debut]).collect();
         jours.sort();
         jours.dedup();
         let mut dernier: Option<(Jour, Option<Valeur>)> = None;

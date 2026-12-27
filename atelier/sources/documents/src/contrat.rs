@@ -211,7 +211,7 @@ fn reference_du_contrat(p: &Paie, date_contrat: Jour, ailleurs: bool) -> String 
 /// L'avenant en PDF, a l'identite de la compagnie, la signature de l'employeur posee comme sur
 /// le contrat. Les dates en JJ/MM/AAAA. `modifs` : ce que `avenant-apercu` rend ; `modele` : le modele du contrat, dont
 /// l'avenant suit le sien -- celui avec lequel le contrat est parti, ou, signe hors du logiciel (`ailleurs`), celui que
-/// son engagement suit : ses modifications se disent alors en clair (`avenant::changements_en_clair`), par le paragraphe
+/// son engagement suit. Ce qui ne cite aucun article se dit en clair (`avenant::changements_en_clair`), par le paragraphe
 /// `{{modification.phrase}}` du bloc MODIFICATION:. `remplace` : le jour ou l'avenant du meme numero est parti, pas
 /// signe, quand celui-ci le refait ; il l'annule et le remplace, et le dit en tete (bloc `ANNULE:`).
 pub fn ecrire_avenant(

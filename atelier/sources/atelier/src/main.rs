@@ -36,7 +36,6 @@ fn main() -> std::process::ExitCode {
     if let Some(attention) = atelier::fraicheur::avertissement() {
         eprintln!("{}", attention);
     }
-    routes::brancher();
     let args = socle::ligne::arguments();
     // Les commandes de l'atelier que l'on lance par leur nom ; le reste est la ligne de commande du moteur, avec celles de
     // l'atelier qui passent par son cadre.

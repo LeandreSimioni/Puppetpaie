@@ -11,7 +11,7 @@
 
 use droit::fiche::QuiSeRemplit;
 use droit::fiche::Lue as _;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::marqueurs::{pour_la_fabrique, Valeurs};
 use droit::marqueurs::Marqueur;
@@ -25,7 +25,9 @@ use droit::fiche::ChampsEntreprise;
 use engagement::calcul::{LigneBrut, Paie};
 use engagement::numeros::NumeroContrat;
 use engagement::{Engagement, PlaceDuMois};
+use engagement::convenu::{CeQuiChange, Changement};
 use engagement::saisie::{Champ, Valeur};
+use engagement::LignePaie;
 use socle::date::Jour;
 use socle::grandeurs::Montant;
 use socle::mois::Mois;
@@ -451,23 +453,27 @@ fn texte_brut(texte: &str, vals: &modele::Valeurs) -> R<String> {
 /// Un article du contrat qui a change depuis la version sur laquelle il est parti : son numero, son titre, et pour chaque
 /// paragraphe change l'ancien texte, le nouveau et son rang dans l'article. Un alinea conditionnel qui n'etait pas ecrit
 /// n'a pas d'ancien texte, celui qui ne l'est plus pas de nouveau : `avant` et `apres` n'ont pas toujours autant de textes.
+/// `changes` : les champs de ces paragraphes qui ne valent plus la meme chose, ce que l'article dit donc (`dit_par_un_article`).
 pub struct Modification {
     pub numero: usize,
     pub article: String,
     pub avant: Vec<String>,
     pub apres: Vec<String>,
     pub blocs: Vec<usize>,
+    pub changes: BTreeSet<Marqueur>,
 }
 
 /// Les articles du modele `m` dont un paragraphe s'ecrit autrement avec les valeurs d'aujourd'hui (`apres`) qu'avec celles
 /// de la version sur laquelle le contrat est parti (`avant`), dans l'ordre du modele.
 pub fn modifications(m: &Modele, avant: &Valeurs, apres: &Valeurs) -> R<Vec<Modification>> {
+    let change = |k: &Marqueur| avant.get(k) != apres.get(k);
     let (avant, apres) = (&pour_la_fabrique(avant), &pour_la_fabrique(apres));
     let mut out = Vec::new();
     for (i, (titre, corps)) in m.articles.iter().enumerate() {
         // Le numero que le contrat signe lui donne ; un paragraphe qu'il taisait prend celui du texte a jour.
         let n = if modele::s_imprime(corps, avant) { m.numero_imprime(i, avant) } else { m.numero_imprime(i, apres) };
         let (mut anciens, mut neufs, mut blocs): (Vec<String>, Vec<String>, Vec<usize>) = (Vec::new(), Vec::new(), Vec::new());
+        let mut changes = BTreeSet::new();
         for (i, bloc) in corps.iter().enumerate() {
             // Un alinea conditionnel ote ne s'ecrit pas (`modele::retenu`) : l'avenant ne le cite pas, ni avant s'il
             // n'y etait pas, ni apres s'il n'y est plus.
@@ -477,10 +483,11 @@ pub fn modifications(m: &Modele, avant: &Valeurs, apres: &Valeurs) -> R<Vec<Modi
                 anciens.extend(ancien);
                 neufs.extend(neuf);
                 blocs.push(i);
+                changes.extend(crate::marqueurs::cites(bloc).into_iter().flatten().filter(change));
             }
         }
         if !blocs.is_empty() {
-            out.push(Modification { numero: n, article: texte_brut(titre, apres)?, avant: anciens, apres: neufs, blocs });
+            out.push(Modification { numero: n, article: texte_brut(titre, apres)?, avant: anciens, apres: neufs, blocs, changes });
         }
     }
     Ok(out)
@@ -499,7 +506,7 @@ pub fn modification_d_apercu(m: &Modele, v: &Valeurs) -> R<Modification> {
             textes.push(normaliser(&texte_brut(t, v)?));
         }
     }
-    Ok(Modification { numero: m.numero_imprime(i, v), article: texte_brut(titre, v)?, blocs: (0..textes.len()).collect(), avant: textes.clone(), apres: textes })
+    Ok(Modification { numero: m.numero_imprime(i, v), article: texte_brut(titre, v)?, blocs: (0..textes.len()).collect(), avant: textes.clone(), apres: textes, changes: BTreeSet::new() })
 }
 
 /// La fiche Employeur, avec la licence du mois et les gabarits de la compagnie.
@@ -545,10 +552,9 @@ pub fn valeurs_de_la_paie(ctx: &Contexte, ent: &ChampsEntreprise, paie: &Paie, n
 }
 
 
-// ------------------------------------------- l'avenant d'un contrat signe ailleurs
+// ------------------------------------------- ce qui change, dit en clair
 
-/// Un terme du contrat, tel que l'avenant d'un contrat signe hors du logiciel le nomme : son titre, et son nom dans une
-/// phrase.
+/// Un terme du contrat, tel que l'avenant le dit en clair : son titre, et son nom dans une phrase.
 fn terme_nomme(terme: Champ) -> (&'static str, &'static str) {
     match terme {
         Champ::SalaireMensuel => ("Rémunération mensuelle brute", "la rémunération mensuelle brute"),
@@ -568,6 +574,8 @@ fn terme_nomme(terme: Champ) -> (&'static str, &'static str) {
         Champ::BacPro => ("Diplôme du salarié", "le diplôme du salarié"),
         Champ::Lieu => ("Lieu de travail", "le lieu de travail"),
         Champ::Spectacle => ("Spectacle", "le spectacle"),
+        Champ::PeriodeEssaiJours => ("Période d'essai", "la durée de la période d'essai, en jours,"),
+        Champ::PersonneRemplacee => ("Personne remplacée", "la personne remplacée"),
         _ => ("Clause du contrat", "une clause du contrat"),
     }
 }
@@ -618,25 +626,130 @@ pub struct ChangementEnClair {
     pub apres: Vec<String>,
 }
 
-/// CE QUE DIT L'AVENANT D'UN CONTRAT SIGNE HORS DU LOGICIEL : il ne connait pas le texte du contrat, il n'en cite aucun
-/// article ; il dit en clair, pour chaque terme qui change (`engagement::versions::termes_changes`), a partir de quand,
-/// l'ancienne valeur et la nouvelle (code du travail R. 1221-40 : « un document indiquant ces modifications »,
+/// CE CHANGEMENT EST-IL DIT PAR UN ARTICLE CITE au mois `mois`, dont les champs `changes` ne valent plus la meme chose
+/// (`Modification::changes`) ? Un terme, s'il est deja venu ce mois-la ; un jour, si c'est un jour de ce mois. Un terme
+/// qu'aucun champ d'un modele n'ecrit (le statut) ne l'est jamais : il se dit en clair.
+pub fn dit_par_un_article(c: &Changement, mois: Mois, changes: &BTreeSet<Marqueur>) -> bool {
+    use Marqueur as M;
+    let (venu, champs): (bool, &[Marqueur]) = match &c.quoi {
+        CeQuiChange::Debut { .. } => (true, &[M::ContratDebut]),
+        CeQuiChange::Fin { .. } => (true, &[M::ContratFin]),
+        CeQuiChange::Jour { .. } => (
+            c.depuis.mois_civil() == mois,
+            &[M::ContratDatesTravail, M::RemunerationDetail, M::RemunerationCachets, M::RemunerationTauxCachet, M::RemunerationBrut, M::RemunerationHorsBrut],
+        ),
+        CeQuiChange::Terme(t) => (
+            c.depuis.mois_civil() <= mois,
+            match t.terme {
+                Champ::Emploi | Champ::Metier => &[M::SalarieEmploi, M::ContratEmploi],
+                Champ::Lieu => &[M::ContratLieu],
+                Champ::Spectacle => &[M::SpectacleTitre],
+                Champ::Nature => &[M::ContratNature],
+                Champ::MotifRecours => &[M::ContratMotif],
+                Champ::SalaireMensuel | Champ::GratificationHoraire => &[M::RemunerationDetail, M::RemunerationBrut],
+                Champ::QuotiteContrat | Champ::QuotiteReference | Champ::ModaliteTempsTravail => &[M::ContratDureeTravail],
+                Champ::PeriodeEssaiJours => &[M::ContratPeriodeEssai],
+                Champ::PersonneRemplacee => &[M::ContratPersonneRemplacee],
+                Champ::ClausesParticulieres => &[M::ContratClausesParticulieres],
+                _ => &[],
+            },
+        ),
+    };
+    venu && champs.iter().any(|m| changes.contains(m))
+}
+
+/// CE QUI CHANGE DU CONTRAT, DIT EN CLAIR (`engagement::convenu`), un changement une phrase, quand aucun article ne le
+/// dit : un contrat signe hors du logiciel, dont il ne connait pas le texte, ou un changement qu'aucun article cite n'ecrit
+/// (`dit_par_un_article` ; code du travail R. 1221-40 : « un document indiquant ces modifications »,
 /// `atelier/reference/sources/code-du-travail/xml/R1221-40.xml`).
-pub fn changements_en_clair(ctx: &Contexte, nat: &droit::natures::Nature, changes: &[engagement::versions::TermeChange]) -> R<Vec<ChangementEnClair>> {
-    changes
-        .iter()
-        .map(|c| {
-            let (titre, nom) = terme_nomme(c.terme);
-            let dit = |v: &Option<Valeur>| v.as_ref().map(|x| valeur_en_clair(ctx, nat, c.terme, x)).transpose();
-            let (avant, apres) = (dit(&c.avant)?, dit(&c.apres)?);
-            let quand = format!("À compter du {}", c.jour.jj_mm_aaaa());
-            let phrase = match (&avant, &apres) {
+pub fn changements_en_clair<'a>(ctx: &Contexte, nat: &droit::natures::Nature, changes: impl IntoIterator<Item = &'a Changement>) -> R<Vec<ChangementEnClair>> {
+    let mut out = Vec::new();
+    for c in changes {
+        out.extend(changement_en_clair(ctx, nat, c)?);
+    }
+    Ok(out)
+}
+
+fn changement_en_clair(ctx: &Contexte, nat: &droit::natures::Nature, c: &Changement) -> R<Option<ChangementEnClair>> {
+    let (titre, avant, apres, phrase) = match &c.quoi {
+        CeQuiChange::Debut { avant, apres } => {
+            let (a, b) = (avant.map(|j| j.jj_mm_aaaa()), apres.map(|j| j.jj_mm_aaaa()));
+            let phrase = match (&a, &b) {
+                (Some(a), Some(b)) => format!("Le contrat commence le {} au lieu du {}.", b, a),
+                (None, Some(b)) => format!("Le contrat commence le {}.", b),
+                (_, None) => "Le contrat ne dit plus son premier jour.".to_string(),
+            };
+            ("Début du contrat", a, b, phrase)
+        }
+        CeQuiChange::Fin { avant, apres } => {
+            let (a, b) = (avant.map(|j| j.jj_mm_aaaa()), apres.map(|j| j.jj_mm_aaaa()));
+            let phrase = match (&a, &b) {
+                (Some(a), Some(b)) => format!("Le contrat finit le {} au lieu du {}.", b, a),
+                (None, Some(b)) => format!("Le contrat finit le {}.", b),
+                (_, None) => "Le contrat n'a plus de date de fin.".to_string(),
+            };
+            ("Fin du contrat", a, b, phrase)
+        }
+        CeQuiChange::Terme(t) => {
+            let (titre, nom) = terme_nomme(t.terme);
+            let dit = |v: &Option<Valeur>| v.as_ref().map(|x| valeur_en_clair(ctx, nat, t.terme, x)).transpose();
+            let (a, b) = (dit(&t.avant)?, dit(&t.apres)?);
+            let quand = format!("À compter du {}", t.jour.jj_mm_aaaa());
+            let phrase = match (&a, &b) {
                 (Some(a), Some(b)) => format!("{}, {} passe de {} à {}.", quand, nom, a, b),
                 (None, Some(b)) => format!("{}, {} est : {}.", quand, nom, b),
                 (Some(a), None) => format!("{}, {} n'est plus {}.", quand, nom, a),
                 (None, None) => format!("{}, {} change.", quand, nom),
             };
-            Ok(ChangementEnClair { article: titre.to_string(), phrase, jour: c.jour, avant: avant.into_iter().collect(), apres: apres.into_iter().collect() })
-        })
-        .collect()
+            (titre, a, b, phrase)
+        }
+        CeQuiChange::Jour { avant, apres } => {
+            let dites = |lignes: &[LignePaie]| -> R<Option<String>> {
+                let dites = lignes.iter().map(|l| ligne_en_clair(ctx, l, &c.depuis)).collect::<R<Vec<String>>>()?;
+                Ok((!dites.is_empty()).then(|| et(&dites)))
+            };
+            let (a, b) = (dites(avant)?, dites(apres)?);
+            let date = match avant.iter().chain(apres).any(|l| l.premier_jour().is_some()) {
+                true => format!("Le {}", c.depuis.jj_mm_aaaa()),
+                false => format!("En {}", c.depuis.mois_civil().libelle(socle::mois::Graphie::Accentuee)),
+            };
+            let phrase = match (&a, &b) {
+                (Some(a), Some(b)) if a == b => format!("{}, {}, compté autrement.", date, b),
+                (Some(a), Some(b)) => format!("{}, {}, au lieu de {}.", date, b, a),
+                (None, Some(b)) => format!("{}, {} en plus.", date, b),
+                (Some(a), None) => format!("{}, {} en moins.", date, a),
+                (None, None) => return Ok(None),
+            };
+            ("Travail et rémunération", a, b, phrase)
+        }
+    };
+    Ok(Some(ChangementEnClair { article: titre.to_string(), phrase, jour: c.depuis, avant: avant.into_iter().collect(), apres: apres.into_iter().collect() }))
+}
+
+/// UNE LIGNE CONVENUE DU CONTRAT DANS UNE PHRASE, au jour `jour` : ce qui se compte, par sa quantite (« 1 cachet de
+/// représentation à 150,00 € », « 1 service (3 h) à 90,00 € ») ; le reste, par son nom (« repas à 20,00 € », « 2 × repas à
+/// 20,00 € ») ; puis ou il se joue et le detail du jour, quand elle les dit.
+fn ligne_en_clair(ctx: &Contexte, l: &LignePaie, jour: &Jour) -> R<String> {
+    use droit::catalogue::Unite;
+    let r = ctx.lu.catalogues()?.rubrique(l.rubrique(), jour)?;
+    let nom = minuscule_initiale(&r.libelle);
+    let mut dite = match l.quantite(r.unite) {
+        Some(q) if !matches!(r.unite, Unite::Forfait | Unite::Pourcentage) => format!("{} {}", q.dit(), engagement::calcul::mot_de_la_quantite(&r.libelle, r.unite, q)),
+        Some(q) if q != engagement::ligne::QuantiteDeLigne::Unites(socle::grandeurs::une()) => format!("{} × {}", q.dit(), nom),
+        _ => nom,
+    };
+    let jours: Vec<engagement::ligne::JourDeLigne> = l.dates().iter().map(engagement::ligne::DateDeLigne::ce_qu_il_dit).collect();
+    if let Some(heures) = jours.iter().find_map(|j| j.heures) {
+        dite += &format!(" ({} h)", socle::texte::virgule(heures));
+    }
+    match (l.base(r.unite), l.taux()) {
+        (Some(base), Some(taux)) => dite += &format!(" ({} de {})", taux.dit(), socle::texte::euros(base)),
+        (None, Some(taux)) => dite += &format!(" à {}", taux.dit()),
+        (_, None) => {}
+    }
+    let ou: Vec<&str> = [jours.iter().find_map(|j| j.lieu.as_deref()), l.hors_de_la_metropole(), jours.iter().find_map(|j| j.detail.as_deref())].into_iter().flatten().collect();
+    if !ou.is_empty() {
+        dite += &format!(" ({})", ou.join(", "));
+    }
+    Ok(dite)
 }

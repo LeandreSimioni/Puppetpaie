@@ -123,7 +123,7 @@ impl Veille {
         let erreur = [tenu(&self.erreur).clone(), illisible, marqueur, coffre, jeton, index].into_iter().flatten().next();
         let EtapeDeLaVeille { en_cours, sauvegarde_en_cours, etape, .. } = self.etape();
         EtatDeLaVeille {
-            dit: dit_du_bandeau(dernier.as_ref(), a_poser, souci, main, self.envois.dits(), self.envois.fermeture_attend(), self.prochain_dans(), fictive),
+            dit: dit_du_bandeau(dernier.as_ref(), a_poser, souci, main, self.envois.dits(&self.racine), self.envois.fermeture_attend(), self.prochain_dans(), fictive),
             // Sans fil, le tour qui reste du est un passage en cours pour la page : elle le suit, et sa demande le fait
             // (`suivie`).
             en_cours: en_cours || self.du.load(Ordering::SeqCst),

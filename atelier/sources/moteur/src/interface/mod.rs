@@ -1819,7 +1819,6 @@ pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
         eprintln!("{}", e.en_lignes());
         return ExitCode::FAILURE;
     }
-    routes::brancher();
     // Le logiciel qui se deplace (`compagnie::deplacement`) : rien ne s'y ouvre avant la fin.
     if let Err(e) = compagnie::deplacement::refuser_s_il_se_deplace(&installation::base(), None) {
         eprintln!("{}", e.en_lignes());

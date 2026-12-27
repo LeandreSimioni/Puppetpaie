@@ -21,7 +21,6 @@ pub fn code_livre() -> PathBuf {
 }
 
 pub fn copier(src: &Path, dst: &Path) {
-    ::routes::brancher();
     std::fs::create_dir_all(dst).unwrap();
     for e in std::fs::read_dir(src).unwrap().flatten() {
         let (s, d) = (e.path(), dst.join(e.file_name()));
@@ -47,8 +46,6 @@ pub fn code_de(installation: &Path) -> String {
 }
 
 fn neuf(d: PathBuf) -> PathBuf {
-    // Ce que pose toute commande du moteur avant de toucher a un engagement : le lecteur de ce qui est parti.
-    ::routes::brancher();
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
     d

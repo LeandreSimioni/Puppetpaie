@@ -718,8 +718,8 @@ pub enum OrigineDuRetourDeContrat {
 }
 
 /// CE QU'UN AVENANT CHANGE, un article ou un terme : l'article du modele de contrat et son numero, l'ancien texte et le
-/// nouveau (`documents::avenant::modifications`, les paragraphes `blocs` de l'article) ; ou, pour un contrat signe hors du
-/// logiciel, le terme dit en clair (`phrase`), sans numero, et le jour ou il change (`documents::avenant::changements_en_clair`).
+/// nouveau (`documents::avenant::modifications`, les paragraphes `blocs` de l'article) ; ou ce qui change dit en clair
+/// (`phrase`), sans numero, et le jour ou il change (`documents::avenant::changements_en_clair`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArticleModifie {
@@ -735,7 +735,7 @@ pub struct ArticleModifie {
 }
 
 impl ArticleModifie {
-    /// Un terme dit en clair (un contrat signe hors du logiciel), pas un article cite.
+    /// Un changement dit en clair, pas un article cite.
     pub fn en_clair(&self) -> bool {
         self.phrase.as_deref().is_some_and(|p| !p.is_empty())
     }

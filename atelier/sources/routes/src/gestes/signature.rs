@@ -53,7 +53,7 @@ use droit::marqueurs::Marqueur;
 /// ce que L1242-12 et les conventions mettent au contrat et qui bouge d'une paie a l'autre -- l'emploi, les dates, le
 /// lieu, la remuneration. Le texte, pas l'engagement : le papier se refait a l'identique depuis elles
 /// (`depart::refaire_le_contrat`, `PHRASES_NOTEES`). Ce qui decide d'un avenant compare les champs de l'engagement
-/// (`engagement::etats::CLAUSES`), qui ne se deduisent pas de ces marqueurs (les lignes font trois marqueurs ; le
+/// (`engagement::convenu`), qui ne se deduisent pas de ces marqueurs (les lignes font trois marqueurs ; le
 /// numero, la nature, le motif n'en font aucun qui bouge).
 const CLAUSES_MODIFIABLES: [Marqueur; 8] = [
     Marqueur::SalarieEmploi,
@@ -987,9 +987,22 @@ impl UnAvenant {
         numero_dit(self.contrat.as_ref(), "", "", SANS_NUMERO)
     }
 
-    /// Des termes dits en clair (un contrat signe hors du logiciel), pas des articles cites.
-    fn en_clair(&self) -> bool {
-        self.modifications.iter().any(ArticleModifie::en_clair)
+    /// CE QU'IL CHANGE, dans la phrase du courriel : « qui modifie l'article 4 « Rémunération » », puis ce qui se dit en clair,
+    /// « qui dit : à compter du 01/03/2027, … ».
+    fn ce_qui_change(&self) -> String {
+        let (dits, cites): (Vec<&ArticleModifie>, Vec<&ArticleModifie>) = self.modifications.iter().partition(|m| m.en_clair());
+        let articles: Vec<String> =
+            cites.iter().map(|m| format!("l'article {}« {} »", m.numero.iter().map(|x| format!("{} ", x)).collect::<String>(), m.article)).collect();
+        // Chaque phrase, sans son point, sa premiere lettre en minuscule : elles se suivent dans une seule.
+        let phrases: Vec<String> = dits
+            .iter()
+            .filter_map(|m| m.phrase.as_deref())
+            .map(|p| p.trim_end_matches('.'))
+            .map(|p| p.chars().take(1).flat_map(char::to_lowercase).chain(p.chars().skip(1)).collect())
+            .collect();
+        let modifie = (!articles.is_empty()).then(|| format!("qui modifie {}", et_fr(&articles)));
+        let dit = (!phrases.is_empty()).then(|| format!("qui dit : {}", phrases.join(" ; ")));
+        modifie.into_iter().chain(dit).collect::<Vec<_>>().join(" et ")
     }
 }
 
@@ -1251,41 +1264,27 @@ pub(crate) fn envoyer_avenants(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
                 joints.extend(contrat_signe_depose(&ctx.racine, salarie, a.debut)?);
             }
         }
-        let contrat_dit = |a: &UnAvenant, n: &ContratNomme| -> String {
-            if a.en_clair() { format!("{} commencé le {}", n.nom_du_contrat, a.debut.jj_mm_aaaa()) } else { format!("{} n° {}", n.nom_du_contrat, a.contrat()) }
+        // Chaque avenant, son contrat nomme, et si ce contrat a ete signe hors du logiciel.
+        let chacun: Vec<(&UnAvenant, &ContratNomme, bool)> = aa.iter().zip(&nommes).zip(&lignes_contrats).map(|((a, n), c)| (a, n, c.ailleurs)).collect();
+        let contrat_dit = |(a, n, ailleurs): (&UnAvenant, &ContratNomme, bool)| -> String {
+            if ailleurs { format!("{} commencé le {}", n.nom_du_contrat, a.debut.jj_mm_aaaa()) } else { format!("{} n° {}", n.nom_du_contrat, a.contrat()) }
         };
-        let un = |a: &UnAvenant, n: &ContratNomme| -> String {
-            let ce_qui_change = if a.en_clair() {
-                // Chaque phrase, sans son point, sa premiere lettre en minuscule : elles se suivent dans une seule.
-                let phrases: Vec<String> = a
-                    .modifications
-                    .iter()
-                    .filter_map(|m| m.phrase.as_deref())
-                    .map(|p| p.trim_end_matches('.'))
-                    .map(|p| p.chars().take(1).flat_map(char::to_lowercase).chain(p.chars().skip(1)).collect())
-                    .collect();
-                format!("qui dit : {}", phrases.join(" ; "))
-            } else {
-                format!(
-                    "qui modifie {}",
-                    et_fr(&a.modifications.iter().map(|m| format!("l'article {}« {} »", m.numero.iter().map(|x| format!("{} ", x)).collect::<String>(), m.article)).collect::<Vec<_>>())
-                )
-            };
+        let un = |(a, n, ailleurs): (&UnAvenant, &ContratNomme, bool)| -> String {
             // Le contrat signe ailleurs se nomme deja par son premier jour : sa periode ne se redit pas.
-            let periode = if a.en_clair() { String::new() } else { format!(", {}", n.periode) };
-            format!("l'avenant n° {} à ton {}{}{}, {}", a.numero, contrat_dit(a, n), n.pour, periode, ce_qui_change)
+            let periode = if ailleurs { String::new() } else { format!(", {}", n.periode) };
+            format!("l'avenant n° {} à ton {}{}{}, {}", a.numero, contrat_dit((a, n, ailleurs)), n.pour, periode, a.ce_qui_change())
         };
         let sujet_de = |spectacle: &str| envoi::formater(SUJET_SIGNATURE, &[("spectacle", spectacle.to_string()), ("mois", nom_mois.to_string()), ("annee", an.to_string())]);
         let (mut sujet, mut liste, quoi);
         if aa.len() == 1 {
-            let (a, n) = (&aa[0], &nommes[0]);
+            let (a, n, _) = chacun[0];
             sujet = if n.pour.is_empty() {
                 format!("Avenant n° {} - {} - {} {}", a.numero, capitaliser(&n.nom_du_contrat), nom_mois, an)
             } else {
                 format!("Avenant n° {} - {}", a.numero, sujet_de(&n.spectacle))
             };
-            liste = format!("Tu trouveras ci-joint {} ; le reste du contrat ne change pas.", un(a, n));
-            quoi = format!("l'avenant n° {} au {}{}", a.numero, contrat_dit(a, n), n.pour);
+            liste = format!("Tu trouveras ci-joint {} ; le reste du contrat ne change pas.", un(chacun[0]));
+            quoi = format!("l'avenant n° {} au {}{}", a.numero, contrat_dit(chacun[0]), n.pour);
         } else {
             sujet = format!(
                 "Avenants - {}",
@@ -1295,11 +1294,11 @@ pub(crate) fn envoyer_avenants(ctx: &Contexte, compagnie: &VariablesDeLaCompagni
                     envoi::formater(SUJET_SIGNATURE_PLURIEL, &[("mois", nom_mois.to_string()), ("annee", an.to_string())])
                 }
             );
-            let morceaux: Vec<String> = aa.iter().zip(&nommes).map(|(a, n)| format!("  - {} ;", un(a, n))).collect();
+            let morceaux: Vec<String> = chacun.iter().map(|x| format!("  - {} ;", un(*x))).collect();
             liste = format!("Tu trouveras ci-joint {} avenants à tes contrats, un document chacun :\n{}\nLe reste de chaque contrat ne change pas.", aa.len(), morceaux.join("\n"));
             quoi = format!(
                 "les avenants suivants : {}",
-                aa.iter().zip(&nommes).map(|(a, n)| format!("n° {} au {}{}", a.numero, contrat_dit(a, n), n.pour)).collect::<Vec<_>>().join(" ; ")
+                chacun.iter().map(|x| format!("n° {} au {}{}", x.0.numero, contrat_dit(*x), x.1.pour)).collect::<Vec<_>>().join(" ; ")
             );
         }
         let pieces: Vec<(String, bool)> = aa.iter().map(|a| (format!("l'avenant n° {}", a.numero), a.rappel())).collect();

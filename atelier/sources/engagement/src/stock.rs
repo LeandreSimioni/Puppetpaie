@@ -512,7 +512,7 @@ impl From<SaisieEcrite> for Saisie {
 }
 
 impl Saisie {
-    /// Deux saisies du meme engagement comparent-elles leur emploi (`etats::CLAUSES`, `versions::termes_changes`) :
+    /// Deux saisies du meme engagement comparent-elles leur emploi (`versions::termes_changes`) :
     /// toutes deux l'ont ecrit tel que la case « Métier » le montrait (`saisie::Carte::emploi_fige`, un contrat d'usage,
     /// d'un seul tenant), ou aucune. Sinon l'emploi ecrit de l'une est la fiche que l'autre lisait : il ne se compare
     /// pas, et chacune se lit sans lui (`sans_l_emploi`).

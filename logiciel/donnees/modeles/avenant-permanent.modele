@@ -12,10 +12,10 @@
 #   - pour un contrat fait par le logiciel, article par article, l'ancien
 #     texte et le nouveau (les paragraphes qui portent {{modification.numero}},
 #     {{modification.avant}}, {{modification.apres}}) ;
-#   - pour un contrat signé hors du logiciel, dont le logiciel ne connaît pas
-#     le texte, sans citer d'article : le seul paragraphe qui porte
-#     {{modification.phrase}}, ce qui change en clair (l'ancienne valeur, la
-#     nouvelle, à partir de quand).
+#   - pour ce qu'aucun article cité ne dit (un contrat signé hors du
+#     logiciel, dont le texte n'est pas connu, surtout) : le seul paragraphe
+#     qui porte {{modification.phrase}}, ce qui change en clair (l'ancienne
+#     valeur, la nouvelle, à partir de quand).
 
 TITRE: Avenant n° {{avenant.numero}} au contrat de travail
 

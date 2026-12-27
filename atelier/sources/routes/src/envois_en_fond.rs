@@ -249,10 +249,25 @@ struct EnvoiEnFond {
     avertissements: Vec<crate::mois::AvisVu>,
     suivre: Option<crate::depots::ChargeSuivre>,
     etat: EtatDUnEnvoi,
-    /// Ses contrats deja revenus signes (`revenu_signe`).
-    signes: Vec<(IdSalarie, Option<NumeroContrat>)>,
     /// Au bout, il etait deja dit quand un passage de la veille est venu (`oublier_les_partis`).
     dit_au_passage: bool,
+}
+
+impl EnvoiEnFond {
+    /// Les contrats dont il a envoye un papier a la signature ; aucun, s'il n'est pas parti ou s'il envoyait autre chose.
+    fn a_signer(&self) -> &[(IdSalarie, Option<NumeroContrat>)] {
+        match (&self.place, &self.etat) {
+            (PlaceDeLEnvoi::Etape { etape: QuelleEtape::Signature, part: CeQuiPartDeLEtape::Contrats(cs), .. }, EtatDUnEnvoi::Parti(_)) => cs,
+            _ => &[],
+        }
+    }
+
+    /// SES PAPIERS SONT-ILS TOUS REVENUS SIGNES ? Le journal (`departs`) le dit, du dernier papier parti de chacun de ses
+    /// contrats (`Papier::signe`), comme il le dit au panneau du mois.
+    fn tout_est_signe(&self, departs: &engagement::departs::Departs) -> bool {
+        let signe = |(salarie, numero): &(IdSalarie, Option<NumeroContrat>)| numero.as_ref().and_then(|n| departs.papiers(salarie, n).last()).is_some_and(|p| p.signe.is_some());
+        !self.a_signer().is_empty() && self.a_signer().iter().all(signe)
+    }
 }
 
 impl EtatDUnEnvoi {
@@ -343,14 +358,6 @@ pub fn existants(racine: &Path) -> R<Option<Arc<EnvoisEnFond>>> {
 /// nouveau seulement apres une lecture qui a reussi, ou si elle change.
 static ERREUR_NOTEE: Mutex<Option<String>> = Mutex::new(None);
 
-/// LE PAPIER DE `salarie` REVIENT SIGNE, d'ou qu'on le sache : la releve, la boite qui s'ouvre, un clic
-/// (`contrats::ecrire_la_note`, la seule porte d'une signature).
-pub(crate) fn revenu_signe(racine: &Path, salarie: &IdSalarie, numero: Option<&NumeroContrat>) {
-    if let Some(e) = pour_une_lecture(racine) {
-        e.oublier_le_papier(&(salarie.clone(), numero.cloned()));
-    }
-}
-
 /// Ceux de `racine` pour une lecture : un registre qui ne se trouve pas se note (une fois tant que l'erreur dure), et la
 /// lecture se rend sans lui (une lecture ne refuse pas en bloc).
 fn pour_une_lecture(racine: &Path) -> Option<Arc<EnvoisEnFond>> {
@@ -398,7 +405,7 @@ impl EnvoisDuMois {
                 PlaceDeLEnvoi::Etape { .. } | PlaceDeLEnvoi::Fiche { .. } | PlaceDeLEnvoi::Ailleurs => None,
             })
             .collect();
-        EnvoisDuMois { en_cours, dits: e.dits_du_mois(mois) }
+        EnvoisDuMois { en_cours, dits: e.dits_du_mois(racine, mois) }
     }
 
     /// « 1 contrat » : ce qui part des envois en cours de l'etape `etape` qui emportent ce que `emporte` reconnait, tous
@@ -578,13 +585,15 @@ impl EnvoisEnFond {
 
     /// L'envoi part : il prend son numero, et efface ce que le bandeau disait d'un envoi au bout de la meme route dont il
     /// reprend tout ce qui partait (`PlaceDeLEnvoi::compris_dans` : le meme mois, et ce qui partait est dans ce qu'il
-    /// emporte). Un echec dont une part n'est pas reprise reste dit, avec son geste.
+    /// emporte). Un echec dont une part n'est pas reprise reste dit, avec son geste. Un envoi a la signature parti s'efface
+    /// des qu'un nouveau papier d'un de ses contrats part : le bandeau dit le dernier.
     fn inscrire(&self, route: Route, c: EnvoiQuiPart) -> NumeroDEnvoi {
         let numero = NumeroDEnvoi(self.dernier.fetch_add(1, Ordering::SeqCst) + 1);
         let mut envois = tenu(&self.envois);
-        envois.retain(|e| e.route != route || matches!(e.etat, EtatDUnEnvoi::EnCours(_)) || !e.place.compris_dans(&c.place));
+        let repris = |e: &EnvoiEnFond| e.place.compris_dans(&c.place) || e.a_signer().iter().any(|(s, n)| matches!(&c.place, PlaceDeLEnvoi::Etape { etape: QuelleEtape::Signature, part, .. } if part.emporte(Some(s), n.as_ref())));
+        envois.retain(|e| e.route != route || matches!(e.etat, EtatDUnEnvoi::EnCours(_)) || !repris(e));
         let etat = EtatDUnEnvoi::EnCours(en_cours(&c.quoi).to_string());
-        envois.push(EnvoiEnFond { numero, route, quoi: c.quoi, place: c.place, refaire: c.refaire, avertissements: c.avertissements, suivre: None, etat, signes: Vec::new(), dit_au_passage: false });
+        envois.push(EnvoiEnFond { numero, route, quoi: c.quoi, place: c.place, refaire: c.refaire, avertissements: c.avertissements, suivre: None, etat, dit_au_passage: false });
         numero
     }
 
@@ -671,34 +680,27 @@ impl EnvoisEnFond {
         }
     }
 
-    /// UN PAPIER REVIENT SIGNE : l'envoi a la signature qui l'a fait partir ne se dit plus quand tous les siens le sont (le
-    /// bandeau ne dit pas « 2 avenants envoyes a la signature » a cote de deux avenants signes).
-    fn oublier_le_papier(&self, papier: &(IdSalarie, Option<NumeroContrat>)) {
-        tenu(&self.envois).retain_mut(|e| {
-            let PlaceDeLEnvoi::Etape { etape: QuelleEtape::Signature, part: CeQuiPartDeLEtape::Contrats(cs), .. } = &e.place else { return true };
-            if !cs.contains(papier) || !matches!(e.etat, EtatDUnEnvoi::Parti(_)) {
-                return true;
-            }
-            e.signes.push(papier.clone());
-            !cs.iter().all(|c| e.signes.contains(c))
-        });
-    }
-
     /// CE QUE LE BANDEAU DIT DES ENVOIS : « 2 contrats en cours d'envoi… », puis la phrase de la route au bout et ce qu'il
-    /// avertit, ou ce qui a echoue et le geste qui le refait.
-    pub fn dits(&self) -> Vec<EnvoiDit> {
-        self.dits_de(|_| true)
+    /// avertit, ou ce qui a echoue et le geste qui le refait. `racine` : leur compagnie.
+    pub fn dits(&self, racine: &Path) -> Vec<EnvoiDit> {
+        self.dits_de(racine, |_| true)
     }
 
     /// Ceux qui partent de `mois`, tels que le cadre du mois les dit (`etat-du-mois`).
-    fn dits_du_mois(&self, mois: Mois) -> Vec<EnvoiDit> {
-        self.dits_de(|e| matches!(e.place, PlaceDeLEnvoi::Etape { mois: m, .. } if m == mois))
+    fn dits_du_mois(&self, racine: &Path, mois: Mois) -> Vec<EnvoiDit> {
+        self.dits_de(racine, |e| matches!(e.place, PlaceDeLEnvoi::Etape { mois: m, .. } if m == mois))
     }
 
-    fn dits_de(&self, garder: impl Fn(&EnvoiEnFond) -> bool) -> Vec<EnvoiDit> {
-        tenu(&self.envois)
+    /// Un envoi a la signature dont tous les papiers sont revenus signes (`EnvoiEnFond::tout_est_signe`) ne se dit plus. Le
+    /// journal ne se lit que s'il y en a un ; s'il ne se lit pas, il ne dit rien de signe : le bandeau garde sa phrase, et le
+    /// mois dit l'erreur.
+    fn dits_de(&self, racine: &Path, garder: impl Fn(&EnvoiEnFond) -> bool) -> Vec<EnvoiDit> {
+        let envois: Vec<EnvoiEnFond> = tenu(&self.envois).iter().filter(|e| garder(e)).cloned().collect();
+        let journal = envois.iter().any(|e| !e.a_signer().is_empty()).then(|| envois::journal::lu(racine));
+        let departs = journal.as_ref().and_then(|j| j.as_ref().ok()).map(|j| &j.departs);
+        envois
             .iter()
-            .filter(|e| garder(e))
+            .filter(|e| !departs.is_some_and(|d| e.tout_est_signe(d)))
             .map(|e| {
                 // Ce qu'il avertit (un salarie sans courriel) se dit quand l'envoi est au bout, avec ce qui est parti.
                 let (refaire, suivre, avertissements) = match e.etat {

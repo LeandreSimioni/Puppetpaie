@@ -493,8 +493,9 @@ au-dessus du mois », « je veux pas le numéro du ticket dans l'application »)
 **Une seule règle pour l'avenant, que le papier attende ou soit signé** (Léandre, 27/12/2026 : « si on demande un avenant, on
 demande un avenant. Si on n'en demande pas, on n'en demande pas », « ça va pas qu'il y ait deux mécanismes »). La facture
 d'une nuit ou d'un repas n'en demande jamais : elle ne change que le bulletin. **Et jamais un avenant pour rien** (« si un
-avenant il partait alors qu'il n'y avait rien qui changeait, c'est un gros problème ») : on compare ce qui est convenu
-jour par jour, pas la façon de remplir la carte, et un avenant n'existe que si le texte imprimé change.
+avenant il partait alors qu'il n'y avait rien qui changeait, c'est un gros problème ») : une seule liste de ce qui change,
+que tout lit. Rien à signer dedans, pas d'avenant ; sinon l'avenant dit cette liste. Elle se lit dans les deux versions que la
+validation a écrites (« Le mécanisme, il est quand on valide l'engagement. Et c'est tout »).
 
 **« Réenvoyer » est un curseur** (Léandre, 27/12/2026 : « soit c'est déjà envoyé, soit c'est pas envoyé ») : un papier a un
 seul fait, son départ, que lisent son étiquette, sa case et le bouton. Imprimé n'est pas envoyé : l'étiquette dit

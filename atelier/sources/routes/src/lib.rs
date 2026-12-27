@@ -161,12 +161,6 @@ pub fn en_fond<F: FnOnce() + Send + 'static>(f: F) {
     }
 }
 
-/// BRANCHE L'ENGAGEMENT SUR CE QUI L'ENTOURE, a l'entree de toute commande du moteur et de toute route servie : ce qui
-/// dit si l'avenant d'un contrat parti modifie un article (`contrats::avenant_modifie`, `engagement::etats::poser_l_avenant`).
-pub fn brancher() {
-    ::engagement::etats::poser_l_avenant(contrats::avenant_modifie);
-}
-
 /// Le fil remis propre apres une route servie dans la fenetre (`dans_la_fenetre`) : plus de mot de passe tape.
 pub(crate) fn remettre_le_fil() {
     compagnie::coffre::oublier_mot_de_passe_tape();
@@ -249,7 +243,6 @@ pub(crate) fn commande_et_route(o: &Options, entree: &str) -> (Option<Route>, Re
 /// d'un organisme ; sa reponse se fait dans une derniere marche.
 pub(crate) fn servir_la_route(o: &Options, route: Route, charge: &Charge) -> Reponse {
     let journal_avant = envois::journal::ecritures_du_fil();
-    brancher();
     // Le mot de passe du logiciel tape pour cette route ouvre aussi le coffre (`coffre::retenir_mot_de_passe_tape`) ;
     // dans la fenetre, le temps de cette route seulement (`dans_la_fenetre`).
     if let Some(m) = charge.mot_de_passe() {
