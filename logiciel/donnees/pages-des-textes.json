@@ -60,6 +60,7 @@
    "C. trav. D6222-26, 2°": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038033238",
    "C. trav. D6222-26, 3°": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038033238",
    "C. trav. D6222-26, 4°": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038033238",
+   "C. trav. D6222-27": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018524106",
    "CGI, 81 bis": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029236245",
    "C. trav. L6331-1": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000044981927",
    "C. trav. L6241-1-1, I": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051227941",
@@ -479,7 +480,10 @@
  "atelier/reference/sources/trop-percu/code-du-travail-retenues-et-saisie-20261222.txt": {
   "articles": {
    "L3251-3": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006902875",
-   "R3252-2": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053193584"
+   "L3252-3": "https://code.travail.gouv.fr/code-du-travail/l3252-3",
+   "R3252-2": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053193584",
+   "R3252-3": "https://code.travail.gouv.fr/code-du-travail/r3252-3",
+   "R3252-4": "https://code.travail.gouv.fr/code-du-travail/r3252-4"
   }
  },
  "atelier/reference/sources/trop-percu/jorf-decret-2026-220-rsa-20260331.txt": "https://www.legifrance.gouv.fr/eli/decret/2026/3/30/2026-220/jo/texte",

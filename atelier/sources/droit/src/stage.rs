@@ -3,53 +3,49 @@
 
 use std::sync::{Arc, OnceLock};
 
-use crate::avis::texte_de;
-use crate::source::{forme_notee, Fondement};
+use crate::source::{regle, regles, Fondement};
 use socle::date::{Duree, EnMois};
 use socle::echec::R;
 use socle::grandeurs::{Heures, HeuresParUnite, Jours, MontantUnitaire, Taux};
+use socle::valeur_de_texte::Borne;
 
-forme_notee! {
+regles! {
     /// `stage-base.json`, entier.
     pub struct ReglesDuStage {
-        gratification: Gratification,
-        obligatoire: Obligatoire,
-        duree: DureeDuStage,
-        presence: Presence,
+        pub gratification: Gratification,
+        pub obligatoire: Obligatoire,
+        pub duree: DureeDuStage,
+        pub presence: Presence,
     }
 }
 
-forme_notee! {
+regle! {
     /// La part du plafond horaire de la securite sociale que chaque heure de stage exonere, et qu'une gratification
     /// obligatoire atteint au moins.
     pub struct Gratification {
-        part_du_plafond_horaire: Taux,
+        pub part_du_plafond_horaire: Taux,
     }
 }
 
-forme_notee! {
-    /// La gratification est obligatoire au-dela de ce nombre de mois de stage.
+regle! {
+    /// La duree du stage dont la gratification est obligatoire.
     pub struct Obligatoire {
-        #[serde(deserialize_with = "Duree::en_mois")]
-        au_dela_de_mois: Duree<EnMois>,
+        pub duree: Borne<Duree<EnMois>>,
     }
 }
 
-forme_notee! {
+regle! {
     /// La duree d'un stage, au plus, par annee d'enseignement.
     pub struct DureeDuStage {
-        #[serde(deserialize_with = "Duree::en_mois")]
-        mois_au_plus: Duree<EnMois>,
+        pub duree: Borne<Duree<EnMois>>,
     }
 }
 
-forme_notee! {
+regle! {
     /// Ce que vaut un mois de stage : ses jours de presence, chacun de sept heures.
     pub struct Presence {
-        #[serde(deserialize_with = "socle::grandeurs::lu::court::deserialize")]
-        jours_par_mois: Jours,
-        #[serde(deserialize_with = "socle::grandeurs::lu::court::deserialize")]
-        heures_par_jour: HeuresParUnite,
+        pub jours_par_mois: Jours,
+        pub heures_par_jour: HeuresParUnite,
     }
 }
 
@@ -66,33 +62,35 @@ impl ReglesDuStage {
     }
 
     /// Les textes d'une gratification due : au-dela de quelle duree, et combien par heure.
-    pub fn textes_de_la_gratification(&self) -> R<crate::avis::Selon> {
-        let due = texte_de(&self.obligatoire.source, &FICHIER, "obligatoire")?;
-        Ok(crate::avis::Selon::from(due).avec(texte_de(&self.gratification.source, &FICHIER, "gratification")?))
+    pub fn textes_de_la_gratification(&self) -> crate::avis::Selon {
+        crate::avis::Selon::from(&self.obligatoire.source).avec(&self.gratification.source)
     }
 
     /// Le texte de la duree d'un stage, au plus.
-    pub fn texte_de_la_duree(&self) -> R<&Fondement> {
-        texte_de(&self.duree.source, &FICHIER, "duree")
+    pub fn texte_de_la_duree(&self) -> &Fondement {
+        &self.duree.source
+    }
+
+    /// Les heures de presence d'un stage de cette duree.
+    fn heures_du_stage(&self, duree: Duree<EnMois>) -> Heures {
+        self.heures_de(self.presence.jours_par_mois.fois(duree.compte()))
     }
 
     /// La gratification est-elle obligatoire pour un stage de `heures` heures : « à partir de la 309ème heure » ?
     pub fn gratification_obligatoire(&self, heures: Heures) -> bool {
-        heures > self.heures_de(self.presence.jours_par_mois.fois(self.obligatoire.au_dela_de_mois.compte()))
+        self.obligatoire.duree.reportee(|d| self.heures_du_stage(d)).retient(heures)
     }
 
     /// La duree d'un stage, au plus.
     pub fn duree_au_plus(&self) -> Heures {
-        self.heures_de(self.presence.jours_par_mois.fois(self.duree.mois_au_plus.compte()))
+        self.heures_du_stage(self.duree.duree.nombre())
     }
 
     /// Un stage de `heures` heures depasse-t-il sa duree au plus ?
     pub fn trop_long(&self, heures: Heures) -> bool {
-        heures > self.duree_au_plus()
+        !self.duree.duree.reportee(|d| self.heures_du_stage(d)).retient(heures)
     }
 }
-
-const FICHIER: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("stage-base.json");
 
 /// LA SEULE LECTURE DE `stage-base.json` : sa forme.
 pub fn regles() -> R<Arc<ReglesDuStage>> {

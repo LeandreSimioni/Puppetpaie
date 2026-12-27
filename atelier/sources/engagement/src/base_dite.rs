@@ -30,7 +30,7 @@ pub fn ce_qui_fonde_la_ligne(pile: &Pile, p: &Paie, id: &droit::forme_bareme::Id
         return Ok(heures.deduction_patronale.source.clone());
     }
     if id == apprenti {
-        return Ok(droit::contrat_d_apprentissage::regle_de_l_exoneration(p.engagement.contrat().debut())?.source);
+        return Ok(Some(droit::contrat_d_apprentissage::texte_de_l_exoneration(p.engagement.contrat().debut())?));
     }
     Ok(None)
 }

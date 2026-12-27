@@ -48,6 +48,21 @@ pub fn fautes() -> Vec<String> {
     if let Err(e) = droit::maladie::maladie() {
         fautes.push(format!("maladie-intermittents.json : {}", e.en_lignes()));
     }
+    if let Err(e) = droit::stage::regles() {
+        fautes.push(format!("stage-base.json : {}", e.en_lignes()));
+    }
+    if let Err(e) = droit::alternance::regles() {
+        fautes.push(format!("contrat-de-professionnalisation-base.json : {}", e.en_lignes()));
+    }
+    if let Err(e) = droit::contrat_d_apprentissage::regles() {
+        fautes.push(format!("contrat-d-apprentissage-base.json : {}", e.en_lignes()));
+    }
+    if let Err(e) = droit::trop_percu::limites() {
+        fautes.push(format!("trop-percu-base.json : {}", e.en_lignes()));
+    }
+    if let Err(e) = droit::service_civique::regles() {
+        fautes.push(format!("service-civique-base.json : {}", e.en_lignes()));
+    }
     let mut tous = Vec::new();
     // Chaque fichier livre, sans liste : un fichier neuf y entre de lui-meme.
     let mut noms: Vec<String> = std::fs::read_dir(suivi(donnees())).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).filter(|n| n.ends_with(".json")).collect();

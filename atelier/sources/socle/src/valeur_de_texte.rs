@@ -2,7 +2,7 @@
 //! n'entre dans le moteur que de deux facons, une personne la tape (`grandeurs::lu`), ou un texte depose la dit. Celle-ci
 //! se lit dans une donnee livree, avec sa source, et sa citation doit la porter (`ValeurDeTexte::se_lit_dans`).
 
-use crate::date::{Duree, EnJours, EnMois, JOURS_D_UNE_SEMAINE, Jour, JoursOuvrables, JoursOuvres, MOIS_D_UNE_ANNEE, Unite};
+use crate::date::{Anciennete, Duree, EnJours, EnMois, JOURS_D_UNE_SEMAINE, Jour, JoursOuvrables, JoursOuvres, MOIS_D_UNE_ANNEE, Unite};
 use crate::echec::R;
 use crate::grandeurs::{Cachets, Coefficient, Effectif, Grandeur, Heures, HeuresParUnite, Jours, Montant, NonNul, Services, Taux};
 use crate::mois::{Annee, Graphie, JourDUnMois, MoisDeLAnnee};
@@ -353,15 +353,19 @@ impl ValeurDeTexte for FractionDeTexte {
 
     fn se_lit_dans(&self, texte: &str) -> bool {
         let nom: &[&str] = match self.denominateur.get() {
-            2 => &["demi"],
+            1 => &["totalité"],
+            2 => &["demi", "moitié"],
             3 => &["tiers"],
             4 => &["quart"],
-            10 => &["dixieme"],
+            5 => &["cinquième"],
+            10 => &["dixième"],
+            20 => &["vingtième"],
             _ => &[],
         };
-        // « le tiers », « au dixième » : un seul, que l'article dit.
+        // « le tiers », « au dixième », « réduite de moitié » : un seul, que l'article dit.
         let plat = a_plat(texte);
-        if self.numerateur == 1 && nom.iter().any(|u| ["le", "du", "au"].iter().any(|a| plat.contains(&format!("{} {} ", a, u)))) {
+        let mots: Vec<&str> = plat.split(|c: char| !c.is_alphanumeric()).filter(|m| !m.is_empty()).collect();
+        if self.numerateur == 1 && mots.windows(2).any(|m| nom.contains(&m[1]) && (["le", "la", "du", "au"].contains(&m[0]) || m == ["de", "moitié"])) {
             return true;
         }
         // « 66,66 % » : les deux tiers, que le texte coupe au centième.
@@ -442,7 +446,7 @@ impl ValeurDeTexte for Rang<EnMois> {
 
 /// Le rang `n` est-il dit dans `texte`, juste devant son `unite` ? En chiffres ou en lettres ; un rang que `RANGS` n'a pas
 /// n'est pas dit.
-fn rang_dit_dans(texte: &str, n: u32, unite: &str) -> bool {
+pub fn rang_dit_dans(texte: &str, n: u32, unite: &str) -> bool {
     const RANGS: [(u32, &[&str]); 6] = [
         (1, &["premier", "première", "1er", "1re", "1ère"]),
         (2, &["deuxième", "second", "seconde", "2e", "2ème"]),
@@ -462,7 +466,7 @@ impl ValeurDeTexte for JourDUnMois {
     }
 
     fn se_lit_dans(&self, texte: &str) -> bool {
-        nombre_dit_dans(texte, Decimal::from(self.0), &|avant, _| avant.trim_end().ends_with("le"), &["de ce mois"])
+        nombre_dit_dans(texte, Decimal::from(self.0), &|avant, _| avant.trim_end().ends_with("le"), &["de ce mois", "du mois"])
     }
 }
 
@@ -499,6 +503,66 @@ impl ValeurDeTexte for Annee {
 
     fn se_lit_dans(&self, texte: &str) -> bool {
         texte.split(|c: char| !c.is_alphanumeric()).any(|m| m == self.to_string())
+    }
+}
+
+/// LES AGES QU'UN TEXTE DIT DE L'UN A L'AUTRE (« âgés de seize à dix-sept ans »), en annees revolues, le dernier compris :
+/// jusqu'a la veille de l'anniversaire qui le suit.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Ages {
+    de: u32,
+    a: u32,
+}
+
+impl Ages {
+    /// Cet `age` en est-il ?
+    pub fn comprennent(self, age: Anciennete) -> bool {
+        age >= Anciennete::from(Duree::annees(self.de)) && age < Anciennete::from(Duree::annees(self.a + 1))
+    }
+}
+
+impl ValeurDeTexte for Ages {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Ages, D::Error> {
+        <Ages as serde::Deserialize>::deserialize(d)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        let texte = a_plat(texte);
+        nombres_de(&texte).into_iter().any(|(avant, de, suite)| {
+            let suite = suite.trim_start();
+            // « de vingt-et-un an à vingt-cinq ans » : l'unite se dit aussi au premier.
+            let suite = match ["ans ", "an "].iter().find_map(|u| suite.strip_prefix(u)) {
+                Some(apres) => apres,
+                None => suite,
+            };
+            let Some(a) = suite.strip_prefix("à ") else { return false };
+            let dernier = nombres_de(a).into_iter().next().filter(|(entre, _, _)| entre.is_empty());
+            de == Decimal::from(self.de) && avant.trim_end().ends_with("de") && dernier.is_some_and(|(_, n, fin)| n == Decimal::from(self.a) && fin.trim_start().starts_with("an"))
+        })
+    }
+}
+
+/// CE QU'UN TEXTE REVISE CHAQUE ANNEE (« révisés annuellement par décret », « fixé chaque année ») : une valeur ne vaut que
+/// jusque-la. La donnee l'ecrit `{"ans": 1}`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Revision(Duree<EnMois>);
+
+impl Revision {
+    /// Une valeur en vigueur `depuis` ce jour vaut-elle encore au `jour` ?
+    pub fn vaut_encore(self, depuis: Jour, jour: Jour) -> R<bool> {
+        Ok(depuis <= jour && jour < depuis.apres(self.0)?)
+    }
+}
+
+impl ValeurDeTexte for Revision {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Revision, D::Error> {
+        <Duree<EnMois> as ValeurDeTexte>::lue(d).map(Revision)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        let texte = a_plat(texte);
+        self.0 == Duree::annees(1) && ["annuellement", "chaque année"].iter().any(|m| texte.contains(m))
     }
 }
 
@@ -576,10 +640,10 @@ fn nombre_dit_dans(texte: &str, n: Decimal, entoure: &dyn Fn(&str, &str) -> bool
 }
 
 /// Un texte pour y chercher des mots : minuscules, blancs et apostrophes ordinaires, « inférieure », « supérieurs » et
-/// « égale » ramenes a leur masculin.
+/// « égale » ramenes a leur masculin, « 1 er janvier » en un mot.
 fn a_plat(texte: &str) -> String {
     let mut t = texte.replace(['\u{a0}', '\u{202f}', '\n'], " ").replace('’', "'").to_lowercase();
-    for (accorde, simple) in [("érieures", "érieur"), ("érieure", "érieur"), ("érieurs", "érieur"), ("égales", "égal"), ("égale", "égal"), ("égaux", "égal")] {
+    for (accorde, simple) in [(" 1 er ", " 1er "), ("érieures", "érieur"), ("érieure", "érieur"), ("érieurs", "érieur"), ("égales", "égal"), ("égale", "égal"), ("égaux", "égal")] {
         t = t.replace(accorde, simple);
     }
     t

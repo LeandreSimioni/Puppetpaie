@@ -22,7 +22,7 @@
     }
   },
   "obligatoire": {
-    "au_dela_de_mois": 2,
+    "duree": {"au_dela": {"mois": 2}},
     "source": {
       "fichier": "atelier/reference/sources/apprentissage-et-stages/legifrance-code-de-l-education-l124-1-a-l124-20-20261222.txt",
       "emetteur": "loi",
@@ -31,7 +31,7 @@
     }
   },
   "duree": {
-    "mois_au_plus": 6,
+    "duree": {"au_plus": {"mois": 6}},
     "source": {
       "fichier": "atelier/reference/sources/apprentissage-et-stages/legifrance-code-de-l-education-l124-1-a-l124-20-20261222.txt",
       "emetteur": "loi",

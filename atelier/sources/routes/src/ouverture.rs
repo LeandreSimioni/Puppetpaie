@@ -87,12 +87,25 @@ const _: () = {
 const LES_I: &[(engagement::saisie::Champ, fn(&TextesDesAvis) -> R<CeQueDitLeI>)] = {
     use engagement::saisie::Champ;
     &[
-        (Champ::GratificationHoraire, |_| Ok(CeQueDitLeI::regle(detail!("Obligatoire au-delà de deux mois de stage, et alors au moins 15 % du plafond horaire de la Sécurité sociale. Jusque-là elle ne cotise pas ; ce qui dépasse cotise."), droit::stage::regles()?.textes_de_la_gratification()?))),
+        (Champ::GratificationHoraire, |_| {
+            let r = droit::stage::regles()?;
+            let part = socle::texte::virgule(r.gratification.part_du_plafond_horaire);
+            Ok(CeQueDitLeI::regle(detail!("Obligatoire au-delà de {} de stage, et alors au moins {} % du plafond horaire de la Sécurité sociale. Jusque-là elle ne cotise pas ; ce qui dépasse cotise.", r.obligatoire.duree.nombre(), part), r.textes_de_la_gratification()))
+        }),
         (Champ::Niveau, |_| Ok(CeQueDitLeI::comment(detail!("Le niveau de ce métier dans la grille de la convention : la DSN en déclare le cadre et le classement ; la prime d'ancienneté et le minimum de l'aide en dépendent.")))),
         (Champ::AnneeDApprentissage, |t| Ok(CeQueDitLeI::regle(detail!("L'année de sa formation au premier jour du contrat ; elle avance seule chaque année. Pour une licence professionnelle préparée en un an, choisir la 2e."), &t.apprentissage_en_un_an))),
         (Champ::FinDApprentissage, |t| Ok(CeQueDitLeI::regle(detail!("Pour un CDI qui commence par un apprentissage : son dernier jour. Jusque-là il est payé en apprenti, ensuite comme tout CDI. Le contrat est le Cerfa FA13, à envoyer à votre Opco."), &t.apprentissage_en_cdi))),
         (Champ::FinDeProfessionnalisation, |t| Ok(CeQueDitLeI::regle(detail!("Pour un CDI qui commence par une professionnalisation : son dernier jour. Le contrat est un Cerfa, à envoyer à votre Opco."), &t.professionnalisation_en_cdi))),
-        (Champ::BacPro, |_| Ok(CeQueDitLeI::regle(detail!("Son salaire minimum en dépend jusqu'à 26 ans : 55 % du Smic avant 21 ans, 70 % ensuite ; 65 % et 80 % s'il a un bac pro, ou plus."), droit::alternance::ContratDAlternance::Professionnalisation { bac_pro: false }.textes_des_minimums()?))),
+        (Champ::BacPro, |_| {
+            let r = droit::alternance::regles()?;
+            let [avant, ensuite] = r.jeunes.as_slice() else { return Err(socle::fichiers::absent("jeunes")) };
+            let ans = |b: &droit::alternance::AgeDUnContrat| socle::date::Anciennete::from(b.nombre()).ans_revolus_dits();
+            let p = socle::texte::virgule::<socle::grandeurs::Taux>;
+            Ok(CeQueDitLeI::regle(
+                detail!("Son salaire minimum en dépend jusqu'à {} ans : {} % du Smic avant {} ans, {} % ensuite ; {} % et {} % s'il a un bac pro, ou plus.", ans(&r.adultes.age), p(avant.part_du_smic), ans(&avant.age), p(ensuite.part_du_smic), p(avant.part_du_smic_au_bac_pro), p(ensuite.part_du_smic_au_bac_pro)),
+                droit::alternance::ContratDAlternance::Professionnalisation { bac_pro: false }.textes_des_minimums()?,
+            ))
+        }),
         (Champ::DiplomePrepare, |t| Ok(CeQueDitLeI::regle(detail!("Le niveau du diplôme qu'il prépare : la DSN le déclare. Le contrat lui-même est le Cerfa FA13, à remplir et à envoyer à votre Opco."), &t.contrat_d_apprentissage_transmis))),
         (Champ::RepartitionHoraire, |t| Ok(CeQueDitLeI::regle(detail!("À temps partiel, le contrat dit la répartition des heures entre les jours de la semaine ou les semaines du mois : par exemple, lundi, mardi et jeudi, de 9 h à 17 h."), &t.contrat_a_temps_partiel))),
         (Champ::EnDroitALaRetraite, |_| Ok(CeQueDitLeI::regle(detail!("L'indemnité d'une rupture conventionnelle n'est exonérée d'impôt, dans ses limites, que si le salarié n'est pas encore en droit de toucher une retraite d'un régime obligatoire."), engagement::solde::regime("rupture_conventionnelle")?))),

@@ -151,13 +151,13 @@ pub(crate) fn lignes_du_mois(
         if taux < minimum && !facultative {
             avis.push(Avis::avertir(
                 dit!("Ce stage de {} h doit être gratifié : au moins {} par heure de présence.", socle::texte::virgule(duree), socle::texte::euros_du_taux(minimum)),
-                regles.textes_de_la_gratification()?,
+                regles.textes_de_la_gratification(),
             ));
         }
         if regles.trop_long(duree) {
             avis.push(Avis::avertir(
                 dit!("Ce stage dure {} h : c'est {} h au plus par année d'enseignement.", socle::texte::virgule(duree), socle::texte::virgule(regles.duree_au_plus())),
-                regles.texte_de_la_duree()?,
+                regles.texte_de_la_duree(),
             ));
         }
     }

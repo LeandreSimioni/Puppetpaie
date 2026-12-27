@@ -1424,7 +1424,6 @@ fn services_civiques_a_virer<'a>(ctx: &'a Contexte, mois: Mois, avert: &mut Vec<
             (P::AVirer(montant), Some(qui)) => a_virer.push((s, qui, montant)),
             (P::AVirer(_), None) => avert.push(format!("{} : son nom manque (Configuration › Employeur), son virement n'est pas compté.", dit)),
             (P::SansDebut, _) => avert.push(format!("{} : sa date de début manque (Configuration › Employeur), son virement n'est pas compté.", dit)),
-            (P::SansMontant, _) => avert.push(format!("{} : le logiciel n'a pas le montant de la prestation {}, à virer vous-même.", dit, socle::texte::de(&mois.libelle(Graphie::Accentuee)))),
         }
     }
     Ok(a_virer)

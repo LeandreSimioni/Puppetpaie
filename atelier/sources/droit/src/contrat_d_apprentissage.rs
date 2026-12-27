@@ -5,12 +5,13 @@
 use std::sync::{Arc, OnceLock};
 
 use crate::alternance::Minimum;
-use crate::avis::{texte_de, Raison};
+use crate::avis::{Raison, Selon};
 use crate::dit;
-use crate::source::forme_notee;
-use socle::date::{Anciennete, Jour, Periode};
+use crate::source::{regle, regles as groupe, Fondement};
+use socle::date::{Anciennete, Duree, EnMois, Jour, Periode};
 use socle::echec::R;
 use socle::grandeurs::{Jours, Montant, MontantUnitaire, Taux};
+use socle::valeur_de_texte::{Ages, Borne, ValeurDeTexte};
 
 socle::noms_fermes! {
     /// L'ANNEE D'APPRENTISSAGE, dont le salaire minimum depend (D. 6222-26). La carte dit celle du premier jour du contrat ;
@@ -54,49 +55,125 @@ impl socle::liste::ListeFermee for DiplomePrepare {
     }
 }
 
-forme_notee! {
+groupe! {
     /// `contrat-d-apprentissage-base.json`, entier.
     pub struct ReglesDeLApprentissage {
-        pub exonerations: Vec<ExonerationDeLApprenti>,
-        pub minimums: Vec<MinimumDeLApprenti>,
-        pub impot: TexteDeLApprentissage,
-        pub moins_de_onze: TexteDeLApprentissage,
+        pub exoneration: ExonerationDeLApprenti,
+        pub exoneration_ancienne: ExonerationAncienne,
+        /// Le salaire minimum, une tranche d'age apres l'autre.
+        pub minimums: Vec<MinimumsDUneTranche>,
+        pub avant_la_premiere_tranche: MinimumDesPlusJeunes,
+        pub apres_la_derniere_tranche: MinimumDesPlusAges,
+        /// Son salaire n'est pas imposable jusqu'au SMIC annuel.
+        pub impot: Fondement,
+        /// Sous onze salaries, sa paie ne porte ni la contribution a la formation, ni la taxe d'apprentissage.
+        pub moins_de_onze: Fondement,
     }
 }
 
-forme_notee! {
-    /// Ce que l'apprenti ne cotise pas, pour un contrat dont le premier jour est `contrats_depuis` ou apres (`None` : tout
-    /// contrat plus ancien).
+regle! {
+    /// La part du SMIC jusqu'a laquelle l'apprenti ne cotise pas ; la CSG et la CRDS sont dues au-dela.
     pub struct ExonerationDeLApprenti {
-        pub contrats_depuis: Option<Jour>,
-        /// La part du SMIC jusqu'a laquelle il ne cotise pas.
         pub part_du_smic: Taux,
-        /// La CSG et la CRDS sont dues au-dela de cette part ; sinon, sur rien.
-        pub csg_au_dela: bool,
     }
 }
 
-forme_notee! {
-    /// Le salaire minimum d'un apprenti qui a moins de `moins_de` ans (`None` : la derniere tranche d'age).
-    pub struct MinimumDeLApprenti {
-        #[serde(deserialize_with = "Anciennete::en_annees_entieres_opt")]
-        pub moins_de: Option<Anciennete>,
-        /// Sa part du SMIC, la premiere, la deuxieme et la troisieme annee.
-        pub part_du_smic: [Taux; 3],
-        /// La meme part du salaire minimum conventionnel vaut s'il est superieur.
-        pub ou_le_minimum_conventionnel: bool,
+regle! {
+    /// CELLE D'UN CONTRAT COMMENCE AVANT CE JOUR : la CSG et la CRDS n'y sont dues sur rien.
+    pub struct ExonerationAncienne {
+        pub contrat_commence_avant: Jour,
+        pub part_du_smic: Taux,
     }
 }
 
-forme_notee! {
-    /// Une regle sans valeur, que son texte fonde.
-    pub struct TexteDeLApprentissage {}
+impl ExonerationAncienne {
+    /// Un contrat commence le `debut` la garde-t-il ?
+    fn regit(&self, debut: Jour) -> bool {
+        debut < self.contrat_commence_avant
+    }
 }
 
-const FICHIER: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("contrat-d-apprentissage-base.json");
+groupe! {
+    /// Le salaire minimum d'un apprenti d'une tranche d'age, annee par annee.
+    pub struct MinimumsDUneTranche {
+        pub ages: TrancheDAge,
+        pub annees: Vec<MinimumDUneAnnee>,
+    }
+}
+
+regle! {
+    /// Les ages d'une tranche.
+    pub struct TrancheDAge {
+        pub ages: Ages,
+    }
+}
+
+regle! {
+    /// Le salaire minimum de cette `annee` de contrat.
+    pub struct MinimumDUneAnnee {
+        pub annee: AnneeDApprentissage,
+        pub part_du_smic: Taux,
+        pub ou_le_minimum_conventionnel: OuLeMinimumConventionnel,
+    }
+}
+
+regle! {
+    /// Un apprenti de moins de cet `age` est paye comme ceux de la tranche `comme`.
+    pub struct MinimumDesPlusJeunes {
+        pub age: Borne<Duree<EnMois>>,
+        pub comme: Ages,
+    }
+}
+
+regle! {
+    /// Un apprenti de cet `age` a le meme minimum chaque annee.
+    pub struct MinimumDesPlusAges {
+        pub age: Borne<Duree<EnMois>>,
+        pub part_du_smic: Taux,
+        pub ou_le_minimum_conventionnel: OuLeMinimumConventionnel,
+    }
+}
+
+/// LE TEXTE COMPARE-T-IL AUSSI AU MINIMUM CONVENTIONNEL (« ou, s'il est supérieur, du salaire minimum conventionnel ») ? La
+/// meme part de ce minimum vaut alors, quand elle est superieure.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct OuLeMinimumConventionnel(bool);
+
+impl OuLeMinimumConventionnel {
+    fn part(self, part: Taux) -> Option<Taux> {
+        self.0.then_some(part)
+    }
+}
+
+impl ValeurDeTexte for OuLeMinimumConventionnel {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<OuLeMinimumConventionnel, D::Error> {
+        <bool as serde::Deserialize>::deserialize(d).map(OuLeMinimumConventionnel)
+    }
+
+    /// Le texte le dit, ou ne dit rien d'un minimum conventionnel.
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        texte.contains("s'il est supérieur, du salaire minimum conventionnel") == self.0
+    }
+}
+
+/// « Pendant la deuxième année d'exécution du contrat. »
+impl ValeurDeTexte for AnneeDApprentissage {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<AnneeDApprentissage, D::Error> {
+        <AnneeDApprentissage as serde::Deserialize>::deserialize(d)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        let rang = match self {
+            AnneeDApprentissage::Premiere => 1,
+            AnneeDApprentissage::Deuxieme => 2,
+            AnneeDApprentissage::Troisieme => 3,
+        };
+        socle::valeur_de_texte::rang_dit_dans(texte, rang, "année")
+    }
+}
 
 /// LA SEULE LECTURE DE `contrat-d-apprentissage-base.json` : sa forme.
-fn regles() -> R<Arc<ReglesDeLApprentissage>> {
+pub fn regles() -> R<Arc<ReglesDeLApprentissage>> {
     static CACHE: OnceLock<Arc<ReglesDeLApprentissage>> = OnceLock::new();
     socle::forme::livree(
         &CACHE,
@@ -185,22 +262,24 @@ impl Exoneration {
 /// est une part du SMIC mensuel, que ni une absence ni un temps partiel ne reduisent ; un mois ou le contrat commence ou
 /// finit le reduit au nombre de ses jours calendaires (BOSS, exoneration contrat d'apprentissage, § 120).
 pub fn exoneration(debut: Jour, periode: &Periode, smic: MontantUnitaire) -> R<Exoneration> {
-    let e = regle_de_l_exoneration(debut)?;
+    let regles = regles()?;
+    let (part_du_smic, csg_au_dela) = match regles.exoneration_ancienne.regit(debut) {
+        true => (regles.exoneration_ancienne.part_du_smic, false),
+        false => (regles.exoneration.part_du_smic, true),
+    };
     let mois = periode.fin().mois_civil();
-    let entier = smic_mensuel(smic)?.fois_taux(e.part_du_smic);
+    let entier = smic_mensuel(smic)?.fois_taux(part_du_smic);
     let plafond = entier.prorata(Jours::de_dates(socle::compte::Compte::de(periode.jours())), Jours::du_mois(mois)).au_centime();
-    Ok(Exoneration { plafond, csg_au_dela: e.csg_au_dela })
+    Ok(Exoneration { plafond, csg_au_dela })
 }
 
-/// La regle de l'exoneration d'un contrat commence le `debut` : la derniere qui le prend, avec le texte qui la fonde.
-pub fn regle_de_l_exoneration(debut: Jour) -> R<ExonerationDeLApprenti> {
-    regles()?
-        .exonerations
-        .iter()
-        .filter(|e| e.contrats_depuis.is_none_or(|d| d <= debut))
-        .max_by_key(|e| e.contrats_depuis)
-        .cloned()
-        .ok_or_else(|| socle::fichiers::absent("exonerations"))
+/// Le texte de l'exoneration d'un contrat commence le `debut`.
+pub fn texte_de_l_exoneration(debut: Jour) -> R<Fondement> {
+    let regles = regles()?;
+    Ok(match regles.exoneration_ancienne.regit(debut) {
+        true => regles.exoneration_ancienne.source.clone(),
+        false => regles.exoneration.source.clone(),
+    })
 }
 
 /// L'ANNEE D'APPRENTISSAGE au `jour`, d'un contrat commence le `debut` en annee `au_debut` : une de plus a chaque
@@ -221,31 +300,37 @@ pub fn annee_au(au_debut: AnneeDApprentissage, debut: &Jour, jour: &Jour) -> R<A
     })
 }
 
-/// Les textes de ses minimums, un par tranche d'age.
-pub(crate) fn textes_des_minimums() -> R<Vec<crate::source::Fondement>> {
-    regles()?.minimums.iter().map(|m| texte_de(&m.source, &FICHIER, "minimums").cloned()).collect()
+/// Les textes de ses minimums : l'age de chaque tranche.
+pub(crate) fn textes_des_minimums() -> R<Selon> {
+    let regles = regles()?;
+    let selon = regles.minimums.iter().fold(Selon::from(&regles.avant_la_premiere_tranche.source), |s, t| s.avec(&t.ages.source));
+    Ok(selon.avec(&regles.apres_la_derniere_tranche.source))
 }
 
-/// LE SALAIRE MINIMUM de l'apprenti de cet `age`, en annee `annee` (`alternance::ContratDAlternance::minimum`). Le minimum
-/// conventionnel de son emploi vaut, pour la meme part, quand il est superieur (D. 6222-26), a partir de vingt et un ans.
+/// LE SALAIRE MINIMUM de l'apprenti de cet `age`, en annee `annee` (`alternance::ContratDAlternance::minimum`).
 pub(crate) fn minimum(age: Anciennete, annee: AnneeDApprentissage) -> R<Minimum> {
     let regles = regles()?;
-    let m = regles
-        .minimums
-        .iter()
-        .find(|m| m.moins_de.is_none_or(|limite| age < limite))
-        .ok_or_else(|| socle::fichiers::absent("minimums"))?;
-    let [premiere, deuxieme, troisieme] = m.part_du_smic;
-    let part_du_smic = match annee {
-        AnneeDApprentissage::Premiere => premiere,
-        AnneeDApprentissage::Deuxieme => deuxieme,
-        AnneeDApprentissage::Troisieme => troisieme,
-    };
-    Ok(Minimum {
+    let de = |part_du_smic: Taux, conventionnel: OuLeMinimumConventionnel, selon: Selon| Minimum {
         part_du_smic,
-        part_du_conventionnel: m.ou_le_minimum_conventionnel.then_some(part_du_smic),
-        pourquoi: Raison::de(dit!("à son âge et dans son année d'apprentissage"), texte_de(&m.source, &FICHIER, "minimums")?),
-    })
+        part_du_conventionnel: conventionnel.part(part_du_smic),
+        pourquoi: Raison::de(dit!("à son âge et dans son année d'apprentissage"), selon),
+    };
+    let ages = &regles.apres_la_derniere_tranche;
+    if ages.age.reportee(Anciennete::from).retient(age) {
+        return Ok(de(ages.part_du_smic, ages.ou_le_minimum_conventionnel, Selon::from(&ages.source)));
+    }
+    let jeunes = &regles.avant_la_premiere_tranche;
+    let (tranche, selon) = match jeunes.age.reportee(Anciennete::from).retient(age) {
+        true => (regles.minimums.iter().find(|t| t.ages.ages == jeunes.comme), Some(Selon::from(&jeunes.source))),
+        false => (regles.minimums.iter().find(|t| t.ages.ages.comprennent(age)), None),
+    };
+    let t = tranche.ok_or_else(|| socle::fichiers::absent("minimums"))?;
+    let m = t.annees.iter().find(|m| m.annee == annee).ok_or_else(|| socle::fichiers::absent("annees"))?;
+    let selon = match selon {
+        Some(s) => s.avec(&t.ages.source),
+        None => Selon::from(&t.ages.source),
+    };
+    Ok(de(m.part_du_smic, m.ou_le_minimum_conventionnel, selon.avec(&m.source)))
 }
 
 #[cfg(test)]
