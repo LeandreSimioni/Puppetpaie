@@ -759,8 +759,8 @@ version passée ; `engagement::paies` seul lit et écrit ce fichier, dans le mê
   La paie, le bulletin et la DSN suivent dans tous les cas. Un contrat payé au mois ne compare que ses dates et ses
   termes : ses lignes sont le fait de chaque mois. L'avenant cite les articles du contrat, l'ancien texte et le nouveau,
   au premier mois dont le texte change ; ce qu'aucun article cité ne dit (`documents::avenant::dit_par_un_article` : un
-  autre mois, un terme que le modèle n'écrit pas) s'y dit en clair (`changements_en_clair`). Un papier **pas encore signé** suit la même règle : ce que la validation
-  annonce ne change pas quand la signature revient ; un avenant qui attendait et qui n'est plus nécessaire n'attend plus
+  autre mois, un terme que le modèle n'écrit pas) s'y dit en clair (`changements_en_clair`). Un papier **pas encore
+  signé** suit la même règle : ce que la validation annonce ne change pas quand la signature revient ; un avenant qui attendait et qui n'est plus nécessaire n'attend plus
   (`EtatDesPapiers::n_attend_plus`).
 - **Un contrat rompu n'a pas d'avenant** (code du travail L. 1243-1, `reference/sources/code-du-travail/`) : la rupture
   d'un CDD avant son terme met fin au contrat signé, elle ne le modifie pas. Une saisie qui ne diffère du contrat parti
@@ -3151,8 +3151,9 @@ plusieurs compagnies entre dans chacune et y fait ses gestes, par les mêmes rou
   route arrive au point où tout est vérifié, le mot de passe compris, et où seul le transport reste (`partir`, juste
   avant le premier courriel ou le dépôt réel ; un essai se suit dans sa boîte et n'y va pas), la page reçoit « en cours
   d'envoi » (`en_fond`, le numéro de l'envoi) et la route continue. Son issue se dit dans le bandeau
-  (`DitDuBandeau::envois` : en cours, partie avec la phrase de la route, ou échouée avec le geste qui rouvre la boîte d'où
-  elle est partie ; un dépôt réel parti se suit ensuite par `suivre-depot`) ; un refus en fond se note en incident comme
+  (`DitDuBandeau::envois` : en cours, ou échouée avec le geste qui rouvre la boîte d'où elle est partie ; partie, sa place
+  le dit, et le bandeau ne le répète pas, sauf un envoi qui n'a pas de place ou qui avertit ; un dépôt réel parti se suit
+  ensuite par `suivre-depot`) ; un refus en fond se note en incident comme
   celui d'une route attendue. En ligne de commande, dans la veille, dans l'horloge d'une fictive, pour une compagnie aux
   envois simulés et dans le navigateur, `partir` ne fait rien : la route va au bout avant de rendre. **Un envoi à la fois
   par compagnie**, dans l'ordre des clics : le second attend que le premier soit au bout avant même de se vérifier, et lit

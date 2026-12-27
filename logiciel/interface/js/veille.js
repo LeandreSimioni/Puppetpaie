@@ -45,8 +45,8 @@ async function rafraichirApresVeille(v) {
    à la signature, des documents, un dépôt réel partent sur un fil du moteur une fois
    vérifiés ; la page reçoit « en cours d'envoi » (`en_fond`), et le bandeau dit la
    suite. Les numéros déjà vus au bout, pour ne repeindre et ne suivre qu'une fois ; ceux
-   vus en cours, car un envoi au bout que le bandeau ne dit pas (une demande de fiche
-   partie) n'est plus dans la liste : sa place se repeint quand même. */
+   vus en cours, car un envoi parti que sa place dit déjà (un contrat, une
+   demande de fiche) n'est plus dans la liste : sa place se repeint quand même. */
 const ENVOIS_VUS_AU_BOUT = new Set();
 let ENVOIS_VUS_EN_COURS = new Set();
 

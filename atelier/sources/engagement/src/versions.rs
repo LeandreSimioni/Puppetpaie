@@ -227,8 +227,8 @@ const TERMES_DU_CONTRAT: [Champ; 20] = [
 
 /// LES TERMES QUI CHANGENT entre la saisie sur laquelle le contrat a ete convenu (`convenue`) et une autre (`presente`),
 /// jour par jour : le jour `debut` ou le contrat commence a les dire, puis chaque jour ou un terme date
-/// (`TERMES_DU_CONTRAT`) ne vaut pas ce qui etait convenu. L'ancienne valeur est celle que le contrat disait ce jour-la, ou celle qu'un changement
-/// plus tot du meme terme vient de poser ; un changement qui ne change rien ne se dit pas.
+/// (`TERMES_DU_CONTRAT`) ne vaut pas ce qui etait convenu. L'ancienne valeur est celle que le contrat disait ce jour-la, ou
+/// celle qu'un changement plus tot du meme terme vient de poser ; un changement qui ne change rien ne se dit pas.
 pub(crate) fn termes_changes(convenue: &Saisie, presente: &Saisie, debut: Jour) -> Vec<TermeChange> {
     // Les jours ou un avenant de `s` change le terme `k`, et la valeur qu'il lui donne.
     let datees = |s: &Saisie, k: Champ| -> Vec<(Jour, Option<Valeur>)> {
