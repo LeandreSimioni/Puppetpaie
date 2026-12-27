@@ -29,7 +29,7 @@ pub struct FichierDuLecteur {
 
 /// LES FICHIERS DU LECTEUR, et eux seuls (les licences restent au depot et sur le site).
 pub const FICHIERS: &[FichierDuLecteur] = &[
-    FichierDuLecteur { nom: "reconnaissance.js", mime: "text/javascript; charset=utf-8", empreinte: "8e66f873d0732ecdbb0e4600da1052dd950c73c61f0de4f704514bd6ca4a1278" },
+    FichierDuLecteur { nom: "reconnaissance.js", mime: "text/javascript; charset=utf-8", empreinte: "8b81d79d70fb526a99b817bf2fac0f380dc1f4f8568df9f6367173e189e9c6ea" },
     FichierDuLecteur { nom: "ocr/tesseract.min.js", mime: "text/javascript; charset=utf-8", empreinte: "a8e29918d098b2b06e1012bdaeffb4aec0445c5d5654709023e0bd1f442a80e8" },
     FichierDuLecteur { nom: "ocr/worker.min.js", mime: "text/javascript; charset=utf-8", empreinte: "aca1229639fc9907d86f96e825955a2b7c5716d17f3bc3acd71f9c7ab66181fc" },
     FichierDuLecteur { nom: "ocr/tesseract-core-simd-lstm.js", mime: "text/javascript; charset=utf-8", empreinte: "4135a3f6f1cccf3bc92058c1273c49bb4cff6356e1ba15d1b8b4e76e9890526b" },

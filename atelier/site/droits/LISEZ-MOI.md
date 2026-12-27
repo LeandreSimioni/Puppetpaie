@@ -171,6 +171,14 @@ pas de cache (`cacheMethod: "none"`), pdf.js sans `eval` (`isEvalSupported: fals
 (`tessedit_pageseg_mode` 3 : sinon les en-têtes du tableau d'un bulletin se perdent). Un navigateur sans WebAssembly
 SIMD ne lit pas les images : la page le dit, et la pièce ne compte pas.
 
+**La feuille se remet droite avant d'être lue** (`redressee`, ticket #1116 : une photo un peu de travers ne se lisait pas,
+parce que le lecteur de la route tient la largeur de l'image pour celle de la feuille, et ses lignes pour droites). Les
+quatre bords de la feuille se repèrent par sa couleur (le papier est gris ou blanc, même à l'ombre), puis par sa clarté,
+et la page revient à plat, en A4 ; ensuite l'image tourne de l'angle de ses lignes de texte, d'un quart de tour de plus
+si elle est couchée. Quand les bords ne se voient pas (une feuille coupée, un scan), seules les lignes se redressent.
+Une page qui se lit mal se relit retournée. Tout se fait dans l'onglet, sans fichier de plus. Ce qui reste hors de
+portée : un reflet ou un flou qui efface des chiffres, une feuille qui ondule, une autre feuille blanche qui la touche.
+
 La politique de `/droits/` (ci-dessous) suffit telle quelle : les deux workers sont des fichiers du site
 (`script-src 'self'`, faute de `worker-src`), le moteur de Tesseract se compile par `'wasm-unsafe-eval'`, le modèle se
 télécharge par `connect-src 'self'`. Rien ne change sur le serveur. Le `.wasm` gagne à être servi en
