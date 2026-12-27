@@ -1137,7 +1137,9 @@ datée, vérifiable**.
   minimum refuse en la nommant, jamais « aucune ancienneté » : l'avertissement de la ligne le dit et la demande, le
   reste du mois se calcule (une aide ne ferme jamais le mois : `engagement::minima::minimum_dans`, un refus
   `Echec::manque_une_case` ; une panne remonte). Un salaire payé à une unité de temps (la journée, la semaine, le
-  mois : l'unité de sa rubrique) dont les heures se saisissent se compare, ramené à l'heure, au minimum horaire.
+  mois : l'unité de sa rubrique) dont les heures se saisissent se compare, ramené à l'heure, au minimum horaire ; un
+  salaire au mois d'un métier que l'annexe ne fixe qu'au mois (les artistes de la 1285), à ce minimum ramené à l'heure
+  (`Convention::au_prix_compare`).
   **Ce que la convention fixe au métier** (l'aide d'une ligne de paie, un « i » au bout de la ligne ; Léandre,
   28/11/2026) : `metiers` d'une convention de cette table relève, pour un métier (ses codes du catalogue), **chaque
   annexe dont le texte le nomme**, sous le nom qu'elle lui donne, et dans chacune chaque rubrique qu'elle prévoit pour

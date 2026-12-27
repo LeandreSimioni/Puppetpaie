@@ -2930,7 +2930,7 @@ fn minimum_du_bulletin(
     // dernier : aucun des deux ne se compare.
     if let [mensuel] = mensuels[..] {
         match b.duree_du_travail.and_then(|h| droit::minima::horaire_du_mensuel(mensuel, h)) {
-            Some(paye) => lignes.push(engagement::minima::LigneImprimee { regle: droit::catalogue::HEURE, paye, unite: droit::catalogue::Unite::Heure }),
+            Some(paye) => lignes.push(engagement::minima::LigneImprimee { regle: engagement::conges::MOIS_PAYE, paye, unite: droit::catalogue::Unite::Heure }),
             None => manque(Some(engagement::conges::MOIS_PAYE), Manque::HeuresNonImprimees),
         }
     }

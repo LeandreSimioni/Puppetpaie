@@ -695,7 +695,8 @@ Relevés par `textes releve-codes moissonner --reconstruire` dans la base LEGI d
 
 **Où le moteur s'en sert** : L3123-5 fonde le prorata, à la quotité du contrat, du salaire conventionnel sur lequel se
 calcule la prime d'ancienneté d'un technicien de la 3090 (annexe I, art. 3.11 ; `engagement/src/conges.rs`, note
-`prime_anciennete` de `logiciel/donnees/clauses-conventionnelles-base.json`). Les articles du forfait en jours se
+`prime_anciennete` de `logiciel/donnees/clauses-conventionnelles-base.json`), et le minimum au mois d'un artiste de la 1285 à
+temps partiel (`droit::minima::Convention::au_prix_compare`). Les articles du forfait en jours se
 rapportent à la case `forfait_jours` de la fiche (`logiciel/donnees/champs-base.json`) ; aucun calcul ne les lit.
 
 ## La convention vaut pour le contrat qui n'en parle pas : L2254-1 (relevé le 26/12/2026, #845)

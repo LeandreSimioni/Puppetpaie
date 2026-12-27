@@ -335,6 +335,10 @@ impl<'a> Cx<'a> {
     fn minimum_releve(&self, releve: &droit::minima::MetierDansLaConvention, l: &LigneBrut, jour: Option<&Jour>) -> R<Result<Option<Minimum>, Echec>> {
         let Some((par, code, dit_ramenee)) = self.ce_que_compare(l)? else { return Ok(Ok(None)) };
         let code = &code;
+        let unite = match par {
+            Par::Heure => Unite::Heure,
+            Par::Unite | Par::Cachet | Par::Service => self.ctx.lu.catalogues()?.rubrique(&l.code, &self.ctx.lue_au)?.unite,
+        };
         let c = self.t.convention(self.idcc).ok_or_else(|| manque(&self.idcc.to_string()))?;
         let mut trouves = Vec::new();
         // Le salarie, tel qu'une condition de grille le lit (`conditions`) : la categorie dont un abattement depend
@@ -348,14 +352,14 @@ impl<'a> Cx<'a> {
         let mut illisible = None;
         let catalogue = self.ctx.lu.catalogues()?.au(&self.ctx.lue_au)?;
         for a in releve.annexes_de(self.annexe.as_ref()) {
-            for r in a.rubriques_d_une_ligne(code, &catalogue) {
+            for (r, sienne) in a.rubriques_d_une_ligne(code, unite, &catalogue) {
                 // Un minimum dont le palier compte les heures d'un contrat qui ne les dit pas : aucun taux ne se choisit, et
                 // le plus bas ne se sait pas, ni dans cette annexe ni entre elles ; la ligne dit quoi remplir.
                 if let Some(m) = r.palier_qui_ne_se_compte_pas(Some(&self.compte), Some(&dite), self.grille) {
                     return Ok(Err(palier_qui_ne_se_compte_pas(m)));
                 }
                 match minimum_de_la_rubrique(&LuPour::Compagnie(self.ctx), self.grille, r, Some(&self.compte), Some(&dite), jour, Some(&est))? {
-                    Ok(Some((montant, quoi, sources))) => trouves.push((&a.annexe, r, montant, quoi, sources)),
+                    Ok(Some((montant, quoi, sources))) => trouves.push((&a.annexe, r, self.grille.au_prix_compare(montant, sienne, unite)?, quoi, sources)),
                     Ok(None) => {}
                     Err(e) => {
                         illisible.get_or_insert(e);
@@ -393,6 +397,7 @@ impl<'a> Cx<'a> {
     fn grille_hors_du_releve(&self, releve: &droit::minima::MetierDansLaConvention, l: &LigneBrut) -> R<bool> {
         // La grille administrative fixe un mensuel, que le minimum ramene a l'heure : elle ne se compare qu'a l'heure.
         let Some((Par::Heure, code, _)) = self.ce_que_compare(l)? else { return Ok(false) };
+        let code = if mensuel(&code) { HEURE } else { code };
         let c = self.t.convention(self.idcc).ok_or_else(|| manque(&self.idcc.to_string()))?;
         Ok(match &self.annexe {
             Some(p) => !releve.fixe_un_minimum(p, &code, self.grille),
@@ -406,9 +411,10 @@ impl<'a> Cx<'a> {
         // Ce que le minimum compare : le prix d'une unite de la ligne. Une ligne sans quantite (au montant) n'a pas
         // d'unite a comparer.
         // Un salaire paye a une unite de temps (la journee, la semaine, le mois : l'unite de sa rubrique) dont les heures se
-        // saisissent, et qui en compte, se compare, ramene a l'heure, au minimum horaire de l'annexe : un temps partiel
-        // paie moins que le mensuel d'un temps plein, pas moins que l'heure ; une journee de 4 heures, pas moins que
-        // 4 heures.
+        // saisissent, et qui en compte, se compare, ramene a l'heure, au minimum horaire de l'annexe (un mensuel : a son
+        // minimum au mois ramene a l'heure quand elle n'en a pas, `rubriques_d_une_ligne`) : un temps partiel paie moins
+        // que le mensuel d'un temps plein, pas moins que l'heure (C. trav. L. 3123-5) ; une journee de 4 heures, pas moins
+        // que 4 heures.
         let r = self.ctx.lu.catalogues()?.rubrique(&l.code, &self.ctx.lue_au)?;
         let heures_saisies = r.nature == droit::catalogue::NatureDeRubrique::Salaire && r.saisie.contains(&droit::catalogue::CaseSaisie::Heures);
         let ramenee = match r.unite {
@@ -423,7 +429,7 @@ impl<'a> Cx<'a> {
             (Some(QuantiteDeLigne::Cachets(_)), _) => (Par::Cachet, &regle, ""),
             (Some(QuantiteDeLigne::Services(_)), _) => (Par::Service, &regle, ""),
             (Some(QuantiteDeLigne::Heures(_)), _) => (Par::Heure, &regle, ""),
-            (Some(QuantiteDeLigne::Unites(_) | QuantiteDeLigne::Jours(_) | QuantiteDeLigne::Semaines(_) | QuantiteDeLigne::PartDuMois(_)), Some(dit)) => (Par::Heure, &HEURE, dit),
+            (Some(QuantiteDeLigne::Unites(_) | QuantiteDeLigne::Jours(_) | QuantiteDeLigne::Semaines(_) | QuantiteDeLigne::PartDuMois(_)), Some(dit)) => (Par::Heure, if r.unite == Unite::Mois { &crate::conges::MOIS_PAYE } else { &HEURE }, dit),
             (Some(QuantiteDeLigne::Unites(_) | QuantiteDeLigne::Jours(_) | QuantiteDeLigne::Semaines(_)), None) => (Par::Unite, &regle, ""),
             (Some(QuantiteDeLigne::PartDuMois(_)), None) | (None, _) => return Ok(None),
         };
@@ -2232,7 +2238,8 @@ pub fn rubriques_prevues(ctx: &Contexte, code: &emplois::CodeEmploi, jour: Jour)
 
 /// UNE LIGNE DE SALAIRE QU'UNE PIECE DEPOSEE IMPRIME (un bulletin de la page des droits, un contrat de la relecture des
 /// contrats, sans compagnie) : la regle de sa rubrique (`droit::catalogue::Rubrique::regle`) et ce qu'elle paie d'une
-/// unite de cette rubrique, tel que la piece l'imprime (`crate::ligne::PaiementDeLigne::imprime`), et cette unite.
+/// unite de cette rubrique, tel que la piece l'imprime (`crate::ligne::PaiementDeLigne::imprime`), et cette unite ; un
+/// salaire au mois se donne ramene a l'heure (`Unite::Heure`) quand la piece dit ses heures.
 #[derive(Debug, Clone)]
 pub struct LigneImprimee {
     pub regle: RegleDeRubrique,
@@ -2388,7 +2395,7 @@ pub fn minimum_d_une_piece(
         let mut le_plus_bas: Option<(MontantUnitaire, String, Vec<droit::source::Source>)> = None;
         let mut regles = 0;
         for a in releve.annexes_de(None) {
-            for r in a.rubriques_d_une_ligne(&l.regle, &catalogue) {
+            for (r, sienne) in a.rubriques_d_une_ligne(&l.regle, l.unite, &catalogue) {
                 regles += 1;
                 if compte.is_none() && r.compte_les_representations() {
                     dit.manques.push((Some(l.regle.clone()), ManqueAuMinimum::PalierNonCompte));
@@ -2396,6 +2403,7 @@ pub fn minimum_d_une_piece(
                 }
                 match minimum_aux_tarifs(grille, r, compte, None, None, None)? {
                     Ok(Some((montant, _, sources))) => {
+                        let montant = grille.au_prix_compare(montant, sienne, l.unite)?;
                         if le_plus_bas.as_ref().is_none_or(|(x, _, _)| montant < *x) {
                             le_plus_bas = Some((montant, a.nom.clone(), sources));
                         }

@@ -1144,6 +1144,23 @@ impl Convention {
         }
     }
 
+    /// Un mensuel ramene a l'heure (`horaire_du_mensuel`), sur les heures d'un mois a temps plein de cette grille
+    /// (`heures_mensuelles`) ; absentes ou nulles dans la table livree : le calcul refuse (`livree`).
+    fn mensuel_a_l_heure(&self, mensuel: MontantUnitaire) -> R<MontantUnitaire> {
+        let faute = || socle::echec::livree(&BASE, "heures_mensuelles");
+        horaire_du_mensuel(mensuel, self.heures_mensuelles.ok_or_else(faute)?).ok_or_else(faute)
+    }
+
+    /// LE MINIMUM `montant` D'UNE RUBRIQUE (d'unite `sienne`), dans l'unite `unite` du prix qui se compare a lui : un
+    /// minimum au mois se ramene a l'heure quand la ligne paie son mois a l'heure (`MetierDansLAnnexe::rubriques_d_une_ligne`) ;
+    /// le montant d'un temps partiel est proportionnel a celui d'un temps complet (C. trav. L. 3123-5).
+    pub fn au_prix_compare(&self, montant: MontantUnitaire, sienne: crate::catalogue::Unite, unite: crate::catalogue::Unite) -> R<MontantUnitaire> {
+        match (sienne, unite) {
+            (crate::catalogue::Unite::Mois, crate::catalogue::Unite::Heure) => self.mensuel_a_l_heure(montant),
+            _ => Ok(montant),
+        }
+    }
+
     /// LE MONTANT DU MINIMUM `m` d'un metier qu'elle releve : le sien ; le palier de la grille de cachets qu'il reprend,
     /// qui finit ou il finit, ou la part de ce palier qu'il dit ; le montant de la partie qu'il reprend ; ou celui de la
     /// repetition de l'annexe qu'il reprend, moins son abattement ; une part ou un abattement, au centime vers zero comme
@@ -1164,9 +1181,7 @@ impl Convention {
         Ok(Some(match montant {
             MontantDuMinimum::DeLaGrille(CachetRepris { part: Some(part), .. }) => imprime.fois_taux(*part).au_centime_vers_zero(),
             MontantDuMinimum::DeLAnnexe(MontantRepris { a_l_heure: true, .. }) => {
-                // Des heures du mois absentes ou nulles dans la table livree : le calcul refuse (`livree`).
-                let heures = self.heures_mensuelles.ok_or_else(|| socle::echec::livree(&BASE, "heures_mensuelles"))?;
-                horaire_du_mensuel(imprime, heures).ok_or_else(|| socle::echec::livree(&BASE, "heures_mensuelles"))?
+                self.mensuel_a_l_heure(imprime)?
             }
             MontantDuMinimum::DeLaRepetition(r) => abattu(imprime, r.abattement),
             _ => imprime,
@@ -1423,15 +1438,30 @@ impl MetierDansLAnnexe {
     /// LES RUBRIQUES DE L'ANNEXE AUXQUELLES SE COMPARE UNE LIGNE de la rubrique `code`, saisie sur une carte comme
     /// imprimee sur une piece : celle de la ligne, et, pour une ligne payee a l'heure (l'unite de sa rubrique dans le
     /// `catalogue` du jour), chaque rubrique a l'heure que l'annexe regle au metier (Léandre, 10/12/2026, ticket #848 :
-    /// « On a juste a comparer les heures et comparer au minimum par heure »).
+    /// « On a juste a comparer les heures et comparer au minimum par heure »). `unite` est l'unite du prix compare : un
+    /// salaire au mois, ramene a l'heure, se compare aux minimums a l'heure de l'annexe, et, quand elle n'en fixe aucun
+    /// (les artistes de la 1285 : « Minimum brut mensuel », KALIARTI000054981896), a son minimum au mois, ramene a
+    /// l'heure lui aussi (`Convention::au_prix_compare`). Chaque rubrique vient avec son unite.
     pub fn rubriques_d_une_ligne<'a>(
         &'a self,
         code: &'a crate::catalogue::RegleDeRubrique,
+        unite: crate::catalogue::Unite,
         catalogue: &'a [crate::catalogue::Rubrique],
-    ) -> impl Iterator<Item = &'a RubriqueDeLAnnexe> {
-        let a_l_heure = move |regle: &crate::catalogue::RegleDeRubrique| catalogue.iter().any(|r| r.regle() == *regle && r.unite == crate::catalogue::Unite::Heure);
-        let ligne_a_l_heure = a_l_heure(code);
-        self.rubriques.iter().filter(move |r| r.rubrique == *code || (ligne_a_l_heure && a_l_heure(&r.rubrique)))
+    ) -> impl Iterator<Item = (&'a RubriqueDeLAnnexe, crate::catalogue::Unite)> {
+        use crate::catalogue::Unite;
+        let unite_de = move |regle: &crate::catalogue::RegleDeRubrique| catalogue.iter().find(|r| r.regle() == *regle).map(|r| r.unite);
+        let a_l_heure = unite == Unite::Heure;
+        let ramenee = a_l_heure && unite_de(code) != Some(Unite::Heure);
+        let en_heures = self.rubriques.iter().any(|r| !r.minima.is_empty() && unite_de(&r.rubrique) == Some(Unite::Heure));
+        self.rubriques.iter().filter_map(move |r| {
+            let sienne = unite_de(&r.rubrique)?;
+            let comparee = match ramenee {
+                true if en_heures => sienne == Unite::Heure,
+                true => r.rubrique == *code,
+                false => r.rubrique == *code || (a_l_heure && sienne == Unite::Heure),
+            };
+            comparee.then_some((r, sienne))
+        })
     }
 
     /// Les minimums de journee de l'annexe qui paient exactement ces cachets d'un jour (`JourneeEnCachets::paie`) et
