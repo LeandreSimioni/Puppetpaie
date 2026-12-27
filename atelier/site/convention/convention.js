@@ -16,7 +16,6 @@
 
   // L'AVIS DE LA PAGE : chaque erreur s'y ajoute, au-dessus du bouton qui recharge.
   function avis(texte) {
-    $("attente").classList.add("cache");
     var a = $("avis");
     var b = a.querySelector("button");
     if (!b) {
@@ -30,6 +29,12 @@
     p.textContent = texte;
     a.insertBefore(p, b);
     a.classList.remove("cache");
+    paraitre();
+  }
+
+  // LA PAGE PARAÎT, d'un coup : son premier écran dessiné et ses polices là, ou l'avis qui dit pourquoi elle n'en a pas.
+  function paraitre() {
+    document.fonts.ready.then(function () { $("attente").classList.add("cache"); });
   }
   var texteDErreur = function (e) { return String((e && e.message) || e); };
 
@@ -238,7 +243,7 @@
   // La réponse de la route : ses phrases, et le texte qu'elle rend ; les endroits qu'elle nomme se marquent (le passage
   // surligné, sur lequel la page s'ouvre ; les cases d'un nombre).
   function montrer(r) {
-    $("attente").classList.add("cache");
+    paraitre();
     var page = $("convention");
     var c = r.convention;
     if (c) document.title = c.titre + " — PuppetPaie";

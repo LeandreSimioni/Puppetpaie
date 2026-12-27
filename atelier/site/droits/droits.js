@@ -3,7 +3,7 @@
 // Elle ne décide rien : elle demande la route `droits-des-pieces` et pose son écran, bloc par bloc dans l'ordre où la
 // route le rend (`ecran` : la réponse, les paies, le dépôt, les pièces, « Avancé »). Avant que le moteur soit prêt, elle
 // pose ce que la route rend sans charge (`premier-ecran.json`) ; le moteur prêt, elle fait le premier calcul seule, puis
-// chaque changement (une pièce déposée ou retirée, une case) redemande la route. Tant qu'elle attend une réponse, la
+// chaque changement (une pièce déposée ou retirée, une case) redemande la route. Tant que des pièces se lisent, la
 // case de la réponse dit, sous le compteur, la lecture en cours et ses étapes (le confort de la main : la page sait
 // seule ce qu'elle a ouvert, envoyé et reconnu ; ce que sont les pièces, seule la route le dit). Les pièces déposées vont
 // dans le dossier que le dépôt nomme (`dossier`), sur le disque en mémoire du moteur. Ce qui est saisi et déposé se
@@ -57,6 +57,12 @@ var dire = null;
     }
     a.insertBefore(el("p", null, texte), b);
     a.classList.remove("cache");
+    paraitre();
+  }
+
+  // LA PAGE PARAÎT, d'un coup : son premier écran dessiné et ses polices là, ou l'avis qui dit pourquoi elle n'en a pas.
+  function paraitre() {
+    document.fonts.ready.then(function () { $("attente").classList.add("cache"); });
   }
 
   // Une phrase, ou le refus d'une route (`refusDe`, logiciel/js/avance.js), dont la phrase se dit.
@@ -71,6 +77,7 @@ var dire = null;
   function sansMoteur(texte) {
     perdu = true;
     lecture = null;
+    demande = false;
     dessinerLaReponse();
     avis(texte);
   }
@@ -86,7 +93,7 @@ var dire = null;
       avis("Le calcul ne peut pas démarrer dans ce navigateur.");
       return;
     }
-    // En attendant le moteur, la case de la réponse dit le calcul qui attend (celui des pièces que l'onglet gardait).
+    // Les pièces que l'onglet gardait attendent le moteur : la case de la réponse le dit.
     lecture = nouvelleLecture();
     worker.onerror = function () { sansMoteur("Le calcul n'a pas pu démarrer : le logiciel ne s'est pas chargé."); };
     worker.onmessage = function (e) {
@@ -116,8 +123,9 @@ var dire = null;
           $("refus").textContent = e.message;
           $("refus").classList.remove("cache");
         });
-        // LE PREMIER CALCUL, DÈS QUE LE MOTEUR EST PRÊT, sans bouton (la maquette de Léandre, 04/12/2026).
-        calculer();
+        // LE PREMIER CALCUL, DÈS QUE LE MOTEUR EST PRÊT, sans bouton (la maquette de Léandre, 04/12/2026), et sans rien
+        // montrer : personne ne l'a demandé, et il redit d'ordinaire le premier écran.
+        partir();
       } else if (m.quoi === "pose") {
         var f = poses.shift();
         if (f) f(m.ok);
@@ -302,7 +310,7 @@ var dire = null;
     // déposer ses fichiers (`sortir`) : chacun a sa ligne, comme s'il avait été glissé seul ; le zip ne se pose pas.
     // Pendant qu'ils s'ouvrent, la case de la réponse le dit (sauf si une lecture est déjà en cours : celle-ci
     // continue, et les pièces se lisent à sa suite).
-    if (lecture === null && !perdu) {
+    if (lecture === null && !enCours && !perdu) {
       lecture = { titre: "Lecture de vos pièces en cours", ouverture: "encours", tri: "avenir", calcul: "avenir" };
       dessinerLaReponse();
     }
@@ -572,22 +580,24 @@ var dire = null;
   // La pièce dont on vient de demander « Compter quand même » : la lecture qui part la nomme.
   var pieceDemandee = null;
 
-  // LA LECTURE EN COURS (la maquette de Léandre, 06/12/2026) : tant que la page attend une réponse, la case de la réponse
+  // LA LECTURE EN COURS (la maquette de Léandre, 06/12/2026) : tant que des pièces se lisent, la case de la réponse
   // la dit sous le compteur, à la place de ce qui reste à remplir ; aucune : rien n'est en cours. Chacune de ses étapes a
-  // son état (`fait`, `encours`, `avenir`) : `titre` (aucun : la lecture n'est qu'un calcul), `ouverture` (les fichiers
+  // son état (`fait`, `encours`, `avenir`) : `titre`, `ouverture` (les fichiers
   // déposés qui s'ouvrent, puis leur nombre), `tri` (la route trie les pièces, puis { lues, aLire }), `piece` (la pièce
   // qu'on demande de compter quand même : { nom, etat }), `images` (les pièces scannées qui se reconnaissent : { n,
   // faites, pages, page }), `calcul` (le calcul des heures).
   var lecture = null;
+  // Un calcul que la personne a demandé se fait attendre : le signe d'attente, dans le coin de la réponse.
+  var demande = false;
   // La réponse d'un premier appel de la lecture : le compteur la montre pendant que les images se reconnaissent.
   var reponseProvisoire = null;
 
-  // La lecture qui part, d'après ce qui l'a demandée : des pièces déposées, une pièce à compter quand même, sinon un
-  // calcul.
+  // La lecture qui part, d'après ce qui l'a demandée : des pièces déposées, une pièce à compter quand même ; aucune pour
+  // un simple calcul.
   function nouvelleLecture() {
     if (deposees) return { titre: "Lecture de vos pièces en cours", ouverture: fichiers.length, tri: "encours", calcul: "avenir" };
     if (pieceDemandee !== null) return { titre: "Lecture de la pièce en cours", piece: { nom: pieceDemandee, etat: "encours" }, calcul: "avenir" };
-    return { calcul: "encours" };
+    return null;
   }
 
   function nombreDe(n, un, plusieurs) {
@@ -624,6 +634,7 @@ var dire = null;
   // Après le premier appel d'une lecture, les images `a` à reconnaître : le tri (ou la pièce demandée) est fait, et la
   // lecture des images commence.
   function lireEnsuite(d, a) {
+    if (lecture === null) lecture = {};
     if (lecture.tri !== undefined && typeof lecture.tri !== "object") lecture.tri = { lues: piecesDe(d).length - a.length, aLire: a.length };
     if (lecture.piece) lecture.piece.etat = "fait";
     lecture.images = { n: a.length, faites: 0, pages: a.reduce(function (s, x) { return s + x.pages; }, 0), page: 0, etat: "encours" };
@@ -660,13 +671,18 @@ var dire = null;
   // fait repartir une lecture à sa suite.
   function calculer() {
     garder();
-    if (enCours) { encore = true; return; }
     if (perdu) return;
+    demande = true;
+    if (enCours) { encore = true; dessinerLaReponse(); return; }
     if (!pret) {
       lecture = nouvelleLecture();
       dessinerLaReponse();
       return;
     }
+    partir();
+  }
+
+  function partir() {
     enCours = true;
     encore = false;
     lecture = nouvelleLecture();
@@ -685,6 +701,7 @@ var dire = null;
     var finir = function () {
       lecture = null;
       reponseProvisoire = null;
+      demande = encore;
     };
     // Une erreur, où qu'elle tombe, se dit dans l'avis et ne fige rien : la lecture finit, le calcul suivant part.
     suite.then(tour).then(function (fin) {
@@ -1001,7 +1018,8 @@ var dire = null;
   // personnes), les heures (ou ce qu'il y a à faire, ou ce qui manque, ou le droit à une indemnité), le montant, en petit
   // ce qui les explique, la barre de la part faite quand la route la dit ; sa couleur, celle que la route dit ; son « i » : le
   // calcul et ses textes. Dessous, ce qui reste à remplir
-  // (`attend`), ou, pendant une lecture, la lecture en cours : rien d'orange n'arrive avant qu'elle finisse.
+  // (`attend`), ou, pendant une lecture, la lecture en cours : rien d'orange n'arrive avant qu'elle finisse. Dans son coin,
+  // le signe d'attente d'un calcul demandé.
   var caseReponse = null;
   function reponse(p) {
     var r = el("section", "reponse " + p.couleur);
@@ -1023,13 +1041,14 @@ var dire = null;
       (montant || heures).append(" ", i.bouton);
       r.append(i.boite);
     }
+    if (demande && !lecture) r.append(el("span", "temoin"));
     if (lecture) r.append(laLecture(lecture));
     else if (p.attend) r.append(el("p", "attend", p.attend));
     return r;
   }
 
   // LA LECTURE EN COURS, dans la case de la réponse : son titre, puis chaque étape (faite : sa coche ; en cours : le
-  // cercle qui tourne, et sa barre quand elle en a une ; à venir : un point).
+  // signe d'attente, et sa barre quand elle en a une ; à venir : un point).
   function laLecture(l) {
     var d = el("div", "lecture");
     if (l.titre) d.append(el("p", "titre", l.titre));
@@ -1760,7 +1779,7 @@ var dire = null;
     var tete = el("div", "tete");
     tete.append(el("strong", null, fichier));
     var doc = el("div", "document");
-    doc.append(el("p", "aide", "lecture…"));
+    doc.append(el("div", "attend"));
     doc.addEventListener("click", function () { doc.classList.toggle("agrandi"); });
     var bas = el("div", "bas");
     bas.append(el("p", "dit", r.dit));
@@ -1945,6 +1964,7 @@ var dire = null;
     }
     window.scrollTo(x, y);
     ecran.style.minHeight = "";
+    paraitre();
   }
 
   reprendre();

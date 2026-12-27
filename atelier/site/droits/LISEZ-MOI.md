@@ -15,21 +15,21 @@ recharger la page reprend ce qui est saisi et déposé, fermer l'onglet efface t
   - ce qu'on cherche (`cherche`, une case de la charge, dessinée en deux boutons ; Léandre, 26/12/2026 : « ça devrait être un
     choix au début ») : « Chômage », où la page s'ouvre, ou « Maladie, maternité ». Chacun a sa réponse et ses blocs ; les
     paies et les arrêts sont les mêmes, et ce qui est saisi pour l'un se garde pendant qu'on lit l'autre ;
-  - la réponse (`reponse`), la même boîte dès l'ouverture, à sa place, assez haute pour que rien ne saute : sans calcul,
+  - la réponse (`reponse`), la même boîte dès l'ouverture, haute de ce qu'elle dit : sans calcul,
     ce qu'il y a à faire et le seuil ; il manque des heures, combien, en petit les heures faites sur le seuil et
     jusqu'à quand, et la barre de la part faite (`part`) ; les heures sont là, en vert, avec l'annexe et l'allocation.
     Avec une date anniversaire, la période remonte de 30 jours en 30 jours (42 h de plus chaque fois) quand les 12
     mois ne suffisent pas, et la réponse dit ses jours et les heures exigées, ou qu'en remontant il en manque encore ;
     ces phrases sont celles de la route. Quand des paies ne sont pas comptées faute d'une valeur, une ligne orange le
     dit dessous (`attend`). Son « i » ouvre dessous le calcul, une ligne par étape, et ses textes ; tout « i » de la page fait
-    de même (la date anniversaire, les jours payés par France Travail). Pendant une lecture (la maquette de Léandre du 06/12/2026), à la place de cette ligne et
+    de même (la date anniversaire, les jours payés par France Travail). Pendant une lecture de pièces (la maquette de Léandre du 06/12/2026), à la place de cette ligne et
     sous un trait fin, la lecture en cours : « Lecture de vos pièces en cours », puis ses étapes, chacune sa coche
-    verte faite, le cercle qui tourne en cours, un point gris à venir : « Ouverture des fichiers : 115 pièces » (les
+    verte faite, le signe d'attente en cours, un point gris à venir : « Ouverture des fichiers : 115 pièces » (les
     fichiers déposés, zips ouverts), « Tri : 75 pièces lues, 40 scannées à lire » (les pièces que la route rend, et
     celles qu'elle dit `sur_image`), « Lecture des pièces scannées : 12 sur 40 » et sa barre (les pages reconnues sur
-    les pages que la route donne), « Calcul des heures ». « Compter quand même » lance « Lecture de la pièce en
+    les pages que la route donne), « Calcul ». « Compter quand même » lance « Lecture de la pièce en
     cours », le nom de la pièce, la lecture de ses pages si la route la dit en image, puis le calcul ; un calcul sans
-    pièce à lire (une case changée) ne montre que « Calcul des heures ». Pendant la lecture, le compteur peut bouger,
+    pièce à lire (une case changée) ne montre que le signe d'attente, dans le coin de la boîte, et seulement s'il dure. Pendant la lecture, le compteur peut bouger,
     rien d'orange n'arrive, et le reste de l'écran ne se redessine pas : il se redessine d'un coup quand elle finit, et
     la lecture laisse sa place à `attend`. Une lecture appelle la route, reconnaît toutes les images qu'elle dit
     l'une après l'autre sans la rappeler entre deux, puis l'appelle encore (les mots d'une image ne changent pas

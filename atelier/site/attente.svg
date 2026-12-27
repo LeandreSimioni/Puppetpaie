@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="70 125 455 515" fill="none" stroke="#2350c4" stroke-width="30.5" stroke-linecap="round" stroke-linejoin="round">
+<!-- LE SIGNE D'ATTENTE du site : celui du logiciel (logiciel/interface/js/montrer.js, interface.css), le rond qui tourne autour de la barre du P. -->
+<style>.rond{transform-origin:300px 300px;animation:autour .8s cubic-bezier(.37,0,.63,1) infinite alternate}@keyframes autour{to{transform:scaleX(-1)}}@media (prefers-reduced-motion:reduce){.rond{animation:none}}</style>
+<g class="rond"><path d="M262 164C186 156 124 218 126 300C128 382 188 446 266 438"/><path d="M92 268C130 264 176 265 214 269"/><path d="M98 332C134 329 172 331 208 334"/><path d="M340 170C420 132 504 196 504 298C504 398 424 466 338 432"/></g>
+<path d="M301 146C298 280 305 450 297 618"/>
+</svg>

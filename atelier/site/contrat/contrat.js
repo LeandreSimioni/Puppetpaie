@@ -52,6 +52,12 @@ var dire = null;
     }
     a.insertBefore(el("p", null, texte), b);
     a.classList.remove("cache");
+    paraitre();
+  }
+
+  // LA PAGE PARAÎT, d'un coup : son premier écran dessiné et ses polices là, ou l'avis qui dit pourquoi elle n'en a pas.
+  function paraitre() {
+    document.fonts.ready.then(function () { $("attente").classList.add("cache"); });
   }
 
   dire = function (texte) { avis(texte); };
@@ -306,7 +312,7 @@ var dire = null;
   }
 
   // Les contrats que la route dit en image et que la page n'a pas encore lus : leurs mots se reconnaissent, l'un après
-  // l'autre, et chacun lu fait relire. Pendant ce temps, sa ligne dit « lecture… » et le témoin tourne.
+  // l'autre, et chacun lu fait relire. Pendant ce temps, sa ligne dit « lecture… » et le témoin se voit.
   function lireLesImages(d) {
     d.contrats.contrats.forEach(function (x) {
       var nom = x.fichier;
@@ -339,13 +345,11 @@ var dire = null;
     return repondu && !enCours && !encore && !enLecture.length && !Object.keys(enReconnaissance).length;
   }
 
-  // LE TÉMOIN DE LA RÉPONSE : « recalcul… » qui tourne tant que la page attend le moteur ; à jour, il ne se voit pas.
+  // LE TÉMOIN DE LA RÉPONSE : le signe d'attente, tant que la page attend le moteur ; à jour, il ne se voit pas.
   function temoin() {
     var t = $("temoin");
     if (!t) return;
-    var ok = aJour();
-    t.className = "temoin" + (ok ? "" : " tourne");
-    t.lastChild.textContent = ok ? "" : "recalcul…";
+    t.className = aJour() ? "cache" : "temoin";
   }
 
   // Les contrats de `postes` sont lus (ou refusés) : ils quittent « lecture… », sauf une image dont les mots se
@@ -390,6 +394,7 @@ var dire = null;
       avis("Défaut du logiciel : " + texteDErreur(e));
     }).then(function () {
       enCours = false;
+      paraitre();
       // Des contrats déposés avant que la route ait nommé leur dossier se posent maintenant.
       if (encore || (aPoser && dossier !== null)) calculer();
       else temoin();
@@ -534,10 +539,9 @@ var dire = null;
   // qui attend la personne, et les fichiers dont elle parle et qui ne sont pas déposés. Dans son coin, le témoin.
   function reponse(r) {
     var s = el("section", "reponse");
-    var t = el("span", "temoin");
+    var t = el("span", "cache");
     t.id = "temoin";
     t.setAttribute("aria-hidden", "true");
-    t.append(el("i"), el("span"));
     s.append(t);
     if (r) {
       s.append(el("p", "titre", r.titre));
@@ -756,7 +760,7 @@ var dire = null;
   }
 
   // Redessine le dernier écran rendu, en gardant la case où l'on était, ce qu'on y tapait sans l'avoir quittée, et
-  // l'endroit de la page qu'on regardait. Avant la première réponse, la réponse attend, son témoin tournant.
+  // l'endroit de la page qu'on regardait.
   function redessiner() {
     var actif = document.activeElement;
     var ici = actif && actif.id;

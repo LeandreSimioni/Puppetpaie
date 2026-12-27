@@ -63,11 +63,15 @@ let DEMANDES_EN_COURS = 0;
 let TRAVAIL_BIENTOT = null;
 let SIGNE_DU_TRAVAIL = null;
 
+/* LA MARQUE AU TRAVAIL, le seul signe d'attente du logiciel : au milieu de la page, dans un bouton occupé, dans une liste ou
+ * un écran qui se lit (`.au-travail`, interface.css). */
+const MARQUE_AU_TRAVAIL = '<svg class="au-travail" viewBox="70 125 455 515" aria-hidden="true"><g class="rond"><path d="M262 164C186 156 124 218 126 300C128 382 188 446 266 438"/><path d="M92 268C130 264 176 265 214 269"/><path d="M98 332C134 329 172 331 208 334"/><path d="M340 170C420 132 504 196 504 298C504 398 424 466 338 432"/></g><path d="M301 146C298 280 305 450 297 618"/></svg>';
+
 function montrerLeTravail() {
   SIGNE_DU_TRAVAIL = document.createElement("div");
   SIGNE_DU_TRAVAIL.id = "travail";
   SIGNE_DU_TRAVAIL.setAttribute("role", "progressbar");
-  SIGNE_DU_TRAVAIL.innerHTML = '<svg viewBox="70 125 455 515"><g class="rond"><path d="M262 164C186 156 124 218 126 300C128 382 188 446 266 438"/><path d="M92 268C130 264 176 265 214 269"/><path d="M98 332C134 329 172 331 208 334"/><path d="M340 170C420 132 504 196 504 298C504 398 424 466 338 432"/></g><path d="M301 146C298 280 305 450 297 618"/></svg>';
+  SIGNE_DU_TRAVAIL.innerHTML = MARQUE_AU_TRAVAIL;
   document.body.appendChild(SIGNE_DU_TRAVAIL);
   document.body.classList.add("travaille");
 }
@@ -95,7 +99,7 @@ function occupe(bouton, texte) {
   const avant = bouton.innerHTML;
   bouton.disabled = true;
   bouton.classList.add("occupe");
-  bouton.textContent = texte ?? bouton.dataset.occupe ?? bouton.textContent;
+  bouton.innerHTML = MARQUE_AU_TRAVAIL + echapper(texte ?? bouton.dataset.occupe ?? bouton.textContent);
   // Aussi quand sa boîte est mise de côté (`mettreDeCote`) : elle revient avec un bouton qui marche.
   return () => {
     bouton.disabled = false;
