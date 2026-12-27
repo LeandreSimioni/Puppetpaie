@@ -4,7 +4,7 @@
 
 use crate::date::{Duree, EnJours, EnMois, JOURS_D_UNE_SEMAINE, MOIS_D_UNE_ANNEE};
 use crate::grandeurs::{Coefficient, Effectif, Heures, Montant, Taux};
-use crate::mois::{Graphie, MoisDeLAnnee};
+use crate::mois::{Graphie, JourDUnMois, MoisDeLAnnee};
 use crate::num::Decimal;
 
 /// UNE VALEUR QU'UN TEXTE FIXE : comment une donnee livree l'ecrit, et comment son texte la dit.
@@ -77,6 +77,14 @@ impl<V: Copy + PartialOrd> Borne<V> {
             Sens::AuPlus => v <= self.nombre,
             Sens::AuMoins => v >= self.nombre,
             Sens::AuDela => v > self.nombre,
+        }
+    }
+
+    /// `v` a-t-il franchi le seuil qu'elle pose, de quelque cote que le texte le dise (« au moins onze », « moins de onze ») ?
+    pub fn franchi(self, v: V) -> bool {
+        match self.sens {
+            Sens::InferieurA | Sens::AuMoins => v >= self.nombre,
+            Sens::AuPlus | Sens::AuDela => v > self.nombre,
         }
     }
 
@@ -212,6 +220,16 @@ impl ValeurDeTexte for Duree<EnMois> {
 impl NombreDeTexte for Duree<EnMois> {
     fn se_lit_apres(self, texte: &str, precede: &dyn Fn(&str) -> bool) -> bool {
         duree_dite_dans(texte, self.mois_a_ecrire(), precede, &[(1, "mois"), (MOIS_D_UNE_ANNEE, "an")])
+    }
+}
+
+impl ValeurDeTexte for JourDUnMois {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<JourDUnMois, D::Error> {
+        <u32 as serde::Deserialize>::deserialize(d).map(JourDUnMois)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        nombre_dit_dans(texte, Decimal::from(self.0), &|avant| avant.trim_end().ends_with("le"), &["de ce mois"])
     }
 }
 

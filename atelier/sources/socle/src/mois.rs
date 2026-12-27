@@ -290,6 +290,17 @@ impl Mois {
     }
 }
 
+/// UN JOUR DU MOIS, sans mois : « le 5 de ce mois ». Seul un texte en dit un (`valeur_de_texte`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct JourDUnMois(pub(crate) u32);
+
+impl JourDUnMois {
+    /// Son nombre, pour le chercher dans un mois (`Mois::jour`).
+    pub fn a_ecrire(self) -> u32 {
+        self.0
+    }
+}
+
 /// UN MOIS DE L'ANNEE, sans annee : janvier a decembre (la colonne d'un mois au recapitulatif annuel). Il ne se
 /// fabrique que d'un mois civil (`Mois::de_l_annee`) ou parmi les douze (`MoisDeLAnnee::TOUS`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

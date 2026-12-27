@@ -743,8 +743,8 @@ pub struct TextesDesAvis {
     pub trois_ans_sans_action: TexteDAvis,
     /// Une entreprise de vingt salariés a cinq ans pour se mettre en règle.
     pub delai_de_l_obligation: TexteDAvis,
-    /// Le jour et l'heure où la DSN d'un mois est due.
-    pub jour_de_la_dsn: TexteDAvis,
+    /// L'heure où la DSN d'un mois est due.
+    pub heure_de_la_dsn: TexteDAvis,
     /// Une suspension payée ne se déclare pas, à partir de la norme 2027.
     pub conge_paye_non_declare: TexteDAvis,
     /// Une échéance qui tombe un jour non ouvré est reportée.
@@ -885,8 +885,6 @@ pub struct TextesDesAvis {
     pub deux_contrats_pendant_un_arret: TexteDAvis,
     /// Les jours déjà payés en arrêt se comptent sur douze mois.
     pub jours_deja_indemnises: TexteDAvis,
-    /// Les entreprises qui ne cotisent pas à la CASC-SVP.
-    pub hors_de_la_casc: TexteDAvis,
     /// La DPAE porte la date prévisible de l'embauche.
     pub embauche_reportee: TexteDAvis,
     /// Une embauche avancée se déclare de nouveau.

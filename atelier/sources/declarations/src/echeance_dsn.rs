@@ -71,6 +71,11 @@ pub fn reporter(nominale: Jour) -> R<Echeance> {
     Ok(Echeance { nominale, jour, sautes })
 }
 
+/// Les textes qui disent le jour et l'heure ou la DSN est due.
+pub fn selon_le_jour_et_l_heure() -> R<droit::avis::Selon> {
+    Ok(droit::avis::Selon::from(&droit::regles::regles()?.effectifs.echeance_de_la_dsn.source).avec(&droit::avis::textes()?.heure_de_la_dsn))
+}
+
 /// L'echeance de la DSN du mois `mois` : le `jour_du_mois` (5 ou 15, `Contexte::echeance_dsn`) du mois suivant, reporte
 /// au premier jour ouvre.
 pub fn du_mois(mois: Mois, jour_du_mois: u32) -> R<Echeance> {
@@ -156,7 +161,7 @@ impl Echeance {
     /// Les textes qui fondent son jour et son heure, et son report quand il y en a un.
     pub fn selon(&self) -> R<droit::avis::Selon> {
         let textes = droit::avis::textes()?;
-        let jour = droit::avis::Selon::from(&textes.jour_de_la_dsn);
+        let jour = selon_le_jour_et_l_heure()?;
         Ok(if self.reportee() { jour.avec(&textes.echeance_reportee) } else { jour })
     }
 

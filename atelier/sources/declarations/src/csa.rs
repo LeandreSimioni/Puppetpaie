@@ -120,7 +120,7 @@ fn grand_effectif(ctx: &Contexte, regle: &ContributionSupplementaire, n: Annee) 
     let seuil = regle.grand_effectif.effectif;
     let e = ctx.effectif()?;
     let mut inconnues = Vec::new();
-    for a in n.suivante()?.les_precedentes(droit::contexte::ANNEES_CONSECUTIVES) {
+    for a in n.suivante()?.les_precedentes(droit::regles::regles()?.effectifs.franchissement.annees) {
         match e.annee(a) {
             Some(v) if !seuil.retient(v) => return Ok(false),
             Some(_au_dela) => {}
@@ -160,7 +160,7 @@ pub fn declaration(ctx: &Contexte, compagnie: &engagement::variables::VariablesD
     // un grand seuil, que seule une fiche de cinquante salaries et plus atteint (`EffectifsParAnnee::atteint`).
     let assujettie = ctx
         .effectif()?
-        .atteint(regle.redevables.effectif.nombre(), declaree);
+        .atteint(regle.redevables.effectif, declaree)?;
     if !assujettie {
         return Ok(None);
     }

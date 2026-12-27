@@ -333,5 +333,245 @@
     "citation": "artistes interprètes : 2 mois de travail effectif"
    }
   }
+ },
+ "effectifs": {
+  "franchissement": {
+   "quoi": "Au bout de combien d'années un seuil d'effectif est franchi.",
+   "annees": {
+    "ans": 5
+   },
+   "source": {
+    "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L130-1.xml",
+    "emetteur": "loi",
+    "legifrance": {
+     "code": "securite-sociale",
+     "article": "L130-1",
+     "id": "LEGIARTI000051287151"
+    },
+    "citation": "Le franchissement à la hausse d'un seuil d'effectif salarié est pris en compte lorsque ce seuil a été atteint ou dépassé pendant cinq années civiles consécutives."
+   }
+  },
+  "versement_mobilite": {
+   "quoi": "Qui doit le versement mobilité.",
+   "effectif": {
+    "au_moins": 11
+   },
+   "source": {
+    "sources": [
+     {
+      "fichier": "atelier/reference/sources/code-general-des-collectivites-territoriales/xml/L2333-64.xml",
+      "emetteur": "loi",
+      "legifrance": {
+       "code": "collectivites",
+       "article": "L2333-64",
+       "id": "LEGIARTI000042913444"
+      },
+      "citation": "peuvent être assujetties à un versement destiné au financement des services de mobilité lorsqu'elles emploient au moins onze salariés"
+     },
+     {
+      "fichier": "atelier/reference/sources/code-general-des-collectivites-territoriales/xml/L2531-2.xml",
+      "emetteur": "loi",
+      "legifrance": {
+       "code": "collectivites",
+       "article": "L2531-2",
+       "id": "LEGIARTI000042913437"
+      },
+      "citation": "sont assujetties à un versement destiné au financement des services de mobilité lorsqu'elles emploient au moins onze salariés"
+     }
+    ]
+   }
+  },
+  "paie_d_un_apprenti": {
+   "quoi": "Qui ne doit ni taxe d'apprentissage ni formation sur la paie d'un apprenti.",
+   "effectif": {
+    "inferieur_a": 11
+   },
+   "source": {
+    "fichier": "atelier/reference/sources/code-du-travail/xml/L6241-1-1.xml",
+    "emetteur": "loi",
+    "legifrance": {
+     "code": "travail",
+     "article": "L6241-1-1",
+     "id": "LEGIARTI000051227941"
+    },
+    "citation": "les rémunérations dues aux apprentis par les employeurs de moins de onze salariés, selon les modalités prévues au I de l'article L. 130-1 du code de la sécurité sociale, sont exonérées de la taxe d'apprentissage."
+   }
+  },
+  "formation_professionnelle": {
+   "quoi": "La contribution à la formation professionnelle change de taux.",
+   "effectif": {
+    "inferieur_a": 11
+   },
+   "source": {
+    "fichier": "atelier/reference/sources/code-du-travail/xml/L6331-1.xml",
+    "emetteur": "loi",
+    "legifrance": {
+     "code": "travail",
+     "article": "L6331-1",
+     "id": "LEGIARTI000044981927"
+    },
+    "citation": "L'employeur de moins de onze salariés s'acquitte de la contribution à la formation professionnelle"
+   }
+  },
+  "fnal": {
+   "quoi": "Le Fnal change de taux et d'assiette.",
+   "effectif": {
+    "inferieur_a": 50
+   },
+   "source": {
+    "fichier": "atelier/reference/sources/urssaf-reduction-generale/urssaf-reduction-generale-degressive-unique-20261123.txt",
+    "emetteur": "urssaf",
+    "article": "la réduction générale, le Fnal",
+    "citation": "de fonds national d’aide au logement (Fnal) au taux de 0,10 % pour les entreprises de moins de 50 salariés"
+   }
+  },
+  "forfait_social": {
+   "quoi": "Qui ne doit pas le forfait social sur la prévoyance.",
+   "effectif": {
+    "inferieur_a": 11
+   },
+   "source": {
+    "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L137-15.xml",
+    "emetteur": "loi",
+    "legifrance": {
+     "code": "securite-sociale",
+     "article": "L137-15",
+     "id": "LEGIARTI000047452686"
+    },
+    "citation": "ne sont pas assujettis à cette contribution les employeurs de moins de onze salariés au titre des contributions versées au bénéfice des salariés, anciens salariés et de leurs ayants droit pour le financement de prestations complémentaires de prévoyance"
+   }
+  },
+  "comite": {
+   "quoi": "Quand un comité social et économique existe.",
+   "effectif": {
+    "au_moins": 11
+   },
+   "pendant": {
+    "mois": 12
+   },
+   "mandat": {
+    "ans": 4
+   },
+   "source": {
+    "sources": [
+     {
+      "fichier": "atelier/reference/sources/code-du-travail/xml/L2311-2.xml",
+      "emetteur": "loi",
+      "legifrance": {
+       "code": "travail",
+       "article": "L2311-2",
+       "id": "LEGIARTI000035609353"
+      },
+      "citation": "Sa mise en place n'est obligatoire que si l'effectif d'au moins onze salariés est atteint pendant douze mois consécutifs."
+     },
+     {
+      "fichier": "atelier/reference/sources/code-du-travail/xml/L2314-33.xml",
+      "emetteur": "loi",
+      "legifrance": {
+       "code": "travail",
+       "article": "L2314-33",
+       "id": "LEGIARTI000052437191"
+      },
+      "citation": "Les membres de la délégation du personnel du comité social et économique sont élus pour quatre ans."
+     },
+     {
+      "fichier": "atelier/reference/sources/code-du-travail/xml/L2313-10.xml",
+      "emetteur": "loi",
+      "legifrance": {
+       "code": "travail",
+       "article": "L2313-10",
+       "id": "LEGIARTI000035650929"
+      },
+      "citation": "l'instance n'est pas renouvelée si l'effectif de l'entreprise est resté en dessous de onze salariés pendant au moins douze mois consécutifs."
+     }
+    ]
+   }
+  },
+  "fnas_par_comite": {
+   "quoi": "La contribution au FNAS ne dépend pas du comité.",
+   "effectif": {
+    "inferieur_a": 11
+   },
+   "source": {
+    "idcc": "1285",
+    "emetteur": "convention",
+    "article": "KALIARTI000053405949",
+    "citation": "Dans les entreprises de moins de 11 salariés, l'entreprise verse au FNAS une contribution égale à 1,45 % de la totalité des salaires bruts."
+   }
+  },
+  "deduction_des_heures_supplementaires": {
+   "quoi": "La déduction patronale des heures supplémentaires d'une plus grande entreprise.",
+   "effectif": {
+    "au_moins": 20
+   },
+   "source": {
+    "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L241-18-1.xml",
+    "emetteur": "loi",
+    "legifrance": {
+     "code": "securite-sociale",
+     "article": "L241-18-1",
+     "id": "LEGIARTI000053278678"
+    },
+    "citation": "Dans les entreprises dont l'effectif comprend au moins vingt salariés, toute heure supplémentaire effectuée"
+   }
+  },
+  "travailleurs_handicapes": {
+   "quoi": "Qui doit employer des travailleurs handicapés.",
+   "effectif": {
+    "au_moins": 20
+   },
+   "source": {
+    "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+    "emetteur": "loi",
+    "article": "L5212-1",
+    "citation": "s'appliquent à tout employeur occupant au moins vingt salariés"
+   }
+  },
+  "echeance_de_la_dsn": {
+   "quoi": "Le jour où la DSN d'un mois est due.",
+   "effectif": {
+    "au_moins": 50
+   },
+   "jour": 5,
+   "jour_sinon": 15,
+   "source": {
+    "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R243-6.xml",
+    "emetteur": "loi",
+    "legifrance": {
+     "code": "securite-sociale",
+     "article": "R243-6",
+     "id": "LEGIARTI000034668597"
+    },
+    "citation": "1° Le 5 de ce mois pour les employeurs dont l'effectif est d'au moins cinquante salariés et dont la paie est effectuée au cours du même mois que la période de travail ; 2° Le 15 de ce mois dans les autres cas."
+   }
+  },
+  "effort_de_construction": {
+   "quoi": "Qui participe à l'effort de construction.",
+   "effectif": {
+    "au_moins": 50
+   },
+   "source": {
+    "fichier": "atelier/reference/sources/code-de-la-construction-et-de-l-habitation/xml/L313-1.xml",
+    "emetteur": "loi",
+    "legifrance": {
+     "code": "construction",
+     "article": "L313-1",
+     "id": "LEGIARTI000038610274"
+    },
+    "citation": "Les employeurs occupant au moins cinquante salariés"
+   }
+  },
+  "hors_de_la_casc": {
+   "quoi": "Les entreprises qui ne cotisent pas à la CASC-SVP.",
+   "effectif": {
+    "au_moins": 50
+   },
+   "source": {
+    "idcc": "3090",
+    "emetteur": "convention",
+    "article": "KALIARTI000050800194",
+    "citation": "Les entreprises d'au moins 50 salariés qui disposent d'un comité social et économique ne sont pas soumises à ce dispositif, sous réserve que leur contribution aux activités sociales et culturelles soit au moins égale à la contribution prévue au présent article."
+   }
+  }
  }
 }

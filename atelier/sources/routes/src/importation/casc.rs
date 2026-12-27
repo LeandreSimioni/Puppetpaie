@@ -201,7 +201,7 @@ fn plafond_mensuel(mois: Mois) -> R<Option<Montant>> {
 pub(crate) fn exemptee_au_mois(ctx: &Contexte, eff: &droit::contexte::EffectifsParAnnee, mois: Mois) -> R<bool> {
     let du_mois = ctx.au(&mois.dernier_jour())?;
     let an = mois.annee();
-    Ok(droit::bareme::casc_exemptee(&du_mois.entreprise, eff.cinquante(an).as_ref(), eff.cse(an).as_ref()))
+    Ok(droit::bareme::casc_exemptee(&du_mois.entreprise, eff.cinquante(an)?.as_ref(), eff.cse(an)?.as_ref()))
 }
 
 /// CE QU'UNE DEMANDE DE REGULARISATION TROUVE : le dossier, ou rien a regulariser, et pourquoi (tout est regularise,
@@ -259,12 +259,12 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
     let liste = |v: &[Mois]| v.iter().map(Mois::to_string).collect::<Vec<_>>().join(", ");
     if candidats.is_empty() && !exemptes.is_empty() {
         return Ok(ARegulariser::Rien(
-            socle::refus!("La compagnie est hors du dispositif CASC-SVP pour {} : il n'y a rien à régulariser.", liste(&exemptes)).selon(&droit::avis::textes()?.hors_de_la_casc),
+            socle::refus!("La compagnie est hors du dispositif CASC-SVP pour {} : il n'y a rien à régulariser.", liste(&exemptes)).selon(&droit::regles::regles()?.effectifs.hors_de_la_casc.source),
         ));
     }
     let mut avert: Vec<crate::mois::AvisVu> = vec![];
     if !exemptes.is_empty() {
-        let avis = droit::avis::Avis::info(droit::dit!("Hors du dispositif CASC-SVP, donc hors du dossier : {}.", liste(&exemptes)), &droit::avis::textes()?.hors_de_la_casc);
+        let avis = droit::avis::Avis::info(droit::dit!("Hors du dispositif CASC-SVP, donc hors du dossier : {}.", liste(&exemptes)), &droit::regles::regles()?.effectifs.hors_de_la_casc.source);
         avert.push(crate::mois::AvisVu::de(&avis));
     }
     let mut portees: Vec<Mois> = vec![];

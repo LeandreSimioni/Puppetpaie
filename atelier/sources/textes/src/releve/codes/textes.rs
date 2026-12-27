@@ -291,7 +291,7 @@ pub static TEXTES: &[Texte] = &[
             // LE FORFAIT SOCIAL SUR LES CONTRIBUTIONS PATRONALES DE PREVOYANCE (18/12/2026, #1009, #1010). L137-15 : la
             // contribution a la charge de l'employeur sur ce qui va a la CSG et sort de l'assiette des cotisations, et
             // l'exception des « employeurs de moins de onze salariés » pour la prevoyance (`contexte::EpoquesDuBareme::empiler`,
-            // `forfait_social.seuil` du bareme). L137-16 : son taux, 8 % « pour les contributions des employeurs destinées
+            // `regles-base.json`, `effectifs.forfait_social`). L137-16 : son taux, 8 % « pour les contributions des employeurs destinées
             // au financement des prestations complémentaires de prévoyance » (`forfait_social.taux_pat` ;
             // `engagement::calcul`, 7.6). D242-1 : la limite d'exclusion de l'assiette des cotisations, 6 % du plafond plus
             // 1,5 % de la remuneration, au plus 12 % du plafond, au-dela de laquelle la contribution entre dans les

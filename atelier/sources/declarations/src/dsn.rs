@@ -1029,7 +1029,7 @@ pub fn cotisations(p: &Paie, bar: &BaremeDuMois) -> R<Vec<Cotisation>> {
     let contribs = bar.contributions_du_mois.clone();
     let sans_la_taxe = bar.taxe_apprentissage_exoneree;
     let exclus = roles_non_affilies(p, &bar.entreprise.fiche)?;
-    let onze_au_debut = bar.entreprise.effectifs.onze(p.engagement.contrat().debut().annee());
+    let onze_au_debut = bar.entreprise.effectifs.doit_la_taxe_d_un_apprenti(p.engagement.contrat().debut().annee())?;
     let bar = bareme_de(p, bar)?;
     let bases = bases(p, &bar)?;
     let mut out: Vec<Cotisation> = Vec::new();
@@ -1972,7 +1972,7 @@ fn casc_svp(ctx: &Contexte, ent: &ChampsEntreprise, orgs: &Organismes, mois: Moi
         return Ok(None);
     }
     let (an, eff) = (mois.annee(), ctx.effectif()?);
-    if bareme::casc_exemptee(ent, eff.cinquante(an).as_ref(), eff.cse(an).as_ref()) {
+    if bareme::casc_exemptee(ent, eff.cinquante(an)?.as_ref(), eff.cse(an)?.as_ref()) {
         return Ok(None);
     }
     if crate::casc::mois_regularises(ctx)?.contains(&mois) {
@@ -2429,7 +2429,7 @@ déclaré en S21.G00.40.043 ; il ne se devine pas.",
     f.add_case(droit::rubrique!("S21.G00.40.006"), &s.emploi, &s, droit::fiche::CaseSalarie::Emploi)?;
     f.add_opt(droit::rubrique!("S21.G00.40.007"), nat.code(droit::rubrique!("S21.G00.40.007")))?;
     match e.alternance_en_cours()? {
-        Some(a) => f.ecrire_code(a.dispositif(compagnie.effectifs.onze(e.contrat().debut().annee())))?,
+        Some(a) => f.ecrire_code(a.dispositif(compagnie.effectifs.doit_la_taxe_d_un_apprenti(e.contrat().debut().annee())?))?,
         None => f.add_opt(droit::rubrique!("S21.G00.40.008"), nat.code(droit::rubrique!("S21.G00.40.008")))?,
     }
     f.add_opt(droit::rubrique!("S21.G00.40.009"), e.numero.clone())?;
@@ -4930,7 +4930,7 @@ const CODE81_FORFAIT_SOCIAL: CodeCotisation81 = CodeCotisation81::ForfaitSocial;
 const CODE81_REDUCTION_HEURES: CodeCotisation81 = CodeCotisation81::ReductionHeuresSupplementaires;
 const CODE81_DEDUCTION_HEURES: CodeCotisation81 = CodeCotisation81::DeductionHeuresSupplementaires;
 
-/// Les seuils d'effectif d'un mois, pour les CTP qui en dependent (`effectif_au_moins`, `effectif_sous` d'une ligne de
+/// Les seuils d'effectif d'un mois, pour les CTP qui en dependent (`au_dela_de`, `sous` d'une ligne de
 /// `ctp_urssaf`) : l'effectif A01 que l'Urssaf renvoie en CRM 118 (`config/effectifs.json`, regle 8), la regle des cinq
 /// annees civiles consecutives (L. 130-1, II, CSS ; `EffectifsParAnnee::atteint`), pour payer l'annee du mois. Comme
 /// l'echeance de la DSN (`Contexte::echeance_dsn`), un effectif qu'un seuil demande et que le moteur ne connait pas se
@@ -4947,9 +4947,10 @@ impl Seuils {
 
     /// La ligne `ctp` du fichier des organismes s'ecrit-elle a l'effectif de ce mois ? Un effectif inconnu compte sous le
     /// seuil (`EffectifsParAnnee::atteint`).
-    fn retient(&self, ctp: &Ctp) -> bool {
-        let atteint = |seuil: Option<socle::grandeurs::Effectif>| seuil.map(|s| self.effectif.atteint(s, self.an));
-        atteint(ctp.effectif_au_moins).is_none_or(|a| a) && atteint(ctp.effectif_sous).is_none_or(|a| !a)
+    fn retient(&self, ctp: &Ctp) -> R<bool> {
+        let regles = droit::regles::regles()?;
+        let atteint = |seuil: droit::regles::SeuilNomme| self.effectif.atteint(seuil.regle(&regles).effectif, self.an);
+        Ok(ctp.au_dela_de.map(atteint).transpose()?.is_none_or(|a| a) && ctp.sous.map(atteint).transpose()?.is_none_or(|a| !a))
     }
 }
 
@@ -4982,7 +4983,7 @@ contrairement à celle d'un intermittent. Aucune saisie de la compagnie ne le co
         ));
     }
     for ctp in ctps {
-        if !effectif.retient(ctp) || (en_zone && ctp.assiette.is_some_and(AssietteDuBordereau::hors_alsace_moselle)) {
+        if !effectif.retient(ctp)? || (en_zone && ctp.assiette.is_some_and(AssietteDuBordereau::hors_alsace_moselle)) {
             continue;
         }
         let (valeur, par_montant) = valeur_ctp(&somme, ctp)?;
@@ -5087,7 +5088,7 @@ fn lignes_regularisees(
     let mut lignes = Vec::new();
     let ctps = crate::assujettissement::ctp_sans_la_taxe_non_due(orgs.ctp_urssaf().to_vec(), taxe_apprentissage_non_due_du_mois(ent, mois_o)? || bar_o.taxe_apprentissage_exoneree);
     for ctp in &ctps {
-        if !effectif.retient(ctp) {
+        if !effectif.retient(ctp)? {
             continue;
         }
         let (corrige, par_montant) = valeur_ctp(&apres, ctp)?;

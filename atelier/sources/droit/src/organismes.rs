@@ -437,8 +437,10 @@ forme_notee! {
         /// La population : `intermittent` ou `permanent` (`ParNature`).
         #[serde(rename = "nature", default, deserialize_with = "crate::natures::population::option::deserialize")]
         pub population: Option<crate::natures::Paie>,
-        pub effectif_au_moins: Option<socle::grandeurs::Effectif>,
-        pub effectif_sous: Option<socle::grandeurs::Effectif>,
+        /// La ligne ne s'ecrit que ce seuil franchi.
+        pub au_dela_de: Option<crate::regles::SeuilNomme>,
+        /// La ligne ne s'ecrit que sous ce seuil.
+        pub sous: Option<crate::regles::SeuilNomme>,
     }
 }
 

@@ -1282,7 +1282,7 @@ Congés Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'e
         },
         deduction,
         apprenti: match exoneration {
-            Some(exoneration) => Some(Apprenti { exoneration, moins_de_onze: !ctx.effectif()?.onze(fin_periode.annee()) }),
+            Some(exoneration) => Some(Apprenti { exoneration, moins_de_onze: !ctx.effectif()?.doit_la_taxe_d_un_apprenti(fin_periode.annee())? }),
             None => None,
         },
         heures_en_plus: crate::heures_en_plus::de_la_paie(ctx, &lb, ::calcul::entrees::brut(&remuneration), || crate::conges::exonere_des_mois_anterieurs(ctx, v, mois_paye))?,

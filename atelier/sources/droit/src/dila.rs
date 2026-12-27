@@ -178,6 +178,10 @@ pub enum CodeDeLoi {
     SecuriteSociale,
     #[serde(rename = "impots")]
     Impots,
+    #[serde(rename = "collectivites")]
+    Collectivites,
+    #[serde(rename = "construction")]
+    Construction,
 }
 
 impl CodeDeLoi {
@@ -187,6 +191,8 @@ impl CodeDeLoi {
             CodeDeLoi::Travail => "Code du travail",
             CodeDeLoi::SecuriteSociale => "Code de la sécurité sociale",
             CodeDeLoi::Impots => "Code général des impôts",
+            CodeDeLoi::Collectivites => "Code général des collectivités territoriales",
+            CodeDeLoi::Construction => "Code de la construction et de l'habitation",
         }
     }
 
@@ -196,6 +202,8 @@ impl CodeDeLoi {
             CodeDeLoi::Travail => "code-du-travail",
             CodeDeLoi::SecuriteSociale => "code-de-la-securite-sociale",
             CodeDeLoi::Impots => "code-general-des-impots",
+            CodeDeLoi::Collectivites => "code-general-des-collectivites-territoriales",
+            CodeDeLoi::Construction => "code-de-la-construction-et-de-l-habitation",
         }
     }
 }

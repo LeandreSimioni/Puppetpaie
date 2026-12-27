@@ -620,7 +620,8 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
     // Son effectif : celui de la case, le meme les cinq annees civiles qui precedent la paie (ce qu'un seuil demande, CSS
     // L130-1) ; vide, sa premiere embauche au 1er janvier, et aucun seuil n'est franchi. A cinquante, la fiche le dit
     // (`contexte::EffectifsParAnnee::atteint`).
-    let cinquante = c.effectif.is_some_and(|n| n >= droit::contexte::GRAND_SEUIL);
+    let regles = droit::regles::regles()?;
+    let cinquante = c.effectif.is_some_and(|n| regles.effectifs.echeance_de_la_dsn.effectif.franchi(n));
     let mut entreprise = ChampsEntreprise {
         nic: Some(Nic::lire(NIC)?),
         idcc: Some(l.convention.clone()),
@@ -638,7 +639,7 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
     let effectifs = c.effectif.map(|valeur| droit::contexte::FichierEffectifs {
         quoi: "L'effectif que la simulation suppose.".to_string(),
         annees: annee
-            .les_precedentes(droit::contexte::ANNEES_CONSECUTIVES)
+            .les_precedentes(regles.effectifs.franchissement.annees)
             .into_iter()
             .map(|a| {
                 let ecrit = droit::contexte::EffectifEcrit { valeur, calcule_le: None, source: None, dit_le: Some(aujourdhui), repris_le: None };
@@ -648,7 +649,7 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
     });
     // A partir de onze salaries, le versement mobilite de la commune du siege (`droit::mobilite`), que son code postal dit
     // (`droit::communes`) : la seule commune du code, ou celle qu'on choisit parmi les siennes. Sans elle, le calcul attend.
-    if droit::contexte::EffectifsParAnnee::des_effectifs(effectifs.as_ref(), &entreprise).onze(annee) {
+    if droit::contexte::EffectifsParAnnee::des_effectifs(effectifs.as_ref(), &entreprise).doit_le_versement_mobilite(annee)? {
         let Some(cp) = c.code_postal.as_ref() else {
             sous.dire(cle!(C, code_postal), "À partir de onze salariés, le versement mobilité dépend de la commune du siège.".to_string());
             return Ok(IssueDeLaSimulation::Attend("Dites le code postal du siège."));
@@ -903,8 +904,9 @@ fn cases(c: &ChargeSimulerUnePaie, l: &SaisieSimulee, rubriques: &[Rubrique], so
 
     // La commune n'a de sens qu'a partir de onze salaries, quand le code postal en a plusieurs : ailleurs, la case n'existe
     // pas.
+    let seuil = droit::regles::regles()?.effectifs.versement_mobilite.effectif;
     let plusieurs = match c.code_postal.as_ref() {
-        Some(cp) if c.effectif.is_some_and(|n| n >= droit::contexte::SEUIL_DU_VERSEMENT_MOBILITE) => droit::communes::du_code_postal(cp.as_ref())?,
+        Some(cp) if c.effectif.is_some_and(|n| seuil.franchi(n)) => droit::communes::du_code_postal(cp.as_ref())?,
         _ => Vec::new(),
     };
     if plusieurs.len() > 1 {

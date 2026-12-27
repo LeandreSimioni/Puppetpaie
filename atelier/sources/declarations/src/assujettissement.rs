@@ -262,8 +262,8 @@ fn assiette_peec(ctx: &Contexte, orgs: &droit::organismes::Organismes, nic: &Nic
 
 // ------------------------------------------------------------ le bloc
 
-fn effectif_atteint(ctx: &Contexte, seuil: Effectif, annee_paie: Annee) -> R<bool> {
-    Ok(ctx.effectif()?.atteint(seuil, annee_paie))
+fn effectif_atteint(ctx: &Contexte, seuil: socle::valeur_de_texte::Borne<Effectif>, annee_paie: Annee) -> R<bool> {
+    ctx.effectif()?.atteint(seuil, annee_paie)
 }
 
 /// Les CTP du bordereau (`ctp_urssaf` du fichier des organismes), sans ceux de la taxe d'apprentissage (992, 993) quand
@@ -338,7 +338,7 @@ pub fn blocs(
 
     // La contribution supplementaire : L. 6242-1, I, ne la fait devoir qu'a partir d'un effectif, l'effectif de l'annee
     // du millesime (V), regle des cinq ans comprise. Un grand seuil : sans la case des cinquante salaries, 004 sans rien lire.
-    let csa = if effectif_atteint(ctx, droit::regles::regles()?.contribution_supplementaire_a_l_apprentissage.redevables.effectif.nombre(), an.suivante()?)? { CodeTaxe::ContributionSupplementaireApprentissage } else { CodeTaxe::NonContributionSupplementaireApprentissage };
+    let csa = if effectif_atteint(ctx, droit::regles::regles()?.contribution_supplementaire_a_l_apprentissage.redevables.effectif, an.suivante()?)? { CodeTaxe::ContributionSupplementaireApprentissage } else { CodeTaxe::NonContributionSupplementaireApprentissage };
     out.push(Bloc44 { code: csa, montant: None, motif: None });
 
     // Ce qui demande les montants de l'annee : la taxe sur les salaires et la PEEC.
@@ -355,13 +355,13 @@ unique et pas de taux majorés. Le logiciel ne connaît que le barème de métro
     // L'effectif est celui de l'annee du millesime, comme pour la contribution supplementaire : la PEEC declaree ici est
     // assise sur les salaires de cette annee-la et s'investit l'annee d'apres (BOFiP BOI-TPS-PEEC-20, § 10), et L. 313-1
     // renvoie a L. 130-1 CSS, qui retient l'effectif de l'annee civile precedant l'obligation (INFERENCE).
-    let peec = effectif_atteint(ctx, Effectif::personnes(50), an.suivante()?)?;
+    let peec = effectif_atteint(ctx, droit::regles::regles()?.effectifs.effort_de_construction.effectif, an.suivante()?)?;
     // Les paies de l'annee de l'etablissement : les montants de la PEEC et de la taxe sur les salaires, les contrats de la
     // CPF-CDD. Une paie mise de cote ne bloque que ce qu'elle peut changer : un montant de l'annee, ou la CPF-CDD
     // qu'aucun autre contrat n'ouvre (`cpf_cdd`).
     let annee = crate::dsn::paies_de_l_annee(ctx, compagnie, an, nic, Some((mois, paies)), departs)?;
 
-    // La PEEC : CCH L. 313-1, cinquante salaries.
+    // La PEEC.
     out.push(if peec {
         if let Some(refus) = refus_de_cote(&annee, an, "participation des employeurs à l'effort de construction") {
             return Err(refus);

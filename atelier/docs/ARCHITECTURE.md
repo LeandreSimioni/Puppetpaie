@@ -2496,8 +2496,8 @@ avec son texte (`seuils_effectif.valeurs[].au_dela`, `droit::forme_bareme::AuDel
 section `seuils_effectif` du socle dit, pour chaque seuil, ce qu'il change (formation des permanents à onze salariés ;
 FNAL, son assiette, son bloc 78 et `tdelta` à cinquante) : la valeur sous le seuil (`effets`) et celle au-delà
 (`au_dela`), écrite comme une surcouche l'écrit et fondue par le même chemin (`contexte::fondre_les_modifications`).
-Les CTP du bordereau qui changent avec eux (959 et 971, 332 et 236) se choisissent par l'effectif (`effectif_sous`,
-`effectif_au_moins` de `organismes-base.json`), et l'échéance de la DSN aussi.
+Les CTP du bordereau qui changent avec eux (959 et 971, 332 et 236) se choisissent par l'effectif (`sous`,
+`au_dela_de` de `organismes-base.json`), et l'échéance de la DSN aussi.
 `droit/src/contexte.rs` la confronte à l'effectif de chaque année (`EffectifsParAnnee`), qui se lit dans
 `config/effectifs.json`, écrit par `envois/src/releve_retours.rs` seul, avec d'où il vient
 (`ProvenanceDeLEffectif`) : celui que l'Urssaf calcule et renvoie en CRM de nature 118, au relevé ; sinon celui que la
@@ -2606,7 +2606,7 @@ les compléments abattus 432 et 636 ne portent que le brut des **artistes**
 taux plein 430 et 635 (`"statut": "technicien"` : « Les
 techniciens ne sont pas concernés » par les taux réduits, page Urssaf déposée dans
 `atelier/reference/sources/urssaf-taux-reduits-artistes/`). Une ligne de
-`ctp_urssaf` peut dépendre de l'effectif (`effectif_au_moins`, `effectif_sous`, lus
+`ctp_urssaf` peut dépendre de l'effectif (`au_dela_de`, `sous`, lus
 par `dsn::Seuils` dans `config/effectifs.json`) : le FNAL des artistes passe du 334
 plafonné au 316 « totalité » à cinquante salariés. L'assiette de la taxe d'apprentissage se
 compose — brut majoré de 10 % pour les intermittents, brut nu pour les

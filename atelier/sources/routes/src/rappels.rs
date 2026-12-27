@@ -863,7 +863,7 @@ fn ecran_de_l_ouverture(
     // L'annee qui vient : les DSN, qui reviennent chaque mois, se disent une fois ; puis mois par mois, dans l'ordre ou
     // ils viennent, ce qui tombe d'autre dans chacun (« ✓ » apres une faite).
     let (dsn, autres): (Vec<&Echeance>, Vec<&Echeance>) = a_venir.iter().partition(|e| e.quoi == GenreDEcheance::Dsn);
-    let lire = droit::avis::Selon::from(&droit::avis::textes()?.jour_de_la_dsn).liens();
+    let lire = declarations::echeance_dsn::selon_le_jour_et_l_heure()?.liens();
     let chaque_mois =
         dsn.iter().any(|e| e.etat != Fait).then(|| crate::ecran::LigneDuDepliant { lire, ..crate::ecran::LigneDuDepliant::de(Some(CHAQUE_MOIS.to_string()), vec![LA_DSN_DE_CHAQUE_MOIS.to_string()]) });
     let mut annee: Vec<(Option<Mois>, Vec<String>)> = Vec::new();

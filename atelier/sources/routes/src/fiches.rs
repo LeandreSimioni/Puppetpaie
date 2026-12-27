@@ -309,7 +309,7 @@ fn effectif(ctx: &Contexte, charge: ChargeEffectif) -> R<EffectifDit> {
     let en_clair = |x: Effectif| socle::texte::virgule(x.a_deux_decimales());
     let Some(an) = charge.annee else {
         let e = ctx.effectif()?;
-        let manquent = e.a_dire(an_paie);
+        let manquent = e.a_dire(an_paie)?;
         // L'effectif connu le plus recent, celui que la paie de l'annee lit (`EffectifsParAnnee::valeur`), et d'ou il vient.
         let dernier = e.annees.range(..an_paie).next_back().map(|(a, v)| (*a, *v));
         let source = match dernier {
@@ -371,7 +371,7 @@ fn effectif(ctx: &Contexte, charge: ChargeEffectif) -> R<EffectifDit> {
         (None, _, _) => socle::phrase!("L'effectif de {} n'est pas connu.", an),
     };
     let avis = valeur.is_none().then(ou_trouver_l_effectif).transpose()?;
-    Ok(EffectifDit { phrase, annee: Some(an), valeur, source, avis, a_dire: e.a_dire(an_paie) })
+    Ok(EffectifDit { phrase, annee: Some(an), valeur, source, avis, a_dire: e.a_dire(an_paie)? })
 }
 
 /// D'ou vient l'effectif ecrit de l'annee `an` (`config/effectifs.json`, `ProvenanceDeLEffectif`), s'il l'est.
@@ -476,7 +476,7 @@ pub(crate) fn montres(ctx: &Contexte, donnees: FicheAJuger<'_>, cle: Option<&IdS
 /// lui que « Pour démarrer » demande (`EffectifsParAnnee::a_dire`).
 fn pieces_de_l_effectif(ctx: &Contexte, entreprise: &ChampsEntreprise) -> R<(bool, bool)> {
     let (jour, eff) = (ctx.aujourdhui, ctx.effectif()?);
-    let (cse, cinquante) = (eff.cse(jour.annee()), eff.cinquante(jour.annee()));
+    let (cse, cinquante) = (eff.cse(jour.annee())?, eff.cinquante(jour.annee())?);
     let Some(cse) = cse else { return Ok((false, false)) };
     let lue = cinquante.is_some() || ctx.contribution_par_representation(&jour)?;
     let Some(cinquante) = cinquante else { return Ok((lue, false)) };

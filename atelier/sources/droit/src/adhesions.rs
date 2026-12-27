@@ -105,7 +105,7 @@ pub fn casc_svp_base() -> R<Arc<CascSvp>> {
 /// L'exemption se lit avec les cles de l'effectif `eff` de l'annee `an` (`contexte::EffectifsParAnnee::cinquante`, `cse`).
 pub fn casc_svp(ent: &crate::fiche::ChampsEntreprise, eff: &crate::contexte::EffectifsParAnnee, an: socle::mois::Annee) -> R<Option<Adhesion>> {
     let base = casc_svp_base()?;
-    if ent.idcc.dite() != Some(&base.idcc) || crate::bareme::casc_exemptee(ent, eff.cinquante(an).as_ref(), eff.cse(an).as_ref()) {
+    if ent.idcc.dite() != Some(&base.idcc) || crate::bareme::casc_exemptee(ent, eff.cinquante(an)?.as_ref(), eff.cse(an)?.as_ref()) {
         return Ok(None);
     }
     let d = &base.dsn;

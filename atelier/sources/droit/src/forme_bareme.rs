@@ -1637,7 +1637,7 @@ forme! {
 forme! {
     pub struct SeuilEffectif {
         pub cle: String,
-        pub seuil: socle::grandeurs::Effectif,
+        pub seuil: crate::regles::SeuilNomme,
         pub quoi: String,
         /// Ce que le bareme porte une fois le seuil franchi, pose par-dessus la convention (`contexte::franchir_les_seuils`).
         pub au_dela: AuDelaDuSeuil,
@@ -1855,7 +1855,6 @@ forme! {
     /// (`Assiette::ForfaitSocial`) quand son salarié va à la CSG, et la DSN le déclare si et seulement si la paie porte
     /// l'assiette.
     pub struct ForfaitSocial {
-        pub seuil: socle::grandeurs::Effectif,
         #[serde(deserialize_with = "socle::grandeurs::lu::court::deserialize")]
         pub taux_pat: Taux,
         pub bloc78: BaseAssujettie,

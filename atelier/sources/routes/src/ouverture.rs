@@ -587,11 +587,11 @@ pub(crate) fn choix_d_etablissement(ctx: &Contexte) -> R<Option<Vec<ChoixEtablis
 }
 
 /// Les lignes des autres etablissements demandent-elles s'ils emploient moins de onze salaries dans leur zone ? Oui quand
-/// la compagnie en a au moins onze (`EffectifsParAnnee::onze`) : son siege paie alors un versement mobilite, et chaque
+/// la compagnie en a au moins onze (`EffectifsParAnnee::doit_le_versement_mobilite`) : son siege paie alors un versement mobilite, et chaque
 /// etablissement celui de sa commune s'il n'est pas coche (`droit::bareme::surcharger`). Un effectif inconnu compte sous
 /// le seuil : la coche ne se montre pas.
 pub(crate) fn versement_mobilite_des_etablissements(ctx: &Contexte) -> R<bool> {
-    Ok(ctx.effectif()?.onze(ctx.aujourdhui.annee()))
+    ctx.effectif()?.doit_le_versement_mobilite(ctx.aujourdhui.annee())
 }
 
 /// La racine des donnees du poste (`contexte.RACINE`) : `PUPPETPAIE_DONNEES`,

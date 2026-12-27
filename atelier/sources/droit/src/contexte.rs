@@ -16,8 +16,9 @@ use crate::forme_bareme::{CotisationDsn, CotisationModifiee, CoucheConvention, C
 use crate::bareme::VersementMobiliteDit;
 use socle::echec::Lieu;
 use socle::grandeurs::MontantUnitaire;
+use socle::valeur_de_texte::Borne;
 
-use socle::date::{repr_texte, Duree, EnMois, Jour, Periode};
+use socle::date::{repr_texte, Duree, Jour, Periode};
 use socle::fichiers::{CheminRelatif, NomDeFichier};
 use socle::mois::{Annee, Mois};
 use socle::echec::{Echec, R};
@@ -143,12 +144,6 @@ impl TypeDeParametreNeores {
     }
 }
 
-/// Les annees consecutives qu'un seuil d'effectif demande pour etre franchi (CSS L130-1, II : « cinq années civiles consécutives »).
-pub const ANNEES_CONSECUTIVES: Duree<EnMois> = Duree::annees(5);
-/// Le plus petit seuil d'effectif dont un taux depend (la formation des permanents) : une annee qui ne le departage pas
-/// ne departage aucun des autres.
-const PLUS_PETIT_SEUIL: socle::grandeurs::Effectif = socle::grandeurs::Effectif::personnes(11);
-
 /// Les effectifs A01 connus, par annee civile (`config/effectifs.json`) : ceux que l'Urssaf renvoie en compte rendu de
 /// nature 118, que le releve des retours y ecrit, ceux que la compagnie dit pour une annee sans 118
 /// (`envois::releve_retours::poser_effectif`), qu'un 118 de la meme annee remplace, et ceux que les paies reprises d'un
@@ -185,22 +180,6 @@ pub struct UnCsePossible(());
 /// `fiche::ChampsEntreprise::exemption_casc`) : seul l'effectif la donne (`EffectifsParAnnee::cinquante`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CinquanteSalaries(());
-
-/// Le seuil du versement mobilite (CGCT L2333-64, L2531-2 : « au moins onze salariés »).
-pub const SEUIL_DU_VERSEMENT_MOBILITE: socle::grandeurs::Effectif = socle::grandeurs::Effectif::personnes(11);
-
-/// Le seuil du comite social et economique (C. trav. L2311-2).
-const SEUIL_DU_CSE: socle::grandeurs::Effectif = socle::grandeurs::Effectif::personnes(11);
-/// Les annees civiles avant celle lue ou un effectif d'au moins onze salaries laisse un comite exister : un mandat de
-/// quatre ans au plus (L2314-33, L2314-34), renouvele tant que l'effectif n'est pas reste sous onze salaries les douze
-/// mois d'avant son terme (L2313-10). Un mandat renouvele au plus tard un an apres le dernier mois a onze court quatre
-/// ans de plus : cinq annees.
-const ANNEES_DU_CSE: Duree<EnMois> =Duree::annees(5);
-
-/// Le plus petit des grands seuils : le FNAL a 0,50 % et le `tdelta` de la reduction generale (bareme,
-/// `seuils_effectif`), l'echeance du 5 (R. 243-6 CSS), la PEEC (CCH L. 313-1), puis la contribution supplementaire a
-/// l'apprentissage a 250 (C. trav. L. 6242-1, I).
-pub const GRAND_SEUIL: socle::grandeurs::Effectif = socle::grandeurs::Effectif::personnes(50);
 
 /// La case est-elle cochee ? Elle est rangee avec les cases d'une compagnie qui emploie des permanents, la seule voie
 /// vers cinquante salaries (`fiche::EmploieDesPermanents`) : une compagnie d'intermittents ne la voit pas, et un seuil
@@ -321,52 +300,67 @@ impl EffectifsParAnnee {
         }
     }
 
-    /// LA CLE DE LA REPRESENTATION DU PERSONNEL pour `annee` (`UnCsePossible`) : une des cinq annees civiles d'avant
-    /// (`ANNEES_DU_CSE`) a un effectif connu d'au moins onze salaries. L'effectif lu est celui de l'Urssaf (moyenne
-    /// annuelle, L. 130-1 CSS : les 118, ou ce que la compagnie en dit, zero avant la premiere embauche), pas celui, mois
-    /// par mois, de L1111-2 que le code du travail compte : c'est le seul que le moteur connaisse. `None` : aucune de ces
-    /// annees n'atteint onze salaries, ou leur effectif n'est pas connu (`a_dire` le demande).
-    pub fn cse(&self, annee: Annee) -> Option<UnCsePossible> {
-        annee.les_precedentes(ANNEES_DU_CSE).into_iter().any(|a| self.annee(a).is_some_and(|v| v >= SEUIL_DU_CSE)).then_some(UnCsePossible(()))
+    /// LA CLE DE LA REPRESENTATION DU PERSONNEL pour `annee` (`UnCsePossible`) : une des annees civiles d'avant a un
+    /// effectif connu qui exige un comite (`regles::ComiteSocialEtEconomique`). Elles sont autant que le mandat des elus et
+    /// les mois d'effectif qu'il faut pour le renouveler : un mandat renouvele au plus tard un an apres le dernier mois a
+    /// cet effectif court jusqu'a son terme. L'effectif lu est celui de l'Urssaf (moyenne annuelle, L. 130-1 CSS : les 118,
+    /// ou ce que la compagnie en dit, zero avant la premiere embauche), pas celui, mois par mois, de L1111-2 que le code du
+    /// travail compte : c'est le seul que le moteur connaisse. `None` : aucune de ces annees ne l'atteint, ou leur effectif
+    /// n'est pas connu (`a_dire` le demande).
+    pub fn cse(&self, annee: Annee) -> R<Option<UnCsePossible>> {
+        let regles = crate::regles::regles()?;
+        let comite = &regles.effectifs.comite;
+        let vu = annee.les_precedentes(comite.mandat.plus(comite.pendant)).into_iter().any(|a| self.annee(a).is_some_and(|v| comite.effectif.franchi(v)));
+        Ok(vu.then_some(UnCsePossible(())))
     }
 
-    /// LE SEUIL DE ONZE SALARIES pour `annee`, franchi (`atteint`) : celui du versement mobilite (CGCT L2333-64 et L2531-2,
-    /// qui renvoient a CSS L130-1 : `atelier/reference/sources/code-general-des-collectivites-territoriales/`), et celui de la
-    /// paie d'un apprenti (C. trav. L6241-1-1, I : `contrat_d_apprentissage::dispositif`, `bareme::bareme_apprenti`).
-    pub fn onze(&self, annee: Annee) -> bool {
-        self.atteint(SEUIL_DU_VERSEMENT_MOBILITE, annee)
+    /// LE VERSEMENT MOBILITE EST-IL DU en `annee` (`regles::SeuilsDEffectif::versement_mobilite`) ?
+    pub fn doit_le_versement_mobilite(&self, annee: Annee) -> R<bool> {
+        self.atteint(crate::regles::regles()?.effectifs.versement_mobilite.effectif, annee)
+    }
+
+    /// LA TAXE D'APPRENTISSAGE ET LA FORMATION SONT-ELLES DUES SUR LA PAIE D'UN APPRENTI en `annee`
+    /// (`regles::SeuilsDEffectif::paie_d_un_apprenti` ; `contrat_d_apprentissage::dispositif`, `bareme::bareme_apprenti`) ?
+    pub fn doit_la_taxe_d_un_apprenti(&self, annee: Annee) -> R<bool> {
+        self.atteint(crate::regles::regles()?.effectifs.paie_d_un_apprenti.effectif, annee)
     }
 
     /// LA CLE DE CINQUANTE SALARIES pour `annee` (`CinquanteSalaries`) : la fiche dit la compagnie d'au moins cinquante
-    /// salaries (`cinquante_salaries`), et l'effectif connu le plus recent (`valeur`) l'atteint.
-    pub fn cinquante(&self, annee: Annee) -> Option<CinquanteSalaries> {
-        (self.cinquante_salaries && self.valeur(annee).is_some_and(|v| v >= GRAND_SEUIL)).then_some(CinquanteSalaries(()))
+    /// salaries (`cinquante_salaries`), et l'effectif connu le plus recent (`valeur`) met hors de la CASC-SVP.
+    pub fn cinquante(&self, annee: Annee) -> R<Option<CinquanteSalaries>> {
+        let regles = crate::regles::regles()?;
+        let seuil = regles.effectifs.hors_de_la_casc.effectif;
+        Ok((self.cinquante_salaries && self.valeur(annee).is_some_and(|v| seuil.franchi(v))).then_some(CinquanteSalaries(())))
     }
 
-    /// LES ANNEES DONT L'EFFECTIF MANQUE POUR LES TAUX DE LA PAIE EN `annee_paie` : celles des cinq dernieres que le plus
-    /// petit seuil ne departage pas (`atteint`, L. 130-1, II, CSS). Vide : les seuils de la paie sont connus. Ce qui lit
-    /// l'effectif de l'annee d'avant (`valeur` : le FNAS de la CCNEAC sans CSE dit) le demande lui-meme. Rien n'attend
-    /// une annee qui manque : elle compte sous le seuil.
-    pub fn a_dire(&self, annee_paie: Annee) -> Vec<Annee> {
-        let fenetre = annee_paie.les_precedentes(ANNEES_CONSECUTIVES);
+    /// LES ANNEES DONT L'EFFECTIF MANQUE POUR LES TAUX DE LA PAIE EN `annee_paie` : celles de la fenetre d'un seuil
+    /// (`regles::Franchissement`) que le plus petit seuil d'un taux, la formation des permanents, ne departage pas
+    /// (`atteint`). Vide : les seuils de la paie sont connus. Ce qui lit l'effectif de l'annee d'avant (`valeur` : le FNAS
+    /// de la CCNEAC sans CSE dit) le demande lui-meme. Rien n'attend une annee qui manque : elle compte sous le seuil.
+    pub fn a_dire(&self, annee_paie: Annee) -> R<Vec<Annee>> {
+        let regles = crate::regles::regles()?;
+        let effectifs = &regles.effectifs;
+        let fenetre = annee_paie.les_precedentes(effectifs.franchissement.annees);
         // Une annee connue sous le seuil le departage deja : il n'est pas franchi (`atteint`).
-        if fenetre.iter().copied().any(|a| self.annee(a).is_some_and(|v| v < PLUS_PETIT_SEUIL)) {
-            return Vec::new();
+        if fenetre.iter().copied().any(|a| self.annee(a).is_some_and(|v| !effectifs.formation_professionnelle.effectif.franchi(v))) {
+            return Ok(Vec::new());
         }
-        fenetre.into_iter().filter(|a| self.annee(*a).is_none()).collect()
+        Ok(fenetre.into_iter().filter(|a| self.annee(*a).is_none()).collect())
     }
 
-    /// LE SEUIL EST-IL FRANCHI pour payer en `annee_paie` ? Il ne l'est qu'apres cinq annees civiles consecutives au-dessus
-    /// (CSS, L. 130-1, II) : ici, cinq annees connues, chacune au moins au seuil (un 118, ce que la compagnie dit, ce que
-    /// les paies reprises donnent). UNE ANNEE DONT L'EFFECTIF N'EST PAS CONNU COMPTE SOUS LE SEUIL (Léandre, 20/12/2026 :
+    /// LE SEUIL EST-IL FRANCHI pour payer en `annee_paie` ? Il ne l'est qu'apres les annees civiles consecutives que dit la
+    /// loi (`regles::Franchissement`) : autant d'annees connues, chacune de son cote (un 118, ce que la compagnie dit, ce
+    /// que les paies reprises donnent). UNE ANNEE DONT L'EFFECTIF N'EST PAS CONNU COMPTE SOUS LE SEUIL (Léandre, 20/12/2026 :
     /// « Je voulais que l'on suppose de base moins de 11 », « Pour justement éviter de bloquer ») : rien ne refuse faute
-    /// d'effectif. Un grand seuil (`GRAND_SEUIL` et plus) n'est atteint que si la fiche dit la compagnie d'au moins
-    /// cinquante salaries.
-    pub fn atteint(&self, seuil: socle::grandeurs::Effectif, annee_paie: Annee) -> bool {
-        if seuil >= GRAND_SEUIL && !self.cinquante_salaries {
-            return false;
+    /// d'effectif. Un seuil de cinquante salaries et plus n'est atteint que si la fiche dit la compagnie de cette taille
+    /// (`SeuilsDEffectif::que_la_fiche_dit`).
+    pub fn atteint(&self, seuil: Borne<socle::grandeurs::Effectif>, annee_paie: Annee) -> R<bool> {
+        let regles = crate::regles::regles()?;
+        let effectifs = &regles.effectifs;
+        if effectifs.que_la_fiche_dit(seuil) && !self.cinquante_salaries {
+            return Ok(false);
         }
-        annee_paie.les_precedentes(ANNEES_CONSECUTIVES).into_iter().all(|a| self.annee(a).is_some_and(|v| v >= seuil))
+        Ok(annee_paie.les_precedentes(effectifs.franchissement.annees).into_iter().all(|a| self.annee(a).is_some_and(|v| seuil.franchi(v))))
     }
 }
 
@@ -660,13 +654,24 @@ fn fondre_les_modifications(
     Ok(())
 }
 
-/// LES SEUILS D'EFFECTIF QUE LA COMPAGNIE A FRANCHIS (`EffectifsParAnnee::atteint`, CSS L130-1 : cinq annees connues, au
-/// moins au seuil) : ce que le bareme porte au-dela de chacun (`seuils_effectif.valeurs[].au_dela`) se pose sur la pile,
+/// LES SEUILS DU BAREME QUE LA COMPAGNIE A `franchis` pour payer en `an` (`EffectifsParAnnee::atteint`), ou les autres.
+fn seuils<'a>(decl: &'a crate::forme_bareme::SeuilsEffectif, eff: &EffectifsParAnnee, an: Annee, franchis: bool) -> R<Vec<&'a crate::forme_bareme::SeuilEffectif>> {
+    let regles = crate::regles::regles()?;
+    let mut out = Vec::new();
+    for v in &decl.valeurs {
+        if eff.atteint(v.seuil.regle(&regles).effectif, an)? == franchis {
+            out.push(v);
+        }
+    }
+    Ok(out)
+}
+
+/// LES SEUILS D'EFFECTIF QUE LA COMPAGNIE A FRANCHIS (`EffectifsParAnnee::atteint`) : ce que le bareme porte au-dela de chacun (`seuils_effectif.valeurs[].au_dela`) se pose sur la pile,
 /// avant la surcouche de la compagnie. Un effectif inconnu ne franchit aucun seuil.
 fn franchir_les_seuils(pile: &mut Pile, eff: &EffectifsParAnnee) -> R<()> {
     let Some(decl) = pile.seuils_effectif.clone() else { return Ok(()) };
     let an = pile.annee;
-    for v in decl.valeurs.iter().filter(|v| eff.atteint(v.seuil, an)) {
+    for v in seuils(&decl, eff, an, true)? {
         let a = &v.au_dela;
         let ou = format!("Le barème livré, au-delà du seuil « {} » (un défaut du logiciel, à signaler à l'éditeur)", v.cle);
         fondre_les_modifications(pile, &a.rubriques, &a.cotisations_dsn, &a.par_statut, &a.par_nature, &ou)?;
@@ -674,12 +679,12 @@ fn franchir_les_seuils(pile: &mut Pile, eff: &EffectifsParAnnee) -> R<()> {
     Ok(())
 }
 
-/// LE VERSEMENT MOBILITE DU SIEGE, a partir de onze salaries (`EffectifsParAnnee::onze`) : la commune de son adresse, son
+/// LE VERSEMENT MOBILITE DU SIEGE, quand il est du (`EffectifsParAnnee::doit_le_versement_mobilite`) : la commune de son adresse, son
 /// code postal et son nom (`communes::de_l_adresse`), ou ses taux se lisent dans la table de l'Urssaf au jour de chaque
 /// paie (`bareme::versements_mobilite`, CGCT L2333-64, L2531-2). Elle remplace ce qu'une surcouche en disait. Une adresse
 /// dont la commune ne se trouve pas : rien ne change, et `controler_le_versement_mobilite` demande la commune.
 fn versement_mobilite_du_siege(pile: &mut Pile, fiche: &ChampsEntreprise, eff: &EffectifsParAnnee) -> R<()> {
-    if !eff.onze(pile.annee) {
+    if !eff.doit_le_versement_mobilite(pile.annee)? {
         return Ok(());
     }
     let Some(cp) = fiche.code_postal.portee() else { return Ok(()) };
@@ -690,11 +695,11 @@ fn versement_mobilite_du_siege(pile: &mut Pile, fiche: &ChampsEntreprise, eff: &
     Ok(())
 }
 
-/// A PARTIR DE ONZE SALARIES (`EffectifsParAnnee::onze`), le versement mobilite se dit : la commune du siege, ou ses taux se
+/// QUAND IL EST DU (`EffectifsParAnnee::doit_le_versement_mobilite`), le versement mobilite se dit : la commune du siege, ou ses taux se
 /// lisent (CGCT L2333-64, L2531-2 : un taux que l'autorite organisatrice fixe). Rien de dit, ni dans la fiche ni dans une
 /// surcouche : les paies se refusent en demandant la case.
 fn controler_le_versement_mobilite(pile: &Pile, fiche: &ChampsEntreprise, eff: &EffectifsParAnnee) -> R<()> {
-    if !eff.onze(pile.annee) {
+    if !eff.doit_le_versement_mobilite(pile.annee)? {
         // Sous onze salaries, il n'est pas du (CGCT L2333-64, L2531-2) : celui qu'une surcouche ecrit serait paye a tort.
         if !matches!(pile.versement_mobilite, Some(VersementMobiliteDit::Du(_))) {
             return Ok(());
@@ -893,8 +898,9 @@ fn controler_effectif(pile: &Pile, eff: &EffectifsParAnnee, ou: &str) -> R<()> {
     let an = pile.annee;
     let ou = if ou.is_empty() { "config/baremes/<annee>.json" } else { ou };
     let (mut griefs, mut noms): (Vec<String>, Vec<String>) = (vec![], vec![]);
-    let mut seuil_le_plus_petit: Option<socle::grandeurs::Effectif> = None;
-    for v in decl.valeurs.iter().filter(|v| !eff.atteint(v.seuil, an)) {
+    let regles = crate::regles::regles()?;
+    let mut seuil_le_plus_petit: Option<Borne<socle::grandeurs::Effectif>> = None;
+    for v in seuils(decl, eff, an, false)? {
         let Some(texte) = v.sous_le_seuil.as_deref().filter(|t| !t.is_empty()) else { continue };
         let mut autres: Vec<String> = v
             .effets
@@ -909,9 +915,10 @@ fn controler_effectif(pile: &Pile, eff: &EffectifsParAnnee, ou: &str) -> R<()> {
         }
         autres.sort();
         noms.push(v.cle.clone());
+        let seuil = v.seuil.regle(&regles).effectif;
         seuil_le_plus_petit = Some(match seuil_le_plus_petit {
-            Some(s) => s.min(v.seuil),
-            None => v.seuil,
+            Some(s) if s.nombre() <= seuil.nombre() => s,
+            _ => seuil,
         });
         griefs.push(format!(
             "  - {} : l'effectif n'atteint pas le seuil de {} salariés, et la surcouche écrit une autre valeur que celle du socle
@@ -920,7 +927,7 @@ fn controler_effectif(pile: &Pile, eff: &EffectifsParAnnee, ou: &str) -> R<()> {
     À FAIRE : effacer ces valeurs de la surcouche ({}) ; le socle porte celle qui est due.
     Source : {}",
             v.cle,
-            socle::texte::virgule(v.seuil),
+            socle::texte::virgule(seuil.nombre()),
             v.quoi,
             autres.join(" ; "),
             ou,
@@ -934,14 +941,17 @@ fn controler_effectif(pile: &Pile, eff: &EffectifsParAnnee, ou: &str) -> R<()> {
         None => concat!("l'effectif de la compagnie n'est pas connu, et il compte alors sous ce seuil : saisissez-le dans \
                  ", crate::page!(Employeur), ", case « Effectif moyen de l'année (Urssaf) »")
             .to_string(),
-        Some(x) if x >= n && n >= GRAND_SEUIL => format!(
-            "la compagnie compte {} salariés, mais ce seuil ne compte qu'après cinq années de suite à ce niveau, et \
-             quand la fiche Employeur dit qu'elle a au moins 50 salariés",
-            socle::texte::virgule(x.a_deux_decimales())
+        Some(x) if n.franchi(x) && regles.effectifs.que_la_fiche_dit(n) => format!(
+            "la compagnie compte {} salariés, mais ce seuil ne compte qu'après {} de suite à ce niveau, et \
+             quand la fiche Employeur dit qu'elle a au moins {} salariés",
+            socle::texte::virgule(x.a_deux_decimales()),
+            regles.effectifs.franchissement.annees,
+            socle::texte::virgule(regles.effectifs.echeance_de_la_dsn.effectif.nombre())
         ),
-        Some(x) if x >= n => format!(
-            "la compagnie compte {} salariés, mais ce seuil ne compte qu'après cinq années de suite à ce niveau",
-            socle::texte::virgule(x.a_deux_decimales())
+        Some(x) if n.franchi(x) => format!(
+            "la compagnie compte {} salariés, mais ce seuil ne compte qu'après {} de suite à ce niveau",
+            socle::texte::virgule(x.a_deux_decimales()),
+            regles.effectifs.franchissement.annees
         ),
         Some(x) => format!("la compagnie compte {} salariés", socle::texte::virgule(x.a_deux_decimales())),
     };
@@ -950,7 +960,7 @@ fn controler_effectif(pile: &Pile, eff: &EffectifsParAnnee, ou: &str) -> R<()> {
          Le logiciel ne fait pas ces paies plutôt que de les faire fausses. Signalez-le à l'éditeur par « Un problème, une \
          idée ? ».",
         an,
-        socle::texte::virgule(n),
+        socle::texte::virgule(n.nombre()),
         effectif
     );
     let detail = format!("Seuils d'effectif du barème {} ({}) :\n{}", an, noms.join(", "), griefs.join("\n"));
@@ -964,7 +974,7 @@ fn controler_effectif(pile: &Pile, eff: &EffectifsParAnnee, ou: &str) -> R<()> {
 fn controler_l_au_dela(pile: &Pile, s: &Surcouche, eff: &EffectifsParAnnee, ou: &str) -> R<()> {
     let Some(decl) = &pile.seuils_effectif else { return Ok(()) };
     let mut reecrites: Vec<String> = Vec::new();
-    for v in decl.valeurs.iter().filter(|v| eff.atteint(v.seuil, pile.annee)) {
+    for v in seuils(decl, eff, pile.annee, true)? {
         let a = &v.au_dela;
         let cle = |c: &str| format!("{} ({})", c, v.cle);
         rubriques_reecrites(&a.rubriques, &s.rubriques, &cle(""), &mut reecrites);
@@ -1511,14 +1521,13 @@ impl EpoquesDuBareme {
             ),
         };
         let controle = siege.and_then(|()| controler(&pile, &v.fiche, &v.effectifs, &ou));
-        // Le forfait social sur les contributions patronales de prevoyance n'est pas du par une compagnie de moins de onze
-        // salaries (CSS L. 137-15 : « ne sont pas assujettis à cette contribution les employeurs de moins de onze salariés
-        // au titre des contributions versées [...] pour le financement de prestations complémentaires de prévoyance » ; BOSS,
-        // assiette generale, § 480). C'est la loi, pas un choix de la compagnie : `seuils_effectif` ne controle que ce que
+        // Le forfait social sur les contributions patronales de prevoyance n'est pas du sous un effectif
+        // (`regles::SeuilsDEffectif::forfait_social`). C'est la loi, pas un choix de la compagnie : `seuils_effectif` ne controle que ce que
         // sa surcouche ecrit, et elle n'a rien a y ecrire. L'effectif est celui du code de la securite sociale (L. 130-1 :
         // « Au sens du présent code »), lu par `EffectifsParAnnee::atteint` comme tout seuil.
-        if let (Ok(()), Some(seuil)) = (&controle, pile.forfait_social.as_ref().map(|f| f.seuil)) {
-            pile.forfait_social_du = crate::forme_bareme::ForfaitSocialDu::de_l_effectif(v.effectifs.atteint(seuil, v.annee));
+        if controle.is_ok() && pile.forfait_social.is_some() {
+            let seuil = crate::regles::regles()?.effectifs.forfait_social.effectif;
+            pile.forfait_social_du = crate::forme_bareme::ForfaitSocialDu::de_l_effectif(v.effectifs.atteint(seuil, v.annee)?);
         }
         Ok(Empile { pile: Arc::new(pile), controle })
     }
@@ -1772,13 +1781,12 @@ impl Contexte {
         self.effectif_lu(&self.entreprise)
     }
 
-    /// Le 5 a partir de cinquante salaries, le 15 sinon ; un effectif inconnu compte sous le seuil
+    /// Le jour du mois suivant ou la DSN est due (`regles::EcheanceDeLaDsn`) ; un effectif inconnu compte sous le seuil
     /// (`EffectifsParAnnee::atteint`).
     pub fn echeance_dsn(&self) -> R<u32> {
-        Ok(match self.effectif()?.atteint(GRAND_SEUIL, self.aujourdhui_lu().annee()) {
-            true => 5,
-            false => 15,
-        })
+        let regles = crate::regles::regles()?;
+        let r = &regles.effectifs.echeance_de_la_dsn;
+        Ok(if self.effectif()?.atteint(r.effectif, self.aujourdhui_lu().annee())? { r.jour } else { r.jour_sinon }.a_ecrire())
     }
 
     /// LES CONVENTIONS QUE LE SOCLE SERT (`par_convention`), lues par leur forme : celles du socle livre en vigueur
@@ -2063,9 +2071,9 @@ impl Contexte {
         Ok(crate::bareme::EntrepriseLue {
             fiche,
             effectif: lu.valeur(jour.annee()),
-            cse: lu.cse(jour.annee()),
+            cse: lu.cse(jour.annee())?,
             effectifs: lu.clone(),
-            cinquante: lu.cinquante(jour.annee()),
+            cinquante: lu.cinquante(jour.annee())?,
             taux_lus: false,
             taux_appliques: self.taux_appliques.clone(),
         })
@@ -2469,15 +2477,15 @@ mod tests {
     fn un_seuil_ne_se_franchit_qu_apres_cinq_annees_au_dessus() {
         let fiche = socle::forme::lire_texte::<ChampsEntreprise>("{}", "la fiche").unwrap();
         let an = |ecrit: &str| -> Annee { socle::forme::lire_texte(ecrit, "l'annee du test").unwrap() };
-        let onze = socle::grandeurs::Effectif::personnes(11);
+        let onze = crate::regles::regles().unwrap().effectifs.formation_professionnelle.effectif;
         let fichier = |texte: &str| socle::forme::lire_texte::<FichierEffectifs>(texte, "les effectifs").unwrap();
-        assert!(!EffectifsParAnnee::des_effectifs(None, &fiche).atteint(onze, an("2026")));
+        assert!(!EffectifsParAnnee::des_effectifs(None, &fiche).atteint(onze, an("2026")).unwrap());
         let ancien = fichier(r#"{"quoi": "q", "annees": {"2023": {"A01": {"valeur": 3.0, "calcule_le": "2024-07-01T00:00:00", "source": "s"}}}}"#);
-        assert!(!EffectifsParAnnee::des_effectifs(Some(&ancien), &fiche).atteint(onze, an("2026")));
+        assert!(!EffectifsParAnnee::des_effectifs(Some(&ancien), &fiche).atteint(onze, an("2026")).unwrap());
         assert_eq!(ancien.provenance(an("2023")), Some(ProvenanceDeLEffectif::Urssaf));
         let annee = |a: u32, quoi: &str| format!(r#""{}": {{"A01": {{"valeur": 12.0, "{}": "2026-12-20"}}}}"#, a, quoi);
         let repris = fichier(&format!(r#"{{"quoi": "q", "annees": {{{}}}}}"#, (2021..=2025).map(|a| annee(a, "repris_le")).collect::<Vec<_>>().join(", ")));
-        assert!(EffectifsParAnnee::des_effectifs(Some(&repris), &fiche).atteint(onze, an("2026")));
+        assert!(EffectifsParAnnee::des_effectifs(Some(&repris), &fiche).atteint(onze, an("2026")).unwrap());
         assert_eq!(repris.provenance(an("2025")), Some(ProvenanceDeLEffectif::PaiesReprises));
         let dit = fichier(&format!(r#"{{"quoi": "q", "annees": {{{}}}}}"#, annee(2025, "dit_le")));
         assert_eq!(dit.provenance(an("2025")), Some(ProvenanceDeLEffectif::Compagnie));

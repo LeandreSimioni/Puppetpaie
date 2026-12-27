@@ -7,7 +7,7 @@ use crate::source::{regle, Fondement};
 use socle::echec::R;
 use socle::date::{Duree, EnJours, EnMois};
 use socle::grandeurs::{Effectif, Heures, Taux};
-use socle::mois::MoisDeLAnnee;
+use socle::mois::{JourDUnMois, MoisDeLAnnee};
 use socle::valeur_de_texte::Borne;
 
 /// `regles-base.json`, entier.
@@ -17,6 +17,7 @@ pub struct Regles {
     pub contribution_supplementaire_a_l_apprentissage: ContributionSupplementaire,
     pub duree_maximale_du_travail: DureeMaximaleDuTravail,
     pub periode_d_essai: PeriodeDEssai,
+    pub effectifs: SeuilsDEffectif,
 }
 
 /// LA SEULE LECTURE DE `regles-base.json` : sa forme.
@@ -156,5 +157,85 @@ regle! {
     /// L'essai d'un contrat a duree indeterminee.
     pub struct EssaiDUnCdi {
         pub duree: Duree<EnMois>,
+    }
+}
+
+/// CE QUI DEPEND DU NOMBRE DE SALARIES, que `contexte::EffectifsParAnnee` compare a l'effectif de la compagnie.
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SeuilsDEffectif {
+    pub franchissement: Franchissement,
+    pub versement_mobilite: SeuilDEffectif,
+    /// La taxe d'apprentissage et la formation, sur la paie d'un apprenti.
+    pub paie_d_un_apprenti: SeuilDEffectif,
+    pub formation_professionnelle: SeuilDEffectif,
+    pub fnal: SeuilDEffectif,
+    pub forfait_social: SeuilDEffectif,
+    pub comite: ComiteSocialEtEconomique,
+    /// La contribution au FNAS de la CCNEAC, qui suit le comite de la compagnie.
+    pub fnas_par_comite: SeuilDEffectif,
+    pub deduction_des_heures_supplementaires: SeuilDEffectif,
+    pub travailleurs_handicapes: SeuilDEffectif,
+    pub echeance_de_la_dsn: EcheanceDeLaDsn,
+    pub effort_de_construction: SeuilDEffectif,
+    /// L'exemption de la CASC-SVP (3090).
+    pub hors_de_la_casc: SeuilDEffectif,
+}
+
+impl SeuilsDEffectif {
+    /// CE SEUIL EST-IL DE CEUX QU'UNE CASE DE LA FICHE DIT (« au moins cinquante salariés »,
+    /// `fiche::ChampsEntreprise::cinquante_salaries_et_plus`) ? A partir du premier d'entre eux, l'echeance du 5.
+    pub fn que_la_fiche_dit(&self, seuil: Borne<Effectif>) -> bool {
+        seuil.nombre() >= self.echeance_de_la_dsn.effectif.nombre()
+    }
+}
+
+regle! {
+    /// Un effectif qu'un texte pose.
+    pub struct SeuilDEffectif {
+        pub effectif: Borne<Effectif>,
+    }
+}
+
+regle! {
+    /// Les annees civiles consecutives au bout desquelles un seuil est franchi.
+    pub struct Franchissement {
+        pub annees: Duree<EnMois>,
+    }
+}
+
+regle! {
+    /// Le comite social et economique : l'`effectif` qui l'exige, atteint `pendant` tant de mois, et le `mandat` de ses elus.
+    pub struct ComiteSocialEtEconomique {
+        pub effectif: Borne<Effectif>,
+        pub pendant: Duree<EnMois>,
+        pub mandat: Duree<EnMois>,
+    }
+}
+
+regle! {
+    /// Le jour du mois suivant ou la DSN est due : `jour` pour cet effectif, `jour_sinon` pour un autre.
+    pub struct EcheanceDeLaDsn {
+        pub effectif: Borne<Effectif>,
+        pub jour: JourDUnMois,
+        pub jour_sinon: JourDUnMois,
+    }
+}
+
+/// UN SEUIL D'EFFECTIF QUE LE BAREME ET LE BORDEREAU NOMMENT : son nombre est dans les regles, une fois.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SeuilNomme {
+    FormationProfessionnelle,
+    Fnal,
+}
+
+impl SeuilNomme {
+    /// Sa regle.
+    pub fn regle(self, regles: &Regles) -> &SeuilDEffectif {
+        match self {
+            SeuilNomme::FormationProfessionnelle => &regles.effectifs.formation_professionnelle,
+            SeuilNomme::Fnal => &regles.effectifs.fnal,
+        }
     }
 }

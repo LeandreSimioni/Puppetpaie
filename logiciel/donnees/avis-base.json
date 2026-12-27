@@ -1778,28 +1778,13 @@
    "citation": "Toute entreprise qui occupe au moins vingt salariés au moment de sa création dispose, pour se mettre en conformité avec l'obligation d'emploi, d'un délai de cinq ans."
   }
  },
- "jour_de_la_dsn": {
-  "quoi": "Le jour et l'heure où la DSN d'un mois est due.",
+ "heure_de_la_dsn": {
+  "quoi": "L'heure où la DSN d'un mois est due.",
   "source": {
-   "sources": [
-    {
-     "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R243-6.xml",
-     "emetteur": "loi",
-     "legifrance": {
-      "code": "securite-sociale",
-      "article": "R243-6",
-      "id": "LEGIARTI000034668597"
-     },
-     "citation": "1° Le 5 de ce mois pour les employeurs dont l'effectif est d'au moins cinquante salariés et dont la paie est effectuée au cours du même mois que la période de travail ; 2° Le 15 de ce mois dans les autres cas."
-    },
-    {
-     "fichier": "atelier/reference/norme-dsn/texte/chapitre-1-la-norme.txt",
-     "emetteur": "gip_mds",
-     "article": "§ 1.4.2",
-     "citation": "L'heure limite du dépôt de la DSN le jour d'échéance est 12h (midi) en France métropolitaine."
-    }
-   ],
-   "raisonnement": "Le jour et l'heure où la DSN d'un mois est due."
+   "fichier": "atelier/reference/norme-dsn/texte/chapitre-1-la-norme.txt",
+   "emetteur": "gip_mds",
+   "article": "§ 1.4.2",
+   "citation": "L'heure limite du dépôt de la DSN le jour d'échéance est 12h (midi) en France métropolitaine."
   }
  },
  "conge_paye_non_declare": {
@@ -2713,15 +2698,6 @@
     "id": "LEGIARTI000018537764"
    },
    "citation": "il est tenu compte des indemnités déjà perçues par l'intéressé durant les douze mois antérieurs"
-  }
- },
- "hors_de_la_casc": {
-  "quoi": "Les entreprises qui ne cotisent pas à la CASC-SVP.",
-  "source": {
-   "idcc": "3090",
-   "emetteur": "convention",
-   "article": "KALIARTI000050800194",
-   "citation": "Les entreprises d'au moins 50 salariés qui disposent d'un comité social et économique ne sont pas soumises à ce dispositif, sous réserve que leur contribution aux activités sociales et culturelles soit au moins égale à la contribution prévue au présent article."
   }
  },
  "embauche_reportee": {

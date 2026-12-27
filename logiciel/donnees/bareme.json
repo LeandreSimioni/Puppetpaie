@@ -11405,7 +11405,7 @@
         "valeurs": [
           {
             "cle": "formation",
-            "seuil": 11,
+            "seuil": "formation_professionnelle",
             "quoi": "La contribution a la formation professionnelle des PERMANENTS passe de 0,55 % a 1,00 % du brut a partir de onze salaries. L'intermittent est a 2,00 % (CTP 983) quel que soit l'effectif : cette valeur-ci ne concerne que les CDI et les CDD ordinaires.",
             "au_dela": {
               "quoi": "1,00 % pour les permanents : la ligne « Formation professionnelle » du bulletin (la CPF-CDD d'un CDD s'y ajoute d'elle-même) et la cotisation 128 au nominatif. Le CTP 971 remplace le 959 au bordereau (`organismes-base.json`).",
@@ -11491,7 +11491,7 @@
           },
           {
             "cle": "fnal",
-            "seuil": 50,
+            "seuil": "fnal",
             "quoi": "Le FNAL passe de 0,10 % sur le salaire PLAFONNE a 0,50 % sur le brut TOTAL a partir de cinquante salaries. Ce n'est donc pas qu'un taux : l'ASSIETTE change avec lui, et l'au-dela du seuil porte les deux ensemble. L'artiste porte le taux abattu de 30 % (0,07 sous cinquante).",
             "au_dela": {
               "quoi": "0,50 % sur tout le brut, au lieu de 0,10 % sur le brut plafonné (0,35 % au lieu de 0,07 % pour un artiste, taux abattu de 30 %). L'assiette change avec le taux : le brut majoré de 11,5 % (CSS L. 243-1-3), qui vaut le brut pour un permanent que l'employeur ne déclare pas à la caisse des Congés Spectacles, et la cotisation 049 passe sous la base 03. Le CTP 236 (316 pour les artistes) remplace le 332 (334) au bordereau.",
@@ -11880,7 +11880,7 @@
           },
           {
             "cle": "t",
-            "seuil": 50,
+            "seuil": "fnal",
             "quoi": "Le parametre T de la reduction Fillon depend du FNAL : 0,3194 puis 0,3193 au FNAL 0,10 %, 0,3234 puis 0,3233 au FNAL 0,50 %.",
             "au_dela": {
               "quoi": "0,3234 puis 0,3233 depuis le 01/05/2025 : le T des employeurs au FNAL de 0,50 %.",
@@ -11979,7 +11979,7 @@
         "valeurs": [
           {
             "cle": "formation",
-            "seuil": 11,
+            "seuil": "formation_professionnelle",
             "quoi": "La contribution a la formation professionnelle des PERMANENTS passe de 0,55 % a 1,00 % du brut a partir de onze salaries. L'intermittent est a 2,00 % (CTP 983) quel que soit l'effectif : cette valeur-ci ne concerne que les CDI et les CDD ordinaires.",
             "au_dela": {
               "quoi": "1,00 % pour les permanents : la ligne « Formation professionnelle » du bulletin (la CPF-CDD d'un CDD s'y ajoute d'elle-même) et la cotisation 128 au nominatif. Le CTP 971 remplace le 959 au bordereau (`organismes-base.json`).",
@@ -12065,7 +12065,7 @@
           },
           {
             "cle": "fnal",
-            "seuil": 50,
+            "seuil": "fnal",
             "quoi": "Le FNAL passe de 0,10 % sur le salaire PLAFONNE a 0,50 % sur le brut TOTAL a partir de cinquante salaries. Ce n'est donc pas qu'un taux : l'ASSIETTE change avec lui, et l'au-dela du seuil porte les deux ensemble. L'artiste porte le taux abattu de 30 % (0,07 sous cinquante).",
             "au_dela": {
               "quoi": "0,50 % sur tout le brut, au lieu de 0,10 % sur le brut plafonné (0,35 % au lieu de 0,07 % pour un artiste, taux abattu de 30 %). L'assiette change avec le taux : le brut majoré de 11,5 % (CSS L. 243-1-3), qui vaut le brut pour un permanent que l'employeur ne déclare pas à la caisse des Congés Spectacles, et la cotisation 049 passe sous la base 03. Le CTP 236 (316 pour les artistes) remplace le 332 (334) au bordereau.",
@@ -12410,7 +12410,7 @@
           },
           {
             "cle": "tdelta",
-            "seuil": 50,
+            "seuil": "fnal",
             "quoi": "Le parametre T de la reduction generale degressive depend du FNAL que l'employeur paie : 0,3781 au FNAL 0,10 %, 0,3821 au FNAL 0,50 %. Les quatre dix-milliemes d'ecart sont exactement le quart de point de FNAL en plus, que la reduction impute aussi.",
             "au_dela": {
               "quoi": "0,3821 : le Tdelta des employeurs au FNAL de 0,50 %.",
@@ -12680,7 +12680,6 @@
     {
       "depuis": "2025-01-01",
       "valeur": {
-        "seuil": 11,
         "taux_pat": 8.0,
         "bloc78": "05",
         "code81": "071",

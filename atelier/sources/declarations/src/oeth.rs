@@ -17,7 +17,6 @@ use socle::grandeurs::ecrit::sans_zero;
 use socle::grandeurs::{Coefficient, Effectif, Montant, MontantUnitaire, Taux};
 use std::collections::BTreeMap;
 
-const SEUIL: Effectif = Effectif::personnes(20);
 /// Le fichier des chiffres OETH de la compagnie, un par millesime.
 const OETH: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("config/oeth.json");
 const MOIS_DE_DECLARATION: u32 = 4;
@@ -385,11 +384,11 @@ pub fn declaration(ctx: &Contexte, mois: socle::mois::Mois) -> R<Option<Declarat
         return Err(refus_avec(socle::mots!("La compagnie doit la déclaration OETH de l'année, et ses chiffres ne sont pas saisis : y écrire ceux que l'Urssaf transmet avant le 15 mars."), Lieu {
             fichier: Some(OETH),
             detail: Some(format!(
-                "DSN de {} : l'entreprise a atteint {} salariés cinq années de suite, elle doit la déclaration \
+                "DSN de {} : l'entreprise a atteint {} salariés assez d'années de suite, elle doit la déclaration \
 OETH de {} (L5212-1, D5212-8), et config/oeth.json ne porte rien pour {}. Y écrire les chiffres que \
 l'Urssaf transmet avant le 15 mars : \"{}\": {{\"effectif_assujettissement\": ..., \"boeth\": ..., \
 \"ecap\": ..., \"source\": \"...\"}}. Rien n'est écrit.",
-                mois, sans_zero::dit(SEUIL), millesime, millesime, millesime
+                mois, sans_zero::dit(droit::regles::regles()?.effectifs.travailleurs_handicapes.effectif.nombre()), millesime, millesime, millesime
             )),
             ..Default::default()
         }).selon(&droit::avis::textes()?.chiffres_du_handicap));
@@ -413,7 +412,7 @@ ans d'une entreprise créée à vingt salariés, L5212-4 ; seuil pas encore fran
     }
     if let Some(eff) = donnees.effectif_assujettissement {
         let accord = donnees.accord.as_deref().is_some_and(|a| !a.is_empty());
-        if eff < SEUIL && !accord {
+        if !droit::regles::regles()?.effectifs.travailleurs_handicapes.effectif.franchi(eff) && !accord {
             return Ok(None);
         }
     }
@@ -435,10 +434,11 @@ pub fn smic_au_31_decembre(millesime: Annee) -> R<MontantUnitaire> {
 /// seuil ; sinon la regle des cinq ans (L. 130-1, II, CSS) : un effectif inconnu compte sous le seuil
 /// (`EffectifsParAnnee::atteint`).
 fn assujetti_selon_l_effectif(ctx: &Contexte, millesime: Annee) -> R<bool> {
+    let seuil = droit::regles::regles()?.effectifs.travailleurs_handicapes.effectif;
     if let Some(a04) = crate::csa::effectif_du_118(ctx.effectifs_ecrits()?, millesime, droit::contexte::TypeDeParametreNeores::EffectifOeth) {
-        if a04 < SEUIL {
+        if !seuil.franchi(a04) {
             return Ok(false);
         }
     }
-    Ok(ctx.effectif()?.atteint(SEUIL, millesime.suivante()?))
+    ctx.effectif()?.atteint(seuil, millesime.suivante()?)
 }

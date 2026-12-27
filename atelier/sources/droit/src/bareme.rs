@@ -513,13 +513,13 @@ pub fn bareme_taxe_apprentissage(mut bar: Pile, ent: &ChampsEntreprise, fin: Opt
 /// `atelier/reference/sources/apprentissage-et-stages/legi-apprentissage-et-professionnalisation-20261222.txt`) : leurs lignes
 /// du bulletin et leurs cotisations individuelles (128, 130) sortent de la pile, et le bordereau les suit. A partir de
 /// onze, les deux sont dues.
-fn bareme_apprenti(mut bar: Pile, ent: &EntrepriseLue, apprenti: bool) -> Pile {
-    if !apprenti || ent.effectifs.onze(bar.annee) {
-        return bar;
+fn bareme_apprenti(mut bar: Pile, ent: &EntrepriseLue, apprenti: bool) -> R<Pile> {
+    if !apprenti || ent.effectifs.doit_la_taxe_d_un_apprenti(bar.annee)? {
+        return Ok(bar);
     }
     bar.rubriques_bulletin.retain(|r| r.taxe_apprentissage != Some(true) && r.id != crate::forme_bareme::AUTRES_4);
     bar.cotisations_dsn.retain(|c| !matches!(c.code81, Some(CodeCotisation81::TaxeDApprentissage | CodeCotisation81::FormationProfessionnelle)));
-    bar
+    Ok(bar)
 }
 
 /// LA PAIE D'UN STAGIAIRE, sur ce qui depasse la franchise de sa gratification : la maladie, les allocations familiales, la
@@ -1036,10 +1036,6 @@ pub fn bareme_casc(mut bar: Pile, ent: &EntrepriseLue) -> Pile {
     bar
 }
 
-/// A partir de cet effectif, la contribution au FNAS de la CCNEAC suit le comite de la compagnie (article III.3.1.a et b) :
-/// la paie (`representation_du_personnel`) et la page de demarrage, qui demande le comite, le lisent ici.
-pub const SEUIL_DU_FNAS_PAR_COMITE: socle::grandeurs::Effectif = socle::grandeurs::Effectif::personnes(11);
-
 /// LA REPRESENTATION DU PERSONNEL QUE LE FNAS DE LA CCNEAC LIT (article III.3.1,
 /// `atelier/reference/sources/kali-1285-titres-ii-iii-x-xi-xii-20260923.md`) : sous onze salaries, 1,45 % quel que soit
 /// le comite (III.3.1.b : « Dans les entreprises de moins de 11 salariés, l'entreprise verse au FNAS une contribution
@@ -1048,8 +1044,9 @@ pub const SEUIL_DU_FNAS_PAR_COMITE: socle::grandeurs::Effectif = socle::grandeur
 /// 20/12/2026 : « Je voulais que l'on suppose de base moins de 11 », « Pour justement éviter de bloquer ») : sans la cle
 /// d'un comite possible (`contexte::EffectifsParAnnee::cse`), 1,45 %.
 pub fn representation_du_personnel(ent: &EntrepriseLue) -> R<String> {
+    let par_comite = crate::regles::regles()?.effectifs.fnas_par_comite.effectif;
     match (ent.effectif, ent.cse.as_ref()) {
-        (Some(e), Some(cle)) if e >= SEUIL_DU_FNAS_PAR_COMITE => match ent.fiche.cse.ouvrir(cle).representation_personnel.code() {
+        (Some(e), Some(cle)) if par_comite.franchi(e) => match ent.fiche.cse.ouvrir(cle).representation_personnel.code() {
             Some(v) => Ok(v.to_string()),
             None => Err(CaseARemplir::de_l_entreprise(crate::fiche::CasePieceEntreprise::RepresentationPersonnel).refus(socle::echec::Classe::CaseExigee,
             "Comité social et économique (CSE) : la compagnie compte au moins onze salariés, et la CCNEAC fait dépendre de son CSE \
@@ -1381,7 +1378,7 @@ pub fn bareme_applique(
     bar = bareme_chomage_hors_des_annexes(bar, !ent.taux_lus && crate::caisse_conges::cddu_hors_des_annexes(nat, sal, embauche)?)?;
     bar = bareme_taxe_apprentissage(bar, fiche, Some(fin_periode))?;
     bar = bareme_taxe_apprentissage_en_zone(bar, fiche, sal)?;
-    bar = bareme_apprenti(bar, ent, apprenti);
+    bar = bareme_apprenti(bar, ent, apprenti)?;
     bar = bareme_convention(bar, ent, Some(nat))?;
     bar = bareme_casc(bar, ent);
     bar = bareme_sante(bar, fiche, sal, Some(nat), Some(fin_periode))?;
