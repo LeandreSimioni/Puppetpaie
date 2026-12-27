@@ -32,7 +32,9 @@ journal des incidents. `PUPPETPAIE_INCIDENTS=<dossier>` déplace le journal des 
 **Une PR dont la suite est rouge ne se fusionne pas.** La suite complète (`cargo test --profile essais
 --no-fail-fast --workspace --exclude atelier --exclude onglet`, dans `atelier/sources`) se lance **une fois, par l'orchestrateur, quand Léandre s'apprête à fusionner**, en arrière-plan ; à l'arrivée d'un
 lot, il ne lance que les tests des crates que le lot touche (`-p <crate>` ; dans `moteur`, le binaire concerné :
-`-p moteur --test routes`, `--test rejeu`…). Avant, `rm -rf "${CARGO_TARGET_DIR:-target}/tmp"` (les dossiers de travail
+`-p moteur --test routes`, `--test rejeu`…). **Après la suite, un test se relance par son nom avec les mots de
+la suite** (`--workspace --exclude atelier --exclude onglet --test rejeu -- <son nom>`) : elle a déjà tout compilé. Avec
+`-p moteur`, une bibliothèque commune (`syn`) prend d'autres options et les treize crates se recompilent. Avant, `rm -rf "${CARGO_TARGET_DIR:-target}/tmp"` (les dossiers de travail
 des tests, ~3 Go). **À ce moment aussi, la cible Windows se vérifie**, celle que les compagnies reçoivent :
 `cargo check --locked --target x86_64-pc-windows-gnu --manifest-path moteur/Cargo.toml`, puis celui de
 `fenetre/Cargo.toml` (dans un conteneur neuf : `rustup target add x86_64-pc-windows-gnu` et le paquet
