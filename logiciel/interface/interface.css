@@ -48,8 +48,9 @@
   /* UN ARRONDI, UN PAS (les écarts en sont des multiples : ½, 1, 1½, 2, 3, 4). */
   --rayon: 2px;
   --pas: calc(9px * var(--taille));
+  /* LA PAGE ÉCLAIRCIE pendant que le moteur travaille : le fond, à demi. */
+  --eclairci: rgba(255, 255, 255, .55);
   /* LE VOILE derrière une boîte : l’encre, à demi. */
-  --eclairci: rgba(255, 255, 255, .55);  /* le fond, à demi : la page pendant que le moteur travaille */
   --voile: rgba(29, 29, 27, .4);
   /* L'OMBRE de ce qui flotte au-dessus de la page (une boîte, un menu, une liste ouverte, une ligne qu'on déplace) : l'encre, une seule. */
   --ombre: 0 6px 20px rgba(29, 29, 27, .15);
