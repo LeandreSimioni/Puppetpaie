@@ -234,13 +234,16 @@ var Reconnaissance = (function () {
       // Une forme qui remplit mal ses quatre côtés, ou qui sort de l'image, n'est pas une feuille entière.
       if (!q || tache.aire < 0.9 * airePolygone(q)) return;
       if (q.some(function (p) { return p[0] < -0.03 * l || p[0] > 1.03 * l || p[1] < -0.03 * h || p[1] > 1.03 * h; })) return;
-      // Un côté le long du bord de l'image est celui de l'image, pas de la feuille : elle est coupée, ou la tache n'est
-      // qu'un morceau (une ombre, un bandeau de couleur), et la remettre à plat couperait des chiffres.
-      var pres = 0.012 * l;
-      if (q.some(function (p, i) {
+      // Un côté le long du bord de l'image peut être celui de l'image : la feuille est coupée, ou la tache n'en est qu'un
+      // morceau (une ombre, un bandeau de couleur), et la remettre à plat couperait des chiffres. Elle n'est entière que
+      // si elle a les proportions d'une feuille A4.
+      var pres = 0.012 * l, cote = [0, 1, 2, 3].map(function (i) { var s = q[(i + 1) % 4]; return Math.hypot(s[0] - q[i][0], s[1] - q[i][1]); });
+      var un = cote[0] + cote[2], deux = cote[1] + cote[3], forme = Math.max(un, deux) / Math.min(un, deux);
+      var auBord = q.some(function (p, i) {
         var s = q[(i + 1) % 4];
         return (p[0] < pres && s[0] < pres) || (p[0] > l - pres && s[0] > l - pres) || (p[1] < pres && s[1] < pres) || (p[1] > h - pres && s[1] > h - pres);
-      })) return;
+      });
+      if (auBord && Math.abs(forme - Math.SQRT2) > 0.08 * Math.SQRT2) return;
       trouve = q;
     });
     if (!trouve) return null;
@@ -360,7 +363,7 @@ var Reconnaissance = (function () {
     }
     var papier = ronde(ronde(g, 6, true), 3, false), haut = 0, bas = 255;
     for (i = 0; i < n; i++) { if (papier[i] > haut) haut = papier[i]; if (papier[i] < bas) bas = papier[i]; }
-    if (bas > 0.8 * haut) return c;
+    if (bas > 0.45 * haut) return c;
     var X = c.getContext("2d", { willReadFrequently: true }), im = X.getImageData(0, 0, c.width, c.height), o = im.data, j = 0;
     for (y = 0; y < c.height; y++) {
       var py = Math.min(h - 1.001, Math.max(0, (y + 0.5) * h / c.height - 0.5)), y0 = py | 0, fy = py - y0;
