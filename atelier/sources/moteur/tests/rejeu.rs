@@ -943,8 +943,14 @@ fn la_fictive_de_l_hotel_de_bourgogne_tient_son_annee_et_se_livre() {
         if !nom.starts_with("Bulletin_") {
             continue;
         }
+        let mut lus = 0;
         for page in import::bulletin_lu::lire(&f.path()).unwrap() {
+            // La derniere ligne d'un bulletin long passe seule a la page suivante.
+            if matches!(page.resultat, Err(import::bulletin_lu::Refus::SansEntetes(_))) {
+                continue;
+            }
             let b = page.resultat.unwrap_or_else(|r| panic!("{} : {}", nom, r.message()));
+            lus += 1;
             assert_eq!(socle::ecriture::en_valeur(&b)["logiciel"], json!("puppetpaie"), "{}", nom);
             let paie = paies.iter().find(|p| p["presente"]["bulletin"] == json!(b.numero)).unwrap_or_else(|| panic!("{} : aucune paie n° {:?}", nom, b.numero));
             for l in &b.lignes {
@@ -962,6 +968,7 @@ fn la_fictive_de_l_hotel_de_bourgogne_tient_son_annee_et_se_livre() {
                 }
             }
         }
+        assert!(lus > 0, "{} : aucun bulletin lu", nom);
     }
     assert!(mois_coupes > 0 && heures_en_plus > 0, "{} mois coupe(s), {} ligne(s) d'heures en plus", mois_coupes, heures_en_plus);
     let jour = "2026-09-15";
