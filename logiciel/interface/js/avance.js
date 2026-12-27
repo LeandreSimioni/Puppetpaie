@@ -1073,7 +1073,11 @@ function joursDeLaLigne(p, ouverte, unite, i, pied = "", tete = "") {
   const marque = (j, c) => (c.code ? `data-case data-jour="${echapper(j.jour)}" data-jour-coche="${echapper(c.cle)}" data-jour-case="${echapper(c.code)}"`
     : c.de_la_ligne ? `data-case data-cle="${echapper(c.cle)}"`
     : `data-case data-jour="${echapper(j.jour)}" data-jour-cle="${echapper(c.cle)}"`);
-  const caseDuJour = (j, c, k) => `<span class="detail-case${c.manque ? " requise" : ""}" data-colonne="${k}">${caseDeForme(c.forme, c.valeur, { unite, prerempli: c.prerempli, cle: c.cle })
+  // Une case qui envoie son changement (son libellé, si elle est cochée) : celle de toute une colonne (`toutes`), son texte à
+  // côté ; celle d'un jour, devant son montant (`coche`), son texte au survol.
+  const caseQuiChange = (c, quoi) => `<input type="checkbox" ${quoi} data-changement="${echapper(JSON.stringify(c.changement))}"${c.cochee ? " checked" : ""}>`;
+  const caseDeToutes = (c) => coche(caseQuiChange(c, ""), echapper(c.libelle));
+  const caseDuJour = (j, c, k) => `<span class="detail-case${c.manque ? " requise" : ""}" data-colonne="${k}">${c.coche ? caseQuiChange(c.coche, `data-jour="${echapper(j.jour)}" title="${echapper(c.coche.libelle)}" aria-label="${echapper(c.coche.libelle)}"`) : ""}${caseDeForme(c.forme, c.valeur, { unite, prerempli: c.prerempli, cle: c.cle })
     .replace("data-case", marque(j, c))}${etoileDeLaCase(c.manque)}</span>`;
   // Une colonne à sa largeur, sauf celle d'un texte qui se propose (le lieu) : elle prend la place qui reste.
   const forme = (k) => (p.jours.length ? p.jours[0].cases[k].forme : null);
@@ -1084,8 +1088,6 @@ function joursDeLaLigne(p, ouverte, unite, i, pied = "", tete = "") {
   // (`suivreLaCaseDeTete`, qui la pose aussi, une fois les jours dans la page).
   const caseDeTete = (k) => (p.jours.length && p.jours.every((j) => j.cases[k].code)
     ? `<input type="checkbox" class="coche-colonne" data-colonne="${k}">` : "");
-  // La case qui remplit sa colonne (`toutes` : son libellé, si elle est cochée, le changement que son clic envoie).
-  const caseDeToutes = (c) => coche(`<input type="checkbox" data-changement="${echapper(JSON.stringify(c.changement))}"${c.cochee ? " checked" : ""}>`, echapper(c.libelle));
   const aides = p.tetes.map((t, k) => (t.aide ? aideSousLaCase(t.titre, t.aide, `${i}-${k}`, t.chiffre) : "")).join("");
   // Le titre commun de colonnes voisines (`groupe`), une fois, au-dessus d'elles.
   const groupes = [];

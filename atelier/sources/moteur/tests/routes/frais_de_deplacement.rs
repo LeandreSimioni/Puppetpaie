@@ -175,6 +175,13 @@ fn le_repas_et_la_nuitee_au_dela_de_leur_limite_entrent_dans_l_assiette() {
     let cochee = cliquer(&toutes(&avant));
     assert_eq!(n(&ligne(&cochee, "nuitee_au_dela").expect("la nuit à 62 €")["montant"]), grandeur("8.28"));
     assert_eq!(toutes(&cochee)["cochee"], true);
+    // Devant chaque date, la sienne : on n'a pas la facture du 21.
+    let du_21 = |p: &Value| p["ouverte"]["carte"]["lignes"][1]["par_jour"]["jours"][1]["cases"].as_array().unwrap().iter().find(|x| x["cle"] == "facture").expect("la facture du 21")["coche"].clone();
+    let sans_le_21 = cliquer(&du_21(&cochee));
+    assert_eq!((&du_21(&sans_le_21)["cochee"], &toutes(&sans_le_21)["cochee"]), (&json!(false), &json!(false)));
+    // 8,28 € de la nuit à 62 €, 13,48 € de celle du 21, sans facture.
+    assert_eq!(n(&sans_le_21["brut"]), n(&sans["brut"]) + grandeur::<Montant>("21.76"));
+    let cochee = cliquer(&du_21(&sans_le_21));
     let videe = cliquer(&toutes(&cochee));
     assert_eq!((n(&ligne(&videe, "nuitee_au_dela").expect("plus aucune facture")["montant"]), &toutes(&videe)["cochee"]), (grandeur("26.96"), &json!(false)));
     // L'ANCIEN « JUSTIFICATIF CONSERVÉ » qu'une compagnie a écrit se lit et ne dit rien : il ne disait pas la facture.

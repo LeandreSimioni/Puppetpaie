@@ -496,4 +496,5 @@ d'une nuit ou d'un repas n'en demande jamais : elle ne change que le bulletin.
 
 **« J'ai toutes les factures, 71,33 € ou plus »**, une case en tête de la colonne « Facture » (Léandre, 27/12/2026 : « je suis
 d'accord avec la case », « pour dire que c'est plus ») : elle met le taux payé aux jours vides et garde ce qui est tapé ; ne se
-tape plus que la facture d'une nuit qui a coûté moins.
+tape plus que la facture d'une nuit qui a coûté moins. La même case devant chaque date, comme « Paris ou petite couronne »
+(« une date où j'ai la facture, une date où j'ai pas »).

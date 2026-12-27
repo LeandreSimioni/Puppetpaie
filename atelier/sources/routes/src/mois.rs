@@ -3708,26 +3708,45 @@ pub(crate) struct TeteDuDetail {
     chiffre: Option<Route>,
     /// La case qui remplit toute la colonne d'un clic (la facture de chaque jour).
     #[serde(skip_serializing_if = "Option::is_none")]
-    toutes: Option<CaseDeToutesLesFactures>,
+    toutes: Option<CaseDeLaFacture>,
 }
 
-/// LA CASE « J'AI TOUTES LES FACTURES, 71,33 € OU PLUS », en tete de la colonne « Facture » : son libelle et le changement
-/// que son clic envoie (`geste`, `engagement::carte::GesteDeLigne::Factures` : remplir les jours vides, ou tout vider quand
-/// elle est cochee), et si chaque jour a la sienne (`cochee`). Seul un jour qui a coute moins se tape.
+/// LA CASE QUI DIT LA FACTURE GARDEE, d'au moins ce que la ligne paie : devant la facture de chaque jour, et en tete de la
+/// colonne, pour tous (« J'ai toutes les factures, 71,33 € ou plus ») : son libelle et le changement que son clic envoie
+/// (`geste`, `engagement::carte::GesteDeLigne::Factures` : remplir ce qui est vide, ou vider quand elle est cochee), et si
+/// ce qu'elle tient est rempli (`cochee`). Seule une facture moins chere se tape.
 #[derive(Debug, Clone, Serialize)]
-pub(crate) struct CaseDeToutesLesFactures {
+pub(crate) struct CaseDeLaFacture {
     #[serde(flatten)]
     geste: GesteSurLesLignes,
     cochee: bool,
 }
 
-impl CaseDeToutesLesFactures {
-    /// Celle de la ligne `ligne`, qui paie `taux` par unite, pour ses jours `dates`.
-    fn de(ligne: engagement::ligne::RangDeLigne, taux: MontantUnitaire, dates: &[engagement::ligne::DateDeLigne]) -> CaseDeToutesLesFactures {
-        let cochee = dates.iter().all(|d| d.facture().is_some());
-        let geste = engagement::carte::GesteDeLigne::Factures { ligne, montant: (!cochee).then_some(taux) };
-        CaseDeToutesLesFactures { geste: GesteSurLesLignes::de(format!("J'ai toutes les factures, {} ou plus", socle::texte::euros(taux)), geste), cochee }
+impl CaseDeLaFacture {
+    /// Celle de tous les jours `dates` de la ligne `ligne`, qui paie `taux` par unite.
+    fn de_tous(ligne: engagement::ligne::RangDeLigne, taux: MontantUnitaire, dates: &[engagement::ligne::DateDeLigne]) -> CaseDeLaFacture {
+        CaseDeLaFacture::de("J'ai toutes les factures", ligne, None, taux, dates.iter().all(|d| d.facture().is_some()))
     }
+
+    /// Celle du jour `d`.
+    fn du_jour(ligne: engagement::ligne::RangDeLigne, taux: MontantUnitaire, d: &engagement::ligne::DateDeLigne) -> CaseDeLaFacture {
+        CaseDeLaFacture::de("J'ai la facture", ligne, Some(d.jour()), taux, d.facture().is_some())
+    }
+
+    fn de(quoi: &str, ligne: engagement::ligne::RangDeLigne, jour: Option<Jour>, taux: MontantUnitaire, cochee: bool) -> CaseDeLaFacture {
+        let geste = engagement::carte::GesteDeLigne::Factures { ligne, jour, montant: (!cochee).then_some(taux) };
+        CaseDeLaFacture { geste: GesteSurLesLignes::de(format!("{}, {} ou plus", quoi, socle::texte::euros(taux)), geste), cochee }
+    }
+}
+
+/// LA FACTURE D'UN JOUR : son montant, a taper, et la case qui le met d'un clic (`coche` ; aucune quand la ligne ne paie
+/// rien).
+#[derive(Debug, Clone, Serialize)]
+pub(crate) struct FactureDuJour {
+    #[serde(flatten)]
+    montant: CaseDuJour<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    coche: Option<CaseDeLaFacture>,
 }
 
 impl TeteDuDetail {
@@ -3788,13 +3807,15 @@ impl GesteSurLesLignes {
 /// jour par jour), son detail (un texte que seul le contrat lit), son lieu (celui de la ligne
 /// pour le premier jour qui n'en dit pas d'autre, que les jours suivants qui n'en disent pas prennent, pre-remplis ;
 /// Leandre, 29/11/2026 : « quand on écrit le lieu pour la première date, ça s'écrit automatiquement dans toute celle
-/// d'après »), ou une case qu'il coche (`CaseCocheeRendue`). Chacune se lit a sa forme.
+/// d'après »), une case qu'il coche (`CaseCocheeRendue`), ou sa facture
+/// (`FactureDuJour`). Chacune se lit a sa forme.
 #[derive(Debug, Clone, Serialize)]
 #[serde(untagged)]
 pub(crate) enum CaseDuDetail {
     Quantite(CaseDuJour<engagement::ligne::QuantiteDeLigne>),
     Texte(CaseDuJour<String>),
     Cochee(CaseCocheeRendue),
+    Facture(FactureDuJour),
 }
 
 /// UNE CASE QU'UN JOUR COCHE (`engagement::ligne::CaseCochee`), dans la zone des cases du jour : la cle du jour ou
@@ -3830,6 +3851,8 @@ impl CaseDuDetail {
             CaseDuDetail::Quantite(c) => CaseDuDetail::Quantite(CaseDuJour { manque: manque(c.obligatoire, &c.valeur, &c.prerempli), ..c }),
             CaseDuDetail::Texte(c) => CaseDuDetail::Texte(CaseDuJour { manque: manque(c.obligatoire, &c.valeur, &c.prerempli), ..c }),
             CaseDuDetail::Cochee(c) => CaseDuDetail::Cochee(CaseCocheeRendue { manque: manque(c.obligatoire, &c.valeur, &c.prerempli), ..c }),
+            // Une facture n'est jamais obligatoire : la ligne se paie sans elle.
+            CaseDuDetail::Facture(c) => CaseDuDetail::Facture(c),
         }
     }
 
@@ -3839,6 +3862,7 @@ impl CaseDuDetail {
             CaseDuDetail::Quantite(c) => c.manque,
             CaseDuDetail::Texte(c) => c.manque,
             CaseDuDetail::Cochee(c) => c.manque,
+            CaseDuDetail::Facture(c) => c.montant.manque,
         }
     }
 }
@@ -4250,7 +4274,7 @@ fn lignes_ou_leur_faute(
         // Le taux de la ligne est celui que le calcul a pris (celui de la convention quand la carte le laisse vide) : sans lui,
         // la ligne ne paie rien, et sa colonne n'a pas la case qui la remplit.
         let taux_paye = marques.and_then(|m| m.taux_saisi).or(paie.and_then(|p| p.engagement.lignes.iter().find(|x| x.marques().is_some_and(|m| m.rang == Some(rang)))).and_then(|x| x.frais()).and_then(|f| f.taux));
-        let toutes_les_factures = taux_paye.map(|t| CaseDeToutesLesFactures::de(rang, t, au_detail.dates()));
+        let toutes_les_factures = taux_paye.map(|t| CaseDeLaFacture::de_tous(rang, t, au_detail.dates()));
         let facture_du_jour: Option<TeteDuDetail> = (!au_detail.dates().is_empty()
             && engagement::ligne::prend_la_facture(&regle)
             && (marques.is_some_and(|m| m.facture.is_some()) || frais.is_some_and(|f| f.facture_un_jour())))
@@ -4356,7 +4380,7 @@ fn lignes_ou_leur_faute(
                         }));
                     }
                     if avec_la_facture {
-                        cases.push(CaseDuDetail::Texte(CaseDuJour {
+                        let montant = CaseDuJour {
                             cle: CLE_DE_LA_FACTURE,
                             de_la_ligne: false,
                             libelle: FACTURE,
@@ -4365,7 +4389,8 @@ fn lignes_ou_leur_faute(
                             prerempli: None,
                             obligatoire: false,
                             manque: false,
-                        }));
+                        };
+                        cases.push(CaseDuDetail::Facture(FactureDuJour { montant, coche: taux_paye.map(|t| CaseDeLaFacture::du_jour(rang, t, d)) }));
                     }
                     let cases = cases.into_iter().map(CaseDuDetail::avec_son_manque).collect();
                     JourRendu { jour: d.jour(), dates: d.jour().en_bref(), cases, retirer: GesteSurLesLignes::retirer_le_jour(rang, d.jour()) }

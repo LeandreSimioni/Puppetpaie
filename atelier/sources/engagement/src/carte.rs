@@ -1381,11 +1381,13 @@ pub enum GesteDeLigne {
     AjouterUnJour { ligne: crate::ligne::RangDeLigne, jour: Jour },
     /// Le jour `jour` quitte la ligne `ligne`, avec tout ce qu'il y dit (sa quantite, ses heures, son lieu).
     RetirerUnJour { ligne: crate::ligne::RangDeLigne, jour: Jour },
-    /// CHAQUE JOUR DE LA LIGNE `ligne` QUI NE DIT PAS SA FACTURE PREND CELLE DE `montant`, le taux qu'elle paie : la
-    /// compagnie a toutes les factures, d'au moins ce montant (Leandre, 27/12/2026 : « je suis d'accord avec la case ») ; un
-    /// montant deja tape reste. `null` : plus aucun jour n'en dit.
+    /// LE JOUR `jour` DE LA LIGNE `ligne` (sans jour : chacun) QUI NE DIT PAS SA FACTURE PREND CELLE DE `montant`, le taux
+    /// qu'elle paie : la compagnie a la facture, d'au moins ce montant (Leandre, 27/12/2026 : « une date où j'ai la facture,
+    /// une date où j'ai pas ») ; un montant deja tape reste. `null` : il n'en dit plus.
     Factures {
         ligne: crate::ligne::RangDeLigne,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        jour: Option<Jour>,
         #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize", deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::option::deserialize")]
         montant: Option<MontantUnitaire>,
     },
@@ -1544,9 +1546,9 @@ impl GesteDeLigne {
                     poser_les_jours(ctx, mois, l, &jours, qui)?;
                 }
             }
-            GesteDeLigne::Factures { ligne, montant } => {
+            GesteDeLigne::Factures { ligne, jour, montant } => {
                 let i = rang(ligne, lignes.len())?;
-                for d in lignes[i].iter_mut().flat_map(|l| l.dates.iter_mut().flatten()) {
+                for d in lignes[i].iter_mut().flat_map(|l| l.dates.iter_mut().flatten()).filter(|d| jour.is_none_or(|j| d.jour() == j)) {
                     *d = d.avec_la_facture(montant.map(|m| match d.facture() {
                         Some(tapee) => tapee,
                         None => m,
