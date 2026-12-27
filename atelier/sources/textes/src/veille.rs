@@ -536,7 +536,7 @@ mod tests {
         assert!(lu("est fixé à 4,05 %", "Le taux est fixé à 4,05\u{a0}% des salaires."));
         assert!(!lu("est fixé à 4 %", "Le taux est fixé à 4,05 % des salaires."));
         assert!(!lu("2,25 SMIC", "au plus 12,25 SMIC"));
-        assert!(texte_servi("959;CFP < 11;E <b>x</b> > 3".as_bytes()).unwrap().contains("CFP < 11;E  x  > 3"));
+        assert!(texte_servi("959;CFP < 11;E <b>x</b> > 3".as_bytes()).unwrap().0.contains("CFP < 11;E  x  > 3"));
         assert!(lu("48 […] au cours des 24 mois", "Artistes 48 jours, au cours des 24 mois."));
     }
 }
