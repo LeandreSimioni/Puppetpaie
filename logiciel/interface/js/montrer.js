@@ -55,6 +55,39 @@ function enPhrase(s) {
  * ni l'adresse. */
 const textesALire = (lire) => lire.map((p) => `<a class="lien" href="${echapper(p.adresse)}" target="_blank" rel="noopener">${echapper(p.libelle)}</a>`).join(" ");
 
+/* LE MOTEUR TRAVAILLE : une demande qui dure se voit, un trait qui va et vient en haut de la page et la souris qui
+ * attend, jusqu'à la réponse. Une demande courte ne montre rien. Chaque page passe ses demandes par ici, à sa seule
+ * porte (`appelerMoteur`, js/tuyau.js ; `api`, la page d'accueil). */
+const TRAVAIL_VISIBLE_MS = 200;
+let DEMANDES_EN_COURS = 0;
+let TRAVAIL_BIENTOT = null;
+let TRAIT_DU_TRAVAIL = null;
+
+function montrerLeTravail() {
+  TRAIT_DU_TRAVAIL = document.createElement("div");
+  TRAIT_DU_TRAVAIL.id = "travail";
+  TRAIT_DU_TRAVAIL.className = "maj-barre sans-fin";
+  TRAIT_DU_TRAVAIL.setAttribute("role", "progressbar");
+  TRAIT_DU_TRAVAIL.appendChild(document.createElement("span"));
+  document.body.appendChild(TRAIT_DU_TRAVAIL);
+  document.body.classList.add("travaille");
+}
+
+/** Ce que rend la demande `faire`, le travail montré tant qu'une demande au moins attend sa réponse. */
+async function auTravail(faire) {
+  DEMANDES_EN_COURS += 1;
+  if (DEMANDES_EN_COURS === 1) TRAVAIL_BIENTOT = setTimeout(montrerLeTravail, TRAVAIL_VISIBLE_MS);
+  try { return await faire(); } finally {
+    DEMANDES_EN_COURS -= 1;
+    if (!DEMANDES_EN_COURS) {
+      clearTimeout(TRAVAIL_BIENTOT);
+      document.body.classList.remove("travaille");
+      if (TRAIT_DU_TRAVAIL) TRAIT_DU_TRAVAIL.remove();
+      TRAIT_DU_TRAVAIL = null;
+    }
+  }
+}
+
 /** UN ACTE EN COURS SE VOIT. Le bouton cliqué s'éteint et dit ce qui se passe, là où l'on
  *  regarde — dans la boîte, que le bandeau du bas ne traverse pas. Rend
  *  la fonction qui le rallume (une erreur : on peut réessayer). */

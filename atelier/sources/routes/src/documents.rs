@@ -1317,7 +1317,8 @@ fn envoi_apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeEnv
 }
 
 /// Le depart du papier `fichier` de `cle` au mois (`lignes`), depuis ses derniers documents corriges : le dernier courriel
-/// qui l'a porte, sinon la derniere impression ; `sinon`, pour un envoi qui ne nomme pas ses pieces : il les portait toutes.
+/// qui l'a porte, sinon la derniere impression ; `sinon`, pour un envoi qui ne nomme pas ses pieces : il les portait
+/// toutes.
 fn depart_du_papier(lignes: &[journal::Ligne], cle: &IdSalarie, fichier: &NomDeFichier, sinon: Option<socle::paris::InstantOuJour>) -> Option<DepartDuPapier> {
     let mut siens: Vec<(DepartDuPapier, &journal::Servi)> = Vec::new();
     for l in lignes {

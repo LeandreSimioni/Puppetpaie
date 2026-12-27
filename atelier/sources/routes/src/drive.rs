@@ -114,7 +114,7 @@ impl Dite for SauvegardeFaite {
 fn sauvegarde_maintenant(ctx: &droit::contexte::Contexte) -> R<SauvegardeFaite> {
     use crate::gestes::ouverture::{ouverture, Clients, Options};
     let opt = Options { sauvegarde_seule: true, incidents_editeur: false, ..Options::entiere() };
-    let r = ouverture(ctx, &opt, Clients::default(), None, std::time::Instant::now())?;
+    let r = ouverture(ctx, &opt, Clients::default(), None, None, std::time::Instant::now())?;
     // Sans la main sur le Drive, rien n'est parti : la phrase le dit (`SansLaMain`).
     let sans_la_main = r.sauvegarde.as_ref().and_then(|s| s.sans_la_main.as_ref()).map(|s| s.phrase());
     let erreurs: Vec<String> = sans_la_main.into_iter().chain(r.manquants).chain(r.incidents).collect();
@@ -464,7 +464,9 @@ type DriveGarde = Arc<Mutex<Option<DriveLu>>>;
 /// LE DRIVE LU DE CHAQUE COMPAGNIE DE CE PROCESSUS, par dossier (`envois_en_fond::cle`) : lu en fond a l'ouverture de la
 /// compagnie (`lire_pour_la_session`), relu par « Actualiser » (`drive-actualiser`), apres un geste qui change le Drive
 /// et a la fin d'une sauvegarde (`relire_si_garde`). Le verrou d'une compagnie se tient le temps d'une lecture : qui
-/// regarde pendant ce temps attend qu'elle arrive. En ligne de commande, chaque appel est un processus : il lit.
+/// regarde pendant ce temps attend qu'elle arrive, HORS DE TOUTE MARCHE (`socle::marche::dehors`) : le verrou attendu
+/// dans une marche figerait le logiciel des que la lecture en demande une. En ligne de commande, chaque appel est un
+/// processus : il lit.
 static LUS: Mutex<Vec<(PathBuf, DriveGarde)>> = Mutex::new(Vec::new());
 
 /// Le Drive que le moteur garde pour la compagnie `racine`.
@@ -492,13 +494,15 @@ fn lire(racine: &Path, compte: String) -> DriveLu {
 /// lit maintenant, et cette lecture se garde.
 fn le_drive(racine: &Path, compte: String, relire: bool) -> R<DriveLu> {
     let g = garde(racine)?;
-    let mut lu = tenu(&g);
-    if let Some(l) = lu.as_ref().filter(|l| !relire && l.compte == compte) {
-        return Ok(l.clone());
-    }
-    let l = lire(racine, compte);
-    *lu = Some(l.clone());
-    Ok(l)
+    Ok(socle::marche::dehors(|| {
+        let mut lu = tenu(&g);
+        if let Some(l) = lu.as_ref().filter(|l| !relire && l.compte == compte) {
+            return l.clone();
+        }
+        let l = lire(racine, compte);
+        *lu = Some(l.clone());
+        l
+    }))
 }
 
 /// LIRE LE DRIVE EN FOND, A L'OUVERTURE DE LA COMPAGNIE (la veille de la fenetre, `interface::veille`) : une fois, et le
@@ -521,10 +525,12 @@ pub fn lire_pour_la_session(racine: &Path) -> R<()> {
 /// en a une, se refait maintenant ; aucune, rien.
 pub(crate) fn relire_si_garde(racine: &Path) -> R<()> {
     let g = garde(racine)?;
-    let mut lu = tenu(&g);
-    if let Some(compte) = lu.as_ref().map(|l| l.compte.clone()) {
-        *lu = Some(lire(racine, compte));
-    }
+    socle::marche::dehors(|| {
+        let mut lu = tenu(&g);
+        if let Some(compte) = lu.as_ref().map(|l| l.compte.clone()) {
+            *lu = Some(lire(racine, compte));
+        }
+    });
     Ok(())
 }
 

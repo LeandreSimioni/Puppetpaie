@@ -41,3 +41,36 @@ fn l_ouverture_qui_numerote_le_dit_dans_sa_trace() {
     reussi(&route(&c, "ouverture", json!({}), jour));
     assert_eq!(lire(&c, "config/.ouverture.json").get("engagements_reecrits"), None);
 }
+
+/// APRES UNE MISE A JOUR, LA COMPAGNIE SE PREPARE D'ABORD, ET UNE FOIS (un bug qui a echappe, Leandre, 27/12/2026 : « il
+/// devrait préparer toutes les cases qui ont changé avec la mise à jour ») : la premiere etape du passage le dit, les
+/// affiches des mois sont la, la version est notee, et l'ouverture suivante n'a plus rien a preparer.
+#[test]
+fn la_compagnie_se_prepare_apres_une_mise_a_jour() {
+    let d = dossier_de_test("numeros_a_l_ouverture", "mise_a_jour");
+    let sc = d.join("scenario");
+    std::fs::create_dir_all(&sc).unwrap();
+    let gestes = std::fs::read_to_string(scenario("treteaux-du-banc").join("gestes.jsonl")).unwrap();
+    let debut: Vec<&str> = gestes.lines().take_while(|l| !l.contains("\"geste\":\"jour\"")).collect();
+    std::fs::write(sc.join("gestes.jsonl"), debut.join("\n") + "\n").unwrap();
+    let (_, c) = rejouer_dossier(&sc, &d);
+    let jour = "2026-11-20";
+    reussi(&valider_la_carte(&c, le_mois("2026-11"), "FULLER", jour));
+    reussi(&route(&c, "ouverture", json!({}), jour));
+
+    // La trace telle que la version d'avant l'a laissee, et aucune affiche.
+    let mut trace = lire(&c, "config/.ouverture.json");
+    let courante = trace["version"].clone();
+    trace["version"] = json!("2020.01.01");
+    ecrire(&c, "config/.ouverture.json", &trace);
+    std::fs::remove_dir_all(c.join("affiches")).unwrap();
+
+    let etapes = |c: &std::path::Path| lire(c, "config/.ouverture.json")["etapes"].as_array().unwrap().iter().map(|e| e["etape"].as_str().unwrap().to_string()).collect::<Vec<_>>();
+    reussi(&route(&c, "ouverture", json!({}), jour));
+    assert_eq!(etapes(&c)[0], "La compagnie se prépare après la mise à jour…");
+    assert_eq!(lire(&c, "config/.ouverture.json")["version"], courante);
+    assert!(std::fs::read_dir(c.join("affiches/2026-11")).unwrap().count() > 0);
+
+    reussi(&route(&c, "ouverture", json!({}), jour));
+    assert!(etapes(&c).iter().all(|e| !e.contains("prépare")), "{:?}", etapes(&c));
+}

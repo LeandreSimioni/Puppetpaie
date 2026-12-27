@@ -225,7 +225,7 @@ function suivreLesEtapes() {
 }
 
 /** LA PART FAITE DE L'ÉTAPE (`progression`, de 0 à 1, dite par le moteur : la sauvegarde du Drive), en barre juste
- *  après l'étape : la barre de la mise à jour (`.maj-barre`, mise-a-jour.css). Aucune part dite, pas de barre. */
+ *  après l'étape : la barre de ce qui avance (`.maj-barre`, interface.css). Aucune part dite, pas de barre. */
 function poserLaBarre(etape, progression) {
   let barre = etape.nextElementSibling?.classList.contains("veille-barre") ? etape.nextElementSibling : null;
   if (progression == null) { if (barre) barre.remove(); return; }

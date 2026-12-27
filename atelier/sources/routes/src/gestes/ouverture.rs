@@ -276,6 +276,16 @@ impl Ouverture {
         }
     }
 
+    /// CE QUE LA PREPARATION A DIT (`preparer`), repris en tete de ce passage.
+    fn reprendre(&mut self, p: Ouverture) {
+        self.incidents.splice(0..0, p.incidents);
+        self.etapes.splice(0..0, p.etapes);
+        self.spectacles_ranges = p.spectacles_ranges;
+        self.annonces = p.annonces;
+        self.engagements_reecrits = self.engagements_reecrits || p.engagements_reecrits;
+        self.version = p.version;
+    }
+
     /// Finit l'etape en cours, s'il y en a une : sa duree s'ajoute aux etapes du passage.
     fn finir_l_etape(&mut self) {
         if let Some((etape, debut)) = self.en_cours.take() {
@@ -491,11 +501,13 @@ pub struct FichesDites {
 
 /// La route `ouverture` (`ChargeOuverture` -> `OuvertureDite`). **Hors d'une compagnie fictive, elle va au reseau.** Elle
 /// ne refuse que sa charge mal formee et un disque qui n'ecrit pas sa trace ou n'efface pas son etape : une panne, et une
-/// etape qui ne s'ecrit pas pendant l'aller, sont des phrases de `incidents`. ELLE SE FAIT EN DEUX TEMPS (`Escalier::par_la_boite`, `RetoursAChercher`) ; la seconde marche redecide
-/// tout. Sa duree compte le geste entier ; l'etape montree s'efface quoi qu'il arrive.
+/// etape qui ne s'ecrit pas pendant l'aller, sont des phrases de `incidents`. ELLE PREPARE D'ABORD LA COMPAGNIE, en une
+/// marche (`preparer`), PUIS SE FAIT EN DEUX TEMPS (`Escalier::par_la_boite`, `RetoursAChercher`) ; la seconde marche
+/// redecide tout. Sa duree compte le geste entier ; l'etape montree s'efface quoi qu'il arrive.
 pub(crate) fn route(escalier: &Escalier, charge: &Charge) -> R<Rendu> {
     let opt = Options::de_la_charge(charge.lire()?);
     let debut = std::time::Instant::now();
+    let preparee = escalier.marche(|ctx| preparer(ctx, &opt))?;
     let fait = escalier.par_la_boite(
         |ctx| Ok(((), les_retours_a_chercher(ctx, &opt, &decider(ctx, &opt)?))),
         |ctx, (), ranges| {
@@ -505,7 +517,7 @@ pub(crate) fn route(escalier: &Escalier, charge: &Charge) -> R<Rendu> {
                 Some(RetoursDesCanaux { canaux, etape }) => (Some(RetoursDesCanaux { canaux, etape: Ok(()) }), etape),
                 None => (None, Ok(())),
             };
-            let fait = ouverture(ctx, &opt, Clients::default(), ranges, debut).map(|mut o| {
+            let fait = ouverture(ctx, &opt, Clients::default(), preparee, ranges, debut).map(|mut o| {
                 if let Err(e) = etape {
                     o.incidents.push(format!("Étape de l'ouverture : {}", nomme(&ctx.racine, &e)));
                 }
@@ -951,6 +963,7 @@ fn completer_la_trace(ctx: &Contexte, r: &mut Ouverture, debut: std::time::Insta
 /// - `veille` : le passage periodique. Il saute la sauvegarde quand rien n'a bouge sur le disque -- une comparaison locale,
 ///   sans un octet de reseau.
 /// - `clients` : les clients reseau a utiliser a la place des vrais (la preuve).
+/// - `preparee` : ce que la premiere marche a prepare (`preparer`).
 /// - `ranges` : les retours rapportes des boites, et ranges (`RetoursAChercher`) ; `debut` : le debut du geste.
 ///
 /// LA COPIE DE DEVELOPPEMENT ne sauvegarde pas (elle ecrirait dans le Drive de la vraie compagnie), ne releve pas les
@@ -963,9 +976,9 @@ fn completer_la_trace(ctx: &Contexte, r: &mut Ouverture, debut: std::time::Insta
 /// L'OUVERTURE D'UNE COMPAGNIE EST UNE MARCHE, celle de qui l'appelle (la route `ouverture`, la sauvegarde de
 /// `sauvegarder`), fictive ou non : l'horloge d'une compagnie fictive y joue et y depose (`horloge::rattraper`).
 ///
-pub(crate) fn ouverture(ctx: &Contexte, opt: &Options, clients: Clients<'_>, ranges: Option<RetoursDesCanaux<R<(Releve, ADire)>>>, debut: std::time::Instant) -> R<Ouverture> {
+pub(crate) fn ouverture(ctx: &Contexte, opt: &Options, clients: Clients<'_>, preparee: Option<Preparee>, ranges: Option<RetoursDesCanaux<R<(Releve, ADire)>>>, debut: std::time::Instant) -> R<Ouverture> {
     let passage = decider(ctx, opt)?;
-    let mut r = ouvrir(ctx, opt, clients, passage, ranges, debut)?;
+    let mut r = ouvrir(ctx, opt, clients, passage, preparee, ranges, debut)?;
     // UN FICHIER D'ENGAGEMENTS QUI NE SE LIT PAS (« Vide et illisible ») : son mois le montre et le demande, les autres se
     // lisent ; l'ouverture le dit, une fois par fichier.
     match engagement::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues) {
@@ -1057,26 +1070,26 @@ fn decider(ctx: &Contexte, opt: &Options) -> R<DecisionDuPassage> {
     Ok(DecisionDuPassage::Entier { r, branchement, fictive, copie, sauvegarder, retours, signatures })
 }
 
-/// L'OUVERTURE DU PASSAGE DECIDE (`decider`), dans la meme marche ; `debut` : l'instant ou le passage a commence.
+/// CE QUE LA PREPARATION A FAIT (`preparer`) : ce qu'elle dit, repris par le passage (`Ouverture::reprendre`), et si
+/// c'est la premiere ouverture qui suit une mise a jour.
+pub(crate) struct Preparee {
+    dit: Ouverture,
+    mise_a_jour: bool,
+}
+
+/// LA COMPAGNIE SE PREPARE AVANT DE SE MONTRER (Leandre, 27/12/2026 : « il devrait préparer toutes les cases qui ont
+/// changé avec la mise à jour […] Quitte à qu'on attende un peu avant d'arriver sur la compagnie »), dans la premiere
+/// marche d'un passage entier : tout ce qui se refait sans reseau, et les affiches des mois suivis quand il s'est
+/// refait. La page demande la compagnie dans une marche d'apres : elle attend derriere celle-ci, et lit du premier coup.
+/// Ce qui ne se prepare pas se dit en incident, et la compagnie s'ouvre.
 ///
-/// LES NUMEROS D'ENGAGEMENT D'ABORD, dans un passage entier (`engagement::numero_d_engagement::numeroter_les_engagements`) :
+/// LES NUMEROS D'ENGAGEMENT D'ABORD (`engagement::numero_d_engagement::numeroter_les_engagements`) :
 /// un engagement ecrit avant le numero, ou qui porte le meme qu'un autre, en recoit un, et sa carte a son adresse ; ce
 /// que sa phrase dit (`engagement::stock::AVANT_LES_NUMEROS`) se fait la, et la trace le dit
-/// (`Trace::engagements_reecrits`), meme quand la numerotation s'arrete en chemin (un fichier a pu etre ecrit). Ce qui
-/// ne se numerote pas se dit en incident et ne retient pas le passage.
-fn ouvrir(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, passage: DecisionDuPassage, ranges: Option<RetoursDesCanaux<R<(Releve, ADire)>>>, debut: std::time::Instant) -> R<Ouverture> {
-    let (mut r, branchement, fictive, copie, mut sauvegarder, mut retours, mut signatures) = match passage {
-        // Ce qui est revenu des boites se dit, meme d'un passage qui ne releve plus.
-        DecisionDuPassage::Arrete(mut r) => {
-            relever_les_retours(ctx, ranges, &mut r, false);
-            return Ok(r);
-        }
-        DecisionDuPassage::SauvegardeSeule(mut r, precedente) => {
-            relever_les_retours(ctx, ranges, &mut r, false);
-            return sauvegarder_seulement(ctx, opt, &mut clients, r, debut, precedente);
-        }
-        DecisionDuPassage::Entier { r, branchement, fictive, copie, sauvegarder, retours, signatures } => (r, branchement, fictive, copie, sauvegarder, retours, signatures),
-    };
+/// (`Trace::engagements_reecrits`), meme quand la numerotation s'arrete en chemin (un fichier a pu etre ecrit).
+fn preparer(ctx: &Contexte, opt: &Options) -> R<Option<Preparee>> {
+    let DecisionDuPassage::Entier { r: decidee, .. } = decider(ctx, opt)? else { return Ok(None) };
+    let mut r = Ouverture { version: decidee.version, ..Ouverture::commence() };
     match engagement::numero_d_engagement::numeroter_les_engagements(&ctx.racine, &ctx.aujourdhui) {
         Ok(n) => r.engagements_reecrits = n > 0,
         Err(e) => {
@@ -1105,45 +1118,97 @@ fn ouvrir(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, passage: Deci
         Err(e) => noter_le_releve_refuse(ctx, &mut r, "Paies à refaire", &e),
     }
 
-    // APRES UNE MISE A JOUR, LE LIVRE SE ROUVRE UNE FOIS (`rouvrir_le_livre`), avant que l'horloge d'une fictive ne joue :
-    // une version qui manque a la trace, ou qui differe de celle du logiciel, le demande. Le salarie qui echoue n'ecrit
-    // rien, se dit en incident, et laisse la version d'avant : le passage suivant le recommence ; les autres sont ecrits.
-    // La toute premiere ouverture n'est pas une mise a jour : rien ne s'y relit.
+    let mise_a_jour = apres_la_mise_a_jour(ctx, &mut r)?;
+    // LES AFFICHES DES MOIS SUIVIS : une version neuve les rend toutes fausses, un engagement reecrit celles de son mois.
+    if mise_a_jour || r.engagements_reecrits {
+        crate::tenir_les_affiches(Route::Ouverture, mur::relu(ctx));
+    }
+    finir_les_etapes(ctx, &mut r)?;
+    Ok(Some(Preparee { dit: r, mise_a_jour }))
+}
+
+/// APRES UNE MISE A JOUR, LE LIVRE SE ROUVRE UNE FOIS (`rouvrir_le_livre`), avant que l'horloge d'une fictive ne joue :
+/// une version qui manque a la trace, ou qui differe de celle du logiciel, le demande. Le salarie qui echoue n'ecrit
+/// rien, se dit en incident, et laisse la version d'avant : le passage suivant le recommence ; les autres sont ecrits.
+/// La version se note aussitot dans la trace, s'il y en a une : une compagnie quittee avant la fin du passage ne se
+/// prepare pas deux fois. Rend vrai quand le livre s'est rouvert en entier apres une mise a jour ; la toute premiere
+/// ouverture n'en est pas une.
+fn apres_la_mise_a_jour(ctx: &Contexte, r: &mut Ouverture) -> R<bool> {
+    let courante = match compagnie::maj::dossier_installe().and_then(|d| compagnie::maj::courante(&d)) {
+        Ok(v) => v,
+        Err(e) => {
+            noter_le_releve_refuse(ctx, r, "Paies à recalculer après la mise à jour", &e);
+            return Ok(false);
+        }
+    };
+    if r.version.as_ref() == Some(&courante) {
+        return Ok(false);
+    }
     let mise_a_jour = r.version.is_some();
-    match rouvrir_le_livre(ctx, r.version.as_ref()) {
-        Ok(Some((v, echecs))) if echecs.is_empty() => {
-            r.engagements_reecrits = true;
-            r.version = Some(v);
-            // Ce que la mise a jour apporte au bareme, a venir : une phrase chacun.
-            match droit::forme_bareme::annonces_du_bareme(&ctx.aujourdhui) {
-                Ok(Ok(a)) => r.annonces = a.into_iter().map(|(j, p)| format!("À partir du {} : {}", j.jj_mm_aaaa(), p)).collect(),
-                Ok(Err(sans)) => r.incidents.push(format!("Barème livré : {}", nomme(&ctx.racine, &socle::echec::Echec::from(sans)))),
-                Err(e) => r.incidents.push(format!("Barème livré : {}", nomme(&ctx.racine, &e))),
-            }
-            // L'effectif que les pieces deja reprises disent s'ecrit (`importation::ecrite::poser_l_effectif_repris`) : une
-            // compagnie importee avant cette lecture l'a sans rien refaire.
-            if mise_a_jour {
-                if let Err(e) = crate::importation::ecrite::poser_l_effectif_repris(ctx) {
-                    r.incidents.push(format!("Effectif des paies reprises : {}", nomme(&ctx.racine, &e)));
-                }
-            }
-            // Le dossier d'import se relit, sans rien ecrire : ce qui s'y lit desormais se dit (`importation::relecture`).
-            // Regarder n'est jamais refuse : des pieces qui ne se lisent pas ne disent rien de plus ici ; une panne se dit.
-            match mise_a_jour.then(|| crate::importation::relecture::a_reprendre(ctx)).transpose().map(Option::flatten) {
-                Ok(Some(n)) => r.annonces.push(crate::importation::relecture::phrase(n)),
-                Ok(None) => {}
-                Err(e) if e.classe.is_some() && e.dit_un_manque() && e.classe != Some(socle::echec::Classe::Abime) => {}
-                Err(e) => r.incidents.push(format!("Dossier d'import : {}", nomme(&ctx.racine, &e))),
-            }
+    dire_l_etape(ctx, r, if mise_a_jour { "La compagnie se prépare après la mise à jour…" } else { "La compagnie se prépare…" })?;
+    let echecs = match rouvrir_le_livre(ctx) {
+        Ok(echecs) => echecs,
+        Err(e) => {
+            noter_le_releve_refuse(ctx, r, "Paies à recalculer après la mise à jour", &e);
+            return Ok(false);
         }
-        Ok(Some((_, echecs))) => {
-            r.engagements_reecrits = true;
-            for e in &echecs {
-                noter_le_releve_refuse(ctx, &mut r, "Paies à recalculer après la mise à jour", e);
-            }
+    };
+    r.engagements_reecrits = true;
+    if !echecs.is_empty() {
+        for e in &echecs {
+            noter_le_releve_refuse(ctx, r, "Paies à recalculer après la mise à jour", e);
         }
+        return Ok(false);
+    }
+    // Ce que la mise a jour apporte au bareme, a venir : une phrase chacun.
+    match droit::forme_bareme::annonces_du_bareme(&ctx.aujourdhui) {
+        Ok(Ok(a)) => r.annonces = a.into_iter().map(|(j, p)| format!("À partir du {} : {}", j.jj_mm_aaaa(), p)).collect(),
+        Ok(Err(sans)) => r.incidents.push(format!("Barème livré : {}", nomme(&ctx.racine, &socle::echec::Echec::from(sans)))),
+        Err(e) => r.incidents.push(format!("Barème livré : {}", nomme(&ctx.racine, &e))),
+    }
+    // L'effectif que les pieces deja reprises disent s'ecrit (`importation::ecrite::poser_l_effectif_repris`) : une
+    // compagnie importee avant cette lecture l'a sans rien refaire.
+    if mise_a_jour {
+        if let Err(e) = crate::importation::ecrite::poser_l_effectif_repris(ctx) {
+            r.incidents.push(format!("Effectif des paies reprises : {}", nomme(&ctx.racine, &e)));
+        }
+    }
+    r.version = Some(courante);
+    // Une trace qui ne se lit pas se dit au passage (`decider`), et la fin du passage la remplace.
+    if let Ok(Some(mut trace)) = derniere_ouverture(&ctx.racine) {
+        trace.version = r.version.clone();
+        disque::ecriture::ecrire_json(&chemin_trace(ctx), &trace, 1)?;
+    }
+    Ok(mise_a_jour)
+}
+
+/// L'OUVERTURE DU PASSAGE DECIDE (`decider`), dans la meme marche ; `preparee` : ce que la marche d'avant a prepare
+/// (`preparer`) ; `debut` : l'instant ou le passage a commence.
+fn ouvrir(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, passage: DecisionDuPassage, preparee: Option<Preparee>, ranges: Option<RetoursDesCanaux<R<(Releve, ADire)>>>, debut: std::time::Instant) -> R<Ouverture> {
+    let (mut r, branchement, fictive, copie, mut sauvegarder, mut retours, mut signatures) = match passage {
+        // Ce qui est revenu des boites se dit, meme d'un passage qui ne releve plus.
+        DecisionDuPassage::Arrete(mut r) => {
+            relever_les_retours(ctx, ranges, &mut r, false);
+            return Ok(r);
+        }
+        DecisionDuPassage::SauvegardeSeule(mut r, precedente) => {
+            relever_les_retours(ctx, ranges, &mut r, false);
+            return sauvegarder_seulement(ctx, opt, &mut clients, r, debut, precedente);
+        }
+        DecisionDuPassage::Entier { r, branchement, fictive, copie, sauvegarder, retours, signatures } => (r, branchement, fictive, copie, sauvegarder, retours, signatures),
+    };
+    let mise_a_jour = preparee.as_ref().is_some_and(|p| p.mise_a_jour);
+    if let Some(p) = preparee {
+        r.reprendre(p.dit);
+    }
+    // LE DOSSIER D'IMPORT SE RELIT APRES UNE MISE A JOUR, sans rien ecrire, hors de la marche (des pieces peuvent etre
+    // longues a lire) : ce qui s'y lit desormais se dit (`importation::relecture`). Regarder n'est jamais refuse : des
+    // pieces qui ne se lisent pas ne disent rien de plus ici ; une panne se dit.
+    match mise_a_jour.then(|| socle::marche::dehors(|| crate::importation::relecture::a_reprendre(ctx))).transpose().map(Option::flatten) {
+        Ok(Some(n)) => r.annonces.push(crate::importation::relecture::phrase(n)),
         Ok(None) => {}
-        Err(e) => noter_le_releve_refuse(ctx, &mut r, "Paies à recalculer après la mise à jour", &e),
+        Err(e) if e.classe.is_some() && e.dit_un_manque() && e.classe != Some(socle::echec::Classe::Abime) => {}
+        Err(e) => r.incidents.push(format!("Dossier d'import : {}", nomme(&ctx.racine, &e))),
     }
 
     // LA COMPAGNIE FICTIVE : les retours des depots joues et les signatures demandees arrivent d'ici, sans coffre ni reseau --
@@ -1315,19 +1380,12 @@ fn ouvrir(ctx: &Contexte, opt: &Options, mut clients: Clients<'_>, passage: Deci
     Ok(r)
 }
 
-/// LE LIVRE ROUVERT APRES UNE MISE A JOUR : si la version du logiciel (`compagnie::maj::courante`) n'est pas `deja`,
-/// celle qui l'a rouvert la derniere fois, chaque chapitre a venir se recalcule
-/// (`engagement::etats::apres_une_mise_a_jour`) ; rend la version a noter et le refus de chaque salarie qui a echoue,
-/// `None` s'il n'y avait rien a faire.
-fn rouvrir_le_livre(ctx: &Contexte, deja: Option<&compagnie::maj::VersionDuLogiciel>) -> R<Option<(compagnie::maj::VersionDuLogiciel, Vec<socle::echec::Echec>)>> {
-    let courante = compagnie::maj::courante(&compagnie::maj::dossier_installe()?)?;
-    if deja == Some(&courante) {
-        return Ok(None);
-    }
+/// LE LIVRE ROUVERT APRES UNE MISE A JOUR (`apres_la_mise_a_jour`) : chaque chapitre a venir se recalcule
+/// (`engagement::etats::apres_une_mise_a_jour`) ; rend le refus de chaque salarie qui a echoue.
+fn rouvrir_le_livre(ctx: &Contexte) -> R<Vec<socle::echec::Echec>> {
     let variables = engagement::variables::variables_de_la_compagnie(&ctx.lu);
     let departs = envois::journal::lu(&ctx.racine)?.departs;
-    let echecs = engagement::etats::apres_une_mise_a_jour(ctx, &variables, &departs)?;
-    Ok(Some((courante, echecs)))
+    engagement::etats::apres_une_mise_a_jour(ctx, &variables, &departs)
 }
 
 /// `sauvegarde_seule` : la seconde moitie de la veille. La copie de developpement et la compagnie fictive ne sauvegardent pas
@@ -1446,7 +1504,8 @@ fn sauvegarder_le_dossier(ctx: &Contexte, opt: &Options, clients: &mut Clients<'
         return Ok(());
     }
     if opt.veille {
-        match sauvegarde::rien_n_a_bouge(&ctx.racine, &opt.racine_drive) {
+        // Comparer ne fait que lire le disque : hors de la marche, comme la sauvegarde.
+        match socle::marche::dehors(|| sauvegarde::rien_n_a_bouge(&ctx.racine, &opt.racine_drive)) {
             // rien de neuf sur le disque : on n'appelle pas
             Ok(true) => return Ok(()),
             Ok(false) => {}
@@ -1464,7 +1523,7 @@ fn sauvegarder_le_dossier(ctx: &Contexte, opt: &Options, clients: &mut Clients<'
     // LA SAUVEGARDE QUI AVANCE, dans l'etape que le bandeau relit chaque seconde : la premiere envoie tout.
     let mut avancer = |verifies: usize, envoyes: usize, total: usize| {
         let (dit, progression) = sauvegarde_qui_avance(verifies, envoyes, total)?;
-        redire_l_etape(&ctx.racine, &dit, depuis, progression)
+        crate::marche(|| redire_l_etape(&ctx.racine, &dit, depuis, progression))
     };
     let sauvegarde = compagnie::sauvegarde::PosteSurLeDrive::de_ce_poste(&ctx.racine)
         .map_err(envois::drive::ErreurGoogle::from)

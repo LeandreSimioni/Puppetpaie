@@ -3609,13 +3609,13 @@ fn memes_chiffres(a: &BTreeMap<Mois, crate::paies::Chapitre>, b: &BTreeMap<Mois,
     })
 }
 
-/// LA VERSION QUE PREND LE PRESENT quand la validation `actuelle` de `o` est remplacee le `le` par la saisie `saisie` : elle
-/// se garde, datee, dans les versions de l'engagement, ses paies des mois que les chapitres `nouveaux` changent sous son
-/// numero (`paies::garder_la_version`), et le present prend le numero suivant. CHAQUE VALIDATION EST UNE VERSION, partie ou
-/// non : l'historique les montre toutes (`stock::Ecrit::validations`).
-/// Un recalcul de la meme saisie sur laquelle rien n'est parti (`siens`) garde son numero : la derniere version passee, qui
-/// lisait sa paie dans la sienne la ou `n` ne l'avait pas changee, garde alors la sienne avant qu'elle change. Sans quoi ce
-/// qu'une DSN a declare se perdrait, et sa correction avec.
+/// LA VERSION QUE PREND LE PRESENT quand la validation `actuelle` de `o` est remplacee le `le` par la saisie `saisie` :
+/// elle se garde, datee, dans les versions de l'engagement, ses paies des mois que les chapitres `nouveaux` changent
+/// sous son numero (`paies::garder_la_version`), et le present prend le numero suivant. CHAQUE VALIDATION EST UNE
+/// VERSION, partie ou non : l'historique les montre toutes (`stock::Ecrit::validations`). Un recalcul de la meme saisie
+/// sur laquelle rien n'est parti (`siens`) garde son numero : la derniere version passee, qui lisait sa paie dans la
+/// sienne la ou `n` ne l'avait pas changee, garde alors la sienne avant qu'elle change. Sans quoi ce qu'une DSN a
+/// declare se perdrait, et sa correction avec.
 #[allow(clippy::too_many_arguments)]
 fn nouvelle_version(
     racine: &Path, o: &mut Objet, actuelle: &stock::Validation, n: VersionDeLEngagement, saisie: &stock::Saisie, siens: &[Depart], le: Moment, nouveaux: &BTreeMap<Mois, crate::paies::Chapitre>,

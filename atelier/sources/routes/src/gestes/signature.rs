@@ -987,8 +987,8 @@ impl UnAvenant {
         numero_dit(self.contrat.as_ref(), "", "", SANS_NUMERO)
     }
 
-    /// CE QU'IL CHANGE, dans la phrase du courriel : « qui modifie l'article 4 « Rémunération » », puis ce qui se dit en clair,
-    /// « qui dit : à compter du 01/03/2027, … ».
+    /// CE QU'IL CHANGE, dans la phrase du courriel : « qui modifie l'article 4 « Rémunération » », puis ce qui se dit
+    /// en clair, « qui dit : à compter du 01/03/2027, … ».
     fn ce_qui_change(&self) -> String {
         let (dits, cites): (Vec<&ArticleModifie>, Vec<&ArticleModifie>) = self.modifications.iter().partition(|m| m.en_clair());
         let articles: Vec<String> =

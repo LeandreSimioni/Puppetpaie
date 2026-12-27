@@ -795,9 +795,9 @@ impl Ecrit {
         self.valide.iter().chain(self.precedente.iter()).map(Version::Presente).chain(self.versions.iter().map(Version::Passee))
     }
 
-    /// L'HISTORIQUE DE SES VALIDATIONS (Leandre, 27/12/2026 : « c'est quand il a validé »), de la plus ancienne a la presente.
-    /// Un recalcul qui refait les paies d'une version partie sans toucher a la carte n'est pas une validation : sa saisie est
-    /// celle d'avant.
+    /// L'HISTORIQUE DE SES VALIDATIONS (Leandre, 27/12/2026 : « c'est quand il a validé »), de la plus ancienne a la
+    /// presente. Un recalcul qui refait les paies d'une version partie sans toucher a la carte n'est pas une validation :
+    /// sa saisie est celle d'avant.
     pub fn validations(&self) -> Vec<Version<'_>> {
         let mut out: Vec<Version> = Vec::new();
         for v in self.versions.iter().map(Version::Passee).chain(self.precedente.iter().chain(self.valide.iter()).map(Version::Presente)) {
@@ -1757,8 +1757,8 @@ impl Stock {
     }
 
     /// Les engagements des fichiers qui se lisent, pour qui juge lui-meme son horizon : le releve des importes
-    /// (`importe::releves`), dont chaque lecture refuse quand un fichier de son horizon ne se lit pas ; la ligne du temps de
-    /// l'Historique, qui montre ce qui se lit.
+    /// (`importe::releves`), dont chaque lecture refuse quand un fichier de son horizon ne se lit pas ; la ligne du
+    /// temps de l'Historique, qui montre ce qui se lit.
     pub fn objets_des_fichiers_lus(&self) -> &[Objet] {
         &self.objets
     }

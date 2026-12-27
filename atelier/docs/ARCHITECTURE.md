@@ -797,7 +797,10 @@ version passée ; `engagement::paies` seul lit et écrit ce fichier, dans le mê
   l'ouverture note la version du logiciel qui l'a rouvert (`gestes::ouverture::Trace::version`, absente d'une trace
   d'avant) ; une version qui manque ou qui diffère de `logiciel/VERSION` rouvre, dans une marche, chaque engagement
   valide de chaque salarié (`etats::rouvrir`) depuis le premier mois dont ni le bulletin ni la DSN ne sont partis, et
-  la version ne s'écrit qu'une fois la marche finie. Le contrat qui part n'écrit aucune paie : la
+  la version ne s'écrit qu'une fois le livre rouvert. **La compagnie se prépare avant de se montrer**
+  (`gestes::ouverture::preparer`) : cette marche est la première de l'ouverture, avant tout réseau, et refait aussi les
+  affiches des mois suivis ; la page, qui demande la compagnie derrière elle, attend sous son voile, qui dit ce qui se
+  fait (`veille_etape`). Le contrat qui part n'écrit aucune paie : la
   version sur laquelle il part a écrit les pages de ses chapitres, et l'avenant suivant les relit telles qu'elles
   sont écrites (`etats::paie_ecrite_relue`) ; une version de l'ancienne forme qui n'a pas écrit la page du mois qu'il
   cite dit ce qui change en clair (`engagement::convenu`), sans rien calculer. **Un
@@ -3143,8 +3146,12 @@ plusieurs compagnies entre dans chacune et y fait ses gestes, par les mêmes rou
   (`servir_la_route`, et `garde_dans_la_fenetre` pour ce que la fenêtre fait elle-même). Aller à un organisme ne fait que lire et se fait hors de toute marche, par l'escalier de sa route
   (`guichet::Escalier`) : la lettre d'un dépôt se porte, la boîte se relève (`releve_retours::ALaBoite::aller`, qui
   n'écrit rien), puis la marche suivante range ce qui est revenu, en jugeant sur ce qu'elle lit elle-même
-  (`releve_retours::ranger`). Les autres sorties (la boîte courriel, le Drive, Google, le serveur de l'éditeur, la mise
-  à jour) se font hors d'elle (`marche::dehors`, que le transport prend, `transport::envoyer`). **Revenir aux compagnies
+  (`releve_retours::ranger`). Les autres sorties (la boîte courriel, Google, le serveur de l'éditeur, la mise
+  à jour) se font hors d'elle (`marche::dehors`, que le transport prend, `transport::envoyer`). **Le Drive est en
+  arrière-plan** : la sauvegarde entière se fait hors de toute marche (`gestes::sauvegarde::sauvegarder`) ; chaque
+  fichier se lit dans une petite marche à lui, qui attend son tour derrière ce que la personne a demandé, et un envoi en
+  vol la met en pause (`EnvoisEnFond::laisser_passer`). La liste du Drive s'attend, elle aussi, hors de toute marche
+  (`drive::le_drive`). **Revenir aux compagnies
   n'attend pas la sauvegarde** (#1003) : la veille quittée ne commence plus rien, sa relève en cours se finit, et sa
   sauvegarde, partie sous son drapeau (`socle::laisser`), s'arrête avant son appel suivant au Drive, sans écrire d'index ;
   le passage suivant reprend ce qui reste.

@@ -208,10 +208,10 @@ fn l_avenant_compare_au_papier_signe_tel_qu_il_est_parti() {
     assert!(boite["encarts"].to_string().contains("n'est plus à signer"), "la boîte ne dit pas que l'avenant n'attend plus : {}", boite);
 }
 
-/// L'HISTORIQUE ECRIT CHAQUE VALIDATION ET NE COMPARE RIEN (un bug qui a echappe, Leandre, 27/12/2026 : « il doit juste écrire
-/// les différentes validations et l'état à la validation ») : un cachet signe monte, puis revient. Rien n'est a signer, et
-/// l'historique dit les trois validations ; une facture seule en fait une de plus. La ligne du temps de l'Historique les
-/// montre aussi, quand on coche leur case.
+/// L'HISTORIQUE ECRIT CHAQUE VALIDATION ET NE COMPARE RIEN (un bug qui a echappe, Leandre, 27/12/2026 : « il doit juste
+/// écrire les différentes validations et l'état à la validation ») : un cachet signe monte, puis revient. Rien n'est a
+/// signer, et l'historique dit les trois validations ; une facture seule en fait une de plus. La ligne du temps de
+/// l'Historique les montre aussi, quand on coche leur case.
 #[test]
 fn chaque_validation_s_ecrit_dans_l_historique() {
     let c = fuller_a_cheval("chaque_validation");
@@ -247,8 +247,8 @@ fn chaque_validation_s_ecrit_dans_l_historique() {
     assert!(dites.contains("160,00") && dites.contains("facture 27,50"), "{}", dites);
 }
 
-/// UN ENGAGEMENT VALIDE PLUSIEURS FOIS DONT RIEN N'EST PARTI SE SUPPRIME ENCORE : ses validations passees sont a l'historique,
-/// aucune n'a engage personne (`stock::VersionPassee::rien_n_est_parti`).
+/// UN ENGAGEMENT VALIDE PLUSIEURS FOIS DONT RIEN N'EST PARTI SE SUPPRIME ENCORE : ses validations passees sont a
+/// l'historique, aucune n'a engage personne (`stock::VersionPassee::rien_n_est_parti`).
 #[test]
 fn un_engagement_revalide_sans_envoi_se_supprime() {
     let c = fuller_a_cheval("revalide_sans_envoi");

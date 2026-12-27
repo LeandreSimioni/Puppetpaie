@@ -16,11 +16,11 @@
 //!   demander (C. trav. L. 3121-28, L. 3123-28), et le contrat le dit deja (R. 1221-34, 12°) ; ni les heures d'un jour du
 //!   planning, que le contrat laissait a dire et que la carte de son mois remplit ;
 //! - un taux ou un salaire qui monte au minimum de la convention ou de la loi, et pas au-dela (`AuMinimum`) : R. 1221-40
-//!   dispense de l'ecrire quand « la modification […] résulte exclusivement d'un changement des dispositions législatives et
-//!   réglementaires ou des stipulations conventionnelles en vigueur » (`atelier/reference/sources/code-du-travail/
-//!   articles-20261029.md`, l. 857) ;
-//! - la rupture : elle met fin au contrat signe, elle ne le modifie pas (C. trav. L. 1243-1, `articles-20261028.md`). La fin
-//!   qu'elle avance et les jours d'apres cette fin ne se signent pas ; un taux qui change avec elle, si.
+//!   dispense de l'ecrire quand « la modification […] résulte exclusivement d'un changement des dispositions
+//!   législatives et réglementaires ou des stipulations conventionnelles en vigueur »
+//!   (`atelier/reference/sources/code-du-travail/ articles-20261029.md`, l. 857) ;
+//! - la rupture : elle met fin au contrat signe, elle ne le modifie pas (C. trav. L. 1243-1, `articles-20261028.md`).
+//!   La fin qu'elle avance et les jours d'apres cette fin ne se signent pas ; un taux qui change avec elle, si.
 //!
 //! Les lignes d'un contrat paye au mois ne se comparent pas : elles se composent chaque mois.
 
@@ -165,7 +165,8 @@ enum Part {
 }
 
 /// La part de `l`, et l'unite de sa rubrique. `None` : elle est hors du contrat. Une indemnite de fin de contrat, un
-/// acompte, une mention disent ce qui arrive et que la loi regle ; la livraison en range d'autres (`LignePaie::change_le_contrat`).
+/// acompte, une mention disent ce qui arrive et que la loi regle ; la livraison en range d'autres
+/// (`LignePaie::change_le_contrat`).
 fn part_de(ctx: &Contexte, l: &LignePaie) -> R<Option<(Part, Unite)>> {
     use droit::catalogue::NatureDeRubrique as N;
     if !l.change_le_contrat(&ctx.lu.regles()?)? {
@@ -231,8 +232,8 @@ fn jours_changes(
     Ok(out)
 }
 
-/// CE QUI DIFFERE ENTRE DEUX SUITES DE LIGNES CONVENUES (`LignePaie::convenues`), jour par jour ; une ligne sans jour, au jour
-/// `sans_jour`.
+/// CE QUI DIFFERE ENTRE DEUX SUITES DE LIGNES CONVENUES (`LignePaie::convenues`), jour par jour ; une ligne sans jour,
+/// au jour `sans_jour`.
 fn differences(mut avant: Vec<LignePaie>, mut apres: Vec<LignePaie>, sans_jour: Jour) -> Vec<(Jour, Vec<LignePaie>, Vec<LignePaie>)> {
     avant.retain(|l| match apres.iter().position(|x| x == l) {
         Some(i) => {
@@ -323,9 +324,9 @@ impl AuMinimum<'_> {
     }
 }
 
-/// LES REMUNERATIONS QUI BAISSENT de la version `signe` a la version `dit` : le total de chacune, sur ceux des `mois` que les
-/// deux ont payes (`crate::remuneration_ensemble` : un repas et sa part au-dela de la limite n'en font qu'une). Un repas
-/// qui change de jour, ou dont la facture arrive, ne baisse rien ; ni un arret, qui arrive apres la signature
+/// LES REMUNERATIONS QUI BAISSENT de la version `signe` a la version `dit` : le total de chacune, sur ceux des `mois`
+/// que les deux ont payes (`crate::remuneration_ensemble` : un repas et sa part au-dela de la limite n'en font qu'une).
+/// Un repas qui change de jour, ou dont la facture arrive, ne baisse rien ; ni un arret, qui arrive apres la signature
 /// (`arret_de_travail`, `retabli`).
 fn remunerations_baissees(o: &Objet, lu: &droit::contexte::LuDeLaCompagnie, signe: Version, dit: Version, mois: &BTreeSet<Mois>) -> R<BTreeSet<RegleDeRubrique>> {
     let regles = lu.regles()?;

@@ -8,8 +8,8 @@
 //! Chaque fait est d'une categorie (`CategorieDeFait`). Qui lit l'ecran choisit celles qu'il montre et leur ordre : la
 //! charge de la route le dit, la page comme la ligne de commande.
 //!
-//! La liste se fait du journal, lu une fois, et, quand on les montre, des validations que chaque engagement garde. La piece d'un retour, le numero d'un depot, les papiers de chacun se lisent
-//! quand on ouvre le fait (`ouvert`).
+//! La liste se fait du journal, lu une fois, et, quand on les montre, des validations que chaque engagement garde. La
+//! piece d'un retour, le numero d'un depot, les papiers de chacun se lisent quand on ouvre le fait (`ouvert`).
 
 use documents::{ModeDeRemise, SorteDePieceProduite};
 use engagement::stock::{Objet, Stock, Version};
@@ -41,8 +41,8 @@ socle::noms_fermes! {
         Bulletins = "bulletins" : "Bulletins",
         DpaeEtDsn = "dpae-et-dsn" : "DPAE et DSN",
         Retours = "retours" : "Retours des organismes",
-        /// Chaque engagement valide, tel qu'il l'etait (Leandre, 27/12/2026 : « c'est bien que les gens puissent voir tout ce qui a
-        /// été fait »).
+        /// Chaque engagement valide, tel qu'il l'etait (Leandre, 27/12/2026 : « c'est bien que les gens puissent voir
+        /// tout ce qui a été fait »).
         Validations = "validations" : "Validations",
         /// Un depot de test et ce qui en est revenu : il n'a rien declare.
         Essais = "essais" : "Essais",
@@ -57,9 +57,9 @@ pub(crate) struct CategorieAuChoix {
     pub(crate) montree: bool,
 }
 
-/// Les categories dans l'ordre `ordre`, celles qu'il ne nomme pas apres ; montrees : celles de `montrees` ; quand rien n'est
-/// choisi, toutes sauf les validations (Leandre, 27/12/2026 : « c'est comme la case test, elle est décochée par défaut ») et les
-/// essais.
+/// Les categories dans l'ordre `ordre`, celles qu'il ne nomme pas apres ; montrees : celles de `montrees` ; quand rien
+/// n'est choisi, toutes sauf les validations (Leandre, 27/12/2026 : « c'est comme la case test, elle est décochée par
+/// défaut ») et les essais.
 pub(crate) fn au_choix(ordre: Option<&[CategorieDeFait]>, montrees: Option<&[CategorieDeFait]>) -> R<Vec<CategorieAuChoix>> {
     let mut rangees: Vec<CategorieDeFait> = Vec::new();
     for c in ordre.into_iter().flatten().chain(CategorieDeFait::TOUTES) {
@@ -135,8 +135,9 @@ impl Mots {
 }
 
 /// UN FAIT : quand, sa categorie, ce qui est parti ou revenu (au singulier et au pluriel), ce qui lui est arrive, qui il
-/// concerne, et d'ou il vient. Les faits pareils d'une meme minute n'en font qu'un (`reunir`) ; une validation (`validee` : ce
-/// qu'elle a valide, que son rang dit) reste seule. Elle ne vient pas du journal des envois : `de` est vide.
+/// concerne, et d'ou il vient. Les faits pareils d'une meme minute n'en font qu'un (`reunir`) ; une validation
+/// (`validee` : ce qu'elle a valide, que son rang dit) reste seule. Elle ne vient pas du journal des envois : `de` est
+/// vide.
 struct Fait<'a> {
     quand: InstantOuJour,
     categorie: CategorieDeFait,

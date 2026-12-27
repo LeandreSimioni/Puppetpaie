@@ -3703,10 +3703,11 @@ pub(crate) struct TeteDuDetail {
     toutes: Option<CaseDeLaFacture>,
 }
 
-/// LA CASE QUI DIT LA FACTURE GARDEE : a droite du montant de chaque jour (« Facture conservée »), et en tete de la colonne,
-/// pour tous (« Tout ») : son libelle et le changement que son clic envoie (`geste`,
-/// `engagement::carte::GesteDeLigne::Factures` : ecrire ce que la ligne paie dans ce qui est vide, ou vider quand elle est
-/// cochee), et si ce qu'elle tient est rempli (`cochee`). `info` : le « i » de celle de tous, ce que son clic ecrit.
+/// LA CASE QUI DIT LA FACTURE GARDEE : a droite du montant de chaque jour (« Facture conservée »), et en tete de la
+/// colonne, pour tous (« Tout ») : son libelle et le changement que son clic envoie (`geste`,
+/// `engagement::carte::GesteDeLigne::Factures` : ecrire ce que la ligne paie dans ce qui est vide, ou vider quand elle
+/// est cochee), et si ce qu'elle tient est rempli (`cochee`). `info` : le « i » de celle de tous, ce que son clic
+/// ecrit.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct CaseDeLaFacture {
     #[serde(flatten)]

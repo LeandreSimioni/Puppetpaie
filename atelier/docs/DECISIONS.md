@@ -515,3 +515,9 @@ défaut », « comme la case test ».
 
 **Le bandeau ne redit pas un envoi parti** (Léandre, 27/12/2026 : « dès qu'ils sont envoyés, il est écrit sur le truc à
 droite ») : il dit l'envoi en cours, un échec, un avertissement, et ce qui n'a pas de place à soi.
+
+**Le Drive ne passe jamais devant, la compagnie se prépare avant de se montrer, et le travail se voit** (Léandre,
+27/12/2026 : « Le drive pour moi il doit toujours être en arrière-plan. Il doit jamais empêcher autre chose de se faire »,
+« un truc en arrière-plan qui peut se mettre sur pause, qui peut reprendre » ; « il devrait préparer toutes les cases qui ont
+changé avec la mise à jour […] Quitte à qu'on attende un peu avant d'arriver sur la compagnie » ; « il faudrait qu'il y ait un
+petit truc qui montre que ça travaille »). Le trait est la barre de la charte, celle de la mise à jour, en haut de la page.

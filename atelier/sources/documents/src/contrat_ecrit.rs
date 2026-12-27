@@ -423,7 +423,8 @@ fn champs_cites(m: &fabrique_pdf::modele::Modele, annulation: &[Marqueur], parto
 /// LE VERIFICATEUR D'UN MODELE D'AVENANT, le meme que celui du contrat (`champs_cites`), ses champs en plus
 /// (`CHAMPS_DE_L_AVENANT`) : il a un bloc MODIFICATION:, qui dit ce qui change (R. 1221-40 pour un permanent :
 /// `atelier/reference/sources/code-du-travail/xml/R1221-40.xml`), et ce bloc porte `modification.phrase`, seul a s'ecrire
-/// pour ce qu'aucun article cite ne dit (`crate::avenant::dit_par_un_article`). Rend les manques ; vide : le modele est bon.
+/// pour ce qu'aucun article cite ne dit (`crate::avenant::dit_par_un_article`). Rend les manques ; vide : le modele est
+/// bon.
 pub fn manques_de_l_avenant(texte: &str) -> Vec<String> {
     let m = match fabrique_pdf::modele::lire_modele(texte, "le modèle d'avenant") {
         Ok(m) => m,

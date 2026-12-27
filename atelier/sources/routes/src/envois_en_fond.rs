@@ -652,6 +652,16 @@ impl EnvoisEnFond {
         });
     }
 
+    /// LA SAUVEGARDE DU DRIVE LAISSE PASSER LES ENVOIS (`gestes::sauvegarde`), entre deux fichiers, hors de toute marche :
+    /// elle attend qu'aucun ne soit en vol, puis reprend ou elle en etait. La compagnie qu'on quitte (`socle::laisser`,
+    /// que rien n'annonce ici : il se regarde quatre fois par seconde) n'attend pas l'envoi.
+    pub(crate) fn laisser_passer(&self) {
+        let mut v = tenu(&self.vol);
+        while v.en_vol > 0 && !socle::laisser::demande() {
+            v = repris(self.au_bout.wait_timeout(v, std::time::Duration::from_millis(250))).0;
+        }
+    }
+
     /// UN PASSAGE DE LA VEILLE (`Veille::tour`) : un envoi parti sans refus se dit jusqu'au passage qui suit celui-ci (un
     /// passage entier au moins), puis plus ; un envoi qui a echoue reste dit jusqu'a ce qu'un envoi de la meme route qui
     /// reprend tout ce qui en partait reparte (`inscrire`).

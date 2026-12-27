@@ -618,8 +618,9 @@ impl From<FraisEcrit> for Frais {
 }
 
 impl Frais {
-    /// LE TAUX QUE LE CALCUL A PRIS pour elle : celui de la carte, ou de la convention quand la carte le laisse vide, avant ce
-    /// qu'une limite en a separe (`Marques::taux_saisi`). La facture qui le couvre justifie tout ce que la ligne paie.
+    /// LE TAUX QUE LE CALCUL A PRIS pour elle : celui de la carte, ou de la convention quand la carte le laisse vide,
+    /// avant ce qu'une limite en a separe (`Marques::taux_saisi`). La facture qui le couvre justifie tout ce que la
+    /// ligne paie.
     pub fn taux_pris(&self) -> Option<MontantUnitaire> {
         self.marques.taux_saisi.or(self.taux)
     }
@@ -2376,11 +2377,11 @@ impl LignePaie {
         self.avec_les_jours(sans(self.dates()), sans(self.planning()))
     }
 
-    /// CE QUE LA LIGNE CONVIENT, JOUR PAR JOUR : une ligne par jour du mois, qui dit elle-meme sa quantite, ses heures et son
-    /// lieu, ou qu'ils soient ecrits (sur le jour ou sur la ligne) ; le lieu du contrat (`lieu`) redit n'ajoute rien, et ne
-    /// s'y dit pas. Rien de ce que le contrat ne dit pas : une case cochee, une facture, le palier d'une affectation. Une
-    /// ligne qui ne se compte pas jour par jour (`unite`, celle de sa rubrique : une semaine, un montant) reste une, ses
-    /// jours dans l'ordre.
+    /// CE QUE LA LIGNE CONVIENT, JOUR PAR JOUR : une ligne par jour du mois, qui dit elle-meme sa quantite, ses heures
+    /// et son lieu, ou qu'ils soient ecrits (sur le jour ou sur la ligne) ; le lieu du contrat (`lieu`) redit n'ajoute
+    /// rien, et ne s'y dit pas. Rien de ce que le contrat ne dit pas : une case cochee, une facture, le palier d'une
+    /// affectation. Une ligne qui ne se compte pas jour par jour (`unite`, celle de sa rubrique : une semaine, un
+    /// montant) reste une, ses jours dans l'ordre.
     fn jour_par_jour(&self, unite: Unite, lieu: Option<&str>) -> Vec<LignePaie> {
         let mut nue = self.clone();
         let par_jour = !self.dates().is_empty() && QuantiteDeLigne::se_compte_par_jour(unite);
@@ -2426,8 +2427,8 @@ impl LignePaie {
     /// CE QUE LES LIGNES D'UN MOIS CONVIENNENT, tel que deux versions d'un contrat se comparent (`convenu`) : chaque jour
     /// (`jour_par_jour`), et une seule fois ce que deux lignes disent d'un meme jour au meme taux (un cachet et un cachet :
     /// deux cachets). Ni le nombre des lignes, ni leur ordre n'y comptent. Le planning est a ses mois. Chaque ligne vient
-    /// avec l'unite de sa rubrique ; `lieu` : celui du contrat. Le taux vient en dernier dans l'ordre rendu : une ligne dont
-    /// lui seul change garde sa place.
+    /// avec l'unite de sa rubrique ; `lieu` : celui du contrat. Le taux vient en dernier dans l'ordre rendu : une ligne
+    /// dont lui seul change garde sa place.
     pub(crate) fn convenues<'a>(lignes: impl IntoIterator<Item = (&'a LignePaie, Unite)>, lieu: Option<&str>) -> Vec<LignePaie> {
         let mut out: Vec<LignePaie> = Vec::new();
         let du_mois = lignes.into_iter().filter(|(l, _)| l.planning().is_empty() || !l.dates().is_empty());
@@ -2484,8 +2485,8 @@ impl LignePaie {
     }
 
     /// LA LIGNE D'UN JOUR CONVENU (`convenues`) RAMENEE A CE QUE LE PAPIER DISAIT DE CE JOUR (`signee`), quand elle ne fait
-    /// que le remplir : ce qu'il laissait a dire (la quantite, les heures par unite d'un jour du planning), et des heures en
-    /// plus. Le reste demeure, et se compare : moins d'heures, un taux, un lieu.
+    /// que le remplir : ce qu'il laissait a dire (la quantite, les heures par unite d'un jour du planning), et des
+    /// heures en plus. Le reste demeure, et se compare : moins d'heures, un taux, un lieu.
     pub(crate) fn ramenee_au_jour(&self, signee: &LignePaie) -> LignePaie {
         let quantite = match (self.quantite_dite().flatten(), signee.quantite_dite().flatten()) {
             (_, None) => None,

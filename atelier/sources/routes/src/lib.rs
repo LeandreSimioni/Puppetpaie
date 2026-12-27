@@ -316,14 +316,19 @@ fn apres_l_ecriture(o: &Options, route: Route, rendu: R<Rendu>) -> R<Rendu> {
     }
     let rendu = rendu?;
     let _geste = disque::forme::geste();
+    tenir_les_affiches(route, ouvrir(o, None));
+    Ok(rendu)
+}
+
+/// LES AFFICHES DES MOIS SUIVIS QUI NE DISENT PLUS VRAI SE REFONT, sur la compagnie `ctx` telle qu'elle vient d'etre
+/// ecrite (`apres_l_ecriture`, `gestes::ouverture::preparer`) ; ce qui l'empeche se note (`affiches_qui_ne_se_refont_pas`).
+pub(crate) fn tenir_les_affiches(route: Route, ctx: R<droit::contexte::Contexte>) {
     let noter = |e| affiches_qui_ne_se_refont_pas(route, e);
-    let suivis = ouvrir(o, None).and_then(|ctx| Ok((etat_garde::mois_suivis(&ctx.racine)?, ctx)));
-    match suivis {
+    match ctx.and_then(|ctx| Ok((etat_garde::mois_suivis(&ctx.racine)?, ctx))) {
         // Chaque mois se refait seul : celui qui ne se refait pas ne retient pas les autres.
         Ok((mois_suivis, ctx)) => mois_suivis.into_iter().filter_map(|m| mois::refaire_les_affiches(&ctx, m, None).err()).for_each(noter),
         Err(e) => noter(e),
     }
-    Ok(rendu)
 }
 
 /// DES AFFICHES QUI NE SE REFONT PAS APRES LA ROUTE `route`, qui a ecrit (`apres_l_ecriture`) : un refus de metier reste
@@ -335,7 +340,7 @@ pub(crate) fn affiches_qui_ne_se_refont_pas(route: Route, e: socle::echec::Echec
 }
 
 /// `f`, EN UNE MARCHE (`socle::marche`) : une route (`servir_la_route`), ce que la fenetre fait elle-meme d'une compagnie (la supprimer, la garder) ou range
-/// pour elle (le Drive lu a l'ouverture, les reponses de l'editeur).
+/// pour elle (les reponses de l'editeur).
 pub fn marche<T>(f: impl FnOnce() -> T) -> T {
     socle::marche::faire(f)
 }

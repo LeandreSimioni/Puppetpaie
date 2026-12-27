@@ -219,7 +219,7 @@ impl Veille {
         // lit quand on le regarde.
         let racine = self.racine.clone();
         routes::fil_de_routes(move || {
-            if let Err(e) = routes::marche(|| routes::drive::lire_pour_la_session(&racine)) {
+            if let Err(e) = routes::drive::lire_pour_la_session(&racine) {
                 compagnie::diagnostic::noter_moteur(&format!("La lecture du Drive à l'ouverture n'a pas eu lieu : {}", e.phrase));
             }
         });

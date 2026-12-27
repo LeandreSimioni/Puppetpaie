@@ -239,7 +239,22 @@ body.fenetre .fenetre-boutons { display: flex; gap: 2px; position: absolute; top
 /* L'étape du passage en cours, dite par le moteur. */
 .veille-etape { font-style: italic; }
 .veille-etape::before { content: "⟳ "; font-style: normal; }
-/* La barre de la mise à jour (mise-a-jour.css), posée après l'étape qui se compte. */
+/* LA BARRE DE CE QUI AVANCE, une pièce : la mise à jour (js/mise-a-jour.js), la sauvegarde (js/veille.js), et le moteur
+   qui travaille (`#travail`, js/montrer.js). */
+.maj-barre {
+  width: 140px; height: 3px; border-radius: var(--rayon, 2px);
+  background: var(--bord, #E8E6E2);
+}
+.maj-barre[hidden] { display: none; }
+.maj-barre > span {
+  display: block; height: 100%; width: 0; border-radius: inherit;
+  background: var(--action, #2a61ef); transition: width .3s;
+}
+/* Une barre dont la fin n'est pas connue (le depot n'a pas dit la taille) :
+   un trait qui va et vient. */
+.maj-barre.sans-fin > span { width: 30%; animation: maj-va-et-vient 1.2s ease-in-out infinite alternate; }
+@keyframes maj-va-et-vient { from { margin-left: 0; } to { margin-left: 70%; } }
+/* Posée après l'étape qui se compte. */
 .veille-barre { display: inline-block; vertical-align: middle; margin-left: var(--pas); }
 /* Ce qui dure dans la sauvegarde : lisible, sans l'alarme des choses à faire. */
 .veille-sauvegarde { color: var(--texte); }
@@ -1263,7 +1278,13 @@ input[type="file"][data-case]::file-selector-button { border: 0; background: non
 .ennuis summary { display: inline; cursor: pointer; }
 .ennuis[open] div { margin: 2px 0 0 calc(1.5 * var(--pas)); }
 
-/* LE VOILE DU DEMARRAGE : la page ne se montre qu'une fois peinte, d'un coup. */
+/* LE MOTEUR TRAVAILLE (`auTravail`, js/montrer.js) : le trait de la mise a jour, sur toute la largeur, au-dessus de tout, voile et
+   boites compris ; et la souris qui attend, la ou l'on vient de cliquer. */
+#travail { position: fixed; top: 0; left: 0; width: 100%; z-index: 10000; border-radius: 0; pointer-events: none; }
+body.travaille, body.travaille button, body.travaille a, body.travaille summary { cursor: progress; }
+
+/* LE VOILE DU DEMARRAGE : la page ne se montre qu'une fois peinte, d'un coup ; si cela dure, il dit ce que fait le
+   moteur (js/demarrage.js). */
 #chargement { position: fixed; inset: 0; z-index: 9999; display: flex;
   align-items: center; justify-content: center;
   background: var(--fond); color: var(--discret); }

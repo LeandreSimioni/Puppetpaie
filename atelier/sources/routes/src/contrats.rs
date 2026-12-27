@@ -941,8 +941,8 @@ pub(crate) struct VersionsDuContrat {
 type RangDesVersions = crate::ecran::RangDeLEcran<crate::SansCharge>;
 
 /// UNE VERSION DU CONTRAT, telle que la frise la montre : une validation, son titre (« Version 1, validée le 14/11/2026 à
-/// 10:05 »), l'etat de la carte ce jour-la (`documents::validation_en_clair`), les papiers partis sur elle, et le geste qui y
-/// fait revenir la carte (aucun sur celle qui vaut).
+/// 10:05 »), l'etat de la carte ce jour-la (`documents::validation_en_clair`), les papiers partis sur elle, et le geste
+/// qui y fait revenir la carte (aucun sur celle qui vaut).
 #[derive(Debug)]
 pub(crate) struct VersionDuContrat {
     titre: String,
@@ -958,7 +958,8 @@ pub(crate) struct VersionDuContrat {
 
 impl VersionDuContrat {
     /// SES RANGS, dans la frise : la version (son titre ; l'etat de la carte, ce qui est parti d'autre sur elle, ou qu'elle
-    /// vaut aujourd'hui ; le geste qui y fait revenir la carte), puis chaque papier parti sur elle (sa pastille, ses gestes).
+    /// vaut aujourd'hui ; le geste qui y fait revenir la carte), puis chaque papier parti sur elle (sa pastille, ses
+    /// gestes).
     fn en_rangs(self) -> impl Iterator<Item = RangDesVersions> {
         let partis = (!self.partis.is_empty()).then(|| format!("Parti : {}", self.partis.join(" ; ")));
         let dit = self.etat.into_iter().chain(partis).chain(self.aujourd_hui.map(String::from)).collect();
@@ -981,8 +982,8 @@ fn valide_du_vise(ctx: &Contexte, salarie: &IdSalarie, numero: &NumeroContrat) -
         .ok_or_else(|| socle::refus!("Aucun engagement validé de {} sous le contrat {}. Rien n'est écrit.", ctx.nomme(salarie), numero))
 }
 
-/// CE QUE DISAIT LA VALIDATION `v`, en clair (`documents::validation_en_clair`) ; ce qui ne s'en lit plus se dit a sa place, et
-/// les autres se montrent.
+/// CE QUE DISAIT LA VALIDATION `v`, en clair (`documents::validation_en_clair`) ; ce qui ne s'en lit plus se dit a sa
+/// place, et les autres se montrent.
 pub(crate) fn etat_de_la_validation(ctx: &Contexte, saisie: Option<&engagement::stock::Saisie>) -> R<Vec<String>> {
     let Some(s) = saisie else { return Ok(vec!["Ce que disait cette validation ne se lit plus.".to_string()]) };
     Ok(match socle::echec::ou_son_refus(documents::validation_en_clair::etat_en_clair(ctx, s))? {
@@ -991,15 +992,16 @@ pub(crate) fn etat_de_la_validation(ctx: &Contexte, saisie: Option<&engagement::
     })
 }
 
-/// `versions-du-contrat` : l'historique des validations du contrat vise (`stock::Ecrit::validations`), chacune avec l'etat de
-/// sa carte et les papiers partis sur elle. Rien ne s'y compare. Lu au journal ; rien n'est ecrit.
+/// `versions-du-contrat` : l'historique des validations du contrat vise (`stock::Ecrit::validations`), chacune avec
+/// l'etat de sa carte et les papiers partis sur elle. Rien ne s'y compare. Lu au journal ; rien n'est ecrit.
 fn versions_du_contrat(ctx: &Contexte, c: ChargeVersions) -> R<VersionsDuContrat> {
     use socle::ecran::EtatDEcran;
     let v = valide_du_vise(ctx, &c.salarie, &c.numero)?;
     let validations = v.objet().brut.validations();
     let journal = envois::journal::lu(&ctx.racine)?;
-    // Ce qui part va a la validation qui vaut quand il part : celle de son numero, ou la derniere avant lui (un recalcul prend
-    // un numero sans etre une validation). Une ancienne ligne qui ne dit pas sa version : celle qui valait ce jour-la.
+    // Ce qui part va a la validation qui vaut quand il part : celle de son numero, ou la derniere avant lui (un
+    // recalcul prend un numero sans etre une validation). Une ancienne ligne qui ne dit pas sa version : celle qui
+    // valait ce jour-la.
     let rang_du_numero = |n: engagement::stock::VersionDeLEngagement| validations.iter().rposition(|x| x.numero().is_some_and(|m| m <= n));
     let rang_de = |p: &engagement::departs::Papier| match p.version {
         Some(n) => rang_du_numero(n),
@@ -2174,10 +2176,10 @@ impl ContratPartiLu {
         Ok(Some(ContratPartiLu { salarie: salarie.clone(), debut, numero, parti, departs: journal.departs, siens }))
     }
 
-    /// CE QUE L'ENGAGEMENT PRESENT CHANGE A CE QUE DISAIT LE PAPIER parti sur la version `depuis` : la liste de ce qui change
-    /// (`engagement::etats::changements_depuis`), et rien d'autre. Au premier de ses mois dont le texte du contrat change,
-    /// les articles se citent, l'ancien et le nouveau ; ce qu'aucun d'eux ne dit (`documents::avenant::dit_par_un_article`) se
-    /// dit en clair.
+    /// CE QUE L'ENGAGEMENT PRESENT CHANGE A CE QUE DISAIT LE PAPIER parti sur la version `depuis` : la liste de ce qui
+    /// change (`engagement::etats::changements_depuis`), et rien d'autre. Au premier de ses mois dont le texte du
+    /// contrat change, les articles se citent, l'ancien et le nouveau ; ce qu'aucun d'eux ne dit
+    /// (`documents::avenant::dit_par_un_article`) se dit en clair.
     fn comparer(&self, ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, depuis: engagement::stock::VersionDeLEngagement) -> R<ComparaisonDuContrat> {
         let ContratPartiLu { salarie, debut, numero: numero_parti, parti, departs, siens } = self;
         let mois_parti = parti.mois;
@@ -2232,9 +2234,10 @@ impl ContratPartiLu {
     /// `parti_le`. Aucun, aussi, quand la version partie n'a ecrit aucune paie : son ancien texte ne se lit pas.
     ///
     /// L'ancien texte s'ecrit du modele avec les valeurs de la version partie, au mois compare (ou, pour un contrat sans
-    /// terme dont cette version n'avait pas encore ecrit ce mois, a son dernier mois d'avant : ses termes s'y reconduisent).
-    /// Ce que le contrat parti a dit est ecrit : la validation de la version sur laquelle il est parti a ecrit la page de
-    /// chacun de ses chapitres, et la version passee les garde (`engagement::paies::de_la_version`). Rien ne s'y recalcule.
+    /// terme dont cette version n'avait pas encore ecrit ce mois, a son dernier mois d'avant : ses termes s'y
+    /// reconduisent). Ce que le contrat parti a dit est ecrit : la validation de la version sur laquelle il est parti a
+    /// ecrit la page de chacun de ses chapitres, et la version passee les garde (`engagement::paies::de_la_version`).
+    /// Rien ne s'y recalcule.
     fn articles(
         &self, ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, (passee, parti_le): (engagement::stock::Version, &Jour), ent: &droit::fiche::ChampsEntreprise, mois_compare: Mois, p: &engagement::calcul::Paie,
     ) -> R<Vec<documents::avenant::Modification>> {
@@ -2261,8 +2264,9 @@ impl ContratPartiLu {
     }
 }
 
-/// LE JOUR D'EFFET QUE L'AVENANT PROPOSE : celui du premier changement qui se fait signer (`Changements::effet`) ; quand aucun
-/// ne se signe, celui du premier changement ; sans changement, le debut du contrat, qu'aucun avenant ne date.
+/// LE JOUR D'EFFET QUE L'AVENANT PROPOSE : celui du premier changement qui se fait signer (`Changements::effet`) ;
+/// quand aucun ne se signe, celui du premier changement ; sans changement, le debut du contrat, qu'aucun avenant ne
+/// date.
 fn effet_propose(changements: &Changements, debut: Jour) -> Jour {
     match changements.effet().or(changements.tous().first().map(|c| c.depuis)) {
         Some(jour) => jour,

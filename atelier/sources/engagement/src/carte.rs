@@ -1382,8 +1382,8 @@ pub enum GesteDeLigne {
     /// Le jour `jour` quitte la ligne `ligne`, avec tout ce qu'il y dit (sa quantite, ses heures, son lieu).
     RetirerUnJour { ligne: crate::ligne::RangDeLigne, jour: Jour },
     /// LE JOUR `jour` DE LA LIGNE `ligne` (sans jour : chacun) QUI NE DIT PAS SA FACTURE PREND CELLE DE `montant`, le taux
-    /// qu'elle paie : la compagnie a la facture, d'au moins ce montant (Leandre, 27/12/2026 : « une date où j'ai la facture,
-    /// une date où j'ai pas ») ; un montant deja tape reste. `null` : il n'en dit plus.
+    /// qu'elle paie : la compagnie a la facture, d'au moins ce montant (Leandre, 27/12/2026 : « une date où j'ai la
+    /// facture, une date où j'ai pas ») ; un montant deja tape reste. `null` : il n'en dit plus.
     Factures {
         ligne: crate::ligne::RangDeLigne,
         #[serde(default, skip_serializing_if = "Option::is_none")]

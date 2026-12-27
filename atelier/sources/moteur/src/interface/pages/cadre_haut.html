@@ -47,7 +47,8 @@
   let ETAT = null;
   // `appel` rend toujours `{ok, resultat}` ou `{ok: false, refus}` (la cale de la fenêtre).
   // Les gestes que la réponse porte arrivent avec la fiche de leur route (`lireLesFiches`, js/avance.js).
-  const api = (nom, charge) => appel(nom, charge).then(async (r) => {
+  const api = (nom, charge) => auTravail(async () => {
+    const r = await appel(nom, charge);
     if (!r.ok) throw new Error(r.refus.phrase);
     if (nom !== PORTES?.routes) await lireLesFiches(routesDesGestes(r.resultat, []));
     return r.resultat;

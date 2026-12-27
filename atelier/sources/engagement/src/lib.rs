@@ -4113,8 +4113,9 @@ pub fn preavis(ctx: &Contexte, e: &saisie::Carte, contrat: &Periode, motif: Opti
 }
 
 /// LES LIGNES `presentes` SONT-ELLES CELLES DE `partie` ARRETEES A LA `fin` (AAAA-MM-JJ) d'un contrat rompu
-/// (`convenu::coupes_par_la_rupture`) : une ligne garde ses jours et son planning jusqu'a la fin (`carte::Changements::appliquer`
-/// retire le planning d'apres), celle qui n'en a plus disparait, et la quantite d'une ligne coupee ne croit pas.
+/// (`convenu::coupes_par_la_rupture`) : une ligne garde ses jours et son planning jusqu'a la fin
+/// (`carte::Changements::appliquer` retire le planning d'apres), celle qui n'en a plus disparait, et la quantite d'une
+/// ligne coupee ne croit pas.
 pub(crate) fn lignes_coupees_a_la_fin(partie: &[LignePaie], presentes: &[LignePaie], fin: Jour) -> bool {
     let mut attendues: Vec<(LignePaie, bool)> = Vec::new();
     for l in partie {

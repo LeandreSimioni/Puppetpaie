@@ -161,8 +161,8 @@ fn le_repas_et_la_nuitee_au_dela_de_leur_limite_entrent_dans_l_assiette() {
     let justifie = nuits("70.28");
     assert!(ligne(&justifie, "nuitee_au_dela").is_none());
     assert_eq!(n(&justifie["brut"]), n(&sans["brut"]));
-    // « TOUT », en tête des « Facture conservée » : la case de la colonne remplit les nuits vides au taux payé, garde celle qu'on a tapée, et
-    // les vide toutes une fois cochée.
+    // « TOUT », en tête des « Facture conservée » : la case de la colonne remplit les nuits vides au taux payé, garde
+    // celle qu'on a tapée, et les vide toutes une fois cochée.
     let toutes = |p: &Value| p["ouverte"]["carte"]["lignes"][1]["par_jour"]["tetes"].as_array().unwrap().iter().find(|x| x["titre"] == "Facture").expect("la colonne des factures")["toutes"].clone();
     let cliquer = |case: &Value| -> Value {
         let r = reussi(&route(&c, "enregistrer-saisie", json!({"mois": "2026-11", "carte": carte.borrow().clone(), "changements": [case["changement"]]}), "2026-11-02")).clone();

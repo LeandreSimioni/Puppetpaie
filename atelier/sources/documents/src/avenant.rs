@@ -453,7 +453,8 @@ fn texte_brut(texte: &str, vals: &modele::Valeurs) -> R<String> {
 /// Un article du contrat qui a change depuis la version sur laquelle il est parti : son numero, son titre, et pour chaque
 /// paragraphe change l'ancien texte, le nouveau et son rang dans l'article. Un alinea conditionnel qui n'etait pas ecrit
 /// n'a pas d'ancien texte, celui qui ne l'est plus pas de nouveau : `avant` et `apres` n'ont pas toujours autant de textes.
-/// `changes` : les champs de ces paragraphes qui ne valent plus la meme chose, ce que l'article dit donc (`dit_par_un_article`).
+/// `changes` : les champs de ces paragraphes qui ne valent plus la meme chose, ce que l'article dit donc
+/// (`dit_par_un_article`).
 pub struct Modification {
     pub numero: usize,
     pub article: String,
@@ -728,8 +729,8 @@ fn changement_en_clair(ctx: &Contexte, nat: &droit::natures::Nature, c: &Changem
 }
 
 /// CE QU'UNE LIGNE COMPTE ET CE QU'ELLE PAIE, dans une phrase, au jour `jour` : ce qui se compte, par sa quantite (« 1
-/// cachet de représentation à 150,00 € », « 1 service (3 h) à 90,00 € », `heures` : celles de chacun) ; le reste, par son nom
-/// (« repas à 20,00 € », « 2 × repas à 20,00 € »).
+/// cachet de représentation à 150,00 € », « 1 service (3 h) à 90,00 € », `heures` : celles de chacun) ; le reste, par
+/// son nom (« repas à 20,00 € », « 2 × repas à 20,00 € »).
 pub(crate) fn compte_et_taux(ctx: &Contexte, l: &LignePaie, jour: &Jour, heures: Option<socle::grandeurs::HeuresParUnite>) -> R<String> {
     use droit::catalogue::Unite;
     let r = ctx.lu.catalogues()?.rubrique(l.rubrique(), jour)?;

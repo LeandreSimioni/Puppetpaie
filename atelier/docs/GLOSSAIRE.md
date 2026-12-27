@@ -237,7 +237,7 @@ lisent au-dessus du type, dans le code.
 | la relève en deux temps, la seule forme d'un geste qui va chercher la réponse d'un organisme | `routes::guichet::AChercher`, `ApresLaBoite` | `routes/src/guichet.rs` |
 | ce que l'aller a lu de la liste d'une plate-forme | `PlageListee`, `PieceRatee` | `envois/src/releve_retours.rs` |
 | numéro d'ordre d'un signalement tel qu'il arrive à la marche qui l'écrit | `OrdreDuSignalement` | `routes/src/imprevus.rs` |
-| ce que le passage de l'ouverture fait, décidé sur ce que sa marche lit | `DecisionDuPassage`, `LesCanaux`, `RetoursAChercher`, `RetoursDesCanaux` | `routes/src/gestes/ouverture.rs` |
+| ce que l'ouverture prépare avant de montrer la compagnie, puis ce que son passage fait, décidé sur ce que sa marche lit | `Preparee`, `DecisionDuPassage`, `LesCanaux`, `RetoursAChercher`, `RetoursDesCanaux` | `routes/src/gestes/ouverture.rs` |
 | un dépôt parti que sa phrase attend | `Parti` | `routes/src/depots.rs` |
 | marque qu'une marche pose sur ce qu'elle décide et que les marches d'après finissent | `routes::guichet::Marque`, `Marquable`, `Registre`, `EnCours` | `routes/src/guichet.rs` |
 | lettre au guichet | `routes::guichet::AuGuichet`, `DeclarationAuGuichet` | `routes/src/guichet.rs` |

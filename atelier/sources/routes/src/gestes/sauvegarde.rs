@@ -28,7 +28,25 @@ const INDISPONIBLE_D_AFFILEE: usize = 3;
 ///
 /// `ce_poste` : ce poste, tel que la main le nomme sur le Drive (`PosteSurLeDrive::de_ce_poste` ; un test le tire d'une
 /// cle de son dossier, `PosteSurLeDrive::du_coffre`).
+///
+/// LE DRIVE EST EN ARRIERE-PLAN (Leandre, 27/12/2026 : « Il doit jamais empêcher autre chose de se faire ») : la
+/// sauvegarde se fait hors de toute marche, meme appelee dans l'une. Chaque fichier se lit dans une marche a lui, le
+/// temps de le lire : elle attend son tour derriere ce que la personne a demande, et rien n'attend derriere elle plus
+/// d'un fichier. Un envoi en vol (une DSN, des contrats) la met en pause (`EnvoisEnFond::laisser_passer`).
 pub fn sauvegarder(
+    racine: &Path,
+    racine_drive: &str,
+    tout: bool,
+    ce_poste: &PosteSurLeDrive,
+    client: Option<&mut dyn Drive>,
+    avancer: &mut dyn FnMut(usize, usize, usize) -> socle::echec::R<()>,
+) -> Result<Sauvegarde, ErreurGoogle> {
+    socle::marche::dehors(|| passer(racine, racine_drive, tout, ce_poste, client, avancer))
+}
+
+/// Le passage de la sauvegarde (`sauvegarder`), hors de toute marche ; ce qu'il ecrit dans la compagnie (son identite,
+/// l'index, un incident) prend la sienne.
+fn passer(
     racine: &Path,
     racine_drive: &str,
     tout: bool,
@@ -45,10 +63,11 @@ pub fn sauvegarder(
         }
     };
     // L'identite de la compagnie sur le Drive, ecrite avant l'inventaire a la premiere sauvegarde : elle part avec elle.
-    let identite = compagnie::sauvegarde::identite(racine).map_err(|e| ErreurGoogle::from(e.reclasser(Classe::Illisible)))?;
+    let identite = crate::marche(|| compagnie::sauvegarde::identite(racine)).map_err(|e| ErreurGoogle::from(e.reclasser(Classe::Illisible)))?;
     let nom = compagnie::installation::nom_de(racine).map_err(ErreurGoogle::from)?;
     let (presents, ecartes) = inventaire(racine)?;
     let index = lire_index(racine)?;
+    let envois = crate::envois_en_fond::de_la_compagnie(racine).map_err(ErreurGoogle::from)?;
 
     let mut resultat = Sauvegarde {
         racine_drive: racine_drive.to_string(),
@@ -145,6 +164,7 @@ pub fn sauvegarder(
 
     for (dossier, fichiers) in par_dossier.iter().filter(|_| compagnie_id.is_some()) {
         let Some(cie) = compagnie_id.as_ref() else { break };
+        envois.laisser_passer();
         // LA COMPAGNIE QUITTEE (`socle::laisser`) : rien de ce qui reste n'entre a l'index, le passage suivant le reprend.
         if socle::laisser::demande() {
             resultat.laissee = true;
@@ -202,6 +222,7 @@ pub fn sauvegarder(
         let mut tries: Vec<&CheminRelatif> = fichiers.iter().collect();
         tries.sort();
         for relatif in tries {
+            envois.laisser_passer();
             if socle::laisser::demande() {
                 resultat.laissee = true;
                 break;
@@ -213,7 +234,7 @@ pub fn sauvegarder(
             }
             let chemin = relatif.dans(racine);
             let nom = relatif.nom();
-            let mut faire = || -> Result<Option<EtatFichier>, ErreurGoogle> {
+            let faire = || -> Result<Option<EtatFichier>, ErreurGoogle> {
                 let locale = EmpreinteMd5::du_fichier(&chemin).map_err(|e| ErreurGoogle::fichier(&e, &chemin))?;
                 // Le fichier de ce nom que `lister` connait (le meme pour decider ET pour remplacer) ; deux de ce nom dans
                 // le Drive : le fichier est reporte, en le disant, et rien ne se choisit.
@@ -227,7 +248,8 @@ pub fn sauvegarder(
                 // ou renvoye par `tout`) ; « neuf » est ce qui est CREE.
                 Ok(Some(if connu.is_some() { EtatFichier::Modifie } else { EtatFichier::Neuf }))
             };
-            match faire() {
+            // Le televersement va au reseau hors de cette marche (`transport::envoyer`).
+            match crate::marche(faire) {
                 Ok(None) => {
                     indisponibles_de_suite = 0;
                     resultat.identiques += 1;
@@ -293,7 +315,7 @@ pub fn sauvegarder(
                 },
             };
             resultat.persistant = phrase_persistante(&garde, socle::temps::secondes())?;
-            ecrire_index(racine, &garde)?;
+            crate::marche(|| ecrire_index(racine, &garde))?;
             noter_les_echecs(racine, &a_noter, garde.echecs.as_ref(), &mut resultat);
         }
         return Ok(resultat);
@@ -305,7 +327,7 @@ pub fn sauvegarder(
             resultat.incidents.push(compagnie::sauvegarde::main_illisible_dite(e));
             let deja_dit = index.as_ref().is_some_and(|i| i.sans_la_main == Some(SansLaMain::Illisible));
             if !deja_dit {
-                if let Err(n) = compagnie::incidents::depuis_exception(racine, e.classe, &e.phrase, None, "sauvegarde", e.a_part.as_ref(), None) {
+                if let Err(n) = crate::marche(|| compagnie::incidents::depuis_exception(racine, e.classe, &e.phrase, None, "sauvegarde", e.a_part.as_ref(), None)) {
                     resultat.incidents.push(format!("La main illisible : le journal des incidents ne l'a pas notée : {}", n.phrase));
                 }
             }
@@ -324,7 +346,7 @@ pub fn sauvegarder(
             },
         };
         resultat.persistant = Some(sans.phrase());
-        ecrire_index(racine, &garde)?;
+        crate::marche(|| ecrire_index(racine, &garde))?;
         return Ok(resultat);
     }
     // LA MARQUE DU DOSSIER, quand ce passage a envoye quelque chose : la date de cette sauvegarde et ce que la compagnie
@@ -360,7 +382,7 @@ pub fn sauvegarder(
         sans_la_main: None,
     };
     resultat.persistant = phrase_persistante(&nouvel_index, socle::temps::secondes())?;
-    ecrire_index(racine, &nouvel_index)?;
+    crate::marche(|| ecrire_index(racine, &nouvel_index))?;
     noter_les_echecs(racine, &a_noter, nouvel_index.echecs.as_ref(), &mut resultat);
     Ok(resultat)
 }
@@ -377,7 +399,7 @@ fn noter_les_echecs(racine: &Path, a_noter: &[(String, ErreurGoogle)], echecs: O
             continue;
         }
         let nature = (e.raison == Some(envois::drive::RaisonDeGoogle::DrivePlein)).then_some(compagnie::incidents::REFUS);
-        if let Err(n) = compagnie::incidents::depuis_exception(racine, e.echec.classe, &e.echec.phrase, nature, "sauvegarde", e.echec.a_part.as_ref(), None) {
+        if let Err(n) = crate::marche(|| compagnie::incidents::depuis_exception(racine, e.echec.classe, &e.echec.phrase, nature, "sauvegarde", e.echec.a_part.as_ref(), None)) {
             resultat.incidents.push(format!("{} : le journal des incidents ne l'a pas noté : {}", cle, n.phrase));
         }
     }

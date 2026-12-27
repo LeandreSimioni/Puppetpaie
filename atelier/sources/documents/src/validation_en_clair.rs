@@ -23,8 +23,8 @@ const CLAUSES: [Champ; 20] = [
     Champ::BacPro, Champ::ClausesParticulieres,
 ];
 
-/// CE QUE DISAIT LA SAISIE `s` : ses dates, chaque ligne avec ses jours, chaque clause dite ; puis ce qu'un avenant y change
-/// a un jour, et ce que chaque mois suivant dit de lui seul.
+/// CE QUE DISAIT LA SAISIE `s` : ses dates, chaque ligne avec ses jours, chaque clause dite ; puis ce qu'un avenant y
+/// change a un jour, et ce que chaque mois suivant dit de lui seul.
 pub fn etat_en_clair(ctx: &Contexte, s: &Saisie) -> R<Vec<String>> {
     let manque = engagement::carte::manque;
     let nat = s.carte.nature.ok_or_else(|| manque(Champ::Nature))?.proprietes()?;
@@ -57,9 +57,9 @@ fn de_la_carte(ctx: &Contexte, nat: &Nature, c: &Carte, jour: &Jour) -> R<Vec<St
     Ok(out)
 }
 
-/// UNE LIGNE ET SES JOURS : « 2 cachets de représentation à 150,00 € : 14/11 et 15/11 ». Les jours qui precisent la meme chose
-/// (leur quantite, leurs heures, leur lieu, leur detail, leur facture, leurs cases) se disent ensemble : « 1 nuitée à
-/// 90,00 € : 14/11 (facture 90,00 €) ; 15/11 ».
+/// UNE LIGNE ET SES JOURS : « 2 cachets de représentation à 150,00 € : 14/11 et 15/11 ». Les jours qui precisent la
+/// meme chose (leur quantite, leurs heures, leur lieu, leur detail, leur facture, leurs cases) se disent ensemble : « 1
+/// nuitée à 90,00 € : 14/11 (facture 90,00 €) ; 15/11 ».
 fn de_la_ligne(ctx: &Contexte, l: &LignePaie, jour: &Jour) -> R<String> {
     let mut groupes: Vec<(String, Vec<String>)> = Vec::new();
     for d in l.dates().iter().chain(l.planning()) {

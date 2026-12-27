@@ -161,8 +161,8 @@ fn case(t: &Table) -> Option<String> {
     Some(format!("{} ({}, {}) : {}", mot(cle), mot(libelle), mot(forme), if valeur.is_empty() { "vide" } else { &valeur }))
 }
 
-/// UNE COCHE : celle d'un bloc (`crate::ecran::CocheDUnBloc` : sa cle, son libelle), ou celle qui porte son changement et n'a
-/// pas de cle (`crate::mois::CaseDeLaFacture`), et si elle est cochee ; « non » est une reponse.
+/// UNE COCHE : celle d'un bloc (`crate::ecran::CocheDUnBloc` : sa cle, son libelle), ou celle qui porte son changement
+/// et n'a pas de cle (`crate::mois::CaseDeLaFacture`), et si elle est cochee ; « non » est une reponse.
 fn coche(t: &Table) -> Option<String> {
     let (libelle, cochee) = (mot(la(t, "libelle")?), t.iter().find(|(k, _)| k == "cochee").map(|(_, v)| mot(v))?);
     Some(match la(t, "cle") {
