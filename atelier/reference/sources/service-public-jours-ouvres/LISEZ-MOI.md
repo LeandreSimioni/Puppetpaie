@@ -32,7 +32,7 @@ Nulle part encore.
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `service-public-jour-ouvrable-ouvre-franc-calendaire-20260430.pdf` : `141bd516df42c6a023ef70f3512f1a8f0de3c927ba82c9d950eca6d82508a144`
 - `service-public-jour-ouvrable-ouvre-franc-calendaire-20260430.txt` : `0bad06a225d740d29c3bc86dde68564fb089fbedf47d7ae52ee3102dbc497351`

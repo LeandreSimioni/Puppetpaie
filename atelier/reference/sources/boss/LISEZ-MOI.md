@@ -236,7 +236,7 @@ Ce que le moteur en lit, pour une indemnité de licenciement plus haute que ce q
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `boss-allegements-generaux-20261123.pdf` : `96939404eefe87b53bf974d4245018a61a9a9e26ef204bb999286ff8008b099e`
 - `boss-allegements-generaux-20261123.txt` : `a811e5596fd06fc72689dbd3562913e62961686576aa64862eebc875ee7f0e85`

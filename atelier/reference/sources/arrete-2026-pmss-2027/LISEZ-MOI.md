@@ -28,7 +28,7 @@ soit **30 €**.
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `dila-jorf-arrete-pmss-2027-20261128.txt` : `98f9b57e6fc1aba20c2d7f8f5475554af563aa69f480533b54649e6b3bff76af`
 - `dila-jorf-arrete-pmss-2027-article-1-20261128.xml` : `af36ad85d4dfdc9026dfe44af59956e571eda2c3cd838b0f956bc32d59b4f39e`

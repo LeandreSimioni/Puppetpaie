@@ -29,7 +29,7 @@ Le moteur : `engagement::convenu` (`Part::EnPlus`, `remunerations_baissees`).
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `legifrance-cass-soc-19821020-80-41143-20261223.pdf` : `9305e077603e90d4575914512ada9083a9f0558795b93d2c7582ebbd3fe051f8`
 - `legifrance-cass-soc-19821020-80-41143-20261223.txt` : `d0934d167ee838629e8677176c2fe3fe4a199ac7dea9e63071c382a67dc0756c`

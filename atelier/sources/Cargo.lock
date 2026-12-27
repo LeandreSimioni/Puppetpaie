@@ -91,18 +91,16 @@ dependencies = [
  "engagement",
  "envois",
  "fabrique-pdf",
- "flate2",
  "icu_normalizer",
  "import",
  "moteur",
  "mur",
  "regex",
  "routes",
- "roxmltree 0.20.0",
  "serde",
  "serde_json",
  "socle",
- "ureq",
+ "textes",
  "zip",
 ]
 
@@ -1936,6 +1934,25 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.6",
+]
+
+[[package]]
+name = "textes"
+version = "0.1.0"
+dependencies = [
+ "compagnie",
+ "disque",
+ "droit",
+ "fabrique-pdf",
+ "flate2",
+ "icu_normalizer",
+ "mur",
+ "regex",
+ "roxmltree 0.20.0",
+ "serde",
+ "serde_json",
+ "socle",
+ "ureq",
 ]
 
 [[package]]

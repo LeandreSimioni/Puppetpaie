@@ -99,7 +99,7 @@ Ce dossier est dans le dépôt public de PuppetPaie. Les originaux suivants, d'u
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `20061220_Accord-interbranche_Prevoyance_IdS-1.pdf` : `dbcc6f90bf20e94806eaf0049aab1ff0540ae9de7d6785d8f1fe7b7a2f577a13`
 - `20080616_AccordInterbrPrevoyance_IdS_Avenant-1.pdf` : `944601395fd7212cbc9cdd21a5e929667bc6fa3a6452a4da60ef51fb2d30df3f`

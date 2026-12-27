@@ -166,7 +166,7 @@ contraire, pour un autre objet (les blocs S89).
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `bofip-boi-ir-pas-20-20-30-10-20230626.html` : `9abd874cf6e64e1f8109601d694d1eb11c7528e2050c47ea0af3b59289c2f547`
 - `bofip-boi-ir-pas-20-20-30-10-20230626.txt` : `ab42b93b56d27d3827395ece8ed1abeb5878e6b8692fd20fcfba0e777d55b776`

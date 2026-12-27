@@ -26,7 +26,7 @@ n'est due qu'« à l'issue » du contrat) ; L1243-10 ne nomme pas ce cas. Aucun 
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `legifrance-code-travail-L1221-19-a-L1221-26-20261105.pdf` : `05abd631e27611f3d53f9cde1e77c75a782b7998ce30ce63d652670d891c8d40`
 - `legifrance-code-travail-L1221-19-a-L1221-26-20261105.txt` : `22dbb4fc138433f0c8560b2f1ed4c6f50e2a1491b5bd682c35eb97163e88b43e`

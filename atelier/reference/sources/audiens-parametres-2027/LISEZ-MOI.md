@@ -22,6 +22,6 @@ des cadres (p. 4). Les taux de retraite (p. 3) confirment ceux de 2026.
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `audiens-parametres-et-taux-2027-20261222.txt` : `b65d9feaae45354692f54a07575da0929b122a78a9a6b599ab25f496ab498b68`

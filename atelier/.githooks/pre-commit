@@ -1,18 +1,15 @@
 #!/bin/sh
-# Refuse un commit qui emporterait une donnee personnelle : `moteur-atelier verifier-avant-commit --indexes`
-# (atelier/sources/atelier/src/verifier_avant_commit.rs) juge ce que l'index porte -- les NIR, IBAN et BIC
+# Refuse un commit qui emporterait une donnee personnelle : `textes verifier-avant-commit --indexes`
+# (atelier/sources/textes/src/verifier_avant_commit.rs) juge ce que l'index porte -- les NIR, IBAN et BIC
 # sans la marque d'invention, et les vraies valeurs de prive/config/ quand il est la.
 #
 # A poser une fois, depuis la racine du depot :
 #
 #     git config core.hooksPath atelier/.githooks
 #
-# Le programme : PUPPETPAIE_FABRIQUE s'il nomme un `moteur-atelier`, sinon celui que Cargo a compile (le binaire du
-# nuage, jamais livre : `cargo build --profile essais -p atelier`), dans la cible de l'espace (CARGO_TARGET_DIR, sinon
-# atelier/sources/target) ou dans celle de l'atelier, a cote (`<cible>-atelier`), profils `essais`, `release` ou `debug` ;
-# sinon celui que le depot garde compile (atelier/sources/atelier/bin/linux/moteur-atelier), sans rien compiler.
-# Le premier qui connait la commande juge ; si aucun ne la connait, le commit est refuse : un garde qui n'a pas tourne ne
-# laisse pas passer.
+# Le programme : `textes`, que Cargo a compile (`cargo build --profile essais -p textes`, deux minutes), dans la cible de
+# l'espace (CARGO_TARGET_DIR, sinon atelier/sources/target), profils `essais` ou `debug` ; ou celui que nomme
+# PUPPETPAIE_TEXTES. S'il n'y en a aucun, le commit est refuse : un garde qui n'a pas tourne ne laisse pas passer.
 #
 # Pour passer outre en connaissance de cause : git commit --no-verify.
 # Ne le faire qu'apres avoir REGARDE ce qui est signale.
@@ -25,16 +22,15 @@ unix() {
 }
 
 cible=$(unix "${CARGO_TARGET_DIR:-$racine/atelier/sources/target}")
-voulu=$(unix "$PUPPETPAIE_FABRIQUE")
+voulu=$(unix "$PUPPETPAIE_TEXTES")
 
-for p in "$voulu" \
-         "$cible/essais/moteur-atelier" "$cible/release/moteur-atelier" "$cible/debug/moteur-atelier" \
-         "$cible-atelier/essais/moteur-atelier" "$cible-atelier/release/moteur-atelier" "$cible-atelier/debug/moteur-atelier" \
-         "$cible/essais/moteur-atelier.exe" "$cible/release/moteur-atelier.exe" "$cible/debug/moteur-atelier.exe" \
-         "$racine/atelier/sources/atelier/bin/linux/moteur-atelier"; do
+for p in "$voulu" "$cible/essais/textes" "$cible/debug/textes" "$cible/essais/textes.exe" "$cible/debug/textes.exe"; do
     [ -n "$p" ] && [ -f "$p" ] || continue
-    case "$(basename "$p")" in moteur-atelier | moteur-atelier.exe) ;; *) continue ;; esac
-    "$p" verifier-avant-commit --aide >/dev/null 2>&1 || continue
+    if [ "$racine/atelier/sources/textes/src/verifier_avant_commit.rs" -nt "$p" ]; then
+        echo "Commit refuse : $p date d'avant ses sources (textes/src/verifier_avant_commit.rs)."
+        echo "Le refaire : cd atelier/sources && cargo build --profile essais -p textes"
+        exit 1
+    fi
     "$p" verifier-avant-commit --indexes
     code=$?
     [ "$code" -eq 0 ] && exit 0
@@ -48,7 +44,7 @@ for p in "$voulu" \
     exit 1
 done
 
-echo "Commit refuse : aucun moteur-atelier ne connait verifier-avant-commit."
-echo "Le compiler : cd atelier/sources && cargo build --profile essais -p atelier"
+echo "Commit refuse : le programme 'textes' n'est pas compile."
+echo "Le compiler : cd atelier/sources && cargo build --profile essais -p textes"
 echo "Pour passer outre malgre tout : git commit --no-verify"
 exit 1

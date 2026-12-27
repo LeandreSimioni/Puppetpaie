@@ -12,7 +12,7 @@ conteneur. `legifrance-3090-annexe-I-20261110.pdf` tel que servi, transcription 
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `legifrance-3090-annexe-I-20261110.pdf` : `b15a495ebabb0ca993ef6218e891fa6c03ec9a5f4935ffa3eb665b6a6e62d3f5`
 - `legifrance-3090-annexe-I-20261110.txt` : `8600ec232c5ce1f2f450e88d4cd862dd2fcb24eca8aa5e5fcf7afd78d7f12235`

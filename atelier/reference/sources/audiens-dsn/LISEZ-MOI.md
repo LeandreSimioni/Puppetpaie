@@ -94,7 +94,7 @@ qu'à la dernière DSN du trimestre (FAQ DSN des organismes complémentaires, `.
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `audiens-conges-spectacles-mode-emploi-employeur-20261030.txt` : `ce2f2daffa239ae121b9e0b0ad2f1d93200fde96239725a513575d3c6f135ec6`
 - `audiens-declarer-payer-conges-spectacles-20261020.md` : `a233697d4bfcfd77665527bc81f5784499348fca32ddb758be4ca299ea6d565b`

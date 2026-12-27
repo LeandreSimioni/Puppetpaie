@@ -28,7 +28,7 @@ et à côté des réductions de l'art. 2 (`droit::missions::RepasOfferts`, `droi
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `dgafp-guide-frais-de-mission-2019-20261201.pdf` : `ce84b9e5766db4ffb52cc10d8db6f381abf849a48169a4d71bac88f595f895aa`
 - `dgafp-guide-frais-de-mission-2019-20261201.txt` : `25ccece207130e80ce5c46d72e8e834cce1bb6c7ed28297c291530ee46760239`

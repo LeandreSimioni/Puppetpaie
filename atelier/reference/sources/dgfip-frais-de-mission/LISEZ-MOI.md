@@ -8,7 +8,7 @@ refuse le conteneur du nuage) :
 | `dgfip-frais-de-mission-etranger-20261103.csv` | <https://data.economie.gouv.fr/explore/dataset/dgfip-frais-de-mission-etranger/> | l'indemnité journalière de mission par pays (`code_pays`, `nom_pays`), en monnaie locale (`code_monnaie`), et sa date d'effet (`date`) ; 961 lignes |
 | `dgfip-taux-de-change-20261103.csv` | <https://data.economie.gouv.fr/explore/dataset/dgfip-taux-de-change/> (l'identifiant du jeu est confirmé par sa fiche, `dgfip-taux-de-change-fiche-20261201.json`) | le taux de chancellerie d'une monnaie (`monnaie_source`) pour un pays (`code_pays`), en euros pour une unité (`taux`), daté (`date`, le 1er ou le 16 du mois, quand il change) ; 24 168 lignes |
 | `dgfip-taux-de-change-20261119.csv` | le même jeu, exporté le 19/11/2026 par Léandre sur son poste (le fichier servi se nomme `dgfip-taux-de-change.csv` : l'identifiant du jeu est donc bien celui-là) | les mêmes colonnes ; 24 256 lignes. Il ne dit pas plus que le premier de quel jour est le taux d'une mission : l'inférence ci-dessous reste une inférence |
-| `dgfip-taux-de-change-fiche-20261201.json`, `dgfip-frais-de-mission-etranger-fiche-20261201.json` | la fiche de chaque jeu, servie par l'API du catalogue le 01/12/2026 (<https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/dgfip-taux-de-change>, `…/dgfip-frais-de-mission-etranger`) | `"dataset_id": "dgfip-taux-de-change"`, titre « DGFIP - Taux de change (chancellerie) », description « Taux de chancellerie en vigueur avec historique complet. Mise à jour mensuelle », éditeur DGFIP ; `"dataset_id": "dgfip-frais-de-mission-etranger"`, « Barème des frais de mission en cours ». Les identifiants qu'emploie `moteur-atelier releve-missions` sont les bons. Ni l'une ni l'autre ne dit de quel jour est le taux d'une mission |
+| `dgfip-taux-de-change-fiche-20261201.json`, `dgfip-frais-de-mission-etranger-fiche-20261201.json` | la fiche de chaque jeu, servie par l'API du catalogue le 01/12/2026 (<https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/dgfip-taux-de-change>, `…/dgfip-frais-de-mission-etranger`) | `"dataset_id": "dgfip-taux-de-change"`, titre « DGFIP - Taux de change (chancellerie) », description « Taux de chancellerie en vigueur avec historique complet. Mise à jour mensuelle », éditeur DGFIP ; `"dataset_id": "dgfip-frais-de-mission-etranger"`, « Barème des frais de mission en cours ». Les identifiants qu'emploie `textes releve-missions` sont les bons. Ni l'une ni l'autre ne dit de quel jour est le taux d'une mission |
 | `dgfip-webpays-20261103.txt`, `dgfip-webmonn-20261103.txt` | (les mêmes, tables annexes) | les pays et les monnaies, avec leurs remplacements |
 
 **Ce qu'on en lit.**
@@ -34,8 +34,8 @@ refuse le conteneur du nuage) :
 réduits à ce qu'une paie peut lire : pour chaque lieu, les lignes en vigueur depuis le 1er janvier de la plus ancienne
 année dont un barème est livré (`droit::missions::pour_les_paies` ; 2025 au 03/11/2026 : 87 Ko au lieu de 1,3 Mo pour
 les taux). Les tables entières restent ici. `droit::missions` les lit, `engagement::journees_a_l_etranger` en tire la
-limite d'un jour à l'étranger (le pays d'une ligne « Journée à l'étranger »). `moteur-atelier releve-missions`
-(`atelier/sources/atelier/src/releve/missions.rs`) les relève par l'API d'opendatasoft avant chaque publication,
+limite d'un jour à l'étranger (le pays d'une ligne « Journée à l'étranger »). `textes releve-missions`
+(`atelier/sources/textes/src/releve/missions.rs`) les relève par l'API d'opendatasoft avant chaque publication,
 les dépose ici, datées et entières, et livre la part lisible.
 
 `dgfip-bareme-frais-de-mission-etranger-20261201.pdf` : la page « Barème des frais de mission à l'étranger » de la DGFiP
@@ -58,7 +58,7 @@ enregistrée en PDF par Léandre le 01/12/2026. Elle porte sur le passage du fra
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `dgfip-bareme-frais-de-mission-etranger-20261201.pdf` : `c8ffdd097b52f9e314bc4ddf74594b87b176e34642d6e37ecbe3f54b48fd04eb`
 - `dgfip-frais-de-mission-etranger-20261103.csv` : `aed19085ff268e6bb54b84f82bf57e0068884d1a6e1f56ddd9e2b32233ac2331`

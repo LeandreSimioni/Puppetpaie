@@ -50,7 +50,7 @@ titre VII) : 377a, 468a, 488a, 561d, 561e, 561f, 636d ; et, de même, celles des
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `353b.txt` : `9738ee51eddc01a5cc343c9aae291f1288b2280115840918b25a848f8b9b0556`
 - `353c.txt` : `53ae5c99aa175d94f5e2e05b9a925b897a8127ce3ec81aae4be6dd1b6943a8da`

@@ -2,7 +2,7 @@
 //! conventions que le logiciel vise (`droit::conventions_visees`), dans leur ordre, chacune cochee quand le logiciel envoie
 //! son texte entier (`convention::texte_envoye`), avec le jour de la derniere mise a jour de ce texte
 //! (`SourceDuTexte::mis_a_jour_le`).
-//! L'accueil de puppetpaie.fr en montre le tableau : a chaque publication, `moteur-atelier conventions-accueil` l'ecrit
+//! L'accueil de puppetpaie.fr en montre le tableau : a chaque publication, `moteur maj --conventions-accueil` l'ecrit
 //! depuis cette reponse (`conventions_prises`), la Release le joint, et la mise en ligne le pose dans la page.
 
 use std::path::Path;

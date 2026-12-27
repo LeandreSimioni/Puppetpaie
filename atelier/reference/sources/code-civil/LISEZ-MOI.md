@@ -1,6 +1,6 @@
 # Le code civil
 
-Relevé par `moteur-atelier releve-codes` (`atelier/src/releve/codes/textes.rs`, texte `civil`, `LEGITEXT000006070721`),
+Relevé par `textes releve-codes` (`textes/src/releve/codes/textes.rs`, texte `civil`, `LEGITEXT000006070721`),
 dans la base LEGI de la DILA, comme les autres codes : `releve.json` (la version de chaque article et son identifiant),
 `xml/` (le XML de chaque article) et `articles-<date>.md` (le document lisible, `rapport`). Son LEGITEXT se lit dans les
 liens des articles du code du travail déposés qui le citent (« Code civil - art. 2377 », `../code-du-travail/xml/`).
@@ -46,7 +46,7 @@ refait et le nouveau annule et remplace l'ancien (`engagement::etats::etat_des_p
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `articles-20261202.md` : `c5ccf7a21abf79155c16db4a9e5dacfeaed11a330d3bf1b843965f9ccc7efe8f`
 - `articles-20261203.md` : `839a476c29be48e8241f7f51f5fed96e0551b882575cc2c443c776028508dbd9`

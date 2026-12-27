@@ -699,7 +699,7 @@ règlementaire ou conventionnel », et le code 055 sa part exonérée d'impôt ;
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `net-entreprises-de-la-dsn-a-l-attestation-employeur-v3-2-20230328.pdf` : `3a0653bd6580d839451469ba8531e426830e232fb9f6ac34a6dfa3f45ebb52d3`
 - `net-entreprises-de-la-dsn-a-l-attestation-employeur-v3-2-20230328.txt` : `47304ab54a6d306ffe200da69c73635d4bf02d0c03ce85e7f60d0e47db247546`

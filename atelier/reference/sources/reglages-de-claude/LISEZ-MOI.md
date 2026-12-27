@@ -23,6 +23,6 @@ Où une version d'avant avait posé PuppetPaie (`puppetpaie.exe mcp`), et d'où 
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `modelcontextprotocol-connect-local-servers-20261212.md` : `8d7736dcffe7de4f83d375db9871f673525bced1c12c14cbdd791da618f6fc5a`

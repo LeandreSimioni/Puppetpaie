@@ -46,7 +46,7 @@ donc brut** (le prix unitaire, avant CSG et CRDS, qui se retiennent sur leurs pr
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `ameli-subrogation-salaire-arret-20261102.pdf` : `671ed769375d9c4c490b264680a52e5633323ffda26448ca75a0f687407e53ca`
 - `ameli-subrogation-salaire-arret-20261102.txt` : `7fbb1088f1012a774f8260fcc36d34f0ff70ba235e723d08820fb4fab07319cd`

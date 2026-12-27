@@ -273,13 +273,13 @@ lisent au-dessus du type, dans le code.
 | article d'un code sur Légifrance, que la source d'une valeur cite | `ArticleDeLegifrance` | `droit/src/dila.rs` |
 | numéro d'un article de code | `ArticleDeCode` | `droit/src/dila.rs` |
 | code de loi dont une source cite un article, sous le nom de l'entrepôt LEGI | `CodeDeLoi` | `droit/src/dila.rs` |
-| livraison de la DILA | `LivraisonDila` | `atelier/src/releve/entrepot_dila.rs` |
+| livraison de la DILA | `LivraisonDila` | `textes/src/releve/entrepot_dila.rs` |
 | taux qui rend un salaire net pour une indemnité journalière (accident du travail, maternité) | `TauxForfaitaire` | `droit/src/permanents.rs` |
-| ce qui arrive à un article de loi relevé : il change, se corrige, s'abroge | `SortDUnArticle` | `atelier/src/releve/codes/sonnerie.rs` |
-| comment un texte cité se surveille : relu en ligne, à relire, figé, suivi avec la loi ou la convention | `Suivi` | `atelier/src/veille.rs` |
-| phrase d'un texte déposé, et la valeur qu'elle fonde | `Citee` | `atelier/src/veille.rs` |
-| ce qui fonde les blocs des pages du site écrites à la main, et une page avec ses textes posés | `TextesDesPages`, `TextesDUnBloc`, `PageDuSite` | `atelier/src/veille.rs` |
-| trou dans les livraisons de LEGI | `TrouAvantLesServies` | `atelier/src/releve/codes.rs` |
+| ce qui arrive à un article de loi relevé : il change, se corrige, s'abroge | `SortDUnArticle` | `textes/src/releve/codes/sonnerie.rs` |
+| comment un texte cité se surveille : relu en ligne, à relire, figé, suivi avec la loi ou la convention | `Suivi` | `textes/src/veille.rs` |
+| phrase d'un texte déposé, et la valeur qu'elle fonde | `Citee` | `textes/src/veille.rs` |
+| ce qui fonde les blocs des pages du site écrites à la main, et une page avec ses textes posés | `TextesDesPages`, `TextesDUnBloc`, `PageDuSite` | `textes/src/veille.rs` |
+| trou dans les livraisons de LEGI | `TrouAvantLesServies` | `textes/src/releve/codes.rs` |
 | état d'un texte de la DILA | `EtatDuTexteDila` | `droit/src/dila.rs` |
 | type d'une capture | `TypeDeCapture` | `compagnie/src/problemes.rs` |
 | rubrique de la norme | `RubriqueDeLaNorme` | `droit/src/natures.rs` |
@@ -1088,7 +1088,7 @@ lisent au-dessus du type, dans le code.
 | d'où vient le texte d'une convention | `droit::texte_de_convention::SourceDuTexte` | `droit/src/texte_de_convention.rs` |
 | convention que le logiciel vise | `droit::conventions_visees::ConventionVisee` | `droit/src/conventions_visees.rs` |
 | la phrase d'une règle, ses montants lus dans la grille du jour | `PhraseDeRegle` | `droit/src/minima.rs` |
-| article de convention que citent nos données | `ArticleCiteParNosDonnees` | `atelier/src/releve/texte_kali.rs`, `socle/src/forme.rs` |
+| article de convention que citent nos données | `ArticleCiteParNosDonnees` | `textes/src/releve/texte_kali.rs`, `socle/src/forme.rs` |
 | bloc du contenu d'un article d'une convention | `droit::texte_de_convention::BlocDuTexte` | `droit/src/texte_de_convention.rs` |
 | où le texte d'une convention est servi et où il se pose dans la compagnie | `routes::convention::TexteServi` | `routes/src/convention.rs` |
 | endroit dans le contenu d'un article d'une convention | `droit::texte_de_convention::EndroitDansLArticle` | `droit/src/texte_de_convention.rs` |

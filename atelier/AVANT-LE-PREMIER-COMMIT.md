@@ -8,26 +8,25 @@ transcrits sur des valeurs inventées (règle de fond 9 a de `AGENTS.md`).
 
 ## Deux gardes
 
-- **Le garde avant commit** : `moteur-atelier verifier-avant-commit` (`sources/atelier/src/verifier_avant_commit.rs`).
+- **Le garde avant commit** : `textes verifier-avant-commit` (`sources/textes/src/verifier_avant_commit.rs`).
   Il cherche, dans ce que Git emporterait, trois formes (un NIR, un IBAN, un BIC), puis, si `prive/config/` est là, les
   vraies valeurs de la compagnie du poste qu'il y lit (`entreprise.json`, et pour chaque fiche de `salaries.json` le
   NIR, le numéro Congés Spectacles, le courriel, l'adresse, le nom et le prénom ; jamais `prive/config/*.bin`). Il ne
   contient aucune donnée réelle, et il ne dit jamais la valeur trouvée : le fichier, la ligne, et ce que c'est.
   Sortie : 0 rien trouvé, 1 trouvé, 2 pas pu vérifier.
-- **Le verrou de la suite de l'atelier** : `sources/atelier/tests/atelier/donnees_reelles.rs`, à chaque passage de ses
-  tests, sans lire `prive/`.
+- **Le verrou de la suite** : `sources/textes/tests/textes/donnees_reelles.rs`, à chaque passage des tests, sans lire
+  `prive/`.
 
 Le garde tourne en crochet avant chaque commit (`atelier/.githooks/pre-commit`, avec `--indexes` : ce que l'index
 porte) ; le crochet se pose une fois par checkout, et `.claude/hooks/session-start.sh` le pose dans le nuage :
 
 ```bash
 git config core.hooksPath atelier/.githooks     # refuse le commit fautif
-moteur-atelier verifier-avant-commit            # à la demande, sur ce qui part
+textes verifier-avant-commit            # à la demande, sur ce qui part
 ```
 
-Le crochet se sert du premier `moteur-atelier` qui connaît la commande : celui que nomme `PUPPETPAIE_FABRIQUE`, puis
-celui de la cible Cargo de l'espace ou de celle de l'atelier, à côté (`<cible>-atelier`). Il n'est jamais livré : dans
-le nuage, `.claude/hooks/session-start.sh` le compile d'avance (`cargo build --profile essais -p atelier`).
+Le crochet se sert du programme `textes` que nomme `PUPPETPAIE_TEXTES`, sinon de celui de la cible Cargo de l'espace. Il
+n'est jamais livré ; il se compile seul : `cd atelier/sources && cargo build --profile essais -p textes`.
 
 ## Un commit refusé
 
@@ -39,7 +38,7 @@ Une trouvaille se regarde ; on ne « nettoie » pas un test parce que le garde l
   une clé qui se vérifie (clé du NIR, clé de Luhn du SIRET, clé de l'IBAN) : un test ne doit pas pouvoir passer sur un
   numéro impossible.
 - **L'exemple imprimé par l'émetteur d'un texte déposé** (`atelier/reference/sources/`) passe quand le texte est tel
-  que son émetteur l'a publié : son empreinte est celle que le `LISEZ-MOI.md` de son dossier porte (`moteur-atelier
+  que son émetteur l'a publié : son empreinte est celle que le `LISEZ-MOI.md` de son dossier porte (`textes
   empreintes` les écrit, à chaque dépôt d'un texte).
 
 `git commit --no-verify` passe outre ; il ne sert que quand le garde se trompe, et le garde se corrige alors dans le

@@ -89,7 +89,7 @@ fn fragments(citation: &str) -> Vec<String> {
 type Cle = (String, String);
 
 /// Le texte des articles `voulus` de l'entrepot des codes de la DILA (`legi-entrepot/articles.jsonl.gz`), toutes leurs
-/// versions deposees. Une ligne s'ecrit cle en tete et les lignes se rangent par cle (`atelier/src/releve/entrepot_dila.rs`) :
+/// versions deposees. Une ligne s'ecrit cle en tete et les lignes se rangent par cle (`textes/src/releve/entrepot_dila.rs`) :
 /// seule sa cle se lit, et la lecture s'arrete passe la plus grande voulue. Avec le texte, s'il est du XML : l'entrepot
 /// garde le XML de l'article (`xml`).
 fn articles(chemin: &Path, voulus: &HashSet<Cle>) -> HashMap<Cle, (String, bool)> {
@@ -240,7 +240,7 @@ fn verifier(tous: &[(String, Fondement)]) -> Vec<String> {
                     .clone()
             }
         };
-        // UNE VERSION DATEE D'UN ARTICLE (`<code>/xml-versions/`, `moteur-atelier releve-codes`) que cite une valeur du
+        // UNE VERSION DATEE D'UN ARTICLE (`<code>/xml-versions/`, `textes releve-codes`) que cite une valeur du
         // bareme livre est en vigueur pendant que la valeur vaut : elle commence avant la valeur suivante de la case, et
         // cesse apres le `depuis` de la valeur.
         if fichier.fichier().contains("/xml-versions/") {

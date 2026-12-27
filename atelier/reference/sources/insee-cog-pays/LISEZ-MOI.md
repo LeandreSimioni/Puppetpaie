@@ -53,7 +53,7 @@ forme de champ « pays »), `routes_fiches.rs` (`deriver` : la nationalité DSN 
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `insee-cog-2026-modalites-20260101.html` : `4afe996efc6a3fa89b89212110c9ee21c2dbe31b7c7d67a4721ba030a0c82e2c`
 - `insee-cog-2026-modalites-20260101.txt` : `481fa0172a81bc9a2f61c9bfbfcb156e5f29a30ad4106c1acc850998d1ffe3f8`

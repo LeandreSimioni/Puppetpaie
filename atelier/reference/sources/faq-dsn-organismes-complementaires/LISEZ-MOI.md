@@ -72,7 +72,7 @@ Ce dossier est dans le dépôt public de PuppetPaie. Les originaux suivants, d'u
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `ghs-spaiectacle-fiche-technique-controle-parametrage-oc-20191014.txt` : `1a262a5710dc6f8218c457447e11de59f2e1198f2f3e53b55479e5e98e8ab22f`
 - `net-entreprises-faq-dsn-oc-declarants-v4-202310.pdf` : `d3b84578cb40e78c16e4ac07c18b0c5db5da0b533afee500519d482cf80688fb`

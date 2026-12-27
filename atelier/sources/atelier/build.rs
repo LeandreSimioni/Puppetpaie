@@ -1,6 +1,6 @@
 //! Identifie les sources de l'atelier : `ATELIER_SOURCES` (l'empreinte des sources de l'atelier et de chaque crate dont
 //! il depend, et du verrou de l'espace : `../empreinte.rs`). Le binaire la compare, a son lancement, a celle des sources
-//! presentes (`fraicheur`) : un binaire garde dans le depot qui date d'avant elles le dit.
+//! presentes (`fraicheur`).
 #![forbid(unsafe_code)]
 
 include!("../empreinte.rs");

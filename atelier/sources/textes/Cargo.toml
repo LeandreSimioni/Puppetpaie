@@ -1,0 +1,46 @@
+[lints]
+workspace = true
+
+[package]
+name = "textes"
+version = "0.1.0"
+edition = "2021"
+description = "Les textes de PuppetPaie, un petit programme a part, jamais livre : leur releve (LEGI, KALI, les missions de la DGFiP), leur veille, leurs empreintes, et le garde avant commit."
+license = "EUPL-1.2"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "textes"
+path = "src/main.rs"
+# Ses essais sont dans la bibliotheque et `tests/` (le harnais de test d'un binaire leverait le `forbid(dead_code)` de
+# l'espace sur son `main`).
+test = false
+
+# Rien au-dessus du mur : ce programme se compile en deux minutes, et GitHub le refait quand il en a besoin.
+[dependencies]
+socle = { path = "../socle" }
+disque = { path = "../disque" }
+droit = { path = "../droit" }
+mur = { path = "../mur" }
+# Les phrases d'un PDF en ligne (`veille`).
+fabrique-pdf = { path = "../fabrique-pdf" }
+serde = { workspace = true }
+# Le gzip des livraisons de la DILA (`releve::entrepot_dila`), deja lie par la fabrique de PDF.
+flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
+# Les textes de la DILA sont du XML : lecture seule, Rust pur (`releve::kali`).
+roxmltree = { workspace = true }
+# Les motifs des releves ; sans les optimisations par defaut, qui pesent sur le binaire.
+regex = { version = "1", default-features = false, features = ["std", "unicode"] }
+# Le telechargement des sources (`sources`, `releve::entrepot_dila`) : HTTP/1.1 synchrone, TLS par rustls, racines du
+# systeme (`SSL_CERT_FILE` honore), proxy lu dans l'environnement.
+ureq = { workspace = true }
+# La comparaison d'une phrase citee et d'une page (`veille`) : la normalisation d'ICU4X, avec ses seules donnees compilees.
+icu_normalizer = { version = "2", default-features = false, features = ["compiled_data"] }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+# La mention de l'auteur, que le verrou des donnees reelles laisse passer telle qu'elle est.
+compagnie = { path = "../compagnie" }

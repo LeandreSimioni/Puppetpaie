@@ -1,5 +1,5 @@
 //! CE QUE LES BASES DE LA DILA NOMMENT (LEGI, KALI, JORF) : l'identifiant d'un texte, d'un article ou d'une convention,
-//! et l'etat d'un texte. L'atelier les lit dans les livraisons (`atelier::releve`) ; le logiciel les lit dans le texte
+//! et l'etat d'un texte. L'atelier les lit dans les livraisons (`textes::releve`) ; le logiciel les lit dans le texte
 //! d'une convention que la compagnie garde (`texte_de_convention`).
 
 use serde::Serialize;
@@ -92,7 +92,7 @@ impl<'de> serde::Deserialize<'de> for IdDila {
 }
 
 /// L'ARTICLE D'UN CODE SUR LEGIFRANCE, que la source d'une valeur cite (`crate::source::Source::legifrance`) : le code qui
-/// le porte (`code`), son numero (`article`) et son identifiant dans LEGI (`id`), tel que `moteur-atelier releve-codes` le
+/// le porte (`code`), son numero (`article`) et son identifiant dans LEGI (`id`), tel que `textes releve-codes` le
 /// releve dans le `releve.json` du code et que le texte depose l'ecrit. Il fait l'adresse de l'article sur Legifrance
 /// (`adresse`) et son nom (`nom`).
 #[derive(Debug, Clone, PartialEq, serde::Deserialize)]

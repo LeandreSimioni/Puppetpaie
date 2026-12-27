@@ -45,7 +45,7 @@ l. 146-160) ; BIC de 8 ou 11 caractères `[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `cfonb-guide-pain001-03-09-v2.6-extraits-20261030.md` : `d4024830b88b666e550cd9ff2b05db54c5692c875704a91b16510f58d2ffa37c`
 - `cfonb-guide-pain001-v2.1-extraits-20261202.md` : `e567e90c2bfabedacc1ab3bab1a1f3b1988d945d4abe8faa5f9fc63681570c24`

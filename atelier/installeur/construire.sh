@@ -11,18 +11,16 @@
 # Ce que l'installeur pose : exactement ce qu'une compagnie Windows recoit (atelier/AGENTS.md, « Où sont les choses ») -- les fichiers
 # suivis par Git de `logiciel/` (ni `logiciel/linux/` ni `logiciel/mac/`, qui ne sont pas suivis), et le catalogue des
 # fictives (`logiciel/donnees/fictives-livrees.json`), sans aucune fictive : chacune se telecharge au premier clic --,
-# et la fenetre fraichement compilee a la place de `logiciel/puppetpaie.exe`.
+# et la fenetre fraichement compilee, `logiciel/puppetpaie.exe` (que Git ne suit pas).
 #
 # Usage :
 #   atelier/installeur/construire.sh                     tout
-#   atelier/installeur/construire.sh --exe-du-logiciel   sans compiler la fenetre : l'installeur prend le
-#                                                        `logiciel/puppetpaie.exe` du depot (celui du poste)
 #   atelier/installeur/construire.sh --programmes DOSSIER sans rien compiler : `DOSSIER/moteur.exe` et
 #                                                        `DOSSIER/puppetpaie.exe`, compiles ailleurs en meme temps
 #                                                        (`compiler`, .github/workflows/publier.yml) ; ni MinGW ni Rust
 #
 # CARGO_TARGET_DIR : la cible de compilation (par defaut ~/puppetpaie-cible-windows). Rien n'est ecrit dans
-# `logiciel/` ni dans `atelier/sources/moteur/bin/` : le dossier de preparation est `<cible>/installeur/`.
+# `logiciel/` : le dossier de preparation est `<cible>/installeur/`.
 # Rien ne s'execute de ce qui est fabrique (pas de Windows ici) : l'essai se fait sur un poste Windows.
 
 set -euo pipefail
@@ -35,14 +33,12 @@ export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$HOME/puppetpaie-cible-windows}"
 PREPA="$CARGO_TARGET_DIR/installeur"
 SORTIE="$DEPOT/atelier/depot/installeur"
 
-EXE_DU_LOGICIEL=0
 PROGRAMMES=
 while [ $# -gt 0 ]; do
     a="$1"; shift
     case "$a" in
-        --exe-du-logiciel) EXE_DU_LOGICIEL=1 ;;
         --programmes) [ $# -gt 0 ] || { echo "--programmes attend un dossier." >&2; exit 2; }; PROGRAMMES="$(cd "$1" && pwd)"; shift ;;
-        -h|--aide|--help) sed -n '2,26p' "$0"; exit 0 ;;
+        -h|--aide|--help) sed -n '2,24p' "$0"; exit 0 ;;
         *) echo "Option inconnue : $a" >&2; exit 2 ;;
     esac
 done
@@ -85,14 +81,9 @@ else
 dire "Le moteur (moteur.exe)"
 cargo build --release --locked --target "$CIBLE_RUST" --manifest-path "$SOURCES/moteur/Cargo.toml"
 
-if [ "$EXE_DU_LOGICIEL" = 1 ]; then
-    dire "La fenetre : celle du depot (logiciel/puppetpaie.exe), sans compiler"
-    FENETRE="$DEPOT/logiciel/puppetpaie.exe"
-else
-    dire "La fenetre (puppetpaie.exe)"
-    cargo build --release --locked --target "$CIBLE_RUST" --manifest-path "$SOURCES/fenetre/Cargo.toml"
-    FENETRE="$SORTIE_RUST/puppetpaie.exe"
-fi
+dire "La fenetre (puppetpaie.exe)"
+cargo build --release --locked --target "$CIBLE_RUST" --manifest-path "$SOURCES/fenetre/Cargo.toml"
+FENETRE="$SORTIE_RUST/puppetpaie.exe"
 fi
 test -f "$FENETRE" || { echo "La fenetre est absente : $FENETRE" >&2; exit 1; }
 

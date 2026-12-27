@@ -23,7 +23,7 @@ technicien et du permanent, barème 2025 (`logiciel/donnees/bareme.json`, depuis
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `legifrance-loi-2025-199-20250228.pdf` : `b3688dfd65c40a8d7394b0ef725a700f5870152221064d669e64743e26337e5e`
 - `legifrance-loi-2025-199-20250228.txt` : `6a40614410e3c91aad04e078541ae4a27bc3a14b732cfcd29d7f7aa51d811093`

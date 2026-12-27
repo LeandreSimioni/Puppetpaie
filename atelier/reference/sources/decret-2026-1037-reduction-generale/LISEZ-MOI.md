@@ -28,7 +28,7 @@ branches pour 2027, à déposer à sa parution (au plus tard le 31/01/2027).
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `legifrance-decret-2026-1037-20261106.pdf` : `5da78dad7fad3d08b1dd7547f608c936b0ceac3db176d54646702f00d7cdbad8`
 - `legifrance-decret-2026-1037-20261106.txt` : `f699e4c46c11bf779ae45dade43fcc359f4b1df47b2854a5ea4a303f9a530aa8`

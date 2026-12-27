@@ -2,7 +2,8 @@
 /* LÉANDRE A LA CLÉ (AGENTS.md, « La preuve d'un lot » ; Léandre, 24/12/2026 : « Moi, je choisis ») : une compilation du binaire ou
  * d'une suite se refuse tant qu'il n'a pas écrit « compile » en tête d'un message ; ce message en ouvre une, et une seule.
  * « Compile pendant 8 heures » laisse l'agent autonome ce temps-là (12 heures au plus), une compilation par heure ; « ne compile
- * plus » referme. Lu avant chaque commande, scripts compris. Passent toujours : `cargo check`, et un test appelé par son nom. Aucune variable ne l'ouvre. */
+ * plus » referme. Lu avant chaque commande, scripts compris. Passent toujours : `cargo check`, un test appelé par son nom, et le petit programme
+ * `textes`, sans lequel aucun commit ne part (`-p textes` seul, jamais en `--release`). Aucune variable ne l'ouvre. */
 const fs = require("fs"), path = require("path"), os = require("os");
 const HEURE = 60 * 60 * 1000;
 const NOMBRES = ["zéro", "une", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix", "onze", "douze"];
@@ -14,6 +15,9 @@ const AVEC_VALEUR = new Set(["-p", "--package", "--profile", "--target", "--feat
 const OUVRE = /^\W*((oui|ok|allez|vas[- ]y)\W+)*compile(\s+(maintenant|tout|le moteur|le logiciel|stp|pendant\s+\S+\s*h(eures?)?|quand\s+(tu as|tu auras|c['’]est|tout est)\s+(tout\s+)?(fini|terminé|prêt|vert|bon)))*\s*([^\p{L}\p{N}\s?'’-]|\n|$)[^?]*$/iu;
 const REFERME = /(^|[^\p{L}])(n[e']\s*(\p{L}+\s+)?compile[sz]?|compile[sz]?\s+(\p{L}+\s+)?(pas|plus|rien|jamais)|pas\s+(maintenant|encore|tout de suite)|arrête[sz]?\s+(de|la|les|tout))(?![\p{L}])/iu;
 
+/* Le petit programme des textes, et lui seul : tout autre mot (un profil, un paquet, des cibles) en fait une compilation comme les autres. */
+const LES_TEXTES = /^(?=.*-p textes( |$))((-p textes|--profile essais|--locked|--target-dir [^\s-]\S*|-j ?\d+)( |$))+(\d*[<>].*)?$/;
+
 /* Ce morceau de commande fait-il le binaire, ou une suite entière ? */
 function compile(morceau) {
   const mots = morceau.trim().split(/\s+/);
@@ -21,6 +25,7 @@ function compile(morceau) {
   if (c < 0) return false;
   const g = mots.findIndex((m, i) => i > c && ["build", "b", "run", "r", "test", "t", "rustc", "bench", "install"].includes(m));
   if (g < 0 || mots.slice(c + 1, g).includes("check")) return false;
+  if (mots.slice(c + 1, g).length === 0 && ["build", "b"].includes(mots[g]) && LES_TEXTES.test(mots.slice(g + 1).join(" "))) return false;
   if (!["test", "t"].includes(mots[g]) && !mots.slice(c + 1, g).includes("nextest")) return true;
   for (let i = g + 1; i < mots.length; i++) {
     if (/^\d*[<>]/.test(mots[i])) break;
@@ -44,6 +49,8 @@ function lance(commande, dossier, vus = new Set(), ecrits = new Map()) {
     if (script) ecrits.set(script[1] ?? script[2], corps + "\n" + (ecrits.get(script[1] ?? script[2]) ?? ""));
     return !script && /\b(ba|z)?sh\b/.test(avant + apres) || /\|\s*\S*(ba|z)?sh\b/.test(apres) ? `${avant}${apres}\n${corps}` : `${avant}${apres}`;
   });
+  // Ce qu'on cherche dans des fichiers (`grep 'cargo test'`) n'est pas une commande.
+  if (!VERS_UN_SHELL.test(suite)) suite = suite.replace(/\b(grep|rg)((?:\s+-[\w-]+)*)\s+(?:'[^']*'|"[^"$`]*")/g, "$1$2 texte");
   // Un texte entre guillemets n'en est une que derrière `-c`, ou s'il commence par cargo (`T="cargo test …"`).
   suite = suite.replace(/(-\w*c\s+|eval\s+)?(?:'([^']*)'|"((?:\\.|[^"\\])*)")/g, (_, c, a, b) => {
     const texte = a ?? b;

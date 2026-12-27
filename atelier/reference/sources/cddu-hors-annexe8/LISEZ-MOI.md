@@ -65,7 +65,7 @@ Pourquoi le moteur paie le chômage de ce contrat au règlement général, à l'
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `kali-1285-politique-contractuelle-20080624-art3-3-annexe-c-20261119.md` : `5b4c219c952654c909b50589b08b363f03ed5074d001654565d2393894eeb41a`
 - `legi-travail-D1242-1-L5424-20-L5427-1-20261119.md` : `b28d3e89c4089a0925ff107c754c169ba00ae1068386481b1d3569818865abf7`

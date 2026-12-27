@@ -38,7 +38,7 @@ n'a pas la réduction). Le barème n'est pas changé : Léandre décide s'il cit
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `service-public-rgdu-reduction-generale-20260615.html` : `974bd41cb61947b1ac1d73198eddbc6f94cbe4c28de5d5ddf54c7cac9a3b817e`
 - `service-public-rgdu-reduction-generale-20260615.txt` : `36117eaa53f3c9a0fa52402735486d4e49fb9a444ec2f6597c78f382cb708c82`

@@ -20,6 +20,6 @@ Nulle part directement : le registre sert à dire d'où viennent les noms d'enco
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `iana-character-sets-20261015.xml` : `a64184cd76a209d9873d54720165da09c3f910ec5ec68025377a95b5ff85662b`

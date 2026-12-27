@@ -54,7 +54,7 @@ Relevé le 01/12/2026 dans le nuage (HTTP 200), sur impots.gouv.fr :
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `impots-brochure-ir2025-traitements-salaires-20261201.pdf` : `8f2f61e21547e7ac335554817ed7b9ff5829b39706192eba40a07af04f794f62`
 - `impots-brochure-ir2025-traitements-salaires-20261201.txt` : `88119d90fb31b3b7530638469b93ac1e04249c82566ac6feeab590546c41c49b`

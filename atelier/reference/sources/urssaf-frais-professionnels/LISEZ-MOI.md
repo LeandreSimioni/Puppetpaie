@@ -44,7 +44,7 @@ servent de contrôle du calcul (`engagement::ligne::PalierDAffectation::limite`,
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `urssaf-frais-professionnels-20261030.pdf` : `80d60c58343f964cd708e100e5fc9336a15f3868b288b4ec167d1e3e49ecb2bd`
 - `urssaf-frais-professionnels-20261030.txt` : `c56bf4dd1b8a15fb606caa70facae08e8dfa1aa7b47d2c08bbce2222edb54d79`

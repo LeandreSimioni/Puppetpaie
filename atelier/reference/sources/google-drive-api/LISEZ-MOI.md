@@ -69,7 +69,7 @@ qui retente, ce qui tient lieu du « maximum_backoff ».
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `google-drive-api-corbeille-20261124.txt` : `4b1a12dae525727600eed21432f4fd4f1945e533986601e9c5f49a0d76446b83`
 - `google-drive-api-gerer-les-erreurs-20261020.txt` : `eaf5eb3d3fc953db11bd2c6120e39a2f45f05289b385c17edc993020b06b02f0`

@@ -1,7 +1,7 @@
 # CCN 3090, annexe IV (spectacles en tournée), titre III, articles 3.2 et 3.3
 
 Relevés le 02/12/2026 dans l'entrepôt KALI du dépôt (`../kali-entrepot/`, base KALI de la DILA, open data,
-`https://echanges.dila.gouv.fr/OPENDATA/KALI/`) par `moteur-atelier releve-conventions article atelier/reference/sources
+`https://echanges.dila.gouv.fr/OPENDATA/KALI/`) par `textes releve-conventions article atelier/reference/sources
 3090 3.2`, puis `3.3` : seuls les articles de l'annexe IV (KALITEXT000028157816) sont gardés.
 `kali-3090-annexe-iv-titre-iii-20261202.md` en est la transcription telle que la commande la rend.
 
@@ -16,6 +16,6 @@ Relevés le 02/12/2026 dans l'entrepôt KALI du dépôt (`../kali-entrepot/`, ba
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `kali-3090-annexe-iv-titre-iii-20261202.md` : `8113676a301489300ef9f308fdf0406a31291dd3cd38875ccbca042b9ca12f55`

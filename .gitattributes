@@ -71,7 +71,7 @@ atelier/sources/moteur/tests/donnees/** -text
 
 # LES TEXTES DE REFERENCE (`atelier/reference/`, 15/10/2026) : des copies de ce
 # qui a ete lu, telles que servies -- lois, conventions, norme DSN, BOFiP, BOSS.
-# `sources.json` en verifie l'empreinte (`moteur sources`), la norme est a largeur
+# `sources.json` en verifie l'empreinte (`textes sources`), la norme est a largeur
 # fixe par endroits : Git n'y convertit RIEN, `.md` compris (cette ligne vient
 # apres les autres et l'emporte sur elles).
 atelier/reference/** -text

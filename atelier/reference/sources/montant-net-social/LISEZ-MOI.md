@@ -321,7 +321,7 @@ et ceux que les bulletins lus impriment à leur place, sont dans `logiciel/donne
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `boss-montant-net-social-20261001.pdf` : `d99d52ed415c937c0f78979556dab33611e777b174f860b1e6ebecade09934cf`
 - `boss-montant-net-social-20261001.txt` : `120d2b90e3a4e171315b4bc231b2350d46dec7435bf14b39a5edc53c2d49367e`

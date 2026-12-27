@@ -64,7 +64,7 @@ version d'un signalement de janvier 2027. Où le moteur s'en sert : `logiciel/do
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `net-entreprises-actualite-bareme-ras-non-residents-2026-20260311.html` : `c8c801250eec006aac04dff9523fcceae687b09f6706c5b41e3bd18899d59004`
 - `net-entreprises-actualite-bareme-ras-non-residents-2026-20260311.txt` : `596e68218aa6b94a2c7f1265615858b23ed3f088014b86361300f72949f0031d`

@@ -125,11 +125,11 @@ livrées. Commandes, depuis la racine du dépôt (la sortie se nomme toujours ; 
 livrée) :
 
 ```
-atelier/sources/atelier/bin/linux/moteur-atelier extraire usages atelier/reference/norme-dsn/dsn-tableau-des-usages-2027.1.2-20251224.xlsx logiciel/donnees/usages-dsn-p27v01-base.json --remplacer
-atelier/sources/atelier/bin/linux/moteur-atelier extraire formats atelier/reference/norme-dsn/dsn-tableaux-categories-controles-datatypes-usages-2027.1.2-20251224.xlsx logiciel/donnees/formats-dsn-p27v01-base.json --remplacer
-atelier/sources/atelier/bin/linux/moteur-atelier extraire transcrire atelier/reference/norme-dsn/dsn-cahier-technique-2026.1.pdf atelier/reference/norme-dsn/dsn-cahier-technique-2026.1-usages.txt atelier/reference/norme-dsn/dsn-cahier-technique-2026.1-formats.txt --remplacer
-atelier/sources/atelier/bin/linux/moteur-atelier extraire usages atelier/reference/norme-dsn/dsn-cahier-technique-2026.1-usages.txt logiciel/donnees/usages-dsn-base.json --remplacer
-atelier/sources/atelier/bin/linux/moteur-atelier extraire formats atelier/reference/norme-dsn/dsn-cahier-technique-2026.1-formats.txt logiciel/donnees/formats-dsn-base.json --remplacer
+moteur-atelier extraire usages atelier/reference/norme-dsn/dsn-tableau-des-usages-2027.1.2-20251224.xlsx logiciel/donnees/usages-dsn-p27v01-base.json --remplacer
+moteur-atelier extraire formats atelier/reference/norme-dsn/dsn-tableaux-categories-controles-datatypes-usages-2027.1.2-20251224.xlsx logiciel/donnees/formats-dsn-p27v01-base.json --remplacer
+moteur-atelier extraire transcrire atelier/reference/norme-dsn/dsn-cahier-technique-2026.1.pdf atelier/reference/norme-dsn/dsn-cahier-technique-2026.1-usages.txt atelier/reference/norme-dsn/dsn-cahier-technique-2026.1-formats.txt --remplacer
+moteur-atelier extraire usages atelier/reference/norme-dsn/dsn-cahier-technique-2026.1-usages.txt logiciel/donnees/usages-dsn-base.json --remplacer
+moteur-atelier extraire formats atelier/reference/norme-dsn/dsn-cahier-technique-2026.1-formats.txt logiciel/donnees/formats-dsn-base.json --remplacer
 ```
 
 LE CAHIER EN PDF SE LIT UNE FOIS. Sa lecture par la fabrique de PDF prend deux minutes et demie pour 382 pages :

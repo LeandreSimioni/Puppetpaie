@@ -64,7 +64,7 @@ fn lire(texte: &str) -> R<Table> {
 /// L'en-tete de la table livree.
 const ENTETE: &str = "code_postal;code_insee;nom;acheminement";
 
-/// CE QUE LE LOGICIEL LIT DE LA BASE DE LA POSTE (`moteur-atelier reduire-tables`) : chaque commune d'un code postal une
+/// CE QUE LE LOGICIEL LIT DE LA BASE DE LA POSTE (`textes reduire-tables`) : chaque commune d'un code postal une
 /// fois (la base a une ligne de plus par lieu-dit, que le logiciel ne lit pas), son code INSEE, son nom et son
 /// acheminement, ecrit vide quand c'est son nom ; par code postal, puis acheminement, puis nom. `texte` est la base
 /// deposee (`atelier/reference/sources/laposte-codes-postaux/`), son en-tete en Latin-1 lu octet pour caractere.

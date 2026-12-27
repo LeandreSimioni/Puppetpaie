@@ -47,7 +47,7 @@ Où le moteur s'en sert : nulle part ; déposée avec la passation du lot barèm
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `mon-entreprise-artiste-du-spectacle-20261123.pdf` : `3e2ca5ca879c8b171b4b8861a31cd860321c88d81ce4346d5c1ec9e331c375de`
 - `mon-entreprise-artiste-du-spectacle-20261123.txt` : `ec19ca9820060d50b42da08553ac262d968d0bc30d6d89b2be2e029b1cda3f87`

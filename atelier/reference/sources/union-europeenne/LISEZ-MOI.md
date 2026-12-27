@@ -77,7 +77,7 @@ refuse aux seuls résidents des Féroé. L'annexe II n'est pas déposée.
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `eurlex-accord-eee-19940103.html` : `ff7670a41dfc7d9e82180d51ce07abd96ed9e38b8fdf0dadac2f1544fe7fc923`
 - `eurlex-accord-eee-19940103.txt` : `aacecd10c5671c5ea9e1d57ce372524ad512af01761da805fd5675097190c206`

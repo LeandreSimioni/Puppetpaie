@@ -81,7 +81,7 @@ normalisation).
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `unicode-licence-v3-20261015.txt` : `e7a93b009565cfce55919a381437ac4db883e9da2126fa28b91d12732bc53d96`
 - `unicode-mappings-microsoft-cp1252-20261015.txt` : `f607ae328b4dff5e9bfef725f5fff0ae23f38797f8a5b95998a0d2735c0e8fad`

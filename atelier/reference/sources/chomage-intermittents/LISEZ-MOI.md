@@ -139,7 +139,7 @@ Ce qu'on en lit (le détail est dans le rapport de la séance) :
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `audiens-conges-spectacles-flyer-artistes-202604-20261021.txt` : `335b7481bb3bc29a40ae9ec532bb79a76722fb67165f389cea0577fad1530034`
 - `audiens-conges-spectacles-mode-emploi-employeur-202304-20261021.txt` : `748f74d47ad74dad25452a4ed0dc450adfda243debcca9e68ca731b4e776cda3`

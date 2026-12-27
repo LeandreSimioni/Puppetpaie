@@ -36,7 +36,7 @@ brochure 2026 sur les kilomètres que la ligne dit (`droit::kilometrique`).
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `service-public-baremes-kilometriques-2026-20260409.pdf` : `83f1875285cc66186a3fa6f901f434b361afa56c042b67f2043256759ed20cc6`
 - `service-public-baremes-kilometriques-2026-20260409.txt` : `6a16afee467447992124e28d27d847449dac946d0bb76e626501aa81068d4c5f`

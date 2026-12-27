@@ -66,7 +66,7 @@ KALI de la DILA, open data `https://echanges.dila.gouv.fr/OPENDATA/KALI/`).
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `kali-1285-accord-plafonds-conges-spectacles-20170504-20261119.md` : `3bb2bfd00ec9853ddc184374783f12af75b8d26d1d39692c81a0610a96d5395f`
 - `kali-3252-art5-et-3097-art16-art44-conges-spectacles-20261119.md` : `571ce672c51ef5d315df75b444b768e87581d8c1202bcac36158fe3320c7bda2`

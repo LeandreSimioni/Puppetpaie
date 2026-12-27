@@ -30,7 +30,7 @@ condition d'ancienneté, sur le salaire reconstitué (`engagement::solde`, case 
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `legifrance-cass-soc-19881110-86-41100-20261221.pdf` : `d95a0fe4c9351415fe28467d82195438d956c96d8b3c5abec0fe9c9a44a34201`
 - `legifrance-cass-soc-19881110-86-41100-20261221.txt` : `6fc03773c8bb611fb57334ae1f578ac59eece3a42b93c3d3a358a1e699ab7a66`

@@ -51,7 +51,7 @@ redit pour le texte de 2008.
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `travail-circulaire-dgt-2008-20-20081113.pdf` : `f46f80dba0123d58fa5ba8a3226ff075eb0e1a257005a9c1647ad2b6ca8288b5`
 - `travail-circulaire-dgt-2008-20-20081113.txt` : `546159eb61f60104ec8b62e46adeded312ddbfa03b6a4d5b749dd314123aa8bd`

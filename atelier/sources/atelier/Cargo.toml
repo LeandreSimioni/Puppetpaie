@@ -5,7 +5,7 @@ workspace = true
 name = "atelier"
 version = "0.1.0"
 edition = "2021"
-description = "L'atelier de PuppetPaie, au-dessus du moteur et que rien ne prend : le binaire du nuage `moteur-atelier` (jamais livre), les releves des textes, les referentiels, les tables Unicode, le garde avant commit, le guet, les bulletins fictifs, les outils sur une compagnie."
+description = "L'atelier de PuppetPaie, au-dessus du moteur et que rien ne prend : le binaire du nuage `moteur-atelier` (jamais livre), les referentiels, les tables Unicode, le guet, les bulletins fictifs, les outils sur une compagnie."
 license = "EUPL-1.2"
 publish = false
 
@@ -21,6 +21,8 @@ path = "src/main.rs"
 test = false
 
 [dependencies]
+# L'ordre d'un referentiel ecrit (`EnOrdre`) et la racine du depot.
+textes = { path = "../textes" }
 socle = { path = "../socle" }
 disque = { path = "../disque" }
 droit = { path = "../droit" }
@@ -40,15 +42,8 @@ moteur = { path = "../moteur", features = ["atelier"] }
 # Les bulletins fictifs et les releves des cahiers en PDF.
 fabrique-pdf = { path = "../fabrique-pdf" }
 serde = { workspace = true }
-# Le gzip des livraisons de la DILA (`releve::entrepot_dila`), deja lie par la fabrique de PDF.
-flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
-# Les textes de la DILA sont du XML : lecture seule, Rust pur (`releve::kali`).
-roxmltree = { workspace = true }
 # Les motifs des releves ; sans les optimisations par defaut, qui pesent sur le binaire.
 regex = { version = "1", default-features = false, features = ["std", "unicode"] }
-# Le telechargement des sources (`sources`, `releve::entrepot_dila`) : HTTP/1.1 synchrone, TLS par rustls, racines du
-# systeme (`SSL_CERT_FILE` honore), proxy lu dans l'environnement.
-ureq = { workspace = true }
 # Les archives de l'Urssaf (`extraire::urssaf`).
 zip = { workspace = true }
 # La forme composee (NFC) des releves (`extraire/`) : la normalisation d'ICU4X, avec ses seules donnees compilees.

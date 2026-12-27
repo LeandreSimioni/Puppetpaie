@@ -191,7 +191,7 @@ du fichier de nature 34 restent à éprouver sur un vrai retour.
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `ctip-crm-dsn-oc-p3-v1.1.3-20250617.txt` : `a3f4f2d539d0e28cda4171961749a3d073e7cc763838ed475d1ea2b02f4d13e0`
 - `ctip-crm-dsn-oc-p3-v1.1.4-20250617.txt` : `6bb2e284c1bd3a72a5ff85e67ce5c626d1387733bf5ef9fe04b0b1b8435c16b3`

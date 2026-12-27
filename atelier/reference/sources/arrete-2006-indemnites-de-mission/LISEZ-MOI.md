@@ -27,6 +27,6 @@ est la référence citée sous l'aide des cases « Nourri le midi » et « Nourr
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `legifrance-arrete-20060703-indemnites-de-mission-20261103.txt` : `d109d1a0b5b6034f2cb1d76cef00aaf4ffbbce1566432b085049c1969bc38dbb`

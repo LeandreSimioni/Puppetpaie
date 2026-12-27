@@ -30,7 +30,7 @@ les pièces, `articles-20261010.md` le texte.
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `articles-20261010.md` : `58e7b6abbf6d4fcd8ae48ab6f7345fc740f7e8670e0f85981bef3a5a42efc663`
 - `articles-20261015.md` : `154912d457ba35708d07e52c1cbc6e8d1f35313b64c4f243721da03878d18802`

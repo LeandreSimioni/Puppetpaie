@@ -31,7 +31,7 @@ lisent dans le texte de la convention que le logiciel envoie (`conventions/2/309
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `bocc-2026-42-avenant-3090-salaires-2026.pdf` : `a9ed3e2e0c5cbae2303a1e0c8eb01fbdb22e2d98eb47399e7bd92e5329bf92f4`
 - `bocc-2026-42-avenant-3090-salaires-2026.txt` : `d8ffd4cab3195dd1535e705a6ae9a466b2fbf335193a58dce6a29c58773f00d7`

@@ -173,7 +173,7 @@ refusé, et renvoie la compagnie le poser de nouveau.
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `ietf-draft-murchison-sasl-login-00-login-sasl-mechanism-20030828.txt` : `1d1748fcca3141cdf733bb87db47f036e289a6eed80e5502a538a5110c8fc39b`
 - `ietf-rfc3207-smtp-service-extension-for-secure-smtp-over-tls-20020201.txt` : `b004a203791a1ca664d39a49d73369f88f5f3870486a6639e3f833df2118e4ac`

@@ -66,11 +66,12 @@ C'est le seul texte d'une convention (Léandre, 03/12/2026 : « Toutes les réf�
 nouvelle version ») : on y lit un article pour ranger un métier ou le citer, et une donnée le cite par l'IDCC et
 l'article (`{"idcc": "3090", "emetteur": "convention", "article": "KALIARTI…", "citation": "…"}`,
 `droit::source::TexteCite::Convention`), sa citation vérifiée dans ce texte, lignes jointes comme la page les montre
-(`moteur/tests/fichiers/sources.rs`). Depuis la racine du dépôt :
+(`moteur/tests/fichiers/sources.rs`). Depuis la racine du dépôt, avec le petit programme `textes`
+(`cargo build --profile essais -p textes`) :
 
 ```
-atelier/sources/atelier/bin/linux/moteur-atelier releve-conventions article conventions 1285 X.3
-atelier/sources/atelier/bin/linux/moteur-atelier releve-conventions chercher conventions 3090 cachet
+textes releve-conventions article conventions 1285 X.3
+textes releve-conventions chercher conventions 3090 cachet
 ```
 
 La première rend chaque version des articles d'un numéro, avec leur état, leurs dates, le texte qui les porte et leur
@@ -82,7 +83,7 @@ contenu, chaque tableau en colonnes ; la deuxième, une ligne par article dont l
 
 ## Comment les refaire
 
-**Chaque semaine, tout seul** : le flux « Conventions » (`.github/workflows/conventions.yml`, le dimanche à 3 h 17 UTC,
+**Chaque semaine, tout seul** : le flux « Textes » (`.github/workflows/textes.yml`, le dimanche à 3 h 17 UTC,
 ou à la main depuis l'onglet Actions) refait le fichier de chaque convention suivie, compare pour chaque article que citent nos données le
 texte servi sur `main` et le neuf (`releve-conventions comparer`), et, si un texte a changé, pousse la branche fixe
 `conventions` (à la place de la précédente) et met à jour sa PR en brouillon vers `main`, ou l'ouvre, en nommant les
@@ -103,11 +104,9 @@ conventions changées, puis les listes de la comparaison, puis ce qui a raté :
 Rien de changé : pas de PR. Le flux ne sert rien par lui-même : sa PR va sur `main`, et le texte part à la publication
 suivante. Une PR ouverte par le jeton de GitHub ne lance pas « Tests » : son texte dit comment le lancer à la main, et
 « Tests » repasse de lui-même après sa fusion sur `main`, comme après toute fusion.
-Une fusion qui citerait un article absent du fichier servi de sa convention se voit aussitôt : le flux « Articles
-cités » (`.github/workflows/articles-cites.yml`) part à chaque fusion sur `main` qui touche `logiciel/donnees/` ou ce
-dossier, et finit en échec en nommant chaque lien cassé ; on le corrige par une PR avant de publier. Le test
-`conventions_servies` de l'atelier dit la même chose (`cargo test --profile essais -p atelier`, dans la cible de
-l'atelier).
+Une fusion qui citerait un article absent du fichier servi de sa convention se voit aussitôt : le test
+`conventions_servies` (la crate `textes`), que « Tests » rejoue après chaque fusion sur `main`, nomme chaque lien cassé ;
+on le corrige par une PR avant de publier.
 
 **Un fichier ne change que si son texte change** : la commande laisse tel quel le fichier qui dit déjà la même chose
 (la même convention, le même titre, le même plan, article par article) ; `source` et `fabrique_le` disent
@@ -118,7 +117,7 @@ modifié ou abrogé ; un article fini reste dans le fichier.
 livraisons se lisent une fois pour toutes les conventions) :
 
 ```
-atelier/bin/linux/moteur-atelier releve-conventions fichier ../../conventions
+textes releve-conventions fichier ../../conventions
 ```
 
 La commande écrit dans `../../conventions/<forme>/`. Sans IDCC, elle fabrique le fichier de chaque convention que cite

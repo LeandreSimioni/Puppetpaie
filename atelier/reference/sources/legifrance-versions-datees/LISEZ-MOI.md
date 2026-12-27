@@ -31,7 +31,7 @@ releve-codes` ne garde que la version en vigueur d'un article.
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `legifrance-arrete-20251222-plafond-securite-sociale-20260101.pdf` : `4eda1efab7fb69376ff20fac86193940f6b73152775e97294f35d2a627283eef`
 - `legifrance-arrete-20251222-plafond-securite-sociale-20260101.txt` : `fe3ee7125ae9dfff6f46634e8570f7cfd366135370cd552aab808983928475a0`

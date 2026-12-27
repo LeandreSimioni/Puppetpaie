@@ -133,7 +133,7 @@ toujours fondé par aucun texte déposé.
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `unedic-circulaire-2026-06-reglementation-20260901.pdf` : `8c8f6563541e31237c4ed82ae759894e3cf2cc263651678ed42a0501f11aaf85`
 - `unedic-circulaire-2026-06-reglementation-20260901.txt` : `e6d219004594e59d2ac0fd3f4dd4dccec70c2be2ea7282162c5d95e068424688`

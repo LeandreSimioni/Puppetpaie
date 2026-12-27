@@ -22,7 +22,7 @@ n'est lu par aucun calcul du moteur.
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `legifrance-decret-20261125-smic-20261201.pdf` : `388c77652bf0b18860773c3f09ba61f60cb2db61ea83f5924992dd23051ef013`
 - `legifrance-decret-20261125-smic-20261201.txt` : `55575f97b418e2bf784afb65b901dadf6ca26ba8102a377769a7417d6c447d84`

@@ -227,7 +227,7 @@ Ce dossier est dans le dépôt public de PuppetPaie. Les originaux suivants, d'u
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `acoss-lettre-circulaire-2013-019-20130328.pdf` : `71304773b24b93d7ad42b368e3555a078e095c86a5ce32660ecd6eacf6040fee`
 - `acoss-lettre-circulaire-2013-019-20130328.txt` : `16ee4791ede685ca8273e04ab752e232f0da1a99c863d0c55008783530d1fa33`

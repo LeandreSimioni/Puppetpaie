@@ -42,7 +42,7 @@ Lu aussi, sans le republier : l'article des Éditions Lamy Liaisons « Jurisprud
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `legifrance-cass-soc-19990120-96-45042-20261030.md` : `0189624e00057e747288e7c794f7b6f69189da38036da77e678d71cdcd7e489b`
 - `legifrance-cass-soc-19990120-96-45042-20261030.pdf` : `99def8db73a22fee48728a319bca2a1db3c713d13053475d983b81668c7e36b8`

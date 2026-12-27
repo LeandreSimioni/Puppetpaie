@@ -166,7 +166,7 @@ ou de formation. **Où le moteur s'en sert** : le `fondement` de la rubrique `en
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `unedic-annexe10-convention-20241115.pdf` : `3ccb4eae9860a4717f594a5b2b83c16233f62aa2eab5f47da5f090ef566b4ef5`
 - `unedic-annexe10-convention-20241115.txt` : `afb816ca05c9bbdb2923efc99543829d27881d67f714e2fe6b8ca1605a52c49b`

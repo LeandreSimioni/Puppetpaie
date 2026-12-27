@@ -127,7 +127,7 @@ D. 331-7, R. 323-10 (`../code-de-la-securite-sociale/`).
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `ameli-reglementation-atmp-1er-novembre-2026-20261030.md` : `738499441f64a880a4c6f87e417a6f8967030060d340b8b9d3f33cc26b0d9894`
 - `ameli-reglementation-atmp-1er-novembre-2026-20261030.pdf` : `7b0f0a184c4b8a87eb26654e791755f7bf64a832f56ec69af07381a86f961e9a`

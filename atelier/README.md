@@ -114,9 +114,9 @@ fenêtre s'ouvre, et c'est tout le logiciel.
 
 | système | ses programmes dans `logiciel/` | pour l'installer | sa mise à jour | raccourci | ce qu'il lance |
 |---|---|---|---|---|---|
-| Windows | `puppetpaie.exe` et `WebView2Loader.dll`, à la racine (suivis par Git ; l'installeur Windows ne pose qu'eux) | `PuppetPaie-<JJ.MM.AAAA>-installeur.exe` | `puppetpaie-<version>-windows.zip` | `PuppetPaie.cmd`, à la racine | `logiciel/puppetpaie.exe` (avec `WebView2Loader.dll`, `donnees/` et `interface/` à côté) |
-| Linux | `linux/puppetpaie` (la fenêtre) et `linux/moteur` (le moteur) | `puppetpaie-<version>-linux-installation.zip` | `puppetpaie-<version>-linux.zip` | `logiciel/linux/puppetpaie` directement, ou `atelier/PuppetPaie.sh` (clic droit › Lancer comme un programme, ou `./PuppetPaie.sh`) | `logiciel/linux/puppetpaie` (la fenêtre), sinon `logiciel/linux/moteur interface` ; dans un dépôt de travail, le programme de `atelier/sources/moteur/bin/linux/` |
-| Mac | `mac/puppetpaie`, universel (Intel et Apple), et `mac/moteur`, son lanceur pour la ligne de commande | `puppetpaie-<version>-mac-installation.zip` | `puppetpaie-<version>-mac.zip` | `atelier/PuppetPaie.command` (clic droit › Ouvrir la première fois) | `atelier/PuppetPaie.sh` : `logiciel/mac/puppetpaie` ; dans un dépôt de travail, `atelier/sources/moteur/bin/mac/` |
+| Windows | `puppetpaie.exe` et `WebView2Loader.dll`, à la racine (les seuls que pose l'installeur Windows) | `PuppetPaie-<JJ.MM.AAAA>-installeur.exe` | `puppetpaie-<version>-windows.zip` | `PuppetPaie.cmd`, à la racine | `logiciel/puppetpaie.exe` (avec `WebView2Loader.dll`, `donnees/` et `interface/` à côté) |
+| Linux | `linux/puppetpaie` (la fenêtre) et `linux/moteur` (le moteur) | `puppetpaie-<version>-linux-installation.zip` | `puppetpaie-<version>-linux.zip` | `logiciel/linux/puppetpaie` directement, ou `atelier/PuppetPaie.sh` (clic droit › Lancer comme un programme, ou `./PuppetPaie.sh`) | `logiciel/linux/puppetpaie` (la fenêtre), sinon `logiciel/linux/moteur interface` |
+| Mac | `mac/puppetpaie`, universel (Intel et Apple), et `mac/moteur`, son lanceur pour la ligne de commande | `puppetpaie-<version>-mac-installation.zip` | `puppetpaie-<version>-mac.zip` | `atelier/PuppetPaie.command` (clic droit › Ouvrir la première fois) | `atelier/PuppetPaie.sh` : `logiciel/mac/puppetpaie` |
 | tous | les systèmes publiés à la fois | `puppetpaie-<version>-tout-systeme-installation.zip` | `puppetpaie-<version>-tout-systeme.zip` | celui du système où l'on est | un dossier portable qui passe d'une machine à l'autre ; le repli d'une installation dont le système n'a pas son archive |
 
 **Pour installer, on prend l'installeur (Windows) ou l'archive d'installation**
@@ -925,7 +925,7 @@ mois ; chaque accord de salaires se date et lie la compagnie à son jour.
 **Les sources** de ces données — notices France Travail, nomenclature des
 emplois, PCS-ESE de l'Insee, avenants salaires sur Légifrance, NAO — sont
 décrites et datées dans `logiciel/donnees/sources.json`, leurs copies rangées
-dans `atelier/reference/sources/`. **`moteur-atelier sources`** les relit (`atelier/src/sources.rs`) :
+dans `atelier/reference/sources/`. **`textes sources`** les relit (`textes/src/sources.rs`) :
 pour chacune, ce qu'elle contient, sa
 version, la date du relevé et son âge, et si la copie colle au condensat du
 manifeste (conforme, différente, absente). **`--verifier`** retourne voir en
@@ -934,11 +934,10 @@ ligne : une source qui se télécharge est reprise et comparée — `inchangee`,
 `injoignable` (pas de réseau, ou le lien a changé) ; une source qui ne se
 revérifie pas en ligne est `manuelle`, avec la page à ouvrir. **`--relever`**
 (qui emporte `--verifier`) pose la nouvelle version d'une source changée **à
-côté** de l'ancienne, suffixée du jour, jamais par-dessus. `--json` rend la
-même chose pour un programme.
+côté** de l'ancienne, suffixée du jour, jamais par-dessus.
 
 C'est un **outil de l'atelier**, lancé dans le nuage avant chaque publication (`atelier/AGENTS.md`,
-« Publier une version ») : la commande est dans `moteur-atelier`, jamais dans le `moteur` livré. Une installation ne
+« Publier une version ») : la commande est dans `textes`, jamais dans le `moteur` livré. Une installation ne
 fait que recevoir la mise à jour signée ; la publication ne vérifie pas d'elle-même que les sources l'ont été.
 
 **Les tables Unicode du moteur** (`socle/src/tables_nfkc.rs`, `socle/src/nfkd_ascii.rs`,
@@ -957,7 +956,7 @@ Légifrance refuse les robots, mais la DILA publie chaque soir en open data
 ce qui a bougé dans les conventions collectives (base KALI, une archive de
 quelques centaines de Ko, sans compte). Pour les sources qui portent un bloc
 `kali` (CCN 1285 et 3090), `--verifier` lit ces livraisons depuis le relevé
-(`atelier/src/releve/kali.rs`) et dit si la convention a bougé : un texte dont le titre
+(`textes/src/releve/kali.rs`) et dit si la convention a bougé : un texte dont le titre
 parle de salaires, ou le texte cité lui-même, met la source « à relire » avec
 son titre, sa date et son état (étendu ou non) ; les autres mouvements sont
 montrés en second. `--relever` garde le XML du texte touché
@@ -989,21 +988,21 @@ ses textes déposés donnent.
 **Les textes eux-mêmes**, articles de loi et de convention, se relèvent dans les
 bases LEGI et KALI de la DILA. Ceux de la loi se gardent dans un entrepôt du dépôt
 (`atelier/reference/sources/legi-entrepot/` : tous les articles des textes suivis,
-et la liste des livraisons déjà appliquées ; `atelier/src/releve/entrepot_dila.rs`) ;
+et la liste des livraisons déjà appliquées ; `textes/src/releve/entrepot_dila.rs`) ;
 ceux d'une convention, dans le texte que le logiciel envoie
-(`conventions/<forme>/<IDCC>.json`, `conventions/LISEZ-MOI.md`). Deux commandes de
-l'atelier :
+(`conventions/<forme>/<IDCC>.json`, `conventions/LISEZ-MOI.md`). Deux commandes du
+petit programme `textes` :
 
 ```
-moteur-atelier releve-codes moissonner atelier/reference/sources     # les livraisons LEGI nouvelles, puis releve.json et xml/ de chaque texte
-moteur-atelier releve-codes rapport atelier/reference/sources [code]  # articles-<date>.md, le document lisible
-moteur-atelier releve-codes comparer atelier/reference/sources       # chaque article changé, relu contre sa version d'avant (archive globale, 1,1 Go en flux)
-moteur-atelier releve-conventions fichier conventions                 # le texte de chaque convention suivie, depuis la base KALI
-moteur-atelier releve-conventions article conventions 3090 7.6
-moteur-atelier releve-conventions chercher conventions 3090 licenciement
+textes releve-codes moissonner atelier/reference/sources     # les livraisons LEGI nouvelles, puis releve.json et xml/ de chaque texte
+textes releve-codes rapport atelier/reference/sources [code]  # articles-<date>.md, le document lisible
+textes releve-codes comparer atelier/reference/sources       # chaque article changé, relu contre sa version d'avant (archive globale, 1,1 Go en flux)
+textes releve-conventions fichier conventions                 # le texte de chaque convention suivie, depuis la base KALI
+textes releve-conventions article conventions 3090 7.6
+textes releve-conventions chercher conventions 3090 licenciement
 ```
 
-Les textes suivis sont dans `atelier/src/releve/codes/textes.rs` (un article
+Les textes suivis sont dans `textes/src/releve/codes/textes.rs` (un article
 ajouté y est déjà dans l'entrepôt : `moissonner` l'écrit sans rien télécharger)
 et, pour les conventions, ceux que cite `sources.json`. `--reconstruire` refait
 défiler l'archive globale de LEGI (1,1 Go) : on ne le lance pas sans raison.
@@ -1679,8 +1678,7 @@ atelier/                  ← ce dossier : tout le reste
                           engagement, documents, declarations, envois, et
                           moteur (programme `moteur` : src/routes/, interface/,
                           compagnie/, import/, atelier/, commandes/ ; ses
-                          tests dans `tests/` ; moteur.exe et les programmes
-                          Linux et Mac dans `bin/`) — docs/ARCHITECTURE.md,
+                          tests dans `tests/`) — docs/ARCHITECTURE.md,
                           « Les parties »
   sources/fenetre/        la fenêtre (programme `puppetpaie`, Tauri)
   sources/fabrique-pdf/   la fabrique de PDF
@@ -1688,18 +1686,19 @@ atelier/                  ← ce dossier : tout le reste
                           (lois et codes, conventions, norme DSN, BOFiP,
                           BOSS…), leur transcription et un LISEZ-MOI.md par
                           dossier (d'un organisme privé, seule la
-                          transcription) ; `moteur-atelier sources` y vérifie les copies
+                          transcription) ; `textes sources` y vérifie les copies
   docs/                   ARCHITECTURE.md, RUBRIQUES.md,
                           COMPAGNIE-D-ESSAI.md, COOLPAIE-SORTIR-SES-DOCUMENTS.md
   AVANT-LE-PREMIER-COMMIT.md   ce qui n'entre jamais dans le dépôt
   outils/                 les outils d'atelier : `banc/` (le banc d'essai daté, en
                           Node : LISEZ-MOI.md), `demos/` (un scénario de
-                          démonstration). Le garde avant commit, le guet, les
-                          tables Unicode, les relevés des référentiels, des codes
-                          et des conventions sont des commandes de
-                          `moteur-atelier`, le binaire du nuage, jamais livré
-                          (`verifier-avant-commit`, `guet`, `generer-tables`,
-                          `extraire`, `releve-codes`, `releve-conventions`)
+                          démonstration). Le guet, les tables Unicode et les
+                          référentiels sont des commandes de `moteur-atelier`
+                          (`guet`, `generer-tables`, `extraire`) ; le garde
+                          avant commit et les relevés des codes et des
+                          conventions, du petit programme `textes`
+                          (`verifier-avant-commit`, `releve-codes`,
+                          `releve-conventions`). Aucun des deux n'est livré
   PuppetPaie.sh, PuppetPaie.command   les lanceurs Linux et Mac
   prive-dev/, maquettes/
 .claude/                  à la racine : compétences Claude (paie, contrat,
@@ -1736,26 +1735,25 @@ d'où vient chaque taux.
 
 ### Avant un commit : le garde des données réelles
 
-Rien de la compagnie du poste n'entre dans le dépôt public. `moteur-atelier
+Rien de la compagnie du poste n'entre dans le dépôt public. `textes
 verifier-avant-commit` cherche, dans ce que Git emporterait (hors de
 `prive/`), les NIR, IBAN et BIC qui ne portent pas la marque d'invention, et
 les vraies valeurs qu'il lit dans `prive/config/` quand il est là (SIRET,
 SIREN, comptes des organismes, IBAN, BIC, NIR, courriels, adresses, nom et
 prénom des salariés). Il dit le fichier, la ligne et ce que c'est, jamais la
 valeur ; il sort en 0 (rien), 1 (trouvé) ou 2 (il n'a pas pu vérifier). Le
-test `donnees_reelles` de la suite de l'atelier le complète sans lire `prive/`.
+test `donnees_reelles` de la suite le complète sans lire `prive/`.
 
 ```bash
-moteur-atelier verifier-avant-commit             # tout ce qui partirait
-moteur-atelier verifier-avant-commit --indexes   # ce que l'index porte : le prochain commit
+textes verifier-avant-commit             # tout ce qui partirait
+textes verifier-avant-commit --indexes   # ce que l'index porte : le prochain commit
 git config core.hooksPath atelier/.githooks   # une fois : le crochet le lance à chaque commit
 ```
 
-Le crochet (`atelier/.githooks/pre-commit`) prend le `moteur-atelier` de
-`PUPPETPAIE_FABRIQUE`, sinon celui que Cargo a compilé (`CARGO_TARGET_DIR`,
-sinon `atelier/sources/target`, ou la cible de l'atelier à côté, `<cible>-atelier`) ;
-il n'est jamais livré, et si aucun ne connaît la commande, le
+Le crochet (`atelier/.githooks/pre-commit`) prend le programme `textes` de
+`PUPPETPAIE_TEXTES`, sinon celui que Cargo a compilé (`CARGO_TARGET_DIR`, sinon
+`atelier/sources/target`) ; il n'est jamais livré, et s'il n'y en a aucun, le
 commit est refusé. Une trouvaille se regarde : une valeur réelle sort du
 dépôt, une valeur inventée s'inscrit dans `FICTIVES`
-(`atelier/sources/atelier/src/verifier_avant_commit.rs`). Passer outre en
+(`atelier/sources/textes/src/verifier_avant_commit.rs`). Passer outre en
 connaissance de cause : `git commit --no-verify`.

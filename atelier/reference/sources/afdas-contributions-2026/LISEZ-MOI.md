@@ -19,7 +19,7 @@ contribution conventionnelle des intermittents (0,10 %) est dans `autres_1` du c
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `afdas-contributions-2026-audiovisuel-20261104.txt` : `23592e68e77ac219e08275e1313fdc2ae8edcb2442af2ad61e49443098c4ce2b`
 - `afdas-taux-contribution-formation-continue-20261104.txt` : `0fde5c6865e11d45f779808fd830b47021cf8c49eaa621bce05b58b5f8e93f3d`

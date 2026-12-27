@@ -128,6 +128,6 @@ que pour un contrat que l'employeur ne déclare pas), qui le demande à `calcul:
 
 ## Empreintes
 
-Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`moteur-atelier empreintes`).
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
 - `kali-1285-ix1-conges-payes-caisse-20261010.md` : `952154bc7fb1d247ba0d783fae413fbb072ac2afa08f98f8896413504afa8fb4`
