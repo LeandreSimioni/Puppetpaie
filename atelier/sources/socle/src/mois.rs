@@ -218,9 +218,9 @@ impl Mois {
 
     /// Le mois `n` mois plus loin (en arriere si `n` est negatif) ; refus hors des annees 1 a 9999.
     fn plus(self, n: i64) -> R<Mois> {
-        let rang = i64::from(self.an) * 12 + i64::from(self.numero) - 1 + n;
-        let an = i32::try_from(rang.div_euclid(12)).map_err(|_| refus(crate::date::HORS_CALENDRIER))?;
-        Mois::nouveau(an, (rang.rem_euclid(12) + 1) as u32).map_err(|_| refus(crate::date::HORS_CALENDRIER))
+        let rang = i64::from(self.an) * i64::from(crate::date::MOIS_D_UNE_ANNEE) + i64::from(self.numero) - 1 + n;
+        let an = i32::try_from(rang.div_euclid(i64::from(crate::date::MOIS_D_UNE_ANNEE))).map_err(|_| refus(crate::date::HORS_CALENDRIER))?;
+        Mois::nouveau(an, (rang.rem_euclid(i64::from(crate::date::MOIS_D_UNE_ANNEE)) + 1) as u32).map_err(|_| refus(crate::date::HORS_CALENDRIER))
     }
 
     /// Le mois suivant (decembre 9999 n'en a pas : il se rend lui-meme, aucun mois de paie n'y va).

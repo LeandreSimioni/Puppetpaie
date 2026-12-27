@@ -822,19 +822,6 @@
    ]
   }
  },
- "contribution_supplementaire_a_l_apprentissage": {
-  "quoi": "La contribution des entreprises d'au moins 250 salariés qui ont peu d'alternants.",
-  "source": {
-   "fichier": "atelier/reference/sources/code-du-travail/xml/L6242-1.xml",
-   "emetteur": "loi",
-   "legifrance": {
-    "code": "travail",
-    "article": "L6242-1",
-    "id": "LEGIARTI000048839886"
-   },
-   "citation": "Une contribution supplémentaire à l'apprentissage est due annuellement par les entreprises d'au moins deux cent cinquante salariés"
-  }
- },
  "dsn_a_l_image_de_la_paie": {
   "quoi": "La DSN déclare la paie telle qu'elle est.",
   "source": {
@@ -1853,32 +1840,6 @@
     "id": "LEGIARTI000053564455"
    },
    "citation": "En sont également redevables les associations, les organismes, les fondations, les fonds de dotation, les congrégations et les syndicats à activités non lucratives"
-  }
- },
- "alternants_en_progression": {
-  "quoi": "Des alternants plus nombreux exonèrent de la contribution supplémentaire.",
-  "source": {
-   "fichier": "atelier/reference/sources/code-du-travail/xml/L6242-1.xml",
-   "emetteur": "loi",
-   "legifrance": {
-    "code": "travail",
-    "article": "L6242-1",
-    "id": "LEGIARTI000048839886"
-   },
-   "citation": "est supérieur ou égal à 3 % de l'effectif salarié annuel et a progressé d'au moins 10 % par rapport à l'année précédente est exonérée de la contribution supplémentaire à l'apprentissage"
-  }
- },
- "assiette_de_la_contribution_supplementaire": {
-  "quoi": "Ce sur quoi la contribution supplémentaire se calcule.",
-  "source": {
-   "fichier": "atelier/reference/sources/code-du-travail/xml/L6242-1.xml",
-   "emetteur": "loi",
-   "legifrance": {
-    "code": "travail",
-    "article": "L6242-1",
-    "id": "LEGIARTI000048839886"
-   },
-   "citation": "Cette contribution est assise sur les rémunérations retenues pour l'assiette de la taxe d'apprentissage"
   }
  },
  "taxe_sur_les_salaires_outre_mer": {

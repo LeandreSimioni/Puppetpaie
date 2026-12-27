@@ -17,6 +17,12 @@ pub struct Jour {
     pub(crate) jour: u32,
 }
 
+/// LES EQUIVALENCES DU CALENDRIER, et le seul endroit qui les ecrit : une annee, douze mois ; une semaine, sept jours. Le
+/// calendrier les fixe, aucun texte ne les change. Un mois n'a pas de nombre de jours : celui qu'un texte lui donne (30, 21)
+/// est une valeur de ce texte, et se lit avec lui (`valeur_de_texte`).
+pub(crate) const MOIS_D_UNE_ANNEE: u32 = 12;
+pub(crate) const JOURS_D_UNE_SEMAINE: u32 = 7;
+
 /// UNE DUREE DE DROIT (« Le glossaire ») : des jours (`Duree<EnJours>`) ou des mois de calendrier (`Duree<EnMois>`), de
 /// date a date ; jamais negative ; son unite est dans son type. Une duree qu'un texte fixe s'ecrit `Duree::jours`,
 /// `Duree::mois`, `Duree::annees` (douze mois) ; un fichier la dit en nombre, lu en elle a sa porte (`en_jours`,
@@ -197,7 +203,7 @@ impl Duree<EnMois> {
 
     /// `n` annees, qu'un texte fixe : douze mois de calendrier chacune.
     pub const fn annees(n: u32) -> Duree<EnMois> {
-        Duree::de(n * 12)
+        Duree::de(n * MOIS_D_UNE_ANNEE)
     }
 
     /// LES JOURS CALENDAIRES QU'ELLE COMPTE A PARTIR DE `debut` : du `debut` au meme quantieme ses mois plus tard
@@ -205,6 +211,11 @@ impl Duree<EnMois> {
     #[track_caller]
     pub fn en_jours_depuis(self, debut: &Jour) -> R<Duree<EnJours>> {
         Ok(Duree::du_au(debut, &debut.apres(self)?.plus_jours(-1)?))
+    }
+
+    /// SON NOMBRE DE MOIS, tel qu'un texte le dit (`valeur_de_texte`).
+    pub(crate) fn mois_a_ecrire(self) -> u32 {
+        self.0
     }
 
     /// Ses mois, comptes depuis un mois (`Mois::apres`).
@@ -691,13 +702,13 @@ impl Anciennete {
         if au < depuis {
             return Anciennete::ZERO;
         }
-        let mut mois = (au.an as i64 - depuis.an as i64) * 12 + (au.mois as i64 - depuis.mois as i64);
+        let mut mois = (au.an as i64 - depuis.an as i64) * i64::from(MOIS_D_UNE_ANNEE) + (au.mois as i64 - depuis.mois as i64);
         let anniv = depuis.jour as i64;
         let reste = if au.jour as i64 + 1 >= anniv {
             au.jour as i64 + 1 - anniv
         } else {
             mois -= 1;
-            let (an, precedent) = if au.mois > 1 { (au.an, au.mois - 1) } else { (au.an - 1, 12) };
+            let (an, precedent) = if au.mois > 1 { (au.an, au.mois - 1) } else { (au.an - 1, MOIS_D_UNE_ANNEE) };
             jours_du_mois(an, precedent) as i64 + au.jour as i64 + 1 - anniv
         };
         Anciennete(Fraction::entier(i128::from(mois)) + Fraction::de(i128::from(reste), u128::from(jours_du_mois(au.an, au.mois))))
@@ -707,7 +718,7 @@ impl Anciennete {
     /// precede `depuis`. Le compte d'un texte qui dit des mois ou des ans revolus (une grille, la prime de presence,
     /// l'ouverture d'une prevoyance, un age).
     pub fn revolue(depuis: &Jour, au: &Jour) -> Anciennete {
-        let mois = (au.an as i64 - depuis.an as i64) * 12 + (au.mois as i64 - depuis.mois as i64) - i64::from(au.jour < depuis.jour);
+        let mois = (au.an as i64 - depuis.an as i64) * i64::from(MOIS_D_UNE_ANNEE) + (au.mois as i64 - depuis.mois as i64) - i64::from(au.jour < depuis.jour);
         Anciennete(Fraction::entier(i128::from(mois)))
     }
 
@@ -716,10 +727,10 @@ impl Anciennete {
     /// de mois n'est atteinte a aucun quantieme, ni un jour hors du calendrier : `None`.
     pub fn atteinte(self, depuis: &Jour) -> Option<Jour> {
         let mois = i64::try_from(self.0.en_entier()?).ok()?;
-        let rang = depuis.an as i64 * 12 + (depuis.mois as i64 - 1) + mois;
-        let (an, mois) = ((rang / 12) as i32, (rang % 12) as u32 + 1);
+        let rang = depuis.an as i64 * i64::from(MOIS_D_UNE_ANNEE) + (depuis.mois as i64 - 1) + mois;
+        let (an, mois) = ((rang / i64::from(MOIS_D_UNE_ANNEE)) as i32, (rang % i64::from(MOIS_D_UNE_ANNEE)) as u32 + 1);
         Jour::nouveau(an, mois, depuis.jour).or_else(|| {
-            let (an, mois) = if mois == 12 { (an + 1, 1) } else { (an, mois + 1) };
+            let (an, mois) = if mois == MOIS_D_UNE_ANNEE { (an + 1, 1) } else { (an, mois + 1) };
             Jour::nouveau(an, mois, 1)
         })
     }
@@ -764,7 +775,7 @@ impl Anciennete {
 
     /// `n` annees qu'un texte fixe, douze mois chacune.
     pub fn ans(n: u32) -> Anciennete {
-        Anciennete(Fraction::entier(i128::from(n) * 12))
+        Anciennete(Fraction::entier(i128::from(n) * i128::from(MOIS_D_UNE_ANNEE)))
     }
 
     /// `d` annees (un seuil d'un texte, un oracle) : la porte d'un nombre d'annees, douze mois chacune.
@@ -1136,8 +1147,8 @@ impl Jour {
     /// l'a pas.
     #[track_caller]
     fn plus_mois(&self, n: i64) -> R<Jour> {
-        let total = self.an as i64 * 12 + (self.mois as i64 - 1) + n;
-        let (an, mois) = (total.div_euclid(12) as i32, (total.rem_euclid(12) + 1) as u32);
+        let total = self.an as i64 * i64::from(MOIS_D_UNE_ANNEE) + (self.mois as i64 - 1) + n;
+        let (an, mois) = (total.div_euclid(i64::from(MOIS_D_UNE_ANNEE)) as i32, (total.rem_euclid(i64::from(MOIS_D_UNE_ANNEE)) + 1) as u32);
         let jour = self.jour.min(jours_du_mois(an, mois));
         match Jour::nouveau(an, mois, jour) { Some(j) => Ok(j), None => Err(refus(date_impossible(an, mois, jour))) }
     }

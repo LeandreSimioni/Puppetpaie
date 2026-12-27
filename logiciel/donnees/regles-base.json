@@ -1,0 +1,157 @@
+{
+ "contribution_supplementaire_a_l_apprentissage": {
+  "redevables": {
+   "quoi": "Les entreprises qui doivent la contribution.",
+   "effectif": {
+    "au_moins": 250
+   },
+   "source": {
+    "fichier": "atelier/reference/sources/code-du-travail/xml/L6242-1.xml",
+    "emetteur": "loi",
+    "legifrance": {
+     "code": "travail",
+     "article": "L6242-1",
+     "id": "LEGIARTI000048839886"
+    },
+    "citation": "Une contribution supplémentaire à l'apprentissage est due annuellement par les entreprises d'au moins deux cent cinquante salariés"
+   }
+  },
+  "tranches": [
+   {
+    "part": {
+     "inferieur_a": 1
+    },
+    "taux": 0.4,
+    "source": {
+     "fichier": "atelier/reference/sources/code-du-travail/xml/L6242-1.xml",
+     "emetteur": "loi",
+     "legifrance": {
+      "code": "travail",
+      "article": "L6242-1",
+      "id": "LEGIARTI000048839886"
+     },
+     "citation": "0,4 % lorsque le quotient mentionné au I est inférieur à 1 %"
+    }
+   },
+   {
+    "part": {
+     "inferieur_a": 2
+    },
+    "taux": 0.2,
+    "source": {
+     "fichier": "atelier/reference/sources/code-du-travail/xml/L6242-1.xml",
+     "emetteur": "loi",
+     "legifrance": {
+      "code": "travail",
+      "article": "L6242-1",
+      "id": "LEGIARTI000048839886"
+     },
+     "citation": "0,2 % lorsque le quotient mentionné au I est au moins égal à 1 % et inférieur à 2 %"
+    }
+   },
+   {
+    "part": {
+     "inferieur_a": 3
+    },
+    "taux": 0.1,
+    "source": {
+     "fichier": "atelier/reference/sources/code-du-travail/xml/L6242-1.xml",
+     "emetteur": "loi",
+     "legifrance": {
+      "code": "travail",
+      "article": "L6242-1",
+      "id": "LEGIARTI000048839886"
+     },
+     "citation": "0,1 % lorsque le quotient mentionné au I est au moins égal à 2 % et inférieur à 3 %"
+    }
+   },
+   {
+    "part": {
+     "inferieur_a": 5
+    },
+    "taux": 0.05,
+    "source": {
+     "fichier": "atelier/reference/sources/code-du-travail/xml/L6242-1.xml",
+     "emetteur": "loi",
+     "legifrance": {
+      "code": "travail",
+      "article": "L6242-1",
+      "id": "LEGIARTI000048839886"
+     },
+     "citation": "0,05 % lorsque le quotient mentionné au I est au moins égal à 3 % et inférieur à 5 %"
+    }
+   }
+  ],
+  "grand_effectif": {
+   "effectif": {
+    "au_dela": 2000
+   },
+   "taux": 0.6,
+   "source": {
+    "fichier": "atelier/reference/sources/code-du-travail/xml/L6242-1.xml",
+    "emetteur": "loi",
+    "legifrance": {
+     "code": "travail",
+     "article": "L6242-1",
+     "id": "LEGIARTI000048839886"
+    },
+    "citation": "Ce taux est porté à 0,6 % lorsque l'effectif salarié annuel excède deux mille salariés"
+   }
+  },
+  "progression": {
+   "quoi": "Des alternants plus nombreux exonèrent de la contribution supplémentaire.",
+   "part": {
+    "au_moins": 3
+   },
+   "hausse": {
+    "au_moins": 10
+   },
+   "source": {
+    "fichier": "atelier/reference/sources/code-du-travail/xml/L6242-1.xml",
+    "emetteur": "loi",
+    "legifrance": {
+     "code": "travail",
+     "article": "L6242-1",
+     "id": "LEGIARTI000048839886"
+    },
+    "citation": "est supérieur ou égal à 3 % de l'effectif salarié annuel et a progressé d'au moins 10 % par rapport à l'année précédente est exonérée de la contribution supplémentaire à l'apprentissage"
+   }
+  },
+  "alsace_moselle": {
+   "part": 52,
+   "source": {
+    "fichier": "atelier/reference/sources/code-du-travail/xml/L6242-1.xml",
+    "emetteur": "loi",
+    "legifrance": {
+     "code": "travail",
+     "article": "L6242-1",
+     "id": "LEGIARTI000048839886"
+    },
+    "citation": "les taux prévus au IV du présent article sont réduits à 52 % de leur montant"
+   }
+  },
+  "declaration": {
+   "mois": 3,
+   "source": {
+    "fichier": "atelier/reference/sources/code-du-travail/xml/L6242-1.xml",
+    "emetteur": "loi",
+    "legifrance": {
+     "code": "travail",
+     "article": "L6242-1",
+     "id": "LEGIARTI000048839886"
+    },
+    "citation": "au titre de la période d'activité du mois de mars de l'année suivant celle au titre de laquelle elle est due"
+   }
+  },
+  "assiette": {
+   "fichier": "atelier/reference/sources/code-du-travail/xml/L6242-1.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "travail",
+    "article": "L6242-1",
+    "id": "LEGIARTI000048839886"
+   },
+   "citation": "Cette contribution est assise sur les rémunérations retenues pour l'assiette de la taxe d'apprentissage"
+  }
+ }
+}

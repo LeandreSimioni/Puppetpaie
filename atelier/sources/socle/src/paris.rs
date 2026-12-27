@@ -1103,7 +1103,7 @@ fn dernier_dimanche(an: i32, mois: u32) -> i64 {
     let dernier = Jour::nouveau(an, mois, crate::date::jours_du_mois(an, mois)).expect("fin de mois");
     let n = dernier.ordinal() - 719_163;
     // Le 01/01/1970 etait un jeudi : (n + 4) % 7 vaut 0 pour un dimanche.
-    n - (n + 4).rem_euclid(7)
+    n - (n + 4).rem_euclid(i64::from(crate::date::JOURS_D_UNE_SEMAINE))
 }
 
 /// Le decalage de Paris sur UTC a `t` secondes unix : deux heures l'ete, une l'hiver ; `None` si son jour UTC n'est pas

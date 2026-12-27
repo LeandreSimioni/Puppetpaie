@@ -17,3 +17,4 @@ mod pas;
 mod mois_incomplet;
 mod plafond;
 mod reduction;
+mod regles;

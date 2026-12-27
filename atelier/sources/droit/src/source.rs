@@ -75,6 +75,8 @@ pub enum FauteDeSource {
     SansPage,
     /// La table des pages elle-meme ne se lit pas.
     TableDesPages,
+    /// Une valeur que la citation de sa source ne dit pas (`regle!`).
+    ValeurAbsenteDuTexte(&'static str),
 }
 
 impl std::fmt::Display for FauteDeSource {
@@ -92,6 +94,7 @@ impl std::fmt::Display for FauteDeSource {
             FauteDeSource::IdccHorsDeSaPlace => "`idcc` ne se dit que d'un texte de convention",
             FauteDeSource::SansPage => "`pages-des-textes.json` ne dit pas la page où ce texte, ou cet article, se lit",
             FauteDeSource::TableDesPages => "`pages-des-textes.json` ne se lit pas",
+            FauteDeSource::ValeurAbsenteDuTexte(champ) => return write!(f, "la citation de cette règle ne dit pas sa valeur « {} »", champ),
         })
     }
 }
@@ -762,6 +765,39 @@ fn porte_un_montant(citation: &str) -> bool {
         avant.is_some_and(|c| c.is_ascii_digit()) && centimes == 2 && !apres[2..].trim_start().starts_with('%')
     })
 }
+
+/// UNE REGLE QU'UN TEXTE FIXE (« Le glossaire ») : ses valeurs, et le texte qui les dit. Elle ne se lit pas sans sa
+/// `source`, ni si une de ses valeurs n'est pas dans les mots cites (`socle::valeur_de_texte`) : le calcul, le « i » qui
+/// l'explique et la veille du dimanche partent du meme endroit.
+macro_rules! regle {
+    ($(#[$m:meta])* pub struct $nom:ident { $($(#[$c:meta])* pub $champ:ident: $type:ty,)* }) => {
+        $(#[$m])*
+        #[derive(Debug, Clone)]
+        pub struct $nom {
+            $($(#[$c])* pub $champ: $type,)*
+            pub source: $crate::source::Fondement,
+        }
+
+        impl<'de> serde::Deserialize<'de> for $nom {
+            fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<$nom, D::Error> {
+                #[derive(serde::Deserialize)]
+                #[serde(deny_unknown_fields)]
+                struct Ecrite {
+                    $($champ: socle::valeur_de_texte::Lue<$type>,)*
+                    source: $crate::source::Fondement,
+                    #[serde(rename = "quoi")]
+                    _quoi: Option<String>,
+                }
+                let e = Ecrite::deserialize(d)?;
+                $(if !e.source.sources().iter().any(|s| socle::valeur_de_texte::ValeurDeTexte::se_lit_dans(&e.$champ.0, &s.citation)) {
+                    return Err(serde::de::Error::custom($crate::source::FauteDeSource::ValeurAbsenteDuTexte(stringify!($champ))));
+                })*
+                Ok($nom { $($champ: e.$champ.0,)* source: e.source })
+            }
+        }
+    };
+}
+pub(crate) use regle;
 
 /// UN OBJET D'UN FICHIER LIVRE ET SES NOTES (atelier/AGENTS.md : `source`, `note`, `quoi`) : elles ne se lisent pas au
 /// calcul. La forme est stricte (`deny_unknown_fields`) et sa source, un `Fondement`, se verifie au test des sources.

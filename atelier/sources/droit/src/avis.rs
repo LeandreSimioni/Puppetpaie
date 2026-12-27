@@ -175,6 +175,13 @@ impl From<&TexteDAvis> for socle::echec::TexteDuRefus {
     }
 }
 
+/// Un refus cite la source de la regle qu'il applique.
+impl From<&Fondement> for socle::echec::TexteDuRefus {
+    fn from(f: &Fondement) -> socle::echec::TexteDuRefus {
+        Selon::from(f).into()
+    }
+}
+
 impl From<&Selon> for Selon {
     fn from(s: &Selon) -> Selon {
         s.clone()
@@ -554,8 +561,6 @@ pub struct TextesDesAvis {
     pub taxe_d_apprentissage_et_apprenti: TexteDAvis,
     /// La contribution annuelle de qui n'emploie pas assez de travailleurs handicapés.
     pub emploi_des_travailleurs_handicapes: TexteDAvis,
-    /// La contribution des entreprises d'au moins 250 salariés qui ont peu d'alternants.
-    pub contribution_supplementaire_a_l_apprentissage: TexteDAvis,
     /// La DSN déclare la paie telle qu'elle est.
     pub dsn_a_l_image_de_la_paie: TexteDAvis,
     /// Une DSN qui en remplace une autre porte un ordre plus grand.
@@ -742,10 +747,6 @@ pub struct TextesDesAvis {
     pub civilite_dans_un_nom: TexteDAvis,
     /// Les associations doivent la taxe d'apprentissage.
     pub associations_redevables: TexteDAvis,
-    /// Des alternants plus nombreux exonèrent de la contribution supplémentaire.
-    pub alternants_en_progression: TexteDAvis,
-    /// Ce sur quoi la contribution supplémentaire se calcule.
-    pub assiette_de_la_contribution_supplementaire: TexteDAvis,
     /// Outre-mer, la taxe sur les salaires a son propre taux.
     pub taxe_sur_les_salaires_outre_mer: TexteDAvis,
     /// Les chiffres que l'Urssaf transmet chaque année.

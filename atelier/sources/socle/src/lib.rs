@@ -39,6 +39,7 @@ pub mod nfkd_ascii;
 pub mod tables_nfkc;
 pub mod temps;
 pub mod texte;
+pub mod valeur_de_texte;
 
 /// UNE PHRASE DITE AUX GENS QUI SE COMPOSE (`format!`) : `texte::Phrase`.
 #[macro_export]

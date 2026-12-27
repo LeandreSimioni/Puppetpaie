@@ -284,7 +284,11 @@ fn verifier(tous: &[(String, Fondement)]) -> Vec<String> {
 #[test]
 fn chaque_source_est_un_texte_depose_et_sa_citation_s_y_lit() {
     let mut tous = Vec::new();
-    for nom in ["avis-base.json", "champs-base.json", "echeancier-base.json", "obligations-base.json", "bareme.json", "permanents-base.json", "contrats-base.json", "prevoyance-conventionnelle-base.json", "organismes-base.json", "casc-svp-base.json", "clauses-conventionnelles-base.json", "mnata-base.json", "minima-conventionnels.json", "ecarts-connus-base.json", "allocation-intermittents.json", "maternite-intermittents.json", "maladie-intermittents.json", "emplois-base.json", "rubriques-base.json", "feries-base.json", "messageries-base.json", "trop-percu-base.json", "contrat-d-apprentissage-base.json", "contrat-de-professionnalisation-base.json", "stage-base.json", "service-civique-base.json"] {
+    // Chaque fichier livre, sans liste : un fichier neuf y entre de lui-meme. La banque des conseils range ses sources par
+    // conseil, et se lit a part.
+    let mut noms: Vec<String> = std::fs::read_dir(code_livre()).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).filter(|n| n.ends_with(".json") && n != "conseils.json").collect();
+    noms.sort();
+    for nom in &noms {
         fondements(&lu(nom), nom, &mut tous);
     }
     let banque = lu("conseils.json");
