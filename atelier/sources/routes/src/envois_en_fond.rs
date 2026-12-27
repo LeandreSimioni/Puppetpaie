@@ -249,6 +249,8 @@ struct EnvoiEnFond {
     avertissements: Vec<crate::mois::AvisVu>,
     suivre: Option<crate::depots::ChargeSuivre>,
     etat: EtatDUnEnvoi,
+    /// Au bout, il etait deja dit quand un passage de la veille est venu (`oublier_les_partis`).
+    dit_au_passage: bool,
 }
 
 impl EtatDUnEnvoi {
@@ -338,6 +340,14 @@ pub fn existants(racine: &Path) -> R<Option<Arc<EnvoisEnFond>>> {
 /// LA DERNIERE ERREUR NOTEE D'UNE LECTURE DU REGISTRE (`pour_une_lecture`) : une erreur qui dure se note une fois, et de
 /// nouveau seulement apres une lecture qui a reussi, ou si elle change.
 static ERREUR_NOTEE: Mutex<Option<String>> = Mutex::new(None);
+
+/// LE PAPIER DE `salarie` REVIENT SIGNE, d'ou qu'on le sache : la releve, la boite qui s'ouvre, un clic
+/// (`contrats::ecrire_la_note`, la seule porte d'une signature).
+pub(crate) fn revenu_signe(racine: &Path, salarie: &IdSalarie, numero: Option<&NumeroContrat>) {
+    if let Some(e) = pour_une_lecture(racine) {
+        e.oublier_le_papier(&(salarie.clone(), numero.cloned()));
+    }
+}
 
 /// Ceux de `racine` pour une lecture : un registre qui ne se trouve pas se note (une fois tant que l'erreur dure), et la
 /// lecture se rend sans lui (une lecture ne refuse pas en bloc).
@@ -572,7 +582,7 @@ impl EnvoisEnFond {
         let mut envois = tenu(&self.envois);
         envois.retain(|e| e.route != route || matches!(e.etat, EtatDUnEnvoi::EnCours(_)) || !e.place.compris_dans(&c.place));
         let etat = EtatDUnEnvoi::EnCours(en_cours(&c.quoi).to_string());
-        envois.push(EnvoiEnFond { numero, route, quoi: c.quoi, place: c.place, refaire: c.refaire, avertissements: c.avertissements, suivre: None, etat });
+        envois.push(EnvoiEnFond { numero, route, quoi: c.quoi, place: c.place, refaire: c.refaire, avertissements: c.avertissements, suivre: None, etat, dit_au_passage: false });
         numero
     }
 
@@ -648,11 +658,22 @@ impl EnvoisEnFond {
         });
     }
 
-    /// UN PASSAGE DE LA VEILLE (`Veille::tour`) : un envoi parti sans refus se dit jusqu'a lui, puis plus. Le passage releve
-    /// les signatures : « envoyes a la signature » ne reste pas dit a cote d'un contrat qui se montre signe. Un envoi qui a
-    /// echoue reste dit jusqu'a ce qu'un envoi de la meme route qui reprend tout ce qui en partait reparte (`inscrire`).
+    /// UN PASSAGE DE LA VEILLE (`Veille::tour`) : un envoi parti sans refus se dit jusqu'au passage qui suit celui-ci (un
+    /// passage entier au moins), puis plus ; un envoi qui a echoue reste dit jusqu'a ce qu'un envoi de la meme route qui
+    /// reprend tout ce qui en partait reparte (`inscrire`).
     pub fn oublier_les_partis(&self) {
-        tenu(&self.envois).retain(|e| !matches!(e.etat, EtatDUnEnvoi::Parti(_)));
+        let mut envois = tenu(&self.envois);
+        envois.retain(|e| !(e.dit_au_passage && matches!(e.etat, EtatDUnEnvoi::Parti(_))));
+        for e in envois.iter_mut().filter(|e| matches!(e.etat, EtatDUnEnvoi::Parti(_))) {
+            e.dit_au_passage = true;
+        }
+    }
+
+    /// UN PAPIER REVIENT SIGNE : l'envoi a la signature qui l'a fait partir ne se dit plus (le bandeau ne dit pas « 2 avenants
+    /// envoyes a la signature » a cote d'un avenant qui se montre signe).
+    fn oublier_le_papier(&self, papier: &(IdSalarie, Option<NumeroContrat>)) {
+        let l_emporte = |e: &EnvoiEnFond| matches!(&e.place, PlaceDeLEnvoi::Etape { etape: QuelleEtape::Signature, part: CeQuiPartDeLEtape::Contrats(cs), .. } if cs.contains(papier));
+        tenu(&self.envois).retain(|e| !matches!(e.etat, EtatDUnEnvoi::Parti(_)) || !l_emporte(e));
     }
 
     /// CE QUE LE BANDEAU DIT DES ENVOIS : « 2 contrats en cours d'envoi… », puis la phrase de la route au bout et ce qu'il

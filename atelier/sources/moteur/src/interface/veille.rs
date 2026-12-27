@@ -181,7 +181,7 @@ impl Veille {
         }
         self.en_cours.store(true, Ordering::SeqCst);
         *tenu(&self.erreur) = None;
-        // Un envoi parti s'est dit jusqu'ici : ce que ce passage releve le dit mieux.
+        // Un envoi au bout s'est dit depuis le passage d'avant : il ne se redit plus.
         self.envois.oublier_les_partis();
         let releve = ChargeOuverture { jours: Some(self.jours), veille: Some(veille), incidents_editeur: Some(true), sauvegarder: Some(false), ..Default::default() };
         let mut erreur = self.passage(&releve).err();

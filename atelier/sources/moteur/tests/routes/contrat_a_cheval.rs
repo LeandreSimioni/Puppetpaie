@@ -240,6 +240,52 @@ fn un_repas_ajoute_ne_demande_pas_d_avenant_un_repas_promis_et_retire_si() {
     }
 }
 
+/// LA MEME CHOSE ECRITE AUTREMENT N'EST PAS UN AVENANT (un bug qui a echappe, Leandre, 27/12/2026 : « Si un avenant il
+/// partait alors qu'il n'y avait rien qui changeait, c'est un gros problème ») : le contrat signe de FULLER dit deux
+/// cachets, les 2 et 3 decembre. Deux lignes d'un cachet, des jours dans un autre ordre, une quantite ecrite sur chaque
+/// jour, une ligne vide : rien n'est a signer. Un taux, une date, un cachet de plus : un avenant, qui dit ce qui change ;
+/// et un contrat ecrit en deux lignes au meme taux cite ses cachets une seule fois.
+#[test]
+fn la_meme_chose_ecrite_autrement_ne_demande_pas_d_avenant() {
+    let c = fuller_a_cheval("ecrite_autrement");
+    let jour = "2026-12-16";
+    let fuller: Value = saisie(&c, crate::outils::le_mois("2026-12"))["engagements"].as_array().unwrap().iter().find(|e| e["salarie"] == "FULLER").cloned().unwrap();
+    let id = socle::ecriture::en_valeur(&crate::outils::adresse(&c, crate::outils::le_mois("2026-12"), "FULLER", None));
+    let signee = fuller["lignes"][0].clone();
+    let ligne = |cachets: u32, taux: u32, dates: Value| {
+        let mut l = signee.clone();
+        (l["quantite"], l["taux"], l["dates"]) = (json!({ "cachets": cachets }), json!(taux), dates);
+        l
+    };
+    let avenant = |lignes: Value| -> Option<Value> {
+        let r = crate::outils::modifier(&c, "2026-12", &id, &json!({ "lignes": lignes }), true, None, jour);
+        assert!(r["ok"] == json!(true), "{}", r);
+        crate::outils::part_du_salarie(reussi(&route(&c, "signature-apercu", json!({"mois": "2026-11"}), jour)), "FULLER")
+    };
+    let (deux, trois) = ("2026-12-02", "2026-12-03");
+    let chacun = json!([{"jour": deux, "quantite": {"cachets": 1}}, {"jour": trois, "quantite": {"cachets": 1}}]);
+    for (cas, lignes) in [
+        ("deux lignes", json!([ligne(1, 150, json!([deux])), ligne(1, 150, json!([trois]))])),
+        ("deux lignes a l'envers", json!([ligne(1, 150, json!([trois])), ligne(1, 150, json!([deux]))])),
+        ("les jours a l'envers", json!([ligne(2, 150, json!([trois, deux]))])),
+        ("la quantite sur chaque jour", json!([ligne(2, 150, chacun)])),
+    ] {
+        let x = avenant(lignes);
+        assert!(x.is_none(), "{} : rien n'a changé, un avenant se demande : {:?}", cas, x);
+    }
+    for (cas, lignes) in [
+        ("un taux", json!([ligne(1, 150, json!([deux])), ligne(1, 180, json!([trois]))])),
+        ("une date", json!([ligne(2, 150, json!([deux, "2026-12-04"]))])),
+        ("un cachet de plus", json!([ligne(1, 150, json!([deux])), ligne(2, 150, json!([trois]))])),
+    ] {
+        assert!(avenant(lignes).is_some_and(|x| x["avenants"].is_array()), "{} : aucun avenant ne se demande", cas);
+    }
+    // Le dernier : trois cachets, en deux lignes au meme taux, se citent ensemble.
+    let charge = json!({"salarie": "FULLER", "debut": "2026-11-20", "numero": fuller["numero"], "mois": "2026-11"});
+    let a = reussi(&route(&c, "avenant-apercu", charge, jour))["rangs"].to_string();
+    assert!(a.contains("3 cachets") && !a.contains("1 cachet de représentation à") && !a.contains("2 cachets de représentation à 150,00 € et"), "{}", a);
+}
+
 /// UN RECALCUL QUI CHANGE LA PAIE D'UN CONTRAT SIGNE NE FERME PAS LE LOGICIEL (un bug qui a echappe : apres une mise a
 /// jour, l'etat des papiers demandait a l'avenant s'il changeait un article, l'avenant redemandait l'etat des papiers, et
 /// la compagnie ne s'ouvrait plus). La page de novembre s'ecrit telle qu'une version d'avant la payait, plus cher ; une date de

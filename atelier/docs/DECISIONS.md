@@ -492,9 +492,15 @@ au-dessus du mois », « je veux pas le numéro du ticket dans l'application »)
 
 **Une seule règle pour l'avenant, que le papier attende ou soit signé** (Léandre, 27/12/2026 : « si on demande un avenant, on
 demande un avenant. Si on n'en demande pas, on n'en demande pas », « ça va pas qu'il y ait deux mécanismes »). La facture
-d'une nuit ou d'un repas n'en demande jamais : elle ne change que le bulletin.
+d'une nuit ou d'un repas n'en demande jamais : elle ne change que le bulletin. **Et jamais un avenant pour rien** (« si un
+avenant il partait alors qu'il n'y avait rien qui changeait, c'est un gros problème ») : on compare ce qui est convenu
+jour par jour, pas la façon de remplir la carte, et un avenant n'existe que si le texte imprimé change.
 
-**« J'ai toutes les factures, 71,33 € ou plus »**, une case en tête de la colonne « Facture » (Léandre, 27/12/2026 : « je suis
-d'accord avec la case », « pour dire que c'est plus ») : elle met le taux payé aux jours vides et garde ce qui est tapé ; ne se
-tape plus que la facture d'une nuit qui a coûté moins. La même case à droite du montant de chaque date, comme « Paris ou petite couronne »
-(« une date où j'ai la facture, une date où j'ai pas »).
+**« Réenvoyer » est un curseur** (Léandre, 27/12/2026 : « soit c'est déjà envoyé, soit c'est pas envoyé ») : un papier a un
+seul fait, son dernier départ, que lisent son étiquette, sa case et le bouton. Imprimé n'est pas envoyé.
+
+**Les cases d'une colonne de jours** (Léandre, 27/12/2026 : « on écrit la description à côté de chaque. Et après on met une
+case en haut qui fait tout », « ça devrait faire partie de la charte », « juste genre facture conservée […] une limite de
+taille dans la colonne et après il y a un petit i ») : chaque jour a sa case, son nom court à côté ; « Tout » en tête ; ce qui
+s'explique va dans le « i ». La même pièce partout : la facture (à droite de son montant), Paris, le restaurant, l'étranger,
+l'amplitude. « Facture conservée » écrit le taux payé et garde ce qui est tapé.

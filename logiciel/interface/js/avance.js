@@ -1055,7 +1055,7 @@ const LARGEUR_DE_COLONNE = {
 /** LE DÉTAIL DES JOURS D'UNE LIGNE (`p` : `par_jour` de ce que la route rend de la ligne) : replié, son titre (`titre`)
  *  et son étoile (`obligatoire`) ; ouvert, les titres de ses colonnes une fois (`tetes` : autant que la route en rend,
  *  chacun son nom, son étoile, son survol et son « ? », `titreDeCase`), puis une rangée par jour : sa date, une case par
- *  colonne (`cases`, dans l'ordre des titres ; son nom n'est que sur sa colonne), et sa croix (`retirer`, son libellé),
+ *  colonne (`cases`, dans l'ordre des titres ; son nom est sur sa colonne, celui d'une coche à côté d'elle), et sa croix (`retirer`, son libellé),
  *  qui le retire de la ligne. Les aides des colonnes (`aide` : ce qu'elle demande, sa référence, ses textes à lire) se
  *  posent sous le détail, cachées, et le « ? » de leur titre les ouvre. `ouverte` : on l'avait ouvert (le seul confort de
  *  la page : il ne décide rien). Replié, la route n'en rend que le titre et l'étoile (sans `jours`) : l'ouvrir fait lire
@@ -1073,25 +1073,28 @@ function joursDeLaLigne(p, ouverte, unite, i, pied = "", tete = "") {
   const marque = (j, c) => (c.code ? `data-case data-jour="${echapper(j.jour)}" data-jour-coche="${echapper(c.cle)}" data-jour-case="${echapper(c.code)}"`
     : c.de_la_ligne ? `data-case data-cle="${echapper(c.cle)}"`
     : `data-case data-jour="${echapper(j.jour)}" data-jour-cle="${echapper(c.cle)}"`);
-  // Une case qui envoie son changement (son libellé, si elle est cochée) : celle de toute une colonne (`toutes`), son texte à
-  // côté ; celle d'un jour, à droite de son montant (`coche`), sous celle de la colonne, son texte au survol.
+  // LES COCHES D'UNE COLONNE DE JOURS, la pièce de la charte : chaque jour a la sienne, son nom à côté (`libelle`), et la
+  // colonne, au-dessus d'elles, « Tout », qui les coche ou les décoche toutes (`suivreLaCaseDeTete`). Celle qui envoie son
+  // propre changement (la facture, à droite de son montant) le porte.
   const caseQuiChange = (c, quoi) => `<input type="checkbox" ${quoi} data-changement="${echapper(JSON.stringify(c.changement))}"${c.cochee ? " checked" : ""}>`;
-  const caseDeToutes = (c) => coche(caseQuiChange(c, ""), echapper(c.libelle));
-  const caseDuJour = (j, c, k) => `<span class="detail-case${c.manque ? " requise" : ""}" data-colonne="${k}">${caseDeForme(c.forme, c.valeur, { unite, prerempli: c.prerempli, cle: c.cle })
-    .replace("data-case", marque(j, c))}${c.coche ? caseQuiChange(c.coche, `data-jour="${echapper(j.jour)}" title="${echapper(c.coche.libelle)}" aria-label="${echapper(c.coche.libelle)}"`) : ""}${etoileDeLaCase(c.manque)}</span>`;
+  const caseDuJourNue = (j, c) => caseDeForme(c.forme, c.valeur, { unite, prerempli: c.prerempli, cle: c.cle }).replace("data-case", marque(j, c));
+  const caseDuJour = (j, c, k) => `<span class="detail-case${c.manque ? " requise" : ""}" data-colonne="${k}">${
+    c.code ? coche(caseDuJourNue(j, c), echapper(c.libelle)) : caseDuJourNue(j, c)}${
+    c.coche ? coche(caseQuiChange(c.coche, `data-jour="${echapper(j.jour)}"`), echapper(c.coche.libelle)) : ""}${etoileDeLaCase(c.manque)}</span>`;
   // Une colonne à sa largeur, sauf celle d'un texte qui se propose (le lieu) : elle prend la place qui reste.
   const forme = (k) => (p.jours.length ? p.jours[0].cases[k].forme : null);
   const souple = p.tetes.some((t, k) => forme(k) === "texte_propose");
   const gabarit = ["6.5rem", ...p.tetes.map((t, k) => (forme(k) === "texte_propose" ? "minmax(9rem, 1fr)" : "auto")),
     souple ? "1.2rem" : "minmax(1.2rem, 1fr)"].join(" ");
-  // Une colonne de cases que le jour coche (`code`) a la sienne en tête, qui les coche ou les décoche toutes d'un clic
-  // (`suivreLaCaseDeTete`, qui la pose aussi, une fois les jours dans la page).
-  const caseDeTete = (k) => (p.jours.length && p.jours.every((j) => j.cases[k].code)
-    ? `<input type="checkbox" class="coche-colonne" data-colonne="${k}">` : "");
-  // Le titre d'une colonne ; suivi de la case qui la remplit toute, il a la largeur des montants, pour qu'elle tombe
-  // au-dessus de celles des jours.
-  const titreDe = (t, k) => titreDeCase(t, t.aide ? porteDeLAide(t.aide, `${i}-${k}`, t.chiffre && { route: t.chiffre, ligne: i }) : "");
-  const teteDe = (t, k) => (t.toutes ? `<span class="detail-titre">${titreDe(t, k)}</span>${caseDeToutes(t.toutes)}` : titreDe(t, k));
+  // La tête d'une colonne : son titre, qu'une colonne de coches n'a pas (chaque jour dit son nom) ; « Tout », au-dessus de
+  // ses coches ; et ce qui l'explique, son « ? » ou son « i ».
+  const deCoches = (k) => p.jours.length > 0 && p.jours.every((j) => j.cases[k].code);
+  const tout = (k, libelle, c) => coche(c ? caseQuiChange(c, `class="coche-colonne" data-colonne="${k}"`)
+    : `<input type="checkbox" class="coche-colonne" data-colonne="${k}">`, echapper(libelle));
+  const porte = (t, k) => (t.aide ? porteDeLAide(t.aide, `${i}-${k}`, t.chiffre && { route: t.chiffre, ligne: i }) : "");
+  const teteDe = (t, k) => (deCoches(k) ? tout(k, motDe("tout_cocher")) + porte(t, k)
+    : t.toutes ? `<span class="detail-titre">${titreDeCase(t, porte(t, k))}</span>${tout(k, t.toutes.libelle, t.toutes)}${infoDuChamp(t.toutes.info)}`
+    : titreDeCase(t, porte(t, k)));
   const aides = p.tetes.map((t, k) => (t.aide ? aideSousLaCase(t.titre, t.aide, `${i}-${k}`, t.chiffre) : "")).join("");
   // Le titre commun de colonnes voisines (`groupe`), une fois, au-dessus d'elles.
   const groupes = [];
@@ -1105,7 +1108,7 @@ function joursDeLaLigne(p, ouverte, unite, i, pied = "", tete = "") {
   return `<details class="detail-contrat"${ouverte ? " open" : ""}><summary>${echapper(p.titre)}${
     p.obligatoire ? `<span class="etoile" aria-hidden="true">*</span>` : ""}</summary>${
       tete ? `<div class="detail-tete-de-ligne">${tete}</div>` : ""}${p.jours.length ? `<div class="detail-grille" style="--jours: ${gabarit}">
-    ${rangeeDesGroupes}<div class="detail-jour tete"><span></span>${p.tetes.map((t, k) => `<span class="detail-tete">${caseDeTete(k)}${teteDe(t, k)}</span>`).join("")}<span></span></div>
+    ${rangeeDesGroupes}<div class="detail-jour tete"><span></span>${p.tetes.map((t, k) => `<span class="detail-tete">${teteDe(t, k)}</span>`).join("")}<span></span></div>
     ${p.jours.map((j) => `<div class="detail-jour"><span class="detail-date">${echapper(j.dates)}</span>${
       j.cases.map((c, k) => caseDuJour(j, c, k)).join("")}${croix(j)}</div>`).join("")}</div>` : ""}${
       pied ? `<div class="detail-pied">${pied}</div>` : ""}</details>${aides}`;

@@ -473,7 +473,7 @@ lisent au-dessus du type, dans le code.
 | détail des jours du mois d'une ligne | `routes::mois::ParJour` | `routes/src/mois.rs` |
 | clé d'une ligne au pied de son détail, la case telle que la route la rend | `routes::mois::CleAuPied` | `routes/src/mois.rs` |
 | titre d'une colonne du détail des jours | `routes::mois::TeteDuDetail` | `routes/src/mois.rs` |
-| case « J'ai la facture » d'un jour, ou de tous | `routes::mois::CaseDeLaFacture` | `routes/src/mois.rs` |
+| case « Facture conservée » d'un jour, ou de tous (« Tout ») | `routes::mois::CaseDeLaFacture` | `routes/src/mois.rs` |
 | facture d'un jour, son montant et sa case | `routes::mois::FactureDuJour` | `routes/src/mois.rs` |
 | d'où vient une rubrique, sous le « i » de sa ligne | `routes::ouverture::DOuVientLaRubrique` | `routes/src/ouverture.rs` |
 | ce qu'une compagnie lit du fondement d'une valeur | `droit::source::PassagesLus` | `droit/src/source.rs` |

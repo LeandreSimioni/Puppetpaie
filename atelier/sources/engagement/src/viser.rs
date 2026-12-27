@@ -336,10 +336,9 @@ pub fn la_facture(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &Vue
         paie_de(ctx, compagnie, &d, i)
     };
     let sans = facture(None)?;
-    // Le taux de la ligne, tel que le calcul l'a pris (celui de la convention quand la carte le laisse vide) : la facture
-    // qui le couvre justifie tout ce que la ligne paie. Sans taux, la ligne ne paie rien, et la facture ne change rien.
+    // Sans taux, la ligne ne paie rien, et la facture ne change rien.
     let calculee = sans.engagement.lignes.iter().filter(|x| x.marques().is_some_and(|m| m.rang == Some(k))).find_map(|x| x.frais()).ok_or_else(|| refus(socle::du_logiciel!("Le calcul du mois n'a pas cette ligne de frais.")))?;
-    let taux = calculee.marques.taux_saisi.or(calculee.taux);
+    let taux = calculee.taux_pris();
     let avec = match taux {
         Some(t) => facture(Some(t))?,
         None => sans.clone(),

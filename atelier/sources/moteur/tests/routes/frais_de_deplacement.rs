@@ -161,7 +161,7 @@ fn le_repas_et_la_nuitee_au_dela_de_leur_limite_entrent_dans_l_assiette() {
     let justifie = nuits("70.28");
     assert!(ligne(&justifie, "nuitee_au_dela").is_none());
     assert_eq!(n(&justifie["brut"]), n(&sans["brut"]));
-    // « J'AI TOUTES LES FACTURES » : la case de la colonne remplit les nuits vides au taux payé, garde celle qu'on a tapée, et
+    // « TOUT », en tête des « Facture conservée » : la case de la colonne remplit les nuits vides au taux payé, garde celle qu'on a tapée, et
     // les vide toutes une fois cochée.
     let toutes = |p: &Value| p["ouverte"]["carte"]["lignes"][1]["par_jour"]["tetes"].as_array().unwrap().iter().find(|x| x["titre"] == "Facture").expect("la colonne des factures")["toutes"].clone();
     let cliquer = |case: &Value| -> Value {
@@ -171,11 +171,11 @@ fn le_repas_et_la_nuitee_au_dela_de_leur_limite_entrent_dans_l_assiette() {
     };
     let une_tapee = json!([{"jour": "2026-11-20", "facture": "62"}, "2026-11-21"]);
     let avant = apercu_de(vec![cachets.clone(), json!({"rubrique": "nuitee", "quantite": {"unites": 2}, "taux": null, "dates": une_tapee, "planning": []})]);
-    assert_eq!((&toutes(&avant)["libelle"], &toutes(&avant)["cochee"]), (&json!("J'ai toutes les factures, 70,28\u{a0}€ ou plus"), &json!(false)));
+    assert_eq!((&toutes(&avant)["libelle"], &toutes(&avant)["cochee"]), (&json!("Tout"), &json!(false)));
     let cochee = cliquer(&toutes(&avant));
     assert_eq!(n(&ligne(&cochee, "nuitee_au_dela").expect("la nuit à 62 €")["montant"]), grandeur("8.28"));
     assert_eq!(toutes(&cochee)["cochee"], true);
-    // Devant chaque date, la sienne : on n'a pas la facture du 21.
+    // À droite de chaque montant, la sienne : on n'a pas la facture du 21.
     let du_21 = |p: &Value| p["ouverte"]["carte"]["lignes"][1]["par_jour"]["jours"][1]["cases"].as_array().unwrap().iter().find(|x| x["cle"] == "facture").expect("la facture du 21")["coche"].clone();
     let sans_le_21 = cliquer(&du_21(&cochee));
     assert_eq!((&du_21(&sans_le_21)["cochee"], &toutes(&sans_le_21)["cochee"]), (&json!(false), &json!(false)));

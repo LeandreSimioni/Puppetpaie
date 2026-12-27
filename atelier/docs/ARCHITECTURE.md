@@ -742,7 +742,10 @@ version passée ; `engagement::paies` seul lit et écrit ce fichier, dans le mê
   se refait et le journal n'y voit aucun départ à signer. Un avenant parti sans numéro ne se
   place pas (`envois::ligne::PieceDuContrat`) : la décision dit sur ce contrat ce qui ne se compare pas (`AFaire::Inconnu`).
 - **Un avenant seulement quand il est nécessaire** (Léandre, 23/12/2026). Une seule règle le dit,
-  `engagement::etats::le_contrat_change`, entre ce que le papier signé a promis et l'engagement. Se fait signer : le
+  `engagement::etats::le_contrat_change`, entre ce que le papier signé a promis et l'engagement. Elle compare ce qui est
+  convenu jour par jour (`LignePaie::chaque_jour`), jamais la façon de remplir la carte : des cachets sur une ligne ou sur
+  deux, des dates dans un autre ordre, c'est le même contrat ; et il faut toujours que le texte imprimé change
+  (`routes::contrats::avenant_modifie`). Se fait signer : le
   métier, une date, un jour de plus ou de moins, moins d'heures, la durée du travail, le salaire ou le cachet, et ce que
   le contrat avait promis et qu'on baisse ou retire, un repas ou une prime compris (`remuneration_baissee`, le total de
   chaque rémunération ; code civil, art. 1193). Ne se signe pas : un frais ou une prime en plus (`se_signe_en_l_ajoutant`,

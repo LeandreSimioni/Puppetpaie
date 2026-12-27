@@ -611,6 +611,12 @@ impl From<FraisEcrit> for Frais {
 }
 
 impl Frais {
+    /// LE TAUX QUE LE CALCUL A PRIS pour elle : celui de la carte, ou de la convention quand la carte le laisse vide, avant ce
+    /// qu'une limite en a separe (`Marques::taux_saisi`). La facture qui le couvre justifie tout ce que la ligne paie.
+    pub fn taux_pris(&self) -> Option<MontantUnitaire> {
+        self.marques.taux_saisi.or(self.taux)
+    }
+
     /// La case `case` est-elle cochee sur la ligne ?
     pub fn cochee(&self, case: CaseCochee) -> bool {
         self.cases.contains(&case)
@@ -2384,6 +2390,71 @@ impl LignePaie {
     pub fn sans_le_detail(&self) -> LignePaie {
         let sans = |x: &[DateDeLigne]| x.iter().map(DateDeLigne::sans_le_detail).collect::<Vec<_>>();
         self.avec_les_jours(sans(self.dates()), sans(self.planning()))
+    }
+
+    /// CE QUE LA LIGNE CONVIENT, JOUR PAR JOUR : une ligne par jour, qui dit sa quantite, son lieu et ses heures elle-meme,
+    /// ou qu'ils soient ecrits (sur la ligne, ou sur le jour). Une ligne qui ne se compte pas jour par jour (une semaine, un
+    /// montant) reste une, ses jours dans l'ordre.
+    fn jour_par_jour(&self) -> Vec<LignePaie> {
+        let ranges = |x: &[DateDeLigne]| {
+            let mut x = x.to_vec();
+            x.sort_by_key(DateDeLigne::jour);
+            x
+        };
+        let quantite = self.quantite_dite().flatten();
+        if self.dates().is_empty() || !quantite.is_some_and(|q| QuantiteDeLigne::se_compte_par_jour(q.unite())) {
+            return vec![self.avec_les_jours(ranges(self.dates()), ranges(self.planning()))];
+        }
+        let (mut nue, heures) = (self.clone(), match self {
+            LignePaie::UnitesEtHeures(l) => l.heures_ecrites(),
+            _ => None,
+        });
+        let sur_la_ligne = self.lieu().filter(|x| !x.is_empty()).map(str::to_string);
+        match &mut nue {
+            LignePaie::Unites(l) => l.lieu = None,
+            LignePaie::UnitesEtHeures(l) => (l.lieu, l.heures) = (None, None),
+            _ => {}
+        }
+        let dit = |d: &DateDeLigne, heures: Option<HeuresParUnite>| {
+            let jour = d.sans_la_quantite().ce_qu_il_dit();
+            let (lieu, heures) = (jour.lieu.clone().or_else(|| sur_la_ligne.clone()), jour.heures.or(heures));
+            DateDeLigne::rangee(JourDeLigne { lieu, heures, ..jour })
+        };
+        let du_mois = self.dates().iter().zip(quantites_de_ses_jours(quantite, self.dates())).map(|(d, q)| nue.avec_les_jours(vec![dit(d, heures)], Vec::new()).avec_la_quantite(q));
+        let d_apres = self.planning().iter().map(|d| nue.avec_les_jours(Vec::new(), vec![dit(d, None)]).avec_la_quantite(d.quantite()));
+        du_mois.chain(d_apres).collect()
+    }
+
+    /// CE QUE DES LIGNES CONVIENNENT, JOUR PAR JOUR (`jour_par_jour`), dans l'ordre des jours : ni l'ordre ou elles sont
+    /// ecrites, ni leur nombre n'y comptent. Le taux vient en dernier dans cet ordre : une ligne dont lui seul change garde
+    /// sa place.
+    pub(crate) fn chaque_jour(lignes: &[LignePaie]) -> Vec<LignePaie> {
+        let mut jours: Vec<LignePaie> = lignes.iter().flat_map(LignePaie::jour_par_jour).collect();
+        jours.sort_by_cached_key(|l| {
+            let mut sans_taux = l.clone();
+            if let Some(taux) = sans_taux.taux_saisi_mut() {
+                *taux = None;
+            }
+            (l.premier_jour(), l.rubrique().to_string(), socle::ecriture::comparable(&sans_taux), socle::ecriture::comparable(l))
+        });
+        jours
+    }
+
+    /// CE QUI EST CONVENU, tel que deux versions d'un engagement se comparent : chaque jour (`chaque_jour`), et une seule
+    /// fois ce que deux lignes disent d'un meme jour au meme taux (un cachet et un cachet : deux cachets).
+    pub(crate) fn convenues(lignes: &[LignePaie]) -> Vec<LignePaie> {
+        let mut out: Vec<LignePaie> = Vec::new();
+        for l in LignePaie::chaque_jour(lignes) {
+            let ensemble = out.iter_mut().find(|x| x.premier_jour().is_some() && x.sans_quantite() == l.sans_quantite()).and_then(|x| {
+                let total = x.quantite_dite().flatten()?.plus(l.quantite_dite().flatten()?)?;
+                Some((x, total))
+            });
+            match ensemble {
+                Some((x, total)) => *x = x.clone().avec_la_quantite(Some(total)),
+                None => out.push(l),
+            }
+        }
+        LignePaie::chaque_jour(&out)
     }
 
     /// LA LIGNE RAMENEE AUX HEURES DE LA LIGNE `signee` DU PAPIER, quand elle ne fait qu'en compter plus : des heures de la

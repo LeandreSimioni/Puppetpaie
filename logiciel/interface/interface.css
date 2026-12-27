@@ -620,9 +620,12 @@ button.montant-vise { color: inherit;
 .detail-contrat .detail-jour { display: contents; }
 .detail-contrat :is(.detail-tete, .detail-date, .detail-groupe) { color: var(--discret); }
 .detail-contrat .detail-tete { padding-left: calc(var(--pas) / 2); display: inline-flex; align-items: center; gap: calc(var(--pas) / 2); }
-.detail-contrat .detail-tete:has(> .detail-titre) { padding-left: 0; }
-.detail-contrat .detail-titre { width: 9rem; padding-left: calc(var(--pas) / 2); box-sizing: border-box; flex: none; }
-.detail-contrat .detail-tete > label.coche { max-width: 11rem; }
+/* LES COCHES D'UNE COLONNE DE JOURS : chaque jour a la sienne, son nom à côté, dans une largeur qui ne pousse rien (un nom
+   long passe à la ligne) ; « Tout », en tête, tombe au-dessus d'elles. À droite d'un montant, le montant se serre. */
+.detail-contrat :is(.detail-tete, .detail-case) > label.coche { max-width: 11rem; line-height: 1.25; margin-right: var(--pas); }
+.detail-contrat .detail-tete:has(> label.coche) { padding-left: 0; }
+.detail-contrat .detail-titre { padding-left: calc(var(--pas) / 2); flex: none; display: inline-flex; align-items: center; gap: calc(var(--pas) / 2); }
+.detail-contrat .detail-titre, .detail-contrat .detail-case:has(> label.coche) > input[type="text"] { width: 5.5rem; box-sizing: border-box; }
 /* Le titre commun de colonnes voisines, au-dessus d'elles, souligné sur leur largeur. */
 .detail-contrat .detail-groupe { padding-left: calc(var(--pas) / 2); border-bottom: 1px solid var(--bord); }
 .detail-contrat .detail-case { display: flex; align-items: center; gap: calc(var(--pas) / 2); min-width: 0; }
