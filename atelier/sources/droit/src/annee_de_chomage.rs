@@ -358,7 +358,7 @@ pub fn activite_du_mois(t: &Allocation, annexe: AnnexeChomage, jours_du_mois: Jo
     let a = t.activite(annexe);
     let jt = jours_de_travail(a, heures)?;
     let retires = jt * a.coefficient;
-    let au_dela_du_seuil = jt >= a.jours_sans_allocation;
+    let au_dela_du_seuil = a.jours_sans_allocation.retient(jt);
     let indemnisables = match au_dela_du_seuil {
         true => Jours::ZERO,
         false => (jours_du_mois - retires).max(Jours::ZERO),
@@ -381,7 +381,7 @@ fn franchise_de_conges(t: &Allocation, jours_travailles: Jours) -> R<FranchiseCo
     let f = &t.franchise_conges;
     let part = jours_travailles.rapport(f.par_jours_travailles).ok_or_else(|| socle::fichiers::absent("par_jours_travailles"))?;
     let jours = entiers(f.jours_de_conges * part)?.min(f.plafond);
-    let par_mois = if jours <= f.seuil_du_forfait { f.forfait } else { f.forfait_au_dela };
+    let par_mois = if f.seuil_du_forfait.retient(jours) { f.forfait } else { f.forfait_au_dela };
     Ok(FranchiseComptee { jours, par_mois })
 }
 
@@ -416,7 +416,7 @@ fn prendre(j: &mut Jours, du: Jours) -> Jours {
 
 /// LA DATE ANNIVERSAIRE des droits qu'ouvre un contrat fini le `fin` (art. 9 §1 c).
 pub fn date_anniversaire(fin: Jour) -> R<Jour> {
-    fin.apres(crate::regles::regles()?.droits_au_chomage.date_anniversaire.apres)
+    fin.apres(crate::allocation::allocation()?.date_anniversaire.apres)
 }
 
 /// LE DEBUT DE L'ANNEE ET SON DELAI D'ATTENTE (art. 9, 22, 23 §1 ; guide, exemple 9 ; voir le module) : le lendemain de la
@@ -501,7 +501,7 @@ pub fn annee(t: &Allocation, o: &OuvertureDesDroits, travail: &[TravailDuMois], 
                     PlafondDuCumul::Inconnu
                 }
                 Some(p) => {
-                    let plafond = (p * t.activite_reprise.plafond_du_cumul).au_centime();
+                    let plafond = (p * t.activite_reprise.cumul.plafonds_mensuels).au_centime();
                     match s + a_verser > plafond {
                         false => PlafondDuCumul::SousLePlafond(plafond),
                         true => {

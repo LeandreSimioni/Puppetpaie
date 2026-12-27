@@ -23,26 +23,31 @@
 
 use std::sync::{Arc, OnceLock};
 
-use crate::catalogue::Catalogues;
 use crate::contexte::IdSalarie;
 use crate::cumul::{derniere_fin, fenetre_des_droits, jours_qui_allongent, position, Constantes, Declare, PeriodeIndemnisee, Position};
 use crate::emplois::AnnexeChomage;
-use crate::source::forme_notee;
+use crate::source::{regle, regles, Fondement};
 use socle::date::{Duree, EnJours, EnMois, Jour};
 use socle::echec::R;
-use socle::valeur_de_texte::FractionDeTexte;
-use socle::grandeurs::{Coefficient, Heures, HeuresParUnite, Jours, Montant, Taux};
+use socle::valeur_de_texte::{Borne, Diviseur, FractionDeTexte};
+use socle::grandeurs::{Cachets, Coefficient, Heures, HeuresParUnite, Jours, Montant, Taux};
 
-forme_notee! {
-    /// `allocation-intermittents.json`, entier.
+regles! {
+    /// `allocation-intermittents.json`, entier. Le compte des heures en prend ses valeurs (`cumul::Constantes`).
     pub struct Allocation {
-        /// Les heures qui ouvrent le droit (art. 3 §1), les arrets qui en allongent la periode (art. 3 §4), l'annexe qui
-        /// s'applique (art. 65 §9), et la paie au-dela des limites d'un mois (art. 12 §2) : leurs valeurs sont a
-        /// `cumul::Constantes`, leurs textes ici.
-        pub affiliation: RegleDesAnnexes,
+        pub affiliation: HeuresQuiOuvrentLeDroit,
+        pub periode_de_reference: PeriodeDeReference,
+        pub formation: HeuresDeFormation,
+        pub enseignement: HeuresDEnseignement,
+        pub cachet: CachetEnHeures,
+        pub limite_mensuelle: LimiteMensuelle,
+        pub jour_indemnise: JourIndemnise,
+        /// Les arrets qui allongent la periode (art. 3 §4), l'annexe qui s'applique (art. 65 §9), et la paie au-dela des
+        /// limites d'un mois (art. 12 §2) : le calcul les suit, aucune n'a de valeur.
         pub arrets_qui_allongent: RegleDesAnnexes,
         pub annexe_appliquee: RegleDesAnnexes,
         pub au_dela_des_limites: RegleDesAnnexes,
+        pub date_anniversaire: DateAnniversaire,
         pub aj_minimale: AjMinimale,
         #[serde(rename = "VIII")]
         pub viii: Formule,
@@ -61,12 +66,77 @@ forme_notee! {
     }
 }
 
-forme_notee! {
+regle! {
     /// Une regle des annexes VIII et X que le calcul suit sans y lire de valeur : son texte (`source`).
     pub struct RegleDesAnnexes {}
 }
 
-forme_notee! {
+regle! {
+    /// LES HEURES QUI OUVRENT LE DROIT (art. 3 §1).
+    pub struct HeuresQuiOuvrentLeDroit {
+        pub heures: Borne<Heures>,
+    }
+}
+
+regle! {
+    /// LA PERIODE OU ELLES SE CHERCHENT, avant la fin du contrat (art. 3 §1 ; en jours, le guide de France Travail).
+    pub struct PeriodeDeReference {
+        pub duree: Duree<EnJours>,
+    }
+}
+
+regle! {
+    /// LES HEURES DE FORMATION QUI S'ASSIMILENT A DU TRAVAIL, au plus : une part de celles qui ouvrent le droit,
+    /// l'enseignement retenu s'y imputant (art. 3 §1).
+    pub struct HeuresDeFormation {
+        pub part: FractionDeTexte,
+    }
+}
+
+regle! {
+    /// LES HEURES D'ENSEIGNEMENT RETENUES au plus, et l'age d'ou elles le sont davantage (art. 3 §1).
+    pub struct HeuresDEnseignement {
+        pub limite: Heures,
+        pub limite_des_plus_ages: Heures,
+        pub age: Borne<Duree<EnMois>>,
+    }
+}
+
+regle! {
+    /// LE CACHET : les heures qu'il vaut, et combien un mois en retient (annexe X, art. 3 §1).
+    pub struct CachetEnHeures {
+        pub heures: HeuresParUnite,
+        pub par_mois: Cachets,
+    }
+}
+
+regle! {
+    /// LA LIMITE MENSUELLE DES HEURES DE TRAVAIL (annexe VIII, art. 3 §1 ; circulaire Unedic 2018-04), celle d'un mois a
+    /// plusieurs employeurs, et le diviseur d'un mois que la periode de reference ne couvre qu'en partie, pour les heures
+    /// comme pour les cachets.
+    pub struct LimiteMensuelle {
+        pub heures: Heures,
+        pub heures_plusieurs_employeurs: Heures,
+        pub jours_du_prorata: Diviseur<Jours>,
+    }
+}
+
+regle! {
+    /// LES HEURES QU'UN JOUR D'UNE PERIODE INDEMNISEE PAR LA SECURITE SOCIALE FAIT COMPTER (art. 3 §3), quand la nature de
+    /// la periode le veut (`cumul::NatureDeLaPeriode`).
+    pub struct JourIndemnise {
+        pub heures: HeuresParUnite,
+    }
+}
+
+regle! {
+    /// DE LA FIN DU CONTRAT QUI OUVRE LES DROITS A LEUR DATE ANNIVERSAIRE (art. 9 §1 c).
+    pub struct DateAnniversaire {
+        pub apres: Duree<EnMois>,
+    }
+}
+
+regle! {
     /// L'indemnite de conges que la caisse des Conges Spectacles verse au salarie (Audiens, mode d'emploi de l'employeur) :
     /// `part_de_la_base` de la base conge declaree, en points, brute.
     ///
@@ -78,7 +148,7 @@ forme_notee! {
     }
 }
 
-forme_notee! {
+regles! {
     /// Un mois travaille pendant l'indemnisation (art. 30) : le plafond du cumul du salaire et de l'allocation (en
     /// plafonds mensuels de la Securite sociale), et ce que dit chaque annexe. Les heures d'un cachet sont celles du
     /// catalogue des rubriques (`droit::cumul::Constantes::heures_par_cachet`).
@@ -90,7 +160,7 @@ forme_notee! {
     /// `allocation-intermittents.json`, que lisent l'année de chômage et les conseils ; `Participation` ;
     /// `DelaiDAttente` ; `FranchiseDeConges`, `FranchiseDeSalaires` ; `ContributionsSurLAllocation`.
     pub struct ActivitesReprises {
-        pub plafond_du_cumul: Coefficient,
+        pub cumul: CumulDuSalaireEtDeLAllocation,
         #[serde(rename = "VIII")]
         pub viii: ActiviteReprise,
         #[serde(rename = "X")]
@@ -98,32 +168,39 @@ forme_notee! {
     }
 }
 
-forme_notee! {
+regle! {
     /// L'activite reprise sous une annexe (art. 30, et art. 19 pour les heures d'un jour) : les heures qui font un jour de
     /// travail, les jours indemnisables qu'un jour de travail retire, et les jours de travail a partir desquels rien n'est
     /// verse dans le mois.
     pub struct ActiviteReprise {
         pub heures_par_jour: HeuresParUnite,
         pub coefficient: Coefficient,
-        pub jours_sans_allocation: Jours,
+        pub jours_sans_allocation: Borne<Jours>,
     }
 }
 
-forme_notee! {
+regle! {
+    /// Le salaire et l'allocation d'un meme mois, au plus : des plafonds mensuels de la Securite sociale (art. 30).
+    pub struct CumulDuSalaireEtDeLAllocation {
+        pub plafonds_mensuels: Coefficient,
+    }
+}
+
+regle! {
     /// La participation au financement des retraites complementaires (art. 19), en points du salaire journalier moyen.
     pub struct Participation {
         pub taux: Taux,
     }
 }
 
-forme_notee! {
+regle! {
     /// Le delai d'attente (art. 22).
     pub struct DelaiDAttente {
         pub jours: Jours,
     }
 }
 
-forme_notee! {
+regle! {
     /// La franchise de conges payes (art. 21 §1 a, art. 23 §2) : `jours_de_conges` par `par_jours_travailles`, au plus
     /// `plafond` ; `forfait` jours par mois jusqu'a `seuil_du_forfait` jours de franchise, `forfait_au_dela` au-dessus.
     pub struct FranchiseDeConges {
@@ -132,11 +209,11 @@ forme_notee! {
         pub plafond: Jours,
         pub forfait: Jours,
         pub forfait_au_dela: Jours,
-        pub seuil_du_forfait: Jours,
+        pub seuil_du_forfait: Borne<Jours>,
     }
 }
 
-forme_notee! {
+regle! {
     /// La franchise de salaires (art. 21 §1 b, art. 23 §2) : les jours deduits, les heures par semaine du SMIC
     /// (mensuel : `Regles::mensualisation`), les SMIC journaliers du diviseur, et les premiers mois sur lesquels elle se
     /// repartit.
@@ -144,12 +221,11 @@ forme_notee! {
         pub jours_deduits: Jours,
         pub heures_par_semaine: Heures,
         pub smic_journaliers: Coefficient,
-        #[serde(deserialize_with = "Duree::en_mois")]
         pub mois_de_repartition: Duree<EnMois>,
     }
 }
 
-forme_notee! {
+regle! {
     /// La CSG et la CRDS sur l'allocation (circulaire Unedic 2026-06, fiche 2, § 7) : l'abattement de l'assiette, les
     /// taux, en points, et l'allocation brute sous laquelle elles ne la font pas passer.
     pub struct ContributionsSurLAllocation {
@@ -169,46 +245,45 @@ impl ContributionsSurLAllocation {
     }
 }
 
-forme_notee! {
+regle! {
     /// L'allocation journaliere minimale des annexes (art. 14).
     pub struct AjMinimale {
         pub montant: Montant,
     }
 }
 
-forme_notee! {
+regle! {
     /// La formule d'une annexe (art. 14) : ses seuils, ses parts, ses diviseurs, et son plancher.
     pub struct Formule {
         pub seuil_du_salaire: Montant,
         pub part_du_salaire: Coefficient,
         pub part_du_salaire_au_dela: Coefficient,
-        pub diviseur_du_salaire: Montant,
+        pub diviseur_du_salaire: Diviseur<Montant>,
         pub seuil_des_heures: Heures,
         pub part_des_heures: Coefficient,
         pub part_des_heures_au_dela: Coefficient,
-        pub diviseur_des_heures: Heures,
+        pub diviseur_des_heures: Diviseur<Heures>,
         pub part_fixe: Coefficient,
         pub plancher: Montant,
     }
 }
 
-forme_notee! {
+regle! {
     /// La readmission (art. 9 §1 b) : les heures de plus par periode de jours au-dela de la fenetre.
     pub struct Readmission {
         pub heures_par_periode: Heures,
-        #[serde(deserialize_with = "Duree::en_jours")]
         pub jours_par_periode: Duree<EnJours>,
     }
 }
 
-forme_notee! {
+regle! {
     /// La limite du salaire de reference (art. 11 §3, art. 49) : les plafonds d'une paie qu'il compte au plus.
     pub struct LimiteDuSalaire {
         pub plafonds_par_paie: Coefficient,
     }
 }
 
-forme_notee! {
+regle! {
     /// Le plafond de l'allocation (art. 16) : `part` d'un jour (`par_jour`) de `plafonds_de_la_securite_sociale` plafonds annuels.
     pub struct PlafondDeLAllocation {
         pub part: Taux,
@@ -227,16 +302,28 @@ impl Allocation {
     /// LES PASSAGES QUI FONDENT LE CALCUL d'une personne : ceux de ses heures, puis, `montant`, ceux de son allocation ; de
     /// deux annexes qui disent la meme regle, celle qui s'applique (`annexe`).
     pub fn passages(&self, annexe: Option<AnnexeChomage>, montant: bool) -> Vec<crate::source::PassageALire> {
-        let des_heures = [&self.affiliation.source, &self.arrets_qui_allongent.source, &self.readmission.source, &self.annexe_appliquee.source];
+        let des_heures: [&Fondement; 12] = [
+            &self.affiliation.source,
+            &self.periode_de_reference.source,
+            &self.cachet.source,
+            &self.limite_mensuelle.source,
+            &self.enseignement.source,
+            &self.formation.source,
+            &self.jour_indemnise.source,
+            &self.arrets_qui_allongent.source,
+            &self.date_anniversaire.source,
+            &self.readmission.source,
+            &self.annexe_appliquee.source,
+            &self.au_dela_des_limites.source,
+        ];
         let de_l_annexe = annexe.filter(|_| montant).map(|a| [&self.formule(a).source, &self.activite(a).source]);
         let du_montant = montant.then(|| {
             [
                 &self.aj_minimale.source,
                 &self.limite_du_salaire.source,
-                &self.au_dela_des_limites.source,
                 &self.plafond.source,
                 &self.participation.source,
-                &self.activite_reprise.source,
+                &self.activite_reprise.cumul.source,
                 &self.delai_d_attente.source,
                 &self.franchise_conges.source,
                 &self.franchise_salaires.source,
@@ -244,7 +331,7 @@ impl Allocation {
                 &self.indemnite_conges.source,
             ]
         });
-        let fondements = des_heures.into_iter().chain(de_l_annexe.into_iter().flatten()).chain(du_montant.into_iter().flatten()).flatten();
+        let fondements = des_heures.into_iter().chain(de_l_annexe.into_iter().flatten()).chain(du_montant.into_iter().flatten());
         crate::source::passages_a_lire(fondements.flat_map(|f| {
             let passages = f.sources();
             let dite = annexe.is_some() && passages.iter().any(|s| s.annexe == annexe);
@@ -276,20 +363,18 @@ impl Allocation {
 
     /// LA PARTIE A : l'allocation minimale fois la part du salaire de reference `sr`, jusqu'au seuil puis au-dela, sur le
     /// diviseur de l'annexe.
-    fn partie_a(&self, f: &Formule, sr: Montant) -> R<Montant> {
-        let diviseur = f.diviseur_du_salaire;
+    fn partie_a(&self, f: &Formule, sr: Montant) -> Montant {
+        let diviseur = f.diviseur_du_salaire.nombre();
         let (bas, haut) = (sr.min(f.seuil_du_salaire), (sr - f.seuil_du_salaire).max(Montant::ZERO));
-        let part = |m: Montant| m.rapport(diviseur).ok_or_else(|| socle::fichiers::absent("diviseur_du_salaire"));
-        Ok((self.aj_minimale.montant * (part(bas)? * f.part_du_salaire + part(haut)? * f.part_du_salaire_au_dela)).au_centime_vers_zero())
+        (self.aj_minimale.montant * (diviseur.part(bas) * f.part_du_salaire + diviseur.part(haut) * f.part_du_salaire_au_dela)).au_centime_vers_zero()
     }
 
     /// LA PARTIE B : l'allocation minimale fois la part des heures travaillees `nht`, jusqu'au seuil puis au-dela, sur le
     /// diviseur de l'annexe.
-    fn partie_b(&self, f: &Formule, nht: Heures) -> R<Montant> {
-        let diviseur = f.diviseur_des_heures;
+    fn partie_b(&self, f: &Formule, nht: Heures) -> Montant {
+        let diviseur = f.diviseur_des_heures.nombre();
         let (bas, haut) = (nht.min(f.seuil_des_heures), (nht - f.seuil_des_heures).max(Heures::ZERO));
-        let part = |h: Heures| h.rapport(diviseur).ok_or_else(|| socle::fichiers::absent("diviseur_des_heures"));
-        Ok((self.aj_minimale.montant * (part(bas)? * f.part_des_heures + part(haut)? * f.part_des_heures_au_dela)).au_centime_vers_zero())
+        (self.aj_minimale.montant * (diviseur.part(bas) * f.part_des_heures + diviseur.part(haut) * f.part_des_heures_au_dela)).au_centime_vers_zero()
     }
 
     /// LA PARTIE C : l'allocation minimale fois la part fixe.
@@ -299,19 +384,19 @@ impl Allocation {
 
     /// L'ALLOCATION DE L'ANNEXE `annexe` pour le salaire de reference `sr` et les heures travaillees `nht`, sous le plafond
     /// `plafond` (`Allocation::plafond`).
-    pub fn estimer(&self, annexe: AnnexeChomage, sr: Montant, nht: Heures, plafond: Montant) -> R<Estimation> {
+    pub fn estimer(&self, annexe: AnnexeChomage, sr: Montant, nht: Heures, plafond: Montant) -> Estimation {
         let f = self.formule(annexe);
-        let (a, b) = (self.partie_a(f, sr)?, self.partie_b(f, nht)?);
+        let (a, b) = (self.partie_a(f, sr), self.partie_b(f, nht));
         let c = self.partie_c(f);
         let calculee = a + b + c;
         let (retenue, borne) = if calculee < f.plancher {
-            (f.plancher, Some(Borne::Plancher))
+            (f.plancher, Some(BorneDeLAllocation::Plancher))
         } else if calculee > plafond {
-            (plafond, Some(Borne::Plafond))
+            (plafond, Some(BorneDeLAllocation::Plafond))
         } else {
             (calculee, None)
         };
-        Ok(Estimation { annexe, a, b, c, calculee, plancher: f.plancher, plafond, retenue, borne })
+        Estimation { annexe, a, b, c, calculee, plancher: f.plancher, plafond, retenue, borne }
     }
 
     /// LE SALAIRE DE REFERENCE QU'UNE ALLOCATION VISEE `visee` DEMANDE, sous l'annexe `annexe`, les heures `nht` restant
@@ -324,15 +409,15 @@ impl Allocation {
         if visee <= f.plancher {
             return Ok(Visee::DesLePlancher);
         }
-        let b = self.partie_b(f, nht)?;
+        let b = self.partie_b(f, nht);
         let c = self.partie_c(f);
         let a = visee - b - c;
         if a <= Montant::ZERO {
             return Ok(Visee::SansSalaire);
         }
         let aj = self.aj_minimale.montant;
-        let du_seuil = self.partie_a(f, f.seuil_du_salaire)?;
-        let diviseur = f.diviseur_du_salaire;
+        let du_seuil = self.partie_a(f, f.seuil_du_salaire);
+        let diviseur = f.diviseur_du_salaire.nombre().grandeur();
         // Le salaire qu'une partie A demande, a la part `p` du salaire.
         let salaire = |reste: Montant, p: Coefficient| -> R<Montant> {
             let fois = reste.rapport(aj).and_then(|r| r.sur(p)).ok_or_else(|| socle::fichiers::absent("part_du_salaire"))?;
@@ -351,7 +436,7 @@ impl Allocation {
 /// CE QU'UNE ANNEXE DONNE : ses trois parties, leur somme, et l'allocation retenue entre son plancher et le plafond.
 ///
 /// Allocation journalière estimée d'un intermittent : annexes VIII et X, art. 14 et 16 : ses parties A, B et C, son
-/// plancher, le plafond, la borne qui la ramène, `Borne`) ; et ce qu'une allocation visée demande au salaire de
+/// plancher, le plafond, la borne qui la ramène, `BorneDeLAllocation`) ; et ce qu'une allocation visée demande au salaire de
 /// référence.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Estimation {
@@ -366,12 +451,12 @@ pub struct Estimation {
     /// La calculee, ramenee au plancher ou au plafond.
     pub retenue: Montant,
     /// Ce qui l'a ramenee, s'il y a lieu.
-    pub borne: Option<Borne>,
+    pub borne: Option<BorneDeLAllocation>,
 }
 
 /// La borne qui fixe l'allocation retenue.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Borne {
+pub enum BorneDeLAllocation {
     Plancher,
     Plafond,
 }
@@ -530,7 +615,7 @@ pub struct Affiliation {
 /// Les periodes indemnisees `periodes` de la personne (aucune pour une compagnie, qui ne les connait pas) comptent comme
 /// `affiliation` le dit.
 #[allow(clippy::too_many_arguments)]
-pub fn affiliation_des_droits(catalogues: &Catalogues, c: &Constantes, r: &Readmission, lignes: &[Declare], periodes: &[PeriodeIndemnisee], salarie: &IdSalarie, anniversaire: Option<Jour>, jusqu_au: Option<Jour>, naissance: Option<Jour>) -> R<Affiliation> {
+pub fn affiliation_des_droits(c: &Constantes, r: &Readmission, lignes: &[Declare], periodes: &[PeriodeIndemnisee], salarie: &IdSalarie, anniversaire: Option<Jour>, jusqu_au: Option<Jour>, naissance: Option<Jour>) -> R<Affiliation> {
     let siennes: Vec<Declare> = lignes.iter().filter(|l| l.salarie == *salarie && jusqu_au.is_none_or(|j| l.fin <= j)).cloned().collect();
     let fin = match (derniere_fin(&siennes, salarie), jusqu_au) {
         (Some(j), _) | (None, Some(j)) => j,
@@ -540,7 +625,7 @@ pub fn affiliation_des_droits(catalogues: &Catalogues, c: &Constantes, r: &Readm
         Some(a) => Some(fin_qui_a_ouvert(a)?),
         None => None,
     };
-    affiliation(catalogues, c, r, &siennes, periodes, salarie, fin, precedente, naissance)
+    affiliation(c, r, &siennes, periodes, salarie, fin, precedente, naissance)
 }
 
 /// LA FIN DE CONTRAT QUI A OUVERT LE DROIT PRECEDENT, que dit la date anniversaire `anniversaire` : douze mois avant
@@ -548,7 +633,7 @@ pub fn affiliation_des_droits(catalogues: &Catalogues, c: &Constantes, r: &Readm
 /// retenue pour l'ouverture » ; INFERENCE, dite dans `allocation-intermittents.json`). Aucune ligne qui finit ce jour ou
 /// avant ne compte a la readmission (art. 9 §1 a, `affiliation`).
 pub fn fin_qui_a_ouvert(anniversaire: Jour) -> R<Jour> {
-    anniversaire.avant(crate::regles::regles()?.droits_au_chomage.date_anniversaire.apres)
+    anniversaire.avant(allocation()?.date_anniversaire.apres)
 }
 
 /// L'AFFILIATION A LA FIN DE CONTRAT `fin` (art. 3 ; art. 9 §1 a et b) : les lignes `lignes` de `salarie` dont la fin
@@ -561,7 +646,7 @@ pub fn fin_qui_a_ouvert(anniversaire: Jour) -> R<Jour> {
 /// (`cumul::fenetre_des_droits`). Un droit deja ouvert, que demande une affection de longue duree (art. 3 §3 c), se
 /// dit par la readmission (`precedente`).
 #[allow(clippy::too_many_arguments)]
-pub fn affiliation(catalogues: &Catalogues, c: &Constantes, r: &Readmission, lignes: &[Declare], periodes: &[PeriodeIndemnisee], salarie: &IdSalarie, fin: Jour, precedente: Option<Jour>, naissance: Option<Jour>) -> R<Affiliation> {
+pub fn affiliation(c: &Constantes, r: &Readmission, lignes: &[Declare], periodes: &[PeriodeIndemnisee], salarie: &IdSalarie, fin: Jour, precedente: Option<Jour>, naissance: Option<Jour>) -> R<Affiliation> {
     let siennes: Vec<Declare> = match precedente {
         Some(p) => lignes.iter().filter(|l| l.fin > p).cloned().collect(),
         None => lignes.to_vec(),
@@ -574,9 +659,9 @@ pub fn affiliation(catalogues: &Catalogues, c: &Constantes, r: &Readmission, lig
         if !k.est_nul() && !precedente.is_some_and(|p| fenetre.0.debut() > p) {
             break;
         }
-        let exigees = c.seuil_heures + r.heures_par_periode.fois(k);
-        let p = position(catalogues, c, &siennes, salarie, &fenetre, naissance).avec_les_periodes(periodes, droit_ouvert);
-        let manque = (exigees - p.heures_ouverture()?).max(Heures::ZERO);
+        let exigees = c.seuil_heures.nombre() + r.heures_par_periode.fois(k);
+        let p = position(c, &siennes, salarie, &fenetre, naissance).avec_les_periodes(periodes, droit_ouvert);
+        let manque = (exigees - p.heures_ouverture()).max(Heures::ZERO);
         let atteinte = manque.est_nul();
         if meilleure.as_ref().is_none_or(|m| manque < m.manque) {
             meilleure = Some(Affiliation { position: p, periodes_en_plus: k, heures_exigees: exigees, manque, precedente });
@@ -610,7 +695,7 @@ pub struct Butoir {
 /// compte des heures sort de la fenetre comme une ligne qui finirait ce jour-la, et les jours qui l'allongent la
 /// prolongent d'autant (`cumul::jours_qui_allongent`).
 #[allow(clippy::too_many_arguments)]
-pub fn butoir(catalogues: &Catalogues, c: &Constantes, r: &Readmission, lignes: &[Declare], periodes: &[PeriodeIndemnisee], salarie: &IdSalarie, naissance: Option<Jour>, a_la_fin: &Affiliation) -> R<Option<Butoir>> {
+pub fn butoir(c: &Constantes, r: &Readmission, lignes: &[Declare], periodes: &[PeriodeIndemnisee], salarie: &IdSalarie, naissance: Option<Jour>, a_la_fin: &Affiliation) -> R<Option<Butoir>> {
     let fin = a_la_fin.position.periode.fin();
     let precedente = a_la_fin.precedente;
     let droit_ouvert = precedente.is_some();
@@ -652,7 +737,7 @@ pub fn butoir(catalogues: &Catalogues, c: &Constantes, r: &Readmission, lignes: 
     jours.sort();
     jours.dedup();
     for j in jours {
-        let a = affiliation(catalogues, c, r, lignes, periodes, salarie, j, precedente, naissance)?;
+        let a = affiliation(c, r, lignes, periodes, salarie, j, precedente, naissance)?;
         if a.manque > a_la_fin.manque {
             return Ok(Some(Butoir { jour: j.veille()?, lendemain: a }));
         }

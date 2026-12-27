@@ -1,7 +1,7 @@
 //! LE LECTEUR DES AEM EN PDF. L'attestation d'employeur mensuelle des annexes 8 et 10 que l'employeur remet a
 //! l'intermittent pour chaque mois (« les attestations mensuelles nominatives afférentes à chaque salarié intermittent
-//! rémunéré au cours du mois écoulé » : Unédic, circulaire 2016-25,
-//! `atelier/reference/sources/unedic-circulaire-2016-25-annexes-8-10.txt`, l. 5094-5121) a la mise en page du
+//! rémunéré au cours du mois écoulé » : Unédic, circulaire 2018-04,
+//! `atelier/reference/sources/unedic-circulaire-2018-04-annexes-8-10.txt`, l. 4449-4450) a la mise en page du
 //! formulaire d'Unédic, quel que soit le logiciel qui l'edite.
 //!
 //! ELLE SE LIT PAR SES RUBRIQUES, PAS PAR DES POSITIONS SUR LA PAGE. Une rubrique (« N° SIRET », « Raison sociale »,

@@ -1578,7 +1578,7 @@ en DSN, et un mois payé en compte au moins un. Un mois du contrat sans paye
 heures d'enseignement plafonnées) sur les lignes qu'on lui passe (`Declare`) ; il
 ne sait pas ce qu'est un engagement. Chaque mois a ses limites (`Position::mois`, `MoisCompte` ; annexes VIII et X,
 art. 3 §1) : 28 cachets, et 208 heures de travail, 250 quand le salarié a travaillé pour plusieurs employeurs au cours
-du mois (la circulaire Unédic 2016-25 compte ainsi les heures d'un artiste aussi) ; et les heures et les cachets d'un
+du mois (la circulaire Unédic 2018-04 compte ainsi les heures d'un artiste aussi) ; et les heures et les cachets d'un
 artiste ensemble, la conversion de 28 cachets (même circulaire, fiche 1, 2.1.2.2) : l'annexe de chaque ligne
 (`Declare::annexe`) le dit. Une ligne d'heures de travail dont l'annexe ne se dit pas (une paie ou un contrat importé
 d'une compagnie sans métier, une paie des pièces d'un intermittent qui ne dit ni artiste ni technicien) prend la seule
@@ -1624,7 +1624,7 @@ même aux mêmes dates (`import::attestes::Atteste::d_un_autre_bulletin`) ; la c
 (une ligne prévue ne dit que sa fin : une ligne déclarée, `droit::cumul::Declare`, se situe par sa fin ; sa nature,
 `NatureDUneLigne`, dit si ses heures sont d'artiste, de technicien, d'enseignement ou de formation). La formation compte pour les 507 heures, pas pour le
 montant, dans la limite de 338 heures enseignement compris (annexes VIII et X, art. 3 §1 :
-`Declare::heures_formation`, `Position::heures_formation_retenues`, le plafond dans `rubriques-base.json`, `annexes`) ;
+`Declare::heures_formation`, `Position::heures_formation_retenues`, le plafond, `allocation::HeuresDeFormation`) ;
 une paie d'une compagnie n'en porte pas.
 Le compte est un seul, `droit::allocation::affiliation_des_droits` : celui de la route `droits` d'une compagnie (par
 `droit::cumul::position_droits`), de ses conseils, de la colonne « Droits » du bulletin, et de celle-ci ; il se dit par

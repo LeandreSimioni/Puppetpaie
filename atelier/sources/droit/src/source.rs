@@ -26,10 +26,9 @@ impl From<CheminDepose> for String {
     }
 }
 
-/// La page ou l'editeur ecrit ce qu'il a decide, un numero par point.
-pub const DECISIONS: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("atelier/docs/DEDUCTIONS.md");
-/// Le mode d'emploi : avec la page des decisions, les seules sources hors de `atelier/reference/`.
-pub const MODE_D_EMPLOI: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("atelier/README.md");
+/// La page ou l'editeur ecrit ce qu'il a decide, un numero par point : le seul fichier de la reference qui n'est pas un
+/// texte officiel.
+pub const DECISIONS: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("atelier/reference/decisions-de-l-editeur.md");
 /// La reference de l'atelier, ou se deposent les textes.
 const REFERENCE: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("atelier/reference");
 
@@ -56,8 +55,10 @@ fn sans_code(s: &str) -> &str {
 /// CE QU'UNE SOURCE ECRITE A DE FAUX, a sa lecture.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FauteDeSource {
-    /// Le chemin n'est pas un chemin relatif, n'est pas sous `atelier/reference/` (ni le mode d'emploi, ni la page des decisions), ou remonte (`..`).
+    /// Le chemin n'est pas un chemin relatif, n'est pas sous `atelier/reference/`, ou remonte (`..`).
     HorsDeLaReference,
+    /// Un `LISEZ-MOI.md` : la note d'un dossier, que l'atelier ecrit.
+    NotreNote,
     /// Un `#` hors d'un entrepot de la DILA, ou un entrepot sans son code.
     CodeDEntrepot,
     /// Une source seule sans son fichier, son emetteur ou sa citation.
@@ -93,6 +94,7 @@ impl std::fmt::Display for FauteDeSource {
                 "l'article d'une convention, cité sans fichier, est l'identifiant de cet article à la DILA : KALIARTI et douze chiffres"
             }
             FauteDeSource::EmetteurDUnArticleDeConvention => "un article du texte d'une convention a pour émetteur `convention`",
+            FauteDeSource::NotreNote => "un `LISEZ-MOI.md` est une note de l'atelier, pas un texte",
             FauteDeSource::IdccHorsDeSaPlace => "`idcc` ne se dit que d'un texte de convention",
             FauteDeSource::SansPage => "`pages-des-textes.json` ne dit pas la page où ce texte, ou cet article, se lit",
             FauteDeSource::TableDesPages => "`pages-des-textes.json` ne se lit pas",
@@ -111,8 +113,11 @@ impl TryFrom<String> for CheminDepose {
             Err(_) => return Err(FauteDeSource::HorsDeLaReference),
         };
         // Un chemin relatif ne remonte pas (`CheminRelatif::lire` refuse `..`) : sous la reference, il y reste.
-        if !(sous_la_reference(&lu) || lu == MODE_D_EMPLOI || lu == DECISIONS) {
+        if !sous_la_reference(&lu) {
             return Err(FauteDeSource::HorsDeLaReference);
+        }
+        if fichier.ends_with("LISEZ-MOI.md") {
+            return Err(FauteDeSource::NotreNote);
         }
         if s.contains('#') != fichier.ends_with(".jsonl.gz") {
             return Err(FauteDeSource::CodeDEntrepot);
@@ -208,9 +213,7 @@ pub enum Emetteur {
     ServiceCivique,
     /// Un syndicat : ses fiches pratiques (le SNAM-CGT, le diviseur du gain journalier d'une intermittente).
     Syndicat,
-    /// Le mode d'emploi du logiciel : ce que PuppetPaie fait, pas une regle.
-    Puppetpaie,
-    /// CE QUE L'EDITEUR A DECIDE LA OU AUCUN TEXTE NE LE DIT : sa page (`atelier/docs/DEDUCTIONS.md`), un numero par point.
+    /// CE QUE L'EDITEUR A DECIDE LA OU AUCUN TEXTE NE LE DIT : sa page (`atelier/reference/decisions-de-l-editeur.md`), un numero par point.
     Decision,
     /// Une messagerie (Google, Orange, Free...) : la page d'aide ou elle dit ses serveurs IMAP et SMTP et le mot de passe
     /// qu'un logiciel de messagerie y prend (`messageries-base.json`).
@@ -243,7 +246,6 @@ impl Emetteur {
             Emetteur::AssuranceMaladie => "Assurance maladie",
             Emetteur::ServicePublic => "Service Public",
             Emetteur::ServiceCivique => "Agence du Service Civique",
-            Emetteur::Puppetpaie => "Mode d'emploi de PuppetPaie",
             Emetteur::Decision => "Décision de PuppetPaie",
         })
     }
@@ -802,9 +804,34 @@ macro_rules! regle {
                 Ok($nom { $($champ: e.$champ.0,)* source: e.source })
             }
         }
+
+        impl socle::valeur_de_texte::Regle for $nom {}
     };
 }
 pub(crate) use regle;
+
+/// UN TEXTE QUE LE CALCUL SUIT, seul : une regle sans valeur.
+impl socle::valeur_de_texte::Regle for Fondement {}
+
+/// UN GROUPE DE REGLES, et rien d'autre : chacun de ses champs est une regle (`socle::valeur_de_texte::Regle`), sinon il ne
+/// compile pas. Un nombre ne se glisse donc pas a cote de celles qui portent leurs mots.
+macro_rules! regles {
+    ($(#[$m:meta])* pub struct $nom:ident { $($(#[$c:meta])* pub $champ:ident: $type:ty,)* }) => {
+        $(#[$m])*
+        #[derive(Debug, Clone, serde::Deserialize)]
+        #[serde(deny_unknown_fields)]
+        pub struct $nom {
+            $($(#[$c])* pub $champ: $type,)*
+            #[serde(default, rename = "quoi", deserialize_with = "socle::forme::non_lue")]
+            _quoi: socle::forme::NonLue,
+            #[serde(default, rename = "note", deserialize_with = "socle::forme::non_lue")]
+            _note: socle::forme::NonLue,
+        }
+
+        impl socle::valeur_de_texte::Regle for $nom where $($type: socle::valeur_de_texte::Regle,)* {}
+    };
+}
+pub(crate) use regles;
 
 /// UN OBJET D'UN FICHIER LIVRE ET SES NOTES (atelier/AGENTS.md : `source`, `note`, `quoi`) : elles ne se lisent pas au
 /// calcul. La forme est stricte (`deny_unknown_fields`) et sa source, un `Fondement`, se verifie au test des sources.

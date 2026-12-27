@@ -130,15 +130,15 @@ suite et ne se récupère pas toujours.
 > décret 2023-1378, CSS R. 844-1 II, FAQ du BOSS Q 2.2, 2.11, 2.12
 > (`atelier/reference/sources/montant-net-social/LISEZ-MOI.md`).
 
-### Q5 — Qu'est-ce que ça apporte aux droits du salarié ? → `heures_forfait`, `compte_pour`, `plafond_annuel_heures`
+### Q5 — Qu'est-ce que ça apporte aux droits du salarié ? → `heures_forfait`, `compte_pour`
 
 C'est la question la plus dangereuse, parce qu'une erreur ici **ne se voit
 nulle part** : elle se paie des années plus tard, quand le salarié compte ses
 507 heures.
 
 - **`heures_forfait`** n'existe **que** là où la réglementation accorde des
-  heures qui n'ont pas été faites. Aujourd'hui, un seul cas : les **12 heures
-  du cachet** (annexe X, art. 3). Partout ailleurs les heures sont saisies,
+  heures qui n'ont pas été faites. Un seul cas : le **cachet** (annexe X, art. 3), et
+  une rubrique livrée ne l'écrit pas : le moteur le prend à sa règle (`allocation-intermittents.json`, `cachet`). Partout ailleurs les heures sont saisies,
   parce qu'elles sont un fait. Un forfait sur une rubrique dont l'unité est
   l'heure est **refusé** : il compterait deux fois.
 - **`compte_pour`** dit dans lequel des deux décomptes la rubrique tombe.
@@ -152,15 +152,14 @@ nulle part** : elle se paie des années plus tard, quand le salarié compte ses
   Un compteur unique répondrait juste à une question et faux à l'autre — et
   c'est la fausse qu'on lirait : « j'ai mes heures » et « mon allocation sera
   calculée là-dessus » ne se lisent pas au même endroit.
-- **`plafond_annuel_heures`** borne ce qu'on retient, par tranche d'âge : 70 h
-  d'enseignement avant 50 ans, 120 h à partir de 50 ans.
-- **`plafond_mensuel`** borne le nombre d'unités converties dans un mois : **28
-  cachets** (annexe X, art. 3). Il se compte sur le **total du mois et par
+- **Les limites ne sont pas des cases** : les heures d'enseignement retenues selon l'âge et
+  les cachets convertis dans un mois sont des règles des annexes VIII et X
+  (`allocation-intermittents.json`, `enseignement` et `cachet`). Celle des cachets se compte sur le **total du mois et par
   salarié** — pas contrat par contrat : trois contrats de dix cachets dans le
   même mois en font trente, et un plafond appliqué contrat par contrat les
   laisserait tous passer. Et il ne borne ni ce qu'on paie ni ce qu'on déclare :
   les cachets au-delà sont joués, payés, déclarés, et n'apportent plus
-  d'heures. C'est pourquoi il vit dans `droit/src/cumul.rs`, le décompte des droits, et
+  d'heures. C'est pourquoi elle se lit dans `droit/src/cumul.rs`, le décompte des droits, et
   non dans le calcul.
 
 Les deux plafonds sont **indépendants** et le restent : l'enseignement est dans
@@ -262,7 +261,6 @@ Ceux qui, à côté, sont appliqués et qu'on pourrait croire décoratifs :
 
 | champ | ce qu'il fait |
 |---|---|
-| `plafond_mensuel` | les 28 cachets, comptés sur le total du mois |
 | `dsn_autres_bruts` | un bloc 54 par ligne qui le porte, code vérifié contre la norme (`engagement/src/calcul.rs`, `declarations/src/dsn.rs`) |
 | `conges_spectacles` | l'assiette `brut_cs`, un sous-ensemble du brut ligne par ligne, que le barème nomme |
 | `arret_de_travail` | la ligne d'un permanent se tire de l'arrêt saisi (`engagement/src/imprevus.rs`) ; une telle ligne écrite à la main sans arrêt est refusée |
@@ -298,7 +296,6 @@ qui compte pour une journée de travail.
   "unite": "jour",
   "nature": "salaire",
   "saisie": ["quantite", "taux", "heures"],
-  "heures_forfait": null,
   "soumis": true,
   "imposable": true,
   "conges_spectacles": true,

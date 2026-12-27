@@ -4,7 +4,7 @@
 
 use crate::date::{Duree, EnJours, EnMois, JOURS_D_UNE_SEMAINE, Jour, JoursOuvrables, JoursOuvres, MOIS_D_UNE_ANNEE, Unite};
 use crate::echec::R;
-use crate::grandeurs::{Cachets, Coefficient, Effectif, Heures, HeuresParUnite, Jours, Montant, Services, Taux};
+use crate::grandeurs::{Cachets, Coefficient, Effectif, Grandeur, Heures, HeuresParUnite, Jours, Montant, NonNul, Services, Taux};
 use crate::mois::{Annee, Graphie, JourDUnMois, MoisDeLAnnee};
 use crate::num::Decimal;
 
@@ -16,6 +16,14 @@ pub trait ValeurDeTexte: Sized {
     /// Ce texte la dit-il ? En chiffres (« 0,4 % », « 1 500 ») ou en lettres (« deux cent cinquante »), avec son unite.
     fn se_lit_dans(&self, texte: &str) -> bool;
 }
+
+/// UNE REGLE : ce qu'une donnee livree peut contenir. Une regle porte ses valeurs avec leurs mots (`droit::source::regle!`),
+/// un groupe ne contient que des regles (`droit::source::regles!`). Une grandeur seule n'en est pas une : posee a cote
+/// d'elles, elle ne compile pas.
+#[diagnostic::on_unimplemented(message = "« {Self} » n'est pas une règle : une valeur n'entre qu'avec les mots de son texte (`regle!`)")]
+pub trait Regle {}
+
+impl<R: Regle> Regle for Vec<R> {}
 
 /// UN NOMBRE QU'UN TEXTE FIXE, que ce texte peut poser en borne (`Borne`).
 pub trait NombreDeTexte: ValeurDeTexte + Copy + PartialOrd {
@@ -52,6 +60,7 @@ impl Sens {
             Sens::AuPlus => &[
                 "inférieur ou égal à",
                 "égal ou inférieur à",
+                "≤ à",
                 "au plus",
                 "au plus égal à",
                 "ne peut excéder",
@@ -200,6 +209,27 @@ grandeurs_de_texte! {
     Services => &["service"],
     Effectif => &[],
     Coefficient => &[],
+}
+
+/// LE DIVISEUR D'UNE FORMULE (« [AJ minimale x …] : 5 000 », « 28 ÷ 20,8 ») : jamais nul, et son texte le pose derriere le
+/// signe d'une division. Une formule n'ecrit pas toujours son unite : c'est le signe qui le fait reconnaitre.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Diviseur<G: Grandeur>(NonNul<G>);
+
+impl<G: Grandeur> Diviseur<G> {
+    pub fn nombre(self) -> NonNul<G> {
+        self.0
+    }
+}
+
+impl<G: Grandeur + ValeurDeTexte> ValeurDeTexte for Diviseur<G> {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Diviseur<G>, D::Error> {
+        NonNul::de(G::lue(d)?).map(Diviseur).ok_or_else(|| serde::de::Error::custom("un diviseur nul"))
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        nombre_dit_dans(texte, crate::grandeurs::decimal(self.0.grandeur()), &|avant, _| avant.trim_end().ends_with([':', '/', '÷']), &[])
+    }
 }
 
 /// Une duree s'ecrit dans l'unite de son texte (`{"semaines": 2}`, `{"jours": 14}`) : la meme valeur.

@@ -165,6 +165,8 @@ struct Conseil {
     quand: Quand,
     texte: Gabarit,
     detail: Option<Gabarit>,
+    /// Aucune quand il ne dit que ce que fait le logiciel.
+    #[serde(default)]
     source: Vec<Source>,
     #[serde(deserialize_with = "socle::forme::non_lue")]
     domaine: socle::forme::NonLue,
@@ -545,11 +547,22 @@ pub(crate) struct ConseilVu {
     id: String,
     titre: &'static str,
     texte: Phrase,
-    reference: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    reference: Option<String>,
     lire: Vec<droit::source::TexteALire>,
     #[serde(skip_serializing_if = "Option::is_none")]
     detail: Option<Phrase>,
     pourquoi: &'static str,
+}
+
+impl ConseilVu {
+    /// Son texte, suivi de sa reference quand il cite un texte.
+    fn dit(&self) -> String {
+        match &self.reference {
+            Some(r) => format!("{} ({})", self.texte, r),
+            None => self.texte.to_string(),
+        }
+    }
 }
 
 /// Le conseil rendu ; rien si l'un de ses gabarits ne se resout pas. Une source tiree d'une annexe (`annexe` : « X » ou
@@ -572,7 +585,7 @@ fn vue(b: &Banque, c: &Conseil, d: &Donnees, vals: &Valeurs, annexes: &[Annexe])
         },
         None => None,
     };
-    Ok(Some(ConseilVu { id: c.id.clone(), titre: LE_SAVIEZ_VOUS, texte, reference: references.join(" ; "), lire: droit::source::a_lire(citees), detail, pourquoi: "pourquoi ?" }))
+    Ok(Some(ConseilVu { id: c.id.clone(), titre: LE_SAVIEZ_VOUS, texte, reference: (!references.is_empty()).then(|| references.join(" ; ")), lire: droit::source::a_lire(citees), detail, pourquoi: "pourquoi ?" }))
 }
 
 /// Le premier conseil de la banque pour cette condition (`quand`), rendu avec ces valeurs : un conseil dont un gabarit
@@ -803,9 +816,9 @@ fn phrase_fenetre(b: &Banque, f: &cumul::Position, anniversaire: bool) -> String
 
 /// L'affiliation du salarie a `a_la_date` (sa fenetre et les heures qu'elle exige) : le compte de la route `droits`
 /// (`cumul::position_droits`), au catalogue `catalogues` de la compagnie ; et si sa fiche porte la date anniversaire.
-fn position(ctx: &Contexte, catalogues: &droit::catalogue::Catalogues, cle: &droit::contexte::IdSalarie, engs: &[Declare], a_la_date: Jour) -> R<(Affiliation, bool)> {
+fn position(ctx: &Contexte, cle: &droit::contexte::IdSalarie, engs: &[Declare], a_la_date: Jour) -> R<(Affiliation, bool)> {
     let anniv = cumul::anniversaire_configure(ctx, cle)?;
-    let a = cumul::position_droits(ctx, catalogues, cle, engs, anniv, Some(a_la_date))?;
+    let a = cumul::position_droits(ctx, cle, engs, anniv, Some(a_la_date))?;
     Ok((a, anniv.is_some()))
 }
 
@@ -822,7 +835,7 @@ pub(crate) fn de_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, paie
     }
     let b = banque()?;
     let d = Donnees::du_jour(ctx.aujourdhui);
-    let c = Constantes::de(ctx.lu.catalogues()?, &ctx.lue_au)?;
+    let c = Constantes::lues()?;
     // Le mois de chaque salarie, chez nous : ses heures (cachets a 12 h) et ses cachets, toutes ses paies de l'ecran.
     let mut du_mois: HashMap<String, (Heures, Cachets)> = HashMap::new();
     for p in paies {
@@ -864,8 +877,8 @@ pub(crate) fn de_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, paie
             }
             v
         };
-        let seuil_mois = a30.jours_sans_allocation * a30.heures_par_jour;
-        let sature = heures_mois >= seuil_mois;
+        let seuil_mois = a30.jours_sans_allocation.reportee(|j| j * a30.heures_par_jour);
+        let sature = seuil_mois.retient(heures_mois);
         // Les deux conseils « plus d'heures », et ce qui les remplace quand nos contrats assurent les heures exigees. Le seuil
         // d'un gain d'heures : le poids d'un cachet (`gain_heures`).
         let rep = if annexe == Annexe::X { gain_repetition(ctx, p, heures_cachet)? } else { None };
@@ -882,8 +895,8 @@ pub(crate) fn de_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, paie
         };
         let assure = if (rep.is_some() || hrs.is_some()) && !sature {
             if !assurees.contains_key(&cle) {
-                let (a, anniv) = position(ctx, ctx.lu.catalogues()?, &p.salarie.id, declares.comptees()?,e.periode_payee()?.fin())?;
-                let h = a.position.heures_ouverture()?;
+                let (a, anniv) = position(ctx, &p.salarie.id, declares.comptees()?,e.periode_payee()?.fin())?;
+                let h = a.position.heures_ouverture();
                 let r = (h >= a.heures_exigees).then(|| (h, phrase_fenetre(&b, &a.position, anniv)));
                 assurees.insert(cle.clone(), r);
             }
@@ -902,8 +915,8 @@ pub(crate) fn de_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, paie
                 }),
                 Quand::MoisSature if sature => Some(base(vec![
                     ("heures", val_grandeur(heures_mois)),
-                    ("seuil", val_grandeur(seuil_mois)),
-                    ("jours", val_grandeur(a30.jours_sans_allocation)),
+                    ("seuil", val_grandeur(seuil_mois.nombre())),
+                    ("jours", val_grandeur(a30.jours_sans_allocation.nombre())),
                     ("heures_par_jour", val_grandeur(a30.heures_par_jour)),
                 ])),
                 Quand::PlusDe28Cachets if annexe == Annexe::X && cachets_mois > c.cachets_par_mois => Some(base(vec![
@@ -952,9 +965,7 @@ pub(crate) fn de_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, paie
                         if r.compte_pour != droit::catalogue::ComptePour::OuvertureDesDroits {
                             continue;
                         }
-                        if let Some(pl) = r.plafond_annuel_heures {
-                            trouve = Some(base(vec![("plafond", val_grandeur(pl.moins_de_50_ans)), ("plafond_50", val_grandeur(pl.cinquante_ans_et_plus))]));
-                        }
+                        trouve = Some(base(vec![("plafond", val_grandeur(c.plafond_enseignement)), ("plafond_50", val_grandeur(c.plafond_enseignement_des_plus_ages))]));
                         break;
                     }
                     trouve
@@ -980,7 +991,7 @@ pub(crate) fn de_saisie(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, paie
 /// avant arrondi). Chaque mois de la fenetre se lit dans les paies ecrites de ses engagements valides
 /// (`engagement::etats::validees_du_mois`) : rien ne se recalcule ; un mois sans engagement valide n'en a pas.
 fn gains_sur_la_fenetre(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, cle: &droit::contexte::IdSalarie, f: &Periode, a30: &ActiviteReprise, annexe: Annexe, departs: &engagement::departs::Departs) -> R<(Heures, Jours)> {
-    let c = Constantes::de(ctx.lu.catalogues()?, &ctx.lue_au)?;
+    let c = Constantes::lues()?;
     let heures_cachet = c.heures_par_cachet;
     let mut gain = Heures::ZERO;
     let mut jours = Jours::ZERO;
@@ -1030,7 +1041,7 @@ fn conseils_de(ctx: &Contexte, cle: &droit::contexte::IdSalarie, fiche: &droit::
     // la route `droits` (rien ne change a l'ecran des conseils sans maquette).
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
     let engs = engagement::cumul::Passe::lire(ctx, compagnie, None, None, &departs).engagements(None)?.comptees;
-    let (a, anniv) = position(ctx, ctx.lu.catalogues()?, cle, &engs, jour)?;
+    let (a, anniv) = position(ctx, cle, &engs, jour)?;
     let (pos, seuil) = (&a.position, a.heures_exigees);
     if pos.engagements.is_empty() {
         return Ok(Vec::new());
@@ -1042,7 +1053,7 @@ fn conseils_de(ctx: &Contexte, cle: &droit::contexte::IdSalarie, fiche: &droit::
         Some(a) => Some(art30(a)?),
         None => None,
     };
-    let heures = pos.heures_ouverture()?;
+    let heures = pos.heures_ouverture();
     let base = |extra: Vec<(&str, Valeur)>| -> Valeurs {
         let mut v = Valeurs::new();
         v.insert("prenom".into(), val_texte(qui.clone()));
@@ -1106,11 +1117,11 @@ fn conseils_de(ctx: &Contexte, cle: &droit::contexte::IdSalarie, fiche: &droit::
             ));
         }
     }
-    let perdu = pos.enseignement_perdu()?;
+    let perdu = pos.enseignement_perdu();
     if perdu > Heures::ZERO {
         a_dire.push((
             Quand::EnseignementPerdu,
-            base(vec![("heures", val_grandeur(pos.heures_enseignement())), ("plafond", val_grandeur(pos.plafond_enseignement()?)), ("perdus", val_grandeur(perdu))]),
+            base(vec![("heures", val_grandeur(pos.heures_enseignement())), ("plafond", val_grandeur(pos.plafond_enseignement())), ("perdus", val_grandeur(perdu))]),
         ));
     }
     let mut out = Vec::new();
@@ -1146,8 +1157,8 @@ fn resume(ctx: &Contexte) -> R<Vec<ConseilVu>> {
     let mut fiches = Vec::new();
     let mut seuil: Option<Heures> = None;
     for cle in cles {
-        let (a, anniv) = position(ctx, ctx.lu.catalogues()?, cle, &engs, jour)?;
-        if a.position.heures_ouverture()? >= a.heures_exigees {
+        let (a, anniv) = position(ctx, cle, &engs, jour)?;
+        if a.position.heures_ouverture() >= a.heures_exigees {
             // Le plus petit des seuils atteints : la phrase dit « au moins {seuil} heures ».
             seuil = Some(match seuil {
                 Some(s) => s.min(a.heures_exigees),
@@ -1253,7 +1264,7 @@ const LE_SAVIEZ_VOUS: &str = "Le saviez-vous ?";
 
 /// L'encart d'un conseil : son texte, suivi de sa reference, et les textes qu'il cite, a lire.
 fn encart(c: &ConseilVu) -> crate::Encart {
-    crate::Encart::de(socle::ecran::EtatDEcran::Information, c.titre, format!("{} ({})", c.texte, c.reference)).lisant(c.lire.clone())
+    crate::Encart::de(socle::ecran::EtatDEcran::Information, c.titre, c.dit()).lisant(c.lire.clone())
 }
 
 /// CE QUE REND `conseils-salarie` : l'ecran que l'en-tete de sa fiche pose dessous : ses droits, un
@@ -1288,7 +1299,7 @@ pub fn route(porte: &Porte, charge: &Charge) -> R<Rendu> {
         }
         Route::ConseilsSalarie => {
             let ChargeConseilsSalarie { salarie } = charge.lire()?;
-            let encarts = du_salarie(ctx, &salarie)?.iter().map(|c| crate::Encart::de(socle::ecran::EtatDEcran::Information, "Ses droits", format!("{} ({})", c.texte, c.reference)).lisant(c.lire.clone())).collect();
+            let encarts = du_salarie(ctx, &salarie)?.iter().map(|c| crate::Encart::de(socle::ecran::EtatDEcran::Information, "Ses droits", c.dit()).lisant(c.lire.clone())).collect();
             en_json(ConseilsDuSalarie { ecran: crate::ecran::EcranRendu { encarts, ..crate::ecran::EcranRendu::vide() } })
         }
         autre => Err(route_inconnue(autre.nom())),

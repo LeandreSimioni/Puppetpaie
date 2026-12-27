@@ -2883,8 +2883,8 @@ fn spectacle_du_numero(spectacles: &[FicheImportee], numero: &NumeroObjetSpectac
 // --------------------------------------------------------------------------------------------- les certificats et les AEM en PDF
 
 /// LA NATURE QU'ATTESTE UNE AEM OU UN CERTIFICAT CONGES SPECTACLES : un contrat d'usage du spectacle. L'AEM est
-/// l'attestation des annexes 8 et 10 (Unédic, circulaire 2016-25,
-/// `atelier/reference/sources/unedic-circulaire-2016-25-annexes-8-10.txt`) ; le certificat Congés Spectacles atteste un
+/// l'attestation des annexes 8 et 10 (Unédic, circulaire 2018-04,
+/// `atelier/reference/sources/unedic-circulaire-2018-04-annexes-8-10.txt`) ; le certificat Congés Spectacles atteste un
 /// engagement du spectacle (D. 7121-41 du code du travail, `atelier/reference/sources/caisse-conges-affiliation/LISEZ-MOI.md`).
 /// Le contrat qu'elles font entrer (`contrat_de_l_aem`, `contrat_du_certificat`) et le rapprochement (`Registre::pareils`)
 /// la prennent ici ; un contrat depose sur la page des droits s'y confronte avec elle (`droits_des_pieces::retenues`).
@@ -3036,8 +3036,8 @@ pub(crate) fn contrat_de_l_aem(a: &import::aem_lu::Aem, salarie: Option<IdSalari
 /// Le contrat qu'un certificat atteste, tel qu'un engagement importe le porte, et ce qu'il compte en mots.
 ///
 /// LE « NB JOURS OU CACHETS » : l'attestation des annexes 8 et 10 porte « le nombre d'heures de travail, ou le nombre
-/// de cachets pour les artistes » (Unédic, circulaire 2016-25, `atelier/reference/sources/unedic-circulaire-2016-25-
-/// annexes-8-10.txt`, l. 5802) ; le certificat n'a qu'une case pour les deux, et n'imprime pas laquelle. Inference :
+/// de cachets pour les artistes » (Unédic, circulaire 2018-04, `atelier/reference/sources/unedic-circulaire-2018-04-
+/// annexes-8-10.txt`, l. 4986) ; le certificat n'a qu'une case pour les deux, et n'imprime pas laquelle. Inference :
 /// pour un technicien, elle compte des jours. Pour un artiste, elle compte des cachets ou des jours (un artiste paye au
 /// service de repetition n'a pas de cachet : le certificat que le logiciel fait y porte ses jours,
 /// `documents::conges_spectacles::NombreDuCertificat::de`) : rien ne dit lesquels, et ni ses cachets, ni ses jours, ni ses

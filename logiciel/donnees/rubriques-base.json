@@ -12,7 +12,6 @@
         "quantite",
         "taux"
       ],
-      "heures_forfait": 12,
       "plafond": "cachet",
       "aem": "cachet",
       "dsn_type": "010",
@@ -21,7 +20,6 @@
       "conges_spectacles": true,
       "source": "Reglement d'assurance chomage, annexe X, article 3 : un cachet vaut 12 heures, dans la limite de 28 cachets par mois. La distinction cachet isole (12 h) / cachet groupe (8 h) est SUPPRIMEE depuis le decret du 13 juillet 2016 : tous les cachets valent 12 heures, quelle que soit la duree du contrat. Le cachet est propre a l'annexe X : un technicien est paye a l'heure. Assujettissement : CSS L.242-1, contrepartie du travail, verifie par le rejeu de cinq ans de bulletins.",
       "annexe": "X",
-      "plafond_mensuel": 28,
       "fondement": {
         "sources": [
           {
@@ -49,7 +47,6 @@
         "quantite",
         "taux"
       ],
-      "heures_forfait": 12,
       "plafond": "cachet",
       "aem": "cachet",
       "dsn_type": "010",
@@ -492,10 +489,6 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": true,
-      "plafond_annuel_heures": {
-        "moins_de_50_ans": 70,
-        "50_ans_et_plus": 120
-      },
       "source": "Heures d'enseignement artistique ou technique. Retenues pour les 507 heures dans la limite de 70 h (moins de 50 ans) ou 120 h (50 ans et plus) ; l'age retenu est celui a la fin du contrat servant a l'ouverture des droits. Conditions : contrat avec un employeur de la liste de l'arrete du 23 mars 2017 (art. D. 5424-51 du code du travail) et enseignement en rapport avec le metier exerce. Cette liste (art. 2) compte les ecoles, colleges, lycees et universites, les conservatoires, les structures d'enseignement artistique (NAF 85.52Z), l'INA -- et aussi les structures du spectacle vivant, du cinema et de l'audiovisuel qui beneficient d'un financement public : une compagnie subventionnee qui fait enseigner ses artistes y entre elle-meme, ou que l'enseignement ait lieu (Legifrance, JORFARTI000034307838, relu le 24/09/2026). Enseignement et formation ensemble ne depassent pas les 2/3 de l'affiliation requise (338 h sur 507). La DSN n'a pas d'unite propre a l'enseignement : ces heures partent en unite 35 comme les autres ; la distinction n'existe que dans le decompte des droits (`droit/src/cumul.rs`). Vaut pour les DEUX annexes ; pour un technicien, le contrat d'enseignement doit etre termine au moment de l'examen de la demande. Ces heures servent a l'OUVERTURE DES DROITS seulement : elles n'entrent pas dans le calcul du montant de l'ARE. Source : France Travail, francetravail.fr/spectacle -- heures d'enseignement, consulte le 10/09/2026.",
       "compte_pour": "ouverture_des_droits",
       "hors_des_choix": true,
@@ -1962,7 +1955,7 @@
       "soumis": true,
       "imposable": true,
       "conges_spectacles": true,
-      "source": "La contrepartie en argent d'un temps de trajet qui depasse la duree normale de trajet et n'est pas du temps de travail effectif : un montant par heure de trajet au-dela de cette duree (CCN 3252, art. 5.2.2, II, KALIARTI000051948438 : le salaire minimal horaire de la categorie du salarie par heure au-dela de 3 heures dans la journee, 8 heures au plus), que l'aide de la ligne dit. La quantite est le nombre d'heures de trajet indemnisees, le taux ce que la compagnie paie pour l'une. Le trajet pendant lequel le salarie travaille est du travail, que sa ligne d'heures paie. INFERENCE, ecrite comme telle : la qualifier de contrepartie d'une sujetion, donc de salaire, comme l'indemnite d'astreinte (le texte dit « contrepartie » et parle des « sujétions » du trajet, il ne dit pas « salaire »). Soumise : les sommes versees « en contrepartie ou à l'occasion d'un travail » (CSS L. 136-1-1 et L. 242-1, code-de-la-securite-sociale/). Imposable : « Les traitements, indemnités, émoluments, salaires [...] concourent à la formation du revenu global servant de base à l'impôt sur le revenu » (CGI art. 79), et l'assiette en est le montant net, « ainsi que de tous les avantages en argent » (art. 82), code-general-des-impots/ ; aucun texte depose ne l'exonere. Aux Conges Spectacles, INFERENCE par convergence, aucun texte depose ne la nommant : l'indemnite de conge est le dixieme de « la rémunération brute totale perçue » (C. trav. L. 3141-24, code-du-travail/), et la caisse prend le salaire brut, qui comprend « certaines primes et indemnités, mais non les remboursements pour frais professionnels » (Audiens, audiens-dsn/audiens-conges-spectacles-mode-emploi-employeur-20261030.txt, l. 190-201) : elle ne rembourse aucun frais. Pour les droits des annexes VIII et X (`compte_pour`) : `droits_et_montant` dit qu'elle n'est pas un enseignement (seul `ouverture_des_droits` est lu, `engagement::cumul`) ; son montant entre dans le salaire de reference parce qu'il est soumis a contributions (« Le salaire de référence est déterminé à partir des rémunérations soumises à contributions », circulaire Unedic 2016-25, fiche 1, 2.7.1.2, unedic-circulaire-2016-25-annexes-8-10.txt) ; elle n'apporte aucune heure (aucune ne se saisit : le trajet n'est pas du travail effectif). La norme DSN ne lui donne ni type de remuneration (S21.G00.51.011), ni type de prime (S21.G00.52.001), ni type d'autre element de revenu brut (S21.G00.54.001) : elle se declare comme la rubrique `prime` (regime commun), dans la remuneration brute.",
+      "source": "La contrepartie en argent d'un temps de trajet qui depasse la duree normale de trajet et n'est pas du temps de travail effectif : un montant par heure de trajet au-dela de cette duree (CCN 3252, art. 5.2.2, II, KALIARTI000051948438 : le salaire minimal horaire de la categorie du salarie par heure au-dela de 3 heures dans la journee, 8 heures au plus), que l'aide de la ligne dit. La quantite est le nombre d'heures de trajet indemnisees, le taux ce que la compagnie paie pour l'une. Le trajet pendant lequel le salarie travaille est du travail, que sa ligne d'heures paie. INFERENCE, ecrite comme telle : la qualifier de contrepartie d'une sujetion, donc de salaire, comme l'indemnite d'astreinte (le texte dit « contrepartie » et parle des « sujétions » du trajet, il ne dit pas « salaire »). Soumise : les sommes versees « en contrepartie ou à l'occasion d'un travail » (CSS L. 136-1-1 et L. 242-1, code-de-la-securite-sociale/). Imposable : « Les traitements, indemnités, émoluments, salaires [...] concourent à la formation du revenu global servant de base à l'impôt sur le revenu » (CGI art. 79), et l'assiette en est le montant net, « ainsi que de tous les avantages en argent » (art. 82), code-general-des-impots/ ; aucun texte depose ne l'exonere. Aux Conges Spectacles, INFERENCE par convergence, aucun texte depose ne la nommant : l'indemnite de conge est le dixieme de « la rémunération brute totale perçue » (C. trav. L. 3141-24, code-du-travail/), et la caisse prend le salaire brut, qui comprend « certaines primes et indemnités, mais non les remboursements pour frais professionnels » (Audiens, audiens-dsn/audiens-conges-spectacles-mode-emploi-employeur-20261030.txt, l. 190-201) : elle ne rembourse aucun frais. Pour les droits des annexes VIII et X (`compte_pour`) : `droits_et_montant` dit qu'elle n'est pas un enseignement (seul `ouverture_des_droits` est lu, `engagement::cumul`) ; son montant entre dans le salaire de reference parce qu'il est soumis a contributions (« Le salaire de référence est déterminé à partir des rémunérations soumises à contributions », circulaire Unedic 2018-04, fiche 1, 2.7.1.2, unedic-circulaire-2018-04-annexes-8-10.txt) ; elle n'apporte aucune heure (aucune ne se saisit : le trajet n'est pas du travail effectif). La norme DSN ne lui donne ni type de remuneration (S21.G00.51.011), ni type de prime (S21.G00.52.001), ni type d'autre element de revenu brut (S21.G00.54.001) : elle se declare comme la rubrique `prime` (regime commun), dans la remuneration brute.",
       "fondement": {
         "idcc": "3252",
         "emetteur": "convention",
@@ -3049,96 +3042,5 @@
   },
   "representations": {
     "cachet": {"source": {"idcc": "3090", "emetteur": "convention", "article": "KALIARTI000028157832", "citation": "Les cachets de représentation partent de la première représentation."}}
-  },
-  "annexes": {
-    "seuil_heures": 507,
-    "plafond_formation_heures": 338,
-    "fenetre_jours": 365,
-    "limite_mensuelle": {
-      "quoi": "La limite mensuelle des heures de travail retenues pour les 507 heures (`droit::cumul::Position`) : `heures` (208) par mois, `heures_plusieurs_employeurs` (250) quand le salarie a travaille pour plusieurs employeurs au cours du mois ; ce qui la depasse est travaille, paye et declare, mais sans effet sur les droits. Un mois que la periode de reference ne couvre qu'en partie a sa limite proratisee : la limite divisee par `jours_du_prorata` (20,8), fois ses jours dans la periode, a l'entier superieur ; de meme les 28 cachets du cachet (`plafond_mensuel`).",
-      "heures": 208,
-      "heures_plusieurs_employeurs": 250,
-      "jours_du_prorata": 20.8,
-      "source": {
-        "sources": [
-          {
-            "fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt",
-            "emetteur": "unedic",
-            "article": "art. 3 §1",
-            "annexe": "VIII",
-            "citation": "Le nombre d'heures pris en compte pour la justification de la durée d'affiliation requise est recherché dans les limites prévues à l'article L. 3121-21 du code du travail. Cette limite mensuelle peut être majorée de 20 % lorsque le salarié a travaillé pour plusieurs employeurs au cours du mois considéré, soit 250 heures de travail."
-          },
-          {
-            "fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt",
-            "emetteur": "unedic",
-            "article": "art. 3 §1",
-            "annexe": "VIII",
-            "citation": "(Durée de travail mensuelle maximale / 20,8) × nombre de jours calendaires dans la période de référence au titre du mois considéré."
-          },
-          {
-            "fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt",
-            "emetteur": "unedic",
-            "article": "art. 3 §1",
-            "annexe": "X",
-            "citation": "[28 ÷ 20,8] x nombre de jours calendaires dans la période de référence au titre du mois considéré."
-          },
-          {
-            "fichier": "atelier/reference/sources/unedic-circulaire-2016-25-annexes-8-10.txt",
-            "emetteur": "unedic",
-            "article": "fiche 1, point 2.1.2.1.",
-            "citation": "n'excèdent pas 208 heures par mois civil complet."
-          },
-          {
-            "fichier": "atelier/reference/sources/unedic-circulaire-2016-25-annexes-8-10.txt",
-            "emetteur": "unedic",
-            "article": "fiche 1, point 2.1.2.2.",
-            "citation": "Toutes les heures de travail accomplies dans les 12 mois qui précèdent la date de la fin de contrat prise en considération sont totalisées selon les conditions énoncées pour les ressortissants de l'annexe VIII"
-          },
-          {
-            "fichier": "atelier/reference/sources/unedic-circulaire-2016-25-annexes-8-10.txt",
-            "emetteur": "unedic",
-            "article": "fiche 1, point 2.1.2.2.",
-            "citation": "28 cachets / 20,8 x 15 = 21 cachets."
-          },
-          {
-            "fichier": "atelier/reference/sources/chomage-intermittents/francetravail-guide-intermittents-20261020.txt",
-            "emetteur": "france_travail",
-            "article": "« Les périodes retenues pour les 507 heures »",
-            "citation": "De 208 heures pour les ouvriers et"
-          }
-        ],
-        "raisonnement": "L'annexe VIII renvoie aux limites de l'article L. 3121-21 du code du travail et majore la limite mensuelle de 20 %, « soit 250 heures » ; elle n'écrit pas la limite de base. La circulaire Unédic 2016-25 et le guide de France Travail la disent : 208 heures par mois (208 × 1,2 = 249,6, les 250 heures de l'annexe ; 48 heures par semaine, la durée maximale de l'article L. 3121-20, fois 52 semaines, divisées par 12 mois, font 208 : inférence). La circulaire compte les heures d'un artiste « selon les conditions énoncées pour les ressortissants de l'annexe VIII » : la limite vaut pour les heures de toute ligne, les cachets ayant la leur. Le diviseur 20,8 est celui des deux annexes. La circulaire arrondit la limite proratisée des cachets à l'entier supérieur (28 / 20,8 × 15 = 20,19 : 21 cachets) ; le moteur arrondit de même celle des heures, en heures entières comme les lignes déclarées (inférence). Les 260 heures sur dérogation de la DREETS que le guide cite ne se connaissent pas : elles ne se comptent pas."
-      }
-    },
-    "jour_indemnise": {
-      "quoi": "Les heures qu'un jour d'une periode indemnisee par la Securite sociale fait compter pour les 507 heures (`droit::cumul::NatureDeLaPeriode`) : le conge maternite, le conge d'adoption, l'arret au titre d'une affection de longue duree, situes en dehors du contrat de travail, l'arret consecutif a un accident du travail qui se prolonge a l'issue du contrat (art. 3 §3). Une maladie entre deux contrats, un conge paternite, n'en font compter aucune : ils allongent la periode (art. 3 §4).",
-      "heures": 5,
-      "source": {
-        "sources": [
-          {
-            "fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt",
-            "emetteur": "unedic",
-            "article": "art. 3 §3",
-            "annexe": "VIII",
-            "citation": "Sont également retenues, à raison de cinq heures de travail par journée, les périodes :"
-          },
-          {
-            "fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt",
-            "emetteur": "unedic",
-            "article": "art. 3 §3",
-            "annexe": "X",
-            "citation": "Sont également retenues, à raison de cinq heures de travail par journée, les périodes :"
-          },
-          {
-            "fichier": "atelier/reference/sources/chomage-intermittents/francetravail-guide-intermittents-20261020.txt",
-            "emetteur": "france_travail",
-            "article": "« Les autres périodes »",
-            "citation": "raison de 5 heures par jour,"
-          }
-        ],
-        "raisonnement": "Les deux annexes retiennent les memes periodes a cinq heures par jour ; le guide de France Travail le redit pour chacune (« à raison de 5 heures par jour »)."
-      }
-    },
-    "note": "Reglement d'assurance chomage, annexes VIII et X (decret du 13 juillet 2016 et suivants) : 507 heures sur les 12 mois (365 jours) precedant la fin du contrat retenu. Depuis le decret du 13 juillet 2016, les DEUX annexes demandent 507 heures sur 12 mois -- auparavant 10 mois pour les techniciens (annexe VIII) et 10,5 mois pour les artistes (annexe X). La duree ne les distingue donc plus. Ce qui les distingue : l'artiste peut etre paye au cachet (12 h, 28 par mois au plus), le technicien est paye a l'heure et ses heures sont les heures faites. Les heures d'enseignement valent pour les deux, dans les memes limites d'age. Deux compteurs : les heures ne comptent pas toutes pour la meme chose. `compte_pour` le dit : les heures d'enseignement ouvrent les droits mais n'entrent pas dans le calcul du montant de l'ARE. Un cumul qui les melangerait annoncerait une allocation fausse. C'est au cumul (`droit/src/cumul.rs`) de tenir les deux decomptes, pas a la rubrique. plafond_formation_heures : annexes VIII et X, art. 3 §1 (`plafond-intermittents/unedic-annexe10-convention-20241115.txt`, l. 124-136 ; annexe VIII, l. 134-146) : « Les actions concourant au développement des compétences [...], à l'exception de celles rémunérées par le régime d'assurance chômage, sont assimilées à des heures de travail dans la limite des deux tiers du nombre d'heures fixé par le présent article » ; « Les heures d'enseignement ainsi prises en compte sont imputées sur le contingent des actions de formation » ; les deux tiers de 507 : le guide de France Travail (`chomage-intermittents/francetravail-guide-intermittents-20261020.txt`, l. 333-336) : « les périodes de formation seront retenues dans la limite de 338 h. Le total d'heures de formation ajouté aux heures d'enseignement artistique ou technique ne peut dépasser 338 heures. » Elles ne comptent pas dans les heures du montant (même guide, l. 514-516)."
   }
 }

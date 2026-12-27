@@ -1662,7 +1662,7 @@ fn droits(ctx: &Contexte, c: ChargeDroits) -> R<Droits> {
             return Err(socle::echec::erreur(socle::echec::Classe::ValeurARedire, socle::mots!("La date anniversaire des droits de {} ne se lit plus : la saisir de nouveau.", nom_de(cle))));
         }
         let anniv = anniversaire_configure(ctx, cle)?;
-        let a = position_droits(ctx, ctx.lu.catalogues()?, cle, &engs, anniv, None)?;
+        let a = position_droits(ctx, cle, &engs, anniv, None)?;
         let p = &a.position;
         use socle::grandeurs::ecrit::sans_zero::dit;
         let h = |n: socle::grandeurs::Heures| format!("{} h", dit(n));
@@ -1679,9 +1679,9 @@ fn droits(ctx: &Contexte, c: ChargeDroits) -> R<Droits> {
             }
         }
         let ou_il_en_est = if a.manque.est_nul() {
-            format!("Seuil atteint, avec {} h de marge.", dit(p.heures_ouverture()? - a.heures_exigees))
+            format!("Seuil atteint, avec {} h de marge.", dit(p.heures_ouverture() - a.heures_exigees))
         } else {
-            format!("Chez nous : {} h. Les {} h se comptent chez tous ses employeurs.", dit(p.heures_ouverture()?), dit(a.heures_exigees))
+            format!("Chez nous : {} h. Les {} h se comptent chez tous ses employeurs.", dit(p.heures_ouverture()), dit(a.heures_exigees))
         };
         if anniv.is_none() {
             let case = droit::cases_des_fiches::champ(droit::fiche::NomDeFiche::Salarie, droit::fiche::CaseSalarie::AnniversaireDroits)?
@@ -1690,7 +1690,7 @@ fn droits(ctx: &Contexte, c: ChargeDroits) -> R<Droits> {
                 .ok_or_else(|| socle::fichiers::absent("anniversaire_droits (champs-base.json)"))?;
             notes.push(format!(concat!("Sans « {} » sur sa fiche (", droit::page!(Salaries), "), on compte une première ouverture ; la date que France Travail lui notifie dit la réadmission."), case));
         }
-        let colonnes = tableau_cumul(ctx, ctx.lu.catalogues()?, cle, mois, &engs)?;
+        let colonnes = tableau_cumul(ctx, cle, mois, &engs)?;
         let rangee = |quoi: &'static str, valeur: &dyn Fn(&droit::cumul::Colonne) -> String| std::iter::once(Some(quoi.to_string())).chain(colonnes.iter().map(|x| Some(valeur(x)))).collect::<Vec<_>>();
         let heures = h;
         let mut titres = vec![ColonneRendue::de_texte("")];
@@ -1758,13 +1758,13 @@ pub(crate) fn comptes_de_la_position(a: &droit::allocation::Affiliation) -> R<(V
     if !p.heures_enseignement().est_nul() {
         // Deux comptes des qu'il y a de l'enseignement : ces heures ouvrent les droits (plafonnees), sans augmenter l'allocation.
         lignes.push(("Dont enseignement".into(), h(p.heures_enseignement())));
-        lignes.push((format!("Enseignement retenu (plafond {} h)", dit(p.plafond_enseignement()?)), h(p.heures_enseignement_retenues()?)));
+        lignes.push((format!("Enseignement retenu (plafond {} h)", dit(p.plafond_enseignement())), h(p.heures_enseignement_retenues())));
     }
     if !p.heures_formation().est_nul() {
         // La formation ouvre les droits, plafonnee avec l'enseignement (annexes VIII et X, art. 3 §1), sans compter
         // dans le montant.
         lignes.push(("Formation".into(), h(p.heures_formation())));
-        lignes.push((format!("Formation retenue (plafond {} h, enseignement compris)", dit(c.plafond_formation)), h(p.heures_formation_retenues()?)));
+        lignes.push((format!("Formation retenue (plafond {} h, enseignement compris)", dit(c.plafond_formation)), h(p.heures_formation_retenues())));
     }
     let indemnisees = p.heures_indemnisees();
     if !indemnisees.est_nul() {
@@ -1772,7 +1772,7 @@ pub(crate) fn comptes_de_la_position(a: &droit::allocation::Affiliation) -> R<(V
         lignes.push((format!("Arrêts et congés ({} h par jour)", dit(c.heures_par_jour_indemnise)), h(indemnisees)));
     }
     if !p.heures_enseignement().est_nul() || !p.heures_formation().est_nul() || !indemnisees.est_nul() {
-        lignes.push(("Pour l'ouverture des droits".into(), h(p.heures_ouverture()?)));
+        lignes.push(("Pour l'ouverture des droits".into(), h(p.heures_ouverture())));
         lignes.push(("Pour le montant de l'allocation".into(), h(p.heures_montant())));
     }
     lignes.push(("Seuil des annexes 8 et 10".into(), h(a.heures_exigees)));
@@ -1819,7 +1819,7 @@ pub(crate) fn comptes_de_la_position(a: &droit::allocation::Affiliation) -> R<(V
                 sauf
             ));
         }
-        // La limite d'un artiste paye en heures et en cachets (circulaire Unedic 2016-25, fiche 1, 2.1.2.2).
+        // La limite d'un artiste paye en heures et en cachets (circulaire Unedic 2018-04, fiche 1, 2.1.2.2).
         if !m.heures_d_un_artiste_au_dela().est_nul() {
             let limite = match &proratisee {
                 Some(p) => format!("{} cachets convertis, limite {}", dit(m.limite_cachets), p),
@@ -1836,11 +1836,11 @@ pub(crate) fn comptes_de_la_position(a: &droit::allocation::Affiliation) -> R<(V
             ));
         }
     }
-    if !p.enseignement_perdu()?.est_nul() {
-        notes.push(format!("{} h d'enseignement dépassent le plafond : payées et déclarées, mais sans effet sur les droits.", dit(p.enseignement_perdu()?)));
+    if !p.enseignement_perdu().est_nul() {
+        notes.push(format!("{} h d'enseignement dépassent le plafond : payées et déclarées, mais sans effet sur les droits.", dit(p.enseignement_perdu())));
     }
-    if !p.formation_perdue()?.est_nul() {
-        notes.push(format!("{} h de formation dépassent le plafond de {} h, enseignement compris : sans effet sur les droits.", dit(p.formation_perdue()?), dit(c.plafond_formation)));
+    if !p.formation_perdue().est_nul() {
+        notes.push(format!("{} h de formation dépassent le plafond de {} h, enseignement compris : sans effet sur les droits.", dit(p.formation_perdue()), dit(c.plafond_formation)));
     }
     if let Some(precedente) = a.precedente {
         notes.push(format!("Réadmission : seules comptent les paies qui finissent après le {}, la fin de contrat qui a ouvert le droit précédent.", precedente.jj_mm_aaaa()));

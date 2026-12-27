@@ -1388,12 +1388,11 @@ impl NumeroObjetSpectacle {
         NumeroObjetSpectacle(self.0.to_ascii_uppercase())
     }
 
-    /// L'ANNEE OU L'EMPLOYEUR A DEMANDE LE NUMERO : ses deux premiers caracteres (circulaire Unedic 2016-25, fiche 2,
-    /// § 1.1.3.2 « Composition du numéro d'objet », `atelier/reference/sources/unedic-circulaire-2016-25-annexes-8-10.txt`,
-    /// l. 5681-5700 : « 2 caractères pour l'année (année de la demande de numéro par l'employeur) »). `None` quand ce ne
+    /// L'ANNEE OU L'EMPLOYEUR A DEMANDE LE NUMERO : ses deux premiers caracteres (circulaire Unedic 2018-04, fiche 2,
+    /// § 1.1.3.2 « Composition du numéro d'objet », `atelier/reference/sources/unedic-circulaire-2018-04-annexes-8-10.txt`,
+    /// l. 4883-4890 : « 2 caractères pour l'année (année de la demande de numéro par l'employeur) »). `None` quand ce ne
     /// sont pas deux chiffres : le texte dit deux caractères, pas deux chiffres, et un numero qui ne les a pas ne dit pas
-    /// son annee. INFERENCE : le siecle (`2000 +`) ; le texte ne donne que deux caracteres, et le numero n'est exige sur
-    /// l'AEM qu'au-dela du 31 mars 2008 (meme fichier, l. 5705).
+    /// son annee. INFERENCE : le siecle (`2000 +`) : le texte ne donne que deux caracteres.
     pub fn annee_de_la_demande(&self) -> Option<socle::mois::Annee> {
         socle::piece::Zone::lue(self.0.get(0..2)?, socle::piece::format::Aa).valeur()
     }
@@ -4631,9 +4630,6 @@ fiche! {
     }
 }
 
-impl FormeDeCase for crate::catalogue::PlafondAnnuelHeures {
-    const SORTE: SorteDeCase = SorteDeCase::Structure;
-}
 impl FormeDeCase for crate::emplois::AnnexeChomage {
     const SORTE: SorteDeCase = SorteDeCase::Choix;
 }
@@ -4658,8 +4654,6 @@ fiche! {
         DsnType(crate::catalogue::DsnTypeDeRubrique) = "dsn_type" => dsn_type,
         DsnAutresBruts(crate::autre_revenu_brut::AutreElementDeRevenuBrut) = "dsn_autres_bruts" => dsn_autres_bruts,
         Annexe(crate::emplois::AnnexeChomage) = "annexe" => annexe,
-        PlafondMensuel(Cachets) = "plafond_mensuel" => plafond_mensuel,
-        PlafondAnnuelHeures(crate::catalogue::PlafondAnnuelHeures) = "plafond_annuel_heures" => plafond_annuel_heures,
         ComptePour(crate::catalogue::ComptePour) = "compte_pour" => compte_pour,
         SalaireDeBase(bool) = "salaire_de_base" => salaire_de_base,
         Retabli(bool) = "retabli" => retabli,
@@ -4681,6 +4675,12 @@ fiche! {
         /// declare exactement comme elle, ses cases ecrites (son nom) par-dessus. Une rubrique de la compagnie qui ne
         /// copie rien ne l'ecrit pas.
         copie_de: crate::catalogue::CodeDeRubrique = "copie_de",
+    }
+    non_lues {
+        /// LES LIMITES DES ANNEXES VIII ET X, deux cases retirees : la loi les fixe (`allocation::Allocation`), une compagnie
+        /// ne les choisit pas.
+        plafond_mensuel = "plafond_mensuel",
+        plafond_annuel_heures = "plafond_annuel_heures",
     }
 }
 

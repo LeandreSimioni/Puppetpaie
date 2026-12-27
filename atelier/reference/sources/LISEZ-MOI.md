@@ -45,7 +45,7 @@ Ce dossier est dans le dépôt public de PuppetPaie. Les originaux suivants, d'u
 - `messageries/yahoo-imap-reglages-20261214.html` : transcription `messageries/yahoo-imap-reglages-20261214.txt`
 - `spiac-cgt-pav-minima-20260101.xlsx` : transcription `spiac-cgt-pav-minima-20260101.csv`
 - `syndeac-ccneac-artistes-dramatiques-nao-2026.xlsx` : transcription `syndeac-ccneac-artistes-dramatiques-nao-2026.csv`
-- `unedic-circulaire-2016-25-annexes-8-10.pdf` : transcription `unedic-circulaire-2016-25-annexes-8-10.txt` ; le moteur
+- `unedic-circulaire-2018-04-20180207.pdf` (7 février 2018, « annule et remplace la circulaire n° 2016-25 » ; https://www.unedic.org/ged/documents/circulars/pdf/PRE-CIRC-Circulaire%202018-04%20du%207%20f%C3%A9vrier%202018.pdf ; l'original au dépôt privé) : transcription `unedic-circulaire-2018-04-annexes-8-10.txt` ; le moteur
   s'en sert dans `droit::fiche::NumeroObjetSpectacle::annee_de_la_demande` (fiche 2, § 1.1.3.2, l'année d'un numéro
   d'objet), et dans `routes::accueil::droits_des_pieces` (fiche 1, § 2.3.1, l. 2623-2674 : l'annexe qui a le plus
   d'heures s'applique, exemples 7 et 8 ; l'art. 65 §9 des annexes de 2024 dit la même règle), et dans
@@ -53,7 +53,7 @@ Ce dossier est dans le dépôt public de PuppetPaie. Les originaux suivants, d'u
   mensuel sur 35 x 52 / 12 heures et le SMIC journalier sur 35 / 7 heures, au centime, et la franchise de salaires
   arrondie à l'entier inférieur ; la formule est celle des annexes de 2024, art. 21 §1 b), et dans `droit::cumul`
   (`Position::mois`, `MoisCompte`, pour les routes `droits` et `droits-des-pieces` et les conseils de la compagnie) :
-  fiche 1, § 2.1.2.1, les 208 heures d'un mois civil complet (`rubriques-base.json`, `annexes.limite_mensuelle`) ;
+  fiche 1, § 2.1.2.1, les 208 heures d'un mois civil complet (`allocation-intermittents.json`, `limite_mensuelle`) ;
   § 2.1.2.2, la limite d'un artiste payé en heures et en cachets, la conversion de 28 cachets par mois
   (`MoisCompte::limite_d_un_artiste`), et l'arrondi à l'entier supérieur de la limite proratisée des cachets
   (« 28 cachets / 20,8 x 15 = 21 cachets » : `Cachets::au_prorata_superieur`) ; elle ne dit aucun arrondi des heures,
@@ -238,7 +238,7 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes
 - `syndeac-ccneac-artistes-dramatiques-nao-2026.csv` : `8f12f0327abb2e85ef71a49e494014c7783ee54a162a4d26ef35a6afe2dd7c38`
 - `unedic-annexe8-liste-champ-application-20161216.pdf` : `d389d8f31dd31597dbda63a467e4dfa6a75c726817ca94cab6ad686b273bd39b`
 - `unedic-annexe8-liste-champ-application-20161216.txt` : `45f8fcc74bf9bb00281d67fba7e19138e532720c7bba3237b8a5306451eca5be`
-- `unedic-circulaire-2016-25-annexes-8-10.txt` : `d7959bc19982e8c3d8492e41ee9e813c5b9c8afa4c47bfe1086bbf5516fdeac7`
+- `unedic-circulaire-2018-04-annexes-8-10.txt` : `124aef802d9a753433192c3206dfd9e13b83052ce9c6909a718a0bb9522e9445`
 - `urssaf-codes-types-personnel-20261013.LISEZ-MOI.md` : `4e4df5d86de57ea9ef50b68e354aac98d8588db02d5d38510ebd691d6951a95e`
 - `urssaf-codes-types-personnel-20261013.csv` : `00499ac0a3f9b4b314352f4b941445a3570d2f8789a6382c222d9db1430609b6`
 - `urssaf-codes-types-personnel-20261029.LISEZ-MOI.md` : `a3f118fffcef0fe855c5a25d3e1370dd05a7f83089b884bcb5493fad601efe1d`

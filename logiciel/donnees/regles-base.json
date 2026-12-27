@@ -1085,36 +1085,6 @@
    }
   }
  },
- "droits_au_chomage": {
-  "date_anniversaire": {
-   "quoi": "La date anniversaire des droits d'un intermittent.",
-   "apres": {
-    "mois": 12
-   },
-   "source": {
-    "fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt",
-    "emetteur": "unedic",
-    "article": "9",
-    "annexe": "X",
-    "citation": "de la date anniversaire correspondant au terme des douze mois suivant la fin du contrat de travail retenue pour"
-   }
-  },
-  "enseignement": {
-   "quoi": "L'âge d'où les heures d'enseignement comptent davantage.",
-   "age": {
-    "au_moins": {
-     "ans": 50
-    }
-   },
-   "source": {
-    "fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt",
-    "emetteur": "unedic",
-    "article": "3",
-    "annexe": "X",
-    "citation": "à 120 heures pour les artistes âgés de 50 ans et plus à la date de fin du contrat de travail retenue pour l'ouverture"
-   }
-  }
- },
  "mois_incomplet_d_un_artiste_1285": {
   "quoi": "Le premier ou le dernier mois incomplet d'un artiste payé au mois.",
   "par_jour": {
@@ -1280,7 +1250,7 @@
     "mois": 24
    },
    "source": {
-    "fichier": "atelier/docs/DEDUCTIONS.md",
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
     "emetteur": "decision",
     "article": "D85",
     "citation": "aucune pièce depuis 24 mois : la fiche se range aux archives"
@@ -1294,7 +1264,7 @@
     }
    },
    "source": {
-    "fichier": "atelier/docs/DEDUCTIONS.md",
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
     "emetteur": "decision",
     "article": "D86",
     "citation": "plus de 3 mois sans y revenir : le compte repart à zéro"
@@ -1306,7 +1276,7 @@
     "mois": 12
    },
    "source": {
-    "fichier": "atelier/docs/DEDUCTIONS.md",
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
     "emetteur": "decision",
     "article": "D87",
     "citation": "les 12 mois suivants s'écrivent d'avance"
@@ -1318,7 +1288,7 @@
     "mois": 12
    },
    "source": {
-    "fichier": "atelier/docs/DEDUCTIONS.md",
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
     "emetteur": "decision",
     "article": "D88",
     "citation": "l'agenda va jusqu'à 12 mois devant"
@@ -1330,7 +1300,7 @@
     "mois": 12
    },
    "source": {
-    "fichier": "atelier/docs/DEDUCTIONS.md",
+    "fichier": "atelier/reference/decisions-de-l-editeur.md",
     "emetteur": "decision",
     "article": "D89",
     "citation": "il se montre encore 12 mois"

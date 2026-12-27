@@ -49,19 +49,19 @@ sociale, texte `artistes-1975`), et déposés à côté.
   partie (divisés par 20,8, fois ses jours dans la période) : le moteur s'en sert dans `droit::cumul` (`Position::mois`,
   `MoisCompte`), pour les routes `droits` et `droits-des-pieces` et les conseils `historique:cachets-perdus` et
   `historique:heures-perdues` (`conseils.json`) ; les valeurs sont dans `rubriques-base.json`
-  (`annexes.limite_mensuelle`, et `plafond_mensuel` du cachet). **Art. 12 §2** (annexe X `.txt` l. 513-516) exclut du
+  (`allocation-intermittents.json`, `limite_mensuelle` et `cachet`). **Art. 12 §2** (annexe X `.txt` l. 513-516) exclut du
   salaire de référence les rémunérations des heures et des cachets au-delà de ces limites, sans dire comment les
   séparer : l'estimation de l'allocation de `droits-des-pieces` compte le brut entier, et le dit pour chaque mois qui
   dépasse, avec l'ordre de grandeur de ce qui sortirait, au prorata des heures (`routes/src/accueil/droits_des_pieces.rs`,
   `estimer`). Le moteur s'en sert pour les
   heures de formation d'une ligne prévue de `droits-des-pieces` (`droit::cumul::Position::heures_formation_retenues`,
-  le plafond de 338 h dans `rubriques-base.json`, `annexes`, que le guide de France Travail dit en chiffres :
+  les deux tiers dans `allocation-intermittents.json`, `formation`, que le guide de France Travail dit en chiffres :
   `../chomage-intermittents/francetravail-guide-intermittents-20261020.txt`, l. 333-336). **Art. 65 §9** (annexe X
   `.txt` l. 1545-1549 ; annexe VIII l. 1509-1513) : quand les activités relèvent des deux annexes, « la condition
   d'affiliation est déterminée en totalisant les heures de travail accomplies au titre des annexes VIII et X », et
   « la réglementation applicable est celle de l'annexe qui correspond aux activités ayant permis de constater
   l'affiliation la plus importante ». Le moteur s'en sert dans `droits-des-pieces` (`AnnexesDesPaies`, l'annexe qui a
-  le plus d'heures s'applique) ; la circulaire Unédic 2016-25 (`../unedic-circulaire-2016-25-annexes-8-10.txt`, fiche
+  le plus d'heures s'applique) ; la circulaire Unédic 2018-04 (`../unedic-circulaire-2018-04-annexes-8-10.txt`, fiche
   1, § 2.3.1) en donne les exemples.
 - `unedic-circulaire-2025-05-contributions-20250501.pdf` (et `.txt`) : https://www.unedic.org/ged/documents/circulars/pdf/PRE-CIRC-Circulaire_n_2025-05_du_1er_mai_2025.pdf.
   Fiche technique 1.1 : « Les rémunérations dépassant 4 fois le plafond [...] demeurent exclues de l'assiette des

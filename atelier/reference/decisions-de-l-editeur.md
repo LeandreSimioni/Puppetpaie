@@ -1,0 +1,38 @@
+# Les décisions de l'éditeur
+
+L'éditeur est Léandre. **Une règle du logiciel vient d'un texte officiel, cité et vérifié, ou d'une décision signée ici. Rien
+d'autre.** Cette page est courte, publique, et chacun peut la discuter.
+
+- **Rien n'y entre sans les mots de Léandre et sa confirmation.** Un agent n'y écrit ni son choix, ni sa lecture d'un texte.
+- **Une décision n'est pas une sortie de secours** : on cherche d'abord le texte, et on montre où on l'a cherché.
+- **Une décision qu'un texte tranche sort de la page** : la règle cite alors le texte.
+- Chaque ligne a un numéro, qui ne change plus et ne ressert jamais.
+
+## Quand aucun texte ne tranche tout à fait
+
+Léandre a choisi le 26/12/2026 ; un texte ou un vrai bulletin peut faire rouvrir le point.
+
+| N° | Le cas | On fait | Pourquoi | Où |
+|---|---|---|---|---|
+| D2 | La même personne est artiste et technicienne dans l'année : le plafond | ses paies de technicien se régularisent entre elles, sans ses paies d'artiste | le texte additionne tous les contrats, mais en sort l'artiste ([BOSS, assiette générale, § 1230 et 1250](https://boss.gouv.fr/portail/sites/siteboss/accueil/regles-dassujettissement/assiette-generale.html)) | `droit/src/plafond.rs` |
+| D3 | La première année, après un autre logiciel : le plafond | on compte depuis le premier mois payé ici, et la paie le dit quand cela peut changer quelque chose | les pièces de l'ancien logiciel ne disent pas quel plafond il a appliqué ([R. 242-2](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000039222466)) | `engagement/src/calcul.rs` |
+| D6 | La majoration de 11,5 % (Congés Spectacles) sur les frais remboursés, avec la déduction pour frais | on la compte aussi sur les frais. À comparer avec les bulletins d'autres logiciels, quand il en arrivera | elle porte sur la base des cotisations, et le texte n'en retire rien ([Acoss, circulaire 2013-019](https://beymedias.brightspotcdn.com/8f/e3/d29f18bcafbbfe30444cd9347d36/90718328-lettrecirculaire.pdf)) | `calcul/src/deduction.rs` |
+| D8 | La mutuelle quand le contrat ne couvre pas tout le mois | la compagnie dit ce que son organisme demande, les jours ou le mois entier. Sans réponse : les jours, et la paie le dit | les accords donnent un forfait par mois et ne parlent pas d'un mois commencé | `engagement/src/calcul.rs` |
+| D15 | Le FCAP-SVP : sur les salaires de quelle année ? | l'année qui vient de finir. Un vrai appel du FCAP-SVP le confirmera | il se paie « chaque année, en début d'année civile » ([3090, art. 5.3](https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157350)) : en janvier, c'est la seule année connue | `declarations/src/etats_organismes.rs` |
+
+## Les nombres qu'aucun texte ne fixe
+
+**Un nombre entre dans le logiciel par deux portes, et par elles seules : un texte officiel relevé, ou une décision de Léandre.** Ici sont
+les siennes, et rien d'autre : ce qu'un agent choisirait n'y entre pas, il le demande. Chaque ligne porte ses mots, leur date, et le jour
+où il a confirmé la phrase « On fait ». La règle qui en vient (`logiciel/donnees/regles-base.json`, `decisions`) cite sa ligne ; s'il
+manque ses mots, sa confirmation, ou si le nombre n'est pas celui de la phrase, le logiciel ne se fabrique pas.
+
+| N° | Le cas | On fait | Les mots de Léandre | Confirmé le |
+|---|---|---|---|---|
+| D85 | Une personne ou un spectacle que rien ne nomme plus | aucune pièce depuis 24 mois : la fiche se range aux archives | Léandre, 23/11/2026 : « 24 mois », pour les spectacles, puis « 24 mois salariés aussi » | 27/12/2026 |
+| D86 | Des séjours espacés sur un même lieu, pour les limites du grand déplacement | plus de 3 mois sans y revenir : le compte repart à zéro | Léandre, 30/11/2026 : « 3 mois c'est bien » | 27/12/2026 |
+| D87 | Un engagement qui dure : ses mois à venir | les 12 mois suivants s'écrivent d'avance | Léandre, 08/12/2026 : « quand on fabrique un bulletin, on écrit les 12 mois suivants s'ils ne sont pas écrits » | 27/12/2026 |
+| D88 | Les échéances à venir | l'agenda va jusqu'à 12 mois devant | Léandre, 27/12/2026 : « Agenda : 12 mois » | 27/12/2026 |
+| D89 | Un article de convention qui n'est plus en vigueur | il se montre encore 12 mois | Léandre, 27/12/2026 : « Article abrogé : 12 mois » | 27/12/2026 |
+
+Les fichiers `.json` sont dans `logiciel/donnees/`, les autres dans `atelier/sources/`.

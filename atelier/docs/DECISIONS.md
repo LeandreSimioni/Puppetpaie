@@ -481,11 +481,17 @@ convention ? ») : « Intermittent ou permanent », ou « Permanent » (1285, ar
 
 **Une source, un verrou, et l'annuaire de ce qu'aucun texte ne dit** (Léandre, 26/12/2026 : « Chaque calcul, chaque
 explication doit sourcer », « Et pour moi, il faut un verrou », « Tout doit être prouvé, vérifié, vérifiable. Et contestable
-aussi »). Ce qui reste une déduction a son numéro dans `docs/DEDUCTIONS.md` (« Il faut un annuaire »), « pour pouvoir en
-discuter, ou laisser le prochain modèle plus performant donner son avis, ou un juriste ». Le même soir, point par point :
+aussi »). « Il faut un annuaire », « pour pouvoir en discuter, ou laisser le prochain modèle plus performant
+donner son avis, ou un juriste ». Le même soir, point par point :
 la première année après un autre logiciel, le plafond part du premier mois payé ici et la paie le dit (D3 : « Oui, ajoute la
 phrase ») ; la mutuelle d'un mois commencé suit ce que la compagnie dit de son organisme, « sans blocage » (D8) ; la
 majoration de 11,5 % reste sur les frais, « on verra ce que font les autres quand des bulletins arriveront » (D6).
+
+**Tout choix passe par Léandre, et le registre n'a que les siens** (Léandre, 27/12/2026 : « Soit c'est dans un texte, c'est
+cité, soit ça doit passer par moi. Tout. », « l'éditeur, c'est pas toi », « C'est un texte de responsabilité », « c'est pas un
+échappatoire »). Un texte qui manque se demande à Léandre, jamais à internet : « si on les a pas, faut que je les prenne, que je te
+les donne et qu'on les mette ». La surveillance du dimanche vient après : « Tous les textes qui nous servent seront cités et
+toutes les citations seront vérifiées ».
 
 **Le délai des tickets a sa couleur, et leur numéro ne se montre pas** (Léandre, 27/12/2026 : « si on dépasse la semaine, on
 devrait être orange. Bleu, si on est en dessous de 3 jours. Vert, si on est entre 3 et la semaine. Et rouge, si c'est

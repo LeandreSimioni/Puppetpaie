@@ -39,6 +39,9 @@ pub fn fautes() -> Vec<String> {
     if let Err(e) = droit::regles::regles() {
         fautes.push(format!("regles-base.json : {}", e.en_lignes()));
     }
+    if let Err(e) = droit::allocation::allocation() {
+        fautes.push(format!("allocation-intermittents.json : {}", e.en_lignes()));
+    }
     let mut tous = Vec::new();
     // Chaque fichier livre, sans liste : un fichier neuf y entre de lui-meme. La banque des conseils range ses sources par
     // conseil, et se lit a part.
@@ -50,7 +53,9 @@ pub fn fautes() -> Vec<String> {
     let banque = lu("conseils.json");
     for c in banque["conseils"].as_array().unwrap() {
         let id = c["id"].as_str().unwrap();
-        let sources: Vec<Source> = socle::forme::lire(&c["source"], "").unwrap_or_else(|e| panic!("{} : {}", id, e.en_lignes()));
+        // Un conseil sans source ne dit que ce que fait le logiciel.
+        let Some(citees) = c.get("source") else { continue };
+        let sources: Vec<Source> = socle::forme::lire(citees, "").unwrap_or_else(|e| panic!("{} : {}", id, e.en_lignes()));
         for s in &sources {
             if let TexteCite::Depose { fichier, .. } = &s.texte {
                 if banque["documents"].get(fichier.texte()).is_none() {

@@ -2,7 +2,9 @@
   "quoi": "LA BANQUE DES CONSEILS « Le saviez-vous ? ». Une option de la compagnie (fiche Employeur, `conseils`, décochée par défaut) les montre : un conseil général à l'accueil (`quand` = « toujours »), un conseil de saisie sous la carte d'engagement quand un fait de la saisie l'appelle (`saisie:<condition>`), des conseils sur ce que la compagnie a fait, dans le dossier du salarié (`historique:<condition>`). Le moteur évalue les conditions (`moteur/src/compagnie/conseils.rs`) ; le texte, ses chiffres et sa source vivent ici : un conseil s'ajoute sans toucher au moteur. Un conseil de saisie a une phrase courte (`texte`, sous la carte) et peut avoir un `detail` (les deux faces, les chiffres), que l'écran déplie derrière « pourquoi ? » avec la référence. Le salarié s'y nomme par son seul prénom ({prenom}), jamais par un pronom qui le genre. Plusieurs conseils d'une même condition : le premier dont les gabarits se résolvent parle (ainsi la variante « -minime », quand le coût en jours d'allocation s'arrondit à zéro).",
   "note": "Gabarits. Dans `texte` et `detail` : {annee} (l'année du barème lu, celle du jour) ; {bareme:chemin} et {minima:chemin}, une valeur lue dans le barème livré en vigueur au 1er janvier de l'année (`donnees/bareme.json`) ou dans `donnees/minima-conventionnels.json`, parmi celles que le moteur sait lire (`conseils::Livree` ; un autre chemin refuse la banque) : chemin séparé par « / », « id=x » nomme l'élément d'une liste dont `id` vaut x, « *n » ou « /n » après le chemin multiplie ou divise, « ,d » à la fin garde d décimales ; un chiffre daté ne s'écrit jamais en dur ; {variable}, une valeur que la condition fournit ({prenom} : le prénom du salarié ; {jours_perdus} : le coût en jours d'allocation, au demi-jour le plus proche, absent quand il s'arrondit à zéro) ; {variable|singulier|pluriel}, le nombre suivi du mot accordé ; {variable?singulier|pluriel}, le mot seul. Un gabarit qui ne se résout pas tait le conseil. Sources. Chaque `source` est une liste de textes (`droit::source::Source`) : un fichier déposé du dépôt (`<entrepôt>#<code>` pour un article de l'entrepôt LEGI), son émetteur, l'endroit (`article`) et une citation qu'on y lit à l'identique (fragments séparés par « […] », à la casse, aux espaces et aux guillemets près) : le test `fichiers::sources` le vérifie. La rédaction : `atelier/reference/sources/conseils/LISEZ-MOI.md`. Une source tirée d'une annexe du régime des intermittents porte son `annexe` (« X », les artistes ; « VIII », les techniciens) : un conseil de saisie ou d'historique ne cite que celles des annexes des salariés dont il parle (les deux quand une phrase les mêle, ou quand le métier ne dit pas l'annexe), et un conseil qui vaut pour les deux annexes cite chaque article dans l'une et l'autre (`conseils::annexes_en_jeu`).",
   "documents": {
-    "atelier/README.md": "Mode d'emploi de PuppetPaie",
+    "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#civil": "Code civil",
+    "atelier/reference/sources/bofip/BOI-IR-PAS-30-10-20-20181203.html": "BOFiP",
+    "atelier/reference/norme-dsn/texte/chapitre-1-la-norme.txt": "Norme DSN, chapitre 1",
     "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt": "Norme DSN, bloc 40 (contrat)",
     "atelier/reference/sources/accord-interbranche-prevoyance-intermittents/audiens-essentiel-regime-intermittents-20220425.txt": "Audiens, L'essentiel du régime des intermittents (2022)",
     "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261015.md": "Arrêté du 24 janvier 1975 (artistes du spectacle)",
@@ -37,7 +39,7 @@
     "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche673-rappel-signalements-arret-reprise-fin-de-contrat-20250513.txt": "net-entreprises, fiche 673 (signalements)",
     "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt": "Assurance chômage, annexe X (artistes)",
     "atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt": "Assurance chômage, annexe VIII (techniciens)",
-    "atelier/reference/sources/unedic-circulaire-2016-25-annexes-8-10.txt": "Unédic, circulaire 2016-25 (annexes VIII et X)",
+    "atelier/reference/sources/unedic-circulaire-2018-04-annexes-8-10.txt": "Unédic, circulaire 2018-04 (annexes VIII et X)",
     "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20260715.txt": "Urssaf, taux réduits des artistes du spectacle",
     "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail": "Code du travail",
     "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#securite-sociale": "Code de la sécurité sociale",
@@ -1461,16 +1463,8 @@
       "public": "employeur",
       "quand": "toujours",
       "texte": "PuppetPaie vous rappelle chaque embauche : « DPAE à envoyer » dès que l'engagement est validé, « Engagement à valider » huit jours avant s'il ne l'est pas encore, et le rappel se tait dès que la DPAE réelle est partie.",
-      "source": [
-        {
-          "fichier": "atelier/README.md",
-          "emetteur": "puppetpaie",
-          "article": "§ « La DPAE à envoyer »",
-          "citation": "Dès que l'engagement est validé, la boîte des rappels dit « DPAE à envoyer — embauche du … »"
-        }
-      ],
       "ciblage": "quand un engagement commence dans moins de 8 jours et que la DPAE n'est pas au journal",
-      "certitude": "sourcé (doc du dépôt)"
+      "certitude": "ce que fait le logiciel"
     },
     {
       "id": "contrat-ecrit-sinon-cdi",
@@ -1697,17 +1691,17 @@
       "domaine": "contrats / DSN",
       "public": "employeur",
       "quand": "toujours",
-      "texte": "France Travail délivre un numéro d'objet de spectacle pour une année : le premier chiffre-lettre change chaque janvier (216Z… en 2021, 266Z… en 2026). Une reprise l'année suivante demande donc un nouveau numéro.",
+      "texte": "Chaque nouveau spectacle a son numéro d'objet, à demander avant d'embaucher. Ses deux premiers caractères disent l'année de la demande.",
       "source": [
         {
-          "fichier": "atelier/README.md",
-          "emetteur": "puppetpaie",
-          "article": "§ « Ce qu'il faut vérifier à chaque mois », point 3",
-          "citation": "France Travail en délivre un nouveau chaque année (`216Z…` = 2021 … `266Z…` = 2026)"
+          "fichier": "atelier/reference/sources/unedic-circulaire-2018-04-annexes-8-10.txt",
+          "emetteur": "unedic",
+          "article": "fiche 2, point 1.1.3",
+          "citation": "Un numéro d’objet est attribué à l’employeur pour toute nouvelle activité (nouvelle production, nouveau spectacle, etc.) relevant des annexes VIII ou X. […] 2 caractères pour l’année (année de la demande de numéro par l’employeur)"
         }
       ],
-      "ciblage": "quand un spectacle repris a un numéro d'objet d'une année passée",
-      "certitude": "sourcé (doc du dépôt ; voir contradiction sur l'émetteur du numéro)"
+      "ciblage": "quand un spectacle n'a pas de numéro d'objet",
+      "certitude": "sourcé"
     },
     {
       "id": "licence-recepisse",
@@ -2293,10 +2287,10 @@
       "texte": "Le taux de prélèvement à la source de votre salarié ne se devine pas et ne se demande pas à lui : c'est l'administration fiscale qui le transmet, en retour de vos DSN. PuppetPaie relève ces retours (le compte rendu de la DGFiP) et applique le taux lu.",
       "source": [
         {
-          "fichier": "atelier/README.md",
-          "emetteur": "puppetpaie",
-          "article": "§ « Les retours DSN »",
-          "citation": "Celui de la DGFiP, nature 94, porte le taux de prélèvement à la source de chaque salarié et son identifiant"
+          "fichier": "atelier/reference/sources/bofip/BOI-IR-PAS-30-10-20-20181203.html",
+          "emetteur": "dgfip",
+          "article": "BOI-IR-PAS-30-10-20, § 10",
+          "citation": "le taux de prélèvement qui lui a été transmis par l’administration fiscale"
         }
       ],
       "ciblage": "quand un salarié n'a pas de taux enregistré",
@@ -2446,9 +2440,10 @@
       "texte": "L'heure limite d'un dépôt de DSN, le jour de l'échéance, est midi (heure de France métropolitaine), pas minuit. Déposer à 15 h le 15, c'est déjà trop tard.",
       "source": [
         {
-          "fichier": "atelier/reference/sources/echeances-dsn/LISEZ-MOI.md",
-          "emetteur": "puppetpaie",
-          "citation": "Cahier technique § 1.4.2 : échéance au 5e ou au 15e jour, « heure limite du dépôt […] 12h (midi) en France métropolitaine »"
+          "fichier": "atelier/reference/norme-dsn/texte/chapitre-1-la-norme.txt",
+          "emetteur": "gip_mds",
+          "article": "1.4.2",
+          "citation": "L'heure limite du dépôt de la DSN le jour d'échéance est 12h (midi) en France métropolitaine."
         }
       ],
       "ciblage": "quand l'échéance est dans moins de 3 jours",
@@ -2526,17 +2521,17 @@
       "domaine": "déclarations / logiciel",
       "public": "employeur",
       "quand": "toujours",
-      "texte": "Un dépôt de DSN n'est pas terminé quand le fichier est parti : l'organisme répond ensuite par un accusé, un certificat de conformité, des bilans, puis des comptes rendus métier. Le bilan seul dit si la déclaration est acceptée. PuppetPaie relève ces retours à l'ouverture.",
+      "texte": "Un dépôt de DSN n'est pas terminé quand le fichier est parti : un certificat de conformité revient, et les organismes peuvent encore demander une correction. PuppetPaie relève ces retours à l'ouverture.",
       "source": [
         {
-          "fichier": "atelier/README.md",
-          "emetteur": "puppetpaie",
-          "article": "§ « Les retours DSN »",
-          "citation": "Après chaque dépôt, les organismes répondent : accusé, certificat de conformité, bilans, puis les comptes-rendus métier."
+          "fichier": "atelier/reference/norme-dsn/texte/chapitre-1-la-norme.txt",
+          "emetteur": "gip_mds",
+          "article": "1.4.1.5",
+          "citation": "Le compte rendu issu du certificat ne préjuge pas des demandes effectuées auprès de l'employeur par les organismes, les administrations ou les salariés, de rectifier ou mettre à jour les données inexactes ou incomplètes"
         }
       ],
       "ciblage": "quand une DSN réelle est déposée et le bilan n'est pas relevé",
-      "certitude": "sourcé (doc du dépôt ; « le bilan seul dit… » vient de `atelier/AGENTS.md` règle 5 : accusé de transport OK n'est pas une déclaration acceptée)"
+      "certitude": "sourcé"
     },
     {
       "id": "dsn-fait-generateur-2027",
@@ -2768,16 +2763,8 @@
       "public": "employeur",
       "quand": "toujours",
       "texte": "Si vous découvrez un cachet oublié sur un mois déjà déclaré, modifiez l'engagement et revalidez-le : PuppetPaie compare sa paie à celle que la DSN a déclarée, fait partir la correction dans la DSN suivante et, si le bulletin était déjà parti, un bulletin rectificatif sous un numéro neuf, qui nomme le bulletin corrigé. Historique › Les corrections montre la paie déclarée et la paie validée.",
-      "source": [
-        {
-          "fichier": "atelier/README.md",
-          "emetteur": "puppetpaie",
-          "article": "§ « Corriger un mois déjà déposé »",
-          "citation": "Rien ne s'écrit à côté de lui : la version présente de l'engagement est comparée à celle sur laquelle la DSN est partie"
-        }
-      ],
       "ciblage": "quand un mois est déposé",
-      "certitude": "sourcé (doc du dépôt)"
+      "certitude": "ce que fait le logiciel"
     },
     {
       "id": "logiciel-sauvegarde-ne-supprime-jamais",
@@ -2785,33 +2772,25 @@
       "public": "employeur",
       "quand": "toujours",
       "texte": "La sauvegarde de PuppetPaie dans votre Drive ne supprime jamais rien là-bas : un fichier effacé par erreur sur votre ordinateur reste dans la sauvegarde. Une sauvegarde qui répercute les suppressions n'est qu'un miroir qui recopie les accidents.",
-      "source": [
-        {
-          "fichier": "atelier/README.md",
-          "emetteur": "puppetpaie",
-          "article": "§ « La sauvegarde »",
-          "citation": "Elle ne supprime jamais rien là-bas. Un fichier effacé ici reste dans le Drive : une sauvegarde qui répercute les suppressions n'est pas une sauvegarde, c'est un miroir, et un miroir recopie fidèlement les accidents."
-        }
-      ],
       "ciblage": "aucun",
-      "certitude": "sourcé (doc du dépôt)"
+      "certitude": "ce que fait le logiciel"
     },
     {
       "id": "logiciel-signature-clic",
       "domaine": "logiciel / contrats",
       "public": "employeur",
       "quand": "toujours",
-      "texte": "Votre artiste peut signer son contrat en un clic : l'artiste reçoit un bouton « Je signe », sa messagerie prépare la réponse avec un code, et PuppetPaie relève le message, le range comme preuve, puis renvoie le contrat contresigné. C'est une signature électronique « simple » : elle identifie le signataire par son adresse et la lie à l'acte.",
+      "texte": "Votre artiste peut signer son contrat en un clic : l'artiste reçoit un bouton « Je signe », sa messagerie prépare la réponse avec un code, et PuppetPaie relève le message, le range comme preuve, puis renvoie le contrat contresigné. Une signature identifie son auteur : ici, par son adresse.",
       "source": [
         {
-          "fichier": "atelier/README.md",
-          "emetteur": "puppetpaie",
-          "article": "§ « Le contrat se signe d'un clic »",
-          "citation": "C'est une signature électronique simple (art. 1367 du code civil), pas un service certifié : le procédé identifie le signataire (son adresse) et le lie à l'acte (le code, le message gardé)."
+          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#civil",
+          "emetteur": "loi",
+          "article": "1367",
+          "citation": "La signature nécessaire à la perfection d'un acte juridique identifie son auteur."
         }
       ],
       "ciblage": "quand un contrat est prêt à être envoyé",
-      "certitude": "sourcé (doc du dépôt ; l'art. 1367 du code civil n'est pas déposé)"
+      "certitude": "sourcé"
     },
     {
       "id": "logiciel-dsn-rappel-ouverture",
@@ -2819,16 +2798,8 @@
       "public": "employeur",
       "quand": "toujours",
       "texte": "À l'ouverture de PuppetPaie, le logiciel vous dit quel mois attend sa DSN et où il en est (combien d'engagements, combien de validés), avec un bouton « Vérifier et envoyer ». Passé l'échéance, le rappel dit « en retard ». Rien ne part sans le dernier geste de votre part : le mot de passe du logiciel.",
-      "source": [
-        {
-          "fichier": "atelier/README.md",
-          "emetteur": "puppetpaie",
-          "article": "§ « À l'ouverture : ce que le logiciel rappelle »",
-          "citation": "Le mois fini, la fenêtre s'ouvre sur le suivant — et dit ce qui attend."
-        }
-      ],
       "ciblage": "quand une DSN d'un mois précédent n'est pas au journal",
-      "certitude": "sourcé (doc du dépôt)"
+      "certitude": "ce que fait le logiciel"
     },
     {
       "quand": "saisie:mois-sature",
@@ -3212,7 +3183,7 @@
       "texte": "En {mois}, {prenom} a eu {heures} heures de travail chez vous : au-delà de {plafond}, {perdues|heure ne compte|heures ne comptent} pas pour ses droits, sauf jusqu'à {plafond_majore} si {prenom} a eu un autre employeur ce mois-là.",
       "source": [
         {
-          "fichier": "atelier/reference/sources/unedic-circulaire-2016-25-annexes-8-10.txt",
+          "fichier": "atelier/reference/sources/unedic-circulaire-2018-04-annexes-8-10.txt",
           "emetteur": "unedic",
           "article": "fiche 1, point 2.1.2.1.",
           "citation": "n'excèdent pas 208 heures par mois civil complet."

@@ -8,7 +8,7 @@
 | l'import | `docs/IMPORT.md`, et « L'import » de `docs/ARCHITECTURE.md` |
 | une compilation, un test, une fusion, une publication | `docs/TESTER-ET-PUBLIER.md` |
 | une règle dont tu cherches l'origine | `docs/DECISIONS.md` (les mots de Léandre) |
-| ce qu'aucun texte ne dit mot pour mot (une « inférence ») | `docs/DEDUCTIONS.md`, l'annuaire : une déduction neuve y prend son numéro |
+| ce qu'aucun texte ne dit mot pour mot | jamais un choix d'agent : on cherche le texte, on demande à Léandre celui qui manque ; lui seul décide, et signe dans `reference/decisions-de-l-editeur.md`, qui n'a que ses décisions |
 | le journal, une méthode, un ticket | le dépôt privé (`journal/methodes/`) |
 
 ## Es-tu l'orchestrateur, un exécutant ou le trieur des retours ?
@@ -285,7 +285,7 @@ la cause.
 - **Aucun sujet nouveau sans l'accord de Léandre** : ce qu'on découvre va dans un ticket du privé, jamais dans le lot, un plan
   ou une consigne.
 - **Avant toute question à Léandre, les textes** : ce qu'un texte déposé ou le calcul tranche ne se demande pas. Un texte
-  hors d'atteinte, lui, se demande. Une décision se présente entière, avec ses contre-arguments et un exemple.
+  qui manque se demande à Léandre, jamais à internet. Une décision se présente entière, avec ses contre-arguments et un exemple.
   Aucun lot ne part sans son « oui » ; un « oui » donné à plusieurs lots vaut pour eux.
 - **Il n'y a pas d'administrateur central** : chaque compagnie a son mot de passe ; ce qui rend ce chemin lent est un manque
   de la route.
@@ -346,7 +346,7 @@ une règle sans texte déposé est un souvenir.
   qu'aucun texte ne fonde ne s'explique pas : on l'apporte à Léandre.
 - **Un fondement** : un texte déposé qui dit la valeur, ou la convergence d'au moins deux textes d'émetteurs distincts,
   raisonnement écrit (`methodes/FONDER-UN-TAUX.md` du privé). L'usage du secteur ou la pratique d'un autre logiciel ne
-  fondent rien. Un texte que le nuage n'atteint pas se demande à Léandre, qui le relève.
+  fondent rien. Un texte que nous n'avons pas se demande à Léandre, qui le relève.
 - **Ce qui ne se republie pas** : un document d'organisme privé entre par sa transcription et son URL, l'original va
   dans `reference-privee/` du privé ; une pièce réelle (bulletin, courrier, relevé) ne va **que** là, le public n'en
   garde que l'attendu, sans nom ni NIR. `atelier/reference/` ne se convertit jamais.

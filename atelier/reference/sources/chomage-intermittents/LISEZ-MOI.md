@@ -110,7 +110,7 @@ Ce qu'on en lit (le détail est dans le rapport de la séance) :
 - `atelier/sources/routes/src/gestes/conseils.rs` évalue les conditions de saisie et d'historique : les heures du mois au regard du
   seuil de l'article 30 (27 jours de 10 h en X, 26 de 8 h en VIII), les cachets et les heures d'un mois au-delà de sa
   limite (`droit::cumul::Position::mois` : 28 cachets, 208 heures, que le guide dit l. 247-253, lues dans
-  `rubriques-base.json`, `annexes.limite_mensuelle`), plus de 208 heures saisies pour un technicien, le cachet de répétition de la 3090 (`minima::cachet_de_repetition`), les heures
+  `allocation-intermittents.json`, `limite_mensuelle`), plus de 208 heures saisies pour un technicien, le cachet de répétition de la 3090 (`minima::cachet_de_repetition`), les heures
   qu'une même somme couvre au minimum horaire de la convention (`minima::minimum_de_la_ligne`), et les 507 heures
   assurées par nos seuls contrats (`cumul::position_droits`). Le coût d'une heure de plus pendant l'indemnisation se dit en
   jours (art. 30 : heures ÷ 10 × 1,3 en X, ÷ 8 × 1,4 en VIII), jamais en euros.
@@ -127,7 +127,7 @@ Ce qu'on en lit (le détail est dans le rapport de la séance) :
 - Les arrêts et congés hors contrat (ticket 727, 04/12/2026) : `droit::cumul::NatureDeLaPeriode::regle` suit les
   annexes VIII et X, art. 3 §3 (cinq heures par jour de congé maternité, d'adoption, d'accident du travail prolongé
   après le contrat, d'affection de longue durée après un premier droit ouvert ; `rubriques-base.json`,
-  `annexes.jour_indemnise`, avec le guide l. 337-349), art. 3 §4 (une autre période de l'assurance maladie hors contrat
+  `jour_indemnise`, avec le guide l. 337-349), art. 3 §4 (une autre période de l'assurance maladie hors contrat
   allonge la période de référence d'autant ; le guide l. 135-140, congé paternité compris), et
   `droit::allocation::SalaireAnnuel` l'art. 11 §2 (le salaire annuel de référence ; l'exemple 7 du guide, l. 523-536,
   est un test de `droit`).

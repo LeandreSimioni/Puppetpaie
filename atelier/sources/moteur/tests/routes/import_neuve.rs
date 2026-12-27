@@ -571,7 +571,7 @@ fn aem(nir: &'static str, nom: &'static str, artiste: bool, isoles: &'static str
 
 /// LES AEM EN PDF A L'IMPORT (le formulaire des annexes 8 et 10, tel qu'un logiciel l'edite) : seules, elles creent les
 /// fiches (naissance comprise ; artiste par la case « Artiste », annexe 10, technicien par la case « Technicien »,
-/// annexe 8 : Unédic, circulaire 2016-25, l. 783 et 1846), le spectacle de leur numero d'objet et les contrats qu'elles
+/// annexe 8 : Unédic, circulaire 2018-04, l. 751 et 1551), le spectacle de leur numero d'objet et les contrats qu'elles
 /// attestent, avec leurs cachets et leurs jours a part et le brut au centime. Et LE CONTRAT QU'UN CERTIFICAT SEUL A FAIT
 /// ENTRER (sans heures, le brut arrondi a l'euro) s'efface devant celui du bulletin importe ensuite, aux memes dates.
 #[test]

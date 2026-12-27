@@ -3,56 +3,55 @@
 
 use std::sync::{Arc, OnceLock};
 
-use crate::source::{regle, Fondement};
+use crate::source::{regle, regles, Fondement};
 use socle::echec::R;
 use socle::date::{Duree, EnJours, EnMois, JoursOuvrables, JoursOuvres};
 use socle::grandeurs::{Cachets, Coefficient, Effectif, Heures, HeuresParUnite, Montant, Services, Taux};
 use socle::mois::{Annee, JourDUnMois, MoisDeLAnnee};
 use socle::valeur_de_texte::{Borne, FractionDeTexte, JourDUneAnnee, Rang};
 
-/// `regles-base.json`, entier.
-#[derive(Debug, Clone, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Regles {
-    pub contribution_supplementaire_a_l_apprentissage: ContributionSupplementaire,
-    pub duree_maximale_du_travail: DureeMaximaleDuTravail,
-    pub periode_d_essai: PeriodeDEssai,
-    pub effectifs: SeuilsDEffectif,
-    pub emploi_des_travailleurs_handicapes: EmploiDesTravailleursHandicapes,
-    pub contrat_court: ContratCourt,
-    pub taux_de_prelevement_transmis: TauxDePrelevementTransmis,
-    pub plafond_d_un_artiste: PlafondDUnArtiste,
-    pub majoration_du_chomage: MajorationDuChomage,
-    pub declaration_avant_l_embauche: DeclarationAvantLEmbauche,
-    pub remise_du_contrat: RemiseDuContrat,
-    pub depot_de_la_dsn: DepotDeLaDsn,
-    pub salaire_du_cirque: SalaireDuCirque,
-    pub conges_a_la_caisse: CongesALaCaisse,
-    pub mission_a_l_etranger: MissionALEtranger,
-    pub mensualisation: Mensualisation,
-    pub taxe_sur_les_salaires: TaxeSurLesSalaires,
-    pub tarif_d_un_artiste: TarifDUnArtiste,
-    pub etablissement_neuf: EtablissementNeuf,
-    pub affectation_sur_un_lieu: AffectationSurUnLieu,
-    pub portabilite: Portabilite,
-    pub indemnites_deja_percues: IndemnitesDejaPercues,
-    pub abonnement_de_transport: AbonnementDeTransport,
-    pub formule_de_la_reduction: FormulesDeLaReduction,
-    pub droits_au_chomage: DroitsAuChomage,
-    /// CCNEAC, X.3.
-    pub mois_incomplet_d_un_artiste_1285: MoisIncompletDUnArtiste,
-    /// CCN 3090, annexe 4.
-    pub cachet_de_repetition_3090: CachetDeRepetition,
-    /// CCN 2642, IV.2.
-    pub cddu_audiovisuel_2642: CdduAudiovisuel,
-    /// CCN 3097, titre III.
-    pub artiste_a_la_semaine_3097: ArtisteALaSemaine,
-    /// CCN 3090, la grille administrative.
-    pub echelons_3090: EchelonsDAnciennete,
-    pub ferie_chome: FerieChome,
-    pub exoneration_de_la_taxe_d_apprentissage: ExonerationDeLaTaxeDApprentissage,
-    pub reponse_de_la_dgfip: ReponseDeLaDgfip,
-    pub decisions: Decisions,
+regles! {
+    /// `regles-base.json`, entier.
+    pub struct Regles {
+        pub contribution_supplementaire_a_l_apprentissage: ContributionSupplementaire,
+        pub duree_maximale_du_travail: DureeMaximaleDuTravail,
+        pub periode_d_essai: PeriodeDEssai,
+        pub effectifs: SeuilsDEffectif,
+        pub emploi_des_travailleurs_handicapes: EmploiDesTravailleursHandicapes,
+        pub contrat_court: ContratCourt,
+        pub taux_de_prelevement_transmis: TauxDePrelevementTransmis,
+        pub plafond_d_un_artiste: PlafondDUnArtiste,
+        pub majoration_du_chomage: MajorationDuChomage,
+        pub declaration_avant_l_embauche: DeclarationAvantLEmbauche,
+        pub remise_du_contrat: RemiseDuContrat,
+        pub depot_de_la_dsn: DepotDeLaDsn,
+        pub salaire_du_cirque: SalaireDuCirque,
+        pub conges_a_la_caisse: CongesALaCaisse,
+        pub mission_a_l_etranger: MissionALEtranger,
+        pub mensualisation: Mensualisation,
+        pub taxe_sur_les_salaires: TaxeSurLesSalaires,
+        pub tarif_d_un_artiste: TarifDUnArtiste,
+        pub etablissement_neuf: EtablissementNeuf,
+        pub affectation_sur_un_lieu: AffectationSurUnLieu,
+        pub portabilite: Portabilite,
+        pub indemnites_deja_percues: IndemnitesDejaPercues,
+        pub abonnement_de_transport: AbonnementDeTransport,
+        pub formule_de_la_reduction: FormulesDeLaReduction,
+        /// CCNEAC, X.3.
+        pub mois_incomplet_d_un_artiste_1285: MoisIncompletDUnArtiste,
+        /// CCN 3090, annexe 4.
+        pub cachet_de_repetition_3090: CachetDeRepetition,
+        /// CCN 2642, IV.2.
+        pub cddu_audiovisuel_2642: CdduAudiovisuel,
+        /// CCN 3097, titre III.
+        pub artiste_a_la_semaine_3097: ArtisteALaSemaine,
+        /// CCN 3090, la grille administrative.
+        pub echelons_3090: EchelonsDAnciennete,
+        pub ferie_chome: FerieChome,
+        pub exoneration_de_la_taxe_d_apprentissage: ExonerationDeLaTaxeDApprentissage,
+        pub reponse_de_la_dgfip: ReponseDeLaDgfip,
+        pub decisions: Decisions,
+    }
 }
 
 /// LA SEULE LECTURE DE `regles-base.json` : sa forme.
@@ -61,19 +60,19 @@ pub fn regles() -> R<Arc<Regles>> {
     socle::forme::livree(&CACHE, include_str!("../../../../logiciel/donnees/regles-base.json"), socle::du_logiciel!("Les règles de la loi livrées avec le logiciel ne se lisent pas."), Ok)
 }
 
-/// La contribution supplementaire a l'apprentissage (C. trav. L6242-1), que `declarations::csa` calcule.
-#[derive(Debug, Clone, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct ContributionSupplementaire {
-    pub redevables: Redevables,
-    /// Dans l'ordre du texte : la premiere qui retient la part d'alternants. Aucune : rien n'est du.
-    pub tranches: Vec<TrancheDAlternants>,
-    pub grand_effectif: GrandEffectif,
-    pub progression: ProgressionDesAlternants,
-    pub alsace_moselle: PartEnAlsaceMoselle,
-    pub declaration: MoisDUneDeclaration,
-    /// Ce sur quoi elle se calcule.
-    pub assiette: Fondement,
+regles! {
+    /// La contribution supplementaire a l'apprentissage (C. trav. L6242-1), que `declarations::csa` calcule.
+    pub struct ContributionSupplementaire {
+        pub redevables: Redevables,
+        /// Dans l'ordre du texte : la premiere qui retient la part d'alternants. Aucune : rien n'est du.
+        pub tranches: Vec<TrancheDAlternants>,
+        pub grand_effectif: GrandEffectif,
+        pub progression: ProgressionDesAlternants,
+        pub alsace_moselle: PartEnAlsaceMoselle,
+        pub declaration: MoisDUneDeclaration,
+        /// Ce sur quoi elle se calcule.
+        pub assiette: Fondement,
+    }
 }
 
 regle! {
@@ -139,15 +138,15 @@ impl ContributionSupplementaire {
     }
 }
 
-/// LES DUREES MAXIMALES DU TRAVAIL (C. trav. L3121-18 a L3121-24), que `engagement::duree` compare aux heures saisies.
-#[derive(Debug, Clone, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct DureeMaximaleDuTravail {
-    pub journee: HeuresAuPlus,
-    /// La journee qu'une convention ou un accord ne peut pas depasser.
-    pub journee_convenue: HeuresAuPlus,
-    pub semaine: HeuresAuPlus,
-    pub moyenne: MoyenneAuPlus,
+regles! {
+    /// LES DUREES MAXIMALES DU TRAVAIL (C. trav. L3121-18 a L3121-24), que `engagement::duree` compare aux heures saisies.
+    pub struct DureeMaximaleDuTravail {
+        pub journee: HeuresAuPlus,
+        /// La journee qu'une convention ou un accord ne peut pas depasser.
+        pub journee_convenue: HeuresAuPlus,
+        pub semaine: HeuresAuPlus,
+        pub moyenne: MoyenneAuPlus,
+    }
 }
 
 regle! {
@@ -165,16 +164,16 @@ regle! {
     }
 }
 
-/// LA PERIODE D'ESSAI D'UN CONTRAT, au plus (C. trav. L1242-10 et L1221-19 ; 3090, art. 7.4), que `essai` calcule.
-#[derive(Debug, Clone, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct PeriodeDEssai {
-    pub cdd: EssaiDUnCdd,
-    pub ouvriers_et_employes: EssaiDUnCdi,
-    pub maitrise_et_techniciens: EssaiDUnCdi,
-    pub cadres: EssaiDUnCdi,
-    /// Un artiste interprete de la 3090, en CDI.
-    pub artistes_3090: EssaiDUnCdi,
+regles! {
+    /// LA PERIODE D'ESSAI D'UN CONTRAT, au plus (C. trav. L1242-10 et L1221-19 ; 3090, art. 7.4), que `essai` calcule.
+    pub struct PeriodeDEssai {
+        pub cdd: EssaiDUnCdd,
+        pub ouvriers_et_employes: EssaiDUnCdi,
+        pub maitrise_et_techniciens: EssaiDUnCdi,
+        pub cadres: EssaiDUnCdi,
+        /// Un artiste interprete de la 3090, en CDI.
+        pub artistes_3090: EssaiDUnCdi,
+    }
 }
 
 regle! {
@@ -195,26 +194,26 @@ regle! {
     }
 }
 
-/// CE QUI DEPEND DU NOMBRE DE SALARIES, que `contexte::EffectifsParAnnee` compare a l'effectif de la compagnie.
-#[derive(Debug, Clone, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct SeuilsDEffectif {
-    pub franchissement: Franchissement,
-    pub versement_mobilite: SeuilDEffectif,
-    /// La taxe d'apprentissage et la formation, sur la paie d'un apprenti.
-    pub paie_d_un_apprenti: SeuilDEffectif,
-    pub formation_professionnelle: SeuilDEffectif,
-    pub fnal: SeuilDEffectif,
-    pub forfait_social: SeuilDEffectif,
-    pub comite: ComiteSocialEtEconomique,
-    /// La contribution au FNAS de la CCNEAC, qui suit le comite de la compagnie.
-    pub fnas_par_comite: SeuilDEffectif,
-    pub deduction_des_heures_supplementaires: SeuilDEffectif,
-    pub travailleurs_handicapes: SeuilDEffectif,
-    pub echeance_de_la_dsn: EcheanceDeLaDsn,
-    pub effort_de_construction: SeuilDEffectif,
-    /// L'exemption de la CASC-SVP (3090).
-    pub hors_de_la_casc: SeuilDEffectif,
+regles! {
+    /// CE QUI DEPEND DU NOMBRE DE SALARIES, que `contexte::EffectifsParAnnee` compare a l'effectif de la compagnie.
+    pub struct SeuilsDEffectif {
+        pub franchissement: Franchissement,
+        pub versement_mobilite: SeuilDEffectif,
+        /// La taxe d'apprentissage et la formation, sur la paie d'un apprenti.
+        pub paie_d_un_apprenti: SeuilDEffectif,
+        pub formation_professionnelle: SeuilDEffectif,
+        pub fnal: SeuilDEffectif,
+        pub forfait_social: SeuilDEffectif,
+        pub comite: ComiteSocialEtEconomique,
+        /// La contribution au FNAS de la CCNEAC, qui suit le comite de la compagnie.
+        pub fnas_par_comite: SeuilDEffectif,
+        pub deduction_des_heures_supplementaires: SeuilDEffectif,
+        pub travailleurs_handicapes: SeuilDEffectif,
+        pub echeance_de_la_dsn: EcheanceDeLaDsn,
+        pub effort_de_construction: SeuilDEffectif,
+        /// L'exemption de la CASC-SVP (3090).
+        pub hors_de_la_casc: SeuilDEffectif,
+    }
 }
 
 impl SeuilsDEffectif {
@@ -275,22 +274,22 @@ impl SeuilNomme {
     }
 }
 
-/// L'OBLIGATION D'EMPLOI DES TRAVAILLEURS HANDICAPES (C. trav. L5212-1 et suivants), que `declarations::oeth` calcule ;
-/// l'effectif qui la fait naitre est aux seuils (`SeuilsDEffectif::travailleurs_handicapes`).
-#[derive(Debug, Clone, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct EmploiDesTravailleursHandicapes {
-    /// La part de l'effectif a employer.
-    pub obligation: PartDeLEffectif,
-    /// Dans l'ordre du texte : la premiere qui retient l'effectif, sinon `montant_au_dela`.
-    pub montants: Vec<MontantParManquant>,
-    pub montant_au_dela: FoisLeSmic,
-    pub sans_action: SansAction,
-    /// La deduction par emploi exigeant des conditions d'aptitude particulieres.
-    pub aptitude_particuliere: FoisLeSmic,
-    pub sous_traitance: LimiteDeLaSousTraitance,
-    pub depenses: LimiteDesDepenses,
-    pub declaration: MoisDUneDeclaration,
+regles! {
+    /// L'OBLIGATION D'EMPLOI DES TRAVAILLEURS HANDICAPES (C. trav. L5212-1 et suivants), que `declarations::oeth` calcule ;
+    /// l'effectif qui la fait naitre est aux seuils (`SeuilsDEffectif::travailleurs_handicapes`).
+    pub struct EmploiDesTravailleursHandicapes {
+        /// La part de l'effectif a employer.
+        pub obligation: PartDeLEffectif,
+        /// Dans l'ordre du texte : la premiere qui retient l'effectif, sinon `montant_au_dela`.
+        pub montants: Vec<MontantParManquant>,
+        pub montant_au_dela: FoisLeSmic,
+        pub sans_action: SansAction,
+        /// La deduction par emploi exigeant des conditions d'aptitude particulieres.
+        pub aptitude_particuliere: FoisLeSmic,
+        pub sous_traitance: LimiteDeLaSousTraitance,
+        pub depenses: LimiteDesDepenses,
+        pub declaration: MoisDUneDeclaration,
+    }
 }
 
 regle! {
@@ -435,14 +434,14 @@ regle! {
     }
 }
 
-/// CE QUE LA TAXE SUR LES SALAIRES A DE FIXE D'UNE ANNEE A L'AUTRE (`documents::taxe_sur_les_salaires`) ; ses taux et ses
-/// seuils de l'annee sont au bareme (`forme_bareme::TaxeSurLesSalaires`).
-#[derive(Debug, Clone, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct TaxeSurLesSalaires {
-    pub hors_de_la_taxe: PartSoumiseALaTva,
-    pub decote: DecoteDeLaTaxe,
-    pub versements: VersementsDeLaTaxe,
+regles! {
+    /// CE QUE LA TAXE SUR LES SALAIRES A DE FIXE D'UNE ANNEE A L'AUTRE (`documents::taxe_sur_les_salaires`) ; ses taux et ses
+    /// seuils de l'annee sont au bareme (`forme_bareme::TaxeSurLesSalaires`).
+    pub struct TaxeSurLesSalaires {
+        pub hors_de_la_taxe: PartSoumiseALaTva,
+        pub decote: DecoteDeLaTaxe,
+        pub versements: VersementsDeLaTaxe,
+    }
 }
 
 regle! {
@@ -485,13 +484,13 @@ regle! {
     }
 }
 
-/// UN GRAND DEPLACEMENT SUR UN MEME LIEU DE TRAVAIL (arrete du 4 septembre 2025, art. 5, II) : la limite de ses indemnites
-/// baisse avec les mois (`engagement::PalierDAffectation`).
-#[derive(Debug, Clone, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct AffectationSurUnLieu {
-    pub premiere_baisse: PremiereBaisse,
-    pub seconde_baisse: SecondeBaisse,
+regles! {
+    /// UN GRAND DEPLACEMENT SUR UN MEME LIEU DE TRAVAIL (arrete du 4 septembre 2025, art. 5, II) : la limite de ses indemnites
+    /// baisse avec les mois (`engagement::PalierDAffectation`).
+    pub struct AffectationSurUnLieu {
+        pub premiere_baisse: PremiereBaisse,
+        pub seconde_baisse: SecondeBaisse,
+    }
 }
 
 regle! {
@@ -540,15 +539,15 @@ regle! {
     }
 }
 
-/// CE QUE LES DEUX FORMULES DE LA REDUCTION GENERALE ONT DE FIXE (`reduction::reduction_generale`) ; leurs parametres de
-/// l'annee sont au bareme.
-#[derive(Debug, Clone, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct FormulesDeLaReduction {
-    /// Jusqu'a 2025.
-    pub par_t: DiviseurDeT,
-    /// Depuis 2026.
-    pub par_tdelta: FractionDuCrochet,
+regles! {
+    /// CE QUE LES DEUX FORMULES DE LA REDUCTION GENERALE ONT DE FIXE (`reduction::reduction_generale`) ; leurs parametres de
+    /// l'annee sont au bareme.
+    pub struct FormulesDeLaReduction {
+        /// Jusqu'a 2025.
+        pub par_t: DiviseurDeT,
+        /// Depuis 2026.
+        pub par_tdelta: FractionDuCrochet,
+    }
 }
 
 regle! {
@@ -562,28 +561,6 @@ regle! {
     /// Ce que la formule prend du crochet.
     pub struct FractionDuCrochet {
         pub fraction: FractionDeTexte,
-    }
-}
-
-/// CE QUE LES ANNEXES VIII ET X FIXENT des droits d'un intermittent, hors de l'allocation (`allocation::Allocation`).
-#[derive(Debug, Clone, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct DroitsAuChomage {
-    pub date_anniversaire: DateAnniversaire,
-    pub enseignement: AgeDeLEnseignement,
-}
-
-regle! {
-    /// De la fin du contrat qui ouvre les droits a leur date anniversaire.
-    pub struct DateAnniversaire {
-        pub apres: Duree<EnMois>,
-    }
-}
-
-regle! {
-    /// L'age d'ou les heures d'enseignement ont leur plafond haut (`cumul::plafond_enseignement`).
-    pub struct AgeDeLEnseignement {
-        pub age: Borne<Duree<EnMois>>,
     }
 }
 
@@ -601,13 +578,13 @@ regle! {
     }
 }
 
-/// LE MINIMUM D'UN CDDU DE LA 2642 selon la duree du contrat, depuis la semaine de sa grille (`engagement::minima`).
-#[derive(Debug, Clone, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct CdduAudiovisuel {
-    pub grille: HeuresDeLaGrille,
-    pub court: CdduCourt,
-    pub au_mois: CdduAuMois,
+regles! {
+    /// LE MINIMUM D'UN CDDU DE LA 2642 selon la duree du contrat, depuis la semaine de sa grille (`engagement::minima`).
+    pub struct CdduAudiovisuel {
+        pub grille: HeuresDeLaGrille,
+        pub court: CdduCourt,
+        pub au_mois: CdduAuMois,
+    }
 }
 
 regle! {
@@ -673,16 +650,16 @@ regle! {
     }
 }
 
-/// CE QUE L'EDITEUR A DECIDE, la ou aucun texte ne fixe rien : chaque valeur cite son point de la page des decisions
-/// (`atelier/docs/DEDUCTIONS.md`), comme une regle de la loi cite son article.
-#[derive(Debug, Clone, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Decisions {
-    pub fiche_archivee: FicheArchivee,
-    pub absence_du_lieu: AbsenceDuLieu,
-    pub chapitres_d_avance: ChapitresDAvance,
-    pub agenda: Agenda,
-    pub article_abroge: ArticleAbroge,
+regles! {
+    /// CE QUE L'EDITEUR A DECIDE, la ou aucun texte ne fixe rien : chaque valeur cite son point de la page des decisions
+    /// (`atelier/reference/decisions-de-l-editeur.md`), comme une regle de la loi cite son article.
+    pub struct Decisions {
+        pub fiche_archivee: FicheArchivee,
+        pub absence_du_lieu: AbsenceDuLieu,
+        pub chapitres_d_avance: ChapitresDAvance,
+        pub agenda: Agenda,
+        pub article_abroge: ArticleAbroge,
+    }
 }
 
 regle! {

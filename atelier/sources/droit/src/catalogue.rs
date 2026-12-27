@@ -11,7 +11,6 @@ use crate::autre_revenu_brut::AutreElementDeRevenuBrut;
 use socle::echec::Lieu;
 use socle::fichiers::repr;
 use socle::echec::R;
-use socle::grandeurs::Heures;
 use crate::fiche::{ChampsRubrique, Datee, FicheDatee, Piece, RubriqueDatee, VoirListe};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
@@ -288,16 +287,6 @@ pub enum OrigineDeRubrique {
     Compagnie,
 }
 
-/// Le plafond annuel d'heures d'une rubrique (l'enseignement, annexe X) : selon l'age du salarie.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, serde::Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct PlafondAnnuelHeures {
-    #[serde(serialize_with = "socle::grandeurs::ecrit::entier::serialize")]
-    pub moins_de_50_ans: Heures,
-    #[serde(rename = "50_ans_et_plus", serialize_with = "socle::grandeurs::ecrit::entier::serialize")]
-    pub cinquante_ans_et_plus: Heures,
-}
-
 /// LE CODE D'UNE RUBRIQUE : sa cle dans `rubriques` ou `au_mois` de `donnees/rubriques-base.json`, ou dans
 /// `config/rubriques-compagnie.json` pour une rubrique propre a la compagnie ; une ligne de paie le porte pour dire de
 /// quelle rubrique elle est. Il se lit d'un fichier ou d'une charge (`lire`, ou `serde` : la meme chaine). INFERENCE
@@ -426,9 +415,6 @@ pub struct Rubrique {
     pub dsn_type: Option<DsnTypeDeRubrique>,
     pub dsn_autres_bruts: Option<crate::autre_revenu_brut::AutreElementDeRevenuBrut>,
     pub annexe: Option<crate::emplois::AnnexeChomage>,
-    /// Les cachets qu'un mois retient au plus (le cachet : 28, annexe X).
-    pub plafond_mensuel: Option<socle::grandeurs::Cachets>,
-    pub plafond_annuel_heures: Option<PlafondAnnuelHeures>,
     pub compte_pour: ComptePour,
     pub salaire_de_base: bool,
     pub retabli: bool,
@@ -645,7 +631,6 @@ struct Base {
     _quoi: String,
     #[serde(rename = "note")]
     _note: String,
-    annexes: Annexes,
     #[serde(deserialize_with = "socle::forme::en_ordre")]
     rubriques: Vec<(CodeDeRubrique, RubriqueLivree)>,
     /// LA PIECE D'UN SALARIE AU MOIS (`fiche::Piece::Permanent`) : les rubriques que seul le calcul d'un contrat paye au
@@ -823,48 +808,6 @@ struct Place {
     rupture_d_un_cdi: bool,
     prime_annuelle: bool,
     fondement: Option<crate::source::Fondement>,
-}
-
-/// Le seuil et la fenetre des annexes VIII et X (`rubriques-base.json`, `annexes`).
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Annexes {
-    /// Les heures qui ouvrent les droits (507).
-    pub seuil_heures: Heures,
-    /// Les heures de formation qui s'y assimilent au plus, enseignement compris (338 : les deux tiers du seuil, art. 3
-    /// §1 ; la `note` du fichier cite les textes).
-    pub plafond_formation_heures: Heures,
-    /// La fenetre ou elles se comptent, en jours (365).
-    #[serde(deserialize_with = "socle::date::Duree::en_jours")]
-    pub fenetre_jours: socle::date::Duree<socle::date::EnJours>,
-    /// La limite mensuelle des heures de travail retenues, et le diviseur de son prorata (`LimiteMensuelle`).
-    pub limite_mensuelle: LimiteMensuelle,
-    /// Les heures qu'un jour d'une periode indemnisee par la Securite sociale fait compter (`JourIndemnise`).
-    pub jour_indemnise: JourIndemnise,
-    #[serde(rename = "note")]
-    _note: String,
-}
-
-crate::source::forme_notee! {
-    /// UN JOUR D'UNE PERIODE INDEMNISEE PAR LA SECURITE SOCIALE (`rubriques-base.json`, `annexes.jour_indemnise`, sa
-    /// `source` : annexes VIII et X, art. 3 §3) : les heures qu'il fait compter pour les 507 heures (5), quand la nature
-    /// de la periode le veut (`cumul::NatureDeLaPeriode`).
-    pub struct JourIndemnise {
-        pub heures: socle::grandeurs::HeuresParUnite,
-    }
-}
-
-crate::source::forme_notee! {
-    /// LA LIMITE MENSUELLE DES HEURES DE TRAVAIL retenues pour les 507 heures (`rubriques-base.json`,
-    /// `annexes.limite_mensuelle`, sa `source` : annexe VIII, art. 3 §1, la circulaire Unedic 2016-25, le guide de France
-    /// Travail) : 208 heures, 250 quand le salarie a travaille pour plusieurs employeurs au cours du mois ; et le diviseur
-    /// (20,8) de la limite proratisee d'un mois que la periode de reference ne couvre qu'en partie, celle des heures
-    /// (annexe VIII) comme celle des cachets (annexe X, le `plafond_mensuel` du cachet).
-    pub struct LimiteMensuelle {
-        pub heures: Heures,
-        pub heures_plusieurs_employeurs: Heures,
-        pub jours_du_prorata: socle::grandeurs::Jours,
-    }
 }
 
 /// `rubriques-base.json`, livre : ses rubriques livrees.
@@ -1094,13 +1037,12 @@ pub fn livrees() -> R<Vec<Rubrique>> {
 }
 
 /// CE QUE `rubriques-base.json` DIT, tel que ses lecteurs le prennent : ses rubriques rangees (chacune avec sa place),
-/// celles qui ne changent pas le contrat, celles du spectacle, et ses annexes.
+/// celles qui ne changent pas le contrat, et celles du spectacle.
 struct Livree {
     rangees: Vec<(CodeDeRubrique, ChampsRubrique, Place)>,
     hors_du_contrat: Vec<RegleDeRubrique>,
     repetitions: Vec<RegleDeRubrique>,
     representations: Vec<RegleDeRubrique>,
-    annexes: Annexes,
 }
 
 /// LA SEULE LECTURE DE `rubriques-base.json` : une donnee livree, rangée dans le programme, lue une fois par processus
@@ -1114,14 +1056,18 @@ fn livree() -> R<Arc<Livree>> {
         let hors_du_contrat = regles(&b.hors_du_contrat);
         let repetitions = regles(&b.repetitions);
         let representations = regles(&b.representations);
-        let annexes = b.annexes.clone();
-        Ok(Livree { rangees: b.rangees(), hors_du_contrat, repetitions, representations, annexes })
+        let mut rangees = b.rangees();
+        // Un cachet vaut les heures que l'annexe X lui donne ; aucune rubrique livree n'ecrit les siennes.
+        for (code, cases, _) in &mut rangees {
+            if cases.heures_forfait.is_some() {
+                return Err(socle::echec::livree(&const { socle::fichiers::CheminRelatif::du_moteur("rubriques-base.json") }, code.as_str()));
+            }
+            if cases.unite == Some(Unite::Cachet) {
+                cases.heures_forfait = Some(crate::allocation::allocation()?.cachet.heures);
+            }
+        }
+        Ok(Livree { rangees, hors_du_contrat, repetitions, representations })
     })
-}
-
-/// Le seuil et la fenetre des annexes VIII et X.
-pub fn annexes() -> R<Annexes> {
-    Ok(livree()?.annexes.clone())
 }
 
 /// `config/rubriques-compagnie.json` : les rubriques propres a la compagnie, chacune une fiche datee (`RubriqueDatee`) :
@@ -1249,8 +1195,6 @@ fn construire(code: CodeDeRubrique, f: ChampsRubrique, origine: OrigineDeRubriqu
         dsn_type: f.dsn_type,
         dsn_autres_bruts: f.dsn_autres_bruts,
         annexe: f.annexe,
-        plafond_mensuel: f.plafond_mensuel,
-        plafond_annuel_heures: f.plafond_annuel_heures,
         compte_pour: dite(f.compte_pour, "compte_pour", &faute)?,
         salaire_de_base: dite(f.salaire_de_base, "salaire_de_base", &faute)?,
         retabli: dite(f.retabli, "retabli", &faute)?,
