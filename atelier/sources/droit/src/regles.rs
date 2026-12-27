@@ -263,6 +263,8 @@ pub enum SeuilNomme {
     Fnal,
 }
 
+impl socle::valeur_de_texte::Designation for SeuilNomme {}
+
 impl SeuilNomme {
     /// Sa regle.
     pub fn regle(self, regles: &Regles) -> &SeuilDEffectif {

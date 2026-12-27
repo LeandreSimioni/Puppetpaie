@@ -33,20 +33,20 @@ use socle::echec::R;
 
 use crate::contexte::Contexte;
 use crate::fiche::{Datee, Idcc, Lue, Piece};
-use crate::source::{forme_notee, Fondement};
+use crate::avis::CeQueDitLeI;
+use crate::source::{regle, regles, Fondement};
+use socle::valeur_de_texte::{code_dit_dans, Designation, Mots, MotsDuTexte, ValeurDeTexte};
 
-/// Audiens, delegataire des contrats de branche du spectacle (S21.G00.15.002).
-pub const AUDIENS: IdentifiantDOrganisme = IdentifiantDOrganisme::du_moteur("P0983");
 /// Le premier identifiant d'adhesion libre : ceux d'en dessous sont ceux que les textes donnent (`reference` des
 /// contrats de `organismes-base.json`, `identifiant` de la CASC-SVP).
 const PREMIER_LIBRE: u32 = 104;
 
 // ------------------------------------------------------------------------------------------ la partie normative
 
-forme_notee! {
+regles! {
     /// `donnees/organismes-base.json`, entier.
     pub struct Base {
-        pub versements: Vec<Versement>,
+        pub versements: Versements,
         pub sans_individu: SansIndividu,
         pub ctp_urssaf: TableCtp,
         pub contrats: Contrats,
@@ -54,22 +54,24 @@ forme_notee! {
     }
 }
 
-/// UN ORGANISME QU'AUCUNE DSN NE PAIE et qui encaisse pourtant une part d'une ligne du bulletin (l'Afdas, qui collecte la
-/// contribution conventionnelle des intermittents) : sa cle, son nom, et le texte qui dit qu'il l'encaisse. Ce qu'il
-/// encaisse, et a quel taux, est un composant de la ligne du bareme (`forme_bareme::ComposantAUnOrganisme`).
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct OrganismeHorsDsn {
-    pub cle: CleHorsDsn,
-    pub nom: String,
-    pub source: Fondement,
-    pub note: Option<String>,
+regle! {
+    /// UN ORGANISME QU'AUCUNE DSN NE PAIE et qui encaisse pourtant une part d'une ligne du bulletin (l'Afdas, qui collecte la
+    /// contribution conventionnelle des intermittents) : sa cle, son nom, et le texte qui dit qu'il l'encaisse. Ce qu'il
+    /// encaisse, et a quel taux, est un composant de la ligne du bareme (`forme_bareme::ComposantAUnOrganisme`).
+    pub struct OrganismeHorsDsn {
+        pub nom: MotsDuTexte,
+    }
+    designe {
+        pub cle: CleHorsDsn,
+    }
 }
 
 crate::cle_opaque! {
     /// LA CLE D'UN ORGANISME QU'AUCUNE DSN NE PAIE, dans `organismes-base.json` (`OrganismeHorsDsn::cle` : `afdas`).
     pub struct CleHorsDsn, "organisme hors DSN";
 }
+
+impl Designation for CleHorsDsn {}
 
 /// L'ORGANISME QUI ENCAISSE UN MONTANT D'UNE PAIE : un organisme que la DSN paie, sous l'identifiant qu'elle lui donne
 /// (S21.G00.20.001 d'un versement, `Versement::siret` ; le delegataire d'une adhesion, S21.G00.15.002), ou un organisme
@@ -118,43 +120,66 @@ impl<'de> Deserialize<'de> for CleDOrganisme {
     }
 }
 
-forme_notee! {
-    /// UN ORGANISME QUE LA DSN PAIE (bloc S21.G00.20) : son identifiant (20.001), son libelle, son nom propre, ce que
-    /// couvre son versement, le jour du mois suivant ou il preleve quand un texte le dit, ses cles de totalisation (les
-    /// codes 81 qu'il recoit), et son adresse quand le contrat ecrit la nomme.
+regles! {
+    /// LES ORGANISMES QUE LA DSN PAIE, chacun par ce qu'il encaisse : le code ne recopie aucun de leurs identifiants.
+    pub struct Versements {
+        pub conges_spectacles: Versement,
+        /// L'assurance chomage des intermittents.
+        pub france_travail: Versement,
+        /// La retraite complementaire du spectacle.
+        pub retraite: Versement,
+        /// L'institution de prevoyance des contrats des intermittents, de la CASC-SVP et des contributions de branche.
+        pub prevoyance: Versement,
+        /// L'organisme du bordereau et des CTP.
+        pub urssaf: Versement,
+    }
+}
+
+impl Versements {
+    /// Tous, dans l'ordre ou la DSN les ecrit.
+    pub fn tous(&self) -> [&Versement; 5] {
+        [&self.conges_spectacles, &self.france_travail, &self.retraite, &self.prevoyance, &self.urssaf]
+    }
+}
+
+regle! {
+    /// UN ORGANISME QUE LA DSN PAIE (bloc S21.G00.20) : son identifiant (20.001), son nom, le jour du mois suivant ou il
+    /// preleve quand un texte le dit, ses cles de totalisation (les codes 81 qu'il recoit), son adresse quand le contrat
+    /// ecrit la nomme ; et, en mots, ce que couvre son versement.
     pub struct Versement {
         pub siret: IdentifiantDOrganisme,
-        pub libelle: String,
-        pub nom: String,
-        pub objet: String,
-        pub jour_de_paiement: Option<u32>,
+        pub nom: MotsDuTexte,
+        pub jour_de_paiement: Option<socle::mois::JourDUnMois>,
         pub codes81: Vec<crate::code_cotisation::CleDeTotalisation>,
-        pub adresse: Option<String>,
+        pub adresse: Option<MotsDuTexte>,
+    }
+    designe {
+        pub objet: Mots,
     }
 }
 
-impl Versement {
-    /// L'Urssaf : l'organisme du bordereau et des CTP, reconnu a son libelle.
-    pub fn est_urssaf(&self) -> bool {
-        self.libelle == "URSSAF"
-    }
-}
-
-forme_notee! {
+regle! {
     /// Le bloc S20.G00.08 d'un mois sans individu : le code caisse des organismes qui n'ont plus d'individu rattache.
     pub struct SansIndividu {
         pub absence_de_rattachement: Vec<CodeCaisse>,
     }
 }
 
-forme_notee! {
-    /// La table des CTP du bordereau Urssaf (bloc S21.G00.23), et les lignes du bulletin que ce bordereau recouvre
-    /// entieres : aucune cotisation de la DSN ne les nomme, et l'Urssaf les encaisse par ses CTP
-    /// (`engagement::encaissements`). Une ligne du bareme que rien ne nomme ici ni dans une cotisation n'a pas
-    /// d'organisme : un test de structure le refuse.
+regles! {
+    /// La table des CTP du bordereau Urssaf (bloc S21.G00.23), et les lignes du bulletin que ce bordereau recouvre.
     pub struct TableCtp {
         pub lignes: Vec<Ctp>,
-        pub lignes_du_bulletin: Vec<crate::forme_bareme::IdDeCotisation>,
+        pub lignes_du_bulletin: LignesAuBordereau,
+    }
+}
+
+regle! {
+    /// LES LIGNES DU BULLETIN QUE LE BORDEREAU DE L'URSSAF RECOUVRE ENTIERES : aucune cotisation de la DSN ne les nomme, et
+    /// l'Urssaf les encaisse par ses CTP (`engagement::encaissements`). Une ligne du bareme que rien ne nomme ici ni dans
+    /// une cotisation n'a pas d'organisme : un test de structure le refuse.
+    pub struct LignesAuBordereau {}
+    designe {
+        pub lignes: Vec<crate::forme_bareme::IdDeCotisation>,
     }
 }
 
@@ -165,6 +190,8 @@ forme_notee! {
 pub enum TauxAtDuBareme {
     Bareme,
 }
+
+impl Designation for TauxAtDuBareme {}
 
 /// UNE RUBRIQUE DE NATURE `X [min,max]` du cahier technique DSN : de `min` a `max` caracteres (comptes en caracteres,
 /// non en octets), sans blanc au debut ni a la fin ; l'espace et les lettres accentuees de la table 3.5 sont des
@@ -215,6 +242,18 @@ impl CodeCtp {
 
     pub fn as_str(&self) -> &str {
         &self.0
+    }
+}
+
+/// La table de l'Urssaf l'ecrit en tete de sa ligne (« '027';CONTRIBUTION… », « 060;RR CHOMAGE… »), ou dans la balise de
+/// son code (`<codet code="206"`).
+impl ValeurDeTexte for CodeCtp {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<CodeCtp, D::Error> {
+        CodeCtp::deserialize(d)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        texte.starts_with(&format!("'{}';", self)) || texte.starts_with(&format!("{};", self)) || texte.starts_with(&format!("<codet code=\"{}\"", self))
     }
 }
 
@@ -322,8 +361,7 @@ impl std::fmt::Display for FormatDeCtp {
 /// Spectacles, le code d'une institution (`P0983`), `DGFIP`. Que portent un versement de `organismes-base.json`, un
 /// contrat qu'un texte exige, une adhésion, la `org` d'une cotisation DSN du barème, les lignes 81 et les ordres de
 /// paiement de la DSN, ce que la lecture d'une DSN garde des blocs 15 et 20, l'organisme et le délégataire qu'un retour
-/// de la plate-forme ou un compte rendu d'organisme complémentaire nomme (`envois::retours`) ; `AUDIENS`,
-/// `SIRET_FRANCE_TRAVAIL`, `DGFIP` sont des constantes. Le code caisse d'un mois sans individu (S20.G00.08.001) est une
+/// de la plate-forme ou un compte rendu d'organisme complémentaire nomme (`envois::retours`). Le code caisse d'un mois sans individu (S20.G00.08.001) est une
 /// autre notion.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize, Serialize)]
 #[serde(try_from = "String", into = "String")]
@@ -353,6 +391,16 @@ impl IdentifiantDOrganisme {
 
     pub fn as_str(&self) -> &str {
         &self.0
+    }
+}
+
+impl ValeurDeTexte for IdentifiantDOrganisme {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<IdentifiantDOrganisme, D::Error> {
+        IdentifiantDOrganisme::deserialize(d)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        code_dit_dans(texte, self.as_str())
     }
 }
 
@@ -401,6 +449,16 @@ impl CodeCaisse {
     }
 }
 
+impl ValeurDeTexte for CodeCaisse {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<CodeCaisse, D::Error> {
+        CodeCaisse::deserialize(d)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        code_dit_dans(texte, self.as_str())
+    }
+}
+
 impl TryFrom<String> for CodeCaisse {
     type Error = socle::echec::Echec;
     fn try_from(s: String) -> R<CodeCaisse> {
@@ -424,11 +482,13 @@ crate::natures::codes_fermes! {
     }
 }
 
-forme_notee! {
-    /// UNE LIGNE DU BORDEREAU URSSAF : le CTP (23.001), son qualifiant d'assiette (23.002), ce qu'il lit (une assiette,
+regle! {
+    /// UNE LIGNE DU BORDEREAU URSSAF : le CTP (23.001), et ce que le logiciel y met : son qualifiant d'assiette (23.002), ce qu'il lit (une assiette,
     /// ou un montant), son taux AT/MP, la population qui l'ecrit (`statut`, `nature`) et les seuils d'effectif.
     pub struct Ctp {
         pub code: CodeCtp,
+    }
+    designe {
         pub qualifiant: QualifiantDAssiette,
         pub assiette: Option<crate::bordereau::AssietteDuBordereau>,
         pub montant: Option<crate::bordereau::MontantDuBordereau>,
@@ -444,11 +504,57 @@ forme_notee! {
     }
 }
 
-forme_notee! {
-    /// Les contrats que les textes exigent : ceux de toute compagnie, puis ceux de chaque convention (par IDCC).
+regles! {
+    /// LES CONTRATS D'UNE COMPAGNIE : ceux de ses intermittents, que des textes donnent entiers ; ceux de ses permanents,
+    /// la prevoyance et la sante, dont sa convention (par IDCC) dit l'organisme, s'il y en a un.
     pub struct Contrats {
-        pub tous: Vec<Contrat>,
-        pub conventions: BTreeMap<Idcc, Vec<Contrat>>,
+        pub intermittents: ContratsDesIntermittents,
+        pub permanents: BTreeMap<Idcc, ContratsDesPermanents>,
+    }
+}
+
+regles! {
+    pub struct ContratsDesIntermittents {
+        /// La prevoyance de l'accord interbranche.
+        pub interbranche: ContratDonne,
+        /// Leur sante au travail.
+        pub tsintermittents: ContratDonne,
+    }
+}
+
+regle! {
+    /// UN CONTRAT QU'UN TEXTE DONNE ENTIER : sa reference chez l'organisme (S21.G00.15.001), l'organisme (15.002) et le
+    /// jour ou il commence ; et, a nous, son nom a l'ecran et l'identifiant de l'adhesion (15.005).
+    pub struct ContratDonne {
+        pub libelle: ReferenceDeContrat,
+        pub organisme: IdentifiantDOrganisme,
+        pub depuis: Option<Jour>,
+    }
+    designe {
+        pub nom: Mots,
+        pub reference: ReferenceDAdhesion,
+    }
+}
+
+regles! {
+    /// Ce qu'une convention dit de l'organisme de ses permanents, et les options qu'il demande pour leur sante.
+    pub struct ContratsDesPermanents {
+        pub prevoyance: OrganismeDUnPermanent,
+        pub sante: OrganismeDUnPermanent,
+        pub options_de_la_sante: Option<Options>,
+    }
+}
+
+regle! {
+    /// L'ORGANISME QU'UNE CONVENTION NOMME POUR UNE GARANTIE DES PERMANENTS, et la reference du contrat s'il n'en a qu'une :
+    /// le logiciel les propose, la compagnie ecrit les siens. Aucun organisme : son texte
+    /// laisse le choix.
+    pub struct OrganismeDUnPermanent {
+        pub organisme: Option<IdentifiantDOrganisme>,
+        pub libelle: Option<ReferenceDeContrat>,
+    }
+    designe {
+        pub reference: Option<ReferenceDAdhesion>,
     }
 }
 
@@ -461,6 +567,11 @@ crate::cle_opaque! {
 }
 
 impl CleDeContrat {
+    /// Son role pour un salarie paye au mois ; aucun, un contrat qui n'est pas le sien.
+    pub fn role(&self) -> Option<RoleDuContrat> {
+        RoleDuContrat::TOUS.into_iter().find(|r| r.cle() == *self)
+    }
+
     /// La cle du contrat d'une contribution de branche : `contribution_` et son nom en minuscules.
     pub fn de_la_contribution(c: &crate::forme_bareme::ContributionDeBranche) -> CleDeContrat {
         CleDeContrat(std::borrow::Cow::Owned(format!("contribution_{}", c.as_str().to_lowercase())))
@@ -472,22 +583,37 @@ pub const CASC: CleDeContrat = CleDeContrat::du_moteur("casc");
 /// Les contrats des intermittents, dans l'ordre de leur rattachement (S21.G00.70.013).
 pub const TSINTERMITTENTS: CleDeContrat = CleDeContrat::du_moteur("tsintermittents");
 pub const INTERBRANCHE: CleDeContrat = CleDeContrat::du_moteur("interbranche");
-/// Les contrats des permanents (`organismes-base.json`), que le contrat ecrit nomme.
+/// Les contrats des permanents, que le contrat ecrit nomme.
 pub const PREVOYANCE_PERMANENTS: CleDeContrat = CleDeContrat::du_moteur("prevoyance_permanents");
 pub const SANTE_PERMANENTS: CleDeContrat = CleDeContrat::du_moteur("sante_permanents");
 
-/// LE ROLE D'UN CONTRAT D'ORGANISME pour un salarie paye au mois : sa prevoyance, sa sante (`role` de
-/// `organismes-base.json`). Une liste du logiciel ; le rattachement d'un permanent les prend dans cet ordre.
-///
-/// Rôle d'un contrat d'organisme : la prévoyance ou la santé d'un salarié payé au mois (`role` de
-/// `organismes-base.json`, écrit `prevoyance`, `sante`) ; une liste du logiciel. Il range le contrat dans la pièce d'un
-/// permanent (`Attendu::piece`) et ordonne son rattachement. Ceux qu'un contrat couvre (`beneficiaires`) sont une
-/// population (`intermittents`, `permanents` : `natures::population::au_pluriel`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "lowercase")]
+/// LE ROLE D'UN CONTRAT D'ORGANISME pour un salarie paye au mois : sa prevoyance, sa sante. Il range le contrat dans la
+/// piece d'un permanent (`Attendu::piece`) et ordonne son rattachement.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RoleDuContrat {
     Prevoyance,
     Sante,
+}
+
+impl RoleDuContrat {
+    /// Les deux, dans l'ordre ou un permanent s'y rattache.
+    const TOUS: [RoleDuContrat; 2] = [RoleDuContrat::Prevoyance, RoleDuContrat::Sante];
+
+    /// La cle de son contrat.
+    fn cle(self) -> CleDeContrat {
+        match self {
+            RoleDuContrat::Prevoyance => PREVOYANCE_PERMANENTS,
+            RoleDuContrat::Sante => SANTE_PERMANENTS,
+        }
+    }
+
+    /// Son contrat, a l'ecran.
+    fn quoi(self) -> &'static str {
+        match self {
+            RoleDuContrat::Prevoyance => "Prévoyance des permanents",
+            RoleDuContrat::Sante => "Frais de santé des permanents",
+        }
+    }
 }
 
 /// L'ADHESION D'UNE COTISATION : celle sous laquelle se declare sa base 31 (S21.G00.78.005 cite le bloc 70 de cette
@@ -498,7 +624,7 @@ pub enum RoleDuContrat {
 /// lecture. Elle se resout en reference parmi les adhesions de la compagnie (`Organismes::est_de`), puis en place.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AdhesionDeLaCotisation {
-    /// Le contrat de ce role (`Contrat::role`).
+    /// Le contrat de ce role.
     Role(RoleDuContrat),
     /// Le contrat de cette cle (`Adhesion::cle`).
     Contrat(CleDeContrat),
@@ -532,46 +658,65 @@ impl std::fmt::Display for AdhesionDeLaCotisation {
     }
 }
 
-/// UN CONTRAT QU'UN TEXTE EXIGE (bloc S21.G00.15) : sa cle, son role pour un permanent (`prevoyance`, `sante`), sa
-/// reference chez l'organisme quand le texte la donne (15.001), l'identifiant de l'adhesion quand il est fixe (15.005),
-/// son type (15.003), ses dates, qui il couvre, l'organisme (15.002) et s'il est designe, s'il n'est exige qu'avec un
-/// permanent, et les options que l'organisme demande. `quoi` le nomme a l'ecran, `note` s'y lit sous lui ; `source` le
-/// fonde.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Contrat {
-    pub cle: CleDeContrat,
-    pub role: Option<RoleDuContrat>,
-    pub libelle: Option<String>,
-    pub reference: Option<ReferenceDAdhesion>,
-    pub r#type: String,
-    pub depuis: Option<Jour>,
-    pub jusqu_a: Option<Jour>,
-    #[serde(deserialize_with = "crate::natures::population::au_pluriel::deserialize")]
-    pub beneficiaires: crate::natures::Paie,
-    pub quoi: String,
-    pub organisme: Option<IdentifiantDOrganisme>,
-    pub organisme_fixe: bool,
-    pub options: Option<Options>,
-    pub note: Option<String>,
-    pub source: Option<Fondement>,
-}
-
-forme_notee! {
-    /// Les codes option (S21.G00.70.004) que l'organisme demande sous ce contrat, par niveau de garantie ; `regime_local` :
-    /// ils valent aussi pour le regime local d'Alsace-Moselle.
+regles! {
+    /// LES CODES OPTION (S21.G00.70.004) QUE L'ORGANISME DEMANDE POUR LA SANTE D'UN PERMANENT : le texte qui les fait
+    /// demander, et ceux du regime general, par niveau de garantie. Ceux du regime local d'Alsace-Moselle ne sont dans
+    /// aucun texte depose.
     pub struct Options {
-        pub regime_local: bool,
-        pub niveaux: BTreeMap<crate::forme_bareme::NiveauDeGarantie, Niveau>,
+        pub demandees: Fondement,
+        pub regime_general: BTreeMap<crate::forme_bareme::NiveauDeGarantie, Niveau>,
     }
 }
 
-/// Les codes option d'un niveau : seul (`isole`), ou avec un conjoint ou des enfants (`famille`).
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Niveau {
-    pub isole: String,
-    pub famille: String,
+regle! {
+    /// Les codes option d'un niveau : seul (`isole`), ou avec un conjoint ou des enfants (`famille`).
+    pub struct Niveau {
+        pub isole: CodeOption,
+        pub famille: CodeOption,
+    }
+}
+
+/// LE CODE D'UNE OPTION (S21.G00.70.004), tel que la fiche de parametrage de l'organisme l'ecrit (« NIV1/I/GE »).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct CodeOption(String);
+
+impl CodeOption {
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl ValeurDeTexte for CodeOption {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<CodeOption, D::Error> {
+        CodeOption::deserialize(d)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        code_dit_dans(texte, &self.0)
+    }
+}
+
+impl ContratsDesPermanents {
+    /// Ce que la convention dit de l'organisme de cette garantie.
+    pub fn de(&self, role: RoleDuContrat) -> &OrganismeDUnPermanent {
+        match role {
+            RoleDuContrat::Prevoyance => &self.prevoyance,
+            RoleDuContrat::Sante => &self.sante,
+        }
+    }
+}
+
+impl OrganismeDUnPermanent {
+    /// Ce que le « i » de sa case en dit, avec les mots de la convention.
+    fn i(&self) -> CeQueDitLeI {
+        CeQueDitLeI::regle(
+            match self.organisme {
+                Some(_) => crate::detail!("Votre convention nomme cet organisme. Si votre contrat est chez un autre, écrivez le sien."),
+                None => crate::detail!("Votre convention vous laisse choisir l'organisme."),
+            },
+            &self.source,
+        )
+    }
 }
 
 impl Base {
@@ -579,12 +724,12 @@ impl Base {
     /// le delegataire d'une adhesion que la table des versements n'a pas, son identifiant.
     pub fn nom(&self, cle: &CleDOrganisme) -> String {
         match cle {
-            CleDOrganisme::Dsn(id) => match self.versements.iter().find(|v| v.siret == *id) {
-                Some(v) => v.nom.clone(),
+            CleDOrganisme::Dsn(id) => match self.versement(id) {
+                Some(v) => v.nom.to_string(),
                 None => format!("Organisme {}", id),
             },
             CleDOrganisme::HorsDsn(h) => match self.hors_dsn.iter().find(|x| x.cle == *h) {
-                Some(x) => x.nom.clone(),
+                Some(x) => x.nom.to_string(),
                 None => format!("Organisme {}", h),
             },
         }
@@ -601,8 +746,8 @@ pub fn base() -> R<Arc<Base>> {
 /// le journal comptable credite cet organisme (`Organismes::versement_de_la_cle`, le premier qui la recoit) ; une cle que
 /// deux versements recevraient retirerait au second ce qui lui est du. La table livree qui en porte une se refuse.
 fn une_cle_un_versement(b: Base) -> R<Base> {
-    for (i, v) in b.versements.iter().enumerate() {
-        for w in &b.versements[i + 1..] {
+    for (i, v) in b.versements.tous().iter().enumerate() {
+        for w in &b.versements.tous()[i + 1..] {
             if let Some(k) = v.codes81.iter().find(|k| w.codes81.contains(k)) {
                 return Err(socle::echec::erreur(
                     socle::echec::Classe::DefautDuLogiciel,
@@ -615,25 +760,26 @@ fn une_cle_un_versement(b: Base) -> R<Base> {
 }
 
 impl Base {
-    /// Tous les contrats que les textes donnent, toutes conventions confondues.
-    fn tous_les_contrats(&self) -> impl Iterator<Item = &Contrat> {
-        self.contrats.tous.iter().chain(self.contrats.conventions.values().flatten())
+    /// Les contrats que des textes donnent entiers a toute compagnie, sous leur cle.
+    fn donnes(&self) -> [(CleDeContrat, &ContratDonne); 2] {
+        [(INTERBRANCHE, &self.contrats.intermittents.interbranche), (TSINTERMITTENTS, &self.contrats.intermittents.tsintermittents)]
     }
 
-    /// Les contrats de toute compagnie, puis ceux de la convention `idcc` quand la fiche la dit.
-    pub fn contrats_de(&self, idcc: Option<&Idcc>) -> impl Iterator<Item = &Contrat> {
-        self.contrats.tous.iter().chain(idcc.and_then(|i| self.contrats.conventions.get(i)).into_iter().flatten())
+    /// Ce que la convention `idcc` dit des contrats de ses permanents ; rien, si elle n'en dit rien.
+    pub fn permanents(&self, idcc: Option<&Idcc>) -> Option<&ContratsDesPermanents> {
+        idcc.and_then(|i| self.contrats.permanents.get(i))
     }
 
     /// Les options que l'organisme demande sous le contrat de reference `libelle` (S21.G00.15.001), pour la convention
-    /// `idcc` quand la fiche la dit.
+    /// `idcc` quand la fiche la dit : celui que la convention nomme pour la sante.
     pub fn options(&self, idcc: Option<&Idcc>, libelle: &str) -> Option<&Options> {
-        self.contrats_de(idcc).filter(|c| c.libelle.as_deref().map(str::trim) == Some(libelle)).find_map(|c| c.options.as_ref())
+        let p = self.permanents(idcc)?;
+        p.options_de_la_sante.as_ref().filter(|_| p.sante.libelle.as_ref().is_some_and(|l| l.as_str() == libelle))
     }
 
     /// Le versement de l'organisme `siret` (S21.G00.20.001).
     pub fn versement(&self, siret: &IdentifiantDOrganisme) -> Option<&Versement> {
-        self.versements.iter().find(|v| v.siret == *siret)
+        self.versements.tous().into_iter().find(|v| v.siret == *siret)
     }
 }
 
@@ -651,14 +797,16 @@ pub struct FichierOrganismes {
 }
 
 /// UNE ADHESION DE PREVOYANCE OU DE SANTE (bloc S21.G00.15) : le contrat (`cle`), sa reference (15.001), l'organisme
-/// (15.002), son type (15.003), son identifiant (15.005), et ses dates.
+/// (15.002), son identifiant (15.005), et ses dates.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Adhesion {
     pub cle: CleDeContrat,
     pub libelle: ReferenceDeContrat,
     pub delegataire: IdentifiantDOrganisme,
-    pub r#type: String,
+    /// Son type, que la DSN ne lisait pas : une cle retiree.
+    #[serde(default, skip_serializing, deserialize_with = "socle::forme::non_lue")]
+    pub r#type: socle::forme::NonLue,
     pub reference: ReferenceDAdhesion,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub contribution: Option<crate::forme_bareme::ContributionDeBranche>,
@@ -678,18 +826,21 @@ impl Adhesion {
 crate::cle_opaque! {
     /// LA REFERENCE D'UNE ADHESION (S21.G00.15.005, l'« identifiant technique Adhésion », que le bloc 70 d'un salarie
     /// cite en S21.G00.70.013) : celle que le moteur attribue a une adhesion (`Adhesion.reference`), qu'un texte fixe
-    /// (`Contrat.reference`, la CASC-SVP) ; un rattachement les cite (`Rattachement.references`), les ecrivains des blocs
+    /// (`ContratDonne.reference`, la CASC-SVP) ; un rattachement les cite (`Rattachement.references`), les ecrivains des blocs
     /// 15 et 70 l'ecrivent, les relectures d'une DSN que le moteur ecrit la lisent (`declarations::dsn`).
     ///
     /// Référence d'une adhésion : S21.G00.15.005, l'« identifiant technique Adhésion », que le bloc 70 d'un salarié
     /// cite en S21.G00.70.013 : une clé du logiciel (`droit::cle_opaque!`). Que portent l'adhésion
-    /// (`Adhesion.reference`), un contrat que le texte fixe (`Contrat.reference`, la CASC-SVP), un rattachement
+    /// (`Adhesion.reference`), un contrat que le texte fixe (`ContratDonne.reference`, la CASC-SVP), un rattachement
     /// (`Rattachement.references`), une affiliation et la contribution d'un mois (`declarations::dsn`), les écrivains
     /// des blocs 15 et 70, et les relectures d'une DSN que le moteur écrit (les affiliations d'un versement écrit ou
     /// déclaré, les composants de versement). Une DSN d'un autre logiciel la lit en texte (`declarations::dsn_lue`), au
     /// mieux.
     pub struct ReferenceDAdhesion, "référence d'adhésion";
 }
+
+/// « Cet identifiant est interne au message DSN » : un numero a nous.
+impl Designation for ReferenceDAdhesion {}
 
 /// LA REFERENCE D'UN CONTRAT CHEZ L'ORGANISME (S21.G00.15.001, la « référence contrat » de la fiche de parametrage DSN) :
 /// de 1 a 30 caracteres (le cahier technique), la seule regle, ecrite une fois (`bornee`). Celle que la compagnie saisit
@@ -731,6 +882,16 @@ impl ReferenceDeContrat {
 impl std::fmt::Display for ReferenceDeContrat {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(&self.0)
+    }
+}
+
+impl ValeurDeTexte for ReferenceDeContrat {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<ReferenceDeContrat, D::Error> {
+        ReferenceDeContrat::deserialize(d)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        code_dit_dans(texte, &self.0)
     }
 }
 
@@ -856,13 +1017,12 @@ pub fn saisis(ctx: &Contexte, fichier: &FichierOrganismes) -> R<(Vec<Adhesion>, 
     Ok((adhesions, prises))
 }
 
-/// Les references de contrat (S21.G00.15.001) qu'un texte livre donne entieres, toutes conventions confondues : les
-/// `libelle` des contrats de `organismes-base.json` et celui de la CASC-SVP (`casc-svp-base.json`). Une contribution de
-/// branche se reconnait a son nom (`saisis`).
+/// Les references de contrat (S21.G00.15.001) qu'un texte livre donne entieres : celles des contrats des intermittents
+/// (`organismes-base.json`) et celle de la CASC-SVP (`casc-svp-base.json`). Une contribution de branche se reconnait a son
+/// nom (`saisis`).
 fn donnes_par_un_texte() -> R<Vec<String>> {
     let base = base()?;
-    let mut out: Vec<String> =
-        base.tous_les_contrats().filter_map(|c| c.libelle.as_deref()).map(|l| l.trim().to_uppercase()).filter(|l| !l.is_empty()).collect();
+    let mut out: Vec<String> = base.donnes().iter().map(|(_, c)| c.libelle.as_str().to_uppercase()).collect();
     let l = crate::adhesions::casc_svp_base()?.dsn.contrat.as_str().trim().to_uppercase();
     if !l.is_empty() {
         out.push(l);
@@ -872,8 +1032,8 @@ fn donnes_par_un_texte() -> R<Vec<String>> {
 
 // ------------------------------------------------------------------------------------------ les contrats attendus
 
-/// UN CONTRAT ATTENDU d'une compagnie a une date : un contrat qu'un texte exige (`Contrat`), la CASC-SVP, ou une
-/// contribution de branche du bareme. `libelle_defaut` : la reference que l'ecran propose quand rien n'est saisi.
+/// UN CONTRAT ATTENDU d'une compagnie a une date : un contrat qu'un texte donne entier (`ContratDonne`), la CASC-SVP, une
+/// contribution de branche du bareme, la prevoyance ou la sante de ses permanents. `libelle_defaut` : la reference que l'ecran propose quand rien n'est saisi.
 #[derive(Debug, Clone)]
 pub struct Attendu {
     pub cle: CleDeContrat,
@@ -881,38 +1041,58 @@ pub struct Attendu {
     pub libelle: Option<String>,
     pub libelle_defaut: Option<String>,
     pub reference: Option<ReferenceDAdhesion>,
-    pub r#type: String,
     pub depuis: Option<Jour>,
-    pub jusqu_a: Option<Jour>,
     pub beneficiaires: String,
     pub quoi: String,
     pub organisme: Option<IdentifiantDOrganisme>,
     pub organisme_fixe: bool,
     pub contribution: Option<crate::forme_bareme::ContributionDeBranche>,
     pub note: Option<String>,
+    /// Ce que sa convention en dit, pour le « i » de sa case.
+    pub i: Option<CeQueDitLeI>,
     /// Ce qui empeche de savoir si la compagnie doit la contribution (l'effectif, son CSE : `bareme::contributions_dues`) :
     /// la ligne de l'ecran montre le contrat avec cette demande ; il ne se compose que si une adhesion le nomme deja
     /// (`composer`), et la DSN refuse (`dsn::contributions_dsn`).
     pub demande: Option<socle::echec::Echec>,
 }
 
-impl From<&Contrat> for Attendu {
-    fn from(c: &Contrat) -> Attendu {
+impl Attendu {
+    /// Le contrat qu'un texte donne entier aux intermittents.
+    fn donne(cle: CleDeContrat, c: &ContratDonne) -> Attendu {
         Attendu {
-            cle: c.cle.clone(),
-            role: c.role,
-            libelle: c.libelle.clone(),
-            reference: c.reference.clone(),
-            r#type: c.r#type.clone(),
-            depuis: c.depuis,
-            jusqu_a: c.jusqu_a,
-            beneficiaires: c.beneficiaires.au_pluriel().to_string(),
-            quoi: c.quoi.clone(),
-            organisme: c.organisme.clone(),
-            organisme_fixe: c.organisme_fixe,
-            note: c.note.clone(),
+            cle,
+            role: None,
+            libelle: Some(c.libelle.to_string()),
             libelle_defaut: None,
+            reference: Some(c.reference.clone()),
+            depuis: c.depuis,
+            beneficiaires: crate::natures::Paie::Activite.au_pluriel().to_string(),
+            quoi: c.nom.as_str().to_string(),
+            organisme: Some(c.organisme.clone()),
+            organisme_fixe: true,
             contribution: None,
+            note: None,
+            i: None,
+            demande: None,
+        }
+    }
+
+    /// Le contrat des permanents pour cette garantie : ce que la convention en nomme se propose, la compagnie ecrit le sien.
+    fn d_un_permanent(role: RoleDuContrat, dit: Option<&OrganismeDUnPermanent>) -> Attendu {
+        Attendu {
+            cle: role.cle(),
+            role: Some(role),
+            libelle: None,
+            libelle_defaut: dit.and_then(|d| d.libelle.as_ref()).map(ReferenceDeContrat::to_string),
+            reference: dit.and_then(|d| d.reference.clone()),
+            depuis: None,
+            beneficiaires: crate::natures::Paie::Mensuelle.au_pluriel().to_string(),
+            quoi: role.quoi().to_string(),
+            organisme: dit.and_then(|d| d.organisme.clone()),
+            organisme_fixe: false,
+            contribution: None,
+            note: None,
+            i: dit.map(OrganismeDUnPermanent::i),
             demande: None,
         }
     }
@@ -938,7 +1118,7 @@ impl Attendu {
 
     /// Le contrat vaut-il pour la periode (`adhesions::en_vigueur`) ?
     pub fn couvre(&self, p: &Periode) -> bool {
-        crate::adhesions::en_vigueur(self.depuis, self.jusqu_a, p)
+        crate::adhesions::en_vigueur(self.depuis, None, p)
     }
 }
 
@@ -946,14 +1126,13 @@ impl Attendu {
 pub fn attendus(ctx: &Contexte) -> R<Vec<Attendu>> {
     let idcc = ctx.entreprise.idcc.dite();
     let base = base()?;
-    let mut out: Vec<Attendu> = base.contrats.tous.iter().map(Attendu::from).collect();
+    let mut out: Vec<Attendu> = base.donnes().into_iter().map(|(cle, c)| Attendu::donne(cle, c)).collect();
     // L'exemption de la CASC-SVP se lit avec l'effectif de l'annee du contexte (le mois que l'on compose), pas du jour.
     if let Some(casc) = crate::adhesions::casc_svp(&ctx.entreprise, &ctx.effectif()?, ctx.lue_au.annee())? {
         out.push(Attendu {
             cle: CASC,
             libelle: Some(casc.libelle.to_string()),
             reference: Some(casc.reference),
-            r#type: casc.r#type,
             beneficiaires: "tous les salariés".into(),
             quoi: "CASC-SVP (activités sociales et culturelles)".into(),
             organisme: Some(casc.delegataire),
@@ -961,9 +1140,9 @@ pub fn attendus(ctx: &Contexte) -> R<Vec<Attendu>> {
             role: None,
             libelle_defaut: None,
             depuis: None,
-            jusqu_a: None,
             contribution: None,
             note: None,
+            i: None,
             demande: None,
         });
     }
@@ -979,21 +1158,24 @@ pub fn attendus(ctx: &Contexte) -> R<Vec<Attendu>> {
             cle: CleDeContrat::de_la_contribution(&nom),
             contribution: Some(nom.clone()),
             libelle_defaut: Some(nom.to_string()),
-            r#type: "01".into(),
             beneficiaires: "selon le contrat".into(),
             quoi: format!("Contribution {}", nom),
-            organisme: Some(AUDIENS),
+            organisme: Some(base.versements.prevoyance.siret.clone()),
             organisme_fixe: true,
             role: None,
             libelle: None,
             reference: None,
             depuis: None,
-            jusqu_a: None,
+            i: None,
             note: Some(format!("En DSN depuis {}.", c.en_dsn_depuis.libelle(socle::mois::Graphie::Accentuee))),
             demande,
         });
     }
-    out.extend(idcc.and_then(|i| base.contrats.conventions.get(i)).into_iter().flatten().map(Attendu::from));
+    // La prevoyance et la sante des permanents, de toute compagnie dont la convention est dite.
+    if idcc.is_some() {
+        let dit = base.permanents(idcc);
+        out.extend(RoleDuContrat::TOUS.into_iter().map(|r| Attendu::d_un_permanent(r, dit.map(|d| d.de(r)))));
+    }
     Ok(out)
 }
 
@@ -1019,6 +1201,9 @@ pub struct Ligne {
     /// `None` : ni le texte ni la compagnie ne la disent encore.
     pub libelle: Option<String>,
     pub libelle_fixe: bool,
+    /// La convention propose cette reference, et la compagnie n'en a saisi aucune.
+    #[serde(skip)]
+    pub libelle_propose: bool,
     /// `None` : ni le texte ni la compagnie ne le disent encore.
     pub organisme: Option<IdentifiantDOrganisme>,
     pub organisme_fixe: bool,
@@ -1026,8 +1211,10 @@ pub struct Ligne {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub piece: Option<Piece>,
     pub depuis: Option<socle::date::Jour>,
-    pub jusqu_a: Option<socle::date::Jour>,
     pub note: Option<String>,
+    /// Sa case a-t-elle un « i » (`Attendu::i`) ?
+    #[serde(skip)]
+    pub a_un_i: bool,
     /// Ce qui manque pour savoir si la compagnie doit le contrat (`Attendu::demande`), dit a la personne.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub demande: Option<String>,
@@ -1052,14 +1239,15 @@ pub fn ligne(spec: &Attendu, saisi: &[Adhesion]) -> Ligne {
         cle: spec.cle.clone(),
         quoi: spec.quoi.trim().to_string(),
         beneficiaires: spec.beneficiaires.trim().to_string(),
+        libelle_propose: spec.role.is_some() && place.is_none() && libelle.is_some(),
         libelle,
         libelle_fixe,
         organisme,
         organisme_fixe: spec.organisme_fixe,
         piece: spec.piece(),
         depuis: spec.depuis,
-        jusqu_a: spec.jusqu_a,
         note: net(&spec.note),
+        a_un_i: spec.i.is_some(),
         demande: spec.demande.as_ref().map(|e| e.phrase.clone()),
     }
 }
@@ -1111,26 +1299,25 @@ pub struct Organismes {
 
 impl Organismes {
     /// Les organismes que la DSN paie (bloc S21.G00.20).
-    pub fn versements(&self) -> &[Versement] {
-        &self.base.versements
+    pub fn versements(&self) -> [&Versement; 5] {
+        self.base.versements.tous()
     }
 
-    /// L'Urssaf, l'organisme du bordereau, de la DOETH et de la CSA (S21.G00.82.005) : la table livrée des versements la
-    /// dit, sinon rien ne se déclare.
-    pub fn urssaf(&self) -> R<&Versement> {
-        self.base.versements.iter().find(|v| v.est_urssaf()).ok_or_else(|| {
-            socle::echec::cle(
-                socle::du_logiciel!("La table livrée des versements (organismes-base.json) n'a pas l'Urssaf (un versement de libellé URSSAF) : la DSN ne déclare sans elle ni son bordereau (S21.G00.22), ni la DOETH, ni la CSA (S21.G00.82.005). Rien n'est écrit."),
-                "versements",
-            )
-        })
+    /// L'Urssaf, l'organisme du bordereau, de la DOETH et de la CSA (S21.G00.82.005).
+    pub fn urssaf(&self) -> &Versement {
+        &self.base.versements.urssaf
+    }
+
+    /// Ce versement est-il celui de l'Urssaf ?
+    pub fn est_urssaf(&self, v: &Versement) -> bool {
+        v.siret == self.urssaf().siret
     }
 
     /// LE VERSEMENT QUI RECOIT LA CLE DE TOTALISATION `cle` (`Versement::codes81`) : la DSN y verse le total des
     /// cotisations de cette cle (bloc S21.G00.20), et le journal comptable credite cet organisme de ce qui y va
     /// (`engagement::encaissements`). `None` : aucun versement ne la recoit (le bordereau Urssaf la porte par ses CTP).
     pub fn versement_de_la_cle(&self, cle: &crate::code_cotisation::CleDeTotalisation) -> Option<&Versement> {
-        self.base.versements.iter().find(|v| v.codes81.contains(cle))
+        self.versements().into_iter().find(|v| v.codes81.contains(cle))
     }
 
     /// L'ADHESION SOUS LAQUELLE LA DSN DECLARE LA CONTRIBUTION DE BRANCHE `nom` (`contributions_dsn` du bareme) : celle
@@ -1151,7 +1338,7 @@ impl Organismes {
 
     /// Les lignes du bulletin que le bordereau de l'Urssaf recouvre entieres (`TableCtp::lignes_du_bulletin`).
     pub fn lignes_au_bordereau_urssaf(&self) -> &[crate::forme_bareme::IdDeCotisation] {
-        &self.base.ctp_urssaf.lignes_du_bulletin
+        &self.base.ctp_urssaf.lignes_du_bulletin.lignes
     }
 
     /// La table des CTP du bordereau.
@@ -1175,12 +1362,10 @@ impl Organismes {
         self.adhesion(reference).is_none_or(|a| a.en_vigueur(p))
     }
 
-    /// LE ROLE DE L'ADHESION `reference` pour un permanent (sa prevoyance, sa sante) : celui du contrat de sa cle dans
-    /// `organismes-base.json` (`Contrat::role`). `None` : aucune adhesion ne porte cette reference, ou son contrat n'a pas
+    /// LE ROLE DE L'ADHESION `reference` pour un permanent (sa prevoyance, sa sante) : celui du contrat de sa cle. `None` : aucune adhesion ne porte cette reference, ou son contrat n'a pas
     /// de role (un contrat des intermittents, une contribution).
     pub fn role(&self, reference: &ReferenceDAdhesion) -> Option<RoleDuContrat> {
-        let a = self.adhesion(reference)?;
-        self.base.tous_les_contrats().find(|c| c.cle == a.cle).and_then(|c| c.role)
+        self.adhesion(reference)?.cle.role()
     }
 
     /// L'ADHESION `reference` EST-ELLE CELLE QUE NOMME `de` (l'adhesion d'une cotisation) : son contrat a ce role, ou
@@ -1195,7 +1380,7 @@ impl Organismes {
 
 /// Compose les organismes a la date du contexte depuis la base, les contrats attendus, ce que la compagnie a saisi
 /// (`saisi` : le fichier a cette date ; `prises` : les identifiants que le fichier porte) et ce qu'elle saisit
-/// maintenant (`saisies` : cle -> saisie). Chaque contrat garde ses dates (`depuis`, `jusqu_a`) : la DSN de chaque mois
+/// maintenant (`saisies` : cle -> saisie). Chaque contrat garde ses dates (`depuis`) : la DSN de chaque mois
 /// ne lit que ceux qui le couvrent.
 ///
 /// `exiger` : la periode que l'ecran enregistre, et si les contrats des permanents s'y montrent
@@ -1294,11 +1479,11 @@ sur le certificat d'adhésion et la fiche de paramétrage DSN.",
                 cle: spec.cle.clone(),
                 libelle,
                 delegataire: organisme,
-                r#type: spec.r#type.trim().to_string(),
+                r#type: Default::default(),
                 reference,
                 contribution: spec.contribution.clone(),
                 depuis: spec.depuis,
-                jusqu_a: spec.jusqu_a,
+                jusqu_a: None,
             };
             Ok((spec, a))
         })

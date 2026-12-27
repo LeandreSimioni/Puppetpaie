@@ -664,7 +664,7 @@ fn chaque_ligne_du_bareme_dit_a_qui_elle_va() {
         }
     }
     r.nommer(&droit::adhesions::casc_svp_base().unwrap_or_else(|e| panic!("{}", e.en_lignes())).dsn.lignes_bulletin);
-    r.nommer(&droit::organismes::base().unwrap_or_else(|e| panic!("{}", e.en_lignes())).ctp_urssaf.lignes_du_bulletin);
+    r.nommer(&droit::organismes::base().unwrap_or_else(|e| panic!("{}", e.en_lignes())).ctp_urssaf.lignes_du_bulletin.lignes);
     let Releve { lignes, nommees } = r;
     assert!(!lignes.is_empty());
     let orphelines: Vec<&String> = lignes.difference(&nommees).collect();

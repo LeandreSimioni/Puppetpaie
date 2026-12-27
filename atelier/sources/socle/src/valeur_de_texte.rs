@@ -36,6 +36,86 @@ impl<R: Regle> Regle for Option<R> {}
 
 impl<K, R: Regle> Regle for std::collections::BTreeMap<K, R> {}
 
+/// CE QU'UNE REGLE DESIGNE DANS LE LOGICIEL (la ligne du bulletin qu'elle prend, la population qu'elle vise, une option de
+/// calcul) : un choix parmi ceux que le code connait, ou des mots a nous. Il s'ecrit a cote des valeurs d'une regle, dans sa
+/// partie `designe` (`droit::source::regle!`), et ne porte jamais un nombre : un nombre vient d'un texte.
+#[diagnostic::on_unimplemented(message = "« {Self} » ne désigne rien du logiciel : ce que dit un texte se met parmi les valeurs de la règle, avec ses mots")]
+pub trait Designation {}
+
+impl Designation for bool {}
+
+impl<D: Designation> Designation for Option<D> {}
+
+impl<D: Designation> Designation for Vec<D> {}
+
+/// DES MOTS A NOUS dans une donnee livree (« la prévoyance et la santé ») : ils nomment, et ne portent aucun chiffre.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Mots(String);
+
+impl Mots {
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for Mots {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Mots, D::Error> {
+        let t = <String as serde::Deserialize>::deserialize(d)?;
+        match t.trim().is_empty() || t.chars().any(|c| c.is_ascii_digit()) {
+            true => Err(serde::de::Error::custom(format!("« {} » : des mots à nous, sans aucun chiffre", t))),
+            false => Ok(Mots(t)),
+        }
+    }
+}
+
+impl Designation for Mots {}
+
+/// DES MOTS QU'UN TEXTE ECRIT (le nom d'un organisme, son adresse) : les memes mots, a la suite. Les majuscules, la
+/// ponctuation et les puces ne comptent pas.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MotsDuTexte(String);
+
+impl MotsDuTexte {
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl std::fmt::Display for MotsDuTexte {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl ValeurDeTexte for MotsDuTexte {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<MotsDuTexte, D::Error> {
+        let t = <String as serde::Deserialize>::deserialize(d)?;
+        match mots_seuls(&t).trim().is_empty() {
+            true => Err(serde::de::Error::custom("aucun mot")),
+            false => Ok(MotsDuTexte(t)),
+        }
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        mots_seuls(texte).contains(&mots_seuls(&self.0))
+    }
+}
+
+/// Les mots d'un texte, en minuscules, chacun entre deux blancs.
+fn mots_seuls(t: &str) -> String {
+    let mots: Vec<String> = t.split(|c: char| !c.is_alphanumeric()).filter(|m| !m.is_empty()).map(str::to_lowercase).collect();
+    format!(" {} ", mots.join(" "))
+}
+
+/// CE TEXTE ECRIT-IL LE CODE `code`, entier (« P0983 », « 13000548100010 ») ? Ni lettre ni chiffre ne le touche.
+pub fn code_dit_dans(texte: &str, code: &str) -> bool {
+    !code.is_empty()
+        && texte.match_indices(code).any(|(i, _)| {
+            let bord = |c: Option<char>| c.is_none_or(|c| !c.is_alphanumeric());
+            bord(texte[..i].chars().next_back()) && bord(texte[i + code.len()..].chars().next())
+        })
+}
+
 /// UN NOMBRE QU'UN TEXTE FIXE, que ce texte peut poser en borne (`Borne`).
 pub trait NombreDeTexte: ValeurDeTexte + Copy + PartialOrd {
     /// Ce texte le dit-il, la ou ce qui l'`entoure` (avant lui, apres son unite) convient ?
@@ -120,6 +200,15 @@ impl<V: Copy + PartialOrd> Borne<V> {
         }
     }
 
+    /// JUSQU'OU VA DANS `v` LA TRANCHE QU'ELLE BORNE : pas plus loin que son nombre quand il la ferme (« inférieure ou égale à
+    /// 4 480 € »), jusqu'au bout de `v` quand il l'ouvre (« supérieure à 25 810 € »).
+    pub fn haut_de_la_tranche(self, v: V) -> V {
+        match self.sens {
+            Sens::InferieurA | Sens::AuPlus if v > self.nombre => self.nombre,
+            _ => v,
+        }
+    }
+
     /// Son nombre, pour le dire ou pour le reporter.
     pub fn nombre(self) -> V {
         self.nombre
@@ -177,6 +266,10 @@ impl<V: ValeurDeTexte> ValeurDeTexte for Option<V> {
 
     fn se_lit_dans(&self, texte: &str) -> bool {
         self.as_ref().is_none_or(|v| v.se_lit_dans(texte))
+    }
+
+    fn est_dite_par(&self, textes: &[&str]) -> bool {
+        self.as_ref().is_none_or(|v| v.est_dite_par(textes))
     }
 }
 
@@ -399,7 +492,8 @@ impl ValeurDeTexte for FractionDeTexte {
     }
 }
 
-/// PLUSIEURS VALEURS QU'UN MEME TEXTE DIT (« plus de 5 ans », « plus de 10 ans ») : au moins une, chacune dans ses mots.
+/// PLUSIEURS VALEURS QUE LES TEXTES D'UNE REGLE DISENT (« plus de 5 ans », « plus de 10 ans ») : au moins une, chacune dans
+/// ses mots.
 impl<V: ValeurDeTexte> ValeurDeTexte for Vec<V> {
     fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<V>, D::Error> {
         Ok(<Vec<Lue<V>> as serde::Deserialize>::deserialize(d)?.into_iter().map(|v| v.0).collect())
@@ -407,6 +501,10 @@ impl<V: ValeurDeTexte> ValeurDeTexte for Vec<V> {
 
     fn se_lit_dans(&self, texte: &str) -> bool {
         !self.is_empty() && self.iter().all(|v| v.se_lit_dans(texte))
+    }
+
+    fn est_dite_par(&self, textes: &[&str]) -> bool {
+        !self.is_empty() && self.iter().all(|v| v.est_dite_par(textes))
     }
 }
 
@@ -633,8 +731,10 @@ impl ValeurDeTexte for Jour {
     }
 
     fn se_lit_dans(&self, texte: &str) -> bool {
+        // « 1er janvier 2026 », ou « 01012026 » dans une fiche de parametrage.
         let dit = self.dit().to_lowercase();
-        a_plat(texte).split(&dit).collect::<Vec<_>>().windows(2).any(|w| !w[0].ends_with(|c: char| c.is_ascii_digit()) && !w[1].starts_with(|c: char| c.is_ascii_digit()))
+        code_dit_dans(texte, &self.jjmmaaaa())
+            || a_plat(texte).split(&dit).collect::<Vec<_>>().windows(2).any(|w| !w[0].ends_with(|c: char| c.is_ascii_digit()) && !w[1].starts_with(|c: char| c.is_ascii_digit()))
     }
 }
 

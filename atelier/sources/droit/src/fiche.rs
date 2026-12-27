@@ -3568,6 +3568,8 @@ choix! {
     pub enum Statut { Artiste = "artiste", Technicien = "technicien" }
 }
 
+impl socle::valeur_de_texte::Designation for Statut {}
+
 choix! {
     /// S21.G00.40.002.
     pub enum StatutConventionnel { Cadre03 = "03", Cadre04 = "04", AgentDeMaitrise = "05", Employe06 = "06", Employe07 = "07" }

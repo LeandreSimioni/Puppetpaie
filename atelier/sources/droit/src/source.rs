@@ -187,6 +187,8 @@ pub enum Emetteur {
     Boss,
     /// Le ministere du travail : ses circulaires, au Bulletin officiel du ministere.
     Ministere,
+    /// Le ministere de la Culture : son guide des obligations sociales du spectacle.
+    Culture,
     /// La DGFiP : BOFiP, notices des formulaires.
     Dgfip,
     Urssaf,
@@ -229,6 +231,7 @@ impl Emetteur {
             Emetteur::Loi | Emetteur::CourDeCassation | Emetteur::Convention | Emetteur::Syndicat | Emetteur::Messagerie | Emetteur::EditeurDeLogiciel => return None,
             Emetteur::Boss => "BOSS",
             Emetteur::Ministere => "Ministère du travail",
+            Emetteur::Culture => "Ministère de la Culture",
             Emetteur::Dgfip => "Impôts",
             Emetteur::Urssaf => "Urssaf",
             Emetteur::Unedic => "Unédic",
@@ -759,13 +762,15 @@ fn porte_un_montant(citation: &str) -> bool {
 
 /// UNE REGLE QU'UN TEXTE FIXE (« Le glossaire ») : ses valeurs, et le texte qui les dit. Elle ne se lit pas sans sa
 /// `source`, ni si une de ses valeurs n'est pas dans les mots cites (`socle::valeur_de_texte`) : le calcul, le « i » qui
-/// l'explique et la veille du dimanche partent du meme endroit.
+/// l'explique et la veille du dimanche partent du meme endroit. Ce qu'elle `designe` dans le logiciel (une ligne du
+/// bulletin, une population) se met a part, et ne porte aucun nombre (`socle::valeur_de_texte::Designation`).
 macro_rules! regle {
-    ($(#[$m:meta])* pub struct $nom:ident { $($(#[$c:meta])* pub $champ:ident: $type:ty,)* }) => {
+    ($(#[$m:meta])* pub struct $nom:ident { $($(#[$c:meta])* pub $champ:ident: $type:ty,)* } $(designe { $($(#[$n:meta])* pub $nomme:ident: $sorte:ty,)* })?) => {
         $(#[$m])*
         #[derive(Debug, Clone)]
         pub struct $nom {
             $($(#[$c])* pub $champ: $type,)*
+            $($(pub $nomme: $sorte,)*)?
             pub source: $crate::source::Fondement,
         }
 
@@ -775,6 +780,7 @@ macro_rules! regle {
                 #[serde(deny_unknown_fields)]
                 struct Ecrite {
                     $($champ: socle::valeur_de_texte::Lue<$type>,)*
+                    $($($(#[$n])* $nomme: $sorte,)*)?
                     source: $crate::source::Fondement,
                     #[serde(rename = "quoi")]
                     _quoi: Option<String>,
@@ -785,11 +791,11 @@ macro_rules! regle {
                 $(if !socle::valeur_de_texte::ValeurDeTexte::est_dite_par(&e.$champ.0, &e.source.citations()) {
                     return Err(serde::de::Error::custom($crate::source::FauteDeSource::ValeurAbsenteDuTexte(stringify!($champ))));
                 })*
-                Ok($nom { $($champ: e.$champ.0,)* source: e.source })
+                Ok($nom { $($champ: e.$champ.0,)* $($($nomme: e.$nomme,)*)? source: e.source })
             }
         }
 
-        impl socle::valeur_de_texte::Regle for $nom {}
+        impl socle::valeur_de_texte::Regle for $nom $(where $($sorte: socle::valeur_de_texte::Designation,)*)? {}
     };
 }
 pub(crate) use regle;

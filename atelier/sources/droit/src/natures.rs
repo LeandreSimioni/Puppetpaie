@@ -27,6 +27,8 @@ pub enum Paie {
     Mensuelle,
 }
 
+impl socle::valeur_de_texte::Designation for Paie {}
+
 impl Paie {
     /// La population, telle que les fichiers livres l'ecrivent : `intermittent` (a l'activite), `permanent` (au mois).
     pub fn population(self) -> &'static str {
@@ -36,8 +38,8 @@ impl Paie {
         }
     }
 
-    /// La population au pluriel, telle que `organismes-base.json` dit ceux qu'un contrat couvre (`beneficiaires`) :
-    /// `intermittents`, `permanents`.
+    /// La population au pluriel, telle que l'ecran dit ceux qu'un contrat d'organisme couvre : `intermittents`,
+    /// `permanents`.
     pub fn au_pluriel(self) -> &'static str {
         match self {
             Paie::Activite => "intermittents",
@@ -74,22 +76,6 @@ pub mod population {
             match Option::<String>::deserialize(d)? {
                 Some(t) => lue(&t).map(Some),
                 None => Ok(None),
-            }
-        }
-    }
-
-    /// La population au pluriel (`Paie::au_pluriel`) : ceux qu'un contrat d'organisme couvre. Un autre mot se refuse a
-    /// la lecture, en le nommant.
-    pub mod au_pluriel {
-        use super::Paie;
-        use serde::Deserialize;
-
-        pub fn deserialize<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Paie, D::Error> {
-            let texte = String::deserialize(d)?;
-            match texte.as_str() {
-                "intermittents" => Ok(Paie::Activite),
-                "permanents" => Ok(Paie::Mensuelle),
-                _ => Err(serde::de::Error::custom(format!("{} n'est pas une population : intermittents ou permanents", socle::fichiers::repr(&texte)))),
             }
         }
     }
@@ -318,6 +304,8 @@ macro_rules! codes_fermes {
             }
         }
 
+        impl socle::valeur_de_texte::Designation for $nom {}
+
         impl Ord for $nom {
             fn cmp(&self, autre: &Self) -> std::cmp::Ordering {
                 self.code().cmp(autre.code())
@@ -410,6 +398,8 @@ macro_rules! codes_fermes {
                 match self { $( $nom::$v => <[$crate::natures::VersionDeLaNorme]>::first(&[$( $crate::natures::VersionDeLaNorme::$jusqu )?]).copied(), )* }
             }
         }
+
+        impl socle::valeur_de_texte::Designation for $nom {}
 
         impl Ord for $nom {
             fn cmp(&self, autre: &Self) -> std::cmp::Ordering {

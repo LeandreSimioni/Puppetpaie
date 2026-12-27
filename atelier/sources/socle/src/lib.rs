@@ -161,6 +161,8 @@ macro_rules! noms_fermes {
             }
         }
 
+        impl $crate::valeur_de_texte::Designation for $nom {}
+
         impl Ord for $nom {
             fn cmp(&self, autre: &Self) -> std::cmp::Ordering {
                 self.nom().cmp(autre.nom())

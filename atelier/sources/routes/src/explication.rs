@@ -35,13 +35,15 @@ pub const ROUTES: &[Fiche] = &[Fiche {
 }];
 
 socle::noms_fermes! {
-    /// OU VIT LA CASE DONT ON LIT LE « i » : une des trois fiches, la carte d'un engagement ; ou une page de la
+    /// OU VIT LA CASE DONT ON LIT LE « i » : une des trois fiches, la carte d'un engagement, un contrat de la page des
+    /// organismes ; ou une page de la
     /// Configuration, dont la cle est celle de son onglet.
     LieuDeLaCase, "un lieu de case" {
         Entreprise = "entreprise" : "Fiche Employeur",
         Salarie = "salarie" : "Fiche d'un salarié",
         Spectacle = "spectacle" : "Fiche d'un spectacle",
         Engagement = "engagement" : "Engagement",
+        Contrat = "contrat" : "Contrat d'un organisme",
         Page = "page" : "Page de la Configuration",
     }
 }
@@ -86,6 +88,11 @@ impl LeI {
     /// Celui de la case `dans` de la structure `cle` de la fiche `nom`.
     pub(crate) fn d_une_partie(nom: NomDeFiche, cle: CaseDeFiche, dans: &Chemin) -> LeI {
         LeI::de(nom.into(), format!("{}.{}", cle.nom(), dans))
+    }
+
+    /// Celui du contrat `cle` de la page des organismes : ce que la convention en dit.
+    pub(crate) fn du_contrat(cle: &droit::organismes::CleDeContrat) -> LeI {
+        LeI::de(LieuDeLaCase::Contrat, cle.to_string())
     }
 
     /// Celui d'une page de la Configuration.
@@ -195,6 +202,10 @@ fn explication(ctx: &Contexte, c: ChargeDeLExplication) -> R<Explication> {
             let champ = Champ::TOUS.iter().copied().find(|x| x.nom() == case).ok_or_else(sans_i)?;
             let i = crate::ouverture::i_de_la_case(champ).ok_or_else(sans_i)?;
             (engagement::carte::libelle(champ).to_string(), Expliquee::de(Some(&i(&*droit::avis::textes()?)?), Vec::new()))
+        }
+        LieuDeLaCase::Contrat => {
+            let contrat = droit::organismes::attendus(ctx)?.into_iter().find(|a| a.cle.as_str() == case).ok_or_else(sans_i)?;
+            (contrat.quoi, Expliquee::de(contrat.i.as_ref(), Vec::new()))
         }
         LieuDeLaCase::Page => {
             let p = PageDeLaConfiguration::de_l_onglet(case)?;

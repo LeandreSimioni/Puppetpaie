@@ -385,7 +385,7 @@ impl Lecture<'_> {
         }
         let Some(premier) = nommes.first().cloned() else {
             if self.orgs.lignes_au_bordereau_urssaf().contains(id) {
-                return Ok(Ok(CleDOrganisme::Dsn(self.orgs.urssaf()?.siret.clone())));
+                return Ok(Ok(CleDOrganisme::Dsn(self.orgs.urssaf().siret.clone())));
             }
             return Ok(Err("rien ne dit à quel organisme elle va.".to_string()));
         };

@@ -814,7 +814,7 @@ fn mandat_dit(racine: &Path, flux: Option<&IdDeFlux>, publication: Option<Moment
     };
     let organisme = match annonce.as_ref().and_then(|a| a.ops.as_ref()) {
         Some(ops) => Some(match droit::organismes::base()?.versement(ops) {
-            Some(v) => v.nom.clone(),
+            Some(v) => v.nom.to_string(),
             None => format!("l'organisme {}", ops),
         }),
         None => None,

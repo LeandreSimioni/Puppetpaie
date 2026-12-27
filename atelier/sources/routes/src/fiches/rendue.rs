@@ -367,6 +367,11 @@ pub(crate) struct PartieDeLaFiche {
 }
 
 impl<K> CaseDeLaFiche<K> {
+    /// La meme, avec son « i ».
+    pub(crate) fn avec_i(self, i: Option<LeI>) -> CaseDeLaFiche<K> {
+        CaseDeLaFiche { i, ..self }
+    }
+
     /// UNE CASE FAITE DE CASES QU'UN ECRAN OU UNE BOITE DE SAISIE REND HORS D'UNE FICHE (`EcranRendu` : un contrat de la
     /// DSN ; `imprevus::SaisieDUnImprevu` : le jour et l'heure ou l'on a su l'accident) : sa cle, son libelle, sa valeur,
     /// celles de ses parties qui se saisissent, ce que le moteur dit sous elle et ses temps en mots ; de base, sur toute

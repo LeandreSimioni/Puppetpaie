@@ -913,6 +913,8 @@ forme! {
 #[serde(try_from = "String", into = "String")]
 pub struct IdDeCotisation(std::borrow::Cow<'static, str>);
 
+impl socle::valeur_de_texte::Designation for IdDeCotisation {}
+
 impl IdDeCotisation {
     /// La cle ecrite `texte` ; vide, elle se refuse.
     pub fn lire(texte: &str) -> socle::echec::R<IdDeCotisation> {

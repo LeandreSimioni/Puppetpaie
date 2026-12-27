@@ -724,15 +724,17 @@ const ANCIENS_COMPTES: &[(&str, &str)] = &[
 /// (`ANCIENS_COMPTES`) : l'Urssaf au 431000, les deux Audiens au 437100, France Travail au 437200, la Caisse des Congés
 /// Spectacles au 437300, Audiens Sante Prevoyance (CASC-SVP, FNAS, FCAP) au 437400.
 fn anciens_organismes(ancien: &str) -> R<Vec<CleDOrganisme>> {
-    let cles: &[&str] = match ancien {
-        "431000" => &["78861779300013"],
-        "437100" => &["44832375800038", "P0983"],
-        "437200" => &["13000548100010"],
-        "437300" => &["77567608300030"],
-        "437400" => &["P0983"],
+    let base = droit::organismes::base()?;
+    let v = &base.versements;
+    let siens: &[&droit::organismes::Versement] = match ancien {
+        "431000" => &[&v.urssaf],
+        "437100" => &[&v.retraite, &v.prevoyance],
+        "437200" => &[&v.france_travail],
+        "437300" => &[&v.conges_spectacles],
+        "437400" => &[&v.prevoyance],
         _ => &[],
     };
-    cles.iter().map(|c| CleDOrganisme::lire(c)).collect()
+    Ok(siens.iter().map(|v| CleDOrganisme::Dsn(v.siret.clone())).collect())
 }
 
 /// Les noms que le plan livre de cette version donnait a ses comptes de tiers (sa cle `tiers`).

@@ -187,7 +187,7 @@ impl Organisme {
 }
 
 /// Les organismes de la compagnie : ses versements et ses adhesions (`mur::organismes`), et la partie normative
-/// livree (`organismes-base.json`), qui porte les adresses et les organismes que la branche designe.
+/// livree (`organismes-base.json`), qui porte les adresses et les organismes que la branche nomme.
 struct Organismes {
     compagnie: droit::organismes::Organismes,
     idcc: Option<droit::fiche::Idcc>,
@@ -201,24 +201,22 @@ impl Organismes {
     /// L'organisme de ce siret : son nom, et l'adresse que la donnee livree lui donne.
     fn par_siret(&self, siret: &droit::organismes::IdentifiantDOrganisme) -> Option<Organisme> {
         let v = self.compagnie.base.versement(siret)?;
-        Some(Organisme { nom: v.nom.clone(), adresse: v.adresse.clone() })
+        Some(Organisme { nom: v.nom.to_string(), adresse: v.adresse.as_ref().map(ToString::to_string) })
     }
 
     /// La caisse de retraite complementaire : l'organisme a qui la compagnie verse la cotisation du regime unifie
     /// Agirc-Arrco (code 131 du bloc S21.G00.81, `organismes-base.json`).
     fn retraite(&self) -> Option<Organisme> {
-        let v = self.compagnie.versements().iter().find(|v| v.codes81.iter().any(|c| *c == droit::code_cotisation::CodeCotisation81::AgircArrco.into()))?;
+        let v = self.compagnie.versements().into_iter().find(|v| v.codes81.iter().any(|c| *c == droit::code_cotisation::CodeCotisation81::AgircArrco.into()))?;
         self.par_siret(&v.siret)
     }
 
     /// L'organisme de l'adhesion `cle` (la prevoyance, la sante) : celui que la compagnie a enregistre, sinon celui que
-    /// la branche designe (`organisme_fixe` des contrats de `organismes-base.json`). `None` : elle n'a pas ce contrat.
+    /// sa convention nomme pour ses permanents. `None` : ni l'un ni l'autre ne le disent.
     fn adhesion(&self, cle: &droit::organismes::CleDeContrat) -> Option<Organisme> {
         let enregistre = self.compagnie.adhesions_prevoyance.iter().find(|a| a.cle == *cle).map(|a| &a.delegataire);
-        let designe = || {
-            self.compagnie.base.contrats_de(self.idcc.as_ref()).filter(|c| c.cle == *cle && c.organisme_fixe).find_map(|c| c.organisme.as_ref())
-        };
-        self.par_siret(enregistre.or_else(designe)?)
+        let nomme = || self.compagnie.base.permanents(self.idcc.as_ref()).zip(cle.role()).and_then(|(p, role)| p.de(role).organisme.as_ref());
+        self.par_siret(enregistre.or_else(nomme)?)
     }
 }
 

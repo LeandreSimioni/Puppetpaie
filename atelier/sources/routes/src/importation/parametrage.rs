@@ -105,7 +105,9 @@ fn poser_organismes(ctx: &Contexte, lecture: &LectureDsn, faits: &mut Vec<String
     };
     let lignes = ecran.lignes();
     let fixes: Vec<String> = lignes.iter().filter_map(libelle_de).map(|l| l.to_uppercase()).collect();
-    let a_saisir: Vec<&Ligne> = lignes.iter().filter(|l| libelle_de(l).is_none()).collect();
+    // Une reference que la convention propose n'est pas saisie : elle attend encore, si aucune adhesion de la DSN ne la porte.
+    let portee = |r: &str| lecture.adhesions.iter().any(|a| a.libelle.trim().eq_ignore_ascii_case(r));
+    let a_saisir: Vec<&Ligne> = lignes.iter().filter(|l| libelle_de(l).is_none_or(|r| l.libelle_propose && !portee(&r))).collect();
     let libelle = |a: &Adhesion| a.libelle.trim().to_string();
     let libres: Vec<&Adhesion> =
         lecture.adhesions.iter().filter(|a| !libelle(a).is_empty() && !fixes.contains(&libelle(a).to_uppercase())).collect();

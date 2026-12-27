@@ -416,6 +416,9 @@ lisent au-dessus du type, dans le code.
 | identifiant d'un service de prévention et de santé au travail | `IdentifiantSpst` | `droit/src/fiche.rs` |
 | identifiant du taux de PAS | `IdentifiantDuTauxPas` | `droit/src/pas.rs` |
 | clé d'un contrat d'organisme | `CleDeContrat` | `droit/src/organismes.rs` |
+| contrat d'organisme qu'un texte donne entier aux intermittents | `ContratDonne` | `droit/src/organismes.rs` |
+| organisme qu'une convention nomme pour une garantie des permanents, ou son silence | `OrganismeDUnPermanent` | `droit/src/organismes.rs` |
+| code d'une option de santé, tel que l'organisme l'écrit | `CodeOption` | `droit/src/organismes.rs` |
 | accord de salaires | `AccordDeSalaires` | `droit/src/minima.rs` |
 | classe d'un échec noté | `ClasseNotee` | `socle/src/echec.rs` |
 | case d'une saisie qu'un refus nomme | `CaseDeLaSaisie` | `socle/src/echec.rs` |
@@ -856,6 +859,10 @@ lisent au-dessus du type, dans le code.
 | règle qu'un texte fixe, ses valeurs dites par sa citation | `droit::regles::Regles` et ses règles (`regle!`) | `droit/src/regles.rs`, `droit/src/source.rs` |
 | groupe de règles : rien n'y entre qui n'en soit une, un nombre seul ne compile pas | `Regle` (`regles!`) | `droit/src/source.rs`, `socle/src/valeur_de_texte.rs` |
 | nombre par lequel un texte divise, jamais nul | `Diviseur<G>` | `socle/src/valeur_de_texte.rs` |
+| ce que le logiciel nomme à côté d'une règle (une rubrique, un motif, un libellé) sans être une valeur d'un texte | `Designation` (`regle!`, `designe`) | `socle/src/valeur_de_texte.rs` |
+| mots à nous, sans aucun chiffre | `Mots` | `socle/src/valeur_de_texte.rs` |
+| mots repris d'un texte, que sa citation dit | `MotsDuTexte` | `socle/src/valeur_de_texte.rs` |
+| tous les combien un texte révise sa valeur | `Revision` | `socle/src/valeur_de_texte.rs` |
 | contribution annuelle, payée hors DSN une fois l'an | `ContributionAnnuelle` | `declarations/src/etats_organismes.rs` |
 | clé d'échéance | `CleDEcheance` | `routes/src/rappels.rs` |
 | échéance de l'année | `CleDAnnuelle` | `routes/src/rappels.rs` |
@@ -1256,7 +1263,7 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
   `FormeDEngagement`, et le contrat parti, `envois::ligne::ContratParti`. Ce qu'une pièce ou un organisme dit d'un
   contrat est une autre notion : « contrat déclaré ou attesté », qui suit ; ce que l'engagement fait signer et déclare
   : son numéro et ses termes. `ContratEcrit`, `ContratParti`, `ContratLu`, `ContratAtteste`, `ContratDeclare`… sont
-  des lectures, à ranger par origine ; `droit::organismes::Contrat` est un contrat d'organisme, à renommer.
+  des lectures, à ranger par origine.
 - **contrat déclaré ou attesté** : ce qu'une pièce ou un organisme en dit ; une forme par pièce, à sa porte : le bloc
   40 d'une DSN lue, `declarations::dsn_lue::ContratDeclare`, et ce que la dernière DSN reprise en déclare pour un
   contrat de permanent dont la nature est à dire, son `ContratDeclare` avec la nature et le salaire d'un mois entier,

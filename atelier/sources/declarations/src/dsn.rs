@@ -40,7 +40,6 @@ use droit::pas::{self, TauxRecu, ZONE_DEFAUT};
 
 pub const LOGICIEL: &str = "PUPPETPAIE";
 pub const VERSION: &str = "1.0.0";
-pub const SIRET_FRANCE_TRAVAIL: IdentifiantDOrganisme = IdentifiantDOrganisme::du_moteur("13000548100010");
 
 /// Le code de `v` si la liste de la norme `norme` l'a ; sinon le refus `HorsDeLaVersion` (« Une rubrique assortie d'une
 /// liste de valeurs ne peut contenir qu'une des valeurs indiquees dans cette liste », cahier 2027.1.1 p. 86,
@@ -1800,7 +1799,7 @@ fiche de paramétrage Audiens, groupes << PERMANENT SVP SANTE >>, `organismes-ba
         libelle,
         reference
     );
-    if bareme::alsace_moselle(ent, &p.salarie) && !options.regime_local {
+    if bareme::alsace_moselle(ent, &p.salarie) {
         return Err(refus!(
             "{} : ses options sont du régime général (GE), et ce salarié relève du régime local d'Alsace-Moselle — le code \
 de son option n'est dans aucune fiche de paramétrage du dépôt. Il se lit sur la fiche de paramétrage Audiens de la \
@@ -1812,7 +1811,7 @@ compagnie ; rien n'est déclaré.",
     let au_mois = p.engagement.nat()?.au_mois();
     let choix = au_mois.as_ref().and_then(|au| p.salarie.permanent.ouvrir(au).sante_svp.dite());
     let niveau = choix.and_then(|c| c.niveau.dite());
-    let (Some(choix), Some(codes)) = (choix, niveau.and_then(|niveau| options.niveaux.get(niveau))) else {
+    let (Some(choix), Some(codes)) = (choix, niveau.and_then(|niveau| options.regime_general.get(niveau))) else {
         return Err(socle::echec::a_la_cle(
             &format!(
                 "{} : elle se lit sur la fiche du salarié ({}) (son niveau, son conjoint, ses enfants), d'après son bulletin d'adhésion — la même fiche que sa cotisation. Rien n'est déclaré.",
@@ -4452,7 +4451,7 @@ fn assiette_declaree(cle: CleCtp, r: &Regularisation, part: &PartDeclaree, bar: 
 /// garde que « pour regularisation des periodes anterieures a 2025 » (cahier technique 2026.1, p. 302 et 305 ;
 /// `atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt`, lignes 79-81).
 fn sert_a_un_versement(orgs: &Organismes, code: CodeCotisation81) -> bool {
-    orgs.versements().iter().filter(|v| !v.est_urssaf()).any(|v| v.codes81.iter().any(|c| c.code == code))
+    orgs.versements().iter().filter(|v| !orgs.est_urssaf(v)).any(|v| v.codes81.iter().any(|c| c.code == code))
 }
 
 /// `cumuler_totaux` de ce qui a ete DECLARE pour le contrat d'une regularisation, sa part `part` : ses lignes 81
@@ -5219,11 +5218,11 @@ fn forfait_social_du_mois(siens: &[&Regularisation], rappels: &[&Paie], bar: &Ba
 }
 
 /// S21.G00.20.002 d'un versement : la reference de l'organisme, le compte France Travail de la fiche Employeur.
-pub fn reference_versement(v: &Versement, ent: &ChampsEntreprise) -> Option<String> {
-    if v.siret != SIRET_FRANCE_TRAVAIL {
-        return None;
+pub fn reference_versement(v: &Versement, ent: &ChampsEntreprise) -> R<Option<String>> {
+    if v.siret != droit::organismes::base()?.versements.france_travail.siret {
+        return Ok(None);
     }
-    ent.france_travail_dossier_recouvrement.portee().map(|s| s.trim().to_string())
+    Ok(ent.france_travail_dossier_recouvrement.portee().map(|s| s.trim().to_string()))
 }
 
 /// Le montant d'un versement : la somme des totaux du mois dont la cle va a ce versement (`Organismes::versement_de_la_cle`,
@@ -5425,7 +5424,7 @@ fn versement_complementaire(
     let montant = a_verser_aux_composants(composants).montant;
     let mut f = Fichier::nouveau();
     f.add(droit::rubrique!("S21.G00.20.001"), v.siret.clone());
-    if let Some(r) = reference_versement(v, ent) {
+    if let Some(r) = reference_versement(v, ent)? {
         f.add(droit::rubrique!("S21.G00.20.002"), r);
     }
     f.add_case(droit::rubrique!("S21.G00.20.003"), &banque.bic, &droit::fiche::LaBanque, droit::fiche::CaseBanque::Bic)?;
@@ -6590,11 +6589,11 @@ certificat de conformité du dépôt précédent.",
         f.ecrire_code(droit::cotisation_etablissement::CotisationDEtablissement::ExonerationTaxeDApprentissage)?;
         f.add(droit::rubrique!("S21.G00.82.003"), mois.premier_jour().jjmmaaaa());
         f.add(droit::rubrique!("S21.G00.82.004"), mois.dernier_jour().jjmmaaaa());
-        f.add(droit::rubrique!("S21.G00.82.005"), &orgs.urssaf()?.siret);
+        f.add(droit::rubrique!("S21.G00.82.005"), &orgs.urssaf().siret);
     }
     let versements = orgs.versements();
     if let Some(d) = &doeth {
-        let org_urssaf = orgs.urssaf()?.siret.clone();
+        let org_urssaf = orgs.urssaf().siret.clone();
         for (code, montant) in d.blocs_82() {
             f.add(droit::rubrique!("S21.G00.82.001"), norme::montant(montant));
             f.ecrire_code(code)?;
@@ -6604,7 +6603,7 @@ certificat de conformité du dépôt précédent.",
         }
     }
     if let Some(c) = &csa {
-        let org_urssaf = orgs.urssaf()?.siret.clone();
+        let org_urssaf = orgs.urssaf().siret.clone();
         let (code, montant) = c.bloc_82();
         f.add(droit::rubrique!("S21.G00.82.001"), norme::montant(montant));
         f.ecrire_code(code)?;
@@ -6662,23 +6661,13 @@ certificat de conformité du dépôt précédent.",
     }
 
     let echeance_dsn = ctx.echeance_dsn()?;
-    let echeances: HashMap<IdentifiantDOrganisme, Jour> = [
-        (SIRET_FRANCE_TRAVAIL, echeance_mois_suivant(mois, echeance_dsn)),
-        // AUDIENS SANTE PREVOYANCE : le 25 du mois qui suit le mois declare, date qui « doit etre
-        // renseignee dans le bloc paiement a destination d'Audiens Sante Prevoyance (P0983) » (Audiens, dossier DSN,
-        // `atelier/reference/sources/audiens-dsn/` ; `jour_de_paiement` de `donnees/organismes-base.json`). Elle etait
-        // la fin du mois suivant le trimestre, pour un versement pourtant mensuel.
-        (
-            droit::organismes::AUDIENS,
-            echeance_mois_suivant(
-                mois,
-                crate::ordres_paiement::jour_de_paiement(&droit::organismes::AUDIENS)?.ok_or_else(|| socle::echec::livree(&droit::organismes::BASE, "P0983.jour_de_paiement"))?,
-            ),
-        ),
-    ]
-    .into_iter()
-    .collect();
-    let urssaf = orgs.urssaf()?;
+    // Les deux versements dont la DSN ecrit la date : France Travail, a l'echeance de la DSN ; Audiens Sante Prevoyance, au
+    // jour qu'Audiens dit (`Versement::jour_de_paiement`).
+    let versements_dits = &orgs.base.versements;
+    let echeances: HashMap<IdentifiantDOrganisme, Jour> = std::iter::once((versements_dits.france_travail.siret.clone(), echeance_mois_suivant(mois, echeance_dsn)))
+        .chain(versements_dits.prevoyance.jour_de_paiement.map(|j| (versements_dits.prevoyance.siret.clone(), echeance_mois_suivant(mois, j.a_ecrire()))))
+        .collect();
+    let urssaf = orgs.urssaf();
     let lignes_23 = lignes_bordereau(&refs, &orgs, ent0, &nic, &bar, solde_ta.as_ref(), doeth.as_ref(), csa.as_ref(), mois, &Seuils::du_mois(ctx, mois)?)?;
     let mut lignes_o = Vec::new();
     let mut montants_o = Vec::new();
@@ -6706,7 +6695,7 @@ certificat de conformité du dépôt précédent.",
         orgs.adhesions_prevoyance.iter().map(|a| a.delegataire.clone()).collect();
     let mut places_oc: Vec<(usize, &Versement)> = Vec::new();
     for v in versements {
-        if sans_individu && !v.est_urssaf() {
+        if sans_individu && !orgs.est_urssaf(v) {
             continue;
         }
         let siret = v.siret.clone();
@@ -6717,7 +6706,7 @@ certificat de conformité du dépôt précédent.",
             ordres.push(None);
             continue;
         }
-        let (montant, destinataire, reste, deduit) = if v.est_urssaf() {
+        let (montant, destinataire, reste, deduit) = if orgs.est_urssaf(v) {
             (verse_urssaf.montant, Destinataire::Urssaf, credit.max(Montant::ZERO) - deduit_urssaf, deduit_urssaf)
         } else {
             let m = montant_versement(&orgs, v, &totaux_avec_regs);
@@ -6731,7 +6720,7 @@ certificat de conformité du dépôt précédent.",
         };
         ordres.push(Some(OrdreDePaiement {
             organisme: siret.clone(),
-            reference: reference_versement(v, &ent),
+            reference: reference_versement(v, &ent)?,
             montant,
             periode: periode_du_mois,
             date_paiement: echeances.get(&siret).copied(),
@@ -6739,7 +6728,7 @@ certificat de conformité du dépôt précédent.",
             credit: bordereau::credit(destinataire, reste, deduit)?,
         }));
         f.add(droit::rubrique!("S21.G00.20.001"), &siret);
-        if let Some(r) = reference_versement(v, &ent) {
+        if let Some(r) = reference_versement(v, &ent)? {
             f.add(droit::rubrique!("S21.G00.20.002"), r);
         }
         f.add_case(droit::rubrique!("S21.G00.20.003"), &banque.bic, &droit::fiche::LaBanque, droit::fiche::CaseBanque::Bic)?;
@@ -7027,7 +7016,7 @@ bloc S21.G00.20 qui les paie ne se devine pas. Si ce code d'organisme a été sa
             if let Some((_, i)) = places_ordres_oc.iter().find(|(s, _)| *s == siret) {
                 ordres[*i] = Some(OrdreDePaiement {
                     organisme: siret.clone(),
-                    reference: reference_versement(v, &ent),
+                    reference: reference_versement(v, &ent)?,
                     montant: a.montant,
                     periode: periode_du_mois,
                     date_paiement: echeances.get(&siret).copied(),
@@ -7108,12 +7097,10 @@ mod tests {
     fn le_dossier_france_travail_de_la_fiche_part_dans_la_dsn() {
         let base = droit::organismes::base().unwrap();
         let fiche = ChampsEntreprise { france_travail_dossier_recouvrement: Some("CS00000001".into()), ..Default::default() };
-        let ft = base.versement(&SIRET_FRANCE_TRAVAIL).unwrap();
-        assert_eq!(reference_versement(ft, &fiche).as_deref(), Some("CS00000001"));
-        assert_eq!(reference_versement(ft, &ChampsEntreprise::default()), None);
-        let urssaf = IdentifiantDOrganisme::lire("78861779300013").unwrap();
-        assert_eq!(reference_versement(base.versement(&urssaf).unwrap(), &fiche), None);
-        assert_eq!(SIRET_FRANCE_TRAVAIL.as_str(), "13000548100010");
+        let ft = &base.versements.france_travail;
+        assert_eq!(reference_versement(ft, &fiche).unwrap().as_deref(), Some("CS00000001"));
+        assert_eq!(reference_versement(ft, &ChampsEntreprise::default()).unwrap(), None);
+        assert_eq!(reference_versement(&base.versements.urssaf, &fiche).unwrap(), None);
     }
 
     // Le tableau des usages (`atelier/reference/norme-dsn/dsn-cahier-technique-2026.1-usages.txt`).

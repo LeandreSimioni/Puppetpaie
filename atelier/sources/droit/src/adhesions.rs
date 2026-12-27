@@ -114,7 +114,7 @@ pub fn casc_svp(ent: &crate::fiche::ChampsEntreprise, eff: &crate::contexte::Eff
         cle: crate::organismes::CASC,
         libelle: d.contrat.clone(),
         delegataire: d.organisme.clone(),
-        r#type: "02".into(),
+        r#type: Default::default(),
         reference: d.identifiant.clone(),
         contribution: None,
         depuis: None,

@@ -430,16 +430,9 @@ fn nom_de_la_dsn(m: Mois, partie: bool) -> String {
     format!("DSN {}{}", socle::texte::de(&m.libelle(Graphie::Accentuee)), if partie { "" } else { " (à déposer)" })
 }
 
-/// SIRET -> libelle, lu dans les organismes de la compagnie (`mur::organismes`).
-fn libelles_organismes(ctx: &Contexte) -> R<Vec<(droit::organismes::IdentifiantDOrganisme, String)>> {
-    let mut out: Vec<(droit::organismes::IdentifiantDOrganisme, String)> = Vec::new();
-    for v in mur::organismes(ctx)?.versements() {
-        match out.iter_mut().find(|(c, _)| *c == v.siret) {
-            Some(x) => x.1 = v.libelle.clone(),
-            None => out.push((v.siret.clone(), v.libelle.clone())),
-        }
-    }
-    Ok(out)
+/// SIRET -> nom, lu dans les organismes de la compagnie (`mur::organismes`).
+fn noms_des_organismes(ctx: &Contexte) -> R<Vec<(droit::organismes::IdentifiantDOrganisme, String)>> {
+    Ok(mur::organismes(ctx)?.versements().into_iter().map(|v| (v.siret.clone(), v.nom.to_string())).collect())
 }
 
 /// Chaque versement que la DSN de chaque mois ordonne (bloc S21.G00.20), partie
@@ -447,7 +440,7 @@ fn libelles_organismes(ctx: &Contexte) -> R<Vec<(droit::organismes::IdentifiantD
 pub fn versements_organismes(ctx: &Contexte, d: &Demande, dsn_du_mois: DsnDuMois) -> R<Tableau> {
     let p = Periode::de(ctx, d, true)?;
     let mut avert = Vec::new();
-    let noms = libelles_organismes(ctx)?;
+    let noms = noms_des_organismes(ctx)?;
     let mut lignes = Vec::new();
     for (m, _nic, f, partie) in dsn_des_mois(ctx, &p, &mut avert, dsn_du_mois)? {
         for o in &f.ordres {

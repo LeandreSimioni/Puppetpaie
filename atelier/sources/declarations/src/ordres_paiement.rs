@@ -101,7 +101,7 @@ pub fn decrire(ordres: &[crate::dsn::OrdreDePaiement], mois: Mois, jour_echeance
         let organisme = if dgfip {
             "DGFiP".to_string()
         } else if let Some(n) = norme {
-            n.nom.clone()
+            n.nom.to_string()
         } else if est_urssaf {
             "Urssaf".to_string()
         } else {
@@ -126,14 +126,14 @@ pub fn decrire(ordres: &[crate::dsn::OrdreDePaiement], mois: Mois, jour_echeance
             let tete: String = c.next().into_iter().flat_map(char::to_uppercase).collect();
             tete + c.as_str()
         };
-        let jour_norme = norme.and_then(|v| v.jour_de_paiement);
+        let jour_norme = norme.and_then(|v| v.jour_de_paiement).map(|j| j.a_ecrire());
         let (date, quand_dit, source): (Option<Jour>, String, Option<Selon>) = if let Some(j) = o.date_paiement {
             (Some(j), format!("le {}", j.jj_mm_aaaa()), Some((&textes.paiement_dit_par_la_dsn).into()))
         } else if est_urssaf || dgfip {
             let e = crate::echeance_dsn::du_mois(mois, jour_echeance)?;
             (Some(e.nominale), format!("au plus tard le {}", e.nominale.jj_mm_aaaa()), Some(if dgfip { &textes.paiement_de_l_impot } else { &textes.paiement_a_l_urssaf }.into()))
         } else if let Some(jour) = jour_norme {
-            let j = jour_du_mois_suivant(mois, jour as u32)?;
+            let j = jour_du_mois_suivant(mois, jour)?;
             (Some(j), format!("le {}", j.jj_mm_aaaa()), Some((&textes.paiement_a_audiens).into()))
         } else if est_agirc_arrco(norme) {
             let j = dernier_ouvre_du_mois_suivant(&o.periode.fin())?;
@@ -175,10 +175,4 @@ pub struct OrdreEnClair {
     /// Le trop-verse de l'ordre (`dsn::OrdreDePaiement.credit`) : ce qu'il ne reprend pas, ce qu'il reprend, et ce que la compagnie
     /// en fait.
     pub credit: Option<bordereau::Credit>,
-}
-
-/// Le jour du mois suivant ou l'organisme `identifiant` (S21.G00.20.001) preleve, quand la base livree le dit
-/// (`jour_de_paiement` de `donnees/organismes-base.json`, la norme, la meme pour toute compagnie), ou `None`.
-pub fn jour_de_paiement(identifiant: &droit::organismes::IdentifiantDOrganisme) -> R<Option<u32>> {
-    Ok(droit::organismes::base()?.versement(identifiant).and_then(|v| v.jour_de_paiement))
 }
