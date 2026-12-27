@@ -78,7 +78,7 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes
 - `afdas-2026-plaquette-audiovisuel-dialogue-social-20260929.md` : `b541f580bccc2ee0f2bd6a0b46ab86917c1f42931d04efa29ede2121325d8657`
 - `audiens-2024-webconf-taux-conventionnels-20260929.md` : `f817c2255a1aceabd61fd0484e8432f59dabd1d81c25a4407ff40f3a5cbd9088`
 - `audiens-2026-webconf-nouveautes-taux-conventionnels-20260929.md` : `6f53d2c088f048c13ef2b521cc13dd34a6939d451ce7de47bee643cc20d0a176`
-- `audiens-3090-prevoyance-sante-fiche-produit-2021.txt` : `68a71e3aae0df7938f2d08b3f4b6d38a4ed04fb427174f7c7c9b055d07a587e5`
+- `audiens-3090-prevoyance-sante-fiche-produit-2021.txt` : `567507b78cc49bc1e91d506434840f1b7e9acebad2fef40c35fef3138bcae332`
 - `audiens-fp-taux-repartition-retraite-2026.txt` : `711a4c5c4ea8c0c1bf22e2186d7d5157d8365f41144b0bb8ea34de859df7c7cc`
 - `bocc-1922-cddu-accord-20071129.md` : `efbe9a9c1824c3f2950dd679c057730c47a1a2e338ef0e88d38d9d975a240956`
 - `bocc-1922-cddu-accord-20071129.pdf` : `dd769b3381e9e3439cd1072c0d1a080acd7a18ce57068d33ae9fab391c920b9d`

@@ -2267,8 +2267,9 @@ la branche ferait cotiser pour rien, supposer le contraire laisserait un
 salarié découvert pendant un an.
 
 Le catalogue porte **dix** conventions : 1285, 1790, 1922, 2121, 2412, 2642, 3090, 3097, 3241 et 3252. Une convention
-qui n'y est pas refuse, et une convention relevée mais pas confirmée (`applicable: false`) refuse aussi, en disant ce
-qui a été lu (`prevoyance::regime`, dans `droit/src/bareme/prevoyance.rs`). La **1285 (CCNEAC)**, le secteur
+qui n'y est pas refuse, en disant quoi relever (`prevoyance::regime`, dans `droit/src/bareme/prevoyance.rs`). Chaque taux
+y porte la phrase de son texte, avec la part de l'employeur et la date (`TauxDePrevoyance`, `TauxDeSante`) ; une date que
+le texte ne dit pas se lit dans l'en-tête de l'article (`ArticleDeLaConvention::en_tete`). La **1285 (CCNEAC)**, le secteur
 subventionné, y porte — non cadres 0,95 % T1,
 cadres 1,50 % T1 + 0,81 % T2, 100 % patronal, dus dès l'embauche (art.
 XII.2.1.2 et XII.2.1.5), la tranche 2 allant du plafond à **quatre**
@@ -2277,8 +2278,8 @@ sans compte, là où Légifrance refuse les robots) : la base complète, puis
 toutes ses livraisons quotidiennes jusqu'à la veille, pour lire la version
 **en vigueur** de chaque article. Elle porte aussi la **santé** des
 permanents, qui est un taux de la convention et non un contrat à niveaux :
-0,81 % du PMSS en 2026, 0,89 % au 01/01/2027, au moins pour moitié patronal
-(XII.2.1.10 et 11) — `droit::bareme::prevoyance::sante_conventionnelle`.
+0,81 % du PMSS depuis le 1er janvier 2026 (XII.2.1.10), la moitié au moins à l'employeur
+(L911-7) — `droit::bareme::prevoyance::sante_conventionnelle`.
 
 Un écart est à connaître : la CCNEAC ajoute à l'interbranche, **pour ses
 intermittents cadres techniciens seulement** (XII.2.2.1), 0,45 % en TA et

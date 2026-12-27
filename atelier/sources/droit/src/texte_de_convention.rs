@@ -348,6 +348,15 @@ pub struct ArticleDeLaConvention {
     pub nota: Vec<BlocDuTexte>,
 }
 
+impl ArticleDeLaConvention {
+    /// L'EN-TETE DE L'ARTICLE, « En vigueur, étendu · depuis le 1er octobre 2025 » : son etat et ses dates, que la base de la
+    /// DILA donne avec son texte. La page de la convention le montre, et une donnee le cite.
+    pub fn en_tete(&self) -> String {
+        let jour = |j: Option<Jour>, mot: &str| j.map(|j| format!("{} {}", mot, j.dit()));
+        [self.etat.map(|e| e.libelle().to_string()), jour(self.debut, "depuis le"), jour(self.fin, "jusqu'au")].into_iter().flatten().collect::<Vec<_>>().join(" · ")
+    }
+}
+
 /// UN BLOC DU CONTENU D'UN ARTICLE, tel que le XML de la DILA le porte : un paragraphe (`<p>`), du texte hors de tout
 /// paragraphe (dans une case, une division, ou entre deux blocs : ses sauts de ligne compris), un tableau (`<table>`), une
 /// division (`<div>`) et les blocs qu'elle porte.
@@ -664,9 +673,18 @@ pub fn nombres(blocs: &[BlocDuTexte]) -> Vec<EndroitDansLArticle> {
 
 /// LE PLUS PETIT ENDROIT DU CONTENU `blocs` QUI PORTE LE PASSAGE `passage` : un paragraphe, la rangee d'un tableau, ou,
 /// s'il passe de l'un a l'autre, les blocs (ou les rangees) voisins qui le portent ensemble. Les blancs ne comptent pas
-/// (`compare`). Aucun : le passage n'est pas dans ces blocs.
+/// (`compare`). D'un passage coupe (« […] »), chaque morceau a son endroit ; celui que l'en-tete de l'article porte n'en a pas.
+/// Aucun : le passage n'est pas dans ces blocs.
 pub fn surligner(blocs: &[BlocDuTexte], passage: &str) -> Vec<EndroitDansLArticle> {
-    surligner_selon(blocs, passage, compare)
+    let mut endroits: Vec<EndroitDansLArticle> = Vec::new();
+    for morceau in passage.split("[…]") {
+        for e in surligner_selon(blocs, morceau, compare) {
+            if !endroits.contains(&e) {
+                endroits.push(e);
+            }
+        }
+    }
+    endroits
 }
 
 /// LE PLUS PETIT ENDROIT DE `blocs` QUI PORTE LES MOTS CHERCHES `mots`, comme `surligner`, majuscules et minuscules

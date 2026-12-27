@@ -2720,7 +2720,7 @@
       "taux_pat": 1.04,
       "taux_sal": 0.12,
       "composant_79": {
-        "type": "11",
+        "genre": "11",
         "source": {
           "sources": [
             {
@@ -3220,7 +3220,7 @@
       "taux_sal": null,
       "masquer_base_et_taux": true,
       "composant_79": {
-        "type": "11",
+        "genre": "11",
         "source": {
           "sources": [
             {
@@ -3376,7 +3376,7 @@
         }
       ],
       "composant_79": {
-        "type": "11",
+        "genre": "11",
         "source": {
           "sources": [
             {
@@ -3430,7 +3430,7 @@
       "taux_pat": 0.42,
       "taux_sal": null,
       "composant_79": {
-        "type": "11",
+        "genre": "11",
         "source": {
           "sources": [
             {
@@ -3482,7 +3482,7 @@
       "taux_pat": 0.42,
       "taux_sal": null,
       "composant_79": {
-        "type": "13",
+        "genre": "13",
         "source": {
           "sources": [
             {
@@ -3495,7 +3495,7 @@
               "fichier": "atelier/reference/sources/fpoc-format/fpoc-specification-r1.4.0-20260721.txt",
               "emetteur": "net_entreprises",
               "article": "spécification FPOC 1.4.0, TBPrev (l. 321-322)",
-              "citation": "salaire brut comprise entre 1 et 4 PMSS"
+              "citation": "\"13\" salaire brut comprise entre 1 et 4 PMSS"
             }
           ],
           "raisonnement": "La fiche de paramétrage d'Audiens pose le taux de Thalie Santé sur la tranche B de la prévoyance (TBPrev) ; la spécification des fiches (net-entreprises) dit que TBPrev, composant 13, est la tranche du salaire brut entre 1 et 4 plafonds."
@@ -3519,7 +3519,7 @@
             "fichier": "atelier/reference/sources/fpoc-format/fpoc-specification-r1.4.0-20260721.txt",
             "emetteur": "net_entreprises",
             "article": "spécification FPOC 1.4.0, TBPrev (l. 321-322)",
-            "citation": "salaire brut comprise entre 1 et 4 PMSS"
+            "citation": "\"13\" salaire brut comprise entre 1 et 4 PMSS"
           }
         ],
         "raisonnement": "La fiche de paramétrage d'Audiens pose le taux de Thalie Santé (0,42) sur la tranche B de la prévoyance (TBPrev) ; la spécification des fiches (net-entreprises, fiche 691) dit que TBPrev est la tranche du salaire brut entre 1 et 4 plafonds ; les Paramètres Audiens 2026 disent que la prévoyance d'un intermittent se compte sur le plafond journalier, dans la limite du plafond mensuel : la tranche B journalière (`t2_prevoyance_journaliere`, de un à quatre plafonds journaliers)."
@@ -3901,7 +3901,7 @@
       "taux_sal": null,
       "masquer_base_et_taux": true,
       "composant_79": {
-        "type": "11",
+        "genre": "11",
         "source": {
           "sources": [
             {
@@ -4392,7 +4392,7 @@
       "affectation": "202",
       "adhesion": "INTERBRANCHE", "paie_la_ligne": "prevoyance",
       "composant_79": {
-        "type": "11",
+        "genre": "11",
         "source": {
           "sources": [
             {
@@ -4801,7 +4801,7 @@
       "affectation": "203",
       "adhesion": "INTERBRANCHE", "paie_la_ligne": "prevoyance",
       "composant_79": {
-        "type": "11",
+        "genre": "11",
         "source": {
           "sources": [
             {
@@ -5093,7 +5093,7 @@
           "taux_pat": 1.04,
           "taux_sal": 0.12,
           "composant_79": {
-            "type": "11",
+            "genre": "11",
             "source": {
               "sources": [
                 {
@@ -5539,7 +5539,7 @@
           "taux_sal": null,
           "masquer_base_et_taux": true,
           "composant_79": {
-            "type": "11",
+            "genre": "11",
             "source": {
               "sources": [
                 {
@@ -6064,7 +6064,7 @@
           "affectation": "202",
           "adhesion": "INTERBRANCHE", "paie_la_ligne": "prevoyance",
           "composant_79": {
-            "type": "11",
+            "genre": "11",
             "source": {
               "sources": [
                 {
@@ -6224,7 +6224,7 @@
             }
           ],
           "composant_79": {
-            "type": "11",
+            "genre": "11",
             "source": {
               "sources": [
                 {
@@ -6278,7 +6278,7 @@
           "taux_pat": 0.42,
           "taux_sal": null,
           "composant_79": {
-            "type": "11",
+            "genre": "11",
             "source": {
               "sources": [
                 {
@@ -6330,7 +6330,7 @@
           "taux_pat": 0.42,
           "taux_sal": null,
           "composant_79": {
-            "type": "13",
+            "genre": "13",
             "source": {
               "sources": [
                 {
@@ -6343,7 +6343,7 @@
                   "fichier": "atelier/reference/sources/fpoc-format/fpoc-specification-r1.4.0-20260721.txt",
                   "emetteur": "net_entreprises",
                   "article": "spécification FPOC 1.4.0, TBPrev (l. 321-322)",
-                  "citation": "salaire brut comprise entre 1 et 4 PMSS"
+                  "citation": "\"13\" salaire brut comprise entre 1 et 4 PMSS"
                 }
               ],
               "raisonnement": "La fiche de paramétrage d'Audiens pose le taux de Thalie Santé sur la tranche B de la prévoyance (TBPrev) ; la spécification des fiches (net-entreprises) dit que TBPrev, composant 13, est la tranche du salaire brut entre 1 et 4 plafonds."
@@ -6367,7 +6367,7 @@
                 "fichier": "atelier/reference/sources/fpoc-format/fpoc-specification-r1.4.0-20260721.txt",
                 "emetteur": "net_entreprises",
                 "article": "spécification FPOC 1.4.0, TBPrev (l. 321-322)",
-                "citation": "salaire brut comprise entre 1 et 4 PMSS"
+                "citation": "\"13\" salaire brut comprise entre 1 et 4 PMSS"
               }
             ],
             "raisonnement": "La fiche de paramétrage d'Audiens pose le taux de Thalie Santé (0,42) sur la tranche B de la prévoyance (TBPrev), entre 1 et 4 plafonds (spécification des fiches, net-entreprises), comptés sur le plafond journalier d'un intermittent (Paramètres Audiens 2026) : la tranche B journalière."
@@ -6772,7 +6772,7 @@
           "taux_sal": null,
           "masquer_base_et_taux": true,
           "composant_79": {
-            "type": "11",
+            "genre": "11",
             "source": {
               "sources": [
                 {
@@ -7357,7 +7357,7 @@
           "affectation": "203",
           "adhesion": "INTERBRANCHE", "paie_la_ligne": "prevoyance",
           "composant_79": {
-            "type": "11",
+            "genre": "11",
             "source": {
               "sources": [
                 {
@@ -8828,7 +8828,7 @@
           "base": "t1_mensuelle",
           "libelle": "Prévoyance conventionnelle (incapacité, invalidité, décès)",
           "composant_79": {
-            "type": "11",
+            "genre": "11",
             "source": {
               "sources": [
                 {
@@ -8979,7 +8979,7 @@
           "libelle": "Complémentaire santé (mutuelle)",
           "base": "pss_periode",
           "composant_79": {
-            "type": "18",
+            "genre": "18",
             "source": {
               "sources": [
                 {
@@ -9923,7 +9923,7 @@
           "base": "t1_mensuelle",
           "libelle": "Prévoyance conventionnelle (incapacité, invalidité, décès)",
           "composant_79": {
-            "type": "11",
+            "genre": "11",
             "source": {
               "sources": [
                 {
@@ -10076,7 +10076,7 @@
           "libelle": "Complémentaire santé (mutuelle)",
           "base": "pss_periode",
           "composant_79": {
-            "type": "18",
+            "genre": "18",
             "source": {
               "sources": [
                 {
@@ -13967,7 +13967,7 @@
             "efface": ["taux_sal"],
             "masquer_base_et_taux": true,
             "composant_79": {
-              "type": "10",
+              "genre": "10",
               "source": {
                 "sources": [
                   {
@@ -14023,7 +14023,7 @@
             "libelle": "FCAP (fonds commun d'aide au paritarisme)",
             "base": "brut",
             "composant_79": {
-              "type": "10",
+              "genre": "10",
               "source": {
                 "sources": [
                   {
@@ -14120,7 +14120,7 @@
                     "taux_pat": 0.95,
                     "taux_sal": null,
                     "composant_79": {
-                      "type": "13",
+                      "genre": "13",
                       "source": {
                         "sources": [
                           {
@@ -14133,7 +14133,7 @@
                             "fichier": "atelier/reference/sources/fpoc-format/fpoc-specification-r1.4.0-20260721.txt",
                             "emetteur": "net_entreprises",
                             "article": "spécification FPOC 1.4.0, TBPrev (l. 321-322)",
-                            "citation": "salaire brut comprise entre 1 et 4 PMSS"
+                            "citation": "\"13\" salaire brut comprise entre 1 et 4 PMSS"
                           }
                         ],
                         "raisonnement": "La CCNEAC pose la tranche 2 de la prévoyance entre le plafond et quatre plafonds ; la spécification des fiches de paramétrage (net-entreprises) nomme cette tranche, de 1 à 4 plafonds, la tranche B de la prévoyance (TBPrev, composant 13 de la DSN)."
@@ -14157,7 +14157,7 @@
                           "fichier": "atelier/reference/sources/fpoc-format/fpoc-specification-r1.4.0-20260721.txt",
                           "emetteur": "net_entreprises",
                           "article": "spécification FPOC 1.4.0, TBPrev (l. 321-322)",
-                          "citation": "salaire brut comprise entre 1 et 4 PMSS"
+                          "citation": "\"13\" salaire brut comprise entre 1 et 4 PMSS"
                         }
                       ],
                       "raisonnement": "La CCNEAC (XII.2.2.2) pose 0,95 % entre la tranche 1 et la tranche 2, à la charge de l'employeur, la tranche 2 allant jusqu'à quatre plafonds (en-tête de XII.2) ; la spécification des fiches de paramétrage (net-entreprises) nomme cette tranche, de 1 à 4 plafonds, la tranche B de la prévoyance (TBPrev, composant 13 de la DSN)."
@@ -14472,7 +14472,7 @@
             "efface": ["taux_sal"],
             "masquer_base_et_taux": true,
             "composant_79": {
-              "type": "10",
+              "genre": "10",
               "source": {
                 "sources": [
                   {
@@ -14528,7 +14528,7 @@
             "libelle": "FCAP (fonds commun d'aide au paritarisme)",
             "base": "brut",
             "composant_79": {
-              "type": "10",
+              "genre": "10",
               "source": {
                 "sources": [
                   {
@@ -14657,7 +14657,7 @@
                     "taux_pat": 0.95,
                     "taux_sal": null,
                     "composant_79": {
-                      "type": "13",
+                      "genre": "13",
                       "source": {
                         "sources": [
                           {
@@ -14670,7 +14670,7 @@
                             "fichier": "atelier/reference/sources/fpoc-format/fpoc-specification-r1.4.0-20260721.txt",
                             "emetteur": "net_entreprises",
                             "article": "spécification FPOC 1.4.0, TBPrev (l. 321-322)",
-                            "citation": "salaire brut comprise entre 1 et 4 PMSS"
+                            "citation": "\"13\" salaire brut comprise entre 1 et 4 PMSS"
                           }
                         ],
                         "raisonnement": "La CCNEAC pose la tranche 2 de la prévoyance entre le plafond et quatre plafonds ; la spécification des fiches de paramétrage (net-entreprises) nomme cette tranche, de 1 à 4 plafonds, la tranche B de la prévoyance (TBPrev, composant 13 de la DSN)."
@@ -14694,7 +14694,7 @@
                           "fichier": "atelier/reference/sources/fpoc-format/fpoc-specification-r1.4.0-20260721.txt",
                           "emetteur": "net_entreprises",
                           "article": "spécification FPOC 1.4.0, TBPrev (l. 321-322)",
-                          "citation": "salaire brut comprise entre 1 et 4 PMSS"
+                          "citation": "\"13\" salaire brut comprise entre 1 et 4 PMSS"
                         }
                       ],
                       "raisonnement": "La CCNEAC (XII.2.2.2 : 0,95 % entre T1 et T2, employeur) et Audiens (total TB cadres EAC 0,95) ; la spécification des fiches de paramétrage (net-entreprises) dit que la tranche B (TBPrev, composant 13 de la DSN) est celle de 1 à 4 plafonds."
@@ -15114,7 +15114,7 @@
             "efface": ["taux_sal"],
             "masquer_base_et_taux": true,
             "composant_79": {
-              "type": "11",
+              "genre": "11",
               "source": {
                 "sources": [
                   {
@@ -15422,7 +15422,7 @@
             "efface": ["taux_sal"],
             "masquer_base_et_taux": true,
             "composant_79": {
-              "type": "10",
+              "genre": "10",
               "source": {
                 "sources": [
                   {
@@ -15473,7 +15473,7 @@
             "efface": ["taux_sal"],
             "masquer_base_et_taux": true,
             "composant_79": {
-              "type": "10",
+              "genre": "10",
               "source": {
                 "sources": [
                   {

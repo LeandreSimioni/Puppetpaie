@@ -725,7 +725,7 @@ fn poser_mutuelle(mut bar: Pile, base: Option<Assiette>, total: Taux, pat: Coeff
 pub(crate) enum Mutuelle {
     Sans,
     /// `total` : la cotisation, en % du plafond mensuel ; `pat` : la part de l'employeur ; `source` : le texte du taux.
-    Pose { base: Assiette, total: Taux, pat: Coefficient, source: Option<Fondement>, sous_un_minimum: Option<Avis> },
+    Pose { total: Taux, pat: Coefficient, source: Fondement, sous_un_minimum: Option<Avis> },
 }
 
 /// Le champ de la fiche Employeur qui dit ce que le contrat de sante de la compagnie fait d'un mois entierement suspendu
@@ -817,17 +817,41 @@ pub fn ayants_droit(sal: &SalarieDuContrat, choix: &crate::fiche::SanteSvp) -> R
     Ok(AyantsDroit { conjoint, enfants })
 }
 
+/// CE QUE L'EMPLOYEUR PAIE DE LA COMPLEMENTAIRE SANTE : la part que la compagnie a decidee, qu'elle seule connait, et ce que
+/// la paie en dit quand elle est sous le minimum de la loi.
+fn part_de_l_employeur_a_la_sante(bar: &Pile, choix: Option<&crate::fiche::SantePermanents>) -> R<(Coefficient, Option<Avis>)> {
+    let legale = bar.sante_obligatoire.as_ref().ok_or_else(|| socle::fichiers::absent("sante_obligatoire"))?;
+    let (minimum, source) = (legale.part_employeur_minimum, texte_de(&legale.source, &crate::contexte::BAREME, "sante_obligatoire")?);
+    let Some(part) = choix.and_then(|c| c.part_patronale.dite()).copied() else {
+        return Err(socle::refus!(
+            "Fiche Employeur, « Santé des permanents », part employeur : à remplir (au moins {} %) ; elle est sur le contrat de complémentaire santé de la compagnie.",
+            socle::grandeurs::ecrit::texte::dit(minimum)
+        )
+        .selon(crate::avis::Selon::from(source)));
+    };
+    if part > Taux::CENT_POUR_CENT {
+        return Err(socle::refus!("Fiche Employeur, « Santé des permanents », part employeur {} % : pas plus de 100.", socle::texte::virgule(part)));
+    }
+    let sous_un_minimum = (part < minimum).then(|| {
+        Avis::avertir(
+            dit!("La compagnie paie {} % de la complémentaire santé, la loi lui en demande au moins {} % (fiche Employeur).", socle::texte::virgule(part), socle::texte::virgule(minimum)),
+            source,
+        )
+    });
+    Ok((part.en_coefficient(), sous_un_minimum))
+}
+
 /// La complementaire sante d'un permanent, selon SON contrat a lui.
 pub fn bareme_sante(mut bar: Pile, ent: &ChampsEntreprise, sal: &SalarieDuContrat, nat: Option<&Nature>, fin: Option<&Jour>) -> R<Pile> {
     let Some(au_mois) = nat.and_then(|n| n.au_mois()) else {
         return Ok(bar);
     };
     let au_mois = &au_mois;
-    match prevoyance::sante_conventionnelle(ent, sal, au_mois, fin)? {
+    match prevoyance::sante_conventionnelle(&bar, ent, sal, au_mois, fin)? {
         Some(Mutuelle::Sans) => return Ok(sans_mutuelle(bar)),
-        Some(Mutuelle::Pose { base, total, pat, source, sous_un_minimum }) => {
+        Some(Mutuelle::Pose { total, pat, source, sous_un_minimum }) => {
             bar.sous_un_minimum.extend(sous_un_minimum);
-            return Ok(poser_mutuelle(bar, Some(base), total, pat, Some("Complémentaire santé conventionnelle"), source))
+            return Ok(poser_mutuelle(bar, Some(Assiette::PssPeriode), total, pat, Some("Complémentaire santé conventionnelle"), Some(source)))
         }
         None => {}
     }
@@ -849,27 +873,9 @@ salarié seul) et la part de l'employeur.",
             return Ok(sans_mutuelle(bar));
         }
         let total: Taux = *taux_contrat;
-        let pp = choix.and_then(|c| c.part_patronale.dite());
-        let legale = bar.sante_obligatoire.as_ref().ok_or_else(|| socle::fichiers::absent("sante_obligatoire"))?;
-        let (minimum, source) = (legale.part_employeur_minimum, &legale.source.clone());
-        let Some(pp) = pp else {
-            return Err(socle::refus!(
-                "Fiche Employeur, « Santé des permanents », part employeur : à remplir (au moins {} %) ; elle est sur le contrat de complémentaire santé de la compagnie.",
-                socle::grandeurs::ecrit::texte::dit(minimum)
-            )
-            .selon(crate::avis::Selon::from(texte_de(&legale.source, &crate::contexte::BAREME, "sante_obligatoire")?)));
-        };
-        let part: Taux = *pp;
-        if part > Taux::CENT_POUR_CENT {
-            return Err(socle::refus!("Fiche Employeur, « Santé des permanents », part employeur {} % : pas plus de 100.", socle::texte::virgule(part)));
-        }
-        if part < minimum {
-            bar.sous_un_minimum.push(Avis::avertir(
-                dit!("La compagnie paie {} % de la complémentaire santé, la loi lui en demande au moins {} % (fiche Employeur).", socle::texte::virgule(part), socle::texte::virgule(minimum)),
-                texte_de(source, &socle::fichiers::CheminRelatif::du_moteur("bareme.json"), "sante_obligatoire")?,
-            ));
-        }
-        return Ok(poser_mutuelle(bar, Some(Assiette::PssPeriode), total, part.en_coefficient(), Some("Complémentaire santé (contrat de l'entreprise)"), None));
+        let (part, sous_un_minimum) = part_de_l_employeur_a_la_sante(&bar, choix)?;
+        bar.sous_un_minimum.extend(sous_un_minimum);
+        return Ok(poser_mutuelle(bar, Some(Assiette::PssPeriode), total, part, Some("Complémentaire santé (contrat de l'entreprise)"), None));
     }
     // La dispense d'un permanent 3090 : l'accord du 19/07/2024 (art. 9.1, 9.2,
     // `atelier/reference/sources/kali-3090-accord-sante-permanents-20240719-20261011.md`) rend l'adhesion obligatoire
@@ -974,7 +980,7 @@ pub fn bareme_prevoyance(mut bar: Pile, ent: &ChampsEntreprise, sal: &SalarieDuC
             prevoyance::Cotisation::SansRegime => {}
             // Pas encore due : la ligne reste, a taux nul, sur l'assiette du bareme.
             prevoyance::Cotisation::PasDue { source } => {
-                rr.source = source.clone();
+                rr.source = Some(source.clone());
                 rr.taux_pat = Some(TauxDate(Taux::ZERO));
                 rr.taux_sal = Some(Taux::ZERO);
                 rubriques.push(rr);
@@ -993,8 +999,7 @@ pub fn bareme_prevoyance(mut bar: Pile, ent: &ChampsEntreprise, sal: &SalarieDuC
                         base: Some(t2.base.clone()),
                         taux_pat: Some(TauxDate(t2.taux_pat)),
                         taux_sal: Some(t2.taux_sal),
-                        // Le composant que le regime de la convention dit de sa tranche 2 (`Tranche2::composant_79`, ou
-                        // celui de l'extension), avec sa source.
+                        // Le composant de la tranche 2 du regime (`Regime::composant_de_la_tranche_2`), avec sa source.
                         composant_79: Some(composant.clone()),
                         source: t2.source.clone(),
                         ..Rubrique::nommee(PREVOYANCE_T2)

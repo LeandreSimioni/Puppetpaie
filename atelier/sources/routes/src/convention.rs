@@ -370,11 +370,9 @@ fn jusqu_a(a: &ArticleDeLaConvention, nom: String) -> String {
     }
 }
 
-/// « En vigueur, étendu · depuis le 01/09/2025 · KALIARTI000053721755 » : l'etat, les dates et l'identifiant, ce que
-/// l'article en dit.
+/// « En vigueur, étendu · depuis le 1er septembre 2025 · KALIARTI000053721755 » : l'en-tete de l'article et son identifiant.
 fn etat_dit(a: &ArticleDeLaConvention) -> String {
-    let jour = |j: Option<Jour>, mot: &str| j.map(|j| format!("{} {}", mot, j.jj_mm_aaaa()));
-    [a.etat.map(|e| e.libelle().to_string()), jour(a.debut, "depuis le"), jour(a.fin, "jusqu'au"), Some(a.id.to_string())].into_iter().flatten().collect::<Vec<_>>().join(" · ")
+    [a.en_tete(), a.id.to_string()].into_iter().filter(|t| !t.is_empty()).collect::<Vec<_>>().join(" · ")
 }
 
 /// Ce que le plan dit d'un texte : sa nature, le jour de sa signature, son etat.

@@ -141,3 +141,17 @@ codes_fermes! {
         TaxeSurLesSalairesAuTauxNormal = "91",
     }
 }
+
+/// SON CODE, COMME LE TABLEAU D'UNE NORME LE DIT : « 11 - Tranche A », « "13" », « 18=Base forfaitaire ».
+impl socle::valeur_de_texte::ValeurDeTexte for TypeDeComposant {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<TypeDeComposant, D::Error> {
+        <TypeDeComposant as serde::Deserialize>::deserialize(d)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        texte.match_indices(self.code()).any(|(i, code)| {
+            let (avant, apres) = (&texte[..i], &texte[i + code.len()..]);
+            !avant.ends_with(|c: char| c.is_ascii_digit() || c == ',' || c == '.') && ["\"", " - ", " – ", "="].iter().any(|s| apres.starts_with(s))
+        })
+    }
+}

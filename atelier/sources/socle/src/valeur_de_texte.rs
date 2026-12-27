@@ -15,6 +15,12 @@ pub trait ValeurDeTexte: Sized {
 
     /// Ce texte la dit-il ? En chiffres (« 0,4 % », « 1 500 ») ou en lettres (« deux cent cinquante »), avec son unite.
     fn se_lit_dans(&self, texte: &str) -> bool;
+
+    /// LA DISENT-ILS, les textes de sa source ? L'un d'eux la dit entiere ; une valeur faite de deux mots que deux textes se
+    /// partagent (`PriseDEffet`) le dit elle-meme.
+    fn est_dite_par(&self, textes: &[&str]) -> bool {
+        textes.iter().any(|t| self.se_lit_dans(t))
+    }
 }
 
 /// UNE REGLE : ce qu'une donnee livree peut contenir. Une regle porte ses valeurs avec leurs mots (`droit::source::regle!`),
@@ -24,6 +30,11 @@ pub trait ValeurDeTexte: Sized {
 pub trait Regle {}
 
 impl<R: Regle> Regle for Vec<R> {}
+
+/// Ce que des textes disent de l'un et pas de l'autre : absente, la regle n'existe pas pour lui.
+impl<R: Regle> Regle for Option<R> {}
+
+impl<K, R: Regle> Regle for std::collections::BTreeMap<K, R> {}
 
 /// UN NOMBRE QU'UN TEXTE FIXE, que ce texte peut poser en borne (`Borne`).
 pub trait NombreDeTexte: ValeurDeTexte + Copy + PartialOrd {
@@ -365,6 +376,15 @@ impl ValeurDeTexte for FractionDeTexte {
         // « le tiers », « au dixième », « réduite de moitié » : un seul, que l'article dit.
         let plat = a_plat(texte);
         let mots: Vec<&str> = plat.split(|c: char| !c.is_alphanumeric()).filter(|m| !m.is_empty()).collect();
+        // Le tout et la moitie, d'un seul mot : « entièrement à la charge », « à parité », « à part égale ».
+        let en_un_mot = match self.denominateur.get() {
+            1 => mots.iter().any(|m| ["entièrement", "totalement", "intégralement"].contains(m)),
+            2 => mots.windows(2).any(|m| m == ["à", "parité"] || m == ["part", "égal"]),
+            _ => false,
+        };
+        if self.numerateur == 1 && en_un_mot {
+            return true;
+        }
         if self.numerateur == 1 && mots.windows(2).any(|m| nom.contains(&m[1]) && (["le", "la", "du", "au"].contains(&m[0]) || m == ["de", "moitié"])) {
             return true;
         }
@@ -618,6 +638,54 @@ impl ValeurDeTexte for Jour {
     }
 }
 
+/// LE JOUR OU UNE REGLE PREND EFFET : celui que son texte dit, ou le premier jour de l'annee qui suit un jour qu'il dit (« à
+/// compter du premier jour de l'année suivant celle au cours de laquelle l'arrêté d'extension a paru »).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PriseDEffet {
+    jour: Jour,
+    /// Le jour que le texte dit, quand la regle ne prend effet que l'annee suivante.
+    l_annee_qui_suit: Option<Jour>,
+}
+
+impl PriseDEffet {
+    pub fn jour(self) -> Jour {
+        self.jour
+    }
+}
+
+impl ValeurDeTexte for PriseDEffet {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<PriseDEffet, D::Error> {
+        #[derive(serde::Deserialize)]
+        #[serde(untagged)]
+        enum Ecrite {
+            Le(Jour),
+            LAnneeQuiSuit { l_annee_qui_suit: Jour },
+        }
+        Ok(match <Ecrite as serde::Deserialize>::deserialize(d)? {
+            Ecrite::Le(jour) => PriseDEffet { jour, l_annee_qui_suit: None },
+            Ecrite::LAnneeQuiSuit { l_annee_qui_suit: dit } => {
+                let suivante = dit.annee().suivante().map_err(|e| serde::de::Error::custom(e.phrase))?;
+                PriseDEffet { jour: suivante.premier_jour(), l_annee_qui_suit: Some(dit) }
+            }
+        })
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        match self.l_annee_qui_suit {
+            None => self.jour.se_lit_dans(texte),
+            Some(dit) => dit.se_lit_dans(texte) && dit_l_annee_suivante(texte),
+        }
+    }
+
+    /// Un texte dit la regle (« le premier jour de l'année suivant »), un autre le jour d'ou elle part.
+    fn est_dite_par(&self, textes: &[&str]) -> bool {
+        match self.l_annee_qui_suit {
+            None => textes.iter().any(|t| self.se_lit_dans(t)),
+            Some(dit) => textes.iter().any(|t| dit.se_lit_dans(t)) && textes.iter().any(|t| dit_l_annee_suivante(t)),
+        }
+    }
+}
+
 impl ValeurDeTexte for MoisDeLAnnee {
     fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<MoisDeLAnnee, D::Error> {
         <MoisDeLAnnee as serde::Deserialize>::deserialize(d)
@@ -649,6 +717,10 @@ fn nombre_dit_dans(texte: &str, n: Decimal, entoure: &dyn Fn(&str, &str) -> bool
         unites.iter().find_map(|u| reste.strip_prefix(u)).map(|r| r.trim_start_matches(char::is_alphabetic).to_string())
     };
     nombres_de(&texte).into_iter().any(|(avant, dit, reste)| dit == n && apres(reste).is_some_and(|a| entoure(avant, &a)))
+}
+
+fn dit_l_annee_suivante(texte: &str) -> bool {
+    a_plat(texte).contains("premier jour de l'année suivant")
 }
 
 /// Un texte pour y chercher des mots : minuscules, blancs et apostrophes ordinaires, « inférieure », « supérieurs » et

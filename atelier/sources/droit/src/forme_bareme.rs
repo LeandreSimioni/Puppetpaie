@@ -1182,15 +1182,12 @@ forme! {
     }
 }
 
-/// Un type de composant de base assujettie (S21.G00.79.001), et le texte qui le dit (`source`, obligatoire : un
-/// composant se declare parce qu'un texte le nomme). Hors de `forme!`, dont la source est facultative.
-#[derive(Debug, Clone, PartialEq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Composant79 {
-    #[serde(rename = "type")]
-    pub genre: crate::base_assujettie::TypeDeComposant,
-    pub source: Fondement,
-    pub note: Option<String>,
+crate::source::regle! {
+    /// Un type de composant de base assujettie (S21.G00.79.001), et le texte qui le nomme.
+    #[derive(PartialEq)]
+    pub struct Composant79 {
+        pub genre: crate::base_assujettie::TypeDeComposant,
+    }
 }
 
 forme! {

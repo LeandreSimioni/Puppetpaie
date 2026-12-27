@@ -956,6 +956,7 @@
     "2411": {"titre": "Chaînes thématiques (19/06/2017)", "conteneur": "KALICONT000005635585"}
   },
  "textes_cites": {
+  "decisions-de-l-editeur.md": {"fige": "Les décisions de l'éditeur : lui seul les change."},
   "boss-table-parametres-2026.csv": {"a_relire": {"avant": "2027-01-10", "ou": "la table des paramètres : https://boss.gouv.fr"}},
   "fiches-parametrage/Audiens-Parametres-2025.txt": {"fige": "Les paramètres de 2025."},
   "fiches-parametrage/Audiens-Webconf-Nouveautes-2026.txt": {"a_relire": {"avant": "2027-01-10", "ou": "la présentation de l'année neuve : https://www.audiens.org"}},

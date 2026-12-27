@@ -71,7 +71,7 @@ impl ContributionAnnuelle {
     /// calcule. Aucun : la convention n'en a pas, ou le bareme livre ne couvre pas cette annee.
     pub fn textes(self, an: Annee, idcc: &Idcc) -> R<Option<Selon>> {
         let fondements: Vec<Option<droit::source::Fondement>> = match self {
-            ContributionAnnuelle::FcapSvp => droit::bareme::prevoyance::financement(idcc)?.map(|f| f.source).into_iter().collect(),
+            ContributionAnnuelle::FcapSvp => droit::bareme::prevoyance::financement(idcc)?.map(|f| Some(f.source)).into_iter().collect(),
             ContributionAnnuelle::Afdas | ContributionAnnuelle::Paritarisme => match hors_bulletin(an, idcc)? {
                 Err(_) | Ok(None) => Vec::new(),
                 Ok(Some(hb)) if self == ContributionAnnuelle::Paritarisme => hb.financement_paritarisme.map(|p| p.source).into_iter().collect(),
@@ -684,7 +684,7 @@ pub fn fcap_svp(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         C::APayer.colonne(),
     ];
     t.sources = SourcesDeLEtat::de(detail!("La tranche A est l'assiette brute plafonnée que la DSN déclare de chaque paie, écrite ou importée."))
-        .selon(droit::avis::texte_de(&fp.source, &droit::bareme::prevoyance::CATALOGUE, "financement_paritarisme")?);
+        .selon(&fp.source);
     finir(ctx, &mut t, Some(&p), "fcap-svp", d.format,d.ecrire)?;
     Ok(t)
 }

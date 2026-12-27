@@ -676,7 +676,7 @@ fn chaque_ligne_du_bareme_dit_a_qui_elle_va() {
 /// bareme livre lui donne (`Rubrique::composant_79`), et la norme refuse deux composants du meme type sous une base
 /// assujettie (CCH-16). Une ligne prend le composant que la couche de sa convention lui donne, sinon celui du corps et de
 /// ses couches ; la tranche 2 d'un permanent (`prevoyance_t2`), celui de chaque regime du catalogue qui la porte
-/// (`Tranche2::composant_79`, `Extension::composant_79`, lus par la forme du catalogue). Les cotisations de base 31 :
+/// (`Regime::composant_de_la_tranche_2`, lu par la forme du catalogue). Les cotisations de base 31 :
 /// `bloc78` « 31 » ou un code 059 (une couche de convention), les contributions de branche (`contributions_dsn`) et la
 /// CASC-SVP (`lignes_bulletin`) ; une cotisation a son taux n'a pas de ligne, et porte son composant
 /// (`CotisationDsn::composant_79`).
@@ -693,10 +693,7 @@ fn chaque_ligne_d_une_base_31_dit_son_composant() {
         serde_json::from_str(&std::fs::read_to_string(espace().join("../../logiciel/donnees").join(nom)).unwrap()).unwrap()
     }
     fn type_du_composant(c: &Value, ou: &str, fautes: &mut Vec<String>) -> Option<String> {
-        if c.get("source").is_none() {
-            fautes.push(format!("{} : son composant n'a pas de source", ou));
-        }
-        let t = c.get("type").and_then(Value::as_str).map(str::to_string);
+        let t = c.get("genre").and_then(Value::as_str).map(str::to_string);
         if t.is_none() {
             fautes.push(format!("{} : son composant n'a pas de type", ou));
         }
@@ -756,11 +753,8 @@ fn chaque_ligne_d_une_base_31_dit_son_composant() {
     // y rend le composant et sa source obligatoires).
     let catalogue = droit::bareme::prevoyance::catalogue().unwrap();
     let mut t2 = BTreeSet::new();
-    for (_, regime) in &catalogue.conventions {
-        for bloc in std::iter::once(&regime.obligatoire).chain(regime.obligatoire_cadre.as_ref()) {
-            t2.extend(bloc.tranche_2.as_ref().map(|t| t.composant_79.genre.code().to_string()));
-        }
-        t2.extend(regime.options.as_ref().map(|o| o.extension_t2.composant_79.genre.code().to_string()));
+    for regime in catalogue.conventions.values() {
+        t2.extend(regime.composant_de_la_tranche_2.as_ref().map(|c| c.genre.code().to_string()));
     }
     assert!(!t2.is_empty() && !r.cotisations.is_empty());
     let mut fautes = std::mem::take(&mut r.fautes);

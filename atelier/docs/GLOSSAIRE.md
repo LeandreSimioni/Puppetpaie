@@ -36,6 +36,7 @@ lisent au-dessus du type, dans le code.
 | instant ou jour | `InstantOuJour` | `socle/src/paris.rs` |
 | jour | `Jour` | `socle/src/date.rs` |
 | date tapée qui peut taire son année | `DateOuJourEtMois` | `socle/src/date.rs` |
+| prise d'effet d'un texte : un jour, ou le premier de l'année qui suit un jour | `PriseDEffet` | `socle/src/valeur_de_texte.rs` |
 | mois | `Mois` | `socle/src/mois.rs` |
 | mois de l'année | `MoisDeLAnnee` | `socle/src/mois.rs` |
 | mois ou jour | `MoisOuJour` | `socle/src/mois.rs` |
@@ -630,6 +631,8 @@ lisent au-dessus du type, dans le code.
 | case qui ne s'ouvre que si une autre est trop longue | `droit::cases_des_fiches::PlusLong` | `droit/src/cases_des_fiches.rs` |
 | case à cocher fermée pour l'instant, et pourquoi | `droit::cases_des_fiches::CaseFermee` | `droit/src/cases_des_fiches.rs` |
 | ce qu'une fiche dit d'elle, au-dessus de ses cases | `routes::fiches::EnteteDeLaFiche` | `routes/src/fiches/rendue.rs` |
+| fraction telle qu'un texte la dit (« les deux tiers », « à parité ») | `FractionDeTexte` | `socle/src/valeur_de_texte.rs` |
+| part de l'employeur dans une cotisation de prévoyance : une fraction, ou un taux à lui | `PartDeLEmployeur` | `droit/src/bareme/prevoyance.rs` |
 | coût d'une fiche sur une année, tel que l'en-tête de la fiche le lit | `CoutDUneFiche` | `routes/src/fiches.rs` |
 | ce que la suppression de la compagnie dit et demande, tel que l'en-tête de la fiche Employeur le met dans son geste | `CeQuOnSupprime` | `routes/src/accueil/suppression.rs` |
 | pré-remplissage d'une carte | `routes::mois::Prerempli` | `routes/src/mois.rs` |
@@ -1198,10 +1201,10 @@ quotité (40.011), `UniteDeQuotite` ; la modalité de déclaration de la fin (62
 `ModaliteDeDeclarationDeFin` ; le type d'une activité (53.001), `TypeDActivite`, et son unité de mesure (53.003),
 `UniteDeMesure`, que portent aussi les activités d'une DSN lue. Le type d'un composant de base assujettie (79.001),
 `TypeDeComposant` (`droit/src/base_assujettie.rs`) ; un composant que le barème déclare, son type et le texte qui le
-dit (source obligatoire), `Composant79` (`droit/src/forme_bareme.rs`), que portent chaque ligne d'une cotisation de base
+dit, `Composant79` (`droit/src/forme_bareme.rs`), que portent chaque ligne d'une cotisation de base
 31 (`Rubrique::composant_79` : la santé, la prévoyance, les contributions de branche), une cotisation de base 31 à son
-taux (`CotisationDsn::composant_79`) et la tranche 2 d'un régime de prévoyance du catalogue (`Tranche2`, son taux, son
-assiette, son composant et sa part patronale, `droit/src/bareme/prevoyance.rs`), comme son extension. Le qualifiant
+taux (`CotisationDsn::composant_79`) et la tranche 2 d'un régime de prévoyance (`Regime::composant_de_la_tranche_2`,
+`droit/src/bareme/prevoyance.rs`). Le qualifiant
 d'assiette d'une ligne du bordereau (23.002), `QualifiantDAssiette` (`droit/src/organismes.rs`), que portent un CTP de
 `organismes-base.json`, la réduction du barème et la ligne du bordereau. Le type d'un bénéficiaire externe de l'OETH
 (13.002), `TypeDeBoethExterne` (`droit/src/cotisation_etablissement.rs`). L'envoi d'essai ou réel (S10.G00.00.005) est le

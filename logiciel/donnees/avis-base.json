@@ -45,15 +45,6 @@
    "citation": "Les heures effectuées au delà de ce contingent annuel ouvrent droit à une contrepartie obligatoire sous forme de repos."
   }
  },
- "sante_part_de_l_employeur_1285": {
-  "quoi": "La part de l'employeur à la complémentaire santé, convention 1285.",
-  "source": {
-   "idcc": "1285",
-   "emetteur": "convention",
-   "article": "KALIARTI000054375135",
-   "citation": "l'obligation de prendre en charge au moins 50 % du montant de la cotisation brute globale destinée au financement de la garantie"
-  }
- },
  "maintien_des_intermittents": {
   "quoi": "Qui n'a pas le maintien de salaire de la loi.",
   "source": {

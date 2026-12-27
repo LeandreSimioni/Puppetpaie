@@ -444,7 +444,6 @@ pub struct TextesDesAvis {
     /// Le repos des heures supplémentaires au-delà du contingent.
     pub au_dela_du_contingent: TexteDAvis,
     /// La part de l'employeur à la complémentaire santé, convention 1285.
-    pub sante_part_de_l_employeur_1285: TexteDAvis,
     /// Qui n'a pas le maintien de salaire de la loi.
     pub maintien_des_intermittents: TexteDAvis,
     /// Le jour où s'apprécie l'ancienneté du maintien de salaire.

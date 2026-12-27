@@ -667,6 +667,11 @@ impl Fondement {
         }
     }
 
+    /// Les mots de chacun.
+    pub fn citations(&self) -> Vec<&str> {
+        self.sources().into_iter().map(|s| &*s.citation).collect()
+    }
+
     /// LES TEXTES QUE LIT UNE COMPAGNIE DE LA CONVENTION `idcc` (aucune : elle n'en dit pas) : les passages de sa
     /// convention, quand le fondement en a ; sinon ceux qui ne sont d'aucune convention (la loi, le BOSS, net-entreprises) ;
     /// sinon ceux d'une autre convention, dits tels (Leandre, 02/12/2026 : « S'il y a de la bonne convention, on prend la
@@ -777,7 +782,7 @@ macro_rules! regle {
                     _note: Option<String>,
                 }
                 let e = Ecrite::deserialize(d)?;
-                $(if !e.source.sources().iter().any(|s| socle::valeur_de_texte::ValeurDeTexte::se_lit_dans(&e.$champ.0, &s.citation)) {
+                $(if !socle::valeur_de_texte::ValeurDeTexte::est_dite_par(&e.$champ.0, &e.source.citations()) {
                     return Err(serde::de::Error::custom($crate::source::FauteDeSource::ValeurAbsenteDuTexte(stringify!($champ))));
                 })*
                 Ok($nom { $($champ: e.$champ.0,)* source: e.source })
