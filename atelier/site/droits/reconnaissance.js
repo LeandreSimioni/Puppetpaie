@@ -63,7 +63,7 @@ var Reconnaissance = (function () {
 
   // Les pages du fichier `f` ({ octets }), chacune dessinée dans un canevas, l'une après l'autre (`faire`, pour
   // chacune) : un PDF à `largeur` pixels de large (2480, environ 300 points par pouce pour une page A4, pour en
-  // reconnaître les mots), une photo telle qu'elle est.
+  // reconnaître les mots), une photo telle qu'elle est. `faire` sait aussi si la page porte du texte (`aDuTexte`).
   function chaquePage(f, faire, largeur) {
     if (estUnPdf(f.octets)) {
       return lecteurDePdf().then(function (lib) {
@@ -78,7 +78,11 @@ var Reconnaissance = (function () {
                 var c = document.createElement("canvas");
                 c.width = Math.round(vue.width);
                 c.height = Math.round(vue.height);
-                return page.render({ canvasContext: c.getContext("2d"), viewport: vue }).promise.then(function () { return faire(c); });
+                return page.render({ canvasContext: c.getContext("2d"), viewport: vue }).promise.then(function () {
+                  return page.getTextContent();
+                }).then(function (t) {
+                  return faire(c, t.items.some(function (i) { return i.str && i.str.trim(); }));
+                });
               }).then(function (r) { sortie.push(r); });
             };
           })(n));
@@ -92,13 +96,17 @@ var Reconnaissance = (function () {
       c.height = i.height;
       c.getContext("2d").drawImage(i, 0, 0);
       i.close();
-      return faire(c).then(function (r) { return [r]; });
+      return faire(c, false).then(function (r) { return [r]; });
     });
   }
 
   // LA FEUILLE, REMISE DROITE. Sur une photo, la feuille penche, fuit vers le fond et la table se voit autour ; le lecteur
   // de la route, lui, tient la largeur de l'image pour celle de la feuille et ses lignes pour droites. La page repère donc
   // les quatre bords de la feuille et la remet à plat, puis tourne l'image de l'angle de ses lignes de texte.
+
+  // La mémoire d'un canevas dont on n'a plus besoin, rendue tout de suite : un téléphone en a peu, et chaque étape en
+  // dessine un autre.
+  function rendre(c) { c.width = c.height = 0; }
 
   // Une petite copie du canevas `c`, large de `l` pixels : ses points, assez pour y mesurer, vite.
   function enPetit(c, l) {
@@ -226,7 +234,13 @@ var Reconnaissance = (function () {
       // Une forme qui remplit mal ses quatre côtés, ou qui sort de l'image, n'est pas une feuille entière.
       if (!q || tache.aire < 0.9 * airePolygone(q)) return;
       if (q.some(function (p) { return p[0] < -0.03 * l || p[0] > 1.03 * l || p[1] < -0.03 * h || p[1] > 1.03 * h; })) return;
-      if (airePolygone(q) > 0.97 * n) return;
+      // Un côté le long du bord de l'image est celui de l'image, pas de la feuille : elle est coupée, ou la tache n'est
+      // qu'un morceau (une ombre, un bandeau de couleur), et la remettre à plat couperait des chiffres.
+      var pres = 0.012 * l;
+      if (q.some(function (p, i) {
+        var s = q[(i + 1) % 4];
+        return (p[0] < pres && s[0] < pres) || (p[0] > l - pres && s[0] > l - pres) || (p[1] < pres && s[1] < pres) || (p[1] > h - pres && s[1] > h - pres);
+      })) return;
       trouve = q;
     });
     if (!trouve) return null;
@@ -235,7 +249,8 @@ var Reconnaissance = (function () {
     return [0, 1, 2, 3].map(function (i) { var p = trouve[(debut + i) % 4]; return [p[0] * k, p[1] * k]; });
   }
 
-  // La feuille de coins `q`, remise à plat : une page A4 (ISO 216), couchée si la feuille l'est.
+  // La feuille de coins `q`, remise à plat : une page A4 (ISO 216), couchée si la feuille l'est. Son pourtour, la tranche
+  // du papier et un peu de table, reste blanc : le lecteur des mots y verrait un cadre.
   function aPlat(c, q) {
     function long(a, b) { return Math.hypot(a[0] - b[0], a[1] - b[1]); }
     var large = long(q[0], q[1]) + long(q[3], q[2]), haute = long(q[0], q[3]) + long(q[1], q[2]);
@@ -250,9 +265,11 @@ var Reconnaissance = (function () {
     r.width = L; r.height = H;
     var x = r.getContext("2d"), vers = x.createImageData(L, H), o = vers.data, j = 0;
     for (var y = 0; y < H; y++) {
-      var vv = (y + 0.5) / H;
+      var vv = (y + 0.5) / H, bordY = vv < 0.008 || vv > 0.992;
       for (var u = 0; u < L; u++, j += 4) {
-        var uu = (u + 0.5) / L, z = g * uu + i * vv + 1;
+        var uu = (u + 0.5) / L;
+        if (bordY || uu < 0.01 || uu > 0.99) { o[j] = o[j + 1] = o[j + 2] = o[j + 3] = 255; continue; }
+        var z = g * uu + i * vv + 1;
         var px = (a * uu + b * vv + q[0][0]) / z - 0.5, py = (e * uu + f * vv + q[0][1]) / z - 0.5;
         px = px < 0 ? 0 : px > w - 1.001 ? w - 1.001 : px;
         py = py < 0 ? 0 : py > c.height - 1.001 ? c.height - 1.001 : py;
@@ -304,12 +321,13 @@ var Reconnaissance = (function () {
       g[y * l + x] = t[(l - 1 - x) * h + y] = (3 * d.data[i] + 6 * d.data[i + 1] + d.data[i + 2]) / 10;
     }
     var droite = lignesDeTexte(g, l, h), couchee = lignesDeTexte(t, h, l);
-    return couchee.nettete > 1.5 * droite.nettete ? 90 + couchee.angle : droite.angle;
+    return couchee.nettete > 2 * droite.nettete ? 90 + couchee.angle : droite.angle;
   }
 
   // Le canevas `c`, tourné de `angle` degrés, le fond laissé blanc.
   function tourne(c, angle) {
-    var r = document.createElement("canvas"), couche = Math.abs(Math.sin(angle * Math.PI / 180)) > 0.7;
+    var a = angle * Math.PI / 180, couche = Math.abs(Math.sin(a)) > 0.7;
+    var r = document.createElement("canvas");
     r.width = couche ? c.height : c.width;
     r.height = couche ? c.width : c.height;
     var x = r.getContext("2d");
@@ -317,17 +335,111 @@ var Reconnaissance = (function () {
     x.fillRect(0, 0, r.width, r.height);
     x.imageSmoothingQuality = "high";
     x.translate(r.width / 2, r.height / 2);
-    x.rotate(-angle * Math.PI / 180);
+    x.rotate(-a);
     x.drawImage(c, -c.width / 2, -c.height / 2);
     return r;
   }
 
-  // Le canevas `c` : sa feuille à plat quand ses bords se voient, et ses lignes droites.
+  // L'ombre, les plis : chaque point est éclairci de ce qui manque de lumière au papier autour de lui, pour que toute la
+  // feuille ait la même clarté. Le papier est ce qu'il y a de plus clair à la ronde, plus loin que la hauteur d'une ligne.
+  function eclaircie(c) {
+    var d = enPetit(c, 400), l = d.width, h = d.height, n = l * h, g = new Float32Array(n), i, x, y;
+    for (i = 0; i < n; i++) g[i] = Math.max(d.data[4 * i], d.data[4 * i + 1], d.data[4 * i + 2]);
+    // Pour chaque point, le plus clair (`max`) ou la moyenne de ses voisins, à `r` points à la ronde.
+    function ronde(de, r, max) {
+      function passe(de, pas, long, nb, saut) {
+        var vers = new Float32Array(n);
+        for (var a = 0; a < nb; a++) for (var i = 0; i < long; i++) {
+          var v = 0, debut = Math.max(0, i - r), fin = Math.min(long - 1, i + r);
+          for (var j = debut; j <= fin; j++) v = max ? Math.max(v, de[a * saut + j * pas]) : v + de[a * saut + j * pas];
+          vers[a * saut + i * pas] = max ? v : v / (fin - debut + 1);
+        }
+        return vers;
+      }
+      return passe(passe(de, 1, l, h, l), l, h, l, 1);
+    }
+    var papier = ronde(ronde(g, 6, true), 3, false), haut = 0, bas = 255;
+    for (i = 0; i < n; i++) { if (papier[i] > haut) haut = papier[i]; if (papier[i] < bas) bas = papier[i]; }
+    if (bas > 0.8 * haut) return c;
+    var X = c.getContext("2d", { willReadFrequently: true }), im = X.getImageData(0, 0, c.width, c.height), o = im.data, j = 0;
+    for (y = 0; y < c.height; y++) {
+      var py = Math.min(h - 1.001, Math.max(0, (y + 0.5) * h / c.height - 0.5)), y0 = py | 0, fy = py - y0;
+      for (x = 0; x < c.width; x++, j += 4) {
+        var px = Math.min(l - 1.001, Math.max(0, (x + 0.5) * l / c.width - 0.5)), x0 = px | 0, fx = px - x0, k = y0 * l + x0;
+        var p = (papier[k] * (1 - fx) + papier[k + 1] * fx) * (1 - fy) + (papier[k + l] * (1 - fx) + papier[k + l + 1] * fx) * fy;
+        var gain = Math.min(4, 235 / Math.max(p, 1));
+        o[j] *= gain; o[j + 1] *= gain; o[j + 2] *= gain;
+      }
+    }
+    X.putImageData(im, 0, 0);
+    return c;
+  }
+
+  // Un papier qui gondole courbe ses lignes : bande par bande, de gauche à droite, on mesure de combien les lignes
+  // montent ou descendent, et chaque colonne revient d'autant.
+  function deployee(c) {
+    var B = 20, d = enPetit(c, 1000), l = d.width, h = d.height, larg = l / B, profils = [], b, y, x;
+    for (b = 0; b < B; b++) {
+      var p = new Float32Array(h);
+      for (y = 2; y < h - 2; y++) for (x = Math.floor(b * larg); x < Math.floor((b + 1) * larg); x++) {
+        var a = 4 * ((y - 1) * l + x), z = 4 * ((y + 1) * l + x), v = d.data[z + 1] - d.data[a + 1];
+        if (v > 40) p[y] += v;
+      }
+      profils.push(p);
+    }
+    // De quoi se ressemblent deux bandes voisines, la seconde décalée de `e` points.
+    function accord(p, q, e) {
+      var s = 0, pp = 0, qq = 0;
+      for (var y = 8; y < h - 8; y++) { var u = p[y], v = q[y + e]; s += u * v; pp += u * u; qq += v * v; }
+      return pp && qq ? s / Math.sqrt(pp * qq) : 0;
+    }
+    // La hauteur des lignes dans chaque bande, comptée depuis la première ; une bande sans texte garde celle d'avant.
+    var pos = [0];
+    for (b = 1; b < B; b++) {
+      var note = [], m = 0, pas = 0;
+      for (var e = -7; e <= 7; e++) {
+        note.push(accord(profils[b - 1], profils[b], e));
+        if (note[e + 7] > note[m]) m = e + 7;
+      }
+      if (note[m] > 0.35 && m > 0 && m < 14) {
+        var creux = note[m - 1] - 2 * note[m] + note[m + 1];
+        pas = m - 7 + (creux ? (note[m - 1] - note[m + 1]) / (2 * creux) : 0);
+      }
+      pos.push(pos[b - 1] + pas);
+    }
+    var milieu = pos[B / 2], pire = 0;
+    pos = pos.map(function (v) { pire = Math.max(pire, Math.abs(v - milieu)); return v - milieu; });
+    if (pire < 2) return c;
+    // Les lignes de toute la page doivent en sortir nettement mieux rangées ; sinon, elle était droite.
+    function rangees(decalage) {
+      var s = 0;
+      for (var y = 0; y < h; y++) {
+        var t = 0;
+        for (var b = 0; b < B; b++) t += profils[b][y + Math.round(decalage[b])] || 0;
+        s += t * t;
+      }
+      return s;
+    }
+    if (rangees(pos) < 1.1 * rangees(pos.map(function () { return 0; }))) return c;
+    var r = document.createElement("canvas"), k = c.width / l;
+    r.width = c.width; r.height = c.height;
+    var X = r.getContext("2d");
+    X.fillStyle = "#fff"; X.fillRect(0, 0, r.width, r.height);
+    for (x = 0; x < c.width; x += 4) {
+      var t = Math.min(B - 1.001, Math.max(0, (x + 2) / c.width * B - 0.5)), n = t | 0;
+      X.drawImage(c, x, 0, 4, c.height, x, -k * (pos[n] * (1 - t + n) + pos[n + 1] * (t - n)), 4, c.height);
+    }
+    rendre(c);
+    return r;
+  }
+
+  // Le canevas `c` : sa feuille à plat quand ses bords se voient, ses lignes droites, sa lumière égale.
   function redressee(c) {
-    var q = coinsDeLaFeuille(c);
-    if (q) c = aPlat(c, q);
-    var angle = angleDesLignes(c);
-    return Math.abs(angle) < 0.05 ? c : tourne(c, angle);
+    var q = coinsDeLaFeuille(c), plate = q ? aPlat(c, q) : c;
+    if (plate !== c) rendre(c);
+    var angle = angleDesLignes(plate), droite = plate;
+    if (Math.abs(angle) >= 0.05) { droite = tourne(plate, angle); rendre(plate); }
+    return deployee(eclaircie(droite));
   }
 
   // Les mots du canevas `c`, et le canevas où ils sont. Une page à l'envers se reconnaît à ce que ses mots se lisent mal
@@ -338,7 +450,9 @@ var Reconnaissance = (function () {
       if (r.data.confidence >= 60) return { c: c, data: r.data };
       var retournee = tourne(c, 180);
       return w.recognize(retournee).then(function (e) {
-        return e.data.confidence > r.data.confidence ? { c: retournee, data: e.data } : { c: c, data: r.data };
+        var mieux = e.data.confidence > r.data.confidence;
+        rendre(mieux ? c : retournee);
+        return mieux ? { c: retournee, data: e.data } : { c: c, data: r.data };
       });
     });
   }
@@ -350,19 +464,26 @@ var Reconnaissance = (function () {
   function reconnaitre(f, apresChaquePage) {
     var images = [];
     return lecteurDeMots().then(function (w) {
-      return chaquePage(f, function (c) {
-        return lue(w, redressee(c)).then(function (lu) {
+      return chaquePage(f, function (c, aDuTexte) {
+        // La route pose les mots du texte d'un PDF sur son image, à leur place dans la page : l'image reste telle quelle.
+        var lecture = aDuTexte ? w.recognize(c).then(function (r) { return { c: c, data: r.data }; }) : lue(w, redressee(c));
+        return lecture.then(function (lu) {
           var petite = document.createElement("canvas");
           petite.width = Math.max(1, Math.round(lu.c.width / 2));
           petite.height = Math.max(1, Math.round(lu.c.height / 2));
           petite.getContext("2d").drawImage(lu.c, 0, 0, petite.width, petite.height);
           images.push({ image: petite, echelle: petite.width / lu.c.width });
           if (apresChaquePage) apresChaquePage();
-          return {
+          var page = {
             largeur: lu.c.width,
             hauteur: lu.c.height,
-            mots: lu.data.words.map(function (m) { return { texte: m.text, boite: [m.bbox.x0, m.bbox.y0, m.bbox.x1, m.bbox.y1] }; })
+            // Un mot que le bord de l'image coupe se lirait à moitié (« 234,56 » pour « 1 234,56 ») : il ne se lit pas.
+            mots: lu.data.words.filter(function (m) {
+              return m.bbox.x0 > 1 && m.bbox.x1 < lu.c.width - 1;
+            }).map(function (m) { return { texte: m.text, boite: [m.bbox.x0, m.bbox.y0, m.bbox.x1, m.bbox.y1] }; })
           };
+          rendre(lu.c);
+          return page;
         });
       });
     }).then(function (pages) {
