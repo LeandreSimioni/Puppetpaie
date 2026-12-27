@@ -249,8 +249,6 @@ struct EnvoiEnFond {
     avertissements: Vec<crate::mois::AvisVu>,
     suivre: Option<crate::depots::ChargeSuivre>,
     etat: EtatDUnEnvoi,
-    /// Au bout, il etait deja dit quand un passage de la veille est venu (`oublier_les_partis`).
-    dit_au_passage: bool,
 }
 
 impl EtatDUnEnvoi {
@@ -574,7 +572,7 @@ impl EnvoisEnFond {
         let mut envois = tenu(&self.envois);
         envois.retain(|e| e.route != route || matches!(e.etat, EtatDUnEnvoi::EnCours(_)) || !e.place.compris_dans(&c.place));
         let etat = EtatDUnEnvoi::EnCours(en_cours(&c.quoi).to_string());
-        envois.push(EnvoiEnFond { numero, route, quoi: c.quoi, place: c.place, refaire: c.refaire, avertissements: c.avertissements, suivre: None, etat, dit_au_passage: false });
+        envois.push(EnvoiEnFond { numero, route, quoi: c.quoi, place: c.place, refaire: c.refaire, avertissements: c.avertissements, suivre: None, etat });
         numero
     }
 
@@ -650,15 +648,11 @@ impl EnvoisEnFond {
         });
     }
 
-    /// UN PASSAGE DE LA VEILLE (`Veille::tour`) : un envoi parti sans refus se dit jusqu'au passage qui suit celui-ci (un
-    /// passage entier au moins), puis plus ; un envoi qui a echoue reste dit jusqu'a ce qu'un envoi de la meme route qui
-    /// reprend tout ce qui en partait reparte (`inscrire`).
+    /// UN PASSAGE DE LA VEILLE (`Veille::tour`) : un envoi parti sans refus se dit jusqu'a lui, puis plus. Le passage releve
+    /// les signatures : « envoyes a la signature » ne reste pas dit a cote d'un contrat qui se montre signe. Un envoi qui a
+    /// echoue reste dit jusqu'a ce qu'un envoi de la meme route qui reprend tout ce qui en partait reparte (`inscrire`).
     pub fn oublier_les_partis(&self) {
-        let mut envois = tenu(&self.envois);
-        envois.retain(|e| !(e.dit_au_passage && matches!(e.etat, EtatDUnEnvoi::Parti(_))));
-        for e in envois.iter_mut().filter(|e| matches!(e.etat, EtatDUnEnvoi::Parti(_))) {
-            e.dit_au_passage = true;
-        }
+        tenu(&self.envois).retain(|e| !matches!(e.etat, EtatDUnEnvoi::Parti(_)));
     }
 
     /// CE QUE LE BANDEAU DIT DES ENVOIS : « 2 contrats en cours d'envoi… », puis la phrase de la route au bout et ce qu'il
