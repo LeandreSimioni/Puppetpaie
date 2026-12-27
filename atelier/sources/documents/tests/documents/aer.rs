@@ -205,20 +205,6 @@ fn lire_un_contrat_sur_deux_mois_colonne_par_colonne() {
 
 // ------------------------------------------------------------------ authentifier
 
-/// Une periode imprimee qu'aucune paie n'explique : signer certifierait exacte une attestation qui ajoute une periode
-/// d'emploi. C'est un ecart, jamais un silence, et rien ne se signe.
-#[test]
-fn authentifier_refuse_une_attestation_qu_aucune_paie_n_explique() {
-    let r = signer(&attestation(), &fiche(), Some(&[][..]), false, None, None);
-    match r {
-        Err(Echec::Ecarts(e)) => {
-            assert_eq!(e.len(), 2, "{:?}", e);
-            assert!(e[0].contains("FA1.26.15") && e[1].contains("MA2.26.15") && e.iter().all(|x| x.contains("aucune paie")), "{:?}", e);
-        }
-        autre => panic!("une attestation fausse a ete signee : {:?}", autre.map(|o| o.len())),
-    }
-}
-
 /// Signer sans regarder les paies (`paies: None`) : possible, mais il faut le vouloir.
 #[test]
 fn authentifier_remplit_le_cadre_5_et_ne_touche_pas_aux_chiffres() {

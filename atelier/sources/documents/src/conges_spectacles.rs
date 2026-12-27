@@ -808,10 +808,4 @@ mod tests {
         assert_eq!((p[0].0.fin(), p[1].0.debut()), (j("2026-03-31"), j("2026-04-01")));
         assert_eq!((p[0].2, p[1].2), (NombreDuCertificat::Cachets(Cachets::de_dates(2)), NombreDuCertificat::Cachets(Cachets::de_dates(1))));
     }
-
-    #[test]
-    fn des_heures_sur_le_31_mars_refusent() {
-        let r = decouper(Periode::du_au(j("2026-03-30"), j("2026-04-01")).unwrap(), vec![j("2026-03-30")], 1, 1, Some(Heures::fixes(6)));
-        assert!(r.unwrap_err().phrase.contains("porteur d'heures (6.0 h)"));
-    }
 }

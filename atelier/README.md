@@ -1639,10 +1639,8 @@ le temps du moteur est figé à l'instant de chaque geste et les aléas suivent 
 suite fixe (`socle/src/temps.rs`) : deux rejeux écrivent les mêmes octets, et
 `banc.js verifier` (`scenario verifier`) contrôle, fichier par fichier, que le
 rejeu refait la compagnie du banc. `scenario elaguer` ôte les lectures d'un
-scénario pour le figer dans `moteur/tests/donnees/scenarios/<nom>/`, où il devient
-un test (`moteur/tests/rejeu.rs`) : il compare les paies, les DSN, la DPAE, le
-texte des bulletins et des certificats CS et les journaux à un oracle
-(`PUPPETPAIE_REECRIRE_ORACLES=1`).
+scénario pour le figer dans `moteur/tests/donnees/scenarios/<nom>/`, où un
+test le rejoue pour partir de la compagnie qu'il fait (`moteur/tests/outils/rejeu.rs`).
 
 ## Ce que le moteur ne fait pas
 

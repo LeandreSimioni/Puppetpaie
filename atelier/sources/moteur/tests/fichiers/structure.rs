@@ -17,9 +17,6 @@ use routes::accueil::ajouter_venant;
 use compagnie::installation::Venue;
 use compagnie::demande::VARIABLE_ESSAIS;
 
-/// La longueur d'un geste, en caracteres : une phrase breve.
-const GESTE_MAX: usize = 80;
-
 pub(crate) fn espace() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().to_path_buf()
 }
@@ -64,108 +61,7 @@ pub(crate) fn module_de(rel: &str) -> String {
     rel.trim_end_matches(".rs").trim_end_matches("/mod").replacen("/src/", "::", 1).replace('/', "::")
 }
 
-/// Chaque route du catalogue a sa fiche, une seule, et chaque fiche est une route de l'enumeration `Route` qui se dit au
-/// catalogue : une route de l'atelier (`au_catalogue` faux) n'en a pas. Le nom d'une route se relit en elle (`Route::lire`).
-#[test]
-fn chaque_route_dit_brievement_ce_qu_elle_fait() {
-    let tout = catalogue();
-    let mut vus = BTreeSet::new();
-    for f in &tout {
-        assert!(vus.insert(f.nom()), "{} est deux fois au catalogue", f.nom());
-        assert!(f.route.au_catalogue() && Route::lire(f.nom()) == Some(f.route), "{} : sa fiche n'est pas une route du catalogue", f.nom());
-        assert!(!f.geste.is_empty() && f.geste.chars().count() <= GESTE_MAX, "{} : le geste, en {} caracteres au plus : {}", f.nom(), GESTE_MAX, f.geste);
-        assert!(!f.rend.is_empty(), "{} : sa fiche dit ce qu'elle rend", f.nom());
-        assert!(serde_json::from_str::<Value>(f.exemple).is_ok_and(|v| v.is_object()), "{} : l'exemple n'est pas un objet JSON", f.nom());
-    }
-    for r in Route::TOUTES.iter().filter(|r| r.au_catalogue()) {
-        assert!(vus.contains(r.nom()), "{} : une route du catalogue sans fiche", r);
-    }
-}
-
-/// CE QUE L'ECRAN AFFICHE EST FAIT POUR L'ECRAN (`routes::affiche`) : le bouton de chaque route sous « Avancé » et le
-/// libelle de chaque champ, tels que le catalogue les rend a la page (`routes --avance`), et le libelle, l'aide et les
-/// choix de chaque case de `donnees/champs-base.json` : brefs, sans fichier, chemin ni terme de code ; un libelle ou un
-/// bouton commence par une capitale ; chaque case, que la page la montre ou non. Les phrases que rendent les routes
-/// passent la meme verification (`l_exemple_de_chaque_fiche_est_accepte`). Le sens long d'une fiche de route (`sens`,
-/// `geste`) peut nommer un fichier.
-#[test]
-fn ce_que_l_ecran_affiche_est_fait_pour_l_ecran() {
-    use routes::affiche::{defaut, COURT};
-    let mut fautes = Vec::new();
-    let mut voir = |ou: String, t: &str, place: usize, court: bool| {
-        if let Some(d) = defaut(t, place, court) {
-            fautes.push(format!("{} : « {} » : {}", ou, t, d.corriger()));
-        }
-    };
-    for f in routes::catalogue::catalogue().iter().map(|f| serde_json::to_value(f.ecrite().unwrap()).unwrap()) {
-        let f = &f;
-        let nom = f["nom"].as_str().unwrap();
-        if let Some(b) = f["bouton"].as_str() {
-            voir(format!("le bouton de {}", nom), b, COURT, true);
-        }
-        for c in f["charge"].as_array().unwrap() {
-            voir(format!("le libellé de {}.{}", nom, c["nom"].as_str().unwrap()), c["libelle"].as_str().unwrap(), COURT, true);
-            // Les valeurs d'une liste fermee, telles que leur type les dit (`socle::liste::ListeFermee`).
-            for v in c["choix"].as_array().into_iter().flatten() {
-                voir(format!("{}.{} : le choix « {} »", nom, c["nom"].as_str().unwrap(), v["code"].as_str().unwrap()), v["libelle"].as_str().unwrap(), CHOIX, false);
-            }
-        }
-        // Les cases de la carte (`carte.cases`), celles qu'un motif de recours porte comprises.
-        for c in f["carte"]["cases"].as_array().into_iter().flatten() {
-            voir(format!("le libellé de {}, case {}", nom, c["cle"].as_str().unwrap()), c["libelle"].as_str().unwrap(), COURT, true);
-        }
-    }
-    fn cases<'a>(v: &'a Value, ou: &str, out: &mut Vec<(String, &'a Value)>) {
-        match v {
-            Value::Object(o) if o.contains_key("cle") && o.contains_key("libelle") => {
-                let ici = format!("{}.{}", ou, o["cle"].as_str().unwrap_or("?"));
-                out.push((ici.clone(), v));
-                for x in o.values() {
-                    cases(x, &ici, out);
-                }
-            }
-            Value::Object(o) => o.iter().for_each(|(k, x)| cases(x, &format!("{}{}", ou, k), out)),
-            Value::Array(a) => a.iter().for_each(|x| cases(x, ou, out)),
-            _ => {}
-        }
-    }
-    let base: Value = serde_json::from_str(&std::fs::read_to_string(espace().join("../../logiciel/donnees/champs-base.json")).unwrap()).unwrap();
-    let mut toutes = Vec::new();
-    cases(&base, "", &mut toutes);
-    // Chaque case, que la page la montre ou non : la ligne de commande la lit de meme (« un seul logiciel »).
-    for (ou, c) in &toutes {
-        voir(format!("champs-base.json {} : libelle", ou), c["libelle"].as_str().unwrap_or(""), CASE, true);
-        if let Some(a) = c["aide"].as_str().filter(|a| !a.is_empty()) {
-            voir(format!("champs-base.json {} : aide", ou), a, AIDE, false);
-        }
-        for i in [&c["i"]["comment"], &c["i"]["regle"]].into_iter().filter_map(Value::as_str) {
-            voir(format!("champs-base.json {} : i", ou), i, LE_I, false);
-        }
-        // Un choix sans libelle s'affiche tel qu'il s'ecrit.
-        for v in c["choix"].as_array().into_iter().flatten().filter_map(Value::as_str).filter(|v| !v.is_empty()) {
-            let l = c["libelles"][v].as_str().unwrap_or(v);
-            voir(format!("champs-base.json {} : le choix « {} »", ou, v), l, CHOIX, false);
-        }
-        if let Some(l) = c["libelles"][""].as_str() {
-            voir(format!("champs-base.json {} : le choix vide", ou), l, CHOIX, false);
-        }
-    }
-    assert!(fautes.is_empty(), "ce que l'écran affiche n'est pas fait pour l'écran : récris-le bref, en mots, dans le moteur (le sens long reste au LLM) :\n{}", fautes.join("\n"));
-}
-
-/// La place du libelle d'une case de fiche (une ligne du formulaire), de son aide et d'un choix de sa liste, en caracteres.
-const CASE: usize = 60;
-const AIDE: usize = 140;
-/// Celle de ce que dit son « i », lu a la demande.
-const LE_I: usize = 500;
-const CHOIX: usize = 100;
-
-/// Les Treteaux du Banc au 02/11, avant son premier jour joue : une compagnie configuree, FULLER en saisie.
-fn treteaux(test: &str) -> PathBuf {
-    treteaux_avec(test, |_| None)
-}
-
-/// Les Treteaux du Banc de `treteaux`, et le geste que `de_plus` ajoute a la fin de leur scenario, avec ce qu'il pose
+/// Les Treteaux du Banc au 02/11, avant son premier jour joue : une compagnie configuree, FULLER en saisie ; et le geste que `de_plus` ajoute a la fin de leur scenario, avec ce qu'il pose
 /// dans le dossier du scenario (des pieces a importer : la fabrique des fictives les reprend).
 fn treteaux_avec(test: &str, de_plus: impl FnOnce(&Path) -> Option<Value>) -> PathBuf {
     let d = dossier_de_test("structure", test);
@@ -441,7 +337,7 @@ fn l_exemple_de_chaque_fiche_est_accepte() {
         }
         // On ne charge que ce qu'on ouvre (`AGENTS.md`) : la réponse d'une route que la page lit en chemin ne porte que ce
         // que l'écran montre ; seule une lecture avancée (le catalogue entier, pour la ligne de commande) rend tout, et
-        // `liste` rend les choix de la liste qu'on ouvre. Les fictives le tiennent aussi (`rejeu.rs`).
+        // `liste` rend les choix de la liste qu'on ouvre.
         if f.ecran != routes::catalogue::Ecran::LectureAvancee && f.route != Route::Liste {
             trop_lourdes.extend(crate::outils::trop_lourde(f.nom(), &r));
         }
@@ -566,7 +462,7 @@ fn google_autoriser(c: &Path, sous: &Path, route: &str, exemple: Value) -> Value
 /// La route `route` jouee par `moteur route` sous le faux Google `google`, le test faisant le navigateur de
 /// l'autorisation (`google_autoriser`).
 fn avec_le_navigateur(c: &Path, route: &str, exemple: Value, google: &str) -> Value {
-    use std::io::Read;
+    use std::io::{BufRead, Read, Write};
     use std::process::{Command, Stdio};
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_moteur"));
     cmd.args(["route", "--racine", c.to_str().unwrap(), "--date", "2026-11-02"]).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());

@@ -244,7 +244,5 @@ Un obstacle relevé en jouant s'écrit ici, avec le geste qui le contourne, jusq
 
 ## Pour le rejeu en test
 
-Un scénario qu'on fige devient un test (`moteur/tests/rejeu.rs`, `tests/outils/rejeu.rs`) : `scenario elaguer` l'écrit
-sans ses lectures (le rejeu les écarte déjà ; le test `un_scenario_elague_se_rejoue_a_l_identique` le prouve) dans
-`moteur/tests/donnees/scenarios/<nom>/`, puis on ajoute le test sur le modèle des Tréteaux du Banc ; l'oracle s'écrit par
-`PUPPETPAIE_REECRIRE_ORACLES=1`.
+Un scénario qu'on fige sert de point de départ à un test (`moteur/tests/outils/rejeu.rs`) : `scenario elaguer` l'écrit
+sans ses lectures, que le rejeu écarte déjà, dans `moteur/tests/donnees/scenarios/<nom>/`.

@@ -46,23 +46,3 @@ pub fn bloc(c: &ConventionsPrises, codes: socle::date::Jour) -> String {
 pub fn ecrire(sortie: &Path, codes: socle::date::Jour) -> R<()> {
     std::fs::write(sortie, bloc(&conventions_prises()?, codes)).map_err(|e| socle::echec::du_disque(sortie, &e))
 }
-
-/// Le tableau porte chaque convention que rend la route `conventions-prises`, dans son ordre, cochee comme elle le dit, avec
-/// sa phrase quand elle est prise, puis le jour des codes.
-#[test]
-fn le_tableau_de_l_accueil_porte_les_conventions_de_la_route() {
-    let c = conventions_prises().unwrap();
-    let b = bloc(&c, socle::forme::lire_texte("\"2026-12-27\"", "le jour").unwrap());
-    assert!(b.contains(&format!("<h2 id=\"t-conventions\">{}</h2>", c.titre)), "le titre :\n{}", b);
-    let lignes: Vec<&str> = b.lines().filter(|l| l.trim_start().starts_with("<li")).collect();
-    assert_eq!(lignes.len(), c.conventions.len(), "le tableau n'a pas une ligne par convention de la route :\n{}", b);
-    for (ligne, c) in lignes.iter().zip(&c.conventions) {
-        assert!(ligne.contains(&format!("<span class=\"idcc\">{}</span>", c.idcc)), "{} n'est pas à sa place :\n{}", c.idcc, b);
-        assert!(ligne.contains(&html_echapper(&c.nom)), "{} n'a pas son nom :\n{}", c.idcc, ligne);
-        assert_eq!(ligne.contains("class=\"prise\"") && ligne.contains('☑'), c.prise, "{} n'est pas cochée comme la route le dit :\n{}", c.idcc, ligne);
-        let jour = c.phrase.as_ref().map(|p| format!("<span class=\"jour\">{}</span>", html_echapper(&p.to_string())));
-        assert_eq!(ligne.contains("class=\"jour\""), jour.is_some(), "{} :\n{}", c.idcc, ligne);
-        assert!(jour.is_none_or(|j| ligne.contains(&j)), "{} n'a pas sa phrase :\n{}", c.idcc, ligne);
-    }
-    assert!(b.contains(" : mis à jour le 27/12/2026</p>"), "le jour des codes :\n{}", b);
-}

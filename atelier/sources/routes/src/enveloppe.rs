@@ -528,7 +528,7 @@ impl APart {
             Porte::Lieu(Lieu { chemin, fichier, cle, detail }) => {
                 return Ok(APart { chemin: chemin.clone(), fichier: fichier.as_ref().map(ToString::to_string), cle: cle.clone(), detail: detail.clone(), ..APart::default() })
             }
-            Porte::Case(CaseRefusee { case: _, cle, detail }) => return Ok(APart { cle: Some(cle.clone()), detail: Some(detail.clone()), ..APart::default() }),
+            Porte::Case(CaseRefusee { case: _, cle, detail, ecrite_vide: _ }) => return Ok(APart { cle: Some(cle.clone()), detail: Some(detail.clone()), ..APart::default() }),
             Porte::Forme(_) => {}
         }
         if let Some(a) = e.forme_a_part::<APart>() {

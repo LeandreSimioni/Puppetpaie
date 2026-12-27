@@ -31,8 +31,6 @@
 //! calcul d'un mois depend de la version du logiciel, pas de la veille du
 //! poste -- c'est ce qui rend le rejeu possible. Ses dates sont en AAAA-MM-JJ
 //! (releve du 21/12/2026 : `atelier/reference/sources/urssaf-codes-types-personnel-20261221.LISEZ-MOI.md`).
-//! Preuves : `tests/calcul/bordereau.rs`, dont le rejeu des 75 bordereaux
-//! (`tests/donnees/bordereaux-reels.json`).
 
 use droit::avis::Selon;
 use droit::organismes::{CodeCtp, FormatDeCtp, QualifiantDAssiette};

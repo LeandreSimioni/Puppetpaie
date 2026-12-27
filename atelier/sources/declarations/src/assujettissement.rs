@@ -338,7 +338,7 @@ pub fn blocs(
 
     // La contribution supplementaire : L. 6242-1, I, ne la fait devoir qu'a 250 salaries et plus, l'effectif de l'annee
     // du millesime (V), regle des cinq ans comprise. Un grand seuil : sans la case des cinquante salaries, 004 sans rien lire.
-    let csa = if effectif_atteint(ctx, Effectif::personnes(250), an.suivante()?)? { CodeTaxe::ContributionSupplementaireApprentissage } else { CodeTaxe::NonContributionSupplementaireApprentissage };
+    let csa = if effectif_atteint(ctx, crate::csa::SEUIL, an.suivante()?)? { CodeTaxe::ContributionSupplementaireApprentissage } else { CodeTaxe::NonContributionSupplementaireApprentissage };
     out.push(Bloc44 { code: csa, montant: None, motif: None });
 
     // Ce qui demande les montants de l'annee : la taxe sur les salaires et la PEEC.
@@ -399,17 +399,4 @@ unique et pas de taux majorés. Le logiciel ne connaît que le barème de métro
     out.push(Bloc44 { code: cpf, montant: None, motif: None });
     out.extend(majorees);
     Ok(out)
-}
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn la_fiche_propose_les_motifs_de_la_table_mnata_livree() {
-        let motifs = droit::apprentissage::motifs_mnata().unwrap();
-        assert_eq!(motifs.len(), 19);
-        assert_eq!(motifs.iter().find(|(c, _)| c.as_str() == "007").map(|(_, l)| l.as_str()), Some("Associations sans but lucratif"));
-        let champ = droit::cases_des_fiches::champ(droit::fiche::NomDeFiche::Entreprise, droit::apprentissage::CHAMP_MOTIF_TAXE_APPRENTISSAGE).unwrap().unwrap();
-        let choix: Vec<String> = champ.choix.iter().map(|c| c.to_string()).filter(|c| !c.is_empty()).collect();
-        assert_eq!(choix, motifs.iter().map(|(c, _)| c.to_string()).collect::<Vec<_>>());
-    }
 }

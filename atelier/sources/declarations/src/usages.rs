@@ -245,12 +245,6 @@ mod tests {
     use super::*;
     use crate::norme::Norme;
 
-    #[test]
-    fn un_fichier_sans_version_connue_ne_se_controle_pas() {
-        let e = verifier_fichier("S10.G00.00.006,'P25V01'\r\nS20.G00.05.001,'01'\r\n").unwrap_err();
-        assert!(e.phrase.contains("Version de la norme DSN « P25V01 » inconnue du logiciel (versions livrées : P26V01, P27V01"), "{}", e.phrase);
-    }
-
     /// Le releve de `moteur-atelier extraire usages`, sur le PDF 2027.1.1 puis sur les classeurs
     /// 2027.1.2 (fiches 3357 et 3358) : 20 rubriques ajoutees, 2 retirees.
     /// `atelier/reference/norme-dsn/dsn-tableau-des-usages-2027.1.2-20251224.xlsx`, `dsn-journal-maintenance-2027.1.2-20260615.txt`.

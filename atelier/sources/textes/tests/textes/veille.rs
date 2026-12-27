@@ -3,17 +3,12 @@
 
 use std::path::Path;
 
-use textes::veille::{pages_du_site, sans_suivi, textes_cites};
-use socle::date::Jour;
+use textes::veille::{pages_du_site, sans_suivi};
 
 use crate::outils::code_livre;
 
 fn depot() -> std::path::PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..")
-}
-
-fn jour(t: &str) -> Jour {
-    socle::forme::lire_texte(&format!("\"{}\"", t), "le jour").unwrap()
 }
 
 #[test]

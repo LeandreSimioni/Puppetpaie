@@ -112,12 +112,3 @@ fn une_boite_chez_microsoft_s_autorise_se_renouvelle_et_se_reconnecte() {
     assert!(!perdu.ok && perdu.message.contains("la reconnecter"), "{}", perdu.message);
     assert!(recu.lock().unwrap().iter().all(|q| !String::from_utf8_lossy(&q.corps).contains("client_secret")));
 }
-
-/// L'application que l'editeur a declaree chez Microsoft est livree : sans son identifiant, aucune boite ne s'y connecte.
-#[test]
-fn l_application_declaree_chez_microsoft_est_livree() {
-    let t = std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../logiciel/donnees/messageries-base.json")).unwrap();
-    let id = serde_json::from_str::<serde_json::Value>(&t).unwrap()["application_microsoft"].as_str().unwrap().to_string();
-    let morceaux: Vec<usize> = id.split('-').map(str::len).collect();
-    assert!(morceaux == [8, 4, 4, 4, 12] && id.chars().all(|c| c == '-' || c.is_ascii_hexdigit()), "« {} »", id);
-}

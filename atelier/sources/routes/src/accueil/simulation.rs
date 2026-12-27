@@ -619,7 +619,7 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
     // Son effectif : celui de la case, le meme les cinq annees civiles qui precedent la paie (ce qu'un seuil demande, CSS
     // L130-1) ; vide, sa premiere embauche au 1er janvier, et aucun seuil n'est franchi. A cinquante, la fiche le dit
     // (`contexte::EffectifsParAnnee::atteint`).
-    let cinquante = c.effectif.is_some_and(|n| n >= Effectif::personnes(50));
+    let cinquante = c.effectif.is_some_and(|n| n >= droit::contexte::GRAND_SEUIL);
     let mut entreprise = ChampsEntreprise {
         nic: Some(Nic::lire(NIC)?),
         idcc: Some(l.convention.clone()),
@@ -903,7 +903,7 @@ fn cases(c: &ChargeSimulerUnePaie, l: &SaisieSimulee, rubriques: &[Rubrique], so
     // La commune n'a de sens qu'a partir de onze salaries, quand le code postal en a plusieurs : ailleurs, la case n'existe
     // pas.
     let plusieurs = match c.code_postal.as_ref() {
-        Some(cp) if c.effectif.is_some_and(|n| n >= Effectif::personnes(11)) => droit::communes::du_code_postal(cp.as_ref())?,
+        Some(cp) if c.effectif.is_some_and(|n| n >= droit::contexte::SEUIL_DU_VERSEMENT_MOBILITE) => droit::communes::du_code_postal(cp.as_ref())?,
         _ => Vec::new(),
     };
     if plusieurs.len() > 1 {

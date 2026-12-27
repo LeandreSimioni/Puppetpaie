@@ -5,8 +5,7 @@
 //!
 //! Une seule fonction le verifie (`defaut`) : a la compilation pour les textes ecrits dans une fiche (un `Affiche` ne
 //! nait que par `Affiche::new`, qu'une fiche evalue en constante : un texte fautif ne compile pas), au passage pour les
-//! phrases qu'une route compose (`routes::phrase_a_sa_place`), et dans `tests/fichiers/structure.rs` pour tout ce que le
-//! catalogue, les routes et `donnees/champs-base.json` rendent a l'ecran.
+//! phrases qu'une route compose (`routes::phrase_a_sa_place`).
 
 /// La place d'un texte court : le libelle d'une case, le bouton d'une route, en caracteres.
 pub const COURT: usize = 40;

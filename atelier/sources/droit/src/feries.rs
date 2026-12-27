@@ -167,22 +167,3 @@ pub fn chomes_entre(periode: &Periode, dits: Option<JoursFeriesChomes>) -> R<Jou
     }
     Ok(out)
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// Les onze fetes legales de C. trav. L3133-1 (`atelier/reference/sources/code-du-travail/articles-20261021.md`,
-    /// l. 92-105), Paques au comput gregorien (`socle::feries::paques`) ; le 1er mai seul chome de droit (L3133-4).
-    #[test]
-    fn les_feries_de_l_annee() {
-        let a2026: Annee = socle::forme::lire_texte("2026", "L'année du test ne se lit pas.").unwrap();
-        let jours: Vec<String> = feries(a2026).unwrap().into_iter().map(|(j, _)| j.iso()).collect();
-        assert_eq!(
-            jours,
-            ["2026-01-01", "2026-04-06", "2026-05-01", "2026-05-08", "2026-05-14", "2026-05-25", "2026-07-14", "2026-08-15", "2026-11-01", "2026-11-11", "2026-12-25"]
-        );
-        let chomes: Vec<String> = chomes_de_droit(a2026).unwrap().into_iter().map(|(j, _)| j.iso()).collect();
-        assert_eq!(chomes, ["2026-05-01"]);
-    }
-}

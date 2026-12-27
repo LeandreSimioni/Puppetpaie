@@ -1,5 +1,4 @@
-/* LE PARCOURS COURT À L'ÉCRAN DE LA FICTIVE DE RÉFÉRENCE DU FIL DE FER (`atelier/fictives/fictive-fil-de-fer/`), le pendant
- * dans la page de son rejeu en ligne de commande (`moteur/tests/rejeu.rs`) : la compagnie livrée telle que « Publier » la
+/* LE PARCOURS COURT À L'ÉCRAN DE LA FICTIVE DE RÉFÉRENCE DU FIL DE FER (`atelier/fictives/fictive-fil-de-fer/`) : la compagnie livrée telle que « Publier » la
  * livre le 2 novembre 2026 (`scenario livrer … --jusqu-au 2026-11-02` : les mois d'avant faits, les cartes de décembre
  * écrites, non validées), ouverte ce jour-là ; l'accueil ; le panneau des étapes d'octobre (la DSN sans salarié à
  * déposer) ; la DSN d'octobre déposée en test puis en réel (simulé) ; novembre ; décembre : la carte de Solène Marchetot

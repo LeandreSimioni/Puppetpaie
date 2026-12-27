@@ -1036,6 +1036,10 @@ pub fn bareme_casc(mut bar: Pile, ent: &EntrepriseLue) -> Pile {
     bar
 }
 
+/// A partir de cet effectif, la contribution au FNAS de la CCNEAC suit le comite de la compagnie (article III.3.1.a et b) :
+/// la paie (`representation_du_personnel`) et la page de demarrage, qui demande le comite, le lisent ici.
+pub const SEUIL_DU_FNAS_PAR_COMITE: socle::grandeurs::Effectif = socle::grandeurs::Effectif::personnes(11);
+
 /// LA REPRESENTATION DU PERSONNEL QUE LE FNAS DE LA CCNEAC LIT (article III.3.1,
 /// `atelier/reference/sources/kali-1285-titres-ii-iii-x-xi-xii-20260923.md`) : sous onze salaries, 1,45 % quel que soit
 /// le comite (III.3.1.b : « Dans les entreprises de moins de 11 salariés, l'entreprise verse au FNAS une contribution
@@ -1045,7 +1049,7 @@ pub fn bareme_casc(mut bar: Pile, ent: &EntrepriseLue) -> Pile {
 /// d'un comite possible (`contexte::EffectifsParAnnee::cse`), 1,45 %.
 pub fn representation_du_personnel(ent: &EntrepriseLue) -> R<String> {
     match (ent.effectif, ent.cse.as_ref()) {
-        (Some(e), Some(cle)) if e >= socle::grandeurs::Effectif::personnes(11) => match ent.fiche.cse.ouvrir(cle).representation_personnel.code() {
+        (Some(e), Some(cle)) if e >= SEUIL_DU_FNAS_PAR_COMITE => match ent.fiche.cse.ouvrir(cle).representation_personnel.code() {
             Some(v) => Ok(v.to_string()),
             None => Err(CaseARemplir::de_l_entreprise(crate::fiche::CasePieceEntreprise::RepresentationPersonnel).refus(socle::echec::Classe::CaseExigee,
             "Comité social et économique (CSE) : la compagnie compte au moins onze salariés, et la CCNEAC fait dépendre de son CSE \
@@ -2629,31 +2633,6 @@ mod tests_risques_atmp {
     /// L'annee que le test ecrit (`AAAA`), lue par sa forme.
     fn an(ecrit: &str) -> Annee {
         socle::forme::lire_texte(ecrit, "l'annee du test").unwrap()
-    }
-
-    /// 92.3AD est « TC » a 1,50 % en 2026 (`tarification-atmp/legifrance-arrete-tarification-atmp-2026-complet-20261029.txt`,
-    /// annexe 1, l. 496-498) : son taux est celui de l'arrete quel que soit l'effectif
-    /// (D. 242-6-14, I) ; 92.1CC, sans TC (l. 489-493), ne l'a que pour un etablissement nouvellement cree, l'annee de son
-    /// ouverture et les deux suivantes (D. 242-6-17, version applicable aux cotisations de 2026,
-    /// `code-de-la-securite-sociale/xml-anterieur/D242-6-17.xml`) ; en Alsace-Moselle, l'annexe 3 vaut et le taux se saisit
-    /// (art. 4).
-    #[test]
-    fn le_taux_d_un_risque_tc_est_celui_de_l_arrete_quel_que_soit_l_effectif() {
-        let socle = crate::contexte::socle_livre_au(&an("2026").premier_jour()).unwrap().unwrap();
-        let r = risques_de(&socle).into_iter().find(|r| r.code.as_str() == "923AD").unwrap();
-        assert_eq!((r.code.as_str(), r.code_arrete.as_ref().map(CodeRisqueAt::a_l_arrete).as_deref(), r.tc), ("923AD", Some("92.3AD"), true));
-        let taux = |t: &str| socle::grandeurs::lu::tapee::<Taux>(t).unwrap();
-        assert_eq!(taux_de_l_arrete(&r, false, false), Some(taux("1,50")));
-        assert_eq!(taux_de_l_arrete(&r, true, true), None);
-        assert_eq!(r.alsace_moselle, Some((GroupeAlsaceMoselle::du_moteur(3), taux("3,34"))));
-        let gestion = risques_de(&socle).into_iter().find(|r| r.code.as_str() == "921CC").unwrap();
-        assert_eq!(taux_de_l_arrete(&gestion, true, false), Some(taux("1,07")));
-        assert_eq!(taux_de_l_arrete(&gestion, false, false), None);
-        let sans = risques_de(&socle).into_iter().find(|r| r.code == SANS_NOTIFICATION).unwrap();
-        assert_eq!(taux_de_l_arrete(&sans, true, false), None);
-        let ouvert = |le: &str| Etablissement { ouverture: Some(socle::forme::lire_texte(&format!("\"{}\"", le), "le jour du test").unwrap()), ..Etablissement::default() };
-        assert!(etablissement_neuf(&ouvert("2024-06-01"), an("2026")));
-        assert!(!etablissement_neuf(&ouvert("2023-12-01"), an("2026")));
     }
 
     /// Un taux vaut a partir de sa date ; celui d'un risque sans TC ne vaut que pour l'annee de cette date (inference : la

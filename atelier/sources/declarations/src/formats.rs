@@ -603,12 +603,6 @@ mod tests {
     use super::*;
     use crate::norme::Norme;
 
-    #[test]
-    fn un_fichier_sans_version_ne_se_controle_pas() {
-        let e = verifier_fichier("S20.G00.05.001,'01'\r\n").unwrap_err();
-        assert!(e.phrase.starts_with("Le fichier ne porte pas S10.G00.00.006"), "{}", e.phrase);
-    }
-
     /// Le releve de `moteur-atelier extraire formats` sur les classeurs 2027.1.2 : les CSL de 40.070 et 41.045 s'elargissent
     /// (evolutions 15 et 18) ; la date de naissance perd les annees 18xx en 2027 (p. 172). Une saisie se controle dans
     /// toutes les versions livrees, un fichier dans la sienne

@@ -39,8 +39,7 @@ jobs:
       - uses: taiki-e/install-action@nextest
       # LES DOSSIERS DES TESTS EN MEMOIRE : chaque fichier ecrit attend que le disque l'ait vraiment pose
       # (`disque/src/ecriture.rs`), et le disque partage d'une machine de GitHub fait parfois attendre une seconde de
-      # trop un geste dont le calcul prend 9 ms. Le plafond de 2 s par geste (`moteur/tests/outils/rejeu.rs`) mesure
-      # ainsi le logiciel, pas le disque.
+      # trop un geste dont le calcul prend 9 ms.
       - name: Poser les dossiers des tests en memoire
         run: |
           mkdir -p target/tmp

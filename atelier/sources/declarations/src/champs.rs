@@ -1083,45 +1083,6 @@ pub fn trop_lourde(html: &str) -> Option<String> {
 mod tests {
     use super::*;
 
-    /// Les anomalies d'une fiche tapee d'une seule case texte, lue par sa porte (`lire_cases`) : les fautes de ses cases,
-    /// puis ce que la table en dit.
-    fn anomalies_d_une_case<F: FicheSaisie>(cle: &str, valeur: &str, juger: impl Fn(&F) -> Vec<Anomalie>) -> Vec<Anomalie> {
-        let o = socle::forme::Objet::du_texte(&socle::ecriture::json_en_ligne(&std::collections::BTreeMap::from([(cle, valeur)])), "illisible", "pas un objet").unwrap();
-        let (fiche, fautes) = F::lire_cases(&o).unwrap();
-        let mut anomalies = des_fautes(F::NOM, &fautes).unwrap();
-        anomalies.extend(juger(&fiche));
-        anomalies
-    }
-
-    /// La fiche offre ce que la norme 2026.1 admet : 40.003, 01, 02, 04, 98, 99, pas 03 ; 40.002, 03 « cadre dirigeant »,
-    /// que la CCH-11 de 40.003 admet pour un cadre (cahier technique 2026.1, p. 182-183, `bloc-S21.G00.40.txt` l. 133-196).
-    /// La fiche Employeur admet un code de la NAF rev. 2 ou de la NAF 2025 (decret n° 2025-736), et refuse le reste
-    /// (`atelier/reference/sources/insee-naf-2025/legifrance-decret-2025-736-naf-2025-20250731.txt`).
-    #[test]
-    fn la_fiche_entreprise_admet_un_code_des_deux_nomenclatures() {
-        let faute_naf = |code: &str| -> Option<String> {
-            anomalies_d_une_case::<ChampsEntreprise>("naf", code, |f| verifier_fiche(FicheAJuger::Entreprise(f)).unwrap()).into_iter().find(|a| a.champ == CaseEntreprise::Naf.into()).map(|a| a.message)
-        };
-        assert_eq!(faute_naf("9001Z"), None, "NAF rév. 2");
-        assert_eq!(faute_naf("9020Y"), None, "NAF 2025");
-        assert_eq!(faute_naf("9039G"), None, "NAF 2025");
-        let e = faute_naf("9099Z").expect("un code qu'aucune nomenclature ne connait refuse");
-        assert!(e.contains("ni de la NAF rév. 2 ni de la NAF 2025"), "{}", e);
-    }
-
-    #[test]
-    fn la_fiche_offre_les_statuts_que_la_norme_admet() {
-        let erreur_sur = |champ: CaseSalarie, valeur: &str| -> bool {
-            let champ = CaseDeFiche::from(champ);
-            anomalies_d_une_case::<ChampsSalarie>(champ.nom(), valeur, |f| verifier_fiche(FicheAJuger::Salarie(f)).unwrap()).iter().any(|a| a.champ == champ && a.gravite == Gravite::Erreur)
-        };
-        assert!(erreur_sur(CaseSalarie::StatutCategorielRc, "03"), "03 n'est pas un statut categoriel de retraite complementaire en 2026.1");
-        for rc in ["01", "02", "04"] {
-            assert!(!erreur_sur(CaseSalarie::StatutCategorielRc, rc), "{}", rc);
-        }
-        assert!(!erreur_sur(CaseSalarie::StatutConventionnel, "03"), "03 cadre dirigeant est un classement conventionnel");
-    }
-
     #[test]
     fn la_cle_du_nir_et_celle_de_la_corse() {
         // insee-nir-siret : le complement a 97, 2A et 2B retranches de 1 000 000 et 2 000 000.

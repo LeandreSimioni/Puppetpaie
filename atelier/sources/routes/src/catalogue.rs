@@ -1237,16 +1237,27 @@ pub const FICHES: [&[Fiche]; 49] = [
     ROUTES,
 ];
 
-/// Une fiche qui se montre comme une lecture et qui ecrit ne se compile pas.
+/// CHAQUE ROUTE DU CATALOGUE A SA FICHE, UNE SEULE, qui dit son geste et ce qu'elle rend ; une route de l'atelier n'en a
+/// pas, et une fiche qui se montre comme une lecture n'ecrit pas. Sinon, rien ne se compile.
 const _: () = {
+    let mut fiches = [0; Route::TOUTES.len()];
     let mut i = 0;
     while i < FICHES.len() {
         let mut j = 0;
         while j < FICHES[i].len() {
-            assert!(!FICHES[i][j].ecran.ne_fait_que_lire() || matches!(FICHES[i][j].acte, Acte::Lit), "une route qui ecrit se montre comme une lecture");
+            let f = &FICHES[i][j];
+            assert!(!f.ecran.ne_fait_que_lire() || matches!(f.acte, Acte::Lit), "une route qui ecrit se montre comme une lecture");
+            assert!(!f.geste.is_empty() && !f.rend.is_empty(), "une fiche dit son geste et ce que la route rend");
+            fiches[f.route as usize] += 1;
             j += 1;
         }
         i += 1;
+    }
+    let mut r = 0;
+    while r < Route::TOUTES.len() {
+        let route = Route::TOUTES[r];
+        assert!(fiches[route as usize] == route.au_catalogue() as usize, "une route du catalogue a une fiche, une seule ; une route de l'atelier n'en a pas");
+        r += 1;
     }
 };
 

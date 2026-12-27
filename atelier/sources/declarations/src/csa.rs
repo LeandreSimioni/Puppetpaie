@@ -50,7 +50,8 @@ const MOIS_DE_DECLARATION: u32 = 3;
 pub const CODE_CONTRIBUTION: CotisationDEtablissement = CotisationDEtablissement::Csa;
 pub const CODE_EXONERATION: CotisationDEtablissement = CotisationDEtablissement::ExonerationCsa;
 pub const CTP: droit::organismes::CodeCtp = droit::organismes::CodeCtp::du_moteur("998");
-const SEUIL: Effectif = Effectif::personnes(250);
+/// « au moins deux cent cinquante salaries » (L. 6242-1, I) : la DSN de mars et le bloc 44 de decembre le lisent ici.
+pub const SEUIL: Effectif = Effectif::personnes(250);
 const SEUIL_DEUX_MILLE: Effectif = Effectif::personnes(2000);
 
 /// Le quotient tel qu'une phrase le dit : en pourcent, a trois decimales au plus, la moitie au pair (« 2.5 » %).

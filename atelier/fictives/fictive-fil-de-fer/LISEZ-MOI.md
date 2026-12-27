@@ -15,19 +15,11 @@ l'heure), venue d'un logiciel précédent (sPAIEctacle) fin 2025, une année 202
 La DSN de décembre 2025 est une **donnée** : c'est un fichier que l'ancien logiciel a déposé, fixe, que rien du moteur ne
 fabrique et que l'import relit tel quel.
 
-- **Le rejeu, preuve commune en ligne de commande** : `moteur/tests/rejeu.rs`, `la_fictive_du_fil_de_fer_tient_son_annee_et_se_livre`
-  (`cargo nextest run --cargo-profile essais -E 'binary(rejeu) & test(fil_de_fer)'`, une dizaine de secondes). La
-  fictive se livre au 02/11/2026 comme « Publier » la livre ; aucune route ne refuse ; l'horloge, ce jour-là, ne trouve
-  rien à faire ; passée au 31/01/2027, elle seule valide décembre, déclare, envoie et clôt 2026 ; chaque mois a ses
-  étapes faites ; ses quinze paies importées se comparent sans écart à ce que le moteur calcule ; chaque DSN déclare
-  chaque salarié au taux transmis par la DGFiP (type 01) ; les paies, les DSN et les
-  dépôts se comparent à l'oracle `moteur/tests/donnees/fictives/fictive-fil-de-fer.json` (`PUPPETPAIE_REECRIRE_ORACLES=1`).
 - **La fictive livrée** : `moteur maj --marquer-fictives --logiciel logiciel` (le flux « Publier ») la refait dans
   `fictives/fictive-fil-de-fer`, rejouée jusqu'au jour de la publication ; à la main, `moteur-atelier scenario livrer
   atelier/fictives/fictive-fil-de-fer fictives/fictive-fil-de-fer [--jusqu-au AAAA-MM-JJ]` (depuis la racine du dépôt). Des gestes d'après ce jour,
   seules les saisies s'écrivent (les cartes, non validées ; les fiches) : sur le poste, seul le temps passe, et
-  l'horloge de la fictive valide, envoie et dépose à leur date. Un seul chemin, `scenario::livrer`, sert le rejeu et la
-  livraison. Ce que la personne fait elle-même en janvier 2027 (la revue des spectacles, le FCAP-SVP) lui reste.
+  l'horloge de la fictive valide, envoie et dépose à leur date. Un seul chemin, `scenario::livrer`, la livre partout. Ce que la personne fait elle-même en janvier 2027 (la revue des spectacles, le FCAP-SVP) lui reste.
 - **Le parcours court à l'écran** : `atelier/outils/banc/fil-de-fer.js` (livrée au 02/11/2026 : la DSN d'octobre
   déposée, la carte de décembre de Solène Marchetot validée, dans la page).
 

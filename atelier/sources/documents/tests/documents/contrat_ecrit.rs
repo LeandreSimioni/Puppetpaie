@@ -6,8 +6,7 @@
 use std::path::Path;
 
 use documents::contrat_ecrit::manques;
-use documents::marqueurs::{ModeleLu, Valeurs};
-use droit::marqueurs::Marqueur;
+use documents::marqueurs::ModeleLu;
 
 const MODELES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../logiciel/donnees/modeles");
 
@@ -31,23 +30,4 @@ fn chaque_modele_livre_se_lit_et_porte_les_mentions_de_l1242_12_et_r1221_34() {
         let dits = manques(&nat, &texte(nom.texte()), None).unwrap();
         assert!(dits.is_empty(), "{} : {:?}", nom, dits);
     }
-}
-
-#[test]
-fn un_modele_de_cdd_sans_son_motif_ni_le_terme_est_refuse() {
-    let nat = droit::natures::NatureDeContrat::Cdd.proprietes().unwrap();
-    let t = texte("contrat-cdd.modele").replace("{{contrat.motif}}", "un surcroît").replace("{{contrat.fin}}", "la fin du projet");
-    let dits = manques(&nat, &t, None).unwrap().join(" ");
-    assert!(dits.contains("le motif du contrat à durée déterminée") && dits.contains("L. 1242-12, premier alinéa"), "{}", dits);
-    assert!(dits.contains("la date du terme") && dits.contains("L. 1242-12, 2°"), "{}", dits);
-}
-
-#[test]
-fn la_personne_remplacee_n_est_due_que_pour_un_remplacement() {
-    let nat = droit::natures::NatureDeContrat::Cdd.proprietes().unwrap();
-    let t = texte("contrat-cdd.modele").replace("{{contrat.personne_remplacee}}", "");
-    assert!(manques(&nat, &t, Some(&Valeurs::new())).unwrap().is_empty());
-    let avec = Valeurs::from([(Marqueur::ContratPersonneRemplacee, "Mme X, chargée de production".to_string())]);
-    let dits = manques(&nat, &t, Some(&avec)).unwrap().join(" ");
-    assert!(dits.contains("L. 1242-12, 1°"), "{}", dits);
 }

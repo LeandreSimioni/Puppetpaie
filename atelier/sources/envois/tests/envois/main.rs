@@ -10,7 +10,6 @@
 pub mod outils;
 
 mod courriel;
-mod courriel_lecture;
 mod depot;
 mod envoi;
 mod journal;

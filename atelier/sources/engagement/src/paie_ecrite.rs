@@ -215,7 +215,7 @@ impl FormeDEngagement {
 }
 
 /// UNE PAIE SOUS SA FORME ECRITE, champ par champ, dans l'ordre ou elle s'ecrit ; les montants en texte normalise
-/// (`socle::num::nombre`). C'est sa forme canonique (`calcul::Paie::canon`, pour les empreintes et les oracles), un avis
+/// (`socle::num::nombre`). C'est sa forme canonique (`calcul::Paie::canon`, pour les empreintes), un avis
 /// `A` par son seul texte, et sa forme ecrite (`relire::ecrire`), un avis `{texte, info}`, avec les lignes de
 /// l'engagement telles quelles et le plafond d'un temps partiel ; `relire` la relit.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

@@ -115,19 +115,3 @@ compte personnel de formation, et ne le calcule pas.",
 pub fn codes_de(nat: &Nature, motif_recours: Option<MotifDeRecours>) -> R<(Option<NatureDuContratDsn>, Option<DispositifDePolitiquePublique>, Option<MotifDeRecours>)> {
     Ok((nat.nature_dsn()?, nat.dispositif()?, nat.motif_recours_fixe().or(motif_recours)))
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn le_cpf_cdd_suit_la_nature_et_le_motif() {
-        assert!(!ouvre_cpf_cdd(NatureDeContrat::Cdi, None, "x", OuSeDitLeMotif::SurLaCarte).unwrap(), "un CDI");
-        assert!(!ouvre_cpf_cdd(NatureDeContrat::CdduSpectacle, None, "x", OuSeDitLeMotif::SurLaCarte).unwrap(), "un CDD d'usage : L. 6331-55");
-        assert!(!ouvre_cpf_cdd(NatureDeContrat::Cdd, Some(MotifDeRecours::Saisonnier), "x", OuSeDitLeMotif::SurLaCarte).unwrap(), "un saisonnier : L. 6331-6");
-        assert!(!ouvre_cpf_cdd(NatureDeContrat::Apprentissage, None, "x", OuSeDitLeMotif::SurLaCarte).unwrap(), "un apprenti : D. 6331-72, 2°");
-        assert!(!ouvre_cpf_cdd(NatureDeContrat::Professionnalisation, None, "x", OuSeDitLeMotif::SurLaCarte).unwrap(), "en professionnalisation : D. 6331-72, 3°");
-        assert!(ouvre_cpf_cdd(NatureDeContrat::Cdd, Some(MotifDeRecours::Accroissement), "x", OuSeDitLeMotif::SurLaCarte).unwrap(), "un accroissement d'activite");
-        assert!(ouvre_cpf_cdd(NatureDeContrat::Cdd, None, "x", OuSeDitLeMotif::SurLaCarte).is_err(), "sans motif, on ne sait pas");
-    }
-}

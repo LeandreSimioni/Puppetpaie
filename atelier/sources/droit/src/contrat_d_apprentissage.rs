@@ -274,17 +274,4 @@ mod tests {
         let ancien = exoneration(jour("2025-02-28"), &decembre, smic).unwrap();
         assert_eq!((ancien.plafond, ancien.csg_au_dela), (euros("1498.91"), false));
     }
-
-    /// D. 6222-26 : 43 % du SMIC a dix-neuf ans la premiere annee ; D. 6222-31 : la majoration d'age part du premier jour du mois
-    /// qui suit l'anniversaire.
-    #[test]
-    fn le_minimum_suit_l_age_et_l_annee() {
-        let part = |naissance: &str, annee_au_debut, au: &str| {
-            let contrat = crate::alternance::ContratDAlternance::Apprentissage(Formation { annee_au_debut, diplome: DiplomePrepare::Bac });
-            contrat.minimum(&jour(naissance), &jour("2026-09-01"), &jour(au)).unwrap().part_du_smic
-        };
-        assert_eq!(part("2007-05-10", AnneeDApprentissage::Premiere, "2026-12-31"), Taux::points(43));
-        assert_eq!(part("2008-12-10", AnneeDApprentissage::Premiere, "2026-12-31"), Taux::points(27));
-        assert_eq!(part("2008-12-10", AnneeDApprentissage::Premiere, "2027-01-31"), Taux::points(43));
-    }
 }

@@ -42,11 +42,10 @@
 //! l'appellent dans leur processus. Chaque geste se rejoue a son instant, fige (`temps::figer`), les aleas en suite fixe
 //! (`temps::aleas_fixes`) : deux rejeux ecrivent les memes octets. Les routes qui n'ont rien ecrit s'ecartent par defaut
 //! (une lecture ne change pas la compagnie ; les garder coute le temps de les recalculer) ; `OptionsRejeu::lectures` les
-//! rejoue aussi. `rejouer_et_lire` s'arrete a des jours choisis pour qu'on lise la compagnie telle qu'elle est ce
-//! soir-la, puis reprend : un seul rejeu pour plusieurs dates.
+//! rejoue aussi.
 //!
-//! LES FICTIVES DE REFERENCE (`DOSSIER_REFERENCE`) sont des scenarios ecrits, non enregistres : leur rejeu est la preuve
-//! commune, et `livrer` pose la compagnie qui en sort dans `fictives/`, ce que « Publier » livre.
+//! LES FICTIVES DE REFERENCE (`DOSSIER_REFERENCE`) sont des scenarios ecrits, non enregistres : `livrer` pose la
+//! compagnie qui en sort dans `fictives/`, ce que « Publier » livre.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -362,7 +361,7 @@ pub struct Rejeu {
     pub fin: Option<Moment>,
     /// Ce qui ne s'est pas passe comme a l'enregistrement : une route reussie qui refuse au rejeu, ou l'inverse.
     pub ecarts: Vec<String>,
-    /// Chaque geste joue, dans l'ordre, avec sa duree (le plafond de temps d'un geste, `moteur/tests/rejeu.rs`).
+    /// Chaque geste joue, dans l'ordre, avec sa duree et ses compteurs.
     pub gestes: Vec<GesteRejoue>,
 }
 
@@ -565,14 +564,6 @@ fn poser_les_pieces(scenario: &Path, racine: &Path, travail: &Path, rang: usize,
 /// du scenario) : le decor du « + », chaque geste a son instant, et rien d'autre. Le temps du moteur est simule le temps
 /// du rejeu, puis rendu a la montre. `travail` recoit les dossiers deposes hors de la compagnie.
 pub fn rejouer(scenario: &Path, inst: &Path, options: &OptionsRejeu) -> R<Rejeu> {
-    rejouer_et_lire(scenario, inst, options, &[], &mut |_, _| {})
-}
-
-/// `rejouer`, qui s'arrete le soir de chacun des jours `arrets` (dans l'ordre) -- apres le dernier geste de ce jour-la,
-/// avant le premier du lendemain -- pour que `lire` regarde la compagnie telle qu'elle est (le jour, et ce que le rejeu a
-/// fait jusque-la), puis reprend. Un jour d'arret apres le dernier geste se lit a la fin. Le temps du moteur reste
-/// celui du dernier geste joue : `lire` lit comme un poste, par une route ou les fichiers, a la date qu'il dit.
-pub fn rejouer_et_lire(scenario: &Path, inst: &Path, options: &OptionsRejeu, arrets: &[Jour], lire_au: &mut dyn FnMut(Jour, &Rejeu)) -> R<Rejeu> {
     let gestes = lire(scenario)?;
     let instants = instants(&gestes)?;
     std::fs::create_dir_all(inst).map_err(|e| du_disque(inst, &e))?;
@@ -583,7 +574,7 @@ pub fn rejouer_et_lire(scenario: &Path, inst: &Path, options: &OptionsRejeu, arr
     // L'INSTALLATION DU REJEU : comme celle du banc, la fabrique des fictives (`compagnie::demo::LieuDuLogiciel`), et le
     // moteur ne lit qu'elle (`compagnies::base`) -- rien du depot ni du poste ou l'on rejoue.
     compagnie::installation::poser_l_installation_du_rejeu(Some(inst.clone()));
-    let rendu = rejouer_les_gestes(scenario, &inst, &travail, &gestes, &instants, options, arrets, lire_au);
+    let rendu = rejouer_les_gestes(scenario, &inst, &travail, &gestes, &instants, options);
     compagnie::installation::poser_l_installation_du_rejeu(None);
     socle::temps::liberer();
     rendu
@@ -610,8 +601,6 @@ fn rejouer_les_gestes(
     gestes: &[Geste],
     instants: &[Moment],
     options: &OptionsRejeu,
-    arrets: &[Jour],
-    lire_au: &mut dyn FnMut(Jour, &Rejeu),
 ) -> R<Rejeu> {
     // Avant le premier geste : rien de rejoue.
     let mut r = Rejeu {
@@ -624,14 +613,6 @@ fn rejouer_les_gestes(
         fin: None,
         ecarts: Vec::new(),
         gestes: Vec::new(),
-    };
-    let mut arrets = arrets.iter().copied().peekable();
-    // LA LECTURE D'UN SOIR, avant le premier geste du lendemain. Ce qu'elle tire d'aleas ne change rien : chaque geste
-    // repart des siens a son instant (`temps::figer`).
-    let mut lire_les_soirs = |avant: Jour, r: &Rejeu| {
-        while let Some(j) = arrets.next_if(|j| *j < avant) {
-            lire_au(j, r);
-        }
     };
     // Le dossier enregistre -> la racine du rejeu ; un geste qui ne nomme pas sa compagnie vise la derniere ajoutee.
     let mut racines: std::collections::HashMap<IdDeCompagnie, PathBuf> = std::collections::HashMap::new();
@@ -664,7 +645,6 @@ fn rejouer_les_gestes(
         };
         let g = &g;
         let jour = jour_de(t);
-        lire_les_soirs(jour, &r);
         socle::temps::figer(t);
         r.fin = Some(t);
         let compagnie = g.compagnie.as_ref();
@@ -766,9 +746,6 @@ fn rejouer_les_gestes(
             }
         }
         r.gestes.push(GesteRejoue { n, quoi, duree: debut.elapsed(), compteurs });
-    }
-    for j in arrets {
-        lire_au(j, &r);
     }
     Ok(r)
 }
@@ -1005,8 +982,8 @@ fn comparer_les_pieces(rel: &CheminRelatif, ra: &Path, rb: &Path, ecarts: &mut V
 
 /// LES FICTIVES DE REFERENCE, a cote du logiciel (`<depot>/atelier/fictives/<nom>/`) : chacune est un scenario ecrit
 /// comme la personne qui administre la compagnie l'aurait joue, par les routes seulement, avec les papiers qu'elle
-/// importe. Le meme scenario est la preuve commune en ligne de commande (son rejeu, `tests/rejeu.rs`) et la fictive que
-/// les installations recoivent (`livrer`, que « Publier » appelle par `publier::marquer_les_fictives`).
+/// importe. C'est la fictive que les installations recoivent (`livrer`, que « Publier » appelle par
+/// `publier::marquer_les_fictives`).
 pub const DOSSIER_REFERENCE: &str = "atelier/fictives";
 
 /// Les scenarios des fictives de reference d'un depot (`depot/atelier/fictives/<nom>/`, ceux qui ont des gestes), par

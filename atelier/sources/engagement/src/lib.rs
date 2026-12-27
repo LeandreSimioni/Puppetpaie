@@ -220,8 +220,7 @@ impl ContratEcrit {
 }
 
 /// CE DONT UN ENGAGEMENT SE FABRIQUE (`Engagement::nouveau`) : la carte du mois telle que `engagements` l'assemble (le
-/// metier resolu, les jours tires des lignes, les lignes deduites d'un contrat paye au mois), ou telle qu'un oracle la
-/// donne. Chaque cle s'ecrit ; `null` : rien n'est dit.
+/// metier resolu, les jours tires des lignes, les lignes deduites d'un contrat paye au mois). Chaque cle s'ecrit ; `null` : rien n'est dit.
 #[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Assemble {
@@ -900,7 +899,7 @@ impl Engagement {
 
     // -------------------------------------------------------- forme canonique
 
-    /// La forme canonique d'un engagement : une ecriture stable, pour les empreintes et les oracles.
+    /// La forme canonique d'un engagement : une ecriture stable, pour les empreintes.
     pub fn canon(&self) -> R<paie_ecrite::FormeDEngagement> {
         let nombre_f = |x: Option<Heures>| x.map(courte);
         Ok(paie_ecrite::FormeDEngagement {

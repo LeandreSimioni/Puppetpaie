@@ -1848,7 +1848,7 @@ fn heures_de(ctx: &Contexte, l: &crate::LignePaie) -> R<Option<socle::grandeurs:
 }
 
 impl Paie {
-    /// La forme canonique d'une paie, ecriture stable pour les empreintes et les oracles : chaque avis par son seul texte.
+    /// La forme canonique d'une paie, ecriture stable pour les empreintes : chaque avis par son seul texte.
     pub fn canon(&self) -> R<FormeDePaie<String>> {
         self.forme(&|a: &Avis| a.texte().to_string(), false)
     }

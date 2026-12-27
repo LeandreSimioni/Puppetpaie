@@ -58,13 +58,6 @@ forme! {
 }
 
 forme! {
-    /// Le code d'indemnite du bloc S21.G00.52 qu'une section declare.
-    pub struct CodeDsn {
-        pub code: crate::type_de_prime::TypeDePrime,
-    }
-}
-
-forme! {
     pub struct CongesPayes {
         pub acquisition: AcquisitionDesConges,
         pub periode_de_reference: PeriodeDeReference,
@@ -118,7 +111,6 @@ forme! {
     pub struct IndemniteCompensatriceDeConges {
         /// La rubrique de la ligne que le solde ecrit (`rubriques-base.json`).
         pub rubrique: crate::catalogue::CodeDeRubrique,
-        pub dsn_bloc52: CodeDsn,
     }
 }
 
@@ -127,7 +119,6 @@ forme! {
     pub struct Precarite {
         pub taux: socle::grandeurs::Coefficient,
         pub rubrique: crate::catalogue::CodeDeRubrique,
-        pub dsn_bloc52: CodeDsn,
         /// Les natures de contrat (`contrats-base.json`) qui n'y ont pas droit, et pourquoi.
         pub natures_exclues: BTreeMap<crate::natures::NatureDeContrat, Raison>,
         pub motifs_rupture_exclus: ParMotif,
@@ -171,7 +162,6 @@ forme! {
     pub struct RegleDuDelaiDePrevenance {
         pub motif_rupture: MotifDeRupture,
         pub rubrique: crate::catalogue::CodeDeRubrique,
-        pub dsn_bloc52: CodeDsn,
         pub tranches: Vec<TrancheDeDelai>,
         #[serde(deserialize_with = "socle::date::Duree::en_jours")]
         pub cdd_essai_minimum_jours: socle::date::Duree<socle::date::EnJours>,
@@ -211,7 +201,6 @@ forme! {
         pub salaire_de_reference: Fondee,
         pub motifs_sans_indemnite: ParMotif,
         pub rubrique: crate::catalogue::CodeDeRubrique,
-        pub dsn_bloc52: CodeDsn,
     }
 }
 
@@ -240,17 +229,9 @@ forme! {
 
 forme! {
     pub struct Regime {
-        pub par_indemnite: BTreeMap<String, RegimeDUneIndemnite>,
+        /// Le texte de ce que chaque indemnite supporte ; ce qu'elle supporte, sa rubrique le dit (`rubriques-base.json`).
+        pub par_indemnite: BTreeMap<String, Fondee>,
         pub plafonds: Plafonds,
-    }
-}
-
-forme! {
-    /// Ce qu'une indemnite supporte, que sa rubrique (`rubriques-base.json`) porte a l'identique.
-    pub struct RegimeDUneIndemnite {
-        pub rubrique: crate::catalogue::CodeDeRubrique,
-        pub imposable: bool,
-        pub soumis: bool,
     }
 }
 
@@ -274,7 +255,6 @@ forme! {
 forme! {
     pub struct RuptureConventionnelle {
         pub motif_rupture: MotifDeRupture,
-        pub dsn_bloc52: CodeDsn,
         pub rubrique: crate::catalogue::CodeDeRubrique,
         pub indemnite: PlancherDeRupture,
         pub preavis: Fondee,
@@ -293,8 +273,6 @@ forme! {
 forme! {
     pub struct MiseALaRetraite {
         pub motif_rupture: MotifDeRupture,
-        pub dsn_bloc52: CodeDsn,
-        pub dsn_bloc52_conventionnelle: CodeDsn,
         pub rubrique: crate::catalogue::CodeDeRubrique,
         pub indemnite: Fondee,
         pub preavis: Fondee,
@@ -305,8 +283,6 @@ forme! {
 forme! {
     pub struct DepartALaRetraite {
         pub motif_rupture: MotifDeRupture,
-        pub dsn_bloc52: CodeDsn,
-        pub dsn_bloc52_conventionnelle: CodeDsn,
         pub rubrique: crate::catalogue::CodeDeRubrique,
         pub indemnite: IndemniteDeDepart,
         pub preavis: Fondee,

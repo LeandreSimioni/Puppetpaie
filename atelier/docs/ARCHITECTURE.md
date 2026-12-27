@@ -125,10 +125,7 @@ que par la structure :
   les charges ne passent jamais par là : elles restent strictes. Une structure d'ensemble fausse (pas du JSON, une case
   qui n'est pas une liste datée) refuse comme ailleurs. Une rubrique livrée que seul le calcul d'un salarié au mois paie est rangée à part
   (`au_mois` de `rubriques-base.json`, `droit::catalogue::Rubrique::piece`) ; un contrat d'organisme des permanents
-  l'est par son rôle, prévoyance ou santé (`droit::organismes::Attendu::piece`). Aucune étiquette ne dit une pièce. Le
-  rejeu des deux fictives le vérifie (`moteur/tests/rejeu.rs`, `aucune_piece_fermee_ne_se_montre`) : le Fil de fer,
-  sans permanent, et un intermittent de l'Hôtel de Bourgogne ne voient aucune case d'une pièce qu'aucun de leurs
-  engagements n'ouvre.
+  l'est par son rôle, prévoyance ou santé (`droit::organismes::Attendu::piece`). Aucune étiquette ne dit une pièce.
 - **Les niveaux du compilateur** (`[workspace.lints.rust]` de `atelier/sources/Cargo.toml`, repris par chaque crate ;
   les mêmes dans `fabrique-pdf/` et `fenetre/`) : aucun avertissement, et le code mort, les imports et variables
   inutiles, le déprécié interdits (`forbid`). Aucun attribut ne lève un niveau `forbid` : le compilateur le refuse ;
@@ -163,12 +160,8 @@ que par la structure :
   - `les_niveaux_des_lints_tiennent` : chaque crate reprend les niveaux de l'espace, et aucune configuration de Cargo
     ne les abaisse ;
   - `l_atelier_reste_hors_du_logiciel` : aucun manifeste du logiciel ne prend l'atelier ni les textes ;
-  - `chaque_route_dit_brievement_ce_qu_elle_fait` : chaque route du catalogue a sa fiche, une seule ;
   - `l_exemple_de_chaque_fiche_est_accepte` : l'exemple de chaque fiche, joué par `moteur route`, est accepté et rend sa
     phrase ;
-  - `ce_que_l_ecran_affiche_est_fait_pour_l_ecran` : les boutons, libellés (ceux de la charge, et ceux des cases de la
-    carte que sa fiche décrit), aides et choix du catalogue et de `champs-base.json` sont brefs et en
-    mots ;
   - `champs_base_et_les_fiches_ont_les_memes_cases` : `champs-base.json` et la forme des fiches disent les mêmes choix
     et longueurs ;
   - `la_carte_valide_a_une_variante_par_nature` : une variante par nature de `contrats-base.json` ;
@@ -240,8 +233,7 @@ La règle est dans `AGENTS.md` (« On ne calcule que ce qu'on montre »). Sa for
   porte. **Le budget de chaque geste**, tenu par un test sur les fictives : changer un nom, 0 paie calculée ; taper dans
   une case d'une carte, 1 paie, celle de la carte, et aucun fichier ouvert pendant le calcul ; ouvrir un mois où rien
   n'a changé, 0 paie ; valider, sa paie puis les mois suivants de son salarié ; après une écriture, seulement les
-  affiches dont une variable a changé ; un avertissement, calculé seulement s'il s'affiche. Un plafond de temps large
-  par geste tient la fictive la plus chargée.
+  affiches dont une variable a changé ; un avertissement, calculé seulement s'il s'affiche.
 - **On ne charge que ce qu'on ouvre** (AGENTS, même titre). Une liste qui ne tient pas en quelques choix connus sans
   rien lire (les métiers, les pays, les communes, les rubriques, les salariés, les spectacles) est une **liste longue** :
   un type fermé qui la nomme avec ce dont elle dépend (une salariée : les métiers au féminin ; une carte : les rubriques
@@ -2039,9 +2031,8 @@ d'abord dans cette boîte les fichiers qu'on lui donne (`pieces`), puis dit ce q
   (`engagement::se_porte_au_mois`) (ses
   congés, ses absences, ses primes, qui se
   disent en cases) ne se comparent pas, et la raison dit ce qui manque. Les bulletins des fictives disent ce que le moteur calcule de leur paie
-  (`moteur-atelier remplir-bulletins`, par `engagement::ecarts::calculee`, le même chemin) : leur rejeu exige que
-  chaque paie importée se compare, la compagnie complète, sans écart, au taux AT/MP de la compagnie (celui que la DSN
-  reprise déclare) (`moteur/tests/rejeu.rs`) ; un écart y est une régression du calcul.
+  (`moteur-atelier remplir-bulletins`, par `engagement::ecarts::calculee`, le même chemin), au taux AT/MP de la
+  compagnie (celui que la DSN reprise déclare).
 - **Le document accepté mais pas lu** (`importation/incident.rs`) : à chaque import, un PDF à texte que l'import n'a pas repris
   part en incident, en silence, un seul par famille (même suite de mots du vocabulaire sur sa première page, même
   logiciel) ; son texte, masqué par liste blanche (les mots de la table de lecture et des pièces, les codes de rubrique
@@ -3427,7 +3418,7 @@ vit dans `moteur/tests/` ; un test qui n'appelle qu'une crate sur des valeurs vi
 |---|---|--:|---|
 | socle | `socle/` | 10 | dates, heure de Paris, arrondis ; l'écriture des fichiers et le verrou |
 | droit | `droit/` | 80 | une règle = un texte déposé cité ; une grille à graine fixe par barème |
-| engagement | `engagement/`, `moteur/tests/calcul/` | 15 | rien ne part sans validation ; ce qui est parti fige ; daté ou corrigé |
+| engagement | `engagement/` | 15 | rien ne part sans validation ; ce qui est parti fige ; daté ou corrigé |
 | documents | `documents/` | 20 | la forme relue, les chiffres égaux à l'engagement |
 | déclarations | `declarations/`, `moteur/tests/dsn/` | 90 | la norme : usages, formats, blocs, ordre, échéances |
 | envois | `envois/` | 40 | la lecture des retours réels transcrits, le garde-fou réseau, aucun envoi réel sans mot de passe |
@@ -3435,6 +3426,6 @@ vit dans `moteur/tests/` ; un test qui n'appelle qu'une crate sur des valeurs vi
 | compagnie | `moteur/tests/fichiers/` (coffre, mise à jour, sauvegarde, restauration, essai, installations, Drive, banque des conseils), `tests/routes/compagnie_supprimee.rs`, `demarrage.rs`, `tests/drive_jeton.rs`, `compagnie/` | 40 | le coffre et ses deux mots de passe, la signature des mises à jour et la forme des archives, la sauvegarde et la restauration |
 | import | `moteur/tests/fichiers/bulletin_lu.rs`, `caviardage.rs`, `tests/routes/import_neuve.rs`, `import/` | 15 | un passé importé se relit (bulletins, DSN) ; ce qui part chez l'éditeur ne désigne personne |
 | atelier | `textes/tests/textes/` (`donnees_reelles.rs`, `verifier_avant_commit.rs`, `veille.rs`, `conventions_servies.rs`), `atelier/tests/atelier/referentiels.rs` (sa propre cible), `moteur/tests/fichiers/garde_reseau.rs`, `moteur/tests/atelier.rs`, la garde de l'horloge | 15 | les garde-fous de `atelier/AGENTS.md` ; la fidélité des référentiels livrés aux textes déposés ; le binaire livré ne porte rien de l'atelier |
-| parcours | `moteur/tests/rejeu.rs` | 4 | un scénario joué de bout en bout à l'horloge, ses sorties comparées à un oracle |
+| ce qui est parti ou abîmé | `moteur/tests/rejeu.rs`, `une_chose_abimee.rs` | 10 | ce qui est parti ne repart ni ne change ; ce qui ne se lit plus se refait, sans toucher au reste |
 
 Total visé : environ 350, plafond 400. La commande : `atelier/docs/TESTER-ET-PUBLIER.md`.

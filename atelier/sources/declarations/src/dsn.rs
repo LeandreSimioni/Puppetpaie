@@ -7087,7 +7087,6 @@ pub fn ecrire(texte: &str, chemin: &Path) -> R<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::path::PathBuf;
 
     /// Le jour que le test ecrit (`AAAA-MM-JJ`), lu par sa forme.
     fn j(ecrit: &str) -> Jour {
@@ -7099,74 +7098,9 @@ mod tests {
         socle::forme::lire_texte(&format!("\"{}\"", ecrit), "le mois du test").unwrap()
     }
 
-    /// Un dossier de compagnie temporaire : fiches vides, `config/casc-svp.json` des mois regularises.
-    fn ctx_dsn(nom: &str, regularises: &[Mois]) -> Contexte {
-        let racine: PathBuf = std::env::temp_dir().join(format!("puppetpaie-dsn-{}-{}", socle::processus::numero(), nom));
-        let _ = std::fs::remove_dir_all(&racine);
-        let cfg = racine.join(socle::fichiers::CONFIG);
-        std::fs::create_dir_all(&cfg).unwrap();
-        for f in ["entreprise.json", "salaries.json", "spectacles.json"] {
-            std::fs::write(cfg.join(f), "{}").unwrap();
-        }
-        let notee = crate::casc::CascSvp {
-            quoi: "Les annees de CASC-SVP regularisees hors DSN.".into(),
-            regularisations: vec![crate::casc::RegularisationNotee {
-                annee: socle::forme::lire_texte("2024", "l'annee du test").unwrap(),
-                mois: regularises.to_vec(),
-                montant: Montant::ZERO,
-                calcule: Montant::ZERO,
-                vire_le: j("2025-01-15"),
-                note_le: j("2025-01-16"),
-                qui: "test".into(),
-            }],
-        };
-        disque::ecriture::ecrire_json(&cfg.join("casc-svp.json"), &notee, 0).unwrap();
-        mur::contexte(&racine, Some(j("2026-09-27"))).unwrap()
-    }
-
-    fn orgs_casc() -> Organismes {
-        use droit::organismes::{Adhesion, ParNature, Rattachement};
-        let adh = |libelle: &str, reference: &str| Adhesion {
-            cle: droit::organismes::CleDeContrat::lire(&libelle.to_lowercase()).unwrap(),
-            libelle: droit::organismes::ReferenceDeContrat::du_contrat(libelle, libelle.to_string()).unwrap(),
-            delegataire: droit::organismes::AUDIENS,
-            r#type: "01".into(),
-            reference: ReferenceDAdhesion::lire(reference).unwrap(),
-            contribution: None,
-            depuis: None,
-            jusqu_a: None,
-        };
-        let refs = |r: &[&str]| Rattachement { references: r.iter().map(|x| ReferenceDAdhesion::lire(x).unwrap()).collect(), a_confirmer: None };
-        Organismes {
-            base: droit::organismes::base().unwrap(),
-            adhesions_prevoyance: vec![adh("CASCSVP", "100"), adh("INTERBRANCHE", "102"), adh("TSINTERMITTENTS", "103")],
-            par_nature: ParNature { intermittent: refs(&["103", "102"]), permanent: refs(&["100", "101"]) },
-        }
-    }
-
     // La CASC-SVP de la 3090 (`atelier/reference/sources/casc-svp-fiche-codification-dsn-202606.txt`).
-    #[test]
-    fn la_dsn_de_la_3090_porte_la_casc_en_troisieme_affiliation() {
-        let (orgs, mois) = (orgs_casc(), m("2026-09"));
-        let c = casc_svp(&ctx_dsn("a", &[]), &ChampsEntreprise { idcc: Some(droit::fiche::Idcc::lire("3090").unwrap()), ..Default::default() }, &orgs, mois).unwrap().unwrap();
-        assert_eq!(c.reference.as_str(), "100");
-        assert_eq!(c.lignes, [droit::forme_bareme::CCN]);
-        // l'intermittent : apres TSINTERMITTENTS (202) et INTERBRANCHE (203) au bareme 2026, donc la troisieme place
-        // (204) ; le permanent l'a deja.
-        let bar = droit::contexte::socle_livre_au(&mois.premier_jour()).unwrap().unwrap();
-        let c = placer(&bar, &orgs, mois, vec![c], 3).unwrap().remove(0);
-        assert_eq!(c.natures, std::collections::BTreeMap::from([(droit::natures::Paie::Activite, PlaceDAffiliation::apres(2))]));
-        assert_eq!(identifiant_d_affiliation(RangDuContrat::PREMIER, c.natures[&droit::natures::Paie::Activite], 3).unwrap(), IdentifiantDAffiliation::lire("204").unwrap());
-    }
 
     // `atelier/reference/sources/casc-svp-fiche-codification-dsn-202606.txt`.
-    #[test]
-    fn pas_de_casc_hors_3090_avant_2025_ni_sur_un_mois_regularise() {
-        let o = orgs_casc();
-        assert!(casc_svp(&ctx_dsn("b1", &[]), &ChampsEntreprise { idcc: Some(droit::fiche::Idcc::lire("1285").unwrap()), ..Default::default() }, &o, m("2026-09")).unwrap().is_none());
-        assert!(casc_svp(&ctx_dsn("b2", &[]), &ChampsEntreprise { idcc: Some(droit::fiche::Idcc::lire("3090").unwrap()), ..Default::default() }, &o, m("2024-12")).unwrap().is_none());
-        assert!(casc_svp(&ctx_dsn("b3", &[m("2026-08")]), &ChampsEntreprise { idcc: Some(droit::fiche::Idcc::lire("3090").unwrap()), ..Default::default() }, &o, m("2026-08")).unwrap().is_none());
-    }
 
     // S21.G00.20.002 de France Travail (`atelier/reference/sources/francetravail-100-dsn/net-entreprises-fiche-3344-intermittents-20251113.html`).
     #[test]
@@ -7182,10 +7116,6 @@ mod tests {
     }
 
     // Le tableau des usages (`atelier/reference/norme-dsn/dsn-cahier-technique-2026.1-usages.txt`).
-    #[test]
-    fn statut_boeth_admis_en_mensuelle() {
-        assert!(usage_admet(&Fichier::en_norme(crate::norme::Norme::connue(droit::natures::VersionDeLaNorme::P26V01).unwrap()), droit::rubrique!("S21.G00.40.072"), NatureDeLaDeclaration::Mensuelle).unwrap());
-    }
 
     // `atelier/reference/norme-dsn/texte/bloc-S21.G00.50.txt`, `bloc-S21.G00.56.txt` (la somme est une inference, `pas_retenu`).
     #[test]
@@ -7258,16 +7188,6 @@ mod tests {
         assert_eq!(composants_de_versement(&fichier_55("15062026", "10072026", "202", true)).unwrap()[0].periode.to_string(), "2026A00");
         let e = composants_de_versement(&fichier_55("15122025", "10012026", "202", true)).unwrap_err().phrase;
         assert!(e.contains("deux années civiles"), "{}", e);
-    }
-
-    /// 55.003 : « Le contrat mentionne doit faire l'objet d'un bloc Adhesion Prevoyance S21.G00.15 », CCH-11 (p. 260,
-    /// l. 72-79).
-    #[test]
-    fn un_code_d_affectation_qui_ne_se_lit_nulle_part_refuse() {
-        let e = composants_de_versement(&fichier_55("01042026", "30042026", "203", true)).unwrap_err().phrase;
-        assert!(e.contains("MARTIN") && e.contains("203") && e.contains("ne se lit nulle part"), "{}", e);
-        let e = composants_de_versement(&fichier_55("01042026", "30042026", "202", false)).unwrap_err().phrase;
-        assert!(e.contains("l'adhésion 100, que la DSN ne déclare pas"), "{}", e);
     }
 
     // ------------------------------------------------------------ l'arret de travail

@@ -1,6 +1,4 @@
-//! Les tests du droit : une regle tiree d'un texte depose (qui le cite), une grille a graine fixe par bareme, un bug reel
-//! qui a echappe. Les oracles sont dans `droit/tests/donnees/` (`PUPPETPAIE_REECRIRE_ORACLES=1` les reecrit). Un fichier
-//! seul : `cargo nextest run --cargo-profile essais -p droit -E 'test(/^<fichier>::/)'`.
+//! Les tests du droit : l'exemple d'un texte depose, et ce qu'une version d'avant a ecrit. Un fichier seul : `cargo nextest run --cargo-profile essais -p droit -E 'test(/^<fichier>::/)'`.
 #![forbid(unsafe_code)]
 
 #[path = "../outils/mod.rs"]
@@ -15,9 +13,7 @@ mod essai;
 mod maintien;
 mod maladie;
 mod minima;
-mod natures;
 mod pas;
 mod mois_incomplet;
-mod permanents;
 mod plafond;
 mod reduction;

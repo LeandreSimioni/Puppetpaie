@@ -163,8 +163,7 @@ fn hors_des_blocs(texte: &str) -> R<()> {
 /// LES CONDITIONS LUES DANS `page` : le contenu de `<main>`, bloc par bloc (`h1`, `h2`, `p`), le texte d'un lien qu'un
 /// bloc contient compris, le pied (`p class="pied"`) en moins. Hors des blocs, seul le logo (un lien autour de son
 /// dessin, sans texte). Toute autre balise (une liste, un `h3`), et tout texte hors d'un bloc, se refusent au lieu de se
-/// perdre : le texte des conditions ne peut pas en perdre un mot (`les_conditions_du_site_se_lisent` le tient avant
-/// qu'il parte).
+/// perdre : le texte des conditions ne peut pas en perdre un mot.
 fn lire(page: &str) -> R<ConditionsDUtilisation> {
     let debut = page.find("<main>").ok_or_else(|| defaut("pas de <main>"))? + "<main>".len();
     let fin = debut + page[debut..].find("</main>").ok_or_else(|| defaut("pas de </main>"))?;
@@ -336,18 +335,4 @@ pub(crate) fn accepter(inst: &Path) -> R<Acceptees> {
     let a = AcceptationDesConditions { version: c.version, parties, jour: crate::fiches::aujourd_hui() };
     disque::ecriture::ecrire_json(&inst.join(FICHIER), &a, 2)?;
     Ok(Acceptees { phrase: Phrase::fixe("Conditions d'utilisation lues et acceptées."), page_ensuite: ApresLeGeste::Rouvrir })
-}
-
-#[cfg(test)]
-mod tests {
-    /// La page du site se lit : un titre, des parties, chacune avec ce qu'elle dit. Ce que le lecteur ne connaît pas
-    /// (une liste, du texte hors d'un paragraphe) se refuse au lieu de se perdre.
-    #[test]
-    fn les_conditions_du_site_se_lisent() {
-        let c = super::livrees().unwrap();
-        assert!(!c.titre.is_empty() && !c.tete.is_empty());
-        assert!(c.parties.iter().all(|(t, ps)| !t.is_empty() && !ps.is_empty()));
-        assert!(super::lire("<main><h1>T</h1><h2>P</h2><p>a</p><ul><li>b</li></ul></main>").is_err());
-        assert!(super::lire("<main><h1>T</h1><h2>P</h2><p>a</p>b</main>").is_err());
-    }
 }

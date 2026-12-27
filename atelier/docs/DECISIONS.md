@@ -378,8 +378,8 @@ réponses donnent et refuse un appel qu'aucune n'a donné ; seule une route `Ren
   prend sa parole pour sûre. Un choix de l'agent qui surprend se comprend en lui demandant sa logique, jamais en la
   supposant.
 - **En tête de chaque consigne** : un test de l'ancien parcours qui casse se supprime ; aucune donnée destinée à être
-  remplacée ne se convertit ; aucun test de plus de 30 secondes (sauf le rejeu d'une fictive entière,
-  `moteur/tests/rejeu.rs`) ; rien en fond ; aucun acte réel lancé à la main.
+  remplacée ne se convertit ; aucun test de plus de 30 secondes ;
+  rien en fond ; aucun acte réel lancé à la main.
 - **Les cibles Cargo**, l'orchestrateur les choisit, une par worktree, gardée d'un lot à l'autre (une cible neuve coûte
   une longue compilation) ; **deux chaînes au plus**, deux worktrees gardés où les lots se suivent. Une cible qui change
   de checkout se nettoie d'abord (`cargo clean --profile essais -p <crate>`), sinon elle masque le code présent.

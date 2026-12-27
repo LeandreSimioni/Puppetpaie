@@ -187,7 +187,7 @@ pub struct UnCsePossible(());
 pub struct CinquanteSalaries(());
 
 /// Le seuil du versement mobilite (CGCT L2333-64, L2531-2 : « au moins onze salariés »).
-const SEUIL_DU_VERSEMENT_MOBILITE: socle::grandeurs::Effectif = socle::grandeurs::Effectif::personnes(11);
+pub const SEUIL_DU_VERSEMENT_MOBILITE: socle::grandeurs::Effectif = socle::grandeurs::Effectif::personnes(11);
 
 /// Le seuil du comite social et economique (C. trav. L2311-2).
 const SEUIL_DU_CSE: socle::grandeurs::Effectif = socle::grandeurs::Effectif::personnes(11);

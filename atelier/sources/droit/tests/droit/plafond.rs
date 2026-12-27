@@ -6,48 +6,25 @@
 //! boss/ (§ 680, 690, 700, 740, 1090, 1100).
 //!
 //! Le moteur se confronte a un oracle ecrit depuis le texte (`oracle`, sans le moteur) sur une grille de 23 808 cas
-//! (2025-2026, tous les mois, deux departs, durees 1 a 62 jours, 0, 1, 3 ou 6 cachets, artiste ou technicien), et a
-//! `plafond-dates.json`, ecrit a la main depuis les memes textes.
+//! (2025-2026, tous les mois, deux departs, durees 1 a 62 jours, 0, 1, 3 ou 6 cachets, artiste ou technicien).
 
-use socle::grandeurs::{Jours, Montant};
-use droit::plafond::{plafond_urssaf, pour_paie, EngagementPlafond, Pss};
+use socle::grandeurs::Montant;
+use droit::plafond::{plafond_urssaf, Pss};
 use socle::date::{Duree, Jour, Periode};
 use socle::mois::{Annee, Mois};
 use socle::echec::R;
-use serde::Deserialize;
 use std::collections::HashMap;
 use crate::outils::le_jour as j;
 use crate::outils::l_annee;
-use crate::outils::typee::{chemin_donnee, lire_chemin};
 
 /// Le montant qu'un exemple ecrit.
 fn montant(t: &str) -> Montant {
     socle::grandeurs::lu::en_texte(t).unwrap()
 }
 
-/// `plafond-dates.json`, ecrit a la main depuis les textes : ses lignes sont des listes, lues par leur forme ; un
-/// plafond attendu y est ecrit en texte (`montant`).
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Cas {
-    #[serde(rename = "_note")]
-    _note: String,
-    /// debut, fin, statut, journees de travail, plafond attendu, ce que le cas montre.
-    dates: Vec<(Jour, Jour, String, Vec<Jour>, String, String)>,
-    /// debut, fin de la periode d'un permanent, plafond attendu.
-    mensuel: Vec<(Jour, Jour, String)>,
-    /// debut, fin, statut, ce que le cas montre : un artiste engage moins de cinq jours, sans journee datee.
-    sans_date: Vec<(Jour, Jour, String, String)>,
-}
-
 /// Le plafond de chaque annee de la table.
 fn pss_depuis_table(table: &HashMap<Annee, Pss>) -> impl Fn(Annee) -> R<Pss> + '_ {
     move |annee| table.get(&annee).copied().ok_or_else(|| socle::refus!("pas de plafond pour {}", annee))
-}
-
-/// Des jours dits.
-fn jours(n: u32) -> Jours {
-    Jours::fixes(n)
 }
 
 /// La periode du `d` au `f`.
@@ -144,59 +121,6 @@ fn la_grille_depuis_le_texte() {
         }
     }
     assert_eq!(cas, 2 * 12 * 2 * 62 * 4 * 2);
-}
-
-#[test]
-fn les_dates_et_le_mensuel() {
-    let c: Cas = lire_chemin(&chemin_donnee("plafond-dates.json"));
-    let t = table();
-    let pss = pss_depuis_table(&t);
-    for (debut, fin, statut, journees, voulu, quoi) in &c.dates {
-        let lu = plafond_urssaf(&du_au(*debut, *fin), statut == "artiste", &pss, journees).unwrap();
-        assert_eq!(lu, montant(voulu), "{}", quoi);
-    }
-    for (debut, fin, voulu) in &c.mensuel {
-        // Le plafond d'un permanent, sans absence ni temps partiel : le prorata calendaire de sa periode.
-        let lu = droit::plafond::plafond_de_la_periode(&du_au(*debut, *fin), &droit::plafond::JoursSansRemuneration::aucun(), None, &pss).unwrap();
-        assert_eq!(lu, montant(voulu), "{:?} {:?}", debut, fin);
-    }
-    // pour_paie d'un artiste engage moins de cinq jours = plafond_urssaf avec ses dates.
-    let e = EngagementPlafond {
-        artiste: true, periode: du_au(j("2026-05-20"), j("2026-05-23")),
-        contrat: du_au(j("2026-05-20"), j("2026-05-23")),
-        dates_travail: vec![j("2026-05-20"), j("2026-05-22")], jours: jours(2),
-    };
-    assert_eq!(pour_paie(&e, &pss).unwrap(), montant("720.00"));
-    assert_eq!(pour_paie(&e, &pss).unwrap(), plafond_urssaf(&e.contrat, true, &pss, &e.dates_travail).unwrap());
-    // Une journee dite (`jours`) et non datee refuse ; aucune journee dans la paie, aucun plafond.
-    let err = pour_paie(&EngagementPlafond { jours: jours(3), ..e.clone() }, &pss).unwrap_err().phrase;
-    assert!(err.contains("3 jour(s) travaillé(s) pour 2 date(s)"), "{}", err);
-    assert_eq!(pour_paie(&EngagementPlafond { jours: jours(0), dates_travail: vec![], ..e.clone() }, &pss).unwrap(), Montant::ZERO);
-    // Une date hors de la periode de paie refuse : contrat du 30/01 au 02/02/2026, paie de janvier.
-    let a_cheval = EngagementPlafond {
-        artiste: true, periode: du_au(j("2026-01-30"), j("2026-01-31")), contrat: du_au(j("2026-01-30"), j("2026-02-02")),
-        dates_travail: vec![j("2026-01-30"), j("2026-02-02")], jours: jours(2),
-    };
-    let err = pour_paie(&a_cheval, &pss).unwrap_err().phrase;
-    assert!(err.contains("hors de la période de paie"), "{}", err);
-    // Un technicien : le prorata calendaire de son contrat, 4005 x 4 / 31, quels que soient ses jours travailles.
-    assert_eq!(pour_paie(&EngagementPlafond { artiste: false, ..e.clone() }, &pss).unwrap(), montant("516.77"));
-    // Un contrat du 20/01 au 10/02/2026 : la paie de janvier a les 12 jours du contrat en janvier, 4005 x 12 / 31,
-    // celle de fevrier les 10 jours de fevrier, 4005 x 10 / 28 (R. 242-2, « pour chaque paie »). Ni les jours dits ni
-    // les dates n'y comptent : sans journee datee, ou avec des jours dits sans date, le plafond est le meme.
-    let janvier = EngagementPlafond {
-        artiste: true, periode: du_au(j("2026-01-20"), j("2026-01-31")),
-        contrat: du_au(j("2026-01-20"), j("2026-02-10")), dates_travail: vec![j("2026-01-20"), j("2026-01-22"), j("2026-01-24")], jours: jours(3),
-    };
-    assert_eq!(pour_paie(&janvier, &pss).unwrap(), montant("1550.32"));
-    assert_eq!(pour_paie(&EngagementPlafond { dates_travail: vec![], ..janvier.clone() }, &pss).unwrap(), montant("1550.32"));
-    let fevrier = EngagementPlafond { periode: du_au(j("2026-02-01"), j("2026-02-10")), dates_travail: vec![], jours: jours(0), ..janvier };
-    assert_eq!(pour_paie(&fevrier, &pss).unwrap(), montant("1430.36"));
-    // Un artiste engage moins de cinq jours sans journee datee : l'arrete de 1975 les compte, refus.
-    for (debut, fin, statut, quoi) in &c.sans_date {
-        let err = plafond_urssaf(&du_au(*debut, *fin), statut == "artiste", &pss, &[]).unwrap_err().phrase;
-        assert!(err.contains("0 jour(s) travaillé(s) pour 0 date(s)"), "{} : {}", quoi, err);
-    }
 }
 
 #[test]

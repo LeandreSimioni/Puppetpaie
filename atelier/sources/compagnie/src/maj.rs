@@ -2710,20 +2710,6 @@ mod tests {
         ecrire_prete(&racine.join("maj"), &p).unwrap();
     }
 
-    /// CE QUE LA MISE A JOUR APPORTE SE DIT UNE FOIS (Leandre, 27/12/2026 : « Il y a une fenêtre qui s'ouvre avec nouveauté
-    /// de la mise à jour ») : ses titres un par ligne, et un taux a venir une seule fois, meme a la version d'apres. La
-    /// forme d'avant, sans `taux_dits`, se lit.
-    #[test]
-    fn les_nouveautes_se_disent_une_fois() {
-        let ecrite = r#"{"version":"2026.12.28","quand":"2026-12-28T09:00","notes":"Une fenêtre · Un contrat plus clair","calcul":"","vue":false}"#;
-        let mut a: Appliquee = socle::forme::lire_texte(ecrite, "").unwrap();
-        let taux = vec!["À partir du 01/01/2027 : le taux passe de 1 % à 2 %.".to_string()];
-        assert_eq!(nouveautes_de(&a, &taux), ["Une fenêtre", "Un contrat plus clair", taux[0].as_str()]);
-        a.taux_dits = taux.clone();
-        a.notes = String::new();
-        assert_eq!(nouveautes_de(&a, &taux), [] as [&str; 0]);
-    }
-
     /// La bascule casse en route, en posant la version neuve (son dossier `interface/` ne se deplace pas) : TOUT revient.
     /// L'ancienne version est entiere a sa place, la neuve entiere dans `prive/maj/<version>/` (rien de melange).
     #[test]

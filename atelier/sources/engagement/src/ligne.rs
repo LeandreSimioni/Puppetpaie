@@ -2649,7 +2649,7 @@ impl LignePaie {
         Ok(())
     }
 
-    /// SA FORME CANONIQUE, pour les empreintes et les oracles : ses nombres en texte normalise, sans ce que le moteur pose
+    /// SA FORME CANONIQUE, pour les empreintes : ses nombres en texte normalise, sans ce que le moteur pose
     /// pour l'ecran (`Marques`).
     pub fn canon(&self) -> LignePaie {
         fn o<G: socle::grandeurs::Grandeur>(x: Option<G>) -> Option<G> {

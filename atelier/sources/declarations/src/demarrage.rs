@@ -402,7 +402,7 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
         Ok(b) if par_representation(&b) => {
             let cse = effectif.cse(an);
             let dit = cse.as_ref().is_some_and(|k| ent.cse.ouvrir(k).representation_personnel.est_dite());
-            if effectif.valeur(an).is_some_and(|e| e >= socle::grandeurs::Effectif::personnes(11)) && cse.is_some() && !dit {
+            if effectif.valeur(an).is_some_and(|e| e >= droit::bareme::SEUIL_DU_FNAS_PAR_COMITE) && cse.is_some() && !dit {
                 let (libelle, aide) = champ(cle)?;
                 out.push(manque_de_la_case(cle, libelle, "la contribution au FNAS de chaque paie", aide)?);
             }

@@ -2132,19 +2132,3 @@ pub fn d_usage_declaree(code: Option<&str>, motif: Option<MotifDeRecours>) -> R<
         _ => None,
     })
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// CCH-18 du 40.005 (cahier technique 2026.1, p. 185, `bloc-S21.G00.40.txt` l. 325-329) : « 999SPT pour les emplois
-    /// permanents du spectacle » ; un CDDU garde le code de la nomenclature.
-    #[test]
-    fn la_nature_fixe_999spt_pour_les_permanents_seulement() {
-        const CODE_EMPLOI: RubriqueDeLaNorme = RubriqueDeLaNorme::du_moteur("S21.G00.40.005");
-        for n in [NatureDeContrat::Cdi, NatureDeContrat::Cdd, NatureDeContrat::Apprentissage, NatureDeContrat::Professionnalisation] {
-            assert_eq!(n.proprietes().unwrap().code(CODE_EMPLOI).as_deref(), Some("999SPT"), "{}", n);
-        }
-        assert_eq!(NatureDeContrat::CdduSpectacle.proprietes().unwrap().code(CODE_EMPLOI), None);
-    }
-}

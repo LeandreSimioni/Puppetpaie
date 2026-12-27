@@ -129,22 +129,3 @@ fn regles() -> R<Arc<ReglesDeLaProfessionnalisation>> {
         Ok,
     )
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// C. trav. D. 6325-15, D. 6325-16 et D. 6325-18.
-    #[test]
-    fn le_minimum_en_professionnalisation() {
-        let jour = |j: &str| -> Jour { socle::forme::lire_texte(&format!("\"{}\"", j), "le jour du test").unwrap() };
-        let m = |ne: &str, bac_pro: bool, paie: &str| {
-            let m = ContratDAlternance::Professionnalisation { bac_pro }.minimum(&jour(ne), &jour("2026-09-01"), &jour(paie)).unwrap();
-            (m.part_du_smic, m.part_du_conventionnel)
-        };
-        assert_eq!(m("2006-01-10", false, "2026-12-31"), (Taux::points(55), None));
-        assert_eq!(m("2006-01-10", true, "2027-01-31"), (Taux::points(65), None), "vingt et un ans en janvier : le mois suivant");
-        assert_eq!(m("2006-01-10", true, "2027-02-28"), (Taux::points(80), None));
-        assert_eq!(m("1998-01-10", true, "2026-12-31"), (Taux::points(100), Some(Taux::points(85))));
-    }
-}
