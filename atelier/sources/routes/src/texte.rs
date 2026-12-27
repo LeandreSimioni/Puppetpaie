@@ -1,7 +1,7 @@
 //! UNE REPONSE EN TEXTE (`moteur route --texte`) : la reponse meme que la page dessine, ecrite. Le moteur a tout decide ; ici,
 //! une regle par sorte de piece, la meme quelle que soit la route (`atelier/AGENTS.md`, « La structure ») :
 //!   - une CASE (`cle`, `libelle`, `forme`) : sa cle, son libelle, sa forme, ce qu'elle montre ;
-//!   - une COCHE d'un bloc (`cle`, `libelle`, `cochee`) : sa cle, son libelle, oui ou non ;
+//!   - une COCHE (`cle` quand elle en a une, `libelle`, `cochee`) : sa cle, son libelle, oui ou non ;
 //!   - un CHOIX (`code`, `libelle`) : ce qui s'ecrit, et ses mots ;
 //!   - un GESTE (`route`, `charge`) : son bouton et sa commande : la jouer, c'est cliquer ;
 //!   - un TABLEAU (`rangees`) : une ligne par rangee ;
@@ -161,9 +161,14 @@ fn case(t: &Table) -> Option<String> {
     Some(format!("{} ({}, {}) : {}", mot(cle), mot(libelle), mot(forme), if valeur.is_empty() { "vide" } else { &valeur }))
 }
 
-/// UNE COCHE D'UN BLOC (`crate::ecran::CocheDUnBloc`) : sa cle, son libelle, et si elle est cochee ; « non » est une reponse.
+/// UNE COCHE : celle d'un bloc (`crate::ecran::CocheDUnBloc` : sa cle, son libelle), ou celle qui porte son changement et n'a
+/// pas de cle (`crate::mois::CaseDeLaFacture`), et si elle est cochee ; « non » est une reponse.
 fn coche(t: &Table) -> Option<String> {
-    Some(format!("{} ({}) : {}", mot(la(t, "cle")?), mot(la(t, "libelle")?), t.iter().find(|(k, _)| k == "cochee").map(|(_, v)| mot(v))?))
+    let (libelle, cochee) = (mot(la(t, "libelle")?), t.iter().find(|(k, _)| k == "cochee").map(|(_, v)| mot(v))?);
+    Some(match la(t, "cle") {
+        Some(cle) => format!("{} ({}) : {}", mot(cle), libelle, cochee),
+        None => format!("{} : {}", libelle, cochee),
+    })
 }
 
 struct Lignes(Vec<String>);
