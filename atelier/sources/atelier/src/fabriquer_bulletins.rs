@@ -129,28 +129,28 @@ enum Base {
 }
 
 /// Les cotisations d'un FAUX bulletin : (cle, base, taux employeur et salarie de l'intermittent, puis du permanent).
-/// Des taux vraisemblables d'un logiciel de paie, ecrits en milliemes de point (7000 : 7,000 %) ; `None` : pas de part.
+/// Des taux vraisemblables d'un logiciel de paie, ecrits en pour cent ; `None` : pas de part.
 /// Ils ne fondent aucune regle (le moteur ne s'en sert pas, l'import ne les recalcule pas) : ils donnent des montants
 /// coherents a relire.
-const COTISATIONS: [(&str, Base, Option<Taux>, Option<Taux>, Option<Taux>, Option<Taux>); 13] = [
-    ("maladie", Base::Brut, Some(t(7000)), None, Some(t(7000)), None),
-    ("prevoyance", Base::Brut, Some(t(1040)), Some(t(120)), Some(t(800)), Some(t(800))),
-    ("atmp", Base::Brut, Some(t(1050)), None, Some(t(1050)), None),
-    ("vieillesse_plafonnee", Base::Plafonnee, Some(t(8550)), Some(t(6900)), Some(t(8550)), Some(t(6900))),
-    ("vieillesse_deplafonnee", Base::Brut, Some(t(2020)), Some(t(400)), Some(t(2020)), Some(t(400))),
-    ("complementaire", Base::Plafonnee, Some(t(6010)), Some(t(4010)), Some(t(6010)), Some(t(4010))),
-    ("famille", Base::Brut, Some(t(3450)), None, Some(t(3450)), None),
-    ("chomage", Base::Brut, Some(t(9050)), Some(t(2400)), Some(t(4300)), None),
-    ("autres", Base::Brut, Some(t(2836)), None, Some(t(2836)), None),
-    ("conges_spectacles", Base::Brut, Some(t(15500)), None, None, None),
-    ("conventionnelles", Base::Brut, Some(t(300)), None, Some(t(300)), None),
-    ("csg_deductible", Base::Csg, None, Some(t(6800)), None, Some(t(6800))),
-    ("csg_non_deductible", Base::Csg, None, Some(t(2900)), None, Some(t(2900))),
+const COTISATIONS: [(&str, Base, Option<&str>, Option<&str>, Option<&str>, Option<&str>); 13] = [
+    ("maladie", Base::Brut, Some("7"), None, Some("7"), None),
+    ("prevoyance", Base::Brut, Some("1.04"), Some("0.12"), Some("0.8"), Some("0.8")),
+    ("atmp", Base::Brut, Some("1.05"), None, Some("1.05"), None),
+    ("vieillesse_plafonnee", Base::Plafonnee, Some("8.55"), Some("6.9"), Some("8.55"), Some("6.9")),
+    ("vieillesse_deplafonnee", Base::Brut, Some("2.02"), Some("0.4"), Some("2.02"), Some("0.4")),
+    ("complementaire", Base::Plafonnee, Some("6.01"), Some("4.01"), Some("6.01"), Some("4.01")),
+    ("famille", Base::Brut, Some("3.45"), None, Some("3.45"), None),
+    ("chomage", Base::Brut, Some("9.05"), Some("2.4"), Some("4.3"), None),
+    ("autres", Base::Brut, Some("2.836"), None, Some("2.836"), None),
+    ("conges_spectacles", Base::Brut, Some("15.5"), None, None, None),
+    ("conventionnelles", Base::Brut, Some("0.3"), None, Some("0.3"), None),
+    ("csg_deductible", Base::Csg, None, Some("6.8"), None, Some("6.8")),
+    ("csg_non_deductible", Base::Csg, None, Some("2.9"), None, Some("2.9")),
 ];
 
-/// Un taux de `COTISATIONS`, en milliemes de point.
-const fn t(milliemes: u32) -> Taux {
-    Taux::milliemes_de_point(milliemes)
+/// Un taux de `COTISATIONS`, tel que sa ligne l'ecrit.
+fn t(ecrit: Option<&str>) -> R<Option<Taux>> {
+    ecrit.map(socle::grandeurs::lu::en_texte::<Taux>).transpose()
 }
 
 /// L'ASSIETTE DE LA CSG DU FAUX BULLETIN de brut `brut` et de plafond `plafond`, par la regle du moteur, lue au bareme
@@ -544,7 +544,7 @@ fn calculer(b: &Bulletin, avant: &Cumuls) -> R<Calcule> {
     let mut cotisations = Vec::new();
     let (mut total_e, mut total_s, mut csg_non_deductible) = (Montant::ZERO, Montant::ZERO, Montant::ZERO);
     for (cle, base, ei, si, ep, sp) in COTISATIONS.iter().copied().filter(|_| b.paie.is_none()) {
-        let (te, ts) = if b.permanent { (ep, sp) } else { (ei, si) };
+        let (te, ts) = if b.permanent { (t(ep)?, t(sp)?) } else { (t(ei)?, t(si)?) };
         if te.is_none() && ts.is_none() {
             continue;
         }

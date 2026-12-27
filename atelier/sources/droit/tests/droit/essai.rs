@@ -7,7 +7,7 @@
 use droit::essai::{au_dela, plafond};
 use droit::fiche::{StatutConventionnel as S, IDCC_3090};
 use droit::natures::NatureDeContrat as N;
-use socle::date::{Duree, Jour, PeriodeOuverte};
+use socle::date::{Jour, PeriodeOuverte};
 
 #[test]
 fn la_periode_d_essai_ne_depasse_pas_ce_que_le_texte_permet() {
@@ -15,7 +15,7 @@ fn la_periode_d_essai_ne_depasse_pas_ce_que_le_texte_permet() {
     let j = crate::outils::le_jour;
     let du = |debut: Jour, fin: Option<Jour>| PeriodeOuverte::du(debut, fin).unwrap();
     let jours = |p: Option<droit::essai::Plafond>| p.map(|p| p.jours);
-    let d = Duree::jours;
+    let d = crate::outils::jours;
 
     // Un CDD de six mois au plus : un jour par semaine, deux semaines au plus.
     let jules = plafond(&cdd, &du(j("2026-01-12"), Some(j("2026-06-30"))), Some(S::AgentDeMaitrise), false, Some(&IDCC_3090)).unwrap();

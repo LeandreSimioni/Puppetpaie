@@ -401,12 +401,12 @@ mod tests {
 
     #[test]
     fn les_fractions_majorees_suivent_le_2_bis() {
-        let d = Montant::euros;
-        let (s1, s2) = (d(9147), d(18259));
-        assert_eq!(fractions_majorees(d(5000), s1, s2), (Montant::ZERO, Montant::ZERO));
-        assert_eq!(fractions_majorees(d(10000), s1, s2), (d(853), Montant::ZERO));
+        let d = |t: &str| socle::grandeurs::lu::en_texte::<Montant>(t).unwrap();
+        let (s1, s2) = (d("9147"), d("18259"));
+        assert_eq!(fractions_majorees(d("5000"), s1, s2), (Montant::ZERO, Montant::ZERO));
+        assert_eq!(fractions_majorees(d("10000"), s1, s2), (d("853"), Montant::ZERO));
         // L'exemple du BOFiP (BOI-TPS-TS-30, § 240, `atelier/reference/sources/bofip/BOI-TPS-TS-30-20200624.html`), seuils
         // 2020 : 180 000 -> 7 977 et 164 019.
-        assert_eq!(fractions_majorees(d(180000), d(8004), d(15981)), (d(7977), d(164019)));
+        assert_eq!(fractions_majorees(d("180000"), d("8004"), d("15981")), (d("7977"), d("164019")));
     }
 }
