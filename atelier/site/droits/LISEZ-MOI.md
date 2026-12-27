@@ -46,9 +46,8 @@ recharger la page reprend ce qui est saisi et déposé, fermer l'onglet efface t
     ouvre le calendrier sur un écran tactile (refermé sans date, le toucher suivant ouvre le clavier de chiffres) ; sous le tableau, « + un arrêt, un congé » (`periodes`) ouvre une
     rangée : « Quoi » (la liste fermée que la route déclare), « Du », « Au », « Retirer », et dessous ce qu'elle compte,
     la phrase de la route (`periodes_dit` : « compte 600 h (5 h par jour) », « allonge la période de 30 jours », ou
-    pourquoi elle ne compte pas) ; ce qu'on y a dit se garde au rechargement, comme les lignes prévues ; puis la date
-    anniversaire ;
-  - le dépôt, puis « Vos pièces » (`pieces`). Déposer un zip, c'est déposer ses fichiers : la page l'ouvre et pose
+    pourquoi elle ne compte pas) ; ce qu'on y a dit se garde au rechargement, comme les lignes prévues ;
+  - la date anniversaire, puis le dépôt, puis « Vos pièces » (`pieces`). Déposer un zip, c'est déposer ses fichiers : la page l'ouvre et pose
     chacun sous son nom, sans ses dossiers, comme s'il avait été glissé seul (un zip dedans de même, sur quatre
     niveaux), sans ce que le Mac ou Windows y ajoutent seuls ; un zip qu'elle n'ouvre pas (chiffré, ZIP64, abîmé, une
     entrée dont le CRC ne correspond pas…) se pose tel quel, et la route dit ce qu'elle en sait. Une ligne par pièce, de la plus récente à la plus ancienne (l'ordre de la route) : sa marque (✓ lue, ! à faire, – non prise), son

@@ -1364,7 +1364,7 @@ var dire = null;
   // ne se compte pas) se pose après les autres. Sur un téléphone (la maquette de Léandre, 26/12/2026), chaque
   // paie est une ligne (`enCourt`) ; la toucher l'ouvre en carte, chaque cellule son libellé au-dessus (la colonne,
   // `data-libelle`), et « + une paie » ouvre la ligne vide : le dessin seul change (le style de la page). Sous le tableau,
-  // les arrêts et congés, puis la date anniversaire, quand la route les rend.
+  // les arrêts et congés, quand la route les rend ; la date anniversaire se pose au-dessus du dépôt (`redessiner`).
   var paieOuverte = null;
   function paies(b) {
     var t = b.tableau, c = b.lignes, cle = t.saisie.case;
@@ -1590,7 +1590,6 @@ var dire = null;
     if (b.periodes) ajouts.append(ajouterUnePeriode(b.periodes));
     s.append(ajouts);
     if (b.periodes) s.append(periodes(b.periodes, b.periodes_dit || [], false));
-    if (b.anniversaire) s.append(dessinerCase(b.anniversaire));
     return s;
   }
 
@@ -1957,7 +1956,14 @@ var dire = null;
     // Le moteur se charge encore, et le premier écran est celui de l'autre recherche : seuls le choix et la réponse se montrent.
     var autre = !pret && saisie.cherche !== chercheDe(dernier);
     var blocs = dernier.ecran.filter(function (b) { return !autre || b.cle === "cherche" || b.est === "reponse"; });
-    ecran.replaceChildren.apply(ecran, blocs.map(bloc).filter(Boolean));
+    // La date anniversaire, que la route rend avec les paies, se pose juste au-dessus du dépôt.
+    var paiesDites = blocs.filter(function (b) { return b.est === "paies" && b.anniversaire; })[0];
+    var poses = [];
+    blocs.forEach(function (b) {
+      if (b.est === "depot" && paiesDites) poses.push(dessinerCase(paiesDites.anniversaire));
+      poses.push(bloc(b));
+    });
+    ecran.replaceChildren.apply(ecran, poses.filter(Boolean));
     if (ici && $(ici)) {
       if (tape !== null) $(ici).value = tape;
       $(ici).focus({ preventScroll: true });
