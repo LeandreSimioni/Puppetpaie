@@ -3250,10 +3250,10 @@ pub(crate) struct LigneRendue {
     /// Ce qui manque a la ligne pour se calculer, dit sur elle seule (une majoration sans ligne d'heures).
     #[serde(skip_serializing_if = "Option::is_none")]
     manque: Option<String>,
-    /// CE QUE LA LIGNE DIT SOUS ELLE, un avis, pas un refus : un abonnement de transport pris en charge a moins de la
-    /// moitie (`engagement::avis_de_l_abonnement`).
+    /// CE QUE LA LIGNE DIT SOUS ELLE, un avis, pas un refus : un abonnement de transport pris en charge a moins que sa part
+    /// obligatoire (`engagement::avis_de_l_abonnement`).
     #[serde(skip_serializing_if = "Option::is_none")]
-    avis: Option<&'static str>,
+    avis: Option<String>,
     /// CE QUE SON MONTANT DIT AU SURVOL : la part d'un frais qui entre dans le brut, au-dessus de sa limite et de ses
     /// factures (`engagement::ligne::Marques::dans_le_brut`).
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -4408,7 +4408,7 @@ fn lignes_ou_leur_faute(
             _ => BTreeMap::new(),
         };
         let ailleurs = jours_d_apres(l, &r);
-        out.push(LigneRendue { ligne: rang, quantite: l.quantite(r.unite), montant, taux_pris: tarif, se_vise, par_jour, taux_ecrit, manque, avis: engagement::avis_de_l_abonnement(l, &regle), survol_du_montant: marques.and_then(|m| m.dans_le_brut.clone()), ailleurs, posees, a_remplir, choix });
+        out.push(LigneRendue { ligne: rang, quantite: l.quantite(r.unite), montant, taux_pris: tarif, se_vise, par_jour, taux_ecrit, manque, avis: engagement::avis_de_l_abonnement(l, &regle).map_err(de_la_ligne)?, survol_du_montant: marques.and_then(|m| m.dans_le_brut.clone()), ailleurs, posees, a_remplir, choix });
     }
     Ok(out)
 }
@@ -4523,12 +4523,13 @@ fn lignes_qui_ne_se_preremplissent_pas(ctx: &Contexte, lignes: &R<LignesPrerempl
 /// (`dernier_taux_horaire`) ; rien quand aucune n'en dit.
 pub(crate) fn lignes_preremplies(ctx: &Contexte, data: &VueDuMois) -> R<LignesPreremplies> {
     // L'abonnement de transport, et chacune de ses copies, propose la prise en charge obligatoire
-    // (`engagement::PART_OBLIGATOIRE_DE_L_ABONNEMENT`).
+    // (`engagement::part_obligatoire_de_l_abonnement`).
     let cat = ctx.lu.catalogues()?.au(&data.mois.premier_jour())?;
+    let obligatoire = engagement::part_obligatoire_de_l_abonnement()?;
     let mut out: LignesPreremplies = cat
         .iter()
         .filter(|r| r.regle() == engagement::ABONNEMENT_TRANSPORT)
-        .map(|r| (r.code.clone(), LignePreremplie { taux: None, taux_majoration: Some(engagement::PART_OBLIGATOIRE_DE_L_ABONNEMENT) }))
+        .map(|r| (r.code.clone(), LignePreremplie { taux: None, taux_majoration: Some(obligatoire) }))
         .collect();
     let taux = match engagement::stock::taux_du_mois(ctx, data)? {
         Some(t) => Some(t),

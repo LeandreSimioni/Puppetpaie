@@ -2,9 +2,10 @@
 //! n'entre dans le moteur que de deux facons, une personne la tape (`grandeurs::lu`), ou un texte depose la dit. Celle-ci
 //! se lit dans une donnee livree, avec sa source, et sa citation doit la porter (`ValeurDeTexte::se_lit_dans`).
 
-use crate::date::{Duree, EnJours, EnMois, JOURS_D_UNE_SEMAINE, JoursOuvrables, MOIS_D_UNE_ANNEE, Unite};
-use crate::grandeurs::{Coefficient, Effectif, Heures, Montant, Taux};
-use crate::mois::{Graphie, JourDUnMois, MoisDeLAnnee};
+use crate::date::{Duree, EnJours, EnMois, JOURS_D_UNE_SEMAINE, Jour, JoursOuvrables, MOIS_D_UNE_ANNEE, Unite};
+use crate::echec::R;
+use crate::grandeurs::{Cachets, Coefficient, Effectif, Heures, HeuresParUnite, Jours, Montant, Taux};
+use crate::mois::{Annee, Graphie, JourDUnMois, MoisDeLAnnee};
 use crate::num::Decimal;
 
 /// UNE VALEUR QU'UN TEXTE FIXE : comment une donnee livree l'ecrit, et comment son texte la dit.
@@ -18,13 +19,13 @@ pub trait ValeurDeTexte: Sized {
 
 /// UN NOMBRE QU'UN TEXTE FIXE, que ce texte peut poser en borne (`Borne`).
 pub trait NombreDeTexte: ValeurDeTexte + Copy + PartialOrd {
-    /// Ce texte le dit-il, la ou ce qui le `precede` convient ?
-    fn se_lit_apres(self, texte: &str, precede: &dyn Fn(&str) -> bool) -> bool;
+    /// Ce texte le dit-il, la ou ce qui l'`entoure` (avant lui, apres son unite) convient ?
+    fn se_lit_entre(self, texte: &str, entoure: &dyn Fn(&str, &str) -> bool) -> bool;
 }
 
 /// UNE BORNE QU'UN TEXTE POSE : son nombre, et de quel cote elle retient (« inférieur à 3 % », « au moins deux cent
-/// cinquante »). La donnee l'ecrit d'un bloc (`{"inferieur_a": 3}`), et son texte doit dire ces mots-la juste devant ce
-/// nombre-la. Elle seule compare (`retient`) : aucun calcul n'ecrit le sens d'une comparaison qu'un texte fixe, et elle ne
+/// cinquante »). La donnee l'ecrit d'un bloc (`{"inferieur_a": 3}`), et son texte doit dire ces mots-la contre ce
+/// nombre-la (« 90 % au moins »). Elle seule compare (`retient`) : aucun calcul n'ecrit le sens d'une comparaison qu'un texte fixe, et elle ne
 /// se fabrique pas hors de sa lecture.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Borne<V> {
@@ -50,22 +51,30 @@ impl Sens {
             Sens::InferieurA => &["inférieur à", "moins de"],
             Sens::AuPlus => &[
                 "inférieur ou égal à",
+                "égal ou inférieur à",
                 "au plus",
                 "au plus égal à",
                 "ne peut excéder",
                 "n'excède pas",
+                "n'excédant pas",
+                "sans pouvoir excéder",
                 "ne peut dépasser",
                 "la durée maximale hebdomadaire de travail est de",
                 "n'ait pas pour effet de porter cette durée à plus de",
             ],
-            Sens::AuMoins => &["au moins", "au moins égal à", "supérieur ou égal à", "à partir de"],
+            Sens::AuMoins => &["au moins", "au moins égal à", "supérieur ou égal à", "égal ou supérieur à", "à partir de"],
             Sens::AuDela => &["supérieur à", "excède", "plus de", "au-delà de"],
         }
     }
 
-    /// Le sens que disent les mots qui finissent `avant` : les plus longs l'emportent (« pas […] à plus de douze » n'est pas
-    /// « plus de douze »). `avant` est a plat.
-    fn lu(avant: &str) -> Option<Sens> {
+    /// Le sens que disent les mots qui suivent le nombre (« 90 % au moins »), sinon ceux qui finissent `avant` : les plus
+    /// longs l'emportent (« pas […] à plus de douze » n'est pas « plus de douze »). `avant` et `apres` sont a plat.
+    fn lu(avant: &str, apres: &str) -> Option<Sens> {
+        match apres.trim_start() {
+            a if ["au moins", "ou plus", "et plus"].iter().any(|m| a.starts_with(m)) => return Some(Sens::AuMoins),
+            a if a.starts_with("au plus") => return Some(Sens::AuPlus),
+            _ => {}
+        }
         Sens::TOUS.into_iter().filter_map(|s| s.mots().iter().filter(|m| avant.trim_end().ends_with(*m)).map(|m| m.len()).max().map(|n| (n, s))).max_by_key(|(n, _)| *n).map(|(_, s)| s)
     }
 }
@@ -100,6 +109,20 @@ impl<V: Copy + PartialOrd> Borne<V> {
     }
 }
 
+impl Borne<Duree<EnMois>> {
+    /// CE QUI DURE DEPUIS `depuis` LE RETIENT-IL au `jour` ? De date a date : « plus de cinq ans » attend le lendemain du
+    /// cinquieme anniversaire, « au moins » le jour meme.
+    pub fn retient_depuis(self, depuis: &Jour, jour: &Jour) -> R<bool> {
+        let anniversaire = depuis.apres(self.nombre())?;
+        Ok(match self.sens {
+            Sens::InferieurA => *jour < anniversaire,
+            Sens::AuPlus => *jour <= anniversaire,
+            Sens::AuMoins => *jour >= anniversaire,
+            Sens::AuDela => *jour > anniversaire,
+        })
+    }
+}
+
 impl<V: NombreDeTexte> ValeurDeTexte for Borne<V> {
     fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Borne<V>, D::Error> {
         #[derive(serde::Deserialize)]
@@ -120,7 +143,7 @@ impl<V: NombreDeTexte> ValeurDeTexte for Borne<V> {
     }
 
     fn se_lit_dans(&self, texte: &str) -> bool {
-        self.nombre.se_lit_apres(texte, &|avant| Sens::lu(avant) == Some(self.sens))
+        self.nombre.se_lit_entre(texte, &|avant, apres| Sens::lu(avant, apres) == Some(self.sens))
     }
 }
 
@@ -153,13 +176,13 @@ macro_rules! grandeurs_de_texte {
             }
 
             fn se_lit_dans(&self, texte: &str) -> bool {
-                self.se_lit_apres(texte, &|_| true)
+                self.se_lit_entre(texte, &|_, _| true)
             }
         }
 
         impl NombreDeTexte for $nom {
-            fn se_lit_apres(self, texte: &str, precede: &dyn Fn(&str) -> bool) -> bool {
-                nombre_dit_dans(texte, crate::grandeurs::decimal(self), precede, $unites)
+            fn se_lit_entre(self, texte: &str, entoure: &dyn Fn(&str, &str) -> bool) -> bool {
+                nombre_dit_dans(texte, crate::grandeurs::decimal(self), entoure, $unites)
             }
         }
     )+};
@@ -169,6 +192,9 @@ grandeurs_de_texte! {
     Taux => &["%", "pour cent", "p. 100"],
     Montant => &["€", "euro"],
     Heures => &["heure", "h"],
+    HeuresParUnite => &["heure", "h"],
+    Jours => &["jour"],
+    Cachets => &["cachet"],
     Effectif => &[],
     Coefficient => &[],
 }
@@ -189,13 +215,13 @@ impl ValeurDeTexte for Duree<EnJours> {
     }
 
     fn se_lit_dans(&self, texte: &str) -> bool {
-        self.se_lit_apres(texte, &|_| true)
+        self.se_lit_entre(texte, &|_, _| true)
     }
 }
 
 impl NombreDeTexte for Duree<EnJours> {
-    fn se_lit_apres(self, texte: &str, precede: &dyn Fn(&str) -> bool) -> bool {
-        duree_dite_dans(texte, self.jours_a_ecrire(), precede, &[(1, "jour"), (JOURS_D_UNE_SEMAINE, "semaine")])
+    fn se_lit_entre(self, texte: &str, entoure: &dyn Fn(&str, &str) -> bool) -> bool {
+        duree_dite_dans(texte, self.jours_a_ecrire(), entoure, &[(1, "jour"), (JOURS_D_UNE_SEMAINE, "semaine")])
     }
 }
 
@@ -214,13 +240,13 @@ impl ValeurDeTexte for Duree<EnMois> {
     }
 
     fn se_lit_dans(&self, texte: &str) -> bool {
-        self.se_lit_apres(texte, &|_| true)
+        self.se_lit_entre(texte, &|_, _| true)
     }
 }
 
 impl NombreDeTexte for Duree<EnMois> {
-    fn se_lit_apres(self, texte: &str, precede: &dyn Fn(&str) -> bool) -> bool {
-        duree_dite_dans(texte, self.mois_a_ecrire(), precede, &[(1, "mois"), (MOIS_D_UNE_ANNEE, "an")])
+    fn se_lit_entre(self, texte: &str, entoure: &dyn Fn(&str, &str) -> bool) -> bool {
+        duree_dite_dans(texte, self.mois_a_ecrire(), entoure, &[(1, "mois"), (1, "derniers mois"), (MOIS_D_UNE_ANNEE, "an")])
     }
 }
 
@@ -231,18 +257,76 @@ impl ValeurDeTexte for JoursOuvrables {
     }
 
     fn se_lit_dans(&self, texte: &str) -> bool {
-        nombre_dit_dans(texte, Decimal::from(self.a_ecrire()), &|_| true, &["jours ouvrables"])
+        nombre_dit_dans(texte, Decimal::from(self.a_ecrire()), &|_, _| true, &["jours ouvrables"])
     }
 }
 
-/// Un compte (« les 52/12 ») : ce n'est pas une grandeur (« Le glossaire »).
-impl ValeurDeTexte for usize {
-    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<usize, D::Error> {
-        <usize as serde::Deserialize>::deserialize(d)
+/// UNE FRACTION QU'UN TEXTE POSE (« trois quarts », « 52/12 ») : ses deux nombres, tels qu'il les ecrit, que rien n'arrondit
+/// avant la fin du calcul.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FractionDeTexte {
+    numerateur: u32,
+    denominateur: std::num::NonZeroU32,
+}
+
+impl FractionDeTexte {
+    /// La fraction de `g` : le produit, puis le quotient.
+    pub fn de<G: crate::grandeurs::Grandeur>(self, g: G) -> G {
+        crate::grandeurs::fraction_de(g, self.numerateur, self.denominateur.get())
+    }
+
+    /// Ce dont `g` est la fraction : le produit par le denominateur, puis le quotient. Un numerateur nul ne se lit pas.
+    pub fn le_tout<G: crate::grandeurs::Grandeur>(self, g: G) -> G {
+        crate::grandeurs::fraction_de(g, self.denominateur.get(), self.numerateur)
+    }
+}
+
+impl std::fmt::Display for FractionDeTexte {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        write!(f, "{}/{}", self.numerateur, self.denominateur)
+    }
+}
+
+impl ValeurDeTexte for FractionDeTexte {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<FractionDeTexte, D::Error> {
+        let f = <FractionDeTexte as serde::Deserialize>::deserialize(d)?;
+        match f.numerateur {
+            0 => Err(serde::de::Error::custom("une fraction nulle")),
+            _ => Ok(f),
+        }
     }
 
     fn se_lit_dans(&self, texte: &str) -> bool {
-        nombre_dit_dans(texte, Decimal::from(*self), &|_| true, &[])
+        let nom: &[&str] = match self.denominateur.get() {
+            2 => &["demi"],
+            3 => &["tiers"],
+            4 => &["quart"],
+            _ => &[],
+        };
+        // « le tiers » : un seul, que l'article dit.
+        if self.numerateur == 1 && nom.iter().any(|u| a_plat(texte).contains(&format!("le {} ", u))) {
+            return true;
+        }
+        // « 66,66 % » : les deux tiers, que le texte coupe au centième.
+        let au_centieme = Decimal::from(u64::from(self.numerateur) * 10_000 / u64::from(self.denominateur.get())) / Decimal::ONE_HUNDRED;
+        if nombre_dit_dans(texte, au_centieme, &|_, _| true, &["%"]) {
+            return true;
+        }
+        let n = Decimal::from(self.numerateur);
+        let en_chiffres = format!("/{}", self.denominateur);
+        nombre_dit_dans(texte, n, &|_, apres| !apres.starts_with(|c: char| c.is_ascii_digit()), &[&en_chiffres]) || (!nom.is_empty() && nombre_dit_dans(texte, n, &|_, _| true, nom))
+    }
+}
+
+/// PLUSIEURS VALEURS QU'UN MEME TEXTE DIT (« plus de 5 ans », « plus de 10 ans ») : au moins une, chacune dans ses mots.
+impl<V: ValeurDeTexte> ValeurDeTexte for Vec<V> {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<V>, D::Error> {
+        Ok(<Vec<Lue<V>> as serde::Deserialize>::deserialize(d)?.into_iter().map(|v| v.0).collect())
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        !self.is_empty() && self.iter().all(|v| v.se_lit_dans(texte))
     }
 }
 
@@ -254,6 +338,28 @@ pub struct Rang<U: Unite>(Duree<U>);
 impl<U: Unite> Rang<U> {
     pub fn duree(self) -> Duree<U> {
         self.0
+    }
+}
+
+impl Rang<EnMois> {
+    /// Le dernier mois de `duree` : le vingt-quatrieme de vingt-quatre mois.
+    pub fn dernier_de(duree: Duree<EnMois>) -> Rang<EnMois> {
+        Rang(duree)
+    }
+
+    /// Le mois qui suit `duree` : le vingt-cinquieme apres vingt-quatre mois.
+    pub fn apres(duree: Duree<EnMois>) -> Rang<EnMois> {
+        Rang(duree.plus(Duree::mois(1)))
+    }
+}
+
+/// « 1er », « 24e ».
+impl std::fmt::Display for Rang<EnMois> {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        match self.0.mois_a_ecrire() {
+            1 => f.write_str("1er"),
+            n => write!(f, "{}e", n),
+        }
     }
 }
 
@@ -278,14 +384,15 @@ impl ValeurDeTexte for Rang<EnMois> {
     }
 }
 
-/// Le rang `n` est-il dit dans `texte`, juste devant son `unite` ? En chiffres ou en lettres ; aucun texte ne va au-dela du
-/// quatrieme.
+/// Le rang `n` est-il dit dans `texte`, juste devant son `unite` ? En chiffres ou en lettres ; un rang que `RANGS` n'a pas
+/// n'est pas dit.
 fn rang_dit_dans(texte: &str, n: u32, unite: &str) -> bool {
-    const RANGS: [(u32, &[&str]); 4] = [
+    const RANGS: [(u32, &[&str]); 5] = [
         (1, &["premier", "première", "1er", "1re", "1ère"]),
         (2, &["deuxième", "second", "seconde", "2e", "2ème"]),
         (3, &["troisième", "3e", "3ème"]),
         (4, &["quatrième", "4e", "4ème"]),
+        (60, &["soixantième", "60e", "60ème"]),
     ];
     let texte = a_plat(texte);
     let mots: Vec<&str> = texte.split(|c: char| !c.is_alphanumeric()).filter(|m| !m.is_empty()).collect();
@@ -298,7 +405,43 @@ impl ValeurDeTexte for JourDUnMois {
     }
 
     fn se_lit_dans(&self, texte: &str) -> bool {
-        nombre_dit_dans(texte, Decimal::from(self.0), &|avant| avant.trim_end().ends_with("le"), &["de ce mois"])
+        nombre_dit_dans(texte, Decimal::from(self.0), &|avant, _| avant.trim_end().ends_with("le"), &["de ce mois"])
+    }
+}
+
+/// UN JOUR D'UNE ANNEE (« au plus tard le 15 janvier ») : son jour et son mois.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct JourDUneAnnee {
+    jour: u32,
+    mois: MoisDeLAnnee,
+}
+
+impl std::fmt::Display for JourDUneAnnee {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        write!(f, "{} {}", self.jour, self.mois.nom(Graphie::Accentuee).to_lowercase())
+    }
+}
+
+impl ValeurDeTexte for JourDUneAnnee {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<JourDUneAnnee, D::Error> {
+        <JourDUneAnnee as serde::Deserialize>::deserialize(d)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        let mois = self.mois.nom(Graphie::Accentuee).to_lowercase();
+        nombre_dit_dans(texte, Decimal::from(self.jour), &|_, _| true, &[&mois])
+    }
+}
+
+/// Une annee dite en chiffres.
+impl ValeurDeTexte for Annee {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Annee, D::Error> {
+        <Annee as serde::Deserialize>::deserialize(d)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        texte.split(|c: char| !c.is_alphanumeric()).any(|m| m == self.to_string())
     }
 }
 
@@ -314,16 +457,25 @@ impl ValeurDeTexte for MoisDeLAnnee {
 }
 
 /// Une duree dite dans une de ses unites (« quatorze jours » ou « deux semaines », « douze mois » ou « un an »).
-fn duree_dite_dans(texte: &str, n: u32, precede: &dyn Fn(&str) -> bool, unites: &[(u32, &str)]) -> bool {
-    unites.iter().any(|(contient, unite)| n.is_multiple_of(*contient) && nombre_dit_dans(texte, Decimal::from(n / contient), precede, &[unite]))
+fn duree_dite_dans(texte: &str, n: u32, entoure: &dyn Fn(&str, &str) -> bool, unites: &[(u32, &str)]) -> bool {
+    unites.iter().any(|(contient, unite)| n.is_multiple_of(*contient) && nombre_dit_dans(texte, Decimal::from(n / contient), entoure, &[unite]))
 }
 
 /// LE NOMBRE `n` EST-IL DIT DANS `texte`, entier (ni « 7 » dans « 17 », ni « deux cents » dans « deux cent cinquante »), et
-/// suivi d'une de ses `unites` quand il en a, et la ou ce qui le `precede` convient ? En chiffres ou en lettres.
-fn nombre_dit_dans(texte: &str, n: Decimal, precede: &dyn Fn(&str) -> bool, unites: &[&str]) -> bool {
+/// suivi d'une de ses `unites` quand il en a, et la ou ce qui l'`entoure` (avant lui, apres son unite) convient ? En
+/// chiffres ou en lettres.
+fn nombre_dit_dans(texte: &str, n: Decimal, entoure: &dyn Fn(&str, &str) -> bool, unites: &[&str]) -> bool {
     let texte = a_plat(texte);
-    let suivi = |reste: &str| unites.is_empty() || unites.iter().any(|u| reste.trim_start().starts_with(u));
-    nombres_de(&texte).into_iter().any(|(avant, dit, reste)| dit == n && suivi(reste) && precede(avant))
+    // Ce qui suit son unite, ou le nombre quand il n'en a pas ; rien : il n'a pas la sienne.
+    let apres = |reste: &'_ str| -> Option<String> {
+        if unites.is_empty() {
+            return Some(reste.to_string());
+        }
+        let reste = reste.trim_start();
+        // Le reste du mot (« ans », « euros ») est encore l'unite.
+        unites.iter().find_map(|u| reste.strip_prefix(u)).map(|r| r.trim_start_matches(char::is_alphabetic).to_string())
+    };
+    nombres_de(&texte).into_iter().any(|(avant, dit, reste)| dit == n && apres(reste).is_some_and(|a| entoure(avant, &a)))
 }
 
 /// Un texte pour y chercher des mots : minuscules, blancs et apostrophes ordinaires, « inférieure », « supérieurs » et
@@ -348,7 +500,9 @@ fn nombres_de(texte: &str) -> Vec<(&str, Decimal, &str)> {
         };
         match lu {
             Some((n, suite)) => {
-                out.push((&texte[..texte.len() - reste.len()], n, suite));
+                let avant = &texte[..texte.len() - reste.len()];
+                out.push((avant, n, suite));
+                out.extend(decimale_ecartee(n, suite).map(|(n, suite)| (avant, n, suite)));
                 reste = suite;
             }
             // Un mot entier se passe d'un coup : son milieu ne commence pas un nombre.
@@ -357,6 +511,15 @@ fn nombres_de(texte: &str) -> Vec<(&str, Decimal, &str)> {
         }
     }
     out
+}
+
+/// LA DECIMALE QU'UN TEXTE SEPARE D'UN BLANC (« par 4, 5 le salaire » : la 2642) : le nombre `entier` et sa decimale, et ce
+/// qui suit ; aucun quand ce qui suit `suite` n'en est pas une.
+fn decimale_ecartee(entier: Decimal, suite: &str) -> Option<(Decimal, &str)> {
+    let apres = suite.strip_prefix(", ")?;
+    let chiffres = apres.bytes().take_while(u8::is_ascii_digit).count();
+    let n = format!("{}.{}", entier, apres.get(..chiffres).filter(|c| !c.is_empty())?).parse().ok()?;
+    Some((n, &apres[chiffres..]))
 }
 
 /// Le nombre en chiffres par lequel commence `texte` (« 0,05 », « 1 500 », « 14 400 »), et ce qui le suit.

@@ -613,8 +613,6 @@ pub struct TextesDesAvis {
     pub facture_au_dela: TexteDAvis,
     /// Ce qu'est un avantage en nature.
     pub avantage_en_nature: TexteDAvis,
-    /// La limite d'un grand déplacement de plus de trois mois au même endroit.
-    pub trois_mois_sur_un_lieu: TexteDAvis,
     /// Ce qui s'exonère d'une indemnité kilométrique.
     pub indemnite_kilometrique: TexteDAvis,
     /// L'année d'apprentissage d'une licence professionnelle.
@@ -750,7 +748,6 @@ pub struct TextesDesAvis {
     /// Quel CDD doit la contribution au compte personnel de formation.
     pub contribution_d_un_cdd: TexteDAvis,
     /// Le salaire dont l'indemnité de licenciement se calcule.
-    pub salaire_de_reference: TexteDAvis,
     /// Le plafond se retient pour chaque paie.
     pub plafond_de_chaque_paie: TexteDAvis,
     /// Le plafond d'un contrat qui ne couvre pas le mois se réduit à ses jours.
@@ -801,8 +798,6 @@ pub struct TextesDesAvis {
     pub mentions_d_un_bulletin: TexteDAvis,
     /// Combien valent les congés.
     pub indemnite_de_conges: TexteDAvis,
-    /// Qui doit la taxe sur les salaires.
-    pub taxe_sur_les_salaires: TexteDAvis,
     /// Les recettes sous lesquelles la TVA, et la taxe sur les salaires, ne sont pas dues.
     pub franchise_de_tva: TexteDAvis,
     /// Ce qu'une association retire de sa taxe sur les salaires.
@@ -869,8 +864,6 @@ pub struct TextesDesAvis {
     pub retours_de_la_dpae_gardes: TexteDAvis,
     /// Un arrêt se signale sur un contrat, au choix de l'employeur.
     pub deux_contrats_pendant_un_arret: TexteDAvis,
-    /// Les jours déjà payés en arrêt se comptent sur douze mois.
-    pub jours_deja_indemnises: TexteDAvis,
     /// Une embauche avancée se déclare de nouveau.
     pub embauche_avancee: TexteDAvis,
     /// Ce que doit l'employeur qui rompt un CDD avant son terme.

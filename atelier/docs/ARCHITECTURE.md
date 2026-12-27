@@ -1185,8 +1185,8 @@ datée, vérifiable**.
   la loi dit de ce jour et de ce jour travaillé (la source de `chome` et de `si_travaille` de `feries-base.json`, L3133-4
   et L3133-6, qui vise tout salarié occupé ce jour, sur Légifrance), puis chaque passage des règles, la convention
   ouverte à son article. **Chacun porte son passage** : la convention, l'article de son texte servi
-  (`conventions/`) et le texte recopié, que la route `convention` surligne (un test le retrouve dans l'article,
-  `chaque_source_est_un_texte_depose_et_sa_citation_s_y_lit`, et le montant dans le passage,
+  (`conventions/`) et le texte recopié, que la route `convention` surligne (la fabrication du programme le
+  retrouve dans l'article, `moteur/fabrication/sources.rs` ; un test, le montant dans le passage,
   `chaque_minimum_releve_pour_un_metier_est_dans_son_passage`). Rien n'y rattache un métier à une ligne que le texte ne
   lui donne pas. **Chaque minimum à palier dit ce que ses bornes comptent** (`compte`,
   `droit::minima::CeQueComptentLesPaliers`), tel que son texte le dit, et le code ne nomme aucune rubrique : **les
@@ -1327,7 +1327,7 @@ datée, vérifiable**.
     parues depuis le relevé, n'écrit rien, et finit en échec si un article relevé a changé, est corrigé,
     va changer, est abrogé ou retiré, en nommant chaque valeur des données, chaque calcul et chaque page
     qui le cite (`codes/sonnerie.rs`). Le relevé neuf l'éteint, et la citation de chaque source se
-    vérifie alors dans le texte neuf (`moteur/tests/fichiers/sources.rs`). Il relit ensuite les autres
+    vérifie alors dans le texte neuf (`moteur/fabrication/sources.rs`). Il relit ensuite les autres
     textes cités (`textes/src/veille.rs`, ci-dessous).
 - `textes releve-conventions` (`textes/src/releve/conventions.rs`) — le texte
   des conventions que cite `sources.json`, tel que le logiciel l'envoie
@@ -1752,7 +1752,7 @@ ailleurs suit le modèle que son engagement suit (`routes::modeles_contrat`).
 
 Une **option de la compagnie** (fiche Employeur, `conseils`, décochée par défaut) : sans elle, aucune route ne rend
 rien. Le texte, ses chiffres et ses sources sont des données (`logiciel/donnees/conseils.json`, chaque citation lue à
-l'identique dans un texte déposé, `tests/fichiers/sources.rs`) ; `routes/src/gestes/conseils.rs` n'a que les conditions.
+l'identique dans un texte déposé, `moteur/fabrication/sources.rs`) ; `routes/src/gestes/conseils.rs` n'a que les conditions.
 Trois familles, qui parlent à l'employeur :
 
 | | où | ce qui décide |

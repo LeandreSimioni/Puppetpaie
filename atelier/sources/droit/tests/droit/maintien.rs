@@ -1,13 +1,13 @@
 //! Le maintien de salaire que la convention 1285 garantit, lu par `droit::maintien` : X.4.6 « Maladie » et X.4.7
 //! « Accident du travail » (`atelier/reference/sources/kali-1285-titres-ii-iii-x-xi-xii-20260923.md`, l. 579-590).
 
-use droit::maintien::{conventionnel, Base, Droit, DureeDUneTranche, Origine, Tranche};
+use droit::maintien::{conventionnel, Base, Droit, DureeDUneTranche, Origine, PartMaintenue, Tranche};
 use socle::date::{Anciennete, Duree};
 use socle::grandeurs::Taux;
 
 fn tranches(mois: u32) -> Vec<Tranche> {
     let duree = DureeDUneTranche::Mois(Duree::mois(mois));
-    vec![Tranche { duree: duree.clone(), taux: Taux::points(100) }, Tranche { duree, taux: Taux::points(75) }]
+    vec![Tranche { duree: duree.clone(), taux: PartMaintenue::Taux(Taux::points(100)) }, Tranche { duree, taux: PartMaintenue::Taux(Taux::points(75)) }]
 }
 
 /// « à partir de 6 mois et jusqu'à 1 an d'ancienneté : 1 mois à 100 % et 1 mois à 75 % ; au-delà de 1 an d'ancienneté :
@@ -28,7 +28,7 @@ fn la_1285_maintient_le_brut_selon_l_anciennete() {
     // ancienneté ; la maladie professionnelle, que X.4.7 ne nomme pas, suit X.4.6.
     for o in [Origine::AccidentDuTravail, Origine::Trajet] {
         let Droit::Du(r) = regime(2, o) else { panic!("{:?} : un maintien", o) };
-        assert_eq!(r.tranches, vec![Tranche { duree: DureeDUneTranche::PendantLesIndemnites, taux: Taux::points(100) }]);
+        assert_eq!(r.tranches, vec![Tranche { duree: DureeDUneTranche::PendantLesIndemnites, taux: PartMaintenue::Taux(Taux::points(100)) }]);
     }
     assert!(matches!(regime(2, Origine::MaladieProfessionnelle), Droit::PasDu(_)));
 }

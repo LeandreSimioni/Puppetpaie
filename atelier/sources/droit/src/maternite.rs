@@ -413,10 +413,10 @@ fn gain(t: &Maternite, debut: &Jour, paies: &[Declare], periodes: &[PeriodeIndem
 /// calendrier (inference) ; aucun : le minimum de la pension n'est pas livre pour cette date.
 fn minimum(t: &Maternite, debut: &Jour, paies: &[Declare]) -> R<Option<MinimumRetenu>> {
     let Some(pension) = t.minimum.pension_minimale.iter().filter(|p| p.depuis <= *debut).max_by_key(|p| p.depuis) else { return Ok(None) };
-    let Some(par_jour) = pension.mensuelle.fois(12).par_jour(t.minimum.jours) else { return Ok(None) };
+    let Some(par_jour) = pension.mensuelle.sur_l_annee().par_jour(t.minimum.jours) else { return Ok(None) };
     let m = Mois::du_jour(debut);
-    let premier_du_trimestre = m.avant(Duree::mois((m.numero() - 1) % 3))?;
-    let trimestre = Periode::du_au(premier_du_trimestre.avant(Duree::mois(3))?.premier_jour(), premier_du_trimestre.precedent().dernier_jour())?;
+    let premier_du_trimestre = m.debut_du_trimestre()?;
+    let trimestre = Periode::du_au(premier_du_trimestre.avant(Duree::TRIMESTRE)?.premier_jour(), premier_du_trimestre.precedent().dernier_jour())?;
     let brut: Montant = dans(paies, &trimestre).filter_map(|d| d.brut).sum();
     let Some(moyen_du_trimestre) = brut.par_jour(Jours::de_dates(trimestre.duree().jours_a_ecrire() as usize)) else { return Ok(None) };
     Ok(Some(MinimumRetenu { pension_mensuelle: pension.mensuelle, par_jour, trimestre, moyen_du_trimestre, retenu: par_jour.min(moyen_du_trimestre) }))

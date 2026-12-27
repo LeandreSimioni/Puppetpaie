@@ -21,6 +21,7 @@ use crate::clauses;
 use socle::date::{Anciennete, Duree, EnJours, EnMois};
 use socle::echec::R;
 use socle::grandeurs::{Coefficient, Taux};
+use socle::valeur_de_texte::FractionDeTexte;
 
 /// Ce qui a cause l'arret, quand c'est une maladie ou un accident : le champ `origine` d'un motif S21.G00.60.001 de
 /// `arrets-base.json` (`crate::arrets`).
@@ -57,11 +58,11 @@ pub enum DureeDUneTranche {
     PendantLesIndemnites,
 }
 
-/// Une tranche : sa duree et son pourcentage (66,66 se lit deux tiers : `fraction`).
+/// Une tranche : sa duree et ce qu'elle garantit.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Tranche {
     pub duree: DureeDUneTranche,
-    pub taux: Taux,
+    pub taux: PartMaintenue,
 }
 
 /// Sur quoi porte le pourcentage garanti : `brut` ou `net` dans `clauses-conventionnelles-base.json`.
@@ -94,20 +95,33 @@ pub enum Droit {
     PasDu(Raison),
 }
 
-/// Le pourcentage en fraction : deux tiers exacts pour 66,66 (D1226-1, 2°, « deux tiers ») et 66,66 de la 3090 et de la
-/// 2642 (« 2/3 », « 66,66 % » : le meme deux tiers ecrit au centieme) ; le taux sur cent sinon.
-pub fn fraction(taux: Taux) -> Coefficient {
-    if taux == DEUX_TIERS_AU_CENTIEME {
-        Coefficient::fraction(2, TROIS)
-    } else {
-        taux.en_coefficient()
+/// CE QU'UN TEXTE GARANTIT DU SALAIRE : un pourcentage (« 90 % »), ou une fraction (« deux tiers », « 66,66 % » : les memes
+/// deux tiers coupes au centieme), exacte jusqu'au montant. La donnee l'ecrit `90.0`, ou `{"numerateur": 2, "denominateur": 3}`.
+#[derive(Debug, Clone, Copy, PartialEq, serde::Deserialize)]
+#[serde(untagged)]
+pub enum PartMaintenue {
+    Fraction(FractionDeTexte),
+    Taux(#[serde(deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::deserialize")] Taux),
+}
+
+impl PartMaintenue {
+    pub fn en_coefficient(self) -> Coefficient {
+        match self {
+            PartMaintenue::Fraction(f) => f.de(Coefficient::UN),
+            PartMaintenue::Taux(t) => t.en_coefficient(),
+        }
     }
 }
 
-/// Les deux tiers que D1226-1, 2°, et les conventions ecrivent au centieme (« 66,66 % »).
-const DEUX_TIERS_AU_CENTIEME: Taux = Taux::centiemes_de_point(6666);
-/// Le denominateur des deux tiers.
-const TROIS: std::num::NonZeroU32 = std::num::NonZeroU32::new(3).expect("trois n'est pas nul");
+/// « 90 % », « 2/3 ».
+impl std::fmt::Display for PartMaintenue {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        match self {
+            PartMaintenue::Fraction(n) => write!(f, "{}", n),
+            PartMaintenue::Taux(t) => write!(f, "{} %", socle::texte::virgule(*t)),
+        }
+    }
+}
 
 // ------------------------------------------------------------------ la loi
 
@@ -220,11 +234,10 @@ pub fn phrase(r: &MaintienDeSalaire) -> String {
         .tranches
         .iter()
         .map(|t| {
-            let pct = socle::texte::virgule(t.taux);
             match t.duree {
-                DureeDUneTranche::Jours(d) => format!("{} à {} %", d, pct),
-                DureeDUneTranche::Mois(d) => format!("{} à {} %", d, pct),
-                DureeDUneTranche::PendantLesIndemnites => format!("{} % tant que la caisse indemnise", pct),
+                DureeDUneTranche::Jours(d) => format!("{} à {}", d, t.taux),
+                DureeDUneTranche::Mois(d) => format!("{} à {}", d, t.taux),
+                DureeDUneTranche::PendantLesIndemnites => format!("{} tant que la caisse indemnise", t.taux),
             }
         })
         .collect();

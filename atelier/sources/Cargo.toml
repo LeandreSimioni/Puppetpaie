@@ -171,6 +171,10 @@ codegen-units = 16
 incremental = true
 strip = false
 panic = "unwind"
+# Le droit que la fabrication lit (`moteur/build.rs`) est celui des essais : il ne se compile qu'une fois.
+[profile.essais.build-override]
+opt-level = 1
+codegen-units = 16
 [profile.essais.package."*"]
 opt-level = 2
 [profile.essais.package.scrypt]

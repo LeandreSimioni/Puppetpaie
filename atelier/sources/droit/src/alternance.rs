@@ -64,7 +64,7 @@ impl ContratDAlternance {
         let age = Anciennete::age(naissance, &jour.mois_civil().precedent().dernier_jour());
         match self {
             ContratDAlternance::Apprentissage(f) => {
-                let annee = crate::contrat_d_apprentissage::annee_au(f.annee_au_debut, debut, jour);
+                let annee = crate::contrat_d_apprentissage::annee_au(f.annee_au_debut, debut, jour)?;
                 crate::contrat_d_apprentissage::minimum(age, annee)
             }
             ContratDAlternance::Professionnalisation { bac_pro } => {

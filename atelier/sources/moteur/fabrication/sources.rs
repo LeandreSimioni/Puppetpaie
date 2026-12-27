@@ -1,0 +1,350 @@
+//! LA FABRICATION REFUSE UNE VALEUR SANS SON TEXTE (Léandre, 27/12/2026 : « Ça doit être formel. Sans ça, ça n'existe pas ») :
+//! le programme ne se construit que si chaque `source` d'une donnee livree nomme un texte depose, si sa citation s'y lit a
+//! l'identique (a la casse, aux blancs, aux apostrophes et aux guillemets pres ; « […] » separe des fragments), si les
+//! regles de la loi se lisent (`droit::regles` : chaque valeur dans sa citation, chaque texte avec sa page), et si chaque
+//! taux du bareme porte son texte. Un conseil nomme le titre lisible de chacun de ses documents.
+
+use droit::fiche::Idcc;
+use droit::source::{Fondement, Source, TexteCite};
+use droit::texte_de_convention::TexteDeLaConvention;
+use serde_json::Value;
+use std::collections::{BTreeSet, HashMap, HashSet};
+use std::io::{BufRead, BufReader};
+use std::path::{Path, PathBuf};
+
+/// La racine du depot.
+fn depot() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..")
+}
+
+/// Les donnees que le logiciel recoit.
+fn donnees() -> PathBuf {
+    depot().join("logiciel/donnees")
+}
+
+/// Le fichier `chemin`, que la fabrication relit quand il change.
+fn suivi(chemin: PathBuf) -> PathBuf {
+    println!("cargo:rerun-if-changed={}", chemin.display());
+    chemin
+}
+
+fn lu(nom: &str) -> Value {
+    let chemin = suivi(donnees().join(nom));
+    serde_json::from_str(&std::fs::read_to_string(&chemin).unwrap()).unwrap()
+}
+
+/// TOUT CE QUI MANQUE A LEURS TEXTES dans les donnees livrees ; rien : le programme se fabrique.
+pub fn fautes() -> Vec<String> {
+    let mut fautes = Vec::new();
+    if let Err(e) = droit::regles::regles() {
+        fautes.push(format!("regles-base.json : {}", e.en_lignes()));
+    }
+    let mut tous = Vec::new();
+    // Chaque fichier livre, sans liste : un fichier neuf y entre de lui-meme. La banque des conseils range ses sources par
+    // conseil, et se lit a part.
+    let mut noms: Vec<String> = std::fs::read_dir(suivi(donnees())).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).filter(|n| n.ends_with(".json") && n != "conseils.json").collect();
+    noms.sort();
+    for nom in &noms {
+        fondements(&lu(nom), nom, &mut tous);
+    }
+    let banque = lu("conseils.json");
+    for c in banque["conseils"].as_array().unwrap() {
+        let id = c["id"].as_str().unwrap();
+        let sources: Vec<Source> = socle::forme::lire(&c["source"], "").unwrap_or_else(|e| panic!("{} : {}", id, e.en_lignes()));
+        for s in &sources {
+            if let TexteCite::Depose { fichier, .. } = &s.texte {
+                if banque["documents"].get(fichier.texte()).is_none() {
+                    fautes.push(format!("{} : le document {} n'a pas de titre lisible", id, fichier.texte()));
+                }
+            }
+        }
+        tous.extend(sources.into_iter().map(|s| (format!("conseils.json/{}", id), Fondement::Texte(std::sync::Arc::from([s])))));
+    }
+    fautes.extend(verifier(&tous));
+    sans_texte(&lu("bareme.json"), "bareme.json", false, &mut fautes);
+    fautes
+}
+
+/// Le texte comparé : sans balises (seulement pour l'XML de LEGI), sans les marques de citation markdown en tête de
+/// ligne, minuscules, apostrophes et guillemets d'une seule sorte, blancs réduits.
+fn normaliser(t: &str, xml: bool) -> String {
+    let mut s = String::with_capacity(t.len());
+    for ligne in t.lines() {
+        let l = if xml { ligne } else { ligne.trim_start().trim_start_matches('>') };
+        s.push_str(l);
+        s.push(' ');
+    }
+    if xml {
+        let mut sans = String::with_capacity(s.len());
+        let mut dedans = false;
+        for c in s.chars() {
+            match c {
+                '<' => dedans = true,
+                '>' if dedans => {
+                    dedans = false;
+                    sans.push(' ');
+                }
+                _ if !dedans => sans.push(c),
+                _ => {}
+            }
+        }
+        s = sans;
+    }
+    let s = s.replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&#39;", "'");
+    let mut out = String::with_capacity(s.len());
+    let mut blanc = false;
+    for c in s.chars().flat_map(char::to_lowercase) {
+        let c = match c {
+            '\u{2019}' => '\'',
+            '«' | '»' | '“' | '”' => '"',
+            '\u{a0}' | '\u{202f}' | '\u{2000}'..='\u{200a}' | '|' | '•' | '\t' | '\r' | '\n' => ' ',
+            '\u{ad}' | '\u{200b}' | '*' | '\\' => continue,
+            autre => autre,
+        };
+        if c == ' ' {
+            if !blanc {
+                out.push(' ');
+            }
+            blanc = true;
+        } else {
+            out.push(c);
+            blanc = false;
+        }
+    }
+    out
+}
+
+/// Les fragments d'une citation : « […] », « ... » et « … » les séparent ; les très courts ne prouvent rien et se taisent.
+fn fragments(citation: &str) -> Vec<String> {
+    citation
+        .replace("[…]", "\u{1}")
+        .replace("[...]", "\u{1}")
+        .replace("...", "\u{1}")
+        .replace('…', "\u{1}")
+        .split('\u{1}')
+        .map(|f| normaliser(f, false).trim().to_string())
+        .filter(|f| f.chars().count() >= 8)
+        .collect()
+}
+
+type Cle = (String, String);
+
+/// Le texte des articles `voulus` de l'entrepot des codes de la DILA (`legi-entrepot/articles.jsonl.gz`), toutes leurs
+/// versions deposees. Une ligne s'ecrit cle en tete et les lignes se rangent par cle (`textes/src/releve/entrepot_dila.rs`) :
+/// seule sa cle se lit, et la lecture s'arrete passe la plus grande voulue. Avec le texte, s'il est du XML : l'entrepot
+/// garde le XML de l'article (`xml`).
+fn articles(chemin: &Path, voulus: &HashSet<Cle>) -> HashMap<Cle, (String, bool)> {
+    let mut lus: HashMap<Cle, (String, bool)> = HashMap::new();
+    let Some(derniere) = voulus.iter().max() else { return lus };
+    let f = std::fs::File::open(chemin).unwrap();
+    let mut lecteur = BufReader::with_capacity(1 << 16, flate2::read::MultiGzDecoder::new(f));
+    let mut ligne = String::new();
+    while lecteur.read_line(&mut ligne).unwrap() > 0 {
+        let reste = ligne.strip_prefix("{\"cle\": ").unwrap_or_else(|| panic!("{} : une ligne qui ne s'ecrit pas cle en tete", chemin.display()));
+        let parts: Vec<String> = serde_json::Deserializer::from_str(reste).into_iter().next().unwrap().unwrap();
+        let cle: Cle = (parts.first().cloned().unwrap_or_default(), parts.get(1).cloned().unwrap_or_default());
+        if &cle > derniere {
+            break;
+        }
+        if voulus.contains(&cle) {
+            let v: Value = serde_json::from_str(&ligne).unwrap();
+            let (texte, xml) = match v["xml"].as_str() {
+                Some(x) => (x, true),
+                None => ("", false),
+            };
+            let lu = lus.entry(cle).or_insert_with(|| (String::new(), xml));
+            lu.0.push_str(texte);
+        }
+        ligne.clear();
+    }
+    lus
+}
+
+/// Les fondements d'une valeur JSON : chaque `source` qui s'y trouve, et le `fondement` d'une rubrique livree (dont la
+/// `source` est son texte d'explication, `droit::catalogue::Rubrique::fondement`), avec son chemin.
+fn fondements(v: &Value, chemin: &str, out: &mut Vec<(String, Fondement)>) {
+    match v {
+        Value::Object(o) => {
+            for (k, x) in o {
+                let ici = format!("{}/{}", chemin, k);
+                if (k == "source" || k == "fondement") && x.is_object() {
+                    out.push((ici, socle::forme::lire(x, "source illisible").unwrap_or_else(|e| panic!("{} : {}", chemin, e.en_lignes()))));
+                } else {
+                    fondements(x, &ici, out);
+                }
+            }
+        }
+        Value::Array(a) => a.iter().enumerate().for_each(|(i, x)| fondements(x, &format!("{}/{}", chemin, i), out)),
+        _ => {}
+    }
+}
+
+/// LE TEXTE D'UN ARTICLE DE CONVENTION TEL QUE LA PAGE LE MONTRE, ses lignes, ses rangees et sa note jointes d'un blanc
+/// (`droit::texte_de_convention::a_plat`), dans le texte que le logiciel envoie (`droit::texte_de_convention::servi_sous`) ; aucun si la convention n'est pas servie ou ne porte pas l'article.
+fn article_de_convention(lus: &mut HashMap<Idcc, Option<TexteDeLaConvention>>, idcc: &Idcc, article: &droit::dila::Kaliarti) -> Option<String> {
+    let texte = lus.entry(idcc.clone()).or_insert_with(|| {
+        let chemin = suivi(depot().join(droit::texte_de_convention::DOSSIER_DU_DEPOT).join(droit::texte_de_convention::servi_sous(idcc)));
+        std::fs::read_to_string(&chemin).ok().map(|t| socle::forme::lire_texte(&t, "un texte de convention").unwrap_or_else(|e| panic!("{} : {}", chemin.display(), e.en_lignes())))
+    });
+    let a = texte.as_ref()?.article(article)?;
+    Some(format!("{} {}", droit::texte_de_convention::a_plat(&a.blocs), droit::texte_de_convention::a_plat(&a.nota)))
+}
+
+/// LE TEMPS OU VAUT LA VALEUR DU BAREME LIVRE que `ou` situe (`bareme.json/<case>/<rang>/…`) : son `depuis`, et celui de
+/// la valeur suivante de la case (aucun : elle vaut encore). Aucun : `ou` n'est pas une valeur du bareme livre.
+fn periode_de_la_valeur(livre: &Value, ou: &str) -> Option<(String, Option<String>)> {
+    let mut parties = ou.strip_prefix("bareme.json/")?.split('/');
+    let (case, rang) = (parties.next()?, parties.next()?.parse::<usize>().ok()?);
+    let suite = livre[case].as_array()?;
+    let jour = |i: usize| suite.get(i).and_then(|v| v["depuis"].as_str()).map(str::to_string);
+    Some((jour(rang)?, jour(rang + 1)))
+}
+
+/// Ce qui est faux de ces fondements : un fichier absent, une citation introuvable, un emetteur de trop ou de moins.
+fn verifier(tous: &[(String, Fondement)]) -> Vec<String> {
+    let livre = lu("bareme.json");
+    let mut voulus: HashMap<PathBuf, HashSet<Cle>> = HashMap::new();
+    let sources: Vec<(&String, &Source)> = tous.iter().flat_map(|(ou, f)| f.sources().into_iter().map(move |s| (ou, s))).collect();
+    for (_, s) in &sources {
+        if let TexteCite::Depose { fichier, article: Some(article), .. } = &s.texte {
+            if let Some(code) = fichier.code() {
+                voulus.entry(depot().join(fichier.fichier())).or_default().insert((code.to_string(), article.to_string()));
+            }
+        }
+    }
+    let mut conventions: HashMap<Idcc, Option<TexteDeLaConvention>> = HashMap::new();
+    let mut entrepots: HashMap<PathBuf, HashMap<Cle, (String, bool)>> = HashMap::new();
+    let mut textes: HashMap<PathBuf, String> = HashMap::new();
+    let mut fautes = Vec::new();
+    for (ou, f) in tous {
+        let emetteurs: BTreeSet<_> = f.sources().iter().map(|s| s.emetteur).collect();
+        match f {
+            Fondement::Texte(_) if emetteurs.len() != 1 => fautes.push(format!("{} : des textes d'emetteurs distincts font une convergence, avec son raisonnement", ou)),
+            Fondement::Convergence { .. } if emetteurs.len() < 2 => fautes.push(format!("{} : une convergence a au moins deux emetteurs distincts", ou)),
+            _ => {}
+        }
+    }
+    for (ou, s) in sources {
+        let fichier = match &s.texte {
+            TexteCite::Depose { fichier, .. } => fichier,
+            // UN ARTICLE DU TEXTE D'UNE CONVENTION : sa citation se lit dans le texte que le logiciel envoie.
+            TexteCite::Convention { idcc, article } => {
+                let Some(texte) = article_de_convention(&mut conventions, idcc, article) else {
+                    fautes.push(format!("{} : l'article {} n'est pas dans le texte de la convention {} (conventions/)", ou, article, idcc));
+                    continue;
+                };
+                let texte = normaliser(&texte, false);
+                let fr = fragments(&s.citation);
+                if fr.is_empty() {
+                    fautes.push(format!("{} : une citation trop courte ne prouve rien : {}", ou, s.citation));
+                }
+                for f in fr {
+                    if !texte.contains(&f) {
+                        fautes.push(format!("{} (convention {}, {}) : « {} »", ou, idcc, article, f));
+                    }
+                }
+                continue;
+            }
+        };
+        let chemin = suivi(depot().join(fichier.fichier()));
+        if !chemin.is_file() {
+            fautes.push(format!("{} : le fichier cite n'est pas depose : {}", ou, fichier.fichier()));
+            continue;
+        }
+        let texte = match fichier.code() {
+            Some(code) => {
+                let Some(article) = s.texte.article().map(str::to_string) else {
+                    fautes.push(format!("{} : un passage de l'entrepot {} se nomme par la cle de son article", ou, code));
+                    continue;
+                };
+                let lus = entrepots.entry(chemin.clone()).or_insert_with(|| articles(&chemin, &voulus[&chemin]));
+                match lus.get(&(code.to_string(), article.clone())) {
+                    Some((texte, xml)) if !texte.is_empty() => normaliser(texte, *xml),
+                    _ => {
+                        fautes.push(format!("{} : l'article {} {} n'est pas dans l'entrepot depose", ou, code, article));
+                        continue;
+                    }
+                }
+            }
+            // Une page HTML se lit sans ses balises (`1<sup>er</sup>`) ; un XML, avec (une fiche de parametrage cite ses
+            // `<taux>`) ou sans (un article LEGI cite ses alineas d'un `<p>` a l'autre).
+            None => {
+                let nom = fichier.fichier();
+                textes
+                    .entry(chemin.clone())
+                    .or_insert_with(|| {
+                        let brut = String::from_utf8_lossy(&std::fs::read(&chemin).unwrap()).into_owned();
+                        match (nom.ends_with(".html"), nom.ends_with(".xml")) {
+                            (true, _) => normaliser(&brut, true),
+                            (_, true) => format!("{}\u{0}{}", normaliser(&brut, false), normaliser(&brut, true)),
+                            _ => normaliser(&brut, false),
+                        }
+                    })
+                    .clone()
+            }
+        };
+        // UNE VERSION DATEE D'UN ARTICLE (`<code>/xml-versions/`, `textes releve-codes`) que cite une valeur du
+        // bareme livre est en vigueur pendant que la valeur vaut : elle commence avant la valeur suivante de la case, et
+        // cesse apres le `depuis` de la valeur.
+        if fichier.fichier().contains("/xml-versions/") {
+            if let Some((depuis, jusqu_a)) = periode_de_la_valeur(&livre, ou) {
+                let xml = std::fs::read_to_string(&chemin).unwrap();
+                let balise = |b: &str| xml.split_once(&format!("<{}>", b)).and_then(|(_, r)| r.split_once('<')).map(|(d, _)| d.to_string());
+                let (debut, fin) = (balise("DATE_DEBUT"), balise("DATE_FIN"));
+                let commence = debut.as_deref().is_some_and(|d| jusqu_a.as_deref().is_none_or(|j| d < j));
+                let en_vigueur = commence && fin.as_deref().is_some_and(|f| f > depuis.as_str());
+                if !en_vigueur {
+                    fautes.push(format!("{} : {} n'est pas la version en vigueur du {} au {:?} (du {:?} au {:?})", ou, fichier.fichier(), depuis, jusqu_a, debut, fin));
+                }
+            }
+        }
+        // L'article de Legifrance que la source situe est celui que le texte depose nomme a son titre (ou dans ses balises, un XML), dans le dossier ou
+        // le releve de son code se depose.
+        if let Some(l) = &s.legifrance {
+            let article = l.article.texte();
+            let titre = format!("{} (`{}`", article, l.id.texte());
+            let balises = [format!("<ID>{}</ID>", l.id.texte()), format!("<NUM>{}</NUM>", article)];
+            if !std::fs::read_to_string(&chemin).is_ok_and(|t| t.contains(&titre) || balises.iter().all(|b| t.contains(b))) {
+                fautes.push(format!("{} : {} ne porte pas l'article {} sous l'identifiant {}", ou, fichier.fichier(), article, l.id.texte()));
+            }
+            if !fichier.fichier().starts_with(&format!("atelier/reference/sources/{}/", l.code.dossier())) {
+                fautes.push(format!("{} : l'article {} du {} se lit dans son dossier, {}", ou, article, l.code.nom(), l.code.dossier()));
+            }
+        }
+        let fr = fragments(&s.citation);
+        if fr.is_empty() {
+            fautes.push(format!("{} : une citation trop courte ne prouve rien : {}", ou, s.citation));
+        }
+        for f in fr {
+            if !texte.contains(&f) {
+                fautes.push(format!("{} ({}) : « {} »", ou, fichier.texte(), f));
+            }
+        }
+    }
+    fautes
+}
+
+/// UN TAUX VIENT AVEC SON TEXTE : chaque rubrique du bareme livre qui pose un taux, dans le socle ou dans une couche (un
+/// statut, une categorie, une nature, une convention), porte sa `source`. La couche qui change un taux sans texte laisse le
+/// « i » du bulletin vide (`droit::bareme::modifier`) : celui du taux d'avant ne le fonde pas. Une somme de
+/// `composants_encaisses` le dit pour chacun.
+fn sans_texte(v: &Value, ou: &str, rubrique: bool, fautes: &mut Vec<String>) {
+    match v {
+        Value::Array(l) => l.iter().enumerate().for_each(|(i, x)| sans_texte(x, &format!("{}/{}", ou, i), rubrique, fautes)),
+        Value::Object(o) => {
+            let pose = |cles: &[&str]| cles.iter().any(|c| o.get(*c).is_some_and(|x| !x.is_null()));
+            if rubrique && pose(&["taux_pat", "taux_sal", "facteur_atmp"]) && !pose(&["source", "composants_encaisses"]) {
+                fautes.push(format!("{} : un taux sans son texte", ou));
+            }
+            for c in o.get("composants_encaisses").and_then(Value::as_array).into_iter().flatten().filter(|c| c.get("source").is_none_or(Value::is_null)) {
+                fautes.push(format!("{}/composants_encaisses/{} : un taux sans son texte", ou, c["libelle"]));
+            }
+            for (k, x) in o {
+                // Une valeur datee (`{depuis, valeur}`) garde ce qu'elle est.
+                let dedans = matches!(k.as_str(), "rubriques" | "rubriques_ajoutees" | "rubriques_bulletin") || (rubrique && k != "complement" && !pose(&["taux_pat", "taux_sal"]));
+                sans_texte(x, &format!("{}/{}", ou, k), dedans, fautes);
+            }
+        }
+        _ => {}
+    }
+}

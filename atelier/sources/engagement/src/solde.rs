@@ -781,7 +781,7 @@ fn textes_du_licenciement(speciale: bool) -> R<Selon> {
         .try_fold(Selon::from(loi(&licenciement.source, "indemnite_licenciement")?), |s, tranche| Ok::<_, socle::echec::Echec>(s.avec(loi(&tranche.source, "indemnite_licenciement.taux")?)))?;
     Ok(match speciale {
         true => Selon::from(&textes()?.indemnite_speciale_d_inaptitude).avec(selon),
-        false => selon.avec(loi(&licenciement.salaire_de_reference.source, "indemnite_licenciement.salaire_de_reference")?),
+        false => selon.avec(&licenciement.salaire_de_reference.source),
     })
 }
 
@@ -866,8 +866,8 @@ fn indemnite_de_rupture(
         );
         annexe_dite(&prof)?;
         let mise = clauses::indemnite_mise_a_la_retraite(idcc, anciennete, &mut retenu)?;
-        let vise = prof.categorie == Some(droit::fiche::CategorieConventionnelle::CadreDeDirection) && ctx.entreprise.annexe_convention.dite() == Some(&droit::fiche::AnnexeConvention::A1) && anciennete > Anciennete::ans(10);
-        if vise && mise.cadre_de_direction.is_some() {
+        let vise = prof.categorie == Some(droit::fiche::CategorieConventionnelle::CadreDeDirection) && ctx.entreprise.annexe_convention.dite() == Some(&droit::fiche::AnnexeConvention::A1);
+        if vise && mise.cadre_de_direction.is_some_and(|demande| demande.reportee(Anciennete::from).retient(anciennete)) {
             stc.avertissements.push(
                 Avis::avertir(
                     dit!("Cadre de direction : si les six mois de salaire minimum de votre convention donnent plus que la loi, écrivez-les dans « {} ».", crate::carte::libelle(LA_CASE)),
@@ -1151,7 +1151,7 @@ fn partager(
 ) -> R<Montant> {
     use droit::catalogue::RubriqueDuMois;
     let limites = &permanents::regles()?.regime_des_indemnites_de_rupture.plafonds;
-    let annuel = ctx.plafond_securite_sociale(mois.annee())?.mensuel().fois(12);
+    let annuel = ctx.plafond_securite_sociale(mois.annee())?.mensuel().sur_l_annee();
     let deux_plafonds = annuel * limites.cotisations_exoneration_pass;
     let entiere = v.total > annuel * limites.cotisations_au_premier_euro_pass;
     let avant = socle::mois::Annee::du_mois(mois).precedente()?;
@@ -1415,7 +1415,7 @@ fn indemnite_de_licenciement(
     let csg_laisse = if du > Montant::ZERO || !licenciement {
         du
     } else {
-        let loi = permanents::indemnite_que_la_csg_laisse(anciennete, crate::conges::salaire_mensuel(ctx, e)?.fois(1), &mut || reference_de_l_indemnite(speciale, &mut lue, ctx, compagnie, e, mois, absence))?;
+        let loi = permanents::indemnite_que_la_csg_laisse(anciennete, crate::conges::salaire_mensuel(ctx, e)?.d_une_unite(), &mut || reference_de_l_indemnite(speciale, &mut lue, ctx, compagnie, e, mois, absence))?;
         let sans_faute = indemnite_conventionnelle(ctx, e, emploi, anciennete, &mut || reference_de_l_indemnite(speciale, &mut lue, ctx, compagnie, e, mois, absence), None)?;
         plus_grand(loi, if sans_faute.du { du_ou_rien(sans_faute.haut) } else { Montant::ZERO })
     };
@@ -1436,7 +1436,7 @@ fn indemnite_de_licenciement(
     let (phrase, base) = match speciale {
         true => (
             dit!("Indemnité spéciale de licenciement : {}.", euros(montant)),
-            format!("salaire reconstitué {}. La loi donne le double de l'indemnité légale", euros(salaire_reconstitue(ctx, e)?.fois(1))),
+            format!("salaire reconstitué {}. La loi donne le double de l'indemnité légale", euros(salaire_reconstitue(ctx, e)?.d_une_unite())),
         ),
         false => {
             let reference = salaire_de_reference(&mut lue, ctx, compagnie, e, mois, absence)?;
@@ -1514,7 +1514,7 @@ fn reference_de_l_indemnite(
     absence: &dyn Fn() -> R<Option<socle::date::Jour>>,
 ) -> R<Montant> {
     match speciale {
-        true => Ok(salaire_reconstitue(ctx, e)?.fois(1)),
+        true => Ok(salaire_reconstitue(ctx, e)?.d_une_unite()),
         false => Ok(salaire_de_reference(lue, ctx, compagnie, e, mois, absence)?.retenu),
     }
 }
@@ -1553,10 +1553,10 @@ fn salaire_de_reference(
 fn bruts_precedents(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &Carte, mois: Mois, arret: Option<socle::date::Jour>) -> R<Vec<permanents::BrutDuMoisDeReference>> {
     let salarie = salarie_de(e)?;
     let depuis = compagnie.debut_du_service(e)?;
-    let textes = droit::avis::textes()?;
+    let regles = permanents::regles()?;
     let refus = |pourquoi: String| {
         socle::refus!("L'indemnité de fin de contrat se calcule sur les bruts des douze derniers mois : {}, puis refaites la fin du contrat.", pourquoi)
-            .selon(&textes.salaire_de_reference)
+            .selon(&regles.indemnite_licenciement.salaire_de_reference.source)
     };
     let mut bruts = Vec::new();
     let lus = permanents::mois_du_salaire_de_reference(mois, &depuis, arret.as_ref())?;

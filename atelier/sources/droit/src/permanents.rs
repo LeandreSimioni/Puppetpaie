@@ -6,7 +6,7 @@
 use crate::avis::{texte_de, Raison, Selon};
 use crate::dit;
 use crate::natures::{MotifDeRupture, Nature};
-use crate::source::Fondement;
+use crate::source::{regle, Fondement};
 use serde::Deserialize;
 use socle::date::{Anciennete, Duree, EnJours, EnMois, Jour, Periode};
 use socle::fichiers::CheminRelatif;
@@ -14,6 +14,7 @@ use socle::fichiers::CheminRelatif;
 /// Les regles livrees des contrats permanents, sous `donnees/`.
 pub const BASE: CheminRelatif = CheminRelatif::du_moteur("permanents-base.json");
 use socle::echec::R;
+use socle::valeur_de_texte::FractionDeTexte;
 use socle::grandeurs::{Coefficient, Heures, Jours, MoisDeSalaire, Montant, MontantUnitaire, Taux};
 use std::collections::BTreeMap;
 use std::sync::{Arc, OnceLock};
@@ -198,9 +199,19 @@ forme! {
     pub struct Licenciement {
         pub anciennete_minimale_mois: Anciennete,
         pub taux: Vec<TauxDeLicenciement>,
-        pub salaire_de_reference: Fondee,
+        pub salaire_de_reference: MoisDeReference,
         pub motifs_sans_indemnite: ParMotif,
         pub rubrique: crate::catalogue::CodeDeRubrique,
+    }
+}
+
+regle! {
+    /// Les deux formules du salaire de reference (R1234-4) : la moyenne des `derniers_mois`, ou cette `part` des
+    /// `mois_proches`, les plus proches de la fin.
+    pub struct MoisDeReference {
+        pub derniers_mois: Duree<EnMois>,
+        pub part: FractionDeTexte,
+        pub mois_proches: Duree<EnMois>,
     }
 }
 
@@ -422,8 +433,7 @@ forme! {
     pub struct TrancheDeMaintien {
         #[serde(deserialize_with = "Duree::en_jours")]
         pub jours: Duree<EnJours>,
-        #[serde(deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::deserialize")]
-        pub taux: Taux,
+        pub taux: crate::maintien::PartMaintenue,
     }
 }
 
@@ -1026,8 +1036,8 @@ pub fn mois_du_salaire_de_reference(fin: socle::mois::Mois, debut_du_service: &J
         Some(_) | None => fin,
     };
     let mut mois = Vec::new();
-    for i in 1..=12 {
-        let m = avant.avant(Duree::mois(i))?;
+    for m in regles()?.indemnite_licenciement.salaire_de_reference.derniers_mois.mois_avant(avant) {
+        let m = m?;
         if m < debut_du_service.mois_civil() {
             break;
         }
@@ -1041,7 +1051,7 @@ pub fn mois_du_salaire_de_reference(fin: socle::mois::Mois, debut_du_service: &J
             debut.jj_mm_aaaa(),
             debut_du_service.jj_mm_aaaa()
         )
-        .selon(&crate::avis::textes()?.salaire_de_reference));
+        .selon(&regles()?.indemnite_licenciement.salaire_de_reference.source));
     }
     Ok(mois)
 }
@@ -1090,15 +1100,16 @@ pub fn salaire_de_reference(mois: &[BrutDuMoisDeReference]) -> R<SalaireDeRefere
             "L'indemnité de fin de contrat se calcule sur les bruts des douze derniers mois, et il n'y en a aucun. Faites ou \
              importez les paies de ces mois-là, puis refaites la fin du contrat."
         )
-        .selon(&crate::avis::textes()?.salaire_de_reference));
+        .selon(&regles()?.indemnite_licenciement.salaire_de_reference.source));
     }
     let moyenne = mois.iter().map(|m| m.total()).sum::<Montant>().reparti_sur(mois.len()).au_centime();
     // R1234-4, 2° : « le tiers des trois derniers mois », la prime annuelle pour les trois douziemes de l'annee qu'ils
     // couvrent.
-    let trois = &mois[..mois.len().min(3)];
+    let regle = &regles()?.indemnite_licenciement.salaire_de_reference;
+    let trois = &mois[..mois.len().min(regle.mois_proches.combien())];
     let ordinaire: Montant = trois.iter().map(|m| m.ordinaire).sum();
     let primes: Montant = trois.iter().map(|m| m.primes_annuelles).sum();
-    let tiers = (ordinaire + primes.fois(3).reparti_sur(12)).reparti_sur(3).au_centime();
+    let tiers = regle.part.de(ordinaire + regle.mois_proches.part_de_l_annee(primes)).au_centime();
     Ok(SalaireDeReference {
         moyenne_12_mois: moyenne,
         tiers_3_mois: tiers,
@@ -1346,7 +1357,7 @@ pub fn duree_du_maintien(anciennete: Anciennete) -> R<Vec<crate::maintien::Tranc
     let r = &rg.maintien_de_salaire;
     let maj = &r.majoration;
     // « au-delà de la première » annee revolue.
-    let au_dela = anciennete.ans_revolus().au_dela_de(Anciennete::ans(1));
+    let au_dela = anciennete.ans_revolus().au_dela_de(r.anciennete_mois_minimum);
     let bonus = maj.jours.fois(au_dela.fois_entieres(maj.par_annees)?);
     r.tranches
         .iter()

@@ -2150,40 +2150,42 @@ pub const ABONNEMENT_TRANSPORT: RegleDeRubrique = RegleDeRubrique::du_moteur("ab
 /// (`abonnement_au_dela`) ; la deduction forfaitaire specifique la reintegre (`calcul::dfs_applicable`).
 pub(crate) const ABONNEMENT_TRANSPORT_AU_DELA: CodeDeRubrique = CodeDeRubrique::du_moteur("abonnement_transport_au_dela");
 
-/// LA PRISE EN CHARGE OBLIGATOIRE DE L'ABONNEMENT : 50 % de son cout (C. trav. R. 3261-1, « est égale à 50 % du coût de ces
-/// titres pour le salarié », que cite le `fondement` d'`abonnement_transport` dans `rubriques-base.json`, verifie dans
-/// `atelier/reference/sources/code-du-travail/articles-20261202.md`). Ce que la ligne d'abonnement prend en charge
-/// jusqu'a elle est la prise en charge obligatoire, au-dela la facultative (`abonnement_au_dela`) ; une ligne neuve la
-/// propose (`routes::mois::lignes_preremplies`), et une part plus basse se dit sous la ligne (`avis_de_l_abonnement`).
-pub const PART_OBLIGATOIRE_DE_L_ABONNEMENT: socle::grandeurs::Taux = socle::grandeurs::Taux::points(50);
+/// LA PRISE EN CHARGE OBLIGATOIRE DE L'ABONNEMENT (`droit::regles::AbonnementDeTransport`). Ce que la ligne d'abonnement
+/// prend en charge jusqu'a elle est la prise en charge obligatoire, au-dela la facultative (`abonnement_au_dela`) ; une
+/// ligne neuve la propose (`routes::mois::lignes_preremplies`), et une part plus basse se dit sous la ligne
+/// (`avis_de_l_abonnement`).
+pub fn part_obligatoire_de_l_abonnement() -> R<socle::grandeurs::Taux> {
+    Ok(droit::regles::regles()?.abonnement_de_transport.part)
+}
 
 /// CE QUE LA LIGNE D'ABONNEMENT `l` PREND EN CHARGE OBLIGATOIREMENT : son prix a sa part, jusqu'a la part obligatoire
-/// (`PART_OBLIGATOIRE_DE_L_ABONNEMENT`), au centime comme la ligne le paie. `Ok(None)` : ce n'est pas une ligne
+/// `obligatoire` (`part_obligatoire_de_l_abonnement`), au centime comme la ligne le paie. `Ok(None)` : ce n'est pas une ligne
 /// d'abonnement. `Err` : ce qu'elle ne dit pas encore (le prix, la part remboursee), que la limite du forfait mobilites
 /// durables ne peut pas compter.
-fn abonnement_obligatoire(l: &LignePaie, regles: &Regles) -> Result<Option<Montant>, &'static str> {
+fn abonnement_obligatoire(l: &LignePaie, regles: &Regles, obligatoire: socle::grandeurs::Taux) -> Result<Option<Montant>, &'static str> {
     let LignePaie::Pourcentage(x) = l else { return Ok(None) };
     if regles.de(&x.rubrique) != ABONNEMENT_TRANSPORT {
         return Ok(None);
     }
     let prix = x.base.ok_or("le prix")?;
     let part = x.taux_majoration.ok_or("la part remboursée")?;
-    Ok(Some(prix.fois_taux(part.min(PART_OBLIGATOIRE_DE_L_ABONNEMENT)).au_centime()))
+    Ok(Some(prix.fois_taux(part.min(obligatoire)).au_centime()))
 }
 
 /// CE QUE DIT UNE LIGNE D'ABONNEMENT QUI PREND EN CHARGE MOINS QUE LA PART OBLIGATOIRE, sous elle (Leandre, 02/12/2026 :
-/// un avis, pas un refus) : la loi demande 50 % (C. trav. R. 3261-1), sauf pour un salarie qui travaille moins d'un
+/// un avis, pas un refus) : la loi demande la part obligatoire, sauf pour un salarie qui travaille moins d'un
 /// mi-temps, a qui elle est due au prorata de ses heures sur la moitie de la duree a temps complet (R. 3261-9, que cite le
 /// `fondement` d'`abonnement_transport`). Le moteur ne compte pas ce prorata : la compagnie le connait. `None` : une
 /// autre ligne, ou une part dite qui n'est pas plus basse. `regle` : celle que suit la rubrique de `l`.
-pub fn avis_de_l_abonnement(l: &LignePaie, regle: &RegleDeRubrique) -> Option<&'static str> {
-    let LignePaie::Pourcentage(x) = l else { return None };
-    (*regle == ABONNEMENT_TRANSPORT && x.taux_majoration.is_some_and(|p| p < PART_OBLIGATOIRE_DE_L_ABONNEMENT))
-        .then_some("Moins de la moitié : la loi demande 50 %, sauf pour un salarié qui travaille moins d'un mi-temps.")
+pub fn avis_de_l_abonnement(l: &LignePaie, regle: &RegleDeRubrique) -> R<Option<String>> {
+    let LignePaie::Pourcentage(x) = l else { return Ok(None) };
+    let obligatoire = part_obligatoire_de_l_abonnement()?;
+    Ok((*regle == ABONNEMENT_TRANSPORT && x.taux_majoration.is_some_and(|p| p < obligatoire))
+        .then(|| format!("La loi demande {} %, sauf pour un salarié qui travaille moins d'un mi-temps.", socle::texte::virgule(obligatoire))))
 }
 
 /// LA PRISE EN CHARGE FACULTATIVE DE L'ABONNEMENT, a part. Ce que la ligne d'abonnement prend en charge au-dela de la part
-/// obligatoire (`PART_OBLIGATOIRE_DE_L_ABONNEMENT`) est une prise en charge facultative (BOSS, Frais professionnels, § 620,
+/// obligatoire (`part_obligatoire_de_l_abonnement`) est une prise en charge facultative (BOSS, Frais professionnels, § 620,
 /// `atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt` : « l’employeur peut prendre en charge une
 /// fraction supérieure à 50 % du coût des titres d’abonnement voire la totalité (prise en charge facultative) »), qui n'a
 /// pas le regime de l'obligatoire : elle est imposable (CGI art. 81, 19° ter, a n'exonere que « la prise en charge
@@ -2193,6 +2195,7 @@ pub fn avis_de_l_abonnement(l: &LignePaie, regle: &RegleDeRubrique) -> Option<&'
 /// ligne que le moteur pose porte le reste, du meme prix, apres les lignes de la carte. Une part au-dela du prix entier
 /// ne rembourse plus un abonnement (§ 620 : « dans la limite des frais réellement engagés ») : refus, en disant quoi faire.
 pub(crate) fn abonnement_au_dela(lignes: Vec<LignePaie>, regles: &Regles, qui: &str) -> R<Vec<LignePaie>> {
+    let part_obligatoire = part_obligatoire_de_l_abonnement()?;
     let mut au_dela = Vec::new();
     let mut out = Vec::with_capacity(lignes.len());
     for l in lignes {
@@ -2208,12 +2211,12 @@ pub(crate) fn abonnement_au_dela(lignes: Vec<LignePaie>, regles: &Regles, qui: &
                     socle::texte::virgule(part)
                 ));
             }
-            if part > PART_OBLIGATOIRE_DE_L_ABONNEMENT {
+            if part > part_obligatoire {
                 // Chaque ligne se paie au centime : la part facultative est le total au centime moins la part obligatoire
                 // au centime, et les deux ensemble ne depassent jamais le prix a sa part (86,01 € a 100 % : 43,01 + 43,00).
                 let total = prix.fois_taux(part).au_centime();
-                let obligatoire = prix.fois_taux(PART_OBLIGATOIRE_DE_L_ABONNEMENT).au_centime();
-                x.taux_majoration = Some(PART_OBLIGATOIRE_DE_L_ABONNEMENT);
+                let obligatoire = prix.fois_taux(part_obligatoire).au_centime();
+                x.taux_majoration = Some(part_obligatoire);
                 au_dela.push(LignePaie::composee(
                     ABONNEMENT_TRANSPORT_AU_DELA,
                     ligne::PaiementDeLigne::une_fois(droit::catalogue::Unite::Pourcentage, total - obligatoire),
@@ -2249,9 +2252,10 @@ impl TransportsDeLAnnee {
 /// encore son prix ou sa part se refuse en nommant ce qui manque (`qui` : le salarie), pour la carte qui compte cette
 /// limite : celle qui la porte se refuse deja elle-meme (`lignes_dites`).
 fn abonnement_obligatoire_des_lignes(lignes: &[LignePaie], regles: &Regles, qui: &str) -> R<Montant> {
+    let obligatoire = part_obligatoire_de_l_abonnement()?;
     let mut total = Montant::ZERO;
     for l in lignes {
-        match abonnement_obligatoire(l, regles) {
+        match abonnement_obligatoire(l, regles, obligatoire) {
             Ok(Some(m)) => total += m,
             // Une ligne d'une autre rubrique.
             Ok(None) => {}
@@ -2934,7 +2938,7 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
         // pas : l'aide le dit.
         if let Some(p) = choisi.filter(|_| !suit && lim.rubrique == REPAS) {
             aides.push(affectation::aide_hors_grand_deplacement(p)?);
-            fondee.sur(&droit::avis::textes()?.trois_mois_sur_un_lieu);
+            fondee.sur(droit::regles::regles()?.affectation_sur_un_lieu.selon());
         }
         // Les paliers qui baissent la limite, chacun depuis son premier jour : l'aide de la ligne les dit.
         let mut paliers: Vec<(Option<Jour>, PalierDAffectation)> = Vec::new();
@@ -2985,13 +2989,13 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
         for (coche, facture, d) in faits {
             let limite_du_i = limite_du_i_de(coche, en_grand_deplacement_le(d.as_ref())?)?;
             let palier = palier_de(d.as_ref())?;
-            if let Some(p) = palier.filter(|p| p.part().is_some()) {
+            if let Some(p) = palier.filter(|p| *p != PalierDAffectation::TroisPremiersMois) {
                 if !paliers.iter().any(|(_, q)| *q == p) {
                     paliers.push((d.as_ref().map(DateDeLigne::jour), p));
                 }
             }
             let limite = match (limite_du_i, palier) {
-                (Some(base), Some(p)) => Some(p.limite(base)),
+                (Some(base), Some(p)) => Some(p.limite(base)?),
                 (base, _) => base,
             };
             // LA FACTURE DU JOUR MONTE SA LIMITE JUSQU'A ELLE, sans depasser le taux : la fraction excedentaire s'exonere
@@ -3089,8 +3093,8 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
         // LE PALIER QUI BAISSE LA LIMITE SE DIT, dans l'aide de la ligne : la regle chiffree sur sa limite, et le palier de
         // ses jours.
         if !paliers.is_empty() {
-            aides.push(affectation::aide(&paliers, choisi.is_some(), limite_du_i));
-            fondee.sur(&droit::avis::textes()?.trois_mois_sur_un_lieu);
+            aides.push(affectation::aide(&paliers, choisi.is_some(), limite_du_i)?);
+            fondee.sur(droit::regles::regles()?.affectation_sur_un_lieu.selon());
         }
         // Au-dela de la limite, la part entre dans le brut, sauf ce que la facture du jour justifie (`plafond`, ci-dessus) :
         // une limite seule comme les autres.
@@ -3410,7 +3414,7 @@ fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[usize], qui: &str
         let lieu = &es[*k].pays;
         let indemnite = droit::missions::du_jour(lieu, j).map_err(|m| m.reformuler(|p| format!("{} : {}", qui, p)))?;
         let du_palier = match es[*k].paliers[*p] {
-            Some(palier) => palier.limite_du_jour(indemnite.euros),
+            Some(palier) => palier.limite_du_jour(indemnite.euros)?,
             None => indemnite.euros,
         };
         let paye = |case: fn(&Journee) -> &Vec<bool>| du_jour.iter().any(|(k, p)| case(&es[*k])[*p]);

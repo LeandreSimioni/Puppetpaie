@@ -1387,12 +1387,12 @@ pub(crate) fn rubrique_de_la_page(r: &Rubrique, idcc: Option<&droit::fiche::Idcc
     }
     // LE PALIER DE L'AFFECTATION SUR UN MEME LIEU d'une ligne de grand deplacement (`engagement::PalierDAffectation`),
     // sous « Avancé » (au pied du « Détail » d'un repas) : d'abord ce que le moteur compte depuis le lieu du travail de
-    // chaque jour (rien a choisir, `engagement::affectation`), puis chaque palier, tel que sa liste le dit
-    // (`socle::liste::ListeFermee`).
+    // chaque jour (rien a choisir, `engagement::affectation`), puis chaque palier, tel qu'il se dit
+    // (`engagement::PalierDAffectation::dit`).
     if saisie.contains(&engagement::ligne::Cle::Affectation) {
         let mut paliers = vec![choix("", "Comptée par le logiciel (lieu du travail de chaque jour)")];
         for p in engagement::PalierDAffectation::TOUTES {
-            paliers.push(choix(p.nom(), socle::liste::ListeFermee::libelle(p)?));
+            paliers.push(choix(p.nom(), &p.dit()?));
         }
         offerts.insert(engagement::ligne::Cle::Affectation.nom(), paliers);
     }

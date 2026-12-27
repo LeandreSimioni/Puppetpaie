@@ -117,7 +117,7 @@ pub fn effectif_du_mois<K: Ord + Clone>(mois: Mois, contrats: &[ContratDansLEffe
     let le_mois = Periode::du_mois(mois);
     let n = le_mois.jours().count();
     let (par_jour, employe) = par_personne(&le_mois, contrats);
-    let une_personne = Effectif::personnes(1);
+    let une_personne = Effectif::UNE_PERSONNE;
     employe.then(|| par_jour.values().map(|jours| (une_personne * jours.values().copied().sum::<Coefficient>()).reparti_sur(n)).sum())
 }
 
@@ -128,7 +128,7 @@ pub fn effectif_du_mois<K: Ord + Clone>(mois: Mois, contrats: &[ContratDansLEffe
 /// le prorata des jours du mois, n'a pas d'objet pour un jour : INFERENCE).
 pub fn effectif_au_jour<K: Ord + Clone>(jour: Jour, contrats: &[ContratDansLEffectif<K>]) -> Effectif {
     let (par_jour, _) = par_personne(&Periode::du_jour(jour), contrats);
-    let une_personne = Effectif::personnes(1);
+    let une_personne = Effectif::UNE_PERSONNE;
     par_jour.values().map(|jours| une_personne * jours.values().copied().sum::<Coefficient>()).sum()
 }
 

@@ -23,7 +23,7 @@ use droit::avis::{texte_de, Avis, PhraseCourte, Selon};
 use droit::{detail, dit};
 use droit::minima::{grille_au, plancher, plus_bas, signataire, table, Conditions, Convention, Grille, Minimum, Par, Plancher, SpectacleDuContrat, Table};
 use socle::texte::{euros, virgule};
-use socle::grandeurs::{Cachets, Coefficient, Heures, HeuresParUnite, Jours, Montant, MontantUnitaire, NonNul, Taux};
+use socle::grandeurs::{Cachets, Heures, HeuresParUnite, Montant, MontantUnitaire, Taux};
 use socle::echec::{refus, Echec, R};
 use crate::ligne::QuantiteDeLigne;
 /// L'IDCC d'un contrat (`droit::minima::idcc_du_contrat`) : celui de la compagnie, sauf pour l'emission de television du
@@ -141,12 +141,6 @@ fn horaire_du_mensuel(mensuel: MontantUnitaire, heures: Heures, cle: &str) -> R<
 fn paye_a_l_heure(l: &LigneBrut) -> Option<MontantUnitaire> {
     l.montant.par_heure(l.heures_annexes).map(socle::grandeurs::au_centieme_au_pair)
 }
-
-/// Les jours de la semaine de 5 et de 6 jours d'un artiste de la 3097, titre III.
-const CINQ_JOURS: NonNul<Jours> = Jours::non_nuls(std::num::NonZeroU32::new(5).expect("cinq n'est pas nul"));
-const SIX_JOURS: NonNul<Jours> = Jours::non_nuls(std::num::NonZeroU32::new(6).expect("six n'est pas nul"));
-
-
 
 /// La duree du contrat en jours calendaires, bornes comprises.
 fn jours_du_contrat(eng: &Engagement) -> Option<Duree<EnJours>> {
@@ -512,22 +506,30 @@ impl<'a> Cx<'a> {
             (s, format!(concat!("genre {}, le plus bas des genres de cette fonction : la fiche du spectacle (", droit::page!(Spectacles), ") ne dit pas le sien"), g))
         };
         let jours = jours_du_contrat(&self.paie.engagement);
-        // IV.2.1 : la journee de 7 h d'un contrat de 4 jours ou moins vaut la semaine / 4,5 (31,5 h) ; un mois, la
-        // semaine x 3,8.
-        let (semaine_de_4_jours_et_demi, semaine_de_35_h, semaines_du_mois) = (HeuresParUnite::dixiemes(315), HeuresParUnite::fixes(35), Coefficient::dixiemes(38));
+        // IV.2.1.
+        let regle = &droit::regles::regles()?.cddu_audiovisuel_2642;
+        let (grille, court, au_mois) = (&regle.grille, &regle.court, &regle.au_mois);
+        let long = match self.paie.engagement.contrat().fermee() {
+            Some(c) => au_mois.contrat.retient_depuis(&c.debut(), &c.fin().lendemain()?)?,
+            None => false,
+        };
+        let au_mois_dit = |quoi: String| format!("{} : la semaine x {} par mois", quoi, virgule(au_mois.semaines));
         let (h, regle) = match jours {
-            Some(j) if j <= Duree::jours(4) => (par_heure(semaine, semaine_de_4_jours_et_demi, cle)?, "contrat de 4 jours ou moins : la semaine / 4,5 par journée de 7 h".to_string()),
-            Some(j) if j >= Duree::jours(89) => {
-                // Pas moins de 130 % du SMIC horaire : le mensuel ramene a l'heure, ou 130 % du SMIC, le plus haut.
-                let horaire = horaire_du_mensuel(semaine * semaines_du_mois, heures_du_mois, cle)?;
-                let smic = self.paie.smic * Coefficient::dixiemes(13);
+            Some(j) if court.contrat.retient(j) => (
+                par_heure(semaine, grille.journee * court.diviseur, cle)?,
+                format!("contrat de {} ou moins : la semaine / {} par journée de {} h", court.contrat.nombre(), virgule(court.diviseur), virgule(grille.journee)),
+            ),
+            Some(_) if long => {
+                // Le mensuel ramene a l'heure, ou cette part du SMIC horaire, le plus haut.
+                let horaire = horaire_du_mensuel(semaine * au_mois.semaines, heures_du_mois, cle)?;
+                let smic = self.paie.smic * au_mois.part_du_smic.en_coefficient();
                 (
                     if smic > horaire { smic } else { horaire },
-                    format!("contrat de 3 mois ou plus : la semaine x 3,8 par mois de {}, pas moins de 130 % du SMIC", socle::texte::heures(heures_du_mois)),
+                    format!("{} de {}, pas moins de {} % du SMIC", au_mois_dit(format!("contrat de {} ou plus", au_mois.contrat.nombre())), socle::texte::heures(heures_du_mois), virgule(au_mois.part_du_smic)),
                 )
             }
-            None => (horaire_du_mensuel(semaine * semaines_du_mois, heures_du_mois, cle)?, "durée du contrat inconnue : la base mensuelle, la plus basse".to_string()),
-            Some(_) => (par_heure(semaine, semaine_de_35_h, cle)?, "la semaine de 35 h".to_string()),
+            None => (horaire_du_mensuel(semaine * au_mois.semaines, heures_du_mois, cle)?, "durée du contrat inconnue : la base mensuelle, la plus basse".to_string()),
+            Some(_) => (par_heure(semaine, grille.semaine, cle)?, format!("la semaine de {} h", virgule(grille.semaine))),
         };
         Ok(plancher(
             h.au_centime_vers_zero(),
@@ -614,9 +616,13 @@ impl<'a> Cx<'a> {
                 };
                 (role, format!("acteur de complément ({}), long-métrage", reference.as_str().replace('_', " ")))
             };
-            let (montant, regle) = if self.nb_cachets >= Cachets::fixes(5) {
-                let s5 = grille.semaine_5j.par_jour(CINQ_JOURS);
-                let s6 = grille.semaine_6j.par_jour(SIX_JOURS);
+            let semaine = &droit::regles::regles()?.artiste_a_la_semaine_3097;
+            // Sans la duree de l'engagement, la plus basse des deux : a la semaine.
+            let a_la_semaine = self.nb_cachets >= semaine.semaine_courte && jours_du_contrat(&self.paie.engagement).is_none_or(|d| semaine.engagement.retient(d));
+            let (montant, regle) = if a_la_semaine {
+                let par_cachet = |m: MontantUnitaire, n: Cachets| m.d_une_unite().par_cachet(n).ok_or_else(|| manque("artiste_a_la_semaine_3097"));
+                let s5 = par_cachet(grille.semaine_5j, semaine.semaine_courte)?;
+                let s6 = par_cachet(grille.semaine_6j, semaine.semaine_longue)?;
                 ((if s6 < s5 { s6 } else { s5 }).au_centime_vers_zero(), "engagement à la semaine, rapporté au cachet")
             } else {
                 (grille.journee, "engagement à la journée")
@@ -806,10 +812,13 @@ impl<'a> Cx<'a> {
                 ),
                 ));
         };
-        let veille = jour_de_paie(self.paie)?.veille()?;
-        // Un echelon de plus par periode entiere de cinq ans revolus, au plus le cinquieme ; aucun avant la premiere.
-        let periodes = socle::date::Anciennete::revolue(depuis, &veille).au_dela_de(socle::date::Anciennete::ZERO).fois_entieres(socle::date::Anciennete::ans(5))?;
-        let e = (periodes + 1).min(5) as usize;
+        let jour = jour_de_paie(self.paie)?;
+        let mut e = 1;
+        for seuil in &droit::regles::regles()?.echelons_3090.depuis {
+            if seuil.retient_depuis(depuis, &jour)? {
+                e += 1;
+            }
+        }
         Ok((e, format!("échelon {}, dans la fonction depuis le {}", e, depuis.jj_mm_aaaa())))
     }
 
@@ -942,7 +951,6 @@ fn ligne_de_l_unite(unite: Unite) -> Option<RegleDeRubrique> {
 fn a_verifier(cx: &Cx, minimum: &Minimum, phrase: PhraseCourte, d_ou: &str) -> R<Avis> {
     Ok(Avis::info(phrase, cx.selon(&minimum.sources)?).en_detail(detail!("Le minimum lu : {}. Un cas de la convention peut le changer : vérifiez-le sur son texte.", d_ou)))
 }
-
 
 /// Le contexte d'un plancher pour cette paie (la convention du contrat, le metier de la fiche), passe a `f` ; rien
 /// quand la table ne connait pas la convention ou que la fiche ne dit pas de metier connu.

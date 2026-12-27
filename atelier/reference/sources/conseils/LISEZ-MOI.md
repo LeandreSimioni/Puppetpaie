@@ -35,7 +35,7 @@ Les montants et délais de ces pages changent chaque année : ils sont datés du
 - `atelier/sources/paie/src/conseils.rs` : l'option de la compagnie (fiche Entreprise, `conseils`), la rotation du conseil
   du jour, les conditions de saisie et d'historique, et les constantes de l'article 30 des annexes (`annexes` dans la
   banque).
-- `atelier/sources/moteur/tests/fichiers/sources.rs` vérifie que chaque fichier cité existe et que chaque citation
+- `atelier/sources/moteur/fabrication/sources.rs` vérifie que chaque fichier cité existe et que chaque citation
   s'y lit (à la casse, aux blancs, aux apostrophes et aux guillemets près ; « […] » sépare des fragments), pour les
   conseils comme pour les barèmes.
 

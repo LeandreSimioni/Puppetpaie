@@ -41,9 +41,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use droit::contexte::IdSalarie;
 use socle::date::{Anciennete, Duree, Jour};
 use socle::echec::{refus, R};
-use socle::grandeurs::MontantUnitaire;
-use socle::liste::ListeFermee;
+use socle::grandeurs::{MontantUnitaire, Taux};
 use socle::mois::Mois;
+use socle::valeur_de_texte::Rang;
 
 use crate::ligne::{DateDeLigne, PalierDAffectation};
 use crate::saisie::Carte;
@@ -298,17 +298,16 @@ pub(crate) fn paliers_des_jours(
 }
 
 /// La limite a un palier, telle que l'aide la dit, chiffree sur la limite du I `base` quand la ligne en a une.
-fn limite_dite(palier: PalierDAffectation, base: Option<MontantUnitaire>) -> String {
+fn limite_dite(palier: PalierDAffectation, base: Option<MontantUnitaire>) -> R<String> {
     let montant = match base {
-        Some(b) => format!(", {}", socle::texte::euros(palier.limite(b))),
+        Some(b) => format!(", {}", socle::texte::euros(palier.limite(b)?)),
         None => String::new(),
     };
-    match palier {
-        PalierDAffectation::TroisPremiersMois => format!("limite entière{}", montant),
-        PalierDAffectation::JusquAuVingtQuatriemeMois => format!("limite à 85 %{}", montant),
-        PalierDAffectation::JusquAuSoixantiemeMois => format!("limite à 70 %{}", montant),
-        PalierDAffectation::AuDelaDuSoixantiemeMois => "plus aucun forfait n'est exonéré, seuls les frais réels justifiés le sont".to_string(),
-    }
+    Ok(match palier.part()? {
+        None => format!("limite entière{}", montant),
+        Some(p) if p == Taux::ZERO => "plus aucun forfait n'est exonéré, seuls les frais réels justifiés le sont".to_string(),
+        Some(p) => format!("limite à {} %{}", socle::texte::virgule(p), montant),
+    })
 }
 
 /// L'AIDE D'UNE LIGNE DE GRAND DEPLACEMENT DONT LE PALIER BAISSE LA LIMITE : la regle (art. 5, II ; au-dela du 60e mois,
@@ -316,28 +315,48 @@ fn limite_dite(palier: PalierDAffectation, base: Option<MontantUnitaire>) -> Str
 /// mois », seuls les frais reels justifies, BOSS, Frais professionnels, § 120), chiffree sur la limite du I `base` quand
 /// la ligne en a une, puis le palier de ses jours : celui que la ligne choisit (`choisi`), sinon chaque palier
 /// (`paliers`) depuis son premier jour (`None` : la ligne ne dit pas ses jours).
-pub(crate) fn aide(paliers: &[(Option<Jour>, PalierDAffectation)], choisi: bool, base: Option<MontantUnitaire>) -> String {
-    let regle = match base {
+pub(crate) fn aide(paliers: &[(Option<Jour>, PalierDAffectation)], choisi: bool, base: Option<MontantUnitaire>) -> R<String> {
+    let regle = &droit::regles::regles()?.affectation_sur_un_lieu;
+    let (a, b, c) = (regle.premiere_baisse.depuis.nombre(), regle.seconde_baisse.depuis.nombre(), regle.seconde_baisse.jusqu_au);
+    // Une baisse commence au mois qui suit.
+    let (premiere, deuxieme) = (Rang::apres(a), Rang::apres(b));
+    let dites = match base {
         Some(l) => format!(
-            "{} les 3 premiers mois, {} du 4e au 24e, {} du 25e au 60e",
+            "{} jusqu'au {} mois, {} du {} au {}, {} du {} au {}",
             socle::texte::euros(l),
-            socle::texte::euros(PalierDAffectation::JusquAuVingtQuatriemeMois.limite(l)),
-            socle::texte::euros(PalierDAffectation::JusquAuSoixantiemeMois.limite(l))
+            Rang::dernier_de(a),
+            socle::texte::euros(PalierDAffectation::JusquAuVingtQuatriemeMois.limite(l)?),
+            premiere,
+            Rang::dernier_de(b),
+            socle::texte::euros(PalierDAffectation::JusquAuSoixantiemeMois.limite(l)?),
+            deuxieme,
+            c
         ),
-        None => "85 % du 4e au 24e mois, 70 % du 25e au 60e".to_string(),
+        None => format!(
+            "{} % du {} au {} mois, {} % du {} au {}",
+            socle::texte::virgule(regle.premiere_baisse.part),
+            premiere,
+            Rang::dernier_de(b),
+            socle::texte::virgule(regle.seconde_baisse.part),
+            deuxieme,
+            c
+        ),
     };
     let mut phrases = vec![format!(
-        "Au-delà de 3 mois sur un même lieu de travail, continus ou non, la limite d'un grand déplacement baisse : {} ; au-delà du 60e mois, plus aucun forfait n'est exonéré, seuls les frais réels justifiés le sont (la facture de chaque jour, dans le « Détail »).",
-        regle
+        "Au-delà de {} sur un même lieu de travail, continus ou non, la limite d'un grand déplacement baisse : {} ; au-delà du {} mois, plus aucun forfait n'est exonéré, seuls les frais réels justifiés le sont (la facture de chaque jour, dans le « Détail »).",
+        a,
+        dites,
+        c
     )];
     for (depuis, p) in paliers {
+        let limite = limite_dite(*p, base)?;
         phrases.push(match (choisi, depuis) {
-            (true, _) => format!("Choisi sous « Durée sur ce lieu » : {}.", limite_dite(*p, base)),
-            (false, Some(j)) => format!("À partir du {}, plus de 3 mois sur le lieu écrit au contrat : {}.", j.jj_mm_aaaa(), limite_dite(*p, base)),
-            (false, None) => format!("Plus de 3 mois sur le lieu écrit au contrat : {}.", limite_dite(*p, base)),
+            (true, _) => format!("Choisi sous « Durée sur ce lieu » : {}.", limite),
+            (false, Some(j)) => format!("À partir du {}, plus de {} sur le lieu écrit au contrat : {}.", j.jj_mm_aaaa(), a, limite),
+            (false, None) => format!("Plus de {} sur le lieu écrit au contrat : {}.", a, limite),
         });
     }
-    phrases.join(" ")
+    Ok(phrases.join(" "))
 }
 
 /// L'AIDE D'UNE LIGNE QUI CHOISIT UN PALIER SANS ETRE DE GRAND DEPLACEMENT (un repas en petit deplacement) : le choix n'y
@@ -345,7 +364,7 @@ pub(crate) fn aide(paliers: &[(Option<Jour>, PalierDAffectation)], choisi: bool,
 pub(crate) fn aide_hors_grand_deplacement(choisi: PalierDAffectation) -> R<String> {
     Ok(format!(
         "« Durée sur ce lieu » ({}) ne change rien à ce repas : il ne vaut que pour la limite d'un grand déplacement (une nuitée, une double résidence, un repas le jour d'une nuitée ou le lendemain).",
-        choisi.libelle()?
+        choisi.dit()?
     ))
 }
 
@@ -368,12 +387,7 @@ fn palier_du_jour(par_lieu: &BTreeMap<String, BTreeSet<Jour>>, lieu: &str, jour:
     let presents = u32::try_from(jours.len() - premier - 1).map_err(|_| refus(socle::du_logiciel!("Un compte de jours d'affectation trop grand.")))?;
     let comme_suivis = depuis.apres(Duree::jours(presents))?;
     let mois = Anciennete::revolue(&depuis, &comme_suivis).fois_entieres(Anciennete::mois_fixes(1))? + 1;
-    Ok(match mois {
-        0..=3 => None,
-        4..=24 => Some(PalierDAffectation::JusquAuVingtQuatriemeMois),
-        25..=60 => Some(PalierDAffectation::JusquAuSoixantiemeMois),
-        _ => Some(PalierDAffectation::AuDelaDuSoixantiemeMois),
-    })
+    Ok(Some(PalierDAffectation::du_mois(Duree::mois(mois))?).filter(|p| *p != PalierDAffectation::TroisPremiersMois))
 }
 
 /// LE RANG DU PREMIER JOUR DE L'AFFECTATION QUI FINIT AU DERNIER DE `jours` (tries, sur un meme lieu) : en remontant, la

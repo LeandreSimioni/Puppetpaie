@@ -66,7 +66,7 @@ C'est le seul texte d'une convention (Léandre, 03/12/2026 : « Toutes les réf�
 nouvelle version ») : on y lit un article pour ranger un métier ou le citer, et une donnée le cite par l'IDCC et
 l'article (`{"idcc": "3090", "emetteur": "convention", "article": "KALIARTI…", "citation": "…"}`,
 `droit::source::TexteCite::Convention`), sa citation vérifiée dans ce texte, lignes jointes comme la page les montre
-(`moteur/tests/fichiers/sources.rs`). Depuis la racine du dépôt, avec le petit programme `textes`
+(`moteur/fabrication/sources.rs`). Depuis la racine du dépôt, avec le petit programme `textes`
 (`cargo build --profile essais -p textes`) :
 
 ```

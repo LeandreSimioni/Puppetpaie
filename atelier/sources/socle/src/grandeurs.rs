@@ -468,6 +468,11 @@ pub fn courte<G: Grandeur>(g: G) -> G {
     de_decimal::<G>(num::court(crate::grandeurs::decimal(g)))
 }
 
+/// La fraction `n`/`d` d'une grandeur, exacte (`valeur_de_texte::FractionDeTexte`, qui n'a pas de nombre nul).
+pub(crate) fn fraction_de<G: Grandeur>(g: G, n: u32, d: u32) -> G {
+    de_decimal(num::div(num::mul(decimal(g), Decimal::from(n)), Decimal::from(d)))
+}
+
 /// UNE GRANDEUR REPARTIE EN `n` PARTS, le reste sur les premieres (Leandre, 25/11/2026, la regle « A » : 10 h sur 3 jours,
 /// 4 · 3 · 3 ; 4 cachets sur 3 jours, 2 · 1 · 1) : chaque part a la partie entiere du quotient, les premieres une unite
 /// de plus tant qu'il en reste une, et ce qui reste de moins d'une unite va a la suivante. Les parts, sans zero inutile,
@@ -545,6 +550,11 @@ impl Montant {
 
     /// Un centime (`0.01`) : l'ecart de montant qu'un arrondi fait sur une ligne.
     pub const UN_CENTIME: Montant = Montant(Decimal::from_parts(1, 0, 0, false, 2));
+
+    /// CE MONTANT D'UN MOIS, SUR UNE ANNEE : douze mois.
+    pub fn sur_l_annee(self) -> Montant {
+        Montant(num::mul(self.0, Decimal::from(crate::date::MOIS_D_UNE_ANNEE)))
+    }
 
     /// Ce montant `n` fois (un centime par ligne, un multiple du plafond) : montant x compte = montant. Un compte n'est
     /// pas une grandeur (« Le glossaire »).
@@ -995,6 +1005,12 @@ impl Unites {
 }
 
 impl Montant {
+    /// Ce montant pour chacun des cachets `n` (une semaine d'artiste, qui en compte cinq ou six) : montant / cachets =
+    /// montant unitaire ; `None` quand `n` est nul.
+    pub fn par_cachet(self, n: Cachets) -> Option<MontantUnitaire> {
+        (!n.0.is_zero()).then(|| MontantUnitaire(num::div(self.0, n.0)))
+    }
+
     /// Ce montant pour chacune des unites `u` d'un forfait (ce qu'une ligne de frais paie au-dela de sa limite, sur ses
     /// repas ou ses nuitees) : montant / unites = montant unitaire ; `None` quand `u` est nul.
     pub fn par_unite(self, u: Unites) -> Option<MontantUnitaire> {
@@ -1005,6 +1021,14 @@ impl Montant {
     /// `par_heure` est nul.
     pub fn en_heures(self, par_heure: MontantUnitaire) -> Option<Heures> {
         (!par_heure.0.is_zero()).then(|| Heures(num::div(self.0, par_heure.0)))
+    }
+}
+
+/// Des heures par unite pour `c` unites (la journee de 7 h, 4,5 fois) : heures par unite x coefficient = heures par unite.
+impl std::ops::Mul<Coefficient> for HeuresParUnite {
+    type Output = HeuresParUnite;
+    fn mul(self, c: Coefficient) -> HeuresParUnite {
+        HeuresParUnite(num::mul(self.0, c.0))
     }
 }
 
@@ -1164,6 +1188,9 @@ macro_rules! au_montant_unitaire {
 au_montant_unitaire!(Heures, Cachets, Jours, Services, Semaines, Unites, Effectif);
 
 impl Effectif {
+    /// Une personne.
+    pub const UNE_PERSONNE: Effectif = Effectif(Decimal::ONE);
+
     /// Personne.
     pub const ZERO: Effectif = Effectif(Decimal::ZERO);
 
@@ -1229,6 +1256,11 @@ impl std::ops::Mul<Coefficient> for Effectif {
 impl MontantUnitaire {
     /// Zero.
     pub const ZERO: MontantUnitaire = MontantUnitaire(Decimal::ZERO);
+
+    /// Ce montant unitaire, sur une seule unite.
+    pub fn d_une_unite(self) -> Montant {
+        Montant(self.0)
+    }
 
     /// Ce montant unitaire pour `n` unites comptees (le taux d'un cachet fois les cachets d'une periode) : montant
     /// unitaire x compte = montant. Un compte n'est pas une grandeur (« Le glossaire ») : il vient d'un `len()`.

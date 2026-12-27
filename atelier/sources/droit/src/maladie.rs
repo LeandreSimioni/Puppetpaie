@@ -187,7 +187,7 @@ fn gain(debut: &Jour, paies: &[Declare], periodes: &[PeriodeIndemnisee], jft: Jo
         true => total.par_jour(jours.diviseur),
         false => None,
     };
-    let annuel = plafond.fois(12).par_jour(jours.annee).ok_or_else(|| socle::refus!(socle::du_logiciel!("La table livrée de l'indemnité de maternité dit un diviseur nul.")))?;
+    let annuel = plafond.sur_l_annee().par_jour(jours.annee).ok_or_else(|| socle::refus!(socle::du_logiciel!("La table livrée de l'indemnité de maternité dit un diviseur nul.")))?;
     let maximum = (annuel * p.fraction).au_centime();
     let retenue = p.csg + p.crds;
     let indemnite = par_jour.map(|g| {

@@ -3,8 +3,8 @@
 //! « Les sources ») ; dans un fichier, le champ s'appelle `source`. Le bareme le porte a chaque valeur qu'un texte fonde,
 //! la banque des conseils a chaque conseil.
 //!
-//! Un seul verificateur, en test (`moteur/tests/fichiers/sources.rs`) : chaque fichier est depose, chaque citation s'y
-//! lit, une convergence a au moins deux emetteurs distincts.
+//! Un seul verificateur, a la fabrication du programme (`moteur/fabrication/sources.rs`) : chaque fichier est depose, chaque
+//! citation s'y lit, une convergence a au moins deux emetteurs distincts.
 
 use serde::Deserialize;
 
@@ -787,6 +787,8 @@ macro_rules! regle {
                     source: $crate::source::Fondement,
                     #[serde(rename = "quoi")]
                     _quoi: Option<String>,
+                    #[serde(rename = "note")]
+                    _note: Option<String>,
                 }
                 let e = Ecrite::deserialize(d)?;
                 $(if !e.source.sources().iter().any(|s| socle::valeur_de_texte::ValeurDeTexte::se_lit_dans(&e.$champ.0, &s.citation)) {

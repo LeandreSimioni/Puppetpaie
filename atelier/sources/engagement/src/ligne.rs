@@ -18,8 +18,9 @@ use droit::catalogue::{CodeDeRubrique, RegleDeRubrique, Regles, Unite};
 use serde::{Deserialize, Serialize};
 use socle::forme::Nombre;
 
-use socle::date::Jour;
+use socle::date::{Duree, EnMois, Jour};
 use socle::mois::Mois;
+use socle::valeur_de_texte::Rang;
 use socle::echec::{Echec, R};
 use socle::grandeurs::{courte, sans_zero, Coefficient, Heures, HeuresParUnite, Jours, Montant, MontantUnitaire, StrictementPositif, Taux};
 
@@ -716,42 +717,69 @@ socle::noms_fermes! {
     /// (l. 176-177 : « L'employeur ne peut bénéficier de la déduction pour les périodes d'affectation au-delà du
     /// soixantième mois ») : seuls les frais reels justifies s'exonerent (BOSS, Frais professionnels, § 120,
     /// `atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt` ; la facture de chaque jour, `JourDeLigne::facture`). Ce que choisit le choix « Durée sur ce lieu » d'une ligne de frais (absent : le moteur
-    /// le compte), dans cet ordre (`TOUTES`), chacun son code et son libelle (`socle::liste::ListeFermee`).
+    /// le compte), dans cet ordre (`TOUTES`), chacun son code et ce qu'il dit (`dit`).
     PalierDAffectation, "Durée sur ce lieu" {
-        TroisPremiersMois = "trois_premiers_mois" : "Moins de 3 mois",
-        JusquAuVingtQuatriemeMois = "du_4e_au_24e_mois" : "Du 4e au 24e mois (limite à 85 %)",
-        JusquAuSoixantiemeMois = "du_25e_au_60e_mois" : "Du 25e au 60e mois (limite à 70 %)",
-        AuDelaDuSoixantiemeMois = "au_dela_du_60e_mois" : "Au-delà du 60e mois",
+        TroisPremiersMois = "trois_premiers_mois",
+        JusquAuVingtQuatriemeMois = "du_4e_au_24e_mois",
+        JusquAuSoixantiemeMois = "du_25e_au_60e_mois",
+        AuDelaDuSoixantiemeMois = "au_dela_du_60e_mois",
     }
 }
 
 impl PalierDAffectation {
-    /// La part de la limite qu'il garde (art. 5, II : « 85 % du montant des indemnités prévues au I », « 70 % ») ; `None`
-    /// pour les trois premiers mois (la limite entiere, sans arrondi) ; au-dela du 60e mois, rien.
-    pub fn part(self) -> Option<socle::grandeurs::Coefficient> {
-        match self {
+    /// La part de la limite qu'il garde (`droit::regles::AffectationSurUnLieu`) ; `None` pour les premiers mois (la limite
+    /// entiere, sans arrondi) ; apres la seconde baisse, rien.
+    pub fn part(self) -> R<Option<Taux>> {
+        let regle = &droit::regles::regles()?.affectation_sur_un_lieu;
+        Ok(match self {
             PalierDAffectation::TroisPremiersMois => None,
-            PalierDAffectation::JusquAuVingtQuatriemeMois => Some(socle::grandeurs::Coefficient::centiemes(85)),
-            PalierDAffectation::JusquAuSoixantiemeMois => Some(socle::grandeurs::Coefficient::centiemes(70)),
-            PalierDAffectation::AuDelaDuSoixantiemeMois => Some(socle::grandeurs::Coefficient::ZERO),
-        }
+            PalierDAffectation::JusquAuVingtQuatriemeMois => Some(regle.premiere_baisse.part),
+            PalierDAffectation::JusquAuSoixantiemeMois => Some(regle.seconde_baisse.part),
+            PalierDAffectation::AuDelaDuSoixantiemeMois => Some(Taux::ZERO),
+        })
     }
 
-    /// LA LIMITE `limite` (celle du I) A CE PALIER : entiere les trois premiers mois ; sinon sa part, « arrondi[e] à la
-    /// dizaine de centimes d'euro la plus proche » (l. 175).
-    pub fn limite(self, limite: MontantUnitaire) -> MontantUnitaire {
-        match self.part() {
+    /// LE PALIER DU `mois`-IEME MOIS sur un meme lieu.
+    pub fn du_mois(mois: Duree<EnMois>) -> R<PalierDAffectation> {
+        let regle = &droit::regles::regles()?.affectation_sur_un_lieu;
+        Ok(if !regle.premiere_baisse.depuis.retient(mois) {
+            PalierDAffectation::TroisPremiersMois
+        } else if regle.premiere_baisse.jusqu_a.retient(mois) {
+            PalierDAffectation::JusquAuVingtQuatriemeMois
+        } else if mois <= regle.seconde_baisse.jusqu_au.duree() {
+            PalierDAffectation::JusquAuSoixantiemeMois
+        } else {
+            PalierDAffectation::AuDelaDuSoixantiemeMois
+        })
+    }
+
+    /// CE QUE LA PERSONNE LIT DE LUI : ses mois, et la part de la limite qu'il garde.
+    pub fn dit(self) -> R<String> {
+        let regle = &droit::regles::regles()?.affectation_sur_un_lieu;
+        let (a, b, c) = (regle.premiere_baisse.depuis.nombre(), regle.seconde_baisse.depuis.nombre(), regle.seconde_baisse.jusqu_au);
+        Ok(match self {
+            PalierDAffectation::TroisPremiersMois => format!("Moins de {}", a),
+            PalierDAffectation::JusquAuVingtQuatriemeMois => format!("Du {} au {} mois (limite à {} %)", Rang::apres(a), Rang::dernier_de(b), socle::texte::virgule(regle.premiere_baisse.part)),
+            PalierDAffectation::JusquAuSoixantiemeMois => format!("Du {} au {} mois (limite à {} %)", Rang::apres(b), c, socle::texte::virgule(regle.seconde_baisse.part)),
+            PalierDAffectation::AuDelaDuSoixantiemeMois => format!("Au-delà du {} mois", c),
+        })
+    }
+
+    /// LA LIMITE `limite` (celle du I) A CE PALIER : entiere les premiers mois ; sinon sa part, « arrondi[e] à la dizaine de
+    /// centimes d'euro la plus proche » (art. 5, II).
+    pub fn limite(self, limite: MontantUnitaire) -> R<MontantUnitaire> {
+        Ok(match self.part()? {
             None => limite,
-            Some(p) => (limite * p).a_la_dizaine_de_centimes(),
-        }
+            Some(p) => (limite * p.en_coefficient()).a_la_dizaine_de_centimes(),
+        })
     }
 
     /// La meme, pour une limite d'un jour en euros (l'indemnite de mission a l'etranger).
-    pub fn limite_du_jour(self, limite: Montant) -> Montant {
-        match self.part() {
+    pub fn limite_du_jour(self, limite: Montant) -> R<Montant> {
+        Ok(match self.part()? {
             None => limite,
-            Some(p) => (limite * p).a_la_dizaine_de_centimes(),
-        }
+            Some(p) => (limite * p.en_coefficient()).a_la_dizaine_de_centimes(),
+        })
     }
 }
 

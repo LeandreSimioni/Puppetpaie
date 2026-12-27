@@ -207,20 +207,19 @@ pub fn regle_de_l_exoneration(debut: Jour) -> R<ExonerationDeLApprenti> {
 /// L'ANNEE D'APPRENTISSAGE au `jour`, d'un contrat commence le `debut` en annee `au_debut` : une de plus a chaque
 /// anniversaire du premier jour ; au-dela de la troisieme, la troisieme (D. 6222-28 : une prolongation garde le salaire de
 /// la derniere annee).
-pub fn annee_au(au_debut: AnneeDApprentissage, debut: &Jour, jour: &Jour) -> AnneeDApprentissage {
+pub fn annee_au(au_debut: AnneeDApprentissage, debut: &Jour, jour: &Jour) -> R<AnneeDApprentissage> {
     use AnneeDApprentissage::*;
     let revolues = Anciennete::age(debut, jour);
     let suivante = |a| match a {
         Premiere => Deuxieme,
         Deuxieme | Troisieme => Troisieme,
     };
-    if revolues >= Anciennete::ans(2) {
-        suivante(suivante(au_debut))
-    } else if revolues >= Anciennete::ans(1) {
-        suivante(au_debut)
-    } else {
-        au_debut
-    }
+    // Au-dela du deuxieme anniversaire, chaque annee est deja la troisieme.
+    Ok(match revolues.annees_entieres()? {
+        0 => au_debut,
+        1 => suivante(au_debut),
+        _ => suivante(suivante(au_debut)),
+    })
 }
 
 /// Les textes de ses minimums, un par tranche d'age.

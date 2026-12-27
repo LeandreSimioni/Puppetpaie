@@ -167,7 +167,10 @@ pub enum Decision {
 /// on les a, elle dit « les plafonds » sinon. Ils ne changent rien a la decision.
 pub fn regime_taxe_sur_les_salaires(ent: &droit::fiche::ChampsEntreprise, plafonds: Option<(Montant, Montant)>) -> R<RegimeTaxeSalaires> {
     let textes = droit::avis::textes()?;
-    let due_par = || Selon::from(&textes.taxe_sur_les_salaires);
+    let regles = droit::regles::regles()?;
+    let hors_de_la_taxe = &regles.taxe_sur_les_salaires.hors_de_la_taxe;
+    let seuil = virgule(hors_de_la_taxe.part.nombre());
+    let due_par = || Selon::from(&hors_de_la_taxe.source);
     // Les deux plafonds, en mots de compagnie, pour la conclusion.
     let les_plafonds = match plafonds {
         Some((services, total)) => format!(
@@ -220,15 +223,16 @@ déclare, si la compagnie la doit, la base de chaque salarié.",
 compagnie) était soumise à la TVA"
                         .to_string(),
                     Avis::avertir(dit!("Dites quelle part de vos recettes de l'an dernier était soumise à la TVA."), due_par()).en_detail(detail!(
-                        "La première année de la compagnie, c'est la part de l'année en cours. À 90 % ou plus, la compagnie ne \
-doit pas la taxe sur les salaires ; en dessous, elle la doit sur le reste."
+                        "La première année de la compagnie, c'est la part de l'année en cours. À {} % ou plus, la compagnie ne \
+doit pas la taxe sur les salaires ; en dessous, elle la doit sur le reste.",
+                        seuil
                     )),
                 ));
             };
-            if part >= Taux::points(90) {
+            if hors_de_la_taxe.part.retient(part) {
                 return Ok(non_due(
                     champs,
-                    detail!("Elle est assujettie à la TVA sur {} % de ses recettes, 90 % ou plus. La DSN de décembre le déclare.", virgule(part)),
+                    detail!("Elle est assujettie à la TVA sur {} % de ses recettes, {} % ou plus. La DSN de décembre le déclare.", virgule(part), seuil),
                     due_par(),
                 ));
             }
@@ -257,7 +261,7 @@ paies ne se fait pas."
             return Ok(non_due(
                 champs,
                 detail!("Ses recettes de l'an dernier sont restées sous {}. La DSN de décembre le déclare.", les_plafonds),
-                Selon::from(&textes.franchise_de_tva).avec(&textes.taxe_sur_les_salaires),
+                Selon::from(&textes.franchise_de_tva).avec(&hors_de_la_taxe.source),
             ))
         }
         Some(false) => {}
@@ -268,7 +272,7 @@ paies ne se fait pas."
                     .to_string(),
                 Avis::avertir(
                     dit!("Dites si vos recettes de l'an dernier sont restées sous les plafonds de la franchise de TVA."),
-                    Selon::from(&textes.franchise_de_tva).avec(&textes.taxe_sur_les_salaires),
+                    Selon::from(&textes.franchise_de_tva).avec(&hors_de_la_taxe.source),
                 )
                 .en_detail(detail!("Au-dessus, la compagnie doit la taxe {}. Ce sont {}.", sur, les_plafonds)),
             ))
@@ -386,7 +390,7 @@ pub fn taxe_sur_les_salaires_de_la_fiche(ent: &droit::fiche::ChampsEntreprise) -
         Decision::NonDue => Ok(None),
         Decision::DueSur(p) => Ok(Some(p)),
         // Une case de la fiche que la compagnie n'a pas dite, que « Pour démarrer » demande.
-        Decision::ADire(phrase) => Err(droit::fiche::CaseARemplir::de_l_entreprise(CHAMP_TAXE_SUR_LES_SALAIRES).refus(socle::echec::Classe::CaseExigee, phrase).selon(&droit::avis::textes()?.taxe_sur_les_salaires)),
+        Decision::ADire(phrase) => Err(droit::fiche::CaseARemplir::de_l_entreprise(CHAMP_TAXE_SUR_LES_SALAIRES).refus(socle::echec::Classe::CaseExigee, phrase).selon(&droit::regles::regles()?.taxe_sur_les_salaires.hors_de_la_taxe.source)),
     }
 }
 

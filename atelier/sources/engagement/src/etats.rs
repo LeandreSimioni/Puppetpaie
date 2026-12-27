@@ -4480,7 +4480,7 @@ pub fn rouvrir_a_l_ancien_taux_atmp(
             let Some((f, applique)) = c.ecrite().and_then(|f| Some((f, crate::calcul::taux_atmp_des_lignes(&f.paie.lignes)?))) else { continue };
             let fiche = &f.fiches.paie;
             let Some(taux) = attendu(m, fiche)? else { continue };
-            if droit::bareme::taux_atmp_du_statut(taux, fiche.champs.statut).au_pair(3) != applique {
+            if droit::bareme::taux_atmp_du_statut(taux, fiche.champs.statut)?.au_pair(3) != applique {
                 return Ok(Some(m));
             }
         }

@@ -101,6 +101,11 @@ pub fn mois_impossible(mois: impl std::fmt::Display) -> String {
 }
 
 impl Mois {
+    /// LE PREMIER MOIS DE SON TRIMESTRE CIVIL (janvier, avril, juillet, octobre).
+    pub fn debut_du_trimestre(self) -> R<Mois> {
+        self.avant(Duree::rang_dans_le_trimestre(self.numero))
+    }
+
     /// Le mois `numero` (1 a 12) de l'annee `an` (1 a 9999) ; refus sinon.
     pub(crate) fn nouveau(an: i32, numero: u32) -> R<Mois> {
         if !(1..=9999).contains(&an) {

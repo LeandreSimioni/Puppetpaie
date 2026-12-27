@@ -1701,6 +1701,8 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     if regime.decision == Decision::NonDue {
         avert.push(format!("{} Rien à calculer.", regime.consequence.texte()));
     }
+    let regles = droit::regles::regles()?;
+    let regle = &regles.taxe_sur_les_salaires;
     let ts = match bar.taxe_sur_les_salaires.clone() {
         Some(t) => t,
         None => {
@@ -1834,12 +1836,13 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         let rien = if incomplet { "" } else { " — rien à payer" };
         etapes.push(format!("franchise : {} n'excède pas {}{}", euros(due), euros(ts.franchise), rien));
     } else if due <= limite {
-        let decote = (limite - due).fois(3).reparti_sur(4).a_l_euro_au_pair();
+        let decote = regle.decote.fraction.de(limite - due).a_l_euro_au_pair();
         net = due - decote;
         etapes.push(format!(
-            "décote : ({} − {}) × 3/4 = {}, reste {}",
+            "décote : ({} − {}) × {} = {}, reste {}",
             euros(ts.decote_jusqu_a),
             euros(due),
+            regle.decote.fraction,
             euros(decote),
             euros(net)
         ));
@@ -1863,12 +1866,12 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     } else if net.est_nul() {
         avert.push("Rien à payer : pas de relevé 2501-SD ni de déclaration 2502-SD à déposer (franchise ou abattement).".to_string());
     } else {
-        let periodicite = if net < Montant::euros(4000) {
-            "un seul versement, déclaration 2502-SD au 15 janvier"
-        } else if net <= Montant::euros(10000) {
-            "trimestrielle (2501-SD)"
+        let periodicite = if regle.versements.annuel.retient(net) {
+            format!("un seul versement, déclaration 2502-SD au {}", regle.versements.echeance)
+        } else if regle.versements.mensuel.retient(net) {
+            "mensuelle (2501-SD)".to_string()
         } else {
-            "mensuelle (2501-SD)"
+            "trimestrielle (2501-SD)".to_string()
         };
         avert.push(format!("Périodicité l'année suivante : {}.", periodicite));
     }
@@ -1888,7 +1891,8 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     ];
     let textes = droit::avis::textes()?;
     t.sources = SourcesDeLEtat::de(detail!("Les bases et les taxes sont celles des bulletins de l'année."))
-        .selon(&textes.taxe_sur_les_salaires)
+        .selon(&regle.hors_de_la_taxe.source)
+        .selon(&regle.versements.source)
         .selon(droit::avis::texte_de(&ts.source, &droit::contexte::BAREME, "taxe_sur_les_salaires")?)
         .selon(&textes.abattement_des_associations);
     finir(ctx, &mut t, Some(&p), "taxe-sur-les-salaires", d.format,false)?;

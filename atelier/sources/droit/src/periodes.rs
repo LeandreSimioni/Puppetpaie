@@ -35,10 +35,6 @@ use socle::echec::R;
 use socle::grandeurs::ecrit::sans_zero::dit;
 use socle::grandeurs::{Coefficient, HeuresParUnite, Jours};
 
-/// Les jours ouvres d'un mois de la CCN 1285, art. X.3 : « 1/21 du montant du salaire mensuel »
-/// (`atelier/reference/sources/kali-1285-x3-remuneration-artistes-20260929.md`, l. 20).
-const JOURS_DU_MOIS_CCNEAC: Jours = Jours::fixes(21);
-
 /// LES MOTS D'UNE PART DU MOIS SUR LE BULLETIN (`DecompteDuMois::sur_le_bulletin`, `engagement::calcul::LigneBrut::
 /// designation`) : le lecteur des bulletins (`import::bulletin_lu`) relit une ligne avec eux.
 pub const H_SUR_LES: &str = " h sur les ";
@@ -250,7 +246,7 @@ pub fn part_du_mois(periode: &Periode, mois: Mois, regle: RegleDuMoisIncomplet, 
     let du_mois = horaire.jours.jours_entre(&le_mois);
     let entier = periode.croise(&le_mois) == Some(le_mois) && feries_non_payes.is_empty();
     let jours_du_mois = match regle {
-        RegleDuMoisIncomplet::Ccneac1285Artiste if !entier => JOURS_DU_MOIS_CCNEAC,
+        RegleDuMoisIncomplet::Ccneac1285Artiste if !entier => crate::regles::regles()?.mois_incomplet_d_un_artiste_1285.par_jour.le_tout(Jours::UN),
         _ => du_mois,
     };
     let fraction = match entier {

@@ -70,8 +70,8 @@ pub fn plafond_enseignement(catalogues: &Catalogues, date_naissance: Option<Jour
     };
     let (bas, haut) = (p.moins_de_50_ans, p.cinquante_ans_et_plus);
     let Some(n) = date_naissance else { return Ok(bas) };
-    let cinquante_ans = socle::date::Anciennete::ans(50);
-    Ok(if socle::date::Anciennete::age(&n, &a_la_date) >= cinquante_ans { haut } else { bas })
+    let age = crate::regles::regles()?.droits_au_chomage.enseignement.age.reportee(socle::date::Anciennete::from);
+    Ok(if age.retient(socle::date::Anciennete::age(&n, &a_la_date)) { haut } else { bas })
 }
 
 /// Une ligne declaree : un contrat de l'historique ou un mois de nos paies. Ses heures se comptent en heures entieres.

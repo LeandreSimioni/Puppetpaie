@@ -832,8 +832,10 @@
  },
  "mensualisation": {
   "quoi": "Les semaines que font les mois d'une année payée au mois.",
-  "semaines": 52,
-  "mois": 12,
+  "semaines_par_mois": {
+   "numerateur": 52,
+   "denominateur": 12
+  },
   "source": {
    "fichier": "atelier/reference/sources/code-du-travail/xml/L3242-1.xml",
    "emetteur": "loi",
@@ -843,6 +845,378 @@
     "id": "LEGIARTI000006902858"
    },
    "citation": "la rémunération mensuelle due au salarié se calcule en multipliant la rémunération horaire par les 52/12 de la durée légale hebdomadaire."
+  }
+ },
+ "taxe_sur_les_salaires": {
+  "hors_de_la_taxe": {
+   "quoi": "Qui doit la taxe sur les salaires.",
+   "part": {
+    "au_moins": 90
+   },
+   "source": {
+    "fichier": "atelier/reference/sources/code-general-des-impots/xml/231.xml",
+    "emetteur": "loi",
+    "legifrance": {
+     "code": "impots",
+     "article": "231",
+     "id": "LEGIARTI000054370158"
+    },
+    "citation": "qui paient ces rémunérations lorsqu'ils ne sont pas assujettis à la taxe sur la valeur ajoutée ou ne l'ont pas été sur 90 % au moins de leur chiffre d'affaires au titre de l'année civile précédant celle du paiement desdites rémunérations."
+   }
+  },
+  "decote": {
+   "quoi": "La décote de la taxe sur les salaires.",
+   "fraction": {
+    "numerateur": 3,
+    "denominateur": 4
+   },
+   "source": {
+    "fichier": "atelier/reference/sources/code-general-des-impots/xml/1679.xml",
+    "emetteur": "loi",
+    "legifrance": {
+     "code": "impots",
+     "article": "1679",
+     "id": "LEGIARTI000026950015"
+    },
+    "citation": "l'impôt exigible fait l'objet d'une décote égale aux trois quarts de la différence entre 2 040 € et ce montant."
+   }
+  },
+  "versements": {
+   "quoi": "Quand se verse la taxe sur les salaires.",
+   "annuel": {
+    "inferieur_a": 4000
+   },
+   "echeance": {
+    "jour": 15,
+    "mois": 1
+   },
+   "mensuel": {
+    "au_dela": 10000
+   },
+   "source": {
+    "sources": [
+     {
+      "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2501-sd-2026-notice.txt",
+      "emetteur": "dgfip",
+      "article": "notice du formulaire 2501-SD, « Périodicité des versements »",
+      "citation": "Si vous avez un montant annuel de taxe inférieur à 4 000 €, vous êtes dispensé d'effectuer des versements infra-annuels. Vous n'effectuez qu'un seul versement annuel et ne déposez qu'une déclaration annuelle (n°2502-SD) au plus tard le 15 janvier"
+     },
+     {
+      "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2501-sd-2026-notice.txt",
+      "emetteur": "dgfip",
+      "article": "notice du formulaire 2501-SD, « Périodicité des versements »",
+      "citation": "Si vous avez un montant annuel de taxe supérieur à 10 000 €, vous déposez le relevé de versement provisionnel accompagné du versement correspondant dans les 15 premiers jours du mois suivant"
+     }
+    ]
+   }
+  }
+ },
+ "tarif_d_un_artiste": {
+  "quoi": "Un artiste paie une part des taux du régime général.",
+  "part": 70,
+  "source": {
+   "sources": [
+    {
+     "fichier": "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261110.md",
+     "emetteur": "loi",
+     "article": "arrêté du 24 janvier 1975, art. 1er",
+     "citation": "sont fixés à raison de 70 % des taux du régime général des salariés."
+    },
+    {
+     "fichier": "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261110.md",
+     "emetteur": "loi",
+     "article": "arrêté du 24 janvier 1975, art. 2",
+     "citation": "Le taux du versement destiné au financement des transports en commun et le taux de la cotisation et, le cas échéant, de la contribution, au fonds national d'aide au logement, sont fixés à raison de 70 % des taux applicables aux salariés."
+    }
+   ]
+  }
+ },
+ "etablissement_neuf": {
+  "quoi": "Le taux d'accident du travail d'un établissement qui vient d'ouvrir.",
+  "annees": {
+   "ans": 2
+  },
+  "avant": 2027,
+  "source": {
+   "sources": [
+    {
+     "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml-anterieur/D242-6-17.xml",
+     "emetteur": "loi",
+     "legifrance": {
+      "code": "securite-sociale",
+      "article": "D242-6-17",
+      "id": "LEGIARTI000022446511"
+     },
+     "citation": "Les taux nets collectifs sont applicables aux établissements nouvellement créés durant l'année de leur création et les deux années civiles suivantes, quel que soit leur effectif ou celui de l'entreprise dont ils relèvent."
+    },
+    {
+     "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/D242-6-17.xml",
+     "emetteur": "loi",
+     "legifrance": {
+      "code": "securite-sociale",
+      "article": "D242-6-17",
+      "id": "LEGIARTI000054980993"
+     },
+     "citation": "s'appliquent pour la détermination des cotisations relatives aux accidents du travail et aux maladies professionnelles dues à compter de l'année 2027."
+    }
+   ]
+  }
+ },
+ "affectation_sur_un_lieu": {
+  "premiere_baisse": {
+   "quoi": "La limite d'un grand déplacement de plus de trois mois au même endroit.",
+   "part": 85,
+   "depuis": {
+    "au_dela": {
+     "mois": 3
+    }
+   },
+   "jusqu_a": {
+    "au_plus": {
+     "mois": 24
+    }
+   },
+   "source": {
+    "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
+    "emetteur": "loi",
+    "article": "arrêté du 4 septembre 2025, art. 5, II",
+    "citation": "85 % du montant des indemnités prévues au I pour la durée d'affectation supérieure à trois mois et n'excédant pas vingt-quatre mois"
+   }
+  },
+  "seconde_baisse": {
+   "quoi": "La limite d'un grand déplacement de plus de vingt-quatre mois au même endroit.",
+   "part": 70,
+   "depuis": {
+    "au_dela": {
+     "mois": 24
+    }
+   },
+   "jusqu_au": {
+    "mois": 60
+   },
+   "source": {
+    "sources": [
+     {
+      "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
+      "emetteur": "loi",
+      "article": "arrêté du 4 septembre 2025, art. 5, II",
+      "citation": "70 % du montant des indemnités prévues au I pour la durée d'affectation supérieure à vingt-quatre mois et jusqu'au soixantième mois"
+     },
+     {
+      "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
+      "emetteur": "loi",
+      "article": "arrêté du 4 septembre 2025, art. 5, II",
+      "citation": "L'employeur ne peut bénéficier de la déduction pour les périodes d'affectation au-delà du soixantième mois."
+     }
+    ]
+   }
+  }
+ },
+ "portabilite": {
+  "quoi": "Combien de temps les garanties continuent après le contrat.",
+  "duree": {
+   "au_plus": {
+    "mois": 12
+   }
+  },
+  "source": {
+   "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L911-8.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "securite-sociale",
+    "article": "L911-8",
+    "id": "LEGIARTI000027549338"
+   },
+   "citation": "Cette durée est appréciée en mois, le cas échéant arrondie au nombre supérieur, sans pouvoir excéder douze mois"
+  }
+ },
+ "indemnites_deja_percues": {
+  "quoi": "Les jours déjà payés en arrêt se comptent sur douze mois.",
+  "durant": {
+   "mois": 12
+  },
+  "source": {
+   "fichier": "atelier/reference/sources/code-du-travail/xml/D1226-4.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "travail",
+    "article": "D1226-4",
+    "id": "LEGIARTI000018537764"
+   },
+   "citation": "il est tenu compte des indemnités déjà perçues par l'intéressé durant les douze mois antérieurs"
+  }
+ },
+ "abonnement_de_transport": {
+  "quoi": "Ce que la compagnie rembourse de l'abonnement de transport.",
+  "part": 50,
+  "source": {
+   "fichier": "atelier/reference/sources/code-du-travail/xml/R3261-1.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "travail",
+    "article": "R3261-1",
+    "id": "LEGIARTI000020080272"
+   },
+   "citation": "La prise en charge par l'employeur des titres d'abonnement, prévue à l'article L. 3261-2, est égale à 50 % du coût de ces titres pour le salarié."
+  }
+ },
+ "formule_de_la_reduction": {
+  "par_t": {
+   "quoi": "La formule de la réduction générale jusqu'en 2025.",
+   "diviseur": 0.6,
+   "source": {
+    "fichier": "atelier/reference/sources/legifrance-versions-datees/legifrance-css-D241-7-20231231.txt",
+    "emetteur": "loi",
+    "article": "CSS art. D. 241-7, I",
+    "citation": "Coefficient = (T/0,6) × (1,6 × SMIC calculé pour un an/ rémunération annuelle brute-1)."
+   }
+  },
+  "par_tdelta": {
+   "quoi": "La formule de la réduction générale depuis 2026.",
+   "fraction": {
+    "numerateur": 1,
+    "denominateur": 2
+   },
+   "source": {
+    "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml-versions/D241-7-20260615.xml",
+    "emetteur": "loi",
+    "article": "CSS D. 241-7, II (version du 15/06/2026), salaire minimum calculé pour un an",
+    "citation": "Coefficient = Tmin + (Tdelta × [(1/2) × (3 × salaire minimum calculé pour un an / rémunération annuelle brute - 1)] P)"
+   }
+  }
+ },
+ "droits_au_chomage": {
+  "date_anniversaire": {
+   "quoi": "La date anniversaire des droits d'un intermittent.",
+   "apres": {
+    "mois": 12
+   },
+   "source": {
+    "fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt",
+    "emetteur": "unedic",
+    "article": "9",
+    "annexe": "X",
+    "citation": "de la date anniversaire correspondant au terme des douze mois suivant la fin du contrat de travail retenue pour"
+   }
+  },
+  "enseignement": {
+   "quoi": "L'âge d'où les heures d'enseignement comptent davantage.",
+   "age": {
+    "au_moins": {
+     "ans": 50
+    }
+   },
+   "source": {
+    "fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt",
+    "emetteur": "unedic",
+    "article": "3",
+    "annexe": "X",
+    "citation": "à 120 heures pour les artistes âgés de 50 ans et plus à la date de fin du contrat de travail retenue pour l'ouverture"
+   }
+  }
+ },
+ "mois_incomplet_d_un_artiste_1285": {
+  "quoi": "Le premier ou le dernier mois incomplet d'un artiste payé au mois.",
+  "par_jour": {
+   "numerateur": 1,
+   "denominateur": 21
+  },
+  "source": {
+   "idcc": "1285",
+   "emetteur": "convention",
+   "article": "KALIARTI000037820751",
+   "citation": "le salaire de celui-ci est calculé en multipliant 1/21 du montant du salaire mensuel inscrit au contrat"
+  }
+ },
+ "cddu_audiovisuel_2642": {
+  "grille": {
+   "quoi": "Les heures que paie la grille des CDDU.",
+   "semaine": 35,
+   "journee": 7,
+   "source": {
+    "idcc": "2642",
+    "emetteur": "convention",
+    "article": "KALIARTI000042531092",
+    "citation": "35 heures 39 heures 7 heures 8 heures"
+   }
+  },
+  "court": {
+   "quoi": "La journée d'un contrat court.",
+   "contrat": {
+    "au_plus": {
+     "jours": 4
+    }
+   },
+   "diviseur": 4.5,
+   "source": {
+    "idcc": "2642",
+    "emetteur": "convention",
+    "article": "KALIARTI000018828110",
+    "citation": "Lorsque le contrat de travail (CDDU) a une durée égale ou inférieure à 4 jours, le salaire minimum journalier applicable est déterminé, pour prendre en compte l'accroissement de précarité qui en résulte, en divisant par 4, 5 le salaire minimum hebdomadaire correspondant."
+   }
+  },
+  "au_mois": {
+   "quoi": "Le mois d'un contrat long.",
+   "contrat": {
+    "au_moins": {
+     "mois": 3
+    }
+   },
+   "semaines": 3.8,
+   "part_du_smic": 130,
+   "source": {
+    "idcc": "2642",
+    "emetteur": "convention",
+    "article": "KALIARTI000018828110",
+    "citation": "Lorsque le contrat de travail (CDDU) à plein temps a une durée égale ou supérieure à 3 mois consécutifs, le salarié est rémunéré sur une base mensuelle. […] en multipliant le salaire hebdomadaire applicable par 3, 8. Cette disposition ne peut toutefois avoir pour conséquence d'instaurer un salaire minimum inférieur à 130 % du SMIC."
+   }
+  }
+ },
+ "artiste_a_la_semaine_3097": {
+  "quoi": "L'engagement d'un artiste à la semaine.",
+  "engagement": {
+   "au_moins": {
+    "semaines": 2
+   }
+  },
+  "semaine_courte": 5,
+  "semaine_longue": 6,
+  "source": {
+   "idcc": "3097",
+   "emetteur": "convention",
+   "article": "KALIARTI000028053590",
+   "citation": "l'engagement doit porter sur au moins 2 semaines ; […] cette rémunération hebdomadaire est composée de 5 cachets journaliers si la semaine de travail est de 5 jours, ou de 6 cachets journaliers si la semaine de travail est de 6 jours"
+  }
+ },
+ "echelons_3090": {
+  "quoi": "Les échelons d'ancienneté de la grille administrative.",
+  "depuis": [
+   {
+    "au_dela": {
+     "ans": 5
+    }
+   },
+   {
+    "au_dela": {
+     "ans": 10
+    }
+   },
+   {
+    "au_dela": {
+     "ans": 15
+    }
+   },
+   {
+    "au_dela": {
+     "ans": 20
+    }
+   }
+  ],
+  "source": {
+   "idcc": "3090",
+   "emetteur": "convention",
+   "article": "KALIARTI000055221784",
+   "citation": "Échelon 2 = Salariés présents dans l'entreprise et dans la fonction depuis plus de 5 ans. Échelon 3 = Salariés présents dans l'entreprise et dans la fonction depuis plus de 10 ans. Échelon 4 = Salariés présents dans l'entreprise et dans la fonction depuis plus de 15 ans. Échelon 5 = Salariés présents dans l'entreprise et dans la fonction depuis plus de 20 ans."
   }
  }
 }

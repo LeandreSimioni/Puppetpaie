@@ -25,8 +25,6 @@ use socle::echec::R;
 use crate::calcul::Paie;
 use crate::stock::Objet;
 
-/// Le plafond du maintien, en mois (L. 911-8, 1°).
-const DOUZE_MOIS: Duree<EnMois> = Duree::mois(12);
 /// « arrondie au nombre supérieur de mois » (L. 911-8, 1°) : mois par mois.
 const UN_MOIS: Duree<EnMois> = Duree::mois(1);
 
@@ -96,13 +94,15 @@ fn debut_des_contrats_consecutifs(siens: &[&Objet], debut: Jour) -> R<Jour> {
 }
 
 /// La duree de la `periode` en mois de calendrier entiers comptes depuis son debut, un mois entame compte entier
-/// (« arrondie au nombre superieur »), au plus `DOUZE_MOIS`. Le `n`-ieme mois finit la veille du meme quantieme `n`
+/// (« arrondie au nombre superieur »), au plus celle que la loi garde
+/// (`droit::regles::Portabilite`). Le `n`-ieme mois finit la veille du meme quantieme `n`
 /// mois plus tard, ou le dernier jour de ce mois-la quand il n'a pas ce quantieme (du 31/01, le premier mois finit le
 /// 28/02).
 fn mois_arrondis(periode: &Periode) -> R<Duree<EnMois>> {
     let debut = periode.debut();
+    let garde = droit::regles::regles()?.portabilite.duree;
     let mut n = Duree::mois(0);
-    while n < DOUZE_MOIS {
+    while garde.retient(n.plus(UN_MOIS)) {
         n = n.plus(UN_MOIS);
         let meme_quantieme = debut.apres(n)?;
         let fin_du_mois = if meme_quantieme.meme_quantieme(&debut) { meme_quantieme.veille()? } else { meme_quantieme };

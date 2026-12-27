@@ -40,12 +40,9 @@ use crate::Avis;
 use crate::variables::VariablesDeLaCompagnie;
 use droit::contexte::Contexte;
 use droit::maintien::{self as dm, Base, Droit, DureeDUneTranche, MaintienDeSalaire, Origine};
-use socle::date::{Duree, EnJours, EnMois};
+use socle::date::{Duree, EnJours};
 use droit::natures::Nature;
 
-/// Les jours deja indemnises se comptent dans les douze mois qui precedent l'arret (D1226-4 : « durant les douze mois
-/// antérieurs », `atelier/reference/sources/code-du-travail/xml/D1226-4.xml`).
-const DOUZE_MOIS: Duree<EnMois> = Duree::mois(12);
 use droit::permanents::{net_de_csg_crds, Principe, PrincipeAccident};
 use socle::date::{Jour, Periode};
 use socle::echec::R;
@@ -170,7 +167,7 @@ pub fn taux_des_jours(r: &MaintienDeSalaire, arret: &Periode, deja: Duree<EnJour
             fins.iter().position(|f| f.as_ref().is_none_or(|f| rang < *f))
         };
         out.push(match tranche {
-            Some(k) => dm::fraction(r.tranches[k].taux),
+            Some(k) => r.tranches[k].taux.en_coefficient(),
             None => Coefficient::ZERO,
         });
     }
@@ -197,8 +194,8 @@ pub fn fin_possible(r: &MaintienDeSalaire, arret: &Periode) -> R<Jour> {
 /// (`jours_deja_indemnises` : ce qu'aucun arret du magasin ne porte).
 pub fn deja_indemnises(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &ArretSaisi, nat: &Nature, t: Texte) -> R<Duree<EnJours>> {
     let premier = crate::imprevus::premier_jour_d_arret(imp)?;
-    // Les douze mois qui precedent son premier jour.
-    let fenetre = Periode::du_au(premier.avant(DOUZE_MOIS)?, premier.veille()?)?;
+    // Les mois qui precedent son premier jour (D1226-4).
+    let fenetre = Periode::du_au(premier.avant(droit::regles::regles()?.indemnites_deja_percues.durant)?, premier.veille()?)?;
     let mut total = Duree::jours(0);
     if let Some(saisis) = imp.jours_deja_indemnises {
         total = total.plus(saisis);
@@ -760,7 +757,7 @@ pub fn ij_de_principe(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
                 Ok(b) => b,
                 Err(au_releve) => return Ok(au_releve),
             };
-            let (brute, majoree) = montants_d_accident(brut, mensuel.fois(12), p)?;
+            let (brute, majoree) = montants_d_accident(brut, mensuel.sur_l_annee(), p)?;
             Ok(IjDePrincipe::Calculee(IjCalculee {
                 brute,
                 nette: net_de_csg_crds(brute, p.csg, p.crds),

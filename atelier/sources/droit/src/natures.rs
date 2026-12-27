@@ -1713,8 +1713,7 @@ impl Proprietes {
 /// conversion du mois a la semaine : les heures d'un jour travaille (`crate::conges::heures_par_jour`) et les heures par
 /// semaine qu'un palier de minimum compte (`crate::minima::HeuresDuContrat`) la lisent.
 pub fn heures_par_semaine(par_mois: socle::grandeurs::Heures) -> R<socle::grandeurs::Heures> {
-    let m = &crate::regles::regles()?.mensualisation;
-    Ok(par_mois.fois(m.mois).reparties_sur(m.semaines).au_centieme())
+    Ok(crate::regles::regles()?.mensualisation.semaines_par_mois.le_tout(par_mois).au_centieme())
 }
 
 impl Nature {

@@ -45,7 +45,7 @@
 
 use crate::allocation::{ActiviteReprise, Allocation};
 use crate::emplois::AnnexeChomage;
-use socle::date::{Duree, Jour, Periode};
+use socle::date::{Jour, Periode};
 use socle::echec::R;
 use socle::grandeurs::{Heures, Jours, Montant, MontantUnitaire, Taux};
 use socle::mois::{Annee, Mois};
@@ -311,7 +311,7 @@ pub fn participation_retraite(t: &Allocation, annexe: AnnexeChomage, salaire: Mo
         Some(s) => s,
         None => return Err(socle::refus!("le salaire journalier moyen ne se calcule pas : aucune heure travaillée")),
     };
-    let due = sjm.fois_taux(t.participation.taux).fois(1);
+    let due = sjm.fois_taux(t.participation.taux).d_une_unite();
     let apres = (allocation - due).max(t.aj_minimale.montant).min(allocation);
     Ok((sjm, allocation - apres, apres))
 }
@@ -396,7 +396,7 @@ fn franchise_de_salaires(t: &Allocation, salaires: Montant, sjm: MontantUnitaire
     let smic_journalier = semaine.reparti_sur(f.jours_par_semaine as usize).au_centime();
     let absent = || socle::fichiers::absent("le SMIC de la franchise de salaires");
     let des_salaires = salaires.rapport(smic_mensuel).ok_or_else(absent)?;
-    let du_sjm = sjm.fois(1).rapport(smic_journalier * f.smic_journaliers).ok_or_else(absent)?;
+    let du_sjm = sjm.d_une_unite().rapport(smic_journalier * f.smic_journaliers).ok_or_else(absent)?;
     let jours = entiers((Jours::UN * (des_salaires * du_sjm) - f.jours_deduits).max(Jours::ZERO))?;
     let sur = mois.min(f.mois_de_repartition as usize);
     if sur == 0 {
@@ -414,6 +414,11 @@ fn prendre(j: &mut Jours, du: Jours) -> Jours {
     pris
 }
 
+/// LA DATE ANNIVERSAIRE des droits qu'ouvre un contrat fini le `fin` (art. 9 §1 c).
+pub fn date_anniversaire(fin: Jour) -> R<Jour> {
+    fin.apres(crate::regles::regles()?.droits_au_chomage.date_anniversaire.apres)
+}
+
 /// LE DEBUT DE L'ANNEE ET SON DELAI D'ATTENTE (art. 9, 22, 23 §1 ; guide, exemple 9 ; voir le module) : le lendemain de la
 /// fin de contrat, ou de la date anniversaire precedente quand elle vient apres ; le delai (aucun : il ne se tire pas des
 /// textes).
@@ -422,7 +427,7 @@ fn debut_et_delai(t: &Allocation, o: &OuvertureDesDroits) -> R<(Jour, Option<Jou
     Ok(match o.anniversaire {
         None => (lendemain_de_la_fin, Some(t.delai_d_attente.jours)),
         Some(da) if da >= o.fin => (da.lendemain()?, Some(Jours::ZERO)),
-        Some(da) => match da.apres(Duree::mois(12))? < lendemain_de_la_fin {
+        Some(da) => match date_anniversaire(da)? < lendemain_de_la_fin {
             true => (lendemain_de_la_fin, Some(t.delai_d_attente.jours)),
             false => (lendemain_de_la_fin, None),
         },
@@ -435,7 +440,7 @@ fn debut_et_delai(t: &Allocation, o: &OuvertureDesDroits) -> R<(Jour, Option<Jou
 /// annee : la date anniversaire precedente tombe au terme de ces douze mois, ou apres.
 pub fn annee(t: &Allocation, o: &OuvertureDesDroits, travail: &[TravailDuMois], pmss: &dyn Fn(Annee) -> R<Option<Montant>>) -> R<Option<AnneeDeChomage>> {
     let (debut, delai_total) = debut_et_delai(t, o)?;
-    let fin = o.fin.apres(Duree::mois(12))?;
+    let fin = date_anniversaire(o.fin)?;
     if debut > fin {
         return Ok(None);
     }

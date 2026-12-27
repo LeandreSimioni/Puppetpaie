@@ -6,9 +6,9 @@ use std::sync::{Arc, OnceLock};
 use crate::source::{regle, Fondement};
 use socle::echec::R;
 use socle::date::{Duree, EnJours, EnMois, JoursOuvrables};
-use socle::grandeurs::{Coefficient, Effectif, Heures, Taux};
-use socle::mois::{JourDUnMois, MoisDeLAnnee};
-use socle::valeur_de_texte::{Borne, Rang};
+use socle::grandeurs::{Cachets, Coefficient, Effectif, Heures, HeuresParUnite, Montant, Taux};
+use socle::mois::{Annee, JourDUnMois, MoisDeLAnnee};
+use socle::valeur_de_texte::{Borne, FractionDeTexte, JourDUneAnnee, Rang};
 
 /// `regles-base.json`, entier.
 #[derive(Debug, Clone, serde::Deserialize)]
@@ -30,6 +30,23 @@ pub struct Regles {
     pub conges_a_la_caisse: CongesALaCaisse,
     pub mission_a_l_etranger: MissionALEtranger,
     pub mensualisation: Mensualisation,
+    pub taxe_sur_les_salaires: TaxeSurLesSalaires,
+    pub tarif_d_un_artiste: TarifDUnArtiste,
+    pub etablissement_neuf: EtablissementNeuf,
+    pub affectation_sur_un_lieu: AffectationSurUnLieu,
+    pub portabilite: Portabilite,
+    pub indemnites_deja_percues: IndemnitesDejaPercues,
+    pub abonnement_de_transport: AbonnementDeTransport,
+    pub formule_de_la_reduction: FormulesDeLaReduction,
+    pub droits_au_chomage: DroitsAuChomage,
+    /// CCNEAC, X.3.
+    pub mois_incomplet_d_un_artiste_1285: MoisIncompletDUnArtiste,
+    /// CCN 2642, IV.2.
+    pub cddu_audiovisuel_2642: CdduAudiovisuel,
+    /// CCN 3097, titre III.
+    pub artiste_a_la_semaine_3097: ArtisteALaSemaine,
+    /// CCN 3090, la grille administrative.
+    pub echelons_3090: EchelonsDAnciennete,
 }
 
 /// LA SEULE LECTURE DE `regles-base.json` : sa forme.
@@ -406,9 +423,217 @@ regle! {
 }
 
 regle! {
-    /// Les semaines que font les mois d'une annee payee au mois (`natures::heures_par_semaine`).
+    /// Combien de fois les heures d'un mois font celles d'une semaine (`natures::heures_par_semaine`).
     pub struct Mensualisation {
-        pub semaines: usize,
-        pub mois: usize,
+        pub semaines_par_mois: FractionDeTexte,
+    }
+}
+
+/// CE QUE LA TAXE SUR LES SALAIRES A DE FIXE D'UNE ANNEE A L'AUTRE (`documents::taxe_sur_les_salaires`) ; ses taux et ses
+/// seuils de l'annee sont au bareme (`forme_bareme::TaxeSurLesSalaires`).
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TaxeSurLesSalaires {
+    pub hors_de_la_taxe: PartSoumiseALaTva,
+    pub decote: DecoteDeLaTaxe,
+    pub versements: VersementsDeLaTaxe,
+}
+
+regle! {
+    /// La part de ses recettes soumise a la TVA qui met une compagnie hors de la taxe.
+    pub struct PartSoumiseALaTva {
+        pub part: Borne<Taux>,
+    }
+}
+
+regle! {
+    /// La decote : cette fraction de ce qui separe la taxe de la limite de l'annee.
+    pub struct DecoteDeLaTaxe {
+        pub fraction: FractionDeTexte,
+    }
+}
+
+regle! {
+    /// Quand la taxe se verse, selon celle de l'annee d'avant : `annuel`, une fois, avec la declaration due a l'`echeance` ;
+    /// `mensuel` ; sinon par trimestre.
+    pub struct VersementsDeLaTaxe {
+        pub annuel: Borne<Montant>,
+        pub echeance: JourDUneAnnee,
+        pub mensuel: Borne<Montant>,
+    }
+}
+
+regle! {
+    /// La part des taux du regime general qu'un artiste paie (`bareme::taux_atmp_du_statut`, `bareme::bareme_vm`).
+    pub struct TarifDUnArtiste {
+        pub part: Taux,
+    }
+}
+
+regle! {
+    /// Les annees civiles, apres celle de sa creation, ou un etablissement a le taux collectif de son risque
+    /// (`bareme::etablissement_neuf`) ; `avant` : la premiere annee que regit un autre texte.
+    pub struct EtablissementNeuf {
+        pub annees: Duree<EnMois>,
+        pub avant: Annee,
+    }
+}
+
+/// UN GRAND DEPLACEMENT SUR UN MEME LIEU DE TRAVAIL (arrete du 4 septembre 2025, art. 5, II) : la limite de ses indemnites
+/// baisse avec les mois (`engagement::PalierDAffectation`).
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AffectationSurUnLieu {
+    pub premiere_baisse: PremiereBaisse,
+    pub seconde_baisse: SecondeBaisse,
+}
+
+regle! {
+    /// La part de la limite gardee `depuis` tant de mois, et jusqu'ou.
+    pub struct PremiereBaisse {
+        pub part: Taux,
+        pub depuis: Borne<Duree<EnMois>>,
+        pub jusqu_a: Borne<Duree<EnMois>>,
+    }
+}
+
+regle! {
+    /// La part de la limite gardee `depuis` tant de mois ; apres la fin du dernier, plus aucun forfait.
+    pub struct SecondeBaisse {
+        pub part: Taux,
+        pub depuis: Borne<Duree<EnMois>>,
+        pub jusqu_au: Rang<EnMois>,
+    }
+}
+
+impl AffectationSurUnLieu {
+    /// Ses trois textes, pour l'avis qui l'explique.
+    pub fn selon(&self) -> crate::avis::Selon {
+        crate::avis::Selon::from(&self.premiere_baisse.source).avec(&self.seconde_baisse.source)
+    }
+}
+
+regle! {
+    /// La duree du maintien des garanties apres le contrat, au plus (`engagement::portabilite`).
+    pub struct Portabilite {
+        pub duree: Borne<Duree<EnMois>>,
+    }
+}
+
+regle! {
+    /// Les mois d'avant l'arret ou se comptent les jours deja indemnises (`engagement::maintien::deja_indemnises`).
+    pub struct IndemnitesDejaPercues {
+        pub durant: Duree<EnMois>,
+    }
+}
+
+regle! {
+    /// La part de l'abonnement que la compagnie prend en charge obligatoirement (`engagement::abonnement_au_dela`).
+    pub struct AbonnementDeTransport {
+        pub part: Taux,
+    }
+}
+
+/// CE QUE LES DEUX FORMULES DE LA REDUCTION GENERALE ONT DE FIXE (`reduction::reduction_generale`) ; leurs parametres de
+/// l'annee sont au bareme.
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FormulesDeLaReduction {
+    /// Jusqu'a 2025.
+    pub par_t: DiviseurDeT,
+    /// Depuis 2026.
+    pub par_tdelta: FractionDuCrochet,
+}
+
+regle! {
+    /// Le diviseur du parametre T.
+    pub struct DiviseurDeT {
+        pub diviseur: Coefficient,
+    }
+}
+
+regle! {
+    /// Ce que la formule prend du crochet.
+    pub struct FractionDuCrochet {
+        pub fraction: FractionDeTexte,
+    }
+}
+
+/// CE QUE LES ANNEXES VIII ET X FIXENT des droits d'un intermittent, hors de l'allocation (`allocation::Allocation`).
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DroitsAuChomage {
+    pub date_anniversaire: DateAnniversaire,
+    pub enseignement: AgeDeLEnseignement,
+}
+
+regle! {
+    /// De la fin du contrat qui ouvre les droits a leur date anniversaire.
+    pub struct DateAnniversaire {
+        pub apres: Duree<EnMois>,
+    }
+}
+
+regle! {
+    /// L'age d'ou les heures d'enseignement ont leur plafond haut (`cumul::plafond_enseignement`).
+    pub struct AgeDeLEnseignement {
+        pub age: Borne<Duree<EnMois>>,
+    }
+}
+
+regle! {
+    /// La part du salaire mensuel que vaut un jour ouvre d'un premier ou d'un dernier mois incomplet (`periodes::part_du_mois`).
+    pub struct MoisIncompletDUnArtiste {
+        pub par_jour: FractionDeTexte,
+    }
+}
+
+/// LE MINIMUM D'UN CDDU DE LA 2642 selon la duree du contrat, depuis la semaine de sa grille (`engagement::minima`).
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CdduAudiovisuel {
+    pub grille: HeuresDeLaGrille,
+    pub court: CdduCourt,
+    pub au_mois: CdduAuMois,
+}
+
+regle! {
+    /// Les heures de la semaine et de la journee que la grille paie.
+    pub struct HeuresDeLaGrille {
+        pub semaine: HeuresParUnite,
+        pub journee: HeuresParUnite,
+    }
+}
+
+regle! {
+    /// La journee d'un `contrat` court : la semaine divisee par `diviseur`.
+    pub struct CdduCourt {
+        pub contrat: Borne<Duree<EnJours>>,
+        pub diviseur: Coefficient,
+    }
+}
+
+regle! {
+    /// Le mois d'un `contrat` long : `semaines` fois la semaine, et pas moins que cette part du SMIC.
+    pub struct CdduAuMois {
+        pub contrat: Borne<Duree<EnMois>>,
+        pub semaines: Coefficient,
+        pub part_du_smic: Taux,
+    }
+}
+
+regle! {
+    /// L'engagement d'un artiste a la semaine : la duree de l'engagement, et les cachets d'une semaine de cinq et de six jours.
+    pub struct ArtisteALaSemaine {
+        pub engagement: Borne<Duree<EnJours>>,
+        pub semaine_courte: Cachets,
+        pub semaine_longue: Cachets,
+    }
+}
+
+regle! {
+    /// Un echelon de plus a chacun de ces temps passes dans l'entreprise et dans la fonction.
+    pub struct EchelonsDAnciennete {
+        pub depuis: Vec<Borne<Duree<EnMois>>>,
     }
 }

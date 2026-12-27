@@ -21,6 +21,8 @@ pub struct Jour {
 /// calendrier les fixe, aucun texte ne les change. Un mois n'a pas de nombre de jours : celui qu'un texte lui donne (30, 21)
 /// est une valeur de ce texte, et se lit avec lui (`valeur_de_texte`).
 pub(crate) const MOIS_D_UNE_ANNEE: u32 = 12;
+/// Un trimestre civil.
+const MOIS_D_UN_TRIMESTRE: u32 = 3;
 pub(crate) const JOURS_D_UNE_SEMAINE: u32 = 7;
 
 /// UNE DUREE DE DROIT (« Le glossaire ») : des jours (`Duree<EnJours>`) ou des mois de calendrier (`Duree<EnMois>`), de
@@ -200,7 +202,37 @@ impl crate::ecriture::EcritureDeCase for Duree<EnJours> {
     }
 }
 
+/// L'anciennete que fait une duree qu'un texte dit (« plus de 10 ans »), pour s'y comparer.
+impl From<Duree<EnMois>> for Anciennete {
+    fn from(d: Duree<EnMois>) -> Anciennete {
+        Anciennete::mois_fixes(d.0)
+    }
+}
+
 impl Duree<EnMois> {
+    /// UN TRIMESTRE CIVIL : trois mois de calendrier.
+    pub const TRIMESTRE: Duree<EnMois> = Duree::de(MOIS_D_UN_TRIMESTRE);
+
+    /// Ce qui s'est ecoule du trimestre civil avant le mois de numero `m` (mai : un mois).
+    pub(crate) fn rang_dans_le_trimestre(m: u32) -> Duree<EnMois> {
+        Duree::de((m - 1) % MOIS_D_UN_TRIMESTRE)
+    }
+
+    /// Combien de mois elle compte, pour en prendre autant dans une liste.
+    pub fn combien(self) -> usize {
+        self.0 as usize
+    }
+
+    /// Chacun de ses mois avant `fin`, du plus proche au plus lointain.
+    pub fn mois_avant(self, fin: crate::mois::Mois) -> impl Iterator<Item = R<crate::mois::Mois>> {
+        (1..=self.0).map(move |i| fin.avant(Duree::de(i)))
+    }
+
+    /// La part de `g` que ses mois font d'une annee (une prime annuelle, pour trois mois) : le produit, puis le quotient.
+    pub fn part_de_l_annee<G: crate::grandeurs::Grandeur>(self, g: G) -> G {
+        crate::grandeurs::fraction_de(g, self.0, MOIS_D_UNE_ANNEE)
+    }
+
     /// `n` mois de calendrier, qu'un texte fixe.
     pub const fn mois(n: u32) -> Duree<EnMois> {
         Duree::de(n)
@@ -781,6 +813,11 @@ impl Anciennete {
     /// `n` annees qu'un texte fixe, douze mois chacune.
     pub fn ans(n: u32) -> Anciennete {
         Anciennete(Fraction::entier(i128::from(n) * i128::from(MOIS_D_UNE_ANNEE)))
+    }
+
+    /// SES ANNEES ENTIERES, comptees (« un pourcentage par année de presence », les anniversaires d'un contrat).
+    pub fn annees_entieres(self) -> R<u32> {
+        self.fois_entieres(Anciennete::ans(1))
     }
 
     /// `d` annees (un seuil d'un texte, un oracle) : la porte d'un nombre d'annees, douze mois chacune.

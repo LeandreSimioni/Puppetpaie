@@ -3,7 +3,8 @@
 //! jour »). Les livraisons LEGI parues depuis le releve depose s'appliquent en memoire ; tout article releve dont la
 //! version qui vaut n'est plus la meme, dont le texte se corrige, qui n'en a plus, ou dont une version a venir est parue,
 //! finit la commande en echec, avec chaque endroit du depot qui le cite. Rien ne s'ecrit : `moissonner` depose le texte
-//! neuf et eteint la sonnerie ; une citation qui ne s'y lit plus rougit alors son test (`moteur/tests/fichiers/sources.rs`).
+//! neuf et eteint la sonnerie ; une citation qui ne s'y lit plus empeche alors la fabrication du programme
+//! (`moteur/fabrication/sources.rs`).
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};

@@ -55,12 +55,6 @@ pub struct ReductionGenerale {
     pub agirc_arrco: Montant,
 }
 
-/// 0,6 : le diviseur du parametre T de la formule de la reduction (`FormuleDeReduction::Fillon`).
-const SIX_DIXIEMES: Coefficient = Coefficient::dixiemes(6);
-
-/// 2 : le diviseur du crochet de la formule de la reduction.
-const DEUX: Coefficient = Coefficient::entier_fixe(2);
-
 /// La reduction generale degressive unique d'un contrat, ou `None` (art. D. 241-7 CSS ; `rg` : la section
 /// `reduction_generale` de la pile).
 pub fn reduction_generale(
@@ -84,10 +78,10 @@ pub fn reduction_generale(
         let rapport = (smic_ref * plafond).rapport(brut).ok_or_else(|| par_zero(false))?;
         if fillon {
             let t = requis(rg.t.map(|n| n.0), "t")?;
-            let x = diviser(t, SIX_DIXIEMES)? * (rapport - Coefficient::UN);
+            let x = diviser(t, crate::regles::regles()?.formule_de_la_reduction.par_t.diviseur)? * (rapport - Coefficient::UN);
             coefficient = socle::grandeurs::decimales_ecrites(t.min(x).au_dix_millieme(), 4);
         } else {
-            let crochet = Coefficient::UN.min(diviser(rapport - Coefficient::UN, DEUX)?);
+            let crochet = Coefficient::UN.min(crate::regles::regles()?.formule_de_la_reduction.par_tdelta.fraction.de(rapport - Coefficient::UN));
             let puissance = requis(rg.puissance, "puissance")?;
             // La phrase du refus cite les deux nombres : sa porte.
             let terme = crochet

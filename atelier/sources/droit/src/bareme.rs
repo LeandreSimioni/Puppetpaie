@@ -18,7 +18,7 @@ use crate::avis::{texte_de, Avis};
 use crate::dit;
 use crate::source::Fondement;
 use crate::fiche::{CaseARemplir, CaseEntreprise, ChampsEntreprise, Lue, ChampsSalarie, Etablissement, Nic, SalarieDuContrat, Siret, Statut, StatutCategorielRc, IDCC_3090};
-use socle::date::{Duree, EnMois, Jour};
+use socle::date::Jour;
 use socle::mois::Annee;
 use socle::echec::{Lieu, Echec, R};
 use socle::grandeurs::{courte, Coefficient, Taux};
@@ -1619,10 +1619,12 @@ pub fn surcharger(mut bar: Pile, fiche: &ChampsEntreprise, nic: &Nic) -> R<Pile>
 
 // ------------------------------------------- le versement mobilite, le local
 
-/// LA PART DES TAUX QU'UN ARTISTE PAIE : l'abattement de 30 % sur les taux de l'arrete du 24/01/1975, que le bareme cuit
-/// dans ses taux (`bareme_du_statut`) et que le moteur applique aux taux qu'il ne lit pas d'un bareme d'artiste : le
-/// versement mobilite (`bareme_vm`) et le taux AT/MP d'une ligne du bordereau Urssaf (`dsn::taux_at_du_ctp`).
-pub const PART_DES_TAUX_D_UN_ARTISTE: Taux = Taux::points(70);
+/// UN TAUX DU REGIME GENERAL, TEL QU'UN ARTISTE LE PAIE (`regles::TarifDUnArtiste`) : le bareme cuit l'abattement dans ses
+/// taux (`bareme_du_statut`), et le moteur l'applique a ceux qu'il ne lit pas d'un bareme d'artiste, le versement mobilite
+/// (`bareme_vm`) et le taux AT/MP (`taux_atmp_du_statut`). Sans arrondi.
+fn tarif_d_un_artiste(taux: Taux) -> R<Taux> {
+    Ok(taux * crate::regles::regles()?.tarif_d_un_artiste.part.en_coefficient())
+}
 
 /// LE VERSEMENT MOBILITE D'UNE PAIE : son taux, la commune (code INSEE) de l'etablissement, l'autorite organisatrice qui
 /// l'a institue quand la surcouche la nomme.
@@ -1726,7 +1728,7 @@ impl SorteDeMobilite {
     }
 
     /// Son CTP au bordereau Urssaf : celui des artistes, a taux minore (leur taux abattu de 30 %,
-    /// `PART_DES_TAUX_D_UN_ARTISTE`), ou celui des autres (la table des CTP : 921 et 927 « MOBILITE ARTISTES TX MINORE
+    /// `tarif_d_un_artiste`), ou celui des autres (la table des CTP : 921 et 927 « MOBILITE ARTISTES TX MINORE
     /// 30% », 822 « VM REGIONAL ET RURAL-TX MINO », `logiciel/donnees/urssaf-codes-types-personnel.csv`). Le 822 aux
     /// artistes : l'Urssaf range le versement mobilite parmi leurs « taux réduits » (« La réduction de taux est de 30 % »,
     /// `urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20261123.txt`, l. 40-53), et Bercy infos dit « En
@@ -1800,10 +1802,9 @@ pub fn bareme_vm(mut bar: Pile, sal: &SalarieDuContrat, fin_periode: &Jour) -> R
     }
     let versements = versements_mobilite(&bar, fin_periode)?;
     let artiste = *sal.statut.exigee(&sal, crate::fiche::CaseSalarie::Statut)? == Statut::Artiste;
-    let facteur = if artiste { PART_DES_TAUX_D_UN_ARTISTE.en_coefficient() } else { Coefficient::UN };
     let org = org_urssaf(&bar)?;
     for v in versements {
-        let taux = (v.taux * facteur).au_pair(3);
+        let taux = if artiste { tarif_d_un_artiste(v.taux)? } else { v.taux }.au_pair(3);
         // L'ASSIETTE MAJOREE (CSS L. 243-1-3, 1° ; D. 243-0-2, 1° : 11,5 %) : l'employeur affilie a une caisse de conges
         // acquitte le versement mobilite du sur les indemnites de conges par une majoration de son assiette (lettre
         // circulaire Acoss 2013-019, § 1.3) -- celle du FNAL, `majoration_conges_115`, qui vaut 1 pour un permanent.
@@ -2597,14 +2598,6 @@ pub fn risques_de(bar: &Pile) -> Vec<RisqueAtmp> {
         .collect()
 }
 
-/// La derniere annee de cotisations a laquelle s'applique D. 242-6-17 dans sa version LEGIARTI000022446511 : la version
-/// issue du decret n° 2026-951 s'applique aux cotisations dues a compter de 2027 (sa note,
-/// `code-de-la-securite-sociale/xml/D242-6-17.xml`).
-const DERNIERE_ANNEE_D242_6_17_DE_2012: Annee = socle::annee!("2026");
-
-/// « Les deux annees civiles suivantes » l'annee de la creation (D. 242-6-17).
-const ANNEES_D_UN_ETABLISSEMENT_NEUF: Duree<EnMois> =Duree::annees(2);
-
 /// UN ETABLISSEMENT NOUVELLEMENT CREE EN `an` : « les taux nets collectifs sont applicables aux etablissements nouvellement
 /// crees durant l'annee de leur creation et les deux annees civiles suivantes, quel que soit leur effectif ou celui de
 /// l'entreprise dont ils relevent » (D. 242-6-17, version applicable aux cotisations jusqu'a 2026,
@@ -2612,8 +2605,9 @@ const ANNEES_D_UN_ETABLISSEMENT_NEUF: Duree<EnMois> =Duree::annees(2);
 /// l'arrete pour son risque, TC ou non (`routes::atmp`, qui l'inscrit). Ce que cet article excepte (un
 /// etablissement issu d'un precedent, le taux unique d'une entreprise qui l'a choisi) se dit par le taux notifie. A compter
 /// de 2027, la version du decret n° 2026-951 ne se lit pas ici.
-pub fn etablissement_neuf(e: &Etablissement, an: Annee) -> bool {
-    e.ouverture.dite().is_some_and(|o| an <= DERNIERE_ANNEE_D242_6_17_DE_2012 && (o.annee() == an || an.les_precedentes(ANNEES_D_UN_ETABLISSEMENT_NEUF).contains(&o.annee())))
+pub fn etablissement_neuf(e: &Etablissement, an: Annee) -> R<bool> {
+    let regle = &crate::regles::regles()?.etablissement_neuf;
+    Ok(e.ouverture.dite().is_some_and(|o| an < regle.avant && (o.annee() == an || an.les_precedentes(regle.annees).contains(&o.annee()))))
 }
 
 /// L'etablissement est-il dans le Haut-Rhin, le Bas-Rhin ou la Moselle (art. 4 de l'arrete) ? Lu dans les deux premiers
@@ -2762,10 +2756,10 @@ pub fn taux_atmp_applique(dit: &crate::fiche::TauxAtmp, an: Annee, socle_an: Opt
 /// de renseigner le taux abattu », fiche net-entreprises 863, `net-entreprises-base-connaissances/net-entreprises-fiche863-
 /// code-risque-taux-atmp-20250409.txt`, l. 121-133), celui des autres est le taux notifie. Sans arrondi : la paie l'ecrit a
 /// trois decimales (`bareme_atmp`), le bordereau a deux.
-pub fn taux_atmp_du_statut(taux: Taux, statut: Option<Statut>) -> Taux {
+pub fn taux_atmp_du_statut(taux: Taux, statut: Option<Statut>) -> R<Taux> {
     match statut {
-        Some(Statut::Artiste) => taux * PART_DES_TAUX_D_UN_ARTISTE.en_coefficient(),
-        _ => taux,
+        Some(Statut::Artiste) => tarif_d_un_artiste(taux),
+        _ => Ok(taux),
     }
 }
 

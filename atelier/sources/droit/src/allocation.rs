@@ -548,7 +548,7 @@ pub fn affiliation_des_droits(catalogues: &Catalogues, c: &Constantes, r: &Readm
 /// retenue pour l'ouverture » ; INFERENCE, dite dans `allocation-intermittents.json`). Aucune ligne qui finit ce jour ou
 /// avant ne compte a la readmission (art. 9 §1 a, `affiliation`).
 pub fn fin_qui_a_ouvert(anniversaire: Jour) -> R<Jour> {
-    anniversaire.avant(Duree::mois(12))
+    anniversaire.avant(crate::regles::regles()?.droits_au_chomage.date_anniversaire.apres)
 }
 
 /// L'AFFILIATION A LA FIN DE CONTRAT `fin` (art. 3 ; art. 9 §1 a et b) : les lignes `lignes` de `salarie` dont la fin

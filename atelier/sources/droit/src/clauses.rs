@@ -2,7 +2,7 @@
 //! licenciement et de retraite, maintien de salaire, prime d'anciennete, heures en plus, remise du contrat.
 //!
 //! Le catalogue est `clauses-conventionnelles-base.json`, lu par sa forme (`Table`) une fois tant que le fichier ne
-//! change pas ; chaque clause y porte le texte qui la fonde (`source`, verifie par `moteur/tests/fichiers/sources.rs`).
+//! change pas ; chaque clause y porte le texte qui la fonde (`source`, verifie par `moteur/fabrication/sources.rs`).
 //! Le module rend ce que dit la convention, ou ce qui manque pour le dire ; il ne choisit pas entre la convention et la
 //! loi (l'appelant : `engagement::solde`).
 
@@ -16,6 +16,7 @@ use crate::permanents::PartDuContrat;
 use crate::source::forme_notee as forme;
 use serde::Deserialize;
 use socle::date::{Anciennete, Duree, EnJours, EnMois, Jour};
+use socle::valeur_de_texte::Borne;
 use socle::forme::en_ordre;
 use socle::echec::R;
 use socle::grandeurs::{Coefficient, Heures, Jours, JoursParSemaine, MoisDeSalaire, Montant, Taux};
@@ -447,9 +448,10 @@ forme! {
     }
 }
 
-forme! {
+crate::source::regle! {
+    /// L'anciennete qu'il faut a un cadre de direction pour la clause de sa mise a la retraite.
     pub struct CadreDeDirection {
-        pub article: String,
+        pub anciennete: Borne<Duree<EnMois>>,
     }
 }
 
@@ -550,8 +552,7 @@ forme! {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TrancheDeMaintien {
-    #[serde(deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::deserialize")]
-    pub taux: socle::grandeurs::Taux,
+    pub taux: crate::maintien::PartMaintenue,
     #[serde(default, deserialize_with = "Duree::en_jours_opt")]
     pub jours: Option<Duree<EnJours>>,
     #[serde(default, deserialize_with = "Duree::en_mois_opt")]
@@ -1336,8 +1337,8 @@ pub struct Retraite {
     pub article: Option<String>,
     pub hors_primes: bool,
     pub prevenance_mois: Option<Duree<EnMois>>,
-    /// L'article de la clause du cadre de direction (mise a la retraite).
-    pub cadre_de_direction: Option<String>,
+    /// L'anciennete que demande la clause du cadre de direction (mise a la retraite).
+    pub cadre_de_direction: Option<Borne<Duree<EnMois>>>,
     pub pourquoi: Option<Detail>,
     /// Les textes qui la disent, celui du cadre de direction a la suite.
     pub selon: Selon,
@@ -1391,7 +1392,7 @@ pub fn indemnite_mise_a_la_retraite(idcc: Option<&Idcc>, anciennete: Anciennete,
     let cadre_de_direction = sec.cadre_de_direction.as_ref().filter(|_| !a_des_paliers && !a_des_taux);
     let mut selon = Selon::from(texte_de(&sec.source, &FICHIER, "mise_a_la_retraite")?);
     if let Some(c) = cadre_de_direction {
-        selon = selon.avec(texte_de(&c.source, &FICHIER, "mise_a_la_retraite.cadre_de_direction")?);
+        selon = selon.avec(&c.source);
     }
     Ok(Retraite {
         releve: true,
@@ -1402,7 +1403,7 @@ pub fn indemnite_mise_a_la_retraite(idcc: Option<&Idcc>, anciennete: Anciennete,
         // Un bareme par paliers ne dit pas de salaire hors primes.
         hors_primes: !a_des_paliers && sec.hors_primes == Some(true),
         prevenance_mois: sec.prevenance_mois,
-        cadre_de_direction: cadre_de_direction.map(|c| c.article.clone()),
+        cadre_de_direction: cadre_de_direction.map(|c| c.anciennete),
         pourquoi: None,
         selon,
     })
@@ -1537,7 +1538,7 @@ pub fn prime_anciennete<'g>(
     })?;
     let annees = Anciennete::revolue(&debut, jour).ans_revolus();
     // Un pourcentage par annee de presence a partir de la `apres_annees`-ieme, comprise.
-    let presence_comptee = if annees >= sec.apres_annees { annees.au_dela_de(sec.apres_annees).fois_entieres(Anciennete::ans(1))? + 1 } else { 0 };
+    let presence_comptee = if annees >= sec.apres_annees { annees.au_dela_de(sec.apres_annees).annees_entieres()? + 1 } else { 0 };
     let pourcentage = sec.plafond_pourcentage.min(sec.pourcentage_par_annee.fois(presence_comptee as usize));
     if pourcentage <= Taux::ZERO {
         return Ok(None);
@@ -1597,6 +1598,6 @@ pub fn prime_anciennete<'g>(
         salaires.get(niveau).ok_or_else(|| manque(&format!("prime_anciennete.salaires_conventionnels.technique.{}", niveau)))?
     };
     let salaire = grille.montant_de_la_partie(&crate::minima::MontantRepris { annexe: crate::minima::PartieDeLaConvention::de_l_annexe(sec.annexe), montants: ligne.clone(), a_l_heure: false })?;
-    let base = salaire.ok_or_else(|| manque(&format!("prime_anciennete.salaires_conventionnels : {}", ligne)))?.fois(1);
+    let base = salaire.ok_or_else(|| manque(&format!("prime_anciennete.salaires_conventionnels : {}", ligne)))?.d_une_unite();
     Ok(Some(prime(Some(base), None)))
 }
