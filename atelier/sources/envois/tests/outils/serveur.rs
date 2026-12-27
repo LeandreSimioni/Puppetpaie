@@ -1,7 +1,6 @@
 //! Le faux serveur HTTP des essais : local (127.0.0.1), un fil par connexion. Ecrit une fois ; les aides de `moteur`
 //! l'incluent (`moteur/tests/outils/mod.rs`).
 
-use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::{Arc, Mutex};
 
@@ -93,12 +92,4 @@ pub fn serveur(f: impl Fn(&Requete) -> Option<Vec<u8>> + Send + Sync + 'static) 
         }
     });
     (base, recu)
-}
-
-/// Un port où personne n'écoute (« réseau injoignable »).
-pub fn port_ferme() -> String {
-    let l = TcpListener::bind("127.0.0.1:0").unwrap();
-    let u = format!("http://127.0.0.1:{}", l.local_addr().unwrap().port());
-    drop(l);
-    u
 }

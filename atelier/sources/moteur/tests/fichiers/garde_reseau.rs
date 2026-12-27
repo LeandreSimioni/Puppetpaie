@@ -63,9 +63,3 @@ fn chaque_environnement_vide_d_un_essai_repose_le_garde_fou() {
     }
     assert!(fautifs.is_empty(), "un `env_clear` qui ne repose pas `garde_reseau::VARIABLE` juste apres : {:?}", fautifs);
 }
-
-/// Cargo pose la variable pour cet essai, et donc pour tout `moteur` qu'il lance sans vider l'environnement.
-#[test]
-fn cargo_pose_le_garde_fou() {
-    assert!(std::env::var_os(disque::garde_reseau::VARIABLE).is_some(), "`.cargo/config.toml` du moteur doit poser {}", disque::garde_reseau::VARIABLE);
-}

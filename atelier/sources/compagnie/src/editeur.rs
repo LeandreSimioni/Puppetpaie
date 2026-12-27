@@ -19,9 +19,7 @@
 //! Jamais le vrai serveur dans les essais : l'adresse vient de la
 //! configuration, et les essais en donnent une locale. Quand la configuration
 //! ne dit rien, c'est `SERVEUR_PAR_DEFAUT` : en essai, le garde-fou
-//! reseau (`garde_reseau`) le refuse avant toute connexion ; un essai qui veut
-//! le voir nomme un faux mandataire local comme seule porte (`tests/outils`,
-//! `mandataire`), qui refuse.
+//! reseau (`garde_reseau`) le refuse avant toute connexion.
 
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
@@ -43,8 +41,8 @@ pub const REDEMANDER_IDENTITE: &str = "Le serveur ne reconnaît plus ce poste : 
 /// Le serveur de l'editeur QUAND LA CONFIGURATION NE DIT RIEN : les
 /// incidents, « Un probleme, une idee ? » et leurs reponses : le filet (`garde_reseau::FILET`). Ce qu'une compagnie a
 /// pose le remplace toujours : `serveur` de `config/diagnostic.json`, ou `EDITEUR.json` du
-/// paquet. Jamais dans les essais : le garde-fou reseau (`garde_reseau`) le refuse ; un test pose son serveur local, ou
-/// nomme un faux mandataire local comme seule porte. Dans le navigateur, seul le filet se joint (`garde_reseau::par_l_hote`).
+/// paquet. Jamais dans les essais : le garde-fou reseau (`garde_reseau`) le refuse ; un test pose son serveur local.
+/// Dans le navigateur, seul le filet se joint (`garde_reseau::par_l_hote`).
 pub const SERVEUR_PAR_DEFAUT: Url = disque::garde_reseau::FILET;
 
 /// Le filet ne doit jamais faire attendre une paie.

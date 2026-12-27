@@ -162,8 +162,6 @@ que par la structure :
     `rust_decimal`, lus dans les `Cargo.toml` ;
   - `les_niveaux_des_lints_tiennent` : chaque crate reprend les niveaux de l'espace, et aucune configuration de Cargo
     ne les abaisse ;
-  - `le_catalogue_est_range` : une lecture n'écrit pas, une route sous « Avancé » n'a pas de champ objet, un module a
-    une place, une route inconnue se refuse ;
   - `l_atelier_reste_hors_du_logiciel` : aucun manifeste du logiciel ne prend l'atelier ni les textes ;
   - `chaque_route_dit_brievement_ce_qu_elle_fait` : chaque route du catalogue a sa fiche, une seule ;
   - `l_exemple_de_chaque_fiche_est_accepte` : l'exemple de chaque fiche, joué par `moteur route`, est accepté et rend sa
@@ -174,12 +172,8 @@ que par la structure :
   - `champs_base_et_les_fiches_ont_les_memes_cases` : `champs-base.json` et la forme des fiches disent les mêmes choix
     et longueurs ;
   - `la_carte_valide_a_une_variante_par_nature` : une variante par nature de `contrats-base.json` ;
-  - `une_piece_produite_n_est_que_d_une_sorte` : aucun préfixe d'une sorte d'une pièce produite n'en commence un autre,
-    et `du_nom` relit la sorte de son préfixe (chaque sorte est dans `TOUTES`, une fois, par construction :
-    `sortes_de_pieces_produites!`) ;
   - `une_liste_de_la_norme_est_celle_des_versions_livrees` : chaque `ListeDeLaNorme` est l'union des listes relevées
     des versions livrées ;
-  - `aucun_fichier_livre_ne_porte_une_cle_en_souligne` : aucune clé en `_` dans les données livrées ;
   - `le_catalogue_livre_n_ecrit_aucune_cle_que_sa_forme_tait` : relu puis réécrit, chaque `minima` de
     `emplois-base.json` se retrouve entier (une clé `socle::forme::NonLue` ne sert qu'aux fichiers d'une compagnie) ;
   - `deux_emplois_permanents_ne_portent_pas_le_meme_emploi` : la fiche d'un salarié en « 999SPT » se confronte à

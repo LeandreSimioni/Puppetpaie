@@ -160,15 +160,6 @@ pub enum OrigineDuCoffre {
     DejaLa,
 }
 
-/// CE QU'UN REFUS « DOSSIER NON VIDE » PORTE A PART : le dossier ou la compagnie devait revenir, et chaque fichier deja
-/// la qui n'est pas la copie du Drive (son chemin depuis ce dossier, et pourquoi).
-#[derive(Debug, Clone, serde::Serialize)]
-pub struct FichiersDejaLa {
-    #[serde(serialize_with = "socle::fichiers::ecrire_chemin")]
-    pub dossier: PathBuf,
-    pub fichiers: Vec<String>,
-}
-
 /// LE NOM VENU DU DRIVE, s'il peut etre un nom de fichier ici sans sortir du dossier : un `NomDeFichier`, et sous
 /// Windows, ni deux-points (`C:x` changerait de lecteur) ni ce que Windows refuse ; `None` sinon, que la restauration
 /// dit en incident pour ce nom, sans le redescendre.
@@ -360,8 +351,8 @@ pub fn restaurer(cible: &Path, depuis: &DossierVu, racine_drive: &str, client: &
             "Le dossier où la compagnie doit revenir n'est pas vide : {} fichier(s) y sont déjà, et ne sont pas la copie du Drive. Rien n'a été redescendu, rien n'a été effacé.",
             ecarts.len()
         );
-        let a_part = FichiersDejaLa { dossier: cible.to_path_buf(), fichiers: ecarts };
-        let echec = socle::echec::Echec { a_part: Some(socle::echec::APart::forme(a_part)), ..socle::echec::erreur(socle::echec::Classe::DossierNonVide, phrase) };
+        let a_part = socle::echec::Lieu { chemin: Some(cible.to_string_lossy().into_owned()), detail: Some(ecarts.join(", ")), ..Default::default() };
+        let echec = socle::echec::Echec { a_part: Some(a_part.into()), ..socle::echec::erreur(socle::echec::Classe::DossierNonVide, phrase) };
         return Err(ErreurGoogle::from(echec));
     }
 

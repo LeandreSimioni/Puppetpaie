@@ -71,8 +71,7 @@ impl Chez {
             return Err(socle::refus!("Donnez l'adresse de l'API de ce fournisseur."));
         };
         let lue = Url::lire(dite)?;
-        let ce_poste = ["http://localhost", "http://127.0.0.1", "http://[::1]"].iter().any(|p| dite.strip_prefix(p).is_some_and(|r| r.is_empty() || r.starts_with([':', '/'])));
-        if !dite.starts_with("https://") && !ce_poste {
+        if !dite.starts_with("https://") && !disque::garde_reseau::est_locale(&lue) {
             return Err(socle::refus!("L'adresse d'un fournisseur commence par https:// : la clé et ce que l'assistant lit y passent."));
         }
         Ok(Chez { fournisseur, adresse: lue })

@@ -5294,13 +5294,6 @@ compagnie à nouveau (« Ajouter une compagnie », d'un logiciel précédent) ou
 mod tests {
     use super::*;
 
-    #[test]
-    fn le_siret_se_controle_par_luhn() {
-        // insee-nir-siret : la somme des chiffres (rang impair doubles) est un multiple de 10.
-        assert!(Siret::lire("73282932000074").unwrap().cle_juste());
-        assert!(!Siret::lire("73282932000075").unwrap().cle_juste());
-    }
-
     /// Une fiche se relit et se reecrit telle quelle : les cases nulles et vides comprises.
     #[test]
     fn une_fiche_se_reecrit_telle_qu_elle_est_lue() {

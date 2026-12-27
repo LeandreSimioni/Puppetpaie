@@ -372,8 +372,8 @@ fn echeance_faite(ctx: &Contexte, charge: ChargeFaite) -> socle::echec::R<Faite>
 /// Les mots de la DSN et de la DPAE, dans une cle d'echeance et comme genre d'une echeance.
 const DSN: &str = "dsn";
 const DPAE: &str = "dpae";
-/// Les echeances de l'annee que le moteur nomme : la cloture, de l'echeancier livre, et l'export comptable, une cle du
-/// logiciel qui n'y est pas (le test `les_echeances_du_moteur_sont_celles_de_l_echeancier` le tient).
+/// Les echeances de l'annee que le moteur nomme : la cloture (celle de l'echeancier que `FaitPar::ExerciceClos` dit
+/// faite) et l'export comptable, qui la suit.
 const CLOTURE: CleDAnnuelle = CleDAnnuelle::du_moteur("cloture");
 const EXPORT_COMPTA: CleDAnnuelle = CleDAnnuelle::du_moteur("export-compta");
 
@@ -429,6 +429,10 @@ pub(crate) enum GenreDEcheance {
     Dsn,
     Dpae,
     Obligation,
+    /// La cloture de l'annee passee (`FaitPar::ExerciceClos`).
+    Cloture,
+    ExportCompta,
+    /// Une echeance de l'annee que la compagnie coche.
     DeLAnnee(CleDAnnuelle),
 }
 
@@ -438,6 +442,8 @@ impl std::fmt::Display for GenreDEcheance {
             GenreDEcheance::Dsn => f.write_str(DSN),
             GenreDEcheance::Dpae => f.write_str(DPAE),
             GenreDEcheance::Obligation => f.write_str("obligation"),
+            GenreDEcheance::Cloture => CLOTURE.fmt(f),
+            GenreDEcheance::ExportCompta => EXPORT_COMPTA.fmt(f),
             GenreDEcheance::DeLAnnee(cle) => cle.fmt(f),
         }
     }
@@ -657,13 +663,13 @@ impl Echeance {
                 let Some(mois) = self.mois else { return Ok(None) };
                 crate::etapes::les_dpae(mois, "Préparer la DPAE")
             }
-            GenreDEcheance::DeLAnnee(cle) if *cle == CLOTURE || *cle == EXPORT_COMPTA => {
+            GenreDEcheance::Cloture => {
                 let Some(annee) = self.annee else { return Ok(None) };
-                if *cle == CLOTURE {
-                    action(Route::Cloture, ChargeAnnee { annee }, None, format!("Clôturer {}", annee))
-                } else {
-                    action(Route::ExportCompta, ChargeAnnee { annee }, None, "Exporter pour la compta".into())
-                }
+                action(Route::Cloture, ChargeAnnee { annee }, None, format!("Clôturer {}", annee))
+            }
+            GenreDEcheance::ExportCompta => {
+                let Some(annee) = self.annee else { return Ok(None) };
+                action(Route::ExportCompta, ChargeAnnee { annee }, None, "Exporter pour la compta".into())
             }
             GenreDEcheance::DeLAnnee(_) => return Ok(None),
         }))
@@ -959,7 +965,7 @@ fn annuelles(st: &Etat, base: &EcheancierBase) -> R<Vec<Echeance>> {
                 if let Some(dit) = illisible.as_ref().filter(|_| x.cochable) {
                     x.detail = format!("{} {}", x.detail, dit);
                 }
-                let export = x.quoi == GenreDEcheance::DeLAnnee(CLOTURE) && x.etat != Fait;
+                let export = x.quoi == GenreDEcheance::Cloture && x.etat != Fait;
                 out.push(x);
                 if export {
                     out.extend(export_compta(st, annee.precedente()?)?);
@@ -976,7 +982,7 @@ fn export_compta(st: &Etat, annee: Annee) -> R<Option<Echeance>> {
         return Ok(None);
     }
     let mut r = Echeance::nouveau(
-        GenreDEcheance::DeLAnnee(EXPORT_COMPTA),
+        GenreDEcheance::ExportCompta,
         CleDEcheance::de_l_annee(&EXPORT_COMPTA, annee),
         format!("Exporter les chiffres de {} pour la comptabilité", annee),
         "Le journal de paie de l'année, pour le logiciel de compta.".into(),
@@ -990,7 +996,6 @@ fn export_compta(st: &Etat, annee: Annee) -> R<Option<Echeance>> {
 /// Une echeance annuelle de l'annee `annee` ; `None` quand elle ne concerne pas ce dossier.
 fn annuelle(st: &Etat, e: &Annuelle, annee: Annee, faites: &Cochees, premier: Option<Mois>) -> R<Option<Echeance>> {
     let ctx = st.ctx;
-    let cle = &e.cle;
     let precedente = annee.precedente()?;
     // La cloture d'une annee dont aucun mois n'est dans PuppetPaie (tenue ailleurs) ne concerne pas ce dossier.
     if e.fait_par == FaitPar::ExerciceClos && mois_de_l_annee(ctx, precedente)?.is_empty() {
@@ -1008,7 +1013,11 @@ fn annuelle(st: &Etat, e: &Annuelle, annee: Annee, faites: &Cochees, premier: Op
     let dsn_decembre = declarations::echeance_dsn::de_la_compagnie(ctx, decembre)?;
     let valeurs = [("annee", annee.to_string()), ("annee_precedente", precedente.to_string()), ("jour_dsn", dsn_decembre.jour.quantieme_ecrit())];
     let courant = st.aujourdhui.mois_civil();
-    let mut x = Echeance::nouveau(GenreDEcheance::DeLAnnee(cle.clone()), CleDEcheance::de_l_annee(cle, annee), formater(&e.titre, &valeurs)?, String::new(), Some(debut));
+    let (genre, sa_cle) = match e.fait_par {
+        FaitPar::ExerciceClos => (GenreDEcheance::Cloture, CleDEcheance::de_l_annee(&CLOTURE, precedente)),
+        FaitPar::Coche => (GenreDEcheance::DeLAnnee(e.cle.clone()), CleDEcheance::de_l_annee(&e.cle, annee)),
+    };
+    let mut x = Echeance::nouveau(genre, sa_cle, formater(&e.titre, &valeurs)?, String::new(), Some(debut));
     x.detail = formater(&e.detail, &valeurs)?;
     x.cochable = e.fait_par == FaitPar::Coche;
     x.annee = Some(annee);
@@ -1029,9 +1038,8 @@ fn annuelle(st: &Etat, e: &Annuelle, annee: Annee, faites: &Cochees, premier: Op
         AFaire
     };
     x.due = matches!(x.etat, AFaire | EnRetard);
-    if *cle == CLOTURE {
+    if e.fait_par == FaitPar::ExerciceClos {
         x.annee = Some(precedente);
-        x.cle = CleDEcheance::de_l_annee(&CLOTURE, precedente);
         // LA CLOTURE VIENT APRES LA DSN DE DECEMBRE : tant qu'elle se depose encore, c'est son rappel qui parle, et la
         // cloture est a venir. Partie, ou trop tard pour la deposer : l'annee se fige.
         x.quand_dit = format!("après la DSN de décembre, due {}", dsn_decembre.phrase());
@@ -1714,21 +1722,5 @@ struct PourDemarrerVu {
     /// Ce qu'il y a a remplir et ce qui est pose (`ecran_pour_demarrer`).
     #[serde(flatten)]
     ecran: EcranPourDemarrer,
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// Les echeances de l'annee que le moteur nomme : la cloture est une echeance de l'echeancier livre ; l'export
-    /// comptable n'en est pas une (deux echeances porteraient sa cle).
-    #[test]
-    fn les_echeances_du_moteur_sont_celles_de_l_echeancier() -> R<()> {
-        let base = echeancier_base()?;
-        let livree = |c: &CleDAnnuelle| base.annuelles.iter().any(|e| e.cle == *c);
-        assert!(livree(&CLOTURE));
-        assert!(!livree(&EXPORT_COMPTA));
-        Ok(())
-    }
 }
 

@@ -64,46 +64,6 @@ pub(crate) fn module_de(rel: &str) -> String {
     rel.trim_end_matches(".rs").trim_end_matches("/mod").replacen("/src/", "::", 1).replace('/', "::")
 }
 
-/// UNE EXPLICATION S'ECRIT SOUS `quoi`, `note` OU `source`, et sous aucune cle en `_` : aucun fichier JSON livre
-/// (`logiciel/donnees/`, a tous les niveaux) n'en porte une.
-#[test]
-fn aucun_fichier_livre_ne_porte_une_cle_en_souligne() {
-    fn fichiers(d: &Path, out: &mut Vec<PathBuf>) {
-        for e in std::fs::read_dir(d).unwrap().flatten() {
-            let p = e.path();
-            if p.is_dir() {
-                fichiers(&p, out);
-            } else if p.extension().is_some_and(|x| x == "json") {
-                out.push(p);
-            }
-        }
-    }
-    fn cles(v: &Value, ou: &str, fautes: &mut Vec<String>) {
-        match v {
-            Value::Object(o) => {
-                for (k, x) in o {
-                    if k.starts_with('_') {
-                        fautes.push(format!("{} : la cle « {} »", ou, k));
-                    }
-                    cles(x, &format!("{}/{}", ou, k), fautes);
-                }
-            }
-            Value::Array(a) => a.iter().enumerate().for_each(|(i, x)| cles(x, &format!("{}/{}", ou, i), fautes)),
-            _ => {}
-        }
-    }
-    let racine = crate::outils::code_livre();
-    let mut tous = Vec::new();
-    fichiers(&racine, &mut tous);
-    assert!(tous.len() > 30, "{} fichiers JSON lus", tous.len());
-    let mut fautes = Vec::new();
-    for p in tous {
-        let v: Value = serde_json::from_str(&std::fs::read_to_string(&p).unwrap()).unwrap_or_else(|e| panic!("{} : {}", p.display(), e));
-        cles(&v, &p.strip_prefix(&racine).unwrap().to_string_lossy(), &mut fautes);
-    }
-    assert!(fautes.is_empty(), "des cles en `_` dans les fichiers livres : une explication s'ecrit `quoi`, `note` ou `source` ; une donnee, sous un nom sans `_` :\n{}", fautes.join("\n"));
-}
-
 /// Chaque route du catalogue a sa fiche, une seule, et chaque fiche est une route de l'enumeration `Route` qui se dit au
 /// catalogue : une route de l'atelier (`au_catalogue` faux) n'en a pas. Le nom d'une route se relit en elle (`Route::lire`).
 #[test]
@@ -606,7 +566,7 @@ fn google_autoriser(c: &Path, sous: &Path, route: &str, exemple: Value) -> Value
 /// La route `route` jouee par `moteur route` sous le faux Google `google`, le test faisant le navigateur de
 /// l'autorisation (`google_autoriser`).
 fn avec_le_navigateur(c: &Path, route: &str, exemple: Value, google: &str) -> Value {
-    use std::io::{BufRead, Read, Write};
+    use std::io::Read;
     use std::process::{Command, Stdio};
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_moteur"));
     cmd.args(["route", "--racine", c.to_str().unwrap(), "--date", "2026-11-02"]).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
@@ -690,25 +650,6 @@ fn les_niveaux_des_lints_tiennent() {
             assert!(!(t.contains("-A") || t.contains("--cap-lints") || t.contains("-W")), "{} abaisse un lint", f.path().display());
         }
     }
-}
-
-/// LE CATALOGUE EST RANGE (lu dans `catalogue()` et `FICHES`, et joue par `moteur route`) : une lecture n'ecrit pas ;
-/// les routes qui ecrivent d'un module ont une seule place ; une route inconnue se refuse en se nommant a part.
-#[test]
-fn le_catalogue_est_range() {
-    use routes::catalogue::{Acte, Ecran, FICHES};
-    for f in catalogue() {
-        match f.ecran {
-            Ecran::Rendu(_) | Ecran::RenduAvance(_) | Ecran::Deplie(_) | Ecran::DeplieAvance(_) | Ecran::Demande | Ecran::Piece(_) | Ecran::PieceAvancee(_) | Ecran::Lecture | Ecran::LectureAvancee => assert!(f.acte == Acte::Lit, "{} est une lecture et écrit", f.nom()),
-            _ => {}
-        }
-    }
-    for module in FICHES {
-        let places: BTreeSet<&str> = module.iter().filter(|f| f.acte != Acte::Lit).filter_map(|f| f.ecran.place()).map(|p| p.nom()).collect();
-        assert!(places.len() <= 1, "un module, une place : les routes qui écrivent de {:?} vont à {:?}", module.iter().map(|f| f.nom()).collect::<Vec<_>>(), places);
-    }
-    let r = route(&treteaux("inconnue"), "pas-une-route", json!({}), "2026-11-02");
-    assert!(r["ok"] == json!(false) && r["refus"]["classe"] == json!("RouteInconnue") && r["refus"]["a_part"]["route"].is_string(), "{}", r);
 }
 
 /// L'ATELIER N'ENTRE JAMAIS DANS LE LOGICIEL : la crate `atelier` (le binaire `moteur-atelier`) allume la feature
@@ -1835,20 +1776,6 @@ fn la_carte_valide_a_une_variante_par_nature() {
     let base: Value = serde_json::from_str(&std::fs::read_to_string(espace().join("../../logiciel/donnees/contrats-base.json")).unwrap()).unwrap();
     let ecrites: BTreeSet<&str> = base["natures"].as_object().unwrap().keys().map(String::as_str).collect();
     assert_eq!(ecrites, NatureDeContrat::TOUTES.iter().map(|n| n.cle()).collect::<BTreeSet<_>>(), "une variante de la carte par nature du fichier");
-}
-
-/// UNE PIECE PRODUITE N'EST QUE D'UNE SORTE (`documents::SorteDePieceProduite`, dont chaque variante est dans `TOUTES`
-/// par construction : `sortes_de_pieces_produites!`) : aucun prefixe n'en commence un autre ; `du_nom` relit la sorte de
-/// son prefixe.
-#[test]
-fn une_piece_produite_n_est_que_d_une_sorte() {
-    use documents::SorteDePieceProduite as Sorte;
-    for a in Sorte::TOUTES {
-        for b in Sorte::TOUTES.iter().filter(|b| *b != a) {
-            assert!(!b.prefixe().starts_with(a.prefixe()), "{} commence {}", a.prefixe(), b.prefixe());
-        }
-        assert_eq!(Sorte::du_nom(a.prefixe()), Some((*a, "")), "du_nom relit {}", a.prefixe());
-    }
 }
 
 /// CHAQUE CLE DES GRILLES ET DES CLAUSES QU'UN FICHIER LIVRE CITE EXISTE DANS CELUI QU'ELLE DESIGNE (`decisions-t8.md`

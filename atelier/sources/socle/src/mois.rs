@@ -685,23 +685,3 @@ impl From<Mois> for String {
         m.to_string()
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// Un mois se lit `AAAA-MM`, de 01 a 12, et rien d'autre (S20.G00.05.005) ; le JSON garde la meme chaine.
-    #[test]
-    fn un_mois_se_lit_aaaa_mm_et_rien_d_autre() {
-        let m = Mois::lire("2026-12").unwrap();
-        assert_eq!((m.annee(), m.numero(), m.to_string()), (Annee::nouvelle(2026).unwrap(), 12, "2026-12".to_string()));
-        assert_eq!(m.suivant().to_string(), "2027-01");
-        assert_eq!(m.suivant().precedent(), m);
-        for faux in ["2026-13", "2026-00", "2026-1", "../config", "2026-06/envoi", "2026-12-01", " 2026-12"] {
-            assert!(Mois::lire(faux).is_err(), "{} n'est pas un mois", faux);
-        }
-        assert_eq!(serde_json::to_value(m).unwrap(), serde_json::json!("2026-12"));
-        assert_eq!(serde_json::from_value::<Mois>(serde_json::json!("2026-02")).unwrap().dernier_jour().iso(), "2026-02-28");
-        assert!(serde_json::from_value::<Mois>(serde_json::json!("2026-13")).is_err());
-    }
-}

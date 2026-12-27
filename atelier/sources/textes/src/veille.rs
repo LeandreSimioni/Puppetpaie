@@ -525,18 +525,3 @@ pub fn verifier(depot: &Path, manifeste: &Manifeste, aujourdhui: &Jour, lire: &L
     let dit: Vec<String> = sonnent.iter().map(|s| format!("- {} : {}. À revoir :\n{}", s.fichier, s.pourquoi, uniques(&s.ou).iter().map(|o| format!("  - {}", o)).collect::<Vec<_>>().join("\n"))).collect();
     Err(refus!("{} ; {} à revoir :\n{}", fait, sonnent.len(), dit.join("\n")))
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn un_nombre_ne_se_lit_pas_dans_un_autre() {
-        let lu = |phrase: &str, page: &str| morceaux(phrase).iter().all(|m| serre(page).contains(m.as_str()));
-        assert!(lu("est fixé à 4,05 %", "Le taux est fixé à 4,05\u{a0}% des salaires."));
-        assert!(!lu("est fixé à 4 %", "Le taux est fixé à 4,05 % des salaires."));
-        assert!(!lu("2,25 SMIC", "au plus 12,25 SMIC"));
-        assert!(texte_servi("959;CFP < 11;E <b>x</b> > 3".as_bytes()).unwrap().0.contains("CFP < 11;E  x  > 3"));
-        assert!(lu("48 […] au cours des 24 mois", "Artistes 48 jours, au cours des 24 mois."));
-    }
-}

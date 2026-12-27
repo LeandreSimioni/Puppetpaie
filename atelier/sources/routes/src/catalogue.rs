@@ -464,6 +464,14 @@ impl Ecran {
         matches!(self, Ecran::Deplie(_) | Ecran::DeplieAvance(_) | Ecran::Rendu(_) | Ecran::RenduAvance(_))
     }
 
+    /// Ce qui se voit ainsi est-il une lecture ? Une boite et un geste peuvent ecrire.
+    const fn ne_fait_que_lire(self) -> bool {
+        match self {
+            Ecran::Rendu(_) | Ecran::RenduAvance(_) | Ecran::Deplie(_) | Ecran::DeplieAvance(_) | Ecran::Demande | Ecran::Piece(_) | Ecran::PieceAvancee(_) | Ecran::Lecture | Ecran::LectureAvancee => true,
+            Ecran::Boite(_) | Ecran::BoitePartout | Ecran::Geste(_) | Ecran::GesteAvance(_) | Ecran::SansEcran => false,
+        }
+    }
+
     fn mot(self) -> &'static str {
         match self {
             Ecran::Rendu(_) | Ecran::RenduAvance(_) => "rendu",
@@ -1228,6 +1236,19 @@ pub const FICHES: [&[Fiche]; 49] = [
     crate::accueil::ROUTES,
     ROUTES,
 ];
+
+/// Une fiche qui se montre comme une lecture et qui ecrit ne se compile pas.
+const _: () = {
+    let mut i = 0;
+    while i < FICHES.len() {
+        let mut j = 0;
+        while j < FICHES[i].len() {
+            assert!(!FICHES[i][j].ecran.ne_fait_que_lire() || matches!(FICHES[i][j].acte, Acte::Lit), "une route qui ecrit se montre comme une lecture");
+            j += 1;
+        }
+        i += 1;
+    }
+};
 
 /// LE CATALOGUE : toutes les routes, d'une compagnie et de l'installation, chacune une fois, dans l'ordre des modules.
 pub fn catalogue() -> Vec<Fiche> {

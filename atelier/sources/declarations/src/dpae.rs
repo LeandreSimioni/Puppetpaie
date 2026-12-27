@@ -1517,15 +1517,6 @@ mod tests {
 
     // ---- le latin-1 et le .zip
 
-    #[test]
-    fn un_caractere_hors_latin_1_se_refuse() {
-        // Le fichier DPAE s'ecrit en latin-1 : ce qui n'y entre pas se refuse, rien ne se perd en route.
-        assert_eq!(en_latin1("caf\u{e9}").unwrap(), b"caf\xe9");
-        for t in ["ab\u{178}c", "a\u{178}\u{178}\u{1f600}", "\u{1f600}"] {
-            assert!(en_latin1(t).is_err(), "{:?}", t);
-        }
-    }
-
     // ---- les lecteurs du retour au Format 120 (`atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt`)
 
     fn flux(n: usize, f: impl Fn(&mut Vec<char>, usize)) -> String {

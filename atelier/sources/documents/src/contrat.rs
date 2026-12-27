@@ -10,7 +10,6 @@
 use std::path::Path;
 
 use fabrique_pdf::forme::{self, Description, Document, Style};
-use serde::Serialize;
 use socle::date::Jour;
 
 use crate::avenant::valeurs_de_la_paie;
@@ -20,7 +19,7 @@ use fabrique_pdf::FORMAT;
 use droit::contexte::EntrepriseDuDocument;
 use engagement::calcul::Paie;
 use droit::contexte::Contexte;
-use socle::echec::{erreur, APart, Classe, Echec, R};
+use socle::echec::{erreur, Classe, Echec, Lieu, R};
 use crate::contrat_ecrit::ModeleDuContrat;
 use crate::marqueurs::{pour_la_fabrique, ModeleLu, Valeurs};
 use droit::marqueurs::Marqueur;
@@ -64,15 +63,6 @@ pub fn document_modele(lu: &ModeleLu, valeurs: &Valeurs) -> forme::Modele {
 /// Les valeurs que le modele lit dans cette paie.
 pub fn valeurs_de_paie(ctx: &Contexte, ent: &EntrepriseDuDocument, p: &Paie) -> R<Valeurs> {
     valeurs_de_la_paie(ctx, ent, p, None)
-}
-
-/// Ce qu'un refus de modele porte a part : le modele, le marqueur en cause, et ce qu'il faut ecrire a sa place.
-#[derive(Serialize)]
-pub struct MarqueurAPart {
-    pub modele: String,
-    pub marqueur: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub a_ecrire: Option<String>,
 }
 
 /// Les contrats qui en annulent un autre : `{(salarie, premier jour, numero du contrat): (numero remplace, date)}`.
@@ -153,7 +143,7 @@ fn refuser_ce_que_le_modele_tairait(modele: &ModeleDuContrat, valeurs: &Valeurs)
     let lu = &modele.lu;
     if valeurs.get(&TAUX).is_none() && lu.cite(TAUX) {
         return Err(Echec {
-            a_part: Some(APart::forme(MarqueurAPart { modele: modele.nom.clone(), marqueur: TAUX.to_string(), a_ecrire: Some(Marqueur::RemunerationDetail.to_string()) })),
+            a_part: Some(Lieu { cle: Some(TAUX.to_string()), detail: Some(format!("à écrire : {}", Marqueur::RemunerationDetail)), ..Lieu::default() }.into()),
             ..erreur(
                 Classe::ModeleIncomplet,
                 socle::mots!(
@@ -168,7 +158,7 @@ fn refuser_ce_que_le_modele_tairait(modele: &ModeleDuContrat, valeurs: &Valeurs)
         let Some(valeur) = valeurs.get(&cle).filter(|v| !v.trim().is_empty()) else { continue };
         if !lu.cite(cle) {
             return Err(Echec {
-                a_part: Some(APart::forme(MarqueurAPart { modele: modele.nom.clone(), marqueur: cle.to_string(), a_ecrire: None })),
+                a_part: Some(Lieu { cle: Some(cle.to_string()), ..Lieu::default() }.into()),
                 ..erreur(
                     Classe::ModeleIncomplet,
                     socle::mots!(

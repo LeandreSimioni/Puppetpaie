@@ -537,7 +537,10 @@ fn panne_de(e: ureq::Error, https: bool) -> Panne {
 /// (noms, suffixes de domaine, `*`) qui l'ecarte. La machine elle-meme (les faux
 /// serveurs de l'atelier et des essais) ne passe jamais par un mandataire.
 fn mandataire(url: &Url) -> Result<Option<ureq::Proxy>, Panne> {
-    let Some((schema, reste)) = url.texte().split_once("://") else { return Ok(None) };
+    if disque::garde_reseau::est_locale(url) {
+        return Ok(None);
+    }
+    let Some((schema, _)) = url.texte().split_once("://") else { return Ok(None) };
     // La variable en minuscules, sinon en capitales ; posee mais vide, ou hors d'Unicode, elle ne dit rien.
     let lue = |n: &str| match std::env::var(n) {
         Ok(v) => Some(v),
@@ -545,18 +548,6 @@ fn mandataire(url: &Url) -> Result<Option<ureq::Proxy>, Panne> {
     };
     let var = |n: &str| lue(&n.to_lowercase()).or_else(|| lue(&n.to_uppercase())).filter(|v| !v.is_empty());
     let Some(valeur) = var(&format!("{}_proxy", schema.to_lowercase())) else { return Ok(None) };
-    let autorite = avant(reste, &['/', '?', '#']);
-    let hote = match autorite.rsplit_once('@') {
-        Some((_, h)) => h,
-        None => autorite,
-    };
-    let nom = match hote.strip_prefix('[') {
-        Some(entre_crochets) => avant(entre_crochets, &[']']),
-        None => avant(hote, &[':']),
-    };
-    if matches!(nom.to_lowercase().as_str(), "127.0.0.1" | "localhost" | "::1") {
-        return Ok(None);
-    }
     if let Some(np) = var("no_proxy") {
         for e in np.split(',') {
             let e = socle::texte::strip(e).trim_start_matches('.').to_lowercase();
@@ -566,7 +557,7 @@ fn mandataire(url: &Url) -> Result<Option<ureq::Proxy>, Panne> {
             if e.is_empty() {
                 continue;
             }
-            let (h, a) = (nom.to_lowercase(), hote.to_lowercase());
+            let (h, a) = (disque::garde_reseau::hote_de(url.texte()), disque::garde_reseau::autorite_de(url.texte()).to_lowercase());
             let correspond = |x: &str| x == e || x.ends_with(&format!(".{}", e));
             if correspond(&h) || correspond(&a) {
                 return Ok(None);

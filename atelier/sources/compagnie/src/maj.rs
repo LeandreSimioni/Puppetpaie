@@ -941,20 +941,12 @@ fn archive_verifiee(depot: &DepotDesMisesAJour, (nom, attendu, signature): (&Nom
     let octets = lire_depot_suivi(depot, nom, suivre)?;
     let sha = Empreinte::des_octets(&octets);
     if sha != *attendu {
-        return Err((EchecDeMiseAJour::ArchiveAlteree, refus_avec(socle::mots!("Une archive téléchargée est altérée : elle se télécharge de nouveau à la prochaine mise à jour."), APart::forme(Alteree { fichier: nom.to_string(), condensat: sha.to_string(), attendu: attendu.to_string() }))));
+        return Err((EchecDeMiseAJour::ArchiveAlteree, refus_avec(socle::mots!("Une archive téléchargée est altérée : elle se télécharge de nouveau à la prochaine mise à jour."), Lieu { chemin: Some(nom.to_string()), detail: Some(format!("condensat {}, attendu {}", sha, attendu)), ..Lieu::default() })));
     }
     if !signee_par_l_une(&octets, signature, cles) {
         return Err((EchecDeMiseAJour::SignatureRefusee, socle::refus!("la signature de {} n'est pas celle de l'éditeur", nom)));
     }
     Ok(octets)
-}
-
-/// Ce que le refus d'une archive alteree porte a part : le fichier, son condensat, celui qu'annonce `derniere.json`.
-#[derive(Serialize)]
-pub struct Alteree {
-    pub fichier: String,
-    pub condensat: String,
-    pub attendu: String,
 }
 
 /// LES SYSTEMES D'UNE INSTALLATION : celui de ce programme, puis ceux dont la fenetre est posee dans `logiciel/`

@@ -7,10 +7,9 @@
 //!
 //! La regle, en un seul endroit : quand la variable `PUPPETPAIE_ESSAIS_HORS_RESEAU` est posee -- Cargo la pose pour tout
 //! processus qu'il lance, donc pour chaque essai et chaque `moteur` qu'un essai lance (`atelier/sources/.cargo/config.toml`,
-//! `[env]`, `force`) --, une sortie vers une autre machine que celle-ci est REFUSEE avant toute connexion. La seule
-//! porte : un mandataire LOCAL que l'essai nomme dans cette variable meme (`outils::mandataire`, un faux qui note a qui
-//! le moteur voulait parler et refuse) ; il remplace alors le mandataire de l'environnement (celui d'un conteneur, qui
-//! laisse passer, n'est jamais pris). Vers la machine elle-meme (les faux serveurs des essais), rien ne change.
+//! `[env]`, `force`) --, une sortie vers une autre machine que celle-ci est REFUSEE avant toute connexion, sans aucune
+//! porte. Vers la machine elle-meme (les faux serveurs des essais), la connexion est directe : le mandataire de
+//! l'environnement (celui d'un conteneur, qui laisse passer) n'est jamais pris.
 //!
 //! Hors essais (l'executable livre, lance hors de Cargo), la variable n'existe pas : rien ne change.
 //!
@@ -29,8 +28,7 @@ use socle::adresse::Url;
 use socle::echec::{Echec, R};
 use std::net::IpAddr;
 
-/// La variable du garde-fou. Posee (n'importe quelle valeur) : aucune sortie hors de la machine. Sa valeur peut nommer
-/// un mandataire local (`http://127.0.0.1:<port>`), seule porte alors permise.
+/// La variable du garde-fou. Posee (n'importe quelle valeur) : aucune sortie hors de la machine.
 pub const VARIABLE: &str = "PUPPETPAIE_ESSAIS_HORS_RESEAU";
 
 /// UNE CONNEXION VERS LA MACHINE ELLE-MEME (127.0.0.1, le port `port`), en essai comme hors essai : elle ne sort pas, le
@@ -45,27 +43,30 @@ pub fn vers_cette_machine(port: u16, delai: Option<std::time::Duration>) -> std:
 }
 
 /// Ce que le garde-fou dit d'une sortie.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Sortie {
     /// Hors essais : rien ne change (le mandataire de l'environnement fait foi).
     Libre,
     /// En essai, vers la machine elle-meme : directe, sans mandataire.
     Locale,
-    /// En essai, vers dehors : par le seul mandataire local que l'essai a nomme.
-    ParLaPorte(String),
 }
 
-/// Le nom d'hote d'une adresse (`https://hote:port/chemin` -> `hote` ; `[::1]` -> `::1`).
-pub fn hote_de(url: &str) -> String {
+/// L'hote d'une adresse et son port, tels qu'ecrits (`https://nom@hote:port/chemin` -> `hote:port`).
+pub fn autorite_de(url: &str) -> &str {
     let reste = match url.split_once("://") {
         Some((_, r)) => r,
         None => url,
     };
     let autorite = avant(reste, &['/', '?', '#']);
-    let hote = match autorite.rsplit_once('@') {
+    match autorite.rsplit_once('@') {
         Some((_, h)) => h,
         None => autorite,
-    };
+    }
+}
+
+/// Le nom d'hote d'une adresse (`https://hote:port/chemin` -> `hote` ; `[::1]` -> `::1`).
+pub fn hote_de(url: &str) -> String {
+    let hote = autorite_de(url);
     let nom = match hote.strip_prefix('[') {
         Some(h) => avant(h, &[']']),
         None => avant(hote, &[':']),
@@ -81,8 +82,14 @@ fn avant<'a>(t: &'a str, fins: &[char]) -> &'a str {
     }
 }
 
+/// UNE ADRESSE SUR CETTE MACHINE : la seule definition, pour tout ce qui le demande (les essais, l'atelier, un modele installe
+/// sur le poste, le mandataire).
+pub fn est_locale(url: &Url) -> bool {
+    hote_local(&hote_de(url.texte()))
+}
+
 /// Cette machine : `localhost` (et ses sous-noms), 127.0.0.0/8, `::1`.
-pub fn est_locale(hote: &str) -> bool {
+fn hote_local(hote: &str) -> bool {
     let h = hote.trim_start_matches('[').trim_end_matches(']').to_lowercase();
     // Un hote est une adresse ou un nom : l'adresse qu'il ecrit, s'il en ecrit une (un nom n'en ecrit aucune), est-elle
     // celle de cette machine ?
@@ -96,7 +103,7 @@ pub fn en_essai() -> bool {
 
 fn refus(hote: &str) -> Echec {
     socle::refus!(
-        "Garde-fou des essais ({}) : aucune sortie vers {} ; un essai pose un serveur local, ou nomme un faux mandataire local dans cette variable.",
+        "Garde-fou des essais ({}) : aucune sortie vers {} ; un essai pose un serveur local.",
         VARIABLE, hote
     )
 }
@@ -109,13 +116,11 @@ pub fn sortie_vers(hote: &str) -> R<Sortie> {
     if SANS_PRISE {
         return Err(socle::refus!("Dans le navigateur, le logiciel ne se connecte à aucun serveur : rien ne part vers {}.", hote));
     }
-    let Some(valeur) = std::env::var_os(VARIABLE) else { return Ok(Sortie::Libre) };
-    if est_locale(hote) {
-        return Ok(Sortie::Locale);
+    if !en_essai() {
+        return Ok(Sortie::Libre);
     }
-    let porte = valeur.to_string_lossy().trim().to_string();
-    if porte.starts_with("http://") && est_locale(&hote_de(&porte)) {
-        return Ok(Sortie::ParLaPorte(porte));
+    if hote_local(hote) {
+        return Ok(Sortie::Locale);
     }
     Err(refus(hote))
 }
@@ -200,19 +205,15 @@ pub fn sortie(url: &Url) -> R<Sortie> {
 
 /// Une connexion directe, sans mandataire possible (IMAP, SMTP, le navigateur) : en essai, vers cette machine seulement.
 pub fn directe(hote: &str) -> R<()> {
-    match sortie_vers(hote)? {
-        Sortie::Libre | Sortie::Locale => Ok(()),
-        Sortie::ParLaPorte(_) => Err(refus(hote)),
-    }
+    sortie_vers(hote).map(|_| ())
 }
 
 /// Un agent `ureq` pour `url`, regle par le garde-fou : hors essais, tel quel ; en essai, sans mandataire vers cette
-/// machine, par la porte seule vers dehors, refuse sinon.
+/// machine, refuse sinon.
 pub fn regler(c: ureq::config::ConfigBuilder<ureq::typestate::AgentScope>, url: &Url) -> R<ureq::config::ConfigBuilder<ureq::typestate::AgentScope>> {
     Ok(match sortie(url)? {
         Sortie::Libre => c,
         Sortie::Locale => c.proxy(None),
-        Sortie::ParLaPorte(p) => c.proxy(Some(ureq::Proxy::new(&p).map_err(|e| socle::refus!("{} : mandataire illisible ({}) : {}", VARIABLE, p, e))?)),
     })
 }
 

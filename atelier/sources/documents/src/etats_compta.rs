@@ -12,8 +12,6 @@ use droit::fiche::Lue as _;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 
-use serde::Serialize;
-
 use droit::contexte::Contexte;
 use droit::avis::{TexteDAvis, TextesDesAvis};
 use droit::detail;
@@ -133,21 +131,6 @@ fn ce_que_porte(quoi: &str) -> (&'static str, &'static str) {
     }
 }
 
-/// Ce que le refus d'une zone trop longue porte a part : la zone, et le fichier ou la raccourcir (`tenir`).
-#[derive(Serialize)]
-pub struct Zone {
-    pub zone: String,
-    pub fichier: socle::fichiers::CheminRelatif,
-}
-
-/// Ce que le refus des libelles trop longs porte a part : le format des libelles courts a poser, et combien
-/// (`refus_des_depasses`).
-#[derive(Serialize)]
-pub struct APoser {
-    pub libelles_courts: FormatDExport,
-    pub nombre: usize,
-}
-
 /// Le texte d'une zone de `logiciel` qui en prend `n` caracteres : espaces ramenees a une, entier ; plus long, l'export
 /// se refuse en disant quoi raccourcir -- rien ne se coupe. Le plan comptable, `config/plan-comptable.json`, va a part.
 fn tenir(logiciel: &str, quoi: &str, v: &str, n: usize) -> R<String> {
@@ -157,7 +140,7 @@ fn tenir(logiciel: &str, quoi: &str, v: &str, n: usize) -> R<String> {
         let (porte, conseil) = ce_que_porte(quoi);
         return Err(socle::echec::refus_avec(
             socle::mots!("{} : « {} » a {} caractères, {} en prend {} au plus dans ce logiciel. {}.", logiciel, t, c, porte, n, conseil),
-            socle::echec::APart::forme(Zone { zone: quoi.to_string(), fichier: crate::plan_comptable::PLAN_COMPTABLE }),
+            socle::echec::Lieu { cle: Some(quoi.to_string()), fichier: Some(crate::plan_comptable::PLAN_COMPTABLE), ..Default::default() },
         ));
     }
     Ok(t)
@@ -406,9 +389,8 @@ impl Envoi<'_> {
             Some(f) => f.nom(),
             None => format.as_str(),
         };
-        Err(socle::echec::refus_avec(
-            socle::mots!("{} trop long{} pour {} : raccourcissez-les dans les Exports, « Libellés courts ».", if n > 1 { format!("{} libellés", n) } else { "1 libellé".to_string() }, if n > 1 { "s" } else { "" }, nom),
-            socle::echec::APart::forme(APoser { libelles_courts: format, nombre: n }),
+        Err(socle::refus!(
+            "{} trop long{} pour {} : raccourcissez-les dans les Exports, « Libellés courts ».", if n > 1 { format!("{} libellés", n) } else { "1 libellé".to_string() }, if n > 1 { "s" } else { "" }, nom
         ))
     }
 
