@@ -40,6 +40,14 @@ jobs:
             atelier/sources -> target-atelier
       # nextest en binaire precompile : rien a compiler, aucune minute de plus.
       - uses: taiki-e/install-action@nextest
+      # LES DOSSIERS DES TESTS EN MEMOIRE : chaque fichier ecrit attend que le disque l'ait vraiment pose
+      # (`disque/src/ecriture.rs`), et le disque partage d'une machine de GitHub fait parfois attendre une seconde de
+      # trop un geste dont le calcul prend 9 ms. Le plafond de 2 s par geste (`moteur/tests/outils/rejeu.rs`) mesure
+      # ainsi le logiciel, pas le disque.
+      - name: Poser les dossiers des tests en memoire
+        run: |
+          mkdir -p target/tmp
+          sudo mount -t tmpfs tmpfs target/tmp
       - name: Lancer la suite du moteur
         run: cargo nextest run --cargo-profile essais --locked --no-fail-fast
       # La crate `atelier`, hors de `default-members`, dans sa propre cible : elle allume la feature `atelier` de ce

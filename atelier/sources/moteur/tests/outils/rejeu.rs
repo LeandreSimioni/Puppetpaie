@@ -90,8 +90,8 @@ fn un_rejeu(sc: &Path, faire: impl FnOnce() -> socle::echec::R<routes::scenario:
 /// CE QUE LE REJEU FAIT, tenu d'un lot a l'autre : la somme, sur les gestes qui ont leurs compteurs, des paies calculees,
 /// des fichiers ecrits et des pieces relues (`socle::compteurs`) ; pas les baremes decodes, qu'un cache du
 /// processus garde d'un test a l'autre. Le plus petit compte de ce scenario, dans ce test, est garde dans la cible (`<cible>/compte-rejeu/`) ; un rejeu qui en fait davantage echoue, avec le compte
-/// de chaque sorte de geste. Un compte ne depend que du code, pas de la charge de la machine : le temps, lui, se dit a
-/// chaque rejeu (`--nocapture`), pour information, et ne fait jamais echouer.
+/// de chaque sorte de geste. Un compte ne depend que du code, pas de la charge de la machine ; le temps, lui, a son
+/// plafond, large (`tenir_le_plafond`).
 fn tenir_le_compte(sc: &Path, r: &routes::scenario::Rejeu) {
     use socle::compteurs::Compteur as C;
     const COMPTES: [C; 3] = [C::PaiesCalculees, C::FichiersEcrits, C::PiecesDeposeesRelues];
