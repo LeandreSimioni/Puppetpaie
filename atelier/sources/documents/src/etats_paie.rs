@@ -1743,7 +1743,7 @@ pub fn prelevement_a_la_source(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     t.donnees_personnelles = coord;
     t.sections = sections_de(lignes, |l| l.mois(C::Mois), section_du_mois, Some(&|l| cle_tri(l, &[C::Salarie, C::Contrat])))?;
     let textes = droit::avis::textes()?;
-    t.sources = SourcesDeLEtat::de(detail!("Les prélèvements écrits sur les bulletins.")).selon(&textes.prelevement_a_la_source).selon(&textes.taux_du_prelevement).selon(&textes.contrat_court_et_prelevement);
+    t.sources = SourcesDeLEtat::de(detail!("Les prélèvements écrits sur les bulletins.")).selon(&textes.prelevement_a_la_source).selon(&textes.taux_du_prelevement).selon(&droit::regles::regles()?.contrat_court.source);
     finir(ctx, &mut t, Some(&p), "prelevement-a-la-source", d.format,d.ecrire)?;
     Ok(t)
 }

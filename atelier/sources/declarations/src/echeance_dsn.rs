@@ -111,20 +111,17 @@ impl Echeance {
         Ok(jour_et_heure::jour_limite(InstantOuJour::Instant(self.limite_de_l_annule_et_remplace()?)))
     }
 
-    /// LE PREMIER JOUR OU LA DSN DU MOIS PEUT PARTIR : un mois avant son echeance. Cahier technique DSN 2026.1, § 1.4.2
-    /// (`atelier/reference/norme-dsn/texte/chapitre-1-la-norme.txt`) : « le dépôt initial de la DSN « normale » peut être
-    /// émis jusqu'à 1 mois à l'avance et 3 mois en retard ». INFERENCE : le mois d'avance se compte depuis l'echeance
+    /// LE PREMIER JOUR OU LA DSN DU MOIS PEUT PARTIR (`regles::DepotDeLaDsn`). INFERENCE : l'avance se compte depuis l'echeance
     /// nominale (le 5 ou le 15 du mois suivant), soit le meme jour du mois declare ; le cahier ne dit pas d'ou il se
     /// compte. Avant ce jour, la DSN est a venir.
     pub fn premier_depot(&self) -> R<Jour> {
-        self.nominale.avant(socle::date::Duree::mois(1))
+        self.nominale.avant(droit::regles::regles()?.depot_de_la_dsn.avance)
     }
 
-    /// LE DERNIER JOUR OU LA DSN DU MOIS PEUT PARTIR : trois mois apres son echeance (le meme texte que
-    /// `premier_depot` : « et 3 mois en retard »). INFERENCE : les trois mois se comptent depuis l'echeance reportee, le
-    /// jour ou le retard commence ; le cahier ne dit pas d'ou ils se comptent.
+    /// LE DERNIER JOUR OU LA DSN DU MOIS PEUT PARTIR (`regles::DepotDeLaDsn`). INFERENCE : le retard se compte depuis l'echeance reportee, le
+    /// jour ou le retard commence ; le cahier ne dit pas d'ou il se compte.
     pub fn dernier_depot(&self) -> R<Jour> {
-        self.jour.apres(socle::date::Duree::mois(3))
+        self.jour.apres(droit::regles::regles()?.depot_de_la_dsn.retard)
     }
 
     /// OU EN EST LE DEPOT INITIAL DE CETTE DSN AU JOUR `aujourdhui` : la seule lecture de ses trois dates (le premier

@@ -2,7 +2,7 @@
 //! n'entre dans le moteur que de deux facons, une personne la tape (`grandeurs::lu`), ou un texte depose la dit. Celle-ci
 //! se lit dans une donnee livree, avec sa source, et sa citation doit la porter (`ValeurDeTexte::se_lit_dans`).
 
-use crate::date::{Duree, EnJours, EnMois, JOURS_D_UNE_SEMAINE, MOIS_D_UNE_ANNEE};
+use crate::date::{Duree, EnJours, EnMois, JOURS_D_UNE_SEMAINE, JoursOuvrables, MOIS_D_UNE_ANNEE, Unite};
 use crate::grandeurs::{Coefficient, Effectif, Heures, Montant, Taux};
 use crate::mois::{Graphie, JourDUnMois, MoisDeLAnnee};
 use crate::num::Decimal;
@@ -53,6 +53,7 @@ impl Sens {
                 "au plus",
                 "au plus égal à",
                 "ne peut excéder",
+                "n'excède pas",
                 "ne peut dépasser",
                 "la durée maximale hebdomadaire de travail est de",
                 "n'ait pas pour effet de porter cette durée à plus de",
@@ -221,6 +222,74 @@ impl NombreDeTexte for Duree<EnMois> {
     fn se_lit_apres(self, texte: &str, precede: &dyn Fn(&str) -> bool) -> bool {
         duree_dite_dans(texte, self.mois_a_ecrire(), precede, &[(1, "mois"), (MOIS_D_UNE_ANNEE, "an")])
     }
+}
+
+/// Des jours ouvrables : leur nombre.
+impl ValeurDeTexte for JoursOuvrables {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<JoursOuvrables, D::Error> {
+        <JoursOuvrables as serde::Deserialize>::deserialize(d)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        nombre_dit_dans(texte, Decimal::from(self.a_ecrire()), &|_| true, &["jours ouvrables"])
+    }
+}
+
+/// Un compte (« les 52/12 ») : ce n'est pas une grandeur (« Le glossaire »).
+impl ValeurDeTexte for usize {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<usize, D::Error> {
+        <usize as serde::Deserialize>::deserialize(d)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        nombre_dit_dans(texte, Decimal::from(*self), &|_| true, &[])
+    }
+}
+
+/// LE RANG D'UNE SEMAINE OU D'UN MOIS (« la fin du deuxième mois qui suit », « la 1re semaine ») : la duree qui mene a sa
+/// fin. Il s'ecrit comme une duree (`{"mois": 2}`), et son texte le dit par son ordre.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Rang<U: Unite>(Duree<U>);
+
+impl<U: Unite> Rang<U> {
+    pub fn duree(self) -> Duree<U> {
+        self.0
+    }
+}
+
+impl ValeurDeTexte for Rang<EnJours> {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Rang<EnJours>, D::Error> {
+        <Duree<EnJours> as ValeurDeTexte>::lue(d).map(Rang)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        let n = self.0.jours_a_ecrire();
+        n.is_multiple_of(JOURS_D_UNE_SEMAINE) && rang_dit_dans(texte, n / JOURS_D_UNE_SEMAINE, "semaine")
+    }
+}
+
+impl ValeurDeTexte for Rang<EnMois> {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Rang<EnMois>, D::Error> {
+        <Duree<EnMois> as ValeurDeTexte>::lue(d).map(Rang)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        rang_dit_dans(texte, self.0.mois_a_ecrire(), "mois")
+    }
+}
+
+/// Le rang `n` est-il dit dans `texte`, juste devant son `unite` ? En chiffres ou en lettres ; aucun texte ne va au-dela du
+/// quatrieme.
+fn rang_dit_dans(texte: &str, n: u32, unite: &str) -> bool {
+    const RANGS: [(u32, &[&str]); 4] = [
+        (1, &["premier", "première", "1er", "1re", "1ère"]),
+        (2, &["deuxième", "second", "seconde", "2e", "2ème"]),
+        (3, &["troisième", "3e", "3ème"]),
+        (4, &["quatrième", "4e", "4ème"]),
+    ];
+    let texte = a_plat(texte);
+    let mots: Vec<&str> = texte.split(|c: char| !c.is_alphanumeric()).filter(|m| !m.is_empty()).collect();
+    RANGS.iter().filter(|(rang, _)| *rang == n).any(|(_, dits)| mots.windows(2).any(|m| dits.contains(&m[0]) && m[1].trim_end_matches('s') == unite.trim_end_matches('s')))
 }
 
 impl ValeurDeTexte for JourDUnMois {

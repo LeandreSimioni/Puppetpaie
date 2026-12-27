@@ -69,31 +69,31 @@ impl Pss {
     }
 }
 
-/// Arrete du 24/01/1975, art. 3, al. 2 : « periodes d'engagement continu inferieures a cinq jours ».
-pub const JOURS_ENGAGEMENT_CONTINU: Duree<EnJours> = Duree::jours(5);
-
-/// Arrete du 24/01/1975, art. 3, al. 2 : « douze fois le plafond horaire » par journee de travail.
-pub const HEURES_PAR_JOURNEE: Heures = Heures::fixes(12);
-
 // ---------------------------------------------------------------- les dates
 
 use socle::mois::Annee;
 
 // ----------------------------------------------------------------- le calcul
 
-/// Vrai quand l'arrete du 24/01/1975, art. 3, al. 2 s'applique : un artiste engage moins de cinq jours continus (les
-/// jours calendaires du `contrat`, bornes incluses : du 24 au 24 fait un jour).
-pub fn engagement_court(contrat: &Periode, artiste: bool) -> bool {
-    artiste && contrat.duree() < JOURS_ENGAGEMENT_CONTINU
+/// Vrai quand l'arrete du 24/01/1975, art. 3, al. 2 s'applique : la duree continue de l'engagement
+/// d'un artiste (les jours calendaires du `contrat`, bornes incluses : du 24 au 24 fait un jour).
+pub fn engagement_court(contrat: &Periode, artiste: bool) -> R<bool> {
+    Ok(artiste && duree_courte(contrat.duree())?)
 }
 
-/// PSS horaire x 12 par journee de travail accomplie (dates distinctes : deux cachets le meme jour font une
+/// Cette duree est-elle celle d'un engagement que l'arrete plafonne par journee (`regles::PlafondDUnArtiste`) ?
+pub fn duree_courte(duree: Duree<EnJours>) -> R<bool> {
+    Ok(crate::regles::regles()?.plafond_d_un_artiste.engagement.retient(duree))
+}
+
+/// Tant de fois le PSS horaire (`regles::PlafondDUnArtiste`) par journee de travail accomplie (dates distinctes : deux cachets le meme jour font une
 /// journee), au PSS horaire de l'annee de chaque journee. Arrete du 24/01/1975, art. 3, al. 2.
 pub fn plafond_journees(dates: &[Jour], pss: &dyn Fn(Annee) -> R<Pss>) -> R<Montant> {
     let journees: BTreeSet<Jour> = dates.iter().copied().collect();
+    let fois = crate::regles::regles()?.plafond_d_un_artiste.fois_le_plafond_horaire;
     let mut total: Montant = nulle();
     for j in journees {
-        total += HEURES_PAR_JOURNEE * pss(j.annee())?.horaire;
+        total += fois * pss(j.annee())?.horaire;
     }
     Ok(total)
 }
@@ -102,12 +102,14 @@ pub fn plafond_journees(dates: &[Jour], pss: &dyn Fn(Annee) -> R<Pss>) -> R<Mont
 /// compte son plafond par journee, et une journee ne se devine pas.
 #[track_caller]
 fn journees_illisibles(contrat: &Periode, dites: Jours, datees: usize) -> R<socle::echec::Echec> {
+    let regles = crate::regles::regles()?;
+    let regle = &regles.plafond_d_un_artiste;
     Ok(socle::refus!(
-        "Contrat du {} au {} : le plafond d'un artiste engagé moins de cinq jours se compte par journée de travail, \
+        "Contrat du {} au {} : le plafond d'un artiste engagé moins de {} se compte par journée de travail, \
          répétitions comprises, et la saisie dit {} jour(s) \
          travaillé(s) pour {} date(s). Datez chaque journée de travail sur les lignes de paie.",
-        contrat.debut().jj_mm_aaaa(), contrat.fin().jj_mm_aaaa(), dit(dites), datees)
-    .selon(&crate::avis::textes()?.plafond_d_un_artiste))
+        contrat.debut().jj_mm_aaaa(), contrat.fin().jj_mm_aaaa(), regle.engagement.nombre(), dit(dites), datees)
+    .selon(&regle.source))
 }
 
 /// Le plafond d'un contrat d'intermittent entier, arrondi au centime. `artiste` : le statut (l'arrete de 1975 ne vise
@@ -116,7 +118,7 @@ fn journees_illisibles(contrat: &Periode, dites: Jours, datees: usize) -> R<socl
 /// R. 242-2, I, al. 3), sans jour retire, quels que soient les jours travailles. Le plafond d'une paie :
 /// `pour_paie`.
 pub fn plafond_urssaf(contrat: &Periode, artiste: bool, pss: &dyn Fn(Annee) -> R<Pss>, dates: &[Jour]) -> R<Montant> {
-    if !engagement_court(contrat, artiste) {
+    if !engagement_court(contrat, artiste)? {
         return plafond_de_la_periode(contrat, &JoursSansRemuneration::aucun(), None, pss);
     }
     if dates.is_empty() {
@@ -650,7 +652,7 @@ pub struct EngagementPlafond {
 /// mois d'un salarie au mois). Sans correction du temps partiel : le moteur ne la calcule que pour un contrat paye au
 /// mois (`engagement::calcul::plafond_de_l_engagement`).
 pub fn pour_paie(e: &EngagementPlafond, pss: &dyn Fn(Annee) -> R<Pss>) -> R<Montant> {
-    if !engagement_court(&e.contrat, e.artiste) {
+    if !engagement_court(&e.contrat, e.artiste)? {
         let couverte = e.periode.croise(&e.contrat).ok_or_else(|| {
             socle::refus!(
                 "la période de paie du {} au {} ne touche pas le contrat du {} au {}",

@@ -287,13 +287,13 @@
           "base": "net",
           "plafond_net": true,
           "par_anciennete": [
-            { "anciennete_annees_min": 1, "jours_90": 30, "jours_66": 30 },
-            { "anciennete_annees_min": 6, "jours_90": 40, "jours_66": 40 },
-            { "anciennete_annees_min": 11, "jours_90": 50, "jours_66": 60 },
-            { "anciennete_annees_min": 16, "jours_90": 60, "jours_66": 60 },
-            { "anciennete_annees_min": 21, "jours_90": 70, "jours_66": 70 },
-            { "anciennete_annees_min": 26, "jours_90": 80, "jours_66": 80 },
-            { "anciennete_annees_min": 31, "jours_90": 90, "jours_66": 90 }
+            { "anciennete_annees_min": 1, "tranches": [{ "jours": 30, "taux": 90.0 }, { "jours": 30, "taux": 66.66 }] },
+            { "anciennete_annees_min": 6, "tranches": [{ "jours": 40, "taux": 90.0 }, { "jours": 40, "taux": 66.66 }] },
+            { "anciennete_annees_min": 11, "tranches": [{ "jours": 50, "taux": 90.0 }, { "jours": 60, "taux": 66.66 }] },
+            { "anciennete_annees_min": 16, "tranches": [{ "jours": 60, "taux": 90.0 }, { "jours": 60, "taux": 66.66 }] },
+            { "anciennete_annees_min": 21, "tranches": [{ "jours": 70, "taux": 90.0 }, { "jours": 70, "taux": 66.66 }] },
+            { "anciennete_annees_min": 26, "tranches": [{ "jours": 80, "taux": 90.0 }, { "jours": 80, "taux": 66.66 }] },
+            { "anciennete_annees_min": 31, "tranches": [{ "jours": 90, "taux": 90.0 }, { "jours": 90, "taux": 66.66 }] }
           ]
         },
         "accident_du_travail": {
@@ -858,13 +858,13 @@
           "base": "brut",
           "plafond_net": true,
           "par_anciennete": [
-            { "anciennete_annees_min": 1, "jours_90": 30, "jours_66": 30 },
-            { "anciennete_annees_min": 6, "jours_90": 40, "jours_66": 40 },
-            { "anciennete_annees_min": 11, "jours_90": 50, "jours_66": 50 },
-            { "anciennete_annees_min": 16, "jours_90": 60, "jours_66": 60 },
-            { "anciennete_annees_min": 21, "jours_90": 70, "jours_66": 70 },
-            { "anciennete_annees_min": 26, "jours_90": 80, "jours_66": 80 },
-            { "anciennete_annees_min": 31, "jours_90": 90, "jours_66": 90 }
+            { "anciennete_annees_min": 1, "tranches": [{ "jours": 30, "taux": 90.0 }, { "jours": 30, "taux": 66.66 }] },
+            { "anciennete_annees_min": 6, "tranches": [{ "jours": 40, "taux": 90.0 }, { "jours": 40, "taux": 66.66 }] },
+            { "anciennete_annees_min": 11, "tranches": [{ "jours": 50, "taux": 90.0 }, { "jours": 50, "taux": 66.66 }] },
+            { "anciennete_annees_min": 16, "tranches": [{ "jours": 60, "taux": 90.0 }, { "jours": 60, "taux": 66.66 }] },
+            { "anciennete_annees_min": 21, "tranches": [{ "jours": 70, "taux": 90.0 }, { "jours": 70, "taux": 66.66 }] },
+            { "anciennete_annees_min": 26, "tranches": [{ "jours": 80, "taux": 90.0 }, { "jours": 80, "taux": 66.66 }] },
+            { "anciennete_annees_min": 31, "tranches": [{ "jours": 90, "taux": 90.0 }, { "jours": 90, "taux": 66.66 }] }
           ]
         },
         "accident_du_travail": {
@@ -885,10 +885,10 @@
             { "jours": 30, "taux": 90.0 },
             { "jours": 30, "taux": 66.66 }
           ],
-          "tranches_deux_ans": [
+          "tranches_a_partir_de": { "anciennete_mois": 24, "tranches": [
             { "jours": 30, "taux": 90.0 },
             { "jours": 30, "taux": 72.0 }
-          ]
+          ] }
         }
       }
     },

@@ -3415,7 +3415,7 @@ fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[usize], qui: &str
         };
         let paye = |case: fn(&Journee) -> &Vec<bool>| du_jour.iter().any(|(k, p)| case(&es[*k])[*p]);
         let gratuites = droit::missions::Gratuites { loge: paye(|e| &e.loge), repas: droit::missions::RepasOfferts::de(paye(|e| &e.midi), paye(|e| &e.soir)) };
-        let limite = droit::missions::reduite(du_palier, gratuites);
+        let limite = droit::missions::reduite(du_palier, gratuites)?;
         let total: Montant = du_jour.iter().map(|(k, _)| es[*k].par_jour).sum();
         // LES FACTURES DU JOUR MONTENT SA LIMITE JUSQU'A ELLES : la fraction excedentaire d'une allocation forfaitaire
         // s'exonere quand l'employeur justifie son utilisation (BOSS, Frais professionnels,

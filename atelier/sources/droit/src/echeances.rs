@@ -23,7 +23,7 @@
 use crate::avis::{texte_de, textes, Selon};
 use serde::Serialize;
 
-use socle::date::{Jour, JoursOuvrables};
+use socle::date::Jour;
 use socle::echec::R;
 use socle::paris::ecrit::jour_et_heure;
 use socle::paris::InstantOuJour;
@@ -113,19 +113,14 @@ impl From<Echeance> for EcheanceRendue {
     }
 }
 
-/// La remise du contrat selon la loi : « dans les deux jours ouvrables suivant l'embauche » (L. 1242-13).
-const REMISE_SELON_LA_LOI: JoursOuvrables = JoursOuvrables::de(2);
-
 /// La DPAE d'un engagement qui commence le `debut` : avant ce jour (L. 1221-10).
 pub fn dpae(debut: &Jour) -> R<Echeance> {
     Ok(Echeance::du_jour(*debut, Tournure::AvantLe, &textes()?.dpae_avant_l_embauche))
 }
 
-/// Le premier jour ou part la DPAE d'une embauche du `debut` : « au plus tôt dans les huit jours précédant la date
-/// prévisible de l'embauche » (code du travail, R. 1221-4,
-/// `atelier/reference/sources/code-du-travail/xml/R1221-4.xml`).
+/// Le premier jour ou part la DPAE d'une embauche du `debut` (`regles::DeclarationAvantLEmbauche`).
 pub fn dpae_au_plus_tot(debut: &Jour) -> R<Jour> {
-    debut.avant(socle::date::Duree::jours(8))
+    debut.avant(crate::regles::regles()?.declaration_avant_l_embauche.au_plus_tot)
 }
 
 /// L'AVENANT ECRIT d'une modification convenue le jour `accord` et qui prend effet le jour `effet` : au plus tard ce
@@ -145,15 +140,15 @@ pub fn avenant_ecrit(accord: &Jour, effet: &Jour, duree_indeterminee: bool, idcc
     Ok(Echeance::du_jour(loi, Tournure::AuPlusTardLe, &textes()?.avenant_a_temps))
 }
 
-/// La remise du contrat a duree determinee d'un engagement qui commence le `debut` : deux jours ouvrables apres
-/// l'embauche (L. 1242-13), ou plus tot si la couche de la convention `idcc` le dit pour ce metier (`code_emploi`, quand
+/// La remise du contrat a duree determinee d'un engagement qui commence le `debut` : apres le delai de la loi
+/// (`regles::RemiseDuContrat`), ou plus tot si la couche de la convention `idcc` le dit pour ce metier (`code_emploi`, quand
 /// l'engagement ou la fiche le dit).
 pub fn remise_du_contrat(debut: &Jour, idcc: Option<&crate::fiche::Idcc>, code_emploi: Option<&crate::fiche::CodeEmploiFt>, chomes: Option<crate::fiche::JoursFeriesChomes>) -> R<Echeance> {
     // Les feries de la compagnie (sa fiche) : ceux qu'elle chome ne sont pas ouvrables (L. 3141-3).
     let feries = |a: socle::mois::Annee| crate::feries::chomes(a, chomes);
-    let loi = REMISE_SELON_LA_LOI.apres(*debut, feries)?;
-    let textes = textes()?;
-    let selon_la_loi = || Echeance::du_jour(loi, Tournure::AuPlusTardLe, &textes.remise_du_contrat);
+    let regles = crate::regles::regles()?;
+    let loi = regles.remise_du_contrat.delai.apres(*debut, feries)?;
+    let selon_la_loi = || Echeance::du_jour(loi, Tournure::AuPlusTardLe, &regles.remise_du_contrat.source);
     let Some(r) = crate::clauses::releve(idcc)?.and_then(|c| c.remise_du_contrat) else { return Ok(selon_la_loi()) };
     if code_emploi.is_some_and(|c| r.metiers.iter().any(|m| m.as_str() == c.as_str())) {
         let jour = r.jours_ouvrables_avant.avant(*debut, feries)?;

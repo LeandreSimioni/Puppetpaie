@@ -437,8 +437,6 @@ pub struct TextesDesAvis {
     pub quoi: String,
     /// Le dernier jour de versement que la DSN d'un mois déclare.
     pub versement_trop_tard: TexteDAvis,
-    /// Quand se règle le salaire d'un artiste de cirque en CDD.
-    pub salaire_du_cirque: TexteDAvis,
     /// Les métiers du CDD d'usage.
     pub metiers_de_l_usage: TexteDAvis,
     /// Les congés d'un CDD que la caisse des congés ne couvre pas.
@@ -521,8 +519,6 @@ pub struct TextesDesAvis {
     pub type_de_preavis: TexteDAvis,
     /// Ce que la CSG laisse d'une indemnité de rupture conventionnelle.
     pub csg_d_une_rupture_conventionnelle: TexteDAvis,
-    /// Quand la DSN d'un mois se dépose, au plus tôt et au plus tard.
-    pub depot_de_la_dsn: TexteDAvis,
     /// Jusqu'à quand une DSN partie se remplace.
     pub annule_et_remplace: TexteDAvis,
     /// Un mois n'a qu'une DSN normale.
@@ -739,8 +735,6 @@ pub struct TextesDesAvis {
     pub chiffres_du_handicap: TexteDAvis,
     /// Combien de travailleurs handicapés la compagnie doit employer.
     pub nombre_de_beneficiaires: TexteDAvis,
-    /// Plus de trois ans sans bénéficiaire ni sous-traitance augmentent la contribution.
-    pub trois_ans_sans_action: TexteDAvis,
     /// Une entreprise de vingt salariés a cinq ans pour se mettre en règle.
     pub delai_de_l_obligation: TexteDAvis,
     /// L'heure où la DSN d'un mois est due.
@@ -751,8 +745,6 @@ pub struct TextesDesAvis {
     pub echeance_reportee: TexteDAvis,
     /// Une embauche se déclare avant qu'elle commence.
     pub dpae_avant_l_embauche: TexteDAvis,
-    /// Quand un contrat à durée déterminée se remet au salarié.
-    pub remise_du_contrat: TexteDAvis,
     /// Quand une modification du contrat s'écrit.
     pub avenant_a_temps: TexteDAvis,
     /// Quel CDD doit la contribution au compte personnel de formation.
@@ -763,10 +755,6 @@ pub struct TextesDesAvis {
     pub plafond_de_chaque_paie: TexteDAvis,
     /// Le plafond d'un contrat qui ne couvre pas le mois se réduit à ses jours.
     pub plafond_d_un_mois_commence: TexteDAvis,
-    /// Le plafond d'un artiste engagé moins de cinq jours se compte par journée.
-    pub plafond_d_un_artiste: TexteDAvis,
-    /// Qui se déclare à la caisse des Congés Spectacles.
-    pub conges_a_la_caisse: TexteDAvis,
     /// Ce que la DSN déclare de la nationalité.
     pub nationalite_declaree: TexteDAvis,
     /// Une déduction pour frais professionnels tient à une profession.
@@ -821,8 +809,6 @@ pub struct TextesDesAvis {
     pub abattement_des_associations: TexteDAvis,
     /// Le prélèvement à la source que l'employeur retient.
     pub prelevement_a_la_source: TexteDAvis,
-    /// Un contrat court réduit la base du prélèvement par défaut.
-    pub contrat_court_et_prelevement: TexteDAvis,
     /// La réduction des cotisations de l'employeur sur les bas salaires.
     pub reduction_generale: TexteDAvis,
     /// Un cachet compte douze heures.
@@ -885,8 +871,6 @@ pub struct TextesDesAvis {
     pub deux_contrats_pendant_un_arret: TexteDAvis,
     /// Les jours déjà payés en arrêt se comptent sur douze mois.
     pub jours_deja_indemnises: TexteDAvis,
-    /// La DPAE porte la date prévisible de l'embauche.
-    pub embauche_reportee: TexteDAvis,
     /// Une embauche avancée se déclare de nouveau.
     pub embauche_avancee: TexteDAvis,
     /// Ce que doit l'employeur qui rompt un CDD avant son terme.

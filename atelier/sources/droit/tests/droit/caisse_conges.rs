@@ -6,7 +6,7 @@
 //! liste de l'annexe 8 : le technicien en CDD est declare, que la liste de sa convention le nomme ou non (la liste 6,
 //! IDCC 1285, nomme le staffeur, la liste 7, IDCC 3090, non : `unedic-annexe8-convention-20241115.txt`, art. 71).
 
-use droit::caisse_conges::{affilie, douze_mois_ou_plus};
+use droit::caisse_conges::{affilie, emploi_continu};
 use droit::contexte::IdSalarie;
 use droit::fiche::{FicheSalarie, SalarieDuContrat};
 use droit::natures::NatureDeContrat as N;
@@ -22,7 +22,7 @@ fn qui_est_declare_a_la_caisse() {
     let regisseur = |idcc: &str| fiche(r#"{"code_emploi_ft": "REG130", "statut": "technicien"}"#, Some(idcc));
     let sans_metier = fiche(r#"{"statut": "technicien"}"#, Some("3090"));
     let (debut, trois_mois, un_an) = (j("2026-09-01"), j("2026-11-30"), j("2027-08-31"));
-    assert!(douze_mois_ou_plus(&socle::date::Periode::du_au(debut, un_an).unwrap()).unwrap());
+    assert!(emploi_continu(&socle::date::Periode::du_au(debut, un_an).unwrap()).unwrap());
     let contrat = |fin: Option<Jour>| PeriodeOuverte::du(debut, fin).unwrap();
     let (trois_mois, un_an, sans_terme) = (contrat(Some(trois_mois)), contrat(Some(un_an)), contrat(None));
     assert!(affilie(&cddu, &comedien, &trois_mois).unwrap());

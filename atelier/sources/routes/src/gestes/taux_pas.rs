@@ -5,7 +5,7 @@
 
 use droit::contexte::{Contexte, IdSalarie};
 use droit::pas::TauxRecu;
-use socle::echec::Echec;
+use socle::echec::{Echec, R};
 use socle::mois::Mois;
 
 /// Ecrit des taux recus ; rend les changements lisibles (`CLE : ...`). Chacun s'ecrit a sa date d'effet
@@ -29,7 +29,7 @@ fn poser_et_rouvrir(ctx: &Contexte, releves: &[(IdSalarie, TauxRecu)], source: &
     for (cle, r) in releves {
         let mad = r.mise_a_disposition();
         let depuis = droit::pas::date_d_effet(mad, r.en_retour_de);
-        let (debut, fin) = fenetre(r, depuis);
+        let (debut, fin) = fenetre(r, depuis)?;
         a_rouvrir.entry(cle).or_default().push((r, debut, fin));
         let deja = droit::pas::recus(ctx, cle)?.iter().chain(ecrits.iter().filter(|(c, _)| *c == cle).map(|(_, v)| *v)).any(|v| v == r);
         if deja {
@@ -63,12 +63,12 @@ fn poser_et_rouvrir(ctx: &Contexte, releves: &[(IdSalarie, TauxRecu)], source: &
 /// mois d'avant (`droit::pas`, `en_retour_d_un_mois_qui_n_est_pas_avant`). Un taux transmis vaut « jusqu'à la fin du
 /// deuxième mois qui suit sa mise à disposition » (BOI-IR-PAS-30-10-20, § 70, `droit::pas::fin_de_validite`) : la
 /// fenetre s'arrete au mois ou il se perime ; un taux d'un autre type ne se perime pas (`None` : sans fin).
-fn fenetre(r: &TauxRecu, depuis: socle::date::Jour) -> (Mois, Option<Mois>) {
+fn fenetre(r: &TauxRecu, depuis: socle::date::Jour) -> R<(Mois, Option<Mois>)> {
     let avant = Mois::du_jour(&depuis).precedent();
     let debut = match r.en_retour_de {
         Some(retour) => avant.max(retour.suivant()),
         None => avant,
     };
-    let fin = if r.r#type.is_some_and(droit::type_taux_pas::TypeDeTauxPas::transmis) { droit::pas::fin_de_validite(r).map(|j| j.mois_civil()) } else { None };
-    (debut, fin)
+    let fin = if r.r#type.is_some_and(droit::type_taux_pas::TypeDeTauxPas::transmis) { Some(droit::pas::fin_de_validite(r)?.mois_civil()) } else { None };
+    Ok((debut, fin))
 }

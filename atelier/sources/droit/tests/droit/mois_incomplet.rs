@@ -78,7 +78,7 @@ fn les_heures_du_mois_se_comptent_sur_les_jours_travailles_de_la_fiche() {
     let p = part_du_mois(&du_au("2026-10-15", "2026-10-31"), le_mois("2026-10"), RegleDuMoisIncomplet::HoraireReel, &horaire)
         .unwrap();
     assert_eq!((p.jours, p.jours_du_mois), (n(13), n(23)));
-    assert_eq!(p.sur_le_bulletin(droit::conges::heures_par_jour(lue("151.67"), &jours)).as_deref(), Some("91 h sur les 161 h du mois"));
+    assert_eq!(p.sur_le_bulletin(droit::conges::heures_par_jour(lue("151.67"), &jours).unwrap()).as_deref(), Some("91 h sur les 161 h du mois"));
     assert!(jours_ecrits("[]").is_err());
     assert!(jours_ecrits("null").is_err());
 }

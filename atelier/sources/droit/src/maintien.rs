@@ -108,8 +108,6 @@ pub fn fraction(taux: Taux) -> Coefficient {
 const DEUX_TIERS_AU_CENTIEME: Taux = Taux::centiemes_de_point(6666);
 /// Le denominateur des deux tiers.
 const TROIS: std::num::NonZeroU32 = std::num::NonZeroU32::new(3).expect("trois n'est pas nul");
-/// Le premier pourcentage de la loi (D1226-1, 1° : « 90 % »), celui des conventions qui ne disent que leurs jours a 90 %.
-const QUATRE_VINGT_DIX: Taux = Taux::points(90);
 
 // ------------------------------------------------------------------ la loi
 
@@ -171,8 +169,8 @@ pub fn conventionnel(idcc: Option<&crate::fiche::Idcc>, anciennete: Anciennete, 
         (Some(at), _) => {
             let ou = format!("{}, art. {}", nom, at.article);
             let mut tr = at.tranches.as_slice();
-            if let Some(deux_ans) = at.tranches_deux_ans.as_deref().filter(|t| !t.is_empty() && anciennete >= Anciennete::ans(2)) {
-                tr = deux_ans;
+            if let Some(a_partir) = at.tranches_a_partir_de.as_ref().filter(|a| anciennete >= a.anciennete_mois) {
+                tr = a_partir.tranches.as_slice();
             }
             if let Some(apres) = at.tranches_apres.as_ref().filter(|a| anciennete > a.anciennete_mois) {
                 tr = apres.tranches.as_slice();
@@ -187,13 +185,7 @@ pub fn conventionnel(idcc: Option<&crate::fiche::Idcc>, anciennete: Anciennete, 
             lignes.sort_by_key(|l| l.anciennete_annees_min);
             let liste = match lignes.into_iter().filter(|l| anciennete >= l.anciennete_annees_min).last() {
                 None => None,
-                Some(l) => match l.tranches.as_deref() {
-                    Some(t) if !t.is_empty() => Some(tranches(t, &ou)?),
-                    _ => Some(vec![
-                        Tranche { duree: DureeDUneTranche::Jours(l.jours_90.ok_or_else(|| manque(&ou, "jours_90"))?), taux: QUATRE_VINGT_DIX },
-                        Tranche { duree: DureeDUneTranche::Jours(l.jours_66.ok_or_else(|| manque(&ou, "jours_66"))?), taux: DEUX_TIERS_AU_CENTIEME },
-                    ]),
-                },
+                Some(l) => Some(tranches(&l.tranches, &ou)?),
             };
             let minimum = m.anciennete_mois_minimum;
             (minimum, m.base, m.carence_jours, m.plafond_net == Some(true), m.subrogation, m.source, liste)

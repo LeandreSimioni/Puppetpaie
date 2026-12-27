@@ -9,15 +9,6 @@
    "citation": "La Date de versement doit être inférieure ou égale à la date du dernier jour du Mois suivant le mois principal déclaré."
   }
  },
- "salaire_du_cirque": {
-  "quoi": "Quand se règle le salaire d'un artiste de cirque en CDD.",
-  "source": {
-   "idcc": "1285",
-   "emetteur": "convention",
-   "article": "KALIARTI000037820751",
-   "citation": "Pour les contrats à durée déterminée, le salaire est réglé à la fin du contrat ou, au plus tard, la 1re semaine du mois suivant la fin dudit contrat."
-  }
- },
  "metiers_de_l_usage": {
   "quoi": "Les métiers du CDD d'usage.",
   "source": {
@@ -532,15 +523,6 @@
    "emetteur": "boss",
    "article": "Indemnités de rupture, § 970",
    "citation": "il y a lieu de retenir le montant de l’indemnité légale ou conventionnelle de licenciement"
-  }
- },
- "depot_de_la_dsn": {
-  "quoi": "Quand la DSN d'un mois se dépose, au plus tôt et au plus tard.",
-  "source": {
-   "fichier": "atelier/reference/norme-dsn/texte/chapitre-1-la-norme.txt",
-   "emetteur": "gip_mds",
-   "article": "§ 1.4.2",
-   "citation": "le dépôt initial de la DSN « normale » peut être émis jusqu’à 1 mois à l’avance et 3 mois en retard"
   }
  },
  "annule_et_remplace": {
@@ -1760,15 +1742,6 @@
    "citation": "résulte du produit de l'effectif d'assujettissement par le taux d'obligation d'emploi défini à l'article L. 5212-2, arrondi à l'entier inférieur."
   }
  },
- "trois_ans_sans_action": {
-  "quoi": "Plus de trois ans sans bénéficiaire ni sous-traitance augmentent la contribution.",
-  "source": {
-   "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
-   "emetteur": "loi",
-   "article": "D5212-21",
-   "citation": "pendant une période supérieure à trois ans, le montant mentionné au 2° de l'article D. 5212-20 est fixé à 1 500 fois le salaire horaire minimum de croissance"
-  }
- },
  "delai_de_l_obligation": {
   "quoi": "Une entreprise de vingt salariés a cinq ans pour se mettre en règle.",
   "source": {
@@ -1834,19 +1807,6 @@
      "citation": "La déclaration préalable à l'embauche est adressée au plus tôt dans les huit jours précédant la date prévisible de l'embauche."
     }
    ]
-  }
- },
- "remise_du_contrat": {
-  "quoi": "Quand un contrat à durée déterminée se remet au salarié.",
-  "source": {
-   "fichier": "atelier/reference/sources/code-du-travail/xml/L1242-13.xml",
-   "emetteur": "loi",
-   "legifrance": {
-    "code": "travail",
-    "article": "L1242-13",
-    "id": "LEGIARTI000006901207"
-   },
-   "citation": "Le contrat de travail est transmis au salarié, au plus tard, dans les deux jours ouvrables suivant l'embauche."
   }
  },
  "avenant_a_temps": {
@@ -1926,28 +1886,6 @@
     "id": "LEGIARTI000039222466"
    },
    "citation": "Lorsque le contrat de travail d'un salarié ne couvre pas l'intégralité des périodes mentionnées aux deux précédents alinéas, les plafonds mentionnés aux mêmes alinéas sont réduits à due proportion du nombre de jours de la période pendant laquelle les personnes sont employées"
-  }
- },
- "plafond_d_un_artiste": {
-  "quoi": "Le plafond d'un artiste engagé moins de cinq jours se compte par journée.",
-  "source": {
-   "fichier": "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261010.md",
-   "emetteur": "loi",
-   "article": "3",
-   "citation": "Pour les périodes d'engagement continu inférieures à cinq jours, le plafond mentionné à l'article L. 241-3 du code de la sécurité sociale applicable à chaque journée de travail accomplie par un artiste du spectacle pour un même employeur est égal à douze fois le plafond horaire"
-  }
- },
- "conges_a_la_caisse": {
-  "quoi": "Qui se déclare à la caisse des Congés Spectacles.",
-  "source": {
-   "fichier": "atelier/reference/sources/code-du-travail/xml/D7121-41.xml",
-   "emetteur": "loi",
-   "legifrance": {
-    "code": "travail",
-    "article": "D7121-41",
-    "id": "LEGIARTI000018521821"
-   },
-   "citation": "Les employeurs déclarent à la caisse de congés payés le personnel artistique et technique qu'ils n'ont pas employé de façon continue pendant les douze mois précédant la demande de congé."
   }
  },
  "nationalite_declaree": {
@@ -2286,15 +2224,6 @@
     "id": "LEGIARTI000033812067"
    },
    "citation": "d'une retenue à la source effectuée par le débiteur lors du paiement de ces revenus"
-  }
- },
- "contrat_court_et_prelevement": {
-  "quoi": "Un contrat court réduit la base du prélèvement par défaut.",
-  "source": {
-   "fichier": "atelier/reference/sources/arrondi-euro/bofip-boi-ir-pas-20-20-30-10-20230626.html",
-   "emetteur": "dgfip",
-   "article": "BOI-IR-PAS-20-20-30-10",
-   "citation": "il s'agit d'un contrat dont la durée excède deux mois et qui n'est pas considéré comme un contrat court ouvrant droit à l'application de l'abattement."
   }
  },
  "reduction_generale": {
@@ -2698,33 +2627,6 @@
     "id": "LEGIARTI000018537764"
    },
    "citation": "il est tenu compte des indemnités déjà perçues par l'intéressé durant les douze mois antérieurs"
-  }
- },
- "embauche_reportee": {
-  "quoi": "La DPAE porte la date prévisible de l'embauche.",
-  "source": {
-   "sources": [
-    {
-     "fichier": "atelier/reference/sources/code-du-travail/xml/L1221-10.xml",
-     "emetteur": "loi",
-     "legifrance": {
-      "code": "travail",
-      "article": "L1221-10",
-      "id": "LEGIARTI000006900849"
-     },
-     "citation": "L'embauche d'un salarié ne peut intervenir qu'après déclaration nominative accomplie par l'employeur"
-    },
-    {
-     "fichier": "atelier/reference/sources/code-du-travail/xml/R1221-4.xml",
-     "emetteur": "loi",
-     "legifrance": {
-      "code": "travail",
-      "article": "R1221-4",
-      "id": "LEGIARTI000024214323"
-     },
-     "citation": "dans les huit jours précédant la date prévisible de l'embauche"
-    }
-   ]
   }
  },
  "embauche_avancee": {

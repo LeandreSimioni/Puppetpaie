@@ -10,7 +10,7 @@ use crate::contexte::{Contexte, IdSalarie};
 use crate::fiche::Lue;
 use crate::forme_bareme::{GrillePas, PasParDefaut, Pile};
 use crate::type_taux_pas::TypeDeTauxPas;
-use socle::date::{Duree, EnMois, Jour};
+use socle::date::Jour;
 use socle::mois::Mois;
 use socle::fichiers::repr;
 use socle::echec::{Echec, R};
@@ -197,17 +197,6 @@ pub struct TauxRecu {
 
 // ------------------------------------------------------------- peremption
 
-/// Un taux transmis par la DGFiP vaut jusqu'a la fin du deuxieme mois suivant
-/// celui de sa mise a disposition : le debiteur « applique le taux calculé par
-/// l'administration fiscale, au plus tard le deuxième mois suivant sa
-/// transmission » (CGI, art. 1671, 2, `atelier/reference/sources/
-/// code-general-des-impots/articles-20261021.md`) ; « le taux de prélèvement est
-/// applicable jusqu'à la fin du deuxième mois qui suit sa mise à disposition » :
-/// mis a disposition le 10 fevrier, il est « valide jusqu'au 30 avril »
-/// (BOI-IR-PAS-30-10-20, § 70, `atelier/reference/sources/bofip/
-/// BOI-IR-PAS-30-10-20-20181203.html`).
-pub const VALIDITE: Duree<EnMois> = Duree::mois(2);
-
 impl TauxRecu {
     /// Le jour de sa mise a disposition : d'ou court sa validite.
     pub fn mise_a_disposition(&self) -> Jour {
@@ -215,21 +204,19 @@ impl TauxRecu {
     }
 }
 
-/// Dernier jour ou ce taux est celui du salarie ; `None` au-dela de 9999.
-pub fn fin_de_validite(e: &TauxRecu) -> Option<Jour> {
-    match e.mise_a_disposition().mois_civil().apres(VALIDITE) {
-        Ok(m) => Some(m.dernier_jour()),
-        Err(_) => None,
-    }
+/// LE DERNIER JOUR OU CE TAUX EST CELUI DU SALARIE (CGI, art. 1671, 2 ; `regles::TauxDePrelevementTransmis`) : mis a
+/// disposition le 10 fevrier, il est « valide jusqu'au 30 avril » (BOI-IR-PAS-30-10-20, § 70, exemple 1).
+pub fn fin_de_validite(e: &TauxRecu) -> R<Jour> {
+    let rang = crate::regles::regles()?.taux_de_prelevement_transmis.jusqu_a_la_fin_du;
+    Ok(e.mise_a_disposition().mois_civil().apres(rang.duree())?.dernier_jour())
 }
 
-/// Un taux dont la fin de validite ne se sait pas est traite comme perime ; le bareme (tout type autre que 01) ne se
-/// perime pas.
-pub fn est_perime(e: &TauxRecu, le: Jour) -> bool {
+/// Le bareme (tout type autre que 01) ne se perime pas.
+pub fn est_perime(e: &TauxRecu, le: Jour) -> R<bool> {
     if !e.r#type.is_some_and(TypeDeTauxPas::transmis) {
-        return false;
+        return Ok(false);
     }
-    fin_de_validite(e).is_none_or(|fin| le > fin)
+    Ok(le > fin_de_validite(e)?)
 }
 
 // ------------------------------------------------------------------ lecture
@@ -293,20 +280,22 @@ pub fn date_d_effet(mad: Jour, en_retour_de: Option<Mois>) -> Jour {
 /// jour ; la retenue est « effectuée par le débiteur lors du paiement » (CGI, art. 1671, 1, meme fichier) : un taux
 /// transmis apres le paiement d'un salaire ne vaut pas pour lui. Aucun taux recu avant ce jour : aucun (la grille de
 /// l'article 204 H s'applique).
-fn en_vigueur<'a>(recus: &'a [TauxRecu], le: Jour, mois: Option<Mois>) -> Option<&'a TauxRecu> {
+fn en_vigueur<'a>(recus: &'a [TauxRecu], le: Jour, mois: Option<Mois>) -> R<Option<&'a TauxRecu>> {
     let mis_a_disposition: Vec<&TauxRecu> = recus.iter().filter(|e| e.mise_a_disposition() <= le && !en_retour_d_un_mois_qui_n_est_pas_avant(e, mois)).collect();
     let transmis = |e: &&TauxRecu| e.r#type.is_some_and(TypeDeTauxPas::transmis);
     // Un compte rendu sans taux transmis ne fait pas oublier un taux transmis encore valide : la DGFiP releve comme une
     // erreur l'« utilisation d'un taux par defaut alors meme que le collecteur dispose d'un taux transmis par la DGFiP qui
     // est encore valide » (DGFiP, « Les comptes rendus metier (CRM) pour le PAS »,
     // `atelier/reference/sources/dgfip-pas/dgfip-comptes-rendus-metier-pas-20261111.pdf`).
-    match mis_a_disposition.last() {
-        Some(dernier) if !transmis(dernier) => match mis_a_disposition.iter().rev().find(|e| transmis(e) && !est_perime(e, le)) {
-            Some(valide) => Some(*valide),
-            None => Some(*dernier),
-        },
-        dernier => dernier.copied(),
+    let Some(dernier) = mis_a_disposition.last() else { return Ok(None) };
+    if !transmis(dernier) {
+        for e in mis_a_disposition.iter().rev().filter(|e| transmis(e)) {
+            if !est_perime(e, le)? {
+                return Ok(Some(e));
+            }
+        }
     }
+    Ok(Some(dernier))
 }
 
 // ------------------------------------------ la grille de l'article 204 H du CGI
@@ -648,7 +637,7 @@ pub fn situation(ctx: &Contexte, cle: &IdSalarie, le: Option<Jour>, mois: Option
 fn situation_et_taux(ctx: &Contexte, cle: &IdSalarie, le: Option<Jour>, mois: Option<Mois>) -> R<(Situation, Option<TauxRecu>)> {
     let le = le_jour(ctx, le);
     let recus = recus(ctx, cle)?;
-    let e = en_vigueur(&recus, le, mois);
+    let e = en_vigueur(&recus, le, mois)?;
     let quoi = match e {
         None if sans_nir(ctx, cle) => SituationDuTaux::SansNir,
         None => SituationDuTaux::Inconnu,
@@ -660,7 +649,7 @@ fn situation_et_taux(ctx: &Contexte, cle: &IdSalarie, le: Option<Jour>, mois: Op
             }
         }
         Some(e) => {
-            if est_perime(e, le) {
+            if est_perime(e, le)? {
                 SituationDuTaux::Perime
             } else {
                 SituationDuTaux::Valide
@@ -675,7 +664,7 @@ fn situation_et_taux(ctx: &Contexte, cle: &IdSalarie, le: Option<Jour>, mois: Op
         taux: e.map(|e| e.taux),
         type_taux: e.and_then(|e| e.r#type),
         identifiant: e.map(|e| e.identifiant.clone()),
-        valable_jusqu_a: e.and_then(fin_de_validite),
+        valable_jusqu_a: e.map(fin_de_validite).transpose()?,
         a_demander: match quoi {
             SituationDuTaux::Perime | SituationDuTaux::Bareme | SituationDuTaux::Inconnu => true,
             SituationDuTaux::Valide | SituationDuTaux::SansNir => false,
@@ -764,7 +753,7 @@ mod tests {
     fn un_taux_vaut_pour_tout_paiement_a_partir_de_sa_mise_a_disposition() {
         let taux = |id: &str, le: &str| recu("9.40", id, le, None);
         let recus = vec![taux("480747943", "20260313070000"), taux("985249073", "20260415100000")];
-        let id = |le: Jour| en_vigueur(&recus, le, None).map(|e| e.identifiant.to_string());
+        let id = |le: Jour| en_vigueur(&recus, le, None).unwrap().map(|e| e.identifiant.to_string());
         assert_eq!(id(jour("2026-03-12")), None);
         assert_eq!(id(jour("2026-03-13")), Some("480747943".to_string()));
         assert_eq!(id(jour("2026-03-14")), Some("480747943".to_string()));
@@ -778,9 +767,9 @@ mod tests {
     #[test]
     fn un_taux_vaut_jusqu_a_la_fin_du_deuxieme_mois_qui_suit_sa_mise_a_disposition() {
         let e = recu("5.00", "1", "20260210120000", None);
-        assert_eq!(fin_de_validite(&e), Some(jour("2026-04-30")));
-        assert!(!est_perime(&e, jour("2026-04-30")));
-        assert!(est_perime(&e, jour("2026-05-01")));
+        assert_eq!(fin_de_validite(&e).unwrap(), jour("2026-04-30"));
+        assert!(!est_perime(&e, jour("2026-04-30")).unwrap());
+        assert!(est_perime(&e, jour("2026-05-01")).unwrap());
     }
 
     /// LE TAUX EN RETOUR DE LA DSN D'UN MOIS VAUT POUR LES MOIS QUI SUIVENT (BOI-IR-PAS-30-10-20, § 20 et § 70, exemple 1 :
@@ -793,13 +782,13 @@ mod tests {
     fn le_taux_en_retour_de_la_dsn_d_un_mois_vaut_pour_les_mois_qui_suivent() {
         let taux = |id: &str, le: &str, retour: Option<&str>| recu("2.30", id, le, retour);
         let recus = vec![taux("157352475", "20261005194311", Some("2026-09")), taux("713288315", "20261221184328", Some("2026-12"))];
-        let id = |le: Jour, mois: Mois| en_vigueur(&recus, le, Some(mois)).map(|e| e.identifiant.to_string());
+        let id = |le: Jour, mois: Mois| en_vigueur(&recus, le, Some(mois)).unwrap().map(|e| e.identifiant.to_string());
         let decembre = mois("2026-12");
         assert_eq!(id(jour("2026-12-31"), decembre), Some("157352475".to_string()));
         assert_eq!(id(jour("2027-01-05"), decembre), Some("157352475".to_string()));
         assert_eq!(id(jour("2027-01-31"), mois("2027-01")), Some("713288315".to_string()));
         let demande = vec![taux("480747943", "20261221184328", None)];
-        assert!(en_vigueur(&demande, jour("2026-12-31"), Some(decembre)).is_some());
+        assert!(en_vigueur(&demande, jour("2026-12-31"), Some(decembre)).unwrap().is_some());
         let mad = jour("2026-12-21");
         assert_eq!(date_d_effet(mad, Some(decembre)), jour("2027-01-01"));
         assert_eq!(date_d_effet(mad, Some(decembre.precedent())), mad);

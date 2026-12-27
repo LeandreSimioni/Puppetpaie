@@ -2970,7 +2970,7 @@ fn minimum_du_bulletin(
         }
     }
     let (population, heures_du_contrat) = match b.duree_du_travail.filter(|_| !mensuels.is_empty()) {
-        Some(par_mois) => (droit::natures::Paie::Mensuelle, droit::minima::HeuresDuContrat::ParSemaine(droit::natures::heures_par_semaine(par_mois))),
+        Some(par_mois) => (droit::natures::Paie::Mensuelle, droit::minima::HeuresDuContrat::ParSemaine(droit::natures::heures_par_semaine(par_mois)?)),
         None => (droit::natures::Paie::Activite, droit::minima::HeuresDuContrat::NonDites),
     };
     let compte = representations.map(|representations| droit::minima::CompteDuMois { representations, heures_du_contrat, population });
@@ -4949,17 +4949,22 @@ fn pss(an: Annee) -> R<droit::plafond::Pss> {
 /// moins de cinq jours a le plafond de ses journees de travail (arrete du 24/01/1975, art. 3, al. 2) : la piece ne les
 /// date pas, sauf un contrat d'un seul jour.
 fn plafond_de(s: &SourceDuPlafond, artiste: bool) -> Result<Montant, PlafondInconnu> {
-    use droit::plafond::{engagement_court, plafond_de_la_periode, plafond_urssaf, JoursSansRemuneration, JOURS_ENGAGEMENT_CONTINU};
+    use droit::plafond::{duree_courte, engagement_court, plafond_de_la_periode, plafond_urssaf, JoursSansRemuneration};
     let inconnu = |raison: &str, le_debut_le_dit: bool| PlafondInconnu { raison: raison.to_string(), le_debut_le_dit };
+    let illisible = |e: socle::echec::Echec| inconnu(e.phrase.as_ref(), false);
     let (contrat, paie) = match s {
         SourceDuPlafond::Imprime(m) => return Ok(*m),
         SourceDuPlafond::DuContrat { contrat, paie } => (contrat, paie),
         SourceDuPlafond::SansDebut => return Err(inconnu("une ligne prévue ne dit que sa fin", false)),
     };
     let court = match contrat {
-        Some(c) => engagement_court(c, artiste),
-        None if !artiste || paie.duree() >= JOURS_ENGAGEMENT_CONTINU => false,
-        None => return Err(inconnu("la pièce ne dit pas la date d'embauche : l'engagement de l'artiste peut être de moins de cinq jours", true)),
+        Some(c) => engagement_court(c, artiste).map_err(&illisible)?,
+        None if !artiste || !duree_courte(paie.duree()).map_err(&illisible)? => false,
+        None => {
+            let regles = droit::regles::regles().map_err(&illisible)?;
+            let court = regles.plafond_d_un_artiste.engagement.nombre();
+            return Err(inconnu(&format!("la pièce ne dit pas la date d'embauche : l'engagement de l'artiste peut être de moins de {}", court), true));
+        }
     };
     let r = match (court, contrat) {
         (false, _) => plafond_de_la_periode(paie, &JoursSansRemuneration::aucun(), None, &pss),

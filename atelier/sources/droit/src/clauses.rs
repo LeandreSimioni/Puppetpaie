@@ -517,17 +517,13 @@ forme! {
     }
 }
 
-/// A partir de `anciennete_annees_min` : ses tranches, ou des jours a 90 % puis des jours a deux tiers.
+/// A partir de `anciennete_annees_min` : ses tranches.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct LigneDeMaintien {
     #[serde(deserialize_with = "Anciennete::en_annees")]
     pub anciennete_annees_min: Anciennete,
-    pub tranches: Option<Vec<TrancheDeMaintien>>,
-    #[serde(default, deserialize_with = "Duree::en_jours_opt")]
-    pub jours_90: Option<Duree<EnJours>>,
-    #[serde(default, deserialize_with = "Duree::en_jours_opt")]
-    pub jours_66: Option<Duree<EnJours>>,
+    pub tranches: Vec<TrancheDeMaintien>,
 }
 
 forme! {
@@ -545,8 +541,7 @@ forme! {
         /// Passe cette anciennete, l'accident suit la clause de la maladie.
         pub comme_maladie_apres_mois: Option<Anciennete>,
         pub tranches: Vec<TrancheDeMaintien>,
-        /// A deux ans d'anciennete.
-        pub tranches_deux_ans: Option<Vec<TrancheDeMaintien>>,
+        pub tranches_a_partir_de: Option<TranchesAPartirDe>,
         pub tranches_apres: Option<TranchesApres>,
     }
 }
@@ -562,6 +557,14 @@ pub struct TrancheDeMaintien {
     #[serde(default, deserialize_with = "Duree::en_mois_opt")]
     pub mois: Option<Duree<EnMois>>,
     pub pendant_ij: Option<bool>,
+}
+
+/// A partir de `anciennete_mois` d'anciennete, ces tranches.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TranchesAPartirDe {
+    pub anciennete_mois: Anciennete,
+    pub tranches: Vec<TrancheDeMaintien>,
 }
 
 /// Au-dela de `anciennete_mois` d'anciennete, ces tranches.

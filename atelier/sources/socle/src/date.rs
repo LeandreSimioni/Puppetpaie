@@ -417,14 +417,14 @@ impl<'de> serde::Deserialize<'de> for JoursOuvres {
 
 /// DES JOURS OUVRABLES : un compte de jours du lundi au samedi, moins les feries qu'on donne au calendrier (C. trav.
 /// L. 1242-13 ; CCN 1285, titre XV). Ce n'est pas une `Duree` : il ne devient un jour que par le calendrier (`apres`,
-/// `avant`). Un texte le fixe (`de`), ou un fichier le dit en nombre, lu en lui a sa porte.
+/// `avant`). Un fichier livre le dit en nombre, avec son texte.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct JoursOuvrables(u32);
 
 impl JoursOuvrables {
-    /// `n` jours ouvrables, qu'un texte fixe.
-    pub const fn de(n: u32) -> JoursOuvrables {
-        JoursOuvrables(n)
+    /// Leur nombre, pour l'ecrire.
+    pub fn a_ecrire(self) -> u32 {
+        self.0
     }
 
     /// Le jour ouvrable qui tombe ce nombre de jours ouvrables apres `depuis`, `depuis` exclu.

@@ -43,15 +43,12 @@ pub fn par_defaut(nat: &Nature) -> bool {
     !nat.mensuelle()
 }
 
-/// Le jour ou un contrat commence a durer douze mois : son debut, douze mois plus tard (le dernier jour du mois quand
-/// ce jour n'existe pas : un 29 fevrier). Un contrat dont le lendemain du terme l'atteint dure douze mois ou plus.
-fn douze_mois_apres(debut: &Jour) -> R<Jour> {
-    debut.apres(socle::date::Duree::mois(12))
-}
-
-/// Le `contrat`, du debut au terme signes, dure-t-il douze mois ou plus ?
-pub fn douze_mois_ou_plus(contrat: &Periode) -> R<bool> {
-    Ok(contrat.fin().lendemain()? >= douze_mois_apres(&contrat.debut())?)
+/// LE `contrat`, du debut au terme signes, est-il un emploi continu, que la caisse ne prend pas
+/// (`regles::CongesALaCaisse`) ? Sa duree se compte de quantieme a quantieme (le dernier jour du mois quand ce jour
+/// n'existe pas : un 29 fevrier) ; le lendemain de son terme l'atteint.
+pub fn emploi_continu(contrat: &Periode) -> R<bool> {
+    let duree = crate::regles::regles()?.conges_a_la_caisse.emploi_continu;
+    Ok(contrat.fin().lendemain()? >= contrat.debut().apres(duree)?)
 }
 
 /// LE CONTRAT D'UN INTERMITTENT. Un CDD d'usage (la nature payee a l'activite) l'est, sauf sur un emploi permanent, qu'aucune
@@ -225,14 +222,17 @@ pub fn affilie(nat: &Nature, sal: &SalarieDuContrat, contrat: &PeriodeOuverte) -
         Some(p) => p,
         None if !nat.mensuelle() => return Ok(true),
         None => {
+            let regles = crate::regles::regles()?;
+            let regle = &regles.conges_a_la_caisse;
             return Err(socle::refus!(
                 "{} d'un artiste ou d'un technicien du spectacle commencé le {} : dites sa date de fin. Un contrat de moins de \
-douze mois se déclare à la caisse des Congés Spectacles.",
+{} se déclare à la caisse des Congés Spectacles.",
                 nat.libelle,
-                contrat.debut().jj_mm_aaaa()
+                contrat.debut().jj_mm_aaaa(),
+                regle.emploi_continu
             )
-            .selon(&crate::avis::textes()?.conges_a_la_caisse))
+            .selon(&regle.source))
         }
     };
-    Ok(!douze_mois_ou_plus(&signe)?)
+    Ok(!emploi_continu(&signe)?)
 }

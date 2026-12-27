@@ -573,5 +573,276 @@
     "citation": "Les entreprises d'au moins 50 salariés qui disposent d'un comité social et économique ne sont pas soumises à ce dispositif, sous réserve que leur contribution aux activités sociales et culturelles soit au moins égale à la contribution prévue au présent article."
    }
   }
+ },
+ "emploi_des_travailleurs_handicapes": {
+  "obligation": {
+   "quoi": "La part de travailleurs handicapés à employer.",
+   "taux": 6,
+   "source": {
+    "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+    "emetteur": "loi",
+    "article": "L5212-2",
+    "citation": "dans la proportion minimale de 6 % de l'effectif total de ses salariés"
+   }
+  },
+  "montants": [
+   {
+    "effectif": {
+     "inferieur_a": 250
+    },
+    "fois": 400,
+    "source": {
+     "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+     "emetteur": "loi",
+     "article": "D5212-20",
+     "citation": "400 fois le salaire horaire minimum de croissance brut pour les entreprises de 20 à moins de 250 salariés"
+    }
+   },
+   {
+    "effectif": {
+     "inferieur_a": 750
+    },
+    "fois": 500,
+    "source": {
+     "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+     "emetteur": "loi",
+     "article": "D5212-20",
+     "citation": "500 fois le salaire horaire minimum de croissance brut pour les entreprises de 250 à moins de 750 salariés"
+    }
+   }
+  ],
+  "montant_au_dela": {
+   "fois": 600,
+   "source": {
+    "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+    "emetteur": "loi",
+    "article": "D5212-20",
+    "citation": "600 fois le salaire horaire minimum de croissance brut pour les entreprises de 750 salariés et plus"
+   }
+  },
+  "sans_action": {
+   "quoi": "Plus de trois ans sans bénéficiaire ni sous-traitance augmentent la contribution.",
+   "depuis": {
+    "au_dela": {
+     "ans": 3
+    }
+   },
+   "fois": 1500,
+   "source": {
+    "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+    "emetteur": "loi",
+    "article": "D5212-21",
+    "citation": "pendant une période supérieure à trois ans, le montant mentionné au 2° de l'article D. 5212-20 est fixé à 1 500 fois le salaire horaire minimum de croissance"
+   }
+  },
+  "aptitude_particuliere": {
+   "fois": 17,
+   "source": {
+    "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+    "emetteur": "loi",
+    "article": "D5212-24",
+    "citation": "par 17 fois le salaire horaire minimum de croissance brut"
+   }
+  },
+  "sous_traitance": {
+   "part": {
+    "inferieur_a": 50
+   },
+   "limite": 50,
+   "limite_sinon": 75,
+   "source": {
+    "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+    "emetteur": "loi",
+    "article": "D5212-22",
+    "citation": "Lorsqu'il emploie moins de 50 % du taux mentionné à l'article L. 5212-2 de travailleurs handicapés bénéficiaires de l'obligation d'emploi dans ses effectifs, l'employeur peut soustraire du montant de sa contribution la déduction mentionnée à l'alinéa précédent dans la limite de 50 % du montant de la contribution calculé conformément aux dispositions de l'article D. 5212-20. Cette limite est portée à 75 % lorsqu'il emploie au moins 50 % du taux mentionné à l'article L. 5212-2"
+   }
+  },
+  "depenses": {
+   "limite": 10,
+   "source": {
+    "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+    "emetteur": "loi",
+    "article": "D5212-23",
+    "citation": "dans la limite de 10 % du montant de la contribution annuelle"
+   }
+  },
+  "declaration": {
+   "mois": 4,
+   "source": {
+    "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+    "emetteur": "loi",
+    "article": "D5212-8",
+    "citation": "effectuée pour la période d'emploi du mois d'avril de l'année suivant celle au titre de laquelle la déclaration relative à l'obligation d'emploi est effectuée"
+   }
+  }
+ },
+ "contrat_court": {
+  "quoi": "Le contrat court, que le prélèvement par défaut abat.",
+  "duree": {
+   "au_plus": {
+    "mois": 2
+   }
+  },
+  "source": {
+   "fichier": "atelier/reference/sources/arrondi-euro/bofip-boi-ir-pas-20-20-30-10-20230626.html",
+   "emetteur": "dgfip",
+   "article": "BOI-IR-PAS-20-20-30-10",
+   "citation": "pour les salaires versés au titre d'un contrat à durée déterminée ou d'un contrat de mission dont le terme initial n'excède pas deux mois"
+  }
+ },
+ "taux_de_prelevement_transmis": {
+  "quoi": "Jusqu'à quand vaut un taux transmis par les impôts.",
+  "jusqu_a_la_fin_du": {
+   "mois": 2
+  },
+  "source": {
+   "fichier": "atelier/reference/sources/bofip/BOI-IR-PAS-30-10-20-20181203.html",
+   "emetteur": "dgfip",
+   "article": "BOI-IR-PAS-30-10-20, § 70",
+   "citation": "le taux de prélèvement est applicable jusqu'à la fin du deuxième mois qui suit sa mise à disposition"
+  }
+ },
+ "plafond_d_un_artiste": {
+  "quoi": "Le plafond d'un artiste engagé moins de cinq jours se compte par journée.",
+  "engagement": {
+   "inferieur_a": {
+    "jours": 5
+   }
+  },
+  "fois_le_plafond_horaire": 12,
+  "source": {
+   "fichier": "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261010.md",
+   "emetteur": "loi",
+   "article": "3",
+   "citation": "Pour les périodes d'engagement continu inférieures à cinq jours, le plafond mentionné à l'article L. 241-3 du code de la sécurité sociale applicable à chaque journée de travail accomplie par un artiste du spectacle pour un même employeur est égal à douze fois le plafond horaire"
+  }
+ },
+ "majoration_du_chomage": {
+  "quoi": "Le CDD d'usage dont la contribution chômage est majorée.",
+  "duree": {
+   "au_plus": {
+    "mois": 3
+   }
+  },
+  "source": {
+   "fichier": "atelier/reference/sources/plafond-intermittents/unedic-circulaire-2025-05-contributions-20250501.txt",
+   "emetteur": "unedic",
+   "article": "§ 2.1.1",
+   "citation": "excepté pour les emplois à caractère saisonnier, d’une durée inférieure ou égale à 3 mois, est applicable pour l’emploi"
+  }
+ },
+ "declaration_avant_l_embauche": {
+  "quoi": "La DPAE porte la date prévisible de l'embauche.",
+  "au_plus_tot": {
+   "jours": 8
+  },
+  "source": {
+   "sources": [
+    {
+     "fichier": "atelier/reference/sources/code-du-travail/xml/L1221-10.xml",
+     "emetteur": "loi",
+     "legifrance": {
+      "code": "travail",
+      "article": "L1221-10",
+      "id": "LEGIARTI000006900849"
+     },
+     "citation": "L'embauche d'un salarié ne peut intervenir qu'après déclaration nominative accomplie par l'employeur"
+    },
+    {
+     "fichier": "atelier/reference/sources/code-du-travail/xml/R1221-4.xml",
+     "emetteur": "loi",
+     "legifrance": {
+      "code": "travail",
+      "article": "R1221-4",
+      "id": "LEGIARTI000024214323"
+     },
+     "citation": "dans les huit jours précédant la date prévisible de l'embauche"
+    }
+   ]
+  }
+ },
+ "remise_du_contrat": {
+  "quoi": "Quand un contrat à durée déterminée se remet au salarié.",
+  "delai": 2,
+  "source": {
+   "fichier": "atelier/reference/sources/code-du-travail/xml/L1242-13.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "travail",
+    "article": "L1242-13",
+    "id": "LEGIARTI000006901207"
+   },
+   "citation": "Le contrat de travail est transmis au salarié, au plus tard, dans les deux jours ouvrables suivant l'embauche."
+  }
+ },
+ "depot_de_la_dsn": {
+  "quoi": "Quand la DSN d'un mois se dépose, au plus tôt et au plus tard.",
+  "avance": {
+   "mois": 1
+  },
+  "retard": {
+   "mois": 3
+  },
+  "source": {
+   "fichier": "atelier/reference/norme-dsn/texte/chapitre-1-la-norme.txt",
+   "emetteur": "gip_mds",
+   "article": "§ 1.4.2",
+   "citation": "le dépôt initial de la DSN « normale » peut être émis jusqu’à 1 mois à l’avance et 3 mois en retard"
+  }
+ },
+ "salaire_du_cirque": {
+  "quoi": "Quand se règle le salaire d'un artiste de cirque en CDD.",
+  "jusqu_a_la_fin_de": {
+   "semaines": 1
+  },
+  "source": {
+   "idcc": "1285",
+   "emetteur": "convention",
+   "article": "KALIARTI000037820751",
+   "citation": "Pour les contrats à durée déterminée, le salaire est réglé à la fin du contrat ou, au plus tard, la 1re semaine du mois suivant la fin dudit contrat."
+  }
+ },
+ "conges_a_la_caisse": {
+  "quoi": "Qui se déclare à la caisse des Congés Spectacles.",
+  "emploi_continu": {
+   "mois": 12
+  },
+  "source": {
+   "fichier": "atelier/reference/sources/code-du-travail/xml/D7121-41.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "travail",
+    "article": "D7121-41",
+    "id": "LEGIARTI000018521821"
+   },
+   "citation": "Les employeurs déclarent à la caisse de congés payés le personnel artistique et technique qu'ils n'ont pas employé de façon continue pendant les douze mois précédant la demande de congé."
+  }
+ },
+ "mission_a_l_etranger": {
+  "quoi": "Ce que l'indemnité d'un jour à l'étranger perd quand on est logé ou nourri.",
+  "loge": 65,
+  "un_repas": 17.5,
+  "deux_repas": 35,
+  "source": {
+   "fichier": "atelier/reference/sources/arrete-2006-indemnites-de-mission/legifrance-arrete-20060703-indemnites-de-mission-20261103.txt",
+   "emetteur": "loi",
+   "article": "arrêté du 3 juillet 2006, art. 2",
+   "citation": "les taux des indemnités de mission sont réduits de 65 % lorsque l'agent est logé gratuitement, de 17,5 % lorsqu'il est nourri à l'un des repas du midi ou du soir et de 35 % lorsqu'il est nourri gratuitement aux repas du midi et du soir."
+  }
+ },
+ "mensualisation": {
+  "quoi": "Les semaines que font les mois d'une année payée au mois.",
+  "semaines": 52,
+  "mois": 12,
+  "source": {
+   "fichier": "atelier/reference/sources/code-du-travail/xml/L3242-1.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "travail",
+    "article": "L3242-1",
+    "id": "LEGIARTI000006902858"
+   },
+   "citation": "la rémunération mensuelle due au salarié se calcule en multipliant la rémunération horaire par les 52/12 de la durée légale hebdomadaire."
+  }
  }
 }

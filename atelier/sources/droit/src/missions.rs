@@ -38,7 +38,7 @@ use std::sync::{Arc, OnceLock};
 use socle::date::Jour;
 use socle::fichiers::CheminRelatif;
 use socle::echec::R;
-use socle::grandeurs::{Coefficient, Montant, MontantEnDevise, TauxDeChange};
+use socle::grandeurs::{Coefficient, Montant, MontantEnDevise, TauxDeChange, Taux};
 use socle::piece::format::JourEcrit;
 use socle::piece::Zone;
 
@@ -284,12 +284,12 @@ impl RepasOfferts {
         }
     }
 
-    /// La part de l'indemnite du pays qu'ils retirent : 17,5 % pour un repas, 35 % pour les deux (art. 2).
-    pub fn reduction(self) -> Coefficient {
+    /// La part de l'indemnite du pays qu'ils retirent.
+    fn reduction(self, regle: &crate::regles::MissionALEtranger) -> Taux {
         match self {
-            RepasOfferts::Aucun => Coefficient::ZERO,
-            RepasOfferts::Un => Coefficient::dix_milliemes(1750),
-            RepasOfferts::Deux => Coefficient::centiemes(35),
+            RepasOfferts::Aucun => Taux::ZERO,
+            RepasOfferts::Un => regle.un_repas,
+            RepasOfferts::Deux => regle.deux_repas,
         }
     }
 }
@@ -304,19 +304,20 @@ pub struct Gratuites {
 }
 
 impl Gratuites {
-    /// La part de l'indemnite du pays qu'elles retirent : 65 % pour le logement (art. 2), plus celle des repas
-    /// (le decoupage 65 % / 35 %, voir le module) ; au plus 65 % et 35 %, l'indemnite entiere.
-    fn reduction(self) -> Coefficient {
-        let logement = if self.loge { Coefficient::centiemes(65) } else { Coefficient::ZERO };
-        logement + self.repas.reduction()
+    /// La part de l'indemnite du pays qu'elles retirent : celle du logement, plus celle des repas (le decoupage de
+    /// l'indemnite entiere, voir le module).
+    fn reduction(self) -> R<Coefficient> {
+        let regles = crate::regles::regles()?;
+        let regle = &regles.mission_a_l_etranger;
+        let logement = if self.loge { regle.loge } else { Taux::ZERO };
+        Ok((logement + self.repas.reduction(regle)).en_coefficient())
     }
 }
 
 /// La limite d'un jour a l'etranger `limite`, reduite de ce que le salarie a eu gratuitement ce jour-la (`gratuites`), au
-/// centime (« les taux des indemnités de mission sont réduits de 65 % […], de 17,5 % […] et de 35 % […] ») ; les
-/// reductions s'ajoutent (le decoupage 65 % / 35 %, voir le module) : loge et nourri aux deux repas, il ne reste rien.
-pub fn reduite(limite: Montant, gratuites: Gratuites) -> Montant {
-    (limite * (Coefficient::UN - gratuites.reduction())).au_centime()
+/// centime (`regles::MissionALEtranger`) ; les reductions s'ajoutent (le decoupage de l'indemnite, voir le module) : loge et nourri aux deux repas, il ne reste rien.
+pub fn reduite(limite: Montant, gratuites: Gratuites) -> R<Montant> {
+    Ok((limite * (Coefficient::UN - gratuites.reduction()?)).au_centime())
 }
 
 fn pas_un_lieu(code: &str) -> socle::echec::Echec {

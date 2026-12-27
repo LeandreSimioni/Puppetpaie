@@ -211,9 +211,11 @@ pub fn au_plus_tard_en_dsn(mois: Mois) -> Jour {
 }
 
 /// Le dernier jour ou se regle le salaire d'un artiste de cirque dont le contrat a duree determinee finit le `fin` :
-/// « au plus tard, la 1re semaine du mois suivant la fin dudit contrat » (CCNEAC, art. X.3.5.4) ; le 7, par inference.
+/// « au plus tard, la 1re semaine du mois suivant la fin dudit contrat » (CCNEAC, art. X.3.5.4), ses
+/// sept premiers jours, par inference.
 pub fn au_plus_tard_cirque_1285(fin: &Jour) -> R<Jour> {
-    fin.mois_civil().suivant().premier_jour().apres(socle::date::Duree::jours(6))
+    let semaine = crate::regles::regles()?.salaire_du_cirque.jusqu_a_la_fin_de;
+    fin.mois_civil().suivant().premier_jour().apres(semaine.duree())?.veille()
 }
 
 /// CE QUE LES TEXTES DISENT D'UN VERSEMENT TROP TARDIF, le `verse` pour `qui`, paye au titre du mois `mois` ; `fin_cirque` :
@@ -232,7 +234,7 @@ pub fn trop_tard(verse: &Jour, mois: Mois, fin_cirque: Option<&Jour>) -> R<Optio
         if *verse > limite {
             return Ok(Some(Avis::avertir(
                 dit!("Versé le {} : votre convention veut ce salaire réglé au plus tard le {}.", verse.jj_mm_aaaa(), limite.jj_mm_aaaa()),
-                &crate::avis::textes()?.salaire_du_cirque,
+                &crate::regles::regles()?.salaire_du_cirque.source,
             )));
         }
     }

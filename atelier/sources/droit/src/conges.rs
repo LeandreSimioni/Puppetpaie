@@ -131,8 +131,8 @@ pub fn feries_non_payes(
 /// hebdomadaire (`crate::natures::heures_par_semaine` : 151,67 h font 35,00 h) sur les jours travailles de la semaine
 /// -- 7 h pour un temps plein sur cinq jours. Fiche DSN 2640, « Nb d'heures travaillees/jours oeuvres ». INFERENCE
 /// NOMMEE : la duree se repartit egalement entre les jours travailles (la fiche ne dit pas les heures de chaque jour).
-pub fn heures_par_jour(quotite: Heures, jours: &JoursTravailles) -> HeuresParUnite {
-    crate::natures::heures_par_semaine(quotite).par_jour(jours.jours.len())
+pub fn heures_par_jour(quotite: Heures, jours: &JoursTravailles) -> R<HeuresParUnite> {
+    Ok(crate::natures::heures_par_semaine(quotite)?.par_jour(jours.jours.len()))
 }
 
 /// L'indemnite de conges : le dixieme, le maintien, et celui qui gagne.

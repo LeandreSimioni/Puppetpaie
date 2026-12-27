@@ -1478,7 +1478,7 @@ pub(crate) fn lignes_du_mois(
     let termes = crate::periodes::termes_des_periodes(&bornes, avenant, e.avant.as_ref(), salaire, quotite, mois, regle, &horaire)?;
     let en_periodes = termes.len() > 1;
     let fraction = part.fraction;
-    let heures_par_jour = droit::conges::heures_par_jour(quotite, &horaire.jours);
+    let heures_par_jour = droit::conges::heures_par_jour(quotite, &horaire.jours)?;
     let mut avert = Vec::new();
     if fraction != Coefficient::UN {
         let quoi = if presence != du_mois { "Mois incomplet" } else { "Mois payé en partie" };

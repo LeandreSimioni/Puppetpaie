@@ -1707,13 +1707,14 @@ impl Proprietes {
     }
 }
 
-/// LES HEURES PAR SEMAINE D'UNE DUREE DE `par_mois` HEURES PAR MOIS : fois 12 sur 52, au centieme (151,67 h font
-/// 35,00 h). C. trav. L. 3242-1 (`atelier/reference/sources/code-du-travail/articles-20261202.md`) pose ce rapport pour la
-/// duree legale (« les 52/12 de la durée légale hebdomadaire ») ; INFERENCE : il vaut pour toute duree. La seule
+/// LES HEURES PAR SEMAINE D'UNE DUREE DE `par_mois` HEURES PAR MOIS, au centieme (151,67 h font
+/// 35,00 h). Leur rapport (`regles::Mensualisation`) est celui que C. trav. L. 3242-1 pose pour la
+/// duree legale ; INFERENCE : il vaut pour toute duree. La seule
 /// conversion du mois a la semaine : les heures d'un jour travaille (`crate::conges::heures_par_jour`) et les heures par
 /// semaine qu'un palier de minimum compte (`crate::minima::HeuresDuContrat`) la lisent.
-pub fn heures_par_semaine(par_mois: socle::grandeurs::Heures) -> socle::grandeurs::Heures {
-    par_mois.fois(12).reparties_sur(52).au_centieme()
+pub fn heures_par_semaine(par_mois: socle::grandeurs::Heures) -> R<socle::grandeurs::Heures> {
+    let m = &crate::regles::regles()?.mensualisation;
+    Ok(par_mois.fois(m.mois).reparties_sur(m.semaines).au_centieme())
 }
 
 impl Nature {
@@ -1990,24 +1991,19 @@ impl Nature {
 
 // ------------------------------------ l'abattement << contrats courts >> du PAS
 
-pub const DUREE_CONTRAT_COURT: Duree<EnMois> = Duree::mois(2);
-
-use socle::date::{Duree, EnMois, Jour, PeriodeOuverte};
+use socle::date::{Jour, PeriodeOuverte};
 
 /// L'abattement contrats courts s'applique-t-il a ce versement ? `contrat` est la periode du CONTRAT SIGNE (sans fin :
-/// terme imprecis), `le` la date du versement. Le terme : la meme quantieme deux mois plus tard, ramenee au dernier jour
-/// du mois (`Jour::apres`).
+/// terme imprecis), `le` la date du versement. Le terme : le meme quantieme, la duree du texte plus tard, ramene au dernier
+/// jour du mois (`Jour::apres`).
 pub fn contrat_court(nat: &Nature, contrat: &PeriodeOuverte, le: Jour) -> R<bool> {
     if nat.duree_indeterminee {
         return Ok(false);
     }
-    let terme = contrat.debut().apres(DUREE_CONTRAT_COURT)?;
-    if let Some(f) = contrat.fin() {
-        if f > terme {
-            return Ok(false);
-        }
-    }
-    Ok(le <= terme)
+    let duree = crate::regles::regles()?.contrat_court.duree;
+    let terme = contrat.debut().apres(duree.nombre())?;
+    let court = duree.reportee(|_| terme);
+    Ok(contrat.fin().is_none_or(|f| court.retient(f)) && court.retient(le))
 }
 
 // ------------------------------------------------------------------- lecture

@@ -553,12 +553,14 @@ fn hors_de_sa_fenetre(ctx: &Contexte, mois: Mois) -> R<Option<Avis>> {
     use declarations::echeance_dsn::FenetreDeDepot;
     let echeance = declarations::echeance_dsn::de_la_compagnie(ctx, mois)?;
     let du_mois = socle::texte::de(&mois.libelle(Graphie::Accentuee));
+    let regles = droit::regles::regles()?;
+    let depot = &regles.depot_de_la_dsn;
     let phrase = match echeance.fenetre(&ctx.aujourdhui)? {
         FenetreDeDepot::Ouverte | FenetreDeDepot::EnRetard => return Ok(None),
-        FenetreDeDepot::PasEncore => dit!("La DSN {} se dépose à partir du {} : au plus un mois à l'avance.", du_mois, echeance.premier_depot()?.jj_mm_aaaa()),
-        FenetreDeDepot::Fermee => dit!("La DSN {} se déposait jusqu'au {} : au plus trois mois en retard.", du_mois, echeance.dernier_depot()?.jj_mm_aaaa()),
+        FenetreDeDepot::PasEncore => dit!("La DSN {} se dépose à partir du {} : au plus {} à l'avance.", du_mois, echeance.premier_depot()?.jj_mm_aaaa(), depot.avance),
+        FenetreDeDepot::Fermee => dit!("La DSN {} se déposait jusqu'au {} : au plus {} en retard.", du_mois, echeance.dernier_depot()?.jj_mm_aaaa(), depot.retard),
     };
-    Ok(Some(Avis::avertir(phrase, &droit::avis::textes()?.depot_de_la_dsn)))
+    Ok(Some(Avis::avertir(phrase, &depot.source)))
 }
 
 /// CE QUE LA DSN DU MOIS `mois` A D'ANORMAL, QUEL QU'EN SOIT LE FICHIER : hors de sa fenetre, l'exercice clos, des paies de

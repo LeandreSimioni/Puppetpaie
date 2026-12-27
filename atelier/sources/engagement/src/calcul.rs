@@ -1231,7 +1231,7 @@ Congés Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'e
                 eng.qui(),
                 l.code
             ))
-            .selon(&droit::avis::textes()?.conges_a_la_caisse));
+            .selon(&droit::regles::regles()?.conges_a_la_caisse.source));
         }
     }
     // CE QUE LE CALCUL LIT, une variable typee par fait (`Entrees`) : le contexte s'arrete ici.

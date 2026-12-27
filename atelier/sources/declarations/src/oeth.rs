@@ -14,12 +14,11 @@ use socle::mois::Annee;
 use socle::fichiers::repr;
 use socle::texte::{euros, virgule};
 use socle::grandeurs::ecrit::sans_zero;
-use socle::grandeurs::{Coefficient, Effectif, Montant, MontantUnitaire, Taux};
+use socle::grandeurs::{Coefficient, Effectif, Montant, MontantUnitaire};
 use std::collections::BTreeMap;
 
 /// Le fichier des chiffres OETH de la compagnie, un par millesime.
 const OETH: socle::fichiers::CheminRelatif = socle::fichiers::CheminRelatif::du_moteur("config/oeth.json");
-const MOIS_DE_DECLARATION: u32 = 4;
 const CTP_CONTRIBUTION: CodeCtp = CodeCtp::du_moteur("730");
 const CTP_ACCORD: CodeCtp = CodeCtp::du_moteur("740");
 
@@ -29,9 +28,6 @@ const DEPENSES: [(&str, CotisationDEtablissement, fn(&Depenses) -> Option<Montan
     ("maintien", CotisationDEtablissement::DepenseMaintien, Depenses::maintien),
     ("accompagnement", CotisationDEtablissement::DepenseAccompagnement, Depenses::accompagnement),
 ];
-
-/// L'obligation d'emploi : 6 % de l'effectif d'assujettissement (L5212-2, D5212-2).
-const TAUX: Taux = Taux::points(6);
 
 /// Ce que la DSN d'avril porte pour un millesime.
 #[derive(Clone, Debug)]
@@ -207,23 +203,12 @@ fn montant(v: Option<Montant>, nom: &str, millesime: Annee) -> R<Option<Montant>
     }
 }
 
-/// D5212-20 et D5212-21 : combien de fois le SMIC horaire par beneficiaire manquant, selon l'effectif d'assujettissement.
-pub fn coefficient(effectif: Effectif, sans_action: bool) -> Coefficient {
-    if sans_action {
-        Coefficient::entier_fixe(1500)
-    } else if effectif >= Effectif::personnes(750) {
-        Coefficient::entier_fixe(600)
-    } else if effectif >= Effectif::personnes(250) {
-        Coefficient::entier_fixe(500)
-    } else {
-        Coefficient::entier_fixe(400)
-    }
-}
-
 /// La declaration d'un millesime, depuis son entree de `config/oeth.json` et le
 /// SMIC horaire brut au 31/12 de ce millesime.
 pub fn calculer(millesime: Annee, donnees: &EntreeOeth, smic: MontantUnitaire) -> R<Declaration> {
     let ou = format!("La déclaration OETH de {}", millesime);
+    let regles = droit::regles::regles()?;
+    let r = &regles.emploi_des_travailleurs_handicapes;
     let source = donnees.source.as_deref().filter(|s| !s.is_empty());
     let manque: Vec<&str> = [
         ("effectif_assujettissement", donnees.effectif_assujettissement.is_none()),
@@ -286,16 +271,17 @@ Rien n'est écrit.",
         return Ok(d);
     }
 
-    d.obligation = eff.fois_taux(TAUX).partie_entiere();
+    d.obligation = eff.fois_taux(r.obligation.taux).partie_entiere();
     if let Some(dus) = donnees.boeth_dus {
         let x = positif(dus, "boeth_dus", millesime)?;
         if x != d.obligation {
             return Err(socle::refus!(
-                "{} : l'Urssaf transmet {} bénéficiaire(s) dû(s), et 6 % de {} arrondi à l'entier \
+                "{} : l'Urssaf transmet {} bénéficiaire(s) dû(s), et {} % de {} arrondi à l'entier \
 inférieur en donne {}. L'un des deux est mal recopié -- ou une règle que le logiciel ne \
 connaît pas s'applique. Rien n'est écrit.",
                 ou,
                 virgule(x),
+                virgule(r.obligation.taux),
                 virgule(eff),
                 virgule(d.obligation)
             ).selon(&droit::avis::textes()?.nombre_de_beneficiaires));
@@ -322,25 +308,27 @@ connaît pas s'applique. Rien n'est écrit.",
                 Lieu {
                     fichier: Some(OETH),
                     detail: Some(format!(
-                        "{} : aucun bénéficiaire et aucune sous-traitance cette année. La contribution passe à 1 500 \
-fois le SMIC par manquant si cela dure depuis PLUS DE TROIS ANS (D5212-21), et 400 fois sinon : écrire \
+                        "{} : aucun bénéficiaire et aucune sous-traitance cette année. La contribution passe à {} \
+fois le SMIC par manquant si cela dure depuis PLUS DE {} (D5212-21), et {} fois sinon : écrire \
 \"aucune_action_depuis_plus_de_trois_ans\": true ou false. Le logiciel ne connaît pas assez le passé \
 pour le dire. Rien n'est écrit.",
-                        ou
+                        ou,
+                        virgule(r.sans_action.fois),
+                        r.sans_action.depuis.nombre(),
+                        virgule(r.fois_le_smic(eff, false))
                     )),
                     ..Default::default()
                 },
-            ).selon(&droit::avis::textes()?.trois_ans_sans_action));
+            ).selon(&r.sans_action.source));
         };
         sans_action
     } else {
         false
     };
-    d.coefficient = coefficient(eff, sans_action);
-    // Le SMIC horaire par beneficiaire manquant, fois le coefficient de D5212-20 ; 17 fois le SMIC par unite d'ECAP.
+    d.coefficient = r.fois_le_smic(eff, sans_action);
     d.brute = ((d.manquants * smic) * d.coefficient).au_centime();
 
-    let ecap = ((positif(ecap, "ecap", millesime)? * smic) * Coefficient::entier_fixe(17)).au_centime();
+    let ecap = ((positif(ecap, "ecap", millesime)? * smic) * r.aptitude_particuliere.fois).au_centime();
     d.deductions.insert(CotisationDEtablissement::DeductionEcap, ecap);
     if let Some(s) = sous_traitance {
         d.deductions.insert(CotisationDEtablissement::DeductionSousTraitance, s);
@@ -350,11 +338,12 @@ pour le dire. Rien n'est écrit.",
     }
 
     // Les plafonds, sur la contribution brute (D5212-22 et -23).
-    // Les beneficiaires atteignent-ils la moitie de l'obligation de 6 % (deux fois eux, au moins 6 % de l'effectif) ?
-    let moitie_du_taux = d.beneficiaires.fois(2) >= eff.fois_taux(TAUX);
-    let part = if moitie_du_taux { Taux::points(75) } else { Taux::points(50) };
+    // La part de l'obligation, avant son arrondi, que les beneficiaires remplissent.
+    let obligation = eff.fois_taux(r.obligation.taux);
+    let st = &r.sous_traitance;
+    let part = if st.part.reportee(|p| obligation.fois_taux(p)).retient(d.beneficiaires) { st.limite } else { st.limite_sinon };
     let plafond_st = d.brute.fois_taux(part).au_centime();
-    let plafond_dep = d.brute.fois_taux(Taux::points(10)).au_centime();
+    let plafond_dep = d.brute.fois_taux(r.depenses.limite).au_centime();
     let total_dep = depenses.iter().fold(Montant::ZERO, |t, (_, m)| t + *m);
     let sous_traitance_retenue = sous_traitance.iter().fold(Montant::ZERO, |t, s| t + (*s).min(plafond_st));
     let retenu = ecap + sous_traitance_retenue + total_dep.min(plafond_dep);
@@ -367,7 +356,7 @@ pour le dire. Rien n'est écrit.",
 /// en avril, pour l'annee precedente, et si l'employeur est assujetti. Refuse si
 /// l'effectif dit qu'il l'est et que les chiffres de l'Urssaf ne sont pas ecrits.
 pub fn declaration(ctx: &Contexte, mois: socle::mois::Mois) -> R<Option<Declaration>> {
-    if mois.numero() != MOIS_DE_DECLARATION {
+    if mois.de_l_annee() != droit::regles::regles()?.emploi_des_travailleurs_handicapes.declaration.mois {
         return Ok(None);
     }
     let millesime = mois.annee().precedente()?;

@@ -142,7 +142,7 @@ pub(crate) fn termes_des_periodes(
                 _ => (salaire, quotite),
             };
             let part = droit::periodes::part_du_mois(p, mois, regle, horaire)?;
-            Ok(TermesDUnePeriode { periode: *p, salaire, quotite, part, heures_par_jour: droit::conges::heures_par_jour(quotite, &horaire.jours) })
+            Ok(TermesDUnePeriode { periode: *p, salaire, quotite, part, heures_par_jour: droit::conges::heures_par_jour(quotite, &horaire.jours)? })
         })
         .collect()
 }
@@ -307,7 +307,7 @@ changement du premier jour d'un mois, sur sa fiche ({}).",
             statut_dit(statut_du_mois),
             droit::page!(Salaries)
         )
-        .selon(&droit::avis::textes()?.plafond_d_un_artiste));
+        .selon(&droit::regles::regles()?.plafond_d_un_artiste.source));
     }
     // Sous deduction forfaitaire specifique, la reduction se calcule sur le brut abattu et se borne a 130 % de
     // celle du brut entier, et le plafond de 7 600 EUR se suit contrat par contrat : le partage d'un tel mois entre
