@@ -1,7 +1,7 @@
 //! Le maintien de salaire que la convention 1285 garantit, lu par `droit::maintien` : X.4.6 « Maladie » et X.4.7
 //! « Accident du travail » (`atelier/reference/sources/kali-1285-titres-ii-iii-x-xi-xii-20260923.md`, l. 579-590).
 
-use droit::maintien::{conventionnel, Base, Droit, DureeDUneTranche, Origine, PartMaintenue, Tranche};
+use droit::maintien::{conventionnel, Base, Droit, DureeDUneTranche, Entier, Origine, PartMaintenue, Tranche};
 use socle::date::{Anciennete, Duree};
 use socle::grandeurs::Taux;
 
@@ -32,7 +32,7 @@ fn la_1285_maintient_le_brut_selon_l_anciennete() {
     // ancienneté ; la maladie professionnelle, que X.4.7 ne nomme pas, suit X.4.6.
     for o in [Origine::AccidentDuTravail, Origine::Trajet] {
         let Droit::Du(r) = regime(2, o) else { panic!("{:?} : un maintien", o) };
-        assert_eq!(r.tranches, vec![Tranche { duree: DureeDUneTranche::PendantLesIndemnites, taux: PartMaintenue::Taux(taux("100")) }]);
+        assert_eq!(r.tranches, vec![Tranche { duree: DureeDUneTranche::PendantLesIndemnites, taux: PartMaintenue::Entier(Entier::Entier) }]);
     }
     assert!(matches!(regime(2, Origine::MaladieProfessionnelle), Droit::PasDu(_)));
 }
