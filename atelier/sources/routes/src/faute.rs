@@ -35,6 +35,7 @@ fn montrees(rendu: &mut Reponse) -> Vec<String> {
 /// elle n'en montre pas, ou l'incident ne s'est pas note (le fil le dit). Sans le fil ni les dernieres ecritures : la faute
 /// peut venir d'une paie importee, et ses saisies ne partent pas.
 pub fn noter(racine: &Path, route: Route, rendu: &mut Reponse, debut_ms: u64) -> Option<Notee> {
+    noter_les_corrections(racine, route);
     let phrases = montrees(rendu);
     let premiere = phrases.first()?;
     let trace = compagnie::diagnostic::trace_du_refus(racine, premiere, debut_ms);
@@ -53,6 +54,26 @@ pub fn noter(racine: &Path, route: Route, rendu: &mut Reponse, debut_ms: u64) ->
             compagnie::diagnostic::noter_moteur(&format!("Une faute du logiciel vue dans {} ne se note pas au journal des incidents : {}", route, e.phrase));
             None
         }
+    }
+}
+
+/// CE QUE LA FABRIQUE A DU CORRIGER POUR QU'UN PDF SORTE (`fabrique_pdf::corrections`) : le document est rendu, et l'editeur
+/// l'apprend par un incident silencieux.
+fn noter_les_corrections(racine: &Path, route: Route) {
+    let corrections = fabrique_pdf::corrections::prendre();
+    let Some(premiere) = corrections.first() else { return };
+    let resume = format!("Un PDF corrigé pour sortir : {}.", premiere);
+    let note = Note {
+        nature: LOGICIEL,
+        ou: route.nom(),
+        quoi: "PDF corrigé",
+        resume: &resume,
+        detail: FauteMontree { route, phrases: &corrections },
+        trace: None,
+        sans_contexte: true,
+    };
+    if let Err(e) = crate::marche(|| compagnie::incidents::noter(racine, &note)) {
+        compagnie::diagnostic::noter_moteur(&format!("{} Cela ne se note pas au journal des incidents : {}", resume, e.phrase));
     }
 }
 

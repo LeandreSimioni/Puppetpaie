@@ -1100,6 +1100,26 @@
    "ecran": true
   },
   {
+   "note": "LE NOMBRE DE PAGES DES CONTRATS (Léandre, 28/12/2026 : « nombre de pages, de base c'est sur 1, mais les gens peuvent mettre 2 ou 3 »). Le contrat et son avenant s'écrivent à la plus grande taille où tout tient sur ce nombre de pages, signatures comprises (`fabrique_pdf`, `corps_qui_remplit`) ; un avenant court ne grossit pas. Vide : une page. Se choisit aussi depuis la liste des modèles de contrat (`routes::modeles_contrat`).",
+   "cle": "pages_du_contrat", "bloc": "Identité", "largeur": "demie",
+   "libelles": {"1": "1 page", "2": "2 pages", "3": "3 pages", "4": "4 pages"},
+   "libelle": "Nombre de pages des contrats",   "aide": "Tout le contrat y tient, signatures comprises : le texte s'écrit plus petit ou plus gros.", "i": {"comment": "Sur une page, un contrat long s'écrit plus petit. S'il vous paraît trop petit, choisissez 2 ou 3 pages. L'aperçu d'un modèle de contrat le montre. Un contrat déjà fait ne change pas."},
+   "choix": [
+    "1",
+    "2",
+    "3",
+    "4"
+   ],
+   "exemple": "",
+   "declare": false,
+   "derive_de": null,
+   "rubrique": null,
+   "si": null,
+   "si_etablissements": false,
+   "si_entreprise": null,
+   "ecran": true
+  },
+  {
    "cle": "historique", "bloc": "", "largeur": "pleine",
    "libelle": "Ce qui a change",   "aide": "Ce que chaque case valait avant, et jusqu'à quel jour : les déclarations déjà envoyées se relisent ainsi.",
    "exemple": "",

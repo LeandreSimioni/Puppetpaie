@@ -115,12 +115,8 @@ pub fn marquer(octets: &[u8], texte: &str) -> Result<Vec<u8>, Refus> {
     let donnees = crate::polices::sans_regulier()?;
     let face = ttf_parser::Face::parse(&donnees, 0).map_err(|e| Refus::defaut(format!("police interne illisible : {:?}", e)))?;
     let mut caracteres = BTreeSet::new();
-    for c in texte.chars() {
-        if c as u32 > 0xFFFF || face.glyph_index(c).is_none() {
-            return refus(format!("le caractère « {} » (U+{:04X}) n'existe pas dans la police Liberation", c, c as u32));
-        }
-        caracteres.insert(c);
-    }
+    let texte = crate::polices::ecrivable(&texte, |c| face.glyph_index(c).is_some());
+    caracteres.extend(texte.chars());
     let police = crate::sous_ensemble::embarquer(&mut doc, &donnees, &caracteres)
         .map_err(|e| e.reformuler(|p| format!("police impossible à embarquer : {}", p)))?;
     let codes: String = texte.chars().map(|c| format!("{:04X}", c as u32)).collect();
@@ -183,8 +179,7 @@ pub fn marquer(octets: &[u8], texte: &str) -> Result<Vec<u8>, Refus> {
 /// La case est celle que pose le style `contrat` (`style_contrat::signatures`) : sous la ligne
 /// « signature » de la colonne de droite, sur chaque page qui en porte une (un document de
 /// plusieurs contrats en a une par contrat). Refus d'une ligne : un PDF chiffré, illisible ou
-/// sans case de l'artiste ; une mention qui ne tient pas dans la case ou dont la police n'a pas un
-/// caractère.
+/// sans case de l'artiste. Une mention longue s'écrit plus petit : elle est toujours tout entière dans la case.
 pub fn contresigner(octets: &[u8], mention: &str) -> Result<Vec<u8>, Refus> {
     use crate::style_contrat as sc;
     let lignes: Vec<String> = mention.replace("\r\n", "\n").replace('\r', "\n").split('\n').map(str::to_string).collect();
@@ -205,7 +200,6 @@ pub fn contresigner(octets: &[u8], mention: &str) -> Result<Vec<u8>, Refus> {
         Mesure::entier(-(face.descender() as i64)).divisee_par(em),
         Mesure::entier(face.line_gap() as i64).divisee_par(em),
     );
-    let taille = sc::MENTION_TAILLE;
     let (marge_x, marge_y) = sc::MENTION_MARGE;
     let hauteur = sc::MENTION_HAUTEUR;
     // Le bord gauche de la case est le milieu de la page (deux colonnes égales, marges égales à gauche et à droite),
@@ -213,29 +207,28 @@ pub fn contresigner(octets: &[u8], mention: &str) -> Result<Vec<u8>, Refus> {
     let page = sc::page();
     let largeur_utile = page.largeur - page.gauche - page.droite;
     let (x_case, l_case) = (page.gauche + largeur_utile * mesure!("0.5"), largeur_utile * mesure!("0.5"));
+    let lignes: Vec<String> = lignes.iter().map(|l| crate::polices::ecrivable(l, |c| face.glyph_index(c).is_some())).collect();
+    // Ses lettres : la taille de la case, ou celle qui fait tenir la plus longue ligne et toutes les lignes.
+    let mut taille = sc::MENTION_TAILLE;
     let mut caracteres = BTreeSet::new();
     for l in &lignes {
         let mut unites: i64 = 0;
         for c in l.chars() {
-            let gid = match face.glyph_index(c) {
-                Some(g) if (c as u32) <= 0xFFFF => g,
-                _ => return refus(format!("la mention de signature : le caractère « {} » (U+{:04X}) n'existe pas dans la police Liberation", c, c as u32)),
-            };
-            let Some(avance) = face.glyph_hor_advance(gid) else {
+            let Some(avance) = face.glyph_index(c).and_then(|g| face.glyph_hor_advance(g)) else {
                 return defaut(format!("police interne illisible : le glyphe de « {} » n'a pas d'avance", c));
             };
             unites += avance as i64;
             caracteres.insert(c);
         }
-        let avance = taille.fois_entier(unites).divisee_par(em);
-        if avance + marge_x.fois_entier(2) > l_case {
-            return refus(format!("la mention de signature ne tient pas dans la case (la ligne « {} » est trop longue)", l));
+        if let Some(au_plus) = (l_case - marge_x.fois_entier(2)).sur(Mesure::entier(unites).divisee_par(em)) {
+            taille = taille.min(au_plus);
         }
     }
-    let interligne = (asc + desc + ecart) * taille * sc::MENTION_INTERLIGNE;
-    if lignes.len() * interligne + marge_y >hauteur + mesure!("0.01") {
-        return refus(format!("la mention de signature ne tient pas dans la case ({} lignes)", lignes.len()));
+    let ligne = (asc + desc + ecart) * sc::MENTION_INTERLIGNE;
+    if let Some(au_plus) = (hauteur + mesure!("0.01") - marge_y).sur(lignes.len() * ligne) {
+        taille = taille.min(au_plus);
     }
+    let interligne = ligne * taille;
 
     // Les cases : la ligne « signature » de la colonne de droite, sa boîte (repère de la page).
     let mut cases: Vec<(ObjectId, Mesure)> = Vec::new();
@@ -252,8 +245,12 @@ pub fn contresigner(octets: &[u8], mention: &str) -> Result<Vec<u8>, Refus> {
             };
             let bas = hauteurs.iter().map(|b| b[1]).fold(Mesure::MAX, Mesure::min);
             let haut = hauteurs.iter().map(|b| b[3]).fold(Mesure::MIN, Mesure::max);
-            // La ligne occupe son pas, le glyphe au milieu ; la case est 3 pt sous son pas.
-            let pas = sc::TAILLE_SOUS_LIBELLE * sc::police().interligne;
+            // La ligne occupe son pas (son corps, que dit la hauteur de ses glyphes, fois l'interligne), le glyphe au
+            // milieu ; la case est 3 pt sous son pas.
+            let Some(corps) = (haut - bas).sur(asc + desc) else {
+                return defaut("police interne illisible : ses glyphes n'ont pas de hauteur");
+            };
+            let pas = corps * sc::police().interligne;
             cases.push((id, bas - (pas - (haut - bas)) * mesure!("0.5") - sc::MENTION_ECART));
         }
     }

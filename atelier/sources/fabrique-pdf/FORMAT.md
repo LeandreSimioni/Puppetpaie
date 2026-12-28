@@ -65,6 +65,22 @@ cette forme en Rust et la donne à la bibliothèque (`fabriquer(&Description)`, 
 inconnu) se situe par sa ligne et sa colonne dans le texte ; ce que la validation refuse ensuite (une couleur, une
 largeur, une page), par le numéro du bloc (« bloc 12 : … »).
 
+## Tout sort, et tout se voit
+
+Un document sort toujours, et tout ce qu'on y met s'y voit en entier : chaque chose a son cadre et s'y ajuste.
+
+- Un bloc qui ne se coupe pas (des colonnes, une ligne de tableau) et qui serait plus haut qu'une page, ou une colonne
+  plus étroite que ses lettres, se **réduit** (lettres, espaces, images) jusqu'à tenir (`Bloc::reduit`).
+- Une image tient dans la boîte qu'on lui donne, un texte à position fixe dans sa largeur et dans la page, la valeur
+  d'un champ de formulaire dans son champ, une mention de signature dans sa case : aussi petits qu'il le faut.
+- Rien ne se dessine hors de la page : ce qui en sortirait y est ramené (`dessin::Dessin::dans_la_page`).
+- Une lettre que la police n'a pas (un idéogramme, un emoji) s'écrit « □ » ; une image qui ne se lit pas laisse sa place
+  vide.
+
+Ce que la fabrique a dû ramener, remplacer ou laisser se note (`corrections::prendre`, sans le texte du document) : le
+moteur le signale à l'éditeur ; la ligne de commande l'écrit sur la sortie d'erreur. Un refus ne vient plus que d'une
+description mal écrite ou d'un fichier reçu illisible.
+
 ## Unités et conventions
 
 - Longueurs en **points** (1/72 de pouce), nombres décimaux.
@@ -117,6 +133,10 @@ largeur, une page), par le numéro du bloc (« bloc 12 : … »).
   titre : le titre et le sous-titre commencent à la marge du haut, dans la
   largeur que le logo leur laisse (8 pt d'écart), et ce qui suit ne descend
   que si le logo dépasse le sous-titre (8 pt sous le logo).
+- `nombre_de_pages` (facultatif, 1 au moins ; styles `contrat` et `avenant`) : chaque document s'écrit au plus grand
+  corps, au dixième de point, où il tient **tout entier** sur ce nombre de pages, signatures comprises. Un texte long
+  s'écrit plus petit, un texte court plus gros, sans jamais grossir jusqu'à couper un mot ; un avenant ne dépasse pas
+  le corps du style. Sans lui : le corps du style, sur autant de pages qu'il en faut.
 - `documents` : chacun **commence sur une nouvelle page** (un contrat par
   salarié) ; un document long continue sur les pages suivantes. Un document
   porte `blocs` **ou** `modele` : l'un des deux, ni les deux ni aucun.
@@ -144,7 +164,8 @@ largeur, une page), par le numéro du bloc (« bloc 12 : … »).
   phrase de la clé `ANNULE:` (ou la phrase par défaut du contrat) en tête, avec
   les valeurs `{{remplace.numero}}` et `{{remplace.date}}`.
 - `signature` (facultatif) : l'image de la signature de l'employeur, posée
-  sous sa fonction (voir `image`, flottante). Sans elle, la case reste vide.
+  sous sa fonction, dans un cadre de 92 × 46 pt. Sans elle, la case reste vide.
+  La case du salarié garde la place de sa mention (« Contresigner »).
 - `modifications` (style `avenant`, obligatoire et non vide) : les articles du
   contrat que l'avenant modifie, `[{"numero": 4, "article": "Rémunération",
   "avant": ["…"], "apres": ["…"]}]` ; un alinéa qui n'était pas écrit n'a pas
@@ -263,18 +284,13 @@ c'est `src/modele.rs` (le chemin PyMuPDF de repli n'existe plus).
 ### `image`
 
 ```json
-{"type": "image", "chemin": "/…/signature.png", "largeur": 92, "flottante": false}
+{"type": "image", "chemin": "/…/signature.png", "largeur": 92, "hauteur": 46}
 ```
 
-`flottante` (exigé) : vraie, l'image se pose à l'endroit courant **sans
-occuper de hauteur** ; ce qui suit passe dessous, et elle peut descendre dans
-la marge du bas. C'est ainsi que la signature de l'employeur recouvre les
-lignes vides de sa case, comme le faisait l'ancienne passe PyMuPDF qui la posait après coup.
-
-Hauteur selon les proportions. SVG, PNG ou JPEG (`.svg`, `.png`, `.jpg`,
+`largeur` et `hauteur` (exigées) : la boîte où l'image tient, proportions gardées (jamais plus large que sa colonne, ni
+plus haute que la page). SVG, PNG ou JPEG (`.svg`, `.png`, `.jpg`,
 `.jpeg`, sans égard à la casse ; le PNG et le JPEG se reconnaissent à leur
-contenu, pas à leur extension). Un fichier illisible est un refus, pas un
-blanc. Même règle pour le `logo`.
+contenu, pas à leur extension). Même règle pour le `logo`.
 
 Un PNG ou un JPEG plus fin que **300 pixels par pouce** à sa largeur posée (de
 plus d'un quart) y est ramené (Lanczos 3, proportions gardées) ; un JPEG réduit
@@ -336,8 +352,7 @@ C'est le bloc du bulletin de paie (`documents/src/bulletin.rs`) et des tableaux 
   cellule la plus haute, marges comprises. **Une ligne ne se coupe jamais entre deux
   pages** : le tableau se coupe entre les lignes, et l'en-tête se redessine en haut de
   la page suivante. L'en-tête ne reste jamais seul en bas de page (il suit sa première
-  ligne), et l'en-tête plus la ligne la plus haute doivent tenir sur une page : sinon
-  c'est un refus qui le dit.
+  ligne) ; s'il ne tient pas sur une page avec la ligne la plus haute, le tableau se réduit.
 - Un montant n'est pas protégé du retour à la ligne : une colonne trop étroite le
   coupe aux espaces (« 1 781,98 » sur deux lignes). C'est à la description de donner
   des colonnes assez larges.
@@ -376,24 +391,15 @@ suivant, et ils ne se coupent pas entre deux pages.
   Liberation Mono Bold. `alignement` : `gauche`
   (`x` est le bord gauche), `droite` (`x` est le bord droit du texte)
   ou `centre` (`x` est son milieu) ; `justifie` est refusé. Le texte tient sur
-  **une ligne** (`\n` refusé), ne retourne jamais à la ligne, garde ses espaces
-  (même en tête), et ne s'écrit qu'avec des caractères que la police possède :
-  sinon c'est un refus d'une ligne qui nomme le caractère. Un texte vide
-  n'écrit rien.
+  **une ligne** (un `\n` y est une espace), ne retourne jamais à la ligne, garde ses espaces
+  (même en tête). Un texte vide n'écrit rien. Il ne dépasse jamais le bord de la page.
 - `largeur_max` (facultatif, version 3, en points, strictement positive ; 0 ou
   négative est un refus) : la largeur que le texte ne doit pas dépasser. Le texte
   est mesuré **au corps demandé**, avec les métriques de la police embarquée
   (Liberation : celles d'Helvetica, de Times et de Courier ; le gras compte).
   Tant qu'il y tient (`largeur <= largeur_max`), le corps ne change pas ; sinon
-  le corps devient `max(6, corps × largeur_max ÷ largeur)` — exactement
-  l'ancien `corps_qui_tient` de `moteur/conges_spectacles.py` (retiré : le moteur passe
-  `largeur_max` = `limite − RESPIRATION − x`). Pas de palier : une règle de trois, d'un coup. Le
-  plancher est de **6 pt, absolu** : un corps demandé plus petit que 6 et qui ne
-  tient pas monte donc à 6, comme dans le Python. L'alignement (`droite`,
-  `centre`) se fait sur la largeur du texte une fois réduit. *Écart connu avec le
-  Python* : le `get_text_length` de PyMuPDF compte les lettres accentuées, « € » ou « ° »
-  pour une largeur de repli (environ 0,35 em), pas la leur ; la fabrique mesure
-  les vrais glyphes, donc réduit un peu plus un texte accentué qui déborde.
+  le corps devient `corps × largeur_max ÷ largeur`, aussi petit qu'il le faut. L'alignement
+  (`droite`, `centre`) se fait sur la largeur du texte une fois réduit.
 - `image_fixe` : `chemin`, `x`, `y` (coin haut-gauche de la **boîte**), `largeur`
   et `hauteur` de la boîte. L'image tient dans la boîte, **proportions
   gardées** : à la pleine largeur, ou, si elle déborde en hauteur, à la largeur
@@ -469,8 +475,7 @@ le corps, donc ne changent pas les sauts de page.
   les polices sont embarquées en sous-ensemble, avec la table `ToUnicode` qui
   rend le texte imprimé tel quel à l'extraction (l'espace insécable reste une
   espace insécable). Un caractère que la police n'a pas (un idéogramme, un
-  emoji) est un refus d'une ligne : `bloc 3 : le caractère « 漢 » (U+6F22)
-  n'existe pas dans la police Liberation`.
+  emoji) s'écrit « □ ».
 - **Le plus léger possible, sans rien perdre** : un document fabriqué (ou assemblé) s'écrit en PDF 1.5, les objets
   qui ne sont pas des flux (polices et leurs largeurs, pages, champs) dans des flux d'objets comprimés et la table
   des références en flux comprimé (`ecriture::compact`, ISO 32000-1, 7.5.7 et 7.5.8) ; une police n'y est
@@ -760,8 +765,8 @@ par `/Prev`. Retirer ce qui suit les octets partis rend le contrat parti à l'oc
 - *La case* : sous la ligne « signature » de la colonne de droite (la case de l'artiste du bloc de signatures), sur
   chaque page qui en porte une ; un cadre gris (`#B3B3B3`, 0,5 pt) de 46 pt de haut et de la largeur de la colonne,
   3 pt sous le pas de cette ligne ; le texte en 6,6 pt à 1,35, en retrait de 4 pt et 3 pt.
-- *Refus d'une ligne* : un PDF illisible ou chiffré, un PDF sans case de l'artiste, une mention vide, une ligne trop
-  longue pour la case, trop de lignes pour sa hauteur, un caractère que Liberation n'a pas.
+- Une ligne trop longue, ou trop de lignes : la mention s'écrit plus petit.
+- *Refus d'une ligne* : un PDF illisible ou chiffré, un PDF sans case de l'artiste, une mention vide.
 
 ## Verrouiller un PDF : `--verrouiller`
 
@@ -851,7 +856,7 @@ refus. **Tout est vérifié avant d'écrire** : un seul refus, et rien n'est éc
 « le formulaire n'a pas de champ « X » », « … n'est pas un champ texte »). Un champ **en lecture
 seule** est un refus (« … est en lecture seule : on n'y écrit pas ») : c'est ce qui garde les
 chiffres de France Travail, tous en lecture seule, de toute retouche. Un champ de mot de passe
-aussi. Une valeur plus longue que `/MaxLen` est un refus. Pour chaque champ :
+aussi. Une valeur plus longue que `/MaxLen` le repousse, et se voit entière. Pour chaque champ :
 
 - `/V` reçoit la valeur (PDFDocEncoding quand elle s'y écrit, UTF-16BE sinon) ;
 - **chaque widget reçoit une apparence neuve** (`/AP /N`, un objet formulaire de la taille de
@@ -862,10 +867,10 @@ aussi. Une valeur plus longue que `/MaxLen` est un refus. Pour chaque champ :
   du bas ; **peigne** (`Comb` avec `/MaxLen`) : un caractère centré dans chacune des `MaxLen`
   cases ; **multiligne** : lignes de `1,116 × corps` à partir du haut, coupées aux espaces pour
   tenir à 2 pt des bords (et aux sauts de ligne de la valeur). Le corps et la couleur sont ceux
-  de `/DA` (un corps 0 : ce qui tient en hauteur, 12 au plus, et sur une ligne en largeur) ;
+  de `/DA` (un corps 0 : ce qui tient en hauteur, 12 au plus), réduit s'il le faut pour que toute la valeur se voie ;
 - **la police est Liberation Sans** (les métriques d'Helvetica, que nomme le `/DA` des AER)
   embarquée en sous-ensemble avec sa `ToUnicode` : tout caractère qu'elle a s'écrit
-  (« Łukasz »), un caractère qu'elle n'a pas est un refus qui nomme le champ. `/DA` et `/DR`
+  (« Łukasz »), un caractère qu'elle n'a pas s'y montre « □ ». `/DA` et `/DR`
   ne sont pas touchés : un lecteur qui refait l'apparence garde la police du formulaire.
 
 *Les images* se posent **par-dessus** le contenu de la page, dans l'ordre de la liste :

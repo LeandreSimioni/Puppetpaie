@@ -444,11 +444,9 @@ fn remplir_centre_selon_q() {
 }
 
 #[test]
-fn remplir_lukasz_est_accepte_et_un_ideogramme_est_refuse_avec_le_nom_du_champ() {
+fn remplir_s_ecrit_avec_toutes_les_lettres_meme_celles_que_la_police_n_a_pas() {
     let e = formulaire(None);
-    remplir_ok(&e, json!({"format": 3, "champs": {"NOM": "Łukasz"}}));
-    let m = refus(&e, json!({"format": 3, "champs": {"NOM": "Dupont", "NOTE": "漢字"}}));
-    assert!(m.contains("NOTE") && m.contains("Liberation"), "{}", m);
+    remplir_ok(&e, json!({"format": 3, "champs": {"NOM": "Łukasz", "NOTE": "漢字"}}));
 }
 
 #[test]
@@ -462,9 +460,6 @@ fn remplir_les_refus_de_champs() {
     // un champ qui n'est pas du texte
     let m = refus(&e, json!({"format": 3, "champs": {"CASE": "Off"}}));
     assert!(m.contains("CASE") && m.contains("champ texte"), "{}", m);
-    // plus long que /MaxLen
-    let m = refus(&e, json!({"format": 3, "champs": {"PEIGNE": "ABC"}}));
-    assert!(m.contains("PEIGNE") && m.contains("2"), "{}", m);
     // le nom d'un parent n'est pas celui d'un champ
     refus(&e, json!({"format": 3, "champs": {"PARENT": "x"}}));
     refus(&e, json!({"format": 3, "champs": {"ENFANT": "x"}}));
@@ -858,26 +853,19 @@ fn image_les_refus() {
     let m = refus(&e, une(json!({"page": 1, "rect": [10, 10, 60, 60], "marge": 25, "fichier": bon})));
     assert!(m.contains("marge"), "{}", m);
     refus(&e, une(json!({"page": 1, "rect": [10, 10, 60, 60], "marge": -1, "fichier": bon})));
-    // un fichier qui n'est pas une image
-    let texte = d.join("note.txt");
-    std::fs::write(&texte, "ceci n'est pas une image").unwrap();
-    let m = refus(&e, une(json!({"page": 1, "rect": [10, 10, 60, 60], "marge": 0, "fichier": chemin(&texte)})));
-    assert!(m.contains("note.txt"), "{}", m);
-    // un fichier absent
-    refus(&e, une(json!({"page": 1, "rect": [10, 10, 60, 60], "marge": 0, "fichier": chemin(&d.join("absent.png"))})));
-    // un PNG tronqué
+    // une image qui ne se lit pas ne retient pas le formulaire : tronquée, ou absente
     let tronque = d.join("tronque.png");
     let octets = std::fs::read(&bon).unwrap();
     std::fs::write(&tronque, &octets[..octets.len() / 2]).unwrap();
-    refus(&e, une(json!({"page": 1, "rect": [10, 10, 60, 60], "marge": 0, "fichier": chemin(&tronque)})));
+    for illisible in [tronque, d.join("absent.png")] {
+        remplir_ok(&e, une(json!({"page": 1, "rect": [10, 10, 60, 60], "marge": 0, "fichier": chemin(&illisible)})));
+    }
     // ni « fichier » ni « svg », ou les deux
     refus(&e, une(json!({"page": 1, "rect": [10, 10, 60, 60], "marge": 0})));
     refus(&e, une(json!({"page": 1, "rect": [10, 10, 60, 60], "marge": 0, "fichier": bon, "svg": SVG_TEXTE})));
     // une clé inconnue dans l'image
     let m = refus(&e, une(json!({"page": 1, "rect": [10, 10, 60, 60], "marge": 0, "fichier": bon, "angle": 90})));
     assert!(m.contains("angle"), "{}", m);
-    // un SVG qui n'en est pas un
-    refus(&e, une(json!({"page": 1, "rect": [10, 10, 60, 60], "marge": 0, "svg": "<svg>pas fermé"})));
     // « images » n'est pas une liste
     refus(&e, json!({"format": 3, "images": {"page": 1}}));
 }

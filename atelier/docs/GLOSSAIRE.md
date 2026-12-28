@@ -661,6 +661,7 @@ lisent au-dessus du type, dans le code.
 | place d'une case ouverte | `PlaceDeLaCase` | `engagement/src/carte.rs` |
 | case ouverte pour un engagement | `CaseOuverte` | `engagement/src/carte.rs` |
 | modèle du bulletin | `ModeleBulletin` | `droit/src/fiche.rs` |
+| nombre de pages d'un contrat | `PagesDuContrat` | `droit/src/fiche.rs` |
 | véhicule personnel, sur la fiche d'un salarié | `VehiculePersonnel` | `droit/src/fiche.rs` |
 | puissance administrative d'un véhicule, par les tranches du barème kilométrique | `PuissanceAdministrative` | `droit/src/fiche.rs` |
 | catégorie d'un document | `documents::CategorieDeDocument` | `documents/src/lib.rs` |

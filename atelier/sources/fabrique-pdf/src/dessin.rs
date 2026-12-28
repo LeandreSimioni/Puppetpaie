@@ -149,6 +149,12 @@ impl Polices {
         f.en_points(unites, st.corps)
     }
 
+    /// La largeur de la plus large lettre de `texte`, au corps du style.
+    pub fn plus_large_lettre(&self, st: &Style, texte: &str) -> Mesure {
+        let f = self.fonte(st);
+        texte.chars().map(|c| f.en_points(f.glyphe(c).1, st.corps)).fold(Mesure::ZERO, Mesure::max)
+    }
+
     /// La police du style dessine le caractère (du plan de base).
     pub fn possede(&self, st: &Style, c: char) -> bool {
         (c as u32) <= 0xFFFF && self.fonte(st).glyphe(c).0.is_some()
@@ -166,11 +172,6 @@ impl Polices {
         f.en_points(-f.descendante, st.corps)
     }
 
-    /// La hauteur d'un glyphe : l'ascendante et la descendante.
-    pub fn hauteur(&self, st: &Style) -> Mesure {
-        let f = self.fonte(st);
-        f.en_points(f.ascendante - f.descendante, st.corps)
-    }
 }
 
 // ---------------------------------------------------------------------------
@@ -521,7 +522,15 @@ fn hexa(codes: &[char]) -> String {
 
 /// Un document en cours de dessin : sa taille de page, ses pages, les caractères imprimés avec chaque police et les
 /// images posées.
-pub struct Dessin {
+///
+/// TOUT CE QUI SE POSE SE VOIT EN ENTIER : la mise en page donne à chaque chose un cadre où elle tient, et rien ne se
+/// dessine hors de la page (`dans_la_page`).
+pub struct Dessin<'a> {
+    polices: &'a Polices,
+    /// Ce qui serait sorti de la page, et que le crayon y a ramené : un défaut de la mise en page.
+    corrections: Vec<String>,
+    /// Un mot plus large que sa ligne s'est coupé.
+    mot_coupe: bool,
     largeur: Mesure,
     hauteur: Mesure,
     pages: Vec<Page>,
@@ -529,10 +538,13 @@ pub struct Dessin {
     images: Vec<Image>,
 }
 
-impl Dessin {
+/// La marge de la comparaison aux bords de la page (un centième de millimètre).
+const BORD: Mesure = Mesure::millioniemes(28_346);
+
+impl<'a> Dessin<'a> {
     /// Un document vide aux pages de `largeur` × `hauteur` points.
-    pub fn new(largeur: Mesure, hauteur: Mesure) -> Dessin {
-        Dessin { largeur, hauteur, pages: Vec::new(), caracteres: BTreeMap::new(), images: Vec::new() }
+    pub fn new(polices: &'a Polices, largeur: Mesure, hauteur: Mesure) -> Dessin<'a> {
+        Dessin { polices, corrections: Vec::new(), mot_coupe: false, largeur, hauteur, pages: Vec::new(), caracteres: BTreeMap::new(), images: Vec::new() }
     }
 
     /// Ouvre une page, où tout ce qui suit se pose.
@@ -549,6 +561,38 @@ impl Dessin {
 
     pub fn nombre_de_pages(&self) -> usize {
         self.pages.len()
+    }
+
+    pub fn coupe_un_mot(&mut self) {
+        self.mot_coupe = true;
+    }
+
+    pub fn a_coupe_un_mot(&self) -> bool {
+        self.mot_coupe
+    }
+
+    /// LE CRAYON NE SORT PAS DE LA FEUILLE : `dessiner` pose `quoi` dans le rectangle de coin (`x`, `y`), large de `l` et haut
+    /// de `h` ; un rectangle qui passerait un bord est ramené dans la page, réduit s'il est plus grand qu'elle, et
+    /// l'alerte part (`corrections`) : la mise en page aurait dû lui donner un cadre.
+    fn dans_la_page(&mut self, quoi: &str, (x, y): (Mesure, Mesure), (l, h): (Mesure, Mesure), dessiner: impl FnOnce(&mut Dessin<'a>)) {
+        if x >= -BORD && y >= -BORD && x + l <= self.largeur + BORD && y + h <= self.hauteur + BORD {
+            return dessiner(self);
+        }
+        let reduit = |place: Mesure, prise: Mesure| match place.sur(prise) {
+            Some(r) if r < Mesure::UN => r,
+            _ => Mesure::UN,
+        };
+        let f = reduit(self.largeur, l).min(reduit(self.hauteur, h));
+        let (nx, ny) = (x.min(self.largeur - f * l).max(Mesure::ZERO), y.min(self.hauteur - f * h).max(Mesure::ZERO));
+        let (tx, ty) = (nx - f * x, self.y(ny + f * h) - f * self.y(y + h));
+        self.corrections.push(format!("page {} : {} de {} x {} points posé en {}, {}", self.nombre_de_pages(), quoi, l, h, x, y));
+        let page = self.page();
+        let etat = (page.remplissage, page.contour, page.epaisseur);
+        page.contenu.push_str(&format!("q\n{f} 0 0 {f} {} {} cm\n", nb(tx), nb(ty)));
+        dessiner(self);
+        let page = self.page();
+        page.contenu.push_str("Q\n");
+        (page.remplissage, page.contour, page.epaisseur) = etat;
     }
 
     fn page(&mut self) -> &mut Page {
@@ -575,6 +619,17 @@ impl Dessin {
     /// pas). L'opérateur `Tw` ne s'applique pas aux codes de deux octets : un `TJ` décale le glyphe qui suit chaque
     /// espace, en millièmes du corps, au centième.
     pub fn texte(&mut self, x: Mesure, base: Mesure, morceaux: &[(Style, &str)], espace: Mesure) {
+        let mut fin = x;
+        let (mut haut, mut bas) = (base, base);
+        for (st, t) in morceaux {
+            fin += self.polices.largeur(st, t) + espace.fois_entier(t.matches(' ').count() as i64);
+            haut = haut.min(base - self.polices.ascendante(st));
+            bas = bas.max(base + self.polices.descendante(st));
+        }
+        self.dans_la_page("un texte", (x, haut), (fin - x, bas - haut), |d| d.ecrire_le_texte(x, base, morceaux, espace));
+    }
+
+    fn ecrire_le_texte(&mut self, x: Mesure, base: Mesure, morceaux: &[(Style, &str)], espace: Mesure) {
         let y = self.y(base);
         let mut police: Option<(usize, Mesure)> = None;
         for (st, t) in morceaux {
@@ -620,6 +675,12 @@ impl Dessin {
 
     /// Un trait qui suit `points`, d'épaisseur `epaisseur` et de couleur `couleur`.
     pub fn trait_(&mut self, points: &[(Mesure, Mesure)], epaisseur: Mesure, couleur: Rvb) {
+        let bornes = |de: fn(&(Mesure, Mesure)) -> Mesure| (points.iter().map(de).fold(Mesure::MAX, Mesure::min), points.iter().map(de).fold(Mesure::MIN, Mesure::max));
+        let ((x0, x1), (y0, y1)) = (bornes(|p| p.0), bornes(|p| p.1));
+        self.dans_la_page("un trait", (x0, y0), (x1 - x0, y1 - y0), |d| d.tracer(points, epaisseur, couleur));
+    }
+
+    fn tracer(&mut self, points: &[(Mesure, Mesure)], epaisseur: Mesure, couleur: Rvb) {
         let points: Vec<(Mesure, Mesure)> = points.iter().map(|(x, y)| (*x, self.y(*y))).collect();
         let page = self.page();
         if page.epaisseur != epaisseur {
@@ -638,6 +699,10 @@ impl Dessin {
 
     /// Un rectangle plein, de coin haut gauche (`x`, `y`).
     pub fn rectangle(&mut self, x: Mesure, y: Mesure, largeur: Mesure, hauteur: Mesure, couleur: Rvb) {
+        self.dans_la_page("un fond", (x, y), (largeur, hauteur), |d| d.remplir(x, y, largeur, hauteur, couleur));
+    }
+
+    fn remplir(&mut self, x: Mesure, y: Mesure, largeur: Mesure, hauteur: Mesure, couleur: Rvb) {
         let (haut, bas) = (self.y(y), self.y(y + hauteur));
         let page = self.page();
         Dessin::remplissage(page, couleur);
@@ -653,6 +718,10 @@ impl Dessin {
     /// L'image `image`, de coin haut gauche (`x`, `y`), à sa taille. Une image déjà posée (le logo de chaque page,
     /// la même image deux fois) ne s'écrit qu'une fois dans le fichier.
     pub fn image(&mut self, image: &Image, x: Mesure, y: Mesure) {
+        self.dans_la_page("une image", (x, y), (image.largeur, image.hauteur), |d| d.placer(image, x, y));
+    }
+
+    fn placer(&mut self, image: &Image, x: Mesure, y: Mesure) {
         let n = match self.images.iter().position(|i| Rc::ptr_eq(&i.contenu, &image.contenu) || *i.contenu == *image.contenu) {
             Some(n) => n,
             None => {
@@ -676,6 +745,9 @@ impl Dessin {
     /// Le fichier PDF : les polices en sous-ensemble, les images, les pages, puis l'écriture au plus court, dans
     /// un ordre canonique (le même document donne toujours les mêmes octets ; les dates et l'identifiant sont fixes).
     pub fn finir(mut self, titre: Option<&str>) -> Result<Vec<u8>, Refus> {
+        for c in std::mem::take(&mut self.corrections) {
+            crate::corrections::noter(c);
+        }
         if self.pages.is_empty() {
             self.nouvelle_page();
         }

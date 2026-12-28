@@ -8,6 +8,7 @@ pub mod alleger;
 pub mod assemblage;
 mod cff;
 pub mod chiffrement;
+pub mod corrections;
 pub mod description;
 mod dessin;
 mod ecriture;

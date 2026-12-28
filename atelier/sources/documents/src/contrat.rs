@@ -17,6 +17,7 @@ use crate::bulletin::{chemin_net, identite_de};
 use fabrique_pdf::style_contrat as mise_en_page;
 use fabrique_pdf::FORMAT;
 use droit::contexte::EntrepriseDuDocument;
+use droit::fiche::{ChampsEntreprise, Lue, PagesDuContrat};
 use engagement::calcul::Paie;
 use droit::contexte::Contexte;
 use socle::echec::{erreur, Classe, Echec, Lieu, R};
@@ -29,7 +30,12 @@ use droit::marqueurs::Marqueur;
 /// de chaque document, en haut a droite a cote du titre, son bord droit sur celui du texte, dans un carre de
 /// `style_contrat::LOGO_LARGEUR`, et ses documents.
 pub fn enveloppe(style: Style, ent: &EntrepriseDuDocument, documents: Vec<Document>) -> R<Description> {
+    let nombre_de_pages = match style {
+        Style::Contrat | Style::Avenant => Some(pages_du_contrat(ent).nombre()),
+        Style::Attestation => None,
+    };
     Ok(Description {
+        nombre_de_pages,
         format: FORMAT,
         page: None,
         police: None,
@@ -45,6 +51,14 @@ pub fn enveloppe(style: Style, ent: &EntrepriseDuDocument, documents: Vec<Docume
         entete_page: None,
         pied_page: None,
     })
+}
+
+/// LE NOMBRE DE PAGES DES CONTRATS DE LA COMPAGNIE : celui qu'elle a choisi ; sans choix, une.
+pub fn pages_du_contrat(ent: &ChampsEntreprise) -> PagesDuContrat {
+    match ent.pages_du_contrat.dite() {
+        Some(p) => *p,
+        None => PagesDuContrat::Une,
+    }
 }
 
 /// Un document modele : le texte du modele `lu` et ses valeurs, rien d'autre.

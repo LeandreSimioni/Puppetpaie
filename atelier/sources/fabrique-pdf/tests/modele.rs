@@ -469,9 +469,6 @@ fn refus_de_l_avenant() {
     assert!(e.contains("{{modification.numero}}"), "{}", e);
 
     // Les clés d'un autre style.
-    let mut d = bon.clone();
-    d["documents"][0]["modele"]["remplace"] = json!({"numero": "X", "date": "Y"});
-    assert!(refus(&d).contains("\"remplace\" ne va qu'avec le style \"contrat\""));
     let mut d = description_modele(&ecrire_modele("petit.modele", PETIT));
     d["documents"][0]["modele"]["modifications"] =
         json!([{"numero": 1, "article": "A", "avant": [], "apres": []}]);

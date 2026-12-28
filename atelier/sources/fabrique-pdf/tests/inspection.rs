@@ -64,7 +64,7 @@ fn contrat(largeur: Mesure, hauteur: Mesure) -> Vec<u8> {
         "titre": "Contrat éàç — DUPONT",
         "documents": [{"blocs": [
             para("Bonjour le monde"),
-            json!({"type": "image", "chemin": chemin(&exemples().join("signature.png")), "largeur": 92, "flottante": false}),
+            json!({"type": "image", "chemin": chemin(&exemples().join("signature.png")), "largeur": 92, "hauteur": 46}),
             json!({"type": "tableau",
                    "colonnes": [{"largeur": mesure!("0.6"), "alignement": "gauche"}, {"largeur": mesure!("0.4"), "alignement": "droite"}],
                    "marge_cellule": {"haut": 0, "droite": 0, "bas": 0, "gauche": 0}, "espace_avant": 0, "espace_apres": 0,

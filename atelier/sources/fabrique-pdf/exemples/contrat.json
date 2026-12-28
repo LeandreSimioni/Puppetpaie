@@ -108,7 +108,7 @@
          "morceaux": [{"texte": "L’employeur", "gras": true, "italique": false}]},
         {"type": "paragraphe", "couleur": "#7F8C8D", "alignement": "gauche", "majuscules": false, "espace_avant": 0, "espace_apres": 3, "retrait": 0,
          "morceaux": [{"texte": "Hélène Garçon, présidente", "gras": false, "italique": false}]},
-        {"type": "image", "chemin": "@EXEMPLES@/signature.png", "largeur": 92, "flottante": false},
+        {"type": "image", "chemin": "@EXEMPLES@/signature.png", "largeur": 92, "hauteur": 46},
         {"type": "paragraphe", "taille": 6.5, "couleur": "#7F8C8D", "alignement": "gauche", "majuscules": false, "espace_avant": 0, "espace_apres": 0, "retrait": 0,
          "morceaux": [{"texte": "Lu et approuvé, bon pour accord — signature", "gras": false, "italique": false}]}
        ]

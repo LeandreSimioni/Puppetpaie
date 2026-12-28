@@ -1641,6 +1641,7 @@ pub(crate) fn description_pdf(
     }
     pdf::Description {
         format: fabrique_pdf::FORMAT,
+        nombre_de_pages: None,
         page: Some(pdf::Page {
             largeur,
             hauteur,

@@ -52,6 +52,7 @@ pub fn pdf_octets(pages: Vec<Vec<Bloc>>) -> socle::echec::R<Vec<u8>> {
     let nulle = Mesure::ZERO;
     let d = Description {
         format: fabrique_pdf::FORMAT,
+        nombre_de_pages: None,
         page: Some(Page {
             largeur: m!("595.22"),
             hauteur: m!("842"),

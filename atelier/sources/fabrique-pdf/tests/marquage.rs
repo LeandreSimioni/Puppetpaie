@@ -222,7 +222,6 @@ fn les_refus_tiennent_en_une_ligne_et_n_ecrivent_rien() {
     for (entree, texte, mot) in [
         (chemin(&faux), "Pied", "faux.pdf"),
         (chemin(&d.join("absent.pdf")), "Pied", "absent.pdf"),
-        (a.clone(), "日本語", "n'existe pas dans la police"),
     ] {
         let r = marquer(&entree, &chemin(&sortie), texte);
         assert_eq!(r.status.code(), Some(1), "{}", entree);

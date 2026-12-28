@@ -60,7 +60,7 @@ fn ok(v: &Value) -> Vec<u8> {
 
 fn refus(v: &Value) -> String {
     match fabriquer(v) {
-        Ok(_) => panic!("la description aurait dû être refusée"),
+        Ok(_) => panic!("la description aurait dû être refusée : {}", v),
         Err(e) => {
             assert!(!e.contains('\n'), "le message doit tenir sur une ligne : {:?}", e);
             e
@@ -133,9 +133,9 @@ fn colonnes(colonnes: Vec<Value>, plus: Value) -> Value {
     avec(json!({"type": "colonnes", "colonnes": colonnes, "espace_avant": 0, "marge_interne_haut": 0}), plus)
 }
 
-/// Une image qui occupe sa hauteur.
+/// Une image, dans une boîte carrée de `largeur`.
 fn image_bloc(chemin: &str, largeur: i64) -> Value {
-    json!({"type": "image", "chemin": chemin, "largeur": largeur, "flottante": false})
+    json!({"type": "image", "chemin": chemin, "largeur": largeur, "hauteur": largeur})
 }
 
 /// Une ligne de texte relue dans le flux de contenu.
@@ -614,12 +614,14 @@ fn colonnes_ne_se_coupent_pas() {
     assert_eq!(nb_pages(&pdf), 2);
 }
 
+/// Un bloc qui ne se coupe pas et qui passerait la page se réduit : tout y est, sur une page.
 #[test]
-fn colonnes_trop_hautes_pour_une_page_sont_refusees() {
+fn colonnes_trop_hautes_pour_une_page_se_reduisent() {
     let haut: Vec<Value> = (1..=50).map(|i| para(&format!("L{}", i))).collect();
-    let e = refus(&base(vec![colonnes(vec![json!({"largeur": 1, "blocs": haut})], json!({}))]));
-    assert!(e.starts_with("bloc 1 : "), "{}", e);
-    assert!(e.contains("colonnes"), "{}", e);
+    let pdf = ok(&base(vec![colonnes(vec![json!({"largeur": 1, "blocs": haut})], json!({}))]));
+    assert_eq!(nb_pages(&pdf), 1);
+    let ecrit = texte_complet(&pdf);
+    assert!((1..=50).all(|i| ecrit.lines().any(|l| l == format!("L{}", i))), "{}", ecrit);
 }
 
 #[test]
@@ -1029,11 +1031,8 @@ fn refus_tableau() {
          "champ inconnu \"fond\""),
         (tableau(vec![json!({"largeur": 1, "alignement": "gauche", "couleur": "#000000"})], json!({})), "champ inconnu \"couleur\""),
         (t1(json!({"marge_cellule": {"haut": -1, "droite": 0, "bas": 0, "gauche": 0}})), "haut ne peut pas être négatif"),
-        (t1(json!({"marge_cellule": {"haut": 0, "droite": 200, "bas": 0, "gauche": 200}, "lignes": [r(vec![json!("a")])]})),
-         "plus étroite que les marges"),
         (t1(json!({"filet_lignes": {"couleur": "#000000", "epaisseur": 0}})),
          "epaisseur doit être positif"),
-        (t1(json!({"lignes": [r(vec![json!("漢")])]})), "n'existe pas dans la police"),
         (colonnes(vec![json!({"largeur": 1, "blocs": [t1(json!({}))]})], json!({})),
          "un tableau ne se place pas dans des colonnes"),
     ];
@@ -1044,10 +1043,11 @@ fn refus_tableau() {
         assert!(e.starts_with("bloc 2") || e.starts_with("description illisible"), "{} / {}", bloc, e);
         assert!(e.contains(attendu), "{} / attendu « {} » / {}", bloc, attendu, e);
     }
-    // Une ligne plus haute que la page ne se coupe pas : refus, avec le numéro du bloc.
+    // Une ligne plus haute que la page ne se coupe pas : le tableau se réduit, et tout y est.
     let haute = (1..=60).map(|i| format!("m{}", i)).collect::<Vec<_>>().join("\n");
-    let e = refus(&base(vec![t1(json!({"lignes": [r(vec![json!(haute)])]}))]));
-    assert!(e.starts_with("bloc 1 : l'en-tête et la plus haute ligne du tableau occupent"), "{}", e);
+    let pdf = ok(&base(vec![t1(json!({"lignes": [r(vec![json!(haute)])]}))]));
+    assert_eq!(nb_pages(&pdf), 1);
+    assert!(texte_complet(&pdf).contains("m60"));
 }
 
 // ---------------------------------------------------------------------------
@@ -1077,7 +1077,7 @@ fn refus_champ_inconnu_partout() {
         json!({"type": "paragraphe", "morceaux": [], "italique": true}),
         json!({"type": "paragraphe", "morceaux": [{"texte": "a", "souligne": true}]}),
         json!({"type": "espace", "hauteur": 1, "couleur": "#000000"}),
-        json!({"type": "image", "chemin": image("logo.svg"), "largeur": 10, "hauteur": 10}),
+        json!({"type": "image", "chemin": image("logo.svg"), "largeur": 10, "hauteur": 10, "flottante": true}),
         json!({"type": "colonnes", "colonnes": [{"largeur": 1, "blocs": [], "titre": "x"}]}),
         json!({"type": "colonnes", "bordure": 1, "colonnes": [{"largeur": 1, "blocs": []}]}),
         json!({"type": "colonnes", "filet_haut": {"couleur": "#000000", "style": "x"},
@@ -1112,48 +1112,22 @@ fn refus_format_absent_ou_inconnu() {
     assert!(refus(&v).contains("champ absent \"format\""));
 }
 
+/// Une image qui ne se lit pas (absente, tronquée, d'un autre format) ne retient pas le document : il sort sans elle.
 #[test]
-fn refus_image_absente_illisible_ou_inconnue() {
-    let e = refus(&base(vec![image_bloc("/nulle/part/absente.png", 50)]));
-    assert!(e.starts_with("bloc 1 : image introuvable : /nulle/part/absente.png"), "{}", e);
-    let mut v = base(vec![para("x")]);
-    v["logo"] = json!({"chemin": "/nulle/part/logo.svg", "largeur": 50, "marge_haut": 0, "marge_droite": 0});
-    let e = refus(&v);
-    assert!(e.contains("logo") && e.contains("introuvable"), "{}", e);
-
+fn une_image_qui_ne_se_lit_pas_laisse_sortir_le_document() {
     let dossier = dossier_temp("illisibles");
     let faux = dossier.join("faux.png");
     std::fs::write(&faux, b"ceci n'est pas une image").unwrap();
-    let e = refus(&base(vec![image_bloc(&chemin(&faux), 50)]));
-    assert!(e.contains("format d'image non reconnu"), "{}", e);
-
-    // Un PNG tronqué : la signature est bonne, le reste est illisible.
     let png = std::fs::read(exemples().join("signature.png")).unwrap();
     let tronque = dossier.join("tronque.png");
     std::fs::write(&tronque, &png[..png.len() / 2]).unwrap();
-    let e = refus(&base(vec![image_bloc(&chemin(&tronque), 50)]));
-    assert!(e.contains("PNG illisible"), "{}", e);
-
-    // Un JPEG tronqué.
-    let jpg = std::fs::read(exemples().join("scan.jpg")).unwrap();
-    let tronque = dossier.join("tronque.jpg");
-    std::fs::write(&tronque, &jpg[..jpg.len() / 3]).unwrap();
-    let e = refus(&base(vec![image_bloc(&chemin(&tronque), 50)]));
-    assert!(e.contains("JPEG illisible"), "{}", e);
-
-    // Un SVG mal formé, un SVG avec texte, un SVG avec dégradé.
-    let svg = dossier.join("casse.svg");
-    std::fs::write(&svg, "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\"><rect").unwrap();
-    let e = refus(&base(vec![image_bloc(&chemin(&svg), 50)]));
-    assert!(e.contains("SVG illisible"), "{}", e);
-    let svg = dossier.join("texte.svg");
-    std::fs::write(&svg, "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\"><text x=\"1\" y=\"5\">A</text></svg>").unwrap();
-    let e = refus(&base(vec![image_bloc(&chemin(&svg), 50)]));
-    assert!(e.contains("texte"), "{}", e);
-    let svg = dossier.join("degrade.svg");
-    std::fs::write(&svg, "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\"><defs><linearGradient id=\"g\"><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"1\" stop-color=\"blue\"/></linearGradient></defs><rect width=\"10\" height=\"10\" fill=\"url(#g)\"/></svg>").unwrap();
-    let e = refus(&base(vec![image_bloc(&chemin(&svg), 50)]));
-    assert!(e.contains("dégradé"), "{}", e);
+    for illisible in ["/nulle/part/absente.png".to_string(), chemin(&faux), chemin(&tronque)] {
+        let mut v = base(vec![para("avant"), image_bloc(&illisible, 50), para("après")]);
+        v["logo"] = json!({"chemin": illisible, "largeur": 50, "marge_haut": 0, "marge_droite": 0});
+        let pdf = ok(&v);
+        assert_eq!(xobjects(&pdf, 1, "Image"), 0);
+        assert_eq!(texte_complet(&pdf).split_whitespace().collect::<Vec<_>>(), ["avant", "après"]);
+    }
 }
 
 #[test]
@@ -1197,14 +1171,9 @@ fn refus_valeurs_invalides() {
 }
 
 #[test]
-fn refus_caractere_absent_de_la_police() {
-    let e = refus(&base(vec![para("un idéogramme : 漢")]));
-    assert!(e.starts_with("bloc 1 : le caractère « 漢 » (U+6F22) n'existe pas dans la police Liberation"), "{}", e);
-    // Un emoji, hors du plan de base : même refus.
-    let e = refus(&base(vec![para("sourire 😀")]));
-    assert!(e.contains("U+1F600"), "{}", e);
-    let e = refus(&base(vec![para("tab\there")]));
-    assert!(e.contains("U+0009"), "{}", e);
+fn une_lettre_que_la_police_n_a_pas_se_voit_en_carre() {
+    let pdf = ok(&base(vec![para("un idéogramme : 漢, sourire 😀, tab\tici")]));
+    assert_eq!(texte_complet(&pdf), "un idéogramme : □, sourire □, tab ici");
     // Et le texte reste intact pour ce qui est permis : l'espace insécable.
     let pdf = ok(&base(vec![para("10\u{a0}000\u{a0}€")]));
     assert_eq!(texte_complet(&pdf), "10\u{a0}000\u{a0}€");
@@ -1639,11 +1608,6 @@ fn blocs_fixes_refus_en_une_ligne() {
     assert!(e.contains("comic") && e.contains("helvetica, times, courier"), "{}", e);
     let e = refus(&fixe(vec![vec![fixe_dit("a", 1, 2, json!({"alignement": "justifie"}))]]));
     assert!(e.contains("ne se justifie pas"), "{}", e);
-    let e = refus(&fixe(vec![vec![texte_fixe("deux\nlignes", 1, 2)]]));
-    assert!(e.contains("une ligne"), "{}", e);
-    // Un caractère que la police elle-même n'a pas : un idéogramme.
-    let e = refus(&fixe(vec![vec![texte_fixe("日", 1, 2)]]));
-    assert!(e.contains("日") && e.contains("U+65E5"), "{}", e);
     // Un champ manquant ou inconnu.
     let e = refus(&fixe(vec![vec![json!({"type": "texte_fixe", "texte": "a", "x": 1})]]));
     assert!(e.contains("\"y\""), "{}", e);
@@ -1657,9 +1621,6 @@ fn blocs_fixes_refus_en_une_ligne() {
     // Ni dans des colonnes.
     let e = refus(&fixe(vec![vec![colonnes(vec![json!({"largeur": 1, "blocs": [bien]})], json!({}))]]));
     assert!(e.contains("colonnes") && e.contains("position fixe"), "{}", e);
-    // Une image introuvable est un refus, pas un blanc.
-    let e = refus(&fixe(vec![vec![image_fixe("/nulle/part.png", 0, 0, 10, 10, json!({}))]]));
-    assert!(e.contains("introuvable"), "{}", e);
 }
 
 #[test]
@@ -1736,10 +1697,6 @@ fn pied_sans_total_ne_fait_qu_une_passe_et_numerote() {
 
 #[test]
 fn refus_entete_et_pied() {
-    let e = refus(&pages_repetees(json!({"pied_page": repere(json!({"gauche": "a\nb"}))})));
-    assert!(e.contains("pied_page") && e.contains("une ligne"), "{}", e);
-    let e = refus(&pages_repetees(json!({"entete_page": repere(json!({"gauche": "日"}))})));
-    assert!(e.contains("entete_page") && e.contains("日"), "{}", e);
     let e = refus(&pages_repetees(json!({"pied_page": repere(json!({"gauche": "a", "couleurs": 1}))})));
     assert!(e.contains("couleurs"), "{}", e);
     let e = refus(&pages_repetees(json!({"pied_page": repere(json!({"gauche": "a", "taille": 0}))})));
@@ -1945,12 +1902,11 @@ fn le_sous_ensemble_est_deterministe_et_ne_depend_que_du_texte() {
 }
 
 #[test]
-fn le_binaire_refuse_en_une_ligne_un_caractere_que_la_police_n_a_pas() {
+fn le_binaire_ecrit_le_pdf_et_dit_la_lettre_qu_il_n_a_pas() {
     let d = serde_json::to_string(&base(vec![para("Zoë 漢")])).unwrap();
-    let sortie = dossier_temp("refus_police").join("a.pdf");
+    let sortie = dossier_temp("lettre_absente").join("a.pdf");
     let (code, err) = binaire(&d, &sortie);
-    assert_eq!(code, 1);
-    assert_eq!(err.trim().lines().count(), 1, "{}", err);
-    assert!(err.contains("« 漢 » (U+6F22) n'existe pas dans la police Liberation"), "{}", err);
-    assert!(!sortie.exists());
+    assert_eq!(code, 0, "{}", err);
+    assert!(err.contains("U+6F22"), "{}", err);
+    assert!(sortie.exists());
 }

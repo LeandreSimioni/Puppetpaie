@@ -164,54 +164,33 @@ const TRAITS: &[(Mesure, Mesure, Mesure, Mesure, Mesure)] = &[
     (mesure!("258.96"), mesure!("678.96"), mesure!("358.80"), mesure!("678.96"), mesure!("0.24")),
 ];
 
-/// La position de chaque valeur remplie : (champ, x, ligne de base, police, corps).
+/// La position de chaque valeur remplie : (champ, x, bord droit a ne pas depasser (son voisin, ou la marge), ligne de base,
+/// police, corps).
 #[rustfmt::skip]
-const CASES: &[(&str, Mesure, Mesure, &str, Mesure)] = &[
-    ("dest_nom",       mesure!("322.80"), mesure!("157.20"), TIMES_GRAS, C10),
-    ("dest_adresse",   mesure!("322.80"), mesure!("173.28"), TIMES, C10),
-    ("dest_commune",   mesure!("322.80"), mesure!("189.12"), TIMES, C10),
-    ("dest_pays",      mesure!("322.80"), mesure!("221.28"), TIMES, C10),
-    ("siret",          mesure!("123.60"), mesure!("579.60"), COURIER, C13),
-    ("compte",         mesure!("338.40"), mesure!("579.60"), COURIER, C13),
-    ("num_ce",         mesure!("503.52"), mesure!("579.60"), COURIER, C13),
-    ("nir",            mesure!("112.80"), mesure!("614.64"), COURIER, C13),
-    ("raison_sociale", mesure!("318.96"), mesure!("614.64"), COURIER, C13),
-    ("nom_naissance",  mesure!("174.00"), mesure!("633.36"), TIMES, C7),
-    ("nom_usage",      mesure!("174.00"), mesure!("643.44"), TIMES, C7),
-    ("emploi",         mesure!("174.00"), mesure!("653.28"), TIMES, C7),
-    ("cadre",          mesure!("174.00"), mesure!("663.36"), TIMES, C7),
-    ("prenom",         mesure!("390.00"), mesure!("633.36"), TIMES, C7),
-    ("pseudonyme",     mesure!("390.00"), mesure!("643.44"), TIMES, C7),
-    ("debut",          mesure!("126.00"), mesure!("704.64"), COURIER, C13),
-    ("fin",            mesure!("266.88"), mesure!("704.64"), COURIER, C13),
-    ("nb_cachets",     mesure!("457.44"), mesure!("704.64"), COURIER, C13),
-    ("base_conge",     mesure!("248.64"), mesure!("737.52"), COURIER, C13),
-    ("salaire_brut",   mesure!("470.64"), mesure!("737.52"), COURIER, C13),
-    ("date",           mesure!("441.84"), mesure!("758.16"), COURIER, C10),
-    ("signataire",     mesure!("441.84"), mesure!("771.12"), COURIER, C10),
-    ("agrement",       mesure!("105.12"), mesure!("781.68"), TIMES, C10),
-];
-
-/// Le bord droit a ne pas depasser, quand la case a un voisin.
-const LIMITES: &[(&str, Mesure)] = &[
-    ("siret", mesure!("253.92")),
-    ("compte", mesure!("431.04")),
-    ("num_ce", mesure!("549.00")),
-    ("nir", mesure!("318.96")),
-    ("raison_sociale", mesure!("549.00")),
-    ("nom_naissance", mesure!("318.96")),
-    ("nom_usage", mesure!("318.96")),
-    ("emploi", mesure!("318.96")),
-    ("cadre", mesure!("318.96")),
-    ("prenom", mesure!("549.00")),
-    ("pseudonyme", mesure!("549.00")),
-    ("debut", mesure!("234.96")),
-    ("fin", mesure!("396.96")),
-    ("nb_cachets", mesure!("549.00")),
-    ("base_conge", mesure!("318.96")),
-    ("salaire_brut", mesure!("549.00")),
-    ("date", mesure!("549.00")),
-    ("signataire", mesure!("549.00")),
+const CASES: &[(&str, Mesure, Mesure, Mesure, &str, Mesure)] = &[
+    ("dest_nom",       mesure!("322.80"), mesure!("549.00"), mesure!("157.20"), TIMES_GRAS, C10),
+    ("dest_adresse",   mesure!("322.80"), mesure!("549.00"), mesure!("173.28"), TIMES, C10),
+    ("dest_commune",   mesure!("322.80"), mesure!("549.00"), mesure!("189.12"), TIMES, C10),
+    ("dest_pays",      mesure!("322.80"), mesure!("549.00"), mesure!("221.28"), TIMES, C10),
+    ("siret",          mesure!("123.60"), mesure!("253.92"), mesure!("579.60"), COURIER, C13),
+    ("compte",         mesure!("338.40"), mesure!("431.04"), mesure!("579.60"), COURIER, C13),
+    ("num_ce",         mesure!("503.52"), mesure!("549.00"), mesure!("579.60"), COURIER, C13),
+    ("nir",            mesure!("112.80"), mesure!("318.96"), mesure!("614.64"), COURIER, C13),
+    ("raison_sociale", mesure!("318.96"), mesure!("549.00"), mesure!("614.64"), COURIER, C13),
+    ("nom_naissance",  mesure!("174.00"), mesure!("318.96"), mesure!("633.36"), TIMES, C7),
+    ("nom_usage",      mesure!("174.00"), mesure!("318.96"), mesure!("643.44"), TIMES, C7),
+    ("emploi",         mesure!("174.00"), mesure!("318.96"), mesure!("653.28"), TIMES, C7),
+    ("cadre",          mesure!("174.00"), mesure!("318.96"), mesure!("663.36"), TIMES, C7),
+    ("prenom",         mesure!("390.00"), mesure!("549.00"), mesure!("633.36"), TIMES, C7),
+    ("pseudonyme",     mesure!("390.00"), mesure!("549.00"), mesure!("643.44"), TIMES, C7),
+    ("debut",          mesure!("126.00"), mesure!("234.96"), mesure!("704.64"), COURIER, C13),
+    ("fin",            mesure!("266.88"), mesure!("396.96"), mesure!("704.64"), COURIER, C13),
+    ("nb_cachets",     mesure!("457.44"), mesure!("549.00"), mesure!("704.64"), COURIER, C13),
+    ("base_conge",     mesure!("248.64"), mesure!("318.96"), mesure!("737.52"), COURIER, C13),
+    ("salaire_brut",   mesure!("470.64"), mesure!("549.00"), mesure!("737.52"), COURIER, C13),
+    ("date",           mesure!("441.84"), mesure!("549.00"), mesure!("758.16"), COURIER, C10),
+    ("signataire",     mesure!("441.84"), mesure!("549.00"), mesure!("771.12"), COURIER, C10),
+    ("agrement",       mesure!("105.12"), mesure!("549.00"), mesure!("781.68"), TIMES, C10),
 ];
 
 const RESPIRATION: Mesure = mesure!("3");
@@ -650,10 +629,6 @@ fn valeurs(c: &Certificat, p: &ContratDuCertificat, ent: &ChampsEntreprise) -> R
     Ok(out)
 }
 
-fn largeur_max(champ: &str, x: Mesure) -> Option<Mesure> {
-    LIMITES.iter().find(|(c, _)| *c == champ).map(|(_, limite)| *limite - RESPIRATION - x)
-}
-
 fn texte_fixe(x: Mesure, y: Mesure, texte: &str, police: &str, corps: Mesure, largeur: Option<Mesure>) -> pdf::Bloc {
     let (nom, gras) = match police {
         TIMES => (pdf::PoliceFixe::Times, false),
@@ -692,8 +667,8 @@ fn blocs_certificat(c: &Certificat, p: &ContratDuCertificat, ent: &EntrepriseDuD
     }
     for (champ, texte) in valeurs(c, p, ent)? {
         if !texte.is_empty() {
-            let (_, x, y, police, corps) = CASES.iter().find(|(n, ..)| *n == champ).expect("case connue");
-            blocs.push(texte_fixe(*x, *y, &texte, police, *corps, largeur_max(champ, *x)));
+            let (_, x, limite, y, police, corps) = CASES.iter().find(|(n, ..)| *n == champ).expect("case connue");
+            blocs.push(texte_fixe(*x, *y, &texte, police, *corps, Some(*limite - RESPIRATION - *x)));
         }
     }
     if let Some(signature) = identite_de(&ent.gabarits, "signature")? {
@@ -721,6 +696,7 @@ pub fn description(certs: &[(Certificat, &ContratDuCertificat)], ent: &Entrepris
     let nulle = pdf::Mesure::ZERO;
     Ok(pdf::Description {
         format: FORMAT,
+        nombre_de_pages: None,
         page: Some(pdf::Page {
             largeur: mesure!("595.22"),
             hauteur: mesure!("842"),

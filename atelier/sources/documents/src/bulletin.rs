@@ -1665,6 +1665,7 @@ pub fn description(jeux: &[Jeu], ent: &droit::contexte::EntrepriseDuDocument) ->
     let marge = mesure!("42");
     Ok(Description {
         format: fabrique_pdf::FORMAT,
+        nombre_de_pages: None,
         page: Some(f::Page {
             largeur: f::A4_LARGEUR,
             hauteur: f::A4_HAUTEUR,

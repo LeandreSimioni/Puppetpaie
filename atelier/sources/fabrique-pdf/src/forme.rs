@@ -40,6 +40,9 @@ pub struct Description {
     /// La mise en page des documents « modèle ».
     pub style: Option<Style>,
     pub logo: Option<Logo>,
+    /// Le nombre de pages de chaque document (style « contrat » ou « avenant ») : le texte s'écrit aussi gros, ou aussi
+    /// petit, qu'il le faut pour y tenir tout entier. Sans lui, le corps du style, sur autant de pages qu'il en faut.
+    pub nombre_de_pages: Option<std::num::NonZeroUsize>,
     /// Sans lui : celui du premier modèle, sinon le PDF n'a pas de titre.
     pub titre: Option<String>,
     /// Chacun commence sur une nouvelle page.
@@ -297,9 +300,9 @@ pub struct Colonne {
 #[serde(deny_unknown_fields)]
 pub struct Image {
     pub chemin: PathBuf,
+    /// Le cadre où l'image tient, proportions gardées.
     pub largeur: Mesure,
-    /// Posée à l'endroit courant sans occuper de hauteur ; sinon elle occupe sa hauteur.
-    pub flottante: bool,
+    pub hauteur: Mesure,
 }
 
 /// La police d'un `texte_fixe` : Liberation Sans (Helvetica), Serif (Times) ou Mono (Courier).

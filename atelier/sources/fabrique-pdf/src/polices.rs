@@ -57,6 +57,23 @@ pub fn sans_regulier() -> Result<&'static [u8], Refus> {
     REGULIER.lire()
 }
 
+/// UN TEXTE S'ECRIT TOUJOURS : `texte`, un caractère de commande remplacé par une espace, et chaque lettre que la police n'a
+/// pas (`possede`) par un carré, que l'on voit et que l'alerte signale (`corrections`). Les retours restent.
+pub(crate) fn ecrivable(texte: &str, possede: impl Fn(char) -> bool) -> String {
+    texte
+        .chars()
+        .map(|c| match c {
+            '\n' | '\r' => c,
+            _ if c.is_control() => ' ',
+            _ if (c as u32) <= 0xFFFF && possede(c) => c,
+            _ => {
+                crate::corrections::noter(format!("une lettre que la police n'a pas : U+{:04X}", c as u32));
+                '\u{25A1}'
+            }
+        })
+        .collect()
+}
+
 /// Le fichier de Liberation Sans gras, pour le texte gras d'un SVG posé dans un PDF existant (`formulaire.rs`).
 pub fn sans_gras() -> Result<&'static [u8], Refus> {
     GRAS.lire()

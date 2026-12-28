@@ -3184,7 +3184,8 @@ impl CaseEntreprise {
             | C::DeclarantDsn
             | C::Banque
             | C::ServicesCiviques
-            | C::ModeleBulletin => R::UnEcrit,
+            | C::ModeleBulletin
+            | C::PagesDuContrat => R::UnEcrit,
             // Le SIREN : la paie d'un autre etablissement (`bareme::fiche_de_l_etablissement`) ; la commune, sous ses deux formes :
             // le versement mobilite (`contexte`, `versement_mobilite_du_siege`).
             C::Siren
@@ -3718,6 +3719,24 @@ choix! {
     /// La case `modele_bulletin` de la fiche Employeur (la compagnie, pour tous) et de la fiche d'un salarie (qui
     /// l'emporte) ; la charge de la route de son bulletin d'exemple.
     pub enum ModeleBulletin { Simplifie = "simplifié", Complet = "complet" }
+}
+
+choix! {
+    /// LE NOMBRE DE PAGES D'UN CONTRAT que la compagnie choisit (la case `pages_du_contrat` de la fiche Employeur) : son texte
+    /// s'ecrit aussi gros, ou aussi petit, qu'il le faut pour les remplir (`fabrique_pdf::forme::Description::nombre_de_pages`).
+    pub enum PagesDuContrat { Une = "1", Deux = "2", Trois = "3", Quatre = "4" }
+}
+
+impl PagesDuContrat {
+    pub fn nombre(self) -> std::num::NonZeroUsize {
+        const DEUX: std::num::NonZeroUsize = std::num::NonZeroUsize::MIN.saturating_add(1);
+        match self {
+            PagesDuContrat::Une => std::num::NonZeroUsize::MIN,
+            PagesDuContrat::Deux => DEUX,
+            PagesDuContrat::Trois => DEUX.saturating_add(1),
+            PagesDuContrat::Quatre => DEUX.saturating_add(2),
+        }
+    }
 }
 
 choix! {
@@ -4560,6 +4579,7 @@ fiche! {
         CourrielNom(String) = "courriel_nom" => courriel_nom,
         CourrielSignature(String) = "courriel_signature" => courriel_signature,
         ModeleBulletin(ModeleBulletin) = "modele_bulletin" => modele_bulletin,
+        PagesDuContrat(PagesDuContrat) = "pages_du_contrat" => pages_du_contrat,
     }
     pieces CasePieceEntreprise {
         /// LES CASES DE L'ENTREPRISE QUE SEUL LE CALCUL D'UN SALARIE AU MOIS LIT : la subrogation de son maintien, le

@@ -545,6 +545,7 @@ fn attestation(ent: &droit::fiche::ChampsEntreprise, d: &DsnLue, individu: usize
     let nulle = Mesure::ZERO;
     let description = Description {
         format: fabrique_pdf::FORMAT,
+        nombre_de_pages: None,
         page: Some(Page {
             largeur: fabrique_pdf::forme::A4_LARGEUR,
             hauteur: fabrique_pdf::forme::A4_HAUTEUR,

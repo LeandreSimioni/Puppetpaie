@@ -623,12 +623,15 @@ enum SurLeModele {
     },
     Archiver { id: IdDeModele, archive: bool },
     Id { id: IdDeModele },
+    /// Le nombre de pages des contrats : la case de la fiche Employeur porte sa charge.
+    Pages,
 }
 
 // Les mots de l'ecran, en constantes : un texte fautif ne compile pas (`Affiche::new`).
 const PAR_DEFAUT: Affiche = Affiche::new("Par défaut");
 const SUPPRIMER: Affiche = Affiche::new("Supprimer ce modèle");
 const APERCU: Affiche = Affiche::new("Aperçu PDF…");
+const NOMBRE_DE_PAGES: Affiche = Affiche::new("Nombre de pages");
 const UN_PARAGRAPHE: Affiche = Affiche::new("+ un paragraphe");
 const UNE_DONNEE: Affiche = Affiche::new("+ une donnée");
 const UNE_CONDITION: Affiche = Affiche::new("+ une condition");
@@ -795,7 +798,7 @@ fn modeles(ctx: &Contexte, c: ListeDemandee) -> R<Modeles> {
     let encarts = if rangs.is_empty() && des_archives.is_none() { vec![Encart::de(EtatDEcran::Information, "", "Aucun modèle trouvé.")] } else { Vec::new() };
     let ecran = EcranRendu {
         encarts,
-        gestes: vec![chercher],
+        gestes: std::iter::once(chercher).chain(nombre_de_pages(ctx)?).collect(),
         rangs,
         archives: des_archives,
         ouvrir,
@@ -803,6 +806,19 @@ fn modeles(ctx: &Contexte, c: ListeDemandee) -> R<Modeles> {
         ..EcranRendu::vide()
     };
     Ok(Modeles { page_ensuite: ApresLeGeste::PoserLEcran, ecran })
+}
+
+/// LE NOMBRE DE PAGES DES CONTRATS, qui se choisit d'ici : la case `pages_du_contrat` de la fiche Employeur, dans sa boite.
+fn nombre_de_pages(ctx: &Contexte) -> R<Option<GesteDeRoute<SurLeModele>>> {
+    use droit::cases_des_fiches::{CheminDeFiche, FicheAJuger};
+    use droit::fiche::{CaseDeFiche, CaseEntreprise, FicheNommee};
+    let (e, champ) = (&ctx.entreprise, CaseDeFiche::from(CaseEntreprise::PagesDuContrat));
+    let chemin = CheminDeFiche::de(champ);
+    let case = crate::fiches::case_a_remplir(ctx, &std::cell::OnceCell::new(), FicheAJuger::Entreprise(e), &chemin, e.valeur_ecrite(champ), &|k, ch| e.ecrite_au_chemin(k, ch))?;
+    Ok(case.map(|c| {
+        let cases = vec![crate::redire::CaseDUneFiche::de(&FicheNommee::Entreprise, c)];
+        GesteDeRoute::corrigeant(NOMBRE_DE_PAGES, cases).parmi(|_| SurLeModele::Pages).secondaire()
+    }))
 }
 
 /// CE QUI A CHANGE DANS LA BASE depuis la copie d'une partie d'un special (`avant` : la base copiee, `maintenant` :
