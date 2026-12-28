@@ -52,11 +52,6 @@ fn insere<T>(v: &mut Vec<T>, i: Option<usize>, x: T) {
     }
 }
 
-/// Un texte dit : ni absent, ni vide.
-fn dit(t: &Option<String>) -> Option<&str> {
-    t.as_deref().filter(|s| !s.is_empty())
-}
-
 /// La nature, quand elle est un permanent (`nat and nat.mensuelle`).
 fn mensuelle(nat: Option<&Nature>) -> bool {
     nat.is_some_and(|n| n.mensuelle())

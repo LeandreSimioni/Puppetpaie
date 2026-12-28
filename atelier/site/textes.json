@@ -20,7 +20,7 @@
    "net-100": {},
    "abattement": {
     "voir": [
-     "bareme.json/deduction_forfaitaire/1/valeur"
+     "bareme.json/deduction_forfaitaire"
     ],
     "source": [
      {

@@ -90,7 +90,7 @@ pub(crate) fn reduire(e: &Entrees, bases: &mut Bases, c: &mut Cotisations, brut:
     }
     let rg = match brut_abattu {
         Some(abattu) => {
-            let limite = bar.deduction_forfaitaire.as_ref().ok_or_else(|| socle::fichiers::absent("deduction_forfaitaire"))?.limite_reduction_generale;
+            let limite = bar.deduction_forfaitaire.limite_reduction_generale.taux;
             reduction_generale_sous_dfs(bar, limite, cotise, abattu, heures_rg, caisse_conges)?
         }
         // La remuneration de la reduction est « la rémunération annuelle soumise à cotisations de sécurité sociale au sens

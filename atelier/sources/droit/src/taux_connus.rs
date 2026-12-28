@@ -125,7 +125,7 @@ impl TauxConnus {
         self.note(&FORFAIT_SOCIAL, Part::TauxPat, Some(pile.forfait_social.taux_pat));
         self.note(&CONTRIBUTION_DE_RUPTURE, Part::TauxPat, Some(pile.contribution_de_rupture.taux_pat));
         for t in pile.non_residents.maladie.values() {
-            self.note(&MALADIE, Part::TauxSal, Some(*t));
+            self.note(&MALADIE, Part::TauxSal, Some(t.taux()));
         }
         self.le_cpf_d_un_cdd(pile);
         self.la_retraite(pile);

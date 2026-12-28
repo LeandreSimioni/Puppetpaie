@@ -528,8 +528,7 @@ forme! {
         pub statuts: Vec<Statut>,
         #[serde(deserialize_with = "datee::suite")]
         pub par_statut: BTreeMap<Statut, CoucheStatut>,
-        #[serde(deserialize_with = "datee::facultative")]
-        pub deduction_forfaitaire: Option<DfsDuBareme>,
+        pub deduction_forfaitaire: DfsDuBareme,
         #[serde(deserialize_with = "datee::suite")]
         pub par_categorie: BTreeMap<CategorieDuBareme, CoucheCategorie>,
         #[serde(deserialize_with = "par_nature_datee")]
@@ -540,8 +539,7 @@ forme! {
         pub chomage_hors_des_annexes: Option<ChomageHorsDesAnnexes>,
         #[serde(deserialize_with = "datee::regle")]
         pub risques_atmp: RisquesAtmp,
-        #[serde(deserialize_with = "datee::facultative")]
-        pub seuils_effectif: Option<SeuilsEffectif>,
+        pub seuils_effectif: Vec<SeuilEffectif>,
         #[serde(deserialize_with = "datee::facultative")]
         pub regime_local_alsace_moselle: Option<RegimeLocal>,
         pub non_residents: NonResidents,
@@ -1950,47 +1948,163 @@ crate::cle_opaque! {
     pub struct CategorieDfs, "catégorie de la déduction forfaitaire spécifique";
 }
 
-forme! {
-    /// LA SECTION `deduction_forfaitaire` DU BAREME DE L'ANNEE : la regle (les professions, le taux de chaque categorie,
-    /// le plafond annuel, la limite de la reduction generale, les rubriques abattues). Une forme du bareme, pas la DFS
-    /// d'une paie (`engagement::calcul::DeductionForfaitaire`) : `engagement::calcul::deduction_forfaitaire` en tire celle
-    /// d'un salarie (`DfsDuSalarie`).
+regles! {
+    /// LA DEDUCTION FORFAITAIRE SPECIFIQUE DU BAREME : les professions, le taux de chacune et sa baisse d'annee en annee, le
+    /// plafond annuel, la limite de la reduction generale, les lignes abattues, les frais et les avantages qui restent hors
+    /// de l'assiette. Une forme du bareme, pas la DFS d'une paie (`engagement::calcul::DeductionForfaitaire`) :
+    /// `engagement::calcul::deduction_forfaitaire` en tire celle d'un salarie (`DfsDuSalarie`).
     pub struct DfsDuBareme {
+        pub categories: BTreeMap<CategorieDfs, TauxDUneCategorie>,
+        pub hors_du_spectacle_vivant: BaisseHorsDuSpectacleVivant,
+        pub plafond_annuel: PlafondDeLaDfs,
+        /// La limite de la reduction generale, en part de celle du brut entier (`reduction::reduction_generale_sous_dfs`).
+        pub limite_reduction_generale: LimiteSousDfs,
+        pub rubriques_abattues: LignesAbattues,
+        pub frais_hors_assiette: Vec<FraisHorsAssiette>,
+        pub avantages_hors_assiette: Vec<AvantageHorsAssiette>,
+    }
+    designe {
         pub professions: BTreeMap<crate::fiche::ProfessionDfs, Profession>,
-        pub taux: BTreeMap<CategorieDfs, Taux>,
-        pub plafond_annuel: Montant,
-        /// La limite de la reduction generale sous DFS, en pourcentage de celle du brut entier (arrete du 4 decembre
-        /// 2019, art. 1er : 130 % ; `reduction::reduction_generale_sous_dfs`).
-        pub limite_reduction_generale: Taux,
-        pub rubriques_abattues: Vec<IdDeCotisation>,
-        /// Les avantages que l'annexe 2, II, de l'arrete laisse hors de l'assiette pour toute profession sous DFS, par le
-        /// type d'autre element de revenu brut (S21.G00.54.001) que la rubrique qui les paie declare
-        /// (`Rubrique::dsn_autres_bruts`) : la prise en charge des titres de transport (18) et la part patronale des
-        /// titres-restaurant (17) (`engagement::calcul::dfs_applicable`).
-        pub avantages_hors_assiette: Vec<crate::autre_revenu_brut::AutreElementDeRevenuBrut>,
+    }
+}
+
+ligne! {
+    pub struct Profession {
+        pub libelle: Libelle,
+        pub categorie: CategorieDfs,
+        /// Relevant du spectacle vivant, dont l'arrete regle la baisse a part.
+        pub spectacle_vivant: bool,
+    }
+}
+
+regles! {
+    /// Le taux de l'article 5 pour une categorie, et ce que l'arrete en retire a une profession du spectacle vivant.
+    pub struct TauxDUneCategorie {
+        pub article_5: TauxDeLArticle5,
+        /// De la plus ancienne a la plus recente : chacune vaut chaque annee, jusqu'a la suivante.
+        pub baisses: Vec<BaisseEnPoints>,
+        pub nulle: DeductionNulle,
+    }
+}
+
+regle! {
+    pub struct TauxDeLArticle5 {
+        pub taux: Taux,
+    }
+}
+
+regle! {
+    /// Ce que le taux perd au 1er janvier de chaque annee, a compter de l'une.
+    pub struct BaisseEnPoints {
+        pub a_compter_de: Annee,
+        pub points: Taux,
+    }
+}
+
+regle! {
+    /// L'annee a compter de laquelle la deduction est nulle.
+    pub struct DeductionNulle {
+        pub a_compter_de: Annee,
+    }
+}
+
+regles! {
+    pub struct BaisseHorsDuSpectacleVivant {
+        pub baisse: BaisseEnPart,
+        pub nulle: DeductionNulle,
+    }
+}
+
+regle! {
+    /// Ce que le taux perd au 1er janvier de chaque annee, en part de celui d'avant la premiere baisse.
+    pub struct BaisseEnPart {
+        pub a_compter_de: Annee,
+        pub part: Taux,
+    }
+}
+
+regle! {
+    pub struct PlafondDeLaDfs {
+        pub montant: Montant,
+    }
+}
+
+regle! {
+    pub struct LimiteSousDfs {
+        pub taux: Taux,
+    }
+}
+
+regle! {
+    /// Les lignes dont l'assiette est abattue.
+    pub struct LignesAbattues {}
+    designe {
+        pub rubriques: Vec<IdDeCotisation>,
+    }
+}
+
+regle! {
+    /// Les remboursements de frais que l'arrete laisse hors de l'assiette pour ces professions ; tout autre se reintegre.
+    pub struct FraisHorsAssiette {}
+    designe {
+        pub professions: Vec<crate::fiche::ProfessionDfs>,
+        pub rubriques: Vec<crate::catalogue::RegleDeRubrique>,
+    }
+}
+
+regle! {
+    /// Un avantage que l'arrete laisse hors de l'assiette pour toute profession, par le type d'autre element de revenu brut
+    /// (S21.G00.54.001) que sa rubrique declare (`Rubrique::dsn_autres_bruts` ; `engagement::calcul::dfs_applicable`).
+    pub struct AvantageHorsAssiette {}
+    designe {
+        pub avantage: crate::autre_revenu_brut::AutreElementDeRevenuBrut,
+    }
+}
+
+impl TauxDUneCategorie {
+    /// Le taux de l'annee `an` d'une profession du spectacle vivant : celui de l'article 5, moins la baisse de chaque annee.
+    fn du_spectacle_vivant(&self, an: Annee) -> Taux {
+        if an >= self.nulle.a_compter_de {
+            return Taux::ZERO;
+        }
+        let annees = self.baisses.first().map(|b| b.a_compter_de.jusqu_a(an));
+        annees.into_iter().flatten().fold(self.article_5.taux, |taux, a| match self.baisses.iter().rev().find(|b| b.a_compter_de <= a) {
+            Some(b) => taux - b.points,
+            None => taux,
+        })
+    }
+}
+
+impl BaisseHorsDuSpectacleVivant {
+    /// Le taux de l'annee `an`, celui de l'article 5 etant `article_5` : la meme part de lui en moins chaque annee, arrondi a
+    /// l'unite, « une fraction de 0,5 est comptée pour 1 ».
+    fn taux(&self, article_5: Taux, an: Annee) -> Taux {
+        if an >= self.nulle.a_compter_de {
+            return Taux::ZERO;
+        }
+        let baisse = article_5 * self.baisse.part.en_coefficient();
+        self.baisse.a_compter_de.jusqu_a(an).into_iter().fold(article_5, |taux, _| taux - baisse).loin_de_zero(0)
     }
 }
 
 impl DfsDuBareme {
-    /// LE TAUX DE L'ANNEE D'UNE PROFESSION `p` : le sien quand l'arrete lui donne un calendrier a part (art. 9, III, pour
-    /// les professions hors spectacle vivant), sinon celui de sa categorie (art. 9, II) ; `None` : le bareme n'a pas de
-    /// taux pour sa categorie.
-    pub fn taux_de(&self, p: &Profession) -> Option<Taux> {
-        p.taux.or_else(|| self.taux.get(&p.categorie).copied())
+    /// LE TAUX DE L'ANNEE `an` D'UNE PROFESSION `p` ; `None` : le bareme n'a pas sa categorie.
+    pub fn taux_de(&self, p: &Profession, an: Annee) -> Option<Taux> {
+        let categorie = self.categories.get(&p.categorie)?;
+        Some(match p.spectacle_vivant {
+            true => categorie.du_spectacle_vivant(an),
+            false => self.hors_du_spectacle_vivant.taux(categorie.article_5.taux, an),
+        })
     }
 
-    /// LES PROFESSIONS DONT LE TAUX DE L'ANNEE EST `taux` (`taux_de`), dans l'ordre du bareme.
-    pub fn professions_au_taux(&self, taux: Taux) -> Vec<(crate::fiche::ProfessionDfs, &Profession)> {
-        self.professions.iter().filter(|(_, p)| self.taux_de(p) == Some(taux)).map(|(k, p)| (*k, p)).collect()
+    /// LES PROFESSIONS DONT LE TAUX DE L'ANNEE `an` EST `taux` (`taux_de`), dans l'ordre du bareme.
+    pub fn professions_au_taux(&self, taux: Taux, an: Annee) -> Vec<(crate::fiche::ProfessionDfs, &Profession)> {
+        self.professions.iter().filter(|(_, p)| self.taux_de(p, an) == Some(taux)).map(|(k, p)| (*k, p)).collect()
     }
-}
 
-forme! {
-    pub struct Profession {
-        pub libelle: Libelle,
-        pub categorie: CategorieDfs,
-        pub frais_hors_assiette: Vec<crate::catalogue::RegleDeRubrique>,
-        pub taux: Option<Taux>,
+    /// Les remboursements de frais que l'arrete laisse hors de l'assiette pour la profession `p`.
+    pub fn frais_hors_assiette_de(&self, p: crate::fiche::ProfessionDfs) -> Vec<crate::catalogue::RegleDeRubrique> {
+        self.frais_hors_assiette.iter().filter(|f| f.professions.contains(&p)).flat_map(|f| f.rubriques.iter().cloned()).collect()
     }
 }
 
@@ -2029,35 +2143,30 @@ regle! {
     }
 }
 
-forme! {
-    /// Les valeurs du bareme qui changent avec l'effectif : posees au-dela du seuil (`contexte::franchir_les_seuils`),
-    /// controlees sous lui (`contexte::controler_effectif`) et au-dela (`contexte::controler_l_au_dela`).
-    pub struct SeuilsEffectif {
-        pub valeurs: Vec<SeuilEffectif>,
-    }
-}
-
-forme! {
+regles! {
+    /// CE QUI CHANGE AVEC L'EFFECTIF, a un seuil : pose au-dela (`contexte::franchir_les_seuils`), controle sous lui
+    /// (`contexte::controler_effectif`) et au-dela (`contexte::controler_l_au_dela`). Le nombre du seuil est dans les regles
+    /// (`regles::SeuilNomme`), chaque taux dans la table des taux.
     pub struct SeuilEffectif {
-        pub cle: String,
+        /// Pourquoi la valeur du bareme livre est seule due sous le seuil ; rien : la surcouche peut en ecrire une autre.
+        pub sous_le_seuil: Option<crate::avis::Raison>,
+    }
+    designe {
+        pub cle: Libelle,
         pub seuil: crate::regles::SeuilNomme,
-        pub quoi: String,
+        pub libelle: Libelle,
         /// Ce que le bareme porte une fois le seuil franchi, pose par-dessus la convention (`contexte::franchir_les_seuils`).
         pub au_dela: AuDelaDuSeuil,
-        pub sous_le_seuil: Option<String>,
-        /// Les textes qui fondent le seuil, en clair.
-        pub texte: String,
         /// Chaque valeur du bareme que le seuil change, et sa valeur sous le seuil.
         pub effets: Vec<Effet>,
     }
 }
 
-forme! {
+ligne! {
     /// CE QUE LE BAREME PORTE AU-DELA D'UN SEUIL D'EFFECTIF : les rubriques et les cotisations que le seuil change, ecrites
     /// comme une surcouche les ecrit (par leur `id`, leur code), chacune avec le texte qui dit sa valeur. Le moteur les pose
     /// lui-meme quand l'effectif franchit le seuil (`contexte::franchir_les_seuils`) : la compagnie n'a rien a ecrire.
     pub struct AuDelaDuSeuil {
-        pub quoi: Option<String>,
         pub rubriques: Option<BTreeMap<IdDeCotisation, RubriqueModifiee>>,
         pub cotisations_dsn: Option<BTreeMap<CleDeCotisationDsn, CotisationModifiee>>,
         pub par_statut: Option<BTreeMap<Statut, StatutModifie>>,
@@ -2085,13 +2194,12 @@ pub enum Effet {
         rubrique: IdDeCotisation,
         taux: TauxDeCotisation,
     },
-    /// Une part du taux patronal d'une rubrique qu'une nature ajoute (`TauxDeCotisation::parts`).
+    /// La premiere part du taux patronal d'une rubrique qu'une nature ajoute (`TauxDeCotisation::parts`).
     ComposantAjoute {
         /// La section `par_nature` qui ajoute la rubrique.
         #[serde(rename = "nature", deserialize_with = "crate::natures::population::deserialize")]
         section: Paie,
         rubrique: IdDeCotisation,
-        rang: usize,
         taux: TauxDeCotisation,
     },
 }
@@ -2138,12 +2246,15 @@ impl Effet {
             Effet::TauxPatronal { section: Section::StatutDansLaNature { nature, statut }, rubrique: id, .. } => {
                 pile.par_nature.get(nature)?.par_statut.as_ref()?.get(statut)?.rubriques.as_ref()?.get(id)?.taux_pat.as_ref().map(entier)
             }
-            Effet::ComposantAjoute { section, rubrique: id, rang, .. } => {
-                pile.par_nature.get(section)?.rubriques_ajoutees.as_ref()?.iter().find(|r| r.id == *id)?.taux_pat.as_ref()?.parts().nth(*rang)
+            Effet::ComposantAjoute { section, rubrique: id, .. } => {
+                pile.par_nature.get(section)?.rubriques_ajoutees.as_ref()?.iter().find(|r| r.id == *id)?.taux_pat.as_ref()?.parts().next()
             }
         }
     }
 }
+
+/// Ce que le seuil change se nomme par sa place ; sa valeur, par le nom de son taux.
+impl Designation for Effet {}
 
 impl std::fmt::Display for Effet {
     /// La valeur, nommee par sa place dans le bareme (`par_nature.permanent.cotisations_dsn[128].taux`).
@@ -2161,8 +2272,8 @@ impl std::fmt::Display for Effet {
                 write!(f, "{}rubriques.{}.taux_pat", devant(s), rubrique)
             }
             Effet::TauxPatronal { section, rubrique, .. } => write!(f, "{}rubriques_bulletin[{}].taux_pat", devant(section), rubrique),
-            Effet::ComposantAjoute { section, rubrique, rang, .. } => {
-                write!(f, "par_nature.{}.rubriques_ajoutees[{}].composants[{}]", section.population(), rubrique, rang)
+            Effet::ComposantAjoute { section, rubrique, .. } => {
+                write!(f, "par_nature.{}.rubriques_ajoutees[{}].composants[0]", section.population(), rubrique)
             }
         }
     }

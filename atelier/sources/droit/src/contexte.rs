@@ -649,10 +649,10 @@ fn fondre_les_modifications(
 }
 
 /// LES SEUILS DU BAREME QUE LA COMPAGNIE A `franchis` pour payer en `an` (`EffectifsParAnnee::atteint`), ou les autres.
-fn seuils<'a>(decl: &'a crate::forme_bareme::SeuilsEffectif, eff: &EffectifsParAnnee, an: Annee, franchis: bool) -> R<Vec<&'a crate::forme_bareme::SeuilEffectif>> {
+fn seuils<'a>(decl: &'a [crate::forme_bareme::SeuilEffectif], eff: &EffectifsParAnnee, an: Annee, franchis: bool) -> R<Vec<&'a crate::forme_bareme::SeuilEffectif>> {
     let regles = crate::regles::regles()?;
     let mut out = Vec::new();
-    for v in &decl.valeurs {
+    for v in decl {
         if eff.atteint(v.seuil.regle(&regles).effectif, an)? == franchis {
             out.push(v);
         }
@@ -663,7 +663,7 @@ fn seuils<'a>(decl: &'a crate::forme_bareme::SeuilsEffectif, eff: &EffectifsParA
 /// LES SEUILS D'EFFECTIF QUE LA COMPAGNIE A FRANCHIS (`EffectifsParAnnee::atteint`) : ce que le bareme porte au-dela de chacun (`seuils_effectif.valeurs[].au_dela`) se pose sur la pile,
 /// avant la surcouche de la compagnie. Un effectif inconnu ne franchit aucun seuil.
 fn franchir_les_seuils(pile: &mut Pile, eff: &EffectifsParAnnee) -> R<()> {
-    let Some(decl) = pile.seuils_effectif.clone() else { return Ok(()) };
+    let decl = pile.seuils_effectif.clone();
     let an = pile.annee;
     for v in seuils(&decl, eff, an, true)? {
         let a = &v.au_dela;
@@ -877,14 +877,14 @@ ne change pour elle.",
 /// du : les paies se refusent. Au-dela d'un seuil, le moteur pose lui-meme ce que le bareme porte
 /// (`franchir_les_seuils`). Un bareme sans seuils ne se controle pas.
 fn controler_effectif(pile: &Pile, eff: &EffectifsParAnnee, ou: &str) -> R<()> {
-    let Some(decl) = &pile.seuils_effectif else { return Ok(()) };
+    let decl = &pile.seuils_effectif;
     let an = pile.annee;
     let ou = if ou.is_empty() { "config/baremes/<annee>.json" } else { ou };
     let (mut griefs, mut noms): (Vec<String>, Vec<String>) = (vec![], vec![]);
     let regles = crate::regles::regles()?;
     let mut seuil_le_plus_petit: Option<Borne<socle::grandeurs::Effectif>> = None;
     for v in seuils(decl, eff, an, false)? {
-        let Some(texte) = v.sous_le_seuil.as_deref().filter(|t| !t.is_empty()) else { continue };
+        let Some(raison) = &v.sous_le_seuil else { continue };
         let mut autres: Vec<String> = v
             .effets
             .iter()
@@ -900,7 +900,7 @@ fn controler_effectif(pile: &Pile, eff: &EffectifsParAnnee, ou: &str) -> R<()> {
             continue;
         }
         autres.sort();
-        noms.push(v.cle.clone());
+        noms.push(v.cle.to_string());
         let seuil = v.seuil.regle(&regles).effectif;
         seuil_le_plus_petit = Some(match seuil_le_plus_petit {
             Some(s) if s.nombre() <= seuil.nombre() => s,
@@ -911,13 +911,13 @@ fn controler_effectif(pile: &Pile, eff: &EffectifsParAnnee, ou: &str) -> R<()> {
     {}
     Écrit : {}
     À FAIRE : effacer ces valeurs de la surcouche ({}) ; le socle porte celle qui est due.
-    Source : {}",
+    {}",
             v.cle,
             socle::texte::virgule(seuil.nombre()),
-            v.quoi,
+            v.libelle,
             autres.join(" ; "),
             ou,
-            texte
+            raison.dit()
         ));
     }
     let Some(n) = seuil_le_plus_petit else { return Ok(()) };
@@ -958,7 +958,7 @@ fn controler_effectif(pile: &Pile, eff: &EffectifsParAnnee, ou: &str) -> R<()> {
 /// bulletin, au nominatif et au bordereau trois choses differentes. Ce qu'elle ecrit de meme passe ; ses textes (`source`,
 /// `note`) ne comptent pas. Le pendant, sous le seuil, est `controler_effectif`.
 fn controler_l_au_dela(pile: &Pile, s: &Surcouche, eff: &EffectifsParAnnee, ou: &str) -> R<()> {
-    let Some(decl) = &pile.seuils_effectif else { return Ok(()) };
+    let decl = &pile.seuils_effectif;
     let mut reecrites: Vec<String> = Vec::new();
     for v in seuils(decl, eff, pile.annee, true)? {
         let a = &v.au_dela;

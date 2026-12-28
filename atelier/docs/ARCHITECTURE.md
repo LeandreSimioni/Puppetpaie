@@ -2465,7 +2465,7 @@ n'est écrite que dans les règles, avec son arrêté (`regles::TarifDUnArtiste`
 salariés** : le FNAL à 0,10 % (0,50 % à partir de 50), la formation
 professionnelle des permanents à 0,55 % (1,00 % à partir de 11), et le
 paramètre de la réduction générale, qui dépend de ce FNAL (`Pile::fnal`). Au-delà de chaque seuil, le socle porte aussi la valeur due,
-avec son texte (`seuils_effectif.valeurs[].au_dela`, `droit::forme_bareme::AuDelaDuSeuil`).
+avec son texte (`seuils_effectif[].au_dela`, `droit::forme_bareme::AuDelaDuSeuil`).
 
 ### L'effectif et ses seuils
 

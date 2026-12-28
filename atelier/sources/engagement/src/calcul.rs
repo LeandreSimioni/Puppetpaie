@@ -619,25 +619,20 @@ pub(crate) fn deduction_forfaitaire(bar: &Pile, cases: &CasesDeLaDfs) -> R<Optio
     };
     let qui = cases.qui.clone().ok_or_else(|| socle::fichiers::absent("nom"))?;
     let annee = bar.annee;
-    let dfs = bar.deduction_forfaitaire.as_ref();
-    let professions = dfs.map(|d| &d.professions);
-    let connues = || match professions {
-        Some(p) => {
-            // Dans l'ordre de leurs noms, comme le bareme les ecrit (la cle se trie dans l'ordre de sa declaration).
-            let mut noms: Vec<&str> = p.keys().map(|k| k.as_str()).collect();
-            noms.sort_unstable();
-            noms.join(", ")
-        }
-        None => "aucune".to_string(),
+    let dfs = &bar.deduction_forfaitaire;
+    let connues = || {
+        // Dans l'ordre de leurs noms, comme le bareme les ecrit (la cle se trie dans l'ordre de sa declaration).
+        let mut noms: Vec<&str> = dfs.professions.keys().map(|k| k.as_str()).collect();
+        noms.sort_unstable();
+        noms.join(", ")
     };
-    let Some(fiche_prof) = professions.and_then(|p| p.get(&profession)) else {
+    let Some(fiche_prof) = dfs.professions.get(&profession) else {
         return Err(socle::refus!(
             "Déduction forfaitaire spécifique de {} : la profession « {} » n'en a pas en {}. Choisissez la sienne ({}).",
             qui, profession, annee, connues()
         )
         .selon(&droit::avis::textes()?.deduction_d_une_profession));
     };
-    let dfs = dfs.ok_or_else(|| socle::echec::cle(socle::du_logiciel!("Le barème de l'année ne porte pas la déduction forfaitaire spécifique."), "deduction_forfaitaire"))?;
     // L'option de l'employeur, et l'accord qu'elle demande.
     match cases.option {
         None => {
@@ -668,7 +663,7 @@ comment il l'accepte ({}, {}), ou son refus ({}).",
     }
     let categorie = fiche_prof.categorie.clone();
     // Le taux de l'annee (`DfsDuBareme::taux_de`).
-    let taux = dfs.taux_de(fiche_prof).ok_or_else(|| {
+    let taux = dfs.taux_de(fiche_prof, annee).ok_or_else(|| {
         socle::refus!(
             "Déduction forfaitaire spécifique de {} ({}) : le barème {} n'a pas de taux pour la catégorie << {} >>.",
             qui, profession, annee, categorie
@@ -678,10 +673,10 @@ comment il l'accepte ({}, {}), ou son refus ({}).",
         profession,
         categorie,
         taux,
-        rubriques: dfs.rubriques_abattues.clone(),
-        plafond_annuel: dfs.plafond_annuel,
-        frais_hors_assiette: fiche_prof.frais_hors_assiette.clone(),
-        avantages_hors_assiette: dfs.avantages_hors_assiette.clone(),
+        rubriques: dfs.rubriques_abattues.rubriques.clone(),
+        plafond_annuel: dfs.plafond_annuel.montant,
+        frais_hors_assiette: dfs.frais_hors_assiette_de(profession),
+        avantages_hors_assiette: dfs.avantages_hors_assiette.iter().map(|a| a.avantage).collect(),
     }))
 }
 

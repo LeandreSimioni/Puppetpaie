@@ -3594,6 +3594,8 @@ choix! {
     pub enum StatutCategorielRc { Cadre = "01", Extension = "02", NonCadre = "04" }
 }
 
+impl socle::valeur_de_texte::Designation for ProfessionDfs {}
+
 choix! {
     /// La profession de la deduction forfaitaire specifique.
     pub enum ProfessionDfs {

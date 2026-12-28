@@ -390,7 +390,7 @@
    ],
    "retraite_t1_artiste_adherent": [
     {
-     "valeur": {"taux": 10.16, "source": {"sources": [{"fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt", "emetteur": "audiens", "article": "tableau n° 2, taux spécifiques en T1 selon adhésion syndicale", "citation": "SYNDEAC 10.16% Accord 24 décembre 1991"}, {"fichier": "atelier/reference/sources/accords-retraite-intermittents-1991/audiens-accord-retraite-artistes-19911224.md", "emetteur": "convention", "article": "accord du 24/12/1991 (personnel artistique), art. 2", "citation": "8,00 %     au 1er janvier 1993"}, {"fichier": "atelier/reference/sources/agirc-arrco/agirc-arrco-aide-codification-dsn-ct2026-v1.0-20251201.txt", "emetteur": "agirc_arrco", "article": "aide à la codification DSN, taux d'appel", "citation": "Le pourcentage d’appel des cotisations est porté à 127 %."}], "raisonnement": "L'accord du 24 décembre 1991 fixe à 8 % le taux contractuel de la retraite complémentaire du personnel artistique, et les cotisations s'appellent à 127 % : 8 x 1,27 = 10,16, que le tableau d'Audiens donne aux artistes intermittents des adhérents."}}
+     "valeur": {"taux": 10.16, "source": {"sources": [{"fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt", "emetteur": "audiens", "article": "tableau n° 2, taux spécifiques en T1 selon adhésion syndicale", "citation": "SYNDEAC 10.16% Accord 24 [...] décembre 1991"}, {"fichier": "atelier/reference/sources/accords-retraite-intermittents-1991/audiens-accord-retraite-artistes-19911224.md", "emetteur": "convention", "article": "accord du 24/12/1991 (personnel artistique), art. 2", "citation": "8,00 %     au 1er janvier 1993"}, {"fichier": "atelier/reference/sources/agirc-arrco/agirc-arrco-aide-codification-dsn-ct2026-v1.0-20251201.txt", "emetteur": "agirc_arrco", "article": "aide à la codification DSN, taux d'appel", "citation": "Le pourcentage d’appel des cotisations est porté à 127 %."}], "raisonnement": "L'accord du 24 décembre 1991 fixe à 8 % le taux contractuel de la retraite complémentaire du personnel artistique, et les cotisations s'appellent à 127 % : 8 x 1,27 = 10,16, que le tableau d'Audiens donne aux artistes intermittents des adhérents."}}
     }
    ],
    "retraite_t1_technicien_adherent": [
@@ -3645,350 +3645,54 @@
     }
    }
   ],
-  "deduction_forfaitaire": [
-    {
-      "depuis": "2025-01-01",
-      "valeur": {
-    "professions": {
-      "musicien": {
-        "libelle": "Artiste musicien",
-        "categorie": "20",
-        "frais_hors_assiette": [
-          "defraiement_forfait",
-          "repas",
-          "nuitee",
-          "journee_a_l_etranger",
-          "defraiement_reel"
-        ]
-      },
-      "choriste": {
-        "libelle": "Choriste",
-        "categorie": "20",
-        "frais_hors_assiette": [
-          "defraiement_forfait",
-          "repas",
-          "nuitee",
-          "journee_a_l_etranger",
-          "defraiement_reel"
-        ]
-      },
-      "chef_orchestre": {
-        "libelle": "Chef d'orchestre",
-        "categorie": "20",
-        "frais_hors_assiette": [
-          "defraiement_forfait",
-          "repas",
-          "nuitee",
-          "journee_a_l_etranger",
-          "defraiement_reel"
-        ]
-      },
-      "regisseur_theatre": {
-        "libelle": "Régisseur de théâtre",
-        "categorie": "20",
-        "frais_hors_assiette": [
-          "defraiement_forfait",
-          "repas",
-          "nuitee",
-          "journee_a_l_etranger"
-        ]
-      },
-      "artiste_dramatique": {
-        "libelle": "Artiste dramatique",
-        "categorie": "25",
-        "frais_hors_assiette": [
-          "defraiement_forfait",
-          "repas",
-          "nuitee",
-          "journee_a_l_etranger"
-        ]
-      },
-      "artiste_lyrique": {
-        "libelle": "Artiste lyrique",
-        "categorie": "25",
-        "frais_hors_assiette": [
-          "defraiement_forfait",
-          "repas",
-          "nuitee",
-          "journee_a_l_etranger"
-        ]
-      },
-      "artiste_choregraphique": {
-        "libelle": "Artiste chorégraphique",
-        "categorie": "25",
-        "frais_hors_assiette": [
-          "defraiement_forfait",
-          "repas",
-          "nuitee",
-          "journee_a_l_etranger"
-        ]
-      },
-      "artiste_cinematographique": {
-        "libelle": "Artiste cinématographique",
-        "categorie": "25",
-        "frais_hors_assiette": [],
-        "taux": 25,
-        "source": {
-          "fichier": "atelier/reference/sources/dfs/cgi-annexe4-art5/legi-cgi-annexe4-art5-redaction-20000331.txt",
-          "emetteur": "loi",
-          "article": "CGI annexe IV, art. 5 (rédaction du 31/03/2000) : le taux de 25 % de la catégorie, avant le III de l'art. 9 de l'arrêté du 4 septembre 2025 (à compter du 1er janvier 2026)",
-          "citation": "Artistes dramatiques, lyriques, cinématographiques ou chorégraphiques : 25 %."
-        },
-        "note": "`taux` : Hors spectacle vivant : l'art. 9, II, ne le nomme pas ; l'art. 9, III, reduit a compter du 1er janvier 2026 le taux de 2025 (25 %) de 15 % de sa valeur chaque annee, << arrondis a l'unite la plus proche. Une fraction de 0,5 est comptee pour 1 >> : 21 en 2026 (21,25), 18 en 2027 (17,5), 14 (13,75), 10, 6 (6,25), 3 (2,5), nul en 2032. INFERENCE, ecrite comme telle : un artiste cinematographique ne releve pas du spectacle vivant ; en 2025, avant le III, 25 %."
-      }
+  "deduction_forfaitaire": {
+   "professions": {
+    "musicien": {"libelle": "Artiste musicien", "categorie": "20", "spectacle_vivant": true},
+    "choriste": {"libelle": "Choriste", "categorie": "20", "spectacle_vivant": true},
+    "chef_orchestre": {"libelle": "Chef d'orchestre", "categorie": "20", "spectacle_vivant": true},
+    "regisseur_theatre": {"libelle": "Régisseur de théâtre", "categorie": "20", "spectacle_vivant": true},
+    "artiste_dramatique": {"libelle": "Artiste dramatique", "categorie": "25", "spectacle_vivant": true},
+    "artiste_lyrique": {"libelle": "Artiste lyrique", "categorie": "25", "spectacle_vivant": true},
+    "artiste_choregraphique": {"libelle": "Artiste chorégraphique", "categorie": "25", "spectacle_vivant": true},
+    "artiste_cinematographique": {"libelle": "Artiste cinématographique", "categorie": "25", "spectacle_vivant": false}
+   },
+   "categories": {
+    "20": {
+     "article_5": {"taux": 20, "source": {"fichier": "atelier/reference/sources/dfs/cgi-annexe4-art5/legi-cgi-annexe4-art5-redaction-20000331.txt", "emetteur": "loi", "article": "CGI, annexe IV, art. 5 (rédaction en vigueur au 31 décembre 2000)", "citation": "Artistes musiciens. Choristes. Chefs d'orchestre. Régisseurs de théâtre : 20 %."}},
+     "baisses": [
+      {"a_compter_de": 2024, "points": 1, "source": {"fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.txt", "emetteur": "loi", "article": "arrêté du 4 septembre 2025, art. 9, II", "citation": "au 31 décembre 2023 de 20 %, à compter du 1er janvier 2024, le taux de déduction forfaitaire spécifique est réduit de 1 point au 1er janvier de chaque année"}},
+      {"a_compter_de": 2026, "points": 2, "source": {"fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.txt", "emetteur": "loi", "article": "arrêté du 4 septembre 2025, art. 9, II", "citation": "à compter du 1er janvier 2026, de 2 points au 1er janvier de chaque année"}},
+      {"a_compter_de": 2029, "points": 3, "source": {"fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.txt", "emetteur": "loi", "article": "arrêté du 4 septembre 2025, art. 9, II", "citation": "à compter du 1er janvier 2029, de 3 points au 1er janvier de chaque année"}}
+     ],
+     "nulle": {"a_compter_de": 2032, "source": {"fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.txt", "emetteur": "loi", "article": "arrêté du 4 septembre 2025, art. 9, II", "citation": "jusqu'à devenir nul à compter du 1er janvier 2032"}}
     },
-    "taux": {
-      "20": 18,
-      "25": 21
-    },
-    "plafond_annuel": 7600,
-    "limite_reduction_generale": 130,
-    "source": {
-      "sources": [
-        {
-          "fichier": "atelier/reference/sources/dfs/arrete-2019-reduction-generale/articles-20261110.md",
-          "emetteur": "loi",
-          "article": "arrêté du 4 décembre 2019, art. 1er, limite de la réduction générale sous abattement",
-          "citation": "ne peut excéder, pour ces rémunérations, 130 % du montant la réduction calculé sans application du même abattement"
-        },
-        {
-          "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
-          "emetteur": "loi",
-          "article": "arrêté du 4 septembre 2025, art. 9, I, plafond annuel",
-          "citation": "Cette déduction est, dans la limite de 7 600 euros par année civile"
-        },
-        {
-          "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
-          "emetteur": "loi",
-          "article": "arrêté du 4 septembre 2025, art. 9, II, spectacle vivant à 25 % au 31/12/2023 (-2 points par an dès 2024)",
-          "citation": "pour les professions relevant du spectacle vivant qui bénéficient d'un taux de déduction forfaitaire spécifique au 31 décembre 2023 de 25 %, à compter du 1 […] le taux de déduction forfaitaire spécifique est réduit de 2 points au"
-        },
-        {
-          "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
-          "emetteur": "loi",
-          "article": "arrêté du 4 septembre 2025, art. 9, II, spectacle vivant à 20 % au 31/12/2023 (-1 point par an dès 2024)",
-          "citation": "pour les professions relevant du spectacle vivant qui bénéficient d'un taux de déduction forfaitaire spécifique au 31 décembre 2023 de 20 %, à compter du 1 […] le taux de déduction forfaitaire spécifique est réduit de 1 point au"
-        },
-        {
-          "fichier": "atelier/reference/fiches-parametrage/Audiens-Webconf-Nouveautes-2026.txt",
-          "emetteur": "audiens",
-          "article": "web-conférence Audiens 2026, p. 22, tableau de la déduction forfaitaire spécifique",
-          "citation": "2025 18 % 21 %"
-        },
-        {
-          "fichier": "atelier/reference/sources/dfs/historique/legi-arrete-20050725-annexe-frais-hors-assiette-20050806.txt",
-          "emetteur": "loi",
-          "article": "arrêté du 20 décembre 2002 (rédaction du 25 juillet 2005), annexe, II, 1°, titres de transport (jusqu'au 06/09/2025)",
-          "citation": "La prise en charge obligatoire du coût des titres de transport des salariés par les employeurs d'Ile-de-France"
-        },
-        {
-          "fichier": "atelier/reference/sources/dfs/historique/legi-arrete-20050725-annexe-frais-hors-assiette-20050806.txt",
-          "emetteur": "loi",
-          "article": "arrêté du 20 décembre 2002 (rédaction du 25 juillet 2005), annexe, II, 2°, titres-restaurant (jusqu'au 06/09/2025)",
-          "citation": "La part contributive de l'employeur dans les titres-restaurant dans les limites prévues à l'article L. 131-4 du code de la sécurité sociale"
-        },
-        {
-          "fichier": "atelier/reference/sources/dfs/annexes-2025/legi-arrete-20250904-frais-professionnels-annexe2-frais-hors-assiette-20250907.txt",
-          "emetteur": "loi",
-          "article": "arrêté du 4 septembre 2025, annexe 2, II, 1°, titres de transport (depuis le 07/09/2025)",
-          "citation": "La prise en charge obligatoire de 50 % du coût des titres de transport des salariés ou la prime de transport de 4 euros"
-        },
-        {
-          "fichier": "atelier/reference/sources/dfs/annexes-2025/legi-arrete-20250904-frais-professionnels-annexe2-frais-hors-assiette-20250907.txt",
-          "emetteur": "loi",
-          "article": "arrêté du 4 septembre 2025, annexe 2, II, 2°, titres-restaurant (depuis le 07/09/2025)",
-          "citation": "La part contributive de l'employeur dans les titres-restaurant dans les limites prévues au 19° de l'article 81 du code général des impôts"
-        }
-      ],
-      "raisonnement": "L'arrêté du 4 septembre 2025 (art. 9, II) réduit le taux de 25 % de 2 points au 1er janvier 2024 et au 1er janvier 2025 (25 - 2 - 2 = 21) et celui de 20 % de 1 point (20 - 1 - 1 = 18) ; le plafond annuel est celui de l'art. 9, I. Le tableau d'Audiens donne 18 % et 21 % pour 2025."
-    },
-    "rubriques_abattues": [
-      "maladie",
-      "atmp",
-      "vieil_plaf",
-      "vieil_deplaf",
-      "famille",
-      "autres_1",
-      "autres_2",
-      "autres_3",
-      "retraite_t1",
-      "versement_mobilite",
-      "versement_mobilite_additionnel",
-      "versement_mobilite_regional"
-    ],
-    "avantages_hors_assiette": [
-      "17",
-      "18"
-    ],
-    "note": "Deduction forfaitaire specifique pour frais professionnels (DFS, << abattement >>) : arrete du 4 septembre 2025 relatif aux frais professionnels deductibles, art. 9 (base LEGI, atelier/reference/sources/dfs/arrete-2025-frais-professionnels/), qui a abroge et remplace l'arrete du 20/12/2002 le 07/09/2025. Une OPTION DE L'EMPLOYEUR (fiche Employeur, `deduction_forfaitaire_option`) : un accord collectif qui l'a explicitement prevue, l'accord du CE, du CSE ou des delegues du personnel, ou, a defaut, l'accord de chaque salarie (contrat ou avenant, a defaut un consentement annuel recueilli par tout moyen, le silence valant accord). La fiche salarie dit la PROFESSION (`deduction_forfaitaire`) : elle donne la categorie, le taux de l'annee et les frais que l'annexe 2 de l'arrete laisse hors de l'assiette. Decision : `calcul::deduction_forfaitaire` ; calcul : `calcul::abattement_dfs`, `droit::reduction::reduction_generale_sous_dfs` ; DSN : `dsn::cle_abattue`. Textes et ce qui manque : atelier/reference/sources/dfs/LISEZ-MOI.md.\n`professions` : Les professions et leur categorie : article 5 de l'annexe IV du CGI dans sa redaction en vigueur au 31/12/2000 (version LEGIARTI000006300240 du 31/03/2000 au 31/03/2002, atelier/reference/sources/dfs/cgi-annexe4-art5/) : << Artistes dramatiques, lyriques, cinematographiques ou choregraphiques : 25 %. Artistes musiciens. Choristes. Chefs d'orchestre. Regisseurs de theatre : 20 %. >> ; l'arrete du 4 septembre 2025, art. 9, I, y renvoie, et son annexe 1 les reprend (elle y ajoute le << personnel de creation de l'industrie cinematographique >>, 20 %, qui n'est pas du spectacle vivant et n'est pas propose ici). `frais_hors_assiette` : les remboursements de frais que l'annexe 2 de l'arrete laisse hors de l'assiette : I, 2° << les indemnites journalieres de \"defraiement\" versees aux artistes dramatiques, lyriques, choregraphiques ainsi qu'aux regisseurs de theatre, qui participent a des tournees theatrales >> (le defraiement au forfait du catalogue ; un remboursement au reel n'est pas une indemnite journaliere) ; I, 5° << les allocations et remboursements de frais percus par les chefs d'orchestre, musiciens et choristes a l'occasion de leurs deplacements professionnels en France et a l'etranger >> (les deux). INFERENCE, ecrite comme telle : un defraiement du catalogue paye a ces professions est celui d'une tournee ou d'un deplacement. La journee a l'etranger (`journee_a_l_etranger` : le logement et les repas d'un jour de deplacement hors de France), profession par profession : musicien, choriste, chef d'orchestre, I, 5° (<< les allocations et remboursements de frais percus par les chefs d'orchestre, musiciens et choristes a l'occasion de leurs deplacements professionnels en France et a l'etranger >>) : une allocation de frais d'un deplacement a l'etranger, que le texte nomme ; artiste dramatique, artiste lyrique, artiste choregraphique, regisseur de theatre, I, 2° (<< les indemnites journalieres de \"defraiement\" versees aux artistes dramatiques, lyriques, choregraphiques ainsi qu'aux regisseurs de theatre, qui participent a des tournees theatrales >>) : INFERENCE, ecrite comme telle, la journee a l'etranger est l'indemnite journaliere d'une tournee hors de France (le texte ne dit ni la France ni l'etranger) ; artiste cinematographique : aucun texte, elle entre dans l'assiette. Rien pour les artistes cinematographiques. Tout autre remboursement de frais professionnels dans ses limites d'exoneration (une rubrique de nature `frais`, du catalogue ou de la compagnie) entre dans l'assiette avant l'abattement, et l'abattement porte sur l'ensemble (`calcul::dfs_applicable`, `calcul::abattement_dfs`) : arrete du 4 septembre 2025, art. 9, I, al. 4 (atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261110.md, l. 43 : << y compris, le cas echeant, les indemnites versees au travailleur salarie ou assimile a titre de remboursement des frais professionnels, a l'exception de celles >> de son annexe), et jusqu'au 06/09/2025 l'art. 9 de l'arrete du 20/12/2002 dans sa redaction du 06/08/2005, dans les memes termes (atelier/reference/sources/dfs/historique/legi-arrete-20021220-art9-redaction-20050806.txt, l. 7) ; BOSS, Frais professionnels, § 2240 (atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt, l. 2794-2796 : << les indemnites versees au titre de remboursement de frais professionnels (frais reels ou allocations forfaitaires) ou les prises en charge directes par l'employeur entrent obligatoirement dans l'assiette des cotisations, prealablement a l'application de la deduction >>) et § 2250 (l. 2808 : l'annexe 2, << liste limitative >>) ; Urssaf, Frais professionnels, DFS (atelier/reference/sources/urssaf-frais-professionnels/urssaf-frais-professionnels-20261030.txt, l. 1133-1157 : << 29 000 € + 6 000 € = 35 000 € ; 35 000 - (35 000 x 25 % : 8 750) = 26 250 € >>). Ces frais entrent aussi dans l'assiette du chomage d'un intermittent, prise avant l'abattement (fiche net-entreprises 484, atelier/reference/sources/net-entreprises-base-connaissances/ : << 4500 + 500 = 5000 >> au 51 de type 002), et la DSN les declare en bloc 54 de type 35 (norme, `bloc-S21.G00.54.txt` : << Parts des frais professionnels reintegrees dans l'assiette de contribution du fait de l'application d'une DFS >>). Une ligne hors assiette qui n'est pas un remboursement de frais au sens de l'arrete refuse (`calcul::dfs_applicable`) : rescrit BOSS-RES-000010 (§ 2325, l. 2923-2934), << l'indemnite de transport prevue par une CCN [...] ne constitue pas un remboursement de frais professionnels au sens de l'arrete du 4 septembre 2025 [...] Il faut donc l'integrer dans l'assiette des cotisations et contributions sociales des le 1er euro prealablement a l'application de l'abattement. >>, et aucun texte depose ne dit ce que devient une autre indemnite hors assiette. Une paie sans ligne de salaire qui rembourse des frais reintegres : les frais sont toute l'assiette, et l'abattement porte sur eux (`calcul::abattement_dfs`).\n`avantages_hors_assiette` : l'annexe 2, II, de l'arrete laisse hors de l'assiette, pour toute profession, << La prise en charge obligatoire de 50 % du cout des titres de transport des salaries ou la prime de transport de 4 euros >> (1°) et << La part contributive de l'employeur dans les titres-restaurant dans les limites prevues au 19° de l'article 81 du code general des impots >> (2°) ; jusqu'au 06/09/2025, l'annexe de l'arrete du 20/12/2002 (redaction du 25/07/2005, atelier/reference/sources/dfs/historique/), II, 1° et 2°, dans des termes voisins. Ils se reconnaissent au type d'autre element de revenu brut que leur rubrique declare (S21.G00.54.001) : 18 (transports publics), 17 (titres-restaurant) ; une ligne hors assiette de ces types reste dehors, ni reintegree ni refusee (`calcul::dfs_applicable`). La part de l'abonnement au-dela de 50 % (`abonnement_transport_au_dela`, type 18 aussi) n'est pas la prise en charge obligatoire : elle se reintegre (`calcul::dfs_applicable`). INFERENCE, ecrite comme telle : la ligne de type 18 d'une autre rubrique est la prise en charge obligatoire, et celle de type 17 est dans les limites du CGI puisque la compagnie l'a mise hors assiette ; la prime de transport de 4 euros n'a pas de type a elle (le 19, transports personnels, porte aussi d'autres prises en charge, il n'en est pas). Le 3° (un vehicule de transport en commun mis a disposition) n'est pas une somme de paie.\n`taux` : Taux 2025 : 18 % (categorie 20) et 21 % (categorie 25), ceux que l'arrete du 4 septembre 2025, art. 9, II, donne pour 2025 (2024 : 19 et 23). Jusqu'au 06/09/2025, l'arrete du 20/12/2002 en vigueur (art. 9, version du 06/08/2005, atelier/reference/sources/dfs/historique/) ne portait aucun calendrier : la baisse venait de la doctrine (BOSS) et d'Audiens ; l'arrete de 2025 l'a inscrite. Les paies 2025 deja declarees ne se refont pas pour autant (regle 4).\n<< Cette deduction est, dans la limite de 7 600 euros par annee civile, calculee en fonction des taux [...] >> (arrete du 4 septembre 2025, art. 9, I, al. 1). Suivi par salarie et par annee civile : `calcul::dfs_deja_deduite` (les mois anterieurs de l'annee recalcules depuis leurs saisies, puis les contrats precedents du mois) ; au-dela, `calcul::abattement_dfs` ramene la deduction et le dit sur la paie.\nLes lignes abattues : les cotisations de securite sociale (CSS R. 242-1, al. 3, qui renvoie aux arretes de frais professionnels ; arrete du 4 septembre 2025, art. 1er : << de l'assiette des cotisations de securite sociale >>) et ce qui s'assoit sur leur assiette (FNAL, CSA, versement mobilite, dialogue social ; la formation, C. trav. L. 6331-1 et L. 6331-55 ; la taxe d'apprentissage, L. 6241-1-1 ; l'assiette majoree du FNAL, du versement mobilite et de l'apprentissage d'un intermittent part du brut abattu, lettre circulaire Acoss 2013-019, annexe 1, R6), et la retraite complementaire Agirc-Arrco (cahier d'aide a la codification Agirc-Arrco CT2026, l. 3490-3498 : << La solution ainsi retenue pour le regime general de la Securite sociale s'applique en principe au regime AGIRC-ARRCO >>). PAS le chomage ni l'AGS d'un intermittent (annexes VIII et X du 15/11/2024, art. 49 : << avant application de l'abattement >>), ni la CSG/CRDS (leur propre abattement, CSS L. 136-1-1 ; BOSS assiette generale § 240), ni les Conges Spectacles (norme DSN, bloc 78 : << avant toute deduction forfaitaire specifique >>), ni la prevoyance des intermittents ni les contributions conventionnelles (CASC, FNAS : << avant abattement >> pour la 1285) : leurs textes ne renvoient pas a l'assiette de la securite sociale. Le plafond de la vieillesse et de la base 02 limite le brut abattu (`brut_plafonne_dfs`). La reduction generale d'un technicien se calcule sur le brut et les frais reintegres abattus, dans la limite de 130 % de celle du brut seul, sans les frais (arrete du 4 decembre 2019, art. 1er ; BOSS, Allegements generaux, § 190 et § 350, atelier/reference/sources/boss/boss-allegements-generaux-20261123.txt ; `droit::reduction::reduction_generale_sous_dfs`). Un contrat au mois, un cadre : refuses (`calcul::dfs_applicable`).\nVerifiee contre les textes deposes le 11/10/2026, pas contre un bulletin reel : aucun bulletin de l'historique ne porte la DFS. Ce que les textes ne disent pas reste refuse avec une phrase qui dit quoi (`calcul::dfs_applicable`, `dsn::cle_abattue`).\nTaux 2025 : 18 % (categorie 20) et 21 % (categorie 25) -- extinction progressive depuis 2024 (19 / 23), 16 / 18 en 2026. STECO, << Culture : deduction forfaitaire pour frais professionnels pour les salaries du spectacle >>, 03/12/2025."
-  }
-    },
-    {
-      "depuis": "2026-01-01",
-      "valeur": {
-    "professions": {
-      "musicien": {
-        "libelle": "Artiste musicien",
-        "categorie": "20",
-        "frais_hors_assiette": [
-          "defraiement_forfait",
-          "repas",
-          "nuitee",
-          "journee_a_l_etranger",
-          "defraiement_reel"
-        ]
-      },
-      "choriste": {
-        "libelle": "Choriste",
-        "categorie": "20",
-        "frais_hors_assiette": [
-          "defraiement_forfait",
-          "repas",
-          "nuitee",
-          "journee_a_l_etranger",
-          "defraiement_reel"
-        ]
-      },
-      "chef_orchestre": {
-        "libelle": "Chef d'orchestre",
-        "categorie": "20",
-        "frais_hors_assiette": [
-          "defraiement_forfait",
-          "repas",
-          "nuitee",
-          "journee_a_l_etranger",
-          "defraiement_reel"
-        ]
-      },
-      "regisseur_theatre": {
-        "libelle": "Régisseur de théâtre",
-        "categorie": "20",
-        "frais_hors_assiette": [
-          "defraiement_forfait",
-          "repas",
-          "nuitee",
-          "journee_a_l_etranger"
-        ]
-      },
-      "artiste_dramatique": {
-        "libelle": "Artiste dramatique",
-        "categorie": "25",
-        "frais_hors_assiette": [
-          "defraiement_forfait",
-          "repas",
-          "nuitee",
-          "journee_a_l_etranger"
-        ]
-      },
-      "artiste_lyrique": {
-        "libelle": "Artiste lyrique",
-        "categorie": "25",
-        "frais_hors_assiette": [
-          "defraiement_forfait",
-          "repas",
-          "nuitee",
-          "journee_a_l_etranger"
-        ]
-      },
-      "artiste_choregraphique": {
-        "libelle": "Artiste chorégraphique",
-        "categorie": "25",
-        "frais_hors_assiette": [
-          "defraiement_forfait",
-          "repas",
-          "nuitee",
-          "journee_a_l_etranger"
-        ]
-      },
-      "artiste_cinematographique": {
-        "libelle": "Artiste cinématographique",
-        "categorie": "25",
-        "frais_hors_assiette": [],
-        "taux": 21,
-        "source": {
-          "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
-          "emetteur": "loi",
-          "article": "arrêté du 4 septembre 2025, art. 9, III (25 % de 2025 réduit de 15 % de sa valeur : 21,25, arrondi à 21)",
-          "citation": "d'une valeur équivalant à 15 % du taux applicable en 2025. Les pourcentages résultant de ce calcul sont arrondis à l'unité la plus proche. Une fraction de 0,5 est comptée pour 1."
-        },
-        "note": "`taux` : Hors spectacle vivant : l'art. 9, II, ne le nomme pas ; l'art. 9, III, reduit a compter du 1er janvier 2026 le taux de 2025 (25 %) de 15 % de sa valeur chaque annee, << arrondis a l'unite la plus proche. Une fraction de 0,5 est comptee pour 1 >> : 21 en 2026 (21,25), 18 en 2027 (17,5), 14 (13,75), 10, 6 (6,25), 3 (2,5), nul en 2032. INFERENCE, ecrite comme telle : un artiste cinematographique ne releve pas du spectacle vivant ; en 2025, avant le III, 25 %."
-      }
-    },
-    "taux": {
-      "20": 16,
-      "25": 18
-    },
-    "plafond_annuel": 7600,
-    "limite_reduction_generale": 130,
-    "source": {
-      "sources": [
-        {
-          "fichier": "atelier/reference/sources/dfs/arrete-2019-reduction-generale/articles-20261110.md",
-          "emetteur": "loi",
-          "article": "arrêté du 4 décembre 2019, art. 1er, limite de la réduction générale sous abattement",
-          "citation": "ne peut excéder, pour ces rémunérations, 130 % du montant la réduction calculé sans application du même abattement"
-        },
-        {
-          "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
-          "emetteur": "loi",
-          "article": "arrêté du 4 septembre 2025, art. 9, I, plafond annuel",
-          "citation": "Cette déduction est, dans la limite de 7 600 euros par année civile"
-        },
-        {
-          "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
-          "emetteur": "loi",
-          "article": "arrêté du 4 septembre 2025, art. 9, II, spectacle vivant à 25 % au 31/12/2023",
-          "citation": "pour les professions relevant du spectacle vivant qui bénéficient d'un taux de déduction forfaitaire spécifique au 31 décembre 2023 de 25 %, à compter du 1 […] le taux de déduction forfaitaire spécifique est réduit de 2 points au […] janvier 2026, de 3 points au"
-        },
-        {
-          "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
-          "emetteur": "loi",
-          "article": "arrêté du 4 septembre 2025, art. 9, II, spectacle vivant à 20 % au 31/12/2023",
-          "citation": "pour les professions relevant du spectacle vivant qui bénéficient d'un taux de déduction forfaitaire spécifique au 31 décembre 2023 de 20 %, à compter du 1 […] le taux de déduction forfaitaire spécifique est réduit de 1 point au […] janvier 2026, de 2 points au"
-        },
-        {
-          "fichier": "atelier/reference/fiches-parametrage/Audiens-Webconf-Nouveautes-2026.txt",
-          "emetteur": "audiens",
-          "article": "web-conférence Audiens 2026, p. 22, tableau de la déduction forfaitaire spécifique",
-          "citation": "2026 16 % 18 %"
-        },
-        {
-          "fichier": "atelier/reference/sources/dfs/annexes-2025/legi-arrete-20250904-frais-professionnels-annexe2-frais-hors-assiette-20250907.txt",
-          "emetteur": "loi",
-          "article": "arrêté du 4 septembre 2025, annexe 2, II, 1°, titres de transport",
-          "citation": "La prise en charge obligatoire de 50 % du coût des titres de transport des salariés ou la prime de transport de 4 euros"
-        },
-        {
-          "fichier": "atelier/reference/sources/dfs/annexes-2025/legi-arrete-20250904-frais-professionnels-annexe2-frais-hors-assiette-20250907.txt",
-          "emetteur": "loi",
-          "article": "arrêté du 4 septembre 2025, annexe 2, II, 2°, titres-restaurant",
-          "citation": "La part contributive de l'employeur dans les titres-restaurant dans les limites prévues au 19° de l'article 81 du code général des impôts"
-        }
-      ],
-      "raisonnement": "L'arrêté du 4 septembre 2025 (art. 9, II) réduit le taux de 25 % de 2 points en 2024 et 2025 puis de 3 points en 2026 (25 - 2 - 2 - 3 = 18) et celui de 20 % de 1 point en 2024 et 2025 puis de 2 points en 2026 (20 - 1 - 1 - 2 = 16) ; le plafond annuel est celui de l'art. 9, I. Le tableau d'Audiens donne 16 % et 18 % pour 2026."
-    },
-    "rubriques_abattues": [
-      "maladie",
-      "atmp",
-      "vieil_plaf",
-      "vieil_deplaf",
-      "famille",
-      "autres_1",
-      "autres_2",
-      "autres_3",
-      "retraite_t1",
-      "versement_mobilite",
-      "versement_mobilite_additionnel",
-      "versement_mobilite_regional"
-    ],
-    "avantages_hors_assiette": [
-      "17",
-      "18"
-    ],
-    "note": "Deduction forfaitaire specifique pour frais professionnels (DFS, << abattement >>) : arrete du 4 septembre 2025 relatif aux frais professionnels deductibles, art. 9 (base LEGI, atelier/reference/sources/dfs/arrete-2025-frais-professionnels/), qui a abroge et remplace l'arrete du 20/12/2002 le 07/09/2025. Une OPTION DE L'EMPLOYEUR (fiche Employeur, `deduction_forfaitaire_option`) : un accord collectif qui l'a explicitement prevue, l'accord du CE, du CSE ou des delegues du personnel, ou, a defaut, l'accord de chaque salarie (contrat ou avenant, a defaut un consentement annuel recueilli par tout moyen, le silence valant accord). La fiche salarie dit la PROFESSION (`deduction_forfaitaire`) : elle donne la categorie, le taux de l'annee et les frais que l'annexe 2 de l'arrete laisse hors de l'assiette. Decision : `calcul::deduction_forfaitaire` ; calcul : `calcul::abattement_dfs`, `droit::reduction::reduction_generale_sous_dfs` ; DSN : `dsn::cle_abattue`. Textes et ce qui manque : atelier/reference/sources/dfs/LISEZ-MOI.md.\n`professions` : Les professions et leur categorie : article 5 de l'annexe IV du CGI dans sa redaction en vigueur au 31/12/2000 (version LEGIARTI000006300240 du 31/03/2000 au 31/03/2002, atelier/reference/sources/dfs/cgi-annexe4-art5/) : << Artistes dramatiques, lyriques, cinematographiques ou choregraphiques : 25 %. Artistes musiciens. Choristes. Chefs d'orchestre. Regisseurs de theatre : 20 %. >> ; l'arrete du 4 septembre 2025, art. 9, I, y renvoie, et son annexe 1 les reprend (elle y ajoute le << personnel de creation de l'industrie cinematographique >>, 20 %, qui n'est pas du spectacle vivant et n'est pas propose ici). `frais_hors_assiette` : les remboursements de frais que l'annexe 2 de l'arrete laisse hors de l'assiette : I, 2° << les indemnites journalieres de \"defraiement\" versees aux artistes dramatiques, lyriques, choregraphiques ainsi qu'aux regisseurs de theatre, qui participent a des tournees theatrales >> (le defraiement au forfait du catalogue ; un remboursement au reel n'est pas une indemnite journaliere) ; I, 5° << les allocations et remboursements de frais percus par les chefs d'orchestre, musiciens et choristes a l'occasion de leurs deplacements professionnels en France et a l'etranger >> (les deux). INFERENCE, ecrite comme telle : un defraiement du catalogue paye a ces professions est celui d'une tournee ou d'un deplacement. La journee a l'etranger (`journee_a_l_etranger` : le logement et les repas d'un jour de deplacement hors de France), profession par profession : musicien, choriste, chef d'orchestre, I, 5° (<< les allocations et remboursements de frais percus par les chefs d'orchestre, musiciens et choristes a l'occasion de leurs deplacements professionnels en France et a l'etranger >>) : une allocation de frais d'un deplacement a l'etranger, que le texte nomme ; artiste dramatique, artiste lyrique, artiste choregraphique, regisseur de theatre, I, 2° (<< les indemnites journalieres de \"defraiement\" versees aux artistes dramatiques, lyriques, choregraphiques ainsi qu'aux regisseurs de theatre, qui participent a des tournees theatrales >>) : INFERENCE, ecrite comme telle, la journee a l'etranger est l'indemnite journaliere d'une tournee hors de France (le texte ne dit ni la France ni l'etranger) ; artiste cinematographique : aucun texte, elle entre dans l'assiette. Rien pour les artistes cinematographiques. Tout autre remboursement de frais professionnels dans ses limites d'exoneration (une rubrique de nature `frais`, du catalogue ou de la compagnie) entre dans l'assiette avant l'abattement, et l'abattement porte sur l'ensemble (`calcul::dfs_applicable`, `calcul::abattement_dfs`) : arrete du 4 septembre 2025, art. 9, I, al. 4 (atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261110.md, l. 43 : << y compris, le cas echeant, les indemnites versees au travailleur salarie ou assimile a titre de remboursement des frais professionnels, a l'exception de celles >> de son annexe) ; BOSS, Frais professionnels, § 2240 (atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt, l. 2794-2796 : << les indemnites versees au titre de remboursement de frais professionnels (frais reels ou allocations forfaitaires) ou les prises en charge directes par l'employeur entrent obligatoirement dans l'assiette des cotisations, prealablement a l'application de la deduction >>) et § 2250 (l. 2808 : l'annexe 2, << liste limitative >>) ; Urssaf, Frais professionnels, DFS (atelier/reference/sources/urssaf-frais-professionnels/urssaf-frais-professionnels-20261030.txt, l. 1133-1157 : << 29 000 € + 6 000 € = 35 000 € ; 35 000 - (35 000 x 25 % : 8 750) = 26 250 € >>). Ces frais entrent aussi dans l'assiette du chomage d'un intermittent, prise avant l'abattement (fiche net-entreprises 484, atelier/reference/sources/net-entreprises-base-connaissances/ : << 4500 + 500 = 5000 >> au 51 de type 002), et la DSN les declare en bloc 54 de type 35 (norme, `bloc-S21.G00.54.txt` : << Parts des frais professionnels reintegrees dans l'assiette de contribution du fait de l'application d'une DFS >>). Une ligne hors assiette qui n'est pas un remboursement de frais au sens de l'arrete refuse (`calcul::dfs_applicable`) : rescrit BOSS-RES-000010 (§ 2325, l. 2923-2934), << l'indemnite de transport prevue par une CCN [...] ne constitue pas un remboursement de frais professionnels au sens de l'arrete du 4 septembre 2025 [...] Il faut donc l'integrer dans l'assiette des cotisations et contributions sociales des le 1er euro prealablement a l'application de l'abattement. >>, et aucun texte depose ne dit ce que devient une autre indemnite hors assiette. Une paie sans ligne de salaire qui rembourse des frais reintegres : les frais sont toute l'assiette, et l'abattement porte sur eux (`calcul::abattement_dfs`).\n`avantages_hors_assiette` : l'annexe 2, II, de l'arrete laisse hors de l'assiette, pour toute profession, << La prise en charge obligatoire de 50 % du cout des titres de transport des salaries ou la prime de transport de 4 euros >> (1°) et << La part contributive de l'employeur dans les titres-restaurant dans les limites prevues au 19° de l'article 81 du code general des impots >> (2°) ; jusqu'au 06/09/2025, l'annexe de l'arrete du 20/12/2002 (redaction du 25/07/2005, atelier/reference/sources/dfs/historique/), II, 1° et 2°, dans des termes voisins. Ils se reconnaissent au type d'autre element de revenu brut que leur rubrique declare (S21.G00.54.001) : 18 (transports publics), 17 (titres-restaurant) ; une ligne hors assiette de ces types reste dehors, ni reintegree ni refusee (`calcul::dfs_applicable`). La part de l'abonnement au-dela de 50 % (`abonnement_transport_au_dela`, type 18 aussi) n'est pas la prise en charge obligatoire : elle se reintegre (`calcul::dfs_applicable`). INFERENCE, ecrite comme telle : la ligne de type 18 d'une autre rubrique est la prise en charge obligatoire, et celle de type 17 est dans les limites du CGI puisque la compagnie l'a mise hors assiette ; la prime de transport de 4 euros n'a pas de type a elle (le 19, transports personnels, porte aussi d'autres prises en charge, il n'en est pas). Le 3° (un vehicule de transport en commun mis a disposition) n'est pas une somme de paie.\n`taux` : Taux 2026 par categorie, arrete du 4 septembre 2025, art. 9, II : << pour les professions relevant du spectacle vivant qui beneficient d'un taux de deduction forfaitaire specifique au 31 decembre 2023 de 25 %, a compter du 1er janvier 2024, le taux [...] est reduit de 2 points au 1er janvier de chaque annee puis, a compter du 1er janvier 2026, de 3 points [...] et devient nul a compter du 1er janvier 2032 >> (23, 21, 18 en 2026, 15, 12, 9, 6, 3, 0) ; 20 % : << reduit de 1 point [...] puis, a compter du 1er janvier 2026, de 2 points [...] et, a compter du 1er janvier 2029, de 3 points [...] jusqu'a devenir nul a compter du 1er janvier 2032 >> (19, 18, 16 en 2026, 14, 12, 9, 6, 3, 0). Recoupe par Audiens, webconference << Nouveautes reglementaires 2026 >> p. 22 (atelier/reference/fiches-parametrage/Audiens-Webconf-Nouveautes-2026.txt). Une profession qui porte son propre `taux` le prend (art. 9, III).\n<< Cette deduction est, dans la limite de 7 600 euros par annee civile, calculee en fonction des taux [...] >> (arrete du 4 septembre 2025, art. 9, I, al. 1). Suivi par salarie et par annee civile : `calcul::dfs_deja_deduite` (les mois anterieurs de l'annee recalcules depuis leurs saisies, puis les contrats precedents du mois) ; au-dela, `calcul::abattement_dfs` ramene la deduction et le dit sur la paie.\nLes lignes abattues : les cotisations de securite sociale (CSS R. 242-1, al. 3, qui renvoie aux arretes de frais professionnels ; arrete du 4 septembre 2025, art. 1er : << de l'assiette des cotisations de securite sociale >>) et ce qui s'assoit sur leur assiette (FNAL, CSA, versement mobilite, dialogue social ; la formation, C. trav. L. 6331-1 et L. 6331-55 ; la taxe d'apprentissage, L. 6241-1-1 ; l'assiette majoree du FNAL, du versement mobilite et de l'apprentissage d'un intermittent part du brut abattu, lettre circulaire Acoss 2013-019, annexe 1, R6), et la retraite complementaire Agirc-Arrco (cahier d'aide a la codification Agirc-Arrco CT2026, l. 3490-3498 : << La solution ainsi retenue pour le regime general de la Securite sociale s'applique en principe au regime AGIRC-ARRCO >>). PAS le chomage ni l'AGS d'un intermittent (annexes VIII et X du 15/11/2024, art. 49 : << avant application de l'abattement >>), ni la CSG/CRDS (leur propre abattement, CSS L. 136-1-1 ; BOSS assiette generale § 240), ni les Conges Spectacles (norme DSN, bloc 78 : << avant toute deduction forfaitaire specifique >>), ni la prevoyance des intermittents ni les contributions conventionnelles (CASC, FNAS : << avant abattement >> pour la 1285) : leurs textes ne renvoient pas a l'assiette de la securite sociale. Le plafond de la vieillesse et de la base 02 limite le brut abattu (`brut_plafonne_dfs`). La reduction generale d'un technicien se calcule sur le brut et les frais reintegres abattus, dans la limite de 130 % de celle du brut seul, sans les frais (arrete du 4 decembre 2019, art. 1er ; BOSS, Allegements generaux, § 190 et § 350, atelier/reference/sources/boss/boss-allegements-generaux-20261123.txt ; `droit::reduction::reduction_generale_sous_dfs`). Un contrat au mois, un cadre : refuses (`calcul::dfs_applicable`).\nVerifiee contre les textes deposes le 11/10/2026, pas contre un bulletin reel : aucun bulletin de l'historique ne porte la DFS. Ce que les textes ne disent pas reste refuse avec une phrase qui dit quoi (`calcul::dfs_applicable`, `dsn::cle_abattue`)."
-  }
+    "25": {
+     "article_5": {"taux": 25, "source": {"fichier": "atelier/reference/sources/dfs/cgi-annexe4-art5/legi-cgi-annexe4-art5-redaction-20000331.txt", "emetteur": "loi", "article": "CGI, annexe IV, art. 5 (rédaction en vigueur au 31 décembre 2000)", "citation": "Artistes dramatiques, lyriques, cinématographiques ou chorégraphiques : 25 %."}},
+     "baisses": [
+      {"a_compter_de": 2024, "points": 2, "source": {"fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.txt", "emetteur": "loi", "article": "arrêté du 4 septembre 2025, art. 9, II", "citation": "au 31 décembre 2023 de 25 %, à compter du 1er janvier 2024, le taux de déduction forfaitaire spécifique est réduit de 2 points au 1er janvier de chaque année"}},
+      {"a_compter_de": 2026, "points": 3, "source": {"fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.txt", "emetteur": "loi", "article": "arrêté du 4 septembre 2025, art. 9, II", "citation": "à compter du 1er janvier 2026, de 3 points au 1er janvier de chaque année"}}
+     ],
+     "nulle": {"a_compter_de": 2032, "source": {"fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.txt", "emetteur": "loi", "article": "arrêté du 4 septembre 2025, art. 9, II", "citation": "de 3 points au 1er janvier de chaque année et devient nul à compter du 1er janvier 2032"}}
     }
-  ],
+   },
+   "hors_du_spectacle_vivant": {
+    "baisse": {"a_compter_de": 2026, "part": 15, "source": {"fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.txt", "emetteur": "loi", "article": "arrêté du 4 septembre 2025, art. 9, III", "citation": "A compter du 1er janvier 2026 et jusqu'au 31 décembre 2031, pour l'ensemble des professions prévues à l'article 5 de l'annexe IV du code précité, autres que celles mentionnées au II, les taux de déduction calculés dans les conditions prévues au I sont réduits au 1er janvier de chaque année d'une valeur équivalant à 15 % du taux applicable en 2025. Les pourcentages résultant de ce calcul sont arrondis à l'unité la plus proche. Une fraction de 0,5 est comptée pour 1."}},
+    "nulle": {"a_compter_de": 2032, "source": {"fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.txt", "emetteur": "loi", "article": "arrêté du 4 septembre 2025, art. 9, III", "citation": "Ces déductions deviennent nulles à compter du 1er janvier 2032."}},
+    "note": "INFÉRENCE : un artiste cinématographique ne relève pas du spectacle vivant ; le II ne le nomme pas."
+   },
+   "plafond_annuel": {"montant": 7600, "source": {"fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.txt", "emetteur": "loi", "article": "arrêté du 4 septembre 2025, art. 9, I", "citation": "Cette déduction est, dans la limite de 7 600 euros par année civile"}},
+   "limite_reduction_generale": {"taux": 130, "source": {"fichier": "atelier/reference/sources/dfs/arrete-2019-reduction-generale/articles-20261110.md", "emetteur": "loi", "article": "arrêté du 4 décembre 2019, art. 1er", "citation": "ne peut excéder, pour ces rémunérations, 130 % du montant la réduction calculé sans application du même abattement"}},
+   "rubriques_abattues": {"rubriques": ["maladie", "atmp", "vieil_plaf", "vieil_deplaf", "famille", "autres_1", "autres_2", "autres_3", "retraite_t1", "versement_mobilite", "versement_mobilite_additionnel", "versement_mobilite_regional"], "source": {"sources": [{"fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R242-1.xml", "emetteur": "loi", "legifrance": {"code": "securite-sociale", "article": "R242-1", "id": "LEGIARTI000053220338"}, "citation": "déterminent les conditions et limites dans lesquelles la rémunération peut faire l'objet d'un abattement pour frais professionnels"}, {"fichier": "atelier/reference/sources/agirc-arrco/agirc-arrco-aide-codification-dsn-ct2026-v1.0-20251201.txt", "emetteur": "agirc_arrco", "article": "aide à la codification CT2026, déduction forfaitaire spécifique", "citation": "La solution ainsi retenue pour le régime général de la Sécurité sociale s'applique en principe au régime AGIRC-ARRCO"}], "raisonnement": "L'abattement porte sur l'assiette des cotisations de sécurité sociale, donc aussi sur ce qui se calcule sur cette assiette : le FNAL, la contribution solidarité autonomie, le versement mobilité, le dialogue social, la formation, la taxe d'apprentissage. Le régime Agirc-Arrco suit le régime général."}, "note": "Pas le chômage ni l'AGS d'un intermittent (annexes VIII et X, art. 49 : avant application de l'abattement), ni la CSG et la CRDS, ni les Congés Spectacles, ni la prévoyance des intermittents, ni les contributions conventionnelles : leurs textes ne renvoient pas à l'assiette de la sécurité sociale."},
+   "frais_hors_assiette": [
+    {"professions": ["artiste_dramatique", "artiste_lyrique", "artiste_choregraphique", "regisseur_theatre"], "rubriques": ["defraiement_forfait", "repas", "nuitee", "journee_a_l_etranger"], "source": {"fichier": "atelier/reference/sources/dfs/annexes-2025/legi-arrete-20250904-frais-professionnels-annexe2-frais-hors-assiette-20250907.txt", "emetteur": "loi", "article": "arrêté du 4 septembre 2025, annexe 2, I, 2°", "citation": "Les indemnités journalières de « défraiement » versées aux artistes dramatiques, lyriques, chorégraphiques ainsi qu'aux régisseurs de théâtre, qui participent à des tournées théâtrales"}, "note": "INFÉRENCE : un défraiement payé à ces professions est celui d'une tournée, et la journée à l'étranger est l'indemnité journalière d'une tournée hors de France. Un remboursement au réel n'est pas une indemnité journalière."},
+    {"professions": ["chef_orchestre", "musicien", "choriste"], "rubriques": ["defraiement_forfait", "repas", "nuitee", "journee_a_l_etranger", "defraiement_reel"], "source": {"fichier": "atelier/reference/sources/dfs/annexes-2025/legi-arrete-20250904-frais-professionnels-annexe2-frais-hors-assiette-20250907.txt", "emetteur": "loi", "article": "arrêté du 4 septembre 2025, annexe 2, I, 5°", "citation": "Les allocations et remboursements de frais perçus par les chefs d'orchestre, musiciens et choristes à l'occasion de leurs déplacements professionnels en France et à l'étranger"}, "note": "INFÉRENCE : un défraiement payé à ces professions est celui d'un déplacement professionnel."}
+   ],
+   "avantages_hors_assiette": [
+    {"avantage": "18", "source": {"sources": [{"fichier": "atelier/reference/sources/dfs/annexes-2025/legi-arrete-20250904-frais-professionnels-annexe2-frais-hors-assiette-20250907.txt", "emetteur": "loi", "article": "arrêté du 4 septembre 2025, annexe 2, II, 1°", "citation": "La prise en charge obligatoire de 50 % du coût des titres de transport des salariés ou la prime de transport de 4 euros"}, {"fichier": "atelier/reference/sources/dfs/historique/legi-arrete-20050725-annexe-frais-hors-assiette-20050806.txt", "emetteur": "loi", "article": "arrêté du 20 décembre 2002 (rédaction du 25 juillet 2005), annexe, II, 1° (jusqu'au 06/09/2025)", "citation": "La prise en charge obligatoire du coût des titres de transport des salariés par les employeurs d'Ile-de-France"}]}, "note": "INFÉRENCE : une ligne de ce type est la prise en charge obligatoire ; la part au-delà (`abonnement_transport_au_dela`) se réintègre (`calcul::dfs_applicable`). La prime de transport n'a pas de type à elle."},
+    {"avantage": "17", "source": {"sources": [{"fichier": "atelier/reference/sources/dfs/annexes-2025/legi-arrete-20250904-frais-professionnels-annexe2-frais-hors-assiette-20250907.txt", "emetteur": "loi", "article": "arrêté du 4 septembre 2025, annexe 2, II, 2°", "citation": "La part contributive de l'employeur dans les titres-restaurant dans les limites prévues au 19° de l'article 81 du code général des impôts"}, {"fichier": "atelier/reference/sources/dfs/historique/legi-arrete-20050725-annexe-frais-hors-assiette-20050806.txt", "emetteur": "loi", "article": "arrêté du 20 décembre 2002 (rédaction du 25 juillet 2005), annexe, II, 2° (jusqu'au 06/09/2025)", "citation": "La part contributive de l'employeur dans les titres-restaurant dans les limites prévues à l'article L. 131-4 du code de la sécurité sociale"}]}, "note": "INFÉRENCE : elle est dans les limites du code puisque la compagnie l'a mise hors assiette."}
+   ],
+   "note": "Une option de l'employeur (fiche Employeur, `deduction_forfaitaire_option`). Tout autre remboursement de frais entre dans l'assiette avant l'abattement (`calcul::dfs_applicable`, `calcul::abattement_dfs`). Jusqu'au 06/09/2025, l'arrêté du 20/12/2002 ne portait aucun calendrier de baisse : il venait de la doctrine (BOSS), que l'arrêté de 2025 a inscrite ; les paies déjà déclarées ne se refont pas. Les textes, et ce qui manque : atelier/reference/sources/dfs/LISEZ-MOI.md."
+  },
   "par_categorie": [
    {
     "depuis": "2025-01-01",
@@ -4763,24 +4467,66 @@
   ],
   "seuils_effectif": [
    {
-    "depuis": "2025-01-01",
-    "valeur": {
-     "valeurs": [
-      {"cle": "formation", "seuil": "formation_professionnelle", "quoi": "La contribution a la formation professionnelle des PERMANENTS passe de 0,55 % a 1,00 % du brut a partir de onze salaries. L'intermittent est a 2,00 % (CTP 983) quel que soit l'effectif : cette valeur-ci ne concerne que les CDI et les CDD ordinaires.", "au_dela": {"quoi": "1,00 % pour les permanents : la ligne « Formation professionnelle » du bulletin (la CPF-CDD d'un CDD s'y ajoute d'elle-même) et la cotisation 128 au nominatif. Le CTP 971 remplace le 959 au bordereau (`organismes-base.json`).", "par_nature": {"permanent": {"rubriques_ajoutees": {"autres_4": {"taux_pat": "formation_onze_salaries"}}, "cotisations_dsn": {"128": {"taux": "formation_onze_salaries"}}}}}, "source": {"sources": [{"fichier": "atelier/reference/sources/code-du-travail/articles-20261013.md", "emetteur": "loi", "article": "C. trav. L. 6331-1, employeur de moins de onze salariés", "citation": "L'employeur de moins de onze salariés s'acquitte de la contribution à la formation professionnelle mentionnée au 2° de l'article L. 6131-2 du présent code par le versement de 0,55 %"}, {"fichier": "atelier/reference/sources/code-du-travail/articles-20261013.md", "emetteur": "loi", "article": "C. trav. L. 6331-3, employeur d'au moins onze salariés", "citation": "L'employeur d'au moins onze salariés s'acquitte de la contribution à la formation professionnelle mentionnée au 2° de l'article L. 6131-2 du présent code par le versement de 1 %"}]}, "texte": "Code du travail, art. L. 6331-1 : 0,55 % sous onze salaries, 1,00 % a partir de onze. Le CTP Urssaf de la ligne (959 sous onze salaries) est celui de `organismes-base.json` (table des CTP de l'Urssaf) et non de cette ligne du bareme : il se verifie sur l'appel de cotisations.", "sous_le_seuil": "Sous le seuil, la valeur du socle est due, et aucune autre : << L'employeur de moins de onze salaries [...] 0,55 % >> (C. trav. L. 6331-1), et << l'effectif salarie et le franchissement d'un seuil d'effectif salarie sont determines selon les modalites prevues a l'article L. 130-1 du code de la securite sociale >> (L. 6331-1 A) : le seuil n'est franchi qu'apres cinq annees civiles consecutives, et << le franchissement a la baisse d'un seuil d'effectif sur une annee civile a pour effet de faire a nouveau courir >> ce delai (CSS L. 130-1, II). Releve LEGI du 13/10/2026 (atelier/reference/sources/code-du-travail/articles-20261013.md, code-de-la-securite-sociale/articles-20261013.md) ; guide Urssaf des contributions de formation du 12/03/2026, l. 568-586 (atelier/reference/sources/majoration-caisses-conges/). Une surcouche qui porte 1,00 alors que l'effectif est (repasse) sous le seuil ferait payer 1 % au lieu de 0,55 % : le moteur refuse (`contexte::controler_effectif`).", "effets": [{"taux_dsn": {"section": {"nature": "permanent"}, "code81": "128", "taux": "formation"}}, {"composant_ajoute": {"nature": "permanent", "rubrique": "autres_4", "rang": 0, "taux": "formation"}}]},
-      {"cle": "fnal", "seuil": "fnal", "quoi": "Le FNAL passe de 0,10 % sur le salaire PLAFONNE a 0,50 % sur le brut TOTAL a partir de cinquante salaries. Ce n'est donc pas qu'un taux : l'ASSIETTE change avec lui, et l'au-dela du seuil porte les deux ensemble. L'artiste porte le taux abattu de 30 % (0,07 sous cinquante).", "au_dela": {"quoi": "0,50 % sur tout le brut, au lieu de 0,10 % sur le brut plafonné (0,35 % au lieu de 0,07 % pour un artiste, taux abattu de 30 %). L'assiette change avec le taux : le brut majoré de 11,5 % (CSS L. 243-1-3), qui vaut le brut pour un permanent que l'employeur ne déclare pas à la caisse des Congés Spectacles, et la cotisation 049 passe sous la base 03. Le CTP 236 (316 pour les artistes) remplace le 332 (334) au bordereau.", "fnal": "deplafonnee", "rubriques": {"autres_2": {"taux_pat": "fnal_cinquante_salaries_artiste", "base": "brut_x115", "source": {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "article": "CTP 316, FNAL ARTISTES TOTALITE : la cotisation 049 sous la base 03 (déplafonnée)", "citation": "316;FNAL ARTISTES TOTALITE;E;2021-01-01;03;;049"}}}, "cotisations_dsn": {"049": {"taux": "fnal_cinquante_salaries_artiste", "base": "brut_x115", "bloc78": "03", "base78": "brut", "source": {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "article": "CTP 316, FNAL ARTISTES TOTALITE : la cotisation 049 sous la base 03 (déplafonnée)", "citation": "316;FNAL ARTISTES TOTALITE;E;2021-01-01;03;;049"}}}, "par_statut": {"technicien": {"rubriques": {"autres_2": {"taux_pat": "fnal_cinquante_salaries", "base": "brut_x115", "source": {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "article": "CTP 236, FNAL TOTALITE : la cotisation 049 sous la base 03 (déplafonnée)", "citation": "236;FNAL TOTALITE;E;2021-01-01;03;;049"}, "note": "Le BOSS (administration) fixe le FNAL à 0,50 % à partir de 50 salariés ; l'Urssaf (organisme) le déclare sous le CTP 236, FNAL TOTALITE, cotisation 049 sur la base déplafonnée (03) : deux émetteurs, le même taux sur tout le brut."}}, "cotisations_dsn": {"049": {"taux": "fnal_cinquante_salaries", "base": "brut_x115", "bloc78": "03", "base78": "brut", "source": {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "article": "CTP 236, FNAL TOTALITE : la cotisation 049 sous la base 03 (déplafonnée)", "citation": "236;FNAL TOTALITE;E;2021-01-01;03;;049"}, "note": "Le BOSS (administration) fixe le FNAL à 0,50 % à partir de 50 salariés ; l'Urssaf (organisme) le déclare sous le CTP 236, FNAL TOTALITE, cotisation 049 sur la base déplafonnée (03) : deux émetteurs, le même taux sur tout le brut."}}}}, "par_nature": {"permanent": {"rubriques": {"autres_2": {"taux_pat": "fnal_cinquante_salaries", "base": "brut_x115", "source": {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "article": "CTP 236, FNAL TOTALITE : la cotisation 049 sous la base 03 (déplafonnée)", "citation": "236;FNAL TOTALITE;E;2021-01-01;03;;049"}, "note": "Le BOSS (administration) fixe le FNAL à 0,50 % à partir de 50 salariés ; l'Urssaf (organisme) le déclare sous le CTP 236, FNAL TOTALITE, cotisation 049 sur la base déplafonnée (03) : deux émetteurs, le même taux sur tout le brut."}}, "cotisations_dsn": {"049": {"taux": "fnal_cinquante_salaries", "base": "brut_x115", "bloc78": "03", "base78": "brut", "source": {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "article": "CTP 236, FNAL TOTALITE : la cotisation 049 sous la base 03 (déplafonnée)", "citation": "236;FNAL TOTALITE;E;2021-01-01;03;;049"}, "note": "Le BOSS (administration) fixe le FNAL à 0,50 % à partir de 50 salariés ; l'Urssaf (organisme) le déclare sous le CTP 236, FNAL TOTALITE, cotisation 049 sur la base déplafonnée (03) : deux émetteurs, le même taux sur tout le brut."}}, "par_statut": {"artiste": {"rubriques": {"autres_2": {"taux_pat": "fnal_cinquante_salaries_artiste", "source": {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "article": "CTP 316, FNAL ARTISTES TOTALITE : la cotisation 049 sous la base 03 (déplafonnée)", "citation": "316;FNAL ARTISTES TOTALITE;E;2021-01-01;03;;049"}}}, "cotisations_dsn": {"049": {"taux": "fnal_cinquante_salaries_artiste", "source": {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "article": "CTP 316, FNAL ARTISTES TOTALITE : la cotisation 049 sous la base 03 (déplafonnée)", "citation": "316;FNAL ARTISTES TOTALITE;E;2021-01-01;03;;049"}}}}}}}}, "source": {"sources": [{"fichier": "atelier/reference/boss-table-parametres-2026.csv", "emetteur": "boss", "article": "COT_FNAL_49_METROP (2025), moins de 50 salariés", "citation": ";0,1;01/05/2025;31/12/2025;OK"}, {"fichier": "atelier/reference/boss-table-parametres-2026.csv", "emetteur": "boss", "article": "COT_FNAL_50_METROP (2025), 50 salariés et plus", "citation": "COT_FNAL_50_METROP […] 0,5;01/05/2025;31/12/2025;OK"}]}, "texte": "BOSS, table des parametres 2026 : COT_FNAL_49_METROP 0,10 pour les entreprises de moins de cinquante salaries. Table des CTP de l'Urssaf : 332 FNAL PLAFONNE -- le CTP change avec l'assiette, et il est porte par `organismes-base.json`, pas par le bareme.", "effets": [{"taux_patronal": {"section": "corps", "rubrique": "autres_2", "taux": "fnal_artiste"}}, {"taux_dsn": {"section": "corps", "code81": "049", "taux": "fnal_artiste"}}, {"taux_patronal": {"section": {"statut": "technicien"}, "rubrique": "autres_2", "taux": "fnal"}}, {"taux_dsn": {"section": {"statut": "technicien"}, "code81": "049", "taux": "fnal"}}, {"taux_patronal": {"section": {"nature": "permanent"}, "rubrique": "autres_2", "taux": "fnal"}}, {"taux_dsn": {"section": {"nature": "permanent"}, "code81": "049", "taux": "fnal"}}, {"taux_patronal": {"section": {"statut_dans_la_nature": {"nature": "permanent", "statut": "artiste"}}, "rubrique": "autres_2", "taux": "fnal_artiste"}}, {"taux_dsn": {"section": {"statut_dans_la_nature": {"nature": "permanent", "statut": "artiste"}}, "code81": "049", "taux": "fnal_artiste"}}]}
-     ],
-     "note": "Au-delà d'un seuil que l'effectif franchit (CSS L. 130-1 : cinq années connues, toutes au moins au seuil), le moteur pose lui-même ce que `au_dela` porte (`contexte::franchir_les_seuils`) ; sous le seuil, une surcouche qui écrit une autre valeur que le socle se refuse (`contexte::controler_effectif`). Le versement mobilité se dit dans la fiche Employeur (`versement_mobilite`, ouverte à partir de onze salariés)."
-    }
+    "cle": "formation",
+    "seuil": "formation_professionnelle",
+    "libelle": "La contribution à la formation professionnelle des permanents",
+    "sous_le_seuil": {"dit": "Sous ce seuil, seul le taux du barème livré est dû.", "source": {"sources": [{"fichier": "atelier/reference/sources/code-du-travail/articles-20261013.md", "emetteur": "loi", "article": "C. trav. L. 6331-1", "citation": "L'employeur de moins de onze salariés s'acquitte de la contribution à la formation professionnelle mentionnée au 2° de l'article L. 6131-2 du présent code par le versement de 0,55 %"}, {"fichier": "atelier/reference/sources/code-du-travail/articles-20261013.md", "emetteur": "loi", "article": "C. trav. L. 6331-1 A", "citation": "l'effectif salarié et le franchissement d'un seuil d'effectif salarié sont déterminés selon les modalités prévues à l'article L. 130-1 du code de la sécurité sociale"}]}},
+    "au_dela": {"par_nature": {"permanent": {"rubriques_ajoutees": {"autres_4": {"taux_pat": "formation_onze_salaries"}}, "cotisations_dsn": {"128": {"taux": "formation_onze_salaries"}}}}},
+    "effets": [{"taux_dsn": {"section": {"nature": "permanent"}, "code81": "128", "taux": "formation"}}, {"composant_ajoute": {"nature": "permanent", "rubrique": "autres_4", "taux": "formation"}}]
    },
    {
-    "depuis": "2026-01-01",
-    "valeur": {
-     "valeurs": [
-      {"cle": "formation", "seuil": "formation_professionnelle", "quoi": "La contribution a la formation professionnelle des PERMANENTS passe de 0,55 % a 1,00 % du brut a partir de onze salaries. L'intermittent est a 2,00 % (CTP 983) quel que soit l'effectif : cette valeur-ci ne concerne que les CDI et les CDD ordinaires.", "au_dela": {"quoi": "1,00 % pour les permanents : la ligne « Formation professionnelle » du bulletin (la CPF-CDD d'un CDD s'y ajoute d'elle-même) et la cotisation 128 au nominatif. Le CTP 971 remplace le 959 au bordereau (`organismes-base.json`).", "par_nature": {"permanent": {"rubriques_ajoutees": {"autres_4": {"taux_pat": "formation_onze_salaries"}}, "cotisations_dsn": {"128": {"taux": "formation_onze_salaries"}}}}}, "source": {"sources": [{"fichier": "atelier/reference/sources/code-du-travail/articles-20261013.md", "emetteur": "loi", "article": "C. trav. L. 6331-1, employeur de moins de onze salariés", "citation": "L'employeur de moins de onze salariés s'acquitte de la contribution à la formation professionnelle mentionnée au 2° de l'article L. 6131-2 du présent code par le versement de 0,55 %"}, {"fichier": "atelier/reference/sources/code-du-travail/articles-20261013.md", "emetteur": "loi", "article": "C. trav. L. 6331-3, employeur d'au moins onze salariés", "citation": "L'employeur d'au moins onze salariés s'acquitte de la contribution à la formation professionnelle mentionnée au 2° de l'article L. 6131-2 du présent code par le versement de 1 %"}]}, "texte": "Code du travail, art. L. 6331-1 : 0,55 % sous onze salaries, 1,00 % a partir de onze. Le CTP Urssaf de la ligne (959 sous onze salaries) est celui de `organismes-base.json` (table des CTP de l'Urssaf) et non de cette ligne du bareme : il se verifie sur l'appel de cotisations.", "sous_le_seuil": "Sous le seuil, la valeur du socle est due, et aucune autre : << L'employeur de moins de onze salaries [...] 0,55 % >> (C. trav. L. 6331-1), et << l'effectif salarie et le franchissement d'un seuil d'effectif salarie sont determines selon les modalites prevues a l'article L. 130-1 du code de la securite sociale >> (L. 6331-1 A) : le seuil n'est franchi qu'apres cinq annees civiles consecutives, et << le franchissement a la baisse d'un seuil d'effectif sur une annee civile a pour effet de faire a nouveau courir >> ce delai (CSS L. 130-1, II). Releve LEGI du 13/10/2026 (atelier/reference/sources/code-du-travail/articles-20261013.md, code-de-la-securite-sociale/articles-20261013.md) ; guide Urssaf des contributions de formation du 12/03/2026, l. 568-586 (atelier/reference/sources/majoration-caisses-conges/). Une surcouche qui porte 1,00 alors que l'effectif est (repasse) sous le seuil ferait payer 1 % au lieu de 0,55 % : le moteur refuse (`contexte::controler_effectif`).", "effets": [{"taux_dsn": {"section": {"nature": "permanent"}, "code81": "128", "taux": "formation"}}, {"composant_ajoute": {"nature": "permanent", "rubrique": "autres_4", "rang": 0, "taux": "formation"}}]},
-      {"cle": "fnal", "seuil": "fnal", "quoi": "Le FNAL passe de 0,10 % sur le salaire PLAFONNE a 0,50 % sur le brut TOTAL a partir de cinquante salaries. Ce n'est donc pas qu'un taux : l'ASSIETTE change avec lui, et l'au-dela du seuil porte les deux ensemble. L'artiste porte le taux abattu de 30 % (0,07 sous cinquante).", "au_dela": {"quoi": "0,50 % sur tout le brut, au lieu de 0,10 % sur le brut plafonné (0,35 % au lieu de 0,07 % pour un artiste, taux abattu de 30 %). L'assiette change avec le taux : le brut majoré de 11,5 % (CSS L. 243-1-3), qui vaut le brut pour un permanent que l'employeur ne déclare pas à la caisse des Congés Spectacles, et la cotisation 049 passe sous la base 03. Le CTP 236 (316 pour les artistes) remplace le 332 (334) au bordereau.", "fnal": "deplafonnee", "rubriques": {"autres_2": {"taux_pat": "fnal_cinquante_salaries_artiste", "base": "brut_x115", "source": {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "article": "CTP 316, FNAL ARTISTES TOTALITE : la cotisation 049 sous la base 03 (déplafonnée)", "citation": "316;FNAL ARTISTES TOTALITE;E;2021-01-01;03;;049"}}}, "cotisations_dsn": {"049": {"taux": "fnal_cinquante_salaries_artiste", "base": "brut_x115", "bloc78": "03", "base78": "brut", "source": {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "article": "CTP 316, FNAL ARTISTES TOTALITE : la cotisation 049 sous la base 03 (déplafonnée)", "citation": "316;FNAL ARTISTES TOTALITE;E;2021-01-01;03;;049"}}}, "par_statut": {"technicien": {"rubriques": {"autres_2": {"taux_pat": "fnal_cinquante_salaries", "base": "brut_x115", "source": {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "article": "CTP 236, FNAL TOTALITE : la cotisation 049 sous la base 03 (déplafonnée)", "citation": "236;FNAL TOTALITE;E;2021-01-01;03;;049"}, "note": "Le BOSS (administration) fixe le FNAL à 0,50 % à partir de 50 salariés ; l'Urssaf (organisme) le déclare sous le CTP 236, FNAL TOTALITE, cotisation 049 sur la base déplafonnée (03) : deux émetteurs, le même taux sur tout le brut."}}, "cotisations_dsn": {"049": {"taux": "fnal_cinquante_salaries", "base": "brut_x115", "bloc78": "03", "base78": "brut", "source": {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "article": "CTP 236, FNAL TOTALITE : la cotisation 049 sous la base 03 (déplafonnée)", "citation": "236;FNAL TOTALITE;E;2021-01-01;03;;049"}, "note": "Le BOSS (administration) fixe le FNAL à 0,50 % à partir de 50 salariés ; l'Urssaf (organisme) le déclare sous le CTP 236, FNAL TOTALITE, cotisation 049 sur la base déplafonnée (03) : deux émetteurs, le même taux sur tout le brut."}}}}, "par_nature": {"permanent": {"rubriques": {"autres_2": {"taux_pat": "fnal_cinquante_salaries", "base": "brut_x115", "source": {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "article": "CTP 236, FNAL TOTALITE : la cotisation 049 sous la base 03 (déplafonnée)", "citation": "236;FNAL TOTALITE;E;2021-01-01;03;;049"}, "note": "Le BOSS (administration) fixe le FNAL à 0,50 % à partir de 50 salariés ; l'Urssaf (organisme) le déclare sous le CTP 236, FNAL TOTALITE, cotisation 049 sur la base déplafonnée (03) : deux émetteurs, le même taux sur tout le brut."}}, "cotisations_dsn": {"049": {"taux": "fnal_cinquante_salaries", "base": "brut_x115", "bloc78": "03", "base78": "brut", "source": {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "article": "CTP 236, FNAL TOTALITE : la cotisation 049 sous la base 03 (déplafonnée)", "citation": "236;FNAL TOTALITE;E;2021-01-01;03;;049"}, "note": "Le BOSS (administration) fixe le FNAL à 0,50 % à partir de 50 salariés ; l'Urssaf (organisme) le déclare sous le CTP 236, FNAL TOTALITE, cotisation 049 sur la base déplafonnée (03) : deux émetteurs, le même taux sur tout le brut."}}, "par_statut": {"artiste": {"rubriques": {"autres_2": {"taux_pat": "fnal_cinquante_salaries_artiste", "source": {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "article": "CTP 316, FNAL ARTISTES TOTALITE : la cotisation 049 sous la base 03 (déplafonnée)", "citation": "316;FNAL ARTISTES TOTALITE;E;2021-01-01;03;;049"}}}, "cotisations_dsn": {"049": {"taux": "fnal_cinquante_salaries_artiste", "source": {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "article": "CTP 316, FNAL ARTISTES TOTALITE : la cotisation 049 sous la base 03 (déplafonnée)", "citation": "316;FNAL ARTISTES TOTALITE;E;2021-01-01;03;;049"}}}}}}}}, "source": {"sources": [{"fichier": "atelier/reference/boss-table-parametres-2026.csv", "emetteur": "boss", "article": "COT_FNAL_49_METROP (2026), moins de 50 salariés", "citation": ";0,1;01/01/2026;//;OK"}, {"fichier": "atelier/reference/boss-table-parametres-2026.csv", "emetteur": "boss", "article": "COT_FNAL_50_METROP (2026), 50 salariés et plus", "citation": "COT_FNAL_50_METROP […] 0,5;01/01/2026;//;OK"}]}, "texte": "BOSS, table des parametres 2026 : COT_FNAL_49_METROP 0,10 pour les entreprises de moins de cinquante salaries. Table des CTP de l'Urssaf : 332 FNAL PLAFONNE -- le CTP change avec l'assiette, et il est porte par `organismes-base.json`, pas par le bareme.", "effets": [{"taux_patronal": {"section": "corps", "rubrique": "autres_2", "taux": "fnal_artiste"}}, {"taux_dsn": {"section": "corps", "code81": "049", "taux": "fnal_artiste"}}, {"taux_patronal": {"section": {"statut": "technicien"}, "rubrique": "autres_2", "taux": "fnal"}}, {"taux_dsn": {"section": {"statut": "technicien"}, "code81": "049", "taux": "fnal"}}, {"taux_patronal": {"section": {"nature": "permanent"}, "rubrique": "autres_2", "taux": "fnal"}}, {"taux_dsn": {"section": {"nature": "permanent"}, "code81": "049", "taux": "fnal"}}, {"taux_patronal": {"section": {"statut_dans_la_nature": {"nature": "permanent", "statut": "artiste"}}, "rubrique": "autres_2", "taux": "fnal_artiste"}}, {"taux_dsn": {"section": {"statut_dans_la_nature": {"nature": "permanent", "statut": "artiste"}}, "code81": "049", "taux": "fnal_artiste"}}]}
-     ],
-     "note": "Au-delà d'un seuil que l'effectif franchit (CSS L. 130-1 : cinq années connues, toutes au moins au seuil), le moteur pose lui-même ce que `au_dela` porte (`contexte::franchir_les_seuils`) ; sous le seuil, une surcouche qui écrit une autre valeur que le socle se refuse (`contexte::controler_effectif`). Le versement mobilité se dit dans la fiche Employeur (`versement_mobilite`, ouverte à partir de onze salariés)."
-    }
+    "cle": "fnal",
+    "seuil": "fnal",
+    "libelle": "Le FNAL : son taux, et son assiette, qui devient tout le brut",
+    "au_dela": {
+     "fnal": "deplafonnee",
+     "rubriques": {
+      "autres_2": {"taux_pat": "fnal_cinquante_salaries_artiste", "base": "brut_x115", "source": {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "article": "CTP 316, FNAL ARTISTES TOTALITE : la cotisation 049 sous la base 03 (déplafonnée)", "citation": "316;FNAL ARTISTES TOTALITE;E;2021-01-01;03;;049"}}
+     },
+     "cotisations_dsn": {
+      "049": {"taux": "fnal_cinquante_salaries_artiste", "base": "brut_x115", "bloc78": "03", "base78": "brut", "source": {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "article": "CTP 316, FNAL ARTISTES TOTALITE : la cotisation 049 sous la base 03 (déplafonnée)", "citation": "316;FNAL ARTISTES TOTALITE;E;2021-01-01;03;;049"}}
+     },
+     "par_statut": {
+      "technicien": {
+       "rubriques": {
+        "autres_2": {"taux_pat": "fnal_cinquante_salaries", "base": "brut_x115", "source": {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "article": "CTP 236, FNAL TOTALITE : la cotisation 049 sous la base 03 (déplafonnée)", "citation": "236;FNAL TOTALITE;E;2021-01-01;03;;049"}, "note": "Le BOSS (administration) fixe le FNAL à 0,50 % à partir de 50 salariés ; l'Urssaf (organisme) le déclare sous le CTP 236, FNAL TOTALITE, cotisation 049 sur la base déplafonnée (03) : deux émetteurs, le même taux sur tout le brut."}
+       },
+       "cotisations_dsn": {
+        "049": {"taux": "fnal_cinquante_salaries", "base": "brut_x115", "bloc78": "03", "base78": "brut", "source": {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "article": "CTP 236, FNAL TOTALITE : la cotisation 049 sous la base 03 (déplafonnée)", "citation": "236;FNAL TOTALITE;E;2021-01-01;03;;049"}, "note": "Le BOSS (administration) fixe le FNAL à 0,50 % à partir de 50 salariés ; l'Urssaf (organisme) le déclare sous le CTP 236, FNAL TOTALITE, cotisation 049 sur la base déplafonnée (03) : deux émetteurs, le même taux sur tout le brut."}
+       }
+      }
+     },
+     "par_nature": {
+      "permanent": {
+       "rubriques": {
+        "autres_2": {"taux_pat": "fnal_cinquante_salaries", "base": "brut_x115", "source": {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "article": "CTP 236, FNAL TOTALITE : la cotisation 049 sous la base 03 (déplafonnée)", "citation": "236;FNAL TOTALITE;E;2021-01-01;03;;049"}, "note": "Le BOSS (administration) fixe le FNAL à 0,50 % à partir de 50 salariés ; l'Urssaf (organisme) le déclare sous le CTP 236, FNAL TOTALITE, cotisation 049 sur la base déplafonnée (03) : deux émetteurs, le même taux sur tout le brut."}
+       },
+       "cotisations_dsn": {
+        "049": {"taux": "fnal_cinquante_salaries", "base": "brut_x115", "bloc78": "03", "base78": "brut", "source": {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "article": "CTP 236, FNAL TOTALITE : la cotisation 049 sous la base 03 (déplafonnée)", "citation": "236;FNAL TOTALITE;E;2021-01-01;03;;049"}, "note": "Le BOSS (administration) fixe le FNAL à 0,50 % à partir de 50 salariés ; l'Urssaf (organisme) le déclare sous le CTP 236, FNAL TOTALITE, cotisation 049 sur la base déplafonnée (03) : deux émetteurs, le même taux sur tout le brut."}
+       },
+       "par_statut": {
+        "artiste": {
+         "rubriques": {
+          "autres_2": {"taux_pat": "fnal_cinquante_salaries_artiste", "source": {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "article": "CTP 316, FNAL ARTISTES TOTALITE : la cotisation 049 sous la base 03 (déplafonnée)", "citation": "316;FNAL ARTISTES TOTALITE;E;2021-01-01;03;;049"}}
+         },
+         "cotisations_dsn": {
+          "049": {"taux": "fnal_cinquante_salaries_artiste", "source": {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "article": "CTP 316, FNAL ARTISTES TOTALITE : la cotisation 049 sous la base 03 (déplafonnée)", "citation": "316;FNAL ARTISTES TOTALITE;E;2021-01-01;03;;049"}}
+         }
+        }
+       }
+      }
+     }
+    },
+    "effets": [
+     {"taux_patronal": {"section": "corps", "rubrique": "autres_2", "taux": "fnal_artiste"}},
+     {"taux_dsn": {"section": "corps", "code81": "049", "taux": "fnal_artiste"}},
+     {"taux_patronal": {"section": {"statut": "technicien"}, "rubrique": "autres_2", "taux": "fnal"}},
+     {"taux_dsn": {"section": {"statut": "technicien"}, "code81": "049", "taux": "fnal"}},
+     {"taux_patronal": {"section": {"nature": "permanent"}, "rubrique": "autres_2", "taux": "fnal"}},
+     {"taux_dsn": {"section": {"nature": "permanent"}, "code81": "049", "taux": "fnal"}},
+     {"taux_patronal": {"section": {"statut_dans_la_nature": {"nature": "permanent", "statut": "artiste"}}, "rubrique": "autres_2", "taux": "fnal_artiste"}},
+     {"taux_dsn": {"section": {"statut_dans_la_nature": {"nature": "permanent", "statut": "artiste"}}, "code81": "049", "taux": "fnal_artiste"}}
+    ]
    }
   ],
   "regime_local_alsace_moselle": [
