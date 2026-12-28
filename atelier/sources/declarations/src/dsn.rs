@@ -4110,6 +4110,63 @@ fn lecture(p: &Paie, bar: &BaremeDuMois) -> R<Lecture> {
     Ok(l)
 }
 
+/// LES VERSEMENTS DE MOBILITE D'UN BORDEREAU : une ligne par sorte, population, commune et taux, celui d'un artiste reduit
+/// (`droit::regles::Regles::au_tarif_d_un_artiste`), sur l'assiette de la paie (abattue sous deduction forfaitaire,
+/// `cle_abattue`). Le code INSEE de la commune est exige sur chacune (norme DSN, S21.G00.23.006, CCH-11 : « 820 », « 822 »,
+/// « 900 », « 901 », « 921 », « 927 »).
+#[derive(Default)]
+struct Mobilites(Vec<(CodeCtp, droit::fiche::CodeInsee, Taux, Montant)>);
+
+impl Mobilites {
+    fn porter(&mut self, ctp: CodeCtp, commune: droit::fiche::CodeInsee, taux: Taux, assiette: Montant) {
+        match self.0.iter_mut().find(|(k, co, t, _)| *k == ctp && *co == commune && *t == taux) {
+            Some((_, _, _, somme)) => *somme += assiette,
+            None => self.0.push((ctp, commune, taux, assiette)),
+        }
+    }
+
+    /// Ceux que la paie `p` doit : sa pile de bareme les nomme (`bareme::bareme_vm`, ses lignes sous la base 57).
+    fn dus(&mut self, p: &Paie, bar: &BaremeDuMois) -> R<()> {
+        let pile = bareme_de(p, bar)?;
+        let de_l_artiste = PopulationDuBordereau::de(p)? == PopulationDuBordereau::Artiste;
+        let bases_de_p = bases(p)?;
+        for c in pile.cotisations_dsn.iter().filter(|c| c.bloc78 == BaseAssujettie::VersementMobilite) {
+            let sorte = c.code81.and_then(bareme::SorteDeMobilite::du_code81).ok_or_else(|| socle::fichiers::absent("cotisations_dsn[57].code81"))?;
+            let commune = c.code_insee.clone().ok_or_else(|| socle::fichiers::absent("cotisations_dsn[57].code_insee"))?;
+            let taux = c.taux.as_ref().ok_or_else(|| socle::fichiers::absent("cotisations_dsn[57].taux"))?.taux();
+            let a = base(&bases_de_p, cle_abattue(p, BaseAssujettie::VersementMobilite, c.base.ok_or_else(|| socle::fichiers::absent("cotisations_dsn[57].base"))?)?)?;
+            self.porter(sorte.ctp(de_l_artiste)?, commune, taux, a);
+        }
+        Ok(())
+    }
+
+    /// Ceux que la DSN deposee `d` a declares pour la part `part`, retires : l'assiette, la commune et le taux se lisent sur
+    /// ses lignes 81 (S21.G00.81.003, 005 et 007), et ne se recalculent pas (regle 4).
+    fn retirer_les_declares(&mut self, d: &crate::versement_declare::VersementDeclare, part: &PartDeclaree) -> R<()> {
+        let de_l_artiste = PopulationDuBordereau::de(&part.situation)? == PopulationDuBordereau::Artiste;
+        for l in lignes_declarees(d, part)?.1 {
+            let Some(sorte) = bareme::SorteDeMobilite::du_code81(l.code) else { continue };
+            let manque = |k: RubriqueDeLaNorme| refus!("La DSN déposée {} déclare un versement mobilité ({}) sans {}.", d.dit(), l.code, k);
+            let assiette = l.base.ok_or_else(|| manque(droit::rubrique!("S21.G00.81.003")))?;
+            let commune = l.commune.clone().ok_or_else(|| manque(droit::rubrique!("S21.G00.81.005")))?;
+            let taux = l.taux.ok_or_else(|| manque(droit::rubrique!("S21.G00.81.007")))?;
+            self.porter(sorte.ctp(de_l_artiste)?, commune, taux, -assiette);
+        }
+        Ok(())
+    }
+
+    fn lignes(self) -> R<Vec<LigneBordereau>> {
+        let mut lignes = Vec::new();
+        for (ctp, commune, taux, assiette) in self.0 {
+            let v = droit::regles::declare(assiette)?;
+            if !v.est_nul() {
+                lignes.push(ligne(ctp, QualifiantDAssiette::AutreAssiette, Some(TauxDeLaLigne::Mobilite(taux)), Some(v), None, Some(commune)));
+            }
+        }
+        Ok(lignes)
+    }
+}
+
 /// Une ligne 81 deposee, avec le bloc 78 qui la porte.
 struct Ligne81 {
     code: CodeCotisation81,
@@ -4117,6 +4174,9 @@ struct Ligne81 {
     org: Option<OrganismeDeLaDsn>,
     base: Option<Montant>,
     montant: Option<Montant>,
+    /// 81.005 et 81.007, que lisent les versements de mobilite declares (`Mobilites::retirer_les_declares`).
+    commune: Option<droit::fiche::CodeInsee>,
+    taux: Option<Taux>,
     /// Le bloc 78 en cours cite une affiliation (78.005) : la ligne est d'une adhesion.
     affiliee: bool,
 }
@@ -4230,6 +4290,8 @@ fn lignes_declarees(d: &crate::versement_declare::VersementDeclare, part: &PartD
     const ORGANISME_81: RubriqueDeLaNorme = droit::rubrique!("S21.G00.81.002");
     const BASE_81: RubriqueDeLaNorme = droit::rubrique!("S21.G00.81.003");
     const MONTANT_81: RubriqueDeLaNorme = droit::rubrique!("S21.G00.81.004");
+    const COMMUNE_81: RubriqueDeLaNorme = droit::rubrique!("S21.G00.81.005");
+    const TAUX_81: RubriqueDeLaNorme = droit::rubrique!("S21.G00.81.007");
     let lu = |k: RubriqueDeLaNorme, v: &str| -> R<Montant> { socle::grandeurs::lu::norme(v).ok_or_else(|| crate::versement_declare::illisible(k, v, &d.dit())) };
     let (mut b78, mut l81): (Vec<(BaseAssujettie, Montant)>, Vec<Ligne81>) = (Vec::new(), Vec::new());
     let (mut bloc, mut affiliation) = (None::<BaseAssujettie>, None::<IdentifiantDAffiliation>);
@@ -4257,8 +4319,8 @@ fn lignes_declarees(d: &crate::versement_declare::VersementDeclare, part: &PartD
                 code: CodeCotisation81::du_code(v).ok_or_else(|| {
                     refus!("La DSN déposée {} porte, en {}, « {} », qui n'est pas un code de sa liste dans la norme.", d.dit(), k, v)
                 })?,
-                org: None, base: None, montant: None, affiliee: affiliation.is_some() }),
-            ORGANISME_81 | BASE_81 | MONTANT_81 => {
+                org: None, base: None, montant: None, commune: None, taux: None, affiliee: affiliation.is_some() }),
+            ORGANISME_81 | BASE_81 | MONTANT_81 | COMMUNE_81 | TAUX_81 => {
                 let l = l81.last_mut().ok_or_else(|| refus!("{} sans S21.G00.81.001 dans {}", k, d.dit()))?;
                 match k {
                     ORGANISME_81 => {
@@ -4267,6 +4329,8 @@ fn lignes_declarees(d: &crate::versement_declare::VersementDeclare, part: &PartD
                         })?)
                     }
                     BASE_81 => l.base = Some(lu(k, v)?),
+                    COMMUNE_81 => l.commune = Some(droit::fiche::CodeInsee::lire(v).map_err(|_| crate::versement_declare::illisible(k, v, &d.dit()))?),
+                    TAUX_81 => l.taux = Some(socle::grandeurs::lu::norme(v).ok_or_else(|| crate::versement_declare::illisible(k, v, &d.dit()))?),
                     _ => l.montant = Some(lu(k, v)?),
                 }
             }
@@ -4356,6 +4420,8 @@ fn lignes_81(p: &Paie, bar: &BaremeDuMois) -> R<Vec<Ligne81>> {
                 base: if c.org.is_some() || c.cle_total.is_some() { c.base81 } else { None },
                 org: c.org,
                 montant: c.montant,
+                commune: c.code_insee.clone(),
+                taux: c.taux,
                 affiliee: c.adhesion.is_some(),
             })
         })
@@ -5052,35 +5118,11 @@ contrairement à celle d'un intermittent. Aucune saisie de la compagnie ne le co
             None,
         ));
     }
-    // LES VERSEMENTS DE MOBILITE DU MOIS : ceux de la pile de chaque paie (`bareme::bareme_vm`, ses lignes sous la base
-    // 57). Une ligne par sorte, population, commune et taux, celui d'un artiste reduit
-    // (`droit::regles::Regles::au_tarif_d_un_artiste`),
-    // sur l'assiette de la paie (abattue sous deduction forfaitaire, `cle_abattue`). « Pour le versement de transport, le
-    // CTP 900 » (Tissot, 2017 ; atelier/reference/sources/majoration-caisses-conges/). Le code INSEE de la commune est
-    // exige sur chacune (norme DSN, S21.G00.23.006, CCH-11 : « 820 », « 822 », « 900 », « 901 », « 921 », « 927 »).
-    let mut mobilite: Vec<(CodeCtp, droit::fiche::CodeInsee, Taux, Montant)> = Vec::new();
+    let mut mobilites = Mobilites::default();
     for p in paies {
-        let pile = bareme_de(p, bar)?;
-        let de_l_artiste = PopulationDuBordereau::de(p)? == PopulationDuBordereau::Artiste;
-        let bases_de_p = bases(p)?;
-        for c in pile.cotisations_dsn.iter().filter(|c| c.bloc78 == BaseAssujettie::VersementMobilite) {
-            let sorte = c.code81.and_then(bareme::SorteDeMobilite::du_code81).ok_or_else(|| socle::fichiers::absent("cotisations_dsn[57].code81"))?;
-            let commune = c.code_insee.clone().ok_or_else(|| socle::fichiers::absent("cotisations_dsn[57].code_insee"))?;
-            let taux = c.taux.as_ref().ok_or_else(|| socle::fichiers::absent("cotisations_dsn[57].taux"))?.taux();
-            let a = base(&bases_de_p, cle_abattue(p, BaseAssujettie::VersementMobilite, c.base.ok_or_else(|| socle::fichiers::absent("cotisations_dsn[57].base"))?)?)?;
-            let ctp = sorte.ctp(de_l_artiste)?;
-            match mobilite.iter_mut().find(|(k, co, t, _)| *k == ctp && *co == commune && *t == taux) {
-                Some((_, _, _, somme)) => *somme += a,
-                None => mobilite.push((ctp, commune, taux, a)),
-            }
-        }
+        mobilites.dus(p, bar)?;
     }
-    for (ctp, commune, taux, assiette) in mobilite {
-        if assiette.est_nul() {
-            continue;
-        }
-        lignes.push(ligne(ctp, QualifiantDAssiette::AutreAssiette, Some(TauxDeLaLigne::Mobilite(taux)), Some(droit::regles::declare(assiette)?), None, Some(commune)));
-    }
+    lignes.extend(mobilites.lignes()?);
     if let Some(s) = solde_ta {
         let code = droit::regles::regles()?.codes_du_bordereau.solde_de_la_taxe_d_apprentissage.code.clone();
         lignes.push(ligne(code, QualifiantDAssiette::AutreAssiette, None, Some(s.assiette), None, None));
@@ -5235,6 +5277,14 @@ fn lignes_regularisees(
             ));
         }
     }
+    let mut mobilites = Mobilites::default();
+    for (r, part) in &parts {
+        mobilites.retirer_les_declares(&r.declare, part)?;
+    }
+    for p in siens.iter().flat_map(|r| r.apres.elementaires()).chain(rappels.iter().copied()) {
+        mobilites.dus(p, bar_o)?;
+    }
+    lignes.extend(mobilites.lignes()?);
     Ok(lignes)
 }
 
