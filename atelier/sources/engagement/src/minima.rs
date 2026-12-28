@@ -570,7 +570,7 @@ impl<'a> Cx<'a> {
                 ));
             }
             let techniciens = c.techniciens_du_cinema.as_ref().ok_or_else(|| manque("3097.techniciens_du_cinema"))?;
-            let Some(fonction) = self.fonction(&IDCC_3097, |f| techniciens.lignes.la_ligne(f.as_str()).is_some())? else { return Ok(None) };
+            let Some(fonction) = self.fonction(&IDCC_3097, |f| techniciens.connait(f))? else { return Ok(None) };
             let Some(semaine) = techniciens.la_semaine(&fonction, premier_jour_paye(self.paie)?) else { return Ok(None) };
             let heures = &techniciens.heures;
             let mut textes = vec![&semaine.source, &heures.source];

@@ -1895,9 +1895,18 @@ regles! {
     /// LA SEMAINE DES TECHNICIENS DE LA 3097, par fonction, et les heures qu'elle paie.
     pub struct SemaineDuCinema {
         pub lignes: ParLigne<SemaineDUneFonction>,
+        pub creees: FonctionsCreees,
         pub heures: HeuresEtMajorees,
         /// Le film sous derogation (titre II, annexe III).
         pub annexe_iii: AnnexeIii,
+    }
+}
+
+regles! {
+    /// LES FONCTIONS QU'UN AVENANT CREE, du jour qu'il dit : avant lui, aucune n'a de minimum.
+    pub struct FonctionsCreees {
+        pub depuis: DepuisLe,
+        pub lignes: ParLigne<SemaineDUneFonction>,
     }
 }
 
@@ -1956,9 +1965,18 @@ impl AnnexeIii {
 }
 
 impl SemaineDuCinema {
-    /// LA SEMAINE DE LA FONCTION `fonction`, au `jour`.
+    /// `fonction` est-elle au titre II, a quelque jour que ce soit ?
+    pub fn connait(&self, fonction: &CleDeGrille) -> bool {
+        [&self.lignes, &self.creees.lignes].iter().any(|l| l.la_ligne(fonction.as_str()).is_some())
+    }
+
+    /// LA SEMAINE DE LA FONCTION `fonction`, au `jour` ; aucune avant le jour ou elle est creee.
     pub fn la_semaine(&self, fonction: &CleDeGrille, jour: Jour) -> Option<&MontantDeLaGrille> {
-        let ligne = self.lignes.la_ligne(fonction.as_str())?;
+        let ligne = match self.lignes.la_ligne(fonction.as_str()) {
+            Some(l) => l,
+            None if self.creees.depuis.jour <= jour => self.creees.lignes.la_ligne(fonction.as_str())?,
+            None => return None,
+        };
         Some(match &ligne.ensuite {
             Some(e) if e.depuis.jour <= jour => &e.semaine,
             Some(_) | None => &ligne.semaine,

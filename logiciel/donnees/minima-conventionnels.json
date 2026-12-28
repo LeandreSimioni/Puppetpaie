@@ -8646,43 +8646,16 @@
      },
      "Accessoiriste de plateau cinéma": {"semaine": {"montant": 1272.76, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000050329476", "citation": "Accessoiriste de plateau cinéma 1 272,76 €"}}},
      "Administrateur adjoint comptable cinéma": {"semaine": {"montant": 1070.37, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000050329476", "citation": "Administrateur adjoint comptable cinéma 1 070,37 €"}}},
-     "Administrateur de décor cinéma": {
-      "semaine": {"montant": 1310.82, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000053497566", "citation": "Administrateur de décor cinéma 1 310,82 €"}, "note": "INFERENCE : l'article 7 de l'avenant fait entrer une fonction creee en vigueur a la publication de l'arrete qui l'ajoute a l'annexe VIII de l'assurance chomage ; aucun texte depose ne la donne."}
-     },
      "Administrateur de production cinéma": {"semaine": {"montant": 1364.56, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000050329476", "citation": "Administrateur de production cinéma 1 364,56 €"}}},
      "Animatronicien cinéma": {"semaine": {"montant": 1272.76, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000050329476", "citation": "Animatronicien cinéma 1 272,76 €"}}},
-     "Assistant accessoiriste de plateau cinéma": {
-      "semaine": {"montant": 912.86, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000053497566", "citation": "Assistant accessoiriste de plateau cinéma 912,86 €"}, "note": "INFERENCE : l'article 7 de l'avenant fait entrer une fonction creee en vigueur a la publication de l'arrete qui l'ajoute a l'annexe VIII de l'assurance chomage ; aucun texte depose ne la donne."}
-     },
      "Assistant au chargé de la figuration cinéma": {"semaine": {"montant": 534.74, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000050329476", "citation": "Assistant au chargé de la figuration cinéma 534,74 €"}}},
      "Assistant bruiteur": {"semaine": {"montant": 1340.03, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000050329476", "citation": "Assistant bruiteur 1 340,03 €"}}},
      "Assistant comptable de production cinéma": {"semaine": {"montant": 534.74, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000050329476", "citation": "Assistant comptable de production cinéma 534,74 €"}}},
-     "Assistant de direction de casting cinéma": {
-      "semaine": {"montant": 1070.37, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000053497566", "citation": "Assistant de direction de casting cinéma 1 070,37 €"}, "note": "INFERENCE : l'article 7 de l'avenant fait entrer une fonction creee en vigueur a la publication de l'arrete qui l'ajoute a l'annexe VIII de l'assurance chomage ; aucun texte depose ne la donne."}
-     },
-     "Assistant de production adjoint cinéma": {
-      "semaine": {"montant": 534.74, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000053497566", "citation": "Assistant de production adjoint cinéma 534,74 €"}, "note": "INFERENCE : l'article 7 de l'avenant fait entrer une fonction creee en vigueur a la publication de l'arrete qui l'ajoute a l'annexe VIII de l'assurance chomage ; aucun texte depose ne la donne."}
-     },
-     "Assistant de production cinéma": {
-      "semaine": {"montant": 1070.37, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000053497566", "citation": "Assistant de production cinéma 1 070,37 €"}, "note": "INFERENCE : l'article 7 de l'avenant fait entrer une fonction creee en vigueur a la publication de l'arrete qui l'ajoute a l'annexe VIII de l'assurance chomage ; aucun texte depose ne la donne."}
-     },
-     "Assistant dessinateur décoration cinéma": {
-      "semaine": {"montant": 912.86, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000053497566", "citation": "Assistant dessinateur décoration cinéma 912,86 €"}, "note": "INFERENCE : l'article 7 de l'avenant fait entrer une fonction creee en vigueur a la publication de l'arrete qui l'ajoute a l'annexe VIII de l'assurance chomage ; aucun texte depose ne la donne."}
-     },
      "Assistant effets physiques cinéma": {"semaine": {"montant": 1278.27, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000050329476", "citation": "Assistant effets physiques cinéma 1 278,27 €"}}},
-     "Assistant ensemblier cinéma": {
-      "semaine": {"montant": 912.86, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000053497566", "citation": "Assistant ensemblier cinéma 912,86 €"}, "note": "INFERENCE : l'article 7 de l'avenant fait entrer une fonction creee en vigueur a la publication de l'arrete qui l'ajoute a l'annexe VIII de l'assurance chomage ; aucun texte depose ne la donne."}
-     },
      "Assistant maquilleur cinéma": {"semaine": {"montant": 1063.71, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000050329476", "citation": "Assistant maquilleur cinéma 1 063,71 €"}}},
      "Assistant mixeur cinéma": {"semaine": {"montant": 1340.03, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000050329476", "citation": "Assistant mixeur cinéma 1 340,03 €"}}},
      "Assistant monteur son": {"semaine": {"montant": 1121.74, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000050329476", "citation": "Assistant monteur son 1 121,74 €"}}},
-     "Assistant régisseur d'extérieurs cinéma": {
-      "semaine": {"montant": 912.86, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000053497566", "citation": "Assistant régisseur d'extérieurs cinéma 912,86 €"}, "note": "INFERENCE : l'article 7 de l'avenant fait entrer une fonction creee en vigueur a la publication de l'arrete qui l'ajoute a l'annexe VIII de l'assurance chomage ; aucun texte depose ne la donne."}
-     },
      "Assistant scripte cinéma": {"semaine": {"montant": 534.74, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000050329476", "citation": "Assistant scripte cinéma 534,74 €"}}},
-     "Assistant étalonneur cinéma": {
-      "semaine": {"montant": 1121.74, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000053497566", "citation": "Assistant étalonneur cinéma 1 121,74 €"}, "note": "INFERENCE : l'article 7 de l'avenant fait entrer une fonction creee en vigueur a la publication de l'arrete qui l'ajoute a l'annexe VIII de l'assurance chomage ; aucun texte depose ne la donne."}
-     },
      "Auxiliaire de réalisation cinéma": {"semaine": {"montant": 534.74, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000050329476", "citation": "Auxiliaire de réalisation cinéma 534,74 €"}}},
      "Auxiliaire de régie cinéma": {"semaine": {"montant": 534.74, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000050329476", "citation": "Auxiliaire de régie cinéma 534,74 €"}}},
      "Bruiteur": {"semaine": {"montant": 2110.45, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000050329476", "citation": "Bruiteur 2 110,45 €"}}},
@@ -8720,9 +8693,6 @@
      "Conducteur de groupe cinéma": {"semaine": {"montant": 1087.48, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000050329476", "citation": "Conducteur de groupe cinéma 1 087,48 €"}}},
      "Conseiller technique à la réalisation cinéma": {"semaine": {"montant": 1747.82, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000050329476", "citation": "Conseiller technique à la réalisation cinéma 1 747,82 €"}}},
      "Coordinateur de post production cinéma": {"semaine": {"montant": 1551.31, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000050329476", "citation": "Coordinateur de post production cinéma 1 551,31 €"}}},
-     "Coordinateur de production cinéma": {
-      "semaine": {"montant": 1364.56, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000053497566", "citation": "Coordinateur de production cinéma 1 364,56 €"}, "note": "INFERENCE : l'article 7 de l'avenant fait entrer une fonction creee en vigueur a la publication de l'arrete qui l'ajoute a l'annexe VIII de l'assurance chomage ; aucun texte depose ne la donne."}
-     },
      "Costumier cinéma": {"semaine": {"montant": 1063.71, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000050329476", "citation": "Costumier cinéma 1 063,71 €"}}},
      "Couturier cinéma": {"semaine": {"montant": 1063.71, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000050329476", "citation": "Couturier cinéma 1 063,71 €"}}},
      "Créateur de costumes cinéma": {"semaine": {"montant": 2686.12, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000050329476", "citation": "Créateur de costumes cinéma 2 686,12 €"}}},
@@ -8753,13 +8723,7 @@
      "Peintre en lettres de décor cinéma": {"semaine": {"montant": 1145.46, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000050329476", "citation": "Peintre en lettres de décor cinéma 1 145,46 €"}}},
      "Peintre faux bois et patine décor cinéma": {"semaine": {"montant": 1145.46, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000050329476", "citation": "Peintre faux bois et patine décor cinéma 1 145,46 €"}}},
      "Photographe de plateau cinéma": {"semaine": {"montant": 1272.76, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000050329476", "citation": "Photographe de plateau cinéma 1 272,76 €"}}},
-     "Repéreur cinéma": {
-      "semaine": {"montant": 1479.49, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000053497566", "citation": "Repéreur cinéma 1 479,49 €"}, "note": "INFERENCE : l'article 7 de l'avenant fait entrer une fonction creee en vigueur a la publication de l'arrete qui l'ajoute a l'annexe VIII de l'assurance chomage ; aucun texte depose ne la donne."}
-     },
      "Responsable des enfants cinéma": {"semaine": {"montant": 1070.37, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000050329476", "citation": "Responsable des enfants cinéma 1 070,37 €"}}},
-     "Rippeur de meublage et de construction cinéma": {
-      "semaine": {"montant": 1044.21, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000053497566", "citation": "Rippeur de meublage et de construction cinéma 1 044,21 €"}, "note": "INFERENCE : l'article 7 de l'avenant fait entrer une fonction creee en vigueur a la publication de l'arrete qui l'ajoute a l'annexe VIII de l'assurance chomage ; aucun texte depose ne la donne."}
-     },
      "Régisseur adjoint cinéma": {"semaine": {"montant": 1070.37, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000050329476", "citation": "Régisseur adjoint cinéma 1 070,37 €"}}},
      "Régisseur d'extérieurs cinéma": {"semaine": {"montant": 1310.82, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000050329476", "citation": "Régisseur d'extérieurs cinéma 1 310,82 €"}}},
      "Régisseur général cinéma": {"semaine": {"montant": 1479.49, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000050329476", "citation": "Régisseur général cinéma 1 479,49 €"}}},
@@ -8778,9 +8742,6 @@
      "Sous-chef électricien de prise de vues cinéma": {"semaine": {"montant": 1069.67, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000050329476", "citation": "Sous-chef électricien de prise de vues cinéma 1 069,67 €"}}},
      "Staffeur de décor cinéma": {"semaine": {"montant": 1145.46, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000050329476", "citation": "Staffeur de décor cinéma 1 145,46 €"}}},
      "Superviseur d'effets physiques cinéma": {"semaine": {"montant": 1930.06, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000050329476", "citation": "Superviseur d'effets physiques cinéma 1 930,06 €"}}},
-     "Superviseur de décor cinéma": {
-      "semaine": {"montant": 1930.06, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000053497566", "citation": "Superviseur de décor cinéma 1 930,06 €"}, "note": "INFERENCE : l'article 7 de l'avenant fait entrer une fonction creee en vigueur a la publication de l'arrete qui l'ajoute a l'annexe VIII de l'assurance chomage ; aucun texte depose ne la donne."}
-     },
      "Tapissier de décor cinéma": {"semaine": {"montant": 912.86, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000050329476", "citation": "Tapissier de décor cinéma 912,86 €"}}},
      "Technicien d'appareils télécommandés (prise de vues) cinéma": {
       "semaine": {"montant": 1364.56, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000050329476", "citation": "Technicien d'appareils télécommandés (prise de vues) cinéma 1 364,56 €"}}
@@ -8789,9 +8750,25 @@
      "Technicien réalisateur 2e équipe cinéma": {"semaine": {"montant": 2758.11, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000050329476", "citation": "Technicien réalisateur 2e équipe cinéma 2 758,11 €"}}},
      "Teinturier patineur costumes cinéma": {"semaine": {"montant": 1063.71, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000050329476", "citation": "Teinturier patineur costumes cinéma 1 063,71 €"}}},
      "Électricien de construction de cinéma": {"semaine": {"montant": 1044.21, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000050329476", "citation": "Électricien de construction de cinéma 1 044,21 €"}}},
-     "Électricien de prise de vues cinéma": {"semaine": {"montant": 1009.05, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000050329476", "citation": "Électricien de prise de vues cinéma 1 009,05 €"}}},
-     "Étalonneur cinéma": {
-      "semaine": {"montant": 2110.45, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000053497566", "citation": "Étalonneur cinéma 2 110,45 €"}, "note": "INFERENCE : l'article 7 de l'avenant fait entrer une fonction creee en vigueur a la publication de l'arrete qui l'ajoute a l'annexe VIII de l'assurance chomage ; aucun texte depose ne la donne."}
+     "Électricien de prise de vues cinéma": {"semaine": {"montant": 1009.05, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000050329476", "citation": "Électricien de prise de vues cinéma 1 009,05 €"}}}
+    },
+    "creees": {
+     "depuis": {"jour": "2026-12-06", "source": {"sources": [{"fichier": "atelier/reference/sources/arrete-2026-annexe-viii-avenant-3/dila-jorf-agrement-avenant-3-annexe-viii-20261206-texte.xml", "emetteur": "loi", "article": "arrêté du 4 décembre 2026", "citation": "JORF n°0285 du 6 décembre 2026"}, {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000053497569", "citation": "la création de nouvelles fonctions entreront en vigueur à la date de la publication au Journal officiel de l'arrêté intégrant lesdites fonctions dans l'annexe VIII au règlement général annexé à la convention d'assurance chômage."}], "raisonnement": "L'avenant dit que ses fonctions neuves valent du jour où l'arrêté paraît au Journal officiel ; l'arrêté y a paru le 6 décembre 2026."}},
+     "lignes": {
+      "Administrateur de décor cinéma": {"semaine": {"montant": 1310.82, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000053497566", "citation": "Administrateur de décor cinéma 1 310,82 €"}}},
+      "Assistant accessoiriste de plateau cinéma": {"semaine": {"montant": 912.86, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000053497566", "citation": "Assistant accessoiriste de plateau cinéma 912,86 €"}}},
+      "Assistant de direction de casting cinéma": {"semaine": {"montant": 1070.37, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000053497566", "citation": "Assistant de direction de casting cinéma 1 070,37 €"}}},
+      "Assistant de production adjoint cinéma": {"semaine": {"montant": 534.74, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000053497566", "citation": "Assistant de production adjoint cinéma 534,74 €"}}},
+      "Assistant de production cinéma": {"semaine": {"montant": 1070.37, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000053497566", "citation": "Assistant de production cinéma 1 070,37 €"}}},
+      "Assistant dessinateur décoration cinéma": {"semaine": {"montant": 912.86, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000053497566", "citation": "Assistant dessinateur décoration cinéma 912,86 €"}}},
+      "Assistant ensemblier cinéma": {"semaine": {"montant": 912.86, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000053497566", "citation": "Assistant ensemblier cinéma 912,86 €"}}},
+      "Assistant régisseur d'extérieurs cinéma": {"semaine": {"montant": 912.86, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000053497566", "citation": "Assistant régisseur d'extérieurs cinéma 912,86 €"}}},
+      "Assistant étalonneur cinéma": {"semaine": {"montant": 1121.74, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000053497566", "citation": "Assistant étalonneur cinéma 1 121,74 €"}}},
+      "Coordinateur de production cinéma": {"semaine": {"montant": 1364.56, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000053497566", "citation": "Coordinateur de production cinéma 1 364,56 €"}}},
+      "Repéreur cinéma": {"semaine": {"montant": 1479.49, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000053497566", "citation": "Repéreur cinéma 1 479,49 €"}}},
+      "Rippeur de meublage et de construction cinéma": {"semaine": {"montant": 1044.21, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000053497566", "citation": "Rippeur de meublage et de construction cinéma 1 044,21 €"}}},
+      "Superviseur de décor cinéma": {"semaine": {"montant": 1930.06, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000053497566", "citation": "Superviseur de décor cinéma 1 930,06 €"}}},
+      "Étalonneur cinéma": {"semaine": {"montant": 2110.45, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000053497566", "citation": "Étalonneur cinéma 2 110,45 €"}}}
      }
     },
     "heures": {"semaine": 39, "au_taux_de_base": 35, "majorees": 4, "majoration": 25, "source": {"idcc": "3097", "emetteur": "convention", "article": "KALIARTI000050329476", "citation": "Les salaires minima sont garantis sur la base de 39 heures : 35 heures au salaire horaire de base et 4 heures majorées de 25 %."}},
