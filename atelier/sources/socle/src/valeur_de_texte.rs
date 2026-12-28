@@ -306,6 +306,12 @@ impl Borne<Duree<EnMois>> {
             Sens::AuDela => *jour > anniversaire,
         })
     }
+
+    /// CE QUI COMMENCE LE `debut` ET FINIT LE `dernier` JOUR, COMPRIS, A-T-IL CETTE DUREE ? De date a date, elle s'accomplit une
+    /// fois ce dernier jour passe : du 15 janvier au 14 mars, deux mois ; au 15 mars, plus de deux mois.
+    pub fn retient_du_au(self, debut: &Jour, dernier: &Jour) -> R<bool> {
+        self.retient_depuis(debut, &dernier.lendemain()?)
+    }
 }
 
 impl<V: NombreDeTexte> ValeurDeTexte for Borne<V> {

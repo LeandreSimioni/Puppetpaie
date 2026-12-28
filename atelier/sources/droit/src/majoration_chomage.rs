@@ -24,11 +24,7 @@ pub fn due(nat: &Nature, motif_recours: Option<crate::natures::MotifDeRecours>, 
         return Ok(false);
     }
     match contrat.fin() {
-        Some(fin) => {
-            let duree = crate::regles::regles()?.majoration_du_chomage.duree;
-            let terme = contrat.debut().apres(duree.nombre())?;
-            Ok(duree.reportee(|_| terme).retient(fin.lendemain()?))
-        }
+        Some(fin) => crate::regles::regles()?.majoration_du_chomage.duree.retient_du_au(&contrat.debut(), &fin),
         None => Ok(false),
     }
 }

@@ -2005,16 +2005,19 @@ impl Nature {
 use socle::date::{Jour, PeriodeOuverte};
 
 /// L'abattement contrats courts s'applique-t-il a ce versement ? `contrat` est la periode du CONTRAT SIGNE (sans fin :
-/// terme imprecis), `le` la date du versement. Le terme : le meme quantieme, la duree du texte plus tard, ramene au dernier
-/// jour du mois (`Jour::apres`).
+/// terme imprecis), `le` le dernier jour que le versement paie. « Le décompte du délai de deux mois est effectué de date à
+/// date » (BOI-IR-PAS-20-20-30-10, § 250).
 pub fn contrat_court(nat: &Nature, contrat: &PeriodeOuverte, le: Jour) -> R<bool> {
     if nat.duree_indeterminee {
         return Ok(false);
     }
     let duree = crate::regles::regles()?.contrat_court.duree;
-    let terme = contrat.debut().apres(duree.nombre())?;
-    let court = duree.reportee(|_| terme);
-    Ok(contrat.fin().is_none_or(|f| court.retient(f)) && court.retient(le))
+    let debut = contrat.debut();
+    let du_contrat = match contrat.fin() {
+        Some(fin) => duree.retient_du_au(&debut, &fin)?,
+        None => true,
+    };
+    Ok(du_contrat && duree.retient_du_au(&debut, &le)?)
 }
 
 // ------------------------------------------------------------------- lecture

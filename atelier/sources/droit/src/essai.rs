@@ -46,9 +46,7 @@ pub fn plafond(nat: &Nature, contrat: &PeriodeOuverte, classement: Option<crate:
         let fin = &ferme.fin();
         let r = &essai.cdd;
         let par_semaine = r.par_semaine.fois(ferme.duree().semaines_commencees());
-        // Le dernier jour d'un contrat qui dure juste ce que dit la regle : le contrat finit-il de ce cote-la ?
-        let dernier = debut.apres(r.contrat.nombre())?.veille()?;
-        let (limite, borne) = if r.contrat.reportee(|_| dernier).retient(*fin) {
+        let (limite, borne) = if r.contrat.retient_du_au(debut, fin)? {
             (r.limite, format!("{} au plus, le contrat durant {} au plus", r.limite, r.contrat.nombre()))
         } else {
             (r.limite_sinon.en_jours_depuis(debut)?, format!("{} au plus, le contrat durant plus de {}", r.limite_sinon, r.contrat.nombre()))
