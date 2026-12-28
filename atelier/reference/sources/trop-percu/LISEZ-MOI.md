@@ -42,7 +42,7 @@ Le barème se révise chaque 1er janvier (R3252-4), le RSA chaque 1er avril : pa
 le nouveau texte n'est pas déposé.
 
 **Où le moteur s'en sert** : `logiciel/donnees/trop-percu-base.json` porte le barème, la somme laissée et le dixième ;
-`atelier/sources/droit/src/trop_percu.rs` en fait la limite d'une paie, que la rubrique « Trop-perçu retenu » ne dépasse pas
+`atelier/sources/droit/src/trop_percu.rs` en fait la limite d'une paie : au-delà, la rubrique « Trop-perçu retenu » avertit et cite ses textes, sans rien refuser
 (`atelier/sources/engagement/src/trop_percu.rs`). Chaque paie se juge seule, sur son net : plusieurs petits contrats d'un
 même mois retiennent donc moins que ne le permettrait leur total (inférence, au profit du salarié). Le logiciel
 ne connaît pas les personnes à charge, qui baissent la part saisissable « sur justification présentée par l'intéressé »
