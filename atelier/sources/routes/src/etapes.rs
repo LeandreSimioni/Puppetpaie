@@ -2062,9 +2062,9 @@ type RangDUneEmbauche = crate::ecran::RangDeLEcran<ChargeDuDepot>;
 impl Dite for EmbauchesDuMois {}
 
 /// UNE EMBAUCHE DANS LA FENETRE DES DPAE, son rang : qui, et sa date d'embauche ; dans son « i », son spectacle, son contrat
-/// et l'heure d'embauche declaree ; la phrase d'une date d'embauche changee depuis sa DPAE ; et sa DPAE : sa case
+/// et l'heure d'embauche `heure` que sa DPAE a faire declarera ; la phrase d'une date d'embauche changee depuis sa DPAE ; et sa DPAE : sa case
 /// (`choix`), ou elle en est, et ce qui en est parti, qu'un clic ouvre.
-fn rang_de_l_embauche(l: &Ligne, choix: &Choix) -> RangDUneEmbauche {
+fn rang_de_l_embauche(l: &Ligne, choix: &Choix, heure: socle::paris::HeureDuJour) -> RangDUneEmbauche {
     let v = &l.vue;
     let debut = match (&v.bornes, &v.contrat) {
         (Some(b), _) => Some(b.debut()),
@@ -2072,7 +2072,8 @@ fn rang_de_l_embauche(l: &Ligne, choix: &Choix) -> RangDUneEmbauche {
         (None, ContratDit::Complet(_) | ContratDit::Fini(_)) => None,
     };
     let titre = v.nom.iter().cloned().chain(debut.map(|d| format!("embauche le {}", d.jj_mm_aaaa()))).collect::<Vec<_>>().join(" — ");
-    let aide = v.spectacle.iter().cloned().chain(numero_dit(v)).chain([format!("embauche déclarée {}", declarations::dpae::HEURE_EMBAUCHE.dite())]).collect::<Vec<_>>().join(", ");
+    let heure = choix.parti.is_none().then(|| format!("embauche déclarée {}", heure.dite()));
+    let aide = v.spectacle.iter().cloned().chain(numero_dit(v)).chain(heure).collect::<Vec<_>>().join(", ");
     let coche = choix.part.as_ref().map(|e| crate::ecran::Coche::de(format!("{} {}", e.salarie, e.numero), choix.cochee, &PartDeLaDpae { engagements: vec![e.clone()] }));
     let dpae = crate::ecran::PapierDuRang {
         dit: QuelleEtape::Dpae.nom().to_string(),
@@ -4553,7 +4554,8 @@ impl LesDeuxEtats {
             }
             false => (Vec::new(), None),
         };
-        let rangs = choix.iter().map(|(l, c)| rang_de_l_embauche(l, c)).collect();
+        let heure = declarations::dpae::heure_d_embauche(&ctx.entreprise);
+        let rangs = choix.iter().map(|(l, c)| rang_de_l_embauche(l, c, heure)).collect();
         let ecran = EcranDesEmbauches { encarts, gestes, rangs, attendre, ..EcranDesEmbauches::vide() };
         Ok(EmbauchesDuMois { mois: self.mois, boite: crate::ecran::EcranEnBoite::du_tableau_de_bord(QuelleEtape::Dpae, self.mois, ecran) })
     }

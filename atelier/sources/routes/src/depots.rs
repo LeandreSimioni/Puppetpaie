@@ -25,7 +25,7 @@ use envois::etats;
 use envois::releve_retours;
 use envois::suites::ADire;
 use socle::date::{Jour, PeriodeOuverte};
-use socle::paris::Moment;
+use socle::paris::{HeureDuJour, Moment};
 use socle::echec::{erreur, Classe, Echec, R};
 use disque::fichiers::dossier_du_code;
 use socle::fichiers::{CheminRelatif, NomDeFichier};
@@ -765,11 +765,12 @@ fn latin1(octets: &[u8]) -> String {
     octets.iter().map(|&o| o as char).collect()
 }
 
-/// `Embauche` de la DPAE, lue d'une paie sans montants.
-fn embauche_dpae(p: &Paie, spectacle: bool) -> Embauche {
+/// `Embauche` de la DPAE, lue d'une paie sans montants, a l'heure `heure`.
+fn embauche_dpae(p: &Paie, heure: HeureDuJour, spectacle: bool) -> Embauche {
     Embauche {
         salarie: p.salarie.clone(),
         contrat: p.engagement.contrat(),
+        heure,
         nature: p.engagement.nature.clone(),
         spectacle: p.spectacle.clone().filter(|_| spectacle),
         periode_essai: p.engagement.ecrit.periode_essai_jours,
@@ -947,11 +948,12 @@ pub(crate) fn dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: 
     // LE MEME CONTENU, LE MEME FICHIER : une DPAE deja ecrite qui dit la meme chose (la selection, ou tout ce qui reste a
     // declarer) se reprend telle quelle : le test qu'elle a passe vaut pour le reel (regle 10).
     let ent = ctx.entreprise_et_gabarits();
+    let heure = declarations::dpae::heure_d_embauche(&ent);
     let chemins = Chemins {
         defaut: dossier_du_code().join("modeles").join("due_tel_gabarit.txt"),
         poste: ctx.gabarits(),
     };
-    let embauches: Vec<Embauche> = retenues.iter().map(|p| embauche_dpae(p, false)).collect();
+    let embauches: Vec<Embauche> = retenues.iter().map(|p| embauche_dpae(p, heure, false)).collect();
     let mut f: Option<PathBuf> = None;
     {
         let parametres = Parametres {
@@ -1009,7 +1011,7 @@ pub(crate) fn dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: 
         Some(f) => f,
         None => {
             let cible = sortie.join(format!("{}{}{}.txt", SorteDePieceProduite::Dpae.prefixe(), etiq, marque));
-            ecrire_la_dpae(ctx, &retenues, &cible, &recap, socle::temps::secondes().a_la_seconde())?;
+            ecrire_la_dpae(ctx, &retenues, heure, &cible, &recap, socle::temps::secondes().a_la_seconde())?;
             ecrite = Some(cible.clone());
             cible
         }
@@ -1059,19 +1061,19 @@ pub(crate) struct DpaeEcrite {
 }
 
 /// LES FICHIERS D'UNE DPAE : l'enregistrement de chaque embauche de `retenues` dans `cible` (et son `.zip`), horodate
-/// `quand` (a Paris, a la minute) ; et son recapitulatif en clair dans `recap`.
+/// `quand` (a Paris, a la minute), a l'heure d'embauche `heure` ; et son recapitulatif en clair dans `recap`.
 /// Ce que `dpae` ecrit, et ce que `gestes::depart::piece_partie` refait d'une DPAE partie dont le fichier manque.
-pub(crate) fn ecrire_la_dpae(ctx: &Contexte, retenues: &[&Paie], cible: &Path, recap: &Path, quand: Moment) -> R<()> {
+pub(crate) fn ecrire_la_dpae(ctx: &Contexte, retenues: &[&Paie], heure: HeureDuJour, cible: &Path, recap: &Path, quand: Moment) -> R<()> {
     let ent = ctx.entreprise_et_gabarits();
     let chemins = Chemins { defaut: dossier_du_code().join("modeles").join("due_tel_gabarit.txt"), poste: ctx.gabarits() };
-    let embauches: Vec<Embauche> = retenues.iter().map(|p| embauche_dpae(p, false)).collect();
+    let embauches: Vec<Embauche> = retenues.iter().map(|p| embauche_dpae(p, heure, false)).collect();
     let parametres = Parametres {
         horodatage: quand.a_la_minute(),
         ent: Some(&ent),
         chemins: &chemins,
     };
     declarations::dpae::ecrire(&embauches, cible, &parametres, true)?;
-    let pour_recap: Vec<Embauche> = retenues.iter().map(|p| embauche_dpae(p, true)).collect();
+    let pour_recap: Vec<Embauche> = retenues.iter().map(|p| embauche_dpae(p, heure, true)).collect();
     ecrire_texte(recap, &declarations::dpae::recapitulatif(&pour_recap)?)
 }
 
@@ -1697,9 +1699,11 @@ fn depot_apercu(ctx: &Contexte, d: DsnDesignee) -> R<DepotApercu> {
         let titre = format!("Taux AT/MP {}", a.mois.annee());
         match ou_son_refus(ctx.taux_atmp_attendus(a.mois.annee()))? {
             Ok(attendus) => {
+                let selon = droit::avis::Selon::from(&droit::avis::textes()?.taux_atmp_d_avant);
                 for e in attendus {
                     let phrase = format!("{} Cette DSN déclare celui de l'année d'avant. Si la notification est arrivée, inscrivez-le d'abord.", e.phrase);
-                    encarts.push(Encart::de(EtatDEcran::AFaire, titre.clone(), phrase).a_la_case_de(&e)?);
+                    let avis = crate::mois::AvisVu::fonde(phrase, &selon).en_encart(EtatDEcran::AFaire);
+                    encarts.push(Encart { titre: titre.clone(), ..avis }.a_la_case_de(&e)?);
                 }
             }
             Err(e) => encarts.push(Encart::de(EtatDEcran::AFaire, titre, e.phrase.clone()).a_la_case_de(&e)?),

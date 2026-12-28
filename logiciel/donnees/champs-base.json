@@ -609,6 +609,20 @@
    "ecran": true
   },
   {
+   "note": "L'HEURE D'EMBAUCHE DE LA DPAE (R. 1221-1, 3°). Le texte la demande sans dire laquelle : la compagnie la choisit. Vide, la DPAE dit 8 h, le réglage de départ (`declarations::dpae::heure_d_embauche`).",
+   "cle": "heure_embauche", "bloc": "Vos salariés", "largeur": "demie", "avance": "cas_particulier",
+   "libelle": "Heure d'embauche",   "aide": "L'heure que la déclaration d'embauche (DPAE) annonce, le premier jour du contrat.", "i": {"comment": "Changez-la si vos contrats commencent d'ordinaire à une autre heure, 14:00 par exemple : elle vaut pour les prochaines déclarations.", "regle": "La déclaration d'embauche dit l'heure de l'embauche, avec sa date.", "source": {"fichier": "atelier/reference/sources/code-du-travail/xml/R1221-1.xml", "emetteur": "loi", "legifrance": {"code": "travail", "article": "R1221-1"}, "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000035492419", "citation": "3° Date et heure d'embauche"}},
+   "exemple": "14:00",
+   "choix": [],
+   "declare": false,
+   "derive_de": null,
+   "rubrique": null,
+   "si": null,
+   "si_etablissements": false,
+   "si_entreprise": null,
+   "ecran": true
+  },
+  {
    "note": "LES JOURS FERIES CHOMES. Ils changent le\ndecompte des jours ouvrables d'un permanent (conges, prorata). Le\nmoteur le demandait en citant `config/entreprise.json` : un\nadministrateur n'avait nulle part ou repondre. La liste nom par nom\nreste possible dans le fichier ; l'ecran propose les deux cas courants.",
    "cle": "jours_feries_chomes", "bloc": "Vos salariés", "largeur": "pleine",
    "avance": "cas_particulier",

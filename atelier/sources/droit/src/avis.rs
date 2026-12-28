@@ -556,6 +556,8 @@ socle::donnee_livree! {
         pub taux_par_defaut: TexteDAvis,
         /// Un taux arrivé après la paie vaut pour les suivantes.
         pub taux_recu_apres: TexteDAvis,
+        /// Le taux AT/MP de l'année d'avant sert tant que le nouveau n'est pas notifié ; il se régularise ensuite.
+        pub taux_atmp_d_avant: TexteDAvis,
         /// Ce que l'employeur remet et signale à la fin d'un contrat.
         pub fin_d_un_contrat: TexteDAvis,
         /// Le délai d'un signalement.
@@ -643,6 +645,8 @@ socle::donnee_livree! {
         pub professionnalisation_en_cdi: TexteDAvis,
         /// Ce que dit un contrat à temps partiel.
         pub contrat_a_temps_partiel: TexteDAvis,
+        /// Le salaire de référence d'un salarié absent quand son contrat finit.
+        pub salaire_d_avant_une_absence: TexteDAvis,
         /// L'indemnité d'un salarié en congé parental à temps partiel.
         pub conge_parental_a_temps_partiel: TexteDAvis,
         /// Les cas où l'indemnité de fin de contrat n'est pas due.

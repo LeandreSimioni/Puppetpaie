@@ -787,7 +787,10 @@
       "source": {
         "fichier": "atelier/reference/sources/code-du-travail/xml/R1234-4.xml",
         "emetteur": "loi",
-        "legifrance": {"code": "travail", "article": "R1234-4"},
+        "legifrance": {
+          "code": "travail",
+          "article": "R1234-4"
+        },
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000035644695",
         "citation": "selon la formule la plus avantageuse pour le salarié : 1° Soit la moyenne mensuelle des douze derniers mois précédant le licenciement, ou lorsque la durée de service du salarié est inférieure à douze mois, la moyenne mensuelle de la rémunération de l'ensemble des mois précédant le licenciement ; 2° Soit le tiers des trois derniers mois."
       },
@@ -1429,13 +1432,25 @@
     "exoneration_impot": {
       "limite_annuelle": 7500,
       "source": {
-        "fichier": "atelier/reference/sources/code-general-des-impots/xml/81_quater.xml",
-        "emetteur": "loi",
-        "article": "81 quater, I",
-        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000046195916",
-        "citation": "Sont exonérés de l'impôt sur le revenu les rémunérations, les majorations et les éléments de rémunérations mentionnés aux I et III de l'article L. 241-17 du code de la sécurité sociale, dans les conditions et limites fixées au même article L. 241-17 et dans une limite annuelle égale à 7 500 €."
+        "sources": [
+          {
+            "fichier": "atelier/reference/sources/code-general-des-impots/xml/81_quater.xml",
+            "emetteur": "loi",
+            "article": "81 quater, I",
+            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000046195916",
+            "citation": "Sont exonérés de l'impôt sur le revenu les rémunérations, les majorations et les éléments de rémunérations mentionnés aux I et III de l'article L. 241-17 du code de la sécurité sociale, dans les conditions et limites fixées au même article L. 241-17 et dans une limite annuelle égale à 7 500 €."
+          },
+          {
+            "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche2066-heures-supplementaires-exonerees-20251021.txt",
+            "emetteur": "net_entreprises",
+            "article": "fiche 2066",
+            "lien": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/2066",
+            "citation": "le plafond annuel d’exonération de 8 037 euros brut est atteint. […] correspondent à un montant de 100 euros brut (soit 93.32 euros net)"
+          }
+        ],
+        "raisonnement": "La loi dit la limite de l'année ; dans l'exemple de net-entreprises, 8 037 euros bruts l'atteignent, soit 7 500 euros nets : elle se compte sur le montant net."
       },
-      "note": "Fiche net-entreprises 2066 (21/10/2025, `atelier/reference/sources/net-entreprises-base-connaissances/`) : le montant NET des heures exonerees se declare en S21.G00.58.003 = 01 et n'entre pas dans la remuneration nette fiscale ; son exemple : 400 EUR bruts, 373,28 EUR nets (la CSG deductible, 6,80 % de 98,25 %, retiree). INFERENCE : la limite annuelle se compte sur ce montant net, par annee civile, chez l'employeur."
+      "note": "Fiche net-entreprises 2066 (21/10/2025, `atelier/reference/sources/net-entreprises-base-connaissances/`) : le montant NET des heures exonerees se declare en S21.G00.58.003 = 01 et n'entre pas dans la remuneration nette fiscale ; son exemple : 400 EUR bruts, 373,28 EUR nets (la CSG deductible, 6,80 % de 98,25 %, retiree) ; et 100 EUR bruts au-dela du plafond, 93,32 EUR nets : la limite de l'annee se compte sur le montant net."
     }
   },
   "maintien_de_salaire": {

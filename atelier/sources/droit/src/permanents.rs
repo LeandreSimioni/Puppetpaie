@@ -1237,7 +1237,7 @@ pub fn mois_du_salaire_de_reference(fin: socle::mois::Mois, debut_du_service: &J
             debut.jj_mm_aaaa(),
             debut_du_service.jj_mm_aaaa()
         )
-        .selon(&regles()?.indemnite_licenciement.salaire_de_reference.source));
+        .selon(&crate::avis::textes()?.salaire_d_avant_une_absence));
     }
     Ok(mois)
 }

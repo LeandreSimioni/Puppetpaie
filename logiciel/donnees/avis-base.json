@@ -63,14 +63,26 @@
  "indemnites_deduites": {
   "quoi": "Le maintien de salaire se verse après déduction des indemnités journalières.",
   "source": {
-   "fichier": "atelier/reference/sources/code-du-travail/xml/D1226-5.xml",
-   "emetteur": "loi",
-   "legifrance": {
-    "code": "travail",
-    "article": "D1226-5"
-   },
-   "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018537762",
-   "citation": "Sont déduites de l'indemnité complémentaire les allocations que le salarié perçoit de la sécurité sociale et des régimes complémentaires de prévoyance"
+   "sources": [
+    {
+     "fichier": "atelier/reference/sources/code-du-travail/xml/D1226-5.xml",
+     "emetteur": "loi",
+     "legifrance": {
+      "code": "travail",
+      "article": "D1226-5"
+     },
+     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018537762",
+     "citation": "Sont déduites de l'indemnité complémentaire les allocations que le salarié perçoit de la sécurité sociale et des régimes complémentaires de prévoyance"
+    },
+    {
+     "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche2681-reduction-generale-absence-proratisation-smic-types-028-029-20260609.txt",
+     "emetteur": "net_entreprises",
+     "article": "fiche 2681",
+     "lien": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/2681",
+     "citation": "Le maintien de salaire en cas d’absence répond aux dispositions de la loi de mensualisation […] sous déduction des IJSS brutes"
+    }
+   ],
+   "raisonnement": "La loi déduit les indemnités ; la fiche de net-entreprises montre que ce sont les indemnités brutes."
   }
  },
  "maintien_des_intermittents": {
@@ -624,6 +636,16 @@
    "citation": "Le taux personnalisé ne s'applique que pour l'avenir"
   }
  },
+ "taux_atmp_d_avant": {
+  "quoi": "Le taux AT/MP de l'année d'avant sert tant que le nouveau n'est pas notifié ; il se régularise ensuite.",
+  "source": {
+   "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche863-code-risque-taux-atmp-20250409.txt",
+   "emetteur": "net_entreprises",
+   "article": "fiche 863",
+   "lien": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/863",
+   "citation": "il convient de se reporter à la dernière notification adressée par la CARSAT. […] Les déclarations de janvier à novembre incluses ayant été déposées avec le mauvais taux accident du travail, celles-ci devront être régularisées"
+  }
+ },
  "fin_d_un_contrat": {
   "quoi": "Ce que l'employeur remet et signale à la fin d'un contrat.",
   "source": {
@@ -994,6 +1016,16 @@
      },
      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000041455619",
      "citation": "L'effectif salarié annuel de l'employeur est arrondi, s'il y a lieu, au centième."
+    },
+    {
+     "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R130-1.xml",
+     "emetteur": "loi",
+     "legifrance": {
+      "code": "securite-sociale",
+      "article": "R130-1"
+     },
+     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000041455619",
+     "citation": "les mois au cours desquels aucun salarié n'est employé"
     }
    ]
   }
@@ -1207,6 +1239,27 @@
    },
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020080",
    "citation": "la répartition de la durée du travail entre les jours de la semaine ou les semaines du mois"
+  }
+ },
+ "salaire_d_avant_une_absence": {
+  "quoi": "Le salaire de référence d'un salarié absent quand son contrat finit.",
+  "source": {
+   "sources": [
+    {
+     "fichier": "atelier/reference/sources/salaire-de-reference-suspension/cass-soc-20170523-15-22223-JURITEXT000034813531.xml",
+     "emetteur": "cour_de_cassation",
+     "article": "Cass. soc., 23 mai 2017, n° 15-22.223",
+     "lien": "https://www.legifrance.gouv.fr/juri/id/JURITEXT000034813531",
+     "citation": "celui des douze ou des trois derniers mois précédant l'arrêt de travail pour maladie"
+    },
+    {
+     "fichier": "atelier/reference/sources/salaire-de-reference-suspension/cass-soc-20200318-16-27825-JURITEXT000041795450.xml",
+     "emetteur": "cour_de_cassation",
+     "article": "Cass. soc., 18 mars 2020, n° 16-27.825",
+     "lien": "https://www.legifrance.gouv.fr/juri/id/JURITEXT000041795450",
+     "citation": "s'oppose à une réglementation […] lorsqu'un travailleur engagé à durée indéterminée et à temps plein est licencié au moment où il bénéficie d'un congé parental à temps partiel, ce travailleur reçoit une indemnité de licenciement […] déterminées au moins en partie sur la base de la rémunération réduite"
+    }
+   ]
   }
  },
  "conge_parental_a_temps_partiel": {

@@ -68,11 +68,22 @@
    "cet_patronale": {
     "code": "148",
     "source": {
-     "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche2556-agirc-arrco-fiabilisation-20261208.txt",
-     "emetteur": "net_entreprises",
-     "article": "fiche 2556",
-     "lien": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/2556",
-     "citation": "Le code « 148 - Contribution d'équilibre technique (CET) part patronale »"
+     "sources": [
+      {
+       "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche2556-agirc-arrco-fiabilisation-20261208.txt",
+       "emetteur": "net_entreprises",
+       "article": "fiche 2556",
+       "lien": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/2556",
+       "citation": "Le code « 148 - Contribution d'équilibre technique (CET) part patronale »"
+      },
+      {
+       "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche2556-agirc-arrco-fiabilisation-20261208.txt",
+       "emetteur": "net_entreprises",
+       "article": "fiche 2556, les régularisations",
+       "lien": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/2556",
+       "citation": "Une correction du code 148 est attendue si la régularisation impacte la CET Tranche 1 / Tranche 2 part patronale."
+      }
+     ]
     },
     "note": "« En 2027, le montant de CET est à déclarer entièrement sous l'assiette déplafonnée » : le moteur l'écrit sous la base 78 du 131 qui porte la CET."
    },
@@ -99,11 +110,22 @@
     }
    ],
    "reference_sans_heures_supplementaires": {
-    "fichier": "atelier/reference/norme-dsn/texte-2027/bloc-S21.G00.40.txt",
-    "emetteur": "gip_mds",
-    "article": "S21.G00.40.012",
-    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2027.1.pdf",
-    "citation": "ne doit pas inclure les heures supplémentaires structurelles"
+    "sources": [
+     {
+      "fichier": "atelier/reference/norme-dsn/texte-2027/bloc-S21.G00.40.txt",
+      "emetteur": "gip_mds",
+      "article": "S21.G00.40.012",
+      "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2027.1.pdf",
+      "citation": "ne doit pas inclure les heures supplémentaires structurelles"
+     },
+     {
+      "fichier": "atelier/reference/norme-dsn/texte-2027/bloc-S21.G00.41.txt",
+      "emetteur": "gip_mds",
+      "article": "S21.G00.41",
+      "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2027.1.pdf",
+      "citation": "Les rubriques de ce bloc sont à renseigner en cas de modification d’une caractéristique du contrat"
+     }
+    ]
    },
    "net_social_en_date_de_versement": {
     "fichier": "atelier/reference/norme-dsn/texte-2027/bloc-S21.G00.58.txt",

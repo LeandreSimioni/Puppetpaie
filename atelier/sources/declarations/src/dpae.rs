@@ -35,8 +35,17 @@ use crate::usages::strip;
 
 pub const LONGUEUR: usize = 990;
 
-/// L'heure d'embauche que porte la DPAE : 8 h. Rien ne la demande.
-pub const HEURE_EMBAUCHE: HeureDuJour = HeureDuJour::a(8, 0);
+/// L'HEURE D'EMBAUCHE QUE LA DPAE DECLARE (R. 1221-1, 3°) : celle que la compagnie choisit (la case `heure_embauche` de la
+/// fiche Employeur), 8 h au depart.
+pub fn heure_d_embauche(ent: &ChampsEntreprise) -> HeureDuJour {
+    match ent.heure_embauche.dite() {
+        Some(h) => *h,
+        None => HEURE_AU_DEPART,
+    }
+}
+
+/// L'heure d'embauche d'une compagnie qui n'a rien choisi.
+pub const HEURE_AU_DEPART: HeureDuJour = HeureDuJour::a(8, 0);
 
 /// LES ZONES QUE LA DPAE ECRIT, par leur nom au dessin d'enregistrement officiel (Format 120,
 /// `atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.pdf`), qui compte a partir de 1 : sa position 122 est la 121e
@@ -431,6 +440,8 @@ pub fn employeur(ent: &ChampsEntreprise) -> R<Vec<(&'static str, String)>> {
 pub struct Embauche {
     pub salarie: droit::fiche::SalarieDuContrat,
     pub contrat: PeriodeOuverte,
+    /// L'heure ou elle commence, le premier jour du contrat (`heure_d_embauche`).
+    pub heure: HeureDuJour,
     /// Sa nature de contrat.
     pub nature: natures::NatureDeContrat,
     pub spectacle: Option<droit::fiche::Spectacle>,
@@ -439,10 +450,10 @@ pub struct Embauche {
 }
 
 impl Embauche {
-    /// L'instant de l'embauche : son premier jour, a l'heure que la DPAE porte (`HEURE_EMBAUCHE`, a Paris).
+    /// L'instant de l'embauche : son premier jour, a son heure (`heure`, a Paris).
     pub fn instant(&self) -> R<Moment> {
-        Moment::a_paris(self.contrat.debut(), HEURE_EMBAUCHE)
-            .ok_or_else(|| socle::refus!("L'embauche du {} {} n'est pas une heure de Paris.", self.contrat.debut().jj_mm_aaaa(), HEURE_EMBAUCHE.dite()))
+        Moment::a_paris(self.contrat.debut(), self.heure)
+            .ok_or_else(|| socle::refus!("L'embauche du {} {} n'est pas une heure de Paris.", self.contrat.debut().jj_mm_aaaa(), self.heure.dite()))
     }
 }
 
@@ -1265,6 +1276,7 @@ mod tests {
                 champs: socle::forme::lire_texte(fiche, "la fiche du test").unwrap(),
             }),
             contrat: PeriodeOuverte::du(j("2026-10-01"), fin).unwrap(),
+            heure: HeureDuJour::a(19, 30),
             nature,
             spectacle: None,
             periode_essai: None,
@@ -1356,7 +1368,7 @@ mod tests {
         assert_eq!(zone(&t, "date_naissance"), "07031985");
         assert_eq!(zone(&t, "lieu_naissance").trim_end(), "TOURS");
         assert_eq!(zone(&t, "date_embauche"), "01102026");
-        assert_eq!(zone(&t, "heure_embauche"), "0800");
+        assert_eq!(zone(&t, "heure_embauche"), "1930");
         assert_eq!(zone(&t, "sexe"), "F");
         assert_eq!(zone(&t, "dept_naissance"), "37");
         // Un nom que la DSN ecrit entier (30 caracteres) s'abrege pour cette zone de 24 : ST, puis la coupe, qui

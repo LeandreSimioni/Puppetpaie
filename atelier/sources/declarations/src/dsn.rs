@@ -3821,10 +3821,9 @@ rattacher. Rien n'est écrit.",
 
 /// Les rangs, dans `lignes` (les blocs qu'une DSN a declares), des S21.G00.81.001 de code 146 qui portent la CET patronale : une
 /// DSN de 2026 la declare sous 146, dans un bloc a elle (`cotisations`), a son propre taux (81.007) ; a partir de 2027 le
-/// 146 est « hors CET » et le 148 est le sien, regularisations negatives comprises (fiche net-entreprises 2556). INFERENCE :
-/// la fiche ne dit pas ou s'annule, dans une DSN de 2027, une CET de 2026 partie sous 146 ; l'y ecrire sous 146
-/// contredirait sa liste, elle s'annule donc sous 148 (
-/// `atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche2556-agirc-arrco-fiabilisation-20260708.txt`).
+/// 146 est « hors CET » et le 148 est le sien, regularisations comprises : « Une correction du code 148 est attendue si la
+/// régularisation impacte la CET » (fiche net-entreprises 2556, que cite `droit::norme_dsn::CodeDeLaCet`). Une CET de 2026
+/// partie sous 146 s'annule donc sous 148 dans une DSN de 2027.
 fn cet_declaree_en_146(lignes: &[(RubriqueDeLaNorme, String)], r: &Regularisation, bar_o: &BaremeDuMois) -> R<Vec<usize>> {
     use droit::natures::ListeDeLaNorme as _;
     let code = droit::rubrique!("S21.G00.81.001");

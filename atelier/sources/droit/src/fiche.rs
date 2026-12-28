@@ -2332,6 +2332,11 @@ impl FormeDeCase for crate::bareme::CodeRisqueAt {
     const FAUTE: Option<fn(&str) -> Option<String>> = Some(crate::bareme::CodeRisqueAt::faute);
     const RANGER: Option<fn(&str) -> String> = Some(crate::bareme::CodeRisqueAt::rangee);
 }
+impl FormeDeCase for socle::paris::HeureDuJour {
+    const SORTE: SorteDeCase = SorteDeCase::Texte;
+    const FAUTE: Option<fn(&str) -> Option<String>> = Some(socle::paris::HeureDuJour::faute);
+    const RANGER: Option<fn(&str) -> String> = Some(socle::paris::HeureDuJour::rangee);
+}
 impl FormeDeCase for socle::pays::CodePays {
     const SORTE: SorteDeCase = SorteDeCase::Pays;
     const FAUTE: Option<fn(&str) -> Option<String>> = Some(socle::pays::CodePays::faute);
@@ -3186,7 +3191,8 @@ impl CaseEntreprise {
             | C::Banque
             | C::ServicesCiviques
             | C::ModeleBulletin
-            | C::PagesDuContrat => R::UnEcrit,
+            | C::PagesDuContrat
+            | C::HeureEmbauche => R::UnEcrit,
             // Le SIREN : la paie d'un autre etablissement (`bareme::fiche_de_l_etablissement`) ; la commune, sous ses deux formes :
             // le versement mobilite (`contexte`, `versement_mobilite_du_siege`).
             C::Siren
@@ -4567,6 +4573,8 @@ fiche! {
         OrganisationPatronaleDepuis(Jour) = "organisation_patronale_depuis" => organisation_patronale_depuis,
         EmploieDesPermanents(bool) = "emploie_des_permanents" => emploie_des_permanents,
         DateDeVersementIntermittents(crate::versement::Versement) = "date_de_versement_intermittents" => date_de_versement_intermittents,
+        /// L'heure d'embauche que la DPAE declare (`declarations::dpae::heure_d_embauche`).
+        HeureEmbauche(socle::paris::HeureDuJour) = "heure_embauche" => heure_embauche,
         JoursFeriesChomes(JoursFeriesChomes) = "jours_feries_chomes" => jours_feries_chomes,
         DeductionForfaitaireOption(OptionDfs) = "deduction_forfaitaire_option" => deduction_forfaitaire_option,
         /// Avec la deduction forfaitaire, les frais rembourses cotisent aussi (`calcul::dfs_applicable`).

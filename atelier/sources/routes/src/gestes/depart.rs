@@ -1741,8 +1741,9 @@ fn garder_si_identique(l: &envois::journal::Ligne, ecrits: &[PathBuf]) -> R<()> 
 
 /// LA DPAE QUE DIT LA LIGNE `l` (`cible` : son enregistrement), refaite par la fonction qui l'a ecrite
 /// (`routes::depots::ecrire_la_dpae`) : les embauches qu'elle a emportees, dans leur version, horodatee de l'instant ou
-/// elle a ete ecrite, au jour de cet instant ; l'heure d'embauche que la route prend quand on ne lui en donne pas.
-/// Avec son `.zip` et son recapitulatif ; verifiee par l'empreinte que le journal a notee a son depot.
+/// elle a ete ecrite, au jour de cet instant. Avec son `.zip` et son recapitulatif ; verifiee par l'empreinte que le
+/// journal a notee a son depot. Le journal ne dit pas l'heure d'embauche qu'elle portait, et la case a pu changer depuis :
+/// elle se refait a chacune des heures que la compagnie a dites, et a celle du depart ; l'empreinte dit laquelle est partie.
 fn refaire_la_dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, l: &envois::journal::Ligne, cible: &Path) -> R<()> {
     let nom = NomDeFichier::du(cible)?;
     let (jour, instant, quand) = ecrite_a(ctx, mois, nom.texte(), l)?;
@@ -1752,8 +1753,22 @@ fn refaire_la_dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Moi
     let base = cible.file_stem().ok_or_else(|| erreur(Classe::Illisible, socle::mots!("journal : {} n'est pas un nom de fichier", nom)))?.to_string_lossy().into_owned();
     let recap = cible.with_file_name(format!("{}_recapitulatif.txt", base));
     let zip = cible.with_file_name(format!("{}.zip", nom));
-    socle::temps::pendant(instant, || crate::depots::ecrire_la_dpae(&ctx_j, &retenues, cible, &recap, quand))?;
-    garder_si_identique(l, &[cible.to_path_buf(), zip, recap])
+    let mut heures = vec![declarations::dpae::heure_d_embauche(&ctx_j.entreprise)];
+    let dites = ctx.entreprise_brute().heure_embauche.as_deref().into_iter().flatten().filter_map(|h| h.valeur);
+    for h in dites.chain([declarations::dpae::HEURE_AU_DEPART]) {
+        if !heures.contains(&h) {
+            heures.push(h);
+        }
+    }
+    let mut refait = Ok(());
+    for h in heures {
+        socle::temps::pendant(instant, || crate::depots::ecrire_la_dpae(&ctx_j, &retenues, h, cible, &recap, quand))?;
+        refait = garder_si_identique(l, &[cible.to_path_buf(), zip.clone(), recap.clone()]);
+        if refait.is_ok() {
+            break;
+        }
+    }
+    refait
 }
 
 /// LE SIGNALEMENT QUE DIT LA LIGNE `l` (amorcage 08, arret 04, reprise 05, fin de contrat 07), refait a `cible` par ce qui

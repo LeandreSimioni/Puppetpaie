@@ -231,7 +231,7 @@ impl Moment {
 }
 
 /// L'HEURE DU JOUR (« Le glossaire ») : un point dans le jour, a la minute, heure de Paris : la minute depuis minuit, de
-/// 00:00 a 23:59 (l'heure limite de la DSN, midi ; l'heure d'embauche que la DPAE porte, 8 h ; minuit, l'heure presumee
+/// 00:00 a 23:59 (l'heure limite de la DSN, midi ; l'heure d'embauche que la DPAE porte ; minuit, l'heure presumee
 /// de connaissance d'un accident). « Jusqu'a minuit » est le debut du jour suivant. Une heure qu'un texte ou l'editeur
 /// fixe s'ecrit `HeureDuJour::a` (`MIDI`, `MINUIT`) ; une heure lue d'une piece, `lue` ; elle s'ecrit `HH:MM` (son
 /// `Display`, sa serde) et se dit dans une phrase (`dite` : « à midi », « à minuit », « à 09:30 »).
@@ -272,6 +272,30 @@ impl HeureDuJour {
         let nombre = |t: &str| (!t.is_empty() && t.len() <= 2 && t.bytes().all(|c| c.is_ascii_digit())).then(|| t.bytes().fold(0i64, |n, c| n * 10 + i64::from(c - b'0')));
         HeureDuJour::lue(nombre(a)?, nombre(b)?)
     }
+
+    /// Le texte `texte` d'une case dans sa forme, avant d'etre lu : « 8h30 », « 8 h », « 8 », « 08.30 », « midi » et
+    /// « minuit » sont `HH:MM` ; ce qui n'est pas une heure reste tel quel, et se refuse (`faute`).
+    pub fn rangee(texte: &str) -> String {
+        let serre: String = texte.to_lowercase().chars().filter(|&c| !crate::texte::blanc(c)).collect();
+        let lue = match serre.as_str() {
+            "midi" => Some(HeureDuJour::MIDI),
+            "minuit" => Some(HeureDuJour::MINUIT),
+            _ => {
+                let deux_points = serre.trim_end_matches('h').replace(['h', '.'], ":");
+                HeureDuJour::saisie(&if deux_points.contains(':') { deux_points } else { format!("{}:00", deux_points) })
+            }
+        };
+        match lue {
+            Some(h) => h.to_string(),
+            None => texte.to_string(),
+        }
+    }
+
+    /// Ce qui refuse `texte` a la saisie ; rien pour un texte vide (la case vide s'ecrit nulle).
+    pub fn faute(texte: &str) -> Option<String> {
+        (!texte.is_empty() && HeureDuJour::saisie(texte).is_none())
+            .then(|| format!("Heure {} illisible : 08:30, de 00:00 à 23:59.", crate::date::repr_texte(texte)))
+    }
 }
 
 /// `HH:MM`, son ecriture.
@@ -287,10 +311,10 @@ impl serde::Serialize for HeureDuJour {
     }
 }
 
-/// Lue de `HH:MM`, et de rien d'autre.
+/// Lue de `HH:MM`, et de rien d'autre ; une saisie se range d'abord (`rangee`).
 impl<'de> serde::Deserialize<'de> for HeureDuJour {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<HeureDuJour, D::Error> {
-        let t = <String as serde::Deserialize>::deserialize(d)?;
+        let t = crate::forme::range_si_saisi(<String as serde::Deserialize>::deserialize(d)?, HeureDuJour::rangee);
         let lue = match ecrit::morceaux(&t, 5, [(0, 2), (2, 3), (3, 5)]) {
             Some([h, ":", m]) => match (ecrit::chiffres(h), ecrit::chiffres(m)) {
                 (Some(heure), Some(minute)) => HeureDuJour::lue(heure, minute),
@@ -870,15 +894,17 @@ pub mod ecrit {
         }
 
         /// L'HEURE FACULTATIVE D'UNE CHARGE (`#[serde(default, deserialize_with = "…::saisie")]`) : absente ou nulle, aucune ;
-        /// `""` ne dit rien et se refuse, comme tout texte d'une charge ; sinon `HeureDuJour::saisie`, ou le refus.
+        /// `""` ne dit rien et se refuse, comme tout texte d'une charge ; sinon l'heure rangee
+        /// (`HeureDuJour::rangee`), ou son refus (`HeureDuJour::faute`).
         pub fn saisie<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<HeureDuJour>, D::Error> {
             let Some(t) = <Option<String> as serde::Deserialize>::deserialize(d)? else { return Ok(None) };
             if t.is_empty() {
                 return Err(serde::de::Error::custom(crate::forme::RIEN_D_ECRIT));
             }
-            match HeureDuJour::saisie(&t) {
-                Some(h) => Ok(Some(h)),
-                None => Err(serde::de::Error::custom(format!("Heure {} illisible : HH:MM, de 00:00 à 23:59.", crate::date::repr_texte(&t)))),
+            let t = HeureDuJour::rangee(&t);
+            match HeureDuJour::faute(&t) {
+                Some(faute) => Err(serde::de::Error::custom(faute)),
+                None => Ok(HeureDuJour::saisie(&t)),
             }
         }
     }

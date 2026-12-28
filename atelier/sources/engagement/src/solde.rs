@@ -839,6 +839,15 @@ fn textes_de_la_fin(fin: permanents::FinDeCdi) -> R<Selon> {
     })
 }
 
+/// Les textes `selon` d'une indemnite, avec ceux qui prennent le salaire d'avant l'absence quand une `absence` en cours a la
+/// fin deplace le salaire de reference.
+fn avec_l_absence(selon: &Selon, absence: &dyn Fn() -> R<Option<socle::date::Jour>>) -> R<Selon> {
+    Ok(match absence()? {
+        Some(_) => selon.clone().avec(&textes()?.salaire_d_avant_une_absence),
+        None => selon.clone(),
+    })
+}
+
 /// Les textes de l'indemnite de licenciement que la loi donne, ou de l'indemnite speciale de l'inaptitude (`speciale`).
 fn textes_du_licenciement(speciale: bool) -> R<Selon> {
     let licenciement = &permanents::regles()?.indemnite_licenciement;
@@ -1054,7 +1063,8 @@ fn indemnite_de_rupture(
         Some((ans, mois)) => format!(", palier de {} ans de la loi, {} mois de salaire", ans.ans_revolus_dits(), mois.ecrits_sans_zero()),
         None => String::new(),
     };
-    stc.avertissements.push(Avis::info(dit!("Indemnité de {} : {}.", quoi, euros(montant)), &selon_les_deux).en_detail(detail!(
+    let selon = avec_l_absence(&selon_les_deux, absence)?;
+    stc.avertissements.push(Avis::info(dit!("Indemnité de {} : {}.", quoi, euros(montant)), selon).en_detail(detail!(
         "{} mois d'ancienneté{}, salaire de référence {} ({}). La loi donne {}. {}{}",
         anciennete.au_demi_mois_superieur().mois_dits(),
         palier,
@@ -1510,17 +1520,18 @@ fn indemnite_de_licenciement(
     if du <= Montant::ZERO {
         return Ok(());
     }
-    let (phrase, base) = match speciale {
+    let (phrase, base, selon) = match speciale {
         true => (
             dit!("Indemnité spéciale de licenciement : {}.", euros(montant)),
             format!("salaire reconstitué {}. La loi donne le double de l'indemnité légale", euros(salaire_reconstitue(ctx, e)?.d_une_unite())),
+            selon_les_deux.clone(),
         ),
         false => {
             let reference = salaire_de_reference(&mut lue, ctx, compagnie, e, mois, absence)?;
-            (dit!("Indemnité de licenciement : {}.", euros(montant)), format!("salaire de référence {} ({}). La loi donne", euros(reference.retenu), reference.regle))
+            (dit!("Indemnité de licenciement : {}.", euros(montant)), format!("salaire de référence {} ({}). La loi donne", euros(reference.retenu), reference.regle), avec_l_absence(&selon_les_deux, absence)?)
         }
     };
-    stc.avertissements.push(Avis::info(phrase, &selon_les_deux).en_detail(detail!(
+    stc.avertissements.push(Avis::info(phrase, selon).en_detail(detail!(
         "{} mois d'ancienneté, {} {}. {}{}",
         anciennete.au_demi_mois_superieur().mois_dits(),
         base,

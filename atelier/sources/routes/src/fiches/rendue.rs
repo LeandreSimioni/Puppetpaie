@@ -1627,6 +1627,8 @@ fn completer_l_entreprise(ctx: &Contexte, e: &ChampsEntreprise, case: &mut CaseD
         }
     } else if est(CaseEntreprise::PagesDuContrat) && e.pages_du_contrat.dite().is_none() {
         case.prerempli = Some(ValeurDeCase::texte(documents::contrat::pages_du_contrat(e).to_string()));
+    } else if est(CaseEntreprise::HeureEmbauche) && e.heure_embauche.dite().is_none() {
+        case.prerempli = Some(ValeurDeCase::texte(declarations::dpae::heure_d_embauche(e).to_string()));
     }
     Ok(())
 }
