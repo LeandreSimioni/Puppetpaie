@@ -128,7 +128,7 @@ pub static TEXTES: &[Texte] = &[
             // code de la securite sociale -- cinq ans pour le franchir a la
             // hausse, et une annee sous le seuil fait recourir le delai (le
             // `franchir_les_seuils` de `contexte.rs`).
-            Domaine { cle: "assujettissement_fiscal", titre: "Qui doit la formation professionnelle et la taxe d'apprentissage (bloc S21.G00.44 de la DSN)", numeros: &["L6131-1", "L6241-1-1", "L6331-1 A", "L6331-1", "L6331-3", "D6331-72", "L6321-9"] },
+            Domaine { cle: "assujettissement_fiscal", titre: "Qui doit la formation professionnelle et la taxe d'apprentissage (bloc S21.G00.44 de la DSN)", numeros: &["L6131-1", "L6241-1-1", "L6331-1 A", "L6331-1", "L6331-3", "D6331-72", "L6321-9", "D6241-8"] },
             // LE TEMPS PARTIEL ET LA DUREE LEGALE. R242-2
             // du code de la securite sociale permet a l'employeur de corriger
             // le plafond des salaries de L3123-1 a due proportion de leur

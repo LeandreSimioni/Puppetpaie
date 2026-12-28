@@ -183,7 +183,7 @@ pub const ROUTES: &[Fiche] = &[
         geste: "Donne l'effectif moyen d'une année, si l'Urssaf ne l'a pas renvoyé.",
         charge: &ChargeEffectif::CHARGE,
         exemple: r#"{"annee":2024,"valeur":6.5}"#,
-        rend: "annee, valeur et d'où elle vient (l'Urssaf, la compagnie, les paies reprises, la première embauche ; sans annee, l'année connue la plus récente), a_dire (les années inconnues pour payer cette année : elles comptent sous 11 salariés), phrase",
+        rend: "annee, valeur et d'où elle vient (l'Urssaf, la compagnie, les paies reprises, la première embauche ; sans annee, l'année connue la plus récente), a_dire (les années inconnues pour payer cette année : elles comptent sous les seuils), phrase",
         acte: Acte::Ecrit,
         phrase: 450,
         // La fiche de l'employeur la rend en geste, dans son « Avancé », d'ou l'effectif d'une annee se dit et se corrige
@@ -324,7 +324,7 @@ fn effectif(ctx: &Contexte, charge: ChargeEffectif) -> R<EffectifDit> {
             socle::phrase!("{}Les seuils d'effectif de la paie de {} sont connus.", connu, an_paie)
         } else {
             socle::phrase!(
-                "{}L'effectif de {} n'est pas connu : la paie de {} compte la compagnie sous 11 salariés.",
+                "{}L'effectif de {} n'est pas connu : la paie de {} compte la compagnie sous les seuils.",
                 connu,
                 manquent.iter().map(Annee::to_string).collect::<Vec<_>>().join(", "),
                 an_paie

@@ -523,7 +523,7 @@ fn imprevus_declares(
         ));
         // Un signalement (04 ou 05) en est-il parti ? Ce qui ne s'en lit pas refuse la DSN, qui le reporte.
         let envois = crate::obligations::ce_qui_est_parti(ctx, &engagement::imprevus::Imprevu::Arret(a.clone()))??;
-        if !envois.iter().any(|e| declarations::signalement::NatureSignalement::de(e.nature_declaration).is_some()) {
+        if crate::obligations::signalement_du(a.motif)? && !envois.iter().any(|e| declarations::signalement::NatureSignalement::de(e.nature_declaration).is_some()) {
             non_signales += 1;
         }
     }
@@ -536,7 +536,7 @@ fn imprevus_declares(
     if non_signales > 0 {
         avis.avis(
             &Avis::avertir(
-                dit!("{} : le signalement se fait dans les cinq jours, et la DSN ne le remplace pas.", socle::ecran::compte(non_signales, "arrêt jamais signalé", "arrêts jamais signalés")),
+                dit!("{} : la DSN ne remplace pas le signalement.", socle::ecran::compte(non_signales, "arrêt jamais signalé", "arrêts jamais signalés")),
                 &textes.delai_d_un_signalement,
             )
             .en_detail(detail!("Arrêts de travail › Signaler.")),
@@ -2087,7 +2087,7 @@ fn sans_taux_recu<'a>(ctx: &Contexte, paies: impl Iterator<Item = &'a Paie>) -> 
         let paye_le = p.engagement.date_du_versement()?;
         let pourquoi = droit::pas::avertissements(ctx, Some(&[p.salarie.id.clone()]), Some(paye_le), Some(p.engagement.mois))?;
         let demande: String = compagnie::amorcage_demande::en_cours(ctx, &cle_de(p))?
-            .map(|d| format!(" ; taux demandé le {}, réponse attendue avant le {}", d.quand.jj_mm_aaaa(), d.avant.jj_mm_aaaa()))
+            .map(|d| format!(" ; taux demandé le {}, réponse attendue au plus tard le {}", d.quand.jj_mm_aaaa(), d.avant.jj_mm_aaaa()))
             .into_iter()
             .collect();
         // UN TAUX ARRIVE APRES QUE LA PAIE EST PARTIE (ses documents), avant son paiement : rien ne dit qu'aucun taux ne

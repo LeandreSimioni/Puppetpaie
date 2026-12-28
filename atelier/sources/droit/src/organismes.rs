@@ -1436,16 +1436,16 @@ pub fn composer(
                 ),
             ));
         };
-        // La longueur du cahier technique : S21.G00.15.002 de 5 a 9.
+        // Les longueurs du cahier technique (S21.G00.15.002) : cinq (« Pnnnn »), six (« Axxxxx ») ou neuf caracteres.
         let organisme = match organisme {
-            Some(o) if (5..=9).contains(&o.as_str().chars().count()) && !o.as_str().contains(char::is_whitespace) => o,
+            Some(o) if matches!(o.as_str().chars().count(), 5 | 6 | 9) && !o.as_str().contains(char::is_whitespace) => o,
             autre => {
                 let dit = match autre {
                     Some(o) => format!("« {} »", o),
                     None => "vide".to_string(),
                 };
                 return Err(socle::refus!(
-                    "{} : le code de l'organisme ({}) a de 5 à 9 caractères sans espace, comme P0983 pour Audiens. Il est \
+                    "{} : le code de l'organisme ({}) a 5, 6 ou 9 caractères sans espace, comme P0983 pour Audiens. Il est \
 sur le certificat d'adhésion et la fiche de paramétrage DSN.",
                     quoi, dit
                 ));

@@ -690,6 +690,13 @@ impl Fondement {
         self.sources().into_iter().map(|s| &*s.citation).collect()
     }
 
+    /// LE NOMBRE QUE DIT `phrase` ET QU'AUCUN DE SES TEXTES NE DIT ; le numero d'une convention se lit dans sa source.
+    pub fn nombre_non_dit(&self, phrase: &str) -> Option<String> {
+        let conventions: Vec<String> = self.sources().into_iter().filter_map(Source::convention).map(ToString::to_string).collect();
+        let textes: Vec<&str> = self.citations().into_iter().chain(conventions.iter().map(String::as_str)).collect();
+        socle::valeur_de_texte::nombre_non_dit(phrase, &textes)
+    }
+
     /// LES TEXTES QUE LIT UNE COMPAGNIE DE LA CONVENTION `idcc` (aucune : elle n'en dit pas) : les passages de sa
     /// convention, quand le fondement en a ; sinon ceux qui ne sont d'aucune convention (la loi, le BOSS, net-entreprises) ;
     /// sinon ceux d'une autre convention, dits tels (Leandre, 02/12/2026 : « S'il y a de la bonne convention, on prend la

@@ -772,11 +772,11 @@ pub fn afdas_2642(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         lignes.push(l);
     }
     if idcc == IDCC_1790 {
-        avert.push("Montants hors taxes : l'Afdas facture la TVA en plus. Le taux : 0,35 % sous 11 salariés, 0,30 % à partir de 11, sur les salaires des CDI et des CDD.".to_string());
+        avert.push("Montants hors taxes : l'Afdas facture la TVA en plus. Le taux des permanents dépend de votre effectif, compté sans les intermittents.".to_string());
     } else {
-        avert.push("Montants hors taxes : l'Afdas facture la TVA en plus. Le taux du dialogue social est celui de l'Afdas, qui le collecte (0,004 %, de 15 à 2 000 € HT) ; Audiens annonce l'inverse : à confirmer sur le premier appel de l'Afdas.".to_string());
+        avert.push("Montants hors taxes : l'Afdas facture la TVA en plus.".to_string());
     }
-    avert.push("La contribution conventionnelle des intermittents (0,10 % et un forfait) n'est pas ici : elle est traitée comme sous la 3090.".to_string());
+    avert.push("La contribution conventionnelle des intermittents se paie aussi à l'Afdas, hors DSN : elle n'est pas dans ce tableau.".to_string());
     let mut t = Tableau::nouveau(EtatDExport::Afdas2642, format!("Contributions Afdas de {}", branche), p.libelle.clone());
     t.mois = p.mois.clone();
     t.avertissements = avert;

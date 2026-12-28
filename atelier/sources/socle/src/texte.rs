@@ -626,7 +626,89 @@ const fn porte(phrase: &[u8], mot: &[u8]) -> bool {
 pub const fn exiger_une_phrase(dit: &str) {
     exiger_les_accents(dit);
     assert!(!nomme_un_texte(dit), "Une phrase ne nomme pas un texte, elle le lie : `Echec::selon`, ou un avis.");
+    exiger_des_nombres_pris_a_leur_regle(dit);
     exiger_un_lien(dit);
+}
+
+/// UN NOMBRE DU DEHORS NE S'ECRIT PAS DANS UNE PHRASE : une duree, un montant, un taux, une distance, un nombre de salaries
+/// se prend (`{}`) a la regle qui le porte avec son texte, ou se lit dans le texte que la phrase ouvre.
+pub const fn exiger_des_nombres_pris_a_leur_regle(dit: &str) {
+    assert!(!dit_une_mesure(dit), "Une phrase n'écrit pas un nombre et son unité : elle le prend à la règle qui le porte avec son texte.");
+}
+
+/// Un nombre, en chiffres ou en lettres, y est-il suivi de son unite (« 30 % », « cinq jours », « 9 mois ») ? « un » et
+/// « une » sont des articles.
+const fn dit_une_mesure(dit: &str) -> bool {
+    const UNITES: [&str; 13] = ["%", "€", "euro", "jour", "mois", "an", "année", "heure", "semaine", "minute", "salarié", "kilomètre", "km"];
+    let t = dit.as_bytes();
+    let mut i = 1;
+    while i < t.len() {
+        let mut u = 0;
+        while u < UNITES.len() {
+            let unite = UNITES[u].as_bytes();
+            if commence_par(t, i, unite) && finit_un_mot(t, i + unite.len()) && suit_un_nombre(t, i) {
+                return true;
+            }
+            u += 1;
+        }
+        i += 1;
+    }
+    false
+}
+
+/// `mot` commence-t-il a l'octet `i` de `t` ?
+const fn commence_par(t: &[u8], i: usize, mot: &[u8]) -> bool {
+    let mut j = 0;
+    while j < mot.len() {
+        if i + j >= t.len() || t[i + j] != mot[j] {
+            return false;
+        }
+        j += 1;
+    }
+    true
+}
+
+/// Le mot finit-il a l'octet `i`, ou apres la marque de son pluriel ?
+const fn finit_un_mot(t: &[u8], i: usize) -> bool {
+    const fn lettre(t: &[u8], i: usize) -> bool {
+        // 0xC3 ouvre une lettre accentuee.
+        i < t.len() && (t[i].is_ascii_alphabetic() || t[i] == 0xC3)
+    }
+    !lettre(t, i) || (t[i] == b's' && !lettre(t, i + 1))
+}
+
+/// Le mot qui precede l'octet `i`, un blanc entre eux, est-il un nombre ?
+const fn suit_un_nombre(t: &[u8], i: usize) -> bool {
+    const NOMBRES: [&str; 23] = [
+        "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix", "onze", "douze", "treize", "quatorze", "quinze", "seize", "vingt", "vingts", "trente",
+        "quarante", "cinquante", "soixante", "cent", "cents",
+    ];
+    let blancs: [&[u8]; 3] = [b" ", "\u{a0}".as_bytes(), "\u{202f}".as_bytes()];
+    let (mut b, mut fin) = (0, i);
+    while b < blancs.len() {
+        if i >= blancs[b].len() && commence_par(t, i - blancs[b].len(), blancs[b]) {
+            fin = i - blancs[b].len();
+        }
+        b += 1;
+    }
+    let mut debut = fin;
+    while debut > 0 && t[debut - 1].is_ascii_alphanumeric() {
+        debut -= 1;
+    }
+    if debut == fin {
+        return false;
+    }
+    if t[debut].is_ascii_digit() {
+        return true;
+    }
+    let mut n = 0;
+    while n < NOMBRES.len() {
+        if fin - debut == NOMBRES[n].len() && commence_par(t, debut, NOMBRES[n].as_bytes()) && fin < i {
+            return true;
+        }
+        n += 1;
+    }
+    false
 }
 
 /// La fiche de l'employeur, dans une phrase : la page en fait un lien (`droit::page`).

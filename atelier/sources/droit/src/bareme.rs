@@ -198,9 +198,9 @@ pub fn bareme_du_statut(mut bar: Pile, statut: Statut) -> R<Pile> {
             format!(socle::du_logiciel!("Le barème {} ne sait pas payer ce statut."), annee(&bar)),
             socle::mots!(
                 "Statut '{}' : le barème {} ne sait pas le calculer.\n  \
-Il décrit les statuts {}. L'abattement de 30 % sur les taux \
-(arrêté du 24/01/1975) ne vaut que pour les artistes, et il est \
-cuit dans ces taux : s'en servir pour un autre statut donnerait \
+Il décrit les statuts {}. Les taux abattus \
+(arrêté du 24/01/1975) ne valent que pour les artistes, et ce sont \
+ceux de ce barème : s'en servir pour un autre statut donnerait \
 des cotisations d'artiste à quelqu'un qui n'en est pas, sans que \
 rien ne le signale.\n  \
 Ajouter une section par_statut['{}'] au barème.",
@@ -257,7 +257,7 @@ pub fn bareme_de_la_nature(bar: Pile, nat: &Nature) -> R<Pile> {
                 "Contrat de nature '{}' : le barème {} n'a pas de section \
 par_nature['{}'].\n  \
 Le corps de ce barème décrit un INTERMITTENT : Congés \
-Spectacles, chômage majoré, formation à 2 %, assiettes majorées \
+Spectacles, chômage majoré, assiettes majorées \
 pour congés. Un permanent n'a rien de tout cela, et il a en plus \
 une mutuelle santé obligatoire. Le payer avec ce barème-là \
 donnerait des cotisations fausses sans que rien ne le signale.",

@@ -233,39 +233,7 @@
    ]
   }
  },
- "activite_partielle_autorisation": {
-  "quoi": "L'autorisation d'activité partielle, avant, et sa demande de remboursement, après.",
-  "source": {
-   "sources": [
-    {
-     "fichier": "atelier/reference/sources/code-du-travail/xml/L5122-1.xml",
-     "emetteur": "loi",
-     "legifrance": {
-      "code": "travail",
-      "article": "L5122-1",
-      "id": "LEGIARTI000046873593"
-     },
-     "citation": "après autorisation expresse ou implicite de l'autorité administrative"
-    },
-    {
-     "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
-     "emetteur": "loi",
-     "article": "R5122-2",
-     "citation": "adresse au préfet du département où est implanté l'établissement concerné une demande préalable d'autorisation d'activité partielle"
-    },
-    {
-     "fichier": "atelier/reference/sources/code-du-travail/xml/L5122-1.xml",
-     "emetteur": "loi",
-     "legifrance": {
-      "code": "travail",
-      "article": "L5122-1",
-      "id": "LEGIARTI000046873593"
-     },
-     "citation": "n'a pas déposé de demande de versement auprès de l'autorité administrative dans un délai de six mois à compter du terme de la période couverte par l'autorisation"
-    }
-   ]
-  }
- },
+ "activite_partielle_autorisation": {"quoi": "L'autorisation d'activité partielle, avant.", "source": {"sources": [{"fichier": "atelier/reference/sources/code-du-travail/xml/L5122-1.xml", "emetteur": "loi", "legifrance": {"code": "travail", "article": "L5122-1", "id": "LEGIARTI000046873593"}, "citation": "après autorisation expresse ou implicite de l'autorité administrative"}, {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "R5122-2", "citation": "adresse au préfet du département où est implanté l'établissement concerné une demande préalable d'autorisation d'activité partielle"}]}},
  "activite_partielle_et_complement": {
   "quoi": "Ce que l'employeur verse au-delà de l'indemnité d'activité partielle.",
   "source": {
@@ -1158,7 +1126,7 @@
     "article": "L1243-10",
     "id": "LEGIARTI000006901221"
    },
-   "citation": "Lorsque le contrat est conclu avec un jeune pour une période comprise dans ses vacances scolaires ou universitaires ; 3° Lorsque le salarié refuse d'accepter la conclusion d'un contrat de travail à durée indéterminée"
+   "citation": "Lorsque le contrat est conclu avec un jeune pour une période comprise dans ses vacances scolaires ou universitaires ; 3° Lorsque le salarié refuse d'accepter la conclusion d'un contrat de travail à durée indéterminée pour occuper le même emploi ou un emploi similaire, assorti d'une rémunération au moins équivalente"
   }
  },
  "apprentissage_en_cdi": {
@@ -2361,33 +2329,7 @@
    "citation": "Le reçu pour solde de tout compte est établi en double exemplaire. Mention en est faite sur le reçu. L'un des exemplaires est remis au salarié."
   }
  },
- "recu_denonce": {
-  "quoi": "Le salarié peut revenir sur le reçu pendant six mois.",
-  "source": {
-   "sources": [
-    {
-     "fichier": "atelier/reference/sources/code-du-travail/xml/L1234-20.xml",
-     "emetteur": "loi",
-     "legifrance": {
-      "code": "travail",
-      "article": "L1234-20",
-      "id": "LEGIARTI000019071122"
-     },
-     "citation": "Le reçu pour solde de tout compte peut être dénoncé dans les six mois qui suivent sa signature, délai au-delà duquel il devient libératoire pour l'employeur pour les sommes qui y sont mentionnées."
-    },
-    {
-     "fichier": "atelier/reference/sources/code-du-travail/xml/D1234-8.xml",
-     "emetteur": "loi",
-     "legifrance": {
-      "code": "travail",
-      "article": "D1234-8",
-      "id": "LEGIARTI000018537550"
-     },
-     "citation": "Le reçu pour solde de tout compte est dénoncé par lettre recommandée."
-    }
-   ]
-  }
- },
+ "recu_denonce": {"quoi": "Comment le salarié revient sur le reçu.", "source": {"fichier": "atelier/reference/sources/code-du-travail/xml/D1234-8.xml", "emetteur": "loi", "legifrance": {"code": "travail", "article": "D1234-8", "id": "LEGIARTI000018537550"}, "citation": "Le reçu pour solde de tout compte est dénoncé par lettre recommandée."}},
  "comptes_de_la_paie": {
   "quoi": "Les comptes où une paie s'écrit.",
   "source": {

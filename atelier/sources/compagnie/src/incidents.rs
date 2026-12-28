@@ -298,13 +298,21 @@ impl<'de> Deserialize<'de> for EtiquetteDeCaviardage {
     }
 }
 
+/// UN NUMERO DE SECURITE SOCIALE DANS UN TEXTE LIBRE, ce qui part a l'editeur comme ce qui s'importe : 13 chiffres et la
+/// cle de deux, avec ou sans espaces ; un mois de naissance inconnu (20 et plus : S21.G00.30.001) ; un departement corse
+/// (2A, 2B) ; l'outre-mer (departement a trois chiffres), dont les six chiffres qui suivent les deux premiers se lisent
+/// quel que soit leur decoupage. Un Siret colle (14 chiffres) n'y entre pas : la cle est de deux chiffres ou absente.
+pub const MOTIF_DU_NIR: &str = r"\b[12][ \u{a0}]?\d{2}[ \u{a0}]?\d{2}[ \u{a0}]?(?:\d{2}|2[ABab])(?:[ \u{a0}]?\d){6}(?:[ \u{a0}]?\d{2})?\b";
+
+/// UN IBAN DANS UN TEXTE LIBRE, de tout pays : deux lettres, deux chiffres, puis des groupes de quatre.
+pub const MOTIF_DE_L_IBAN: &str = r"\b[A-Z]{2}\d{2}(?:[ \u{a0}]?[A-Z0-9]{4}){2,7}(?:[ \u{a0}]?[A-Z0-9]{1,3})?\b";
+
 fn motifs_a_caviarder() -> &'static [(Regex, EtiquetteDeCaviardage)] {
     static M: OnceLock<Vec<(Regex, EtiquetteDeCaviardage)>> = OnceLock::new();
     M.get_or_init(|| {
         vec![
-            // Avec ou sans les espaces de la carte Vitale (1 84 12 76 451 089 46).
-            (motif(r"\b[12] ?[0-9]{2} ?(?:0[1-9]|1[0-2]) ?[0-9]{2} ?[0-9]{3} ?[0-9]{3}(?: ?[0-9]{1,2})?\b"), EtiquetteDeCaviardage::Nir),
-            (motif(r"\bFR\d{2} ?(?:\d{4} ?){5}\d{3}\b"), EtiquetteDeCaviardage::Iban),
+            (motif(MOTIF_DU_NIR), EtiquetteDeCaviardage::Nir),
+            (motif(MOTIF_DE_L_IBAN), EtiquetteDeCaviardage::Iban),
             (motif(r"\b[A-Z]{4}FR[A-Z0-9]{2}[0-9][A-Z0-9]{0,2}\b"), EtiquetteDeCaviardage::Bic),
             // Le jeton de session de l'interface : le secret du serveur local.
             (motif(r#"(?i)(jeton=)[^&\s\"'\\]+"#), EtiquetteDeCaviardage::Jeton),

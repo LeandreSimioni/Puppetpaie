@@ -26,10 +26,11 @@ use socle::echec::{erreur, Classe, R};
 /// Ce qu'il faut savoir du reçu et du certificat en les remettant.
 pub fn avis_de_remise() -> R<Vec<Avis>> {
     let textes = droit::avis::textes()?;
+    let recu = &droit::regles::regles()?.recu_pour_solde_de_tout_compte;
     Ok(vec![
         Avis::info(dit!("Le reçu s'établit en double : un exemplaire pour le salarié, un pour la compagnie."), &textes.double_du_recu)
             .en_detail(detail!("Il se signe de la main du salarié, avec la mention « pour solde de tout compte ».")),
-        Avis::info(dit!("Le salarié peut dénoncer le reçu, par lettre recommandée, dans les six mois qui suivent sa signature."), &textes.recu_denonce)
+        Avis::info(dit!("Le salarié peut dénoncer le reçu, par lettre recommandée, dans les {} qui suivent sa signature.", recu.denonce_dans), Selon::from(&recu.source).avec(&textes.recu_denonce))
             .en_detail(detail!("Passé ce délai, le reçu libère la compagnie des seules sommes qui y sont inscrites.")),
         Avis::info(dit!("Le certificat dit les dates, les emplois occupés et, s'il y a lieu, le maintien des garanties."), Selon::from(&textes.certificat_de_travail).avec(&textes.maintien_des_garanties))
             .en_detail(detail!("Le maintien vaut pour un salarié qui avait droit aux garanties d'une prévoyance ou d'une complémentaire santé collective, sauf faute lourde. L'organisme assureur apprend la fin du contrat par la DSN : rien d'autre à lui envoyer.")),

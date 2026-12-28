@@ -1395,9 +1395,8 @@ impl Coffre {
         if strip(motdepasse.devoiler()).chars().count() < LONGUEUR_MINIMALE_LOGICIEL {
             return Err(refus(socle::mots!(
                 "Mot de passe du logiciel trop court : {} caractères au moins. \
-                 Il n'est plus seulement un oui ou non depuis le 20/09/2026 -- il \
-                 ouvre le coffre sur une machine qui n'a pas sa clé, donc qui \
-                 volé le fichier peut l'essayer hors ligne. Rien n'a été posé.",
+                 Il ouvre le coffre : qui volerait le fichier pourrait essayer \
+                 des mots de passe sans limite. Rien n'a été posé.",
                 LONGUEUR_MINIMALE_LOGICIEL
             )));
         }

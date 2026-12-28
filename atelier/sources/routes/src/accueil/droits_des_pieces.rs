@@ -4969,7 +4969,10 @@ fn plafond_de(s: &SourceDuPlafond, artiste: bool) -> Result<Montant, PlafondInco
     let r = match (court, contrat) {
         (false, _) => plafond_de_la_periode(paie, &JoursSansRemuneration::aucun(), None, &pss),
         (true, Some(c)) if c.duree() == Duree::UN_JOUR => plafond_urssaf(c, true, &pss, &[c.debut()]),
-        (true, _) => return Err(inconnu("un artiste engagé moins de cinq jours a le plafond de ses journées de travail, que la pièce ne date pas", false)),
+        (true, _) => {
+            let court = droit::regles::regles().map_err(&illisible)?.plafond_d_un_artiste.engagement.nombre();
+            return Err(inconnu(&format!("un artiste engagé moins de {} a le plafond de ses journées de travail, que la pièce ne date pas", court), false));
+        }
     };
     r.map_err(|e| PlafondInconnu { raison: e.phrase.to_string(), le_debut_le_dit: false })
 }
@@ -5742,6 +5745,8 @@ fn estimer(
         "Estimation : l'allocation par jour se dit après la participation retraite de {}, avant la CSG et la CRDS, qui se prennent ensuite ; l'année de chômage compte en plus le délai d'attente et les franchises.",
         taux_dit(t.participation.taux)
     ));
+    // Combien de fois son plafond une paie compte au plus.
+    let fois = socle::texte::virgule(t.limite_du_salaire.plafonds_par_paie);
     // D'ou vient le plafond de chaque paie, avec le debut de son contrat quand la charge le dit (`debuts`).
     let mut sources = Vec::new();
     for x in &du_salaire {
@@ -5794,8 +5799,8 @@ fn estimer(
                     Ok(bas) => {
                         let l = t.limite_de_la_paie(bas);
                         match brut <= l {
-                            true => (Some(l), format!("son plafond ne se connaît pas ({}) ; son brut ne passe pas {}, quatre fois le plafond d'un emploi d'un jour : il compte entier", inconnu.raison, euros(l))),
-                            false => (Some(l), format!("son plafond ne se connaît pas ({}) ; son brut passe {}, quatre fois le plafond d'un emploi d'un jour : il compte entier, comme s'il ne passait pas sa limite", inconnu.raison, euros(l))),
+                            true => (Some(l), format!("son plafond ne se connaît pas ({}) ; son brut ne passe pas {}, {} fois le plafond d'un emploi d'un jour : il compte entier", inconnu.raison, euros(l), fois)),
+                            false => (Some(l), format!("son plafond ne se connaît pas ({}) ; son brut passe {}, {} fois le plafond d'un emploi d'un jour : il compte entier, comme s'il ne passait pas sa limite", inconnu.raison, euros(l), fois)),
                         }
                     }
                     Err(bas) => (None, format!("son plafond ne se connaît pas ({}), ni le plus bas qu'il puisse être ({}) : il compte entier, comme s'il ne passait pas sa limite", inconnu.raison, bas.raison)),
@@ -5856,7 +5861,7 @@ fn estimer(
         Some(BorneDeLAllocation::Plafond) => format!(" ; le calcul donne {}, le plafond est de {}", euros(e.calculee), euros(e.plafond)),
         None => String::new(),
     };
-    let limitee = if sr < total { format!(" ; les paies ne comptent qu'à quatre fois leur plafond : {} de salaire, {} retenus", euros(total), euros(sr)) } else { String::new() };
+    let limitee = if sr < total { format!(" ; les paies ne comptent qu'à {} fois leur plafond : {} de salaire, {} retenus", fois, euros(total), euros(sr)) } else { String::new() };
     precisions.push(format!(
         "{} : A {} pour {} de salaire {}de référence, B {} pour {} h, C {}{}{}.",
         annexe_dite(annexe),
@@ -5874,9 +5879,9 @@ fn estimer(
     let n = lignes.len();
     let mut resume = vec![match (n, sr < total) {
         (0, _) => format!("Salaire de référence : {}, aucune paie ne dit son brut.", euros(sr)),
-        (1, true) => format!("Salaire de référence : {}, votre paie ({}), comptée à quatre fois son plafond au plus.", euros(sr), euros(total)),
+        (1, true) => format!("Salaire de référence : {}, votre paie ({}), comptée à {} fois son plafond au plus.", euros(sr), euros(total), fois),
         (1, false) => format!("Salaire de référence : {}, votre paie.", euros(sr)),
-        (_, true) => format!("Salaire de référence : {}, vos {} paies ({}), chacune comptée à quatre fois son plafond au plus.", euros(sr), n, euros(total)),
+        (_, true) => format!("Salaire de référence : {}, vos {} paies ({}), chacune comptée à {} fois son plafond au plus.", euros(sr), n, euros(total), fois),
         (_, false) => format!("Salaire de référence : {}, vos {} paies.", euros(sr), n),
     }];
     if let Some(a) = &annuel {
@@ -5994,16 +5999,19 @@ fn viser(
     };
     // Le plafond se dit sur la base de la visee, apres la participation retraite : celle du salaire qui y mene ; sans ce
     // salaire, le plafond se dit tel quel, et sa base avec lui.
+    let fois = socle::texte::virgule(t.limite_du_salaire.plafonds_par_paie);
     let arret = match (au_plus, pour_le_plafond) {
         (Some(m), Some(s)) if m < s => format!(
-            "Ce qui arrête la hausse, c'est la limite des paies : chacune ne compte qu'à quatre fois son plafond, soit au plus {} de salaire de référence et {} par jour, avant le plafond de {} par jour.",
+            "Ce qui arrête la hausse, c'est la limite des paies : chacune ne compte qu'à {} fois son plafond, soit au plus {} de salaire de référence et {} par jour, avant le plafond de {} par jour.",
+            fois,
             euros(m),
             euros(apres_de(m)?),
             euros(apres_de(s)?)
         ),
         (_, Some(s)) => format!("Au-delà de {} par jour, le plafond, l'allocation ne monte plus : il y faut {} de salaire de référence.", euros(apres_de(s)?), euros(s)),
         (Some(m), None) => format!(
-            "Les paies ne comptent qu'à quatre fois leur plafond : au plus {} de salaire de référence, soit {} par jour.",
+            "Les paies ne comptent qu'à {} fois leur plafond : au plus {} de salaire de référence, soit {} par jour.",
+            fois,
             euros(m),
             euros(apres_de(m)?)
         ),
@@ -6048,7 +6056,7 @@ fn viser(
                 euros(m),
                 euros(apres_de(m)?)
             )),
-            _ => vide(format!("Il faudrait {} de salaire de référence ; les paies des 12 mois n'ont aucun brut à augmenter.", euros(cible))),
+            _ => vide(format!("Il faudrait {} de salaire de référence ; les paies de la période comptée n'ont aucun brut à augmenter.", euros(cible))),
         });
     };
     // Une paie dont le plafond ne se connait pas, augmentee au-dela de la plus basse limite qu'elle puisse avoir : la
@@ -6090,8 +6098,8 @@ fn viser(
     let vises = dits(vise_en_cachets, vise_en_heures);
     let aujourdhui = dits(en_cachets, en_heures);
     let reponse = match vises.is_empty() {
-        false => format!("Il faudrait {}, sur vos paies des 12 mois (aujourd'hui : {}).", vises.join(", ou "), aujourdhui.join(", ")),
-        true => format!("Il faudrait {} de salaire de référence sur vos paies des 12 mois (aujourd'hui : {}).", euros(cible), euros(sr)),
+        false => format!("Il faudrait {}, sur vos paies de la période comptée (aujourd'hui : {}).", vises.join(", ou "), aujourdhui.join(", ")),
+        true => format!("Il faudrait {} de salaire de référence sur vos paies de la période comptée (aujourd'hui : {}).", euros(cible), euros(sr)),
     };
     let (sens, ecart) = if k >= Coefficient::UN { ("augmentée", k - Coefficient::UN) } else { ("baissée", Coefficient::UN - k) };
     let arret = format!(
@@ -6144,7 +6152,7 @@ fn manque_dit(m: &ManqueDeLAnnee, fin: Jour) -> String {
     match m {
         ManqueDeLAnnee::JoursTravailles => "La franchise de congés payés ne se compte pas : une paie ne dit pas ses jours de travail, ou sa nature ; le chômage dit est au plus.".to_string(),
         ManqueDeLAnnee::DelaiDAttente => "Le délai d'attente ne se compte pas : il est de 7 jours si aucun ne vous a été appliqué dans les 12 mois ; le chômage dit est au plus.".to_string(),
-        ManqueDeLAnnee::SalairesDeLaPeriode => "La franchise de salaires ne se compte pas : une paie des 12 mois ne dit pas son brut ; le chômage dit est au plus.".to_string(),
+        ManqueDeLAnnee::SalairesDeLaPeriode => "La franchise de salaires ne se compte pas : une paie de la période comptée ne dit pas son brut ; le chômage dit est au plus.".to_string(),
         ManqueDeLAnnee::Smic => format!("La franchise de salaires ne se compte pas : le SMIC du {} manque ; le chômage dit est au plus.", fin.jj_mm_aaaa()),
         ManqueDeLAnnee::SalaireDuMois(mois) => format!(
             "En {}, une paie ne dit pas son brut : le plafond du cumul ne se compte pas, et le chômage du mois est au plus.",
@@ -6416,10 +6424,12 @@ fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>
     let franchise_salaires = match &sans.salaires {
         Some(f) => {
             precisions.push(format!(
-                "Franchise salaires : {} jours, de vos salaires sur le SMIC mensuel de {}, et de votre salaire journalier moyen sur trois SMIC journaliers de {}.",
+                "Franchise salaires : {} jours, de vos salaires sur le SMIC mensuel de {}, et de votre salaire journalier moyen sur {} SMIC journaliers de {}, moins {} jours.",
                 jours_dits(f.franchise.jours),
                 euros(f.smic_mensuel),
-                euros(f.smic_journalier)
+                socle::texte::virgule(t.franchise_salaires.smic_journaliers),
+                euros(f.smic_journalier),
+                jours_dits(t.franchise_salaires.jours_deduits)
             ));
             ("Franchise salaires".to_string(), moins(somme(|m| m.franchise_salaires)))
         }
@@ -6529,7 +6539,7 @@ fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>
     let rapporte = match exemples.is_empty() {
         true => None,
         false => {
-            regle_du_jour.push_str(&format!(" Le salaire de chaque exemple est votre moyenne sur vos paies des 12 mois : {}.", moyennes.join(", et ")));
+            regle_du_jour.push_str(&format!(" Le salaire de chaque exemple est votre moyenne sur vos paies de la période comptée : {}.", moyennes.join(", et ")));
             precisions.push(regle_du_jour);
             Some(CeQueRapporteUnJourDit { titre: UN_JOUR_DE_TRAVAIL, exemples })
         }
@@ -6775,7 +6785,7 @@ fn cout_du_travail(
     }
     if couts.len() < paies.len() {
         precisions.push(format!(
-            "Ce que coûte votre travail à l'employeur ne se dit pas : {} de vos {} paies des 12 mois ne disent pas ce qu'elles coûtent (seul un bulletin le dit : ni une attestation employeur, ni une image, ni une ligne prévue).",
+            "Ce que coûte votre travail à l'employeur ne se dit pas : {} de vos {} paies de la période comptée ne disent pas ce qu'elles coûtent (seul un bulletin le dit : ni une attestation employeur, ni une image, ni une ligne prévue).",
             paies.len() - couts.len(),
             paies.len()
         ));

@@ -386,7 +386,8 @@
    },
    "activite-partielle": {
     "voir": [
-     "avis-base.json/activite_partielle_autorisation"
+     "avis-base.json/activite_partielle_autorisation",
+     "regles-base.json/demande_du_remboursement_de_l_activite_partielle"
     ],
     "source": [
      {

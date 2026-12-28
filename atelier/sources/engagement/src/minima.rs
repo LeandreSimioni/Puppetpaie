@@ -762,7 +762,7 @@ impl<'a> Cx<'a> {
             return Err(droit::fiche::CaseARemplir::du_salarie(&self.fiche.id, &crate::qui_de(self.fiche)?.to_string(), CasePieceSalarie::PosteDepuis).refus(
                     socle::echec::Classe::CaseExigee,
                 socle::mots!(
-                    "La fiche de {} ne dit pas depuis quand ce poste est le sien, et le minimum de la grille administrative de la 3090 en dépend : un échelon de plus après 5, 10, 15 et 20 ans dans l'entreprise et la fonction. Le dire sur sa fiche (« Dans ce poste depuis »).",
+                    "La fiche de {} ne dit pas depuis quand ce poste est le sien, et le minimum de la grille administrative de la 3090 en dépend : l'échelon suit l'ancienneté dans l'entreprise et la fonction. Le dire sur sa fiche (« Dans ce poste depuis »).",
                     crate::qui_de(self.fiche)?
                 ),
                 ));

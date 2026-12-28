@@ -44,9 +44,9 @@ const AIDES: &[(engagement::saisie::Champ, &str)] = {
         (Champ::AnneeDApprentissage, "L'année de sa formation au premier jour du contrat ; elle avance seule chaque année."),
         (Champ::FinDApprentissage, "Pour un CDI qui commence par un apprentissage : le dernier jour de l'apprentissage."),
         (Champ::FinDeProfessionnalisation, "Pour un CDI qui commence par une professionnalisation : le dernier jour de celle-ci."),
-        (Champ::GratificationHoraire, "Obligatoire au-delà de deux mois de stage, et alors au moins 15 % du plafond horaire de la Sécurité sociale."),
-        (Champ::HeuresDePresence, "Les heures où le stagiaire a été présent ce mois. Vide : ses jours travaillés, 7 heures par jour."),
-        (Champ::BacPro, "Son salaire minimum en dépend jusqu'à 26 ans."),
+        (Champ::GratificationHoraire, "Obligatoire pour un stage long ; la loi en fixe alors le minimum."),
+        (Champ::HeuresDePresence, "Les heures où le stagiaire a été présent ce mois. Vide : ses jours travaillés."),
+        (Champ::BacPro, "Son salaire minimum en dépend quand il est jeune."),
         (Champ::DiplomePrepare, "Le niveau du diplôme qu'il prépare : la DSN le déclare."),
         (Champ::PeriodeEssaiJours, "La durée de la période d'essai que le contrat prévoit ; vide : aucune."),
         (Champ::PersonneRemplacee, "Le contrat d'un remplacement nomme la personne remplacée et sa qualification."),
@@ -62,7 +62,7 @@ const AIDES: &[(engagement::saisie::Champ, &str)] = {
         (Champ::SalaireReconstitue, "Le salaire mensuel qu'il aurait reçu à son poste, primes comprises. Vide : celui du contrat."),
         (Champ::CongeParentalPartiel, "Le premier jour de son congé parental à temps partiel, s'il est en cours et qu'il a été engagé à temps plein."),
         (Champ::CongesPris, "Du premier au dernier jour, dans ce mois. La suite se saisit sur le mois suivant."),
-        (Champ::PrecariteDue, "Deux cas à dire : l'étudiant pendant ses vacances, et le salarié qui refuse un CDI."),
+        (Champ::PrecariteDue, "Deux cas à dire : l'étudiant pendant ses vacances, et le salarié qui refuse un CDI équivalent."),
         (Champ::DatePaiement, "Le jour du virement de ce contrat, s'il diffère de celui de la configuration."),
         (Champ::Lieu, "Le lieu que le contrat imprime quand une ligne de paie n'en dit pas."),
         (Champ::Jours, "Les jours travaillés que la DSN déclare : ceux que les jours cochés disent, pour un CDDU."),
@@ -93,7 +93,7 @@ const LES_I: &[(engagement::saisie::Champ, fn(&TextesDesAvis) -> R<CeQueDitLeI>)
             Ok(CeQueDitLeI::regle(detail!("Obligatoire au-delà de {} de stage, et alors au moins {} % du plafond horaire de la Sécurité sociale. Jusque-là elle ne cotise pas ; ce qui dépasse cotise.", r.obligatoire.duree.nombre(), part), r.textes_de_la_gratification()))
         }),
         (Champ::Niveau, |_| Ok(CeQueDitLeI::comment(detail!("Le niveau de ce métier dans la grille de la convention : la DSN en déclare le cadre et le classement ; la prime d'ancienneté et le minimum de l'aide en dépendent.")))),
-        (Champ::AnneeDApprentissage, |t| Ok(CeQueDitLeI::regle(detail!("L'année de sa formation au premier jour du contrat ; elle avance seule chaque année. Pour une licence professionnelle préparée en un an, choisir la 2e."), &t.apprentissage_en_un_an))),
+        (Champ::AnneeDApprentissage, |t| Ok(CeQueDitLeI::regle(detail!("L'année de sa formation au premier jour du contrat ; elle avance seule chaque année. Pour une licence professionnelle, choisir la 2e."), &t.apprentissage_en_un_an))),
         (Champ::FinDApprentissage, |t| Ok(CeQueDitLeI::regle(detail!("Pour un CDI qui commence par un apprentissage : son dernier jour. Jusque-là il est payé en apprenti, ensuite comme tout CDI. Le contrat est le Cerfa FA13, à envoyer à votre Opco."), &t.apprentissage_en_cdi))),
         (Champ::FinDeProfessionnalisation, |t| Ok(CeQueDitLeI::regle(detail!("Pour un CDI qui commence par une professionnalisation : son dernier jour. Le contrat est un Cerfa, à envoyer à votre Opco."), &t.professionnalisation_en_cdi))),
         (Champ::BacPro, |_| {
@@ -112,7 +112,7 @@ const LES_I: &[(engagement::saisie::Champ, fn(&TextesDesAvis) -> R<CeQueDitLeI>)
         (Champ::SalaireReconstitue, |t| Ok(CeQueDitLeI::regle(detail!("Le salaire mensuel qu'il aurait reçu s'il avait continué à travailler à son poste, primes comprises. Vide, c'est le salaire du contrat : ajoutez-y ses primes."), &t.indemnite_speciale_d_inaptitude))),
         (Champ::CongeParentalPartiel, |t| Ok(CeQueDitLeI::regle(detail!("Le premier jour du congé parental à temps partiel en cours au licenciement, pour un salarié engagé à temps plein : l'indemnité se calcule sur son salaire à temps complet."), &t.conge_parental_a_temps_partiel))),
         (Champ::MotifRupture, |t| Ok(CeQueDitLeI::regle(detail!("Un contrat à durée déterminée que l'employeur rompt avant son terme, hors faute grave, force majeure ou inaptitude, ouvre droit pour le salarié à des dommages et intérêts : au moins ce qu'il aurait gagné jusqu'au terme."), &t.cdd_rompu_avant_terme))),
-        (Champ::PrecariteDue, |t| Ok(CeQueDitLeI::regle(detail!("Deux cas ne se lisent pas dans le contrat, et l'indemnité n'y est pas due : l'étudiant pendant ses vacances, et le salarié qui refuse un CDI. Dire lequel."), &t.precarite_non_due))),
+        (Champ::PrecariteDue, |t| Ok(CeQueDitLeI::regle(detail!("Deux cas ne se lisent pas dans le contrat, et l'indemnité n'y est pas due : l'étudiant pendant ses vacances, et le salarié qui refuse un CDI pour le même emploi, ou un emploi similaire, payé au moins autant. Dire lequel."), &t.precarite_non_due))),
     ]
 };
 
@@ -144,7 +144,7 @@ pub(crate) mod phrases {
     pub(crate) const PIECE_ABSENTE: &str = "N'est plus dans le dossier du mois.";
     pub(crate) const IMPORT_NATURES: &str = "Un bulletin de paie ne dit pas si le contrat est un CDI ou un CDD ; la DSN déposée du même mois pourrait le dire. Sinon, dites-le pour chacun : la DSN et les documents de fin de contrat en dépendent.";
     pub(crate) const IMPORT_NUMERO: &str = "Le numéro du contrat : la rubrique S21.G00.40.009 de sa dernière DSN.";
-    pub(crate) const IMPORT_QUOTITE: &str = "La durée du travail, en heures par mois : la rubrique S21.G00.40.013 de la DSN.";
+    pub(crate) const IMPORT_QUOTITE: &str = "La durée du travail, en heures par mois : la rubrique S21.G00.40.013 de la DSN, quand elle compte en heures.";
     pub(crate) const IMPORT_RIEN: &str = "Rien de neuf à importer";
     pub(crate) const IMPORT_COPIES: &str = "Les fichiers lus sont copiés dans l'historique de la compagnie ; gardez-les aussi dans le dossier d'import : une version suivante du logiciel pourra en lire davantage.";
 }
@@ -1695,7 +1695,7 @@ fn coulisses_fictives() -> Coulisses {
             ["La sauvegarde", "Pour une compagnie réelle, à l'ouverture puis toutes les vingt minutes quand quelque chose a changé, le dossier de la compagnie (saisies, bulletins, contrats, déclarations, retours, journal) part dans son propre Google Drive. Seul ce qui a changé repart, et rien de ce qui est effacé sur le poste ne l'est dans le Drive. Les mots de passe, eux, ne quittent jamais l'ordinateur. Le logiciel ne voit dans le Drive que ce qu'il y a lui-même créé."],
             ["Les mises à jour", "Au lancement, le logiciel regarde si l'éditeur a publié une nouvelle version. Il la télécharge en arrière-plan, vérifie qu'elle est bien signée par l'éditeur, et l'installe au démarrage suivant, sans rien demander. Une version qui change un calcul de paie le dit en une phrase ; une version marquée « exigée » (une norme DSN qui change) bloque les dépôts réels tant qu'elle n'est pas installée."],
             ["Ici", "La sauvegarde ne tourne pas : aucun compte Google n'est lié, rien ne quitte le poste. La mise à jour, elle, est celle du logiciel : elle se fait de la même façon, qu'on ouvre une compagnie fictive ou réelle. Le bandeau dit « À jour » parce que la relève des retours, elle, est jouée."],
-            ["L'horloge", "Cette compagnie est un exemple. Ce qui arrive à sa date limite entre deux ouvertures s'y fait tout seul : le 1er du mois, le mois s'écrit ; le jour d'une embauche, sa DPAE part et son contrat revient signé ; le 15, la DSN du mois précédent part, puis les documents aux salariés ; fin janvier, l'année passée se clôt. Avant la date limite, c'est à vous : une DPAE faite deux jours avant, ou une DSN le 14, ne se refait pas. Ajoutez ou retirez un contrat : à votre retour, le mois est réécrit et tout est à jour."],
+            ["L'horloge", "Cette compagnie est un exemple. Ce qui arrive à sa date limite entre deux ouvertures s'y fait tout seul : le 1er du mois, le mois s'écrit ; le jour d'une embauche, sa DPAE part et son contrat revient signé ; à l'échéance, la DSN du mois précédent part, puis les documents aux salariés ; fin janvier, l'année passée se clôt. Avant la date limite, c'est à vous : une DPAE faite deux jours avant, ou une DSN le 14, ne se refait pas. Ajoutez ou retirez un contrat : à votre retour, le mois est réécrit et tout est à jour."],
         ],
     }
 }

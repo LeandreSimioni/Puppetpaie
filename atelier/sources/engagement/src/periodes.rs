@@ -315,9 +315,9 @@ changement du premier jour d'un mois, sur sa fiche ({}).",
     // mois ; ce refus-ci la garde si cela changeait.
     if let Some(p) = parts.iter().find(|p| p.deduction_forfaitaire.is_some()) {
         return Err(socle::refus!(
-            "{} : la paie de ce mois se découpe en périodes élémentaires, et la période du {} porte une déduction \
-forfaitaire spécifique. Ni la réduction générale sous déduction (bornée à 130 %), ni le plafond annuel de 7 600 EUR ne se \
-partagent entre périodes d'après un texte déposé. Rien n'est calculé.",
+            "{} : la paie de ce mois se découpe en périodes, et celle du {} porte une déduction forfaitaire \
+spécifique. Aucun texte ne dit comment la réduction générale et le plafond annuel de la déduction se partagent alors. Rien \
+n'est calculé.",
             eng.qui(),
             p.engagement.periode_payee()?.debut().jj_mm_aaaa()
         ));

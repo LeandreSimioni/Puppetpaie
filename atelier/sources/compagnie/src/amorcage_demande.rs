@@ -149,7 +149,7 @@ pub fn a_combler(ctx: &Contexte, paies: &[Paie], motif: NatureDEvenementDeclench
         };
         match en_cours(ctx, cle)? {
             Some(d) if !forcer => {
-                l.pourquoi_pas = format!("demande déjà partie le {}, réponse attendue avant le {}", d.quand.jj_mm_aaaa(), d.avant.jj_mm_aaaa());
+                l.pourquoi_pas = format!("demande déjà partie le {}, réponse attendue au plus tard le {}", d.quand.jj_mm_aaaa(), d.avant.jj_mm_aaaa());
             }
             _ => {
                 if let Err(e) = am::verifier(p, motif, TypeDeLaDeclaration::Normale, None) {
@@ -256,8 +256,8 @@ pub fn produire(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, paies: &[Pai
         format!("Constitués le {}", d.constitution.jj_mm_aaaa()),
         String::new(),
         format!("Un signalement par individu : {} fichier(s) à déposer.", retenus.len()),
-        "La DGFiP répond sous cinq jours ouvrés, par un compte-rendu métier de".into(),
-        "nature 94 que la relève des retours ramassera comme les autres.".into(),
+        "La DGFiP répond par un compte-rendu métier, que la relève des retours".into(),
+        "ramassera comme les autres.".into(),
         String::new(),
         "DEMANDES :".into(),
     ];

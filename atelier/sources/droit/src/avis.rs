@@ -27,6 +27,7 @@ pub const fn verifier_le_detail(detail: &str) {
     if nomme_un_texte(detail) {
         panic!("{}", NOMME);
     }
+    socle::texte::exiger_des_nombres_pris_a_leur_regle(detail);
 }
 
 /// LE VERROU DES ENDROITS QU'UN AVIS NOMME (`dit!`, `detail!`) : chacun s'ouvre d'un clic.
@@ -45,6 +46,7 @@ pub const fn verifier(phrase: &str) {
     if let Some(faute) = faute(phrase) {
         panic!("{}", faute);
     }
+    socle::texte::exiger_des_nombres_pris_a_leur_regle(phrase);
 }
 
 /// Ce qu'une phrase a de trop pour etre celle d'un avis ; rien, si elle est courte et ne nomme aucun texte.
@@ -270,7 +272,8 @@ impl Raison {
 
 /// CE QUE LE « i » D'UNE CASE DIT : comment la remplir, qui n'enonce aucune regle ; et la regle qu'elle suit, avec le texte
 /// qui la dit. L'un des deux au moins. Une donnee livree l'ecrit `{comment, regle, source}` : une regle sans texte, un
-/// texte nomme au lieu d'etre lie, ou un taux glisse dans `comment`, et la table ne se lit pas.
+/// nombre que ses textes ne disent pas, un texte nomme au lieu d'etre lie, ou un taux glisse dans `comment`, et la table
+/// ne se lit pas.
 #[derive(Debug, Clone, PartialEq, serde::Deserialize)]
 #[serde(try_from = "IEcrit")]
 pub struct CeQueDitLeI {
@@ -295,6 +298,11 @@ impl TryFrom<IEcrit> for CeQueDitLeI {
         let dits: Vec<String> = i.comment.into_iter().chain(i.regle.clone()).collect();
         if let Some(d) = dits.iter().find(|d| nomme_un_texte(d)) {
             return Err(format!("{} : {}", d, NOMME));
+        }
+        if let (Some(regle), Some(source)) = (&i.regle, &i.source) {
+            if let Some(nombre) = source.nombre_non_dit(regle) {
+                return Err(format!("{} : « {} » n'est dans aucun de ses textes", regle, nombre));
+            }
         }
         match (dits.is_empty(), i.regle, i.source) {
             (true, _, _) => Err("un « i » dit quelque chose : `comment`, ou `regle` et sa `source`".to_string()),
@@ -475,7 +483,7 @@ pub struct TextesDesAvis {
     pub deduction_par_annee: TexteDAvis,
     /// Une déduction pour frais professionnels ne descend pas l'assiette sous le SMIC.
     pub deduction_et_smic: TexteDAvis,
-    /// L'autorisation d'activité partielle, avant, et sa demande de remboursement, après.
+    /// L'autorisation d'activité partielle, avant.
     pub activite_partielle_autorisation: TexteDAvis,
     /// Ce que l'employeur verse au-delà de l'indemnité d'activité partielle.
     pub activite_partielle_et_complement: TexteDAvis,
@@ -835,7 +843,7 @@ pub struct TextesDesAvis {
     pub maintien_des_garanties: TexteDAvis,
     /// Le reçu pour solde de tout compte s'établit en double.
     pub double_du_recu: TexteDAvis,
-    /// Le salarié peut revenir sur le reçu pendant six mois.
+    /// Comment le salarié revient sur le reçu.
     pub recu_denonce: TexteDAvis,
     /// Les comptes où une paie s'écrit.
     pub comptes_de_la_paie: TexteDAvis,

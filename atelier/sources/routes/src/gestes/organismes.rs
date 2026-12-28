@@ -196,7 +196,7 @@ fn dire(lu: Lus, enregistre: bool, mut temps: Vec<TempsDeLaCase<ContratSaisi>>) 
         // Ce que les textes donnent ne se saisit pas ; le reste est une partie a saisir.
         let mut parties = Vec::new();
         if !ligne.organisme_fixe {
-            parties.push(PartieDeLaFiche::texte("organisme", ORGANISME, "De 5 à 9 caractères, sans espace : sur le certificat d'adhésion et la fiche de paramétrage DSN.".to_string(), Some("P0983".to_string())));
+            parties.push(PartieDeLaFiche::texte("organisme", ORGANISME, "5, 6 ou 9 caractères, sans espace : sur le certificat d'adhésion et la fiche de paramétrage DSN.".to_string(), Some("P0983".to_string())));
         }
         if !ligne.libelle_fixe {
             parties.push(PartieDeLaFiche::texte("libelle", REFERENCE, "De 1 à 30 caractères : sur la fiche de paramétrage DSN de l'organisme.".to_string(), None));

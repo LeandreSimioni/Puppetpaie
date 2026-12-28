@@ -762,7 +762,7 @@ impl Engagement {
             }
             PlaceDuMois::Seul | PlaceDuMois::Dernier => Some(
                 Avis::info(dit!("Le contrat finit le {} : après cette paie, signalez sa fin (« Fin de contrat »).", fin.jj_mm_aaaa()), &textes.fin_d_un_contrat).en_detail(detail!(
-                    "Le bulletin porte le solde de tout compte. La fin se signale dans les cinq jours ouvrés, et l'attestation France Travail part avec. Le salarié reçoit aussi son certificat de travail et son reçu pour solde de tout compte."
+                    "Le bulletin porte le solde de tout compte. L'attestation France Travail part avec le signalement de la fin. Le salarié reçoit aussi son certificat de travail et son reçu pour solde de tout compte."
                 )),
             ),
             PlaceDuMois::Premier | PlaceDuMois::Milieu => None,
@@ -1954,7 +1954,7 @@ fn double_residence_au_logement(textes: &TextesDesAvis) -> RegleADire {
 /// celle de l'installation dans le nouveau logement (§ 1610 : les frais de sa remise en service et en etat).
 fn installation_en_mobilite(textes: &TextesDesAvis) -> RegleADire {
     (
-        detail!("Sans double résidence, c'est une mobilité professionnelle : l'indemnité s'exonère dans la limite par jour de l'hébergement provisoire, pendant 9 mois au plus, quand l'ancien logement est à 50 km au moins du nouvel emploi et à 1 h 30 au moins de trajet."),
+        detail!("Sans double résidence, c'est une mobilité professionnelle : l'indemnité s'exonère dans la limite par jour de l'hébergement provisoire, pour le temps et la distance que le texte fixe."),
         Selon::from(&textes.installation_en_mobilite),
     )
 }
@@ -2201,7 +2201,7 @@ pub(crate) fn abonnement_au_dela(lignes: Vec<LignePaie>, regles: &Regles, qui: &
         if let (true, Some(prix), Some(part)) = (regles.de(&x.rubrique) == ABONNEMENT_TRANSPORT, x.base, x.taux_majoration) {
             if part > socle::grandeurs::Taux::CENT_POUR_CENT {
                 return Err(socle::refus!(
-                    "{} : l'abonnement de transport est pris en charge à {} % : au-delà du prix entier, ce n'est plus un remboursement. Ramenez-le à 100 % au plus, et versez le reste en prime.",
+                    "{} : l'abonnement de transport est pris en charge à {} % : au-delà du prix entier, ce n'est plus un remboursement. Ramenez-le au prix entier, et versez le reste en prime.",
                     qui,
                     socle::texte::virgule(part)
                 ));

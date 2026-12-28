@@ -1296,6 +1296,16 @@ pub(crate) fn a_plat(texte: &str) -> String {
     t
 }
 
+/// LE NOMBRE QU'UNE PHRASE DIT ET QU'AUCUN DE SES TEXTES NE DIT, tel qu'elle l'ecrit : une phrase ne porte pas un nombre que
+/// sa citation ne porte pas. « un » et « une » sont des articles, pas des nombres.
+pub fn nombre_non_dit(phrase: &str, textes: &[&str]) -> Option<String> {
+    let plat = |t: &str| a_plat(t).replace("premier", "1er");
+    let dits: Vec<Decimal> = textes.iter().flat_map(|t| nombres_de(&plat(t)).into_iter().map(|(_, n, _)| n).collect::<Vec<_>>()).collect();
+    let phrase = plat(phrase);
+    let article = |avant: &str, n: Decimal| n == Decimal::ONE && phrase[avant.len()..].starts_with("un");
+    nombres_de(&phrase).into_iter().find(|(avant, n, _)| !article(avant, *n) && !dits.contains(n)).map(|(avant, _, reste)| phrase[avant.len()..phrase.len() - reste.len()].to_string())
+}
+
 /// Les nombres que dit `texte`, en chiffres et en lettres, chacun entre ce qui le precede et ce qui le suit.
 fn nombres_de(texte: &str) -> Vec<(&str, Decimal, &str)> {
     let mut out = Vec::new();

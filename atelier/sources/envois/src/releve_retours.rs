@@ -1283,7 +1283,7 @@ pub fn ranger(ctx: &Contexte, branchement: Branchement, rapporte: Rapporte, suit
                 CanalDesRetours::Dsn => &textes.retours_de_la_dsn_gardes,
                 CanalDesRetours::Dpae => &textes.retours_de_la_dpae_gardes,
             };
-            let phrase = socle::mots!("Retour nature {} publié le {}, jamais lu : il ne se télécharge plus après trois mois.", r.nature_retour, publie);
+            let phrase = socle::mots!("Retour nature {} publié le {}, jamais lu : il est trop ancien pour se télécharger.", r.nature_retour, publie);
             suites.retires.push((r.nature_retour, url, erreur(Classe::Organisme, phrase).selon(texte)));
         }
     }

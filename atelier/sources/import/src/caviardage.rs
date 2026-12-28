@@ -544,13 +544,8 @@ fn motifs() -> &'static Motifs {
         siret: motif(r"(?i)\bsir[eé][tn]\b[ \t:.°]*(\d{3}[ \u{a0}]?\d{3}[ \u{a0}]?\d{3}(?:[ \u{a0}]?\d{5})?)\b"),
         objet: motif(r"(?i)\bobjet\b[ \t:]*([0-9][0-9A-Z]{7,13})\b"),
         courriel: motif(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)+"),
-        // Tout IBAN : deux lettres, deux chiffres, puis des groupes de quatre.
-        iban: motif(r"\b[A-Z]{2}\d{2}(?:[ \u{a0}]?[A-Z0-9]{4}){2,7}(?:[ \u{a0}]?[A-Z0-9]{1,3})?\b"),
-        // 13 chiffres + cle de 2, avec ou sans espaces ; departement corse (2A, 2B) ; mois 20 et
-        // plus (naissance inconnue) ; outre-mer (departement a 3 chiffres) : 6 chiffres apres le
-        // departement a 2 chiffres, quel que soit le decoupage. Un Siret colle (14 chiffres) n'y
-        // entre pas : la cle est de deux chiffres ou absente.
-        nir: motif(r"\b[12][ \u{a0}]?\d{2}[ \u{a0}]?\d{2}[ \u{a0}]?(?:\d{2}|2[ABab])(?:[ \u{a0}]?\d){6}(?:[ \u{a0}]?\d{2})?\b"),
+        iban: motif(compagnie::incidents::MOTIF_DE_L_IBAN),
+        nir: motif(compagnie::incidents::MOTIF_DU_NIR),
         nir_etiquette: motif(r"(?i)(?:s[ée]curit[ée]\s+sociale|\bNIR\b|\bINSEE\b)[ \t:.°]*([12][0-9ABab \u{a0}]{12,22}[0-9])\b"),
         // La date qui suit « naissance » ou « ne(e) le », sur la ligne ou au debut de la suivante.
         naissance: motif(

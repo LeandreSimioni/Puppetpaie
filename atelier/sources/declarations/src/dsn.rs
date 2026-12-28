@@ -5273,9 +5273,9 @@ fn periode_d_affectation(cotisee: &Periode) -> R<PeriodeDAffectation> {
     let ((a1, m1), (a2, m2)) = ((premier.annee(), premier.numero()), (dernier.annee(), dernier.numero()));
     if a1 != a2 {
         return Err(refus!(
-            "S21.G00.55.004 : une base de prévoyance couvre du {} au {}, à cheval sur deux années civiles ; la période \
-d'affectation est « une période civile complète [...] contenant la ou les périodes cotisées » (norme p. 260) et aucune \
-ne les contient toutes deux. Rien n'est écrit.",
+            "S21.G00.55.004 : une base de prévoyance couvre du {} au {}, de part et d'autre d'un 1er janvier ; la période \
+d'affectation est « une période civile complète [...] contenant la ou les périodes cotisées » et aucune \
+ne les contient toutes. Rien n'est écrit.",
             debut.jjmmaaaa(),
             fin.jjmmaaaa()
         ));

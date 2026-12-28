@@ -81,6 +81,7 @@ pub(crate) fn heure_chomee(regle: &ActivitePartielle, smic: MontantUnitaire, t: 
 /// ne sait pas compter. `saisi` : le taux que la compagnie a dit elle-meme.
 pub(crate) fn avis(regle: &ActivitePartielle, h: &HeureChomee, saisi: Option<MontantUnitaire>, heures: Heures) -> R<Vec<Avis>> {
     let (de_la_regle, textes) = (&regle.indemnite.source, textes()?);
+    let demande = &droit::regles::regles()?.demande_du_remboursement_de_l_activite_partielle;
     let compte = match saisi {
         Some(taux) => Avis::info(dit!("{} h d'activité partielle, payées {} l'heure, le taux que vous avez saisi.", virgule(heures), euros_du_taux(taux)), de_la_regle),
         None => Avis::info(dit!("{} h d'activité partielle, payées {} l'heure.", virgule(heures), euros_du_taux(h.indemnite)), de_la_regle).en_detail(detail!(
@@ -98,7 +99,8 @@ pub(crate) fn avis(regle: &ActivitePartielle, h: &HeureChomee, saisi: Option<Mon
         Avis::info(dit!("L'État rembourse {} l'heure : demandez l'autorisation avant.", euros_du_taux(h.allocation)), &regle.remboursement.source)
             .et_selon(&regle.minimum_du_remboursement.source)
             .et_selon(&textes.activite_partielle_autorisation)
-            .en_detail(detail!("Le remboursement se demande ensuite, dans les six mois qui suivent la période autorisée.")),
+            .et_selon(&demande.source)
+            .en_detail(detail!("Le remboursement se demande ensuite, dans les {} qui suivent la période autorisée.", demande.dans)),
     );
     if let Some(plus) = saisi.filter(|d| *d > h.indemnite) {
         avis.push(

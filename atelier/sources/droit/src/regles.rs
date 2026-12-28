@@ -48,6 +48,8 @@ regles! {
         pub exoneration_de_la_taxe_d_apprentissage: ExonerationDeLaTaxeDApprentissage,
         pub taxe_d_apprentissage_des_associations: TaxeDApprentissageDesAssociations,
         pub reponse_de_la_dgfip: ReponseDeLaDgfip,
+        pub recu_pour_solde_de_tout_compte: RecuPourSoldeDeToutCompte,
+        pub demande_du_remboursement_de_l_activite_partielle: DemandeDuRemboursement,
         pub decisions: Decisions,
     }
 }
@@ -623,6 +625,21 @@ regle! {
     /// Le temps que la DGFiP prend pour rendre un taux (`compagnie::amorcage_demande`).
     pub struct ReponseDeLaDgfip {
         pub delai: JoursOuvres,
+    }
+}
+
+regle! {
+    /// Le temps, depuis sa signature, ou le salarie peut denoncer son recu (`documents::fin_de_contrat`).
+    pub struct RecuPourSoldeDeToutCompte {
+        pub denonce_dans: Duree<EnMois>,
+    }
+}
+
+regle! {
+    /// Le temps, depuis la fin de la periode autorisee, ou l'activite partielle se fait rembourser
+    /// (`engagement::activite_partielle`).
+    pub struct DemandeDuRemboursement {
+        pub dans: Duree<EnMois>,
     }
 }
 

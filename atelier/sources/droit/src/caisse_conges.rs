@@ -119,7 +119,7 @@ pub fn emploi_permanent_en_usage(nat: &Nature, sal: &SalarieDuContrat) -> R<Opti
     let textes = crate::avis::textes()?;
     let avis = Avis::avertir(dit!("{} n'est pas dans la liste des métiers de l'intermittence : choisissez un CDI ou un CDD.", m.libelle()), &textes.metiers_de_l_usage)
         .et_selon(&textes.conges_d_un_cdd)
-        .en_detail(crate::detail!("Les Congés Spectacles ne couvrent pas ce métier : l'employeur doit une indemnité de congés payés, au moins 10 % du brut, à ajouter en ligne. Si la carte n'offre ni CDI ni CDD, cochez « La compagnie emploie aussi des salariés au mois »."));
+        .en_detail(crate::detail!("Les Congés Spectacles ne couvrent pas ce métier : l'employeur doit une indemnité de congés payés, à ajouter en ligne. Si la carte n'offre ni CDI ni CDD, cochez « La compagnie emploie aussi des salariés au mois »."));
     Ok(Some(avis))
 }
 

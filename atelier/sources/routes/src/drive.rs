@@ -289,7 +289,7 @@ fn avant_de_supprimer(vu: &DossierVu, le_sien: bool, maintenant: socle::paris::M
     } else if vu.derniere.is_none() {
         l.push("Un poste d'une ancienne version s'en sert peut-être encore.".to_string());
     }
-    l.push("Le dossier va à la corbeille de Google, avec tout ce qu'il porte : on l'en sort pendant 30 jours.".to_string());
+    l.push("Le dossier va à la corbeille de Google, avec tout ce qu'il porte : on l'en sort tant que Google l'y garde.".to_string());
     l
 }
 
@@ -693,7 +693,7 @@ fn supprimer(ctx: &droit::contexte::Contexte, dossier: &IdDrive, mdp: Option<&so
     let vus = compagnie::sur_le_drive::voir(corbeille.drive(), racine_drive).map_err(|e| e.echec)?;
     let vu = compagnie::sur_le_drive::le_dossier(vus, dossier, racine_drive).map_err(|e| e.echec)?;
     corbeille.mettre(&vu.id).map_err(|e| e.echec)?;
-    let phrase = relu_apres(&ctx.racine, socle::phrase!("« {} » est dans la corbeille de Google : on l'en sort pendant 30 jours.", vu.nom));
+    let phrase = relu_apres(&ctx.racine, socle::phrase!("« {} » est dans la corbeille de Google : on l'en sort tant que Google l'y garde.", vu.nom));
     Ok(DossierSupprime { phrase, dossier: vu.nom })
 }
 

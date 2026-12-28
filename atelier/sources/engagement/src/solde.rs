@@ -852,7 +852,7 @@ fn indemnite_de_rupture(
         if vise && mise.cadre_de_direction.is_some_and(|demande| demande.atteintes(anciennete)) {
             stc.avertissements.push(
                 Avis::avertir(
-                    dit!("Cadre de direction : si les six mois de salaire minimum de votre convention donnent plus que la loi, écrivez-les dans « {} ».", crate::carte::libelle(LA_CASE)),
+                    dit!("Cadre de direction : si l'indemnité de votre convention, en mois de salaire minimum, dépasse celle de la loi, écrivez-la dans « {} ».", crate::carte::libelle(LA_CASE)),
                     &mise.selon,
                 )
                 .en_detail(detail!("Votre convention ne dit pas de quel salaire minimum il s'agit : le logiciel compte ce que la loi donne.")),

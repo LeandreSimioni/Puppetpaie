@@ -434,7 +434,7 @@ fn simuler(inst: &Path, s: socle::forme::SaisieDouce<ChargeSimulerUnePaie>) -> R
         Some(t) => match droit::pas::TauxDePas::du_taux(t) {
             Some(x) => Some(x),
             None => {
-                sous.dire(cle!(C, taux_impot), socle::forme::case_refusee(champ(cle!(C, taux_impot))?.libelle.texte(), "un taux de 0 à 100 %, à deux décimales au plus."));
+                sous.dire(cle!(C, taux_impot), socle::forme::case_refusee(champ(cle!(C, taux_impot))?.libelle.texte(), "un taux de moins de 100 %, à deux décimales au plus."));
                 None
             }
         },
@@ -651,7 +651,7 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
     // (`droit::communes`) : la seule commune du code, ou celle qu'on choisit parmi les siennes. Sans elle, le calcul attend.
     if droit::contexte::EffectifsParAnnee::des_effectifs(effectifs.as_ref(), &entreprise).doit_le_versement_mobilite(annee)? {
         let Some(cp) = c.code_postal.as_ref() else {
-            sous.dire(cle!(C, code_postal), "À partir de onze salariés, le versement mobilité dépend de la commune du siège.".to_string());
+            sous.dire(cle!(C, code_postal), "À partir de onze salariés, le versement mobilité dépend de la commune où l'on travaille : ici, celle du siège.".to_string());
             return Ok(IssueDeLaSimulation::Attend("Dites le code postal du siège."));
         };
         let communes = droit::communes::du_code_postal(cp.as_ref())?;
