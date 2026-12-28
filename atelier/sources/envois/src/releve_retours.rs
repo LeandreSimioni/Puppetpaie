@@ -521,8 +521,9 @@ pub fn noter_vus(ctx: &Contexte, entrees: &[Annonce], canal: CanalDesRetours) ->
 pub enum PlageDuReleve {
     /// LE RELEVE COMPLET (celui de l'ouverture) : toutes les natures, depuis l'instant jusqu'ou le releve complet
     /// precedent du canal a lu (`ReleveComplet`), jusqu'a maintenant ; il avance cet instant. Sans releve complet
-    /// precedent, ou s'il remonte plus loin, la plage remonte de `jusqu_a` avant maintenant.
-    Complete { jusqu_a: std::time::Duration },
+    /// precedent, ou s'il remonte plus loin, la plage remonte a tout ce que le SI DSN garde (`debut_de_la_retention`), ou
+    /// de `jusqu_a` avant maintenant quand on l'a dit.
+    Complete { jusqu_a: Option<std::time::Duration> },
     /// UNE PLAGE BORNEE, qui n'avance rien (suivre un depot, le releve avant un ordre, l'enquete de l'editeur). `nature` :
     /// la seule nature de retour que ce releve prend (le releve avant un ordre ne lit que les bilans) ; aucune : toutes.
     /// Un retour d'une autre nature n'est ni trouve, ni telecharge, ni note vu : le releve suivant de toutes les natures
@@ -552,10 +553,6 @@ impl PlageDuReleve {
 /// releve comme la DSN.
 const RECOUVREMENT: std::time::Duration = UNE_JOURNEE;
 
-/// L'HORIZON DU RELEVE COMPLET : sans releve complet precedent, ou quand il remonte plus loin, la plage part de
-/// quatre-vingt-dix jours avant maintenant (Léandre, 19/11/2026 : « il faut toujours prendre 90 jours »). Un releve qui remonte moins loin que cela n'est pas complet.
-pub const HORIZON_DU_RELEVE_COMPLET: std::time::Duration = socle::temps::jours_de_24_heures(90);
-
 /// JUSQU'OU LE DERNIER RELEVE COMPLET A LU, sur un canal, ET CE QUI RESTE A REPRENDRE : `retours/releve-complet.json` (la
 /// DSN), `retours/dpae/releve-complet.json` (la DPAE), a cote du journal des vus. `lu_jusqu_a` : la fin de la derniere
 /// tranche que le releve complet a listee sans echec, toutes celles d'avant listees aussi. `a_reprendre` : les retours
@@ -573,8 +570,8 @@ pub const HORIZON_DU_RELEVE_COMPLET: std::time::Duration = socle::temps::jours_d
 /// listée sans échec, et les retours listés pas encore vus (leur annonce, `retours::Annonce`, telle que la liste l'a
 /// rendue). La liste coûte, pas la reprise : un retour à reprendre ne retient pas l'instant ; le relevé complet suivant
 /// liste depuis l'instant, moins le recouvrement, et reprend ces retours par leur annonce, par le même chemin qu'un
-/// retour listé (une archive déjà sur le disque se relit sans réseau) ; vus, ils en sortent ; publiés depuis plus de
-/// quatre-vingt-dix jours (§ 8.2), ils en sortent notés vus, chez l'éditeur comme un retour retiré. Un retour repris
+/// retour listé (une archive déjà sur le disque se relit sans réseau) ; vus, ils en sortent ; publiés avant ce que le
+/// SI DSN garde (`debut_de_la_retention`), ils en sortent notés vus, chez l'éditeur comme un retour retiré. Un retour repris
 /// n'est pas compté nouveau. La liste filtre sur la publication, la mise à disposition du retour (guide de l'API DSN
 /// v6.9, § 3.4.2 et § 3.4.4) : un retour publié tard tombe dans le relevé suivant. Le relevé complet n'appelle pas la
 /// recherche avant l'heure que sa dernière réponse a fixée (`Cadence`, § 8.3.1) : il s'arrête là, et le suivant reprend
@@ -1003,13 +1000,14 @@ pub struct Rapporte {
     arret: Option<Echec>,
 }
 
-/// LA PLAGE QUE L'ALLER A LISTEE : `complete` (l'horizon d'un releve complet, `PlageDuReleve::Complete`), son debut et sa
+/// LA PLAGE QUE L'ALLER A LISTEE : `complete` (l'instant ou un releve complet remonte au plus loin,
+/// `PlageDuReleve::Complete`), son debut et sa
 /// fin, et `lu_jusqu_a` : la fin de la derniere tranche listee sans echec, toutes celles d'avant listees aussi.
 ///
 /// Ce que l'aller a lu de la liste d'une plate-forme : la plage, complète ou non, et jusqu'où elle a été lue) ; une
 /// pièce annoncée que l'aller n'a pas rapportée (la plate-forme muette, la pièce retirée, une panne.
 struct PlageListee {
-    complete: Option<std::time::Duration>,
+    complete: Option<Moment>,
     debut: Moment,
     fin: Moment,
     lu_jusqu_a: Option<Moment>,
@@ -1085,8 +1083,12 @@ impl Rapporte {
         let (debut, fin, nature, complete, precedent) = match plage {
             PlageDuReleve::Complete { jusqu_a } => {
                 let precedent = releve_complet(racine, canal)?;
-                let debut = depart_du_releve_complet(precedent.as_ref(), maintenant, jusqu_a)?.0;
-                (debut, maintenant, None, Some(jusqu_a), precedent)
+                let au_plus_loin = match jusqu_a {
+                    Some(d) => maintenant.moins_duree(d).ok_or_else(|| socle::echec::refus(socle::date::HORS_CALENDRIER))?,
+                    None => debut_de_la_retention(maintenant)?,
+                };
+                let debut = depart_du_releve_complet(precedent.as_ref(), maintenant, au_plus_loin)?.0;
+                (debut, maintenant, None, Some(au_plus_loin), precedent)
             }
             PlageDuReleve::Bornee { debut, fin, nature } => (debut, fin, nature, None, None),
         };
@@ -1198,18 +1200,17 @@ impl Rapporte {
 }
 
 /// D'OU REPART UN RELEVE COMPLET, a `fin`, apres `precedent` : l'instant ou il s'etait arrete, moins le recouvrement,
-/// jamais plus loin que `jusqu_a` avant `fin` ; et s'il lit tout ce qu'un releve complet doit lire (`entiere`).
+/// jamais avant `au_plus_loin` ; et s'il lit tout ce qu'un releve complet doit lire (`entiere`).
 /// Un instant retenu posterieur a `fin` (une montre en avance le jour ou il a ete ecrit) ne dit rien : la plage repart du
-/// plus loin, comme sans releve precedent. UNE PLAGE ENTIERE est celle que l'appelant n'a pas raccourcie (`jusqu_a` plus
-/// court que l'horizon laisserait un trou entre l'instant retenu et le debut de cette plage, que l'instant avance
+/// plus loin, comme sans releve precedent. UNE PLAGE ENTIERE est celle que l'appelant n'a pas raccourcie (`au_plus_loin`
+/// apres `debut_de_la_retention` laisserait un trou entre l'instant retenu et le debut de cette plage, que l'instant avance
 /// refermerait pour toujours).
-fn depart_du_releve_complet(precedent: Option<&ReleveComplet>, fin: Moment, jusqu_a: std::time::Duration) -> R<(Moment, bool)> {
-    let au_plus_loin = fin.moins_duree(jusqu_a).ok_or_else(|| socle::echec::refus(socle::date::HORS_CALENDRIER))?;
+fn depart_du_releve_complet(precedent: Option<&ReleveComplet>, fin: Moment, au_plus_loin: Moment) -> R<(Moment, bool)> {
     let repris = match precedent.filter(|c| c.lu_jusqu_a <= fin) {
         Some(c) => Some(c.lu_jusqu_a.moins_duree(RECOUVREMENT).ok_or_else(|| socle::echec::refus(socle::date::HORS_CALENDRIER))?),
         None => None,
     };
-    let entiere = jusqu_a >= HORIZON_DU_RELEVE_COMPLET || repris.is_some_and(|r| r >= au_plus_loin);
+    let entiere = au_plus_loin <= debut_de_la_retention(fin)? || repris.is_some_and(|r| r >= au_plus_loin);
     let depart = match repris {
         Some(r) => r.max(au_plus_loin),
         None => au_plus_loin,
@@ -1249,9 +1250,9 @@ pub fn ranger(ctx: &Contexte, branchement: Branchement, rapporte: Rapporte, suit
     // celui de la montre), depuis la ou le releve complet repart maintenant (`depart_du_releve_complet`) : l'aller ne
     // laisse aucun trou entre l'instant retenu et le debut de ce qu'il a liste.
     let (precedent, complet) = match &plage {
-        Some(PlageListee { complete: Some(jusqu_a), debut, fin, .. }) => {
+        Some(PlageListee { complete: Some(au_plus_loin), debut, fin, .. }) => {
             let precedent = releve_complet(&ctx.racine, canal)?;
-            let (depart, entiere) = depart_du_releve_complet(precedent.as_ref(), *fin, *jusqu_a)?;
+            let (depart, entiere) = depart_du_releve_complet(precedent.as_ref(), *fin, *au_plus_loin)?;
             let a_la_date_reelle = socle::temps::jour_de_paris() == socle::temps::jour_de_la_montre();
             (precedent, a_la_date_reelle && entiere && *debut <= depart)
         }

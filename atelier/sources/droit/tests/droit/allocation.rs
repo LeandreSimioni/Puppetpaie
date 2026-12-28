@@ -14,7 +14,7 @@ fn l_exemple_6_du_guide_donne_64_78_euros() {
     let sr: Montant = en_texte("18000").unwrap();
     let nht: Heures = en_texte("800").unwrap();
     let plafond: Montant = en_texte("1000").unwrap();
-    let e = t.estimer(AnnexeChomage::Viii, sr, nht, plafond);
+    let e = t.estimer(&t.sur_douze_mois(AnnexeChomage::Viii), sr, nht, plafond);
     let m = |x: &str| -> Montant { en_texte(x).unwrap() };
     assert_eq!((e.a, e.b, e.c, e.retenue), (m("39.80"), m("12.20"), m("12.78"), m("64.78")));
 }

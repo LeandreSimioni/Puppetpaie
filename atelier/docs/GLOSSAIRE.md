@@ -1088,6 +1088,7 @@ lisent au-dessus du type, dans le code.
 | sorte DSN d'une rubrique | `SorteDsnDeRubrique` | `droit/src/catalogue.rs` |
 | annexe du règlement d'assurance chômage | `AnnexeChomage` | `droit/src/emplois.rs` |
 | allocation journalière estimée d'un intermittent | `Estimation` | `droit/src/allocation.rs` |
+| formule de l'allocation avec ses diviseurs (douze mois, ou période allongée à la réadmission) | `FormuleAppliquee` | `droit/src/allocation.rs` |
 | affiliation d'un intermittent à une fin de contrat | `Affiliation` | `droit/src/allocation.rs` |
 | limite mensuelle d'un mois de la fenêtre des droits | `MoisCompte` | `droit/src/cumul.rs`, `droit/src/catalogue.rs` |
 | période indemnisée par la Sécurité sociale hors d'un contrat, dans le compte des droits d'un intermittent | `NatureDeLaPeriode` | `droit/src/cumul.rs`, `droit/src/catalogue.rs` |
@@ -1323,8 +1324,8 @@ fournies par l'organisme de prévoyance » (`X [1,30]`).
 - **durée mesurée** : ce qu'a pris un passage de l'ouverture, la séance du coffre, l'âge d'un doublon, l'âge de la
   dernière ouverture, le délai et l'âge d'un verrou ; ses écritures : `socle::temps::ecrit` ; un temps écoulé, de la
   montre ou entre deux instants (`Moment::depuis`, `plus_duree`, `moins_duree`) ; ni une durée de droit (des jours de
-  calendrier), ni des heures de travail. Des jours de 24 heures (la fenêtre des retours qu'un relevé remonte) en sont
-  une (`socle::temps::jours_de_24_heures`), un délai d'attente du réseau aussi, le temps entre deux passages de la
+  calendrier), ni des heures de travail. Des jours de 24 heures (ceux de retours qu’on demande au relevé) en sont
+  une, un délai d'attente du réseau aussi, le temps entre deux passages de la
   veille, et le délai d'un verrou et son âge (`disque::verrou` : un verrou d'un fichier daté du futur, d'une horloge
   reculée, dit son avance). Ses écritures sont toutes dans `socle::temps::ecrit` : dans un fichier, en secondes au
   dixième, en millisecondes, en minutes ou en jours entiers, dites par l'attribut serde du champ ; dans une phrase, en

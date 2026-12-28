@@ -7,7 +7,7 @@
 //!   en faudra davantage (`butoir`).
 //! - L'ALLOCATION JOURNALIERE, ESTIMEE (art. 14 et 16) : AJ = A + B + C, A du salaire de reference, B des heures
 //!   travaillees, C de l'allocation journaliere minimale ; pas moins que le plancher de l'annexe, pas plus que le plafond ;
-//!   sur les 365 jours, avec les diviseurs de l'annexe.
+//!   a la readmission, une periode allongee change les diviseurs de A et de B (`Allocation::a_l_affiliation`).
 //! - LA LIMITE DU SALAIRE DE REFERENCE (art. 11 §3) : chaque paie n'y compte qu'a la limite de ses dates
 //!   (`Allocation::limite_des_paies`, `salaire_limite`, `facteur_vise`).
 //!
@@ -33,7 +33,7 @@ use socle::mois::Annee;
 use socle::arrondi::{Arrondi, ArrondiMontre};
 use socle::echec::R;
 use socle::valeur_de_texte::{Borne, Diviseur, FractionDeTexte};
-use socle::grandeurs::{Cachets, Coefficient, Heures, HeuresParUnite, Jours, Montant, Taux};
+use socle::grandeurs::{Cachets, Coefficient, Heures, HeuresParUnite, Jours, Montant, MontantUnitaire, NonNul, Taux};
 
 regles! {
     /// `allocation-intermittents.json`, entier. Le compte des heures en prend ses valeurs (`cumul::Constantes`).
@@ -380,18 +380,36 @@ impl Allocation {
         p.par_jour.de((pss_annuel * p.plafonds_de_la_securite_sociale).fois_taux(p.part)).au_centime()
     }
 
+    /// LA FORMULE DE L'ANNEXE `annexe` SUR LES DOUZE MOIS : ses diviseurs sont ceux que l'annexe ecrit.
+    pub fn sur_douze_mois(&self, annexe: AnnexeChomage) -> FormuleAppliquee {
+        let f = self.formule(annexe);
+        FormuleAppliquee { annexe, diviseur_du_salaire: f.diviseur_du_salaire.nombre(), diviseur_des_heures: f.diviseur_des_heures.nombre() }
+    }
+
+    /// LA FORMULE DE L'ANNEXE `annexe` A L'AFFILIATION `a`, sous le SMIC horaire `smic` du dernier jour de la periode : a la
+    /// readmission, une periode allongee change les diviseurs (art. 14 : « le diviseur de la branche "A" est égal au nombre
+    /// d'heures exigé sur la période de référence multiplié par le SMIC horaire », celui de B « au nombre d'heures
+    /// exigées » ; le SMIC « au dernier jour de la période de référence », circulaire Unedic 2018-04). `None` : la periode est allongee, et le SMIC de ce jour manque.
+    pub fn a_l_affiliation(&self, annexe: AnnexeChomage, a: &Affiliation, smic: Option<MontantUnitaire>) -> Option<FormuleAppliquee> {
+        let douze_mois = self.sur_douze_mois(annexe);
+        if a.periodes_en_plus.est_nul() {
+            return Some(douze_mois);
+        }
+        Some(FormuleAppliquee { diviseur_du_salaire: NonNul::de(a.heures_exigees * smic?)?, diviseur_des_heures: NonNul::de(a.heures_exigees)?, ..douze_mois })
+    }
+
     /// LA PARTIE A : l'allocation minimale fois la part du salaire de reference `sr`, jusqu'au seuil puis au-dela, sur le
-    /// diviseur de l'annexe.
-    fn partie_a(&self, f: &Formule, sr: Montant) -> Montant {
-        let diviseur = f.diviseur_du_salaire.nombre();
+    /// diviseur du salaire.
+    fn partie_a(&self, applique: &FormuleAppliquee, sr: Montant) -> Montant {
+        let (f, diviseur) = (self.formule(applique.annexe), applique.diviseur_du_salaire);
         let (bas, haut) = (sr.min(f.seuil_du_salaire), (sr - f.seuil_du_salaire).max(Montant::ZERO));
         self.arrondi.de_chaque_partie.de(self.aj_minimale.montant * (diviseur.part(bas) * f.part_du_salaire + diviseur.part(haut) * f.part_du_salaire_au_dela))
     }
 
     /// LA PARTIE B : l'allocation minimale fois la part des heures travaillees `nht`, jusqu'au seuil puis au-dela, sur le
-    /// diviseur de l'annexe.
-    fn partie_b(&self, f: &Formule, nht: Heures) -> Montant {
-        let diviseur = f.diviseur_des_heures.nombre();
+    /// diviseur des heures.
+    fn partie_b(&self, applique: &FormuleAppliquee, nht: Heures) -> Montant {
+        let (f, diviseur) = (self.formule(applique.annexe), applique.diviseur_des_heures);
         let (bas, haut) = (nht.min(f.seuil_des_heures), (nht - f.seuil_des_heures).max(Heures::ZERO));
         self.arrondi.de_chaque_partie.de(self.aj_minimale.montant * (diviseur.part(bas) * f.part_des_heures + diviseur.part(haut) * f.part_des_heures_au_dela))
     }
@@ -401,11 +419,11 @@ impl Allocation {
         self.arrondi.de_chaque_partie.de(self.aj_minimale.montant * f.part_fixe)
     }
 
-    /// L'ALLOCATION DE L'ANNEXE `annexe` pour le salaire de reference `sr` et les heures travaillees `nht`, sous le plafond
+    /// L'ALLOCATION QUE DONNE `applique` pour le salaire de reference `sr` et les heures travaillees `nht`, sous le plafond
     /// `plafond` (`Allocation::plafond`).
-    pub fn estimer(&self, annexe: AnnexeChomage, sr: Montant, nht: Heures, plafond: Montant) -> Estimation {
-        let f = self.formule(annexe);
-        let (a, b) = (self.partie_a(f, sr), self.partie_b(f, nht));
+    pub fn estimer(&self, applique: &FormuleAppliquee, sr: Montant, nht: Heures, plafond: Montant) -> Estimation {
+        let f = self.formule(applique.annexe);
+        let (a, b) = (self.partie_a(applique, sr), self.partie_b(applique, nht));
         let c = self.partie_c(f);
         let calculee = a + b + c;
         let (retenue, borne) = if calculee < f.plancher {
@@ -415,28 +433,28 @@ impl Allocation {
         } else {
             (calculee, None)
         };
-        Estimation { annexe, a, b, c, calculee, plancher: f.plancher, plafond, retenue, borne }
+        Estimation { annexe: applique.annexe, a, b, c, calculee, plancher: f.plancher, plafond, retenue, borne }
     }
 
-    /// LE SALAIRE DE REFERENCE QU'UNE ALLOCATION VISEE `visee` DEMANDE, sous l'annexe `annexe`, les heures `nht` restant
+    /// LE SALAIRE DE REFERENCE QU'UNE ALLOCATION VISEE `visee` DEMANDE, sous `applique`, les heures `nht` restant
     /// ce qu'elles sont : la partie A qu'il faut (`visee` moins B et C), ramenee a son salaire, la formule lue a l'envers.
-    pub fn salaire_vise(&self, annexe: AnnexeChomage, visee: Montant, nht: Heures, plafond: Montant) -> R<Visee> {
-        let f = self.formule(annexe);
+    pub fn salaire_vise(&self, applique: &FormuleAppliquee, visee: Montant, nht: Heures, plafond: Montant) -> R<Visee> {
+        let f = self.formule(applique.annexe);
         if visee > plafond {
             return Ok(Visee::AuDelaDuPlafond);
         }
         if visee <= f.plancher {
             return Ok(Visee::DesLePlancher);
         }
-        let b = self.partie_b(f, nht);
+        let b = self.partie_b(applique, nht);
         let c = self.partie_c(f);
         let a = visee - b - c;
         if a <= Montant::ZERO {
             return Ok(Visee::SansSalaire);
         }
         let aj = self.aj_minimale.montant;
-        let du_seuil = self.partie_a(f, f.seuil_du_salaire);
-        let diviseur = f.diviseur_du_salaire.nombre().grandeur();
+        let du_seuil = self.partie_a(applique, f.seuil_du_salaire);
+        let diviseur = applique.diviseur_du_salaire.grandeur();
         // Le salaire qu'une partie A demande, a la part `p` du salaire.
         let salaire = |reste: Montant, p: Coefficient| -> R<Montant> {
             let fois = reste.rapport(aj).and_then(|r| r.sur(p)).ok_or_else(|| socle::fichiers::absent("part_du_salaire"))?;
@@ -467,6 +485,15 @@ impl Allocation {
         }
         Ok(Ok(limite.au_centime()))
     }
+}
+
+/// LA FORMULE D'UNE ANNEXE, AVEC LES DIVISEURS QUI S'APPLIQUENT : ceux de l'annexe sur douze mois
+/// (`Allocation::sur_douze_mois`), ou ceux d'une periode allongee a la readmission (`Allocation::a_l_affiliation`).
+#[derive(Debug, Clone, Copy)]
+pub struct FormuleAppliquee {
+    pub annexe: AnnexeChomage,
+    pub diviseur_du_salaire: NonNul<Montant>,
+    pub diviseur_des_heures: NonNul<Heures>,
 }
 
 /// CE QU'UNE ANNEXE DONNE : ses trois parties, leur somme, et l'allocation retenue entre son plancher et le plafond.

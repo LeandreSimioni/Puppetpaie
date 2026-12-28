@@ -15,7 +15,7 @@
     {
       "depuis": 2026,
       "taux": 0.5,
-      "note": "L'assiette est la tranche A. Pour un intermittent non cadre, elle se calcule sur une base annuelle ; pour un intermittent cadre, plafond journalier fois jours travaillés. L'export prend le BRUT et le dit : il est égal à la tranche A tant que le brut reste sous le plafond, et l'export signale le salarié dont le brut d'un mois dépasse le plafond mensuel -- celui-là, la base se recalcule à la main.",
+      "note": "L'assiette est la tranche A : la régularisation la lit dans la base plafonnée que la DSN du mois déclare (S21.G00.78, 02), abattue quand le salarié a la déduction forfaitaire (la page des employeurs du CASC-SVP : « T1 Agirc Arrco, éventuellement abattue »).",
       "source": {
         "idcc": "3090",
         "emetteur": "convention",

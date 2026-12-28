@@ -3687,15 +3687,21 @@ struct EstimationDite {
     refaire: SalaireEstime,
 }
 
+/// Le SMIC horaire du jour `j`, au bareme livre ; `None` : aucun bareme de ce jour.
+fn smic_horaire_au(j: &Jour) -> R<Option<socle::grandeurs::MontantUnitaire>> {
+    Ok(droit::contexte::socle_livre_au(j)?.ok().and_then(|p| droit::contexte::smic_en_vigueur(&p.smic_horaire, j)).map(|(_, v)| v))
+}
+
 /// CE QUI REFAIT UNE ESTIMATION, chaque paie augmentee ou baissee dans la meme proportion (comme l'allocation visee,
 /// `viser`) : chaque paie du salaire de reference, son brut et sa limite (`droit::allocation::salaire_limite`), les heures
-/// travaillees, le plafond de l'allocation, et le salaire annuel de reference quand il s'applique (art. 11 §2).
+/// travaillees, le plafond de l'allocation, le salaire annuel de reference quand il s'applique (art. 11 §2), et la formule.
 #[derive(Debug)]
 struct SalaireEstime {
     bruts: Vec<(Montant, Option<Montant>)>,
     nht: Heures,
     plafond: Montant,
     annuel: Option<droit::allocation::SalaireAnnuel>,
+    applique: droit::allocation::FormuleAppliquee,
 }
 
 impl SalaireEstime {
@@ -5454,7 +5460,7 @@ fn par_periode(r: &droit::allocation::Readmission) -> String {
 /// `chomage-intermittents/francetravail-guide-intermittents-20261020.txt` : « les salaires au titre des heures
 /// d'enseignement ne sont pas retenus dans le SR ») ; une paie qui mele l'enseignement a d'autres heures sans dire son
 /// salaire a part : rien ne s'estime, et la raison dit laquelle. Les heures travaillees : celles du montant (sans
-/// l'enseignement : `Position::heures_montant`). Sur les 365 jours, les diviseurs de A et B sont ceux de l'annexe.
+/// l'enseignement : `Position::heures_montant`). Les diviseurs de A et B : `Allocation::a_l_affiliation`.
 /// UNE LIGNE PREVUE, qui ne dit que sa fin, compte entiere sans rien demander (Leandre, 27/11/2026) ; quand son brut passe la
 /// limite d'une paie d'un jour, elle peut etre limitee : l'estimation suppose que non, et la remarque de la paie le dit.
 #[allow(clippy::too_many_arguments)]
@@ -5494,6 +5500,18 @@ fn estimer(
         }
     }
     let plafond = t.plafond(pss_annuel);
+    let Some(applique) = t.a_l_affiliation(annexe, aff, smic_horaire_au(&fin)?) else {
+        return Ok(Err(format!("le SMIC du {} manque", fin.jj_mm_aaaa())));
+    };
+    if !aff.periodes_en_plus.est_nul() {
+        precisions.push(format!(
+            "Votre période est allongée : A se divise par {} ({} h au SMIC du {}), et B par {} h.",
+            euros(applique.diviseur_du_salaire.grandeur()),
+            dit(aff.heures_exigees),
+            fin.jj_mm_aaaa(),
+            dit(aff.heures_exigees)
+        ));
+    }
     // Les heures travaillees : celles du montant, et celles des arrets et conges a cinq heures par jour (le guide de
     // France Travail, l. 506-511 : NHT).
     let nht = p.heures_travaillees();
@@ -5605,9 +5623,9 @@ fn estimer(
         ));
     }
     let total: Montant = bruts.iter().fold(Montant::ZERO, |a, (b, _)| a + *b);
-    let refaire = SalaireEstime { bruts, nht, plafond, annuel };
+    let refaire = SalaireEstime { bruts, nht, plafond, annuel, applique };
     let (sr, de_la_partie_a) = refaire.de_reference(Coefficient::UN);
-    let e = t.estimer(annexe, de_la_partie_a, nht, plafond);
+    let e = t.estimer(&applique, de_la_partie_a, nht, plafond);
     let borne = match e.borne {
         Some(BorneDeLAllocation::Plancher) => format!(" ; le calcul donne {}, le plancher de l'annexe est de {}", euros(e.calculee), euros(e.plancher)),
         Some(BorneDeLAllocation::Plafond) => format!(" ; le calcul donne {}, le plafond est de {}", euros(e.calculee), euros(e.plafond)),
@@ -5668,7 +5686,7 @@ fn estimer(
         resume.push(format!("Vos paies de {} comptent entières : le logiciel n'a pas le plafond de la Sécurité sociale de cette année.", annee));
     }
     let visee = match visee {
-        Some(v) => Some(viser(t, annexe, v, sr, refaire.annuel, nht, heures_du_salaire_journalier(t, aff), plafond, &refaire.bruts, &a_viser, &inconnues)?),
+        Some(v) => Some(viser(t, &applique, v, sr, refaire.annuel, nht, heures_du_salaire_journalier(t, aff), plafond, &refaire.bruts, &a_viser, &inconnues)?),
         None => None,
     };
     let estimation = EstimationDite {
@@ -5693,13 +5711,13 @@ struct LimiteSupposee {
     au_plus_bas: Montant,
 }
 
-/// CE QUE L'ALLOCATION `v` DEMANDE SOUS L'ANNEXE `annexe` : le salaire de reference, chaque paie augmentee dans la meme
+/// CE QUE L'ALLOCATION `v` DEMANDE SOUS LA FORMULE `applique` : le salaire de reference, chaque paie augmentee dans la meme
 /// proportion (son brut vise), ce que cela fait par cachet et de l'heure, et ce qui arrete la hausse : la limite des
 /// paies (art. 11 §3), ou le plafond de l'allocation (art. 16), celle des deux qui vient la premiere.
 #[allow(clippy::too_many_arguments)]
 fn viser(
     t: &Allocation,
-    annexe: AnnexeChomage,
+    applique: &droit::allocation::FormuleAppliquee,
     v: Montant,
     sr: Montant,
     annuel: Option<droit::allocation::SalaireAnnuel>,
@@ -5710,6 +5728,7 @@ fn viser(
     a_viser: &[(&PaieComptee, Montant)],
     inconnues: &[LimiteSupposee],
 ) -> R<ViseeCalculee> {
+    let annexe = applique.annexe;
     let au_plus = droit::allocation::salaire_au_plus(bruts);
     // Les salaires se disent en salaire de reference, celui des paies ; la partie A prend le salaire annuel de reference
     // quand il s'applique (art. 11 §2) : l'un se ramene a l'autre.
@@ -5721,11 +5740,11 @@ fn viser(
         Some(a) => a.salaire_pour(s),
         None => s,
     };
-    let aj_de = |s: Montant| t.estimer(annexe, vers_a(s), nht, plafond).retenue;
+    let aj_de = |s: Montant| t.estimer(applique, vers_a(s), nht, plafond).retenue;
     // L'allocation d'un jour telle qu'elle se dit partout, apres la participation retraite (`par_jour_dit`) : c'est
     // elle que la personne vise.
     let apres_de = |s: Montant| -> R<Montant> { Ok(droit::annee_de_chomage::participation_retraite(t, annexe, vers_a(s), heures_sjm, aj_de(s))?.2) };
-    let pour_le_plafond = match t.salaire_vise(annexe, plafond, nht, plafond)? {
+    let pour_le_plafond = match t.salaire_vise(applique, plafond, nht, plafond)? {
         Visee::Salaire(s) => Some(depuis_a(s)),
         Visee::DesLePlancher | Visee::SansSalaire | Visee::AuDelaDuPlafond => None,
     };
@@ -5760,7 +5779,7 @@ fn viser(
     let plancher = t.formule(annexe).plancher;
     let mut brute = v;
     for _ in 0..20 {
-        let suivante = match t.salaire_vise(annexe, brute, nht, plafond)? {
+        let suivante = match t.salaire_vise(applique, brute, nht, plafond)? {
             Visee::Salaire(s) => {
                 let s = depuis_a(s);
                 (v + aj_de(s) - apres_de(s)?).au_centime()
@@ -5774,7 +5793,7 @@ fn viser(
         }
         brute = suivante;
     }
-    let cible = match t.salaire_vise(annexe, brute, nht, plafond)? {
+    let cible = match t.salaire_vise(applique, brute, nht, plafond)? {
         Visee::Salaire(s) => depuis_a(s),
         Visee::AuDelaDuPlafond => return Ok(vide(format!("{} par jour dépasse le plafond de l'allocation : aucun salaire n'y mène. Visez une allocation plus basse.", euros(v)))),
         Visee::DesLePlancher | Visee::SansSalaire if deja >= v => return Ok(vide(format!("Vous avez déjà {} par jour.", euros(deja)))),
@@ -6068,7 +6087,6 @@ fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>
         _ => None,
     };
     let jours_environ = !des_lignes.is_empty();
-    let smic = droit::contexte::socle_livre_au(&fin)?.ok().and_then(|p| droit::contexte::smic_en_vigueur(&p.smic_horaire, &fin)).map(|(_, v)| v);
     let o = OuvertureDesDroits {
         annexe,
         allocation: e.retenue,
@@ -6078,7 +6096,7 @@ fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>
         anniversaire: c.anniversaire,
         salaires_de_la_periode: salaires,
         jours_travailles,
-        smic_horaire: smic,
+        smic_horaire: smic_horaire_au(&fin)?,
         csg: None,
     };
     // LE TAUX DE CSG ne joue que quand l'allocation brute passe le plancher (circulaire Unedic 2026-06, exemple 20) :
@@ -6568,7 +6586,7 @@ fn cout_du_travail(
     for k in &ks {
         // Le salaire de reference du point, et celui que prend la partie A, comme l'estimation (`SalaireEstime`).
         let (_, de_la_partie_a) = refaire.de_reference(*k);
-        let aj = t.estimer(annexe, de_la_partie_a, refaire.nht, refaire.plafond).retenue;
+        let aj = t.estimer(&refaire.applique, de_la_partie_a, refaire.nht, refaire.plafond).retenue;
         // Au-dessus du plancher de la CSG, le taux que la personne dit ; sinon le bas de la fourchette, comme les barres
         // de l'annee (`annee_dite`), et la phrase `suppose` le dit.
         let [bas, _] = TauxDeCsg::FOURCHETTE;
@@ -6647,7 +6665,7 @@ fn cout_du_travail(
     // LES REPERES.
     let mut reperes = Vec::new();
     if let Some(c) = coude {
-        let par_mille = |part: Coefficient| (t.aj_minimale.montant * (f.diviseur_du_salaire.nombre().part(Montant::MILLE_EUROS) * part)).au_centime();
+        let par_mille = |part: Coefficient| (t.aj_minimale.montant * (refaire.applique.diviseur_du_salaire.part(Montant::MILLE_EUROS) * part)).au_centime();
         reperes.push(RepereDit {
             est: SorteDeRepere::Coude,
             titre: LE_COUDE,

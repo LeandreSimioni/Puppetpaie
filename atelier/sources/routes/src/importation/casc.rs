@@ -3,7 +3,7 @@
 //! CASC-SVP ; PuppetPaie la declare lui-meme dans les DSN qu'il fait (`declarations::dsn`).
 //!
 //! Tout se lit dans les engagements importes (`engagement::importe`) : les paies versees que la DSN deposee declare
-//! (leur brut), la fiche du salarie, le contrat atteste (bornes, cachets, heures et jours). N'y entre
+//! (leur tranche A), la fiche du salarie, le contrat atteste (bornes, cachets, heures et jours). N'y entre
 //! qu'un mois dont une DSN importee se lit (`importation::ecrite::lire_dsn_casc`) et ne porte pas la CASC-SVP : c'est
 //! elle qui dit si la cotisation est partie. Un mois sans DSN importee, ou dont la DSN ne se lit pas, n'y entre pas et
 //! rien n'en est dit ; un mois deja regularise (`config/casc-svp.json`) non plus.
@@ -36,7 +36,12 @@ fn refus(m: impl Into<String>) -> socle::echec::Echec {
 /// Ce qui a ete verse a un salarie un mois importe, tel que l'engagement importe le porte.
 struct Versee {
     salarie: droit::fiche::FicheSalarie,
-    brut: Montant,
+    /// Son salaire dans la limite de la tranche A, l'assiette de la cotisation (3090, art. 4.22) : la base assujettie
+    /// plafonnee que sa DSN declare (S21.G00.78, 02), « T1 Agirc Arrco, éventuellement abattue » (la page des employeurs du
+    /// CASC-SVP).
+    tranche_a: Montant,
+    /// Aucune base plafonnee ne se lit pour cette paie : `tranche_a` est le brut entier, et le dossier le dit.
+    sans_base_plafonnee: bool,
     periode: Option<PeriodeOuverte>,
     /// Les cachets, heures et jours que les pieces disent du mois (`engagement::importe::activite_du_mois`), ceux qui ne
     /// sont pas nuls.
@@ -47,16 +52,17 @@ struct Versee {
 
 /// Les paies versees de `mois` que sa DSN importee declare, d'apres les engagements importes : une par engagement paye
 /// ce mois-la ; une paie qu'un bulletin seul declare n'en est pas. Un salarie sans fiche refuse (sa ligne de la liste
-/// nominative ne se devine pas) ; une paie dont ni les pieces ni la compagnie ne disent le brut aussi, en nommant le
+/// nominative ne se devine pas) ; une paie dont ni les pieces ni la compagnie ne disent la base ou le brut aussi, en nommant le
 /// geste qui le donne (`engagement::importe::OU_DONNER_LE_BRUT`).
 fn versees_du_mois(ctx: &Contexte, mois: Mois) -> R<Vec<Versee>> {
     let mut out = Vec::new();
     for i in engagement::importe::du_mois(&ctx.lu, mois)? {
         let Some(p) = i.paies_lues()?.into_iter().find(|p| p.mois == mois && !p.paie.contrat.d_un_bulletin()) else { continue };
         let cle = &p.salarie;
-        // Le brut que ses pieces disent, sinon celui que la compagnie a dit (`PaieVersee::brut_lu`) ; sans lui, la masse
-        // du mois ne se compte pas : la paie se nomme avec le geste qui le donne.
-        let Some(brut) = p.paie.brut_lu() else {
+        // Sa base plafonnee, sinon le brut que ses pieces ou la compagnie disent (`PaieVersee::brut_lu`) ; sans eux, la
+        // masse du mois ne se compte pas : la paie se nomme avec le geste qui le donne.
+        let plafonnee = p.paie.bases.get(&droit::base_assujettie::BaseAssujettie::BrutePlafonnee).copied();
+        let Some(tranche_a) = plafonnee.or_else(|| p.paie.brut_lu()) else {
             return Err(refus(socle::mots!(
                 "La paie reprise {} de {} ne dit pas son salaire brut : la masse des salaires du mois ne se compte pas sans lui. Le donner : {}.",
                 socle::texte::de(&mois.libelle(socle::mois::Graphie::Accentuee)),
@@ -71,7 +77,7 @@ fn versees_du_mois(ctx: &Contexte, mois: Mois) -> R<Vec<Versee>> {
         // Le statut que les pieces de la paie disent (`PaieVersee::emploi_des_pieces`), jamais la fiche du salarie : le
         // metier appartient a l'engagement.
         let statut = p.paie.emploi_des_pieces().and_then(|e| e.statut);
-        out.push(Versee { salarie, brut, periode, activite, statut });
+        out.push(Versee { salarie, tranche_a, sans_base_plafonnee: plafonnee.is_none(), periode, activite, statut });
     }
     Ok(out)
 }
@@ -134,7 +140,7 @@ pub struct EmploiReg {
     pub contrat: ContratReg,
     pub activite: ActiviteDuMois,
     pub periode: Option<PeriodeOuverte>,
-    pub brut: Montant,
+    pub tranche_a: Montant,
 }
 
 /// Un courriel du dossier, et son en-tete tel que l'ecran le dit.
@@ -183,14 +189,6 @@ pub struct Demande {
     pub vire_le: Vec<(Annee, Jour)>,
     /// La boite courriel de la compagnie est-elle liee ? Le dossier le recopie (`Regularisation::boite_liee`).
     pub boite_liee: bool,
-}
-
-/// Le plafond mensuel de la Securite sociale du mois `mois` (`AAAA-MM`), tel que le bareme livre le dit a son premier
-/// jour (un plafond national : ni la convention ni la compagnie n'y changent rien), tel qu'il est publie ; aucun quand
-/// le bareme livre n'a pas encore de valeur ce jour-la.
-fn plafond_mensuel(mois: Mois) -> R<Option<Montant>> {
-    let Ok(socle) = droit::contexte::socle_livre_au(&mois.premier_jour()).map_err(|m| m.reclasser(Classe::Illisible))? else { return Ok(None) };
-    Ok(Some(socle.plafond_securite_sociale.pss().mensuel()))
 }
 
 /// L'EXEMPTION DE LA CASC-SVP AU MOIS `m` (« AAAA-MM ») : la fiche Employeur de ce mois, lue avec les cles de l'effectif
@@ -310,7 +308,6 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
     for (m, paies) in &lues {
         let source = format!("engagements importés de {}", m);
         let mut masse: Montant = nulle();
-        let mut mois_sal: Vec<(Nir, String, Montant)> = vec![];
         let an = annee_de(m);
         for p in paies {
             // Les colonnes de l'etat nomment les cases de la fiche typee, chacune telle qu'elle s'ecrit.
@@ -320,7 +317,6 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
             let etranger = f.residence_a_l_etranger.as_ref();
             let code_postal_hors_france = etranger.and_then(|r| r.code_distribution.as_ref()).map(ToString::to_string);
             let pays = etranger.map(|r| r.pays.nom()).transpose()?;
-            let brut = p.brut;
             let nir = f.nir.dite().cloned().ok_or_else(|| {
                 droit::fiche::CaseARemplir::du_salarie(&p.salarie.id, &ctx.nomme(&p.salarie.id), droit::fiche::CaseSalarie::Nir)
                     .refus(Classe::Refuse, socle::mots!("{} : la fiche du salarié « {} » n'a pas de NIR ; la liste nominative de la régularisation le demande.", m, p.salarie.id))
@@ -337,13 +333,10 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
                 pays,
                 email: f.email.clone(),
             };
-            masse += brut;
-            match mois_sal.iter_mut().find(|(n, _, _)| *n == nir) {
-                Some((_, _, t)) => *t += brut,
-                None => mois_sal.push((nir.clone(), match &f.nom {
-                    Some(n) => n.to_string(),
-                    None => nir.to_string(),
-                }, brut)),
+            masse += p.tranche_a;
+            if p.sans_base_plafonnee {
+                let phrase = droit::dit!("{}, {} : sa base plafonnée ne se lit pas. Son brut compte entier, {} : à vérifier.", m, ctx.nomme(&p.salarie.id), euros(p.tranche_a));
+                avert.push(crate::mois::AvisVu::de(&droit::avis::Avis::avertir(phrase, &droit::avis::textes()?.base_de_la_casc)));
             }
             let cle = (an, nir);
             let pos = match par_salarie.iter().position(|(k, _)| *k == cle) {
@@ -353,7 +346,7 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
                     par_salarie.len() - 1
                 }
             };
-            par_salarie[pos].1.masse += brut;
+            par_salarie[pos].1.masse += p.tranche_a;
             // La colonne « A » ou « T » de la liste nominative : celle que les pieces de la paie disent ; sans elle, la
             // liste ne se fait pas.
             let statut = p.statut.ok_or_else(|| {
@@ -370,16 +363,8 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
                 activite: p.activite,
                 periode: p.periode,
                 contrat,
-                brut,
+                tranche_a: p.tranche_a,
             });
-        }
-        if let Some(plafond) = plafond_mensuel(*m)? {
-            for (_, nom, b) in &mois_sal {
-                if *b > plafond {
-                    let phrase = droit::dit!("{}, {} : le brut, {}, dépasse le plafond du mois. Base à recalculer.", m, nom, euros(*b));
-                    avert.push(crate::mois::AvisVu::de(&droit::avis::Avis::avertir(phrase, &droit::avis::textes()?.base_de_la_casc)));
-                }
-            }
         }
         let taux = droit::adhesions::TauxCasc::de(&base.taux, an).ok_or_else(|| {
             socle::echec::refus_avec(
@@ -678,7 +663,7 @@ fn liste_nominative_xlsx(ctx: &Contexte, r: &mut Regularisation, dossier: &Path,
         let artiste = c.statut == droit::fiche::Statut::Artiste;
         let cle = (x.annee, i.nir.clone());
         // « totalisation des salaires ligne à ligne » : celle des salaires tels que la liste les ecrit.
-        let salaire = arrondi.de(x.brut);
+        let salaire = arrondi.de(x.tranche_a);
         let total = match cumul.iter_mut().find(|(k, _)| *k == cle) {
             Some((_, t)) => {
                 *t += salaire;
