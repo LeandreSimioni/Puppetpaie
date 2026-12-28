@@ -864,6 +864,38 @@
     "citation": "qui paient ces rémunérations lorsqu'ils ne sont pas assujettis à la taxe sur la valeur ajoutée ou ne l'ont pas été sur 90 % au moins de leur chiffre d'affaires au titre de l'année civile précédant celle du paiement desdites rémunérations."
    }
   },
+  "rapport_reduit": {
+   "quoi": "La taxe sur les salaires d'une compagnie presque toute à la TVA.",
+   "tableau": [
+    {"hors_tva": 10, "retenue": 0},
+    {"hors_tva": 11, "retenue": 2},
+    {"hors_tva": 12, "retenue": 4},
+    {"hors_tva": 13, "retenue": 6},
+    {"hors_tva": 14, "retenue": 8},
+    {"hors_tva": 15, "retenue": 10},
+    {"hors_tva": 16, "retenue": 12},
+    {"hors_tva": 17, "retenue": 14},
+    {"hors_tva": 18, "retenue": 16},
+    {"hors_tva": 19, "retenue": 18},
+    {"hors_tva": 20, "retenue": 20}
+   ],
+   "source": {
+    "sources": [
+     {
+      "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2501-sd-2026-notice.txt",
+      "emetteur": "dgfip",
+      "article": "notice 2501-SD 2026, employeurs partiellement assujettis à la TVA",
+      "citation": "Toutefois, lorsque ce pourcentage est compris entre 10 % et 20 %, il y a lieu de substituer le pourcentage indiqué dans le tableau ci-après : Pourcentage du chiffre d'affaires 10 11 12 13 14 15 16 17 18 19 20 Plus de 20 non soumis à la TVA Pourcentage de taxe sur les Pas de 0 2 4 6 8 10 12 14 16 18 20 salaires à retenir (ligne H) réduction"
+     },
+     {
+      "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2501-sd-2026-notice.txt",
+      "emetteur": "dgfip",
+      "article": "notice 2501-SD 2026, employeurs partiellement assujettis à la TVA",
+      "citation": "il peut être arrondi à l'unité inférieure."
+     }
+    ]
+   }
+  },
   "decote": {
    "quoi": "La décote de la taxe sur les salaires.",
    "fraction": {

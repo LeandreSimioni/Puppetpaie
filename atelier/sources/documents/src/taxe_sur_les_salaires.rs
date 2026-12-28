@@ -126,9 +126,9 @@ pub fn assiette_d_une_reprise(brut: Option<Montant>, base_csg: Option<Montant>, 
 /// - `part_tva` : pour une compagnie assujettie, la part (en %) de ses recettes et produits de l'annee precedente,
 ///   subventions comprises, soumise a la TVA ; dans sa premiere annee, celle de l'annee courante (BOFiP BOI-TPS-TS-30,
 ///   § 290, `atelier/reference/sources/bofip/BOI-TPS-TS-30-20200624.html` : « Les entreprises nouvelles sont, pour la
-///   première année, autorisées à utiliser le rapport d'assujettissement de l'année courante »). INFERENCE : une recette
-///   soumise a la TVA est une recette qui a ouvert droit a deduction ; le rapport de l'article 231 vaut donc 100 -
-///   `part_tva`. A 90 au moins, la taxe n'est pas due ;
+///   première année, autorisées à utiliser le rapport d'assujettissement de l'année courante »). Une recette sans
+///   TVA qui ouvre droit a deduction y compte (l'article 231 ne retient que celles « qui n'ont pas ouvert droit a
+///   deduction ») : son rapport vaut 100 - `part_tva`, que le tableau de la notice reduit (`RapportReduit`). A 90 au moins, la taxe n'est pas due ;
 /// - `sous_franchise` : quand la taxe serait due, le chiffre d'affaires de l'annee precedente n'excede-t-il pas les
 ///   plafonds de l'article 293 B ? (2e alinea) ;
 /// - `association_1679a` : quand la taxe est due, l'abattement de l'article 1679 A s'applique-t-il ?
@@ -191,7 +191,8 @@ déclare, si la compagnie la doit, la base de chaque salarié.",
         champs,
         consequence: Avis::info(dit!("La compagnie ne doit pas la taxe sur les salaires."), selon).en_detail(pourquoi),
     };
-    let part_taxee = match fiche.and_then(|f| f.tva.dite()) {
+    // La part des recettes hors de la TVA : le rapport de l'article 231, 1.
+    let hors_tva = match fiche.and_then(|f| f.tva.dite()) {
         Some(droit::fiche::Tva::Exoneree) => Taux::CENT_POUR_CENT,
         Some(droit::fiche::Tva::Assujettie) => {
             champs.push(CaseDeLaTaxe::PartTva);
@@ -243,10 +244,19 @@ paies ne se fait pas."
     };
     // La taxe serait due : sauf sous les plafonds de la franchise en base (231, 1, 2e alinea).
     champs.push(CaseDeLaTaxe::SousFranchise);
+    let rapport_reduit = &regles.taxe_sur_les_salaires.rapport_reduit;
+    let part_taxee = rapport_reduit.tableau.retenue(hors_tva);
     let sur = if part_taxee == Taux::CENT_POUR_CENT {
         "sur tous ses salaires".to_string()
-    } else {
+    } else if part_taxee == hors_tva {
         format!("sur {} % de ses salaires, la part de ses recettes qui n'était pas soumise à la TVA", virgule(part_taxee))
+    } else {
+        format!("sur {} % de ses salaires ({} % de ses recettes hors TVA, réduits par le tableau officiel)", virgule(part_taxee), virgule(hors_tva))
+    };
+    // Le texte de la part taxee : l'article 231, et le tableau quand il la reduit.
+    let due_sur = || match part_taxee == hors_tva {
+        true => due_par(),
+        false => due_par().avec(&rapport_reduit.source),
     };
     match fiche.and_then(|f| f.sous_franchise.dite().copied()) {
         Some(true) => {
@@ -272,7 +282,7 @@ paies ne se fait pas."
     }
     champs.push(CaseDeLaTaxe::Association1679a);
     let association = fiche.is_some_and(|f| f.association_1679a.oui());
-    let consequence = Avis::info(dit!("La compagnie doit la taxe sur les salaires, {}.", sur), due_par()).en_detail(detail!(
+    let consequence = Avis::info(dit!("La compagnie doit la taxe sur les salaires, {}.", sur), due_sur()).en_detail(detail!(
         "Chaque DSN déclare la base de chaque salarié au taux normal, celle de décembre les assiettes de l'année ; l'état \
 « Taxe sur les salaires », dans les Exports, calcule ce qui reste à payer après la franchise et la décote{}.",
         if association { ", puis l'abattement des associations" } else { "" }

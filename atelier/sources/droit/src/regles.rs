@@ -442,6 +442,7 @@ regles! {
     /// seuils de l'annee sont au bareme (`forme_bareme::TaxeSurLesSalaires`).
     pub struct TaxeSurLesSalaires {
         pub hors_de_la_taxe: PartSoumiseALaTva,
+        pub rapport_reduit: RapportReduit,
         pub decote: DecoteDeLaTaxe,
         pub versements: VersementsDeLaTaxe,
     }
@@ -451,6 +452,52 @@ regle! {
     /// La part de ses recettes soumise a la TVA qui met une compagnie hors de la taxe.
     pub struct PartSoumiseALaTva {
         pub part: Borne<Taux>,
+    }
+}
+
+regle! {
+    /// Une compagnie presque toute a la TVA est taxee sur moins que la part de ses recettes qui n'y est pas.
+    pub struct RapportReduit {
+        pub tableau: TableauDuRapport,
+    }
+}
+
+/// LE TABLEAU QUI REDUIT LE RAPPORT D'ASSUJETTISSEMENT A LA TAXE SUR LES SALAIRES, dans l'ordre : a chaque part des recettes
+/// hors de la TVA, la part des salaires que la taxe retient. Son texte ecrit ses deux rangees, chacune d'un trait.
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(transparent)]
+pub struct TableauDuRapport(Vec<LigneDuRapport>);
+
+/// Une colonne du tableau : la part des recettes hors de la TVA, et la part des salaires retenue.
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct LigneDuRapport {
+    hors_tva: Taux,
+    retenue: Taux,
+}
+
+impl TableauDuRapport {
+    /// La part des salaires que la taxe retient pour ce `rapport` : lu a l'unite inferieure, comme la notice l'arrondit
+    /// (« 82,7 % […] arrondi à 82 % ») ; passe la derniere colonne, le rapport tel quel (« Pas de réduction »).
+    pub fn retenue(&self, rapport: Taux) -> Taux {
+        match (self.0.iter().rfind(|l| l.hors_tva <= rapport), self.0.last()) {
+            (Some(l), Some(derniere)) if rapport <= derniere.hors_tva => l.retenue,
+            _ => rapport,
+        }
+    }
+}
+
+impl socle::valeur_de_texte::ValeurDeTexte for TableauDuRapport {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<TableauDuRapport, D::Error> {
+        <TableauDuRapport as serde::Deserialize>::deserialize(d)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        let rangee = |part: fn(&LigneDuRapport) -> Taux| {
+            let nombres: Vec<String> = self.0.iter().map(|l| socle::texte::virgule(part(l))).collect();
+            socle::valeur_de_texte::mots_dits_dans(texte, &nombres.join(" "))
+        };
+        !self.0.is_empty() && rangee(|l| l.hors_tva) && rangee(|l| l.retenue)
     }
 }
 

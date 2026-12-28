@@ -116,7 +116,7 @@ fn nationalite(code: droit::fiche::CodeNationalite) -> &'static str {
     match code {
         droit::fiche::CodeNationalite::Francaise => "française",
         droit::fiche::CodeNationalite::UnionEuropeenne => "Union européenne",
-        droit::fiche::CodeNationalite::HorsUnionEuropeenne => "EEE hors Union européenne",
+        droit::fiche::CodeNationalite::HorsUnionEuropeenne => "EEE ou assimilé, hors Union européenne",
         droit::fiche::CodeNationalite::Inconnue => "hors Union européenne et EEE",
     }
 }

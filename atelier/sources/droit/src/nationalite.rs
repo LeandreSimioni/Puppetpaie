@@ -11,8 +11,9 @@
 //! LES ETATS (`atelier/reference/sources/union-europeenne/LISEZ-MOI.md`) : l'Union, traite sur l'Union europeenne,
 //! art. 52 § 1, version consolidee (JO C 202 du 07/06/2016), moins le Royaume-Uni, sorti par l'accord de retrait
 //! (JO L 29 du 31/01/2020 ; fin de la periode de transition le 31/12/2020, art. 126) ; l'EEE hors Union : Islande,
-//! Liechtenstein, Norvege (synthese EUR-Lex de l'accord EEE, qui dit aussi que la Suisse l'a rejete). Le Royaume-Uni
-//! et la Suisse ne sont ni dans l'une ni dans l'autre liste : 04 (INFERENCE par absence, la norme ne les nomme pas).
+//! Liechtenstein, Norvege (synthese EUR-Lex de l'accord EEE). La rubrique remplit la case de l'attestation employeur, dont
+//! le guide de net-entreprises range avec eux la Suisse (« cela doit être dans la case Ressortissant EEE »), Andorre, Monaco et
+//! Saint-Marin (`EEE_ET_ASSIMILES`), et met le Royaume-Uni hors des deux : 04.
 //! Les iles Feroe, dont le pays de rattachement est le Danemark, sont hors de l'Union par le texte (TFUE art. 355 § 5 a) : 04.
 //!
 //! LA CODIFICATION UE d'un pays de la liste (`socle::pays`) se lit sur son code, ou sur celui de son pays de
@@ -47,8 +48,9 @@ pub const UNION: [&str; 26] = [
 /// de l'accord : `atelier/reference/sources/union-europeenne/LISEZ-MOI.md`, « Les iles Feroe »).
 pub const TERRITOIRES_HORS_UNION: [&str; 1] = ["FO"];
 
-/// Les Etats parties a l'accord EEE qui ne sont pas dans l'Union.
-pub const EEE_HORS_UNION: [&str; 3] = ["IS", "LI", "NO"];
+/// Ce que la DSN declare 03 : les Etats de l'accord EEE hors de l'Union, et ceux que le guide de l'attestation employeur range
+/// avec eux (`avis::TextesDAvis::nationalite_declaree`).
+pub const EEE_ET_ASSIMILES: [&str; 7] = ["IS", "LI", "NO", "AD", "MC", "SM", "CH"];
 
 /// Le code de `S21.G00.30.013` d'un pays (son code ISO).
 pub fn code_du_pays(iso: &CodePays) -> CodeNationalite {
@@ -56,7 +58,7 @@ pub fn code_du_pays(iso: &CodePays) -> CodeNationalite {
         CodeNationalite::Francaise
     } else if UNION.contains(&&**iso) {
         CodeNationalite::UnionEuropeenne
-    } else if EEE_HORS_UNION.contains(&&**iso) {
+    } else if EEE_ET_ASSIMILES.contains(&&**iso) {
         CodeNationalite::HorsUnionEuropeenne
     } else {
         CodeNationalite::Inconnue
@@ -172,7 +174,7 @@ pub fn codification_ue(fiche: &Nationalite) -> R<Option<CodeNationalite>> {
             None => Ok(None),
             Some(HorsUnionEuropeenne) => Err(socle::refus!(
                 "La nationalité de {} est « Espace économique européen hors Union » (Islande, Liechtenstein, \
-                 Norvège) sans pays de nationalité. Choisissez sa nationalité sur sa fiche ({}).",
+                 Norvège, Suisse, Andorre, Monaco, Saint-Marin) sans pays de nationalité. Choisissez sa nationalité sur sa fiche ({}).",
                 fiche.qui,
                 crate::page!(Salaries)
             )
@@ -188,9 +190,11 @@ pub fn codification_ue(fiche: &Nationalite) -> R<Option<CodeNationalite>> {
     let iso = p.code.clone();
     let attendu = codification(&p);
     match code {
-        // Un code 03 ou 02 que le pays contredit d'un cran (03 pour un pays hors EEE, 02 pour l'Islande, le
-        // Liechtenstein ou la Norvege) se recode depuis le pays : le pays tranche.
-        Some(c) if c != attendu && !(c == HorsUnionEuropeenne && attendu == Inconnue) && !(c == UnionEuropeenne && attendu == HorsUnionEuropeenne) => Err(socle::refus!(
+        // Un code que le pays contredit d'un cran (03 pour un pays hors EEE, 04 ou 02 pour la Suisse ou l'Islande) se recode
+        // depuis le pays : le pays tranche.
+        Some(c)
+            if c != attendu
+                && !matches!((c, attendu), (HorsUnionEuropeenne, Inconnue) | (Inconnue, HorsUnionEuropeenne) | (UnionEuropeenne, HorsUnionEuropeenne)) => Err(socle::refus!(
             "La fiche de {} porte le code de nationalité {}, et le pays {}, qui se déclare {} : choisissez sa nationalité \
              sur sa fiche ({}) et enregistrez.",
             fiche.qui,

@@ -14,12 +14,13 @@ Relevé le 10/10/2026 sur EUR-Lex (le serveur répond depuis le conteneur), pour
 
 - **L'Union** : les 28 États de l'art. 52 § 1, moins le Royaume-Uni, soit 27 (la France comprise).
 - **L'EEE hors de l'Union** : l'Islande, le Liechtenstein et la Norvège.
-- **Le Royaume-Uni et la Suisse** ne sont dans aucune des deux listes : « reste du monde » (04). C'est une
-  **inférence par absence** : la norme DSN ne les nomme pas.
+- **Le Royaume-Uni et la Suisse** ne sont dans aucune des deux listes. La DSN déclare pourtant la Suisse, Andorre, Monaco et
+  Saint-Marin avec l'EEE (03), et le Royaume-Uni hors des deux (04) : le guide de net-entreprises le dit
+  (`net-entreprises-base-connaissances/net-entreprises-de-la-dsn-a-l-attestation-employeur-v3-2-20230328.txt`, p. 21).
 - La synthèse EUR-Lex est un document de présentation (« n'a qu'une valeur documentaire ») : elle sert à dire qui
   est partie **aujourd'hui** à l'accord EEE, que le texte de 1994 ne dit pas.
 
-Le moteur s'en sert dans `atelier/sources/paie/src/codification_ue.rs` (`UNION`, `EEE_HORS_UNION`, `code_du_pays`),
+Le moteur s'en sert dans `atelier/sources/droit/src/nationalite.rs` (`UNION`, `EEE_ET_ASSIMILES`, `code_du_pays`),
 avec la norme (cahier technique DSN 2026.1, p. 173 : `atelier/reference/norme-dsn/texte/bloc-S21.G00.30.txt`, l. 267-277).
 Les codes ISO à deux lettres des pays (ceux de `S21.G00.30.015`) ne viennent pas d'un texte déposé ici : depuis la vague 1k,
 ils se lisent dans le Code officiel géographique de l'INSEE (`../insee-cog-pays/LISEZ-MOI.md`).

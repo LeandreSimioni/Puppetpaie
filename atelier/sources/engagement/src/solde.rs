@@ -1350,9 +1350,9 @@ fn indemnite_de_licenciement(
     // favorables, est égale au double de l'indemnité prévue par l'article L. 1234-9 », et L1226-16
     // (atelier/reference/sources/code-du-travail/xml/L1226-16.xml) la calcule « sur la base du salaire moyen qui aurait
     // été perçu par l'intéressé au cours des trois derniers mois s'il avait continué à travailler au poste qu'il
-    // occupait » : ce salaire remplace celui de référence (R1234-4), la loi compte le double, la convention son
-    // indemnité sur le même salaire (INFERENCE : « sauf dispositions conventionnelles plus favorables » compare les deux
-    // sur la base que L1226-16 donne aux indemnités de L1226-14).
+    // occupait » : ce salaire remplace celui de référence (R1234-4), la loi compte le double. La convention compte la
+    // sienne sur le salaire qu'elle dit, celui des douze ou des trois derniers mois (`salaire_de_reference`) : la plus
+    // favorable des deux l'emporte.
     let speciale = motif == Some(MotifDeRupture::InaptitudeProfessionnelle);
     let mut lue = None;
     let legale = if speciale {
@@ -1360,7 +1360,7 @@ fn indemnite_de_licenciement(
     } else {
         permanents::indemnite_licenciement(anciennete, &mut || reference_de_l_indemnite(speciale, &mut lue, ctx, compagnie, e, mois, absence), motif)?
     };
-    let conv = indemnite_conventionnelle(ctx, e, emploi, anciennete, &mut || reference_de_l_indemnite(speciale, &mut lue, ctx, compagnie, e, mois, absence), motif)?;
+    let conv = indemnite_conventionnelle(ctx, e, emploi, anciennete, &mut || Ok(salaire_de_reference(&mut lue, ctx, compagnie, e, mois, absence)?.retenu), motif)?;
     let m_legal = if legale.du { legale.montant } else { Montant::ZERO };
     let conv_du = conv.du;
     let (conv_bas, conv_haut) = (conv.bas, conv.haut);
@@ -1410,7 +1410,7 @@ fn indemnite_de_licenciement(
         du
     } else {
         let loi = permanents::indemnite_que_la_csg_laisse(anciennete, crate::conges::salaire_mensuel(ctx, e)?.d_une_unite(), &mut || reference_de_l_indemnite(speciale, &mut lue, ctx, compagnie, e, mois, absence))?;
-        let sans_faute = indemnite_conventionnelle(ctx, e, emploi, anciennete, &mut || reference_de_l_indemnite(speciale, &mut lue, ctx, compagnie, e, mois, absence), None)?;
+        let sans_faute = indemnite_conventionnelle(ctx, e, emploi, anciennete, &mut || Ok(salaire_de_reference(&mut lue, ctx, compagnie, e, mois, absence)?.retenu), None)?;
         plus_grand(loi, if sans_faute.du { du_ou_rien(sans_faute.haut) } else { Montant::ZERO })
     };
     let mut avis = Vec::new();

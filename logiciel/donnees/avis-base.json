@@ -1806,10 +1806,20 @@
  "nationalite_declaree": {
   "quoi": "Ce que la DSN déclare de la nationalité.",
   "source": {
-   "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.30.txt",
-   "emetteur": "gip_mds",
-   "article": "S21.G00.30.013",
-   "citation": "Il faut renseigner dans cette rubrique le code le plus précis applicable à l'individu. X [2,2] 01 - France 02 - UE 03 - EEE 04 - Reste du Monde"
+   "sources": [
+    {
+     "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.30.txt",
+     "emetteur": "gip_mds",
+     "article": "S21.G00.30.013",
+     "citation": "Il faut renseigner dans cette rubrique le code le plus précis applicable à l'individu. X [2,2] 01 - France 02 - UE 03 - EEE 04 - Reste du Monde"
+    },
+    {
+     "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-de-la-dsn-a-l-attestation-employeur-v3-2-20230328.txt",
+     "emetteur": "gip_mds",
+     "article": "De la DSN à l'attestation employeur, version 3.2, ressortissant EEE",
+     "citation": "La Norvège, le Lichtenstein, l’Islande, Andorre, Monaco, Saint-Marin, Suisse"
+    }
+   ]
   }
  },
  "deduction_d_une_profession": {
