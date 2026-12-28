@@ -942,12 +942,14 @@ pub struct BaremeDuMois {
     /// La compagnie est exoneree de la taxe d'apprentissage ce mois-la (`engagement::taxe_apprentissage`) : ni cotisation
     /// 130, ni CTP 992 ou 993, et le code 074 de l'etablissement.
     taxe_apprentissage_exoneree: bool,
+    /// La paie qu'on lit est deja declaree (`versement_ecrit`) : ses taux se lisent sur ses lignes (`taux_declare`).
+    deja_declaree: bool,
     piles: std::sync::Mutex<HashMap<String, std::sync::Arc<Pile>>>,
 }
 
 impl BaremeDuMois {
     pub fn nouveau(bar: Pile, entreprise: EntrepriseLue) -> BaremeDuMois {
-        BaremeDuMois { bar, contributions_du_mois: Vec::new(), entreprise, taxe_apprentissage_exoneree: false, piles: Default::default() }
+        BaremeDuMois { bar, contributions_du_mois: Vec::new(), entreprise, taxe_apprentissage_exoneree: false, deja_declaree: false, piles: Default::default() }
     }
 }
 
@@ -1042,10 +1044,31 @@ pub fn base_declaree_importee(p: &engagement::importe::PaieImportee, bar: &Barem
     })
 }
 
+/// LE TAUX AUQUEL LA PAIE DECLAREE `p` A DECLARE LA COTISATION `c`, quand il a pu changer depuis : l'accident du travail (la
+/// notification, l'arrondi d'un artiste) et le versement mobilite se lisent sur ses lignes, comme la ligne 23 qui les annule
+/// (`taux_at_declare`) ; les autres sont ceux du bareme du mois, comme ceux d'une paie sans cette ligne.
+fn taux_declare(p: &Paie, c: &droit::forme_bareme::CotisationDsn) -> Option<droit::forme_bareme::TauxDeCotisation> {
+    let ecrit = if c.code81 == Some(CodeCotisation81::AccidentDuTravail) {
+        p.taux_atmp().map(atmp_en_dsn)
+    } else if c.bloc78 == BaseAssujettie::VersementMobilite {
+        c.paie_la_ligne.as_ref().and_then(|id| p.lignes.iter().find(|l| l.est(id))).and_then(|l| l.taux_pat)
+    } else {
+        None
+    };
+    ecrit.map(|t| droit::forme_bareme::TauxDeCotisation::de(t, None)).or_else(|| c.taux.clone())
+}
+
+/// Le taux AT/MP d'une paie, tel que la DSN l'a declare : a deux decimales. Une paie d'artiste d'avant la decision D93 en
+/// porte trois, que la DSN arrondissait au pair.
+fn atmp_en_dsn(applique: Taux) -> Taux {
+    applique.au_pair(2)
+}
+
 /// Les cotisations d'un versement, dans l'ordre du bareme.
 pub fn cotisations(p: &Paie, bar: &BaremeDuMois) -> R<Vec<Cotisation>> {
     let contribs = bar.contributions_du_mois.clone();
     let sans_la_taxe = bar.taxe_apprentissage_exoneree;
+    let deja_declaree = bar.deja_declaree;
     let exclus = roles_non_affilies(p, &bar.entreprise.fiche)?;
     let onze_au_debut = bar.entreprise.effectifs.doit_la_taxe_d_un_apprenti(p.engagement.contrat().debut().annee())?;
     let bar = bareme_de(p, bar)?;
@@ -1133,7 +1156,7 @@ pub fn cotisations(p: &Paie, bar: &BaremeDuMois) -> R<Vec<Cotisation>> {
                 };
                 l.composants79 = composants_79(p, &bar, lignes, &cotisation)?;
             }
-        } else if let Some(taux) = c.taux.as_ref().filter(|_| au_bulletin) {
+        } else if let Some(taux) = if deja_declaree { taux_declare(p, c) } else { c.taux.clone() }.filter(|_| au_bulletin) {
             let b = abattue(c.base.ok_or_else(|| socle::fichiers::absent("base"))?)?;
             l.base81 = Some(b);
             if ses_composants {
@@ -3663,7 +3686,7 @@ pub fn versement_ecrit(ctx: &Contexte, p: &Paie, mois: Mois) -> R<VersementEcrit
     let nic = bareme::etablissement_de(ent, &p.salarie)?;
     let orgs = mur::organismes(ctx)?;
     let exoneres = engagement::taxe_apprentissage::MoisExoneresDeTaxe::nouveau(ctx);
-    let bar = bar_du(ctx, &orgs, &nic, mois, &exoneres)?;
+    let bar = BaremeDuMois { deja_declaree: true, ..bar_du(ctx, &orgs, &nic, mois, &exoneres)? };
     let mut bar_de = |m: Mois| -> R<std::sync::Arc<BaremeDuMois>> { Ok(std::sync::Arc::new(bar_du(ctx, &orgs, &nic, m, &exoneres)?)) };
     let urssaf = droit::urssaf::identifiant(ent, &bareme::fiche_de_l_etablissement(ent, &nic)?)?;
     let mut f = Fichier::en_norme(crate::norme::de_la_mensuelle(mois)?).d_un_etablissement(urssaf);
@@ -4562,11 +4585,11 @@ fn taux_at_du_ctp(ctp: &Ctp, bar: &Pile) -> R<Option<TauxDeLaLigne>> {
 }
 
 /// LE TAUX AT/MP AUQUEL LA PART `part` A ETE DECLAREE sur la ligne 23 d'un CTP qui le porte : celui que sa paie declaree
-/// applique (`Paie::taux_atmp`, abattu pour un artiste), a deux decimales : une paie d'avant la decision D93 en porte trois,
-/// que son bordereau arrondissait au pair. Il se lit, il ne se recalcule pas (regle 4) : le taux du mois a pu changer depuis.
+/// applique (`Paie::taux_atmp`, abattu pour un artiste), a deux decimales (`atmp_en_dsn`). Il se lit, il ne se recalcule pas
+/// (regle 4) : le taux du mois a pu changer depuis.
 fn taux_at_declare(part: &PartDeclaree) -> R<TauxDeLaLigne> {
     match part.situation.taux_atmp() {
-        Some(t) => Ok(TauxDeLaLigne::AtMp(t.au_pair(2))),
+        Some(t) => Ok(TauxDeLaLigne::AtMp(atmp_en_dsn(t))),
         None => Err(socle::refus!("la paie déclarée ne dit pas son taux AT/MP")),
     }
 }
@@ -5011,9 +5034,9 @@ contrairement à celle d'un intermittent. Aucune saisie de la compagnie ne le co
             None,
         ));
     }
-    // LES VERSEMENTS DE MOBILITE DU MOIS : ceux que chaque paie a calcules (`bareme::bareme_vm`, ses lignes sous la base
-    // 57), rien de relu ni de recalcule. Une ligne par sorte, population, commune et taux : celui que la paie applique
-    // a deux decimales (l'artiste, son taux reduit : `droit::regles::Regles::au_tarif_d_un_artiste`),
+    // LES VERSEMENTS DE MOBILITE DU MOIS : ceux de la pile de chaque paie (`bareme::bareme_vm`, ses lignes sous la base
+    // 57). Une ligne par sorte, population, commune et taux, celui d'un artiste reduit
+    // (`droit::regles::Regles::au_tarif_d_un_artiste`),
     // sur l'assiette de la paie (abattue sous deduction forfaitaire, `cle_abattue`). « Pour le versement de transport, le
     // CTP 900 » (Tissot, 2017 ; atelier/reference/sources/majoration-caisses-conges/). Le code INSEE de la commune est
     // exige sur chacune (norme DSN, S21.G00.23.006, CCH-11 : « 820 », « 822 », « 900 », « 901 », « 921 », « 927 »).
@@ -5025,9 +5048,7 @@ contrairement à celle d'un intermittent. Aucune saisie de la compagnie ne le co
         for c in pile.cotisations_dsn.iter().filter(|c| c.bloc78 == BaseAssujettie::VersementMobilite) {
             let sorte = c.code81.and_then(bareme::SorteDeMobilite::du_code81).ok_or_else(|| socle::fichiers::absent("cotisations_dsn[57].code81"))?;
             let commune = c.code_insee.clone().ok_or_else(|| socle::fichiers::absent("cotisations_dsn[57].code_insee"))?;
-            // Le taux que la paie applique. Une paie d'avant la decision D93 en porte trois, que son bordereau arrondissait au
-            // pair ; S21.G00.23.003 n'en a que deux (`taux_23`).
-            let taux = c.taux.as_ref().ok_or_else(|| socle::fichiers::absent("cotisations_dsn[57].taux"))?.taux().au_pair(2);
+            let taux = c.taux.as_ref().ok_or_else(|| socle::fichiers::absent("cotisations_dsn[57].taux"))?.taux();
             let a = base(&bases_de_p, cle_abattue(p, BaseAssujettie::VersementMobilite, c.base.ok_or_else(|| socle::fichiers::absent("cotisations_dsn[57].base"))?)?)?;
             let ctp = sorte.ctp(de_l_artiste);
             match mobilite.iter_mut().find(|(k, co, t, _)| *k == ctp && *co == commune && *t == taux) {

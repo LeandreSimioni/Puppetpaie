@@ -2658,6 +2658,13 @@ pub fn taux_atmp_du_statut(taux: Taux, statut: Option<Statut>) -> R<Taux> {
     }
 }
 
+/// UNE PAIE ECRITE AU TAUX AT/MP `applique` SUIT-ELLE LE TAUX NOTIFIE `taux` ? Celle d'un artiste d'avant la decision D93
+/// porte sa part a trois decimales : elle le suit aussi.
+pub fn suit_le_taux_atmp(applique: Taux, taux: Taux, statut: Option<Statut>) -> R<bool> {
+    let d_avant = statut == Some(Statut::Artiste) && crate::regles::regles()?.part_d_un_artiste(taux).au_pair(3) == applique;
+    Ok(d_avant || taux_atmp_du_statut(taux, statut)? == applique)
+}
+
 /// LA FORME D'UN CODE RISQUE (S21.G00.40.040, `X [5,6]`) : trois chiffres et deux caracteres, suivis du « B » du taux
 /// bureau s'il est sur la notification (`norme-dsn/texte/bloc-S21.G00.40.txt` l. 1229-1240) ; 999ZZ sans notification.
 fn code_risque_valide(code: &str) -> bool {

@@ -685,7 +685,12 @@ impl Regles {
     /// (`bareme::bareme_vm`), son taux AT/MP au bulletin (`bareme::bareme_atmp`) et au bordereau (`bareme::taux_atmp_du_statut`).
     pub fn au_tarif_d_un_artiste(&self, taux: Taux) -> (Taux, [&crate::source::Fondement; 2]) {
         let arrondi = &self.decisions.arrondi_du_tarif_d_un_artiste;
-        (arrondi.a.arrondir(taux * self.tarif_d_un_artiste.part.en_coefficient()), [&self.tarif_d_un_artiste.source, &arrondi.source])
+        (arrondi.a.arrondir(self.part_d_un_artiste(taux)), [&self.tarif_d_un_artiste.source, &arrondi.source])
+    }
+
+    /// La part d'un artiste sans son arrondi.
+    pub(crate) fn part_d_un_artiste(&self, taux: Taux) -> Taux {
+        taux * self.tarif_d_un_artiste.part.en_coefficient()
     }
 }
 
