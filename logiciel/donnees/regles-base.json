@@ -1284,6 +1284,27 @@
     "article": "D89",
     "citation": "il se montre encore 12 mois"
    }
+  },
+  "arrondi_du_tarif_d_un_artiste": {
+   "quoi": "L'arrondi des taux réduits d'un artiste.",
+   "a": 2,
+   "source": {
+    "sources": [
+     {
+      "fichier": "atelier/reference/decisions-de-l-editeur.md",
+      "emetteur": "decision",
+      "article": "D93",
+      "citation": "ils s'arrondissent à deux décimales, sur le bulletin comme dans la DSN ; juste au milieu, on monte"
+     },
+     {
+      "fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20261123.txt",
+      "emetteur": "urssaf",
+      "article": "Urssaf, artistes du spectacle, taux de cotisations « employeur »",
+      "citation": "1,48 % sur la totalité et 5,99 % dans la limite du plafond"
+     }
+    ],
+    "raisonnement": "L'arrêté de 1975 dit 70 % sans dire d'arrondi. 70 % de 8,55 % font 5,985 % : l'Urssaf publie 5,99 %, deux décimales, et la moitié monte."
+   }
   }
  }
 }

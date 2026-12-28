@@ -878,6 +878,7 @@ lisent au-dessus du type, dans le code.
 | âges qu'un texte vise, de l'un à l'autre | `Ages` | `socle/src/valeur_de_texte.rs` |
 | jour qu'un texte fixe dans l'année | `JourDUneAnnee` | `socle/src/valeur_de_texte.rs` |
 | nombre de paies qu'une moyenne prend (« les trois dernières paies ») | `DernieresPaies` | `socle/src/valeur_de_texte.rs` |
+| décimales auxquelles un texte arrondit (« à deux décimales ») | `Decimales` | `socle/src/valeur_de_texte.rs` |
 | compte d'une boucle ou d'une liste, qui ne se confond pas avec une valeur d'un texte | `Compte` | `socle/src/compte.rs` |
 | règle qu'un texte fixe, ses valeurs dites par sa citation | `droit::regles::Regles` et ses règles (`regle!`) | `droit/src/regles.rs`, `droit/src/source.rs` |
 | ce qu'une donnée livrée peut contenir : des règles et ce qu'elles désignent ; un nombre seul n'y compile pas | `Regle` (`regles!`, `donnee_livree!`, `table_relevee!`), exigé par `forme::livree` | `socle/src/valeur_de_texte.rs`, `droit/src/source.rs` |

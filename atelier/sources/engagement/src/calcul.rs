@@ -1882,7 +1882,7 @@ impl Paie {
     }
 }
 
-/// LE TAUX AT/MP QU'UNE PAIE APPLIQUE, lu sur sa ligne ecrite `lignes`, a trois decimales (`droit::bareme::bareme_atmp`) ;
+/// LE TAUX AT/MP QU'UNE PAIE APPLIQUE, lu sur sa ligne ecrite `lignes` (`droit::bareme::bareme_atmp`) ;
 /// aucun : elle n'a pas cette ligne, ou sa ligne ne le dit pas.
 pub fn taux_atmp_des_lignes(lignes: &[LigneCotisation]) -> Option<socle::grandeurs::Taux> {
     lignes.iter().find(|l| l.est(&droit::forme_bareme::ATMP)).and_then(|l| l.taux_pat)

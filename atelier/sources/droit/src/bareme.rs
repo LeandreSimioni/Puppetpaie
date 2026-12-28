@@ -879,12 +879,13 @@ pub fn bareme_atmp(mut bar: Pile, _ent: &ChampsEntreprise) -> R<Pile> {
         let (taux, texte) = match r.rempli_par {
             Some(RempliPar::TauxAtmp) => (taux, r.source.clone()),
             Some(RempliPar::TauxAtmpDUnArtiste) => {
-                let tarif = &crate::regles::regles()?.tarif_d_un_artiste.source;
-                (tarif_d_un_artiste(taux)?, Fondement::reunis(r.source.iter().chain([tarif]).collect()))
+                let regles = crate::regles::regles()?;
+                let (reduit, textes) = regles.au_tarif_d_un_artiste(taux);
+                (reduit, Fondement::reunis(r.source.iter().chain(textes).collect()))
             }
             Some(RempliPar::Prevoyance | RempliPar::Sante) | None => continue,
         };
-        r.taux_pat = Some(TauxDeCotisation::de(taux.au_pair(3), texte));
+        r.taux_pat = Some(TauxDeCotisation::de(socle::grandeurs::courte(taux), texte));
     }
     Ok(bar)
 }
@@ -1550,13 +1551,6 @@ pub fn surcharger(mut bar: Pile, fiche: &ChampsEntreprise, nic: &Nic) -> R<Pile>
 
 // ------------------------------------------- le versement mobilite, le local
 
-/// UN TAUX DU REGIME GENERAL, TEL QU'UN ARTISTE LE PAIE (`regles::TarifDUnArtiste`) : le bareme cuit l'abattement dans ses
-/// taux (`bareme_du_statut`), et le moteur l'applique a ceux qu'il ne lit pas d'un bareme d'artiste, le versement mobilite
-/// (`bareme_vm`) et le taux AT/MP (`taux_atmp_du_statut`). Sans arrondi.
-fn tarif_d_un_artiste(taux: Taux) -> R<Taux> {
-    Ok(taux * crate::regles::regles()?.tarif_d_un_artiste.part.en_coefficient())
-}
-
 /// LE VERSEMENT MOBILITE D'UNE PAIE : son taux, la commune (code INSEE) de l'etablissement, l'autorite organisatrice qui
 /// l'a institue quand la surcouche la nomme.
 ///
@@ -1726,7 +1720,7 @@ pub fn bareme_vm(mut bar: Pile, sal: &SalarieDuContrat, fin_periode: &Jour) -> R
     let versements = versements_mobilite(&bar, fin_periode)?;
     let artiste = *sal.statut.exigee(&sal, crate::fiche::CaseSalarie::Statut)? == Statut::Artiste;
     for v in versements {
-        let taux = TauxDeCotisation::de(if artiste { tarif_d_un_artiste(v.taux)? } else { v.taux }.au_pair(3), None);
+        let taux = TauxDeCotisation::de(if artiste { crate::regles::regles()?.au_tarif_d_un_artiste(v.taux).0 } else { socle::grandeurs::courte(v.taux) }, None);
         // L'ASSIETTE MAJOREE (CSS L. 243-1-3, 1° ; D. 243-0-2, 1° : 11,5 %) : l'employeur affilie a une caisse de conges
         // acquitte le versement mobilite du sur les indemnites de conges par une majoration de son assiette (lettre
         // circulaire Acoss 2013-019, § 1.3) -- celle du FNAL (`Pile::majoration_des_contributions`), qui vaut 1 pour un permanent.
@@ -2656,11 +2650,10 @@ pub fn taux_atmp_applique(dit: &crate::fiche::TauxAtmp, an: Annee, socle_an: Opt
 
 /// LE TAUX AT/MP DU BORDEREAU ET DE LA PAIE D'UN STATUT, du taux notifie `taux` : celui d'un artiste est abattu (« il convient
 /// de renseigner le taux abattu », fiche net-entreprises 863, `net-entreprises-base-connaissances/net-entreprises-fiche863-
-/// code-risque-taux-atmp-20250409.txt`, l. 121-133), celui des autres est le taux notifie. Sans arrondi : la paie l'ecrit a
-/// trois decimales (`bareme_atmp`), le bordereau a deux.
+/// code-risque-taux-atmp-20250409.txt`, l. 121-133), celui des autres est le taux notifie.
 pub fn taux_atmp_du_statut(taux: Taux, statut: Option<Statut>) -> R<Taux> {
     match statut {
-        Some(Statut::Artiste) => tarif_d_un_artiste(taux),
+        Some(Statut::Artiste) => Ok(crate::regles::regles()?.au_tarif_d_un_artiste(taux).0),
         _ => Ok(taux),
     }
 }

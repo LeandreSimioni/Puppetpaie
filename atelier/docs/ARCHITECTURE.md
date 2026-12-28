@@ -2461,7 +2461,7 @@ et d'où il vient (l'import, la notification reçue, la saisie, le taux collecti
 à l'ouverture : `routes::atmp`) ; la paie ne lit qu'elle (`droit::bareme::taux_atmp_applique`) : tant que
 la CARSAT n'a pas notifié celui de l'année, celui de l'année d'avant continue, et le logiciel le dit. La ligne du socle
 ne dit que lequel elle prend (`RempliPar` : le taux entier, ou au tarif d'un artiste) ; la part qu'un artiste en paie
-n'est écrite que dans les règles, avec son arrêté (`regles::TarifDUnArtiste`), et `droit::bareme::bareme_atmp` l'applique.
+n'est écrite que dans les règles, avec son arrêté et son arrondi (`regles::Regles::au_tarif_d_un_artiste`), et `droit::bareme::bareme_atmp` l'applique.
 
 **Trois valeurs du socle supposent une entreprise de moins de onze
 salariés** : le FNAL à 0,10 % (0,50 % à partir de 50), la formation

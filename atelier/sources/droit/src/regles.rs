@@ -8,7 +8,7 @@ use socle::echec::R;
 use socle::date::{Duree, EnJours, EnMois, JoursOuvrables, JoursOuvres};
 use socle::grandeurs::{Cachets, Coefficient, Effectif, Heures, HeuresParUnite, Montant, Taux};
 use socle::mois::{Annee, JourDUnMois, Mois, MoisDeLAnnee};
-use socle::valeur_de_texte::{Borne, FractionDeTexte, JourDUneAnnee, Rang};
+use socle::valeur_de_texte::{Borne, Decimales, FractionDeTexte, JourDUneAnnee, Rang};
 
 regles! {
     /// `regles-base.json`, entier.
@@ -473,7 +473,7 @@ regle! {
 }
 
 regle! {
-    /// La part des taux du regime general qu'un artiste paie (`bareme::taux_atmp_du_statut`, `bareme::bareme_vm`).
+    /// La part des taux du regime general qu'un artiste paie (`Regles::au_tarif_d_un_artiste`).
     pub struct TarifDUnArtiste {
         pub part: Taux,
     }
@@ -668,6 +668,24 @@ regles! {
         pub chapitres_d_avance: ChapitresDAvance,
         pub agenda: Agenda,
         pub article_abroge: ArticleAbroge,
+        pub arrondi_du_tarif_d_un_artiste: ArrondiDuTarifDUnArtiste,
+    }
+}
+
+regle! {
+    /// L'arrondi des taux reduits d'un artiste (`Regles::au_tarif_d_un_artiste`).
+    pub struct ArrondiDuTarifDUnArtiste {
+        pub a: Decimales,
+    }
+}
+
+impl Regles {
+    /// UN TAUX DU REGIME GENERAL, TEL QU'UN ARTISTE LE PAIE, ET SES TEXTES : la part que dit l'arrete de 1975, arrondie comme
+    /// l'editeur l'a decide. Le seul endroit qui le calcule : le bareme d'un artiste (`forme_bareme::taux`), son versement mobilite
+    /// (`bareme::bareme_vm`), son taux AT/MP au bulletin (`bareme::bareme_atmp`) et au bordereau (`bareme::taux_atmp_du_statut`).
+    pub fn au_tarif_d_un_artiste(&self, taux: Taux) -> (Taux, [&crate::source::Fondement; 2]) {
+        let arrondi = &self.decisions.arrondi_du_tarif_d_un_artiste;
+        (arrondi.a.arrondir(taux * self.tarif_d_un_artiste.part.en_coefficient()), [&self.tarif_d_un_artiste.source, &arrondi.source])
     }
 }
 

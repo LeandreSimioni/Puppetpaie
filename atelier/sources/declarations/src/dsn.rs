@@ -4558,12 +4558,12 @@ fn taux_at_du_ctp(ctp: &Ctp, bar: &Pile) -> R<Option<TauxDeLaLigne>> {
     };
     // L'ARTISTE : au bloc 23, son taux abattu ; en 40.043, le taux notifie, « donc non abattu » (la meme fiche 863).
     // La cotisation individuelle 045 porte le meme taux que le bloc 23 (`bareme::bareme_du_detail_urssaf`).
-    Ok(Some(TauxDeLaLigne::AtMp(bareme::taux_atmp_du_statut(valeur, ctp.statut)?.au_pair(2))))
+    Ok(Some(TauxDeLaLigne::AtMp(bareme::taux_atmp_du_statut(valeur, ctp.statut)?)))
 }
 
 /// LE TAUX AT/MP AUQUEL LA PART `part` A ETE DECLAREE sur la ligne 23 d'un CTP qui le porte : celui que sa paie declaree
-/// applique (`Paie::taux_atmp`, abattu pour un artiste), a deux decimales. Il se lit, il ne se recalcule pas (regle 4) : le
-/// taux du mois a pu changer depuis.
+/// applique (`Paie::taux_atmp`, abattu pour un artiste), a deux decimales : une paie d'avant la decision D93 en porte trois,
+/// que son bordereau arrondissait au pair. Il se lit, il ne se recalcule pas (regle 4) : le taux du mois a pu changer depuis.
 fn taux_at_declare(part: &PartDeclaree) -> R<TauxDeLaLigne> {
     match part.situation.taux_atmp() {
         Some(t) => Ok(TauxDeLaLigne::AtMp(t.au_pair(2))),
@@ -4573,8 +4573,7 @@ fn taux_at_declare(part: &PartDeclaree) -> R<TauxDeLaLigne> {
 
 /// Le taux d'une ligne 23 tel que S21.G00.23.003 l'ecrit, deux decimales (son format, `[0]?([0-9]{1,2}\.[0-9]{2}|100\.00)` :
 /// `atelier/reference/norme-dsn/texte/bloc-S21.G00.23.txt`, l. 42) : le taux AT/MP sur cinq caracteres ; celui du versement
-/// mobilite que la paie applique, arrondi au pair a deux decimales (`lignes_bordereau`) : l'artiste, 2,95 % x 70 % =
-/// 2,065 %, que son 81.007 ecrit, s'y ecrit 2.06.
+/// mobilite que la paie applique (`lignes_bordereau`).
 fn taux_23(t: TauxDeLaLigne) -> String {
     match t {
         TauxDeLaLigne::AtMp(t) => format!("{:0>5}", norme::taux(t, 2)),
@@ -5014,11 +5013,7 @@ contrairement à celle d'un intermittent. Aucune saisie de la compagnie ne le co
     }
     // LES VERSEMENTS DE MOBILITE DU MOIS : ceux que chaque paie a calcules (`bareme::bareme_vm`, ses lignes sous la base
     // 57), rien de relu ni de recalcule. Une ligne par sorte, population, commune et taux : celui que la paie applique
-    // a deux decimales (l'artiste, son taux abattu de 30 %, que l'Urssaf dit du versement mobilite,
-    // `urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20261123.txt`, l. 40-53 ; un taux abattu s'ecrit
-    // au bloc 23 « abattu et arrondi a la decimale la plus proche », ce que le guide de l'Urssaf dit du taux AT,
-    // `editeur-dsn/guide-urssaf-regularisation-v5.2-20261019.txt`, l. 579-581, et qu'on suit, faute d'un texte qui le dise du
-    // versement : INFERENCE),
+    // a deux decimales (l'artiste, son taux reduit : `droit::regles::Regles::au_tarif_d_un_artiste`),
     // sur l'assiette de la paie (abattue sous deduction forfaitaire, `cle_abattue`). « Pour le versement de transport, le
     // CTP 900 » (Tissot, 2017 ; atelier/reference/sources/majoration-caisses-conges/). Le code INSEE de la commune est
     // exige sur chacune (norme DSN, S21.G00.23.006, CCH-11 : « 820 », « 822 », « 900 », « 901 », « 921 », « 927 »).
@@ -5030,7 +5025,8 @@ contrairement à celle d'un intermittent. Aucune saisie de la compagnie ne le co
         for c in pile.cotisations_dsn.iter().filter(|c| c.bloc78 == BaseAssujettie::VersementMobilite) {
             let sorte = c.code81.and_then(bareme::SorteDeMobilite::du_code81).ok_or_else(|| socle::fichiers::absent("cotisations_dsn[57].code81"))?;
             let commune = c.code_insee.clone().ok_or_else(|| socle::fichiers::absent("cotisations_dsn[57].code_insee"))?;
-            // Le taux que la paie applique, celui de l'artiste abattu : S21.G00.23.003 n'a que deux decimales (`taux_23`).
+            // Le taux que la paie applique. Une paie d'avant la decision D93 en porte trois, que son bordereau arrondissait au
+            // pair ; S21.G00.23.003 n'en a que deux (`taux_23`).
             let taux = c.taux.as_ref().ok_or_else(|| socle::fichiers::absent("cotisations_dsn[57].taux"))?.taux().au_pair(2);
             let a = base(&bases_de_p, cle_abattue(p, BaseAssujettie::VersementMobilite, c.base.ok_or_else(|| socle::fichiers::absent("cotisations_dsn[57].base"))?)?)?;
             let ctp = sorte.ctp(de_l_artiste);

@@ -1286,6 +1286,27 @@ impl ValeurDeTexte for DernieresPaies {
     }
 }
 
+/// LES DECIMALES AUXQUELLES UN TEXTE ARRONDIT (« à deux décimales »).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Decimales(u32);
+
+impl Decimales {
+    /// `t` a ces decimales, la moitie en montant, dans sa forme la plus courte.
+    pub fn arrondir(self, t: Taux) -> Taux {
+        t.loin_de_zero(self.0)
+    }
+}
+
+impl ValeurDeTexte for Decimales {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Decimales, D::Error> {
+        <u32 as serde::Deserialize>::deserialize(d).map(Decimales)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        nombre_dit_dans(texte, Decimal::from(self.0), &|_, _| true, &["décimale"])
+    }
+}
+
 /// Un jour d'un calendrier (« 1er janvier 2026 »).
 impl ValeurDeTexte for Jour {
     fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Jour, D::Error> {

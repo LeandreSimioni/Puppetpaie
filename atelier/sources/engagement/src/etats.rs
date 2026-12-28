@@ -4473,6 +4473,7 @@ fn rouvrir_ce_qui_n_est_pas_parti(ctx: &Contexte, compagnie: &VariablesDeLaCompa
 pub fn rouvrir_a_l_ancien_taux_atmp(
     ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, a_partir_de: Option<Mois>, attendu: impl Fn(Mois, &droit::fiche::SalarieDuContrat) -> R<Option<socle::grandeurs::Taux>>, departs: &Departs,
 ) -> R<Vec<Echec>> {
+    let arrondi = droit::regles::regles()?.decisions.arrondi_du_tarif_d_un_artiste.a;
     // Le premier mois de `o` a l'ancien taux.
     let premier = |o: &Objet| -> R<Option<Mois>> {
         for (m, c) in crate::paies::presentes(&ctx.racine, o)? {
@@ -4482,7 +4483,8 @@ pub fn rouvrir_a_l_ancien_taux_atmp(
             let Some((f, applique)) = c.ecrite().and_then(|f| Some((f, crate::calcul::taux_atmp_des_lignes(&f.paie.lignes)?))) else { continue };
             let fiche = &f.fiches.paie;
             let Some(taux) = attendu(m, fiche)? else { continue };
-            if droit::bareme::taux_atmp_du_statut(taux, fiche.champs.statut)?.au_pair(3) != applique {
+            // Une paie d'avant la decision D93 porte trois decimales : le meme taux, a l'arrondi pres.
+            if droit::bareme::taux_atmp_du_statut(taux, fiche.champs.statut)? != arrondi.arrondir(applique) {
                 return Ok(Some(m));
             }
         }

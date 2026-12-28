@@ -243,13 +243,12 @@ struct TarifDUnArtiste {
     tarif_d_un_artiste: NomDeTaux,
 }
 
-/// Le taux que la table nomme, au tarif d'un artiste (`regles::TarifDUnArtiste`), arrondi au centieme. INFERENCE sur
-/// l'arrondi : aucun texte ne le dit, et tous les taux d'artiste que l'Urssaf publie le suivent.
+/// Le taux que la table nomme, au tarif d'un artiste (`regles::Regles::au_tarif_d_un_artiste`).
 fn au_tarif_d_un_artiste<E: Error>(nom: &NomDeTaux) -> Result<TauxDeCotisation, E> {
     let plein = nomme(nom)?;
-    let tarif = crate::regles::regles().map_err(|e| E::custom(e.phrase))?.tarif_d_un_artiste.clone();
-    let taux = (plein.taux.taux() * tarif.part.en_coefficient()).loin_de_zero(2);
-    Ok(TauxDeCotisation::de(taux, Fondement::reunis(vec![&plein.source, &tarif.source])))
+    let regles = crate::regles::regles().map_err(|e| E::custom(e.phrase))?;
+    let (taux, [part, arrondi]) = regles.au_tarif_d_un_artiste(plein.taux.taux());
+    Ok(TauxDeCotisation::de(taux, Fondement::reunis(vec![&plein.source, part, arrondi])))
 }
 
 impl<'de> Deserialize<'de> for TauxDeCotisation {
