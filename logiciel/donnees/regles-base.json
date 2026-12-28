@@ -780,6 +780,32 @@
    }
   }
  },
+ "suite_d_un_cdd": {
+  "quoi": "Combien de temps après un CDD un CDI le continue, quand sa carte ne le dit pas.",
+  "interruption": {
+   "inferieur_a": {
+    "mois": 3
+   }
+  },
+  "source": {
+   "sources": [
+    {
+     "idcc": "3241",
+     "emetteur": "convention",
+     "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000044226394",
+     "citation": "dès lors que l'interruption entre la date de l'engagement en CDI et le dernier CDDU serait inférieure à 3 mois"
+    },
+    {
+     "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+     "emetteur": "loi",
+     "article": "L1243-11",
+     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901222",
+     "citation": "Le salarié conserve l'ancienneté qu'il avait acquise au terme du contrat de travail à durée déterminée."
+    }
+   ],
+   "raisonnement": "La loi garde l'ancienneté d'un CDD que la relation de travail poursuit, et ne dit pas combien de temps peut les séparer. La convention de la télédiffusion le dit pour l'ancienneté de ses intermittents : moins de trois mois. PuppetPaie le propose pour tout CDD, et pour l'ancienneté, les congés et l'indemnité de fin de contrat ensemble ; la case « Suite du CDD » le change."
+  }
+ },
  "contrat_court": {
   "quoi": "Le contrat court, que le prélèvement par défaut abat.",
   "duree": {

@@ -16,7 +16,8 @@ use crate::ligne::{DateDeLigne, LignePaie};
 /// LES GROUPES DES CHAMPS D'UNE CARTE.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Groupe {
-    /// Ce que tous les mois de l'engagement partagent : le salarie, les bornes du contrat, son numero.
+    /// Ce que tous les mois de l'engagement partagent : le salarie, les bornes du contrat, son numero, le CDD qu'il
+    /// continue.
     Partage,
     /// LES TERMES DU CONTRAT, qui valent jusqu'a ce qu'ils changent (`stock::Avenant`) : sa nature, son motif, sa duree du
     /// travail, son salaire, son emploi, ce que son contrat ecrit dit en plus (`ContratEcrit`), son
@@ -215,6 +216,11 @@ carte! {
         #[champ(Terme, FinDeProfessionnalisation)]
         /// Le dernier jour de l'action de professionnalisation par laquelle commence un CDI (C. trav. L. 6325-11).
         pub fin_de_professionnalisation: Option<Jour>,
+        #[champ(Partage, SuiteDuCdd)]
+        /// LE CDI CONTINUE-T-IL LE CDD QUI LE PRECEDE : son anciennete, ses conges et l'indemnite de fin de contrat suivent
+        /// ensemble, pour tout le contrat. Vide : moins de trois mois apres (`droit::regles::SuiteDUnCdd`).
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pub suite_du_cdd: Option<bool>,
         #[champ(Terme, BacPro)]
         /// Le salarie en professionnalisation a deja un baccalaureat professionnel ou plus (C. trav. D. 6325-15).
         pub bac_pro: Option<bool>,

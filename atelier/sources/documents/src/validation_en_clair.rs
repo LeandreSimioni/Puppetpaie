@@ -59,6 +59,7 @@ fn de_la_carte(ctx: &Contexte, nature: NatureDeContrat, c: &Carte, jour: &Jour) 
     };
     let lignes = c.lignes().iter().map(|l| dit_ou_refus(de_la_ligne(ctx, l, jour)));
     let cases = Champ::des(&[Groupe::Terme, Groupe::Fait, Groupe::Fin])
+        .chain([Champ::SuiteDuCdd])
         .filter(se_dit)
         .map(|k| dit_ou_refus(de_la_case(ctx, nature, c, k).map(|dit| format!("{} : {}", libelle(k), dit))));
     lignes.chain(cases).collect()

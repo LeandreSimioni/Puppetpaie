@@ -3725,11 +3725,11 @@ fn completee_sans_calcul(ctx: &Contexte, mut o: Objet, a: stock::ARefaire) -> R<
 /// une version (`nouvelle_version`) ; une validation qui ne change rien garde le numero. Un chapitre dont le calcul
 /// refuse s'ecrit refuse, a la place de sa page (`paies::Chapitre`). Une erreur du logiciel ne laisse rien d'ecrit : la
 /// validation s'ecrit dans un brouillon (`stock::Brouillon`), le sien ou celui du geste qui l'a ouvert.
-/// Un CDI qui commence, ou change de jour, rouvre la fin du CDD qu'il poursuit et de celui qu'il ne poursuit plus
-/// (`rouvrir_le_cdd_qui_precede`) ; revalide au meme jour, il n'en rouvre aucun.
+/// Une validation qui change le CDI qui continue un CDD du salarie rouvre la fin de ce CDD (`rouvrir_les_cdd`) ; aucune autre.
 pub fn valider(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, o: Objet, departs: &Departs) -> R<Valide> {
     pas_avant_un_solde_valide(ctx, &o)?;
-    let d_avant = o.carte_validee().map(debut_du_cdi).transpose()?.flatten();
+    let salaries: std::collections::BTreeSet<IdSalarie> = o.carte_validee().into_iter().chain([o.carte()]).filter_map(|c| c.salarie.clone()).collect();
+    let suites = salaries.into_iter().map(|s| Ok((s.clone(), compagnie.suites_des_cdd(&s)?))).collect::<R<Vec<_>>>()?;
     let brouillon = stock::Brouillon::au_besoin(&ctx.racine);
     let v = valider_dans_le_brouillon(ctx, compagnie, mois, o, departs, ChapitresTouches::default())?;
     // Completee sans calcul (`completee_sans_calcul`), ses paies n'ont pas bouge.
@@ -3746,13 +3746,8 @@ pub fn valider(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, o
             return Err(socle::echec::Echec { phrase: format!("{} : {} Rien n'est écrit.", m.libelle(Graphie::Accentuee), e.phrase), ..e });
         }
     }
-    // Un CDI qui commence a l'issue d'un CDD du meme salarie en retire l'indemnite de fin de contrat (L1243-8) et garde ses
-    // conges (L1242-16).
-    let a_present = debut_du_cdi(v.objet().carte())?;
-    if a_present != d_avant {
-        for (salarie, debut) in d_avant.iter().chain(&a_present) {
-            rouvrir_le_cdd_qui_precede(ctx, compagnie, salarie, *debut, departs)?;
-        }
+    for (salarie, avant) in &suites {
+        rouvrir_les_cdd(ctx, compagnie, salarie, avant, departs)?;
     }
     if let Some(b) = brouillon {
         b.ecrire()?;
@@ -3760,25 +3755,28 @@ pub fn valider(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, o
     Ok(v)
 }
 
-/// Le salarie et le debut du CDI que dit la carte `c` ; `None` : un autre contrat.
-fn debut_du_cdi(c: &Carte) -> R<Option<(IdSalarie, Jour)>> {
-    Ok(match (&c.salarie, c.debut) {
-        (Some(s), Some(debut)) if c.nature_lue()?.duree_indeterminee => Some((s.clone(), debut)),
-        _ => None,
-    })
+/// Ce que chaque contrat du salarie devient a sa fin (`VariablesDeLaCompagnie::suites_des_cdd`).
+type SuitesDesCdd = BTreeMap<crate::numeros::NumeroContrat, (Mois, Option<Jour>)>;
+
+/// Celles du salarie de la carte `c` ; aucune sans carte ni salarie.
+fn suites_des_cdd_de(compagnie: &VariablesDeLaCompagnie, c: Option<&Carte>) -> R<SuitesDesCdd> {
+    match c.and_then(|c| c.salarie.as_ref()) {
+        Some(s) => compagnie.suites_des_cdd(s),
+        None => Ok(SuitesDesCdd::new()),
+    }
 }
 
-/// LES CONTRATS AU MOIS DU SALARIE D'UN ENGAGEMENT RETIRE SUIVENT SON RETRAIT (`supprimer`, `desactiver`) : le CDD que ce CDI
-/// poursuivait paie de nouveau sa fin, et le compte de conges qui comptait ce CDD se relit. `carte` : celle de sa
-/// validation. Ce qui refuse ne retient pas le retrait : rien de cette suite ne s'ecrit, et son refus se rend pour se dire.
-fn suivre_un_retrait(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Objet, carte: Option<&Carte>, departs: &Departs) -> R<Option<socle::echec::Echec>> {
+/// LES CONTRATS DU SALARIE D'UN ENGAGEMENT RETIRE SUIVENT SON RETRAIT (`supprimer`, `desactiver`) : un CDD dont le CDI qui le continue
+/// n'est plus le meme (`rouvrir_les_cdd` ; `suites` : ce que chacun devenait avant) refait sa fin, et le compte de conges qui comptait le
+/// contrat retire se relit. `carte` : celle de sa validation. Ce qui refuse ne retient pas le retrait : rien de cette suite ne s'ecrit, et son refus se rend pour se dire.
+fn suivre_un_retrait(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Objet, carte: Option<&Carte>, suites: R<SuitesDesCdd>, departs: &Departs) -> R<Option<socle::echec::Echec>> {
     let Some(carte) = carte else { return Ok(None) };
     let suite = || -> R<()> {
+        if let Some(salarie) = &carte.salarie {
+            rouvrir_les_cdd(ctx, compagnie, salarie, &suites?, departs)?;
+        }
         if !carte.mensuelle()? {
             return Ok(());
-        }
-        if let Some((salarie, debut)) = debut_du_cdi(carte)? {
-            rouvrir_le_cdd_qui_precede(ctx, compagnie, &salarie, debut, departs)?;
         }
         let mut suites = Suites::default();
         le_compteur_suit(ctx, o, o.premier_mois(), &mut suites)?;
@@ -4302,20 +4300,22 @@ pub fn rouvrir_pour_des_taux(
     })
 }
 
-/// UN CDI VALIDE QUI POURSUIT UN CDD DU MEME SALARIE : l'indemnite de fin de contrat n'est pas due « lorsque, a l'issue
-/// d'un contrat de travail a duree determinee, les relations contractuelles de travail [ne] se poursuivent [pas] par un
-/// contrat a duree indeterminee » (C. trav. L1243-8). Le CDD que le CDI de `salarie` commence le `debut` poursuit, ou
-/// poursuivait (`solde::poursuit`), rouvre le chapitre du mois de son terme, ou se paie la fin du contrat ; aucun autre.
-fn rouvrir_le_cdd_qui_precede(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, salarie: &IdSalarie, debut: socle::date::Jour, departs: &Departs) -> R<Vec<Valide>> {
-    rouvrir_ses_chapitres(ctx, compagnie, salarie, departs, |o, avant| {
-        let mut seuls = std::collections::BTreeSet::new();
-        let carte = o.carte();
-        if let Some(fin) = carte.fin_lue() {
-            if !carte.nature_lue()?.duree_indeterminee && crate::solde::poursuit(&debut, &fin)? && avant.contains_key(&fin.mois_civil()) {
-                seuls.insert(fin.mois_civil());
-            }
-        }
-        Ok(ChapitresTouches { a_partir_de: None, seuls })
+/// LA FIN D'UN CDD SUIT LE CDI QUI LE CONTINUE : l'indemnite de fin de contrat (C. trav. L1243-8) et les conges non pris (L1242-16) n'y sont
+/// dus que si aucun CDI ne le continue. Chaque contrat valide de `salarie` dont la suite n'est plus celle d'`avant`
+/// (`VariablesDeLaCompagnie::suites_des_cdd`) rouvre le chapitre du mois de sa fin ; aucun autre.
+fn rouvrir_les_cdd(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, salarie: &IdSalarie, avant: &SuitesDesCdd, departs: &Departs) -> R<Vec<Valide>> {
+    let mut changees = compagnie.suites_des_cdd(salarie)?;
+    // Sans CDI, avant ou a present, la reponse est la meme pour tous : aucun (`suites_des_cdd` est alors vide).
+    for (numero, (mois, _)) in avant {
+        changees.entry(numero.clone()).or_insert((*mois, None));
+    }
+    changees.retain(|numero, (_, cdi)| avant.get(numero).and_then(|(_, avant)| *avant) != *cdi);
+    if changees.is_empty() {
+        return Ok(Vec::new());
+    }
+    rouvrir_ses_chapitres(ctx, compagnie, salarie, departs, |o, pages| {
+        let mois = o.carte().numero.as_ref().and_then(|n| changees.get(n)).map(|(mois, _)| *mois);
+        Ok(ChapitresTouches { a_partir_de: None, seuls: mois.into_iter().filter(|m| pages.contains_key(m)).collect() })
     })
 }
 
@@ -4610,10 +4610,11 @@ pub fn supprimer(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: &Objet, 
             partis.join(", "),
         ));
     }
+    let suites = suites_des_cdd_de(compagnie, o.carte_validee());
     let brouillon = stock::Brouillon::au_besoin(&ctx.racine);
     crate::paies::effacer(&ctx.racine, o)?;
     stock::effacer(&ctx.racine, o)?;
-    let refus = suivre_un_retrait(ctx, compagnie, o, o.carte_validee(), departs)?;
+    let refus = suivre_un_retrait(ctx, compagnie, o, o.carte_validee(), suites, departs)?;
     if let Some(b) = brouillon {
         b.ecrire()?;
     }
@@ -4703,6 +4704,7 @@ pub fn desactiver(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mut o: Obj
     if ce_qui_est_parti(&o, departs).is_empty() {
         return Err(socle::refus!("{} : rien n'est parti de cet engagement ; il se supprime, il ne devient pas non actif. Rien n'est écrit.", qui_de(ctx, &o)));
     }
+    let suites = suites_des_cdd_de(compagnie, carte.as_ref());
     let brouillon = stock::Brouillon::au_besoin(racine);
     let le = maintenant();
     // La validation presente : la derniere version, gardee telle quelle.
@@ -4727,7 +4729,7 @@ pub fn desactiver(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mut o: Obj
     }
     o.brut_mut().non_actif = Some(stock::NonActif { le, version });
     stock::ecrire_a_sa_place(ctx, &mut o)?;
-    let refus = suivre_un_retrait(ctx, compagnie, &o, carte.as_ref(), departs)?;
+    let refus = suivre_un_retrait(ctx, compagnie, &o, carte.as_ref(), suites, departs)?;
     if let Some(b) = brouillon {
         b.ecrire()?;
     }

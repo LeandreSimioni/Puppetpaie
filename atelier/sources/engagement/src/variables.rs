@@ -188,20 +188,73 @@ impl VariablesDeLaCompagnie {
     }
 
     /// LE DEBUT DU SERVICE QUE COMPTENT L'ANCIENNETE D'UNE FIN DE CONTRAT (le preavis, l'indemnite de rupture : R1234-1, « par
-    /// annee de service dans l'entreprise ») ET LE SALAIRE DE REFERENCE (R1234-4, la « duree de service ») : le debut du
-    /// contrat de la carte `e`, ou celui du CDD qu'il poursuit (`cdd_poursuivi`) : « Le salarie conserve l'anciennete qu'il avait
+    /// annee de service dans l'entreprise ») : le debut du
+    /// contrat de la carte `e`, avance de la duree du CDD qu'il continue (`cdd_poursuivi`), sans le temps qui les separe : « Le salarie conserve l'anciennete qu'il avait
     /// acquise au terme du contrat de travail a duree determinee » (C. trav. L1243-11,
     /// `atelier/reference/sources/legifrance-20261105/legifrance-code-travail-L1243-5-a-L1243-12-20261105.txt`, l. 96-102).
     pub(crate) fn debut_du_service(&self, e: &crate::saisie::Carte) -> R<socle::date::Jour> {
         match self.cdd_poursuivi(e)? {
-            Some(cdd) => Ok(cdd.debut()),
+            Some(cdd) => crate::conges::debut_de(e)?.avant(cdd.duree()),
             None => crate::conges::debut_de(e),
         }
     }
 
-    /// LE DEBUT DU CDI QUI POURSUIT A SON ISSUE LE CDD DE LA CARTE `e`, fini le `fin`, s'il en est un (`solde::cdi_a_l_issue`).
+    /// LES MOIS QUE LE SALAIRE DE REFERENCE PEUT LIRE (R1234-4, la « duree de service ») : le debut du premier contrat, celui du CDD que le CDI
+    /// de la carte `e` continue, sinon le sien ; et les mois entiers sans contrat entre les deux, qui ne sont pas des mois de service.
+    pub(crate) fn mois_de_service(&self, e: &crate::saisie::Carte) -> R<(socle::date::Jour, Vec<Mois>)> {
+        let debut = crate::conges::debut_de(e)?;
+        Ok(match self.cdd_poursuivi(e)? {
+            Some(cdd) => {
+                let sans_contrat = cdd.fin().mois_civil().suivant().jusqu_a(debut.mois_civil()).into_iter().filter(|m| *m < debut.mois_civil()).collect();
+                (cdd.debut(), sans_contrat)
+            }
+            None => (debut, Vec::new()),
+        })
+    }
+
+    /// Ce que propose la case « Suite du CDD » de la carte `e` (`solde::suite_d_un_cdd`), que la carte montre : aucun calcul ne la lit ici.
+    pub fn suite_d_un_cdd(&self, e: &crate::saisie::Carte) -> R<Option<bool>> {
+        crate::solde::suite_d_un_cdd(&self.objets()?, e)
+    }
+
+    /// LE DEBUT DU CDI QUI CONTINUE LE CONTRAT DE LA CARTE `e`, fini le `fin`, s'il en est un (`solde::cdi_a_l_issue`).
     pub(crate) fn cdi_a_l_issue(&self, e: &crate::saisie::Carte, fin: &socle::date::Jour) -> R<Option<socle::date::Jour>> {
-        self.noter(|| Question::CdiALIssue { carte: e.clone(), fin: *fin }, || crate::solde::cdi_a_l_issue(&self.objets()?, e, fin))
+        self.noter(|| Question::CdiALIssue { carte: e.clone(), fin: *fin }, || crate::solde::cdi_a_l_issue(&self.objets()?, e, fin, |o| self.jour_du_dernier_paiement(o, fin)))
+    }
+
+    /// CE QUE CHAQUE CONTRAT VALIDE DU SALARIE `salarie` QUI FINIT DEVIENT A SA FIN, sous son numero : le mois de sa fin, et le debut du CDI
+    /// qui le continue. Aucun, si le salarie n'a pas de CDI. Seuls se lisent les fichiers qui se lisent : celui qui ne se lit
+    /// pas attend, et ses paies avec lui.
+    #[cfg(feature = "saisie")]
+    pub(crate) fn suites_des_cdd(&self, salarie: &IdSalarie) -> R<std::collections::BTreeMap<crate::numeros::NumeroContrat, (Mois, Option<socle::date::Jour>)>> {
+        let stock = crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?;
+        let objets = stock.objets_des_fichiers_lus();
+        let mut out = std::collections::BTreeMap::new();
+        let mut un_cdi = false;
+        for c in crate::solde::contrats_du_salarie(objets, salarie) {
+            un_cdi |= c.nature_lue()?.duree_indeterminee;
+        }
+        if !un_cdi {
+            return Ok(out);
+        }
+        for c in crate::solde::contrats_du_salarie(objets, salarie) {
+            let (Some(numero), Some(fin)) = (&c.numero, c.fin_lue()) else { continue };
+            if !c.nature_lue()?.duree_indeterminee {
+                let cdi = crate::solde::cdi_a_l_issue(objets, c, &fin, |o| self.jour_du_dernier_paiement(o, &fin))?;
+                out.insert(numero.clone(), (fin.mois_civil(), cdi));
+            }
+        }
+        Ok(out)
+    }
+
+    /// Le jour ou se paie la derniere paie du contrat `o`, fini le `fin` : celui que dit son dernier mois, sinon celui de la
+    /// configuration (`droit::versement::Versement`).
+    fn jour_du_dernier_paiement(&self, o: &crate::stock::Objet, fin: &socle::date::Jour) -> R<socle::date::Jour> {
+        let mois = fin.mois_civil();
+        match o.vue(mois, &self.lu.catalogues)?.and_then(|c| c.date_paiement) {
+            Some(dit) => Ok(dit),
+            None => droit::versement::Versement::de_la_fiche(&self.lu.entreprise.au(&mois.dernier_jour()), &*o.carte().nature_lue()?)?.jour(mois, *fin),
+        }
     }
 
     /// LES CARTES VALIDES DU SALARIE `salarie` DANS L'ECRAN DE `mois`, sous la validation de la porte (`etats::cartes_validees`).

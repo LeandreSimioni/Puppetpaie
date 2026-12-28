@@ -971,6 +971,7 @@ lisent au-dessus du type, dans le code.
 | listes d'États dont se déduit la nationalité que la DSN déclare | `Nationalites` | `droit/src/regles.rs` |
 | liste d'États qu'un texte nomme | `ListeDEtats` | `droit/src/regles.rs` |
 | temps que la plate-forme de la DSN garde un retour | `RetoursGardes` | `droit/src/regles.rs` |
+| combien de temps après un CDD un CDI le continue, quand sa carte ne le dit pas (« Suite du CDD ») | `SuiteDUnCdd`, `engagement::solde::suite_d_un_cdd` | `droit/src/regles.rs` |
 | ligne prévue qui compte entière, faute de dire son début | `LimiteSupposee` | `routes/src/accueil/droits_des_pieces.rs` |
 | contrats que l'effectif ne compte pas | `ContratsExclus` | `droit/src/regles.rs` |
 | fin de contrat qui ne laisse au salarié ni santé ni prévoyance | `GarantiesMaintenues` | `droit/src/regles.rs` |

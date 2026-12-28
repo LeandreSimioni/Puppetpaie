@@ -4415,6 +4415,9 @@ pub(crate) struct Prerempli {
     /// (`droit::permanents::precarite_due`, L1243-8 et L1243-10), et le solde de tout compte la paie tant que la carte ne
     /// dit pas non (`engagement::solde`). La case se montre cochee ; decochee, elle s'ecrit non.
     precarite_due: Option<bool>,
+    /// LE CDI CONTINUE-T-IL LE CDD D'AVANT : ce que le calcul prend quand la carte ne le dit pas (`engagement::solde::suite_d_un_cdd`), que la
+    /// carte le dise ou non : revenir a la reponse proposee n'ecrit rien.
+    suite_du_cdd: Option<bool>,
     /// LE SALAIRE RECONSTITUE DE L'INDEMNITE SPECIALE (L1226-16), quand sa case est ouverte et que la carte ne le dit pas
     /// (`avec_le_salaire_reconstitue`) : celui que le moteur propose et prend pour elle vide
     /// (`engagement::solde::salaire_reconstitue_propose`, le salaire mensuel du contrat).
@@ -4752,11 +4755,20 @@ fn carte_rendue(ctx: &Contexte, cartes: &[SaisieCarte], rang: RangDansLeMois, mo
             None
         }
     };
+    // Le CDD qui le precede : des engagements qui ne se lisent pas ne ferment que cette case.
+    let suite_du_cdd = match variables_de_la_compagnie(&ctx.lu).suite_d_un_cdd(e) {
+        Ok(s) => s,
+        Err(m) => {
+            ne_se_preremplit.push(format!("{} : {}", engagement::carte::libelle(engagement::saisie::Champ::SuiteDuCdd), m.phrase));
+            None
+        }
+    };
+    let prerempli = Prerempli { suite_du_cdd, ..prerempli };
     let dite = |avant: Option<String>| -> Option<String> {
         let toutes: Vec<String> = avant.into_iter().chain(ne_se_preremplit.iter().cloned()).collect();
         (!toutes.is_empty()).then(|| toutes.join(" "))
     };
-    Ok(match carte_lue(ctx, e, mois, n, niveaux, contrat, rupture, temps) {
+    Ok(match carte_lue(ctx, e, mois, n, niveaux, contrat, rupture, temps, prerempli.suite_du_cdd.is_some()) {
         Ok((cases, choix)) => {
             let prerempli = prerempli.avec_la_fin_de_la_rupture(e, &cases).avec_la_precarite(e, &cases).avec_le_salaire_reconstitue(e, &cases);
             CarteRendue {
@@ -4842,6 +4854,7 @@ fn carte_lue(
     contrat: R<ContratAppelle>,
     rupture: &R<Option<Rupture>>,
     temps: R<Option<droit::natures::ModaliteDuTempsDeTravail>>,
+    apres_un_cdd: bool,
 ) -> R<(Vec<engagement::carte::CaseOuverte>, ChoixDeLaCarte)> {
     use engagement::carte::FaitQuiOuvre as F;
     let nat = n.proprietes()?;
@@ -4879,6 +4892,7 @@ fn carte_lue(
             F::TempsPlein => plein,
             F::HeuresDecompteesParSemaine => par_semaine,
             F::TempsPartiel => partiel,
+            F::ApresUnCdd => apres_un_cdd,
             F::ChangeCeMois => avant_le_changement.is_some() || e.heures_en_plus_avant.is_some(),
             F::ChangeCeMoisParSemaine => (avant_le_changement == Some(true) && engagement::heures_en_plus::decomptees_par_semaine(ctx)?) || e.heures_en_plus_avant_a_50.is_some(),
             F::NiveauADire => !niveaux.is_empty(),

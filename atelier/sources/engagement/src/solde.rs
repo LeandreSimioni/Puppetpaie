@@ -340,67 +340,104 @@ pub(crate) fn duree_du_preavis(ctx: &Contexte, e: &Carte, emploi: &EmploiEngagem
 
 // ------------------------------------------------------ le solde lui-meme
 
-/// UN CDI COMMENCE LE `debut` POURSUIT-IL, A SON ISSUE, LE CDD FINI LE `fin` ? L'indemnite de fin de contrat est due
-/// « lorsque, a l'issue d'un contrat de travail a duree determinee, les relations contractuelles de travail ne se
-/// poursuivent pas par un contrat a duree indeterminee » (C. trav. L1243-8,
-/// `atelier/reference/sources/code-du-travail/articles-20261102.md`) ; de meme ses conges (L1242-16) et son anciennete
-/// (L1243-11). INFERENCE : « a l'issue » se lit sans jour de semaine entre les deux (un CDD qui finit le vendredi, un CDI qui
-/// commence le lundi, `a_l_issue`) ; un jour ferie entre eux n'est pas compte.
-pub(crate) fn poursuit(debut: &socle::date::Jour, fin: &socle::date::Jour) -> R<bool> {
-    Ok(debut > fin && *debut <= a_l_issue(fin)?)
+/// UN CDI COMMENCE LE `debut` CONTINUE-T-IL LE CDD FINI LE `fin`, quand sa carte ne le dit pas : moins de trois mois les
+/// separent (`droit::regles::SuiteDUnCdd`).
+fn suite_proposee(fin: &socle::date::Jour, debut: &socle::date::Jour) -> R<bool> {
+    droit::regles::regles()?.suite_d_un_cdd.interruption.retient_depuis(&fin.lendemain()?, debut)
 }
 
-/// Les contrats qui existent du salarie de la carte `e`, tels que leur validation les dit (`stock::Objet::carte_validee`), ou
+/// Les contrats qui existent du salarie, tels que leur validation les dit (`stock::Objet::carte_validee`), ou
 /// repris en entier d'un ancien logiciel : ce qui n'est pas valide n'existe pas, ni un contrat repris qui continue ici en
 /// saisie (seuls ses mois repris sont des faits, `Objet::importe_seul`).
 pub(crate) fn contrats_du_salarie<'o>(objets: &'o [crate::stock::Objet], salarie: &'o droit::contexte::IdSalarie) -> impl Iterator<Item = &'o Carte> {
+    contrats_valides_du_salarie(objets, salarie).map(|(_, c)| c)
+}
+
+/// Les memes, chacun avec l'engagement ecrit qui le porte.
+fn contrats_valides_du_salarie<'o>(objets: &'o [crate::stock::Objet], salarie: &'o droit::contexte::IdSalarie) -> impl Iterator<Item = (&'o crate::stock::Objet, &'o Carte)> {
     objets
         .iter()
         .filter(|o| !o.est_non_actif())
-        .filter_map(|o| o.carte_validee().or_else(|| o.importe_seul().then(|| o.carte())))
-        .filter(move |c| c.salarie.as_ref() == Some(salarie))
+        .filter_map(|o| o.carte_validee().or_else(|| o.importe_seul().then(|| o.carte())).map(|c| (o, c)))
+        .filter(move |(_, c)| c.salarie.as_ref() == Some(salarie))
 }
 
-/// Le debut du CDI qui poursuit (`poursuit`) le CDD de la carte `e`, fini le `fin`, parmi les contrats qui existent de son
-/// salarie ; `None` : aucun.
-pub(crate) fn cdi_a_l_issue(objets: &[crate::stock::Objet], e: &Carte, fin: &socle::date::Jour) -> R<Option<socle::date::Jour>> {
-    let mut trouve = None;
-    for c in contrats_du_salarie(objets, salarie_de(e)?) {
-        let Some(j) = c.debut_lu() else { continue };
-        if poursuit(&j, fin)? && c.nature_lue()?.duree_indeterminee {
-            trouve = trouve.into_iter().chain([j]).min();
-        }
-    }
-    Ok(trouve)
-}
-
-/// LE DERNIER JOUR OU UN CONTRAT COMMENCE « A L'ISSUE » D'UN CDD DONT LE TERME EST `fin` (`poursuit`) : le premier
-/// jour de semaine (du lundi au vendredi) apres le terme.
-fn a_l_issue(fin: &socle::date::Jour) -> R<socle::date::Jour> {
-    let mut reprise = fin.lendemain()?;
-    while !socle::date::Semaine::DuLundiAuVendredi.contient(reprise.jour_de_la_semaine()) {
-        reprise = reprise.lendemain()?;
-    }
-    Ok(reprise)
-}
-
-/// LE CDD QUE LE CDI DE LA CARTE `e` POURSUIT A SON ISSUE (`poursuit`), de son debut a sa fin ; `None` : aucun, ou `e` n'est
-/// pas un CDI. Seul compte celui qui precede immediatement le CDI, et non un CDD plus ancien que d'autres ont suivi (L1243-11
-/// ne vise que ce passage) ; de deux qui finissent avec lui, le premier commence.
-pub(crate) fn cdd_poursuivi(objets: &[crate::stock::Objet], e: &Carte) -> R<Option<Periode>> {
-    if !e.nature_lue()?.duree_indeterminee {
-        return Ok(None);
-    }
-    let debut = debut_de(e)?;
-    let mut trouve: Option<Periode> = None;
-    for c in contrats_du_salarie(objets, salarie_de(e)?) {
+/// LE CDD QUI PRECEDE UN CDI COMMENCE LE `debut`, de son debut a sa fin, parmi les `contrats` du salarie : le dernier contrat fini
+/// avant lui ; de deux qui finissent ensemble, le premier commence. `None` : aucun, ou ce dernier contrat est un CDI (L1243-11 ne
+/// vise que le passage d'un CDD a un CDI). Un stage n'est pas un contrat de travail.
+fn cdd_precedent<'c>(contrats: impl Iterator<Item = &'c Carte>, debut: &socle::date::Jour) -> R<Option<Periode>> {
+    let mut dernier: Option<(Periode, bool)> = None;
+    for c in contrats {
         let (Some(d), Some(f)) = (c.debut_lu(), c.fin_lue()) else { continue };
-        if !poursuit(&debut, &f)? || c.nature_lue()?.duree_indeterminee || trouve.is_some_and(|t| t.debut() <= d) {
+        if f < d || f >= *debut || dernier.is_some_and(|(p, _)| (f, p.debut()) <= (p.fin(), d)) {
             continue;
         }
-        trouve = Some(Periode::du_au(d, f)?);
+        let nat = c.nature_lue()?;
+        if !nat.stage() {
+            dernier = Some((Periode::du_au(d, f)?, nat.duree_indeterminee));
+        }
     }
-    Ok(trouve)
+    Ok(dernier.filter(|(_, indeterminee)| !indeterminee).map(|(p, _)| p))
+}
+
+/// LE CDD QUE LE CDI DE LA CARTE `c` CONTINUE, de son debut a sa fin, parmi les `contrats` du salarie : celui qui le precede
+/// (`cdd_precedent`), si sa carte le dit (`Carte::suite_du_cdd`) ou, vide, si la regle le propose (`suite_proposee`). L'indemnite de fin
+/// de contrat (L1243-8), les conges (L1242-16) et l'anciennete (L1243-11) du CDD le suivent ensemble. `None` : aucun, ou `c` n'est pas un
+/// CDI.
+fn cdd_continue<'c>(contrats: impl Iterator<Item = &'c Carte>, c: &Carte) -> R<Option<Periode>> {
+    let (true, Some(debut)) = (c.nature_lue()?.duree_indeterminee, c.debut_lu()) else { return Ok(None) };
+    let Some(cdd) = cdd_precedent(contrats, &debut)? else { return Ok(None) };
+    let il_le_continue = match c.suite_du_cdd {
+        Some(dit) => dit,
+        None => suite_proposee(&cdd.fin(), &debut)?,
+    };
+    Ok(il_le_continue.then_some(cdd))
+}
+
+/// Les contrats du salarie de la carte `e` (`contrats_du_salarie`), sans le sien.
+fn autres_contrats<'o>(objets: &'o [crate::stock::Objet], e: &'o Carte) -> R<impl Iterator<Item = &'o Carte>> {
+    Ok(contrats_du_salarie(objets, salarie_de(e)?).filter(move |c| c.numero.is_none() || c.numero != e.numero))
+}
+
+/// LE DEBUT DU CDI QUI CONTINUE LE CONTRAT DE LA CARTE `e`, fini le `fin`, parmi les contrats qui existent de son salarie : celui dont
+/// il est le CDD (`cdd_continue`) ; `None` : aucun. Une fois sa fin payee, l'indemnite et les conges verses le restent : le CDI doit
+/// l'avoir continue ce jour-la aussi, tel qu'il etait valide alors (`Objet::carte_validee_au`). Sa fin est payee quand son jour est venu
+/// (`paye`) et qu'il est valide. INFERENCE : L1243-8 juge « a l'issue » du contrat, donc avec ce que la compagnie a decide ce jour-la.
+pub(crate) fn cdi_a_l_issue(objets: &[crate::stock::Objet], e: &Carte, fin: &socle::date::Jour, paye: impl Fn(&crate::stock::Objet) -> R<socle::date::Jour>) -> R<Option<socle::date::Jour>> {
+    let sien = Periode::du_au(debut_de(e)?, *fin)?;
+    let salarie = salarie_de(e)?;
+    let le_continue = |c: &Carte| -> R<bool> { Ok(cdd_continue(autres_contrats(objets, e)?.chain([e]), c)? == Some(sien)) };
+    for (o, c) in contrats_valides_du_salarie(objets, salarie) {
+        let Some(debut) = c.debut_lu().filter(|d| d > fin) else { continue };
+        if !le_continue(c)? {
+            continue;
+        }
+        let lui = contrats_valides_du_salarie(objets, salarie).find(|(_, c)| c.numero.is_some() && c.numero == e.numero);
+        let decide = match lui.and_then(|(o, _)| Some((o, o.valide_depuis()?))) {
+            Some((o, valide)) => Some(paye(o)?.max(valide)),
+            None => None,
+        };
+        let alors = match decide {
+            Some(jour) if o.valide_depuis().is_some() => o.carte_validee_au(&jour).map(&le_continue).transpose()? == Some(true),
+            Some(_) | None => true,
+        };
+        if alors {
+            return Ok(Some(debut));
+        }
+    }
+    Ok(None)
+}
+
+/// LE CDD QUE LE CDI DE LA CARTE `e` CONTINUE (`cdd_continue`), de son debut a sa fin, parmi les contrats qui existent de son salarie.
+pub(crate) fn cdd_poursuivi(objets: &[crate::stock::Objet], e: &Carte) -> R<Option<Periode>> {
+    cdd_continue(autres_contrats(objets, e)?, e)
+}
+
+/// CE QUE PROPOSE LA CASE « SUITE DU CDD » de la carte `e`, quoi qu'elle dise : le CDI continue-t-il le CDD qui le precede
+/// (`suite_proposee`) ? `None` : aucun CDD ne le precede, ou `e` n'est pas un CDI, et la case ne s'ouvre pas.
+pub(crate) fn suite_d_un_cdd(objets: &[crate::stock::Objet], e: &Carte) -> R<Option<bool>> {
+    let (Some(_), Some(debut), true) = (&e.salarie, e.debut_lu(), e.nature_lue()?.duree_indeterminee) else { return Ok(None) };
+    cdd_precedent(autres_contrats(objets, e)?, &debut)?.map(|cdd| suite_proposee(&cdd.fin(), &debut)).transpose()
 }
 
 /// LE CDI QUI POURSUIT LE CONTRAT DE LA CARTE `e`, fini le `fin` (`cdi_a_l_issue`) ; un CDI n'en a pas.
@@ -1385,7 +1422,7 @@ struct BrutDeLAnnee {
 /// du service de son contrat s'il est plus ancien.
 fn brut_de_l_annee(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &Carte, annee: socle::mois::Annee) -> R<BrutDeLAnnee> {
     let fiche = ctx.fiche_lue(salarie_de(e)?)?;
-    let service = compagnie.debut_du_service(e)?;
+    let (service, sans_contrat) = compagnie.mois_de_service(e)?;
     let service = fiche.date_anciennete.dite().copied().into_iter().fold(service, std::cmp::min).mois_civil();
     let mois = annee.les_mois();
     let v = crate::variables::panier(ctx, compagnie, &fiche.id, mois.iter().copied().collect());
@@ -1399,7 +1436,7 @@ fn brut_de_l_annee(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &Carte
             }
         };
         brut += paies.iter().filter_map(crate::etats::PaieAnterieure::brut).sum::<Montant>();
-        if m >= service && (paies.is_empty() || paies.iter().any(|p| p.brut().is_none())) {
+        if m >= service && !sans_contrat.contains(&m) && (paies.is_empty() || paies.iter().any(|p| p.brut().is_none())) {
             inconnus.push(m);
         }
     }
@@ -1642,24 +1679,24 @@ fn salaire_de_reference(
 /// articles-20261110.md` : « la moyenne mensuelle des douze derniers mois précédant le licenciement, ou lorsque la durée
 /// de service du salarié est inférieure à douze mois, la moyenne mensuelle de la rémunération de l'ensemble des mois
 /// précédant le licenciement » ; « le tiers des trois derniers mois »). Les mois qui comptent sont ceux du service du
-/// salarie, douze au plus avant `mois` : sa « duree de service » part du debut de son service (`debut_du_service`), comme
-/// l'anciennete de l'indemnite elle-meme (`contrat.anciennete()`, plus haut) : les deux lisent la meme notion par le meme
-/// jour, et un contrat a duree determinee que le CDI poursuit a son issue y entre (L1243-11). Un mois d'avant ce jour ne
-/// compte pas, que d'autres salaries y soient payes ou non. Un salarie en arret pour sa sante a la fin du contrat prend
+/// salarie, douze au plus avant `mois` : sa « duree de service » part du debut de son service, et saute
+/// les mois sans contrat (`VariablesDeLaCompagnie::mois_de_service`) : un contrat a duree determinee que le CDI continue y entre (L1243-11).
+/// Un mois d'avant ce jour ne compte pas, que d'autres salaries y soient payes ou non. Un salarie en arret pour sa sante a la fin du contrat prend
 /// les mois d'avant cet arret ; une autre suspension sans salaire ne deplace rien, et ses mois comptent pour ce qu'ils
 /// ont verse, zero s'ils n'ont rien verse (`droit::permanents::mois_du_salaire_de_reference`, qui cite les textes). Chaque
 /// mois se lit par `brut_d_un_mois_de_service`, du plus recent au plus ancien : les trois premiers sont les trois derniers
 /// mois ; son brut se range en ses deux parts (`parts_du_mois_de_reference`).
 fn bruts_precedents(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &Carte, mois: Mois, arret: Option<socle::date::Jour>) -> R<Vec<permanents::BrutDuMoisDeReference>> {
     let salarie = salarie_de(e)?;
-    let depuis = compagnie.debut_du_service(e)?;
+    let (depuis, sans_contrat) = compagnie.mois_de_service(e)?;
     let regles = permanents::regles()?;
     let refus = |pourquoi: String| {
         socle::refus!("L'indemnité de rupture du contrat se calcule sur les bruts des {} derniers mois : {}, puis refaites la fin du contrat.", Anciennete::from(regles.indemnite_licenciement.salaire_de_reference.derniers_mois).mois_dits(), pourquoi)
             .selon(&regles.indemnite_licenciement.salaire_de_reference.source)
     };
     let mut bruts = Vec::new();
-    let lus = permanents::mois_du_salaire_de_reference(mois, &depuis, arret.as_ref())?;
+    let mut lus = permanents::mois_du_salaire_de_reference(mois, &depuis, arret.as_ref())?;
+    lus.retain(|m| !sans_contrat.contains(m));
     if !lus.is_empty() {
         let v = crate::variables::panier(ctx, compagnie, &ctx.fiche_de(salarie)?.id, lus.iter().copied().collect());
         for m in lus {

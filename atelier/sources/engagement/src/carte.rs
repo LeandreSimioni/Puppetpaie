@@ -179,6 +179,8 @@ pub enum FaitQuiOuvre {
     /// la loi les decompte par semaine (L. 3121-29 et L. 3121-36), celles qui passent la huitieme se disent a part
     /// (`engagement::heures_en_plus::decomptees_par_semaine`).
     HeuresDecompteesParSemaine,
+    /// Un CDD du salarie, valide, finit avant ce CDI (`crate::solde::suite_d_un_cdd`) : la carte dit s'il le continue.
+    ApresUnCdd,
     /// Un contrat paye au mois a temps partiel (modalite 20 de S21.G00.40.014) : ses heures complementaires (L. 3123-20) et
     /// la repartition de ses horaires (L. 3123-6, 1°).
     TempsPartiel,
@@ -431,6 +433,7 @@ nature! {
             etablissement: droit::fiche::Nic = Etablissement si Ouverture::Si(F::PlusieursEtablissements) => Base,
             metier: droit::emplois::CodeEmploi = Metier si TOUJOURS => Base,
             niveau: droit::minima::CleDeGrille = Niveau si Ouverture::Si(F::NiveauADire) => Base,
+            suite_du_cdd: bool = SuiteDuCdd si Ouverture::Si(F::ApresUnCdd) => Base,
             lieu: String = Lieu si TOUJOURS => Avance,
             quotite_reference: Heures = QuotiteReference ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Avance,
             modalite_temps_travail: ModaliteDuTempsDeTravail = ModaliteTempsTravail si TOUJOURS => Avance,
@@ -1126,7 +1129,7 @@ impl Brouillon {
 /// date du paiement). Ne se copie pas ce qui appartient au salarie ou a un acte : le salarie, son metier et son niveau
 /// (Leandre, 04/12/2026 : « tu copies tout sauf le salarié et son métier et ce qui est attaché », « oui pour le
 /// niveau » ; la carte qui nomme le nouveau salarie prend ceux de son dernier contrat, `routes::mois`) ; le numero
-/// (celui d'un contrat deja declare) ; ce que la carte rend sans le faire saisir (`PlaceDeLaCase::Rendue` : les bornes, les jours et
+/// (celui d'un contrat deja declare), le CDD qu'il continue ; ce que la carte rend sans le faire saisir (`PlaceDeLaCase::Rendue` : les bornes, les jours et
 /// l'emploi d'un CDDU, tires de ses lignes ou d'une piece) ; ce que le salarie a fait ou pris ce mois (ses conges, ses
 /// primes, ses jours, ses heures en plus) ; la fin de son contrat et ce qu'elle appelle (le groupe `Fin`, l'indemnite de
 /// licenciement, la faute grave) ; ce que la vue deduit ou dit de l'engagement ecrit.
@@ -1165,6 +1168,7 @@ fn se_copie(n: NatureDeContrat, x: Champ) -> bool {
             | Champ::Lignes
             | Champ::DatePaiement => true,
             Champ::Salarie
+            | Champ::SuiteDuCdd
             | Champ::Metier
             | Champ::EmploiAffichage
             | Champ::Niveau
@@ -1776,6 +1780,7 @@ changements! {
     AnneeDApprentissage(AnneeDApprentissage) = "annee_d_apprentissage" => annee_d_apprentissage,
     FinDApprentissage(Jour) = "fin_d_apprentissage" => fin_d_apprentissage,
     FinDeProfessionnalisation(Jour) = "fin_de_professionnalisation" => fin_de_professionnalisation,
+    SuiteDuCdd(bool) = "suite_du_cdd" => suite_du_cdd,
     BacPro(bool) = "bac_pro" => bac_pro,
     DiplomePrepare(DiplomePrepare) = "diplome_prepare" => diplome_prepare,
     QuotiteContrat(Heures) = "quotite_contrat" => quotite_contrat,
@@ -2285,6 +2290,7 @@ pub fn libelle(c: Champ) -> &'static str {
         Champ::DiplomePrepare => "Diplôme préparé",
         Champ::FinDApprentissage => "Fin de la période d'apprentissage",
         Champ::FinDeProfessionnalisation => "Fin de la professionnalisation",
+        Champ::SuiteDuCdd => "Suite du CDD",
         Champ::BacPro => "A déjà un bac pro, ou plus",
         Champ::QuotiteContrat => "Heures par mois",
         Champ::QuotiteReference => "Heures d'un temps plein, par mois",

@@ -247,8 +247,8 @@ pub(crate) struct CompteDuContrat {
     /// La cle de la fiche du salarie.
     cle: IdSalarie,
     debut: Jour,
-    /// Le CDD qu'il poursuit, dont il garde le compte ; aucun si ce CDD a deja paye ses conges : ses jours ne se paient pas deux
-    /// fois.
+    /// Le CDD qu'il poursuit, dont il garde le compte ; aucun si l'employeur ne tenait pas les conges de ce CDD, ou
+    /// les a deja payes : ses jours ne se paient pas deux fois.
     cdd: Option<Periode>,
     /// La reprise de l'ancien logiciel que sa fiche porte (`conges_reprise`), quand elle est de ce contrat ; et ses nombres.
     reprise_ecrite: Option<droit::fiche::CongesReprise>,
@@ -262,13 +262,20 @@ impl CompteDuContrat {
         let salarie = salarie_de(e)?;
         let debut = debut_de(e)?;
         let cle = cle_de_fiche(ctx, salarie)?;
-        let cdd = match compagnie.cdd_poursuivi(e)? {
-            Some(cdd) if !a_paye_ses_conges(ctx, compagnie, &cle, &cdd)? => Some(cdd),
-            _ => None,
-        };
         let ecrite = reprise_ecrite(ctx, au, salarie)?;
-        let sienne = match ecrite.as_ref().and_then(|r| r.date.dite()) {
-            Some(date) => compagnie.contrat_de_la_reprise(e, date)?.is_some_and(|d| d == debut || cdd.is_some_and(|c| c.debut() == d)),
+        let de_la_reprise = match ecrite.as_ref().and_then(|r| r.date.dite()) {
+            Some(date) => Some(compagnie.contrat_de_la_reprise(e, date)?),
+            None => None,
+        };
+        let cdd = match compagnie.cdd_poursuivi(e)? {
+            Some(cdd) => match conges_dus_par_le_cdd(ctx, compagnie, &cle, &cdd)? {
+                Some(dus) => Some(cdd).filter(|_| dus),
+                None => Some(cdd).filter(|c| de_la_reprise == Some(Some(c.debut()))),
+            },
+            None => None,
+        };
+        let sienne = match de_la_reprise {
+            Some(contrat) => contrat.is_some_and(|d| d == debut || cdd.is_some_and(|c| c.debut() == d)),
             None => true,
         };
         let reprise_ecrite = ecrite.filter(|_| sienne);
@@ -320,16 +327,18 @@ impl CompteDuContrat {
     }
 }
 
-/// Le CDD `cdd` du salarie `cle` a-t-il paye ses conges a sa fin ? Lu sur sa derniere paie validee.
-fn a_paye_ses_conges(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, cle: &IdSalarie, cdd: &Periode) -> R<bool> {
+/// L'EMPLOYEUR DOIT-IL ENCORE LES CONGES DU CDD `cdd` du salarie `cle`, lu sur sa derniere paie validee : non s'il les a payes a sa fin, ou s'il ne
+/// les tient pas (`l_employeur_tient_les_conges` : la caisse des Conges Spectacles les paie). `None` : aucune paie d'ici (un contrat repris
+/// d'un ancien logiciel) ; seule la reprise que sa fiche porte les dit.
+fn conges_dus_par_le_cdd(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, cle: &IdSalarie, cdd: &Periode) -> R<Option<bool>> {
     let dernier = cdd.fin().mois_civil();
     let v = crate::variables::panier(ctx, compagnie, cle, std::iter::once(dernier).collect());
     for p in v.validees(dernier)?.iter() {
-        if lue(ctx, v.imprevus(), dernier, p)?.is_some_and(|a| a.contrat_debut == cdd.debut() && a.paye_ses_conges) {
-            return Ok(true);
+        if p.engagement.contrat().debut() == cdd.debut() {
+            return Ok(Some(lue(ctx, v.imprevus(), dernier, p)?.is_some_and(|a| !a.paye_ses_conges)));
         }
     }
-    Ok(false)
+    Ok(None)
 }
 
 /// LE CONTRAT DONT LA REPRISE DES CONGES EST (`conges_reprise`, datee du `date`), parmi les contrats au mois qui existent du

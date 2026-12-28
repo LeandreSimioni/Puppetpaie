@@ -2622,14 +2622,13 @@ décident. Les articles sont relevés et datés dans
 - **indemnité de licenciement** : huit mois d'ancienneté (L1234-9), un quart
   puis un tiers de mois (R1234-2), salaire de référence le plus favorable des
   deux formules (R1234-4), sur les mois du service du salarié, douze au
-  plus, depuis le début de son service, comme l'ancienneté de l'indemnité
-  elle-même et du préavis (`solde::debut_du_service`) : le début du contrat
-  de la carte, ou celui du contrat à durée déterminée, validé ici ou repris
-  en entier, qui précède immédiatement le CDI et que celui-ci poursuit à son
-  issue (L1243-11 : « Le salarié conserve
-  l'ancienneté qu'il avait acquise au terme du contrat de travail à durée
-  déterminée » ; « à son issue » se lit comme pour l'indemnité de fin de
-  contrat, inférence). Un mois du contrat sans paie connue
+  plus. Un CDI **continue le CDD** qui le précède quand sa carte le dit
+  (« Suite du CDD ») ou, vide, quand moins de trois mois les séparent
+  (`droit::regles::SuiteDUnCdd`, `solde::cdd_poursuivi`) : l'indemnité de
+  fin de contrat, les congés et l'ancienneté suivent ensemble. Son
+  ancienneté ajoute celle du CDD, sans le temps qui les sépare (L1243-11,
+  `debut_du_service`) ; ce que la dernière paie du CDD a déjà payé quand le
+  CDI se valide reste payé. Un mois du contrat sans paie connue
   n'est pas un zéro : le salaire de référence et la précarité refusent en le
   nommant, et lisent leurs mois par un seul chemin
   (`solde::brut_d_un_mois_de_service`) : les mois de l'engagement lui-même,

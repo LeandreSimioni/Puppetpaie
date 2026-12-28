@@ -21,6 +21,7 @@ regles! {
         pub effectifs: SeuilsDEffectif,
         pub emploi_des_travailleurs_handicapes: EmploiDesTravailleursHandicapes,
         pub contrat_court: ContratCourt,
+        pub suite_d_un_cdd: SuiteDUnCdd,
         pub taux_de_prelevement_transmis: TauxDePrelevementTransmis,
         pub plafond_d_un_artiste: PlafondDUnArtiste,
         pub majoration_du_chomage: MajorationDuChomage,
@@ -386,6 +387,14 @@ regle! {
     pub struct PlafondDUnArtiste {
         pub engagement: Borne<Duree<EnJours>>,
         pub fois_le_plafond_horaire: Coefficient,
+    }
+}
+
+regle! {
+    /// LA SUITE D'UN CDD : combien de temps apres lui un CDI le continue, quand sa carte ne le dit pas
+    /// (`engagement::solde::suite_d_un_cdd`).
+    pub struct SuiteDUnCdd {
+        pub interruption: Borne<Duree<EnMois>>,
     }
 }
 
