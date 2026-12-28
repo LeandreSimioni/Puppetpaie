@@ -1,7 +1,6 @@
 //! CE QUI SE RETIENT D'UN TROP-PERCU SUR UNE PAIE, AU PLUS (`plafond`). Aucun texte ne dit si une erreur de paie est une
 //! avance (C. trav. L3251-3 : le dixieme) ou une somme versee a tort (Cass. soc., 19 octobre 2017, n° 16-11.617 : la part
-//! saisissable de L3252-2) : la plus petite des deux limites les respecte toutes les deux (inference,
-//! `atelier/reference/sources/trop-percu/LISEZ-MOI.md`). Les valeurs sont dans `trop-percu-base.json` ; ce module n'a que
+//! saisissable de L3252-2) : la plus petite des deux limites (`LimitesDuTropPercu::la_plus_petite`). Les valeurs sont dans `trop-percu-base.json` ; ce module n'a que
 //! la formule.
 
 use std::sync::{Arc, OnceLock};
@@ -15,6 +14,8 @@ use socle::valeur_de_texte::{Borne, FractionDeTexte, Lue, Revision, ValeurDeText
 regles! {
     /// `trop-percu-base.json`, entier.
     pub struct LimitesDuTropPercu {
+        /// Laquelle des deux limites vaut pour une erreur de paie : la decision de l'editeur, et les deux arrets.
+        pub la_plus_petite: Fondement,
         pub dixieme: PartDuNet,
         pub baremes: Vec<BaremeSaisissable>,
         pub toujours_laisse: Vec<SommeLaissee>,
@@ -135,11 +136,11 @@ fn inconnue(jour: Jour) -> socle::echec::Echec {
     socle::echec::erreur(socle::echec::Classe::BaremeSansValeur, socle::mots!("La limite d'une retenue de trop-perçu au {} n'est pas encore dans le logiciel : rien ne se retient, la personne peut rembourser par virement.", jour.jj_mm_aaaa()))
 }
 
-/// CE QUI FONDE LES LIMITES DU `jour` : le dixieme, la part saisissable, et ce qui reste toujours a la personne.
+/// CE QUI FONDE LES LIMITES DU `jour` : laquelle des deux vaut, le dixieme, la part saisissable, et ce qui reste toujours a la personne.
 pub fn textes(jour: Jour) -> R<crate::avis::Selon> {
     let l = limites()?;
     let laissee = l.laissee(jour)?;
-    Ok(crate::avis::Selon::from(&l.dixieme.source).avec(&l.bareme(jour)?.saisissable.source).avec(&laissee.principe).avec(&laissee.somme.source))
+    Ok(crate::avis::Selon::from(&l.la_plus_petite).avec(&l.dixieme.source).avec(&l.bareme(jour)?.saisissable.source).avec(&laissee.principe).avec(&laissee.somme.source))
 }
 
 /// LA SOMME QUE LA LOI LAISSE TOUJOURS A LA PERSONNE, au `jour` (`SommeLaissee`) : une paie qui ne la depasse pas ne retient rien.

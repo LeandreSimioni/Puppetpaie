@@ -1167,6 +1167,8 @@
   "sources/plan-comptable-general/anc-plan-comptable-general-20260101.txt": {"a_relire": {"avant": "2027-01-31", "ou": "https://www.anc.gouv.fr/plan-comptable-general-0"}},
   "sources/plan-comptable-general/anc-plan-de-comptes-20260101.txt": {"a_relire": {"avant": "2027-01-31", "ou": "https://www.anc.gouv.fr/plan-comptable-general-0"}},
   "sources/regime-local-alsace-moselle/regime-local-cotisation-20261104.txt": {"relu": {}},
+  "sources/trop-percu/dila-cass-soc-20111103-10-16660-20261222.xml": {"fige": "Un arrêt rendu ne change plus."},
+  "sources/trop-percu/dila-cass-soc-20171019-16-11617-20261222.xml": {"fige": "Un arrêt rendu ne change plus."},
   "sources/salaire-de-reference-suspension/cass-soc-20200318-16-27825-JURITEXT000041795450.xml": {"fige": "Un arrêt rendu ne change plus."},
   "sources/service-civique/service-civique-guide-des-organismes-2019.txt": {"a_relire": {"avant": "2027-12-01", "ou": "le guide des organismes, dans une édition plus récente : https://www.service-civique.gouv.fr"}},
   "sources/service-civique/service-public-f31706-extrait-20260717.md": {"relu": {}},
