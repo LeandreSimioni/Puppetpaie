@@ -3811,6 +3811,8 @@ choix! {
 
 impl socle::valeur_de_texte::Designation for AnnexeConvention {}
 
+impl socle::valeur_de_texte::Designation for Secteur2121 {}
+
 choix! {
     pub enum Secteur2121 { Phonographique = "phonographique", Livre = "livre", Musique = "musique" }
 }

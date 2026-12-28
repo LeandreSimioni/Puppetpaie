@@ -690,6 +690,6 @@ mod tests_parametrage {
         let a2025: socle::mois::Annee = socle::forme::lire_texte("2025", "l'annee du test").unwrap();
         assert_eq!(lu.atmp.get(&a2025), Some(&(a2025.decembre(),droit::bareme::CodeRisqueAt::lire("923AD").unwrap(), socle::grandeurs::lu::norme::<socle::grandeurs::Taux>("1.65"))));
         assert_eq!(lu.adhesions[0].libelle, "PREV SPECT VIVANT PRIV");
-        assert_eq!(lu.adhesions[0].organisme, Some(droit::organismes::base().unwrap().versements.prevoyance.siret.clone()));
+        assert_eq!(lu.adhesions[0].organisme, droit::organismes::base().unwrap().versements.prevoyance.organisme.identifie().cloned());
     }
 }

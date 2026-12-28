@@ -735,7 +735,7 @@ fn rendre<F: SorteDeFiche>(ctx: &Contexte, cle: Option<F::Cle>, changements: Opt
     };
     // L'organisme Urssaf que le code postal de la compagnie donne : le cas ordinaire du code Urssaf (`Avance::DuCodePostal`).
     let du_code_postal = match entreprise.code_postal.portee() {
-        Some(cp) => declarations::urssaf::base()?.du_code_postal(cp),
+        Some(cp) => droit::urssaf::base()?.du_code_postal(cp),
         None => None,
     };
     let listes = std::cell::OnceCell::new();
@@ -1553,7 +1553,7 @@ fn completer_l_entreprise(ctx: &Contexte, e: &ChampsEntreprise, case: &mut CaseD
         case.choix = Some(ChoixDeLaCase::Liste(std::iter::once(Choix::de("", A_CHOISIR)).chain(liste).collect()));
     } else if est(CaseEntreprise::CodeUrssaf) {
         case.forme = Forme::ChoixRendu;
-        let urssaf = declarations::urssaf::base()?;
+        let urssaf = droit::urssaf::base()?;
         let deduit = e.code_postal.portee().and_then(|cp| urssaf.du_code_postal(cp));
         let vide = match deduit.as_ref().and_then(|d| urssaf.organismes.iter().find(|o| o.code == *d)) {
             Some(o) => format!("— selon le code postal : {} — {} —", o.code, o.nom),

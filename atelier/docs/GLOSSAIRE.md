@@ -410,7 +410,8 @@ lisent au-dessus du type, dans le code.
 | numéro d'ordre | `NumeroDOrdre` | `droit/src/natures.rs` |
 | identifiant de déclaration | `IdentifiantDeDeclaration` | `droit/src/natures.rs` |
 | code risque AT/MP | `CodeRisqueAt` | `droit/src/bareme.rs` |
-| code Urssaf de la DPAE | `CodeUrssafDpae` | `declarations/src/urssaf.rs` |
+| code Urssaf de la DPAE | `CodeUrssafDpae` | `droit/src/urssaf.rs` |
+| organisme que la DSN paie, tel que le barème le nomme | `OrganismeDeLaDsn` | `droit/src/organismes.rs` |
 | code du service de santé au travail | `CodeMedecine` | `droit/src/fiche.rs` |
 | identifiant d'un service de prévention et de santé au travail | `IdentifiantSpst` | `droit/src/fiche.rs` |
 | identifiant du taux de PAS | `IdentifiantDuTauxPas` | `droit/src/pas.rs` |
@@ -1158,6 +1159,14 @@ lisent au-dessus du type, dans le code.
 | barème que lit le bloc d'un contrat en DSN | `BaremeDuContrat` | `declarations/src/dsn.rs` |
 | barème que la déclaration donne au bloc d'un contrat | `BaremeDeLaDeclaration` | `declarations/src/dsn.rs` |
 | contribution de branche | `ContributionDeBranche` | `droit/src/forme_bareme.rs` |
+| ce que le barème porte d'une convention, et ce qu'il en fond dans le corps | `Convention`, `CoucheConvention` | `droit/src/forme_bareme.rs` |
+| jour à partir duquel le logiciel a relevé une convention | `ReleveeDepuis` | `droit/src/forme_bareme.rs` |
+| contribution qu'une convention met au bulletin, et son taux selon la représentation du personnel | `Contribution`, `ParRepresentation`, `TauxParPopulation` | `droit/src/forme_bareme.rs` |
+| tarifs qu'une convention fixe (repas, nuitée, primes), chacun daté et sourcé | `Tarifs`, `TarifDit` | `droit/src/forme_bareme.rs` |
+| contribution d'une convention que la DSN déclare | `ContributionDsn` | `droit/src/forme_bareme.rs` |
+| champ d'une convention selon le secteur de la compagnie | `Secteurs`, `ChampDuSecteur` | `droit/src/forme_bareme.rs` |
+| ce qu'une convention fait payer hors du bulletin | `HorsBulletin`, `Paritarisme`, `DialogueSocial` | `droit/src/forme_bareme.rs` |
+| contribution conventionnelle de formation des permanents, par effectif | `FormationDesPermanents`, `ChampDeLaFormation`, `TauxDeFormation` | `droit/src/forme_bareme.rs` |
 | niveau de garantie santé | `NiveauDeGarantie` | `droit/src/forme_bareme.rs` |
 | organisation patronale | `OrganisationPatronale` | `droit/src/forme_bareme.rs` |
 | catégorie de la DFS | `CategorieDfs` | `droit/src/forme_bareme.rs` |

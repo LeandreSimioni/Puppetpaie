@@ -1,6 +1,6 @@
 //! `moteur-atelier extraire urssaf <table-des-urssaf.csv> <liste-des-sites.csv> <cog-2015.zip> <sortie.json>` : les organismes de
 //! recouvrement, leur code a trois chiffres et le departement dont chacun releve, pour `logiciel/donnees/urssaf-dpae-base.json`
-//! (que lisent `dpae.rs`, `champs.rs`, `routes/fiches.rs`, `routes/ouverture.rs`).
+//! (que lit `droit::urssaf`).
 //!
 //! LA SOURCE : la « Table des Urssaf », publiee par l'Urssaf Caisse nationale sur
 //! https://fichierdirect.declaration.urssaf.fr/TablesReference.htm parmi les tables de reference « proposees pour le
@@ -188,18 +188,15 @@ fn zfill(texte: &str, n: usize) -> String {
 #[derive(Serialize)]
 struct Urssaf {
     organismes: Vec<Organisme>,
-    par_ancienne_region: EnOrdre<String>,
     par_departement: EnOrdre<String>,
 }
 
 /// Un organisme de la Table des Urssaf.
 #[derive(Serialize)]
 struct Organisme {
-    code: declarations::urssaf::CodeUrssafDpae,
-    codification: String,
+    code: droit::urssaf::CodeUrssafDpae,
     nom: String,
     siret: droit::fiche::Siret,
-    emetteur: String,
 }
 
 /// Les organismes de la Table des Urssaf (windows-1252 : « Numéro », « Dénomination »), tries par code.
@@ -214,11 +211,9 @@ fn organismes(table: &Path) -> R<Vec<Organisme>> {
         // Les valeurs du CSV sont entourees d'apostrophes pour qu'un tableur ne mange pas les zeros de tete.
         let sans_apostrophes = |c: &str| -> R<String> { Ok(strip(t.exige(l, c, &nom)?).trim_matches('\'').to_string()) };
         liste.push(Organisme {
-            code: declarations::urssaf::CodeUrssafDpae::lire(&code)?,
-            codification: cod.to_string(),
+            code: droit::urssaf::CodeUrssafDpae::lire(&code)?,
             nom: strip(t.exige(l, "Dénomination", &nom)?).to_string(),
             siret: droit::fiche::Siret::lire(&sans_apostrophes("SIRET")?)?,
-            emetteur: sans_apostrophes("Numéro National Emetteur")?,
         });
     }
     liste.sort_by(|a, b| a.code.cmp(&b.code));
@@ -320,7 +315,7 @@ fn par_departement(cog: &Path, regions: &EnOrdre<String>, codes: &BTreeSet<Strin
     Ok(EnOrdre(sortie))
 }
 
-/// Le releve : les organismes, les anciennes regions, les departements.
+/// Le releve : les organismes, les departements.
 pub fn relever(table: &Path, sites: &Path, cog: &Path, jour: &Jour) -> R<Releve> {
     let organismes = organismes(table)?;
     let codes: BTreeSet<String> = organismes.iter().map(|o| o.code.to_string()).collect();
@@ -336,10 +331,9 @@ pub fn relever(table: &Path, sites: &Path, cog: &Path, jour: &Jour) -> R<Releve>
              Le rattachement d'une entreprise a une Urssaf est un fait ADMINISTRATIF, \
              pas une consequence de son adresse : versement en lieu unique, pole grandes entreprises, GUSO. Cette table dit \
              l'organisme du territoire, ce qui est le cas ordinaire ; l'ecran la propose, il ne l'impose pas, et la valeur \
-             de la fiche gagne toujours. \
-             Par defaut : 117 -- Urssaf Ile-de-France, la valeur du gabarit quand ni la fiche ni le departement ne disent rien.",
+             de la fiche gagne toujours.",
             NomDeFichier::du(table)?, NomDeFichier::du(sites)?, NomDeFichier::du(cog)?, date_du_releve(jour)
         );
-    let corps = Urssaf { organismes, par_ancienne_region: regions, par_departement: departements };
+    let corps = Urssaf { organismes, par_departement: departements };
     Ok(Releve::nouveau(quoi, note, corps, 2, true, bilan))
 }

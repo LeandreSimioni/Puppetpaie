@@ -13,7 +13,7 @@
     "trop_percu": {"compte": "425000", "libelle": "Personnel - Trop-perçu retenu"}
   },
   "organismes": {
-    "78861779300013": {"compte": "431000", "libelle": "Urssaf"},
+    "urssaf": {"compte": "431000", "libelle": "Urssaf"},
     "44832375800038": {"compte": "437100", "libelle": "Audiens Retraite (retraite complémentaire, Apec)"},
     "P0983":          {"compte": "437100", "libelle": "Audiens Santé Prévoyance (prévoyance, santé, Thalie, CASC-SVP, FNAS, FCAP)"},
     "13000548100010": {"compte": "437200", "libelle": "France Travail (assurance chômage des intermittents)"},

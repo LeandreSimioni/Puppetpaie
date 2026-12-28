@@ -32,7 +32,7 @@ URL de téléchargement n'ont pas été notées au dépôt : chacun se retrouve 
   conviennent, aucune action n'est à opérer » (p. 9). L'essai d'un CDDU de six mois au plus, changé après le départ de
   sa DPAE, ne la rend donc pas fausse : rien ne la redemande (`atelier/sources/engagement/src/etats.rs`, `ARefaire::Dpae`, ne compare
   que le début).
-- `atelier/sources/declarations/src/urssaf.rs` : les codes des organismes (annexe II.1 du Format 120).
+- `atelier/sources/droit/src/urssaf.rs` : les codes des organismes (annexe II.1 du Format 120).
 - `atelier/sources/droit/src/fiche.rs` : la longueur et les caractères des zones que la fiche d'un salarié ou de
   l'entreprise remplit (raison sociale, adresse, lieu de naissance, téléphone, service de santé au travail…).
 - `atelier/sources/droit/src/natures.rs` : la nature du contrat que la DPAE déclare.

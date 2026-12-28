@@ -72,13 +72,13 @@ crate::cle_opaque! {
 }
 
 /// L'ORGANISME QUI ENCAISSE UN MONTANT D'UNE PAIE : un organisme que la DSN paie, sous l'identifiant qu'elle lui donne
-/// (S21.G00.20.001 d'un versement, `Versement::siret` ; le delegataire d'une adhesion, S21.G00.15.002), ou un organisme
+/// (S21.G00.20.001 d'un versement, `Versement::organisme` ; le delegataire d'une adhesion, S21.G00.15.002), ou un organisme
 /// qu'aucune DSN ne paie, sous sa cle dans `organismes-base.json` (`OrganismeHorsDsn`). Il s'ecrit par l'un ou l'autre :
 /// une cle de `hors_dsn` est hors DSN, toute autre est l'identifiant de la DSN. Le plan comptable lui donne son compte de
 /// tiers ; le journal comptable et l'etat des cotisations par organisme le creditent (`engagement::encaissements`).
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum CleDOrganisme {
-    Dsn(IdentifiantDOrganisme),
+    Dsn(OrganismeDeLaDsn),
     HorsDsn(CleHorsDsn),
 }
 
@@ -88,7 +88,7 @@ impl CleDOrganisme {
         if let Some(h) = base()?.hors_dsn.iter().find(|h| h.cle.as_str() == texte) {
             return Ok(CleDOrganisme::HorsDsn(h.cle.clone()));
         }
-        IdentifiantDOrganisme::lire(texte).map(CleDOrganisme::Dsn)
+        OrganismeDeLaDsn::lire(texte).map(CleDOrganisme::Dsn)
     }
 
     pub fn as_str(&self) -> &str {
@@ -145,7 +145,7 @@ regle! {
     /// preleve quand un texte le dit, ses cles de totalisation (les codes 81 qu'il recoit), son adresse quand le contrat
     /// ecrit la nomme ; et, en mots, ce que couvre son versement.
     pub struct Versement {
-        pub siret: IdentifiantDOrganisme,
+        pub organisme: OrganismeDeLaDsn,
         pub nom: MotsDuTexte,
         pub jour_de_paiement: Option<socle::mois::JourDUnMois>,
         pub codes81: Vec<crate::code_cotisation::CleDeTotalisation>,
@@ -341,6 +341,85 @@ impl FormatDeCtp {
 impl std::fmt::Display for FormatDeCtp {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(self.as_str())
+    }
+}
+
+/// UN ORGANISME QUE LA DSN PAIE, TEL QUE LE BAREME ET LA TABLE LIVREE LE NOMMENT : l'Urssaf, qui est une par region (son SIRET
+/// se lit pour chaque etablissement, `urssaf::identifiant`), ou celui qui a le meme identifiant pour toutes les compagnies.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize, Serialize)]
+#[serde(try_from = "String", into = "String")]
+pub enum OrganismeDeLaDsn {
+    Urssaf,
+    Identifie(IdentifiantDOrganisme),
+}
+
+impl OrganismeDeLaDsn {
+    const URSSAF: &str = "urssaf";
+
+    /// L'organisme ecrit `texte` : l'Urssaf par son nom, ou par le SIRET de l'une d'elles (une DSN deposee, un plan
+    /// comptable que la compagnie a enregistre) ; tout autre, par son identifiant.
+    pub fn lire(texte: &str) -> R<OrganismeDeLaDsn> {
+        if texte == OrganismeDeLaDsn::URSSAF || crate::urssaf::base()?.a_le_siret(texte) {
+            return Ok(OrganismeDeLaDsn::Urssaf);
+        }
+        IdentifiantDOrganisme::lire(texte).map(OrganismeDeLaDsn::Identifie)
+    }
+
+    pub fn as_str(&self) -> &str {
+        match self {
+            OrganismeDeLaDsn::Urssaf => OrganismeDeLaDsn::URSSAF,
+            OrganismeDeLaDsn::Identifie(i) => i.as_str(),
+        }
+    }
+
+    /// Son identifiant, le meme pour toutes les compagnies ; `None` : l'Urssaf.
+    pub fn identifie(&self) -> Option<&IdentifiantDOrganisme> {
+        match self {
+            OrganismeDeLaDsn::Urssaf => None,
+            OrganismeDeLaDsn::Identifie(i) => Some(i),
+        }
+    }
+
+    /// Ce qu'une DSN en ecrit, l'Urssaf de l'etablissement declare etant `urssaf` (`urssaf::identifiant`).
+    pub fn dans_la_dsn<'a>(&'a self, urssaf: &'a IdentifiantDOrganisme) -> &'a IdentifiantDOrganisme {
+        match self {
+            OrganismeDeLaDsn::Urssaf => urssaf,
+            OrganismeDeLaDsn::Identifie(i) => i,
+        }
+    }
+}
+
+impl ValeurDeTexte for OrganismeDeLaDsn {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<OrganismeDeLaDsn, D::Error> {
+        OrganismeDeLaDsn::deserialize(d)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        match self {
+            OrganismeDeLaDsn::Urssaf => texte.contains("Urssaf"),
+            OrganismeDeLaDsn::Identifie(i) => i.se_lit_dans(texte),
+        }
+    }
+}
+
+impl Designation for OrganismeDeLaDsn {}
+
+impl std::fmt::Display for OrganismeDeLaDsn {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl TryFrom<String> for OrganismeDeLaDsn {
+    type Error = socle::echec::Echec;
+    fn try_from(s: String) -> R<OrganismeDeLaDsn> {
+        OrganismeDeLaDsn::lire(&s)
+    }
+}
+
+impl From<OrganismeDeLaDsn> for String {
+    fn from(o: OrganismeDeLaDsn) -> String {
+        o.as_str().to_string()
     }
 }
 
@@ -757,7 +836,7 @@ fn une_cle_un_versement(b: Base) -> R<Base> {
             if let Some(k) = v.codes81.iter().find(|k| w.codes81.contains(k)) {
                 return Err(socle::echec::erreur(
                     socle::echec::Classe::DefautDuLogiciel,
-                    format!(socle::du_logiciel!("La table livrée des organismes donne la clé de totalisation {} à deux versements ({} et {})."), k, v.siret, w.siret),
+                    format!(socle::du_logiciel!("La table livrée des organismes donne la clé de totalisation {} à deux versements ({} et {})."), k, v.organisme, w.organisme),
                 ));
             }
         }
@@ -783,9 +862,9 @@ impl Base {
         p.options_de_la_sante.as_ref().filter(|_| p.sante.libelle.as_ref().is_some_and(|l| l.as_str() == libelle))
     }
 
-    /// Le versement de l'organisme `siret` (S21.G00.20.001).
-    pub fn versement(&self, siret: &IdentifiantDOrganisme) -> Option<&Versement> {
-        self.versements.tous().into_iter().find(|v| v.siret == *siret)
+    /// Le versement de l'organisme `organisme`.
+    pub fn versement(&self, organisme: &OrganismeDeLaDsn) -> Option<&Versement> {
+        self.versements.tous().into_iter().find(|v| v.organisme == *organisme)
     }
 }
 
@@ -1168,7 +1247,7 @@ pub fn attendus(ctx: &Contexte) -> R<Vec<Attendu>> {
             libelle_defaut: Some(nom.to_string()),
             beneficiaires: "selon le contrat".into(),
             quoi: format!("Contribution {}", nom),
-            organisme: Some(base.versements.prevoyance.siret.clone()),
+            organisme: base.versements.prevoyance.organisme.identifie().cloned(),
             organisme_fixe: true,
             role: None,
             libelle: None,
@@ -1318,7 +1397,7 @@ impl Organismes {
 
     /// Ce versement est-il celui de l'Urssaf ?
     pub fn est_urssaf(&self, v: &Versement) -> bool {
-        v.siret == self.urssaf().siret
+        v.organisme == OrganismeDeLaDsn::Urssaf
     }
 
     /// LE VERSEMENT QUI RECOIT LA CLE DE TOTALISATION `cle` (`Versement::codes81`) : la DSN y verse le total des

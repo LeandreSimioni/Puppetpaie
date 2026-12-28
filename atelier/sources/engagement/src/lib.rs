@@ -1796,8 +1796,9 @@ pub fn tarif_et_passages(lu: &minima::LuPour, code: &RegleDeRubrique, jour: &Jou
         Ok(None) => return Ok(Ok(None)),
         Err(e) => return Ok(Err(e)),
     };
-    let Some(montant) = tarifs.du(tarif).and_then(|n| n.0) else { return Ok(Ok(None)) };
-    let passages = tarifs.source.iter().flat_map(|f| f.passages_du_montant(montant)).cloned().collect();
+    let Some(dit) = tarifs.du(tarif) else { return Ok(Ok(None)) };
+    let montant = dit.montant.montant();
+    let passages = dit.source.passages_du_montant(montant).into_iter().cloned().collect();
     Ok(Ok(Some((montant, passages))))
 }
 

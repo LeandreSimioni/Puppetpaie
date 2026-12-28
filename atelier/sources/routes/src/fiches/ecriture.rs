@@ -400,11 +400,11 @@ impl SorteDeFiche for FicheEntrepriseDatee {
 }
 
 /// UNE AUTRE URSSAF QUE CELLE DU CODE POSTAL se confirme avant d'ecrire : celle du territoire recoit normalement DPAE et
-/// DSN (`declarations::urssaf::BaseUrssaf::du_code_postal`), et une Urssaf qui ne gere pas la compagnie peut faire rejeter
+/// DSN (`droit::urssaf::BaseUrssaf::du_code_postal`), et une Urssaf qui ne gere pas la compagnie peut faire rejeter
 /// ses declarations. La phrase dit les deux ; aucune quand le code ne change pas, est vide ou est celui du code postal.
 fn urssaf_a_confirmer(avant: &ChampsEntreprise, apres: &ChampsEntreprise) -> R<Option<String>> {
     let Some(choisi) = apres.code_urssaf.as_deref().filter(|c| !c.trim().is_empty() && apres.code_urssaf != avant.code_urssaf) else { return Ok(None) };
-    let urssaf = declarations::urssaf::base()?;
+    let urssaf = droit::urssaf::base()?;
     let Some(deduit) = apres.code_postal.portee().and_then(|cp| urssaf.du_code_postal(cp)) else { return Ok(None) };
     if deduit.to_string() == choisi.trim() {
         return Ok(None);

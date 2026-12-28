@@ -25,7 +25,7 @@ use droit::assiette::Assiette;
 use droit::contexte::Contexte;
 use droit::fiche::Lue as _;
 use droit::forme_bareme::{ComposantAUnOrganisme, CotisationDsn, IdDeCotisation, Pile, REDUCTION_GENERALE};
-use droit::organismes::{CleDOrganisme, Organismes};
+use droit::organismes::{CleDOrganisme, OrganismeDeLaDsn, Organismes};
 use droit::reduction::ReductionGenerale;
 use socle::echec::{erreur, Classe, R};
 use socle::grandeurs::{Montant, Taux};
@@ -341,12 +341,12 @@ impl Lecture<'_> {
                 .adhesions_prevoyance
                 .iter()
                 .find(|x| x.en_vigueur(&self.periode) && self.orgs.est_de(&x.reference, a))
-                .map(|x| CleDOrganisme::Dsn(x.delegataire.clone()))
+                .map(|x| CleDOrganisme::Dsn(OrganismeDeLaDsn::Identifie(x.delegataire.clone())))
                 .ok_or_else(|| concat!("aucune adhésion de la compagnie ne porte sa cotisation (", droit::page!(Organismes), ").").to_string());
         }
         let cle = c.cle_total.or(c.code81.map(Into::into));
         if let Some(v) = cle.and_then(|k| self.orgs.versement_de_la_cle(&k)) {
-            return Ok(CleDOrganisme::Dsn(v.siret.clone()));
+            return Ok(CleDOrganisme::Dsn(v.organisme.clone()));
         }
         c.org.clone().map(CleDOrganisme::Dsn).ok_or_else(|| "le barème ne dit pas l'organisme de sa cotisation.".to_string())
     }
@@ -369,7 +369,7 @@ impl Lecture<'_> {
             nommes.push(
                 self.orgs
                     .adhesion_du_contrat(&casc.dsn.contrat)
-                    .map(|a| CleDOrganisme::Dsn(a.delegataire.clone()))
+                    .map(|a| CleDOrganisme::Dsn(OrganismeDeLaDsn::Identifie(a.delegataire.clone())))
                     .ok_or_else(|| format!(concat!("la compagnie n'a pas l'adhésion {} de la CASC-SVP (", droit::page!(Organismes), ")."), casc.dsn.contrat)),
             );
         }
@@ -379,13 +379,13 @@ impl Lecture<'_> {
             } else {
                 self.orgs
                     .adhesion_de_la_contribution(&spec.contribution)
-                    .map(|a| CleDOrganisme::Dsn(a.delegataire.clone()))
+                    .map(|a| CleDOrganisme::Dsn(OrganismeDeLaDsn::Identifie(a.delegataire.clone())))
                     .ok_or_else(|| format!(concat!("la compagnie n'a pas l'adhésion du {} (", droit::page!(Organismes), ")."), spec.contribution))
             });
         }
         let Some(premier) = nommes.first().cloned() else {
             if self.orgs.lignes_au_bordereau_urssaf().contains(id) {
-                return Ok(Ok(CleDOrganisme::Dsn(self.orgs.urssaf().siret.clone())));
+                return Ok(Ok(CleDOrganisme::Dsn(OrganismeDeLaDsn::Urssaf)));
             }
             return Ok(Err("rien ne dit à quel organisme elle va.".to_string()));
         };
@@ -458,7 +458,7 @@ impl Lecture<'_> {
                     continue;
                 }
                 let organisme = match self.orgs.versement_de_la_cle(&cle) {
-                    Some(v) => Encaisseur::Organisme(CleDOrganisme::Dsn(v.siret.clone())),
+                    Some(v) => Encaisseur::Organisme(CleDOrganisme::Dsn(v.organisme.clone())),
                     None => self.a_repartir(&format!("aucun organisme ne reçoit la {} de la réduction générale ({}).", quoi, cle)),
                 };
                 parts.push(PartEncaissee { organisme, part: Some(quoi.to_string()), taux: None, base: None, salarie: None, employeur: Some(-montant.au_centime()) });

@@ -13,43 +13,30 @@ use crate::base_assujettie::BaseAssujettie;
 use crate::code_cotisation::{CleDeCotisationDsn, CleDeTotalisation, CodeCotisation81};
 use crate::fiche::Statut;
 use crate::natures::Paie;
-use crate::organismes::IdentifiantDOrganisme;
+use crate::organismes::OrganismeDeLaDsn;
 use crate::source::{regle, regles, Fondement};
 use socle::date::Jour;
 use serde::Deserialize;
 use socle::grandeurs::{Coefficient, Heures, HeuresParUnite, Montant, MontantUnitaire, NonNul, Taux};
 use socle::mois::Annee;
-use socle::valeur_de_texte::{Borne, Designation, Fois, FractionDeTexte, Libelle, Lue, MontantDUneCase, Regle, TauxDUneCase, ValeurDeTexte};
+use socle::valeur_de_texte::{Borne, Designation, Fois, FractionDeTexte, Libelle, Lue, MontantDUneCase, Palier, Regle, TauxDUneCase, ValeurDeTexte};
 
 pub mod reduction;
 pub mod taux;
 pub use taux::{TauxDeCotisation, TauxDit, TauxNommes};
 
-/// Les notes d'une valeur, communes a chaque type : elles ne se lisent pas au calcul.
-macro_rules! forme {
-    ($(#[$m:meta])* pub struct $nom:ident { $($corps:tt)* }) => {
-        $(#[$m])*
-        #[derive(Debug, Clone, Deserialize)]
-        #[serde(deny_unknown_fields)]
-        pub struct $nom {
-            $($corps)*
-            pub source: Option<Fondement>,
-            pub note: Option<String>,
-        }
-    };
-}
-
 /// UNE LIGNE QUE LE LOGICIEL COMPOSE D'APRES DES TEXTES : ce qu'elle designe (une assiette, un code de la norme, le nom d'un
 /// taux), et, a part, les regles qu'elle porte, chacune avec son texte. Un nombre ne s'y met pas : il ne designe rien
-/// (`Designation`), et n'est pas une regle (`Regle`) ; le compilateur le refuse.
+/// (`Designation`), et n'est pas une regle (`Regle`) ; le compilateur le refuse. Ce que le moteur y pose lui-meme (`poses`) ne se lit d'aucun fichier.
 macro_rules! ligne {
-    ($(#[$m:meta])* pub struct $nom:ident { $($(#[$c:meta])* $vue:vis $champ:ident: $type:ty,)* } $(regles { $($(#[$r:meta])* pub $regle:ident: $de:ty,)* })?) => {
+    ($(#[$m:meta])* pub struct $nom:ident { $($(#[$c:meta])* $vue:vis $champ:ident: $type:ty,)* } $(regles { $($(#[$r:meta])* pub $regle:ident: $de:ty,)* })? $(poses { $($(#[$p:meta])* pub $pose:ident: $par:ty,)* })?) => {
         $(#[$m])*
         #[derive(Debug, Clone, Deserialize)]
         #[serde(deny_unknown_fields)]
         pub struct $nom {
             $($(#[$c])* $vue $champ: $type,)*
             $($($(#[$r])* pub $regle: $de,)*)?
+            $($($(#[$p])* #[serde(skip)] pub $pose: $par,)*)?
             pub source: Option<Fondement>,
             pub note: Option<String>,
         }
@@ -67,17 +54,6 @@ const fn designe<D: Designation>() {}
 
 const fn est_une_regle<R: Regle>() {}
 
-/// Un tarif qui se date, et qui peut n'exister encore a aucune date (une valeur nulle de la liste datee : aucun tarif
-/// avant son premier avenant) : `Option<TarifDate>` ; `TarifDate(None)` est « aucun tarif a cette date ».
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct TarifDate(pub Option<MontantUnitaire>);
-
-impl<'de> Deserialize<'de> for TarifDate {
-    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        datee::valeur::<D, Option<MontantUnitaire>>(d).map(TarifDate)
-    }
-}
-
 /// UNE PART D'UNE RUBRIQUE qu'une couche efface (`RubriqueModifiee::efface`, `Contribution::efface`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -94,8 +70,8 @@ pub enum CaseCotisation {
 }
 
 /// UNE VALEUR DATEE DU BAREME LIVRE : elle vaut depuis `depuis`, jusqu'a la suivante de sa liste. Une case du bareme est
-/// la liste des siennes, de la plus ancienne a la plus recente (`datee::suite`) ; une valeur qui change a l'interieur
-/// d'une case aussi (`datee::valeur`) ; le SMIC garde toute sa liste dans la pile. `accord` : elle vient d'un accord de
+/// la liste des siennes, de la plus ancienne a la plus recente (`datee::suite`, `datee::regle`) ; le SMIC garde toute sa liste
+/// dans la pile. `accord` : elle vient d'un accord de
 /// salaires (`minima-conventionnels.json`), et ne vaut pour la compagnie que du jour ou il la lie (`minima::lie_depuis`).
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -110,18 +86,8 @@ pub struct Datee<T> {
     pub annonce: Option<String>,
 }
 
-/// UNE VALEUR QUI CHANGE EN COURS D'ANNEE (un taux revalorise au 1er mai, un tarif qu'un accord de salaires releve) : la
-/// valeur seule, ou la liste de ses valeurs datees. Seuls les champs qui portent `datee::…` se datent ; ailleurs une
-/// liste datee est une forme fausse.
-#[derive(Deserialize)]
-#[serde(untagged)]
-enum Ecrite<T> {
-    Seule(T),
-    Datee(Vec<Datee<T>>),
-}
-
 /// LA LECTURE EN COURS : le jour ou le bareme se lit, l'organisation patronale de la compagnie (un accord la lie peut-etre
-/// plus tot), le `depuis` de chaque valeur datee vue (`datee::valeur`, `datee::suite`), et si une case exigee n'avait
+/// plus tot), le `depuis` de chaque valeur datee vue (`datee::regle`, `datee::suite`), et si une case exigee n'avait
 /// encore aucune valeur ce jour-la (`datee::suite`, `contexte::SansValeur`).
 struct Lecture {
     jour: socle::date::Jour,
@@ -166,7 +132,8 @@ impl<R: Regle> Regle for Datee<R> {}
 
 /// Les champs qui se datent : `#[serde(deserialize_with = "datee::…")]`.
 pub(crate) mod datee {
-    use super::{Datee, Ecrite, LECTURE};
+    use std::collections::BTreeMap;
+    use super::{Datee, LECTURE};
     use crate::source::{FauteDeSource, Fondement};
     use serde::de::{Error, IgnoredAny, MapAccess, Visitor};
     use serde::{Deserialize, Deserializer};
@@ -302,6 +269,17 @@ pub(crate) mod datee {
         }
     }
 
+    /// LES CONVENTIONS RELEVEES AU JOUR DE LA LECTURE : celle qui ne l'est que plus tard (`Convention::relevee_depuis`) n'a pas
+    /// encore de couche ce jour-la.
+    pub fn conventions<'de, D: Deserializer<'de>>(d: D) -> Result<BTreeMap<crate::fiche::Idcc, super::Convention>, D::Error> {
+        let mut toutes = BTreeMap::<crate::fiche::Idcc, super::Convention>::deserialize(d)?;
+        let jour = jour_lu::<D::Error>()?;
+        let releve = |c: &super::Convention| c.relevee_depuis.map(|d| d.0);
+        LECTURE.with(|l| l.borrow_mut().iter_mut().for_each(|l| l.vues.extend(toutes.values().filter_map(releve))));
+        toutes.retain(|_, c| releve(c).is_none_or(|d| d <= jour));
+        Ok(toutes)
+    }
+
     /// UNE CASE FACULTATIVE DU BAREME LIVRE : sa valeur au jour de la lecture (`derniere`), nulle comprise ; tant
     /// qu'aucune de ses valeurs n'a commence, elle ne vaut rien ce jour-la, et seul le calcul qui la lit refuse.
     pub fn facultative<'de, D: Deserializer<'de>, T: Deserialize<'de>>(d: D) -> Result<Option<T>, D::Error> {
@@ -375,22 +353,7 @@ pub(crate) mod datee {
         }
     }
 
-    /// UNE VALEUR QUI SE DATE A L'INTERIEUR D'UNE CASE (`T`, nulle comprise quand `T` est une `Option`) : la valeur seule,
-    /// ou celle de sa liste datee au jour de la lecture (`retenir`).
-    pub fn valeur<'de, D: Deserializer<'de>, T: Deserialize<'de>>(d: D) -> Result<T, D::Error> {
-        let entrees = match Ecrite::<T>::deserialize(d).map_err(|_| {
-            D::Error::custom("on attend la valeur seule, ou la liste de ses valeurs datées (chacune son « depuis » et sa « valeur »)")
-        })? {
-            Ecrite::Seule(v) => return Ok(v),
-            Ecrite::Datee(e) => e,
-        };
-        if let Some(v) = retenir_a_la_date::<D, T>(entrees)? {
-            return Ok(v);
-        }
-        Err(sans_valeur::<D::Error>())
-    }
-
-    /// AUCUNE VALEUR CE JOUR-LA, d'une case exigee (`suite`) ou dans une case (`valeur`) : la lecture le note
+    /// AUCUNE VALEUR CE JOUR-LA, d'une case exigee (`suite`, `regle`) : la lecture le note
     /// (`contexte::SansValeur`, la case et le jour) ; le bareme ne se dit pas illisible.
     fn sans_valeur<E: Error>() -> E {
         match jour_lu::<E>() {
@@ -440,18 +403,51 @@ pub(crate) mod datee {
     }
 }
 
-forme! {
+ligne! {
     /// LA PILE APPLIQUEE : le bareme livre (`logiciel/donnees/bareme.json`) lu a un jour, chaque case a la valeur qu'elle
     /// a ce jour-la (`datee::suite` pour une case exigee, `datee::facultative` pour une case qui peut ne rien valoir) ; le
     /// SMIC garde toute sa liste. `annee` : celle du jour de la lecture.
     ///
     /// Barème : les taux d'un jour, en trois étages.
     pub struct Pile {
-        #[serde(skip, default = "datee::annee_lue")]
-        pub annee: Annee,
-        pub quoi: Option<String>,
+        #[serde(default, deserialize_with = "socle::forme::non_lue")]
+        pub quoi: socle::forme::NonLue,
         pub debut: Debut,
+        /// Le solde de la taxe d'apprentissage, sur la masse salariale de l'annee precedente.
+        pub solde_taxe_apprentissage: TauxDeCotisation,
+        #[serde(deserialize_with = "datee::suite")]
+        pub rubriques_bulletin: Vec<Rubrique>,
+        #[serde(deserialize_with = "datee::suite")]
+        pub cotisations_dsn: Vec<CotisationDsn>,
+        #[serde(deserialize_with = "datee::facultative")]
+        pub cotisation_prevoyance_retraite_supp: Option<CotisationSupplementaire>,
+        pub cotisation_sante_patronale: Option<CotisationSupplementaire>,
+        #[serde(deserialize_with = "datee::suite")]
+        pub statuts: Vec<Statut>,
+        #[serde(deserialize_with = "datee::suite")]
+        pub par_statut: BTreeMap<Statut, CoucheStatut>,
+        #[serde(deserialize_with = "datee::suite")]
+        pub par_categorie: BTreeMap<CategorieDuBareme, CoucheCategorie>,
+        #[serde(deserialize_with = "par_nature_datee")]
+        pub par_nature: BTreeMap<Paie, CoucheNature>,
+        #[serde(deserialize_with = "datee::facultative")]
+        pub par_caisse_conges: Option<CaisseConges>,
+        #[serde(deserialize_with = "datee::facultative")]
+        pub chomage_hors_des_annexes: Option<ChomageHorsDesAnnexes>,
+        #[serde(deserialize_with = "datee::facultative")]
+        pub regime_local_alsace_moselle: Option<RegimeLocal>,
+        #[serde(deserialize_with = "datee::conventions")]
+        pub par_convention: BTreeMap<crate::fiche::Idcc, Convention>,
+        // La couche de la convention de la compagnie, fondue dans le socle (`contexte::convention`) : le socle ne l'ecrit pas.
+        pub contributions_conventionnelles: Option<Vec<Contribution>>,
+        /// Celle que la paie porte : le corps du bareme est celui d'un intermittent, une couche en dit une autre.
+        pub conges_majores: CongesMajores,
+    }
+    regles {
         pub taux: TauxNommes,
+        /// Les niveaux de la complementaire sante des permanents de la 3090 (`bareme::bareme_sante`).
+        pub niveaux_de_sante: BTreeMap<NiveauDeGarantie, TarifsDeSante>,
+        pub par_organisation_patronale: BTreeMap<OrganisationPatronale, Organisation>,
         #[serde(deserialize_with = "datee::toutes")]
         pub smic_horaire: Vec<Datee<SmicHoraire>>,
         #[serde(deserialize_with = "datee::regle")]
@@ -471,8 +467,6 @@ forme! {
         #[serde(deserialize_with = "datee::regle")]
         pub frais_hors_metropole: FraisHorsMetropole,
         pub taxe_sur_les_salaires: TaxeSurLesSalaires,
-        /// Le solde de la taxe d'apprentissage, sur la masse salariale de l'annee precedente.
-        pub solde_taxe_apprentissage: TauxDeCotisation,
         #[serde(deserialize_with = "datee::regle")]
         pub taxe_apprentissage_alsace_moselle: TaxeApprentissageAlsaceMoselle,
         pub pas_taux_par_defaut: PasParDefaut,
@@ -494,10 +488,6 @@ forme! {
         #[serde(deserialize_with = "datee::regle")]
         pub regularisation_du_plafond: RegularisationDuPlafond,
         pub majorations_des_conges: MajorationsDesConges,
-        /// Celle que la paie porte : le corps du bareme est celui d'un intermittent, une couche en dit une autre.
-        pub conges_majores: CongesMajores,
-        /// Les niveaux de la complementaire sante des permanents de la 3090 (`bareme::bareme_sante`).
-        pub niveaux_de_sante: BTreeMap<NiveauDeGarantie, TarifsDeSante>,
         /// Le plafond journalier (T1 d'un jour travaille) des intermittents ; leurs tranches au-dela le multiplient comme
         /// celles d'un permanent (`tranches_du_plafond`).
         #[serde(deserialize_with = "datee::regle")]
@@ -505,43 +495,15 @@ forme! {
         /// La limite des tranches journalieres, quand le texte en dit une ; sans elle, aucune.
         #[serde(deserialize_with = "datee::regle_facultative")]
         pub limite_du_plafond_journalier: Option<LimiteDuPlafondJournalier>,
-        #[serde(deserialize_with = "datee::suite")]
-        pub rubriques_bulletin: Vec<Rubrique>,
-        #[serde(deserialize_with = "datee::suite")]
-        pub cotisations_dsn: Vec<CotisationDsn>,
-        #[serde(deserialize_with = "datee::facultative")]
-        pub cotisation_prevoyance_retraite_supp: Option<CotisationSupplementaire>,
-        pub cotisation_sante_patronale: Option<CotisationSupplementaire>,
         /// La reduction generale telle que la loi la fixe, et les seuils de SMIC des taux reduits.
         pub reduction_generale: reduction::ReductionDuBareme,
         pub seuils_de_smic: reduction::SeuilsDeSmic,
-        /// CE QUE LA DSN DECLARE DE LA REDUCTION GENERALE, pose par les etages (le statut, puis la nature) : une pile qui n'en
-        /// porte pas est celle d'un salarie que la reduction ne vise pas.
-        #[serde(skip)]
-        pub declaration_de_la_reduction: Option<CodesDeLaReductionEnDsn>,
-        /// L'assiette du FNAL de l'employeur, que le seuil d'effectif change (`contexte::franchir_les_seuils`).
-        #[serde(skip, default = "reduction::AssietteDuFnal::sous_le_seuil")]
-        pub fnal: reduction::AssietteDuFnal,
         #[serde(deserialize_with = "datee::regle")]
         pub majoration_chomage_cddu: MajorationChomage,
-        #[serde(deserialize_with = "datee::suite")]
-        pub statuts: Vec<Statut>,
-        #[serde(deserialize_with = "datee::suite")]
-        pub par_statut: BTreeMap<Statut, CoucheStatut>,
         pub deduction_forfaitaire: DfsDuBareme,
-        #[serde(deserialize_with = "datee::suite")]
-        pub par_categorie: BTreeMap<CategorieDuBareme, CoucheCategorie>,
-        #[serde(deserialize_with = "par_nature_datee")]
-        pub par_nature: BTreeMap<Paie, CoucheNature>,
-        #[serde(deserialize_with = "datee::facultative")]
-        pub par_caisse_conges: Option<CaisseConges>,
-        #[serde(deserialize_with = "datee::facultative")]
-        pub chomage_hors_des_annexes: Option<ChomageHorsDesAnnexes>,
         #[serde(deserialize_with = "datee::regle")]
         pub risques_atmp: RisquesAtmp,
         pub seuils_effectif: Vec<SeuilEffectif>,
-        #[serde(deserialize_with = "datee::facultative")]
-        pub regime_local_alsace_moselle: Option<RegimeLocal>,
         pub non_residents: NonResidents,
         /// Le forfait social sur les contributions patronales de prevoyance, tel que le bareme le date : ses codes, la pile
         /// de tout contrat les porte (`bareme::bareme_forfait_social`), et la DSN declare ce que la paie a calcule ; qu'il
@@ -551,44 +513,45 @@ forme! {
         /// La contribution de l'employeur sur les indemnites de rupture.
         #[serde(deserialize_with = "datee::regle")]
         pub contribution_de_rupture: ContributionDeRupture,
-        // La compagnie doit-elle le forfait social cette annee ? `contexte::EpoquesDuBareme::empiler` seul le pose
-        // (`ForfaitSocialDu`) ; se lit par `Pile::forfait_social_est_du`.
-        #[serde(skip)]
-        pub forfait_social_du: ForfaitSocialDu,
         /// La limite d'exclusion de l'assiette des contributions de l'employeur a la prevoyance et a la sante, telle que le
         /// bareme la date (`LimiteDeLaPrevoyance`) ; le calcul la lit pour toute paie (`plafond::prevoyance_a_reintegrer`).
         #[serde(deserialize_with = "datee::regle")]
         pub limite_prevoyance: LimiteDeLaPrevoyance,
         #[serde(deserialize_with = "datee::regle_facultative")]
         pub tranches_de_la_retenue: Option<TranchesDeLaRetenue>,
-        pub par_organisation_patronale: BTreeMap<OrganisationPatronale, Organisation>,
         pub retraite_t1_repartition: RetraiteT1Repartition,
-        #[serde(deserialize_with = "datee::suite")]
-        pub par_convention: BTreeMap<crate::fiche::Idcc, Convention>,
-        // La couche de la convention de la compagnie, fondue dans le socle (`contexte::convention`) : le socle ne l'ecrit pas.
-        pub contributions_conventionnelles: Option<Vec<Contribution>>,
+        /// La contribution conventionnelle de formation des permanents, que les conventions nomment (`HorsBulletin::formation`).
+        pub formation_des_permanents: FormationDesPermanents,
         pub tarifs_conventionnels: Option<Tarifs>,
         pub contributions_dsn: Option<Vec<ContributionDsn>>,
         pub secteurs: Option<Secteurs>,
+    }
+    poses {
+        #[serde(default = "datee::annee_lue")]
+        pub annee: Annee,
+        /// CE QUE LA DSN DECLARE DE LA REDUCTION GENERALE, pose par les etages (le statut, puis la nature) : une pile qui n'en
+        /// porte pas est celle d'un salarie que la reduction ne vise pas.
+        pub declaration_de_la_reduction: Option<CodesDeLaReductionEnDsn>,
+        /// L'assiette du FNAL de l'employeur, que le seuil d'effectif change (`contexte::franchir_les_seuils`).
+        #[serde(default = "reduction::AssietteDuFnal::sous_le_seuil")]
+        pub fnal: reduction::AssietteDuFnal,
+        // La compagnie doit-elle le forfait social cette annee ? `contexte::EpoquesDuBareme::empiler` seul le pose
+        // (`ForfaitSocialDu`) ; se lit par `Pile::forfait_social_est_du`.
+        pub forfait_social_du: ForfaitSocialDu,
         // La ligne du taux AT/MP du siege, telle que sa fiche la dit pour l'annee (`contexte::Contexte::taux_atmp_de`),
         // ou celle de l'etablissement (`bareme::surcharger`).
-        #[serde(skip)]
         pub taux_atmp: Option<crate::fiche::TauxAtmp>,
         // Le refus du taux d'un etablissement que sa ligne ne donne pas pour l'annee (`bareme::surcharger`) : la ligne ne
         // garde que son code risque, `bareme::bareme_atmp` rend ce refus.
-        #[serde(skip)]
         pub taux_atmp_manque: Option<socle::echec::Echec>,
         // Ce que la sante et la prevoyance dites ont sous le minimum de la loi ou de la convention (`bareme::bareme_sante`,
         // `bareme::bareme_prevoyance`) : la paie se calcule aux taux dits, et le dit avec son texte (`engagement::a_verifier`).
-        #[serde(skip)]
         pub sous_un_minimum: Vec<crate::avis::Avis>,
         // Ce que le moteur pose sur la pile : l'etablissement du salarie (`bareme::surcharger`). La compagnie, la pile la
         // recoit typee (`bareme::EntrepriseLue`), elle ne la porte pas.
-        #[serde(skip)]
         pub etablissement: Option<crate::fiche::Nic>,
         // Ce que la compagnie dit de son versement mobilite, lu de sa surcouche (`contexte::fondre_la_surcouche`), ou de
         // la fiche de l'etablissement du salarie (`bareme::surcharger`) : le socle n'en ecrit pas.
-        #[serde(skip)]
         pub versement_mobilite: Option<crate::bareme::VersementMobiliteDit>,
     }
 }
@@ -678,14 +641,15 @@ impl ReponseAuVersementMobilite {
     }
 }
 
-forme! {
-    /// Le taux du versement mobilite et la commune (code INSEE) de l'etablissement, l'autorite qui le fixe.
-    #[derive(PartialEq)]
-    pub struct VersementMobiliteTaux {
-        pub taux: Option<Taux>,
-        pub code_insee: Option<crate::fiche::CodeInsee>,
-        pub autorite: Option<String>,
-    }
+/// Le taux du versement mobilite et la commune (code INSEE) de l'etablissement, l'autorite qui le fixe.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct VersementMobiliteTaux {
+    pub taux: Option<Taux>,
+    pub code_insee: Option<crate::fiche::CodeInsee>,
+    pub autorite: Option<String>,
+    pub source: Option<Fondement>,
+    pub note: Option<String>,
 }
 
 regle! {
@@ -1680,7 +1644,7 @@ ligne! {
     pub struct CotisationDsn {
         pub bloc78: BaseAssujettie,
         pub code81: Option<CodeCotisation81>,
-        pub org: Option<IdentifiantDOrganisme>,
+        pub org: Option<OrganismeDeLaDsn>,
         pub base: Option<Assiette>,
         pub taux: Option<TauxDeCotisation>,
         pub base78: Assiette,
@@ -1718,7 +1682,7 @@ ligne! {
 impl CotisationDsn {
     /// UNE COTISATION QUE LA PILE AJOUTE d'elle-meme (le versement mobilite, le regime local d'Alsace-Moselle) : sa base
     /// 78 est le brut, son taux porte sur `base`.
-    pub(crate) fn sur_le_brut(bloc78: BaseAssujettie, code81: CodeCotisation81, org: IdentifiantDOrganisme, base: Assiette, taux: TauxDeCotisation) -> CotisationDsn {
+    pub(crate) fn sur_le_brut(bloc78: BaseAssujettie, code81: CodeCotisation81, org: OrganismeDeLaDsn, base: Assiette, taux: TauxDeCotisation) -> CotisationDsn {
         CotisationDsn {
             bloc78,
             code81: Some(code81),
@@ -2554,29 +2518,42 @@ regle! {
     }
 }
 
-forme! {
+/// LE JOUR A PARTIR DUQUEL LE LOGICIEL A RELEVE UNE CONVENTION, quand c'est apres le debut du bareme. Aucun texte ne le dit :
+/// comme `Debut`, c'est la limite de nos donnees, et avant elle la convention n'a pas de couche (`contexte::RienDeLivre`).
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct ReleveeDepuis(socle::date::Jour);
+
+impl Designation for ReleveeDepuis {}
+
+ligne! {
     /// La couche d'une convention collective (`par_convention`) : son bareme, fondu dans le socle pour la compagnie qui
     /// la nomme, et ce qu'elle fait payer hors du bulletin.
     pub struct Convention {
         pub libelle: Libelle,
+        pub relevee_depuis: Option<ReleveeDepuis>,
         pub bareme: Option<CoucheConvention>,
+    }
+    regles {
         pub hors_bulletin: Option<HorsBulletin>,
     }
 }
 
-forme! {
+ligne! {
     /// LA COUCHE D'UNE CONVENTION, fondue dans le socle pour la compagnie qui la nomme (`contexte::fondre_la_convention`) :
     /// ce qu'elle ajoute (ses tarifs, ses contributions, son champ) et ce qu'elle change aux rubriques du socle.
     pub struct CoucheConvention {
-        pub tarifs_conventionnels: Option<Tarifs>,
         pub contributions_conventionnelles: Option<Vec<Contribution>>,
-        pub contributions_dsn: Option<Vec<ContributionDsn>>,
-        pub secteurs: Option<Secteurs>,
         /// Ce qu'elle change aux rubriques du corps, par leur `id`.
         pub rubriques: Option<BTreeMap<IdDeCotisation, RubriqueModifiee>>,
         #[serde(default, deserialize_with = "crate::natures::population::cles::option::deserialize")]
         pub par_nature: Option<BTreeMap<Paie, NatureModifiee>>,
+        #[serde(default, deserialize_with = "datee::facultative")]
         pub par_categorie: Option<BTreeMap<CategorieDuBareme, CategorieModifiee>>,
+    }
+    regles {
+        pub tarifs_conventionnels: Option<Tarifs>,
+        pub contributions_dsn: Option<Vec<ContributionDsn>>,
+        pub secteurs: Option<Secteurs>,
     }
 }
 
@@ -2614,33 +2591,29 @@ ligne! {
     }
 }
 
-forme! {
-    /// LA SURCOUCHE DE LA COMPAGNIE (`config/baremes/<an>.json`) : son versement mobilite, et les rubriques et les
-    /// cotisations qu'elle change, par leur `id` ou leur
-    /// code (`code81` ou `code81:affectation`). Elle se pose sur le bareme livre en vigueur au jour lu ; `socle`, l'annee
-    /// d'un socle qu'elle reprenait quand le bareme se rangeait par annee, se lit et ne dit rien. Le moteur la lit, il ne
-    /// l'ecrit pas ; le taux AT/MP est dans la fiche Employeur (`fiche::ChampsEntreprise::taux_atmp`).
-    #[derive(PartialEq)]
-    pub struct Surcouche {
-        pub annee: Annee,
-        #[serde(default, deserialize_with = "socle::forme::non_lue")]
-        pub socle: socle::forme::NonLue,
-        pub quoi: Option<String>,
-        pub versement_mobilite: Option<VersementMobiliteEcrit>,
-        pub rubriques: Option<BTreeMap<IdDeCotisation, RubriqueModifiee>>,
-        pub cotisations_dsn: Option<BTreeMap<CleDeCotisationDsn, CotisationModifiee>>,
-        pub par_statut: Option<BTreeMap<Statut, StatutModifie>>,
-        #[serde(default, deserialize_with = "crate::natures::population::cles::option::deserialize")]
-        pub par_nature: Option<BTreeMap<Paie, NatureModifiee>>,
-    }
+/// LA SURCOUCHE DE LA COMPAGNIE (`config/baremes/<an>.json`) : son versement mobilite, et les rubriques et les
+/// cotisations qu'elle change, par leur `id` ou leur
+/// code (`code81` ou `code81:affectation`). Elle se pose sur le bareme livre en vigueur au jour lu ; `socle`, l'annee
+/// d'un socle qu'elle reprenait quand le bareme se rangeait par annee, se lit et ne dit rien. Le moteur la lit, il ne
+/// l'ecrit pas ; le taux AT/MP est dans la fiche Employeur (`fiche::ChampsEntreprise::taux_atmp`).
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Surcouche {
+    pub annee: Annee,
+    #[serde(default, deserialize_with = "socle::forme::non_lue")]
+    pub socle: socle::forme::NonLue,
+    pub quoi: Option<String>,
+    pub versement_mobilite: Option<VersementMobiliteEcrit>,
+    pub rubriques: Option<BTreeMap<IdDeCotisation, RubriqueModifiee>>,
+    pub cotisations_dsn: Option<BTreeMap<CleDeCotisationDsn, CotisationModifiee>>,
+    pub par_statut: Option<BTreeMap<Statut, StatutModifie>>,
+    #[serde(default, deserialize_with = "crate::natures::population::cles::option::deserialize")]
+    pub par_nature: Option<BTreeMap<Paie, NatureModifiee>>,
+    pub source: Option<Fondement>,
+    pub note: Option<String>,
 }
 
-forme! {
-    /// Les seules notes d'un groupe de valeurs (les textes de valeurs qui ne portent pas de note a elles).
-    pub struct Notes {}
-}
-
-forme! {
+ligne! {
     /// Une contribution conventionnelle, rubrique du bulletin que la convention ajoute ou remplace
     /// (`bareme::bareme_convention`) : une part qu'elle dit remplace celle de la rubrique, une part qu'elle ne dit pas
     /// (absente ou nulle) ne change pas ; `efface` retire une part.
@@ -2649,18 +2622,20 @@ forme! {
         pub famille: Option<FamilleDeCotisation>,
         pub libelle: Option<Libelle>,
         pub base: Option<BaseParPopulation>,
-        #[serde(default, deserialize_with = "socle::grandeurs::lu::court::option::deserialize")]
-        pub taux_pat: Option<Taux>,
-        #[serde(default, deserialize_with = "socle::grandeurs::lu::court::option::deserialize")]
-        pub taux_sal: Option<Taux>,
+        pub taux_pat: Option<TauxDeCotisation>,
+        pub taux_sal: Option<TauxDeCotisation>,
         pub efface: Option<Vec<Part>>,
         pub masquer_base_et_taux: Option<bool>,
-        pub par_representation: Option<BTreeMap<String, TauxParPopulation>>,
-        /// Le composant de la base 31 de la ligne (`Rubrique::composant_79`), quand une contribution de branche la declare.
-        pub composant_79: Option<Composant79>,
+        pub par_representation: Option<ParRepresentation>,
         pub apres: Option<IdDeCotisation>,
     }
+    regles {
+        /// Le composant de la base 31 de la ligne (`Rubrique::composant_79`), quand une contribution de branche la declare.
+        pub composant_79: Option<Composant79>,
+    }
 }
+
+impl Designation for Part {}
 
 /// Une base, la meme pour tous ou selon la population (intermittent, permanent).
 #[derive(Debug, Clone, Deserialize)]
@@ -2670,21 +2645,55 @@ pub enum BaseParPopulation {
     Par { intermittent: Assiette, permanent: Assiette },
 }
 
-/// Un taux, le meme pour tous ou selon la population.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(untagged, deny_unknown_fields)]
-pub enum TauxParPopulation {
-    Un(#[serde(deserialize_with = "socle::grandeurs::lu::court::deserialize")] Taux),
-    Par {
-        #[serde(deserialize_with = "socle::grandeurs::lu::court::deserialize")]
-        intermittent: Taux,
-        #[serde(deserialize_with = "socle::grandeurs::lu::court::deserialize")]
-        permanent: Taux,
-    },
+impl Designation for BaseParPopulation {}
+
+ligne! {
+    /// LE TAUX D'UNE CONTRIBUTION SELON LA REPRESENTATION DU PERSONNEL (`fiche::RepresentationPersonnel`) ; rien : la compagnie
+    /// ne doit pas la contribution.
+    pub struct ParRepresentation {
+        pub aucune: Option<TauxParPopulation>,
+        pub csec: Option<TauxParPopulation>,
+        pub cse_adherent_fnas: Option<TauxParPopulation>,
+        pub cse: Option<TauxParPopulation>,
+    }
 }
 
-forme! {
-    /// Les tarifs que la convention fixe a une rubrique, a la date (nuls : aucun) : ceux des indemnites de deplacement
+impl ParRepresentation {
+    /// Celui de cette representation.
+    pub fn de(&self, r: crate::fiche::RepresentationPersonnel) -> Option<&TauxParPopulation> {
+        use crate::fiche::RepresentationPersonnel as Rep;
+        match r {
+            Rep::Aucune => &self.aucune,
+            Rep::Csec => &self.csec,
+            Rep::CseAdherentFnas => &self.cse_adherent_fnas,
+            Rep::Cse => &self.cse,
+        }
+        .as_ref()
+    }
+
+    /// Tous ceux qu'il ecrit.
+    pub fn tous(&self) -> impl Iterator<Item = &TauxParPopulation> {
+        [&self.aucune, &self.csec, &self.cse_adherent_fnas, &self.cse].into_iter().flatten()
+    }
+}
+
+ligne! {
+    /// Un taux selon la population.
+    pub struct TauxParPopulation {
+        pub intermittent: TauxDeCotisation,
+        pub permanent: TauxDeCotisation,
+    }
+}
+
+crate::source::regle! {
+    /// UN TARIF QU'UNE CONVENTION FIXE, dit par son texte.
+    pub struct TarifDit {
+        pub montant: MontantDUneCase,
+    }
+}
+
+crate::source::regles! {
+    /// Les tarifs que la convention fixe a une rubrique, a la date (aucun : elle n'en fixe pas, ou pas encore) : ceux des indemnites de deplacement
     /// (le repas, la nuitee, le petit dejeuner seul) et de ses primes et indemnites d'un montant fixe (le panier,
     /// l'equipement, le feu habille, la participation au jeu, la prime de feux), chacun sous le code de sa rubrique ;
     /// leur seule place, que l'aide, l'avertissement et le calcul lisent (`engagement::tarif_et_passages`, par
@@ -2692,14 +2701,22 @@ forme! {
     /// du choeur reprend (`minima::TarifRepris`), dans les tarifs du jour (`engagement::minima::tarifs_repris`,
     /// `minima::Convention::montant_du`).
     pub struct Tarifs {
-        pub repas: Option<TarifDate>,
-        pub nuitee: Option<TarifDate>,
-        pub petit_dejeuner: Option<TarifDate>,
-        pub restauration: Option<TarifDate>,
-        pub indemnite_equipement: Option<TarifDate>,
-        pub feu_habille: Option<TarifDate>,
-        pub feu_participation_jeu: Option<TarifDate>,
-        pub prime_feux: Option<TarifDate>,
+        #[serde(default, deserialize_with = "datee::regle_facultative")]
+        pub repas: Option<TarifDit>,
+        #[serde(default, deserialize_with = "datee::regle_facultative")]
+        pub nuitee: Option<TarifDit>,
+        #[serde(default, deserialize_with = "datee::regle_facultative")]
+        pub petit_dejeuner: Option<TarifDit>,
+        #[serde(default, deserialize_with = "datee::regle_facultative")]
+        pub restauration: Option<TarifDit>,
+        #[serde(default, deserialize_with = "datee::regle_facultative")]
+        pub indemnite_equipement: Option<TarifDit>,
+        #[serde(default, deserialize_with = "datee::regle_facultative")]
+        pub feu_habille: Option<TarifDit>,
+        #[serde(default, deserialize_with = "datee::regle_facultative")]
+        pub feu_participation_jeu: Option<TarifDit>,
+        #[serde(default, deserialize_with = "datee::regle_facultative")]
+        pub prime_feux: Option<TarifDit>,
     }
 }
 
@@ -2720,17 +2737,18 @@ socle::noms_fermes! {
 
 impl Tarifs {
     /// Le tarif `t`, tel que le bareme le date : la seule lecture d'un champ par son nom.
-    pub fn du(&self, t: TarifDeLaConvention) -> Option<TarifDate> {
+    pub fn du(&self, t: TarifDeLaConvention) -> Option<&TarifDit> {
         match t {
-            TarifDeLaConvention::Repas => self.repas,
-            TarifDeLaConvention::Nuitee => self.nuitee,
-            TarifDeLaConvention::PetitDejeuner => self.petit_dejeuner,
-            TarifDeLaConvention::Restauration => self.restauration,
-            TarifDeLaConvention::IndemniteEquipement => self.indemnite_equipement,
-            TarifDeLaConvention::FeuHabille => self.feu_habille,
-            TarifDeLaConvention::FeuParticipationJeu => self.feu_participation_jeu,
-            TarifDeLaConvention::PrimeFeux => self.prime_feux,
+            TarifDeLaConvention::Repas => &self.repas,
+            TarifDeLaConvention::Nuitee => &self.nuitee,
+            TarifDeLaConvention::PetitDejeuner => &self.petit_dejeuner,
+            TarifDeLaConvention::Restauration => &self.restauration,
+            TarifDeLaConvention::IndemniteEquipement => &self.indemnite_equipement,
+            TarifDeLaConvention::FeuHabille => &self.feu_habille,
+            TarifDeLaConvention::FeuParticipationJeu => &self.feu_participation_jeu,
+            TarifDeLaConvention::PrimeFeux => &self.prime_feux,
         }
+        .as_ref()
     }
 }
 
@@ -2760,35 +2778,38 @@ crate::cle_opaque! {
     pub struct NiveauDeGarantie, "niveau de garantie santé";
 }
 
-/// Une contribution de branche que la DSN declare (bloc 82), la somme de lignes du bulletin. Son premier mois en DSN
-/// n'a pas de valeur par defaut : elle ne prend pas la forme `forme!`.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct ContributionDsn {
-    pub contribution: ContributionDeBranche,
-    pub lignes: Vec<IdDeCotisation>,
-    pub en_dsn_depuis: socle::mois::Mois,
-    pub source: Option<Fondement>,
-    pub note: Option<String>,
-}
-
-forme! {
-    /// Le champ de la convention, quand il depend du secteur de la compagnie (`contexte::controler_secteur`).
-    pub struct Secteurs {
-        pub champ: ChampDuSecteur,
-        pub libelle: Libelle,
-        pub portes: Vec<crate::fiche::Secteur2121>,
-        pub refus: String,
+crate::source::regle! {
+    /// Une contribution de branche que la DSN declare (bloc 82), la somme de lignes du bulletin, depuis son premier mois en DSN.
+    pub struct ContributionDsn {
+        pub en_dsn_depuis: socle::mois::Mois,
+    }
+    designe {
+        pub contribution: ContributionDeBranche,
+        pub lignes: Vec<IdDeCotisation>,
     }
 }
 
-/// La case de la fiche Employeur qui dit le secteur d'une convention.
+crate::source::regles! {
+    /// Le champ de la convention, quand il depend du secteur de la compagnie (`contexte::controler_secteur`).
+    pub struct Secteurs {
+        /// Pourquoi un autre secteur ne se calcule pas.
+        pub refus: crate::avis::Raison,
+    }
+    designe {
+        pub champ: ChampDuSecteur,
+        pub libelle: Libelle,
+        pub portes: Vec<crate::fiche::Secteur2121>,
+    }
+}
+
 #[derive(Debug, Clone, Copy, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ChampDuSecteur {
     #[serde(rename = "secteur_2121")]
     Secteur2121,
 }
+
+impl Designation for ChampDuSecteur {}
 
 impl ChampDuSecteur {
     /// Ce que la fiche y dit.
@@ -2799,38 +2820,73 @@ impl ChampDuSecteur {
     }
 }
 
-forme! {
+crate::source::regles! {
     /// Ce que la convention fait payer hors du bulletin (les etats annuels).
     pub struct HorsBulletin {
-        pub contribution_conventionnelle_permanents: Option<ParEffectif>,
         pub financement_paritarisme: Option<Paritarisme>,
-        pub cpnef_dialogue_social: Option<Paritarisme>,
+        /// Ce que la compagnie doit savoir devant l'appel de l'organisme.
+        pub avertissement_paritarisme: Option<crate::avis::Raison>,
+        pub cpnef_dialogue_social: Option<DialogueSocial>,
+    }
+    designe {
+        /// La formation de ses permanents, telle que l'Afdas la compte (`Pile::formation_des_permanents`).
+        pub formation: Option<ChampDeLaFormation>,
     }
 }
 
-forme! {
-    pub struct ParEffectif {
-        pub par_effectif: Vec<TauxJusquA>,
+/// Un champ dont l'Afdas publie les taux conventionnels (`FormationDesPermanents`).
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ChampDeLaFormation {
+    AudiovisuelEtCinema,
+    EspacesDeLoisirs,
+}
+
+impl Designation for ChampDeLaFormation {}
+
+crate::source::regles! {
+    /// LA CONTRIBUTION CONVENTIONNELLE DE FORMATION DES PERMANENTS, par champ : le taux de chaque tranche d'effectif.
+    pub struct FormationDesPermanents {
+        pub audiovisuel_et_cinema: Vec<TauxDeFormation>,
+        pub espaces_de_loisirs: Vec<TauxDeFormation>,
     }
 }
 
-forme! {
-    pub struct TauxJusquA {
-        pub jusqu_a: Option<socle::grandeurs::Effectif>,
+impl FormationDesPermanents {
+    pub fn de(&self, champ: ChampDeLaFormation) -> &[TauxDeFormation] {
+        match champ {
+            ChampDeLaFormation::AudiovisuelEtCinema => &self.audiovisuel_et_cinema,
+            ChampDeLaFormation::EspacesDeLoisirs => &self.espaces_de_loisirs,
+        }
+    }
+}
+
+crate::source::regle! {
+    /// Le taux d'une tranche d'effectif ; rien : le texte n'y met pas de contribution.
+    pub struct TauxDeFormation {
+        pub effectif: Palier<socle::grandeurs::Effectif>,
+        pub taux: Option<TauxDUneCase>,
+    }
+}
+
+crate::source::regle! {
+    /// Une contribution annuelle au dialogue social : son taux sur la masse, et ce qu'elle vaut au moins et au plus.
+    pub struct DialogueSocial {
         pub taux: Taux,
+        pub plancher: Montant,
+        pub plafond: Montant,
     }
 }
 
-forme! {
+crate::source::regle! {
+    /// Une contribution annuelle au financement du paritarisme.
     pub struct Paritarisme {
         pub taux: Taux,
         pub plancher: Option<Montant>,
-        pub plafond: Option<Montant>,
-        /// L'assiette telle que le texte la dit, en mots : une phrase, que le calcul ne lit pas.
-        #[serde(rename = "assiette")]
-        pub assiette_dite: Option<String>,
-        pub collecteur: Option<String>,
-        pub avertissement: Option<String>,
+    }
+    designe {
+        /// A qui elle se paie, et quand.
+        pub collecteur: Option<Libelle>,
     }
 }
 

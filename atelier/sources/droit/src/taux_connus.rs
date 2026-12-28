@@ -6,7 +6,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::bareme::parts_t1;
-use crate::forme_bareme::{Cet, Contribution, IdDeCotisation, Part, Pile, Rubrique, RubriqueModifiee, TauxDeCotisation, TauxParPopulation, CET, CONTRIBUTION_DE_RUPTURE, FORFAIT_SOCIAL, MALADIE, REGIME_LOCAL, RETRAITE_T1, RETRAITE_T2};
+use crate::forme_bareme::{Cet, Contribution, IdDeCotisation, Part, Pile, Rubrique, RubriqueModifiee, TauxDeCotisation, CET, CONTRIBUTION_DE_RUPTURE, FORFAIT_SOCIAL, MALADIE, REGIME_LOCAL, RETRAITE_T1, RETRAITE_T2};
 use socle::grandeurs::{courte, Taux};
 
 /// Les taux connus, par cotisation et par part.
@@ -66,16 +66,11 @@ impl TauxConnus {
 
     fn contributions(&mut self, l: &Option<Vec<Contribution>>) {
         for c in l.iter().flatten() {
-            self.note(&c.id, Part::TauxPat, c.taux_pat);
-            self.note(&c.id, Part::TauxSal, c.taux_sal);
-            for t in c.par_representation.iter().flatten().map(|(_, t)| t) {
-                match t {
-                    TauxParPopulation::Un(t) => self.note(&c.id, Part::TauxPat, Some(*t)),
-                    TauxParPopulation::Par { intermittent, permanent } => {
-                        self.note(&c.id, Part::TauxPat, Some(*intermittent));
-                        self.note(&c.id, Part::TauxPat, Some(*permanent));
-                    }
-                }
+            self.note(&c.id, Part::TauxPat, c.taux_pat.as_ref().map(TauxDeCotisation::taux));
+            self.note(&c.id, Part::TauxSal, c.taux_sal.as_ref().map(TauxDeCotisation::taux));
+            for t in c.par_representation.iter().flat_map(|p| p.tous()) {
+                self.note(&c.id, Part::TauxPat, Some(t.intermittent.taux()));
+                self.note(&c.id, Part::TauxPat, Some(t.permanent.taux()));
             }
         }
     }

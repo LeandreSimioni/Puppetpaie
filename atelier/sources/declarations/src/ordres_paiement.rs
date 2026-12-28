@@ -95,7 +95,7 @@ pub fn decrire(ordres: &[crate::dsn::OrdreDePaiement], mois: Mois, jour_echeance
     let textes = droit::avis::textes()?;
     let mut out = Vec::new();
     for o in ordres {
-        let norme = base.versement(&o.organisme);
+        let norme = base.versement(&droit::organismes::OrganismeDeLaDsn::lire(o.organisme.as_str())?);
         let dgfip = o.destinataire == Destinataire::Dgfip;
         let est_urssaf = o.destinataire == Destinataire::Urssaf;
         let organisme = if dgfip {

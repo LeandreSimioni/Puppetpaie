@@ -33,7 +33,7 @@ use socle::mois::{Annee, Mois};
 use socle::echec::{refus_avec, Lieu, R};
 use socle::grandeurs::{ecrit::norme, Cachets, Heures, Jours, Montant, Signe, Taux, Unites};
 use socle::refus;
-use droit::organismes::{AdhesionDeLaCotisation, CodeCtp, Ctp, IdentifiantDOrganisme, Organismes, QualifiantDAssiette, ReferenceDAdhesion, RoleDuContrat, Versement};
+use droit::organismes::{AdhesionDeLaCotisation, CodeCtp, Ctp, IdentifiantDOrganisme, OrganismeDeLaDsn, Organismes, QualifiantDAssiette, ReferenceDAdhesion, RoleDuContrat, Versement};
 use engagement::numeros::NumeroContrat;
 use engagement::variables::VariablesDeLaCompagnie;
 use droit::pas::{self, TauxRecu, ZoneDuPas};
@@ -73,6 +73,8 @@ pub struct Fichier {
     /// Les lignes ecrites, `(rubrique, valeur)`, dans l'ordre : une ligne garde sa rubrique jusqu'au texte (`texte`).
     pub lignes: Vec<(RubriqueDeLaNorme, String)>,
     norme: Option<crate::norme::Norme>,
+    /// L'Urssaf de l'etablissement que ce fichier declare (`droit::urssaf::identifiant`), que ses lignes 81 nomment.
+    urssaf: Option<IdentifiantDOrganisme>,
     /// L'individu en cours d'ecriture n'a qu'UN bloc « Contrat - S21.G00.40 » dans la declaration : S21.G00.78.006 ne
     /// s'ecrit pas. « Dans le cas de la declaration d'un contrat unique, cette rubrique n'est pas a renseigner. »
     /// (cahier technique 2026.1, p. 298, `atelier/reference/norme-dsn/texte/bloc-S21.G00.79.txt` l. 9-14).
@@ -91,13 +93,30 @@ impl Fichier {
 
     /// Un morceau de fichier sans version (un bloc qu'on insere, un essai) : il ne decide d'aucune rubrique.
     pub fn nouveau() -> Fichier {
-        Fichier { lignes: Vec::new(), norme: None, contrat_unique: false, citees: Vec::new() }
+        Fichier { lignes: Vec::new(), norme: None, urssaf: None, contrat_unique: false, citees: Vec::new() }
     }
 
     /// Le fichier d'une version de la norme : `S10.G00.00.006` s'ecrit depuis elle (`ecrire_la_version`), et les
     /// rubriques qu'une version a retirees ou ajoutees se decident par elle (`norme()`).
     pub fn en_norme(norme: crate::norme::Norme) -> Fichier {
-        Fichier { lignes: Vec::new(), norme: Some(norme), contrat_unique: false, citees: Vec::new() }
+        Fichier { lignes: Vec::new(), norme: Some(norme), urssaf: None, contrat_unique: false, citees: Vec::new() }
+    }
+
+    /// Ce fichier, qui declare un etablissement dont l'Urssaf est `urssaf`.
+    pub fn d_un_etablissement(self, urssaf: IdentifiantDOrganisme) -> Fichier {
+        Fichier { urssaf: Some(urssaf), ..self }
+    }
+
+    /// Ce que ce fichier ecrit de l'organisme `o` ; l'Urssaf, dans un fichier qui n'en nomme pas, refuse.
+    fn identifiant(&self, o: &OrganismeDeLaDsn) -> R<IdentifiantDOrganisme> {
+        match (o, &self.urssaf) {
+            (OrganismeDeLaDsn::Identifie(i), _) => Ok(i.clone()),
+            (OrganismeDeLaDsn::Urssaf, Some(u)) => Ok(u.clone()),
+            (OrganismeDeLaDsn::Urssaf, None) => Err(socle::echec::erreur(
+                socle::echec::Classe::DefautDuLogiciel,
+                socle::du_logiciel!("Ce fichier déclare une cotisation à l'Urssaf sans dire l'Urssaf de l'établissement."),
+            )),
+        }
     }
 
     /// S21.G00.78.005 d'une base 31 du contrat `contrat` : l'affiliation `id` que son bloc 70 a ecrite pour l'adhesion
@@ -696,7 +715,7 @@ pub struct Cotisation {
     /// Le code de cotisation (81.001) ; `None` : une base du bloc 78 sans cotisation (`cotisations_dsn` du bareme), qui
     /// ne porte pas de montant.
     pub code81: Option<CodeCotisation81>,
-    pub org: Option<IdentifiantDOrganisme>,
+    pub org: Option<OrganismeDeLaDsn>,
     /// L'adhesion sous laquelle se declare sa base 31 : celle que le bareme nomme, ou celle d'une contribution du mois.
     /// Sa base cite (S21.G00.78.005) l'affiliation que le bloc 70 du contrat a ecrite pour elle dans la declaration
     /// (`affiliation_citee`).
@@ -953,7 +972,7 @@ const HEURES_EN_PLUS: &str = "la réduction et la déduction des heures en plus 
 /// declare. S21.G00.81.002, « Urssaf : SIRET de l'Urssaf », « France Travail : SIRET de France Travail (uniquement pour
 /// les employeurs [...] d'artistes du spectacle [...]) » (`atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt`
 /// l. 367-389) : une ligne recouvree par l'un ou l'autre le nomme. Sans lui, refus : la ligne s'ecrirait sans organisme.
-fn org_de(pile: &Pile, code: CodeCotisation81, pour: &str) -> R<IdentifiantDOrganisme> {
+fn org_de(pile: &Pile, code: CodeCotisation81, pour: &str) -> R<OrganismeDeLaDsn> {
     pile.cotisations_dsn.iter().find(|c| c.code81 == Some(code)).and_then(|c| c.org.clone()).ok_or_else(|| {
         socle::echec::a_la_cle(
             socle::du_logiciel!("Le barème de l'année ne nomme pas l'organisme d'une cotisation que la DSN déclare."),
@@ -1548,7 +1567,7 @@ même versement, ne se lit que sur les lignes de retraite du bulletin \
 
 /// Une part patronale Agirc-Arrco (142, 146) a l'Urssaf `org`, sous la base 78 du 131 `l131` : sa base, son taux, son
 /// montant (`parts_patronales_agirc_arrco`).
-fn part_patronale(l131: &Cotisation, org: IdentifiantDOrganisme, code: CodeCotisation81, base: Montant, taux: Taux, montant: Montant) -> Cotisation {
+fn part_patronale(l131: &Cotisation, org: OrganismeDeLaDsn, code: CodeCotisation81, base: Montant, taux: Taux, montant: Montant) -> Cotisation {
     Cotisation {
         bloc78: l131.bloc78,
         base78: l131.base78,
@@ -3369,7 +3388,7 @@ pub fn bases_et_cotisations(
         let code81 = if c.cet { f.norme()?.cotisation_cet_patronale()? } else { code_declare(&c)? };
         f.ecrire_code(code81)?;
         if let Some(o) = &org {
-            f.add(droit::rubrique!("S21.G00.81.002"), o);
+            f.add(droit::rubrique!("S21.G00.81.002"), f.identifiant(o)?);
         }
         if org.is_some() || c.cle_total.is_some() {
             f.add(droit::rubrique!("S21.G00.81.003"), ms(c.base81.ok_or_else(|| socle::fichiers::absent("base81"))?, signe));
@@ -3646,7 +3665,8 @@ pub fn versement_ecrit(ctx: &Contexte, p: &Paie, mois: Mois) -> R<VersementEcrit
     let exoneres = engagement::taxe_apprentissage::MoisExoneresDeTaxe::nouveau(ctx);
     let bar = bar_du(ctx, &orgs, &nic, mois, &exoneres)?;
     let mut bar_de = |m: Mois| -> R<std::sync::Arc<BaremeDuMois>> { Ok(std::sync::Arc::new(bar_du(ctx, &orgs, &nic, m, &exoneres)?)) };
-    let mut f = Fichier::en_norme(crate::norme::de_la_mensuelle(mois)?);
+    let urssaf = droit::urssaf::identifiant(ent, &bareme::fiche_de_l_etablissement(ent, &nic)?)?;
+    let mut f = Fichier::en_norme(crate::norme::de_la_mensuelle(mois)?).d_un_etablissement(urssaf);
     if let Some(numero) = &p.engagement.numero {
         f.add(droit::rubrique!("S21.G00.40.009"), numero);
         let places = places_par_contrat(&bar)?;
@@ -3993,7 +4013,7 @@ impl Role81 {
 /// les trois parts de la reduction generale.
 struct Lecture {
     /// Le code 81.001, l'organisme 81.002 (`None` : la ligne n'en porte pas), et ce que la ligne porte.
-    roles: Vec<(CodeCotisation81, Option<IdentifiantDOrganisme>, Role81)>,
+    roles: Vec<(CodeCotisation81, Option<OrganismeDeLaDsn>, Role81)>,
     blocs: Vec<(BaseAssujettie, Assiette)>,
 }
 
@@ -4029,7 +4049,7 @@ fn lecture(p: &Paie, bar: &BaremeDuMois) -> R<Lecture> {
             l.roles.push((code, None, Role81::Cotisation { cle: code.into(), base: None }));
         }
     }
-    let org = |code: CodeCotisation81, pour: &str| -> R<Option<IdentifiantDOrganisme>> { Ok(Some(org_de(&pile, code, pour)?)) };
+    let org = |code: CodeCotisation81, pour: &str| -> R<Option<OrganismeDeLaDsn>> { Ok(Some(org_de(&pile, code, pour)?)) };
     l.blocs.push((BaseAssujettie::BruteDeplafonnee, Assiette::Brut));
     // Les trois parts de la reduction generale, pour une paie qui en a une (`cotisations` ne les ecrit qu'alors).
     if p.reduction_generale.as_ref().is_some_and(|r| !r.montant.est_nul()) {
@@ -4053,7 +4073,7 @@ fn lecture(p: &Paie, bar: &BaremeDuMois) -> R<Lecture> {
 struct Ligne81 {
     code: CodeCotisation81,
     /// 81.002, `None` : la ligne n'en porte pas.
-    org: Option<IdentifiantDOrganisme>,
+    org: Option<OrganismeDeLaDsn>,
     base: Option<Montant>,
     montant: Option<Montant>,
     /// Le bloc 78 en cours cite une affiliation (78.005) : la ligne est d'une adhesion.
@@ -4201,7 +4221,7 @@ fn lignes_declarees(d: &crate::versement_declare::VersementDeclare, part: &PartD
                 let l = l81.last_mut().ok_or_else(|| refus!("{} sans S21.G00.81.001 dans {}", k, d.dit()))?;
                 match k {
                     ORGANISME_81 => {
-                        l.org = Some(IdentifiantDOrganisme::lire(v).map_err(|_| {
+                        l.org = Some(OrganismeDeLaDsn::lire(v).map_err(|_| {
                             refus!("La DSN déposée {} porte, en {}, « {} », qui n'a pas la forme d'un identifiant d'organisme.", d.dit(), k, v)
                         })?)
                     }
@@ -4216,7 +4236,7 @@ fn lignes_declarees(d: &crate::versement_declare::VersementDeclare, part: &PartD
 }
 
 impl Lecture {
-    fn roles_de(&self, code: CodeCotisation81, org: &Option<IdentifiantDOrganisme>) -> Vec<&Role81> {
+    fn roles_de(&self, code: CodeCotisation81, org: &Option<OrganismeDeLaDsn>) -> Vec<&Role81> {
         self.roles.iter().filter(|(c, o, _)| *c == code && o == org).map(|(_, _, r)| r).collect()
     }
 
@@ -4228,7 +4248,7 @@ impl Lecture {
             let siens: Vec<Assiette> = self.blocs.iter().filter(|(x, _)| *x == b).map(|(_, base)| *base).collect();
             !siens.is_empty() && siens.iter().all(|x| *x == nom)
         };
-        let cotisation_sur = |code: CodeCotisation81, org: &Option<IdentifiantDOrganisme>| {
+        let cotisation_sur = |code: CodeCotisation81, org: &Option<OrganismeDeLaDsn>| {
             let r = self.roles_de(code, org);
             !r.is_empty() && r.iter().all(|x| matches!(x, Role81::Cotisation { base: Some(b), .. } if *b == nom))
         };
@@ -5206,7 +5226,7 @@ fn forfait_social_du_mois(siens: &[&Regularisation], rappels: &[&Paie], bar: &Ba
 
 /// S21.G00.20.002 d'un versement : la reference de l'organisme, le compte France Travail de la fiche Employeur.
 pub fn reference_versement(v: &Versement, ent: &ChampsEntreprise) -> R<Option<String>> {
-    if v.siret != droit::organismes::base()?.versements.france_travail.siret {
+    if v.organisme != droit::organismes::base()?.versements.france_travail.organisme {
         return Ok(None);
     }
     Ok(ent.france_travail_dossier_recouvrement.portee().map(|s| s.trim().to_string()))
@@ -5216,7 +5236,7 @@ pub fn reference_versement(v: &Versement, ent: &ChampsEntreprise) -> R<Option<St
 /// ou le journal comptable lit aussi l'organisme d'une cotisation). Une cle qu'aucune cotisation du mois ne porte n'ajoute
 /// rien.
 fn montant_versement(orgs: &Organismes, v: &Versement, totaux: &[(CleDeTotalisation, Montant)]) -> Montant {
-    totaux.iter().filter(|(k, _)| orgs.versement_de_la_cle(k).is_some_and(|w| w.siret == v.siret)).fold(Montant::ZERO, |a, (_, m)| a + *m)
+    totaux.iter().filter(|(k, _)| orgs.versement_de_la_cle(k).is_some_and(|w| w.organisme == v.organisme)).fold(Montant::ZERO, |a, (_, m)| a + *m)
 }
 
 // ------------------------------------ le versement a un organisme complementaire
@@ -5402,7 +5422,7 @@ fn a_verser_aux_composants(composants: &[&Composant]) -> bordereau::AVerser {
 
 /// Le bloc 20 d'un organisme complementaire et ses composants 55, ou rien si aucun composant ne porte de montant.
 fn versement_complementaire(
-    v: &Versement, ent: &ChampsEntreprise, banque: &droit::fiche::Banque, composants: &[&Composant], periode: &Periode, echeance: Option<Jour>,
+    v: &Versement, identifiant: &IdentifiantDOrganisme, ent: &ChampsEntreprise, banque: &droit::fiche::Banque, composants: &[&Composant], periode: &Periode, echeance: Option<Jour>,
 ) -> R<Vec<(RubriqueDeLaNorme, String)>> {
     if composants.iter().all(|c| c.montant.est_nul()) {
         return Ok(Vec::new());
@@ -5410,7 +5430,7 @@ fn versement_complementaire(
     // « sauf si cette somme fait ressortir un montant negatif. Auquel cas un montant nul doit etre renseigne » (p. 157).
     let montant = a_verser_aux_composants(composants).montant;
     let mut f = Fichier::nouveau();
-    f.add(droit::rubrique!("S21.G00.20.001"), v.siret.clone());
+    f.add(droit::rubrique!("S21.G00.20.001"), identifiant);
     if let Some(r) = reference_versement(v, ent)? {
         f.add(droit::rubrique!("S21.G00.20.002"), r);
     }
@@ -5543,7 +5563,6 @@ pub struct SoldeTa {
     pub annee: Annee,
     pub assiette: Montant,
     pub montant: Montant,
-    pub org: IdentifiantDOrganisme,
 }
 
 /// CE QUI A ETE DECLARE D'UN MOIS : pour chaque engagement valide de `mois`, dans l'ordre de l'ecran, la paie que la
@@ -5764,13 +5783,8 @@ fn solde_taxe_apprentissage(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
     if assiette.est_nul() {
         return Ok(None);
     }
-    let org = bar
-        .cotisations_dsn
-        .iter()
-        .find_map(|c| c.org.clone().filter(|_| c.code81 == Some(CodeCotisation81::AssuranceMaladie)))
-        .ok_or_else(|| socle::refus!("Le solde de la taxe d'apprentissage se déclare à l'Urssaf (81.002), et le barème ne nomme l'Urssaf sur aucune cotisation 075. Rien n'est écrit."))?;
     let montant = bar.solde_taxe_apprentissage.montant(assiette);
-    Ok(Some(SoldeTa { annee, assiette, montant, org }))
+    Ok(Some(SoldeTa { annee, assiette, montant }))
 }
 
 // ------------------------------------------------------- les controles
@@ -6457,7 +6471,8 @@ certificat de conformité du dépôt précédent.",
             pas_par_salarie.insert(cle, t);
         }
     }
-    let mut f = Fichier::en_norme(norme);
+    let urssaf = droit::urssaf::identifiant(&ent, &ent_e)?;
+    let mut f = Fichier::en_norme(norme).d_un_etablissement(urssaf.clone());
 
     f.add(droit::rubrique!("S10.G00.00.001"), LOGICIEL);
     f.add(droit::rubrique!("S10.G00.00.002"), LOGICIEL);
@@ -6566,7 +6581,7 @@ certificat de conformité du dépôt précédent.",
         f.ecrire_code(droit::cotisation_etablissement::CotisationDEtablissement::SoldeTaxeDApprentissage)?;
         f.add(droit::rubrique!("S21.G00.82.003"), format!("0101{}", s.annee));
         f.add(droit::rubrique!("S21.G00.82.004"), format!("3112{}", s.annee));
-        f.add(droit::rubrique!("S21.G00.82.005"), &s.org);
+        f.add(droit::rubrique!("S21.G00.82.005"), &urssaf);
     }
     // L'EXONERATION D'UN EMPLOYEUR D'APPRENTI : le code 074, d'un montant nul, pour le mois, a l'Urssaf (guide Urssaf du
     // 12/03/2026, l. 1679-1735, le tableau du bloc 82).
@@ -6575,27 +6590,25 @@ certificat de conformité du dépôt précédent.",
         f.ecrire_code(droit::cotisation_etablissement::CotisationDEtablissement::ExonerationTaxeDApprentissage)?;
         f.add(droit::rubrique!("S21.G00.82.003"), mois.premier_jour().jjmmaaaa());
         f.add(droit::rubrique!("S21.G00.82.004"), mois.dernier_jour().jjmmaaaa());
-        f.add(droit::rubrique!("S21.G00.82.005"), &orgs.urssaf().siret);
+        f.add(droit::rubrique!("S21.G00.82.005"), &urssaf);
     }
     let versements = orgs.versements();
     if let Some(d) = &doeth {
-        let org_urssaf = orgs.urssaf().siret.clone();
         for (code, montant) in d.blocs_82() {
             f.add(droit::rubrique!("S21.G00.82.001"), norme::montant(montant));
             f.ecrire_code(code)?;
             f.add(droit::rubrique!("S21.G00.82.003"), format!("0101{}", d.millesime));
             f.add(droit::rubrique!("S21.G00.82.004"), format!("3112{}", d.millesime));
-            f.add(droit::rubrique!("S21.G00.82.005"), &org_urssaf);
+            f.add(droit::rubrique!("S21.G00.82.005"), &urssaf);
         }
     }
     if let Some(c) = &csa {
-        let org_urssaf = orgs.urssaf().siret.clone();
         let (code, montant) = c.bloc_82();
         f.add(droit::rubrique!("S21.G00.82.001"), norme::montant(montant));
         f.ecrire_code(code)?;
         f.add(droit::rubrique!("S21.G00.82.003"), format!("0101{}", c.millesime));
         f.add(droit::rubrique!("S21.G00.82.004"), format!("3112{}", c.millesime));
-        f.add(droit::rubrique!("S21.G00.82.005"), &org_urssaf);
+        f.add(droit::rubrique!("S21.G00.82.005"), &urssaf);
     }
 
     let mut totaux = Vec::new();
@@ -6650,10 +6663,9 @@ certificat de conformité du dépôt précédent.",
     // Les deux versements dont la DSN ecrit la date : France Travail, a l'echeance de la DSN ; Audiens Sante Prevoyance, au
     // jour qu'Audiens dit (`Versement::jour_de_paiement`).
     let versements_dits = &orgs.base.versements;
-    let echeances: HashMap<IdentifiantDOrganisme, Jour> = std::iter::once((versements_dits.france_travail.siret.clone(), echeance_mois_suivant(mois, echeance_dsn)))
-        .chain(versements_dits.prevoyance.jour_de_paiement.map(|j| (versements_dits.prevoyance.siret.clone(), echeance_mois_suivant(mois, j.a_ecrire()))))
+    let echeances: HashMap<OrganismeDeLaDsn, Jour> = std::iter::once((versements_dits.france_travail.organisme.clone(), echeance_mois_suivant(mois, echeance_dsn)))
+        .chain(versements_dits.prevoyance.jour_de_paiement.map(|j| (versements_dits.prevoyance.organisme.clone(), echeance_mois_suivant(mois, j.a_ecrire()))))
         .collect();
-    let urssaf = orgs.urssaf();
     let lignes_23 = lignes_bordereau(&refs, &orgs, ent0, &nic, &bar, solde_ta.as_ref(), doeth.as_ref(), csa.as_ref(), mois, &Seuils::du_mois(ctx, mois)?)?;
     let mut lignes_o = Vec::new();
     let mut montants_o = Vec::new();
@@ -6684,7 +6696,7 @@ certificat de conformité du dépôt précédent.",
         if sans_individu && !orgs.est_urssaf(v) {
             continue;
         }
-        let siret = v.siret.clone();
+        let siret = v.organisme.dans_la_dsn(&urssaf).clone();
         if organismes_complementaires.contains(&siret) {
             // Le versement d'un organisme complementaire s'ecrit ici, ses composants lus dans les individus ecrits.
             places_oc.push((f.lignes.len(), v));
@@ -6709,7 +6721,7 @@ certificat de conformité du dépôt précédent.",
             reference: reference_versement(v, &ent)?,
             montant,
             periode: periode_du_mois,
-            date_paiement: echeances.get(&siret).copied(),
+            date_paiement: echeances.get(&v.organisme).copied(),
             destinataire,
             credit: bordereau::credit(destinataire, reste, deduit)?,
         }));
@@ -6723,38 +6735,37 @@ certificat de conformité du dépôt précédent.",
         f.add(droit::rubrique!("S21.G00.20.006"), debut_mois.jjmmaaaa());
         f.add(droit::rubrique!("S21.G00.20.007"), fin_m.jjmmaaaa());
         f.add(droit::rubrique!("S21.G00.20.010"), "05");
-        if let Some(j) = echeances.get(&siret) {
+        if let Some(j) = echeances.get(&v.organisme) {
             f.add(droit::rubrique!("S21.G00.20.011"), j.jjmmaaaa());
         }
     }
-    let siret_urssaf = urssaf.siret.clone();
     for (mois_o, mt_o) in &montants_o {
         if *mt_o < Montant::ZERO {
             continue;
         }
         let d_o = mois_o.premier_jour();
         ordres.push(Some(OrdreDePaiement {
-            organisme: siret_urssaf.clone(),
+            organisme: urssaf.clone(),
             reference: None,
             montant: *mt_o,
             periode: Periode::du_mois(*mois_o),
-            date_paiement: echeances.get(&siret_urssaf).copied(),
+            date_paiement: echeances.get(&OrganismeDeLaDsn::Urssaf).copied(),
             destinataire: Destinataire::Urssaf,
             credit: None,
         }));
-        f.add(droit::rubrique!("S21.G00.20.001"), &siret_urssaf);
+        f.add(droit::rubrique!("S21.G00.20.001"), &urssaf);
         f.add_case(droit::rubrique!("S21.G00.20.003"), &banque.bic, &droit::fiche::LaBanque, droit::fiche::CaseBanque::Bic)?;
         f.add_case(droit::rubrique!("S21.G00.20.004"), &banque.iban, &droit::fiche::LaBanque, droit::fiche::CaseBanque::Iban)?;
         f.add(droit::rubrique!("S21.G00.20.005"), norme::montant(*mt_o));
         f.add(droit::rubrique!("S21.G00.20.006"), d_o.jjmmaaaa());
         f.add(droit::rubrique!("S21.G00.20.007"), d_o.mois_civil().dernier_jour().jjmmaaaa());
         f.add(droit::rubrique!("S21.G00.20.010"), "05");
-        if let Some(j) = echeances.get(&siret_urssaf) {
+        if let Some(j) = echeances.get(&OrganismeDeLaDsn::Urssaf) {
             f.add(droit::rubrique!("S21.G00.20.011"), j.jjmmaaaa());
         }
     }
 
-    f.add(droit::rubrique!("S21.G00.22.001"), &siret_urssaf);
+    f.add(droit::rubrique!("S21.G00.22.001"), &urssaf);
     f.add(droit::rubrique!("S21.G00.22.003"), debut_mois.jjmmaaaa());
     f.add(droit::rubrique!("S21.G00.22.004"), fin_m.jjmmaaaa());
     f.add(droit::rubrique!("S21.G00.22.005"), norme::montant(mt_urssaf));
@@ -6762,7 +6773,7 @@ certificat de conformité du dépôt précédent.",
     let mut bordereaux = vec![BordereauEcrit { periode: periode_du_mois, total: mt_urssaf, lignes: lignes_23.clone() }];
     for ((mois_o, lignes), (_, montant)) in lignes_o.iter().zip(&montants_o) {
         let d_o = mois_o.premier_jour();
-        f.add(droit::rubrique!("S21.G00.22.001"), &siret_urssaf);
+        f.add(droit::rubrique!("S21.G00.22.001"), &urssaf);
         f.add(droit::rubrique!("S21.G00.22.003"), d_o.jjmmaaaa());
         f.add(droit::rubrique!("S21.G00.22.004"), d_o.mois_civil().dernier_jour().jjmmaaaa());
         f.add(droit::rubrique!("S21.G00.22.005"), norme::montant(*montant));
@@ -6983,7 +6994,7 @@ affiliation (S21.G00.78.005). Rien n'est écrit.",
             socle::texte::euros(somme_composants)
         ));
     }
-    if let Some(c) = composants.iter().find(|c| !places_oc.iter().any(|(_, v)| v.siret == c.organisme)) {
+    if let Some(c) = composants.iter().find(|c| !places_oc.iter().any(|(_, v)| *v.organisme.dans_la_dsn(&urssaf) == c.organisme)) {
         if !sans_individu {
             return Err(refus!(
                 concat!("Des cotisations sont déclarées sous l'adhésion {} de l'organisme {} (S21.G00.15.002), et le logiciel ne \
@@ -6994,9 +7005,9 @@ bloc S21.G00.20 qui les paie ne se devine pas. Si ce code d'organisme a été sa
         }
     }
     for (place, v) in places_oc.iter().rev() {
-        let siret = v.siret.clone();
+        let siret = v.organisme.dans_la_dsn(&urssaf).clone();
         let siens: Vec<&Composant> = composants.iter().filter(|c| c.organisme == siret).collect();
-        let bloc = versement_complementaire(v, &ent, banque, &siens, &periode_du_mois, echeances.get(&siret).copied())?;
+        let bloc = versement_complementaire(v, &siret, &ent, banque, &siens, &periode_du_mois, echeances.get(&v.organisme).copied())?;
         if !bloc.is_empty() {
             let a = a_verser_aux_composants(&siens);
             if let Some((_, i)) = places_ordres_oc.iter().find(|(s, _)| *s == siret) {
@@ -7005,7 +7016,7 @@ bloc S21.G00.20 qui les paie ne se devine pas. Si ce code d'organisme a été sa
                     reference: reference_versement(v, &ent)?,
                     montant: a.montant,
                     periode: periode_du_mois,
-                    date_paiement: echeances.get(&siret).copied(),
+                    date_paiement: echeances.get(&v.organisme).copied(),
                     destinataire: Destinataire::Complementaire,
                     credit: bordereau::credit(Destinataire::Complementaire, a.credit, Montant::ZERO)?,
                 });

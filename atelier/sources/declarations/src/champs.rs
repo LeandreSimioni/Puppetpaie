@@ -814,7 +814,7 @@ fn croises_entreprise(d: &ChampsEntreprise) -> R<Vec<Constat>> {
     {
         if let Some(choisi) = texte_dit(&d.code_urssaf) {
             let deduit = match d.code_postal.dite() {
-                Some(cp) => crate::urssaf::base()?.du_code_postal(cp.as_ref()),
+                Some(cp) => droit::urssaf::base()?.du_code_postal(cp.as_ref()),
                 None => None,
             };
             if let Some(deduit) = deduit.filter(|d| d.as_str() != choisi) {

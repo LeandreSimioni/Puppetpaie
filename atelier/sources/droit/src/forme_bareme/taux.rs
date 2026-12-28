@@ -32,6 +32,9 @@ regle! {
 #[derive(Debug, Clone, Copy)]
 pub struct TauxNommes(());
 
+/// Chaque taux de la table est lu comme une regle (`TauxDit`) : elle n'en porte pas d'autre.
+impl socle::valeur_de_texte::Regle for TauxNommes {}
+
 impl<'de> Deserialize<'de> for TauxNommes {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<TauxNommes, D::Error> {
         struct AuJour(Option<TauxDit>);

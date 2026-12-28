@@ -199,17 +199,16 @@ impl Organismes {
         Ok(Organismes { compagnie: mur::organismes(ctx)?, idcc: ent.idcc.clone() })
     }
 
-    /// L'organisme de ce siret : son nom, et l'adresse que la donnee livree lui donne.
-    fn par_siret(&self, siret: &droit::organismes::IdentifiantDOrganisme) -> Option<Organisme> {
-        let v = self.compagnie.base.versement(siret)?;
-        Some(Organisme { nom: v.nom.to_string(), adresse: v.adresse.as_ref().map(ToString::to_string) })
+    /// L'organisme que paie le versement `v` : son nom, et l'adresse que la donnee livree lui donne.
+    fn paye(v: &droit::organismes::Versement) -> Organisme {
+        Organisme { nom: v.nom.to_string(), adresse: v.adresse.as_ref().map(ToString::to_string) }
     }
 
     /// La caisse de retraite complementaire : l'organisme a qui la compagnie verse la cotisation du regime unifie
     /// Agirc-Arrco (code 131 du bloc S21.G00.81, `organismes-base.json`).
     fn retraite(&self) -> Option<Organisme> {
         let v = self.compagnie.versements().into_iter().find(|v| v.codes81.iter().any(|c| *c == droit::code_cotisation::CodeCotisation81::AgircArrco.into()))?;
-        self.par_siret(&v.siret)
+        Some(Organismes::paye(v))
     }
 
     /// L'organisme de l'adhesion `cle` (la prevoyance, la sante) : celui que la compagnie a enregistre, sinon celui que
@@ -217,7 +216,8 @@ impl Organismes {
     fn adhesion(&self, cle: &droit::organismes::CleDeContrat) -> Option<Organisme> {
         let enregistre = self.compagnie.adhesions_prevoyance.iter().find(|a| a.cle == *cle).map(|a| &a.delegataire);
         let nomme = || self.compagnie.base.permanents(self.idcc.as_ref()).zip(cle.role()).and_then(|(p, role)| p.de(role).organisme.as_ref());
-        self.par_siret(enregistre.or_else(nomme)?)
+        let organisme = droit::organismes::OrganismeDeLaDsn::Identifie(enregistre.or_else(nomme)?.clone());
+        self.compagnie.base.versement(&organisme).map(Organismes::paye)
     }
 }
 

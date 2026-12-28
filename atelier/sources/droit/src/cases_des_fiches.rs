@@ -312,7 +312,7 @@ pub enum Avance {
     /// Une case ordinaire rangee sous « Avancé » (ce que le metier remplit, un matricule, la date anniversaire des
     /// droits d'un intermittent) : remplie ou non, sa valeur n'est jamais un ecart.
     ToujoursRemplie,
-    /// L'organisme que le code postal de la compagnie donne est le cas ordinaire (`declarations::urssaf`).
+    /// L'organisme que le code postal de la compagnie donne est le cas ordinaire (`urssaf`).
     DuCodePostal,
     /// Ces valeurs sont le cas ordinaire.
     Ordinaire(Vec<String>),

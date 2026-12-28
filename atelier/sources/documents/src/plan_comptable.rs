@@ -734,7 +734,7 @@ fn anciens_organismes(ancien: &str) -> R<Vec<CleDOrganisme>> {
         "437400" => &[&v.prevoyance],
         _ => &[],
     };
-    Ok(siens.iter().map(|v| CleDOrganisme::Dsn(v.siret.clone())).collect())
+    Ok(siens.iter().map(|v| CleDOrganisme::Dsn(v.organisme.clone())).collect())
 }
 
 /// Les noms que le plan livre de cette version donnait a ses comptes de tiers (sa cle `tiers`).
@@ -1131,7 +1131,7 @@ pub fn lignes_du_plan(ctx: &Contexte) -> R<(Vec<LigneMontree>, Vec<String>)> {
         Ok(orgs) => {
             let mut vus: Vec<CleDOrganisme> = Vec::new();
             for a in &orgs.adhesions_prevoyance {
-                let o = CleDOrganisme::Dsn(a.delegataire.clone());
+                let o = CleDOrganisme::Dsn(droit::organismes::OrganismeDeLaDsn::Identifie(a.delegataire.clone()));
                 if plan.organisme(&o).is_some() || vus.contains(&o) {
                     continue;
                 }

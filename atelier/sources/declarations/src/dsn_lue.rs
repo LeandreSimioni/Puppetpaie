@@ -1764,9 +1764,9 @@ pub fn lire(octets: &[u8], fichier: Option<&NomDeFichier>) -> R<DsnLue> {
         e.banque = Some(Banque { bic: (*bic).clone(), iban: (*iban).clone() });
     }
     let base = droit::organismes::base()?;
-    let france_travail = &base.versements.france_travail.siret;
+    let france_travail = base.versements.france_travail.organisme.identifie();
     e.france_travail_dossier_recouvrement =
-        blocs20.iter().find(|b| b.organisme.as_ref() == Some(france_travail) && !b.affectation.is_empty()).map(|b| b.affectation.clone());
+        blocs20.iter().find(|b| b.organisme.is_some() && b.organisme.as_ref() == france_travail && !b.affectation.is_empty()).map(|b| b.affectation.clone());
     // QUI LES ORGANISMES CONTACTENT : le contact chez le declare de type 04 (« recouvrant, entre autres, des cotisations de
     // Securite sociale ») s'il y en a plusieurs, sinon le premier : le `declarant_dsn` de la fiche, que le moteur ecrit la
     // (`dsn.rs`, `type_du_contact`). Sa civilite n'est pas dans ce bloc : elle se lit dans celle du contact de l'emetteur

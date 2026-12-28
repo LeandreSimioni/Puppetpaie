@@ -374,7 +374,7 @@ pub fn socle_livre_au(jour: &Jour) -> R<Result<Arc<Pile>, SansValeur>> {
 }
 
 /// UNE CASE EXIGEE DU BAREME LIVRE QUI N'A ENCORE AUCUNE VALEUR A `jour`, ou une valeur qui se date dans une case
-/// (`forme_bareme::datee::suite`, `datee::valeur`) : le bareme ne se lit pas ce jour-la, et chaque calcul qui lit le
+/// (`forme_bareme::datee::suite`, `datee::regle`) : le bareme ne se lit pas ce jour-la, et chaque calcul qui lit le
 /// bareme de ce jour refuse, en nommant la case et le jour ; un autre jour, et ce qui ne lit pas le bareme, ne refusent
 /// pas. Ses lecteurs le reconnaissent par son type : une paie importee qui ne se compare pas (`RienDeLivre`), une ligne
 /// qui dit ce qui lui manque, un refus partout ailleurs (`From`).
@@ -827,7 +827,7 @@ fn controler_secteur(pile: &Pile, fiche: &ChampsEntreprise) -> R<()> {
     Err(socle::refus!(
         "Convention {} : {}\n  Fiche Employeur, « {} » : {}. Portés : {}.",
         idcc,
-        sec.refus,
+        sec.refus.dit(),
         sec.libelle,
         match dit {
             Some(d) => d.as_str(),
@@ -835,7 +835,7 @@ fn controler_secteur(pile: &Pile, fiche: &ChampsEntreprise) -> R<()> {
         },
         sec.portes.iter().map(|p| p.as_str()).collect::<Vec<_>>().join(", ")
     )
-    .selon(crate::avis::Selon::from(crate::avis::texte_de(&sec.source, &BAREME, "secteurs")?)))
+    .selon(sec.refus.selon().clone()))
 }
 
 /// L'organisation patronale de la fiche est-elle une de celles du bareme ?
@@ -2019,7 +2019,7 @@ impl Contexte {
     /// Lu dans la couche de la convention du socle de l'annee, comme `contributions_dsn` ; une annee sans socle, ou une
     /// fiche sans convention, n'en a aucune.
     pub fn contribution_par_representation(&self, jour: &Jour) -> R<bool> {
-        let depend = |couche: &CoucheConvention| couche.contributions_conventionnelles.iter().flatten().any(|c| c.par_representation.as_ref().is_some_and(|p| !p.is_empty()));
+        let depend = |couche: &CoucheConvention| couche.contributions_conventionnelles.iter().flatten().any(|c| c.par_representation.is_some());
         Ok(self.dans_la_couche(jour, depend)?.is_some_and(|d| d))
     }
 

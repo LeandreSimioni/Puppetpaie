@@ -2414,6 +2414,7 @@ ses nombres sont relevés, pas confirmés, et le refus dit ce qu'il reste à rel
   `droit::bareme::bareme_convention` **après** le statut et la nature du contrat,
   donc pour tout le monde — la section `technicien` du socle recopie la
   CASC-SVP de la 3090 dans son `ccn`, et le FNAS doit la remplacer là aussi.
+  Comme toute ligne du barème, chacune nomme ses taux, qui sont dans la table `taux`.
   Un taux peut y dépendre de la **représentation du personnel** de la fiche
   entreprise (`representation_personnel`, lue par
   `droit::bareme::representation_du_personnel`, confrontée à l'effectif) et de la
@@ -2967,7 +2968,7 @@ Un enregistrement par contrat, encodage latin-1. Zones dans `declarations/src/dp
 | Position | Contenu |
 |---|---|
 | 121-133 | horodatage de l'envoi, `JJMMAAAAHHMM` — **sans secondes** : le dessin officiel (Format 120) place `C_URSSAF` juste après |
-| 133-136 | `C_URSSAF`, code de l'Urssaf réceptrice (117 Île-de-France), lu dans `entreprise.json` → `code_urssaf` |
+| 133-136 | `C_URSSAF`, code de l'Urssaf dont relève l'établissement (`droit::urssaf::de_l_etablissement`, que la DSN lit aussi) |
 | 283-315 | nom (32 c.) |
 | 315-347 | prénom (32 c.) |
 | 347-360 | NIR (13 c., sans la clé) — **facultatif** : à blanc, la DPAE vaut demande d'immatriculation (formalité `IMMA`, transmise à la CPAM). C'est par elle que le NIR arrive, et la DSN déclare l'individu sous son NTT en attendant (`declarations/src/ntt.rs`) |

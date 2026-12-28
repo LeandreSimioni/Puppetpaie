@@ -619,7 +619,7 @@ fn jour_de_la_premiere_paie(ctx: &Contexte, effectif: &droit::contexte::Effectif
 /// Le bareme fait-il dependre une contribution de la representation du personnel (`par_representation` : le FNAS de la
 /// CCNEAC, article III.3.1) ?
 fn par_representation(b: &droit::forme_bareme::Pile) -> bool {
-    b.contributions_conventionnelles.iter().flatten().any(|c| c.par_representation.as_ref().is_some_and(|p| !p.is_empty()))
+    b.contributions_conventionnelles.iter().flatten().any(|c| c.par_representation.is_some())
 }
 
 

@@ -813,7 +813,7 @@ fn mandat_dit(racine: &Path, flux: Option<&IdDeFlux>, publication: Option<Moment
         Err(m) => (None, Some(format!("Le journal des retours vus ne se lit pas sur ce poste : {}", m.phrase))),
     };
     let organisme = match annonce.as_ref().and_then(|a| a.ops.as_ref()) {
-        Some(ops) => Some(match droit::organismes::base()?.versement(ops) {
+        Some(ops) => Some(match droit::organismes::base()?.versement(&droit::organismes::OrganismeDeLaDsn::lire(ops.as_str())?) {
             Some(v) => v.nom.to_string(),
             None => format!("l'organisme {}", ops),
         }),

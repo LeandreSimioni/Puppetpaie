@@ -2,7 +2,7 @@
   "quoi": "LA PARTIE NORMATIVE des organismes et des contrats de la DSN, la même pour toute compagnie du spectacle vivant : les organismes que la DSN paie (bloc S21.G00.20), les CTP Urssaf (bloc 23), le bloc 08 d'un mois sans individu, et les CONTRATS que chaque convention exige (`contrats`). Lue par sa forme (`droit::organismes::Base`). Ce qui est propre à une compagnie -- la référence de ses contrats chez l'organisme, l'organisme de ses permanents -- se saisit dans Configuration › Organismes et contrats et s'écrit dans config/organismes.json. Tout le reste se compose à la date lue, avec la CASC-SVP et les contributions de branche du barème (`droit::organismes::composer`). Le compte France Travail se lit dans la fiche Employeur (`france_travail_dossier_recouvrement`) ; le taux AT/MP dans le barème du mois déclaré.",
   "versements": {
     "conges_spectacles": {
-      "siret": "77567608300030",
+      "organisme": "77567608300030",
       "nom": "Caisse des Congés Spectacles",
       "objet": "la cotisation de congés payés des intermittents",
       "jour_de_paiement": 25,
@@ -23,7 +23,7 @@
       }
     },
     "france_travail": {
-      "siret": "13000548100010",
+      "organisme": "13000548100010",
       "nom": "France Travail",
       "objet": "l'assurance chômage et l'AGS des intermittents",
       "codes81": ["040", "048", "041", "018:chomage"],
@@ -43,7 +43,7 @@
       }
     },
     "retraite": {
-      "siret": "44832375800038",
+      "organisme": "44832375800038",
       "nom": "Audiens Retraite",
       "adresse": "74 rue Jean Bleuzen, 92177 Vanves Cedex",
       "objet": "la retraite complémentaire Agirc-Arrco",
@@ -74,7 +74,7 @@
       }
     },
     "prevoyance": {
-      "siret": "P0983",
+      "organisme": "P0983",
       "nom": "Audiens Santé Prévoyance",
       "adresse": "74 rue Jean Bleuzen, 92177 Vanves Cedex",
       "objet": "la prévoyance et la santé",
@@ -103,14 +103,14 @@
       }
     },
     "urssaf": {
-      "siret": "78861779300013",
+      "organisme": "urssaf",
       "nom": "Urssaf",
       "objet": "les cotisations et contributions sociales du bordereau Urssaf",
       "codes81": ["049", "074", "075", "102", "130", "128", "907", "072", "079", "018:urssaf", "040:urssaf", "048:urssaf"],
       "note": "Une Urssaf par région, d'où le nom générique : c'est l'organisme du bordereau (S21.G00.22) et des CTP (S21.G00.23). Son montant se CALCULE : la somme des lignes 23, chacune valorisée à la table des CTP de l'Urssaf et arrondie à l'euro (`declarations::bordereau`). Les clés 040:urssaf et 048:urssaf sont le chômage et l'AGS d'un salarié PERMANENT, même code de cotisation qu'un intermittent, recouvrés par l'Urssaf et non par France Travail ; le barème pose la clé (`par_nature.permanent.cotisations_dsn`), et la réduction générale suit le même chemin (018:urssaf).",
       "source": {
         "sources": [
-          {"fichier": "atelier/reference/sources/dsn-nomenclatures/tables-organismes-20260924.txt", "emetteur": "gip_mds", "citation": "IVO;78861779300013;Urssaf Ile-de-France;URS"},
+          {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.20.txt", "emetteur": "gip_mds", "citation": "Urssaf : SIRET de l'Urssaf (Table proposée sur le site"},
           {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "citation": "049 - Cotisation Allocation de logement (FNAL)"},
           {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "citation": "074 - Cotisation Allocation familiale - taux normal"},
           {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "citation": "075 - Cotisation Assurance Maladie"},

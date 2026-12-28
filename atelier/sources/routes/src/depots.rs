@@ -765,19 +765,6 @@ fn latin1(octets: &[u8]) -> String {
     octets.iter().map(|&o| o as char).collect()
 }
 
-/// Le code Urssaf que la DPAE de cette compagnie porte.
-fn code_urssaf(ent: &droit::fiche::ChampsEntreprise) -> R<declarations::urssaf::CodeUrssafDpae> {
-    if let Some(ecrit) = ent.code_urssaf.portee() {
-        return declarations::dpae::code_urssaf_saisi(ecrit);
-    }
-    let base = declarations::urssaf::base()?;
-    let territoire = ent.code_postal.portee().and_then(|cp| base.du_code_postal(cp));
-    territoire.ok_or_else(|| {
-        droit::fiche::CaseARemplir::de_l_entreprise(droit::fiche::CaseEntreprise::CodeUrssaf)
-            .refus(Classe::SaisieIncomplete, socle::mots!("L'Urssaf de la compagnie ne se lit pas dans son code postal : il manque son code Urssaf."))
-    })
-}
-
 /// `Embauche` de la DPAE, lue d'une paie sans montants.
 fn embauche_dpae(p: &Paie, spectacle: bool) -> Embauche {
     Embauche {
@@ -960,7 +947,6 @@ pub(crate) fn dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: 
     // LE MEME CONTENU, LE MEME FICHIER : une DPAE deja ecrite qui dit la meme chose (la selection, ou tout ce qui reste a
     // declarer) se reprend telle quelle : le test qu'elle a passe vaut pour le reel (regle 10).
     let ent = ctx.entreprise_et_gabarits();
-    let code = code_urssaf(&ctx.entreprise)?;
     let chemins = Chemins {
         defaut: dossier_du_code().join("modeles").join("due_tel_gabarit.txt"),
         poste: ctx.gabarits(),
@@ -970,7 +956,6 @@ pub(crate) fn dpae(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, le_mois: 
     {
         let parametres = Parametres {
             horodatage: socle::temps::secondes().a_la_minute(),
-            code_urssaf: Some(code.clone()),
             ent: Some(&ent),
             chemins: &chemins,
         };
@@ -1078,12 +1063,10 @@ pub(crate) struct DpaeEcrite {
 /// Ce que `dpae` ecrit, et ce que `gestes::depart::piece_partie` refait d'une DPAE partie dont le fichier manque.
 pub(crate) fn ecrire_la_dpae(ctx: &Contexte, retenues: &[&Paie], cible: &Path, recap: &Path, quand: Moment) -> R<()> {
     let ent = ctx.entreprise_et_gabarits();
-    let code = code_urssaf(&ctx.entreprise)?;
     let chemins = Chemins { defaut: dossier_du_code().join("modeles").join("due_tel_gabarit.txt"), poste: ctx.gabarits() };
     let embauches: Vec<Embauche> = retenues.iter().map(|p| embauche_dpae(p, false)).collect();
     let parametres = Parametres {
         horodatage: quand.a_la_minute(),
-        code_urssaf: Some(code),
         ent: Some(&ent),
         chemins: &chemins,
     };

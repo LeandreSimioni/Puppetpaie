@@ -1069,7 +1069,7 @@ impl Convention {
     pub fn montant_du(&self, m: &MinimumDeLAnnexe, tarifs: Option<&crate::forme_bareme::Tarifs>) -> R<Option<MontantUnitaire>> {
         let r = match &m.montant {
             None => return Ok(None),
-            Some(MontantDuMinimum::DuTarif(t)) => return Ok(tarifs.and_then(|x| x.du(t.tarif)).and_then(|n| n.0)),
+            Some(MontantDuMinimum::DuTarif(t)) => return Ok(tarifs.and_then(|x| x.du(t.tarif)).map(|n| n.montant.montant())),
             Some(MontantDuMinimum::DUneLigne(l)) => return self.ligne_reprise(l, None).map(|l| Some(l.montant)),
             Some(MontantDuMinimum::DeLAnnexe(r)) => r,
         };

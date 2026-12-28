@@ -247,7 +247,12 @@ impl Sens {
             Some(debut) => format!("{debut}de"),
             None => avant.trim_end().to_string(),
         };
-        match apres.trim_start() {
+        // « 300 salariés et plus » : le nom de ce qui se compte est entre les deux.
+        let suite = match apres.trim_start() {
+            a if a.starts_with("salariés ") => &a["salariés ".len()..],
+            a => a,
+        };
+        match suite {
             a if ["au moins", "ou plus", "et plus"].iter().any(|m| a.starts_with(m)) => return Some(Sens::AuMoins),
             a if a.starts_with("au plus") => return Some(Sens::AuPlus),
             _ => {}

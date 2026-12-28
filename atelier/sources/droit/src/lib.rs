@@ -128,5 +128,6 @@ pub mod contrat_d_apprentissage;
 pub mod taux_connus;
 pub mod trop_percu;
 pub mod type_taux_pas;
+pub mod urssaf;
 pub mod autre_revenu_brut;
 pub mod versement;

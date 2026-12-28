@@ -460,7 +460,10 @@ plate-forme rend B1-208-08.",
     // La version de la norme d'un signalement suit le jour ou il est constitue (`norme-dsn-base.json`, une inference :
     // `note`) ; un jour que la donnee ne couvre pas refuse.
     let norme = crate::norme::du_signalement(&constitution)?;
-    let mut f = Fichier::en_norme(norme);
+    // L'etablissement est celui du salarie, comme dans ses mensuelles (`droit::bareme::entreprise_du_salarie`) : le NIC est
+    // une donnee identifiante (cahier technique DSN 2026.1, § 2.5.1, p. 67).
+    let etab = droit::bareme::entreprise_du_salarie(ent0, &paie.salarie)?;
+    let mut f = Fichier::en_norme(norme).d_un_etablissement(droit::urssaf::identifiant(ent0, &etab)?);
     // ------------------------------------------------------------ S10 envoi
     f.add(droit::rubrique!("S10.G00.00.001"), LOGICIEL);
     f.add(droit::rubrique!("S10.G00.00.002"), LOGICIEL);
@@ -503,9 +506,6 @@ plate-forme rend B1-208-08.",
     f.add_case(droit::rubrique!("S21.G00.06.005"), &ent0.code_postal, &ent0, droit::fiche::CaseEntreprise::CodePostal)?;
     f.add_case(droit::rubrique!("S21.G00.06.006"), &ent0.commune, &ent0, droit::fiche::CaseEntreprise::Commune)?;
     f.add_complement(droit::rubrique!("S21.G00.06.007"), &ent0.complement_adresse);
-    // L'etablissement est celui du salarie, comme dans ses mensuelles (`droit::bareme::entreprise_du_salarie`) : le NIC est
-    // une donnee identifiante (cahier technique DSN 2026.1, § 2.5.1, p. 67).
-    let etab = droit::bareme::entreprise_du_salarie(ent0, &paie.salarie)?;
     for (rub, case, cle) in [
         (droit::rubrique!("S21.G00.11.001"), &etab.nic.en_texte(), droit::fiche::CaseEntreprise::Siret),
         (droit::rubrique!("S21.G00.11.002"), &etab.naf.en_texte(), droit::fiche::CaseEntreprise::Naf),
