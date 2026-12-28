@@ -900,7 +900,7 @@ fn en_deplacement(lu: &LuPour, idcc: &Idcc, jour: &Jour) -> R<Option<Deplacement
     }
     for f in &releve.frais {
         let passages: Vec<_> = f.source.sources().into_iter().cloned().collect();
-        frais.push(FraisDit { quoi: f.quoi.clone(), paye: f.paye.clone(), lire: TexteALire::lire_l_article(idcc, &passages) });
+        frais.push(FraisDit { quoi: f.frais.as_str().to_string(), paye: f.paye.as_str().to_string(), lire: TexteALire::lire_l_article(idcc, &passages) });
     }
     let aide = vec![releve.quand.dit.dite(convention)?, releve.paiement.dit.dite(convention)?];
     Ok(Some(DeplacementDit { titre: DEPLACEMENT, frais, aide }))

@@ -29,7 +29,9 @@ fn un_accord_lie_l_adherente_des_sa_date_et_toute_compagnie_des_son_extension() 
         assert_eq!(lie(org, j("2026-09-01")).as_deref(), Some("2026-09-19"), "{:?}", org);
     }
     // Un accord qui n'est pas etendu ne lie que les adherentes.
-    let non_etendu: droit::minima::Convention = lu(r#"{"signataires": ["SYNDEAC"]}"#);
+    let non_etendu: droit::minima::Convention = lu(
+        r#"{"signataires": ["SYNDEAC"], "fixee_par": {"nom": "accord du 1er juillet 2026", "en_vigueur": "2026-08-01", "source": {"idcc": "1285", "emetteur": "convention", "article": "KALIARTI000054981896", "citation": "Accord du 1er juillet 2026 […] depuis le 1er août 2026"}}}"#,
+    );
     assert_eq!(lie_depuis(&non_etendu, o(Some("SYNDEAC")).as_ref(), j("2026-08-01")), Some(j("2026-08-01")));
     assert_eq!(lie_depuis(&non_etendu, None, j("2026-08-01")), None);
 

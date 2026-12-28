@@ -1356,7 +1356,7 @@ pub fn prime_anciennete<'g>(
     let selon = Selon::from(&sec.source);
     let prime = |base: Option<Montant>, pourquoi: Option<Detail>| Prime { pourcentage, base, pourquoi, selon: selon.clone(), annees };
     let grille = grille()?.ok_or_else(|| manque("prime_anciennete.niveaux"))?;
-    let relevee = grille.en_vigueur.ok_or_else(|| manque("prime_anciennete.niveaux"))?;
+    let relevee = grille.fixee_par.en_vigueur;
     if relevee > *jour {
         return Ok(Some(prime(None, Some(detail!(
             "les grilles de salaire conventionnel de l'annexe I ne sont relevées qu'à partir du {}",
@@ -1406,7 +1406,7 @@ pub fn prime_anciennete<'g>(
         };
         salaires.get(niveau).ok_or_else(|| manque(&format!("prime_anciennete.technique.{}", niveau)))?
     };
-    let salaire = grille.montant_de_la_partie(&crate::minima::MontantRepris { annexe: crate::minima::PartieDeLaConvention::de_l_annexe(sec.annexe), montants: ligne.clone(), a_l_heure: false })?;
-    let base = salaire.ok_or_else(|| manque(&format!("prime_anciennete.niveaux : {}", ligne)))?.d_une_unite();
+    let salaire = grille.montant_de_la_partie(&crate::minima::PartieDeLaConvention::de_l_annexe(sec.annexe), ligne)?;
+    let base = salaire.montant.ok_or_else(|| manque(&format!("prime_anciennete.niveaux : {}", ligne)))?.montant().d_une_unite();
     Ok(Some(prime(Some(base), None)))
 }

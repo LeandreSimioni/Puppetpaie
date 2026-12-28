@@ -882,6 +882,9 @@ lisent au-dessus du type, dans le code.
 | ce que le logiciel nomme à côté d'une règle (une rubrique, un motif, un libellé) sans être une valeur d'un texte | `Designation` (`regle!`, `designe`) | `socle/src/valeur_de_texte.rs` |
 | mots à nous, sans aucun chiffre | `Mots` | `socle/src/valeur_de_texte.rs` |
 | mots repris d'un texte, que sa citation dit | `MotsDuTexte` | `socle/src/valeur_de_texte.rs` |
+| nom affiché, qui peut porter un chiffre et ne calcule rien (« Artiste 1re catégorie ») | `Libelle` | `socle/src/valeur_de_texte.rs` |
+| tranche qu'un texte pose, de l'un à l'autre nombre, ou d'un seul côté (« 8 à 11 ») | `Palier` | `socle/src/valeur_de_texte.rs` |
+| montant lu dans une case de tableau, qui peut s'écrire sans « € » | `MontantDUneCase` | `socle/src/valeur_de_texte.rs` |
 | tous les combien un texte révise sa valeur | `Revision` | `socle/src/valeur_de_texte.rs` |
 | contribution annuelle, payée hors DSN une fois l'an | `ContributionAnnuelle` | `declarations/src/etats_organismes.rs` |
 | clé d'échéance | `CleDEcheance` | `routes/src/rappels.rs` |
@@ -1080,18 +1083,18 @@ lisent au-dessus du type, dans le code.
 | ce que la compagnie a déclaré pour les droits de ses intermittents | `LignesDeclarees` | `engagement/src/cumul.rs` |
 | paie d'un intermittent comptée depuis ses pièces ou un contrat prévu | `PaieComptee` | `routes/src/accueil/droits_des_pieces.rs` |
 | clé de grille des minima | `CleDeGrille` | `droit/src/minima.rs` |
-| période des paliers d'une grille de cachets | `PeriodeDesPaliers` | `droit/src/minima.rs` |
-| jauge de la salle qu'une grille de cachets vise, et celle des autres jauges qu'elle porte pour mémoire | `JaugeDeLaGrille` | `droit/src/minima.rs` |
 | ce que la convention relève pour un métier | `MetierDansLaConvention`, `MetierDansLAnnexe`, `RubriqueDeLAnnexe`, `MinimumDeLAnnexe`, `RegleDeLAnnexe` | `droit/src/minima.rs` |
 | ce qu'une grille par niveau fixe à un niveau de la grille de fonctions | `NiveauDeLaGrille` | `droit/src/minima.rs` |
-| le palier d'un minimum relevé | `PalierDuMinimum`, `CeQueComptentLesPaliers` | `droit/src/minima.rs` |
-| les bornes d'un palier, chacune avec sa grandeur | `BornesDuPalier`, `BorneDuPalier`, `SensDeLaBorne` | `droit/src/minima.rs` |
+| le palier d'un minimum relevé, et ce qu'il compte | `PalierDuMinimum` | `droit/src/minima.rs` |
 | les heures par semaine du contrat d'un engagement, que lit un palier qui les compte | `HeuresDuContrat` | `droit/src/minima.rs` |
 | ce qu'un palier dit de ce que le salarié compte | `SelonLePalier` | `droit/src/minima.rs` |
 | ce que les minimums d'une rubrique disent pour ce que le salarié compte | `LePlusBas` | `droit/src/minima.rs` |
 | les heures par mois du contrat signé | `Nature::heures_par_mois_du_contrat` | `droit/src/natures.rs` |
 | la seule conversion des heures par mois en heures par semaine | `heures_par_semaine` | `droit/src/natures.rs` |
-| le montant d'un minimum relevé | `MontantDuMinimum`, `RepetitionReprise`, `MontantDeLaRepetition`, `CachetRepris`, `MontantRepris` | `droit/src/minima.rs` |
+| le montant d'un minimum relevé, et celui qu'il reprend d'une partie de la convention | `MontantDuMinimum`, `MontantRepris`, `MontantDeLAnnexe` | `droit/src/minima.rs` |
+| le texte qui fixe la grille du jour : son nom, son entrée en vigueur, son extension | `TexteDeSalaires` | `droit/src/minima.rs` |
+| les montants d'un niveau, un par échelon | `Echelons` | `droit/src/minima.rs` |
+| une grille que des hausses datées ont portée à ses montants d'aujourd'hui | `GrilleRevalorisee`, `MontantDuJour` | `droit/src/minima.rs` |
 | le tarif du barème qu'un minimum relevé reprend sans le recopier, un montant que le texte fixe « sur la base d'un minimum » et que ses accords datent à part de leurs grilles | `TarifRepris` | `droit/src/minima.rs` |
 | la journée qu'un minimum relevé paie en plusieurs cachets ensemble, une rubrique par cachet | `JourneeEnCachets` | `droit/src/minima.rs` |
 | un tarif que la convention fixe, par le nom de son champ du barème | `TarifDeLaConvention` | `droit/src/forme_bareme.rs` |

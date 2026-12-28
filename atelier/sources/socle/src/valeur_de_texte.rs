@@ -74,6 +74,40 @@ impl<'de> serde::Deserialize<'de> for Mots {
 
 impl Designation for Mots {}
 
+/// LE NOM QUE L'ON MONTRE D'UNE CHOSE DE LA DONNEE (« Groupe 1 », « 1er assistant décors ») : on l'affiche, et il ne donne que
+/// ses mots. Aucun nombre ne s'en tire, donc aucun calcul n'en part.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Libelle(String);
+
+impl Libelle {
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+
+    /// Lui, suivi de ces mots entre parentheses (« Agents de maîtrise (clauses communes) »).
+    pub fn precise(&self, par: &str) -> Libelle {
+        Libelle(format!("{} ({})", self.0, par))
+    }
+}
+
+impl std::fmt::Display for Libelle {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for Libelle {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Libelle, D::Error> {
+        let t = <String as serde::Deserialize>::deserialize(d)?;
+        match t.trim().is_empty() {
+            true => Err(serde::de::Error::custom("un nom vide")),
+            false => Ok(Libelle(t)),
+        }
+    }
+}
+
+impl Designation for Libelle {}
+
 /// DES MOTS QU'UN TEXTE ECRIT (le nom d'un organisme, son adresse) : les memes mots, a la suite. Les majuscules, la
 /// ponctuation et les puces ne comptent pas.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -917,6 +951,73 @@ impl ValeurDeTexte for Ages {
             Ages::Borne(b) => b.se_lit_dans(texte),
         }
     }
+}
+
+/// LE PALIER QU'UN TEXTE POSE DANS UNE GRANDEUR QUI SE COMPTE : de l'un a l'autre, les deux compris (« 8 à 15 » :
+/// `{"de": 8, "a": 15}`) ; d'un cote (« 16 et plus », « Moins de 8 », une `Borne`) ; ou ce que laisse une borne que le texte
+/// pose a cote (le « contrat de 6 heures », en face des « contrats de plus de 6 heures » : `{"hors_de": {"au_dela": 6}}`).
+/// L'en-tete d'un tableau ne repete pas toujours l'unite : le sens suffit a reconnaitre ses nombres.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Palier<G> {
+    De(G, G),
+    Borne(Borne<G>),
+    HorsDe(Borne<G>),
+}
+
+impl<G: Copy + PartialOrd> Palier<G> {
+    /// `n` est-il dedans ?
+    pub fn contient(self, n: G) -> bool {
+        match self {
+            Palier::De(de, a) => n >= de && n <= a,
+            Palier::Borne(b) => b.retient(n),
+            Palier::HorsDe(b) => !b.retient(n),
+        }
+    }
+}
+
+impl<G: NombreDeTexte + Grandeur> ValeurDeTexte for Palier<G> {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Palier<G>, D::Error> {
+        #[derive(serde::Deserialize)]
+        #[serde(deny_unknown_fields, bound = "G: NombreDeTexte")]
+        struct DeLUnALAutre<G> {
+            de: Lue<G>,
+            a: Lue<G>,
+        }
+        #[derive(serde::Deserialize)]
+        #[serde(deny_unknown_fields, bound = "G: NombreDeTexte")]
+        struct Hors<G> {
+            hors_de: Lue<Borne<G>>,
+        }
+        #[derive(serde::Deserialize)]
+        #[serde(untagged, bound = "G: NombreDeTexte")]
+        enum Ecrit<G> {
+            De(DeLUnALAutre<G>),
+            HorsDe(Hors<G>),
+            Borne(Lue<Borne<G>>),
+        }
+        Ok(match <Ecrit<G> as serde::Deserialize>::deserialize(d)? {
+            Ecrit::De(DeLUnALAutre { de: Lue(de), a: Lue(a) }) => Palier::De(de, a),
+            Ecrit::HorsDe(Hors { hors_de: Lue(b) }) => Palier::HorsDe(b),
+            Ecrit::Borne(Lue(b)) => Palier::Borne(b),
+        })
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        match self {
+            Palier::De(de, a) => l_un_puis_l_autre(texte, crate::grandeurs::decimal(*de), crate::grandeurs::decimal(*a)),
+            Palier::Borne(b) | Palier::HorsDe(b) => nombre_dit_dans(texte, crate::grandeurs::decimal(b.nombre), &|avant, apres| Sens::lu(avant, apres) == Some(b.sens), &[]),
+        }
+    }
+}
+
+/// CE TEXTE DIT-IL « `de` à `a` » ? Ou « `de` ou `a` », quand rien n'est entre les deux (« 1 ou 2 cachets »).
+fn l_un_puis_l_autre(texte: &str, de: Decimal, a: Decimal) -> bool {
+    let texte = a_plat(texte);
+    nombres_de(&texte).into_iter().any(|(_, n, suite)| {
+        let suite = suite.trim_start();
+        let vers = suite.strip_prefix("à ").or_else(|| suite.strip_prefix("ou ").filter(|_| a - de == Decimal::ONE));
+        n == de && vers.is_some_and(|v| commence_par(v, a))
+    })
 }
 
 /// CE TEXTE DIT-IL « de `de` à `a` ans », ou « entre `de` et `a` ans » ? L'unite suit le dernier, et peut se dire aussi au

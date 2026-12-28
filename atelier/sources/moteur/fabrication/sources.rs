@@ -210,8 +210,8 @@ fn fondements(v: &Value, chemin: &str, out: &mut Vec<(String, Fondement)>) {
     }
 }
 
-/// LE TEXTE D'UN ARTICLE DE CONVENTION TEL QUE LA PAGE LE MONTRE, son en-tete (`ArticleDeLaConvention::en_tete`), ses lignes,
-/// ses rangees et sa note joints d'un blanc (`droit::texte_de_convention::a_plat`), dans le texte que le logiciel envoie (`droit::texte_de_convention::servi_sous`) ; aucun si la convention n'est pas servie ou ne porte pas l'article.
+/// LE TEXTE D'UN ARTICLE DE CONVENTION TEL QUE LA PAGE LE MONTRE : le titre du texte qui le porte (« Accord du 2 mai 2024 relatif
+/// aux salaires pour l'année 2024 »), son en-tete (`TexteDeLaConvention::en_tete`), ses lignes, ses rangees et sa note joints d'un blanc (`droit::texte_de_convention::a_plat`), dans le texte que le logiciel envoie (`droit::texte_de_convention::servi_sous`) ; aucun si la convention n'est pas servie ou ne porte pas l'article.
 fn article_de_convention(lus: &mut HashMap<Idcc, Option<TexteDeLaConvention>>, idcc: &Idcc, article: &droit::dila::Kaliarti) -> Option<String> {
     let texte = lus.entry(idcc.clone()).or_insert_with(|| {
         let chemin = suivi(depot().join(droit::texte_de_convention::DOSSIER_DU_DEPOT).join(droit::texte_de_convention::servi_sous(idcc)));
@@ -219,7 +219,7 @@ fn article_de_convention(lus: &mut HashMap<Idcc, Option<TexteDeLaConvention>>, i
     });
     let texte = texte.as_ref()?;
     let a = texte.article(article)?;
-    Some(format!("{} {} {}", texte.en_tete(article)?, droit::texte_de_convention::a_plat(&a.blocs), droit::texte_de_convention::a_plat(&a.nota)))
+    Some(format!("{} {} {} {}", texte.texte_qui_porte(article)?.titre, texte.en_tete(article)?, droit::texte_de_convention::a_plat(&a.blocs), droit::texte_de_convention::a_plat(&a.nota)))
 }
 
 /// LE TEMPS OU VAUT LA VALEUR DU BAREME LIVRE que `ou` situe (`bareme.json/<case>/<rang>/…`) : son `depuis`, et celui de

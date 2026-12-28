@@ -696,17 +696,6 @@ impl Fondement {
         PassagesLus::DUneAutreConvention(d_autres)
     }
 
-    /// LES PASSAGES DE LA GRILLE DU JOUR, quand il cite le texte de chaque grille (l'avenant de 2025 et celui de 2026 pour
-    /// un meme minimum) : ceux qui portent l'un de ses `montants`, et ceux qui n'en portent aucun, d'aucune grille. Un
-    /// passage qui ne porte que d'autres montants est celui d'une autre grille. Tous, quand rien ne les distingue.
-    pub fn passages_de_la_grille(&self, montants: &[socle::grandeurs::MontantUnitaire]) -> Vec<&Source> {
-        let du_jour: Vec<&Source> = montants.iter().flat_map(|m| self.passages_du_montant(*m)).collect();
-        if du_jour.is_empty() {
-            return self.sources();
-        }
-        self.sources().into_iter().filter(|s| du_jour.iter().any(|x| std::ptr::eq(*x, *s)) || !porte_un_montant(&s.citation)).collect()
-    }
-
     /// LES PASSAGES QUI CITENT LE MONTANT `montant`, avec leur article : les sources dont la citation le porte entier tel
     /// que les textes l'impriment (`socle::texte::chiffres_en_euros` : « 135,54 », « 2 094,16 » ; un montant rond aussi
     /// sans ses centimes, « 135 € », et un montant aux dizaines de centimes sans son zero final, « 34,1 € », comme les
@@ -714,7 +703,7 @@ impl Fondement {
     /// ni « 234,00 » dans « 1 234,00 » (une espace precedee d'un groupe d'un a trois chiffres qui n'est pas la fin d'un
     /// autre montant separe des milliers, devant un montant qui commence par trois chiffres). Deux montants d'une ligne de tableau (« 135,54 120,67 ») restent deux. La seule
     /// lecture : l'aide d'une ligne cite ces passages pour un tarif (`engagement::tarif_et_passages`), et le test des
-    /// sources verifie qu'il y en a un pour chaque montant livre.
+    /// sources verifie qu'il y en a un pour chaque tarif livre.
     pub fn passages_du_montant(&self, montant: socle::grandeurs::MontantUnitaire) -> Vec<&Source> {
         let ecrit = socle::texte::chiffres_en_euros(montant).replace(['\u{a0}', '\u{202f}'], " ");
         let rond = ecrit.strip_suffix(",00").map(str::to_string);
@@ -748,16 +737,6 @@ impl Fondement {
             })
             .collect()
     }
-}
-
-/// Une citation porte-t-elle un montant imprime au centime (« 135,54 ») ? Un pourcentage (« 98,25 % ») n'en est pas un.
-fn porte_un_montant(citation: &str) -> bool {
-    citation.match_indices(',').any(|(i, _)| {
-        let avant = citation[..i].chars().next_back();
-        let apres = &citation[i + 1..];
-        let centimes = apres.chars().take_while(char::is_ascii_digit).count();
-        avant.is_some_and(|c| c.is_ascii_digit()) && centimes == 2 && !apres[2..].trim_start().starts_with('%')
-    })
 }
 
 /// UNE REGLE QU'UN TEXTE FIXE (« Le glossaire ») : ses valeurs, et le texte qui les dit. Elle ne se lit pas sans sa

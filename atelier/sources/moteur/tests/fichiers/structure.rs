@@ -1673,9 +1673,8 @@ fn la_carte_valide_a_une_variante_par_nature() {
 /// Le niveau 3090 de chaque metier (`emplois-base.json`) a sa categorie dans `par_niveau_3090` de chaque convention qui
 /// en porte, et cette categorie est une de ses `categories.valeurs` ; il a sa ligne dans `niveaux` de chaque prime
 /// d'anciennete, et cette ligne a son salaire dans chacune de ses grilles (`costume`, chaque jauge de `technique`) ;
-/// chaque grille, ou montant, qu'un minimum releve pour un metier reprend (`metiers`, `{"annexe", "cachets"}`,
-/// `{"annexe", "montants"}`) est une grille de cachets, ou un montant, de cette annexe (`minima-conventionnels.json`) ; une grille que `remplace` nomme est une grille de la meme
-/// convention ou du meme accord.
+/// une grille que `remplace` nomme est une grille de la meme convention ou du meme accord. (Un montant qu'un minimum reprend de sa
+/// partie, `droit::minima` l'essaie sur toute la table : `la_table_livree_se_tient`.)
 #[test]
 fn chaque_cle_citee_existe_dans_le_fichier_qu_elle_designe() {
     let lire = |f: &str| -> Value { serde_json::from_str(&std::fs::read_to_string(espace().join("../../logiciel/donnees").join(f)).unwrap()).unwrap() };
@@ -1684,7 +1683,7 @@ fn chaque_cle_citee_existe_dans_le_fichier_qu_elle_designe() {
     let metiers = emplois["emplois"].as_object().unwrap();
     let niveaux: BTreeSet<&str> = metiers.values().filter_map(|m| m["classification_3090"]["niveau"].as_str()).collect();
     // Ce que le test parcourt n'est jamais vide : une cle renommee le ferait reussir sans rien verifier.
-    let (mut rangements, mut primes, mut reprises_3090) = (0, 0, 0);
+    let (mut rangements, mut primes) = (0, 0);
     for (idcc, c) in clauses["conventions"].as_object().unwrap() {
         if let Some(par) = c["categories"]["par_niveau_3090"].as_object() {
             rangements += 1;
@@ -1705,34 +1704,21 @@ fn chaque_cle_citee_existe_dans_le_fichier_qu_elle_designe() {
                 };
                 // Son salaire est un montant de l'annexe, dans la grille de la convention et dans celle de chaque accord.
                 let g = &prime["salaires_conventionnels"];
+                let accords = minima["accords"][idcc].as_array();
                 let minima = &minima["conventions"][idcc];
                 for grille in std::iter::once(&g["costume"]).chain(g["technique"].as_object().unwrap().values()) {
                     let cle = grille[ligne].as_str().unwrap_or("");
-                    for texte in std::iter::once(minima).chain(minima["accords"].as_array().into_iter().flatten()) {
+                    for texte in std::iter::once(minima).chain(accords.into_iter().flatten()) {
                         if !texte["annexes"][prime["annexe"].as_str().unwrap()]["montants"][cle]["montant"].is_number() {
-                            fautes.push(format!("clauses {} : le salaire de la ligne {} ({:?}) n'est pas dans la grille du {}", idcc, ligne, cle, texte["en_vigueur"]));
+                            fautes.push(format!("clauses {} : le salaire de la ligne {} ({:?}) n'est pas dans la grille du {}", idcc, ligne, cle, texte["fixee_par"]["nom"]));
                         }
                     }
                 }
             }
         }
     }
-    let annexes_3090 = &minima["conventions"]["3090"]["annexes"];
-    // La grille de cachets, ou le montant de l'annexe, qu'un minimum releve pour un metier reprend (`metiers`,
-    // `{"annexe", "cachets"}`, `{"annexe", "montants"}`) est une grille de cachets, ou un montant, de cette annexe.
-    for m in minima["conventions"]["3090"]["metiers"].as_array().into_iter().flatten() {
-        let minimums = m["annexes"].as_array().into_iter().flatten().flat_map(|a| a["rubriques"].as_array().into_iter().flatten()).flat_map(|r| r["minima"].as_array().into_iter().flatten());
-        for reprise in minimums.map(|x| &x["montant"]) {
-            let Some(table) = ["cachets", "montants"].into_iter().find(|t| reprise.get(*t).is_some()) else { continue };
-            reprises_3090 += 1;
-            let (annexe, ligne) = (reprise["annexe"].as_str().unwrap_or(""), reprise[table].as_str().unwrap_or(""));
-            if annexes_3090[annexe][table].get(ligne).is_none() {
-                fautes.push(format!("minima 3090.metiers {:?} : la ligne {} n'est pas dans les {} de l'annexe {}", m["metiers"], ligne, table, annexe));
-            }
-        }
-    }
     for (idcc, c) in minima["conventions"].as_object().unwrap() {
-        for texte in std::iter::once(c).chain(c["accords"].as_array().into_iter().flatten()) {
+        for texte in std::iter::once(c).chain(minima["accords"][idcc].as_array().into_iter().flatten()) {
             let grilles: Vec<&Value> = ["grilles", "grilles_complementaires"].iter().flat_map(|g| texte[*g].as_array().into_iter().flatten()).collect();
             let noms: BTreeSet<&str> = grilles.iter().filter_map(|g| g["nom"].as_str()).collect();
             for nomme in grilles.iter().flat_map(|g| g["remplace"].as_array().into_iter().flatten()) {
@@ -1743,12 +1729,11 @@ fn chaque_cle_citee_existe_dans_le_fichier_qu_elle_designe() {
         }
     }
     assert!(
-        !niveaux.is_empty() && rangements > 0 && primes > 0 && reprises_3090 > 0,
-        "le test ne parcourt rien : niveaux 3090 {}, par_niveau_3090 {}, primes d'anciennete {}, grilles reprises par un minimum releve de la 3090 {}",
+        !niveaux.is_empty() && rangements > 0 && primes > 0,
+        "le test ne parcourt rien : niveaux 3090 {}, par_niveau_3090 {}, primes d'anciennete {}",
         niveaux.len(),
         rangements,
-        primes,
-        reprises_3090
+        primes
     );
     assert!(fautes.is_empty(), "chaque cle des grilles et des clauses citee existe dans le fichier qu'elle designe :\n{}", fautes.join("\n"));
 }

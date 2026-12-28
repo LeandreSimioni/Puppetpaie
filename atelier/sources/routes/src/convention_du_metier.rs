@@ -307,8 +307,8 @@ fn aide_de_l_annexe(
     // sous les siens.
     let autre_grille = f.minimum_de_l_autre_grille(convention, &r.rubrique)?;
     let minimum = match (minimum, &autre_grille) {
-        (Some((m, _, _)), Some((quoi, a))) if *a < m => Some((*a, quoi.clone(), Vec::new())),
-        (m, _) => m,
+        (Some(m), Some(a)) if a.montant < m.montant => Some((a.montant, a.dit.clone(), a.sources.clone())),
+        (m, _) => m.map(|m| (m.montant, m.dit, m.sources)),
     };
     // Les tarifs que ses minimums reprennent, au meme jour (`engagement::minima::tarifs_repris`) : un tarif que ce que la
     // compagnie a pose empeche de lire n'a pas de montant, et la ligne de son minimum dit pourquoi.
@@ -358,14 +358,14 @@ fn aide_de_l_annexe(
     // qui reprend une ligne que la grille du mois n'a pas (`MinimumDeLAnnexe::peut_valoir`), ne se dit pas.
     for m in r.minima.iter().filter(|m| m.peut_valoir(None, fiche, convention)) {
         let ligne = match convention.montant_du(m, tarifs)? {
-            Some(x) => LigneDuDetail { dit: format!("{}, {} :", a.nom, m.dit()), minimum: Some(montant_dit(x, Some("(SMIC)"))?), lire: passages(idcc, convention.passages_du_minimum(m)?)? },
-            None => LigneDuDetail { dit: format!("{}, {} : {}", a.nom, m.dit(), sans_montant(m)), minimum: None, lire: passages(idcc, convention.passages_du_minimum(m)?)? },
+            Some(x) => LigneDuDetail { dit: format!("{}, {} :", a.nom, m.dit()), minimum: Some(montant_dit(x, Some("(SMIC)"))?), lire: passages(idcc, convention.passages_du_minimum(m, salarie)?)? },
+            None => LigneDuDetail { dit: format!("{}, {} : {}", a.nom, m.dit(), sans_montant(m)), minimum: None, lire: passages(idcc, convention.passages_du_minimum(m, salarie)?)? },
         };
         detail.push(ligne);
     }
     // Le minimum de l'autre grille qui range aussi le metier (le souffleur, technique et administratif), sous les siens.
-    if let Some((quoi, montant)) = autre_grille {
-        detail.push(LigneDuDetail { dit: format!("{} :", quoi), minimum: Some(montant_dit(montant, Some("(SMIC)"))?), lire: Vec::new() });
+    if let Some(a) = autre_grille {
+        detail.push(LigneDuDetail { dit: format!("{} :", a.dit), minimum: Some(montant_dit(a.montant, Some("(SMIC)"))?), lire: passages(idcc, &a.sources)? });
     }
     // Les abattements que le texte fixe a une categorie de salaries sur la grille dont ces minimums reprennent les
     // montants (`droit::minima::AbattementDUneCategorie`) : chacun une fois, sous eux.
@@ -376,7 +376,7 @@ fn aide_de_l_annexe(
         }
     }
     for x in abattements {
-        detail.push(LigneDuDetail { dit: format!("{} : chaque minimum ci-dessus moins {}.", socle::texte::capitaliser(&x.quoi), socle::texte::pourcent(x.taux)), minimum: None, lire: passages(idcc, x.source.sources())? });
+        detail.push(LigneDuDetail { dit: format!("{} : chaque minimum ci-dessus moins {}.", socle::texte::capitaliser(x.categorie.as_str()), socle::texte::pourcent(x.taux)), minimum: None, lire: passages(idcc, x.source.sources())? });
     }
     // Le tarif d'une rubrique sans minimums, avec les passages de la source des tarifs qui le portent : la lecture du
     // dessus (`minimum`) les rend.
@@ -445,8 +445,8 @@ pub(crate) fn minimum_d_une_ligne_neuve(
     let mut bas: Option<MontantUnitaire> = None;
     for a in f.releve.annexes_de(f.annexe.as_ref()) {
         let Some(r) = a.rubrique(regle) else { continue };
-        if let Ok(Some((m, _, _))) = minimum_de_la_rubrique(&lu, grille, r, compte.as_ref(), None, Some(&jour), None)? {
-            bas = [bas, Some(m)].into_iter().flatten().min();
+        if let Ok(Some(m)) = minimum_de_la_rubrique(&lu, grille, r, compte.as_ref(), None, Some(&jour), None)? {
+            bas = [bas, Some(m.montant)].into_iter().flatten().min();
         }
     }
     Ok(bas)
@@ -672,7 +672,7 @@ fn aide_des_rubriques(
         // Quand la convention la regle elle-meme pour ce metier (`convention`), aucune annexe ne s'en tait : l'aide ne le
         // dit pas.
         let regle_ailleurs = if convention.is_empty() { f.releve.annexes.iter().filter_map(|a| a.rubrique(&code)).find(|r| r.minima.is_empty() && !engagement::a_un_tarif_conventionnel(&r.rubrique)) } else { None };
-        let ne_prevoit_pas = |annexe: &PartieDeLaConvention, nom: &str| -> R<AideDeLAnnexe> {
+        let ne_prevoit_pas = |annexe: &PartieDeLaConvention, nom: &socle::valeur_de_texte::Libelle| -> R<AideDeLAnnexe> {
             Ok(AideDeLAnnexe {
                 tete: titre_de(f.convention()?, annexe)?,
                 minimum: None,

@@ -257,9 +257,14 @@ impl TexteDeLaConvention {
     /// avril 2026 » : le sien (`ArticleDeLaConvention::en_tete`) et l'extension du texte qui le porte. La page de la
     /// convention le montre, et une donnee le cite.
     pub fn en_tete(&self, id: &Kaliarti) -> Option<String> {
-        let texte = self.plan.iter().flat_map(|r| r.textes.iter()).find(|t| t.articles().into_iter().any(|a| &a.id == id))?;
+        let texte = self.texte_qui_porte(id)?;
         let article = texte.articles().into_iter().find(|a| &a.id == id)?;
         Some([Some(article.en_tete()), texte.extension.clone()].into_iter().flatten().filter(|t| !t.is_empty()).collect::<Vec<_>>().join(" · "))
+    }
+
+    /// Le texte de son plan (le texte de base, un avenant, un accord) qui porte l'article `id`.
+    pub fn texte_qui_porte(&self, id: &Kaliarti) -> Option<&TexteDuPlan> {
+        self.plan.iter().flat_map(|r| r.textes.iter()).find(|t| t.articles().into_iter().any(|a| &a.id == id))
     }
 }
 
