@@ -798,6 +798,7 @@ lisent au-dessus du type, dans le code.
 | valeur d'une fiche à saisir de nouveau | `droit::fiche::ValeurARedire` | `droit/src/fiche.rs` |
 | valeur illisible | `socle::forme::ValeurIllisible` | `socle/src/forme.rs` |
 | valeur lue ou illisible | `socle::forme::LueOuIllisible` | `socle/src/forme.rs` |
+| fichier de compagnie écrit avant que chaque source porte son lien | `socle::forme::SansSourceSansLien` | `socle/src/forme.rs` |
 | clés inconnues d'une forme | `socle::forme::ClesInconnues` | `socle/src/forme.rs` |
 | fiche visée par l'import | `FicheVisee` | `import/src/reponse.rs` |
 | pièce d'où vient une valeur reprise | `import::reponse::Source` | `import/src/reponse.rs` |
@@ -956,7 +957,6 @@ lisent au-dessus du type, dans le code.
 | régime d'une rubrique : cotise-t-elle, s'impose-t-elle, entre-t-elle aux Congés Spectacles, chaque réponse avec son texte | `RegimeDeRubrique` | `droit/src/catalogue.rs` |
 | réponse d'un régime à une question, avec le texte qui la dit | `ReponseDuRegime` | `droit/src/catalogue.rs` |
 | nom d'un régime, que chaque rubrique livrée écrit | `NomDeRegime` | `droit/src/catalogue.rs` |
-| CSG et CRDS prises sans l'abattement pour frais professionnels, dit un texte | `CsgSansAbattement` | `droit/src/catalogue.rs` |
 | mention que la loi exige du contrat écrit, et l'article qui l'exige | `MentionDeLaLoi` | `droit/src/natures.rs` |
 | nom d'une mention que la loi exige | `NomDeMention` | `droit/src/natures.rs` |
 | marqueur par lequel le contrat d'une nature porte une mention | `MentionDuContrat` | `droit/src/natures.rs` |
@@ -967,6 +967,12 @@ lisent au-dessus du type, dans le code.
 | listes d'États dont se déduit la nationalité que la DSN déclare | `Nationalites` | `droit/src/regles.rs` |
 | liste d'États qu'un texte nomme | `ListeDEtats` | `droit/src/regles.rs` |
 | temps que la plate-forme de la DSN garde un retour | `RetoursGardes` | `droit/src/regles.rs` |
+| ligne prévue qui compte entière, faute de dire son début | `LimiteSupposee` | `routes/src/accueil/droits_des_pieces.rs` |
+| contrats que l'effectif ne compte pas | `ContratsExclus` | `droit/src/regles.rs` |
+| fin de contrat qui ne laisse au salarié ni santé ni prévoyance | `GarantiesMaintenues` | `droit/src/regles.rs` |
+| types de la DSN de ce qu'une indemnité de rupture verse au-delà du dû | `IndemniteAuDelaDuDu` | `droit/src/regles.rs` |
+| lignes du bulletin qui réunissent plusieurs cotisations | `LignesDuBulletin` | `droit/src/regles.rs` |
+| une ligne du bulletin et les cotisations qu'elle réunit | `LigneDuBulletin` | `droit/src/regles.rs` |
 | unité d'une rubrique | `Unite` | `droit/src/catalogue.rs` |
 | ce qu'une rubrique compte pour les droits | `ComptePour` | `droit/src/catalogue.rs` |
 | ce en quoi se déclare le travail qu'une ligne paie, en heures ou en cachets | `DeclareeEn` | `droit/src/catalogue.rs` |
@@ -1111,14 +1117,12 @@ lisent au-dessus du type, dans le code.
 | ce que le chômage range sous « Avancé » de la page des droits | `AvanceDuChomage` | `routes/src/accueil/droits_des_pieces.rs` |
 | contrat prévu d'un intermittent, saisi pour un prévisionnel | `LignePrevue` | `routes/src/accueil/droits_des_pieces.rs` |
 | fin d'une ligne prévue ou d'une paie dite par vous tapée sans année, telle que `droits-des-pieces` la complète | `DateCompletee` | `routes/src/accueil/droits_des_pieces.rs` |
-| date de début du contrat d'une paie des pièces, que `droits-des-pieces` demande quand le plafond de la paie ne se connaît pas | `DebutDUnContrat` | `routes/src/accueil/droits_des_pieces.rs` |
 | les annexes des paies d'un intermittent | `AnnexesDesPaies` | `routes/src/accueil/droits_des_pieces.rs` |
 | ce que le calcul des droits d'un intermittent donne à l'écran de `droits-des-pieces` | `CalculDesDroits` | `routes/src/accueil/droits_des_pieces.rs` |
 | clé qui range les contrats des pièces d'un intermittent | `CleDEmployeur` | `routes/src/accueil/droits_des_pieces.rs` |
 | pièce d'un intermittent lue, avant son registre | `Attestee` | `routes/src/accueil/droits_des_pieces.rs` |
 | ce qu'une pièce d'un intermittent apporte au guichet | `PaieDeLaPiece` | `routes/src/accueil/droits_des_pieces.rs` |
 | ce qui atteste déjà l'engagement d'une pièce écartée au guichet | `DejaAtteste` | `routes/src/accueil/droits_des_pieces.rs` |
-| d'où vient le plafond d'une paie des pièces | `SourceDuPlafond` | `routes/src/accueil/droits_des_pieces.rs` |
 | ce que la compagnie a déclaré pour les droits de ses intermittents | `LignesDeclarees` | `engagement/src/cumul.rs` |
 | paie d'un intermittent comptée depuis ses pièces ou un contrat prévu | `PaieComptee` | `routes/src/accueil/droits_des_pieces.rs` |
 | clé de grille des minima | `CleDeGrille` | `droit/src/minima.rs` |

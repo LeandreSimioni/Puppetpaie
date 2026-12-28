@@ -302,6 +302,22 @@ impl<'de> serde::Deserialize<'de> for HeureDuJour {
     }
 }
 
+/// L'heure qu'un texte fixe : « 12h », « midi », « minuit ».
+impl crate::valeur_de_texte::ValeurDeTexte for HeureDuJour {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<HeureDuJour, D::Error> {
+        <HeureDuJour as serde::Deserialize>::deserialize(d)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        let mots = || texte.split(|c: char| !c.is_alphanumeric());
+        match *self {
+            HeureDuJour::MIDI => mots().any(|m| m == "midi"),
+            HeureDuJour::MINUIT => mots().any(|m| m == "minuit"),
+            HeureDuJour(minutes) => minutes % 60 == 0 && mots().any(|m| m == format!("{}h", minutes / 60)),
+        }
+    }
+}
+
 /// UN DELAI EN HEURES, dimanches et jours feries non compris (« Le glossaire » ; CSS R. 441-3 : la declaration d'un
 /// accident du travail, quarante-huit heures). Ce n'est ni une quantite d'heures de travail, ni une duree mesuree : il
 /// court sur le calendrier des jours ouvrables (du lundi au samedi, moins les feries qu'on lui donne) et ne devient un

@@ -1,10 +1,7 @@
 //! CE QU'UN BULLETIN IMPORTE NOMME : le logiciel qui l'a fait, la cotisation ou le regroupement de cotisations d'une de ses
 //! lignes, un de ses totaux. La table de lecture des bulletins, le plan comptable et les ecarts connus s'ecrivent par eux.
 
-use crate::forme_bareme::{
-    IdDeCotisation, APEC_T1, APEC_T2, AUTRES_1, AUTRES_2, AUTRES_3, AUTRES_4, CCN, CONTRIBUTION_DE_RUPTURE, FCAP, FORFAIT_SOCIAL, PARITARISME, VERSEMENT_MOBILITE,
-    VERSEMENT_MOBILITE_ADDITIONNEL, VERSEMENT_MOBILITE_REGIONAL,
-};
+use crate::forme_bareme::IdDeCotisation;
 use socle::echec::R;
 
 crate::cle_opaque! {
@@ -79,17 +76,35 @@ impl TotalDuBulletin {
 }
 
 impl RegroupementDeComparaison {
-    /// Les contributions que l'employeur paie seul et que le modele du bulletin agrege dans « Autres charges dues par
-    /// l'employeur » (arrete du 25/02/2016, art. 3), quand la ligne n'a pas de part salariale : `Autres`. La caisse des
-    /// Conges Spectacles y va aussi au bulletin ; la comparaison ne l'y range que si le bulletin importe ne l'imprime pas
-    /// a part (`REPLIS`). Thalie Sante, que la table de lecture des bulletins ne lit pas a part, s'y compare toujours.
-    /// Le forfait social aussi, que l'arrete y nomme (« le forfait social »).
-    pub const DE_L_EMPLOYEUR_SEUL: [IdDeCotisation; 9] =
-        [AUTRES_1, AUTRES_2, AUTRES_3, AUTRES_4, VERSEMENT_MOBILITE, VERSEMENT_MOBILITE_ADDITIONNEL, VERSEMENT_MOBILITE_REGIONAL, FORFAIT_SOCIAL, CONTRIBUTION_DE_RUPTURE];
-    /// Les cotisations de la convention (FNAS, FCAP, paritarisme), sur une ligne du modele : `Convention`.
-    pub const DE_LA_CONVENTION: [IdDeCotisation; 3] = [CCN, FCAP, PARITARISME];
-    /// Les tranches de l'Apec, sur une ligne du modele : `Apec`.
-    pub const DE_L_APEC: [IdDeCotisation; 2] = [APEC_T1, APEC_T2];
+    /// LA LIGNE DU MODELE DU BULLETIN QUI REUNIT la cotisation `id` avec d'autres (`regles::LignesDuBulletin`) ; aucune, elle a
+    /// la sienne. Une contribution n'est aux autres charges que quand l'employeur la paie seul (`seul`).
+    pub fn de_la_cotisation(id: &IdDeCotisation, seul: bool) -> R<Option<RegroupementDeComparaison>> {
+        let regles = crate::regles::regles()?;
+        let l = &regles.lignes_du_bulletin;
+        let reunit = |r: &crate::regles::LigneDuBulletin| r.cotisations.contains(id);
+        Ok(if reunit(&l.apec) {
+            Some(RegroupementDeComparaison::Apec)
+        } else if seul && reunit(&l.autres_charges) {
+            Some(RegroupementDeComparaison::Autres)
+        } else if reunit(&l.convention) {
+            Some(RegroupementDeComparaison::Convention)
+        } else {
+            None
+        })
+    }
+
+    /// LES COTISATIONS QU'IL REUNIT : la sienne, celles de sa ligne du modele ; un total n'en nomme aucune.
+    pub fn cotisations(&self) -> R<Vec<IdDeCotisation>> {
+        let regles = crate::regles::regles()?;
+        let l = &regles.lignes_du_bulletin;
+        Ok(match self {
+            RegroupementDeComparaison::Cotisation(id) => vec![id.clone()],
+            RegroupementDeComparaison::Autres => l.autres_charges.cotisations.clone(),
+            RegroupementDeComparaison::Convention => l.convention.cotisations.clone(),
+            RegroupementDeComparaison::Apec => l.apec.cotisations.clone(),
+            RegroupementDeComparaison::Total(_) => Vec::new(),
+        })
+    }
 
     /// Son nom ecrit : la cle de la cotisation, ou celle du regroupement ou du total.
     pub fn as_str(&self) -> &str {

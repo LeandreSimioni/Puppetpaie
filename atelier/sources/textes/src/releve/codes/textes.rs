@@ -101,8 +101,9 @@ pub static TEXTES: &[Texte] = &[
             // Spectacles, et pour qui -- le personnel artistique et technique
             // qu'il n'a pas employe de facon continue pendant les douze mois
             // precedant la demande de conge (la lettre circulaire Acoss 2013-019,
-            // annexe 1, R5, y borne la majoration).
-            Domaine { cle: "majoration_caisses", titre: "Les contributions de formation et d'apprentissage majorees chez un employeur affilie a une caisse de conges", numeros: &["L3141-32", "L6131-2", "L6241-1", "L6242-1", "L6331-6", "L6331-55", "D7121-28", "D7121-38", "D7121-40", "D7121-41"] },
+            // annexe 1, R5, y borne la majoration). D7121-44 : ce que compte la
+            // cotisation de la caisse.
+            Domaine { cle: "majoration_caisses", titre: "Les contributions de formation et d'apprentissage majorees chez un employeur affilie a une caisse de conges", numeros: &["L3141-32", "L6131-2", "L6241-1", "L6242-1", "L6331-6", "L6331-55", "D7121-28", "D7121-38", "D7121-40", "D7121-41", "D7121-44"] },
             // LE CHOMAGE ET L'AGS D'UN PERMANENT.
             // L5422-9 : les contributions << sont assises sur les remunerations
             // brutes dans la limite d'un plafond >> ; L5422-20 renvoie ses
@@ -177,7 +178,7 @@ pub static TEXTES: &[Texte] = &[
             // mentions, R1221-35 pour ses delais et le renvoi aux textes, R1221-39 pour sa forme, R1221-40 pour ce qui change :
             // l'avenant) ; `documents::contrat` en tire les mentions obligatoires d'un CDI et de son avenant.
             // L6321-1 : la formation que l'employeur assure, a laquelle le contrat renvoie (R1221-34, 8°).
-            Domaine { cle: "information_ecrite", titre: "L'information ecrite du salarie sur sa relation de travail", numeros: &["L1221-5-1", "R1221-34", "R1221-35", "R1221-38", "R1221-39", "R1221-40", "L6321-1"] },
+            Domaine { cle: "information_ecrite", titre: "L'information ecrite du salarie sur sa relation de travail", numeros: &["L1221-2", "L1221-5-1", "R1221-34", "R1221-35", "R1221-38", "R1221-39", "R1221-40", "L6321-1"] },
             // LA MODIFICATION DU CONTRAT : L1221-1 le soumet au droit commun (il ne se modifie que de l'accord des deux
             // parties : l'avenant que le salarie signe, `engagement::signe_ailleurs`, `documents::avenant`) ; L1222-6 dit
             // la proposition d'une modification pour motif economique (lettre recommandee, un mois pour refuser), que le

@@ -22,8 +22,8 @@
 //! dues par l'employeur ») ; leur base et leurs taux ne se comparent que quand chaque cote n'en a qu'une. Un bulletin au
 //! modele de l'arrete du 25/02/2016 (art. 3) range la caisse des Conges Spectacles dans « Autres charges dues par
 //! l'employeur » et la CET dans « Retraite complementaire, CEG et CET T1 » : quand le bulletin importe ne les imprime
-//! pas a part, les notres y entrent aussi (`REPLIS`). Thalie Sante n'a pas d'entree dans la table de lecture des
-//! bulletins (`bulletins-lecture-base.json`) : la notre se compare toujours dans « Autres » (`REPLIS`). Un montant
+//! pas a part, les notres y entrent aussi (`replis`). Thalie Sante n'a pas d'entree dans la table de lecture des
+//! bulletins (`bulletins-lecture-base.json`) : la notre se compare toujours dans « Autres » (`replis`). Un montant
 //! compare a l'arrondi de chaque ligne pres (1 centime par ligne additionnee), un taux a la milliemes de point pres (le
 //! bulletin en imprime trois decimales).
 //!
@@ -45,7 +45,7 @@ use crate::variables::VariablesDeLaCompagnie;
 
 
 use crate::calcul::LigneCotisation;
-use droit::forme_bareme::{IdDeCotisation, ATMP, CET, CONGES_SPEC, PREVOYANCE, RETRAITE_T1, THALIE, THALIE_TB};
+use droit::forme_bareme::{IdDeCotisation, ATMP, CET, PREVOYANCE, RETRAITE_T1};
 use crate::ecarts_connus::Constat;
 use crate::lignes_imprimees::{self, LignesLues, Situation};
 use droit::taux_connus::TauxConnus;
@@ -373,36 +373,29 @@ impl serde::Serialize for SorteDeNonComparaison {
     }
 }
 
-/// Quand le bulletin importe n'imprime pas la premiere a part, elle se compare dans la seconde (le modele de l'arrete
-/// du 25/02/2016, art. 3 : « Autres charges dues par l'employeur » ; la ligne « Retraite complementaire, CEG et CET »).
-/// Thalie Sante n'a pas d'entree dans la table de lecture des bulletins (`bulletins-lecture-base.json`) : aucun bulletin
-/// importe ne l'imprime a part, et les notres (ses deux tranches) se comparent dans « Autres ».
-const REPLIS: [(IdDeCotisation, RegroupementDeComparaison); 4] = [
-    (CONGES_SPEC, RegroupementDeComparaison::Autres),
-    (THALIE, RegroupementDeComparaison::Autres),
-    (THALIE_TB, RegroupementDeComparaison::Autres),
-    (CET, RegroupementDeComparaison::Cotisation(RETRAITE_T1)),
-];
+/// Quand le bulletin importe n'imprime pas la premiere a part, elle se compare dans la seconde : les cotisations propres au
+/// spectacle dans « Autres charges dues par l'employeur » (`regles::LignesDuBulletin`), la CET dans la ligne « Retraite
+/// complementaire, CEG et CET ». Thalie Sante n'a pas d'entree dans la table de lecture des bulletins
+/// (`bulletins-lecture-base.json`) : aucun bulletin importe ne l'imprime a part.
+fn replis() -> R<Vec<(IdDeCotisation, RegroupementDeComparaison)>> {
+    let regles = droit::regles::regles()?;
+    let du_spectacle = regles.lignes_du_bulletin.propres_au_spectacle.cotisations.iter().map(|id| (id.clone(), RegroupementDeComparaison::Autres));
+    Ok(du_spectacle.chain([(CET, RegroupementDeComparaison::Cotisation(RETRAITE_T1))]).collect())
+}
 
 /// La cotisation d'une ligne de la paie calculee, au grain ou un bulletin l'imprime : les contributions que
 /// l'employeur paie seul et que le modele agrege (`autres`), les cotisations de la convention (`convention`), les
 /// tranches de l'Apec et les garanties de prevoyance de la paie (`garanties`, `calcul::garanties_de_prevoyance`) ; les
 /// autres gardent leur identifiant du bareme.
-pub fn cotisation_de(l: &LigneCotisation, garanties: &[IdDeCotisation]) -> RegroupementDeComparaison {
+pub fn cotisation_de(l: &LigneCotisation, garanties: &[IdDeCotisation]) -> R<RegroupementDeComparaison> {
     let seule_employeur = l.taux_sal.is_none() && l.montant_sal.est_nul();
     if garanties.contains(&l.id) {
-        return RegroupementDeComparaison::Cotisation(PREVOYANCE);
+        return Ok(RegroupementDeComparaison::Cotisation(PREVOYANCE));
     }
-    if RegroupementDeComparaison::DE_L_APEC.contains(&l.id) {
-        return RegroupementDeComparaison::Apec;
-    }
-    if seule_employeur && RegroupementDeComparaison::DE_L_EMPLOYEUR_SEUL.contains(&l.id) {
-        return RegroupementDeComparaison::Autres;
-    }
-    if RegroupementDeComparaison::DE_LA_CONVENTION.contains(&l.id) {
-        return RegroupementDeComparaison::Convention;
-    }
-    RegroupementDeComparaison::Cotisation(l.id.clone())
+    Ok(match RegroupementDeComparaison::de_la_cotisation(&l.id, seule_employeur)? {
+        Some(r) => r,
+        None => RegroupementDeComparaison::Cotisation(l.id.clone()),
+    })
 }
 
 /// Un centime : l'ecart de montant qu'un arrondi fait sur une ligne, et qui n'est pas un ecart.
@@ -1013,9 +1006,9 @@ fn confronter(r: &Refaite, p: &PaieVersee, mois: Mois, c: &mut Suivi) -> R<Vec<E
     }
     let mut nos: BTreeMap<RegroupementDeComparaison, Vec<&LigneCotisation>> = BTreeMap::new();
     for l in &paie.lignes {
-        nos.entry(cotisation_de(l, &garanties)).or_default().push(l);
+        nos.entry(cotisation_de(l, &garanties)?).or_default().push(l);
     }
-    for (fin, gros) in REPLIS {
+    for (fin, gros) in replis()? {
         let fin = RegroupementDeComparaison::Cotisation(fin);
         if !leurs.contains_key(&fin) {
             if let Some(v) = nos.remove(&fin) {
@@ -1156,7 +1149,7 @@ fn confronter(r: &Refaite, p: &PaieVersee, mois: Mois, c: &mut Suivi) -> R<Vec<E
         ecarts.extend(ici);
     }
     // LES TOTAUX DU BULLETIN, SANS CE QU'IL IMPRIME APRES EUX (`hors_total`) : nos lignes de ces cotisations, rangees
-    // comme la comparaison les range (`REPLIS` compris), n'y entrent pas non plus. L'ecart relatif seulement.
+    // comme la comparaison les range (`replis` compris), n'y entrent pas non plus. L'ecart relatif seulement.
     let hors = |f: &dyn Fn(&LigneCotisation) -> Montant| -> Montant {
         nos.iter().filter(|(k, _)| hors_total.contains(k)).flat_map(|(_, v)| v.iter()).fold(Montant::ZERO, |a, l| a + f(l))
     };

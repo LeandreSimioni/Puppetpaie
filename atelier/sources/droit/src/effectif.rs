@@ -54,24 +54,13 @@ pub struct ContratDansLEffectif<K> {
     poids: Option<Coefficient>,
 }
 
-/// LES DISPOSITIFS QUE L. 1111-3 DU CODE DU TRAVAIL EXCLUT DE L'EFFECTIF, auquel R. 130-1, III renvoie (1°, 2°, 4° et
-/// 6° : `atelier/reference/sources/code-du-travail/legifrance-code-du-travail-L1111-3-20261118.pdf`), tels que la DSN
-/// les declare (S21.G00.40.008, `norme-dsn/texte/bloc-S21.G00.40.txt`) : les apprentis (64, 65, 81), le contrat
-/// initiative-emploi (21), le contrat d'accompagnement dans l'emploi (41, « Parcours Emploi Compétences / CUI - CAE »),
-/// le contrat de professionnalisation (61). INFERENCE : le texte n'exclut le CIE et le CAE que « pendant la durée
-/// d'attribution de l'aide financière », et le contrat de professionnalisation a duree indeterminee que jusqu'a la fin de
-/// l'action de professionnalisation ; la DSN ne declare ni l'une ni l'autre, et un contrat qui porte le dispositif est
-/// tenu exclu tout entier. Le contrat d'acces a l'emploi des DOM (42) n'est pas un de ceux que L. 1111-3 nomme : il compte.
-fn exclu_par_l_1111_3(d: DispositifDePolitiquePublique) -> bool {
-    use DispositifDePolitiquePublique as D;
-    matches!(d, D::ApprentissageArtisanal | D::ApprentissageNonInscrit | D::ApprentissageSecteurPublic | D::CuiInitiativeEmploi | D::ParcoursEmploiCompetences | D::Professionnalisation)
-}
-
 impl<K> ContratDansLEffectif<K> {
-    /// LE CONTRAT DE `qui`, du `periode`. Ne compte pas (R. 130-1, II, premier alinea, et III) : un CDD qui remplace un
-    /// salarie absent (motif de recours 01 : la deuxieme phrase du 2° de L. 1111-2 du code du travail), un contrat
-    /// d'apprentissage (motif 11) ou d'un dispositif que L. 1111-3 exclut (`exclu_par_l_1111_3`) ; son temps de travail ne se lit pas (`temps` n'est pas
-    /// appele). Un autre compte selon `temps`, dont le refus remonte.
+    /// LE CONTRAT DE `qui`, du `periode`. Ne compte pas celui que la regle ecarte (`regles::ContratsExclus`) ; son temps de
+    /// travail ne se lit pas (`temps` n'est pas appele). Un autre compte selon `temps`, dont le refus remonte. INFERENCE : la
+    /// loi n'ecarte le contrat initiative-emploi et le contrat d'accompagnement que le temps de l'aide, et le contrat de
+    /// professionnalisation a duree indeterminee que jusqu'a la fin de l'action ; la DSN ne declare ni l'une ni l'autre, et un
+    /// contrat qui porte le dispositif est ecarte tout entier. Le contrat d'acces a l'emploi des DOM (42) n'est pas nomme : il
+    /// compte.
     pub fn de(
         qui: K,
         periode: PeriodeOuverte,
@@ -79,7 +68,9 @@ impl<K> ContratDansLEffectif<K> {
         dispositif: Option<DispositifDePolitiquePublique>,
         temps: impl FnOnce() -> R<TempsDansLEffectif>,
     ) -> R<ContratDansLEffectif<K>> {
-        let exclu = matches!(motif_recours, Some(MotifDeRecours::Remplacement | MotifDeRecours::Apprentissage)) || dispositif.is_some_and(exclu_par_l_1111_3);
+        let regles = crate::regles::regles()?;
+        let exclus = &regles.effectifs.contrats_exclus;
+        let exclu = motif_recours.is_some_and(|m| exclus.motifs_de_recours.contains(&m)) || dispositif.is_some_and(|d| exclus.dispositifs.contains(&d));
         let poids = match exclu {
             true => None,
             false => Some(temps()?.0),

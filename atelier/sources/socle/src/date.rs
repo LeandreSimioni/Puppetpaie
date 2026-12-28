@@ -759,8 +759,8 @@ impl<'de> serde::Deserialize<'de> for PeriodeOuverte {
 /// depuis la naissance. Elle se compte ici, de deux jours, et nulle part ailleurs : en mois et fraction du mois entame
 /// (`entre`), ou en mois revolus (`revolue`) et en annees revolues (`ans_revolus`, `age`). Un seuil qu'un texte dit en
 /// mois ou en annees se lit en elle a sa porte (`Deserialize` : des mois ; `en_annees`, `en_mois_entiers`,
-/// `en_annees_entieres`) et elle se compare a lui ; elle se dit dans l'unite que le texte demande (`annees_ecrites`,
-/// `semaines_entieres`), et dans une phrase en mois (`mois_ecrits`, `mois_dits`) ou en annees revolues
+/// `en_annees_entieres`) et elle se compare a lui ; elle se dit dans l'unite que le texte demande (`annees_ecrites`),
+/// et dans une phrase en mois (`mois_ecrits`, `mois_dits`) ou en annees revolues
 /// (`ans_revolus_dits`).
 /// Exacte : ses mois sont une fraction (`fraction::Fraction`), des jours sur la longueur de leur mois comme des annees de
 /// douze mois, sans coupure ; elle ne devient un decimal qu'a ses ecritures.

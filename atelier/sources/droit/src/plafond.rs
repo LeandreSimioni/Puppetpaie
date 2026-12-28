@@ -82,7 +82,7 @@ pub fn engagement_court(contrat: &Periode, artiste: bool) -> R<bool> {
 }
 
 /// Cette duree est-elle celle d'un engagement que l'arrete plafonne par journee (`regles::PlafondDUnArtiste`) ?
-pub fn duree_courte(duree: Duree<EnJours>) -> R<bool> {
+fn duree_courte(duree: Duree<EnJours>) -> R<bool> {
     Ok(crate::regles::regles()?.plafond_d_un_artiste.engagement.retient(duree))
 }
 
@@ -466,8 +466,7 @@ pub struct AssiettesPlafonnees {
 }
 
 /// L'ASSIETTE DU CHOMAGE D'UNE PAIE (le chomage et l'AGS d'un permanent, le chomage d'un intermittent) : la remuneration
-/// `remuneration` qui y entre (le brut soumis, et sous deduction forfaitaire specifique les frais qu'elle reintegre :
-/// `engagement::calcul::DeductionForfaitaire::avant_abattement`) dans la limite des plafonds du chomage de la paie
+/// `remuneration` qui y entre (le brut soumis, et sous deduction forfaitaire specifique les frais qu'elle reintegre) dans la limite des plafonds du chomage de la paie
 /// (`TranchesDuPlafond::chomage` fois `plafond`), sans regularisation (`AssiettesPlafonnees`).
 pub fn chomage(remuneration: Montant, plafond: Montant, tranches: &TranchesDuPlafond) -> Montant {
     remuneration.min(plafond * tranches.chomage.nombre())

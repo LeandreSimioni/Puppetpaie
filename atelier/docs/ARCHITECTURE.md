@@ -1663,9 +1663,8 @@ et l'annexe qui s'applique est celle qui a le plus d'heures dans les 12 mois, to
 (annexes VIII et X, art. 65 §9 ; `AnnexesDesPaies`, `AnnexeAppliquee`) ; une paie d'heures dont l'annexe ne se dit
 pas, quand les paies n'en disent pas une seule, ne compte pas et se demande ; à égalité, l'allocation ne s'estime pas
 et la réponse dit ce qu'elle attend. Elle s'estime par `allocation-intermittents.json`
-(art. 14 et 16), chaque paie sous quatre fois son plafond (art. 11 §3 ; celui que le bulletin imprime, sinon
-`droit::plafond` ; un plafond qui ne se connaît pas compte entier, et une paie des pièces qui peut passer sa limite et
-dont le début du contrat le dirait se demande par « Dates d'embauche » ; une ligne prévue ne demande rien). Une
+(art. 14 et 16), chaque paie sous sa limite (art. 11 §3 : quatre plafonds de la Sécurité sociale
+pour un mois entier, par jour sinon, `Allocation::limite_des_paies` ; une ligne prévue, qui ne dit que sa fin, compte entière). Une
 allocation visée dit ce qu'il faudrait par cachet ou de l'heure, et le tableau des paies gagne une colonne, le brut visé
 de chacune (chaque paie de la fenêtre augmentée dans la même proportion) ; ce qui arrête la hausse va dans le détail. Une
 DSN ne s'y compte pas ; un certificat Congés Spectacles dit son brut, sans heures, comme à l'import, et l'AEM ou le
@@ -1684,7 +1683,7 @@ salariés qui veulent savoir s'ils ont leurs heures ») : sûr quand deux choses
 (chaque ligne de salaire, quantité fois taux, et leur somme, le brut ; une période qu'une date travaillée ou le jour du
 règlement confirme ; un cumul de la période qui dit pareil) ; à vérifier quand il se lit sans que rien ne le recoupe ;
 absent quand il ne se lit pas ou que le bulletin se contredit à son sujet, et cette contradiction ne fait tomber que ce
-qu'elle touche. Jamais son plafond imprimé. Le formulaire de l'AEM se lit de même sur une image
+qu'elle touche. Le formulaire de l'AEM se lit de même sur une image
 (`import::aem_lu::lire_sur_image`), chaque valeur par l'intitulé qui la porte, et entre comme une AEM lue par son texte
 (`aem_lu::Aem`) ; un PDF dont le texte ne fait lire aucune pièce (une AEM imprimée dont seules les valeurs sont du
 texte) se lit sur son image, comme un scan (Léandre, 04/12/2026). L'AER Cinéma Spectacle se lit par les cases de son

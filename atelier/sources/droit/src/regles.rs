@@ -53,6 +53,9 @@ regles! {
         pub ferie_chome: FerieChome,
         pub exoneration_de_la_taxe_d_apprentissage: ExonerationDeLaTaxeDApprentissage,
         pub taxe_d_apprentissage_des_associations: TaxeDApprentissageDesAssociations,
+        pub garanties_maintenues: GarantiesMaintenues,
+        pub indemnite_au_dela_du_du: IndemniteAuDelaDuDu,
+        pub lignes_du_bulletin: LignesDuBulletin,
         pub reponse_de_la_dgfip: ReponseDeLaDgfip,
         pub recu_pour_solde_de_tout_compte: RecuPourSoldeDeToutCompte,
         pub demande_du_remboursement_de_l_activite_partielle: DemandeDuRemboursement,
@@ -206,6 +209,7 @@ regles! {
     /// CE QUI DEPEND DU NOMBRE DE SALARIES, que `contexte::EffectifsParAnnee` compare a l'effectif de la compagnie.
     pub struct SeuilsDEffectif {
         pub franchissement: Franchissement,
+        pub contrats_exclus: ContratsExclus,
         pub versement_mobilite: SeuilDEffectif,
         /// La taxe d'apprentissage et la formation, sur la paie d'un apprenti.
         pub paie_d_un_apprenti: SeuilDEffectif,
@@ -407,8 +411,9 @@ regle! {
 }
 
 regle! {
-    /// L'avance et le retard que la norme admet au depot d'une DSN (`declarations::echeance_dsn`).
+    /// L'heure limite du depot d'une DSN, l'avance et le retard que la norme y admet (`declarations::echeance_dsn`).
     pub struct DepotDeLaDsn {
+        pub heure_limite: socle::paris::HeureDuJour,
         pub avance: Duree<EnMois>,
         pub retard: Duree<EnMois>,
     }
@@ -781,6 +786,51 @@ regle! {
     /// donc pour l'annee de ce mois, qui se declare due (`apprentissage::taxe_apprentissage_non_due`).
     pub struct TaxeDApprentissageDesAssociations {
         pub depuis: Mois,
+    } designe {
+        /// Le motif de la table MNATA que dit une telle association.
+        pub motif: crate::fiche::MotifNonAssujettissement,
+    }
+}
+
+regle! {
+    /// LES CONTRATS QUE L'EFFECTIF NE COMPTE PAS (`effectif::ContratDansLEffectif`).
+    pub struct ContratsExclus {} designe {
+        pub dispositifs: Vec<crate::natures::DispositifDePolitiquePublique>,
+        pub motifs_de_recours: Vec<crate::natures::MotifDeRecours>,
+    }
+}
+
+regle! {
+    /// La fin d'un contrat qui ne laisse au salarie ni sante ni prevoyance (`engagement::portabilite`).
+    pub struct GarantiesMaintenues {} designe {
+        pub sauf: Vec<crate::natures::MotifDeRupture>,
+    }
+}
+
+regle! {
+    /// SOUS QUELS TYPES LA DSN DECLARE CE QU'UNE INDEMNITE DE RUPTURE VERSE AU-DELA DU DU : `tout`, et `exoneree`, sa part
+    /// exoneree d'impot.
+    pub struct IndemniteAuDelaDuDu {} designe {
+        pub tout: crate::type_de_prime::TypeDePrime,
+        pub exoneree: crate::type_de_prime::TypeDePrime,
+    }
+}
+
+regles! {
+    /// LES LIGNES DU MODELE DU BULLETIN QUI REUNISSENT PLUSIEURS COTISATIONS (`bulletins::RegroupementDeComparaison`).
+    pub struct LignesDuBulletin {
+        pub autres_charges: LigneDuBulletin,
+        /// Celles de l'employeur seul qui sont propres au spectacle : au bulletin, elles vont aux autres charges.
+        pub propres_au_spectacle: LigneDuBulletin,
+        pub convention: LigneDuBulletin,
+        pub apec: LigneDuBulletin,
+    }
+}
+
+regle! {
+    /// Ce qu'une ligne du bulletin reunit.
+    pub struct LigneDuBulletin {} designe {
+        pub cotisations: Vec<crate::forme_bareme::IdDeCotisation>,
     }
 }
 

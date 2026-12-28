@@ -2234,9 +2234,8 @@ fn lu() -> R<Arc<Contrats>> {
 /// (03, 04) : « non-cadre », la categorie de sa convention (3090, art. 6.3 ; 1285, art. XI.2.1), pas le libelle du 05.
 /// Un classement qui n'est pas cadre, d'un salarie dont le `statut` n'est pas dit, se refuse : la categorie en depend.
 pub fn categorie_d_emploi(classement: crate::fiche::StatutConventionnel, statut: Option<crate::fiche::Statut>) -> R<Option<String>> {
-    use crate::fiche::StatutConventionnel;
     let c = &lu()?.categories;
-    if !matches!(classement, StatutConventionnel::Cadre03 | StatutConventionnel::Cadre04) {
+    if !classement.cadre() {
         match statut {
             Some(crate::fiche::Statut::Artiste) => return Ok(Some(c.artiste_non_cadre.libelle.clone())),
             Some(crate::fiche::Statut::Technicien) => {}

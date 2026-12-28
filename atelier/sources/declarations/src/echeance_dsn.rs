@@ -40,16 +40,15 @@ use socle::echec::R;
 use socle::mois::Mois;
 use socle::paris::{ecrit::jour_et_heure, HeureDuJour, InstantOuJour, Moment};
 
-/// L'heure limite du depot le jour de l'echeance, midi (cahier technique DSN 2026.1, § 1.4.2).
-pub const HEURE_LIMITE: HeureDuJour = HeureDuJour::MIDI;
-
 /// L'echeance de depot de la DSN d'un mois.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Echeance {
     /// Le 5 ou le 15 du mois suivant (R. 243-6, II).
     pub nominale: Jour,
-    /// Le jour ou la DSN est due, a midi : la nominale, reportee au premier jour ouvre (R. 133-14, I).
+    /// Le jour ou la DSN est due : la nominale, reportee au premier jour ouvre (R. 133-14, I).
     pub jour: Jour,
+    /// L'heure ou elle est due, ce jour-la, a Paris (`regles::DepotDeLaDsn`).
+    pub heure: HeureDuJour,
     /// Les jours sautes, et pourquoi (« samedi », « dimanche », « Assomption, fête légale »).
     pub sautes: Vec<(Jour, String)>,
 }
@@ -68,7 +67,7 @@ pub enum FenetreDeDepot {
 /// le calendrier du point de depot, les onze fetes legales.
 pub fn reporter(nominale: Jour) -> R<Echeance> {
     let (jour, sautes) = socle::date::JoursOuvres::premier_a_partir_de(nominale, droit::feries::feries)?;
-    Ok(Echeance { nominale, jour, sautes })
+    Ok(Echeance { nominale, jour, heure: droit::regles::regles()?.depot_de_la_dsn.heure_limite, sautes })
 }
 
 /// Les textes qui disent le jour et l'heure ou la DSN est due.
@@ -164,14 +163,14 @@ impl Echeance {
 
     /// « lundi 16/11/2026 à midi ».
     pub fn phrase(&self) -> String {
-        format!("{} {}", lisible(&self.jour), HEURE_LIMITE.dite())
+        format!("{} {}", lisible(&self.jour), self.heure.dite())
     }
 
-    /// L'instant limite du depot : son jour, a l'heure limite (`HEURE_LIMITE`, a Paris).
+    /// L'instant limite du depot : son jour, a son heure, a Paris.
     pub fn limite(&self) -> R<Moment> {
-        match jour_et_heure::a_la_minute(self.jour, HEURE_LIMITE) {
+        match jour_et_heure::a_la_minute(self.jour, self.heure) {
             Some(InstantOuJour::Instant(m)) => Ok(m),
-            _ => Err(socle::refus!("L'échéance du {} {} n'est pas une heure de Paris.", self.jour.jj_mm_aaaa(), HEURE_LIMITE.dite())),
+            _ => Err(socle::refus!("L'échéance du {} {} n'est pas une heure de Paris.", self.jour.jj_mm_aaaa(), self.heure.dite())),
         }
     }
 

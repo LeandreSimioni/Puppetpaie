@@ -9,7 +9,7 @@
 //! - les fetes legales : L. 3133-1 (`logiciel/donnees/feries-base.json`).
 
 use crate::outils::{le_jour as j, le_mois};
-use declarations::echeance_dsn::{reporter, HEURE_LIMITE};
+use declarations::echeance_dsn::reporter;
 
 /// L'echeance de la DSN du mois que le test ecrit (`AAAA-MM`), au `jour` du mois suivant.
 fn du_mois(mois: &str, jour: u32) -> socle::echec::R<declarations::echeance_dsn::Echeance> {
@@ -69,7 +69,6 @@ fn une_date_ouvree_ne_bouge_pas() {
 #[test]
 fn l_heure_limite_est_midi_et_la_veille_suit_le_report() {
     let e = reporter(j("2026-11-15")).unwrap();
-    assert_eq!(HEURE_LIMITE, socle::paris::HeureDuJour::MIDI);
     assert_eq!(e.nominale, j("2026-11-15"));
     assert_eq!(e.limite().unwrap(), socle::paris::Moment::a_paris(j("2026-11-16"), socle::paris::HeureDuJour::MIDI).unwrap());
     assert_eq!(e.veille().unwrap(), j("2026-11-15"));

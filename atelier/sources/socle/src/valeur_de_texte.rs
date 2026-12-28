@@ -1415,7 +1415,7 @@ fn dit_l_annee_suivante(texte: &str) -> bool {
 /// « égale » ramenes a leur masculin, « 1 er janvier » en un mot, « 7 sept. 2026 » en entier, « 1 / 5 » sans ses blancs.
 pub(crate) fn a_plat(texte: &str) -> String {
     let mut t = texte.replace(['\u{a0}', '\u{202f}', '\n'], " ").replace('’', "'").to_lowercase();
-    for (accorde, simple) in [("a partir d", "à partir d"), (" sept. ", " septembre "), (" 1 er ", " 1er "), (" / ", "/"), ("érieures", "érieur"), ("érieure", "érieur"), ("érieurs", "érieur"), ("égales", "égal"), ("égale", "égal"), ("égaux", "égal")] {
+    for (accorde, simple) in [("a partir d", "à partir d"), (" sept. ", " septembre "), (" 1 er ", " 1er "), (" / ", "/"), (" ÷ ", "/"), ("érieures", "érieur"), ("érieure", "érieur"), ("érieurs", "érieur"), ("égales", "égal"), ("égale", "égal"), ("égaux", "égal")] {
         t = t.replace(accorde, simple);
     }
     t
@@ -1513,7 +1513,10 @@ fn en_lettres(texte: &str) -> Option<(Decimal, &str)> {
     let mut reste = texte;
     loop {
         let debut = if lus == 0 { reste } else { reste.trim_start_matches([' ', '-']) };
-        let (mot, suite) = debut.split_at(debut.find(|c: char| !c.is_alphabetic()).unwrap_or(debut.len()));
+        let (mot, suite) = match debut.find(|c: char| !c.is_alphabetic()) {
+            Some(fin) => debut.split_at(fin),
+            None => (debut, ""),
+        };
         if mot == "et" && lus > 0 && en_lettres(suite.trim_start_matches([' ', '-'])).is_some_and(|(n, _)| n == Decimal::ONE || n == Decimal::from(11)) {
             reste = suite;
             continue;

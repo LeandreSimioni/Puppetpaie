@@ -99,17 +99,6 @@ pub struct DeductionForfaitaire {
     pub deja: Montant,
 }
 
-impl DeductionForfaitaire {
-    /// L'ASSIETTE AVANT L'ABATTEMENT d'une paie de brut soumis `brut` : le brut et les frais reintegres
-    /// (`frais_reintegres` ; absent, aucun).
-    pub fn avant_abattement(&self, brut: Montant) -> Montant {
-        match self.frais_reintegres {
-            Some(f) => brut + f,
-            None => brut,
-        }
-    }
-}
-
 /// La deduction d'un contrat, et les assiettes abattues de ses rubriques de salaire (dans l'ordre de `montants`) ; ce
 /// qu'elle a a en dire (le plafond annuel, l'assiette minimum) s'ajoute a `avis`. Chaque rubrique de salaire abattue du
 /// taux de l'annee (arrondie au centime),

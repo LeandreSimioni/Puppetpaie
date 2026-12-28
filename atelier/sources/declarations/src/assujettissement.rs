@@ -57,7 +57,7 @@ use engagement::calcul::Paie;
 use crate::dsn::MoisDeLAnnee;
 use droit::contexte::Contexte;
 use droit::organismes::CodeCtp;
-use droit::apprentissage::{champ_du_motif, motif_de_la_fiche, taxe_apprentissage_non_due, CodeTaxe, MNATA_ASSOCIATIONS};
+use droit::apprentissage::{champ_du_motif, motif_de_la_fiche, taxe_apprentissage_non_due, CodeTaxe};
 use droit::fiche::{MotifNonAssujettissement, Nic};
 
 use documents::taxe_sur_les_salaires::{assiette_avec_les_rappels, taxe_sur_les_salaires_de_la_fiche};
@@ -285,8 +285,9 @@ compagnie ne la corrige. Rien n'est écrit.",
             an, hors_zone, zone, champ
         ), "ctp_urssaf").selon(&droit::avis::textes()?.associations_redevables));
     };
-    let depuis = droit::regles::regles()?.taxe_d_apprentissage_des_associations.depuis;
-    if code == MNATA_ASSOCIATIONS && an >= depuis.annee() {
+    let regles = droit::regles::regles()?;
+    let depuis = regles.taxe_d_apprentissage_des_associations.depuis;
+    if code == regles.taxe_d_apprentissage_des_associations.motif && an >= depuis.annee() {
         return Err(socle::refus!(
             "DSN de décembre {} : la fiche dit la compagnie non assujettie à la taxe d'apprentissage au motif {} « {} ». \
 Depuis {}, une association la doit aussi : elle la doit pour {}. Effacez le motif ({}) : le bordereau la paie alors de lui-même. \

@@ -15,4 +15,3 @@ disque = { path = "../disque" }
 droit = { path = "../droit" }
 engagement = { path = "../engagement" }
 serde = { workspace = true }
-serde_json = { workspace = true }

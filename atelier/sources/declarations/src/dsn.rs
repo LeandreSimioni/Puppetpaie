@@ -21,7 +21,6 @@ use droit::fiche::{ChampsEntreprise, DeclarantDsn, Lue, Nic};
 use droit::forme_bareme::{CotisationDsn, CotisationSupplementaire, IdDeCotisation, Pile, Rubrique, PREVOYANCE};
 use documents::bordereau::{self, Destinataire, LigneBordereau, TauxDeLaLigne};
 use droit::autre_revenu_brut::AutreElementDeRevenuBrut;
-use droit::reduction::au_dela_du_seuil;
 use droit::contexte::IdSalarie;
 use engagement::calcul::Paie;
 use engagement::etats::PrelevementDeLaCorrection;
@@ -1064,6 +1063,19 @@ fn atmp_en_dsn(applique: Taux) -> Taux {
     applique.a_decimales(2)
 }
 
+/// LA PAIE A-T-ELLE PAYE LE COMPLEMENT que `c` declare ? Le calcul l'a decide une fois, sur la remuneration et les heures
+/// comparees a son seuil de SMIC (`calcul::cotisations`) : la ligne du bulletin porte alors plus que son taux reduit. La ligne
+/// d'un rappel qui fait passer le seuil ne porte aucun taux, sa paie n'ayant pas le meme avec et sans lui
+/// (`rappel::lignes_en_difference`) : le complement y est. Une paie sans cette ligne (un contrat annule) n'a rien paye. Une
+/// cotisation sans seuil est toujours due.
+fn complement_paye(p: &Paie, bar: &Pile, c: &CotisationDsn) -> R<bool> {
+    let Some(seuil) = c.seuil_smic else { return Ok(true) };
+    let manque = || socle::echec::livree(&droit::contexte::BAREME, "rubriques_bulletin.complement");
+    let rubrique = bar.rubriques_bulletin.iter().find(|r| r.complement.as_ref().is_some_and(|k| k.seuil_smic == Some(seuil))).ok_or_else(manque)?;
+    let reduit = rubrique.taux_pat.as_ref().ok_or_else(manque)?.taux();
+    Ok(p.lignes.iter().find(|l| l.est(&rubrique.id)).is_some_and(|l| l.taux_pat.is_none_or(|t| t > reduit)))
+}
+
 /// Les cotisations d'un versement, dans l'ordre du bareme.
 pub fn cotisations(p: &Paie, bar: &BaremeDuMois) -> R<Vec<Cotisation>> {
     let contribs = bar.contributions_du_mois.clone();
@@ -1080,17 +1092,7 @@ pub fn cotisations(p: &Paie, bar: &BaremeDuMois) -> R<Vec<Cotisation>> {
     let mut sous_le_deplafonne: Option<Cotisation> = None;
     // Le 131 de la tranche 1 (celui qui fait la somme de `retraite_t1`), sous la base duquel se declare le 142.
     let mut de_la_tranche_1: Option<Cotisation> = None;
-    // La deduction forfaitaire specifique de la paie, que le seuil d'un taux reduit retranche de la remuneration avant
-    // l'abattement, frais reintegres compris (`au_dela_du_seuil`, `DeductionForfaitaire::avant_abattement`).
-    let deduction = p.deduction_forfaitaire.as_ref().map(|d| d.montant);
-    // Sans deduction, rien ne s'abat : la remuneration est la base de calcul des cotisations que la paie porte, comme au
-    // calcul (7.7). Ses heures sont celles que le calcul a comparees au seuil et que la paie porte (`Paie::heures`).
-    let cotise = p.base_des_cotisations()?;
     let exonere = exonere_de_l_apprenti(p)?;
-    let avant_abattement = match &p.deduction_forfaitaire {
-        Some(d) => d.avant_abattement(cotise),
-        None => cotise,
-    };
     let du_remplacement = csg_du_remplacement(p)?;
     for c in &bar.cotisations_dsn {
         // « En cas d'exonération de la part principale de la taxe d'apprentissage, les cotisations en valeur 130 du bloc 81 ne
@@ -1098,7 +1100,7 @@ pub fn cotisations(p: &Paie, bar: &BaremeDuMois) -> R<Vec<Cotisation>> {
         if sans_la_taxe && c.code81 == Some(CodeCotisation81::TaxeDApprentissage) {
             continue;
         }
-        if c.seuil_smic.map(|n| au_dela_du_seuil(&bar, avant_abattement, deduction, p.heures, n)).transpose()? == Some(false) {
+        if !complement_paye(p, &bar, c)? {
             continue;
         }
         // Le forfait social se declare (base 05, cotisation 071) si et seulement si la paie en porte l'assiette : le calcul
@@ -3017,9 +3019,8 @@ fn activites(f: &mut Fichier, p: &Paie, signe: Signe) -> R<()> {
 
 /// Ce que chaque bloc 52 de la paie declare : son type, son montant, et le libelle de sa ligne. Une ligne, un bloc, sauf ce
 /// qu'une indemnite de rupture verse au-dela du du (`RubriqueDuMois::au_dela_du_du`) : ses lignes font un seul 022
-/// (« doit être déclaré le total des indemnités de licenciement qui ne sont pas fondées sur un texte », et CCH-11 : un code de
-/// 001 a 025 « ne peut être présent qu'une seule fois »), et sa part exoneree d'impot se redit en 055 (fiche net-entreprises
-/// 2698, `atelier/reference/sources/net-entreprises-base-connaissances/`).
+/// (CCH-11 : un code de 001 a 025 « ne peut être présent qu'une seule fois »), et sa part exoneree d'impot se redit en 055
+/// (`regles::IndemniteAuDelaDuDu`).
 fn types_de_prime(p: &Paie) -> R<Vec<(droit::type_de_prime::TypeDePrime, Montant, &str)>> {
     use droit::catalogue::RubriqueDuMois;
     use droit::type_de_prime::TypeDePrime;
@@ -3032,9 +3033,11 @@ fn types_de_prime(p: &Paie) -> R<Vec<(droit::type_de_prime::TypeDePrime, Montant
     }
     let exoneree: Montant = au_dela.iter().filter(|l| !l.imposable).map(|l| l.montant).sum();
     if let Some(l) = au_dela.first() {
-        types.push((TypeDePrime::Transactionnelle, au_dela.iter().map(|l| l.montant).sum(), l.libelle.as_str()));
+        let regles = droit::regles::regles()?;
+        let declaree = &regles.indemnite_au_dela_du_du;
+        types.push((declaree.tout, au_dela.iter().map(|l| l.montant).sum(), l.libelle.as_str()));
         if !exoneree.est_nul() {
-            types.push((TypeDePrime::TransactionnelleExoneree, exoneree, l.libelle.as_str()));
+            types.push((declaree.exoneree, exoneree, l.libelle.as_str()));
         }
     }
     // Un code de 001 a 025 ne se dit qu'une fois : les lignes qui l'ont en commun s'y somment.

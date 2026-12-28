@@ -184,7 +184,7 @@
               "article": "L3123-6"
             },
             "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020080",
-            "citation": "la durée hebdomadaire ou mensuelle prévue et"
+            "citation": "la durée hebdomadaire ou mensuelle prévue […] la répartition de la durée du travail entre les jours de la semaine ou les semaines du mois"
           }
         ]
       }
@@ -199,7 +199,7 @@
           "article": "L1242-12"
         },
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901206",
-        "citation": "La désignation du poste de travail en précisant"
+        "citation": "La désignation du poste de travail"
       }
     },
     "intitule_du_poste": {
@@ -435,6 +435,36 @@
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048288642",
               "citation": "L'identité des parties à la relation de travail"
+            },
+            {
+              "fichier": "atelier/reference/sources/code-du-travail/xml/L1221-5-1.xml",
+              "emetteur": "loi",
+              "legifrance": {
+                "code": "travail",
+                "article": "L1221-5-1"
+              },
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000047285930",
+              "citation": "L'employeur remet au salarié un ou plusieurs documents écrits contenant les informations principales relatives à la relation de travail."
+            },
+            {
+              "fichier": "atelier/reference/sources/code-du-travail/xml/R1221-35.xml",
+              "emetteur": "loi",
+              "legifrance": {
+                "code": "travail",
+                "article": "R1221-35"
+              },
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048288640",
+              "citation": "peut prendre la forme d'un renvoi aux dispositions législatives et réglementaires ou aux stipulations conventionnelles"
+            },
+            {
+              "fichier": "atelier/reference/sources/code-du-travail/xml/R1221-40.xml",
+              "emetteur": "loi",
+              "legifrance": {
+                "code": "travail",
+                "article": "R1221-40"
+              },
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048286389",
+              "citation": "l'employeur remet au salarié un document indiquant ces modifications"
             }
           ]
         },
@@ -881,11 +911,22 @@
       "fin_de_contrat": {
         "quoi": "Le bloc S21.G00.62, écrit le mois où le contrat se termine et lui seul (fiche net-entreprises n° 3344).",
         "source": {
-          "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt",
-          "emetteur": "gip_mds",
-          "article": "S21.G00.62.002, CCH-11",
-          "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-          "citation": "Les codes motif suivants sont autorisés selon le code nature du contrat"
+          "sources": [
+            {
+              "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt",
+              "emetteur": "gip_mds",
+              "article": "S21.G00.62.002, CCH-11",
+              "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+              "citation": "Les codes motif suivants sont autorisés selon le code nature du contrat"
+            },
+            {
+              "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt",
+              "emetteur": "gip_mds",
+              "article": "S21.G00.62.002, CCH-11",
+              "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+              "citation": "031 - fin de contrat à durée déterminée ou fin d'accueil occasionnel autorisé pour le code nature de contrat de travail"
+            }
+          ]
         },
         "motif_par_defaut": {
           "valeur": "031",
@@ -1045,6 +1086,36 @@
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020080",
               "citation": "Le contrat de travail du salarié à temps partiel est un contrat écrit."
+            },
+            {
+              "fichier": "atelier/reference/sources/code-du-travail/xml/L1221-5-1.xml",
+              "emetteur": "loi",
+              "legifrance": {
+                "code": "travail",
+                "article": "L1221-5-1"
+              },
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000047285930",
+              "citation": "L'employeur remet au salarié un ou plusieurs documents écrits contenant les informations principales relatives à la relation de travail."
+            },
+            {
+              "fichier": "atelier/reference/sources/code-du-travail/xml/R1221-35.xml",
+              "emetteur": "loi",
+              "legifrance": {
+                "code": "travail",
+                "article": "R1221-35"
+              },
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048288640",
+              "citation": "peut prendre la forme d'un renvoi aux dispositions législatives et réglementaires ou aux stipulations conventionnelles"
+            },
+            {
+              "fichier": "atelier/reference/sources/code-du-travail/xml/R1221-40.xml",
+              "emetteur": "loi",
+              "legifrance": {
+                "code": "travail",
+                "article": "R1221-40"
+              },
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048286389",
+              "citation": "l'employeur remet au salarié un document indiquant ces modifications"
             }
           ]
         },
@@ -1456,11 +1527,29 @@
       "fin_de_contrat": {
         "quoi": "Le bloc S21.G00.62. Un CDI ne finit pas tout seul : le motif de rupture est une SAISIE, jamais un défaut.",
         "source": {
-          "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt",
-          "emetteur": "gip_mds",
-          "article": "S21.G00.62.002, CCH-11",
-          "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-          "citation": "Les codes motif suivants sont autorisés selon le code nature du contrat"
+          "sources": [
+            {
+              "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt",
+              "emetteur": "gip_mds",
+              "article": "S21.G00.62.002, CCH-11",
+              "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+              "citation": "Les codes motif suivants sont autorisés selon le code nature du contrat"
+            },
+            {
+              "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt",
+              "emetteur": "gip_mds",
+              "article": "S21.G00.62.002, CCH-11",
+              "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+              "citation": "034 - fin de période d'essai à l'initiative de l'employeur autorisé pour le code nature de contrat de travail '01'"
+            },
+            {
+              "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt",
+              "emetteur": "gip_mds",
+              "article": "S21.G00.62.002, CCH-11",
+              "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+              "citation": "'01' si la rubrique « Dispositif de politique publique et conventionnel » (S21.G00.40.008) est renseignée à '61', '64'"
+            }
+          ]
         },
         "motif_par_defaut": null,
         "note": "Il n'y en a pas, et c'est voulu. Démission (059), licenciement (020, 087, 088, 091, 092…), rupture conventionnelle (043), départ à la retraite (039), fin de période d'essai (034 employeur, 035 salarié) : le motif change les droits du salarié à l'assurance chômage. Le moteur refuse de produire une fin de CDI sans motif dit.",
@@ -1585,7 +1674,7 @@
           "article": "L1242-2"
         },
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000037312980",
-        "citation": "Accroissement temporaire de l'activité de l'entreprise"
+        "citation": "un contrat de travail à durée déterminée ne peut être conclu que pour l'exécution d'une tâche précise et temporaire, et seulement dans les cas suivants"
       },
       "contrat_ecrit": {
         "quoi": "Le contrat écrit de cette nature : son modèle livré, celui de son avenant, et les MENTIONS que la loi exige, chacune par son marqueur. Un modèle, la base ou un modèle spécial de la compagnie, qui ne cite pas l'un de ces marqueurs ne fait pas de contrat (`documents::contrat_ecrit::manques`). `si_dite` : la mention n'est due que si la saisie la dit (la personne remplacée, pour un remplacement).",
@@ -1620,6 +1709,36 @@
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020080",
               "citation": "Le contrat de travail du salarié à temps partiel est un contrat écrit."
+            },
+            {
+              "fichier": "atelier/reference/sources/code-du-travail/xml/L1221-5-1.xml",
+              "emetteur": "loi",
+              "legifrance": {
+                "code": "travail",
+                "article": "L1221-5-1"
+              },
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000047285930",
+              "citation": "L'employeur remet au salarié un ou plusieurs documents écrits contenant les informations principales relatives à la relation de travail."
+            },
+            {
+              "fichier": "atelier/reference/sources/code-du-travail/xml/R1221-35.xml",
+              "emetteur": "loi",
+              "legifrance": {
+                "code": "travail",
+                "article": "R1221-35"
+              },
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048288640",
+              "citation": "peut prendre la forme d'un renvoi aux dispositions législatives et réglementaires ou aux stipulations conventionnelles"
+            },
+            {
+              "fichier": "atelier/reference/sources/code-du-travail/xml/R1221-40.xml",
+              "emetteur": "loi",
+              "legifrance": {
+                "code": "travail",
+                "article": "R1221-40"
+              },
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000048286389",
+              "citation": "l'employeur remet au salarié un document indiquant ces modifications"
             }
           ]
         },
@@ -2098,11 +2217,22 @@
       "fin_de_contrat": {
         "quoi": "Le bloc S21.G00.62, le mois où le contrat se termine.",
         "source": {
-          "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt",
-          "emetteur": "gip_mds",
-          "article": "S21.G00.62.002, CCH-11",
-          "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-          "citation": "Les codes motif suivants sont autorisés selon le code nature du contrat"
+          "sources": [
+            {
+              "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt",
+              "emetteur": "gip_mds",
+              "article": "S21.G00.62.002, CCH-11",
+              "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+              "citation": "Les codes motif suivants sont autorisés selon le code nature du contrat"
+            },
+            {
+              "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt",
+              "emetteur": "gip_mds",
+              "article": "S21.G00.62.002, CCH-11",
+              "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+              "citation": "031 - fin de contrat à durée déterminée ou fin d'accueil occasionnel autorisé pour le code nature de contrat de travail"
+            }
+          ]
         },
         "motif_par_defaut": {
           "valeur": "031",
@@ -2456,11 +2586,22 @@
       "fin_de_contrat": {
         "quoi": "Le bloc S21.G00.62, le mois où le contrat se termine.",
         "source": {
-          "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt",
-          "emetteur": "gip_mds",
-          "article": "S21.G00.62.002, CCH-11",
-          "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-          "citation": "Les codes motif suivants sont autorisés selon le code nature du contrat"
+          "sources": [
+            {
+              "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt",
+              "emetteur": "gip_mds",
+              "article": "S21.G00.62.002, CCH-11",
+              "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+              "citation": "Les codes motif suivants sont autorisés selon le code nature du contrat"
+            },
+            {
+              "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt",
+              "emetteur": "gip_mds",
+              "article": "S21.G00.62.002, CCH-11",
+              "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+              "citation": "081 - fin de contrat d'apprentissage"
+            }
+          ]
         },
         "motif_par_defaut": {
           "valeur": "081",
@@ -2813,11 +2954,22 @@
       "fin_de_contrat": {
         "quoi": "Le bloc S21.G00.62, le mois où le contrat se termine.",
         "source": {
-          "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt",
-          "emetteur": "gip_mds",
-          "article": "S21.G00.62.002, CCH-11",
-          "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-          "citation": "Les codes motif suivants sont autorisés selon le code nature du contrat"
+          "sources": [
+            {
+              "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt",
+              "emetteur": "gip_mds",
+              "article": "S21.G00.62.002, CCH-11",
+              "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+              "citation": "Les codes motif suivants sont autorisés selon le code nature du contrat"
+            },
+            {
+              "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt",
+              "emetteur": "gip_mds",
+              "article": "S21.G00.62.002, CCH-11",
+              "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+              "citation": "031 - fin de contrat à durée déterminée ou fin d'accueil occasionnel autorisé pour le code nature de contrat de travail"
+            }
+          ]
         },
         "motif_par_defaut": {
           "valeur": "031",
@@ -3145,11 +3297,22 @@
       "fin_de_contrat": {
         "quoi": "Le bloc S21.G00.62, le mois où le stage se termine.",
         "source": {
-          "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt",
-          "emetteur": "gip_mds",
-          "article": "S21.G00.62.002, CCH-11",
-          "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-          "citation": "Les codes motif suivants sont autorisés selon le code nature du contrat"
+          "sources": [
+            {
+              "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt",
+              "emetteur": "gip_mds",
+              "article": "S21.G00.62.002, CCH-11",
+              "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+              "citation": "Les codes motif suivants sont autorisés selon le code nature du contrat"
+            },
+            {
+              "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt",
+              "emetteur": "gip_mds",
+              "article": "S21.G00.62.002, CCH-11",
+              "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+              "citation": "999 - fin de relation avec l’employeur (autres que contrat de travail, convention ou mandat)"
+            }
+          ]
         },
         "motif_par_defaut": {
           "valeur": "999",

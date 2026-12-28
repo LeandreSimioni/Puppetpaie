@@ -420,11 +420,7 @@ impl Lecture<'_> {
             regroupement => {
                 // Un regroupement qu'un bulletin importe imprime sur une ligne : ses cotisations au bareme vont toutes au
                 // meme organisme, sans composants, ou la ligne est a repartir.
-                let ids: &[IdDeCotisation] = match regroupement {
-                    RegroupementDeComparaison::Autres => &RegroupementDeComparaison::DE_L_EMPLOYEUR_SEUL,
-                    RegroupementDeComparaison::Convention => &RegroupementDeComparaison::DE_LA_CONVENTION,
-                    _ => &RegroupementDeComparaison::DE_L_APEC,
-                };
+                let ids = regroupement.cotisations()?;
                 let mut seul: Option<CleDOrganisme> = None;
                 for id in ids.iter() {
                     let Some(r) = pile.rubrique(id) else { continue };

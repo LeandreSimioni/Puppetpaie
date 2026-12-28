@@ -358,6 +358,35 @@ pub fn relire<T: DeserializeOwned>(t: &(impl serde::Serialize + ?Sized), phrase:
 #[serde(transparent)]
 pub struct Objet(pub(crate) serde_json::Map<String, Value>);
 
+/// UN FICHIER DE LA COMPAGNIE ECRIT AVANT QUE CHAQUE SOURCE PORTE SON LIEN, lu en `T` : une `source` sans lien se lit et ne
+/// dit rien, le reste se lit tel qu'ecrit.
+pub struct SansSourceSansLien<T>(pub T);
+
+impl<'de, T: DeserializeOwned> serde::Deserialize<'de> for SansSourceSansLien<T> {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<SansSourceSansLien<T>, D::Error> {
+        fn retirer(v: &mut Value) {
+            match v {
+                Value::Object(o) => {
+                    let sans_lien = |s: &Value| match s.get("sources").and_then(Value::as_array) {
+                        Some(plusieurs) => plusieurs.iter().any(|x| x.get("lien").is_none()),
+                        None => s.get("lien").is_none(),
+                    };
+                    if o.get("source").is_some_and(sans_lien) {
+                        o.remove("source");
+                    }
+                    o.values_mut().for_each(retirer);
+                }
+                Value::Array(a) => a.iter_mut().for_each(retirer),
+                Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {}
+            }
+        }
+        let mut v = Value::deserialize(d)?;
+        retirer(&mut v);
+        // Dans son texte, comme `lire` : un nombre n'y passe jamais par un flottant.
+        serde_json::from_str(&v.to_string()).map(SansSourceSansLien).map_err(serde::de::Error::custom)
+    }
+}
+
 /// Un objet, et rien d'autre.
 impl<'de> serde::Deserialize<'de> for Objet {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Objet, D::Error> {

@@ -62,7 +62,7 @@ recharger la page reprend ce qui est saisi et déposé, fermer l'onglet efface t
     manqué ; ni nom, ni NIR, ni montant) et l'envoie par l'envoi de la démo. Quand aucune n'a rien à faire ni de paie
     sous le minimum, la liste se replie (« 9 pièces lues ▸ voir la liste », sa marque dite par la route) ;
   - « ▸ Avancé » (`avance`), replié : ce que la route y range (l'allocation visée, l'année de chômage et ses
-    graphiques, ce que coûte le travail à l'employeur, les dates d'embauche, et ce que dit chaque pièce, avec les bouts d'image à vérifier), dessiné comme le reste. Rien
+    graphiques, ce que coûte le travail à l'employeur, et ce que dit chaque pièce, avec les bouts d'image à vérifier), dessiné comme le reste. Rien
     de cela ne se montre hors d'« Avancé ».
   - pour qui cherche « Maladie, maternité » (tickets 728 et 843) : la réponse dit le droit, « 16,00 € par jour, 44 jours »
     et le net, ou pourquoi rien n'est payé, ou ce qu'il reste à dire ; puis « Votre arrêt » (`arret` : la case des arrêts et

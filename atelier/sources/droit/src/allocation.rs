@@ -8,8 +8,8 @@
 //! - L'ALLOCATION JOURNALIERE, ESTIMEE (art. 14 et 16) : AJ = A + B + C, A du salaire de reference, B des heures
 //!   travaillees, C de l'allocation journaliere minimale ; pas moins que le plancher de l'annexe, pas plus que le plafond ;
 //!   sur les 365 jours, avec les diviseurs de l'annexe.
-//! - LA LIMITE DU SALAIRE DE REFERENCE (art. 11 §3) : chaque paie n'y compte qu'a quatre fois son plafond
-//!   (`salaire_limite`, `facteur_vise`).
+//! - LA LIMITE DU SALAIRE DE REFERENCE (art. 11 §3) : chaque paie n'y compte qu'a la limite de ses dates
+//!   (`Allocation::limite_des_paies`, `salaire_limite`, `facteur_vise`).
 //!
 //! - LE SALAIRE ANNUEL DE REFERENCE (art. 11 §2) : le salaire de reference ramene a l'annee, quand des periodes de
 //!   maternite, d'adoption ou d'affection de longue duree comptent dans les heures (`SalaireAnnuel`).
@@ -26,8 +26,10 @@ use std::sync::{Arc, OnceLock};
 use crate::contexte::IdSalarie;
 use crate::cumul::{derniere_fin, fenetre_des_droits, jours_qui_allongent, position, Constantes, Declare, PeriodeIndemnisee, Position};
 use crate::emplois::AnnexeChomage;
+use crate::plafond::Pss;
 use crate::source::{regle, regles, Fondement};
-use socle::date::{Duree, EnJours, EnMois, Jour};
+use socle::date::{Duree, EnJours, EnMois, Jour, Periode};
+use socle::mois::Annee;
 use socle::arrondi::{Arrondi, ArrondiMontre};
 use socle::echec::R;
 use socle::valeur_de_texte::{Borne, Diviseur, FractionDeTexte};
@@ -292,9 +294,11 @@ regle! {
 }
 
 regle! {
-    /// La limite du salaire de reference (art. 11 §3, art. 49) : les plafonds d'une paie qu'il compte au plus.
+    /// La limite du salaire de reference (art. 11 §3, art. 49) : les plafonds de la Securite sociale qu'un mois compte au plus, et la
+    /// part de cette somme qu'un jour d'un mois incomplet compte.
     pub struct LimiteDuSalaire {
         pub plafonds_par_paie: Coefficient,
+        pub par_jour: FractionDeTexte,
     }
 }
 
@@ -442,9 +446,26 @@ impl Allocation {
         Ok(Visee::Salaire(sr.au_centime()))
     }
 
-    /// LA LIMITE D'UNE PAIE dans le salaire de reference (art. 11 §3) : quatre fois son plafond.
-    pub fn limite_de_la_paie(&self, plafond_de_la_paie: Montant) -> Montant {
-        (plafond_de_la_paie * self.limite_du_salaire.plafonds_par_paie).au_centime()
+    /// LA LIMITE DES PAIES D'UN EMPLOYEUR dans le salaire de reference (art. 11 §3 ; la circulaire les limite « employeur par
+    /// employeur »), sur les jours de leurs `periodes`, chacun une fois : pour un mois entier, le plafond mensuel des
+    /// contributions ; pour chaque jour d'un mois incomplet, le plafond d'un jour (`LimiteDuSalaire::par_jour`). Aucune quand
+    /// `pss` ne connait pas le plafond d'une de leurs annees.
+    pub fn limite_des_paies(&self, periodes: &[Periode], pss: &dyn Fn(Annee) -> R<Option<Pss>>) -> R<Option<Montant>> {
+        let regle = &self.limite_du_salaire;
+        let mut par_mois: std::collections::BTreeMap<socle::mois::Mois, std::collections::BTreeSet<Jour>> = std::collections::BTreeMap::new();
+        for j in periodes.iter().flat_map(Periode::jours) {
+            par_mois.entry(j.mois_civil()).or_default().insert(j);
+        }
+        let mut limite = Montant::ZERO;
+        for (mois, jours) in par_mois {
+            let Some(pss) = pss(mois.annee())? else { return Ok(None) };
+            let mensuel = pss.mensuel() * regle.plafonds_par_paie;
+            limite += match Periode::du_mois(mois).jours().all(|j| jours.contains(&j)) {
+                true => mensuel,
+                false => regle.par_jour.de(mensuel).fois(socle::compte::Compte::de(jours)),
+            };
+        }
+        Ok(Some(limite.au_centime()))
     }
 }
 
@@ -488,8 +509,8 @@ pub enum Visee {
 
 // ------------------------------------------------------------------ la limite du salaire de reference
 
-/// LE SALAIRE DE REFERENCE QUE COMPTENT LES PAIES `paies` (chacune son brut, et sa limite, `Allocation::limite_de_la_paie` ;
-/// aucune : son plafond ne se connait pas, et elle compte entiere, l'appelant disant ce qu'il suppose), chacune augmentee
+/// LE SALAIRE DE REFERENCE QUE COMPTENT LES PAIES `paies` (chacune son brut, et sa limite, `Allocation::limite_des_paies` ;
+/// aucune : ses dates ne la disent pas, et elle compte entiere, l'appelant disant ce qu'il suppose), chacune augmentee
 /// du facteur `k` : la somme, chaque paie sous sa limite (art. 11 §3).
 pub fn salaire_limite(paies: &[(Montant, Option<Montant>)], k: Coefficient) -> Montant {
     paies
@@ -646,7 +667,9 @@ pub fn affiliation_des_droits(c: &Constantes, r: &Readmission, lignes: &[Declare
 /// LA FIN DE CONTRAT QUI A OUVERT LE DROIT PRECEDENT, que dit la date anniversaire `anniversaire` : douze mois avant
 /// (art. 9 §1 c : « la date anniversaire correspondant au terme des douze mois suivant la fin du contrat de travail
 /// retenue pour l'ouverture »). Aucune ligne qui finit ce jour ou
-/// avant ne compte a la readmission (art. 9 §1 a, `affiliation`).
+/// avant ne compte a la readmission (art. 9 §1 a, `affiliation`). Apres une clause de rattrapage, la date anniversaire est
+/// fixee « par dérogation, au terme des douze mois suivant la précédente date anniversaire » (art. 9 §1 e) : cette fin en est
+/// alors douze mois avant aussi, et non la fin d'un contrat.
 pub fn fin_qui_a_ouvert(anniversaire: Jour) -> R<Jour> {
     anniversaire.avant(allocation()?.date_anniversaire.apres)
 }

@@ -697,11 +697,7 @@ const FACULTATIVES: &str = "COTISATIONS ET CONTRIBUTIONS SOCIALES FACULTATIVES";
 /// obligatoire par un accord de branche, et non par la loi, est facultative.
 ///
 /// La caisse des Conges Spectacles : dans « Autres charges dues par l'employeur », et non sur une ligne
-/// a elle, que le modele ne nomme pas. FAQ du BOSS, Q 11 (l. 173-174) : « Est-il possible d'afficher des lignes
-/// supplémentaires pour certaines contributions propres à un secteur d'activité [...] (ex : BTP [...]) ? Non, il convient
-/// de regrouper certaines contributions particulières dans les rubriques « autres » prévues à cet effet » ; Q 12
-/// (l. 175-178) : « totaliser les contributions légales à la charge exclusive de l'employeur dans la rubrique « Autres
-/// charges dues par l'employeur » ». La caisse est propre au secteur, legale (C. trav. L. 3141-32 et D. 7121-40,
+/// a elle, que le modele ne nomme pas (`regles::LignesDuBulletin::propres_au_spectacle`). La caisse est propre au secteur, legale (C. trav. L. 3141-32 et D. 7121-40,
 /// atelier/reference/sources/code-du-travail/articles-20261013.md : l'employeur du spectacle « s'affilie ») et a la seule
 /// charge de l'employeur (le bareme n'a pas de taux salarial). Thalie sante des intermittents de meme (Q 11) : propre
 /// au secteur, a la seule charge de l'employeur (le bareme n'a pas de taux salarial) : la cotisation au service de sante
@@ -709,16 +705,22 @@ const FACULTATIVES: &str = "COTISATIONS ET CONTRIBUTIONS SOCIALES FACULTATIVES";
 /// Bourse » ; la 1285, art. XVIII.1 : « Thalie Santé (ex-CMB) » ; `conventions/`).
 ///
 /// Une garantie de prevoyance de la paie (`garanties`, `engagement::calcul::garanties_de_prevoyance`) est facultative.
-fn rang(l: &engagement::calcul::LigneCotisation, garanties: &[IdDeCotisation]) -> Rang {
+fn rang(l: &engagement::calcul::LigneCotisation, garanties: &[IdDeCotisation]) -> R<Rang> {
     let seule_employeur = l.taux_sal.is_none() && l.montant_sal.est_nul();
     if garanties.contains(&l.id) {
-        return Rang::Facultative(PREVOYANCE);
+        return Ok(Rang::Facultative(PREVOYANCE));
     }
     let id = &l.id;
-    if Regroupement::DE_L_APEC.contains(id) {
-        return Rang::Ligne(5, APEC);
+    match Regroupement::de_la_cotisation(id, seule_employeur)? {
+        Some(Regroupement::Apec) => return Ok(Rang::Ligne(5, APEC)),
+        Some(Regroupement::Autres) => return Ok(Rang::Autres),
+        Some(Regroupement::Convention) => return Ok(Rang::Ligne(8, CONVENTION)),
+        Some(Regroupement::Cotisation(_) | Regroupement::Total(_)) | None => {}
     }
-    if [cot::MALADIE, cot::REGIME_LOCAL, cot::MUTUELLE].contains(id) {
+    if seule_employeur && droit::regles::regles()?.lignes_du_bulletin.propres_au_spectacle.cotisations.contains(id) {
+        return Ok(Rang::Autres);
+    }
+    Ok(if [cot::MALADIE, cot::REGIME_LOCAL, cot::MUTUELLE].contains(id) {
         Rang::Sante
     } else if *id == cot::ATMP {
         Rang::Ligne(1, ATMP)
@@ -728,10 +730,6 @@ fn rang(l: &engagement::calcul::LigneCotisation, garanties: &[IdDeCotisation]) -
         Rang::Ligne(3, FAMILLE)
     } else if *id == cot::CHOMAGE {
         Rang::Ligne(4, CHOMAGE)
-    } else if seule_employeur && (Regroupement::DE_L_EMPLOYEUR_SEUL.contains(id) || [cot::CONGES_SPEC, cot::THALIE, cot::THALIE_TB].contains(id)) {
-        Rang::Autres
-    } else if Regroupement::DE_LA_CONVENTION.contains(id) {
-        Rang::Ligne(8, CONVENTION)
     } else if *id == cot::CSG_DED {
         Rang::Ligne(9, CSG_DEDUCTIBLE)
     } else if *id == cot::CSG_CRDS_ND {
@@ -744,7 +742,7 @@ fn rang(l: &engagement::calcul::LigneCotisation, garanties: &[IdDeCotisation]) -
         Rang::Allegement
     } else {
         Rang::Hors(l.famille.clone())
-    }
+    })
 }
 
 /// L'ordre du modele : santé, accidents du travail, retraite, famille, chomage, Apec, autres charges, cotisations
@@ -767,17 +765,17 @@ fn obligatoire(r: &Rang) -> bool {
 
 /// Les lignes de cotisation d'une paie, groupees par rang dans l'ordre du modele (un tri stable : les familles que le
 /// moteur ne range pas gardent leur ordre entre elles, et les lignes d'un rang celui du moteur).
-fn rangees<'p>(p: &'p Paie, garanties: &[IdDeCotisation]) -> Vec<(Rang, Vec<&'p engagement::calcul::LigneCotisation>)> {
+fn rangees<'p>(p: &'p Paie, garanties: &[IdDeCotisation]) -> R<Vec<(Rang, Vec<&'p engagement::calcul::LigneCotisation>)>> {
     let mut rangees: Vec<(Rang, Vec<&engagement::calcul::LigneCotisation>)> = Vec::new();
     for l in &p.lignes {
-        let r = rang(l, garanties);
+        let r = rang(l, garanties)?;
         match rangees.iter_mut().find(|(x, _)| *x == r) {
             Some((_, v)) => v.push(l),
             None => rangees.push((r, vec![l])),
         }
     }
     rangees.sort_by_key(|(r, _)| ordre(r));
-    rangees
+    Ok(rangees)
 }
 
 /// Le libelle qu'une ligne de « Santé » ou de « Retraite » prend du modele ; celles qu'il ne nomme pas (le regime
@@ -902,7 +900,7 @@ fn somme_des_rangs(
 /// Aucun montant ne change : chaque ligne de la paie s'imprime une fois, et les trois sommes refont les totaux de la
 /// paie (sinon refus).
 fn tableau_modele(p: &Paie, garanties: &[IdDeCotisation]) -> R<Vec<Ligne>> {
-    let rangees = rangees(p, garanties);
+    let rangees = rangees(p, garanties)?;
     let (oblig_sal, oblig_pat) = somme_des_rangs(&rangees, &obligatoire);
     let (fac_sal, fac_pat) = somme_des_rangs(&rangees, &|r| matches!(r, Rang::Facultative(_)));
     let (all_sal, all_pat) = somme_des_rangs(&rangees, &|r| *r == Rang::Allegement);
@@ -1066,7 +1064,7 @@ pub enum RangeeDuDetail {
 /// (C. trav. R. 3243-1, 8°, a) ; les exonerations, puis leur total ; les facultatives (voir `tableau_modele`). Chaque ligne
 /// de la paie y est une fois, suivie des contributions qu'elle regroupe. `pile` : la pile de la paie.
 pub fn detail_des_cotisations(p: &Paie, pile: &Pile, garanties: &[IdDeCotisation]) -> R<Vec<RangeeDuDetail>> {
-    let rangees = rangees(p, garanties);
+    let rangees = rangees(p, garanties)?;
     let lignes = |lignes: &[&engagement::calcul::LigneCotisation]| -> R<Vec<RangeeDuDetail>> {
         let mut out = Vec::new();
         for l in lignes {

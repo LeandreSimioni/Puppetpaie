@@ -291,7 +291,7 @@ qui compte pour une journée de travail.
 | Q5 heures | **pas de `heures_forfait`** | 5 h faites sont 5 h ; aucun texte n'en accorde d'autres |
 | Q5 compte_pour | `droits_et_montant` | ce n'est pas de l'enseignement |
 | Q6 déclaration | **rien** | c'est du salaire : il part dans le brut, sans code à lui |
-| Q7 source | le texte qui fixe la durée de service, IDCC 3090 | jamais vide |
+| Q7 note | le texte qui fixe la durée de service, IDCC 3090 | ce que la compagnie veut en dire |
 
 ```json
 "filage": {
@@ -302,7 +302,7 @@ qui compte pour une journée de travail.
   "soumis": true,
   "imposable": true,
   "conges_spectacles": true,
-  "source": "IDCC 3090, clauses ... : le service de filage. Heures saisies, aucune forfaitisation."
+  "note": "IDCC 3090, clauses ... : le service de filage. Heures saisies, aucune forfaitisation."
 }
 ```
 
@@ -311,7 +311,7 @@ dans le catalogue livré : celui-ci ne décrit aucune compagnie, il décrit ce
 que la réglementation permet de payer. Ce fichier est daté comme toute la
 configuration de la compagnie : chaque champ s'y écrit
 `[{"valeur": …}, {"depuis": "AAAA-MM-JJ", "valeur": …}]` (la première valeur
-de tout temps, chaque suivante à partir de sa date), et le calcul lit la
+de tout temps, chaque suivante à partir de sa date), sauf `note`, un simple texte, et le calcul lit la
 rubrique à la date de la période payée (`catalogue::catalogue(racine, jour)`). Si le filage relevait d'un texte de
 branche, sa place serait dans `logiciel/donnees/rubriques-base.json` — même partage que
 le barème.

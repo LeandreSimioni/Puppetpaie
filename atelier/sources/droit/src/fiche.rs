@@ -442,7 +442,7 @@ texte_borne! {
     /// 252-256 : `atelier/reference/norme-dpae/v5.3_FormatDPAE_EMAIL.txt`, l. 277-283) ; la DSN aussi (S10.G00.01.005,
     /// S21.G00.06.005, S21.G00.11.004, X [5,5] : `logiciel/donnees/formats-dsn-base.json`). Saisi, il se range sans aucun
     /// blanc (« 75 011 » s'ecrit « 75011 »).
-    pub struct CodePostal : Exactement 5 "caractères" par caracteres rangee par sans_blancs, sorte Chiffres,
+    pub struct CodePostal : Exactement 5 "chiffres" par caracteres rangee par sans_blancs, sorte Chiffres,
         "« {texte} » a {n} caractères : un code postal en a {max}, ce que la DPAE et la DSN écrivent (norme DPAE v5.3, \
 zone « Code postal de l'établissement » ; DSN, S21.G00.11.004). Corrigez-le";
 }
@@ -3908,6 +3908,8 @@ choix! {
     }
 }
 
+impl socle::valeur_de_texte::Designation for MotifNonAssujettissement {}
+
 impl socle::valeur_de_texte::ValeurDeTexte for MotifNonAssujettissement {
     fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         <Self as serde::Deserialize>::deserialize(d)
@@ -4724,7 +4726,6 @@ fiche! {
     notes {
         /// Ce que la rubrique est, et pourquoi elle est ainsi (une rubrique sortie des choix : pourquoi).
         note,
-        source,
     }
     memoires {
         /// LA RUBRIQUE DONT ELLE EST LA COPIE (`catalogue::RubriquesDeLaCompagnie::copier`, Leandre, 02/12/2026 : une
@@ -4738,6 +4739,8 @@ fiche! {
         /// ne les choisit pas.
         plafond_mensuel = "plafond_mensuel",
         plafond_annuel_heures = "plafond_annuel_heures",
+        /// LA SOURCE, une case retiree : ce que la compagnie veut en dire est dans sa `note`.
+        source = "source",
     }
 }
 

@@ -32,11 +32,10 @@
 //! parties des rangees), chacune tiree de la declaration de son champ ; la page de puppetpaie.fr les dessine, et qui lit
 //! la reponse en ligne de commande voit les memes.
 //!
-//! LE PLAFOND D'UNE PAIE, pour la limite du salaire de reference (art. 11 §3) : quand il ne se connait pas, la paie compte
-//! entiere (Leandre, 27/11/2026 : « L'estimation sort toujours ») ; la remarque de la paie le dit, dans le detail. Une
-//! paie des pieces qui peut passer sa limite (au-dessus de quatre fois le plus bas plafond possible) et dont le debut
-//! du contrat le dirait se demande par la case « Dates d'embauche » (`debuts`) ; une ligne prevue ne dit que sa fin, et
-//! rien ne se demande pour elle.
+//! LA LIMITE DES PAIES D'UN MOIS CHEZ UN EMPLOYEUR dans le salaire de reference (art. 11 §3) se compte sur leurs jours
+//! (`Allocation::limite_des_paies`).
+//! Une ligne prevue ne dit que sa fin : elle compte entiere (Leandre, 27/11/2026 : « L'estimation sort toujours »), et la
+//! remarque de la paie dit quand elle peut passer sa limite.
 //!
 //! DEUX RECHERCHES, UNE A LA FOIS (`CeQuOnCherche` ; Léandre, 26/12/2026 : « ça devrait être un choix au début ») : le chomage,
 //! que la suite dit, ou l'indemnite d'un arret maladie ou d'un conge maternite, plus bas ; chacune ne calcule et ne rend que
@@ -191,7 +190,6 @@ charge! {
         previsionnel: Option<Vec<LignePrevue<DateOuJourEtMois>>> = legende("Lignes prévues", "le travail à venir, une ligne par engagement : sa fin (le jour et le mois suffisent), ses cachets ou ses \
             heures, sa nature (artiste, technicien, enseignement ou formation ; vide, une ligne d'heures ne compte \
             pas), son brut ; rien ne s'écrit"),
-        debuts: Option<Vec<DebutDUnContrat>> = legende("Dates d'embauche", "la date d'embauche d'une paie des pièces dont la route la demande (la case Dates d'embauche, ses choix), sous le nom de la paie ; absente : rien n'est dit"),
         csg: Option<TauxDeCsg> = legende("Votre CSG sur le chômage", "le taux de CSG de la personne sur son allocation, selon son revenu fiscal de référence ; elle ne compte que quand l'allocation brute passe le plancher de la CSG ; absente, l'année de chômage se dit du taux plein à l'exonération"),
         lu_sur_image: Option<Vec<PieceLueSurImage>> = legende("Pièces lues sur une image", "les mots reconnus sur les pièces dites sur_image : le fichier, et par page la taille de l'image en pixels \
             et chaque mot avec sa boîte [x0, y0, x1, y1] ; absents, ces pièces ne se lisent pas"),
@@ -432,27 +430,6 @@ impl crate::declaration::ValeurDeLaCharge<crate::declaration::ParSaForme> for Pi
     const FORME: Forme = Forme::Objet;
 }
 
-/// LE DEBUT DU CONTRAT D'UNE PAIE DES PIECES, que la route demande quand le plafond de la paie ne se connait pas et que
-/// son brut peut passer sa limite (art. 11 §3) : la paie, par le nom que la route rend (les choix de sa case), et la
-/// date. Une ligne prevue dit le sien dans sa ligne (`LignePrevue::debut`).
-#[derive(Debug, Clone, serde::Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-struct DebutDUnContrat {
-    paie: String,
-    debut: Jour,
-}
-
-/// Les cases du debut du contrat d'une paie : la paie, parmi celles que sa case offre, et la date.
-const PARTIES_D_UN_DEBUT: &[crate::catalogue::Partie] = &[
-    crate::catalogue::Partie { cle: "paie", libelle: Affiche::new("Paie"), forme: Forme::ChoixRendu, toujours: true },
-    crate::catalogue::Partie { cle: "debut", libelle: Affiche::new("Embauche le"), forme: Forme::Date, toujours: true },
-];
-
-/// Dans la charge, le debut du contrat d'une paie est une valeur faite de parties : les debuts, des rangees.
-impl crate::declaration::ValeurDeLaCharge<crate::declaration::ParSaForme> for DebutDUnContrat {
-    const FORME: Forme = Forme::Parties(PARTIES_D_UN_DEBUT);
-}
-
 /// UNE LIGNE PREVUE : un contrat a venir, saisi a la main pour un previsionnel. Sa fin seule (la ligne declaree se situe
 /// par elle, `droit::cumul::Declare` ; son debut ne se demande pas, Léandre, 27/11/2026 : « on s'en fiche ») ; des
 /// cachets ou des heures ; sa nature (`NatureDUneLigne` ; vide, elle se demande : `PaieComptee::annexe_ou`) ; son brut,
@@ -566,11 +543,8 @@ impl crate::declaration::ValeurDeLaCharge<crate::declaration::ParSaForme> for Li
     const FORME: Forme = Forme::Parties(PARTIES_D_UNE_LIGNE_PREVUE);
 }
 
-/// Le bouton qui retire une ligne prevue (une ligne vide attend toujours en bas du tableau), et ceux d'une date
-/// d'embauche.
+/// Le bouton qui retire une ligne prevue (une ligne vide attend toujours en bas du tableau).
 const RETIRER_LA_LIGNE: Affiche = Affiche::new("Retirer la ligne");
-const AJOUTER_UNE_EMBAUCHE: Affiche = Affiche::new("Ajouter une date d'embauche");
-const RETIRER_LA_DATE: Affiche = Affiche::new("Retirer la date d'embauche");
 
 /// LES LIGNES PREVUES SANS PIECE : quand aucune piece ne porte de personne, les lignes de la charge se comptent seules, sous
 /// cette cle (celle de `droit::cumul::Declare`, que la position range ; elle ne se montre pas).
@@ -618,7 +592,7 @@ const REINITIALISER: &str = "Réinitialiser";
 ///   vide quand aucune piece ne porte de personne (`sans_personne`), sinon la date anniversaire seule ;
 /// - le depot ; les pieces deposees, une ligne chacune (`pieces_dites`) ;
 /// - « Avancé » (`AvanceDit`), quand il range quelque chose : le jour du calcul, l'allocation visee quand une allocation s'estime ou que la
-///   charge en dit une, l'annee de chomage, les dates d'embauche quand la route en demande ou que la charge en dit,
+///   charge en dit une, l'annee de chomage,
 ///   et ce qui est lu de chaque piece.
 /// La personne se choisit quand les pieces en portent plusieurs ou que la charge en dit une, meme qu'elles ne portent
 /// plus (`personnes` : ses choix, celles des pieces, et ce qui se dit sous elle ; on la vide pour en sortir).
@@ -700,18 +674,6 @@ fn ecran(
     let parties_des_periodes =
         PARTIES_D_UNE_PERIODE.iter().map(|p| crate::fiches::PartieDeLaFiche::de(p, matches!(p.forme, Forme::Choix(_)).then(|| quoi.clone()))).collect();
     let periodes = case_en_rangees(nom_des_periodes, c.periodes.as_ref().and_then(ValeurDeCase::de), parties_des_periodes, AJOUTER_UNE_PERIODE, RETIRER_LA_PERIODE)?;
-    // LES DATES D'EMBAUCHE : la paie se choisit parmi celles dont la route demande le debut (`embauches`) ; la case se
-    // rend quand une paie le demande, ou que la charge en dit, avec ou sans calcul.
-    let cle_debuts = cle!(ChargeDroitsDesPieces, debuts);
-    let debuts_ecartes: Vec<String> = ecartees.des_rangees(cle_debuts).map(|(_, p)| p.clone()).collect();
-    let dit_des_debuts = c.debuts.as_ref().is_some_and(|d| !d.is_empty()) || !debuts_ecartes.is_empty();
-    let debuts = |embauches: Vec<crate::ouverture::Choix>, dit: Vec<String>| -> R<crate::fiches::CaseDeLaFiche<&'static str>> {
-        let parties = PARTIES_D_UN_DEBUT
-            .iter()
-            .map(|p| crate::fiches::PartieDeLaFiche::de(p, (p.forme == Forme::ChoixRendu).then(|| embauches.clone())))
-            .collect();
-        Ok(case_en_rangees(cle_debuts, c.debuts.as_ref().and_then(ValeurDeCase::de), parties, AJOUTER_UNE_EMBAUCHE, RETIRER_LA_DATE)?.disant(dit.into_iter().chain(debuts_ecartes.iter().cloned()).collect()))
-    };
     // Ce qui se range sous « Avancé », dans l'ordre : d'abord le jour du calcul, pour refaire un calcul passé (Léandre,
     // 05/12/2026 : « simple pour les simple c'est une regle hyper importante pour moi ») ; une indemnite ne l'offre pas,
     // et ne le montre que quand la charge le dit.
@@ -774,7 +736,6 @@ fn ecran(
         }
         None => chomage.then_some(BlocDesDroits::Case(anniversaire)),
     };
-    let mut embauches = (Vec::new(), Vec::new());
     if let Some(x) = du_chomage {
         if x.visee_offerte || c.allocation_visee.is_some() || ecartees.cases.contains_key(cle_visee) {
             let remplie = c.allocation_visee.is_some() || ecartees.cases.contains_key(cle_visee);
@@ -785,13 +746,6 @@ fn ecran(
         }
         avance.extend(x.annee.map(|a| BlocDesDroits::Annee(Box::new(a))));
         avance.extend(x.cout.map(|a| BlocDesDroits::Cout(Box::new(a))));
-        embauches = (x.embauches, x.demande.into_iter().chain(x.debuts_dit).collect());
-    }
-    // Sans calcul, la case des dates d'embauche porte encore ce que la charge y dit (sa paie ne se lit pas, ou pas
-    // encore : des pieces qui se redeposent apres un rechargement), comme celle des paies dites par vous. Elles ne
-    // changent que l'allocation.
-    if chomage && (!embauches.0.is_empty() || dit_des_debuts) {
-        avance.push(BlocDesDroits::Case(debuts(embauches.0, embauches.1)?));
     }
     // LE DEPOT, avant les paies tant qu'aucune piece n'est deposee (sur un telephone, il se voit sans passer un tableau
     // vide) ; apres elles ensuite.
@@ -837,7 +791,7 @@ pub fn route(inst: &Path, nom: Route, charge: &Charge) -> R<Rendu> {
 /// est doux »). Les mots reconnus sur une image (`lu_sur_image`), que la page envoie sans qu'on les tape, se lisent
 /// stricts. Celles d'une seule valeur, puis les listes de rangees ; une modification ecartee garde le nom de sa paie, que
 /// sa phrase dit.
-fn tapees() -> ([&'static str; 6], [socle::forme::RangeesDouces<'static>; 4]) {
+fn tapees() -> ([&'static str; 6], [socle::forme::RangeesDouces<'static>; 3]) {
     use socle::forme::RangeesDouces;
     type C = ChargeDroitsDesPieces;
     let sans_nom = |cle| RangeesDouces { cle, nommee_par: None };
@@ -845,7 +799,6 @@ fn tapees() -> ([&'static str; 6], [socle::forme::RangeesDouces<'static>; 4]) {
         [cle!(C, personne), cle!(C, anniversaire), cle!(C, allocation_visee), cle!(C, csg), cle!(C, jours_france_travail), cle!(C, au)],
         [
             sans_nom(cle!(C, previsionnel)),
-            sans_nom(cle!(C, debuts)),
             RangeesDouces { cle: cle!(C, corrections), nommee_par: Some(cle!(CorrectionDUnePaie, paie)) },
             sans_nom(cle!(C, periodes)),
         ],
@@ -1080,7 +1033,6 @@ fn ce_qu_il_faut_y_mettre(e: &socle::forme::CaseEcartee) -> R<String> {
             (cle!(C, previsionnel), PARTIES_D_UNE_LIGNE_PREVUE),
             (cle!(C, corrections), PARTIES_D_UNE_CORRECTION),
             (cle!(C, periodes), PARTIES_D_UNE_PERIODE),
-            (cle!(C, debuts), PARTIES_D_UN_DEBUT),
         ]
         .into_iter()
         .find_map(|(c, parties)| (c == cle).then_some(parties))
@@ -1140,7 +1092,9 @@ struct Attestee {
     naissance: Option<Jour>,
     periode: Periode,
     paie: PaieDeLaPiece,
-    plafond: SourceDuPlafond,
+    /// Ses dates sont celles d'une paie, et non du contrat : la periode d'un bulletin peut etre le mois entier quand le contrat est
+    /// plus court (R. 3243-1, 5°).
+    dates_d_une_paie: bool,
     /// Artiste ou technicien, quand la piece le dit (la case d'une AEM, le statut ou l'emploi d'un bulletin) ; aucun :
     /// elle ne le dit pas.
     statut: Option<droit::fiche::Statut>,
@@ -1249,58 +1203,6 @@ fn salaire_d_enseignement(inst: &Path, b: &import::bulletin_lu::BulletinLu) -> R
         }
     }
     Ok(Some(total))
-}
-
-/// D'OU VIENT LE PLAFOND D'UNE PAIE (le plafond de la Securite sociale de sa periode, `droit::plafond`), pour la limite du
-/// salaire de reference (annexes, art. 11 §3) : celui que le bulletin imprime ; celui que le moteur calcule depuis le
-/// contrat (`contrat`, entier quand la piece le dit : il dit si l'engagement d'un artiste est court) et la periode de la
-/// paie. Le contrat ne se demande que quand la periode ne suffit pas : un artiste dont la paie fait moins de cinq jours
-/// (`plafond_de`). La periode d'un bulletin est celle qu'il paie (R. 3243-1, 5°) : elle peut etre le mois entier quand le
-/// contrat est plus court ; le plafond s'y calcule alors au mois, plus haut que celui du contrat, et la limite de la paie
-/// est trop haute (INFERENCE : la periode payee d'un intermittent est celle de son contrat) ; une note de l'estimation le
-/// dit, pour chaque paie dont la periode est un mois entier (`estimer`). Une ligne prevue ne dit que sa fin
-/// (`SansDebut`) : elle n'a ni contrat ni periode, son plafond ne se connait pas, et elle compte entiere.
-///
-/// D'où vient le plafond d'une paie des pièces : imprimé, calculé du contrat, à calculer du contrat d'un bulletin, ou
-/// inconnu d'une ligne prévue qui ne dit que sa fin) ; pourquoi il ne se connaît pas ; une paie dont le plafond ne se
-/// connaît pas, qui compte entière (sa plus basse limite possible, au-dessus de laquelle l'estimation la suppose non
-/// limitée ; `PlafondInconnu` ; `PlafondSuppose`.
-#[derive(Clone, Debug)]
-enum SourceDuPlafond {
-    Imprime(Montant),
-    DuContrat { contrat: Option<Periode>, paie: Periode },
-    SansDebut,
-}
-
-/// POURQUOI LE PLAFOND D'UNE PAIE NE SE CONNAIT PAS : la phrase, et si la date de debut de son contrat le dirait.
-struct PlafondInconnu {
-    raison: String,
-    le_debut_le_dit: bool,
-}
-
-impl SourceDuPlafond {
-    /// La meme, avec la date de debut `debut` que la charge dit du contrat de la paie (`debuts`) : le contrat va de ce
-    /// debut a la fin de la paie, et la paie n'en prend que ce qui est dans sa periode (INFERENCE : le debut ne se demande
-    /// que pour une paie de moins de cinq jours, qui n'est pas un mois entier ; elle finit avec son contrat) ; un debut
-    /// apres la fin de la paie ne dit rien, et la note le dit. Une ligne prevue n'a pas de debut : sa source reste ce
-    /// qu'elle est.
-    fn avec_le_debut(&self, debut: Jour) -> Option<SourceDuPlafond> {
-        let paie = match self {
-            SourceDuPlafond::DuContrat { contrat: None, paie } => *paie,
-            SourceDuPlafond::Imprime(_) | SourceDuPlafond::DuContrat { contrat: Some(_), .. } | SourceDuPlafond::SansDebut => return Some(self.clone()),
-        };
-        let contrat = Periode::du_au(debut, paie.fin()).ok()?;
-        let paie = Periode::du_au(debut.max(paie.debut()), paie.fin()).ok()?;
-        Some(SourceDuPlafond::DuContrat { contrat: Some(contrat), paie })
-    }
-}
-
-/// Le plafond que le bulletin imprime, colonne de la periode (`NomDeCumul::Plafond`).
-fn plafond_imprime(b: &import::bulletin_lu::BulletinLu) -> Option<Montant> {
-    b.cumuls.iter().find_map(|(n, c)| match (n, c) {
-        (import::bulletin_lu::NomDeCumul::Plafond, import::bulletin_lu::Cumul::Euros(e)) => e.periode,
-        _ => None,
-    })
 }
 
 /// La cle de l'employeur que dit une piece ; aucune quand elle ne dit ni Siren ni raison sociale.
@@ -1755,9 +1657,7 @@ fn piece_en_image(
             naissance,
             periode,
             paie: PaieDeLaPiece::Attestee { ligne, source, bloc },
-            // Le plafond imprime ne se prend pas d'une image : rien sur la page ne le verifie ; il se calcule sur la
-            // periode, comme pour une piece qui n'en imprime pas.
-            plafond: SourceDuPlafond::DuContrat { contrat: None, paie: periode },
+            dates_d_une_paie: true,
             sur_image: Some(PaieACorriger { lue: telle_que_lue, correction: rang }),
             // Ce que coute une paie ne se prend pas d'une image : seuls la periode, les compteurs et le brut s'en lisent.
             cout: None,
@@ -2307,7 +2207,7 @@ fn contrat_qui_ne_compte_pas(periode: Option<Periode>, raison: &str) -> String {
 /// pour un certificat (`statut_et_metier`). Sans numero de securite sociale, sans dates, sans Siret ou sans numero
 /// d'objet, il ne compte pas, et sa ligne le
 /// dit, avec quoi faire. Une unite dont une ligne ne se lit pas (des cachets a virgule), ou qu'aucune ligne ne dit, reste
-/// vide : la paie la demande (`PaieComptee::manque`). Ses dates sont celles du contrat : son plafond s'y calcule.
+/// vide : la paie la demande (`PaieComptee::manque`). Ses dates sont celles du contrat.
 fn contrat_depose(c: import::contrat_lu::ContratImprime, nom: &str, seules: &mut Seules, pieces: &mut DitDesPieces, attestees: &mut Vec<Attestee>) -> R<()> {
     use droit::catalogue::Unite;
     use engagement::ligne::QuantiteDeLigne;
@@ -2381,7 +2281,7 @@ fn contrat_depose(c: import::contrat_lu::ContratImprime, nom: &str, seules: &mut
         naissance: None,
         periode,
         paie: PaieDeLaPiece::Contrat { heures, cachets, brut: c.brut, numero_objet: Some(numero_objet) },
-        plafond: SourceDuPlafond::DuContrat { contrat: Some(periode), paie: periode },
+        dates_d_une_paie: false,
         statut,
         salaire_d_enseignement: None,
         sur_image: None,
@@ -2526,7 +2426,7 @@ fn lire_le_dossier(
                         periode,
                         paie: PaieDeLaPiece::Attestee { ligne, source: Source::Certificat, bloc: BlocDImport::Certificats },
                         // Les dates du certificat sont celles du contrat (« DEBUT », « FIN » : `certificat_lu`).
-                        plafond: SourceDuPlafond::DuContrat { contrat: Some(periode), paie: periode },
+                        dates_d_une_paie: false,
                         statut,
                         salaire_d_enseignement: None,
                         sur_image: None,
@@ -2568,19 +2468,12 @@ fn lire_le_dossier(
                                 continue;
                             }
                         };
-                        // Le contrat entier, quand l'AEM imprime son embauche et sa fin : il dit si l'engagement est court.
-                        // Une embauche apres la fin : les dates de l'AEM sont incoherentes, la route le dit, et le
-                        // contrat entier ne se connait pas.
-                        let contrat_imprime = match (a.embauche, a.fin_contrat) {
-                            (Some(d), Some(f)) => match Periode::du_au(d, f) {
-                                Ok(c) => Some(c),
-                                Err(_) => {
-                                    pieces.dire(&nom, &format!("{} {}son embauche, le {}, est après la fin de son contrat, le {} : vérifiez ses dates.", sorte_dite(sorte).0, dates_lues(Some(periode)), d.jj_mm_aaaa(), f.jj_mm_aaaa()));
-                                    None
-                                }
-                            },
-                            _ => None,
-                        };
+                        // Une embauche apres la fin : les dates de l'AEM sont incoherentes, la route le dit.
+                        if let (Some(d), Some(f)) = (a.embauche, a.fin_contrat) {
+                            if d > f {
+                                pieces.dire(&nom, &format!("{} {}son embauche, le {}, est après la fin de son contrat, le {} : vérifiez ses dates.", sorte_dite(sorte).0, dates_lues(Some(periode)), d.jj_mm_aaaa(), f.jj_mm_aaaa()));
+                            }
+                        }
                         let lue = cle_d_employeur(a.employeur.siret.as_ref().map(droit::fiche::Siret::siren), a.employeur.raison_sociale.as_ref());
                         let piece = match formulaire.is_some() {
                             true => format!("{}, page {}, du {} au {}", nom, p.page, periode.debut().jj_mm_aaaa(), periode.fin().jj_mm_aaaa()),
@@ -2609,7 +2502,7 @@ fn lire_le_dossier(
                             naissance: a.identite.naissance.and_then(|n| n.jour()),
                             periode,
                             paie: PaieDeLaPiece::Attestee { ligne, source: Source::Aem, bloc: BlocDImport::AemPdf },
-                            plafond: SourceDuPlafond::DuContrat { contrat: contrat_imprime, paie: periode },
+                            dates_d_une_paie: false,
                             statut,
                             salaire_d_enseignement: None,
                             sur_image: None,
@@ -2765,7 +2658,7 @@ fn lire_le_dossier(
                 naissance: None,
                 periode: c.periode,
                 paie: PaieDeLaPiece::Attestee { ligne: import::dsn_aem::ligne_du_contrat(&c, None), source: Source::Aem, bloc: BlocDImport::Declarations },
-                plafond: SourceDuPlafond::DuContrat { contrat: Some(c.periode), paie: c.periode },
+                dates_d_une_paie: false,
                 // L'enregistrement d'une AEM deposee ne dit pas l'annexe que la route lirait.
                 statut: None,
                 salaire_d_enseignement: None,
@@ -2822,10 +2715,7 @@ fn lire_le_dossier(
             naissance: b.salarie.identite.naissance.and_then(|n| n.jour()),
             periode: b.periode,
             paie: PaieDeLaPiece::Attestee { ligne, source: Source::Bulletin, bloc: BlocDImport::Bulletins },
-            plafond: match plafond_imprime(b) {
-                Some(m) => SourceDuPlafond::Imprime(m),
-                None => SourceDuPlafond::DuContrat { contrat: None, paie: b.periode },
-            },
+            dates_d_une_paie: true,
         });
         minimum_du_bulletin(inst, &bulletins, i, &mut pieces, &mut non_comparees)?;
         // Une lecture pour l'editeur seul : ce qui l'empeche se dit au fil, et la page compte ce bulletin.
@@ -3099,9 +2989,9 @@ pub(crate) fn noter_les_minimums_non_compares(inst: &Path, pieces: &PiecesCompar
 // ------------------------------------------------------------------ les paies comptees
 
 /// UNE PAIE COMPTEE : un contrat qu'une piece atteste, chez son employeur, une fois ; ou une ligne prevue. Ce qu'elle
-/// compte (un compteur que la piece ne dit pas reste vide), et d'ou vient son plafond.
+/// compte (un compteur que la piece ne dit pas reste vide).
 struct PaieComptee {
-    /// Son nom, tel que la route le rend et que la charge le reprend (`debuts`) : sa piece (le fichier pose, sa page), ou
+    /// Son nom, tel que la route le rend et que la charge le reprend (`corrections`) : sa piece (le fichier pose, sa page), ou
     /// le contrat prevu.
     id: String,
     /// Son employeur ; aucun : une ligne prevue, qui n'en a pas.
@@ -3122,7 +3012,8 @@ struct PaieComptee {
     brut: Option<Montant>,
     /// Le salaire de son enseignement, quand sa piece le dit a part (`Attestee::salaire_d_enseignement`).
     salaire_d_enseignement: Option<Montant>,
-    plafond: SourceDuPlafond,
+    /// Ses dates sont celles d'une paie, et non du contrat (`Attestee::dates_d_une_paie`).
+    dates_d_une_paie: bool,
     /// Une ligne prevue : son rang dans les lignes prevues de la charge (la rangee qui se saisit dans le tableau des
     /// paies) ; aucun : une paie qu'une piece atteste.
     prevue: Option<usize>,
@@ -3489,7 +3380,7 @@ fn retenues(attestees: &[Attestee], nir: &Nir, au: Jour, quand_meme: Option<&[St
         guichet.retenues.push((k.fichier.clone(), k.periode, k.employeur.clone(), DejaAtteste::Contrat));
         out.push(PaieComptee {
             id: k.piece.clone(),
-            plafond: k.plafond.clone(),
+            dates_d_une_paie: k.dates_d_une_paie,
             employeur: Some(employeur_dit(&k.employeur, raison)),
             employeur_de_la_ligne: employeur_de_la_ligne(&k.employeur),
             debut: Some(k.periode.debut()),
@@ -3521,7 +3412,7 @@ fn retenues(attestees: &[Attestee], nir: &Nir, au: Jour, quand_meme: Option<&[St
                 continue;
             };
             // La piece d'ou vient le contrat retenu (sa copie, sa page, des dates qui contiennent les siennes : le reste d'un
-            // certificat n'en a qu'une part) : son nom et son plafond. Le registre ne retient que des contrats de ces
+            // certificat n'en a qu'une part) : son nom, et ce que disent ses dates. Le registre ne retient que des contrats de ces
             // pieces : une piece qui ne se retrouve pas est un defaut du logiciel.
             let Some(x) = siennes().find(|x| x.periode.croise(&periode) == Some(periode) && x.ligne().is_some_and(|l| l.contrat.fichier == a.fichier && l.contrat.page == a.page)) else {
                 return Err(socle::echec::erreur(
@@ -3529,8 +3420,8 @@ fn retenues(attestees: &[Attestee], nir: &Nir, au: Jour, quand_meme: Option<&[St
                     format!(socle::du_logiciel!("La pièce de la paie du {} au {} ne se retrouve pas."), periode.debut().jj_mm_aaaa(), periode.fin().jj_mm_aaaa()),
                 ));
             };
-            let (id, plafond, salaire_d_enseignement, a_corriger, fichier, cout) =
-                (x.piece.clone(), x.plafond.clone(), x.salaire_d_enseignement, x.sur_image.clone(), Some(x.fichier.clone()), x.cout);
+            let (id, dates_d_une_paie, salaire_d_enseignement, a_corriger, fichier, cout) =
+                (x.piece.clone(), x.dates_d_une_paie, x.salaire_d_enseignement, x.sur_image.clone(), Some(x.fichier.clone()), x.cout);
             // Son annexe : celle que dit sa piece, ou une autre piece du meme contrat (une AEM ecartee).
             let dite = siennes()
                 .filter(|x| x.employeur == cle && x.periode.croise(&periode) == Some(periode))
@@ -3540,7 +3431,7 @@ fn retenues(attestees: &[Attestee], nir: &Nir, au: Jour, quand_meme: Option<&[St
             guichet.retenues.push((x.fichier.clone(), periode, cle.clone(), DejaAtteste::Piece(a.atteste_par)));
             out.push(PaieComptee {
                 id,
-                plafond,
+                dates_d_une_paie,
                 employeur: Some(employeur.clone()),
                 employeur_de_la_ligne: employeur_de_la_ligne(&cle),
                 debut: Some(periode.debut()),
@@ -3585,9 +3476,6 @@ fn completees(comptees: &mut [PaieComptee], corrections: Option<&[CorrectionDUne
                 corrigees.push(format!("la fin ({} lue, {} dite)", p.fin.jj_mm_aaaa(), fin.jj_mm_aaaa()));
                 p.debut = p.debut.map(|d| d.min(fin));
                 p.fin = fin;
-                if let SourceDuPlafond::DuContrat { paie, .. } = &mut p.plafond {
-                    *paie = Periode::du_au(paie.debut().min(fin), fin)?;
-                }
             }
             corriger(&mut p.cachets, c.cachets, "les cachets", &mut corrigees);
             corriger(&mut p.heures, c.heures, "les heures", &mut corrigees);
@@ -3651,7 +3539,7 @@ fn prevues(lignes: &[LignePrevue], rangs: &[usize], sous: &mut [String]) -> R<Ve
             a_corriger: None,
             imprime_tout: true,
             fichier: None,
-            plafond: SourceDuPlafond::SansDebut,
+            dates_d_une_paie: false,
             prevue: Some(rang),
             annexe,
             cout: None,
@@ -3760,19 +3648,18 @@ fn tableau_des_paies(paies: &[&PaieComptee], lignes: &[LignePrevue], base: Optio
     Ok(TableauRendu::de(colonnes, rangees).intitule("Vos paies").saisissant(saisie))
 }
 
-/// LES PAIES DU SALAIRE DE REFERENCE D'UNE ANNEXE, en tableau : le brut de chacune, son plafond et sa limite (quatre
-/// plafonds, art. 11 §3), ce qu'elle y compte, et pourquoi son plafond ne se connait pas.
+/// LES PAIES DU SALAIRE DE REFERENCE D'UNE ANNEXE, en tableau, celles d'un mois chez un employeur sur une ligne : leur brut,
+/// leur limite (art. 11 §3), ce qu'elles y comptent, et pourquoi leur limite ne se connait pas.
 fn tableau_du_salaire(lignes: Vec<Vec<Option<String>>>) -> TableauRendu {
     let colonnes = vec![
         ColonneRendue::de_texte("Période"),
         ColonneRendue::de_texte("Employeur"),
         ColonneRendue::de_nombres("Brut"),
-        ColonneRendue::de_nombres("Plafond"),
         ColonneRendue::de_nombres("Limite"),
         ColonneRendue::de_nombres("Compte"),
         ColonneRendue::discrete("Remarque"),
     ];
-    TableauRendu::de_lignes(colonnes, lignes).intitule("Le salaire de référence, paie par paie")
+    TableauRendu::de_lignes(colonnes, lignes).intitule("Le salaire de référence, par employeur et par mois")
 }
 
 /// L'allocation de l'annexe de la personne, estimee : ses parties, leur somme, le salaire de reference, ce qui est
@@ -4049,17 +3936,13 @@ struct CalculDesDroits {
 }
 
 /// CE QUE LE CHOMAGE RANGE SOUS « AVANCÉ » : l'allocation visee (si elle s'offre, et sa reponse), l'annee de chomage, ce que
-/// coute le travail a l'employeur, les dates d'embauche.
+/// coute le travail a l'employeur.
 struct AvanceDuChomage {
     visee_offerte: bool,
     visee: Option<String>,
     annee: Option<AnneeDite>,
     /// Quand chaque paie des 12 mois dit son cout.
     cout: Option<CoutDuTravailDit>,
-    embauches: Vec<crate::ouverture::Choix>,
-    demande: Option<String>,
-    /// Ce que la case des dates d'embauche dit d'une rangee dont la paie n'est plus dans les paies.
-    debuts_dit: Vec<String>,
 }
 
 /// LES TEXTES D'UN CALCUL, sous lui, replies : les mots de chacun, et son lien (Léandre, 26/12/2026 : « avec les mots du
@@ -4921,62 +4804,10 @@ fn droits_des_pieces(inst: &Path, ecartees: Ecartees) -> R<DroitsDesPieces> {
     Ok(DroitsDesPieces { phrase, ecran })
 }
 
-/// Le plafond de la Securite sociale de l'annee `an`, tel que le bareme livre le porte a son 1er janvier.
-fn pss(an: Annee) -> R<droit::plafond::Pss> {
-    match droit::contexte::socle_livre_au(&an.premier_jour())? {
-        Ok(socle) => Ok(socle.plafond_securite_sociale.pss()),
-        Err(_) => Err(socle::refus!("le plafond de la Sécurité sociale de {} manque", an)),
-    }
-}
-
-
-/// LE PLAFOND D'UNE PAIE (`droit::plafond`) : celui que le bulletin imprime ; sinon celui que le moteur calcule, pour un
-/// artiste (`artiste`, l'annexe X) ou un technicien ; ou la raison pour laquelle il ne se connait pas. Un artiste engage
-/// moins de cinq jours a le plafond de ses journees de travail (arrete du 24/01/1975, art. 3, al. 2) : la piece ne les
-/// date pas, sauf un contrat d'un seul jour.
-fn plafond_de(s: &SourceDuPlafond, artiste: bool) -> Result<Montant, PlafondInconnu> {
-    use droit::plafond::{duree_courte, engagement_court, plafond_de_la_periode, plafond_urssaf, JoursSansRemuneration};
-    let inconnu = |raison: &str, le_debut_le_dit: bool| PlafondInconnu { raison: raison.to_string(), le_debut_le_dit };
-    let illisible = |e: socle::echec::Echec| inconnu(e.phrase.as_ref(), false);
-    let (contrat, paie) = match s {
-        SourceDuPlafond::Imprime(m) => return Ok(*m),
-        SourceDuPlafond::DuContrat { contrat, paie } => (contrat, paie),
-        SourceDuPlafond::SansDebut => return Err(inconnu("une ligne prévue ne dit que sa fin", false)),
-    };
-    let court = match contrat {
-        Some(c) => engagement_court(c, artiste).map_err(&illisible)?,
-        None if !artiste || !duree_courte(paie.duree()).map_err(&illisible)? => false,
-        None => {
-            let regles = droit::regles::regles().map_err(&illisible)?;
-            let court = regles.plafond_d_un_artiste.engagement.nombre();
-            return Err(inconnu(&format!("la pièce ne dit pas la date d'embauche : l'engagement de l'artiste peut être de moins de {}", court), true));
-        }
-    };
-    let r = match (court, contrat) {
-        (false, _) => plafond_de_la_periode(paie, &JoursSansRemuneration::aucun(), None, &pss),
-        (true, Some(c)) if c.duree() == Duree::UN_JOUR => plafond_urssaf(c, true, &pss, &[c.debut()]),
-        (true, _) => {
-            let court = droit::regles::regles().map_err(&illisible)?.plafond_d_un_artiste.engagement.nombre();
-            return Err(inconnu(&format!("un artiste engagé moins de {} a le plafond de ses journées de travail, que la pièce ne date pas", court), false));
-        }
-    };
-    r.map_err(|e| PlafondInconnu { raison: e.phrase.to_string(), le_debut_le_dit: false })
-}
-
-/// LE PLUS BAS PLAFOND QU'UNE PAIE QUI FINIT LE `fin` PEUT AVOIR, par `droit::plafond` : le plafond du mois au prorata
-/// d'un jour (un contrat d'un jour, ou un jour paye d'un contrat plus long) ; pour un artiste, aussi celui d'un
-/// engagement court d'une journee de travail (douze fois le plafond horaire, arrete du 24/01/1975, art. 3, al. 2) : le
-/// plus petit des deux.
-fn plafond_le_plus_bas(fin: Jour, artiste: bool) -> Result<Montant, PlafondInconnu> {
-    use droit::plafond::{plafond_de_la_periode, plafond_urssaf, JoursSansRemuneration};
-    let inconnu = |e: socle::echec::Echec| PlafondInconnu { raison: e.phrase.to_string(), le_debut_le_dit: false };
-    let jour = Periode::du_au(fin, fin).map_err(inconnu)?;
-    let au_prorata = plafond_de_la_periode(&jour, &JoursSansRemuneration::aucun(), None, &pss).map_err(inconnu)?;
-    if !artiste {
-        return Ok(au_prorata);
-    }
-    let court = plafond_urssaf(&jour, true, &pss, &[fin]).map_err(inconnu)?;
-    Ok(au_prorata.min(court))
+/// Le plafond de la Securite sociale de l'annee `an`, tel que le bareme livre le porte a son 1er janvier ; aucun quand le
+/// logiciel n'a pas cette annee.
+fn pss(an: Annee) -> R<Option<droit::plafond::Pss>> {
+    Ok(droit::contexte::socle_livre_au(&an.premier_jour())?.ok().map(|socle| socle.plafond_securite_sociale.pss()))
 }
 
 /// Ce que la route dit de la personne `nir` (aucune : les lignes prevues seules) : la reponse a ce qu'elle
@@ -5290,24 +5121,12 @@ fn chomage_d_une_personne(attestees: &[Attestee], nir: Option<&Nir>, nom: Option
     // L'ANNEXE : chaque paie la sienne, ou celle de base ; celle qui a le plus d'heures s'applique (`AnnexesDesPaies`).
     let annexes = annexes_des_paies(comptees, &fenetre, &aff.position.constantes);
     let appliquee = annexes.appliquee();
-    // Les debuts de contrat que la charge dit des paies des pieces, par le nom de leur paie ; un nom qu'aucune ne porte se
-    // dit sur la case.
-    let mut debuts: BTreeMap<String, Jour> = BTreeMap::new();
-    let mut debuts_dit = Vec::new();
-    for d in c.debuts.iter().flatten() {
-        if comptees.iter().any(|p| p.id == d.paie && p.prevue.is_none()) {
-            debuts.insert(d.paie.clone(), d.debut);
-        } else {
-            debuts_dit.push(format!("L'embauche du {} ne compte pas : sa paie n'est plus dans vos paies. Choisissez sa paie dans la liste.",d.debut.jj_mm_aaaa()));
-        }
-    }
     // L'ALLOCATION, quand les heures sont la : sous l'annexe qui s'applique, le chiffre exact (Léandre, 27/11/2026 : « il
     // n'y a pas de environ, c'est un calcul exact ») ; sans elle, la reponse dit ce qu'elle attend.
-    let mut supposees: BTreeMap<String, (Option<Montant>, bool)> = BTreeMap::new();
     let mut precisions = Vec::new();
     // `Err` : elle ne s'estime pas, et la reponse dit pourquoi.
     let estimee = match (atteintes, appliquee) {
-        (true, AnnexeAppliquee::Une(a)) => Some(estimer(&t, &aff, &dans_la_fenetre, a, annexes.base, c.allocation_visee, fin, &debuts, &mut supposees, &mut notes, &mut precisions)?),
+        (true, AnnexeAppliquee::Une(a)) => Some(estimer(&t, &aff, &dans_la_fenetre, a, c.allocation_visee, fin, &mut notes, &mut precisions)?),
         (true, AnnexeAppliquee::Egales) | (false, _) => None,
     };
     // L'ANNEE DE CHOMAGE QUI VIENT, quand l'allocation s'estime (`droit::annee_de_chomage`).
@@ -5452,23 +5271,6 @@ fn chomage_d_une_personne(attestees: &[Attestee], nir: Option<&Nir>, nom: Option
             }
         }
     };
-    // Une paie des pieces dont le debut dirait le plafond se demande par la case « Dates d'embauche » ; ce que
-    // l'estimation suppose sans pouvoir le demander va dans le detail. Une date d'embauche deja dite reste un choix de
-    // sa case, meme quand elle a comble la demande.
-    let demandees = |p: &&PaieComptee| supposees.get(&p.id).is_some_and(|(_, le_debut_le_dit)| *le_debut_le_dit);
-    let embauches: Vec<crate::ouverture::Choix> = comptees
-        .iter()
-        .filter(|p| p.prevue.is_none() && (demandees(p) || debuts.contains_key(&p.id)))
-        .map(|p| crate::ouverture::Choix::de(&p.id, choix_d_embauche(p)))
-        .collect();
-    let demande = demande_dite(&supposees);
-    let demande = match (demande, embauches.is_empty()) {
-        (Some(d), true) => {
-            notes.push(d);
-            None
-        }
-        (d, _) => d,
-    };
     let (estimation, visee) = match estimee {
         Some(Ok((e, v))) => (Some(e), v),
         Some(Err(_)) | None => (None, None),
@@ -5543,7 +5345,7 @@ fn chomage_d_une_personne(attestees: &[Attestee], nir: Option<&Nir>, nom: Option
         manque: a_partir.manque.au_centieme(),
         estimation,
     };
-    let chomage = AvanceDuChomage { visee_offerte: details.estimation.is_some(), visee: visee.as_ref().map(|v| v.reponse.clone()), annee, cout, embauches, demande, debuts_dit };
+    let chomage = AvanceDuChomage { visee_offerte: details.estimation.is_some(), visee: visee.as_ref().map(|v| v.reponse.clone()), annee, cout };
     let annexe_dite = match appliquee {
         AnnexeAppliquee::Une(a) => Some(a),
         AnnexeAppliquee::Egales => None,
@@ -5607,29 +5409,6 @@ fn majuscule(s: &str) -> String {
     c.next().into_iter().flat_map(char::to_uppercase).chain(c).collect()
 }
 
-/// Le libelle d'une paie des pieces parmi les choix des dates d'embauche : ses dates, son employeur.
-fn choix_d_embauche(x: &PaieComptee) -> String {
-    majuscule(&x.en_mots())
-}
-
-/// LA PHRASE QUI DIT CE QUE L'ESTIMATION SUPPOSE, une fois pour toutes les paies `supposees` (par leur nom : la plus
-/// basse limite au-dessus de laquelle chacune peut etre limitee, aucune quand elle ne se connait pas, et si le debut de
-/// son contrat le dirait) : une paie au-dessus de la plus basse de ces limites peut etre limitee si elle a dure peu de
-/// jours ; la phrase demande quand elle a commence, quand cela le dirait. Aucune : rien n'est suppose.
-fn demande_dite(supposees: &BTreeMap<String, (Option<Montant>, bool)>) -> Option<String> {
-    if supposees.is_empty() {
-        return None;
-    }
-    let paie = match supposees.values().filter_map(|(limite, _)| *limite).min() {
-        Some(seuil) => format!("Une paie de plus de {}", euros(seuil)),
-        None => "Une paie".to_string(),
-    };
-    Some(match supposees.values().any(|(_, le_debut_le_dit)| *le_debut_le_dit) {
-        true => format!("{} peut être limitée si elle a duré peu de jours : dites quand elle a commencé.", paie),
-        false => format!("{} peut être limitée si elle a duré peu de jours ; ses pièces ne permettent pas de le savoir.", paie),
-    })
-}
-
 /// POURQUOI LE JOUR BUTOIR, en une phrase des details : ce qui sort de la fenetre le lendemain (les paies qui comptent a
 /// la `veille`, ce jour-la, et plus le lendemain ; sinon un jour d'un arret ou d'un conge qui compte cinq heures,
 /// art. 3 §3), et ce qui manquera alors (art. 3).
@@ -5669,30 +5448,23 @@ fn par_periode(r: &droit::allocation::Readmission) -> String {
 
 /// L'ALLOCATION DE L'ANNEXE `annexe` sur la fenetre de `aff`, et ce que demande l'allocation `visee` ; `Err` quand elle
 /// ne s'estime pas : pourquoi, en mots, que la reponse dit en tete. Le salaire de
-/// reference : le brut des paies de la fenetre, chacune sous sa limite (quatre fois son plafond, annexes, art. 11 §3) ;
+/// reference : le brut des paies de la fenetre, celles d'un mois chez un employeur sous leur limite (annexes, art. 11 §3) ;
 /// une paie toute d'enseignement en sort, et le salaire de l'enseignement d'une paie qui le dit a part
 /// (`PaieComptee::brut_de_reference` ; guide de France Travail,
 /// `chomage-intermittents/francetravail-guide-intermittents-20261020.txt` : « les salaires au titre des heures
 /// d'enseignement ne sont pas retenus dans le SR ») ; une paie qui mele l'enseignement a d'autres heures sans dire son
 /// salaire a part : rien ne s'estime, et la raison dit laquelle. Les heures travaillees : celles du montant (sans
 /// l'enseignement : `Position::heures_montant`). Sur les 365 jours, les diviseurs de A et B sont ceux de l'annexe.
-/// UNE PAIE DONT LE PLAFOND NE SE CONNAIT PAS compte entiere (Leandre, 27/11/2026 : « L'estimation sort toujours ») ;
-/// quand son brut passe quatre fois le plus bas plafond qu'elle puisse avoir (`plafond_le_plus_bas`), elle peut etre
-/// limitee : l'estimation le suppose, la remarque de la paie le dit, et une paie des pieces entre dans `supposees` (son
-/// nom : cette plus basse limite, et si le debut de son contrat dirait son plafond), d'ou la route tire sa seule
-/// demande (`demande_dite`). Une ligne prevue, qui ne dit que sa fin, compte entiere sans rien demander (Léandre,
-/// 27/11/2026).
+/// UNE LIGNE PREVUE, qui ne dit que sa fin, compte entiere sans rien demander (Leandre, 27/11/2026) ; quand son brut passe la
+/// limite d'une paie d'un jour, elle peut etre limitee : l'estimation suppose que non, et la remarque de la paie le dit.
 #[allow(clippy::too_many_arguments)]
 fn estimer(
     t: &Allocation,
     aff: &Affiliation,
     paies: &[&PaieComptee],
     annexe: AnnexeChomage,
-    base: Option<AnnexeChomage>,
     visee: Option<Montant>,
     fin: Jour,
-    debuts: &BTreeMap<String, Jour>,
-    supposees: &mut BTreeMap<String, (Option<Montant>, bool)>,
     notes: &mut Vec<String>,
     precisions: &mut Vec<String>,
 ) -> R<Result<(EstimationDite, Option<ViseeCalculee>), String>> {
@@ -5732,82 +5504,66 @@ fn estimer(
         "Estimation : l'allocation par jour se dit après la participation retraite de {}, avant la CSG et la CRDS, qui se prennent ensuite ; l'année de chômage compte en plus le délai d'attente et les franchises.",
         taux_dit(t.participation.taux)
     ));
-    // Combien de fois son plafond une paie compte au plus.
+    // Combien de plafonds de la Securite sociale un mois compte au plus.
     let fois = socle::texte::virgule(t.limite_du_salaire.plafonds_par_paie);
-    // D'ou vient le plafond de chaque paie, avec le debut de son contrat quand la charge le dit (`debuts`).
-    let mut sources = Vec::new();
-    for x in &du_salaire {
-        let s = match debuts.get(&x.id) {
-            Some(d) => match x.plafond.avec_le_debut(*d) {
-                Some(s) => s,
-                None => {
-                    notes.push(format!("Le début dit pour {} ({}) est après sa fin : il ne dit rien.", x.en_mots(), d.jj_mm_aaaa()));
-                    x.plafond.clone()
-                }
-            },
-            None => x.plafond.clone(),
-        };
-        // Une paie sans plafond imprime ni contrat dont la periode est un mois entier : le plafond est celui du mois
-        // (`SourceDuPlafond`, l'inference qu'elle ne fait que dire).
-        if let SourceDuPlafond::DuContrat { contrat: None, paie } = &s {
-            if *paie == Periode::du_mois(paie.debut().mois_civil()) {
-                notes.push(format!(
-                    "Sans plafond imprimé, {} paie le mois entier : sa limite se calcule sur le plafond du mois, peut-être plus haut que celui de son emploi ; l'estimation peut être trop haute.",
-                    x.en_mots()
-                ));
-            }
+    let limite_d_un_jour = |x: &PaieComptee| t.limite_des_paies(&[Periode::du_jour(x.fin)], &pss);
+    // Un bulletin qui paie le mois entier : son contrat a pu etre plus court.
+    for x in du_salaire.iter().filter(|x| x.dates_d_une_paie) {
+        let du_mois = x.debut.is_some_and(|d| Periode::du_au(d, x.fin).is_ok_and(|p| p == Periode::du_mois(d.mois_civil())));
+        if du_mois && limite_d_un_jour(x)?.is_some_and(|l| x.brut_de_reference().is_some_and(|b| b > l)) {
+            notes.push(format!("{} paie le mois entier : si le contrat a été plus court, sa limite est plus basse, et l'estimation peut être trop haute.", majuscule(&x.en_mots())));
         }
-        sources.push(s);
     }
+    // LES PAIES D'UN MOIS CHEZ UN EMPLOYEUR se limitent ensemble ; une ligne qui ne dit que sa fin reste seule.
+    let mut ensemble: Vec<Vec<&PaieComptee>> = Vec::new();
+    for x in du_salaire.iter().filter(|x| x.brut_de_reference().is_some()) {
+        let du_meme = |y: &&PaieComptee| y.debut.is_some() && y.employeur == x.employeur && y.fin.mois_civil() == x.fin.mois_civil();
+        let groupe = match x.debut.is_some() && x.employeur.is_some() {
+            true => ensemble.iter_mut().find(|g| g.iter().all(du_meme)),
+            false => None,
+        };
+        match groupe {
+            Some(g) => g.push(x),
+            None => ensemble.push(vec![x]),
+        }
+    }
+    const PLAFOND_INCONNU: &str = "le logiciel n'a pas le plafond de la Sécurité sociale de cette année : elle compte entière";
     let mut lignes = Vec::new();
     let mut bruts: Vec<(Montant, Option<Montant>)> = Vec::new();
-    let mut a_viser: Vec<(&PaieComptee, Montant, Option<Montant>)> = Vec::new();
-    let mut inconnues: Vec<PlafondSuppose> = Vec::new();
-    let mut approchees: Vec<bool> = Vec::new();
+    let mut a_viser: Vec<(&PaieComptee, Montant)> = Vec::new();
+    let mut inconnues: Vec<LimiteSupposee> = Vec::new();
+    let mut approchee = false;
     // Ce que chaque mois compte au salaire de reference (le mois de la fin de chaque paie, comme ses heures : `Declare::mois`).
     let mut du_mois: BTreeMap<socle::mois::Mois, Montant> = BTreeMap::new();
-    for (x, source) in du_salaire.iter().zip(&sources) {
-        let Some(brut) = x.brut_de_reference() else { continue };
-        // Le plafond d'une paie est celui de son emploi : artiste quand son annexe est la X. Une paie dont l'annexe ne se
-        // dit pas prend celle qui s'applique, dont son activite est « considérée comme relevant » (circulaire Unedic
-        // 2018-04, fiche 1, § 2.3.1, `unedic-circulaire-2018-04-annexes-8-10.txt` l. 2271-2272 ; INFERENCE : la phrase
-        // range les activites pour le chomage, le plafond de la Securite sociale suit l'emploi).
-        let artiste = match x.annexe_ou(base) {
-            Some(a) => a == AnnexeChomage::X,
-            None => annexe == AnnexeChomage::X,
-        };
-        // Un plafond qui ne se connait pas : la paie compte entiere. Sous quatre fois le plafond d'un contrat d'un
-        // jour, elle ne passe pas sa limite, quel que soit le contrat ; au-dessus, l'estimation suppose qu'elle ne la
-        // passe pas, et une paie des pieces le fait savoir (`supposees`).
-        let (plafond_paie, limite, note) = match plafond_de(source, artiste) {
-            Ok(m) => (Some(m), Some(t.limite_de_la_paie(m)), None),
-            Err(inconnu) => {
-                let (au_plus_bas, note) = match plafond_le_plus_bas(x.fin, artiste) {
-                    Ok(bas) => {
-                        let l = t.limite_de_la_paie(bas);
-                        match brut <= l {
-                            true => (Some(l), format!("son plafond ne se connaît pas ({}) ; son brut ne passe pas {}, {} fois le plafond d'un emploi d'un jour : il compte entier", inconnu.raison, euros(l), fois)),
-                            false => (Some(l), format!("son plafond ne se connaît pas ({}) ; son brut passe {}, {} fois le plafond d'un emploi d'un jour : il compte entier, comme s'il ne passait pas sa limite", inconnu.raison, euros(l), fois)),
-                        }
-                    }
-                    Err(bas) => (None, format!("son plafond ne se connaît pas ({}), ni le plus bas qu'il puisse être ({}) : il compte entier, comme s'il ne passait pas sa limite", inconnu.raison, bas.raison)),
-                };
-                if au_plus_bas.is_none_or(|l| brut > l) {
-                    approchees.push(x.prevue.is_some());
-                    if x.prevue.is_none() {
-                        supposer(supposees, x, au_plus_bas, inconnu.le_debut_le_dit);
-                    }
+    for g in &ensemble {
+        let siens: Vec<(&PaieComptee, Montant)> = g.iter().filter_map(|x| x.brut_de_reference().map(|b| (*x, b))).collect();
+        let brut: Montant = siens.iter().map(|(_, b)| *b).sum();
+        let periodes = g.iter().filter_map(|x| x.debut.map(|d| Periode::du_au(d, x.fin))).collect::<Result<Vec<_>, _>>()?;
+        let Some(premiere) = g.first() else { continue };
+        let (limite, note) = match periodes.is_empty() {
+            false => match t.limite_des_paies(&periodes, &pss)? {
+                Some(l) => (Some(l), None),
+                None => (None, Some(PLAFOND_INCONNU.to_string())),
+            },
+            true => match limite_d_un_jour(premiere)? {
+                Some(au_plus_bas) => {
+                    approchee |= brut > au_plus_bas;
+                    let note = match brut > au_plus_bas {
+                        true => format!("elle ne dit que sa fin : elle compte entière ; si elle ne dure qu'un jour, elle ne compte que {}", euros(au_plus_bas)),
+                        false => "elle ne dit que sa fin : elle compte entière".to_string(),
+                    };
+                    inconnues.push(LimiteSupposee { rang: bruts.len(), au_plus_bas });
+                    (None, Some(note))
                 }
-                // Une ligne prevue aussi : la visee dit ce qu'elle suppose d'elle (`viser`), sans rien demander.
-                inconnues.push(PlafondSuppose { rang: bruts.len(), limite: au_plus_bas, le_debut_le_dit: inconnu.le_debut_le_dit, paie: x });
-                (None, None, Some(note))
-            }
+                None => (None, Some(PLAFOND_INCONNU.to_string())),
+            },
         };
         let compte = droit::allocation::salaire_limite(&[(brut, limite)], Coefficient::UN);
-        *du_mois.entry(x.fin.mois_civil()).or_insert(Montant::ZERO) += compte;
+        *du_mois.entry(premiere.fin.mois_civil()).or_insert(Montant::ZERO) += compte;
         bruts.push((brut, limite));
-        a_viser.push((**x, brut, limite));
-        lignes.push(vec![Some(x.dates()), x.employeur.clone(), Some(euros(brut)), plafond_paie.map(euros), limite.map(euros), Some(euros(compte)), note]);
+        a_viser.extend(siens);
+        let dates = g.iter().map(|x| x.dates()).collect::<Vec<_>>().join(", ");
+        lignes.push(vec![Some(dates), premiere.employeur.clone(), Some(euros(brut)), limite.map(euros), Some(euros(compte)), note]);
     }
     // LA PAIE DE CE QUI DEPASSE LA LIMITE D'UN MOIS sort du salaire de reference (annexes VIII et X, art. 12 §2,
     // `plafond-intermittents/unedic-annexe10-convention-20241115.txt` l. 513-516, `…annexe8…` l. 537 : « Sont également
@@ -5848,7 +5604,7 @@ fn estimer(
         Some(BorneDeLAllocation::Plafond) => format!(" ; le calcul donne {}, le plafond est de {}", euros(e.calculee), euros(e.plafond)),
         None => String::new(),
     };
-    let limitee = if sr < total { format!(" ; les paies ne comptent qu'à {} fois leur plafond : {} de salaire, {} retenus", fois, euros(total), euros(sr)) } else { String::new() };
+    let limitee = if sr < total { format!(" ; chaque mois ne compte qu'à {} plafonds de la Sécurité sociale, par jour s'il est incomplet : {} de salaire, {} retenus", fois, euros(total), euros(sr)) } else { String::new() };
     precisions.push(format!(
         "{} : A {} pour {} de salaire {}de référence, B {} pour {} h, C {}{}{}.",
         annexe_dite(annexe),
@@ -5863,12 +5619,12 @@ fn estimer(
     ));
     // EN BREF (Léandre, 28/11/2026 : « C'est beaucoup trop bavard ») : le salaire de reference, l'allocation par jour,
     // et ce qui la rend approchee.
-    let n = lignes.len();
+    let n = a_viser.len();
     let mut resume = vec![match (n, sr < total) {
         (0, _) => format!("Salaire de référence : {}, aucune paie ne dit son brut.", euros(sr)),
-        (1, true) => format!("Salaire de référence : {}, votre paie ({}), comptée à {} fois son plafond au plus.", euros(sr), euros(total), fois),
+        (1, true) => format!("Salaire de référence : {}, votre paie ({}), comptée à {} plafonds de la Sécurité sociale par mois au plus.", euros(sr), euros(total), fois),
         (1, false) => format!("Salaire de référence : {}, votre paie.", euros(sr)),
-        (_, true) => format!("Salaire de référence : {}, vos {} paies ({}), chacune comptée à {} fois son plafond au plus.", euros(sr), n, euros(total), fois),
+        (_, true) => format!("Salaire de référence : {}, vos {} paies ({}), comptées à {} plafonds de la Sécurité sociale par mois au plus.", euros(sr), n, euros(total), fois),
         (_, false) => format!("Salaire de référence : {}, vos {} paies.", euros(sr), n),
     }];
     if let Some(a) = &annuel {
@@ -5896,17 +5652,11 @@ fn estimer(
     });
     let (_, _, apres) = droit::annee_de_chomage::participation_retraite(t, annexe, de_la_partie_a, heures_du_salaire_journalier(t, aff), e.retenue)?;
     resume.push(format!("Moins {} de participation retraite : {} par jour.", euros(e.retenue - apres), euros(apres)));
-    // Approchee : une paie au plafond inconnu dont le brut pourrait passer sa limite, et que l'estimation compte entiere.
-    if !approchees.is_empty() {
-        let toutes_prevues = approchees.iter().all(|prevue| *prevue);
-        resume.push(match (toutes_prevues, approchees.len()) {
-            (true, _) => "Montant approché, faute de bulletins.".to_string(),
-            (false, 1) => "Montant approché : le plafond d'une paie ne se connaît pas.".to_string(),
-            (false, k) => format!("Montant approché : le plafond de {} paies ne se connaît pas.", k),
-        });
+    if approchee {
+        resume.push("Montant approché, faute de bulletins.".to_string());
     }
     let visee = match visee {
-        Some(v) => Some(viser(t, annexe, v, sr, refaire.annuel, nht, heures_du_salaire_journalier(t, aff), plafond, &refaire.bruts, &a_viser, &inconnues, supposees)?),
+        Some(v) => Some(viser(t, annexe, v, sr, refaire.annuel, nht, heures_du_salaire_journalier(t, aff), plafond, &refaire.bruts, &a_viser, &inconnues)?),
         None => None,
     };
     let estimation = EstimationDite {
@@ -5924,27 +5674,11 @@ fn estimer(
     Ok(Ok((estimation, visee)))
 }
 
-/// LA PAIE `x`, QUE L'ESTIMATION SUPPOSE NON LIMITEE, dans `supposees` (`estimer`) : la plus basse de ses limites
-/// possibles, d'une annexe a l'autre (`limite`, aucune quand elle ne se connait pas), et si le debut de son contrat dirait
-/// son plafond.
-fn supposer(supposees: &mut BTreeMap<String, (Option<Montant>, bool)>, x: &PaieComptee, limite: Option<Montant>, le_debut_le_dit: bool) {
-    let deja = supposees.entry(x.id.clone()).or_insert((limite, le_debut_le_dit));
-    deja.0 = match (deja.0, limite) {
-        (Some(a), Some(b)) => Some(a.min(b)),
-        (a, b) => a.or(b),
-    };
-    deja.1 |= le_debut_le_dit;
-}
-
-/// UNE PAIE DONT LE PLAFOND NE SE CONNAIT PAS, QUI COMPTE ENTIERE : `rang`, sa place parmi les bruts de l'annexe ;
-/// `limite`, quatre fois le plus bas plafond qu'elle puisse avoir (`plafond_le_plus_bas` ; aucune quand il ne se connait
-/// pas) ; si le debut de son contrat dirait son plafond. Au-dessus de cette limite, brute ou augmentee pour une
-/// allocation visee, elle peut etre limitee : l'estimation suppose qu'elle ne l'est pas (`supposer`).
-struct PlafondSuppose<'a> {
+/// UNE LIGNE PREVUE, QUI COMPTE ENTIERE FAUTE DE DEBUT : `rang`, sa place parmi les bruts de l'annexe ; `au_plus_bas`, la limite
+/// d'une paie d'un jour. Au-dessus, elle peut etre limitee : l'estimation suppose que non.
+struct LimiteSupposee {
     rang: usize,
-    limite: Option<Montant>,
-    le_debut_le_dit: bool,
-    paie: &'a PaieComptee,
+    au_plus_bas: Montant,
 }
 
 /// CE QUE L'ALLOCATION `v` DEMANDE SOUS L'ANNEXE `annexe` : le salaire de reference, chaque paie augmentee dans la meme
@@ -5961,9 +5695,8 @@ fn viser(
     heures_sjm: Heures,
     plafond: Montant,
     bruts: &[(Montant, Option<Montant>)],
-    a_viser: &[(&PaieComptee, Montant, Option<Montant>)],
-    inconnues: &[PlafondSuppose],
-    supposees: &mut BTreeMap<String, (Option<Montant>, bool)>,
+    a_viser: &[(&PaieComptee, Montant)],
+    inconnues: &[LimiteSupposee],
 ) -> R<ViseeCalculee> {
     let au_plus = droit::allocation::salaire_au_plus(bruts);
     // Les salaires se disent en salaire de reference, celui des paies ; la partie A prend le salaire annuel de reference
@@ -5989,7 +5722,7 @@ fn viser(
     let fois = socle::texte::virgule(t.limite_du_salaire.plafonds_par_paie);
     let arret = match (au_plus, pour_le_plafond) {
         (Some(m), Some(s)) if m < s => format!(
-            "Ce qui arrête la hausse, c'est la limite des paies : chacune ne compte qu'à {} fois son plafond, soit au plus {} de salaire de référence et {} par jour, avant le plafond de {} par jour.",
+            "Ce qui arrête la hausse, c'est la limite des paies : chacune ne compte qu'à {} plafonds de la Sécurité sociale par mois, soit au plus {} de salaire de référence et {} par jour, avant le plafond de {} par jour.",
             fois,
             euros(m),
             euros(apres_de(m)?),
@@ -5997,7 +5730,7 @@ fn viser(
         ),
         (_, Some(s)) => format!("Au-delà de {} par jour, le plafond, l'allocation ne monte plus : il y faut {} de salaire de référence.", euros(apres_de(s)?), euros(s)),
         (Some(m), None) => format!(
-            "Les paies ne comptent qu'à {} fois leur plafond : au plus {} de salaire de référence, soit {} par jour.",
+            "Les paies ne comptent qu'à {} plafonds de la Sécurité sociale par mois : au plus {} de salaire de référence, soit {} par jour.",
             fois,
             euros(m),
             euros(apres_de(m)?)
@@ -6046,16 +5779,9 @@ fn viser(
             _ => vide(format!("Il faudrait {} de salaire de référence ; les paies de la période comptée n'ont aucun brut à augmenter.", euros(cible))),
         });
     };
-    // Une paie dont le plafond ne se connait pas, augmentee au-dela de la plus basse limite qu'elle puisse avoir : la
-    // visee suppose qu'elle ne la passe pas, et le dit avec ce qui arrete la hausse.
-    let mut suppose = false;
-    for s in inconnues.iter().filter(|s| bruts.get(s.rang).is_some_and(|(b, _)| s.limite.is_none_or(|l| *b * k > l))) {
-        // Une ligne prevue ne dit que sa fin : rien ne se demande pour elle (Léandre, 27/11/2026).
-        if s.paie.prevue.is_none() {
-            supposer(supposees, s.paie, s.limite, s.le_debut_le_dit);
-        }
-        suppose = true;
-    }
+    // Une ligne prevue sans debut, augmentee au-dela de la limite d'une paie d'un jour : la visee suppose qu'elle ne la passe pas,
+    // et le dit avec ce qui arrete la hausse.
+    let suppose = inconnues.iter().any(|s| bruts.get(s.rang).is_some_and(|(b, _)| *b * k > s.au_plus_bas));
     let arret = match suppose {
         true => format!("{} Le calcul suppose que ces paies ne sont pas limitées.", arret),
         false => arret,
@@ -6067,7 +5793,7 @@ fn viser(
     let mut par_paie = BTreeMap::new();
     let (mut en_cachets, mut vise_en_cachets, mut cachets) = (Montant::ZERO, Montant::ZERO, Cachets::ZERO);
     let (mut en_heures, mut vise_en_heures, mut heures) = (Montant::ZERO, Montant::ZERO, Heures::ZERO);
-    for (x, brut, _) in a_viser {
+    for (x, brut) in a_viser {
         let brut_vise = (*brut * k).au_centime();
         par_paie.insert(x.id.clone(), brut_vise);
         let (c, h) = (x.cachets.into_iter().sum::<Cachets>(), x.heures.into_iter().sum::<Heures>());

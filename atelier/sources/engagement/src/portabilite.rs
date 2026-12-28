@@ -33,9 +33,8 @@ pub struct Portabilite {
 /// n'est maintenu (une faute lourde, ou aucune garantie collective).
 pub fn de(ctx: &Contexte, p: &Paie, numero: &crate::numeros::NumeroContrat) -> R<Option<Portabilite>> {
     let racine = &ctx.racine;
-    // Les motifs de fin pour faute lourde (S21.G00.62.002).
-    use droit::natures::MotifDeRupture::{LicenciementFauteLourde, RuptureAnticipeeFauteLourde};
-    if matches!(p.engagement.motif_rupture, Some(LicenciementFauteLourde | RuptureAnticipeeFauteLourde)) {
+    let regles = droit::regles::regles()?;
+    if p.engagement.motif_rupture.is_some_and(|m| regles.garanties_maintenues.sauf.contains(&m)) {
         return Ok(None);
     }
     let objets = crate::stock::Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?.objets()?;

@@ -50,8 +50,6 @@ regle! {
 
 /// Le champ de la fiche Employeur qui dit pourquoi la compagnie ne doit pas la taxe d'apprentissage (un code MNATA).
 pub const CHAMP_MOTIF_TAXE_APPRENTISSAGE: crate::fiche::CaseEntreprise = crate::fiche::CaseEntreprise::TaxeApprentissageMotifNonAssujettissement;
-/// Le motif MNATA 007, « Associations sans but lucratif ».
-pub const MNATA_ASSOCIATIONS: MotifNonAssujettissement = MotifNonAssujettissement::M007;
 /// La table MNATA livree : (code, libelle).
 pub fn motifs_mnata() -> R<Vec<(MotifNonAssujettissement, String)>> {
     static CACHE: OnceLock<Arc<TableMnata>> = OnceLock::new();
@@ -91,8 +89,9 @@ de la DSN (S21.G00.44.004 : {}). {}. Rien n'est écrit.",
 /// (`dsn::solde_taxe_apprentissage`) et le bloc 44 de decembre (`blocs`) lisent cette meme decision : le fichier des
 /// organismes garde ses lignes 992/993, comme ses lignes qui dependent du statut ou de l'effectif.
 pub fn taxe_apprentissage_non_due(ent: &ChampsEntreprise, an: Annee) -> R<bool> {
-    let depuis = crate::regles::regles()?.taxe_d_apprentissage_des_associations.depuis;
-    Ok(motif_de_la_fiche(ent)?.is_some_and(|(code, _)| !(code == MNATA_ASSOCIATIONS && an >= depuis.annee())))
+    let regles = crate::regles::regles()?;
+    let asso = &regles.taxe_d_apprentissage_des_associations;
+    Ok(motif_de_la_fiche(ent)?.is_some_and(|(code, _)| !(code == asso.motif && an >= asso.depuis.annee())))
 }
 
 /// La taxe d'apprentissage des salaires de la periode d'emploi `mois` est-elle due ? Non quand la fiche dit un
@@ -102,7 +101,8 @@ pub fn taxe_apprentissage_non_due(ent: &ChampsEntreprise, an: Annee) -> R<bool> 
 /// individuelle 130 du bloc 81) et le bordereau (`dsn::lignes_bordereau`, `dsn::lignes_regularisees` : CTP 992 et 993)
 /// la lisent ici, pour que les trois faces disent la meme chose.
 pub fn taxe_apprentissage_non_due_au_mois(ent: &ChampsEntreprise, mois: Mois) -> R<bool> {
-    let depuis = crate::regles::regles()?.taxe_d_apprentissage_des_associations.depuis;
-    Ok(motif_de_la_fiche(ent)?.is_some_and(|(code, _)| !(code == MNATA_ASSOCIATIONS && mois >= depuis)))
+    let regles = crate::regles::regles()?;
+    let asso = &regles.taxe_d_apprentissage_des_associations;
+    Ok(motif_de_la_fiche(ent)?.is_some_and(|(code, _)| !(code == asso.motif && mois >= asso.depuis)))
 }
 

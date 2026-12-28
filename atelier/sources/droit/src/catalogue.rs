@@ -686,11 +686,6 @@ crate::source::regle! {
     }
 }
 
-crate::source::regle! {
-    /// LA CSG ET LA CRDS S'Y PRENNENT SANS L'ABATTEMENT pour frais professionnels, dit un texte.
-    pub struct CsgSansAbattement {}
-}
-
 crate::source::regles! {
     /// LE REGIME D'UNE RUBRIQUE (`regimes` de `rubriques-base.json`) : ce que devient la somme d'une de ses lignes. Cotise-t-elle
     /// (CSS L. 242-1), s'impose-t-elle (CGI, art. 79 a 83), entre-t-elle dans l'assiette des Conges Spectacles ? Chaque reponse
@@ -700,8 +695,9 @@ crate::source::regles! {
         pub soumis: ReponseDuRegime,
         pub imposable: ReponseDuRegime,
         pub conges_spectacles: ReponseDuRegime,
-        /// Absent : la CSG s'y prend comme sur un salaire, ou n'y est pas due.
-        pub csg_sans_abattement: Option<CsgSansAbattement>,
+        /// La CSG et la CRDS s'y prennent-elles apres l'abattement pour frais professionnels (CSS L. 136-2) ? Une somme qui
+        /// cotise le dit toujours ; une autre, quand la CSG s'y prend au taux des salaires.
+        pub abattement_de_la_csg: Option<ReponseDuRegime>,
     }
 }
 
@@ -829,6 +825,11 @@ impl Base {
         let rangee = |c: CodeDeRubrique, v: RubriqueLivree, piece: Option<Piece>| {
             let faute = || socle::echec::livree(&const { socle::fichiers::CheminRelatif::du_moteur("rubriques-base.json") }, c.as_str());
             let regime = regimes.get(&v.regime).ok_or_else(faute)?;
+            let csg_sans_abattement = match &regime.abattement_de_la_csg {
+                Some(r) => !r.oui,
+                None if regime.soumis.oui => return Err(faute()),
+                None => false,
+            };
             let mut cases = v.cases;
             for (case, reponse) in [(&mut cases.soumis, &regime.soumis), (&mut cases.imposable, &regime.imposable), (&mut cases.conges_spectacles, &regime.conges_spectacles)] {
                 if case.replace(reponse.oui).is_some() {
@@ -840,7 +841,7 @@ impl Base {
                 heures_deja_comptees: comptees.contains(&c),
                 rupture_d_un_cdi: ruptures.contains(&c),
                 prime_annuelle: annuelles.contains(&c),
-                csg_sans_abattement: regime.csg_sans_abattement.is_some(),
+                csg_sans_abattement,
                 fondement: Some(v.fondement),
             };
             Ok((c, cases, place))
@@ -1048,7 +1049,7 @@ impl RubriqueDuMois {
     }
 
     /// Le code `code` est-il celui de la part de cette indemnite qui paie la CSG, exoneree de cotisations ou soumise ? La CSG
-    /// et la CRDS s'y prennent sans abattement, dit son regime (`RegimeDeRubrique::csg_sans_abattement`).
+    /// et la CRDS s'y prennent sans abattement, dit son regime (`RegimeDeRubrique::abattement_de_la_csg`).
     pub fn csg_sans_abattement(code: &CodeDeRubrique) -> R<bool> {
         Ok(livree()?.rangees.iter().any(|(c, _, place)| c == code && place.csg_sans_abattement))
     }

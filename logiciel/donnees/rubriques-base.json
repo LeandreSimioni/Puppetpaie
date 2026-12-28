@@ -53,6 +53,113 @@
           "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Cong%c3%a9s%20spectacles/FP-Plafonds-CCS.pdf",
           "citation": "Cette indemnité comprend les heures supplémentaires ainsi que les avantages en nature et les primes versées en contrepartie du travail"
         }
+      },
+      "abattement_de_la_csg": {
+        "oui": true,
+        "source": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-2.xml",
+              "emetteur": "loi",
+              "legifrance": {
+                "code": "securite-sociale",
+                "article": "L136-2"
+              },
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042683568",
+              "citation": "les revenus bruts suivants bénéficient d'une réduction représentative de frais professionnels fixée à 1,75 %"
+            },
+            {
+              "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-2.xml",
+              "emetteur": "loi",
+              "legifrance": {
+                "code": "securite-sociale",
+                "article": "L136-2"
+              },
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042683568",
+              "citation": "Les revenus d'activité, à l'exception de ceux mentionnés au II de l'article L. 242-1"
+            }
+          ]
+        }
+      }
+    },
+    "prime_hors_du_travail": {
+      "quoi": "Une prime qui n'est pas la contrepartie du travail",
+      "soumis": {
+        "oui": true,
+        "source": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L242-1.xml",
+              "emetteur": "loi",
+              "legifrance": {
+                "code": "securite-sociale",
+                "article": "L242-1"
+              },
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053282401",
+              "citation": "assises sur les revenus d'activité tels qu'ils sont pris en compte pour la détermination de l'assiette définie à l'article L. 136-1-1"
+            },
+            {
+              "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-1-1.xml",
+              "emetteur": "loi",
+              "legifrance": {
+                "code": "securite-sociale",
+                "article": "L136-1-1"
+              },
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000055004433",
+              "citation": "toutes les sommes, ainsi que les avantages et accessoires en nature ou en argent qui y sont associés, dus en contrepartie ou à l'occasion d'un travail"
+            }
+          ]
+        }
+      },
+      "imposable": {
+        "oui": true,
+        "source": {
+          "fichier": "atelier/reference/sources/code-general-des-impots/xml/82.xml",
+          "emetteur": "loi",
+          "legifrance": {
+            "code": "impots",
+            "article": "82"
+          },
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000025842523",
+          "citation": "il est tenu compte du montant net des traitements, indemnités et émoluments, salaires, pensions et rentes viagères, ainsi que de tous les avantages en argent ou en nature"
+        }
+      },
+      "conges_spectacles": {
+        "oui": false,
+        "source": {
+          "fichier": "atelier/reference/sources/audiens-dsn/audiens-fiche-pratique-plafonds-conges-spectacles-202507.txt",
+          "emetteur": "audiens",
+          "article": "Audiens, plafonds des congés payés",
+          "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Cong%c3%a9s%20spectacles/FP-Plafonds-CCS.pdf",
+          "citation": "Cette indemnité comprend les heures supplémentaires ainsi que les avantages en nature et les primes versées en contrepartie du travail"
+        }
+      },
+      "abattement_de_la_csg": {
+        "oui": true,
+        "source": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-2.xml",
+              "emetteur": "loi",
+              "legifrance": {
+                "code": "securite-sociale",
+                "article": "L136-2"
+              },
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042683568",
+              "citation": "les revenus bruts suivants bénéficient d'une réduction représentative de frais professionnels fixée à 1,75 %"
+            },
+            {
+              "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-2.xml",
+              "emetteur": "loi",
+              "legifrance": {
+                "code": "securite-sociale",
+                "article": "L136-2"
+              },
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042683568",
+              "citation": "Les revenus d'activité, à l'exception de ceux mentionnés au II de l'article L. 242-1"
+            }
+          ]
+        }
       }
     },
     "frais": {
@@ -134,7 +241,7 @@
       }
     },
     "abonnement_au_dela": {
-      "quoi": "Ce que la compagnie rembourse d'un abonnement au-delà de la moitié",
+      "quoi": "Ce que la compagnie rembourse d'un abonnement au-delà de la moitié ; imposable par déduction : le code général des impôts n'exonère que la prise en charge obligatoire",
       "soumis": {
         "oui": false,
         "source": {
@@ -242,6 +349,33 @@
           "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Cong%c3%a9s%20spectacles/FP-Plafonds-CCS.pdf",
           "citation": "acquise par le salarié au titre du travail effectif exercé durant la période de référence"
         }
+      },
+      "abattement_de_la_csg": {
+        "oui": true,
+        "source": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-2.xml",
+              "emetteur": "loi",
+              "legifrance": {
+                "code": "securite-sociale",
+                "article": "L136-2"
+              },
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042683568",
+              "citation": "les revenus bruts suivants bénéficient d'une réduction représentative de frais professionnels fixée à 1,75 %"
+            },
+            {
+              "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-2.xml",
+              "emetteur": "loi",
+              "legifrance": {
+                "code": "securite-sociale",
+                "article": "L136-2"
+              },
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042683568",
+              "citation": "Les revenus d'activité, à l'exception de ceux mentionnés au II de l'article L. 242-1"
+            }
+          ]
+        }
       }
     },
     "fin_de_contrat": {
@@ -294,6 +428,33 @@
           "article": "Audiens, plafonds des congés payés",
           "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Cong%c3%a9s%20spectacles/FP-Plafonds-CCS.pdf",
           "citation": "acquise par le salarié au titre du travail effectif exercé durant la période de référence"
+        }
+      },
+      "abattement_de_la_csg": {
+        "oui": true,
+        "source": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-2.xml",
+              "emetteur": "loi",
+              "legifrance": {
+                "code": "securite-sociale",
+                "article": "L136-2"
+              },
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042683568",
+              "citation": "les revenus bruts suivants bénéficient d'une réduction représentative de frais professionnels fixée à 1,75 %"
+            },
+            {
+              "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-2.xml",
+              "emetteur": "loi",
+              "legifrance": {
+                "code": "securite-sociale",
+                "article": "L136-2"
+              },
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042683568",
+              "citation": "Les revenus d'activité, à l'exception de ceux mentionnés au II de l'article L. 242-1"
+            }
+          ]
         }
       }
     },
@@ -349,7 +510,8 @@
           "citation": "acquise par le salarié au titre du travail effectif exercé durant la période de référence"
         }
       },
-      "csg_sans_abattement": {
+      "abattement_de_la_csg": {
+        "oui": false,
         "source": {
           "fichier": "atelier/reference/sources/boss/boss-indemnites-de-rupture-20260601.txt",
           "emetteur": "boss",
@@ -360,7 +522,7 @@
       }
     },
     "absence": {
-      "quoi": "Ce qu'un arrêt de travail retire du salaire, et ce que l'employeur maintient",
+      "quoi": "Ce qu'un arrêt de travail retire du salaire ; la base des Congés Spectacles reste entière : l'article D. 7121-44 y garde les salaires perdus d'un accident ou d'une maladie si le règlement de la caisse le prévoit, et ce règlement reste à lire",
       "soumis": {
         "oui": true,
         "source": {
@@ -404,24 +566,136 @@
       "conges_spectacles": {
         "oui": false,
         "source": {
+          "raisonnement": "Audiens compte la maternité, l'accident et la maladie professionnelle comme du travail, et la loi laisse au règlement de la caisse la maladie ordinaire : la base garde le salaire entier, sans que le règlement ait été lu.",
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+              "emetteur": "loi",
+              "article": "D7121-44",
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000049854130",
+              "citation": "et, si le règlement intérieur de la caisse le prévoit, des salaires qu'il aurait perçus s'il avait travaillé pendant les périodes mentionnées au 5° et 7° de l'article L. 3141-5"
+            },
+            {
+              "fichier": "atelier/reference/sources/chomage-intermittents/audiens-conges-spectacles-mode-emploi-employeur-202304-20261021.txt",
+              "emetteur": "audiens",
+              "article": "Audiens, mode d'emploi des Congés Spectacles",
+              "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Conges-Spectacles-Mode-d-emploi-employeur.pdf",
+              "citation": "suspension du contrat de travail est assimilée à un travail"
+            },
+            {
+              "fichier": "atelier/reference/sources/chomage-intermittents/audiens-conges-spectacles-mode-emploi-employeur-202304-20261021.txt",
+              "emetteur": "audiens",
+              "article": "Audiens, mode d'emploi des Congés Spectacles",
+              "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Conges-Spectacles-Mode-d-emploi-employeur.pdf",
+              "citation": "contrat de travail est assimilée à un travail effectif pour"
+            }
+          ]
+        }
+      },
+      "abattement_de_la_csg": {
+        "oui": true,
+        "source": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-2.xml",
+              "emetteur": "loi",
+              "legifrance": {
+                "code": "securite-sociale",
+                "article": "L136-2"
+              },
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042683568",
+              "citation": "les revenus bruts suivants bénéficient d'une réduction représentative de frais professionnels fixée à 1,75 %"
+            },
+            {
+              "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-2.xml",
+              "emetteur": "loi",
+              "legifrance": {
+                "code": "securite-sociale",
+                "article": "L136-2"
+              },
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042683568",
+              "citation": "Les revenus d'activité, à l'exception de ceux mentionnés au II de l'article L. 242-1"
+            }
+          ]
+        }
+      }
+    },
+    "maintien": {
+      "quoi": "Ce que l'employeur maintient du salaire pendant un arrêt",
+      "soumis": {
+        "oui": true,
+        "source": {
+          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R242-1.xml",
+          "emetteur": "loi",
+          "legifrance": {
+            "code": "securite-sociale",
+            "article": "R242-1"
+          },
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053220338",
+          "citation": "Sont incluses dans la base des cotisations les allocations complémentaires aux indemnités journalières de sécurité sociale"
+        }
+      },
+      "imposable": {
+        "oui": true,
+        "source": {
+          "fichier": "atelier/reference/sources/code-general-des-impots/xml/82.xml",
+          "emetteur": "loi",
+          "legifrance": {
+            "code": "impots",
+            "article": "82"
+          },
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000025842523",
+          "citation": "il est tenu compte du montant net des traitements, indemnités et émoluments, salaires, pensions et rentes viagères, ainsi que de tous les avantages en argent ou en nature"
+        }
+      },
+      "conges_spectacles": {
+        "oui": false,
+        "source": {
           "fichier": "atelier/reference/sources/audiens-dsn/audiens-fiche-pratique-plafonds-conges-spectacles-202507.txt",
           "emetteur": "audiens",
           "article": "Audiens, plafonds des congés payés",
           "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Cong%c3%a9s%20spectacles/FP-Plafonds-CCS.pdf",
           "citation": "acquise par le salarié au titre du travail effectif exercé durant la période de référence"
         }
+      },
+      "abattement_de_la_csg": {
+        "oui": true,
+        "source": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-2.xml",
+              "emetteur": "loi",
+              "legifrance": {
+                "code": "securite-sociale",
+                "article": "L136-2"
+              },
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042683568",
+              "citation": "les revenus bruts suivants bénéficient d'une réduction représentative de frais professionnels fixée à 1,75 %"
+            },
+            {
+              "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-2.xml",
+              "emetteur": "loi",
+              "legifrance": {
+                "code": "securite-sociale",
+                "article": "L136-2"
+              },
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042683568",
+              "citation": "Les revenus d'activité, à l'exception de ceux mentionnés au II de l'article L. 242-1"
+            }
+          ]
+        }
       }
     },
     "indemnites_journalieres_avancees": {
-      "quoi": "Les indemnités journalières avancées, retirées du brut",
+      "quoi": "Les indemnités journalières avancées, retirées du brut : la ligne est négative, et les laisse hors des cotisations ; l'impôt suit le brut",
       "soumis": {
         "oui": true,
         "source": {
-          "fichier": "atelier/reference/sources/boss/boss-assiette-generale-20260801.txt",
-          "emetteur": "boss",
-          "article": "Assiette générale, § 850",
-          "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/assiette-generale/assiette-generale.html",
-          "citation": "les indemnités journalières de sécurité sociale non soumises à cotisations"
+          "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche3323-ij-subrogees-mns-20260707.txt",
+          "emetteur": "net_entreprises",
+          "article": "fiche 3323",
+          "lien": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/3323",
+          "citation": "Les indemnités journalières de la sécurité sociale (IJSS) ne sont pas soumises aux cotisations sociales salariales et patronales"
         }
       },
       "imposable": {
@@ -443,6 +717,33 @@
           "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Cong%c3%a9s%20spectacles/FP-Plafonds-CCS.pdf",
           "citation": "acquise par le salarié au titre du travail effectif exercé durant la période de référence"
         }
+      },
+      "abattement_de_la_csg": {
+        "oui": true,
+        "source": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-2.xml",
+              "emetteur": "loi",
+              "legifrance": {
+                "code": "securite-sociale",
+                "article": "L136-2"
+              },
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042683568",
+              "citation": "les revenus bruts suivants bénéficient d'une réduction représentative de frais professionnels fixée à 1,75 %"
+            },
+            {
+              "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-2.xml",
+              "emetteur": "loi",
+              "legifrance": {
+                "code": "securite-sociale",
+                "article": "L136-2"
+              },
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042683568",
+              "citation": "Les revenus d'activité, à l'exception de ceux mentionnés au II de l'article L. 242-1"
+            }
+          ]
+        }
       }
     },
     "indemnites_journalieres_reversees": {
@@ -450,11 +751,11 @@
       "soumis": {
         "oui": false,
         "source": {
-          "fichier": "atelier/reference/sources/boss/boss-assiette-generale-20260801.txt",
-          "emetteur": "boss",
-          "article": "Assiette générale, § 850",
-          "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/assiette-generale/assiette-generale.html",
-          "citation": "les indemnités journalières de sécurité sociale non soumises à cotisations"
+          "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche3323-ij-subrogees-mns-20260707.txt",
+          "emetteur": "net_entreprises",
+          "article": "fiche 3323",
+          "lien": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/3323",
+          "citation": "Les indemnités journalières de la sécurité sociale (IJSS) ne sont pas soumises aux cotisations sociales salariales et patronales"
         }
       },
       "imposable": {
@@ -597,7 +898,8 @@
           "citation": "acquise par le salarié au titre du travail effectif exercé durant la période de référence"
         }
       },
-      "csg_sans_abattement": {
+      "abattement_de_la_csg": {
+        "oui": false,
         "source": {
           "fichier": "atelier/reference/sources/boss/boss-indemnites-de-rupture-20260601.txt",
           "emetteur": "boss",
@@ -818,7 +1120,8 @@
           "citation": "acquise par le salarié au titre du travail effectif exercé durant la période de référence"
         }
       },
-      "csg_sans_abattement": {
+      "abattement_de_la_csg": {
+        "oui": false,
         "source": {
           "fichier": "atelier/reference/sources/boss/boss-indemnites-de-rupture-20260601.txt",
           "emetteur": "boss",
@@ -866,7 +1169,8 @@
           "citation": "acquise par le salarié au titre du travail effectif exercé durant la période de référence"
         }
       },
-      "csg_sans_abattement": {
+      "abattement_de_la_csg": {
+        "oui": false,
         "source": {
           "fichier": "atelier/reference/sources/boss/boss-indemnites-de-rupture-20260601.txt",
           "emetteur": "boss",
@@ -975,14 +1279,14 @@
       "imposable": {
         "oui": true,
         "source": {
-          "fichier": "atelier/reference/sources/code-general-des-impots/xml/82.xml",
+          "fichier": "atelier/reference/sources/code-du-travail/xml/L5122-4.xml",
           "emetteur": "loi",
           "legifrance": {
-            "code": "impots",
-            "article": "82"
+            "code": "travail",
+            "article": "L5122-4"
           },
-          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000025842523",
-          "citation": "il est tenu compte du montant net des traitements, indemnités et émoluments, salaires, pensions et rentes viagères, ainsi que de tous les avantages en argent ou en nature"
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042683513",
+          "citation": "Le régime fiscal applicable aux contributions mentionnées à l'article L. 5422-10 du présent code est applicable à l'indemnité versée au salarié"
         }
       },
       "conges_spectacles": {
@@ -1014,14 +1318,28 @@
       "imposable": {
         "oui": true,
         "source": {
-          "fichier": "atelier/reference/sources/code-general-des-impots/xml/81_bis.xml",
-          "emetteur": "loi",
-          "legifrance": {
-            "code": "impots",
-            "article": "81 bis"
-          },
-          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029236245",
-          "citation": "sont exonérés de l'impôt sur le revenu dans la limite du montant annuel du salaire minimum de croissance"
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/code-general-des-impots/xml/82.xml",
+              "emetteur": "loi",
+              "legifrance": {
+                "code": "impots",
+                "article": "82"
+              },
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000025842523",
+              "citation": "il est tenu compte du montant net des traitements, indemnités et émoluments"
+            },
+            {
+              "fichier": "atelier/reference/sources/code-general-des-impots/xml/81_bis.xml",
+              "emetteur": "loi",
+              "legifrance": {
+                "code": "impots",
+                "article": "81 bis"
+              },
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029236245",
+              "citation": "sont exonérés de l'impôt sur le revenu dans la limite du montant annuel du salaire minimum de croissance"
+            }
+          ]
         }
       },
       "conges_spectacles": {
@@ -1071,6 +1389,33 @@
           "article": "Audiens, plafonds des congés payés",
           "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Cong%c3%a9s%20spectacles/FP-Plafonds-CCS.pdf",
           "citation": "acquise par le salarié au titre du travail effectif exercé durant la période de référence"
+        }
+      },
+      "abattement_de_la_csg": {
+        "oui": true,
+        "source": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-2.xml",
+              "emetteur": "loi",
+              "legifrance": {
+                "code": "securite-sociale",
+                "article": "L136-2"
+              },
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042683568",
+              "citation": "les revenus bruts suivants bénéficient d'une réduction représentative de frais professionnels fixée à 1,75 %"
+            },
+            {
+              "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-2.xml",
+              "emetteur": "loi",
+              "legifrance": {
+                "code": "securite-sociale",
+                "article": "L136-2"
+              },
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042683568",
+              "citation": "Les revenus d'activité, à l'exception de ceux mentionnés au II de l'article L. 242-1"
+            }
+          ]
         }
       }
     }
@@ -2279,9 +2624,9 @@
       "plafond": null,
       "aem": null,
       "dsn_type": "prime",
-      "regime": "salaire",
+      "regime": "prime_hors_du_travail",
       "dit": "Assiduité, vacances… Contrairement à « Prime », elle n'augmente pas le prix des heures supplémentaires.",
-      "note": "Une prime qui n'est pas la contrepartie du travail (l'assiduite, les vacances) : le regime commun de `prime`. Seule la distingue sa place hors du taux horaire des heures en plus (`permanents-base.json`, `heures_en_plus.taux_horaire`).",
+      "note": "Une prime qui n'est pas la contrepartie du travail (l'assiduite, les vacances) : le regime commun de `prime`, sauf aux Conges Spectacles, qui ne comptent que « les primes versées en contrepartie du travail ». La distingue aussi sa place hors du taux horaire des heures en plus (`permanents-base.json`, `heures_en_plus.taux_horaire`).",
       "fondement": {
         "fichier": "atelier/reference/sources/code-du-travail/articles-20261202.md",
         "emetteur": "loi",
@@ -3312,7 +3657,7 @@
       "plafond": null,
       "aem": null,
       "dsn_type": "010",
-      "regime": "absence",
+      "regime": "maintien",
       "retabli": true,
       "note": "Ce que l'employeur verse pendant un arret de travail : le complement de la loi (L1226-1, D1226-1 a D1226-5) ou de la convention, le plus favorable, apres deduction des indemnites journalieres ; subrogee, la compagnie y ajoute les indemnites brutes qu'elle avance (`ijss_brutes` les retire). Calcule par `engagement::maintien`, les indemnites lues sur l'arret. Rubrique `retabli` : le salaire retabli (S21.G00.51, type 003) est le salaire sans l'absence, ni ce qui la compense.",
       "fondement": {
@@ -3886,11 +4231,14 @@
       "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
       "plafond": null, "aem": null, "dsn_type": null, "dsn_bloc52": "022",
       "fondement": {
-        "fichier": "atelier/reference/sources/boss/boss-indemnites-de-rupture-20260601.txt",
-        "emetteur": "boss",
-        "article": "Indemnités de rupture, § 410",
-        "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/indemnites-de-rupture.html",
-        "citation": "est exonérée de CSG et de CRDS, dans la limite de 2/10ème de la rémunération mensuelle"
+        "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-1-1.xml",
+        "emetteur": "loi",
+        "legifrance": {
+          "code": "securite-sociale",
+          "article": "L136-1-1"
+        },
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000055004433",
+        "citation": "en l'absence de montant légal ou conventionnel pour le motif concerné, le montant de l'indemnité légale ou conventionnelle de licenciement"
       },
       "regime": "licenciement",
       "note": "La part d'une indemnité de licenciement versée quand rien n'est dû (une faute grave, moins de huit mois d'ancienneté), à hauteur de ce qu'un licenciement sans faute aurait donné : ni impôt, ni cotisations, ni CSG (CSS, art. L136-1-1, III, 5°, a ; BOSS, Indemnités de rupture, § 410 et 1750). Déclarée en 022 et 055 avec ce qui la dépasse (fiche net-entreprises 2698). `engagement::solde`."
@@ -3993,9 +4341,9 @@
       "fondement": {
         "fichier": "atelier/reference/sources/boss/boss-indemnites-de-rupture-20260601.txt",
         "emetteur": "boss",
-        "article": "Indemnités de rupture, § 1020",
+        "article": "Indemnités de rupture, § 1030",
         "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/indemnites-de-rupture.html",
-        "citation": "L’indemnité versée est alors exclue de l’assiette des cotisations sociales à hauteur de la part non imposable"
+        "citation": "L’assiette de la CSG et de la CRDS sera donc de 125 €, sans application de l’abattement de 1,75 %."
       },
       "regime": "fin_de_contrat_au_dela",
       "note": "Avant huit mois d'ancienneté, la part de l'indemnité due que rien n'exonère : elle cotise et s'impose comme un salaire, la CSG et la CRDS sans abattement (BOSS, Indemnités de rupture, § 1010 à 1030). Déclarée en 001 avec le reste de l'indemnité due. `engagement::solde`."

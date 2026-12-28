@@ -433,9 +433,7 @@ impl Paie {
 
     /// LA BASE DE CALCUL DES COTISATIONS DE SECURITE SOCIALE DE LA PAIE, avant toute deduction forfaitaire specifique :
     /// son assiette `Brut`, telle qu'elle la porte (le brut, et ce qu'elle reintegre de la prevoyance,
-    /// `Contenu::prevoyance_reintegree`). Une paie ecrite avant qu'elle reintegre quoi que ce soit y porte son brut. Les
-    /// frais que la deduction forfaitaire specifique reintegre s'y ajoutent avant l'abattement
-    /// (`DeductionForfaitaire::avant_abattement`). Une paie qui ne la porte pas ne se lit pas.
+    /// `Contenu::prevoyance_reintegree`). Une paie ecrite avant qu'elle reintegre quoi que ce soit y porte son brut. Une paie qui ne la porte pas ne se lit pas.
     pub fn base_des_cotisations(&self) -> R<Montant> {
         let a = Assiette::Brut;
         self.bases.get(&a).ok_or_else(|| socle::echec::paie_illisible(a.nom()))?.en_euros(a)
