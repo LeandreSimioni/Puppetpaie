@@ -1060,31 +1060,6 @@
    "citation": "La prise en charge par l'employeur des titres d'abonnement, prévue à l'article L. 3261-2, est égale à 50 % du coût de ces titres pour le salarié."
   }
  },
- "formule_de_la_reduction": {
-  "par_t": {
-   "quoi": "La formule de la réduction générale jusqu'en 2025.",
-   "diviseur": 0.6,
-   "source": {
-    "fichier": "atelier/reference/sources/legifrance-versions-datees/legifrance-css-D241-7-20231231.txt",
-    "emetteur": "loi",
-    "article": "CSS art. D. 241-7, I",
-    "citation": "Coefficient = (T/0,6) × (1,6 × SMIC calculé pour un an/ rémunération annuelle brute-1)."
-   }
-  },
-  "par_tdelta": {
-   "quoi": "La formule de la réduction générale depuis 2026.",
-   "fraction": {
-    "numerateur": 1,
-    "denominateur": 2
-   },
-   "source": {
-    "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml-versions/D241-7-20260615.xml",
-    "emetteur": "loi",
-    "article": "CSS D. 241-7, II (version du 15/06/2026), salaire minimum calculé pour un an",
-    "citation": "Coefficient = Tmin + (Tdelta × [(1/2) × (3 × salaire minimum calculé pour un an / rémunération annuelle brute - 1)] P)"
-   }
-  }
- },
  "mois_incomplet_d_un_artiste_1285": {
   "quoi": "Le premier ou le dernier mois incomplet d'un artiste payé au mois.",
   "par_jour": {

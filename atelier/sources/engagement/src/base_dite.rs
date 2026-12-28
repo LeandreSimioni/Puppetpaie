@@ -6,7 +6,7 @@ use droit::assiette::Assiette;
 use droit::fiche::Statut;
 use droit::forme_bareme::{Pile, Rubrique, CSG_CRDS_ND_REMPLACEMENT, CSG_DED_REMPLACEMENT};
 use socle::echec::R;
-use socle::grandeurs::Coefficient;
+use socle::grandeurs::{Coefficient, Montant};
 use socle::texte::virgule;
 
 use crate::calcul::{assiette_de_la_ligne, statut_de, Paie, ALLEGEMENTS};
@@ -20,7 +20,11 @@ pub fn ce_qui_fonde_la_ligne(pile: &Pile, p: &Paie, id: &droit::forme_bareme::Id
         return Ok(Some(pile.activite_partielle.csg.source.clone()));
     }
     if id == reduction_generale {
-        return Ok(pile.reduction_generale.as_ref().and_then(|r| r.source.clone()));
+        let caisse = match p.bases.get(&Assiette::BrutCs) {
+            Some(b) => b.en_euros(Assiette::BrutCs)? > Montant::ZERO,
+            None => false,
+        };
+        return Ok(pile.reduction_generale.textes(pile.fnal, caisse));
     }
     let heures = &droit::permanents::regles()?.heures_en_plus;
     if id == reduction {

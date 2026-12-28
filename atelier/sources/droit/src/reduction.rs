@@ -5,22 +5,10 @@
 
 use serde::Serialize;
 
-use crate::fiche::Statut;
-use crate::forme_bareme::ParametresDeLaReduction;
+use crate::forme_bareme::reduction::{FormuleDeLaReduction, SeuilDeSmic};
+use crate::forme_bareme::Pile;
 use socle::echec::R;
-use socle::grandeurs::{Coefficient, Heures, Montant, MontantUnitaire, Taux};
-
-/// Un parametre exige de la section.
-fn requis<T>(v: Option<T>, cle: &str) -> R<T> {
-    v.ok_or_else(|| socle::fichiers::absent(cle))
-}
-
-/// LE SMIC HORAIRE DE REFERENCE DE LA REDUCTION, la seule lecture de `smic_horaire_reference` : celui que D. 241-7, II,
-/// prend pour le « salaire minimum calculé pour un an », a la date de la pile (une valeur par annee des periodes
-/// d'emploi, datee au bareme avec son texte). `None` : la section n'en porte pas.
-pub fn smic_horaire_de_reference(rg: Option<&ParametresDeLaReduction>) -> Option<MontantUnitaire> {
-    rg.and_then(|r| r.smic_horaire_reference).map(|g| g.0)
-}
+use socle::grandeurs::{Coefficient, Heures, Montant, Taux};
 
 /// Le refus d'une division par zero : `a_nul`, le dividende est nul aussi.
 fn par_zero(a_nul: bool) -> socle::echec::Echec {
@@ -34,8 +22,8 @@ fn diviser(a: Coefficient, b: Coefficient) -> R<Coefficient> {
 
 /// La reduction generale appliquee : ce que la DSN declare. Elle s'ecrit chaque nombre en texte (`nombre`).
 ///
-/// Réduction générale d'une paie : ce que le barème en écrit est une forme de sa section,
-/// `droit::forme_bareme::ParametresDeLaReduction`, et ses codes en DSN, `droit::forme_bareme::CodesDeLaReductionEnDsn`.
+/// Réduction générale d'une paie : ce que la loi en fixe est au barème,
+/// `droit::forme_bareme::reduction::ReductionDuBareme`, et ses codes en DSN, `droit::forme_bareme::CodesDeLaReductionEnDsn`.
 #[derive(Debug, Clone, PartialEq, Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ReductionGenerale {
@@ -55,72 +43,62 @@ pub struct ReductionGenerale {
     pub agirc_arrco: Montant,
 }
 
-/// La reduction generale degressive unique d'un contrat, ou `None` (art. D. 241-7 CSS ; `rg` : la section
-/// `reduction_generale` de la pile).
-pub fn reduction_generale(
-    rg: Option<&ParametresDeLaReduction>, statut: Option<Statut>, brut: Montant, heures: Heures, caisse_conges: bool,
-) -> R<Option<ReductionGenerale>> {
-    let Some(rg) = rg else { return Ok(None) };
-    let Some(statut) = statut else {
-        return Err(socle::refus!("La réduction générale dépend du statut, artiste ou technicien : dites-le sur la fiche du salarié ({}).", crate::page!(Salaries)));
-    };
-    if !rg.statuts.iter().flatten().any(|s| *s == statut) || brut <= Montant::ZERO || heures <= Heures::ZERO {
+/// LA REDUCTION GENERALE d'un contrat (CSS D. 241-7), ou `None` : son salarie n'y a pas droit (la pile n'en declare aucune),
+/// ou rien n'est paye. Au plafond de SMIC et au-dela, elle est nulle.
+pub fn reduction_generale(pile: &Pile, brut: Montant, heures: Heures, caisse_conges: bool) -> R<Option<ReductionGenerale>> {
+    if pile.declaration_de_la_reduction.is_none() || brut <= Montant::ZERO || heures <= Heures::ZERO {
         return Ok(None);
     }
-    let smic_ref = (heures * requis(smic_horaire_de_reference(Some(rg)), "smic_horaire_reference")?).au_centime();
-    let plafond = requis(rg.plafond_smic, "plafond_smic")?;
-    let fillon = rg.formule == Some(crate::forme_bareme::FormuleDeReduction::Fillon);
-    let mut coefficient;
-    if brut >= smic_ref * plafond {
-        coefficient = Coefficient::ZERO;
-    } else {
+    let rg = &pile.reduction_generale;
+    let smic_ref = (heures * pile.smic_de_la_reduction()?).au_centime();
+    let plafond = smic_ref * rg.plafond();
+    let mut coefficient = Coefficient::ZERO;
+    if brut < plafond {
         // Le SMIC de reference plafonne rapporte au brut (positif, deja vu).
-        let rapport = (smic_ref * plafond).rapport(brut).ok_or_else(|| par_zero(false))?;
-        if fillon {
-            let t = requis(rg.t.map(|n| n.0), "t")?;
-            let x = diviser(t, crate::regles::regles()?.formule_de_la_reduction.par_t.diviseur)? * (rapport - Coefficient::UN);
-            coefficient = socle::grandeurs::decimales_ecrites(t.min(x).au_dix_millieme(), 4);
-        } else {
-            let crochet = Coefficient::UN.min(crate::regles::regles()?.formule_de_la_reduction.par_tdelta.fraction.de(rapport - Coefficient::UN));
-            let puissance = requis(rg.puissance, "puissance")?;
-            // La phrase du refus cite les deux nombres : sa porte.
-            let terme = crochet
-                .puissance(puissance)
-                .ok_or_else(|| {
+        let rapport = plafond.rapport(brut).ok_or_else(|| par_zero(false))? - Coefficient::UN;
+        coefficient = match &rg.formule {
+            FormuleDeLaReduction::ParT(f) => {
+                let t = f.t.de(pile.fnal).valeur;
+                let x = diviser(t, f.calcul.diviseur)? * rapport;
+                socle::grandeurs::decimales_ecrites(t.min(x).au_dix_millieme(), 4)
+            }
+            FormuleDeLaReduction::ParTdelta(f) => {
+                let (crochet, puissance) = (Coefficient::UN.min(f.calcul.fraction.de(rapport)), f.puissance.valeur);
+                // La phrase du refus cite les deux nombres : sa porte.
+                let terme = crochet.puissance(puissance).ok_or_else(|| {
                     socle::refus!("la réduction générale ne se calcule pas : {} puissance {}", socle::grandeurs::ecrit::texte::dit(crochet), socle::grandeurs::ecrit::texte::dit(puissance))
                 })?;
-            coefficient = requis(rg.tmin, "tmin")? + requis(rg.tdelta, "tdelta")? * terme;
-        }
+                f.tmin.valeur + f.tdelta.de(pile.fnal).valeur * terme
+            }
+        };
     }
-    if let Some(m) = rg.majoration_caisse_conges {
-        if caisse_conges && !coefficient.est_nul() {
-            coefficient = diviser(coefficient * m.numerateur, m.denominateur)?;
-        }
+    if caisse_conges && !coefficient.est_nul() {
+        coefficient = rg.majoration_des_caisses.fraction.de(coefficient);
     }
     let coefficient = if coefficient.est_nul() { coefficient } else { socle::grandeurs::decimales_ecrites(coefficient.au_dix_millieme(), 4) };
-    reduction_au_coefficient(Some(rg), coefficient, brut, heures).map(Some)
+    reduction_au_coefficient(pile, coefficient, brut, heures).map(Some)
 }
 
 /// La reduction d'un coefficient deja fixe (celui de la regularisation annuelle d'un permanent).
-pub fn reduction_au_coefficient(rg: Option<&ParametresDeLaReduction>, coefficient: Coefficient, brut: Montant, heures: Heures) -> R<ReductionGenerale> {
-    let rg = rg.ok_or_else(|| socle::echec::a_la_cle(socle::du_logiciel!("Le barème de l'année ne porte pas la réduction générale des cotisations."), "reduction_generale", ""))?;
-    let smic_ref = (heures * requis(smic_horaire_de_reference(Some(rg)), "smic_horaire_reference")?).au_centime();
-    let montant = (brut * coefficient).au_centime();
-    repartir_la_reduction(rg, coefficient, montant, smic_ref, heures)
+pub fn reduction_au_coefficient(pile: &Pile, coefficient: Coefficient, brut: Montant, heures: Heures) -> R<ReductionGenerale> {
+    let smic_ref = (heures * pile.smic_de_la_reduction()?).au_centime();
+    repartir_la_reduction(pile, coefficient, (brut * coefficient).au_centime(), smic_ref, heures)
 }
 
-fn repartir_la_reduction(rg: &ParametresDeLaReduction, coefficient: Coefficient, montant: Montant, smic_ref: Montant, heures: Heures) -> R<ReductionGenerale> {
-    let total_points = if rg.formule == Some(crate::forme_bareme::FormuleDeReduction::Fillon) { requis(rg.t.map(|n| n.0), "t")? } else { requis(rg.tmin, "tmin")? + requis(rg.tdelta, "tdelta")? };
-    // La part d'un organisme : le montant au taux de ses points, partage par les points de la formule.
-    let part = |taux: Option<Taux>, cle: &str| -> R<Montant> {
+/// LE PARTAGE DE LA REDUCTION entre les organismes (D. 241-7, VI ; `ImputationDeLaReduction`) : le chomage et la retraite
+/// complementaire prennent le rapport de leurs points au coefficient le plus haut, l'Urssaf le reste.
+fn repartir_la_reduction(pile: &Pile, coefficient: Coefficient, montant: Montant, smic_ref: Montant, heures: Heures) -> R<ReductionGenerale> {
+    let rg = &pile.reduction_generale;
+    let total_points = rg.coefficient_maximal(pile.fnal);
+    let part = |points: Taux| -> R<Montant> {
         if montant.est_nul() {
             return Ok(Montant::ZERO);
         }
-        let aux_points = montant.fois_taux(requis(taux, cle)?);
+        let aux_points = montant.fois_taux(points);
         Ok(aux_points.sur(total_points).ok_or_else(|| par_zero(aux_points.est_nul()))?.au_centime())
     };
-    let chomage = part(rg.imputation.as_ref().and_then(|i| i.chomage).map(|n| n.0), "imputation.chomage")?;
-    let agirc = part(rg.imputation.as_ref().and_then(|i| i.agirc_arrco), "imputation.agirc_arrco")?;
+    let chomage = part(rg.imputation.chomage.taux())?;
+    let agirc = part(rg.imputation.agirc_arrco.points.taux())?;
     Ok(ReductionGenerale {
         coefficient, montant, smic_reference: smic_ref, heures,
         urssaf: montant - chomage - agirc, chomage, agirc_arrco: agirc,
@@ -145,13 +123,13 @@ fn repartir_la_reduction(rg: &ParametresDeLaReduction, coefficient: Coefficient,
 /// `deduction_forfaitaire.limite_reduction_generale`) de celle de `brut` (§ 350 : « plafonné à 130 % du montant qui
 /// aurait été calculé si cette déduction n'avait pas été prise en compte »).
 pub fn reduction_generale_sous_dfs(
-    rg: Option<&ParametresDeLaReduction>, limite: Taux, statut: Option<Statut>, brut: Montant, abattu: Montant, heures: Heures, caisse_conges: bool,
+    pile: &Pile, limite: Taux, brut: Montant, abattu: Montant, heures: Heures, caisse_conges: bool,
 ) -> R<Option<ReductionGenerale>> {
-    let Some(apres) = reduction_generale(rg, statut, abattu, heures, caisse_conges)? else { return Ok(None) };
-    // Sans la deduction (memes parametres, meme statut, memes heures, qui ont ouvert la reduction sur l'abattu), seul le
+    let Some(apres) = reduction_generale(pile, abattu, heures, caisse_conges)? else { return Ok(None) };
+    // Sans la deduction (memes parametres, memes heures, qui ont ouvert la reduction sur l'abattu), seul le
     // brut compte : une paie sans brut (des frais reintegres seuls) n'y a aucune reduction (`reduction_generale` n'en
     // calcule pas sur un brut nul), et 130 % de rien est rien.
-    let sans = match reduction_generale(rg, statut, brut, heures, caisse_conges)? {
+    let sans = match reduction_generale(pile, brut, heures, caisse_conges)? {
         Some(sans) => sans.montant,
         None if brut <= Montant::ZERO => Montant::ZERO,
         None => return Err(socle::echec::refus(socle::du_logiciel!("La réduction générale s'ouvre sur le brut abattu mais pas sur le brut."))),
@@ -160,13 +138,12 @@ pub fn reduction_generale_sous_dfs(
     if apres.montant <= limite {
         return Ok(Some(apres));
     }
-    let rg = rg.ok_or_else(|| socle::fichiers::absent("reduction_generale"))?;
-    Ok(Some(repartir_la_reduction(rg, apres.coefficient, limite, apres.smic_reference, apres.heures)?))
+    Ok(Some(repartir_la_reduction(pile, apres.coefficient, limite, apres.smic_reference, apres.heures)?))
 }
 
-/// Les revenus d'activite du contrat depassent-ils `seuil_smic` fois le SMIC de reference (SMIC horaire de la reduction
+/// Les revenus d'activite du contrat depassent-ils le seuil de SMIC `seuil` (SMIC horaire de la reduction
 /// x heures remunerees) ? Une ligne sans seuil (le fichier n'en pose pas) n'appelle pas cette question : elle vaut
-/// toujours. Un seuil sans SMIC de reference ou sans heures ne se compare pas : il se refuse.
+/// toujours. Un seuil sans heures ne se compare pas : il se refuse.
 ///
 /// Ce qui se compare au seuil, ce sont « les revenus d'activité tels qu'ils sont pris en compte pour la détermination de
 /// l'assiette des cotisations définie à l'article L. 242-1 » (CSS L. 241-2-1 et L. 241-6-1, versions du 01/01/2025 au
@@ -183,9 +160,9 @@ pub fn reduction_generale_sous_dfs(
 /// `atelier/reference/sources/boss/boss-allegements-generaux-20261123.txt`, l. 241-252 ; la version 2026, celle de la
 /// reduction generale, la seule que le BOSS serve encore).
 pub fn au_dela_du_seuil(
-    rg: Option<&ParametresDeLaReduction>, remuneration: Montant, deduction_forfaitaire: Option<Montant>, heures: Heures, seuil: Coefficient,
+    pile: &Pile, remuneration: Montant, deduction_forfaitaire: Option<Montant>, heures: Heures, seuil: SeuilDeSmic,
 ) -> R<bool> {
-    let smic = requis(smic_horaire_de_reference(rg), "reduction_generale.smic_horaire_reference")?;
+    let smic = pile.smic_de_la_reduction()?;
     if heures <= Heures::ZERO {
         return Err(socle::refus!("Un seuil de SMIC se compare à des heures rémunérées : la paie n'en porte aucune."));
     }
@@ -193,5 +170,5 @@ pub fn au_dela_du_seuil(
         Some(d) => remuneration - d,
         None => remuneration,
     };
-    Ok(revenus > (heures * smic).au_centime() * seuil)
+    Ok(revenus > pile.seuil_de_smic(seuil)?.le_montant((heures * smic).au_centime()))
 }

@@ -160,7 +160,7 @@ d'un technicien intermittent = sa seule 018 chez l'Urssaf), pour le bordereau co
 celui d'une correction (`assiette_declaree`). **Appliqué le 11/10/2026 (lot R2)** : une correction qui fait baisser
 la réduction écrit le 669 (801 pour le 671), qualifiant 921 (DIDA l. 654 : « 669;…;921 »), en 23.004 et sans signe
 (schéma p. 34, l. 1341-1362 : « les montants ne doivent pas comporter de signe ; les CTP comprennent les signes
-nécessaires ») : `dsn::lignes_regularisees` et `ctp_de_regularisation`, qui lit `reduction_generale.dsn.ctp_regularisation`
+nécessaires ») : `dsn::lignes_regularisees` et `ctp_de_regularisation`, qui lit `reduction_generale.ctp_regularisation`
 du barème (`par_nature.permanent` : 669 ; `par_statut.technicien` : 801). Le montant du bordereau ne change pas (669 et
 801 sont valorisés à 100 % par la table des CTP). Preuve : `tests/regularisation_declaree.rs`.
 

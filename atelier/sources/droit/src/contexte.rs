@@ -12,7 +12,7 @@ use indexmap::IndexMap;
 
 use crate::code_cotisation::CleDeCotisationDsn;
 use crate::fiche::{ChampsEntreprise, Idcc, Lue, ChampsSpectacle, Datee, Etablissement, FicheEntrepriseDatee, FicheSalarie, FicheSalarieDatee, FicheSpectacleDatee, Salaries, Spectacle, Spectacles, TauxAtmp};
-use crate::forme_bareme::{CotisationDsn, CotisationModifiee, CoucheConvention, CoucheNature, IdDeCotisation, NatureModifiee, ParametresDeLaReduction, Pile, Rubrique, RubriqueModifiee, Surcouche};
+use crate::forme_bareme::{CotisationDsn, CotisationModifiee, CoucheConvention, CoucheNature, IdDeCotisation, NatureModifiee, Pile, Rubrique, RubriqueModifiee, Surcouche};
 use crate::bareme::VersementMobiliteDit;
 use socle::echec::Lieu;
 use socle::grandeurs::MontantUnitaire;
@@ -656,9 +656,6 @@ fn fondre_les_modifications(
         if let Some(mods) = &m.cotisations_dsn {
             modifier_cotisations(st.cotisations_dsn.as_mut().ok_or_else(|| inconnue(ou, "cotisations_dsn"))?, mods, ou)?;
         }
-        if let Some(r) = &m.reduction_generale {
-            crate::bareme::reduction_par_dessus(st.reduction_generale.get_or_insert_with(ParametresDeLaReduction::default), r);
-        }
     }
     for (n, m) in par_nature.iter().flatten() {
         modifier_la_nature(pile.par_nature.get_mut(n).ok_or_else(|| inconnue(ou, &format!("par_nature.{}", n.population())))?, m, ou)?;
@@ -687,6 +684,9 @@ fn franchir_les_seuils(pile: &mut Pile, eff: &EffectifsParAnnee) -> R<()> {
         let a = &v.au_dela;
         let ou = format!("Le barème livré, au-delà du seuil « {} » (un défaut du logiciel, à signaler à l'éditeur)", v.cle);
         fondre_les_modifications(pile, &a.rubriques, &a.cotisations_dsn, &a.par_statut, &a.par_nature, &ou)?;
+        if let Some(f) = a.fnal {
+            pile.fnal = f;
+        }
     }
     Ok(())
 }
@@ -919,7 +919,10 @@ fn controler_effectif(pile: &Pile, eff: &EffectifsParAnnee, ou: &str) -> R<()> {
             .iter()
             .filter_map(|e| {
                 let ecrit = e.lu(pile)?;
-                (!ecrit.meme(&e.sous_le_seuil())).then(|| format!("{} = {} (le socle : {})", e, ecrit, e.sous_le_seuil()))
+                (ecrit != e.sous_le_seuil()).then(|| {
+                    use socle::grandeurs::ecrit::court::dit;
+                    format!("{} = {} (le socle : {})", e, dit(ecrit), dit(e.sous_le_seuil()))
+                })
             })
             .collect();
         if autres.is_empty() {
@@ -996,14 +999,6 @@ fn controler_l_au_dela(pile: &Pile, s: &Surcouche, eff: &EffectifsParAnnee, ou: 
             let ici = cle(&format!("par_statut.{}.", st));
             rubriques_reecrites(&m.rubriques, &sm.rubriques, &ici, &mut reecrites);
             cotisations_reecrites(&m.cotisations_dsn, &sm.cotisations_dsn, &ici, &mut reecrites);
-            if let (Some(r), Some(rs)) = (&m.reduction_generale, &sm.reduction_generale) {
-                let mut fondue = r.clone();
-                crate::bareme::reduction_par_dessus(&mut fondue, rs);
-                (fondue.source, fondue.note) = (r.source.clone(), r.note.clone());
-                if fondue != *r {
-                    reecrites.push(format!("{}reduction_generale", ici));
-                }
-            }
         }
         for (n, m) in a.par_nature.iter().flatten() {
             let Some(sm) = s.par_nature.as_ref().and_then(|p| p.get(n)) else { continue };

@@ -7,7 +7,7 @@
 //! ci-dessous) et l'etablissement du salarie (`etablissement_de`, `surcharger`).
 
 use crate::forme_bareme::{
-    Contribution, CotisationDsn, CotisationModifiee, CotisationSupplementaire, FamilleDeCotisation, IdDeCotisation, ParametresDeLaReduction, Part, Pile, Rubrique, RubriqueModifiee,
+    Contribution, CotisationDsn, CotisationModifiee, CotisationSupplementaire, FamilleDeCotisation, IdDeCotisation, CodesDeLaReductionEnDsn, Part, Pile, Rubrique, RubriqueModifiee,
     TauxDeCotisation, VersementMobiliteEcrit, CADRE, CADRE_PERMANENT, CCN, FORFAIT_SOCIAL, MALADIE, MUTUELLE, PREVOYANCE, PREVOYANCE_T2, REGIME_LOCAL, RETRAITE_T1, VERSEMENT_MOBILITE,
 };
 use crate::assiette::Assiette;
@@ -245,9 +245,7 @@ Rien de tout cela ne se devine : un taux se relève dans un texte déposé, et e
     if let Some(c) = section.cotisations_dsn {
         bar.cotisations_dsn = c;
     }
-    if section.reduction_generale.is_some() {
-        bar.reduction_generale = section.reduction_generale;
-    }
+    bar.declaration_de_la_reduction = section.reduction_generale;
     bar.regime_local_alsace_moselle = Some(section.regime_local_alsace_moselle);
     Ok(bar)
 }
@@ -536,7 +534,7 @@ fn bareme_du_stage(mut bar: Pile) -> R<Pile> {
         c.seuil_smic = None;
     }
     bar.contributions_conventionnelles = None;
-    bar.reduction_generale = None;
+    bar.declaration_de_la_reduction = None;
     Ok(bar)
 }
 
@@ -580,7 +578,7 @@ struct Couche<'a> {
     sante_patronale: Option<&'a CotisationSupplementaire>,
     majoration_conges_115: Option<socle::grandeurs::Coefficient>,
     majoration_conges_110: Option<socle::grandeurs::Coefficient>,
-    reduction_generale: Option<&'a ParametresDeLaReduction>,
+    reduction_generale: Option<&'a CodesDeLaReductionEnDsn>,
 }
 
 /// Applique une section de surcouche sur les rubriques du bulletin :
@@ -614,26 +612,19 @@ fn empiler(mut bar: Pile, sec: Couche) -> Pile {
     if let Some(m) = sec.majoration_conges_110 {
         bar.majoration_conges_110 = m;
     }
-    if let Some(s) = sec.reduction_generale {
-        reduction_par_dessus(bar.reduction_generale.get_or_insert_with(ParametresDeLaReduction::default), s);
+    // La section change les codes d'une reduction que le statut ouvre ; elle ne l'ouvre pas.
+    if let (Some(d), Some(s)) = (bar.declaration_de_la_reduction.as_mut(), sec.reduction_generale) {
+        codes_par_dessus(d, s);
     }
     bar
 }
 
-/// Ce qu'une couche ecrit de la reduction generale complete ce qu'elle portait, champ par champ, sa section `dsn`
-/// comprise : elle ne la remplace pas.
-pub(crate) fn reduction_par_dessus(rg: &mut ParametresDeLaReduction, s: &ParametresDeLaReduction) {
+/// Chaque code que la section `s` dit remplace celui du statut.
+fn codes_par_dessus(d: &mut CodesDeLaReductionEnDsn, s: &CodesDeLaReductionEnDsn) {
     macro_rules! si {
-        ($($c:ident),*) => { $( if s.$c.is_some() { rg.$c = s.$c.clone(); } )* };
+        ($($c:ident),*) => { $( if s.$c.is_some() { d.$c = s.$c.clone(); } )* };
     }
-    si!(verifie, formule, tmin, tdelta, puissance, t, plafond_smic, smic_horaire_reference, imputation, majoration_caisse_conges, statuts, source, note);
-    if let Some(d) = &s.dsn {
-        let r = rg.dsn.get_or_insert_with(Default::default);
-        macro_rules! si_dsn {
-            ($($c:ident),*) => { $( if d.$c.is_some() { r.$c = d.$c.clone(); } )* };
-        }
-        si_dsn!(code81_urssaf, code81_chomage, code81_retraite, ctp, ctp_regularisation, qualifiant, cle_total_chomage, cle_total_urssaf, source, note);
-    }
+    si!(code81_urssaf, code81_chomage, code81_retraite, ctp, ctp_regularisation, qualifiant, cle_total_chomage, cle_total_urssaf, source, note);
 }
 
 // ------------------------------------------------------------ les cadres

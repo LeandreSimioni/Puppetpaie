@@ -27,7 +27,7 @@ du conteneur). URL (celle que cite Service Public, `../service-public-reduction-
 générale appliquée à la paie d'un artiste (`engagement::ecarts_connus::Constat::AbsenteDuCalcul`), que la comparaison
 des paies importées (`engagement::ecarts::confronter`) ne fait pas sonner. Avec L. 241-13, VI, Service Public et le BOSS (§ 220-280, `../boss/`), elle fonde ce que fait déjà le
 barème 2026 (l'artiste n'a pas la réduction générale : `par_statut.technicien.reduction_generale.statuts`), non cité
-dans le barème ; et le CTP 671 / 801 du technicien intermittent (`organismes-base.json`, `reduction_generale.dsn`).
+dans le barème ; et le CTP 671 / 801 du technicien intermittent (`organismes-base.json`, `reduction_generale`).
 
 ## Empreintes
 

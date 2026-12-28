@@ -2464,14 +2464,14 @@ du 24/01/1975), 1 pour tout le monde d'autre — et `droit::bareme::bareme_atmp`
 **Trois valeurs du socle supposent une entreprise de moins de onze
 salariés** : le FNAL à 0,10 % (0,50 % à partir de 50), la formation
 professionnelle des permanents à 0,55 % (1,00 % à partir de 11), et le
-`tdelta` de la réduction générale, 0,3781 au FNAL 0,10. Au-delà de chaque seuil, le socle porte aussi la valeur due,
+paramètre de la réduction générale, qui dépend de ce FNAL (`Pile::fnal`). Au-delà de chaque seuil, le socle porte aussi la valeur due,
 avec son texte (`seuils_effectif.valeurs[].au_dela`, `droit::forme_bareme::AuDelaDuSeuil`).
 
 ### L'effectif et ses seuils
 
 **Ce que l'effectif change est écrit pour être LU** : la
 section `seuils_effectif` du socle dit, pour chaque seuil, ce qu'il change (formation des permanents à onze salariés ;
-FNAL, son assiette, son bloc 78 et `tdelta` à cinquante) : la valeur sous le seuil (`effets`) et celle au-delà
+FNAL, son assiette, son bloc 78 à cinquante, et avec lui le paramètre de la réduction générale) : la valeur sous le seuil (`effets`) et celle au-delà
 (`au_dela`), écrite comme une surcouche l'écrit et fondue par le même chemin (`contexte::fondre_les_modifications`).
 Les CTP du bordereau qui changent avec eux (959 et 971, 332 et 236) se choisissent par l'effectif (`sous`,
 `au_dela_de` de `organismes-base.json`), et l'échéance de la DSN aussi.
@@ -2572,7 +2572,7 @@ du nominatif, parts sécurité sociale et chômage, guide déclaratif Urssaf § 
 celui d'une correction). Une correction qui fait
 **baisser** la réduction l'écrit sous son CTP de régularisation, 669 (801 pour
 le 671 d'un technicien intermittent), en assiette (23.004) et sans signe, et
-non en montant négatif (guide § 8.2, schéma ; `reduction_generale.dsn.ctp_regularisation`
+non en montant négatif (guide § 8.2, schéma ; `reduction_generale.ctp_regularisation`
 du barème). Un mois qui porte un
 permanent sans aucun CTP marqué `"nature": "permanent"` **refuse** : le
 bordereau est un ordre de prélèvement.

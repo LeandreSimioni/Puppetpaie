@@ -36,7 +36,6 @@ regles! {
         pub portabilite: Portabilite,
         pub indemnites_deja_percues: IndemnitesDejaPercues,
         pub abonnement_de_transport: AbonnementDeTransport,
-        pub formule_de_la_reduction: FormulesDeLaReduction,
         /// CCNEAC, X.3.
         pub mois_incomplet_d_un_artiste_1285: MoisIncompletDUnArtiste,
         /// CCN 2642, IV.2.
@@ -537,31 +536,6 @@ regle! {
     /// La part de l'abonnement que la compagnie prend en charge obligatoirement (`engagement::abonnement_au_dela`).
     pub struct AbonnementDeTransport {
         pub part: Taux,
-    }
-}
-
-regles! {
-    /// CE QUE LES DEUX FORMULES DE LA REDUCTION GENERALE ONT DE FIXE (`reduction::reduction_generale`) ; leurs parametres de
-    /// l'annee sont au bareme.
-    pub struct FormulesDeLaReduction {
-        /// Jusqu'a 2025.
-        pub par_t: DiviseurDeT,
-        /// Depuis 2026.
-        pub par_tdelta: FractionDuCrochet,
-    }
-}
-
-regle! {
-    /// Le diviseur du parametre T.
-    pub struct DiviseurDeT {
-        pub diviseur: Coefficient,
-    }
-}
-
-regle! {
-    /// Ce que la formule prend du crochet.
-    pub struct FractionDuCrochet {
-        pub fraction: FractionDeTexte,
     }
 }
 

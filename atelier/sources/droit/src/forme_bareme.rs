@@ -20,6 +20,7 @@ use socle::grandeurs::{Coefficient, Heures, HeuresParUnite, Montant, MontantUnit
 use socle::mois::Annee;
 use socle::valeur_de_texte::{Borne, Fois, FractionDeTexte, Lue, MontantDUneCase, Regle, ValeurDeTexte};
 
+pub mod reduction;
 pub mod taux;
 pub use taux::{TauxDeCotisation, TauxNommes};
 
@@ -35,17 +36,6 @@ macro_rules! forme {
             pub note: Option<String>,
         }
     };
-}
-
-/// Une grandeur qui se date, lue seule : un champ `Option<GrandeurDatee<G>>` n'a besoin d'aucun attribut (absent ou
-/// nul : vide).
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct GrandeurDatee<G>(pub G);
-
-impl<'de, G: Deserialize<'de>> Deserialize<'de> for GrandeurDatee<G> {
-    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        datee::valeur::<D, G>(d).map(GrandeurDatee)
-    }
 }
 
 /// Un tarif qui se date, et qui peut n'exister encore a aucune date (une valeur nulle de la liste datee : aucun tarif
@@ -492,8 +482,16 @@ forme! {
         #[serde(deserialize_with = "datee::facultative")]
         pub cotisation_prevoyance_retraite_supp: Option<CotisationSupplementaire>,
         pub cotisation_sante_patronale: Option<CotisationSupplementaire>,
-        #[serde(deserialize_with = "datee::facultative")]
-        pub reduction_generale: Option<ParametresDeLaReduction>,
+        /// La reduction generale telle que la loi la fixe, et les seuils de SMIC des taux reduits.
+        pub reduction_generale: reduction::ReductionDuBareme,
+        pub seuils_de_smic: reduction::SeuilsDeSmic,
+        /// CE QUE LA DSN DECLARE DE LA REDUCTION GENERALE, pose par les etages (le statut, puis la nature) : une pile qui n'en
+        /// porte pas est celle d'un salarie que la reduction ne vise pas.
+        #[serde(skip)]
+        pub declaration_de_la_reduction: Option<CodesDeLaReductionEnDsn>,
+        /// L'assiette du FNAL de l'employeur, que le seuil d'effectif change (`contexte::franchir_les_seuils`).
+        #[serde(skip, default = "reduction::AssietteDuFnal::sous_le_seuil")]
+        pub fnal: reduction::AssietteDuFnal,
         #[serde(deserialize_with = "datee::regle")]
         pub majoration_chomage_cddu: MajorationChomage,
         #[serde(deserialize_with = "datee::suite")]
@@ -1479,10 +1477,10 @@ impl Rubrique {
 }
 
 forme! {
-    /// Le taux qui s'ajoute au taux patronal quand la remuneration depasse `seuil_smic` fois le SMIC (sans seuil : toujours).
+    /// Le taux qui s'ajoute au taux patronal quand la remuneration depasse le seuil de SMIC `seuil_smic` (sans seuil : toujours).
     pub struct Complement {
         pub taux: TauxDeCotisation,
-        pub seuil_smic: Option<Coefficient>,
+        pub seuil_smic: Option<reduction::SeuilDeSmic>,
     }
 }
 
@@ -1603,8 +1601,8 @@ forme! {
         /// reference que son bloc 70 declare, que cite 78.005. `affectation` est la place de cette adhesion dans l'annee
         /// du bareme.
         pub adhesion: Option<crate::organismes::AdhesionDeLaCotisation>,
-        /// La cotisation n'est due qu'au-dela de ce multiple du SMIC.
-        pub seuil_smic: Option<Coefficient>,
+        /// La cotisation n'est due qu'au-dela de ce seuil de SMIC.
+        pub seuil_smic: Option<reduction::SeuilDeSmic>,
         /// Le versement dont le montant la compte ; sans elle, son code (`CleDeTotalisation`).
         pub cle_total: Option<CleDeTotalisation>,
         /// La commune du versement mobilite (`bareme::bareme_vm`).
@@ -1720,78 +1718,6 @@ forme! {
     }
 }
 
-/// LA FORMULE DE LA REDUCTION GENERALE qu'un bareme nomme (`formule`) : celle de « Fillon », au coefficient `t` ; un
-/// bareme qui n'en nomme aucune calcule le coefficient par `tmin`, `tdelta` et `puissance` (`reduction`). Une liste du
-/// logiciel : les baremes livres n'ecrivent que `fillon`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum FormuleDeReduction {
-    Fillon,
-}
-
-forme! {
-    /// Les parametres de la reduction generale des cotisations (CSS L. 241-13) qu'un bareme ecrit, ou ce qu'une couche en
-    /// complete : la forme de sa section ; la reduction d'une paie est `reduction::ReductionGenerale`.
-    #[derive(Default, PartialEq)]
-    pub struct ParametresDeLaReduction {
-        pub verifie: Option<bool>,
-        pub statuts: Option<Vec<Statut>>,
-        pub formule: Option<FormuleDeReduction>,
-        pub tmin: Option<Coefficient>,
-        pub tdelta: Option<Coefficient>,
-        pub puissance: Option<Coefficient>,
-        pub t: Option<GrandeurDatee<Coefficient>>,
-        pub plafond_smic: Option<Coefficient>,
-        /// Le SMIC horaire du « salaire minimum calculé pour un an » (D. 241-7, II), une valeur par annee des periodes
-        /// d'emploi ; il ne se lit que par `reduction::smic_horaire_de_reference`.
-        pub smic_horaire_reference: Option<GrandeurDatee<MontantUnitaire>>,
-        pub imputation: Option<Imputation>,
-        pub dsn: Option<CodesDeLaReductionEnDsn>,
-        /// La fraction du coefficient d'un salarie declare a la caisse des Conges Spectacles (`100/90`).
-        pub majoration_caisse_conges: Option<MajorationCaisseConges>,
-    }
-}
-
-/// LA MAJORATION DU COEFFICIENT DE LA REDUCTION GENERALE d'un salarie declare a la caisse des Conges Spectacles
-/// (`majoration_caisse_conges`, « 100/90 ») : son numerateur et son denominateur tels qu'ecrits, sans les reduire ; le
-/// coefficient se multiplie par l'un et se divise par l'autre (`reduction`). Reecrite comme lue (`Display`).
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct MajorationCaisseConges {
-    pub numerateur: Coefficient,
-    pub denominateur: Coefficient,
-}
-
-impl MajorationCaisseConges {
-    /// La majoration ecrite `texte`, « numerateur/denominateur » : la porte de sa lecture.
-    pub fn lire(texte: &str) -> socle::echec::R<MajorationCaisseConges> {
-        let (n, d) = texte.split_once('/').ok_or_else(|| socle::refus!("fraction illisible : {}", socle::fichiers::repr(texte)))?;
-        let lire = |s: &str| socle::grandeurs::lu::ecrite::<Coefficient>(s).map_err(|_| socle::echec::refus(socle::forme::illisible(s)));
-        Ok(MajorationCaisseConges { numerateur: lire(n)?, denominateur: lire(d)? })
-    }
-}
-
-impl std::fmt::Display for MajorationCaisseConges {
-    /// Reecrite comme lue : la porte de son ecriture.
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        use socle::grandeurs::ecrit::texte::dit;
-        write!(f, "{}/{}", dit(self.numerateur), dit(self.denominateur))
-    }
-}
-
-impl<'de> Deserialize<'de> for MajorationCaisseConges {
-    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        MajorationCaisseConges::lire(&String::deserialize(d)?).map_err(|e| serde::de::Error::custom(e.phrase))
-    }
-}
-
-forme! {
-    #[derive(PartialEq)]
-    pub struct Imputation {
-        pub chomage: Option<GrandeurDatee<Taux>>,
-        pub agirc_arrco: Option<Taux>,
-    }
-}
-
 forme! {
     /// Ce que la DSN declare de la reduction : les codes 81 de ses parts, le CTP du bordereau.
     #[derive(Default, PartialEq)]
@@ -1812,7 +1738,8 @@ forme! {
     pub struct CoucheStatut {
         pub rubriques_bulletin: Option<Vec<Rubrique>>,
         pub cotisations_dsn: Option<Vec<CotisationDsn>>,
-        pub reduction_generale: Option<ParametresDeLaReduction>,
+        /// Le statut ouvre droit a la reduction generale, declaree ainsi.
+        pub reduction_generale: Option<CodesDeLaReductionEnDsn>,
         /// Le regime local d'Alsace-Moselle du statut, qui remplace celui du corps (l'artiste, au taux abattu de 30 %) :
         /// exige, un statut ne prend jamais le taux d'un autre.
         pub regime_local_alsace_moselle: RegimeLocal,
@@ -1847,7 +1774,8 @@ forme! {
         pub cotisation_prevoyance_retraite_supp: Option<CotisationSupplementaire>,
         pub cotisation_sante_patronale: Option<CotisationSupplementaire>,
         pub cpf_cdd: Option<CpfCdd>,
-        pub reduction_generale: Option<ParametresDeLaReduction>,
+        /// Ce que la nature change aux codes de la reduction generale du statut.
+        pub reduction_generale: Option<CodesDeLaReductionEnDsn>,
         pub cotisations_dsn: Option<Vec<CotisationDsn>>,
         /// Ce que la nature change pour un seul statut, par-dessus elle (`CoucheStatutDeLaNature`).
         pub par_statut: Option<BTreeMap<Statut, CoucheStatutDeLaNature>>,
@@ -1897,7 +1825,7 @@ forme! {
         pub rubriques: BTreeMap<IdDeCotisation, RubriqueModifiee>,
         pub cotisations_dsn_retirees: Vec<CodeCotisation81>,
         pub cotisations_dsn_ajoutees: Vec<CotisationDsn>,
-        pub reduction_generale: ParametresDeLaReduction,
+        pub reduction_generale: CodesDeLaReductionEnDsn,
     }
 }
 
@@ -2037,6 +1965,8 @@ forme! {
         pub par_statut: Option<BTreeMap<Statut, StatutModifie>>,
         #[serde(default, deserialize_with = "crate::natures::population::cles::option::deserialize")]
         pub par_nature: Option<BTreeMap<Paie, NatureModifiee>>,
+        /// Le FNAL que l'employeur doit alors : la reduction generale prend son parametre.
+        pub fnal: Option<reduction::AssietteDuFnal>,
     }
 }
 
@@ -2066,14 +1996,6 @@ pub enum Effet {
         rang: usize,
         taux: TauxDeCotisation,
     },
-    /// Un parametre de la reduction generale d'un statut.
-    ReductionGenerale {
-        statut: Statut,
-        parametre: ParametreReduction,
-        #[serde(deserialize_with = "datee::valeur")]
-        valeur: Coefficient,
-        source: Fondement,
-    },
 }
 
 /// La section du bareme ou un effet porte : le corps, la section d'un statut, celle d'une nature, celle d'un statut
@@ -2091,53 +2013,17 @@ pub enum Section {
     },
 }
 
-/// Le parametre de la reduction generale qu'un seuil change.
-#[derive(Debug, Clone, Copy, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ParametreReduction {
-    T,
-    Tdelta,
-}
-
-/// Ce que la pile porte a la place d'un effet : un taux, ou un parametre de la reduction.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub enum Lu {
-    Taux(Taux),
-    Parametre(Coefficient),
-}
-
-impl Lu {
-    /// Le meme nombre ?
-    pub fn meme(&self, autre: &Lu) -> bool {
-        match (self, autre) {
-            (Lu::Taux(a), Lu::Taux(b)) => a == b,
-            (Lu::Parametre(a), Lu::Parametre(b)) => a == b,
-            (Lu::Taux(_), Lu::Parametre(_)) | (Lu::Parametre(_), Lu::Taux(_)) => false,
-        }
-    }
-}
-
-impl std::fmt::Display for Lu {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Lu::Taux(t) => write!(f, "{}", socle::grandeurs::ecrit::court::dit(*t)),
-            Lu::Parametre(p) => write!(f, "{}", socle::grandeurs::ecrit::texte::dit(*p)),
-        }
-    }
-}
-
 impl Effet {
     /// Ce que l'effet vaut sous le seuil.
-    pub fn sous_le_seuil(&self) -> Lu {
+    pub fn sous_le_seuil(&self) -> Taux {
         match self {
-            Effet::TauxDsn { taux, .. } | Effet::TauxPatronal { taux, .. } | Effet::ComposantAjoute { taux, .. } => Lu::Taux(taux.taux()),
-            Effet::ReductionGenerale { valeur, .. } => Lu::Parametre(*valeur),
+            Effet::TauxDsn { taux, .. } | Effet::TauxPatronal { taux, .. } | Effet::ComposantAjoute { taux, .. } => taux.taux(),
         }
     }
 
     /// Ce que la pile porte a sa place, `None` si elle ne le porte pas.
-    pub fn lu(&self, pile: &Pile) -> Option<Lu> {
-        let entier = |t: &TauxDeCotisation| Lu::Taux(t.taux());
+    pub fn lu(&self, pile: &Pile) -> Option<Taux> {
+        let entier = TauxDeCotisation::taux;
         let cotisation = |l: &[CotisationDsn], code: CodeCotisation81| l.iter().find(|c| c.code81 == Some(code)).and_then(|c| c.taux.as_ref()).map(entier);
         let rubrique = |l: &[Rubrique], id: &IdDeCotisation| l.iter().find(|r| r.id == *id).and_then(|r| r.taux_pat.as_ref()).map(entier);
         match self {
@@ -2155,15 +2041,7 @@ impl Effet {
                 pile.par_nature.get(nature)?.par_statut.as_ref()?.get(statut)?.rubriques.as_ref()?.get(id)?.taux_pat.as_ref().map(entier)
             }
             Effet::ComposantAjoute { section, rubrique: id, rang, .. } => {
-                pile.par_nature.get(section)?.rubriques_ajoutees.as_ref()?.iter().find(|r| r.id == *id)?.taux_pat.as_ref()?.parts().nth(*rang).map(Lu::Taux)
-            }
-            Effet::ReductionGenerale { statut, parametre, .. } => {
-                let r = pile.par_statut.get(statut)?.reduction_generale.as_ref()?;
-                match parametre {
-                    ParametreReduction::T => r.t.map(|n| n.0),
-                    ParametreReduction::Tdelta => r.tdelta,
-                }
-                .map(Lu::Parametre)
+                pile.par_nature.get(section)?.rubriques_ajoutees.as_ref()?.iter().find(|r| r.id == *id)?.taux_pat.as_ref()?.parts().nth(*rang)
             }
         }
     }
@@ -2188,15 +2066,6 @@ impl std::fmt::Display for Effet {
             Effet::ComposantAjoute { section, rubrique, rang, .. } => {
                 write!(f, "par_nature.{}.rubriques_ajoutees[{}].composants[{}]", section.population(), rubrique, rang)
             }
-            Effet::ReductionGenerale { statut, parametre, .. } => write!(
-                f,
-                "par_statut.{}.reduction_generale.{}",
-                statut,
-                match parametre {
-                    ParametreReduction::T => "t",
-                    ParametreReduction::Tdelta => "tdelta",
-                }
-            ),
         }
     }
 }
@@ -2485,12 +2354,13 @@ forme! {
 }
 
 forme! {
-    /// Ce que la compagnie change a la section d'un statut : ses rubriques et ses cotisations, la reduction generale.
+    /// Ce que la compagnie change a la section d'un statut : ses rubriques et ses cotisations.
     #[derive(PartialEq)]
     pub struct StatutModifie {
         pub rubriques: Option<BTreeMap<IdDeCotisation, RubriqueModifiee>>,
         pub cotisations_dsn: Option<BTreeMap<CleDeCotisationDsn, CotisationModifiee>>,
-        pub reduction_generale: Option<ParametresDeLaReduction>,
+        #[serde(default, rename = "reduction_generale", deserialize_with = "socle::forme::non_lue")]
+        _reduction_generale: socle::forme::NonLue,
     }
 }
 
@@ -2850,14 +2720,14 @@ impl Pile {
     /// CE QUE LA DSN DECLARE DE LA REDUCTION GENERALE de cette pile empilee : chaque code dit par le bareme, sinon un refus
     /// qui nomme le code et la reduction. La norme ne donne pas de code a une reduction que le bareme tait.
     pub fn dsn_de_la_reduction(&self) -> socle::echec::R<DsnDeLaReduction> {
-        let d = self.reduction_generale.as_ref().and_then(|r| r.dsn.as_ref());
+        let d = self.declaration_de_la_reduction.as_ref();
         let manque = |champ: &str| {
             socle::echec::cle(
                 format!(
-                    socle::du_logiciel!("Le barème {} ne dit pas, pour la réduction générale des cotisations, son {} (la section dsn de sa réduction) : la DSN ne la déclare pas sans lui."),
+                    socle::du_logiciel!("Le barème {} ne dit pas, pour la réduction générale des cotisations, son {} (la section de son statut) : la DSN ne la déclare pas sans lui."),
                     self.annee, champ
                 ),
-                &format!("reduction_generale.dsn.{}", champ),
+                &format!("reduction_generale.{}", champ),
             )
         };
         let code = |c: Option<CodeCotisation81>, champ: &str| c.ok_or_else(|| manque(champ));

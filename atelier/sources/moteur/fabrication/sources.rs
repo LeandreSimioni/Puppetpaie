@@ -133,6 +133,8 @@ fn normaliser(t: &str, xml: bool) -> String {
         s.push(' ');
     }
     if xml {
+        // Un exposant continue son mot (`1<sup>er</sup>`), une autre balise separe.
+        s = s.replace("<sup>", "").replace("</sup>", "");
         let mut sans = String::with_capacity(s.len());
         let mut dedans = false;
         for c in s.chars() {

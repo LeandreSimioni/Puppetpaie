@@ -7,10 +7,10 @@
 use droit::reduction::reduction_generale;
 use socle::grandeurs::{Coefficient, Heures, Montant};
 
-/// Les parametres de la reduction generale d'un technicien, du bareme livre au 1er janvier 2026.
-fn du_technicien() -> droit::forme_bareme::ParametresDeLaReduction {
+/// La pile d'un technicien, du bareme livre au 1er janvier 2026.
+fn du_technicien() -> droit::forme_bareme::Pile {
     let pile = droit::contexte::socle_livre_au(&crate::outils::l_annee("2026").premier_jour()).unwrap().unwrap();
-    pile.par_statut.get(&droit::fiche::Statut::Technicien).and_then(|s| s.reduction_generale.clone()).unwrap()
+    droit::bareme::bareme_du_statut((*pile).clone(), droit::fiche::Statut::Technicien).unwrap()
 }
 
 /// La grandeur qu'un exemple ecrit.
@@ -20,14 +20,13 @@ fn lue<G: socle::grandeurs::Grandeur>(t: &str) -> G {
 
 #[test]
 fn le_coefficient_majore_ne_s_arrondit_qu_une_fois() {
-    let parametres = du_technicien();
-    let technicien = Some(&parametres);
+    let technicien = du_technicien();
     // Une journee de 7 h payee 100 : SMIC de reference 12,02 x 7 = 84,14 ; (0,02 + 0,3781 x 0,7621^1,75) = 0,25503...
     let (brut, heures): (Montant, Heures) = (lue("100"), lue("7"));
-    let sans = reduction_generale(technicien, Some(droit::fiche::Statut::Technicien), brut, heures, false).unwrap().unwrap();
+    let sans = reduction_generale(&technicien, brut, heures, false).unwrap().unwrap();
     assert_eq!(sans.coefficient, lue::<Coefficient>("0.2550"));
     // ... x 100/90 = 0,28337... -> 0,2834 ; arrondir avant la majoration donnerait 0,2550 x 100/90 -> 0,2833.
-    let avec = reduction_generale(technicien, Some(droit::fiche::Statut::Technicien), brut, heures, true).unwrap().unwrap();
+    let avec = reduction_generale(&technicien, brut, heures, true).unwrap().unwrap();
     assert_eq!(avec.coefficient, lue::<Coefficient>("0.2834"));
     assert_eq!(avec.montant, lue::<Montant>("28.34"));
 }
@@ -48,13 +47,12 @@ fn le_coefficient_majore_ne_s_arrondit_qu_une_fois() {
 ///   ramenee a 706,99 (le BOSS : 714,32 ramenee a 698,79).
 #[test]
 fn sous_dfs_la_reduction_se_limite_a_130_pourcent_de_celle_du_brut_sans_les_frais() {
-    let mut parametres = du_technicien();
-    parametres.tdelta = Some(lue("0.3821"));
-    let technicien = Some(droit::fiche::Statut::Technicien);
+    let mut technicien = du_technicien();
+    technicien.fnal = droit::forme_bareme::reduction::AssietteDuFnal::Deplafonnee;
     let heures: Heures = lue("151.6667");
     let (brut, limite): (Montant, socle::grandeurs::Taux) = (lue("2200"), lue("130"));
-    let sous_dfs = |abattu: &str| droit::reduction::reduction_generale_sous_dfs(Some(&parametres), limite, technicien, brut, lue(abattu), heures, false).unwrap().unwrap();
-    let sans = reduction_generale(Some(&parametres), technicien, brut, heures, false).unwrap().unwrap();
+    let sous_dfs = |abattu: &str| droit::reduction::reduction_generale_sous_dfs(&technicien, limite, brut, lue(abattu), heures, false).unwrap().unwrap();
+    let sans = reduction_generale(&technicien, brut, heures, false).unwrap().unwrap();
     assert_eq!((sans.smic_reference, sans.coefficient, sans.montant), (lue("1823.03"), lue("0.2472"), lue("543.84")));
     let deux_cents = sous_dfs("1920");
     assert_eq!((deux_cents.coefficient, deux_cents.montant), (lue("0.3529"), lue::<Montant>("677.57")));

@@ -1142,7 +1142,7 @@ lisent au-dessus du type, dans le code.
 | statut | `droit::fiche::Statut` | `droit/src/fiche.rs` |
 | colonne de la répartition de branche | `ColonneDeRepartition` | `droit/src/bareme.rs` |
 | répartition de la tranche 1 | `RepartitionDeLaTrancheUne` | `droit/src/bareme.rs` |
-| majoration de la caisse des congés | `MajorationCaisseConges` | `droit/src/forme_bareme.rs` |
+| majoration de la caisse des congés | `MajorationDesCaisses` | `droit/src/forme_bareme/reduction.rs` |
 | plafond de la base Congés Spectacles d'une convention | `PlafondCongesSpectacles` | `droit/src/clauses.rs` |
 | date d'un métier sur la liste de l'annexe 8 d'une convention | `SurLaListe` | `droit/src/emplois.rs` |
 | chômage du CDD d'usage hors des annexes | `ChomageHorsDesAnnexes` | `droit/src/forme_bareme.rs` |
@@ -1175,7 +1175,10 @@ lisent au-dessus du type, dans le code.
 | ce que les paies d'un mois d'un salarié domicilié hors de France apportent à sa retenue | `droit::pas::BaseDeLaRetenue` | `droit/src/pas.rs` |
 | taux de PAS que la dernière DSN déposée d'un salarié dit | `compagnie::taux_pas::TauxDUneDsn` | `compagnie/src/taux_pas.rs` |
 | réduction générale d'une paie | `droit::reduction::ReductionGenerale` | `droit/src/reduction.rs` |
-| formule de la réduction générale | `FormuleDeReduction` | `droit/src/forme_bareme.rs` |
+| réduction générale, telle que la loi la fixe | `ReductionDuBareme` | `droit/src/forme_bareme/reduction.rs` |
+| formule de la réduction générale | `FormuleDeLaReduction` | `droit/src/forme_bareme/reduction.rs` |
+| assiette du FNAL de l'employeur | `AssietteDuFnal` | `droit/src/forme_bareme/reduction.rs` |
+| seuil de SMIC d'un taux réduit | `SeuilDeSmic` | `droit/src/forme_bareme/reduction.rs` |
 | identifiant d'une affiliation | `IdentifiantDAffiliation` | `droit/src/code_cotisation.rs` |
 | place d'une affiliation dans le versement d'un individu | `PlaceDAffiliation` | `declarations/src/dsn.rs` |
 | ayants droit d'une affiliation | `AyantsDroit` | `droit/src/bareme.rs` |

@@ -336,12 +336,12 @@ partagent entre périodes d'après un texte déposé. Rien n'est calculé.",
         base_mois += p.base_des_cotisations()?;
     }
     let pile = pile_de_la_paie(ctx, derniere)?;
-    let du_mois = reduction_generale(pile.reduction_generale.as_ref(), statut_du_mois, base_mois, heures_de_la_reduction, caisse)?;
+    let du_mois = reduction_generale(&pile, base_mois, heures_de_la_reduction, caisse)?;
     for p in parts.iter_mut() {
         let base = p.base_des_cotisations()?;
         let rg = match &du_mois {
             Some(m) if base > Montant::ZERO => {
-                let mut r = reduction_au_coefficient(pile_de_la_paie(ctx, p)?.reduction_generale.as_ref(), m.coefficient, base, p.heures_de_la_reduction)?;
+                let mut r = reduction_au_coefficient(&*pile_de_la_paie(ctx, p)?, m.coefficient, base, p.heures_de_la_reduction)?;
                 // Celles qu'une absence corrige se disent au centieme, comme dans une paie d'un seul tenant (`calcul::reduction`).
                 if p.bases.contains_key(&Assiette::RemunerationPercueHorsEna) {
                     r.heures = r.heures.a_deux_decimales();

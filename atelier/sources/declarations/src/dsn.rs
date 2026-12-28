@@ -939,9 +939,9 @@ impl std::ops::Deref for BaremeDuMois {
     }
 }
 
-/// Ce que la section `dsn` de la reduction generale de la pile dit de ses CTP, `None` : elle n'en a pas.
+/// Ce que la pile declare de la reduction generale, `None` : le salarie n'y a pas droit.
 fn reduction_dsn(pile: &Pile) -> Option<&droit::forme_bareme::CodesDeLaReductionEnDsn> {
-    pile.reduction_generale.as_ref().and_then(|r| r.dsn.as_ref())
+    pile.declaration_de_la_reduction.as_ref()
 }
 
 /// Ce que les lignes 81 que le moteur compose a l'Urssaf ou a France Travail declarent, tel qu'un refus les nomme.
@@ -1056,7 +1056,7 @@ pub fn cotisations(p: &Paie, bar: &BaremeDuMois) -> R<Vec<Cotisation>> {
         if sans_la_taxe && c.code81 == Some(CodeCotisation81::TaxeDApprentissage) {
             continue;
         }
-        if c.seuil_smic.map(|n| au_dela_du_seuil(bar.reduction_generale.as_ref(), avant_abattement, deduction, p.heures_travaillees, n)).transpose()? == Some(false) {
+        if c.seuil_smic.map(|n| au_dela_du_seuil(&bar, avant_abattement, deduction, p.heures_travaillees, n)).transpose()? == Some(false) {
             continue;
         }
         // Le forfait social se declare (base 05, cotisation 071) si et seulement si la paie en porte l'assiette : le calcul
@@ -5133,7 +5133,7 @@ fn lignes_regularisees(
                             qualifiant,
                             socle::texte::euros(-v)
                         ),
-                        "reduction_generale.dsn.ctp_regularisation",
+                        "reduction_generale.ctp_regularisation",
                     )
                 })?;
                 lignes.push(ligne(regularisation, qualifiant, taux_at, Some(-v), None, None));
@@ -5178,8 +5178,8 @@ fn lignes_regularisees(
     Ok(lignes)
 }
 
-/// Le CTP qui regularise le CTP de reduction `code` (668 -> 669, 671 -> 801) : `reduction_generale.dsn.ctp_regularisation`
-/// de la pile de bareme d'un des contrats corriges, celle dont `reduction_generale.dsn.ctp` est ce code (le bareme livre :
+/// Le CTP qui regularise le CTP de reduction `code` (668 -> 669, 671 -> 801) : `declaration_de_la_reduction.ctp_regularisation`
+/// de la pile de bareme d'un des contrats corriges, celle dont `ctp` est ce code (le bareme livre :
 /// `par_nature.permanent` et `par_statut.technicien`). Aucun : `None`.
 fn ctp_de_regularisation(code: &CodeCtp, siens: &[&Regularisation], rappels: &[&Paie], bar: &BaremeDuMois) -> R<Option<CodeCtp>> {
     for p in siens.iter().flat_map(|r| r.apres.elementaires().into_iter().chain(r.avant.elementaires())).chain(rappels.iter().copied()) {
