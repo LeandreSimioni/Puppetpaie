@@ -10,8 +10,9 @@
 //!   la limite du plafond mensuel en vigueur le dernier jour du mois qui precede le conge (R. 331-5, al. 2), diminuees du
 //!   taux forfaitaire (21 %, arrete du 28 mars 2013, lu dans `permanents-base.json`), divisees par 365 moins les jours
 //!   payes par France Travail et les jours indemnises par la Securite sociale (la circulaire de 2017 et le SNAM-CGT) ;
-//!   au plus douze plafonds sur 365 jours (R. 331-5, al. 1, et Ameli) ; au moins 1/365 du minimum annuel de la pension
-//!   d'invalidite, sans depasser le salaire journalier moyen du trimestre civil precedent (arrete du 22 decembre 1955).
+//!   au plus douze plafonds sur 365 jours (R. 331-5, al. 1, et Ameli). Le minimum de R. 331-5, al. 3, n'y change
+//!   rien : sous lui, « le montant de l'indemnité journalière versée est ramené au montant du gain journalier » (circulaire
+//!   DSS du 19 avril 2017, V, 2.2).
 //! - LA DUREE (L. 331-3) : seize semaines.
 //!
 //! Les valeurs et leurs textes sont dans `maternite-intermittents.json` ; ce module n'a que les formules. Il rend des
@@ -28,7 +29,7 @@ use socle::mois::{Annee, Mois};
 use socle::valeur_de_texte::{Borne, Diviseur, Rang};
 
 regles! {
-    /// `maternite-intermittents.json`, entier : l'ouverture du droit, le gain journalier, son maximum et son minimum, la
+    /// `maternite-intermittents.json`, entier : l'ouverture du droit, le gain journalier, son maximum, la
     /// duree du conge.
     pub struct Maternite {
         /// R. 313-3, 1°.
@@ -41,7 +42,6 @@ regles! {
         pub gain: PeriodeDuGain,
         pub diviseur: DiviseurDuGain,
         pub maximum: MaximumDuGain,
-        pub minimum: MinimumDeLIndemnite,
         pub duree: DureeDuConge,
     }
 }
@@ -121,30 +121,6 @@ regle! {
     pub struct MaximumDuGain {}
 }
 
-regles! {
-    /// Le minimum : une part par jour du minimum annuel de la pension d'invalidite (arrete du 22 decembre 1955), et ce
-    /// minimum, date.
-    pub struct MinimumDeLIndemnite {
-        pub par_jour: DiviseurDuMinimum,
-        pub pension_minimale: Vec<PensionMinimale>,
-    }
-}
-
-regle! {
-    /// Les jours que divise le minimum annuel de la pension.
-    pub struct DiviseurDuMinimum {
-        pub jours: Diviseur<Jours>,
-    }
-}
-
-regle! {
-    /// Le minimum mensuel de la pension d'invalidite, depuis `depuis`.
-    pub struct PensionMinimale {
-        pub depuis: Jour,
-        pub mensuelle: Montant,
-    }
-}
-
 regle! {
     /// La duree du conge pour un enfant : avant la date presumee de l'accouchement, et apres (L. 331-3).
     pub struct DureeDuConge {
@@ -204,23 +180,9 @@ pub struct PaieDuGain {
     pub retenu: Montant,
 }
 
-/// LE MINIMUM DE L'INDEMNITE : 1/365 du minimum annuel de la pension d'invalidite, et le salaire journalier moyen du
-/// trimestre civil precedent, qu'il ne depasse pas (aucun : aucun jour dans le trimestre, ce qui n'arrive pas).
-#[derive(Debug, Clone, Copy)]
-pub struct MinimumRetenu {
-    pub pension_mensuelle: Montant,
-    /// Les jours qui divisent son annee.
-    pub sur: Jours,
-    pub par_jour: MontantUnitaire,
-    pub trimestre: Periode,
-    pub moyen_du_trimestre: MontantUnitaire,
-    pub retenu: MontantUnitaire,
-}
-
 /// LE GAIN JOURNALIER ET L'INDEMNITE : la periode de reference, le plafond du mois, les paies et ce qui en compte, les
 /// paies sans brut (qui ne comptent pas), le total, le taux forfaitaire et le total diminue, les jours qui le divisent
-/// (`JoursDuGain`), le gain par jour (vide : aucun jour ne divise), le maximum, le minimum (aucun : le minimum de la
-/// pension n'est pas livre pour la date), et l'indemnite par jour, au centime.
+/// (`JoursDuGain`), le gain par jour (vide : aucun jour ne divise), le maximum, et l'indemnite par jour, au centime.
 #[derive(Debug, Clone)]
 pub struct GainJournalier {
     pub reference: Periode,
@@ -235,7 +197,6 @@ pub struct GainJournalier {
     pub plafonds_du_maximum: socle::compte::Compte,
     pub par_jour: Option<MontantUnitaire>,
     pub maximum: MontantUnitaire,
-    pub minimum: Option<MinimumRetenu>,
     pub indemnite: Option<MontantUnitaire>,
 }
 
@@ -261,9 +222,9 @@ pub struct JoursDuGain {
 /// Indemnité de maternité d'une intermittente, estimée pour un congé : ce que le calcul dit : les conditions
 /// d'ouverture, le gain, la durée) ; une condition d'ouverture (sa période, courte ou longue ; ce qu'elle compte et ce
 /// qu'il y faut : cachets, heures ou salaire) ; le gain journalier (les paies retenues sous le plafond, le taux
-/// forfaitaire, le diviseur, le maximum, le minimum compté sur le trimestre civil précédent, l'indemnité par jour) ; ce
+/// forfaitaire, le diviseur, le maximum, l'indemnité par jour) ; ce
 /// qui manque au gain (les jours payés par France Travail, le plafond de l'année ; `ConditionDOuverture`,
-/// `LongueurDOuverture`, `CompteDOuverture` ; `GainJournalier`, `PaieDuGain`, `MinimumRetenu` ; `ManqueDuGain`.
+/// `LongueurDOuverture`, `CompteDOuverture` ; `GainJournalier`, `PaieDuGain` ; `ManqueDuGain`.
 #[derive(Debug, Clone)]
 pub struct IndemniteDeMaternite {
     pub conditions: Vec<ConditionDOuverture>,
@@ -312,7 +273,7 @@ pub(crate) fn textes_de_l_ouverture(t: &Maternite) -> impl Iterator<Item = &crat
 pub fn textes() -> R<Vec<crate::source::PassageALire>> {
     let t = maternite()?;
     let net = &crate::permanents::regles()?.indemnites_journalieres.principe_accident.taux_forfaitaire;
-    let du_montant = [Some(&t.affiliation.source), Some(&t.examen.source), Some(&t.gain.source), Some(&net.source), Some(&t.diviseur.source), Some(&t.maximum.source), Some(&t.minimum.par_jour.source), Some(&t.duree.source)];
+    let du_montant = [Some(&t.affiliation.source), Some(&t.examen.source), Some(&t.gain.source), Some(&net.source), Some(&t.diviseur.source), Some(&t.maximum.source), Some(&t.duree.source)];
     Ok(crate::source::passages_a_lire(textes_de_l_ouverture(&t).chain(du_montant.into_iter().flatten().flat_map(Fondement::sources))))
 }
 
@@ -428,15 +389,7 @@ fn gain(t: &Maternite, debut: &Jour, paies: &[Declare], periodes: &[PeriodeIndem
     let plafonds = t.gain.mois_civils.compte();
     let douze = plafond.fois(plafonds);
     let maximum = (douze - douze.fois_taux(abattement)).pour_une_unite().par_jour(t.diviseur.jours.nombre());
-    let minimum = minimum(t, debut, paies)?;
-    let indemnite = par_jour.map(|g| {
-        let borne = g.min(maximum);
-        match minimum {
-            Some(m) => borne.max(m.retenu),
-            None => borne,
-        }
-        .au_centime()
-    });
+    let indemnite = par_jour.map(|g| g.min(maximum).au_centime());
     Ok(Ok(GainJournalier {
         reference,
         plafond,
@@ -449,22 +402,6 @@ fn gain(t: &Maternite, debut: &Jour, paies: &[Declare], periodes: &[PeriodeIndem
         plafonds_du_maximum: plafonds,
         par_jour,
         maximum,
-        minimum,
         indemnite,
     }))
-}
-
-/// LE MINIMUM (arrete du 22 decembre 1955, art. 1 et 2) : 1/365 du minimum annuel de la pension d'invalidite en vigueur
-/// au debut du conge, sans depasser le salaire journalier moyen du trimestre civil precedent, sur ses jours de
-/// calendrier (inference) ; aucun : le minimum de la pension n'est pas livre pour cette date.
-fn minimum(t: &Maternite, debut: &Jour, paies: &[Declare]) -> R<Option<MinimumRetenu>> {
-    let Some(pension) = t.minimum.pension_minimale.iter().filter(|p| p.depuis <= *debut).max_by_key(|p| p.depuis) else { return Ok(None) };
-    let sur = t.minimum.par_jour.jours.nombre();
-    let par_jour = pension.mensuelle.sur_l_annee().pour_une_unite().par_jour(sur);
-    let m = Mois::du_jour(debut);
-    let premier_du_trimestre = m.debut_du_trimestre()?;
-    let trimestre = Periode::du_au(premier_du_trimestre.avant(Duree::TRIMESTRE)?.premier_jour(), premier_du_trimestre.precedent().dernier_jour())?;
-    let brut: Montant = dans(paies, &trimestre).filter_map(|d| d.brut).sum();
-    let Some(moyen_du_trimestre) = brut.par_jour(trimestre.duree().en_jours_comptes()) else { return Ok(None) };
-    Ok(Some(MinimumRetenu { pension_mensuelle: pension.mensuelle, sur: sur.grandeur(), par_jour, trimestre, moyen_du_trimestre, retenu: par_jour.min(moyen_du_trimestre) }))
 }

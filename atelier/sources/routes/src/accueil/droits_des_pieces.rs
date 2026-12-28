@@ -4372,20 +4372,6 @@ fn maternite_dite(conge: &Jour, lignes: &[Declare], periodes: &[droit::cumul::Pe
             socle::texte::virgule(g.abattement),
             dit(g.jours.annee)
         ));
-        // Un minimum nul (aucun salaire dans le trimestre qu'il regarde) ne dit rien.
-        match &g.minimum {
-            Some(m) if m.retenu.est_nul() => {}
-            Some(m) => calcul.push(format!(
-                "Au moins {} par jour : 1/{} du minimum annuel de la pension d'invalidité ({} par mois), sans dépasser votre salaire moyen par jour du {} au {} ({}) ; plus avec trois enfants ou plus à charge.",
-                euros(m.retenu),
-                dit(m.sur),
-                euros(m.pension_mensuelle),
-                m.trimestre.debut().jj_mm_aaaa(),
-                m.trimestre.fin().jj_mm_aaaa(),
-                euros(m.moyen_du_trimestre)
-            )),
-            None => calcul.push("Le minimum ne se compte pas : celui de la pension d'invalidité de cette date manque.".to_string()),
-        }
         calcul.push(CONGES_DE_LA_CAISSE.to_string());
     }
     calcul.push(format!("{} jours : {} semaines, pour un premier ou un deuxième enfant ; plus pour des jumeaux, un troisième enfant ou une grossesse pathologique.", jours, x.semaines));

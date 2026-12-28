@@ -163,15 +163,16 @@ regle! {
 }
 
 regles! {
-    /// LE DELAI D'UNE OBLIGATION QUI COURT D'UN FAIT (« Le glossaire »), l'un de ses quatre cas, chacun avec le fait dont il
-    /// court (`apres`) : celui de tout signalement (`DelaiDUnSignalement`), des jours, des heures, ou le jour meme. Le
-    /// signalement d'un employeur subroge n'en a pas : il part avec la DSN mensuelle (`AvecLaMensuelle`). Sa fin se compte a
+    /// LE DELAI D'UNE OBLIGATION QUI COURT D'UN FAIT (« Le glossaire »), l'un de ses cinq cas, chacun avec le fait dont il
+    /// court (`apres`) : celui de tout signalement (`DelaiDUnSignalement`), des jours, des heures, le jour meme, ou au plus
+    /// vite sans date butoir. Le signalement d'un employeur subroge n'en a pas : il part avec la DSN mensuelle (`AvecLaMensuelle`). Sa fin se compte a
     /// un seul endroit (`routes::obligations`, `fin_du_delai`).
     pub enum Delai {
         Signalement(DuSignalement),
         Jours(EnJours),
         HeuresHorsDimanchesEtFeries(EnHeuresHorsDimanchesEtFeries),
         LeJourMeme(LeJourMeme),
+        DesQuePossible(DesQuePossible),
     }
 }
 
@@ -208,6 +209,13 @@ regle! {
     }
 }
 
+regle! {
+    /// « Le plus rapidement possible » : le texte ne fixe pas de date.
+    pub struct DesQuePossible {
+        pub des: MotsDuTexte,
+    }
+}
+
 impl BaseDesObligations {
     /// La phrase qui dit ce delai.
     pub fn delai_dit(&self, delai: &Delai) -> String {
@@ -216,6 +224,7 @@ impl BaseDesObligations {
             Delai::Jours(d) => format!("dans les {} qui suivent {}", d.duree, d.apres.as_str()),
             Delai::HeuresHorsDimanchesEtFeries(d) => format!("dans les {}, dimanches et jours fériés non compris, qui suivent {}", d.heures, d.apres.as_str()),
             Delai::LeJourMeme(d) => d.des.to_string(),
+            Delai::DesQuePossible(d) => d.des.to_string(),
         }
     }
 
@@ -226,6 +235,7 @@ impl BaseDesObligations {
             Delai::Jours(d) => &d.source,
             Delai::HeuresHorsDimanchesEtFeries(d) => &d.source,
             Delai::LeJourMeme(d) => &d.source,
+            Delai::DesQuePossible(d) => &d.source,
         };
         Selon::from(&o.source).avec(delai)
     }
@@ -235,6 +245,7 @@ regles! {
     /// Ce qui suit une declaration d'accident.
     pub struct Suites {
         pub reserves: Reserves,
+        pub report: ReportDuDelai,
         pub feuille_accident: FeuilleDAccident,
     }
 }
@@ -246,6 +257,23 @@ regle! {
     }
     designe {
         pub libelle: Mots,
+    }
+}
+
+/// Le jour ou se reporte un delai qui finirait un samedi, un dimanche ou un jour ferie.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum JourDuReport {
+    PremierJourOuvrableSuivant,
+}
+
+impl socle::valeur_de_texte::Designation for JourDuReport {}
+
+regle! {
+    /// Le report de ce delai (code de procedure civile, art. 642).
+    pub struct ReportDuDelai {}
+    designe {
+        pub au: JourDuReport,
     }
 }
 

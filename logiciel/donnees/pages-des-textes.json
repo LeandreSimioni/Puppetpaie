@@ -276,6 +276,7 @@
  "atelier/reference/sources/dgfip-frais-de-mission/dgfip-frais-de-mission-etranger-20261103.csv": "https://data.economie.gouv.fr/explore/dataset/dgfip-frais-de-mission-etranger/",
  "atelier/reference/sources/dsn-nomenclatures/table-MNATA-20260924.txt": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/",
  "atelier/reference/sources/dsn-nomenclatures/tables-organismes-20260924.txt": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/",
+ "atelier/reference/sources/echeances-dsn/droit-org-code-de-procedure-civile-articles-640-a-642-1-20261015.xml": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006411003",
  "atelier/reference/sources/editeur-dsn/guide-urssaf-regularisation-v5.2-20261019.txt": "https://www.urssaf.fr/files/live/sites/urssaffr/files/outils-documentation/guides/Guide-declaration-regularisation-cotisations-sociales-Urssaf-DSN.pdf",
  "atelier/reference/sources/faq-dsn-organismes-complementaires/net-entreprises-faq-dsn-oc-declarants-v4-202310.txt": "https://www.net-entreprises.fr/media/documentation/faq-dsn-oc-declarants.pdf",
  "atelier/reference/sources/fpoc-format/fpoc-specification-r1.4.0-20260721.txt": "https://www.net-entreprises.fr/declaration/precontrole-dsn-fpoc/",
@@ -283,9 +284,7 @@
   "copie": "Le guide est dans une archive que net-entreprises sert entière : sa transcription est recopiée."
  },
  "atelier/reference/sources/ij-maternite-intermittents/ameli-conge-paternite-accueil-enfant-ij-20260601.txt": "https://www.ameli.fr/assure/remboursements/indemnites-journalieres/conge-paternite-accueil-enfant",
- "atelier/reference/sources/ij-maternite-intermittents/ameli-pensions-invalidite-montants-20260331.txt": "https://www.ameli.fr/entreprise/vos-salaries/montants-reference/pension-invalidite",
  "atelier/reference/sources/ij-maternite-intermittents/dss-circulaire-2017-126-prestations-saisonniers-discontinus-20170419.txt": "https://circulaire.legifrance.gouv.fr/pdf/2017/04/cir_42175.pdf",
- "atelier/reference/sources/ij-maternite-intermittents/legifrance-arrete-1955-12-22-minimum-ij-20261204.txt": "https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000006782950/2022-08-02",
  "atelier/reference/sources/ij-maternite-intermittents/legifrance-arrete-2017-05-04-cachets-artistes-prestations-maladie-20261201.txt": "https://www.legifrance.gouv.fr/eli/arrete/2017/5/4/AFSS1713716A/jo/texte",
  "atelier/reference/sources/ij-maternite-intermittents/snam-cgt-conge-maternite-paternite-20261127.txt": "https://www.snam-cgt.org/droits-sociaux/securite-sociale/les-conges-de-maternite-et-de-paternite/",
  "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt": "https://www.impots.gouv.fr/www2/fichiers/documentation/brochure/ir_2026/pdf_som/06-traitements_salaires_85a114.pdf",

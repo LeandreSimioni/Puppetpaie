@@ -55,6 +55,7 @@ lisent au-dessus du type, dans le code.
 | délai en heures, dimanches et jours fériés non compris | `DelaiEnHeures` | `socle/src/paris.rs` |
 | délai d'une obligation | `droit::obligations::Delai`, `droit::obligations::AvecLaMensuelle` | `droit/src/obligations.rs` |
 | délai d'un signalement en DSN | `droit::obligations::DelaiDUnSignalement` | `droit/src/obligations.rs` |
+| report d'un délai au premier jour ouvrable | `droit::obligations::ReportDuDelai`, `droit::obligations::JourDuReport` | `droit/src/obligations.rs` |
 | ancienneté, âge | `Anciennete` | `socle/src/date.rs` |
 | durée mesurée | `std::time::Duration` | la bibliothèque standard |
 | ce qu'un geste compte | `socle::compteurs::Compteur`, `socle::compteurs::Etape`, `socle::compteurs::Compteurs`, `socle::compteurs::CalculDUnePaie`, `socle::compteurs::GesteEntier` | `socle/src/compteurs.rs` |

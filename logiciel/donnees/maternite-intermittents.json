@@ -90,22 +90,6 @@
       "raisonnement": "R. 331-5, al. 1, plafonne la totalité des revenus antérieurs ; sur douze mois civils, ce sont douze plafonds mensuels. Ameli donne pour 2026 un maximum de 104,02 € par jour, qui est 4 005 × 12 × (1 − 21 %) / 365 : les deux convergent. Ameli le dit du congé de paternité ; qu'il vaille pour la maternité, que R. 331-5 plafonne de même, est une inférence."
     }
   },
-  "minimum": {
-    "quoi": "Le minimum de l'indemnité journalière de maternité (R. 331-5, al. 3 ; arrêté du 22 décembre 1955, art. 1 et 2).",
-    "par_jour": {
-      "jours": 365,
-      "quoi": "1/365 du minimum annuel de la pension d'invalidité, porté aux 4/3 avec trois enfants ou plus à charge, sans dépasser le salaire journalier moyen du trimestre civil qui précède le congé.",
-      "source": {"fichier": "atelier/reference/sources/ij-maternite-intermittents/legifrance-arrete-1955-12-22-minimum-ij-20261204.txt", "emetteur": "loi", "article": "Arrêté du 22 décembre 1955, art. 1 et 2", "citation": "est fixé au 1/365 du montant minimum de la pension d'invalidité […] ne peut, en aucun cas, dépasser le salaire journalier moyen résultant des cotisations versées pour le compte de l'assuré au cours du trimestre civil précédant l'arrêt du travail […] également applicables au calcul du montant minimum de l'indemnité journalière allouée aux assurés bénéficiaires de l'assurance maternité"}
-    },
-    "pension_minimale": [
-      {
-        "depuis": "2026-01-01",
-        "mensuelle": 338.31,
-        "quoi": "Le minimum de la pension d'invalidité au 1er janvier 2026, par mois (le décret qui le fixe n'est pas déposé : ameli.fr le donne).",
-        "source": {"fichier": "atelier/reference/sources/ij-maternite-intermittents/ameli-pensions-invalidite-montants-20260331.txt", "emetteur": "assurance_maladie", "citation": "Montants des pensions d’invalidité au 1er janvier 2026 par catégorie […] Montant minimum par mois Montant maximum par mois Pension d'invalidité de 1re 338,31 € 1 201,50 €"}
-      }
-    ]
-  },
   "duree": {
     "avant": {"semaines": 6},
     "apres": {"semaines": 10},

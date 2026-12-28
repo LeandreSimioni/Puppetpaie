@@ -92,6 +92,14 @@ impl<'c> MoisExoneresDeTaxe<'c> {
         Ok(self.taxe(mois)? == TaxeDuMois::Exoneree)
     }
 
+    /// Le mois `mois` ne doit-il pas la taxe, exonere ou non assujetti ?
+    pub fn non_due(&self, mois: Mois) -> R<bool> {
+        Ok(match self.taxe(mois)? {
+            TaxeDuMois::Exoneree | TaxeDuMois::NonAssujettie => true,
+            TaxeDuMois::Due | TaxeDuMois::PasEtablie(_) => false,
+        })
+    }
+
     fn decider(&self, avant: Mois) -> R<Decision> {
         let ctx = self.ctx;
         let apprenti = |n: Option<NatureDeContrat>| n == Some(NatureDeContrat::Apprentissage);

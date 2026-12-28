@@ -169,10 +169,9 @@ Les citations renvoient aux lignes de `legi-css-20261204.md` (« css »), de `..
 - **Le minimum** : R. 331-5, al. 3 : « ne peut être inférieure à un minimum fixé par arrêté » (relevé CSS l. 1028) ;
   la circulaire de 2017 (l. 580-588) le dit égal à 1/365 du minimum de la pension d'invalidité (L. 341-5), « arrêté du
   22 décembre 1955 », et plafonné au salaire journalier moyen du trimestre civil précédent. L'arrêté (déposé) le dit,
-  art. 1 et 2. Son art. 1 ne fixe ce minimum, pour la maladie, qu'au-delà du sixième mois d'arrêt continu ; l'art. 2
-  l'étend à la maternité, et la circulaire (l. 580-588) l'applique à toute indemnité de maternité, sans cette
-  condition : **lecture retenue, celle de la circulaire** (inférence). Le montant du minimum de la pension d'invalidité
-  n'est pas déposé (voir « Ce qui manque »).
+  art. 1 et 2. La circulaire ajoute (l. 581-590) : « si le gain journalier de base est inférieur au montant de
+  l'indemnité journalière minimale, le montant de l'indemnité journalière versée est ramené au montant du gain
+  journalier ». L'indemnité étant déjà le gain journalier, ce minimum ne la change jamais : le moteur ne le compte pas.
 - **La reconstitution** : R. 323-8 (css l. 136-151) : un mois de la période où l'assurée « n'a pas travaillé […] par
   suite de maladie, accident, maternité, chômage involontaire total ou partiel » a son revenu « calculé pour l'ensemble
   de ce ou ces mois concernés […] à partir du revenu d'activité journalier effectivement perçu ».
@@ -214,9 +213,7 @@ Les citations renvoient aux lignes de `legi-css-20261204.md` (« css »), de `..
 ### Ce qui manque, et que le nuage n'atteint pas
 
 - **Le décret qui fixe le minimum de la pension d'invalidité** (L. 341-5) : son montant 2026, 338,31 € par mois, se lit
-  sur ameli.fr (déposé) ; le décret lui-même n'est pas déposé. Le minimum de l'indemnité journalière de maternité en
-  2026 : 338,31 × 12 / 365 = 11,12 € (arrêté du 22 décembre 1955, art. 1 et 2), porté aux 4/3 avec trois enfants à
-  charge, sans dépasser le salaire journalier moyen du trimestre civil précédent.
+  sur ameli.fr (déposé) ; le décret lui-même n'est pas déposé. Aucun calcul ne le lit.
 
 ## Empreintes
 

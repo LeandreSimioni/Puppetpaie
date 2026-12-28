@@ -5704,8 +5704,9 @@ pub fn assiettes_de_l_annee(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         // (`lignes_bordereau`).
         let mut assiettes: Vec<Montant> = Vec::new();
         for r in &reprises {
-            // Un mois exonere ne declare pas de taxe : sa DSN ne dit aucune assiette, et le solde n'en compte pas.
-            if r.chiffres.assiette_taxe_apprentissage.is_none() && exoneres.exoneree(mois)? {
+            // Un mois qui ne la doit pas (exonere, ou une association avant mars 2026) n'en declare aucune assiette, et le solde
+            // n'en compte pas.
+            if r.chiffres.assiette_taxe_apprentissage.is_none() && exoneres.non_due(mois)? {
                 continue;
             }
             assiettes.push(assiette_ta_d_une_reprise(ctx, r, &mut socle_an, &mut majorations)?);

@@ -205,17 +205,18 @@ fn lendemain(j: Jour) -> R<Jour> {
 /// LA FIN D'UN DELAI qui court de `depart` (`quoi` : sa cle dans la base) : en jours ouvres, sur les feries que la
 /// compagnie chome (sa fiche, `feries::chomes`) ; en jours ; en heures, dimanches et onze fetes legales non compris
 /// (R. 441-3), depuis l'heure du depart -- sans heure dite, minuit (`HEURE_DE_CONNAISSANCE_PRESUMEE`, l'echeance la plus
-/// tot).
-fn fin_du_delai(ctx: &Contexte, base: &BaseDesObligations, delai: &Delai, depart: InstantOuJour) -> R<InstantOuJour> {
-    match delai {
+/// tot) ; `None` : le texte ne fixe pas de date.
+fn fin_du_delai(ctx: &Contexte, base: &BaseDesObligations, delai: &Delai, depart: InstantOuJour) -> R<Option<InstantOuJour>> {
+    Ok(Some(match delai {
+        Delai::DesQuePossible(_) => return Ok(None),
         Delai::Signalement(_) => {
             let jours = base.delai_d_un_signalement.jours;
             let dits = ctx.entreprise.feries_chomes();
             let jour = socle::feries::compte_du_calendrier(|a| droit::feries::chomes(a, dits), |f| jours.apres(depart.jour(), f))?;
-            Ok(InstantOuJour::Jour(jour))
+            InstantOuJour::Jour(jour)
         }
-        Delai::Jours(d) => Ok(InstantOuJour::Jour(plus(depart.jour(), d.duree)?)),
-        Delai::LeJourMeme(_) => Ok(InstantOuJour::Jour(depart.jour())),
+        Delai::Jours(d) => InstantOuJour::Jour(plus(depart.jour(), d.duree)?),
+        Delai::LeJourMeme(_) => InstantOuJour::Jour(depart.jour()),
         Delai::HeuresHorsDimanchesEtFeries(d) => {
             let a = match jour_et_heure::heure(depart) {
                 Some(h) => h,
@@ -223,9 +224,9 @@ fn fin_du_delai(ctx: &Contexte, base: &BaseDesObligations, delai: &Delai, depart
             };
             let (jour, heure) = socle::feries::compte_du_calendrier(droit::feries::feries, |f| d.heures.heures_apres(depart.jour(), a, f))?;
             jour_et_heure::a_la_minute(jour, heure)
-                .ok_or_else(|| erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("{} n'est pas une heure de Paris le {}."), heure, jour.jj_mm_aaaa())))
+                .ok_or_else(|| erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("{} n'est pas une heure de Paris le {}."), heure, jour.jj_mm_aaaa())))?
         }
-    }
+    }))
 }
 
 // ---------------------------------------------------------------- les phrases
@@ -674,7 +675,19 @@ impl Obligation {
     }
 
     /// Pose l'etat, la date butoir et la phrase d'une obligation dont on connait le depart et la butoir.
-    fn conclure(&mut self, aujourdhui: Jour, depart: Option<&Depart>, fin: InstantOuJour, delai: &str, fait: Option<Fait>) -> R<()> {
+    fn conclure(&mut self, aujourdhui: Jour, depart: Option<&Depart>, fin: Option<InstantOuJour>, delai: &str, fait: Option<Fait>) -> R<()> {
+        let Some(fin) = fin else {
+            self.delai = Some(delai.to_string());
+            self.depart = depart.map(Depart::dit);
+            let (etat, phrase) = match &fait {
+                Some(f) => (EtatDObligation::Fait, format!("Fait le {} ({}).", f.le.jj_mm_aaaa(), f.comment)),
+                None => (EtatDObligation::AFaire, format!("À faire {}.", delai)),
+            };
+            self.poser_l_etat(etat);
+            self.fait = fait.map(|f| f.dit);
+            self.phrase = phrase;
+            return Ok(());
+        };
         let butoir = jour_et_heure::jour_limite(fin);
         let quand_butoir = match jour_et_heure::heure(fin) {
             Some(HeureDuJour::MINUIT) => format!("le {}, jusqu'à minuit", lisible(&butoir)),
@@ -960,7 +973,7 @@ fn signalement_dsn(
             let echeance = declarations::echeance_dsn::de_la_compagnie(ctx, evenement.mois_civil())?;
             // La connaissance ne compte pas : le delai court du mois de l'evenement.
             let ev = Depart::du_jour(evenement, "le jour de l'événement (sa DSN mensuelle est celle de son mois)", None);
-            m.conclure(aujourdhui, Some(&ev), InstantOuJour::Instant(echeance.limite()?), base.avec_la_mensuelle.dit.as_str(), fait)?;
+            m.conclure(aujourdhui, Some(&ev), Some(InstantOuJour::Instant(echeance.limite()?)), base.avec_la_mensuelle.dit.as_str(), fait)?;
             m.selon = m.selon.avec(&base.avec_la_mensuelle.source);
         }
         droit::arrets::SubrogationDeLArret::Non => {
@@ -1198,15 +1211,17 @@ fn obligations_de(ctx: &Contexte, a: &ArretLu, parti: Result<&[EnvoiDeLArret], &
                 let fait = dit_fait(fiche.accident_declare, o);
                 // LES SUITES : une fois declaree, les reserves motivees (R. 441-6) ; la feuille d'accident (L. 441-5).
                 let mut suites = Vec::new();
-                if let Some(Suites { reserves: r, feuille_accident, .. }) = &o.suites {
+                if let Some(Suites { reserves: r, report, feuille_accident, .. }) = &o.suites {
                     let phrase = match &fait {
                         Some(f) => {
-                            let jusqu = plus(f.le, r.jours_francs)?;
+                            let jusqu = match report.au {
+                                droit::obligations::JourDuReport::PremierJourOuvrableSuivant => socle::date::JoursOuvres::premier_a_partir_de(plus(f.le, r.jours_francs)?, droit::feries::feries)?.0,
+                            };
                             if jusqu >= aujourdhui { format!("Possibles jusqu'au {}.", lisible(&jusqu)) } else { format!("Le délai est passé (le {}).", jusqu.jj_mm_aaaa()) }
                         }
                         None => format!("Dans les {} francs qui suivent la déclaration.", r.jours_francs),
                     };
-                    suites.push(Suite { libelle: r.libelle.as_str().to_string(), selon: Selon::from(&r.source), phrase });
+                    suites.push(Suite { libelle: r.libelle.as_str().to_string(), selon: Selon::from(&r.source).avec(&report.source), phrase });
                     suites.push(Suite { libelle: feuille_accident.libelle.as_str().to_string(), selon: Selon::from(&feuille_accident.source), phrase: "Dès la déclaration.".to_string() });
                 }
                 m.suites = suites;
@@ -1225,15 +1240,17 @@ fn obligations_de(ctx: &Contexte, a: &ArretLu, parti: Result<&[EnvoiDeLArret], &
             Some(debut) => {
                 let d = &o.delai;
                 let fin = fin_du_delai(ctx, &base, d, InstantOuJour::Jour(debut))?;
-                let butoir = jour_et_heure::jour_limite(fin);
                 let mut m = m;
                 m.delai = Some(base.delai_dit(d));
                 m.depart = Some(Depart::du_jour(debut, "la cessation du travail", None).dit());
-                m.butoir = Some(fin);
+                m.butoir = fin;
                 m.poser_l_etat(EtatDObligation::ALaChargeDuSalarie);
                 m.phrase = format!(
-                    "La maladie professionnelle se déclare par le salarié lui-même à sa caisse, au plus tard le {} : la compagnie n'a pas de déclaration d'accident à faire.",
-                    lisible(&butoir)
+                    "La maladie professionnelle se déclare par le salarié lui-même à sa caisse, {} : la compagnie n'a pas de déclaration d'accident à faire.",
+                    match fin {
+                        Some(fin) => format!("au plus tard le {}", lisible(&jour_et_heure::jour_limite(fin))),
+                        None => base.delai_dit(d),
+                    }
                 );
                 out.push(m);
             }
