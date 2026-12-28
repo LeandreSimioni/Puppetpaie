@@ -178,8 +178,8 @@ impl Sens {
                 "n'ait pas pour effet de porter cette durée à plus de",
                 "que peut recevoir l'assuré pour une période quelconque de trois ans, est fixé à",
             ],
-            Sens::AuMoins => &["au moins", "au moins égal à", "supérieur ou égal à", "égal ou supérieur à", "à partir de", "au moins égal au montant des mêmes cotisations dues pour un salaire égal à", "s'ils justifient de", "alors qu'il compte", "s'il a", "lorsque le salarié a", "le salaire est maintenu par l'employeur dans les conditions suivantes : - ancienneté dans l'entreprise :", "entre", "ayant", "atteint"],
-            Sens::AuDela => &["supérieur à", "excède", "excédant une durée de", "plus de", "au-delà de", "après"],
+            Sens::AuMoins => &["au moins", "≥", "au moins égal à", "supérieur ou égal à", "égal ou supérieur à", "à partir de", "au moins égal au montant des mêmes cotisations dues pour un salaire égal à", "s'ils justifient de", "alors qu'il compte", "s'il a", "lorsque le salarié a", "le salaire est maintenu par l'employeur dans les conditions suivantes : - ancienneté dans l'entreprise :", "entre", "ayant", "atteint"],
+            Sens::AuDela => &["supérieur à", "excède", "excédant une durée de", "plus de", "au-delà de", "au-dessus de", "au dessus de", "après"],
         }
     }
 
@@ -349,6 +349,54 @@ grandeurs_de_texte! {
     Minutes => &["minute"],
     Effectif => &[],
     Coefficient => &[],
+}
+
+/// L'INDICE D'UNE FONCTION ET SES BORNES (« jusqu'à l'indice de référence 145 », « majoré de 10 points ») : le mot « indice »
+/// que le texte met entre le sens et le nombre ne les separe pas.
+impl ValeurDeTexte for crate::grandeurs::Points {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<crate::grandeurs::Points, D::Error> {
+        crate::grandeurs::lu::court::deserialize(d)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        self.se_lit_entre(texte, &|_, _| true)
+    }
+}
+
+impl NombreDeTexte for crate::grandeurs::Points {
+    fn se_lit_entre(self, texte: &str, entoure: &dyn Fn(&str, &str) -> bool) -> bool {
+        let sans = a_plat(texte).replace("l'indice de référence ", "").replace("l'indice ", "");
+        nombre_dit_dans(&sans, crate::grandeurs::decimal(self), entoure, &[])
+    }
+}
+
+/// UN MONTANT D'UNE CASE D'UN TABLEAU, dont l'unite est souvent dans l'en-tete : suivi de « € », ecrit au centime
+/// (« 119,83 »), ou le dernier de la ligne citee (« Chroniqueur 101 »). Un autre nombre de la ligne (un niveau, un
+/// coefficient) n'en est donc pas un.
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+pub struct MontantDUneCase(MontantUnitaire);
+
+impl MontantDUneCase {
+    pub fn montant(self) -> MontantUnitaire {
+        self.0
+    }
+}
+
+impl ValeurDeTexte for MontantDUneCase {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<MontantDUneCase, D::Error> {
+        <MontantUnitaire as ValeurDeTexte>::lue(d).map(MontantDUneCase)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        let texte = a_plat(texte);
+        let d_une_case = |avant: &str, apres: &str| {
+            let ecrit = &texte[avant.len()..texte.len() - apres.len()];
+            let au_centime = ecrit.rsplit_once(',').is_some_and(|(_, c)| c.len() == 2);
+            let fin = apres.trim_start();
+            au_centime || fin.is_empty() || fin.starts_with('€') || fin.starts_with('[')
+        };
+        nombre_dit_dans(&texte, crate::grandeurs::decimal(self.0), &d_une_case, &[])
+    }
 }
 
 /// LE DIVISEUR D'UNE FORMULE (« [AJ minimale x …] : 5 000 », « 28 ÷ 20,8 ») : jamais nul, et son texte le pose derriere le

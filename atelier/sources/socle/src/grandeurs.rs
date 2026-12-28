@@ -306,8 +306,7 @@ grandeurs! {
     // Heures du mois : la durée légale d'un mois à temps plein, 151,67 h : la quotité de référence d'une nature,
     // `quotite_reference_defaut` ; celle sur laquelle une convention ramène ses mensuels à l'heure,
     // `droit::minima::Convention.heures_mensuelles`, et une grille au mois sa valeur,
-    // `droit::minima::Grille.heures_du_mois` ; une grille ne dit ses heures que dans la grandeur de son unité,
-    // `droit::minima::table` refuse l'autre clé ; un mensuel sur les heures du mois : `MontantUnitaire::par_heure`, au
+    // `droit::minima::HeuresDeLaValeur::DuMois` ; un mensuel sur les heures du mois : `MontantUnitaire::par_heure`, au
     // centime le plus proche dans toute convention, `engagement::minima`.
     //
     // Durée du travail imprimée : l'en-tête d'un bulletin, « Durée du travail : 151,67 h » : le nombre d'heures de
@@ -371,7 +370,7 @@ grandeurs! {
     Unites, [], "un nombre d'unités", "DES UNITES : le compte d'un forfait (`3` repas à 15 €).", fractionnable;
     // Heures par unité : les heures d'un service, d'un cachet, d'un forfait : 14 services de 4 h ; le `heures` d'une
     // ligne, le `heures_forfait` d'une rubrique ; les heures d'une grille des minima qui paie la semaine, la journée
-    // ou l'heure, `droit::minima::Grille.heures_par_unite`, et la semaine d'une convention, 35 h, 31,5 h, 40 h ;
+    // ou l'heure, `droit::minima::HeuresDeLUnite`, et la semaine d'une convention, 35 h, 31,5 h, 40 h ;
     // quantité × heures par unité = `Heures`, au centième d'heure : `QuantiteDeLigne::heures` ; le prix d'une unité
     // sur ses heures, `MontantUnitaire::par_heure_de_l_unite`.
     HeuresParUnite, ["h"], "un nombre d'heures", "DES HEURES PAR UNITE : les heures d'un service, d'un cachet, d'un forfait (`4` : 14 services de 4 h) ; quantite x heures par unité = heures.", fractionnable;
@@ -393,6 +392,17 @@ grandeurs! {
     // Minutes : une durée qu'un texte dit en minutes : la pause d'une journée de travail,
     // `droit::clauses::PauseDuJour` ; des heures s'y comptent exactement, `Heures::en_minutes`.
     Minutes, [], "un nombre de minutes", "DES MINUTES : une durée en minutes (`20` : la pause d'une journée de travail de six heures, C. trav. L. 3121-16) ; des heures s'y comptent exactement (`Heures::en_minutes`), sans le tiers d'heure qu'un decimal n'écrit pas.", fractionnable;
+    // Points : l'indice d'une fonction dans la grille d'une convention, et les points qu'elle y ajoute
+    // (`droit::minima::GrilleAIndices`) ; points × la valeur du point = montant unitaire, par mois.
+    Points, [], "un nombre de points", "DES POINTS : l'indice d'une fonction dans la grille de sa convention (`124`), et ce qui s'y ajoute ; points x la valeur du point = montant unitaire.", fractionnable;
+}
+
+/// Des points a la valeur du point : le salaire d'un mois.
+impl std::ops::Mul<MontantUnitaire> for Points {
+    type Output = MontantUnitaire;
+    fn mul(self, valeur: MontantUnitaire) -> MontantUnitaire {
+        MontantUnitaire(num::mul(self.0, valeur.0))
+    }
 }
 
 impl TauxDeChange {
@@ -988,7 +998,8 @@ impl HeuresParUnite {
     /// Zero heure par unite (une indemnite, le maintien : ce n'est pas du travail).
     pub const ZERO: HeuresParUnite = HeuresParUnite(Decimal::ZERO);
 
-
+    /// Une heure, que paie une valeur a l'heure.
+    pub const UNE: HeuresParUnite = HeuresParUnite(Decimal::ONE);
 }
 
 /// Une quantite fois ses heures par unite : des heures (14 services de 4 h : 56 h).
@@ -1241,6 +1252,11 @@ impl MontantUnitaire {
     /// `None` quand `h` est nul. Un mensuel se ramene aux heures du mois, des `Heures`, par `par_heure`.
     pub fn par_heure_de_l_unite(self, h: HeuresParUnite) -> Option<MontantUnitaire> {
         (!h.0.is_zero()).then(|| MontantUnitaire(num::div(self.0, h.0)))
+    }
+
+    /// Ce que paient les heures `h` d'une unite a ce prix de l'heure : montant unitaire x heures par unite = montant unitaire.
+    pub fn d_une_unite_de(self, h: HeuresParUnite) -> MontantUnitaire {
+        MontantUnitaire(num::mul(self.0, h.0))
     }
 
     /// Au centime, vers zero : un minimum conventionnel ramene a l'heure ou au cachet (`engagement::minima` ; aucun
