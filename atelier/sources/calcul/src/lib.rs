@@ -82,7 +82,7 @@ pub fn calculer(e: &Entrees) -> R<Chiffres> {
         None => e.brut_qui_s_abat(),
     };
     let plafonnees = plafonds::plafonnees(e, brut, brut_csg);
-    let journalier = plafonds::Journalier::de(e)?;
+    let journalier = plafonds::Journalier::de(e);
 
     // 7.3 et 7.4 : les garanties collectives, puis les assiettes de chaque rubrique de salaire.
     let regularisees: Regularisees = plafonnees.regularisees;
@@ -95,7 +95,7 @@ pub fn calculer(e: &Entrees) -> R<Chiffres> {
     // 7.5 : le SMIC retenu pour la DSN. Le plafond d'un intermittent : ses heures, dans la limite des heures d'un cachet par
     // jour du contrat.
     let faites = e.heures();
-    let heures = if e.nature.mensuelle() { Heures::ZERO.max(faites) } else { faites.min(e.jours * e.bareme.heures_par_cachet) };
+    let heures = if e.nature.mensuelle() { Heures::ZERO.max(faites) } else { faites.min(e.jours * e.bareme.heures_par_cachet.heures) };
     let plafond = (heures * e.smic).au_centime();
 
     // 7.5 bis a 7.5 ter : la deduction forfaitaire specifique, la limite de la prevoyance, la retraite de l'annee, la limite
@@ -162,7 +162,7 @@ pub fn calculer(e: &Entrees) -> R<Chiffres> {
     }
 
     // La contribution de l'employeur sur l'indemnite d'une rupture conventionnelle ou d'une mise a la retraite.
-    if let Some((ligne, assiette)) = rupture::contribution(e)? {
+    if let Some((ligne, assiette)) = rupture::contribution(e) {
         c.patronales += ligne.montant_pat;
         bases.insert(Assiette::ContributionDeRupture, assiette);
         c.lignes.push(ligne);

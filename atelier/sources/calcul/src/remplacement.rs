@@ -35,7 +35,7 @@ pub(crate) fn csg_du_remplacement(e: &Entrees, brut: Montant, salariales: Montan
         return Ok(None);
     }
     let regle = e.bareme.activite_partielle.as_ref().ok_or_else(|| socle::fichiers::absent("activite_partielle"))?;
-    let assiette = (indemnite * e.bareme.abattement_csg).au_centime();
+    let assiette = (indemnite * e.bareme.abattement_csg.reste()).au_centime();
     let non_deductible = regle.csg.non_deductible + regle.csg.crds;
     let due_deductible = assiette.fois_taux(regle.csg.deductible).au_centime();
     let due_non_deductible = assiette.fois_taux(non_deductible).au_centime();

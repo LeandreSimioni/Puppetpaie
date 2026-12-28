@@ -1108,10 +1108,8 @@ fn controler(pile: &Pile, fiche: &ChampsEntreprise, eff: &EffectifsParAnnee, ou:
 }
 
 /// LE `depuis` DU SMIC EN VIGUEUR a `jour` (la case reste toute sa liste dans la pile : `Contexte::smic`), et sa valeur.
-pub fn smic_en_vigueur(liste: &[crate::forme_bareme::Datee<MontantUnitaire>], jour: &Jour) -> Option<(Jour, MontantUnitaire)> {
-    let mut entrees: Vec<(Jour, MontantUnitaire)> = liste.iter().map(|e| (e.depuis, e.valeur)).collect();
-    entrees.sort_by_key(|(j, _)| *j);
-    entrees.into_iter().filter(|(j, _)| j <= jour).last()
+pub fn smic_en_vigueur(liste: &[crate::forme_bareme::Datee<crate::forme_bareme::SmicHoraire>], jour: &Jour) -> Option<(Jour, MontantUnitaire)> {
+    liste.iter().rev().find(|e| e.depuis <= *jour).map(|e| (e.depuis, e.valeur.montant.montant()))
 }
 
 
@@ -1537,7 +1535,7 @@ impl EpoquesDuBareme {
         // (`regles::SeuilsDEffectif::forfait_social`). C'est la loi, pas un choix de la compagnie : `seuils_effectif` ne controle que ce que
         // sa surcouche ecrit, et elle n'a rien a y ecrire. L'effectif est celui du code de la securite sociale (L. 130-1 :
         // « Au sens du présent code »), lu par `EffectifsParAnnee::atteint` comme tout seuil.
-        if controle.is_ok() && pile.forfait_social.is_some() {
+        if controle.is_ok() {
             let seuil = crate::regles::regles()?.effectifs.forfait_social.effectif;
             pile.forfait_social_du = crate::forme_bareme::ForfaitSocialDu::de_l_effectif(v.effectifs.atteint(seuil, v.annee)?);
         }
@@ -2096,24 +2094,7 @@ impl Contexte {
     pub fn plafond_securite_sociale(&self, annee: Annee) -> R<crate::plafond::Pss> {
         let jour = annee.premier_jour();
         let pile = self.epoques(annee, &self.entreprise)?.au(&jour)?;
-        let plafond = pile.plafond_securite_sociale.as_ref().map(|p| crate::plafond::Pss::en_euros_entiers(p.mensuel, p.horaire));
-        match plafond.filter(|p| !p.mensuel().est_nul() && !p.horaire().est_nul()) {
-            Some(p) => Ok(p),
-            None => Err(socle::echec::refus_avec(
-                socle::du_logiciel!("Le barème de l'année n'a pas le plafond de la Sécurité sociale."),
-                Lieu {
-                    detail: Some(format!(
-                        "Pas de plafond de Sécurité sociale pour {} dans \
-config/baremes/{}.json : ajouter la section \
-plafond_securite_sociale ({{\"mensuel\": ..., \"horaire\": ...}}), \
-relevée sur la table des paramètres du BOSS (PSS_M_METROP, \
-PSS_H_METROP).",
-                        annee, annee
-                    )),
-                    ..Lieu::default()
-                },
-            )),
-        }
+        Ok(pile.plafond_securite_sociale.pss())
     }
 
     /// Le SMIC horaire applicable a la date (le bareme liste les revalorisations ; la derniere dont `depuis <= date`

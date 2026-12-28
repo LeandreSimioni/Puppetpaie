@@ -8,6 +8,8 @@ use droit::fiche::Idcc;
 use droit::source::{Emetteur, Fondement, Source, TexteCite, DECISIONS};
 use droit::texte_de_convention::TexteDeLaConvention;
 use serde_json::Value;
+use socle::date::Jour;
+use socle::valeur_de_texte::{PriseDEffet, ValeurDeTexte as _};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
@@ -87,6 +89,7 @@ pub fn fautes() -> Vec<String> {
     if let Err(e) = droit::minima::table() {
         fautes.push(format!("minima-conventionnels.json : {}", e.en_lignes()));
     }
+    fautes.extend(le_bareme_a_chacun_de_ses_jours());
     let mut tous = Vec::new();
     // Chaque fichier livre, sans liste : un fichier neuf y entre de lui-meme.
     let mut noms: Vec<String> = std::fs::read_dir(suivi(donnees())).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).filter(|n| n.ends_with(".json")).collect();
@@ -96,6 +99,27 @@ pub fn fautes() -> Vec<String> {
     }
     fautes.extend(verifier(&tous));
     sans_texte(&lu("bareme.json"), "bareme.json", false, &mut fautes);
+    fautes
+}
+
+/// CE QUI NE SE LIT PAS DU BAREME LIVRE, lu a chacun des jours ou il change (`droit::forme_bareme::jours_du_bareme`) depuis
+/// son debut : une valeur qui ne se lirait qu'a son jour se refuse des aujourd'hui.
+fn le_bareme_a_chacun_de_ses_jours() -> Vec<String> {
+    let debut = match serde_json::from_value::<Jour>(lu("bareme.json")["debut"].clone()) {
+        Ok(jour) => jour,
+        Err(e) => return vec![format!("bareme.json/debut : {}", e)],
+    };
+    let mut fautes = Vec::new();
+    let mut a_lire = BTreeSet::from([debut]);
+    let mut lus = BTreeSet::new();
+    while let Some(jour) = a_lire.pop_first() {
+        lus.insert(jour);
+        match droit::forme_bareme::jours_du_bareme(&jour) {
+            Ok(Ok(jours)) => a_lire.extend(jours.into_iter().filter(|j| !lus.contains(j))),
+            Ok(Err(sans)) => fautes.push(format!("bareme.json au {} : {}", jour.iso(), socle::echec::Echec::from(sans).en_lignes())),
+            Err(e) => fautes.push(format!("bareme.json au {} : {}", jour.iso(), e.en_lignes())),
+        }
+    }
     fautes
 }
 
@@ -225,13 +249,19 @@ fn article_de_convention(lus: &mut HashMap<Idcc, Option<TexteDeLaConvention>>, i
     Some(format!("{} {} {} {}", texte.texte_qui_porte(article)?.titre, texte.en_tete(article)?, droit::texte_de_convention::a_plat(&a.blocs), droit::texte_de_convention::a_plat(&a.nota)))
 }
 
-/// LE TEMPS OU VAUT LA VALEUR DU BAREME LIVRE que `ou` situe (`bareme.json/<case>/<rang>/…`) : son `depuis`, et celui de
-/// la valeur suivante de la case (aucun : elle vaut encore). Aucun : `ou` n'est pas une valeur du bareme livre.
+/// LE TEMPS OU VAUT LA VALEUR DU BAREME LIVRE que `ou` situe (`bareme.json/<case>/<rang>/…`) : son `depuis`
+/// (aucun, sur la premiere : le debut du bareme), et celui de la valeur suivante de la case (aucune : elle vaut encore). Aucun : `ou` n'est pas une valeur du bareme livre.
 fn periode_de_la_valeur(livre: &Value, ou: &str) -> Option<(String, Option<String>)> {
     let mut parties = ou.strip_prefix("bareme.json/")?.split('/');
     let (case, rang) = (parties.next()?, parties.next()?.parse::<usize>().ok()?);
     let suite = livre[case].as_array()?;
-    let jour = |i: usize| suite.get(i).and_then(|v| v["depuis"].as_str()).map(str::to_string);
+    let jour = |i: usize| {
+        let depuis = suite.get(i).map(|v| match v.get("depuis") {
+            Some(d) => d,
+            None => &livre["debut"],
+        })?;
+        PriseDEffet::lue(depuis).ok().map(|p| p.jour().iso().to_string())
+    };
     Some((jour(rang)?, jour(rang + 1)))
 }
 

@@ -14,12 +14,13 @@ use crate::code_cotisation::{CleDeCotisationDsn, CleDeTotalisation, CodeCotisati
 use crate::fiche::Statut;
 use crate::natures::Paie;
 use crate::organismes::IdentifiantDOrganisme;
-use crate::source::Fondement;
+use crate::source::{regle, regles, Fondement};
 use serde::Deserialize;
 use socle::forme::Court;
 use socle::grandeurs::lu::court;
-use socle::grandeurs::{Coefficient, HeuresParUnite, Montant, MontantUnitaire, Taux};
+use socle::grandeurs::{Coefficient, Heures, HeuresParUnite, Montant, MontantUnitaire, NonNul, Taux};
 use socle::mois::Annee;
+use socle::valeur_de_texte::{Fois, FractionDeTexte, MontantDUneCase, Regle, ValeurDeTexte};
 
 /// Les notes d'une valeur, communes a chaque type : elles ne se lisent pas au calcul.
 macro_rules! forme {
@@ -134,6 +135,8 @@ enum Ecrite<T> {
 /// encore aucune valeur ce jour-la (`datee::suite`, `contexte::SansValeur`).
 struct Lecture {
     jour: socle::date::Jour,
+    /// Le jour ou commence le bareme livre (`Debut`), des qu'il est lu.
+    debut: Option<socle::date::Jour>,
     organisation: Option<OrganisationPatronale>,
     vues: Vec<socle::date::Jour>,
     sans_valeur: bool,
@@ -146,13 +149,145 @@ thread_local! {
     static LECTURE: std::cell::RefCell<Option<Lecture>> = const { std::cell::RefCell::new(None) };
 }
 
+/// LE JOUR OU COMMENCE LE BAREME LIVRE, sa premiere cle : la premiere valeur d'une liste datee vaut depuis lui, et n'ecrit
+/// pas de date. Aucun texte ne le dit : c'est la limite de nos donnees, avant laquelle le bareme n'a aucune valeur
+/// (`contexte::SansValeur`).
+#[derive(Debug, Clone, Copy)]
+pub struct Debut(());
+
+impl socle::valeur_de_texte::Designation for Debut {}
+
+impl<'de> Deserialize<'de> for Debut {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Debut, D::Error> {
+        let debut = socle::date::Jour::deserialize(d)?;
+        LECTURE.with(|l| {
+            if let Some(l) = l.borrow_mut().as_mut() {
+                l.debut = Some(debut);
+                l.vues.push(debut);
+            }
+        });
+        Ok(Debut(()))
+    }
+}
+
+impl<R: Regle> Regle for Datee<R> {}
+
 /// Les champs qui se datent : `#[serde(deserialize_with = "datee::…")]`.
 pub(crate) mod datee {
     use super::{Datee, Ecrite, LECTURE};
+    use crate::source::{FauteDeSource, Fondement};
     use serde::de::{Error, IgnoredAny, MapAccess, Visitor};
     use serde::{Deserialize, Deserializer};
     use socle::date::Jour;
     use socle::mois::Annee;
+    use socle::valeur_de_texte::{Lue, PriseDEffet, Regle, ValeurDeTexte};
+
+    /// UNE REGLE EXIGEE DU BAREME LIVRE : la liste de ses valeurs datees, chacune avec son texte, dont vaut celle du jour de la
+    /// lecture. Sans valeur ce jour-la, le bareme ne se lit pas a ce jour (`sans_valeur`).
+    pub fn regle<'de, D: Deserializer<'de>, R: Regle + Deserialize<'de>>(d: D) -> Result<R, D::Error> {
+        match regle_facultative::<D, R>(d)? {
+            Some(r) => Ok(r),
+            None => Err(sans_valeur::<D::Error>()),
+        }
+    }
+
+    /// UNE REGLE FACULTATIVE DU BAREME LIVRE (`regle`) : rien tant qu'aucune de ses valeurs n'a commence, ou quand son texte la
+    /// fait cesser (une valeur nulle).
+    pub fn regle_facultative<'de, D: Deserializer<'de>, R: Regle + Deserialize<'de>>(d: D) -> Result<Option<R>, D::Error> {
+        let suite = liste::<D, R, false>(d)?;
+        Ok(retenir_a_la_date::<D, Option<R>>(suite)?.flatten())
+    }
+
+    /// TOUTES LES VALEURS D'UNE REGLE DU BAREME LIVRE, a venir comprises, de la plus ancienne a la plus recente : le calcul qui les
+    /// lit choisit son jour (le SMIC de chaque jour d'une paie, la grille du jour d'un versement).
+    pub fn toutes<'de, D: Deserializer<'de>, R: Regle + Deserialize<'de>>(d: D) -> Result<Vec<Datee<R>>, D::Error> {
+        liste::<D, R, true>(d)?
+            .into_iter()
+            .map(|d| match d.valeur {
+                Some(valeur) => Ok(Datee { depuis: d.depuis, valeur, accord: d.accord, source: d.source, note: d.note, annonce: d.annonce }),
+                None => Err(D::Error::custom("une valeur nulle dans une liste qui se lit entière")),
+            })
+            .collect()
+    }
+
+    /// La liste datee d'une regle, de la plus ancienne a la plus recente, une valeur par jour ; `TOUTES` : celles a venir se
+    /// lisent aussi.
+    fn liste<'de, D: Deserializer<'de>, R: Regle + Deserialize<'de>, const TOUTES: bool>(d: D) -> Result<Vec<Datee<Option<R>>>, D::Error> {
+        let suite = Vec::<RegleDatee<R, TOUTES>>::deserialize(d)?;
+        if suite.windows(2).any(|p| p[0].0.depuis >= p[1].0.depuis) {
+            return Err(D::Error::custom("les valeurs d'une case vont de la plus ancienne à la plus récente, une par jour"));
+        }
+        Ok(suite.into_iter().map(|v| v.0).collect())
+    }
+
+    /// UNE VALEUR DATEE D'UNE REGLE : `{"depuis": …, "valeur": {…, "source": …}}`. La premiere d'une liste n'ecrit pas de date :
+    /// elle vaut depuis le debut du bareme (`Debut`). Une date ecrite est dite par un texte, celui de la valeur, ou celui que
+    /// l'entree cite pour elle (`source`) ; celle d'une valeur a venir, qui ne se decode pas encore, se verifie a la fabrication, qui
+    /// lit le bareme a chacun de ses jours. L'`annonce` : `Datee`.
+    struct RegleDatee<R, const TOUTES: bool>(Datee<Option<R>>);
+
+    impl<'de, R: Regle + Deserialize<'de>, const TOUTES: bool> Deserialize<'de> for RegleDatee<R, TOUTES> {
+        fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+            d.deserialize_map(LectureDUneRegle(std::marker::PhantomData))
+        }
+    }
+
+    struct LectureDUneRegle<R, const TOUTES: bool>(std::marker::PhantomData<R>);
+
+    impl<'de, R: Regle + Deserialize<'de>, const TOUTES: bool> Visitor<'de> for LectureDUneRegle<R, TOUTES> {
+        type Value = RegleDatee<R, TOUTES>;
+
+        fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+            f.write_str("une valeur datée : son « depuis » (la première n'en a pas), sa « valeur » avec sa « source »")
+        }
+
+        fn visit_map<A: MapAccess<'de>>(self, mut m: A) -> Result<Self::Value, A::Error> {
+            let mut dit: Option<PriseDEffet> = None;
+            let mut lue: Option<(Jour, Option<R>)> = None;
+            let mut decodee = false;
+            let (mut accord, mut source, mut annonce) = (None, None::<Fondement>, None);
+            while let Some(cle) = m.next_key::<Cle>()? {
+                match cle {
+                    Cle::Depuis if lue.is_some() => return Err(A::Error::custom("une valeur du barème dit son « depuis » avant sa « valeur »")),
+                    Cle::Depuis => dit = Some(m.next_value::<Lue<PriseDEffet>>()?.0),
+                    Cle::Valeur => {
+                        let depuis = match dit {
+                            Some(p) => p.jour(),
+                            None => debut_lu::<A::Error>()?,
+                        };
+                        decodee = TOUTES || depuis <= jour_lu::<A::Error>()?;
+                        lue = Some(match decodee {
+                            true => (depuis, m.next_value()?),
+                            false => (depuis, m.next_value::<IgnoredAny>().map(|_| None)?),
+                        });
+                    }
+                    Cle::Accord => accord = m.next_value()?,
+                    Cle::Source => source = m.next_value()?,
+                    Cle::Note => {
+                        m.next_value::<IgnoredAny>()?;
+                    }
+                    Cle::Annonce => annonce = m.next_value()?,
+                }
+            }
+            let (depuis, valeur) = lue.ok_or_else(|| A::Error::missing_field("valeur"))?;
+            if let Some(dit) = dit {
+                let mots = match (&source, &valeur) {
+                    (Some(s), _) => s.citations(),
+                    (None, Some(v)) => v.citations(),
+                    (None, None) => Vec::new(),
+                };
+                if (decodee || source.is_some()) && !dit.est_dite_par(&mots) {
+                    return Err(A::Error::custom(FauteDeSource::ValeurAbsenteDuTexte("depuis")));
+                }
+            }
+            Ok(RegleDatee(Datee { depuis, valeur, accord, source, note: None, annonce }))
+        }
+    }
+
+    /// Le jour ou commence le bareme en cours de lecture (`Debut`).
+    fn debut_lu<E: Error>() -> Result<Jour, E> {
+        LECTURE.with(|l| l.borrow().as_ref().and_then(|l| l.debut)).ok_or_else(|| E::custom("la première valeur d'une liste vaut depuis le « debut » du barème, sa première clé"))
+    }
 
     /// Le jour de la lecture en cours.
     fn jour_lu<E: Error>() -> Result<Jour, E> {
@@ -323,49 +458,50 @@ forme! {
         #[serde(skip, default = "datee::annee_lue")]
         pub annee: Annee,
         pub quoi: Option<String>,
-        pub smic_horaire: Vec<Datee<MontantUnitaire>>,
-        #[serde(deserialize_with = "datee::suite")]
-        pub heures_par_cachet: HeuresParUnite,
-        #[serde(deserialize_with = "datee::facultative")]
-        pub logement_grand_deplacement: Option<FraisParZone>,
-        #[serde(deserialize_with = "datee::facultative")]
-        pub repas_deplacement: Option<FraisDeRepas>,
-        #[serde(deserialize_with = "datee::facultative")]
-        pub restauration_sur_le_lieu_de_travail: Option<FraisDeRestauration>,
-        #[serde(deserialize_with = "datee::facultative")]
-        pub hebergement_provisoire: Option<HebergementProvisoire>,
-        #[serde(deserialize_with = "datee::facultative")]
-        pub forfait_mobilites_durables: Option<ForfaitMobilitesDurables>,
-        #[serde(deserialize_with = "datee::facultative")]
-        pub bareme_kilometrique: Option<BaremeKilometrique>,
-        #[serde(deserialize_with = "datee::facultative")]
-        pub frais_hors_metropole: Option<FraisHorsMetropole>,
+        pub debut: Debut,
+        #[serde(deserialize_with = "datee::toutes")]
+        pub smic_horaire: Vec<Datee<SmicHoraire>>,
+        #[serde(deserialize_with = "datee::regle")]
+        pub heures_par_cachet: HeuresParCachet,
+        #[serde(deserialize_with = "datee::regle")]
+        pub logement_grand_deplacement: FraisParZone,
+        #[serde(deserialize_with = "datee::regle")]
+        pub repas_deplacement: FraisDeRepas,
+        #[serde(deserialize_with = "datee::regle")]
+        pub restauration_sur_le_lieu_de_travail: FraisDeRestauration,
+        #[serde(deserialize_with = "datee::regle")]
+        pub hebergement_provisoire: HebergementProvisoire,
+        #[serde(deserialize_with = "datee::regle")]
+        pub forfait_mobilites_durables: ForfaitMobilitesDurables,
+        #[serde(deserialize_with = "datee::regle")]
+        pub bareme_kilometrique: BaremeKilometrique,
+        #[serde(deserialize_with = "datee::regle")]
+        pub frais_hors_metropole: FraisHorsMetropole,
         #[serde(deserialize_with = "datee::facultative")]
         pub taxe_sur_les_salaires: Option<TaxeSurLesSalaires>,
-        #[serde(deserialize_with = "datee::facultative")]
-        pub solde_taxe_apprentissage: Option<SoldeTaxeApprentissage>,
-        #[serde(deserialize_with = "datee::facultative")]
-        pub taxe_apprentissage_alsace_moselle: Option<TaxeApprentissageAlsaceMoselle>,
+        #[serde(deserialize_with = "datee::regle")]
+        pub solde_taxe_apprentissage: SoldeTaxeApprentissage,
+        #[serde(deserialize_with = "datee::regle")]
+        pub taxe_apprentissage_alsace_moselle: TaxeApprentissageAlsaceMoselle,
         #[serde(deserialize_with = "datee::facultative")]
         pub pas_taux_par_defaut: Option<PasParDefaut>,
-        #[serde(deserialize_with = "datee::facultative")]
-        pub plafond_securite_sociale: Option<PlafondSecuriteSociale>,
+        pub plafond_securite_sociale: PlafondSecuriteSociale,
         /// La part minimale de l'employeur a la complementaire sante collective (CSS L. 911-7, III).
-        #[serde(deserialize_with = "datee::facultative")]
-        pub sante_obligatoire: Option<SanteObligatoire>,
-        #[serde(deserialize_with = "datee::suite")]
-        pub abattement_csg: Coefficient,
+        #[serde(deserialize_with = "datee::regle")]
+        pub sante_obligatoire: SanteObligatoire,
+        #[serde(deserialize_with = "datee::regle")]
+        pub abattement_csg: AbattementCsg,
         /// L'indemnite d'activite partielle, et la CSG et la CRDS qu'elle supporte.
         #[serde(deserialize_with = "datee::facultative")]
         pub activite_partielle: Option<ActivitePartielle>,
         /// La part du brut que l'abattement de la CSG abat : sous un multiple du plafond de la paie (CSS L. 136-2, I).
-        #[serde(deserialize_with = "datee::suite")]
-        pub limite_abattement_csg: LimiteDeLAbattementCsg,
+        #[serde(deserialize_with = "datee::regle")]
+        pub limite_abattement_csg: TantDePlafonds,
         /// Les tranches du plafond d'une paie, en nombre de plafonds (ANI Agirc-Arrco, art. 32 ; IDCC 1285, XII ; Unedic).
-        #[serde(deserialize_with = "datee::suite")]
+        #[serde(deserialize_with = "datee::regle")]
         pub tranches_du_plafond: TranchesDuPlafond,
         /// Quelles paies regularisent leurs assiettes plafonnees sur l'annee civile (CSS R. 242-2, II ; BOSS § 1250).
-        #[serde(deserialize_with = "datee::suite")]
+        #[serde(deserialize_with = "datee::regle")]
         pub regularisation_du_plafond: RegularisationDuPlafond,
         #[serde(deserialize_with = "datee::suite")]
         pub majoration_conges_115: Coefficient,
@@ -373,14 +509,11 @@ forme! {
         pub majoration_conges_110: Coefficient,
         /// Le plafond journalier (T1 d'un jour travaille) des intermittents ; leurs tranches au-dela le multiplient comme
         /// celles d'un permanent (`tranches_du_plafond`).
-        #[serde(deserialize_with = "datee::facultative")]
-        pub plafond_journalier: Option<MontantUnitaire>,
+        #[serde(deserialize_with = "datee::regle")]
+        pub plafond_journalier: PlafondJournalier,
         /// La limite des tranches journalieres, quand le texte en dit une ; sans elle, aucune.
-        #[serde(deserialize_with = "datee::facultative")]
+        #[serde(deserialize_with = "datee::regle_facultative")]
         pub limite_du_plafond_journalier: Option<LimiteDuPlafondJournalier>,
-        /// Les textes de ces plafonds.
-        #[serde(deserialize_with = "datee::facultative")]
-        pub plafonds_des_intermittents: Option<Notes>,
         #[serde(deserialize_with = "datee::suite")]
         pub rubriques_bulletin: Vec<Rubrique>,
         #[serde(deserialize_with = "datee::suite")]
@@ -390,8 +523,8 @@ forme! {
         pub cotisation_sante_patronale: Option<CotisationSupplementaire>,
         #[serde(deserialize_with = "datee::facultative")]
         pub reduction_generale: Option<ParametresDeLaReduction>,
-        #[serde(deserialize_with = "datee::facultative")]
-        pub majoration_chomage_cddu: Option<MajorationChomage>,
+        #[serde(deserialize_with = "datee::regle")]
+        pub majoration_chomage_cddu: MajorationChomage,
         #[serde(deserialize_with = "datee::suite")]
         pub statuts: Vec<Statut>,
         #[serde(deserialize_with = "datee::suite")]
@@ -417,19 +550,19 @@ forme! {
         /// Le forfait social sur les contributions patronales de prevoyance, tel que le bareme le date : ses codes, la pile
         /// de tout contrat les porte (`bareme::bareme_forfait_social`), et la DSN declare ce que la paie a calcule ; qu'il
         /// soit du, c'est `Pile::forfait_social_est_du`.
-        #[serde(deserialize_with = "datee::facultative")]
-        pub forfait_social: Option<ForfaitSocial>,
+        #[serde(deserialize_with = "datee::regle")]
+        pub forfait_social: ForfaitSocial,
         /// La contribution de l'employeur sur les indemnites de rupture.
-        #[serde(deserialize_with = "datee::facultative")]
-        pub contribution_de_rupture: Option<ContributionDeRupture>,
+        #[serde(deserialize_with = "datee::regle")]
+        pub contribution_de_rupture: ContributionDeRupture,
         // La compagnie doit-elle le forfait social cette annee ? `contexte::EpoquesDuBareme::empiler` seul le pose
         // (`ForfaitSocialDu`) ; se lit par `Pile::forfait_social_est_du`.
         #[serde(skip)]
         pub forfait_social_du: ForfaitSocialDu,
         /// La limite d'exclusion de l'assiette des contributions de l'employeur a la prevoyance et a la sante, telle que le
         /// bareme la date (`LimiteDeLaPrevoyance`) ; le calcul la lit pour toute paie (`plafond::prevoyance_a_reintegrer`).
-        #[serde(deserialize_with = "datee::facultative")]
-        pub limite_prevoyance: Option<LimiteDeLaPrevoyance>,
+        #[serde(deserialize_with = "datee::regle")]
+        pub limite_prevoyance: LimiteDeLaPrevoyance,
         #[serde(deserialize_with = "datee::facultative")]
         pub tranches_de_la_retenue: Option<TranchesDeLaRetenue>,
         #[serde(deserialize_with = "datee::suite")]
@@ -561,18 +694,33 @@ forme! {
     }
 }
 
-forme! {
+regle! {
     /// La majoration du chomage d'un CDD d'usage court (`majoration_chomage`) : la ligne du bulletin qui la porte, son
     /// taux, sa cotisation au nominatif.
     pub struct MajorationChomage {
-        pub rubrique: IdDeCotisation,
-        #[serde(deserialize_with = "socle::grandeurs::lu::court::deserialize")]
         pub taux: Taux,
         pub code81: CodeCotisation81,
     }
+    designe {
+        pub rubrique: IdDeCotisation,
+    }
 }
 
-forme! {
+regle! {
+    /// Le SMIC horaire brut.
+    pub struct SmicHoraire {
+        pub montant: MontantDUneCase,
+    }
+}
+
+regle! {
+    /// Les heures que vaut un cachet, au plus, dans le calcul des allegements.
+    pub struct HeuresParCachet {
+        pub heures: HeuresParUnite,
+    }
+}
+
+regle! {
     /// La limite d'exoneration d'une nuitee, par nuit.
     pub struct FraisParZone {
         pub paris: MontantUnitaire,
@@ -580,7 +728,7 @@ forme! {
     }
 }
 
-forme! {
+regle! {
     /// La limite d'exoneration d'un repas, par repas.
     pub struct FraisDeRepas {
         pub restaurant: MontantUnitaire,
@@ -588,7 +736,7 @@ forme! {
     }
 }
 
-forme! {
+regle! {
     /// La limite d'exoneration d'une restauration sur le lieu de travail, par repas (arrete du 4 septembre 2025, art. 3,
     /// 2°).
     pub struct FraisDeRestauration {
@@ -596,7 +744,7 @@ forme! {
     }
 }
 
-forme! {
+regle! {
     /// La limite d'exoneration, par jour, de l'hebergement provisoire et de la nourriture d'un salarie en mobilite
     /// professionnelle, dans l'attente d'un logement definitif (arrete du 4 septembre 2025, art. 8 ; BOSS, Frais
     /// professionnels, § 1580).
@@ -605,7 +753,7 @@ forme! {
     }
 }
 
-forme! {
+regle! {
     /// LES LIMITES DE L'ANNEE CIVILE D'UN FORFAIT MOBILITES DURABLES, par salarie (CGI art. 81, 19° ter, b ; CSS
     /// L. 136-1-1, III, 4°, e ; BOSS, Frais professionnels, § 1130 et 1140) : la sienne (`par_an`), et celle du forfait
     /// et de la prise en charge obligatoire de l'abonnement de transport ensemble (`avec_l_abonnement`), quand celle-ci
@@ -616,7 +764,7 @@ forme! {
     }
 }
 
-forme! {
+regles! {
     /// LE BAREME KILOMETRIQUE DE L'ADMINISTRATION FISCALE (brochure pratique de l'impot sur le revenu, traitements et
     /// salaires, tableaux 5 a 7, `atelier/reference/sources/impots-bareme-kilometrique/`) : une ligne par vehicule, par
     /// puissance et selon qu'il est 100 % electrique, chacune avec ses tranches et le texte qui la dit. Lu par
@@ -626,32 +774,65 @@ forme! {
     }
 }
 
-/// UNE LIGNE DU BAREME KILOMETRIQUE : le vehicule (`vehicule`), sa puissance (`puissance` ; un cyclomoteur n'en a pas :
-/// `null`), s'il est 100 % electrique (`electrique` : les tableaux en portent les valeurs majorees de 20 %, CGI, annexe
-/// IV, art. 6 B, II, `bofip/BOI-BAREME-000001-20230720.html`), ses tranches dans l'ordre des kilometres, et la ligne du
-/// tableau qui la dit (`source`, sa citation dans la brochure).
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct LigneKilometrique {
-    pub vehicule: crate::fiche::VehiculePersonnel,
-    pub puissance: Option<crate::fiche::PuissanceAdministrative>,
-    pub electrique: bool,
-    pub tranches: Vec<TrancheKilometrique>,
-    pub source: Fondement,
+regle! {
+    /// UNE LIGNE DU BAREME KILOMETRIQUE : le vehicule (`vehicule`), sa puissance (`puissance` ; un cyclomoteur n'en a pas :
+    /// `null`), s'il est 100 % electrique (`electrique` : les tableaux en portent les valeurs majorees de 20 %, CGI, annexe
+    /// IV, art. 6 B, II, `bofip/BOI-BAREME-000001-20230720.html`), ses tranches dans l'ordre des kilometres, et la ligne du
+    /// tableau qui la dit, avec son en-tete.
+    pub struct LigneKilometrique {
+        pub tranches: Vec<TrancheKilometrique>,
+    }
+    designe {
+        pub vehicule: crate::fiche::VehiculePersonnel,
+        pub puissance: Option<crate::fiche::PuissanceAdministrative>,
+        pub electrique: bool,
+    }
 }
 
 /// UNE TRANCHE D'UNE LIGNE DU BAREME KILOMETRIQUE : jusqu'a combien de kilometres de l'annee elle vaut (`jusqu_a` ;
-/// `null` : au-dela de la tranche d'avant, sans fin), et sa formule, `d × par_km + plus` (« (d × 0,357) + 1395 » ; une
-/// formule « d × 0,636 » ajoute `0`), d etant la distance de l'annee.
+/// aucun : au-dela de la tranche d'avant, sans fin), et sa formule, d etant la distance de l'annee : « d × 0,636 », ou
+/// « (d × 0,357) + 1395 » quand elle ajoute `plus`. L'en-tete du tableau dit la premiere, sa ligne la seconde.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TrancheKilometrique {
     pub jusqu_a: Option<socle::grandeurs::Unites>,
     pub par_km: MontantUnitaire,
-    pub plus: Montant,
+    pub plus: Option<Montant>,
 }
 
-forme! {
+impl TrancheKilometrique {
+    /// Ce que sa formule donne pour `d` kilometres, au centime.
+    pub fn montant(&self, d: socle::grandeurs::Unites) -> Montant {
+        let au_kilometre = d * self.par_km;
+        match self.plus {
+            Some(plus) => (au_kilometre + plus).au_centime(),
+            None => au_kilometre.au_centime(),
+        }
+    }
+}
+
+impl ValeurDeTexte for TrancheKilometrique {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<TrancheKilometrique, D::Error> {
+        TrancheKilometrique::deserialize(d)
+    }
+
+    /// Sa formule entiere, comme le tableau l'ecrit.
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        // Le tableau ecrit trois decimales.
+        let au_kilometre = format!("d × {}", socle::texte::a_virgule(socle::grandeurs::decimales_ecrites(self.par_km, 3)));
+        let formule = match self.plus {
+            Some(plus) => format!("({}) + {}", au_kilometre, socle::texte::virgule(plus)),
+            None => au_kilometre,
+        };
+        texte.match_indices(&formule).any(|(i, _)| !texte[..i].ends_with('(') && !texte[i + formule.len()..].starts_with(|c: char| c.is_ascii_digit()))
+    }
+
+    fn est_dite_par(&self, textes: &[&str]) -> bool {
+        self.jusqu_a.est_dite_par(textes) && textes.iter().any(|t| self.se_lit_dans(t))
+    }
+}
+
+regle! {
     /// Les limites d'exoneration hors de la metropole, par nuit et par repas.
     pub struct LogementEtRepas {
         pub logement: MontantUnitaire,
@@ -659,11 +840,18 @@ forme! {
     }
 }
 
-forme! {
+regle! {
+    /// Les Terres australes et antarctiques francaises : aucun forfait, les depenses reelles.
+    pub struct SansForfait {}
+}
+
+regles! {
+    /// Les limites d'exoneration d'un grand deplacement hors de la metropole, par territoire.
     pub struct FraisHorsMetropole {
         pub dom: LogementEtRepas,
         pub pacifique: LogementEtRepas,
         pub monaco: LogementEtRepas,
+        pub taaf: SansForfait,
     }
 }
 
@@ -727,14 +915,14 @@ pub struct CsgDUnRevenuDeRemplacement {
     pub source: Fondement,
 }
 
-forme! {
+regle! {
     /// Le solde de la taxe d'apprentissage : son taux.
     pub struct SoldeTaxeApprentissage {
         pub taux: Taux,
     }
 }
 
-forme! {
+regle! {
     /// La taxe d'apprentissage d'un etablissement du Bas-Rhin, du Haut-Rhin ou de la Moselle : son taux unique, sans
     /// solde (C. trav. L. 6241-1-1, II, al. 2 ; `bareme::bareme_taxe_apprentissage_en_zone`).
     ///
@@ -795,14 +983,30 @@ impl<'de> Deserialize<'de> for TranchePas {
     }
 }
 
-forme! {
-    /// La part de l'employeur a la complementaire sante collective obligatoire, en pourcent : au moins la moitie.
+regle! {
+    /// La part de l'employeur a la complementaire sante collective obligatoire : au moins la moitie.
     pub struct SanteObligatoire {
-        pub part_employeur_minimum: Taux,
+        pub part_employeur_minimum: FractionDeTexte,
     }
 }
 
-forme! {
+regle! {
+    /// L'ABATTEMENT DE LA CSG (CSS L. 136-2, I : « une reduction representative de frais professionnels fixee a 1,75 % »).
+    pub struct AbattementCsg {
+        pub taux: Taux,
+    }
+}
+
+impl AbattementCsg {
+    /// Ce qu'il laisse d'une remuneration : un moins son taux.
+    pub fn reste(&self) -> Coefficient {
+        Coefficient::UN - self.taux.en_coefficient()
+    }
+}
+
+regle! {
+    /// UN NOMBRE DE PLAFONDS DE LA PAIE : une borne de tranche (`TranchesDuPlafond`), ou la limite de l'abattement de la CSG.
+    ///
     /// La limite de l'abattement de la CSG : la reduction de 1,75 % ne vaut que « pour leur montant inferieur a quatre
     /// fois la valeur du plafond mentionne a l'article L. 241-3 » (CSS L. 136-2, I), un plafond qui se calcule comme
     /// celui de la vieillesse (BOSS, assiette generale, § 290) : le plafond de la paie.
@@ -810,13 +1014,19 @@ forme! {
     /// Limite de l'abattement de la CSG : le nombre de plafonds de la paie sous lequel le brut est abattu de 1,75 %,
     /// CSS L. 136-2, I ; l'assiette qu'elle donne, `Pile::assiette_csg`, sur la part abattue que les assiettes
     /// plafonnées disent.
-    pub struct LimiteDeLAbattementCsg {
-        /// Le nombre de plafonds de la paie sous lequel le brut est abattu.
-        pub plafonds: Coefficient,
+    pub struct TantDePlafonds {
+        pub plafonds: Fois,
     }
 }
 
-forme! {
+impl TantDePlafonds {
+    /// Ce nombre.
+    pub fn nombre(&self) -> Coefficient {
+        self.plafonds.nombre()
+    }
+}
+
+regles! {
     /// LES TRANCHES DU PLAFOND D'UNE PAIE, en nombre de plafonds (`plafond::assiettes_plafonnees`) : la tranche 2 de la
     /// retraite complementaire va jusqu'a `t2` plafonds (ANI Agirc-Arrco du 17/11/2017, art. 32 : « le montant egal a huit
     /// fois ce meme plafond »), et avec elle la tranche 1 + 2 et la CET ; la tranche 2 de la prevoyance conventionnelle,
@@ -825,14 +1035,14 @@ forme! {
     /// cadre, dans celle de `apec` (Audiens : « 4 fois le plafond de la Securite sociale »). Chacune se lit ici, avec son
     /// texte.
     pub struct TranchesDuPlafond {
-        pub t2: Coefficient,
-        pub t2_conventionnelle: Coefficient,
-        pub chomage: Coefficient,
-        pub apec: Coefficient,
+        pub t2: TantDePlafonds,
+        pub t2_conventionnelle: TantDePlafonds,
+        pub chomage: TantDePlafonds,
+        pub apec: TantDePlafonds,
     }
 }
 
-forme! {
+regle! {
     /// LES TEXTES DE LA REGULARISATION DU PLAFOND SUR L'ANNEE CIVILE (CSS R. 242-2, II ; BOSS, assiette generale,
     /// § 1220-1250), ses seules notes : la regle n'a aucune valeur a lire, elle est dans le moteur
     /// (`plafond::se_regularise`, `plafond::assiettes_plafonnees`).
@@ -848,24 +1058,32 @@ impl Pile {
     /// l'abattement de la CSG abat `abattue` (`plafond::Regularisees::abattue_csg` : la part sous `limite_abattement_csg`
     /// fois le plafond, regularisee sur l'annee quand la paie se regularise) : `montant` moins sa part de l'abattement
     /// (`abattement_de`), au prorata de son montant dans le brut (CSS L. 136-2, I). Une paie dont tout le brut est abattu
-    /// abat chaque part de `abattement_csg` ; un brut nul n'a aucune part ou mettre l'abattement (le calcul le pose sur
+    /// abat chaque part de son taux ; un brut nul n'a aucune part ou mettre l'abattement (le calcul le pose sur
     /// sa premiere rubrique).
     pub fn assiette_csg(&self, montant: Montant, brut: Montant, abattue: Montant) -> Montant {
         if abattue == brut || brut.est_nul() {
-            return montant * self.abattement_csg;
+            return montant * self.abattement_csg.reste();
         }
         montant - self.abattement_de(abattue).prorata(montant, brut)
     }
 
     /// L'ABATTEMENT DE LA CSG sur la part abattue `abattue` (CSS L. 136-2, I : « une reduction representative de frais
-    /// professionnels fixee a 1,75 % ») : `abattue` fois un moins `abattement_csg`, exact. Ce que la taxe sur les
+    /// professionnels fixee a 1,75 % ») : `abattue` fois son taux, exact. Ce que la taxe sur les
     /// salaires rend a l'assiette de la CSG (CGI 231, 1 : la reduction « n'est pas applicable »).
     pub fn abattement_de(&self, abattue: Montant) -> Montant {
-        abattue * (Coefficient::UN - self.abattement_csg)
+        abattue * (Coefficient::UN - self.abattement_csg.reste())
     }
 }
 
-forme! {
+regle! {
+    /// LE PLAFOND JOURNALIER D'UN INTERMITTENT, par jour travaille : la tranche 1 de la retraite d'un cadre, et de la prevoyance
+    /// de tout intermittent.
+    pub struct PlafondJournalier {
+        pub montant: MontantUnitaire,
+    }
+}
+
+regle! {
     /// LA LIMITE DES TRANCHES JOURNALIERES D'UN INTERMITTENT (`plafond_journalier` fois ses jours : la tranche 1 de la
     /// retraite d'un cadre, et ses tranches au-dela, la prevoyance de tout intermittent) : Audiens, Parametres 2026 (l. 41-46),
     /// « les plafonds applicables sont les plafonds journaliers - dans la limite du plafond mensuel » ; les Parametres 2025
@@ -873,7 +1091,8 @@ forme! {
     ///
     /// Limite des tranches journalières d'un intermittent : le plafond journalier par jour du contrat, « dans la limite
     /// du plafond mensuel » : Audiens 2026, absente en 2025 ; le plafond qui limite.
-    pub struct LimiteDuPlafondJournalier {
+    pub struct LimiteDuPlafondJournalier {}
+    designe {
         pub dans_la_limite_du: PlafondQuiLimite,
     }
 }
@@ -886,14 +1105,53 @@ pub enum PlafondQuiLimite {
     PlafondMensuel,
 }
 
-forme! {
-    /// LE PLAFOND DE LA SECURITE SOCIALE DE L'ANNEE : sa valeur mensuelle et sa valeur horaire (`plafond::Pss`), et sa
-    /// valeur annuelle, le plafond de la tranche 1 de l'annee de la retraite complementaire d'un intermittent
-    /// (`plafond::tranches_sous_le_plafond_annuel`).
+impl socle::valeur_de_texte::Designation for PlafondQuiLimite {}
+
+regle! {
+    /// La valeur mensuelle du plafond de la Securite sociale, que son arrete fixe chaque annee.
+    pub struct PlafondMensuel {
+        pub montant: MontantDUneCase,
+    }
+}
+
+regle! {
+    /// Le nombre d'heures d'une annee de travail, sur lequel le plafond horaire se calcule (CSS D. 242-19 ; C. trav. L. 3123-1, 3°).
+    pub struct HeuresDUneAnnee {
+        pub heures: NonNul<Heures>,
+    }
+}
+
+regles! {
+    /// LE PLAFOND DE LA SECURITE SOCIALE : sa valeur mensuelle, et celles que D. 242-19 en tire, « arrondie[s] à l'euro le plus
+    /// proche » : l'annuelle, « multipliée par 12 », le plafond de la tranche 1 de l'annee de la retraite complementaire d'un
+    /// intermittent (`plafond::tranches_sous_le_plafond_annuel`) ; l'horaire, l'annuelle « divisée par le nombre d'heures
+    /// annuelles de travail ».
     pub struct PlafondSecuriteSociale {
-        pub mensuel: Montant,
-        pub horaire: MontantUnitaire,
-        pub annuel: Montant,
+        #[serde(deserialize_with = "datee::regle")]
+        pub mois: PlafondMensuel,
+        pub heures_de_l_annee: HeuresDUneAnnee,
+    }
+}
+
+impl PlafondSecuriteSociale {
+    /// Sa valeur mensuelle.
+    pub fn mensuel(&self) -> Montant {
+        self.mois.montant.montant().d_une_unite()
+    }
+
+    /// Sa valeur annuelle.
+    pub fn annuel(&self) -> Montant {
+        self.mensuel().sur_l_annee()
+    }
+
+    /// Sa valeur horaire.
+    pub fn horaire(&self) -> MontantUnitaire {
+        self.annuel().pour_chacune_des_heures(self.heures_de_l_annee.heures).a_l_euro()
+    }
+
+    /// Ses valeurs mensuelle et horaire, telles qu'une paie les lit.
+    pub fn pss(&self) -> crate::plafond::Pss {
+        crate::plafond::Pss::en_euros_entiers(self.mensuel(), self.horaire())
     }
 }
 
@@ -1838,7 +2096,7 @@ forme! {
     }
 }
 
-forme! {
+regle! {
     /// LE FORFAIT SOCIAL SUR LES CONTRIBUTIONS PATRONALES DE PREVOYANCE (CSS L. 137-15 et L. 137-16 ; BOSS, protection
     /// sociale complementaire, § 50) : son taux, et le seuil d'effectif sous lequel il n'est pas du (BOSS, assiette
     /// generale, § 480), que l'effectif de la compagnie departage (`contexte::EffectifsParAnnee::atteint`). Sa base au
@@ -1854,7 +2112,6 @@ forme! {
     /// (`Assiette::ForfaitSocial`) quand son salarié va à la CSG, et la DSN le déclare si et seulement si la paie porte
     /// l'assiette.
     pub struct ForfaitSocial {
-        #[serde(deserialize_with = "socle::grandeurs::lu::court::deserialize")]
         pub taux_pat: Taux,
         pub bloc78: BaseAssujettie,
         pub code81: CodeCotisation81,
@@ -1863,12 +2120,11 @@ forme! {
     }
 }
 
-forme! {
+regle! {
     /// LA CONTRIBUTION DE L'EMPLOYEUR SUR L'INDEMNITE D'UNE RUPTURE CONVENTIONNELLE OU D'UNE MISE A LA RETRAITE (CSS L137-12,
     /// `atelier/reference/sources/code-de-la-securite-sociale/xml/L137-12.xml`) : `taux_pat` de la part de l'indemnite
     /// exclue des cotisations, pour les fins de contrat `motifs` ; sa base et sa cotisation au nominatif.
     pub struct ContributionDeRupture {
-        #[serde(deserialize_with = "socle::grandeurs::lu::court::deserialize")]
         pub taux_pat: Taux,
         pub motifs: Vec<crate::natures::MotifDeRupture>,
         pub bloc78: BaseAssujettie,
@@ -1876,7 +2132,7 @@ forme! {
     }
 }
 
-forme! {
+regle! {
     /// LA LIMITE D'EXCLUSION DE L'ASSIETTE DES CONTRIBUTIONS DE L'EMPLOYEUR AU FINANCEMENT DE LA PREVOYANCE COMPLEMENTAIRE
     /// (CSS D. 242-1 ; BOSS, protection sociale complementaire, § 170-180) : par an, `du_plafond` du plafond annuel de la
     /// securite sociale, plus `de_la_remuneration` de la remuneration soumise a cotisations de securite sociale, au plus
@@ -1896,11 +2152,8 @@ forme! {
     /// l'assiette des cotisations (`plafond::prevoyance_a_reintegrer`, écrit sur la paie :
     /// `Contenu::prevoyance_reintegree`.
     pub struct LimiteDeLaPrevoyance {
-        #[serde(deserialize_with = "socle::grandeurs::lu::court::deserialize")]
         pub du_plafond: Taux,
-        #[serde(deserialize_with = "socle::grandeurs::lu::court::deserialize")]
         pub de_la_remuneration: Taux,
-        #[serde(deserialize_with = "socle::grandeurs::lu::court::deserialize")]
         pub au_plus_du_plafond: Taux,
     }
 }
@@ -1921,17 +2174,15 @@ impl ForfaitSocialDu {
 }
 
 impl Pile {
-    /// LA COMPAGNIE DOIT-ELLE LE FORFAIT SOCIAL CETTE ANNEE ? Non quand le bareme ne le date pas ; sinon, ce que
-    /// l'empilement a pose (`ForfaitSocialDu`). Une pile datee qui n'est pas passee par l'empilement : un defaut du
+    /// LA COMPAGNIE DOIT-ELLE LE FORFAIT SOCIAL CETTE ANNEE ? Ce que l'empilement a pose (`ForfaitSocialDu`). Une pile qui n'est pas passee par l'empilement : un defaut du
     /// logiciel, qui remonte.
     pub fn forfait_social_est_du(&self) -> socle::echec::R<bool> {
-        match (&self.forfait_social, self.forfait_social_du.0) {
-            (None, _) => Ok(false),
-            (Some(_), Some(du)) => Ok(du),
-            (Some(_), None) => Err(socle::echec::erreur(
+        match self.forfait_social_du.0 {
+            Some(du) => Ok(du),
+            None => Err(socle::echec::erreur(
                 socle::echec::Classe::DefautDuLogiciel,
                 format!(
-                    socle::du_logiciel!("Barème {} : le forfait social est daté, et la pile n'a pas été empilée sur l'effectif de la compagnie."),
+                    socle::du_logiciel!("Barème {} : la pile n'a pas été empilée sur l'effectif de la compagnie."),
                     self.annee
                 ),
             )),
@@ -2392,7 +2643,7 @@ pub(crate) fn lire_le_socle(jour: &socle::date::Jour, organisation: Option<&Orga
 /// autre faute de lecture remonte telle quelle.
 fn decoder_le_socle(jour: &socle::date::Jour, organisation: Option<&OrganisationPatronale>) -> socle::echec::R<Result<SocleLu, crate::contexte::SansValeur>> {
     socle::compteurs::compter(socle::compteurs::Compteur::BaremesDecodes);
-    LECTURE.with(|l| *l.borrow_mut() = Some(Lecture { jour: *jour, organisation: organisation.cloned(), vues: Vec::new(), sans_valeur: false, annonces: Vec::new() }));
+    LECTURE.with(|l| *l.borrow_mut() = Some(Lecture { jour: *jour, debut: None, organisation: organisation.cloned(), vues: Vec::new(), sans_valeur: false, annonces: Vec::new() }));
     let lu = socle::forme::lire_texte::<Pile>(BAREME_LIVRE, SOCLE_ILLISIBLE);
     let lecture = LECTURE.with(|l| l.borrow_mut().take()).ok_or_else(|| socle::echec::refus(socle::du_logiciel!("La lecture du barème a perdu ses dates.")))?;
     let mut pile = match lu {

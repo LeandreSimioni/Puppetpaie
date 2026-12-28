@@ -1,454 +1,969 @@
 {
+  "debut": "2025-01-01",
   "smic_horaire": [
     {
-      "depuis": "2025-01-01",
-      "valeur": 11.88,
-      "source": {
-        "fichier": "atelier/reference/boss-table-parametres-2026.csv",
-        "emetteur": "boss",
-        "article": "SMIC_H_METROP (2025)",
-        "citation": "SMIC_H_METROP;SMIC horaire brut;11,88;01/01/2025;31/12/2025;OK"
+      "valeur": {
+        "montant": 11.88,
+        "source": {
+          "fichier": "atelier/reference/boss-table-parametres-2026.csv",
+          "emetteur": "boss",
+          "article": "SMIC_H_METROP (2025)",
+          "citation": "SMIC_H_METROP;SMIC horaire brut;11,88;01/01/2025;31/12/2025;OK"
+        }
       }
     },
     {
       "depuis": "2026-01-01",
-      "valeur": 12.02,
-      "source": {
-        "fichier": "atelier/reference/boss-table-parametres-2026.csv",
-        "emetteur": "boss",
-        "article": "SMIC_H_METROP (2026)",
-        "citation": "SMIC_H_METROP;SMIC horaire brut;12,02;01/01/2026;//;OK"
+      "valeur": {
+        "montant": 12.02,
+        "source": {
+          "fichier": "atelier/reference/boss-table-parametres-2026.csv",
+          "emetteur": "boss",
+          "article": "SMIC_H_METROP (2026)",
+          "citation": "SMIC_H_METROP;SMIC horaire brut;12,02;01/01/2026;//;OK"
+        }
       }
     },
     {
       "depuis": "2026-06-01",
-      "valeur": 12.31,
-      "source": {
-        "fichier": "atelier/reference/sources/arrete-2026-smic-20260601/legifrance-arrete-20260522-smic-20260601.txt",
-        "emetteur": "loi",
-        "article": "arrêté du 22 mai 2026, art. 1, 1°",
-        "citation": "son montant est porté à 12,31 € l'heure"
+      "valeur": {
+        "montant": 12.31,
+        "source": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/arrete-2026-smic-20260601/legifrance-arrete-20260522-smic-20260601.txt",
+              "emetteur": "loi",
+              "article": "arrêté du 22 mai 2026, art. 1, 1°",
+              "citation": "son montant est porté à 12,31 € l'heure"
+            },
+            {
+              "fichier": "atelier/reference/sources/arrete-2026-smic-20260601/legifrance-arrete-20260522-smic-20260601.txt",
+              "emetteur": "loi",
+              "article": "arrêté du 22 mai 2026, art. 1",
+              "citation": "A compter du 1er juin 2026, pour les catégories de travailleurs mentionnés à l'"
+            }
+          ]
+        }
       }
     },
     {
       "depuis": "2026-12-01",
-      "valeur": 12.51,
-      "source": {
-        "fichier": "atelier/reference/sources/decret-2026-smic-20261201/legifrance-decret-20261125-smic-20261201.txt",
-        "emetteur": "loi",
-        "article": "décret n° 2026-1082 du 25 novembre 2026, art. 1, 1°",
-        "citation": "son montant est porté à 12,51 euros l'heure"
+      "valeur": {
+        "montant": 12.51,
+        "source": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/decret-2026-smic-20261201/legifrance-decret-20261125-smic-20261201.txt",
+              "emetteur": "loi",
+              "article": "décret n° 2026-1082 du 25 novembre 2026, art. 1, 1°",
+              "citation": "son montant est porté à 12,51 euros l'heure"
+            },
+            {
+              "fichier": "atelier/reference/sources/decret-2026-smic-20261201/legifrance-decret-20261125-smic-20261201.txt",
+              "emetteur": "loi",
+              "article": "décret n° 2026-1082 du 25 novembre 2026, art. 1",
+              "citation": "A compter du 1er décembre 2026, pour les catégories de travailleurs mentionnés à l'"
+            }
+          ]
+        }
       }
     }
   ],
   "heures_par_cachet": [
     {
-      "depuis": "2025-01-01",
-      "valeur": 7,
-      "source": {"fichier": "atelier/reference/sources/boss/boss-allegements-generaux-20261123.txt", "emetteur": "boss", "article": "BOSS, allègements généraux, § 840", "citation": "Cette durée est convertie en heures sur la base de 7 heures par jour"},
-      "note": "INFERENCE : le paragraphe parle de la reduction generale ; le SMIC d'un cachet (calcul::deduction) prend la meme duree. Au plus 7 heures par jour du contrat."
+      "valeur": {
+        "heures": 7,
+        "source": {
+          "fichier": "atelier/reference/sources/boss/boss-allegements-generaux-20261123.txt",
+          "emetteur": "boss",
+          "article": "BOSS, allègements généraux, § 840",
+          "citation": "Cette durée est convertie en heures sur la base de 7 heures par jour"
+        },
+        "note": "INFERENCE : le paragraphe parle de la reduction generale ; le SMIC d'un cachet (calcul::deduction) prend la meme duree. Au plus 7 heures par jour du contrat."
+      }
     }
   ],
   "logement_grand_deplacement": [
     {
-      "depuis": "2025-01-01",
       "valeur": {
-    "paris": 75.60,
-    "autres": 56.10,
-    "source": {
-      "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
-      "emetteur": "loi",
-      "article": "arrete du 4 septembre 2025, art. 5, I, 1°",
-      "citation": "pour la fraction qui n'excède pas 75,60 euros par jour"
-    },
-    "note": "Limite d'exonération par jour de l'indemnité de logement et de petit-déjeuner du salarié en grand déplacement en métropole (les trois premiers mois)."
+        "paris": 75.6,
+        "autres": 56.1,
+        "source": {
+          "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
+          "emetteur": "loi",
+          "article": "arrêté du 4 septembre 2025, art. 5, I, 1°",
+          "citation": "pour la fraction qui n'excède pas 75,60 euros par jour pour le travailleur salarié ou assimilé en déplacement à Paris et dans les départements des Hauts-de-Seine, de Seine-Saint-Denis, du Val-de-Marne et 56,10 euros par jour pour les travailleurs salariés ou assimilés en déplacement dans les autres départements de la France métropolitaine."
+        },
+        "note": "Limite d'exonération par jour de l'indemnité de logement et de petit-déjeuner du salarié en grand déplacement en métropole (les trois premiers mois)."
       }
     },
     {
       "depuis": "2026-01-01",
       "valeur": {
-    "paris": 76.60,
-    "autres": 56.80,
-    "source": {
-      "sources": [
-        {
-          "fichier": "atelier/reference/sources/urssaf-frais-professionnels/urssaf-frais-professionnels-20261030.txt",
-          "emetteur": "urssaf",
-          "article": "Urssaf, frais professionnels 2026, logement Paris et 92-93-94",
-          "citation": "Pour les 3 premiers mois 76,60 €"
+        "paris": 76.6,
+        "autres": 56.8,
+        "source": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/urssaf-frais-professionnels/urssaf-frais-professionnels-20261030.txt",
+              "emetteur": "urssaf",
+              "article": "Urssaf, frais professionnels 2026, logement Paris et 92-93-94",
+              "citation": "Pour les 3 premiers mois 76,60 €"
+            },
+            {
+              "fichier": "atelier/reference/sources/urssaf-frais-professionnels/urssaf-frais-professionnels-20261030.txt",
+              "emetteur": "urssaf",
+              "article": "Urssaf, frais professionnels 2026, logement autres départements",
+              "citation": "Pour les 3 premiers mois 56,80 €"
+            },
+            {
+              "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+              "emetteur": "boss",
+              "article": "BOSS, Frais professionnels, grand déplacement",
+              "citation": "autorisé à déduire ces indemnités dans la limite de 76,60 euros (valeur au 1er janvier 2026) par jour pour le salarié en"
+            },
+            {
+              "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+              "emetteur": "boss",
+              "article": "BOSS, Frais professionnels, grand déplacement",
+              "citation": "et de 56,80 euros"
+            }
+          ],
+          "raisonnement": "L'arrêté du 4 septembre 2025 (art. 5, I, 1°, déposé) fixe 75,60 / 56,10 et sa revalorisation annuelle ; l'Urssaf (organisme) et le BOSS (administration) donnent les valeurs au 1er janvier 2026, 76,60 / 56,80."
         },
-        {
-          "fichier": "atelier/reference/sources/urssaf-frais-professionnels/urssaf-frais-professionnels-20261030.txt",
-          "emetteur": "urssaf",
-          "article": "Urssaf, frais professionnels 2026, logement autres départements",
-          "citation": "Pour les 3 premiers mois 56,80 €"
-        },
-        {
-          "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
-          "emetteur": "boss",
-          "article": "BOSS, Frais professionnels, grand déplacement",
-          "citation": "autorisé à déduire ces indemnités dans la limite de 76,60 euros (valeur au 1er janvier 2026) par jour pour le salarié en"
-        },
-        {
-          "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
-          "emetteur": "boss",
-          "article": "BOSS, Frais professionnels, grand déplacement",
-          "citation": "et de 56,80 euros"
-        }
-      ],
-      "raisonnement": "L'arrêté du 4 septembre 2025 (art. 5, I, 1°, déposé) fixe 75,60 / 56,10 et sa revalorisation annuelle ; l'Urssaf (organisme) et le BOSS (administration) donnent les valeurs au 1er janvier 2026, 76,60 / 56,80."
-    },
-    "note": "Limite d'exonération par jour du logement et du petit-déjeuner en grand déplacement en métropole, les trois premiers mois (au-delà : dégressive, non portée ici)."
-  }
+        "note": "Limite d'exonération par jour du logement et du petit-déjeuner en grand déplacement en métropole, les trois premiers mois (au-delà : dégressive, non portée ici)."
+      }
     }
   ],
   "repas_deplacement": [
     {
-      "depuis": "2025-01-01",
       "valeur": {
-    "restaurant": 21.10,
-    "hors_restaurant": 10.30,
-    "source": {
-      "sources": [
-        {
-          "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
-          "emetteur": "loi",
-          "article": "arrete du 4 septembre 2025, art. 3, 1°",
-          "citation": "la fraction qui n'excède pas 21,10 euros par repas"
+        "restaurant": 21.1,
+        "hors_restaurant": 10.3,
+        "source": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
+              "emetteur": "loi",
+              "article": "arrete du 4 septembre 2025, art. 3, 1°",
+              "citation": "la fraction qui n'excède pas 21,10 euros par repas"
+            },
+            {
+              "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
+              "emetteur": "loi",
+              "article": "arrêté du 4 septembre 2025, art. 3, 3°",
+              "citation": "n'excède pas 10,30 euros par repas"
+            }
+          ]
         },
-        {
-          "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
-          "emetteur": "loi",
-          "article": "arrêté du 4 septembre 2025, art. 3, 3°",
-          "citation": "n'excède pas 10,30 euros par repas"
-        }
-      ]
-    },
-    "note": "Limite d'exonération par repas de l'indemnité de repas du salarié en déplacement : au restaurant (contraint) et hors restaurant ; en grand déplacement, le montant du restaurant."
-  }
+        "note": "Limite d'exonération par repas de l'indemnité de repas du salarié en déplacement : au restaurant (contraint) et hors restaurant ; en grand déplacement, le montant du restaurant."
+      }
     },
     {
       "depuis": "2026-01-01",
       "valeur": {
-    "restaurant": 21.40,
-    "hors_restaurant": 10.40,
-    "source": {
-      "sources": [
-        {
-          "fichier": "atelier/reference/sources/urssaf-frais-professionnels/urssaf-frais-professionnels-20261030.txt",
-          "emetteur": "urssaf",
-          "article": "Urssaf, frais professionnels 2026, repas contraint",
-          "citation": "Salarié en situation de déplacement contraint de prendre son 21,40 €"
+        "restaurant": 21.4,
+        "hors_restaurant": 10.4,
+        "source": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/urssaf-frais-professionnels/urssaf-frais-professionnels-20261030.txt",
+              "emetteur": "urssaf",
+              "article": "Urssaf, frais professionnels 2026, repas contraint",
+              "citation": "Salarié en situation de déplacement contraint de prendre son 21,40 €"
+            },
+            {
+              "fichier": "atelier/reference/sources/urssaf-frais-professionnels/urssaf-frais-professionnels-20261030.txt",
+              "emetteur": "urssaf",
+              "article": "Urssaf, frais professionnels 2026, repas non contraint",
+              "citation": "Salarié en situation de déplacement non contraint de prendre 10,40 €"
+            },
+            {
+              "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+              "emetteur": "boss",
+              "article": "BOSS, Frais professionnels",
+              "citation": "21,40 euros (valeur au 1er janvier 2026) par repas pour les trois premiers mois de déplacement."
+            },
+            {
+              "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+              "emetteur": "boss",
+              "article": "BOSS, Frais professionnels",
+              "citation": "l'employeur ne peut déduire que 10,40 euros (valeur au 1er janvier 2026)."
+            }
+          ],
+          "raisonnement": "Urssaf et BOSS : 21,40 € au restaurant (contraint), 10,40 € hors restaurant, au 1er janvier 2026 (revalorisation des 21,10 / 10,30 de l'arrêté du 4 septembre 2025)."
         },
-        {
-          "fichier": "atelier/reference/sources/urssaf-frais-professionnels/urssaf-frais-professionnels-20261030.txt",
-          "emetteur": "urssaf",
-          "article": "Urssaf, frais professionnels 2026, repas non contraint",
-          "citation": "Salarié en situation de déplacement non contraint de prendre 10,40 €"
-        },
-        {
-          "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
-          "emetteur": "boss",
-          "article": "BOSS, Frais professionnels",
-          "citation": "21,40 euros (valeur au 1er janvier 2026) par repas pour les trois premiers mois de déplacement."
-        },
-        {
-          "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
-          "emetteur": "boss",
-          "article": "BOSS, Frais professionnels",
-          "citation": "l'employeur ne peut déduire que 10,40 euros (valeur au 1er janvier 2026)."
-        }
-      ],
-      "raisonnement": "Urssaf et BOSS : 21,40 € au restaurant (contraint), 10,40 € hors restaurant, au 1er janvier 2026 (revalorisation des 21,10 / 10,30 de l'arrêté du 4 septembre 2025)."
-    },
-    "note": "Limite d'exonération par repas du salarié en déplacement : contraint (restaurant), non contraint (hors restaurant) ; en grand déplacement, le montant du restaurant."
-  }
+        "note": "Limite d'exonération par repas du salarié en déplacement : contraint (restaurant), non contraint (hors restaurant) ; en grand déplacement, le montant du restaurant."
+      }
     }
   ],
   "restauration_sur_le_lieu_de_travail": [
     {
-      "depuis": "2025-01-01",
       "valeur": {
-    "par_repas": 7.40,
-    "source": {
-      "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
-      "emetteur": "loi",
-      "article": "arrêté du 4 septembre 2025, art. 3, 2°",
-      "citation": "l'indemnité destinée à compenser les dépenses supplémentaires de restauration est réputée utilisée conformément à son objet pour la fraction qui n'excède pas 7,40 euros par repas"
-    },
-    "note": "Limite d'exonération par repas de l'indemnité de restauration du salarié contraint de prendre une restauration sur son lieu effectif de travail, en raison de conditions particulières d'organisation ou d'horaires de travail."
-  }
+        "par_repas": 7.4,
+        "source": {
+          "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
+          "emetteur": "loi",
+          "article": "arrêté du 4 septembre 2025, art. 3, 2°",
+          "citation": "l'indemnité destinée à compenser les dépenses supplémentaires de restauration est réputée utilisée conformément à son objet pour la fraction qui n'excède pas 7,40 euros par repas"
+        },
+        "note": "Limite d'exonération par repas de l'indemnité de restauration du salarié contraint de prendre une restauration sur son lieu effectif de travail, en raison de conditions particulières d'organisation ou d'horaires de travail."
+      }
     },
     {
       "depuis": "2026-01-01",
       "valeur": {
-    "par_repas": 7.50,
-    "source": {
-      "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
-      "emetteur": "boss",
-      "article": "BOSS, Frais professionnels, § 180",
-      "citation": "utilisée conformément à son objet pour la fraction qui n'excède pas 7,50 euros (valeur au 1er janvier 2026)."
-    },
-    "note": "Limite d'exonération par repas de l'indemnité de restauration du salarié contraint de prendre une restauration sur son lieu effectif de travail, en raison de conditions particulières d'organisation ou d'horaires de travail (revalorisation des 7,40 € de l'arrêté du 4 septembre 2025, art. 3, 2°)."
-  }
+        "par_repas": 7.5,
+        "source": {
+          "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+          "emetteur": "boss",
+          "article": "BOSS, Frais professionnels, § 180",
+          "citation": "utilisée conformément à son objet pour la fraction qui n'excède pas 7,50 euros (valeur au 1er janvier 2026)."
+        },
+        "note": "Limite d'exonération par repas de l'indemnité de restauration du salarié contraint de prendre une restauration sur son lieu effectif de travail, en raison de conditions particulières d'organisation ou d'horaires de travail (revalorisation des 7,40 € de l'arrêté du 4 septembre 2025, art. 3, 2°)."
+      }
     }
   ],
   "hebergement_provisoire": [
     {
-      "depuis": "2025-01-01",
       "valeur": {
-    "par_jour": 84,
-    "source": {
-      "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.txt",
-      "emetteur": "loi",
-      "article": "arrêté du 4 septembre 2025, art. 8, 1°",
-      "citation": "utilisées conformément à leur objet pour la partie qui n'excède pas 84 euros par jour"
-    },
-    "note": "Limite d'exonération par jour des indemnités destinées à compenser les dépenses d'hébergement provisoire et les frais supplémentaires de nourriture d'un salarié en mobilité professionnelle, dans l'attente d'un logement définitif, pour neuf mois au plus."
-  }
+        "par_jour": 84,
+        "source": {
+          "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.txt",
+          "emetteur": "loi",
+          "article": "arrêté du 4 septembre 2025, art. 8, 1°",
+          "citation": "utilisées conformément à leur objet pour la partie qui n'excède pas 84 euros par jour"
+        },
+        "note": "Limite d'exonération par jour des indemnités destinées à compenser les dépenses d'hébergement provisoire et les frais supplémentaires de nourriture d'un salarié en mobilité professionnelle, dans l'attente d'un logement définitif, pour neuf mois au plus."
+      }
     },
     {
       "depuis": "2026-01-01",
       "valeur": {
-    "par_jour": 85.10,
-    "source": {
-      "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
-      "emetteur": "boss",
-      "article": "BOSS, Frais professionnels, § 1580",
-      "citation": "sont exclues de l’assiette des cotisations dans la limite de 85,10 euros (valeur au 1er janvier 2026)"
-    },
-    "note": "Limite d'exonération par jour des indemnités destinées à compenser les dépenses d'hébergement provisoire et les frais supplémentaires de nourriture d'un salarié en mobilité professionnelle, dans l'attente d'un logement définitif, pour 9 mois au plus (arrêté du 4 septembre 2025, art. 8, revalorisé au 1er janvier, art. 10)."
-  }
+        "par_jour": 85.1,
+        "source": {
+          "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+          "emetteur": "boss",
+          "article": "BOSS, Frais professionnels, § 1580",
+          "citation": "sont exclues de l’assiette des cotisations dans la limite de 85,10 euros (valeur au 1er janvier 2026)"
+        },
+        "note": "Limite d'exonération par jour des indemnités destinées à compenser les dépenses d'hébergement provisoire et les frais supplémentaires de nourriture d'un salarié en mobilité professionnelle, dans l'attente d'un logement définitif, pour 9 mois au plus (arrêté du 4 septembre 2025, art. 8, revalorisé au 1er janvier, art. 10)."
+      }
     }
   ],
   "forfait_mobilites_durables": [
     {
-      "depuis": "2025-01-01",
       "valeur": {
-    "par_an": 600,
-    "avec_l_abonnement": 900,
-    "source": {
-      "sources": [
-        {
-          "fichier": "atelier/reference/boss-table-parametres-2026.csv",
-          "emetteur": "boss",
-          "article": "FTR_FMD_PRIV_CASGEN (2025)",
-          "citation": "FTR_FMD_PRIV_CASGEN;Forfait mobilit … ral;600;01/01/2025;31/12/2025;OK"
+        "par_an": 600,
+        "avec_l_abonnement": 900,
+        "source": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/code-general-des-impots/xml/81.xml",
+              "emetteur": "loi",
+              "legifrance": {
+                "code": "impots",
+                "article": "81",
+                "id": "LEGIARTI000055032575"
+              },
+              "citation": "des frais mentionnés à l'article L. 3261-3-1 du même code, dans la limite globale de 600 € par an"
+            },
+            {
+              "fichier": "atelier/reference/sources/code-general-des-impots/xml/81.xml",
+              "emetteur": "loi",
+              "legifrance": {
+                "code": "impots",
+                "article": "81",
+                "id": "LEGIARTI000055032575"
+              },
+              "citation": "l'avantage résultant de ces deux prises en charge ne peut dépasser le montant maximal entre 900 € par an et le montant de l'avantage mentionné au a du présent 19° ter"
+            }
+          ]
         },
-        {
-          "fichier": "atelier/reference/boss-table-parametres-2026.csv",
-          "emetteur": "boss",
-          "article": "FTR_FMD_CUM (2025)",
-          "citation": "FTR_FMD_CUM;Cumul du remboursement obligatoire de frais de transport en commun et de service public de location de v … los avec le versement du forfait mobilit … s durables;900;01/01/2025;31/12/2025;OK"
-        }
-      ]
-    },
-    "note": "Limites de l'année civile, par salarié, de la prise en charge du forfait mobilités durables hors assiette et non imposable : 600 € seul ; avec la prise en charge obligatoire de l'abonnement de transport, les deux ensemble au plus le plus grand de 900 € et de l'abonnement (BOSS, Frais professionnels, § 1130 et 1140)."
-  }
-    },
-    {
-      "depuis": "2026-01-01",
-      "valeur": {
-    "par_an": 600,
-    "avec_l_abonnement": 900,
-    "source": {
-      "sources": [
-        {
-          "fichier": "atelier/reference/boss-table-parametres-2026.csv",
-          "emetteur": "boss",
-          "article": "FTR_FMD_PRIV_CASGEN (2026)",
-          "citation": "FTR_FMD_PRIV_CASGEN;Forfait mobilit … ral;600;01/01/2026;//;OK"
-        },
-        {
-          "fichier": "atelier/reference/boss-table-parametres-2026.csv",
-          "emetteur": "boss",
-          "article": "FTR_FMD_CUM (2026)",
-          "citation": "FTR_FMD_CUM;Cumul du remboursement obligatoire de frais de transport en commun et de service public de location de v … los avec le versement du forfait mobilit … s durables;900;01/01/2026;//;OK"
-        }
-      ]
-    },
-    "note": "Limites de l'année civile, par salarié, de la prise en charge du forfait mobilités durables hors assiette et non imposable : 600 € seul ; avec la prise en charge obligatoire de l'abonnement de transport, les deux ensemble au plus le plus grand de 900 € et de l'abonnement (CGI art. 81, 19° ter, b, « dans la limite globale de 600 € par an » et « ne peut dépasser le montant maximal entre 900 € par an et le montant de l'avantage mentionné au a » ; BOSS, Frais professionnels, § 1130 et 1140)."
-  }
+        "note": "Limites de l'année civile, par salarié, de la prise en charge du forfait mobilités durables hors assiette et non imposable : 600 € seul ; avec la prise en charge obligatoire de l'abonnement de transport, les deux ensemble au plus le plus grand de 900 € et de l'abonnement (CGI art. 81, 19° ter, b, « dans la limite globale de 600 € par an » et « ne peut dépasser le montant maximal entre 900 € par an et le montant de l'avantage mentionné au a » ; BOSS, Frais professionnels, § 1130 et 1140)."
+      }
     }
   ],
   "bareme_kilometrique": [
     {
-      "depuis": "2025-01-01",
       "valeur": {
-    "lignes": [
-      {"vehicule": "voiture", "puissance": "3_cv_et_moins", "electrique": true, "tranches": [{"jusqu_a": 5000, "par_km": 0.635, "plus": 0}, {"jusqu_a": 20000, "par_km": 0.379, "plus": 1278}, {"jusqu_a": null, "par_km": 0.444, "plus": 0}],
-       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 5, véhicules 100 % électriques", "citation": "3 CV et moins d × 0,635 (d × 0,379) + 1278 d × 0,444"}},
-      {"vehicule": "voiture", "puissance": "4_cv", "electrique": true, "tranches": [{"jusqu_a": 5000, "par_km": 0.727, "plus": 0}, {"jusqu_a": 20000, "par_km": 0.408, "plus": 1596}, {"jusqu_a": null, "par_km": 0.488, "plus": 0}],
-       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 5, véhicules 100 % électriques", "citation": "4 CV d × 0,727 (d × 0,408) + 1596 d × 0,488"}},
-      {"vehicule": "voiture", "puissance": "5_cv", "electrique": true, "tranches": [{"jusqu_a": 5000, "par_km": 0.763, "plus": 0}, {"jusqu_a": 20000, "par_km": 0.428, "plus": 1674}, {"jusqu_a": null, "par_km": 0.512, "plus": 0}],
-       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 5, véhicules 100 % électriques", "citation": "5 CV d × 0,763 (d × 0,428) + 1674 d × 0,512"}},
-      {"vehicule": "voiture", "puissance": "6_cv", "electrique": true, "tranches": [{"jusqu_a": 5000, "par_km": 0.798, "plus": 0}, {"jusqu_a": 20000, "par_km": 0.449, "plus": 1748}, {"jusqu_a": null, "par_km": 0.536, "plus": 0}],
-       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 5, véhicules 100 % électriques", "citation": "6 CV d × 0,798 (d × 0,449) + 1748 d × 0,536"}},
-      {"vehicule": "voiture", "puissance": "7_cv_et_plus", "electrique": true, "tranches": [{"jusqu_a": 5000, "par_km": 0.836, "plus": 0}, {"jusqu_a": 20000, "par_km": 0.473, "plus": 1818}, {"jusqu_a": null, "par_km": 0.564, "plus": 0}],
-       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 5, véhicules 100 % électriques", "citation": "7 CV et plus d × 0,836 (d × 0,473) + 1818 d × 0,564"}},
-      {"vehicule": "voiture", "puissance": "3_cv_et_moins", "electrique": false, "tranches": [{"jusqu_a": 5000, "par_km": 0.529, "plus": 0}, {"jusqu_a": 20000, "par_km": 0.316, "plus": 1065}, {"jusqu_a": null, "par_km": 0.370, "plus": 0}],
-       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 5, autres véhicules", "citation": "3 CV et moins d × 0,529 (d × 0,316) + 1065 d × 0,370"}},
-      {"vehicule": "voiture", "puissance": "4_cv", "electrique": false, "tranches": [{"jusqu_a": 5000, "par_km": 0.606, "plus": 0}, {"jusqu_a": 20000, "par_km": 0.340, "plus": 1330}, {"jusqu_a": null, "par_km": 0.407, "plus": 0}],
-       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 5, autres véhicules", "citation": "4 CV d × 0,606 (d × 0,340) + 1330 d × 0,407"}},
-      {"vehicule": "voiture", "puissance": "5_cv", "electrique": false, "tranches": [{"jusqu_a": 5000, "par_km": 0.636, "plus": 0}, {"jusqu_a": 20000, "par_km": 0.357, "plus": 1395}, {"jusqu_a": null, "par_km": 0.427, "plus": 0}],
-       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 5, autres véhicules", "citation": "5 CV d × 0,636 (d × 0,357) + 1395 d × 0,427"}},
-      {"vehicule": "voiture", "puissance": "6_cv", "electrique": false, "tranches": [{"jusqu_a": 5000, "par_km": 0.665, "plus": 0}, {"jusqu_a": 20000, "par_km": 0.374, "plus": 1457}, {"jusqu_a": null, "par_km": 0.447, "plus": 0}],
-       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 5, autres véhicules", "citation": "6 CV d × 0,665 (d × 0,374) + 1457 d × 0,447"}},
-      {"vehicule": "voiture", "puissance": "7_cv_et_plus", "electrique": false, "tranches": [{"jusqu_a": 5000, "par_km": 0.697, "plus": 0}, {"jusqu_a": 20000, "par_km": 0.394, "plus": 1515}, {"jusqu_a": null, "par_km": 0.470, "plus": 0}],
-       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 5, autres véhicules", "citation": "7 CV et plus d × 0,697 (d × 0,394) + 1515 d × 0,470"}},
-      {"vehicule": "moto", "puissance": "1_ou_2_cv", "electrique": true, "tranches": [{"jusqu_a": 3000, "par_km": 0.474, "plus": 0}, {"jusqu_a": 6000, "par_km": 0.119, "plus": 1069}, {"jusqu_a": null, "par_km": 0.298, "plus": 0}],
-       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 6, véhicules 100 % électriques", "citation": "1 ou 2 CV d × 0,474 (d × 0,119) + 1069 d × 0,298"}},
-      {"vehicule": "moto", "puissance": "3_4_ou_5_cv", "electrique": true, "tranches": [{"jusqu_a": 3000, "par_km": 0.562, "plus": 0}, {"jusqu_a": 6000, "par_km": 0.098, "plus": 1390}, {"jusqu_a": null, "par_km": 0.330, "plus": 0}],
-       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 6, véhicules 100 % électriques", "citation": "3, 4, 5 CV d × 0,562 (d × 0,098) + 1390 d × 0,330"}},
-      {"vehicule": "moto", "puissance": "plus_de_5_cv", "electrique": true, "tranches": [{"jusqu_a": 3000, "par_km": 0.727, "plus": 0}, {"jusqu_a": 6000, "par_km": 0.095, "plus": 1900}, {"jusqu_a": null, "par_km": 0.412, "plus": 0}],
-       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 6, véhicules 100 % électriques", "citation": "Plus de 5 CV d × 0,727 (d × 0,095) + 1900 d × 0,412"}},
-      {"vehicule": "moto", "puissance": "1_ou_2_cv", "electrique": false, "tranches": [{"jusqu_a": 3000, "par_km": 0.395, "plus": 0}, {"jusqu_a": 6000, "par_km": 0.099, "plus": 891}, {"jusqu_a": null, "par_km": 0.248, "plus": 0}],
-       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 6, autres véhicules", "citation": "1 ou 2 CV d × 0,395 (d × 0,099) + 891 d × 0,248"}},
-      {"vehicule": "moto", "puissance": "3_4_ou_5_cv", "electrique": false, "tranches": [{"jusqu_a": 3000, "par_km": 0.468, "plus": 0}, {"jusqu_a": 6000, "par_km": 0.082, "plus": 1158}, {"jusqu_a": null, "par_km": 0.275, "plus": 0}],
-       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 6, autres véhicules", "citation": "3, 4 ou 5 CV d × 0,468 (d × 0,082) + 1158 d × 0,275"}},
-      {"vehicule": "moto", "puissance": "plus_de_5_cv", "electrique": false, "tranches": [{"jusqu_a": 3000, "par_km": 0.606, "plus": 0}, {"jusqu_a": 6000, "par_km": 0.079, "plus": 1583}, {"jusqu_a": null, "par_km": 0.343, "plus": 0}],
-       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 6, autres véhicules (plus de 5 CV)", "citation": "d × 0,606 (d × 0,079) + 1583 d × 0,343"}},
-      {"vehicule": "cyclomoteur", "puissance": null, "electrique": true, "tranches": [{"jusqu_a": 3000, "par_km": 0.378, "plus": 0}, {"jusqu_a": 6000, "par_km": 0.095, "plus": 853}, {"jusqu_a": null, "par_km": 0.238, "plus": 0}],
-       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 7, véhicules 100 % électriques", "citation": "Moins de 50 cm3 d × 0,378 (d × 0,095) + 853 d × 0,238"}},
-      {"vehicule": "cyclomoteur", "puissance": null, "electrique": false, "tranches": [{"jusqu_a": 3000, "par_km": 0.315, "plus": 0}, {"jusqu_a": 6000, "par_km": 0.079, "plus": 711}, {"jusqu_a": null, "par_km": 0.198, "plus": 0}],
-       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 7, autres véhicules", "citation": "Moins de 50 cm3 d × 0,315 (d × 0,079) + 711 d × 0,198"}}
-    ],
-    "note": "Le barème kilométrique de l'administration fiscale pour les revenus de 2025 (tableaux 5 à 7 de la brochure IR 2026), sur la distance professionnelle de l'année ; les lignes « véhicules 100 % électriques » y portent déjà la majoration de 20 % (CGI, annexe IV, art. 6 B, II)."
-  }
-    },
-    {
-      "depuis": "2026-01-01",
-      "valeur": {
-    "lignes": [
-      {"vehicule": "voiture", "puissance": "3_cv_et_moins", "electrique": true, "tranches": [{"jusqu_a": 5000, "par_km": 0.635, "plus": 0}, {"jusqu_a": 20000, "par_km": 0.379, "plus": 1278}, {"jusqu_a": null, "par_km": 0.444, "plus": 0}],
-       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 5, véhicules 100 % électriques", "citation": "3 CV et moins d × 0,635 (d × 0,379) + 1278 d × 0,444"}},
-      {"vehicule": "voiture", "puissance": "4_cv", "electrique": true, "tranches": [{"jusqu_a": 5000, "par_km": 0.727, "plus": 0}, {"jusqu_a": 20000, "par_km": 0.408, "plus": 1596}, {"jusqu_a": null, "par_km": 0.488, "plus": 0}],
-       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 5, véhicules 100 % électriques", "citation": "4 CV d × 0,727 (d × 0,408) + 1596 d × 0,488"}},
-      {"vehicule": "voiture", "puissance": "5_cv", "electrique": true, "tranches": [{"jusqu_a": 5000, "par_km": 0.763, "plus": 0}, {"jusqu_a": 20000, "par_km": 0.428, "plus": 1674}, {"jusqu_a": null, "par_km": 0.512, "plus": 0}],
-       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 5, véhicules 100 % électriques", "citation": "5 CV d × 0,763 (d × 0,428) + 1674 d × 0,512"}},
-      {"vehicule": "voiture", "puissance": "6_cv", "electrique": true, "tranches": [{"jusqu_a": 5000, "par_km": 0.798, "plus": 0}, {"jusqu_a": 20000, "par_km": 0.449, "plus": 1748}, {"jusqu_a": null, "par_km": 0.536, "plus": 0}],
-       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 5, véhicules 100 % électriques", "citation": "6 CV d × 0,798 (d × 0,449) + 1748 d × 0,536"}},
-      {"vehicule": "voiture", "puissance": "7_cv_et_plus", "electrique": true, "tranches": [{"jusqu_a": 5000, "par_km": 0.836, "plus": 0}, {"jusqu_a": 20000, "par_km": 0.473, "plus": 1818}, {"jusqu_a": null, "par_km": 0.564, "plus": 0}],
-       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 5, véhicules 100 % électriques", "citation": "7 CV et plus d × 0,836 (d × 0,473) + 1818 d × 0,564"}},
-      {"vehicule": "voiture", "puissance": "3_cv_et_moins", "electrique": false, "tranches": [{"jusqu_a": 5000, "par_km": 0.529, "plus": 0}, {"jusqu_a": 20000, "par_km": 0.316, "plus": 1065}, {"jusqu_a": null, "par_km": 0.370, "plus": 0}],
-       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 5, autres véhicules", "citation": "3 CV et moins d × 0,529 (d × 0,316) + 1065 d × 0,370"}},
-      {"vehicule": "voiture", "puissance": "4_cv", "electrique": false, "tranches": [{"jusqu_a": 5000, "par_km": 0.606, "plus": 0}, {"jusqu_a": 20000, "par_km": 0.340, "plus": 1330}, {"jusqu_a": null, "par_km": 0.407, "plus": 0}],
-       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 5, autres véhicules", "citation": "4 CV d × 0,606 (d × 0,340) + 1330 d × 0,407"}},
-      {"vehicule": "voiture", "puissance": "5_cv", "electrique": false, "tranches": [{"jusqu_a": 5000, "par_km": 0.636, "plus": 0}, {"jusqu_a": 20000, "par_km": 0.357, "plus": 1395}, {"jusqu_a": null, "par_km": 0.427, "plus": 0}],
-       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 5, autres véhicules", "citation": "5 CV d × 0,636 (d × 0,357) + 1395 d × 0,427"}},
-      {"vehicule": "voiture", "puissance": "6_cv", "electrique": false, "tranches": [{"jusqu_a": 5000, "par_km": 0.665, "plus": 0}, {"jusqu_a": 20000, "par_km": 0.374, "plus": 1457}, {"jusqu_a": null, "par_km": 0.447, "plus": 0}],
-       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 5, autres véhicules", "citation": "6 CV d × 0,665 (d × 0,374) + 1457 d × 0,447"}},
-      {"vehicule": "voiture", "puissance": "7_cv_et_plus", "electrique": false, "tranches": [{"jusqu_a": 5000, "par_km": 0.697, "plus": 0}, {"jusqu_a": 20000, "par_km": 0.394, "plus": 1515}, {"jusqu_a": null, "par_km": 0.470, "plus": 0}],
-       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 5, autres véhicules", "citation": "7 CV et plus d × 0,697 (d × 0,394) + 1515 d × 0,470"}},
-      {"vehicule": "moto", "puissance": "1_ou_2_cv", "electrique": true, "tranches": [{"jusqu_a": 3000, "par_km": 0.474, "plus": 0}, {"jusqu_a": 6000, "par_km": 0.119, "plus": 1069}, {"jusqu_a": null, "par_km": 0.298, "plus": 0}],
-       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 6, véhicules 100 % électriques", "citation": "1 ou 2 CV d × 0,474 (d × 0,119) + 1069 d × 0,298"}},
-      {"vehicule": "moto", "puissance": "3_4_ou_5_cv", "electrique": true, "tranches": [{"jusqu_a": 3000, "par_km": 0.562, "plus": 0}, {"jusqu_a": 6000, "par_km": 0.098, "plus": 1390}, {"jusqu_a": null, "par_km": 0.330, "plus": 0}],
-       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 6, véhicules 100 % électriques", "citation": "3, 4, 5 CV d × 0,562 (d × 0,098) + 1390 d × 0,330"}},
-      {"vehicule": "moto", "puissance": "plus_de_5_cv", "electrique": true, "tranches": [{"jusqu_a": 3000, "par_km": 0.727, "plus": 0}, {"jusqu_a": 6000, "par_km": 0.095, "plus": 1900}, {"jusqu_a": null, "par_km": 0.412, "plus": 0}],
-       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 6, véhicules 100 % électriques", "citation": "Plus de 5 CV d × 0,727 (d × 0,095) + 1900 d × 0,412"}},
-      {"vehicule": "moto", "puissance": "1_ou_2_cv", "electrique": false, "tranches": [{"jusqu_a": 3000, "par_km": 0.395, "plus": 0}, {"jusqu_a": 6000, "par_km": 0.099, "plus": 891}, {"jusqu_a": null, "par_km": 0.248, "plus": 0}],
-       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 6, autres véhicules", "citation": "1 ou 2 CV d × 0,395 (d × 0,099) + 891 d × 0,248"}},
-      {"vehicule": "moto", "puissance": "3_4_ou_5_cv", "electrique": false, "tranches": [{"jusqu_a": 3000, "par_km": 0.468, "plus": 0}, {"jusqu_a": 6000, "par_km": 0.082, "plus": 1158}, {"jusqu_a": null, "par_km": 0.275, "plus": 0}],
-       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 6, autres véhicules", "citation": "3, 4 ou 5 CV d × 0,468 (d × 0,082) + 1158 d × 0,275"}},
-      {"vehicule": "moto", "puissance": "plus_de_5_cv", "electrique": false, "tranches": [{"jusqu_a": 3000, "par_km": 0.606, "plus": 0}, {"jusqu_a": 6000, "par_km": 0.079, "plus": 1583}, {"jusqu_a": null, "par_km": 0.343, "plus": 0}],
-       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 6, autres véhicules (plus de 5 CV)", "citation": "d × 0,606 (d × 0,079) + 1583 d × 0,343"}},
-      {"vehicule": "cyclomoteur", "puissance": null, "electrique": true, "tranches": [{"jusqu_a": 3000, "par_km": 0.378, "plus": 0}, {"jusqu_a": 6000, "par_km": 0.095, "plus": 853}, {"jusqu_a": null, "par_km": 0.238, "plus": 0}],
-       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 7, véhicules 100 % électriques", "citation": "Moins de 50 cm3 d × 0,378 (d × 0,095) + 853 d × 0,238"}},
-      {"vehicule": "cyclomoteur", "puissance": null, "electrique": false, "tranches": [{"jusqu_a": 3000, "par_km": 0.315, "plus": 0}, {"jusqu_a": 6000, "par_km": 0.079, "plus": 711}, {"jusqu_a": null, "par_km": 0.198, "plus": 0}],
-       "source": {"fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt", "emetteur": "dgfip", "article": "Brochure pratique IR 2026, traitements et salaires, tableau 7, autres véhicules", "citation": "Moins de 50 cm3 d × 0,315 (d × 0,079) + 711 d × 0,198"}}
-    ],
-    "note": "Le barème kilométrique de l'administration fiscale (tableaux 5 à 7 de la brochure IR 2026, pour les revenus de 2025), sur la distance professionnelle de l'année ; les lignes « véhicules 100 % électriques » y portent déjà la majoration de 20 % (CGI, annexe IV, art. 6 B, II). DÉCISION DE L'ÉDITEUR (Léandre, 02/12/2026) : tant que le barème d'une année n'est pas publié, le logiciel prend le dernier barème publié. Celui des revenus de 2026 paraît avec la brochure de 2027 : la paie de 2026 prend celui-ci, le dernier publié (non revalorisé depuis 2023 : Service Public, 09/04/2026, « comme en 2025, les barèmes kilométriques ne sont pas revalorisés »)."
-  }
+        "lignes": [
+          {
+            "vehicule": "voiture",
+            "puissance": "3_cv_et_moins",
+            "electrique": true,
+            "tranches": [
+              {
+                "jusqu_a": 5000,
+                "par_km": 0.635
+              },
+              {
+                "jusqu_a": 20000,
+                "par_km": 0.379,
+                "plus": 1278
+              },
+              {
+                "par_km": 0.444
+              }
+            ],
+            "source": {
+              "sources": [
+                {
+                  "fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt",
+                  "emetteur": "dgfip",
+                  "article": "Brochure pratique IR 2026, traitements et salaires, tableau 5, en-tête",
+                  "citation": "ADMINISTRATIVE 5 000 KM À 20 000 KM DE 20 000 KM"
+                },
+                {
+                  "fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt",
+                  "emetteur": "dgfip",
+                  "article": "Brochure pratique IR 2026, traitements et salaires, tableau 5, véhicules 100 % électriques",
+                  "citation": "3 CV et moins d × 0,635 (d × 0,379) + 1278 d × 0,444"
+                }
+              ]
+            }
+          },
+          {
+            "vehicule": "voiture",
+            "puissance": "4_cv",
+            "electrique": true,
+            "tranches": [
+              {
+                "jusqu_a": 5000,
+                "par_km": 0.727
+              },
+              {
+                "jusqu_a": 20000,
+                "par_km": 0.408,
+                "plus": 1596
+              },
+              {
+                "par_km": 0.488
+              }
+            ],
+            "source": {
+              "sources": [
+                {
+                  "fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt",
+                  "emetteur": "dgfip",
+                  "article": "Brochure pratique IR 2026, traitements et salaires, tableau 5, en-tête",
+                  "citation": "ADMINISTRATIVE 5 000 KM À 20 000 KM DE 20 000 KM"
+                },
+                {
+                  "fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt",
+                  "emetteur": "dgfip",
+                  "article": "Brochure pratique IR 2026, traitements et salaires, tableau 5, véhicules 100 % électriques",
+                  "citation": "4 CV d × 0,727 (d × 0,408) + 1596 d × 0,488"
+                }
+              ]
+            }
+          },
+          {
+            "vehicule": "voiture",
+            "puissance": "5_cv",
+            "electrique": true,
+            "tranches": [
+              {
+                "jusqu_a": 5000,
+                "par_km": 0.763
+              },
+              {
+                "jusqu_a": 20000,
+                "par_km": 0.428,
+                "plus": 1674
+              },
+              {
+                "par_km": 0.512
+              }
+            ],
+            "source": {
+              "sources": [
+                {
+                  "fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt",
+                  "emetteur": "dgfip",
+                  "article": "Brochure pratique IR 2026, traitements et salaires, tableau 5, en-tête",
+                  "citation": "ADMINISTRATIVE 5 000 KM À 20 000 KM DE 20 000 KM"
+                },
+                {
+                  "fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt",
+                  "emetteur": "dgfip",
+                  "article": "Brochure pratique IR 2026, traitements et salaires, tableau 5, véhicules 100 % électriques",
+                  "citation": "5 CV d × 0,763 (d × 0,428) + 1674 d × 0,512"
+                }
+              ]
+            }
+          },
+          {
+            "vehicule": "voiture",
+            "puissance": "6_cv",
+            "electrique": true,
+            "tranches": [
+              {
+                "jusqu_a": 5000,
+                "par_km": 0.798
+              },
+              {
+                "jusqu_a": 20000,
+                "par_km": 0.449,
+                "plus": 1748
+              },
+              {
+                "par_km": 0.536
+              }
+            ],
+            "source": {
+              "sources": [
+                {
+                  "fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt",
+                  "emetteur": "dgfip",
+                  "article": "Brochure pratique IR 2026, traitements et salaires, tableau 5, en-tête",
+                  "citation": "ADMINISTRATIVE 5 000 KM À 20 000 KM DE 20 000 KM"
+                },
+                {
+                  "fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt",
+                  "emetteur": "dgfip",
+                  "article": "Brochure pratique IR 2026, traitements et salaires, tableau 5, véhicules 100 % électriques",
+                  "citation": "6 CV d × 0,798 (d × 0,449) + 1748 d × 0,536"
+                }
+              ]
+            }
+          },
+          {
+            "vehicule": "voiture",
+            "puissance": "7_cv_et_plus",
+            "electrique": true,
+            "tranches": [
+              {
+                "jusqu_a": 5000,
+                "par_km": 0.836
+              },
+              {
+                "jusqu_a": 20000,
+                "par_km": 0.473,
+                "plus": 1818
+              },
+              {
+                "par_km": 0.564
+              }
+            ],
+            "source": {
+              "sources": [
+                {
+                  "fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt",
+                  "emetteur": "dgfip",
+                  "article": "Brochure pratique IR 2026, traitements et salaires, tableau 5, en-tête",
+                  "citation": "ADMINISTRATIVE 5 000 KM À 20 000 KM DE 20 000 KM"
+                },
+                {
+                  "fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt",
+                  "emetteur": "dgfip",
+                  "article": "Brochure pratique IR 2026, traitements et salaires, tableau 5, véhicules 100 % électriques",
+                  "citation": "7 CV et plus d × 0,836 (d × 0,473) + 1818 d × 0,564"
+                }
+              ]
+            }
+          },
+          {
+            "vehicule": "voiture",
+            "puissance": "3_cv_et_moins",
+            "electrique": false,
+            "tranches": [
+              {
+                "jusqu_a": 5000,
+                "par_km": 0.529
+              },
+              {
+                "jusqu_a": 20000,
+                "par_km": 0.316,
+                "plus": 1065
+              },
+              {
+                "par_km": 0.37
+              }
+            ],
+            "source": {
+              "sources": [
+                {
+                  "fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt",
+                  "emetteur": "dgfip",
+                  "article": "Brochure pratique IR 2026, traitements et salaires, tableau 5, en-tête",
+                  "citation": "ADMINISTRATIVE 5 000 KM À 20 000 KM DE 20 000 KM"
+                },
+                {
+                  "fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt",
+                  "emetteur": "dgfip",
+                  "article": "Brochure pratique IR 2026, traitements et salaires, tableau 5, autres véhicules",
+                  "citation": "3 CV et moins d × 0,529 (d × 0,316) + 1065 d × 0,370"
+                }
+              ]
+            }
+          },
+          {
+            "vehicule": "voiture",
+            "puissance": "4_cv",
+            "electrique": false,
+            "tranches": [
+              {
+                "jusqu_a": 5000,
+                "par_km": 0.606
+              },
+              {
+                "jusqu_a": 20000,
+                "par_km": 0.34,
+                "plus": 1330
+              },
+              {
+                "par_km": 0.407
+              }
+            ],
+            "source": {
+              "sources": [
+                {
+                  "fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt",
+                  "emetteur": "dgfip",
+                  "article": "Brochure pratique IR 2026, traitements et salaires, tableau 5, en-tête",
+                  "citation": "ADMINISTRATIVE 5 000 KM À 20 000 KM DE 20 000 KM"
+                },
+                {
+                  "fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt",
+                  "emetteur": "dgfip",
+                  "article": "Brochure pratique IR 2026, traitements et salaires, tableau 5, autres véhicules",
+                  "citation": "4 CV d × 0,606 (d × 0,340) + 1330 d × 0,407"
+                }
+              ]
+            }
+          },
+          {
+            "vehicule": "voiture",
+            "puissance": "5_cv",
+            "electrique": false,
+            "tranches": [
+              {
+                "jusqu_a": 5000,
+                "par_km": 0.636
+              },
+              {
+                "jusqu_a": 20000,
+                "par_km": 0.357,
+                "plus": 1395
+              },
+              {
+                "par_km": 0.427
+              }
+            ],
+            "source": {
+              "sources": [
+                {
+                  "fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt",
+                  "emetteur": "dgfip",
+                  "article": "Brochure pratique IR 2026, traitements et salaires, tableau 5, en-tête",
+                  "citation": "ADMINISTRATIVE 5 000 KM À 20 000 KM DE 20 000 KM"
+                },
+                {
+                  "fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt",
+                  "emetteur": "dgfip",
+                  "article": "Brochure pratique IR 2026, traitements et salaires, tableau 5, autres véhicules",
+                  "citation": "5 CV d × 0,636 (d × 0,357) + 1395 d × 0,427"
+                }
+              ]
+            }
+          },
+          {
+            "vehicule": "voiture",
+            "puissance": "6_cv",
+            "electrique": false,
+            "tranches": [
+              {
+                "jusqu_a": 5000,
+                "par_km": 0.665
+              },
+              {
+                "jusqu_a": 20000,
+                "par_km": 0.374,
+                "plus": 1457
+              },
+              {
+                "par_km": 0.447
+              }
+            ],
+            "source": {
+              "sources": [
+                {
+                  "fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt",
+                  "emetteur": "dgfip",
+                  "article": "Brochure pratique IR 2026, traitements et salaires, tableau 5, en-tête",
+                  "citation": "ADMINISTRATIVE 5 000 KM À 20 000 KM DE 20 000 KM"
+                },
+                {
+                  "fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt",
+                  "emetteur": "dgfip",
+                  "article": "Brochure pratique IR 2026, traitements et salaires, tableau 5, autres véhicules",
+                  "citation": "6 CV d × 0,665 (d × 0,374) + 1457 d × 0,447"
+                }
+              ]
+            }
+          },
+          {
+            "vehicule": "voiture",
+            "puissance": "7_cv_et_plus",
+            "electrique": false,
+            "tranches": [
+              {
+                "jusqu_a": 5000,
+                "par_km": 0.697
+              },
+              {
+                "jusqu_a": 20000,
+                "par_km": 0.394,
+                "plus": 1515
+              },
+              {
+                "par_km": 0.47
+              }
+            ],
+            "source": {
+              "sources": [
+                {
+                  "fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt",
+                  "emetteur": "dgfip",
+                  "article": "Brochure pratique IR 2026, traitements et salaires, tableau 5, en-tête",
+                  "citation": "ADMINISTRATIVE 5 000 KM À 20 000 KM DE 20 000 KM"
+                },
+                {
+                  "fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt",
+                  "emetteur": "dgfip",
+                  "article": "Brochure pratique IR 2026, traitements et salaires, tableau 5, autres véhicules",
+                  "citation": "7 CV et plus d × 0,697 (d × 0,394) + 1515 d × 0,470"
+                }
+              ]
+            }
+          },
+          {
+            "vehicule": "moto",
+            "puissance": "1_ou_2_cv",
+            "electrique": true,
+            "tranches": [
+              {
+                "jusqu_a": 3000,
+                "par_km": 0.474
+              },
+              {
+                "jusqu_a": 6000,
+                "par_km": 0.119,
+                "plus": 1069
+              },
+              {
+                "par_km": 0.298
+              }
+            ],
+            "source": {
+              "sources": [
+                {
+                  "fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt",
+                  "emetteur": "dgfip",
+                  "article": "Brochure pratique IR 2026, traitements et salaires, tableau 6, en-tête",
+                  "citation": "ADMINISTRATIVE 3 000 KM À 6 000 KM DE 6 000 KM"
+                },
+                {
+                  "fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt",
+                  "emetteur": "dgfip",
+                  "article": "Brochure pratique IR 2026, traitements et salaires, tableau 6, véhicules 100 % électriques",
+                  "citation": "1 ou 2 CV d × 0,474 (d × 0,119) + 1069 d × 0,298"
+                }
+              ]
+            }
+          },
+          {
+            "vehicule": "moto",
+            "puissance": "3_4_ou_5_cv",
+            "electrique": true,
+            "tranches": [
+              {
+                "jusqu_a": 3000,
+                "par_km": 0.562
+              },
+              {
+                "jusqu_a": 6000,
+                "par_km": 0.098,
+                "plus": 1390
+              },
+              {
+                "par_km": 0.33
+              }
+            ],
+            "source": {
+              "sources": [
+                {
+                  "fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt",
+                  "emetteur": "dgfip",
+                  "article": "Brochure pratique IR 2026, traitements et salaires, tableau 6, en-tête",
+                  "citation": "ADMINISTRATIVE 3 000 KM À 6 000 KM DE 6 000 KM"
+                },
+                {
+                  "fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt",
+                  "emetteur": "dgfip",
+                  "article": "Brochure pratique IR 2026, traitements et salaires, tableau 6, véhicules 100 % électriques",
+                  "citation": "3, 4, 5 CV d × 0,562 (d × 0,098) + 1390 d × 0,330"
+                }
+              ]
+            }
+          },
+          {
+            "vehicule": "moto",
+            "puissance": "plus_de_5_cv",
+            "electrique": true,
+            "tranches": [
+              {
+                "jusqu_a": 3000,
+                "par_km": 0.727
+              },
+              {
+                "jusqu_a": 6000,
+                "par_km": 0.095,
+                "plus": 1900
+              },
+              {
+                "par_km": 0.412
+              }
+            ],
+            "source": {
+              "sources": [
+                {
+                  "fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt",
+                  "emetteur": "dgfip",
+                  "article": "Brochure pratique IR 2026, traitements et salaires, tableau 6, en-tête",
+                  "citation": "ADMINISTRATIVE 3 000 KM À 6 000 KM DE 6 000 KM"
+                },
+                {
+                  "fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt",
+                  "emetteur": "dgfip",
+                  "article": "Brochure pratique IR 2026, traitements et salaires, tableau 6, véhicules 100 % électriques",
+                  "citation": "Plus de 5 CV d × 0,727 (d × 0,095) + 1900 d × 0,412"
+                }
+              ]
+            }
+          },
+          {
+            "vehicule": "moto",
+            "puissance": "1_ou_2_cv",
+            "electrique": false,
+            "tranches": [
+              {
+                "jusqu_a": 3000,
+                "par_km": 0.395
+              },
+              {
+                "jusqu_a": 6000,
+                "par_km": 0.099,
+                "plus": 891
+              },
+              {
+                "par_km": 0.248
+              }
+            ],
+            "source": {
+              "sources": [
+                {
+                  "fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt",
+                  "emetteur": "dgfip",
+                  "article": "Brochure pratique IR 2026, traitements et salaires, tableau 6, en-tête",
+                  "citation": "ADMINISTRATIVE 3 000 KM À 6 000 KM DE 6 000 KM"
+                },
+                {
+                  "fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt",
+                  "emetteur": "dgfip",
+                  "article": "Brochure pratique IR 2026, traitements et salaires, tableau 6, autres véhicules",
+                  "citation": "1 ou 2 CV d × 0,395 (d × 0,099) + 891 d × 0,248"
+                }
+              ]
+            }
+          },
+          {
+            "vehicule": "moto",
+            "puissance": "3_4_ou_5_cv",
+            "electrique": false,
+            "tranches": [
+              {
+                "jusqu_a": 3000,
+                "par_km": 0.468
+              },
+              {
+                "jusqu_a": 6000,
+                "par_km": 0.082,
+                "plus": 1158
+              },
+              {
+                "par_km": 0.275
+              }
+            ],
+            "source": {
+              "sources": [
+                {
+                  "fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt",
+                  "emetteur": "dgfip",
+                  "article": "Brochure pratique IR 2026, traitements et salaires, tableau 6, en-tête",
+                  "citation": "ADMINISTRATIVE 3 000 KM À 6 000 KM DE 6 000 KM"
+                },
+                {
+                  "fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt",
+                  "emetteur": "dgfip",
+                  "article": "Brochure pratique IR 2026, traitements et salaires, tableau 6, autres véhicules",
+                  "citation": "3, 4 ou 5 CV d × 0,468 (d × 0,082) + 1158 d × 0,275"
+                }
+              ]
+            }
+          },
+          {
+            "vehicule": "moto",
+            "puissance": "plus_de_5_cv",
+            "electrique": false,
+            "tranches": [
+              {
+                "jusqu_a": 3000,
+                "par_km": 0.606
+              },
+              {
+                "jusqu_a": 6000,
+                "par_km": 0.079,
+                "plus": 1583
+              },
+              {
+                "par_km": 0.343
+              }
+            ],
+            "source": {
+              "sources": [
+                {
+                  "fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt",
+                  "emetteur": "dgfip",
+                  "article": "Brochure pratique IR 2026, traitements et salaires, tableau 6, en-tête",
+                  "citation": "ADMINISTRATIVE 3 000 KM À 6 000 KM DE 6 000 KM"
+                },
+                {
+                  "fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt",
+                  "emetteur": "dgfip",
+                  "article": "Brochure pratique IR 2026, traitements et salaires, tableau 6, autres véhicules (plus de 5 CV)",
+                  "citation": "d × 0,606 (d × 0,079) + 1583 d × 0,343"
+                }
+              ]
+            }
+          },
+          {
+            "vehicule": "cyclomoteur",
+            "electrique": true,
+            "tranches": [
+              {
+                "jusqu_a": 3000,
+                "par_km": 0.378
+              },
+              {
+                "jusqu_a": 6000,
+                "par_km": 0.095,
+                "plus": 853
+              },
+              {
+                "par_km": 0.238
+              }
+            ],
+            "source": {
+              "sources": [
+                {
+                  "fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt",
+                  "emetteur": "dgfip",
+                  "article": "Brochure pratique IR 2026, traitements et salaires, tableau 7, en-tête",
+                  "citation": "3 000 KM À 6 000 KM DE 6 000 KM"
+                },
+                {
+                  "fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt",
+                  "emetteur": "dgfip",
+                  "article": "Brochure pratique IR 2026, traitements et salaires, tableau 7, véhicules 100 % électriques",
+                  "citation": "Moins de 50 cm3 d × 0,378 (d × 0,095) + 853 d × 0,238"
+                }
+              ]
+            }
+          },
+          {
+            "vehicule": "cyclomoteur",
+            "electrique": false,
+            "tranches": [
+              {
+                "jusqu_a": 3000,
+                "par_km": 0.315
+              },
+              {
+                "jusqu_a": 6000,
+                "par_km": 0.079,
+                "plus": 711
+              },
+              {
+                "par_km": 0.198
+              }
+            ],
+            "source": {
+              "sources": [
+                {
+                  "fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt",
+                  "emetteur": "dgfip",
+                  "article": "Brochure pratique IR 2026, traitements et salaires, tableau 7, en-tête",
+                  "citation": "3 000 KM À 6 000 KM DE 6 000 KM"
+                },
+                {
+                  "fichier": "atelier/reference/sources/impots-bareme-kilometrique/impots-brochure-ir2026-traitements-salaires-20261201.txt",
+                  "emetteur": "dgfip",
+                  "article": "Brochure pratique IR 2026, traitements et salaires, tableau 7, autres véhicules",
+                  "citation": "Moins de 50 cm3 d × 0,315 (d × 0,079) + 711 d × 0,198"
+                }
+              ]
+            }
+          }
+        ],
+        "note": "Le barème kilométrique de l'administration fiscale (tableaux 5 à 7 de la brochure IR 2026, pour les revenus de 2025), sur la distance professionnelle de l'année ; les lignes « véhicules 100 % électriques » y portent déjà la majoration de 20 % (CGI, annexe IV, art. 6 B, II). DÉCISION DE L'ÉDITEUR (Léandre, 02/12/2026) : tant que le barème d'une année n'est pas publié, le logiciel prend le dernier barème publié. Celui des revenus de 2026 paraît avec la brochure de 2027 : la paie de 2026 prend celui-ci, le dernier publié (non revalorisé depuis 2023 : Service Public, 09/04/2026, « comme en 2025, les barèmes kilométriques ne sont pas revalorisés »)."
+      }
     }
   ],
   "frais_hors_metropole": [
     {
-      "depuis": "2025-01-01",
       "valeur": {
-    "dom": {
-      "logement": 120,
-      "repas": 20
-    },
-    "pacifique": {
-      "logement": 120,
-      "repas": 24
-    },
-    "monaco": {
-      "logement": 120,
-      "repas": 20
-    },
-    "source": {
-      "sources": [
-        {
-          "fichier": "atelier/reference/sources/arrete-2006-indemnites-de-mission/legifrance-arrete-20060703-indemnites-de-mission-20261103.txt",
-          "emetteur": "loi",
-          "article": "art. 1, a) (tableau outre-mer)",
-          "citation": "| Repas | 20 € | 20 € | 20 € | 20 € | 24 € ou 2 864 F. CFP |"
+        "dom": {
+          "logement": 120,
+          "repas": 20,
+          "source": {
+            "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+            "emetteur": "boss",
+            "article": "BOSS, Frais professionnels, § 1350",
+            "citation": "les dépenses supplémentaires de repas à hauteur de 20 euros et de logement dans la limite de 120 euros."
+          }
         },
-        {
-          "fichier": "atelier/reference/sources/arrete-2006-indemnites-de-mission/legifrance-arrete-20060703-indemnites-de-mission-20261103.txt",
-          "emetteur": "loi",
-          "article": "arrêté du 3 juillet 2006, art. 1, a), ligne Hébergement",
-          "citation": "| Hébergement | 90 € | 120 € | 140 € | 120 € | 120 € ou 14 320 F. CFP |"
+        "pacifique": {
+          "logement": 120,
+          "repas": 24,
+          "source": {
+            "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+            "emetteur": "boss",
+            "article": "BOSS, Frais professionnels, § 1360",
+            "citation": "dans la limite de 24 euros pour les dépenses supplémentaires de repas et à hauteur de 120 euros pour les frais de logement."
+          }
         },
-        {
-          "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
-          "emetteur": "boss",
-          "article": "BOSS, Frais professionnels, § 1400 (Monaco)",
-          "citation": "fixe le montant du remboursement forfaitaire des frais supplémentaires à 20 euros par"
+        "monaco": {
+          "logement": 120,
+          "repas": 20,
+          "source": {
+            "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+            "emetteur": "boss",
+            "article": "BOSS, Frais professionnels, § 1400",
+            "citation": "fixe le montant du remboursement forfaitaire des frais supplémentaires à 20 euros par repas et à 120 euros pour l’hébergement."
+          }
         },
-        {
-          "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
-          "emetteur": "boss",
-          "article": "BOSS, Frais professionnels, § 1400 (Monaco)",
-          "citation": "repas et à 120 euros pour l’hébergement."
-        }
-      ],
-      "raisonnement": "L'arrêté du 3 juillet 2006 (loi, en vigueur depuis le 22/09/2023) fixe les taux des indemnités de mission : outre-mer 120 / 20, Pacifique 120 / 24 ; le BOSS (administration, § 1340-1400) en fait les limites d'exonération du salarié en grand déplacement hors métropole et les étend à Monaco (20 / 120). Deux émetteurs, mêmes valeurs ; Monaco ne tient qu'au BOSS lisant l'arrêté."
-    },
-    "note": "Limites d'exonération par jour du logement (petit-déjeuner compris) et par repas du salarié en grand déplacement hors métropole : les taux des indemnités de mission des personnels civils de l'État ; sans forfait pour les Terres australes (dépenses réelles)."
-  }
-    },
-    {
-      "depuis": "2026-01-01",
-      "valeur": {
-    "dom": {
-      "logement": 120,
-      "repas": 20
-    },
-    "pacifique": {
-      "logement": 120,
-      "repas": 24
-    },
-    "monaco": {
-      "logement": 120,
-      "repas": 20
-    },
-    "source": {
-      "sources": [
-        {
-          "fichier": "atelier/reference/sources/arrete-2006-indemnites-de-mission/legifrance-arrete-20060703-indemnites-de-mission-20261103.txt",
-          "emetteur": "loi",
-          "article": "tableau des taux de l'arrêté du 3 juillet 2006 (indemnités de mission), ligne « Repas »",
-          "citation": "| Repas | 20 € | 20 € | 20 € | 20 € | 24 € ou 2 864 F. CFP "
+        "taaf": {
+          "source": {
+            "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
+            "emetteur": "boss",
+            "article": "BOSS, Frais professionnels, § 1370",
+            "citation": "déduire les dépenses réellement engagées par le salarié pour la nourriture et le logement, sous réserve que ces dépenses soient justifiées."
+          }
         },
-        {
-          "fichier": "atelier/reference/sources/arrete-2006-indemnites-de-mission/legifrance-arrete-20060703-indemnites-de-mission-20261103.txt",
-          "emetteur": "loi",
-          "article": "arrêté du 3 juillet 2006, art. 1, a), ligne Hébergement",
-          "citation": "| Hébergement | 90 € | 120 € | 140 € | 120 € | 120 € ou 14 320 F. CFP |"
-        },
-        {
-          "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
-          "emetteur": "boss",
-          "article": "BOSS, § 1400 (Monaco)",
-          "citation": "repas et à 120 euros pour l’hébergement."
-        }
-      ],
-      "raisonnement": "Comme n. 4 : l'arrêté (loi) et le BOSS (administration)."
-    },
-    "note": "Limites d'exonération hors métropole : les taux des indemnités de mission de l'État (outre-mer 120 / 20, Pacifique 120 / 24, Monaco 120 / 20)."
-  }
+        "note": "Limites d'exonération par jour du logement (petit-déjeuner compris) et par repas du salarié en grand déplacement hors métropole : les taux des indemnités de mission des personnels civils de l'État ; sans forfait pour les Terres australes (dépenses réelles)."
+      }
     }
   ],
   "taxe_sur_les_salaires": [
@@ -616,138 +1131,88 @@
   ],
   "solde_taxe_apprentissage": [
     {
-      "depuis": "2025-01-01",
       "valeur": {
-    "taux": 0.09,
-    "source": {
-      "sources": [
-        {
-          "fichier": "atelier/reference/sources/majoration-caisses-conges/urssaf-guide-contributions-formation-apprentissage-20260312.txt",
-          "emetteur": "urssaf",
-          "article": "Guide Urssaf « contributions formation apprentissage », solde de la taxe (CTP 995)",
-          "citation": "CTP 995 à 0,09%."
+        "taux": 0.09,
+        "source": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/majoration-caisses-conges/urssaf-guide-contributions-formation-apprentissage-20260312.txt",
+              "emetteur": "urssaf",
+              "article": "Guide Urssaf « contributions formation apprentissage », solde de la taxe (CTP 995)",
+              "citation": "CTP 995 à 0,09%."
+            },
+            {
+              "fichier": "atelier/reference/sources/majoration-caisses-conges/urssaf-guide-contributions-formation-apprentissage-20260312.txt",
+              "emetteur": "urssaf",
+              "article": "guide Urssaf, solde",
+              "citation": "le solde de la taxe d’apprentissage, au taux de 0,09%"
+            },
+            {
+              "fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv",
+              "emetteur": "urssaf",
+              "article": "Table des CTP de l'Urssaf, CTP 995 (solde de la taxe d'apprentissage)",
+              "citation": "Le solde de la taxe d’apprentissage est dû annuellement le 5 ou 15 mai N"
+            },
+            {
+              "fichier": "atelier/reference/sources/code-du-travail/articles-20261103.md",
+              "emetteur": "loi",
+              "article": "C. trav. L. 6241-1-1, II",
+              "citation": "II.-Le taux de la taxe d'apprentissage est fixé à 0,68 %."
+            },
+            {
+              "fichier": "atelier/reference/sources/afdas-contributions-2026/afdas-contributions-2026-audiovisuel-20261104.txt",
+              "emetteur": "afdas",
+              "article": "plaquette Afdas 2026, masse salariale 2025",
+              "citation": "sur les salaires 2025, soit 0,09%"
+            },
+            {
+              "fichier": "atelier/reference/sources/afdas-contributions-2026/afdas-contributions-2026-audiovisuel-20261104.txt",
+              "emetteur": "afdas",
+              "article": "plaquette Afdas 2026, masse salariale 2026",
+              "citation": "sur les salaires 2026, soit 0,09%"
+            }
+          ],
+          "raisonnement": "La loi fixe la taxe à 0,68 % (L. 6241-1-1, II) sans écrire la part du solde ; l'Urssaf (guide, CTP 995 à 0,09 %) et l'Afdas (« le solde de la taxe d'apprentissage sur les salaires 2025, soit 0,09% », 5 ou 15 mai via la DSN) le donnent, deux organismes distincts."
         },
-        {
-          "fichier": "atelier/reference/sources/code-du-travail/articles-20261103.md",
-          "emetteur": "loi",
-          "article": "C. trav. L. 6241-1-1, II",
-          "citation": "II.-Le taux de la taxe d'apprentissage est fixé à 0,68 %."
-        },
-        {
-          "fichier": "atelier/reference/sources/afdas-contributions-2026/afdas-contributions-2026-audiovisuel-20261104.txt",
-          "emetteur": "afdas",
-          "article": "plaquette Afdas 2026, masse salariale 2025",
-          "citation": "sur les salaires 2025, soit 0,09%"
-        }
-      ],
-      "raisonnement": "La loi fixe la taxe à 0,68 % (L. 6241-1-1, II) sans écrire la part du solde ; l'Urssaf (guide, CTP 995 à 0,09 %) et l'Afdas (« le solde de la taxe d'apprentissage sur les salaires 2025, soit 0,09% », 5 ou 15 mai via la DSN) le donnent, deux organismes distincts."
-    },
-    "note": "Solde de la taxe d'apprentissage : 0,09 % de la masse salariale de l'année précédente, versé une fois l'an dans la DSN d'avril (CTP 995 ; bloc S21.G00.82 code 076), assis sur la somme des assiettes du CTP 992 des douze DSN de l'année."
-  }
-    },
-    {
-      "depuis": "2026-01-01",
-      "valeur": {
-    "taux": 0.09,
-    "source": {
-      "sources": [
-        {
-          "fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv",
-          "emetteur": "urssaf",
-          "article": "Table des CTP de l'Urssaf, CTP 995 (solde de la taxe d'apprentissage)",
-          "citation": "Le solde de la taxe d’apprentissage est dû annuellement le 5 ou 15 mai N"
-        },
-        {
-          "fichier": "atelier/reference/sources/majoration-caisses-conges/urssaf-guide-contributions-formation-apprentissage-20260312.txt",
-          "emetteur": "urssaf",
-          "article": "guide Urssaf, solde",
-          "citation": "le solde de la taxe d’apprentissage, au taux de 0,09%"
-        },
-        {
-          "fichier": "atelier/reference/sources/afdas-contributions-2026/afdas-contributions-2026-audiovisuel-20261104.txt",
-          "emetteur": "afdas",
-          "article": "plaquette Afdas 2026, masse salariale 2026",
-          "citation": "sur les salaires 2026, soit 0,09%"
-        }
-      ],
-      "raisonnement": "Urssaf (CTP 995, 0,09 %, dû annuellement en mai) et Afdas (solde 0,09 % des salaires de l'année, déclaré en mai via la DSN)."
-    },
-    "note": "Solde de la taxe d'apprentissage : 0,09 % de la masse salariale de l'année précédente, versé une fois l'an dans la DSN d'avril (CTP 995 ; bloc S21.G00.82 code 076), assis sur la somme des assiettes du CTP 992 des douze DSN de l'année."
-  }
+        "note": "Solde de la taxe d'apprentissage : 0,09 % de la masse salariale de l'année précédente, versé une fois l'an dans la DSN d'avril (CTP 995 ; bloc S21.G00.82 code 076), assis sur la somme des assiettes du CTP 992 des douze DSN de l'année."
+      }
     }
   ],
   "taxe_apprentissage_alsace_moselle": [
     {
-      "depuis": "2025-01-01",
       "valeur": {
-    "taux": 0.44,
-    "source": {
-      "sources": [
-        {
-          "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv",
-          "emetteur": "urssaf",
-          "article": "table des CTP, 993 TA Alsace-Moselle, taux depuis le 2022-01-01",
-          "citation": "'993';TA ALSACE MOSELLE;TA ALSACE MOSELLE;E;;0.44;;2022-01-01;;"
+        "taux": 0.44,
+        "source": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/code-du-travail/articles-20261110.md",
+              "emetteur": "loi",
+              "article": "C. trav. L. 6241-1-1, II, al. 2",
+              "citation": "Toutefois, ce taux est fixé à 0,44 % pour les établissements situés dans les départements du Bas-Rhin, du Haut-Rhin et de la Moselle, quel que soit le lieu du siège du principal établissement de l'entreprise."
+            },
+            {
+              "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv",
+              "emetteur": "urssaf",
+              "article": "table des CTP, 993 TA Alsace-Moselle, taux depuis le 2022-01-01",
+              "citation": "'993';TA ALSACE MOSELLE;TA ALSACE MOSELLE;E;;0.44;;2022-01-01;;"
+            },
+            {
+              "fichier": "atelier/reference/sources/majoration-caisses-conges/urssaf-guide-contributions-formation-apprentissage-20260312.txt",
+              "emetteur": "urssaf",
+              "article": "Guide Urssaf contributions formation apprentissage, la taxe en Alsace-Moselle",
+              "citation": "Le taux déclaré de la taxe d’apprentissage est de 0,44 %."
+            },
+            {
+              "fichier": "atelier/reference/sources/majoration-caisses-conges/urssaf-guide-contributions-formation-apprentissage-20260312.txt",
+              "emetteur": "urssaf",
+              "article": "Guide Urssaf contributions formation apprentissage, la part principale",
+              "citation": "Le solde de la taxe d’apprentissage n’est pas dû dans ces départements."
+            }
+          ],
+          "raisonnement": "L'Urssaf (CTP 993 à 0,44 depuis le 01/01/2022 ; guide : taux déclaré 0,44 % depuis la période d'emploi de janvier 2022, solde non dû) et la loi (L. 6241-1-1, II, al. 2, dans sa rédaction du 16/02/2025 : 0,44 %) ; la rédaction de l'article avant le 16/02/2025 n'est pas déposée, l'Urssaf seule fonde donc janvier et le début de février 2025."
         },
-        {
-          "fichier": "atelier/reference/sources/majoration-caisses-conges/urssaf-guide-contributions-formation-apprentissage-20260312.txt",
-          "emetteur": "urssaf",
-          "article": "Guide Urssaf contributions formation apprentissage, la taxe en Alsace-Moselle",
-          "citation": "Le taux déclaré de la taxe d’apprentissage est de 0,44 %."
-        },
-        {
-          "fichier": "atelier/reference/sources/majoration-caisses-conges/urssaf-guide-contributions-formation-apprentissage-20260312.txt",
-          "emetteur": "urssaf",
-          "article": "Guide Urssaf contributions formation apprentissage, la part principale",
-          "citation": "Le solde de la taxe d’apprentissage n’est pas dû dans ces départements."
-        },
-        {
-          "fichier": "atelier/reference/sources/code-du-travail/articles-20261110.md",
-          "emetteur": "loi",
-          "article": "C. trav. L. 6241-1-1, II, al. 2, en vigueur depuis le 16/02/2025",
-          "citation": "Toutefois, ce taux est fixé à 0,44 % pour les établissements situés dans les départements du Bas-Rhin, du Haut-Rhin et de la Moselle, quel que soit le lieu du siège du principal établissement de l'entreprise."
-        }
-      ],
-      "raisonnement": "L'Urssaf (CTP 993 à 0,44 depuis le 01/01/2022 ; guide : taux déclaré 0,44 % depuis la période d'emploi de janvier 2022, solde non dû) et la loi (L. 6241-1-1, II, al. 2, dans sa rédaction du 16/02/2025 : 0,44 %) ; la rédaction de l'article avant le 16/02/2025 n'est pas déposée, l'Urssaf seule fonde donc janvier et le début de février 2025."
-    },
-    "note": "La taxe d'apprentissage d'un salarié d'un établissement du Bas-Rhin, du Haut-Rhin ou de la Moselle (`bareme::alsace_moselle`) : 0,44 % en un seul taux, au bulletin (la ligne marquée `taxe_apprentissage`) et au nominatif (81.001 = 130), à la place de 0,59 + 0,09 (`bareme::bareme_taxe_apprentissage_en_zone`) ; le bordereau la porte au CTP 993, et le solde d'avril ne la compte pas."
-  }
-    },
-    {
-      "depuis": "2026-01-01",
-      "valeur": {
-    "taux": 0.44,
-    "source": {
-      "sources": [
-        {
-          "fichier": "atelier/reference/sources/code-du-travail/articles-20261110.md",
-          "emetteur": "loi",
-          "article": "C. trav. L. 6241-1-1, II, al. 2",
-          "citation": "Toutefois, ce taux est fixé à 0,44 % pour les établissements situés dans les départements du Bas-Rhin, du Haut-Rhin et de la Moselle, quel que soit le lieu du siège du principal établissement de l'entreprise."
-        },
-        {
-          "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261013.csv",
-          "emetteur": "urssaf",
-          "article": "table des CTP, 993 TA Alsace-Moselle, taux depuis le 2022-01-01",
-          "citation": "'993';TA ALSACE MOSELLE;TA ALSACE MOSELLE;E;;0.44;;2022-01-01;;"
-        },
-        {
-          "fichier": "atelier/reference/sources/majoration-caisses-conges/urssaf-guide-contributions-formation-apprentissage-20260312.txt",
-          "emetteur": "urssaf",
-          "article": "Guide Urssaf contributions formation apprentissage, la taxe en Alsace-Moselle",
-          "citation": "Le taux déclaré de la taxe d’apprentissage est de 0,44 %."
-        },
-        {
-          "fichier": "atelier/reference/sources/majoration-caisses-conges/urssaf-guide-contributions-formation-apprentissage-20260312.txt",
-          "emetteur": "urssaf",
-          "article": "Guide Urssaf contributions formation apprentissage, la part principale",
-          "citation": "Le solde de la taxe d’apprentissage n’est pas dû dans ces départements."
-        }
-      ],
-      "raisonnement": "La loi (L. 6241-1-1, II, al. 2 : 0,44 % pour les établissements du Bas-Rhin, du Haut-Rhin et de la Moselle) et l'Urssaf (CTP 993 à 0,44 depuis le 01/01/2022 ; guide : taux déclaré 0,44 %, solde non dû) : un taux unique, sans solde."
-    },
-    "note": "La taxe d'apprentissage d'un salarié d'un établissement du Bas-Rhin, du Haut-Rhin ou de la Moselle (`bareme::alsace_moselle`) : 0,44 % en un seul taux, au bulletin (la ligne marquée `taxe_apprentissage`) et au nominatif (81.001 = 130), à la place de 0,59 + 0,09 (`bareme::bareme_taxe_apprentissage_en_zone`) ; le bordereau la porte au CTP 993, et le solde d'avril ne la compte pas."
-  }
+        "note": "La taxe d'apprentissage d'un salarié d'un établissement du Bas-Rhin, du Haut-Rhin ou de la Moselle (`bareme::alsace_moselle`) : 0,44 % en un seul taux, au bulletin (la ligne marquée `taxe_apprentissage`) et au nominatif (81.001 = 130), à la place de 0,59 + 0,09 (`bareme::bareme_taxe_apprentissage_en_zone`) ; le bordereau la porte au CTP 993, et le solde d'avril ne la compte pas."
+      }
     }
   ],
   "pas_taux_par_defaut": [
@@ -1765,147 +2230,115 @@
   }
     }
   ],
-  "plafond_securite_sociale": [
-    {
-      "depuis": "2025-01-01",
-      "valeur": {
-    "mensuel": 3925,
-    "horaire": 29,
-    "annuel": 47100,
-    "source": {
-      "sources": [
-        {
-          "fichier": "atelier/reference/boss-table-parametres-2026.csv",
-          "emetteur": "boss",
-          "article": "table des paramètres 2026, PSS_M_METROP et PSS_H_METROP",
-          "citation": "3925;01/01/2025;31/12/2025;OK"
-        },
-        {
-          "fichier": "atelier/reference/boss-table-parametres-2026.csv",
-          "emetteur": "boss",
-          "article": "BOSS, PSS_A_METROP",
-          "citation": "47100;01/01/2025;31/12/2025;OK"
-        },
-        {
-          "fichier": "atelier/reference/boss-table-parametres-2026.csv",
-          "emetteur": "boss",
-          "article": "BOSS, PSS_H_METROP",
-          "citation": ";29;01/01/2025;31/12/2025;OK"
-        },
-        {
-          "fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt",
-          "emetteur": "audiens",
-          "article": "Paramètres Audiens 2025, p. 1, plafonds",
-          "citation": "Fraction du salaire du premier euro 47 100 3 925 216 47 100"
+  "plafond_securite_sociale": {
+    "mois": [
+      {
+        "valeur": {
+          "montant": 3925,
+          "source": {
+            "fichier": "atelier/reference/boss-table-parametres-2026.csv",
+            "emetteur": "boss",
+            "article": "BOSS, table des paramètres, PSS_M_METROP (2025)",
+            "citation": ";3925;01/01/2025;31/12/2025;OK"
+          }
         }
-      ],
-      "raisonnement": "BOSS (administration, table opposable) : 3 925 € par mois, 29 € par heure et 47 100 € par an du 01/01 au 31/12/2025 ; Audiens (organisme) : 3 925 € par mois, 47 100 € par an. Deux émetteurs."
-    },
-    "note": "Plafond de la sécurité sociale de l'année : mensuel, horaire et annuel, BOSS (PSS_M_METROP, PSS_H_METROP, PSS_A_METROP). L'annuel est le plafond de la tranche 1 de l'année de la retraite complémentaire d'un intermittent (`droit::plafond::tranches_sous_le_plafond_annuel`).\nLe << Plafond Urssaf >> du bas de bulletin : max(mensuel x jours calendaires du contrat / jours du mois, horaire x 12 h x cachets). (`engagement::calcul::plafond_de_l_engagement`).\nBOSS, table des parametres (atelier/reference/boss-table-parametres-2026.csv), lignes datees 2025 : PSS_M_METROP 3 925, PSS_H_METROP 29."
-  }
-    },
-    {
-      "depuis": "2026-01-01",
-      "valeur": {
-    "mensuel": 4005,
-    "horaire": 30,
-    "annuel": 48060,
-    "source": {
-      "sources": [
-        {
-          "fichier": "atelier/reference/boss-table-parametres-2026.csv",
-          "emetteur": "boss",
-          "article": "PSS_M_METROP (2026)",
-          "citation": "4 005;01/01/2026;//;OK"
-        },
-        {
-          "fichier": "atelier/reference/boss-table-parametres-2026.csv",
-          "emetteur": "boss",
-          "article": "PSS_A_METROP (2026)",
-          "citation": "48060;01/01/2026;//;OK"
-        },
-        {
-          "fichier": "atelier/reference/boss-table-parametres-2026.csv",
-          "emetteur": "boss",
-          "article": "PSS_H_METROP (2026)",
-          "citation": ";30;01/01/2026;//;OK"
-        },
-        {
-          "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
-          "emetteur": "audiens",
-          "article": "Paramètres 2026 p. 1, plafonds",
-          "citation": "Plafond T1 = 48 060 €"
-        },
-        {
-          "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
-          "emetteur": "audiens",
-          "article": "Paramètres Audiens 2026, p. 1",
-          "citation": "Fraction du salaire du premier euro 48 060 4 005 220 48 060"
+      },
+      {
+        "depuis": "2026-01-01",
+        "valeur": {
+          "montant": 4005,
+          "source": {
+            "fichier": "atelier/reference/boss-table-parametres-2026.csv",
+            "emetteur": "boss",
+            "article": "BOSS, table des paramètres, PSS_M_METROP (2026)",
+            "citation": ";4 005;01/01/2026;//;OK"
+          }
         }
-      ],
-      "raisonnement": "BOSS (4 005 € par mois, 30 € par heure, 48 060 € par an en 2026) et Audiens (4 005 € par mois, 48 060 € par an, « Plafond T1 = 48 060 € » des intermittents non-cadres ; web-conférence : horaire 30 €)."
-    },
-    "note": "Plafond de la sécurité sociale de l'année : mensuel, horaire et annuel (BOSS, PSS_M_METROP, PSS_H_METROP, PSS_A_METROP). L'annuel est le plafond de la tranche 1 de l'année de la retraite complémentaire d'un intermittent (`droit::plafond::tranches_sous_le_plafond_annuel`).\nLe << Plafond Urssaf >> du bas de bulletin : max(mensuel x jours calendaires du contrat / jours du mois, horaire x 12 h x cachets). (`engagement::calcul::plafond_de_l_engagement`)."
-  }
-    },
-    {
-      "depuis": "2027-01-01",
-      "valeur": {
-    "mensuel": 4075,
-    "horaire": 30,
-    "annuel": 48900,
-    "source": {
-      "sources": [
-        {
-          "fichier": "atelier/reference/sources/arrete-2026-pmss-2027/dila-jorf-arrete-pmss-2027-20261128.txt",
-          "emetteur": "loi",
-          "article": "arrêté du 18 novembre 2026, art. 1",
-          "citation": "valeur mensuelle : 4 075 euros"
-        },
-        {
-          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261203.md",
-          "emetteur": "loi",
-          "article": "CSS D. 242-19, la valeur annuelle",
-          "citation": "la valeur annuelle est égale à la valeur mensuelle multipliée par 12"
-        },
-        {
-          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261203.md",
-          "emetteur": "loi",
-          "article": "CSS D. 242-19, la valeur horaire",
-          "citation": "la valeur horaire est égale à la valeur mensuelle multipliée par 12 et divisée par le nombre d'heures annuelles de travail"
-        },
-        {
-          "fichier": "atelier/reference/sources/code-du-travail/articles-20261203.md",
-          "emetteur": "loi",
-          "article": "C. trav. L. 3123-1, 3°, la durée légale annuelle",
-          "citation": "la durée légale du travail, soit 1 607 heures"
+      },
+      {
+        "depuis": "2027-01-01",
+        "valeur": {
+          "montant": 4075,
+          "source": {
+            "sources": [
+              {
+                "fichier": "atelier/reference/sources/arrete-2026-pmss-2027/dila-jorf-arrete-pmss-2027-20261128.txt",
+                "emetteur": "loi",
+                "article": "arrêté du 18 novembre 2026, art. 1",
+                "citation": "valeur mensuelle : 4 075 euros"
+              },
+              {
+                "fichier": "atelier/reference/sources/arrete-2026-pmss-2027/dila-jorf-arrete-pmss-2027-20261128.txt",
+                "emetteur": "loi",
+                "article": "arrêté du 18 novembre 2026, art. 1",
+                "citation": "dues au titre des périodes d'activité courant à compter du 1er janvier 2027"
+              }
+            ]
+          }
         }
-      ]
+      }
+    ],
+    "heures_de_l_annee": {
+      "heures": 1607,
+      "source": {
+        "sources": [
+          {
+            "fichier": "atelier/reference/sources/code-du-travail/articles-20261203.md",
+            "emetteur": "loi",
+            "article": "C. trav. L. 3123-1, 3°, la durée légale annuelle",
+            "citation": "la durée légale du travail, soit 1 607 heures"
+          },
+          {
+            "fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261203.md",
+            "emetteur": "loi",
+            "article": "CSS D. 242-19, la valeur horaire",
+            "citation": "la valeur horaire est égale à la valeur mensuelle multipliée par 12 et divisée par le nombre d'heures annuelles de travail"
+          },
+          {
+            "fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261203.md",
+            "emetteur": "loi",
+            "article": "CSS D. 242-19, la valeur annuelle",
+            "citation": "la valeur annuelle est égale à la valeur mensuelle multipliée par 12"
+          },
+          {
+            "fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261203.md",
+            "emetteur": "loi",
+            "article": "CSS D. 242-19, l'arrondi",
+            "citation": "Dans tous les cas, la valeur obtenue est arrondie à l'euro le plus proche."
+          }
+        ]
+      }
     },
-    "note": "Plafond de la sécurité sociale de l'année : mensuel, horaire et annuel. L'arrêté du 18 novembre 2026 fixe la valeur mensuelle à 4 075 € depuis le 01/01/2027. D. 242-19 en tire les autres, arrondies à l'euro le plus proche : l'annuelle, 4 075 x 12 = 48 900 € ; l'horaire, 4 075 x 12 / 1 607 h (la durée légale annuelle, que L. 3123-1, 3°, chiffre) = 30,43, soit 30 €. La même règle rend les valeurs de 2026 (48 060 / 1 607 = 29,91, soit 30 €) et de 2025 (47 100 / 1 607 = 29,31, soit 29 €) que le BOSS publie.\nL'annuel est le plafond de la tranche 1 de l'année de la retraite complémentaire d'un intermittent (`droit::plafond::tranches_sous_le_plafond_annuel`).\nLe << Plafond Urssaf >> du bas de bulletin : max(mensuel x jours calendaires du contrat / jours du mois, horaire x 12 h x cachets). (`engagement::calcul::plafond_de_l_engagement`)."
-  }
-    }
-  ],
+    "note": "Le plafond de la Sécurité sociale : sa valeur mensuelle, et l'annuelle et l'horaire que D. 242-19 en tire (`PlafondSecuriteSociale`). L'annuel est le plafond de la tranche 1 de l'année de la retraite complémentaire d'un intermittent (`droit::plafond::tranches_sous_le_plafond_annuel`). Le plafond d'une paie : max(mensuel x jours calendaires du contrat / jours du mois, horaire x 12 h x cachets) (`engagement::calcul::plafond_de_l_engagement`)."
+  },
   "sante_obligatoire": [
     {
-      "depuis": "2025-01-01",
       "valeur": {
-    "part_employeur_minimum": 50,
-    "source": {
-      "fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261103.md",
-      "emetteur": "loi",
-      "article": "CSS L. 911-7, III",
-      "citation": "L'employeur assure au minimum la moitié du financement de la couverture collective à adhésion obligatoire des salariés"
-    },
-    "note": "En pourcent du financement de la complémentaire santé collective : la part de l'employeur quand la fiche Employeur ne dit pas la sienne, et le plancher qu'elle ne peut pas descendre sous (contrat de l'entreprise d'une convention sans régime de santé, `bareme::bareme_sante`)."
-  }
+        "part_employeur_minimum": {
+          "numerateur": 1,
+          "denominateur": 2
+        },
+        "source": {
+          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261103.md",
+          "emetteur": "loi",
+          "article": "CSS L. 911-7, III",
+          "citation": "L'employeur assure au minimum la moitié du financement de la couverture collective à adhésion obligatoire des salariés"
+        },
+        "note": "En pourcent du financement de la complémentaire santé collective : la part de l'employeur quand la fiche Employeur ne dit pas la sienne, et le plancher qu'elle ne peut pas descendre sous (contrat de l'entreprise d'une convention sans régime de santé, `bareme::bareme_sante`)."
+      }
     }
   ],
   "abattement_csg": [
     {
-      "depuis": "2025-01-01",
-      "valeur": 0.9825,
-      "source": {"fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-2.xml", "emetteur": "loi", "article": "L136-2, I", "citation": "une réduction représentative de frais professionnels fixée à 1,75 %"}
+      "valeur": {
+        "taux": 1.75,
+        "source": {
+          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-2.xml",
+          "emetteur": "loi",
+          "article": "L136-2, I",
+          "citation": "une réduction représentative de frais professionnels fixée à 1,75 %"
+        }
+      }
     }
   ],
   "activite_partielle": [
@@ -2264,306 +2697,170 @@
   ],
   "limite_abattement_csg": [
     {
-      "depuis": "2025-01-01",
       "valeur": {
-    "plafonds": 4,
-    "source": {
-      "sources": [
-        {
-          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261110.md",
-          "emetteur": "loi",
-          "article": "CSS L. 136-2, I (en vigueur depuis le 16/12/2020)",
-          "citation": "une réduction représentative de frais professionnels fixée à 1,75 % pour leur montant inférieur à quatre fois la valeur du plafond mentionné à l'article L. 241-3"
+        "plafonds": 4,
+        "source": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261110.md",
+              "emetteur": "loi",
+              "article": "CSS L. 136-2, I (en vigueur depuis le 16/12/2020)",
+              "citation": "une réduction représentative de frais professionnels fixée à 1,75 % pour leur montant inférieur à quatre fois la valeur du plafond mentionné à l'article L. 241-3"
+            },
+            {
+              "fichier": "atelier/reference/sources/boss/boss-assiette-generale-20260801.txt",
+              "emetteur": "boss",
+              "article": "BOSS, assiette générale, § 290",
+              "citation": "Le seuil égal à quatre fois le plafond annuel de la sécurité sociale s'applique à l'ensemble des rémunérations soumises à CSG entrant dans le champ de l'abattement. Les règles de calcul du plafond sont les mêmes que celles applicables pour le calcul du plafond retenu pour la détermination des cotisations d'assurance vieillesse (voir le chapitre 6 de la présente fiche)"
+            }
+          ],
+          "raisonnement": "La loi (L. 136-2, I, dans sa rédaction en vigueur depuis le 16/12/2020, donc toute l'année 2025) n'abat de 1,75 % que la part du revenu inférieure à quatre fois le plafond de L. 241-3 ; le BOSS (§ 290) dit « quatre fois le plafond annuel », calculé comme celui de la vieillesse, chapitre 6 entier : le plafond de la paie (`engagement::calcul::plafond_de_l_engagement`), régularisé sur l'année civile comme lui pour une paie qui se régularise (section 3 du chapitre 6, `regularisation_du_plafond`)."
         },
-        {
-          "fichier": "atelier/reference/sources/boss/boss-assiette-generale-20260801.txt",
-          "emetteur": "boss",
-          "article": "BOSS, assiette générale, § 290",
-          "citation": "Le seuil égal à quatre fois le plafond annuel de la sécurité sociale s'applique à l'ensemble des rémunérations soumises à CSG entrant dans le champ de l'abattement. Les règles de calcul du plafond sont les mêmes que celles applicables pour le calcul du plafond retenu pour la détermination des cotisations d'assurance vieillesse (voir le chapitre 6 de la présente fiche)"
-        }
-      ],
-      "raisonnement": "La loi (L. 136-2, I, dans sa rédaction en vigueur depuis le 16/12/2020, donc toute l'année 2025) n'abat de 1,75 % que la part du revenu inférieure à quatre fois le plafond de L. 241-3 ; le BOSS (§ 290) dit « quatre fois le plafond annuel », calculé comme celui de la vieillesse, chapitre 6 entier : le plafond de la paie (`engagement::calcul::plafond_de_l_engagement`), régularisé sur l'année civile comme lui pour une paie qui se régularise (section 3 du chapitre 6, `regularisation_du_plafond`)."
-    },
-    "note": "La part du brut sous `plafonds` fois le plafond de la paie, régularisée sur l'année avec les tranches de la vieillesse (`droit::plafond::assiettes_plafonnees`), est abattue ; le reste entre entier dans l'assiette de la CSG et de la CRDS (`Pile::assiette_csg`)."
-  }
-    },
-    {
-      "depuis": "2026-01-01",
-      "valeur": {
-    "plafonds": 4,
-    "source": {
-      "sources": [
-        {
-          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261110.md",
-          "emetteur": "loi",
-          "article": "CSS L. 136-2, I",
-          "citation": "une réduction représentative de frais professionnels fixée à 1,75 % pour leur montant inférieur à quatre fois la valeur du plafond mentionné à l'article L. 241-3"
-        },
-        {
-          "fichier": "atelier/reference/sources/boss/boss-assiette-generale-20260801.txt",
-          "emetteur": "boss",
-          "article": "BOSS, assiette générale, § 290",
-          "citation": "Le seuil égal à quatre fois le plafond annuel de la sécurité sociale s'applique à l'ensemble des rémunérations soumises à CSG entrant dans le champ de l'abattement. Les règles de calcul du plafond sont les mêmes que celles applicables pour le calcul du plafond retenu pour la détermination des cotisations d'assurance vieillesse (voir le chapitre 6 de la présente fiche)"
-        }
-      ],
-      "raisonnement": "La loi (L. 136-2, I) n'abat de 1,75 % que la part du revenu inférieure à quatre fois le plafond de L. 241-3 ; le BOSS (§ 290) dit « quatre fois le plafond annuel », calculé comme celui de la vieillesse, chapitre 6 entier : le plafond de la paie (`engagement::calcul::plafond_de_l_engagement`), régularisé sur l'année civile comme lui pour une paie qui se régularise (section 3 du chapitre 6, `regularisation_du_plafond`)."
-    },
-    "note": "La part du brut sous `plafonds` fois le plafond de la paie, régularisée sur l'année avec les tranches de la vieillesse (`droit::plafond::assiettes_plafonnees`), est abattue ; le reste entre entier dans l'assiette de la CSG et de la CRDS (`Pile::assiette_csg`)."
-  }
+        "note": "La part du brut sous `plafonds` fois le plafond de la paie, régularisée sur l'année avec les tranches de la vieillesse (`droit::plafond::assiettes_plafonnees`), est abattue ; le reste entre entier dans l'assiette de la CSG et de la CRDS (`Pile::assiette_csg`)."
+      }
     }
   ],
   "tranches_du_plafond": [
     {
-      "depuis": "2025-01-01",
       "valeur": {
-    "t2": 8,
-    "t2_conventionnelle": 4,
-    "chomage": 4,
-    "apec": 4,
-    "source": {
-      "sources": [
-        {
-          "fichier": "atelier/reference/sources/agirc-arrco/agirc-arrco-circulaire-2018-09-dc-ani-20171117-20181219.txt",
-          "emetteur": "agirc_arrco",
-          "article": "ANI Agirc-Arrco du 17/11/2017, art. 32",
-          "citation": "la tranche 2 des rémunérations (dite T2) est constituée de l’ensemble des éléments de l’assiette dont le montant est compris entre le plafond fixé en application de l’article L. 241-3 du code de la sécurité sociale et le montant égal à huit fois ce même plafond"
+        "t2": {
+          "plafonds": 8,
+          "source": {
+            "fichier": "atelier/reference/sources/agirc-arrco/agirc-arrco-circulaire-2018-09-dc-ani-20171117-20181219.txt",
+            "emetteur": "agirc_arrco",
+            "article": "ANI Agirc-Arrco du 17/11/2017, art. 32",
+            "citation": "la tranche 2 des rémunérations (dite T2) est constituée de l’ensemble des éléments de l’assiette dont le montant est compris entre le plafond fixé en application de l’article L. 241-3 du code de la sécurité sociale et le montant égal à huit fois ce même plafond"
+          }
         },
-        {
-          "fichier": "atelier/reference/sources/kali-1285-titres-ii-iii-x-xi-xii-20260923.md",
-          "emetteur": "convention",
-          "article": "CCNEAC, article XII.2",
-          "citation": "la tranche 2 porte sur la rémunération comprise entre ce plafond et l'équivalent de 4 plafonds"
+        "t2_conventionnelle": {
+          "plafonds": 4,
+          "source": {
+            "idcc": "1285",
+            "emetteur": "convention",
+            "article": "KALIARTI000054375135",
+            "citation": "la tranche 2 porte sur la rémunération comprise entre ce plafond et l'équivalent de 4 plafonds"
+          }
         },
-        {
-          "fichier": "atelier/reference/sources/chomage-permanents/unedic-reglement-general-convention-20241115.txt",
-          "emetteur": "unedic",
-          "article": "Règlement général annexé à la convention du 15/11/2024, art. 49, al. 2",
-          "citation": "Les rémunérations mentionnées au premier alinéa sont comprises dans l'assiette des contributions dans la limite d'un plafond fixé à quatre fois le plafond mentionné à l'article L. 241-3 du code de la sécurité sociale."
+        "chomage": {
+          "plafonds": 4,
+          "source": {
+            "fichier": "atelier/reference/sources/chomage-permanents/unedic-reglement-general-convention-20241115.txt",
+            "emetteur": "unedic",
+            "article": "Règlement général annexé à la convention du 15/11/2024, art. 49, al. 2",
+            "citation": "Les rémunérations mentionnées au premier alinéa sont comprises dans l'assiette des contributions dans la limite d'un plafond fixé à quatre fois le plafond mentionné à l'article L. 241-3 du code de la sécurité sociale."
+          }
         },
-        {
-          "fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt",
-          "emetteur": "audiens",
-          "article": "p. 1, Apec",
-          "citation": "Cotisation Apec pour les cadres : le plafond applicable est 4 fois le plafond de la Sécurité sociale."
-        }
-      ],
-      "raisonnement": "Chaque borne a son texte : la tranche 2 de la retraite complémentaire (et avec elle la tranche 1 + 2 et la CET, assise sur les tranches 1 et 2, ANI art. 37) va jusqu'à huit plafonds (ANI art. 32, applicable depuis le 1er janvier 2019) ; la tranche 2 de la prévoyance conventionnelle, jusqu'à quatre (CCNEAC XII.2, inchangé depuis 2016 selon le relevé, pour tout son titre : celle des permanents, et la tranche B d'un cadre technicien intermittent, XII.2.2.2, sur la tranche 1 de son contrat) ; le chômage et l'AGS, dans la limite de quatre plafonds (règlement Unédic du 15/11/2024, art. 49, applicable au 1er janvier 2025) ; l'Apec dans la limite de quatre plafonds, à part (`apec`, Audiens 2025). Le plafond multiplié est celui de la paie, ou la somme des plafonds de l'année pour une paie qui se régularise (`droit::plafond::assiettes_plafonnees`)."
-    },
-    "note": "Les bornes des tranches d'une paie en nombre de plafonds : `t2` (tranche 2, tranche 1 + 2, CET), `t2_conventionnelle` (la tranche 2 de la prévoyance conventionnelle), `chomage` (le chômage et l'AGS d'un permanent, le chômage d'un intermittent), `apec` (l'Apec d'un cadre, permanent ou intermittent). Un intermittent les multiplie sur la tranche 1 de son contrat."
-  }
-    },
-    {
-      "depuis": "2026-01-01",
-      "valeur": {
-    "t2": 8,
-    "t2_conventionnelle": 4,
-    "chomage": 4,
-    "apec": 4,
-    "source": {
-      "sources": [
-        {
-          "fichier": "atelier/reference/sources/agirc-arrco/agirc-arrco-circulaire-2018-09-dc-ani-20171117-20181219.txt",
-          "emetteur": "agirc_arrco",
-          "article": "ANI Agirc-Arrco du 17/11/2017, art. 32",
-          "citation": "la tranche 2 des rémunérations (dite T2) est constituée de l’ensemble des éléments de l’assiette dont le montant est compris entre le plafond fixé en application de l’article L. 241-3 du code de la sécurité sociale et le montant égal à huit fois ce même plafond"
+        "apec": {
+          "plafonds": 4,
+          "source": {
+            "sources": [
+              {
+                "fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt",
+                "emetteur": "audiens",
+                "article": "p. 1, Apec",
+                "citation": "Cotisation Apec pour les cadres : le plafond applicable est 4 fois le plafond de la Sécurité sociale."
+              },
+              {
+                "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
+                "emetteur": "audiens",
+                "article": "p. 1, Apec",
+                "citation": "Cotisation Apec pour les cadres : le plafond applicable est 4 fois le plafond de la Sécurité sociale."
+              }
+            ]
+          }
         },
-        {
-          "fichier": "atelier/reference/sources/kali-1285-titres-ii-iii-x-xi-xii-20260923.md",
-          "emetteur": "convention",
-          "article": "CCNEAC, article XII.2",
-          "citation": "la tranche 2 porte sur la rémunération comprise entre ce plafond et l'équivalent de 4 plafonds"
-        },
-        {
-          "fichier": "atelier/reference/sources/chomage-permanents/unedic-reglement-general-convention-20241115.txt",
-          "emetteur": "unedic",
-          "article": "Règlement général annexé à la convention du 15/11/2024, art. 49, al. 2",
-          "citation": "Les rémunérations mentionnées au premier alinéa sont comprises dans l'assiette des contributions dans la limite d'un plafond fixé à quatre fois le plafond mentionné à l'article L. 241-3 du code de la sécurité sociale."
-        },
-        {
-          "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
-          "emetteur": "audiens",
-          "article": "p. 1, Apec",
-          "citation": "Cotisation Apec pour les cadres : le plafond applicable est 4 fois le plafond de la Sécurité sociale."
-        }
-      ],
-      "raisonnement": "Chaque borne a son texte : la tranche 2 de la retraite complémentaire (et avec elle la tranche 1 + 2 et la CET, assise sur les tranches 1 et 2, ANI art. 37) va jusqu'à huit plafonds (ANI art. 32) ; la tranche 2 de la prévoyance conventionnelle, jusqu'à quatre (CCNEAC XII.2, pour tout son titre : celle des permanents, et la tranche B d'un cadre technicien intermittent, XII.2.2.2, sur la tranche 1 de son contrat) ; le chômage et l'AGS, dans la limite de quatre plafonds (règlement Unédic, art. 49) ; l'Apec dans la limite de quatre plafonds, à part (`apec`, Audiens). Le plafond multiplié est celui de la paie, ou la somme des plafonds de l'année pour une paie qui se régularise (`droit::plafond::assiettes_plafonnees`)."
-    },
-    "note": "Les bornes des tranches d'une paie en nombre de plafonds : `t2` (tranche 2, tranche 1 + 2, CET), `t2_conventionnelle` (la tranche 2 de la prévoyance conventionnelle), `chomage` (le chômage et l'AGS d'un permanent, le chômage d'un intermittent), `apec` (l'Apec d'un cadre, permanent ou intermittent). Un intermittent les multiplie sur la tranche 1 de son contrat."
-  }
+        "note": "Les bornes des tranches d'une paie en nombre de plafonds : `t2` (tranche 2, tranche 1 + 2, CET), `t2_conventionnelle` (la tranche 2 de la prévoyance conventionnelle), `chomage` (le chômage et l'AGS d'un permanent, le chômage d'un intermittent), `apec` (l'Apec d'un cadre, permanent ou intermittent). Un intermittent les multiplie sur la tranche 1 de son contrat. La tranche 2 conventionnelle vaut pour les permanents et, sur la tranche 1 de son contrat, pour un cadre technicien intermittent (XII.2.2.2). Le plafond multiplié est celui de la paie, ou la somme des plafonds de l'année pour une paie qui se régularise (`droit::plafond::assiettes_plafonnees`)."
+      }
     }
   ],
   "regularisation_du_plafond": [
     {
-      "depuis": "2025-01-01",
       "valeur": {
-    "source": {
-      "sources": [
-        {
-          "fichier": "atelier/reference/sources/boss/boss-assiette-generale-20260801.txt",
-          "emetteur": "boss",
-          "article": "BOSS, assiette générale, § 1220",
-          "citation": "bases de calcul des cotisations et la somme des plafonds applicables sur les mois écoulés"
+        "source": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/boss/boss-assiette-generale-20260801.txt",
+              "emetteur": "boss",
+              "article": "BOSS, assiette générale, § 1220",
+              "citation": "bases de calcul des cotisations et la somme des plafonds applicables sur les mois écoulés"
+            },
+            {
+              "fichier": "atelier/reference/sources/boss/boss-assiette-generale-20260801.txt",
+              "emetteur": "boss",
+              "article": "BOSS, assiette générale, § 1230, plusieurs contrats",
+              "citation": "y compris au titre de plusieurs contrats, successifs ou non"
+            },
+            {
+              "fichier": "atelier/reference/sources/boss/boss-assiette-generale-20260801.txt",
+              "emetteur": "boss",
+              "article": "BOSS, assiette générale, § 290",
+              "citation": "Les règles de calcul du plafond sont les mêmes que celles applicables pour le calcul du"
+            },
+            {
+              "fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261110.md",
+              "emetteur": "loi",
+              "article": "CSS R. 242-2, II (en vigueur depuis le 01/01/2020)",
+              "citation": "Les cotisations calculées dans la limite d'un plafond annuel sont régularisées chaque mois. L'employeur fait masse, à chaque échéance de cotisations, des sommes dues au titre des périodes de travail comprises entre cette échéance et le premier jour de l'année ou le jour de l'embauche, si elle est postérieure, et calcule les cotisations sur la partie de cette masse qui ne dépasse pas la somme des plafonds périodiques applicables à ces mêmes périodes."
+            },
+            {
+              "fichier": "atelier/reference/sources/boss/boss-assiette-generale-20260801.txt",
+              "emetteur": "boss",
+              "article": "BOSS, assiette générale, § 1230",
+              "citation": "si la somme des rémunérations est inférieure à la somme des plafonds, l'assiette plafonnée à retenir pour une échéance de paie donnée est égale à la somme des rémunérations, diminuée du montant des assiettes plafonnées appliquées sur chaque échéance de paie précédente"
+            },
+            {
+              "fichier": "atelier/reference/sources/boss/boss-assiette-generale-20260801.txt",
+              "emetteur": "boss",
+              "article": "BOSS, assiette générale, § 1240",
+              "citation": "Ces dispositions, qui constituent une évolution par rapport à la doctrine antérieure, sont applicables de manière obligatoire à compter du 1er janvier 2022."
+            },
+            {
+              "fichier": "atelier/reference/sources/boss/boss-assiette-generale-20260801.txt",
+              "emetteur": "boss",
+              "article": "BOSS, assiette générale, § 1250",
+              "citation": "Les salariés bénéficiant de taux, d'assiettes ou de montants spécifiques ou forfaitaires de cotisations, ainsi que les travailleurs à domicile, ne sont pas éligibles au principe de régularisation des cotisations plafonnées"
+            },
+            {
+              "fichier": "atelier/reference/sources/boss/boss-assiette-generale-20260801.txt",
+              "emetteur": "boss",
+              "article": "BOSS, assiette générale, § 1090",
+              "citation": "Sont notamment visés les artistes du spectacle [...] pour les salariés intermittents, le plafond soit proratisé pour ne tenir compte que des jours ayant donné lieu à rémunération"
+            },
+            {
+              "fichier": "atelier/reference/sources/majoration-caisses-conges/acoss-lettre-circulaire-2013-019-20130328.txt",
+              "emetteur": "urssaf",
+              "article": "Lettre circulaire Acoss 2013-019, annexe 1, régularisation progressive",
+              "citation": "son assiette plafonnée de février 2013 est donc de 2414€ (5500€ -3086€). L'assiette FNAL majorée pour le paiement de la contribution est donc de 2692 € (2414€*11.5%)"
+            },
+            {
+              "fichier": "atelier/reference/sources/agirc-arrco/agirc-arrco-aide-codification-dsn-ct2025-v1.3-20250301.txt",
+              "emetteur": "agirc_arrco",
+              "article": "Aide à la codification DSN CT2025 (l. 198-199)",
+              "citation": "la régularisation annuelle du plafond de sécurité sociale est remplacée par la régularisation progressive au mois le mois"
+            },
+            {
+              "fichier": "atelier/reference/sources/agirc-arrco/agirc-arrco-circulaire-2018-09-dc-ani-20171117-20181219.txt",
+              "emetteur": "agirc_arrco",
+              "article": "ANI Agirc-Arrco du 17/11/2017, art. 44",
+              "citation": "Les versements de cotisations donnent lieu à une régularisation progressive telle que prévue au II. de l’article R. 242-2 du code de la sécurité sociale."
+            },
+            {
+              "fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt",
+              "emetteur": "audiens",
+              "article": "Paramètres Audiens 2025, p. 2, « Cas particulier : la CET », exemple 2",
+              "citation": "Puis, CET due dès lors que le salaire atteint le PSS ➔ la CET sera calculée sur la base de 50 600 €"
+            },
+            {
+              "fichier": "atelier/reference/sources/faq-dsn-organismes-complementaires/net-entreprises-faq-dsn-oc-declarants-v4-202310.txt",
+              "emetteur": "net_entreprises",
+              "article": "FAQ DSN des organismes complémentaires, tranche nulle",
+              "citation": "une tranche A inférieure au plafond n'implique pas nécessairement une tranche B nulle, celle-ci pouvant être négative par effet de régularisation progressive"
+            }
+          ],
+          "raisonnement": "R. 242-2, II (en vigueur depuis 2020) et le BOSS (§ 1220-1240, obligatoire depuis le 1er janvier 2022, donc toute l'année 2025) régularisent chaque mois les cotisations plafonnées sur l'année civile : à chaque paie, la somme des rémunérations depuis le 1er janvier ou l'embauche sous la somme des plafonds, moins les assiettes plafonnées déjà appliquées ; l'Acoss le fait pour le FNAL, majoration de 11,5 % comprise, l'ANI Agirc-Arrco lui-même (art. 44 : « une régularisation progressive telle que prévue au II. de l'article R. 242-2 », applicable depuis le 1er janvier 2019) et son cahier de codification pour la retraite complémentaire (T1, T2 ; son aide de 2026 décrit la DSN mensuelle, qui régularise ainsi depuis qu'elle existe) ; la CET suit : sa base régularisée devient celle de l'année dès que la somme des rémunérations dépasse la somme des plafonds, ce que dit l'exemple 2 d'Audiens (« Pas de CET sur les bulletins de janvier à novembre », puis la CET « calculée sur la base de 50 600 € sur le bulletin de décembre »), l'ANI (art. 37) la disant due quand « la rémunération excède le plafond » et la fiche net-entreprises 2556 la supposant régularisée, CET négative comprise ; la prévoyance, INFERENCE : un seul émetteur, la FAQ des organismes complémentaires, suppose ses tranches régularisées (« pouvant être négative ») sans la poser, et aucun accord de prévoyance déposé ne le dit. Le BOSS (§ 1250) en sort les salariés à taux spécifiques, dont les artistes du spectacle (§ 1090) : leurs paies gardent chacune son plafond et n'entrent pas dans le cumul d'un autre contrat (INFERENCE retenue par Léandre le 19/11/2026 pour un artiste qui a aussi un contrat de technicien : le § 1230 fait masse de tous les contrats, le § 1250 sort l'artiste, aucun texte ne joint les deux). Le technicien intermittent, au taux plein, suit le droit commun et se régularise (`droit::plafond::se_regularise`) : le BOSS compare « la somme des bases de calcul des cotisations » à la somme des plafonds (§ 1220), « y compris au titre de plusieurs contrats, successifs ou non » (§ 1230), et l'abattement de la CSG suit « les mêmes » règles (§ 290). Chaque assiette régularisée a son cumul (`droit::plafond::CumulDeLAssiette`), sur la rémunération qu'elle compte : la tranche 1 (vieillesse plafonnée, FNAL) sur la base de calcul des cotisations, le brut abattu sous déduction forfaitaire spécifique ; la part abattue de la CSG sur le brut entier (§ 290 : « le montant brut des rémunérations »). Une paie de technicien intermittent n'entre que dans les cumuls de la tranche 1 et de la part abattue de la CSG (`droit::plafond::PorteesParLaPaie`) : sa retraite complémentaire se compte sur le plafond de l'année, à part (circulaire Agirc-Arrco 2018-09-DC, annexe A, art. 1 : ses rémunérations « sont traitées de façon distincte »), et sa prévoyance sur les tranches journalières (Audiens, Paramètres). Les paies reprises d'un ancien logiciel n'entrent pas dans le cumul : la régularisation commence au premier mois payé ici, INFERENCE et approximation de la première année (Léandre, 19/11/2026), les pièces reprises ne disant ni le plafond appliqué ni les tranches de la retraite et de la prévoyance. Le chômage, l'AGS et l'Apec ne se régularisent pas : aucun texte déposé ne le dit (la fiche Unédic ne dit que l'identité de leur assiette avec celle de la sécurité sociale). La retraite complémentaire d'un intermittent se compte à part, sur le plafond annuel et non sur la somme des plafonds de ses paies (Audiens et l'ANI, annexe A, art. 1 : `retraite_t2` du corps) ; le plafond de la sécurité sociale de ses paies n'en change pas."
         },
-        {
-          "fichier": "atelier/reference/sources/boss/boss-assiette-generale-20260801.txt",
-          "emetteur": "boss",
-          "article": "BOSS, assiette générale, § 1230, plusieurs contrats",
-          "citation": "y compris au titre de plusieurs contrats, successifs ou non"
-        },
-        {
-          "fichier": "atelier/reference/sources/boss/boss-assiette-generale-20260801.txt",
-          "emetteur": "boss",
-          "article": "BOSS, assiette générale, § 290",
-          "citation": "Les règles de calcul du plafond sont les mêmes que celles applicables pour le calcul du"
-        },
-        {
-          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261110.md",
-          "emetteur": "loi",
-          "article": "CSS R. 242-2, II (en vigueur depuis le 01/01/2020)",
-          "citation": "Les cotisations calculées dans la limite d'un plafond annuel sont régularisées chaque mois. L'employeur fait masse, à chaque échéance de cotisations, des sommes dues au titre des périodes de travail comprises entre cette échéance et le premier jour de l'année ou le jour de l'embauche, si elle est postérieure, et calcule les cotisations sur la partie de cette masse qui ne dépasse pas la somme des plafonds périodiques applicables à ces mêmes périodes."
-        },
-        {
-          "fichier": "atelier/reference/sources/boss/boss-assiette-generale-20260801.txt",
-          "emetteur": "boss",
-          "article": "BOSS, assiette générale, § 1230",
-          "citation": "si la somme des rémunérations est inférieure à la somme des plafonds, l'assiette plafonnée à retenir pour une échéance de paie donnée est égale à la somme des rémunérations, diminuée du montant des assiettes plafonnées appliquées sur chaque échéance de paie précédente"
-        },
-        {
-          "fichier": "atelier/reference/sources/boss/boss-assiette-generale-20260801.txt",
-          "emetteur": "boss",
-          "article": "BOSS, assiette générale, § 1240",
-          "citation": "Ces dispositions, qui constituent une évolution par rapport à la doctrine antérieure, sont applicables de manière obligatoire à compter du 1er janvier 2022."
-        },
-        {
-          "fichier": "atelier/reference/sources/boss/boss-assiette-generale-20260801.txt",
-          "emetteur": "boss",
-          "article": "BOSS, assiette générale, § 1250",
-          "citation": "Les salariés bénéficiant de taux, d'assiettes ou de montants spécifiques ou forfaitaires de cotisations, ainsi que les travailleurs à domicile, ne sont pas éligibles au principe de régularisation des cotisations plafonnées"
-        },
-        {
-          "fichier": "atelier/reference/sources/boss/boss-assiette-generale-20260801.txt",
-          "emetteur": "boss",
-          "article": "BOSS, assiette générale, § 1090",
-          "citation": "Sont notamment visés les artistes du spectacle [...] pour les salariés intermittents, le plafond soit proratisé pour ne tenir compte que des jours ayant donné lieu à rémunération"
-        },
-        {
-          "fichier": "atelier/reference/sources/majoration-caisses-conges/acoss-lettre-circulaire-2013-019-20130328.txt",
-          "emetteur": "urssaf",
-          "article": "Lettre circulaire Acoss 2013-019, annexe 1, régularisation progressive",
-          "citation": "son assiette plafonnée de février 2013 est donc de 2414€ (5500€ -3086€). L'assiette FNAL majorée pour le paiement de la contribution est donc de 2692 € (2414€*11.5%)"
-        },
-        {
-          "fichier": "atelier/reference/sources/agirc-arrco/agirc-arrco-aide-codification-dsn-ct2025-v1.3-20250301.txt",
-          "emetteur": "agirc_arrco",
-          "article": "Aide à la codification DSN CT2025 (l. 198-199)",
-          "citation": "la régularisation annuelle du plafond de sécurité sociale est remplacée par la régularisation progressive au mois le mois"
-        },
-        {
-          "fichier": "atelier/reference/sources/agirc-arrco/agirc-arrco-circulaire-2018-09-dc-ani-20171117-20181219.txt",
-          "emetteur": "agirc_arrco",
-          "article": "ANI Agirc-Arrco du 17/11/2017, art. 44",
-          "citation": "Les versements de cotisations donnent lieu à une régularisation progressive telle que prévue au II. de l’article R. 242-2 du code de la sécurité sociale."
-        },
-        {
-          "fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt",
-          "emetteur": "audiens",
-          "article": "Paramètres Audiens 2025, p. 2, « Cas particulier : la CET », exemple 2",
-          "citation": "Puis, CET due dès lors que le salaire atteint le PSS ➔ la CET sera calculée sur la base de 50 600 €"
-        },
-        {
-          "fichier": "atelier/reference/sources/faq-dsn-organismes-complementaires/net-entreprises-faq-dsn-oc-declarants-v4-202310.txt",
-          "emetteur": "net_entreprises",
-          "article": "FAQ DSN des organismes complémentaires, tranche nulle",
-          "citation": "une tranche A inférieure au plafond n'implique pas nécessairement une tranche B nulle, celle-ci pouvant être négative par effet de régularisation progressive"
-        }
-      ],
-      "raisonnement": "R. 242-2, II (en vigueur depuis 2020) et le BOSS (§ 1220-1240, obligatoire depuis le 1er janvier 2022, donc toute l'année 2025) régularisent chaque mois les cotisations plafonnées sur l'année civile : à chaque paie, la somme des rémunérations depuis le 1er janvier ou l'embauche sous la somme des plafonds, moins les assiettes plafonnées déjà appliquées ; l'Acoss le fait pour le FNAL, majoration de 11,5 % comprise, l'ANI Agirc-Arrco lui-même (art. 44 : « une régularisation progressive telle que prévue au II. de l'article R. 242-2 », applicable depuis le 1er janvier 2019) et son cahier de codification pour la retraite complémentaire (T1, T2 ; son aide de 2026 décrit la DSN mensuelle, qui régularise ainsi depuis qu'elle existe) ; la CET suit : sa base régularisée devient celle de l'année dès que la somme des rémunérations dépasse la somme des plafonds, ce que dit l'exemple 2 d'Audiens (« Pas de CET sur les bulletins de janvier à novembre », puis la CET « calculée sur la base de 50 600 € sur le bulletin de décembre »), l'ANI (art. 37) la disant due quand « la rémunération excède le plafond » et la fiche net-entreprises 2556 la supposant régularisée, CET négative comprise ; la prévoyance, INFERENCE : un seul émetteur, la FAQ des organismes complémentaires, suppose ses tranches régularisées (« pouvant être négative ») sans la poser, et aucun accord de prévoyance déposé ne le dit. Le BOSS (§ 1250) en sort les salariés à taux spécifiques, dont les artistes du spectacle (§ 1090) : leurs paies gardent chacune son plafond et n'entrent pas dans le cumul d'un autre contrat (INFERENCE retenue par Léandre le 19/11/2026 pour un artiste qui a aussi un contrat de technicien : le § 1230 fait masse de tous les contrats, le § 1250 sort l'artiste, aucun texte ne joint les deux). Le technicien intermittent, au taux plein, suit le droit commun et se régularise (`droit::plafond::se_regularise`) : le BOSS compare « la somme des bases de calcul des cotisations » à la somme des plafonds (§ 1220), « y compris au titre de plusieurs contrats, successifs ou non » (§ 1230), et l'abattement de la CSG suit « les mêmes » règles (§ 290). Chaque assiette régularisée a son cumul (`droit::plafond::CumulDeLAssiette`), sur la rémunération qu'elle compte : la tranche 1 (vieillesse plafonnée, FNAL) sur la base de calcul des cotisations, le brut abattu sous déduction forfaitaire spécifique ; la part abattue de la CSG sur le brut entier (§ 290 : « le montant brut des rémunérations »). Une paie de technicien intermittent n'entre que dans les cumuls de la tranche 1 et de la part abattue de la CSG (`droit::plafond::PorteesParLaPaie`) : sa retraite complémentaire se compte sur le plafond de l'année, à part (circulaire Agirc-Arrco 2018-09-DC, annexe A, art. 1 : ses rémunérations « sont traitées de façon distincte »), et sa prévoyance sur les tranches journalières (Audiens, Paramètres). Les paies reprises d'un ancien logiciel n'entrent pas dans le cumul : la régularisation commence au premier mois payé ici, INFERENCE et approximation de la première année (Léandre, 19/11/2026), les pièces reprises ne disant ni le plafond appliqué ni les tranches de la retraite et de la prévoyance. Le chômage, l'AGS et l'Apec ne se régularisent pas : aucun texte déposé ne le dit (la fiche Unédic ne dit que l'identité de leur assiette avec celle de la sécurité sociale). La retraite complémentaire d'un intermittent se compte à part, sur le plafond annuel et non sur la somme des plafonds de ses paies (Audiens et l'ANI, annexe A, art. 1 : `retraite_t2` du corps) ; le plafond de la sécurité sociale de ses paies n'en change pas."
-    },
-    "note": "Une paie qui se régularise (toute paie qui n'est pas celle d'un artiste, permanent ou intermittent) lit les paies validées de son salarié de l'année (`conges::plafonds_des_mois_anterieurs`), puis celles des contrats précédents du mois (`calcul::plafonnement`), chacune dans les assiettes qu'elle porte ; ses assiettes plafonnées se calculent à un seul endroit (`droit::plafond::assiettes_plafonnees`). Une DSN déjà déposée ne se réécrit pas : la paie suivante rattrape l'écart d'une paie corrigée."
-  }
-    },
-    {
-      "depuis": "2026-01-01",
-      "valeur": {
-    "source": {
-      "sources": [
-        {
-          "fichier": "atelier/reference/sources/boss/boss-assiette-generale-20260801.txt",
-          "emetteur": "boss",
-          "article": "BOSS, assiette générale, § 1220",
-          "citation": "bases de calcul des cotisations et la somme des plafonds applicables sur les mois écoulés"
-        },
-        {
-          "fichier": "atelier/reference/sources/boss/boss-assiette-generale-20260801.txt",
-          "emetteur": "boss",
-          "article": "BOSS, assiette générale, § 1230, plusieurs contrats",
-          "citation": "y compris au titre de plusieurs contrats, successifs ou non"
-        },
-        {
-          "fichier": "atelier/reference/sources/boss/boss-assiette-generale-20260801.txt",
-          "emetteur": "boss",
-          "article": "BOSS, assiette générale, § 290",
-          "citation": "Les règles de calcul du plafond sont les mêmes que celles applicables pour le calcul du"
-        },
-        {
-          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261110.md",
-          "emetteur": "loi",
-          "article": "CSS R. 242-2, II",
-          "citation": "Les cotisations calculées dans la limite d'un plafond annuel sont régularisées chaque mois. L'employeur fait masse, à chaque échéance de cotisations, des sommes dues au titre des périodes de travail comprises entre cette échéance et le premier jour de l'année ou le jour de l'embauche, si elle est postérieure, et calcule les cotisations sur la partie de cette masse qui ne dépasse pas la somme des plafonds périodiques applicables à ces mêmes périodes."
-        },
-        {
-          "fichier": "atelier/reference/sources/boss/boss-assiette-generale-20260801.txt",
-          "emetteur": "boss",
-          "article": "BOSS, assiette générale, § 1230",
-          "citation": "si la somme des rémunérations est inférieure à la somme des plafonds, l'assiette plafonnée à retenir pour une échéance de paie donnée est égale à la somme des rémunérations, diminuée du montant des assiettes plafonnées appliquées sur chaque échéance de paie précédente"
-        },
-        {
-          "fichier": "atelier/reference/sources/boss/boss-assiette-generale-20260801.txt",
-          "emetteur": "boss",
-          "article": "BOSS, assiette générale, § 1250",
-          "citation": "Les salariés bénéficiant de taux, d'assiettes ou de montants spécifiques ou forfaitaires de cotisations, ainsi que les travailleurs à domicile, ne sont pas éligibles au principe de régularisation des cotisations plafonnées"
-        },
-        {
-          "fichier": "atelier/reference/sources/boss/boss-assiette-generale-20260801.txt",
-          "emetteur": "boss",
-          "article": "BOSS, assiette générale, § 1090",
-          "citation": "Sont notamment visés les artistes du spectacle [...] pour les salariés intermittents, le plafond soit proratisé pour ne tenir compte que des jours ayant donné lieu à rémunération"
-        },
-        {
-          "fichier": "atelier/reference/sources/majoration-caisses-conges/acoss-lettre-circulaire-2013-019-20130328.txt",
-          "emetteur": "urssaf",
-          "article": "Lettre circulaire Acoss 2013-019, annexe 1, régularisation progressive",
-          "citation": "son assiette plafonnée de février 2013 est donc de 2414€ (5500€ -3086€). L'assiette FNAL majorée pour le paiement de la contribution est donc de 2692 € (2414€*11.5%)"
-        },
-        {
-          "fichier": "atelier/reference/sources/agirc-arrco/agirc-arrco-aide-codification-dsn-ct2026-v1.0-20251201.txt",
-          "emetteur": "agirc_arrco",
-          "article": "Aide à la codification DSN CT2026",
-          "citation": "la régularisation annuelle du plafond de sécurité sociale est remplacée par la régularisation progressive au mois le mois"
-        },
-        {
-          "fichier": "atelier/reference/sources/agirc-arrco/agirc-arrco-circulaire-2018-09-dc-ani-20171117-20181219.txt",
-          "emetteur": "agirc_arrco",
-          "article": "ANI Agirc-Arrco du 17/11/2017, art. 44",
-          "citation": "Les versements de cotisations donnent lieu à une régularisation progressive telle que prévue au II. de l’article R. 242-2 du code de la sécurité sociale."
-        },
-        {
-          "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
-          "emetteur": "audiens",
-          "article": "Paramètres 2026, p. 2, « Cas particulier : la CET », exemple 2",
-          "citation": "Puis, CET due dès lors que le salaire atteint le PSS ➔ la CET sera calculée sur la base de 50 600 €"
-        },
-        {
-          "fichier": "atelier/reference/sources/faq-dsn-organismes-complementaires/net-entreprises-faq-dsn-oc-declarants-v4-202310.txt",
-          "emetteur": "net_entreprises",
-          "article": "FAQ DSN des organismes complémentaires, tranche nulle",
-          "citation": "une tranche A inférieure au plafond n'implique pas nécessairement une tranche B nulle, celle-ci pouvant être négative par effet de régularisation progressive"
-        }
-      ],
-      "raisonnement": "R. 242-2, II et le BOSS (§ 1220-1240) régularisent chaque mois les cotisations plafonnées sur l'année civile : à chaque paie, la somme des rémunérations depuis le 1er janvier ou l'embauche sous la somme des plafonds, moins les assiettes plafonnées déjà appliquées ; l'Acoss le fait pour le FNAL, majoration de 11,5 % comprise, l'ANI Agirc-Arrco lui-même (art. 44 : « une régularisation progressive telle que prévue au II. de l'article R. 242-2 ») et son cahier de codification pour la retraite complémentaire (T1, T2) ; la CET suit : sa base régularisée devient celle de l'année dès que la somme des rémunérations dépasse la somme des plafonds, ce que dit l'exemple 2 d'Audiens (« Pas de CET sur les bulletins de janvier à novembre », puis la CET « calculée sur la base de 50 600 € sur le bulletin de décembre »), l'ANI (art. 37) la disant due quand « la rémunération excède le plafond » et la fiche net-entreprises 2556 la supposant régularisée, CET négative comprise ; la prévoyance, INFERENCE : un seul émetteur, la FAQ des organismes complémentaires, suppose ses tranches régularisées (« pouvant être négative ») sans la poser, et aucun accord de prévoyance déposé ne le dit. Le BOSS (§ 1250) en sort les salariés à taux spécifiques, dont les artistes du spectacle (§ 1090) : leurs paies gardent chacune son plafond et n'entrent pas dans le cumul d'un autre contrat (INFERENCE retenue par Léandre le 19/11/2026 pour un artiste qui a aussi un contrat de technicien : le § 1230 fait masse de tous les contrats, le § 1250 sort l'artiste, aucun texte ne joint les deux). Le technicien intermittent, au taux plein, suit le droit commun et se régularise (`droit::plafond::se_regularise`) : le BOSS compare « la somme des bases de calcul des cotisations » à la somme des plafonds (§ 1220), « y compris au titre de plusieurs contrats, successifs ou non » (§ 1230), et l'abattement de la CSG suit « les mêmes » règles (§ 290). Chaque assiette régularisée a son cumul (`droit::plafond::CumulDeLAssiette`), sur la rémunération qu'elle compte : la tranche 1 (vieillesse plafonnée, FNAL) sur la base de calcul des cotisations, le brut abattu sous déduction forfaitaire spécifique ; la part abattue de la CSG sur le brut entier (§ 290 : « le montant brut des rémunérations »). Une paie de technicien intermittent n'entre que dans les cumuls de la tranche 1 et de la part abattue de la CSG (`droit::plafond::PorteesParLaPaie`) : sa retraite complémentaire se compte sur le plafond de l'année, à part (circulaire Agirc-Arrco 2018-09-DC, annexe A, art. 1 : ses rémunérations « sont traitées de façon distincte »), et sa prévoyance sur les tranches journalières (Audiens, Paramètres). Les paies reprises d'un ancien logiciel n'entrent pas dans le cumul : la régularisation commence au premier mois payé ici, INFERENCE et approximation de la première année (Léandre, 19/11/2026), les pièces reprises ne disant ni le plafond appliqué ni les tranches de la retraite et de la prévoyance. Le chômage, l'AGS et l'Apec ne se régularisent pas : aucun texte déposé ne le dit (la fiche Unédic ne dit que l'identité de leur assiette avec celle de la sécurité sociale). La retraite complémentaire d'un intermittent se compte à part, sur le plafond annuel et non sur la somme des plafonds de ses paies (Audiens et l'ANI, annexe A, art. 1 : `retraite_t2` du corps) ; le plafond de la sécurité sociale de ses paies n'en change pas."
-    },
-    "note": "Une paie qui se régularise (toute paie qui n'est pas celle d'un artiste, permanent ou intermittent) lit les paies validées de son salarié de l'année (`conges::plafonds_des_mois_anterieurs`), puis celles des contrats précédents du mois (`calcul::plafonnement`), chacune dans les assiettes qu'elle porte ; ses assiettes plafonnées se calculent à un seul endroit (`droit::plafond::assiettes_plafonnees`). Une DSN déjà déposée ne se réécrit pas : la paie suivante rattrape l'écart d'une paie corrigée."
-  }
+        "note": "Une paie qui se régularise (toute paie qui n'est pas celle d'un artiste, permanent ou intermittent) lit les paies validées de son salarié de l'année (`conges::plafonds_des_mois_anterieurs`), puis celles des contrats précédents du mois (`calcul::plafonnement`), chacune dans les assiettes qu'elle porte ; ses assiettes plafonnées se calculent à un seul endroit (`droit::plafond::assiettes_plafonnees`). Une DSN déjà déposée ne se réécrit pas : la paie suivante rattrape l'écart d'une paie corrigée."
+      }
     }
   ],
   "majoration_conges_115": [
@@ -2582,58 +2879,92 @@
   ],
   "plafond_journalier": [
     {
-      "depuis": "2025-01-01",
-      "valeur": 216
+      "valeur": {
+        "montant": 216,
+        "source": {
+          "fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt",
+          "emetteur": "audiens",
+          "article": "Paramètres 2025, p. 1, cadres",
+          "citation": "c’est le plafond journalier qui doit être retenu, soit pour 2025 : Plafond T1 = 216 €"
+        },
+        "note": "La tranche A journalière d'un intermittent ; au-delà, la T2 jusqu'à 8 plafonds, l'Apec dans la limite de 4 plafonds (`tranches_du_plafond`). La prévoyance des intermittents, cadres ou non, s'assied sur la tranche A journalière ; la retraite des non-cadres sur les plafonds annuels."
+      }
     },
     {
-      "depuis": "2026-01-01",
-      "valeur": 220
+      "depuis": {
+        "l_annee": 2026
+      },
+      "valeur": {
+        "montant": 220,
+        "source": {
+          "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
+          "emetteur": "audiens",
+          "article": "Paramètres 2026, p. 1, cadres",
+          "citation": "c’est le plafond journalier qui doit être retenu, soit pour 2026 : Plafond T1 = 220 €"
+        }
+      }
     },
     {
       "depuis": "2027-01-01",
-      "valeur": 224,
-      "source": {
-        "fichier": "atelier/reference/sources/arrete-2026-pmss-2027/dila-jorf-arrete-pmss-2027-20261128.txt",
-        "emetteur": "loi",
-        "article": "arrêté du 18 novembre 2026, art. 1",
-        "citation": "valeur journalière : 224 euros"
+      "valeur": {
+        "montant": 224,
+        "source": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/arrete-2026-pmss-2027/dila-jorf-arrete-pmss-2027-20261128.txt",
+              "emetteur": "loi",
+              "article": "arrêté du 18 novembre 2026, art. 1",
+              "citation": "valeur journalière : 224 euros"
+            },
+            {
+              "fichier": "atelier/reference/sources/arrete-2026-pmss-2027/dila-jorf-arrete-pmss-2027-20261128.txt",
+              "emetteur": "loi",
+              "article": "arrêté du 18 novembre 2026, art. 1",
+              "citation": "dues au titre des périodes d'activité courant à compter du 1er janvier 2027"
+            }
+          ]
+        }
       }
     }
   ],
   "limite_du_plafond_journalier": [
     {
-      "depuis": "2025-01-01",
-      "valeur": null
-    },
-    {
-      "depuis": "2026-01-01",
+      "depuis": {
+        "l_annee": 2026
+      },
       "valeur": {
-    "dans_la_limite_du": "plafond_mensuel",
-    "source": {
-      "sources": [
-        {
-          "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
-          "emetteur": "audiens",
-          "article": "Paramètres 2026, p. 1, « A noter », retraite complémentaire des cadres intermittents (l. 41-42)",
-          "citation": "Intermittents du spectacle cadres : les plafonds applicables sont les plafonds journaliers - dans la limite"
+        "dans_la_limite_du": "plafond_mensuel",
+        "source": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
+              "emetteur": "audiens",
+              "article": "Paramètres 2026, p. 1, « A noter », retraite complémentaire des cadres intermittents (l. 41-42)",
+              "citation": "Intermittents du spectacle cadres : les plafonds applicables sont les plafonds journaliers - dans la limite"
+            },
+            {
+              "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
+              "emetteur": "audiens",
+              "article": "Paramètres 2026, p. 1, « A noter », prévoyance des intermittents (l. 45-46)",
+              "citation": "le plafond applicable est le plafond journalier - dans la limite du plafond mensuel"
+            },
+            {
+              "fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261110.md",
+              "emetteur": "loi",
+              "article": "CSS R. 242-2, I, al. 1",
+              "citation": "sont calculées chaque mois, dans la limite de la valeur mensuelle du plafond mentionné au même alinéa"
+            },
+            {
+              "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
+              "emetteur": "audiens",
+              "article": "Paramètres 2026, p. 1, cadres",
+              "citation": "c’est le plafond journalier qui doit être retenu, soit pour 2026"
+            }
+          ],
+          "raisonnement": "Audiens dit la limite des plafonds journaliers (le plafond mensuel) ; la loi (R. 242-2) dit ce qu'est la valeur mensuelle du plafond, par mois. Ce que le mois couvre quand le salarié a plusieurs contrats est une INFERENCE, écrite dans la note."
         },
-        {
-          "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
-          "emetteur": "audiens",
-          "article": "Paramètres 2026, p. 1, « A noter », prévoyance des intermittents (l. 45-46)",
-          "citation": "le plafond applicable est le plafond journalier - dans la limite du plafond mensuel"
-        },
-        {
-          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261110.md",
-          "emetteur": "loi",
-          "article": "CSS R. 242-2, I, al. 1",
-          "citation": "sont calculées chaque mois, dans la limite de la valeur mensuelle du plafond mentionné au même alinéa"
-        }
-      ],
-      "raisonnement": "Audiens dit la limite des plafonds journaliers (le plafond mensuel) ; la loi (R. 242-2) dit ce qu'est la valeur mensuelle du plafond, par mois. Ce que le mois couvre quand le salarié a plusieurs contrats est une INFERENCE, écrite dans la note."
-    },
-    "note": "Audiens 2026 limite les plafonds journaliers au plafond mensuel (la retraite des cadres intermittents, l. 41-42 ; la prévoyance de tout intermittent, cadre ou non, l. 45-46) ; les Paramètres 2025 ne le disent pas (l. 41-44).\nCE QUE « MENSUEL » COUVRE. Aucun texte déposé ne dit si la limite vaut paie par paie ou pour le mois civil quand le salarié a plusieurs contrats chez la compagnie dans le mois : ni Audiens 2026 (lu en entier), ni le code de la sécurité sociale (R. 242-2, I : les cotisations plafonnées « sont calculées chaque mois, dans la limite de la valeur mensuelle du plafond »), ni le BOSS (assiette générale, § 1230 et 1240 : « l'ensemble des rémunérations dues par un même employeur à un même salarié, y compris au titre de plusieurs contrats, successifs ou non », dit de la régularisation annuelle, dont l'artiste est exclu, § 1250, et que le technicien intermittent suit pour la tranche 1 de la sécurité sociale, non pour les tranches journalières de sa retraite et de sa prévoyance ; CSS R. 242-2, I, al. 3 ; BOSS § 700 et 740 : le plafond de la paie d'un intermittent est le prorata des jours calendaires du contrat dans la paie). INFERENCE, les deux lectures : (a) paie par paie, chaque contrat sous le plafond mensuel entier ; (b) le mois civil, tous les contrats d'intermittent du salarié confondus. Le moteur retient (b), la lecture que le mot « mensuel » porte le mieux : la valeur mensuelle est celle d'un mois (R. 242-2, I, « chaque mois »), et deux contrats du même mois en auraient deux. Ce que les contrats précédents du mois (dans l'ordre de la saisie) ont réellement cotisé dans chaque tranche se déduit du plafond mensuel de cette tranche (un plafond pour la tranche 1, huit pour les tranches 1 et 2, quatre pour l'Apec et la tranche B) ; le contrat prend le reste, dans la limite de ses propres plafonds journaliers (`calcul::calculer_periode`). Exemple : un cadre, deux contrats de 10 jours à 400 € le même mois : (a) tranche 1 = 2 200 + 2 200 = 4 400 € ; (b) 2 200 + 1 805 = 4 005 €, et 395 € passent en tranche 2. Autre exemple : 18 jours puis 10 jours à 400 € : tranche 1 = 3 960 + 45 = 4 005 € ; tranche 2 = 3 240 + 3 955 = 7 195 € ; rien n'échappe sous huit plafonds. Une paie d'intermittent est celle d'un contrat dans un mois civil : un contrat à cheval sur deux mois a deux paies, chacune sous le plafond mensuel de son mois.\nLES LIGNES QUE LA LIMITE BORNE. Elle se pose à un seul endroit, la tranche 1 journalière du contrat, d'où se tirent : la retraite complémentaire du cadre intermittent, tranche 1, tranche 2 (de 1 à 8 tranches 1) et sa CET (l. 41-42, le texte) ; la prévoyance de tout intermittent sur sa tranche 1 journalière, et la prévoyance tranche B d'un cadre technicien de la CCNEAC (`prevoyance_tb`, au-delà de la tranche 1 jusqu'à 4) : « Prévoyance des intermittents du spectacle (cadres ou non-cadres) » (l. 45-46), INFERENCE pour la tranche B : la convention la dit en plafonds, et le plafond d'un intermittent est ici le plafond journalier limité ; l'Apec du cadre (`apec_t1`, « APEC Tranche A », sur la tranche 1 journalière, et `apec_t2`, jusqu'à 4 tranches 1) : INFERENCE, Audiens n'en dit que « 4 fois le plafond de la Sécurité sociale » (l. 49) et la pose sur la « T1 journalière x4 » du cadre (p. 3), qui est la tranche 1 que la limite borne."
-  }
+        "note": "Audiens 2026 limite les plafonds journaliers au plafond mensuel (la retraite des cadres intermittents, l. 41-42 ; la prévoyance de tout intermittent, cadre ou non, l. 45-46) ; les Paramètres 2025 ne le disent pas (l. 41-44).\nCE QUE « MENSUEL » COUVRE. Aucun texte déposé ne dit si la limite vaut paie par paie ou pour le mois civil quand le salarié a plusieurs contrats chez la compagnie dans le mois : ni Audiens 2026 (lu en entier), ni le code de la sécurité sociale (R. 242-2, I : les cotisations plafonnées « sont calculées chaque mois, dans la limite de la valeur mensuelle du plafond »), ni le BOSS (assiette générale, § 1230 et 1240 : « l'ensemble des rémunérations dues par un même employeur à un même salarié, y compris au titre de plusieurs contrats, successifs ou non », dit de la régularisation annuelle, dont l'artiste est exclu, § 1250, et que le technicien intermittent suit pour la tranche 1 de la sécurité sociale, non pour les tranches journalières de sa retraite et de sa prévoyance ; CSS R. 242-2, I, al. 3 ; BOSS § 700 et 740 : le plafond de la paie d'un intermittent est le prorata des jours calendaires du contrat dans la paie). INFERENCE, les deux lectures : (a) paie par paie, chaque contrat sous le plafond mensuel entier ; (b) le mois civil, tous les contrats d'intermittent du salarié confondus. Le moteur retient (b), la lecture que le mot « mensuel » porte le mieux : la valeur mensuelle est celle d'un mois (R. 242-2, I, « chaque mois »), et deux contrats du même mois en auraient deux. Ce que les contrats précédents du mois (dans l'ordre de la saisie) ont réellement cotisé dans chaque tranche se déduit du plafond mensuel de cette tranche (un plafond pour la tranche 1, huit pour les tranches 1 et 2, quatre pour l'Apec et la tranche B) ; le contrat prend le reste, dans la limite de ses propres plafonds journaliers (`calcul::calculer_periode`). Exemple : un cadre, deux contrats de 10 jours à 400 € le même mois : (a) tranche 1 = 2 200 + 2 200 = 4 400 € ; (b) 2 200 + 1 805 = 4 005 €, et 395 € passent en tranche 2. Autre exemple : 18 jours puis 10 jours à 400 € : tranche 1 = 3 960 + 45 = 4 005 € ; tranche 2 = 3 240 + 3 955 = 7 195 € ; rien n'échappe sous huit plafonds. Une paie d'intermittent est celle d'un contrat dans un mois civil : un contrat à cheval sur deux mois a deux paies, chacune sous le plafond mensuel de son mois.\nLES LIGNES QUE LA LIMITE BORNE. Elle se pose à un seul endroit, la tranche 1 journalière du contrat, d'où se tirent : la retraite complémentaire du cadre intermittent, tranche 1, tranche 2 (de 1 à 8 tranches 1) et sa CET (l. 41-42, le texte) ; la prévoyance de tout intermittent sur sa tranche 1 journalière, et la prévoyance tranche B d'un cadre technicien de la CCNEAC (`prevoyance_tb`, au-delà de la tranche 1 jusqu'à 4) : « Prévoyance des intermittents du spectacle (cadres ou non-cadres) » (l. 45-46), INFERENCE pour la tranche B : la convention la dit en plafonds, et le plafond d'un intermittent est ici le plafond journalier limité ; l'Apec du cadre (`apec_t1`, « APEC Tranche A », sur la tranche 1 journalière, et `apec_t2`, jusqu'à 4 tranches 1) : INFERENCE, Audiens n'en dit que « 4 fois le plafond de la Sécurité sociale » (l. 49) et la pose sur la « T1 journalière x4 » du cadre (p. 3), qui est la tranche 1 que la limite borne."
+      }
     }
   ],
   "rubriques_bulletin": [
@@ -3628,7 +3959,7 @@
           }
         ]
       },
-      "note": "`base` : `t1_annuelle`, la tranche 1 de l'année chez la compagnie, sous le plafond annuel (`plafond_securite_sociale.annuel`) : le brut de chaque rubrique tant que la rémunération de l'année reste sous lui (`droit::plafond::tranches_sous_le_plafond_annuel` ; le fondement : `retraite_t2`)."
+      "note": "`base` : `t1_annuelle`, la tranche 1 de l'année chez la compagnie, sous le plafond annuel (`PlafondSecuriteSociale::annuel`) : le brut de chaque rubrique tant que la rémunération de l'année reste sous lui (`droit::plafond::tranches_sous_le_plafond_annuel` ; le fondement : `retraite_t2`)."
     },
     {
       "id": "retraite_t2",
@@ -4908,19 +5239,29 @@
   ],
   "majoration_chomage_cddu": [
     {
-      "depuis": "2025-01-01",
       "valeur": {
-    "rubrique": "chomage",
-    "taux": 0.5,
-    "code81": "041",
-    "source": {
-      "fichier": "atelier/reference/sources/plafond-intermittents/unedic-circulaire-2025-05-contributions-20250501.txt",
-      "emetteur": "unedic",
-      "article": "circulaire 2025-05, § 2.1.1",
-      "citation": "Ainsi, pour les CDD d’usage d’une durée inférieure ou égale à 3 mois conclus avec les salariés susvisés, le taux des contributions à la charge de l’employeur prévue au 1° de l’article L. 5422-9 du code du travail est fixé à 4,5 %."
-    },
-    "note": "La majoration de 0,5 % de la contribution patronale d'assurance chômage (cotisation 041), dans le taux de la ligne « Chômage » : seulement pour un CDD d'usage de trois mois au plus (droit::majoration_chomage). Elle n'est pas due non plus quand le salarié est embauché en CDI à l'issue du contrat : le moteur ne le sait pas à la paie."
-  }
+        "rubrique": "chomage",
+        "taux": 0.5,
+        "code81": "041",
+        "source": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt",
+              "emetteur": "gip_mds",
+              "article": "cahier technique de la DSN, S21.G00.81.001",
+              "citation": "041 - Cotisation AC majorée 1 : application d’une majoration AC + 0,5% sur les contrats d’usage inférieurs ou égaux à"
+            },
+            {
+              "fichier": "atelier/reference/sources/plafond-intermittents/unedic-circulaire-2025-05-contributions-20250501.txt",
+              "emetteur": "unedic",
+              "article": "circulaire 2025-05, § 2.1.1",
+              "citation": "Ainsi, pour les CDD d’usage d’une durée inférieure ou égale à 3 mois conclus avec les salariés susvisés, le taux des contributions à la charge de l’employeur prévue au 1° de l’article L. 5422-9 du code du travail est fixé à 4,5 %."
+            }
+          ],
+          "raisonnement": "Le cahier technique nomme la cotisation et dit la majoration ; la circulaire de l'Unédic dit le taux de l'employeur avec elle (4,05 % et 0,5 %, soit 4,5 % une fois le droit commun à 4 %) pour un CDD d'usage de trois mois au plus."
+        },
+        "note": "La majoration de 0,5 % de la contribution patronale d'assurance chômage (cotisation 041), dans le taux de la ligne « Chômage » : seulement pour un CDD d'usage de trois mois au plus (droit::majoration_chomage). Elle n'est pas due non plus quand le salarié est embauché en CDI à l'issue du contrat : le moteur ne le sait pas à la paie."
+      }
     }
   ],
   "cotisation_prevoyance_retraite_supp": [
@@ -12598,10 +12939,12 @@
   ],
   "contribution_de_rupture": [
     {
-      "depuis": "2025-01-01",
       "valeur": {
         "taux_pat": 30,
-        "motifs": ["038", "043"],
+        "motifs": [
+          "038",
+          "043"
+        ],
         "bloc78": "03",
         "code81": "093",
         "source": {
@@ -12629,9 +12972,33 @@
               "emetteur": "urssaf",
               "article": "Table d'équivalence CTP / DSN, CTP 719",
               "citation": "719;CONTRIBUTION ART.L137-12 CSS;E;2021-01-01;03;;093"
+            },
+            {
+              "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt",
+              "emetteur": "gip_mds",
+              "article": "cahier technique de la DSN, S21.G00.62.001",
+              "citation": "038 - mise à la retraite par l'employeur"
+            },
+            {
+              "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt",
+              "emetteur": "gip_mds",
+              "article": "cahier technique de la DSN, S21.G00.62.001",
+              "citation": "043 - rupture conventionnelle"
+            },
+            {
+              "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.78.txt",
+              "emetteur": "gip_mds",
+              "article": "cahier technique de la DSN, S21.G00.78.001",
+              "citation": "03 - Assiette brute déplafonnée"
+            },
+            {
+              "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt",
+              "emetteur": "gip_mds",
+              "article": "cahier technique de la DSN, S21.G00.81.001",
+              "citation": "093 - Contribution sur indemnités de mise à la retraite ou de rupture conventionnelle individuelle"
             }
           ],
-          "raisonnement": "La loi dit le taux, l'assiette et les deux fins de contrat (la mise à la retraite et la rupture conventionnelle) ; la table de l'Urssaf porte le même taux aux mêmes dates sous le CTP 719, et la table d'équivalence le déclare au nominatif sous la base 03 et la cotisation 093."
+          "raisonnement": "La loi dit le taux, l'assiette et les deux fins de contrat (la mise à la retraite et la rupture conventionnelle) ; la table de l'Urssaf porte le même taux aux mêmes dates sous le CTP 719, et la table d'équivalence le déclare au nominatif sous la base 03 et la cotisation 093. Le cahier technique de la DSN nomme les mêmes codes."
         },
         "note": "La contribution de l'employeur sur l'indemnité d'une rupture conventionnelle ou d'une mise à la retraite, pour sa part exclue des cotisations (CSS L. 137-12) ; `calcul::rupture`. Le BOSS (Indemnités de rupture, § 1000) prend 40 % pour un contrat fini en 2026, 30 % avant."
       }
@@ -12640,7 +13007,10 @@
       "depuis": "2026-01-01",
       "valeur": {
         "taux_pat": 40,
-        "motifs": ["038", "043"],
+        "motifs": [
+          "038",
+          "043"
+        ],
         "bloc78": "03",
         "code81": "093",
         "source": {
@@ -12668,9 +13038,33 @@
               "emetteur": "urssaf",
               "article": "Table d'équivalence CTP / DSN, CTP 719",
               "citation": "719;CONTRIBUTION ART.L137-12 CSS;E;2021-01-01;03;;093"
+            },
+            {
+              "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt",
+              "emetteur": "gip_mds",
+              "article": "cahier technique de la DSN, S21.G00.62.001",
+              "citation": "038 - mise à la retraite par l'employeur"
+            },
+            {
+              "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt",
+              "emetteur": "gip_mds",
+              "article": "cahier technique de la DSN, S21.G00.62.001",
+              "citation": "043 - rupture conventionnelle"
+            },
+            {
+              "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.78.txt",
+              "emetteur": "gip_mds",
+              "article": "cahier technique de la DSN, S21.G00.78.001",
+              "citation": "03 - Assiette brute déplafonnée"
+            },
+            {
+              "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt",
+              "emetteur": "gip_mds",
+              "article": "cahier technique de la DSN, S21.G00.81.001",
+              "citation": "093 - Contribution sur indemnités de mise à la retraite ou de rupture conventionnelle individuelle"
             }
           ],
-          "raisonnement": "La loi dit le taux, l'assiette et les deux fins de contrat (la mise à la retraite et la rupture conventionnelle) ; la table de l'Urssaf porte le même taux aux mêmes dates sous le CTP 719, et la table d'équivalence le déclare au nominatif sous la base 03 et la cotisation 093."
+          "raisonnement": "La loi dit le taux, l'assiette et les deux fins de contrat (la mise à la retraite et la rupture conventionnelle) ; la table de l'Urssaf porte le même taux aux mêmes dates sous le CTP 719, et la table d'équivalence le déclare au nominatif sous la base 03 et la cotisation 093. Le cahier technique de la DSN nomme les mêmes codes."
         },
         "note": "La contribution de l'employeur sur l'indemnité d'une rupture conventionnelle ou d'une mise à la retraite, pour sa part exclue des cotisations (CSS L. 137-12) ; `calcul::rupture`. Le BOSS (Indemnités de rupture, § 1000) prend 40 % pour un contrat fini en 2026, 30 % avant."
       }
@@ -12678,9 +13072,8 @@
   ],
   "forfait_social": [
     {
-      "depuis": "2025-01-01",
       "valeur": {
-        "taux_pat": 8.0,
+        "taux_pat": 8,
         "bloc78": "05",
         "code81": "071",
         "ctp_regularisation": "478",
@@ -12722,9 +13115,27 @@
               "emetteur": "urssaf",
               "article": "Table d'équivalence CTP / DSN, CTP 478 depuis 2023",
               "citation": "478;REGULARISATION FORFAIT SOCIAL;F;2023-01-01;05;;071;x;x;x;;x;;;;;;478;921"
+            },
+            {
+              "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.78.txt",
+              "emetteur": "gip_mds",
+              "article": "cahier technique de la DSN, S21.G00.78.001",
+              "citation": "05 - Assiette du forfait social"
+            },
+            {
+              "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt",
+              "emetteur": "gip_mds",
+              "article": "cahier technique de la DSN, S21.G00.81.001",
+              "citation": "071 - Contribution forfait social"
+            },
+            {
+              "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.23.txt",
+              "emetteur": "gip_mds",
+              "article": "cahier technique de la DSN, S21.G00.23.001",
+              "citation": "921 - Assiette plafonnée"
             }
           ],
-          "raisonnement": "Le BOSS assujettit au forfait social les contributions de l'employeur au financement de la prévoyance complémentaire, à 8 % dans les entreprises de 11 salariés et plus, et l'en exclut sous ce seuil (§ 480). La table d'équivalence de l'Urssaf déclare le CTP 479 (forfait social 8 %) sous la base 05 et la cotisation 071 depuis 2023, et sa régularisation sous le CTP 478, au qualifiant 921, en montant de cotisation (format F) sans signe. Le 1er janvier 2025 n'est la date d'aucun texte : c'est la première année du barème livré (ses autres cases commencent en 2025), et les textes déposés disent le taux et le seuil en vigueur, sans dater leur entrée ; une paie d'avant 2025 n'a pas de barème ici. Le seuil de onze et le taux de 8 % sont aussi ceux de CSS L. 137-15 et L. 137-16, à relever (`textes releve-codes`, domaine « forfait_social »)."
+          "raisonnement": "Le BOSS assujettit au forfait social les contributions de l'employeur au financement de la prévoyance complémentaire, à 8 % dans les entreprises de 11 salariés et plus, et l'en exclut sous ce seuil (§ 480). La table d'équivalence de l'Urssaf déclare le CTP 479 (forfait social 8 %) sous la base 05 et la cotisation 071 depuis 2023, et sa régularisation sous le CTP 478, au qualifiant 921, en montant de cotisation (format F) sans signe. Le cahier technique de la DSN nomme les mêmes codes."
         },
         "note": "Le forfait social de 8 % sur les contributions de l'employeur aux garanties collectives de prévoyance et de santé (la part patronale de la prévoyance, des autres garanties et de la mutuelle : `engagement::calcul`, 7.3), dû par une compagnie qui atteint onze salariés (l'effectif de la sécurité sociale, L. 130-1 : cinq années civiles consécutives ; `contexte::EpoquesDuBareme::empiler`). Au bulletin, « Autres contributions dues par l'employeur » ; au nominatif, base 05 et cotisation 071, quand la paie porte l'assiette ; au bordereau, le CTP 479 (`organismes-base.json`), et le 478 pour ce qui a été trop déclaré (`dsn::lignes_regularisees`). La part qui dépasse la limite d'exclusion de l'année (`limite_prevoyance` ; CSS D. 242-1 ; BOSS, protection sociale complémentaire, § 170-180) entre dans l'assiette des cotisations et sort de celle du forfait social (§ 110 : `engagement::calcul`, 7.5 quater)."
       }
@@ -12732,11 +13143,10 @@
   ],
   "limite_prevoyance": [
     {
-      "depuis": "2025-01-01",
       "valeur": {
-        "du_plafond": 6.0,
+        "du_plafond": 6,
         "de_la_remuneration": 1.5,
-        "au_plus_du_plafond": 12.0,
+        "au_plus_du_plafond": 12,
         "source": {
           "sources": [
             {
@@ -12759,7 +13169,7 @@
             }
           ]
         },
-        "note": "La limite annuelle d'exclusion de l'assiette des cotisations des contributions de l'employeur à la prévoyance et à la santé (CSS D. 242-1), comptée par salarié sur l'année civile chez la compagnie (`droit::plafond::prevoyance_a_reintegrer`). Ce qui la dépasse entre dans l'assiette des cotisations de sécurité sociale et sort de celle du forfait social (BOSS, même rubrique, § 110) ; la DSN le déclare en composant 04 sous la base 03 (cahier technique 2026.1, bloc S21.G00.79 ; fiche net-entreprises 1265, tableau P26V01, Urssaf). Le 1er janvier 2025 est la première année du barème livré ; le texte déposé dit la règle en vigueur sans dater son entrée."
+        "note": "La limite annuelle d'exclusion de l'assiette des cotisations des contributions de l'employeur à la prévoyance et à la santé (CSS D. 242-1), comptée par salarié sur l'année civile chez la compagnie (`droit::plafond::prevoyance_a_reintegrer`). Ce qui la dépasse entre dans l'assiette des cotisations de sécurité sociale et sort de celle du forfait social (BOSS, même rubrique, § 110) ; la DSN le déclare en composant 04 sous la base 03 (cahier technique 2026.1, bloc S21.G00.79 ; fiche net-entreprises 1265, tableau P26V01, Urssaf)."
       }
     }
   ],
@@ -15696,75 +16106,5 @@
   }
     }
   ],
-  "quoi": "Le « Plafond Urssaf » du bas de bulletin n'est PAS cette valeur. Il vaut max(PSS mensuel x jours calendaires / jours du mois, PSS horaire x 12 x cachets) (`engagement::calcul::plafond_de_l_engagement`). La rubrique ci-dessous est le SMIC retenu pour la reduction generale (S21.G00.79.001 = 01), pas un plafond.\nLe 'plafond' declare en DSN (S21.G00.79.001='01') vaut SMIC horaire x 7 x nb de cachets. Verifie sur 70 contrats de 2021 a 2026.\nAssiette CSG = arrondi(brut x 0,9825 + brut x taux patronal prevoyance), UN SEUL arrondi, par rubrique de salaire. Ex. 260,00 -> 255,45 + 2,886 = 258,336 -> 258,34 ; cadre 250,00 (prevoyance sur la T1 220) -> 245,625 + 3,718 = 249,343 -> 249,34, la ou deux arrondis donneraient 249,35.\nTaux total (part patronale 9,75 + part salariale 2,40) porte dans l'AEM V5 et servant au calcul du montant de contribution declare.\nLes codes d'affectation S21.G00.78.005 s'incrementent de 3 par versement : 202/203 pour le 1er contrat du mois, 205/206 pour le 2e, etc. Meme regle que S21.G00.70.012.\n`statuts` : Le CORPS de ce bareme decrit les artistes (annexe 10) : l'abattement de 30 % de l'arrete du 24/01/1975 est cuit dans ses taux, il n'y est pas applique comme un facteur. Les autres statuts vivent dans `par_statut` et apportent leurs propres taux. Voir `bareme::bareme_du_statut`.\n`par_categorie` : Le statut categoriel (S21.G00.40.003 = 01, champ statut_categoriel_rc de la fiche) se combine au statut artiste / technicien : un cadre garde les taux Urssaf de son statut (abattus pour l'artiste, pleins pour le technicien, RGDU comprise) et change sa prevoyance, sa retraite complementaire et ses contributions cadres. Applique par bareme::bareme_cadre.\n`par_nature` : Un deuxieme axe, independant du statut. Le CORPS de ce bareme decrit un intermittent (Conges Spectacles, chomage majore, assiettes majorees pour conges) ; `par_statut` dit s'il est artiste ou technicien -- c'est-a-dire si ses taux Urssaf sont abattus de 30 % ; `par_nature` dit si son contrat est un CDDU ou un contrat permanent. Les deux s'empilent : un comedien en CDI garde ses taux abattus ET perd les Conges Spectacles. Applique par bareme::bareme_de_la_nature.\nLE SOCLE DE DROIT COMMUN DE L'ANNEE, livre avec le logiciel et le meme pour toutes les compagnies : taux Urssaf, Agirc-Arrco, chomage, CSG, plafond de la Securite sociale, SMIC, et les taux de la branche du spectacle (Conges Spectacles, prevoyance interbranche, formation, CASC). Ce qui est propre a une entreprise n'est PAS ici : son taux AT/MP notifie, et ce que son effectif change. Elle l'ecrit dans config/baremes/<annee>.json, que `moteur/baremes.fusionner` empile par-dessus celui-ci.\ntaux_atmp : LE taux AT/MP de l'etablissement, notifie chaque janvier par l'Assurance Maladie (compte AT/MP sur net-entreprises). Il est propre a l'etablissement  : il s'ecrit dans Configuration, et une annee que la configuration ne dit pas prend, pour un risque TC, le taux de l'arrete de l'annee (`risques_atmp`). Les rubriques `atmp` de ce socle portent leur FACTEUR et le moteur les remplit. ; effectif : Trois valeurs de ce socle sont ecrites pour une entreprise de MOINS DE ONZE salaries : le FNAL a 0,10 % (0,50 % a partir de 50 salaries), la contribution a la formation professionnelle des permanents a 0,55 % (1,00 % a partir de 11), et le `tdelta` de la reduction generale, 0,3781 au FNAL 0,10 (0,3821 au FNAL 0,50). Au-dela d'un seuil que l'effectif franchit, le moteur pose lui-meme les valeurs que la section `seuils_effectif` porte (`au_dela`, chacune avec son texte) ; la compagnie n'ecrit rien. ; _comment : La surcouche se fond cle par cle. Une rubrique se reprend par son `id`, une cotisation DSN par son `code81` (et son `affectation` s'il y en a une) : on n'ecrit que ce qui change. Exemple : {\"annee\": 2026, \"rubriques\": {\"autres_2\": {\"taux_pat\": 0.35}}}\n`versement_mobilite` : ce socle n'en porte pas : son taux est celui de la commune. A partir de onze salaries, ses taux (le versement mobilite, l'additionnel, le regional et rural) se lisent dans la table de l'Urssaf livree (`versement-mobilite.csv`, `droit::mobilite`) pour la commune de l'adresse du siege, et le moteur porte chacun au bulletin, dans la DSN (081, 082, 918, sous la base 57) et au bordereau (CTP 900 et 921, 901 et 927, 820 et 822).\n`par_organisation_patronale` : L'ADHESION A UNE ORGANISATION PATRONALE est un fait d'entreprise, comme sa convention collective, et elle change des taux : un accord signe par une organisation d'employeurs s'applique d'abord a ses adherents, avant toute extension. La fiche Employeur le dit (`organisation_patronale`) et, jusqu'au 21/09/2026, personne ne le lisait -- la compagnie fictive `privee-syndeac` sortait sa DSN aux taux de droit commun, sans un mot.\nLa meme que pour `par_convention` : une organisation SANS couche ici fait REFUSER, et une couche `applicable: false` aussi. Une compagnie qui n'adhere a rien laisse le champ vide, et rien ne change pour elle. Chaque couche dit, population par population d'INTERMITTENTS non cadres (`artiste`, `technicien`), le taux GLOBAL de la retraite complementaire en tranche 1 que l'adhesion impose ; sa repartition employeur / salarie se lit dans `retraite_t1_repartition` selon la convention de l'entreprise, et la CEG s'y ajoute telle quelle. `bareme::bareme_retraite_t1` l'empile (apres le statut et la nature, avant la categorie) ; un CADRE intermittent d'une population visee est refuse : le tableau ne distingue pas les cadres parmi les intermittents, alors que le taux d'un cadre intermittent n'est pas celui d'un non cadre.\n`par_convention` : LA BIFURCATION PAR CONVENTION COLLECTIVE. Le corps de ce socle porte le droit commun et ce qui vaut pour tout le spectacle : Conges Spectacles 15,50 %, chomage des annexes 8 et 10, prevoyance interbranche des intermittents non cadres, formation intermittents 2,00 %, Thalie Sante. Ce qui depend de LA CONVENTION de l'entreprise est ici, une couche par IDCC, et c'est la fiche Employeur (`idcc`) qui choisit -- pas le code. `moteur/baremes.bareme` l'empile entre le socle et le fichier de la compagnie.\nUne convention SANS couche ici fait REFUSER le moteur. C'est le point : payer un salarie d'une autre branche avec les cotisations de la 3090 -- une CASC-SVP qu'il ne doit pas, un FNAS qu'il doit et qui manque -- ne se verrait sur aucun bulletin. Une couche `applicable: false` refuse aussi : ses nombres sont releves, pas confirmes.\nTout ce qui ne depend pas de la convention : les taux Urssaf, l'Agirc-Arrco, la CSG, le plafond, le SMIC -- et les regimes du SPECTACLE qui sont interbranches : Conges Spectacles (15,50 %, la meme caisse pour la 3090 et la 1285), chomage 9,75 / 2,40 des annexes 8 et 10, prevoyance des intermittents NON CADRES (0,12 / 1,11 en TA, identique dans les deux conventions -- verifie sur les taux Audiens 2026), formation professionnelle des intermittents 2,00 %, medecine du travail Thalie Sante 0,42 %.",
-  "plafonds_des_intermittents": [
-    {
-      "depuis": "2025-01-01",
-      "valeur": {
-    "source": {
-      "sources": [
-        {
-          "fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt",
-          "emetteur": "audiens",
-          "article": "p. 1, les plafonds des régimes",
-          "citation": "Prévoyance des intermittents du spectacle (cadres ou non-cadres)"
-        },
-        {
-          "fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt",
-          "emetteur": "audiens",
-          "article": "p. 1",
-          "citation": "Plafond T1 = 216 €"
-        },
-        {
-          "fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt",
-          "emetteur": "audiens",
-          "article": "p. 1",
-          "citation": "Sécurité sociale et 8 fois ce plafond (7 x T1)"
-        },
-        {
-          "fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt",
-          "emetteur": "audiens",
-          "article": "p. 1, Apec",
-          "citation": "Cotisation Apec pour les cadres : le plafond applicable est 4 fois le plafond de la Sécurité sociale."
-        }
-      ]
-    },
-    "note": "plafond_journalier : la tranche A journalière d'un intermittent (216 € par jour travaillé) ; au-delà, la T2 jusqu'à 8 plafonds, l'Apec dans la limite de 4 plafonds (`tranches_du_plafond`). La prévoyance des intermittents, cadres ou non, s'assied sur la tranche A journalière ; la retraite des non-cadres sur les plafonds annuels."
-  }
-    },
-    {
-      "depuis": "2026-01-01",
-      "valeur": {
-    "source": {
-      "sources": [
-        {
-          "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
-          "emetteur": "audiens",
-          "article": "p. 1, les plafonds des régimes",
-          "citation": "Prévoyance des intermittents du spectacle (cadres ou non-cadres)"
-        },
-        {
-          "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
-          "emetteur": "audiens",
-          "article": "p. 1",
-          "citation": "Plafond T1 = 220 €"
-        },
-        {
-          "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
-          "emetteur": "audiens",
-          "article": "p. 1",
-          "citation": "Sécurité sociale et 8 fois ce plafond (7 x T1)"
-        },
-        {
-          "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
-          "emetteur": "audiens",
-          "article": "p. 1, Apec",
-          "citation": "Cotisation Apec pour les cadres : le plafond applicable est 4 fois le plafond de la Sécurité sociale."
-        }
-      ]
-    },
-    "note": "plafond_journalier : la tranche A journalière d'un intermittent (220 € par jour travaillé) ; au-delà, la T2 jusqu'à 8 plafonds, l'Apec dans la limite de 4 plafonds (`tranches_du_plafond`). La prévoyance des intermittents, cadres ou non, s'assied sur la tranche A journalière ; la retraite des non-cadres sur les plafonds annuels."
-  }
-    }
-  ]
+  "quoi": "Le « Plafond Urssaf » du bas de bulletin n'est PAS cette valeur. Il vaut max(PSS mensuel x jours calendaires / jours du mois, PSS horaire x 12 x cachets) (`engagement::calcul::plafond_de_l_engagement`). La rubrique ci-dessous est le SMIC retenu pour la reduction generale (S21.G00.79.001 = 01), pas un plafond.\nLe 'plafond' declare en DSN (S21.G00.79.001='01') vaut SMIC horaire x 7 x nb de cachets. Verifie sur 70 contrats de 2021 a 2026.\nAssiette CSG = arrondi(brut x 0,9825 + brut x taux patronal prevoyance), UN SEUL arrondi, par rubrique de salaire. Ex. 260,00 -> 255,45 + 2,886 = 258,336 -> 258,34 ; cadre 250,00 (prevoyance sur la T1 220) -> 245,625 + 3,718 = 249,343 -> 249,34, la ou deux arrondis donneraient 249,35.\nTaux total (part patronale 9,75 + part salariale 2,40) porte dans l'AEM V5 et servant au calcul du montant de contribution declare.\nLes codes d'affectation S21.G00.78.005 s'incrementent de 3 par versement : 202/203 pour le 1er contrat du mois, 205/206 pour le 2e, etc. Meme regle que S21.G00.70.012.\n`statuts` : Le CORPS de ce bareme decrit les artistes (annexe 10) : l'abattement de 30 % de l'arrete du 24/01/1975 est cuit dans ses taux, il n'y est pas applique comme un facteur. Les autres statuts vivent dans `par_statut` et apportent leurs propres taux. Voir `bareme::bareme_du_statut`.\n`par_categorie` : Le statut categoriel (S21.G00.40.003 = 01, champ statut_categoriel_rc de la fiche) se combine au statut artiste / technicien : un cadre garde les taux Urssaf de son statut (abattus pour l'artiste, pleins pour le technicien, RGDU comprise) et change sa prevoyance, sa retraite complementaire et ses contributions cadres. Applique par bareme::bareme_cadre.\n`par_nature` : Un deuxieme axe, independant du statut. Le CORPS de ce bareme decrit un intermittent (Conges Spectacles, chomage majore, assiettes majorees pour conges) ; `par_statut` dit s'il est artiste ou technicien -- c'est-a-dire si ses taux Urssaf sont abattus de 30 % ; `par_nature` dit si son contrat est un CDDU ou un contrat permanent. Les deux s'empilent : un comedien en CDI garde ses taux abattus ET perd les Conges Spectacles. Applique par bareme::bareme_de_la_nature.\nLE SOCLE DE DROIT COMMUN DE L'ANNEE, livre avec le logiciel et le meme pour toutes les compagnies : taux Urssaf, Agirc-Arrco, chomage, CSG, plafond de la Securite sociale, SMIC, et les taux de la branche du spectacle (Conges Spectacles, prevoyance interbranche, formation, CASC). Ce qui est propre a une entreprise n'est PAS ici : son taux AT/MP notifie, et ce que son effectif change. Elle l'ecrit dans config/baremes/<annee>.json, que `moteur/baremes.fusionner` empile par-dessus celui-ci.\ntaux_atmp : LE taux AT/MP de l'etablissement, notifie chaque janvier par l'Assurance Maladie (compte AT/MP sur net-entreprises). Il est propre a l'etablissement  : il s'ecrit dans Configuration, et une annee que la configuration ne dit pas prend, pour un risque TC, le taux de l'arrete de l'annee (`risques_atmp`). Les rubriques `atmp` de ce socle portent leur FACTEUR et le moteur les remplit. ; effectif : Trois valeurs de ce socle sont ecrites pour une entreprise de MOINS DE ONZE salaries : le FNAL a 0,10 % (0,50 % a partir de 50 salaries), la contribution a la formation professionnelle des permanents a 0,55 % (1,00 % a partir de 11), et le `tdelta` de la reduction generale, 0,3781 au FNAL 0,10 (0,3821 au FNAL 0,50). Au-dela d'un seuil que l'effectif franchit, le moteur pose lui-meme les valeurs que la section `seuils_effectif` porte (`au_dela`, chacune avec son texte) ; la compagnie n'ecrit rien. ; _comment : La surcouche se fond cle par cle. Une rubrique se reprend par son `id`, une cotisation DSN par son `code81` (et son `affectation` s'il y en a une) : on n'ecrit que ce qui change. Exemple : {\"annee\": 2026, \"rubriques\": {\"autres_2\": {\"taux_pat\": 0.35}}}\n`versement_mobilite` : ce socle n'en porte pas : son taux est celui de la commune. A partir de onze salaries, ses taux (le versement mobilite, l'additionnel, le regional et rural) se lisent dans la table de l'Urssaf livree (`versement-mobilite.csv`, `droit::mobilite`) pour la commune de l'adresse du siege, et le moteur porte chacun au bulletin, dans la DSN (081, 082, 918, sous la base 57) et au bordereau (CTP 900 et 921, 901 et 927, 820 et 822).\n`par_organisation_patronale` : L'ADHESION A UNE ORGANISATION PATRONALE est un fait d'entreprise, comme sa convention collective, et elle change des taux : un accord signe par une organisation d'employeurs s'applique d'abord a ses adherents, avant toute extension. La fiche Employeur le dit (`organisation_patronale`) et, jusqu'au 21/09/2026, personne ne le lisait -- la compagnie fictive `privee-syndeac` sortait sa DSN aux taux de droit commun, sans un mot.\nLa meme que pour `par_convention` : une organisation SANS couche ici fait REFUSER, et une couche `applicable: false` aussi. Une compagnie qui n'adhere a rien laisse le champ vide, et rien ne change pour elle. Chaque couche dit, population par population d'INTERMITTENTS non cadres (`artiste`, `technicien`), le taux GLOBAL de la retraite complementaire en tranche 1 que l'adhesion impose ; sa repartition employeur / salarie se lit dans `retraite_t1_repartition` selon la convention de l'entreprise, et la CEG s'y ajoute telle quelle. `bareme::bareme_retraite_t1` l'empile (apres le statut et la nature, avant la categorie) ; un CADRE intermittent d'une population visee est refuse : le tableau ne distingue pas les cadres parmi les intermittents, alors que le taux d'un cadre intermittent n'est pas celui d'un non cadre.\n`par_convention` : LA BIFURCATION PAR CONVENTION COLLECTIVE. Le corps de ce socle porte le droit commun et ce qui vaut pour tout le spectacle : Conges Spectacles 15,50 %, chomage des annexes 8 et 10, prevoyance interbranche des intermittents non cadres, formation intermittents 2,00 %, Thalie Sante. Ce qui depend de LA CONVENTION de l'entreprise est ici, une couche par IDCC, et c'est la fiche Employeur (`idcc`) qui choisit -- pas le code. `moteur/baremes.bareme` l'empile entre le socle et le fichier de la compagnie.\nUne convention SANS couche ici fait REFUSER le moteur. C'est le point : payer un salarie d'une autre branche avec les cotisations de la 3090 -- une CASC-SVP qu'il ne doit pas, un FNAS qu'il doit et qui manque -- ne se verrait sur aucun bulletin. Une couche `applicable: false` refuse aussi : ses nombres sont releves, pas confirmes.\nTout ce qui ne depend pas de la convention : les taux Urssaf, l'Agirc-Arrco, la CSG, le plafond, le SMIC -- et les regimes du SPECTACLE qui sont interbranches : Conges Spectacles (15,50 %, la meme caisse pour la 3090 et la 1285), chomage 9,75 / 2,40 des annexes 8 et 10, prevoyance des intermittents NON CADRES (0,12 / 1,11 en TA, identique dans les deux conventions -- verifie sur les taux Audiens 2026), formation professionnelle des intermittents 2,00 %, medecine du travail Thalie Sante 0,42 %."
 }

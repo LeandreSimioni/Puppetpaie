@@ -1,21 +1,15 @@
 //! LES PLAFONDS D'UNE PAIE : ses tranches sous le plafond de la securite sociale, et celles d'un intermittent, au jour.
 
 use droit::plafond::{AssiettesPlafonnees, RemunerationsRegularisees};
-use socle::echec::{Echec, R};
 use socle::grandeurs::{Coefficient, Jours, Montant, MontantUnitaire};
 
 use crate::entrees::{DejaDansLeMois, Entrees};
-
-/// Le bareme de l'annee n'a pas la case `nom`, que le calcul lit.
-pub(crate) fn plafond_de_l_annee_manque(nom: &str) -> Echec {
-    socle::fichiers::absent(nom)
-}
 
 /// LES ASSIETTES PLAFONNEES de la paie `e` (`droit::plafond::assiettes_plafonnees`, le seul endroit ou elles se
 /// calculent), pour les cotisations qui s'assoient sur `cotisations` et la CSG qui s'assoit sur `brut_csg` :
 /// regularisees sur l'annee civile pour une paie qui se regularise (`Entrees::plafonnement`).
 pub(crate) fn plafonnees(e: &Entrees, cotisations: Montant, brut_csg: Montant) -> AssiettesPlafonnees {
-    let limite_csg = e.bareme.limite_abattement_csg.plafonds;
+    let limite_csg = e.bareme.limite_abattement_csg.nombre();
     droit::plafond::assiettes_plafonnees(RemunerationsRegularisees { cotisations, brut: brut_csg }, e.plafond_urssaf, limite_csg, &e.bareme.tranches_du_plafond, &e.plafonnement)
 }
 
@@ -38,15 +32,15 @@ pub(crate) struct Journalier<'a> {
 }
 
 impl<'a> Journalier<'a> {
-    pub fn de(e: &'a Entrees) -> R<Journalier<'a>> {
+    pub fn de(e: &'a Entrees) -> Journalier<'a> {
         let bar = e.bareme;
         let limite = match bar.limite_du_plafond_journalier.as_ref().map(|l| l.dans_la_limite_du).filter(|_| !e.nature.mensuelle()) {
             Some(droit::forme_bareme::PlafondQuiLimite::PlafondMensuel) => {
-                Some((bar.plafond_securite_sociale.as_ref().ok_or_else(|| plafond_de_l_annee_manque("plafond_securite_sociale"))?.mensuel, &e.deja_dans_le_mois))
+                Some((bar.plafond_securite_sociale.mensuel(), &e.deja_dans_le_mois))
             }
             None => None,
         };
-        Ok(Journalier { jours: e.jours, limite })
+        Journalier { jours: e.jours, limite }
     }
 
     /// Le montant que ce contrat peut cotiser jusqu'a `n` plafonds : `n` fois ses plafonds journaliers `p`, dans la limite

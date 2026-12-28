@@ -1363,7 +1363,7 @@ Les taux de vieillesse et de famille sont les taux de droit commun réduits de
 5,985 ≈ 5,990 ; 6,90 × 0,70 = 4,83 ; 5,25 × 0,70 = 3,675 ≈ 3,680).
 
 **Le plafond de Sécurité sociale est dans le barème** (`plafond_securite_sociale`
-: `{"mensuel": 4005, "horaire": 30}`, source BOSS). Le module
+: sa valeur de chaque mois, et les 1 607 heures de l'année, d'où se tirent l'annuel et l'horaire, CSS D. 242-19). Le module
 (`droit/src/plafond.rs`) ne porte que la règle, et
 `calcul::plafond_de_l_engagement` en est la seule source : le bas du bulletin,
 les bases du calcul, la DSN et le bordereau la suivent. La règle, telle que
@@ -2326,7 +2326,7 @@ dans ses tranches journalières (`cet_si_depasse`, `Assiette::Cet`).
 plafonds annuels qui doivent être retenus, quelle que soit la durée du travail » ; circulaire Agirc-Arrco 2018-09-DC,
 annexe A, art. 1 : « dans les limites annuelles des assiettes T1 et T2 ») : ses lignes `retraite_t1`, `retraite_t2` et
 `cet` (le corps du barème et `par_statut.technicien`) sont sur `t1_annuelle`, `t2_annuelle` et `cet_annuelle`, ses
-tranches de l'année chez la compagnie sous le plafond annuel (`plafond_securite_sociale.annuel`), calculées par le même
+tranches de l'année chez la compagnie sous le plafond annuel (`PlafondSecuriteSociale::annuel`), calculées par le même
 chemin qu'une paie qui se régularise (`droit::plafond::tranches_sous_le_plafond_annuel`) sur ses paies d'intermittent
 validées des mois d'avant (`conges::retraite_des_mois_anterieurs` ; une paie reprise d'un ancien logiciel n'y entre
 pas : l'année commence au premier mois payé ici), et les contrats précédents du mois. Le plafond de la Sécurité sociale de ses
@@ -2378,7 +2378,8 @@ config/effectifs.json                   son effectif, écrit par le moteur depui
 ```
 
 **Le socle est une seule suite de valeurs datées, sans année.** Chaque case de `bareme.json` est une liste
-`{depuis, valeur, source}`, la plus ancienne d'abord ; une valeur vaut de son `depuis` jusqu'au `depuis` suivant de la
+`{depuis, valeur}`, la plus ancienne d'abord ; la première vaut depuis le début de nos données (`debut`), et chaque
+`depuis` qui suit se lit dans le texte de sa valeur, comme elle (`datee::regle`) ; une valeur vaut de son `depuis` jusqu'au `depuis` suivant de la
 même case (une `valeur` nulle finit la case). Une case qui n'a jamais changé n'a qu'une valeur ; un bloc qui change
 d'un coup est une seule valeur datée. Lu à un jour (`forme_bareme::lire_le_socle`), chaque case donne sa valeur de ce
 jour ; les `depuis` font les époques (`EpoquesDuBareme`). Une case facultative qui n'a pas encore de valeur ce jour-là

@@ -98,7 +98,7 @@ pub(crate) struct Garanties {
 /// 7.3 : LES GARANTIES COLLECTIVES de la paie `e`, sur ses tranches `regularisees`.
 pub(crate) fn garanties(e: &Entrees, brut: Montant, regularisees: &Regularisees, journalier: &Journalier) -> R<Garanties> {
     let (nat, bar) = (e.nature, e.bareme);
-    let plafond_journalier = bar.plafond_journalier;
+    let pj = bar.plafond_journalier.montant;
     // 7.3 : la prevoyance dans l'assiette CSG ; un stagiaire n'en a pas (`bareme::bareme_du_stage`).
     let prev = match bar.rubrique(&PREVOYANCE) {
         _ if nat.stage() => None,
@@ -120,7 +120,7 @@ pub(crate) fn garanties(e: &Entrees, brut: Montant, regularisees: &Regularisees,
     // sur cette base (plus bas).
     let base_prevoyance = match prev.map(|(p, _)| p.base) {
         None => Montant::ZERO,
-        Some(Some(Assiette::T1Journaliere)) if !nat.mensuelle() => brut.min(journalier.t1(plafond_journalier.ok_or_else(|| socle::fichiers::absent("plafond_journalier"))?)),
+        Some(Some(Assiette::T1Journaliere)) if !nat.mensuelle() => brut.min(journalier.t1(pj)),
         Some(Some(Assiette::T1Mensuelle)) if nat.mensuelle() => regularisees.t1,
         Some(Some(Assiette::Brut)) => brut,
         Some(autre) => {
@@ -144,9 +144,9 @@ pub(crate) fn garanties(e: &Entrees, brut: Montant, regularisees: &Regularisees,
     for r in bar.rubriques_bulletin.iter().filter(|r| r.id != PREVOYANCE && garanties.contains(&r.id)) {
         let (id, Some(taux)) = (&r.id, part_patronale(r)) else { continue };
         let base = base_de(r)?;
-        let base_t2 = if let (Assiette::T2PrevoyanceJournaliere, Some(pj)) = (base, plafond_journalier.filter(|_| !nat.mensuelle())) {
+        let base_t2 = if base == Assiette::T2PrevoyanceJournaliere && !nat.mensuelle() {
             let t1 = journalier.t1(pj);
-            Some(Montant::ZERO.max(brut.min(journalier.jusqu_a(pj, Some(bar.tranches_du_plafond.t2_conventionnelle), |d| d.t1_et_tranche_b)) - t1))
+            Some(Montant::ZERO.max(brut.min(journalier.jusqu_a(pj, Some(bar.tranches_du_plafond.t2_conventionnelle.nombre()), |d| d.t1_et_tranche_b)) - t1))
         } else if base == Assiette::T2Conventionnelle && nat.mensuelle() {
             Some(regularisees.t2_conventionnelle)
         } else {

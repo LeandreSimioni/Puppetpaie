@@ -812,7 +812,7 @@ fn place_de(a: &IdentifiantDAffiliation) -> Result<PlaceDAffiliation, PlaceIllis
 }
 
 /// Les assiettes que le calcul a ecrites dans la paie, telles quelles : rien ne se recalcule.
-pub fn bases(p: &Paie, bar: &Pile) -> R<HashMap<Assiette, Montant>> {
+pub fn bases(p: &Paie) -> R<HashMap<Assiette, Montant>> {
     let b = &p.bases;
     let mut out = HashMap::new();
     // Une base en euros ; une base en heures n'est pas un montant que la DSN declare.
@@ -823,8 +823,8 @@ pub fn bases(p: &Paie, bar: &Pile) -> R<HashMap<Assiette, Montant>> {
     out.insert(Assiette::BrutX115, lue(Assiette::BrutX115)?);
     out.insert(Assiette::BrutX110, lue(Assiette::BrutX110)?);
     out.insert(Assiette::Zero, Montant::ZERO);
-    // La tranche 1 journaliere d'un intermittent (`calcul::calculer`, 7.6), quand la pile a un plafond journalier.
-    if bar.plafond_journalier.is_some() && !p.engagement.nat()?.mensuelle() {
+    // La tranche 1 journaliere d'un intermittent (`calcul::calculer`, 7.6).
+    if !p.engagement.nat()?.mensuelle() {
         out.insert(Assiette::T1Journaliere, lue(Assiette::T1Journaliere)?);
     }
     // Les assiettes plafonnees d'un intermittent (`calcul::calculer`, 7.6) : les bases 02 et 07 portent ce que le
@@ -1030,7 +1030,7 @@ pub fn cotisations(p: &Paie, bar: &BaremeDuMois) -> R<Vec<Cotisation>> {
     let exclus = roles_non_affilies(p, &bar.entreprise.fiche)?;
     let onze_au_debut = bar.entreprise.effectifs.doit_la_taxe_d_un_apprenti(p.engagement.contrat().debut().annee())?;
     let bar = bareme_de(p, bar)?;
-    let bases = bases(p, &bar)?;
+    let bases = bases(p)?;
     let mut out: Vec<Cotisation> = Vec::new();
     // La part patronale de la CET des 131 de la paie (sa base, son montant, son taux : `parts_patronales_agirc_arrco`), et
     // le 131 de l'assiette deplafonnee sous lequel elle se declare, une fois.
@@ -1145,7 +1145,7 @@ pub fn cotisations(p: &Paie, bar: &BaremeDuMois) -> R<Vec<Cotisation>> {
     // LA CONTRIBUTION SUR L'INDEMNITE DE RUPTURE (093), sous la base 03, si et seulement si la paie en porte l'assiette ; a
     // l'Urssaf, comme la maladie sous la meme base.
     if let Some(assiette) = base_de_la_paie(p, Assiette::ContributionDeRupture)? {
-        let regle = bar.contribution_de_rupture.as_ref().ok_or_else(|| socle::echec::livree(&droit::contexte::BAREME, "contribution_de_rupture"))?;
+        let regle = &bar.contribution_de_rupture;
         let rang = out
             .iter()
             .rposition(|c| c.bloc78 == regle.bloc78 && c.code81 == Some(CodeCotisation81::AssuranceMaladie))
@@ -3078,7 +3078,7 @@ pub fn autre_revenu(f: &mut Fichier, p: &Paie, bar: &BaremeDuMois, periode: &Per
             // Le taux couvre la prevoyance du statut ; une garantie qu'une couche range avec elle (la tranche B d'un
             // cadre technicien de la CCNEAC, XII.2.2.2) est aussi « incluse dans la base CSG » : sa part patronale s'ajoute.
             CotisationSupplementaire::SurUneBase(t) => {
-                let sur_la_base = base(&bases(p, &bp)?, t.base)?.fois_taux(t.taux_sur_la_base).au_centime();
+                let sur_la_base = base(&bases(p)?, t.base)?.fois_taux(t.taux_sur_la_base).au_centime();
                 if type_54 == AutreElementDeRevenuBrut::CotisationPrevoyanceRetraiteSupplementaire {
                     let ajoutees: Vec<IdDeCotisation> = bp.garanties_de_prevoyance().into_iter().filter(|g| *g != PREVOYANCE).collect();
                     sur_la_base + somme_lignes(p, &ajoutees, true)
@@ -4650,7 +4650,7 @@ fn assiettes_ctp(paies: &[&Paie], bar: &BaremeDuMois) -> R<HashMap<CleCtp, Monta
     let non_resident: Vec<bool> = paies.iter().map(|p| p.salarie.champs.domicile_fiscal() != droit::fiche::DomicileFiscal::EnFrance).collect();
     let mut b = Vec::new();
     for p in paies {
-        let mut x = bases(p, &*bareme_de(p, bar)?)?;
+        let mut x = bases(p)?;
         if non_resident[b.len()] {
             x.insert(Assiette::Csg, Montant::ZERO);
         }
@@ -5015,7 +5015,7 @@ contrairement à celle d'un intermittent. Aucune saisie de la compagnie ne le co
     for p in paies {
         let pile = bareme_de(p, bar)?;
         let de_l_artiste = PopulationDuBordereau::de(p)? == PopulationDuBordereau::Artiste;
-        let bases_de_p = bases(p, &pile)?;
+        let bases_de_p = bases(p)?;
         for c in pile.cotisations_dsn.iter().filter(|c| c.bloc78 == BaseAssujettie::VersementMobilite) {
             let sorte = c.code81.and_then(bareme::SorteDeMobilite::du_code81).ok_or_else(|| socle::fichiers::absent("cotisations_dsn[57].code81"))?;
             let commune = c.code_insee.clone().ok_or_else(|| socle::fichiers::absent("cotisations_dsn[57].code_insee"))?;
@@ -5206,15 +5206,11 @@ fn ctp_de_regularisation(code: &CodeCtp, siens: &[&Regularisation], rappels: &[&
 }
 
 /// Le forfait social du bareme du mois d'origine (son taux, son CTP de regularisation), lu sur la pile d'un des contrats
-/// corriges, comme `ctp_de_regularisation` : la pile de tout contrat le porte des annees ou le bareme le date
-/// (`bareme::bareme_forfait_social`). Aucun : `None`.
+/// corriges, comme `ctp_de_regularisation` : la pile de tout contrat le porte (`bareme::bareme_forfait_social`). Aucune
+/// paie : `None`.
 fn forfait_social_du_mois(siens: &[&Regularisation], rappels: &[&Paie], bar: &BaremeDuMois) -> R<Option<droit::forme_bareme::ForfaitSocial>> {
-    for p in siens.iter().flat_map(|r| r.apres.elementaires().into_iter().chain(r.avant.elementaires())).chain(rappels.iter().copied()) {
-        if let Some(fs) = bareme_de(p, bar)?.forfait_social.clone() {
-            return Ok(Some(fs));
-        }
-    }
-    Ok(None)
+    let mut paies = siens.iter().flat_map(|r| r.apres.elementaires().into_iter().chain(r.avant.elementaires())).chain(rappels.iter().copied());
+    paies.next().map(|p| Ok(bareme_de(p, bar)?.forfait_social.clone())).transpose()
 }
 
 /// S21.G00.20.002 d'un versement : la reference de l'organisme, le compte France Travail de la fiche Employeur.
@@ -5765,7 +5761,6 @@ fn solde_taxe_apprentissage(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
     if mois.numero() != 4 {
         return Ok(None);
     }
-    let Some(taux) = bar.solde_taxe_apprentissage.as_ref().map(|s| s.taux) else { return Ok(None) };
     if !orgs.ctp_urssaf().iter().any(|c| c.code == CTP_TAXE_PRINCIPALE) {
         return Ok(None);
     }
@@ -5783,7 +5778,7 @@ fn solde_taxe_apprentissage(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         .iter()
         .find_map(|c| c.org.clone().filter(|_| c.code81 == Some(CodeCotisation81::AssuranceMaladie)))
         .ok_or_else(|| socle::refus!("Le solde de la taxe d'apprentissage se déclare à l'Urssaf (81.002), et le barème ne nomme l'Urssaf sur aucune cotisation 075. Rien n'est écrit."))?;
-    let montant = assiette.fois_taux(taux).au_centime();
+    let montant = assiette.fois_taux(bar.solde_taxe_apprentissage.taux).au_centime();
     Ok(Some(SoldeTa { annee, assiette, montant, org }))
 }
 

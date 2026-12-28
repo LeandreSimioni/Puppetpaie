@@ -124,12 +124,8 @@ impl TauxConnus {
         if let Some(r) = &pile.regime_local_alsace_moselle {
             self.note(&REGIME_LOCAL, Part::TauxSal, Some(r.taux_sal));
         }
-        if let Some(f) = &pile.forfait_social {
-            self.note(&FORFAIT_SOCIAL, Part::TauxPat, Some(f.taux_pat));
-        }
-        if let Some(c) = &pile.contribution_de_rupture {
-            self.note(&CONTRIBUTION_DE_RUPTURE, Part::TauxPat, Some(c.taux_pat));
-        }
+        self.note(&FORFAIT_SOCIAL, Part::TauxPat, Some(pile.forfait_social.taux_pat));
+        self.note(&CONTRIBUTION_DE_RUPTURE, Part::TauxPat, Some(pile.contribution_de_rupture.taux_pat));
         for t in pile.non_residents.iter().flat_map(|n| n.maladie.values()) {
             self.note(&MALADIE, Part::TauxSal, Some(*t));
         }
@@ -153,10 +149,9 @@ impl TauxConnus {
     /// La majoration du chomage d'un CDDU court, comprise dans le taux du corps (`bareme::bareme_majoration_chomage`) : ce
     /// taux sans elle. Lue avant les natures et le chomage hors des annexes, qui ne la portent pas.
     fn sans_la_majoration_du_chomage(&mut self, pile: &Pile) {
-        if let Some(m) = &pile.majoration_chomage_cddu {
-            for t in self.de_la_part(&m.rubrique, Part::TauxPat).filter(|t| *t > m.taux).collect::<Vec<_>>() {
-                self.note(&m.rubrique, Part::TauxPat, Some(t - m.taux));
-            }
+        let m = &pile.majoration_chomage_cddu;
+        for t in self.de_la_part(&m.rubrique, Part::TauxPat).filter(|t| *t > m.taux).collect::<Vec<_>>() {
+            self.note(&m.rubrique, Part::TauxPat, Some(t - m.taux));
         }
     }
 

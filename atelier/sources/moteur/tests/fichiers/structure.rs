@@ -1856,21 +1856,6 @@ fn une_convention_s_ouvre_sans_se_charger_entiere() {
     assert!(trop_lourdes.is_empty(), "des conventions se chargent entieres : {}", trop_lourdes.join("\n"));
 }
 
-/// LE BAREME LIVRE EST UNE SUITE DE VALEURS DATEES : chaque case de `logiciel/donnees/bareme.json` est une liste de
-/// `{ depuis, valeur, source }`, de la plus ancienne a la plus recente (sa lecture le refuse sinon), et le bareme se lit
-/// a chacun des jours ou il change (`droit::forme_bareme::jours_du_bareme`, `droit::contexte::socle_livre_au`) : une
-/// valeur deposee qui ne se lirait qu'a son jour ne passe pas.
-#[test]
-fn chaque_socle_livre_est_range() {
-    let aujourdhui = droit::contexte::aujourdhui().unwrap_or_else(|e| panic!("{}", e.en_lignes()));
-    let jours = droit::forme_bareme::jours_du_bareme(&aujourdhui).unwrap_or_else(|e| panic!("{}", e.en_lignes())).unwrap_or_else(|s| panic!("{}", socle::echec::Echec::from(s).en_lignes()));
-    for jour in jours {
-        if let Err(s) = droit::contexte::socle_livre_au(&jour).unwrap_or_else(|e| panic!("au {} : {}", jour.iso(), e.en_lignes())) {
-            panic!("le barème livré ne se lit pas au {} : {}", jour.iso(), socle::echec::Echec::from(s).en_lignes());
-        }
-    }
-}
-
 /// LE LECTEUR DES PIECES EN IMAGE QUE LA FENETRE SERT EST CELUI DU DEPOT (`routes::import::lecteur`) : chacun de ses
 /// fichiers a, sous `atelier/site/droits/`, l'empreinte que le logiciel attend ; la fenetre ne sert rien d'autre.
 #[test]

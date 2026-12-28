@@ -14,7 +14,7 @@ use crate::assiette::Assiette;
 use crate::base_assujettie::BaseAssujettie;
 use crate::code_cotisation::CodeCotisation81;
 use crate::natures::{AuMois, Nature};
-use crate::avis::{texte_de, Avis};
+use crate::avis::Avis;
 use crate::dit;
 use crate::source::Fondement;
 use crate::fiche::{CaseARemplir, CaseEntreprise, ChampsEntreprise, Lue, ChampsSalarie, Etablissement, Nic, SalarieDuContrat, Siret, Statut, StatutCategorielRc, IDCC_3090};
@@ -412,7 +412,7 @@ section par_nature['{}'].cpf_cdd qui dise son taux et sa cotisation. Rien n'est 
 /// contrat qui ne la doit pas paie la ligne sans elle et ne declare pas la cotisation. Une pile qui ne la porte pas (un
 /// permanent) n'a rien a retirer.
 pub fn bareme_majoration_chomage(mut bar: Pile, due: bool) -> R<Pile> {
-    let Some(sec) = bar.majoration_chomage_cddu.clone() else { return Ok(bar) };
+    let sec = bar.majoration_chomage_cddu.clone();
     let porte = bar.cotisations_dsn.iter().any(|c| c.code81 == Some(sec.code81));
     if due || !porte {
         return Ok(bar);
@@ -584,29 +584,19 @@ pub fn bareme_taxe_apprentissage_en_zone(mut bar: Pile, ent: &ChampsEntreprise, 
     if !portee {
         return Ok(bar);
     }
-    let Some(zone) = bar.taxe_apprentissage_alsace_moselle.clone() else {
-        return Err(refus(
-            socle::du_logiciel!("Le barème de l'année ne porte pas le taux de la taxe d'apprentissage d'Alsace-Moselle."),
-            format!(
-                "Barème {} : le salarié travaille dans un établissement du Bas-Rhin, du Haut-Rhin ou de la Moselle, et le \
-barème ne porte pas le taux de la taxe d'apprentissage de ces départements (`taxe_apprentissage_alsace_moselle`, C. trav. \
-L. 6241-1-1, II). Rien n'est calculé.",
-                annee(&bar)
-            ),
-        ));
-    };
+    let zone = bar.taxe_apprentissage_alsace_moselle.clone();
     // La ligne prend le taux de la zone avec son texte : la citation du taux hors zone ne la fonde plus.
     for r in bar.rubriques_bulletin.iter_mut().filter(|r| r.taxe_apprentissage == Some(true)) {
         r.taux_pat = Some(TauxDate(zone.taux));
         r.composants = None;
-        r.source = zone.source.clone();
-        r.note = zone.note.clone();
+        r.source = Some(zone.source.clone());
+        r.note = None;
     }
     for c in bar.cotisations_dsn.iter_mut().filter(|c| est_la_taxe(c)) {
         c.taux = Some(TauxDate(zone.taux));
         c.composants = None;
-        c.source = zone.source.clone();
-        c.note = zone.note.clone();
+        c.source = Some(zone.source.clone());
+        c.note = None;
     }
     Ok(bar)
 }
@@ -820,8 +810,8 @@ pub fn ayants_droit(sal: &SalarieDuContrat, choix: &crate::fiche::SanteSvp) -> R
 /// CE QUE L'EMPLOYEUR PAIE DE LA COMPLEMENTAIRE SANTE : la part que la compagnie a decidee, qu'elle seule connait, et ce que
 /// la paie en dit quand elle est sous le minimum de la loi.
 fn part_de_l_employeur_a_la_sante(bar: &Pile, choix: Option<&crate::fiche::SantePermanents>) -> R<(Coefficient, Option<Avis>)> {
-    let legale = bar.sante_obligatoire.as_ref().ok_or_else(|| socle::fichiers::absent("sante_obligatoire"))?;
-    let (minimum, source) = (legale.part_employeur_minimum, texte_de(&legale.source, &crate::contexte::BAREME, "sante_obligatoire")?);
+    let legale = &bar.sante_obligatoire;
+    let (minimum, source) = (legale.part_employeur_minimum.de(Taux::CENT_POUR_CENT), &legale.source);
     let Some(part) = choix.and_then(|c| c.part_patronale.dite()).copied() else {
         return Err(socle::refus!(
             "Fiche Employeur, « Santé des permanents », part employeur : à remplir (au moins {} %) ; elle est sur le contrat de complémentaire santé de la compagnie.",
@@ -1831,13 +1821,13 @@ pub fn bareme_vm(mut bar: Pile, sal: &SalarieDuContrat, fin_periode: &Jour) -> R
 }
 
 /// LE FORFAIT SOCIAL, au bulletin quand la compagnie le doit (`Pile::forfait_social_est_du`), et dans la DSN (base 05,
-/// cotisation 071) quand la paie le porte : la cotisation est sur la pile de tout contrat des annees ou le bareme le date,
+/// cotisation 071) quand la paie le porte : la cotisation est sur la pile de tout contrat,
 /// et la DSN ne declare que ce que la paie a calcule (`dsn::cotisations`), quel que soit l'effectif du jour ou elle se fait.
 /// Il est « à la charge de l’employeur » (BOSS, assiette generale, § 430) et porte sur les contributions de l'employeur
 /// aux garanties de prevoyance et de sante de la paie (`Assiette::ForfaitSocial`, que le calcul pose : BOSS, protection
 /// sociale complementaire, § 50).
 pub fn bareme_forfait_social(mut bar: Pile) -> R<Pile> {
-    let Some(fs) = bar.forfait_social.clone() else { return Ok(bar) };
+    let fs = bar.forfait_social.clone();
     let org = org_urssaf(&bar)?;
     if bar.forfait_social_est_du()? {
         bar.rubriques_bulletin.push(Rubrique {

@@ -4937,9 +4937,9 @@ fn droits_des_pieces(inst: &Path, ecartees: Ecartees) -> R<DroitsDesPieces> {
 
 /// Le plafond de la Securite sociale de l'annee `an`, tel que le bareme livre le porte a son 1er janvier.
 fn pss(an: Annee) -> R<droit::plafond::Pss> {
-    match droit::contexte::socle_livre_au(&an.premier_jour())?.ok().and_then(|p| p.plafond_securite_sociale.clone()) {
-        Some(x) => Ok(droit::plafond::Pss::en_euros_entiers(x.mensuel, x.horaire)),
-        None => Err(socle::refus!("le plafond de la Sécurité sociale de {} manque", an)),
+    match droit::contexte::socle_livre_au(&an.premier_jour())? {
+        Ok(socle) => Ok(socle.plafond_securite_sociale.pss()),
+        Err(_) => Err(socle::refus!("le plafond de la Sécurité sociale de {} manque", an)),
     }
 }
 
@@ -5722,9 +5722,9 @@ fn estimer(
     }
     let du_salaire: Vec<&&PaieComptee> = paies.iter().filter(|x| !x.d_enseignement() && x.brut.is_some()).collect();
     let annee = fin.annee();
-    let pss_annuel = match droit::contexte::socle_livre_au(&annee.premier_jour())?.ok().and_then(|s| s.plafond_securite_sociale.clone()) {
-        Some(x) => x.annuel,
-        None => return Ok(Err(format!("le plafond de la Sécurité sociale de {} manque", annee))),
+    let pss_annuel = match droit::contexte::socle_livre_au(&annee.premier_jour())? {
+        Ok(socle) => socle.plafond_securite_sociale.annuel(),
+        Err(_) => return Ok(Err(format!("le plafond de la Sécurité sociale de {} manque", annee))),
     };
     for x in du_salaire.iter().filter(|x| x.brut_de_reference() != x.brut) {
         if let Some(e) = x.salaire_d_enseignement {

@@ -24,7 +24,7 @@ fn ce_qui_est_releve_pour_un_metier_designe_ce_que_les_autres_fichiers_portent()
         .as_array()
         .unwrap()
         .iter()
-        .map(|d| (d["depuis"].as_str().unwrap().to_string(), serde_json::json!({ "par_convention": d["valeur"] })))
+        .map(|d| (match d.get("depuis") { Some(jour) => jour, None => &livre["debut"] }.to_string(), serde_json::json!({ "par_convention": d["valeur"] })))
         .collect();
     let mut fautes = Vec::new();
     let mut vus = 0;

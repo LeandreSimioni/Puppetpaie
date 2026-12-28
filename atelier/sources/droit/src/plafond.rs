@@ -273,11 +273,11 @@ impl Regularisees {
     /// `limite_csg` le nombre de plafonds sous lequel la CSG abat, `tranches` les bornes des tranches (le bareme).
     fn sous(remuneration: Montant, plafond: Montant, limite_csg: Coefficient, tranches: &TranchesDuPlafond) -> Regularisees {
         let zero = Montant::ZERO;
-        let haut_t2 = plafond * tranches.t2;
+        let haut_t2 = plafond * tranches.t2.nombre();
         Regularisees {
             t1: remuneration.min(plafond),
             t2: zero.max(remuneration.min(haut_t2) - plafond),
-            t2_conventionnelle: zero.max(remuneration.min(plafond * tranches.t2_conventionnelle) - plafond),
+            t2_conventionnelle: zero.max(remuneration.min(plafond * tranches.t2_conventionnelle.nombre()) - plafond),
             t1_t2: remuneration.min(haut_t2),
             cet: if remuneration > plafond { remuneration.min(haut_t2) } else { zero },
             abattue_csg: remuneration.min(plafond * limite_csg),
@@ -469,7 +469,7 @@ pub struct AssiettesPlafonnees {
 /// `engagement::calcul::DeductionForfaitaire::avant_abattement`) dans la limite des plafonds du chomage de la paie
 /// (`TranchesDuPlafond::chomage` fois `plafond`), sans regularisation (`AssiettesPlafonnees`).
 pub fn chomage(remuneration: Montant, plafond: Montant, tranches: &TranchesDuPlafond) -> Montant {
-    remuneration.min(plafond * tranches.chomage)
+    remuneration.min(plafond * tranches.chomage.nombre())
 }
 
 /// CE QUE LES PAIES DE L'ANNEE CIVILE D'UN SALARIE, CHEZ LA COMPAGNIE, COMPTENT POUR LA LIMITE D'EXCLUSION DE L'ASSIETTE DES
@@ -598,7 +598,7 @@ pub fn assiettes_plafonnees(
             }
         }
     };
-    AssiettesPlafonnees { regularisees, apec: c.min(plafond * tranches.apec) }
+    AssiettesPlafonnees { regularisees, apec: c.min(plafond * tranches.apec.nombre()) }
 }
 
 /// LES TRANCHES DE LA RETRAITE COMPLEMENTAIRE D'UNE PAIE D'INTERMITTENT, SUR LE PLAFOND DE L'ANNEE : la tranche 1, la

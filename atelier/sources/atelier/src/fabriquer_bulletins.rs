@@ -176,7 +176,7 @@ fn assiette_csg(brut: Montant, plafond: Montant, annee: socle::mois::Annee) -> R
         ));
     };
     let remunerations = droit::plafond::RemunerationsRegularisees::la_meme(brut);
-    let plafonnees = droit::plafond::assiettes_plafonnees(remunerations, plafond, pile.limite_abattement_csg.plafonds, &pile.tranches_du_plafond, &droit::plafond::Plafonnement::ParPaie);
+    let plafonnees = droit::plafond::assiettes_plafonnees(remunerations, plafond, pile.limite_abattement_csg.nombre(), &pile.tranches_du_plafond, &droit::plafond::Plafonnement::ParPaie);
     Ok(pile.assiette_csg(brut, brut, plafonnees.regularisees.abattue_csg).au_centime())
 }
 
@@ -192,8 +192,8 @@ fn table_boss() -> std::path::PathBuf {
 /// l'invente pas.
 fn pss(annee: socle::mois::Annee) -> R<droit::plafond::Pss> {
     let entier = droit::plafond::Pss::en_euros_entiers;
-    if let Some(p) = droit::contexte::socle_livre_au(&annee.premier_jour())?.ok().and_then(|pile| pile.plafond_securite_sociale.clone()) {
-        return Ok(entier(p.mensuel, p.horaire));
+    if let Ok(pile) = droit::contexte::socle_livre_au(&annee.premier_jour())? {
+        return Ok(pile.plafond_securite_sociale.pss());
     }
     let chemin = table_boss();
     let octets = std::fs::read(&chemin).map_err(|e| refus!("{} : {}", chemin.display(), e))?;

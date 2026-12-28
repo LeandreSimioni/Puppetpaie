@@ -10,7 +10,7 @@ use socle::grandeurs::Montant;
 use crate::deduction::{part_de_la_retraite, remuneration_de_la_retraite, retraite_abattue, Abattue};
 use crate::entrees::Entrees;
 use crate::garanties::Garanties;
-use crate::plafonds::{plafond_de_l_annee_manque, plafonnees};
+use crate::plafonds::plafonnees;
 
 /// Les assiettes d'un montant de salaire (§7.4) : celles qui se calculent par rubrique de salaire
 /// (`Assiette::par_rubrique`).
@@ -241,10 +241,8 @@ pub(crate) fn reintegrer_la_prevoyance(e: &Entrees, rubriques: &mut Rubriques, a
     let prevoyance_reintegree = if contribue.est_nul() && remuneration_soumise.est_nul() {
         Montant::ZERO
     } else {
-        let limite = bar.limite_prevoyance.as_ref().ok_or_else(|| plafond_de_l_annee_manque("limite_prevoyance"))?;
-        let plafond_annuel = bar.plafond_securite_sociale.as_ref().ok_or_else(|| plafond_de_l_annee_manque("plafond_securite_sociale"))?.annuel;
         let avant = e.prevoyance_d_avant.clone()?;
-        droit::plafond::prevoyance_a_reintegrer(limite, plafond_annuel, &avant, contribue, remuneration_soumise)
+        droit::plafond::prevoyance_a_reintegrer(&bar.limite_prevoyance, bar.plafond_securite_sociale.annuel(), &avant, contribue, remuneration_soumise)
     };
     let cotise = brut + prevoyance_reintegree;
     if prevoyance_reintegree.est_nul() {

@@ -1222,7 +1222,7 @@ Congés Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'e
         }
     }
     // CE QUE LE CALCUL LIT, une variable typee par fait (`Entrees`) : le contexte s'arrete ici.
-    let remuneration = remunerations(ctx, eng, &lb, bar.contribution_de_rupture.as_ref())?;
+    let remuneration = remunerations(ctx, eng, &lb, &bar.contribution_de_rupture)?;
     // Le plafond de la paie, le meme partout (`plafond_de_l_engagement`) : corrige a la quotite d'un temps partiel, sauf
     // renonciation de l'etablissement ou artiste (`plafond_temps_partiel`). Les assiettes plafonnees qu'il donne se
     // calculent a un seul endroit (`droit::plafond::assiettes_plafonnees`), regularisees sur l'annee civile pour une paie
@@ -1262,8 +1262,7 @@ Congés Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'e
         prevoyance_d_avant: prevoyance_de_l_annee(ctx, eng, &sal, v, &garanties_collectives(&bar)),
         retraite_d_avant: match ::calcul::assiettes::retraite_sur_l_annee(&bar) {
             true => {
-                let plafond_annuel = bar.plafond_securite_sociale.as_ref().ok_or_else(|| socle::fichiers::absent("plafond_securite_sociale"))?.annuel;
-                Some(annee_de_la_retraite(ctx, eng, &sal, plafond_annuel, v)?)
+                Some(annee_de_la_retraite(ctx, eng, &sal, bar.plafond_securite_sociale.annuel(), v)?)
             }
             false => None,
         },
@@ -1326,9 +1325,9 @@ Congés Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'e
 /// CE QUE LE CALCUL LIT DE CHAQUE LIGNE `lb` de la paie de `eng` (`Remuneration`) : son montant, ses heures, et ce que sa
 /// rubrique en fait. La nature d'une ligne hors assiette dit si elle est un revenu ; une nature qui ne le dit pas refuse
 /// (`Rubrique::hors_assiette`).
-fn remunerations(ctx: &Contexte, eng: &Engagement, lb: &[LigneBrut], contribution: Option<&droit::forme_bareme::ContributionDeRupture>) -> R<Vec<Remuneration>> {
+fn remunerations(ctx: &Contexte, eng: &Engagement, lb: &[LigneBrut], contribution: &droit::forme_bareme::ContributionDeRupture) -> R<Vec<Remuneration>> {
     let catalogues = ctx.lu.catalogues()?;
-    let rupture_qui_contribue = eng.motif_rupture.is_some_and(|m| contribution.is_some_and(|c| c.motifs.contains(&m)));
+    let rupture_qui_contribue = eng.motif_rupture.is_some_and(|m| contribution.motifs.contains(&m));
     eng.lignes
         .iter()
         .zip(lb)

@@ -37,8 +37,7 @@ fn du_au(d: Jour, f: Jour) -> Periode {
 fn table() -> HashMap<Annee, Pss> {
     let mut t = HashMap::new();
     for annee in [l_annee("2025"), l_annee("2026")] {
-        let p = droit::contexte::socle_livre_au(&annee.premier_jour()).unwrap().unwrap().plafond_securite_sociale.clone().unwrap();
-        t.insert(annee, Pss::en_euros_entiers(p.mensuel, p.horaire));
+        t.insert(annee, droit::contexte::socle_livre_au(&annee.premier_jour()).unwrap().unwrap().plafond_securite_sociale.pss());
     }
     t
 }
@@ -145,14 +144,7 @@ fn bornes_incluses_et_exemples_des_bulletins() {
 fn la_regularisation_cumule_chaque_assiette_sur_sa_base_et_ses_paies() {
     use droit::plafond::{assiettes_plafonnees, AnneeAnterieure, Plafonnement, PorteesParLaPaie, Regularisees, RemunerationsRegularisees};
     let quatre = socle::grandeurs::lu::en_texte("4").unwrap();
-    let tranches = droit::forme_bareme::TranchesDuPlafond {
-        t2: socle::grandeurs::lu::en_texte("8").unwrap(),
-        t2_conventionnelle: quatre,
-        chomage: quatre,
-        apec: quatre,
-        source: None,
-        note: None,
-    };
+    let tranches = droit::contexte::socle_livre_au(&l_annee("2026").premier_jour()).unwrap().unwrap().tranches_du_plafond.clone();
     // Une paie : ses remunerations, son plafond, les assiettes qu'elle porte ; rend ses assiettes regularisees et les
     // ajoute a l'annee (une paie d'intermittent n'applique que la tranche 1 et la part abattue de la CSG).
     let payer = |annee: &mut AnneeAnterieure, cotisations: &str, brut: &str, plafond: &str, portees: PorteesParLaPaie| -> Regularisees {
@@ -198,8 +190,8 @@ fn la_regularisation_cumule_chaque_assiette_sur_sa_base_et_ses_paies() {
 fn la_limite_de_la_prevoyance_se_compte_sur_l_annee() {
     use droit::plafond::{limite_de_la_prevoyance, prevoyance_a_reintegrer, CumulDeLaPrevoyance};
     let pile = droit::contexte::socle_livre_au(&l_annee("2026").premier_jour()).unwrap().unwrap();
-    let limite = pile.limite_prevoyance.clone().unwrap();
-    let pass = pile.plafond_securite_sociale.as_ref().unwrap().annuel;
+    let limite = pile.limite_prevoyance.clone();
+    let pass = pile.plafond_securite_sociale.annuel();
     assert_eq!(pass, montant("48060"));
     assert_eq!(limite_de_la_prevoyance(&limite, pass, montant("24000")), montant("3244"));
     assert_eq!(limite_de_la_prevoyance(&limite, pass, montant("200000")), montant("5767"));

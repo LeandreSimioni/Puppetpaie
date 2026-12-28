@@ -1009,6 +1009,9 @@ lisent au-dessus du type, dans le code.
 | barème d'une compagnie pour une année, par époques | `droit::contexte::EpoquesDuBareme` | `droit/src/contexte.rs` |
 | variables du barème d'une compagnie pour une année | `droit::contexte::VariablesDuBareme` | `droit/src/contexte.rs` |
 | valeur datée du barème livré | `droit::forme_bareme::Datee<T>` | `droit/src/forme_bareme.rs` |
+| début du barème livré : rien ne se calcule avant | `droit::forme_bareme::Debut` | `droit/src/forme_bareme.rs` |
+| Smic horaire ; heures d'un cachet | `droit::forme_bareme::SmicHoraire`, `HeuresParCachet` | `droit/src/forme_bareme.rs` |
+| frais d'un déplacement que nul forfait ne fixe | `droit::forme_bareme::SansForfait` | `droit/src/forme_bareme.rs` |
 | ce que le `Contexte` d'une compagnie a lu de son dossier | `droit::contexte::LuDeLaCompagnie` | `droit/src/contexte.rs` |
 | limites de l'année du forfait mobilités durables | `droit::forme_bareme::ForfaitMobilitesDurables` | `droit/src/forme_bareme.rs` |
 | barème kilométrique de l'administration fiscale | `droit::forme_bareme::BaremeKilometrique`, `LigneKilometrique`, `TrancheKilometrique` | `droit/src/forme_bareme.rs` |
@@ -1195,9 +1198,12 @@ lisent au-dessus du type, dans le code.
 | mois où un employeur d'apprenti est exonéré de la taxe d'apprentissage | `engagement::taxe_apprentissage::MoisExoneresDeTaxe` | `engagement/src/taxe_apprentissage.rs` |
 | taxe d'apprentissage d'un mois : exonérée, due, pas établie (et pourquoi) | `engagement::taxe_apprentissage::TaxeDuMois` | `engagement/src/taxe_apprentissage.rs` |
 | taxe d'apprentissage en Alsace-Moselle | `droit::forme_bareme::TaxeApprentissageAlsaceMoselle` | `droit/src/forme_bareme.rs` |
-| limite de l'abattement de la CSG | `droit::forme_bareme::LimiteDeLAbattementCsg` | `droit/src/forme_bareme.rs` |
+| abattement de la CSG pour frais professionnels | `droit::forme_bareme::AbattementCsg` | `droit/src/forme_bareme.rs` |
+| limite dite en nombre de plafonds de la sécurité sociale | `droit::forme_bareme::TantDePlafonds` | `droit/src/forme_bareme.rs` |
 | régularisation du plafond | `droit::forme_bareme::RegularisationDuPlafond` | `droit/src/forme_bareme.rs` |
 | tranches du plafond | `droit::forme_bareme::TranchesDuPlafond` | `droit/src/forme_bareme.rs` |
+| plafond d'un jour travaillé d'un intermittent cadre | `droit::forme_bareme::PlafondJournalier` | `droit/src/forme_bareme.rs` |
+| plafond de la sécurité sociale : celui d'un mois, et les heures de l'année qui le divisent | `droit::forme_bareme::PlafondSecuriteSociale`, `PlafondMensuel`, `HeuresDUneAnnee` | `droit/src/forme_bareme.rs` |
 | limite des tranches journalières d'un intermittent | `droit::forme_bareme::LimiteDuPlafondJournalier`, `droit::forme_bareme::PlafondQuiLimite` | `droit/src/forme_bareme.rs` |
 | jours sans rémunération d'une paie, ou réduits par l'activité partielle | `droit::plafond::JoursSansRemuneration` | `droit/src/plafond.rs` |
 | assiettes plafonnées d'une paie | `droit::plafond::AssiettesPlafonnees`, `droit::plafond::Regularisees` | `droit/src/plafond.rs` |

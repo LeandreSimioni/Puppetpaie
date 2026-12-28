@@ -90,7 +90,7 @@ pub fn montant_au_bareme(b: &BaremeKilometrique, v: &Vehicule, d: Unites) -> R<M
             (None, false) => return Err(mal_livre("a une tranche sans fin avant la dernière")),
             (Some(j), _) if avant.is_some_and(|a| j <= a) => return Err(mal_livre("a des tranches qui ne se suivent pas")),
             (Some(j), _) if d > j => avant = Some(j),
-            _ => return Ok((d * t.par_km + t.plus).au_centime()),
+            _ => return Ok(t.montant(d)),
         }
     }
     Err(mal_livre("n'a pas de tranche pour cette distance"))

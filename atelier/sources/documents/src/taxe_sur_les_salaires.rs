@@ -94,7 +94,7 @@ pub fn assiette_d_une_paie_du_mois(p: &engagement::etats::PaieDuMois, bar: &droi
 /// compagnie aurait payee pour ce salarie, qui s'y ajouterait, n'est dite nulle part ; elle n'y est pas.
 pub fn assiette_d_une_reprise(brut: Option<Montant>, base_csg: Option<Montant>, bar: &droit::forme_bareme::Pile) -> Option<Montant> {
     let brut = brut?;
-    let abattu = (brut * bar.abattement_csg).au_centime();
+    let abattu = (brut * bar.abattement_csg.reste()).au_centime();
     let base_csg = match base_csg {
         Some(b) => b,
         None => abattu,

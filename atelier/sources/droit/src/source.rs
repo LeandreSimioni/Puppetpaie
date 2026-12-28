@@ -774,13 +774,21 @@ macro_rules! regle {
             }
         }
 
-        impl socle::valeur_de_texte::Regle for $nom $(where $($sorte: socle::valeur_de_texte::Designation,)*)? {}
+        impl socle::valeur_de_texte::Regle for $nom $(where $($sorte: socle::valeur_de_texte::Designation,)*)? {
+            fn citations(&self) -> Vec<&str> {
+                self.source.citations()
+            }
+        }
     };
 }
 pub(crate) use regle;
 
 /// UN TEXTE QUE LE CALCUL SUIT, seul : une regle sans valeur.
-impl socle::valeur_de_texte::Regle for Fondement {}
+impl socle::valeur_de_texte::Regle for Fondement {
+    fn citations(&self) -> Vec<&str> {
+        Fondement::citations(self)
+    }
+}
 
 /// UN GROUPE DE REGLES, et rien d'autre : chacun de ses champs est une regle (`socle::valeur_de_texte::Regle`), sinon il ne
 /// compile pas. Un nombre ne se glisse donc pas a cote de celles qui portent leurs mots. Ce qu'il `designe` dans le logiciel

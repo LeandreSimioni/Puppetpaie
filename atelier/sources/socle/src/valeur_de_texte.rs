@@ -4,7 +4,7 @@
 
 use crate::date::{Anciennete, Duree, EnJours, EnMois, HEURES_D_UN_JOUR, JOURS_D_UNE_SEMAINE, Jour, JoursOuvrables, JoursOuvres, MOIS_D_UNE_ANNEE, Unite};
 use crate::echec::R;
-use crate::grandeurs::{Cachets, Coefficient, Effectif, Grandeur, Heures, HeuresParUnite, Jours, Minutes, MoisDeSalaire, Montant, MontantUnitaire, NonNul, Services, Taux};
+use crate::grandeurs::{Cachets, Coefficient, Effectif, Grandeur, Heures, HeuresParUnite, Jours, Minutes, MoisDeSalaire, Montant, MontantUnitaire, NonNul, Services, Taux, Unites};
 use crate::mois::{Annee, Graphie, JourDUnMois, Mois, MoisDeLAnnee};
 use crate::num::Decimal;
 
@@ -27,7 +27,13 @@ pub trait ValeurDeTexte: Sized {
 /// un groupe ne contient que des regles (`droit::source::regles!`). Une grandeur seule n'en est pas une : posee a cote
 /// d'elles, elle ne compile pas.
 #[diagnostic::on_unimplemented(message = "« {Self} » n'est pas une règle : une valeur n'entre qu'avec les mots de son texte (`regle!`)")]
-pub trait Regle {}
+pub trait Regle {
+    /// Les mots de ses textes, qui disent aussi depuis quand elle vaut (`PriseDEffet`). Un groupe de regles n'en a pas a
+    /// lui : chacune des siennes a les siens.
+    fn citations(&self) -> Vec<&str> {
+        Vec::new()
+    }
+}
 
 impl<R: Regle> Regle for Vec<R> {}
 
@@ -377,6 +383,7 @@ grandeurs_de_texte! {
     MontantUnitaire => &["€", "euro"],
     Heures => &["heure", "h", "premières heure"],
     HeuresParUnite => &["heure", "h"],
+    Unites => &["km"],
     Jours => &["jour"],
     Cachets => &["cachet"],
     Services => &["service"],
@@ -405,7 +412,7 @@ impl NombreDeTexte for crate::grandeurs::Points {
 }
 
 /// UN MONTANT D'UNE CASE D'UN TABLEAU, dont l'unite est souvent dans l'en-tete : suivi de « € », ecrit au centime
-/// (« 119,83 »), ou le dernier de la ligne citee (« Chroniqueur 101 »). Un autre nombre de la ligne (un niveau, un
+/// (« 119,83 »), seul dans sa case (« ;4005; »), ou le dernier de la ligne citee (« Chroniqueur 101 »). Un autre nombre de la ligne (un niveau, un
 /// coefficient) n'en est donc pas un.
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
 pub struct MontantDUneCase(MontantUnitaire);
@@ -427,9 +434,21 @@ impl ValeurDeTexte for MontantDUneCase {
             let ecrit = &texte[avant.len()..texte.len() - apres.len()];
             let au_centime = ecrit.rsplit_once(',').is_some_and(|(_, c)| c.len() == 2);
             let fin = apres.trim_start();
-            au_centime || fin.is_empty() || fin.starts_with('€') || fin.starts_with('[')
+            let seul = avant.trim_end().ends_with(';') && fin.starts_with(';');
+            au_centime || seul || fin.is_empty() || fin.starts_with('€') || fin.starts_with("euro") || fin.starts_with('[')
         };
         nombre_dit_dans(&texte, crate::grandeurs::decimal(self.0), &d_une_case, &[])
+    }
+}
+
+/// Une grandeur qu'un texte fixe et qui divise : jamais nulle.
+impl<G: Grandeur + ValeurDeTexte> ValeurDeTexte for NonNul<G> {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<NonNul<G>, D::Error> {
+        NonNul::de(G::lue(d)?).ok_or_else(|| serde::de::Error::custom("un diviseur nul"))
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        self.grandeur().se_lit_dans(texte)
     }
 }
 
@@ -446,7 +465,7 @@ impl<G: Grandeur> Diviseur<G> {
 
 impl<G: Grandeur + ValeurDeTexte> ValeurDeTexte for Diviseur<G> {
     fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Diviseur<G>, D::Error> {
-        NonNul::de(G::lue(d)?).map(Diviseur).ok_or_else(|| serde::de::Error::custom("un diviseur nul"))
+        <NonNul<G> as ValeurDeTexte>::lue(d).map(Diviseur)
     }
 
     fn se_lit_dans(&self, texte: &str) -> bool {
@@ -454,7 +473,7 @@ impl<G: Grandeur + ValeurDeTexte> ValeurDeTexte for Diviseur<G> {
     }
 }
 
-/// TANT DE FOIS (« deux fois le montant annuel du plafond ») : son nombre.
+/// TANT DE FOIS (« deux fois le montant annuel du plafond », « l'équivalent de 4 plafonds ») : son nombre.
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
 pub struct Fois(Coefficient);
 
@@ -462,6 +481,11 @@ impl Fois {
     /// Ce montant, tant de fois.
     pub fn le_montant(self, m: Montant) -> Montant {
         m * self.0
+    }
+
+    /// Le nombre de fois.
+    pub fn nombre(self) -> Coefficient {
+        self.0
     }
 }
 
@@ -483,7 +507,7 @@ impl ValeurDeTexte for Fois {
 
 impl NombreDeTexte for Fois {
     fn se_lit_entre(self, texte: &str, entoure: &dyn Fn(&str, &str) -> bool) -> bool {
-        nombre_dit_dans(texte, crate::grandeurs::decimal(self.0), entoure, &["fois"])
+        nombre_dit_dans(texte, crate::grandeurs::decimal(self.0), entoure, &["fois", "plafond"])
     }
 }
 
@@ -1119,20 +1143,30 @@ impl ValeurDeTexte for Jour {
     }
 
     fn se_lit_dans(&self, texte: &str) -> bool {
-        // « 1er janvier 2026 », ou « 01012026 » dans une fiche de parametrage.
+        // « 1er janvier 2026 », « 01/01/2026 » ou « 2026-01-01 » dans une table, « 01012026 » dans une fiche de parametrage.
         let dit = self.dit().to_lowercase();
         code_dit_dans(texte, &self.jjmmaaaa())
+            || code_dit_dans(texte, &self.jj_mm_aaaa())
+            || code_dit_dans(texte, &self.iso())
             || a_plat(texte).split(&dit).collect::<Vec<_>>().windows(2).any(|w| !w[0].ends_with(|c: char| c.is_ascii_digit()) && !w[1].starts_with(|c: char| c.is_ascii_digit()))
     }
 }
 
-/// LE JOUR OU UNE REGLE PREND EFFET : celui que son texte dit, ou le premier jour de l'annee qui suit un jour qu'il dit (« à
-/// compter du premier jour de l'année suivant celle au cours de laquelle l'arrêté d'extension a paru »).
+/// LE JOUR OU UNE REGLE PREND EFFET : celui que son texte dit, le premier jour de l'annee qu'il dit (« soit pour 2026 »), ou
+/// celui de l'annee qui suit un jour qu'il dit (« à compter du premier jour de l'année suivant celle au cours de laquelle
+/// l'arrêté d'extension a paru »).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PriseDEffet {
     jour: Jour,
-    /// Le jour que le texte dit, quand la regle ne prend effet que l'annee suivante.
-    l_annee_qui_suit: Option<Jour>,
+    dite: PriseDite,
+}
+
+/// Comment un texte dit une prise d'effet.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum PriseDite {
+    LeJour,
+    LAnnee(Annee),
+    LAnneeQuiSuit(Jour),
 }
 
 impl PriseDEffet {
@@ -1147,29 +1181,32 @@ impl ValeurDeTexte for PriseDEffet {
         #[serde(untagged)]
         enum Ecrite {
             Le(Jour),
+            LAnnee { l_annee: Annee },
             LAnneeQuiSuit { l_annee_qui_suit: Jour },
         }
         Ok(match <Ecrite as serde::Deserialize>::deserialize(d)? {
-            Ecrite::Le(jour) => PriseDEffet { jour, l_annee_qui_suit: None },
+            Ecrite::Le(jour) => PriseDEffet { jour, dite: PriseDite::LeJour },
+            Ecrite::LAnnee { l_annee } => PriseDEffet { jour: l_annee.premier_jour(), dite: PriseDite::LAnnee(l_annee) },
             Ecrite::LAnneeQuiSuit { l_annee_qui_suit: dit } => {
                 let suivante = dit.annee().suivante().map_err(|e| serde::de::Error::custom(e.phrase))?;
-                PriseDEffet { jour: suivante.premier_jour(), l_annee_qui_suit: Some(dit) }
+                PriseDEffet { jour: suivante.premier_jour(), dite: PriseDite::LAnneeQuiSuit(dit) }
             }
         })
     }
 
     fn se_lit_dans(&self, texte: &str) -> bool {
-        match self.l_annee_qui_suit {
-            None => self.jour.se_lit_dans(texte),
-            Some(dit) => dit.se_lit_dans(texte) && dit_l_annee_suivante(texte),
+        match self.dite {
+            PriseDite::LeJour => self.jour.se_lit_dans(texte),
+            PriseDite::LAnnee(annee) => annee.se_lit_dans(texte),
+            PriseDite::LAnneeQuiSuit(dit) => dit.se_lit_dans(texte) && dit_l_annee_suivante(texte),
         }
     }
 
     /// Un texte dit la regle (« le premier jour de l'année suivant »), un autre le jour d'ou elle part.
     fn est_dite_par(&self, textes: &[&str]) -> bool {
-        match self.l_annee_qui_suit {
-            None => textes.iter().any(|t| self.se_lit_dans(t)),
-            Some(dit) => textes.iter().any(|t| dit.se_lit_dans(t)) && textes.iter().any(|t| dit_l_annee_suivante(t)),
+        match self.dite {
+            PriseDite::LeJour | PriseDite::LAnnee(_) => textes.iter().any(|t| self.se_lit_dans(t)),
+            PriseDite::LAnneeQuiSuit(dit) => textes.iter().any(|t| dit.se_lit_dans(t)) && textes.iter().any(|t| dit_l_annee_suivante(t)),
         }
     }
 }

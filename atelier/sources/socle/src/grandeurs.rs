@@ -631,6 +631,12 @@ impl Montant {
         (!h.0.is_zero()).then(|| MontantUnitaire(num::div(self.0, h.0)))
     }
 
+    /// Ce montant pour chacune des heures `h`, qui ne sont jamais nulles (le plafond annuel de la Securite sociale sur les
+    /// heures d'une annee : CSS D. 242-19).
+    pub fn pour_chacune_des_heures(self, h: NonNul<Heures>) -> MontantUnitaire {
+        MontantUnitaire(num::div(self.0, h.0.0))
+    }
+
     /// Ce montant divise par `c` (une reduction partagee par les points de sa formule) : montant / coefficient =
     /// montant ; `None` quand `c` est nul.
     pub fn sur(self, c: Coefficient) -> Option<Montant> {
@@ -1224,6 +1230,12 @@ impl MontantUnitaire {
     /// Sa partie entiere, sans arrondi (le plafond horaire de la Securite sociale, que le bareme lit en euros entiers).
     pub fn partie_entiere(self) -> MontantUnitaire {
         MontantUnitaire(self.0.trunc())
+    }
+
+    /// A L'EURO LE PLUS PROCHE, la moitie vers le haut, sans decimale : la valeur horaire du plafond de la Securite sociale
+    /// (CSS D. 242-19).
+    pub fn a_l_euro(self) -> MontantUnitaire {
+        MontantUnitaire(Montant(self.0).a_l_euro().0)
     }
 
     /// Ce montant d'une unite pour chacune des heures `h` qu'elle compte (le salaire mensuel sur les heures par mois : le

@@ -18,7 +18,7 @@ pub(crate) fn bases(e: &Entrees, rubriques: &Rubriques, base_csg: Montant, r: &R
     let (nat, bar) = (e.nature, e.bareme);
     let (brut, brut_csg, cotise, plafond_urssaf) = (rubriques.brut, rubriques.brut_csg, r.cotise, e.plafond_urssaf);
     let regularisees = r.plafonnees.regularisees;
-    let (plafond_journalier, maj115, zero) = (bar.plafond_journalier, bar.majoration_conges_115, Montant::ZERO);
+    let (pj, maj115, zero) = (bar.plafond_journalier.montant, bar.majoration_conges_115, Montant::ZERO);
     // L'assiette du chomage : le brut, et les frais que la deduction forfaitaire specifique reintegre, l'assiette de
     // securite sociale avant l'abattement (annexes VIII et X du 15/11/2024, art. 49 : les remunerations << entrant dans
     // l'assiette des cotisations de securite sociale >>, << prises en compte avant application de l'abattement >>,
@@ -49,7 +49,7 @@ pub(crate) fn bases(e: &Entrees, rubriques: &Rubriques, base_csg: Montant, r: &R
         bases.insert(Assiette::ForfaitSocial, assiette);
     }
     // Les tranches journalieres d'un intermittent (Audiens, Parametres : « le plafond applicable est le plafond journalier »).
-    if let Some(pj) = plafond_journalier.filter(|_| !nat.mensuelle()) {
+    if !nat.mensuelle() {
         let t1 = journalier.t1(pj);
         bases.insert(Assiette::T1Journaliere, brut.min(t1));
         // La tranche B de la prevoyance, de un a quatre plafonds (« Tranche du salaire brut comprise entre 1 et 4 PMSS »,
@@ -58,15 +58,15 @@ pub(crate) fn bases(e: &Entrees, rubriques: &Rubriques, base_csg: Montant, r: &R
         // sur le plafond journalier de tout intermittent (Parametres Audiens 2026, p. 1 : « le plafond applicable est le
         // plafond journalier - dans la limite du plafond mensuel »). Thalie Sante la prend pour tous (fiche Audiens 139,
         // `<TBPrev>`), la tranche B d'un cadre technicien de la CCNEAC aussi (XII.2.2.2).
-        bases.insert(Assiette::T2PrevoyanceJournaliere, zero.max(brut.min(journalier.jusqu_a(pj, Some(bar.tranches_du_plafond.t2_conventionnelle), |d| d.t1_et_tranche_b)) - t1));
+        bases.insert(Assiette::T2PrevoyanceJournaliere, zero.max(brut.min(journalier.jusqu_a(pj, Some(bar.tranches_du_plafond.t2_conventionnelle.nombre()), |d| d.t1_et_tranche_b)) - t1));
     }
     // Les tranches d'un cadre intermittent, au-dela de la T1 (`bareme_cadre`).
-    if let Some(pj) = plafond_journalier.filter(|_| !nat.mensuelle() && e.salarie.cadre) {
+    if !nat.mensuelle() && e.salarie.cadre {
         let t1 = journalier.t1(pj);
         // Les memes bornes que celles d'un permanent, en nombre de plafonds (`tranches_du_plafond`, leurs textes) : la
         // tranche 2 jusqu'a huit (ANI Agirc-Arrco, art. 32), l'Apec dans la limite de quatre (Audiens, Parametres).
-        let huit = journalier.jusqu_a(pj, Some(bar.tranches_du_plafond.t2), |d| d.t1_et_t2);
-        let quatre_apec = journalier.jusqu_a(pj, Some(bar.tranches_du_plafond.apec), |d| d.apec);
+        let huit = journalier.jusqu_a(pj, Some(bar.tranches_du_plafond.t2.nombre()), |d| d.t1_et_t2);
+        let quatre_apec = journalier.jusqu_a(pj, Some(bar.tranches_du_plafond.apec.nombre()), |d| d.apec);
         bases.insert(Assiette::T2Journaliere, zero.max(brut.min(huit) - t1));
         // L'Apec, sur le brut dans la limite de quatre plafonds : en tout, et au-dela de la T1.
         bases.insert(Assiette::Apec, brut.min(quatre_apec));

@@ -3720,6 +3720,8 @@ choix! {
     pub enum VehiculePersonnel { Voiture = "voiture", Moto = "moto", Cyclomoteur = "cyclomoteur" }
 }
 
+impl socle::valeur_de_texte::Designation for VehiculePersonnel {}
+
 choix! {
     /// LA PUISSANCE ADMINISTRATIVE D'UN VEHICULE PERSONNEL (la case `puissance_vehicule` de la fiche d'un salarie), par
     /// les tranches du bareme kilometrique : celles des voitures (tableau 5 : « 3 CV et moins » a « 7 CV et plus »), puis
@@ -3736,6 +3738,8 @@ choix! {
         PlusDeCinqCv = "plus_de_5_cv",
     }
 }
+
+impl socle::valeur_de_texte::Designation for PuissanceAdministrative {}
 
 /// LES MODELES DU BULLETIN SONT UNE LISTE QU'UNE CHARGE LIT (`modele` de `bulletin-modele-apercu`) ; son libelle est son
 /// nom.
